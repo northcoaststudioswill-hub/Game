@@ -1,6 +1,8 @@
-// The opening with the simulated pad: a new game starts a letterboxed, narrated fly-over (Kip at home on the roof,
-// Moxie hidden); the shots visit the city, the Crown stage and Grimlamp; Moxie falls out of the sky and lands by
-// Kip; it turns into the board on its line; the last line starts the Opening Line at the nest. The line saves and
+// The opening with the simulated pad: a new game starts a letterboxed, subtitled, timed and voiced fly-over (Kip
+// asleep at home on the roof, Moxie hidden) that plays by itself; every spoken line has a voice id and the script
+// stays short; the shots visit the city, the Crown stage, Grimlamp and Gilt's limo; A moves a line on early; Moxie
+// falls out of the sky and lands by Kip, who jumps awake with his mouth moving; close-ups face Kip; Moxie turns
+// into the board on its line; the last line starts the Opening Line at the nest. The line saves and
 // resumes; the pad plays it through every gate, grinds the chute rail and rolls into the plaza; the title card
 // plays; Moe calls across the plaza and the objective becomes Moe. Start skips the intro; falling into the alley
 // says so and points at the plaza; a respawn at the nest restarts the line; a finished save never replays it.
@@ -14,32 +16,42 @@ const stickTo=(x,z)=>{ const f=g.camRig.forward(), r=g.camRig.right(); const dx=
 const save=()=>JSON.parse(localStorage.getItem('rebound-concrete-kingdom-v1')||'{}');
 while(gl.getError()!==gl.NO_ERROR){}
 
-// 1. the fly-over
+// 1. the fly-over: a timed, voiced scene (js/cine.js) that plays by itself
 M.s.intro=0; fr();
-ok(O.cine && g.dlg?.cine && g.dlg.lines[0][0]==='~', 'a new game opens on the narrated intro');
-ok(document.body.classList.contains('cine') && getComputedStyle(document.getElementById('hud')).opacity==='0', 'the picture is letterboxed and the HUD is hidden');
+ok(O.cine && g.dlg?.cine && g.dlg.timed && g.dlg.lines[0][0]==='~', 'a new game opens on the narrated intro, timed');
+ok(document.body.classList.contains('cine') && document.body.classList.contains('cine-sub') && getComputedStyle(document.getElementById('hud')).opacity==='0', 'the picture is letterboxed, subtitled, and the HUD is hidden');
 ok(document.getElementById('dialog').dataset.who==='narrator' && getComputedStyle(document.getElementById('dWho')).display==='none', 'narration shows as a caption with no speaker tag');
-ok(getComputedStyle(document.getElementById('dSkip')).display!=='none', 'a Skip intro button shows');
-ok(P.pos.distanceTo(new P.pos.constructor(18.6,8.4,-48.8))<0.5 && !g.moxie.group.visible, 'Kip is at home on the roof and Moxie hasn\'t arrived');
+ok(getComputedStyle(document.getElementById('dSkip')).display!=='none' && /Skip intro/.test(document.getElementById('dSkip').textContent), 'a Skip intro button shows');
+ok(P.pos.distanceTo(new P.pos.constructor(18.6,8.4,-48.8))<0.5 && !g.moxie.group.visible && P.cineClip==='sleep', 'Kip is asleep at home on the roof and Moxie hasn\'t arrived');
+const ids=g.dlg.lines.map(l=>l[2]?.v).filter(Boolean), words=g.dlg.lines.filter(l=>l[2]?.v).map(l=>l[1]).join(' ').split(/\s+/).length;
+ok(ids.length>=10 && new Set(ids).size===ids.length && words<130, `every spoken line has its own voice id (${ids.length} lines, ${words} words)`);
 for(let i=0;i<120;i++) fr();
 ok(g.camera.position.distanceTo(P.pos)>60, `the first shot is wide over the city (${g.camera.position.distanceTo(P.pos).toFixed(0)} m from Kip)`);
-const lines=[]; let crownD=99, bossD=99, homeD=99;
-for(let i=0;i<5;i++){ await press('A'); for(let k=0;k<120;k++) fr(); lines.push(g.dlg.i);
-  if(g.dlg.i===2) crownD=g.camera.position.distanceTo(new P.pos.constructor(-9,3,12));
-  if(g.dlg.i===3) bossD=g.camera.position.distanceTo(g.boss.pos);
-  if(g.dlg.i===4) homeD=g.camera.position.distanceTo(P.pos); }
-ok(lines.join()==='1,2,3,4,5', `A moves through the narration (${lines.join()})`);
-ok(crownD<14 && bossD<16 && homeD<16, `the shots visit the Crown stage (${crownD.toFixed(0)} m), Grimlamp (${bossD.toFixed(0)} m) and Kip's roof (${homeD.toFixed(0)} m)`);
-// 2. Moxie arrives: on line 5 it streaks in and lands next to Kip
+// with no recordings, each line holds for its reading time and moves on by itself
+const seen=[]; let crownD=99, bossD=99, limo=false, homeD=99, t0=0;
+for(let f=0;f<60*45 && g.dlg && g.dlg.i<7;f++){ fr(); const i=g.dlg?.i; if(i!==seen[seen.length-1]) seen.push(i);
+  if(i===2) crownD=Math.min(crownD,g.camera.position.distanceTo(new P.pos.constructor(-9,3,12)));
+  if(i===3) bossD=Math.min(bossD,g.camera.position.distanceTo(g.boss.pos));
+  if(i===4) limo=limo||(g.gilt.limo.g.visible && g.camera.position.distanceTo(g.gilt.limo.g.position)<9);
+  if(i===5) homeD=Math.min(homeD,g.camera.position.distanceTo(P.pos)); }
+ok(seen.slice(0,7).join()==='0,1,2,3,4,5,6', `the narration plays through by itself (${seen.join()})`);
+ok(crownD<14 && bossD<16 && limo && homeD<16, `the shots visit the Crown stage (${crownD.toFixed(0)} m), Grimlamp (${bossD.toFixed(0)} m), Gilt's limo (${limo}) and Kip's roof (${homeD.toFixed(0)} m)`);
+// A moves a line on early
+const i0=g.dlg.i; await press('A'); ok(g.dlg.i===i0+1, `A moves on a line early (${i0} -> ${g.dlg.i})`);
+// 2. Moxie arrives: it streaks in, lands by Kip and he jumps awake
+for(let f=0;f<60*8 && g.dlg.i<8;f++) fr(); for(let k=0;k<20;k++) fr();
 ok(g.moxie.group.visible && g.moxie.pos.distanceTo(P.pos)<3, `Moxie falls out of the sky and lands by Kip (${g.moxie.pos.distanceTo(P.pos).toFixed(1)} m)`);
+ok(P.cineClip==='startle' && g.kip.ctx.speak===1, `Kip jumps awake and his mouth moves with his line (${P.cineClip})`);
 ok(gl.getError()===gl.NO_ERROR, 'the intro draws with no WebGL error');
-for(let i=0;i<8;i++) await press('A'); fr(); fr();
-ok(g.dlg.i===13 && P.mode==='board', `Moxie turns into the board on its line (line ${g.dlg.i}, ${P.mode})`);
-ok(/Moxie/.test(g.dlg.lines.slice(6).map(l=>l[1]).join(' ')) && /Crown/.test(g.dlg.lines[2][1]) && /Kip/.test(g.dlg.lines[4][1]), 'the script names Kip, Moxie and the Crown');
-await press('A'); await press('A'); for(let i=0;i<10;i++) fr();
+const cam=g.camera.position.clone(), toKip=P.pos.clone().sub(cam).setY(0).normalize(), kf=new P.pos.constructor(Math.sin(P.yaw),0,Math.cos(P.yaw));
+ok(toKip.dot(kf)<-0.3, `the close-up is on Kip's face, not the back of his head (${toKip.dot(kf).toFixed(2)})`);
+for(let f=0;f<60*30 && g.dlg.i<14;f++) fr(); fr(); fr();
+ok(g.dlg.i===14 && P.mode==='board', `Moxie turns into the board on its line (line ${g.dlg.i}, ${P.mode})`);
+ok(/Moxie/.test(g.dlg.lines.slice(7).map(l=>l[1]).join(' ')) && /Crown/.test(g.dlg.lines[2][1]) && /Kip/.test(g.dlg.lines[5][1]), 'the script names Kip, Moxie and the Crown');
+for(let f=0;f<60*12 && g.dlg;f++) fr(); for(let i=0;i<10;i++) fr();
 // 3. the Opening Line
-ok(!g.dlg && O.line && M.s.intro===0.5 && P.mode==='board' && !P.locked, 'the last line starts the Opening Line on the board');
-ok(!document.body.classList.contains('cine') && g.camera.position.distanceTo(P.pos)<10, 'the letterbox goes and the camera is back behind Kip');
+ok(!g.dlg && O.line && M.s.intro===0.5 && P.mode==='board' && !P.locked && !P.cineClip, 'the last line starts the Opening Line on the board');
+ok(!document.body.classList.contains('cine') && !document.body.classList.contains('cine-sub') && g.camera.position.distanceTo(P.pos)<10, 'the letterbox goes and the camera is back behind Kip');
 ok(/Opening Line/.test(M.objective().text) && O.rings[0].visible, `the objective and the first gate show the way ("${M.objective().text}")`);
 ok(save().missions?.intro===0.5, 'starting the line saves');
 g.load(save()); O.line=false; fr(); ok(O.line && P.pos.distanceTo(new P.pos.constructor(18.6,8.4,-48.8))<1, 'loading that save resumes the line at the nest');

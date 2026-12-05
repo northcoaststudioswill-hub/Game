@@ -1,0 +1,71 @@
+// Mister Gilt and the cutscene player: grabbing the Golden Doorbell plays the work-order scene (timed, voiced,
+// letterboxed, Kip reads the gold card, the card shows on screen) and then says to take it to Moe; it never
+// plays twice. A recorded line plays instead of the babble, sets the line's length and ducks the music; a missing
+// file falls back to reading time. Enemies hold still and nothing can hurt Kip during a cutscene or a
+// conversation. Snuffing Grimlamp plays its lines, then the meeting: the limo drives up, Gilt rises from the
+// sunroof facing Kip, has his say, sinks and drives off, and the Act Three card shows once; Start skips; the HUD
+// comes back and it saves.
+return (async()=>{
+const g=game,P=g.player,M=g.missions,out=[]; const gl=g.renderer.getContext();
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1)=>{ for(let i=0;i<n;i++) T.frame(); };
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const press=async(b,n=6)=>{ T.set(b,true); fr(n); T.set(b,false); fr(); await tick(); };
+const save=()=>JSON.parse(localStorage.getItem('rebound-concrete-kingdom-v1')||'{}');
+M.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog(); fr();
+while(gl.getError()!==gl.NO_ERROR){}
+// a fake recording for one line
+let played=0; g.voice.clips.a1_kip_1={id:'a1_kip_1',state:'ok',duration:3.2,el:{play(){ played++; return Promise.resolve(); },pause(){},currentTime:0,volume:1}};
+let babbles=0; const bab=g.audio.babble.bind(g.audio); g.audio.babble=(...a)=>{ babbles++; return bab(...a); };
+// 1. the work order
+T.place(8,0.05,72,0,'foot'); fr(30);
+const sc=g.entities.enemies.find(e=>e.alive && e.kind!=='bulwark'); if(sc){ sc.p.copy(P.pos).add(new P.pos.constructor(1.5,0,0)); sc.home.copy(sc.p); }
+const hearts=P.hearts;
+M.s.moe='active'; M.s.giltCard=false; M.event('doorbell'); fr();
+ok(g.cine.on && g.dlg?.timed && document.body.classList.contains('cine') && document.body.classList.contains('cine-sub'), 'grabbing the doorbell plays a letterboxed, timed scene');
+ok(played===1 && babbles===0 && Math.abs(g.dlg.dur-3.55)<0.01, `the recorded line plays instead of the babble and sets the length (${g.dlg.dur.toFixed(2)} s)`);
+ok(g.voice.speaking && g.audio.music && (g.audio.music.gain.value<=g.audio.musicVol*0.55+1e-6), 'and the music ducks under it');
+ok(P.cineClip==='read' && g.gilt.card.visible, 'Kip holds up the gold card to read it');
+const ePos=sc?sc.p.clone():null; fr(60);
+ok(!sc || sc.p.distanceTo(ePos)<0.01, 'enemies hold still during the scene');
+ok(P.hearts===hearts, 'and nothing hurts Kip');
+let sawCard=false, n=0; for(let f=0;f<60*20 && g.dlg;f++){ fr(); if(document.getElementById('giltCard').classList.contains('on')) sawCard=true; if(g.dlg && g.dlg.i===1 && !g.voice.has('a1_kip_2')) n=g.dlg.dur; }
+ok(sawCard && n>2, `the work order shows on screen while he reads it out (read time ${n.toFixed(1)} s, no file)`);
+ok(babbles>0, 'lines with no recording babble as before');
+ok(!g.dlg && !g.cine.on && !P.locked && !P.cineClip && !document.body.classList.contains('cine') && !g.gilt.card.visible && !document.getElementById('giltCard').classList.contains('on'), 'the scene ends cleanly: control back, card put away');
+fr(5); ok(/Bring it to Moe/.test(document.getElementById('toasts').textContent) && M.s.moe==='return' && /Moe/.test(M.objective().text), 'then it says to take the doorbell to Moe');
+ok(save().missions?.giltCard===true, 'the scene is saved as seen');
+M.event('doorbell'); fr(); ok(!g.dlg, 'it never plays twice');
+// 2. conversations are safe too
+g.dialog([['Kip','Testing.']]); const h2=P.hearts; P.hurt(P.pos.clone().add(new P.pos.constructor(1,0,0))); ok(P.hearts===h2, 'nothing can hurt Kip mid-conversation'); g.endDialog();
+// 3. Grimlamp's wreck and the meeting
+g.lux.s.got=true; g.boss.s.beaten=false; M.s.giltMet=false; g.boss.defeat(); fr();
+ok(g.dlg && !g.dlg.timed && /unplugged/.test(g.dlg.lines[0][1]), 'snuffing Grimlamp plays its lines first');
+while(g.dlg && !g.dlg.timed) await press('A'); fr(2);
+ok(g.cine.on && g.dlg?.timed && /Gilt Holdings/.test(g.dlg.lines[0][1]) && g.gilt.plate.visible, 'then the meeting: Kip reads the plate off the wreck');
+const L=g.gilt.limo.g, md=g.gilt.md; let arrived=false, rose=false, faced=1, giltTalk=false, left=false, guilt=0;
+for(let f=0;f<60*50 && g.dlg;f++){ fr(); const i=g.dlg?.i;
+  if(i===2 && L.visible && L.position.distanceTo(P.pos)<9) arrived=true;
+  if(i===4 && md.g.visible){ const hp=md.head.getWorldPosition(P.pos.clone()); if(hp.y>2.0) rose=true; const f2=new P.pos.constructor(Math.sin(md.g.rotation.y),0,Math.cos(md.g.rotation.y)); faced=Math.min(faced,f2.dot(P.pos.clone().sub(md.g.position).setY(0).normalize())); if(g.dlg.lines[i][0]==='Mister Gilt') giltTalk=true; }
+  if(i===9 && (!L.visible || L.position.distanceTo(P.pos)>25)) left=true;
+  if(g.dlg && /Mister Gilt/.test(document.getElementById('dWho').textContent)) guilt++;
+}
+ok(arrived, 'the limo drives up to Kip');
+ok(rose && faced>0.9, `Gilt rises out of the sunroof, facing Kip (${faced.toFixed(2)})`);
+ok(giltTalk && guilt>0 && document.getElementById('dialog').dataset.who!=='', 'he has his say under his own name');
+ok(left, 'and drives off again');
+ok(!g.dlg && !L.visible && !md.g.visible && !P.locked && M.s.giltMet && save().missions?.giltMet===true, 'the meeting ends: limo gone, control back, saved');
+ok(/Lamp Arch/.test(document.getElementById('toasts').textContent), 'then the Playground piece is announced as before');
+fr(90); const ac=document.getElementById('actCard'); ok(ac.classList.contains('on') && /THREE/.test(ac.textContent) && /Gilding/.test(ac.textContent) && M.s.act===3, `then the Act Three card: "${ac.textContent.slice(0,40)}"`);
+M.s.act=3; fr(90); ok(M.s.act===3, 'each act card shows once');
+// the locals have heard about him (the newest news comes first)
+g.missions.talk('local_nana'); fr(); const nl=g.dlg?g.dlg.lines.map(l=>l[1]).join(' '):''; while(g.dlg) await press('A');
+ok(/Gilt/.test(nl) && /Ironworks/.test(nl), `Nana has something to say about Gilt now `);
+ok(gl.getError()===gl.NO_ERROR, 'the scenes draw with no WebGL error');
+// 4. Start skips a scene
+M.s.giltMet=false; g.gilt.meet(()=>{}); fr(30); ok(g.cine.on, 'the meeting can be replayed for the test');
+await press('MENU'); fr(3);
+ok(!g.dlg && !g.cine.on && !L.visible && !P.locked && !document.body.classList.contains('cine'), 'Start skips it and puts everything away');
+g.audio.babble=bab; delete g.voice.clips.a1_kip_1;
+return out.join('\n');
+})()

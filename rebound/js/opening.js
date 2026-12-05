@@ -14,6 +14,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const NEST = V3(18.6, 8.4, -48.8);
 export const NEST_YAW = -Math.PI / 2; // facing west, along the roof toward the alley gap
 const MOX_REST = V3(18.4, 8.35 + 0.42, -47.3);
+const LIMO_AT = V3(30, 0, 39), LIMO_YAW = 0.5 + Math.PI; // where Gilt's limo idles in the dark for the narration (checked by eye)
 const ease = (t) => t * t * (3 - 2 * t);
 
 // the line, in order; r = how close counts as through
@@ -26,25 +27,28 @@ export const GATES = [
   { p: V3(-6.5, 1.6, -18), r: 4.5, obj: 'The Opening Line: roll into the plaza', hint: null, finish: true },
 ];
 
-// [who, text]; '~' is the narrator. Each narrated line has its own camera shot.
+// [who, text, meta]; '~' is the narrator. A timed, voiced scene (js/cine.js): lines move on by themselves,
+// A moves on sooner, Start skips. meta.v is the voice id (VOICE.md), meta.t the least time a beat holds,
+// meta.pose Kip's pose. Each narrated line has its own camera shot.
 const LINES = [
-  ['~', 'SCRAP CITY. Everything the rest of the world threw away rolled downhill and ended up here.'],
-  ['~', 'Nobody runs the place. The junk runs itself, and everybody who lives in it makes do.'],
-  ['~', 'Once a year the city crowns one skater king of the concrete. Win the Concrete Crown and the whole kingdom knows your name.'],
-  ['~', 'But lately the lights keep dying. Something out in the south lots is drinking the power.'],
-  ['~', 'And up on a roof, behind a soda sign, lives Kip. Alley imp. Nobody\'s kid. One hoodie and half a skateboard.'],
-  ['~', 'Tonight, something fell out of the sky.'],
-  ['???', '*boing* ... *boing* ... *BOING*'],
-  ['Kip', '...huh? Who\'s bouncing on my roof?'],
-  ['Moxie', '*chirp!* (A living ball with a face. It looks at you like it came all this way for you specifically.)'],
-  ['Kip', 'You fell out of the sky. Stuff that falls out of the sky usually belongs to somebody.'],
-  ['Moxie', '*chirp.* (It does not belong to anybody.)'],
-  ['Kip', 'Yeah. Me neither.'],
-  ['Kip', 'Sign says "Moxie Cola. It bounces back." ...Moxie. That\'s you now.'],
-  ['Moxie', '*BOING!* (Moxie hops on your broken half-board, swallows it whole, and turns into a skateboard.)'],
-  ['Kip', '...Okay, that\'s a little weird. You know what? Let\'s go see the city.'],
+  ['~', 'Everything the world throws away rolls downhill... and ends up here.', { v: 'op_narr_1', t: 5, pose: 'sleep' }],
+  ['~', 'Scrap City. Nobody runs it. Everybody fixes it.', { v: 'op_narr_2', t: 4.5, pose: 'sleep' }],
+  ['~', 'Once a year, one skater wins the Concrete Crown.', { v: 'op_narr_3', t: 4.5, pose: 'sleep' }],
+  ['~', 'But lately... the lights keep going out.', { v: 'op_narr_4', t: 4.5, pose: 'sleep' }],
+  ['~', 'And somebody likes it that way.', { v: 'op_narr_5', t: 4, pose: 'sleep' }],
+  ['~', 'Up on a roof, behind a soda sign, lives Kip. Nobody\'s kid.', { v: 'op_narr_6', t: 5, pose: 'sleep' }],
+  ['~', 'Tonight, something fell out of the sky.', { v: 'op_narr_7', t: 3.4, pose: 'sleep' }],
+  ['???', '', { t: 2.8, pose: 'sleep' }], // boing... boing... BOING
+  ['Kip', 'Huh?! Who\'s bouncing on my roof?', { v: 'op_kip_1', pose: 'startle' }],
+  ['Moxie', '*chirp!*', { t: 1.4, pose: null, sfx: 'chirp' }],
+  ['Kip', 'You fell out of the sky. Stuff from the sky belongs to somebody.', { v: 'op_kip_2', pose: 'say' }],
+  ['Moxie', '*chirp...*', { t: 1.5, pose: null, sfx: 'sad' }],
+  ['Kip', 'Yeah. Me neither.', { v: 'op_kip_3', pose: 'shrug' }],
+  ['Kip', '"Moxie Cola. It bounces back." ...Moxie. That\'s you now.', { v: 'op_kip_4', pose: 'point' }],
+  ['Moxie', '*BOING!*', { t: 2.2, pose: null, sfx: 'boing' }],
+  ['Kip', 'Okay. That\'s weird. ...Let\'s go see the city.', { v: 'op_kip_5', pose: 'say' }],
 ];
-const MORPH_LINE = 13, METEOR_LINE = 5, NARRATED = 6;
+const MORPH_LINE = 14, METEOR_LINE = 6, NARRATED = 7, GILT_LINE = 4;
 
 export class Opening {
   constructor(game) {
@@ -67,16 +71,21 @@ export class Opening {
   shot(i) {
     const B = this.g.boss?.pos || V3(84, 0, 44);
     const S = [
-      [V3(-40, 44, -122), V3(0, 2, -10), V3(14, 38, -108), V3(0, 2, 0), 10],
-      [V3(22, 7, 24), V3(0, 3, 4), V3(13, 5, 17), V3(0, 3, 4), 9],
-      [V3(-1, 3.6, 23), V3(-9, 2.8, 12), V3(-3.5, 3, 19), V3(-9, 2.6, 12), 9],
-      [B.clone().add(V3(-11, 2.2, -10)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-7.5, 1.4, -7)), B.clone().add(V3(0, 4.2, 0)), 9],
+      [V3(-40, 44, -122), V3(0, 2, -10), V3(14, 38, -108), V3(0, 2, 0), 9],
+      [V3(22, 7, 24), V3(0, 3, 4), V3(13, 5, 17), V3(0, 3, 4), 8],
+      [V3(-1, 3.6, 23), V3(-9, 2.8, 12), V3(-3.5, 3, 19), V3(-9, 2.6, 12), 8],
+      [B.clone().add(V3(-11, 2.2, -10)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-7.5, 1.4, -7)), B.clone().add(V3(0, 4.2, 0)), 8],
+      [LIMO_AT.clone().add(V3(-1.4, 0.55, -6.6)), LIMO_AT.clone().add(V3(-0.3, 0.9, 0)), LIMO_AT.clone().add(V3(-0.6, 0.45, -5.0)), LIMO_AT.clone().add(V3(0, 1.0, 0)), 6],
       [V3(27, 15, -34), V3(14, 9, -46), V3(22.8, 10.8, -52), V3(19, 8.9, -47.2), 7],
       [V3(14.2, 9.7, -45.6), V3(19, 10.6, -48.6), V3(14.4, 9.6, -45.8), V3(19, 10, -48.6), 3],
     ];
     if (i < NARRATED) return S[i];
-    const two = [V3(15.2, 9.9, -50.2), V3(18.5, 9.1, -47.9)];
-    return [two[0], two[1], two[0], two[1], 1];
+    // the conversation: close on whoever has the line, wider for the boings and the morph
+    const kip = this.g.player.pos.clone().add(V3(0, 1.05, 0)), mox = MOX_REST.clone().add(V3(0, 0.3, 0));
+    const who = LINES[i]?.[0];
+    if (i === METEOR_LINE + 1 || i === MORPH_LINE) { const two = [V3(15.2, 9.9, -50.2), V3(18.5, 9.1, -47.9)]; return [two[0], two[1], two[0].clone().add(V3(0.4, -0.2, 0.3)), two[1], 3]; }
+    if (who === 'Moxie') return [V3(16.2, 9.5, -48.6), mox, V3(16.35, 9.45, -48.4), mox, 2];
+    return [V3(16.8, 9.8, -45.6), kip, V3(17.0, 9.75, -45.9), kip, 4];
   }
 
   objective() {
@@ -94,7 +103,7 @@ export class Opening {
     this.cine = true; this.shotI = -1; this.meteorT = -1; this._impact = this._chirp = false;
     document.body.classList.add('cine');
     g.moxie.group.visible = false;
-    g.dialog(LINES, () => this.startLine(), 'Let\'s roll!', { skip: true, cine: true });
+    g.cine.play({ lines: LINES, onDone: () => this.startLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
   }
   endCine() {
     const g = this.g;
@@ -145,7 +154,7 @@ export class Opening {
   }
 
   // dialogue: Start or the Skip button jumps straight to the line
-  skip() { const g = this.g; if (!g.dlg?.cine) return false; g.endDialog(); return true; }
+  skip() { return this.g.cine.skip(); }
 
   // after the camera rig each step
   update(dt) {
@@ -154,19 +163,18 @@ export class Opening {
     if (s.intro < 0.5 && !this.cine && !g.dlg) { this.begin(); return; }
     if (s.intro === 0.5 && !this.line && !this.cine) this.startLine();
     if (this.callT > 0) { this.callT -= dt; if (this.callT <= 0) this.call(); }
-    if (this.cine && g.dlg?.cine) this.camera(dt, g.dlg.i);
     if (this.line) this.updateLine(dt);
   }
 
   camera(dt, i) {
     const g = this.g, P = g.player, C = g.camera, M = g.moxie;
-    if (i !== this.shotI) { this.shotI = i; this.shotT = 0; if (i === METEOR_LINE) this.meteorT = 0; if (i === MORPH_LINE) { P.setMode('board'); g.audio.transform?.('board'); } }
+    if (i !== this.shotI) { this.shotI = i; this.shotT = 0; if (i === METEOR_LINE) this.meteorT = 0; if (i === METEOR_LINE + 1) g.audio.bounce?.('rubber', 6); if (i === MORPH_LINE) { P.setMode('board'); g.audio.transform?.('board'); } }
     this.shotT += dt;
     const [p0, l0, p1, l1, dur] = this.shot(i), k = ease(Math.min(1, this.shotT / dur));
     C.position.copy(p0).lerp(p1, k); const look = l0.clone().lerp(l1, k); C.lookAt(look);
-    // shadows and sun follow the shot, not Kip
-    g.sun.position.copy(look).add(g.sunOff); g.sun.target.position.copy(look);
-    P.yaw = i >= NARRATED ? Math.atan2(MOX_REST.x - P.pos.x, MOX_REST.z - P.pos.z) : NEST_YAW;
+    // Gilt's limo idles under a dying lamp for one line, and is gone again
+    const L = g.gilt?.limo.g; if (L) { L.visible = i === GILT_LINE; if (L.visible) { L.position.copy(LIMO_AT); L.rotation.y = LIMO_YAW; } }
+    P.yaw = i > MORPH_LINE ? Math.atan2(C.position.z - P.pos.z, -(C.position.x - P.pos.x)) : i >= NARRATED ? Math.atan2(MOX_REST.x - P.pos.x, MOX_REST.z - P.pos.z) : NEST_YAW;
     // Moxie: unseen until it falls; then a streak, an impact, three bounces; then it sits by Kip
     if (i < METEOR_LINE) { M.group.visible = false; return; }
     if (i >= MORPH_LINE) { M.group.visible = true; return; }

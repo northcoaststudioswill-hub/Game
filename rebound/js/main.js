@@ -33,6 +33,9 @@ import { Locals } from './locals.js';
 import { Post } from './post.js';
 import { makeSky, TimeOfDay } from './sky.js';
 import { Opening } from './opening.js';
+import { Cine } from './cine.js';
+import { Voice } from './voice.js';
+import { Gilt } from './gilt.js';
 import { Ambient } from './ambient.js';
 import { Lore } from './lore.js';
 import { Traffic } from './traffic.js';
@@ -96,7 +99,9 @@ class Game {
     this.locals = new Locals(this); this.locals.build();
     this.deliveries = new Deliveries(this); this.deliveries.build();
     this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
+    this.voice = new Voice(this); this.cine = new Cine(this);
     this.opening = new Opening(this);
+    this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
     this.lore = new Lore(this);
     this.traffic = new Traffic(this);
@@ -278,10 +283,18 @@ class Game {
     this.showLine();
   }
   showLine() {
-    const d = this.dlg; const [who, text] = d.lines[d.i];
+    const d = this.dlg; const [who, text, meta] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
-    this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
+    // timed scenes (js/cine.js): an empty line is an action beat with no caption
+    if (d.timed && !text) this.hud.dialogue(null);
+    else this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue', d.skipLabel);
     document.body.classList.toggle('dlg-skip', !!d.skip);
+    // a recorded line plays instead of the babble (js/voice.js; the files are listed in VOICE.md)
+    const vd = this.voice.play(meta?.v);
+    if (d.timed) { d.t = 0; d.dur = this.cine.lineTime(d.lines[d.i], vd); }
+    if (vd || !text) return;
+    // Moxie doesn't talk: its lines in cutscenes are sounds
+    if (meta?.sfx) { const A = this.audio; ({ chirp: () => A.chirp?.(1.2), sad: () => { A.chirp?.(0.75); A.tone?.(500, 300, 0.4, 'sine', 0.05, 0.18); }, ask: () => { A.chirp?.(1); A.tone?.(800, 1300, 0.15, 'sine', 0.07, 0.17); }, grr: () => A.tone?.(90, 70, 0.9, 'sawtooth', 0.06), boing: () => A.bounce?.('rubber', 9) })[meta.sfx]?.(); return; }
     if (who === '~') { this.audio.tone?.(330, 330, 0.5, 'sine', 0.04); return; } // the narrator doesn't babble
     const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8, Marquee: 1.1, Nana: 0.75, Puddle: 0.8, Glint: 2.1, Shelly: 1.9, Pinch: 1.3, Chip: 1.0, Bramble: 1.0, Fig: 1.5 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
@@ -298,7 +311,7 @@ class Game {
   // close the open dialogue now (its last line, or a skip) and run what comes after it
   endDialog() {
     const d = this.dlg; if (!d) return;
-    this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null);
+    this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null); this.voice.stop();
     document.body.classList.remove('dlg-skip');
     this.input.consume('jump'); this.input.consume('grab'); this.input.consume('pause');
     d.onDone?.();
@@ -396,11 +409,11 @@ class Game {
   }
   pause(on, why) {
     if (on && this.state === 'play') {
-      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save();
+      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save(); this.voice.hold(true);
       $('#pause h2').textContent = why || 'Paused';
       this.nav.refresh('#pResume');
     } else if (!on && this.state === 'pause') {
-      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack();
+      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack(); this.voice.hold(false);
       this.input.clearPresses(); this.nav.set(null);
     }
     this.updateTouchUI();
@@ -437,7 +450,7 @@ class Game {
     click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
     $('#dialog').addEventListener('click', () => this.advanceDialog());
-    $('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); this.opening.skip(); });
+    $('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); if (!this.cine.skip()) this.opening.skip(); });
     $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
     $('#helpClose')?.addEventListener('click', () => this.hud.showHelp(false));
     // settings
@@ -484,7 +497,7 @@ class Game {
     this.input.onPress((a) => {
       this.audio.init();
       if (this.state === 'menu') return;
-      if (this.dlg?.skip && a === 'pause') { setTimeout(() => this.opening.skip(), 0); return; }
+      if (this.dlg?.skip && a === 'pause') { setTimeout(() => { if (!this.cine.skip()) this.opening.skip(); }, 0); return; }
       if (this.dlg && (a === 'jump' || a === 'grab' || a === 'confirm')) { setTimeout(() => this.advanceDialog(), 0); return; }
       if (a === 'pause') {
         if (this.playground.building) return;
@@ -625,6 +638,8 @@ class Game {
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
     this.opening.update(dt);
+    this.gilt.update(dt);
+    this.cine.update(dt);
     this.ambient.update(dt);
     this.lore.update(dt);
     this.traffic.update(dt);

@@ -17,7 +17,7 @@ T.place(pp.x,0.02,pp.z+1.6,Math.PI,'foot'); P.state='ground'; for(let i=0;i<3;i+
 for(let i=0;i<40 && P.state!=='pipe';i++) fr({ly:-1});
 ok(P.state==='pipe', 'pushing into it grabs the pipe');
 const panel=document.getElementById('ctrls');
-ok(panel.classList.contains('on') && /climb up/.test(panel.textContent) && /kick off/.test(panel.textContent), `the controls panel shows the pipe controls ("${panel.textContent.slice(8,70)}")`);
+ok(panel.classList.contains('on') && /climb/.test(panel.textContent) && /up \/ down/.test(panel.textContent) && /kick off/.test(panel.textContent), `the controls panel shows the pipe controls ("${panel.textContent.slice(8,70)}")`);
 for(let i=0;i<40;i++) fr({ly:-1}); const yMid=P.pos.y;
 ok(P.state==='pipe' && yMid>1.5, `stick up climbs (${yMid.toFixed(1)} m)`);
 T.set('A',true); fr(); fr(); T.set('A',false); fr();

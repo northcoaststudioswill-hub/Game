@@ -244,7 +244,7 @@ hardware.
 | Area | Done | What's there | What's missing |
 |---|---|---|---|
 | Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, wallplants, caveman, post spins, skitching, focus, big jump, drainpipes, 5 forms | tuning on a real pad and phone; nobody has felt it on hardware |
-| Story | ~40% | opening, Acts 1–2 (7 missions, 2 bosses), the Crown | Gilt thread, Act 3, Ironworks, final boss, ending, credits |
+| Story | ~45% | voiced opening cutscene, Acts 1–2 (7 missions, 2 bosses), the Crown, Gilt's first two scenes, act cards, locals' gossip | Act 3, Ironworks, final boss, ending, credits, the voice recordings |
 | Side content | ~85% | 6 rivals, 6 runs, 9 deliveries, 23 gaps, 9 tapes, 19 goals, 6 locals, 12 stories, the Crown, the Playground | Ironworks side content, a few post-game additions |
 | Progression and economy | ~50% | forms gate the map, bolts buy pieces, medals pay once | the shop, rep, fast travel |
 | World | ~75% | about a dozen areas (plaza, canal, skatepark, tower, Galleria, junkyard, Playground, Deep End, Big Half, docks, Lightworks, Grimlamp's lot) and dressed streets, day and night | the Ironworks district |
@@ -263,7 +263,7 @@ playing on the TV with the pad would be worth more than any feature on this list
 
 | # | Work | Size | Why now |
 |---|---|---|---|
-| 1 | **Story glue:** Gilt's work order after the Bulwark, his lamp on Grimlamp, Grimlamp on the main path, Gilt's first scene, act title cards, locals' Gilt gossip | S | gives the existing game its villain and one story |
+| 1 | ~~**Story glue:** Gilt's work order after the Bulwark, his lamp on Grimlamp, Grimlamp on the main path, Gilt's first scene, act title cards, locals' Gilt gossip~~ **Done** (Dec 5): voiced cutscenes (`js/cine.js`, `VOICE.md`), the work order, the plate and the limo scene, act cards, Grimlamp no longer optional, gossip from Nana, Puddle, Glint, Pinch and Chip | S | gives the existing game its villain and one story |
 | 2 | **The Gilding, first district** (skate-stoppers, NO SKATING signs, Polishers, Guards, grey to colour) | M | the main Act 3 loop and the trailer shot; prove it on one district first |
 | 3 | **Scrap Shop** (Glint, cosmetics), **Rep** ranks, **fast travel** | M | gives every activity a payoff |
 | 4 | **Look pass:** city lighting and palette, title logo, key art | M | everything marketing needs starts here |

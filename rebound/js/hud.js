@@ -52,11 +52,11 @@ export class HUD {
     const g = glyph, touch = glyphDevice() === 'touch';
     const move = touch ? 'Left thumb' : g('move');
     const L = {
-      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move + ' into a drainpipe', 'climb the building'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
-      footAir: [[g('jump'), 'double jump'], [g('jump') + ' at a wall', 'wall jump'], [move + ' at a drainpipe', 'grab it'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
-      pipe: [[move + (touch ? ' up / down' : ' ▲ ▼'), 'climb up / down'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
+      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move, 'into a drainpipe: climb'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
+      footAir: [[g('jump'), 'double jump'], [g('jump'), 'at a wall: wall jump'], [move, 'at a drainpipe: grab on'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
+      pipe: [[move, 'up / down: climb'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
       board: [[g('sprint'), 'push'], [g('jump'), feel() && !touch ? 'hold, let go: ollie' : 'ollie'], [g('grind'), 'grind a rail'], [g('manual'), 'manual'], [move, 'steer'], [g('foot'), 'hop off']],
-      boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump') + ' at a wall', 'wallplant']],
+      boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump'), 'at a wall: wallplant']],
       balance: [[move, 'keep the needle centred'], [g('jump'), 'pop off'], [g('trick'), 'switch it up']],
       sticky: [[move, 'crawl'], [g('jump'), 'leap off'], [g('grind'), 'let go · swing'], [g('foot'), 'put the goo away']],
       rubber: [[g('jump'), 'boing'], [g('grind'), 'dive'], [g('foot'), 'back on foot']],
@@ -102,14 +102,14 @@ export class HUD {
     if (k !== this._prompt) { this.el.prompt.innerHTML = `${glyph('grab')} ${rich(text)}`; this._prompt = k; }
     this.el.prompt.classList.add('on');
   }
-  dialogue(who, text, nextLabel) {
+  dialogue(who, text, nextLabel, skipLabel) {
     const d = this.el.dialog;
     document.body.classList.toggle('dlg-open', !!who);
     if (!who) { d.classList.remove('on'); this._dlgArgs = null; return; }
-    this._dlgArgs = [who, text, nextLabel];
+    this._dlgArgs = [who, text, nextLabel, skipLabel];
     d.classList.add('on'); this.el.dWho.textContent = who === '~' ? '' : who; this.el.dText.innerHTML = rich(text); this.el.dNext.innerHTML = `${glyph('jump')} ${rich(nextLabel || 'Continue')}`;
     d.dataset.who = who === '~' ? 'narrator' : who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
-    const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich('{pause} Skip intro');
+    const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich(`{pause} ${skipLabel || 'Skip intro'}`);
   }
   toast(text, kind = '') {
     for (const o of this.el.toasts.children) if (o._text === text && !o.classList.contains('out')) return; // no repeats on screen

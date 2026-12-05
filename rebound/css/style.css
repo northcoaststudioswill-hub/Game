@@ -567,6 +567,7 @@ body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none
 #ctrls h4 { margin: 0 0 4px; font: 11px var(--head); letter-spacing: 1px; color: var(--yellow); opacity: .85; }
 #ctrls div { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
 #ctrls .k { flex: 0 0 auto; min-width: 54px; white-space: nowrap; }
+#ctrls div > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 #ctrls b { color: var(--yellow); }
 #ctrls.flash { border-color: var(--yellow); box-shadow: 0 0 14px 3px rgba(255,210,63,.7); animation: ctrlsPulse .5s ease-in-out 6 alternate; }
 @keyframes ctrlsPulse { from { transform: translateY(-50%) scale(1); } to { transform: translateY(-50%) scale(1.06); } }
@@ -576,3 +577,30 @@ body.portrait #ctrls { top: 150px; transform: none; max-width: 54vw; font-size: 
 body.portrait #ctrls div { padding: 1px 0; }
 body.portrait #ctrls.flash { animation: none; }
 body.cine #ctrls, body.building #ctrls { display: none; }
+
+/* ---------- timed cutscenes (js/cine.js): subtitles, not a dialogue box ---------- */
+body.cine-sub #dialog { background: rgba(10, 8, 18, .82); color: #fff6dc; border-color: rgba(255, 255, 255, .18); box-shadow: none; text-align: center; padding: 10px 18px 8px; }
+body.cine-sub #dialog .text { min-height: 0; font-size: 20px; }
+body.cine-sub #dialog #dNext { display: none; }
+body.cine-sub #dialog .who { color: var(--ink); }
+body.cine-sub #dialog[data-who=narrator] .text { font-size: 21px; }
+body.cine-sub #dSkip { display: none; }
+body.cine-sub.dlg-skip #dSkip { display: inline-block; position: absolute; right: 0; top: -54px; float: none; color: #fff6dc; background: rgba(10, 8, 18, .6); min-height: 38px; padding: 4px 12px; font-size: 14px; }
+#dialog[data-who=mister] .who { background: #ffc93a; }
+/* Gilt's work order, held up to the camera */
+#giltCard { position: fixed; left: 50%; top: 42%; width: min(360px, 78vw); transform: translate(-50%, -50%) rotate(-3deg) scale(.85); opacity: 0; pointer-events: none; z-index: 18; transition: opacity .3s, transform .3s;
+  background: linear-gradient(135deg, #ffe08a, #f2b43a 55%, #d8962a); color: #3a2508; border: 3px solid #7a5310; border-radius: 6px; padding: 16px 22px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .55), inset 0 0 0 6px rgba(255, 255, 255, .25); font-family: Georgia, serif; }
+#giltCard.on { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(1); }
+#giltCard b { display: block; font-size: 26px; letter-spacing: 4px; }
+#giltCard i { display: block; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; border-bottom: 2px solid #7a5310; padding-bottom: 8px; margin-bottom: 8px; }
+#giltCard p { margin: 6px 0; font-size: 18px; } #giltCard .big { font-weight: 700; font-size: 22px; }
+#giltCard span { display: block; margin-top: 10px; font-size: 12px; font-style: italic; opacity: .7; }
+/* act title cards */
+#actCard { position: fixed; left: 0; right: 0; top: 22%; padding: 8px 0 12px; text-align: center; z-index: 24; pointer-events: none; opacity: 0; color: #fff3c4; text-shadow: 3px 3px 0 var(--ink); background: linear-gradient(90deg, transparent, rgba(10, 8, 18, .82) 18%, rgba(10, 8, 18, .82) 82%, transparent); }
+body.act-on #ctrls, body.act-on #school, body.act-on .school, body.act-on #toasts { opacity: 0; transition: opacity .3s; }
+#actCard small { display: block; font: clamp(14px, 1.6vw, 20px) var(--head); letter-spacing: 8px; color: var(--cyan); }
+#actCard b { display: block; font: clamp(34px, 6vw, 76px) var(--head); font-weight: 400; letter-spacing: 2px; }
+#actCard p { margin: 6px auto 0; max-width: 90vw; font-size: clamp(14px, 1.5vw, 19px); font-weight: 700; opacity: .9; }
+#actCard::before, #actCard::after { content: ''; display: block; height: 3px; width: min(420px, 70vw); margin: 10px auto; background: linear-gradient(90deg, transparent, #ffd23f, transparent); }
+#actCard.on { animation: actIn 5.2s ease-out both; }
+@keyframes actIn { 0% { opacity: 0; transform: translateY(12px); } 12% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }

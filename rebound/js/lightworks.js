@@ -267,7 +267,7 @@ export class Lightworks {
 
   objective() {
     const s = this.s;
-    if (!s.met) return { text: 'Optional: meet Flicker at LUX Lightworks (north-east lot)', at: FLICKER.clone().setY(2) };
+    if (!s.met) return { text: 'The lights are dying: meet Flicker at LUX Lightworks (north-east lot)', at: FLICKER.clone().setY(2) };
     if (!s.open) {
       const i = s.lit.findIndex((x) => !x);
       return { text: `Relight LUX Lightworks: photocells ${this.litCount}/3 (ride Crystal into the searchlight beam)`, at: RECV[i].clone().setY(2) };

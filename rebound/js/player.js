@@ -117,6 +117,7 @@ export class Player {
   }
 
   hurt(from, dmg = 1) {
+    if (this.g.talking || this.g.cine?.on) return false; // nothing hurts mid-conversation or in a cutscene
     if (this.invuln > 0 || this.state === 'bail') return false;
     this.hearts -= dmg; this.invuln = 1.6;
     const away = this.pos.clone().sub(from); away.y = 0; away.normalize();
@@ -1584,7 +1585,7 @@ export class Player {
     if (st === 'hang') k.root.position.addScaledVector(this.wallN, 0.25);
     if (st === 'cling') k.root.position.addScaledVector(this.wallN, 0.16);
     // invulnerability flicker
-    k.root.visible = !(this.invuln > 0 && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
+    k.root.visible = !(this.invuln > 0 && !this.locked && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
     const hs = this.speedH;
     k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = this.vel.y; // smoothed speed: a wall-stop must not snap the stride
     this.runPhase += dt * (hs * 1.45 + 0.01);
@@ -1622,7 +1623,9 @@ export class Player {
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
-    k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : 0.12); this._lastClip = clip;
+    { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || !d.timed || (d.t || 0) < (d.dur || 0) - 0.5) ? 1 : 0; }
+    if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
+    k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
     // body rotations: flips, spins, leans
     let flipX = 0, spinY = 0, rollZ = 0;

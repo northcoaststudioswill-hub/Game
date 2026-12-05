@@ -125,6 +125,11 @@ export class Missions {
       if (c.t <= -8) { g.combo.bank(); this.endChallenge(); }
     }
     const s = this.s;
+    // act cards: each act's title shows once, when the story reaches it (an old save sees only its current act)
+    const act = s.giltMet ? 3 : s.galleria === 'done' ? 2 : s.intro === 1 && s.moe !== 'unseen' ? 1 : 0;
+    if (act > (s.act || 0) && g.state === 'play' && !g.dlg && !g.cine.on && !c && !g.opening.line && !(g.opening.callT > 0)) {
+      (this._actWait = (this._actWait || 0) + dt) > 1.2 && (this._actWait = 0, s.act = act, g.cine.act(act), g.save());
+    }
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {
       s.playgroundHint = 2;
@@ -159,7 +164,7 @@ export class Missions {
   event(name) {
     const s = this.s, g = this.g;
     if (name === 'doorbell') {
-      if (s.moe === 'active' || s.moe === 'unseen') { s.moe = 'return'; g.audio.bigCollect(); g.hud.toast('Got the GOLDEN DOORBELL! Bring it to Moe.'); g.celebrate(); g.save(); }
+      if (s.moe === 'active' || s.moe === 'unseen') { s.moe = 'return'; g.audio.bigCollect(); g.celebrate(); g.save(); g.gilt.workOrder(() => g.hud.toast('Got the GOLDEN DOORBELL! Bring it to Moe.')); }
     }
     if (name === 'enemyDown') {
       if (g.entities.enemies.every((e) => !e.alive)) { g.hud.toast('Clank gang SCRAPPED!'); }

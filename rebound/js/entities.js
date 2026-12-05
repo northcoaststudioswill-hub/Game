@@ -419,7 +419,7 @@ export class Entities {
     // checkpoints
     for (const [p, yaw] of this.checkpoints) if (p.distanceTo(pp) < 4 && pl.grounded && pl.checkpoint.distanceTo(p) > 0.1) { pl.checkpoint.copy(p); pl.checkYaw = yaw; }
     // enemies
-    for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt);
+    if (!this.g.cine?.on && !this.g.talking) for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt); // everyone holds still for a cutscene
   }
 
   updatePuzzle(dt) {

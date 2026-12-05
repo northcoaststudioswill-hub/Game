@@ -265,7 +265,7 @@ export function buildStreets(ctx) {
     // crates up the east side to the roof
     B.box(67.2, 0, 57, 1.4, 1.1, 1.4, M.wood, { uv: 1 }); B.box(67.2, 0, 59.2, 1.4, 2.4, 1.4, M.wood, { uv: 1 });
     note('diner', 59, 56, 7.5);
-    car(55, 44.5, 0.06); car(61.5, 45, -0.05);
+    car(55, 44.5, 0.06); car(63.8, 45, -0.05); // (clear of Ladle at the diner door)
     lamp(50.5, 47, Math.PI / 2); lamp(67.6, 47.5, -Math.PI / 2);
     dumpster(51, 58.5, Math.PI / 2, C.blue);
     B.box(64.5, 0, 49.6, 0.9, 0.95, 0.5, M.trimCream, { uv: 1, yaw: 0.25 }); // sandwich board

@@ -4,7 +4,8 @@ module.exports = async ({p,tapSel,hold,drag,shot,st,vp})=>{
   await tapSel('#btnSettings'); await p.waitForTimeout(300); await shot(P+'_settings.png'); await tapSel('#sub-settings .close');
   await tapSel('#btnNew'); await p.waitForTimeout(3500); await st('started');
   await shot(P+'_dialog.png');
-  for (let i=0;i<20;i++) { const v = await p.evaluate(()=>document.body.classList.contains('dlg-open')); if(!v) break; await tapSel('#dialog'); }
+  // the intro is timed: tap the caption when it's up; the silent action beats move on by themselves
+  for (let i=0;i<40;i++) { const v = await p.evaluate(()=>({dlg:!!game.dlg, open:document.body.classList.contains('dlg-open')})); if(!v.dlg) break; if(v.open) await tapSel('#dialog'); else await p.waitForTimeout(500); }
   console.log('intro tapped through', JSON.stringify(await p.evaluate(()=>({line:game.opening.line, intro:game.missions.s.intro, dlg:!!game.dlg}))));
   await p.waitForTimeout(400); await shot(P+'_play.png');
   // walk forward with left thumb

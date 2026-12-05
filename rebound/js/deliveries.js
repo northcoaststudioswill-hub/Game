@@ -13,7 +13,7 @@ const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.positio
 function ol(mesh, w = 0.025) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
 
 // Ladle stands outside the diner door; jobs start here
-export const HOME = [57.2, 48.6], FACE = Math.PI * 0.92;
+export const HOME = [58.4, 46.6], FACE = Math.PI * 0.92;
 // medal = share of the limit you used: gold within 60 %, silver within 80 %, bronze inside the limit
 export const TIERS = [['Bronze', 1, 15], ['Silver', 0.8, 25], ['Gold', 0.6, 40]];
 // stops: [x, y, z, who]. y is the floor at the drop (checked within 2.5 m up or down)

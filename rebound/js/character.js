@@ -388,6 +388,49 @@ const CLIPS = {
     CLIPS.idle(p, t, c);
     p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).s('mouth', Math.abs(sin(t * 12)) * 0.6);
   },
+  // ---- cutscene poses (js/cine.js); c.speak is 1 while Kip has the line, so his mouth moves with it
+  sleep(p, t, c) { // slumped on the mattress against the billboard, snoring
+    basePose(p);
+    const br = sin(t * 1.6);
+    p.s('hipY', -0.43).s('bodyX', -0.32).sym('thigh', -1.35, 0, 0.18).sym('shin', 1.15).sym('foot', 0.2);
+    p.sym('arm', -0.35, 0, -0.05).sym('fore', -1.5).set('chest', 0.12 + br * 0.03).set('head', 0.5 + br * 0.04, 0.25, 0.15);
+    p.set('tail1', 0.6, 0.6).set('tail2', 0.2, 0.5).set('tail3', 0.1, 0.4);
+    p.s('lid', 1).s('smile', 0.2).s('mouth', 0.12 + br * 0.08).s('curlL', 0.5).s('curlR', 0.5);
+  },
+  startle(p, t, c) { // jolted awake: up on his toes, arms out, eyes wide
+    basePose(p);
+    const k = Math.min(1, t * 5), j = sin(Math.min(1, t * 3) * PI) * 0.06;
+    p.s('hipY', j).sym('arm', -0.2, 0, 1.2 * k).sym('fore', -0.2).sym('thigh', -0.15, 0, 0.12).sym('shin', 0.25);
+    p.set('spine', -0.15 * k).set('head', -0.25 * k, sin(t * 9) * 0.3 * (1 - k * 0.5)).set('tail1', 1.1 * k).set('tail2', 0.4).set('tail3', 0.3);
+    p.s('lid', 0).s('brow', 1).s('mouth', 0.7 + c.speak * Math.abs(sin(t * 12)) * 0.3).s('smile', -0.2).s('curlL', 0).s('curlR', 0);
+  },
+  shrug(p, t, c) { // "me neither": hands up, head tilted
+    CLIPS.idle(p, t, c);
+    const k = Math.min(1, t * 4);
+    p.sym('arm', -0.55 * k, 0.3, 0.75 * k).sym('fore', -1.5 * k).set('head', 0.05, 0, 0.25 * k).set('chest', -0.05);
+    p.s('curlL', 0).s('curlR', 0).s('smile', 0.15).s('brow', 0.3).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
+  },
+  read(p, t, c) { // holding a card up in both hands, head down to read it
+    CLIPS.idle(p, t, c);
+    p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).s('curlL', 0.8).s('curlR', 0.8);
+    p.s('brow', 0.6).s('smile', 0).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.5);
+  },
+  point(p, t, c) { // arm out at whatever he's on about
+    CLIPS.idle(p, t, c);
+    p.set('armR', -1.45, 0, -0.15).set('foreR', -0.1).s('curlR', 0.7).set('head', -0.08, -0.15);
+    p.s('smile', 0.8).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
+  },
+  wary(p, t, c) { // weight back, fists balled, chin down: he doesn't trust this
+    CLIPS.idle(p, t, c);
+    p.sym('arm', -0.2, 0, -0.2).sym('fore', -1.0).s('curlL', 1).s('curlR', 1).set('spine', -0.08).set('head', 0.15, 0, 0);
+    p.sym('thigh', 0.1, 0, 0.12).s('hipY', -0.04).s('brow', 1).s('smile', -0.4).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.45);
+    p.set('tail1', -0.4, 0).set('tail2', -0.2).set('tail3', -0.2);
+  },
+  say(p, t, c) { // talking, hands going
+    CLIPS.idle(p, t, c);
+    p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).set('armR', -0.3, -0.3, -0.35 - sin(t * 2.3) * 0.15).set('foreR', -0.9);
+    p.s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.6).s('smile', 0.7);
+  },
 };
 
 // ---------- rig ----------
@@ -401,7 +444,7 @@ export class Kip {
     this.bones = {};
     this.time = 0;
     this.weights = { idle: 1 }; this.target = 'idle'; this.fade = 0.15;
-    this.ctx = { speed: 0, phase: 0, vy: 0, crouch: 0, push: 0, pushPhase: 0, balance: 0, nose: false, side: 0, throwT: 0, squash: 0, rollPhase: 0 };
+    this.ctx = { speak: 0, speed: 0, phase: 0, vy: 0, crouch: 0, push: 0, pushPhase: 0, balance: 0, nose: false, side: 0, throwT: 0, squash: 0, rollPhase: 0 };
     this.pose = new Pose(); this.tmp = new Pose(); this.final = new Pose();
     this.overlay = new Pose();
     this.squash = new Spring(220, 13, 1);

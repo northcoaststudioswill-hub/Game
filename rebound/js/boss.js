@@ -174,12 +174,13 @@ export class Grimlamp {
       ['Moxie', '*ting!* (Moxie, still glassy, catches the light of every lamp coming back on down the street.)'],
       ['Flicker', '(on a crackly radio) Kip? All the lights just came back at once! Was that YOU?'],
       ['Kip', 'Mostly Moxie. I kept a lamp post for the Playground.'],
-    ], () => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); });
+    ], () => g.gilt.meet(() => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); }));
     g.save();
   }
 
   // ------------------------------------------------------------------ per frame
   update(dt) {
+    if (this.g.cine?.on && this.phase !== 'gone') return;
     if (!this.md) return;
     if (this.phase === 'gone') { this.g.camRig.boss = damp(this.g.camRig.boss, 0, 1.5, dt); return; }
     const g = this.g, pl = g.player;
@@ -373,7 +374,7 @@ export class Grimlamp {
 
   objective() {
     if (this.s.beaten || !this.g.lux?.s.got) return null;
-    if (!this.s.met) return { text: 'Optional: something big is draining the lights (dirt lot south of the construction site)', at: ARENA.clone().setY(3) };
+    if (!this.s.met) return { text: 'Something big is draining the lights: find it (dirt lot south of the construction site)', at: ARENA.clone().setY(3) };
     return { text: this.s.reached3 ? 'Beat Grimlamp: ride Crystal and bounce its beam back' : 'Beat Grimlamp: crack its feet (Heavy), then climb it (Sticky)', at: ARENA.clone().setY(3) };
   }
 }

@@ -578,6 +578,7 @@ body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none
 #ctrls h4 { margin: 0 0 4px; font: 11px var(--head); letter-spacing: 1px; color: var(--yellow); opacity: .85; }
 #ctrls div { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
 #ctrls .k { flex: 0 0 auto; min-width: 54px; white-space: nowrap; }
+#ctrls div > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 #ctrls b { color: var(--yellow); }
 #ctrls.flash { border-color: var(--yellow); box-shadow: 0 0 14px 3px rgba(255,210,63,.7); animation: ctrlsPulse .5s ease-in-out 6 alternate; }
 @keyframes ctrlsPulse { from { transform: translateY(-50%) scale(1); } to { transform: translateY(-50%) scale(1.06); } }
@@ -587,6 +588,33 @@ body.portrait #ctrls { top: 150px; transform: none; max-width: 54vw; font-size: 
 body.portrait #ctrls div { padding: 1px 0; }
 body.portrait #ctrls.flash { animation: none; }
 body.cine #ctrls, body.building #ctrls { display: none; }
+
+/* ---------- timed cutscenes (js/cine.js): subtitles, not a dialogue box ---------- */
+body.cine-sub #dialog { background: rgba(10, 8, 18, .82); color: #fff6dc; border-color: rgba(255, 255, 255, .18); box-shadow: none; text-align: center; padding: 10px 18px 8px; }
+body.cine-sub #dialog .text { min-height: 0; font-size: 20px; }
+body.cine-sub #dialog #dNext { display: none; }
+body.cine-sub #dialog .who { color: var(--ink); }
+body.cine-sub #dialog[data-who=narrator] .text { font-size: 21px; }
+body.cine-sub #dSkip { display: none; }
+body.cine-sub.dlg-skip #dSkip { display: inline-block; position: absolute; right: 0; top: -54px; float: none; color: #fff6dc; background: rgba(10, 8, 18, .6); min-height: 38px; padding: 4px 12px; font-size: 14px; }
+#dialog[data-who=mister] .who { background: #ffc93a; }
+/* Gilt's work order, held up to the camera */
+#giltCard { position: fixed; left: 50%; top: 42%; width: min(360px, 78vw); transform: translate(-50%, -50%) rotate(-3deg) scale(.85); opacity: 0; pointer-events: none; z-index: 18; transition: opacity .3s, transform .3s;
+  background: linear-gradient(135deg, #ffe08a, #f2b43a 55%, #d8962a); color: #3a2508; border: 3px solid #7a5310; border-radius: 6px; padding: 16px 22px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .55), inset 0 0 0 6px rgba(255, 255, 255, .25); font-family: Georgia, serif; }
+#giltCard.on { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(1); }
+#giltCard b { display: block; font-size: 26px; letter-spacing: 4px; }
+#giltCard i { display: block; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; border-bottom: 2px solid #7a5310; padding-bottom: 8px; margin-bottom: 8px; }
+#giltCard p { margin: 6px 0; font-size: 18px; } #giltCard .big { font-weight: 700; font-size: 22px; }
+#giltCard span { display: block; margin-top: 10px; font-size: 12px; font-style: italic; opacity: .7; }
+/* act title cards */
+#actCard { position: fixed; left: 0; right: 0; top: 22%; padding: 8px 0 12px; text-align: center; z-index: 24; pointer-events: none; opacity: 0; color: #fff3c4; text-shadow: 3px 3px 0 var(--ink); background: linear-gradient(90deg, transparent, rgba(10, 8, 18, .82) 18%, rgba(10, 8, 18, .82) 82%, transparent); }
+body.act-on #ctrls, body.act-on #school, body.act-on .school, body.act-on #toasts { opacity: 0; transition: opacity .3s; }
+#actCard small { display: block; font: clamp(14px, 1.6vw, 20px) var(--head); letter-spacing: 8px; color: var(--cyan); }
+#actCard b { display: block; font: clamp(34px, 6vw, 76px) var(--head); font-weight: 400; letter-spacing: 2px; }
+#actCard p { margin: 6px auto 0; max-width: 90vw; font-size: clamp(14px, 1.5vw, 19px); font-weight: 700; opacity: .9; }
+#actCard::before, #actCard::after { content: ''; display: block; height: 3px; width: min(420px, 70vw); margin: 10px auto; background: linear-gradient(90deg, transparent, #ffd23f, transparent); }
+#actCard.on { animation: actIn 5.2s ease-out both; }
+@keyframes actIn { 0% { opacity: 0; transform: translateY(12px); } 12% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
 
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
@@ -681,7 +709,9 @@ body.cine #ctrls, body.building #ctrls { display: none; }
   <div id="saveIcon">SAVED</div>
 </div>
 
+<div id="giltCard"><b>GILT HOLDINGS</b><i>Work order</i><p>Find the thing that fell from the sky.</p><p class="big">BIG REWARD.</p><span>Everything shines when it's mine.</span></div>
 <div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue</button><button id="dSkip">Skip intro</button></div>
+<div id="actCard" aria-live="polite"></div>
 <div id="titleCard" aria-hidden="true"><div class="logo"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox">MOXIE</span></div><p>CONCRETE KINGDOM</p></div>
 
 <!-- ======================= TOUCH ======================= -->
@@ -2477,7 +2507,7 @@ function buildStreets(ctx) {
     // crates up the east side to the roof
     B.box(67.2, 0, 57, 1.4, 1.1, 1.4, M.wood, { uv: 1 }); B.box(67.2, 0, 59.2, 1.4, 2.4, 1.4, M.wood, { uv: 1 });
     note('diner', 59, 56, 7.5);
-    car(55, 44.5, 0.06); car(61.5, 45, -0.05);
+    car(55, 44.5, 0.06); car(63.8, 45, -0.05); // (clear of Ladle at the diner door)
     lamp(50.5, 47, Math.PI / 2); lamp(67.6, 47.5, -Math.PI / 2);
     dumpster(51, 58.5, Math.PI / 2, C.blue);
     B.box(64.5, 0, 49.6, 0.9, 0.95, 0.5, M.trimCream, { uv: 1, yaw: 0.25 }); // sandwich board
@@ -4647,6 +4677,49 @@ const CLIPS = {
     CLIPS.idle(p, t, c);
     p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).s('mouth', Math.abs(sin(t * 12)) * 0.6);
   },
+  // ---- cutscene poses (js/cine.js); c.speak is 1 while Kip has the line, so his mouth moves with it
+  sleep(p, t, c) { // slumped on the mattress against the billboard, snoring
+    basePose(p);
+    const br = sin(t * 1.6);
+    p.s('hipY', -0.43).s('bodyX', -0.32).sym('thigh', -1.35, 0, 0.18).sym('shin', 1.15).sym('foot', 0.2);
+    p.sym('arm', -0.35, 0, -0.05).sym('fore', -1.5).set('chest', 0.12 + br * 0.03).set('head', 0.5 + br * 0.04, 0.25, 0.15);
+    p.set('tail1', 0.6, 0.6).set('tail2', 0.2, 0.5).set('tail3', 0.1, 0.4);
+    p.s('lid', 1).s('smile', 0.2).s('mouth', 0.12 + br * 0.08).s('curlL', 0.5).s('curlR', 0.5);
+  },
+  startle(p, t, c) { // jolted awake: up on his toes, arms out, eyes wide
+    basePose(p);
+    const k = Math.min(1, t * 5), j = sin(Math.min(1, t * 3) * PI) * 0.06;
+    p.s('hipY', j).sym('arm', -0.2, 0, 1.2 * k).sym('fore', -0.2).sym('thigh', -0.15, 0, 0.12).sym('shin', 0.25);
+    p.set('spine', -0.15 * k).set('head', -0.25 * k, sin(t * 9) * 0.3 * (1 - k * 0.5)).set('tail1', 1.1 * k).set('tail2', 0.4).set('tail3', 0.3);
+    p.s('lid', 0).s('brow', 1).s('mouth', 0.7 + c.speak * Math.abs(sin(t * 12)) * 0.3).s('smile', -0.2).s('curlL', 0).s('curlR', 0);
+  },
+  shrug(p, t, c) { // "me neither": hands up, head tilted
+    CLIPS.idle(p, t, c);
+    const k = Math.min(1, t * 4);
+    p.sym('arm', -0.55 * k, 0.3, 0.75 * k).sym('fore', -1.5 * k).set('head', 0.05, 0, 0.25 * k).set('chest', -0.05);
+    p.s('curlL', 0).s('curlR', 0).s('smile', 0.15).s('brow', 0.3).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
+  },
+  read(p, t, c) { // holding a card up in both hands, head down to read it
+    CLIPS.idle(p, t, c);
+    p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).s('curlL', 0.8).s('curlR', 0.8);
+    p.s('brow', 0.6).s('smile', 0).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.5);
+  },
+  point(p, t, c) { // arm out at whatever he's on about
+    CLIPS.idle(p, t, c);
+    p.set('armR', -1.45, 0, -0.15).set('foreR', -0.1).s('curlR', 0.7).set('head', -0.08, -0.15);
+    p.s('smile', 0.8).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
+  },
+  wary(p, t, c) { // weight back, fists balled, chin down: he doesn't trust this
+    CLIPS.idle(p, t, c);
+    p.sym('arm', -0.2, 0, -0.2).sym('fore', -1.0).s('curlL', 1).s('curlR', 1).set('spine', -0.08).set('head', 0.15, 0, 0);
+    p.sym('thigh', 0.1, 0, 0.12).s('hipY', -0.04).s('brow', 1).s('smile', -0.4).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.45);
+    p.set('tail1', -0.4, 0).set('tail2', -0.2).set('tail3', -0.2);
+  },
+  say(p, t, c) { // talking, hands going
+    CLIPS.idle(p, t, c);
+    p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).set('armR', -0.3, -0.3, -0.35 - sin(t * 2.3) * 0.15).set('foreR', -0.9);
+    p.s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.6).s('smile', 0.7);
+  },
 };
 
 // ---------- rig ----------
@@ -4660,7 +4733,7 @@ class Kip {
     this.bones = {};
     this.time = 0;
     this.weights = { idle: 1 }; this.target = 'idle'; this.fade = 0.15;
-    this.ctx = { speed: 0, phase: 0, vy: 0, crouch: 0, push: 0, pushPhase: 0, balance: 0, nose: false, side: 0, throwT: 0, squash: 0, rollPhase: 0 };
+    this.ctx = { speak: 0, speed: 0, phase: 0, vy: 0, crouch: 0, push: 0, pushPhase: 0, balance: 0, nose: false, side: 0, throwT: 0, squash: 0, rollPhase: 0 };
     this.pose = new Pose(); this.tmp = new Pose(); this.final = new Pose();
     this.overlay = new Pose();
     this.squash = new Spring(220, 13, 1);
@@ -5571,6 +5644,7 @@ class Player {
   }
 
   hurt(from, dmg = 1) {
+    if (this.g.talking || this.g.cine?.on) return false; // nothing hurts mid-conversation or in a cutscene
     if (this.invuln > 0 || this.state === 'bail') return false;
     this.hearts -= dmg; this.invuln = 1.6;
     const away = this.pos.clone().sub(from); away.y = 0; away.normalize();
@@ -7038,7 +7112,7 @@ class Player {
     if (st === 'hang') k.root.position.addScaledVector(this.wallN, 0.25);
     if (st === 'cling') k.root.position.addScaledVector(this.wallN, 0.16);
     // invulnerability flicker
-    k.root.visible = !(this.invuln > 0 && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
+    k.root.visible = !(this.invuln > 0 && !this.locked && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
     const hs = this.speedH;
     k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = this.vel.y; // smoothed speed: a wall-stop must not snap the stride
     this.runPhase += dt * (hs * 1.45 + 0.01);
@@ -7076,7 +7150,9 @@ class Player {
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
-    k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : 0.12); this._lastClip = clip;
+    { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || !d.timed || (d.t || 0) < (d.dur || 0) - 0.5) ? 1 : 0; }
+    if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
+    k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
     // body rotations: flips, spins, leans
     let flipX = 0, spinY = 0, rollZ = 0;
@@ -7767,7 +7843,7 @@ class Entities {
     // checkpoints
     for (const [p, yaw] of this.checkpoints) if (p.distanceTo(pp) < 4 && pl.grounded && pl.checkpoint.distanceTo(p) > 0.1) { pl.checkpoint.copy(p); pl.checkYaw = yaw; }
     // enemies
-    for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt);
+    if (!this.g.cine?.on && !this.g.talking) for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt); // everyone holds still for a cutscene
   }
 
   updatePuzzle(dt) {
@@ -8063,6 +8139,11 @@ class Missions {
       if (c.t <= -8) { g.combo.bank(); this.endChallenge(); }
     }
     const s = this.s;
+    // act cards: each act's title shows once, when the story reaches it (an old save sees only its current act)
+    const act = s.giltMet ? 3 : s.galleria === 'done' ? 2 : s.intro === 1 && s.moe !== 'unseen' ? 1 : 0;
+    if (act > (s.act || 0) && g.state === 'play' && !g.dlg && !g.cine.on && !c && !g.opening.line && !(g.opening.callT > 0)) {
+      (this._actWait = (this._actWait || 0) + dt) > 1.2 && (this._actWait = 0, s.act = act, g.cine.act(act), g.save());
+    }
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {
       s.playgroundHint = 2;
@@ -8097,7 +8178,7 @@ class Missions {
   event(name) {
     const s = this.s, g = this.g;
     if (name === 'doorbell') {
-      if (s.moe === 'active' || s.moe === 'unseen') { s.moe = 'return'; g.audio.bigCollect(); g.hud.toast('Got the GOLDEN DOORBELL! Bring it to Moe.'); g.celebrate(); g.save(); }
+      if (s.moe === 'active' || s.moe === 'unseen') { s.moe = 'return'; g.audio.bigCollect(); g.celebrate(); g.save(); g.gilt.workOrder(() => g.hud.toast('Got the GOLDEN DOORBELL! Bring it to Moe.')); }
     }
     if (name === 'enemyDown') {
       if (g.entities.enemies.every((e) => !e.alive)) { g.hud.toast('Clank gang SCRAPPED!'); }
@@ -8576,11 +8657,11 @@ class HUD {
     const g = glyph, touch = glyphDevice() === 'touch';
     const move = touch ? 'Left thumb' : g('move');
     const L = {
-      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move + ' into a drainpipe', 'climb the building'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
-      footAir: [[g('jump'), 'double jump'], [g('jump') + ' at a wall', 'wall jump'], [move + ' at a drainpipe', 'grab it'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
-      pipe: [[move + (touch ? ' up / down' : ' ▲ ▼'), 'climb up / down'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
+      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move, 'into a drainpipe: climb'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
+      footAir: [[g('jump'), 'double jump'], [g('jump'), 'at a wall: wall jump'], [move, 'at a drainpipe: grab on'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
+      pipe: [[move, 'up / down: climb'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
       board: [[g('sprint'), 'push'], [g('jump'), feel() && !touch ? 'hold, let go: ollie' : 'ollie'], [g('grind'), 'grind a rail'], [g('manual'), 'manual'], [move, 'steer'], [g('foot'), 'hop off']],
-      boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump') + ' at a wall', 'wallplant']],
+      boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump'), 'at a wall: wallplant']],
       balance: [[move, 'keep the needle centred'], [g('jump'), 'pop off'], [g('trick'), 'switch it up']],
       sticky: [[move, 'crawl'], [g('jump'), 'leap off'], [g('grind'), 'let go · swing'], [g('foot'), 'put the goo away']],
       rubber: [[g('jump'), 'boing'], [g('grind'), 'dive'], [g('foot'), 'back on foot']],
@@ -8626,14 +8707,14 @@ class HUD {
     if (k !== this._prompt) { this.el.prompt.innerHTML = `${glyph('grab')} ${rich(text)}`; this._prompt = k; }
     this.el.prompt.classList.add('on');
   }
-  dialogue(who, text, nextLabel) {
+  dialogue(who, text, nextLabel, skipLabel) {
     const d = this.el.dialog;
     document.body.classList.toggle('dlg-open', !!who);
     if (!who) { d.classList.remove('on'); this._dlgArgs = null; return; }
-    this._dlgArgs = [who, text, nextLabel];
+    this._dlgArgs = [who, text, nextLabel, skipLabel];
     d.classList.add('on'); this.el.dWho.textContent = who === '~' ? '' : who; this.el.dText.innerHTML = rich(text); this.el.dNext.innerHTML = `${glyph('jump')} ${rich(nextLabel || 'Continue')}`;
     d.dataset.who = who === '~' ? 'narrator' : who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
-    const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich('{pause} Skip intro');
+    const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich(`{pause} ${skipLabel || 'Skip intro'}`);
   }
   toast(text, kind = '') {
     for (const o of this.el.toasts.children) if (o._text === text && !o.classList.contains('out')) return; // no repeats on screen
@@ -10225,7 +10306,7 @@ class Lightworks {
 
   objective() {
     const s = this.s;
-    if (!s.met) return { text: 'Optional: meet Flicker at LUX Lightworks (north-east lot)', at: FLICKER.clone().setY(2) };
+    if (!s.met) return { text: 'The lights are dying: meet Flicker at LUX Lightworks (north-east lot)', at: FLICKER.clone().setY(2) };
     if (!s.open) {
       const i = s.lit.findIndex((x) => !x);
       return { text: `Relight LUX Lightworks: photocells ${this.litCount}/3 (ride Crystal into the searchlight beam)`, at: RECV[i].clone().setY(2) };
@@ -10454,12 +10535,13 @@ class Grimlamp {
       ['Moxie', '*ting!* (Moxie, still glassy, catches the light of every lamp coming back on down the street.)'],
       ['Flicker', '(on a crackly radio) Kip? All the lights just came back at once! Was that YOU?'],
       ['Kip', 'Mostly Moxie. I kept a lamp post for the Playground.'],
-    ], () => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); });
+    ], () => g.gilt.meet(() => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); }));
     g.save();
   }
 
   // ------------------------------------------------------------------ per frame
   update(dt) {
+    if (this.g.cine?.on && this.phase !== 'gone') return;
     if (!this.md) return;
     if (this.phase === 'gone') { this.g.camRig.boss = damp(this.g.camRig.boss, 0, 1.5, dt); return; }
     const g = this.g, pl = g.player;
@@ -10653,7 +10735,7 @@ class Grimlamp {
 
   objective() {
     if (this.s.beaten || !this.g.lux?.s.got) return null;
-    if (!this.s.met) return { text: 'Optional: something big is draining the lights (dirt lot south of the construction site)', at: ARENA.clone().setY(3) };
+    if (!this.s.met) return { text: 'Something big is draining the lights: find it (dirt lot south of the construction site)', at: ARENA.clone().setY(3) };
     return { text: this.s.reached3 ? 'Beat Grimlamp: ride Crystal and bounce its beam back' : 'Beat Grimlamp: crack its feet (Heavy), then climb it (Sticky)', at: ARENA.clone().setY(3) };
   }
 }
@@ -10976,7 +11058,7 @@ const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.positio
 function ol(mesh, w = 0.025) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
 
 // Ladle stands outside the diner door; jobs start here
-const HOME = [57.2, 48.6], FACE = Math.PI * 0.92;
+const HOME = [58.4, 46.6], FACE = Math.PI * 0.92;
 // medal = share of the limit you used: gold within 60 %, silver within 80 %, bronze inside the limit
 const TIERS = [['Bronze', 1, 15], ['Silver', 0.8, 25], ['Gold', 0.6, 40]];
 // stops: [x, y, z, who]. y is the floor at the drop (checked within 2.5 m up or down)
@@ -11372,6 +11454,7 @@ const PEOPLE = [
       [(g) => g.missions.s.moe === 'done' || g.missions.s.tower !== 'locked', 'You got Moe\'s doorbell back from those Clank hooligans? Good. That doorbell is older than me. Not by much.'],
       [(g) => g.boss.s.beaten, 'The street lamps came back on last night. First time in years. I sat right here and cried into my scarf. It sparked a little.'],
       [(g) => g.crown.s.wins > 0, 'And now the Crown! Marquee shouted it all over the plaza. I said, that\'s my bench buddy. That\'s my bench buddy!'],
+      [(g) => g.missions.s.giltMet, 'Gilt. You met Aurelius Gilt. ...He owned the Ironworks, back when it worked. I knew him before the gold. Mind your ball around him, dear. I won\'t say more.'],
     ] },
   { id: 'puddle', name: 'Puddle', model: puddleModel, at: [-13.5, -59], face: Math.PI, area: 'canal', tapes: ['t2', 't4', 't6'], gaps: ['bridge', 'plunge', 'kicker', 'fence', 'drain'],
     hi: ['Puddle', 'Shh. You\'ll scare the fish. ...There aren\'t any fish. The canal\'s been dry for nine years. I\'m Puddle. I\'m patient.'],
@@ -11380,6 +11463,7 @@ const PEOPLE = [
       [(g) => g.missions.s.cal === 'done', 'Cal\'s been bragging about you on his boombox. Fifteen thousand points! I don\'t know what a point is, but it sounded like a lot.'],
       [(g) => g.lux.s.got, 'Someone switched the Lightworks back on. The neon\'s reflecting off the canal floor. Almost looks like water. Almost.'],
       [(g) => g.boss.s.beaten, 'Lights are back. Maybe the pumps are next. Maybe next spring. I\'ll be right here.'],
+      [(g) => g.missions.s.giltMet, 'A gold car came down the canal road last night. Slow. Like it was measuring things. I pretended to be a rock.'],
     ] },
   { id: 'glint', name: 'Glint', model: glintModel, at: [21, 47], face: -Math.PI / 2, area: 'junkyard', tapes: ['t5'], gaps: [], bolts: true,
     hi: ['Glint', 'Ooh. OOH. Your ball is shiny. Not for sale? Pity. I\'m Glint. I collect bolts. Everyone in Scrap City collects bolts, but I collect them FIRST.'],
@@ -11387,6 +11471,7 @@ const PEOPLE = [
       [() => true, 'This junkyard is the best shop in the city. Everything\'s free and nothing works.'],
       [(g) => g.missions.s.moe === 'done' || g.missions.s.tower !== 'locked', 'You scattered the Clank gang. They used to guard this whole yard. Now it\'s just me and the crusher. The crusher is a good listener.'],
       [(g) => g.missions.s.galleria === 'done', 'Your ball ate a half-pipe. A whole half-pipe. I\'ve swallowed a bolt once, but never a building.'],
+      [(g) => g.missions.s.giltCard, 'Gilt Holdings trucks, here, at night. Picking through MY yard. They don\'t want bolts. They\'re looking for something round. ...Something shiny.'],
     ] },
   { id: 'shelly', name: 'Shelly', model: shellyModel, at: [-86, -12], face: Math.PI / 2, area: 'Galleria', tapes: ['t3'], gaps: ['mezz', 'escal'],
     hi: ['Shelly', 'Hi! Mall walking. Forty laps a day. Gutterglow Galleria has been closed eleven years, but nobody told my legs. I\'m Shelly!'],
@@ -11402,6 +11487,7 @@ const PEOPLE = [
       [() => true, 'Every container in this yard is full of something nobody came back for. I\'ve got the clipboard. I know what\'s in all of them. Mostly socks.'],
       [(g) => g.sessions.s.gully?.done, 'You beat the seagull\'s Gate Run? Gully\'s been in a mood all week. Squawking at the crane.'],
       [(g) => g.goals.done.crane, 'Saw you swinging off the crane hook while it was MOVING. Not in the safety manual. I checked. Twice.'],
+      [(g) => g.missions.s.giltMet, 'Ships are coming back. Gold ones. Gilt Holdings stencilled on every crate. Nothing on the manifest. A manifest with nothing on it. That\'s worse than socks.'],
     ] },
   { id: 'chip', name: 'Chip', model: chipModel, at: [86, -26], face: -Math.PI / 2, area: 'construction site', tapes: ['t8'], gaps: ['spine', 'dive', 'poolrail'],
     hi: ['Chip', 'Chip. Site foreman. That tower behind me was going to be the tallest building in Scrap City. Then the money ran out at floor nine.'],
@@ -11410,6 +11496,7 @@ const PEOPLE = [
       [(g) => g.missions.s.tower === 'done' || g.missions.s.galleria !== 'locked', 'You climbed my tower! Found that humming core thing at the top? We thought it was a generator. It was a... you\'re telling me your ball ATE it?'],
       [(g) => g.boss.s.beaten, 'Grimlamp was made of MY street lamps, you know. The ones I never got to install. You gave them back. Thanks for that.'],
       [(g) => g.sessions.s.bramble?.done, 'Bramble says you can lip trick. On MY coping. Good. That\'s what it\'s for.'],
+      [(g) => g.missions.s.giltMet, 'A fella in a white suit came by asking to buy the tower. Cash. I asked what for. He said, "for the view." Nobody buys a tower for the view.'],
     ] },
 ];
 const MEET_BOLTS = 10;
@@ -11725,6 +11812,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const NEST = V3(18.6, 8.4, -48.8);
 const NEST_YAW = -Math.PI / 2; // facing west, along the roof toward the alley gap
 const MOX_REST = V3(18.4, 8.35 + 0.42, -47.3);
+const LIMO_AT = V3(30, 0, 39), LIMO_YAW = 0.5 + Math.PI; // where Gilt's limo idles in the dark for the narration (checked by eye)
 const ease = (t) => t * t * (3 - 2 * t);
 
 // the line, in order; r = how close counts as through
@@ -11737,25 +11825,28 @@ const GATES = [
   { p: V3(-6.5, 1.6, -18), r: 4.5, obj: 'The Opening Line: roll into the plaza', hint: null, finish: true },
 ];
 
-// [who, text]; '~' is the narrator. Each narrated line has its own camera shot.
+// [who, text, meta]; '~' is the narrator. A timed, voiced scene (js/cine.js): lines move on by themselves,
+// A moves on sooner, Start skips. meta.v is the voice id (VOICE.md), meta.t the least time a beat holds,
+// meta.pose Kip's pose. Each narrated line has its own camera shot.
 const LINES = [
-  ['~', 'SCRAP CITY. Everything the rest of the world threw away rolled downhill and ended up here.'],
-  ['~', 'Nobody runs the place. The junk runs itself, and everybody who lives in it makes do.'],
-  ['~', 'Once a year the city crowns one skater king of the concrete. Win the Concrete Crown and the whole kingdom knows your name.'],
-  ['~', 'But lately the lights keep dying. Something out in the south lots is drinking the power.'],
-  ['~', 'And up on a roof, behind a soda sign, lives Kip. Alley imp. Nobody\'s kid. One hoodie and half a skateboard.'],
-  ['~', 'Tonight, something fell out of the sky.'],
-  ['???', '*boing* ... *boing* ... *BOING*'],
-  ['Kip', '...huh? Who\'s bouncing on my roof?'],
-  ['Moxie', '*chirp!* (A living ball with a face. It looks at you like it came all this way for you specifically.)'],
-  ['Kip', 'You fell out of the sky. Stuff that falls out of the sky usually belongs to somebody.'],
-  ['Moxie', '*chirp.* (It does not belong to anybody.)'],
-  ['Kip', 'Yeah. Me neither.'],
-  ['Kip', 'Sign says "Moxie Cola. It bounces back." ...Moxie. That\'s you now.'],
-  ['Moxie', '*BOING!* (Moxie hops on your broken half-board, swallows it whole, and turns into a skateboard.)'],
-  ['Kip', '...Okay, that\'s a little weird. You know what? Let\'s go see the city.'],
+  ['~', 'Everything the world throws away rolls downhill... and ends up here.', { v: 'op_narr_1', t: 5, pose: 'sleep' }],
+  ['~', 'Scrap City. Nobody runs it. Everybody fixes it.', { v: 'op_narr_2', t: 4.5, pose: 'sleep' }],
+  ['~', 'Once a year, one skater wins the Concrete Crown.', { v: 'op_narr_3', t: 4.5, pose: 'sleep' }],
+  ['~', 'But lately... the lights keep going out.', { v: 'op_narr_4', t: 4.5, pose: 'sleep' }],
+  ['~', 'And somebody likes it that way.', { v: 'op_narr_5', t: 4, pose: 'sleep' }],
+  ['~', 'Up on a roof, behind a soda sign, lives Kip. Nobody\'s kid.', { v: 'op_narr_6', t: 5, pose: 'sleep' }],
+  ['~', 'Tonight, something fell out of the sky.', { v: 'op_narr_7', t: 3.4, pose: 'sleep' }],
+  ['???', '', { t: 2.8, pose: 'sleep' }], // boing... boing... BOING
+  ['Kip', 'Huh?! Who\'s bouncing on my roof?', { v: 'op_kip_1', pose: 'startle' }],
+  ['Moxie', '*chirp!*', { t: 1.4, pose: null, sfx: 'chirp' }],
+  ['Kip', 'You fell out of the sky. Stuff from the sky belongs to somebody.', { v: 'op_kip_2', pose: 'say' }],
+  ['Moxie', '*chirp...*', { t: 1.5, pose: null, sfx: 'sad' }],
+  ['Kip', 'Yeah. Me neither.', { v: 'op_kip_3', pose: 'shrug' }],
+  ['Kip', '"Moxie Cola. It bounces back." ...Moxie. That\'s you now.', { v: 'op_kip_4', pose: 'point' }],
+  ['Moxie', '*BOING!*', { t: 2.2, pose: null, sfx: 'boing' }],
+  ['Kip', 'Okay. That\'s weird. ...Let\'s go see the city.', { v: 'op_kip_5', pose: 'say' }],
 ];
-const MORPH_LINE = 13, METEOR_LINE = 5, NARRATED = 6;
+const MORPH_LINE = 14, METEOR_LINE = 6, NARRATED = 7, GILT_LINE = 4;
 
 class Opening {
   constructor(game) {
@@ -11778,16 +11869,21 @@ class Opening {
   shot(i) {
     const B = this.g.boss?.pos || V3(84, 0, 44);
     const S = [
-      [V3(-40, 44, -122), V3(0, 2, -10), V3(14, 38, -108), V3(0, 2, 0), 10],
-      [V3(22, 7, 24), V3(0, 3, 4), V3(13, 5, 17), V3(0, 3, 4), 9],
-      [V3(-1, 3.6, 23), V3(-9, 2.8, 12), V3(-3.5, 3, 19), V3(-9, 2.6, 12), 9],
-      [B.clone().add(V3(-11, 2.2, -10)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-7.5, 1.4, -7)), B.clone().add(V3(0, 4.2, 0)), 9],
+      [V3(-40, 44, -122), V3(0, 2, -10), V3(14, 38, -108), V3(0, 2, 0), 9],
+      [V3(22, 7, 24), V3(0, 3, 4), V3(13, 5, 17), V3(0, 3, 4), 8],
+      [V3(-1, 3.6, 23), V3(-9, 2.8, 12), V3(-3.5, 3, 19), V3(-9, 2.6, 12), 8],
+      [B.clone().add(V3(-11, 2.2, -10)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-7.5, 1.4, -7)), B.clone().add(V3(0, 4.2, 0)), 8],
+      [LIMO_AT.clone().add(V3(-1.4, 0.55, -6.6)), LIMO_AT.clone().add(V3(-0.3, 0.9, 0)), LIMO_AT.clone().add(V3(-0.6, 0.45, -5.0)), LIMO_AT.clone().add(V3(0, 1.0, 0)), 6],
       [V3(27, 15, -34), V3(14, 9, -46), V3(22.8, 10.8, -52), V3(19, 8.9, -47.2), 7],
       [V3(14.2, 9.7, -45.6), V3(19, 10.6, -48.6), V3(14.4, 9.6, -45.8), V3(19, 10, -48.6), 3],
     ];
     if (i < NARRATED) return S[i];
-    const two = [V3(15.2, 9.9, -50.2), V3(18.5, 9.1, -47.9)];
-    return [two[0], two[1], two[0], two[1], 1];
+    // the conversation: close on whoever has the line, wider for the boings and the morph
+    const kip = this.g.player.pos.clone().add(V3(0, 1.05, 0)), mox = MOX_REST.clone().add(V3(0, 0.3, 0));
+    const who = LINES[i]?.[0];
+    if (i === METEOR_LINE + 1 || i === MORPH_LINE) { const two = [V3(15.2, 9.9, -50.2), V3(18.5, 9.1, -47.9)]; return [two[0], two[1], two[0].clone().add(V3(0.4, -0.2, 0.3)), two[1], 3]; }
+    if (who === 'Moxie') return [V3(16.2, 9.5, -48.6), mox, V3(16.35, 9.45, -48.4), mox, 2];
+    return [V3(16.8, 9.8, -45.6), kip, V3(17.0, 9.75, -45.9), kip, 4];
   }
 
   objective() {
@@ -11805,7 +11901,7 @@ class Opening {
     this.cine = true; this.shotI = -1; this.meteorT = -1; this._impact = this._chirp = false;
     document.body.classList.add('cine');
     g.moxie.group.visible = false;
-    g.dialog(LINES, () => this.startLine(), 'Let\'s roll!', { skip: true, cine: true });
+    g.cine.play({ lines: LINES, onDone: () => this.startLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
   }
   endCine() {
     const g = this.g;
@@ -11856,7 +11952,7 @@ class Opening {
   }
 
   // dialogue: Start or the Skip button jumps straight to the line
-  skip() { const g = this.g; if (!g.dlg?.cine) return false; g.endDialog(); return true; }
+  skip() { return this.g.cine.skip(); }
 
   // after the camera rig each step
   update(dt) {
@@ -11865,19 +11961,18 @@ class Opening {
     if (s.intro < 0.5 && !this.cine && !g.dlg) { this.begin(); return; }
     if (s.intro === 0.5 && !this.line && !this.cine) this.startLine();
     if (this.callT > 0) { this.callT -= dt; if (this.callT <= 0) this.call(); }
-    if (this.cine && g.dlg?.cine) this.camera(dt, g.dlg.i);
     if (this.line) this.updateLine(dt);
   }
 
   camera(dt, i) {
     const g = this.g, P = g.player, C = g.camera, M = g.moxie;
-    if (i !== this.shotI) { this.shotI = i; this.shotT = 0; if (i === METEOR_LINE) this.meteorT = 0; if (i === MORPH_LINE) { P.setMode('board'); g.audio.transform?.('board'); } }
+    if (i !== this.shotI) { this.shotI = i; this.shotT = 0; if (i === METEOR_LINE) this.meteorT = 0; if (i === METEOR_LINE + 1) g.audio.bounce?.('rubber', 6); if (i === MORPH_LINE) { P.setMode('board'); g.audio.transform?.('board'); } }
     this.shotT += dt;
     const [p0, l0, p1, l1, dur] = this.shot(i), k = ease(Math.min(1, this.shotT / dur));
     C.position.copy(p0).lerp(p1, k); const look = l0.clone().lerp(l1, k); C.lookAt(look);
-    // shadows and sun follow the shot, not Kip
-    g.sun.position.copy(look).add(g.sunOff); g.sun.target.position.copy(look);
-    P.yaw = i >= NARRATED ? Math.atan2(MOX_REST.x - P.pos.x, MOX_REST.z - P.pos.z) : NEST_YAW;
+    // Gilt's limo idles under a dying lamp for one line, and is gone again
+    const L = g.gilt?.limo.g; if (L) { L.visible = i === GILT_LINE; if (L.visible) { L.position.copy(LIMO_AT); L.rotation.y = LIMO_YAW; } }
+    P.yaw = i > MORPH_LINE ? Math.atan2(C.position.z - P.pos.z, -(C.position.x - P.pos.x)) : i >= NARRATED ? Math.atan2(MOX_REST.x - P.pos.x, MOX_REST.z - P.pos.z) : NEST_YAW;
     // Moxie: unseen until it falls; then a streak, an impact, three bounces; then it sits by Kip
     if (i < METEOR_LINE) { M.group.visible = false; return; }
     if (i >= MORPH_LINE) { M.group.visible = true; return; }
@@ -11954,6 +12049,406 @@ class Opening {
 
 const OPENING_LINES = LINES;
 return { NEST, NEST_YAW, GATES, Opening, OPENING_LINES };
+})();
+
+// ---- js/cine.js
+const __m_cine = (function () {
+"use strict";
+// CINE: timed, voiced cutscenes built on the dialogue box.
+// A scene is { lines, onDone, camera(dt, i, t, line), skipLabel }. Each line is [who, text, meta]:
+//   meta.v     voice id (voice/<id>.mp3, listed in VOICE.md); without a file the line babbles as usual
+//   meta.t     the least time the line stays up (for beats with action and no words)
+//   meta.pose  a Kip pose to hold (sleep, startle, shrug, read, point, cheer); null = whatever he's doing
+//   meta.on    called once when the line starts (spawn things, play a sound, cut to a new shot)
+// Lines with empty text show no caption: they're for action beats. Lines move on by themselves once the
+// voice (or the reading time) runs out; A moves on sooner; Start or the Skip button skips the scene.
+// The picture is letterboxed, the HUD is hidden and Kip can't move until the scene ends.
+const THREE = __three;
+
+const ACTS = {
+  1: ['Nobody\'s Kid', 'Odd jobs for a city that never noticed you.'],
+  2: ['Lights Out', 'Something out in the south lots is drinking the power.'],
+  3: ['The Gilding', 'Everything shines when it\'s his. (Act Three is still being built.)'],
+};
+const ease = (t) => t * t * (3 - 2 * t);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+class Cine {
+  constructor(game) { this.g = game; this.scene = null; this.i = -1; }
+  get on() { return !!this.scene; }
+
+  play(scene) {
+    const g = this.g;
+    if (g.dlg) g.endDialog();
+    this.scene = scene; this.i = -1;
+    g.voice.preload(scene.lines.map((l) => l[2]?.v));
+    document.body.classList.add('cine', 'cine-sub');
+    g.dialog(scene.lines, () => this.done(), scene.lastLabel, { skip: true, cine: true, timed: true, scene, skipLabel: scene.skipLabel || 'Skip' });
+  }
+
+  // how long the line on screen stays up: its voice, else reading time; never under meta.t
+  lineTime(line, voiceDur) {
+    const [, text, meta] = line;
+    const words = (text || '').replace(/\(.*?\)|\*/g, '').trim().split(/\s+/).filter(Boolean).length;
+    const read = voiceDur ? voiceDur + 0.35 : text ? 1.1 + words * 0.3 : 0.8;
+    return Math.max(meta?.t || 0, read);
+  }
+
+  skip() {
+    const g = this.g; if (!g.dlg?.skip) return false;
+    g.voice.stop(); g.endDialog(); return true;
+  }
+
+  done() {
+    const g = this.g, sc = this.scene; this.scene = null; this.i = -1;
+    g.voice.stop(); g.player.cineClip = null;
+    if (!sc?.keepCine) document.body.classList.remove('cine');
+    document.body.classList.remove('cine-sub');
+    sc?.onDone?.();
+  }
+
+  // after the camera rig, each step
+  update(dt) {
+    const g = this.g, d = g.dlg, sc = this.scene;
+    if (!sc) return;
+    if (!d || d.scene !== sc) return;
+    const line = d.lines[d.i], meta = line[2] || {};
+    if (d.i !== this.i) { this.i = d.i; this.t = 0; meta.on?.(this); }
+    this.t += dt; d.t = (d.t || 0) + dt;
+    g.player.cineClip = meta.pose !== undefined ? meta.pose : (sc.pose ? sc.pose(d.i) : null);
+    if (sc.camera) {
+      sc.camera(dt, d.i, this.t, line, this);
+      // the sun and its shadows follow the shot, not Kip
+      const C = g.camera; _a.set(0, 0, -12).applyQuaternion(C.quaternion).add(C.position);
+      g.sun.position.copy(_a).add(g.sunOff); g.sun.target.position.copy(_a);
+    }
+    if (d.t >= d.dur) g.advanceDialog();
+  }
+
+  // an act's title card: ACT 2 · LIGHTS OUT, with a line under it
+  act(n) {
+    const a = ACTS[n]; const el = document.getElementById('actCard'); if (!a || !el) return;
+    el.innerHTML = `<small>ACT ${['', 'ONE', 'TWO', 'THREE'][n]}</small><b>${a[0]}</b><p>${a[1]}</p>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); document.body.classList.add('act-on');
+    clearTimeout(this._actT); this._actT = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('act-on'); }, 5200);
+    this.g.audio.tone?.(196, 196, 1.2, 'triangle', 0.06); this.g.audio.tone?.(294, 294, 1.4, 'triangle', 0.04);
+  }
+
+  // camera helpers for scenes
+  // move from one framing to another over `dur` seconds: [fromPos, fromLook, toPos, toLook]
+  glide(shot, t, dur) {
+    const [p0, l0, p1, l1] = shot, k = ease(Math.min(1, t / dur)), C = this.g.camera;
+    C.position.copy(p0).lerp(p1, k); _b.copy(l0).lerp(l1, k); C.lookAt(_b);
+  }
+  // a framing on a talker: the camera sits `dist` out along `dir` from `at`, raised by `h`, looking at `at`
+  // (with a slow push-in so a held shot doesn't feel frozen)
+  // (pulled in short of any wall between the camera and the subject, so a scene can start anywhere)
+  frame(at, dir, dist, h, t, push = 0.06) {
+    const C = this.g.camera, k = 1 - Math.min(1, t * push);
+    _a.copy(dir).multiplyScalar(dist * (0.92 + 0.08 * k)); _a.y += h;
+    const len = _a.length(); _a.divideScalar(len || 1);
+    const hit = this.g.world.raycast?.(at, _a, len + 0.3) ?? len + 0.3;
+    C.position.copy(at).addScaledVector(_a, Math.max(0.45, Math.min(len, hit - 0.3)));
+    C.lookAt(at);
+  }
+}
+return { Cine };
+})();
+
+// ---- js/voice.js
+const __m_voice = (function () {
+"use strict";
+// VOICE: recorded lines for the cinematics. Every voiced line has an id (see VOICE.md); its file is
+// voice/<id>.mp3 next to the game. Files are optional: a line whose file is missing (or still loading)
+// falls back to the usual babble, so the game works with none, some or all of them recorded.
+// While a line plays the music ducks under it. Volume follows the Sound effects setting.
+class Voice {
+  constructor(game) {
+    this.g = game; this.clips = {}; this.cur = null; this.vol = 1;
+  }
+  // start loading a list of ids (called at boot, so they're ready by the time a scene plays)
+  preload(ids) {
+    if (typeof Audio === 'undefined') return;
+    for (const id of ids) {
+      if (!id || this.clips[id]) continue;
+      const a = new window.Audio(); const c = { id, el: a, state: 'loading', duration: 0 };
+      a.preload = 'auto';
+      a.addEventListener('canplaythrough', () => { c.state = 'ok'; c.duration = a.duration || 0; }, { once: true });
+      a.addEventListener('error', () => { c.state = 'missing'; }, { once: true });
+      a.addEventListener('ended', () => { if (this.cur === c) this.stop(); });
+      a.src = `voice/${id}.mp3`;
+      this.clips[id] = c;
+    }
+  }
+  has(id) { const c = id && this.clips[id]; return !!c && c.state === 'ok'; }
+  // play a line; returns its length in seconds, or 0 if there's no recording (the caller babbles instead)
+  play(id) {
+    this.stop();
+    const c = id && this.clips[id]; if (!c || c.state !== 'ok') return 0;
+    this.cur = c; c.el.currentTime = 0; c.el.volume = Math.max(0, Math.min(1, (this.g.settings?.sfx ?? 0.8) * this.vol));
+    try { const p = c.el.play(); p?.catch?.(() => {}); } catch (_) { /* autoplay refused */ }
+    this.duck(true);
+    return c.duration || 2;
+  }
+  stop() {
+    if (this.cur) { try { this.cur.el.pause(); } catch (_) { /* ignore */ } this.cur = null; }
+    this.duck(false);
+  }
+  // pause and resume the line on screen (the pause menu)
+  hold(on) {
+    const c = this.cur; if (!c) return;
+    try { if (on) c.el.pause(); else c.el.play()?.catch?.(() => {}); } catch (_) { /* ignore */ }
+  }
+  get speaking() { return !!this.cur; }
+  duck(on) {
+    const a = this.g.audio; if (!a?.ctx || !a.music) return;
+    const to = a.musicVol * 0.55 * (on ? 0.35 : 1);
+    try { a.music.gain.setTargetAtTime(to, a.ctx.currentTime, on ? 0.08 : 0.4); } catch (_) { a.music.gain.value = to; }
+  }
+}
+return { Voice };
+})();
+
+// ---- js/gilt.js
+const __m_gilt = (function () {
+"use strict";
+// MISTER GILT: the villain's first two scenes, his model and his gold limo (the Gilded Carriage).
+//   Act 1, after the Bulwark: the Golden Doorbell has a gold work order taped to it. Gilt Holdings wants
+//   "the thing that fell from the sky". Kip works out who they mean.
+//   Act 2, after Grimlamp: the wreck has a Gilt Holdings plate on it. Then the limo pulls up, Gilt rises
+//   out of the sunroof, says hello to Kip and, pointedly, to Moxie, and drives away.
+// Both are timed, voiced scenes (js/cine.js); the voice ids are in VOICE.md. Saves: missions.s.giltCard
+// and missions.s.giltMet.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { carGeos, carMats, wheelGeos } = __m_detail;
+const { ARENA } = __m_boss;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
+const ol = (m, w = 0.022) => { m.add(new THREE.Mesh(m.geometry, outline(w))); return m; };
+const S = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = ol(M(new THREE.SphereGeometry(r, 16, 12), mat, x, y, z)); m.scale.set(sx, sy, sz); return m; };
+const C = (r0, r1, h, mat, x, y, z, seg = 14) => ol(M(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z));
+const ease = (t) => t * t * (3 - 2 * t);
+
+// a stoat in a white suit with gold trim, white gloves, a white top hat, a gold monocle and a gold tooth;
+// his cane has a little lamp on top (Grimlamp's eye is the same lamp, scaled up). About 2 m to the hat.
+function giltModel() {
+  const fur = toon(0x8a5a34), belly = toon(0xf3e6cc), suit = toon(0xf6f2ea), gold = toon(0xffc93a), ink = toon(0x1a1220),
+    glove = toon(0xffffff), shoe = toon(0x24202a), lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe080).multiplyScalar(2.4) });
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  // legs and shoes
+  for (const sx of [-1, 1]) { body.add(C(0.075, 0.085, 0.8, suit, 0.12 * sx, 0.42, 0)); body.add(S(0.1, shoe, 0.12 * sx, 0.05, 0.06, 1, 0.55, 1.6)); body.add(M(new THREE.BoxGeometry(0.07, 0.04, 0.02), gold, 0.12 * sx, 0.09, 0.2)); }
+  // the coat: a long tapering tail-coat, gold hem band and lapels, gold buttons
+  body.add(C(0.24, 0.34, 0.95, suit, 0, 1.22, 0));
+  body.add(M(new THREE.CylinderGeometry(0.345, 0.345, 0.05, 14), gold, 0, 0.76, 0));
+  body.add(S(0.24, suit, 0, 1.68, 0, 1.15, 0.6, 0.95));
+  for (const sx of [-1, 1]) { const l = M(new THREE.BoxGeometry(0.07, 0.42, 0.03), gold, 0.08 * sx, 1.5, 0.25); l.rotation.z = -0.25 * sx; l.rotation.x = -0.12; body.add(l); }
+  body.add(M(new THREE.BoxGeometry(0.1, 0.36, 0.03), belly, 0, 1.52, 0.255));
+  for (let i = 0; i < 3; i++) body.add(M(new THREE.SphereGeometry(0.025, 8, 6), gold, 0, 1.06 + i * 0.13, 0.32 - i * 0.025));
+  const tie = M(new THREE.BoxGeometry(0.14, 0.06, 0.04), gold, 0, 1.72, 0.25); body.add(tie);
+  // the tail: long and brown, black tip, curling out from under the coat
+  const tail = new THREE.Group(); tail.position.set(0, 0.85, -0.25); body.add(tail);
+  for (let i = 0; i < 6; i++) { const r = 0.07 - i * 0.004, s = S(r, i > 3 ? ink : fur, 0, -0.05 * i + 0.012 * i * i, -0.1 * i); tail.add(s); }
+  // arms: the left one gestures, the right one holds the cane
+  const arm = (sx) => {
+    const a = new THREE.Group(); a.position.set(0.33 * sx, 1.72, 0); body.add(a);
+    a.add(C(0.07, 0.06, 0.62, suit, 0, -0.3, 0)); a.add(M(new THREE.CylinderGeometry(0.072, 0.072, 0.06, 10), gold, 0, -0.56, 0));
+    a.add(S(0.075, glove, 0, -0.65, 0.01));
+    a.rotation.z = 0.1 * sx; return a;
+  };
+  const armL = arm(-1), armR = arm(1);
+  const cane = new THREE.Group(); cane.position.set(0, -0.66, 0.04); armR.add(cane);
+  cane.add(M(new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6), gold, 0, -0.42, 0.06));
+  cane.add(M(new THREE.SphereGeometry(0.05, 10, 8), gold, 0, 0.08, 0.06));
+  const bulb = M(new THREE.SphereGeometry(0.045, 10, 8), lamp, 0, 0.15, 0.06); bulb.castShadow = false; cane.add(bulb);
+  // head: a long stoat face, cream muzzle, round ears, a monocle, a gold tooth in a thin smile
+  const head = new THREE.Group(); head.position.set(0, 1.98, 0.02); body.add(head);
+  head.add(C(0.1, 0.13, 0.2, fur, 0, -0.12, 0));
+  head.add(S(0.17, fur, 0, 0.04, 0.02, 0.9, 0.95, 1.25));
+  head.add(S(0.1, belly, 0, -0.04, 0.17, 0.85, 0.65, 1.4));
+  head.add(S(0.035, ink, 0, -0.005, 0.31));
+  for (const sx of [-1, 1]) {
+    head.add(S(0.07, fur, 0.14 * sx, 0.17, -0.02, 1, 1, 0.5));
+    head.add(M(new THREE.SphereGeometry(0.035, 10, 8), toon(0xfff3e0), 0.075 * sx, 0.08, 0.16));
+    head.add(M(new THREE.SphereGeometry(0.019, 8, 6), ink, 0.077 * sx, 0.08, 0.19));
+    const brow = M(new THREE.BoxGeometry(0.07, 0.014, 0.02), ink, 0.075 * sx, 0.13, 0.17); brow.rotation.z = 0.25 * sx; head.add(brow);
+  }
+  const mono = M(new THREE.TorusGeometry(0.048, 0.008, 6, 16), gold, 0.077, 0.08, 0.2); head.add(mono);
+  const chain = M(new THREE.CylinderGeometry(0.004, 0.004, 0.3, 4), gold, 0.11, -0.06, 0.16); chain.rotation.z = 0.3; head.add(chain);
+  const grin = M(new THREE.TorusGeometry(0.06, 0.009, 6, 12, Math.PI), ink, 0, -0.08, 0.2); grin.rotation.z = Math.PI; head.add(grin);
+  head.add(M(new THREE.BoxGeometry(0.022, 0.026, 0.01), gold, 0.02, -0.095, 0.245));
+  // whiskers
+  for (const sx of [-1, 1]) for (const k of [0, 1]) { const w = M(new THREE.BoxGeometry(0.16, 0.005, 0.005), ink, 0.12 * sx, -0.03 - k * 0.02, 0.2); w.rotation.z = (0.15 - k * 0.25) * sx; head.add(w); }
+  // the top hat: white, gold band
+  const hat = new THREE.Group(); hat.position.set(0, 0.2, -0.02); hat.rotation.set(-0.08, 0, 0.1); head.add(hat);
+  hat.add(C(0.24, 0.24, 0.025, suit, 0, 0, 0, 18)); hat.add(C(0.14, 0.15, 0.3, suit, 0, 0.16, 0, 16)); hat.add(M(new THREE.CylinderGeometry(0.152, 0.152, 0.06, 16), gold, 0, 0.05, 0));
+  g.traverse((o) => { if (o.isMesh && o.material?.type === 'MeshBasicMaterial') o.castShadow = false; });
+  return { g, body, head, armL, armR, cane, tail, mouth: grin };
+}
+
+// the Gilded Carriage: the sedan from js/detail.js stretched half again, painted gold, with a sunroof
+// hatch (Gilt talks from it) and a little lamp on the bonnet
+function limoModel() {
+  const hdr = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
+  const G = carGeos('sedan'), CM = carMats(hdr), paint = toon(0xb57c0c), white = toon(0xe8e2d6), vinyl = toon(0x1d1a22);
+  const g = new THREE.Group(), body = new THREE.Group(); body.scale.z = 1.55; g.add(body);
+  for (const [part, m] of [['paint', paint], ['glass', CM.glass], ['chrome', CM.chrome], ['dark', CM.dark], ['head', CM.head], ['tail', CM.tail]]) {
+    const mesh = new THREE.Mesh(G[part], m); mesh.castShadow = part === 'paint'; body.add(mesh);
+  }
+  const w = wheelGeos(), wheels = [];
+  for (const [x, z] of [[-0.83, 2.17], [0.83, 2.17], [-0.83, -2.17], [0.83, -2.17]]) {
+    const t = new THREE.Mesh(w.tyre, CM.tyre), h = new THREE.Mesh(w.hub, toon(0xffc93a)); t.position.set(x, 0.345, z); h.position.copy(t.position);
+    g.add(t, h); wheels.push(t, h);
+  }
+  // a black vinyl roof, so it reads as a limo and not a taxi
+  { const r = M(new THREE.BoxGeometry(1.66, 0.05, 1.42), vinyl, 0, 1.685, -0.215); body.add(r); }
+  // white-wall stripe down each side, a gold hatch ring on the roof, and the bonnet lamp
+  for (const s of [-1, 1]) g.add(M(new THREE.BoxGeometry(0.02, 0.05, 5.6), vinyl, s * 0.965, 0.82, 0));
+  const ring = M(new THREE.TorusGeometry(0.42, 0.05, 6, 20), toon(0xffc93a), 0, 1.72, -0.4); ring.rotation.x = Math.PI / 2; g.add(ring);
+  const lampPost = M(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6), toon(0xffc93a), 0, 1.1, 2.9); g.add(lampPost);
+  const lamp = M(new THREE.SphereGeometry(0.06, 10, 8), hdr(0xffe080, 2.4), 0, 1.22, 2.9); lamp.castShadow = false; g.add(lamp);
+  return { g, wheels };
+}
+
+// a small gold card or plate Kip holds up to read
+function readable(w, h, lines) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w); const x = cv.getContext('2d');
+  x.fillStyle = '#f6c63c'; x.fillRect(0, 0, cv.width, cv.height); x.strokeStyle = '#7a5310'; x.lineWidth = 8; x.strokeRect(6, 6, cv.width - 12, cv.height - 12);
+  x.fillStyle = '#3a2508'; x.textAlign = 'center'; x.font = 'bold 30px sans-serif';
+  lines.forEach((l, i) => x.fillText(l, cv.width / 2, (cv.height / (lines.length + 1)) * (i + 1) + 10));
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.01), [toon(0xc8952a), toon(0xc8952a), toon(0xc8952a), toon(0xc8952a), new THREE.MeshBasicMaterial({ map: tex }), toon(0xc8952a)]);
+  m.visible = false; return m;
+}
+
+// Act 1: the work order taped to the Golden Doorbell
+const CARD_LINES = [
+  ['Kip', 'Got it! ...Huh. There\'s a card taped to it.', { v: 'a1_kip_1', pose: 'read' }],
+  ['Kip', '"Gilt Holdings. Find the thing that fell from the sky. Big reward."', { v: 'a1_kip_2', pose: 'read' }],
+  ['Moxie', '*chirp?*', { t: 1.3, pose: 'read', sfx: 'ask' }],
+  ['Kip', '...They mean you. Nobody\'s taking you anywhere.', { v: 'a1_kip_3', pose: 'wary' }],
+];
+// Act 2: the plate on Grimlamp's wreck, then Gilt himself
+const MEET_LINES = [
+  ['Kip', 'Gilt Holdings. Same name as the work order.', { v: 'a2_kip_1', pose: 'read' }],
+  ['~', '', { t: 3.2, pose: 'wary' }], // the limo pulls up
+  ['Mister Gilt', 'Bravo! I do love a city with a little... spark.', { v: 'a2_gilt_1', pose: 'wary' }],
+  ['Kip', 'Who are you?', { v: 'a2_kip_2', pose: 'wary' }],
+  ['Mister Gilt', 'Aurelius Gilt. A friend of the lights.', { v: 'a2_gilt_2', pose: 'wary' }],
+  ['Mister Gilt', 'Keep the plate, my boy. I\'ll be seeing a great deal of you.', { v: 'a2_gilt_3', pose: 'wary' }],
+  ['Mister Gilt', 'Both of you.', { v: 'a2_gilt_4', t: 1.6, pose: 'wary' }],
+  ['Moxie', '*grrrrr...*', { t: 1.4, pose: 'wary', sfx: 'grr' }],
+  ['~', '', { t: 2.4, pose: 'wary' }], // and away he goes
+  ['Kip', '...I don\'t like him.', { v: 'a2_kip_3', pose: 'shrug' }],
+];
+
+class Gilt {
+  constructor(game) {
+    this.g = game;
+    this.md = giltModel(); this.md.g.visible = false; game.scene.add(this.md.g);
+    this.limo = limoModel(); this.limo.g.visible = false; game.scene.add(this.limo.g);
+    this.card = readable(0.3, 0.2, ['GILT HOLDINGS', 'WORK ORDER']);
+    this.plate = readable(0.46, 0.18, ['GILT HOLDINGS']);
+    const chest = game.kip?.bones?.chest; if (chest) { this.card.position.set(0, 0.08, 0.36); this.plate.position.set(0, 0.06, 0.38); chest.add(this.card, this.plate); }
+    game.voice.preload([...CARD_LINES, ...MEET_LINES].map((l) => l[2]?.v));
+    this.drive = null; this.rise = 0; this.talkT = 0;
+  }
+  get s() { return this.g.missions.s; }
+
+  // Act 1 -----------------------------------------------------------------------------------------------
+  workOrder(after) {
+    const g = this.g, P = g.player, M = g.moxie;
+    if (this.s.giltCard) { after?.(); return; }
+    this.s.giltCard = true;
+    // turn Kip to face the camera (that side is open space: the camera's already there) and frame them
+    const toCam = g.camera.position.clone().sub(P.pos).setY(0); if (toCam.lengthSq() < 0.01) toCam.set(0, 0, 1); toCam.normalize();
+    P.yaw = Math.atan2(toCam.x, toCam.z); P.vel.set(0, 0, 0);
+    const right = V3(toCam.z, 0, -toCam.x);
+    // Moxie sits on whichever side of Kip has room
+    const mid = P.pos.clone().add(V3(0, 0.4, 0)); if ((g.world.raycast?.(mid, right.clone().negate(), 1.4) ?? 9) < 1.3) right.negate();
+    const at = P.pos.clone().add(V3(0, 1.05, 0)), side = toCam.clone().addScaledVector(right, 0.45).normalize();
+    const cardEl = document.getElementById('giltCard');
+    g.cine.play({
+      lines: CARD_LINES,
+      camera: (dt, i, t) => {
+        M.pos.copy(P.pos).addScaledVector(right, -0.9).add(V3(0, 0.4, 0)); M.vel.set(0, 0, 0); M.group.position.copy(M.pos);
+        if (i === 1) g.cine.frame(at.clone().add(V3(0, 0.05, 0)), toCam, 1.35, 0.15, t, 0.03);
+        else if (i === 2) g.cine.frame(at.clone().addScaledVector(right, -0.45).add(V3(0, -0.3, 0)), side, 2.2, 0.1, t);
+        else g.cine.frame(at, side, 2.6, 0.25, t);
+        this.card.visible = i < 3;
+        cardEl?.classList.toggle('on', i === 1);
+      },
+      onDone: () => { this.card.visible = false; cardEl?.classList.remove('on'); g.camRig.snap(P); g.save(); after?.(); },
+    });
+  }
+
+  // Act 2 -----------------------------------------------------------------------------------------------
+  meet(after) {
+    const g = this.g, P = g.player, Mx = g.moxie;
+    if (this.s.giltMet) { after?.(); return; }
+    this.s.giltMet = true;
+    // stage it at the wreck: Kip stands where Grimlamp knelt, looking north up the lot; the limo comes in
+    // from the east road and stops side-on in front of him
+    const kipAt = ARENA.clone().add(V3(-2, 0, -3)), stop = ARENA.clone().add(V3(-2, 0, 4.2)), from = stop.clone().add(V3(40, 0, 0)), away = stop.clone().add(V3(-45, 0, 0));
+    if (P.mode !== 'foot') P.setMode('foot', true);
+    P.pos.copy(kipAt); P.pos.y = g.world.baseGround?.(kipAt.x, kipAt.z) ?? 0; P.vel.set(0, 0, 0); P.yaw = 0; P.state = 'air';
+    Mx.pos.copy(P.pos).add(V3(-1, 0.4, 0.3));
+    const L = this.limo.g, md = this.md;
+    const LIMO_YAW = -Math.PI / 2; // nose west
+    this.drive = null; this.rise = 0;
+    const plate = this.plate;
+    const head = () => P.pos.clone().add(V3(0, 1.1, 0));
+    const giltHead = () => md.head.getWorldPosition(V3(0, 0, 0));
+    g.cine.play({
+      lines: MEET_LINES,
+      camera: (dt, i, t) => {
+        plate.visible = i <= 1;
+        Mx.vel.set(0, 0, 0); Mx.group.position.copy(Mx.pos);
+        // the limo: in on line 1, parked, out on line 8
+        if (i === 1 && !this.drive) { this.drive = { a: from, b: stop, t: 0, dur: 2.6, out: false }; L.visible = true; md.g.visible = true; g.audio.tone?.(110, 70, 0.6, 'sawtooth', 0.05); }
+        if (i === 8 && !this.drive?.out) { this.drive = { a: stop, b: away, t: 0, dur: 2.4, out: true }; g.audio.tone?.(90, 140, 0.8, 'sawtooth', 0.05); }
+        if (this.drive) {
+          const d = this.drive; d.t += dt; const k = Math.min(1, d.t / d.dur), e = d.out ? k * k : 1 - (1 - k) * (1 - k);
+          L.position.copy(d.a).lerp(d.b, e); L.rotation.y = LIMO_YAW;
+          const spin = (d.out ? 2 * k : 2 * (1 - k)) * dt * 14; for (const w of this.limo.wheels) w.rotation.x -= spin;
+        }
+        // Gilt rises from the sunroof once parked, and sinks back before it leaves
+        this.rise = Math.max(0, Math.min(1, this.rise + dt * (i >= 2 && i < 8 ? 1.6 : -2.5)));
+        // (the hatch sits 0.4 m behind the middle; the limo faces west, so that's +x)
+        md.g.position.set(L.position.x + 0.4, L.position.y - 0.45 + ease(this.rise) * 0.95, L.position.z);
+        md.g.rotation.y = Math.atan2(P.pos.x - md.g.position.x, P.pos.z - md.g.position.z);
+        md.g.visible = L.visible && this.rise > 0.01;
+        this.talkT = g.dlg?.lines[g.dlg.i]?.[0] === 'Mister Gilt' ? this.talkT + dt : 0;
+        P.yaw = i >= 2 ? Math.atan2(L.position.x - P.pos.x, L.position.z - P.pos.z) : 0;
+        // shots
+        if (i === 0) g.cine.frame(head(), V3(0.3, 0, 1).normalize(), 1.6, 0.2, t);
+        else if (i === 1) g.cine.glide([P.pos.clone().add(V3(4, 1.6, -5)), P.pos.clone().add(V3(4, 1.0, 4)), P.pos.clone().add(V3(1.5, 1.4, -4.5)), stop.clone().add(V3(0, 1.2, 0))], t, 2.6);
+        else if (i === 2 || i === 4 || i === 5) g.cine.frame(giltHead().add(V3(0, -0.2, 0)), V3(-0.3, 0.05, -1).normalize(), 2.5, 0.05, t);
+        else if (i === 6) g.cine.frame(giltHead(), V3(-0.12, 0.0, -1).normalize(), 1.2, -0.1, t, 0.08);
+        else if (i === 3 || i === 9) g.cine.frame(head(), V3(0.4, 0, 1).normalize(), 1.9, 0.1, t);
+        else if (i === 7) g.cine.frame(Mx.pos.clone().add(V3(0, 0.1, 0)), V3(-0.45, 0.1, 1).normalize(), 1.5, 0.1, t);
+        else g.cine.glide([P.pos.clone().add(V3(-2, 1.5, -4)), P.pos.clone().add(V3(0, 1.2, 4)), P.pos.clone().add(V3(-2, 1.5, -4)), away.clone().add(V3(0, 1, 0))], t, 2.4);
+      },
+      onDone: () => {
+        plate.visible = false; L.visible = false; md.g.visible = false; this.drive = null; this.rise = 0;
+        g.camRig.snap(P); g.save(); after?.();
+      },
+    });
+  }
+
+  update(dt) {
+    // Gilt's idle: a slow sway, the cane hand turning, the free hand talking when he has the line
+    const md = this.md; if (!md.g.visible) return;
+    const t = performance.now() / 1000, talking = this.talkT > 0;
+    md.body.rotation.z = Math.sin(t * 1.3) * 0.03;
+    md.head.rotation.set(Math.sin(t * 1.7) * 0.04 + (talking ? Math.sin(t * 9) * 0.03 : 0), Math.sin(t * 0.7) * 0.15, talking ? Math.sin(t * 2.1) * 0.08 : 0.05);
+    md.armL.rotation.set(talking ? -0.9 + Math.sin(t * 3) * 0.25 : -0.1, 0, talking ? -0.5 : -0.1);
+    md.armR.rotation.set(-0.35, 0, 0.15); md.cane.rotation.y = t * 1.5;
+    md.mouth.scale.y = talking ? 1 + Math.abs(Math.sin(t * 13)) * 1.2 : 1;
+  }
+}
+return { giltModel, limoModel, CARD_LINES, MEET_LINES, Gilt };
 })();
 
 // ---- js/ambient.js
@@ -13081,6 +13576,9 @@ const { Locals } = __m_locals;
 const { Post } = __m_post;
 const { makeSky, TimeOfDay } = __m_sky;
 const { Opening } = __m_opening;
+const { Cine } = __m_cine;
+const { Voice } = __m_voice;
+const { Gilt } = __m_gilt;
 const { Ambient } = __m_ambient;
 const { Lore } = __m_lore;
 const { Traffic } = __m_traffic;
@@ -13144,7 +13642,9 @@ class Game {
     this.locals = new Locals(this); this.locals.build();
     this.deliveries = new Deliveries(this); this.deliveries.build();
     this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
+    this.voice = new Voice(this); this.cine = new Cine(this);
     this.opening = new Opening(this);
+    this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
     this.lore = new Lore(this);
     this.traffic = new Traffic(this);
@@ -13326,10 +13826,18 @@ class Game {
     this.showLine();
   }
   showLine() {
-    const d = this.dlg; const [who, text] = d.lines[d.i];
+    const d = this.dlg; const [who, text, meta] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
-    this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
+    // timed scenes (js/cine.js): an empty line is an action beat with no caption
+    if (d.timed && !text) this.hud.dialogue(null);
+    else this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue', d.skipLabel);
     document.body.classList.toggle('dlg-skip', !!d.skip);
+    // a recorded line plays instead of the babble (js/voice.js; the files are listed in VOICE.md)
+    const vd = this.voice.play(meta?.v);
+    if (d.timed) { d.t = 0; d.dur = this.cine.lineTime(d.lines[d.i], vd); }
+    if (vd || !text) return;
+    // Moxie doesn't talk: its lines in cutscenes are sounds
+    if (meta?.sfx) { const A = this.audio; ({ chirp: () => A.chirp?.(1.2), sad: () => { A.chirp?.(0.75); A.tone?.(500, 300, 0.4, 'sine', 0.05, 0.18); }, ask: () => { A.chirp?.(1); A.tone?.(800, 1300, 0.15, 'sine', 0.07, 0.17); }, grr: () => A.tone?.(90, 70, 0.9, 'sawtooth', 0.06), boing: () => A.bounce?.('rubber', 9) })[meta.sfx]?.(); return; }
     if (who === '~') { this.audio.tone?.(330, 330, 0.5, 'sine', 0.04); return; } // the narrator doesn't babble
     const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8, Marquee: 1.1, Nana: 0.75, Puddle: 0.8, Glint: 2.1, Shelly: 1.9, Pinch: 1.3, Chip: 1.0, Bramble: 1.0, Fig: 1.5 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
@@ -13346,7 +13854,7 @@ class Game {
   // close the open dialogue now (its last line, or a skip) and run what comes after it
   endDialog() {
     const d = this.dlg; if (!d) return;
-    this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null);
+    this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null); this.voice.stop();
     document.body.classList.remove('dlg-skip');
     this.input.consume('jump'); this.input.consume('grab'); this.input.consume('pause');
     d.onDone?.();
@@ -13444,11 +13952,11 @@ class Game {
   }
   pause(on, why) {
     if (on && this.state === 'play') {
-      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save();
+      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save(); this.voice.hold(true);
       $('#pause h2').textContent = why || 'Paused';
       this.nav.refresh('#pResume');
     } else if (!on && this.state === 'pause') {
-      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack();
+      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack(); this.voice.hold(false);
       this.input.clearPresses(); this.nav.set(null);
     }
     this.updateTouchUI();
@@ -13485,7 +13993,7 @@ class Game {
     click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
     $('#dialog').addEventListener('click', () => this.advanceDialog());
-    $('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); this.opening.skip(); });
+    $('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); if (!this.cine.skip()) this.opening.skip(); });
     $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
     $('#helpClose')?.addEventListener('click', () => this.hud.showHelp(false));
     // settings
@@ -13532,7 +14040,7 @@ class Game {
     this.input.onPress((a) => {
       this.audio.init();
       if (this.state === 'menu') return;
-      if (this.dlg?.skip && a === 'pause') { setTimeout(() => this.opening.skip(), 0); return; }
+      if (this.dlg?.skip && a === 'pause') { setTimeout(() => { if (!this.cine.skip()) this.opening.skip(); }, 0); return; }
       if (this.dlg && (a === 'jump' || a === 'grab' || a === 'confirm')) { setTimeout(() => this.advanceDialog(), 0); return; }
       if (a === 'pause') {
         if (this.playground.building) return;
@@ -13673,6 +14181,8 @@ class Game {
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
     this.opening.update(dt);
+    this.gilt.update(dt);
+    this.cine.update(dt);
     this.ambient.update(dt);
     this.lore.update(dt);
     this.traffic.update(dt);
