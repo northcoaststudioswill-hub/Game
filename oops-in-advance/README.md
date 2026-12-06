@@ -2,7 +2,9 @@
 
 **Sending it to someone?** See [HOW-TO-PLAY.md](HOW-TO-PLAY.md) for how to open and play it.
 
-A Mistake Bay platformer. Zeke and Beef start it, but the whole town gets a turn: June, Vern, Gary, Mayor Glenn, Mort, Kael and Lil Cache each star in a cutaway act, and everyone else is in the back of the shot. No Pocket Lantern, only the show's own world, plus the Reedkin from *Hold That Note!*, who've come up out of the town's pipes.
+**Picking it up?** [LORE.md](LORE.md) is the world and the rules, [SCRIPT.md](SCRIPT.md) is every line in the game, and [HANDOFF.md](HANDOFF.md) is how it's built and tested.
+
+A Mistake Bay platformer. Zeke and Beef start it, but the whole town gets a turn: June, Vern, Gary, Mayor Glenn, Mort, the Clerk (Kael) and Lil Cache each star in a cutaway act, and everyone else is in the back of the shot. No Pocket Lantern, only the show's own world, plus the Reedkin from *Hold That Note!*, who've come up out of the town's pipes.
 
 Patch 0.47 and Lil Cache's one button met in the middle, and now Mistake Bay is full of little hat-wearing spawns. Zeke is going to fix it himself. Beef is going to do most of it.
 
@@ -166,7 +168,7 @@ Each episode is framed like an episode of the show. Hal and Nigel open from the 
 
 Every act has its own three J tokens (and its own *Who's That J?* round), three patch notes and checkpoints. The side-on acts also have something to find behind a fake wall.
 
-A play-through is meant to take two and a half to four hours. That's an estimate from a test bot, not from timing real players: see [How long is it?](#how-long-is-it).
+A first play-through is about three to four and a half hours. That's an estimate from a test bot, not from timing real players: see [How long is it?](#how-long-is-it).
 
 | # | Episode | Where | Something new | Boss |
 |---|---|---|---|---|
@@ -387,7 +389,7 @@ The story: patch 0.47 and Lil Cache's button met in the middle at 3:04 A.M. Epis
 
 ### Post-credits
 
-`POSTCREDITS` in `src/story.js` is an empty list kept for a post-credits scene. Add cards in the same shape as a cold open (`{ who, text, night }`) and they play after the credits roll.
+After the finale's credits, `POSTCREDITS` (in `src/story.js`) plays: one week later, the town is called down the pipes to *Hold That Note!* and Zeke holds the note. Cards use the same shape as a cold open (`{ who, text, set }`).
 
 ### The Reedkin crossover
 
