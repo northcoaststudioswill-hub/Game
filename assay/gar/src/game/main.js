@@ -995,6 +995,8 @@ function walkTick(dt, pressed) {
   if (W.foe) {   // Thorne: blades down, the other way
     const T = W.foe;
     if (T.hp <= 0 && T.state === 'down' && T.t > 1.0 && !W.busy) { W.busy = true; thorneDown(); }
+    // knocked down but not out: up again, as in any fight (the camp is not a battle room, so nobody else does this)
+    for (const c of [T, K]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
     if (K.hp < K.maxHp * 0.25) K.hp = K.maxHp * 0.25;   // a fist fight in his own camp, not the end of him
     return;
   }
@@ -1039,7 +1041,7 @@ async function woodScene() {
   // the camp stands back to watch
   for (const o of W.folk) if (o.f !== T) { o.f.facing = Math.atan2(T.pos.x - o.f.pos.x, T.pos.z - o.f.pos.z); o.f.place(); }
   ui.where(null); ui.foe('House Violet · elected captain', 'Thorne', 'Guard');
-  G.cam.zoom = 1; startFight(); W.busy = false;
+  ui.sub(null); G.cam.zoom = 1; startFight(); W.busy = false;
 }
 async function thorneDown() {
   const W = G.walk, K = G.kael, T = W.foe;
