@@ -20,7 +20,7 @@ The Stillness is the Control layer: porcelain spreading from the hands, the inne
 
 ## Music
 
-The soundtrack is by **Saltwire**: *Salt Reach* (title and camp), *Stalking Silence* (every room up to Orsolo; plays through once, then loops 57.75 s to 111.42 s) and *Porcelain* (Orsolo's gate). *Everybody Hums* plays on the camp radio once Saltwire's stage is built. The files are in `severed/music/`.
+The soundtrack is by **Saltwire**: *Salt Reach* (title and camp), *Stalking Silence* (every room, and Orsolo's gate from its second half) and *Porcelain* (when the gate breaks, and on the radio). Inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out. *Everybody Hums* plays on the camp radio once Saltwire's stage is built. The files are in `severed/music/`.
 
 The mix follows the game (`severed/audio.js`):
 - **Fights:** the song plays full and open while enemies are up.
@@ -51,6 +51,34 @@ Between runs Ode wakes at the Static's fire on the Saltreach (`severed/hub.js`) 
 - **The salt arch** leads back into Halcyon.
 
 A "!" marks whoever has something new to say. Dialogue lives in `severed/dialogue.js`.
+
+### The gear case
+
+The road case by the logs holds Saltwire's old gear. Everything you unlock here stays.
+
+**Weapons** (bought with tones; restring each one up to three times for 2 scrap a level, +12% damage per level):
+
+| Weapon | Cost | Combo |
+|---|---|---|
+| The Rattle | free | Two swings, then a slam that cracks the floor |
+| The Mic Stand | 60 tones | Two long, narrow jabs, then a full spin that hits all around |
+| The Cymbals | 90 tones | Three fast crashes, then a thrown disc that cuts through everything and comes back |
+| The Bass | 130 tones | A wide heavy sweep, then a smash with a shockwave that reaches whoever the blow missed |
+
+Every weapon also has a **dash strike**: strike right out of a dash and Ode lunges low for heavy damage.
+
+**Keepsakes** (carry one at a time; earned, not bought):
+
+| Keepsake | Effect | How to get it |
+|---|---|---|
+| Calder's lighter | +15 max HP | Go into Halcyon twice |
+| Pell's spare spool | +1 Sparkwire coil | Buy 3 upgrades at Pell's bench |
+| Torn setlist | Noise recharges 20% faster | Find 3 lyric sheets |
+| Glass tuning peg | Dash recharges 35% faster | Fall 4 times |
+| Bell clapper | +30% damage to Bellwardens and Cantors | Reach the Bellyard |
+| Saltwire's pick | +12% double-damage chance | Break Orsolo's gate |
+
+**Coats** (Ode is rebuilt in the new colours on the spot): Rust jacket (to start), Signal coat (break the gate), Night run (3 scrap), Stage jacket (build Saltwire's stage), Unglazed (find 6 lyric sheets).
 
 ### Camp projects
 

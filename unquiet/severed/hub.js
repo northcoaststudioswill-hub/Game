@@ -13,6 +13,7 @@ export const HUB = {
     { id: 'pell', at: [3.2, .55], r: 1.5, verb: 'Workbench', name: 'Pell', head: 1.95 },
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'Saltwire on the radio', head: 1.3 },
     { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
+    { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons and coats', name: 'The gear case', head: 1.6 },
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
@@ -128,6 +129,20 @@ export function buildCamp(c, C) {
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) putIn(q, new THREE.BoxGeometry(.05, 1, .05), m.wood, 5.5 + x * .5, .5, .9 + z * .2, 10);
     for (let i = 0; i < 5; i++) putIn(q, new THREE.BoxGeometry(.22, .2, .22), i % 2 ? m.cloth : m.canvas, 5.1 + i * .2, 1.03 + (i % 2) * .02, .8 + (i % 3) * .08, 3, i);
     proj.rackCols = [[5.5, .9, .7]];
+  }
+  { // the gear case: a band's road case, lid up, the weapons hung inside and Ode's coats on a rail beside it
+    const X = 3.3, Z = 4.1, R = -.7, at = (dx, dz) => [X + Math.cos(R) * dx + Math.sin(R) * dz, Z - Math.sin(R) * dx + Math.cos(R) * dz];
+    let [x, z] = at(0, 0); put(new THREE.BoxGeometry(1.2, .75, .62), m.dark, x, .375, z, 5, R); solid(x, z, .75);
+    [x, z] = at(0, -.38); const lid = put(new THREE.BoxGeometry(1.2, .7, .07), m.dark, x, 1.05, z, 5, R); lid.rotation.x = -.25;
+    for (const sx of [-1, 1]) for (const sy of [0, 1]) { [x, z] = at(sx * .58, .3); put(new THREE.BoxGeometry(.1, .1, .1), m.metal, x, .06 + sy * .64, z, 5, R); }
+    [x, z] = at(0, .32); put(new THREE.BoxGeometry(1.24, .05, .02), m.metal, x, .72, z, 5, R);
+    [x, z] = at(-.25, -.3); const st = put(new THREE.CylinderGeometry(.018, .018, 1.4, 6), m.metal, x, 1.15, z, 5); st.rotation.z = .15;
+    put(new THREE.SphereGeometry(.06, 8, 6), m.metal, x - .1, 1.86, z, 5);
+    [x, z] = at(.3, -.3); const cy = put(new THREE.CylinderGeometry(.24, .24, .014, 20), c.surfMat(c.envU(), [.66, .5, .2]), x, 1.3, z, 5); cy.rotation.x = 1.2; cy.rotation.z = R;
+    // the coat rail
+    [x, z] = at(1.25, .1); for (const s2 of [-1, 1]) { const [px, pz] = at(1.25 + s2 * .45, .1); put(new THREE.BoxGeometry(.05, 1.6, .05), m.wood, px, .8, pz, 10); }
+    const rail = put(new THREE.CylinderGeometry(.02, .02, .95, 6), m.metal, x, 1.55, z, 5); rail.rotation.z = Math.PI / 2; rail.rotation.y = R; solid(x, z, .45);
+    proj.coats = []; for (let i = 0; i < 3; i++) { const [cx, cz] = at(1.0 + i * .25, .1); const ct = put(new THREE.BoxGeometry(.06, .85, .42), m.rust, cx, 1.1, cz, 2, R); proj.coats.push(ct); }
   }
   return { g, fire, glow, led, cols, lights, proj };
 }

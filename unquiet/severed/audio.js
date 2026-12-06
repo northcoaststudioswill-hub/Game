@@ -73,6 +73,7 @@ export function createAudio(O) {
     hiss() { noise(.75, .2, 2600, 700, .7, 'bandpass', 0, .08); noise(.5, .1, 200, 0, 1, 'lowpass'); tone(70, .5, 'sine', .1, -10); },
     spark() { noise(.16, .14, 5000, 1500, 2, 'bandpass'); tone(1200, .12, 'square', .025, -800); },
     zap(v = 1) { noise(.07, .12 * v, 7000, 0, 1, 'highpass'); tone(2400 + Math.random() * 800, .05, 'square', .02 * v, -1500); tone(60, .08, 'sawtooth', .05 * v); },
+    crash(v = 1) { noise(.5 * v + .1, .13 * v, 7000, 3500, .7, 'highpass'); noise(.25, .06 * v, 3200, 0, 3, 'bandpass'); for (const f of [523, 741, 1109]) tone(f * (1 + Math.random() * .02), .3 * v + .1, 'triangle', .012 * v); },
     drip() { tone(1800, .05, 'sine', .03, -900); },
     orb(i = 0) { tone(880 * Math.pow(1.06, i % 12), .07, 'triangle', .025); },
     pickup(k) { if (k === 'page') { noise(.25, .07, 4000, 2000, 2, 'bandpass'); tone(523, .3, 'sine', .05, 0, .05); tone(659, .4, 'sine', .045, 0, .15); } else if (k === 'scrap') { tone(330, .1, 'square', .04); tone(495, .12, 'square', .035, 0, .06); noise(.06, .1, 5000, 0, 1, 'highpass'); } else if (k === 'balm') { tone(587, .25, 'sine', .05); tone(784, .3, 'sine', .045, 0, .08); } },

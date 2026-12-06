@@ -42,6 +42,53 @@ export const CLIPS = {
       [.62, {}, 'io']
     ]
   },
+  // the Mic Stand: a two-handed jab, the whole body behind it
+  thrust: {
+    dur: .36, hit: .13, keys: [
+      [0, {}],
+      [.07, { chest: [0, .45, 0], spine2: [0, .2, 0], uarmR: [-.6, 0, -.2], farmR: [-1.4, 0, 0], uarmL: [-.7, 0, .5], farmL: [-1.3, 0, 0], thighR: [.25, 0, 0], thighL: [-.15, 0, 0], py: -.04, f: -.04 }, 'in'],
+      [.13, { chest: [.12, -.25, 0], spine2: [.1, -.1, 0], spine1: [.18, 0, 0], uarmR: [-1.5, 0, -.1], farmR: [-.05, 0, 0], uarmL: [-1.3, 0, .35], farmL: [-.3, 0, 0], thighL: [-.55, 0, 0], shinL: [.5, 0, 0], thighR: [.35, 0, 0], head: [.1, .15, 0], py: -.09, f: .3 }, 'out'],
+      [.24, { chest: [.1, -.2, 0], spine1: [.15, 0, 0], uarmR: [-1.4, 0, -.1], farmR: [-.1, 0, 0], uarmL: [-1.2, 0, .3], farmL: [-.35, 0, 0], thighL: [-.5, 0, 0], shinL: [.45, 0, 0], thighR: [.3, 0, 0], py: -.08, f: .32 }, 'io'],
+      [.36, {}, 'io']
+    ]
+  },
+  // the Mic Stand's finisher: a full turn with the stand held out at arm's length
+  spin: {
+    dur: .56, hit: .3, keys: [
+      [0, {}],
+      [.12, { pelvis: [0, .6, 0], chest: [0, .5, 0], uarmR: [-.9, 0, -1.1], farmR: [-.4, 0, 0], uarmL: [.2, 0, .9], thighL: [-.3, 0, 0], shinL: [.5, 0, 0], py: -.1 }, 'in'],
+      [.36, { pelvis: [0, -5.2, 0], chest: [0, -.4, 0], uarmR: [-1.35, 0, -1.25], farmR: [-.05, 0, 0], uarmL: [.1, 0, 1.1], thighR: [-.3, 0, 0], shinR: [.5, 0, 0], py: -.14, f: .15 }, 'out'],
+      [.46, { pelvis: [0, -6.283, 0], chest: [0, -.1, 0], uarmR: [-1.1, 0, -.8], farmR: [-.3, 0, 0], py: -.1, f: .18 }, 'io'],
+      [.56, { pelvis: [0, -6.283, 0], f: .18 }, 'io']
+    ]
+  },
+  // the Cymbals: arms flung wide, then crashed together in front
+  clap: {
+    dur: .3, hit: .11, keys: [
+      [0, {}],
+      [.06, { uarmR: [-.9, 0, -1.4], farmR: [-.3, 0, 0], uarmL: [-.9, 0, 1.4], farmL: [-.3, 0, 0], chest: [-.15, 0, 0], head: [-.15, 0, 0], py: .02 }, 'in'],
+      [.11, { uarmR: [-1.45, 0, .25], farmR: [-.2, 0, 0], uarmL: [-1.45, 0, -.25], farmL: [-.2, 0, 0], chest: [.15, 0, 0], spine1: [.12, 0, 0], head: [.1, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], py: -.06, f: .16 }, 'out'],
+      [.3, {}, 'io']
+    ]
+  },
+  // the Cymbals' finisher: one disc flung sidearm, the body unwinding after it
+  fling: {
+    dur: .42, hit: .17, keys: [
+      [0, {}],
+      [.1, { chest: [0, 1.0, 0], spine2: [0, .35, 0], uarmR: [-.4, 0, .6], farmR: [-1.6, 0, 0], uarmL: [-.3, 0, .6], thighR: [.2, 0, 0], py: -.06 }, 'in'],
+      [.17, { chest: [0, -.75, 0], spine2: [0, -.3, 0], spine1: [.1, 0, 0], uarmR: [-1.5, 0, -.6], farmR: [0, 0, 0], handR: [0, 0, -.4], uarmL: [.2, 0, .7], thighL: [-.45, 0, 0], shinL: [.45, 0, 0], head: [0, .2, 0], py: -.08, f: .12 }, 'out'],
+      [.42, {}, 'io']
+    ]
+  },
+  // a strike out of a dash: low, forward, everything behind the weapon
+  lunge: {
+    dur: .42, hit: .1, keys: [
+      [0, { spine1: [.4, 0, 0], uarmR: [-.3, 0, .4], farmR: [-1.2, 0, 0], thighL: [-.6, 0, 0], shinL: [.8, 0, 0], thighR: [.4, 0, 0], shinR: [.6, 0, 0], py: -.14 }],
+      [.1, { spine1: [.5, 0, 0], chest: [.1, -.4, 0], uarmR: [-1.55, 0, -.2], farmR: [0, 0, 0], uarmL: [.4, 0, .6], thighL: [-.85, 0, 0], shinL: [.7, 0, 0], thighR: [.55, 0, 0], shinR: [.3, 0, 0], head: [-.2, .2, 0], py: -.22, f: .55 }, 'out'],
+      [.24, { spine1: [.45, 0, 0], chest: [.1, -.3, 0], uarmR: [-1.4, 0, -.15], farmR: [-.1, 0, 0], uarmL: [.35, 0, .55], thighL: [-.8, 0, 0], shinL: [.7, 0, 0], thighR: [.5, 0, 0], shinR: [.3, 0, 0], py: -.2, f: .6 }, 'lin'],
+      [.42, {}, 'io']
+    ]
+  },
   // coming out of a dash: the body catches its own weight
   brake: {
     dur: .26, keys: [

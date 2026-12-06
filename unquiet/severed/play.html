@@ -248,6 +248,7 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
 .benchHead p{margin:0;font-style:italic;opacity:.8;font-size:13px;max-width:440px}
 #benchList{grid-template-columns:repeat(3,1fr)}
 #benchList button.no{opacity:.4}
+#gear button.no{opacity:.4}
 @media (max-width:620px){#benchList{grid-template-columns:1fr}}
 .mapP{max-width:920px;width:min(920px,94vw)}
 #mapNow{font-size:12px;letter-spacing:.06em;color:var(--teal);margin:-6px 0 16px}
@@ -312,6 +313,11 @@ body.touch #legend{display:none!important}
 #hint p{margin:0;font-size:13px;line-height:1.5}
 #hint.lyr{border-left-color:#ffb347}#hint.lyr #hintT{color:#ffb347}#hint.lyr #hintT::before{content:"TORN LYRICS · "}#hint.lyr p{font-style:italic}
 .up .req{font-size:11px;color:#ffb347;opacity:.85}
+.up.eq{border-color:var(--teal2);box-shadow:inset 0 0 0 1px rgba(63,214,200,.25)}.up .wd{margin:0;font-size:12px;opacity:.8;line-height:1.35}
+.gh{margin:12px 0 6px;font:800 11px/1 var(--disp);letter-spacing:.22em;text-transform:uppercase;opacity:.55}
+#gear .gw{grid-template-columns:repeat(4,1fr)}#gear .gk{grid-template-columns:repeat(3,1fr)}.gh em{font-style:normal;letter-spacing:.08em;text-transform:none;opacity:.7;margin-left:8px}#gear .gc{grid-template-columns:repeat(5,1fr)}#gear .coat h4{font-size:14px;display:flex;align-items:center;gap:4px}#gear .coat h4 i{width:12px;height:12px;border:1px solid rgba(255,255,255,.25);display:inline-block}
+#gear .panel{max-height:92vh;overflow:auto}
+@media (max-width:760px){#gear .gw,#gear .gk,#gear .gc{grid-template-columns:1fr 1fr}}
 #deadQuote small{display:block;margin-top:6px;font-size:11px;letter-spacing:.2em;opacity:.6;font-style:normal;text-transform:uppercase}
 .tabs button.new::after{content:" ●";color:var(--teal)}
 #dlgNx .sk{margin-left:12px;opacity:.7}
@@ -392,6 +398,15 @@ body.touch #legend{display:none!important}
   <div class="benchHead"><p id="projLine">Scrap from Halcyon builds things here that stay. Each one changes the camp.</p><div class="chip"><span style="color:#ffb347">⚙</span><b id="projScrap">0</b> scrap</div></div>
   <div class="bench" id="projList"></div>
   <div class="row"><button class="btn ghost" id="pjMap">Open the map</button><button class="btn" id="pjBack">Done</button></div>
+</div></div>
+
+<div class="scr dim hidden" id="gear"><div class="panel fade-in" style="max-width:860px">
+  <div class="kick" style="color:#ffb347">the gear case</div><div class="h2">Weapons and coats</div>
+  <div class="benchHead"><p id="gearLine">What Ode carries into Halcyon, what's in their pocket, and what they wear doing it.</p><div class="chip"><b id="gearTones">0</b> tones · <span style="color:#ffb347">⚙</span><b id="gearScrap">0</b> scrap</div></div>
+  <h6 class="gh">Weapons</h6><div class="bench gw" id="gearW"></div>
+  <h6 class="gh">Keepsakes <em>carry one at a time</em></h6><div class="bench gk" id="gearK"></div>
+  <h6 class="gh">Coats</h6><div class="bench gc" id="gearC"></div>
+  <div class="row"><button class="btn" id="gBack">Done</button></div>
 </div></div>
 
 <div class="scr dim hidden" id="bench"><div class="panel fade-in" style="max-width:720px">

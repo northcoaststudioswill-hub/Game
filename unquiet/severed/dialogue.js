@@ -88,6 +88,7 @@ export const TALK = {
     { pool: true, lines: [[P, "Saltwire's guitarist asked me for strings. I gave them fence wire. They said it was the best tone they'd ever had."]] },
     { pool: true, lines: [[P, "Don't tell Calder, but I tuned the radio to pick up the city too. All you hear is the hum."]] },
     { id: 'p_scrap', pri: 58, when: c => c.scrap >= 2, lines: [[P, "Is that scrap from inside? Pin it on the board, by the map. We'll build something with it."]] },
+    { id: 'p_gear', pri: 62, when: c => c.runs >= 2, lines: [[P, "See the road case by the logs? Saltwire's old gear. A mic stand with a bad knee, and the last cymbals on the Saltreach."], [P, "Bring me tones and they're yours. And there's coats on the rail, if you're tired of rust."]] },
     { id: 'p_spark', pri: 60, when: c => c.runs >= 1, lines: [[P, "That coil on your belt is live wire off our own antenna. Throw it. It bites, and it bites whoever stands next to them too."], [P, "It winds back on its own. I made sure of that. Wire's not cheap out here."]] },
     { id: 'p_rack', pri: 52, when: c => c.proj.rack, lines: [[P, "I've started keeping spare gifts on the rack. Take one on your way out. Every time."]] }
   ],

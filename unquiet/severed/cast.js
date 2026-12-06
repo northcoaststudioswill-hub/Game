@@ -38,17 +38,26 @@ const maxOf = (...f) => (x, y, z) => { let m = 0; for (const g of f) m = Math.ma
 
 const RUST = [.36, .17, .08], INDIGO = [.11, .08, .24], BONE = [.74, .72, .67];
 
+// Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
+export const COATS = {
+  rust: { n: 'Rust jacket', s: 'what Ode woke up in', coat: [.36, .17, .08], cowl: [.08, .2, .2], legs: [.1, .1, .11], shirt: [.2, .19, .17] },
+  signal: { n: 'Signal coat', s: 'Static teal, for breaking a gate', coat: [.05, .27, .26], cowl: [.36, .17, .08], legs: [.09, .09, .1], shirt: [.16, .15, .14] },
+  night: { n: 'Night run', s: 'black on black, for slipping past the Cantors', coat: [.05, .05, .06], cowl: [.13, .09, .27], legs: [.06, .06, .07], shirt: [.1, .1, .1] },
+  stage: { n: 'Stage jacket', s: "Saltwire red, from the band's own rail", coat: [.42, .05, .06], cowl: [.04, .04, .04], legs: [.08, .08, .09], shirt: [.7, .68, .62] },
+  glaze: { n: 'Unglazed', s: 'porcelain white, worn as a dare', coat: [.74, .72, .67], cowl: [.3, .16, .5], legs: [.16, .16, .17], shirt: [.12, .12, .13] }
+};
+export const ODE_LOOK = { ...COATS.rust };
 export const CAST = [
   {
     name: 'Ode', H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
     face: { w: .96, jw: .96, ck: 1.08, br: .97, ns: 1.02, jl: 1.02, mw: .96, stubble: .12 }, hair: { style: 'messy', col: [.16, .1, .07] },
     control: 0,
-    pieces: c => [trousers(c, [.1, .1, .11]), shirt(c, [.2, .19, .17]),
-    jacket(c, RUST, {
+    pieces: c => [trousers(c, ODE_LOOK.legs), shirt(c, ODE_LOOK.shirt),
+    jacket(c, ODE_LOOK.coat, {
       open: .03, bot: .42, tape: maxOf(
         armTape(c, 0, .07, .01), armTape(c, 0, .1, .008), armTape(c, 1, .2, .01),
         (x, y, z) => band(y, .62 * c.H, .009 * c.H) * (z > 0 && x < 0 ? 1 : 0))
-    }), cowl(c, [.08, .2, .2])],
+    }), cowl(c, ODE_LOOK.cowl)],
     pers: { cad: 1.95, stride: .56, arm: 1, head: 1, slouch: .07, asym: .16, breath: .3, armRest: .6, elbow: .28, turn: 10, walk: 2.7, tilt: .05, restless: 1 },
     echo: { base: 0, cols: [[.1, .6, .55], [.75, .45, .12]], add: true }, prop: 'rattle', fidget: 'checkWrap'
   },
