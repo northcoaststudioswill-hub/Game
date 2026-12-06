@@ -46,6 +46,10 @@ New in milestone 1 (toward the full First Stratum):
   raise the writing hand, look where the line should go (look up and it climbs), and strike to lay a
   ladder of light you can walk on. A line drawn through a Draft holds it. It costs light, which comes
   back by the hearths and near the Ouren. Something glints on a pillar past the line, too high to climb.
+  The Ouren see what he writes: lay a line near them and they turn to it (on their own written ground
+  it fades fast). Once he has written, Oru has a new thing to talk about.
+- **Finishing a Draft.** After the song, a second line through a Draft your line already holds
+  finishes it: inked all the way up, it looks at him, then out over the written land, and stays. Saved.
 - **The Gesture**, a third kind of Draft: a quick sketch that darts in and out.
 - **The parry.** A Draft flickers the moment its stroke is decided; strike back then, facing it, and
   the blow is turned aside and it reels open.
@@ -268,6 +272,12 @@ name as you enter it and one context prompt are on screen. On a phone in landsca
 puts the line at the bottom left and the answers where the action buttons were.
 
 ## Develop
+
+Before committing: `node build.mjs`, then `node tools/regress.mjs` (scripted checks of boot, saves,
+day and night, writing, binding, finishing, the Ouren's reaction, the parry, a story and the ending;
+a few minutes in software rendering; exit code 1 on a failure; name checks to run only those).
+`node tools/mix.mjs` renders a set of scenes through the real audio graph offline and checks the levels
+against the targets written at its top.
 
 ```
 npm install

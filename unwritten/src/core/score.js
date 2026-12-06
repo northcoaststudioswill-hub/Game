@@ -81,7 +81,7 @@ export class Score {
     const M = MODES[this.mode];
     // the overall level: steps back for speech, for the hunt's pulse, and when muted
     const lvl = st.muted ? 0.35 : st.talk ? 0.55 : 1;
-    this.bus.gain.setTargetAtTime(this.level * 0.42 * lvl, now, 0.8);
+    this.bus.gain.setTargetAtTime(this.level * 0.28 * lvl, now, 0.8);   // measured: tools/mix.mjs
     // the bed: brighter by day, swelling slowly, opened up at the finale
     const swell = 0.55 + 0.45 * Math.sin(now * 0.11) * Math.sin(now * 0.037 + 1);
     const bed = (this.mode === 'blank' ? 0.55 : 0.85) * (1 - 0.3 * this.hunt) * (this.finale ? 1.5 : 1) * swell;
@@ -113,14 +113,14 @@ export class Score {
       if (!this.finale && Math.random() < 0.18) this.nextJar += 4 + Math.random() * 5;   // a rest
     }
     // the hunt: a scratch on every beat, a thump on the first and third
-    this.huntG.gain.setTargetAtTime(this.hunt * 0.9, now, 0.3);
+    this.huntG.gain.setTargetAtTime(this.hunt * 1.5, now, 0.3);
     if (this.hunt > 0.05) {
       this.beatT -= dt;
       if (this.beatT <= 0) {
         this.beatT += 0.62;
         const n = this.beatN++ % 4, t = now + 0.03;
         S._noise(this.huntG, { t: 0.03, dur: 0.05 + (n === 0 ? 0.04 : 0), type: 'bandpass', freq: 2400 + Math.random() * 1600, q: 2.5, gain: (n === 0 ? 0.5 : 0.28) * this.hunt });
-        if (n === 0 || n === 2) this._thump(this.huntG, t, n === 0 ? 0.55 : 0.35);
+        if (n === 0 || n === 2) this._thump(this.huntG, t, n === 0 ? 0.8 : 0.5);
       }
     } else { this.beatT = 0; this.beatN = 0; }
   }
