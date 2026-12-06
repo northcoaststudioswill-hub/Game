@@ -96,3 +96,19 @@ export const CAST = [
     echo: { base: 0, cols: [[.7, .5, .1], [.1, .45, .5]], add: true }
   }
 ];
+
+// Game-only cast: Dema citizens who stopped fighting, and the Choir that guards the districts.
+export const FAITHFUL = {
+  name: 'Faithful', H: 1.7, sw: .96, hw: 1, mass: 1, skin: [.62, .57, .54], iris: [.4, .05, .05], boots: [.16, .16, .16], cell: .017,
+  face: { w: 1, jw: .95, ck: 1.05, br: .9, ns: 1.05, jl: 1 }, hair: { style: 'none' }, control: .42, zext: .36,
+  pieces: c => [trousers(c, [.26, .27, .28]), robe(c, [.44, .45, .46], { w: .95, flare: .8, bell: .85, folds: 7 }), hoodUp(c, [.38, .39, .4], { deep: .08 })],
+  pers: { cad: 1.6, stride: .36, arm: .25, head: .15, slouch: .12, asym: 0, breath: .15, armRest: .62, elbow: .12, turn: 7, walk: 1.8, tilt: 0, restless: 0, headDown: .15, k: .6 },
+  echo: { base: .08, cols: [[.35, .05, .05], [.15, .15, .17]], add: false }
+};
+export const BRUTE = {
+  name: 'Choir Brute', H: 2.1, sw: 1.25, hw: 1.1, mass: 1.45, arm: 1.05, skin: [.55, .5, .48], boots: [.05, .05, .05], cell: .018,
+  face: { w: 1.1, jw: 1.15 }, hair: { style: 'none' }, control: .55, zext: .46, topExt: .14,
+  pieces: c => [robe(c, [.3, .3, .31], { w: 1.2, flare: 1.15, bell: 1.2, folds: 9 }), hoodUp(c, [.26, .26, .27], { deep: .14, peak: .05 })],
+  pers: { cad: 1.1, stride: .3, arm: .15, head: .1, slouch: .1, asym: 0, breath: .2, armRest: .55, elbow: .2, turn: 4, walk: 1.4, tilt: 0, restless: 0, k: .7 },
+  echo: { base: .25, cols: [[.18, .02, .02], [.06, .06, .07]], add: false, tall: 1.03 }
+};

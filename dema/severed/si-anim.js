@@ -149,7 +149,7 @@ export class Actor {
     f = F('cowl', 70, 6, .05, .4); b.cowl.rotation.x = f.x + Math.abs(sw) * str * .1; b.cowl.rotation.z = f.z;
     f = F('scarf1', 40, 4, .06, .7); b.scarf1.rotation.x = f.x + sw * str * .2; b.scarf1.rotation.z = f.z; f = F('scarf2', 25, 3, .1, 1); b.scarf2.rotation.x = f.x; b.scarf2.rotation.z = f.z + cw * str * .2;
     f = F('hair', 45, 5, .05, .5); b.hair.rotation.x = Math.max(-.05, f.x - b.head.rotation.x * .5); b.hair.rotation.z = f.z - b.head.rotation.z * .5;
-    c.group.position.set(c.x, 0, c.z); c.group.rotation.y = c.yaw;
+    c.group.position.set(c.x, -(c.sink || 0), c.z); c.group.rotation.y = c.yaw;
 
     // record this pose, then drive the Echo from the past
     let h = c.hist[c.hi]; if (!h) h = c.hist[c.hi] = { q: new Float32Array(BN.length * 3), p: new Float32Array(3), x: 0, z: 0, yaw: 0 };

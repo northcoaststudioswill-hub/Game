@@ -1,5 +1,7 @@
 # Breach the Wall: a Dema fan game
 
+The current version is 3D, built on the Severed Identity characters: `severed/play.html`. This file describes the original 2D prototype in `index.html`, kept for reference.
+
 A non-commercial twenty one pilots fan game. It's an isometric action roguelite set in Dema.
 Everything is drawn and synthesized in code. No band art, audio or lyrics are used.
 
