@@ -89,6 +89,13 @@ Every weapon also has a **dash strike**: strike right out of a dash and Ode lung
 
 **Coats** (Ode is rebuilt in the new colours on the spot): Rust jacket (to start), Signal coat (break the gate), Night run (3 scrap), Stage jacket (build Saltwire's stage), Unglazed (find 6 lyric sheets).
 
+### Wren, the tapes and the shelf
+
+**Wren** is Saltwire's drummer and keeps time and tapes by the radio. Their story unlocks as you bring things home.
+
+- **Signal tapes** (6): recordings from before and during the Hush. One waits somewhere in each district, one is behind Orsolo's gate, and the last one is Wren's to give once you have the rest. Play them on **Wren's tape deck**; each one is a transcript over the hiss, and together they tell how the Hush began, who Orsolo was, and what Calder did.
+- **Lost things** (8): what the Stilled were carrying when they went quiet. A Stilled or a Bellwarden sometimes drops one as it shatters. They appear one by one on **the shelf of lost things** near the fire.
+
 ### Camp projects
 
 Scrap comes from doors marked SCRAP and from breaking Orsolo's gate. Spend it at the board:
@@ -151,5 +158,12 @@ Eight rooms, 17 m square: two in the Quiet Market (stalls, fountain), two on the
 **Scenes.** Ode talks to themselves the first time through the arch. Cantor Orsolo speaks before every fight at the gate, with a longer first meeting. Both freeze the fight, and Y or Esc skips them.
 
 **The Sparkwire.** Ode's ranged attack: a coil of live wire off the Static's own antenna. Thrown, it sticks in the first Stilled it hits and crackles for a couple of seconds, and every crackle jumps to the nearest other enemy. A throw that misses lies on the floor and crackles there. Ode carries two coils, and each winds back in about 3 seconds. The *Live Coil* gift adds a third coil and hits harder.
+
+**Moves.**
+- **Dash strike**: strike straight out of a dash to lunge.
+- **Off-beat**: dash through a blow at the last instant; time slips for a moment and the next strike is a sure double.
+- **Full volume**: hold Noise for half a second, then let go. The ring turns gold when it's ready: 5.5 m instead of 3.6, harder, longer stun, longer recharge.
+- **Short circuit**: with no Sparkwire coils left, throw again and every coil still crackling goes off at once.
+- **Shatter**: a finisher (slam, spin, smash, lunge) on a stunned or seized enemy below about a third of its health breaks it outright.
 
 **Hits.** Strikes draw a swing arc and a star where they land. Enemies lean away from the blow and squash. Porcelain shards fly, bounce and settle on the floor, and slams crack the floor for a few seconds.

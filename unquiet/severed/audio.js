@@ -80,6 +80,7 @@ export function createAudio(O) {
       else if (k === 'shade') { tone(90, .5, 'sine', .3, -50); noise(.5, .12, 300, 80, 1, 'lowpass'); }
       else if (k === 'glaze') { noise(.06, .2, 7000, 0, 1, 'highpass'); for (let i = 0; i < 6; i++) tone(1800 + i * 330, .25, 'sine', .03, -400, i * .02); tone(60, .4, 'sawtooth', .08, -20); }
     },
+    tape() { noise(.12, .1, 900, 0, 2, 'bandpass'); tone(80, .06, 'square', .05, 0, .02); noise(1.2, .03, 5000, 3000, .8, 'highpass', .1, .3); },
     drip() { tone(1800, .05, 'sine', .03, -900); },
     orb(i = 0) { tone(880 * Math.pow(1.06, i % 12), .07, 'triangle', .025); },
     pickup(k) { if (k === 'page') { noise(.25, .07, 4000, 2000, 2, 'bandpass'); tone(523, .3, 'sine', .05, 0, .05); tone(659, .4, 'sine', .045, 0, .15); } else if (k === 'scrap') { tone(330, .1, 'square', .04); tone(495, .12, 'square', .035, 0, .06); noise(.06, .1, 5000, 0, 1, 'highpass'); } else if (k === 'balm') { tone(587, .25, 'sine', .05); tone(784, .3, 'sine', .045, 0, .08); } },

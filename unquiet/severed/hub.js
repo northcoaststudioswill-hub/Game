@@ -8,12 +8,16 @@ export const HUB = {
   fire: [0, 0],
   calder: [-1.55, -.55, .95],
   pell: [3.2, .55, 2.72],
+  wren: [-4.1, 1.0, 1.85],
   objs: [
     { id: 'calder', at: [-1.55, -.55], r: 1.5, verb: 'Talk', name: 'Calder', head: 2.1 },
     { id: 'pell', at: [3.2, .55], r: 1.5, verb: 'Workbench', name: 'Pell', head: 1.95 },
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'Saltwire on the radio', head: 1.3 },
     { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
     { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons, layers and coats', name: 'The gear case', head: 1.6 },
+    { id: 'wren', at: [-4.1, 1.0], r: 1.4, verb: 'Talk', name: 'Wren', head: 1.9 },
+    { id: 'deck', at: [-5.7, 1.9], r: 1.1, verb: 'Play tapes', name: "Wren's tape deck", head: 1.2 },
+    { id: 'shelf', at: [-3.3, 4.7], r: 1.3, verb: 'Look', name: 'The shelf of lost things', head: 1.6 },
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
@@ -78,7 +82,7 @@ export function buildCamp(c, C) {
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) put(new THREE.ConeGeometry(.12, .5 + k * .15, 5), m.crystal, s * (1.5 + (k - 1.5) * .25), 3.4 + k * .1, -6.4 + (k % 2) * .3, 6).rotation.z = s * (.3 + k * .12);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.2), c.basic(0x7a3cff, .35, true)); glow.position.set(C.x, 1.6, C.z - 6.65); glow.renderOrder = 1; g.add(glow);
   // tents
-  for (const [x, z, ry, mat] of [[5.2, -3.4, .6, m.canvas], [-5.6, .2, -1.2, m.rust], [4.6, 4.4, .2, m.canvas]]) { put(new THREE.ConeGeometry(1.4, 1.9, 4, 1, true), mat, x, .95, z, 2, ry); put(new THREE.CylinderGeometry(.03, .03, 2.3, 5), m.wood, x, 1.15, z, 10); solid(x, z, 1.2); }
+  for (const [x, z, ry, mat] of [[5.2, -3.4, .6, m.canvas], [-5.6, .2, -1.2, m.rust], [6.0, 6.1, .2, m.canvas]]) { put(new THREE.ConeGeometry(1.4, 1.9, 4, 1, true), mat, x, .95, z, 2, ry); put(new THREE.CylinderGeometry(.03, .03, 2.3, 5), m.wood, x, 1.15, z, 10); solid(x, z, 1.2); }
   const lights = [], bulbM = c.basic(0xffd08a, .95, true), glowM = c.basic(0xffb050, .07, true);
   const strand = (a, b, n) => { const pts = []; for (let k = 0; k <= 16; k++) { const u = k / 16; pts.push(new THREE.Vector3(C.x + a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * .45, C.z + a[2] + (b[2] - a[2]) * u)); }
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1a })));
@@ -143,6 +147,29 @@ export function buildCamp(c, C) {
     [x, z] = at(1.25, .1); for (const s2 of [-1, 1]) { const [px, pz] = at(1.25 + s2 * .45, .1); put(new THREE.BoxGeometry(.05, 1.6, .05), m.wood, px, .8, pz, 10); }
     const rail = put(new THREE.CylinderGeometry(.02, .02, .95, 6), m.metal, x, 1.55, z, 5); rail.rotation.z = Math.PI / 2; rail.rotation.y = R; solid(x, z, .45);
     proj.coats = []; for (let i = 0; i < 3; i++) { const [cx, cz] = at(1.0 + i * .25, .1); const ct = put(new THREE.BoxGeometry(.06, .85, .42), m.rust, cx, 1.1, cz, 2, R); proj.coats.push(ct); }
+  }
+  { // Wren's corner: a tape deck on a crate, a stack of cassettes, a practice pad
+    put(new THREE.BoxGeometry(.7, .55, .6), m.wood, -5.7, .275, 1.9, 10, .4); solid(-5.7, 1.9, .5);
+    put(new THREE.BoxGeometry(.56, .26, .2), m.dark, -5.7, .69, 1.9, 5, .4);
+    for (const sx of [-1, 1]) { const sp = put(new THREE.CylinderGeometry(.08, .08, .03, 14), m.metal, -5.7 + Math.cos(.4) * sx * .17, .69, 1.9 - Math.sin(.4) * sx * .17 + .1, 5, .4); sp.rotation.x = Math.PI / 2; sp.rotation.z = .4; }
+    for (let i = 0; i < 5; i++) put(new THREE.BoxGeometry(.2, .03, .13), i % 2 ? m.rust : m.cloth, -5.35, .57 + i * .035, 2.15, 3, .4 + i * .3);
+    put(new THREE.CylinderGeometry(.22, .22, .06, 16), m.dark, -4.8, .45, 2.3, 5); put(new THREE.CylinderGeometry(.02, .02, .45, 5), m.metal, -4.8, .22, 2.3, 5);
+    proj.deckLed = new THREE.Mesh(new THREE.SphereGeometry(.025, 6, 5), c.basic(0xe0473c, 1, true)); proj.deckLed.position.set(C.x - 5.9, .79, C.z + 1.85); g.add(proj.deckLed);
+  }
+  { // the shelf of lost things: planks on bricks, and whatever the Stilled were carrying
+    for (const y of [.45, 1.0]) put(new THREE.BoxGeometry(1.6, .05, .4), m.wood, -3.3, y, 4.9, 10, -.25);
+    for (const sx of [-1, 1]) for (const y of [.22, .72]) put(new THREE.BoxGeometry(.22, .45, .3), m.rust, -3.3 + sx * .68, y, 4.9 + sx * .17, 7, -.25);
+    solid(-3.3, 4.9, .8); proj.lost = [];
+    const brass = c.surfMat(c.envU(), [.66, .5, .2]), white = c.surfMat(c.envU(), [.86, .84, .79]), blue = c.surfMat(c.envU(), [.15, .25, .55]), red = c.surfMat(c.envU(), [.55, .1, .12]);
+    const items = [
+      [new THREE.CylinderGeometry(.025, .025, .32, 8), m.metal, [0, 0, 1.4]], [new THREE.BoxGeometry(.18, .01, .09), m.canvas, [-.3, 0, 0]],
+      [new THREE.BoxGeometry(.14, .17, .05), blue, [0, 0, 0]], [new THREE.TorusGeometry(.04, .012, 6, 14), brass, [1.2, 0, 0]],
+      [new THREE.TorusGeometry(.045, .008, 5, 12), m.metal, [0, 0, 0]], [new THREE.BoxGeometry(.05, .12, .015), brass, [0, 0, 0]],
+      [new THREE.ConeGeometry(.05, .14, 6), red, [0, 0, 0]], [new THREE.CylinderGeometry(.015, .015, .38, 6), m.wood, [0, 0, 1.5]]];
+    items.forEach(([geo, mat, rot], i) => {
+      const row = i < 4 ? 1.0 : .45, k = i % 4, lx = -.55 + k * .37, x = -3.3 + Math.cos(-.25) * lx, z = 4.9 - Math.sin(-.25) * lx;
+      const o = put(geo, mat, x, row + .1, z, 5); o.rotation.set(...rot); o.visible = false; proj.lost.push(o);
+    });
   }
   return { g, fire, glow, led, cols, lights, proj };
 }

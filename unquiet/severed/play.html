@@ -315,6 +315,15 @@ body.touch #legend{display:none!important}
 #hint p{margin:0;font-size:13px;line-height:1.5}
 #hint.lyr{border-left-color:#ffb347}#hint.lyr #hintT{color:#ffb347}#hint.lyr #hintT::before{content:"TORN LYRICS · "}#hint.lyr p{font-style:italic}
 .up .req{font-size:11px;color:#ffb347;opacity:.85}
+.tapes{display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:300px}
+#tapeList{display:flex;flex-direction:column;gap:6px}#tapeList button{text-align:left;background:var(--panel);border:1px solid rgba(230,224,200,.12);color:var(--bone);padding:9px 10px;font:700 13px/1.2 var(--body,inherit);display:block}
+#tapeList button .n{color:#e0473c;margin-right:8px;font-weight:900}#tapeList button small{display:block;opacity:.55;font-weight:400;font-size:11px;margin-top:3px}
+#tapeList button.on{border-color:#e0473c;background:rgba(224,71,60,.1)}#tapeList button.lk{opacity:.45}
+#tapeBody{background:rgba(0,0,0,.35);border:1px solid rgba(230,224,200,.1);padding:14px 18px;font-size:13.5px;line-height:1.5;max-height:52vh;overflow:auto;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+#tapeBody h4{margin:0;font:800 18px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase}#tapeBody em{display:block;opacity:.55;font-size:11px;margin:4px 0 12px}
+#tapeBody p{margin:0 0 9px}#tapeBody p b{display:block;font-size:10px;letter-spacing:.2em;color:#e0473c}#tapeBody p.sfx{font-style:italic;opacity:.6}
+#shelfList .lk{opacity:.4}
+@media (max-width:760px){.tapes{grid-template-columns:1fr}#shelfList{grid-template-columns:1fr 1fr!important}}
 .up.eq{border-color:var(--teal2);box-shadow:inset 0 0 0 1px rgba(63,214,200,.25)}.up .wd{margin:0;font-size:12px;opacity:.8;line-height:1.35}
 .gh{margin:12px 0 6px;font:800 11px/1 var(--disp);letter-spacing:.22em;text-transform:uppercase;opacity:.55}
 #gear .gw{grid-template-columns:repeat(4,1fr)}#gear .gk{grid-template-columns:repeat(3,1fr)}#gear .gl{grid-template-columns:repeat(4,1fr)}.gh em{font-style:normal;letter-spacing:.08em;text-transform:none;opacity:.7;margin-left:8px}#gear .gc{grid-template-columns:repeat(5,1fr)}#gear .coat h4{font-size:14px;display:flex;align-items:center;gap:4px}#gear .coat h4 i{width:12px;height:12px;border:1px solid rgba(255,255,255,.25);display:inline-block}
@@ -402,6 +411,20 @@ body.touch #legend{display:none!important}
   <div class="benchHead"><p id="projLine">Scrap from Halcyon builds things here that stay. Each one changes the camp.</p><div class="chip"><span style="color:#ffb347">⚙</span><b id="projScrap">0</b> scrap</div></div>
   <div class="bench" id="projList"></div>
   <div class="row"><button class="btn ghost" id="pjMap">Open the map</button><button class="btn" id="pjBack">Done</button></div>
+</div></div>
+
+<div class="scr dim hidden" id="tapes"><div class="panel fade-in" style="max-width:860px">
+  <div class="kick" style="color:#e0473c">wren's tape deck</div><div class="h2">Signal tapes</div>
+  <div class="benchHead"><p>Recordings from Halcyon, before and during the Hush. Wren plays them over the hiss.</p><div class="chip"><b id="tapeCount">0</b></div></div>
+  <div class="tapes"><div id="tapeList"></div><div id="tapeBody"></div></div>
+  <div class="row"><button class="btn" id="tBack">Done</button></div>
+</div></div>
+
+<div class="scr dim hidden" id="shelf"><div class="panel fade-in" style="max-width:860px">
+  <div class="kick">the shelf by the fire</div><div class="h2">Lost things</div>
+  <div class="benchHead"><p>What the Stilled were carrying when they went quiet. Somebody should remember.</p><div class="chip"><b id="shelfCount">0</b></div></div>
+  <div class="bench" id="shelfList" style="grid-template-columns:repeat(4,1fr)"></div>
+  <div class="row"><button class="btn" id="shBack">Done</button></div>
 </div></div>
 
 <div class="scr dim hidden" id="gear"><div class="panel fade-in" style="max-width:860px">
