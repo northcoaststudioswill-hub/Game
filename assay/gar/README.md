@@ -208,6 +208,24 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. The Pairing (line, Dorian, the sealed room, the fifteen, the other door), the camp's board, roll and fire ring, and Oswin, Petra and Corin are canon; Dorian's look, the room's shape and lamps, the lessons, and the camp's rewards are ours. Using the Valley narration as this game's opening is provisional. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
 
+## Welcome note and sound
+
+**The welcome note** (`src/game/welcome.js`) opens before the desk takes any input. It has five tabs: Welcome (what this is), In this build (the scope: night one to day nineteen, eight memories, practice), Known bugs, The road ahead (the canon calendar's later pages, Now / Next / Later / Throughout, undated) and Controls (keyboard and Xbox pad side by side). The stick or A/D switches tabs, up and down scrolls, and A or Enter begins. **About this playtest** at the foot of the ledger opens it again. It is skipped under automation; `?welcome=1` forces it and `?welcome=0` hides it.
+
+**Sound** (`src/game/audio.js`) is synthesised in WebAudio, so there are no files to load. Everything grows from the shift song (D F A G | F E D) over the home chords Dm, Bb, F, C, following the old game's own track notes:
+
+| Place | Music | Under it |
+|---|---|---|
+| The room and the ring | A clock, the tune on a far bell | Low hum |
+| A memory from before | The furnace drone, a pipe knocking, the tune hummed low | Furnace |
+| The Pairing | A heartbeat and one held wrong note | Nothing |
+| Day three | Open fifths and a plucked line; after the fire catches, the whole tune, warm | River, then the fire crackling |
+| The war for the river | War drums, horns, the shift song as a march | River |
+| Nights in camp | Slow chords, the tune high and alone | Fire |
+| The Ford | Low and modal, hand drums, the tune in the cellos, an unresolved sharp seventh | River |
+
+Effects: the swing of a blade as its trail opens, and the hit by its result (cut, thud, guard, parry ring, guard broken, down), the dash, jump, hook and ram, the heartbeat of a second wind, the ELEVEN count, win and loss, menu moves and page turns, a bell when a memory comes back, and on day three the wheel, the water, the flint, the breath and the fire catching. Browsers start sound only after a key, click or tap; **M** or **Sound** on the pause card mutes it (kept in `localStorage`, `gar.sound`).
+
 ## URL flags
 
 - `?q=mobile` or `?q=high`: quality tier. Phones choose mobile on their own, and the choice is saved from the pause sheet.
@@ -217,6 +235,7 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - `?hour=dawn|morning|noon|overcast|ford|night`: hold one hour everywhere, to compare. `?hour=noon` shows the Ford as it was before this pass.
 - `?opening=1`: play the valley opening again. `?teach=1`: teach the forms in the Pairing again.
 - `?bot=1`: autoplay Kael, for soak tests.
+- `?welcome=1` / `?welcome=0`: force or hide the welcome note.
 - `window.GAME`: debug hooks (`fixedDt`, `stepper` (frame by frame), `victory()`, `secondWind()`, `startEleven(foe)`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
 
 ## Layout

@@ -7,6 +7,8 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 - Open `index.html` in Chrome, Edge or Safari, or use the published page. A gamepad works, and so does touch.
 - If it runs slowly, pause (Esc) and press **Quality** to switch to the lighter setting. **Impact frames** turns the white flash frames off.
 - Progress is saved in the browser. **Blot the ledger**, at the bottom of the book, erases it to start fresh.
+- The game opens on a **welcome note**: what this is, what is in the build, the known bugs, the road ahead and the controls for keyboard and Xbox pad. Begin (Enter, or A) goes to the room. **About this playtest**, at the foot of the ledger, opens it again.
+- **Sound.** There is music and sound throughout. Browsers start it only after a key, a click or a tap, so if the room is silent, click once. **M** (or **Sound** on the pause card) turns it off and on.
 
 ## What is in this build
 
@@ -46,9 +48,11 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 6. Reach Vant at the Ford, or fall trying.
 7. One practice mode.
 8. If you have one, a gamepad (an Xbox pad is what it was checked with): A opens the ledger, the stick moves through its buttons and the pause card's, B closes. On day three, X or A talks, hold X at the pump, X X RB X X RB lights the fire. In a memory, Menu leaves. On a phone, the touch controls.
-9. Walk the room and the ring. Did you find all six memories? Was it clear which things could be looked at?
+9. Walk the room and the ring. Did you find all eight memories? Was it clear which things could be looked at?
 10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In Seren and the Line, was it clear where to go next each time? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
 11. Did anyone walk through anyone, or through a wall or a table? Note the memory and the moment.
+12. Listen. Did the music fit each place (the room, a memory, the Pairing, the camp, the war, the Ford)? Was any sound too loud, too quiet, missing or annoying after a while?
+13. Read the welcome note. Was anything on it unclear, and did the known-bugs list match what you saw?
 
 ## What to write down
 
@@ -59,4 +63,5 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 - **Kael:** did his face and his lines read as him? Was there a moment that felt out of character?
 - **Faces:** in the memories, did anyone's face read wrong for the line they were saying? Did the talking mouths help or distract?
 - **The people from before:** can you tell Crew Three apart at a glance (Ivo's goggles, Seren's long hair, Brand's beard, Celestine's crown)? Does anyone's clothing look wrong for Tier Six, or pass through their body?
+- **Sound:** a cue that was too loud or missing, or music that wore thin.
 - **Bugs:** what you pressed and what happened. A screenshot with the pause card open shows the build and what he carries.

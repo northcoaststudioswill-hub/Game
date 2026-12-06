@@ -14,6 +14,8 @@ import { resolve, feedback, HookLine, hooked } from './combat.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
 import { FX } from './fx.js';
+import { Audio } from './audio.js';
+import { welcome } from './welcome.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
 import { makeRecall } from './recall.js';
@@ -205,7 +207,7 @@ async function boot() {
   if (m === 'melee') { await G.castReady; await practice('melee'); }
   else if (m === 'duel' || Q.get('skip')) { await G.castReady; await practice('duel'); }
   else if (m === 'run') { await G.castReady; await startRun(); }
-  else enterHub();
+  else { enterHub(); if (Q.get('welcome') === '1' || (!navigator.webdriver && Q.get('welcome') !== '0')) openWelcome(false); }
 }
 // The cast: Kael, Vant and the watchers in the tree line. Built after the desk is showing, a figure at a
 // time, since nothing at the desk needs them; leaving the desk waits for them (see toValley).
@@ -354,7 +356,7 @@ async function secondWind() {
   G.time.slow = 0;
   G.cam.cut(closeUp(K, 2.2, 0.8, 0.5), closeUp(K, 1.6, 0.5, 0.25), 3.5);
   await wait(1.2);
-  ui.setBloom(true);
+  ui.setBloom(true); Audio.play('heart');
   ui.caption(TEXT.second, 3.6);
   await wait(3.2);
   ui.setBloom(false);
@@ -369,7 +371,7 @@ async function secondWind() {
 }
 // the duel alone, lost twice: it is reset a little easier
 async function lost() {
-  G.mode = 'cine';
+  G.mode = 'cine'; Audio.play('lose');
   ui.hud(false); input.showTouch(false);
   await wait(1.6);
   ui.setVeil(true);
@@ -380,14 +382,14 @@ async function lost() {
 }
 // in a memory there is no reset: it breaks, and he is back at the desk
 async function memoryBreaks() {
-  G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.slow = 1.2;
+  Audio.play('lose'); G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.slow = 1.2;
   await wait(1.8); ui.setVeil(true); await wait(0.7);
   ui.card('THE MEMORY BREAKS', 'He is back at the desk. The thread is lost for now.', 0);
   await wait(2.8); ui.hideCard();
   endRun('broken');
 }
 async function victory() {
-  G.mode = 'cine';
+  G.mode = 'cine'; Audio.play('win');
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
   G.time.slow = 1.4;
@@ -459,6 +461,13 @@ function enterHub() {
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
 }
+// the playtest note, before the desk takes any input: what this is, what is in it, what is broken, what is next
+function openWelcome(again) {
+  if (G.mode !== 'hub') return;
+  G.mode = 'welcome'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); ui.mode = input.mode;
+  G.wel = welcome(ui, { again, onBegin: () => { G.wel = null; G.mode = 'hub'; G.hubT = G.t; ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); } });
+}
+G.welcome = () => openWelcome(true); G.audio = Audio;
 // he has stopped by something in the room: the ledger, or a thing that opens a memory from before
 function hubAct(spot) {
   if (!spot || G.mode !== 'hub' || G.bookOpen) return;
@@ -474,7 +483,7 @@ async function recall(id, spotId) {
   G.view = 'recall';
   const done = await G.recall.play(id);
   let brought = null;
-  if (done) { G.ledger.before = G.ledger.before || []; brought = recallBefore(G.ledger, id); saveLedger(G.ledger); G.hub.mark(id); }
+  if (done) { Audio.play('remember'); G.ledger.before = G.ledger.before || []; brought = recallBefore(G.ledger, id); saveLedger(G.ledger); G.hub.mark(id); }
   ui.setVeil(true); await wait(0.7);
   G.hubAt = spotId; enterHub();
   // what it brings into the runs, said once, the first time
@@ -489,6 +498,7 @@ function openBook() {
   G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false); ui.mode = input.mode;   // its buttons wear the face of the device in hand
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
+    about: () => { closeBook(); openWelcome(true); },
     open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
     close: closeBook,
     forget: () => { G.ledger = clearLedger(); openBook(); },
@@ -1069,9 +1079,9 @@ async function pumpScene() {
   await new Promise(res => { const k = () => {
     const dt = Math.min(0.1, G.t - lt); lt = G.t;
     hint(); const on = input.held('strike') || input.held('jump') || W.autoWork; W.work = Math.max(0, Math.min(1, W.work + (on ? 0.4 : -0.2) * dt)); turn += (on ? 5.5 : 0.4) * dt;
-    cam.pump(turn, W.work); if (on && Math.random() < 0.1) G.fx.steam(new THREE.Vector3(px + 0.5, G.world.ground(px, pz) + 1.4, pz + 0.2), [0, 1, 0], 3);
+    cam.pump(turn, W.work); if (on && (W.cl = (W.cl || 0) + dt) > 0.28) { W.cl = 0; Audio.play('wheel'); } if (on && Math.random() < 0.1) G.fx.steam(new THREE.Vector3(px + 0.5, G.world.ground(px, pz) + 1.4, pz + 0.2), [0, 1, 0], 3);
     if (W.work >= 1) return res(); setTimeout(k, 16); }; k(); });
-  ui.sub(null); cam.pump(turn, 1); W.pump = true;
+  ui.sub(null); cam.pump(turn, 1); W.pump = true; Audio.play('water');
   await talkLines([narrL('It draws. The water comes up warm.'), narrL('Warm. There is only one thing under this rock that makes water warm. I know the line. I have bled it.'), narrL('The Assay valley is the roof of Cinderwell. Their children are playing at war on top of Tier Four, and the pump they cannot work is fed off the same Array my tier is rationed from.'), narrL('I stand there with my hand on the pipe and listen. Eleven hundred people, nine floors down. I cannot hear one of them.')]);
   // the rest of the day goes by
   ui.setVeil(true); await wait(0.7); setHour('dusk'); await wait(0.3); ui.setVeil(false);
@@ -1091,13 +1101,13 @@ async function fireScene() {
   await new Promise(res => { W.onKey = (a) => {
     const want = key[SEQ[W.seq]];
     if (a !== 'strike' && a !== 'guard') return;
-    if (a === want) { W.seq++; if (a === 'strike') G.fx.sparks(fa.clone().setY(fa.y + 0.15), [0, 1, 0], 10); else G.fx.steam(fa.clone().setY(fa.y + 0.1), [0, 0.6, 0], 4); }
+    if (a === want) { W.seq++; Audio.play(a === 'strike' ? 'flint' : 'breath'); if (a === 'strike') G.fx.sparks(fa.clone().setY(fa.y + 0.15), [0, 1, 0], 10); else G.fx.steam(fa.clone().setY(fa.y + 0.1), [0, 0.6, 0], 4); }
     else W.seq = a === 'strike' ? 1 : 0;   // the breath went out of it: start again
     show(W.seq);
     if (W.seq >= SEQ.length) { W.onKey = null; W.reshow = null; res(); }
   }; });
   ui.sub(null);
-  G.world.campFire('lit'); W.lit = true; ui.flash(); G.fx.sparks(fa.clone().setY(fa.y + 0.3), [0, 1, 0], 30);
+  G.world.campFire('lit'); W.lit = true; Audio.play('catch'); ui.flash(); G.fx.sparks(fa.clone().setY(fa.y + 0.3), [0, 1, 0], 30);
   await wait(0.9);
   const P = W.folk.find(o => o.id === 'petra').f, O = W.folk.find(o => o.id === 'oswin').f;
   // they come to it
@@ -1239,6 +1249,7 @@ function doAction(b) {
     else { G.kickN = G.kickT > 0 ? G.kickN % 3 + 1 : 1; G.kickT = 0.7; n = ['kick1', 'kick2', 'roundhouse'][G.kickN - 1]; }
   } else if (b === 'jump') {
     if (!K.jump()) return;   // queued, or he is down
+    Audio.play('jump');
     if (G.tut) G.tut.did = 'jump';
     if (moving) { K.facing = Math.atan2(m.x, m.y); }
     for (const ai of G.ais) ai.noteFoe?.('jump');
@@ -1262,7 +1273,10 @@ function doAction(b) {
   const act = K.act(n, { dir, target, force, speed });
   if (!act) return;
   if (G.tut) G.tut.did = n;
-  if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = G.mods.dashFast ? 0.21 : 0.42; }
+  if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = G.mods.dashFast ? 0.21 : 0.42; Audio.play('dash', 0.7); }
+  else if (n === 'hook') Audio.play('hook');
+  else if (n === 'ram' || n === 'breach') Audio.play('ram');
+  else if (n === 'roar') Audio.play('fury', 0.6);
   else if (target) { K.facing = Math.atan2(target.pos.x - K.pos.x, target.pos.z - K.pos.z); K.actDir = K.forward(); }
   else if (moving) { K.facing = Math.atan2(m.x, m.y); K.actDir = K.forward(); }
   if (n === 'breach') K.fury -= 50;
@@ -1338,7 +1352,7 @@ function bowling(dt) {
 }
 function strike(A, D) {
   const r = resolve(A, D, ENV); if (!r) return;
-  feedback(r, ENV);
+  feedback(r, ENV); hitSound(r, D === G.kael || A === G.kael || D === G.vant || D === G.dorian ? 1 : 0.7);
   if (G.tut) lessonNote(r);
   const K = G.kael, V = G.vant, m = G.mods, duel = G.enc === 'duel', { res, dmg } = r;
   if (res === 'evade') { if (D === K && m.dashFury) K.fury = Math.min(100, K.fury + m.dashFury); return; }
@@ -1393,12 +1407,40 @@ function strike(A, D) {
 const SHOUTS = ['PUSH!', 'FOR VIOLET!', 'WITH HIM!'];   // canon: House Violet's shouts in the Valley
 function skirmish(A, D) {
   const r = resolve(A, D, ENV); if (!r || r.res === 'evade') return;
+  hitSound(r, 0.3);
   const d = r.dir.toArray();
   if (r.res === 'parry' || r.res === 'block' || r.res === 'break') { G.fx.sparks(r.point, [0, 1, 0], 8); return; }
   G.fx.sparks(r.point, d, 6); if (r.kind === 'blade') G.fx.blood(r.point, d, 4);
   if (r.res !== 'down') return;
   G.fx.dust(D.pos.clone().setY(G.world.height(D.pos.x, D.pos.z) + 0.1), 8);
   if (D.team === 'teal') { putDown(D, A); const R = G.room; if (R && G.t - (R.shout || 0) > 5) { R.shout = G.t; ENV.pop(SHOUTS[Math.floor(Math.random() * SHOUTS.length)], head(A), ''); } }
+}
+// what a blow sounds like, by what came of it
+function hitSound(r, k = 1) {
+  const res = r.res, blade = (r.kind || 'blade') === 'blade';
+  if (res === 'evade') return;
+  if (res === 'parry') return Audio.play('parry', k);
+  if (res === 'clash') { Audio.play('parry', k * 0.9); return Audio.play('heavy', k * 0.6); }
+  if (res === 'block') return Audio.play('block', k);
+  if (res === 'break') return Audio.play('break', k);
+  if (res === 'down' || res === 'thrown') { Audio.play('heavy', k); Audio.play('down', k * 0.8); }
+  else Audio.play(blade ? 'cut' : 'thud', k * (res === 'stagger' ? 1.1 : 0.9));
+  if (r.D === G.kael) Audio.play('hurt', k);
+}
+// the score and the bed under each place: the desk, a memory, the Pairing, the camp, the battles, the Ford
+function soundScene() {
+  const v = G.view, R = G.room;
+  let m = 'spire', a = 'hum';
+  if (v === 'recall') { m = 'memory'; a = 'furnace'; }
+  else if (v === 'valley') {
+    if (!R) { m = G.enc === 'melee' ? 'battle' : 'ford'; a = 'river'; }
+    else if (R.kind === 'pairing') { m = 'pairing'; a = null; }
+    else if (R.kind === 'campday') { const lit = G.walk?.lit; m = lit ? 'fire' : 'valley'; a = lit ? 'fire' : 'river'; }
+    else if (R.kind === 'camp' || R.night) { m = 'night'; a = 'fire'; }
+    else if (R.kind === 'ford' || G.enc === 'duel') { m = 'ford'; a = 'river'; }
+    else { m = 'battle'; a = 'river'; }
+  }
+  Audio.music(m); Audio.ambient(a); Audio.tick();
 }
 // a man of the other House is down for good
 function putDown(D, by = G.kael) {
@@ -1467,7 +1509,7 @@ function startEleven(D) {
   const ax = K.pos.clone().sub(D.pos).setY(0); if (ax.lengthSq() < 1e-4) ax.set(0, 0, 1); ax.normalize();
   const E = G.el = { D, i: -1, phase: 'open', t: 0, until: 0.85, pace: seen ? 0.55 : 1, skip: false, t0: G.t, ax, sd: new THREE.Vector3(ax.z, 0, -ax.x), kts: 1, dts: 0, trail: false };
   E.until *= E.pace;
-  G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.hitstop = 0; G.time.slow = 0;
+  G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.hitstop = 0; G.time.slow = 0; Audio.play('fury');
   K.fury = 0; K.state = 'cine'; K.action = null; K.queued = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.invuln = 99; K.orbit = null;
   K.facing = Math.atan2(-ax.x, -ax.z);
   D.state = 'cine'; D.action = null; D.pull = null; D.orbit = null; D.hook = null; D.vel.set(0, 0, 0); D.move.set(0, 0); D.guarding = false; D.anim.stop(0.02);
@@ -1508,6 +1550,7 @@ function elevenNext() {
 function elevenLand(i, quiet) {
   const E = G.el, K = G.kael, D = E.D, B = BLOWS[i], last = i === 10, clip = K.anim.moves[B.clip], kind = clip.kind || 'blade';
   D.hp = last ? Math.max(0, D.hp - B.dmg) : Math.max(1, D.hp - B.dmg);
+  if (!quiet) { Audio.play('count', i + 1); Audio.play(last ? 'heavy' : kind === 'blade' ? 'cut' : 'thud', last ? 1.2 : 0.8); }
   D.stats.taken += B.dmg; K.stats.hits++; G.kaelHits++;
   const w = D.c.wear; w.uScratch.value = Math.min(0.8, w.uScratch.value + 0.04); w.uDamage.value = Math.min(0.7, w.uDamage.value + 0.03); w.uDirt.value = Math.min(0.7, w.uDirt.value + 0.02);
   if (quiet) return;
@@ -1585,6 +1628,8 @@ function loop(now) {
   if (G.stepper != null) { if (G.stepper <= 0) return; G.stepper--; }   // dev: advance frame by frame
   if (G.fixedDt) dt = G.fixedDt;
   const pressed = input.poll();
+  if (pressed.size) Audio.unlock();   // a pad press may or may not count as the gesture a browser wants; a key, click or tap always does
+  soundScene();
   // a memory from before: its own set and its own people
   if (G.view === 'recall') {
     G.t += dt; tick(dt);
@@ -1601,7 +1646,15 @@ function loop(now) {
     G.t += dt; tick(dt);
     // a press that closed a memory does not open the next thing
     if (G.t - (G.hubT || 0) < 0.6) pressed.clear();
-    if (G.mode === 'hub' && !G.bookOpen) {
+    if (G.mode === 'welcome' && G.wel) {
+      const W = G.wel, mx = input.move.x, my = input.move.y;
+      if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; W.tab(W.i + (mx > 0 ? 1 : -1)); } } else if (Math.abs(my) < 0.5) navHeld = false;
+      if (Math.abs(my) > 0.3) W.scroll(my * 620 * dt);
+      if (input.mode !== ui.mode) { ui.mode = input.mode; W.redraw(); }
+      W.sound(Audio.on, Audio.running);
+      if (pressed.has('confirm')) W.close();
+    }
+    else if (G.mode === 'hub' && !G.bookOpen) {
       G.hub.walk(input.move, dt);
       const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), near?.memory && G.ledger.before?.includes(near.memory));
       if (pressed.has('strike') && near) hubAct(near);
@@ -1683,6 +1736,7 @@ function loop(now) {
     f.trail.on = f.state === 'action' && c && c.hit && f.action.t >= (c.contact ?? c.hit[0]) - 0.012 && f.action.t < c.hit[1] + 0.09 && (c.kind || 'blade') === 'blade';
     if (G.walk?.bare) f.trail.on = false;
     if (E && f === K) { const kc = K.anim.action?.clip; f.trail.on = !!(E.trail && kc && (kc.kind || 'blade') === 'blade' && E.phase === 'hold'); }
+    if (f.trail.on && !f._swing && f.c.root.visible) Audio.play(f.action?.clip?.big ? 'swingBig' : 'swing', f === K || f === G.vant || f === G.dorian ? 0.8 : 0.35); f._swing = f.trail.on;
     // the ram vents when it fires
     if (f === K && f.anim.piston > 0.6 && !f.vented) { f.vented = true; const r = f.c.ram; const p = r.housing.localToWorld(new THREE.Vector3(0.02, 0.1, -0.02)); G.fx.steam(p, [0, 1, -0.3], 16); }
     if (f.anim.piston < 0.2) f.vented = false;
@@ -1690,7 +1744,7 @@ function loop(now) {
   // A sliver: out of reach a while, health comes back
   if (G.mods.regen && G.mode === 'fight' && K.alive() && K.state !== 'down' && G.t - (G.hurtT || 0) > 4) K.hp = Math.min(K.maxHp, K.hp + G.mods.regen * dt);
   // the hook line
-  { const got = G.line.update(K, G.foes, G.world); if (got) { const how = hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); if (G.mods.hookOpen) K.riposte = Math.max(K.riposte || 0, G.mods.hookOpen); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop(how === 'in' ? 'INSIDE' : 'HOOKED', got.chest(), 'gold'); } }
+  { const got = G.line.update(K, G.foes, G.world); if (got) { const how = hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); if (G.mods.hookOpen) K.riposte = Math.max(K.riposte || 0, G.mods.hookOpen); G.time.hitstop = 0.06; G.cam.shake(0.25); Audio.play('hooked'); ENV.pop(how === 'in' ? 'INSIDE' : 'HOOKED', got.chest(), 'gold'); } }
   // fighters do not pass through each other
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const A = all[i], B = all[j]; if (A.state === 'down' || B.state === 'down' || A.orbit || B.orbit || A.folk || B.folk) continue;
@@ -1739,7 +1793,7 @@ function loop(now) {
   draw(dt);
 }
 function togglePause() {
-  G.paused = !G.paused; ui.pauseI = 0;
+  G.paused = !G.paused; ui.pauseI = 0; Audio.play(G.paused ? 'page' : 'back');
   const run = G.run, room = G.room, toDesk = () => { G.paused = false; ui.pause(false); if (run) endRun('shut'); else { ui.setVeil(true); setTimeout(enterHub, 650); } };
   ui.pause(G.paused, {
     quality: qName, resume: () => togglePause(), desk: toDesk, leave: run ? 'Shut the book' : 'Back to the desk',
@@ -1747,10 +1801,14 @@ function togglePause() {
     about: run ? (G.enc === 'duel' ? 'Take the crossing from House Teal.' : 'House Teal holds this ground today. Put them all down.') : G.enc === 'melee' ? 'Teal cadets, one after another, for as long as you like. Not part of any record.' : 'Take the crossing from House Teal. Not for the record.',
     carried: run ? run.mem.map(id => memory(id)) : [],
     quality2: () => { store.set('gar.quality', qName === 'high' ? 'mobile' : 'high'); location.reload(); },
+    sound: Audio.on, sound2: () => { Audio.toggle(); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
     flashes: G.flashes, flashes2: () => { G.flashes = !G.flashes; store.set('gar.flash', G.flashes ? '1' : '0'); G.paused = false; togglePause(); },
     restart: run ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
   });
 }
+for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, () => Audio.unlock(), { passive: true });
+addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { const on = Audio.toggle(); ui.pop(on ? 'SOUND ON' : 'SOUND OFF', innerWidth / 2, innerHeight * 0.22, 'dim'); } });
+ui.sfx = (n) => Audio.play(n);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); G.recall?.resize(); });
 renderer.domElement.addEventListener('pointerdown', () => { if (G.view === 'recall') G.recall?.tap(); if (G.mode === 'intro') G.skipShot = true; if (G.el && G.t - G.el.t0 > 0.5) G.el.skip = true; });
 boot().catch(e => { console.error(e); ui.progress(1, 'FAILED: ' + e.message); });

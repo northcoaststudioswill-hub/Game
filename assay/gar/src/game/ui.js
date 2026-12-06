@@ -449,9 +449,9 @@ export class UI {
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
     if (!this.choiceKeys) { this.choiceKeys = true; addEventListener('keydown', (e) => { if (!this.choiceCb) return; const n = +e.key; if (n >= 1 && n <= this.choiceN) this.choicePick(n - 1); }); }
   }
-  choiceSel(i) { if (!this.choiceCb) return; this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); }
+  choiceSel(i) { if (!this.choiceCb) return; if (i !== this.choiceI) this.sfx?.('move'); this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); }
   // a pick in the first moments is the press that was moving the words on, not a choice
-  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); cb(i); }
+  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); this.sfx?.('page'); cb(i); }
   // the desk: a prompt over the room, then the book itself
   desk(show) {
     this.deskEl.classList.toggle('show', !!show); if (!show) { this.hubPrompt(null); return; }
@@ -504,17 +504,17 @@ export class UI {
         <p class="small">Night one to day nineteen: the Pairing, the camp, the war for the river, then Vant at the Ford. Between fights you choose a path, a memory to carry, or bread.</p>
         <div class="lbl" style="margin-top:10px">Practice · not recorded</div>
         <div class="prac"><button class="btn" id="bSpar">The forms<i>· learn the moves on Dorian</i></button><button class="btn" id="bDuel">The Ford alone<i>· Vant, the boss duel</i></button><button class="btn" id="bMelee">Teal cadets<i>· an endless brawl</i></button></div>
-        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : '<span class="k m">C</span>'}</button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
+        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : '<span class="k m">C</span>'}</button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
       </div></div>`;
-    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close;
+    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about;
     b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
     // the stick (or the arrows) walks a mark down the page's buttons; A or Enter takes the one marked
-    this.bookBtns = ['#bOpen', '#bSpar', '#bDuel', '#bMelee', '#bClose'].map(q => b.querySelector(q)); this.bookSel(0);
+    this.bookBtns = ['#bOpen', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
   }
-  bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI)); }
-  pauseSel(i) { const n = this.pauseBtns?.length || 0; if (!n) return; this.pauseI = ((i % n) + n) % n; this.pauseBtns.forEach((e, k) => e.classList.toggle('sel', k === this.pauseI)); }
-  pausePick() { this.pauseBtns?.[this.pauseI ?? 0]?.click(); }
-  bookPick() { this.bookBtns?.[this.bookI ?? 0]?.click(); }
+  bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; if (this.bookI != null && i !== this.bookI) this.sfx?.('move'); this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI)); }
+  pauseSel(i) { const n = this.pauseBtns?.length || 0; if (!n) return; if (this.pauseI != null && i !== this.pauseI) this.sfx?.('move'); this.pauseI = ((i % n) + n) % n; this.pauseBtns.forEach((e, k) => e.classList.toggle('sel', k === this.pauseI)); }
+  pausePick() { this.sfx?.('ok'); this.pauseBtns?.[this.pauseI ?? 0]?.click(); }
+  bookPick() { this.sfx?.('ok'); this.bookBtns?.[this.bookI ?? 0]?.click(); }
   // the record of a memory, as it goes into the ledger
   summary(o, onDone) {
     this.rec.innerHTML = `<div class="lbl">The Count · entry ${String(o.n).padStart(3, '0')}</div><h2>${o.title}</h2><div class="lbl" style="opacity:.6">${o.sub}</div><span class="stamp">${o.stamp}</span>
@@ -538,12 +538,13 @@ export class UI {
       <div class="lbl">Controls</div><div class="ctl">${this.controlRows()}</div>
       <p style="font-size:13px;opacity:.85">A parry (guard tapped as his blow lands) puts you behind him. The boot, the ram, the heavy and the Wide Cut break a guard. The reserve fills as you hit and are hit: half buys a Breach, all of it ELEVEN.</p>
       ${opts.carried && opts.carried.length ? `<p style="font-size:13px"><span class="lbl">Carried</span><br>${opts.carried.map(m => `<b style="font-variant:small-caps;letter-spacing:.04em">${m.name}.</b> ${m.text}`).join('<br>')}</p>` : ''}
-      <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'} · Build ${BUILD}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
+      <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'} · Sound: ${opts.sound ? 'on' : 'off'} (M) · Build ${BUILD}</p>
+      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
     this.pauseEl.querySelector('#pD').onclick = opts.desk;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
     this.pauseEl.querySelector('#pF').onclick = opts.flashes2;
+    this.pauseEl.querySelector('#pS').onclick = opts.sound2;
     if (opts.restart) this.pauseEl.querySelector('#pRe').onclick = opts.restart;
     // the pad: the stick along the row, A to take one, B (or the Menu button again) to go back to the fight
     this.pauseBtns = [...this.pauseEl.querySelectorAll('.btn')]; this.pauseSel(this.pauseI ?? 0);
