@@ -177,6 +177,7 @@ export class Post {
     this.scene = new THREE.Scene(); this.scene.add(this.quad);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.level = 'full';
+    this.day = null; this._wb = new THREE.Vector3();
     this._v = new THREE.Vector3(); this._size = new THREE.Vector2();
   }
 
@@ -206,8 +207,9 @@ export class Post {
     moodAt(pos.x, pos.z, this._target);
     easeMood(this.mood, this._target, 0.9, dt);
     const m = this.mood, U = this.uniforms;
-    U.uExp.value = m.exp; U.uSat.value = m.sat; U.uCon.value = m.con; U.uHaze.value = m.haze; U.uVig.value = m.vig; U.uBlank.value = m.blank;
-    U.uWB.value.fromArray(m.wb); U.uLift.value.fromArray(m.lift); U.uGain.value.fromArray(m.gain); U.uHazeCol.value.fromArray(m.hazeCol);
+    const D = this.day;
+    U.uExp.value = m.exp * (D ? D.exp : 1); U.uSat.value = m.sat * (D ? D.sat : 1); U.uCon.value = m.con; U.uHaze.value = m.haze; U.uVig.value = m.vig; U.uBlank.value = m.blank;
+    U.uWB.value.fromArray(m.wb); if (D) U.uWB.value.multiply(this._wb.fromArray(D.wb)); U.uLift.value.fromArray(m.lift); U.uGain.value.fromArray(m.gain); U.uHazeCol.value.fromArray(m.hazeCol); if (D && D.hazeTint) U.uHazeCol.value.multiply(D.hazeTint);
     U.uTime.value = time;
     this.pulseA = Math.max(0, this.pulseA - dt * 0.32);
     const pa = this.pulseA * this.pulseA * (3 - 2 * this.pulseA);

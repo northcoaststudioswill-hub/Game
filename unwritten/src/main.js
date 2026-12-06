@@ -31,6 +31,7 @@ import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
 import { ListeningHollow, HOLLOW, CAMP, MEND } from './hollowfolk/hollow.js';
 import { Village } from './hollowfolk/village.js';
+import { light as dayAt, blank as dayBlank } from './world/daylight.js';
 import { CampLife } from './hollowfolk/campLife.js';
 import { Encounters } from './hollowfolk/encounter.js';
 import { Hud } from './ui/hud.js';
@@ -50,16 +51,10 @@ import { Journey } from './gameplay/journey.js';
 import { ARCS } from './hollowfolk/stories.js';
 import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
+import { installSaves } from './core/saves.js';
 
-// The sandbox keeps nothing: while it is on, the game's saves go to memory instead (settings still save),
-// so a sandbox visit never touches the story the Hollow remembers.
-{
-  const mem = new Map(), S = Storage.prototype, get = S.getItem, set = S.setItem, rm = S.removeItem;
-  const sb = (k) => window.__unwrittenSandbox && typeof k === 'string' && k.startsWith('unwritten.') && k !== 'unwritten.config' && k !== 'unwritten.hints';
-  S.setItem = function (k, v) { if (sb(k)) { mem.set(k, String(v)); return undefined; } return set.call(this, k, v); };
-  S.getItem = function (k) { if (sb(k) && mem.has(k)) return mem.get(k); return get.call(this, k); };
-  S.removeItem = function (k) { if (sb(k)) { mem.delete(k); return undefined; } return rm.call(this, k); };
-}
+// Saves: slots and the sandbox's keep-nothing mode wrap localStorage before anything reads it (core/saves.js).
+installSaves();
 
 const q = new URLSearchParams(location.search);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -186,8 +181,19 @@ class Game {
     if (this.village) this.village.dispose();
     this.village = this.hollow ? new Village(this.world, this.hollow, { scene: this.world.group, detail: Math.min(1, DETAIL[c.render.quality] ?? 1) }) : null;
     this.scene.background = this.world.sky || this.world.fog.color;
-    this.scene.fog = new THREE.FogExp2(this.world.fog.color, this.world.fog.density);
+    this.scene.fog = new THREE.FogExp2(this.world.fog.color.clone(), this.world.fog.density);
     this._palette = c.world.palette;
+    // night: the hearths are lit (always present, so turning them up never recompiles a material)
+    if (this.hearths) for (const h of this.hearths) h.removeFromParent();
+    this.hearths = [];
+    if (this.world.site) {
+      const G = this.world.collision;
+      for (const [x, z, col, dy] of [[CAMP.hearth.x, CAMP.hearth.z, 0xffc890, 0.9], [HOLLOW.gather.x, HOLLOW.gather.z, 0xffd6a0, 1.4]]) {
+        const L = new THREE.PointLight(col, 0, 11, 1.7); L.position.set(x, G.groundHeight(x, z, 50) + dy, z); L.userData.base = dy;
+        this.world.group.add(L); this.hearths.push(L);
+      }
+    }
+    this.dayL = dayBlank(); this._dayT = 1e9;
   }
 
   rebuildWorld() {
@@ -433,6 +439,7 @@ class Game {
     }
     if (w.skyDome) w.skyDome.setSun(this.sunDir);
     if (w.water) w.water.uniforms.uSunDir.value.copy(this.sunDir);
+    this.post.day = null;
     // sedimentary reality
     if (w.shared) {
       w.shared.uWobble.value = 0.05 * c.world.wobble; w.shared.uLam.value = c.world.laminations; w.shared.uGlow.value = c.world.glow;
@@ -448,6 +455,7 @@ class Game {
     if (this.animator) this.animator.speedScale = c.anim.speed;
     if (this.input) { const s = this.input.settings; s.mouseSensitivity = s.stickSensitivity = s.touchSensitivity = c.camera.sensitivity; s.invertY = c.camera.invertY; }
     if (this.cam) this.cam.baseFov = c.camera.fov;
+    if (c.light.cycle) this.dayLight(0, true);
     if (this.sound) this.sound.setVolume(c.audio.volume);
     this.resize();
   }
@@ -755,6 +763,7 @@ class Game {
     this.listen(dt);
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.contact.prints.update(dt);
+    this.dayLight(dt);
     this.placeSun(c.pos);
     this.post.phase = this.phase.isWave ? this.phase.presence : 0;
     this.post.update(dt, c.pos, this.camera, this.sunDir, this.sun.color, this.time);
@@ -786,6 +795,7 @@ class Game {
     const F = this.player.progress.flags, c = this.controller;
     if (!F.wave && this.phase.isWave) this.player.setFlag('wave');
     if (!F.climbed && c.state === 'climb') this.player.setFlag('climbed');
+    if (!F.night && this.dayL && this.dayL.night > 0.9 && this.config.light.cycle) this.player.setFlag('night');
   }
 
   /** Melee: the striking hand is tested against strikeable things while the blow is live. */
@@ -894,6 +904,41 @@ class Game {
     S.waterNear = damp(S.waterNear, S.waterTarget || 0, 1.5, dt);
     S.update(dt, this.camera.position, this.cam.yaw, c.speed);
     S.hum(this.phase.isWave ? this.phase.presence : 0, c.speed);
+  }
+
+  /** The phase of the Hollow's day (the Ouren's clock, or the wall clock before they exist). */
+  dayPhase() { return this.village ? this.village.phase : ((Date.now() / 1000) % DAY) / DAY; }
+
+  /** The light follows their day (world/daylight.js): the sun or moon, the sky, fog, haze, grade, glaze and hearths. */
+  dayLight(dt, force) {
+    const c = this.config;
+    if (!c.light.cycle || !this.dayL) return;
+    this._dayT += dt;
+    const ph = this.dayPhase();
+    // the direction moves in small steps (each step re-snaps the shadow map); colours every few frames
+    if (!force && this._dayT < 0.2 && Math.abs(ph - (this._dayPh ?? -1)) < 0.004) return;
+    this._dayT = 0;
+    const d = dayAt(ph, this.dayL), w = this.world;
+    const az = d.az * DEG, el = Math.max(d.el, 9) * DEG;   // the light never rakes flatter than this (shadows would run for ever)
+    const nx = Math.sin(az) * Math.cos(el), ny = Math.sin(el), nz = Math.cos(az) * Math.cos(el);
+    if (force || this._dayPh === undefined || Math.abs(ph - this._dayPh) > 0.0015 || Math.abs(nx - this.sunDir.x) + Math.abs(nz - this.sunDir.z) > 0.2) {
+      this.sunDir.set(nx, ny, nz); w.sun.dir.copy(this.sunDir); this._sr = null; this._dayPh = ph;
+      if (w.skyDome) w.skyDome.setSun(this.sunDir);
+      if (w.water) w.water.uniforms.uSunDir.value.copy(this.sunDir);
+      if (this.character) this.character.uniforms.uSunDir.value.copy(this.sunDir);
+    }
+    this.sun.color.copy(d.sunCol); this.sun.intensity = d.sun * c.light.sun / 2.5;
+    this.hemi.color.copy(d.hemiSky); this.hemi.groundColor.copy(d.hemiGround); this.hemi.intensity = d.amb * c.light.ambient / 1.75;
+    this.scene.fog.color.copy(d.fog); this.scene.fog.density = c.light.fog * d.fogK;
+    if (w.skyDome) w.skyDome.setDay(d);
+    if (w.shared) w.shared.uGlow.value = c.world.glow * d.glow;
+    const base = this._fogBase || (this._fogBase = new THREE.Color('#d8d3bf'));
+    d.hazeTint = d.hazeTint || new THREE.Vector3();
+    d.hazeTint.set(d.fog.r / base.r, d.fog.g / base.g, d.fog.b / base.b);
+    this.post.day = d;
+    for (const L of this.hearths || []) L.intensity = 9 * d.night;
+    // he is made of light: at night it shows
+    if (this.character) this.character.uniforms.uLuminosity.value = c.character.luminosity * (1 + 0.7 * d.night);
   }
 
   /** Shadow frustum follows the player, snapped to shadow texels so edges do not crawl. */

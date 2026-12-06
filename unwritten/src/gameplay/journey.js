@@ -65,6 +65,7 @@ export const TRY = [
   { id: 'read', text: 'Read the Makers’ writing', how: 'cut into stones around the valley', test: (g) => !!(g.traces && g.traces.read.size) },
   { id: 'sherd', text: 'Find a sherd of a listening jar', how: 'where the old rows stood', test: (g) => !!(g.sherds && g.sherds.count) },
   { id: 'day', text: 'Watch one of their days unfold', how: 'stay near one of them while they are busy with something of their own', test: (g) => !!(g.village && g.village.stories && g.village.stories.count) },
+  { id: 'night', text: 'Stay up for the night gathering', how: 'their day turns every eight minutes; after the evening song, they sit by the hearth', test: (g) => flag(g, 'night') },
   { id: 'life', text: 'Notice a small life', how: 'the moths, the little rows in the broken pots', test: (g) => !!(g.lives && g.lives.seen.size) },
   { id: 'draft', text: 'Tear a Draft', how: 'strike one, or fire on it, past the last line', test: (g) => !!(g.drafts && (g.drafts.seen.has('struck') || g.drafts.seen.has('felled'))) },
 ];

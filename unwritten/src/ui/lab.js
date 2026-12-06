@@ -49,6 +49,7 @@ export class Lab {
     fl.add(cfg.light, 'ambient', 0, 3, 0.05).name('Sky light').onChange(live);
     fl.add(cfg.light, 'azimuth', -180, 180, 1).name('Sun azimuth').onChange(live);
     fl.add(cfg.light, 'elevation', 8, 85, 1).name('Sun elevation').onChange(live);
+    fl.add(cfg.light, 'cycle').name('Light follows their day').onChange(live);
     fl.add(cfg.light, 'fog', 0, 0.006, 0.0001).name('Fog').onChange(live);
     fl.add(cfg.light, 'shadows', ['off', 'low', 'medium', 'high']).name('Shadow quality').onChange(live);
 

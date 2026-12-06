@@ -3,6 +3,7 @@
 // gamepad (d-pad or stick, A, B, LB / RB for tabs, Start). While a menu is open the game either idles
 // behind it (title) or stops (pause), and play input is off.
 
+import { SLOTS, currentSlot, summary, useSlot, clearSlot, exportSlot, importSlot } from '../core/saves.js';
 import { style, icon, esc } from './theme.js';
 import { Journal } from './journal.js';
 import { ARCS } from '../hollowfolk/stories.js';
@@ -88,6 +89,10 @@ const CSS = `
 .sb h4:first-child { margin-top: 0; }
 .sb p { margin: 0 0 10px; font: italic 400 13.5px/1.45 var(--uw-serif); color: var(--uw-ivory-dim); }
 .sb-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sv { padding: 10px 0 12px; border-bottom: 1px solid rgba(242,197,107,0.1); }
+.sv.cur h4 { color: var(--uw-gold, #f2c56b); }
+.uw-code { width: 100%; box-sizing: border-box; min-height: 74px; padding: 10px 12px; resize: vertical; font: 400 12px/1.4 ui-monospace, Menlo, monospace; color: var(--uw-ivory); background: rgba(0,0,0,0.25); border: 1px solid rgba(242,197,107,0.2); border-radius: 6px; word-break: break-all; user-select: text; -webkit-user-select: text; }
+.sv-msg { min-height: 1.4em; margin-top: 8px !important; }
 .sb-b { pointer-events: auto; cursor: pointer; background: rgba(242,197,107,0.04); border: 1px solid var(--uw-ivory-faint); color: var(--uw-ivory); padding: 9px 13px; font: 400 14.5px/1.15 var(--uw-serif); border-radius: 2px; text-align: left; }
 .sb-b small { display: block; margin-top: 3px; font: italic 400 11.5px/1.2 var(--uw-serif); color: var(--uw-ivory-dim); }
 .sb-b.on { border-color: var(--uw-amber); color: var(--uw-amber-hot); background: var(--uw-amber-wash); }
@@ -183,7 +188,7 @@ export class Menu {
 
   // ------------------------------------------------------------------ screens
   _render() {
-    const s = this.screen, sheet = s === 'settings' || s === 'controls' || s === 'journal' || s === 'sandbox' || s === 'report';
+    const s = this.screen, sheet = s === 'settings' || s === 'controls' || s === 'journal' || s === 'sandbox' || s === 'report' || s === 'saves';
     this.root.classList.toggle('sheet-open', sheet);
     if (s === 'title') this._title();
     else if (s === 'pause') this._pause();
@@ -193,6 +198,7 @@ export class Menu {
     else if (s === 'sandbox') this._sandbox();
     else if (s === 'end') this._end();
     else if (s === 'report') this._report();
+    else if (s === 'saves') this._saves();
     this._collect();
   }
 
@@ -206,7 +212,7 @@ export class Menu {
       <h1>THE<br>UNWRITTEN<small>THE FIRST STRATUM</small></h1>
       <div class="uw-strata"></div>
       <p class="tag">The world is accumulated time. You are accumulated memory.</p>
-      <nav>${this._btn(remembered ? 'Wake again' : 'Wake', 'begin', remembered ? 'the Hollow remembers you' : 'about 30 to 60 minutes')}${this._btn('Sandbox', 'sandbox-start', 'everyone met, everything open, nothing saved')}${this._btn('Controls', 'controls')}${this._btn('Settings', 'settings')}</nav>
+      <nav>${this._btn(remembered ? 'Wake again' : 'Wake', 'begin', remembered ? 'the Hollow remembers you' : 'about 30 to 60 minutes')}${this._btn('Sandbox', 'sandbox-start', 'everyone met, everything open, nothing saved')}${this._btn('Saves', 'saves', `slot ${currentSlot()}`)}${this._btn('Controls', 'controls')}${this._btn('Settings', 'settings')}</nav>
       <div class="foot">${d === 'touch' ? '<span>Best in landscape, with sound</span>' : d === 'gamepad' ? '<span>Ⓐ choose · ⓑ back</span>' : '<span>Enter choose · Esc back</span><span>Sound on</span>'}</div>
     </div>`;
   }
@@ -221,7 +227,7 @@ export class Menu {
       ${this._threadHtml()}
       <div class="uw-strata"></div>
       <nav>${conf ? `<p class="uw-confirm">Everything is forgotten: every name, every memory, everything you have done and found. The Hollowfolk will be strangers again, and you will wake in the chamber.</p>${this._btn('Start over', 'forget-yes')}${this._btn('Keep it all', 'forget-no')}`
-        : this._btn('Resume', 'resume') + (g.sandbox ? this._btn('Sandbox', 'sandbox', 'time, places, their stories, the ending') : '') + this._btn('Journal', 'journal', g.journalNew ? 'new' : '') + this._btn('Controls', 'controls') + this._btn('Settings', 'settings') + this._btn('Laboratory', 'lab', 'tune the graphics')
+        : this._btn('Resume', 'resume') + (g.sandbox ? this._btn('Sandbox', 'sandbox', 'time, places, their stories, the ending') : '') + this._btn('Journal', 'journal', g.journalNew ? 'new' : '') + (g.sandbox ? '' : this._btn('Saves', 'saves', `slot ${currentSlot()}, a code to carry it`)) + this._btn('Controls', 'controls') + this._btn('Settings', 'settings') + this._btn('Laboratory', 'lab', 'tune the graphics')
           + (g.sandbox ? '' : this._btn('Playtest notes', 'report', 'how this run went, to copy and send'))
           + (g.sandbox ? this._btn('Leave the sandbox', 'title', 'back to the title') : this._btn('Start over…', 'forget'))}</nav>
     </div>`;
@@ -240,6 +246,29 @@ export class Menu {
     this._sheet('Playtest notes', null, `<p class="jn-more" style="margin-top:0">Thank you for playing. Copy this and send it back with anything you noticed: where you got lost, what you liked, what broke.</p>
       <div class="sb-row" style="margin:10px 0 14px">${'<button class="sb-b" data-nav data-act="report-copy">Copy to clipboard<small>then paste it into a message</small></button>'}</div>
       <pre class="uw-report">${esc(txt)}</pre>`);
+  }
+
+  /** Saves: three slots, and a code to carry one to another device. */
+  _saves() {
+    const cur = currentSlot(), b = (act, label, note = '', on = false) => `<button class="sb-b${on ? ' on' : ''}" data-nav data-act="${act}">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+    let rows = '';
+    for (let n = 1; n <= SLOTS; n++) {
+      const S = summary(n), here = n === cur;
+      const what = S ? `${S.name || 'Not yet named'} \u00b7 ${S.ended ? 'the ending reached' : `${S.steps} of 10 steps`} \u00b7 ${S.mins} min` : 'Empty';
+      const del = this._delSlot === n;
+      rows += `<div class="sv${here ? ' cur' : ''}"><h4 class="uw-label">Slot ${n}${here ? ' \u00b7 playing' : ''}</h4><p>${esc(what)}</p><div class="sb-row">`
+        + (here ? '' : b(`sv-use:${n}`, S ? 'Play this slot' : 'Start here', 'the page reloads'))
+        + (S ? b(`sv-copy:${n}`, 'Copy save code', 'to carry it elsewhere') : '')
+        + b(`sv-load:${n}`, 'Load a code here', S ? 'replaces this slot' : '')
+        + (S ? (del ? b(`sv-del-yes:${n}`, 'Forget it all', 'cannot be undone') + b('sv-del-no', 'Keep it') : b(`sv-del:${n}`, 'Forget\u2026')) : '')
+        + `</div></div>`;
+    }
+    this._sheet('Saves', null, `<div class="sb">
+      <p>The Hollow remembers you in the slot you are playing, by itself, as you go. A save code is a copy of one slot as text: paste it into the box below, on any device, to carry it there.</p>
+      <textarea class="uw-code" spellcheck="false" autocomplete="off" placeholder="A save code goes here: UNW1.\u2026">${esc(this._code || '')}</textarea>
+      <p class="sv-msg">${esc(this._codeMsg || '')}</p>
+      ${rows}
+    </div>`);
   }
 
   /** The closing card, after the song at the Mouth. */
@@ -408,6 +437,8 @@ export class Menu {
     if (a === 'sandbox-start') { g.sound.unlock(); g.enterSandbox(); return; }
     if (a === 'sandbox') return this.open('sandbox');
     if (a === 'report') return this.open('report');
+    if (a === 'saves') { this._code = ''; this._codeMsg = ''; this._delSlot = 0; return this.open('saves'); }
+    if (a.startsWith('sv-')) return this._saveAct(a, el);
     if (a === 'report-copy') {
       const txt = g.journey.report(), done = () => { el.innerHTML = 'Copied<small>paste it into a message</small>'; };
       try { navigator.clipboard.writeText(txt).then(done, () => this._selectReport()); } catch (e) { this._selectReport(); }
@@ -418,10 +449,39 @@ export class Menu {
     if (a === 'end-sandbox') { this.close(); g.afterEnding(); g.enterSandbox(); return; }
     if (a.startsWith('sb-')) { const [k, v] = a.split(':'); this.close(); g.sandboxDo(k, v); return; }
     if (a === 'forget-yes') {
-      try { for (const k of Object.keys(localStorage)) if (k.startsWith('unwritten.') && k !== 'unwritten.config' && k !== 'unwritten.hints') localStorage.removeItem(k); } catch (e) { /* */ }
+      try { clearSlot(currentSlot()); } catch (e) { /* */ }
       if (g.village) g.village.save = () => {};
       try { location.reload(); } catch (e) { /* */ }
       return;
+    }
+  }
+  async _saveAct(a, el) {
+    const [k, v] = a.split(':'), n = +v, ta = this.host.querySelector('.uw-code');
+    const msg = (t) => { this._codeMsg = t; const m = this.host.querySelector('.sv-msg'); if (m) m.textContent = t; };
+    if (k === 'sv-use') { if (this.g.village) this.g.village.save(); useSlot(n); return; }
+    if (k === 'sv-del') { this._delSlot = n; this._render(); return; }
+    if (k === 'sv-del-no') { this._delSlot = 0; this._render(); return; }
+    if (k === 'sv-del-yes') {
+      this._delSlot = 0;
+      if (n === currentSlot()) { if (this.g.village) this.g.village.save = () => {}; clearSlot(n); location.reload(); return; }
+      clearSlot(n); this._render(); return;
+    }
+    if (k === 'sv-copy') {
+      if (n === currentSlot() && this.g.village) this.g.village.save();
+      const code = await exportSlot(n);
+      this._code = code; if (ta) ta.value = code;
+      try { await navigator.clipboard.writeText(code); msg(`Slot ${n} copied (${code.length} characters). Paste it into the same box on another device.`); }
+      catch (e) { if (ta) { ta.focus(); ta.select(); } msg(`Slot ${n} is in the box below: select it all and copy it.`); }
+      return;
+    }
+    if (k === 'sv-load') {
+      const code = ta ? ta.value.trim() : '';
+      if (!code) { msg('Paste a save code into the box first.'); if (ta) ta.focus(); return; }
+      try {
+        if (n === currentSlot() && this.g.village) this.g.village.save = () => {};
+        await importSlot(n, code);
+        msg('Loaded.'); useSlot(n);
+      } catch (e) { msg(e.message || 'That code could not be read.'); }
     }
   }
   _selectReport() { const pre = this.host.querySelector('.uw-report'); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
@@ -444,6 +504,7 @@ export class Menu {
 
   _key(e) {
     const g = this.g;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.code !== 'Escape') return;   // typing a save code
     if (!this.screen) {
       if (!g.started) return;
       if (e.code === 'Tab') { e.preventDefault(); this.open('journal'); }
