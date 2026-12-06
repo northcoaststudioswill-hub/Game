@@ -107,7 +107,7 @@ body.touch .card .key{display:none}
 #win .h2{color:var(--teal);font-size:clamp(40px,10vw,84px)}
 
 /* ---------- pause, settings, credits ---------- */
-.panel{background:#0c0e0c;border:1px solid rgba(230,224,200,.14);padding:26px 26px 20px;min-width:min(380px,86vw);text-align:left;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.panel{max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;background:#0c0e0c;border:1px solid rgba(230,224,200,.14);padding:26px 26px 20px;min-width:min(380px,86vw);text-align:left;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .panel .h2{font-size:34px;margin-bottom:16px}
 .set{display:grid;grid-template-columns:110px 1fr 40px;align-items:center;gap:12px;margin:12px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .set output{text-align:right;opacity:.6}
@@ -180,6 +180,37 @@ body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
 @keyframes bi{0%{opacity:0;transform:translateX(-60px)}15%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0;transform:translateX(30px)}}
 #keys{display:none}
 
+/* ---------- playtest, soundtrack, how to play ---------- */
+#tut{position:fixed;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);z-index:3;pointer-events:none;background:var(--panel);border:1px solid rgba(63,214,200,.45);padding:10px 18px;font-size:13px;letter-spacing:.04em;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+body>#pt{display:none}
+#tut.go{animation:fin .35s ease both}
+body.touch #tut{left:calc(14px + var(--sl));transform:none;bottom:calc(24px + var(--sb));white-space:normal;max-width:min(52vw,300px);font-size:12px;padding:9px 12px}
+#np{position:fixed;left:calc(16px + var(--sl));bottom:calc(84px + var(--sb));z-index:7;display:flex;gap:10px;align-items:center;background:var(--panel);border-left:3px solid var(--teal);padding:8px 14px 8px 10px;opacity:0;pointer-events:none}
+#np i{font-style:normal;color:var(--teal);font-size:20px}#np span{font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.75}#np b{display:block;font:800 18px/1.05 var(--disp);letter-spacing:.06em;color:var(--bone);text-transform:none;opacity:1}
+#np.go{animation:np 4.5s ease both}@keyframes np{0%{opacity:0;transform:translateX(-20px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+body.touch #np{bottom:auto;top:calc(120px + var(--st));left:auto;right:calc(14px + var(--sr))}
+body.touch #np.go{animation-name:npR}@keyframes npR{0%{opacity:0;transform:translateX(20px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+#fps{position:fixed;right:calc(64px + var(--sr));top:calc(24px + var(--st));z-index:8;font-size:11px;opacity:.6;pointer-events:none}
+.pt{margin:0 0 22px;padding:14px 16px;background:#0c0e0c;border:1px solid rgba(230,224,200,.12);width:min(560px,88vw);box-sizing:border-box;text-align:left}
+.pt .q{font-size:12px;letter-spacing:.08em;margin:4px 0 8px}
+.rate{display:flex;gap:6px;margin-bottom:10px}.rate button{flex:1;background:transparent;border:1px solid #333;padding:8px 0;font:800 18px var(--disp)}.rate button.on{background:var(--teal);border-color:var(--teal);color:#06110f}
+.rate small{display:none}
+.pt textarea{width:100%;box-sizing:border-box;min-height:56px;background:#141713;border:1px solid #2c302a;color:var(--bone);font:13px var(--mono);padding:8px;resize:vertical;-webkit-user-select:text;user-select:text}
+.pt .row{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pt .row button{background:transparent;border:1px solid var(--teal2);color:var(--teal);padding:9px 14px;font-size:12px;letter-spacing:.08em}
+.pt .row span{font-size:11px;opacity:.7}
+.cause{font-size:13px;letter-spacing:.06em;color:var(--vio);margin-top:8px}
+.trk{display:grid;grid-template-columns:34px 1fr 30px;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid rgba(230,224,200,.1);padding:14px 4px}
+.trk:hover,.trk.on{background:rgba(63,214,200,.07)}.trk .n{opacity:.4;font-size:12px}.trk b{display:block;font:800 22px/1.1 var(--disp);letter-spacing:.05em}.trk small{opacity:.55;font-size:11px}.trk .p{color:var(--teal);font-size:14px;text-align:center}
+.trk.on b{color:var(--teal)}
+.band{font:900 44px/.9 var(--disp);letter-spacing:.06em;margin:4px 0 2px}
+#trackNow{font-size:11px;letter-spacing:.12em;opacity:.6;margin:10px 0 4px}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;margin:6px 0}.how h5{margin:0 0 4px;font:800 15px var(--disp);letter-spacing:.2em;color:var(--teal)}.how p{margin:0;font-size:12.5px;line-height:1.55;opacity:.85}
+.how kbd{font:700 11px var(--mono);border:1px solid #444;padding:1px 5px;margin:0 1px}
+@media (max-width:620px){.how{grid-template-columns:1fr}}
+#pInfo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 16px}#pInfo div span{display:block;font-size:10px;letter-spacing:.2em;opacity:.5;text-transform:uppercase}#pInfo b{font:800 17px var(--disp);letter-spacing:.06em}
+#pInfo .gifts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#pInfo .gifts span{display:inline-flex;gap:6px;align-items:center;font-size:11px;border:1px solid rgba(63,214,200,.3);padding:4px 8px}#pInfo .gifts svg{width:16px;height:16px;stroke:var(--teal);fill:none;stroke-width:2}#pInfo em{font-size:12px;opacity:.5}
+
 /* ---------- touch controls ---------- */
 .tb{position:fixed;z-index:4;border-radius:50%;background:rgba(10,14,13,.55);border:2px solid rgba(63,214,200,.6);display:grid;place-items:center;touch-action:none;--p:1}
 .tb::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--p)*360deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent calc(50% - 3px),#000 calc(50% - 2px));mask:radial-gradient(circle,transparent calc(50% - 3px),#000 calc(50% - 2px));opacity:.9}
@@ -190,6 +221,57 @@ body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
 #bA{width:96px;height:96px;right:calc(22px + var(--sr));bottom:calc(30px + var(--sb))}
 #bD{width:66px;height:66px;right:calc(132px + var(--sr));bottom:calc(22px + var(--sb))}
 #bF{width:66px;height:66px;right:calc(40px + var(--sr));bottom:calc(142px + var(--sb))}
+
+/* ---------- camp: prompt, dialogue, bench, map, controller glyphs ---------- */
+#hub{pointer-events:none;background:none}#hub button{pointer-events:auto}
+#hubHelp{position:fixed;left:calc(18px + var(--sl));bottom:calc(16px + var(--sb));font-size:12px;opacity:.7;letter-spacing:.04em}
+#prompt{position:fixed;z-index:5;transform:translate(-50%,-100%);display:flex;gap:9px;align-items:center;background:var(--panel);border:1px solid rgba(63,214,200,.5);padding:7px 12px 7px 9px;text-align:left;color:var(--bone)}
+#prompt.go{animation:pin .22s cubic-bezier(.2,1.3,.4,1) both}@keyframes pin{from{opacity:0;transform:translate(-50%,-70%) scale(.85)}}
+#prompt b{display:block;font:800 16px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase}#prompt small{font-size:10px;opacity:.6;letter-spacing:.06em}
+#dlg{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--sb));width:min(760px,92vw);box-sizing:border-box;background:rgba(10,12,10,.92);border:1px solid rgba(230,224,200,.12);border-left:4px solid var(--teal);padding:16px 20px 14px;cursor:pointer;animation:fin .25s ease both}
+#dlg .who{font:900 22px/1 var(--disp);letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px}#dlg .who span{font:500 10px var(--mono);letter-spacing:.14em;opacity:.5;color:var(--bone);margin-left:12px}
+#dlg p{margin:0;font-size:15px;line-height:1.6;min-height:3.2em}
+#dlg .nx{position:absolute;right:14px;bottom:10px;opacity:.75;animation:blink 1.2s steps(1) infinite}
+kbd{font:700 11px var(--mono);border:1px solid #555;border-bottom-width:2px;padding:1px 6px;margin:0 1px;border-radius:3px;background:#161815;color:var(--bone)}
+.g{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;font:900 12px/1 var(--mono);color:#06110f;margin:0 2px;vertical-align:-4px;padding:0 1px;box-sizing:border-box}
+.gA{background:#5ec04a}.gB{background:#e0473c}.gX{background:#3b8ee0}.gY{background:#e8c432}.gS{background:transparent;color:var(--bone);border:2px solid var(--bone)}.gV{background:#3a3d38;color:var(--bone)}.gT{background:#3a3d38;color:var(--bone);border-radius:5px;padding:0 4px}
+body.pad *{cursor:none}
+body.pad :focus{outline:2px solid var(--teal);outline-offset:3px}
+body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
+#padT{position:fixed;left:50%;top:calc(18px + var(--st));transform:translateX(-50%);z-index:9;background:var(--panel);border:1px solid rgba(63,214,200,.45);padding:8px 16px;font-size:12px;opacity:0;pointer-events:none;text-align:center}
+#padT>b{display:block;font:800 15px var(--disp);letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-bottom:3px}
+#padT.go{animation:np 4s ease both}
+.benchHead{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:-4px 0 14px}
+.benchHead p{margin:0;font-style:italic;opacity:.8;font-size:13px;max-width:440px}
+#benchList{grid-template-columns:repeat(3,1fr)}
+#benchList button.no{opacity:.4}
+@media (max-width:620px){#benchList{grid-template-columns:1fr}}
+.mapP{max-width:920px;width:min(920px,94vw)}
+#mapNow{font-size:12px;letter-spacing:.06em;color:var(--teal);margin:-6px 0 16px}
+#mapRoute{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:6px}
+.mcol{flex:1;min-width:128px;background:#121512;border:1px solid rgba(230,224,200,.1);padding:12px 10px}
+.mcol.here{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.mcol.unk{opacity:.45}
+.mcol h5{margin:0 0 10px;font:800 14px/1.05 var(--disp);letter-spacing:.16em;min-height:2.1em}
+.mcol p{margin:10px 0 0;font-size:10.5px;opacity:.6;line-height:1.45}
+.mlink{width:14px;align-self:center;height:2px;background:rgba(63,214,200,.35)}
+.mnodes{display:flex;align-items:center;gap:0}
+.mnodes s{flex:1;height:2px;background:#2a2d26;min-width:8px}
+.mn{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:34px}
+.mn i{width:28px;height:28px;display:grid;place-items:center;transform:rotate(45deg);background:#1d201b;border:1px solid #3a3d36;font-style:normal}
+.mn b{transform:rotate(-45deg);font:800 13px var(--disp);opacity:.6}
+.mn em{font:700 8px var(--mono);letter-spacing:.1em;white-space:nowrap;font-style:normal;min-height:10px}
+.mnodes s{margin-bottom:16px}
+.mn.seen i{border-color:rgba(230,224,200,.4)}.mn.done i{background:var(--teal2);border-color:var(--teal)}.mn.done b{opacity:1}
+.mn.now i{background:var(--bone);border-color:var(--bone);box-shadow:0 0 14px rgba(230,224,200,.6);animation:pulse 1.2s ease-in-out infinite}.mn.now b{color:#06110f;opacity:1}
+.mn.boss i{width:34px;height:34px;border-color:var(--vio);background:var(--vio2)}.mn.boss.now i{background:var(--vio)}
+@keyframes pulse{50%{box-shadow:0 0 4px rgba(230,224,200,.3)}}
+#mapRec{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(230,224,200,.1);margin-top:26px}
+#mapRec div{background:#0c0e0c;padding:10px}#mapRec b{display:block;font:900 26px/1 var(--disp)}#mapRec span{font-size:10px;letter-spacing:.2em;opacity:.55;text-transform:uppercase}
+#mapRec p{grid-column:1/-1;margin:0;background:#0c0e0c;padding:10px;font-size:12px;opacity:.8}
+.ctl{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 18px}.ctl th{font:800 12px var(--disp);letter-spacing:.2em;text-align:left;color:var(--teal);padding:4px 6px;text-transform:uppercase}
+.ctl td{border-top:1px solid rgba(230,224,200,.08);padding:7px 6px}.ctl td:first-child{font:800 14px var(--disp);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+#abil .k kbd,#abil .k .g{font-size:9px}
 </style>
 </head>
 <body class="scan">
@@ -210,8 +292,8 @@ body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
   <button id="pBtn" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/></svg></button>
   <div id="combo"><b>0</b><span>HITS</span><i></i></div>
   <div id="abil">
-    <div class="ab"><div id="dashP"></div><span class="k">DASH · K</span></div>
-    <div class="ab"><div class="in"><div class="ring" id="noiseR"></div><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg></div><span class="k">NOISE · L</span></div>
+    <div class="ab"><div id="dashP"></div><span class="k" id="kDash">DASH</span></div>
+    <div class="ab"><div class="in"><div class="ring" id="noiseR"></div><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg></div><span class="k" id="kNoise">NOISE</span></div>
   </div>
 </div>
 <div id="boss" class="hidden"><div class="nm">CANTOR ORSOLO</div><div class="tt">Keeper of the north gate</div><div class="bb"><u></u><i></i><s></s></div></div>
@@ -235,10 +317,12 @@ body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
   </div>
   <div class="menu">
     <button class="btn" id="tPlay">Wake up</button>
+    <button class="btn ghost" id="tHow">How to play</button>
+    <button class="btn ghost" id="tTracks">Soundtrack · Saltwire</button>
     <button class="btn ghost" id="tSet">Settings</button>
     <button class="btn ghost" id="tCred">Credits</button>
   </div>
-  <div class="foot" id="tFoot">v0.3 · chapter one: the north gate</div>
+  <div class="foot" id="tFoot">v0.5 playtest · chapter one: the north gate</div>
 </div>
 
 <div class="scr hidden" id="hub">
@@ -247,29 +331,36 @@ body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
       <div class="chip"><span class="em">✦</span><b id="hubEmb">0</b> tones</div>
       <div class="chip">escapes <b id="hubRuns">0</b></div>
       <div class="chip">gates broken <b id="hubWins">0</b></div>
+      <button class="chip" id="hubTracks" style="cursor:pointer;color:inherit"><span class="em">♪</span>Saltwire</button>
+      <button class="chip" id="hubMap" style="cursor:pointer;color:inherit"><span class="em">◇</span>Map</button>
     </div>
     <button class="gear" id="hubSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#e6e0c8" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
   </div>
-  <div id="hubBody">
-    <div class="dlg"><div class="who">CALDER <span>the static · keeper of the fire</span></div><p id="tbLine"></p><button class="next" id="talk">TALK ▸</button></div>
-    <div class="bench">
-      <div class="up"><h4>Spool of Wire</h4><small>+15 max HP each run</small><div class="pips" id="pHp"></div><button id="buyHp"></button></div>
-      <div class="up"><h4>Lamp Oil</h4><small>+12% damage each run</small><div class="pips" id="pDmg"></div><button id="buyDmg"></button></div>
-    </div>
-    <div class="hubGo">
-      <div class="help">Move <b>WASD</b> · Strike <b>J / Space / Click</b> (three-hit combo) · Dash <b>K / Shift</b> · Noise <b>L / E</b> · Pause <b>Esc</b></div>
-      <button class="btn" id="go" disabled>Preparing Halcyon</button>
-    </div>
-  </div>
+  <div id="hubHelp"></div>
 </div>
+
+<div class="scr dim hidden" id="bench"><div class="panel fade-in" style="max-width:720px">
+  <div class="kick" style="color:#ffb347">pell's workbench</div><div class="h2">Make something that lasts</div>
+  <div class="benchHead"><p id="benchLine"></p><div class="chip"><span class="em">✦</span><b id="benchEmb">0</b> tones</div></div>
+  <div class="bench" id="benchList"></div>
+  <div class="row"><button class="btn" id="bBack">Done</button></div>
+</div></div>
+
+<div class="scr dim hidden" id="map"><div class="panel fade-in mapP">
+  <div class="kick">the map of halcyon</div><div class="h2">The way to the north gate</div>
+  <div id="mapNow"></div>
+  <div id="mapRoute"></div>
+  <div id="mapRec"></div>
+  <div class="row"><button class="btn" id="mBack">Close</button></div>
+</div></div>
 
 <div class="scr hidden" id="boon"><div class="kick">the static left something in the walls</div><div class="h2">Choose a gift</div><div class="cards" id="cards"></div></div>
 
-<div class="scr hidden" id="dead"><div class="kick vi">the long hush</div><div class="h2">Gone quiet</div><div class="quote">Not yet. The Static pull you out before the hush can keep you.</div><div class="stats" id="deadStats"></div><button class="btn" id="deadBtn">Back to the fire</button></div>
-<div class="scr hidden" id="win"><div class="kick">chapter one complete</div><div class="h2">The gate is broken</div><div class="quote">Orsolo falls silent, and the gate to the Saltreach cracks open. Deep in Halcyon, the First Cantor stops humming.</div><div class="stats" id="winStats"></div><button class="btn" id="winBtn">Out to the Saltreach</button></div>
+<div class="scr hidden" id="dead"><div class="kick vi">the long hush</div><div class="h2">Gone quiet</div><div class="quote">Not yet. The Static pull you out before the hush can keep you.</div><div class="cause" id="deadCause"></div><div class="stats" id="deadStats"></div><div id="deadPT"></div><button class="btn" id="deadBtn">Back to the fire</button></div>
+<div class="scr hidden" id="win"><div class="kick">chapter one complete</div><div class="h2">The gate is broken</div><div class="quote">Orsolo falls silent, and the gate to the Saltreach cracks open. Deep in Halcyon, the First Cantor stops humming.</div><div class="stats" id="winStats"></div><div id="winPT"></div><button class="btn" id="winBtn">Out to the Saltreach</button></div>
 
-<div class="scr dim hidden" id="pause"><div class="panel fade-in"><div class="kick">paused</div><div class="h2">Hold still</div><div class="menu">
-  <button class="btn" id="pRes">Resume</button><button class="btn ghost" id="pSet">Settings</button><button class="btn ghost" id="pQuit">Abandon run</button></div></div></div>
+<div class="scr dim hidden" id="pause"><div class="panel fade-in"><div class="kick">paused</div><div class="h2">Hold still</div><div id="pInfo"></div><div class="menu">
+  <button class="btn" id="pRes">Resume</button><button class="btn ghost" id="pMap">Map</button><button class="btn ghost" id="pSet">Settings</button><button class="btn ghost" id="pQuit">Abandon run</button></div></div></div>
 
 <div class="scr dim hidden" id="settings"><div class="panel fade-in">
   <div class="kick">settings</div><div class="h2">Tuning</div>
@@ -277,15 +368,60 @@ body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
   <label class="set">Music<input type="range" min="0" max="1" step=".05" id="oMus"><output id="oMusV"></output></label>
   <label class="set">Screen shake<input type="range" min="0" max="1.5" step=".05" id="oShk"><output id="oShkV"></output></label>
   <div class="set">Detail<div class="seg" id="oQ"><button data-q="0">Low</button><button data-q="1">Medium</button><button data-q="2">High</button></div></div>
+  <div class="set">Assist<div class="seg" id="oAssist"><button data-v="0">Off</button><button data-v="1">Take half damage</button></div></div>
+  <div class="set">Vibration<div class="seg" id="oRum"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="set">FPS counter<div class="seg" id="oFps"><button data-v="0">Hide</button><button data-v="1">Show</button></div></div>
+  <div class="set">Playtest<div class="seg"><button id="oReports">Copy all reports</button></div></div><div style="font-size:11px;opacity:.6;text-align:right" id="oRepOk"></div>
   <div class="row"><button class="danger" id="oReset">Erase progress</button><button class="btn" id="oBack">Done</button></div>
 </div></div>
 
 <div class="scr dim hidden" id="credits"><div class="panel fade-in">
   <div class="kick">credits</div><div class="h2">Unquiet</div>
   <p>A roguelite set in Halcyon, a city that hums itself to sleep. Characters are sculpted and animated live in your browser with Severed Identity: one body, four layers.</p>
-  <p>Music: ours, coming soon. Drop tracks in <span class="em">music/</span> and the game plays them.</p>
+  <p>Music by <span class="em">Saltwire</span>: Salt Reach, Everybody Hums, Porcelain.</p>
+  <p>In Halcyon, Saltwire play every night from the roof of the old signal tower. The Cantors have never found it.</p>
   <div class="row"><button class="btn" id="cBack">Back</button></div>
 </div></div>
+
+<div class="scr dim hidden" id="howto"><div class="panel fade-in" style="max-width:640px">
+  <div class="kick">how to play</div><div class="h2">Stay loud</div>
+  <table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody>
+    <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</td><td><b class="g gS">L</b> left stick</td></tr>
+    <tr><td>Strike</td><td><kbd>LMB</kbd> toward the cursor, or <kbd>J</kbd>. Hold to keep swinging</td><td><b class="g gX">X</b> or <b class="g gT">RT</b>. Hold to keep swinging</td></tr>
+    <tr><td>Aim</td><td>The mouse cursor</td><td><b class="g gS">R</b> right stick</td></tr>
+    <tr><td>Dash</td><td><kbd>Space</kbd> or <kbd>Shift</kbd></td><td><b class="g gA">A</b> or <b class="g gT">LB</b></td></tr>
+    <tr><td>Noise</td><td><kbd>RMB</kbd> or <kbd>Q</kbd></td><td><b class="g gY">Y</b> or <b class="g gT">RB</b></td></tr>
+    <tr><td>Talk, use</td><td><kbd>E</kbd> at camp</td><td><b class="g gA">A</b> at camp</td></tr>
+    <tr><td>Map</td><td><kbd>Tab</kbd> or <kbd>M</kbd></td><td><b class="g gV">⧉</b> View</td></tr>
+    <tr><td>Pause, back</td><td><kbd>Esc</kbd></td><td><b class="g gV">≡</b> Menu, <b class="g gB">B</b> back</td></tr>
+  </tbody></table>
+  <div class="how">
+    <div><h5>STRIKE</h5><p>Three strikes in a row end in a slam that knocks things back.</p></div>
+    <div><h5>DASH</h5><p>Nothing can touch you mid-dash. Recharges fast.</p></div>
+    <div><h5>NOISE</h5><p>A burst of sound that stuns everything near you and clears shots. Long cooldown.</p></div>
+    <div><h5>PORCELAIN</h5><p>The Stillness glazes your hands white as you're hurt. That's your health. At zero you go quiet and the Static carry you home.</p></div>
+    <div><h5>DOORS</h5><p>Every cleared room opens two doors. Each promises a <b class="em">gift</b>, <b>tones</b> or a <b style="color:#ff9a7a">mend</b>.</p></div>
+    <div><h5>CAMP</h5><p>Tones come home with you. Spend them at Pell's workbench. Calder always has something to say.</p></div>
+    <div><h5>HAZARDS</h5><p>Hush pools slow and drain you. Bells toll a ring that hurts everyone, the Stilled too. Listen for the swell.</p></div>
+    <div><h5>LISTEN</h5><p>Every attack has a sound that rises into the moment it lands. Dash on the peak.</p></div>
+  </div>
+  <div class="row"><button class="btn" id="hBack">Got it</button></div>
+</div></div>
+
+<div class="scr dim hidden" id="tracks"><div class="panel fade-in" style="min-width:min(440px,86vw)">
+  <div class="kick">the soundtrack</div><div class="band">SALTWIRE</div><div style="font-size:12px;opacity:.6">Songs from the roof of the old signal tower</div>
+  <div id="trackNow"></div><div id="trackList"></div>
+  <div class="row"><button class="btn" id="sBack">Back</button></div>
+</div></div>
+
+<div id="pt" class="pt"><div class="kick">playtest</div><div class="q">How did that run feel?</div>
+  <div class="rate"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button></div>
+  <textarea id="ptNote" placeholder="Anything confusing, too hard, too easy, or great?"></textarea>
+  <div class="row"><button id="ptCopy">Copy playtest report</button><span id="ptOk"></span></div>
+</div>
+<div id="tut" class="hidden"></div><div id="np"></div><div id="fps" class="hidden"></div><div id="padT"></div>
+<button id="prompt" class="hidden"></button>
+<div id="dlg" class="hidden"><div class="who" id="dlgWho"></div><p id="dlgT"></p><div class="nx"><span id="dlgNx"></span></div></div>
 
 <script type="module" src="./game.js"></script>
 </body>
