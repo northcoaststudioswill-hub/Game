@@ -109,7 +109,7 @@ export function buildRoom(c, spec) {
   const runner = (x, z, w, d, col) => { const r = c.mesh(c.attrs(new THREE.BoxGeometry(w, .02, d), 14), col, x, .012, z, g); r.renderOrder = -1; };
 
   // ---- dressing: the props that say which part of Halcyon this is ----
-  const rand = seeded(spec.lay || 'gate');
+  const rand = seeded(spec.lay === 'street' ? `st${spec.d}-${spec.v}-${spec.seed}` : spec.lay || 'gate');
   const jar = (x, z, s = 1, y0 = 0, mat = m.clay) => { const p = c.mesh(c.attrs(new THREE.LatheGeometry(JAR, 16), 5), mat, x, y0, z, g); p.scale.setScalar(s * .5); return p; };
   const sack = (x, z, s = 1) => { const o = c.mesh(c.attrs(new THREE.SphereGeometry(.32, 12, 8), 3), m.burlap, x, .2 * s, z, g); o.scale.set(s, .7 * s, s * .85); o.rotation.y = rand() * 3; };
   const ok = (x, z, r) => clearAt(room, x, z, r + .25) && Math.hypot(x, z - (H - 1.3)) > 1.9 && !(z < -H + 2.8 && Math.abs(Math.abs(x) - DOORX) < 1.7) && Math.hypot(x, z) > 1.4;
@@ -315,7 +315,92 @@ export function buildRoom(c, spec) {
   const wall = (x, z, w, d, h = 2.8, mat = m.stone) => { box(x, z, w, d, h, mat, true, h / 2, 9); box(x, z, w + .16, d + .16, .18, m.pale, false, h + .04); box(x, z, w + .1, d + .1, .26, mat, false, .13); };
   const pew = (x, z, len = 2) => { box(x, z, len, .45, .08, m.timber, true, .46, 10); box(x, z + .2, len, .06, .5, m.timber, false, .75, 10); for (const k of [-1, 1]) box(x + k * (len / 2 - .08), z, .08, .45, .46, m.timber, false, .23, 10); };
 
+  // pieces shared by the district halls and the street chambers
+  const kiln = (x, z, r) => {
+    const d = c.mesh(c.attrs(new THREE.SphereGeometry(r, 24, 12, 0, 6.283, 0, 1.57), 9), m.clay, x, 0, z, g); d.scale.y = 1.25;
+    c.mesh(c.attrs(new THREE.CylinderGeometry(r * .22, r * .26, 1.6, 12), 9), m.clay, x, r * 1.25 + .5, z, g);
+    for (let i = 0; i < 3; i++) c.mesh(c.attrs(new THREE.TorusGeometry(r * (1 - i * .18), .05, 6, 28), 11), m.iron, x, .4 + i * .55 * r, z, g).rotation.x = Math.PI / 2;
+    const mouth = c.mesh(new THREE.CircleGeometry(r * .32, 16, 0, Math.PI), c.basic(0xff7a3a, .95, true), x, .02, z + r * .99, g); mouth.renderOrder = 1;
+    c.mesh(new THREE.SphereGeometry(r * .7, 10, 8), c.basic(0xff6a2a, .1, true), x, .4, z + r * 1.05, g);
+    solidAt(x, z, r * .98);
+  };
+  const stele = (x, z, ry, lit) => {
+    const o = grp(x, z, ry); P(o, new THREE.BoxGeometry(.5, .8, .12), m.pale, 9, 0, .4, 0); P(o, new THREE.CylinderGeometry(.25, .25, .12, 14, 1, false, 0, Math.PI), m.pale, 9, 0, .8, 0, Math.PI / 2, 0, Math.PI / 2);
+    if (lit) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.05, .44), c.basic(0xb27bff, .9, true)); gl.position.set(0, .55, .065); o.add(gl); const gh = new THREE.Mesh(new THREE.PlaneGeometry(.24, .05), gl.material); gh.position.set(0, .62, .065); o.add(gh);
+      const pl0 = c.flat(c.discGeo, c.basic(0xa24cff, .18, true), x + Math.sin(ry) * .55, z + Math.cos(ry) * .55, .55); g.add(pl0); room.graves.push({ x: x + Math.sin(ry) * .8, z: z + Math.cos(ry) * .8, cd: 2 + rand() * 4, mat: gl.material, pool: pl0 }); }
+    solidAt(x, z, .32);
+  };
+  const cypress = (x, z, h) => { c.mesh(c.attrs(new THREE.ConeGeometry(.55, h, 10), 13), m.porc, x, h / 2 + .2, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.12, .14, .4, 8), 10), m.timber, x, .2, z, g); solidAt(x, z, .5); };
   switch (spec.lay) {
+
+    case 'street': { // a street chamber on the way through a district: one of five shapes, built from that district's own pieces
+      const d = spec.d, v = spec.v % 5, sx = rand() < .5 ? -1 : 1, J = () => (rand() - .5) * 1.1;
+      // one piece of a long barrier at (x, z), running along z if az; returns how long it is
+      const seg = {
+        1: (x, z, az) => { if (rand() < .65) stall(x, z, 2.2, 1.1, Math.floor(rand() * 3), az ? Math.PI / 2 : 0); else shutterScreen(x, z, az); return 2.5; },
+        2: (x, z, az) => { balustrade(x, z, 2.4, az); return 2.6; },
+        3: (x, z, az) => { for (let i = 0; i < 2; i++) box(x, z, az ? .3 : 2.5, az ? 2.5 : .3, .26, m.timber, i === 0, .13 + i * .26, 10); if (rand() < .4) crate(x + (az ? .5 : 0), z + (az ? 0 : .5), .55); return 2.7; },
+        4: (x, z, az) => { wall(x, z, az ? .4 : 2.5, az ? 2.5 : .4, 2.4); return 2.5; },
+        6: (x, z, az) => { box(x, z, az ? .8 : 2.4, az ? 2.4 : .8, .8, m.timber, true, .4, 10); for (let i = 0; i < 4; i++) statue(x + (az ? 0 : -.9 + i * .6), z + (az ? -.9 + i * .6 : 0), rand() * 6, .8, .5); return 2.6; },
+        7: (x, z, az) => { for (let i = 0; i < 3; i++) stele(x + (az ? 0 : -.8 + i * .8), z + (az ? -.8 + i * .8 : 0), (az ? Math.PI / 2 : 0) + (rand() - .5) * .3, rand() < .25); return 2.5; },
+        8: (x, z, az) => { if (az) wall(x, z, .4, 2.4, 1.6, m.indigo); else pew(x, z, 2.3); return 2.5; }
+      }[d] || ((x, z, az) => { wall(x, z, az ? .4 : 2.5, az ? 2.5 : .4); return 2.5; });
+      const barrier = (x0, z0, len, az) => { let u = -len / 2; while (u < len / 2 - .8) { const L = seg(az ? x0 : x0 + u + 1.25, az ? z0 + u + 1.25 : z0, az); u += L; } };
+      // a single round obstacle to hide behind
+      const post = {
+        1: (x, z) => { const r = rand(); if (r < .4) crates(x, z); else if (r < .7) cart(x, z, rand() * 3, rand() < .5); else { lamppost(x, z); sack(x + .5, z + .3); } },
+        2: (x, z) => rand() < .6 ? brokenCol(x, z, .4, 1 + rand() * 1.6) : urn(x, z, 1.2),
+        3: (x, z) => rand() < .5 ? shardBell(x, z, .85, rand() * 6) : pulley(x, z, rand() < .5 ? -1 : 1),
+        4: (x, z) => { pillar(x, z, .42, 3.1); if (rand() < .5) candle(x + .6, z); },
+        6: (x, z) => { crate(x, z, .7); jar(x + .55, z + .2, 1.1); jar(x - .2, z + .55, .8); solidAt(x, z, .6); },
+        7: (x, z) => cypress(x, z, 2.6 + rand()),
+        8: (x, z) => { brazier(x, z); solidAt(x, z, .4); }
+      }[d] || ((x, z) => pillar(x, z));
+      // the big piece a chamber is built round
+      const big = {
+        1: (x, z) => { monument(x, z, rand() * 6, 1.2); lamppost(x - 1.4, z + 1); lamppost(x + 1.4, z + 1); },
+        2: (x, z) => stump(x, z, 1.3, 1.8 + rand()),
+        3: (x, z) => bell(x, z, rand() * 3, 1.15, 3.6),
+        4: (x, z) => { dais(x, z, 3.4, 3.4, 2); brazier(x, z); solidAt(x, z, .5); for (const k of [-1, 1]) banner(x + k * 1.2, z - 1.4, 0, .6, 1.5, 2.6); },
+        6: (x, z) => kiln(x, z, 1.6),
+        7: (x, z) => { monument(x, z, rand() * 6, 1.15); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; candle(x + Math.cos(a) * 1.4, z + Math.sin(a) * 1.4); } },
+        8: (x, z) => { dais(x, z, 3.6, 3, 3); const o = grp(x, z - .4, 0, .21); P(o, new THREE.BoxGeometry(.9, .5, .8), m.stone, 9, 0, .25, 0); P(o, new THREE.BoxGeometry(.9, 2, .14), m.indigo, 14, 0, 1.5, -.35); solidAt(x, z - .4, .6); }
+      }[d] || ((x, z) => stump(x, z, 1.2, 2));
+      // the district's hazard, or nothing in the market
+      const haz = {
+        2: (x, z) => pool(x, z, 1 + rand() * .3), 3: (x, z) => vent(x, z, rand() * 4), 4: (x, z) => rand() < .5 ? vent(x, z, rand() * 4) : pool(x, z, 1),
+        6: (x, z) => rand() < .55 ? pool(x, z, 1.1) : vent(x, z, rand() * 4), 7: (x, z) => stele(x, z, rand() * 6, true), 8: (x, z) => vent(x, z, rand() * 4)
+      }[d] || (() => {});
+      const X = x => x * sx;
+      if (v === 0) { // lanes: two long barriers run north-south, staggered, three lanes between them
+        barrier(X(-2.8 + J() * .4), -3 + J(), 8, true); barrier(X(3 + J() * .4), 2.6 + J(), 8, true);
+        for (const [x, z] of [[-7.4, -5.6], [7.6, -2], [-7.8, 4.4], [7.2, 6.4], [-9.6, -.6]]) post(X(x + J()), z + J());
+        haz(X(0), -5.2); haz(X(-7.2), 1.2); haz(X(7.6), 2.4);
+      } else if (v === 1) { // crossroads: four blocks in the quarters, an open cross between them
+        for (const [x, z] of [[-6.6, -5], [6.6, -5], [-6.6, 4.6], [6.6, 4.6]]) { big(X(x + J()), z + J()); post(X(x + (x < 0 ? -3 : 3)), z + (z < 0 ? -2.2 : 2.4)); }
+        haz(X(0), 0); if (rand() < .6) { haz(X(-3.4), -.2); haz(X(3.4), -.2); }
+      } else if (v === 2) { // the ring: one great piece in the middle, a ring of smaller ones round it
+        big(X(J()), -1.2 + J());
+        for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .45; const x = Math.sin(a) * 6.4, z = -1 + Math.cos(a) * 5.6; if (z > 6.6 && Math.abs(x) < 2.5) continue; post(X(x), z); }
+        haz(X(-8.6), 7.4); haz(X(8.8), -8); haz(X(0), 4.6);
+      } else if (v === 3) { // the wall: a barrier across the chamber with gaps where the doors line up
+        barrier(X(-8.9), -.8, 4.6, false); barrier(X(0), -.8 + J() * .3, 4.8, false); barrier(X(8.9), -.8, 4.6, false);
+        for (const [x, z] of [[-6, 5], [5.4, 6], [-2.2, 4.2], [2.6, -5.6], [-7, -6], [8, -5.2]]) post(X(x + J()), z + J());
+        haz(X(-DOORX), 3.2); haz(X(DOORX), -4);
+      } else { // the narrows: walls in from either side make the floor a switchback
+        barrier(X(-6.6), -3.8 + J() * .4, 10, false); barrier(X(6.6), 3.4 + J() * .4, 10, false);
+        big(X(7.2), -7.4); for (const [x, z] of [[-1.2, .2], [-8.6, 6.6], [1.6, -7.6], [9.8, 7.8]]) post(X(x + J()), z + J());
+        haz(X(-6.4), 1); haz(X(3), 6.6); haz(X(-2.8), -6.8);
+      }
+      // fill the emptier corners with a few more of the district's pieces, wherever there's room
+      for (let i = 0, n = 0; i < 40 && n < 5; i++) { const x = (rand() * 2 - 1) * (H - 2), z = (rand() * 2 - 1) * (H - 2.4); if (ok(x, z, 1.3) && Math.hypot(x, z) > 3.5 && Math.abs(x) > 1.6) { post(x, z); n++; } }
+      // ears in the north wall where they belong
+      if (d === 4 || d === 8) for (const x of [-8.6, 0]) if (rand() < .7) ear(X(x), -H + .05, 0);
+      if (d === 2 || d === 6) room.drip = { rate: d === 2 ? 2.2 : 2.6 };
+      if (d === 1) lanterns(-10.6, -6 + J(), 10.6, -5 + J());
+      if (d === 4) for (const x of [-8, 8]) banner(x, -H + .25, 0, .7, 1.7, 3.1);
+      break;
+    }
     case 'market': { // the Quiet Market: an arcade along the north, a dry fountain plaza, stall lanes west, a toppled quarter east
       // the arcade: a covered walk in front of the shuttered houses, its bays opening onto the two doors
       arcade(-7.6, [-11.2, -8.6, -6.2, -3]); arcade(-7.6, [3, 6.2, 8.6, 11.2]);
@@ -428,14 +513,6 @@ export function buildRoom(c, spec) {
       break;
     }
     case 'kilns': { // the Glazeworks: three beehive kilns, vats of glaze, racks of figures waiting to be fired
-      const kiln = (x, z, r) => {
-        const d = c.mesh(c.attrs(new THREE.SphereGeometry(r, 24, 12, 0, 6.283, 0, 1.57), 9), m.clay, x, 0, z, g); d.scale.y = 1.25;
-        c.mesh(c.attrs(new THREE.CylinderGeometry(r * .22, r * .26, 1.6, 12), 9), m.clay, x, r * 1.25 + .5, z, g);
-        for (let i = 0; i < 3; i++) c.mesh(c.attrs(new THREE.TorusGeometry(r * (1 - i * .18), .05, 6, 28), 11), m.iron, x, .4 + i * .55 * r, z, g).rotation.x = Math.PI / 2;
-        const mouth = c.mesh(new THREE.CircleGeometry(r * .32, 16, 0, Math.PI), c.basic(0xff7a3a, .95, true), x, .02, z + r * .99, g); mouth.renderOrder = 1;
-        c.mesh(new THREE.SphereGeometry(r * .7, 10, 8), c.basic(0xff6a2a, .1, true), x, .4, z + r * 1.05, g);
-        solidAt(x, z, r * .98);
-      };
       kiln(-7.2, -7.4, 2.1); kiln(7.4, -6.8, 1.8); kiln(-7.6, 5.6, 1.7);
       // the vats: glaze kept liquid, and it drinks sound like the hush pools
       for (const [x, z, r] of [[0, -2.2, 1.3], [-2.8, 2.8, 1], [3.6, 3.4, 1.15], [8.8, 1.4, 1]]) { pool(x, z, r); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; c.mesh(c.attrs(new THREE.BoxGeometry(.18, .3, .1), 10), m.timber, x + Math.cos(a) * (r + .05), .15, z + Math.sin(a) * (r + .05), g).rotation.y = -a; } }
@@ -447,15 +524,8 @@ export function buildRoom(c, spec) {
       break;
     }
     case 'garden': { // the Honoured Garden: rows of lit stones, porcelain cypresses, a tomb in the middle with its door glazed shut
-      const stele = (x, z, ry, lit) => {
-        const o = grp(x, z, ry); P(o, new THREE.BoxGeometry(.5, .8, .12), m.pale, 9, 0, .4, 0); P(o, new THREE.CylinderGeometry(.25, .25, .12, 14, 1, false, 0, Math.PI), m.pale, 9, 0, .8, 0, Math.PI / 2, 0, Math.PI / 2);
-        if (lit) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.05, .44), c.basic(0xb27bff, .9, true)); gl.position.set(0, .55, .065); o.add(gl); const gh = new THREE.Mesh(new THREE.PlaneGeometry(.24, .05), gl.material); gh.position.set(0, .62, .065); o.add(gh);
-          const pl0 = c.flat(c.discGeo, c.basic(0xa24cff, .18, true), x + Math.sin(ry) * .55, z + Math.cos(ry) * .55, .55); g.add(pl0); room.graves.push({ x: x + Math.sin(ry) * .8, z: z + Math.cos(ry) * .8, cd: 2 + rand() * 4, mat: gl.material, pool: pl0 }); }
-        solidAt(x, z, .32);
-      };
       for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) { const x = -9.4 + i * 1.5 + (row % 2) * .4, z = -8.6 + row * 2.6; if (Math.abs(x + 5.6) < .9 && row === 1) continue; stele(x, z, (rand() - .5) * .3, (row * 6 + i) % 5 === 2); }
       for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) { const x = 5.4 + i * 1.6, z = 2.4 + row * 2.8; stele(x, z, Math.PI + (rand() - .5) * .3, (row + i) % 3 === 0); }
-      const cypress = (x, z, h) => { c.mesh(c.attrs(new THREE.ConeGeometry(.55, h, 10), 13), m.porc, x, h / 2 + .2, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.12, .14, .4, 8), 10), m.timber, x, .2, z, g); solidAt(x, z, .5); };
       for (const [x, z, h] of [[-10.6, 4.2, 3.4], [-10.4, 8.8, 3], [-6.6, 9.6, 3.6], [10.6, -3.6, 3.2], [6, -9.8, 3.4], [-2.4, -10.2, 2.8], [1.6, 9.4, 3.2]]) cypress(x, z, h);
       // the tomb: four columns and a roof, its door a sheet of glaze
       box(1.2, -4.6, 3.4, 3, .3, m.step, false, .15, 8); for (const [dx, dz] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) pillar(1.2 + dx, -4.6 + dz, .28, 2.6, m.pale);
