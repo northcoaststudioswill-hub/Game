@@ -19,7 +19,7 @@ function dress(built, rig, group, mats, flame) {
     const m = new THREE.Mesh(geo.hand, mats.hand); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false;
     rig.by[i ? 'handR' : 'handL'].add(m); out['hand' + i] = m;
   }
-  if (def.prop === 'torch' && flame !== false) {
+  if (def.prop === 'lamp' && flame !== false) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.026, .017, .5, 7), mats.prop || mats.hand); st.position.set(-.03, -.03, .07); st.rotation.x = 1.1; st.rotation.z = -ARM_A; st.frustumCulled = false;
     rig.by.handR.add(st); out.prop = st;
   }
@@ -34,7 +34,7 @@ export class Actor {
     const dark = d.tintFace || 1, sm = surfMat(this.U), hm = surfMat(this.U, [dark, dark, dark]);
     this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, [.22, .15, .09]) });
     if (this.mesh.prop) { // flame
-      const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(...(d.lampCol || [1, .7, .2])), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       f.position.y = .31; this.mesh.prop.add(f); this.flame = f;
       const pg = new Float32Array(f.geometry.attributes.position.count * 4).fill(1); this.mesh.prop.geometry.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).fill(1), 4));
       this.mesh.prop.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).map((v, i) => i % 4 === 1 ? 5 : i % 4 === 2 ? 9 : 0), 4));
@@ -48,7 +48,7 @@ export class Actor {
       const mesh = dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: mat }, false);
       const e = { g, rig, mat, mesh, delay: i ? .34 : .16, off: new THREE.Vector3(), frozen: 0, snap: null, seed: 10 + i * 7.3 + d.H * 3 };
       Object.values(mesh).forEach(m => m.renderOrder = d.echo.add ? 3 : -1);
-      if (i === 0) { e.shMat = shadowMat(d.bishop ? [.12, 0, .01, .5] : [.02, .03, .08, .38], 1.5); e.sh = this.clones(rig, g, e.shMat, 2); }
+      if (i === 0) { e.shMat = shadowMat(d.cantor ? [.07, .02, .12, .5] : [.02, .03, .08, .38], 1.5); e.sh = this.clones(rig, g, e.shMat, 2); }
       this.echo.push(e);
     }
     this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.phase = Math.random() * 6; this.amp = 0; this.lean = 0; this.snapT = 0;
@@ -121,7 +121,7 @@ export class Actor {
       if (u > .5 && !c.hit) { c.hit = true; c.burst = 1; c.onHit && c.onHit(); }
       if (u > 1.4) c.atkT = -1;
     }
-    // seizing: the body is arranged from somewhere else, one decision at a time
+    // stilling (seize): the body is arranged from somewhere else, one decision at a time
     if (s > 0) {
       c.szC -= dt; if (c.szC <= 0) { c.szC = .18 + Math.random() * .55; for (let i = 0; i < 8; i++) if (Math.random() < .5) c.szT[i] = Math.random() * 2 - 1; }
       for (let i = 0; i < 8; i++) c.sz[i] += (c.szT[i] - c.sz[i]) * Math.min(1, dt * 22);
@@ -135,7 +135,7 @@ export class Actor {
       b.eyeL.rotation.x = b.eyeR.rotation.x = -.5 * s; b.eyeL.rotation.y = z[2] * .4; b.eyeR.rotation.y = -z[2] * .2;
     }
     // living fabric: each piece trails the body with its own weight
-    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), vf = c.vx * sy + c.vz * cy, vs = c.vx * cy - c.vz * sy, heavy = c.def.bishop ? 1 : 0;
+    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), vf = c.vx * sy + c.vz * cy, vs = c.vx * cy - c.vz * sy, heavy = c.def.cantor ? 1 : 0;
     const F = (n, stiff, damp, drag, lim) => {
       const f = c.fab[n], tx = clamp(vf * drag, -lim, lim), tz = clamp(-vs * drag, -lim, lim);
       f.vx += ((tx - f.x) * stiff - f.vx * damp) * dt; f.vz += ((tz - f.z) * stiff - f.vz * damp) * dt; f.x += f.vx * dt; f.z += f.vz * dt; return f;
@@ -178,7 +178,7 @@ export class Actor {
       e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? e.frozen / .42 * 1.4 : 1) * (ei ? .7 : 1), 0, E.add ? .55 : .8);
       if (e.sh) { e.shMat.uniforms.uStretch.value = 1.3 + sep * .5 + s * .6; e.shMat.uniforms.uSkew.value.set(Math.sin(tt) * .3 * ind, Math.cos(tt * .8) * .3 * ind); e.shMat.uniforms.uShCol.value.w = clamp(sep * .5, 0, .42); }
     }
-    if (c.flame) { c.flame.scale.set(.8 + nz(t * 9) * .3, 1.5 + nz(t * 7 + 3) * .8, .8 + nz(t * 8 + 5) * .3); c.flame.getWorldPosition(G.uTorchPos.value); G.uTorchCol.value.setRGB(1, .6, .22).multiplyScalar(.75 + nz(t * 11) * .5); }
+    if (c.flame) { c.flame.scale.set(.8 + nz(t * 9) * .3, 1.5 + nz(t * 7 + 3) * .8, .8 + nz(t * 8 + 5) * .3); c.flame.getWorldPosition(G.uTorchPos.value); G.uTorchCol.value.setRGB(...(c.def.lampCol || [1, .6, .22])).multiplyScalar(.75 + nz(t * 11) * .5); }
     // layer switches
     const L = c.layers; c.mesh.body.visible = c.mesh.head.visible = c.mesh.hand0.visible = c.mesh.hand1.visible = L.self; c.mesh.garment.visible = L.identity; c.mesh.wires.visible = L.control;
     c.U.uControl.value = L.control ? clamp((c.def.control || 0) + (c.control - (c.P.k || 0)) * .5 + s * .35, 0, 1.2) : -1;

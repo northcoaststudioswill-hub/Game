@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Unquiet</title>
+<style>
+html,body{margin:0;height:100%;background:#070806;color:#e6e0c8;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#ov{pointer-events:none;z-index:2}
+.hidden{display:none!important}
+.scr{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top));background:rgba(7,8,6,.88);overflow:auto;box-sizing:border-box}
+#hub{justify-content:flex-end;background:linear-gradient(to top,rgba(7,8,6,.96) 0,rgba(7,8,6,.88) 52%,rgba(7,8,6,0) 82%);padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(30px,8vw,56px);letter-spacing:.14em;margin:.05em 0;color:#3fd6c8;font-weight:900;line-height:1.05}
+h2{font-size:clamp(20px,5vw,30px);letter-spacing:.1em;margin:.2em 0;color:#3fd6c8}
+.sub{opacity:.6;letter-spacing:.3em;font-size:12px;text-transform:uppercase}
+.quote{max-width:560px;font-style:italic;margin:14px 0;line-height:1.5;color:#d9d2b4}
+.quote b{font-style:normal;color:#3fd6c8;letter-spacing:.1em;font-size:12px;display:block;margin-bottom:6px}
+.btn{font:inherit;background:#3fd6c8;color:#111;border:0;border-radius:10px;padding:14px 28px;font-weight:900;font-size:17px;margin:6px;letter-spacing:.08em;cursor:pointer;min-height:48px}
+.btn.dim{background:#22251d;color:#e6e0c8;border:1px solid #4a4e40;font-size:14px;padding:10px 16px}
+.btn:disabled{opacity:.35}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.shop{background:rgba(23,25,20,.9);border:1px solid #3c4034;border-radius:12px;padding:10px 14px;min-width:190px}
+.shop small{display:block;opacity:.65;margin:2px 0 6px}
+.cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.card{width:190px;background:#171914;border:2px solid #3fd6c8;border-radius:14px;padding:16px 14px;cursor:pointer}
+.card h3{margin:0 0 8px;color:#3fd6c8;letter-spacing:.06em}.card p{margin:0;font-size:14px;opacity:.85}
+.em{color:#3fd6c8;font-weight:800}
+.help{opacity:.5;font-size:12px;margin-top:10px}
+#hud{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:3;font-weight:700;font-size:12px;letter-spacing:.06em}
+#hp{width:220px;height:16px;background:#10282a;border:2px solid rgba(0,0,0,.6);position:relative}
+#hp i{position:absolute;inset:0;width:100%;background:#3fd6c8}#hp span{position:absolute;left:6px;top:0;color:#111;font-size:11px;line-height:16px}
+#boss{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));width:min(420px,80vw);z-index:3;text-align:center;font-weight:800;font-size:13px;letter-spacing:.1em}
+#boss div{height:10px;background:#1c0f2a;border:2px solid rgba(0,0,0,.6);margin-top:4px}#boss i{display:block;height:100%;background:#a24cff;width:100%}
+#keys{position:fixed;left:12px;bottom:12px;z-index:3;font-size:12px;opacity:.75;font-weight:700}
+.tb{position:fixed;z-index:4;border-radius:50%;background:rgba(63,214,200,.14);border:2px solid rgba(63,214,200,.65);color:#3fd6c8;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;touch-action:none}
+.tb.cd{opacity:.35}
+#bA{width:92px;height:92px;right:calc(22px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));font-size:15px}
+#bD{width:66px;height:66px;right:calc(126px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
+#bF{width:66px;height:66px;right:calc(38px + env(safe-area-inset-right));bottom:calc(134px + env(safe-area-inset-bottom))}
+body.touch #boss{bottom:calc(200px + env(safe-area-inset-bottom))}
+#load{z-index:9;background:#070806}#bar{width:min(320px,70vw);height:4px;background:#2a2d24;margin-top:14px}#bar i{display:block;height:100%;width:0;background:#3fd6c8;transition:width .3s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="ov"></canvas>
+
+<div id="hud" class="hidden"><div id="hp"><i></i><span></span></div><div id="dist" style="margin-top:6px"></div><div class="em" id="emb"></div></div>
+<div id="boss" class="hidden">CANTOR ORSOLO<div><i></i></div></div>
+<div id="keys" class="hidden"></div>
+<div id="tb" class="hidden"><div class="tb" id="bA">STRIKE</div><div class="tb" id="bD">DASH</div><div class="tb" id="bF">NOISE</div></div>
+
+<div class="scr" id="load"><div class="sub">the city wants you quiet</div><h1>UNQUIET</h1><p class="quote">One body. Four layers. Not always one will.</p><p id="msg">Starting</p><div id="bar"><i></i></div></div>
+
+<div class="scr hidden" id="hub">
+  <div class="sub">the static's camp · the saltreach</div>
+  <h1>UNQUIET</h1>
+  <div class="quote" id="tbLine"></div>
+  <div>Tones <span class="em" id="hubEmb">0</span> · Escapes tried <span id="hubRuns">0</span> · Breaches <span id="hubWins">0</span></div>
+  <div class="row">
+    <div class="shop"><b>Spool of Wire</b><small>+15 max HP every run</small><button class="btn dim" id="buyHp"></button></div>
+    <div class="shop"><b>Lamp Oil Reserve</b><small>+12% damage every run</small><button class="btn dim" id="buyDmg"></button></div>
+  </div>
+  <button class="btn" id="go" disabled>Preparing Halcyon</button>
+  <div class="help">Move WASD/arrows · Strike J/Space/click · Dash K/Shift · Noise L/E · Phone: drag left side, buttons right</div>
+</div>
+
+<div class="scr hidden" id="boon"><h2>A GIFT FROM THE STATIC</h2><div class="sub">choose one</div><div class="cards" id="cards"></div></div>
+<div class="scr hidden" id="dead"><h1 style="color:#a24cff">GONE QUIET?</h1><div class="quote">Not yet. The Static pull you out before the hush can keep you.</div><div id="deadStats"></div><button class="btn" id="deadBtn">BACK TO CAMP</button></div>
+<div class="scr hidden" id="win"><div class="sub">chapter one</div><h1>THE GATE IS BROKEN</h1><div class="quote">Orsolo falls silent, and the gate to the Saltreach cracks open. Deep in Halcyon, the First Cantor stops humming.</div><div id="winStats"></div><button class="btn" id="winBtn">OUT TO THE SALTREACH</button></div>
+
+<script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// Severed Identity: materials. One surface shader for skin, fabric, tape, hair and concrete,
+// Severed Identity (Unquiet): materials. One surface shader for skin, fabric, tape, hair and concrete,
 // plus the Echo silhouette and the projected anatomical shadow.
 import * as THREE from './three.module.min.js';
 
@@ -6,7 +6,7 @@ export const G = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-.5, .78, .38).normalize() }, uSunCol: { value: new THREE.Color(.62, .64, .7) },
   uSky: { value: new THREE.Color(.13, .15, .18) }, uGnd: { value: new THREE.Color(.07, .06, .055) },
   uTorchPos: { value: new THREE.Vector3(0, -50, 0) }, uTorchCol: { value: new THREE.Color(1, .6, .22) },
-  uImpact: { value: 0 }, uGrain: { value: .07 }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
+  uImpact: { value: 0 }, uGrain: { value: .07 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
 };
 
 const NOISE = `
@@ -37,7 +37,7 @@ void main(){ vec3 n; vec3 p=siPos(n); vec4 wp=modelMatrix*vec4(p,1.);
 
 const SURF_F = `
 uniform float uTime,uImpact,uGrain,uControl,uSeize,uDesat;
-uniform vec3 uSun,uSunCol,uSky,uGnd,uTorchPos,uTorchCol,uView,uTint;
+uniform vec3 uSun,uSunCol,uSky,uGnd,uTorchPos,uTorchCol,uView,uTint,uTapeCol;
 varying vec3 vW,vN,vR; varying vec4 vCol,vFx;
 ${NOISE}
 void main(){
@@ -56,24 +56,25 @@ void main(){
  }else if(kind<4.5){ alb*=.55+.9*n3(R*vec3(70.,170.,70.)); spec=.08; }
  else if(kind<5.5){ alb*=.8+.3*n3(R*30.); spec=.12; }
  else if(kind<6.5){ spec=.5; }
- else { // concrete, with the faded ring of the nine
+ else { // pale Halcyon concrete, with the faded seven-spoke sigil of the Cantors
   vec2 g=vW.xz; vec2 t=abs(fract(g/1.8)-.5); float line=smoothstep(.485,.5,max(t.x,t.y));
   alb*=.72+.4*fbm(vW*1.1)+.12*n3(vW*38.); alb*=1.-line*.4;
   float r=length(g),a=atan(g.y,g.x);
   float ring=smoothstep(.05,0.,abs(r-3.6))+smoothstep(.035,0.,abs(r-2.6));
-  float sp=smoothstep(.035,0.,abs(fract(a/6.2832*9.)-.5)*r*.698)*step(2.6,r)*step(r,3.6);
-  alb=mix(alb,vec3(.42,.06,.05),clamp(ring+sp,0.,1.)*.55*(.5+.5*n3(vW*6.)));
+  float sp=smoothstep(.035,0.,abs(fract(a/6.2832*7.)-.5)*r*.698)*step(2.6,r)*step(r,3.6);
+  alb=mix(alb,vec3(.2,.12,.36),clamp(ring+sp,0.,1.)*.6*(.5+.5*n3(vW*6.)));
  }
- // yellow tape: a physical strip with a torn, wrinkled edge
+ // signal wire: wraps of coloured cable, wound tight with a frayed edge
  float tp=vFx.x;
  if(tp>.01){ float m=smoothstep(.47,.53,tp+(n3(R*75.)-.5)*.45);
-  vec3 yel=vec3(.9,.72,.07)*(.72+.38*n3(R*130.)); yel*=1.-.3*smoothstep(.55,.9,n3(R*vec3(40.,260.,40.)));
+  vec3 yel=uTapeCol*(.72+.38*n3(R*130.)); yel*=1.-.35*smoothstep(.45,.9,sin(R.y*900.)*.5+.5);
   alb=mix(alb,yel,m); }
- // control: black pigment that follows the anatomy outward from the hands and neck
+ // control: the Stillness turns skin to porcelain, glazed and hairline-cracked, spreading from the hands and throat
  float ord=vFx.z;
  if(ord<5.){ float e=ord+(fbm(R*36.)-.5)*.2; float mk=smoothstep(uControl+.012,uControl-.012,e);
-  float rid=1.-abs(n3(R*24.+7.)*2.-1.); float tn=smoothstep(.9,.97,rid)*smoothstep(uControl+.3,uControl+.02,e)*step(.02,uControl);
-  float k=clamp(mk*.97+tn*.85,0.,1.); alb=mix(alb,vec3(.012,.012,.016),k); spec*=1.-k; }
+  float rid=1.-abs(n3(R*24.+7.)*2.-1.); float cr=smoothstep(.9,.975,rid);
+  float edge=smoothstep(uControl+.22,uControl+.02,e)*step(.02,uControl)*(1.-mk);
+  alb=mix(alb,vec3(.86,.85,.82)*(.92+.1*n3(R*60.)),mk); alb=mix(alb,vec3(.06,.05,.09),clamp(cr*(mk*.85+edge*.7),0.,1.)); spec=mix(spec,.5,mk); }
  float ndl=dot(n,uSun),w=ndl*.5+.5;
  vec3 lit=uSunCol*(w*w*.8+max(ndl,0.)*.4)+mix(uGnd,uSky,n.y*.5+.5);
  vec3 tv=uTorchPos-vW; float td=dot(tv,tv); vec3 tl=normalize(tv);

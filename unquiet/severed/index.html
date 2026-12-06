@@ -8,16 +8,16 @@
 html,body{margin:0;height:100%;background:#0a0b09;color:#e6e0c8;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0b09;z-index:9;text-align:center;padding:24px}
-#load h1{font-size:clamp(26px,7vw,48px);letter-spacing:.16em;margin:0;color:#f3d230;font-weight:900}
-#load p{opacity:.7;margin:10px 0}#bar{width:min(320px,70vw);height:4px;background:#2a2d24;margin-top:14px}#bar i{display:block;height:100%;width:0;background:#f3d230}
+#load h1{font-size:clamp(26px,7vw,48px);letter-spacing:.16em;margin:0;color:#3fd6c8;font-weight:900}
+#load p{opacity:.7;margin:10px 0}#bar{width:min(320px,70vw);height:4px;background:#2a2d24;margin-top:14px}#bar i{display:block;height:100%;width:0;background:#3fd6c8}
 #cast{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
 button{font:inherit;color:#e6e0c8;background:rgba(24,26,20,.85);border:1px solid #4a4e40;border-radius:8px;padding:9px 12px;min-height:40px;cursor:pointer}
-button.on{background:#f3d230;color:#111;border-color:#f3d230;font-weight:700}
+button.on{background:#3fd6c8;color:#111;border-color:#3fd6c8;font-weight:700}
 #panel{position:fixed;right:8px;top:104px;width:210px;background:rgba(16,18,14,.88);border:1px solid #3c4034;border-radius:10px;padding:10px 12px;z-index:3}
 #panel.shut>*:not(#tog){display:none}#panel.shut{width:auto;padding:0;border:0;background:none}
-#panel label{display:block;margin:7px 0 2px;font-size:12px;opacity:.8}#panel input[type=range]{width:100%;accent-color:#f3d230}
+#panel label{display:block;margin:7px 0 2px;font-size:12px;opacity:.8}#panel input[type=range]{width:100%;accent-color:#3fd6c8}
 .lay{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.lay button{padding:6px;min-height:34px;font-size:12px}
-#act{position:fixed;right:12px;bottom:18px;display:flex;gap:8px;z-index:3}#act button{width:72px;height:72px;border-radius:50%;border-color:#f3d230;color:#f3d230;font-weight:700}
+#act{position:fixed;right:12px;bottom:18px;display:flex;gap:8px;z-index:3}#act button{width:72px;height:72px;border-radius:50%;border-color:#3fd6c8;color:#3fd6c8;font-weight:700}
 #hint{position:fixed;left:10px;bottom:10px;font-size:12px;opacity:.5;z-index:2;max-width:55vw}
 @media(max-width:600px){#panel{top:auto;bottom:104px;width:180px}#hint{display:none}}
 </style>
@@ -29,13 +29,13 @@ button.on{background:#f3d230;color:#111;border-color:#f3d230;font-weight:700}
   <button id="tog">Layers</button>
   <div class="lay"><button data-l="self" class="on">Self</button><button data-l="identity" class="on">Identity</button><button data-l="control" class="on">Control</button><button data-l="echo" class="on">Echo</button></div>
   <label>Control</label><input type="range" id="sControl" min="0" max="1" step=".01" value="0">
-  <label>Seizing</label><input type="range" id="sSeize" min="0" max="1" step=".01" value="0">
+  <label>Stilling</label><input type="range" id="sSeize" min="0" max="1" step=".01" value="0">
   <label>Echo separation</label><input type="range" id="sEcho" min="0" max="1" step=".01" value="0">
   <label>Film grain</label><input type="range" id="sGrain" min="0" max=".2" step=".005" value=".07">
   <div class="lay"><button id="cam">Portrait view</button><button id="spin">Turn</button></div>
 </div>
-<div id="act"><button id="bSeize">SEIZE</button><button id="bDash">DASH</button><button id="bHit">STRIKE</button></div>
-<div id="hint">Move: WASD or drag · Dash: Space · Strike: J · Seize: hold K · Portrait: P · Pick a character: 1 to 6</div>
+<div id="act"><button id="bSeize">STILL</button><button id="bDash">DASH</button><button id="bHit">STRIKE</button></div>
+<div id="hint">Move: WASD or drag · Dash: Space · Strike: J · Stilling: hold K · Portrait: P · Pick a character: 1 to 6</div>
 <canvas id="c"></canvas>
 <script type="module" src="./main.js"></script>
 </body>

@@ -1,4 +1,4 @@
-// Severed Identity lab: the cast on a Dema plaza, under an isometric camera.
+// Severed Identity lab: the cast of Unquiet on a Halcyon plaza, under an isometric camera.
 import * as THREE from './three.module.min.js';
 import { buildCharacter, clamp } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
@@ -15,7 +15,7 @@ function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); 
 addEventListener('resize', resize); resize();
 
 // the plaza: concrete floor, two walls, pillars. One material, so torchlight and grain reach everything.
-const envU = { uControl: { value: -1 }, uSeize: { value: 0 }, uDesat: { value: 0 } }, envMat = surfMat(envU, [.2, .205, .2]);
+const envU = { uControl: { value: -1 }, uSeize: { value: 0 }, uDesat: { value: 0 } }, envMat = surfMat(envU, [.32, .32, .31]);
 function env(geo, x, y, z) {
   const n = geo.attributes.position.count, c = new Float32Array(n * 4).fill(1), f = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { f[i * 4 + 1] = 7; f[i * 4 + 2] = 9; }
