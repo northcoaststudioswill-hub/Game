@@ -1,0 +1,186 @@
+// Severed Identity: the actor. Four layers on one skeleton:
+// Self (body, head, hands), Identity (garments), Control (wires + pigment), Echo (delayed rigs + their shadows).
+import * as THREE from './three.module.min.js';
+import { makeRig, BN, ARM_A, clamp } from './si-build.js';
+import { surfMat, echoMat, shadowMat, G } from './si-mat.js';
+
+const fr = x => x - Math.floor(x), h1 = x => fr(Math.sin(x * 91.7) * 43758.5);
+const nz = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) + (h1(i + 1) - h1(i)) * u; };
+const wrap = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
+const HIST = 90, ID = new THREE.Matrix4();
+
+function dress(built, rig, group, mats, flame) {
+  const { geo, def, K } = built, out = {};
+  for (const k of ['body', 'head', 'garment', 'wires']) {
+    if (!mats[k]) continue; const m = new THREE.SkinnedMesh(geo[k], mats[k]); m.frustumCulled = false; group.add(m); m.bind(rig.skeleton, ID); out[k] = m;
+  }
+  const hsz = (def.hand || 1) * def.H / 1.75;
+  for (let i = 0; i < 2; i++) {
+    const m = new THREE.Mesh(geo.hand, mats.hand); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false;
+    rig.by[i ? 'handR' : 'handL'].add(m); out['hand' + i] = m;
+  }
+  if (def.prop === 'torch' && flame !== false) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.026, .017, .5, 7), mats.prop || mats.hand); st.position.set(-.03, -.03, .07); st.rotation.x = 1.1; st.rotation.z = -ARM_A; st.frustumCulled = false;
+    rig.by.handR.add(st); out.prop = st;
+  }
+  group.add(rig.root); return out;
+}
+
+export class Actor {
+  constructor(built, scene) {
+    const d = built.def; this.built = built; this.def = d; this.P = d.pers; this.K = built.K; this.name = d.name;
+    this.U = { uControl: { value: d.control || 0 }, uSeize: { value: 0 }, uDesat: { value: 0 } };
+    this.group = new THREE.Group(); scene.add(this.group); this.rig = makeRig(built.K.J);
+    const dark = d.tintFace || 1, sm = surfMat(this.U), hm = surfMat(this.U, [dark, dark, dark]);
+    this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, [.22, .15, .09]) });
+    if (this.mesh.prop) { // flame
+      const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      f.position.y = .31; this.mesh.prop.add(f); this.flame = f;
+      const pg = new Float32Array(f.geometry.attributes.position.count * 4).fill(1); this.mesh.prop.geometry.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).fill(1), 4));
+      this.mesh.prop.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).map((v, i) => i % 4 === 1 ? 5 : i % 4 === 2 ? 9 : 0), 4));
+    }
+    // physical shadow: the real anatomy, flattened along the light
+    const shm = shadowMat([0, 0, 0, .5]); this.shadow = this.clones(this.rig, this.group, shm, 1);
+    // echoes: complete second and third bodies driven from this body's own past
+    this.echo = [];
+    for (let i = 0; i < 2; i++) {
+      const g = new THREE.Group(); scene.add(g); const rig = makeRig(built.K.J), mat = echoMat(d.echo.cols[i], d.echo.add);
+      const mesh = dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: mat }, false);
+      const e = { g, rig, mat, mesh, delay: i ? .34 : .16, off: new THREE.Vector3(), frozen: 0, snap: null, seed: 10 + i * 7.3 + d.H * 3 };
+      Object.values(mesh).forEach(m => m.renderOrder = d.echo.add ? 3 : -1);
+      if (i === 0) { e.shMat = shadowMat(d.bishop ? [.12, 0, .01, .5] : [.02, .03, .08, .38], 1.5); e.sh = this.clones(rig, g, e.shMat, 2); }
+      this.echo.push(e);
+    }
+    this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.phase = Math.random() * 6; this.amp = 0; this.lean = 0; this.snapT = 0;
+    this.seed = d.H * 13.7; this.control = d.pers.k || 0; this.seize = 0; this.echoAmt = 0; this.burst = 0; this.dashT = 0; this.atkT = -1; this.sz = new Float32Array(8); this.szT = new Float32Array(8); this.szC = 0;
+    this.fab = {}; for (const n of ['hemF', 'hemB', 'hemL', 'hemR', 'hood', 'cowl', 'scarf1', 'scarf2', 'hair']) this.fab[n] = { x: 0, z: 0, vx: 0, vz: 0 };
+    this.hist = []; this.hi = 0; this.layers = { self: true, identity: true, control: true, echo: true };
+  }
+  clones(rig, group, mat, order) {
+    const out = [];
+    for (const k of ['body', 'head', 'garment']) { const m = new THREE.SkinnedMesh(this.built.geo[k], mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); m.bind(rig.skeleton, ID); out.push(m); }
+    const hsz = (this.def.hand || 1) * this.def.H / 1.75;
+    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(this.built.geo.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
+    return out;
+  }
+  dash() { if (this.dashT > 0) return; this.dashT = .2; this.burst = Math.max(this.burst, .6); this.freeze = [.0, .07]; }
+  strike() { if (this.atkT >= 0 && this.atkT < .4) return; this.atkT = 0; this.hit = false; }
+
+  update(dt, t) {
+    const c = this, P = c.P, b = c.rig.by, k = clamp(c.control, 0, 1), s = clamp(c.seize, 0, 1), H = c.def.H;
+    if (c.dashT > 0) { c.dashT -= dt; const sp = 9.5; c.vx = Math.sin(c.yaw) * sp; c.vz = Math.cos(c.yaw) * sp; }
+    const sp = Math.hypot(c.vx, c.vz), moving = sp > .05;
+    if (moving && c.dashT <= 0) {
+      const dy = wrap(Math.atan2(c.vx, c.vz) - c.yaw);
+      if (k > .5) { c.snapT -= dt; if (c.snapT <= 0 && Math.abs(dy) > .2) { c.yaw += Math.sign(dy) * Math.min(Math.abs(dy), Math.PI / 4); c.snapT = .16; } }
+      else c.yaw += dy * Math.min(1, dt * P.turn);
+      c.lean += (clamp(dy, -1, 1) * .18 * (1 - k) - c.lean) * Math.min(1, dt * 6);
+    } else c.lean *= 1 - Math.min(1, dt * 6);
+    c.x += c.vx * dt; c.z += c.vz * dt;
+    const sn = Math.min(sp / P.walk, 2), run = clamp(sn - 1, 0, 1);
+    c.amp += ((moving ? 1 : 0) - c.amp) * Math.min(1, dt * 9);
+    if (moving) c.phase += dt * P.cad * (.55 + .45 * sn) * 6.2832;
+    let ph = c.phase; if (k > 0) { const q = 6.2832 / 8; ph += (Math.round(ph / q) * q - ph) * k * .85; }
+    const A = c.amp, sw = Math.sin(ph), cw = Math.cos(ph), str = P.stride * (.55 + .45 * sn) * A * (1 - .25 * k), free = (1 - k) * (1 - s * .8);
+    for (let i = 0; i < c.rig.bones.length; i++) { const bn = c.rig.bones[i]; bn.rotation.set(0, 0, 0); bn.position.copy(c.rig.rest[i]); }
+    // legs and pelvis
+    b.thighL.rotation.x = -sw * str; b.thighR.rotation.x = sw * str;
+    b.shinL.rotation.x = Math.max(0, cw) * 1.25 * str + .06 * A; b.shinR.rotation.x = Math.max(0, -cw) * 1.25 * str + .06 * A;
+    b.footL.rotation.x = -(b.thighL.rotation.x + b.shinL.rotation.x) * .55; b.footR.rotation.x = -(b.thighR.rotation.x + b.shinR.rotation.x) * .55;
+    const br = Math.sin(t * P.breath * 6.2832 + c.seed) * (1 - .8 * k) * (1 - s);
+    b.pelvis.position.y += (Math.cos(ph * 2) * .014 - .012) * str * H + br * .0015;
+    b.pelvis.rotation.y = sw * .14 * str * free; b.pelvis.rotation.z = cw * .045 * str * free - c.lean * .5;
+    // idle weight shift: never quite symmetrical, never quite still
+    const ws = (nz(t * .13 + c.seed * 3) - .5) * 2 * (1 - A) * free * (P.restless * .6 + .4);
+    b.pelvis.rotation.z += ws * .05; b.pelvis.position.x += ws * .022; b.spine1.rotation.z = -ws * .06 - c.lean * .4; b.thighL.rotation.z = -ws * .05; b.thighR.rotation.z = -ws * .05;
+    // spine
+    const sl = P.slouch * (1 - k * .7);
+    b.spine1.rotation.x = sl + .05 * A + run * .2 + (c.dashT > 0 ? .45 : 0); b.spine2.rotation.x = sl * .7 - br * .012; b.chest.rotation.x = sl * .5 - br * .02;
+    b.chest.rotation.y = -sw * .24 * str * P.arm * free; b.spine2.rotation.y = -sw * .08 * str * free;
+    // arms
+    const rest = P.armRest, as = P.arm * str * 1.15;
+    b.uarmL.rotation.z = -rest + k * .05; b.uarmR.rotation.z = rest - k * .05;
+    b.uarmL.rotation.x = sw * as * (1 + P.asym) + sl * .5; b.uarmR.rotation.x = (-sw * (1 - k * .5) + sw * k * .5) * as * (1 - P.asym) + sl * .5;
+    b.farmL.rotation.x = -(P.elbow + Math.max(0, -sw) * as * .9 + run * .9 + k * .1); b.farmR.rotation.x = -(P.elbow + Math.max(0, sw) * as * .9 + run * .9 + k * .1);
+    b.clavL.rotation.z = br * .03 + k * .1 + P.asym * .1; b.clavR.rotation.z = -(br * .03 + k * .1 - P.asym * .1);
+    if (P.clasp) { for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) { u.rotation.x = -.22; u.rotation.z = -sg * (rest - .05); f.rotation.x = -1.25; f.rotation.y = -sg * .9; } }
+    if (P.hold) { b.uarmR.rotation.x = -.5 + sw * as * .2; b.farmR.rotation.x = -1.15; b.uarmR.rotation.z = rest * .8; }
+    // restless hands and head: the small human adjustments
+    const g1 = (nz(t * .4 + c.seed) - .5) * P.restless * free * (1 - A);
+    b.farmL.rotation.x -= Math.max(0, g1) * .5; b.handL.rotation.x = -g1 * .5; b.handR.rotation.z = g1 * .3;
+    const look = (nz(t * .22 + c.seed * 5) - .5) * 1.5 * P.head * free * (1 - A * .6), nod = (nz(t * .31 + c.seed * 2) - .5) * .35 * P.head * free;
+    b.neck.rotation.y = look * .35 - b.chest.rotation.y * .4; b.head.rotation.y = look * .65 - b.chest.rotation.y * .4 - b.pelvis.rotation.y;
+    b.head.rotation.x = -sl * 1.6 - run * .15 + nod + (P.headDown || 0) * (1 - s) + (c.dashT > 0 ? -.3 : 0); b.head.rotation.z = P.tilt * free + ws * .04;
+    b.eyeL.rotation.y = b.eyeR.rotation.y = look * .3 + (nz(t * 1.7 + c.seed) - .5) * .5 * free; b.eyeL.rotation.x = b.eyeR.rotation.x = -nod * .5 + .05;
+    const worry = (nz(t * .25 + c.seed * 9) - .3) * P.restless * free + s; b.browL.position.y += worry * .004; b.browR.position.y += worry * .003; b.browL.rotation.z = -worry * .12; b.browR.rotation.z = worry * .12;
+    b.jaw.rotation.x = Math.max(0, br) * .03 + s * .22;
+    // strike: a committed swing through the right arm
+    if (c.atkT >= 0) {
+      c.atkT += dt; const u = c.atkT / .32, w = u < .3 ? -u / .3 * .9 : u < .55 ? -.9 + (u - .3) / .25 * 2.9 : 2 * (1 - (u - .55) / .45);
+      if (u < 1) { b.uarmR.rotation.x = -w * .95; b.uarmR.rotation.z = rest * .3; b.farmR.rotation.x = -.5 - Math.max(0, -w) * .9; b.chest.rotation.y += -w * .32; b.spine1.rotation.x += Math.max(0, w) * .1; }
+      if (u > .5 && !c.hit) { c.hit = true; c.burst = 1; c.onHit && c.onHit(); }
+      if (u > 1.4) c.atkT = -1;
+    }
+    // seizing: the body is arranged from somewhere else, one decision at a time
+    if (s > 0) {
+      c.szC -= dt; if (c.szC <= 0) { c.szC = .18 + Math.random() * .55; for (let i = 0; i < 8; i++) if (Math.random() < .5) c.szT[i] = Math.random() * 2 - 1; }
+      for (let i = 0; i < 8; i++) c.sz[i] += (c.szT[i] - c.sz[i]) * Math.min(1, dt * 22);
+      const z = c.sz;
+      b.spine2.rotation.x -= .26 * s; b.chest.rotation.x -= .16 * s; b.chest.rotation.z += z[6] * .12 * s;
+      b.head.rotation.x += (-.5 + z[0] * .25) * s; b.head.rotation.z += z[1] * .45 * s; b.head.rotation.y += z[2] * .35 * s; b.neck.rotation.z += z[1] * .15 * s;
+      b.uarmL.rotation.z += (.45 + z[3] * .35) * s; b.uarmR.rotation.z -= (.45 + z[4] * .35) * s; b.uarmL.rotation.x += z[5] * .3 * s; b.uarmR.rotation.x -= z[5] * .3 * s;
+      b.farmL.rotation.x -= (.5 + z[4] * .4) * s; b.farmR.rotation.x -= (.5 + z[3] * .4) * s; b.handL.rotation.x = -(.7 + z[7] * .3) * s; b.handR.rotation.x = -(.7 - z[7] * .3) * s;
+      b.clavL.rotation.z += Math.max(0, z[6]) * .3 * s; b.clavR.rotation.z -= Math.max(0, -z[6]) * .3 * s;
+      b.pelvis.position.y += .035 * s * H / 1.75; b.footL.rotation.x += .32 * s; b.footR.rotation.x += .32 * s; b.thighL.rotation.x -= .05 * s; b.shinL.rotation.x += .1 * s;
+      b.eyeL.rotation.x = b.eyeR.rotation.x = -.5 * s; b.eyeL.rotation.y = z[2] * .4; b.eyeR.rotation.y = -z[2] * .2;
+    }
+    // living fabric: each piece trails the body with its own weight
+    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), vf = c.vx * sy + c.vz * cy, vs = c.vx * cy - c.vz * sy, heavy = c.def.bishop ? 1 : 0;
+    const F = (n, stiff, damp, drag, lim) => {
+      const f = c.fab[n], tx = clamp(vf * drag, -lim, lim), tz = clamp(-vs * drag, -lim, lim);
+      f.vx += ((tx - f.x) * stiff - f.vx * damp) * dt; f.vz += ((tz - f.z) * stiff - f.vz * damp) * dt; f.x += f.vx * dt; f.z += f.vz * dt; return f;
+    };
+    const st = heavy ? 14 : 60, dm = heavy ? 3.5 : 7, pull = k * .06;
+    let f = F('hemB', st, dm, .09, .6); b.hemB.rotation.x = Math.max(-.05, f.x) + Math.max(0, sw, -sw) * str * .25 - pull; b.hemB.rotation.z = f.z;
+    f = F('hemF', st, dm, .05, .4); b.hemF.rotation.x = Math.min(.08, f.x) - Math.max(0, -b.thighL.rotation.x, -b.thighR.rotation.x) * .75 + pull; b.hemF.rotation.z = f.z;
+    f = F('hemL', st, dm, .07, .5); b.hemL.rotation.x = f.x * .6 - b.thighL.rotation.x * -.3; b.hemL.rotation.z = Math.max(-.05, f.z) - pull;
+    f = F('hemR', st, dm, .07, .5); b.hemR.rotation.x = f.x * .6 - b.thighR.rotation.x * -.3; b.hemR.rotation.z = Math.min(.05, f.z) + pull;
+    f = F('hood', 50, 6, .04, .4); b.hood.rotation.x = f.x - b.head.rotation.x * .2; b.hood.rotation.z = f.z;
+    f = F('cowl', 70, 6, .05, .4); b.cowl.rotation.x = f.x + Math.abs(sw) * str * .1; b.cowl.rotation.z = f.z;
+    f = F('scarf1', 40, 4, .06, .7); b.scarf1.rotation.x = f.x + sw * str * .2; b.scarf1.rotation.z = f.z; f = F('scarf2', 25, 3, .1, 1); b.scarf2.rotation.x = f.x; b.scarf2.rotation.z = f.z + cw * str * .2;
+    f = F('hair', 45, 5, .05, .5); b.hair.rotation.x = Math.max(-.05, f.x - b.head.rotation.x * .5); b.hair.rotation.z = f.z - b.head.rotation.z * .5;
+    c.group.position.set(c.x, 0, c.z); c.group.rotation.y = c.yaw;
+
+    // record this pose, then drive the Echo from the past
+    let h = c.hist[c.hi]; if (!h) h = c.hist[c.hi] = { q: new Float32Array(BN.length * 3), p: new Float32Array(3), x: 0, z: 0, yaw: 0 };
+    for (let i = 0; i < BN.length; i++) { const r = c.rig.bones[i].rotation; h.q[i * 3] = r.x; h.q[i * 3 + 1] = r.y; h.q[i * 3 + 2] = r.z; }
+    h.p[0] = b.pelvis.position.x; h.p[1] = b.pelvis.position.y; h.p[2] = b.pelvis.position.z; h.x = c.x; h.z = c.z; h.yaw = c.yaw; h.dt = dt;
+    const cur = c.hi; c.hi = (c.hi + 1) % HIST;
+    c.burst *= Math.pow(.02, dt);
+    const E = c.def.echo, sep = clamp(E.base + c.echoAmt + s * .9 + k * .25 + run * .5 + c.burst + (c.dashT > 0 ? .8 : 0), 0, 1.6) * (1 - (E.stable || 0));
+    c.U.uSeize.value = c.layers.control ? s : 0; c.U.uDesat.value = clamp(s * .7 + k * .35, 0, .85);
+    c.sep = sep;
+    for (let ei = 0; ei < 2; ei++) {
+      const e = c.echo[ei], on = sep > .03 && c.layers.echo; e.g.visible = on; if (!on) continue;
+      if (c.freeze && c.dashT > 0 && .2 - c.dashT >= c.freeze[ei] && !e.frozen) { e.frozen = .42; e.snap = cur; }
+      let src;
+      if (e.frozen > 0) { e.frozen -= dt; src = c.hist[e.snap]; if (e.frozen <= 0 && ei === 1) c.freeze = null; }
+      else { let back = Math.round(e.delay * Math.min(sep, 1.2) / Math.max(dt, .008)); back = Math.min(back, c.hist.length - 1, HIST - 2); src = c.hist[(cur - back + HIST * 2) % HIST] || h; }
+      for (let i = 0; i < BN.length; i++) e.rig.bones[i].rotation.set(src.q[i * 3], src.q[i * 3 + 1], src.q[i * 3 + 2]);
+      const eb = e.rig.by; eb.pelvis.position.set(src.p[0], src.p[1], src.p[2]);
+      // independence: the echo keeps some intentions of its own
+      const ind = clamp(E.base * .8 + s * 1.1 + c.echoAmt * .5, 0, 1.3) * (e.frozen > 0 ? 0 : 1), tt = t * (.35 + ei * .17) + e.seed;
+      eb.head.rotation.y += (nz(tt) - .5) * 1.4 * ind; eb.head.rotation.x += (nz(tt + 5) - .6) * .7 * ind; eb.spine2.rotation.z += (nz(tt + 9) - .5) * .35 * ind; eb.spine1.rotation.x += (nz(tt + 2) - .5) * .3 * ind;
+      eb.uarmL.rotation.z += (nz(tt + 13) - .3) * .7 * ind; eb.uarmR.rotation.z -= (nz(tt + 17) - .3) * .7 * ind; eb.farmL.rotation.x -= nz(tt + 21) * .8 * ind; eb.farmR.rotation.x -= nz(tt + 25) * .8 * ind;
+      const side = ei ? -1 : 1, drift = (E.base * .16 + s * .2 + c.echoAmt * .14) * (e.frozen > 0 ? 0 : 1), bx = Math.cos(c.yaw) * side, bz = -Math.sin(c.yaw) * side;
+      e.g.position.set(src.x + bx * (drift + c.burst * .3) + (nz(tt * .6) - .5) * drift, 0, src.z + bz * (drift + c.burst * .3) + (nz(tt * .6 + 40) - .5) * drift);
+      e.g.rotation.y = src.yaw + (nz(tt + 31) - .5) * .5 * ind; const tall = 1 + ((E.tall || 1) - 1 + s * .05) * (ei + 1); e.g.scale.set(1, tall, 1);
+      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? e.frozen / .42 * 1.4 : 1) * (ei ? .7 : 1), 0, E.add ? .55 : .8);
+      if (e.sh) { e.shMat.uniforms.uStretch.value = 1.3 + sep * .5 + s * .6; e.shMat.uniforms.uSkew.value.set(Math.sin(tt) * .3 * ind, Math.cos(tt * .8) * .3 * ind); e.shMat.uniforms.uShCol.value.w = clamp(sep * .5, 0, .42); }
+    }
+    if (c.flame) { c.flame.scale.set(.8 + nz(t * 9) * .3, 1.5 + nz(t * 7 + 3) * .8, .8 + nz(t * 8 + 5) * .3); c.flame.getWorldPosition(G.uTorchPos.value); G.uTorchCol.value.setRGB(1, .6, .22).multiplyScalar(.75 + nz(t * 11) * .5); }
+    // layer switches
+    const L = c.layers; c.mesh.body.visible = c.mesh.head.visible = c.mesh.hand0.visible = c.mesh.hand1.visible = L.self; c.mesh.garment.visible = L.identity; c.mesh.wires.visible = L.control;
+    c.U.uControl.value = L.control ? clamp((c.def.control || 0) + (c.control - (c.P.k || 0)) * .5 + s * .35, 0, 1.2) : -1;
+  }
+}
