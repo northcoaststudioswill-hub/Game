@@ -140,7 +140,7 @@ export class UI {
       #ash i{position:absolute;top:-3vh;border-radius:50%;background:#c9c9d0;animation:ash linear infinite}
       @keyframes ash{from{transform:translate(0,0)}to{transform:translate(var(--dx,3vw),108vh)}}
       @media (prefers-reduced-motion:reduce){#ash i,.acal .on i,.acal u,#big.tr-strip:before,#big.tr-strip .acal{animation:none}}
-      #mem{left:50%;top:84px;transform:translateX(-50%);text-align:center;max-width:min(560px,calc(100vw - 690px));color:#f2ead6;font:500 11.5px/1.8 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.9}
+      #mem{left:50%;top:84px;transform:translateX(-50%);text-align:center;max-width:min(560px,max(200px,calc(100vw - 690px)));color:#f2ead6;font:500 11.5px/1.8 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.9}
       #mem span{display:inline-block;margin:0 5px 3px 0;padding:0 5px;border:1px solid rgba(242,234,214,.5)}
       #mem .w{border-color:var(--gilt);color:#ffd98a}#mem .h{border:0;opacity:.7;padding:0}
       #choice{inset:0;display:none;place-items:center;align-content:center;gap:14px;background:rgba(13,11,9,.55);text-align:center}
