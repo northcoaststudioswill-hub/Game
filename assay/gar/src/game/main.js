@@ -1399,7 +1399,8 @@ function strike(A, D) {
   if (G.tut && D === G.dorian && D.hp < D.maxHp * 0.6) D.hp = D.maxHp * 0.6;
   if (G.tut && D === K && K.hp < K.maxHp * 0.5) K.hp = K.maxHp * 0.5;
   if (res === 'down') {
-    if (D === K) { if (G.enc !== 'melee') { if (windsLeft() > 0) secondWind(); else if (G.run) memoryBreaks(); else lost(); } }
+    if (D === K && G.walk) { K.hp = Math.max(K.hp, Math.ceil(K.maxHp * 0.25)); }   // a fist fight in his own camp: he gets up
+    else if (D === K) { if (G.enc !== 'melee') { if (windsLeft() > 0) secondWind(); else if (G.run) memoryBreaks(); else lost(); } }
     else putDown(D);
   }
 }
@@ -1712,7 +1713,7 @@ function loop(now) {
     if (K.guarding) { K.move.multiplyScalar(0.35); const nt = pickTarget(5); if (nt) K.lockFace = nt.pos; }
     // walking the camp, his hands are his own: only the feet answer, and a press near somebody is a word with them
     const walking = G.enc === 'walk' && !G.walk?.foe;
-    if (walking) walkTick(dt * ts, pressed);
+    if (G.enc === 'walk') walkTick(dt * ts, pressed);   // walking, and in the fist fight with Thorne: it is what notices he stays down
     for (const a of walking ? ['jump', 'dodge'] : ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
     bowling(dt * ts);
     for (const ai of G.ais) ai.update(dt * ts);
