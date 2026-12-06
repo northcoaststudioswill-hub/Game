@@ -110,6 +110,8 @@ export class Actor {
     for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(this.built.geo.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
     return out;
   }
+  // both echoes stop in this exact pose and hang there, fading: a finisher, a deflect, a shatter
+  afterimage(hold = .5) { const cur = (this.hi - 1 + HIST) % HIST; if (!this.hist[cur]) return; this.echo.forEach((e, i) => { e.frozen = hold * (i ? .8 : 1); e.snap = cur; }); this.burst = Math.max(this.burst, 1.1); }
   dash() { if (this.dashT > 0) return; this.dashT = .2; this.burst = Math.max(this.burst, .6); this.freeze = [.0, .07]; }
   // play an authored clip on top of everything the body is already doing.
   // o.react layers it over the current action instead of replacing it; o.speed scales time; o.onHit fires at the clip's contact frame.
@@ -264,13 +266,13 @@ export class Actor {
       const side = ei ? -1 : 1, drift = (E.base * .16 + s * .2 + c.echoAmt * .14) * (e.frozen > 0 ? 0 : 1), bx = Math.cos(c.yaw) * side, bz = -Math.sin(c.yaw) * side;
       const spr = (c.spread || 0) * (ei ? 1.25 : 1); e.g.position.set(src.x + bx * (drift + spr + c.burst * .3) + (nz(tt * .6) - .5) * drift, 0, src.z + bz * (drift + spr + c.burst * .3) + (nz(tt * .6 + 40) - .5) * drift);
       e.g.rotation.y = src.yaw + (nz(tt + 31) - .5) * .5 * ind; const tall = 1 + ((E.tall || 1) - 1 + s * .05) * (ei + 1); e.g.scale.set(1, tall, 1);
-      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? e.frozen / .42 * 1.4 : 1) * (ei ? .7 : 1), 0, E.add ? .55 : .8);
+      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? Math.min(1.4, e.frozen / .42 * 1.4) : 1) * (ei ? .7 : 1), 0, E.add ? .55 : .8);
       if (e.sh) { e.shMat.uniforms.uStretch.value = 1.3 + sep * .5 + s * .6; e.shMat.uniforms.uSkew.value.set(Math.sin(tt) * .3 * ind, Math.cos(tt * .8) * .3 * ind); e.shMat.uniforms.uShCol.value.w = clamp(sep * .5, 0, .42); }
     }
     if (c.flame) { c.flame.scale.set(.8 + nz(t * 9) * .3, 1.5 + nz(t * 7 + 3) * .8, .8 + nz(t * 8 + 5) * .3); c.flame.getWorldPosition(G.uTorchPos.value); G.uTorchCol.value.setRGB(...(c.def.lampCol || [1, .6, .22])).multiplyScalar(.75 + nz(t * 11) * .5); }
     // layer switches
     const L = c.layers; c.mesh.body.visible = c.mesh.head.visible = c.mesh.hand0.visible = c.mesh.hand1.visible = L.self; c.mesh.garment.visible = L.identity; c.mesh.wires.visible = L.control;
-    c.U.uControl.value = L.control ? clamp((c.def.control || 0) + (c.control - (c.P.k || 0)) * .5 + s * .35, 0, 1.2) : -1;
+    c.U.uControl.value = L.control ? clamp(((c.def.control || 0) + (c.control - (c.P.k || 0)) * .5) * (c.wakeK ?? 1) + s * .35, 0, 1.2) : -1; // wakeK: the glaze thinning as a Stilled is woken
   }
 }
 

@@ -65,6 +65,16 @@ The gear case holds the Static's old lampbearer kit. Buy with glints; refit each
 - **Shatter**: a finisher on a stunned or seized foe below a third of its health breaks it outright.
 - **Call Vesper**: hits and kills fill the dragon gauge; when it is full, call Vesper to fight beside you for about 10 seconds.
 
+**Bodies in a fight.** Every body is the layered Severed Identity model, so blows land on it:
+- **Flinches by direction:** foes (and Ode) twist away from the side a blow came from, or are shoved forward when hit from behind.
+- **Stagger:** a heavy finisher on a Stilled, Glazer or Penitent knocks it two steps back and interrupts its attack.
+- **Knockdown:** a heavy finisher that lands a sure double lifts it off its feet onto its back; it lies there, then gets up stiffly.
+- **Poise:** Bellwardens shrug off light hits, but heavy blows wear down their poise; when it breaks, they stagger and can be punished.
+- **Deaths:** thrown back by heavy blows, turned half round by doubles, or folding at the knees.
+- **Waking:** as a Stilled is hurt, its porcelain glaze draws back and the white warms toward skin, so you can read how close it is to being woken.
+- **Afterimages:** finishers, deflects, Blazes and tearing free of Hollis freeze Ode's two echoes in the pose for a moment. Big moments (a knockdown, a Shatter, poise breaking, the Comet) briefly pull the camera in.
+- **Ode's own moves:** each weapon has its own body motion: the antlers rake with both hands and gore head-down, and the Bellbreaker sweeps with the hips and hops into its smash. The Comet is a real leap, the Flare lifts the torch overhead, calling Vesper throws a hand at the sky. Below a third of HP, Ode hunches and the stride shortens.
+
 **Hollis's hold.** From the second district on, the HOLLIS bar fills: Ode moves slower and the hands go white. Now and then Hollis pulls, a violet tether dragging Ode back toward the way they came; dash against it, Flare, or call Vesper to tear it.
 
 **Layers** (one at a time, F or RB): Two Echoes (from the start), Slip (50 glints), Shadow Walk (80), Glaze Turn (break Orsolo's gate).

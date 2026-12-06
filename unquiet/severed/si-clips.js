@@ -159,6 +159,164 @@ export const CLIPS = {
       [.9, {}, 'io']
     ]
   },
+  // ---- being hit, by direction. Hit from the left: the chest turns away right, the left arm comes up late
+  hurtL: {
+    dur: .36, keys: [
+      [0, {}],
+      [.05, { chest: [-.1, -.55, .18], spine2: [0, -.2, .1], spine1: [-.1, 0, .12], head: [-.2, -.6, .25], uarmL: [-.7, 0, .7], farmL: [-1.2, 0, 0], uarmR: [.2, 0, -.5], py: -.03, f: -.05 }, 'out'],
+      [.36, {}, 'io']
+    ]
+  },
+  hurtR: {
+    dur: .36, keys: [
+      [0, {}],
+      [.05, { chest: [-.1, .55, -.18], spine2: [0, .2, -.1], spine1: [-.1, 0, -.12], head: [-.2, .6, -.25], uarmR: [-.7, 0, -.7], farmR: [-1.2, 0, 0], uarmL: [.2, 0, .5], py: -.03, f: -.05 }, 'out'],
+      [.36, {}, 'io']
+    ]
+  },
+  // from behind: shoved forward, arms flung back, the head whips
+  hurtB: {
+    dur: .4, keys: [
+      [0, {}],
+      [.06, { spine1: [.4, 0, 0], chest: [.2, 0, 0], head: [-.45, 0, 0], uarmL: [.7, 0, .4], uarmR: [.7, 0, -.4], farmL: [-.3, 0, 0], farmR: [-.3, 0, 0], thighL: [-.35, 0, 0], shinL: [.3, 0, 0], py: -.05, f: .18 }, 'out'],
+      [.4, { f: .18 }, 'io']
+    ]
+  },
+  // a heavy blow: knocked off balance, two steps back, arms thrown wide to catch it
+  stagger: {
+    dur: .8, keys: [
+      [0, {}],
+      [.07, { spine1: [-.38, 0, .1], chest: [-.25, .2, 0], head: [-.55, .2, .15], uarmL: [-.35, 0, 1.05], uarmR: [-.3, 0, -.95], farmL: [-.4, 0, 0], farmR: [-.5, 0, 0], py: -.02, f: -.25 }, 'out'],
+      [.32, { spine1: [-.22, 0, -.08], chest: [-.1, -.15, 0], head: [-.2, -.2, -.1], uarmL: [-.2, 0, .8], uarmR: [-.45, 0, -1.0], thighR: [.4, 0, 0], shinR: [.45, 0, 0], thighL: [-.2, 0, 0], py: -.07, f: -.48 }, 'io'],
+      [.58, { spine1: [.3, 0, 0], chest: [.1, 0, 0], head: [.25, 0, 0], uarmL: [-.4, 0, .4], uarmR: [-.4, 0, -.4], thighL: [-.35, 0, 0], shinL: [.55, 0, 0], thighR: [.15, 0, 0], shinR: [.3, 0, 0], py: -.13, f: -.55 }, 'io'],
+      [.8, { f: -.55 }, 'io']
+    ]
+  },
+  // a finisher: lifted off the feet, down flat on the back, then up again, stiffly
+  knock: {
+    dur: 1.6, keys: [
+      [0, {}],
+      [.12, { pelvis: [-.5, 0, 0], spine1: [-.45, 0, 0], chest: [-.25, 0, 0], head: [-.6, 0, 0], uarmL: [-1.3, 0, 1.0], uarmR: [-1.3, 0, -1.0], farmL: [-.4, 0, 0], farmR: [-.4, 0, 0], thighL: [-.7, 0, 0], thighR: [-.45, 0, 0], shinL: [.5, 0, 0], shinR: [.3, 0, 0], py: .1, f: -.55 }, 'out'],
+      [.38, { pelvis: [-1.45, 0, 0], spine1: [-.05, 0, 0], head: [.15, .3, 0], uarmL: [-2.2, 0, .7], uarmR: [-2.0, 0, -.8], farmL: [-.2, 0, 0], farmR: [-.3, 0, 0], thighL: [-.35, 0, 0], thighR: [-.15, 0, 0], shinL: [.7, 0, 0], shinR: [.35, 0, 0], py: -.78, f: -1.05 }, 'in'],
+      [.85, { pelvis: [-1.4, 0, 0], spine1: [.1, 0, 0], head: [.5, .1, 0], uarmL: [-2.0, 0, .5], uarmR: [-1.8, 0, -.6], farmL: [-.3, 0, 0], farmR: [-.4, 0, 0], thighL: [-.5, 0, 0], thighR: [-.3, 0, 0], shinL: [.9, 0, 0], shinR: [.6, 0, 0], py: -.76, f: -1.05 }, 'io'],
+      [1.2, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.6, 0, 0], head: [.4, 0, 0], uarmL: [.2, 0, .1], uarmR: [.2, 0, -.1], py: -.5, f: -1.05 }, 'io'],
+      [1.6, { head: [-.2, 0, 0], f: -1.05 }, 'io']
+    ]
+  },
+  // killed by a heavy blow: thrown back and down, arms flung over the head
+  dieBack: {
+    dur: 1.0, hold: true, keys: [
+      [0, {}],
+      [.14, { pelvis: [-.35, 0, 0], spine1: [-.55, 0, 0], chest: [-.25, 0, 0], head: [-.65, 0, 0], uarmL: [-1.4, 0, 1.0], uarmR: [-1.4, 0, -1.0], thighL: [-.5, 0, 0], shinL: [.4, 0, 0], py: .06, f: -.5 }, 'out'],
+      [.55, { pelvis: [-1.1, 0, 0], spine1: [-.2, 0, 0], head: [-.3, .2, 0], uarmL: [-2.3, 0, .8], uarmR: [-2.2, 0, -.9], thighL: [-.4, 0, 0], thighR: [-.2, 0, 0], shinL: [.5, 0, 0], shinR: [.3, 0, 0], py: -.55, f: -.95 }, 'in'],
+      [1.0, { pelvis: [-1.5, 0, 0], spine1: [-.05, 0, 0], head: [-.15, .4, .1], uarmL: [-2.6, 0, .6], uarmR: [-2.4, 0, -.7], farmL: [-.2, 0, 0], farmR: [-.5, 0, 0], thighL: [-.3, 0, 0], thighR: [-.12, 0, 0], shinL: [.75, 0, 0], shinR: [.3, 0, 0], py: -.8, f: -1.05 }, 'out']
+    ]
+  },
+  // killed by a sure double: turned half round by it, then down on the knees, then forward
+  dieTwist: {
+    dur: 1.1, hold: true, keys: [
+      [0, {}],
+      [.2, { pelvis: [0, 1.3, 0], chest: [-.2, .6, 0], head: [-.4, .6, .2], uarmL: [-.4, 0, 1.2], uarmR: [-.2, 0, -.4], farmL: [-.3, 0, 0], py: -.05 }, 'out'],
+      [.6, { pelvis: [0, 2.2, 0], chest: [.1, .3, 0], head: [.2, .3, .3], thighL: [-.7, 0, 0], thighR: [-.6, 0, 0], shinL: [1.5, 0, 0], shinR: [1.45, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], uarmL: [.1, 0, .3], uarmR: [.1, 0, -.3], py: -.42 }, 'in'],
+      [1.1, { pelvis: [0, 2.4, 0], spine1: [.8, 0, .1], spine2: [.3, 0, 0], chest: [.3, 0, 0], head: [.6, .3, .3], thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.55, 0, 0], footR: [.55, 0, 0], uarmL: [.4, 0, 0], uarmR: [.4, 0, 0], py: -.5 }, 'io']
+    ]
+  },
+  // Glazers: an underarm lob, the whole body uncoiling behind it
+  lob: {
+    dur: .8, hit: .52, keys: [
+      [0, {}],
+      [.45, { uarmR: [.8, 0, -.3], farmR: [-.4, 0, 0], chest: [.1, .45, 0], spine1: [.15, 0, 0], thighR: [.2, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], head: [.1, .2, 0], py: -.1 }, 'in'],
+      [.52, { uarmR: [-1.7, 0, -.1], farmR: [-.1, 0, 0], handR: [-.5, 0, 0], chest: [-.1, -.35, 0], spine1: [-.05, 0, 0], thighL: [-.35, 0, 0], shinL: [.3, 0, 0], head: [-.15, -.1, 0], py: -.04, f: .1 }, 'out'],
+      [.8, { f: .1 }, 'io']
+    ]
+  },
+  // ---- Ode
+  // Kesh's antlers: both hands sweep in and cross in front, like antlers raking
+  rake: {
+    dur: .32, hit: .11, keys: [
+      [0, {}],
+      [.06, { uarmL: [-1.1, 0, .95], uarmR: [-1.1, 0, -.95], farmL: [-1.1, 0, 0], farmR: [-1.1, 0, 0], chest: [-.1, 0, 0], head: [-.1, 0, 0], py: -.02 }, 'in'],
+      [.11, { uarmL: [-1.25, 0, -.35], uarmR: [-1.25, 0, .35], farmL: [-.25, 0, 0], farmR: [-.25, 0, 0], chest: [.2, 0, 0], spine1: [.15, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], head: [.15, 0, 0], py: -.06, f: .2 }, 'out'],
+      [.22, { uarmL: [-1.0, 0, -.5], uarmR: [-1.0, 0, .5], farmL: [-.4, 0, 0], farmR: [-.4, 0, 0], chest: [.15, 0, 0], spine1: [.1, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], py: -.05, f: .24 }, 'io'],
+      [.32, { f: .24 }, 'io']
+    ]
+  },
+  // the gore: head down, antlers forward, the whole body behind them, then a toss
+  gore: {
+    dur: .56, hit: .24, keys: [
+      [0, {}],
+      [.15, { spine1: [.45, 0, 0], chest: [.15, 0, 0], head: [.5, 0, 0], uarmL: [.55, 0, .3], uarmR: [.55, 0, -.3], farmL: [-1.4, 0, 0], farmR: [-1.4, 0, 0], thighL: [-.35, 0, 0], shinL: [.7, 0, 0], thighR: [.3, 0, 0], shinR: [.5, 0, 0], py: -.16, f: -.08 }, 'in'],
+      [.24, { spine1: [.65, 0, 0], chest: [.2, 0, 0], head: [.65, 0, 0], uarmL: [-1.55, 0, .25], uarmR: [-1.55, 0, -.25], farmL: [-.1, 0, 0], farmR: [-.1, 0, 0], thighL: [-.75, 0, 0], shinL: [.55, 0, 0], thighR: [.5, 0, 0], shinR: [.2, 0, 0], py: -.15, f: .75 }, 'out'],
+      [.38, { spine1: [.1, 0, 0], chest: [-.2, 0, 0], head: [-.45, 0, 0], uarmL: [-1.9, 0, .45], uarmR: [-1.9, 0, -.45], farmL: [-.2, 0, 0], farmR: [-.2, 0, 0], thighL: [-.4, 0, 0], shinL: [.3, 0, 0], py: -.04, f: .82 }, 'out'],
+      [.56, { f: .82 }, 'io']
+    ]
+  },
+  // the Bellbreaker: a flat, two-handed sweep with the hips turning all the way through
+  sweep: {
+    dur: .6, hit: .3, keys: [
+      [0, {}],
+      [.22, { pelvis: [0, .55, 0], chest: [0, .7, 0], spine2: [0, .3, 0], uarmR: [-.9, 0, .9], farmR: [-.7, 0, 0], uarmL: [-1.2, 0, .6], farmL: [-1.0, 0, 0], thighR: [.2, 0, 0], thighL: [-.25, 0, 0], shinL: [.4, 0, 0], head: [0, .3, 0], py: -.08 }, 'in'],
+      [.3, { pelvis: [0, -.4, 0], chest: [.12, -.7, 0], spine2: [0, -.3, 0], spine1: [.15, 0, 0], uarmR: [-1.35, 0, -.7], farmR: [-.1, 0, 0], uarmL: [-1.4, 0, -.2], farmL: [-.25, 0, 0], thighL: [-.45, 0, 0], shinL: [.5, 0, 0], thighR: [.3, 0, 0], head: [0, -.2, 0], py: -.12, f: .25 }, 'out'],
+      [.46, { pelvis: [0, -.55, 0], chest: [.1, -.85, 0], spine2: [0, -.3, 0], uarmR: [-1.1, 0, -1.0], farmR: [-.3, 0, 0], uarmL: [-1.2, 0, -.4], farmL: [-.4, 0, 0], thighL: [-.4, 0, 0], shinL: [.45, 0, 0], py: -.11, f: .3 }, 'io'],
+      [.6, { f: .3 }, 'io']
+    ]
+  },
+  // the Bellbreaker's smash: a hop in, the clapper over the head with both hands, everything brought down
+  smash: {
+    dur: .85, hit: .46, keys: [
+      [0, {}],
+      [.3, { spine1: [-.35, 0, 0], chest: [-.25, 0, 0], uarmR: [-2.95, 0, .1], uarmL: [-2.95, 0, -.1], farmR: [-.9, 0, 0], farmL: [-.9, 0, 0], head: [-.4, 0, 0], thighL: [-.35, 0, 0], shinL: [.6, 0, 0], footL: [-.3, 0, 0], footR: [-.4, 0, 0], py: .14, f: .25 }, 'in'],
+      [.46, { spine1: [.7, 0, 0], spine2: [.25, 0, 0], chest: [.25, 0, 0], uarmR: [-.75, 0, .15], uarmL: [-.75, 0, -.15], farmR: [0, 0, 0], farmL: [0, 0, 0], thighL: [-.7, 0, 0], shinL: [.9, 0, 0], thighR: [.35, 0, 0], shinR: [.75, 0, 0], head: [.2, 0, 0], py: -.26, f: .55 }, 'out'],
+      [.66, { spine1: [.62, 0, 0], spine2: [.2, 0, 0], chest: [.22, 0, 0], uarmR: [-.65, 0, .15], uarmL: [-.65, 0, -.15], thighL: [-.65, 0, 0], shinL: [.85, 0, 0], thighR: [.35, 0, 0], shinR: [.7, 0, 0], head: [.15, 0, 0], py: -.24, f: .55 }, 'lin'],
+      [.85, { f: .55 }, 'io']
+    ]
+  },
+  // the Comet: crouch, leap with the weapon over the head, come down with everything
+  comet: {
+    dur: .72, hit: .42, keys: [
+      [0, {}],
+      [.12, { spine1: [.35, 0, 0], head: [.2, 0, 0], uarmL: [.5, 0, .3], uarmR: [.5, 0, -.3], thighL: [-.5, 0, 0], thighR: [-.5, 0, 0], shinL: [1.0, 0, 0], shinR: [1.0, 0, 0], footL: [-.4, 0, 0], footR: [-.4, 0, 0], py: -.22 }, 'in'],
+      [.3, { spine1: [-.3, 0, 0], chest: [-.2, 0, 0], head: [-.35, 0, 0], uarmL: [-2.9, 0, -.15], uarmR: [-2.9, 0, .15], farmL: [-.6, 0, 0], farmR: [-.6, 0, 0], thighL: [-.9, 0, 0], thighR: [-.3, 0, 0], shinL: [1.5, 0, 0], shinR: [.9, 0, 0], py: .55, f: .55 }, 'out'],
+      [.42, { spine1: [.75, 0, 0], spine2: [.25, 0, 0], chest: [.25, 0, 0], head: [.2, 0, 0], uarmL: [-.7, 0, -.2], uarmR: [-.7, 0, .2], farmL: [-.05, 0, 0], farmR: [-.05, 0, 0], thighL: [-.75, 0, 0], shinL: [1.0, 0, 0], thighR: [.4, 0, 0], shinR: [.9, 0, 0], py: -.3, f: .95 }, 'in'],
+      [.58, { spine1: [.65, 0, 0], chest: [.2, 0, 0], uarmL: [-.6, 0, -.2], uarmR: [-.6, 0, .2], thighL: [-.7, 0, 0], shinL: [.95, 0, 0], thighR: [.4, 0, 0], shinR: [.85, 0, 0], py: -.28, f: .95 }, 'lin'],
+      [.72, { f: .95 }, 'io']
+    ]
+  },
+  // a deflect: a quick turn, the weapon brought across the body
+  parry: {
+    dur: .3, keys: [
+      [0, {}],
+      [.05, { chest: [-.05, .5, 0], spine2: [0, .2, 0], uarmR: [-1.5, 0, .35], farmR: [-1.3, 0, 0], uarmL: [-1.1, 0, .2], farmL: [-1.4, 0, 0], head: [-.1, .15, 0], py: -.04, f: -.06 }, 'out'],
+      [.3, { f: -.06 }, 'io']
+    ]
+  },
+  // the Flare: the torch thrust up over the head, the face turned away from the light
+  flare: {
+    dur: .55, keys: [
+      [0, {}],
+      [.1, { uarmR: [-2.9, 0, -.1], farmR: [-.15, 0, 0], uarmL: [-.6, 0, .6], farmL: [-1.3, 0, 0], chest: [-.18, 0, 0], head: [.2, -.5, 0], py: .03 }, 'out'],
+      [.32, { uarmR: [-2.95, 0, -.1], farmR: [-.1, 0, 0], uarmL: [-.6, 0, .65], farmL: [-1.35, 0, 0], chest: [-.2, 0, 0], head: [.25, -.55, 0], py: .02 }, 'io'],
+      [.55, {}, 'io']
+    ]
+  },
+  // calling Vesper: the free hand thrown up at the sky, the head back
+  call: {
+    dur: 1.0, keys: [
+      [0, {}],
+      [.22, { uarmL: [-2.85, 0, .35], farmL: [-.1, 0, 0], handL: [-.3, 0, 0], head: [-.6, 0, 0], chest: [-.25, -.2, 0], spine1: [-.1, 0, 0], uarmR: [-.3, 0, -.55], py: .02 }, 'out'],
+      [.65, { uarmL: [-2.9, 0, .3], farmL: [-.05, 0, 0], head: [-.65, 0, 0], chest: [-.28, -.2, 0], spine1: [-.12, 0, 0], uarmR: [-.3, 0, -.6], py: .02 }, 'io'],
+      [1.0, {}, 'io']
+    ]
+  },
+  // tearing free of Hollis's tether: twist, wrench, and stagger out of it
+  wrench: {
+    dur: .55, keys: [
+      [0, {}],
+      [.12, { chest: [-.1, -.75, 0], spine2: [0, -.3, 0], spine1: [.2, 0, 0], uarmL: [.4, 0, .9], uarmR: [-.9, 0, -.7], farmR: [-1.2, 0, 0], head: [-.2, -.5, 0], py: -.08 }, 'in'],
+      [.24, { chest: [.15, .55, 0], spine2: [0, .25, 0], spine1: [.3, 0, 0], uarmL: [-.8, 0, .5], uarmR: [.5, 0, -.6], farmL: [-1.0, 0, 0], head: [.2, .4, 0], thighL: [-.35, 0, 0], shinL: [.4, 0, 0], py: -.1, f: .2 }, 'out'],
+      [.55, { f: .2 }, 'io']
+    ]
+  },
   // an idle habit of Ode's: checking the wire on the left wrist
   checkWrap: {
     dur: 2.6, keys: [
