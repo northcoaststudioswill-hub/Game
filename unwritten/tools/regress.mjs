@@ -1,0 +1,143 @@
+// Regression suite: node tools/regress.mjs [name ...]
+//
+// Each check runs in a fresh browser context (its own storage) against the built index.html, drives the
+// game through window.__game, and asserts on what happened. Any page error fails the check it happened
+// in. Exit code 1 if anything failed. Run it after `node build.mjs`, before every commit.
+//
+// Software rendering is slow: the whole suite takes several minutes.
+
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const URL = 'file://' + resolve('index.html') + '?play';
+const only = process.argv.slice(2);
+const checks = [];
+const check = (name, fn) => checks.push({ name, fn });
+
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+
+// ---------------------------------------------------------------- checks
+
+check('boot', async ({ ev }) => {
+  const r = await ev(() => ({ screen: __game.menu.screen, world: !!__game.world.site, drafts: __game.drafts.list.length }));
+  assert(r.screen === 'title', `title screen expected, got ${r.screen}`);
+  assert(r.world, 'world has no site'); assert(r.drafts >= 9, `expected 9 Drafts, got ${r.drafts}`);
+  await ev(() => __game.simulate(6, {}));
+  const v = await ev(() => __game.village.ready);
+  assert(v, 'the Ouren were not built after 6 s');
+});
+
+check('saves', async ({ ev, page }) => {
+  await ev(() => { __game.player.setFlag('regress', 7); __game.journey.save(); });
+  await ev(() => { __game.menu.open('pause'); __game.menu._activate({ dataset: { act: 'saves' } }); });
+  await ev(() => __game.menu._saveAct('sv-copy:1'));
+  const c = await ev(() => document.querySelector('.uw-code').value);
+  assert(/^UNW[01]\./.test(c), `no save code: ${c.slice(0, 20)}`);
+  await Promise.all([page.waitForNavigation(), ev(() => __game.menu._saveAct('sv-use:2'))]);
+  await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
+  assert(!(await ev(() => __game.player.progress.flags.regress)), 'slot 2 should start empty');
+  await ev((code) => { __game.menu.open('pause'); __game.menu._activate({ dataset: { act: 'saves' } }); document.querySelector('.uw-code').value = code; }, c);
+  await Promise.all([page.waitForNavigation(), ev(() => __game.menu._saveAct('sv-load:2'))]);
+  await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
+  assert((await ev(() => __game.player.progress.flags.regress)) === 7, 'the code did not carry the flag into slot 2');
+  await ev(() => { __game.menu.open('pause'); __game.menu._activate({ dataset: { act: 'saves' } }); document.querySelector('.uw-code').value = 'nonsense'; });
+  await ev(() => __game.menu._saveAct('sv-load:3'));
+  assert(/not a save code/.test(await ev(() => document.querySelector('.sv-msg').textContent)), 'a bad code was not refused');
+});
+
+check('daylight', async ({ ev }) => {
+  await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.9); __game.dayLight(0, true); });
+  const n = await ev(() => [__game.dayL.night, __game.sun.intensity, __game.score ? 1 : 0]);
+  assert(n[0] > 0.9 && n[1] < 1.2, `night expected: ${n}`);
+  await ev(() => { __game.sandboxDo('sb-time', 0.42); __game.dayLight(0, true); });
+  const d = await ev(() => [__game.dayL.night, __game.sun.intensity]);
+  assert(d[0] < 0.01 && d[1] > 2, `midday expected: ${d}`);
+});
+
+check('writing', async ({ ev }) => {
+  await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(3, {}); __game.teleportTo(-12.5, -39.5); __game.simulate(1.5, {}); });
+  await ev(() => { const g = __game; g.cam.yaw = Math.PI; g.cam.pitch = 0.22; g.simulate(0.1, { press: ['write'] }); g.cam.pitch = -0.5; g.simulate(0.2, {}); });
+  const plan = await ev(() => [__game.writing.aiming, __game.writing.plan.ok, __game.writing.plan.len]);
+  assert(plan[0] && plan[1] && plan[2] > 4, `a long climbing line expected: ${plan}`);
+  await ev(() => { const g = __game; g.simulate(1, { press: ['attack'] }); g.cam.pitch = 0.3; g.simulate(1.0, { moveY: 0.6 }); g.simulate(0.8, { moveY: 0.6 }); g.simulate(0.6, { moveY: 0.5 }); });
+  const top = await ev(() => [__game.controller.pos.y, __game.writing.lines.length]);
+  assert(top[1] === 1 && top[0] > 7.3, `he should be high on the line: ${top}`);
+  await ev(() => __game.simulate(0.5, { press: ['interact'] }));
+  assert(await ev(() => __game.sherds.found.has('high')), 'the high sherd was not picked up');
+});
+
+check('bind', async ({ ev }) => {
+  await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(3, {}); __game.teleportTo(-3, -44); __game.drafts.alarm = 1; __game.simulate(4, {}); });
+  let bound = 0;
+  for (let i = 0; i < 4 && !bound; i++) {
+    bound = await ev(() => {
+      const g = __game, c = g.controller, s = g.drafts.list.filter((s) => s.alive).sort((a, b) => a.dist - b.dist)[0];
+      if (!s) return 0;
+      g.writing.light = 1; g.cam.yaw = Math.atan2(s.pos.x - c.pos.x, s.pos.z - c.pos.z); g.cam.pitch = 0.22;
+      g.simulate(0.15, { press: ['write'] }); g.simulate(0.7, { press: ['attack'] });
+      return g.writing.bound;
+    });
+  }
+  assert(bound >= 1, 'no Draft was bound by a line');
+});
+
+check('parry', async ({ ev }) => {
+  await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(4, {}); __game.teleportTo(-7.5, -44.5); __game.drafts.alarm = 1; });
+  const r = await ev(() => {
+    const g = __game, D = g.drafts, c = g.controller, M = D.list.filter((s) => s.kind !== 'hatcher'), told = new Map();
+    for (let f = 0; f < 60 * 20 && !(D.parries > 0); f++) {
+      D.alarm = 1; g.player.health.current = g.player.health.max;
+      let press = null;
+      for (const s of M) {
+        if (s.mode === 'windup' && s.told && !told.get(s)) { told.set(s, true); c.yaw = Math.atan2(s.pos.x - c.pos.x, s.pos.z - c.pos.z); press = ['attack']; }
+        if (s.mode !== 'windup') told.set(s, false);
+      }
+      g.simulate(1 / 60, press ? { press } : {});
+    }
+    return [D.parries || 0, M.filter((s) => s.kind === 'gesture').length];
+  });
+  assert(r[1] === 2, 'two Gestures expected'); assert(r[0] >= 1, 'no parry in 20 s of timed counter-strikes');
+});
+
+check('story', async ({ ev }) => {
+  const r = await ev(() => {
+    const g = __game, V = g.village; g.enterSandbox(); g.simulate(6, {});
+    const S = V.stories, id = Object.keys(S.S)[0], b0 = S.S[id].beat;
+    g.sandboxDo('sb-beat', id);
+    for (let i = 0; i < 90 && S.S[id].beat === b0; i++) g.simulate(1, {});
+    return [id, b0, S.S[id].beat];
+  });
+  assert(r[2] !== r[1], `story ${r[0]} did not advance a beat in 90 s`);
+});
+
+check('ending', async ({ ev }) => {
+  const r = await ev(() => { const g = __game; g.enterSandbox(); g.simulate(3, {}); g.sandboxDo('sb-ending'); for (let i = 0; i < 100 && g.menu.screen !== 'end'; i++) g.simulate(1, {}); return g.menu.screen; });
+  assert(r === 'end', `the end card did not come: ${r}`);
+});
+
+// ---------------------------------------------------------------- runner
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let failed = 0;
+for (const C of checks) {
+  if (only.length && !only.includes(C.name)) continue;
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const t0 = Date.now();
+  let err = null;
+  try {
+    await page.goto(URL);
+    await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
+    await C.fn({ page, ev: (f, a) => page.evaluate(f, a) });
+    if (errors.length) throw new Error('page error: ' + errors[0]);
+  } catch (e) { err = e; }
+  const s = ((Date.now() - t0) / 1000).toFixed(0);
+  if (err) { failed++; console.log(`FAIL ${C.name} (${s}s): ${err.message.split('\n')[0]}`); }
+  else console.log(`ok   ${C.name} (${s}s)`);
+  await ctx.close();
+}
+await browser.close();
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);
