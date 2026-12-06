@@ -360,6 +360,7 @@ function drawCredits() {
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
+  for (const [y0, y1] of [[0, 34], [VH, VH - 40]]) { const g = cx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#1c1420'); g.addColorStop(1, 'rgba(28,20,32,0)'); cx.fillStyle = g; cx.fillRect(0, Math.min(y0, y1), VW, Math.abs(y1 - y0)); } // names fade in and out, not cut
   if (ctlOn()) {} else if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
   else ptext('hold {jump} to speed up · {start} skips', VW - 8, 15, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
@@ -367,7 +368,7 @@ function drawCredits() {
 function draw() {
   cx.setTransform(SC, 0, 0, SC, 0, 0);
   switch (G.st) {
-    case 'title': drawTitle(); break;
+    case 'title': if (!FONTS_OK) { cx.fillStyle = '#2a1d28'; cx.fillRect(0, 0, VW, VH); cx.fillStyle = 'rgba(255,246,224,' + (0.35 + 0.25 * Math.sin(T * 0.1)) + ')'; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.arc(VW / 2 - 12 + i * 12, VH / 2, 3 + ((T >> 3) % 3 === i ? 1.5 : 0), 0, 7); cx.fill(); } break; } drawTitle(); break;
     case 'menu': drawMenu(); break;
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
@@ -406,11 +407,12 @@ function drawCut() {
   } else { cx.globalAlpha = (1 - u) * 0.85; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
 }
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0; const SEEN_ERR = new Set();
+function oops(err) { const k = String(err && err.message); if (SEEN_ERR.has(k)) return; SEEN_ERR.add(k); setTimeout(() => { throw err; }); } // reported once, never fatal
 function frame(now) {
   acc += Math.min(100, now - last); last = now;
-  let n = 0; while (acc >= 1000 / 60 && n < 5) { step(); acc -= 1000 / 60; n++; }
-  try { draw(); } catch (err) { console.error(err); }
+  let n = 0; while (acc >= 1000 / 60 && n < 5) { try { step(); } catch (err) { oops(err); } acc -= 1000 / 60; n++; } // one bad frame never stops the show
+  try { draw(); } catch (err) { oops(err); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

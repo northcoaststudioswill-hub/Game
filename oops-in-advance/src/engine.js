@@ -3,6 +3,10 @@
 const VW = 480, VH = 270, TS = 16, INK = '#2a1d28';
 const FT = "'Luckiest Guy','Arial Black',Impact,sans-serif";
 const FB = "'Patrick Hand','Trebuchet MS',sans-serif";
+// hold the title until the show's fonts are in (or give up after a moment, offline), so nothing jumps
+let FONTS_OK = !(document.fonts && document.fonts.load), FONTS_T = 0;
+if (!FONTS_OK) Promise.all(["40px 'Luckiest Guy'", "20px 'Patrick Hand'"].map(f => document.fonts.load(f))).then(() => { FONTS_OK = true; }, () => { FONTS_OK = true; });
+setTimeout(() => { FONTS_OK = true; }, 2500);
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
 let SC = 1, T = 0, BF = 0, PORTRAIT = false;
 

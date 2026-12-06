@@ -100,7 +100,7 @@ const SCREENS = {
     },
   },
   options: {
-    title: () => 'OPTIONS', x: 74, y: 53, w: 332, rowH: 14.2,
+    title: () => 'OPTIONS', x: 74, y: 49, w: 332, rowH: 13.6,
     items: () => [
       { label: 'Music', bar: () => SET.music / 10, ch: d => { SET.music = clampI(SET.music + d, 0, 10); applyVol(); } },
       { label: 'Sound effects', bar: () => SET.sfx / 10, ch: d => { SET.sfx = clampI(SET.sfx + d, 0, 10); applyVol(); sfx.pate(); } },
@@ -122,7 +122,7 @@ const SCREENS = {
       { label: 'Back', go: uiPop },
     ],
   },
-  howto: { tapOut: 1, title: () => 'HOW TO PLAY', draw: drawHowto, x: 140, y: 238, w: 200, items: () => [{ label: 'Back', go: uiPop }] },
+  howto: { tapOut: 1, title: () => 'HOW TO PLAY', draw: drawHowto, x: 140, y: 233, w: 200, items: () => [{ label: 'Back', go: uiPop }] },
   padtest: { up: upPadTest, draw: drawPadTest },
   pause: {
     title: () => 'WHAT NOW?', x: 262, y: 82, w: 190, draw: drawPauseSide, back: resumeGame,
@@ -215,7 +215,7 @@ function drawScreen(f) {
     const x = S.x || 110, w = S.w || 260, y = S.y || 70, n = S.items(f).length, rowH = S.rowH || 19;
     if (f.id !== 'howto') {
       const tight = rowH < 18;
-      paper(RR(x - 12, y - (tight ? 38 : 42), w + 24, n * rowH + (tight ? 52 : 60), 10), '#fffaf0', { sh: 3 });
+      paper(RR(x - 12, y - (tight ? 38 : 42), w + 24, n * rowH + (tight ? 46 : 60), 10), '#fffaf0', { sh: 3 });
       text(S.title(f), x + w / 2, y - (tight ? 17 : 18), { size: tight ? 18 : 20, f: FT, al: 'center', c: COL.zeke, out: 3.5 });
     }
     drawList(f, S, x, y, w);
@@ -296,7 +296,7 @@ function drawMainSide(f) {
 }
 // ---------- how to play: both control sets, side by side ----------
 function drawHowto() {
-  paper(RR(30, 14, VW - 60, 248, 10), '#fffaf0', { sh: 3 });
+  paper(RR(30, 12, VW - 60, 236, 10), '#fffaf0', { sh: 3 }); // ends above the footer strip
   text('HOW TO PLAY', VW / 2, 38, { size: 20, f: FT, al: 'center', c: COL.zeke, out: 3.5 });
   const fam = SET.glyph === 'ps' || (SET.glyph === 'auto' && padKindNow === 'ps') ? 'ps' : 'xbox';
   const rows = [['Move', 'move'], ['Jump (hold for higher)', 'jump'], ['Throw what you carry', 'throw'], ['Press the big button', 'btn'], ['Pause', 'pause']];

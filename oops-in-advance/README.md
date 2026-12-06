@@ -51,6 +51,7 @@ Plug in or pair any controller. Off-brand and older pads that don't report the s
 - **Rumble** on hits, deaths, explosions, stomps and power-ups, with a strength setting (0 turns it off).
 - **Unplugging during play pauses the game** (you can turn that off in Options).
 - **Switching tabs or apps mid-level pauses too**, and the sound goes quiet until you come back.
+- **Release touches**: the title waits for the show's fonts (no jump), the page has its own icon (Zeke) and share text, and a crash in one frame is reported but never stops the game.
 - **Button layouts**: Standard (A jump, X throw, B/Y press), Swapped (A jump, B throw, X/Y press) or Shoulders (A jump, RB/RT throw, LB/LT press).
 - **Stick dead zone** you can set, for worn sticks that drift.
 - **Controller test** (main menu, pause menu or Options): a live picture of the pad: every button, both sticks with the dead zone, the triggers, and what the game hears. LB+RB tests the rumble; hold B to leave.
