@@ -351,7 +351,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -1525,8 +1525,8 @@ function wakeFrame(e) {
   for (const f of a.fm) { if (!f.orig) f.orig = f.base.clone(); f.base.setRGB(f.orig.r * (1 + .32 * w), f.orig.g * (1 + .06 * w), f.orig.b * (1 - .34 * w)); } // and the white warms toward skin
 }
 // a camera punch: for a big moment the view leans in toward where it happened, then settles back out
-const camPunch = { t: 0, x: 0, z: 0 };
-function punch(x, z, t = .45) { camPunch.t = Math.max(camPunch.t, t); camPunch.x = x; camPunch.z = z; }
+const camPunch = { t: 0, x: 0, z: 0, w: .35 };
+function punch(x, z, t = .45, w = .35) { camPunch.t = Math.max(camPunch.t, t); camPunch.x = x; camPunch.z = z; camPunch.w = w; }
 // waking: a Stilled that is nearly woken (a quarter of its glaze left) and knocked senseless can be reached instead of broken.
 // Strike next to it and Ode puts a hand to the glaze. It kneels, the white goes out of it, and it goes home.
 const wakeable = e => 'fgr'.includes(e.t) && !e.dying && !e.waking && e.st !== 'cling' && e.hp <= e.maxhp * .25 && e.stun > 0;
@@ -2184,7 +2184,7 @@ function updBoss(e, dt, d, ax, az) {
   // half way down, Hollis stops letting Orsolo fight his own fight: lifts him by the wrists and the neck and walks him
   if (!e.p2done && e.hp < e.maxhp * .5 && e.st !== 'tele') {
     e.p2done = 1; e.st = 'strung'; e.stT = 1.8; e.stun = 0; a.slots = []; a.play('strung', { snap: true }); a.echoAmt = 1.4; makeStrings(e);
-    showBanner('', '"He was tired. I am not."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.25); punch(a.x, a.z, 1.4); jUnlock('hollis_strings');
+    showBanner('', '"He was tired. I am not."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.25); punch(a.x, a.z, 2.2, .8); jUnlock('hollis_strings');
   }
   if (e.st === 'strung') { a.control = Math.min(1, (a.control || 0) + dt); faceTo(a, pa.x, pa.z, dt, 1); if (e.stT <= 0) { e.st = 'idle'; e.cd = .5; } e.moveX = e.moveZ = 0; return; }
   if (e.p2done) a.control = Math.max(a.control || 0, .9); // jerked about: turns snap, steps land on the count
@@ -2235,7 +2235,7 @@ function updCamera(dt) {
     const t = talk && talk.actor; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = t ? 1.1 : .9; zt = t ? 2.15 : 2.9;
   } else if (atCamp()) { const o = tall ? 2.1 : .4, sh = state === 'title' && !tall ? 1.5 : 0; tx = CAMP.x + o - sh; ty = 1; tz = CAMP.z + o + sh; zt = tall ? 2.2 : 2.3; }
   else if (talk && state === 'play') { const t = talk.actor && talk.actor !== pa ? talk.actor : null; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = 1.1; zt = t ? 2.9 : 2.4; }
-  else { const k = Math.min(1, camPunch.t / .25); tx = pa.x + (camPunch.x - pa.x) * .35 * k; ty = .9; tz = pa.z + (camPunch.z - pa.z) * .35 * k; zt = 5.0 - 1.1 * k; camPunch.t = Math.max(0, camPunch.t - dt); }
+  else { const k = Math.min(1, camPunch.t / .25); tx = pa.x + (camPunch.x - pa.x) * camPunch.w * k; ty = .9; tz = pa.z + (camPunch.z - pa.z) * camPunch.w * k; zt = 5.0 - 1.1 * k; camPunch.t = Math.max(0, camPunch.t - dt); }
   camT.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * (camT.distanceTo(new THREE.Vector3(tx, ty, tz)) > 20 ? 99 : 6)));
   zoom += (zt - zoom) * Math.min(1, dt * 4);
   const asp = W / H, zh = asp < 1 ? Math.max(zoom, (atCamp() ? 1.9 : 3.7) / asp) : zoom; // portrait phones see about 7.5 m across
