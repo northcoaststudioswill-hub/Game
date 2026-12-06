@@ -57,7 +57,7 @@ function posesFor(c) {
     fold: { hips: [0, ky - 0.1, 0.16], hipRot: [24, 6, 0], spine: [44, 0, 6], neck: [12, 0, 0], head: [20, 10, 0], R: hand([-0.1, -0.2, 0.3], [0.6, -0.4, 0.4], [0, 1, 0], [-0.6, -0.2, -0.5]), L: hand([0.1, -0.22, 0.28], [-0.6, -0.4, 0.4], [0, 1, 0], [0.6, -0.2, -0.5]), gripR: 0.8, gripL: 0.8, ...knees },
     // on his back on the table, under the lamp
     lie: { hips: [0, lie, -0.55], hipRot: [-88, 0, 0], spine: [-2, 0, 0], neck: [4, 0, 0], head: [6, 0, 0],
-      R: hand([-0.26, -0.5, 0.0], [0.05, -1, 0.05], [1, 0, 0], [-0.5, 0, -0.8]), L: hand([0.26, -0.5, 0.0], [-0.05, -1, 0.05], [-1, 0, 0], [0.5, 0, -0.8]), gripR: 0.3, gripL: 0.3,
+      R: hand([-0.23, -0.46, 0.05], [0.04, -1, 0], [0, 0, 1], [-0.7, 0, -0.5]), L: hand([0.23, -0.46, 0.05], [-0.04, -1, 0], [0, 0, 1], [0.7, 0, -0.5]), gripR: 0.25, gripL: 0.25,
       fR: { p: [-0.11, 0.1, 0.42], yaw: -8, pitch: -70 }, fL: { p: [0.11, 0.1, 0.42], yaw: 8, pitch: -70 } },
     // his hands turned over under the lamp
     palms: null,
@@ -299,6 +299,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       set.ash(true); actors.seren.c.root.visible = false;
       for (const id of ['c2', 'c3', 'c4']) actors[id].c.root.visible = false;
       place('celestine', 2.6, -1.9, 'kael'); place('wl', 1.8, -2.6, 'kael'); place('wr', 3.4, -2.4, 'kael');
+      place('ivo', 1.7, 2.7, Math.PI); place('tavi', -1.4, 2.5, Math.PI); place('mara', -1.7, 2.9, Math.PI); place('c1', -2.6, 3.4, Math.PI); pose('c1', 'stand', 0.01);
       place('kael', 0, 1.6, Math.PI); pose('kael', 'bowed', 0.01); look('kael', null);
       shot([1.6, 1.3, 3.6], [0, 0.9, 1.4]);
       veil(false); await wait(1.0);
@@ -308,7 +309,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('celestine', actors.kael.c.root.position.clone().setY(1.0));
       await walk('celestine', 0.7, 0.5, 0.9); turn('celestine', 'kael');
       pose('kael', 'kneel'); look('kael', actors.celestine.c.root.position.clone().setY(1.7));
-      shot([-1.2, 1.25, 2.6], [0.5, 1.45, 0.6], 1.2);
+      shot([-0.8, 1.05, 2.6], [0.6, 1.55, 0.5], 1.2);
       await say('celestine', 'You. The loud one.');
       await say('celestine', 'Grief is a luxury item, little soot. You will be invoiced.');
       const k2 = await choose('', ['(Spit at her feet.)', '(Say nothing. Memorize her face.)', "I'll see you again."]);
@@ -318,7 +319,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       walk('celestine', 5, -3, 1.1); walk('wl', 5.6, -3.6, 1.1); walk('wr', 6, -2.6, 1.1);
       await wait(1.4); actors.kael.face = 'grief';
       pose('kael', 'bowed'); look('kael', null);
-      look('mara', actors.kael.c.root.position.clone().setY(1.0)); walk('mara', -0.6, 1.9, 0.8);
+      look('mara', actors.kael.c.root.position.clone().setY(1.0)); walk('mara', -0.7, 2.0, 0.8);
       shot([-1.8, 1.4, 3.6], [-0.2, 1.0, 1.7], 1.6);
       await say('mara', "Kael. Kael, son. Get up. She'd want you up.");
       pose('kael', 'stand', 0.9); await wait(0.8);
@@ -360,7 +361,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([1.7, 1.9, 1.7], [0, 0.95, -0.1]); veil(false); await wait(0.6);
       await capt('THE STRAPS ARE NOT FOR THE PAIN.');
       await capt('"THEY ARE FOR THE GROWING. A BONE THAT IS BEING LENGTHENED WILL TRY TO GO BACK TO WHAT IT WAS. *SO WILL YOU.*"');
-      shot([0.1, 2.9, 0.55], [0, 1.0, 0.1], 1.8); actors.kael.face = 'hurt';
+      shot([0.95, 2.25, 1.3], [0, 0.95, 0.05], 1.8); actors.kael.face = 'hurt';
       await capt('FIRST THE BONES.');
       await capt('A CHILD\'S BONES ARE SOFT AND TAKE THE WIRE. MINE HAD TO BE OPENED. *I COUNTED THE PLACES. OF COURSE I COUNTED.*');
       await capt('A FINGER\'S WIDTH A DAY. THE WIRE DOES NOT STRETCH THE BONE. *IT GIVES THE BONE SOMETHING TO CLIMB.*');
@@ -382,10 +383,10 @@ export function makeRecall(renderer, ui, opts = {}) {
       await capt('THEN A MONTH UNDER WRAPPINGS WITH THE LAMP OUT, GROWING. *I WAS NOT IN THAT ROOM FOR MOST OF IT.*');
       // the wrappings off: Gilded
       veil(true); await wait(0.8);
-      await cast([['kael2', 'kaelDrill', 0, 1.2, Math.PI], ['ilse', 'ilse', 0.45, 0.4, -2.6, 'clasp']]);
-      gear('kael2', false, true);
-      actors.kael2.face = 'mask'; look('kael2', [0.35, 1.7, 0.6]); look('ilse', actors.kael2.c.root.position.clone().setY(1.7));
-      shot([-0.9, 1.7, 2.6], [0.1, 1.6, 0.9]); veil(false); ui.flash();
+      await cast([['kael2', 'kaelDrill', 0, 1.2, -0.95], ['ilse', 'ilse', 0.55, 1.9, 'kael2', 'reach']]);
+      gear('kael2', false, false);
+      actors.kael2.face = 'mask'; look('kael2', [0.4, 1.66, 1.75]); look('ilse', actors.kael2.c.root.position.clone().setY(1.7));
+      shot([-1.5, 1.72, 2.3], [0.1, 1.62, 1.3]); veil(false); ui.flash();
       await capt('WHEN THE WRAPPINGS CAME OFF SHE WAS HOLDING A BARE LAMP A HAND FROM MY FACE.');
       await capt('IT DID NOT HURT. NOTHING BRIGHT HAS HURT SINCE. *I HAVE NEVER FORGIVEN HOW EASY THAT WAS TO GIVE US.*');
       shot([3.8, 1.3, 4.2], [0.2, 1.2, 1.0], 2.2); look('kael2', null);
@@ -405,11 +406,11 @@ export function makeRecall(renderer, ui, opts = {}) {
       await card('TWO YEARS AFTER THE FURNACE', 'A sealed pump room. Brand.', 3.6);
       veil(false); shot([2.2, 1.65, 2.6], [0, 1.45, 0.3], 6);
       await narr('The second year. I could walk. I could say "granted" without tasting it. I still wore the gloves.');
-      shot([-1.0, 1.7, 2.6], [0.4, 1.6, -0.5], 1.2);
+      shot([-1.7, 1.66, 1.5], [0.4, 1.6, -0.5], 1.2);
       await say('brand', 'Take them off.');
-      shot([1.2, 1.7, -1.4], [-0.2, 1.6, 1.3], 1.2);
+      shot([1.5, 1.66, -0.1], [-0.2, 1.6, 1.3], 1.2);
       await say('kael2', 'Ilse said a year.');
-      shot([-1.0, 1.7, 2.6], [0.4, 1.6, -0.5], 1.2);
+      shot([-1.7, 1.66, 1.5], [0.4, 1.6, -0.5], 1.2);
       await say('brand', 'Ilse is teaching you to pass. I am teaching you to live. Every heir you meet has been handed a blade since he was six and has never once been hit. You have been hit all your breath. That is the only thing you have that they do not. Take them off and use it.');
       gear('kael2', false, false); shot([0.0, 1.35, 2.3], [-0.2, 1.05, 1.3], 1.0);
       await wait(1.2);
@@ -432,7 +433,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([0.9, 1.5, 1.9], [0.1, 1.25, 0.5]); veil(false);
       await narr('He looked at my palms afterwards, the way a man looks at a tool he sold once. He knew what a valve burn was. He had stood guard over the people who got them.');
       pose('kael2', 'stand');
-      shot([-1.0, 1.7, 2.6], [0.5, 1.6, -0.4], 1.2);
+      shot([-1.8, 1.66, 1.2], [0.5, 1.6, -0.4], 1.2);
       await say('brand', 'I hit a welder from behind once, for humming. He did not turn round. He finished the bar he was on. I have thought about that bar every day since.');
       await say('brand', 'When you get up there, boy, do not let them teach you it was ever a fair fight. It was never a fight. That is what the halberds are for.', { dur: 7 });
     },

@@ -441,7 +441,7 @@ function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
   clearFoes(); if (G.world) { G.world.arena = null; G.world.setInterior(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
-  G.view = 'hub'; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
+  G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
 }
 // he has stopped by something in the room: the ledger, or a thing that opens a memory from before
@@ -1301,6 +1301,8 @@ function loop(now) {
   // the desk is its own room: nothing of the valley runs while he stands at it
   if (G.view === 'hub') {
     G.t += dt; tick(dt);
+    // a press that closed a memory does not open the next thing
+    if (G.t - (G.hubT || 0) < 0.6) pressed.clear();
     if (G.mode === 'hub' && !G.bookOpen) {
       G.hub.walk(input.move, dt);
       const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), near?.memory && G.ledger.before?.includes(near.memory));

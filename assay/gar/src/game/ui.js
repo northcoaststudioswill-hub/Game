@@ -194,7 +194,7 @@ export class UI {
       #rsub{left:50%;bottom:8vh;transform:translateX(-50%);width:min(820px,88vw);text-align:center;color:#f4ecd8;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.5)}
       #rsub.show{opacity:1}
       #rsub .who{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.26em;text-transform:uppercase;color:var(--gilt);margin-bottom:6px}
-      #rsub .t{font-size:clamp(16px,2.1vw,22px);line-height:1.5;letter-spacing:.02em}
+      #rsub .t{display:inline-block;font-size:clamp(16px,2.1vw,22px);line-height:1.5;letter-spacing:.02em;padding:6px 16px;background:radial-gradient(ellipse at center,rgba(8,6,4,.62),rgba(8,6,4,.38) 60%,rgba(8,6,4,0) 100%)}
       #rsub.narr .t{font-style:italic;color:#eadfc8}
       #rsub.caps .t{letter-spacing:.09em;font-size:clamp(14px,1.8vw,19px)}
       #rsub.caps em{font-style:italic;color:#f6e2b0}
@@ -438,7 +438,7 @@ export class UI {
   choice(title, sub, opts, onPick, ash = false) {
     const c = this.choiceEl; c.classList.toggle('ash', !!ash);
     const flakes = ash && !this.still ? `<div id="ash">${Array.from({ length: 26 }, (_, i) => { const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, z = 2 + r(1) * 3; return `<i style="left:${(r(2) * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(0.25 + r(3) * 0.5).toFixed(2)};--dx:${((r(4) - 0.3) * 9).toFixed(1)}vw;animation-duration:${(7 + r(5) * 9).toFixed(1)}s;animation-delay:-${(r(6) * 14).toFixed(1)}s"></i>`; }).join('')}</div>` : '';
-    c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k no">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p>${o.use ? `<span class="use">${this.keys(o.use)}</span>` : ''}</button>`).join('')}</div>`;
+    c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k no">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.use ? `<span class="use">${this.keys(o.use)}</span>` : ''}</button>`).join('')}</div>`;
     c.classList.add('show');
     this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick;
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
