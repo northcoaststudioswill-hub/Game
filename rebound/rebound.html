@@ -267,6 +267,14 @@ body.dev-touch #forms { display: none; }
 #sub-map { width: min(880px, calc((100vw - 2 * var(--safe-x) - 24px) / var(--uiz))); }
 .mapwrap { width: min(100%, calc((100vh - 2 * var(--safe-y) - 190px) / var(--uiz))); margin: 0 auto; aspect-ratio: 1; border: 4px solid var(--ink); border-radius: 14px; overflow: hidden; background: #3b2f45; }
 #mapCanvas { width: 100%; height: 100%; display: block; }
+#sub-map.on { display: grid; grid-template-columns: minmax(0, 1fr) 236px; grid-template-areas: "h h" "map tr" "leg tr"; column-gap: 16px; align-items: start; }
+#sub-map h2 { grid-area: h; } #sub-map .mapwrap { grid-area: map; } #sub-map .maplegend { grid-area: leg; }
+#sub-map .travel { grid-area: tr; align-self: stretch; min-height: 0; max-height: calc((100vh - 2 * var(--safe-y) - 120px) / var(--uiz)); overflow-y: auto; padding: 2px 4px 4px; }
+.travel h3 { margin: 0 0 6px; font: 18px var(--head); } .travel h3 span { font: 800 13px var(--body); opacity: .7; }
+#travelList { display: grid; gap: 6px; }
+#travelList .go { text-align: left; padding: 7px 10px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 800 14px var(--body); color: var(--ink); cursor: pointer; }
+#travelList .go.here { background: var(--yellow); } #travelList .go small { font-weight: 600; opacity: .7; }
+.tnote { font-weight: 700; font-size: 13px; margin: 4px 0; }
 .maphint { position: absolute; right: 60px; top: 16px; display: flex; gap: 16px; font-weight: 800; font-size: 13px; }
 body.dev-touch .maphint { display: none; }
 .maplegend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0 0; font-weight: 700; font-size: 13px; }
@@ -356,10 +364,11 @@ body.dev-touch #buildPanel .keys { display: none; }
   .sub label { margin: 2px -8px; }
   .sub table { font-size: 12px; } .sub td { padding: 3px 5px; }
   #sub-map { width: min(860px, calc(100vw - 24px)); }
-  #sub-map.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; width: min(860px, calc(100vw - 24px)); }
-  #sub-map h2 { grid-column: 2; grid-row: 1; margin-top: 30px; }
-  #sub-map .mapwrap { grid-column: 1; grid-row: 1 / 3; width: auto; height: calc(100vh - 48px); }
-  #sub-map .maplegend { grid-column: 2; grid-row: 2; align-content: start; font-size: 12px; }
+  #sub-map.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: none; column-gap: 14px; width: min(860px, calc(100vw - 24px)); }
+  #sub-map h2 { grid-area: auto; grid-column: 2; grid-row: 1; margin-top: 30px; }
+  #sub-map .mapwrap { grid-area: auto; grid-column: 1; grid-row: 1 / 4; width: auto; height: calc(100vh - 48px); }
+  #sub-map .maplegend { grid-area: auto; grid-column: 2; grid-row: 2; align-content: start; font-size: 12px; }
+  #sub-map .travel { grid-area: auto; grid-column: 2; grid-row: 3; max-height: none; }
   #sub-map .maphint { left: auto; right: 54px; top: 10px; }
   #goalList li, .goalish li { padding: 5px 10px; font-size: 13px; }
   .trickList li { padding: 4px 8px; font-size: 12px; grid-template-columns: 24px auto 1fr; gap: 6px; }
@@ -647,6 +656,10 @@ body.tv #placeCard b { font-size: 52px; } body.tv #placeCard span { font-size: 2
 body.portrait #placeCard { bottom: 30%; } body.portrait #placeCard b { font-size: 28px; }
 body.act-on #placeCard { opacity: 0; }
 
+/* fast travel list: below the map when there's no room beside it */
+@media (max-width: 760px) { #sub-map.on { display: block; } #sub-map .travel { max-height: none; margin-top: 10px; } }
+body.portrait #sub-map.on { display: block; } body.portrait #sub-map .travel { max-height: none; margin-top: 10px; }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -838,6 +851,7 @@ body.act-on #placeCard { opacity: 0; }
   <label class="row"><input id="setAccel" type="checkbox"> Camera stick acceleration</label>
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
   <label class="row"><input id="setCtrls" type="checkbox"> Show the controls on the left</label>
+  <label class="row"><input id="setTravelAll" type="checkbox"> Playtest: travel to every place from the City Map, found or not</label>
   <h3>Assist &amp; accessibility</h3>
   <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
   <p class="note">Slows the whole world, timed challenges included.</p>
@@ -854,6 +868,7 @@ body.act-on #placeCard { opacity: 0; }
   <h2>Scrap City</h2>
   <div class="mapwrap"><canvas id="mapCanvas" aria-label="City map"></canvas></div>
   <p class="maplegend"><i style="--c:#ffd23f"></i>Kip <i style="--c:#35d6e8"></i>Moxie <i style="--c:#ff4fa3"></i><span id="mapObj"></span> <i style="--c:#5a8af2"></i>People <i style="--c:#8be08b"></i>Checkpoint <i class="rail"></i>Rails</p>
+  <div class="travel"><h3>Travel <span id="travelCount"></span></h3><div id="travelList"></div></div>
 </div>
 
 <div class="sub" id="sub-goals">
@@ -10366,13 +10381,18 @@ class CityMap {
     this.cx = p.x; this.cz = p.z; this.zoom = 1;
     this.draw();
     document.querySelector('#mapHint').innerHTML = glyphDevice() === 'touch'
-      ? '<span>Drag to pan</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
-      : `<span>${glyph('move')} pan</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
+      ? '<span>Drag to pan · tap a place to travel</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
+      : `<span>${glyph('look')} pan</span><span>${glyph('ok')} travel</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
   }
   // called each frame while the map is open (pause loop)
   update(dt) {
     const inp = this.g.input;
-    const m = inp.move, sp = 90 / this.zoom * dt;
+    // the right stick pans (the left stick and D-pad pick a place to travel to)
+    // (look is a per-frame camera turn, about 2.5 × dt at full tilt: turn it back into a stick position)
+    // (the game clock is stopped in the pause menu, so use the input's own frame time)
+    const rdt = inp.lastDt || dt, k = rdt > 0 ? 1 / (2.5 * rdt) : 0, cl = (v) => Math.max(-1, Math.min(1, v * k));
+    const m = { x: cl(inp.look.x), y: cl(inp.look.y) }, sp = 90 / this.zoom * rdt;
+    if (Math.abs(m.x) < 0.15) m.x = 0; if (Math.abs(m.y) < 0.15) m.y = 0;
     if (m.x || m.y) { this.cx += m.x * sp; this.cz += m.y * sp; this.clampView(); this.draw(); }
     const zin = inp.take('formNext', 0) || inp.take('rotR', 0), zout = inp.take('formPrev', 0) || inp.take('rotL', 0);
     if (zin || zout) this.setZoom(zin);
@@ -14149,6 +14169,18 @@ const PLACES = [
   { id: 'plaza', name: 'The Plaza', line: 'Clanky, the fountain and Nana\'s bench.', zone: box(-44, 16, -30, 36) },
 ];
 const BONUS = 100;
+// where fast travel puts Kip in each place: open, flat ground, checked by qa/bots/travel.txt (y is the
+// ground; the last number is the way he faces)
+const GO = {
+  rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
+  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
+  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [19, 0.05, 0, Math.PI / 2],
+  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
+  deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
+  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
+  rustave: [-113.5, 0.05, -17, 0], plaza: [-14, 0.05, 3, Math.PI / 2],
+};
+for (const q of PLACES) q.go = GO[q.id];
 
 class Places {
   constructor(game) {
@@ -14164,6 +14196,40 @@ class Places {
     for (const q of PLACES) { const z = q.zone; if (p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1 && p.y >= z.y0 && p.y <= z.y1) return q; }
     return null;
   }
+  // ---- fast travel, from the City Map: to any place Kip has found (or any place at all, with the
+  // playtest setting on). Not mid-scene, mid-conversation or while a timed run, session or fight is on.
+  travelBlock() {
+    const g = this.g;
+    if (g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building) return 'Not during a scene';
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) return 'Finish the run you\'re on first';
+    if (g.boss && g.boss.phase !== 'dormant' && g.boss.phase !== 'gone') return 'Not while Grimlamp is up';
+    return '';
+  }
+  travelTargets() { const all = !!this.g.settings?.travelAll; return PLACES.filter((q) => all || this.s.found[q.id]); }
+  renderTravel() {
+    const el = document.getElementById('travelList'); if (!el) return;
+    const block = this.travelBlock(), list = this.travelTargets(), here = this.at(this.g.player.pos);
+    const sorted = [...list].sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, '')));
+    el.innerHTML = block ? `<p class="tnote">${block}</p>`
+      : (sorted.length ? sorted.map((q) => `<button class="go${q === here ? ' here' : ''}" data-go="${q.id}">${q.name}${q === here ? ' <small>you are here</small>' : ''}</button>`).join('')
+        : '<p class="tnote">Ride into a place to add it here.</p>');
+    const n = document.getElementById('travelCount'); if (n) n.textContent = `${this.found}/${this.total}`;
+  }
+  travel(id) {
+    const g = this.g, q = PLACES.find((p) => p.id === id); if (!q || this.travelBlock()) return false;
+    const P = g.player, [x, y, z, yaw] = q.go;
+    g.pause(false);
+    if (P.state === 'grind' || P.state === 'manual' || P.state === 'lip' || P.state === 'wallride') P.state = 'air';
+    g.combo.reset?.();
+    P.pos.set(x, y + 0.02, z); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air'; P.vertAir = false; P.transferring = false; P.launchCol = null;
+    P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
+    const M = g.moxie; P.carrying = false; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
+    g.camRig.snap(P);
+    this.cur = null; this.last[q.id] = -99; // say where we are
+    g.hud?.toast(`${q.name}`);
+    return true;
+  }
+
   // quiet while a scene, a dialogue, the opening or Nana's tour has the screen
   busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building; }
 
@@ -15901,7 +15967,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false, ctrls: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false, ctrls: true, travelAll: false }, readSettings());
     // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
     if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
@@ -16321,6 +16387,8 @@ class Game {
         else document.documentElement.requestFullscreen?.().catch(() => this.hud.toast('Fullscreen was refused — use the browser\'s own fullscreen (F11)'));
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
+    const ta = $('#setTravelAll'); ta.checked = !!this.settings.travelAll; ta.addEventListener('change', () => { this.settings.travelAll = ta.checked; this.applySettings(); });
+    $('#travelList').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) this.places.travel(b.dataset.go); });
     const sc = $('#setCtrls'); sc.checked = this.settings.ctrls !== false; sc.addEventListener('change', () => { this.settings.ctrls = sc.checked; this.applySettings(); });
     const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
     const spd = $('#setSpeed'); spd.value = String(this.settings.speed); spd.addEventListener('change', () => { this.settings.speed = +spd.value; this.applySettings(); });
@@ -16376,7 +16444,7 @@ class Game {
     if (name === 'tricks') this.tricks.render();
     if (name === 'runs') this.runs.render();
     if (name === 'deliver') this.deliveries.render();
-    if (name === 'map') requestAnimationFrame(() => this.map.open());
+    if (name === 'map') { this.places.renderTravel(); requestAnimationFrame(() => this.map.open()); }
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();
     $('#sub-' + name).scrollTop = 0;

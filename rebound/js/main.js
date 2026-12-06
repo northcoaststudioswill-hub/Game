@@ -67,7 +67,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false, ctrls: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false, ctrls: true, travelAll: false }, readSettings());
     // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
     if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
@@ -487,6 +487,8 @@ class Game {
         else document.documentElement.requestFullscreen?.().catch(() => this.hud.toast('Fullscreen was refused — use the browser\'s own fullscreen (F11)'));
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
+    const ta = $('#setTravelAll'); ta.checked = !!this.settings.travelAll; ta.addEventListener('change', () => { this.settings.travelAll = ta.checked; this.applySettings(); });
+    $('#travelList').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) this.places.travel(b.dataset.go); });
     const sc = $('#setCtrls'); sc.checked = this.settings.ctrls !== false; sc.addEventListener('change', () => { this.settings.ctrls = sc.checked; this.applySettings(); });
     const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
     const spd = $('#setSpeed'); spd.value = String(this.settings.speed); spd.addEventListener('change', () => { this.settings.speed = +spd.value; this.applySettings(); });
@@ -542,7 +544,7 @@ class Game {
     if (name === 'tricks') this.tricks.render();
     if (name === 'runs') this.runs.render();
     if (name === 'deliver') this.deliveries.render();
-    if (name === 'map') requestAnimationFrame(() => this.map.open());
+    if (name === 'map') { this.places.renderTravel(); requestAnimationFrame(() => this.map.open()); }
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();
     $('#sub-' + name).scrollTop = 0;

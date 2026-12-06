@@ -29,6 +29,18 @@ export const PLACES = [
   { id: 'plaza', name: 'The Plaza', line: 'Clanky, the fountain and Nana\'s bench.', zone: box(-44, 16, -30, 36) },
 ];
 const BONUS = 100;
+// where fast travel puts Kip in each place: open, flat ground, checked by qa/bots/travel.txt (y is the
+// ground; the last number is the way he faces)
+const GO = {
+  rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
+  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
+  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [19, 0.05, 0, Math.PI / 2],
+  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
+  deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
+  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
+  rustave: [-113.5, 0.05, -17, 0], plaza: [-14, 0.05, 3, Math.PI / 2],
+};
+for (const q of PLACES) q.go = GO[q.id];
 
 export class Places {
   constructor(game) {
@@ -44,6 +56,40 @@ export class Places {
     for (const q of PLACES) { const z = q.zone; if (p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1 && p.y >= z.y0 && p.y <= z.y1) return q; }
     return null;
   }
+  // ---- fast travel, from the City Map: to any place Kip has found (or any place at all, with the
+  // playtest setting on). Not mid-scene, mid-conversation or while a timed run, session or fight is on.
+  travelBlock() {
+    const g = this.g;
+    if (g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building) return 'Not during a scene';
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) return 'Finish the run you\'re on first';
+    if (g.boss && g.boss.phase !== 'dormant' && g.boss.phase !== 'gone') return 'Not while Grimlamp is up';
+    return '';
+  }
+  travelTargets() { const all = !!this.g.settings?.travelAll; return PLACES.filter((q) => all || this.s.found[q.id]); }
+  renderTravel() {
+    const el = document.getElementById('travelList'); if (!el) return;
+    const block = this.travelBlock(), list = this.travelTargets(), here = this.at(this.g.player.pos);
+    const sorted = [...list].sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, '')));
+    el.innerHTML = block ? `<p class="tnote">${block}</p>`
+      : (sorted.length ? sorted.map((q) => `<button class="go${q === here ? ' here' : ''}" data-go="${q.id}">${q.name}${q === here ? ' <small>you are here</small>' : ''}</button>`).join('')
+        : '<p class="tnote">Ride into a place to add it here.</p>');
+    const n = document.getElementById('travelCount'); if (n) n.textContent = `${this.found}/${this.total}`;
+  }
+  travel(id) {
+    const g = this.g, q = PLACES.find((p) => p.id === id); if (!q || this.travelBlock()) return false;
+    const P = g.player, [x, y, z, yaw] = q.go;
+    g.pause(false);
+    if (P.state === 'grind' || P.state === 'manual' || P.state === 'lip' || P.state === 'wallride') P.state = 'air';
+    g.combo.reset?.();
+    P.pos.set(x, y + 0.02, z); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air'; P.vertAir = false; P.transferring = false; P.launchCol = null;
+    P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
+    const M = g.moxie; P.carrying = false; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
+    g.camRig.snap(P);
+    this.cur = null; this.last[q.id] = -99; // say where we are
+    g.hud?.toast(`${q.name}`);
+    return true;
+  }
+
   // quiet while a scene, a dialogue, the opening or Nana's tour has the screen
   busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building; }
 

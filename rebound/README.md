@@ -39,6 +39,10 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: fast travel, for playing through everything** (`js/places.js`, `js/map.js`). The City Map has a
+  Travel list beside it with every place Kip has found; pick one and he's there, checkpoint and all. A
+  playtest setting lists all 22 from the start. The map pans with the right stick now, so the left stick and
+  D-pad pick from the list. See "Seeing everything in one sitting" in the playtest guide.
 - **New: the feel, closer to the Underground games** (`js/player.js`, RESEARCH.md "Fourth pass"). Rules and
   numbers from fan reconstructions of the series' source, read for the rules only. Ramps carry you further
   (they pull half as hard as the air), so cruise speed reaches the pool's coping. Landings are graded:
@@ -466,7 +470,8 @@ there are no asset files.
 
 **A first session (about 20–30 minutes)**
 1. The intro (A moves on, Start skips it), then The Opening Line from Kip's roof to the plaza (stick or RT
-   to push, hold and let go of A to ollie, Y to grind). Moe calls you over: talk to him (B) and clear the Doorbell Heist fight; Rubber unlocks.
+   to push, hold and let go of A to ollie, Y to grind). Nana Rivet shows you round the plaza and gives you
+   three small jobs (the First Day). Then Moe calls you over: talk to him (B) and clear the Doorbell Heist fight; Rubber unlocks.
 2. Board around the plaza and the canal: ollies (hold A, let go), flips (X + stick), grabs (B + stick),
    grinds (Y near a rail), manuals (flick the stick up-down, or LT), spins (LB/RB), quarter-pipe air in the
    canal and on the Roof Park, reverts (RT on landing).
@@ -482,6 +487,34 @@ there are no asset files.
    Any time: The Big Half (east of the construction site): hold RT on the flat bottom and keep landing clean
    to pump higher; LT at the top of a wall for a lip trick.
 5. Pause → **Replay & photo** after a good line.
+
+**Seeing everything in one sitting: fast travel**
+Pause → **City Map**. The Travel list beside the map holds every place you've found: pick one with the
+D-pad or left stick and press A, and Kip is there (the right stick pans the map now). It's refused mid-run,
+mid-scene or during the Grimlamp fight. To jump anywhere from the start, turn on **Settings → "Playtest:
+travel to every place from the City Map, found or not"**. Each place and what's there to try:
+
+| Travel to | What to try |
+| --- | --- |
+| The Plaza | Nana, Moe, the fountain photo tripod, stalls, ledges, the manual pad |
+| The Skatepark | Dot's Letter Hunt, the funbox, Funbox to Deck (needs a sprint) |
+| Shop Row, The Dry Canal | Quarter pipes, the canal gaps, Cal's Canal Session, the bridge tripod |
+| The Old Reservoir | Pound the grate on the canal's outflow pipe (Heavy) to open it first; the spillway loop |
+| Warehouse Row, Rooftop Run | Sticky climbs, the hook gantry, Vex's Gap Run on the roofs, Top of the World |
+| The Galleria | The puzzle, Penny's clinic |
+| Chip's Tower | The Construction Tower story beat (Heavy) |
+| LUX Lightworks | Flicker, Crystal and the beam puzzle |
+| The Big Half | Pump with RT, lip tricks with LT, Bramble's Lip Service |
+| The Deep End | The pool: carve, vert air, RT off the spine (Spine Transfer) or out of the wall (Transfer), RT from the deck (Acid Drop); the diving board |
+| Rivet Road Flyover | Grout's DIY (three pours), the Overpass Gap, the Overpass and Under the Bridge spots |
+| The Spoke & Spatula, The Dim Lot, Billboard Row | A cement bag on the diner roof; the top billboard (a hidden spot) |
+| The Junkyard, The Docks | Clank territory; the container line and the moving crane, Gully's Gate Run, Pinch |
+| The Rail Yard | The boxcar photo tripod on its roof; Engine No. 9's cab roof (a hidden spot) |
+| The Playground | The toolbox: build your own park |
+| Starlite Drive-In, Rust Avenue | The top of the drive-in screen (a hidden spot); the scrap van to skitch on Rust Ave |
+
+Also any time, from the pause menu: Two-Minute Runs, Rush Deliveries, City Goals (gaps, spots, letters,
+photos, tags, places, the DIY), the Trick Book and Replay & photo.
 
 **What we most want to hear**
 - Does skating feel good on the sticks: steering, ollie timing, grind lock-on, manual balance?
@@ -505,6 +538,7 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Flip trick · spin attack · switch grind | X | TRICK |
 | Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | B | GRAB |
 | Grind · wallride · slide · ground pound · rubber dive | Y | GRIND |
+| Fast travel (Pause → City Map: pick a place, A) | Left stick / D-pad, A · right stick pans the map | tap a place |
 | Revert (right after a quarter-pipe landing) | RT | — |
 | Transfer (just after leaving a quarter pipe) · Acid Drop (in the air over a ramp dropping away) | RT | PUSH |
 | Manual: flick the stick up then down (down then up = nose manual), or LT; LT again steps off | Stick flick · LT | MANUAL |
@@ -891,7 +925,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `firstday.js` | The First Day: Nana calls Kip over after the Opening Line, a voiced camera tour of the city, then grind the fountain rim, read Clanky's plaque and follow a bolt trail to Moe |
 | `plaza.js` | The plaza's furniture: market stalls, planters, a granite ledge, a manual pad, picnic tables, benches, a food cart and a phone booth; each piece only goes down on clear ground and is noted for streets.txt |
 | `townsfolk.js` | Townsfolk: 35 instanced people walking routes and standing at spots; they watch Kip, hop aside and cheer big combos; distance-culled |
-| `places.js` | Places: 22 named zones, the title card on first arrival (name only on later visits), counted, saved |
+| `places.js` | Places: 22 named zones, the title card on first arrival (name only on later visits), counted, saved; fast travel to them from the City Map |
 | `diy.js` | Grout's DIY: three pours east of the flyover (each its own hidden meshes, colliders and rails until poured), Grout, the mixer, the cement bags, the three asks and their scenes, saved |
 | `photos.js` | Photo shoots: Pinch's three tripods, the 40-second shoot with its pink frame, the shot rendered from the tripod's camera into a small JPEG (polaroid, album, saved) |
 | `tags.js` | Tags: ten chalk outlines on walls; a trick in front of one sprays Kip's tag there (canvas decal, bolts, combo), saved |
@@ -1073,6 +1107,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/townsfolk.txt` | Townsfolk and the plaza furniture: 35 people, no route or spot through anything solid; walkers walk; heads turn; riding at someone makes them hop aside and drift back; a big combo makes people nearby cheer (nobody when nobody's near); stall counter, planter, granite ledge, manual pad, picnic table and bench grind; the phone booth's roof holds; 5 instanced meshes, culled with distance |
 | `bots/places.txt` | Places: every zone resolves to its own place; riding in shows the card with its line; straight back shows nothing, later just the name; quiet during a dialogue and the Opening Line; all of them pay the bonus; saves, City Goals, Records |
 | `bots/transfers.txt` | The feel, with the pad: RT off the Deep End spine lands in the far face as a Spine Transfer, without RT it's plain air; without RT the vert lock brings Kip back into the pool wall, with RT he lands on the deck as a Transfer; RT over the pool wall from the deck is an Acid Drop, still rolling; cruise speed reaches the 3.2 m wall's coping; square, 30°, 55° and 80° landings give Perfect, Clean, Sloppy (slower, combo kept) and a bail; HYPE lights up, burns for 25 s, specials while lit are free, a bail puts it out; a 0.37 s charge is a full ollie; the grind clock is harder on the same rail and starts at zero in a new combo | 17 checks pass. Found from it: the spine's two halves had solid backs and stopped Kip dead on top; a flat-ground ollie could count as leaving a ramp from a stale ramp; and the pool bot found Kip drifting over the corners onto the deck and an ollie off the spine flying the whole pool, because air drift added speed. |
+| `bots/travel.txt` | Fast travel with the pad: a fresh game lists only the place Kip is in; places found by riding there are added; the right stick pans the map while the list keeps the focus; D-pad to The Deep End and A puts Kip there with play resumed and the checkpoint moved; the playtest setting lists all 22; all 22 arrival points land Kip on open ground in the right place, and he stays put; mid-run the list says to finish first and travel is refused | 7 checks pass. Found from it: the first Skatepark point was on a 0.7 m raised surface, and the map's right-stick pan read the camera's per-frame turn (and the stopped pause clock), so it barely moved. |
 | `bots/diy.txt` | Grout's DIY with the pad: before any pour the pieces are chalk (nothing solid); Y talks to Grout; the three bags sit on real surfaces and the objective points at them; pour 1 makes the quarter and pole jam solid and grindable and Kip rides up it; pour 2 needs 2,500 at the DIY (not less, not elsewhere); pour 3 comes with the Overpass Gap only; saves, City Goals, Records |
 | `bots/photos.txt` | Photo shoots with the pad: the tripods stand on the ground; walking up shows the prompt and Y starts the shoot; a kickflip in the frame over the fountain, off the canal bridge and over the boxcars fires the shutter and a real JPEG comes out (polaroid, bolts once); a retake pays nothing; the film runs out; no trick, no click; album, Records, saves |
 | `bots/tags.txt` | Tags with the pad: a ray proves each outline sits on a wall; no combo, no tag; a kickflip in front of each of the ten sprays it (bolts, all-ten bonus); the far side of a wall doesn't count; City Goals, Records, saves |

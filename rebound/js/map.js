@@ -85,13 +85,18 @@ export class CityMap {
     this.cx = p.x; this.cz = p.z; this.zoom = 1;
     this.draw();
     document.querySelector('#mapHint').innerHTML = glyphDevice() === 'touch'
-      ? '<span>Drag to pan</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
-      : `<span>${glyph('move')} pan</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
+      ? '<span>Drag to pan · tap a place to travel</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
+      : `<span>${glyph('look')} pan</span><span>${glyph('ok')} travel</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
   }
   // called each frame while the map is open (pause loop)
   update(dt) {
     const inp = this.g.input;
-    const m = inp.move, sp = 90 / this.zoom * dt;
+    // the right stick pans (the left stick and D-pad pick a place to travel to)
+    // (look is a per-frame camera turn, about 2.5 × dt at full tilt: turn it back into a stick position)
+    // (the game clock is stopped in the pause menu, so use the input's own frame time)
+    const rdt = inp.lastDt || dt, k = rdt > 0 ? 1 / (2.5 * rdt) : 0, cl = (v) => Math.max(-1, Math.min(1, v * k));
+    const m = { x: cl(inp.look.x), y: cl(inp.look.y) }, sp = 90 / this.zoom * rdt;
+    if (Math.abs(m.x) < 0.15) m.x = 0; if (Math.abs(m.y) < 0.15) m.y = 0;
     if (m.x || m.y) { this.cx += m.x * sp; this.cz += m.y * sp; this.clampView(); this.draw(); }
     const zin = inp.take('formNext', 0) || inp.take('rotR', 0), zout = inp.take('formPrev', 0) || inp.take('rotL', 0);
     if (zin || zout) this.setZoom(zin);
