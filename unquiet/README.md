@@ -72,6 +72,9 @@ The gear case holds the Static's old lampbearer kit. Buy with glints; refit each
 - **Poise:** Bellwardens shrug off light hits, but heavy blows wear down their poise; when it breaks, they stagger and can be punished.
 - **Deaths:** thrown back by heavy blows, turned half round by doubles, or folding at the knees.
 - **Waking:** as a Stilled is hurt, its porcelain glaze draws back and the white warms toward skin, so you can read how close it is to being woken.
+- **Waking instead of breaking:** a Stilled, Glazer or Penitent below a quarter of its glaze and stunned (by a Flare, stagger or knockdown) gets a warm ring on the floor. Strike beside it and Ode lowers the torch and puts a bare hand to the glaze: it kneels, looks up, and goes home as light. Waking heals 6 and doubles the glints.
+- **Penitents cling:** half the time a Penitent's lunge lands, it hangs off Ode's back, slowing them and bleeding a little HP. Strike or dash three times to shake it off (it's thrown flat), or Flare to burn it off.
+- **Orsolo:** he has poise too ("ORSOLO STAGGERS"). At half health Hollis takes him: he's lifted by violet strings from the wrists and the neck, moves on the count from then on, and Hollis reels Ode in on a string of their own ("Come here, little light.") straight into his hum. Dash or Flare to tear free.
 - **Afterimages:** finishers, deflects, Blazes and tearing free of Hollis freeze Ode's two echoes in the pose for a moment. Big moments (a knockdown, a Shatter, poise breaking, the Comet) briefly pull the camera in.
 - **Ode's own moves:** each weapon has its own body motion: the antlers rake with both hands and gore head-down, and the Bellbreaker sweeps with the hips and hops into its smash. The Comet is a real leap, the Flare lifts the torch overhead, calling Vesper throws a hand at the sky. Below a third of HP, Ode hunches and the stride shortens.
 

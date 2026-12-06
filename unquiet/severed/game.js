@@ -351,7 +351,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -734,8 +734,8 @@ function newRun() {
   if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
-  ents.forEach(e => { dropTm(e); removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
-  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearMeet(); if (pl) { pl.pull = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
+  ents.forEach(e => { dropTm(e); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
+  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
@@ -1089,6 +1089,8 @@ const HINTS = {
   glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
   penitent: ['Penitents', () => `Thin, fast Stilled that crouch, then throw themselves at you. When one crouches, dash (${gl('dash')}) sideways.`],
   vesper: ['Vesper', () => `The dragon gauge is full. Call Vesper with ${gl('call')}: it fights beside you for a while, then flies home.`],
+  cling: ['A Penitent holds on', () => `It's on your back and it won't let go. Strike or dash (${gl('dash')}) three times to shake it off, or Flare to burn it off.`],
+  wake: ['Wake them', () => `A warm ring means a Stilled is nearly woken and stunned. Strike next to it and Ode reaches out instead of breaking it: it wakes, goes home, and leaves more glints.`],
   pull: ['The hold', () => `Hollis is pulling you back. Dash (${gl('dash')}) to tear free. A Flare (${gl('noise')}) loosens the hold for a while.`],
   meet: ['Someone from camp', () => 'One of the Static came in after you. Walk up to them: they have a story, and a gift of their own.'],
   unbroken: ['Unbroken mode', () => 'If Halcyon is too much right now, Unbroken mode in Settings makes you sturdier every time you fall. Turn it off any time.']
@@ -1111,6 +1113,7 @@ const LORE = [
   { id: 'lo_hands', n: 'Porcelain hands', s: 'the Stillness', t: 'The Stillness starts at the fingers. The glaze comes off by the fire, but it leaves lines, and the lines don\'t fade. Pell\'s wire slows it. That\'s the theory.', tip: 'Wire for your hands at Pell\'s bench means more of you comes back each time.' },
   { id: 'lo_salt', n: 'The Saltreach', s: 'outside the wall', t: 'The river farms went to salt the year of the Hush. Nothing grows out here, so nothing out here has been tuned. Kesh lives in the salt. So, sometimes, does a dragon.', tip: 'Scrap from inside builds things at camp that stay. Pin it on the board.' },
   { id: 'lo_tower', n: 'The signal tower', s: 'the Static\'s lamp', t: 'Every night the Static light a lamp on the roof of the old signal tower, so anyone still awake inside knows which way is out. The Cantors have never found who lights it.', tip: 'The radio at camp picks up the night out there.' },
+  { id: 'lo_wake', n: 'Woken', s: 'what a hand on the glaze does', t: 'Lampbearers used to say the Stillness is only a glaze, and glaze is thin. Most people they reached never remembered them. They went home, and lit a lamp, and didn\'t know why.', tip: 'A warm ring under a stunned, nearly woken Stilled: strike beside it to wake it instead.' },
   { id: 'lo_glint', n: 'Glints', s: 'what a woken Stilled lets go', t: 'The Stillness doesn\'t take the light out of a person. It folds it up small and glazes over it. When the glaze breaks, the light comes loose as a glint and goes looking for the nearest lamp. That\'s you.', tip: 'Glints come home even if you fall. Pell, Sable and the gear case take them.' },
   { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' },
   { id: 'lo_hold', n: 'The hold', s: 'Hollis', t: 'The deeper Ode goes, the closer Hollis gets. The wires under the skin tighten, the porcelain climbs, and the voice says stay. That is how it took Ode the first time.', tip: 'When the wires pull you back, dash to tear free. A Flare loosens the hold.' },
@@ -1119,7 +1122,7 @@ const LORE = [
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
 function lore(id) { if (save.hints.includes(id) || hintQ.includes(id)) return; jUnlock(id); save.hints.push(id); store(); if (O.hints) hintQ.push(id); }
-const HINT_J = { moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', penitent: 'penitent', vesper: 'vesper', pull: 'hold' };
+const HINT_J = { wake: 'm_wake', cling: 'penitent', moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', penitent: 'penitent', vesper: 'vesper', pull: 'hold' };
 let hintQ = [], hintT = 0;
 function hint(id, force) {
   if (HINT_J[id]) jUnlock(HINT_J[id]);
@@ -1160,6 +1163,8 @@ const JOURNAL = [
   { id: 'lunge', g: 'Moves', n: 'Dash strike', s: 'every weapon', t: 'Strike straight out of a dash and Ode lunges, low, with everything behind the blow.', tip: 'Dash in, strike at once. It hits harder than anything but a finisher.' },
   { id: 'm_deflect', g: 'Moves', n: 'Turning it back', s: 'every weapon', t: 'Light doesn\'t carry hush. Swat a shot out of the air just before it hits and it flies back at the nearest foe, harder than it came.', tip: 'Strike moth spit, ear shots and glaze lobs. Mirror Plate makes it hurt.' },
   { id: 'm_double', g: 'Moves', n: 'Double dash', s: 'two charges', t: 'Ode can dash twice before the dashes need to recharge. Sable taught them: never stop at one.', tip: 'Dash, dash again, and you\'re out of almost anything.' },
+  { id: 'm_wake', g: 'Moves', n: 'Waking', s: 'reaching instead of breaking', t: 'Every Stilled was somebody. Crack the glaze far enough, knock them senseless, and a bare hand on the porcelain is enough. They kneel, look up, and go home.', tip: 'Below a quarter of their glaze and stunned (Flare, a stagger, a knockdown), a warm ring shows. Strike beside it. Waking heals 6 and doubles the glints.' },
+  { id: 'hollis_strings', g: 'Foes', n: 'Hollis\'s strings', s: 'Orsolo, second half', t: 'Half way down, Orsolo stops fighting his own fight. Hollis lifts him by the wrists and the back of the neck and walks him. He moves on the count now, and Hollis reels you in to meet his hum.', tip: 'When Orsolo points and the floor goes quiet, Hollis is about to reel you in. Dash or Flare against the string, and be ready for the ring at the end of it.' },
   { id: 'm_comet', g: 'Moves', n: 'The Comet', s: 'a double-dash strike', t: 'Two dashes and a strike: Ode leaps and comes down torch-first, and the floor catches teal fire.', tip: 'Dash twice, then strike at once.' },
   { id: 'vesper', g: 'People', n: 'Vesper', s: 'the dragon', t: 'The dragon that tore Ode out of Hollis\'s hold the first time and carried them over the wall. It lives somewhere out in the salt, and comes back when Ode burns bright enough.', tip: 'Fight to fill the gauge, then call Vesper. It dives on whatever is nearest you.' },
   { id: 'sable', g: 'People', n: 'Sable', s: 'the static · courier', t: 'Sable runs messages in and out of Halcyon through the drains, and has never once been seen. Taught Ode to dash twice. Keeps a satchel of everything worth knowing.', tip: 'Sable\'s post sells upgrades for your feet and your pockets.' },
@@ -1251,6 +1256,8 @@ const MOVES = {
 };
 function attack(aimed) {
   if (pl.shade > 0) return;
+  if (pl.cling) { if (pl.atkCd <= 0) { pl.atkCd = .2; shakeCling(); } return; }
+  if (pl.atkCd <= 0 && pa.dashT <= 0) { const w = wakeTarget(); if (w) { doWake(w); return; } }
   if (pl.atkCd > 0 || pa.dashT > 0) { pl.buf = .15; return; }
   const [mx, mz, mm] = moveInput(); if (mm && !aimed) pl.face = Math.atan2(mx, mz); autoAim();
   pa.yaw = pl.face; pl.loud = 1.2; if (tut && tut.step === 1 && ++tut.hits >= 3) tutNext();
@@ -1394,6 +1401,7 @@ function layerFrame(dt) {
 }
 function clearDiscs() { discs.forEach(d => scene.remove(d.m)); discs = []; if (pa) cymHand(true); }
 function dash() {
+  if (pl.cling) { if (pl.atkCd <= 0) { pl.atkCd = .2; shakeCling(); } return; }
   if (pl.dashCh <= 0 || pa.dashT > 0) return; pl.dashCh--; if (pl.pull) endPull(true);
   if (time - pl.lastDash < .75) { pl.comet = .5; jUnlock('m_double'); } pl.lastDash = time;
   const [mx, mz, mm] = moveInput(); if (mm) pl.face = Math.atan2(mx, mz); pa.yaw = pl.face; pa.dash(); pl.dsT = .42; pl.inv = Math.max(pl.inv, .28); if (tut && tut.step === 2) tutNext();
@@ -1401,7 +1409,7 @@ function dash() {
 }
 function flare(full) {
   if (pl.flareCd > 0) return; pl.flareCd = pl.flareMax * (full ? 1.3 : 1); pl.loud = 2; lore('lo_noise'); if (tut && tut.step === 3) tutNext();
-  const R = (full ? 5.5 : 3.6) * pl.flareR; if (run) run.holdOff = Math.min(.5, (run.holdOff || 0) + (full ? .2 : .1)); if (pl.pull) endPull(true);
+  const R = (full ? 5.5 : 3.6) * pl.flareR; if (run) run.holdOff = Math.min(.5, (run.holdOff || 0) + (full ? .2 : .1)); if (pl.pull) endPull(true); if (pl.cling) throwOff();
   addRing(pa.x, pa.z, .2, 14, R, 0, true); S.flare(); rum(260, .45, .9); addShake(full ? .3 : .14); burst(pa.x, 1, pa.z, full ? 120 : 60, C_YEL, full ? 10 : 7, 4, .7); pa.play('cast', { react: true, speed: full ? 1.6 : 2.2 });
   if (full) { addRing(pa.x, pa.z, .2, 9, R * .7, 0, true); crackFx(pa.x, pa.z, 1.6); impactT = .08; hitstop = .1; stamp('Blaze'); S.slam(); jUnlock('m_full'); }
   for (const e of ents) {
@@ -1505,10 +1513,13 @@ function bodyReact(e, d, big, crit, soft) {
   if (light && big && crit) { a.yaw = from; a.play('knock', { snap: true }); e.stun = Math.max(e.stun, 1.55); e.st = 'rec'; e.stT = 0; if (e.tm) dropTm(e); addShake(.12); punch(a.x, a.z); a.afterimage(.6); return; }
   if (light && big) { a.yaw = from; a.play('stagger', { snap: true }); e.stun = Math.max(e.stun, .7); e.st = 'rec'; e.stT = 0; if (e.tm) dropTm(e); return; }
   if (e.t === 'b') { e.poise = (e.poise ?? 3) - (big ? 1 : .25); if (e.poise <= 0) { e.poise = 3; a.yaw = from; a.play('stagger', { snap: true, speed: .8 }); e.stun = Math.max(e.stun, 1.1); e.st = 'rec'; e.stT = 0; texts.push({ x: a.x, y: 2.9, z: a.z, t: 1, s: 'POISE BROKEN', c: '#e6e0c8', big: true }); S.crack(); addShake(.15); punch(a.x, a.z, .5); return; } }
+  if (e.t === 'k') { e.poise = (e.poise ?? 6) - (big ? 1 : .2); if (e.poise <= 0 && e.st !== 'strung') { e.poise = 6; a.slots = []; a.play('stagger', { snap: true, speed: .75 }); e.stun = Math.max(e.stun, 1.4); if (e.st === 'ring' || e.st === 'reel') { e.st = 'idle'; e.cd = 1.6; } texts.push({ x: a.x, y: 3.1, z: a.z, t: 1.1, s: e.p2done ? 'THE STRINGS SLIP' : 'ORSOLO STAGGERS', c: '#e6e0c8', big: true }); S.crack(); addShake(.2); punch(a.x, a.z, .6); return; } }
   if (e.t !== 'k' || !a.busy()) flinch();
 }
 // waking: the glaze on a Stilled thins as it's hurt, and the person underneath starts to show through
+function wakeMark(e) { if (!e.wm) { e.wm = flat(ringGeo, basic(0xffcf8a, .0, true), e.a.x, e.a.z, .7); } const on = wakeable(e) && state === 'play'; if (on) hint('wake'); e.wm.material.opacity += ((on ? .85 : 0) - e.wm.material.opacity) * .2; e.wm.position.set(e.a.x, .04, e.a.z); e.wm.scale.setScalar(.7 + Math.sin(time * 5) * .06); if (e.dying && e.wm) { scene.remove(e.wm); e.wm = null; } }
 function wakeFrame(e) {
+  if ('fgr'.includes(e.t)) wakeMark(e);
   const a = e.a; if (!a.fm || e.t === 'v' || e.t === 'k') return; const k = Math.max(0, e.hp / e.maxhp), w = 1 - k;
   a.wakeK = .2 + .8 * k; // the porcelain draws back toward the hands and throat
   for (const f of a.fm) { if (!f.orig) f.orig = f.base.clone(); f.base.setRGB(f.orig.r * (1 + .32 * w), f.orig.g * (1 + .06 * w), f.orig.b * (1 - .34 * w)); } // and the white warms toward skin
@@ -1516,6 +1527,22 @@ function wakeFrame(e) {
 // a camera punch: for a big moment the view leans in toward where it happened, then settles back out
 const camPunch = { t: 0, x: 0, z: 0 };
 function punch(x, z, t = .45) { camPunch.t = Math.max(camPunch.t, t); camPunch.x = x; camPunch.z = z; }
+// waking: a Stilled that is nearly woken (a quarter of its glaze left) and knocked senseless can be reached instead of broken.
+// Strike next to it and Ode puts a hand to the glaze. It kneels, the white goes out of it, and it goes home.
+const wakeable = e => 'fgr'.includes(e.t) && !e.dying && !e.waking && e.st !== 'cling' && e.hp <= e.maxhp * .25 && e.stun > 0;
+function wakeTarget() { let b = null, bd = 1.9; for (const e of ents) { if (!wakeable(e)) continue; const d = dist(pa, e.a); if (d < bd) { bd = d; b = e; } } return b; }
+function doWake(e) {
+  pl.atkCd = 1.05; pl.atkT = .9; pl.combo = 0; pl.comboT = 0; pa.yaw = pl.face = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); pl.inv = Math.max(pl.inv, 1);
+  e.waking = true; e.stun = Math.max(e.stun, 2); e.a.yaw = Math.atan2(pa.x - e.a.x, pa.z - e.a.z);
+  pa.play('reach', { snap: true, onHit: () => finishWake(e) }); A.tone(330, .9, 'sine', .05, 110); punch(e.a.x, e.a.z, .9);
+}
+function finishWake(e) {
+  if (e.dying || !ents.includes(e)) return; const a = e.a;
+  e.dying = 2.4; e.woke = 1; e.hp = 0; run.kills++; run.woken = (run.woken || 0) + 1; save.woken = (save.woken || 0) + 1;
+  a.slots = []; a.play('kneel', { snap: true }); a.wakeK = 0; dropOrbs(a.x, a.z, ED[e.t].ember * 2 + 2);
+  pl.hp = Math.min(pl.maxhp, pl.hp + 6); texts.push({ x: a.x, y: 2.6, z: a.z, t: 1.6, s: 'WOKEN', c: '#ffd9a0', big: true }); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: 1, s: '+6', c: '#ff9a7a' });
+  burst(a.x, 1, a.z, 40, [1, .85, .6], 1.6, 2.2, 1.2); S.reward('gift'); pa.afterimage(.6); lore('lo_wake'); jUnlock('m_wake'); chain(2);
+}
 function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.held > 0) d *= 1.5;
   const crit = pl.critNow || Math.random() < pl.crit; if (crit) d *= 2;
@@ -1773,10 +1800,30 @@ function penitentAI(e, dt, d, ax, az) {
   const a = e.a; let vx = 0, vz = 0;
   if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
   else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 12); e.ldx = ax; e.ldz = az; a.seize = Math.min(.7, a.seize + dt * 3); if (e.stT <= 0) { e.st = 'lunge'; e.stT = .36; e.hitP = 0; a.play('chop', { speed: 1.5 }); } }
-  else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); } }
+  else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; if (!pl.cling && pl.inv <= 0 && pa.dashT <= 0 && Math.random() < .5) startCling(e); else hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); } }
+  else if (e.st === 'cling') { e.clT += dt; e.clAll += dt; if (e.clT > .8) { e.clT = 0; hurtPlayer(4, 'a Penitent', true); a.seize = .9; } if (e.clAll > 6) throwOff(true); return [0, 0]; }
   else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
   if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
   return [vx, vz];
+}
+// a Penitent that reaches Ode sometimes doesn't let go: it hangs off their back, heavy, whispering. Strike or dash
+// three times to shake it, or Flare to burn it off. It slows Ode and bleeds a little HP while it holds on.
+function startCling(e) {
+  pl.cling = e; pl.shake = 0; e.st = 'cling'; e.clT = 0; e.clAll = 0; e.a.slots = []; e.a.play('cling', { snap: true });
+  texts.push({ x: pa.x, y: 2.8, z: pa.z, t: 1.4, s: '"Stay. Stay with us."', c: '#c9a8ff', big: false }); S.windup('f', .3); rum(200, .5, .3); addShake(.1); hint('cling');
+}
+function clingFix() { // keep the Penitent on Ode's back, whatever the crowd does
+  const e = pl && pl.cling; if (!e) return; if (e.dying || !ents.includes(e) || e.st !== 'cling') { pl.cling = null; return; }
+  const a = e.a; a.x = pa.x - Math.sin(pa.yaw) * .38; a.z = pa.z - Math.cos(pa.yaw) * .38; a.yaw = pa.yaw; a.group.position.set(a.x, .12, a.z); a.group.rotation.y = a.yaw;
+}
+function shakeCling() {
+  pl.shake++; pa.play('shrug', { snap: true }); burst(pa.x, 1.2, pa.z, 8, C_INK, 2, 1.5, .4); S.hit(false, false); addShake(.06);
+  texts.push({ x: pa.x, y: 2.5, z: pa.z, t: .6, s: '×'.repeat(pl.shake), c: '#e6e0c8', big: true }); if (pl.shake >= 3) throwOff();
+}
+function throwOff(letGo) {
+  const e = pl.cling; if (!e) return; pl.cling = null; const a = e.a;
+  e.st = 'rec'; e.stT = 1.7; e.cd = 2.5; e.stun = 1.6; a.yaw = pa.yaw; a.slots = []; a.play('knock', { snap: true }); e.kx = -Math.sin(pa.yaw) * 7; e.kz = -Math.cos(pa.yaw) * 7;
+  if (!letGo) { texts.push({ x: a.x, y: 2.6, z: a.z, t: 1, s: 'SHAKEN OFF', c: '#e6e0c8', big: true }); hurtEnemy(e, pl.dmg * .8, 0, 0, false, true); punch(a.x, a.z, .35); pa.afterimage(.35); S.crack(); }
 }
 
 // the camp's people, met inside Halcyon: they wait in a cleared room, talk, and give one of their own gifts
@@ -1929,7 +1976,7 @@ function update(dt) {
   if (pa.dashT <= 0) {
     const [mx, mz, mm] = playing ? moveInput() : [0, 0, 0];
     if (pl.atkT > 0) { pa.vx = pa.vz = 0; pa.yaw = pl.face; }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
     else { pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
@@ -1976,10 +2023,12 @@ function update(dt) {
 
   /* enemies */
   for (const e of ents) updEnemy(e, dt, playing && !(pl.slip > 0) && !(pl.shade > 0));
+  stringsFrame();
   for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
     const a = ents[i].a, b = ents[j].a, dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), m = ents[i].r + ents[j].r;
     if (d < m && d > 0 && !ents[i].dying && !ents[j].dying) { const p = (m - d) / 2; a.x += dx / d * p; a.z += dz / d * p; b.x -= dx / d * p; b.z -= dz / d * p; }
   }
+  clingFix();
   ents = ents.filter(e => { if (e.dying && e.dying <= 0) { dropTm(e); removeActor(e.a); return false; } return true; });
 
   /* shots and rings */
@@ -2057,6 +2106,7 @@ function updEnemy(e, dt, playing) {
   if (e.dying) {
     e.dying -= dt; a.vx = a.vz = 0; a.echoAmt = 1.2;
     if (e.t === 'v') { a.seize = 1; a.sink = (1.3 - e.dying) * 1.4; }
+    else if (e.woke) { a.seize = 0; a.control = 0; a.echoAmt = 0; if (Math.random() < dt * 8) burst(a.x, rnd(.4, 1.4), a.z, 1, [1, .85, .6], .3, 1.2, 1); if (e.dying < .5 && !e.shat) { e.shat = 1; wakeGhost(a.x, a.z, false); burst(a.x, 1, a.z, 50, [1, .88, .65], 1.2, 3, 1.4); A.tone(660, .6, 'sine', .04, 220); } if (e.dying < .45) a.group.visible = Math.random() < e.dying * 2; }
     else {
       // the Stillness takes the whole body to porcelain, then it breaks
       a.seize = e.dying < .5 ? 1 : .25; a.control = 1 + (1.3 - e.dying) * 3; a.sink = Math.max(0, (.45 - e.dying) * 2.2);
@@ -2111,9 +2161,33 @@ function updEnemy(e, dt, playing) {
   collide(a, e.r, false);
   if (a.group && a.group.position) { if (e.t !== 'v') a.group.position.set(a.x, -(a.sink || 0), a.z); }
 }
+// Hollis's strings: violet lines from Orsolo's wrists and the back of his neck up into the dark
+let strings = [];
+const _sv = new THREE.Vector3();
+function makeStrings(e) {
+  clearStrings(); const mat = new THREE.LineBasicMaterial({ color: 0xb27bff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const bn of ['handL', 'handR', 'head']) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), mat); l.frustumCulled = false; scene.add(l); strings.push({ e, bn, l, mat, off: rnd(-1, 1) }); }
+}
+function stringsFrame() {
+  if (!strings.length) return; const e = strings[0].e;
+  if (!ents.includes(e) || e.dying) { for (const s of strings) s.mat.opacity *= .9; if (strings[0].mat.opacity < .02) clearStrings(); return; }
+  for (const s of strings) {
+    e.a.rig.by[s.bn].getWorldPosition(_sv); const P = s.l.geometry.attributes.position;
+    P.setXYZ(0, _sv.x, _sv.y, _sv.z); P.setXYZ(1, _sv.x + s.off * 1.5 + Math.sin(time * .7 + s.off) * .4, 14, _sv.z - 3); P.needsUpdate = true;
+    s.mat.opacity = Math.min(.75, s.mat.opacity + .02) * (e.stun > 0 ? .4 : 1) + Math.sin(time * 9 + s.off * 5) * .05;
+  }
+}
+function clearStrings() { for (const s of strings) scene.remove(s.l); strings = []; }
 function updBoss(e, dt, d, ax, az) {
   const a = e.a, p2 = e.hp < e.maxhp * .5, sp = p2 ? 1.4 : 1; let vx = 0, vz = 0;
   if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } return; }
+  // half way down, Hollis stops letting Orsolo fight his own fight: lifts him by the wrists and the neck and walks him
+  if (!e.p2done && e.hp < e.maxhp * .5 && e.st !== 'tele') {
+    e.p2done = 1; e.st = 'strung'; e.stT = 1.8; e.stun = 0; a.slots = []; a.play('strung', { snap: true }); a.echoAmt = 1.4; makeStrings(e);
+    showBanner('', '"He was tired. I am not."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.25); punch(a.x, a.z, 1.4); jUnlock('hollis_strings');
+  }
+  if (e.st === 'strung') { a.control = Math.min(1, (a.control || 0) + dt); faceTo(a, pa.x, pa.z, dt, 1); if (e.stT <= 0) { e.st = 'idle'; e.cd = .5; } e.moveX = e.moveZ = 0; return; }
+  if (e.p2done) a.control = Math.max(a.control || 0, .9); // jerked about: turns snap, steps land on the count
   if (e.summ === 0 && e.hp < e.maxhp * .55 || e.summ === 1 && e.hp < e.maxhp * .25) {
     e.summ++; for (let i = 0; i < 3 + e.summ; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1, type: i % 2 && e.summ > 1 ? 'v' : 'f', m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); }
     showBanner('', '"Stilled. Carry the loud one back to sleep."'); a.echoAmt = 1;
@@ -2121,7 +2195,7 @@ function updBoss(e, dt, d, ax, az) {
   a.echoAmt = Math.max(0, (a.echoAmt || 0) - dt * .6);
   if (e.st === 'idle') {
     if (d > 3.2) { vx = ax * 2; vz = az * 2; } else if (d < 2) { vx = -ax * 1.6; vz = -az * 1.6; } else faceTo(a, pa.x, pa.z, dt, 3);
-    if (e.cd <= 0) { const pats = ['ring', 'volley', 'tele', 'ring', 'volley']; e.st = pats[e.pat++ % pats.length]; e.stT = e.st === 'ring' ? .8 / sp : e.st === 'tele' ? .5 : 0; e.n = 0; if (e.st === 'ring') { a.play('cast', { speed: .7 / e.stT }); S.windup('k', e.stT); } }
+    if (e.cd <= 0) { const pats = e.p2done ? ['reel', 'volley', 'tele', 'ring', 'reel', 'volley'] : ['ring', 'volley', 'tele', 'ring', 'volley']; e.st = pats[e.pat++ % pats.length]; if (e.st === 'reel') { e.stT = .55; a.play('point', { speed: .5 }); S.windup('b', .55); } e.stT = e.st === 'ring' ? .8 / sp : e.st === 'tele' ? .5 : 0; e.n = 0; if (e.st === 'ring') { a.play('cast', { speed: .7 / e.stT }); S.windup('k', e.stT); } }
   } else if (e.st === 'ring') {
     a.seize = Math.min(.5, a.seize + dt * 2); faceTo(a, pa.x, pa.z, dt, 4);
     if (e.stT <= 0) {
@@ -2133,6 +2207,13 @@ function updBoss(e, dt, d, ax, az) {
     if (e.stT <= 0) {
       const k = p2 ? 14 : 10, off = e.n * .18; for (let i = 0; i < k; i++) fireShot(a.x, a.z, i / k * 6.283 + off, 4, e.dmg * .8, 'Cantor Orsolo');
       a.play('point', { speed: 1.6 }); S.shot(); e.n++; e.stT = .4; if (e.n >= (p2 ? 4 : 3)) { e.st = 'idle'; e.cd = 1.4 / sp; }
+    }
+  } else if (e.st === 'reel') {
+    // Hollis reels Ode in on a string of their own, and Orsolo's hum is waiting at the end of it
+    faceTo(a, pa.x, pa.z, dt, 6); a.seize = Math.min(.6, a.seize + dt * 2);
+    if (e.stT <= 0) {
+      pl.pull = { t: .9, sp: 6.5, dx: -ax, dz: -az }; texts.push({ x: pa.x, y: 2.9, z: pa.z, t: 1.6, s: '"Come here, little light."', c: '#c9a8ff', big: false }); rum(300, .6, .3); addShake(.1); hint('pull');
+      e.st = 'ring'; e.stT = .85; a.play('cast', { speed: .7 / .85 }); S.windup('k', .85);
     }
   } else if (e.st === 'tele') {
     // Orsolo steps out of his body; for a moment only his echo stands there

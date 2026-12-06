@@ -317,6 +317,50 @@ export const CLIPS = {
       [.55, { f: .2 }, 'io']
     ]
   },
+  // Orsolo, when Hollis takes him: lifted by the wrists and the back of the neck, head lolling, then set down wrong
+  strung: {
+    dur: 1.8, keys: [
+      [0, {}],
+      [.35, { uarmL: [-.4, 0, 2.3], uarmR: [-.4, 0, -2.3], farmL: [-.1, 0, 0], farmR: [-.1, 0, 0], handL: [.9, 0, 0], handR: [.9, 0, 0], head: [.9, .2, .35], chest: [-.1, 0, 0], spine1: [-.05, 0, 0], footL: [.6, 0, 0], footR: [.6, 0, 0], py: .16 }, 'out'],
+      [1.2, { uarmL: [-.5, 0, 2.4], uarmR: [-.3, 0, -2.2], farmL: [-.2, 0, 0], handL: [1, 0, 0], handR: [.8, 0, 0], head: [.7, -.5, -.3], chest: [-.05, .2, 0], footL: [.7, 0, 0], footR: [.5, 0, 0], py: .2 }, 'io'],
+      [1.45, { uarmL: [-.2, 0, 1.0], uarmR: [-.2, 0, -1.0], head: [-.4, 0, 0], chest: [-.2, 0, 0], py: -.06 }, 'out'],
+      [1.8, {}, 'io']
+    ]
+  },
+  // a Penitent hanging off Ode's back: arms locked round, head down
+  cling: {
+    dur: 1.0, hold: true, keys: [
+      [0, {}],
+      [.15, { uarmL: [-1.5, 0, -.35], uarmR: [-1.5, 0, .35], farmL: [-1.5, 0, 0], farmR: [-1.5, 0, 0], spine1: [.45, 0, 0], chest: [.2, 0, 0], head: [.6, .3, 0], thighL: [-.5, 0, 0], thighR: [-.3, 0, 0], shinL: [.9, 0, 0], shinR: [.7, 0, 0], py: .1 }, 'out'],
+      [1.0, { uarmL: [-1.55, 0, -.4], uarmR: [-1.55, 0, .4], farmL: [-1.55, 0, 0], farmR: [-1.55, 0, 0], spine1: [.5, 0, 0], chest: [.2, 0, 0], head: [.65, .35, 0], thighL: [-.55, 0, 0], thighR: [-.35, 0, 0], shinL: [.95, 0, 0], shinR: [.75, 0, 0], py: .1 }, 'io']
+    ]
+  },
+  // Ode shrugging something off the back: elbows thrown back, a hard twist
+  shrug: {
+    dur: .36, keys: [
+      [0, {}],
+      [.08, { uarmL: [.9, 0, .5], uarmR: [.9, 0, -.5], farmL: [-1.6, 0, 0], farmR: [-1.6, 0, 0], chest: [-.2, .45, 0], spine1: [.15, 0, 0], head: [.1, .3, 0], py: -.08 }, 'out'],
+      [.18, { uarmL: [.7, 0, .6], uarmR: [.7, 0, -.6], farmL: [-1.4, 0, 0], farmR: [-1.4, 0, 0], chest: [-.15, -.5, 0], spine1: [.2, 0, 0], head: [.1, -.3, 0], py: -.1 }, 'io'],
+      [.36, {}, 'io']
+    ]
+  },
+  // waking someone: Ode lowers the torch and puts a bare hand to the glaze, gently
+  reach: {
+    dur: 1.1, hit: .55, keys: [
+      [0, {}],
+      [.4, { uarmL: [-1.25, 0, .1], farmL: [-.25, 0, 0], handL: [-.5, 0, 0], uarmR: [.1, 0, -.35], farmR: [-.4, 0, 0], spine1: [.3, 0, 0], chest: [.1, 0, 0], head: [.3, 0, 0], thighL: [-.45, 0, 0], shinL: [.6, 0, 0], thighR: [.25, 0, 0], shinR: [.45, 0, 0], py: -.16, f: .12 }, 'io'],
+      [.8, { uarmL: [-1.3, 0, .1], farmL: [-.2, 0, 0], handL: [-.6, 0, 0], uarmR: [.1, 0, -.35], farmR: [-.4, 0, 0], spine1: [.32, 0, 0], chest: [.1, 0, 0], head: [.35, 0, 0], thighL: [-.45, 0, 0], shinL: [.6, 0, 0], thighR: [.25, 0, 0], shinR: [.45, 0, 0], py: -.17, f: .12 }, 'io'],
+      [1.1, { f: .12 }, 'io']
+    ]
+  },
+  // the woken: down on the knees, hands open in front of them, looking up for the first time in years
+  kneel: {
+    dur: 1.4, hold: true, keys: [
+      [0, {}],
+      [.5, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.35, 0, 0], head: [.5, 0, 0], uarmL: [-.5, 0, .15], uarmR: [-.5, 0, -.15], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0], handL: [.5, .8, 0], handR: [.5, -.8, 0], py: -.48 }, 'io'],
+      [1.4, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.05, 0, 0], chest: [-.15, 0, 0], head: [-.5, 0, 0], uarmL: [-.7, 0, .2], uarmR: [-.7, 0, -.2], farmL: [-1.1, 0, 0], farmR: [-1.1, 0, 0], handL: [.6, .9, 0], handR: [.6, -.9, 0], py: -.48 }, 'io']
+    ]
+  },
   // an idle habit of Ode's: checking the wire on the left wrist
   checkWrap: {
     dur: 2.6, keys: [
