@@ -952,7 +952,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   async function holdKey(tip, need = 1.3) {
     const bar = (h) => `${tip.replace('{strike}', ui.keys('{strike}'))} <b>${'▮'.repeat(Math.round(Math.min(need, h) / need * 8))}${'▯'.repeat(8 - Math.round(Math.min(need, h) / need * 8))}</b>`;
     let h = 0; nextHit = false;
-    while (h < need) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm')) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, bar(h), { hint: true, stay: true }); await wait(0.05); }
+    while (h < need) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm') || inpRef?.held('jump')) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, bar(h), { hint: true, stay: true }); await wait(0.05); }
     ui.sub(null);
   }
   // the forge (OURS): while you hold the tongs steady, Brand strikes; each strike brings the hook up a little
@@ -961,7 +961,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     const tip = () => `Hold ${ui.keys('{strike}')} to keep the tongs steady <b>${'▮'.repeat(Math.round(n / N * 8))}${'▯'.repeat(8 - Math.round(n / N * 8))}</b>`;
     while (n < N) {
       check(); ui.sub(null, tip(), { hint: true, stay: true });
-      const held = inpRef?.held('strike') || inpRef?.held('confirm') || nextHit;
+      const held = inpRef?.held('strike') || inpRef?.held('confirm') || inpRef?.held('jump') || nextHit;
       if (!held) { idle += 0.05; if (grip) { grip = false; pose('kael2', 'stand'); } if (idle > 4) { ui.taunt('HOLD THE TONGS.', 1.6); idle = 0; } await wait(0.05); continue; }
       nextHit = false; idle = 0; if (!grip) { grip = true; pose('kael2', 'tongs'); }
       pose('brand', 'hammerUp', 0.32); await wait(0.42);
@@ -1034,7 +1034,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         turn('kael', Math.PI / 2); look('kael', [9.9, 1.6, 1.0]); pose('kael', 'reach');
         ui.sub(null, `Hold ${ui.keys('{strike}')} to cut the relay`, { hint: true, stay: true });
         let h = 0;
-        while (h < 1.3 && !stealth.caught) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm') || nextHit) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, `Hold ${ui.keys('{strike}')} to cut the relay <b>${'▮'.repeat(Math.round(h / 1.3 * 8))}${'▯'.repeat(8 - Math.round(Math.min(1.3, h) / 1.3 * 8))}</b>`, { hint: true, stay: true }); await wait(0.05); }
+        while (h < 1.3 && !stealth.caught) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm') || inpRef?.held('jump') || nextHit) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, `Hold ${ui.keys('{strike}')} to cut the relay <b>${'▮'.repeat(Math.round(h / 1.3 * 8))}${'▯'.repeat(8 - Math.round(Math.min(1.3, h) / 1.3 * 8))}</b>`, { hint: true, stay: true }); await wait(0.05); }
         pose('kael', 'stand'); look('kael', null); ui.sub(null);
         if (stealth.caught) { await caught(); continue; }
         set.relay(false); ui.pop ? ui.pop('RELAY CUT', innerWidth * 0.5, innerHeight * 0.4, 'gold') : 0; await wait(0.5);

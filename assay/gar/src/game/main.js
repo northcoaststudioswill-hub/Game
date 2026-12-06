@@ -486,7 +486,7 @@ G.carryId = (id) => { if (G.run && memory(id) && !G.run.mem.includes(id)) carry(
 function closeBook() { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); }
 function openBook() {
   if (G.mode !== 'hub') return;
-  G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false);
+  G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false); ui.mode = input.mode;   // its buttons wear the face of the device in hand
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
     open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
@@ -875,7 +875,7 @@ const CAMP_SPOTS = [
   { id: 'vstd', at: [7.0, 10.5], label: 'House Violet\'s standard', verb: 'Look', lines: [narrL('House Violet\'s standard. A pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay. They guard it better than they feed themselves.')] },
   { id: 'cache', at: [-8.7, 7.0], label: 'The Assayers\' cache', verb: 'Look', lines: [narrL('Not a tent. The Assayers\' cache: salve, bread, lamp oil, under a white ribbon and a card. "NOT TO BE OPENED BY CADETS. A RESULT MUST BE EARNED."'), narrL('It is forty paces from forty hungry children. Nobody has touched the ribbon. They would sooner starve than be marked down.')] },
   { id: 'wood', at: [8.05, 6.75], label: 'The woodpile', verb: 'Take wood', task: true },
-  { id: 'pump', at: [-5.0, 9.0], label: 'The pump house', verb: 'Work the pump', task: true },
+  { id: 'pump', at: [-5.0, 11.4], label: 'The pump house', verb: 'Work the pump', task: true },
   { id: 'fire', at: [3.3, 8.75], label: 'The fire ring', verb: 'Light it', task: true },
 ];
 const CAMP_SAT = [
@@ -907,6 +907,7 @@ function campBodies() {
 async function talkLines(lines, f) {
   const K = G.kael, W = G.walk || {};
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null);
+  if (W.mark) W.mark.visible = false;
   if (f) {
     K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z); K.place();
     f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place();
@@ -956,6 +957,15 @@ async function campDay(day, A) {
   await talkLines([narrL('I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.'), narrL('Forty of us in one House, and every one of them was sent by somebody.')]);
   walkOn();
 }
+// where the day wants him next: a gold mark over it, as the story's map marked WOOD, PUMP, FIRE
+function walkMark(dt) {
+  const W = G.walk;
+  if (!W.mark) { W.mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: '#e8c25a', transparent: true, opacity: 0.9, depthTest: false })); W.mark.scale.y = 1.6; W.mark.renderOrder = 5; scene.add(W.mark); }
+  const id = !W.wood ? 'wood' : !W.pump ? 'pump' : 'fire', s = W.spots.find(x => x.id === id), K = G.kael;
+  const d = Math.hypot(s.at[0] - K.pos.x, s.at[1] - K.pos.z);
+  W.mark.visible = G.mode === 'fight' && !W.foe && d > 1.6;
+  W.mark.position.set(s.at[0], G.world.ground(s.at[0], s.at[1]) + 2.3 + Math.sin(G.t * 2.4) * 0.12, s.at[1]); W.mark.rotation.y += dt * 1.6;
+}
 // what is near him: the nearest of the people and the things, inside arm's length and a step
 function walkNear() {
   const W = G.walk, K = G.kael; let best = null, bd = 1e9;
@@ -980,8 +990,13 @@ function walkTick(dt, pressed) {
   }
   if (W.busy || G.mode !== 'fight') return;
   const n = walkNear(); W.near = n;
-  ui.hubPrompt(n ? { label: n.label, verb: n.verb } : null, () => walkAct(n));
-  if (n && (pressed.has('strike') || pressed.has('confirm'))) walkAct(n);
+  // one prompt object per thing and device, so the button is drawn once and shows the pad's face when a pad is in hand
+  const key = n ? n.label + '|' + input.mode : '';
+  if (key !== W.pk) { W.pk = key; ui.mode = input.mode; W.prompt = n ? { label: n.label, verb: n.verb } : null; }
+  ui.hubPrompt(W.prompt, () => walkAct(W.near));
+  // X (or E) acts; A (or Enter) acts too, and then it is not also a jump
+  if (n && (pressed.has('strike') || pressed.has('confirm'))) { pressed.delete('jump'); walkAct(n); }
+  walkMark(dt);
 }
 async function walkAct(n) {
   const W = G.walk; if (!n || W.busy) return; W.busy = true;
@@ -1041,16 +1056,19 @@ async function thorneDown() {
 async function pumpScene() {
   const W = G.walk, K = G.kael, cam = G.world.camp, [px, pz] = cam.pumpAt;
   if (!W.wood) { /* the order of the day is the wood first; the pump will wait */ }
-  K.pos.set(-5.08, 0, 9.19); K.facing = Math.atan2(-5.54 - K.pos.x, 8.68 - K.pos.z); K.place(); K.anim.replant();
+  K.pos.set(-5.08, 0, 11.59); K.facing = Math.atan2(-5.54 - K.pos.x, 11.08 - K.pos.z); K.place(); K.anim.replant();
   G.mode = 'cine';
   // square on the door, wide of him: the lintel and the wheel
-  G.cam.cut([[-1.6, 1.9, 8.6], [-6.0, 1.5, 8.5]], [[-2.1, 1.8, 8.45], [-6.0, 1.4, 8.5]], 5);
+  G.cam.cut([[-1.6, 1.9, 11.0], [-6.0, 1.5, 10.9]], [[-2.1, 1.8, 10.85], [-6.0, 1.4, 10.9]], 5);
   await talkLines([narrL('A pump house. Dressed stone, a wheel, a gauge. It is the only thing in this valley built like home.'), narrL('Names are cut into the lintel, a row for every Assay. Hundreds. A few have a small gold nail beside them. Most have a line scored through. They keep a Count even here.'), narrL('My hand is flat on the pipe before I think about it.')]);
   // work the wheel: held, it turns and the needle climbs; let go and it falls back
-  ui.sub(null, `Hold ${ui.keys('{strike}')} to work the wheel.`, { hint: true });
-  W.work = 0; let turn = 0;
+  let hm = '';
+  const hint = () => { if (hm === input.mode) return; hm = input.mode; ui.sub(null, `Hold ${ui.keys('{strike}', input.mode)} to work the wheel.`, { hint: true }); };
+  hint(); W.work = 0; let turn = 0, lt = G.t;
+  // by the clock, not by the tick: about two and a half seconds of holding, whatever the frame rate. X (or E) holds it; A held does too
   await new Promise(res => { const k = () => {
-    const on = input.held('strike') || W.autoWork; W.work = Math.max(0, Math.min(1, W.work + (on ? 0.012 : -0.006))); turn += on ? 0.09 : 0.01;
+    const dt = Math.min(0.1, G.t - lt); lt = G.t;
+    hint(); const on = input.held('strike') || input.held('jump') || W.autoWork; W.work = Math.max(0, Math.min(1, W.work + (on ? 0.4 : -0.2) * dt)); turn += (on ? 5.5 : 0.4) * dt;
     cam.pump(turn, W.work); if (on && Math.random() < 0.1) G.fx.steam(new THREE.Vector3(px + 0.5, G.world.ground(px, pz) + 1.4, pz + 0.2), [0, 1, 0], 3);
     if (W.work >= 1) return res(); setTimeout(k, 16); }; k(); });
   ui.sub(null); cam.pump(turn, 1); W.pump = true;
@@ -1068,15 +1086,15 @@ async function fireScene() {
   G.cam.cut([[3.9, 1.3, 7.5], [3.2, 0.3, 9.6]], [[3.7, 1.05, 7.9], [3.2, 0.25, 9.6]], 6);
   await talkLines([narrL('Flint off the pump housing. A curl of bark. Strike, strike, and breathe.')]);
   const SEQ = 'AABAAB', key = { A: 'strike', B: 'guard' };
-  const show = (i) => ui.sub(null, `${[...SEQ].map((c, j) => `<span style="opacity:${j < i ? 1 : 0.4}">${ui.keys('{' + key[c] + '}')}</span>`).join(' ')}<br><span style="font-size:.8em;letter-spacing:.2em">STRIKE · STRIKE · BREATHE</span>`, { hint: true });
-  W.seq = 0; show(0);
+  const show = (i) => ui.sub(null, `${[...SEQ].map((c, j) => `<span style="opacity:${j < i ? 1 : 0.4}">${ui.keys('{' + key[c] + '}', input.mode)}</span>`).join(' ')}<br><span style="font-size:.8em;letter-spacing:.2em">STRIKE · STRIKE · BREATHE</span>`, { hint: true });
+  W.seq = 0; show(0); W.reshow = () => show(W.seq);
   await new Promise(res => { W.onKey = (a) => {
     const want = key[SEQ[W.seq]];
     if (a !== 'strike' && a !== 'guard') return;
     if (a === want) { W.seq++; if (a === 'strike') G.fx.sparks(fa.clone().setY(fa.y + 0.15), [0, 1, 0], 10); else G.fx.steam(fa.clone().setY(fa.y + 0.1), [0, 0.6, 0], 4); }
     else W.seq = a === 'strike' ? 1 : 0;   // the breath went out of it: start again
     show(W.seq);
-    if (W.seq >= SEQ.length) { W.onKey = null; res(); }
+    if (W.seq >= SEQ.length) { W.onKey = null; W.reshow = null; res(); }
   }; });
   ui.sub(null);
   G.world.campFire('lit'); W.lit = true; ui.flash(); G.fx.sparks(fa.clone().setY(fa.y + 0.3), [0, 1, 0], 30);
@@ -1114,6 +1132,7 @@ function campDone() {
   W.undo(); for (const f of [G.kael]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
   for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
+  if (W.mark) { scene.remove(W.mark); W.mark.geometry.dispose(); W.mark.material.dispose(); }
   ui.hubPrompt(null); ui.where(null); ui.sub(null);
   G.walk = null; G.foes = []; G.ais = [];
 }
@@ -1569,7 +1588,9 @@ function loop(now) {
   // a memory from before: its own set and its own people
   if (G.view === 'recall') {
     G.t += dt; tick(dt);
-    if (pressed.has('pause') || pressed.has('back')) G.recall.skip();
+    // Menu (or Esc) leaves the memory, as its bar says; B is the pad's dodge and pick, never a way out by accident
+    if (input.mode !== ui.mode) { ui.mode = input.mode; if (ui.barArgs) ui.recallBar(...ui.barArgs); }
+    if (pressed.has('pause')) G.recall.skip();
     else G.recall.input(pressed, input);
     G.recall.update(dt);
     renderer.render(G.recall.scene, G.recall.camera);
@@ -1584,11 +1605,16 @@ function loop(now) {
       G.hub.walk(input.move, dt);
       const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), near?.memory && G.ledger.before?.includes(near.memory));
       if (pressed.has('strike') && near) hubAct(near);
-      else if (pressed.has('confirm') && !pressed.has('jump')) { if (near?.verb) hubAct(near); else openBook(); }
+      else if (pressed.has('confirm')) { if (near?.verb) hubAct(near); else openBook(); }   // Enter, Space, or the pad's A (which says 'the ledger' on the desk)
     }
-    else if (G.mode === 'hub' && G.bookOpen && G.t - G.bookAt > 0.7 && (pressed.has('confirm') || pressed.has('dodge'))) startRun();
-    else if (G.mode === 'hub' && G.bookOpen && (pressed.has('kick') || pressed.has('back'))) closeBook();
-    if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) ui.desk(true); }
+    // the pad's B is dodge and back at once: on the ledger it shuts the book, it never begins a run
+    else if (G.mode === 'hub' && G.bookOpen) {
+      const my = input.move.y;
+      if (Math.abs(my) > 0.5) { if (!navHeld) { navHeld = true; ui.bookSel(ui.bookI + (my > 0 ? 1 : -1)); } } else navHeld = false;
+      if (pressed.has('kick') || pressed.has('back')) closeBook();
+      else if (G.t - G.bookAt > 0.7 && (pressed.has('confirm') || pressed.has('dodge'))) ui.bookPick();
+    }
+    if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) ui.desk(true); else { const i = ui.bookI, at = G.bookAt; openBook(); G.bookAt = at; ui.bookSel(i); } }
     G.hub.update(dt);
     renderer.render(G.hub.scene, G.hub.camera);
     return;
@@ -1596,12 +1622,19 @@ function loop(now) {
   if (!G.kael) return;   // the cast is still being built (dev start modes): nothing of the valley to draw yet
   if (pressed.has('pause') && (G.mode === 'fight')) togglePause();
   if (pressed.has('controls') && G.mode === 'fight' && !G.paused) ui.controls();
-  if (G.paused) { draw(dt); return; }
+  if (G.paused) {
+    const mx = input.move.x;
+    if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.pauseSel(ui.pauseI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
+    if (pressed.has('back')) togglePause(); else if (pressed.has('confirm')) ui.pausePick();
+    draw(dt); return;
+  }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
   if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('guard'))) G.el.skip = true;
   // day three: a press moves the words on; the fire takes its own keys
+  if (G.walk && G.mode === 'cine' && G.walk.reshow && G.walk.seqMode !== input.mode) { G.walk.seqMode = input.mode; G.walk.reshow(); }
   if (G.walk && G.mode === 'cine') { if (pressed.has('confirm') || pressed.has('strike') || pressed.has('dodge')) G.walk.tap = true; if (G.walk.onKey) for (const a of ['strike', 'guard']) if (pressed.has(a)) G.walk.onKey(a); }
   if (G.mode === 'choice') {
+    if (input.mode !== ui.mode) { ui.mode = input.mode; if (ui.mode === 'pad' && ui.choiceI < 0) ui.choiceSel(0); }
     const mx = input.move.x;
     if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
     if ((pressed.has('confirm') || pressed.has('dodge')) && ui.choiceI >= 0) ui.choicePick(ui.choiceI);
@@ -1706,7 +1739,7 @@ function loop(now) {
   draw(dt);
 }
 function togglePause() {
-  G.paused = !G.paused;
+  G.paused = !G.paused; ui.pauseI = 0;
   const run = G.run, room = G.room, toDesk = () => { G.paused = false; ui.pause(false); if (run) endRun('shut'); else { ui.setVeil(true); setTimeout(enterHub, 650); } };
   ui.pause(G.paused, {
     quality: qName, resume: () => togglePause(), desk: toDesk, leave: run ? 'Shut the book' : 'Back to the desk',

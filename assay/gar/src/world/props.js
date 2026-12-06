@@ -238,7 +238,7 @@ export function buildProps() {
   anim.push((t) => { const u = fire.userData; u.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15;
     if (u.flames.visible) u.flames.children.forEach((f) => { const p = f.userData.ph; f.scale.set(1, 0.8 + Math.sin(t * 11 + p) * 0.25 + Math.sin(t * 27 + p) * 0.1, 1); f.rotation.z = Math.sin(t * 5 + p) * 0.18; }); });
   const wood = place(woodpile(), 8.8, 6.4); wood.rotation.y = 0.5; group.add(wood); blockers.push([8.8, 6.4, 0.85]);
-  const pump = place(pumpHouse(), -6.4, 8.4); pump.rotation.y = 1.26; group.add(pump); blockers.push([-6.23, 7.88, 1.2], [-6.57, 8.92, 1.2]);
+  const pump = place(pumpHouse(), -6.4, 10.8); pump.rotation.y = 1.26; group.add(pump); blockers.push([-6.23, 10.28, 1.2], [-6.57, 11.32, 1.2]);   // south-west of the fire, as the story has it
   let turn = 0, flow = 0;
   anim.push((t) => { const u = pump.userData; u.wheel.rotation.z = turn; u.needle.rotation.z = 1.2 - flow * 2.2; u.water.visible = flow > 0.6; });
   const c1 = place(cairn('violet', true), -3.2, 3.6); group.add(c1); blockers.push([-3.2, 3.6, 0.5]);
@@ -262,7 +262,7 @@ export function buildProps() {
     fire(state) { const u = fire.userData; u.ember.visible = state !== 'cold' && state !== 'laid'; u.logs.visible = state !== 'cold'; u.flames.visible = state === 'lit'; },
     woodTaken(v) { for (const l of wood.userData.top) l.visible = !v; },
     pump(t, f) { turn = t; flow = f; },
-    fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 8.4],
+    fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 10.8],
   };
   return { group, update: (t) => anim.forEach(f => f(t)), blockers, camp, ventTop: vent.localToWorld(vent.userData.top.clone()) };
 }

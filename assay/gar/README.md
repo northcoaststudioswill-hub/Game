@@ -90,6 +90,21 @@ Six buttons, laid out as in the first game: strike, kick, jump, dodge, guard, ho
 | Roar (every nine seconds; not on a full reserve) | guard + hook | RB + LB | GUARD + HOOK |
 | ELEVEN (full reserve) | hold strike | hold X | hold CUT |
 | Pause | Esc / P | Start | — |
+
+Out of a fight (the desk, the ring, the camp on day three, the memories, the pages and menus):
+
+| | Keyboard / mouse | Gamepad | Touch |
+|---|---|---|---|
+| Look at / talk to what is near | E (or Enter) | X (or A) | tap the prompt |
+| Next line | Enter / E / Space | A, X or B | tap |
+| Open the ledger at the desk | Enter | A | tap the desk prompt |
+| Move through the ledger's buttons, or the pause card's | W/S on the ledger, A/D on the pause card (or the arrows) | left stick | tap |
+| Take the marked button | Enter | A | tap |
+| Close the ledger / back to the fight | C / Esc | B | tap |
+| Pick on a choice card | the number, or A/D then Enter | left stick, then A | tap |
+| Hold to do (the pump, the tongs, the relay, hanging the knife) | hold E | hold X (or A) | hold CUT |
+| Light the fire (day three): strike, strike, breathe | E E V E E V | X X RB X X RB | CUT CUT GUARD … |
+| Leave a memory | Esc | Menu (B does not leave: it is dodge, and picks on a card) | — |
 | Show or hide the controls list (the pause card always shows it) | Tab | View / Back | — |
 
 You can skip a shot in a cutscene with Enter or a tap.

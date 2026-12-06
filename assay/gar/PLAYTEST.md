@@ -45,7 +45,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 5. A memory pick: did you understand what the card would do in a fight?
 6. Reach Vant at the Ford, or fall trying.
 7. One practice mode.
-8. If you have one, a gamepad; on a phone, the touch controls.
+8. If you have one, a gamepad (an Xbox pad is what it was checked with): A opens the ledger, the stick moves through its buttons and the pause card's, B closes. On day three, X or A talks, hold X at the pump, X X RB X X RB lights the fire. In a memory, Menu leaves. On a phone, the touch controls.
 9. Walk the room and the ring. Did you find all six memories? Was it clear which things could be looked at?
 10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In Seren and the Line, was it clear where to go next each time? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
 11. Did anyone walk through anyone, or through a wall or a table? Note the memory and the moment.

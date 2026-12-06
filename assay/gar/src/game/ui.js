@@ -143,6 +143,7 @@ export class UI {
       #mem{left:50%;top:84px;transform:translateX(-50%);text-align:center;max-width:min(560px,max(200px,calc(100vw - 690px)));color:#f2ead6;font:500 11.5px/1.8 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.9}
       #mem span{display:inline-block;margin:0 5px 3px 0;padding:0 5px;border:1px solid rgba(242,234,214,.5)}
       #mem .w{border-color:var(--gilt);color:#ffd98a}#mem .h{border:0;opacity:.7;padding:0}
+      #choice.pad .k.no{display:none}
       #choice{inset:0;display:none;place-items:center;align-content:center;gap:14px;background:rgba(13,11,9,.55);text-align:center}
       #choice.show{display:grid;pointer-events:auto}
       #choice h3{margin:0;font-weight:500;font-size:clamp(18px,3vw,30px);letter-spacing:.2em;color:#f4ecd8;text-shadow:0 2px 8px rgba(0,0,0,.7)}
@@ -176,6 +177,8 @@ export class UI {
       #book .mems span{display:inline-block;margin:0 5px 5px 0;padding:2px 7px;border:1px solid rgba(29,24,18,.6);font:600 11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
       #book .mems span.no{opacity:.3;border-style:dashed}
       #book .btn.go{display:block;width:100%;box-sizing:border-box;margin:4px 0 6px;background:var(--ink);color:var(--paper);padding:12px 14px;font-size:15px;letter-spacing:.16em;text-align:center}#book .btn.go:hover{background:#3a2f22}
+      #pause .btn.sel{outline:2px solid #c9a23a;outline-offset:2px}
+      #book .btn.sel{outline:2px solid #c9a23a;outline-offset:2px}#book .btn.go.sel{outline-color:#e8c25a}
       #book .btn .k{margin:0 0 0 8px;height:20px;min-width:20px;font-size:10px}
       #book .prac{display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0 8px}#book .prac .btn{margin:0;text-align:left;font-size:12px;padding:7px 10px;text-transform:none;letter-spacing:.06em}#book .prac .btn i{font-style:normal;opacity:.6;margin-left:6px}
       #book .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -440,12 +443,15 @@ export class UI {
     const flakes = ash && !this.still ? `<div id="ash">${Array.from({ length: 26 }, (_, i) => { const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, z = 2 + r(1) * 3; return `<i style="left:${(r(2) * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(0.25 + r(3) * 0.5).toFixed(2)};--dx:${((r(4) - 0.3) * 9).toFixed(1)}vw;animation-duration:${(7 + r(5) * 9).toFixed(1)}s;animation-delay:-${(r(6) * 14).toFixed(1)}s"></i>`; }).join('')}</div>` : '';
     c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k no">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.use ? `<span class="use">${this.keys(o.use)}</span>` : ''}</button>`).join('')}</div>`;
     c.classList.add('show');
-    this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick;
+    this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick; this.choiceAt = performance.now();
+    // on a pad the first slip is marked from the start (A takes it), and its number is not a button there
+    c.classList.toggle('pad', this.mode === 'pad'); if (this.mode === 'pad') this.choiceSel(0);
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
     if (!this.choiceKeys) { this.choiceKeys = true; addEventListener('keydown', (e) => { if (!this.choiceCb) return; const n = +e.key; if (n >= 1 && n <= this.choiceN) this.choicePick(n - 1); }); }
   }
   choiceSel(i) { if (!this.choiceCb) return; this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); }
-  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); cb(i); }
+  // a pick in the first moments is the press that was moving the words on, not a choice
+  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); cb(i); }
   // the desk: a prompt over the room, then the book itself
   desk(show) {
     this.deskEl.classList.toggle('show', !!show); if (!show) { this.hubPrompt(null); return; }
@@ -464,7 +470,7 @@ export class UI {
   }
   // the bar in a memory: its name, and how to go on or leave
   recallBar(name, when) {
-    const e = this.barEl; if (!name) { e.classList.remove('show'); return; }
+    const e = this.barEl; this.barArgs = name ? [name, when] : null; if (!name) { e.classList.remove('show'); return; }
     const m = this.mode, next = m === 'pad' ? '<span class="k pa A">A</span>' : m === 'touch' ? 'tap' : '<span class="k m">ENTER</span>';
     e.innerHTML = `<div class="nm">${name}</div><div style="opacity:.75;font-style:italic;font-family:Georgia,serif;letter-spacing:.04em">${when || ''}</div><div>${next} next · ${this.btn('pause')} leave the memory</div>`;
     e.classList.add('show');
@@ -494,15 +500,21 @@ export class UI {
         ${cal.some(c => !c[2]) ? `<p class="small" style="opacity:.6;margin-top:-4px">Later pages (${cal.filter(c => !c[2]).map(c => c[1].replace(/^The /, '')).join(', ')}) are not in this build.</p>` : ''}
       </div>
       <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>Play</h2><hr class="rule">
-        <button class="btn go" id="bOpen">Begin a run<span class="k m">ENTER</span></button>
+        <button class="btn go" id="bOpen">Begin a run${this.mode === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'}</button>
         <p class="small">Night one to day nineteen: the Pairing, the camp, the war for the river, then Vant at the Ford. Between fights you choose a path, a memory to carry, or bread.</p>
         <div class="lbl" style="margin-top:10px">Practice · not recorded</div>
         <div class="prac"><button class="btn" id="bSpar">The forms<i>· learn the moves on Dorian</i></button><button class="btn" id="bDuel">The Ford alone<i>· Vant, the boss duel</i></button><button class="btn" id="bMelee">Teal cadets<i>· an endless brawl</i></button></div>
-        <div class="foot"><button class="btn" id="bClose">Close the book<span class="k m">C</span></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
+        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : '<span class="k m">C</span>'}</button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
       </div></div>`;
     b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close;
     b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
+    // the stick (or the arrows) walks a mark down the page's buttons; A or Enter takes the one marked
+    this.bookBtns = ['#bOpen', '#bSpar', '#bDuel', '#bMelee', '#bClose'].map(q => b.querySelector(q)); this.bookSel(0);
   }
+  bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI)); }
+  pauseSel(i) { const n = this.pauseBtns?.length || 0; if (!n) return; this.pauseI = ((i % n) + n) % n; this.pauseBtns.forEach((e, k) => e.classList.toggle('sel', k === this.pauseI)); }
+  pausePick() { this.pauseBtns?.[this.pauseI ?? 0]?.click(); }
+  bookPick() { this.bookBtns?.[this.bookI ?? 0]?.click(); }
   // the record of a memory, as it goes into the ledger
   summary(o, onDone) {
     this.rec.innerHTML = `<div class="lbl">The Count · entry ${String(o.n).padStart(3, '0')}</div><h2>${o.title}</h2><div class="lbl" style="opacity:.6">${o.sub}</div><span class="stamp">${o.stamp}</span>
@@ -533,5 +545,7 @@ export class UI {
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
     this.pauseEl.querySelector('#pF').onclick = opts.flashes2;
     if (opts.restart) this.pauseEl.querySelector('#pRe').onclick = opts.restart;
+    // the pad: the stick along the row, A to take one, B (or the Menu button again) to go back to the fight
+    this.pauseBtns = [...this.pauseEl.querySelectorAll('.btn')]; this.pauseSel(this.pauseI ?? 0);
   }
 }
