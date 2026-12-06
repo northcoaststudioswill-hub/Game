@@ -1956,7 +1956,7 @@ function update(dt) {
   hurtT -= dt; wipeT -= dt; comboT -= dt; if (comboT <= 0) comboN = 0;
   if (tut && tut.step >= TUT.length - 1) { tut.t += dt; if (tut.t > 4.5) tut = null; }
   if (pl) { const f = Math.max(0, pl.hp / pl.maxhp); hpLagV = hurtT > 0 ? Math.max(f, hpLagV) : Math.max(f, hpLagV - dt * .5); }
-  for (const t of texts) { t.y += .9 * dt; t.t -= dt; } texts = texts.filter(t => t.t > 0);
+  for (const t of texts) { t.y += .9 * dt; t.t -= dt; t.age = (t.age || 0) + dt; } texts = texts.filter(t => t.t > 0);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.air ? 0 : p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
   parts = parts.filter(p => p.t > 0);
   fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); ghostFrame(dt); airFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
@@ -2265,7 +2265,7 @@ function drawOverlay() {
   og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, W, H);
   og.textAlign = 'center'; og.textBaseline = 'alphabetic';
   for (const t of texts) {
-    const [x, y] = proj(t.x, t.y, t.z), age = .9 - t.t, sc = age < .08 ? 1 + (1 - age / .08) * .8 : 1, sz = (t.big ? 30 : 22) * sc;
+    const [x, y] = proj(t.x, t.y, t.z), age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .8 : 1, sz = (t.big ? 30 : t.s[0] === '"' ? 17 : 22) * sc;
     og.globalAlpha = Math.min(1, t.t * 3); og.font = `900 ${sz}px ${FD}`; og.lineWidth = 4; og.strokeStyle = 'rgba(0,0,0,.85)'; og.strokeText(t.s, x, y); og.fillStyle = t.c; og.fillText(t.s, x, y);
   }
   og.globalAlpha = 1;
