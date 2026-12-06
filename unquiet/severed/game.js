@@ -284,6 +284,7 @@ const ED = {
   v: { name: 'Lantern Moth', hp: 22, spd: 2.7, r: .35, dmg: 8, ember: 2 },
   g: { name: 'Glazer', hp: 30, spd: 1.9, r: .38, dmg: 8, ember: 2 },
   r: { name: 'Penitent', hp: 20, spd: 3.5, r: .34, dmg: 9, ember: 1 },
+  x: { name: 'String anchor', hp: 30, spd: 0, r: .5, dmg: 0, ember: 0 },
   n: { name: 'Snuffer', hp: 30, spd: 2, r: .38, dmg: 5, ember: 3 },
   w: { name: 'Kite', hp: 24, spd: 3, r: .42, dmg: 9, ember: 2 },
   h: { name: 'Hollis', hp: 720, spd: 2, r: .62, dmg: 13, ember: 120 },
@@ -296,6 +297,19 @@ function flashUpd(a, dt) {
   for (const f of a.fm) f.m.uniforms.uTint.value.setRGB(f.base.r * (1 + k * (c[0] * 3 - 1)), f.base.g * (1 + k * (c[1] * 3 - 1)), f.base.b * (1 + k * (c[2] * 3 - 1)));
 }
 function dropTm(e) { if (e.tm) { scene.remove(e.tm); e.tm.material.dispose(); e.tm = null; } }
+// a string anchor: when Hollis rises out of reach he hangs from three of these. Break them and he falls.
+class Anchor {
+  constructor() {
+    const g = this.group = new THREE.Group(), mat = surfMat(envU(), [.62, .45, .95]); this.mat = mat;
+    const stake = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.07, .1, 1.6, 8), 11), surfMat(envU(), [.2, .2, .22])); stake.position.y = .8; g.add(stake);
+    this.cr = new THREE.Mesh(attrs(new THREE.OctahedronGeometry(.42, 0), 13), mat); this.cr.scale.set(1, 1.7, 1); this.cr.position.y = 1.7; g.add(this.cr);
+    this.gl = new THREE.Mesh(new THREE.SphereGeometry(.7, 12, 8), basic(0xb27bff, .2, true)); this.gl.position.y = 1.7; g.add(this.gl);
+    scene.add(g); this.shadowMesh = flat(discGeo, basic(0x000000, .35), 0, 0, .5);
+    this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.t = Math.random() * 9; this.seize = 0;
+    this.fm = [{ m: mat, base: mat.uniforms.uTint.value.clone() }]; this.flash = 0; this.flashCol = [1, 1, 1];
+  }
+  update(dt) { this.t += dt; this.cr.rotation.y += dt * 1.5; this.cr.position.y = 1.7 + Math.sin(this.t * 2) * .08; this.gl.material.opacity = .15 + .1 * Math.sin(this.t * 5); this.group.position.set(this.x, -(this.sink || 0), this.z); this.shadowMesh.position.set(this.x, .025, this.z); }
+}
 function removeActor(a) { scene.remove(a.group); if (a.trail) scene.remove(a.trail.m); if (a.echo) a.echo.forEach(e => scene.remove(e.g)); if (a.shadowMesh) scene.remove(a.shadowMesh); if (a.gz) scene.remove(a.gz); }
 
 // Lantern moths: pale, soft and drawn to Ode's light. They spit violet hush.
@@ -869,7 +883,7 @@ function newRun() {
   if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
-  clearSmoke(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
+  clearSmoke(); clearBossFx(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
   drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
@@ -896,7 +910,7 @@ function enterRoom(k, reward, ch) {
   } else {
     const fin = !!sp.final; banner = null; tut = null; sceneT = { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
     waves = []; waveI = 0; const e = mkEnemy(fin ? 'h' : 'k', 0, -3); e.st = 'intro'; e.stT = 2.8; ents.push(e); boss = e;
-    $('boss').querySelector('.nm').textContent = fin ? 'HOLLIS' : 'CANTOR ORSOLO'; $('boss').querySelector('.tt').textContent = fin ? 'The First Cantor' : 'Keeper of the north gate';
+    $('boss').classList.remove('one'); $('boss').querySelector('.nm').textContent = fin ? 'HOLLIS' : 'CANTOR ORSOLO'; $('boss').querySelector('.tt').textContent = fin ? 'The First Cantor' : 'Keeper of the north gate';
     $('bossIntro').innerHTML = fin ? '<i>the first of the seven cantors</i><b>HOLLIS</b><em>"Be still, Ode. I have been waiting such a long time."</em>' : '<i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em>';
     document.body.classList.add('cine'); const bi = $('bossIntro'); bi.classList.remove('go'); void bi.offsetWidth; bi.classList.add('go'); S.toll(1.3); S.ring(); rum(500, .5, .2);
   }
@@ -1000,7 +1014,7 @@ function makeWarden(e, W) {
   e.warden = W; e.maxhp *= 6.5; e.hp = e.maxhp; e.dmg *= 1.3; e.r *= 1.3; e.spd *= .92; e.wT = 5; e.wR = 4; e.enr = 0;
   e.a.group.scale.setScalar(1.38); if (e.a.fm) e.a.fm.forEach(f => { f.base.multiply(new THREE.Color(1.12, 1.02, 1.3)); f.m.uniforms.uTint.value.copy(f.base); });
   e.halo = flat(ringGeo, basic(0xe6e0c8, .5, true), e.a.x, e.a.z, 1.1);
-  boss = e; $('boss').querySelector('.nm').textContent = W.n; $('boss').querySelector('.tt').textContent = W.tt; $('boss').classList.remove('hidden');
+  boss = e; $('boss').classList.add('one'); $('boss').querySelector('.nm').textContent = W.n; $('boss').querySelector('.tt').textContent = W.tt; $('boss').classList.remove('hidden');
   S.ring(); addShake(.15); rum(300, .5, .3); jUnlock('wardens');
 }
 // on top of its kind's own fight: everything sooner, a call for help every few seconds, and from half health a ring of hush with a warning
@@ -1021,7 +1035,7 @@ function wardenFall(e) {
 function mkEnemy(t, x, z) {
   const d = ED[t], s = 1 + (run.room - 1) * .16, cant = t === 'k' || t === 'h';
   const hm = (rule('soft') && !cant ? 1.25 : 1) * (rule('bow') && cant ? 1.33 : 1), dm = rule('grey') ? 1.2 : 1, sm = rule('eyes') ? 1.12 : 1;
-  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : spawnActor(t === 'f' || t === 'g' || t === 'r' || t === 'n' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : 'orsolo');
+  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'f' || t === 'g' || t === 'r' || t === 'n' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : 'orsolo');
   if (t === 'n' && a.fm) a.fm.forEach(f => { f.base.multiply(new THREE.Color(.42, .4, .5)); f.m.uniforms.uTint.value.copy(f.base); });
   if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
@@ -1263,7 +1277,11 @@ const HINTS = {
   fullvol: ['Blaze', () => `Hold Flare (${gl('noise')}) for half a second, then let go. Wider, harder, longer stun, longer to recharge.`],
   spark: ['Sparkwire', () => `Throw it with ${gl('spark')}. It sticks in a Stilled and crackles, and the current jumps to anyone close. Two coils, and they wind back on their own.`],
   lowhp: ['Porcelain', () => `Your hands are going white. Back off, Flare (${gl('noise')}) for space, and look for a door marked MEND.`],
-  boss: ['Cantor Orsolo', () => `When he sings, Flare (${gl('noise')}). It burns the ring away before it reaches you.`],
+  boss: ['Cantor Orsolo', () => `When he hums a ring, Flare (${gl('noise')}): it burns the ring away. When he rings a bell, find the gap in the ring and stand in it.`],
+  dark: ['Lamps out', () => 'Orsolo has put the lamps out. Stay in the pools of light: the dark hurts and slows you. The pools drift; go with them.'],
+  sweep: ['The procession', () => `Walls of hush march down the court. Each has one gap: get to it, or dash (${gl('dash')}) through the wall as it passes.`],
+  star: ['The star', () => 'Lines of the star in the floor brighten before the hum runs through them. Step off the bright ones.'],
+  rise: ['Hollis rises', () => 'Out of reach, he hangs from three string anchors while the stillness closes in from the edges. Break all three and he falls, open to you.'],
   glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
   snuffer: ['Snuffers', () => 'Grey Stilled with long poles. A violet thread from one shields another Stilled: it takes half damage until the Snuffer goes down. Their smoke slows you. Kill them first.'],
   penitent: ['Penitents', () => `Thin, fast Stilled that crouch, then throw themselves at you. When one crouches, dash (${gl('dash')}) sideways.`],
@@ -1788,12 +1806,14 @@ function finishWake(e) {
 }
 function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
+  if (e.inv > 0) { if (Math.random() < .4) burst(e.a.x, 1.4, e.a.z, 4, [.7, .5, 1], 1.5, 1, .3); return; }
   if (pl.candle && e.honoured) d *= 1.4; if (pl.plate && e.cant) d *= 1.2;
+  if (e.cant && !e.dying) { if (e.vuln > 0) d *= 1.5; }
   if (e.held > 0) d *= 1.5;
   const crit = pl.critNow || Math.random() < pl.crit; if (crit) d *= 2;
   // Shatter: a finisher on something stunned or seized and already cracked breaks it outright
   if (big && !soft && (e.stun > 0 || e.held > 0) && !e.cant && e.hp - d < e.maxhp * .3 && e.hp - d > 0) { d = e.hp; texts.push({ x: e.a.x, y: 2.6, z: e.a.z, t: 1.1, s: 'SHATTER', c: '#e6e0c8', big: true }); punch(e.a.x, e.a.z, .5); shards(e.a.x, 1.1, e.a.z, 22, 4); S.shatter(); hitstop = Math.max(hitstop, .12); impactT = .05; jUnlock('m_shatter'); hint('shatter'); }
-  d = Math.round(d); e.hp -= d;
+  d = Math.round(d); if (e.cant && !e.dying) { const nx = (e.phase || 1) === 1 ? .66 : e.phase === 2 ? .33 : 0; if (nx && e.hp - d < e.maxhp * nx) d = Math.max(1, Math.ceil(e.hp - e.maxhp * nx) + 1); } e.hp -= d; // a phase ends on its notch, never past it
   if (!noGauge && pl && pl.vg < 1) { pl.vg = Math.min(1, pl.vg + d / 420 * pl.vgain * (1 + .08 * (save.vesLv || 0))); if (pl.vg >= 1) { stamp('Vesper is listening'); hint('vesper'); S.layer('glaze'); } }
   e.a.flash = 1; e.a.flashCol = [1, 1, 1]; e.a.burst = Math.max(e.a.burst || 0, .9); if (e.a.play && e.hp > 0) bodyReact(e, d, big, crit, soft);
   const heavy = e.t === 'b' || e.cant; e.kx += kx * (heavy ? .3 : 1); e.kz += kz * (heavy ? .3 : 1);
@@ -1815,7 +1835,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
     if (e.cant) {
       shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = []; rings.forEach(r => scene.remove(r.m)); rings = []; clearLines(e);
       ents.forEach(o => { if (o !== e && !o.dying) { o.dying = 1.3; if (o.a.play) o.a.play('die', { snap: true }); } }); tele.forEach(t => scene.remove(t.m)); tele = [];
-      S.bossFall(); rum(900, 1, 1); addShake(.35); hitstop = .3; impactT = .08; $('boss').classList.add('hidden'); boss = null; sceneT = null; document.body.classList.remove('cine');
+      clearBossFx(); S.bossFall(); rum(900, 1, 1); addShake(.35); hitstop = .3; impactT = .08; $('boss').classList.add('hidden'); boss = null; sceneT = null; document.body.classList.remove('cine');
       if (e.t === 'k') { // the gate breaks: the end of chapter one, and the way into the inner city
         save.wins++; save.scrap += 3; { const T5 = TAPES.find(t => t.d === 5); if (!save.tapes.includes(T5.id)) takeTape(T5); } store(); stamp('+3 scrap'); jUnlock('gate_broken');
         showBanner('ORSOLO FALLS SILENT', save.robe ? 'The gate is open. The inner city is past it.' : 'The gate is open. His robe lies where he fell.');
@@ -2220,7 +2240,7 @@ function fireShot(x, z, a, sp, dmg, src = 'a Lantern Moth') {
 
 /* ---------- hazards ---------- */
 function hazards(dt) {
-  smokeFrame(dt);
+  smokeFrame(dt); bossFxFrame(dt);
   // hush pools: they drink sound. Slow, glaze, and drain whoever stands in them
   let inPool = false;
   for (const p of room.pools) { p.rim.material.opacity = .3 + .25 * Math.sin(time * 3 + p.x); if (Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .12) inPool = true; }
@@ -2324,7 +2344,7 @@ function update(dt) {
     if (pl.atkT > 0) { // swinging: a short step in toward the target, then planted; a twirl turns Ode right round
       if (pl.step && pl.step.t > 0) { pl.step.t -= dt; pa.vx = pl.step.vx; pa.vz = pl.step.vz; } else { pa.vx *= Math.exp(-dt * 30); pa.vz *= Math.exp(-dt * 30); }
       pa.yaw = pl.face; if (pl.twT != null && pl.twT >= 0 && pl.twT < .32) { pl.twT += dt; const u = Math.min(1, pl.twT / .32); pa.yaw = pl.face + 6.2832 * (u * u * (3 - 2 * u)); } }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1) * (pl.smoke ? .62 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1) * (pl.smoke ? .62 : 1) * (pl.dark ? .72 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
     else { const k = Math.exp(-dt * 24); pa.vx *= k; pa.vz *= k; if (Math.hypot(pa.vx, pa.vz) < .05) pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
@@ -2472,6 +2492,7 @@ function updEnemy(e, dt, playing) {
     a.update(dt, time); flashUpd(a, dt); return;
   }
   if (e.t === 'w') { kiteAI(e, dt, playing); return; }
+  if (e.t === 'x') { a.update(dt); flashUpd(a, dt); return; }
   const d = dist(a, pa), ax = (pa.x - a.x) / (d || 1), az = (pa.z - a.z) / (d || 1);
   let vx = 0, vz = 0;
   e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt); if (e.chill > 0) e.chill -= dt;
@@ -2574,25 +2595,117 @@ function kiteAI(e, dt, playing) {
 // Hollis: rings and volleys like Orsolo, plus the hum drawn as lines across the floor; kites and the Honoured when hurt,
 // and at the last, Vesper comes on its own.
 function clearLines(e) { if (e && e.lines) { e.lines.forEach(l => scene.remove(l.m)); e.lines = null; } }
+// ---- boss arena effects: rings with a gap, the dark and its pools of light, walls of hush, the star, the stillness closing in ----
+let bfx = { gaps: [], dark: null, sweeps: [], star: null };
+const DARK_F = `uniform vec4 uL[4]; uniform float uA; varying vec2 vW;
+void main(){ float lit = 0.; for (int i = 0; i < 4; i++) { float d = length(vW - uL[i].xy); lit = max(lit, 1. - smoothstep(uL[i].z - .7, uL[i].z, d)); }
+  gl_FragColor = vec4(.02, .01, .05, uA * (1. - lit)); }`;
+function addGapRing(x, z, sp, max, dmg, gapA, gw) { // a ring of hush with one gap in it; gapA in the game's own angle (atan2(dx, dz))
+  const th = gapA - Math.PI / 2, m = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 96, 1, th + gw, 6.283 - 2 * gw), basic(0xa24cff, .9)); m.rotation.x = -Math.PI / 2; m.position.set(x, .04, z); m.scale.setScalar(.01); m.renderOrder = 2; scene.add(m);
+  const gm = new THREE.Mesh(new THREE.RingGeometry(.9, 1.03, 24, 1, th - gw, 2 * gw), basic(0x3fd6c8, .7, true)); gm.rotation.x = -Math.PI / 2; gm.position.set(x, .045, z); gm.scale.setScalar(.01); scene.add(gm);
+  bfx.gaps.push({ x, z, r: .1, sp, max, dmg, gapA, gw, m, gm, hit: 0 });
+}
+function startDark(pools = 3) {
+  stopDark(); const mat = new THREE.ShaderMaterial({ uniforms: { uL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uA: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: DARK_F });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * HN + 2, 2 * HN + 2), mat); plane.rotation.x = -Math.PI / 2; plane.position.y = .05; plane.renderOrder = 1; scene.add(plane);
+  const P = []; for (let i = 0; i < pools; i++) { const x = rnd(-HN + 3, HN - 3), z = rnd(-HN + 3, HN - 3), rim = flat(ringGeo, basic(0xffc070, .5, true), x, z, 2.3); P.push({ x, z, tx: x, tz: z, r: 2.3, rim }); }
+  bfx.dark = { plane, mat, P, a: 0, ta: .9, t: 5, out: 0, tick: 0 }; hint('dark');
+}
+function stopDark() { if (bfx.dark) { bfx.dark.ta = 0; bfx.dark.dying = 1; } }
+function addSweep(delay, gx) { // a wall of hush across the court, marching south, one gap in it
+  const g = new THREE.Group(); scene.add(g); const gw = 1.35, mk = (x0, x1) => { if (x1 - x0 < .1) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .7), basic(0xb27bff, .2, true)); q.rotation.x = -Math.PI / 2; q.position.set((x0 + x1) / 2, .06, 0); g.add(q);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.6), basic(0x8a4cff, .12, true)); wall.position.set((x0 + x1) / 2, .8, 0); wall.material.side = THREE.DoubleSide; g.add(wall); };
+  mk(-HN, gx - gw); mk(gx + gw, HN); const mark = flat(ringGeo, basic(0x3fd6c8, .8, true), gx, -HN + 1, gw * .9); g.position.z = -HN + .6;
+  bfx.sweeps.push({ g, mark, gx, gw, z: -HN + .6, delay, tele: 1.1, sp: 3.4, hit: 0 }); hint('sweep');
+}
+function clearBossFx() {
+  for (const r of bfx.gaps) { scene.remove(r.m); scene.remove(r.gm); } if (bfx.dark) { scene.remove(bfx.dark.plane); bfx.dark.P.forEach(p => scene.remove(p.rim)); }
+  for (const w of bfx.sweeps) { scene.remove(w.g); scene.remove(w.mark); } bfx = { gaps: [], dark: null, sweeps: [], star: null }; if (pl) pl.dark = false;
+}
+function bossFxFrame(dt) {
+  if (room && room.bossBells) for (const B of room.bossBells) { B.amp = (B.amp || 0) * Math.exp(-dt * 1.1); B.piv.rotation.z = Math.sin(time * 6.5) * B.amp; }
+  for (const r of bfx.gaps) {
+    r.r += r.sp * dt; r.m.scale.setScalar(r.r); r.gm.scale.setScalar(r.r); r.m.material.opacity = Math.min(.9, (r.max - r.r) * .4);
+    const dd = Math.hypot(pa.x - r.x, pa.z - r.z); if (!r.hit && Math.abs(dd - r.r) < .42 && Math.abs(wrapA(Math.atan2(pa.x - r.x, pa.z - r.z) - r.gapA)) > r.gw * .8) { r.hit = 1; hurtPlayer(r.dmg, 'Cantor Orsolo'); }
+  }
+  bfx.gaps = bfx.gaps.filter(r => { if (r.r >= r.max) { scene.remove(r.m); scene.remove(r.gm); return false; } return true; });
+  const D = bfx.dark; if (pl) pl.dark = false;
+  if (D) {
+    D.a += (D.ta - D.a) * Math.min(1, dt * 1.5); D.mat.uniforms.uA.value = D.a;
+    if (D.still) { const S0 = D.P[0]; S0.r = D.still.R; }
+    else { D.t -= dt; if (D.t <= 0) { D.t = 6.5; for (const p of D.P) { p.tx = rnd(-HN + 3, HN - 3); p.tz = rnd(-HN + 3, HN - 3); } } }
+    D.P.forEach((p, i) => { if (!D.still) { const k = Math.hypot(p.tx - p.x, p.tz - p.z); if (k > .05) { const st = Math.min(k, 1.7 * dt); p.x += (p.tx - p.x) / k * st; p.z += (p.tz - p.z) / k * st; } }
+      p.rim.position.set(p.x, .06, p.z); p.rim.scale.setScalar(p.r); p.rim.material.opacity = .5 * D.a; D.mat.uniforms.uL.value[i].set(p.x, p.z, p.r, 0); });
+    const inLight = D.P.some(p => Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .2);
+    if (!inLight && D.a > .5) { D.out += dt; pl.dark = D.out > .5; if (D.out > (D.still ? .3 : 1)) { D.tick -= dt; if (D.tick <= 0) { D.tick = .7; hurtPlayer(D.still ? 6 : 4, D.still ? 'the stillness' : 'the dark', true); pa.seize = Math.max(pa.seize, .5); } } } else { D.out = 0; D.tick = 0; }
+    if (D.dying && D.a < .02) { scene.remove(D.plane); D.P.forEach(p => scene.remove(p.rim)); bfx.dark = null; }
+  }
+  for (const w of bfx.sweeps) {
+    if (w.delay > 0) { w.delay -= dt; w.g.visible = false; w.mark.visible = false; continue; } w.g.visible = w.mark.visible = true;
+    if (w.tele > 0) { w.tele -= dt; w.g.children.forEach(q => q.material.opacity = .08 + .25 * Math.sin(time * 20) ** 2); w.mark.position.z = w.z + .8; continue; }
+    w.z += w.sp * dt; w.g.position.z = w.z; w.mark.position.z = w.z + .8; w.g.children.forEach((q, i) => q.material.opacity = i % 2 ? .22 : .5);
+    if (!w.hit && Math.abs(pa.z - w.z) < .45 && Math.abs(pa.x - w.gx) > w.gw * .85 && pa.dashT <= 0) { w.hit = 1; hurtPlayer(boss ? boss.dmg * 1.1 : 12, 'Cantor Orsolo'); }
+    if (Math.random() < dt * 30) burst(rnd(-HN, HN), .3, w.z, 1, [.75, .5, 1], .6, 1.5, .4);
+  }
+  bfx.sweeps = bfx.sweeps.filter(w => { if (w.z > HN + .5) { scene.remove(w.g); scene.remove(w.mark); return false; } return true; });
+  if (bfx.star) { const T = bfx.star; T.t -= dt; for (const i of T.L) room.hepta[i].m.material.opacity = T.t > 0 ? .07 + (1 - T.t / T.T) * .55 + Math.sin(time * 30) * .05 : Math.max(.07, room.hepta[i].m.material.opacity - dt * 1.5);
+    if (T.t <= 0 && !T.done) { T.done = 1; for (const i of T.L) { const h = room.hepta[i], dx = h.x1 - h.x0, dz = h.z1 - h.z0, L2 = dx * dx + dz * dz, u = clamp(((pa.x - h.x0) * dx + (pa.z - h.z0) * dz) / L2, 0, 1), px = h.x0 + dx * u, pz = h.z0 + dz * u;
+        if (Math.hypot(pa.x - px, pa.z - pz) < .6 && pa.dashT <= 0 && !T.hit) { T.hit = 1; hurtPlayer(T.dmg, 'Hollis'); } for (let k = 0; k <= 8; k++) burst(h.x0 + dx * k / 8, .2, h.z0 + dz * k / 8, 2, [.75, .5, 1], 1.4, 2.2, .5); }
+      addShake(.14); S.slam(); }
+    if (T.t < -1) bfx.star = null; }
+}
+function summonHonoured(n, moths) { for (let i = 0; i < n; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); const ty = moths && i % 2 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); } lore('lo_honoured'); }
+function dropPuppets(n) { // Hollis lets go of the strings, and the Stilled hung round the edge of the Spire drop and come for Ode
+  const left = (room.puppets || []).filter(p => !p.dropped); for (let i = 0; i < n && left.length; i++) { const p = left.splice(ri(left.length), 1)[0]; p.dropped = 1; p.o.visible = false; const x = p.x * .84, z = p.z * .84;
+    burst(p.x, 1.6, p.z, 16, C_INK, 1.5, 1, .6); tele.push({ x, z, t: .9, type: 'f', honoured: true, m: flat(ringGeo, basic(0xb27bff, .9), x, z, .2) }); }
+}
+function hollisRise(e) { // up out of reach on his strings; three anchors hold him; the stillness closes in from the edges
+  e.st = 'rise'; e.inv = 999; e.hidden = true; e.vuln = 0; e.riseT = 0; e.shootT = 1.6; e.a.slots = []; e.a.play('strung', { snap: true });
+  const spots = [1, 4, 6].map(i => { const an = i / 8 * 6.283 + .39 + rnd(-.2, .2); return [Math.sin(an) * 7.2, -1 + Math.cos(an) * 7.2]; });
+  e.anchors = spots.map(([x, z]) => { const an = mkEnemy('x', x, z); an.maxhp = an.hp = 30 + run.room * 4; ents.push(an); burst(x, 1.5, z, 20, [.75, .5, 1], 2, 2, .6); return an; });
+  e.tethers = e.anchors.map(() => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xc9a8ff, transparent: true, opacity: .9 })); l.frustumCulled = false; scene.add(l); return l; });
+  startDark(1); bfx.dark.still = { R: 11.5 }; bfx.dark.ta = .7; const p0 = bfx.dark.P[0]; p0.x = p0.tx = 0; p0.z = p0.tz = -1; p0.rim.material.color.setHex(0xc9a8ff);
+  showBanner('', '"Then I will hold the whole city still myself."  · Hollis'); hint('rise'); S.toll(1.4); A.tone(44, 2.6, 'sawtooth', .08, -6); addShake(.25); rum(500, .7, .3);
+}
+function hollisFall(e) {
+  e.st = 'fallen'; e.stT = 4.5; e.inv = 0; e.hidden = false; e.vuln = 4.5; e.riseCd = 15; e.a.slots = []; e.a.play('stagger', { snap: true, speed: .6 });
+  (e.tethers || []).forEach(l => scene.remove(l)); e.tethers = null; stopDark(); hitstop = .12; addShake(.3); punch(e.a.x, e.a.z, .6, .5); S.slam(); rum(400, .9, .4);
+  texts.push({ x: e.a.x, y: 2.8, z: e.a.z, t: 1.6, s: 'OPEN', c: '#3fd6c8', big: true }); showBanner('', 'The strings are cut. He is down. Strike now.');
+}
 function updHollis(e, dt, d, ax, az) {
   const a = e.a, ph = e.hp / e.maxhp, sp = ph < .33 ? 1.45 : ph < .66 ? 1.2 : 1; let vx = 0, vz = 0;
-  if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } e.moveX = e.moveZ = 0; return; }
+  if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } e.moveX = e.moveZ = 0; return; }
+  if (e.inv > 0 && e.st !== 'rise') e.inv -= dt; if (e.vuln > 0) e.vuln -= dt;
   a.control = .95; a.echoAmt = Math.max(.4, (a.echoAmt || 0) - dt * .5);
   const call = (n, type, stone) => { for (let i = 0; i < n; i++) { const an = i / n * 6.283 + Math.random(), x = clamp(pa.x + Math.sin(an) * 4.5, -HN + 1.5, HN - 1.5), z = clamp(pa.z + Math.cos(an) * 4.5, -HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1.2, type, stone: stone ? raiseStone(x, z) : null, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); } };
-  if (!e.ph2 && ph < .66) { e.ph2 = 1; call(2, 'w'); call(3, 'f', true); a.echoAmt = 1.6; showBanner('', '"Kites. Show me where the light is."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.2); lore('lo_kite'); }
+  if (!e.ph2 && ph < .66) { e.ph2 = 1; e.phase = 2; e.inv = 2; e.st = 'idle'; e.cd = 2; clearLines(e); dropPuppets(3); call(2, 'w'); call(1, 'f', true); a.echoAmt = 1.6; showBanner('', '"Kites. Show me where the light is."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.2); lore('lo_kite'); }
   if (!e.ph3 && ph < .33) {
-    e.ph3 = 1; call(2, 'w'); call(3, 'f', true); if (run) run.hold = Math.min(.95, (run.hold || 0) + .15);
-    showBanner('', '"Then I will hold the whole city still myself."  · Hollis');
+    e.ph3 = 1; e.phase = 3; clearLines(e); dropPuppets(3); call(1, 'w'); if (run) run.hold = Math.min(.95, (run.hold || 0) + .15);
+    hollisRise(e);
     setTimeout(() => { if (state === 'play' && boss === e && !vesper) { pl.vg = 1; callVesper(); showBanner('', 'Teal fire over the Spire. Vesper came for you.'); } }, 2600);
   }
+  if (e.st === 'rise') { // hanging from the anchors: out of reach, firing slow rings of shot, the stillness closing in
+    a.sink = Math.max(-3, (a.sink || 0) - dt * 2.5); faceTo(a, pa.x, pa.z, dt, 2); a.echoAmt = 1.4;
+    (e.tethers || []).forEach((l, i) => { const an = e.anchors[i], P = l.geometry.attributes.position; P.setXYZ(0, a.x, 3.4 - (a.sink || 0), a.z); P.setXYZ(1, an.a.x, 1.8, an.a.z); P.needsUpdate = true; l.visible = !an.dying; });
+    e.shootT -= dt; if (e.shootT <= 0) { e.shootT = 2.3; const k = 10; for (let i = 0; i < k; i++) fireShot(a.x, a.z, i / k * 6.283 + time, 3.4, e.dmg * .7, 'Hollis'); S.shot(); }
+    const D = bfx.dark; if (D && D.still) { D.still.R -= dt * .5; if (D.still.R < 2.6) { D.still.R = 11.5; hurtPlayer(18, 'the stillness'); addShake(.3); showBanner('', '"Still. Be still."'); } }
+    if (e.anchors.every(n => n.dying || n.hp <= 0)) { a.sink = 0; hollisFall(e); }
+    e.moveX = e.moveZ = 0; return;
+  }
+  if (e.st === 'fallen') { a.sink = 0; a.seize = .8; if (e.stT <= 0) { e.st = 'idle'; e.cd = .8; a.play('cast', { speed: 1 }); } e.moveX = e.moveZ = 0; return; }
+  if (e.phase === 3 && e.st === 'idle' && (e.riseCd -= dt) <= 0 && ph > .08) { hollisRise(e); e.moveX = e.moveZ = 0; return; }
   if (e.st === 'idle') {
     if (d > 5) { vx = ax * 2.2; vz = az * 2.2; } else if (d < 2.6) { vx = -ax * 1.8; vz = -az * 1.8; } else faceTo(a, pa.x, pa.z, dt, 3);
     if (e.cd <= 0) {
-      const pats = ph < .33 ? ['lines', 'reel', 'ring', 'volley', 'tele', 'lines', 'ring'] : ph < .66 ? ['lines', 'volley', 'reel', 'ring', 'tele'] : ['ring', 'volley', 'lines', 'tele', 'volley'];
+      const pats = ph < .33 ? ['lines', 'star', 'reel', 'ring', 'volley', 'star', 'tele', 'lines'] : ph < .66 ? ['star', 'lines', 'volley', 'reel', 'star', 'ring', 'tele'] : ['ring', 'volley', 'lines', 'tele', 'volley'];
       e.st = pats[e.pat++ % pats.length]; e.n = 0;
       if (e.st === 'ring') { e.stT = .8 / sp; a.play('cast', { speed: .7 / e.stT }); S.windup('k', e.stT); }
       else if (e.st === 'reel') { e.stT = .55; a.play('point', { speed: .5 }); S.windup('b', .55); }
       else if (e.st === 'tele') e.stT = .5;
+      else if (e.st === 'star') { // light some of the star's lines, then run the hum through them
+        const all = [0, 1, 2, 3, 4, 5, 6].sort(() => Math.random() - .5), n = ph < .33 ? 5 : 3, T = 1.15 / Math.min(1.2, sp); bfx.star = { L: all.slice(0, n), t: T, T, dmg: e.dmg * 1.2 }; e.stT = T + .2; a.play('cast', { speed: .8 / T }); S.windup('k', T); hint('star');
+      }
       else if (e.st === 'lines') { // three (five, later) strips of the hum across the floor, aimed through Ode
         const k = ph < .33 ? 5 : 3, base = Math.atan2(pa.x - a.x, pa.z - a.z); e.lines = []; e.stT = .95 / Math.min(1.25, sp); a.play('cast', { speed: .8 / e.stT }); S.windup('k', e.stT);
         for (let i = 0; i < k; i++) { const an = base + (i - (k - 1) / 2) * .42, m = new THREE.Mesh(new THREE.PlaneGeometry(1, 13), basic(0xb27bff, .15, true)); m.rotation.set(-Math.PI / 2, 0, an); m.position.set(a.x + Math.sin(an) * 6.5, .04, a.z + Math.cos(an) * 6.5); m.renderOrder = 1; scene.add(m); e.lines.push({ m, an, x: a.x, z: a.z }); }
@@ -2614,6 +2727,7 @@ function updHollis(e, dt, d, ax, az) {
       }
       clearLines(e); addShake(.12); S.slam(); e.st = 'idle'; e.cd = 1.1 / sp;
     }
+  } else if (e.st === 'star') { faceTo(a, pa.x, pa.z, dt, 2); a.seize = Math.min(.5, a.seize + dt * 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1 / sp; }
   } else if (e.st === 'reel') {
     faceTo(a, pa.x, pa.z, dt, 6); a.seize = Math.min(.6, a.seize + dt * 2);
     if (e.stT <= 0) { pl.pull = { t: .9, sp: 6.5, dx: -ax, dz: -az }; texts.push({ x: pa.x, y: 2.9, z: pa.z, t: 1.6, s: '"Come home, Ode."', c: '#d2b4ff', big: false }); rum(300, .6, .3); addShake(.1); hint('pull'); e.st = 'ring'; e.stT = .85; a.play('cast', { speed: .7 / .85 }); S.windup('k', .85); }
@@ -2625,34 +2739,56 @@ function updHollis(e, dt, d, ax, az) {
 }
 function updBoss(e, dt, d, ax, az) {
   if (e.t === 'h') return updHollis(e, dt, d, ax, az);
-  const a = e.a, p2 = e.hp < e.maxhp * .5, sp = p2 ? 1.4 : 1; let vx = 0, vz = 0;
-  if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } return; }
-  // half way down, Hollis stops letting Orsolo fight his own fight: lifts him by the wrists and the neck and walks him
-  if (!e.p2done && e.hp < e.maxhp * .5 && e.st !== 'tele') {
-    e.p2done = 1; e.st = 'strung'; e.stT = 1.8; e.stun = 0; a.slots = []; a.play('strung', { snap: true }); a.echoAmt = 1.4; makeStrings(e);
-    showBanner('', '"He was tired. I am not."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.25); punch(a.x, a.z, 2.2, .8); jUnlock('hollis_strings');
+  const a = e.a, ph = e.hp / e.maxhp; let vx = 0, vz = 0;
+  if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } return; }
+  if (e.inv > 0) e.inv -= dt;
+  const ph1 = () => { shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = []; rings.forEach(r => scene.remove(r.m)); rings = []; };
+  // two thirds down: he puts the lamps out. Only a few pools of light are left, and they drift
+  if ((e.phase || 1) === 1 && ph < .66) {
+    e.phase = 2; e.st = 'trans'; e.stT = 2.2; e.inv = 2.2; a.slots = []; a.play('cast', { snap: true, speed: .45 }); ph1(); a.echoAmt = 1.4;
+    showBanner('', '"Lamps out, little light. Let\'s see what you are in the dark."  · Orsolo'); S.toll(1.4); A.tone(48, 2.4, 'sawtooth', .07, -8); addShake(.2); rum(400, .5, .3);
+    setTimeout(() => { if (boss === e && state === 'play') { startDark(3); summonHonoured(3, false); } }, 1100);
   }
+  // one third down: Hollis stops letting him fight his own fight, lifts him by the wrists and the neck, and walks him
+  if (e.phase === 2 && ph < .33) {
+    e.phase = 3; e.inv = 2.2; ph1(); stopDark(); e.st = 'strung'; e.stT = 2.2; e.stun = 0; a.slots = []; a.play('strung', { snap: true }); a.echoAmt = 1.4; makeStrings(e);
+    showBanner('', '"He was tired. I am not."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.25); punch(a.x, a.z, 2.2, .8); jUnlock('hollis_strings'); setTimeout(() => { if (boss === e) summonHonoured(4, true); }, 1500);
+  }
+  if (e.st === 'trans') { faceTo(a, pa.x, pa.z, dt, 1.5); a.seize = .6; if (e.stT <= 0) { e.st = 'idle'; e.cd = .6; } e.moveX = e.moveZ = 0; return; }
   if (e.st === 'strung') { a.control = Math.min(1, (a.control || 0) + dt); faceTo(a, pa.x, pa.z, dt, 1); if (e.stT <= 0) { e.st = 'idle'; e.cd = .5; } e.moveX = e.moveZ = 0; return; }
-  if (e.p2done) a.control = Math.max(a.control || 0, .9); // jerked about: turns snap, steps land on the count
-  if (e.summ === 0 && e.hp < e.maxhp * .55 || e.summ === 1 && e.hp < e.maxhp * .25) {
-    e.summ++; for (let i = 0; i < 3 + e.summ; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); const ty = i % 2 && e.summ > 1 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); }
-    showBanner('', '"Rise, Honoured. Carry the loud one back to sleep."'); lore('lo_honoured'); A.tone(65, 1.6, 'sawtooth', .06, 30); a.echoAmt = 1;
-  }
+  if (e.phase === 3) a.control = Math.max(a.control || 0, .9); // jerked about: turns snap, steps land on the count
   a.echoAmt = Math.max(0, (a.echoAmt || 0) - dt * .6);
+  const sp = e.phase === 3 ? 1.35 : e.phase === 2 ? 1.15 : 1, bells = (room && room.bossBells) || [];
   if (e.st === 'idle') {
     if (d > 3.2) { vx = ax * 2; vz = az * 2; } else if (d < 2) { vx = -ax * 1.6; vz = -az * 1.6; } else faceTo(a, pa.x, pa.z, dt, 3);
-    if (e.cd <= 0) { const pats = e.p2done ? ['reel', 'volley', 'tele', 'ring', 'reel', 'volley'] : ['ring', 'volley', 'tele', 'ring', 'volley']; e.st = pats[e.pat++ % pats.length]; if (e.st === 'reel') { e.stT = .55; a.play('point', { speed: .5 }); S.windup('b', .55); } e.stT = e.st === 'ring' ? .8 / sp : e.st === 'tele' ? .5 : 0; e.n = 0; if (e.st === 'ring') { a.play('cast', { speed: .7 / e.stT }); S.windup('k', e.stT); } }
+    if (e.cd <= 0) {
+      const pats = e.phase === 3 ? ['reel', 'sweep', 'volley', 'toll', 'tele', 'sweep', 'ring'] : e.phase === 2 ? ['volley', 'toll', 'ring', 'tele', 'volley', 'toll'] : ['ring', 'toll', 'volley', 'tele', 'toll', 'ring', 'volley'];
+      e.st = pats[e.pat++ % pats.length]; e.n = 0; if (e.st === 'toll' && !bells.length) e.st = 'ring';
+      if (e.st === 'ring') { e.stT = .8 / sp; a.play('cast', { speed: .7 / e.stT }); S.windup('k', e.stT); }
+      else if (e.st === 'reel') { e.stT = .55; a.play('point', { speed: .5 }); S.windup('b', .55); }
+      else if (e.st === 'tele') e.stT = .5;
+      else if (e.st === 'toll') { e.bell = bells[ri(bells.length)]; e.stT = 1 / Math.min(1.2, sp); a.play('point', { speed: .55 / e.stT }); S.windup('b', e.stT); }
+      else if (e.st === 'sweep') { e.stT = .6; a.play('cast', { speed: 1.1 }); S.windup('k', .6); }
+      else e.stT = 0;
+    }
   } else if (e.st === 'ring') {
     a.seize = Math.min(.5, a.seize + dt * 2); faceTo(a, pa.x, pa.z, dt, 4);
+    if (e.stT <= 0) { addRing(a.x, a.z, .3, e.phase > 1 ? 6 : 4.8, 10, e.dmg * 1.3); if (e.phase > 1) addRing(a.x, a.z, -1.6, 6, 10, e.dmg * 1.3); addShake(.14); S.ring(); rum(140, .5, .2); a.burst = 1.2; e.st = 'idle'; e.cd = 1.5 / sp; }
+  } else if (e.st === 'toll') {
+    // he points at a bell and it rings on its own: a ring of hush rolls out from it with one gap in it
+    const B = e.bell; faceTo(a, B.x, B.z, dt, 5); B.amp = Math.min(.55, (B.amp || 0) + dt * .5);
     if (e.stT <= 0) {
-      addRing(a.x, a.z, .3, p2 ? 6 : 4.8, 10, e.dmg * 1.3); if (p2) addRing(a.x, a.z, -1.6, 6, 10, e.dmg * 1.3);
-      addShake(.14); S.ring(); rum(140, .5, .2); a.burst = 1.2; e.st = 'idle'; e.cd = 1.6 / sp;
+      const gapA = Math.atan2(pa.x - B.x, pa.z - B.z) + rnd(-.9, .9); addGapRing(B.x, B.z, 5.4 * Math.min(1.2, sp), 26, e.dmg * 1.25, gapA, .42); B.amp = .7; S.toll(1.3); addShake(.16); rum(260, .6, .3); burst(B.x, 3, B.z, 20, [.75, .5, 1], 2.5, 2, .6);
+      if (e.phase > 1 && bells.length > 1 && !e.n) { e.n = 1; e.bell = bells.find(b => b !== B); e.stT = .9; a.play('point', { speed: .7 }); } else { e.st = 'idle'; e.cd = 1.3 / sp; }
     }
+  } else if (e.st === 'sweep') {
+    faceTo(a, pa.x, pa.z, dt, 3); a.seize = Math.min(.5, a.seize + dt * 2);
+    if (e.stT <= 0) { const g1 = rnd(-HN + 3, HN - 3); addSweep(0, g1); addSweep(1.7, clamp(-g1 * .8 + rnd(-2, 2), -HN + 2.5, HN - 2.5)); S.toll(1); e.st = 'idle'; e.cd = 2.4 / sp; }
   } else if (e.st === 'volley') {
     a.seize = Math.max(0, a.seize - dt * 2); faceTo(a, pa.x, pa.z, dt, 4);
     if (e.stT <= 0) {
-      const k = p2 ? 14 : 10, off = e.n * .18; for (let i = 0; i < k; i++) fireShot(a.x, a.z, i / k * 6.283 + off, 4, e.dmg * .8, 'Cantor Orsolo');
-      a.play('point', { speed: 1.6 }); S.shot(); e.n++; e.stT = .4; if (e.n >= (p2 ? 4 : 3)) { e.st = 'idle'; e.cd = 1.4 / sp; }
+      const k = e.phase > 1 ? 14 : 10, off = e.n * .18; for (let i = 0; i < k; i++) fireShot(a.x, a.z, i / k * 6.283 + off, 4, e.dmg * .8, 'Cantor Orsolo');
+      a.play('point', { speed: 1.6 }); S.shot(); e.n++; e.stT = .4; if (e.n >= (e.phase > 1 ? 4 : 3)) { e.st = 'idle'; e.cd = 1.4 / sp; }
     }
   } else if (e.st === 'reel') {
     // Hollis reels Ode in on a string of their own, and Orsolo's hum is waiting at the end of it

@@ -45,7 +45,7 @@ function mats(c) {
 
 // Each builder fills room: pillars [{x,z,r}], boxes [{x,z,w,d}], pools [{x,z,r}], bells, vents, ears, and adds meshes to room.g.
 export function buildRoom(c, spec) {
-  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [] }, m = mats(c), H = HALF;
+  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [] }, m = mats(c), H = HALF;
   const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(new THREE.BoxGeometry(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
   const pillar = (x, z, r = .46, h = 2.6, mat = m.porc) => { c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r, h, 24), 13), mat, x, h / 2, z, g); for (const [y, hh] of [[.12, .24], [h, .16]]) c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, hh, r * 2.3), 9), m.stone, x, y, z, g); room.pillars.push({ x, z, r }); };
   const crate = (x, z, s = .7) => { const o = box(x, z, s, s, s, m.wood, true, s / 2, 10); o.rotation.y = (x * 7 + z * 3) % .4; };
@@ -184,7 +184,7 @@ export function buildRoom(c, spec) {
   }
   function chain(x, z, top = 3.1) { const L = 4 + Math.floor(rand() * 6); for (let i = 0; i < L; i++) { const l = c.mesh(c.attrs(new THREE.TorusGeometry(.06, .016, 5, 10), 11), m.dark, x, top - i * .11, z, g); l.rotation.y = i % 2 ? Math.PI / 2 : 0; } }
   function statue(x, z, ry, y0 = 0, s = 1) { // a Stilled, kneeling, glazed where it knelt
-    const st = new THREE.Group(); st.position.set(x, y0, z); st.rotation.y = ry; st.scale.setScalar(s); g.add(st);
+    const st = new THREE.Group(); statue.last = st; st.position.set(x, y0, z); st.rotation.y = ry; st.scale.setScalar(s); g.add(st);
     const P = (geo, px, py, pz, sx = 1, sy = 1, sz = 1, rx = 0) => { const o = new THREE.Mesh(c.attrs(geo, 13), m.porc); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.rotation.x = rx; o.renderOrder = -2; st.add(o); };
     P(new THREE.BoxGeometry(.8, .2, .8), 0, .1, 0); P(new THREE.SphereGeometry(.26, 12, 10), 0, .42, -.05, 1, .8, 1.2);
     P(new THREE.SphereGeometry(.24, 12, 10), 0, .78, .05, 1, 1.35, .8, .5); P(new THREE.SphereGeometry(.13, 12, 10), 0, 1.08, .26, 1, 1.1, 1, .6);
@@ -551,21 +551,59 @@ export function buildRoom(c, spec) {
       runner(0, 4, 2, 15, m.indigo);
       break;
     }
-    case 'spire': { // the Spire: a round floor at the top of the city, strings hanging from the dark above, Hollis at the middle
-      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4; if (Math.abs(x) < 6 && z > 6) continue; pillar(x, z, .5, 3.4); }
-      dais(0, -2, 6, 6, 3);
-      for (let i = 0; i < 18; i++) { const x = (rand() * 2 - 1) * (H - 1), z = (rand() * 2 - 1) * (H - 1), pts = [new THREE.Vector3(x, 14, z), new THREE.Vector3(x + rand() - .5, 2.4 + rand() * 1.5, z)];
-        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xb27bff, transparent: true, opacity: .35 })); g.add(ln); }
-      for (const [x, z] of [[-3.6, -5.4], [3.6, -5.4], [-3.6, 1.4], [3.6, 1.4]]) { brazier(x, z); solidAt(x, z, .4); }
-      runner(0, 5.4, 2.4, 10, m.indigo);
+    case 'spire': { // the Spire: a round floor at the top of the city, a star of seven lines cut in it, strings hanging from the dark above
+      const CZ = -1;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, x = Math.sin(a) * 8.4, z = CZ + Math.cos(a) * 8.4; if (Math.abs(x) < 6 && z > 6) continue; pillar(x, z, .5, 3.4); c.mesh(new THREE.SphereGeometry(.16, 10, 8), c.basic(0xb27bff, .9, true), x, 3.65, z, g); }
+      dais(0, CZ, 4.4, 4.4, 3);
+      // the star: seven points, each joined to the third along. Brass in the floor; the hum runs through it
+      const pts = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + Math.PI; pts.push([Math.sin(a) * 8, CZ + Math.cos(a) * 8]); }
+      for (let i = 0; i < 7; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 3) % 7], L = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, an = Math.atan2(x1 - x0, z1 - z0);
+        const base = box(mx, mz, .12, L, .015, m.brass, false, .012, 11); base.rotation.y = an; base.renderOrder = -1;
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(.7, L), c.basic(0xb27bff, .07, true)); glow.rotation.set(-Math.PI / 2, 0, an); glow.position.set(mx, .03, mz); glow.renderOrder = 1; g.add(glow);
+        room.hepta.push({ x0, z0, x1, z1, m: glow }); }
+      for (const [x, z] of pts) { c.mesh(new THREE.CircleGeometry(.35, 20), m.indigo, x, .016, z, g).rotation.x = -Math.PI / 2; }
+      // strings from the dark: most hang loose; some still hold a Stilled up like a puppet, toes off the floor
+      for (let i = 0; i < 18; i++) { const x = (rand() * 2 - 1) * (H - 1), z = (rand() * 2 - 1) * (H - 1), pts2 = [new THREE.Vector3(x, 14, z), new THREE.Vector3(x + rand() - .5, 2.4 + rand() * 1.5, z)];
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), new THREE.LineBasicMaterial({ color: 0xb27bff, transparent: true, opacity: .35 }))); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .2, x = Math.sin(a) * 10.4, z = CZ + Math.cos(a) * 10, ry = Math.atan2(-x, CZ - z); if (z > 8 && Math.abs(x) < 4) continue;
+        const o = grp(x, z, ry, .35 + rand() * .2); P(o, new THREE.CylinderGeometry(.2, .26, .95, 10), m.porc, 13, 0, .9, 0); P(o, new THREE.SphereGeometry(.17, 12, 10), m.porc, 13, 0, 1.55, .04);
+        for (const k of [-1, 1]) { P(o, new THREE.CylinderGeometry(.05, .045, .7, 8), m.porc, 13, k * .27, .95, 0, 0, 0, k * .15); P(o, new THREE.CylinderGeometry(.06, .05, .75, 8), m.porc, 13, k * .11, .15, 0, .1 * k); }
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 1.7, 0), new THREE.Vector3(0, 14, 0)]), new THREE.LineBasicMaterial({ color: 0xb27bff, transparent: true, opacity: .6 })); o.add(ln);
+        for (const k of [-1, 1]) o.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(k * .3, .65, 0), new THREE.Vector3(k * .2, 14, 0)]), ln.material));
+        room.puppets.push({ x, z, o }); }
+      for (const [x, z] of [[-3.6, -5.4], [3.6, -5.4], [-3.6, 3.4], [3.6, 3.4]]) { brazier(x, z); solidAt(x, z, .4); }
+      // the edge: a low parapet of broken stone at the corners, and the city a long way down past it
+      for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, x = Math.sin(a) * 11.6, z = CZ + Math.cos(a) * 11.4; if (Math.abs(x) > H - .3 || Math.abs(z) > H - .3 || (z > 8 && Math.abs(x) < 3)) continue; box(x, z, .7, .5, .35 + rand() * .3, m.stone, false).rotation.y = -a; }
+      runner(0, 6.4, 2.4, 9, m.indigo);
       break;
     }
-    case 'gate': {
-      for (const [x, z] of [[-5.8, -5.8], [5.8, -5.8], [-5.8, 5.8], [5.8, 5.8], [-9.4, -.4], [9.4, -.4]]) pillar(x, z);
-      // the gate itself: a tall arch of bars across the north wall, between the doors
-      box(0, -H + .15, 5.8, .3, .5, m.brass, false, 3.35, 11);
+    case 'gate': { // Orsolo's court: a round listening floor before the north gate, the whole city kneeling round the edge to hear him
+      const CZ = -1, inlay = (r, w, mat, op) => { const q = new THREE.Mesh(new THREE.RingGeometry(r - w, r + w, 96), mat); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, CZ); q.renderOrder = -1; g.add(q); return q; };
+      // the floor: a seal of indigo in the middle, three brass rings, twelve spokes between them
+      const seal = c.mesh(new THREE.CircleGeometry(2.7, 48), m.indigo, 0, .012, CZ, g); seal.rotation.x = -Math.PI / 2; seal.renderOrder = -1;
+      for (const r of [2.8, 6, 9.2]) inlay(r, .07, m.brass);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, q = box(Math.sin(a) * 6, CZ + Math.cos(a) * 6, .1, 6.2, .02, m.brass, false, .012, 11); q.rotation.y = a; q.renderOrder = -1; }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; c.mesh(new THREE.CircleGeometry(.22, 16), c.basic(0xa24cff, .75, true), Math.sin(a) * 1.6, .02, CZ + Math.cos(a) * 1.6, g).rotation.x = -Math.PI / 2; } // seven lights for seven Cantors
+      // pillars round the court, each carrying a banner of the Seven
+      for (const [x, z] of [[-5.8, -5.8], [5.8, -5.8], [-5.8, 5.8], [5.8, 5.8], [-9.4, -.4], [9.4, -.4]]) { pillar(x, z, .48, 3.2); banner(x, z + .52, 0, .6, 1.5, 3); }
+      // the gate: bars of brass in a stone frame, two violet eyes over it, candles all along its foot
+      box(0, -H + .15, 6.4, .3, .5, m.brass, false, 3.35, 11); box(0, -H + .3, 7.2, .7, .6, m.stone, false, 3.8);
       for (let i = -11; i <= 11; i++) c.mesh(c.attrs(new THREE.CylinderGeometry(.05, .05, 3.1, 6), 11), m.brass, i * .25, 1.55, -H + .2, g);
-      for (const s of [-1, 1]) { box(s * 3, -H + .3, .56, .6, 3.6, m.stone, false); c.mesh(new THREE.SphereGeometry(.2, 10, 8), c.basic(0xa24cff, .9, true), s * 3, 3.7, -H + .3, g); }
+      for (const k of [-1, 1]) { box(k * 3.2, -H + .3, .7, .7, 4.1, m.stone, false); c.mesh(new THREE.SphereGeometry(.22, 10, 8), c.basic(0xa24cff, .9, true), k * 3.2, 4.3, -H + .3, g); statue(k * 2.2, -H + 1.2, 0, 0, 1.25); solidAt(k * 2.2, -H + 1.2, .6); }
+      for (let i = 0; i < 9; i++) candle(-2 + i * .5, -H + .75);
+      // the audience: kneeling Stilled all along both sides, every one of them turned to face the middle
+      for (const side of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -8.2 + i * 3, x = side * (10.9 - (i % 2) * .35); statue(x, z, Math.atan2(-x, CZ - z), 0, .95); solidAt(x, z, .5); }
+      // two great bells on frames in the corners by the gate: he rings them himself
+      const bossBell = (x, z, s) => {
+        for (const k of [-1, 1]) box(x + k * 1.05 * s, z, .26 * s, .26 * s, 3.4 * s, m.timber, true, 1.7 * s, 10);
+        c.mesh(c.attrs(new THREE.BoxGeometry(2.5 * s, .26 * s, .3 * s), 10), m.timber, x, 3.45 * s, z, g);
+        for (const k of [-1, 1]) { const br = c.mesh(c.attrs(new THREE.BoxGeometry(.16, 1.4, .16), 10), m.timber, x + k * .8 * s, 2.95 * s, z, g); br.rotation.z = k * .7; }
+        const piv = new THREE.Group(); piv.position.set(x, 3.3 * s, z); g.add(piv); const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 24), 11), m.bronze); b.scale.setScalar(s * 1.2); piv.add(b);
+        room.pillars.push({ x, z, r: .7 }); room.bossBells.push({ x, z, piv, sw: 0 });
+      };
+      bossBell(-8.4, -8.6, 1.15); bossBell(8.4, -8.6, 1.15);
+      for (const [x, z] of [[-3.4, 8.6], [3.4, 8.6]]) { brazier(x, z); solidAt(x, z, .4); }
+      for (const x of [-8, 8]) banner(x, -H + .25, 0, .8, 2, 3.2);
       break;
     }
   }

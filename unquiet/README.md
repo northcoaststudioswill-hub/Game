@@ -166,6 +166,20 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - Breaking the gate still counts as a gate broken (and still pays scrap, the tape and the robe); silencing Hollis counts as an ending.
 - New letters (6), tapes (3) and lost things (4) for the inner districts, new lore entries, and new camp conversations with Calder and Pell.
 
+**Regions, not rooms.** Each district is now walked through like a Hades region: a **street chamber** first, then (if you take the skull door) a **Warden**, then the district's own **hall**. Street chambers are built fresh every run from one of five shapes (lanes, crossroads, a ring round one great piece, a wall with gaps lined up on the doors, narrows that make a switchback), using that district's own pieces and hazards, mirrored and jittered at random, never the same shape twice running.
+
+**Wardens** (skull doors): one per district, a Stilled the Cantors watched so long it grew to fill the attention: the Porter, the Stair-Keeper, the Great Bellwarden, the First Penitent, the Kiln Mother, the Sexton, the Usher. Huge, with a health bar; calls for help every few seconds; at half health it rages and breathes rings of hush off a violet warning disc. Pays glints and a gift.
+
+**The bosses**, rebuilt in thirds (the bar has two notches; a phase always stops on its notch, and the boss can't be hurt while the fight changes):
+- **Orsolo, Orsolo's Gate.** A round listening court: brass rings and spokes in the floor, seven lights in an indigo seal, banners on the pillars, the whole city kneeling round the edge facing in, two great bells on frames by the gate.
+  - *First third:* hums rings, spirals shot, steps out of his body, and **rings the bells**: each toll rolls out a huge ring with one teal gap. Stand in the gap.
+  - *Second third:* **"Lamps out."** The court goes dark but for three drifting pools of light; the dark slows and stings. The Honoured rise. Both bells ring now, one after the other.
+  - *Last third:* **Hollis takes the strings** and walks him. **The procession:** walls of hush march down the court, each with one gap (or dash through as it passes).
+- **Hollis, the Spire.** A seven-pointed star cut into the floor in brass, strings hanging from the dark, Stilled hung round the edge like puppets, a parapet with the city far below.
+  - *First third:* rings, volleys, the lines of hum, steps out of his body.
+  - *Second third:* lets go of three **puppets**, which drop and fight; calls kites and the Honoured; **the star**: three of its seven lines brighten, then the hum runs through them.
+  - *Last third:* **rises out of reach** on three violet **string anchors** while **the stillness closes in** from the edges. Break all three anchors and he falls, **open** (half again damage) for a few seconds. He rises again every fifteen seconds or so. Five lines of the star at a time now. Vesper comes.
+
 **Snuffers** (new foe, districts 6 to 8): grey Stilled with a long pole and a brass cup, Halcyon's lamp-killers. They keep their distance, hold a violet thread to another Stilled (it takes half damage until the Snuffer falls), and smother the ground where Ode is heading in heavy smoke that slows and stings. Kill them first.
 
 **New at camp**

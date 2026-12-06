@@ -164,7 +164,10 @@ body.touch #abil{display:none}
 #boss .bb{position:relative;height:10px;background:#140b1f;box-shadow:0 0 0 1px #000,0 0 0 2px rgba(162,76,255,.35)}
 #boss .bb i{position:absolute;inset:0;width:100%;background:linear-gradient(180deg,#c48bff,#7a2fd8);transition:width .12s}
 #boss .bb u{position:absolute;inset:0;width:100%;background:var(--porc);transition:width .6s .3s}
-#boss .bb s{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--bone);opacity:.6}
+#boss .bb s{position:absolute;left:66.6%;top:-3px;bottom:-3px;width:2px;background:var(--bone);opacity:.6}
+#boss .bb s+s{left:33.3%}
+#boss.one .bb s{left:50%}
+#boss.one .bb s+s{display:none}
 body.touch #boss{bottom:auto;top:calc(80px + var(--st));width:min(420px,70vw)}
 body.touch #boss .nm{font-size:16px}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,216,207,.12) 72%,rgba(162,76,255,.4) 100%)}
@@ -368,7 +371,7 @@ body.touch #legend{display:none!important}
     <div class="ab" id="vesAb"><div class="in"><div class="ring" id="vesR"></div><svg viewBox="0 0 24 24"><path d="M3 14c4-6 7-6 9-2 2-4 5-4 9 2-4-1-6 0-9 5-3-5-5-6-9-5z"/></svg></div><span class="k" id="kCall">VESPER</span></div>
   </div>
 </div>
-<div id="boss" class="hidden"><div class="nm">CANTOR ORSOLO</div><div class="tt">Keeper of the north gate</div><div class="bb"><u></u><i></i><s></s></div></div>
+<div id="boss" class="hidden"><div class="nm">CANTOR ORSOLO</div><div class="tt">Keeper of the north gate</div><div class="bb"><u></u><i></i><s></s><s></s></div></div>
 <div id="stamp" class="hidden">District cleared</div>
 <div id="bossIntro"><i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em></div>
 <div id="keys"></div>
