@@ -2,6 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { buildCharacter } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
+import { makePost } from './post.js';
 import { Actor } from './si-anim.js';
 import { CAST, STILLED, BELLWARDEN, COATS, ODE_LOOK } from './cast.js';
 import { ROUTE, ROOMS, DISTRICTS as DIST, GATE, HALF, DOORX, buildRoom, clearAt, pushOut } from './levels.js';
@@ -25,6 +26,7 @@ if (touch) document.body.classList.add('touch');
 const cv = $('c'), ov = $('ov'), og = ov.getContext('2d');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' });
 renderer.setClearColor(0x070806); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const post = makePost(renderer), abyss = new THREE.Color(0x070806); // the look, and the colour of the dark around each place
 const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 200);
 const ISO = new THREE.Vector3(1, 1.12, 1).normalize(), camT = new THREE.Vector3(), camP = new THREE.Vector3();
 let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
@@ -44,7 +46,7 @@ let dprCap = qCap();
 const addShake = v => { shake = Math.max(shake, v * O.shk); };
 function resize() {
   DPR = dprCap; W = innerWidth; H = innerHeight;
-  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); ov.width = W * DPR; ov.height = H * DPR;
+  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); ov.width = W * DPR; ov.height = H * DPR; post.resize(W * DPR, H * DPR);
 }
 addEventListener('resize', resize); resize();
 
@@ -2244,6 +2246,23 @@ function updCamera(dt) {
   camP.copy(camT).addScaledVector(ISO, 40); cam.position.set(camP.x + sx, camP.y + sy, camP.z - sx); cam.lookAt(camT.x + sx, camT.y + sy, camT.z - sx);
   G.uView.value.copy(ISO);
 }
+// the grade: each place has its own shadows, its own highlights, its own dark around the edges
+const GRADE = {
+  camp: { sh: [.56, .48, .42], hi: [1.07, 1, .9], ab: [0.084, 0.072, 0.0672], bloom: 1 },
+  1: { sh: [.52, .48, .44], hi: [1.06, 1.01, .93], ab: [0.12, 0.108, 0.096], bloom: .9 },   // the market: warm dust, lamp light
+  2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: .9 },     // the Stair: cold blue, hush
+  3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: .95 },     // the Bellyard: rust and brass
+  4: { sh: [.48, .42, .58], hi: [1.02, .98, 1.05], ab: [0.096, 0.072, 0.144], bloom: 1 },      // the Halls: violet
+  5: { sh: [.46, .4, .58], hi: [1.03, .97, 1.06], ab: [0.108, 0.072, 0.168], bloom: 1.1 }     // the gate
+};
+let abT = 0;
+function gradeFrame(dt) {
+  const g = atCamp() || !run ? GRADE.camp : GRADE[spec().boss ? 5 : spec().d] || GRADE[1], U = post.U, k = Math.min(1, dt * 2);
+  U.uShadow.value.lerp(new THREE.Color(...g.sh), k); U.uHigh.value.lerp(new THREE.Color(...g.hi), k); abyss.lerp(new THREE.Color(...g.ab), k);
+  U.uBloom.value += (g.bloom - U.uBloom.value) * k; U.uVig.value = .5 + (pl && state === 'play' ? (1 - pl.hp / pl.maxhp) * .3 : 0);
+  // colour fringing when something big lands or Ode is hurt
+  abT = Math.max(abT - dt * 2.5, impactT > 0 ? .02 : 0, hurtT > .3 ? .012 : 0, camPunch.t > .3 ? .008 : 0); U.uAb.value = abT;
+}
 function lighting() {
   if (atCamp()) {
     G.uSunCol.value.setRGB(.62, .57, .52); G.uSky.value.setRGB(.15, .15, .17); G.uGnd.value.setRGB(.1, .09, .08);
@@ -2366,8 +2385,8 @@ function frame(now) {
   if (frz && !paused) { pa.vx = pa.vz = 0; pa.update(rdt, time); for (const e of ents) { e.a.vx = e.a.vz = 0; e.a.update(rdt, time); } }
   if (obSlow > 0 && !paused) { obSlow -= rdt; dt *= .35; }
   if (hitstop > 0) { hitstop -= dt; dt *= .1; }
-  impactT -= dt; G.uImpact.value = impactT > 0 ? 1 : 0; renderer.setClearColor(impactT > 0 ? 0xe8e4d8 : 0x070806);
+  impactT -= dt; G.uImpact.value = impactT > 0 ? 1 : 0; renderer.setClearColor(impactT > 0 ? 0xe8e4d8 : abyss);
   lighting(); update(dt); sceneFx(); updCamera(frz ? rdt : dt); A.music.update(raw > 0 && raw < .2 ? raw : .016, mood()); { const np = A.music.takeNowPlaying(); if (np) nowPlaying(np); }
-  renderer.render(scene, cam); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
+  if (O.q > 0) { gradeFrame(rdt); post.render(scene, cam); } else renderer.render(scene, cam); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
   requestAnimationFrame(frame);
 }

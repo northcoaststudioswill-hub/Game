@@ -10,6 +10,7 @@ Open either through a web server (it uses JavaScript modules, so opening the fil
 | File | What it holds |
 | --- | --- |
 | `si-build.js` | Sculpts bodies, heads, hands and garments as distance fields, meshes them once, and skins them to the shared skeleton |
+| `post.js` | The look: one pass over the frame. Bloom that lifts only coloured light (fire, lamps, glints, teal flame), a per-place grade, a vignette that deepens as Ode weakens, and colour fringing on big hits. Off on low quality |
 | `si-mat.js` | The surface shader (skin, fabric, tape, hair, concrete, control pigment, grain), the Echo silhouette and the projected shadow |
 | `si-anim.js` | The actor: movement personality, controlled movement, stilling, fabric springs, momentum lean, footfalls, idle habits, layered clips, the lampbearer weapons (Torch, Wick Pike, Wire Hooks, Bellbreaker, Kesh's antlers) and their streaks, Echo and shadow driving |
 | `si-clips.js` | Authored action clips (anticipation, contact, follow-through, recovery): Ode's three-hit combo, hurt, dash brake, collapse, rising, the Stilled chop, the Bellwarden slam, the Cantor's cast and point, idle habits |

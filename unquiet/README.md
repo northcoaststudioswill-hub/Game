@@ -100,6 +100,10 @@ Spend scrap at the board: More lights (2), Salt garden (2), Practice dummy (3), 
 
 The title screen has **Saves**: three slots. Load one, or delete it to test from fresh.
 
+## The look
+
+Every place has its own colour. The market's shadows are warm dust, the Stair's are cold blue, the Bellyard is rust and brass, the Halls lean violet, and the gate is the coldest of all. The dark past the edge of each room takes the same tint, so the ground reads as a ledge over something deep. Only coloured light glows: the campfire, lamps, glints and teal flame bloom, while white porcelain stays clean. The edges of the screen darken as Ode gets hurt, and a big hit splits the colours for a moment. All of this turns off on the low quality setting.
+
 ## Controls
 
 Desktop first. Keyboard and mouse and an Xbox controller are both complete. Touch still works on phones.
