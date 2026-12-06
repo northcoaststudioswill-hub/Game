@@ -102,8 +102,9 @@ const SONGS = {
 };
 A.music.load(SONGS);
 let radio = null, audioOn = false; // radio: a song picked from the soundtrack menu, or 'off'
-const unlock = () => { if (audioOn) return; audioOn = true; A.unlock(); };
-addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+// browsers only allow sound after a click or key press, and only from inside that event: ask on every one until it plays
+const unlock = () => { audioOn = true; if (A.blocked()) A.unlock(); };
+addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true); addEventListener('touchend', unlock, true);
 const atCamp = () => state === 'hub' || state === 'load' || state === 'title';
 function musicKey() {
   if (radio && (atCamp() || state === 'won')) return radio === 'off' ? null : radio;
@@ -213,7 +214,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     const bd = spawnActor('static'); pell = bd; bd.x = CAMP.x + HUB.pell[0]; bd.z = CAMP.z + HUB.pell[1]; bd.yaw = bd.baseYaw = HUB.pell[2]; camp.push(bd); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, save };
+  window.__game = { get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -648,6 +649,7 @@ function report() {
     `Device: ${inputMode === 'pad' ? 'controller' : inputMode === 'touch' ? 'touch' : 'keyboard/mouse'} · ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x · detail ${['low', 'medium', 'high'][O.q]} · avg ${fps} fps · assist ${O.assist ? 'on' : 'off'}`,
     `Result: ${r.won ? 'BROKE THE GATE' : r.quit ? 'abandoned' : 'gone quiet, silenced by ' + r.cause} · room ${r.room}/${ROOMS} (${dname()}) · ${mins} min · run #${save.runs}`,
     `Stilled woken ${r.kills} · best chain ${r.best} · tones ${r.embers} · max HP ${pl.maxhp} · upgrades wire ${save.hpLv}, oil ${save.dmgLv}, fork ${save.forkLv}`,
+    `Audio: ${A.music.status()} · music ${Math.round(O.mus * 100)}%, sound ${Math.round(O.sfx * 100)}%`,
     `Gifts: ${r.boons.join(', ') || 'none'}`,
     `Damage taken from: ${Object.entries(r.dmgBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'}`,
     'Rooms:', ...r.log.map(x => `  ${x.room}. ${x.where} [${x.reward}] ${x.t || '-'}s, took ${x.dmg} damage`),
@@ -988,6 +990,7 @@ function drawOverlay() {
   if (impactT > 0) { og.fillStyle = 'rgba(255,250,235,.06)'; og.fillRect(0, 0, W, H); }
 }
 function hud() {
+  $('sndHint').classList.toggle('hidden', !((state === 'title' || state === 'hub') && O.mus > 0 && A.blocked() && time > 1.5));
   $('fps').classList.toggle('hidden', !O.fps); if (O.fps) $('fps').textContent = fpsNow + ' fps';
   if (state !== 'play' || paused) $('tut').classList.add('hidden');
   const pr = $('prompt');

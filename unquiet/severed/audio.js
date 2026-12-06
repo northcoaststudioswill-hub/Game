@@ -91,21 +91,24 @@ export function createAudio(O) {
   const music = {
     load(songs) {
       for (const k in songs) {
-        const el = new Audio(); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
-        const t = tracks[k] = { el, src: null, g: null, ready: false, v: 0, song: songs[k] };
-        el.addEventListener('canplay', () => { t.ready = true; }, { once: true }); el.addEventListener('error', () => { }); el.src = songs[k].file; if (AC) route(t);
+        const el = new Audio(); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous'; el.volume = 0;
+        const t = tracks[k] = { el, src: null, g: null, ready: false, failed: false, v: 0, song: songs[k], retry: 0 };
+        el.addEventListener('canplay', () => { t.ready = true; }, { once: true }); el.addEventListener('error', () => { t.failed = true; }); el.src = songs[k].file; if (AC) route(t);
       }
     },
     // mood: { key, fight, menu, talk, low, dying, boss2 }
     update(dt, m) {
       if (!AC) return; if (AC.state === 'suspended') AC.resume().catch(() => { });
-      let key = m.key; if (key && !(tracks[key] && tracks[key].ready) && key === 'boss' && tracks.run && tracks.run.ready) key = 'run';
-      const cur = key && tracks[key] && tracks[key].ready ? key : null;
+      // a song starts as soon as it is chosen; Safari only loads audio once play() is called, so never wait for 'ready'
+      let key = m.key; if (key === 'boss' && (!tracks.boss || tracks.boss.failed) && tracks.run && !tracks.run.failed) key = 'run';
+      const cur = key && tracks[key] && !tracks[key].failed ? key : null;
       if (cur !== st.key) {
         st.key = cur; const t = cur && tracks[cur];
-        if (t && t.el.paused) { t.el.currentTime = t.song.start || 0; t.el.playbackRate = 1; t.el.play().catch(() => { }); }
+        if (t && t.el.paused) { try { t.el.currentTime = t.song.start || 0; } catch (e) { } t.el.playbackRate = 1; t.retry = 0; }
         if (t) st.np = cur; st.boss2 = false;
       }
+      // if the browser refused to start the song, keep asking (each click or key press also asks, inside the gesture)
+      if (cur) { const t = tracks[cur]; if (t.el.paused) { t.retry -= dt; if (t.retry <= 0) { t.retry = .8; t.el.play().catch(() => { }); } } }
       // boss phase two: jump to the song's loudest section, once, under a filter sweep
       if (cur === 'boss' && m.boss2 && !st.boss2 && tracks.boss.song.peak) { st.boss2 = true; const t = tracks.boss; t.el.currentTime = t.song.peak; filt.frequency.cancelScheduledValues(now()); filt.frequency.setValueAtTime(300, now()); st.cut = 300; }
       for (const k in tracks) {
@@ -129,8 +132,18 @@ export function createAudio(O) {
     },
     stinger(d = .9) { st.stinger = d; },
     current() { return st.key; },
+    status() { const t = st.key && tracks[st.key]; return `context ${AC ? AC.state : 'not started'}, ${t ? `${t.song.title} ${t.el.paused ? 'paused' : 'playing'} at ${t.el.currentTime.toFixed(0)}s, ready ${t.el.readyState}${t.src ? ', mixed' : ', direct'}` : 'no song'}`; },
     takeNowPlaying() { const k = st.np; st.np = null; return k; },
     seekStart(k) { const t = tracks[k]; if (t) { t.el.currentTime = t.song.start || 0; } }
   };
-  return { ctx, unlock() { ctx(); if (AC && AC.state === 'suspended') AC.resume().catch(() => { }); }, sfx, music, get ok() { return ok; }, tone, noise };
+  // call from inside a click or key press: wakes the audio context and lets every song element play later
+  function unlock() {
+    ctx(); if (!AC) return; if (AC.state !== 'running') AC.resume().catch(() => { });
+    for (const k in tracks) {
+      const t = tracks[k]; if (t.primed && k !== st.key) continue; if (!t.el.paused) continue;
+      const p = t.el.play(); if (p && p.then) p.then(() => { t.primed = true; if (k !== st.key && t.v <= .001) t.el.pause(); }).catch(() => { });
+    }
+  }
+  const blocked = () => !AC || AC.state !== 'running' || (st.key && tracks[st.key].el.paused);
+  return { ctx, unlock, blocked, sfx, music, get ok() { return ok; }, tone, noise };
 }
