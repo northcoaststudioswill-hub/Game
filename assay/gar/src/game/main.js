@@ -652,6 +652,7 @@ async function pairingRoom(day, A, first) {
   ui.flash(); G.cam.shake(0.2); ui.caption(PAIRING.intro[3], 2.6); await wait(2.4);
   D.state = 'idle';
   if (!G.ledger.seen.taught || Q.get('teach')) { G.tut = { i: -1, t: 0, n: 0, x0: K.pos.clone() }; nextLesson(); }
+  K.fury = Math.max(K.fury, 10);   // canon: the Pairing opens with a tenth of the reserve
   startFight();
 }
 function nextLesson() {
@@ -958,7 +959,7 @@ const BLOWS = [
   { clip: 'kick', react: 'hitGut', gap: 1.42, dmg: 8, p: [-1.7, 1.2, 0.5], l: [0.5, 0.9] },
   { clip: 'ram', react: 'hitGut', gap: 1.3, dmg: 8, p: [0.75, 2.3, 1.3], l: [0.3, 1.1] },
   { clip: 'butt', react: 'hitFace', gap: 0.85, dmg: 8, p: [0.42, -2.0, 1.7], l: [0.5, 1.5] },
-  { clip: 'pommel', react: 'hitFace', gap: 1.0, dmg: 8, p: [2.2, 1.9, 1.85], l: [0.2, 1.4] },
+  { clip: 'dashcut', react: 'hitR', gap: 1.25, dmg: 8, p: [2.2, 1.9, 1.85], l: [0.2, 1.4] },
   { clip: 'chain2', react: 'hitL', gap: 1.25, dmg: 9, p: [-0.6, -2.0, 0.35], l: [0.35, 1.3] },
   { clip: 'chain1', react: 'hitR', gap: 1.25, dmg: 9, p: [-1.5, -1.5, 1.7], l: [0.9, 1.45] },
   { clip: 'heavy', react: 'reel', gap: 1.45, dmg: 12, p: [1.0, 3.0, 3.6], l: [0.4, 0.9] },
@@ -1140,7 +1141,7 @@ function loop(now) {
     if (f.anim.piston < 0.2) f.vented = false;
   }
   // the hook line
-  { const got = G.line.update(K, G.foes, G.world); if (got) { hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop('HOOKED', got.chest(), 'gold'); } }
+  { const got = G.line.update(K, G.foes, G.world); if (got) { const how = hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop(how === 'in' ? 'INSIDE' : 'HOOKED', got.chest(), 'gold'); } }
   // fighters do not pass through each other
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const A = all[i], B = all[j]; if (A.state === 'down' || B.state === 'down' || A.orbit || B.orbit) continue;

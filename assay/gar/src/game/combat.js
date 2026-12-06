@@ -132,6 +132,13 @@ export class HookLine {
 // what being caught does: dragged off his guard and into reach
 export function hooked(A, D) {
   const to = A.pos.clone().sub(D.pos).setY(0).normalize();
+  const clip0 = A.action.clip.hook;
+  // canon: a man too heavy to move stays put, and the line takes Kael to him, inside his guard
+  if (D.boss) {
+    D.facing = Math.atan2(to.x, to.z); D.poise = Math.min(D.poise, D.maxPoise * 0.5); D.guarding = false;
+    A.pull = { by: D, x0: A.pos.x, z0: A.pos.z, t: -(clip0.haul[0] - clip0.land), d: clip0.haul[1] - clip0.haul[0] };
+    return 'in';
+  }
   D.facing = Math.atan2(to.x, to.z);
   D.stagger(to, 0, 'turned'); D.lungeDone = 1;   // the line moves him, not his own feet
   D.poise = D.maxPoise * 0.4;
