@@ -45,6 +45,8 @@ export const BARKS = {
     walkEnd: [['Here I stop. Mind the stones.', 'calm'], ['That is far enough for these old feet.', 'calm']],
     cheer: [['Ha! The whole valley heard that.', 'happy'], ['There. Now that is a thing worth a note.', 'happy']],
     sit: [['Stillness. Good. I will keep you company.', 'calm'], ['Sit, then. The Hollow is quieter with two.', 'calm']],
+    line: [['A line of light, and no hand to hold the stylus. ...It does not keep, here. The ground is already said.', 'wonder'], ['You write? Hm. Our ground will not hold it long. It has been written once already.', 'wonder']],
+    lineFar: [['Out there it stays. Nothing was ever written there to push it out.', 'wonder']],
   },
   brann: {
     hivsherd: [['Not that one. That one wears Hiv\'s stamp. It can stay.', 'calm'], ['Hm. You again. Mind the chips.', 'calm']],
@@ -61,6 +63,7 @@ export const BARKS = {
     space: [['Space, walker.', 'warn'], ['Back. Give me room to work.', 'warn']],
     strike: [['Listen. This one wants to be a bowl.', 'calm'], ['Hear that? Not true yet. Close.', 'calm']],
     cheer: [['Hm. Not bad, walker.', 'calm']],
+    line: [['Hm. A ruled line. Straight. The walkers could not rule like that.', 'warn'], ['That will not hold, here. Write on the blank, walker, not on my floor.', 'warn']],
   },
   // the Clay Shelf
   hann: {
@@ -79,6 +82,7 @@ export const BARKS = {
     send: [['Oru. Go down to Oru.', 'calm', ['Oru']], ['Down there, by the spire. Oru will know what you are.', 'calm', ['Oru']]],
     darra: [['Darra!', 'warn'], ['Darra. Leave the walker be.', 'warn'], ['Darra, the clay will not carry itself.', 'warn']],
     cheer: [['Ha! Hear that!', 'happy'], ['Well done, walker. Well done.', 'happy']],
+    line: [['Ho! A bridge of light! ...Gone again. Do another.', 'happy']],
     sit: [['Mm. A sit by the fire. That is the best part of digging.', 'calm']],
   },
   darra: {
@@ -97,11 +101,13 @@ export const BARKS = {
     herald: [['Oru! Oru! Something came out of the Bright Door!', 'happy', ['Oru']]],
     mimic: [['Look! I am you!', 'happy'], ['Like this? Like this?', 'happy']],
     cheer: [['Again! Again!', 'happy'], ['Did you hear? Did you hear it?', 'happy']],
+    line: [['Can I stand on it? Can I? ...It went!', 'happy'], ['Do one up to the top! Up to the top!', 'happy']],
     sit: [['I will sit too.', 'happy'], ['We are both being still. Shh.', 'happy']],
   },
   umu: {
     baffled: [['...', 'fear']],
     mend: [['...here. Hold still. It will not hurt.', 'calm']],
+    line: [['...it is like the light inside you. Drawn out.', 'wonder']],
     moth: [['...shh. One landed.', 'calm']],
     sherd: [['...they come to the chimes. They like the low one.', 'calm']],
     startle: [['—', 'fear']],

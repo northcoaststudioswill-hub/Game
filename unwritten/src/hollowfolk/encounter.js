@@ -559,10 +559,13 @@ export class Encounters {
     if (p.id === 'oru' && this.nextHistory()) opts.splice(2, 1, { label: 'Sit, and wait for Oru to remember', note: 'a history of the Hollow', act: 'history' });
     if (p.id === 'oru' && this.lore.deeds.length > this.lore.sung) opts.splice(1, 1, { label: 'Ask Oru what the spire keeps of you', note: 'notes waiting in your name', act: 'spire' });
     if (this.canShowSherds(p)) opts.push({ label: 'Hold out the sherds you carry', note: 'pieces of a fired jar, from the valley', act: 'sherds' });
+    const F = this.g.player.progress.flags;
+    if (p.id === 'oru' && F.wrote && !F.showedLine) opts.push({ label: 'Draw a short line of light in the air between you', note: 'show Oru what you can do past the Mouth', act: 'line' });
     const J = this.g.journey;
     if (p.id === 'oru' && J && J.readyToTell) opts.unshift({ label: 'Tell Oru what is past the last line', note: 'the end of this journey', act: 'tell' });
     const pick = yield ask(opts);
     if (opts[pick] && opts[pick].act === 'tell') { yield* this.tellOru(p); p.direct = null; return; }
+    if (opts[pick] && opts[pick].act === 'line') { yield* this.showLine(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'spire') { yield* this.spireName(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'sherds') { yield* this.showSherds(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
@@ -573,6 +576,29 @@ export class Encounters {
     this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
     yield wait(1.2);
     p.direct = keepTask;
+  }
+
+  /** He draws a line of light in the air for Oru, who has seen him do it (or heard about it) and has a thought about what it is. */
+  *showLine(O) {
+    const g = this.g, F = g.player.progress.flags, saw = O.saw && (O.saw.line || O.saw.lineFar);
+    this.perform('open', 2.5);
+    if (g.writing) g.writing.flourish && g.writing.flourish();
+    yield wait(1.2);
+    yield* this.line(O, saw ? 'That again. I saw you do it, and I have been thinking about it since.' : 'Hm! A line, and no stylus. Brann said you did something like that out past the Mouth. I did not believe it.', 'wonder', 'a wondering, rising note');
+    yield* this.line(O, 'The Makers wrote the world down, and then they stopped. Nobody has written anything since. Not one line. We only listen to what was written.', 'calm', 'a slow, low voice');
+    const pick = yield ask([
+      { label: 'Point north, past the Mouth', note: 'it keeps, out there', act: 'blank' },
+      { label: 'Point at your own chest', note: 'it costs you light', act: 'cost' },
+      { label: 'Spread your hands, and shrug', note: 'you do not know why you can', act: 'shrug' },
+    ]);
+    if (pick === 0) { this.perform('offer', 3); yield* this.line(O, 'It keeps there? On the blank? ...Then you are not only listening, out there. You are adding to it.', 'wonder', 'a slow, wondering note'); }
+    else if (pick === 1) { this.perform('heart', 3); yield* this.line(O, 'It comes out of you. Then be careful how much you spend, Silent One. Sit by a hearth after. Or by me. I will hum.', 'calm', 'a warm, low hum'); }
+    else { this.perform('open', 3); yield* this.line(O, 'You do not know either. Hm. Good. The things we know how to do, we stop listening to.', 'happy', 'a dry, warm chuckle'); }
+    if (F.finale) yield* this.line(O, 'And the half-drawn ones out there, the ones you say listened to our song. Could a line finish one? ...You would know better than I.', 'question', 'a rising, careful note');
+    else yield* this.line(O, 'Whatever scratches out there past the line: I wonder if it would know what you are doing. It sounds like it is trying to do the same.', 'question', 'a rising, careful note');
+    this.remember(O, 'stranger-showed-the-line', 0.04, 0.06);
+    g.player.setFlag('showedLine');
+    this.lore.understanding = clamp(this.lore.understanding + 0.03, 0, 1);
   }
 
   // ------------------------------------------------------------------ the end of the First Stratum

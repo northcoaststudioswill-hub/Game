@@ -105,6 +105,37 @@ check('finish', async ({ ev, page }) => {
   assert(after === r.done, `finished Drafts after reload: ${after}, expected ${r.done}`);
 });
 
+check('ouren-line', async ({ ev }) => {
+  // he writes near Oru on written ground: Oru turns to it and says so; then he shows Oru the line in conversation
+  const r = await ev(() => {
+    const g = __game, V = g.village; g.enterSandbox(); g.sandboxDo('sb-time', 0.1); g.simulate(8, {});
+    const O = V.people.find((p) => p.id === 'oru'), c = g.controller;
+    g.teleportTo(O.pos.x + 4, O.pos.z + 2); g.simulate(0.5, {});
+    g.cam.yaw = Math.atan2(-1, 0); g.cam.pitch = 0.22; g.writing.light = 1;
+    const n0 = V.barks.length;
+    g.simulate(0.15, { press: ['write'] }); g.simulate(0.1, { press: ['attack'] });
+    const rx = O.rx && O.rx.kind, said = V.barks.slice(n0).map((b) => b.text).join(' | ') || (g.encounters && g.encounters.lastBark) || '';
+    g.player.setFlag('wrote', 1);
+    return { rx, saw: O.saw && O.saw.line, said, laid: g.writing.laid, c: [c.pos.x, c.pos.z] };
+  });
+  assert(r.laid === 1, `no line laid: ${JSON.stringify(r)}`);
+  assert(r.saw >= 1 && r.rx === 'wonder', `Oru did not turn to the line: ${JSON.stringify(r)}`);
+  const t = await ev(() => {
+    const g = __game, E = g.encounters, O = g.village.people.find((p) => p.id === 'oru');
+    E.start(E.chat(O));
+    for (let i = 0; i < 40 && !(E.wait && E.wait.ask); i++) g.simulate(0.5, {});
+    const opts = E.wait && E.wait.ask ? E.wait.ask.map((o) => o.act) : [];
+    const i = opts.indexOf('line'); if (i < 0) return { opts };
+    E.answer = i; E.wait = null; E._advance();
+    for (let k = 0; k < 120 && !(E.wait && E.wait.ask); k++) g.simulate(0.5, {});
+    E.answer = 2; E.wait = null; E._advance();
+    for (let k = 0; k < 120 && E.script; k++) g.simulate(0.5, {});
+    return { opts, shown: !!g.player.progress.flags.showedLine, done: !E.script };
+  });
+  assert(t.opts.includes('line'), `no line option: ${t.opts}`);
+  assert(t.shown && t.done, `showing Oru did not finish: ${JSON.stringify(t)}`);
+});
+
 check('parry', async ({ ev }) => {
   await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(4, {}); __game.teleportTo(-7.5, -44.5); __game.drafts.alarm = 1; });
   const r = await ev(() => {

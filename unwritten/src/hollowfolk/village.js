@@ -17,7 +17,8 @@ import { CylinderShape } from '../physics/colliders.js';
 import { LORE_DEFAULTS, NAMES } from './lore.js';
 import { NoteCords } from './cords.js';
 import { SITE } from '../world/layout.js';
-import { initReactions, react, beginRx, jumpUp, bark } from './reactions.js';
+import { initReactions, react, beginRx, jumpUp, bark, BARKS } from './reactions.js';
+const BARKS_HAS = (p, k) => !!(BARKS[p.id] && BARKS[p.id][k]);
 
 export const DAY = 480;                              // seconds in one turn of the Hollow's rhythm
 const STORE = 'unwritten.hollowfolk.v1';
@@ -755,6 +756,21 @@ export class Village {
       this.visitTalkT = 2.2 + Math.random() * 3;
       const [a, b] = pairs[Math.floor(Math.random() * pairs.length)], s = Math.random() < 0.55 ? a : b;
       if (s.anim && !(s.rx && s.rx.kind !== 'idle' && s.rx.t < s.rx.dur)) { s.anim.speak(0.8 + Math.random() * 1.6); this.chirps.push({ p: s, mood: (s.rec.relationships[(s === a ? b : a).id] || {}).warmth > 0.7 ? 'happy' : 'calm' }); }
+    }
+  }
+
+  /** He wrote a line (gameplay/writing.js): those who see it turn to it, and some of them say so. mid: the line's middle. */
+  sawLine(mid, blank) {
+    let said = false;
+    for (const p of this.people) {
+      if (!p.ready || p.inside || p.direct || p.pos.distanceTo(mid) > 20) continue;
+      const k = blank ? 'lineFar' : 'line';
+      if (!p.saw) p.saw = {};
+      const first = !p.saw[k];
+      p.saw[k] = (p.saw[k] || 0) + 1;
+      if (!beginRx(p, 'wonder', 3.4, { emotion: 'curiosity', ex: { hr: 0.3, hp: -0.12, lean: 0.05 }, lookAt: p._lk.copy(mid) })) continue;
+      if (!said && p.rel.met && BARKS_HAS(p, k)) { bark(p, k, first); said = true; }
+      if (first) p.remember && p.remember(blank ? 'saw-him-write-on-the-blank' : 'saw-him-write');
     }
   }
 

@@ -71,6 +71,7 @@ export class Writing {
     this.ghost = new Stroke(this.ghostMat, true); this.ghost.mesh.visible = false; parent.add(this.ghost.mesh);
     this.lines = [];
     this.light = 1; this.aiming = false; this.plan = { o: new THREE.Vector3(), d: new THREE.Vector3(), len: 0, ok: false };
+    this._mid = new THREE.Vector3();
     this.bound = 0;                                      // Drafts bound (for the journal and things to try)
     this.laid = 0;
     this._f = new THREE.Vector3();
@@ -128,11 +129,24 @@ export class Writing {
     const blank = p.o.z < BLANK_Z;
     const L = { s, o: p.o.clone(), d: p.d.clone(), len: p.len, shown: 0, t: 0, keep: blank ? KEEP_BLANK : KEEP_WRITTEN, shape: null, blank, hit: new Set() };
     this.lines.push(L); this.laid++;
+    if (A.village && A.village.sawLine) A.village.sawLine(this._mid.copy(p.o).addScaledVector(p.d, p.len / 2), blank);
     A.sound.scratch(p.o, 3); A.sound.whoosh(p.o, 0.5, true);
     if (A.character.surge) A.character.surge(0, 1.6, 1.2);
     if (A.post) A.post.pulse('memory', 0.35);
     this.cancel();
     return true;
+  }
+
+  /** A short line in the air at chest height, for showing someone (no footing, and it binds nothing). */
+  flourish() {
+    const A = this.app, c = A.controller, f = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+    const o = new THREE.Vector3(c.pos.x + f.x * 0.5 - f.z * 0.5, c.pos.y + 1.25, c.pos.z + f.z * 0.5 + f.x * 0.5);
+    const d = new THREE.Vector3(f.z, 0.18, -f.x).normalize();
+    if (this.lines.length >= MAX_LINES) this._unwrite(this.lines[0]);
+    const s = new Stroke(this.mat, false); this.parent.add(s.mesh);
+    this.lines.push({ s, o, d, len: 1.0, shown: 0, t: 0, keep: 4 + FADE, shape: null, blank: false, air: true, hit: new Set() });
+    A.sound.scratch(o, 1.5);
+    if (A.character.surge) A.character.surge(3, 1.2, 1);
   }
 
   _collider(L) {
@@ -197,9 +211,9 @@ export class Writing {
       if (L.shown < L.len) {
         L.shown = Math.min(L.len, L.shown + GROW * dt);
         if (Math.floor(L.t * 9) !== Math.floor((L.t - dt) * 9)) A.sound.scratch(L.o, 1);
-        if (L.shown >= L.len && !L.shape) { L.shape = this._collider(L); A.world.collision.add(L.shape); }
+        if (L.shown >= L.len && !L.shape && !L.air) { L.shape = this._collider(L); A.world.collision.add(L.shape); }
       }
-      this._bind(L);
+      if (!L.air) this._bind(L);
       const left = L.keep - L.t;
       let a = 0.95;
       if (left < FADE) a *= Math.max(0, left / FADE) * (0.6 + 0.4 * Math.sin(L.t * 30));   // it flickers before it goes
