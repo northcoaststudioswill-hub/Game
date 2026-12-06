@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter } from '../char/builder.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
-import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET } from '../char/defs.js';
+import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
 import { Fighter } from './fighter.js';
 import { FightCamera } from './camera.js';
@@ -44,6 +44,34 @@ const TEXT = {
   win: 'THE FORD IS OURS',
   outro: [[null, 'THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.'], [null, 'ON THE RIDGE, SOMEONE IS WATCHING.'], [null, 'LUCAN AUREL. THE HIGH AUDITOR HAD A SON.'], ['NOT YET.', null]],
 };
+// The Pairing, quoted from the canon fight; nothing here is new in Kael's voice.
+const PAIRING = {
+  intro: ['THE ASSAY. THE FIRST NIGHT. THEY SEAL THE ONES NOBODY PAID FOR IN BY TWOS.', 'DORIAN ALDANE. HE SHARED HIS BREAD ON THE LIFT UP. HE IS THE YOUNGEST ONE HERE.', 'A VOICE FROM THE GALLERY: ONE OF YOU LEAVES THIS ROOM A CADET.', 'I DID NOT COME UP HERE TO BE KIND.'],
+  taunt: ['I DO NOT WANT TO.', 'PLEASE.', 'WHO IS THIS FOR?'],
+  voiceAt: [[1, 'HE SHARED HIS BREAD ON THE LIFT UP. HE ASKED ABOUT MY FAMILY. I LIED WELL.'], [13, 'HE IS NOT BAD AT THIS. SOMEBODY LOVED HIM ENOUGH TO PAY FOR LESSONS.'], [26, 'UP IN THE GALLERY THEY ARE KEEPING SCORE.']],
+  hurt: 'GOOD. MAKE IT EASIER FOR ME.', fury: 'I SAID HER NAME UNTIL IT WAS THE ONLY THING IN THE ROOM.', half: 'HE HAS STOPPED TRYING TO WIN. HE IS ONLY TRYING TO LAST.',
+  win: 'ONE COMES OUT',
+  outro: ['HE SAID: I HOPE SHE WAS WORTH IT. I HAD NOT TOLD HIM THERE WAS A SHE.', 'THEY CARRIED HIM OUT BY THE OTHER DOOR. NOBODY SAYS WHERE IT GOES.', 'SEREN WOULD NOT HAVE KNOWN ME. THAT WAS THE PRICE OF THE DOOR.'],
+};
+// The opening: what the Assay is and where he is. Kael's own narration from the canon opening, quoted; the plates are place names from the bible.
+const OPENING = [
+  { cap: 'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.', where: ['The valley', 'Above the rock · the Assay'], shot: [[[10, 10, 16], [-6, 2, -4]], [[6, 8, 13], [-8, 2, -5]]] },
+  { cap: 'THE ACCREDITED RULE THE AIR. ONCE A YEAR THEY SEND THEIR CHILDREN INTO A VALLEY TO LEARN WHICH OF THEM DESERVE TO.', where: ['Teal\'s island', 'The vent stack · drawn from Riser Nine'], shot: [[[-14, 3.5, 9], [-26, 7, 0]], [[-16, 4.5, 8], [-26, 8, 0]]] },
+  { cap: 'TWELVE HOUSES. REAL STEEL. ASSAYERS ON THE DAIS WRITE DOWN WHO IS WORTH KEEPING. THEY CALL IT THE ASSAY.', where: ['The board', 'Positions are provisional. Debts are not.'], shot: [[[4.6, 1.9, 10.6], [6.2, 1.5, 7.6]], [[5.1, 1.7, 9.9], [6.2, 1.5, 7.6]]] },
+  { cap: 'I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.', where: ['House Violet', 'Forty on the roll · no patron'], kael: [3.4, 0.6] },
+  { cap: 'SO I LET MYSELF BE CUT INTO THEIR SHAPE AND CAME UP THE LIFT TO TAKE THEIR WORLD APART FROM INSIDE IT.', kael: [2.2, -0.5] },
+  { cap: 'THEY THINK I AM ONE OF THEM.', kael: [1.5, 0.3] },
+];
+// How the forms are taught on the first night. These are instructions on the screen, not lines of his.
+const LESSONS = [
+  { id: 'move', t: 'Move', a: ['move'], s: 'Walk the room.', ai: 'hold' },
+  { id: 'cut', t: 'Cut', a: ['chain'], s: 'Three cuts in a row chain into one another.', ai: 'hold' },
+  { id: 'dash', t: 'Dash', a: ['dodge'], s: 'Through a blow you cannot turn. A cut out of a dash lands at once.', ai: 'hold' },
+  { id: 'parry', t: 'Parry', a: ['parry'], s: 'As his blade comes. The Turn puts you behind him, and the next cut rises.', ai: 'parry' },
+  { id: 'break', t: 'Through a guard', a: ['kick', 'ram', 'heavy'], s: 'He has set his guard. The boot {kick}, the ram {ram} and the Wide Cut {heavy} go through it.', ai: 'guard' },
+  { id: 'breach', t: 'Breach', a: ['breach'], s: 'Blows fill the reserve. Half of it buys a Breach.', ai: 'hold' },
+  { id: 'fight', t: 'Now', a: null, s: 'A full reserve and the cut held {eleven} is ELEVEN. One of you leaves this room a cadet.', ai: null },
+];
 const renderer = makeRenderer(P.r);
 if (P.noShadow) renderer.shadowMap.enabled = false;
 const scene = new THREE.Scene();
@@ -132,6 +160,12 @@ const VIOLET_LINE = (i) => ({ ...VIOLET_CADET, name: 'Violet cadet', hair: { ...
   gear: { ...VIOLET_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15 } }, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } });
 async function buildPool() {
   const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
+  if (!G.dorian) {
+    const dc = buildCharacter(DORIAN, { quality: P.char * 0.85 });
+    G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
+    G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
+    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => ui.taunt(PAIRING.taunt[i % 3]);
+  }
   const side = async (n, defOf, team, name, pool, trail) => {
     const base = [];
     for (let i = 0; i < n; i++) {
@@ -323,7 +357,7 @@ function resetFight(full) {
 // ------------------------------------------------------------------------------ the desk
 function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
-  clearFoes(); if (G.world) G.world.arena = null;
+  clearFoes(); if (G.world) { G.world.arena = null; G.world.setInterior(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
   G.view = 'hub'; G.hub.enter(); G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true, openBook);
@@ -333,7 +367,7 @@ function openBook() {
   G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false);
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
-    open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'),
+    open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
     close: () => { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true, openBook); },
     forget: () => { G.ledger = clearLedger(); openBook(); },
   });
@@ -354,6 +388,7 @@ async function practice(kind) {
   const K = G.kael, V = G.vant, first = G.mode === 'load';
   if (first) { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (kind === 'melee' && G.poolReady) { ui.card('TEAL CADETS', 'Calling the line', 0); await G.poolReady; } }
   else await toValley(kind === 'melee' ? 'TEAL CADETS' : 'THE FORD', 'Not for the record');
+  G.world.setInterior(false); if (G.dorian) G.dorian.c.root.visible = false;
   G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; setHour(kind === 'melee' ? 'noon' : 'ford'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
   clearFoes(); K.maxHp = 100;
   G.enc = kind; G.melee = kind === 'melee';
@@ -396,7 +431,29 @@ async function startRun() {
   K.maxHp = 100; fresh(K); freshWear(K); K.fury = 0;
   fresh(G.vant); freshWear(G.vant);
   await wait(1.1);
+  if (!G.ledger.seen.opening || Q.get('opening')) await opening();
   await enterRoom(0);
+}
+// the first time: the valley, what the Assay is, and who he is. Any button moves it on.
+async function opening() {
+  const K = G.kael;
+  G.mode = 'intro'; ui.hud(false); input.showTouch(false); clearFoes(); hideVant();
+  G.world.setInterior(false); G.world.arena = null; setHour('morning');
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0);
+  K.pos.set(1.4, 0, 7.6); K.facing = Math.atan2(6.2 - 1.4, 7.6 - 7.6) * 0 + 2.4; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  ui.card('FOUR YEARS AFTER THE FURNACE', 'The Assay', 0, ui.cal(1, true), 'strip');
+  await wait(3.2);
+  ui.hideCard(); ui.setVeil(false);
+  for (const o of OPENING) {
+    if (o.kael) G.cam.cut(closeUp(K, o.kael[0], o.kael[1], 0.15), closeUp(K, o.kael[0] * 0.8, o.kael[1] * 0.7, 0.05), 6);
+    else G.cam.cut(o.shot[0], o.shot[1], 6);
+    ui.where(o.where?.[0], o.where?.[1]);
+    ui.caption(o.cap, 0);
+    await wait(Math.max(3.2, o.cap.length * 0.045));
+  }
+  ui.where(null); ui.clearCaption();
+  G.ledger.seen.opening = 1; saveLedger(G.ledger);
+  ui.setVeil(true); await wait(0.7);
 }
 // one of two or three things, on slips of paper
 function choose(title, sub, opts) {
@@ -476,7 +533,8 @@ async function enterRoom(i) {
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true);
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
-  clearFoes(); hideVant();
+  clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
+  G.world.setInterior(room.kind === 'pairing');
   setHour(room.time);
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
@@ -491,6 +549,7 @@ async function enterRoom(i) {
   if (room.kind === 'fight') {
     G.enc = 'room'; room.done = false; room.gap = 0; room.next = 0; room.spawned = 0; room.side = 0; room.felled0 = run.felled; room.shout = 0;
     G.ring.max = room.pressure || 1;
+    if (G.mods.dawnFury) K.fury = Math.max(K.fury, G.mods.dawnFury);
     if (room.allies) spawnAllies(Math.min(room.allies, G.vpool.length));
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
     for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
@@ -501,11 +560,15 @@ async function enterRoom(i) {
     await wait(1.5);
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
+  else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
+  else if (room.kind === 'campday') campDay(day, A);
   else fordRoom();
 }
 // the day goes on: Teal keeps coming until its file is spent
 function roomTick(dt) {
-  const R = G.room; if (!R || R.kind !== 'fight' || R.done) return;
+  const R = G.room; if (!R || R.done) return;
+  if (R.kind === 'pairing') { tutorTick(); const D = G.dorian; if (D.state === 'down' && D.hp > 0 && D.t > 1.2) D.getUp(); if (G.dorian.hp <= 0 && G.dorian.state === 'down' && G.mode === 'fight') { R.done = true; pairingOut(); } return; }
+  if (R.kind !== 'fight') return;
   for (const c of [...G.foes, ...G.allies]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
   const up = standing(), left = R.roster.length - R.spawned;
   if (left > 0) {
@@ -539,6 +602,143 @@ async function roomCleared() {
     if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
     else { K.hp = Math.min(K.maxHp, K.hp + Math.round(K.maxHp * 0.2)); }
   }
+  await enterRoom(run.i + 1);
+}
+// Sparring, not for the record: the sealed room, Dorian, and the forms one at a time, as often as wanted.
+async function spar() {
+  await toValley('THE FORMS', 'Not for the record');
+  if (G.poolReady) await G.poolReady;
+  const K = G.kael, D = G.dorian, A = ARENAS.pairing;
+  G.run = null; G.mods = newMods(); G.room = { kind: 'pairing', spar: true, done: false, roster: [], spawned: 0, felled0: 0 };
+  clearFoes(); hideVant(); K.maxHp = 100; fresh(K); freshWear(K); K.fury = 0;
+  G.world.setInterior(true); setHour('night'); G.world.arena = { x: A.c[0], z: A.c[1], r: A.r };
+  G.cam.yaw = A.cam; G.cam.zoom = 1; G.cam.release();
+  sparSet();
+  ui.strip(null); showCarried();
+  ui.foe('Sparring · not for the record', 'Dorian Aldane', 'Guard'); ui.place('The forms', 'The sealed room');
+  ui.setVeil(false); ui.card('THE FORMS', 'Not for the record', 1.8);
+  await wait(1.6);
+  G.tut = { i: -1 }; nextLesson();
+  startFight();
+}
+function sparSet() {
+  const K = G.kael, D = G.dorian, [cx, cz] = ARENAS.pairing.c;
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.pos.set(cx - 2.1, 0, cz + 0.4); K.facing = Math.PI / 2; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  fresh(D); freshWear(D); D.hp = D.maxHp = 150; D.dmgScale = 0.55; D.c.root.visible = true; D.pos.set(cx + 2.1, 0, cz + 0.4); D.facing = -Math.PI / 2; D.place(); D.anim.replant(); D.state = 'idle';
+  G.foes = [D]; G.allies = []; G.ais = [G.dai]; D.ai = G.dai; G.dai.taunted = 0; G.dai.ease = 0.6; G.dai.teach = null; G.enc = 'room';
+}
+
+// ------------------------------------------------------------------------------ night one: the Pairing
+async function pairingRoom(day, A, first) {
+  const K = G.kael, D = G.dorian, run = G.run;
+  G.enc = 'room'; const R = G.room; R.done = false; R.felled0 = run.felled; R.spawned = 0; R.roster = [];
+  const [cx, cz] = A.c;
+  K.pos.set(cx - 2.1, 0, cz + 0.4); K.facing = Math.PI / 2; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  fresh(D); freshWear(D); D.hp = D.maxHp = 150; D.dmgScale = 0.55; D.c.root.visible = true; D.pos.set(cx + 2.1, 0, cz + 0.4); D.facing = -Math.PI / 2; D.place(); D.anim.replant();
+  G.foes = [D]; G.allies = []; G.ais = [G.dai]; D.ai = G.dai; G.dai.taunted = 0; G.dai.ease = 0.6; G.dai.teach = null;
+  ui.foe('The Pairing · unsorted', 'Dorian Aldane', 'Guard'); ui.place('Night one', 'The sealed room');
+  G.mode = 'intro'; D.state = 'cine';
+  G.cam.cut([[cx, 5.2, cz + 8.5], [cx, 0.8, cz]], [[cx, 3.2, cz + 6.2], [cx, 1.0, cz]], 3.4);
+  await wait(0.25);
+  ui.setVeil(false); ui.card('NIGHT ONE', 'The Pairing', 2.6, ui.cal(1, true), first ? 'strip' : '');
+  await wait(2.6);
+  ui.caption(PAIRING.intro[0], 3.2); await wait(3.2);
+  G.cam.cut(closeUp(D, 2.5, 0.8, 0.1), closeUp(D, 2.0, 0.5, 0.04), 2.8);
+  ui.caption(PAIRING.intro[1], 3.0); await wait(2.9);
+  const ch = G.world.chamber;
+  G.cam.cut([[cx + 1.2, 1.7, cz + 3.6], [cx, 2.9, cz - 6.2]], [[cx + 0.6, 1.9, cz + 3.0], [cx, 3.0, cz - 6.2]], 2.6);
+  ui.caption(PAIRING.intro[2], 2.8); await wait(2.6);
+  G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
+  ui.flash(); G.cam.shake(0.2); ui.caption(PAIRING.intro[3], 2.6); await wait(2.4);
+  D.state = 'idle';
+  if (!G.ledger.seen.taught || Q.get('teach')) { G.tut = { i: -1, t: 0, n: 0, x0: K.pos.clone() }; nextLesson(); }
+  startFight();
+}
+function nextLesson() {
+  const T = G.tut; T.i++; T.t = 0; T.n = 0; T.did = null; T.x0 = G.kael.pos.clone();
+  const L = LESSONS[T.i];
+  if (!L) { G.tut = null; return; }
+  G.dai.teach = L.ai; G.dai.cool = 1.2;
+  if (L.id === 'breach') G.kael.fury = Math.max(G.kael.fury, 52);
+  const key = L.a ? L.a.map(a => ui.btn(a, input.mode)).join(' ') : '';
+  ui.lesson(L.t, key, L.s, T.i, LESSONS.length);
+  if (L.id === 'fight') { G.ledger.seen.taught = 1; saveLedger(G.ledger); setTimeout(() => { ui.lesson(null); }, 4200); G.tut = null; G.dai.teach = null; }
+}
+// what each lesson waits for
+function lessonNote(r) {
+  const T = G.tut, L = LESSONS[T.i], K = G.kael; if (!L) return;
+  if (L.id === 'parry' && r.res === 'parry' && r.D === K) T.n++;
+  if (L.id === 'break' && r.A === K && (r.res === 'break' || (r.clip.guardBreak && r.res !== 'evade' && r.res !== 'parry'))) T.n++;
+  if (L.id === 'breach' && r.A === K && r.clip === K.anim.moves.breach) T.n++;
+}
+function tutorTick() {
+  const T = G.tut; if (!T || G.mode !== 'fight') return;
+  const L = LESSONS[T.i], K = G.kael, a = K.state === 'action' ? K.action : null; T.t += 1 / 60;
+  let done = false;
+  if (L.id === 'move') done = K.pos.distanceTo(T.x0) > 2.2;
+  else if (L.id === 'cut') { if (a?.name === 'chain3') done = true; }
+  else if (L.id === 'dash') { if (a?.clip.dash || T.did === 'dodge' || T.did === 'dashcut') T.n = 1; done = T.n >= 1 && !a?.clip.dash; }
+  else if (L.id === 'parry') {
+    // his blade, read for the player: the card flares in the beat to press
+    const D = G.dorian, da = D.state === 'action' ? D.action : null, h = da?.clip.hit;
+    const left = h ? (h[0] - da.t) / (da.speed || 1) : -1;
+    ui.lessonCue(!T.ok && h && left > -0.02 && left < 0.38);
+    done = T.n >= 1;
+  }
+  else if (L.id === 'break') done = T.n >= 1;
+  else if (L.id === 'breach') { if (a?.name === 'breach' || T.did === 'breach') T.n = 1; done = T.n >= 1 && a?.name !== 'breach'; }
+  if (done && !T.ok) { T.ok = G.t; ui.lessonDone(); }
+  if (T.ok && G.t - T.ok > 0.9) { T.ok = 0; nextLesson(); }
+}
+async function pairingOut() {
+  const K = G.kael, D = G.dorian, run = G.run;
+  if (G.room.spar) {
+    G.mode = 'cine'; K.move.set(0, 0); ui.card(PAIRING.win, 'Again, or back to the desk from the pause sheet.', 2.0); await wait(2.2);
+    ui.setVeil(true); await wait(0.6); sparSet(); G.room.done = false; ui.setVeil(false); startFight(); return;
+  }
+  G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.lesson(null); G.tut = null;
+  await wait(1.0);
+  ui.hud(false);
+  ui.card(PAIRING.win, null, 2.2);
+  await wait(1.8);
+  G.cam.cut(closeUp(D, 2.6, 1.2, 0.9), closeUp(D, 2.2, 0.9, 0.6), 3.4);
+  ui.caption(PAIRING.outro[0], 3.2); await wait(3.2);
+  ui.setVeil(true); await wait(0.7);
+  D.c.root.visible = false; D.trail.on = false;
+  ui.setVeil(false);
+  const [cx, cz] = ARENAS.pairing.c;
+  G.cam.cut([[cx, 2.2, cz + 2.4], [cx, 1.5, cz - 6.8]], [[cx, 2.4, cz + 1.8], [cx, 1.4, cz - 6.8]], 3.2);
+  ui.caption(PAIRING.outro[1], 3.0); await wait(3.0);
+  G.cam.cut(closeUp(K, 2.2, 0.6, 0.12), closeUp(K, 1.7, 0.4, 0.04), 3.2);
+  ui.caption(PAIRING.outro[2], 3.0); await wait(3.2);
+  ui.clearCaption();
+  const opts = offer(run, G.ledger);
+  if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the Assay.', opts));
+  await enterRoom(run.i + 1);
+}
+// day three, by daylight: House Violet's camp, a cold fire ring, and who he sat down with
+const CAMP_SAT = [
+  { id: 'oswin', name: 'Sit with Oswin', tag: 'Oswin Hale', line: 'His father finished ninth, and has been ninth for thirty years.', text: 'He shows Oswin where the grain runs. Oswin sees the palms and says nothing.<br><b>Ten more health for the rest of the Assay.</b>' },
+  { id: 'petra', name: 'Sit with Petra', tag: 'Petra Lune', line: 'A column for bread, a column for water, and a third she has not headed.', text: 'He reads the roll over her shoulder.<br><b>A memory comes back.</b>' },
+  { id: 'corin', name: 'Sit with Corin', tag: 'Corin Ashby', line: 'Twelve flasks of lamp oil for the season. He has counted them.', text: 'He does Corin’s sum, and Corin writes it down as his own.<br><b>He starts each day with a quarter of the reserve.</b>' },
+];
+async function campDay(day, A) {
+  const run = G.run, K = G.kael;
+  G.enc = 'room';
+  K.pos.set(1.6, 0, 8.0); K.facing = Math.atan2(3.3 - 1.6, 9.6 - 8.0); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  ui.place('Day three', A.name);
+  const board = [6.2, 7.6];
+  G.cam.cut([[board[0] - 1.4, 2.0, board[1] + 2.6], [board[0], 1.5, board[1]]], [[board[0] - 0.9, 1.8, board[1] + 2.1], [board[0], 1.5, board[1]]], 4);
+  await wait(0.25);
+  ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.8, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">Forty on the roll. Eleventh of twelve on the board.</p>` + ui.cal(3));
+  await wait(3.0);
+  G.cam.cut(closeUp(K, 4.0, 1.4, 0.8), [[3.3 + 2.4, 1.6, 9.6 - 2.2], [3.3, 0.3, 9.6]], 3.5);
+  ui.caption('A ring of stones somebody laid for them. Cold.', 3.0); await wait(2.6);
+  const pick = await choose('DAY THREE', 'The fire ring is cold. He sits down with somebody.', CAMP_SAT);
+  run.sat = pick.id;
+  if (pick.id === 'oswin') { G.mods.maxHp += 10; K.maxHp += 10; K.hp += 10; }
+  else if (pick.id === 'petra') { const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the war.', opts)); }
+  else G.mods.dawnFury = 25;
   await enterRoom(run.i + 1);
 }
 // the night before: the fire, or the watch
@@ -627,8 +827,11 @@ function doAction(n) {
     target = pickTarget(n === 'hook' ? 8 : 4.4);
     if (n === 'kick' && target && target.pos.distanceTo(K.pos) < 1.2) n = 'butt';
   }
-  const act = K.act(n, { dir, target, force });
+  // the first night's parry lesson holds the parry open twice as long
+  const speed = n === 'parry' && G.tut && LESSONS[G.tut.i]?.id === 'parry' ? 0.5 : undefined;
+  const act = K.act(n, { dir, target, force, speed });
   if (!act) return;
+  if (G.tut) G.tut.did = n;
   if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = 0.42; }
   else if (target) { K.facing = Math.atan2(target.pos.x - K.pos.x, target.pos.z - K.pos.z); K.actDir = K.forward(); }
   else if (moving) { K.facing = Math.atan2(m.x, m.y); K.actDir = K.forward(); }
@@ -655,6 +858,7 @@ const ENV = {
 function strike(A, D) {
   const r = resolve(A, D, ENV); if (!r) return;
   feedback(r, ENV);
+  if (G.tut) lessonNote(r);
   const K = G.kael, V = G.vant, m = G.mods, duel = G.enc === 'duel', { res, dmg } = r;
   if (res === 'evade') return;
   // the hardest moments get a frame of chalk on soot
@@ -669,6 +873,11 @@ function strike(A, D) {
     if (m.eleventh && ++G.count % 11 === 0 && res === 'hit' && D.hp > 0 && !D.steady()) {
       D.stagger(K.pos.clone().sub(D.pos).setY(0).normalize(), 2.4); ENV.pop('LINE STRUCK', D.chest(), 'gold'); G.time.hitstop = Math.max(G.time.hitstop, 0.12);
     }
+    if (G.room?.kind === 'pairing' && D === G.dorian && !G.tut) {
+      for (const [n, t] of PAIRING.voiceAt) if (G.kaelHits === n && !G.said.has(t)) { G.said.add(t); say(t, 3.6); }
+      if (K.fury >= 100 && !G.said.has('pfury')) { G.said.add('pfury'); say(PAIRING.fury, 3.4); }
+      if (D.hp < D.maxHp * 0.5 && !G.said.has('phalf')) { G.said.add('phalf'); say(PAIRING.half, 3.4); }
+    }
     if (duel) {
       for (const [n, t] of TEXT.voiceAt) if (G.kaelHits === n && !G.said.has(t)) { G.said.add(t); say(t, 3.6); }
       if (K.fury >= 100 && !G.said.has('fury')) { G.said.add('fury'); say(TEXT.fury, 3.4); }
@@ -678,7 +887,10 @@ function strike(A, D) {
     K.fury = Math.min(100, K.fury + 4 * m.fury * m.hurtFury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
     if (G.run) G.run.cost += dmg;
     if (duel && dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
+    if (G.room?.kind === 'pairing' && !G.tut && dmg >= 8 && !G.said.has('phurt')) { G.said.add('phurt'); say(PAIRING.hurt, 3.2); }
   }
+  if (G.tut && D === G.dorian && D.hp < D.maxHp * 0.6) D.hp = D.maxHp * 0.6;
+  if (G.tut && D === K && K.hp < K.maxHp * 0.5) K.hp = K.maxHp * 0.5;
   if (res === 'down') {
     if (D === K) { if (G.enc !== 'melee') { if (windsLeft() > 0) secondWind(); else if (G.run) memoryBreaks(); else lost(); } }
     else putDown(D);
@@ -699,6 +911,7 @@ function skirmish(A, D) {
 function putDown(D, by = G.kael) {
   const K = G.kael, m = G.mods;
   if (D === G.vant) { G.endT = G.t; victory(); return; }
+  if (D === G.dorian) { D.ai?.drop?.(); G.time.slow = Math.max(G.time.slow, 1.0); return; }
   G.felled++; if (G.run) G.run.felled++;
   D.ai?.drop();
   if (by !== K) return;
@@ -957,11 +1170,14 @@ function loop(now) {
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
   G.world.update(G.t, dt);
   G.world.airy(G.mode !== 'fight');
+  if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);
+  if (!G.el) { const w = K.c.wear, want = K.fury >= 100 ? 0.55 + Math.sin(G.t * 6) * 0.25 : K.fury >= 50 ? 0.18 + Math.sin(G.t * 4) * 0.08 : 0; w.uTele.value += (want - w.uTele.value) * Math.min(1, dt * 8); }
   // the picture tightens in the big moments: the count, a full reserve, slow motion, a man nearly down
   { const want = G.el ? 1 : Math.max(G.time.slow > 0 ? 0.7 : 0, G.mode === 'fight' && K.fury >= 100 ? 0.3 : 0, G.mode === 'fight' && K.hp < K.maxHp * 0.3 ? 0.6 : 0);
     G.tense = (G.tense || 0) + (want - (G.tense || 0)) * Math.min(1, dt * (want > (G.tense || 0) ? 9 : 2.5)); ui.tension(G.tense, G.t); }
   if (G.mode === 'fight') {
     if (G.enc === 'duel') ui.bars(K, V);
+    else if (G.room?.kind === 'pairing') ui.bars(K, G.dorian);
     else {
       const t = near || G.foes.find(f => f.hp > 0) || G.foes[0];
       if (G.enc === 'melee') { ui.bars(K, { hp: t ? t.hp : 0, maxHp: t ? t.maxHp : 1, poise: Math.min(10, G.felled), maxPoise: 10 }); ui.R.querySelector('.nm').textContent = `Cadets · ${G.felled}`; }

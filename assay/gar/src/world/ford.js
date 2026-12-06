@@ -5,6 +5,7 @@ import { buildWater } from './water.js';
 import { buildForest, FADE } from './forest.js';
 import { buildProps } from './props.js';
 import { makeDaylight } from '../render/stage.js';
+import { buildChamber, CHAMBER } from './chamber.js';
 
 export function buildFord(renderer, scene, q = {}) {
   const quality = q.world ?? 1;
@@ -22,9 +23,10 @@ export function buildFord(renderer, scene, q = {}) {
     ford:     { sun: [-0.62, 0.3, -0.5], col: '#ffb476', I: 2.7, hemi: 0.42, sky: '#dcbcc6', zen: '#3a3577', hor: '#e8ae8e', fog: '#d9ab92', near: 20, far: 100, env: 0.32, cloud: '#ffc4a8', glow: '#f2b07a', river: '#c39c9c', glint: '#ffdbb3', spread: 0.6, air: 'embers' },
     night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 15 },
   };
-  let water = null, hour = TIMES.noon;
+  let water = null, hour = TIMES.noon, hourName = 'noon';
   const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
   function setTime(name) {
+    hourName = name; if (inside) return;
     const t = hour = TIMES[name] || TIMES.noon;
     light.sunDir.set(...t.sun).normalize();
     light.sun.color.set(t.col); light.sun.intensity = t.I; light.hemi.intensity = t.hemi; light.hemi.color.set(t.sky);
@@ -73,13 +75,30 @@ export function buildFord(renderer, scene, q = {}) {
   setAir('petals');
 
   const blockers = [...forest.trees, ...props.blockers];
+  // Indoors: the sealed room of the Pairing. While he is in it the valley is put away and the ground is the room's floor.
+  const chamber = buildChamber(); scene.add(chamber.group);
+  let inside = false;
+  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
+  function setInterior(on) {
+    inside = !!on; chamber.group.visible = inside;
+    for (const o of outdoor) o.visible = !inside;
+    if (inside) {
+      light.sun.intensity = 0.12; light.sun.color.set('#9fb0d8'); light.hemi.intensity = 0.16; light.hemi.color.set('#6a6f88');
+      scene.fog.color.set('#0b0a0c'); scene.fog.near = 9; scene.fog.far = 26; scene.environmentIntensity = 0.12; fireLight.intensity = 0;
+      scene.background = new THREE.Color('#0b0a0c');
+    } else { scene.background = null; setTime(hourName); }
+  }
   return {
+    chamber, setInterior, get inside() { return inside; },
     light, water, terrain, forest, props,
     ground: height,
-    height, waterDepth, riverDist, inFord,
+    height: (x, z) => (inside ? chamber.floorY : height(x, z)),
+    waterDepth: (x, z) => (inside ? 0 : waterDepth(x, z)),
+    riverDist: (x, z) => (inside ? 99 : riverDist(x, z)), inFord,
     // where a fighter may stand: not in the deep channel, not in the trees
     arena: null, setTime,
     walkable(x, z) {
+      if (inside) return Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r;
       if (waterDepth(x, z) > 0.45) return false;
       const a = this.arena;
       if (a) return a.rx ? ((x - a.x) / a.rx) ** 2 + ((z - a.z) / a.rz) ** 2 < 1 : Math.hypot(x - a.x, z - a.z) < a.r;
@@ -92,6 +111,7 @@ export function buildFord(renderer, scene, q = {}) {
     airy(v) { airDense = v ? 1 : 0; },
     get hour() { return hour; },
     update(t, dt) {
+      if (inside) { chamber.update(t); return; }
       props.update(t);
       light.sky.material.uniforms.uDrift.value = t * 0.004;
       fireLight.intensity = (hour.fire || 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);

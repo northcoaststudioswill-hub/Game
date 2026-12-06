@@ -40,23 +40,26 @@ export class DuellistAI {
       me.move.set(0, 0);
       if (me.state === 'hit' || me.state === 'stagger') this.wasHurt = true;
       // three taken: he sets himself and answers through the fourth
-      if (me.state === 'hit' && me.steadyT > 0 && me.t > 0.14) { me.state = 'idle'; this.wasHurt = false; me.act(d > 2.2 ? 'lunge' : Math.random() < 0.35 ? 'over' : 'cut', { target: foe }); this.cool = 0.7; }
+      if (me.state === 'hit' && me.steadyT > 0 && me.t > 0.14 && !this.teach) { me.state = 'idle'; this.wasHurt = false; me.act(d > 2.2 ? 'lunge' : Math.random() < 0.35 ? 'over' : 'cut', { target: foe }); this.cool = 0.7; }
       // the second blow of a pair
       if (this.follow && me.canCancel()) { const n = this.follow; this.follow = null; me.act(n, { target: foe }); }
       return;
     }
     // set: he answers through whatever is coming
     if (me.steadyT <= 0) this.answered = false;
-    else if (!this.answered && d < 3.1 && foe.alive()) { this.answered = true; this.wasHurt = false; me.act(d > 2.3 ? 'lunge' : Math.random() < 0.35 ? 'over' : 'cut', { target: foe }); this.cool = 0.6; return; }
+    else if (!this.answered && !this.teach && d < 3.1 && foe.alive()) { this.answered = true; this.wasHurt = false; me.act(d > 2.3 ? 'lunge' : Math.random() < 0.35 ? 'over' : 'cut', { target: foe }); this.cool = 0.6; return; }
     // out of a beating: he does not stand there for the next one
     if (this.wasHurt) {
       this.wasHurt = false;
+      if (this.teach) return this.lesson(dt, d, toFoe, side);
       if (me.struck >= 2 && d < 2.6) {
         if (Math.random() < 0.6) { const back = toFoe.clone().negate().addScaledVector(side, this.circle * 0.5).normalize(); me.act('dodge', { dir: back }); this.cool = 0.25; }
         else { me.act('cut', { target: foe }); this.cool = 0.9; }
         return;
       }
     }
+    // taught, not fought: on the first night the forms are shown one at a time (see the Pairing)
+    if (this.teach) return this.lesson(dt, d, toFoe, side);
     // react to an attack in progress
     const fa = foe.action, fh = fa?.clip.hit;
     if (fa && foe.state === 'action' && fh && fa.t < fh[0] + 0.02 && d < 3.2) {
@@ -88,6 +91,19 @@ export class DuellistAI {
     }
   }
 }
+
+// teach: 'hold' (circles at the measure and lets himself be hit), 'parry' (a slow, plain cut now and then,
+// to be parried), 'guard' (holds his guard and does not attack, to be broken)
+DuellistAI.prototype.lesson = function (dt, d, toFoe, side) {
+  const me = this.me, foe = this.foe, mode = this.teach;
+  const want = mode === 'parry' ? 2.0 : 2.4, mv = new THREE.Vector3();
+  if (d > want + 0.3) mv.add(toFoe); else if (d < want - 0.5) mv.addScaledVector(toFoe, -0.9);
+  mv.addScaledVector(side, this.circle * (mode === 'guard' ? 0.25 : 0.5));
+  if (this.think < 0) { this.think = 1.4 + Math.random(); if (Math.random() < 0.4) this.circle *= -1; }
+  me.move.set(mv.x, mv.z).multiplyScalar(0.5);
+  me.guarding = mode === 'guard';
+  if (mode === 'parry' && this.cool < 0 && d < 3.2 && foe.state !== 'down') { this.cool = 2.6; me.act('cut', { target: foe, speed: 0.7 }); }
+};
 
 // A cadet of the line: Teal's rank and file, and Violet's beside Kael.
 // `foe` is one man, or a function giving everyone he might fight; then he picks the nearest who is not

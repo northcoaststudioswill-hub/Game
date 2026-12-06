@@ -78,4 +78,16 @@ export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorr
   gear: { plate: false, belt: true, tabard: { len: 0.6, w: 0.13 }, washer: true },
   move: { ...KAEL.move, stance: 1.0, lean: 0, bounce: 0.5, formal: 0.2, nerves: 0.05 } };
 
-export const CHARACTERS = { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET };
+// Dorian Aldane, sixteen, the youngest in the Assay. Canon: he shared his bread on the lift; somebody loved him
+// enough to pay for lessons; he is paired with Kael on the first night and carried out by the other door.
+// Canon gives no description: everything below is PROVISIONAL. Not yet sorted into a House, so no House colour.
+export const DORIAN = { ...VANT, name: 'Dorian', canon: 'Dorian Aldane, sixteen. The Pairing, the first night. Appearance provisional.', provisional: true,
+  height: 1.7, skin: '#e0b894', lip: '#b98070',
+  build: { ...VANT.build, shoulders: 0.19, chest: 0.96, muscle: 0.9, neckW: 0.94, head: 1.04 },
+  face: { jaw: 0.94, chin: 0.96, cheek: 1.1, narrow: 1.02, faceLen: 0.95, eyeSize: 1.12, eyeSpacing: 1.0, eyeTilt: -2, eyeSharp: 0.2, lidOpen: 0.86, nose: 0.92, mouth: 0.96, brow: 0.0015, browAngle: -1.2, browArch: 1.0, browThick: 0.95, smile: 0.0, iris: '#6a7f9a', irisSize: 0.58, browCol: '#5a4028' },
+  hair: { style: 'crop', color: '#7a5634', seed: 23 },
+  palette: { plate: '#e8e1d0', gilt: '#c9ad74', cloth: '#7c7a74', under: '#3a3936', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#8f7a5a', steel: '#d6dade', accent: '#8c8a84' },
+  gear: { cuirass: { plackart: false, sun: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, tassetLen: 0.28, sword: { len: 0.84, width: 0.022, guard: 0.16 } },
+  move: { ...VANT.move, formal: 0.8, confidence: 0.35, nerves: 0.6 },
+};
+export const CHARACTERS = { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN };

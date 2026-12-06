@@ -36,8 +36,43 @@ export class UI {
       @keyframes pop{0%{opacity:0;margin-top:6px;scale:1.5}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
       #bloom{inset:0;background:linear-gradient(0deg,rgba(255,110,40,.75),rgba(255,110,40,0) 70%);opacity:0;transition:opacity .8s}
       #bloom.show{opacity:1}
-      #hint{left:16px;bottom:12px;color:#efe6cf;font:500 11px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.85}
-      #hint b{display:inline-block;min-width:16px;padding:0 4px;margin-right:3px;border:1px solid rgba(239,230,207,.6);text-align:center;font-weight:600}
+      /* the controls, down the left side, as the buttons themselves */
+      #hint{left:16px;top:50%;transform:translateY(-40%);display:flex;flex-direction:column;gap:3px;color:#efe6cf;font:500 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+      #hint div{display:flex;align-items:center;gap:8px;padding:3px 8px 3px 3px;background:linear-gradient(90deg,rgba(14,11,8,.55),rgba(14,11,8,0));border-radius:3px;transition:opacity .2s}
+      #hint div.dim{opacity:.38}#hint div.hot{color:#ffe3a0}
+      #hint .g{min-width:56px;display:flex;justify-content:flex-end}
+      /* a button, drawn: keycaps for the keyboard, coloured faces and shoulders for a pad */
+      .k{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:4px;background:linear-gradient(180deg,#f4ecd8,#cfc4a8);color:#1d1812;border:1px solid #6d6150;box-shadow:0 2px 0 #6d6150,0 3px 4px rgba(0,0,0,.45);font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:0;text-shadow:none;vertical-align:middle;margin:0 1px 2px}
+      .k.w{min-width:64px}.k.m{min-width:30px}
+      .k.pa{border-radius:50%;width:24px;min-width:24px;height:24px;padding:0;color:#fff;border-color:rgba(0,0,0,.5);box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.2);font-size:12px;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+      .k.pa.A{background:#3f9a3c}.k.pa.B{background:#c8452e}.k.pa.X{background:#3a6ac8}.k.pa.Y{background:#d8a428}
+      .k.ps{border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#5a5a60,#2e2e33);color:#f4ecd8;border-color:#111;box-shadow:0 2px 0 #111;font-size:10px;min-width:30px}
+      .k.st{border-radius:50%;width:24px;min-width:24px;padding:0;background:radial-gradient(circle at 40% 35%,#6a6a70,#2e2e33);color:#f4ecd8;border-color:#111;font-size:9px}
+      .k.hold{position:relative}.k.hold:after{content:"HOLD";position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:700 7px/1 ui-monospace,monospace;letter-spacing:.1em;color:#ffe3a0;text-shadow:0 1px 1px #000}
+      /* what he can spend: says so, big, beside his card */
+      #ready{left:16px;bottom:18px;display:flex;flex-direction:column;gap:6px}
+      #ready div{display:none;align-items:center;gap:10px;padding:6px 14px 6px 8px;background:linear-gradient(90deg,rgba(30,20,6,.85),rgba(30,20,6,.0));border-left:3px solid var(--gold);color:#ffe3a0;font:700 15px/1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.2em;text-shadow:0 0 10px rgba(232,194,90,.6),0 1px 2px #000}
+      #ready div.on{display:flex;animation:rdy 1s ease-in-out infinite alternate}
+      #ready small{font:500 10px ui-monospace,monospace;letter-spacing:.08em;color:#efe6cf;opacity:.85;text-shadow:0 1px 2px #000}
+      @keyframes rdy{from{border-left-color:var(--gold);box-shadow:none}to{border-left-color:#fff3c8;box-shadow:-6px 0 18px -6px rgba(232,194,90,.8)}}
+      #readyPop{left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;opacity:0;color:#ffe3a0;font:600 clamp(22px,4vw,40px)/1.2 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.24em;text-shadow:0 0 18px rgba(232,194,90,.75),0 2px 4px #000}
+      #readyPop.show{animation:rpop 2.2s ease-out both}
+      #readyPop small{display:block;margin-top:8px;font:500 12px ui-monospace,monospace;letter-spacing:.1em;color:#efe6cf}
+      @keyframes rpop{0%{opacity:0;scale:1.4}10%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0}}
+      /* a lesson on the first night: what to press, and why */
+      #lesson{left:50%;bottom:13vh;transform:translateX(-50%);min-width:min(420px,80vw);max-width:min(560px,90vw);text-align:center;padding:10px 18px 12px;opacity:0;transition:opacity .3s}
+      #lesson.show{opacity:1}
+      #lesson .t{font-size:20px;letter-spacing:.14em;font-variant:small-caps;margin:2px 0 4px}
+      #lesson .t .k{margin-left:8px}
+      #lesson .s{font-size:13.5px;line-height:1.45}
+      #lesson .n{position:absolute;right:10px;top:7px;font:600 10px ui-monospace,monospace;letter-spacing:.1em;opacity:.55}
+      #lesson.done{box-shadow:0 0 0 2px var(--gold),0 8px 24px rgba(0,0,0,.25)}
+      #lesson .now{display:block;height:0;overflow:hidden;font:700 13px/1 ui-monospace,monospace;letter-spacing:.3em;color:#8a5a10;transition:height .08s}
+      #lesson.cue .now{height:18px;margin-top:4px}#lesson.cue{box-shadow:0 0 0 2px #e8c25a,0 0 22px rgba(232,194,90,.7)}
+      #lesson.done .t:after{content:"  ✓";color:#5a7a2a}
+      #where{left:50%;top:16vh;transform:translateX(-50%);text-align:center;color:#f4ecd8;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+      #where.show{opacity:1}
+      #where .lbl{opacity:.85;color:#f4ecd8}#where .nm{font-size:22px;margin:4px 0 0;letter-spacing:.14em}
       #voice{left:16px;top:120px;max-width:340px;color:#f4ecd8;font-style:italic;font-size:14px;letter-spacing:.05em;text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .3s}
       #voice.show{opacity:1}
       #taunt{right:16px;top:120px;max-width:300px;text-align:right;color:#dff1ee;font-size:14px;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .3s}
@@ -46,6 +81,8 @@ export class UI {
         #hudL,#hudR{width:min(200px,28vw);padding:5px 8px 6px;top:8px}#hudL{left:8px}#hudR{right:8px}
         .nm{font-size:13px;margin:1px 0 3px}.lbl{font-size:8px}.bar{height:6px}.thin{height:4px;margin-top:3px}
         #hudC{display:none}#voice,#taunt{top:84px;font-size:12px;max-width:42vw}
+        #hint{gap:2px;font-size:9px;top:auto;bottom:8px;transform:none}#hint .k{height:18px;min-width:18px;font-size:9px}#hint .g{min-width:44px}
+        #ready{bottom:auto;top:92px}#ready div{font-size:12px;padding:4px 10px 4px 6px}
         #rec{padding:12px 16px 10px;max-height:94vh;overflow:auto}#rec h2{font-size:17px}#rec table{font-size:12px;margin:6px 0 8px}#rec td{padding:2px 0}
         #big h1{font-size:clamp(26px,6vw,60px)}
       }
@@ -104,11 +141,12 @@ export class UI {
       .slip{pointer-events:auto;cursor:pointer;position:relative;width:min(250px,29vw);text-align:left;padding:14px 16px 14px;transition:transform .12s,box-shadow .12s;font-family:inherit;color:var(--ink)}
       .slip:nth-child(odd){transform:rotate(-.7deg)}.slip:nth-child(even){transform:rotate(.6deg)}
       .slip.on,.slip:hover{transform:translateY(-8px) rotate(0);box-shadow:0 0 0 2px var(--gilt),0 14px 30px rgba(0,0,0,.45)}
-      .slip .k{position:absolute;right:10px;top:8px;font:600 10px ui-monospace,monospace;letter-spacing:.1em;opacity:.55}
+      .slip .no{position:absolute;right:10px;top:8px;font:600 10px ui-monospace,monospace;letter-spacing:.1em;opacity:.55}
       .slip .tg{display:block;font:600 10px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:0 22px 3px 0}.slip p b{display:block;margin-top:5px;font-weight:600}
       .slip h4{margin:2px 0 6px;font-weight:500;font-size:19px;letter-spacing:.05em;font-variant:small-caps}
       .slip q{display:block;font-style:italic;font-size:13px;line-height:1.4;margin:0 0 8px;opacity:.85;quotes:"“" "”"}
       .slip p{margin:0;font-size:13px;line-height:1.45;border-top:1px dotted rgba(29,24,18,.5);padding-top:7px}
+      .slip .use{display:block;margin-top:8px;padding-top:6px;border-top:1px solid rgba(29,24,18,.18);font:500 11px/2.3 ui-monospace,Menlo,monospace;letter-spacing:.02em;opacity:.85}
       #book{inset:0;display:none;place-items:center;pointer-events:none}
       #book.show{display:grid}
       #book .pages{pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;width:min(880px,94vw);max-height:92vh;transform:rotate(-.4deg);box-shadow:0 18px 50px rgba(0,0,0,.6)}
@@ -183,6 +221,9 @@ export class UI {
     this.cap = el('cap', '');
     this.big = el('big', '');
     this.hintEl = el('hint', '');
+    this.readyEl = el('ready', '<div id="rB"></div><div id="rE"></div>'); this.readyPop = el('readyPop', '');
+    this.lessonEl = el('lesson', '', 'card'); this.whereEl = el('where', '');
+    this.mode = 'keyboard';
     this.voiceEl = el('voice', ''); this.tauntEl = el('taunt', '');
     this.rec = el('rec', '', 'card');
     this.pauseEl = el('pause', '', 'card');
@@ -196,12 +237,13 @@ export class UI {
   }
   progress(f, msg) { this.load.querySelector('i').style.width = (f * 100).toFixed(0) + '%'; if (msg) this.load.querySelector('#loadmsg').textContent = msg; }
   loaded() { this.load.style.opacity = 0; setTimeout(() => this.load.remove(), 700); }
-  hud(v) { for (const e of [this.L, this.R, this.C, this.hintEl, this.memEl]) e.classList.toggle('hide', !v); }
+  hud(v) { this.hudOn = v; for (const e of [this.L, this.R, this.C, this.hintEl, this.memEl, this.readyEl]) e.classList.toggle('hide', !v); }
   bars(k, v) {
     const set = (card, hp, sub) => { const [u, i] = card.querySelectorAll('.bar.ticks u, .bar.ticks i'); i.style.width = (hp * 100) + '%'; u.style.width = (hp * 100) + '%'; card.querySelector('.thin i').style.width = (sub * 100) + '%'; };
     set(this.L, k.hp / k.maxHp, k.fury / 100); set(this.R, v.hp / v.maxHp, Math.max(0, v.poise / v.maxPoise));
     this.L.querySelector('#breachMark').classList.toggle('on', k.fury >= 50);
     this.L.querySelector('#elMark').classList.toggle('on', k.fury >= 100);
+    this.ready(k.fury);
   }
   // ELEVEN: the furnace comes up under the picture; each blow is counted in chalk
   eleven(on) { this.elEl.classList.toggle('show', on); this.countEl.classList.toggle('show', on); this.tallyEl.classList.toggle('show', on); if (on) { this.countEl.innerHTML = ''; this.tallyEl.querySelectorAll('i').forEach(e => e.classList.remove('on')); } }
@@ -285,10 +327,55 @@ export class UI {
   }
   foe(label, name, sub) { const l = this.R.querySelectorAll('.lbl'); l[0].textContent = label; this.R.querySelector('.nm').textContent = name; l[1].textContent = sub; }
   place(a, b) { const l = this.C.querySelectorAll('.lbl'); l[0].textContent = a; l[1].textContent = b; }
-  hint(mode) {
-    const k = { keyboard: [['WASD', 'move'], ['J', 'cut'], ['K', 'wide cut'], ['L', 'boot'], ['U', 'ram'], ['H', 'hook'], ['Q', 'breach'], ['␣', 'dash'], ['I', 'parry'], ['hold J', 'eleven']], pad: [['L', 'move'], ['X', 'cut'], ['Y', 'wide cut'], ['B', 'boot'], ['RB', 'ram'], ['LT', 'hook'], ['RT', 'breach'], ['A', 'dash'], ['LB', 'parry'], ['hold X', 'eleven']] }[mode];
-    this.hintEl.innerHTML = k ? k.map(([a, b]) => `<b>${a}</b>${b}`).join(' &nbsp;') : '';
+  // A button as it looks on the device in hand. action: chain heavy kick ram hook breach dodge parry eleven move pause
+  btn(a, mode = this.mode) {
+    if (mode === 'pad') {
+      const P = { chain: ['X', 'pa X'], heavy: ['Y', 'pa Y'], kick: ['B', 'pa B'], dodge: ['A', 'pa A'], ram: ['RB', 'ps'], parry: ['LB', 'ps'], hook: ['LT', 'ps'], breach: ['RT', 'ps'], eleven: ['X', 'pa X hold'], move: ['L', 'st'], pause: ['☰', 'st'] }[a];
+      return P ? `<span class="k ${P[1]}">${P[0]}</span>` : '';
+    }
+    if (mode === 'touch') {
+      const T = { chain: 'CUT', heavy: 'WIDE', kick: 'BOOT', ram: 'RAM', hook: 'HOOK', breach: 'BREACH', dodge: 'DASH', parry: 'PARRY', eleven: 'CUT', move: 'PAD', pause: 'II' }[a];
+      return T ? `<span class="k m${a === 'eleven' ? ' hold' : ''}">${T}</span>` : '';
+    }
+    const K = { chain: 'J', heavy: 'K', kick: 'L', ram: 'U', hook: 'H', breach: 'Q', dodge: 'SPACE', parry: 'I', eleven: 'J', move: 'WASD', pause: 'ESC' }[a];
+    return K ? `<span class="k${K.length > 2 ? ' w' : ''}${a === 'eleven' ? ' hold' : ''}">${K}</span>` : '';
   }
+  // text with {action} in it, the buttons drawn in
+  keys(t, mode = this.mode) { return String(t).replace(/\{(\w+)\}/g, (_, a) => this.btn(a, mode)); }
+  hint(mode) {
+    if (mode) this.mode = mode;
+    if (!mode || mode === 'touch') { this.hintEl.innerHTML = ''; this.ready(this.fury0 || 0, true); return; }
+    const rows = [['move', 'move'], ['chain', 'cut'], ['heavy', 'wide cut'], ['kick', 'boot'], ['ram', 'ram'], ['hook', 'hook'], ['dodge', 'dash'], ['parry', 'parry'], ['breach', 'breach'], ['eleven', 'eleven']];
+    this.hintEl.innerHTML = rows.map(([a, l]) => `<div data-a="${a}"><span class="g">${this.btn(a, mode)}</span>${l}</div>`).join('');
+    this.ready(this.fury0 || 0, true);
+  }
+  // Breach at half the reserve, ELEVEN at all of it: said plainly, beside his card, and once in the middle of the screen
+  ready(f, force = false) {
+    const b = f >= 50, e = f >= 100;
+    if (!force && b === this.rb && e === this.re) return;
+    const rose = (!this.rb && b) ? 'b' : (!this.re && e) ? 'e' : null;
+    this.rb = b; this.re = e; this.fury0 = f;
+    const rB = this.readyEl.querySelector('#rB'), rE = this.readyEl.querySelector('#rE');
+    rB.innerHTML = `BREACH ${this.btn('breach')}<small>ready</small>`; rE.innerHTML = `ELEVEN ${this.btn('eleven')}<small>hold</small>`;
+    rB.classList.toggle('on', b && !e); rE.classList.toggle('on', e);
+    for (const d of this.hintEl.querySelectorAll('div')) { const a = d.dataset.a; if (a === 'breach') { d.classList.toggle('dim', !b); d.classList.toggle('hot', b); } if (a === 'eleven') { d.classList.toggle('dim', !e); d.classList.toggle('hot', e); } }
+    if (rose && this.hudOn) {
+      const p = this.readyPop;
+      p.innerHTML = rose === 'e' ? `ELEVEN<small>hold ${this.btn('eleven')} · eleven blows, one for each second</small>` : `BREACH<small>${this.btn('breach')} · half the reserve: a blow that goes through anything</small>`;
+      p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+    }
+  }
+  // the first night's lessons. title null hides it.
+  lesson(title, key, sub, i, n) {
+    const e = this.lessonEl; if (!title) { e.classList.remove('show'); return; }
+    e.classList.remove('done');
+    e.innerHTML = `<span class="n">${i + 1} / ${n}</span><div class="lbl">The forms</div><div class="t">${title}${key ? ' ' + key : ''}</div><div class="s">${this.keys(sub)}</div><span class="now">NOW ${key || ''}</span>`;
+    e.classList.add('show');
+  }
+  lessonDone() { this.lessonEl.classList.add('done'); this.lessonEl.classList.remove('cue'); }
+  lessonCue(on) { this.lessonEl.classList.toggle('cue', !!on); }
+  // where he is: a plate over the picture, for the opening
+  where(name, note) { const e = this.whereEl; if (!name) { e.classList.remove('show'); return; } e.innerHTML = `<div class="lbl">${note || ''}</div><div class="nm">${name}</div>`; e.classList.add('show'); }
   // the calendar strip: one mark a day of this memory, the Ford last
   strip(run) {
     const e = this.C.querySelector('#strip'); if (!run) { e.innerHTML = ''; return; }
@@ -300,7 +387,7 @@ export class UI {
   choice(title, sub, opts, onPick, ash = false) {
     const c = this.choiceEl; c.classList.toggle('ash', !!ash);
     const flakes = ash && !this.still ? `<div id="ash">${Array.from({ length: 26 }, (_, i) => { const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, z = 2 + r(1) * 3; return `<i style="left:${(r(2) * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(0.25 + r(3) * 0.5).toFixed(2)};--dx:${((r(4) - 0.3) * 9).toFixed(1)}vw;animation-duration:${(7 + r(5) * 9).toFixed(1)}s;animation-delay:-${(r(6) * 14).toFixed(1)}s"></i>`; }).join('')}</div>` : '';
-    c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p></button>`).join('')}</div>`;
+    c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k no">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p>${o.use ? `<span class="use">${this.keys(o.use)}</span>` : ''}</button>`).join('')}</div>`;
     c.classList.add('show');
     this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick;
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
@@ -328,13 +415,13 @@ export class UI {
       </div>
       <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>The pages</h2><hr class="rule">
         <table>${cal.map(([d, n, id]) => `<tr class="${id ? 'open' : 'shut'}"><td>${d}</td><td>${n}${id ? '' : ' <span style="font-size:11px;font-style:italic">· the page will not open yet</span>'}</td></tr>`).join('')}</table>
-        <button class="btn go" id="bOpen">Open day nineteen</button>
-        <p class="small">Six days of the war for the river, the night before, then the Ford. Some days he chooses between: a patrol met alone, or the line with House Violet beside him. Each day brings back a memory, or bread.</p>
+        <button class="btn go" id="bOpen">Open the Assay</button>
+        <p class="small">From the first night: the Pairing, the camp on day three, the war for the river, the night before, then the Ford. Some days he chooses between: a patrol met alone, or the line with House Violet beside him. Each day brings back a memory, or bread.</p>
         <div class="lbl" style="margin-top:10px;opacity:.6">Not for the record</div>
-        <button class="btn" id="bDuel">The Ford alone</button><button class="btn" id="bMelee">Teal cadets</button><button class="btn" id="bClose">Close the book</button>
+        <button class="btn" id="bSpar">Spar: the forms</button><button class="btn" id="bDuel">The Ford alone</button><button class="btn" id="bMelee">Teal cadets</button><button class="btn" id="bClose">Close the book</button>
         <p class="small" style="opacity:.55;margin-top:10px"><a href="#" id="bForget" style="color:inherit">Blot the ledger</a> (clears what was written on this device)</p>
       </div></div>`;
-    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bClose').onclick = h.close;
+    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close;
     b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
   }
   // the record of a memory, as it goes into the ledger

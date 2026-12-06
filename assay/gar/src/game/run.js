@@ -16,35 +16,35 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 // ------------------------------------------------------------------------------ memories (powers)
 // Each is something he carried up the lift. `line` is canon where given; `text` says what it does.
 export const MEMORIES = [
-  { id: 'aim', name: 'Aim it up', line: 'Mara used to say: aim it up, not sideways.', text: 'The leaping overhead lands three-fifths harder and takes a cadet off his feet.',
+  { id: 'aim', use: 'The third cut of the chain: {chain} {chain} {chain}', name: 'Aim it up', line: 'Mara used to say: aim it up, not sideways.', text: 'The leaping overhead lands three-fifths harder and takes a cadet off his feet.',
     apply: (m) => { m.dmg.chain3 = (m.dmg.chain3 || 1) * 1.6; m.launch.chain3 = true; } },
-  { id: 'bank', name: 'Banked', line: 'I brought it up the lift with me, and I bank it.', text: 'The reserve fills half again as fast.',
+  { id: 'bank', use: 'Landing blows fills the reserve. Half: Breach {breach}. Full: ELEVEN, hold {eleven}', name: 'Banked', line: 'I brought it up the lift with me, and I bank it.', text: 'The reserve fills half again as fast.',
     apply: (m) => { m.fury *= 1.5; } },
-  { id: 'tally', name: 'Tallymen', line: 'I have been hit by tallymen.', text: 'Every blow taken costs a quarter less.',
+  { id: 'tally', use: 'Always on', name: 'Tallymen', line: 'I have been hit by tallymen.', text: 'Every blow taken costs a quarter less.',
     apply: (m) => { m.taken *= 0.75; } },
-  { id: 'washer', name: 'The washer', line: 'Every breath I take is hers. So I get up.', text: 'One more second wind in this memory.',
+  { id: 'washer', use: 'Happens by itself when he goes down', name: 'The washer', line: 'Every breath I take is hers. So I get up.', text: 'One more second wind in this memory.',
     apply: (m, run) => { run.winds += 1; } },
-  { id: 'ground', name: 'Never give ground', line: 'Do not stop the pressure; turn it.', text: 'After the Turn, the next blow lands at two and a half times its weight, and the dash is ready at once.',
+  { id: 'ground', use: 'A hit after a parry is stronger: {parry} as his blow comes, then {chain}', name: 'Never give ground', line: 'Do not stop the pressure; turn it.', text: 'After the Turn, the next blow lands at two and a half times its weight, and the dash is ready at once.',
     apply: (m) => { m.riposte = 2.5; m.turnDash = true; } },
-  { id: 'line', name: 'The hook line', line: null, text: 'The line is ready twice as soon, and the man it lands arrives hurt.',
+  { id: 'line', use: 'Hook {hook} drags a man into reach, then cut {chain}', name: 'The hook line', line: null, text: 'The line is ready twice as soon, and the man it lands arrives hurt.',
     apply: (m) => { m.hookCool *= 0.5; m.hookDmg = 12; } },
-  { id: 'soot', name: 'Soot under the gilt', line: 'Every night I wash the Accredited off my hands and check that the soot is still there.', text: 'Below half health, every blow lands a third harder.',
+  { id: 'soot', use: 'Always on below half health', name: 'Soot under the gilt', line: 'Every night I wash the Accredited off my hands and check that the soot is still there.', text: 'Below half health, every blow lands a third harder.',
     apply: (m) => { m.low = 1.35; } },
-  { id: 'loaf', name: 'The half loaf', line: null, text: 'Wrapped in a lift ticket, carried, not eaten. Health rises by thirty, now and for the rest of this memory.',
+  { id: 'loaf', use: 'Always on', name: 'The half loaf', line: null, text: 'Wrapped in a lift ticket, carried, not eaten. Health rises by thirty, now and for the rest of this memory.',
     apply: (m) => { m.maxHp += 30; } },
-  { id: 'furnace', name: 'Taught by a furnace', line: 'The Accredited are taught forms; he was taught by a furnace.', text: 'The ram lands twice as hard and throws whoever takes it.',
+  { id: 'furnace', use: 'The ram {ram}', name: 'Taught by a furnace', line: 'The Accredited are taught forms; he was taught by a furnace.', text: 'The ram lands twice as hard and throws whoever takes it.',
     apply: (m) => { m.dmg.ram = 2; m.launch.ram = true; } },
-  { id: 'count', name: 'He counts', line: null, text: 'Every eleventh blow landed staggers the man who takes it.',
+  { id: 'count', use: 'Every eleventh hit landed, by itself', name: 'He counts', line: null, text: 'Every eleventh blow landed staggers the man who takes it.',
     apply: (m) => { m.eleventh = true; } },
-  { id: 'hungry', name: 'Never once hungry', line: 'He has never once been hungry.', text: 'Each man felled gives back three health.',
+  { id: 'hungry', use: 'Each man put down', name: 'Never once hungry', line: 'He has never once been hungry.', text: 'Each man felled gives back three health.',
     apply: (m) => { m.feed = 3; } },
-  { id: 'wrench', name: 'Wrenches', line: 'A blade is a wrench with one job. I know wrenches.', text: 'The three cuts of the chain land a quarter harder.',
+  { id: 'wrench', use: 'The chain: {chain} {chain} {chain}', name: 'Wrenches', line: 'A blade is a wrench with one job. I know wrenches.', text: 'The three cuts of the chain land a quarter harder.',
     apply: (m) => { for (const k of ['chain1', 'chain2', 'chain3', 'upcut']) m.dmg[k] = (m.dmg[k] || 1) * 1.25; } },
-  { id: 'more', name: 'More', line: 'More. Good. I have more too.', text: 'Each man felled puts eight into the reserve.',
+  { id: 'more', use: 'Each man put down fills the reserve: Breach {breach}, ELEVEN hold {eleven}', name: 'More', line: 'More. Good. I have more too.', text: 'Each man felled puts eight into the reserve.',
     apply: (m) => { m.felledFury = 8; } },
-  { id: 'pain', name: 'Keeping count', line: 'Pain is the body keeping count. I know about counting.', text: 'A blow taken fills the reserve four times as much.',
+  { id: 'pain', use: 'Being hit fills the reserve: Breach {breach}, ELEVEN hold {eleven}', name: 'Keeping count', line: 'Pain is the body keeping count. I know about counting.', text: 'A blow taken fills the reserve four times as much.',
     apply: (m) => { m.hurtFury = 4; } },
-  { id: 'wire', name: 'Under the wire', line: 'There it is. The thing I keep under the wire.', text: 'While the reserve is full, every blow lands a third harder.',
+  { id: 'wire', use: 'When the reserve is full, before ELEVEN {eleven} spends it', name: 'Under the wire', line: 'There it is. The thing I keep under the wire.', text: 'While the reserve is full, every blow lands a third harder.',
     apply: (m) => { m.full = 1.33; } },
 ];
 const BY_ID = Object.fromEntries(MEMORIES.map(m => [m.id, m]));
@@ -76,6 +76,7 @@ export const ARENAS = {
   bank:   { name: 'The upstream bank', note: 'Opposite Teal’s island. The vent stack is the only one in the valley.', c: [-21, 5.5], r: 7, cam: 0.55, at: [5, 1.6], from: [-Math.PI * 0.6, -Math.PI * 0.95, -0.9], ally: [4.6, -0.6] },
   ribbon: { name: 'The white ribbon', note: 'The Assayers’ cache. A result must be earned.', c: [-8.5, 7.8], r: 5.8, cam: 0.2, at: [4.2, 1.2], from: [-Math.PI * 0.75, Math.PI * 0.95], ally: [4.4, -1.2] },
   meadow: { name: 'The river meadow', note: 'Between the camp and the water. Teal comes over the gravel.', c: [-5.5, 7.6], r: 5.3, rx: 8.8, rz: 5.3, cam: -0.12, at: [5.6, 1.2], from: [Math.PI * 0.98, -Math.PI * 0.62, Math.PI * 0.8], ally: [5.2, -1.3] },
+  pairing: { name: 'The sealed room', note: 'They seal the ones nobody paid for in by twos.', c: [0, 90], r: 5.6, cam: -0.22, at: [-2, 0.6], from: [0] },
   camp:   { name: 'The camp', note: 'House Violet. The board stands at the edge of it.', c: [3, 9.5], r: 5.5, cam: -0.22, at: [-1.2, -1.6], from: [0] },
   ford:   { name: 'The Ford', note: 'Single combat for the crossing.', c: [0, -1], r: 0, cam: -0.22, at: [0.4, 3.6], from: [Math.PI] },
 };
@@ -126,25 +127,27 @@ function makeRoom(type, day, depth, r, reward, avoid) {
   return { kind: 'fight', type, arena: pickOf(places.length ? places : PLACES[type], r), day, time: depth < 0.1 ? 'dawn' : pickOf(TIMES, r), roster: roster(type, depth, r), reward, ...TYPES[type] };
 }
 
-// The memory of day nineteen: six days of the war for the river, the night before, and the Ford.
+// The Assay from the start: the Pairing on the first night (where the forms are learned), the camp on day
+// three, five days of the war for the river, the night before, and the Ford. The set pieces are the bosses.
 // Each slot of the run is one room, or two to choose between (a door each, as the ledger shows them).
 export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = null) {
   const r = rng(seed);
-  const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 6).sort((a, b) => a - b);
-  const R = (type, k, reward, avoid) => makeRoom(type, days[k], k / 5, r, reward, avoid);
+  const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 5).sort((a, b) => a - b);
+  const R = (type, k, reward, avoid) => makeRoom(type, days[k], k / 4, r, reward, avoid);
   const fork = (k, a, b) => { const A = R(a[0], k, a[1]); return { doors: [A, R(b[0], k, b[1], A.arena)] }; };
   const flip = () => r() < 0.5;
   const slots = [
+    { kind: 'pairing', arena: 'pairing', day: 1, night: true, time: 'night' },
+    { kind: 'campday', arena: 'camp', day: 3, time: 'morning' },
     R('skirmish', 0, 'memory'),
     flip() ? fork(1, ['skirmish', 'memory'], ['battle', 'bread']) : fork(1, ['battle', 'memory'], ['skirmish', 'bread']),
-    fork(2, ['battle', 'memory'], ['skirmish', flip() ? 'memory' : 'bread']),
-    R('blade', 3, 'memory'),
-    flip() ? fork(4, ['skirmish', 'bread'], ['battle', 'memory']) : fork(4, ['battle', 'bread'], ['blade', 'memory']),
-    R('battle', 5, 'memory'),
+    R('blade', 2, 'memory'),
+    flip() ? fork(3, ['skirmish', 'bread'], ['battle', 'memory']) : fork(3, ['battle', 'bread'], ['blade', 'memory']),
+    R('battle', 4, 'memory'),
     { kind: 'camp', arena: 'camp', day: 18, night: true, time: 'night' },
     { kind: 'ford', arena: 'ford', day: 19, time: 'ford' },   // canon: the Ford is fought late, under a violet sky
   ];
-  if (first) slots[0] = R(first.type, Math.max(0, Math.min(5, first.at ?? 0)), 'memory');   // dev: open on a given kind of day
+  if (first) slots.splice(0, 3, R(first.type, Math.max(0, Math.min(4, first.at ?? 0)), 'memory'));   // dev: open on a given kind of day
   return { seed, r, rooms: slots, i: -1, mem: [], winds: 1, cost: 0, felled: 0, count: 0, started: 0, memory: 'ford', n: ledger.runs.length + 1 };
 }
 export const roomTotal = (room) => (room.roster || []).length;
@@ -176,6 +179,6 @@ export function closeRun(run, ledger, result, at, secs) {
 }
 // The Assay's calendar as the ledger lists it. Only day nineteen can be opened yet.
 export const CALENDAR = [
-  ['Night one', 'The Pairing'], ['Day three', 'The Camp'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island'], ['Day twenty-six', 'The Standard'],
+  ['Night one', 'The Pairing', 'pairing'], ['Day three', 'The Camp', 'camp'], ['Days four to eighteen', 'The war for the river', 'war'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island'], ['Day twenty-six', 'The Standard'],
   ['Night twenty-eight', 'The Lamp'], ['Day thirty-one', 'The Assayer'], ['Day forty', 'The Valley'], ['The last day', 'The Keep'],
 ];

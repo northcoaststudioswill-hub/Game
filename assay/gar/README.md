@@ -86,7 +86,17 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 **The hub** is the clerk's desk: Kael as Edric Sorrel, Clerk of the Count, on the fourth ring of the Spire, the night before the Stair. The Count lies open on a standing desk. Opening it shows two pages: on the left what has been written (one entry per run) and the memories that have come back; on the right the Assay's calendar. Only day nineteen opens for now.
 
-**A run is a memory.** Opening day nineteen plays eight rooms: six days of the war for the river, the night before, and then the Ford. A run takes about ten minutes.
+**A run is the Assay, from night one.** Opening the Count plays nine rooms: the Pairing on night one, House Violet's camp on day three, five days of the war for the river, the night before, and then the Ford on day nineteen. A run takes about twelve minutes.
+
+**The first time, it starts in the valley.** Before the first run, a short opening shows where this is, over Kael's own narration from the first game's Valley intro (canon lines only): the valley above the Rock, the vent stack on Teal's island, the board, House Violet's camp. A plate names each place. `?opening=1` plays it again.
+
+**Night one: the Pairing, which teaches the game.** Canon: "They seal the ones nobody paid for in by twos." Kael and Dorian Aldane, sixteen, who shared his bread on the lift, are sealed in a stone room under a low balcony where fifteen Assayers watch from the dark (white hoods with a gilt band, gold eyes, white robes gilt at the hem, a stole in each one's own colour, boots burning blue). One comes out by "the other door". The first time through, the fight is taught one form at a time on a card at the bottom of the screen, with the button drawn on it: move, the three-cut chain, the dash, the parry (the card flares gold in the beat to press), breaking a guard with the boot, ram or Wide Cut, and the Breach. Dorian holds back while a form is being learned, and neither of them can fall during the lessons. After the last lesson he fights for real. Later runs play the Pairing as a short duel; `?teach=1` brings the lessons back.
+
+**Day three: the camp by daylight.** The board shows Violet eleventh of twelve; forty on the roll; a cold fire ring. Kael sits with one of three, all from the story: Oswin Hale (ten more health for the run), Petra Lune (a memory) or Corin Ashby (each day starts with a quarter of the reserve). Who he sits with is canon; what each gives is ours.
+
+**Spar.** The ledger has *Spar: the forms*: the sealed room, Dorian and the lessons, as often as wanted, not for the record.
+
+**Reading the fight.** The buttons are listed down the left of the screen, drawn as they are on the device in use (keycaps on a keyboard; coloured faces, shoulders and triggers on a pad); they switch the moment the other device is touched. The Breach and ELEVEN rows sit dim until the reserve can pay for them. When it can, the row lights, a gold banner at the bottom left says BREACH or ELEVEN with its button, the word rises once in the middle of the screen, and Kael's plate takes a gold rim. Every memory slip says under its own text what it does in play, with the buttons drawn in (for example *A hit after a parry is stronger: parry as his blow comes, then cut*).
 
 - **The war for the river.** Canon gives the shape of it, in Kael's own narration from Sootborn: "Teal holds the river. For twenty-five days we have been taking each other apart." and "House Teal. Forty blades." The Valley on day forty (the one mass battle canon stages) gives the rest: Violet cadets beside him, Teal cadets and lancers in waves, and none of them hard to put down.
 - **Three kinds of day.**
@@ -118,7 +128,7 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 **Not for the record.** The ledger also opens the Ford alone (the duel with its full intro, which restarts a little easier if lost twice) and the cadet melee (Teal cadets two and three at a time, replaced as they fall).
 
-What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
+What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. The Pairing (line, Dorian, the sealed room, the fifteen, the other door), the camp's board, roll and fire ring, and Oswin, Petra and Corin are canon; Dorian's look, the room's shape and lamps, the lessons, and the camp's rewards are ours. Using the Valley narration as this game's opening is provisional. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
 
 ## URL flags
 
@@ -127,6 +137,7 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - `?mode=duel` (or `?skip=1` to start in the fight) and `?mode=melee`: the two practice modes.
 - `?q=test`: a coarse preset for headless checks.
 - `?hour=dawn|morning|noon|overcast|ford|night`: hold one hour everywhere, to compare. `?hour=noon` shows the Ford as it was before this pass.
+- `?opening=1`: play the valley opening again. `?teach=1`: teach the forms in the Pairing again.
 - `?bot=1`: autoplay Kael, for soak tests.
 - `window.GAME`: debug hooks (`fixedDt`, `stepper` (frame by frame), `victory()`, `secondWind()`, `startEleven(foe)`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
 
