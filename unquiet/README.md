@@ -41,7 +41,7 @@ A "!" marks whoever has something new to say. Walk past and people mutter to the
 After a room is cleared, its reward waits in the middle; take it and the two doors open. Each door promises one thing:
 - **GIFT**: a choice of three gifts from one camp person. Each person gives their own kind: Calder (fire and damage), Pell (wire, armour, deflecting), Sable (dashes, speed, glints), Kesh (salt and antlers), Vesper (the dragon). Sometimes a gift is **bright** and 50% stronger. 25 gifts in all.
 - **A FRIEND**: one of the camp meets you in the next quiet room, tells you a piece of their story, and hands you a gift. Each of them has a story told in chapters, in order, some only in the right district: Calder and bell three, Pell and their mum's lamplighter badge (find the badge and it pays off), Sable the Cantors' courier who started carrying the other way (and who hides Ode's letters), Kesh and the notices it scratches at. Someone with a chapter left is always picked first.
-- **EMBERS**, **MEND** or **SCRAP**.
+- **GLINTS**, **MEND** or **SCRAP**.
 
 ### Weapons
 
