@@ -496,7 +496,8 @@ function showTitle() {
   $('tPlay').textContent = save.runs ? 'Continue' : 'Wake up';
   $('tFoot').textContent = save.runs ? `${save.runs} escapes tried · ${save.wins} gates broken · ${VERSION}` : `${VERSION} · from the camp to the Spire`;
 }
-$('tPlay').onclick = () => { unlock(); S.ui('ok'); let seen = true; try { seen = !!localStorage.getItem('unq_guide'); } catch (e) { } if (!seen) { openGuide('hubGo'); return; } showHub(); };
+// the playtest guide comes up every time before play; 'Start playing' has the focus, so a returning player is one press away
+$('tPlay').onclick = () => { unlock(); S.ui('ok'); openGuide('hubGo'); };
 $('tSaves').onclick = () => { back = 'title'; show('saves'); renderSaves(); S.ui('ok'); };
 $('svBack').onclick = () => { S.ui('back'); show('title'); };
 function renderSaves(msg) {
@@ -1395,7 +1396,7 @@ function howRows() {
   return [['Move', '<kbd>WASD</kbd> or arrows', `${padG(10)} left stick`], ['Strike', `<kbd>LMB</kbd> or ${K('strike')}`, Pd('strike')], ['Aim', 'Mouse', `${padG(11)} right stick`], ['Dash', K('dash'), Pd('dash')], ['Flare', `<kbd>RMB</kbd> or ${K('noise')}`, Pd('noise')], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>`, Pd('spark')], ['Layer', K('layer'), Pd('layer')], ['Call Vesper', K('call'), Pd('call')], ['Talk / use', K('use'), Pd('use')], ['Ledger', K('map'), Pd('map')], ['Pause', '<kbd>Esc</kbd>', padG(9)]]
     .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
-function openGuide(from, page = 0) { back = from; gPage = page; S.ui('ok'); show('howto'); renderGuide(); }
+function openGuide(from, page = 0) { back = from; gPage = page; S.ui('ok'); show('howto'); renderGuide(); if (from === 'hubGo') $('hBack').focus(); }
 function renderGuide(keepFocus) {
   const G = GUIDE[gPage]; $('gKick').textContent = `playtest guide · ${gPage + 1} / ${GUIDE.length}`; $('gTitle').textContent = G[1]; $('gBody').innerHTML = G[2](); $('gBody').scrollTop = 0;
   $('gTabs').innerHTML = GUIDE.map((g, i) => `<button data-p="${i}" class="${i === gPage ? 'on' : ''}">${g[0]}</button>`).join('');
