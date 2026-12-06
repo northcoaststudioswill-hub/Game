@@ -430,6 +430,10 @@ First playable. Rig-verified, awaiting a human verdict.
 - Touch controls, sound and the announcer voice on a real device (the test browser has no speakers).
 - How it feels. That is the verdict that matters.
 
+## Lore bible
+
+`lore/` holds every piece of lore in the universe so far, for continuity: the roster bible (every fighter's lines, look, moves and ending), the stage atlas, the endings, the side cast and podcast sheets, the canon ledger, Knockout's roster, a universe timeline and the full dev log. `lore/Pocket-Lantern-Lore-Bible.zip` is just those documents. `lore/Pocket-Lantern-Lore-Complete.zip` adds the source files they came from (the fighter, Knockout and Sprouts, the v0.1 handoff, and the Muse side's docs, minus the closed Rootdeep folder). Files 02 to 06 and 08 are generated from the game data: after a roster or line change, run `node lore/mklore.js <folder>` and copy them back. Text only: no art, music or playable builds.
+
 ## Building
 
 Source is in `src/`. `python3 build.py` writes `index.html`. `test/sim.js`, `test/supers.js`, `test/new.js`, `test/tour.js`, `test/flow.js`, `test/roster.js` and `test/stages.js` are the Playwright scripts used above.
