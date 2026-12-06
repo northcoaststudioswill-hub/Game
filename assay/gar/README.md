@@ -47,7 +47,7 @@ node build.mjs --dev    # readable
 
 Two forms meet at the Ford, and each is its own set of clips in `src/anim/moves.js`.
 
-- **The Turn** (Kael). Practical aggression. He stands ram side forward with the blade coiled at his hip, and he never gives ground: he does not stop pressure, he turns it. The chain is cut, reverse cut, leaping overhead. Round it he has the Wide Cut, the boot, a headbutt when the boot is thrown chest to chest, the ram on its piston, the hook line, and Breach on a full reserve. His parry carries him round behind the man who struck.
+- **The Turn** (Kael). Practical aggression. He stands ram side forward with the blade coiled at his hip, and he never gives ground: he does not stop pressure, he turns it. The chain is cut, reverse cut, leaping overhead; held, the strike is the heavy, a rising cut that goes through a guard and lifts a man. Kicks come in threes (the third a roundhouse) and the kick held is the boot, which sends a man flying into the others. He jumps, cuts in the air, dive kicks and plunges; he holds a guard that takes three blows; with the guard held he has the Wide Cut, the throw or the headbutt, the roar and Breach. The hook line pulls a man in, and up close the same button is the ram. His parry carries him round behind the man who struck.
 - **The Measure** (Vant, and the Accredited). Upright, side on, point in line, fought from a kept distance. Three blows: thrust, cross cut, overhead. A parry answers by itself. A guard turns a light cut aside and has to be broken with the boot, the ram or a heavy blow.
 
 Each character moves from a profile (cadence, stance, guard, anticipation, recovery, turning, fatigue, confidence) in `src/char/defs.js`; the profile scales the clips, so two men given the same move do not throw it alike.
@@ -68,18 +68,26 @@ How it is animated (`src/anim`): clips key only the parts they move, on separate
 
 ## Play
 
+Six buttons, laid out as in the first game: strike, kick, jump, dodge, guard, hook. Everything else is a hold or a pair.
+
 | | Keyboard / mouse | Gamepad | Touch |
 |---|---|---|---|
 | Move | WASD / arrows | left stick | left half: floating stick |
-| Cut (chain of three) | J / left click | X | CUT |
-| Wide Cut | K / right click | Y | WIDE |
-| Boot (guard break; headbutt up close) | L | B | BOOT |
-| Ram (piston) | U | RB | RAM |
-| Hook line | H | LT | HOOK |
-| Breach (half the reserve) | Q | RT | BREACH |
-| ELEVEN (full reserve) | hold J, or E | hold X | hold CUT |
-| Dash (cut out of it for a dash cut) | Space | A | DASH |
-| Parry (the Turn) | I / Shift | LB | PARRY |
+| Strike (chain of three; after a parry, the rising cut) | E / J / left click | X | CUT |
+| Kick (three; the third is a roundhouse) | C / K | Y | KICK |
+| Jump | F / L | A | JUMP |
+| Dodge (the dash) | X / Space | B | DASH |
+| Guard: tap as he swings to parry (the Turn), hold to block three blows | V / I / Shift / right click | RB (or RT) | GUARD |
+| Hook line; up close it is the ram | Q / H | LB (or LT) | HOOK |
+| Heavy (guard break, lifts him) | hold strike | hold X | hold CUT |
+| The boot (sends him flying into the others) | hold kick | hold Y | hold KICK |
+| Dash cut / flying kick | dodge, then strike / kick | | |
+| Air cut (up to three) / dive kick / plunge | in the air: strike / kick / dodge | | |
+| Wide Cut (everything round him) | guard + strike | RB + X | GUARD + CUT |
+| Throw (an ordinary man) / headbutt (a heavy one), up close | guard + kick | RB + Y | GUARD + KICK |
+| Breach (half the reserve) | guard + jump | RB + A | GUARD + JUMP |
+| Roar (every nine seconds; not on a full reserve) | guard + hook | RB + LB | GUARD + HOOK |
+| ELEVEN (full reserve) | hold strike | hold X | hold CUT |
 | Pause | Esc / P | Start | — |
 
 You can skip a shot in a cutscene with Enter or a tap.
@@ -130,16 +138,15 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 **What Kael fights with in the Assay, from canon.** The story bible fixes how he fights at each stage of his life ("What he knows, by era"). Every fight in this game (night one to day nineteen) is *era 2, early Assay*, the same as the Pairing and the Ford in the first game. In era 2 he has what he brought from below, what Brand and Ilse taught him, and the Breach.
 
-- *The weapon:* a straight blade. Canon: "straight blade through training and the Assay; the hook from the night before the lift onward". The curved blade (the bank hook) belongs to the Spire and after, so it is not in this game. The bronze valve ram is lit on his off forearm. The hook line is the rigging line from the valve banks; canon says it "comes with training", so he has it. Dorian and Vant fight with blades, as in the first game.
-- *The chain:* cut, reverse cut, leaping overhead (canon's "three-hit chain"). Out of a dodge, the dash cut (canon's "dash strike").
+- *The weapon:* the blade with its hook. Canon has two rulings: v0.43 says "straight blade through training and the Assay; the hook from the night before the lift onward", and the later v0.66 says "The blade shows its hook from the Assay on". Where canon conflicts, the newer version wins, so Kael's blade ends in a hook here: the last hand of it curls back toward the edge (the first game also drew it hooked from era 2). The bronze valve ram is lit on his off forearm. The hook line is the rigging line from the valve banks; canon says it "comes with training", so he has it. Dorian and Vant fight with blades, as in the first game.
+- *The move list* is the first game's for era 2, every move on it (and none from later eras): strike up to three (the chain: cut, reverse cut, leaping overhead), the heavy (strike held: breaks a guard, launches), kick up to three (the third is a roundhouse; kicks break a guard), the boot (kick held: sends him flying into the others), the dodge, dash strike and flying kick (dodge, then strike or kick), the guard (held: three blocks, one back every 2.2 s; a heavy blow goes through it), the parry (guard tapped as he swings, then strike to riposte), the jump (clears sweeps and the long cut), air cuts, the dive kick (bounces back up), the plunge (dodge in the air: down fast, a heavy blow on everyone within a stride and a half), the hook line at range, the ram up close (heavy, with a shockwave that shoves the men behind), the headbutt or throw (guard + kick: an ordinary man is thrown, a heavy one takes the headbutt), the roar (guard + hook: nine seconds between, a fifth of the reserve, the small ones stagger, a big man loses his wind-up and his guard, and Violet shouts "WITH HIM!"), the Wide Cut (guard + strike, everything round him) and Breach (guard + jump). The roar and the ram each bring their line from the first game once a fight ("THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT." and "A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER."). Breach costs half the reserve here, where the first game used a cooldown; that is ours.
 - *The Turn* (eras 1 to 4): "Never give ground. Do not stop the pressure; turn it." A parry carries him behind the man, and the next cut is the rising one (the riposte).
-- *The boot* breaks a guard. Close in, it becomes the headbutt. *The ram* and *the Wide Cut* came with training (era 1). *The Breach* is new at the Pairing, as it was in the first game ("NEW: BREACH"), which is why the Pairing teaches it.
+- *Breach* is new at the Pairing, as it was in the first game ("NEW: BREACH"), which is why the Pairing teaches it.
 - *ELEVEN:* the reserve full and the cut held. Eleven blows, one for each second the furnace doors stood open. At the Ford it is called THE CROSSING. All eleven blows are moves from the list above. The reserve fills on blows given and taken, shows gold on Kael and never red on the screen, and the Pairing opens with a tenth of it, as in the first game.
 - *The hook, by canon's rule:* an ordinary man is pulled off his feet to land in front of Kael, reeling. A man too heavy to move stays put, and the line takes Kael to him, inside his guard. (Which men count as too heavy is ours: Vant only.)
 - *Weight:* a heavy blow lifts a man once and a blow on a falling man drives him down. He does not hang in the air without the boots.
-- *Not yet his, so not in this game:* the Shaft Drop (late Assay, day 31), the boots (day 31), the Count (the Spire), the five-beat chain (the High Docks), the bank hook (the Spire).
-- *Canon era-2 moves this game does not have yet:* the jump with air cuts, the dive kick and the plunge, the roundhouse (the boot three times), a held guard, the throw and the roar as a move.
-- *To confirm:* the memory *He counts* (every eleventh blow landed staggers) is ours and comes close to the Count, which canon keeps for the Spire. And one later line in the bible, "The blade shows its hook from the Assay on" (v0.66), sits against the settled rule of a straight blade until the lift (v0.43). The game follows v0.43 until that is decided.
+- *Not yet his, so not in this game:* the Shaft Drop (late Assay, day 31), the boots and what goes with them (flight, hauling a man up, the slam; day 31), the Count (the Spire), the five-beat chain (the High Docks). The memory that counted eleven blows is gone for the same reason.
+- *Ours, not canon:* the poses and timings of every move, which men are heavy enough to take the headbutt instead of the throw (Vant and the trained blades), how far the plunge and the roar reach in metres, and the guard's walking pace.
 
 **Not for the record.** The ledger also opens the Ford alone (the duel with its full intro, which restarts a little easier if lost twice) and the cadet melee (Teal cadets two and three at a time, replaced as they fall).
 

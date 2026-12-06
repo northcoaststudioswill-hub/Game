@@ -28,6 +28,8 @@ export function resolve(A, D, env = {}) {
   const dir = (s.vel && s.vel.lengthSq() > 1e-5 ? s.vel.clone().normalize().multiplyScalar(0.6).add(to) : to.clone()).setY(0.35).normalize();
   const out = { A, D, clip, kind: s.kind, point, dir, dmg: 0 };
   if (D.inIframes()) return { ...out, res: 'evade' };
+  // a man in the air is over anything that is not aimed high (the jump clears a sweep and the long cut)
+  if (D.lift > 0.4 && !clip.high && !A.air) return { ...out, res: 'evade' };
   const frontal = to.dot(D.forward()) < -0.2;
   // the parry: only steel can be parried, and only from the front
   if (D.inParry() && s.kind === 'blade' && frontal) {
@@ -49,7 +51,8 @@ export function resolve(A, D, env = {}) {
   A.riposte = 0;
   const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch || !!env.launch?.(A), dir, high: clip.high, level: clip.level, rising: clip.rising };
   // the guard: the Measure turns a light cut on the forte
-  if (D.guarding && frontal && !clip.guardBreak && D.composed()) {
+  // (Kael's guard takes an ordinary blow; a heavy one goes through it)
+  if (D.guarding && frontal && !clip.guardBreak && !(D.gdMax && clip.big) && D.composed()) {
     const res = D.block(hit);
     return { ...out, res, dmg: dmg * 0.1 };
   }

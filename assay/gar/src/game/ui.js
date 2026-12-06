@@ -40,7 +40,7 @@ export class UI {
       #hint{left:16px;top:50%;transform:translateY(-40%);display:flex;flex-direction:column;gap:3px;color:#efe6cf;font:500 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.9)}
       #hint div{display:flex;align-items:center;gap:8px;padding:3px 8px 3px 3px;background:linear-gradient(90deg,rgba(14,11,8,.55),rgba(14,11,8,0));border-radius:3px;transition:opacity .2s}
       #hint div.dim{opacity:.38}#hint div.hot{color:#ffe3a0}
-      #hint .g{min-width:56px;display:flex;justify-content:flex-end}
+      #hint .g{min-width:56px;display:flex;justify-content:flex-end;align-items:center}.plus{font-weight:400;opacity:.7;margin:0 2px}
       /* a button, drawn: keycaps for the keyboard, coloured faces and shoulders for a pad */
       .k{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:4px;background:linear-gradient(180deg,#f4ecd8,#cfc4a8);color:#1d1812;border:1px solid #6d6150;box-shadow:0 2px 0 #6d6150,0 3px 4px rgba(0,0,0,.45);font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:0;text-shadow:none;vertical-align:middle;margin:0 1px 2px}
       .k.w{min-width:64px}.k.m{min-width:30px}
@@ -327,25 +327,26 @@ export class UI {
   }
   foe(label, name, sub) { const l = this.R.querySelectorAll('.lbl'); l[0].textContent = label; this.R.querySelector('.nm').textContent = name; l[1].textContent = sub; }
   place(a, b) { const l = this.C.querySelectorAll('.lbl'); l[0].textContent = a; l[1].textContent = b; }
-  // A button as it looks on the device in hand. action: chain heavy kick ram hook breach dodge parry eleven move pause
+  // A button as it looks on the device in hand. Six buttons (strike kick jump dodge guard hook); every other
+  // move is one of them held, or guard held with another. Older names (chain, heavy, ram, parry) still work.
   btn(a, mode = this.mode) {
-    if (mode === 'pad') {
-      const P = { chain: ['X', 'pa X'], heavy: ['Y', 'pa Y'], kick: ['B', 'pa B'], dodge: ['A', 'pa A'], ram: ['RB', 'ps'], parry: ['LB', 'ps'], hook: ['LT', 'ps'], breach: ['RT', 'ps'], eleven: ['X', 'pa X hold'], move: ['L', 'st'], pause: ['☰', 'st'] }[a];
-      return P ? `<span class="k ${P[1]}">${P[0]}</span>` : '';
-    }
-    if (mode === 'touch') {
-      const T = { chain: 'CUT', heavy: 'WIDE', kick: 'BOOT', ram: 'RAM', hook: 'HOOK', breach: 'BREACH', dodge: 'DASH', parry: 'PARRY', eleven: 'CUT', move: 'PAD', pause: 'II' }[a];
-      return T ? `<span class="k m${a === 'eleven' ? ' hold' : ''}">${T}</span>` : '';
-    }
-    const K = { chain: 'J', heavy: 'K', kick: 'L', ram: 'U', hook: 'H', breach: 'Q', dodge: 'SPACE', parry: 'I', eleven: 'J', move: 'WASD', pause: 'ESC' }[a];
-    return K ? `<span class="k${K.length > 2 ? ' w' : ''}${a === 'eleven' ? ' hold' : ''}">${K}</span>` : '';
+    const SEQ = { chain: ['strike'], heavy: ['guard', 'strike'], wide: ['guard', 'strike'], butt: ['guard', 'kick'], throw: ['guard', 'kick'], breach: ['guard', 'jump'], roar: ['guard', 'hook'],
+      ram: ['hook'], parry: ['guard'], eleven: ['strike'], launch: ['strike'], boot: ['kick'] }[a] || [a];
+    const hold = a === 'eleven' || a === 'launch' || a === 'boot';
+    const one = (b, h) => {
+      if (mode === 'pad') { const P = { strike: ['X', 'pa X'], kick: ['Y', 'pa Y'], jump: ['A', 'pa A'], dodge: ['B', 'pa B'], guard: ['RB', 'ps'], hook: ['LB', 'ps'], move: ['L', 'st'], pause: ['☰', 'st'] }[b]; return P ? `<span class="k ${P[1]}${h ? ' hold' : ''}">${P[0]}</span>` : ''; }
+      if (mode === 'touch') { const T = { strike: 'CUT', kick: 'KICK', jump: 'JUMP', dodge: 'DASH', guard: 'GUARD', hook: 'HOOK', move: 'PAD', pause: 'II' }[b]; return T ? `<span class="k m${h ? ' hold' : ''}">${T}</span>` : ''; }
+      const K = { strike: 'E', kick: 'C', jump: 'F', dodge: 'X', guard: 'V', hook: 'Q', move: 'WASD', pause: 'ESC' }[b]; return K ? `<span class="k${K.length > 2 ? ' w' : ''}${h ? ' hold' : ''}">${K}</span>` : '';
+    };
+    return SEQ.map((b, i) => one(b, hold && i === SEQ.length - 1)).join('<b class="plus">+</b>');
   }
   // text with {action} in it, the buttons drawn in
   keys(t, mode = this.mode) { return String(t).replace(/\{(\w+)\}/g, (_, a) => this.btn(a, mode)); }
   hint(mode) {
     if (mode) this.mode = mode;
     if (!mode || mode === 'touch') { this.hintEl.innerHTML = ''; this.ready(this.fury0 || 0, true); return; }
-    const rows = [['move', 'move'], ['chain', 'cut'], ['heavy', 'wide cut'], ['kick', 'boot'], ['ram', 'ram'], ['hook', 'hook'], ['dodge', 'dash'], ['parry', 'parry'], ['breach', 'breach'], ['eleven', 'eleven']];
+    const rows = [['move', 'move'], ['strike', 'cut ×3 · hold: heavy'], ['kick', 'kick ×3 · hold: boot'], ['jump', 'jump'], ['dodge', 'dash'], ['guard', 'tap: parry · hold: guard'], ['hook', 'hook · close: ram'],
+      ['heavy', 'wide cut'], ['butt', 'throw · headbutt'], ['roar', 'roar'], ['breach', 'breach'], ['eleven', 'eleven']];
     this.hintEl.innerHTML = rows.map(([a, l]) => `<div data-a="${a}"><span class="g">${this.btn(a, mode)}</span>${l}</div>`).join('');
     this.ready(this.fury0 || 0, true);
   }

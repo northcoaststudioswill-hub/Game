@@ -1,31 +1,53 @@
-// Keyboard, mouse, gamepad and touch, all reduced to one intent: a move vector and pressed moves.
+// Keyboard, mouse, gamepad and touch, all reduced to one intent: a move vector, the buttons pressed this
+// frame, and the buttons held.
+//
+// Six buttons, as in the old game's canon: strike, kick, jump, dodge, guard, hook. Everything else is a
+// hold or a pair: hold strike for the heavy (or ELEVEN on a full reserve), hold kick for the boot, and
+// with guard held, strike / kick / jump / hook are the Wide Cut, the headbutt or throw, Breach, and the roar.
+// Canon pad: X strike, Y kick, A jump, B dodge, RB guard, LB hook. Canon keyboard: E C F X V Q.
 import * as THREE from 'three';
 
-export const ACTIONS = ['chain', 'heavy', 'kick', 'ram', 'hook', 'breach', 'dodge', 'parry'];
-const KEYS = { KeyJ: 'chain', KeyK: 'heavy', KeyL: 'kick', KeyU: 'ram', KeyH: 'hook', KeyQ: 'breach', KeyE: 'eleven', Space: 'dodge', KeyI: 'parry', ShiftLeft: 'parry', Enter: 'confirm', Escape: 'pause', KeyP: 'pause' };
-const PAD = { 2: 'chain', 3: 'heavy', 1: 'kick', 5: 'ram', 6: 'hook', 7: 'breach', 0: 'dodge', 4: 'parry', 9: 'pause' };
+export const BUTTONS = ['strike', 'kick', 'jump', 'dodge', 'guard', 'hook'];
+const KEYS = {
+  KeyE: 'strike', KeyC: 'kick', KeyF: 'jump', KeyX: 'dodge', KeyV: 'guard', KeyQ: 'hook',
+  // the right hand, for those who keep it there
+  KeyJ: 'strike', KeyK: 'kick', KeyL: 'jump', Space: 'dodge', KeyI: 'guard', ShiftLeft: 'guard', ShiftRight: 'guard', KeyH: 'hook',
+  Enter: 'confirm', Escape: 'pause', KeyP: 'pause',
+};
+const PAD = { 2: 'strike', 3: 'kick', 0: 'jump', 1: 'dodge', 5: 'guard', 4: 'hook', 7: 'guard', 6: 'hook', 9: 'pause' };
+// what a long press becomes, and when (ms)
+const HOLDS = { strike: [['eleven', 330], ['launch', 550]], kick: [['boot', 260]] };
 
 export class Input {
   constructor(el) {
     this.keys = new Set(); this.pressed = new Set(); this.move = new THREE.Vector2();
     this.mode = 'keyboard'; this.padPrev = [];
+    this.down = {};          // button -> Set of sources holding it
+    this.holdAt = {};        // button -> { at, fired: Set }
     addEventListener('keydown', (e) => {
       if (e.repeat) return; this.mode = 'keyboard';
-      this.keys.add(e.code); const a = KEYS[e.code]; if (a) { this.pressed.add(a); e.preventDefault(); }
-      if (a === 'chain') this.holdStart('key');
-      if (e.code === 'Space') e.preventDefault();
+      this.keys.add(e.code); const a = KEYS[e.code]; if (a) { this.press(a, 'k' + e.code); e.preventDefault(); }
+      if (e.code === 'Space') { this.pressed.add('confirm'); e.preventDefault(); }
     });
-    addEventListener('keyup', (e) => { this.keys.delete(e.code); if (KEYS[e.code] === 'chain') this.holdEnd('key'); });
-    el.addEventListener('mousedown', (e) => { if (e.pointerType === 'touch') return; this.mode = 'keyboard'; this.pressed.add(e.button === 2 ? 'heavy' : 'chain'); if (e.button !== 2) this.holdStart('mouse'); });
-    addEventListener('mouseup', () => this.holdEnd('mouse'));
-    this.held = null;
+    addEventListener('keyup', (e) => { this.keys.delete(e.code); const a = KEYS[e.code]; if (a) this.release(a, 'k' + e.code); });
+    el.addEventListener('mousedown', (e) => { if (e.pointerType === 'touch') return; this.mode = 'keyboard'; this.press(e.button === 2 ? 'guard' : 'strike', 'm' + e.button); });
+    addEventListener('mouseup', (e) => this.release(e.button === 2 ? 'guard' : 'strike', 'm' + e.button));
+    addEventListener('blur', () => { this.down = {}; this.holdAt = {}; this.keys.clear(); });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.touch = null;
     if ('ontouchstart' in window || navigator.maxTouchPoints > 0) this.buildTouch();
   }
-  // the cut held down (for ELEVEN): fires once, a third of a second in
-  holdStart(src) { this.held = { src, at: performance.now(), fired: false }; }
-  holdEnd(src) { if (this.held && this.held.src === src) this.held = null; }
+  press(a, src) {
+    this.pressed.add(a);
+    if (!BUTTONS.includes(a)) return;
+    (this.down[a] ||= new Set()).add(src);
+    if (HOLDS[a]) this.holdAt[a] = { at: performance.now(), fired: new Set() };
+  }
+  release(a, src) {
+    const s = this.down[a]; if (!s) return; s.delete(src);
+    if (!s.size) { delete this.holdAt[a]; this.pressed.add(a + 'Up'); }
+  }
+  held(a) { return !!this.down[a]?.size; }
   buildTouch() {
     const css = document.createElement('style');
     css.textContent = `
@@ -39,11 +61,11 @@ export class Input {
     const st = document.createElement('div'); st.id = 'tstick'; document.body.appendChild(st);
     const kn = document.createElement('div'); kn.id = 'tknob'; kn.innerHTML = '<i></i>'; document.body.appendChild(kn);
     const B = document.createElement('div'); B.id = 'tbtns'; document.body.appendChild(B);
-    const btns = [['chain', 'CUT', 150, 150, 78], ['heavy', 'WIDE', 70, 158, 58], ['dodge', 'DASH', 158, 66, 62], ['kick', 'BOOT', 4, 170, 54], ['hook', 'HOOK', 104, 14, 52], ['ram', 'RAM', 80, 80, 54], ['parry', 'PARRY', 176, 2, 52], ['breach', 'BREACH', 8, 96, 56]];
+    const btns = [['strike', 'CUT', 150, 150, 78], ['kick', 'KICK', 70, 168, 60], ['jump', 'JUMP', 168, 74, 60], ['dodge', 'DASH', 92, 92, 58], ['guard', 'GUARD', 0, 108, 62], ['hook', 'HOOK', 104, 10, 56]];
     for (const [a, label, x, y, s] of btns) {
       const b = document.createElement('b'); b.textContent = label; Object.assign(b.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px' });
-      b.addEventListener('touchstart', (e) => { e.preventDefault(); this.mode = 'touch'; this.pressed.add(a); b.classList.add('on'); if (a === 'chain') this.holdStart('touch'); }, { passive: false });
-      const up = () => { b.classList.remove('on'); if (a === 'chain') this.holdEnd('touch'); };
+      b.addEventListener('touchstart', (e) => { e.preventDefault(); this.mode = 'touch'; this.press(a, 't' + a); b.classList.add('on'); }, { passive: false });
+      const up = () => { b.classList.remove('on'); this.release(a, 't' + a); };
       b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
       B.appendChild(b);
     }
@@ -68,10 +90,17 @@ export class Input {
       if (!p) continue;
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.18) { this.move.set(ax, ay); this.mode = 'pad'; }
-      p.buttons.forEach((b, i) => { const was = this.padPrev[i]; if (b.pressed && !was && PAD[i]) { this.pressed.add(PAD[i]); this.mode = 'pad'; if (PAD[i] === 'chain') this.holdStart('pad'); } if (!b.pressed && was && PAD[i] === 'chain') this.holdEnd('pad'); this.padPrev[i] = b.pressed; });
+      p.buttons.forEach((b, i) => {
+        const was = this.padPrev[i], a = PAD[i];
+        if (b.pressed && !was) { this.mode = 'pad'; if (a) this.press(a, 'p' + i); if (i === 0) this.pressed.add('confirm'); if (i === 1) this.pressed.add('back'); }
+        if (!b.pressed && was && a) this.release(a, 'p' + i);
+        this.padPrev[i] = b.pressed;
+      });
       break;
     }
-    if (this.held && !this.held.fired && performance.now() - this.held.at > 330) { this.held.fired = true; this.pressed.add('eleven'); }
+    // holds
+    const now = performance.now();
+    for (const a in this.holdAt) { const h = this.holdAt[a]; for (const [name, ms] of HOLDS[a]) if (!h.fired.has(name) && now - h.at > ms) { h.fired.add(name); this.pressed.add(name); } }
     const out = this.pressed; this.pressed = new Set();
     return out;
   }

@@ -23,7 +23,7 @@ export class Fighter {
     this.anim = new Animator(char, { scene: opts.scene });
     this.style = this.anim.style;
     if (this.anim.cape) this.anim.cape.ground = (x, z) => this.world.height(x, z);
-    this.anim.rig.ground = (x, z) => this.world.height(x, z);
+    this.anim.rig.ground = (x, z) => this.world.height(x, z) + this.lift;   // in the air the feet go with him
     this.anim.walk = new THREE.Vector3();
     this.anim.onStep = (s, x, z, h) => this.footfall(x, z, h);
     this.pos = new THREE.Vector3(...(opts.pos || [0, 0, 0]));
@@ -47,7 +47,10 @@ export class Fighter {
     this.lungeDone = 0; this.orbit = null; this.pull = null;
     this.steadyT = 0;                       // a captain does not stand and take a fourth
     this.downs = 0; this.lying = null; this.launchedT = -9; this.clock = 0;
-    this.lift = 0;                          // height off the ground (a man taken off his feet)
+    this.lift = 0;                          // height off the ground (a man taken off his feet, or Kael jumping)
+    this.air = false; this.vy = 0; this.plunging = false; this.airN = 0;
+    // Kael's guard holds three blows, then breaks; one comes back every 2.2 s (canon)
+    this.gdMax = opts.guardBlocks || 0; this.gd = this.gdMax; this.gdT = 0;
     this.flash = 0; this.jolt = 0; this.real = 0; this.spin = 0;
     this.scene = opts.scene;
     opts.scene.add(char.root);
@@ -106,13 +109,13 @@ export class Fighter {
   inParry() { const a = this.action; return a && this.state === 'action' && a.clip.parry && a.t >= a.clip.parry[0] && a.t <= a.clip.parry[1]; }
   hurtCapsule() {
     const b = this.c.bones;
-    return [b.pelvis.getWorldPosition(new THREE.Vector3()).setY(this.pos.y + 0.35), b.head.getWorldPosition(new THREE.Vector3()), 0.27 * this.def.height / 1.86];
+    return [b.pelvis.getWorldPosition(new THREE.Vector3()).setY(this.pos.y + this.lift + 0.35), b.head.getWorldPosition(new THREE.Vector3()), 0.27 * this.def.height / 1.86];
   }
   // the striking part for the current move
   striker() {
     const a = this.action; const b = this.c.bones, V = () => new THREE.Vector3();
     const kind = a.clip.kind || 'blade';
-    if (kind === 'kick') { const f = b.footR.getWorldPosition(V()), t = b.toeR.getWorldPosition(V()); return { a: f, b: t.add(t.clone().sub(f).multiplyScalar(0.6)), r: 0.16, kind }; }
+    if (kind === 'kick') { const L = a.clip.foot === 'L', f = (L ? b.footL : b.footR).getWorldPosition(V()), t = (L ? b.toeL : b.toeR).getWorldPosition(V()); return { a: f, b: t.add(t.clone().sub(f).multiplyScalar(0.6)), r: 0.16, kind }; }
     if (kind === 'ram') { const h = b.handL.getWorldPosition(V()), f = b.foreL.getWorldPosition(V()); return { a: h, b: h.clone().add(h.clone().sub(f).normalize().multiplyScalar(0.3)), r: 0.18, kind }; }
     if (kind === 'butt') { const h = b.head.getWorldPosition(V()); return { a: h, b: h.clone().addScaledVector(this.forward(), 0.2), r: 0.16, kind }; }
     const t = this.blade.tip.getWorldPosition(V()), s = this.blade.base.getWorldPosition(V());
@@ -165,10 +168,16 @@ export class Fighter {
   }
   // a cut taken on the guard
   block(h) {
-    this.poise -= h.poise * 1.2; this.hp -= h.dmg * 0.1;
     const toward = h.from.pos.clone().sub(this.pos).setY(0).normalize();
     this.vel.addScaledVector(toward, -(h.push ?? 3) * 0.35);
     this.flash = 0.6; this.jolt = 0.02;
+    if (this.gdMax) {
+      // Kael's guard: a count of blows, not a weight
+      this.gd--; this.gdT = 0; this.invuln = Math.max(this.invuln, 0.15);
+      if (this.gd <= 0) { this.guarding = false; this.stagger(toward, 1.2, 'broken'); return 'break'; }
+      this.anim.hitReact(0, 0.3); return 'block';
+    }
+    this.poise -= h.poise * 1.2; this.hp -= h.dmg * 0.1;
     if (this.poise <= 0) { this.stagger(toward, 1.2, 'broken'); return 'break'; }
     if (this.anim.moves.deflect) this.anim.play('deflect', { fade: 0.02 }); else this.anim.hitReact(0, 0.35);
     return 'block';
@@ -197,6 +206,25 @@ export class Fighter {
   }
   knockDown(toward) { this.fall(toward, false); }
   getUp() { if (this.state !== 'down') return; this.state = 'getup'; this.t = 0; this.anim.play(this.lying === 'front' ? 'getupF' : 'getupB'); this.invuln = 0.6; }
+
+  // Off the ground. No boots in the Assay: he goes up and comes down, and does not hang there to strike.
+  jump(force = false) {
+    if (this.air) return null;
+    const a = this.act('jump', { force }); if (!a) return null;
+    this.air = true; this.vy = 5.4; this.lift = 0.001; this.airN = 0; this.plunging = false;
+    return a;
+  }
+  airborne(dt) {
+    if (!this.air) return;
+    const g = this.plunging ? 38 : this.vy > 0 ? 19 : 26;
+    this.vy -= g * dt; this.lift += this.vy * dt;
+    if (this.lift > 0 || this.vy > 0) return;
+    this.lift = 0; this.air = false; this.vy = 0;
+    const how = this.plunging ? 'plunge' : 'land'; this.plunging = false;
+    const a = this.action;
+    if (this.state === 'action' && a && (a.clip.air || a.name === 'jump')) { this.anim.play('land', { fade: 0.02 }); this.action = this.anim.action; this.t = 0; this.hitDone.clear(); this.lungeDone = 0; }
+    this.onLand?.(how);
+  }
 
   // The Turn: his parry does not stop the blow, it goes round it. He ends behind the man who struck.
   turnBehind(foe) {
@@ -229,6 +257,10 @@ export class Fighter {
     this.struckT -= sdt; if (this.struckT <= 0) this.struck = 0;
     if (this.queued) { this.queuedT -= sdt; if (this.queuedT <= 0) this.queued = null; }
     this.poise = Math.min(this.maxPoise, this.poise + sdt * (this.composed() ? 9 : 3));
+    if (this.gdMax && this.gd < this.gdMax && (this.gdT += sdt) > 2.2) { this.gd++; this.gdT = 0; }
+    this.airborne(sdt);
+    // between blows in the air he is still in the air
+    if (this.air && (this.state === 'idle' || this.state === 'move')) { const a = this.anim.play('jump', { at: 0.16, fade: 0.05 }); if (a) { this.state = 'action'; this.action = a; this.hitDone.clear(); this.lungeDone = 0; this.aimAt = null; this.actDir = this.forward(); } }
     const W = this.world;
     // locomotion
     let spd = 0;
@@ -246,8 +278,13 @@ export class Fighter {
       spd = Math.hypot(this.vel.x, this.vel.z);
       this.anim.walk.set(this.vel.x, 0, this.vel.z);
     } else {
-      const fr = this.state === 'down' ? 5 : 7.5;
+      const fr = this.air ? 0.4 : this.state === 'down' ? 5 : 7.5;
       this.vel.x *= Math.exp(-sdt * fr); this.vel.z *= Math.exp(-sdt * fr);
+      if (this.air && this.player && this.state === 'action' && !this.action?.clip.dash) {
+        // a little steering in the air
+        const m = this.move, k = Math.min(1, sdt * 4);
+        this.vel.x += (m.x * this.speedMax * 0.8 - this.vel.x) * k * Math.min(1, m.length()); this.vel.z += (m.y * this.speedMax * 0.8 - this.vel.z) * k * Math.min(1, m.length());
+      }
       this.anim.walk.set(0, 0, 0);
     }
     // an action carries its body: a lunge over the strike, an orbit round a parried man, a haul on the line
@@ -271,7 +308,7 @@ export class Fighter {
       }
       if (!this.anim.action || this.anim.action !== a) { this.state = 'idle'; this.action = null; if (this.queued) { const q = this.queued; this.queued = null; this.onQueued?.(q); } }
       else if (this.queued && this.canCancel()) { const q = this.queued; this.queued = null; this.onQueued?.(q); }
-      else if (this.player && this.canCancel() && this.move.lengthSq() > 0.2 && !c.dash) { this.anim.stop(0.1); this.state = 'idle'; this.action = null; }
+      else if (this.player && !this.air && this.canCancel() && this.move.lengthSq() > 0.2 && !c.dash) { this.anim.stop(0.1); this.state = 'idle'; this.action = null; }
     } else if (this.state === 'stagger' && this.anim.action?.clip.lunge) {
       // a turned man goes on past his mark
       const a = this.anim.action, c = a.clip, [l0, l1] = c.lungeAt, u = Math.max(0, Math.min(1, (a.t - l0) / (l1 - l0))), e = u * (2 - u);

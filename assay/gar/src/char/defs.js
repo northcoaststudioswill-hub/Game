@@ -21,7 +21,7 @@ export const KAEL = {
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {
     cuirass: {}, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.12, lames: 2 }, tassetLen: 0.3, belt: true, sash: { len: 0.2, w: 0.055 },
-    sword: { len: 0.82, width: 0.027, guard: 0.15 }, ram: 'L', washer: true,
+    sword: { len: 0.82, width: 0.027, guard: 0.15, hook: 0.2 }, ram: 'L', washer: true,   // canon (bible v0.66): the blade shows its hook from the Assay on
     cape: { w: 0.32, len: 0.56, color: '#593c9e', hem: '#d2a34a', lining: '#2a1f5e' },
   },
   // he learned from a furnace before he learned their forms

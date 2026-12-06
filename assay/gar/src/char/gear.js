@@ -392,7 +392,13 @@ function buildSword(o, u, mat) {
     let w = W * (1 - t * 0.28);
     if (t > 0.86) w *= Math.max(0.02, 1 - (t - 0.86) / 0.14) ** 0.8;
     const fuller = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.1);
-    for (const [x, y] of sect(w, T * (1 - t * 0.3), fuller)) P.push(x, y, z);
+    const S = sect(w, T * (1 - t * 0.3), fuller);
+    if (o.hook && t > 1 - o.hook) {
+      // the bank hook: the blade's last hand reforged into a seat hook, curling back toward the edge
+      const Lh = o.hook * L, th = 2.5, r = Lh / th, a0 = (t - (1 - o.hook)) * L, ph = a0 / r, z0 = 0.11 * u + (1 - o.hook) * L;
+      const cx = r - r * Math.cos(ph), cz = z0 + r * Math.sin(ph);
+      for (const [x, y] of S) P.push(cx + x * Math.cos(ph), y, cz - x * Math.sin(ph));
+    } else for (const [x, y] of S) P.push(x, y, z);
   }
   const nS = 10;
   for (let i = 0; i < seg; i++) for (let j = 0; j < nS; j++) {

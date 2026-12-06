@@ -32,10 +32,8 @@ export const MEMORIES = [
     apply: (m) => { m.low = 1.35; } },
   { id: 'loaf', use: 'Always on', name: 'The half loaf', line: null, text: 'Wrapped in a lift ticket, carried, not eaten. Health rises by thirty, now and for the rest of this memory.',
     apply: (m) => { m.maxHp += 30; } },
-  { id: 'furnace', use: 'The ram {ram}', name: 'Taught by a furnace', line: 'The Accredited are taught forms; he was taught by a furnace.', text: 'The ram lands twice as hard and throws whoever takes it.',
+  { id: 'furnace', use: 'The ram: {ram} up close', name: 'Taught by a furnace', line: 'The Accredited are taught forms; he was taught by a furnace.', text: 'The ram lands twice as hard and throws whoever takes it.',
     apply: (m) => { m.dmg.ram = 2; m.launch.ram = true; } },
-  { id: 'count', use: 'Every eleventh hit landed, by itself', name: 'He counts', line: null, text: 'Every eleventh blow landed staggers the man who takes it.',
-    apply: (m) => { m.eleventh = true; } },
   { id: 'hungry', use: 'Each man put down', name: 'Never once hungry', line: 'He has never once been hungry.', text: 'Each man felled gives back three health.',
     apply: (m) => { m.feed = 3; } },
   { id: 'wrench', use: 'The chain: {chain} {chain} {chain}', name: 'Wrenches', line: 'A blade is a wrench with one job. I know wrenches.', text: 'The three cuts of the chain land a quarter harder.',
@@ -50,10 +48,10 @@ export const MEMORIES = [
 const BY_ID = Object.fromEntries(MEMORIES.map(m => [m.id, m]));
 export const memory = (id) => BY_ID[id];
 const START = ['aim', 'bank', 'tally', 'washer', 'ground', 'line', 'wrench', 'more'];
-const LATER = ['soot', 'loaf', 'pain', 'furnace', 'count', 'hungry', 'wire'];   // recalled as the ledger fills, in this order
+const LATER = ['soot', 'loaf', 'pain', 'furnace', 'hungry', 'wire'];   // recalled as the ledger fills, in this order
 const LINES_PER_RECALL = 5;
 
-export function newMods() { return { dmg: {}, launch: {}, fury: 1, taken: 1, riposte: 1.6, turnDash: false, hookCool: 1, hookDmg: 0, low: 1, maxHp: 0, eleventh: false, feed: 0, felledFury: 0, hurtFury: 1, full: 1 }; }
+export function newMods() { return { dmg: {}, launch: {}, fury: 1, taken: 1, riposte: 1.6, turnDash: false, hookCool: 1, hookDmg: 0, low: 1, maxHp: 0, feed: 0, felledFury: 0, hurtFury: 1, full: 1 }; }
 
 // ------------------------------------------------------------------------------ the ledger (persists)
 export function loadLedger() {

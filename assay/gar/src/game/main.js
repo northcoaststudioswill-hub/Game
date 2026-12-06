@@ -62,14 +62,16 @@ const OPENING = [
   { cap: 'SO I LET MYSELF BE CUT INTO THEIR SHAPE AND CAME UP THE LIFT TO TAKE THEIR WORLD APART FROM INSIDE IT.', kael: [2.2, -0.5] },
   { cap: 'THEY THINK I AM ONE OF THEM.', kael: [1.5, 0.3] },
 ];
+// Lines he says once a fight, the first time he uses the move (canon: the old game's voice for the roar and the ram)
+const CANON_VOICE = { roar: 'THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT.', ram: 'A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER.' };
 // How the forms are taught on the first night. These are instructions on the screen, not lines of his.
 const LESSONS = [
   { id: 'move', t: 'Move', a: ['move'], s: 'Walk the room.', ai: 'hold' },
-  { id: 'cut', t: 'Cut', a: ['chain'], s: 'Three cuts in a row chain into one another.', ai: 'hold' },
+  { id: 'cut', t: 'Cut', a: ['strike'], s: 'Three cuts in a row chain into one another.', ai: 'hold' },
   { id: 'dash', t: 'Dash', a: ['dodge'], s: 'Through a blow you cannot turn. A cut out of a dash lands at once.', ai: 'hold' },
-  { id: 'parry', t: 'Parry', a: ['parry'], s: 'As his blade comes. The Turn puts you behind him, and the next cut rises.', ai: 'parry' },
-  { id: 'break', t: 'Through a guard', a: ['kick', 'ram', 'heavy'], s: 'He has set his guard. The boot {kick}, the ram {ram} and the Wide Cut {heavy} go through it.', ai: 'guard' },
-  { id: 'breach', t: 'Breach', a: ['breach'], s: 'Blows fill the reserve. Half of it buys a Breach.', ai: 'hold' },
+  { id: 'parry', t: 'Parry', a: ['parry'], s: 'Tap guard as his blade comes. The Turn puts you behind him, and the next cut rises. Held, the guard takes three blows.', ai: 'parry' },
+  { id: 'break', t: 'Through a guard', a: ['kick', 'ram', 'heavy'], s: 'He has set his guard. A kick {kick}, the ram {ram} (hook, up close) and the Wide Cut {heavy} go through it.', ai: 'guard' },
+  { id: 'breach', t: 'Breach', a: ['breach'], s: 'Blows fill the reserve. Half of it buys a Breach: guard and jump together.', ai: 'hold' },
   { id: 'fight', t: 'Now', a: null, s: 'A full reserve and the cut held {eleven} is ELEVEN. One of you leaves this room a cadet.', ai: null },
 ];
 const renderer = makeRenderer(P.r);
@@ -82,7 +84,7 @@ const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey'
 function setHour(name) { const h = Q.get('hour') || name; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
-const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, kaelHits: 0, count: 0, ease: 0, winds: 1, said: new Set(), started: 0,
+const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, cool: { wide: 0, butt: 0, ram: 0, roar: 0 }, kickN: 0, kickT: 0, kaelHits: 0, ease: 0, winds: 1, said: new Set(), started: 0,
   run: null, room: null, mods: newMods(), foes: [], ais: [], pool: [], ring: { token: null, all: [], tokens: new Set(), max: 1 },
   allies: [], vpool: [], vring: { token: null, all: [], tokens: new Set(), max: 1 }, el: null, imp: { t: 0, d: 1, two: false } };
 // impact frames flash the whole picture: off for anyone who has asked their system for less motion, and switchable
@@ -137,7 +139,8 @@ async function buildCast() {
   const kc = await buildCharacterAsync(KAEL, { quality: P.char }, SLICE); mark('kael');
   await yieldFrame();
   const vc = await buildCharacterAsync(VANT, { quality: P.char }, SLICE); mark('vant');
-  G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true });
+  G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true, guardBlocks: 3 });
+  G.kael.onLand = (how) => { if (how === 'plunge' && G.mode === 'fight') plungeLand(); };
   G.vant = new Fighter(vc, { scene, world: G.world, fx: G.fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 460, poise: 60, speed: 3.6, team: 'teal', boss: true });
   G.line = new HookLine(scene);
   G.kael.trail = G.fx.trail(kc.sockets.blade, [1, 0.92, 0.75]);
@@ -359,7 +362,7 @@ function resetFight(full) {
   const K = G.kael, V = G.vant;
   for (const f of [K, V, ...G.foes]) fresh(f);
   K.fury = 0; K.pos.set(0.4, 0, 2.6); K.facing = Math.PI; V.pos.set(-0.4, 0, -3.4); V.facing = 0;
-  if (full) { K.pos.set(0.6, 0, 6.2); G.ease = 0; G.winds = 1; G.said.clear(); G.kaelHits = 0; G.count = 0; G.started = 0; for (const f of [K, V, ...G.foes]) freshWear(f); }
+  if (full) { K.pos.set(0.6, 0, 6.2); G.ease = 0; G.winds = 1; G.said.clear(); G.kaelHits = 0; G.started = 0; for (const f of [K, V, ...G.foes]) freshWear(f); }
   G.ai.ease = G.ease; G.ai.taunted = 0;
   G.time.slow = 0; G.time.hitstop = 0;
   if (G.enc === 'melee') { hideVant(); G.foes.forEach((c, i) => { c.pos.set(...SPAWN[i % SPAWN.length]); c.facing = 0; c.place(); }); G.felled = 0; K.pos.set(0.4, 0, 2.6); }
@@ -443,7 +446,7 @@ async function startRun() {
   const K = G.kael;
   const seed = Q.get('seed') ? +Q.get('seed') : undefined;
   G.run = newRun(G.ledger, seed, Q.get('room') ? { type: Q.get('room'), at: +(Q.get('at') || 0) } : null); G.mods = newMods(); G.enc = 'room'; G.melee = false;
-  G.run.started = G.t; G.started = G.t; G.kaelHits = 0; G.count = 0; G.ease = 0; G.felled = 0; G.said.clear();
+  G.run.started = G.t; G.started = G.t; G.kaelHits = 0; G.ease = 0; G.felled = 0; G.said.clear();
   K.maxHp = 100; fresh(K); freshWear(K); K.fury = 0;
   fresh(G.vant); freshWear(G.vant);
   await wait(1.1);
@@ -821,29 +824,63 @@ function pickTarget(range = 4.4, standing = false) {
   }
   return best;
 }
-function doAction(n) {
+// Six buttons (strike, kick, jump, dodge, guard, hook), their holds, and guard held with each of the others.
+// The list is the old game's (canon) for this point of the story; see the README.
+const BUTTON = new Set(['strike', 'kick', 'jump', 'dodge', 'guard', 'hook', 'eleven', 'launch', 'boot']);
+const HEAVY_MAN = (f) => f.boss || f.maxPoise >= 40;     // too heavy to throw: he takes the headbutt
+function doAction(b) {
   const K = G.kael;
-  if (G.mode !== 'fight') return;
-  const a = K.state === 'action' ? K.action : null;
-  if (n === 'chain') {
-    if (a?.clip.dash && a.t > 0.07) n = 'dashcut';
+  if (G.mode !== 'fight' || K.state === 'cine') return;
+  const a = K.state === 'action' ? K.action : null, air = K.air, C = G.cool;
+  const guard = (input.held('guard') || G.botGuard) && b !== 'guard';
+  let n = BUTTON.has(b) ? null : b, force = false, target = null, dir = null;
+  const m = G.cam.worldDir(input.move), moving = m.lengthSq() > 0.05;
+  const near = (r) => { const t = pickTarget(r, true); return t && t.pos.distanceTo(K.pos) < r ? t : null; };
+  if (b === 'eleven') { if (K.fury < 100 || K.state === 'down' || K.state === 'getup') return; const t = pickTarget(6, true); if (t) startEleven(t); return; }
+  if (b === 'launch') {   // the strike held, below a full reserve: the heavy
+    if (K.fury >= 100 || air) return;
+    if (!(K.composed() || a?.name === 'chain1' || a?.name === 'upcut')) return;
+    n = 'launch'; force = true;
+  } else if (b === 'boot') {   // the kick held
+    if (air || !(K.composed() || a?.name === 'kick1' || a?.name === 'kick2')) return;
+    n = 'boot'; force = true;
+  } else if (air) {
+    if (b === 'strike') { if (K.airN >= 3) return; K.airN++; n = 'aircut'; force = true; }
+    else if (b === 'kick') { n = 'divekick'; force = true; }
+    else if (b === 'dodge') { if (K.plunging) return; n = 'plunge'; force = true; }
+    else if (b === 'hook') { if (G.hookCool > 0) return; n = 'hook'; force = true; }
+    else return;
+  } else if (guard && b === 'strike' && C.wide <= 0) { n = 'heavy'; force = true; }
+  else if (guard && b === 'kick' && C.butt <= 0 && near(1.6)) { const t = near(1.6); n = HEAVY_MAN(t) ? 'butt' : 'throw'; target = t; force = true; }
+  else if (guard && b === 'jump' && K.fury >= 50) { n = 'breach'; force = true; }
+  else if (guard && b === 'hook' && C.roar <= 0 && K.fury < 100) { n = 'roar'; force = true; }
+  else if (b === 'strike') {
+    if (a?.clip.dash && a.t > 0.07) { n = 'dashcut'; force = true; }
     // out of the Turn the first cut is the rising one, from behind him
     else n = a?.name === 'chain1' || a?.name === 'upcut' ? 'chain2' : a?.name === 'chain2' ? 'chain3' : K.riposte > 0 ? 'upcut' : 'chain1';
-  }
-  if (n === 'eleven') { if (K.fury < 100 || K.state === 'down' || K.state === 'getup') return; const t = pickTarget(6, true); if (t) startEleven(t); return; }
-  if (n === 'breach' && K.fury < 50) return;
-  if (n === 'hook' && G.hookCool > 0) return;
-  const m = G.cam.worldDir(input.move), moving = m.lengthSq() > 0.05;
-  let dir = null, target = null, force = n === 'dashcut';
+  } else if (b === 'kick') {
+    if (a?.clip.dash && a.t > 0.07) { n = 'flykick'; force = true; }
+    else { G.kickN = G.kickT > 0 ? G.kickN % 3 + 1 : 1; G.kickT = 0.7; n = ['kick1', 'kick2', 'roundhouse'][G.kickN - 1]; }
+  } else if (b === 'jump') {
+    if (!K.jump()) return;   // queued, or he is down
+    if (G.tut) G.tut.did = 'jump';
+    if (moving) { K.facing = Math.atan2(m.x, m.y); }
+    for (const ai of G.ais) ai.noteFoe?.('jump');
+    return;
+  } else if (b === 'hook') {
+    const t = near(1.5);
+    if (t && C.ram <= 0) n = 'ram';
+    else if (G.hookCool > 0) return;
+    else n = 'hook';
+  } else if (b === 'guard') n = 'parry';      // tapped as his blow comes, the guard is the Turn
+  else if (b === 'dodge') n = 'dodge';
+  if (!n) return;
   if (n === 'dodge') {
     if (G.dashCool > 0) { K.queued = 'dodge'; K.queuedT = 0.2; return; }
     dir = moving ? new THREE.Vector3(m.x, 0, m.y).normalize() : K.forward();
     // the dash cuts a strike short once the blow is on its way, as in the first test
     force = !!a && !a.clip.dash && (!a.clip.hit || a.t >= a.clip.hit[0]);
-  } else {
-    target = pickTarget(n === 'hook' ? 8 : 4.4);
-    if (n === 'kick' && target && target.pos.distanceTo(K.pos) < 1.2) n = 'butt';
-  }
+  } else if (!target && n !== 'parry' && n !== 'roar' && n !== 'plunge') target = pickTarget(n === 'hook' ? 8 : 4.4);
   // the first night's parry lesson holds the parry open twice as long
   const speed = n === 'parry' && G.tut && LESSONS[G.tut.i]?.id === 'parry' ? 0.5 : undefined;
   const act = K.act(n, { dir, target, force, speed });
@@ -853,10 +890,46 @@ function doAction(n) {
   else if (target) { K.facing = Math.atan2(target.pos.x - K.pos.x, target.pos.z - K.pos.z); K.actDir = K.forward(); }
   else if (moving) { K.facing = Math.atan2(m.x, m.y); K.actDir = K.forward(); }
   if (n === 'breach') K.fury -= 50;
-  if (n === 'hook') G.hookCool = 2.2 * G.mods.hookCool;
+  if (n === 'hook') G.hookCool = 2.6 * G.mods.hookCool;
+  if (n === 'heavy') C.wide = 2;
+  if (n === 'butt' || n === 'throw') C.butt = 2;
+  if (n === 'ram') C.ram = 3;
+  if (n === 'roar') roar();
+  if (n === 'divekick') K.vy = Math.min(K.vy, -2.5);
+  if (n === 'plunge') { K.plunging = true; K.vy = Math.min(K.vy, -2); K.vel.multiplyScalar(0.3); if (K.lift > 0.6) G.time.slow = Math.max(G.time.slow, 0.14); }
   for (const ai of G.ais) ai.noteFoe?.(n);
 }
-
+// Guard + hook (canon): what he brought up the lift, let out. The small ones stagger back; a big man is
+// knocked out of his wind-up and off his guard. Nine seconds between, a fifth of the reserve, and Violet answers.
+function roar() {
+  const K = G.kael; G.cool.roar = 9; K.invuln = Math.max(K.invuln, 0.4);
+  K.fury = Math.min(100, K.fury + 20);
+  G.cam.shake(0.5); G.fx.dust(K.pos.clone().setY(K.pos.y + 0.1), 16);
+  ENV.pop('HE ROARS', K.headPos().add(new THREE.Vector3(0, 0.3, 0)), 'gold');
+  if (!G.said.has('roar')) { G.said.add('roar'); say(CANON_VOICE.roar, 3.2); }
+  for (const f of G.foes) {
+    if (!f.alive() || f.state === 'down' || f.state === 'cine') continue;
+    const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(); if (d > 3.5) continue; to.normalize();
+    f.guarding = false;
+    if (!HEAVY_MAN(f)) { f.stagger(to.clone().negate(), 3.2); }
+    else { if (f.state === 'action' && f.action?.clip.hit && f.action.t < f.action.clip.hit[1]) f.stagger(to.clone().negate(), 1.2); else f.vel.addScaledVector(to, 1.5); f.poise = Math.min(f.poise, f.maxPoise * 0.5); if (f.ai) f.ai.cool = Math.max(f.ai.cool || 0, 1.1); }
+  }
+  for (const f of G.allies) if (f.alive()) ENV.pop('WITH HIM!', head(f), '');
+}
+// The plunge lands: everyone within a stride and a half, heavy, through a guard
+function plungeLand() {
+  const K = G.kael; G.cam.shake(0.6); G.cam.kick?.(0.8); G.time.hitstop = Math.max(G.time.hitstop, 0.1);
+  G.fx.dust(K.pos.clone().setY(K.pos.y + 0.05), 24); if (G.world.waterDepth(K.pos.x, K.pos.z) > 0.02) { G.fx.splash(K.pos.clone(), 40, 1.2); G.world.water?.splash(K.pos.x, K.pos.z, 1); }
+  ENV.pop('PLUNGE', K.chest(), 'gold');
+  for (const f of G.foes) {
+    if (!f.alive() || f.state === 'down' || f.state === 'cine' || f.inIframes()) continue;
+    const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(); if (d > 1.4) continue;
+    f.guarding = false;
+    const res = f.takeHit({ from: K, dmg: 14 * ENV.scale(K, f), poise: 50, push: 5, kind: 'blade', point: f.chest(), big: true, high: true, dir: to.normalize().setY(0.3) });
+    K.fury = Math.min(100, K.fury + 9 * G.mods.fury); K.stats.hits++;
+    if (res === 'down') putDown(f);
+  }
+}
 // ------------------------------------------------------------------------------ combat resolution
 const _pv = new THREE.Vector3();
 const ENV = {
@@ -872,6 +945,18 @@ const ENV = {
   launch: (A) => A === G.kael && !!G.mods.launch[A.action?.name],
   pop(text, point, cls) { _pv.copy(point).project(camera); if (_pv.z > 1) return; ui.pop(text, (_pv.x * 0.5 + 0.5) * innerWidth, (-_pv.y * 0.5 + 0.5) * innerHeight, cls); },
 };
+// men sent flying (the boot, the flying kick, the throw) knock down whoever they land among
+function bowling(dt) {
+  for (const f of G.foes) {
+    if (!(f.bowl > 0)) continue; f.bowl -= dt;
+    for (const g of G.foes) {
+      if (g === f || !g.alive() || g.state === 'down' || g.state === 'cine' || g.pos.distanceTo(f.pos) > 0.95) continue;
+      const to = g.pos.clone().sub(f.pos).setY(0).normalize();
+      g.hp = Math.max(0, g.hp - 4 * ENV.scale(G.kael, g)); g.knockDown(to.negate()); G.fx.dust(g.pos.clone().setY(g.pos.y + 0.1), 10);
+      if (g.hp <= 0) putDown(g); else g.bowl = 0.35;
+    }
+  }
+}
 function strike(A, D) {
   const r = resolve(A, D, ENV); if (!r) return;
   feedback(r, ENV);
@@ -886,10 +971,22 @@ function strike(A, D) {
   if (A === K) {
     K.fury = Math.min(100, K.fury + (res === 'clash' ? 12 : r.clip.big ? 9 : 6) * m.fury);
     G.kaelHits++;
-    // he counts: the eleventh lands like a clash
-    if (m.eleventh && ++G.count % 11 === 0 && res === 'hit' && D.hp > 0 && !D.steady()) {
-      D.stagger(K.pos.clone().sub(D.pos).setY(0).normalize(), 2.4); ENV.pop('LINE STRUCK', D.chest(), 'gold'); G.time.hitstop = Math.max(G.time.hitstop, 0.12);
+    const nm = A.action?.name;
+    // the dive kick bounces him back up off the man it lands on
+    if (nm === 'divekick' && K.air) { K.vy = 5; K.airN = 0; K.vel.copy(K.forward()).multiplyScalar(-2); K.act('jump', { force: true, at: 0.1 }); }
+    // the ram's shockwave: the man in front is thrown, the ones behind him in its line are shoved and stung
+    if ((nm === 'ram' || nm === 'breach') && !A.action.wave) {
+      A.action.wave = true; if (!G.said.has('ram') && nm === 'ram') { G.said.add('ram'); say(CANON_VOICE.ram, 3.4); }
+      for (const f of G.foes) {
+        if (f === D || !f.alive() || f.state === 'down' || f.state === 'cine') continue;
+        const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(); to.normalize();
+        if (d > 3 || to.dot(K.forward()) < 0.5) continue;
+        f.hp = Math.max(f.hp > 3 ? 1 : 0, f.hp - 3); f.guarding = false; f.vel.addScaledVector(to, 4); f.anim.hitReact(0, 0.6);
+        if (f.hp <= 0) { f.knockDown(to.clone().negate()); putDown(f); }
+      }
     }
+    // a man sent flying takes down whoever he is sent into
+    if (res === 'thrown' && (nm === 'boot' || nm === 'flykick' || nm === 'throw' || nm === 'ram' || nm === 'roundhouse')) D.bowl = 0.7;
     if (G.room?.kind === 'pairing' && D === G.dorian && !G.tut) {
       for (const [n, t] of PAIRING.voiceAt) if (G.kaelHits === n && !G.said.has(t)) { G.said.add(t); say(t, 3.6); }
       if (K.fury >= 100 && !G.said.has('pfury')) { G.said.add('pfury'); say(PAIRING.fury, 3.4); }
@@ -1088,10 +1185,15 @@ function bot(pressed) {
   const K = G.kael, V = pickTarget(30) || G.vant, d = K.pos.distanceTo(V.pos);
   const to = V.pos.clone().sub(K.pos).setY(0).normalize();
   if (d > 1.7) K.move.set(to.x, to.z); else K.move.set(0, 0);
-  G.botT = (G.botT || 0) - 1;
+  G.botT = (G.botT || 0) - 1; G.botGuard = false;
   const va = V.action, vh = va?.clip.hit;
-  if (va && vh && V.state === 'action' && va.t > vh[0] - 0.2 && va.t < vh[0] && Math.random() < 0.1) pressed.add(Math.random() < 0.5 ? 'parry' : 'dodge');
-  if (d < 2.6 && G.botT < 0) { G.botT = 3 + Math.random() * 8; const r = Math.random(); pressed.add(K.fury >= 100 ? 'eleven' : K.fury >= 50 && r < 0.2 ? 'breach' : r < 0.62 ? 'chain' : r < 0.72 ? 'kick' : r < 0.82 ? 'heavy' : r < 0.92 ? 'ram' : 'hook'); }
+  if (va && vh && V.state === 'action' && va.t > vh[0] - 0.2 && va.t < vh[0] && Math.random() < 0.1) pressed.add(Math.random() < 0.5 ? 'guard' : 'dodge');
+  if (d < 2.6 && G.botT < 0) {
+    G.botT = 3 + Math.random() * 8; const r = Math.random();
+    const pick = K.fury >= 100 ? 'eleven' : K.fury >= 50 && r < 0.15 ? 'g+jump' : r < 0.5 ? 'strike' : r < 0.62 ? 'kick' : r < 0.7 ? 'g+strike' : r < 0.76 ? 'g+kick' : r < 0.8 ? 'g+hook' : r < 0.88 ? 'jump' : r < 0.94 ? 'hook' : 'launch';
+    if (pick.startsWith('g+')) { G.botGuard = true; pressed.add(pick.slice(2)); } else pressed.add(pick);
+  }
+  else if (K.air && Math.random() < 0.08) pressed.add(['strike', 'kick', 'dodge'][Math.floor(Math.random() * 3)]);
   else if (d > 4 && Math.random() < 0.02) pressed.add('hook');
 }
 // ------------------------------------------------------------------------------ the loop
@@ -1105,9 +1207,9 @@ function loop(now) {
   // the desk is its own room: nothing of the valley runs while he stands at it
   if (G.view === 'hub') {
     G.t += dt; tick(dt);
-    if (G.mode === 'hub' && !G.bookOpen && (pressed.has('confirm') || pressed.has('chain') || pressed.has('dodge'))) openBook();
+    if (G.mode === 'hub' && !G.bookOpen && (pressed.has('confirm') || pressed.has('strike') || pressed.has('dodge'))) openBook();
     else if (G.mode === 'hub' && G.bookOpen && G.t - G.bookAt > 0.7 && (pressed.has('confirm') || pressed.has('dodge'))) startRun();
-    else if (G.mode === 'hub' && G.bookOpen && pressed.has('kick')) { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true, openBook); }
+    else if (G.mode === 'hub' && G.bookOpen && (pressed.has('kick') || pressed.has('back'))) { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true, openBook); }
     G.hub.update(dt);
     renderer.render(G.hub.scene, G.hub.camera);
     return;
@@ -1116,7 +1218,7 @@ function loop(now) {
   if (pressed.has('pause') && (G.mode === 'fight')) togglePause();
   if (G.paused) { draw(dt); return; }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
-  if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('parry'))) G.el.skip = true;
+  if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('guard'))) G.el.skip = true;
   if (G.mode === 'choice') {
     const mx = input.move.x;
     if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
@@ -1135,7 +1237,12 @@ function loop(now) {
     K.move.set(m.x, m.y);
     if (G.bot) bot(pressed);
     K.lockFace = null;
-    for (const a of pressed) if (['chain', 'heavy', 'kick', 'ram', 'hook', 'breach', 'dodge', 'parry', 'eleven'].includes(a)) doAction(a);
+    for (const k in G.cool) G.cool[k] -= dt * ts; G.kickT -= dt * ts;
+    // guard held: three blows taken on the ram arm, walking slowly, square to the nearest man
+    K.guarding = input.held('guard') && !K.air && K.gd > 0 && K.composed();
+    if (K.guarding) { K.move.multiplyScalar(0.35); const nt = pickTarget(5); if (nt) K.lockFace = nt.pos; }
+    for (const a of ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
+    bowling(dt * ts);
     for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.mode !== 'intro') K.move.set(0, 0);

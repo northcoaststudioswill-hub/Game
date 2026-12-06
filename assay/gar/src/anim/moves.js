@@ -212,7 +212,7 @@ export function moveList(def, J) {
           fR: { p: [-0.15, 0.086, 0.42], yaw: -4 }, fL: { p: [0.17, 0.086, -0.2], yaw: 44 } }, 'in'],
         [tf, { hips: g('hips', [0, -0.1, 0.2]), hipRot: [0, 58, 0], spine: [14, 48, -8] }, 'out2'],
         [end, REST, 'io'],
-      ], { hit: [tc - 0.045, tc + 0.06], cancel: tc + 0.24, lunge: 1.0, lungeAt: [tw * 0.6, tc + 0.03], dmg: 24, poise: 44, push: 6, reach: 2.15, arc: 115, name: 'Wide Cut', guardBreak: true, big: true, launch: true, level: true });
+      ], { hit: [tc - 0.045, tc + 0.06], cancel: tc + 0.24, lunge: 1.0, lungeAt: [tw * 0.6, tc + 0.03], dmg: 24, poise: 44, push: 6, reach: 2.15, arc: 180, name: 'Wide Cut', spin: true, guardBreak: true, big: true, launch: true, level: true });
     }
     { // The boot: it was a door before it was a technique
       const tw = T(0.1), tc = tw + 0.065, end = tc + 0.09 + U(0.22);
@@ -225,7 +225,8 @@ export function moveList(def, J) {
           L: hand([0.28, -0.05, 0.18], [-0.3, 0.7, 0.6], [-0.9, -0.1, -0.3], [0.8, -0.5, 0]) }, 'snap'],
         [tc + 0.09, { fR: { p: [-0.08, 0.5, 0.5], yaw: -4, pitch: -20, knee: [0, 1.5, 1] } }, 'io'],
         [end, REST, 'io'],
-      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.13, lunge: 0.45, lungeAt: [tw * 0.5, tc], dmg: 7, poise: 34, push: 7, reach: 1.7, arc: 40, name: 'Boot', guardBreak: true, kind: 'kick', big: true });
+      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.13, lunge: 0.45, lungeAt: [tw * 0.5, tc], dmg: 7, poise: 34, push: 7, reach: 1.7, arc: 40, name: 'Boot', guardBreak: true, kind: 'kick', big: true, launch: true });
+      L.boot = L.kick;   // the kick held: it sends him flying into the others
     }
     { // The headbutt, when there is no room for anything else
       const tw = 0.07, tc = 0.13, end = tc + 0.08 + U(0.18);
@@ -364,6 +365,123 @@ export function moveList(def, J) {
         [0.42, REST, 'io'],
       ], { cancel: 0.26, name: 'Turn', iframes: [0, 0.34], fade: 0.03 });
     }
+    // ---- the rest of the Assay's moves (canon, the old game's list): the heavy, the kicks, the air, the throw
+    { // Heavy: the strike held. The rising cut with everything under it; it goes through a guard and lifts a man.
+      const tw = T(0.2), tc = tw + 0.07, tf = tc + 0.1, end = tf + U(0.34);
+      L.launch = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, -0.18, -0.04]), hipRot: [0, 20, 0], spine: [36, 28, 0], head: [-20, -14, 0],
+          L: hand([0.3, -0.26, 0.06], [-0.2, 0.3, 0.9], [-0.9, -0.1, -0.3], [0.8, -0.4, -0.2]),
+          fR: { p: [-0.16, 0.086, 0.06], yaw: -24 }, fL: { p: [0.15, 0.086, -0.1], yaw: 22 } }, 'out'],
+        ...cut(tw * 0.4, tc, tf, { at: [-8, -8], f: [0, 0.16, 1], s: [0.4, -1, 0.05], a0: 108, a1: -80, r0: 0.3, r1: 0.57, c: [-0.17, 0.0, 0.08], lag0: 60, lag1: -30, pole: [-0.6, -0.6, 0] }),
+        [tc, { hips: g('hips', [0, 0.05, 0.16]), hipRot: [0, -10, 0], spine: [-10, -10, 0], head: [10, 4, 0],
+          L: hand([0.3, -0.3, -0.08], [0.3, -0.6, -0.5], [-0.3, 0.2, -0.9], [0.8, 0, -0.6]),
+          fR: { p: [-0.13, 0.086, 0.38], yaw: -8 }, fL: { p: [0.14, 0.12, -0.14], yaw: 30, pitch: 24 } }, 'in2'],
+        [tf, { hips: g('hips', [0, 0.13, 0.18]), spine: [-22, -18, 0], head: [16, 8, 0],
+          fR: { p: [-0.13, 0.15, 0.4], yaw: -8, pitch: 30 }, fL: { p: [0.14, 0.17, -0.1], yaw: 30, pitch: 34 } }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.035, tc + 0.055], cancel: tc + 0.16, lunge: 0.8, lungeAt: [tw * 0.5, tc + 0.02], dmg: 16, poise: 40, push: 3, reach: 2.0, arc: 80, name: 'Heavy', guardBreak: true, launch: true, big: true, rising: true });
+    }
+    { // Kick, kick, roundhouse. The lead foot snaps, then the back foot, then the whole of him turns behind the third.
+      const tw = T(0.06), tc = tw + 0.05, end = tc + 0.07 + U(0.16);
+      L.kick1 = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0.03, -0.04]), spine: [-6, 6, 0], fL: { p: [0.12, 0.42, 0.24], yaw: 4, pitch: -30 }, fR: { p: [-0.15, 0.086, -0.18], yaw: -30 } }, 'out'],
+        [tc, { hips: g('hips', [0, 0.04, 0.06]), hipRot: [0, -16, 0], spine: [-16, 2, 0], head: [12, 0, 0],
+          fL: { p: [0.08, 0.6, 0.74], yaw: 4, pitch: -6 }, fR: { p: [-0.15, 0.086, -0.14], yaw: -34 } }, 'snap'],
+        [tc + 0.07, { fL: { p: [0.12, 0.38, 0.4], yaw: 4, pitch: -20 } }, 'io'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.045], cancel: tc + 0.06, lunge: 0.35, lungeAt: [0, tc], dmg: 5, poise: 16, push: 3, reach: 1.6, arc: 50, name: 'Kick', guardBreak: true, kind: 'kick', foot: 'L' });
+      L.kick2 = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0.05, -0.02]), hipRot: [0, -4, 0], spine: [-4, 4, 0], fR: { p: [-0.1, 0.46, 0.14], yaw: -4, pitch: -30 }, fL: { p: [0.1, 0.086, 0.06], yaw: 24 } }, 'out'],
+        [tc, { hips: g('hips', [0, 0.04, 0.1]), hipRot: [0, 16, 0], spine: [-18, 8, 0], head: [14, 0, 0],
+          fR: { p: [-0.05, 0.66, 0.76], yaw: -4, pitch: -8 }, fL: { p: [0.1, 0.086, 0.04], yaw: 30 } }, 'snap'],
+        [tc + 0.07, { fR: { p: [-0.08, 0.44, 0.44], yaw: -4, pitch: -20 } }, 'io'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.045], cancel: tc + 0.06, lunge: 0.35, lungeAt: [0, tc], dmg: 5, poise: 16, push: 3, reach: 1.6, arc: 50, name: 'Kick', guardBreak: true, kind: 'kick' });
+    }
+    { // The roundhouse: the third kick, the back leg coming round level
+      const tw = T(0.12), tc = tw + 0.08, end = tc + 0.12 + U(0.24);
+      L.roundhouse = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0.02, 0]), hipRot: [0, -60, 0], spine: [-4, -30, 0], head: [0, 40, 0],
+          fR: { p: [-0.34, 0.5, -0.24], yaw: -80, pitch: -10 }, fL: { p: [0.08, 0.086, 0.12], yaw: -40 } }, 'out'],
+        [tc, { hips: g('hips', [0, 0.03, 0.04]), hipRot: [0, 40, 0], spine: [-24, 26, 10], head: [10, -30, 0],
+          fR: { p: [0.1, 0.9, 0.66], yaw: 60, pitch: 0, roll: 70 }, fL: { p: [0.08, 0.086, 0.08], yaw: 60 },
+          L: hand([0.32, 0.0, 0.1], [0.2, 0.6, 0.7], [-0.9, -0.1, -0.3], [0.8, -0.5, 0]) }, 'snap'],
+        [tc + 0.1, { hipRot: [0, 70, 0], spine: [-14, 40, 6], fR: { p: [0.3, 0.6, 0.2], yaw: 90, pitch: -10 } }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.04, tc + 0.05], cancel: tc + 0.14, lunge: 0.5, lungeAt: [tw * 0.5, tc], dmg: 9, poise: 34, push: 6, reach: 1.8, arc: 95, name: 'Roundhouse', guardBreak: true, kind: 'kick', big: true });
+    }
+    { // The flying kick: out of the dash, both feet off the ground and one of them through him
+      const tc = 0.1, end = tc + 0.16 + U(0.2);
+      L.flykick = new Clip([
+        [0, { hips: g('hips', [0, -0.08, 0.08]), spine: [24, 0, 0], fL: { p: [0.12, 0.3, 0.2], yaw: 4, pitch: -20 }, fR: { p: [-0.14, 0.2, -0.3], yaw: -10, pitch: 40 } }],
+        [tc, { hips: g('hips', [0, 0.26, 0.14]), hipRot: [0, 12, 0], spine: [-26, 10, 0], head: [20, 0, 0],
+          fR: { p: [-0.04, 0.9, 0.86], yaw: -4, pitch: -6 }, fL: { p: [0.13, 0.62, -0.06], yaw: 10, pitch: 50 },
+          R: blade([-0.32, -0.16, -0.06], [-0.2, 0.4, -0.9], [0, 0.9, 0.4], [-0.6, -0.2, -0.7]),
+          L: hand([0.3, 0.04, 0.12], [0.2, 0.6, 0.7], [-0.9, -0.1, -0.3], [0.8, -0.5, 0]) }, 'snap'],
+        [tc + 0.12, { hips: g('hips', [0, 0.2, 0.14]), fR: { p: [-0.06, 0.6, 0.6], yaw: -4, pitch: -16 } }, 'lin'],
+        [tc + 0.16, { hips: g('hips', [0, -0.14, 0.1]), spine: [20, 0, 0] }, 'in'],
+        [end, REST, 'io'],
+      ], { hit: [0.05, tc + 0.08], cancel: tc + 0.16, lunge: 2.4, lungeAt: [0, tc + 0.06], dmg: 9, poise: 32, push: 6.5, reach: 1.8, arc: 50, name: 'Flying kick', guardBreak: true, kind: 'kick', big: true, launch: true, dash: true });
+    }
+    { // The throw: the ram hand takes him by the plate and the whole of Kael turns him over his hip
+      const tw = 0.1, tc = 0.2, end = tc + 0.14 + U(0.2);
+      L.throw = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, -0.06, 0.12]), hipRot: [0, -20, 0], spine: [18, -10, 0],
+          L: hand([0.06, 0.1, 0.56], [-0.1, 0.2, 1], [-0.95, 0, 0], [0.7, -0.6, 0]), gripL: 1,
+          fL: { p: [0.12, 0.086, 0.36], yaw: 4 } }, 'out'],
+        [tc, { hips: g('hips', [0, -0.12, 0.06]), hipRot: [0, 64, 0], spine: [20, 50, -10], head: [0, -30, 0],
+          L: hand([-0.3, -0.06, 0.4], [-0.8, -0.3, 0.4], [0, 0, -1], [0.6, -0.6, -0.4]), gripL: 1,
+          fR: { p: [-0.16, 0.086, 0.2], yaw: 40 }, fL: { p: [0.14, 0.086, 0.22], yaw: 70 } }, 'snap'],
+        [tc + 0.14, { hipRot: [0, 70, 0], spine: [14, 54, -8], L: hand([-0.32, -0.24, 0.26], [-0.8, -0.5, 0.2], [0, 0, -1], [0.6, -0.6, -0.4]), gripL: 0.3 }, 'lin'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.06, tc + 0.03], cancel: tc + 0.16, lunge: 0.4, lungeAt: [0, tw], dmg: 6, poise: 60, push: 7.5, reach: 1.4, arc: 60, name: 'Throw', guardBreak: true, kind: 'ram', launch: true, big: true });
+    }
+    // ---- in the air. Without the boots he does not hang there: up, a blow or two, and down.
+    const AIR = { hips: g('hips', [0, 0.04, 0]), hipRot: [0, -16, 0], spine: [8, 6, 0], head: [-6, 4, 0],
+      R: blade([-0.26, -0.16, 0.12], [0.3, 0.5, 0.8], [0.05, -0.9, 0.4], [-0.75, -0.2, -0.6]),
+      L: hand([0.2, 0.0, 0.3], [-0.3, 0.82, 0.48], [-0.86, -0.12, -0.3], [0.75, -0.65, 0.05]),
+      fR: { p: [-0.13, 0.4, -0.04], yaw: -14, pitch: 34 }, fL: { p: [0.13, 0.48, 0.18], yaw: 6, pitch: -12 } };
+    {
+      L.jump = new Clip([
+        [0, { ...AIR, hips: g('hips', [0, -0.06, 0.02]), fR: { p: [-0.14, 0.2, -0.16], yaw: -20, pitch: 30 }, fL: { p: [0.13, 0.22, 0.2], yaw: 6, pitch: -10 } }],
+        [0.12, AIR, 'out'],
+        [0.4, { ...AIR, spine: [12, 6, 0], fR: { p: [-0.13, 0.3, 0.0], yaw: -14, pitch: 20 }, fL: { p: [0.13, 0.32, 0.2], yaw: 6, pitch: -6 } }, 'io'],
+      ], { hold: true, air: true, cancel: 0.05, name: 'Jump', fade: 0.04 });
+      L.land = new Clip([
+        [0, { hips: g('hips', [0, -0.17, 0.05]), spine: [24, 8, 0], head: [-10, 0, 0] }],
+        [0.2 + U(0.06), REST, 'io'],
+      ], { cancel: 0.04, name: 'Land', fade: 0.02 });
+      const tw = 0.05, tc = 0.1, tf = 0.17, end = 0.32;
+      L.aircut = new Clip([
+        [0, AIR],
+        [tw, { ...AIR, spine: [-8, -10, 0], hipRot: [0, -6, 0] }, 'out'],
+        ...cut(0, tc, tf, { at: [30, 10], f: [0, -0.4, 1], s: [-0.2, 1, 0.1], a0: 120, a1: -60, r0: 0.32, r1: 0.56, c: [-0.17, 0.12, 0.04], lag0: 60, lag1: -24 }),
+        [tc, { ...AIR, spine: [30, 8, 0], head: [-14, 0, 0], hipRot: [0, 10, 0] }, 'in'],
+        [end, AIR, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.07, lunge: 0.3, lungeAt: [0, tc], dmg: 8, poise: 12, push: 2.5, reach: 1.9, arc: 80, name: 'Air cut', air: true, high: true });
+      L.divekick = new Clip([
+        [0, AIR],
+        [0.07, { ...AIR, hips: g('hips', [0, 0.06, 0.02]), spine: [-22, 10, 0], head: [18, 0, 0],
+          fR: { p: [-0.05, 0.26, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'snap'],
+        [0.6, { ...AIR, spine: [-22, 10, 0], fR: { p: [-0.05, 0.24, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'lin'],
+      ], { hold: true, hit: [0.04, 0.6], lunge: 3.2, lungeAt: [0, 0.4], dmg: 7, poise: 26, push: 4.5, reach: 1.5, arc: 70, name: 'Dive kick', guardBreak: true, kind: 'kick', air: true, dash: true });
+      L.plunge = new Clip([
+        [0, AIR],
+        [0.08, { hips: g('hips', [0, 0.02, 0.04]), hipRot: [0, -10, 0], spine: [30, 4, 0], head: [-20, 0, 0],
+          R: blade([-0.08, -0.12, 0.3], [0.05, -1, 0.12], [0, 0.12, 1], [-0.7, -0.3, -0.6]),
+          L: hand([0.1, -0.1, 0.32], [-0.6, -0.2, 0.75], [-0.6, 0.4, -0.5], [0.8, -0.4, -0.2]), gripL: 1,
+          fR: { p: [-0.13, 0.34, -0.12], yaw: -14, pitch: 30 }, fL: { p: [0.13, 0.4, 0.1], yaw: 6, pitch: -4 } }, 'snap'],
+      ], { hold: true, name: 'Plunge', air: true, fade: 0.02 });
+    }
+    // The guard taken up: the ram forearm across in front like a buckler, the blade back and ready behind it.
+    stances.guardHigh = { hips: g('hips', [0, -0.03, -0.02]), spine: [8, 12, 0], head: [4, 2, 0],
+      L: hand([0.06, 0.12, 0.34], [-0.92, 0.32, 0.2], [0.05, -0.2, -0.98], [0.85, -0.5, 0.1]),
+      R: blade([-0.24, -0.12, 0.18], [0.3, 0.86, 0.4], [-0.4, -0.4, 0.82], [-0.75, -0.2, -0.6]) };
   } else {
     // ------------------------------------------------------------------------------ THE MEASURE
     { // The thrust: the arm first, then the foot, the back leg a straight line to the ground
