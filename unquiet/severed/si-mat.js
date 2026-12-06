@@ -6,7 +6,7 @@ export const G = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-.5, .78, .38).normalize() }, uSunCol: { value: new THREE.Color(.62, .64, .7) },
   uSky: { value: new THREE.Color(.13, .15, .18) }, uGnd: { value: new THREE.Color(.07, .06, .055) },
   uTorchPos: { value: new THREE.Vector3(0, -50, 0) }, uTorchCol: { value: new THREE.Color(1, .6, .22) },
-  uImpact: { value: 0 }, uGrain: { value: .07 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
+  uImpact: { value: 0 }, uDist: { value: 0 }, uGrain: { value: .07 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
 };
 
 const NOISE = `
@@ -16,6 +16,10 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){return n3(p)*.5+n3(p*2.03)*.3+n3(p*4.1)*.2;}
+vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.,id=0.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),c=i+o;vec2 r=o+vec2(h21(c),h21(c+17.3))*.85-f;float d=dot(r,r);
+  if(d<d1){d2=d1;d1=d;id=h21(c+5.1);}else if(d<d2)d2=d;}
+ return vec3(sqrt(d1),sqrt(d2),id);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
 const SKIN_V = `
@@ -36,7 +40,7 @@ void main(){ vec3 n; vec3 p=siPos(n); vec4 wp=modelMatrix*vec4(p,1.);
  vW=wp.xyz; vN=mat3(modelMatrix)*n; vR=position; vCol=aCol; vFx=aFx; gl_Position=projectionMatrix*viewMatrix*wp; }`;
 
 const SURF_F = `
-uniform float uTime,uImpact,uGrain,uControl,uSeize,uDesat;
+uniform float uTime,uImpact,uGrain,uControl,uSeize,uDesat,uDist;
 uniform vec3 uSun,uSunCol,uSky,uGnd,uTorchPos,uTorchCol,uView,uTint,uTapeCol;
 varying vec3 vW,vN,vR; varying vec4 vCol,vFx;
 ${NOISE}
@@ -56,13 +60,74 @@ void main(){
  }else if(kind<4.5){ alb*=.55+.9*n3(R*vec3(70.,170.,70.)); spec=.08; }
  else if(kind<5.5){ alb*=.8+.3*n3(R*30.); spec=.12; }
  else if(kind<6.5){ spec=.5; }
- else { // pale Halcyon concrete, with the faded seven-spoke sigil of the Cantors
+ else if(kind<7.5){ // pale Halcyon concrete, with the faded seven-spoke sigil of the Cantors
   vec2 g=vW.xz; vec2 t=abs(fract(g/1.8)-.5); float line=smoothstep(.485,.5,max(t.x,t.y));
   alb*=.72+.4*fbm(vW*1.1)+.12*n3(vW*38.); alb*=1.-line*.4;
+ }else if(kind<8.5){ // Halcyon flagstones: pale limestone laid in courses, worn at the edges, grimy by the walls
+  vec2 g=vW.xz; float row=floor(g.y/.9), L=1.05+.55*h21(vec2(row,9.)), off=h21(vec2(row,3.))*2.;
+  vec2 cid=vec2(floor((g.x+off)/L),row); vec2 lp=vec2(fract((g.x+off)/L)*L,fract(g.y/.9)*.9);
+  float e=min(min(lp.x,L-lp.x),min(lp.y,.9-lp.y))+(n3(vec3(g*9.,1.))-.5)*.035;
+  float mortar=1.-smoothstep(.014,.032,e), st=h21(cid*1.7+.3);
+  alb*=.8+.24*st; alb*=.84+.26*fbm(vec3(g*1.6,st*9.)); alb*=.94+.09*n3(vec3(g*34.,2.));
+  alb*=1.+.07*smoothstep(.1,.035,e)*(1.-mortar);
+  float cr=1.-abs(n3(vec3(g*1.6,st*5.))*2.-1.); alb*=1.-.35*smoothstep(.985,.998,cr)*step(.82,st)*smoothstep(.02,.08,e);
+  if(uDist>3.5&&uDist<4.5) alb*=mod(cid.x+cid.y,2.)<.5?.78:1.06; // the Halls: dark and pale marble, alternating
+  if(uDist>3.5) { float v=abs(sin(g.x*2.+g.y*1.3+fbm(vec3(g*1.8,st))*7.)); alb*=1.-.22*smoothstep(.06,0.,v); spec=.25; }
+  if(uDist>1.5&&uDist<2.5){ float wet=smoothstep(.55,.75,fbm(vec3(g*.6,4.))); alb*=1.-.28*wet; spec=mix(spec,.6,wet); alb=mix(alb,alb*vec3(.8,.9,1.05),wet); }
+  if(uDist>2.5&&uDist<3.5){ float rs=smoothstep(.6,.85,fbm(vec3(g*.9,7.))); alb=mix(alb,alb*vec3(1.25,.85,.6),rs*.7); }
+  float wd=min(6.-abs(g.x),6.-abs(g.y)); alb*=mix(.62,1.,smoothstep(0.,1.8,wd)); ao*=mix(.75,1.,smoothstep(0.,.7,wd));
+  alb=mix(alb,alb*.3,mortar); ao*=1.-mortar*.4;
+  // the Cantors' sigil, worn into the floor at the heart of every square; brass at the gate
   float r=length(g),a=atan(g.y,g.x);
   float ring=smoothstep(.05,0.,abs(r-3.6))+smoothstep(.035,0.,abs(r-2.6));
   float sp=smoothstep(.035,0.,abs(fract(a/6.2832*7.)-.5)*r*.698)*step(2.6,r)*step(r,3.6);
-  alb=mix(alb,vec3(.2,.12,.36),clamp(ring+sp,0.,1.)*.6*(.5+.5*n3(vW*6.)));
+  float sig=clamp(ring+sp,0.,1.)*(.5+.5*n3(vW*6.));
+  if(uDist>4.5){ alb=mix(alb,vec3(.62,.46,.2),sig*.9); spec=mix(spec,.8,sig); } else alb=mix(alb,vec3(.22,.14,.36),sig*.55);
+ }else if(kind<9.5){ // ashlar walls: dressed blocks in courses, damp at the foot, streaked where rain ran
+  vec3 an=abs(n); vec2 uv=an.y>.6?vW.xz:(an.x>an.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y));
+  float row=floor(uv.y/.42), off=mod(row,2.)*.45; vec2 cid=vec2(floor((uv.x+off)/.9),row);
+  vec2 lp=vec2(fract((uv.x+off)/.9)*.9,fract(uv.y/.42)*.42); float e=min(min(lp.x,.9-lp.x),min(lp.y,.42-lp.y))+(n3(vec3(uv*11.,3.))-.5)*.03;
+  float mortar=an.y>.6?0.:1.-smoothstep(.012,.028,e), st=h21(cid+.7);
+  alb*=.82+.22*st; alb*=.86+.22*fbm(vec3(uv*2.,st*7.)); alb*=1.+.06*smoothstep(.07,.02,e);
+  float streak=smoothstep(.5,.9,n3(vec3(uv.x*7.,uv.y*.35,1.)))*smoothstep(3.2,.6,vW.y); alb*=1.-.3*streak;
+  alb*=mix(.6,1.,smoothstep(0.,.9,vW.y));
+  float hush=smoothstep(.62,.8,fbm(vec3(uv*1.3,9.)))*smoothstep(1.6,.2,vW.y); alb=mix(alb,alb*vec3(.85,.7,1.1),hush*.6); // violet hush mould
+  if(uDist>.5&&uDist<1.5){ float ww=smoothstep(.45,.55,fbm(vec3(uv*1.5,2.))); alb=mix(alb,alb*1.25+.04,ww*.7); } // flaking whitewash in the market
+  if(uDist>2.5&&uDist<3.5) alb*=1.-.35*smoothstep(1.8,3.2,vW.y)*fbm(vec3(uv*3.,5.)); // bell soot
+  if(uDist>3.5&&an.y<.6){ float band=step(1.5,vW.y)*step(vW.y,2.15); alb=mix(alb,vec3(.13,.1,.24)*(.8+.3*fbm(vec3(uv*4.,1.))),band*.85);
+   alb=mix(alb,vec3(.6,.46,.22),(smoothstep(.025,0.,abs(vW.y-1.5))+smoothstep(.025,0.,abs(vW.y-2.15)))); spec=band*.3; }
+  alb=mix(alb,alb*.35,mortar); ao*=1.-mortar*.35;
+ }else if(kind<10.5){ // timber: boards with grain, darker in the seams
+  vec3 an=abs(n); float across=an.y>.6?vW.x+vW.z*.3:vW.y, along=an.y>.6?vW.z-vW.x*.3:(an.x>an.z?vW.z:vW.x);
+  float bd=fract(across/.17), id=h21(vec2(floor(across/.17),4.));
+  float gr=sin(along*3.+fbm(vec3(along*.8,across*30.,id*9.))*9.+id*20.)*.5+.5;
+  alb*=.72+.3*id; alb*=.82+.25*gr*gr; alb*=.9+.15*n3(vec3(along*40.,across*200.,id));
+  float seam=1.-smoothstep(.0,.07,min(bd,1.-bd)); alb*=1.-.55*seam;
+  if(h31(vec3(floor(along*5.),floor(across/.17),1.))>.93&&length(vec2(fract(along*5.)-.5,bd-.5)*vec2(1.,2.))<.12) alb*=.3; // nail heads
+ }else if(kind<11.5){ // bronze: warm metal, green verdigris in the hollows
+  alb*=.85+.3*n3(R*20.); float pat=smoothstep(.45,.75,fbm(R*5.+3.)+(.3-R.y)*.3); alb=mix(alb,vec3(.22,.42,.36),pat*.75); spec=mix(.9,.15,pat);
+ }else if(kind<12.5){ // salt crust: plates with raised white ridges, glinting
+  vec2 g=vW.xz+vec2(n3(vec3(vW.xz*1.3,1.)),n3(vec3(vW.xz*1.3,7.)))*.5; vec3 v=vor(g*.9); float ridge=smoothstep(.07,.0,v.y-v.x)*(.45+.55*n3(vec3(g*3.,2.)));
+  alb*=.86+.16*v.z; alb*=.88+.2*fbm(vec3(g*2.5,1.)); alb=mix(alb,vec3(.96,.95,.92),ridge*.5);
+  vec3 v2=vor(g*5.); alb=mix(alb,alb*1.12,smoothstep(.06,0.,v2.y-v2.x)*.5);
+  alb*=1.-.18*smoothstep(.55,.8,fbm(vec3(g*.25,6.)));
+  float gl=step(.9985,h31(floor(vW*70.)))*(.5+.5*sin(uTime*3.+h31(floor(vW*70.))*40.)); alb+=gl*.6; spec=.1+ridge*.3;
+ }else if(kind<13.5){ // fluted porcelain columns, veined like the Stilled
+  float a=atan(R.x,R.z); float fl=cos(a*18.)*.5+.5; alb*=.86+.16*fl; ao*=.75+.25*fl;
+  float v=abs(sin(R.y*2.4+a*1.3+fbm(R*3.)*6.)); alb*=1.-.3*smoothstep(.05,0.,v); alb*=.9+.15*n3(R*25.);
+  alb*=mix(.7,1.,smoothstep(0.,.6,vW.y)); spec=.35;
+ }else if(kind<14.5){ // striped canvas awnings
+  float stp=step(.5,fract(R.x*3.2+(n3(R*8.)-.5)*.06)); alb=mix(alb,vec3(.78,.74,.64),stp*.85);
+  alb*=.85+.2*fbm(R*vec3(6.,6.,6.)); alb*=1.+sin(R.x*600.)*sin(R.z*600.)*.05;
+ }else if(kind<15.5){ // still water
+  vec2 g=vW.xz; float w=n3(vec3(g*3.,uTime*.5))+n3(vec3(g*7.,-uTime*.7))*.5; alb*=.7+.25*w; spec=.9;
+ }else { // the city beyond the walls: pale facades with dark windows, and now and then a lamp
+  vec3 an=abs(n); vec2 uv=an.x>an.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y);
+  alb*=.85+.25*fbm(vec3(uv*.7,2.)); vec2 wc=floor(vec2(uv.x/1.3,uv.y/1.7)); vec2 wl=fract(vec2(uv.x/1.3,uv.y/1.7));
+  float win=step(.3,wl.x)*step(wl.x,.7)*step(.25,wl.y)*step(wl.y,.8)*step(an.y,.5)*step(2.,vW.y);
+  float lit=step(.94,h21(wc+3.))*(.8+.2*sin(uTime*.7+h21(wc)*9.));
+  alb=mix(alb,vec3(.03,.03,.05),win*(1.-lit)); alb=mix(alb,vec3(1.,.85,.6)*3.,win*lit);
+  alb*=1.-.4*smoothstep(.04,0.,abs(fract(vW.y/5.1)-.5)-.48);
  }
  // signal wire: wraps of coloured cable, wound tight with a frayed edge
  float tp=vFx.x;

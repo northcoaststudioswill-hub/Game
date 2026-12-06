@@ -1,10 +1,10 @@
 // UNQUIET: Xbox (standard layout) controller support, and moving focus around menus with it.
 export const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
-const DZ = .2;
-const dead = (x, y) => { const m = Math.hypot(x, y); if (m < DZ) return [0, 0, 0]; const k = Math.min(1, (m - DZ) / (1 - DZ)) / m; return [x * k, y * k, Math.min(1, (m - DZ) / (1 - DZ))]; };
+// the stick deadzone is a setting; the remaining travel is rescaled so the stick still reaches full speed
+const dead = (x, y) => { const DZ = pad.dz, m = Math.hypot(x, y); if (m < DZ) return [0, 0, 0]; const k = Math.min(1, (m - DZ) / (1 - DZ)) / m; return [x * k, y * k, Math.min(1, (m - DZ) / (1 - DZ))]; };
 
 export const pad = {
-  on: false, name: '', lx: 0, ly: 0, lm: 0, rx: 0, ry: 0, rm: 0, cur: new Array(17).fill(0), prev: new Array(17).fill(0), gp: null, used: false,
+  on: false, name: '', dz: .2, strength: 1, lx: 0, ly: 0, lm: 0, rx: 0, ry: 0, rm: 0, cur: new Array(17).fill(0), prev: new Array(17).fill(0), gp: null, used: false,
   rep: { dir: null, t: 0 },
   poll() {
     const list = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
@@ -28,7 +28,7 @@ export const pad = {
     this.rep.t -= dt; if (this.rep.t <= 0) { this.rep.t = .11; return d; } return null;
   },
   rumble(ms, strong = .5, weak = .5) {
-    const a = this.gp && this.gp.vibrationActuator; if (!a) return;
+    const a = this.gp && this.gp.vibrationActuator; if (!a || this.strength <= 0) return; strong *= this.strength; weak *= this.strength;
     try { a.playEffect ? a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }) : a.pulse && a.pulse(strong, ms); } catch (e) { }
   }
 };

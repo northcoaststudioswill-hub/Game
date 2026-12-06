@@ -273,6 +273,45 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
 .ctl{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 18px}.ctl th{font:800 12px var(--disp);letter-spacing:.2em;text-align:left;color:var(--teal);padding:4px 6px;text-transform:uppercase}
 .ctl td{border-top:1px solid rgba(230,224,200,.08);padding:7px 6px}.ctl td:first-child{font:800 14px var(--disp);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 #abil .k kbd,#abil .k .g{font-size:9px}
+
+/* ---------- controller suite: legends, tabs, journal, controls, hints ---------- */
+.sh{font:800 12px var(--disp);letter-spacing:.3em;text-transform:uppercase;color:var(--teal);margin:18px 0 2px;border-bottom:1px solid rgba(63,214,200,.2);padding-bottom:4px}
+.note{font-size:11px;opacity:.6;margin:-6px 0 8px;line-height:1.5}
+#settings .panel{max-width:560px}
+#legend{position:fixed;right:calc(22px + var(--sr));bottom:calc(16px + var(--sb));z-index:12;display:flex;gap:16px;font-size:12px;letter-spacing:.08em;background:rgba(7,8,6,.75);padding:8px 14px;border:1px solid rgba(230,224,200,.12);pointer-events:none}
+#legend span{display:inline-flex;align-items:center;gap:6px}
+body.touch #legend{display:none!important}
+.tabs{display:flex;align-items:center;gap:4px;margin:-6px 0 18px;border-bottom:1px solid rgba(230,224,200,.12)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 18px 9px;font:800 17px var(--disp);letter-spacing:.2em;text-transform:uppercase;color:rgba(230,224,200,.55)}
+.tabs button.on{color:var(--bone);border-bottom-color:var(--teal)}
+.tabs .tg{opacity:.8}
+#giftList{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.gi{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;background:#121512;border:1px solid rgba(230,224,200,.1);padding:10px}
+.gi svg{width:34px;height:34px;stroke:var(--teal);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gi b{display:block;font:800 16px var(--disp);letter-spacing:.08em;text-transform:uppercase}.gi small{font-size:11px;opacity:.7;line-height:1.4}
+.gi.up svg{stroke:#ffb347}.gempty{opacity:.55;font-size:13px;font-style:italic}
+.jour{display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:300px}
+#jList{display:flex;flex-direction:column;gap:2px;max-height:52vh;overflow:auto;padding-right:4px}
+#jList h6{margin:10px 0 4px;font:800 11px var(--disp);letter-spacing:.3em;color:var(--teal);text-transform:uppercase}
+#jList button{text-align:left;background:none;border:0;border-left:2px solid transparent;padding:6px 10px;font-size:13px;color:var(--bone)}
+#jList button.lk{opacity:.35}#jList button:focus,#jList button.on{background:rgba(63,214,200,.08);border-left-color:var(--teal);outline:none}
+#jList button.new::after{content:" ●";color:var(--teal)}
+#jDet{background:#121512;border:1px solid rgba(230,224,200,.1);padding:16px 18px}
+#jDet h4{margin:0 0 2px;font:900 28px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase}#jDet em{font-size:11px;letter-spacing:.2em;color:var(--teal);text-transform:uppercase;font-style:normal}
+#jDet p{font-size:13px;line-height:1.65;opacity:.85}#jDet .tip{border-left:3px solid var(--teal);padding:8px 12px;background:rgba(63,214,200,.06);font-size:12.5px;opacity:1}
+.ctlWrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}
+#padDiagram svg{width:100%;height:auto}
+#bindList td button{background:#161815;border:1px solid #333;color:var(--bone);padding:5px 10px;font-size:12px;min-width:84px}
+#bindList td button.wait{border-color:var(--teal);color:var(--teal);animation:blink 1s steps(1) infinite}
+@media (max-width:760px){.ctlWrap,.jour{grid-template-columns:1fr}}
+#hint{position:fixed;left:50%;top:calc(92px + var(--st));transform:translateX(-50%);z-index:9;width:min(460px,90vw);box-sizing:border-box;background:rgba(10,12,10,.94);border:1px solid rgba(63,214,200,.5);border-left:4px solid var(--teal);padding:10px 16px 11px;pointer-events:none;animation:hin .35s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes hin{from{opacity:0;transform:translate(-50%,-14px)}}
+#hintT{display:block;font:800 13px var(--disp);letter-spacing:.3em;color:var(--teal);text-transform:uppercase;margin-bottom:3px}#hintT::before{content:"NEW · ";opacity:.6}
+#hint p{margin:0;font-size:13px;line-height:1.5}
+.tabs button.new::after{content:" ●";color:var(--teal)}
+#dlgNx .sk{margin-left:12px;opacity:.7}
+#padDiagram text{font:600 12px var(--mono);fill:var(--bone)}#padDiagram .ln{stroke:rgba(63,214,200,.45);stroke-width:1;fill:none}#padDiagram .bd{fill:#161815;stroke:rgba(230,224,200,.35);stroke-width:2}#padDiagram .bt{fill:#26291f;stroke:rgba(230,224,200,.4)}#padDiagram .hl{fill:var(--teal)}
+#dlg .nx{display:flex;gap:12px;align-items:center;font-size:11px}
 </style>
 </head>
 <body class="scan">
@@ -319,6 +358,7 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
   <div class="menu">
     <button class="btn" id="tPlay">Wake up</button>
     <button class="btn ghost" id="tHow">How to play</button>
+    <button class="btn ghost" id="tCtl">Controls</button>
     <button class="btn ghost" id="tTracks">Soundtrack · Saltwire</button>
     <button class="btn ghost" id="tSet">Settings</button>
     <button class="btn ghost" id="tCred">Credits</button>
@@ -348,11 +388,20 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
 </div></div>
 
 <div class="scr dim hidden" id="map"><div class="panel fade-in mapP">
-  <div class="kick">the map of halcyon</div><div class="h2">The way to the north gate</div>
-  <div id="mapNow"></div>
-  <div id="mapRoute"></div>
-  <div id="mapRec"></div>
+  <div class="tabs" id="ledTabs"><span class="tg" data-gl="tabL"></span><button data-tab="map" class="on">Map</button><button data-tab="gifts">Gifts</button><button data-tab="journal">Journal</button><span class="tg" data-gl="tabR"></span></div>
+  <div class="pane" id="paneMap">
+    <div class="kick">the map of halcyon</div><div class="h2">The way to the north gate</div>
+    <div id="mapNow"></div><div id="mapRoute"></div><div id="mapRec"></div>
+  </div>
+  <div class="pane hidden" id="paneGifts"><div class="kick">what you carry</div><div class="h2">Gifts and wire</div><div id="giftList"></div></div>
+  <div class="pane hidden" id="paneJournal"><div class="kick">ode's journal</div><div class="h2">Who and what</div><div class="jour"><div id="jList"></div><div id="jDet"></div></div></div>
   <div class="row"><button class="btn" id="mBack">Close</button></div>
+</div></div>
+
+<div class="scr dim hidden" id="controls"><div class="panel fade-in" style="max-width:960px;width:min(960px,94vw)">
+  <div class="kick">controls</div><div class="h2">Your hands</div>
+  <div class="ctlWrap"><div id="padDiagram"></div><div><table class="ctl" id="bindList"></table><div class="note" id="ctNote">Select a binding, then press the key or button you want. Movement is always the left stick, WASD or the arrows; menus always use A and B, Enter and Esc.</div></div></div>
+  <div class="row"><button class="danger" id="ctReset">Reset to defaults</button><button class="btn" id="ctBack">Done</button></div>
 </div></div>
 
 <div class="scr hidden" id="boon"><div class="kick">the static left something in the walls</div><div class="h2">Choose a gift</div><div class="cards" id="cards"></div></div>
@@ -361,16 +410,24 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
 <div class="scr hidden" id="win"><div class="kick">chapter one complete</div><div class="h2">The gate is broken</div><div class="quote">Orsolo falls silent, and the gate to the Saltreach cracks open. Deep in Halcyon, the First Cantor stops humming.</div><div class="stats" id="winStats"></div><div id="winPT"></div><button class="btn" id="winBtn">Out to the Saltreach</button></div>
 
 <div class="scr dim hidden" id="pause"><div class="panel fade-in"><div class="kick">paused</div><div class="h2">Hold still</div><div id="pInfo"></div><div class="menu">
-  <button class="btn" id="pRes">Resume</button><button class="btn ghost" id="pMap">Map</button><button class="btn ghost" id="pSet">Settings</button><button class="btn ghost" id="pQuit">Abandon run</button></div></div></div>
+  <button class="btn" id="pRes">Resume</button><button class="btn ghost" id="pMap">Ledger</button><button class="btn ghost" id="pCtl">Controls</button><button class="btn ghost" id="pSet">Settings</button><button class="btn ghost" id="pQuit">Abandon run</button></div></div></div>
 
 <div class="scr dim hidden" id="settings"><div class="panel fade-in">
   <div class="kick">settings</div><div class="h2">Tuning</div>
+  <div class="sh">Sound</div>
   <label class="set">Sound<input type="range" min="0" max="1" step=".05" id="oSfx"><output id="oSfxV"></output></label>
   <label class="set">Music<input type="range" min="0" max="1" step=".05" id="oMus"><output id="oMusV"></output></label>
+  <div class="sh">Play</div>
+  <div class="set">Unbroken mode<div class="seg" id="oAssist"><button data-v="0">Off</button><button data-v="1">On</button></div></div><div class="note" id="oAssistN"></div>
+  <div class="set">Aim assist<div class="seg" id="oAim"><button data-v="0">Off</button><button data-v="1">Light</button><button data-v="2">Strong</button></div></div>
+  <div class="set">Hints<div class="seg" id="oHints"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="sh">Controller</div>
+  <label class="set">Vibration<input type="range" min="0" max="1" step=".1" id="oRumV"><output id="oRumVV"></output></label>
+  <label class="set">Stick deadzone<input type="range" min=".08" max=".4" step=".02" id="oDz"><output id="oDzV"></output></label>
+  <div class="set">Buttons<div class="seg"><button id="oCtl">Controls and rebinding</button></div></div>
+  <div class="sh">Screen</div>
   <label class="set">Screen shake<input type="range" min="0" max="1.5" step=".05" id="oShk"><output id="oShkV"></output></label>
   <div class="set">Detail<div class="seg" id="oQ"><button data-q="0">Low</button><button data-q="1">Medium</button><button data-q="2">High</button></div></div>
-  <div class="set">Assist<div class="seg" id="oAssist"><button data-v="0">Off</button><button data-v="1">Take half damage</button></div></div>
-  <div class="set">Vibration<div class="seg" id="oRum"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
   <div class="set">FPS counter<div class="seg" id="oFps"><button data-v="0">Hide</button><button data-v="1">Show</button></div></div>
   <div class="set">Playtest<div class="seg"><button id="oReports">Copy all reports</button></div></div><div style="font-size:11px;opacity:.6;text-align:right" id="oRepOk"></div>
   <div class="row"><button class="danger" id="oReset">Erase progress</button><button class="btn" id="oBack">Done</button></div>
@@ -386,16 +443,7 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
 
 <div class="scr dim hidden" id="howto"><div class="panel fade-in" style="max-width:640px">
   <div class="kick">how to play</div><div class="h2">Stay loud</div>
-  <table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody>
-    <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</td><td><b class="g gS">L</b> left stick</td></tr>
-    <tr><td>Strike</td><td><kbd>LMB</kbd> toward the cursor, or <kbd>J</kbd>. Hold to keep swinging</td><td><b class="g gX">X</b> or <b class="g gT">RT</b>. Hold to keep swinging</td></tr>
-    <tr><td>Aim</td><td>The mouse cursor</td><td><b class="g gS">R</b> right stick</td></tr>
-    <tr><td>Dash</td><td><kbd>Space</kbd> or <kbd>Shift</kbd></td><td><b class="g gA">A</b> or <b class="g gT">LB</b></td></tr>
-    <tr><td>Noise</td><td><kbd>RMB</kbd> or <kbd>Q</kbd></td><td><b class="g gY">Y</b> or <b class="g gT">RB</b></td></tr>
-    <tr><td>Talk, use</td><td><kbd>E</kbd> at camp</td><td><b class="g gA">A</b> at camp</td></tr>
-    <tr><td>Map</td><td><kbd>Tab</kbd> or <kbd>M</kbd></td><td><b class="g gV">⧉</b> View</td></tr>
-    <tr><td>Pause, back</td><td><kbd>Esc</kbd></td><td><b class="g gV">≡</b> Menu, <b class="g gB">B</b> back</td></tr>
-  </tbody></table>
+  <table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody id="howBody"></tbody></table>
   <div class="how">
     <div><h5>STRIKE</h5><p>Three strikes in a row end in a slam that knocks things back.</p></div>
     <div><h5>DASH</h5><p>Nothing can touch you mid-dash. Recharges fast.</p></div>
@@ -420,7 +468,7 @@ body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
   <textarea id="ptNote" placeholder="Anything confusing, too hard, too easy, or great?"></textarea>
   <div class="row"><button id="ptCopy">Copy playtest report</button><span id="ptOk"></span></div>
 </div>
-<div id="tut" class="hidden"></div><div id="np"></div><div id="fps" class="hidden"></div><div id="padT"></div><div id="sndHint" class="hidden">♪ Click or press any key to start the music</div>
+<div id="tut" class="hidden"></div><div id="np"></div><div id="fps" class="hidden"></div><div id="padT"></div><div id="legend" class="hidden"></div><div id="hint" class="hidden"><b id="hintT"></b><p id="hintP"></p></div><div id="sndHint" class="hidden">♪ Click or press any key to start the music</div>
 <button id="prompt" class="hidden"></button>
 <div id="dlg" class="hidden"><div class="who" id="dlgWho"></div><p id="dlgT"></p><div class="nx"><span id="dlgNx"></span></div></div>
 

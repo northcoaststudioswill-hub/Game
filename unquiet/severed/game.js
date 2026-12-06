@@ -27,10 +27,14 @@ const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1
 const ISO = new THREE.Vector3(1, 1.12, 1).normalize(), camT = new THREE.Vector3(), camP = new THREE.Vector3();
 let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
 const SK = 'unquiet-v1'; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
-save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null }, save || {});
-save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, q: touch ? 1 : 2, rum: true }, save.opts || {});
+save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [] }, save || {});
+save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
+if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
+// what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
+const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3, 5], use: [0], map: [8] } });
+{ const d = DEF_BINDS(), b = save.opts.binds; if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
 const store = () => { try { localStorage.setItem(SK, JSON.stringify(save)); } catch (e) { } };
-const O = save.opts, qCap = () => Math.min(devicePixelRatio || 1, [1, 1.5, 2][O.q]);
+const O = save.opts; pad.strength = O.rumV; pad.dz = O.dz; const qCap = () => Math.min(devicePixelRatio || 1, [1, 1.5, 2][O.q]);
 let dprCap = qCap();
 const addShake = v => { shake = Math.max(shake, v * O.shk); };
 function resize() {
@@ -48,11 +52,43 @@ function attrs(geo, kind = 7, col = [1, 1, 1]) {
 const envU = () => ({ uControl: { value: -1 }, uSeize: { value: 0 }, uDesat: { value: 0 } });
 function mesh(geo, mat, x, y, z, parent = scene, order = -2) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.renderOrder = order; parent.add(m); return m; }
 const floorMat = surfMat(envU(), [.2, .205, .2]), wallMat = surfMat(envU(), [.21, .22, .2]);
-mesh(attrs(new THREE.BoxGeometry(12, 1, 12)), floorMat, 0, -.5, 0);
-mesh(attrs(new THREE.BoxGeometry(.6, 3.2, 12.6)), wallMat, -6.3, 1.6, -.3);
-for (const [x, w] of [[-5.3, 2.6], [0, 4], [5.3, 2.6]]) mesh(attrs(new THREE.BoxGeometry(w, 3.2, .6)), wallMat, x, 1.6, -6.3);
-for (const x of [-3, 3]) mesh(attrs(new THREE.BoxGeometry(2, .8, .6)), wallMat, x, 2.8, -6.3);
 const basic = (color, opacity, add) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+mesh(attrs(new THREE.BoxGeometry(12, 1, 12), 8), floorMat, 0, -.5, 0);
+mesh(attrs(new THREE.BoxGeometry(.6, 3.2, 12.6), 9), wallMat, -6.3, 1.6, -.3);
+for (const [x, w] of [[-5.3, 2.6], [0, 4], [5.3, 2.6]]) mesh(attrs(new THREE.BoxGeometry(w, 3.2, .6), 9), wallMat, x, 1.6, -6.3);
+for (const x of [-3, 3]) mesh(attrs(new THREE.BoxGeometry(2, .8, .6), 9), wallMat, x, 2.8, -6.3);
+// the walls get a plinth, a cornice, and pilasters framing the doors
+mesh(attrs(new THREE.BoxGeometry(.22, .32, 12), 9), wallMat, -5.92, .16, 0); mesh(attrs(new THREE.BoxGeometry(.4, .22, 12.9), 9), wallMat, -6.1, 3.28, -.3);
+for (const [x, w] of [[-5, 2], [0, 4], [5, 2]]) mesh(attrs(new THREE.BoxGeometry(w, .32, .22), 9), wallMat, x, .16, -5.92);
+mesh(attrs(new THREE.BoxGeometry(12.9, .22, .4), 9), wallMat, 0, 3.28, -6.1);
+for (const x of [-4.2, -1.8, 1.8, 4.2]) mesh(attrs(new THREE.BoxGeometry(.36, 3.2, .2), 9), wallMat, x, 1.6, -5.95);
+for (const z of [-3.6, -.6, 2.4, 5.2]) mesh(attrs(new THREE.BoxGeometry(.2, 3.2, .36), 9), wallMat, -5.95, 1.6, z);
+for (const x of [-3, 3]) { mesh(attrs(new THREE.BoxGeometry(2.3, .16, .3), 9), wallMat, x, 2.42, -5.95); mesh(attrs(new THREE.BoxGeometry(.5, .5, .2), 9), wallMat, x, 2.75, -5.93).rotation.z = Math.PI / 4; }
+// Halcyon rises behind the walls: pale houses and Cantor towers, a lamp in a window now and then,
+// and far off the old signal tower where Saltwire play, its light blinking teal
+const cityMats = [[.5, .49, .46], [.42, .41, .4], [.34, .34, .35]].map(t => surfMat(envU(), t)), roofMat = surfMat(envU(), [.2, .17, .3]);
+const skyline = new THREE.Group(); scene.add(skyline);
+{
+  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const house = (x, z, w, d, h, tier) => {
+    const m = cityMats[tier], b = new THREE.Mesh(attrs(new THREE.BoxGeometry(w, h, d), 16), m); b.position.set(x, h / 2 - .2, z); b.renderOrder = -3; skyline.add(b);
+    const k = r(); if (k < .3) { const dm = new THREE.Mesh(attrs(new THREE.SphereGeometry(Math.min(w, d) * .42, 16, 10, 0, 6.283, 0, 1.57), 13), cityMats[0]); dm.position.set(x, h - .2, z); skyline.add(dm); }
+    else if (k < .55) { const rf = new THREE.Mesh(attrs(new THREE.ConeGeometry(Math.min(w, d) * .75, 1.6, 4), 9), roofMat); rf.position.set(x, h + .6, z); rf.rotation.y = Math.PI / 4; skyline.add(rf); }
+  };
+  for (let i = 0; i < 30; i++) { // behind the north wall, then behind the west wall
+    const a = i < 15, t = (i % 15) / 15, along = -16 + t * 26 + r() * 1.2, back = -7.6 - r() * 6, tier = back < -11 ? 2 : back < -9.3 ? 1 : 0, w = 1.6 + r() * 2.2, h = 4.5 + r() * 5 + (tier ? 2 : 0);
+    if (a) house(along, back, w, 1.8 + r() * 2, h, tier); else house(back, along, 1.8 + r() * 2, w, h, tier);
+  }
+  for (const [x, z, h] of [[-12, -9, 14], [-9, -15, 16], [3, -13, 12]]) { // the Cantors' towers
+    const t = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.9, 1.1, h, 16), 16), cityMats[1]); t.position.set(x, h / 2, z); skyline.add(t);
+    const sp = new THREE.Mesh(attrs(new THREE.ConeGeometry(1.2, 3, 16), 9), roofMat); sp.position.set(x, h + 1.5, z); skyline.add(sp);
+  }
+  const tw = new THREE.Group(); tw.position.set(-17, 0, -19); skyline.add(tw); // the signal tower
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = new THREE.Mesh(attrs(new THREE.BoxGeometry(.12, 22, .12), 5), cityMats[2]); l.position.set(sx * .7, 11, sz * .7); l.rotation.set(sz * .03, 0, -sx * .03); tw.add(l); }
+  for (let y = 2; y < 22; y += 2) { const ring = new THREE.Mesh(attrs(new THREE.BoxGeometry(1.5 - y * .02, .08, 1.5 - y * .02), 5), cityMats[2]); ring.position.y = y; tw.add(ring); }
+  var towerLight = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), basic(0x3fd6c8, 1, true)); towerLight.position.set(0, 22.4, 0); tw.add(towerLight);
+  var towerHalo = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), basic(0x3fd6c8, .2, true)); towerHalo.position.copy(towerLight.position); tw.add(towerHalo);
+}
 // two doors in the north wall; each promises what waits beyond it
 const REWARD = {
   gift: { label: 'GIFT', col: '#3fd6c8', path: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z' },
@@ -119,7 +155,7 @@ function nowPlaying(k) {
   const T = SONGS[k]; if (!T) return; const el = $('np'); el.innerHTML = `<i>♪</i><span><b>${T.title}</b>${BAND}</span>`;
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); if (curScreen() === 'tracks') renderTracks();
 }
-const rum = (ms, s, w) => { if (O.rum) pad.rumble(ms, s, w); };
+const rum = (ms, s, w) => pad.rumble(ms, s, w); // pad.strength carries the vibration setting
 
 /* ---------- save ---------- */
 
@@ -219,8 +255,8 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
 
 /* ---------- title, camp, menus ---------- */
 let ready = false;
-const SCREENS = ['title', 'hub', 'boon', 'dead', 'win', 'pause', 'settings', 'credits', 'howto', 'tracks', 'bench', 'map'];
-const BACKS = { settings: 'oBack', credits: 'cBack', howto: 'hBack', tracks: 'sBack', pause: 'pRes', map: 'mBack', bench: 'bBack' };
+const SCREENS = ['title', 'hub', 'boon', 'dead', 'win', 'pause', 'settings', 'credits', 'howto', 'tracks', 'bench', 'map', 'controls'];
+const BACKS = { settings: 'oBack', credits: 'cBack', howto: 'hBack', tracks: 'sBack', pause: 'pRes', map: 'mBack', bench: 'bBack', controls: 'ctBack' };
 function curScreen() { for (const k of SCREENS) if (!$(k).classList.contains('hidden')) return k; return null; }
 function show(id) {
   for (const k of SCREENS) $(k).classList.toggle('hidden', k !== id);
@@ -238,7 +274,7 @@ function showTitle() {
 $('tPlay').onclick = () => { unlock(); S.ui('ok'); showHub(); };
 $('tSet').onclick = () => openSettings('title'); $('tCred').onclick = () => { back = 'title'; show('credits'); };
 $('cBack').onclick = () => { S.ui('back'); show(back || 'title'); };
-$('tHow').onclick = () => { back = 'title'; show('howto'); }; $('hBack').onclick = () => { S.ui('back'); show(back || 'title'); };
+$('tHow').onclick = () => { back = 'title'; show('howto'); renderHowto(); }; $('tCtl').onclick = () => openControls('title'); $('hBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('tTracks').onclick = () => openTracks('title'); $('hubTracks').onclick = () => openTracks('hub'); $('sBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('hubSet').onclick = () => openSettings('hub'); $('hubMap').onclick = () => openMap('hub');
 // the soundtrack: Saltwire's three songs, playable from the title and from the radio at camp
@@ -262,8 +298,9 @@ const tctx = () => ({ runs: save.runs, wins: save.wins, last: save.last, furthes
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; pa.slots = [];
-  pa.U.uControl.value = .12; pa.U.uDesat.value = 0; $('vig').style.opacity = 0; $('hurtF').style.opacity = 0; $('tut').classList.add('hidden'); talk = null; near = null; $('dlg').classList.add('hidden'); hubStats();
+  G.uDist.value = 0; pa.U.uControl.value = .12; pa.U.uDesat.value = 0; $('vig').style.opacity = 0; $('hurtF').style.opacity = 0; $('tut').classList.add('hidden'); talk = null; near = null; $('dlg').classList.add('hidden'); hubStats();
   // the important news is told as soon as Ode wakes; the rest waits for Ode to walk over
+  hint('camp'); if (save.deaths >= 3 && !O.assist) hint('unbroken');
   const t = pickTalk('calder', tctx(), save.seen); if (t && t.id && t.pri >= 85) setTimeout(() => { if (state === 'hub' && !talk && curScreen() === 'hub') startTalk('calder'); }, 1100);
 }
 function hubStats() {
@@ -280,7 +317,7 @@ function interact() {
   const id = near.id;
   if (id === 'calder') startTalk('calder');
   else if (id === 'pell') { if (hasNew('pell', tctx(), save.seen)) startTalk('pell', openBench); else { S.ui('ok'); openBench(); } }
-  else if (id === 'radio') { S.ui('ok'); openTracks('hub'); }
+  else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); openTracks('hub'); }
   else if (id === 'board') openMap('hub');
   else if (id === 'gate') { if (!ready) { S.ui('no'); return; } enterHalcyon(); }
 }
@@ -290,6 +327,7 @@ const WHO = { CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 
 function startTalk(who, then) {
   const t = pickTalk(who, tctx(), save.seen); if (!t) { if (then) then(); return; }
   if (t.id && !save.seen.includes(t.id)) { save.seen.push(t.id); store(); }
+  jUnlock(who); if (t.id === 'c_saltwire') jUnlock('saltwire');
   talk = { who, lines: t.lines, i: -1, then, actor: who === 'calder' ? calder : pell, s: '', n: 0 }; S.ui('ok'); nextLine(); hubStats();
 }
 function nextLine() {
@@ -302,6 +340,7 @@ function nextLine() {
   $('dlg').classList.remove('hidden');
   const a = sp === 'ODE' ? pa : talk.actor; if (a && a.play && (talk.i === 0 || sp === 'ODE')) a.play(sp === 'ODE' ? 'checkWrap' : 'point', { react: true, speed: .7 });
 }
+function skipTalk() { if (!talk) return; talk.i = talk.lines.length - 1; talk.n = talk.s.length; nextLine(); }
 $('dlg').onclick = () => nextLine();
 $('prompt').onclick = () => interact();
 // Pell's bench: upgrades that last between runs
@@ -326,10 +365,22 @@ $('bBack').onclick = () => { S.ui('back'); show('hub'); };
 $('deadBtn').onclick = () => { S.ui('ok'); leaveEnd(); showHub(); };
 $('winBtn').onclick = () => { S.ui('ok'); leaveEnd(); showHub(); };
 // the map of Halcyon: where you are, where you have been
-function openMap(from) {
-  back = from; if (from === 'play') { paused = true; joy = null; jx = jy = 0; for (const k in keys) keys[k] = 0; }
-  S.ui('ok'); show('map'); renderMap();
+function openMap(from, tab) {
+  back = from; if (from === 'play') { paused = true; joy = null; jx = jy = 0; mouse.down = false; for (const k in keys) keys[k] = 0; }
+  S.ui('ok'); show('map'); setTab(tab || ledTab);
 }
+// the ledger: the map, what you carry, and Ode's journal. LB and RB (or Q and E) flip between them
+const TABS = ['map', 'gifts', 'journal']; let ledTab = 'map';
+function setTab(t, snd) {
+  ledTab = t; if (snd) S.ui('move');
+  $('ledTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  for (const k of TABS) $('pane' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== t);
+  if (t === 'map') renderMap(); else if (t === 'gifts') renderGifts(); else renderJournal();
+  ledDots(); setTimeout(() => { const s = $('map'); if (!s.classList.contains('hidden')) { const f = focusables(s).find(e => !e.closest('#ledTabs') && e.id !== 'mBack') || $('mBack'); f.focus({ preventScroll: true }); } }, 30);
+}
+function cycleTab(d) { setTab(TABS[(TABS.indexOf(ledTab) + d + TABS.length) % TABS.length], true); }
+$('ledTabs').querySelectorAll('button').forEach(b => b.onclick = () => setTab(b.dataset.tab, true));
+function ledDots() { $('ledTabs').querySelector('[data-tab="journal"]').classList.toggle('new', save.jNew.length > 0); }
 function closeMap() { S.ui('back'); if (back === 'play') { paused = false; show(null); } else show(back); }
 $('mBack').onclick = closeMap;
 function renderMap() {
@@ -354,18 +405,25 @@ function renderMap() {
 function openSettings(from) {
   back = from; show('settings'); renderSettings();
 }
+const unb = () => O.assist ? Math.min(.8, .2 + .02 * save.deaths) : 0; // Unbroken mode: sturdier every time you fall
 function renderSettings() {
-  for (const [id, k, f] of [['oSfx', 'sfx', v => Math.round(v * 100)], ['oMus', 'mus', v => Math.round(v * 100)], ['oShk', 'shk', v => Math.round(v * 100)]]) {
-    const el = $(id); el.value = O[k]; $(id + 'V').textContent = f(O[k]);
-    el.oninput = () => { O[k] = +el.value; $(id + 'V').textContent = f(O[k]); if (k === 'shk') addShake(.15); store(); };
-    el.onchange = () => { if (k === 'sfx') S.ui('ok'); };
+  const pct = v => Math.round(v * 100);
+  for (const [id, k, f] of [['oSfx', 'sfx', pct], ['oMus', 'mus', pct], ['oShk', 'shk', pct], ['oRumV', 'rumV', pct], ['oDz', 'dz', pct]]) {
+    const el = $(id), out = $(id === 'oRumV' ? 'oRumVV' : id + 'V'); el.value = O[k]; out.textContent = f(O[k]);
+    el.oninput = () => { O[k] = +el.value; out.textContent = f(O[k]); if (k === 'shk') addShake(.15); pad.strength = O.rumV; pad.dz = O.dz; store(); };
+    el.onchange = () => { if (k === 'sfx') S.ui('ok'); if (k === 'rumV') pad.rumble(220, .6, .6); };
   }
-  for (const [id, k] of [['oAssist', 'assist'], ['oFps', 'fps'], ['oRum', 'rum']]) $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.v === (O[k] ? 1 : 0)); b.onclick = () => { O[k] = !!+b.dataset.v; store(); S.ui('move'); if (k === 'rum' && O.rum) pad.rumble(200, .5, .5); renderSettings(); }; });
+  for (const [id, k] of [['oAssist', 'assist'], ['oFps', 'fps'], ['oHints', 'hints'], ['oAim', 'aim']]) $(id).querySelectorAll('button').forEach(b => {
+    const num = k === 'aim'; b.classList.toggle('on', +b.dataset.v === (num ? O[k] : O[k] ? 1 : 0));
+    b.onclick = () => { O[k] = num ? +b.dataset.v : !!+b.dataset.v; if (k === 'hints' && O.hints) save.hints = []; store(); S.ui('move'); renderSettings(); };
+  });
+  $('oAssistN').textContent = O.assist ? `On: you take ${pct(unb())}% less damage. It grows a little every time you fall, up to 80%.` : `For when Halcyon is too much. You take ${pct(Math.min(.8, .2 + .02 * save.deaths))}% less damage, more each time you fall. Turn it off any time.`;
+  $('oCtl').onclick = () => openControls('settings');
   $('oReports').onclick = () => { let all = []; try { all = JSON.parse(localStorage.getItem('unquiet-reports')) || []; } catch (e) { } copyText(all.length ? all.join('\n\n----\n\n') : 'No playtest reports yet.', $('oRepOk')); };
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); S.ui('move'); renderSettings(); }; });
 }
 $('oBack').onclick = () => { S.ui('back'); show(back); };
-$('oReset').onclick = () => { if (confirm('Erase all tones, upgrades and records?')) { Object.assign(save, { embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null }); store(); hubStats(); } };
+$('oReset').onclick = () => { if (confirm('Erase all tones, upgrades and records?')) { Object.assign(save, { embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [] }); store(); hubStats(); } };
 // pause
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
@@ -378,7 +436,7 @@ function setPause(v) {
   paused = v; show(v ? 'pause' : null); if (v) { joy = null; jx = jy = 0; mouse.down = false; for (const k in keys) keys[k] = 0; }
 }
 $('pBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPause(true); });
-$('pRes').onclick = () => setPause(false); $('pSet').onclick = () => openSettings('pause'); $('pMap').onclick = () => openMap('pause');
+$('pRes').onclick = () => setPause(false); $('pSet').onclick = () => openSettings('pause'); $('pMap').onclick = () => openMap('pause'); $('pCtl').onclick = () => openControls('pause');
 $('pQuit').onclick = () => { paused = false; show(null); die(true); };
 addEventListener('blur', () => { if (state === 'play' && !paused && !curScreen()) setPause(true); });
 
@@ -399,13 +457,15 @@ function clearRoom() {
   if (roomG) scene.remove(roomG); roomG = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
 function enterRoom(k, reward) {
+  for (const h of hintQ) { const i = save.hints.indexOf(h); if (i >= 0) save.hints.splice(i, 1); } hintQ = []; // hints about the last room are stale now
   clearRoom(); run.room = k; clearT = -1; wipeT = .7; document.body.classList.remove('cine'); run.reward = reward || 'gift'; run.roomT0 = time; run.roomDmg = 0;
   $('rooms').innerHTML = Array.from({ length: ROOMS }, (_, i) => `<i class="${i + 1 < k ? 'done' : i + 1 === k ? 'now' : ''}${i + 1 === ROOMS ? ' boss' : ''}"></i>`).join('');
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = [];
   const sp = spec(), D = dist0();
-  floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall);
+  floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = sp.boss ? 5 : sp.d;
   room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.boss ? { lay: 'gate' } : sp);
   roomG = room.g; scene.add(roomG);
+  if (!sp.boss) jUnlock('d' + sp.d); if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
   for (const d of DOORS) { d.reward = null; d.icon.visible = false; }
   if (!sp.boss) {
     waves = sp.waves.map(w => w.slice()); waveI = 0; waveT = 1.2;
@@ -421,7 +481,7 @@ function enterRoom(k, reward) {
 // after a room is cleared: pay out what its door promised, then offer the next two doors
 function payReward() {
   const r = run.reward, depth = run.room;
-  if (r === 'tones') { const n = 6 + depth * 2; run.embers += n; stamp(`+${n} tones`); S.reward('tones'); A.music.stinger(1); openDoors(); }
+  if (r === 'tones') { const n = 6 + depth * 2; run.embers += n; stamp(`+${n} tones`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
   else if (r === 'mend') { const n = Math.round(pl.maxhp * .4); pl.hp = Math.min(pl.maxhp, pl.hp + n); stamp(`Mended +${n}`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); }
   else offerBoons();
 }
@@ -430,12 +490,14 @@ function openDoors() {
   if (next && next.boss) { for (const d of DOORS) d.reward = 'gate'; }
   else { const pool = ['gift', 'gift', 'tones', 'mend'], a = pool[ri(4)]; let b = pool[ri(4)]; if (b === a) b = a === 'gift' ? (Math.random() < .5 ? 'tones' : 'mend') : 'gift'; DOORS[0].reward = a; DOORS[1].reward = b; }
   for (const d of DOORS) { d.icon.material.map = rewardTex(d.reward); d.icon.material.needsUpdate = true; d.icon.visible = true; }
+  hint('doors');
   showBanner('', next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : 'Two doors. Choose what waits beyond.');
 }
 function mkEnemy(t, x, z) {
   const d = ED[t], s = 1 + (run.room - 1) * .08;
   const a = t === 'v' ? new Moth() : spawnActor(t === 'f' ? 'stilled' : t === 'b' ? 'warden' : 'orsolo');
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
+  if (t === 'v') hint('moth'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else jUnlock('stilled');
   return { t, a, r: d.r, hp: d.hp * s, maxhp: d.hp * s, spd: d.spd * rnd(.9, 1.1), dmg: d.dmg * s, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0 };
 }
 function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
@@ -447,40 +509,56 @@ const keys = {}; let jx = 0, jy = 0, joy = null, inputMode = touch ? 'touch' : '
 const mouse = { x: 0, y: 0, down: false };
 const s2w = (vx, vy) => [(vx + vy) * .7071, (vy - vx) * .7071]; // a screen direction to the world, for the iso camera
 function setMode(m) { if (m === inputMode) return; inputMode = m; document.body.classList.toggle('pad', m === 'pad'); glyphs(); }
-// button glyphs follow whatever you last touched
-const KB = { strike: '<kbd>LMB</kbd>', dash: '<kbd>Space</kbd>', noise: '<kbd>RMB</kbd>', move: '<kbd>WASD</kbd>', use: '<kbd>E</kbd>', map: '<kbd>Tab</kbd>', pause: '<kbd>Esc</kbd>', next: '<kbd>E</kbd>', back: '<kbd>Esc</kbd>', aim: '<kbd>Mouse</kbd>' };
-const PD = { strike: '<b class="g gX">X</b>', dash: '<b class="g gA">A</b>', noise: '<b class="g gY">Y</b>', move: '<b class="g gS">L</b>', use: '<b class="g gA">A</b>', map: '<b class="g gV">⧉</b>', pause: '<b class="g gV">≡</b>', next: '<b class="g gA">A</b>', back: '<b class="g gB">B</b>', aim: '<b class="g gS">R</b>' };
-const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>NOISE</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>' };
-const gl = a => (inputMode === 'pad' ? PD : inputMode === 'touch' ? TC : KB)[a] || '';
+// button glyphs follow whatever you last touched, and whatever you bound
+const PB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', '⧉', '≡', 'LS', 'RS', '↑', '↓', '←', '→'];
+const PCLS = i => i <= 3 ? 'g' + PB[i] : i === 8 || i === 9 ? 'gV' : i === 10 || i === 11 ? 'gS' : 'gT';
+const padG = i => i == null ? '<kbd>–</kbd>' : `<b class="g ${PCLS(i)}">${PB[i]}</b>`;
+const keyName = k => k == null ? '–' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1).replace('arrow', '');
+const keyG = k => `<kbd>${keyName(k)}</kbd>`;
+const KB = { strike: '<kbd>LMB</kbd>', noise: '<kbd>RMB</kbd>', move: '<kbd>WASD</kbd>', pause: '<kbd>Esc</kbd>', back: '<kbd>Esc</kbd>', aim: '<kbd>Mouse</kbd>', skip: '<kbd>Esc</kbd>', sel: '<kbd>Enter</kbd>', tabL: '<kbd>1</kbd>', tabR: '<kbd>3</kbd>' };
+const PD = { move: '<b class="g gS">L</b>', pause: '<b class="g gV">≡</b>', back: '<b class="g gB">B</b>', aim: '<b class="g gS">R</b>', skip: '<b class="g gY">Y</b>', sel: '<b class="g gA">A</b>', next: '<b class="g gA">A</b>', tabL: '<b class="g gT">LB</b>', tabR: '<b class="g gT">RB</b>' };
+const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>NOISE</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>', skip: '', sel: '<kbd>TAP</kbd>' };
+const BIND = ['strike', 'dash', 'noise', 'use', 'map'];
+function gl(a) {
+  if (inputMode === 'touch') return TC[a] || '';
+  if (inputMode === 'pad') return PD[a] || (BIND.includes(a) ? padG(O.binds.pad[a][0]) : '');
+  if (a === 'next') a = 'use'; if (a === 'tabL') return keyG(O.binds.kb.map.includes('q') ? '1' : 'q'); if (a === 'tabR') return keyG(O.binds.kb.map.includes('e') ? '3' : 'e');
+  return KB[a] || (BIND.includes(a) ? keyG(O.binds.kb[a][0]) : '');
+}
+const isK = (a, k) => O.binds.kb[a].includes(k);
+let hintCur = null;
 function glyphs() {
+  if (hintCur) $('hintP').innerHTML = HINTS[hintCur][1]();
   $('kDash').innerHTML = 'DASH ' + gl('dash'); $('kNoise').innerHTML = 'NOISE ' + gl('noise');
-  $('hubHelp').innerHTML = inputMode === 'touch' ? 'Drag on the left to walk. Tap a prompt to use it.' : `${gl('move')} walk &nbsp; ${gl('use')} talk / use &nbsp; ${gl('map')} map &nbsp; ${gl('pause')} settings`;
-  $('dlgNx').innerHTML = gl('next'); $('tut').dataset.s = '';
+  $('hubHelp').innerHTML = inputMode === 'touch' ? 'Drag on the left to walk. Tap a prompt to use it.' : `${gl('move')} walk &nbsp; ${gl('use')} talk / use &nbsp; ${gl('map')} ledger &nbsp; ${gl('pause')} settings`;
+  $('dlgNx').innerHTML = inputMode === 'touch' ? gl('next') : `${gl('next')} next<span class="sk">${gl('skip')} skip</span>`; $('tut').dataset.s = ''; $('legend').dataset.k = '';
   document.querySelectorAll('[data-gl]').forEach(e => e.innerHTML = gl(e.dataset.gl));
 }
 glyphs();
-const USE = ['e', 'f', 'enter', ' '];
+const USE = ['f', 'enter'];
+const RESERVED = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape', 'enter', 'p', 'meta', 'control', 'alt', 'capslock'];
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), was = keys[k]; keys[k] = 1; setMode('kb');
+  if (cap) { e.preventDefault(); if (cap.dev === 'kb' && !was) capKey(k); return; }
   const scr = curScreen(), menu = !!scr && scr !== 'hub', ae = document.activeElement;
   if (k === 'tab' || (!menu && (k.startsWith('arrow') || k === ' '))) e.preventDefault();
   if (was) return;
   if (k === 'escape') {
-    if (talk) { nextLine(); return; }
+    if (talk) { skipTalk(); return; }
     if (menu) { if (BACKS[scr]) $(BACKS[scr]).click(); return; }
     if (state === 'play') setPause(true); else if (state === 'hub') openSettings('hub'); return;
   }
   if (menu) {
-    if (scr === 'map' && (k === 'tab' || k === 'm')) { closeMap(); return; }
+    if (scr === 'map') { if (isK('map', k) || k === 'm') { closeMap(); return; } if (k === 'q' || k === '1') { cycleTab(-1); return; } if (k === 'e' || k === '3') { cycleTab(1); return; } }
     if (scr === 'boon' && k >= '1' && k <= '3') { const c = $('cards').children[+k - 1]; if (c) c.click(); return; }
     if (k.startsWith('arrow')) { if (ae && ae.type === 'range' && (k === 'arrowleft' || k === 'arrowright')) return; e.preventDefault(); if (moveFocus($(scr), k.slice(5))) S.ui('move'); }
     return;
   }
-  if (state === 'hub') { if (talk) { if (USE.includes(k)) nextLine(); return; } if (USE.includes(k)) interact(); else if (k === 'tab' || k === 'm') openMap('hub'); return; }
+  if (state === 'hub') { const use = isK('use', k) || USE.includes(k); if (talk) { if (use || k === ' ') nextLine(); return; } if (use) interact(); else if (isK('map', k) || k === 'm') openMap('hub'); return; }
   if (state !== 'play' || paused) return;
   if (k === 'p') { setPause(true); return; }
-  if (k === 'tab' || k === 'm') { openMap('play'); return; }
-  if (k === 'j') attack(); if (k === ' ' || k === 'shift' || k === 'k') dash(); if (k === 'q' || k === 'l') flare();
+  if (isK('map', k) || k === 'm') { openMap('play'); return; }
+  if (isK('strike', k)) attack(); if (isK('dash', k)) dash(); if (isK('noise', k)) flare();
 });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
@@ -514,17 +592,20 @@ function moveInput() {
   const [wx, wz] = s2w(vx / m, vy / m); return [wx, wz, Math.min(1, m)];
 }
 // the controller: polled every frame. Menus are driven with the d-pad or stick, A and B.
-let padWas = false, padToastT = 0;
+let padWas = false;
 function padFrame(dt) {
   pad.poll();
   if (pad.on !== padWas) {
-    padWas = pad.on; const t = $('padT'); t.innerHTML = pad.on ? `<b>Controller connected</b><span><b class="g gX">X</b> strike <b class="g gA">A</b> dash <b class="g gY">Y</b> noise <b class="g gS">R</b> aim <b class="g gV">⧉</b> map</span>` : '<b>Controller disconnected</b>';
+    padWas = pad.on; if (pad.on) setMode('pad');
+    const t = $('padT'), P = a => padG(O.binds.pad[a][0]);
+    t.innerHTML = pad.on ? `<b>Controller connected</b><span>${P('strike')} strike ${P('dash')} dash ${P('noise')} noise <b class="g gS">R</b> aim ${P('map')} ledger</span>` : '<b>Controller disconnected</b>';
     t.classList.remove('go'); void t.offsetWidth; t.classList.add('go');
-    if (pad.on) setMode('pad'); else { if (inputMode === 'pad') setMode(touch ? 'touch' : 'kb'); if (state === 'play' && !paused && !curScreen()) setPause(true); }
+    if (!pad.on) { if (inputMode === 'pad') setMode(touch ? 'touch' : 'kb'); if (state === 'play' && !paused && !curScreen()) setPause(true); }
   }
   if (!pad.on) return;
-  const H = b => pad.hit(b);
+  const H = b => pad.hit(b), HB = a => O.binds.pad[a].some(H);
   if (pad.cur.some((v, i) => v && !pad.prev[i]) || pad.lm > .3 || pad.rm > .3) { setMode('pad'); unlock(); }
+  if (cap) { if (cap.dev === 'pad') capPad(); return; }
   const scr = curScreen();
   if (scr && scr !== 'hub') { // menus
     const el = $(scr), d = pad.navDir(dt), ae = document.activeElement;
@@ -534,30 +615,181 @@ function padFrame(dt) {
     }
     if (H(BTN.A)) { if (ae && el.contains(ae) && ae.tagName !== 'TEXTAREA' && ae.type !== 'range') ae.click(); else if (!el.contains(ae)) { const f = focusables(el)[0]; if (f) f.focus(); } }
     if (H(BTN.B) && BACKS[scr]) $(BACKS[scr]).click();
+    if (scr === 'map') { if (H(BTN.LB) || H(BTN.LT)) cycleTab(-1); if (H(BTN.RB) || H(BTN.RT)) cycleTab(1); if (HB('map') && !H(BTN.A) && !H(BTN.B)) closeMap(); }
     if (H(BTN.MENU) && (scr === 'pause' || scr === 'settings' && back === 'hub')) $(BACKS[scr]).click();
-    if (H(BTN.VIEW) && scr === 'map') closeMap();
     return;
   }
   if (state === 'hub') {
-    if (talk) { if (H(BTN.A) || H(BTN.B) || H(BTN.X)) nextLine(); return; }
-    if (H(BTN.A)) interact(); else if (H(BTN.VIEW)) openMap('hub'); else if (H(BTN.MENU)) openSettings('hub');
+    if (talk) { if (H(BTN.Y)) skipTalk(); else if (H(BTN.A) || H(BTN.B) || H(BTN.X) || HB('use')) nextLine(); return; }
+    if (HB('use')) interact(); else if (HB('map')) openMap('hub'); else if (H(BTN.MENU)) openSettings('hub');
     return;
   }
   if (state !== 'play' || paused) return;
   if (H(BTN.MENU)) { setPause(true); return; }
-  if (H(BTN.VIEW)) { openMap('play'); return; }
+  if (HB('map')) { openMap('play'); return; }
   if (pad.rm > .35) { const [wx, wz] = s2w(pad.rx, pad.ry); pl.aimPad = Math.atan2(wx, wz); } else pl.aimPad = null;
   const aim = () => { if (pl.aimPad != null) pl.face = pl.aimPad; return pl.aimPad != null; };
-  if (H(BTN.X) || H(BTN.RT)) attack(aim());
-  else if ((pad.down(BTN.X) || pad.down(BTN.RT)) && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) attack(aim()); // hold to keep swinging
-  if (H(BTN.A) || H(BTN.LB)) dash();
-  if (H(BTN.Y) || H(BTN.RB)) flare();
+  if (HB('strike')) attack(aim());
+  else if (O.binds.pad.strike.some(b => pad.down(b)) && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) attack(aim()); // hold to keep swinging
+  if (HB('dash')) dash();
+  if (HB('noise')) flare();
+}
+
+/* ---------- the Controls screen: a diagram of the pad, and rebinding ---------- */
+let cap = null, ctlFrom = 'title';
+const ACTS = [['strike', 'Strike'], ['dash', 'Dash'], ['noise', 'Noise'], ['use', 'Talk / use'], ['map', 'Ledger']];
+function openControls(from) { ctlFrom = from; cap = null; show('controls'); renderControls(); S.ui('ok'); }
+$('ctBack').onclick = () => { if (cap) { endCap(); return; } S.ui('back'); show(ctlFrom); if (ctlFrom === 'settings') renderSettings(); };
+$('ctReset').onclick = () => { O.binds = DEF_BINDS(); store(); S.ui('ok'); renderControls(); glyphs(); };
+function renderControls() {
+  const foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null, B = O.binds;
+  const cell = (dev, a, i) => { const v = B[dev][a][i], id = `${dev}-${a}-${i}`, w = cap && cap.id === id;
+    return `<td><button data-id="${id}" data-dev="${dev}" data-a="${a}" data-i="${i}" class="${w ? 'wait' : ''}">${w ? (dev === 'kb' ? 'Press a key' : 'Press a button') : dev === 'kb' ? keyName(v) : v == null ? '–' : padG(v)}</button></td>`; };
+  $('bindList').innerHTML = `<thead><tr><th></th><th colspan="2">Keyboard</th><th colspan="2">Controller</th></tr></thead><tbody>`
+    + `<tr><td>Move</td><td colspan="2"><kbd>WASD</kbd> <kbd>Arrows</kbd></td><td colspan="2">${padG(10)} left stick</td></tr>`
+    + `<tr><td>Aim</td><td colspan="2"><kbd>Mouse</kbd></td><td colspan="2">${padG(11)} right stick</td></tr>`
+    + ACTS.map(([a, n]) => `<tr><td>${n}</td>${cell('kb', a, 0)}${cell('kb', a, 1)}${cell('pad', a, 0)}${cell('pad', a, 1)}</tr>`).join('')
+    + `<tr><td>Pause</td><td colspan="2"><kbd>Esc</kbd> <kbd>P</kbd></td><td colspan="2">${padG(9)} Menu</td></tr></tbody>`;
+  $('bindList').querySelectorAll('button').forEach(b => { b.onclick = () => startCap(b.dataset.dev, b.dataset.a, +b.dataset.i); if (b.dataset.id === foc) b.focus(); });
+  $('ctNote').innerHTML = cap ? (cap.dev === 'kb' ? `Press the key for <b>${ACTS.find(x => x[0] === cap.a)[1]}</b>. <kbd>Esc</kbd> cancels${cap.i ? ', <kbd>Backspace</kbd> clears it' : ''}.` : `Press the button for <b>${ACTS.find(x => x[0] === cap.a)[1]}</b>. ${padG(9)} cancels${cap.i ? `, ${padG(8)} clears it` : ''}.`) + (cap.msg ? ` <span style="color:#ff9a7a">${cap.msg}</span>` : '')
+    : 'Select a binding, then press the key or button you want. Strike also sits on the left mouse button and Noise on the right. Movement, Esc and Enter, and A and B in menus never move.';
+  $('padDiagram').innerHTML = padSVG();
+}
+function startCap(dev, a, i) { cap = { dev, a, i, id: `${dev}-${a}-${i}`, armed: false }; S.ui('ok'); renderControls(); }
+function endCap(msg) { const id = cap && cap.id; cap = null; renderControls(); glyphs(); const b = $('bindList').querySelector(`[data-id="${id}"]`); if (b) b.focus(); if (msg) S.ui(msg); }
+function assign(val) {
+  const B = O.binds[cap.dev], arr = B[cap.a], old = arr[cap.i];
+  if (val == null) { if (cap.i > 0) arr.splice(cap.i, 1); store(); endCap('back'); return; }
+  for (const a in B) { const j = B[a].indexOf(val); if (j < 0 || (a === cap.a && j === cap.i)) continue; if (old != null && !(a === cap.a)) B[a][j] = old; else B[a].splice(j, 1); if (!B[a].length) B[a].push(old != null ? old : DEF_BINDS()[cap.dev][a][0]); }
+  if (cap.i >= arr.length) arr.push(val); else arr[cap.i] = val; store(); endCap('ok');
+}
+function capKey(k) {
+  if (k === 'escape') { endCap('back'); return; }
+  if (k === 'backspace' || k === 'delete') { assign(null); return; }
+  if (RESERVED.includes(k)) { cap.msg = 'That key is kept for moving and menus.'; S.ui('no'); renderControls(); return; }
+  assign(k);
+}
+function capPad() {
+  if (!cap.armed) { if (!pad.cur.some(v => v)) cap.armed = true; return; }
+  const i = pad.cur.findIndex((v, j) => v && !pad.prev[j]); if (i < 0) return;
+  if (i === BTN.MENU) { endCap('back'); return; }
+  if (i === BTN.VIEW && cap.i > 0) { assign(null); return; }
+  if (i >= 12) { cap.msg = 'The d-pad is kept for menus.'; S.ui('no'); renderControls(); return; }
+  assign(i);
+}
+// a plain controller outline with leader lines to what each button does, built from the bindings
+function padSVG() {
+  const P = O.binds.pad, does = i => { const l = ACTS.filter(([a]) => P[a].includes(i)).map(x => x[1]); return l; };
+  const extra = { 9: ['Pause'], 10: ['Move'], 11: ['Aim'], 12: ['Menus'] };
+  const pos = { 6: [150, 66], 4: [150, 88], 8: [232, 138], 10: [178, 150], 12: [212, 196], 7: [370, 66], 5: [370, 88], 9: [288, 138], 3: [372, 126], 1: [394, 148], 2: [350, 148], 0: [372, 170], 11: [308, 196] };
+  const L = [[6, 40], [4, 72], [8, 104], [10, 150], [12, 214]], Rt = [[7, 30], [5, 56], [9, 82], [3, 108], [1, 134], [2, 160], [0, 186], [11, 236]];
+  let s = `<svg viewBox="0 0 520 280"><path class="bd" d="M150 98 Q260 80 370 98 Q424 110 442 190 Q458 258 410 262 Q378 266 348 222 L172 222 Q142 266 110 262 Q62 258 78 190 Q96 110 150 98Z"/>`;
+  s += `<rect class="bt" x="124" y="58" width="52" height="16" rx="6"/><rect class="bt" x="124" y="80" width="52" height="14" rx="6"/><rect class="bt" x="344" y="58" width="52" height="16" rx="6"/><rect class="bt" x="344" y="80" width="52" height="14" rx="6"/>`;
+  s += `<circle class="bt" cx="178" cy="150" r="17"/><circle class="bt" cx="308" cy="196" r="17"/><path class="bt" d="M204 180h16v8h8v16h-8v8h-16v-8h-8v-16h8z"/><circle class="bt" cx="232" cy="138" r="7"/><circle class="bt" cx="288" cy="138" r="7"/>`;
+  for (const [i, c] of [[3, '#e8c432'], [1, '#e0473c'], [2, '#3b8ee0'], [0, '#5ec04a']]) s += `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="10" fill="${c}"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle" style="fill:#06110f;font-weight:900">${PB[i]}</text>`;
+  const lab = (i, y, right) => { const t = [...(extra[i] || []), ...does(i)], [bx, by] = pos[i], n = i === 12 ? 'D-pad' : PB[i];
+    const x = right ? 512 : 8, lx = right ? 452 : 68;
+    s += `<path class="ln" d="M${right ? lx : lx} ${y - 4} L${bx} ${by}"/><text x="${x}" y="${y}" text-anchor="${right ? 'end' : 'start'}"><tspan style="fill:var(--teal)">${n}</tspan> ${t.join(', ') || '–'}</text>`; };
+  for (const [i, y] of L) lab(i, y, false); for (const [i, y] of Rt) lab(i, y, true);
+  return s + '</svg>';
+}
+// how to play: the same table, always matching the bindings
+function renderHowto() {
+  const K = a => O.binds.kb[a].map(keyG).join(' '), Pd = a => O.binds.pad[a].map(padG).join(' ');
+  $('howBody').innerHTML = [['Move', '<kbd>WASD</kbd> or arrows', `${padG(10)} left stick`], ['Strike', `<kbd>LMB</kbd> toward the cursor, or ${K('strike')}. Hold to keep swinging`, `${Pd('strike')} Hold to keep swinging`], ['Aim', 'The mouse cursor', `${padG(11)} right stick`],
+    ['Dash', K('dash'), Pd('dash')], ['Noise', `<kbd>RMB</kbd> or ${K('noise')}`, Pd('noise')], ['Talk, use', `${K('use')} at camp`, `${Pd('use')} at camp`], ['Ledger', `${K('map')} or <kbd>M</kbd>`, Pd('map')], ['Pause, back', '<kbd>Esc</kbd>', `${padG(9)} Menu, ${padG(1)} back`]]
+    .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+
+/* ---------- for new players: hints the first time something happens, and a journal that fills in ---------- */
+const HINTS = {
+  camp: ['The camp', () => `Walk with ${gl('move')}. Talk and use things with ${gl('use')}. The ledger (${gl('map')}) has the map, your gifts and a journal.`],
+  doors: ['Two doors', () => 'Each door shows what waits behind it: a gift, tones for Pell, or mending. Walk through the one you need.'],
+  gift: ['Gifts', () => `A gift lasts until this run ends. See everything you carry in the ledger (${gl('map')}).`],
+  tones: ['Tones', () => 'Tones come home with you, even if you fall. Spend them at Pell\'s bench.'],
+  moth: ['Lantern Moths', () => `They spit hush at your lamp. Close in fast, or make Noise (${gl('noise')}) to wipe their shots out of the air.`],
+  warden: ['Bellwardens', () => `Slow, and they hit hard. When the ground under them goes violet, dash (${gl('dash')}) out.`],
+  pool: ['Hush pools', () => 'They drink sound. Standing in one slows you and wears you down. Dash across, never stand.'],
+  bell: ['Bells', () => 'When a bell swings, its ring is coming. The ring hurts the Stilled too, so lure them in.'],
+  lowhp: ['Porcelain', () => `Your hands are going white. Back off, make Noise (${gl('noise')}) for space, and look for a door marked MEND.`],
+  boss: ['Cantor Orsolo', () => `When he sings, make Noise (${gl('noise')}). It breaks the ring before it reaches you.`],
+  unbroken: ['Unbroken mode', () => 'If Halcyon is too much right now, Unbroken mode in Settings makes you sturdier every time you fall. Turn it off any time.']
+};
+const HINT_J = { moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo' };
+let hintQ = [], hintT = 0;
+function hint(id) {
+  if (HINT_J[id]) jUnlock(HINT_J[id]);
+  if (!O.hints || save.hints.includes(id) || hintQ.includes(id) || touch && id === 'camp') return;
+  save.hints.push(id); store(); hintQ.push(id);
+}
+function hintFrame(dt) {
+  const el = $('hint'), scr = curScreen(), free = !scr || scr === 'hub' || scr === 'boon';
+  const CAMPH = ['camp', 'unbroken']; if (hintCur && CAMPH.includes(hintCur) && !atCamp()) hintT = Math.min(hintT, 1e-3); if (!atCamp()) hintQ = hintQ.filter(h => { if (!CAMPH.includes(h)) return true; save.hints.splice(save.hints.indexOf(h), 1); return false; });
+  if (hintT > 0) { const vis = free && !talk; el.classList.toggle('hidden', !vis); if (vis) hintT -= dt; if (hintT <= 0 || !O.hints) { el.classList.add('hidden'); hintT = 0; hintCur = null; } return; }
+  if (!hintQ.length || !free || talk || state === 'title' || (banner && banner.a)) return;
+  const id = hintCur = hintQ.shift(), h = HINTS[id]; $('hintT').textContent = h[0]; $('hintP').innerHTML = h[1](); el.classList.remove('hidden'); hintT = 7; S.blip(1.6);
+}
+const JOURNAL = [
+  { id: 'ode', g: 'People', n: 'Ode', s: 'that\'s you', t: 'Woke up at the Static\'s fire with porcelain on both hands and the city still humming in their ears. Keeps going back in.', tip: 'Strike three times in a row for a slam. Dash through danger. Save Noise for when you are boxed in.' },
+  { id: 'calder', g: 'People', n: 'Calder', s: 'keeper of the fire', t: 'Calder keeps the Static\'s fire lit out on the Saltreach and remembers more of Halcyon than anyone will say.', tip: 'Talk to Calder after a run. If you fell to something, Calder usually knows how it works.' },
+  { id: 'pell', g: 'People', n: 'Pell', s: 'wire and lamps', t: 'Keeps the Static\'s wire straight and their lamps lit. Built Ode\'s Rattle from a drainpipe and three cans of nails.', tip: 'Spend tones at Pell\'s bench. What Pell makes lasts for every run after.' },
+  { id: 'saltwire', g: 'People', n: 'Saltwire', s: 'the band', t: 'They play every night from the roof of the old signal tower. Every song is a crack in the hush. The Cantors have never found them.', tip: 'Pick a song on the radio at camp.' },
+  { id: 'stilled', g: 'Foes', n: 'The Stilled', s: 'the hushed', t: 'People Halcyon made quiet. They walk the streets glazed white and come at anything that makes a sound.', tip: 'They come in crowds. Keep moving, and slam them into each other.' },
+  { id: 'moth', g: 'Foes', n: 'Lantern Moths', s: 'drawn to light', t: 'Pale moths that follow lamplight and spit violet hush at it.', tip: 'Noise blinds them and clears what they spat. Close in fast.' },
+  { id: 'warden', g: 'Foes', n: 'Bellwardens', s: 'carriers of the ring', t: 'They carry the whole weight of the ring, so they move slowly and hit like a bell.', tip: 'When they lift both arms the ground goes violet. Be anywhere else.' },
+  { id: 'orsolo', g: 'Foes', n: 'Cantor Orsolo', s: 'keeper of the north gate', t: 'The second of the seven Cantors. Talks as if he is doing you a kindness, and believes it.', tip: 'Make Noise when he sings. It breaks the ring before it reaches you.' },
+  { id: 'd1', g: 'Places', n: DIST[1].name, s: 'district one', t: 'Stalls under canvas, shutters pulled down, and nobody selling. ' + DIST[1].line, tip: 'Crates and stalls block shots. Use them.' },
+  { id: 'd2', g: 'Places', n: DIST[2].name, s: 'district two', t: 'Wet steps climbing toward the Cantors\' towers. ' + DIST[2].line, tip: 'Dash across the pools. Never stand in them.' },
+  { id: 'd3', g: 'Places', n: DIST[3].name, s: 'district three', t: 'Yards built so the Cantors could ring a whole district still. ' + DIST[3].line, tip: 'Get the Stilled between you and the bell.' },
+  { id: 'd4', g: 'Places', n: DIST[4].name, s: 'district four', t: 'Porcelain ears older than the Cantors line the walls. ' + DIST[4].line, tip: 'Everything you have learned, all at once. Stay loud.' },
+  { id: 'pool', g: 'Hazards', n: 'Hush pools', s: 'they drink sound', t: 'Still water that swallows every sound near it. Stand in one and your hands go to porcelain.', tip: 'Dashing over a pool is safe.' },
+  { id: 'bell', g: 'Hazards', n: 'Tolling bells', s: 'the ring', t: 'A bell doesn\'t care who is standing near it. It swings, then tolls a ring that hurts everything it touches.', tip: 'Listen for the swell, then lure the Stilled in.' }
+];
+const JOPEN = ['ode', 'calder'];
+function jUnlock(id) { if (JOPEN.includes(id) || save.journal.includes(id) || !JOURNAL.some(j => j.id === id)) return; save.journal.push(id); save.jNew.push(id); store(); }
+let jSel = 'ode';
+function renderJournal() {
+  const open = j => JOPEN.includes(j.id) || save.journal.includes(j.id);
+  let html = '', g = '';
+  for (const j of JOURNAL) { if (j.g !== g) { g = j.g; html += `<h6>${g}</h6>`; } html += `<button data-j="${j.id}" class="${open(j) ? '' : 'lk'}${save.jNew.includes(j.id) ? ' new' : ''}${j.id === jSel ? ' on' : ''}">${open(j) ? j.n : '? ? ?'}</button>`; }
+  $('jList').innerHTML = html;
+  const pick = id => {
+    jSel = id; const j = JOURNAL.find(x => x.id === id);
+    $('jDet').innerHTML = open(j) ? `<h4>${j.n}</h4><em>${j.s}</em><p>${j.t}</p><p class="tip">${j.tip}</p>` : '<h4>? ? ?</h4><em>not yet met</em><p>Ode hasn\'t come across this yet. Keep going.</p>';
+    const i = save.jNew.indexOf(id); if (i >= 0) { save.jNew.splice(i, 1); store(); const b = $('jList').querySelector(`[data-j="${id}"]`); if (b) b.classList.remove('new'); ledDots(); }
+    $('jList').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.j === id));
+  };
+  $('jList').querySelectorAll('button').forEach(b => { b.onfocus = () => pick(b.dataset.j); b.onclick = () => pick(b.dataset.j); });
+  pick(jSel);
+}
+const FORK = '<path d="M9 3v8a3 3 0 0 0 6 0V3"/><path d="M12 14v7"/>';
+function renderGifts() {
+  const inRun = run && pl && (state === 'play' || state === 'boon' || state === 'pause');
+  const cnt = {}; if (inRun) for (const n of run.boons) cnt[n] = (cnt[n] || 0) + 1;
+  const gifts = Object.entries(cnt).map(([n, c]) => { const b = BOONS.find(x => x.n === n); return `<div class="gi"><svg viewBox="0 0 24 24">${ICON[n] || ''}</svg><div><b>${n}${c > 1 ? ' ×' + c : ''}</b><small>${b ? b.d : ''}</small></div></div>`; }).join('');
+  const ups = UPG.map((u, i) => `<div class="gi up"><svg viewBox="0 0 24 24">${[ICON['Signal Wire'], ICON['Lamp Oil'], FORK][i]}</svg><div><b>${u.n} · ${save[u.k]}/${u.max}</b><small>${u.d}. Made by Pell, kept for every run.</small></div></div>`).join('');
+  $('giftList').innerHTML = `<div class="sh" style="grid-column:1/-1">This run</div>` + (gifts || `<div class="gempty" style="grid-column:1/-1">${inRun ? 'No gifts yet. Doors marked with a star lead to one.' : 'Gifts are found inside Halcyon, behind doors marked with a star. They last one run.'}</div>`)
+    + `<div class="sh" style="grid-column:1/-1">From Pell's bench</div>` + ups;
+}
+// the button legend along the bottom of every menu, in whatever you're holding
+function legend() {
+  const el = $('legend'), scr = curScreen(), on = scr && scr !== 'hub' && inputMode !== 'touch' && state !== 'load';
+  if (!on) { el.classList.add('hidden'); el.dataset.k = ''; return; }
+  const k = scr + inputMode + (cap ? cap.id : '') + (back || ''); if (el.dataset.k === k) return; el.dataset.k = k;
+  const it = (g, t) => `<span>${g} ${t}</span>`, L = [];
+  if (cap) L.push(it(cap.dev === 'pad' ? padG(9) : gl('back'), 'Cancel'));
+  else {
+    if (scr === 'map') L.push(it(gl('tabL') + gl('tabR'), 'Tabs'));
+    L.push(it(gl('sel'), scr === 'boon' ? 'Choose' : scr === 'dead' || scr === 'win' ? 'Continue' : 'Select'));
+    if (BACKS[scr]) L.push(it(gl('back'), scr === 'pause' ? 'Resume' : scr === 'map' ? 'Close' : 'Back'));
+  }
+  el.innerHTML = L.join(''); el.classList.remove('hidden');
 }
 
 /* ---------- player actions ---------- */
 function autoAim() {
-  let best = null, bd = 2.8;
-  for (const e of ents) { if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d < bd && Math.abs(wrapA(Math.atan2(e.a.x - pa.x, e.a.z - pa.z) - pl.face)) < 1.7) { bd = d; best = e; } }
+  const AA = [null, [2.8, 1.7], [3.6, 2.3]][O.aim]; if (!AA) return; let best = null, bd = AA[0];
+  for (const e of ents) { if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d < bd && Math.abs(wrapA(Math.atan2(e.a.x - pa.x, e.a.z - pa.z) - pl.face)) < AA[1]) { bd = d; best = e; } }
   if (best) pl.face = Math.atan2(best.a.x - pa.x, best.a.z - pa.z);
 }
 function attack(aimed) {
@@ -588,7 +820,7 @@ function flare() {
   addRing(pa.x, pa.z, .2, 14, 3.6, 0, true); S.flare(); rum(260, .45, .9); addShake(.14); burst(pa.x, 1, pa.z, 60, C_YEL, 7, 4, .7); pa.play('cast', { react: true, speed: 2.2 });
   for (const e of ents) {
     if (e.st === 'intro' || e.dying || e.hidden) continue;
-    if (dist(pa, e.a) < 3.6) { const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); hurtEnemy(e, pl.dmg * 1.5, Math.sin(an) * 6, Math.cos(an) * 6); e.stun = e.t === 'k' ? .9 : 2.4; if (e.t !== 'k') e.st = 'chase'; e.a.seize = 0; }
+    if (dist(pa, e.a) < 3.6) { const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); hurtEnemy(e, pl.dmg * 1.5, Math.sin(an) * 6, Math.cos(an) * 6); e.stun = e.t === 'k' ? .9 : 2.4; if (e.t !== 'k') e.st = 'chase'; else if (e.st === 'ring') { e.st = 'idle'; e.cd = 1.4; showBanner('', 'The song breaks.'); } e.a.seize = 0; }
   }
   shots = shots.filter(s => { if (Math.hypot(s.x - pa.x, s.z - pa.z) < 3.6) { scene.remove(s.m); scene.remove(s.h); return false; } return true; });
 }
@@ -610,10 +842,11 @@ function hurtEnemy(e, d, kx, kz, big) {
   }
 }
 function hurtPlayer(d, src = 'the Stillness', noInv) {
-  if ((pl.inv > 0 && !noInv) || state !== 'play' || winT > 0) return; d = Math.max(1, Math.round(d * (1 - pl.dr) * (O.assist ? .5 : 1))); pl.hp -= d; if (!noInv) pl.inv = .7;
+  if ((pl.inv > 0 && !noInv) || state !== 'play' || winT > 0) return; d = Math.max(1, Math.round(d * (1 - pl.dr) * (1 - unb()))); pl.hp -= d; if (!noInv) pl.inv = .7;
   run.cause = src; run.roomDmg += d; run.dmgBy[src] = (run.dmgBy[src] || 0) + d;
   pa.flash = 1; pa.flashCol = [1, .25, .2]; if (!noInv) { addShake(.14); hitstop = .06; pa.burst = 1.2; pa.seize = Math.max(pa.seize, .5); hurtT = .45; pa.play('hurt', { react: true }); comboN = 0; } else hurtT = Math.max(hurtT, .15);
   texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '-' + d, c: RED, big: true }); S.hurt(); rum(noInv ? 70 : 220, noInv ? .2 : .9, noInv ? .2 : .6);
+  if (pl.hp > 0 && pl.hp < pl.maxhp * .35) hint('lowhp');
   if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); die(); }
 }
 function endStats(el, won) {
@@ -646,7 +879,7 @@ function report() {
   const r = run, fps = r.fps.length ? Math.round(r.fps.reduce((a, b) => a + b, 0) / r.fps.length) : 0, mins = ((time - r.t0) / 60).toFixed(1);
   const L = [
     `UNQUIET ${VERSION} report · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
-    `Device: ${inputMode === 'pad' ? 'controller' : inputMode === 'touch' ? 'touch' : 'keyboard/mouse'} · ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x · detail ${['low', 'medium', 'high'][O.q]} · avg ${fps} fps · assist ${O.assist ? 'on' : 'off'}`,
+    `Device: ${inputMode === 'pad' ? 'controller' : inputMode === 'touch' ? 'touch' : 'keyboard/mouse'} · ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x · detail ${['low', 'medium', 'high'][O.q]} · avg ${fps} fps · unbroken ${O.assist ? Math.round(unb() * 100) + '%' : 'off'} · aim assist ${['off', 'light', 'strong'][O.aim]}`,
     `Result: ${r.won ? 'BROKE THE GATE' : r.quit ? 'abandoned' : 'gone quiet, silenced by ' + r.cause} · room ${r.room}/${ROOMS} (${dname()}) · ${mins} min · run #${save.runs}`,
     `Stilled woken ${r.kills} · best chain ${r.best} · tones ${r.embers} · max HP ${pl.maxhp} · upgrades wire ${save.hpLv}, oil ${save.dmgLv}, fork ${save.forkLv}`,
     `Audio: ${A.music.status()} · music ${Math.round(O.mus * 100)}%, sound ${Math.round(O.sfx * 100)}%`,
@@ -677,7 +910,7 @@ function offerBoons() {
     el.onclick = () => { if (state !== 'boon') return; b.f(); S.reward('gift'); A.music.stinger(1); rum(120, .2, .5); show(null); if (touch) $('tb').classList.remove('hidden'); $('hud').classList.remove('hidden'); state = 'play'; run.boons.push(b.n); openDoors(); };
     c.appendChild(el);
   }
-  show('boon'); S.ui('ok');
+  show('boon'); S.ui('ok'); hint('gift');
 }
 
 /* ---------- collision ---------- */
@@ -727,7 +960,7 @@ function update(dt) {
   if (tut && tut.step >= TUT.length - 1) { tut.t += dt; if (tut.t > 4.5) tut = null; }
   if (pl) { const f = Math.max(0, pl.hp / pl.maxhp); hpLagV = hurtT > 0 ? Math.max(f, hpLagV) : Math.max(f, hpLagV - dt * .5); }
   for (const t of texts) { t.y += .9 * dt; t.t -= dt; } texts = texts.filter(t => t.t > 0);
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 9 * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
   parts = parts.filter(p => p.t > 0);
   fire.scale.set(1 + Math.sin(time * 13) * .15, 1.4 + Math.sin(time * 9) * .4, 1 + Math.cos(time * 11) * .15);
 
@@ -808,7 +1041,9 @@ function update(dt) {
 
 // the camp between runs: Ode walks, the Static turn to look, the fire and the arch breathe
 function campUpdate(dt) {
-  CAMPW.glow.material.opacity = .25 + .1 * Math.sin(time * 1.7); CAMPW.led.material.opacity = audioOn && A.music.current() ? .6 + .4 * Math.sin(time * 6) : .25;
+  CAMPW.glow.material.opacity = .25 + .1 * Math.sin(time * 1.7);
+  CAMPW.lights.forEach((b, i) => { b.material.opacity = .75 + .25 * Math.sin(time * 2 + i * 1.7); });
+  if (Math.random() < dt * 14) parts.push({ x: CAMP.x + rnd(-.2, .2), y: .5, z: CAMP.z + rnd(-.2, .2), vx: rnd(-.3, .3), vz: rnd(-.3, .3), vy: rnd(1.5, 3), t: rnd(.8, 1.6), c: [1, .55, .18], ember: 1 }); // embers off the fire CAMPW.led.material.opacity = audioOn && A.music.current() ? .6 + .4 * Math.sin(time * 6) : .25;
   if (!pa) return;
   const free = state === 'hub' && !talk && curScreen() === 'hub';
   const [mx, mz, mm] = free ? moveInput() : [0, 0, 0];
@@ -1021,6 +1256,7 @@ function hud() {
   }
 }
 function sceneFx() {
+  { const b = Math.sin(time * 2.2) > .2 ? 1 : .15; towerLight.material.opacity = b; towerHalo.material.opacity = .2 * b; skyline.visible = !atCamp(); CAMPW.g.visible = atCamp(); }
   const bossRoom = run && spec().boss;
   for (const d of DOORS) { d.seal.visible = !door && !atCamp(); d.light.visible = door; d.seal.material.opacity = (bossRoom ? .8 : .45) + .2 * Math.sin(time * 6); d.icon.visible = door && !!d.reward && !atCamp(); d.icon.position.y = 3.9 + Math.sin(time * 2.5 + d.x) * .08; }
   const n = parts.length; for (let i = 0; i < n; i++) { const p = parts[i]; pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y; pPos[i * 3 + 2] = p.z; const f = Math.min(1, p.t * 3); pCol[i * 3] = p.c[0] * f; pCol[i * 3 + 1] = p.c[1] * f; pCol[i * 3 + 2] = p.c[2] * f; }
@@ -1045,6 +1281,6 @@ function frame(now) {
   if (hitstop > 0) { hitstop -= dt; dt *= .1; }
   impactT -= dt; G.uImpact.value = impactT > 0 ? 1 : 0; renderer.setClearColor(impactT > 0 ? 0xe8e4d8 : 0x070806);
   lighting(); update(dt); sceneFx(); updCamera(dt); A.music.update(raw > 0 && raw < .2 ? raw : .016, mood()); { const np = A.music.takeNowPlaying(); if (np) nowPlaying(np); }
-  renderer.render(scene, cam); drawOverlay(); hud();
+  renderer.render(scene, cam); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
   requestAnimationFrame(frame);
 }

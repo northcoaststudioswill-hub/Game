@@ -20,34 +20,49 @@ export const HUB = {
 export function buildCamp(c, C) {
   const g = new THREE.Group(), cols = [], m = {
     salt: c.surfMat(c.envU(), [.44, .42, .39]), stone: c.surfMat(c.envU(), [.42, .4, .37]), wood: c.surfMat(c.envU(), [.32, .22, .14]),
-    cloth: c.surfMat(c.envU(), [.16, .42, .4]), rust: c.surfMat(c.envU(), [.5, .24, .13]), dark: c.surfMat(c.envU(), [.1, .1, .11]), metal: c.surfMat(c.envU(), [.36, .36, .34])
+    cloth: c.surfMat(c.envU(), [.16, .42, .4]), crystal: c.surfMat(c.envU(), [.95, .95, .97]), rug: c.surfMat(c.envU(), [.5, .2, .14]), canvas: c.surfMat(c.envU(), [.62, .56, .44]), rust: c.surfMat(c.envU(), [.5, .24, .13]), dark: c.surfMat(c.envU(), [.1, .1, .11]), metal: c.surfMat(c.envU(), [.36, .36, .34])
   };
   const put = (geo, mat, x, y, z, kind = 7, ry = 0) => { const o = new THREE.Mesh(c.attrs(geo, kind), mat); o.position.set(C.x + x, y, C.z + z); o.rotation.y = ry; o.renderOrder = -2; g.add(o); return o; };
   const solid = (x, z, r) => cols.push({ x: C.x + x, z: C.z + z, r });
-  put(new THREE.BoxGeometry(17, 1, 17), m.salt, 0, -.5, 0);
+  put(new THREE.BoxGeometry(90, 1, 90), m.salt, 0, -.5, 0, 12);
+  // dunes of salt out on the flats, and far to the north the pale wall of Halcyon
+  const far = c.surfMat(c.envU(), [.42, .41, .4]), farD = c.surfMat(c.envU(), [.3, .3, .32]), roof = c.surfMat(c.envU(), [.2, .17, .3]);
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + Math.sin(i * 7) * .2, r = 13 + Math.abs(Math.sin(i * 3.7)) * 9; const d = put(new THREE.SphereGeometry(1, 20, 10, 0, 6.283, 0, 1.57), m.salt, Math.cos(a) * r, -.1, Math.sin(a) * r, 12); d.scale.set(4 + Math.abs(Math.sin(i)) * 4, .7 + Math.abs(Math.cos(i * 2.3)) * 1.2, 2.5 + Math.abs(Math.sin(i * 1.9)) * 3); }
+  put(new THREE.BoxGeometry(80, 7, 2), far, -10, 3.3, -26, 16);
+  for (let i = 0; i < 14; i++) { const x = -44 + i * 6.3, h = 9 + Math.abs(Math.sin(i * 2.1)) * 7; put(new THREE.CylinderGeometry(1.2, 1.4, h, 12), farD, x, h / 2, -26.5, 16); if (i % 3 === 0) put(new THREE.ConeGeometry(1.6, 3.4, 12), roof, x, h + 1.7, -26.5, 9); }
+  // the Static's fence: posts strung with signal wire
+  const wire = new THREE.LineBasicMaterial({ color: 0x3fd6c8, transparent: true, opacity: .55 });
+  const posts = []; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + .1; if (Math.abs(Math.sin(a) + 1) < .28) { posts.push(null); continue; } const x = Math.cos(a) * 9.6, z = Math.sin(a) * 9.6, h = 1.1 + Math.sin(i * 5) * .15; put(new THREE.BoxGeometry(.1, h, .1), m.wood, x, h / 2, z, 10, a); posts.push([x, h, z]); }
+  for (let i = 0; i < posts.length; i++) { const p = posts[i], q = posts[(i + 1) % posts.length]; if (!p || !q) continue;
+    for (const dy of [0, -.35]) { const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push(new THREE.Vector3(C.x + p[0] + (q[0] - p[0]) * u, p[1] + dy - .12 + (q[1] - p[1]) * u - Math.sin(u * Math.PI) * .15, C.z + p[2] + (q[2] - p[2]) * u)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire)); } }
+  // salt crystals growing out of the crust
+  for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 5.5 + (i * 37 % 11) * .9; if (Math.abs(Math.cos(a)) < .2 && Math.sin(a) < 0) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    for (let k = 0; k < 3; k++) { const h = .2 + ((i + k) * 13 % 7) * .07, cr = put(new THREE.ConeGeometry(.06 + k * .02, h, 5), m.crystal, x + k * .09 - .09, h / 2, z + (k % 2) * .08, 6); cr.rotation.set((k - 1) * .3, 0, (k - 1) * .25); } }
   // a ring of salt-crusted stones, open to the north where the arch stands
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2; if (Math.abs(Math.sin(a) + 1) < .35) continue; const r = 7.6 + Math.sin(i * 3.1) * .3, h = .5 + Math.abs(Math.sin(i * 1.7)) * 1.1; put(new THREE.BoxGeometry(.7, h, .55), m.stone, Math.cos(a) * r, h / 2, Math.sin(a) * r, 7, -a); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2; if (Math.abs(Math.sin(a) + 1) < .35) continue; const r = 7.6 + Math.sin(i * 3.1) * .3, h = .5 + Math.abs(Math.sin(i * 1.7)) * 1.1; put(new THREE.DodecahedronGeometry(.45, 0), m.stone, Math.cos(a) * r, h * .3, Math.sin(a) * r, 7, -a).scale.set(1, h * 1.3, .9); }
   // fire
   put(new THREE.CylinderGeometry(.55, .65, .16, 12), m.dark, 0, .08, 0, 2); solid(0, 0, .75);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; put(new THREE.BoxGeometry(.7, .09, .09), m.wood, Math.cos(a) * .18, .2, Math.sin(a) * .18, 2, a); }
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; put(new THREE.BoxGeometry(.7, .09, .09), m.wood, Math.cos(a) * .18, .2, Math.sin(a) * .18, 10, a); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; put(new THREE.DodecahedronGeometry(.13, 0), m.stone, Math.cos(a) * .62, .08, Math.sin(a) * .62, 7, a); }
+  const rug = put(new THREE.CylinderGeometry(1.1, 1.1, .02, 24), m.rug, -1.9, .02, 1.4, 3); rug.scale.set(1, 1, .7);
   const fire = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), c.basic(0xffa030, .9, true)); fire.position.set(C.x, .32, C.z); fire.renderOrder = 1; g.add(fire);
   // logs to sit on
-  for (const [x, z, ry] of [[-1.9, .9, .5], [1.2, -1.7, 2.3], [1.4, 1.9, -.9]]) { put(new THREE.CylinderGeometry(.17, .17, 1.3, 8), m.wood, x, .17, z, 2, ry).rotation.z = Math.PI / 2; solid(x, z, .5); }
+  for (const [x, z, ry] of [[-1.9, .9, .5], [1.2, -1.7, 2.3], [1.4, 1.9, -.9]]) { put(new THREE.CylinderGeometry(.17, .17, 1.3, 10), m.wood, x, .17, z, 10, ry).rotation.z = Math.PI / 2; solid(x, z, .5); }
   // Pell's workbench: a table under an awning, wire spools, a vice
   // it stands behind Pell, so the awning never hides anyone from the camera
-  put(new THREE.BoxGeometry(1.8, .9, .8), m.wood, 3.9, .45, -1.1, 2, -.4); solid(3.9, -1.1, .95);
-  put(new THREE.BoxGeometry(2.3, .05, 1.4), m.cloth, 3.9, 2.1, -1.3, 2, -.4).rotation.x = -.15;
-  for (const [x, z] of [[3, -1.8], [4.9, -1.2], [2.9, -.7], [4.7, -.3]]) put(new THREE.BoxGeometry(.07, 2.1, .07), m.wood, x, 1.05, z - .2, 2);
+  put(new THREE.BoxGeometry(1.8, .9, .8), m.wood, 3.9, .45, -1.1, 10, -.4); solid(3.9, -1.1, .95);
+  put(new THREE.BoxGeometry(2.3, .05, 1.4), m.cloth, 3.9, 2.1, -1.3, 14, -.4).rotation.x = -.15;
+  for (const [x, z] of [[3, -1.8], [4.9, -1.2], [2.9, -.7], [4.7, -.3]]) put(new THREE.BoxGeometry(.07, 2.1, .07), m.wood, x, 1.05, z - .2, 10);
   for (let i = 0; i < 3; i++) put(new THREE.CylinderGeometry(.16, .16, .14, 12), m.rust, 3.4 + i * .38, 1, -1.2 - i * .1, 2).rotation.x = Math.PI / 2;
   put(new THREE.BoxGeometry(.25, .25, .18), m.metal, 4.5, 1.02, -.9, 5);
   // the radio: a crate, a set, a long antenna
-  put(new THREE.BoxGeometry(.9, .7, .7), m.wood, -3.7, .35, 2.5, 2, .3); solid(-3.7, 2.5, .6);
+  put(new THREE.BoxGeometry(.9, .7, .7), m.wood, -3.7, .35, 2.5, 10, .3); solid(-3.7, 2.5, .6);
   put(new THREE.BoxGeometry(.6, .38, .3), m.dark, -3.7, .89, 2.5, 5, .3);
   const ant = put(new THREE.CylinderGeometry(.012, .012, 1.6, 4), m.metal, -3.55, 1.85, 2.45, 5); ant.rotation.z = -.2;
   const led = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), c.basic(0x3fd6c8, 1, true)); led.position.set(C.x - 3.95, .95, C.z + 2.68); g.add(led);
   // the map board: planks on two posts, pinned with a hand-drawn Halcyon
-  for (const s of [-1, 1]) put(new THREE.BoxGeometry(.1, 2.3, .1), m.wood, -3.9 + s * .75, 1.15, -2.6, 2, .5);
-  const board = put(new THREE.BoxGeometry(1.7, 1.1, .06), m.wood, -3.9, 1.6, -2.6, 2, .5); solid(-3.9, -2.6, .7);
+  for (const s of [-1, 1]) put(new THREE.BoxGeometry(.1, 2.3, .1), m.wood, -3.9 + s * .75, 1.15, -2.6, 10, .5);
+  const board = put(new THREE.BoxGeometry(1.7, 1.1, .06), m.wood, -3.9, 1.6, -2.6, 10, .5); solid(-3.9, -2.6, .7);
   const mapTex = (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const x = cv.getContext('2d');
     x.fillStyle = '#d9d0b8'; x.fillRect(0, 0, 256, 160); x.strokeStyle = '#3a2f24'; x.lineWidth = 3; x.strokeRect(20, 18, 216, 124);
     x.lineWidth = 2; x.beginPath(); x.moveTo(40, 130); x.lineTo(80, 100); x.lineTo(120, 110); x.lineTo(160, 70); x.lineTo(200, 40); x.stroke();
@@ -56,10 +71,20 @@ export function buildCamp(c, C) {
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .94), new THREE.MeshBasicMaterial({ map: mapTex, transparent: true, opacity: .85 }));
   sheet.position.set(C.x - 3.9 + Math.sin(.5) * .04, 1.6, C.z - 2.6 + Math.cos(.5) * .04); sheet.rotation.y = .5; sheet.renderOrder = -1; g.add(sheet);
   // the salt arch: the way back into Halcyon
-  for (const s of [-1, 1]) { put(new THREE.BoxGeometry(.8, 3.4, .8), m.stone, s * 1.5, 1.7, -6.6); solid(s * 1.5, -6.6, .6); }
-  put(new THREE.BoxGeometry(4, .7, .9), m.stone, 0, 3.6, -6.6);
+  for (const s of [-1, 1]) { put(new THREE.BoxGeometry(.8, 3.4, .8), m.salt, s * 1.5, 1.7, -6.6, 9); solid(s * 1.5, -6.6, .6); }
+  put(new THREE.BoxGeometry(4, .7, .9), m.salt, 0, 3.6, -6.6, 9);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) put(new THREE.ConeGeometry(.12, .5 + k * .15, 5), m.crystal, s * (1.5 + (k - 1.5) * .25), 3.4 + k * .1, -6.4 + (k % 2) * .3, 6).rotation.z = s * (.3 + k * .12);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.2), c.basic(0x7a3cff, .35, true)); glow.position.set(C.x, 1.6, C.z - 6.65); glow.renderOrder = 1; g.add(glow);
   // tents
-  for (const [x, z, ry, mat] of [[5.2, -3.4, .6, m.cloth], [-5.6, .2, -1.2, m.rust]]) { const t = put(new THREE.ConeGeometry(1.4, 1.9, 4), mat, x, .95, z, 2, ry); solid(x, z, 1.2); }
-  return { g, fire, glow, led, cols };
+  for (const [x, z, ry, mat] of [[5.2, -3.4, .6, m.canvas], [-5.6, .2, -1.2, m.rust], [4.6, 4.4, .2, m.canvas]]) { put(new THREE.ConeGeometry(1.4, 1.9, 4, 1, true), mat, x, .95, z, 2, ry); put(new THREE.CylinderGeometry(.03, .03, 2.3, 5), m.wood, x, 1.15, z, 10); solid(x, z, 1.2); }
+  const lights = [], bulbM = c.basic(0xffd08a, .95, true), glowM = c.basic(0xffb050, .07, true);
+  const strand = (a, b, n) => { const pts = []; for (let k = 0; k <= 16; k++) { const u = k / 16; pts.push(new THREE.Vector3(C.x + a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * .45, C.z + a[2] + (b[2] - a[2]) * u)); }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1a })));
+    for (let k = 1; k < n; k++) { const p = pts[Math.round(k / n * 16)], bl = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 5), bulbM.clone()), gl = new THREE.Mesh(new THREE.SphereGeometry(.11, 8, 6), glowM); bl.position.copy(p); gl.position.copy(p); bl.renderOrder = gl.renderOrder = 1; g.add(bl); g.add(gl); lights.push(bl); } };
+  put(new THREE.CylinderGeometry(.05, .05, 2.6, 6), m.wood, -2.6, 1.3, -4.4, 10); put(new THREE.CylinderGeometry(.05, .05, 2.6, 6), m.wood, 2.4, 1.3, 4.8, 10);
+  strand([5.2, 2.1, -3.4], [-2.6, 2.5, -4.4], 9); strand([-2.6, 2.5, -4.4], [-5.6, 2.1, .2], 6); strand([-5.6, 2.1, .2], [2.4, 2.5, 4.8], 10); strand([2.4, 2.5, 4.8], [4.6, 2.1, 4.4], 4);
+  // an old amp and a drum by the radio, where Saltwire rehearse when they come out to the camp
+  put(new THREE.BoxGeometry(.6, .7, .4), m.dark, -4.6, .35, 3.6, 5, .4); put(new THREE.BoxGeometry(.5, .5, .02), m.cloth, -4.47, .4, 3.78, 2, .4);
+  put(new THREE.CylinderGeometry(.32, .32, .4, 16), m.rust, -2.9, .2, 3.7, 5); put(new THREE.CylinderGeometry(.3, .3, .02, 16), m.canvas, -2.9, .41, 3.7, 2);
+  return { g, fire, glow, led, cols, lights };
 }
