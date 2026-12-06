@@ -255,6 +255,7 @@ try { muted = localStorage.getItem('oia-mute') === '1'; } catch (_) {}
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // iPhone: play like a video, even with the ring switch on silent (the ♪ button still mutes)
     AC = new (window.AudioContext || window.webkitAudioContext)();
     OUT = AC.createGain(); OUT.gain.value = muted ? 0 : 0.9; OUT.connect(AC.destination);
     MUS = AC.createGain(); MUS.gain.value = 0.3 * SET.music / 8; MUS.connect(OUT);

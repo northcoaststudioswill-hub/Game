@@ -51,7 +51,9 @@ Plug in or pair any controller. Off-brand and older pads that don't report the s
 - **Rumble** on hits, deaths, explosions, stomps and power-ups, with a strength setting (0 turns it off).
 - **Unplugging during play pauses the game** (you can turn that off in Options).
 - **Switching tabs or apps mid-level pauses too**, and the sound goes quiet until you come back.
-- **Release touches**: the title waits for the show's fonts (no jump), the page has its own icon (Zeke) and share text, and a crash in one frame is reported but never stops the game.
+- **Release touches**: the page has its own icon (Zeke) and share text, and a crash in one frame is reported but never stops the game.
+- **One file, works offline**: the two fonts (Luckiest Guy and Patrick Hand, both SIL Open Font License) are built into `index.html`, so the game looks the same opened from Messages or Files with no internet. It makes no network requests at all.
+- **On a phone**, How to play shows the on-screen buttons, and on an iPhone the sound plays even with the ring switch on silent (the ♪ button mutes it).
 - **Button layouts**: Standard (A jump, X throw, B/Y press), Swapped (A jump, B throw, X/Y press) or Shoulders (A jump, RB/RT throw, LB/LT press).
 - **Stick dead zone** you can set, for worn sticks that drift.
 - **Controller test** (main menu, pause menu or Options): a live picture of the pad: every button, both sticks with the dead zone, the triggers, and what the game hears. LB+RB tests the rumble; hold B to leave.
@@ -429,7 +431,7 @@ The episode menu shows a completion % for each episode:
 | Diane's stash | 10% |
 | Pate | 30% |
 
-Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards from the other timeline.
+Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards from the other timeline: they play the moment you get there, whether that's after the finale or on a replay later.
 
 ## Dev menu (for building, hidden from players)
 

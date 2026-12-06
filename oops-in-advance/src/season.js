@@ -156,7 +156,7 @@ function sceneCatalog(i) {
 const resumeEpI = () => { const r = resumeAt(); return r ? r.ep : -1; };
 const SPECIALS = [
   { name: 'Drain Daddies ad', cards: () => AD_CARDS.slice(), ok: () => SAVE.ad === 1, hint: 'at the Market' },
-  { name: "Mort's garden", cards: () => TIMELINE.slice(), ok: () => !!SAVE.timeline, hint: 'find all' },
+  { name: "Mort's garden", cards: () => TIMELINE.slice(), ok: () => !!SAVE.timeline, hint: 'get to 100%' },
   { name: 'After the credits', cards: () => POSTCREDITS.slice(), ok: () => !!SAVE.eps[LAST].clear, hint: 'the finale' },
 ];
 const AD_CARDS = [

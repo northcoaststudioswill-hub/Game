@@ -63,7 +63,7 @@ function drawCtl() {
   cx.save();
   const segs = L.map(([tok, lab, act]) => {
     const g = tok ? ctlGlyph(tok) : null; cx.font = `${size}px ${FB}`;
-    const gw = g ? glyphW(g, size) + 3 : 0, lw = cx.measureText(lab).width;
+    const lw = cx.measureText(lab).width, gw = g ? glyphW(g, size) + 3 : 0; // measure the label before glyphW changes the font
     return { g, lab, act, gw, w: gw + lw };
   });
   const W = segs.reduce((a, s) => a + s.w, 0) + gap * (segs.length - 1) + 14;

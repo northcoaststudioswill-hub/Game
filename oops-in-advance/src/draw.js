@@ -261,7 +261,7 @@ function drawTitle() {
   cx.restore();
   if ((T >> 5) % 2 === 0) { if (glyphMode() === 'touch') text('TAP TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); else ptext('PRESS {any} TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); }
   if (PADS.length) { drawPadIcon(14, 11, 0.8); text(PADS.length > 1 ? `${PADS.length} controllers ready` : `${PADS[0].name} ready`, 26, 14.5, { size: 10, c: '#fff', out: 2.5 }); }
-  text(`Sound ${muted ? 'off' : 'on'} · M`, VW - 8, 14, { size: 10, al: 'right', c: '#fff', out: 2.5 });
+  text(`Sound ${muted ? 'off' : 'on'}` + (glyphMode() === 'keys' ? ' · M' : glyphMode() === 'touch' ? ' · tap ♪' : ''), VW - 8, 14, { size: 10, al: 'right', c: '#fff', out: 2.5 });
 }
 function drawOver() {
   drawSky(true);

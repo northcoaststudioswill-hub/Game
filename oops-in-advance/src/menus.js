@@ -195,7 +195,7 @@ function drawList(f, S, x, y, w) {
   const it = items[f.sel]; if (it && it.about) { const a = typeof it.about === 'function' ? it.about() : it.about; text(a, x + w / 2, y + items.length * rowH + 4, { size: 10.5, al: 'center', c: '#8a5a2a' }); }
 }
 function footer(s) {
-  if (TOUCH && INPUT === 'touch') s = s.replace(/\{ud\}[^·]*·\s*/, '').replace(/\{lr\} change/, 'tap a side to change').replace(/\{ok\} select/, 'tap to pick').replace(/\{back\} [a-z ]+/, '');
+  if (TOUCH && INPUT === 'touch') s = s.replace(/\{ud\}[^·]*·\s*/, '').replace(/\{lr\} change/, 'tap a side to change').replace(/\{ok\} select/, 'tap to pick').replace(/\{back\} [a-z ]+/, '').replace(/(\s*·\s*)+$/, '').replace(/^(\s*·\s*)+/, '').replace(/·(\s*·)+/g, '·');
   ptext(s, VW / 2, VH - 8, { size: 10.5, al: 'center', c: '#fff6e0', out: 2.5 });
 }
 function drawScreen(f) {
@@ -300,16 +300,18 @@ function drawHowto() {
   text('HOW TO PLAY', VW / 2, 38, { size: 20, f: FT, al: 'center', c: COL.zeke, out: 3.5 });
   const fam = SET.glyph === 'ps' || (SET.glyph === 'auto' && padKindNow === 'ps') ? 'ps' : 'xbox';
   const rows = [['Move', 'move'], ['Jump (hold for higher)', 'jump'], ['Throw what you carry', 'throw'], ['Press the big button', 'btn'], ['Pause', 'pause']];
-  text('KEYBOARD', 300, 58, { size: 11, f: FT, al: 'center', c: '#8a5a2a' });
+  const touch = glyphMode() === 'touch'; // on a phone, the first column is the buttons on the screen
+  const PADB = { move: ['the pad', '#6a5a64'], jump: ['JUMP', '#ffd23a'], throw: ['THROW', '#7ad86a'], btn: ['PRESS', '#e84a4a'], pause: ['PAUSE', '#d8d0c8'] };
+  text(touch ? 'ON SCREEN' : 'KEYBOARD', 300, 58, { size: 11, f: FT, al: 'center', c: '#8a5a2a' });
   text(fam === 'ps' ? 'CONTROLLER' : 'XBOX CONTROLLER', 400, 58, { size: 11, f: FT, al: 'center', c: '#8a5a2a' });
   rows.forEach(([lab, a], i) => {
     const y = 80 + i * 22;
     text(lab, 50, y, { size: 13 });
-    const gk = glyphFor(a, 'keys'), gp = glyphFor(a, fam);
-    drawGlyph(gk, 300 - glyphW(gk, 13) / 2, y, 13);
-    drawGlyph(gp, 400 - glyphW(gp, 13) / 2, y, 13);
+    if (touch) { const [t, c] = PADB[a]; cx.font = `9px ${FT}`; const w = Math.max(30, cx.measureText(t).width + 14); paper(RR(300 - w / 2, y - 11, w, 15, 7.5), c, { sh: 1, line: 0.8 }); text(t, 300, y - 0.5, { size: 9, f: FT, al: 'center', c: c === '#e84a4a' ? '#fff' : INK }); }
+    else { const gk = glyphFor(a, 'keys'); drawGlyph(gk, 300 - glyphW(gk, 13) / 2, y, 13); }
+    const gp = glyphFor(a, fam); drawGlyph(gp, 400 - glyphW(gp, 13) / 2, y, 13);
   });
-  text('Menus: ↑ ↓ or the stick to choose, Z / Enter / A to pick, Esc / B to go back. M mutes.', VW / 2, 200, { size: 11, al: 'center', c: '#6a5a64' });
+  text(touch ? 'Tap a row to pick it, tap outside to go back. ♪ mutes.' : 'Menus: ↑ ↓ or the stick to choose, Z / Enter / A to pick, Esc / B to go back. M mutes.', VW / 2, 200, { size: 11, al: 'center', c: '#6a5a64' });
   text(`Controller layout: ${PAD_LAYOUTS[SET.layout].name} (${PAD_LAYOUTS[SET.layout].about}). Change it in Options.`, VW / 2, 214, { size: 10.5, al: 'center', c: '#6a5a64' });
 }
 // ---------- the pause menu's left half ----------

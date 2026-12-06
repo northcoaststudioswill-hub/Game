@@ -206,7 +206,10 @@ function finishEpisode() {
   s.best = Math.min(s.best == null ? 999 : s.best, G.deaths); writeSave();
   G.st = 'clear'; G.stT = 0; sfx.win(); playSong('title');
 }
-function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || buildAct(0, 0); }
+function toMenu(sel) {
+  // 100% unlocks Mort's garden wherever you get there, not only after the finale's credits
+  if (!SAVE.timeline && totalPct() >= 100) { SAVE.timeline = 1; writeSave(); G.L = buildAct(0, 0); runCards(TIMELINE, () => toMenu(sel)); return; }
+  G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || buildAct(0, 0); }
 function runCards(list, done) { G.scene = null; G.mom = null; G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
 function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.who === 'feed') sfx.glitch(); else if (c.goal) sfx.win(); }
 
