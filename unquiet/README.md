@@ -156,4 +156,10 @@ Four big rooms, 24 m square, each fought in four growing waves, then Orsolo's ga
 
 **Air.** Every district has its own: dust in the market's lamp light, hush mist on the Stair, rust off the bells, violet motes in the Halls, porcelain flakes at the gate.
 
+**From the newer lore.** Four pieces taken from the band's later story and made our own:
+- **Kites** (the Bishops' vultures): pale carrion birds the Cantors look out through. One circles high, out of reach, and its gaze is a violet ring on the floor that follows Ode a step behind. Stand in it too long and it tells Hollis: "SEEN", a Stilled is called to the spot and the hold tightens. Then it stoops, and only low (stooping, or knocked out of the air by a Flare) can it be struck. A kite that falls is let go: its eyes go warm and it flies off over the salt. From the Hushed Stair on.
+- **The Honoured** (the Glorious Gone): when Orsolo calls for help, violet-lit grave stones rise out of the floor and a Stilled gets up from each. Wake it and its stone goes warm and sinks.
+- **The robe** (Clancy taking Nico's robe): the first time Orsolo falls, his robe lies where he fell. Walk over it and it's yours as a keepsake: +35% damage, but Hollis's hold starts in the first district and tightens half again as fast. Or walk on and leave it.
+- **The whetstone** (Voldsoy and the Paladin Strait): a slab of black stone by Kesh's den, carried back from an island past a strait of brine where nothing is ever quiet. Once you carry Kesh's antlers, 4 scrap whets them: +25% damage with the antlers.
+
 **Hazards** all telegraph first and hurt the Stilled too: hush pools, falling glaze, tolling bells, hush vents and listening ears.

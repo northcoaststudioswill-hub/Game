@@ -23,6 +23,7 @@ export const HUB = {
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'sable', at: [8.3, -2.2], r: 1.6, verb: 'Talk and trade', name: 'Sable', head: 2.0 },
     { id: 'kesh', at: [-8.6, -2.6], r: 1.7, verb: 'Kneel', name: 'Kesh', head: 1.2 },
+    { id: 'whet', at: [-6.2, -6.5], r: 1.3, verb: 'Whet the antlers', name: "Kesh's whetstone", head: 1.3 },
     { id: 'vesper', at: [7.6, 7.4], r: 2.6, verb: 'Look up', name: 'Vesper', head: 3.6, needs: 'vesper' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
@@ -192,6 +193,13 @@ export function buildCamp(c, C) {
     put(new THREE.TorusGeometry(.5, .16, 6, 16), c.surfMat(c.envU(), [.5, .46, .42]), kx, .12, kz, 3).rotation.x = Math.PI / 2;
     for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 1.1 + (i % 3) * .35, h = .3 + (i % 4) * .12; const cr = put(new THREE.ConeGeometry(.07, h, 5), m.crystal, kx + Math.cos(a) * r, h / 2, kz + Math.sin(a) * r, 6); cr.rotation.z = Math.sin(i) * .3; }
     const kg = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), c.basic(0x9ffcf2, .12, true)); kg.rotation.x = -Math.PI / 2; kg.position.set(C.x + kx, .03, C.z + kz); g.add(kg);
+  }
+  { // Kesh's whetstone: a slab of black stone carried back from the island past the strait, worn hollow in the middle, crystal dust glowing in the groove
+    const wx = -6.2, wz = -6.5;
+    const slab = put(new THREE.CylinderGeometry(.62, .7, .34, 7), m.dark, wx, .17, wz, 7, .3); slab.scale.set(1, 1, .62); solid(wx, wz, .55);
+    const groove = new THREE.Mesh(new THREE.PlaneGeometry(.7, .09), c.basic(0x9ffcf2, .7, true)); groove.rotation.set(-Math.PI / 2, 0, .3); groove.position.set(C.x + wx, .35, C.z + wz); groove.renderOrder = 1; g.add(groove);
+    put(new THREE.CylinderGeometry(.16, .12, .14, 10), m.stone, wx + .7, .07, wz + .25, 7);
+    for (let i = 0; i < 5; i++) { const cr = put(new THREE.ConeGeometry(.04, .16 + i * .03, 5), m.crystal, wx - .5 + i * .2, .4, wz - .1 + (i % 2) * .12, 6); cr.rotation.z = 1.4; cr.rotation.y = i; }
   }
   { // Vesper's rock: a tall shelf of salt at the camp's edge, scored with claw marks
     const vx = 8.4, vz = 8.2;

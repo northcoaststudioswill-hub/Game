@@ -273,6 +273,7 @@ const ED = {
   v: { name: 'Lantern Moth', hp: 22, spd: 2.7, r: .35, dmg: 8, ember: 2 },
   g: { name: 'Glazer', hp: 30, spd: 1.9, r: .38, dmg: 8, ember: 2 },
   r: { name: 'Penitent', hp: 20, spd: 3.5, r: .34, dmg: 9, ember: 1 },
+  w: { name: 'Kite', hp: 24, spd: 3, r: .42, dmg: 9, ember: 2 },
   b: { name: 'Bellwarden', hp: 100, spd: 1.5, r: .55, dmg: 18, ember: 4 },
   k: { name: 'Cantor Orsolo', hp: 760, spd: 2, r: .6, dmg: 14, ember: 60 }
 };
@@ -282,7 +283,7 @@ function flashUpd(a, dt) {
   for (const f of a.fm) f.m.uniforms.uTint.value.setRGB(f.base.r * (1 + k * (c[0] * 3 - 1)), f.base.g * (1 + k * (c[1] * 3 - 1)), f.base.b * (1 + k * (c[2] * 3 - 1)));
 }
 function dropTm(e) { if (e.tm) { scene.remove(e.tm); e.tm.material.dispose(); e.tm = null; } }
-function removeActor(a) { scene.remove(a.group); if (a.trail) scene.remove(a.trail.m); if (a.echo) a.echo.forEach(e => scene.remove(e.g)); if (a.shadowMesh) scene.remove(a.shadowMesh); }
+function removeActor(a) { scene.remove(a.group); if (a.trail) scene.remove(a.trail.m); if (a.echo) a.echo.forEach(e => scene.remove(e.g)); if (a.shadowMesh) scene.remove(a.shadowMesh); if (a.gz) scene.remove(a.gz); }
 
 // Lantern moths: pale, soft and drawn to Ode's light. They spit violet hush.
 // Their wings: powdery and a little see-through, veined from the root, with a violet eyespot and a dark margin
@@ -321,6 +322,37 @@ class Moth {
     this.group.position.set(this.x, y, this.z); this.group.rotation.set(this.wind ? -.35 : .08, this.yaw, 0);
     const sx = this.x - G.uSun.value.x / G.uSun.value.y * y, sz = this.z - G.uSun.value.z / G.uSun.value.y * y;
     this.shadowMesh.position.set(sx, .025, sz); this.shadowMesh.rotation.z = -this.yaw;
+  }
+}
+
+// a Kite: a pale carrion bird the Cantors look out through. Long fingered wings, a fan tail, violet eyes.
+const kiteWingGeo = (() => { const h = new THREE.Shape(); h.moveTo(0, .2); h.quadraticCurveTo(.6, .34, 1.22, .14); h.lineTo(1.46, .03); h.lineTo(1.3, -.03); h.lineTo(1.43, -.1); h.lineTo(1.24, -.13);
+  h.lineTo(1.33, -.2); h.lineTo(1.1, -.2); h.quadraticCurveTo(.62, -.32, 0, -.16); const g = new THREE.ShapeGeometry(h, 12); g.rotateX(Math.PI / 2); return attrs(g, 2); })();
+const kiteTailGeo = (() => { const h = new THREE.Shape(); h.moveTo(-.05, 0); h.lineTo(.05, 0); h.lineTo(.2, -.36); h.quadraticCurveTo(0, -.44, -.2, -.36); const g = new THREE.ShapeGeometry(h, 8); g.rotateX(Math.PI / 2); return attrs(g, 2); })();
+class Kite {
+  constructor() {
+    const g = this.group = new THREE.Group(), mat = surfMat(envU(), [.82, .8, .76]), wm = surfMat(envU(), [.5, .48, .5]); wm.side = THREE.DoubleSide; this.mat = mat;
+    const body = new THREE.Mesh(attrs(new THREE.SphereGeometry(1, 14, 10), 2), mat); body.scale.set(.13, .12, .42); g.add(body);
+    const head = new THREE.Mesh(attrs(new THREE.SphereGeometry(1, 10, 8), 2), mat); head.scale.set(.085, .085, .11); head.position.set(0, .07, .42); g.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(.03, .13, 6), basic(0x2a2530, 1)); beak.rotation.x = Math.PI / 2 + .35; beak.position.set(0, .04, .54); g.add(beak);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 4), new THREE.MeshBasicMaterial({ color: 0xb27bff })); eye.position.set(.055, .1, .47); g.add(eye); const e2 = eye.clone(); e2.position.x = -.055; g.add(e2);
+    const tail = new THREE.Mesh(kiteTailGeo, wm); tail.position.set(0, .01, -.36); g.add(tail);
+    this.wings = [1, -1].map(s => { const p = new THREE.Group(); p.position.set(s * .1, .05, .06); const w = new THREE.Mesh(kiteWingGeo, wm); w.scale.x = s; p.add(w); g.add(p); return p; });
+    scene.add(g);
+    this.shadowMesh = flat(discGeo, basic(0x000000, .3), 0, 0, .55); this.shadowMesh.scale.set(1.4, .5, 1); this.shadowMesh.renderOrder = 0;
+    this.x = 0; this.z = 0; this.y = 3.4; this.ty = 3.4; this.yaw = 0; this.vx = 0; this.vz = 0; this.t = Math.random() * 9; this.seize = 0; this.bank = 0; this.mode = '';
+    this.fm = [{ m: mat, base: mat.uniforms.uTint.value.clone() }, { m: wm, base: wm.uniforms.uTint.value.clone() }]; this.flash = 0; this.flashCol = [1, 1, 1];
+  }
+  update(dt) {
+    this.x += this.vx * dt; this.z += this.vz * dt; this.t += dt; this.y += (this.ty - this.y) * Math.min(1, dt * (this.mode === 'dive' ? 5 : 2.5));
+    let turn = 0; if (Math.hypot(this.vx, this.vz) > .1) { turn = wrapA(Math.atan2(this.vx, this.vz) - this.yaw); this.yaw += turn * Math.min(1, dt * 5); }
+    this.bank += (clamp(-turn * 1.2, -.7, .7) - this.bank) * Math.min(1, dt * 4);
+    const flap = this.mode === 'freed' ? Math.sin(this.t * 16) * .8 : this.mode === 'down' ? Math.sin(this.t * 20) * .7 : this.mode === 'climb' ? Math.sin(this.t * 9) * .6 : Math.sin(this.t * 1.4) * .07 + Math.max(0, Math.sin(this.t * .5)) ** 8 * Math.sin(this.t * 8) * .5;
+    const tuck = this.mode === 'dive' ? 1 : 0;
+    for (const [i, s] of [[0, 1], [1, -1]]) { const w = this.wings[i]; w.rotation.z = s * (.1 + flap + tuck * .45); w.rotation.y = s * tuck * .7; }
+    this.group.position.set(this.x, this.y, this.z); this.group.rotation.set(this.mode === 'dive' ? .35 : this.mode === 'climb' || this.mode === 'freed' ? -.3 : .04, this.yaw, this.bank, 'YXZ');
+    const sx = this.x - G.uSun.value.x / G.uSun.value.y * this.y, sz = this.z - G.uSun.value.z / G.uSun.value.y * this.y;
+    this.shadowMesh.position.set(sx, .025, sz); this.shadowMesh.rotation.z = -this.yaw; this.shadowMesh.material.opacity = .32 - Math.min(.2, this.y * .04);
   }
 }
 
@@ -398,7 +430,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -482,12 +514,24 @@ function hubNear() {
   for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.id === 'sable' && !sable || o.id === 'vesper' && !save.vesperSeen || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
   return best;
 }
+// Out past the salt, across a narrow strait, there's an island where nothing is ever quiet. Kesh goes there to sharpen its antlers.
+const WHET = 4;
+function whetAntlers() {
+  lore('lo_whet');
+  if (!save.gear.includes('horns')) { S.ui('no'); showBanner('', 'A slab of black stone from the island. Nothing of yours needs it yet.'); return; }
+  if (save.whet) { S.ui('ok'); showBanner('', 'The antlers are as sharp as salt gets.'); return; }
+  if (save.scrap < WHET) { S.ui('no'); showBanner('', `Kesh wants ${WHET} scrap to bed the stone in before it will let the antlers near it.`); return; }
+  save.scrap -= WHET; save.whet = 1; store(); hubStats(); S.reward('mend'); A.tone(1320, .5, 'triangle', .04, 660); A.tone(990, .7, 'triangle', .03, 495);
+  burst(pa.x, 1, pa.z, 40, C_TEAL, 2.5, 2.5, .8); stamp('Antlers whetted');
+  showBanner('', "Kesh draws the antlers down the groove until they sing. +25% damage with Kesh's antlers.");
+}
 function interact() {
   if (state !== 'hub' || talk || curScreen() !== 'hub' || !near) return;
   const id = near.id;
   if (id === 'calder') startTalk('calder');
   else if (id === 'sable') { if (hasNew('sable', tctx(), save.seen)) startTalk('sable', () => openBench(null, 'sable')); else { S.ui('ok'); openBench(null, 'sable'); } }
   else if (id === 'kesh') startTalk('kesh', keshGift);
+  else if (id === 'whet') whetAntlers();
   else if (id === 'vesper') startTalk('vesper');
   else if (id === 'pell') { if (hasNew('pell', tctx(), save.seen)) startTalk('pell', openBench); else { S.ui('ok'); openBench(); } }
   else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); lore('lo_tower'); openTracks('hub'); }
@@ -586,6 +630,7 @@ const CHARMS = {
   setlist: { n: 'A bundle of letters', d: 'Flare recharges 20% faster.', got: () => save.pages.length >= 3, how: 'Find 3 letters', f: () => { pl.flareMax *= .8; } },
   peg: { n: 'A moth in a jar', d: 'Dash recharges 35% faster.', got: () => save.deaths >= 4, how: 'Fall in Halcyon 4 times', f: () => { pl.dashCdMax *= .65; } },
   clapper: { n: 'Bell clapper', d: '+30% damage to Bellwardens and Cantors.', got: () => save.furthest >= ROUTE.findIndex(r => r && r.d === 3), how: 'Reach the Bellyard', f: () => { pl.clap = true; } },
+  robe: { n: "Orsolo's robe", d: '+35% damage. Hollis\'s hold starts in the first district and tightens half again as fast.', got: () => !!save.robe, how: 'Take it from where he fell', f: () => { pl.dmg *= 1.35; pl.robe = true; } },
   pick: { n: 'A sliver of the gate', d: '+12% chance to land a double-damage strike.', got: () => save.wins >= 1, how: "Break Orsolo's gate", f: () => { pl.crit += .12; } }
 };
 const RESTRING = 2; // scrap per weapon level
@@ -749,7 +794,7 @@ function renderSettings() {
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); S.ui('move'); renderSettings(); }; });
 }
 $('oBack').onclick = () => { S.ui('back'); show(back); };
-$('oReset').onclick = () => { if (confirm('Erase all glints, upgrades and records in this save?')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
+$('oReset').onclick = () => { if (confirm('Erase all glints, upgrades and records in this save?')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], robe: 0, whet: 0 }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
 // pause
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
@@ -782,7 +827,7 @@ function newRun() {
 }
 function clearRoom() {
   ents.forEach(e => { dropTm(e); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
-  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
+  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
@@ -897,10 +942,10 @@ function openDoors() {
 }
 function mkEnemy(t, x, z) {
   const d = ED[t], s = 1 + (run.room - 1) * .16;
-  const a = t === 'v' ? new Moth() : spawnActor(t === 'f' || t === 'g' || t === 'r' ? 'stilled' : t === 'b' ? 'warden' : 'orsolo');
+  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : spawnActor(t === 'f' || t === 'g' || t === 'r' ? 'stilled' : t === 'b' ? 'warden' : 'orsolo');
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
-  if (t === 'v') hint('moth'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
+  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
   return { t, a, r: d.r, hp: d.hp * s, maxhp: d.hp * s, spd: d.spd * rnd(.9, 1.1), dmg: d.dmg * s, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
@@ -1121,6 +1166,8 @@ const HINTS = {
   tones: ['Glints', () => 'Glints come home with you, even if you fall. Spend them at Pell\'s bench.'],
   reward: ['Rewards', () => 'What a door promised waits in the room once it\'s clear. Walk into it to take it, then the doors open.'],
   scrap: ['Scrap', () => 'Scrap is for the camp. Pin it on the Static\'s board by the map to build things that stay.'],
+  robe: ['The robe', () => `Walk over Orsolo's robe to take it: more damage, but Hollis gets hold of you sooner. Or leave it and walk on.`],
+  kite: ['Kites', () => `The Cantors look out through them. Keep moving so the violet ring can't settle on you, or the kite tells Hollis where you are. Strike it when it stoops, or Flare (${gl('noise')}) to knock it out of the air.`],
   moth: ['Lantern Moths', () => `They spit hush at your lamp. Close in fast, Flare (${gl('noise')}) to burn their shots out of the air, or strike a shot to send it back.`],
   warden: ['Bellwardens', () => `Slow, and they hit hard. When the ground under them goes violet, dash (${gl('dash')}) out.`],
   pool: ['Hush pools', () => 'They drink sound. Standing in one slows you and wears you down. Dash across, never stand.'],
@@ -1167,6 +1214,10 @@ const LORE = [
   { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' },
   { id: 'lo_hold', n: 'The hold', s: 'Hollis', t: 'The deeper Ode goes, the closer Hollis gets. The wires under the skin tighten, the porcelain climbs, and the voice says stay. That is how it took Ode the first time.', tip: 'When the wires pull you back, dash to tear free. A Flare loosens the hold.' },
   { id: 'lo_vesper', n: 'Vesper', s: 'the dragon', t: 'The first time, Hollis had Ode completely. Then teal fire, wings over the Listening Halls, and something huge carried Ode over the wall. Calder calls the dragon Vesper. It only comes when you burn bright enough.', tip: 'Fill the dragon gauge by fighting, then call Vesper. It fights beside you for a while.' },
+  { id: 'lo_kite', n: 'Kites', s: 'the Cantors\' eyes', t: 'Carrion birds, pale as the glaze. The Cantors look out through them, which is how Hollis always seems to know where a lampbearer is. The Static paint kites on the signal tower anyway: a kite that falls inside the wall is let go, and flies out over the salt with its eyes gone warm.', tip: 'Keep moving so its ring can\'t settle on you. Strike it when it stoops.' },
+  { id: 'lo_honoured', n: 'The Honoured', s: 'the stones', t: 'The first people to go quiet, before the Hush, went willingly. Halcyon buried them under stones it keeps lit with violet, and calls them the Honoured. When a Cantor needs more hands, the Honoured get up.', tip: 'Each Honoured stands on its stone. Wake one and the stone goes out.' },
+  { id: 'lo_robe', n: 'The robe', s: 'Orsolo', t: 'Calder says every Cantor was somebody who came to tear them down. They won, and somebody handed them the robe, and it fit. Orsolo led a choir. Hollis, nobody remembers.', tip: 'Wear the robe and you hit like a Cantor. Hollis will feel you in it.' },
+  { id: 'lo_whet', n: 'The whetstone', s: 'the island past the strait', t: 'Out beyond the Saltreach a narrow strait of brine cuts off an island where nothing is ever quiet: wind, surf, gulls, rock grinding on rock. Calder says it makes weapons of people. Kesh swims it alone and comes back with its antlers glowing, and once with this stone.', tip: "Bring scrap to the whetstone once you carry Kesh's antlers." },
   { id: 'lo_deflect', n: 'Turning it back', s: 'lampbearers', t: 'The old lampbearers swatted hush out of the air with their torches. Light doesn\'t carry quiet. It throws it back.', tip: 'Strike a moth\'s spit or an ear\'s shot just before it hits, and it flies back at them.' }
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
@@ -1402,7 +1453,7 @@ function strikeLands() {
     chain(hit);
   } else if (mv === 'slam') crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, .8);
 }
-const wMul = () => 1 + .12 * ((save.wlv || {})[weapon()] || 0);
+const wMul = () => (1 + .12 * ((save.wlv || {})[weapon()] || 0)) * (save.whet && weapon() === 'horns' ? 1.25 : 1);
 // the Bass's smash: the floor cracks and a ring of force rolls out, hitting whoever the blow itself missed
 function shockwave(x, z) {
   crackFx(x, z, 1.6); addRing(x, z, .3, 11, 3.8, 0, true); addShake(.25); rum(200, .6, .6); S.slam(); burst(x, .1, z, 30, C_DUST, 5, 1.5, .6);
@@ -1506,6 +1557,7 @@ function flare(full) {
   const R = (full ? 5.5 : 3.6) * pl.flareR; if (run) run.holdOff = Math.min(.5, (run.holdOff || 0) + (full ? .2 : .1)); if (pl.pull) endPull(true); if (pl.cling) throwOff();
   addRing(pa.x, pa.z, .2, 14, R, 0, true); S.flare(); rum(260, .45, .9); addShake(full ? .3 : .14); burst(pa.x, 1, pa.z, full ? 120 : 60, C_YEL, full ? 10 : 7, 4, .7); pa.play('cast', { react: true, speed: full ? 1.6 : 2.2 });
   if (full) { addRing(pa.x, pa.z, .2, 9, R * .7, 0, true); crackFx(pa.x, pa.z, 1.6); impactT = .08; hitstop = .1; stamp('Blaze'); S.slam(); jUnlock('m_full'); }
+  for (const e of ents) if (e.t === 'w' && !e.dying && dist(pa, e.a) < R + 2.5) { e.hidden = false; e.st = 'low'; e.stT = 1.6; e.a.y = Math.min(e.a.y, 2); } // a Flare knocks a kite out of the air
   for (const e of ents) {
     if (e.st === 'intro' || e.dying || e.hidden) continue;
     if (dist(pa, e.a) < R) { const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z), kb = full ? 9 : 6; hurtEnemy(e, pl.dmg * (full ? 2.6 : 1.5), Math.sin(an) * kb, Math.cos(an) * kb, full); e.stun = e.t === 'k' ? (full ? 1.4 : .9) : (full ? 3.4 : 2.4); if (e.t !== 'k') e.st = 'chase'; else if (e.st === 'ring') { e.st = 'idle'; e.cd = 1.4; showBanner('', 'The song breaks.'); } e.a.seize = 0; }
@@ -1614,7 +1666,7 @@ function bodyReact(e, d, big, crit, soft) {
 function wakeMark(e) { if (!e.wm) { e.wm = flat(ringGeo, basic(0xffcf8a, .0, true), e.a.x, e.a.z, .7); } const on = wakeable(e) && state === 'play'; if (on) hint('wake'); e.wm.material.opacity += ((on ? .85 : 0) - e.wm.material.opacity) * .2; e.wm.position.set(e.a.x, .04, e.a.z); e.wm.scale.setScalar(.7 + Math.sin(time * 5) * .06); if (e.dying && e.wm) { scene.remove(e.wm); e.wm = null; } }
 function wakeFrame(e) {
   if ('fgr'.includes(e.t)) wakeMark(e);
-  const a = e.a; if (!a.fm || e.t === 'v' || e.t === 'k') return; const k = Math.max(0, e.hp / e.maxhp), w = 1 - k;
+  const a = e.a; if (!a.fm || e.t === 'v' || e.t === 'w' || e.t === 'k') return; const k = Math.max(0, e.hp / e.maxhp), w = 1 - k;
   a.wakeK = .2 + .8 * k; // the porcelain draws back toward the hands and throat
   for (const f of a.fm) { if (!f.orig) f.orig = f.base.clone(); f.base.setRGB(f.orig.r * (1 + .32 * w), f.orig.g * (1 + .06 * w), f.orig.b * (1 - .34 * w)); } // and the white warms toward skin
 }
@@ -1655,16 +1707,23 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
     spray(cx, 1.15, cz, kx || Math.sin(e.hitA), kz || Math.cos(e.hitA), big ? 16 : 9, wc, big ? 6.5 : 4.5);
     const tilt = mv === 'upcut' ? 1.1 : mv === 'slam' || mv === 'smash' ? 1.45 : mv === 'jab' || mv === 'thrust' || mv === 'stab2' || mv === 'lunge' || mv === 'gore' ? 0 : mv === 'sweep' || mv === 'backsweep' || mv === 'pikeSweep' || mv === 'rake' ? .05 : mv === 'cutR' ? .9 : mv === 'cutL' ? -.9 : pl.clip === 'slash2' ? -.4 : .4;
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
-  if (e.t !== 'v' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
+  if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play(e.t === 'k' ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.t === 'k' ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (e.t !== 'k' && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.t === 'k') {
       winT = 2.6; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = []; rings.forEach(r => scene.remove(r.m)); rings = [];
-      ents.forEach(o => { if (o !== e && !o.dying) { o.dying = 1.3; if (o.a.play) o.a.play('die', { snap: true }); } }); showBanner('ORSOLO FALLS SILENT', 'The gate is open.'); { const T5 = TAPES.find(t => t.d === 5); if (!save.tapes.includes(T5.id)) takeTape(T5); } save.scrap += 3; store(); stamp('+3 scrap'); S.bossFall(); rum(900, 1, 1); addShake(.35); hitstop = .3; impactT = .08; $('boss').classList.add('hidden');
+      ents.forEach(o => { if (o !== e && !o.dying) { o.dying = 1.3; if (o.a.play) o.a.play('die', { snap: true }); } }); showBanner('ORSOLO FALLS SILENT', save.robe ? 'The gate is open.' : 'The gate is open. His robe lies where he fell.');
+      if (!save.robe) { winT = 7; const rx = e.a.x, rz = e.a.z; setTimeout(() => { if (state !== 'play' || winT <= 0) return; spawnPick('robe', rx, rz, { col: '#8a5cff', on: () => takeRobe() }); hint('robe'); }, 1400); } { const T5 = TAPES.find(t => t.d === 5); if (!save.tapes.includes(T5.id)) takeTape(T5); } save.scrap += 3; store(); stamp('+3 scrap'); S.bossFall(); rum(900, 1, 1); addShake(.35); hitstop = .3; impactT = .08; $('boss').classList.add('hidden');
     }
   }
+}
+// Every Cantor was somebody who came to tear them down. The robe is power, and the robe is how they get you.
+function takeRobe() {
+  save.robe = 1; save.charm = 'robe'; store(); winT = 2.4; lore('lo_robe'); jUnlock('robe');
+  showBanner('', '"It fits you. It always fits."  · Hollis'); A.tone(55, 2.2, 'sawtooth', .07, -10); addShake(.2); pa.seize = 1; pa.flash = 1; pa.flashCol = [.6, .4, 1];
+  burst(pa.x, 1.1, pa.z, 60, [.6, .4, 1], 3, 3, .9); stamp("Orsolo's robe");
 }
 function hurtPlayer(d, src = 'the Stillness', noInv) {
   if (!noInv && pa.dashT > 0 && pl.obCd <= 0 && state === 'play' && winT <= 0) offBeat();
@@ -1785,6 +1844,27 @@ function ghostFrame(dt) {
   }
   ghosts = ghosts.filter(o => o.t < 1.6);
 }
+// the Honoured: Halcyon buries the ones who went quiet first under stones it keeps lit. Orsolo calls them up.
+const stoneGeo = (() => { const h = new THREE.Shape(); h.moveTo(-.26, 0); h.lineTo(.26, 0); h.lineTo(.26, .72); h.absarc(0, .72, .26, 0, Math.PI, false); h.lineTo(-.26, 0);
+  const g = new THREE.ExtrudeGeometry(h, { depth: .12, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1, curveSegments: 10 }); g.translate(0, 0, -.06); return attrs(g, 7, [.55, .52, .6]); })();
+const stoneMat = surfMat(envU(), [.55, .52, .6]), stoneLine = new THREE.PlaneGeometry(.05, .5), stoneLineH = new THREE.PlaneGeometry(.26, .05);
+let stones = [];
+function raiseStone(x, z) {
+  const g = new THREE.Group(); g.position.set(x, -1.1, z); g.rotation.y = Math.atan2(pa.x - x, pa.z - z) + rnd(-.3, .3); g.rotation.z = rnd(-.08, .08); scene.add(g);
+  g.add(new THREE.Mesh(stoneGeo, stoneMat)); const glow = basic(0xb27bff, .9, true);
+  const v = new THREE.Mesh(stoneLine, glow); v.position.set(0, .62, .075); const hz = new THREE.Mesh(stoneLineH, glow); hz.position.set(0, .7, .075); g.add(v, hz);
+  const pool = flat(discGeo, basic(0xa24cff, .25, true), x, z, .7); const st = { g, glow, pool, t: 0, out: 0 }; stones.push(st); return st;
+}
+function stonesFrame(dt) {
+  for (const st of stones) {
+    st.t += dt; st.g.position.y = Math.min(0, -1.1 + st.t * 1.6); const fl = .75 + Math.sin(time * 7 + st.g.position.x) * .15;
+    if (st.out) { st.out += dt; st.glow.color.lerp(new THREE.Color(1, .8, .5), dt * 4); st.glow.opacity = Math.max(0, 1 - st.out); st.pool.material.opacity = Math.max(0, .25 - st.out * .3); st.g.position.y = -st.out * st.out * 1.4; if (st.out > 1.1) st.done = 1; }
+    else { st.glow.opacity = fl; st.pool.material.opacity = .14 + fl * .12; if (Math.random() < dt * 3) burst(st.g.position.x, .9, st.g.position.z, 1, [.7, .48, 1], .2, .8, .8); }
+  }
+  stones = stones.filter(st => { if (st.done) { scene.remove(st.g); scene.remove(st.pool); } return !st.done; });
+}
+function crumbleStone(st) { if (!st || st.out) return; st.out = .01; shards(st.g.position.x, .6, st.g.position.z, 8, 2); burst(st.g.position.x, .7, st.g.position.z, 16, [1, .85, .6], 1.5, 2, .8); }
+function clearStones() { stones.forEach(st => { scene.remove(st.g); scene.remove(st.pool); }); stones = []; }
 function clearGhosts() { ghosts.forEach(o => scene.remove(o.g)); ghosts = []; }
 // each district has its own air: market dust in the lamp light, hush mist on the Stair, rust off the bells,
 // violet motes rising in the Halls, flakes of porcelain at the gate
@@ -1824,8 +1904,8 @@ const WHISPER = ['Stay, Ode.', 'You were so peaceful here.', 'Be still.', 'Why d
 let tether = null;
 function holdNow() { return run ? Math.max(0, (run.hold || 0) - (run.holdOff || 0)) : 0; }
 function holdFrame(dt, playing) {
-  const sp = spec(), base = HOLD[sp.boss ? 5 : sp.d] || 0;
-  const goal = base > 0 ? Math.min(.95, base + (time - run.roomT0) * .004) : 0;
+  const sp = spec(), base = Math.max(HOLD[sp.boss ? 5 : sp.d] || 0, pl.robe && sp.d ? .1 : 0) * (pl.robe ? 1.5 : 1);
+  const goal = base > 0 ? Math.min(.95, base + (time - run.roomT0) * .004 * (pl.robe ? 1.5 : 1)) : 0;
   run.hold = (run.hold || 0) + (goal - (run.hold || 0)) * Math.min(1, dt * .6); run.holdOff = Math.max(0, (run.holdOff || 0) - dt * .012);
   const H = holdNow();
   if (playing && H > .12 && !pl.pull && !talk && winT <= 0) { run.pullT = (run.pullT == null ? 6 : run.pullT) - dt * (.5 + H); if (run.pullT <= 0) startPull(H); }
@@ -2120,9 +2200,10 @@ function update(dt) {
       waveI++; waveT = .8; S.spawn();
     }
   }
+  stonesFrame(dt);
   for (const t of tele) {
     t.t -= dt; t.m.scale.setScalar(.25 + (1 - t.t) * .5); t.m.material.opacity = .4 + .5 * Math.sin(time * 20) ** 2;
-    if (t.t <= 0) { scene.remove(t.m); const ne = mkEnemy(t.type, t.x, t.z); if (ne.a.play) { ne.a.play('rise', { snap: true }); ne.cd += .8; } ents.push(ne); burst(t.x, .5, t.z, 16, C_INK, 2, 3, .6); }
+    if (t.t <= 0) { scene.remove(t.m); const ne = mkEnemy(t.type, t.x, t.z); if (t.stone) { ne.stone = t.stone; ne.honoured = 1; if (ne.a.fm) ne.a.fm.forEach(f => { f.base.multiply(new THREE.Color(.86, .8, 1.12)); f.m.uniforms.uTint.value.copy(f.base); }); } if (ne.a.play) { ne.a.play('rise', { snap: true }); ne.cd += .8; } ents.push(ne); burst(t.x, .5, t.z, 16, C_INK, 2, 3, .6); }
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
@@ -2159,7 +2240,7 @@ function update(dt) {
 
 // what the camp says to itself when Ode walks past: short lines over their heads, never a conversation
 const BARKS = {
-  calder: () => ['Fire needs feeding.', 'Bell three. Still flat.', save.wins ? 'One gate down. Six Cantors left.' : 'The gate first. Then the rest.', 'Keep it lit.', 'Hm. The hum is louder tonight.'],
+  calder: () => ['Fire needs feeding.', 'Bell three. Still flat.', save.wins ? 'One gate down. Six Cantors left.' : 'The gate first. Then the rest.', save.robe ? 'You brought that robe back. Burn it or wear it. Not by my fire.' : 'Watch the sky in there. Kites.', 'Keep it lit.', 'Hm. The hum is louder tonight.'],
   pell: () => ['Forty-one lamps...', 'Where did I put the good wire?', 'Who keeps taking my pliers?', save.lost.includes('x1') ? '(polishing a brass badge)' : 'A badge is a promise you wear.', 'Oil, wick, cage. Oil, wick, cage.'],
   sable: () => ['Drains are dry tonight. Good.', 'Six letters to carry. Seven.', 'Nobody watches the drains.', 'My feet hurt. Worth it.', save.vesperSeen ? "Left salt out for your dragon." : 'Something big moves on the wall at night.'],
   kesh: () => ['(chirp)', '(it digs in the salt, very seriously)', '(sneezes)', save.gear.includes('horns') ? '(its antler buds glow a little)' : '(it watches you, then the wall)'],
@@ -2216,6 +2297,10 @@ function updEnemy(e, dt, playing) {
   if (e.dying) {
     e.dying -= dt; a.vx = a.vz = 0; a.echoAmt = 1.2;
     if (e.t === 'v') { a.seize = 1; a.sink = (1.3 - e.dying) * 1.4; }
+    else if (e.t === 'w') { // a kite that falls is let go: the violet goes out of its eyes, it turns warm and flies off the top of the world
+      if (!a.freed) { a.freed = 1; a.mode = 'freed'; for (const f of a.fm) f.base.setRGB(.55, 1.15, 1.05); if (a.gz) a.gz.visible = false; burst(a.x, a.y, a.z, 24, C_TEAL, 2.5, 2, .8); A.tone(880, .5, 'sine', .035, 440); }
+      a.ty = 9; a.vx = Math.sin(a.yaw) * 3; a.vz = Math.cos(a.yaw) * 3; if (Math.random() < dt * 20) burst(a.x, a.y, a.z, 1, C_TEAL, .3, .5, .7); a.update(dt); flashUpd(a, dt); return;
+    }
     else if (e.woke) { a.seize = 0; a.control = 0; a.echoAmt = 0; if (Math.random() < dt * 8) burst(a.x, rnd(.4, 1.4), a.z, 1, [1, .85, .6], .3, 1.2, 1); if (e.dying < .5 && !e.shat) { e.shat = 1; wakeGhost(a.x, a.z, false); burst(a.x, 1, a.z, 50, [1, .88, .65], 1.2, 3, 1.4); A.tone(660, .6, 'sine', .04, 220); } if (e.dying < .45) a.group.visible = Math.random() < e.dying * 2; }
     else {
       // the Stillness takes the whole body to porcelain, then it breaks
@@ -2224,6 +2309,7 @@ function updEnemy(e, dt, playing) {
     }
     a.update(dt, time); flashUpd(a, dt); return;
   }
+  if (e.t === 'w') { kiteAI(e, dt, playing); return; }
   const d = dist(a, pa), ax = (pa.x - a.x) / (d || 1), az = (pa.z - a.z) / (d || 1);
   let vx = 0, vz = 0;
   e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt); if (e.chill > 0) e.chill -= dt;
@@ -2269,7 +2355,7 @@ function updEnemy(e, dt, playing) {
   if (Math.hypot(vx, vz) < .05 && e.st !== 'intro' && Math.hypot(e.kx, e.kz) < .5) faceTo(a, pa.x, pa.z, dt, 4);
   a.update(dt, time); flashUpd(a, dt); react(e, dt);
   collide(a, e.r, false);
-  if (a.group && a.group.position) { if (e.t !== 'v') a.group.position.set(a.x, -(a.sink || 0), a.z); }
+  if (a.group && a.group.position) { if (e.t !== 'v' && e.t !== 'w') a.group.position.set(a.x, -(a.sink || 0), a.z); }
 }
 // Hollis's strings: violet lines from Orsolo's wrists and the back of his neck up into the dark
 let strings = [];
@@ -2288,6 +2374,40 @@ function stringsFrame() {
   }
 }
 function clearStrings() { for (const s of strings) scene.remove(s.l); strings = []; }
+// Kites circle high, out of reach, and look. Their gaze is a violet ring on the floor that follows Ode a step behind:
+// stand in it too long and the kite tells Hollis (a Stilled is called to the spot, the hold tightens), then it stoops.
+// Only low (stooping, or knocked out of the air by a Flare) can it be struck.
+function kiteAI(e, dt, playing) {
+  const a = e.a; e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt);
+  if (!a.gz) { a.gz = flat(ringGeo, basic(0xb27bff, 0), a.x, a.z, .9); e.gzx = a.x; e.gzz = a.z; e.watch = 0; e.st = 'circle'; e.ang = Math.atan2(a.x - pa.x, a.z - pa.z); e.cd = 2.5 + Math.random() * 2; }
+  const steer = (tx, tz, sp) => { const dx = tx - a.x, dz = tz - a.z, m = Math.hypot(dx, dz) || 1, v = Math.min(sp, m * 3); a.vx += (dx / m * v - a.vx) * Math.min(1, dt * 3); a.vz += (dz / m * v - a.vz) * Math.min(1, dt * 3); };
+  let gaze = 0;
+  if (e.stun > 0) { e.stun -= dt; e.hidden = false; a.mode = 'down'; a.ty = .75; a.vx *= .9; a.vz *= .9; if (e.stun <= 0) { e.st = 'climb'; e.stT = 1; } }
+  else if (playing) {
+    if (e.st === 'circle') {
+      a.mode = ''; a.ty = 2.9; e.hidden = a.y > 2.1; e.ang += dt * .65 * e.strafe; steer(pa.x + Math.sin(e.ang) * 3.3, pa.z + Math.cos(e.ang) * 3.3, 5);
+      const dx = pa.x - e.gzx, dz = pa.z - e.gzz, m = Math.hypot(dx, dz) || 1, st = Math.min(m, 2.4 * dt); e.gzx += dx / m * st; e.gzz += dz / m * st;
+      e.watch = m < .85 ? e.watch + dt : Math.max(0, e.watch - dt * .6); gaze = 1; e.cd -= dt;
+      if (e.watch >= 1.4) { // seen
+        e.watch = 0; hint('kite'); A.tone(1500, .35, 'sawtooth', .04, 2600); A.tone(1100, .4, 'square', .02, 1900); texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.3, s: 'SEEN', c: '#c9a8ff', big: true });
+        if (run) run.hold = Math.min(.95, (run.hold || 0) + .1);
+        if (ents.filter(o => !o.dying).length + tele.length < 11) tele.push({ x: clamp(e.gzx, -HN + 1, HN - 1), z: clamp(e.gzz, -HN + 1, HN - 1), t: 1, type: 'f', m: flat(ringGeo, basic(0xa24cff, .9), e.gzx, e.gzz, .2) });
+        e.cd = 0;
+      }
+      if (e.cd <= 0) { const dx2 = pa.x - a.x, dz2 = pa.z - a.z, m2 = Math.hypot(dx2, dz2) || 1; e.st = 'dive'; e.dx = dx2 / m2; e.dz = dz2 / m2; e.stT = (m2 + 2.6) / 8; e.hitP = 0; S.windup('v', .35); A.tone(700, .5, 'sawtooth', .03, -400); }
+    } else if (e.st === 'dive') {
+      a.mode = 'dive'; a.ty = 1.05; e.hidden = false; a.vx = e.dx * 8; a.vz = e.dz * 8; e.stT -= dt;
+      if (!e.hitP && a.y < 1.7 && Math.hypot(pa.x - a.x, pa.z - a.z) < .85) { e.hitP = 1; hurtPlayer(e.dmg, 'a kite'); }
+      if (e.stT <= 0) { e.st = 'low'; e.stT = 1.3; }
+    } else if (e.st === 'low') { a.mode = ''; a.ty = 1.25; e.hidden = false; a.vx *= Math.pow(.3, dt); a.vz *= Math.pow(.3, dt); e.stT -= dt; if (e.stT <= 0) { e.st = 'climb'; e.stT = 1; } }
+    else if (e.st === 'climb') { a.mode = 'climb'; a.ty = 2.9; e.hidden = a.y > 2.1; e.stT -= dt; steer(pa.x + Math.sin(e.ang) * 3.3, pa.z + Math.cos(e.ang) * 3.3, 4); if (e.stT <= 0) { e.st = 'circle'; e.cd = 4 + Math.random() * 2.5; e.gzx = a.x; e.gzz = a.z; } }
+    else e.st = 'circle';
+  }
+  a.vx += e.kx * dt * 4; a.vz += e.kz * dt * 4;
+  { const g = a.gz, w = clamp(e.watch / 1.4, 0, 1), on = gaze && !e.hidden ? .25 : gaze ? .3 + w * .6 : 0; g.material.opacity += (on - g.material.opacity) * Math.min(1, dt * 6); g.position.set(e.gzx, .03, e.gzz); g.scale.setScalar(.95 - w * .35); g.visible = g.material.opacity > .02; }
+  a.x = clamp(a.x, -HN - 2, HN + 2); a.z = clamp(a.z, -HN - 2, HN + 2);
+  a.update(dt); flashUpd(a, dt); react(e, dt);
+}
 function updBoss(e, dt, d, ax, az) {
   const a = e.a, p2 = e.hp < e.maxhp * .5, sp = p2 ? 1.4 : 1; let vx = 0, vz = 0;
   if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } return; }
@@ -2299,8 +2419,8 @@ function updBoss(e, dt, d, ax, az) {
   if (e.st === 'strung') { a.control = Math.min(1, (a.control || 0) + dt); faceTo(a, pa.x, pa.z, dt, 1); if (e.stT <= 0) { e.st = 'idle'; e.cd = .5; } e.moveX = e.moveZ = 0; return; }
   if (e.p2done) a.control = Math.max(a.control || 0, .9); // jerked about: turns snap, steps land on the count
   if (e.summ === 0 && e.hp < e.maxhp * .55 || e.summ === 1 && e.hp < e.maxhp * .25) {
-    e.summ++; for (let i = 0; i < 3 + e.summ; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1, type: i % 2 && e.summ > 1 ? 'v' : 'f', m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); }
-    showBanner('', '"Stilled. Carry the loud one back to sleep."'); a.echoAmt = 1;
+    e.summ++; for (let i = 0; i < 3 + e.summ; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); const ty = i % 2 && e.summ > 1 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); }
+    showBanner('', '"Rise, Honoured. Carry the loud one back to sleep."'); lore('lo_honoured'); A.tone(65, 1.6, 'sawtooth', .06, 30); a.echoAmt = 1;
   }
   a.echoAmt = Math.max(0, (a.echoAmt || 0) - dt * .6);
   if (e.st === 'idle') {

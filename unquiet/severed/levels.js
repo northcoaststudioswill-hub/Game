@@ -14,12 +14,12 @@ export const DISTRICTS = [null,
 ];
 export const GATE = { name: "ORSOLO'S GATE", floor: [.22, .2, .28], wall: [.18, .16, .22], sun: [.34, .3, .44], sky: [.1, .1, .13] };
 
-// f: Stilled, v: Lantern Moth, b: Bellwarden. One big room per district, four waves each, then the gate.
+// f: Stilled, v: Lantern Moth, w: Kite, b: Bellwarden. One big room per district, four waves each, then the gate.
 export const ROUTE = [null,
   { d: 1, lay: 'market', waves: [['f', 'f', 'f', 'f'], ['f', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'f', 'v', 'f'], ['f', 'f', 'v', 'f', 'f', 'v', 'f', 'f']] },
-  { d: 2, lay: 'stair', waves: [['f', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'f', 'v', 'f'], ['f', 'f', 'v', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'b', 'f', 'v', 'f', 'f']] },
-  { d: 3, lay: 'yard', waves: [['f', 'f', 'b', 'v', 'f'], ['f', 'v', 'f', 'b', 'f', 'v'], ['b', 'f', 'f', 'v', 'f', 'v', 'f'], ['b', 'f', 'v', 'f', 'b', 'f', 'v', 'f', 'f']] },
-  { d: 4, lay: 'halls', waves: [['f', 'f', 'v', 'b', 'f', 'v'], ['b', 'f', 'v', 'f', 'f', 'v', 'f'], ['b', 'f', 'f', 'v', 'b', 'f', 'v', 'f'], ['b', 'f', 'v', 'b', 'f', 'f', 'v', 'f', 'b']] },
+  { d: 2, lay: 'stair', waves: [['f', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'f', 'v', 'f'], ['f', 'f', 'v', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'b', 'f', 'w', 'f', 'f']] },
+  { d: 3, lay: 'yard', waves: [['f', 'f', 'b', 'v', 'f'], ['f', 'w', 'f', 'b', 'f', 'v'], ['b', 'f', 'f', 'v', 'f', 'v', 'f'], ['b', 'f', 'v', 'f', 'b', 'f', 'w', 'f', 'f']] },
+  { d: 4, lay: 'halls', waves: [['f', 'f', 'w', 'b', 'f', 'v'], ['b', 'f', 'v', 'f', 'f', 'v', 'f'], ['b', 'f', 'w', 'v', 'b', 'f', 'v', 'f'], ['b', 'f', 'w', 'b', 'f', 'f', 'v', 'w', 'b']] },
   { boss: true },
 ];
 export const ROOMS = ROUTE.length - 1;
