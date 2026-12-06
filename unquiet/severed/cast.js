@@ -43,7 +43,7 @@ export const COATS = {
   rust: { n: 'Rust jacket', s: 'what Ode woke up in', coat: [.36, .17, .08], cowl: [.08, .2, .2], legs: [.1, .1, .11], shirt: [.2, .19, .17] },
   signal: { n: 'Signal coat', s: 'Static teal, for breaking a gate', coat: [.05, .27, .26], cowl: [.36, .17, .08], legs: [.09, .09, .1], shirt: [.16, .15, .14] },
   night: { n: 'Night run', s: 'black on black, for slipping past the Cantors', coat: [.05, .05, .06], cowl: [.13, .09, .27], legs: [.06, .06, .07], shirt: [.1, .1, .1] },
-  stage: { n: 'Stage jacket', s: "Saltwire red, from the band's own rail", coat: [.42, .05, .06], cowl: [.04, .04, .04], legs: [.08, .08, .09], shirt: [.7, .68, .62] },
+  stage: { n: 'Lamplighter red', s: 'the red the lampbearers wore on the last loud night', coat: [.42, .05, .06], cowl: [.04, .04, .04], legs: [.08, .08, .09], shirt: [.7, .68, .62] },
   glaze: { n: 'Unglazed', s: 'porcelain white, worn as a dare', coat: [.74, .72, .67], cowl: [.3, .16, .5], legs: [.16, .16, .17], shirt: [.12, .12, .13] }
 };
 export const ODE_LOOK = { ...COATS.rust };
@@ -103,6 +103,15 @@ export const CAST = [
     { t: 0, noBody: true, col: [.07, .42, .42], kind: 1, extra: [EL(B.chest, V(0, .842 * c.H, .004 * c.H), V(.068 * c.H, .03 * c.H, .066 * c.H)), RC(B.scarf1, c.J.scarf1, c.J.scarf2, .03, .024, 1, .5), RC(B.scarf2, c.J.scarf2, c.J.scarf2.clone().add(V(.005, -.1 * c.H, 0)), .024, .02, 1, .45)], reg: () => -1, fold: (x, y, z) => wr(x, y, z, .007) }],
     pers: { cad: 2.1, stride: .55, arm: 1.1, head: 1.2, slouch: .02, asym: -.1, breath: .28, armRest: .6, elbow: .3, turn: 11, walk: 2.6, tilt: -.06, restless: .8 },
     echo: { base: 0, cols: [[.1, .55, .5], [.7, .35, .1]], add: true }
+  },
+  {
+    // Sable: the Static's courier. Runs messages in and out of Halcyon through the drains.
+    name: 'Sable', H: 1.74, sw: .9, hw: .98, mass: .9, skin: [.6, .44, .34], iris: [.14, .1, .2], boots: [.05, .05, .06],
+    face: { w: .95, jw: .88, ck: 1.12, br: .88, ns: .98, jl: .97, mw: .98 }, hair: { style: 'long', col: [.08, .06, .1] }, control: 0, zext: .26,
+    pieces: c => [trousers(c, [.09, .085, .1]), shirt(c, [.3, .24, .4], { tape: armTape(c, 1, .2, .012) }),
+    jacket(c, [.1, .09, .13], { t: .012, sleeve: .5, open: .04, tape: (x, y, z) => band(y, .62 * c.H, .01 * c.H) * (z > 0 ? 1 : 0) }), cowl(c, [.34, .24, .48])],
+    pers: { cad: 2.2, stride: .58, arm: 1, head: 1.1, slouch: .03, asym: -.05, breath: .26, armRest: .6, elbow: .28, turn: 12, walk: 2.8, tilt: .03, restless: .9 },
+    echo: { base: 0, cols: [[.5, .35, .8], [.1, .55, .5]], add: true }
   }
 ];
 

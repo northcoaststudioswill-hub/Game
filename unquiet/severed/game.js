@@ -28,14 +28,17 @@ renderer.setClearColor(0x070806); renderer.outputColorSpace = THREE.LinearSRGBCo
 const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 200);
 const ISO = new THREE.Vector3(1, 1.12, 1).normalize(), camT = new THREE.Vector3(), camP = new THREE.Vector3();
 let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
-const SK = 'unquiet-v1'; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
+// three save slots; the slot in use is remembered, and switching reloads the page
+const SLOT_KEY = 'unquiet-slot', slotKey = i => i ? `unquiet-v1-s${i}` : 'unquiet-v1';
+let slot = 0; try { slot = Math.max(0, Math.min(2, +localStorage.getItem(SLOT_KEY) || 0)); } catch (e) { }
+const SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
 save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }, save || {});
 save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
 if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
-const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], layer: ['f'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3], spark: [1, 6], layer: [5], use: [0], map: [8] } });
+const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], layer: ['f'], call: ['c'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3], spark: [1, 6], layer: [5], call: [12, 11], use: [0], map: [8] } });
 { const d = DEF_BINDS(), b = save.opts.binds; if (b && b.pad && !b.pad.layer && Array.isArray(b.pad.noise) && b.pad.noise.includes(5) && b.pad.noise.length > 1) b.pad.noise = b.pad.noise.filter(x => x !== 5); if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
-const store = () => { try { localStorage.setItem(SK, JSON.stringify(save)); } catch (e) { } };
+const store = () => { if (wiping) return; try { localStorage.setItem(SK, JSON.stringify(save)); } catch (e) { } };
 const O = save.opts; pad.strength = O.rumV; pad.dz = O.dz; const qCap = () => Math.min(devicePixelRatio || 1, [1, 1.5, 2][O.q]);
 let dprCap = qCap();
 const addShake = v => { shake = Math.max(shake, v * O.shk); };
@@ -72,7 +75,7 @@ const basic = (color, opacity, add) => new THREE.MeshBasicMaterial({ color, tran
   for (const x of [-DOORX, DOORX]) { mesh(attrs(new THREE.BoxGeometry(2.3, .16, .3), 9), wallMat, x, 2.42, -HN + .05); mesh(attrs(new THREE.BoxGeometry(.5, .5, .2), 9), wallMat, x, 2.75, -HN + .07).rotation.z = Math.PI / 4; }
 }
 // Halcyon rises behind the walls: pale houses and Cantor towers, a lamp in a window now and then,
-// and far off the old signal tower where Saltwire play, its light blinking teal
+// and far off the old signal tower where the Static keep a lamp, blinking teal
 const cityMats = [[.5, .49, .46], [.42, .41, .4], [.34, .34, .35]].map(t => surfMat(envU(), t)), roofMat = surfMat(envU(), [.2, .17, .3]);
 const skyline = new THREE.Group(); scene.add(skyline);
 {
@@ -99,9 +102,10 @@ const skyline = new THREE.Group(); scene.add(skyline);
 // two doors in the north wall; each promises what waits beyond it
 const REWARD = {
   gift: { label: 'GIFT', col: '#3fd6c8', path: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z' },
-  tones: { label: 'TONES', col: '#e6e0c8', path: 'M2 12h3l2.5-7 4.5 14 3.5-10 2 3H22' },
+  tones: { label: 'EMBERS', col: '#e6e0c8', path: 'M2 12h3l2.5-7 4.5 14 3.5-10 2 3H22' },
   mend: { label: 'MEND', col: '#ff9a7a', path: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z' },
   scrap: { label: 'SCRAP', col: '#ffb347', path: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1' },
+  meet: { label: 'A FRIEND', col: '#c9a8ff', path: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
   gate: { label: 'THE GATE', col: '#a24cff', path: 'M5 21V9a7 7 0 0 1 14 0v12M9 21v-8M12 21v-9M15 21v-8' }
 };
 const iconTex = {};
@@ -126,7 +130,7 @@ const CAMPW = buildCamp({ surfMat, envU, attrs, basic }, CAMP); scene.add(CAMPW.
 let fx = []; // short-lived effects: {o, t, max, upd(o, u)}
 function addFx(o, max, upd) { scene.add(o); fx.push({ o, t: 0, max, upd }); upd(o, 0); }
 function fxFrame(dt) { for (const f of fx) { f.t += dt; f.upd(f.o, Math.min(1, f.t / f.max)); } fx = fx.filter(f => { if (f.t >= f.max) { scene.remove(f.o); return false; } return true; }); }
-// the swing: a crescent of light along the Rattle's path, tilted one way, then the other
+// the swing: a crescent of torchlight along the strike's path, tilted one way, then the other
 const arcGeo = [new THREE.RingGeometry(.75, 1.7, 28, 1, -Math.PI / 2 - 1.15, 2.3), new THREE.RingGeometry(.7, 2.05, 36, 1, -Math.PI / 2 - 1.55, 3.1)];
 function arcFx(x, z, yaw, n) {
   const big = n === 2, g = new THREE.Group(), tilt = new THREE.Group(), m = new THREE.Mesh(arcGeo[big ? 1 : 0], basic(big ? 0xe6e0c8 : 0x3fd6c8, .8, true));
@@ -171,7 +175,7 @@ function react(e, dt) {
   const g = e.a.group; if (!g) return; g.rotation.order = 'ZXY';
   e.hitT = Math.max(0, (e.hitT || 0) - dt); const k = e.hitT / .24, heavy = e.t === 'b' || e.t === 'k', lean = k * k * (heavy ? .16 : .45) * (e.hitBig ? 1.5 : 1);
   g.rotation.x = Math.cos(e.hitA || 0) * lean; g.rotation.z = -Math.sin(e.hitA || 0) * lean;
-  const sq = Math.sin(k * Math.PI) * (heavy ? .07 : .15); g.scale.set(1 + sq, 1 - sq, 1 + sq);
+  const sq = Math.sin(k * Math.PI) * (heavy ? .07 : .15), sc = e.sc || 1; g.scale.set((1 + sq) * sc, (1 - sq) * sc, (1 + sq) * sc);
 }
 const ringGeo = new THREE.RingGeometry(.955, 1, 64), discGeo = new THREE.CircleGeometry(1, 40), orbGeo = new THREE.SphereGeometry(.13, 10, 8), haloGeo = new THREE.SphereGeometry(.26, 10, 8);
 function flat(geo, mat, x, z, r) { const m = mesh(geo, mat, x, .03, z, scene, 1); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r); return m; }
@@ -186,9 +190,9 @@ function burst(x, y, z, n, col, sp = 3, up = 3, life = .6) {
   for (let i = 0; i < n && parts.length < PMAX; i++) { const a = Math.random() * 6.28, s = rnd(.3, 1) * sp; parts.push({ x, y, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rnd(.2, 1) * up, t: life * rnd(.6, 1), c: col }); }
 }
 
-/* ---------- sound: Saltwire's songs through a mix that follows the game ---------- */
+/* ---------- sound: the soundtrack through a mix that follows the game ---------- */
 const LAYERS = {
-  encore: { n: 'Encore', layer: 'echo', d: 'Your two echoes step out of your past and repeat every strike you make, from where they stand. 8 seconds.', cd: 14, cost: 0 },
+  encore: { n: 'Two Echoes', layer: 'echo', d: 'Your two echoes step out of your past and repeat every strike you make, from where they stand. 8 seconds.', cd: 14, cost: 0 },
   slip: { n: 'Slip', layer: 'identity', d: 'Ode drops the coat, and the name with it. For 3 seconds nothing can find or touch you, you move faster, and your next strike hits three times as hard.', cd: 11, cost: 50 },
   shade: { n: 'Shadow Walk', layer: 'shadow', d: 'Sink into your own shadow and move under the floor, untouchable, for 2 seconds. Rising knocks back and hurts everything near you.', cd: 10, cost: 80 },
   glaze: { n: 'Glaze Turn', layer: 'control', d: "Turn the Cantors' own control on the Stilled. Everything near you is seized for 3 seconds and takes 50% more damage. It glazes your hands a little: 6 HP.", cd: 13, req: () => save.wins >= 1, how: "Break Orsolo's gate" }
@@ -233,6 +237,8 @@ const BUILT = {};
 const ED = {
   f: { name: 'Stilled', hp: 34, spd: 2.2, r: .38, dmg: 10, ember: 1 },
   v: { name: 'Lantern Moth', hp: 22, spd: 2.7, r: .35, dmg: 8, ember: 2 },
+  g: { name: 'Glazer', hp: 30, spd: 1.9, r: .38, dmg: 8, ember: 2 },
+  r: { name: 'Penitent', hp: 20, spd: 3.5, r: .34, dmg: 9, ember: 1 },
   b: { name: 'Bellwarden', hp: 100, spd: 1.5, r: .55, dmg: 18, ember: 4 },
   k: { name: 'Cantor Orsolo', hp: 760, spd: 2, r: .6, dmg: 14, ember: 60 }
 };
@@ -289,25 +295,44 @@ const ICON = {
   'Lamp Oil': '<path d="M12 3c3 5 5 7 5 10a5 5 0 0 1-10 0c0-3 2-5 5-10z"/><path d="M12 17a2 2 0 0 1-2-2"/>',
   'Salt Boots': '<path d="M7 3v10l-3 4v3h15v-2l-6-2-2-3V3z"/><path d="M4 20h15"/>',
   'Static Step': '<path d="M3 12h7"/><path d="M3 7h4"/><path d="M3 17h4"/><path d="M13 4l-2 8h5l-3 8"/>',
-  'Loud Heart': '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M2 12h4M18 12h4"/>',
+  'Steady Flame': '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M2 12h4M18 12h4"/>',
   'Patched Coat': '<path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/><path d="M10 13h4v4h-4z"/>',
-  'Overdrive': '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l5-7"/><circle cx="12" cy="18" r="1.4"/>',
+  'Bright Wick': '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l5-7"/><circle cx="12" cy="18" r="1.4"/>',
   'Echo Thief': '<circle cx="9" cy="8" r="3"/><path d="M4 20c0-4 2-7 5-7s5 3 5 7"/><path d="M16 5a3 3 0 0 1 0 6M18 13c2 1 3 4 3 7" stroke-dasharray="2 2"/>',
   'Live Coil': '<path d="M5 19l4-4"/><circle cx="13" cy="11" r="5"/><circle cx="13" cy="11" r="2"/><path d="M17 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
-  'Campfire Song': '<path d="M12 3c2 4 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/><path d="M5 21l14-3M5 18l14 3"/>'
+  'Calder\'s Fire': '<path d="M12 3c2 4 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/><path d="M5 21l14-3M5 18l14 3"/>'
 };
-const KIND = { 'Live Coil': 'spark', 'Signal Wire': 'body', 'Lamp Oil': 'strike', 'Salt Boots': 'move', 'Static Step': 'dash', 'Loud Heart': 'noise', 'Patched Coat': 'body', 'Overdrive': 'strike', 'Echo Thief': 'echo', 'Campfire Song': 'heal' };
+const KIND = { 'Live Coil': 'spark', 'Signal Wire': 'body', 'Lamp Oil': 'strike', 'Salt Boots': 'move', 'Static Step': 'dash', 'Steady Flame': 'flare', 'Patched Coat': 'body', 'Bright Wick': 'strike', 'Echo Thief': 'echo', 'Calder\'s Fire': 'mend', Kindling: 'fire', Brand: 'fire', 'Wide Flare': 'flare', 'Mirror Plate': 'deflect', 'Arc Coil': 'spark', 'Courier\'s Pace': 'dash', 'Second Wind': 'body', 'Light Fingers': 'embers', 'Salt Skin': 'body', 'Antler Rush': 'dash', 'Frost Antler': 'strike', Wingbeat: 'vesper', 'Long Flight': 'vesper', 'Ash Breath': 'vesper', 'Ember Heart': 'vesper' };
+const GICON = { calder: ICON['Lamp Oil'], pell: ICON['Signal Wire'], sable: ICON['Static Step'], kesh: '<path d="M8 21v-6l-3-5M16 21v-6l3-5M5 10l-2-4M5 10l3-5M19 10l2-4M19 10l-3-5"/><circle cx="12" cy="14" r="4"/>', vesper: '<path d="M3 14c4-6 7-6 9-2 2-4 5-4 9 2-4-1-6 0-9 5-3-5-5-6-9-5z"/>' };
+const icon = n => ICON[n] || (BOONS.find(b => b.n === n) ? GICON[BOONS.find(b => b.n === n).g] : '');
+// gifts: each comes from one of the people at the camp. A bright one is half again as strong
+const GIVERS = { calder: ['Calder', '#3fd6c8'], pell: ['Pell', '#ffb347'], sable: ['Sable', '#c9a8ff'], kesh: ['Kesh', '#e6e0c8'], vesper: ['Vesper', '#9ffcf2'] };
 const BOONS = [
-  { n: 'Signal Wire', d: '+25 max HP and heal 25. Wrap it tight. It hums when you\'re close.', f: () => { pl.maxhp += 25; pl.hp = Math.min(pl.maxhp, pl.hp + 25); } },
-  { n: 'Lamp Oil', d: '+25% damage.', f: () => pl.dmg *= 1.25 },
-  { n: 'Salt Boots', d: '+15% movement speed.', f: () => pl.spd *= 1.15 },
-  { n: 'Static Step', d: '+1 dash charge.', f: () => { pl.dashMax++; pl.dashCh++; } },
-  { n: 'Loud Heart', d: 'Noise recharges 30% faster.', f: () => pl.flareMax *= .7 },
-  { n: 'Patched Coat', d: 'Take 15% less damage.', f: () => pl.dr = 1 - (1 - pl.dr) * .85 },
-  { n: 'Overdrive', d: '+20% chance to land a double-damage strike.', f: () => pl.crit += .2 },
-  { n: 'Echo Thief', d: 'Heal 3 HP each time an enemy falls silent.', f: () => pl.leech += 3 },
-  { n: 'Live Coil', d: '+1 Sparkwire charge, and it crackles 40% harder.', f: () => { pl.spMax++; pl.spCh++; pl.spDmg *= 1.4; } },
-  { n: 'Campfire Song', d: 'Heal to full. The porcelain cracks off your hands.', f: () => pl.hp = pl.maxhp },
+  { n: 'Lamp Oil', g: 'calder', d: '+25% damage.', f: m => pl.dmg *= 1 + .25 * m },
+  { n: 'Steady Flame', g: 'calder', d: 'Flare recharges 30% faster.', f: m => pl.flareMax *= 1 - .3 * Math.min(m, 1.5) * .9 },
+  { n: 'Bright Wick', g: 'calder', d: '+20% chance to land a double-damage strike.', f: m => pl.crit += .2 * m },
+  { n: 'Calder\'s Fire', g: 'calder', d: 'Heal to full. The porcelain cracks off your hands.', f: () => pl.hp = pl.maxhp },
+  { n: 'Kindling', g: 'calder', d: 'Strikes set the Stilled burning: 4 damage a second for 3 seconds.', f: m => pl.kindle += 4 * m },
+  { n: 'Brand', g: 'calder', d: 'Finishers and dash strikes leave teal fire on the ground.', f: m => pl.brand += m },
+  { n: 'Wide Flare', g: 'calder', d: 'Flare and Blaze reach 30% further.', f: m => pl.flareR *= 1 + .3 * m },
+  { n: 'Signal Wire', g: 'pell', d: '+25 max HP and heal 25.', f: m => { pl.maxhp += Math.round(25 * m); pl.hp = Math.min(pl.maxhp, pl.hp + Math.round(25 * m)); } },
+  { n: 'Patched Coat', g: 'pell', d: 'Take 15% less damage.', f: m => pl.dr = 1 - (1 - pl.dr) * (1 - .15 * m) },
+  { n: 'Live Coil', g: 'pell', d: '+1 Sparkwire charge, and it crackles 40% harder.', f: m => { pl.spMax++; pl.spCh++; pl.spDmg *= 1 + .4 * m; } },
+  { n: 'Mirror Plate', g: 'pell', d: 'Shots you turn back hit 150% harder.', f: m => pl.ward *= 1 + 1.5 * m },
+  { n: 'Arc Coil', g: 'pell', d: 'Striking a stunned or seized foe arcs 8 damage to two more.', f: m => pl.arc += 8 * m },
+  { n: 'Static Step', g: 'sable', d: '+1 dash charge.', f: () => { pl.dashMax++; pl.dashCh++; } },
+  { n: 'Courier\'s Pace', g: 'sable', d: 'Dashes recharge 35% faster.', f: m => pl.dashCdMax *= 1 - .35 * Math.min(m, 1.4) * .9 },
+  { n: 'Echo Thief', g: 'sable', d: 'Heal 3 HP each time an enemy falls silent.', f: m => pl.leech += Math.round(3 * m) },
+  { n: 'Second Wind', g: 'sable', d: 'The first time you drop below 30% HP, heal 35.', f: m => pl.wind += Math.round(35 * m) },
+  { n: 'Light Fingers', g: 'sable', d: '+50% embers from the fallen and from doors.', f: m => pl.emb *= 1 + .5 * m },
+  { n: 'Salt Boots', g: 'kesh', d: '+15% movement speed.', f: m => pl.spd *= 1 + .15 * m },
+  { n: 'Salt Skin', g: 'kesh', d: 'The first blow in every room glances off.', f: () => { pl.skin = true; pl.skinUp = true; } },
+  { n: 'Antler Rush', g: 'kesh', d: 'Dash strikes hit 60% harder, and dashing through a foe hurts it.', f: m => { pl.lungeM *= 1 + .6 * m; pl.dashHit += 6 * m; } },
+  { n: 'Frost Antler', g: 'kesh', d: 'Finishers chill: foes they hit are slowed for 2 seconds.', f: () => pl.chill = true },
+  { n: 'Wingbeat', g: 'vesper', d: 'Vesper\'s gauge fills 40% faster.', f: m => pl.vgain *= 1 + .4 * m },
+  { n: 'Long Flight', g: 'vesper', d: 'Vesper stays 50% longer.', f: m => pl.vdur *= 1 + .5 * m },
+  { n: 'Ash Breath', g: 'vesper', d: 'Vesper\'s fire hits 25% harder and leaves the ground burning.', f: m => { pl.vburn = true; pl.vdmg *= 1 + .25 * m; } },
+  { n: 'Ember Heart', g: 'vesper', d: 'Start every room with Vesper\'s gauge a third full.', f: m => pl.vstart = Math.min(.9, pl.vstart + .33 * m) }
 ];
 const spec = () => ROUTE[run.room] || {}, dist0 = () => spec().boss ? GATE : DIST[spec().d], dname = () => dist0().name;
 
@@ -321,15 +346,18 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     $('load').classList.add('hidden'); showTitle(); requestAnimationFrame(frame);
     await build('stilled', STILLED, .55); await build('warden', BELLWARDEN, .7); await build('orsolo', CAST[3], .85); await build('static', CAST[5], 1);
     const bd = spawnActor('static'); pell = bd; bd.x = CAMP.x + HUB.pell[0]; bd.z = CAMP.z + HUB.pell[1]; bd.yaw = bd.baseYaw = HUB.pell[2]; camp.push(bd);
+    keshC = keshMesh(); keshC.hx = CAMP.x + HUB.kesh[0]; keshC.hz = CAMP.z + HUB.kesh[1]; keshC.x = keshC.hx; keshC.z = keshC.hz; keshC.g.position.set(keshC.x, 0, keshC.z); scene.add(keshC.g);
+    vesPerch = vesperMesh(1.5); scene.add(vesPerch.g); vesPerch.g.visible = !!save.vesperSeen;
+    await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get vesper() { return vesper; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
 let ready = false;
-const SCREENS = ['title', 'hub', 'boon', 'dead', 'win', 'pause', 'settings', 'credits', 'howto', 'tracks', 'bench', 'map', 'controls', 'projects', 'gear', 'tapes', 'shelf'];
-const BACKS = { settings: 'oBack', credits: 'cBack', howto: 'hBack', tracks: 'sBack', pause: 'pRes', map: 'mBack', bench: 'bBack', controls: 'ctBack', projects: 'pjBack', gear: 'gBack', tapes: 'tBack', shelf: 'shBack' };
+const SCREENS = ['saves', 'title', 'hub', 'boon', 'dead', 'win', 'pause', 'settings', 'credits', 'howto', 'tracks', 'bench', 'map', 'controls', 'projects', 'gear', 'tapes', 'shelf'];
+const BACKS = { saves: 'svBack', settings: 'oBack', credits: 'cBack', howto: 'hBack', tracks: 'sBack', pause: 'pRes', map: 'mBack', bench: 'bBack', controls: 'ctBack', projects: 'pjBack', gear: 'gBack', tapes: 'tBack', shelf: 'shBack' };
 function curScreen() { for (const k of SCREENS) if (!$(k).classList.contains('hidden')) return k; return null; }
 function show(id) {
   for (const k of SCREENS) $(k).classList.toggle('hidden', k !== id);
@@ -345,12 +373,29 @@ function showTitle() {
   $('tFoot').textContent = save.runs ? `${save.runs} escapes tried · ${save.wins} gates broken · ${VERSION}` : `${VERSION} · chapter one: the north gate`;
 }
 $('tPlay').onclick = () => { unlock(); S.ui('ok'); showHub(); };
+$('tSaves').onclick = () => { back = 'title'; show('saves'); renderSaves(); S.ui('ok'); };
+$('svBack').onclick = () => { S.ui('back'); show('title'); };
+function renderSaves(msg) {
+  $('svLine').textContent = msg || `You are playing in slot ${slot + 1}. Loading another slot restarts the page.`;
+  $('svList').innerHTML = [0, 1, 2].map(i => {
+    let d = null; try { d = JSON.parse(localStorage.getItem(slotKey(i))); } catch (e) { }
+    const sum = d ? `${d.runs || 0} runs · ${d.wins || 0} gates broken · ${d.embers || 0} embers · ${(d.pages || []).length} letters` : 'Empty. A fresh start.';
+    return `<div class="up${i === slot ? ' eq' : ''}"><h4>Slot ${i + 1}${i === slot ? ' · in use' : ''}</h4><small>${sum}</small><button data-s="l:${i}" class="${i === slot ? 'no' : ''}">${i === slot ? 'Playing' : d ? 'Load' : 'Start here'}</button>${d ? `<button data-s="d:${i}" class="del">Delete</button>` : ''}</div>`;
+  }).join('');
+  $('svList').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    const [t, i] = b.dataset.s.split(':'), n = +i;
+    if (t === 'l') { if (n === slot) { S.ui('no'); return; } try { localStorage.setItem(SLOT_KEY, n); } catch (e) { } wiping = true; location.reload(); return; }
+    if (!confirm(`Delete slot ${n + 1}? Everything in it is gone for good.`)) return;
+    try { localStorage.removeItem(slotKey(n)); } catch (e) { } S.ui('back');
+    if (n === slot) { wiping = true; location.reload(); return; } renderSaves(`Slot ${n + 1} deleted.`);
+  });
+}
 $('tSet').onclick = () => openSettings('title'); $('tCred').onclick = () => { back = 'title'; show('credits'); };
 $('cBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('tHow').onclick = () => { back = 'title'; show('howto'); renderHowto(); }; $('tCtl').onclick = () => openControls('title'); $('hBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('tTracks').onclick = () => openTracks('title'); $('hubTracks').onclick = () => openTracks('hub'); $('sBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('hubSet').onclick = () => openSettings('hub'); $('hubMap').onclick = () => openMap('hub');
-// the soundtrack: Saltwire's three songs, playable from the title and from the radio at camp
+// the soundtrack, playable from the title and from the radio at camp
 function openTracks(from) { back = from; show('tracks'); renderTracks(); }
 function renderTracks() {
   const on = audioOn ? A.music.current() : null, foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
@@ -359,15 +404,18 @@ function renderTracks() {
   $('trackList').querySelectorAll('.trk').forEach(b => { b.onclick = () => { unlock(); S.ui('ok'); radio = on === b.dataset.k ? 'off' : b.dataset.k; setTimeout(renderTracks, 150); }; if (b.dataset.k === foc) b.focus(); });
 }
 
-/* the camp: walk around, talk, spend tones, read the map, and go back in through the salt arch */
-let calder = null, pell = null, near = null, talk = null, marks = {};
+/* the camp: walk around, talk, spend embers, read the map, and go back in through the salt arch */
+let calder = null, pell = null, sable = null, keshC = null, vesPerch = null, near = null, talk = null, marks = {};
 const cost = lv => 20 + lv * 20;
 const UPG = [
   { k: 'hpLv', n: 'Spool of Wire', d: '+15 max HP each run', max: 8, say: "There. Wound it twice. It'll hold a little longer." },
   { k: 'dmgLv', n: 'Lamp Oil', d: '+12% strike damage each run', max: 8, say: "Fresh oil. It'll burn louder when you swing." },
-  { k: 'forkLv', n: 'Tuning Fork', d: 'Noise recharges 8% faster each run', max: 5, say: 'Hear that? A perfect A. Your noise will come back quicker.' }
+  { k: 'dashLv', who: 'sable', n: 'Courier\'s Soles', d: 'Dashes recharge 6% faster each run', max: 5, say: 'Drain-runner soles. Quiet, and quick. Nobody hears me coming. Nobody hears you.' },
+  { k: 'embLv', who: 'sable', n: 'Deep Pockets', d: '+8% embers from every fallen foe and door', max: 5, say: 'More pockets. A courier never comes home with less than they went in with.' },
+  { k: 'vesLv', who: 'sable', n: 'Salt for Vesper', d: 'Vesper\'s gauge fills 8% faster each run', max: 5, say: "I leave salt licks out on the flats. Vesper knows my scent now. It'll come quicker for you." },
+  { k: 'forkLv', n: 'Mirror Glass', d: 'Flare recharges 8% faster each run', max: 5, say: 'A sliver of mirror behind your flame. It throws the light further, and it comes back quicker.' }
 ];
-const tctx = () => ({ runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
+const tctx = () => ({ furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; pa.slots = [];
@@ -380,17 +428,20 @@ function showHub() {
 function hubStats() {
   $('hubEmb').textContent = save.embers; $('hubScrap').textContent = save.scrap; $('hubRuns').textContent = save.runs; $('hubWins').textContent = save.wins;
   if (save.seen.includes('c_tapes5') && !save.tapes.includes('t6')) { save.tapes.push('t6'); store(); }
-  marks = { calder: hasNew('calder', tctx(), save.seen), pell: hasNew('pell', tctx(), save.seen) };
+  marks = { calder: hasNew('calder', tctx(), save.seen), pell: hasNew('pell', tctx(), save.seen), sable: !!sable && hasNew('sable', tctx(), save.seen), kesh: hasNew('kesh', tctx(), save.seen) };
 }
 function hubNear() {
   let best = null, bd = 1e9;
-  for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
+  for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.id === 'sable' && !sable || o.id === 'vesper' && !save.vesperSeen || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
   return best;
 }
 function interact() {
   if (state !== 'hub' || talk || curScreen() !== 'hub' || !near) return;
   const id = near.id;
   if (id === 'calder') startTalk('calder');
+  else if (id === 'sable') { if (hasNew('sable', tctx(), save.seen)) startTalk('sable', () => openBench(null, 'sable')); else { S.ui('ok'); openBench(null, 'sable'); } }
+  else if (id === 'kesh') startTalk('kesh', keshGift);
+  else if (id === 'vesper') startTalk('vesper');
   else if (id === 'pell') { if (hasNew('pell', tctx(), save.seen)) startTalk('pell', openBench); else { S.ui('ok'); openBench(); } }
   else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); lore('lo_tower'); openTracks('hub'); }
   else if (id === 'board') { S.ui('ok'); openProjects(); }
@@ -402,12 +453,12 @@ function interact() {
 }
 function enterHalcyon() { radio = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
 // dialogue: typed out, a line at a time
-const WHO = { CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7] };
+const WHO = { SABLE: ['Sable', 'the static · courier', '#c9a8ff', 1.15], KESH: ['Kesh', 'a creature of the salt', '#e6e0c8', 1.6], VESPER: ['Vesper', 'the dragon', '#9ffcf2', .6], CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7] };
 function startTalk(who, then) {
   const t = pickTalk(who, tctx(), save.seen); if (!t) { if (then) then(); return; }
   if (t.id && !save.seen.includes(t.id)) { save.seen.push(t.id); store(); }
   jUnlock(who); if (t.id === 'c_saltwire') jUnlock('saltwire');
-  talk = { who, lines: t.lines, i: -1, then, actor: who === 'calder' ? calder : who === 'pell' ? pell  : who === 'orsolo' ? boss && boss.a : null, s: '', n: 0 }; S.ui('ok'); nextLine(); hubStats();
+  talk = { who, lines: t.lines, i: -1, then, actor: who === 'calder' ? calder : who === 'pell' ? pell : who === 'sable' ? sable : who === 'orsolo' ? boss && boss.a : null, s: '', n: 0 }; S.ui('ok'); nextLine(); hubStats();
   if (state === 'play') { document.body.classList.add('cine'); joy = null; jx = jy = 0; mouse.down = false; for (const k in keys) keys[k] = 0; }
 }
 function nextLine() {
@@ -420,26 +471,33 @@ function nextLine() {
   $('dlg').classList.remove('hidden');
   const a = sp === 'ODE' ? pa : talk.actor; if (a && a.play && !a.busy() && (talk.i === 0 || sp === 'ODE')) a.play(sp === 'ODE' ? 'checkWrap' : 'point', { react: true, speed: .7 });
 }
+function keshGift() {
+  if (save.gear.includes('horns') || !save.seen.includes('k_antlers')) return;
+  save.gear.push('horns'); store(); jUnlock('w_horns'); stamp("Kesh's antlers"); S.reward('gift'); rum(200, .3, .6); burst(keshC.x, 1, keshC.z, 40, C_TEAL, 3, 3, .8);
+  showBanner('', "Kesh's antlers are in the gear case."); hubStats();
+}
 function skipTalk() { if (!talk) return; talk.i = talk.lines.length - 1; talk.n = talk.s.length; nextLine(); }
 $('dlg').onclick = () => nextLine();
 $('prompt').onclick = () => interact();
 // Pell's bench: upgrades that last between runs
-function openBench(line) { back = 'hub'; show('bench'); renderBench(line || pickTalk('pell', { ...tctx(), runs: -1 }, TALKALL).lines[0][1]); }
+let benchWho = 'pell';
+function openBench(line, who = 'pell') { benchWho = who; back = 'hub'; show('bench'); $('benchKick').textContent = who === 'sable' ? "sable's post" : "pell's workbench"; $('benchH').textContent = who === 'sable' ? 'Courier\'s goods' : 'Make something that lasts'; renderBench(line || (who === 'sable' ? 'Feet, pockets, and the dragon. That\'s what I trade in.' : pickTalk('pell', { ...tctx(), runs: -1 }, TALKALL).lines[0][1])); }
 const TALKALL = ['p_hi', 'p_rattle', 'p_porcelain', 'p_rich', 'p_maxed', 'p_scrap', 'p_rack', 'p_gear', 'p_spark']; // treat Pell's story lines as told, for a pool line
 function renderBench(line) {
   $('benchEmb').textContent = save.embers; if (line) $('benchLine').textContent = line;
   const foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : null;
   $('benchList').innerHTML = UPG.map((u, i) => {
-    const lv = save[u.k], c = cost(lv), mx = lv >= u.max, poor = save.embers < c;
+    if ((u.who || 'pell') !== benchWho) return '';
+    const lv = save[u.k] || 0, c = cost(lv), mx = lv >= u.max, poor = save.embers < c;
     return `<div class="up"><h4>${u.n}</h4><small>${u.d}</small><div class="pips">${Array.from({ length: u.max }, (_, j) => `<i class="${j < lv ? 'on' : ''}"></i>`).join('')}</div><button data-i="${i}" class="${mx || poor ? 'no' : ''}">${mx ? 'Mastered' : `Make it · ${c} ✦`}</button></div>`;
   }).join('');
   $('benchList').querySelectorAll('button').forEach(b => { b.onclick = () => buy(+b.dataset.i); if (b.dataset.i === foc) b.focus(); });
 }
 function buy(i) {
-  const u = UPG[i], lv = save[u.k];
+  const u = UPG[i], lv = save[u.k] || 0;
   if (lv >= u.max || save.embers < cost(lv)) { S.ui('no'); rum(80, .2, 0); return; }
-  save.embers -= cost(lv); save[u.k]++; store(); S.ui('buy'); rum(90, .1, .4); renderBench(u.say); hubStats();
-  if (pell && pell.play) pell.play('chop', { react: true, speed: 1.4 });
+  save.embers -= cost(lv); save[u.k] = lv + 1; store(); S.ui('buy'); rum(90, .1, .4); renderBench(u.say); hubStats();
+  const who = u.who === 'sable' ? sable : pell; if (who && who.play) who.play('chop', { react: true, speed: 1.4 });
 }
 $('bBack').onclick = () => { S.ui('back'); show('hub'); };
 // the Static's board: camp projects built with scrap. Each one changes the camp, and some change the runs
@@ -447,7 +505,7 @@ const PROJ = [
   { k: 'lights', n: 'More lights', d: 'String the rest of Pell\'s bulbs over the fire. The camp glows a little warmer.', cost: 2 },
   { k: 'garden', n: 'Salt garden', d: 'Grow glowing salt crystals along the path to the arch.', cost: 2 },
   { k: 'dummy', n: 'Practice dummy', d: 'A straw dummy in an old glaze. Practise your strikes at camp.', cost: 3 },
-  { k: 'stage', n: 'Saltwire\'s stage', d: 'A stage by the radio, out where Halcyon can see. Unlocks Everybody Hums on the radio.', cost: 4, pages: 2 },
+  { k: 'stage', n: 'The lamp platform', d: 'A platform by the radio where the Static light their signal lamps, out where Halcyon can see. Unlocks Everybody Hums on the radio.', cost: 4, pages: 2 },
   { k: 'rack', n: 'Pell\'s gift rack', d: 'Pell keeps a spare gift ready. Start every run with one.', cost: 6 }
 ];
 function openProjects() { back = 'hub'; show('projects'); renderProjects(); }
@@ -456,7 +514,7 @@ function renderProjects(line) {
   const foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : null;
   $('projList').innerHTML = PROJ.map((u, i) => {
     const done = save.proj[u.k], lock = u.pages && save.pages.length < u.pages, poor = save.scrap < u.cost;
-    return `<div class="up"><h4>${u.n}</h4><small>${u.d}</small>${lock ? `<span class="req">Needs ${u.pages} torn lyric sheets (${save.pages.length} found)</span>` : ''}<button data-i="${i}" class="${done || lock || poor ? 'no' : ''}">${done ? 'Built' : `Build it · ${u.cost} ⚙`}</button></div>`;
+    return `<div class="up"><h4>${u.n}</h4><small>${u.d}</small>${lock ? `<span class="req">Needs ${u.pages} letters (${save.pages.length} found)</span>` : ''}<button data-i="${i}" class="${done || lock || poor ? 'no' : ''}">${done ? 'Built' : `Build it · ${u.cost} ⚙`}</button></div>`;
   }).join('');
   $('projList').querySelectorAll('button').forEach(b => { b.onclick = () => buildProj(+b.dataset.i); if (b.dataset.i === foc) b.focus(); });
 }
@@ -471,17 +529,17 @@ const COAT_REQ = {
   rust: { ok: () => true, txt: '' },
   signal: { ok: () => save.wins >= 1, txt: () => "Break Orsolo's gate once" },
   night: { ok: () => save.scrap >= 3 || save.coats.includes('night'), cost: 3, txt: () => 'Costs 3 scrap' },
-  stage: { ok: () => !!save.proj.stage, txt: () => "Build Saltwire's stage" },
-  glaze: { ok: () => save.pages.length >= 6, txt: () => `Find 6 torn lyric sheets (${save.pages.length} found)` }
+  stage: { ok: () => !!save.proj.stage, txt: () => 'Build the lamp platform' },
+  glaze: { ok: () => save.pages.length >= 6, txt: () => `Find 6 letters (${save.pages.length} found)` }
 };
 // keepsakes: one at a time, earned by playing, each bends a run a little
 const CHARMS = {
   lighter: { n: "Calder's lighter", d: '+15 max HP.', got: () => save.runs >= 2, how: 'Go into Halcyon twice', f: () => { pl.maxhp += 15; } },
   spool: { n: "Pell's spare spool", d: '+1 Sparkwire coil.', got: () => save.hpLv + save.dmgLv + save.forkLv >= 3, how: "Buy 3 upgrades at Pell's bench", f: () => { pl.spMax++; pl.spCh++; } },
-  setlist: { n: 'Torn setlist', d: 'Noise recharges 20% faster.', got: () => save.pages.length >= 3, how: 'Find 3 torn lyric sheets', f: () => { pl.flareMax *= .8; } },
-  peg: { n: 'Glass tuning peg', d: 'Dash recharges 35% faster.', got: () => save.deaths >= 4, how: 'Fall in Halcyon 4 times', f: () => { pl.dashCdMax *= .65; } },
+  setlist: { n: 'A bundle of letters', d: 'Flare recharges 20% faster.', got: () => save.pages.length >= 3, how: 'Find 3 letters', f: () => { pl.flareMax *= .8; } },
+  peg: { n: 'A moth in a jar', d: 'Dash recharges 35% faster.', got: () => save.deaths >= 4, how: 'Fall in Halcyon 4 times', f: () => { pl.dashCdMax *= .65; } },
   clapper: { n: 'Bell clapper', d: '+30% damage to Bellwardens and Cantors.', got: () => save.furthest >= ROUTE.findIndex(r => r && r.d === 3), how: 'Reach the Bellyard', f: () => { pl.clap = true; } },
-  pick: { n: "Saltwire's pick", d: '+12% chance to land a double-damage strike.', got: () => save.wins >= 1, how: "Break Orsolo's gate", f: () => { pl.crit += .12; } }
+  pick: { n: 'A sliver of the gate', d: '+12% chance to land a double-damage strike.', got: () => save.wins >= 1, how: "Break Orsolo's gate", f: () => { pl.crit += .12; } }
 };
 const RESTRING = 2; // scrap per weapon level
 function openGear() { back = 'hub'; show('gear'); renderGear(); }
@@ -490,7 +548,7 @@ function renderGear(line) {
   const foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.g : null;
   $('gearW').innerHTML = Object.entries(WEAPONS).map(([k, W]) => {
     const own = save.gear.includes(k), on = weapon() === k, poor = save.embers < W.cost;
-    return `<div class="up${on ? ' eq' : ''}"><h4>${W.n}</h4><small>${W.s}</small><p class="wd">${W.d}</p><button data-g="w:${k}" class="${!own && poor ? 'no' : ''}">${on ? 'In hand' : own ? 'Take it' : `Unlock · ${W.cost} tones`}</button>${own ? (() => { const lv = save.wlv[k] || 0; return `<button data-g="u:${k}" class="${lv >= 3 || save.scrap < RESTRING ? 'no' : ''}">${lv >= 3 ? 'Fully restrung · +36%' : `Restring ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)} · ${RESTRING} ⚙`}</button>`; })() : ''}</div>`;
+    return `<div class="up${on ? ' eq' : ''}"><h4>${W.n}</h4><small>${W.s}</small><p class="wd">${W.d}</p><button data-g="w:${k}" class="${!own && (poor || W.gift) ? 'no' : ''}">${on ? 'In hand' : own ? 'Take it' : W.gift ? 'A gift from Kesh' : `Unlock · ${W.cost} embers`}</button>${own ? (() => { const lv = save.wlv[k] || 0; return `<button data-g="u:${k}" class="${lv >= 3 || save.scrap < RESTRING ? 'no' : ''}">${lv >= 3 ? 'Fully restrung · +36%' : `Restring ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)} · ${RESTRING} ⚙`}</button>`; })() : ''}</div>`;
   }).join('');
   $('gearL').innerHTML = Object.entries(LAYERS).map(([k, L]) => {
     const own = save.layers.includes(k), on = curLayer() === k, can = own || (L.req ? L.req() : save.embers >= L.cost);
@@ -524,9 +582,9 @@ function gearPick(id) {
   }
   if (t === 'w') {
     const W = WEAPONS[k];
-    if (!save.gear.includes(k)) { if (save.embers < W.cost) { S.ui('no'); rum(80, .2, 0); return; } save.embers -= W.cost; save.gear.push(k); S.ui('buy'); rum(120, .2, .5); }
+    if (!save.gear.includes(k)) { if (W.gift || save.embers < W.cost) { S.ui('no'); rum(80, .2, 0); return; } save.embers -= W.cost; save.gear.push(k); S.ui('buy'); rum(120, .2, .5); }
     else S.ui('ok');
-    save.weapon = k; store(); pa.setWeapon(k); jUnlock('w_' + k); hubStats(); renderGear(`${W.n}. ${k === 'mic' ? 'Keep them at arm\'s length, then spin.' : k === 'cym' ? 'Stay close, and keep the noise coming.' : k === 'bass' ? 'Heavy. Make every swing count.' : 'The old Rattle. Three swings and a slam.'}`);
+    save.weapon = k; store(); pa.setWeapon(k); jUnlock('w_' + k); hubStats(); renderGear(`${W.n}. ${k === 'mic' ? 'Keep them at arm\'s length, then spin.' : k === 'cym' ? 'Stay close, and keep raking.' : k === 'bass' ? 'Heavy. Make every swing count.' : k === 'horns' ? 'Kesh\'s antlers. The Cantors feel these.' : 'The Torch. Three swings and a slam.'}`);
     return;
   }
   const rq = COAT_REQ[k];
@@ -567,7 +625,7 @@ function renderShelf() {
 }
 $('shBack').onclick = () => { S.ui('back'); show('hub'); };
 function campProj() { const P = CAMPW.proj; for (const k of ['lights', 'garden', 'dummy', 'stage', 'rack']) P[k].visible = !!save.proj[k]; if (P.lost) LOST.forEach((L, i) => { if (P.lost[i]) P.lost[i].visible = save.lost.includes(L.id); }); if (P.deckLed) P.deckLed.visible = save.tapes.length > 0; }
-// the practice dummy: strike it at camp to feel the Rattle land
+// the practice dummy: strike it at camp to feel a weapon land
 const dummy = { hitT: 0, hitA: 0, n: 0, cd: 0 };
 function campStrike() {
   if (!save.proj.dummy || dummy.cd > 0 || talk || curScreen() !== 'hub') return; const D = CAMPW.proj.dummyG.position;
@@ -644,14 +702,14 @@ function renderSettings() {
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); S.ui('move'); renderSettings(); }; });
 }
 $('oBack').onclick = () => { S.ui('back'); show(back); };
-$('oReset').onclick = () => { if (confirm('Erase all tones, upgrades and records?')) { Object.assign(save, { embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
+$('oReset').onclick = () => { if (confirm('Erase all embers, upgrades and records in this save?')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
 // pause
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
   if (v && run) {
     const m = Math.floor((time - run.t0) / 60), sec = Math.floor((time - run.t0) % 60);
     $('pInfo').innerHTML = `<div><span>Where</span><b>${dname()}</b></div><div><span>Room</span><b>${run.room} / ${ROOMS}</b></div><div><span>Time</span><b>${m}:${String(sec).padStart(2, '0')}</b></div>`
-      + `<div class="gifts">${run.boons.length ? run.boons.map(n => `<span title="${n}"><svg viewBox="0 0 24 24">${ICON[n] || ''}</svg>${n}</span>`).join('') : '<em>No gifts yet</em>'}</div>`;
+      + `<div class="gifts">${run.boons.length ? run.boons.map(n => `<span title="${n}"><svg viewBox="0 0 24 24">${icon(n)}</svg>${n}</span>`).join('') : '<em>No gifts yet</em>'}</div>`;
   }
   if (v !== paused) S.pause(v);
   paused = v; show(v ? 'pause' : null); if (v) { joy = null; jx = jy = 0; mouse.down = false; for (const k in keys) keys[k] = 0; }
@@ -665,18 +723,19 @@ addEventListener('blur', () => { if (state === 'play' && !paused && !curScreen()
 function newRun() {
   run = { room: 0, kills: 0, embers: 0 };
   pl = { r: .34, maxhp: 100 + save.hpLv * 15, hp: 0, dmg: 12 * (1 + save.dmgLv * .12), spd: 4.3, face: Math.PI * 1.25,
-    dashCh: 1, dashMax: 1, dashCd: 0, dashCdMax: .6, inv: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, swing: 0, buf: 0,
-    flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, nch: null, nchSrc: null, obCd: 0, nextCrit: 0, critNow: false, move: 'slash', lyCd: 0, lyMax: 1, encore: 0, slip: 0, shade: 0, glazeT: 0, spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0 };
+    dashCh: 2, dashMax: 2, dashCd: 0, dashCdMax: .6 * (1 - .06 * (save.dashLv || 0)), inv: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, swing: 0, buf: 0,
+    flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, nch: null, nchSrc: null, obCd: 0, nextCrit: 0, critNow: false, move: 'slash', lyCd: 0, lyMax: 1, encore: 0, slip: 0, shade: 0, glazeT: 0, spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0,
+    ward: 1, kindle: 0, brand: 0, flareR: 1, arc: 0, wind: 0, emb: 1 + .08 * (save.embLv || 0), skin: false, skinUp: false, lungeM: 1, dashHit: 0, chill: false, vg: 0, vgain: 1, vdur: 10, vdmg: 1, vburn: false, vstart: 0, pull: null, glz: 0, comet: 0, lastDash: -9 };
   pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
   enterRoom(1); if (save.runs > 0) { hint('spark'); hint('layer'); } if (save.runs > 1) hint('fullvol');
   if (CHARMS[save.charm] && CHARMS[save.charm].got()) { CHARMS[save.charm].f(); pl.hp = pl.maxhp; }
-  if (save.proj.rack) { const b = BOONS.filter(x => x.n !== 'Campfire Song')[ri(BOONS.length - 1)]; b.f(); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
+  if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Ember Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
   ents.forEach(e => { dropTm(e); removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
-  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
+  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearMeet(); if (pl) { pl.pull = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
@@ -690,6 +749,7 @@ function enterRoom(k, reward) {
   room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.boss ? { lay: 'gate' } : sp);
   roomG = room.g; scene.add(roomG);
   if (!sp.boss) { jUnlock('d' + sp.d); maybePage(sp.d); maybeTape(sp.d); lore('lo_d' + sp.d); } else lore('lo_gate');
+  if (pl) { pl.skinUp = pl.skin; pl.vg = Math.max(pl.vg, pl.vstart); } run.pullT = 7;
   if (k === 2) lore('lo_hum'); if (k === 3) lore('lo_tags'); if (save.runs > 0) lore('lo_echo'); if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
   for (const d of DOORS) { d.reward = null; d.icon.visible = false; }
   if (!sp.boss) {
@@ -705,7 +765,7 @@ function enterRoom(k, reward) {
   run.log.push({ room: k, where: D.name, reward: run.reward, t: 0, dmg: 0 });
 }
 // after a room is cleared: pay out what its door promised, then offer the next two doors
-/* ---------- pickups: what the room leaves behind, tones from the fallen, torn lyric sheets ---------- */
+/* ---------- pickups: what the room leaves behind, embers from the fallen, letters ---------- */
 let picks = [], orbs = [];
 const pickGlow = new THREE.CircleGeometry(1, 32), beamGeo = new THREE.CylinderGeometry(.35, .5, 4, 16, 1, true);
 function freeSpot(x0, z0, r = .9) { for (let k = 0; k < 60; k++) { const a = k * 2.4, d = k * .12, x = clamp(x0 + Math.cos(a) * d, -HN + 1, HN - 1), z = clamp(z0 + Math.sin(a) * d, -HN + 1, HN - 2); if (clearAt(room, x, z, r)) return [x, z]; } return [x0, z0]; }
@@ -728,12 +788,12 @@ function pickFrame(dt) {
     if (state === 'play' && !paused && !talk && p.t > .4 && Math.hypot(pa.x - p.x, pa.z - p.z) < p.r) { p.done = true; scene.remove(p.g); burst(p.x, 1, p.z, 20, C_YEL, 2.5, 3, .6); p.on(); }
   }
   picks = picks.filter(p => !p.done);
-  // tones from the fallen: they pop out, then fly to Ode
+  // embers from the fallen: they pop out, then fly to Ode
   for (const o of orbs) {
     o.t += dt; const m = o.m;
     if (o.t < .45) { o.vy -= 9 * dt; m.position.x += o.vx * dt; m.position.y = Math.max(.25, m.position.y + o.vy * dt); m.position.z += o.vz * dt; }
     else { const dx = pa.x - m.position.x, dy = 1 - m.position.y, dz = pa.z - m.position.z, d = Math.hypot(dx, dy, dz), sp = 4 + (o.t - .45) * 22;
-      if (d < .35 || o.t > 3) { o.done = true; scene.remove(m); run.embers += 1; S.orb(orbN++); } else { m.position.x += dx / d * sp * dt; m.position.y += dy / d * sp * dt; m.position.z += dz / d * sp * dt; } }
+      if (d < .35 || o.t > 3) { o.done = true; scene.remove(m); run.embers += 1 + (Math.random() < pl.emb - 1 ? 1 : 0); S.orb(orbN++); } else { m.position.x += dx / d * sp * dt; m.position.y += dy / d * sp * dt; m.position.z += dz / d * sp * dt; } }
   }
   orbs = orbs.filter(o => !o.done);
 }
@@ -744,9 +804,10 @@ function clearPicks() { for (const p of picks) scene.remove(p.g); picks = []; fo
 // the room's reward waits in the middle of the room: walk into it to take it. The doors open after
 function dropReward() {
   const [x, z] = freeSpot(0, 0), r = run.reward;
+  if (r === 'meet') { spawnMeet(x, z); hint('meet'); return; }
   spawnPick(r, x, z, { on: () => { payReward(); } }); showBanner('', 'The Static left something. Take it.'); hint('reward');
 }
-// a torn lyric sheet: Saltwire's words, hidden by the Static where Ode would find them
+// a letter: Ode's own words from an earlier waking, or a lampbearer's, hidden where the next Ode would find them
 const pageTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#e6e0c8'; g.beginPath(); g.moveTo(4, 4); g.lineTo(60, 2); g.lineTo(58, 60); g.lineTo(50, 78); g.lineTo(6, 76); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(30,111,104,.9)'; g.lineWidth = 2; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(10, 14 + i * 8); g.lineTo(52 - (i % 3) * 7, 14 + i * 8); g.stroke(); } g.fillStyle = '#ffb347'; g.fillRect(4, 4, 56, 4); return new THREE.CanvasTexture(c); })();
 function maybePage(d) {
@@ -767,30 +828,31 @@ const tapeTex = (() => { const c = document.createElement('canvas'); c.width = 9
   g.fillStyle = '#333'; g.fillRect(24, 38, 48, 16); for (const x of [34, 62]) { g.fillStyle = '#d9d0b8'; g.beginPath(); g.arc(x, 46, 6, 0, 6.3); g.fill(); g.fillStyle = '#1b1b1e'; g.beginPath(); g.arc(x, 46, 2.5, 0, 6.3); g.fill(); } return new THREE.CanvasTexture(c); })();
 const lostTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#e6e0c8'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 24, 0, 6.3); g.stroke(); g.fillStyle = '#e6e0c8'; g.font = '900 34px serif'; g.textAlign = 'center'; g.fillText('?', 32, 44); return new THREE.CanvasTexture(c); })();
 function takePage(P) {
-  save.pages.push(P.id); store(); jUnlock(P.id); S.pickup('page'); stamp(`Torn lyrics · ${SONGS_L[P.song]}`); rum(80, .1, .3);
-  HINTS['pg' + P.id] = [`${SONGS_L[P.song]}, ${P.part}`, () => P.lines.join('<br>')]; hint('pg' + P.id, true);
+  save.pages.push(P.id); store(); jUnlock(P.id); S.pickup('page'); stamp(`A letter · ${P.n}`); rum(80, .1, .3);
+  HINTS['pg' + P.id] = [`${P.n}, from ${P.from}`, () => P.lines.join('<br>')]; hint('pg' + P.id, true);
 }
 function payReward() {
   const r = run.reward, depth = run.room;
   if (r === 'scrap') { const n = 1 + Math.floor(depth / 3); save.scrap += n; store(); stamp(`+${n} scrap`); S.pickup('scrap'); A.music.stinger(1); hint('scrap'); openDoors(); return; }
-  if (r === 'tones') { const n = 6 + depth * 2; run.embers += n; stamp(`+${n} tones`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
+  if (r === 'tones') { const n = Math.round((6 + depth * 2) * pl.emb * (ROOMS <= 6 ? 2 : 1)); run.embers += n; stamp(`+${n} embers`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
   else if (r === 'mend') { const n = Math.round(pl.maxhp * .4); pl.hp = Math.min(pl.maxhp, pl.hp + n); stamp(`Mended +${n}`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); }
   else offerBoons();
 }
 function openDoors() {
   door = true; const next = ROUTE[run.room + 1];
   if (next && next.boss) { for (const d of DOORS) d.reward = 'gate'; }
-  else { const pool = ['gift', 'gift', 'tones', 'mend', 'scrap'], a = pool[ri(5)]; let b = pool[ri(5)]; if (b === a) b = a === 'gift' ? (Math.random() < .5 ? 'tones' : 'mend') : 'gift'; DOORS[0].reward = a; DOORS[1].reward = b; }
+  else { const pool = ['gift', 'meet', 'meet', 'gift', 'tones', 'mend', 'scrap'], a = pool[ri(pool.length)]; let b = pool[ri(pool.length)]; if (b === a) b = a === 'gift' || a === 'meet' ? (Math.random() < .5 ? 'tones' : 'mend') : 'meet'; DOORS[0].reward = a; DOORS[1].reward = b; }
   for (const d of DOORS) { d.icon.material.map = rewardTex(d.reward); d.icon.material.needsUpdate = true; d.icon.visible = true; }
   hint('doors');
   showBanner('', next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : 'Two doors. Choose what waits beyond.');
 }
 function mkEnemy(t, x, z) {
-  const d = ED[t], s = 1 + (run.room - 1) * .08;
-  const a = t === 'v' ? new Moth() : spawnActor(t === 'f' ? 'stilled' : t === 'b' ? 'warden' : 'orsolo');
+  const d = ED[t], s = 1 + (run.room - 1) * .16;
+  const a = t === 'v' ? new Moth() : spawnActor(t === 'f' || t === 'g' || t === 'r' ? 'stilled' : t === 'b' ? 'warden' : 'orsolo');
+  if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
-  if (t === 'v') hint('moth'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else jUnlock('stilled');
-  return { t, a, r: d.r, hp: d.hp * s, maxhp: d.hp * s, spd: d.spd * rnd(.9, 1.1), dmg: d.dmg * s, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0 };
+  if (t === 'v') hint('moth'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
+  return { t, a, r: d.r, hp: d.hp * s, maxhp: d.hp * s, spd: d.spd * rnd(.9, 1.1), dmg: d.dmg * s, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
 function stamp(txt) { const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
@@ -809,8 +871,8 @@ const keyName = k => k == null ? '–' : k === ' ' ? 'Space' : k.length === 1 ? 
 const keyG = k => `<kbd>${keyName(k)}</kbd>`;
 const KB = { strike: '<kbd>LMB</kbd>', noise: '<kbd>RMB</kbd>', move: '<kbd>WASD</kbd>', pause: '<kbd>Esc</kbd>', back: '<kbd>Esc</kbd>', aim: '<kbd>Mouse</kbd>', skip: '<kbd>Esc</kbd>', sel: '<kbd>Enter</kbd>', tabL: '<kbd>1</kbd>', tabR: '<kbd>3</kbd>' };
 const PD = { move: '<b class="g gS">L</b>', pause: '<b class="g gV">≡</b>', back: '<b class="g gB">B</b>', aim: '<b class="g gS">R</b>', skip: '<b class="g gY">Y</b>', sel: '<b class="g gA">A</b>', next: '<b class="g gA">A</b>', tabL: '<b class="g gT">LB</b>', tabR: '<b class="g gT">RB</b>' };
-const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>NOISE</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>', skip: '', sel: '<kbd>TAP</kbd>' };
-const BIND = ['strike', 'dash', 'noise', 'spark', 'layer', 'use', 'map'];
+const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>FLARE</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>', skip: '', sel: '<kbd>TAP</kbd>' };
+const BIND = ['strike', 'dash', 'noise', 'spark', 'layer', 'call', 'use', 'map'];
 function gl(a) {
   if (inputMode === 'touch') return TC[a] || '';
   if (inputMode === 'pad') return PD[a] || (BIND.includes(a) ? padG(O.binds.pad[a][0]) : '');
@@ -821,7 +883,7 @@ const isK = (a, k) => O.binds.kb[a].includes(k);
 let hintCur = null;
 function glyphs() {
   if (hintCur) $('hintP').innerHTML = HINTS[hintCur][1]();
-  $('kDash').innerHTML = 'DASH ' + gl('dash'); $('kNoise').innerHTML = 'NOISE ' + gl('noise'); $('kSpark').innerHTML = 'SPARK ' + gl('spark'); $('kLayer').innerHTML = (LAYERS[curLayer()] || LAYERS.encore).n.toUpperCase() + ' ' + gl('layer');
+  $('kDash').innerHTML = 'DASH ' + gl('dash'); $('kNoise').innerHTML = 'FLARE ' + gl('noise'); $('kSpark').innerHTML = 'SPARK ' + gl('spark'); $('kCall').innerHTML = 'VESPER ' + gl('call'); $('kLayer').innerHTML = (LAYERS[curLayer()] || LAYERS.encore).n.toUpperCase() + ' ' + gl('layer');
   $('hubHelp').innerHTML = inputMode === 'touch' ? 'Drag on the left to walk. Tap a prompt to use it.' : `${gl('move')} walk &nbsp; ${gl('use')} talk / use &nbsp; ${gl('map')} ledger &nbsp; ${gl('pause')} settings`;
   $('dlgNx').innerHTML = inputMode === 'touch' ? gl('next') : `${gl('next')} next<span class="sk">${gl('skip')} skip</span>`; $('tut').dataset.s = ''; $('legend').dataset.k = '';
   document.querySelectorAll('[data-gl]').forEach(e => e.innerHTML = gl(e.dataset.gl));
@@ -851,7 +913,7 @@ addEventListener('keydown', e => {
   if (state !== 'play' || paused) return;
   if (k === 'p') { setPause(true); return; }
   if (isK('map', k) || k === 'm') { openMap('play'); return; }
-  if (isK('strike', k)) attack(); if (isK('dash', k)) dash(); if (isK('noise', k)) noiseDown('kb'); if (isK('spark', k)) { if (inputMode === 'kb') mouseAim(); spark(true); } if (isK('layer', k)) layerAct();
+  if (isK('strike', k)) attack(); if (isK('dash', k)) dash(); if (isK('noise', k)) noiseDown('kb'); if (isK('spark', k)) { if (inputMode === 'kb') mouseAim(); spark(true); } if (isK('layer', k)) layerAct(); if (isK('call', k)) callVesper();
 });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = 0; if (isK('noise', k) && pl && pl.nchSrc === 'kb') noiseUp(); });
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
@@ -879,7 +941,7 @@ cv.addEventListener('pointermove', e => {
   if (m > R) { joy.ox = e.clientX - dx / m * R; joy.oy = e.clientY - dy / m * R; } jx = (e.clientX - joy.ox) / R; jy = (e.clientY - joy.oy) / R;
 });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (joy && e.pointerId === joy.id) { joy = null; jx = jy = 0; } });
-for (const [id, fn] of [['bA', () => attack()], ['bD', () => dash()], ['bF', () => noiseDown('touch')], ['bS', () => spark()], ['bL', () => layerAct()]]) { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('press'); if (state === 'play' && !paused) fn(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, () => el.classList.remove('press')); }
+for (const [id, fn] of [['bA', () => attack()], ['bD', () => dash()], ['bF', () => noiseDown('touch')], ['bS', () => spark()], ['bL', () => layerAct()], ['bV', () => callVesper()]]) { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('press'); if (state === 'play' && !paused) fn(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, () => el.classList.remove('press')); }
 for (const n of ['pointerup', 'pointercancel']) $('bF').addEventListener(n, () => { if (pl && pl.nchSrc === 'touch') noiseUp(); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 function moveInput() {
@@ -895,7 +957,7 @@ function padFrame(dt) {
   if (pad.on !== padWas) {
     padWas = pad.on; if (pad.on) setMode('pad');
     const t = $('padT'), P = a => padG(O.binds.pad[a][0]);
-    t.innerHTML = pad.on ? `<b>Controller connected</b><span>${P('strike')} strike ${P('dash')} dash ${P('noise')} noise ${P('spark')} spark <b class="g gS">R</b> aim ${P('map')} ledger</span>` : '<b>Controller disconnected</b>';
+    t.innerHTML = pad.on ? `<b>Controller connected</b><span>${P('strike')} strike ${P('dash')} dash ${P('noise')} flare ${P('spark')} spark <b class="g gS">R</b> aim ${P('map')} ledger</span>` : '<b>Controller disconnected</b>';
     t.classList.remove('go'); void t.offsetWidth; t.classList.add('go');
     if (!pad.on) { if (inputMode === 'pad') setMode(touch ? 'touch' : 'kb'); if (state === 'play' && !paused && !curScreen()) setPause(true); }
   }
@@ -930,7 +992,7 @@ function padFrame(dt) {
   if (HB('strike')) attack(aim());
   else if (O.binds.pad.strike.some(b => pad.down(b)) && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) attack(aim()); // hold to keep swinging
   if (HB('dash')) dash();
-  if (HB('noise')) noiseDown('pad');
+  if (HB('noise')) noiseDown('pad'); if (HB('call')) callVesper();
   if (pl.nch != null && pl.nchSrc === 'pad' && !O.binds.pad.noise.some(b => pad.down(b))) noiseUp();
   if (HB('spark')) spark(aim());
   if (HB('layer')) layerAct();
@@ -938,7 +1000,7 @@ function padFrame(dt) {
 
 /* ---------- the Controls screen: a diagram of the pad, and rebinding ---------- */
 let cap = null, ctlFrom = 'title';
-const ACTS = [['strike', 'Strike'], ['dash', 'Dash'], ['noise', 'Noise'], ['spark', 'Sparkwire'], ['layer', 'Layer'], ['use', 'Talk / use'], ['map', 'Ledger']];
+const ACTS = [['strike', 'Strike'], ['dash', 'Dash'], ['noise', 'Flare'], ['spark', 'Sparkwire'], ['layer', 'Layer'], ['call', 'Call Vesper'], ['use', 'Talk / use'], ['map', 'Ledger']];
 function openControls(from) { ctlFrom = from; cap = null; show('controls'); renderControls(); S.ui('ok'); }
 $('ctBack').onclick = () => { if (cap) { endCap(); return; } S.ui('back'); show(ctlFrom); if (ctlFrom === 'settings') renderSettings(); };
 $('ctReset').onclick = () => { O.binds = DEF_BINDS(); store(); S.ui('ok'); renderControls(); glyphs(); };
@@ -953,7 +1015,7 @@ function renderControls() {
     + `<tr><td>Pause</td><td colspan="2"><kbd>Esc</kbd> <kbd>P</kbd></td><td colspan="2">${padG(9)} Menu</td></tr></tbody>`;
   $('bindList').querySelectorAll('button').forEach(b => { b.onclick = () => startCap(b.dataset.dev, b.dataset.a, +b.dataset.i); if (b.dataset.id === foc) b.focus(); });
   $('ctNote').innerHTML = cap ? (cap.dev === 'kb' ? `Press the key for <b>${ACTS.find(x => x[0] === cap.a)[1]}</b>. <kbd>Esc</kbd> cancels${cap.i ? ', <kbd>Backspace</kbd> clears it' : ''}.` : `Press the button for <b>${ACTS.find(x => x[0] === cap.a)[1]}</b>. ${padG(9)} cancels${cap.i ? `, ${padG(8)} clears it` : ''}.`) + (cap.msg ? ` <span style="color:#ff9a7a">${cap.msg}</span>` : '')
-    : 'Select a binding, then press the key or button you want. Strike also sits on the left mouse button and Noise on the right. Movement, Esc and Enter, and A and B in menus never move.';
+    : 'Select a binding, then press the key or button you want. Strike also sits on the left mouse button and Flare on the right. Movement, Esc and Enter, and A and B in menus never move.';
   $('padDiagram').innerHTML = padSVG();
 }
 function startCap(dev, a, i) { cap = { dev, a, i, id: `${dev}-${a}-${i}`, armed: false }; S.ui('ok'); renderControls(); }
@@ -998,57 +1060,65 @@ function padSVG() {
 function renderHowto() {
   const K = a => O.binds.kb[a].map(keyG).join(' '), Pd = a => O.binds.pad[a].map(padG).join(' ');
   $('howBody').innerHTML = [['Move', '<kbd>WASD</kbd> or arrows', `${padG(10)} left stick`], ['Strike', `<kbd>LMB</kbd> toward the cursor, or ${K('strike')}. Hold to keep swinging`, `${Pd('strike')} Hold to keep swinging`], ['Aim', 'The mouse cursor', `${padG(11)} right stick`],
-    ['Dash', K('dash'), Pd('dash')], ['Noise', `<kbd>RMB</kbd> or ${K('noise')}. Hold, then let go, for Full Volume`, `${Pd('noise')} Hold for Full Volume`], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>, toward the cursor. With no coils left, it sets off every coil still crackling`, Pd('spark')], ['Layer ability', K('layer'), Pd('layer')], ['Talk, use', `${K('use')} at camp`, `${Pd('use')} at camp`], ['Ledger', `${K('map')} or <kbd>M</kbd>`, Pd('map')], ['Pause, back', '<kbd>Esc</kbd>', `${padG(9)} Menu, ${padG(1)} back`]]
+    ['Dash', K('dash'), Pd('dash')], ['Flare', `<kbd>RMB</kbd> or ${K('noise')}. Hold, then let go, for a Blaze`, `${Pd('noise')} Hold for a Blaze`], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>, toward the cursor. With no coils left, it sets off every coil still crackling`, Pd('spark')], ['Layer ability', K('layer'), Pd('layer')], ['Call Vesper', `${K('call')} when the dragon gauge is full`, Pd('call')], ['Talk, use', `${K('use')} at camp`, `${Pd('use')} at camp`], ['Ledger', `${K('map')} or <kbd>M</kbd>`, Pd('map')], ['Pause, back', '<kbd>Esc</kbd>', `${padG(9)} Menu, ${padG(1)} back`]]
     .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
 
 /* ---------- for new players: hints the first time something happens, and a journal that fills in ---------- */
 const HINTS = {
   camp: ['The camp', () => `Walk with ${gl('move')}. Talk and use things with ${gl('use')}. The ledger (${gl('map')}) has the map, your gifts and a journal.`],
-  doors: ['Two doors', () => 'Each door shows what waits behind it: a gift, tones for Pell, or mending. Walk through the one you need.'],
+  doors: ['Two doors', () => 'Each door shows what waits behind it: a gift, embers for Pell, or mending. Walk through the one you need.'],
   gift: ['Gifts', () => `A gift lasts until this run ends. See everything you carry in the ledger (${gl('map')}).`],
-  tones: ['Tones', () => 'Tones come home with you, even if you fall. Spend them at Pell\'s bench.'],
+  tones: ['Embers', () => 'Embers come home with you, even if you fall. Spend them at Pell\'s bench.'],
   reward: ['Rewards', () => 'What a door promised waits in the room once it\'s clear. Walk into it to take it, then the doors open.'],
   scrap: ['Scrap', () => 'Scrap is for the camp. Pin it on the Static\'s board by the map to build things that stay.'],
-  moth: ['Lantern Moths', () => `They spit hush at your lamp. Close in fast, or make Noise (${gl('noise')}) to wipe their shots out of the air.`],
+  moth: ['Lantern Moths', () => `They spit hush at your lamp. Close in fast, Flare (${gl('noise')}) to burn their shots out of the air, or strike a shot to send it back.`],
   warden: ['Bellwardens', () => `Slow, and they hit hard. When the ground under them goes violet, dash (${gl('dash')}) out.`],
   pool: ['Hush pools', () => 'They drink sound. Standing in one slows you and wears you down. Dash across, never stand.'],
   bell: ['Bells', () => 'When a bell swings, its ring is coming. The ring hurts the Stilled too, so lure them in.'],
   vent: ['Hush vents', () => `A grate glows violet, then breathes out hush. Step off it, or dash (${gl('dash')}) through. It hurts the Stilled too.`],
   drip: ['Falling glaze', () => 'Pale circles on the Stair mark where glaze is about to land. Move, or pull the Stilled under it.'],
   ear: ['Listening ears', () => 'The ears in the walls hear you strike. When one glows, it spits hush back. Fight away from them.'],
-  layer: ['Layers', () => `Ode's body is layers: an echo, a coat, a shadow, a glaze. Press ${gl('layer')} to use one. Encore lets your echoes strike with you. Find more at the gear case.`],
-  offbeat: ['Off-beat', () => `You dashed through that blow at the last instant. Time slips for a moment, and your next strike is a sure double.`],
+  layer: ['Layers', () => `Ode's body is layers: an echo, a coat, a shadow, a glaze. Press ${gl('layer')} to use one. Two Echoes lets your echoes strike with you. Find more at the gear case.`],
+  offbeat: ['Flicker', () => `You dashed through that blow at the last instant. Time slips for a moment, and your next strike is a sure double.`],
   shatter: ['Shatter', () => 'A finisher on a stunned or seized Stilled that is already cracked breaks it outright.'],
-  fullvol: ['Full volume', () => `Hold Noise (${gl('noise')}) for half a second, then let go. Wider, harder, longer stun, longer to recharge.`],
+  fullvol: ['Blaze', () => `Hold Flare (${gl('noise')}) for half a second, then let go. Wider, harder, longer stun, longer to recharge.`],
   spark: ['Sparkwire', () => `Throw it with ${gl('spark')}. It sticks in a Stilled and crackles, and the current jumps to anyone close. Two coils, and they wind back on their own.`],
-  lowhp: ['Porcelain', () => `Your hands are going white. Back off, make Noise (${gl('noise')}) for space, and look for a door marked MEND.`],
-  boss: ['Cantor Orsolo', () => `When he sings, make Noise (${gl('noise')}). It breaks the ring before it reaches you.`],
+  lowhp: ['Porcelain', () => `Your hands are going white. Back off, Flare (${gl('noise')}) for space, and look for a door marked MEND.`],
+  boss: ['Cantor Orsolo', () => `When he sings, Flare (${gl('noise')}). It burns the ring away before it reaches you.`],
+  glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
+  penitent: ['Penitents', () => `Thin, fast Stilled that crouch, then throw themselves at you. When one crouches, dash (${gl('dash')}) sideways.`],
+  vesper: ['Vesper', () => `The dragon gauge is full. Call Vesper with ${gl('call')}: it fights beside you for a while, then flies home.`],
+  pull: ['The hold', () => `Hollis is pulling you back. Dash (${gl('dash')}) to tear free. A Flare (${gl('noise')}) loosens the hold for a while.`],
+  meet: ['Someone from camp', () => 'One of the Static came in after you. Walk up to them: they have a story, and a gift of their own.'],
   unbroken: ['Unbroken mode', () => 'If Halcyon is too much right now, Unbroken mode in Settings makes you sturdier every time you fall. Turn it off any time.']
 };
 // lore: what Halcyon was, told the first time Ode meets each part of it. Shown even with hints off,
 // once each, and kept in the journal under Lore. s: where it comes from; t: the lore; tip: what it means in a fight
 const LORE = [
-  { id: 'lo_d1', n: 'The Quiet Market', s: 'district one', t: 'Ten years ago a vendor here sold plums for a song, and meant it. The morning after the Hush the Cantors nailed every stall shut. Stall nine has never been opened.', tip: 'The stalls still stop a moth\'s spit. Fight from behind them.' },
+  { id: 'lo_d1', n: 'The Quiet Market', s: 'district one', t: 'On the last loud night, lampbearers lit forty lamps from here to the fountain so people would know the way out. The morning after the Hush the Cantors nailed every stall shut. Stall nine has never been opened.', tip: 'The stalls still stop a moth\'s spit. Fight from behind them.' },
   { id: 'lo_d2', n: 'The Hushed Stair', s: 'district two', t: 'The Cantors climbed these steps to their towers every evening, and the hush they carried dripped off their robes. It pooled. It is still pooling.', tip: 'Dash across the pools. Never stand in one.' },
   { id: 'lo_d3', n: 'The Bellyard', s: 'district three', t: 'Every bell here was tuned by hand, by apprentices. One of them hung the bell that rang the night of the Hush. Nobody out here says who.', tip: 'A bell doesn\'t care who stands near it. Bring the Stilled under the swing.' },
-  { id: 'lo_d4', n: 'The Listening Halls', s: 'district four', t: 'The porcelain ears are older than the Cantors. Someone built them to hear the whole city at once. Now they only listen for a strike.', tip: 'When an ear glows, it answers. Fight out of its line.' },
-  { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings.', tip: 'When his finger lifts, the ring is coming. Make Noise.' },
-  { id: 'lo_hum', n: 'The hum', s: 'all of Halcyon', t: 'One note. The Cantors tuned the whole city to it while it slept, on the night of the Hush. Every Stilled is still holding it.', tip: 'Anything that isn\'t the note, they come for. Make them come to you.' },
-  { id: 'lo_tags', n: 'Words on the walls', s: 'the Static', t: 'The Static paint lines from Saltwire\'s songs where the Cantors will have to read them. The Cantors glaze over them. The Static paint them again.', tip: 'Torn lyric sheets hide in every district, two to each. Bring them home.' },
-  { id: 'lo_echo', n: 'Two echoes', s: 'everyone in Halcyon', t: 'Everyone in the city carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode\'s follow half a beat behind.', tip: 'Encore lets the echoes strike with you. Every layer you carry is a weapon.' },
-  { id: 'lo_stilled', n: 'What breaks', s: 'the Stilled', t: 'They were vendors, choir kids, people on their way to a concert at Halcyon Hall. When one breaks there is no body. Just glaze, and whatever they were holding.', tip: 'What they were carrying sometimes stays on the ground. The shelf at camp keeps it.' },
-  { id: 'lo_noise', n: 'Noise', s: 'what the glaze can\'t hold', t: 'Glaze sets on stillness. Noise is the one thing it can\'t keep, which is why the Cantors can\'t bear Saltwire: every song is a crack in the hush.', tip: 'Noise breaks rings and wipes spit out of the air. Hold it in for Full Volume.' },
-  { id: 'lo_moth', n: 'Lantern moths', s: 'the curfew', t: 'After the Hush the Cantors bred moths to find any lamp still lit after curfew. They don\'t bite. They spit quiet.', tip: 'They hunt light. Close in fast, or Noise their spit away.' },
+  { id: 'lo_d4', n: 'The Listening Halls', s: 'district four', t: 'The porcelain ears are older than the Cantors. Someone built them to hear the whole city at once. Now they only listen for a strike, and Hollis listens through them.', tip: 'When an ear glows, it answers. Fight out of its line.' },
+  { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings the ring.', tip: 'When his finger lifts, the ring is coming. Flare.' },
+  { id: 'lo_hum', n: 'The hum', s: 'all of Halcyon', t: 'One note. The Cantors tuned the whole city to it while it slept, on the night of the Hush. Every Stilled is still holding it. It wipes your memory a little every night you spend inside.', tip: 'Anything that isn\'t the note, they come for. Make them come to you.' },
+  { id: 'lo_tags', n: 'Words on the walls', s: 'the Static', t: 'The Static paint where the Cantors will have to read it. The Cantors glaze over it. The Static paint it again. Some of the handwriting is Ode\'s.', tip: 'Ode\'s letters hide in every district, two to each. Bring them home.' },
+  { id: 'lo_echo', n: 'Two echoes', s: 'everyone in Halcyon', t: 'Everyone in the city carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode\'s follow half a beat behind.', tip: 'Two Echoes lets the echoes strike with you. Every layer you carry is a weapon.' },
+  { id: 'lo_stilled', n: 'What breaks', s: 'the Stilled', t: 'They were vendors, lamplighters, choir kids. When one breaks there is no body. Just glaze, and whatever they were holding.', tip: 'What they were carrying sometimes stays on the ground. The shelf at camp keeps it.' },
+  { id: 'lo_noise', n: 'The torch', s: 'what the glaze can\'t hold', t: 'Glaze sets in the dark and the quiet. A lampbearer\'s flame is the one thing it can\'t keep, which is why the Cantors hunt every lamp still lit after curfew.', tip: 'A Flare burns rings and spit out of the air. Hold it in for a Blaze.' },
+  { id: 'lo_moth', n: 'Lantern moths', s: 'the curfew', t: 'After the Hush the Cantors bred moths to find any lamp still lit after curfew. They don\'t bite. They spit quiet.', tip: 'Strike their spit and it flies back at them. Or Flare it out of the air.' },
   { id: 'lo_warden', n: 'Bellwardens', s: 'the ringers', t: 'Bell-ringers, once. Their hands are glazed to the rope, and they carry the whole weight of the ring on their backs. That is why they are slow.', tip: 'When both arms lift, the ground goes violet. Be anywhere else.' },
   { id: 'lo_hands', n: 'Porcelain hands', s: 'the Stillness', t: 'The Stillness starts at the fingers. The glaze comes off by the fire, but it leaves lines, and the lines don\'t fade. Pell\'s wire slows it. That\'s the theory.', tip: 'Wire for your hands at Pell\'s bench means more of you comes back each time.' },
-  { id: 'lo_salt', n: 'The Saltreach', s: 'outside the wall', t: 'The river farms went to salt the year of the Hush. Nothing grows out here, so nothing out here has been tuned. It is the loudest place left.', tip: 'Scrap from inside builds things at camp that stay. Pin it on the board.' },
-  { id: 'lo_tower', n: 'The signal tower', s: 'Saltwire', t: 'Saltwire play from the roof of the old signal tower every night, loud enough for the wall to hear. The guitarist\'s strings are Pell\'s fence wire. The Cantors have never found them.', tip: 'The radio at camp picks them up. Only the instrumentals reach inside Halcyon.' },
-  { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' }
+  { id: 'lo_salt', n: 'The Saltreach', s: 'outside the wall', t: 'The river farms went to salt the year of the Hush. Nothing grows out here, so nothing out here has been tuned. Kesh lives in the salt. So, sometimes, does a dragon.', tip: 'Scrap from inside builds things at camp that stay. Pin it on the board.' },
+  { id: 'lo_tower', n: 'The signal tower', s: 'the Static\'s lamp', t: 'Every night the Static light a lamp on the roof of the old signal tower, so anyone still awake inside knows which way is out. The Cantors have never found who lights it.', tip: 'The radio at camp picks up the night out there.' },
+  { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' },
+  { id: 'lo_hold', n: 'The hold', s: 'Hollis', t: 'The deeper Ode goes, the closer Hollis gets. The wires under the skin tighten, the porcelain climbs, and the voice says stay. That is how it took Ode the first time.', tip: 'When the wires pull you back, dash to tear free. A Flare loosens the hold.' },
+  { id: 'lo_vesper', n: 'Vesper', s: 'the dragon', t: 'The first time, Hollis had Ode completely. Then teal fire, wings over the Listening Halls, and something huge carried Ode over the wall. Calder calls the dragon Vesper. It only comes when you burn bright enough.', tip: 'Fill the ember gauge by fighting, then call Vesper. It fights beside you for a while.' },
+  { id: 'lo_deflect', n: 'Turning it back', s: 'lampbearers', t: 'The old lampbearers swatted hush out of the air with their torches. Light doesn\'t carry quiet. It throws it back.', tip: 'Strike a moth\'s spit or an ear\'s shot just before it hits, and it flies back at them.' }
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
-function lore(id) { if (save.hints.includes(id) || hintQ.includes(id)) return; jUnlock(id); save.hints.push(id); store(); hintQ.push(id); }
-const HINT_J = { moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear' };
+function lore(id) { if (save.hints.includes(id) || hintQ.includes(id)) return; jUnlock(id); save.hints.push(id); store(); if (O.hints) hintQ.push(id); }
+const HINT_J = { moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', penitent: 'penitent', vesper: 'vesper', pull: 'hold' };
 let hintQ = [], hintT = 0;
 function hint(id, force) {
   if (HINT_J[id]) jUnlock(HINT_J[id]);
@@ -1058,33 +1128,48 @@ function hint(id, force) {
 }
 function hintFrame(dt) {
   const el = $('hint'), scr = curScreen(), free = !scr || scr === 'hub' || scr === 'boon';
-  const CAMPH = ['camp', 'unbroken', 'lo_hands', 'lo_salt', 'lo_tower', 'lo_seven']; if (hintCur && CAMPH.includes(hintCur) && !atCamp()) hintT = Math.min(hintT, 1e-3); if (!atCamp()) hintQ = hintQ.filter(h => { if (!CAMPH.includes(h)) return true; save.hints.splice(save.hints.indexOf(h), 1); return false; });
+  const CAMPH = ['camp', 'unbroken', 'lo_hands', 'lo_salt', 'lo_tower', 'lo_seven', 'lo_vesper']; if (hintCur && CAMPH.includes(hintCur) && !atCamp()) hintT = Math.min(hintT, 1e-3); if (!atCamp()) hintQ = hintQ.filter(h => { if (!CAMPH.includes(h)) return true; save.hints.splice(save.hints.indexOf(h), 1); return false; });
   if (hintT > 0) { const vis = free && !talk; el.classList.toggle('hidden', !vis); if (vis) hintT -= dt; if (hintT <= 0 || (!O.hints && !/^(pg|lo)/.test(hintCur))) { el.classList.add('hidden'); hintT = 0; hintCur = null; } return; }
   if (!hintQ.length || !free || talk || state === 'title' || (banner && banner.a)) return;
-  const id = hintCur = hintQ.shift(), h = HINTS[id]; el.classList.toggle('lyr', id.startsWith('pg')); el.classList.toggle('lore', id.startsWith('lo')); $('hintT').textContent = h[0]; $('hintP').innerHTML = h[1](); el.classList.remove('hidden'); hintT = id.startsWith('lo') ? 11 : 7; S.blip(1.6);
+  // out in Halcyon every note is a small tag in the corner that never covers the fight: lore and letters just name
+  // themselves (the full text waits in the journal), tips keep one short line. Only the camp gets the full card.
+  const id = hintCur = hintQ.shift(), h = HINTS[id], story = /^(pg|lo)/.test(id), mini = !atCamp();
+  el.classList.toggle('lyr', id.startsWith('pg')); el.classList.toggle('lore', id.startsWith('lo')); el.classList.toggle('mini', mini);
+  $('hintT').textContent = h[0]; $('hintP').innerHTML = mini && story ? `In the journal (${gl('map')})` : h[1]();
+  el.classList.remove('hidden'); hintT = mini ? (story ? 3 : 5) : (story ? 11 : 7); if (!mini) S.blip(1.6);
 }
 const JOURNAL = [
   { id: 'ode', g: 'People', n: 'Ode', s: 'that\'s you', t: 'Woke up at the Static\'s fire with porcelain on both hands and the city still humming in their ears. Keeps going back in.', tip: 'Strike three times in a row for a slam. Dash through danger. Save Noise for when you are boxed in.' },
   { id: 'calder', g: 'People', n: 'Calder', s: 'keeper of the fire', t: 'Calder keeps the Static\'s fire lit out on the Saltreach and remembers more of Halcyon than anyone will say.', tip: 'Talk to Calder after a run. If you fell to something, Calder usually knows how it works.' },
-  { id: 'pell', g: 'People', n: 'Pell', s: 'wire and lamps', t: 'Keeps the Static\'s wire straight and their lamps lit. Built Ode\'s Rattle from a drainpipe and three cans of nails.', tip: 'Spend tones at Pell\'s bench. What Pell makes lasts for every run after.' },
-  { id: 'saltwire', g: 'People', n: 'Saltwire', s: 'the band', t: 'They play every night from the roof of the old signal tower. Every song is a crack in the hush. The Cantors have never found them.', tip: 'Pick a song on the radio at camp.' },
-  { id: 'w_rattle', g: 'Weapons', n: 'The Rattle', s: 'pipe and signal wire', t: 'Pell built it from a drainpipe and three cans of nails, then wound it in the Static\'s signal wire. It rattles when Ode runs.', tip: 'Three swings; the third is a slam that cracks the floor.' },
-  { id: 'w_mic', g: 'Weapons', n: 'The Mic Stand', s: "saltwire's first show", t: 'A stage stand, bent at the knee, the mic still taped on. Saltwire played one song with it before the Cantors came. Pell kept it.', tip: 'Long, narrow jabs. Keep your distance and let the third hit spin.' },
-  { id: 'w_cym', g: 'Weapons', n: 'The Cymbals', s: 'two brass discs', t: 'The only cymbals left on the Saltreach. They were too loud to hide, so the Static strapped them to wire and made them a weapon.', tip: 'Stay close and keep crashing. The fourth hit throws a disc that comes back to you.' },
-  { id: 'w_bass', g: 'Weapons', n: 'The Bass', s: 'four strings, one crack', t: "Saltwire's bass player left it at the camp the night the Cantors took the tower. The neck is still true. The body is a club.", tip: 'Slow. Sweep to clear space, then smash: the shockwave reaches whoever the blow missed.' },
-  { id: 'ly_encore', g: 'Layers', n: 'Encore', s: 'the echo layer', t: 'Everyone in Halcyon carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode learned to let them out.', tip: 'Pop it before a big combo. Each echo repeats every strike from where it stands.' },
+  { id: 'pell', g: 'People', n: 'Pell', s: 'wire and lamps', t: 'Keeps the Static\'s wire straight and their lamps lit. Made Ode\'s torch cage from a lantern frame and keeps the flame fed.', tip: 'Spend tones at Pell\'s bench. What Pell makes lasts for every run after.' },
+  { id: 'saltwire', g: 'Places', n: 'The signal tower', s: 'the Static\'s lamp', t: 'Every night the Static climb the old signal tower and light the lamp on its roof, so anyone still awake in Halcyon knows which way is out. The Cantors have never found who lights it.', tip: 'The radio at camp picks up the night. Pick a track on the radio at camp.' },
+  { id: 'w_rattle', g: 'Weapons', n: 'The Torch', s: 'a lampbearer\'s torch', t: 'Lampbearers carried torches through Halcyon on the last loud night, so people would know the way out. Ode\'s burns teal, and the hush has never once put it out. Nobody knows why. Calder says not to ask it.', tip: 'Three swings; the third is a slam that cracks the floor.' },
+  { id: 'w_mic', g: 'Weapons', n: 'The Wick Pike', s: 'lamplighter\'s pike', t: 'Lamplighters used these poles to reach the market lamps. The Static ground the hooks into blades and lashed a wick behind them.', tip: 'Long, narrow jabs. Keep your distance and let the third hit spin.' },
+  { id: 'w_cym', g: 'Weapons', n: 'The Wire Hooks', s: 'salt-iron and signal wire', t: 'Pell forged them from salt-iron and wound them on signal wire, so the Static could climb the wall at night. They work just as well on the Stilled.', tip: 'Stay close and keep raking. The fourth hit flings a hook that reels back to you.' },
+  { id: 'w_bass', g: 'Weapons', n: 'The Bellbreaker', s: 'a bell\'s clapper', t: 'Torn out of a Bellyard bell the night the Static first broke in. A bell without its clapper can\'t ring anyone still.', tip: 'Slow. Sweep to clear space, then smash: the shockwave reaches whoever the blow missed.' },
+  { id: 'w_horns', g: 'Weapons', n: "Kesh's antlers", s: 'salt crystal', t: 'Kesh broke off its own antlers and pushed them into Ode\'s hands. Salt from outside the wall is the one thing the glaze can\'t take, and the Cantors are mostly glaze now.', tip: 'Fast twin slashes. Double damage to Cantors, half again to Bellwardens.' },
+  { id: 'ly_encore', g: 'Layers', n: 'Two Echoes', s: 'the echo layer', t: 'Everyone in Halcyon carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode learned to let them out.', tip: 'Pop it before a big combo. Each echo repeats every strike from where it stands.' },
   { id: 'ly_slip', g: 'Layers', n: 'Slip', s: 'the identity layer', t: 'The coat, the name, the face the city knows. Drop them and the Stilled look straight through you.', tip: 'Slip past a crowd, pick the one you want, hit it three times as hard.' },
   { id: 'ly_shade', g: 'Layers', n: 'Shadow Walk', s: 'the shadow layer', t: 'Under the glaze of Halcyon every shadow runs into every other. Ode can step down into theirs and walk there.', tip: 'Walk under a ring or a slam, then rise in the middle of them.' },
   { id: 'ly_glaze', g: 'Layers', n: 'Glaze Turn', s: 'the control layer', t: "The wire and porcelain the Cantors lay over people. After the gate, Ode knows how it's done, and can do it back. It costs a little of their own hands each time.", tip: 'Seized Stilled take 50% more damage. Even Orsolo stops singing for a moment.' },
-  { id: 'm_offbeat', g: 'Moves', n: 'Off-beat', s: 'a dodge', t: 'Saltwire\'s drummer says every fight has a beat. Dash through a blow at the very last instant and you land between beats: time slips, and your next strike is a sure double.', tip: 'Dash into an attack as it lands, not away from it.' },
-  { id: 'm_full', g: 'Moves', n: 'Full volume', s: 'a held noise', t: 'Hold your Noise in, then let it all out. It reaches half again as far, hits harder, and stuns for longer.', tip: 'Hold Noise for half a second; the ring turns gold when it is ready.' },
+  { id: 'm_offbeat', g: 'Moves', n: 'Flicker', s: 'a dodge', t: 'Lampbearers say a flame is never quite where it seems. Dash through a blow at the very last instant and Ode gutters like a flame: time slips, and your next strike is a sure double.', tip: 'Dash into an attack as it lands, not away from it.' },
+  { id: 'm_full', g: 'Moves', n: 'Blaze', s: 'a held flare', t: 'Hold the torch up and let the flame climb, then let it go all at once. It reaches half again as far, burns harder, and stuns for longer.', tip: 'Hold Flare for half a second; the ring turns gold when it is ready.' },
   { id: 'm_short', g: 'Moves', n: 'Short circuit', s: 'the Sparkwire', t: 'Out of coils? Throw anyway. Every coil still crackling in the room goes off at once.', tip: 'Stick both coils in a crowd, then throw a third time.' },
-  { id: 'm_shatter', g: 'Moves', n: 'Shatter', s: 'a finisher', t: 'A cracked Stilled that cannot move is very nearly free. One heavy blow finishes the job.', tip: 'Stun with Noise or seize with Glaze Turn, then land a finisher.' },
+  { id: 'm_shatter', g: 'Moves', n: 'Shatter', s: 'a finisher', t: 'A cracked Stilled that cannot move is very nearly free. One heavy blow finishes the job.', tip: 'Stun with a Flare or seize with Glaze Turn, then land a finisher.' },
   { id: 'lunge', g: 'Moves', n: 'Dash strike', s: 'every weapon', t: 'Strike straight out of a dash and Ode lunges, low, with everything behind the blow.', tip: 'Dash in, strike at once. It hits harder than anything but a finisher.' },
+  { id: 'm_deflect', g: 'Moves', n: 'Turning it back', s: 'every weapon', t: 'Light doesn\'t carry hush. Swat a shot out of the air just before it hits and it flies back at the nearest foe, harder than it came.', tip: 'Strike moth spit, ear shots and glaze lobs. Mirror Plate makes it hurt.' },
+  { id: 'm_double', g: 'Moves', n: 'Double dash', s: 'two charges', t: 'Ode can dash twice before the dashes need to recharge. Sable taught them: never stop at one.', tip: 'Dash, dash again, and you\'re out of almost anything.' },
+  { id: 'm_comet', g: 'Moves', n: 'The Comet', s: 'a double-dash strike', t: 'Two dashes and a strike: Ode leaps and comes down torch-first, and the floor catches teal fire.', tip: 'Dash twice, then strike at once.' },
+  { id: 'vesper', g: 'People', n: 'Vesper', s: 'the dragon', t: 'The dragon that tore Ode out of Hollis\'s hold the first time and carried them over the wall. It lives somewhere out in the salt, and comes back when Ode burns bright enough.', tip: 'Fight to fill the gauge, then call Vesper. It dives on whatever is nearest you.' },
+  { id: 'sable', g: 'People', n: 'Sable', s: 'the static · courier', t: 'Sable runs messages in and out of Halcyon through the drains, and has never once been seen. Taught Ode to dash twice. Keeps a satchel of everything worth knowing.', tip: 'Sable\'s post sells upgrades for your feet and your pockets.' },
+  { id: 'kesh', g: 'People', n: 'Kesh', s: 'a creature of the salt', t: 'Small, grey, antlers like frost. Kesh chose Ode, and Calder says that matters more than anything any of them can do.', tip: 'Kesh will give Ode something, when Ode has faced a Cantor.' },
+  { id: 'glazer', g: 'Foes', n: 'Glazers', s: 'the hushed', t: 'Stilled that were potters once. They lob wet porcelain that sets on whatever it touches.', tip: 'Their shots slow you. Strike them back.' },
+  { id: 'penitent', g: 'Foes', n: 'Penitents', s: 'the hushed', t: 'Stilled so far gone they throw their whole bodies at anything loud, over and over.', tip: 'When one crouches, dash sideways. They are light: one finisher breaks them.' },
+  { id: 'hold', g: 'Foes', n: 'The hold', s: 'Hollis', t: 'The First Cantor\'s grip on Ode. It tightens the deeper Ode goes: slower feet, whiter hands, and the wires that pull Ode back toward the dark.', tip: 'Dash to tear free of a pull. A Flare loosens the hold.' },
   { id: 'stilled', g: 'Foes', n: 'The Stilled', s: 'the hushed', t: 'People Halcyon made quiet. They walk the streets glazed white and come at anything that makes a sound.', tip: 'They come in crowds. Keep moving, and slam them into each other.' },
-  { id: 'moth', g: 'Foes', n: 'Lantern Moths', s: 'drawn to light', t: 'Pale moths that follow lamplight and spit violet hush at it.', tip: 'Noise blinds them and clears what they spat. Close in fast.' },
+  { id: 'moth', g: 'Foes', n: 'Lantern Moths', s: 'drawn to light', t: 'Pale moths that follow lamplight and spit violet hush at it.', tip: 'A Flare blinds them and burns what they spat out of the air. Close in fast.' },
   { id: 'warden', g: 'Foes', n: 'Bellwardens', s: 'carriers of the ring', t: 'They carry the whole weight of the ring, so they move slowly and hit like a bell.', tip: 'When they lift both arms the ground goes violet. Be anywhere else.' },
-  { id: 'orsolo', g: 'Foes', n: 'Cantor Orsolo', s: 'keeper of the north gate', t: 'The second of the seven Cantors. Talks as if he is doing you a kindness, and believes it.', tip: 'Make Noise when he sings. It breaks the ring before it reaches you.' },
+  { id: 'orsolo', g: 'Foes', n: 'Cantor Orsolo', s: 'keeper of the north gate', t: 'The second of the seven Cantors. Talks as if he is doing you a kindness, and believes it.', tip: 'Flare when he sings. It breaks the ring before it reaches you.' },
   { id: 'd1', g: 'Places', n: DIST[1].name, s: 'district one', t: 'Stalls under canvas, shutters pulled down, and nobody selling. ' + DIST[1].line, tip: 'Crates and stalls block shots. Use them.' },
   { id: 'd2', g: 'Places', n: DIST[2].name, s: 'district two', t: 'Wet steps climbing toward the Cantors\' towers. ' + DIST[2].line, tip: 'Dash across the pools. Never stand in them.' },
   { id: 'd3', g: 'Places', n: DIST[3].name, s: 'district three', t: 'Yards built so the Cantors could ring a whole district still. ' + DIST[3].line, tip: 'Get the Stilled between you and the bell.' },
@@ -1096,8 +1181,8 @@ const JOURNAL = [
   { id: 'ear', g: 'Hazards', n: 'Listening ears', s: 'the walls hear', t: 'Older than the Cantors. They listen for anything loud, and they answer.', tip: 'They only wake when you strike nearby. Pull fights away from the walls.' }
 ];
 for (const L of LORE) JOURNAL.push({ id: L.id, g: 'Lore', n: L.n, s: L.s, t: L.t, tip: L.tip });
-JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Saltwire lyrics', n: `${SONGS_L[P.song]} · ${P.part}`, s: `torn sheet · ${DIST[P.d].name.toLowerCase()}`, t: P.lines.join('<br>'), tip: 'Saltwire hide their lyrics in Halcyon for anyone who needs a song. Two to a district.' })));
-const JOPEN = ['ode', 'calder', 'w_rattle', 'ly_encore'];
+JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Letters', n: P.n, s: `from ${P.from} · ${DIST[P.d].name.toLowerCase()}`, t: P.lines.join('<br>'), tip: 'Ode writes everything down, every time, and hides it for the next Ode. Two letters to a district.' })));
+const JOPEN = ['ode', 'calder', 'w_rattle', 'ly_encore', 'vesper', 'm_double'];
 function jUnlock(id) { if (JOPEN.includes(id) || save.journal.includes(id) || !JOURNAL.some(j => j.id === id)) return; save.journal.push(id); save.jNew.push(id); store(); }
 let jSel = 'ode';
 function renderJournal() {
@@ -1118,10 +1203,10 @@ const FORK = '<path d="M9 3v8a3 3 0 0 0 6 0V3"/><path d="M12 14v7"/>';
 function renderGifts() {
   const inRun = run && pl && (state === 'play' || state === 'boon' || state === 'pause');
   const cnt = {}; if (inRun) for (const n of run.boons) cnt[n] = (cnt[n] || 0) + 1;
-  const gifts = Object.entries(cnt).map(([n, c]) => { const b = BOONS.find(x => x.n === n); return `<div class="gi"><svg viewBox="0 0 24 24">${ICON[n] || ''}</svg><div><b>${n}${c > 1 ? ' ×' + c : ''}</b><small>${b ? b.d : ''}</small></div></div>`; }).join('');
-  const ups = UPG.map((u, i) => `<div class="gi up"><svg viewBox="0 0 24 24">${[ICON['Signal Wire'], ICON['Lamp Oil'], FORK][i]}</svg><div><b>${u.n} · ${save[u.k]}/${u.max}</b><small>${u.d}. Made by Pell, kept for every run.</small></div></div>`).join('');
+  const gifts = Object.entries(cnt).map(([n, c]) => { const b = BOONS.find(x => x.n === n); return `<div class="gi"><svg viewBox="0 0 24 24">${icon(n)}</svg><div><b>${n}${c > 1 ? ' ×' + c : ''}</b><small>${b ? `${b.d} From ${GIVERS[b.g][0]}.` : ''}</small></div></div>`; }).join('');
+  const ups = UPG.map((u, i) => `<div class="gi up"><svg viewBox="0 0 24 24">${[ICON['Signal Wire'], ICON['Lamp Oil'], FORK][i] || GICON[u.who || 'pell']}</svg><div><b>${u.n} · ${save[u.k] || 0}/${u.max}</b><small>${u.d}. From ${GIVERS[u.who || 'pell'][0]}, kept for every run.</small></div></div>`).join('');
   $('giftList').innerHTML = `<div class="sh" style="grid-column:1/-1">This run</div>` + (gifts || `<div class="gempty" style="grid-column:1/-1">${inRun ? 'No gifts yet. Doors marked with a star lead to one.' : 'Gifts are found inside Halcyon, behind doors marked with a star. They last one run.'}</div>`)
-    + `<div class="sh" style="grid-column:1/-1">From Pell's bench</div>` + ups;
+    + `<div class="sh" style="grid-column:1/-1">From the camp</div>` + ups;
 }
 // the button legend along the bottom of every menu, in whatever you're holding
 function legend() {
@@ -1146,10 +1231,11 @@ function autoAim() {
 }
 // Ode's weapons, found at the gear case in camp. Each one has its own combo; all of them strike out of a dash.
 const WEAPONS = {
-  rattle: { n: 'The Rattle', s: 'pipe, signal wire and a bell of tin cans', d: 'Three swings. The third is a slam that cracks the floor.', cost: 0 },
-  mic: { n: 'The Mic Stand', s: "a broken stand from Saltwire's first show", d: 'Long jabs that reach twice as far. The third is a full spin that hits everything around you.', cost: 60 },
-  cym: { n: 'The Cymbals', s: 'two brass discs strapped with wire', d: 'Four fast crashes up close. The fourth flings a disc that cuts through everything and comes back.', cost: 90 },
-  bass: { n: 'The Bass', s: 'a four-string with a cracked body, swung by the neck', d: 'Slow and heavy. A wide sweep, then a smash that sends a shockwave across the floor.', cost: 130 }
+  rattle: { n: 'The Torch', s: 'a lampbearer\'s torch with a flame the hush can\'t put out', d: 'Three swings of teal fire. The third is a slam that cracks the floor.', cost: 0 },
+  mic: { n: 'The Wick Pike', s: 'an iron pike with a burning wick behind the blade', d: 'Long jabs that reach twice as far. The third is a full spin that hits everything around you.', cost: 60 },
+  cym: { n: 'The Wire Hooks', s: 'two salt-iron hooks on lengths of signal wire', d: 'Four fast rakes up close. The fourth flings a hook on its wire that cuts through everything and reels back.', cost: 90 },
+  horns: { n: "Kesh's antlers", s: 'salt crystal, snapped off where they glow', d: 'Three fast twin slashes; the third gores. Double damage to Cantors, half again to Bellwardens.', cost: 0, gift: true },
+  bass: { n: 'The Bellbreaker', s: 'a clapper torn out of a Bellyard bell, on a wagon axle', d: 'Slow and heavy. A wide sweep, then a smash that sends a shockwave across the floor.', cost: 130 }
 };
 const weapon = () => WEAPONS[save.weapon] ? save.weapon : 'rattle';
 // reach, arc (half-angle), damage and knockback of every move
@@ -1158,6 +1244,8 @@ const MOVES = {
   thrust: { R: 2.75, A: .42, dmg: 1.05, kb: 3.5 }, spin: { R: 2.3, A: 9, dmg: 1.45, kb: 6, big: true },
   clap: { R: 1.35, A: 1.2, dmg: .62, kb: 1.2 }, fling: { R: 1.4, A: 1.2, dmg: .8, kb: 2 },
   lunge: { R: 2.5, A: .62, dmg: 1.7, kb: 6, big: true },
+  rake: { R: 1.65, A: 1.3, dmg: .85, kb: 2 }, gore: { R: 2.6, A: .7, dmg: 1.95, kb: 7.5, big: true },
+  comet: { R: 2.9, A: 9, dmg: 2.7, kb: 9, big: true },
   sweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true }, smash: { R: 2.2, A: 9, dmg: 2.4, kb: 9, big: true }
 };
 function attack(aimed) {
@@ -1166,6 +1254,9 @@ function attack(aimed) {
   const [mx, mz, mm] = moveInput(); if (mm && !aimed) pl.face = Math.atan2(mx, mz); autoAim();
   pa.yaw = pl.face; pl.loud = 1.2; if (tut && tut.step === 1 && ++tut.hits >= 3) tutNext();
   const go = name => pa.play(name, { onHit: () => { pa.burst = 1; strikeLands(); }, trail: true });
+  if (pl.dsT > 0 && pl.comet > 0) { // straight out of a double dash: the Comet, a leaping slam that sets the floor alight
+    pl.dsT = 0; pl.comet = 0; pl.move = 'comet'; pl.combo = 0; pl.comboT = 0; pl.atkT = .5; pl.atkCd = .6; pa.play('slam', { speed: 1.15, onHit: () => { pa.burst = 1.4; strikeLands(); }, trail: true }); S.swing(2); jUnlock('m_comet'); return;
+  }
   if (pl.dsT > 0) { // straight out of a dash: a lunge
     pl.dsT = 0; pl.move = 'lunge'; pl.combo = 0; pl.comboT = 0; pl.atkT = .3; pl.atkCd = .4; go('lunge'); S.swing(2); jUnlock('lunge'); return;
   }
@@ -1174,6 +1265,7 @@ function attack(aimed) {
   if (w === 'rattle') { pl.move = fin ? 'slam' : 'slash'; pl.atkT = fin ? .44 : .24; pl.atkCd = fin ? .52 : .24; pa.onHit = strikeLands; pa.strike(pl.combo); S.swing(pl.combo); }
   else if (w === 'mic') { pl.move = fin ? 'spin' : 'thrust'; pl.atkT = fin ? .5 : .26; pl.atkCd = fin ? .62 : .3; go(pl.move); S.swing(fin ? 2 : 1); }
   else if (w === 'bass') { pl.move = fin ? 'smash' : 'sweep'; pl.atkT = fin ? .62 : .42; pl.atkCd = fin ? .85 : .55; pa.play(fin ? 'slam' : 'slash1', { speed: fin ? .78 : .72, onHit: () => { pa.burst = 1; strikeLands(); }, trail: true }); S.swing(2); }
+  else if (w === 'horns') { pl.move = fin ? 'gore' : 'rake'; pl.atkT = fin ? .34 : .16; pl.atkCd = fin ? .46 : .19; go(fin ? 'lunge' : pl.combo ? 'clap' : 'slash1'); S.swing(fin ? 2 : 0); }
   else { pl.move = fin ? 'fling' : 'clap'; pl.atkT = fin ? .3 : .14; pl.atkCd = fin ? .42 : .17; go(pl.move); S.swing(0); }
 }
 function strikeLands() {
@@ -1183,15 +1275,26 @@ function strikeLands() {
     if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d > M.R + e.r) continue;
     const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); if (d > .5 && Math.abs(wrapA(an - pa.yaw)) > M.A) continue;
     const kx = mv === 'spin' ? Math.sin(an) : fx, kz = mv === 'spin' ? Math.cos(an) : fz;
-    hurtEnemy(e, pl.dmg * M.dmg * wMul() * (pl.clap && (e.t === 'b' || e.t === 'k') ? 1.3 : 1) * (pl.slip > 0 ? 3 : 1), kx * M.kb, kz * M.kb, big || pl.slip > 0); hit++;
+    const anti = weapon() === 'horns' ? (e.t === 'k' ? 2 : e.t === 'b' ? 1.5 : 1) : 1, lm = mv === 'lunge' ? pl.lungeM : 1;
+    const ckx = mv === 'comet' ? Math.sin(an) : kx, ckz = mv === 'comet' ? Math.cos(an) : kz;
+    hurtEnemy(e, pl.dmg * M.dmg * wMul() * anti * lm * (pl.clap && (e.t === 'b' || e.t === 'k') ? 1.3 : 1) * (pl.slip > 0 ? 3 : 1), ckx * M.kb, ckz * M.kb, big || pl.slip > 0); hit++;
+    if (pl.kindle) { e.burn = 3; e.burnD = Math.max(e.burnD || 0, pl.kindle); }
+    if (big && pl.chill) e.chill = 2;
+    if (pl.arc && (e.stun > 0 || e.held > 0)) { let o = e; for (let q = 0; q < 2; q++) { const n2 = nearestFoe(o.a.x, o.a.z, o, 4.5); if (!n2 || n2 === e) break; zapFx(o.a.x, 1.1, o.a.z, n2.a.x, 1.1, n2.a.z); hurtEnemy(n2, pl.arc, 0, 0, false, true); o = n2; } }
   }
   pl.critNow = false; if (hit) pl.nextCrit = 0;
+  deflect(M.R, M.A);
+  { const fxx = pa.x + fx * (mv === 'comet' ? 0 : 1.2), fzz = pa.z + fz * (mv === 'comet' ? 0 : 1.2);
+    if (mv === 'comet') { firePatch(pa.x, pa.z, 2.2 * (1 + .3 * pl.brand), 3, 8); addRing(pa.x, pa.z, .2, 11, 3, 0, true); crackFx(pa.x, pa.z, 1.6); impactT = .08; addShake(.22); }
+    else if (weapon() === 'rattle' && mv === 'slam') firePatch(fxx, fzz, 1.1 * (1 + .3 * pl.brand), 2.2, 5);
+    else if (pl.brand && (big || mv === 'lunge')) firePatch(fxx, fzz, 1 + .35 * pl.brand, 2.4, 6); }
   if (pl.slip > 0) endSlip(true);
   if (pl.encore > 0) for (let i = 0; i < 2; i++) encQ.push({ t: i ? .34 : .16, i, mv, yaw: pa.yaw });
   const reach = Math.min(M.R, 2) * .7;
   burst(pa.x + fx * reach, 1.1, pa.z + fz * reach, big ? 18 : 8, C_YEL, 3, 2, .35);
   if (mv === 'slash' || mv === 'slam') arcFx(pa.x, pa.z, pa.yaw, pl.combo);
-  else if (mv === 'thrust' || mv === 'lunge') jabFx(pa.x, pa.z, pa.yaw, M.R, mv === 'lunge');
+  else if (mv === 'rake') arcFx(pa.x, pa.z, pa.yaw, pl.combo);
+  else if (mv === 'thrust' || mv === 'lunge' || mv === 'gore') jabFx(pa.x, pa.z, pa.yaw, M.R, mv !== 'thrust');
   else if (mv === 'spin') spinFx(pa.x, pa.z);
   else if (mv === 'sweep') arcFx(pa.x, pa.z, pa.yaw, 2);
   else if (mv === 'smash') shockwave(pa.x + fx * 1.1, pa.z + fz * 1.1);
@@ -1249,7 +1352,7 @@ let encQ = [], shadeM = null;
 function layerAct() {
   if (state !== 'play' || paused || talk || pl.lyCd > 0 || pl.shade > 0) return;
   const k = curLayer(), L = LAYERS[k]; pl.lyCd = pl.lyMax = L.cd; jUnlock('ly_' + k); rum(160, .3, .6);
-  if (k === 'encore') { pl.encore = 8; S.layer('echo'); burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); stamp('Encore'); }
+  if (k === 'encore') { pl.encore = 8; S.layer('echo'); burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); stamp('Two Echoes'); }
   else if (k === 'slip') { pl.slip = 3; pl.inv = Math.max(pl.inv, 3); pa.layers.identity = false; S.layer('slip'); burst(pa.x, 1.1, pa.z, 26, [.36, .17, .08], 2, 2, .7); }
   else if (k === 'shade') { pl.shade = 2; pl.inv = Math.max(pl.inv, 2.15); S.layer('shade'); burst(pa.x, .05, pa.z, 24, [.05, .05, .08], 2.5, .6, .6); }
   else if (k === 'glaze') {
@@ -1289,22 +1392,23 @@ function layerFrame(dt) {
 }
 function clearDiscs() { discs.forEach(d => scene.remove(d.m)); discs = []; if (pa) cymHand(true); }
 function dash() {
-  if (pl.dashCh <= 0 || pa.dashT > 0) return; pl.dashCh--;
+  if (pl.dashCh <= 0 || pa.dashT > 0) return; pl.dashCh--; if (pl.pull) endPull(true);
+  if (time - pl.lastDash < .75) { pl.comet = .5; jUnlock('m_double'); } pl.lastDash = time;
   const [mx, mz, mm] = moveInput(); if (mm) pl.face = Math.atan2(mx, mz); pa.yaw = pl.face; pa.dash(); pl.dsT = .42; pl.inv = Math.max(pl.inv, .28); if (tut && tut.step === 2) tutNext();
   burst(pa.x, .1, pa.z, 10, C_DUST, 2, 1, .5); S.dash(); rum(60, 0, .35);
 }
 function flare(full) {
   if (pl.flareCd > 0) return; pl.flareCd = pl.flareMax * (full ? 1.3 : 1); pl.loud = 2; lore('lo_noise'); if (tut && tut.step === 3) tutNext();
-  const R = full ? 5.5 : 3.6;
+  const R = (full ? 5.5 : 3.6) * pl.flareR; if (run) run.holdOff = Math.min(.5, (run.holdOff || 0) + (full ? .2 : .1)); if (pl.pull) endPull(true);
   addRing(pa.x, pa.z, .2, 14, R, 0, true); S.flare(); rum(260, .45, .9); addShake(full ? .3 : .14); burst(pa.x, 1, pa.z, full ? 120 : 60, C_YEL, full ? 10 : 7, 4, .7); pa.play('cast', { react: true, speed: full ? 1.6 : 2.2 });
-  if (full) { addRing(pa.x, pa.z, .2, 9, R * .7, 0, true); crackFx(pa.x, pa.z, 1.6); impactT = .08; hitstop = .1; stamp('Full volume'); S.slam(); jUnlock('m_full'); }
+  if (full) { addRing(pa.x, pa.z, .2, 9, R * .7, 0, true); crackFx(pa.x, pa.z, 1.6); impactT = .08; hitstop = .1; stamp('Blaze'); S.slam(); jUnlock('m_full'); }
   for (const e of ents) {
     if (e.st === 'intro' || e.dying || e.hidden) continue;
     if (dist(pa, e.a) < R) { const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z), kb = full ? 9 : 6; hurtEnemy(e, pl.dmg * (full ? 2.6 : 1.5), Math.sin(an) * kb, Math.cos(an) * kb, full); e.stun = e.t === 'k' ? (full ? 1.4 : .9) : (full ? 3.4 : 2.4); if (e.t !== 'k') e.st = 'chase'; else if (e.st === 'ring') { e.st = 'idle'; e.cd = 1.4; showBanner('', 'The song breaks.'); } e.a.seize = 0; }
   }
   shots = shots.filter(s => { if (Math.hypot(s.x - pa.x, s.z - pa.z) < R) { scene.remove(s.m); scene.remove(s.h); return false; } return true; });
 }
-// holding Noise winds it up: let go after half a second for Full Volume
+// holding Flare lifts the flame: let go after half a second for a Blaze
 let chargeM = null;
 function noiseDown(src) { if (state !== 'play' || paused || talk || pl.flareCd > 0 || pl.nch != null || pl.shade > 0) return; pl.nch = 0; pl.nchSrc = src; }
 function noiseUp() { if (!pl || pl.nch == null) return; const c = pl.nch; pl.nch = null; flare(c >= .5); }
@@ -1316,10 +1420,10 @@ function chargeFrame(dt) {
   if (u >= 1 && !pl.nchFull) { pl.nchFull = true; S.blip(2); rum(60, .2, .4); } if (u < 1) pl.nchFull = false;
   if (pl.nch > 1.6) noiseUp();
 }
-// Off-beat: dash through a blow at the last instant and time slips; the next strike is sure to crack
+// Flicker: dash through a blow at the last instant and time slips; the next strike is sure to crack
 let obSlow = 0;
 function offBeat() {
-  pl.obCd = 1.2; pl.nextCrit = 1; obSlow = .6; stamp('Off-beat'); S.layer('slip'); starFx(pa.x, 1.2, pa.z, true, 0x9ffcf2); addRing(pa.x, pa.z, .2, 10, 2, 0, true); rum(120, .4, .2); jUnlock('m_offbeat'); hint('offbeat');
+  pl.obCd = 1.2; pl.nextCrit = 1; obSlow = .6; stamp('Flicker'); S.layer('slip'); starFx(pa.x, 1.2, pa.z, true, 0x9ffcf2); addRing(pa.x, pa.z, .2, 10, 2, 0, true); rum(120, .4, .2); jUnlock('m_offbeat'); hint('offbeat');
 }
 // Short Circuit: no coils left in hand? Throw again and every coil still crackling goes off at once
 function shortCircuit() {
@@ -1390,12 +1494,13 @@ function sparkFrame(dt) {
   sparks = sparks.filter(s => { if (s.st === 'buzz' && s.buzz <= 0) { scene.remove(s.g); burst(s.x, s.g.position.y, s.z, 10, C_TEAL, 2.5, 2, .35); return false; } return true; });
 }
 function clearSparks() { sparks.forEach(s => scene.remove(s.g)); sparks = []; }
-function hurtEnemy(e, d, kx, kz, big, soft) {
+function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.held > 0) d *= 1.5;
   const crit = pl.critNow || Math.random() < pl.crit; if (crit) d *= 2;
   // Shatter: a finisher on something stunned or seized and already cracked breaks it outright
   if (big && !soft && (e.stun > 0 || e.held > 0) && e.t !== 'k' && e.hp - d < e.maxhp * .3 && e.hp - d > 0) { d = e.hp; texts.push({ x: e.a.x, y: 2.6, z: e.a.z, t: 1.1, s: 'SHATTER', c: '#e6e0c8', big: true }); shards(e.a.x, 1.1, e.a.z, 22, 4); S.shatter(); hitstop = Math.max(hitstop, .12); impactT = .05; jUnlock('m_shatter'); hint('shatter'); }
   d = Math.round(d); e.hp -= d;
+  if (!noGauge && pl && pl.vg < 1) { pl.vg = Math.min(1, pl.vg + d / 420 * pl.vgain * (1 + .08 * (save.vesLv || 0))); if (pl.vg >= 1) { stamp('Vesper is listening'); hint('vesper'); S.layer('glaze'); } }
   e.a.flash = 1; e.a.flashCol = [1, 1, 1]; e.a.burst = Math.max(e.a.burst || 0, .9); if (e.a.play && e.hp - d > 0 && !e.a.busy()) e.a.play('hurt', { react: true });
   const heavy = e.t === 'b' || e.t === 'k'; e.kx += kx * (heavy ? .3 : 1); e.kz += kz * (heavy ? .3 : 1);
   texts.push({ x: e.a.x + rnd(-.25, .25), y: 2.1, z: e.a.z + rnd(-.25, .25), t: .9, s: crit ? d + '!' : '' + d, c: crit ? YEL : '#f2eee0', big: crit || d >= 25 });
@@ -1403,7 +1508,7 @@ function hurtEnemy(e, d, kx, kz, big, soft) {
   e.hitT = soft ? .12 : .24; e.hitBig = !!big; e.hitA = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); starFx(e.a.x - Math.sin(e.hitA) * .25, 1.15, e.a.z - Math.cos(e.hitA) * .25, big || crit, crit ? 0xffe7a0 : 0xffffff);
   if (e.t !== 'v' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play('die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); if (e.t === 'f' || e.t === 'b') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play('die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (e.t !== 'k' && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.t === 'k') {
@@ -1414,16 +1519,18 @@ function hurtEnemy(e, d, kx, kz, big, soft) {
 }
 function hurtPlayer(d, src = 'the Stillness', noInv) {
   if (!noInv && pa.dashT > 0 && pl.obCd <= 0 && state === 'play' && winT <= 0) offBeat();
-  if ((pl.inv > 0 && !noInv) || state !== 'play' || winT > 0) return; d = Math.max(1, Math.round(d * (1 - pl.dr) * (1 - unb()))); pl.hp -= d; if (!noInv) pl.inv = .7;
+  if ((pl.inv > 0 && !noInv) || state !== 'play' || winT > 0) return;
+  if (pl.skinUp && !noInv) { pl.skinUp = false; pl.inv = .6; stamp('Salt Skin'); shards(pa.x, 1.1, pa.z, 8, 2.5); S.crack(); return; } d = Math.max(1, Math.round(d * (1 - pl.dr) * (1 - unb()))); pl.hp -= d; if (!noInv) pl.inv = .7;
   run.cause = src; run.roomDmg += d; run.dmgBy[src] = (run.dmgBy[src] || 0) + d;
   pa.flash = 1; pa.flashCol = [1, .25, .2]; if (!noInv) { addShake(.14); hitstop = .06; pa.burst = 1.2; pa.seize = Math.max(pa.seize, .5); hurtT = .45; pa.play('hurt', { react: true }); comboN = 0; } else hurtT = Math.max(hurtT, .15);
   texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '-' + d, c: RED, big: true }); if (!noInv) { shards(pa.x, 1.1, pa.z, 4, 2); starFx(pa.x, 1.2, pa.z, false, 0xff8a8a); } S.hurt(); rum(noInv ? 70 : 220, noInv ? .2 : .9, noInv ? .2 : .6);
+  if (pl.wind > 0 && pl.hp > 0 && pl.hp < pl.maxhp * .3) { pl.hp = Math.min(pl.maxhp, pl.hp + pl.wind); texts.push({ x: pa.x, y: 2.5, z: pa.z, t: 1.2, s: 'Second wind +' + pl.wind, c: '#c9a8ff', big: true }); pl.wind = 0; S.reward('mend'); }
   if (pl.hp > 0 && pl.hp < pl.maxhp * .35) hint('lowhp');
   if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); die(); }
 }
 function endStats(el, won) {
   const where = won ? 'The gate' : dname().replace('THE ', '').toLowerCase();
-  const items = [[where, 'reached', 0], [run.kills, 'stilled woken', 1], [run.best, 'best chain', 1], [run.embers, 'tones carried', 1]];
+  const items = [[where, 'reached', 0], [run.kills, 'stilled woken', 1], [run.best, 'best chain', 1], [run.embers, 'embers carried', 1]];
   $(el).innerHTML = items.map(([v, l, n], i) => `<div><b data-v="${n ? v : ''}" style="${n ? '' : 'font-size:22px;line-height:34px;text-transform:uppercase'}">${n ? 0 : v}</b><span>${l}</span></div>`).join('');
   $(el).querySelectorAll('b[data-v]').forEach((b, i) => { if (b.dataset.v === '') return; const to = +b.dataset.v, t0 = performance.now() + 300 + i * 180;
     const step = now => { const u = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(step); else if (to) S.blip(1 + i * .2); }; requestAnimationFrame(step); });
@@ -1432,7 +1539,7 @@ function logRoom() { const L = run.log[run.log.length - 1]; if (L && !L.t) { L.t
 function die(quit) {
   logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
   save.last = { cause: quit ? '' : run.cause, room: run.room, where: dname(), won: false, quit: !!quit }; save.furthest = Math.max(save.furthest, run.room); save.embers += run.embers; save.best = Math.max(save.best, run.best); store();
-  { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>Saltwire · ${SONGS_L[P.song]}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
+  { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>${P.from} · ${P.n}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
   endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced by ${run.cause} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
   playtestBlock('dead'); setTimeout(() => { if (state === 'dead') show('dead'); }, quit ? 0 : 1900);
 }
@@ -1454,7 +1561,7 @@ function report() {
     `UNQUIET ${VERSION} report · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
     `Device: ${inputMode === 'pad' ? 'controller' : inputMode === 'touch' ? 'touch' : 'keyboard/mouse'} · ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x · detail ${['low', 'medium', 'high'][O.q]} · avg ${fps} fps · unbroken ${O.assist ? Math.round(unb() * 100) + '%' : 'off'} · aim assist ${['off', 'light', 'strong'][O.aim]}`,
     `Result: ${r.won ? 'BROKE THE GATE' : r.quit ? 'abandoned' : 'gone quiet, silenced by ' + r.cause} · room ${r.room}/${ROOMS} (${dname()}) · ${mins} min · run #${save.runs}`,
-    `Stilled woken ${r.kills} · best chain ${r.best} · tones ${r.embers} · max HP ${pl.maxhp} · upgrades wire ${save.hpLv}, oil ${save.dmgLv}, fork ${save.forkLv}`,
+    `Stilled woken ${r.kills} · best chain ${r.best} · embers ${r.embers} · max HP ${pl.maxhp} · upgrades wire ${save.hpLv}, oil ${save.dmgLv}, mirror ${save.forkLv}`,
     `Audio: ${A.music.status()} · music ${Math.round(O.mus * 100)}%, sound ${Math.round(O.sfx * 100)}%`,
     `Gifts: ${r.boons.join(', ') || 'none'}`,
     `Damage taken from: ${Object.entries(r.dmgBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'}`,
@@ -1472,18 +1579,191 @@ $('ptNote').addEventListener('keydown', e => e.stopPropagation());
 const leaveEnd = () => { if (run && run.log && !run.saved) { run.saved = true; saveReport(report()); } };
 
 /* ---------- boons ---------- */
-function offerBoons() {
-  state = 'boon'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); const pool = BOONS.slice(), pick = [];
-  if (pl.hp > pl.maxhp * .7) pool.splice(pool.findIndex(b => b.n === 'Campfire Song'), 1);
-  while (pick.length < 3) pick.push(pool.splice(ri(pool.length), 1)[0]);
-  const c = $('cards'); c.innerHTML = '';
+function offerBoons(who) {
+  state = 'boon'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden'));
+  const pool = BOONS.filter(b => !who || b.g === who), pick = [];
+  if (pl.hp > pl.maxhp * .7) { const k = pool.findIndex(b => b.n === 'Calder\'s Fire'); if (k >= 0) pool.splice(k, 1); }
+  if (pl.skin) { const k = pool.findIndex(b => b.n === 'Salt Skin'); if (k >= 0) pool.splice(k, 1); }
+  while (pick.length < 3 && pool.length) pick.push(pool.splice(ri(pool.length), 1)[0]);
+  const c = $('cards'); c.innerHTML = ''; $('boonKick').textContent = who ? `${GIVERS[who][0]} offers` : 'a gift from the Static';
   for (const b of pick) {
-    const el = document.createElement('button'); el.className = 'card'; const i = c.children.length + 1;
-    el.innerHTML = `<span class="key">[${i}]</span><div class="ico"><svg viewBox="0 0 24 24">${ICON[b.n] || ''}</svg></div><h3>${b.n}</h3><div class="kind">${KIND[b.n] || 'gift'}</div><p>${b.d}</p>`;
-    el.onclick = () => { if (state !== 'boon') return; b.f(); S.reward('gift'); A.music.stinger(1); rum(120, .2, .5); show(null); if (touch) $('tb').classList.remove('hidden'); $('hud').classList.remove('hidden'); state = 'play'; run.boons.push(b.n); openDoors(); };
+    const bright = Math.random() < (who ? .35 : .2) && b.n !== 'Calder\'s Fire' && b.n !== 'Static Step' && b.n !== 'Salt Skin' && b.n !== 'Frost Antler', G = GIVERS[b.g];
+    const el = document.createElement('button'); el.className = 'card' + (bright ? ' bright' : ''); el.style.setProperty('--gc', G[1]); const i = c.children.length + 1;
+    el.innerHTML = `<span class="key">[${i}]</span><div class="ico"><svg viewBox="0 0 24 24">${icon(b.n)}</svg></div><h3>${b.n}</h3><div class="kind">${bright ? 'bright · ' : ''}${KIND[b.n] || 'gift'} · from ${G[0]}</div><p>${b.d}${bright ? ' <b>Half again as strong.</b>' : ''}</p>`;
+    el.onclick = () => { if (state !== 'boon') return; b.f(bright ? 1.5 : 1); S.reward('gift'); A.music.stinger(1); rum(120, .2, .5); show(null); if (touch) $('tb').classList.remove('hidden'); $('hud').classList.remove('hidden'); state = 'play'; run.boons.push(b.n); openDoors(); };
     c.appendChild(el);
   }
   show('boon'); S.ui('ok'); hint('gift');
+}
+
+/* ---------- the lampbearer's kit: turning shots back, the Comet, burning ground, Hollis's hold, Vesper ---------- */
+const C_FIRE = [1, .62, .25];
+const mineMat = basic(0x9ffcf2, 1), mineHalo = basic(0x3fd6c8, .45, true);
+function nearestFoe(x, z, skip, max = 1e9) { let b = null, bd = max; for (const e of ents) { if (e.dying || e.hidden || e === skip || e.st === 'intro') continue; const d = Math.hypot(e.a.x - x, e.a.z - z); if (d < bd) { bd = d; b = e; } } return b; }
+// a strike swats hush out of the air and sends it back at whoever is nearest
+function deflect(R, A) {
+  let n = 0;
+  for (const s of shots) {
+    if (s.mine) continue; const d = Math.hypot(s.x - pa.x, s.z - pa.z); if (d > R + .6) continue;
+    const an = Math.atan2(s.x - pa.x, s.z - pa.z); if (d > .7 && Math.abs(wrapA(an - pa.yaw)) > Math.min(3.2, A + .35)) continue;
+    const sp = Math.max(6, Math.hypot(s.vx, s.vz) * 1.6), aim = nearestFoe(s.x, s.z), a2 = aim ? Math.atan2(aim.a.x - s.x, aim.a.z - s.z) : pa.yaw;
+    s.vx = Math.sin(a2) * sp; s.vz = Math.cos(a2) * sp; s.mine = true; s.t = 2.2; s.dmg = Math.max(s.dmg, pl.dmg) * 1.6 * pl.ward; s.m.material = mineMat; s.h.material = mineHalo; n++;
+  }
+  if (n) { stamp(n > 1 ? `Turned back ×${n}` : 'Turned back'); S.crack(); hitstop = Math.max(hitstop, .05); starFx(pa.x + Math.sin(pa.yaw) * .8, 1.2, pa.z + Math.cos(pa.yaw) * .8, true, 0x9ffcf2); jUnlock('m_deflect'); lore('lo_deflect'); }
+}
+// burning ground: teal fire left by the Torch's slam, the Comet, Brand and Vesper's breath
+let fires = [];
+const fireMat = () => basic(0x3fd6c8, .32, true);
+function firePatch(x, z, r, t = 2.6, dps = 6) { const m = flat(discGeo, fireMat(), x, z, r); fires.push({ x, z, r, t, t0: t, dps, m, tick: 0 }); }
+function fireFrame(dt) {
+  for (const f of fires) {
+    f.t -= dt; f.tick -= dt; f.m.material.opacity = .32 * Math.min(1, f.t / .6) * (.8 + .2 * Math.sin(time * 18 + f.x));
+    if (Math.random() < dt * 14 * f.r) parts.push({ x: f.x + rnd(-f.r, f.r) * .7, y: .1, z: f.z + rnd(-f.r, f.r) * .7, vx: 0, vz: 0, vy: rnd(1, 2.2), t: rnd(.4, .8), c: Math.random() < .5 ? C_TEAL : C_FIRE, ember: 1 });
+    if (f.tick <= 0) { f.tick = .5; for (const e of ents) if (!e.dying && !e.hidden && e.st !== 'intro' && Math.hypot(e.a.x - f.x, e.a.z - f.z) < f.r + e.r * .5) { hurtEnemy(e, f.dps * .5, 0, 0, false, true); e.burn = Math.max(e.burn || 0, 1.5); e.burnD = Math.max(e.burnD || 0, 3); } }
+  }
+  fires = fires.filter(f => { if (f.t <= 0) { scene.remove(f.m); return false; } return true; });
+}
+function clearFires() { fires.forEach(f => scene.remove(f.m)); fires = []; }
+function burnFrame(e, dt) {
+  if (!(e.burn > 0) || e.dying) return; e.burn -= dt; e.burnTick = (e.burnTick || 0) - dt;
+  if (Math.random() < dt * 10) parts.push({ x: e.a.x + rnd(-.2, .2), y: rnd(.6, 1.6), z: e.a.z + rnd(-.2, .2), vx: 0, vz: 0, vy: rnd(1, 2), t: .5, c: C_FIRE, ember: 1 });
+  if (e.burnTick <= 0) { e.burnTick = .5; hurtEnemy(e, (e.burnD || 3) * .5, 0, 0, false, true); }
+}
+
+// Hollis's hold: the deeper Ode goes, the more the First Cantor has them. Porcelain climbs, the body slows,
+// and every so often the wires pull Ode back the way they came. A dash tears free; a Flare loosens the hold.
+const HOLD = [0, 0, .14, .3, .46, .62];
+const WHISPER = ['Stay, Ode.', 'You were so peaceful here.', 'Be still.', 'Why do you keep leaving?', 'Put the torch down.', 'The fire is cold out there.', 'You belong to the note.', 'Come back to sleep.', 'Hollis is listening.', 'Nobody is waiting for you.'];
+let tether = null;
+function holdNow() { return run ? Math.max(0, (run.hold || 0) - (run.holdOff || 0)) : 0; }
+function holdFrame(dt, playing) {
+  const sp = spec(), base = HOLD[sp.boss ? 5 : sp.d] || 0;
+  const goal = base > 0 ? Math.min(.95, base + (time - run.roomT0) * .004) : 0;
+  run.hold = (run.hold || 0) + (goal - (run.hold || 0)) * Math.min(1, dt * .6); run.holdOff = Math.max(0, (run.holdOff || 0) - dt * .012);
+  const H = holdNow();
+  if (playing && H > .12 && !pl.pull && !talk && winT <= 0) { run.pullT = (run.pullT == null ? 6 : run.pullT) - dt * (.5 + H); if (run.pullT <= 0) startPull(H); }
+  if (pl.pull) {
+    const p = pl.pull; p.t -= dt; pa.seize = Math.max(pa.seize, .8); pa.vx = pa.vx * .2 + p.dx * p.sp; pa.vz = pa.vz * .2 + p.dz * p.sp;
+    if (!tether) { tether = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xa24cff, transparent: true, opacity: .8 })); scene.add(tether); }
+    const P = tether.geometry.attributes.position; P.setXYZ(0, pa.x, 1.3, pa.z); P.setXYZ(1, pa.x + p.dx * 9, 7, pa.z + p.dz * 9); P.needsUpdate = true; tether.visible = true;
+    if (Math.random() < dt * 30) burst(pa.x, 1.2, pa.z, 1, C_RED, .6, .4, .3);
+    if (p.t <= 0) endPull(false);
+  } else if (tether) tether.visible = false;
+  $('holdB').classList.toggle('hidden', !(H > .02 && playing)); $('holdB').querySelector('u').style.width = (H * 100).toFixed(1) + '%';
+}
+function startPull(H) {
+  run.pullT = rnd(8, 12); const back = Math.atan2(0 - pa.x, HN - pa.z); // back toward the way in, away from the doors
+  pl.pull = { t: .6 + H * .9, sp: 2.5 + H * 4, dx: Math.sin(back), dz: Math.cos(back) };
+  texts.push({ x: pa.x, y: 2.9, z: pa.z, t: 1.8, s: `"${WHISPER[ri(WHISPER.length)]}"`, c: '#c9a8ff', big: false });
+  S.windup('b', .5); rum(260, .5, .2); addShake(.08); lore('lo_hold'); hint('pull');
+}
+function endPull(torn) { pl.pull = null; if (tether) tether.visible = false; if (torn) { stamp('Torn free'); run.holdOff = Math.min(.5, (run.holdOff || 0) + .05); burst(pa.x, 1.1, pa.z, 24, C_TEAL, 3, 2, .5); S.crack(); hitstop = .05; } }
+
+// Vesper: the dragon that carried Ode out the first time. Fight hard enough and it comes back for a while.
+let vesper = null;
+const vesGeo = { seg: new THREE.SphereGeometry(1, 10, 8), head: new THREE.ConeGeometry(.22, .7, 6), horn: new THREE.ConeGeometry(.05, .35, 4), eye: new THREE.SphereGeometry(.05, 6, 5) };
+function wingGeo() { const g = new THREE.BufferGeometry(), v = new Float32Array([0, 0, .25, 0, 0, -.35, 2.4, .2, -.1, 0, 0, -.35, 2.4, .2, -.1, 1.6, -.05, -.7]); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.computeVertexNormals(); return g; }
+function vesperMesh(scale = 1) {
+  const g = new THREE.Group(), body = basic(0x0f3134, 1), glow = basic(0x3fd6c8, .85, true), wingM = new THREE.MeshBasicMaterial({ color: 0x174a4c, side: THREE.DoubleSide, transparent: true, opacity: .92 }), segs = [];
+  for (let i = 0; i < 10; i++) { const r = (.34 - i * .025) * scale, m = new THREE.Mesh(vesGeo.seg, i % 3 === 1 ? glow : body); m.scale.setScalar(r); g.add(m); segs.push(m); }
+  const head = new THREE.Group(); g.add(head); const hm = new THREE.Mesh(vesGeo.head, body); hm.rotation.x = Math.PI / 2; hm.scale.setScalar(scale); head.add(hm);
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(vesGeo.horn, glow); h.position.set(s * .12 * scale, .16 * scale, -.15 * scale); h.rotation.x = -.9; h.scale.setScalar(scale); head.add(h); const e = new THREE.Mesh(vesGeo.eye, glow); e.position.set(s * .1 * scale, .07 * scale, .1 * scale); head.add(e); }
+  const wl = new THREE.Mesh(wingGeo(), wingM), wr = new THREE.Mesh(wingGeo(), wingM); wr.scale.x = -1; wl.scale.multiplyScalar(scale); wr.scale.set(-scale, scale, scale); g.add(wl, wr);
+  return { g, segs, head, wl, wr };
+}
+function callVesper() {
+  if (state !== 'play' || paused || talk || vesper || pl.vg < 1 || winT > 0) return;
+  pl.vg = 0; const v = vesperMesh(); scene.add(v.g);
+  Object.assign(v, { t: pl.vdur, x: pa.x - 6, y: 9, z: pa.z - 14, ang: 0, atk: .8, dive: null, breath: 0, hist: [] });
+  vesper = v; stamp('Vesper'); showBanner('', 'Teal fire over Halcyon. Vesper heard you.'); A.tone(65, 1.2, 'sawtooth', .1, -25); A.tone(98, .9, 'square', .05, -40, .1); addShake(.25); rum(500, .8, .8);
+  lore('lo_vesper'); jUnlock('vesper'); if (!save.vesperSeen) { save.vesperSeen = true; save.proj.vesper = true; store(); if (vesPerch) vesPerch.g.visible = true; }
+  if (pl.pull) endPull(true);
+}
+function vesperFrame(dt) {
+  const v = vesper; if (!v) return; v.t -= dt;
+  let tx, ty, tz;
+  if (v.t <= 0 || state !== 'play') { tx = v.x + 4; ty = 11; tz = -HN - 24; if (v.z < -HN - 18) { scene.remove(v.g); vesper = null; return; } }
+  else if (v.dive && !v.dive.dying) {
+    const e = v.dive; tx = e.a.x - Math.sin(v.head.rotation.y) * 1.5; tz = e.a.z - Math.cos(v.head.rotation.y) * 1.5; ty = 2.6;
+    if (Math.hypot(v.x - e.a.x, v.z - e.a.z) < 3.4 && v.breath <= 0) {
+      v.breath = .55; const hx = e.a.x, hz = e.a.z; A.tone(80, .5, 'sawtooth', .07, -30); S.slam();
+      for (const o of ents) if (!o.dying && !o.hidden && o.st !== 'intro' && Math.hypot(o.a.x - hx, o.a.z - hz) < 2.1) { const an = Math.atan2(o.a.x - v.x, o.a.z - v.z); hurtEnemy(o, 20 * (1 + .1 * run.room) * pl.vdmg, Math.sin(an) * 5, Math.cos(an) * 5, true, false, true); o.burn = 3; o.burnD = 5 * pl.vdmg; }
+      if (pl.vburn) firePatch(hx, hz, 1.6, 3, 8 * pl.vdmg); addShake(.12); burst(hx, .3, hz, 30, C_TEAL, 4, 2, .6); burst(hx, .3, hz, 20, C_FIRE, 3, 3, .6);
+    }
+    if (v.breath > 0) { v.breath -= dt; for (let i = 0; i < 4; i++) { const k = Math.random(); parts.push({ x: v.x + (e.a.x - v.x) * k, y: v.y + (1 - v.y) * k, z: v.z + (e.a.z - v.z) * k, vx: rnd(-1, 1), vz: rnd(-1, 1), vy: rnd(0, 1.5), t: .45, c: Math.random() < .6 ? C_TEAL : C_FIRE, ember: 1 }); } if (v.breath <= 0) { v.dive = null; v.atk = 1.4; } }
+  } else {
+    v.dive = null; v.ang += dt * 1.4; tx = pa.x + Math.cos(v.ang) * 4.2; tz = pa.z + Math.sin(v.ang) * 4.2; ty = 4.2;
+    v.atk -= dt; if (v.atk <= 0) { v.dive = nearestFoe(pa.x, pa.z, null, 14); v.atk = .6; }
+  }
+  const k = Math.min(1, dt * 2.6), ox = v.x, oz = v.z; v.x += (tx - v.x) * k; v.y += (ty - v.y) * k; v.z += (tz - v.z) * k;
+  const hd = Math.atan2(v.x - ox, v.z - oz); if (Math.hypot(v.x - ox, v.z - oz) > 1e-3) v.head.rotation.y += wrapA(hd - v.head.rotation.y) * Math.min(1, dt * 8);
+  v.head.position.set(v.x, v.y, v.z); v.hist.unshift([v.x, v.y, v.z]); if (v.hist.length > 40) v.hist.pop();
+  v.segs.forEach((s, i) => { const h = v.hist[Math.min(v.hist.length - 1, 1 + i * 3)]; s.position.set(h[0], h[1] + Math.sin(time * 6 - i * .6) * .08, h[2]); });
+  const b = v.segs[2].position, fl = Math.sin(time * 9) * .7; for (const [w, s] of [[v.wl, 1], [v.wr, -1]]) { w.position.copy(b); w.rotation.set(0, v.head.rotation.y + Math.PI / 2 * 0, s * fl); }
+}
+function clearVesper() { if (vesper) { scene.remove(vesper.g); vesper = null; } }
+
+// the newer Stilled: Glazers lob porcelain from a distance, Penitents run and throw themselves at Ode
+function glazerAI(e, dt, d, ax, az) {
+  const a = e.a; let vx = 0, vz = 0;
+  if (e.st === 'chase') {
+    if (d < 3.6) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .5; vz = ax * e.strafe * e.spd * .5; }
+    if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
+    if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = .75; a.play('chop', { speed: .8 }); S.windup('v', .7); }
+  } else if (e.st === 'wind') {
+    faceTo(a, pa.x, pa.z, dt, 8); a.seize = Math.min(.5, a.seize + dt * 2);
+    if (e.stT <= 0) { const an = Math.atan2(pa.x - a.x, pa.z - a.z); for (const o of [0, -.18, .18]) { fireShot(a.x, a.z, an + o, 4.2, e.dmg, 'a Glazer'); shots[shots.length - 1].glaze = 1; } e.st = 'chase'; e.cd = 2.8 + Math.random(); S.shot(); }
+  }
+  if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
+  return [vx, vz];
+}
+function penitentAI(e, dt, d, ax, az) {
+  const a = e.a; let vx = 0, vz = 0;
+  if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
+  else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 12); e.ldx = ax; e.ldz = az; a.seize = Math.min(.7, a.seize + dt * 3); if (e.stT <= 0) { e.st = 'lunge'; e.stT = .36; e.hitP = 0; a.play('chop', { speed: 1.5 }); } }
+  else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); } }
+  else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
+  if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
+  return [vx, vz];
+}
+
+// the camp's people, met inside Halcyon: they wait in a cleared room, talk, and give one of their own gifts
+const MEETERS = ['calder', 'pell', 'sable', 'kesh'];
+function spawnMeet(x, z) {
+  const who = MEETERS.filter(w => w !== 'sable' || BUILT.sable)[ri(BUILT.sable ? 4 : 3)];
+  let a; if (who === 'kesh') { a = keshMesh(); a.g.position.set(x, 0, z); scene.add(a.g); a.x = x; a.z = z; }
+  else { a = spawnActor(who === 'pell' ? 'static' : who); a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z); a.group.position.set(x, 0, z); }
+  run.meet = { who, a, x, z, done: false }; burst(x, .5, z, 30, C_YEL, 2.5, 3, .7);
+  showBanner('', `${GIVERS[who][0]} is here. ${who === 'kesh' ? 'It found you.' : 'They came in after you.'}`);
+}
+function meetFrame(dt) {
+  const m = run && run.meet; if (!m) return;
+  if (m.who === 'kesh') keshAnim(m.a, dt, m.done ? null : pa); else { m.a.vx = m.a.vz = 0; faceTo(m.a, pa.x, pa.z, dt, 4); m.a.update(dt, time); m.a.group.position.set(m.a.x, 0, m.a.z); }
+  if (!m.done && state === 'play' && !talk && !paused && Math.hypot(pa.x - m.x, pa.z - m.z) < 1.8) { m.done = true; startTalk('meet_' + m.who, () => offerBoons(m.who)); if (talk) talk.actor = m.who === 'kesh' ? null : m.a; }
+}
+function clearMeet() { const m = run && run.meet; if (!m) return; if (m.who === 'kesh') scene.remove(m.a.g); else removeActor(m.a); run.meet = null; }
+
+// Kesh: a small creature of the salt with antlers like frost. It doesn't talk, exactly.
+function keshMesh() {
+  const g = new THREE.Group(), fur = basic(0x8a8f8c, 1), dark = basic(0x2a2d2c, 1), salt = basic(0xdff7f3, 1), glow = basic(0x9ffcf2, .9, true);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.32, 12, 10), fur); body.scale.set(1, .85, 1.25); body.position.y = .45; g.add(body);
+  const head = new THREE.Group(); head.position.set(0, .72, .32); g.add(head);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), fur)); const sn = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), dark); sn.position.set(0, -.04, .17); head.add(sn);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.04, 6, 5), glow); e.position.set(s * .09, .05, .14); head.add(e);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(.05, .14, 5), fur); ear.position.set(s * .15, .1, -.02); ear.rotation.z = -s * 1.1; head.add(ear);
+    const ant = new THREE.Group(); ant.position.set(s * .08, .16, -.04); ant.rotation.z = -s * .35; head.add(ant);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.015, .025, .34, 5), salt); st.position.y = .17; ant.add(st);
+    for (const [y, a, l] of [[.12, .8, .16], [.22, -.7, .14], [.3, .6, .12]]) { const t = new THREE.Mesh(new THREE.ConeGeometry(.012, l, 4), salt); t.position.set(Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, 0); t.rotation.z = -a; ant.add(t); }
+    for (const sz of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(.04, .035, .3, 5), dark); leg.position.set(s * .16, .15, sz * .22); g.add(leg); }
+  }
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 5), fur); tail.position.set(0, .55, -.4); g.add(tail);
+  return { g, head, tail, body, t: Math.random() * 9, x: 0, z: 0 };
+}
+function keshAnim(k, dt, look) {
+  k.t += dt; k.body.position.y = .45 + Math.abs(Math.sin(k.t * 3)) * .03; k.tail.position.x = Math.sin(k.t * 7) * .06;
+  if (look) { const want = Math.atan2(look.x - k.x, look.z - k.z); k.g.rotation.y += wrapA(want - k.g.rotation.y) * Math.min(1, dt * 3); }
+  k.head.rotation.z = Math.sin(k.t * 1.3) * .15; k.head.rotation.x = Math.sin(k.t * .7) * .1;
 }
 
 /* ---------- collision ---------- */
@@ -1517,11 +1797,11 @@ function hazards(dt) {
     b.piv.rotation.z = Math.sin(time * 14) * .28 * w + Math.sin(time * 1.3 + b.x) * .03;
     b.tel.material.opacity = w * (.3 + .35 * Math.sin(time * 20) ** 2);
     if (live && b.t <= 0) {
-      b.t = b.per; addRing(b.x, b.z, .5, 7, b.r, 12 * (1 + (run.room - 1) * .08), false, 'a tolling bell', 22); addShake(.12);
+      b.t = b.per; addRing(b.x, b.z, .5, 7, b.r, 12 * (1 + (run.room - 1) * .16), false, 'a tolling bell', 22); addShake(.12);
       S.toll(); rum(260, .6 * Math.max(.3, 1 - Math.hypot(pa.x - b.x, pa.z - b.z) / 9), .3); burst(b.x, 2, b.z, 14, C_DUST, 2, 1, .6);
     }
   }
-  const sc = 1 + (run.room - 1) * .08;
+  const sc = 1 + (run.room - 1) * .16;
   // hush vents: the grate glows, then breathes out a cloud of the Cantors' quiet. Stilled caught in it crack too
   for (const v of room.vents) {
     if (live) { if (v.t > .9 && v.t - dt <= .9) S.windup('b', .9); v.t -= dt; }
@@ -1562,8 +1842,8 @@ function hazards(dt) {
   }
   pl.loud -= dt;
 }
-const TUT = [() => `Move with ${gl('move')}`, () => `Strike with ${gl('strike')}. Three in a row ends in a slam`, () => `Dash with ${gl('dash')}. Nothing can touch you mid-dash`, () => `Make Noise with ${gl('noise')}. It stuns everything near you`, () => `Throw the Sparkwire with ${gl('spark')}. It sticks and crackles`, () => 'The porcelain on your hands is your health. Keep moving.'];
-const TUTT = ['Drag on the left side to move', 'Tap STRIKE. Three in a row ends in a slam', 'Tap DASH. Nothing can touch you mid-dash', 'Tap NOISE. It stuns everything near you', 'Tap SPARK. The wire sticks and crackles', 'The porcelain on your hands is your health. Keep moving.'];
+const TUT = [() => `Move with ${gl('move')}`, () => `Strike with ${gl('strike')}. Three in a row ends in a slam`, () => `Dash with ${gl('dash')}. You have two. Nothing can touch you mid-dash`, () => `Flare your torch with ${gl('noise')}. It stuns everything near you`, () => `Throw the Sparkwire with ${gl('spark')}. It sticks and crackles`, () => 'The porcelain on your hands is your health. Keep moving.'];
+const TUTT = ['Drag on the left side to move', 'Tap STRIKE. Three in a row ends in a slam', 'Tap DASH. Nothing can touch you mid-dash', 'Tap FLARE. It stuns everything near you', 'Tap SPARK. The wire sticks and crackles', 'The porcelain on your hands is your health. Keep moving.'];
 function tutNext() { if (!tut) return; tut.step++; tut.t = 0; S.ui('ok'); }
 
 /* ---------- update ---------- */
@@ -1579,7 +1859,7 @@ function update(dt) {
   for (const t of texts) { t.y += .9 * dt; t.t -= dt; } texts = texts.filter(t => t.t > 0);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
   parts = parts.filter(p => p.t > 0);
-  fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
+  fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
   fire.scale.set(1 + Math.sin(time * 13) * .15, 1.4 + Math.sin(time * 9) * .4, 1 + Math.cos(time * 11) * .15);
 
   if (sceneT && state === 'play' && !talk && !paused) { sceneT.t -= dt; if (sceneT.t <= 0) { const w = sceneT.who, f = sceneT.then; sceneT = null; startTalk(w, f); } }
@@ -1588,7 +1868,7 @@ function update(dt) {
   const playing = state === 'play';
 
   /* player */
-  pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; layerFrame(dt); chargeFrame(dt); pl.obCd -= dt;
+  pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; pl.comet -= dt; pl.glz -= dt; layerFrame(dt); chargeFrame(dt); pl.obCd -= dt;
   if (pl.spCh < pl.spMax) { pl.spCd += dt; if (pl.spCd >= pl.spCdMax) { pl.spCd = 0; pl.spCh++; } }
   if (pl.buf > 0) { pl.buf -= dt; if (pl.atkCd <= 0 && pa.dashT <= 0) { pl.buf = 0; attack(pl.aimPad != null || mouse.down); } }
   if (mouse.down && playing && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) { mouseAim(); attack(true); } // hold to keep swinging
@@ -1596,19 +1876,21 @@ function update(dt) {
   if (pa.dashT <= 0) {
     const [mx, mz, mm] = playing ? moveInput() : [0, 0, 0];
     if (pl.atkT > 0) { pa.vx = pa.vz = 0; pa.yaw = pl.face; }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
     else { pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
   else pa.seize = Math.max(0, pa.seize - dt * 1.6);
   pa.update(dt, time); flashUpd(pa, dt);
+  if (playing) holdFrame(dt, playing); if (pl.glz > 0) pa.U.uControl.value = Math.max(pa.U.uControl.value, .6);
+  if (pa.dashT > 0 && pl.dashHit) for (const e of ents) if (!e.dying && !e.hidden && e.dashed !== pl.lastDash && dist(pa, e.a) < e.r + .5) { e.dashed = pl.lastDash; hurtEnemy(e, pl.dashHit, Math.sin(pa.yaw) * 3, Math.cos(pa.yaw) * 3, false); }
   if (pa.dashT > 0) { pl.inv = Math.max(pl.inv, .06); if (Math.random() < .5) burst(pa.x, .05, pa.z, 1, C_DUST, .8, .6, .4); }
   collide(pa, pl.r, true);
   const nd = DOORS.reduce((a, d) => Math.abs(pa.x - d.x) < Math.abs(pa.x - a.x) ? d : a);
   if (door && pa.z < -HN + 1.4 && Math.abs(pa.x - nd.x) < 1.6) { pa.x += (nd.x - pa.x) * Math.min(1, dt * 6); if (pa.z < -HN + .8) pa.z -= dt * 3; }
   pa.group.position.x = pa.x; pa.group.position.z = pa.z;
   // the Stillness glazes Ode's hands to porcelain as they weaken
-  pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0);
+  pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0, .12 + holdNow() * .85); pa.control = Math.max(pa.control || 0, holdNow() * .9);
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
   if (playing && door && pa.z < -HN - .5) { logRoom(); enterRoom(run.room + 1, nd.reward === 'gate' ? 'gift' : nd.reward); return; }
@@ -1618,8 +1900,8 @@ function update(dt) {
   if (playing && run.room < ROOMS && waveI < waves.length && !ents.length && !tele.length) {
     if (!(tut && tut.step === 0)) waveT -= dt;
     if (waveT <= 0) {
-      for (const t of waves[waveI]) {
-        let x, z, k = 0; do { x = rnd(-HN + 1.2, HN - 1.2); z = rnd(-HN + 1.2, HN - 2.6); k++; } while (k < 30 && (Math.hypot(x - pa.x, z - pa.z) < 3.4 || !clearAt(room, x, z, .6)));
+      for (let t of waves[waveI]) { const dd = spec().d || 4, rr = Math.random(); if (t === 'f' && rr < .14 + dd * .03) t = 'r'; else if (t === 'f' && dd >= 2 && rr < .3 + dd * .04) t = 'g';
+        let x, z, k = 0; do { x = rnd(-HN + 1.2, HN - 1.2); z = rnd(-HN + 1.2, HN - 2.6); k++; } while (k < 30 && ((k < 24 && (Math.hypot(x - pa.x, z - pa.z) < 4 || Math.hypot(x - pa.x, z - pa.z) > 10)) || !clearAt(room, x, z, .6)));
         tele.push({ x, z, t: 1, type: t, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) });
       }
       waveI++; waveT = .8; S.spawn();
@@ -1630,7 +1912,7 @@ function update(dt) {
     if (t.t <= 0) { scene.remove(t.m); const ne = mkEnemy(t.type, t.x, t.z); if (ne.a.play) { ne.a.play('rise', { snap: true }); ne.cd += .8; } ents.push(ne); burst(t.x, .5, t.z, 16, C_INK, 2, 3, .6); }
   }
   tele = tele.filter(t => t.t > 0);
-  if (playing && run.room < ROOMS && clearT < 0 && !door && waveI >= waves.length && !ents.length && !tele.length) {
+  if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
     clearT = 1.4; stamp(ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
@@ -1647,7 +1929,8 @@ function update(dt) {
   /* shots and rings */
   for (const s of shots) {
     s.x += s.vx * dt; s.z += s.vz * dt; s.t -= dt; s.m.position.set(s.x, 1.1, s.z); s.h.position.copy(s.m.position); s.h.scale.setScalar(1 + Math.sin(time * 30) * .15);
-    if (playing && Math.hypot(s.x - pa.x, s.z - pa.z) < pl.r + .16) { hurtPlayer(s.dmg, s.src); s.t = 0; }
+    if (s.mine) { for (const e of ents) if (!e.dying && !e.hidden && e.st !== 'intro' && Math.hypot(s.x - e.a.x, s.z - e.a.z) < e.r + .25) { hurtEnemy(e, s.dmg, s.vx * .4, s.vz * .4, false); s.t = 0; break; } }
+    else if (playing && Math.hypot(s.x - pa.x, s.z - pa.z) < pl.r + .16) { hurtPlayer(s.dmg, s.src); if (s.glaze && pl.inv > .5) pl.glz = 1.6; s.t = 0; }
     if (Math.abs(s.x) > HN || Math.abs(s.z) > HN || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [] }, s.x, s.z, 0)) s.t = 0;
   }
   shots = shots.filter(s => { if (s.t <= 0) { scene.remove(s.m); scene.remove(s.h); burst(s.x, 1.1, s.z, 5, C_RED, 1.5, 1, .3); return false; } return true; });
@@ -1674,6 +1957,8 @@ function campUpdate(dt) {
   const lx = pa.x - CAMP.x, lz = pa.z - CAMP.z, d = Math.hypot(lx, lz), R = HUB.bounds;
   if (d > R) { pa.x = CAMP.x + lx / d * R; pa.z = CAMP.z + lz / d * R; }
   const pc = []; if (save.proj.dummy) pc.push({ x: CAMP.x - .6, z: CAMP.z + 5, r: .35 }); if (save.proj.stage) pc.push({ x: CAMP.x - 4.4, z: CAMP.z + 4.7, r: 1.1 }); if (save.proj.rack) pc.push({ x: CAMP.x + 5.5, z: CAMP.z + .9, r: .6 });
+  if (keshC) { const k = keshC; k.wt = (k.wt || 0) - dt; if (k.wt <= 0) { k.wt = rnd(2, 5); k.tx = k.hx + rnd(-1.6, 1.6); k.tz = k.hz + rnd(-1.4, 1.4); } const near2 = dist(k, pa) < 3; if (!near2 && k.tx != null) { const dx = k.tx - k.x, dz = k.tz - k.z, dd = Math.hypot(dx, dz); if (dd > .1) { k.x += dx / dd * dt * .9; k.z += dz / dd * dt * .9; k.g.rotation.y += wrapA(Math.atan2(dx, dz) - k.g.rotation.y) * Math.min(1, dt * 4); } } k.g.position.set(k.x, 0, k.z); keshAnim(k, dt, near2 || (talk && talk.who === 'kesh') ? pa : null); }
+  if (vesPerch && vesPerch.g.visible) { const P = CAMPW.proj.vesperPos, v = vesPerch; v.head.position.set(P[0] - 1.1, P[1] + .9 + Math.sin(time * .8) * .06, P[2] - .3); v.head.rotation.y = -2.2 + Math.sin(time * .3) * .3; v.segs.forEach((s, i) => s.position.set(P[0] - .8 + Math.sin(i * .7) * .6, P[1] + .5 - i * .05 + Math.sin(time * .8 - i * .4) * .04, P[2] + i * .32)); v.wl.position.set(P[0], P[1] + .6, P[2] + .6); v.wr.position.copy(v.wl.position); v.wl.rotation.set(0, -1.2, .9 + Math.sin(time * .5) * .05); v.wr.rotation.set(0, -1.2, -.9); }
   dummyFrame(dt); if (save.proj.garden) CAMPW.proj.gardenGlow.forEach((g, i) => g.material.opacity = .1 + .07 * Math.sin(time * 1.3 + i));
   for (const c of CAMPW.cols.concat(pc, camp.map(a => ({ x: a.x, z: a.z, r: .45 })))) { const dx = pa.x - c.x, dz = pa.z - c.z, m = Math.hypot(dx, dz), r = c.r + .3; if (m < r && m > 0) { pa.x = c.x + dx / m * r; pa.z = c.z + dz / m * r; } }
   pa.group.position.x = pa.x; pa.group.position.z = pa.z;
@@ -1699,7 +1984,7 @@ function updEnemy(e, dt, playing) {
   }
   const d = dist(a, pa), ax = (pa.x - a.x) / (d || 1), az = (pa.z - a.z) / (d || 1);
   let vx = 0, vz = 0;
-  e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt);
+  e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt); if (e.chill > 0) e.chill -= dt;
   if (e.tm && (e.st !== 'wind' || e.dying)) dropTm(e);
   if (e.stun > 0) { e.stun -= dt; a.seize = 0; if (e.held > 0) { e.held -= dt; a.seize = 1; a.control = 1.5; if (Math.random() < dt * 6) burst(a.x, 1.2, a.z, 1, C_INK, .6, .5, .4); } }
   else if (playing) {
@@ -1725,6 +2010,7 @@ function updEnemy(e, dt, playing) {
           e.st = 'chase'; e.cd = 2.3 + Math.random(); S.shot();
         }
       }
+    } else if (e.t === 'g' || e.t === 'r') { [vx, vz] = (e.t === 'g' ? glazerAI : penitentAI)(e, dt, d, ax, az);
     } else if (e.t === 'b') {
       if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 2 && e.cd <= 0) { e.st = 'wind'; e.stT = .9; a.play('bellslam'); S.windup('b', .9); e.tm = flat(discGeo, basic(0xa24cff, .2), a.x, a.z, 2.1); } }
       else if (e.st === 'wind') {
@@ -1737,7 +2023,7 @@ function updEnemy(e, dt, playing) {
     } else { e.moveX = e.moveZ = 0; updBoss(e, dt, d, ax, az); vx = e.moveX; vz = e.moveZ; }
   }
   if (e.t === 'k' && e.st === 'tele' || e.st === 'intro') { vx = 0; vz = 0; }
-  a.vx = vx + e.kx; a.vz = vz + e.kz;
+  if (e.chill > 0) { vx *= .5; vz *= .5; } a.vx = vx + e.kx; a.vz = vz + e.kz;
   if (Math.hypot(vx, vz) < .05 && e.st !== 'intro' && Math.hypot(e.kx, e.kz) < .5) faceTo(a, pa.x, pa.z, dt, 4);
   a.update(dt, time); flashUpd(a, dt); react(e, dt);
   collide(a, e.r, false);
@@ -1786,7 +2072,7 @@ function updCamera(dt) {
     const t = talk && talk.actor; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = t ? 1.1 : .9; zt = t ? 2.15 : 2.9;
   } else if (atCamp()) { const o = tall ? 2.1 : .4, sh = state === 'title' && !tall ? 1.5 : 0; tx = CAMP.x + o - sh; ty = 1; tz = CAMP.z + o + sh; zt = tall ? 2.2 : 2.3; }
   else if (talk && state === 'play') { const t = talk.actor && talk.actor !== pa ? talk.actor : null; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = 1.1; zt = t ? 2.9 : 2.4; }
-  else { tx = pa.x; ty = .9; tz = pa.z; zt = 4.1; }
+  else { tx = pa.x; ty = .9; tz = pa.z; zt = 5.0; }
   camT.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * (camT.distanceTo(new THREE.Vector3(tx, ty, tz)) > 20 ? 99 : 6)));
   zoom += (zt - zoom) * Math.min(1, dt * 4);
   const asp = W / H, zh = asp < 1 ? Math.max(zoom, (atCamp() ? 1.9 : 3.7) / asp) : zoom; // portrait phones see about 7.5 m across
@@ -1824,7 +2110,7 @@ function drawOverlay() {
     og.globalAlpha = .5; og.strokeStyle = YEL; og.lineWidth = 2; og.setLineDash([4, 6]); og.beginPath(); og.arc(joy.ox, joy.oy, 55, 0, 6.283); og.stroke(); og.setLineDash([]);
     og.globalAlpha = .7; og.fillStyle = 'rgba(63,214,200,.35)'; og.beginPath(); og.arc(joy.ox + jx * 55, joy.oy + jy * 55, 24, 0, 6.283); og.fill(); og.stroke(); og.globalAlpha = 1;
   }
-  if (state === 'hub' && curScreen() === 'hub' && !talk) for (const [id, a] of [['calder', calder], ['pell', pell]]) {
+  if (state === 'hub' && curScreen() === 'hub' && !talk) for (const [id, a] of [['calder', calder], ['pell', pell], ['sable', sable], ['kesh', keshC]]) {
     if (!a || !marks[id]) continue; const o = HUB.objs.find(x => x.id === id), [x, y] = proj(a.x, o.head + .35 + Math.sin(time * 4) * .06, a.z);
     og.save(); og.translate(x, y); og.rotate(Math.PI / 4); og.fillStyle = 'rgba(7,8,6,.85)'; og.fillRect(-11, -11, 22, 22); og.strokeStyle = YEL; og.lineWidth = 2; og.strokeRect(-11, -11, 22, 22); og.restore();
     og.fillStyle = YEL; og.font = `900 18px ${FD}`; og.textBaseline = 'middle'; og.fillText('!', x, y + 1); og.textBaseline = 'alphabetic';
@@ -1879,6 +2165,7 @@ function hud() {
     const dp = $('dashP'); if (dp.children.length !== pl.dashMax) dp.innerHTML = '<i></i>'.repeat(pl.dashMax);
     for (let i = 0; i < pl.dashMax; i++) dp.children[i].classList.toggle('on', i < pl.dashCh);
     $('noiseR').style.setProperty('--p', nf);
+    $('vesR').style.setProperty('--p', pl.vg); $('vesAb').classList.toggle('full', pl.vg >= 1 && !vesper);
     $('layerR').style.setProperty('--p', pl.lyCd > 0 ? 1 - pl.lyCd / pl.lyMax : 1); $('layerAb').classList.toggle('live', pl.encore > 0 || pl.slip > 0 || pl.shade > 0);
     const sp = $('sparkP'); if (sp.children.length !== pl.spMax) sp.innerHTML = '<i></i>'.repeat(pl.spMax);
     for (let i = 0; i < pl.spMax; i++) { sp.children[i].classList.toggle('on', i < pl.spCh); sp.children[i].classList.toggle('half', i === pl.spCh && pl.spCd / pl.spCdMax > .5); }

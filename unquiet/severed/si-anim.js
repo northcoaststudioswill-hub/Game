@@ -25,36 +25,46 @@ function dress(built, rig, group, mats, flame) {
     rig.by.handR.add(st); out.prop = st;
   }
   if (def.prop === 'rattle') {
-    // Ode's weapons: the Rattle, the Mic Stand and the Cymbals. All three are built; one shows at a time.
+    // Ode's weapons: the Torch, the Wick Pike, the Wire Hooks, the Bellbreaker and Kesh's antlers. All are built; one shows at a time.
     const m = mats.prop || mats.hand, brass = mats.brass || m;
     const mk = (hand, pos, rot) => { const g = new THREE.Group(); g.position.set(...pos); g.rotation.set(...rot); rig.by[hand].add(g); return g; };
     const add = (g, geo, y, mat = m) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; o.frustumCulled = false; g.add(o); return o; };
     const pts = (g, ty, my) => { const tip = new THREE.Object3D(); tip.position.y = ty; g.add(tip); const mid = new THREE.Object3D(); mid.position.y = my; g.add(mid); return { tip, mid }; };
-    // the Rattle: a length of pipe wound with signal wire, a bell of tin cans at the end
+    const glow = (col, op = .9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+    const wood = mats.wood || m, salt = mats.salt || m;
+    // the Torch: a wrapped haft of salt-pine, a brass cage at the head, and a teal flame the hush can't put out
     const r = mk('handR', [-.01, -.07, .03], [1.35, 0, -ARM_A]);
-    add(r, new THREE.CylinderGeometry(.022, .026, .82, 7), .3);
-    for (let i = 0; i < 5; i++) add(r, new THREE.TorusGeometry(.03, .009, 4, 8), .02 + i * .045).rotation.x = Math.PI / 2;
-    add(r, new THREE.CylinderGeometry(.055, .045, .12, 8), .66); add(r, new THREE.CylinderGeometry(.045, .055, .1, 8), .76);
-    // the Mic Stand: a broken stage stand, the mic still taped to the top, the foot clamp kept as a blade
+    add(r, new THREE.CylinderGeometry(.022, .028, .86, 7), .3, wood);
+    for (let i = 0; i < 6; i++) add(r, new THREE.TorusGeometry(.03, .008, 4, 8), .0 + i * .05).rotation.x = Math.PI / 2;
+    add(r, new THREE.CylinderGeometry(.06, .035, .1, 8), .72, brass);
+    for (let i = 0; i < 4; i++) { const bar = add(r, new THREE.BoxGeometry(.008, .16, .008), .84, brass); const a = i * Math.PI / 2; bar.position.x = Math.cos(a) * .055; bar.position.z = Math.sin(a) * .055; }
+    const fl = add(r, new THREE.SphereGeometry(.06, 10, 8), .86, glow(0x3fd6c8)); fl.scale.set(1, 1.6, 1); add(r, new THREE.SphereGeometry(.03, 8, 6), .85, glow(0xe8fffb, 1));
+    // the Wick Pike: an iron pike with a burning wick lashed behind the blade
     const mic = mk('handR', [-.01, -.07, .03], [1.42, 0, -ARM_A]);
-    add(mic, new THREE.CylinderGeometry(.016, .018, 1.45, 6), .35);
-    add(mic, new THREE.CylinderGeometry(.026, .026, .1, 7), .62); add(mic, new THREE.CylinderGeometry(.022, .022, .06, 7), -.05);
-    add(mic, new THREE.CylinderGeometry(.03, .022, .12, 8), 1.1); add(mic, new THREE.SphereGeometry(.05, 10, 8), 1.19);
-    for (let i = 0; i < 3; i++) add(mic, new THREE.TorusGeometry(.024, .006, 4, 8), .85 + i * .05).rotation.x = Math.PI / 2;
-    const foot = add(mic, new THREE.ConeGeometry(.05, .2, 4), -.42); foot.rotation.x = Math.PI;
-    // the Cymbals: a pair of brass discs, one in each hand, the straps wound with wire
-    const disc = g => { const d = add(g, new THREE.CylinderGeometry(.21, .21, .012, 22), 0, brass); add(g, new THREE.SphereGeometry(.05, 10, 6, 0, 6.3, 0, 1.4), .005, brass); add(g, new THREE.TorusGeometry(.03, .008, 4, 8), -.02).rotation.x = Math.PI / 2; return d; };
-    const cR = mk('handR', [.02, -.09, .05], [0, 0, -ARM_A - 1.45]), cL = mk('handL', [-.02, -.09, .05], [0, 0, ARM_A + 1.45]);
-    disc(cR); disc(cL);
-    // the Bass: swung by the neck, the cracked body as the head of the club
-    const wood = mats.wood || m, bass = mk('handR', [-.01, -.07, .03], [1.38, 0, -ARM_A]);
-    add(bass, new THREE.BoxGeometry(.05, .8, .025), .32); add(bass, new THREE.BoxGeometry(.075, .14, .02), -.12);
-    for (const [y, r] of [[.82, .17], [1.02, .14]]) { const b = add(bass, new THREE.CylinderGeometry(r, r, .07, 16), y, wood); b.rotation.x = Math.PI / 2; }
-    add(bass, new THREE.BoxGeometry(.06, .1, .03), .8); for (let i = 0; i < 4; i++) add(bass, new THREE.BoxGeometry(.004, .95, .004), .38).position.x = (i - 1.5) * .009;
-    out.props = { rattle: [r], mic: [mic], cym: [cR, cL], bass: [bass] };
-    out.pts = { rattle: pts(r, .8, .38), mic: pts(mic, 1.2, .6), cym: pts(cR, .21, 0), bass: pts(bass, 1.12, .55) };
-    out.prop = r; out.tip = out.pts.rattle.tip; out.mid = out.pts.rattle.mid; mic.visible = cR.visible = cL.visible = bass.visible = false;
-    for (const g of [r, mic, cR, cL, bass]) g.traverse(o => { if (o.geometry && !o.geometry.attributes.aCol) {
+    add(mic, new THREE.CylinderGeometry(.016, .019, 1.5, 6), .35, wood);
+    add(mic, new THREE.ConeGeometry(.04, .26, 4), 1.2); add(mic, new THREE.BoxGeometry(.16, .025, .02), 1.06);
+    for (let i = 0; i < 3; i++) add(mic, new THREE.TorusGeometry(.022, .006, 4, 8), .92 + i * .04).rotation.x = Math.PI / 2;
+    const wk = add(mic, new THREE.SphereGeometry(.035, 8, 6), 1.0, glow(0xffb347)); wk.scale.set(1, 1.7, 1); wk.position.x = .04;
+    add(mic, new THREE.CylinderGeometry(.03, .022, .08, 6), -.42, brass);
+    // the Wire Hooks: two salt-iron hooks on lengths of signal wire, one in each hand
+    const hook = g => { const h = add(g, new THREE.TorusGeometry(.12, .018, 6, 14, Math.PI * 1.35), .2); h.rotation.z = -.5; add(g, new THREE.CylinderGeometry(.016, .016, .2, 6), .05, wood); add(g, new THREE.ConeGeometry(.022, .07, 4), .3).rotation.z = 1.9; for (let i = 0; i < 3; i++) add(g, new THREE.TorusGeometry(.02, .005, 4, 8), -.02 + i * .04).rotation.x = Math.PI / 2; return h; };
+    const cR = mk('handR', [.02, -.08, .04], [1.2, 0, -ARM_A]), cL = mk('handL', [-.02, -.08, .04], [1.2, 0, ARM_A]);
+    hook(cR); hook(cL);
+    // the Bellbreaker: a clapper torn out of a Bellyard bell, on a haft of wagon axle
+    const bass = mk('handR', [-.01, -.07, .03], [1.38, 0, -ARM_A]);
+    add(bass, new THREE.CylinderGeometry(.024, .028, .95, 7), .38, wood);
+    const hd = add(bass, new THREE.SphereGeometry(.13, 12, 10), .95, brass); hd.scale.set(1, 1.25, 1); add(bass, new THREE.CylinderGeometry(.05, .09, .12, 10), .8, brass);
+    add(bass, new THREE.TorusGeometry(.11, .015, 4, 14), .95, brass).rotation.x = Math.PI / 2;
+    // Kesh's antlers: salt-crystal antlers Kesh broke off for Ode, one in each hand, glowing where they snapped
+    const ant = g => { add(g, new THREE.CylinderGeometry(.02, .028, .5, 6), .2, salt); const tines = [[.32, .5, .18], [.42, -.45, .16], [.5, .3, .14]];
+      for (const [y, a, l] of tines) { const t = add(g, new THREE.ConeGeometry(.014, l, 5), y + l / 2 * Math.cos(a), salt); t.rotation.z = -a; t.position.x = Math.sin(a) * l / 2; }
+      add(g, new THREE.ConeGeometry(.02, .18, 5), .52, salt); add(g, new THREE.SphereGeometry(.03, 8, 6), -.05, glow(0x9ffcf2)); };
+    const hR = mk('handR', [.0, -.07, .04], [1.3, 0, -ARM_A]), hL = mk('handL', [.0, -.07, .04], [1.3, 0, ARM_A]);
+    ant(hR); ant(hL);
+    out.props = { rattle: [r], mic: [mic], cym: [cR, cL], bass: [bass], horns: [hR, hL] };
+    out.pts = { rattle: pts(r, .9, .45), mic: pts(mic, 1.3, .65), cym: pts(cR, .3, .1), bass: pts(bass, 1.1, .55), horns: pts(hR, .6, .3) };
+    out.prop = r; out.tip = out.pts.rattle.tip; out.mid = out.pts.rattle.mid; mic.visible = cR.visible = cL.visible = bass.visible = hR.visible = hL.visible = false;
+    for (const g of [r, mic, cR, cL, bass, hR, hL]) g.traverse(o => { if (o.geometry && !o.geometry.attributes.aCol) {
       const n = o.geometry.attributes.position.count; o.geometry.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4));
       o.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(n * 4).map((v, i) => i % 4 === 1 ? 5 : i % 4 === 2 ? 9 : 0), 4)); } });
   }
@@ -67,7 +77,7 @@ export class Actor {
     this.U = { uControl: { value: d.control || 0 }, uSeize: { value: 0 }, uDesat: { value: 0 } };
     this.group = new THREE.Group(); scene.add(this.group); this.rig = makeRig(built.K.J);
     const dark = d.tintFace || 1, sm = surfMat(this.U), hm = surfMat(this.U, [dark, dark, dark]);
-    this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, d.prop === 'rattle' ? [.34, .3, .26] : [.22, .15, .09]), brass: surfMat(this.U, [.66, .5, .2]), wood: surfMat(this.U, [.42, .17, .07]) });
+    this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, d.prop === 'rattle' ? [.34, .3, .26] : [.22, .15, .09]), brass: surfMat(this.U, [.66, .5, .2]), wood: surfMat(this.U, [.42, .17, .07]), salt: surfMat(this.U, [.9, .93, .92]) });
     if (this.mesh.prop && d.prop === 'lamp') { // flame
       const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(...(d.lampCol || [1, .7, .2])), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       f.position.y = .31; this.mesh.prop.add(f); this.flame = f;

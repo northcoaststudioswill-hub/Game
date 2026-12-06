@@ -11,11 +11,16 @@ Open either through a web server (it uses JavaScript modules, so opening the fil
 | --- | --- |
 | `si-build.js` | Sculpts bodies, heads, hands and garments as distance fields, meshes them once, and skins them to the shared skeleton |
 | `si-mat.js` | The surface shader (skin, fabric, tape, hair, concrete, control pigment, grain), the Echo silhouette and the projected shadow |
-| `si-anim.js` | The actor: movement personality, controlled movement, stilling, fabric springs, momentum lean, footfalls, idle habits, layered clips, the Rattle and its streak, Echo and shadow driving |
+| `si-anim.js` | The actor: movement personality, controlled movement, stilling, fabric springs, momentum lean, footfalls, idle habits, layered clips, the lampbearer weapons (Torch, Wick Pike, Wire Hooks, Bellbreaker, Kesh's antlers) and their streaks, Echo and shadow driving |
 | `si-clips.js` | Authored action clips (anticipation, contact, follow-through, recovery): Ode's three-hit combo, hurt, dash brake, collapse, rising, the Stilled chop, the Bellwarden slam, the Cantor's cast and point, idle habits |
-| `cast.js` | Ode, Calder, Hollis, Orsolo, a Citizen and one of the Static, plus the Stilled and the Bellwarden: body, face, wardrobe and movement |
+| `cast.js` | Ode, Calder, Hollis, Orsolo, a Citizen, one of the Static and Sable, plus the Stilled and the Bellwarden: body, face, wardrobe and movement |
 | `main.js` | The lab scene, camera and controls |
-| `game.js` | The game: the Static's camp, Halcyon's districts, Stilled, Lantern Moths, Bellwardens, Cantor Orsolo, gifts, tones, music hook |
+| `game.js` | The game: the camp and its people, Halcyon's districts, the Stilled (with Glazers and Penitents), Lantern Moths, Bellwardens, Cantor Orsolo, gifts from five givers, friends met on the road, Vesper, Kesh, Hollis's hold, deflect, double dash, embers, save slots, music hook |
+| `hub.js` | The camp on the Saltreach: layout, Pell's bench, Sable's post, Kesh's den, Vesper's rock |
+| `levels.js` | The four districts and Orsolo's gate: room layouts, waves, hazards |
+| `dialogue.js` | Everything the camp says, and what they say when they meet Ode out in Halcyon |
+| `lyrics.js` | Ode's letters (the file keeps its old name) and the lines the Static paint on walls |
+| `collect.js` | Signal tapes and lost things |
 
 ## Not built yet
 Individually jointed fingers, forearm twist, distance-based detail levels.

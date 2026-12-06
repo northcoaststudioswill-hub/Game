@@ -1,6 +1,6 @@
 # Saltwire: lyrics in Unquiet
 
-Original lyrics written for the game. In Halcyon they turn up as torn lyric sheets, two in each district. Collecting them fills the journal, quotes them on the death screen, and two of them are needed to build Saltwire's stage at camp. Single lines are sprayed on the walls by the Static.
+Original lyrics for the soundtrack. They are no longer part of the game world: nobody in Unquiet is in a band or sings. What you find in Halcyon now are Ode's letters (`severed/lyrics.js`), and the lines on the walls are lampbearer slogans.
 
 ## Stalking Silence
 

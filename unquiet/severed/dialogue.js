@@ -1,7 +1,7 @@
 // UNQUIET: what the Static say at the fire. Each conversation has a condition; the first unseen one that
 // applies is told, highest priority first. Once the story ones are used up, the pool lines repeat.
 // c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, embers, pages, proj }
-const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO';
+const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO', SB = 'SABLE', KS = 'KESH', V = 'VESPER';
 
 export const TALK = {
   calder: [
@@ -14,9 +14,9 @@ export const TALK = {
       [C, "Is that a tape? From inside? Put it in the deck by the radio. Go on."],
       [C, "Before the Hush people recorded everything. Every minute we play out here is a minute the Cantors didn't get to keep."]] },
     { id: 'c_t3', pri: 84, when: c => c.tapes.includes('t3'), lines: [
-      [C, "That's Saltwire. The roof of the tower, nine years back. That's their drummer counting everybody in."],
-      [O, "They sound angry."],
-      [C, "They were nineteen and the whole city was going quiet. Angry sounds better on tape than terrified."]] },
+      [C, "That's the first night on the tower. Nine years back. That's me, telling everyone to keep the lamp up."],
+      [O, "You sound angry."],
+      [C, "The whole city was going quiet. Angry sounds better on tape than terrified."]] },
     { id: 'c_t5', pri: 87, when: c => c.tapes.includes('t5'), lines: [
       [C, "The choir tape. You heard him. Orsolo, before."],
       [C, "He taught children to sing. Nobody out here likes to say it. He loved it so much he wanted it to never end."],
@@ -31,9 +31,20 @@ export const TALK = {
       [O, "One of the Stilled was holding it. When they broke, it was just there."],
       [C, "Then it's ours to keep. Somebody should remember what they were carrying."]] },
     { id: 'c_stick', pri: 83, when: c => c.lost.includes('x8'), lines: [
-      [C, "Taped drumstick. Split down the grain."],
-      [C, "Saltwire's drummer snapped one on the tower, the last night, and threw the end at a bell. Somebody inside picked it up and kept it for nine years."],
+      [C, "A lampbearer's wick-hook. Snapped, and taped back together."],
+      [C, "I snapped that on the tower, the last loud night, and threw the end at a bell. Somebody inside picked it up and kept it for nine years."],
       [C, "Somebody in there was still listening. Remember that, next time you swing."]] },
+    { id: 'c_vesper', pri: 91, when: c => c.vesper, lines: [
+      [C, "Vesper came. I saw the fire from here, over the wall."],
+      [C, "The first time you went in, Hollis took you all the way. You were porcelain to the shoulders. Then that dragon came down out of the dark and broke you loose."],
+      [O, "Why does it keep helping me?"],
+      [C, "I've stopped asking why things help us. I just say thank you and keep the fire lit."]] },
+    { id: 'c_hold', pri: 76, when: c => c.furthest >= 3, lines: [
+      [C, "You're going deeper every time. Hollis feels that."],
+      [C, "The pull you feel in there is Hollis trying to keep you. It took you whole, once. It won't again. Not while you keep moving."]] },
+    { id: 'c_kesh', pri: 66, when: c => c.runs >= 1, lines: [
+      [C, "Kesh came out of the salt the night Vesper brought you. Sat by your feet till you woke."],
+      [C, "Be good to it. Things that choose you out here don't choose twice."]] },
     { id: 'c_wake', pri: 100, when: c => c.runs === 0, lines: [
       [C, "You're awake. Good. Sit by the fire a minute."],
       [O, 'I was inside again. The city. The humming.'],
@@ -60,66 +71,172 @@ export const TALK = {
     { id: 'c_orsolo', pri: 80, when: c => c.last && /Orsolo/.test(c.last.cause) && !c.wins, lines: [
       [C, "You reached Orsolo. Most of us never saw his face."],
       [O, 'He talks like he is doing me a kindness.'],
-      [C, "That's the worst of the Cantors. They believe it. Make noise when he sings. It breaks the ring before it reaches you."]] },
+      [C, "That's the worst of the Cantors. They believe it. Flare when he sings. It burns the ring away before it reaches you."]] },
     { id: 'c_moth', pri: 60, when: c => c.last && /Moth/.test(c.last.cause), lines: [
       [C, 'Lantern moths follow your lamp. They spit hush at it.'],
-      [C, 'Noise blinds them and clears what they spat. Save it for when the air goes violet.']] },
+      [C, 'Light blinds them. Swat their spit with your torch and it goes right back at them.']] },
     { id: 'c_halls', pri: 75, when: c => c.furthest >= 7 && !c.wins, lines: [
       [C, 'The Listening Halls. Those ears in the walls are older than the Cantors.'],
       [O, 'Who carved them?'],
-      [C, "Someone who wanted to hear the city. I like to think they'd have liked Saltwire."]] },
+      [C, "Someone who wanted to hear the city. I like to think they wanted to hear the city laugh."]] },
     { id: 'c_quit', pri: 85, when: c => c.last && c.last.quit, lines: [
       [C, 'You walked out on your own this time.'],
       [C, "That's allowed. The city will still be there. So will we."]] },
     { id: 'c_saltwire', pri: 50, when: c => c.runs >= 2, lines: [
-      [C, "Hear that? Saltwire. They play from the roof of the old signal tower, every night."],
+      [C, "See that blink, way off past the wall? The old signal tower. We light a lamp on its roof, every night."],
       [O, "Doesn't the city hear?"],
-      [C, "That's the point. Halcyon can't stand it. Every song is a crack in the hush. Go find the radio by the crates if you want to listen."]] },
+      [C, "That's the point. Halcyon can't stand it. Every night it burns is a crack in the hush. Somebody in there is always watching for it."]] },
     { id: 'c_hollis', pri: 40, when: c => c.runs >= 4, lines: [
       [C, 'Orsolo is only the second of the seven. Hollis is the first.'],
       [O, 'What does Hollis want?'],
       [C, 'The same as all of them. A city where nobody has to feel anything. Hollis just means it most.']] },
     { id: 'c_pages', pri: 72, when: c => c.pages >= 1, lines: [
-      [C, "Is that a lyric sheet? Let me see. That's Saltwire's hand, all right."],
-      [O, 'It was stuck behind a Cantor notice.'],
-      [C, "They leave them all over Halcyon. Someone always finds one when they need it. Keep them. Pin the rest on the board when you're back."]] },
+      [C, "Is that a letter? Let me see. ...Ode, that's your handwriting."],
+      [O, "I don't remember writing it."],
+      [C, "You never do. You've been leaving them for yourself for years. Keep them. Every one is a step you don't have to learn twice."]] },
     { id: 'c_pages_all', pri: 88, when: c => c.pages >= 8, lines: [
       [C, "Every page. You found every page they hid."],
-      [C, "Saltwire will want to hear that. Next time they're out here, I think they'll play them for you."]] },
+      [C, "Read them in order sometime. You've been telling yourself a story. I think it ends outside."]] },
     { id: 'c_stage', pri: 74, when: c => c.proj.stage, lines: [
-      [C, 'A stage. Out here, in the open, where Halcyon can see it.'],
-      [O, 'Too loud?'],
+      [C, 'A lamp platform. Out here, in the open, where Halcyon can see it.'],
+      [O, 'Too bright?'],
       [C, 'Not even close.']] },
     { id: 'c_dummy', pri: 30, when: c => c.proj.dummy, lines: [[C, "Go on, hit the dummy. Pell glazed it so it cracks like the real thing. It doesn't hum, though. Small mercies."]] },
     { id: 'c_static', pri: 35, when: c => c.runs >= 3, lines: [
       [C, "We weren't always the Static. We were the ones who couldn't stop humming the wrong note."],
       [C, "The Cantors called it noise. We decided to keep it."]] },
     { pool: true, lines: [[C, 'Keep your wire wrapped and your lamp lit.']] },
-    { pool: true, lines: [[C, "Every time you wake, you remember more of the songs. So do they."]] },
-    { pool: true, lines: [[C, "Halcyon is built to be quiet. So make noise. The Cantors can't bear it."]] },
+    { pool: true, lines: [[C, "Every time you wake, you remember a little more. So does Hollis."]] },
+    { pool: true, lines: [[C, "Halcyon is built to be dark and quiet. So keep it lit. The Cantors can't bear it."]] },
     { pool: true, lines: [[C, "Two doors, every time. Pick the one you need, not the one you want."]] },
     { pool: true, lines: [[C, 'The Stilled were people. Swing anyway. But remember them.']] }
   ],
   pell: [
     { id: 'p_hi', pri: 100, when: c => true, lines: [
       [P, "Ode! Over here. Name's Pell. I keep the Static's wire straight and their lamps lit."],
-      [P, "Bring me tones from inside and I'll make you something that lasts. Wire for your hands, oil for your Rattle, a fork to tune your noise."]] },
+      [P, "Bring me embers from inside and I'll make you something that lasts. Wire for your hands, oil for your torch, a mirror for your flare."]] },
     { id: 'p_rattle', pri: 60, when: c => c.runs >= 1, lines: [
-      [P, "How's the Rattle swinging? I made it from a drainpipe and three cans of nails."],
-      [O, 'It sings when it hits.'],
-      [P, "It's supposed to. Three in a row and it really sings."]] },
+      [P, "How's the torch? I built the cage, but the flame's not mine. It was lit when Vesper dropped you here."],
+      [O, 'It burns teal. Is that normal?'],
+      [P, "Nothing about you is normal, Ode. Three swings in a row and it really roars."]] },
     { id: 'p_porcelain', pri: 55, when: c => c.runs >= 2, lines: [
       [P, "Let me see your hands. Hm. The glaze comes off by the fire, but it leaves lines."],
       [P, "That's how the Stillness gets in: the porcelain starts at your fingers. Wire slows it. That's the theory, anyway."]] },
-    { id: 'p_rich', pri: 50, when: c => c.embers >= 60, lines: [[P, "That's a lot of tones you're carrying around. Spend them. They don't do anything in your pockets."]] },
+    { id: 'p_rich', pri: 50, when: c => c.embers >= 60, lines: [[P, "That's a lot of embers you're carrying around. Spend them. They don't do anything in your pockets."]] },
     { id: 'p_maxed', pri: 45, when: c => c.hpLv + c.dmgLv + c.forkLv >= 12, lines: [[P, "I'm running out of things to make you. Go break something so I have a reason."]] },
-    { pool: true, lines: [[P, 'Wire for your hands, oil for your Rattle, a fork for your noise. Take your pick.']] },
-    { pool: true, lines: [[P, "Saltwire's guitarist asked me for strings. I gave them fence wire. They said it was the best tone they'd ever had."]] },
+    { pool: true, lines: [[P, 'Wire for your hands, oil for your torch, a mirror for your flare. Take your pick.']] },
+    { pool: true, lines: [[P, "Sable asked me for a lamp that doesn't show from above. I said that's just a box. She said exactly."]] },
     { pool: true, lines: [[P, "Don't tell Calder, but I tuned the radio to pick up the city too. All you hear is the hum."]] },
     { id: 'p_scrap', pri: 58, when: c => c.scrap >= 2, lines: [[P, "Is that scrap from inside? Pin it on the board, by the map. We'll build something with it."]] },
-    { id: 'p_gear', pri: 62, when: c => c.runs >= 2, lines: [[P, "See the road case by the logs? Saltwire's old gear. A mic stand with a bad knee, and the last cymbals on the Saltreach."], [P, "Bring me tones and they're yours. And there's coats on the rail, if you're tired of rust."]] },
+    { id: 'p_gear', pri: 62, when: c => c.runs >= 2, lines: [[P, "See the case by the logs? Old lampbearer kit. A lamplighter's pike, wire hooks, a clapper from the Bellyard."], [P, "Bring me embers and they're yours. And there's coats on the rail, if you're tired of rust."]] },
     { id: 'p_spark', pri: 60, when: c => c.runs >= 1, lines: [[P, "That coil on your belt is live wire off our own antenna. Throw it. It bites, and it bites whoever stands next to them too."], [P, "It winds back on its own. I made sure of that. Wire's not cheap out here."]] },
     { id: 'p_rack', pri: 52, when: c => c.proj.rack, lines: [[P, "I've started keeping spare gifts on the rack. Take one on your way out. Every time."]] }
+  ],
+  sable: [
+    { id: 's_hi', pri: 100, when: c => true, lines: [
+      [SB, "So you're the one Vesper dropped by the fire. I'm Sable. I carry things in and out of Halcyon."],
+      [O, 'Through the gate?'],
+      [SB, "Through the drains. Nobody watches the drains. Nobody ever watches the drains."],
+      [SB, "I taught you to dash twice, you know. You don't remember. Doesn't matter. Your feet do."],
+      [SB, "Bring me embers and I'll get you things. Soles, pockets, salt for the dragon."]] },
+    { id: 's_hold', pri: 90, when: c => c.furthest >= 2, lines: [
+      [SB, "You felt it in there, didn't you. The pull. Like a hand on the back of your coat."],
+      [O, "Something wanted me to stay."],
+      [SB, "Hollis. The First Cantor. The deeper you go, the closer Hollis gets. That's how it had you the first time."],
+      [SB, "Don't fight it with your arms. Dash. It can't hold what won't stay still."]] },
+    { id: 's_vesper', pri: 85, when: c => c.vesper, lines: [
+      [SB, "Vesper came for you. Inside the walls."],
+      [SB, "Nine years I've been leaving salt out on the flats for that dragon. It's never once come when I called."],
+      [O, "Maybe you're not loud enough."],
+      [SB, "...Maybe I'm not. Keep burning, Ode."]] },
+    { id: 's_dema', pri: 70, when: c => c.runs >= 3, lines: [
+      [SB, "Want to know what's under Halcyon? Pipes. Miles of them. Every one hums the note."],
+      [SB, "The Cantors built the city like an instrument. Everyone inside is a string they keep tuned."],
+      [SB, "So break strings. That's all we've ever done."]] },
+    { id: 's_letters', pri: 75, when: c => c.pages >= 2, lines: [
+      [SB, "You're finding your own letters now. I carried some of them in for you, you know. Hid them where you'd look."],
+      [O, "You read them?"],
+      [SB, "Courier's oath: never. ...Mostly never."]] },
+    { pool: true, lines: [[SB, "Drains are quiet. Quiet is safe. In there, quiet is the trap."]] },
+    { pool: true, lines: [[SB, "Two dashes. Never stop at one."]] },
+    { pool: true, lines: [[SB, "Feet, pockets, dragon. Pick one."]] }
+  ],
+  kesh: [
+    { id: 'k_hi', pri: 100, when: c => true, lines: [
+      [KS, '(a small grey creature looks up from a nest of wire and wool. Its antlers glow like frost at dawn.)'],
+      [O, "Hi. You're Kesh?"],
+      [KS, '(it chirps once, and presses its head against Ode\'s hand. The porcelain on Ode\'s fingers goes warm.)'],
+      [O, "...You've done that before. Haven't you."],
+      [KS, '(it chirps twice. Yes.)']] },
+    { id: 'k_antlers', pri: 95, when: c => !c.horns && (c.wins >= 1 || c.furthestRoom >= c.rooms || c.runs >= 4), lines: [
+      [KS, '(Kesh looks at the arch, toward the Cantors, then at Ode\'s hands. It makes a low sound Ode hasn\'t heard before.)'],
+      [KS, '(then it lowers its head, braces against a rock, and wrenches. One antler snaps off with a sound like ice breaking. Then the other.)'],
+      [O, "Kesh, no, what are you doing?"],
+      [KS, '(it pushes them into Ode\'s hands. They are salt, and they are light, and they hum against the glaze. The Cantors are mostly glaze now.)'],
+      [O, "...For them. These are for the Cantors."],
+      [KS, '(one chirp. Then it curls into the nest. Small new nubs are already glowing where the antlers were.)']] },
+    { id: 'k_vesper', pri: 80, when: c => c.vesper, lines: [
+      [KS, '(Kesh stares at the sky toward Vesper\'s rock, ears flat, tail very still.)'],
+      [O, "You know the dragon?"],
+      [KS, '(three chirps, fast. Then it hides its face in Ode\'s coat. Respect, maybe. Or a very old argument.)']] },
+    { pool: true, lines: [[KS, '(Kesh chirps and leans on Ode\'s boot.)']] },
+    { pool: true, lines: [[KS, '(Kesh is asleep. Its antlers glow a little brighter every time Ode breathes out.)']] },
+    { pool: true, lines: [[KS, '(Kesh drops a pebble of salt at Ode\'s feet. A gift. Clearly a gift.)']] }
+  ],
+  vesper: [
+    { id: 'v_hi', pri: 100, when: c => true, lines: [
+      [V, '(the dragon is coiled on the rock, enormous, its scales the colour of deep water. One teal eye opens.)'],
+      [O, "You carried me out. The first time. Hollis had me and you carried me over the wall."],
+      [V, '(a sound like a forge breathing. The eye closes. Then opens again.)'],
+      [O, "Why me?"],
+      [V, '(it lifts its head toward the wall of Halcyon and lets out a slow plume of teal fire into the dark. An answer, or a warning. Maybe both.)']] },
+    { pool: true, lines: [[V, '(Vesper breathes slowly. The salt under it has gone to glass.)']] },
+    { pool: true, lines: [[V, '(one eye follows Ode across the camp, patient as a lamp.)']] }
+  ],
+  // the camp's people, met inside Halcyon after a room is cleared. Each tells a story, then gives a gift
+  meet_calder: [
+    { id: 'mc_1', pri: 100, when: c => true, lines: [
+      [C, "Don't look so surprised. I used to know these streets better than anyone."],
+      [C, "I was a Cantor's apprentice. I tuned the bells. I walked these roads every night with a tuning fork and a lamp."],
+      [C, "Take something. Then get moving. I can't stay long. It still knows my name in here."]] },
+    { id: 'mc_2', pri: 90, when: c => true, lines: [
+      [C, "That fountain, back there. Before the Hush, people threw coins in it and said their wishes out loud."],
+      [C, "Out loud. That was the rule. The Cantors drained it first."],
+      [C, "Here. My wish is that you get out. Take it."]] },
+    { id: 'mc_3', pri: 80, when: c => c.wins >= 1, lines: [
+      [C, "You broke Orsolo's gate. I heard it from the fire."],
+      [C, "Hollis heard it too. The hold will be worse now. Hollis knows your name."],
+      [C, "So I came to give you something to burn with. Choose."]] },
+    { pool: true, lines: [[C, "Keep it lit, Ode. Choose something. Go."]] }
+  ],
+  meet_pell: [
+    { id: 'mp_1', pri: 100, when: c => true, lines: [
+      [P, "Ode! Over here! Don't hit me, it's Pell!"],
+      [P, "I followed the wire. You leave a trail of embers, you know that? It's very easy to follow."],
+      [P, "I brought tools. Pick something. Quick, before a moth notices my lamp."]] },
+    { id: 'mp_2', pri: 90, when: c => true, lines: [
+      [P, "Look at this. Lamp brackets. Every street had them, before. Hundreds of lamps."],
+      [P, "The lamplighters were the first ones the Cantors went after. Light keeps people awake, Calder says."],
+      [P, "Anyway! Gifts. I made these on the way in."]] },
+    { pool: true, lines: [[P, "Quick, quick. Pick one. I'm not built for in here."]] }
+  ],
+  meet_sable: [
+    { id: 'ms_1', pri: 100, when: c => true, lines: [
+      [SB, "Up through the grate. Told you. Nobody watches the drains."],
+      [SB, "I carry letters in, for the ones still awake behind the shutters. You'd be surprised how many."],
+      [SB, "Here. Courier's gift. Don't tell Pell I can pick locks."]] },
+    { id: 'ms_2', pri: 90, when: c => c.furthest >= 2, lines: [
+      [SB, "The hold is strong down here. I can feel it on my teeth."],
+      [SB, "When it pulls, don't freeze. Freezing is what it wants. Move."],
+      [SB, "Take one. I'm gone in ten seconds."]] },
+    { pool: true, lines: [[SB, "Drains. Always the drains. Take one."]] }
+  ],
+  meet_kesh: [
+    { id: 'mk_1', pri: 100, when: c => true, lines: [
+      [KS, '(something small and grey is sitting in the middle of the room, perfectly calm, surrounded by broken glaze.)'],
+      [O, "Kesh? How did you get in here?"],
+      [KS, '(it chirps, and shakes salt off its back. The salt glows where it lands. It wants Ode to take some.)']] },
+    { pool: true, lines: [[KS, '(Kesh chirps, very pleased with itself, and offers Ode salt.)']] }
   ],
   // scenes inside Halcyon. Ode, alone, the first time through the arch
   ode: [
@@ -131,7 +248,7 @@ export const TALK = {
   // Cantor Orsolo, at the north gate
   orsolo: [
     { id: 'k_meet', pri: 100, when: c => true, lines: [
-      [K, "Ode. You've come all this way to make noise at a door."],
+      [K, "Ode. You've come all this way to wave a torch at a door."],
       [O, "It's a gate. And it's mine to open."],
       [K, 'Listen. Do you hear it? A whole city humming one note. No one in Halcyon has wept in nine years.'],
       [O, "No one's laughed, either."],

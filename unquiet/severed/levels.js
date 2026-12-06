@@ -1,9 +1,9 @@
 // UNQUIET: chapter one, the way to the north gate. Authored rooms, props, hazards and traps.
-// The arena is 17 m square (x and z from -HALF to HALF). Ode walks in from the south (0, HALF - 1.3);
+// The arena is 24 m square (x and z from -HALF to HALF). Ode walks in from the south (0, HALF - 1.3);
 // the north wall has two doors, at x = -DOORX and x = DOORX. Keep those approaches clear.
 import * as THREE from './three.module.min.js';
 import { TAGS } from './lyrics.js';
-export const HALF = 8.5, DOORX = 3.6;
+export const HALF = 12, DOORX = 4.6;
 
 export const DISTRICTS = [null,
   { name: 'THE QUIET MARKET', line: 'Find the gate. Make some noise.', floor: [.36, .34, .31], wall: [.27, .25, .22], sun: [.5, .46, .4], sky: [.11, .1, .1] },
@@ -13,15 +13,12 @@ export const DISTRICTS = [null,
 ];
 export const GATE = { name: "ORSOLO'S GATE", floor: [.22, .2, .28], wall: [.18, .16, .22], sun: [.34, .3, .44], sky: [.1, .1, .13] };
 
-// f: Stilled, v: Lantern Moth, b: Bellwarden. Each room is a list of waves.
+// f: Stilled, v: Lantern Moth, b: Bellwarden. One big room per district, four waves each, then the gate.
 export const ROUTE = [null,
-  { d: 1, lay: 'stalls', waves: [['f', 'f', 'f'], ['f', 'f', 'f', 'f']] },
-  { d: 1, lay: 'fountain', waves: [['f', 'f', 'v'], ['f', 'f', 'f', 'v'], ['f', 'v', 'f']] },
-  { d: 2, lay: 'steps', waves: [['f', 'f', 'v', 'v'], ['f', 'f', 'f', 'v', 'f']] },
-  { d: 2, lay: 'landing', waves: [['f', 'v', 'v', 'f'], ['f', 'f', 'b', 'f']] },
-  { d: 3, lay: 'bells2', waves: [['f', 'f', 'b'], ['f', 'v', 'v', 'f', 'f'], ['f', 'f', 'f']] },
-  { d: 3, lay: 'bells3', waves: [['b', 'f', 'f', 'v'], ['b', 'f', 'f', 'v', 'v']] },
-  { d: 4, lay: 'colonnade', waves: [['f', 'f', 'v', 'v', 'f'], ['b', 'v', 'v', 'f'], ['b', 'b', 'f', 'f']] },
+  { d: 1, lay: 'market', waves: [['f', 'f', 'f', 'f'], ['f', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'f', 'v', 'f'], ['f', 'f', 'v', 'f', 'f', 'v', 'f', 'f']] },
+  { d: 2, lay: 'stair', waves: [['f', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'f', 'v', 'f'], ['f', 'f', 'v', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'b', 'f', 'v', 'f', 'f']] },
+  { d: 3, lay: 'yard', waves: [['f', 'f', 'b', 'v', 'f'], ['f', 'v', 'f', 'b', 'f', 'v'], ['b', 'f', 'f', 'v', 'f', 'v', 'f'], ['b', 'f', 'v', 'f', 'b', 'f', 'v', 'f', 'f']] },
+  { d: 4, lay: 'halls', waves: [['f', 'f', 'v', 'b', 'f', 'v'], ['b', 'f', 'v', 'f', 'f', 'v', 'f'], ['b', 'f', 'f', 'v', 'b', 'f', 'v', 'f'], ['b', 'f', 'v', 'b', 'f', 'f', 'v', 'f', 'b']] },
   { boss: true },
 ];
 export const ROOMS = ROUTE.length - 1;
@@ -30,7 +27,8 @@ let M = null;
 function mats(c) {
   if (M) return M; const U = c.envU, S = (t) => c.surfMat(U(), t);
   M = { stone: S([.5, .48, .44]), wood: S([.42, .3, .2]), cloth: [S([.16, .42, .4]), S([.55, .22, .14]), S([.3, .26, .5])], bronze: S([.62, .44, .2]), dark: S([.12, .11, .13]), water: S([.1, .26, .3]),
-    clay: S([.56, .34, .22]), burlap: S([.46, .38, .27]), porc: S([.86, .84, .79]), indigo: S([.18, .13, .34]), brass: S([.66, .5, .24]), wax: S([.85, .8, .66]) };
+    clay: S([.56, .34, .22]), burlap: S([.46, .38, .27]), porc: S([.86, .84, .79]), indigo: S([.18, .13, .34]), brass: S([.66, .5, .24]), wax: S([.85, .8, .66]),
+    step: S([.42, .41, .4]), pale: S([.6, .58, .54]), iron: S([.2, .2, .22]), rope: S([.5, .42, .3]), timber: S([.33, .24, .17]) };
   return M;
 }
 
@@ -40,25 +38,32 @@ export function buildRoom(c, spec) {
   const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(new THREE.BoxGeometry(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
   const pillar = (x, z, r = .46, h = 2.6, mat = m.porc) => { c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r, h, 24), 13), mat, x, h / 2, z, g); for (const [y, hh] of [[.12, .24], [h, .16]]) c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, hh, r * 2.3), 9), m.stone, x, y, z, g); room.pillars.push({ x, z, r }); };
   const crate = (x, z, s = .7) => { const o = box(x, z, s, s, s, m.wood, true, s / 2, 10); o.rotation.y = (x * 7 + z * 3) % .4; };
-  const stall = (x, z, w, d, ci) => {
-    box(x, z, w, d, .9, m.wood, true, .45, 10);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) c.mesh(c.attrs(new THREE.BoxGeometry(.08, 2, .08), 10), m.wood, x + sx * (w / 2 - .06), 1, z + sz * (d / 2 - .06), g);
-    const aw = c.mesh(c.attrs(new THREE.BoxGeometry(w + .3, .05, d + .5), 14), m.cloth[ci], x, 2.05, z, g); aw.rotation.x = .18;
-    for (let i = 0; i < 3; i++) jar(x - w / 2 + .35 + i * .32, z + .1, .6 + (i % 2) * .25, .92);
-    for (let i = 0; i < 4; i++) { const f = c.mesh(c.attrs(new THREE.SphereGeometry(.07, 8, 6), 3), m.cloth[(i + ci) % 3], x + w / 2 - .3 - i * .14, .97, z - .15 + (i % 2) * .1, g); f.scale.y = .8; } // spoiled fruit nobody sold
+  // a group placed at (x, z) and turned ry; P adds one part to it
+  const grp = (x, z, ry = 0, y = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
+  const P = (o, geo, mat, kind, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(c.attrs(geo, kind), mat); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.renderOrder = -2; o.add(q); return q; };
+  const M4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+  const batch = (list, mat, kind) => list.length ? c.mesh(c.attrs(merged(list), kind), mat, 0, 0, 0, g) : null; // many small parts, one draw
+  const stall = (x, z, w, d, ci, ry = 0) => { // a market stall; ry turns it (0 or a quarter turn), its counter stays solid
+    const o = grp(x, z, ry), sw = Math.abs(Math.sin(ry)) > .5;
+    P(o, new THREE.BoxGeometry(w, .9, d), m.wood, 10, 0, .45, 0); room.boxes.push({ x, z, w: sw ? d : w, d: sw ? w : d });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) P(o, new THREE.BoxGeometry(.08, 2, .08), m.wood, 10, sx * (w / 2 - .06), 1, sz * (d / 2 - .06));
+    P(o, new THREE.BoxGeometry(w + .3, .05, d + .5), m.cloth[ci], 14, 0, 2.05, 0, .18);
+    for (let i = 0; i < 3; i++) P(o, new THREE.LatheGeometry(JAR, 16), m.clay, 5, -w / 2 + .35 + i * .32, .92, .1).scale.setScalar((.6 + (i % 2) * .25) * .5);
+    for (let i = 0; i < 4; i++) P(o, new THREE.SphereGeometry(.07, 8, 6), m.cloth[(i + ci) % 3], 3, w / 2 - .3 - i * .14, .97, -.15 + (i % 2) * .1).scale.y = .8; // spoiled fruit nobody sold
   };
   const pool = (x, z, r) => {
     const p = c.flat(c.discGeo, c.basic(0x241038, .85), x, z, r); p.renderOrder = 0; g.add(p);
     const rim = c.flat(c.ringGeo, c.basic(0x7a3cff, .55, true), x, z, r); g.add(rim); room.pools.push({ x, z, r, m: p, rim });
   };
-  const bell = (x, z, phase) => {
-    for (const s of [-1, 1]) { box(x + s * .95, z, .22, .22, 2.9, m.wood, true, 1.45, 10); }
-    c.mesh(c.attrs(new THREE.BoxGeometry(2.2, .2, .24), 10), m.wood, x, 2.95, z, g);
-    const piv = new THREE.Group(); piv.position.set(x, 2.85, z); g.add(piv);
-    const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 24), 11), m.bronze); piv.add(b);
+  const bell = (x, z, phase, s = 1, r = 3.4) => { // s scales the frame; r is how far its toll reaches
+    for (const k of [-1, 1]) { box(x + k * .95 * s, z, .22 * s, .22 * s, 2.9 * s, m.wood, true, 1.45 * s, 10); }
+    c.mesh(c.attrs(new THREE.BoxGeometry(2.2 * s, .2 * s, .24 * s), 10), m.wood, x, 2.95 * s, z, g);
+    if (s > 1.1) for (const k of [-1, 1]) { const br = c.mesh(c.attrs(new THREE.BoxGeometry(.14, 1.3, .14), 10), m.wood, x + k * .75 * s, 2.5 * s, z, g); br.rotation.z = k * .7; }
+    const piv = new THREE.Group(); piv.position.set(x, 2.85 * s, z); g.add(piv);
+    const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 24), 11), m.bronze); b.scale.setScalar(s); piv.add(b);
     room.pillars.push({ x, z, r: .55 });
-    const tel = c.flat(c.ringGeo, c.basic(0xa24cff, 0), x, z, 3.4); g.add(tel);
-    room.bells.push({ x, z, piv, tel, t: 3.5 + phase, per: 6.5, r: 3.4 });
+    const tel = c.flat(c.ringGeo, c.basic(0xa24cff, 0), x, z, r); g.add(tel);
+    room.bells.push({ x, z, piv, tel, t: 3.5 + phase, per: 6.5, r });
   };
   // a Listening Hall ear: carved into a wall, it hears Ode strike and spits hush back
   const ear = (x, z, ry) => {
@@ -73,12 +78,13 @@ export function buildRoom(c, spec) {
     const glow = c.flat(c.discGeo, c.basic(0xa24cff, 0, true), x, z, 1.4); glow.position.y = .09; g.add(glow);
     room.vents.push({ x, z, r: 1.4, t: 2.5 + phase, per: 5.2, glow, puff: 0 });
   };
-  const cart = (x, z, ry) => {
-    const o = new THREE.Group(); o.position.set(x, 0, z); o.rotation.y = ry; g.add(o);
-    const P = (geo, px, py, pz, mat, kind = 10) => { const q = new THREE.Mesh(c.attrs(geo, kind), mat); q.position.set(px, py, pz); o.add(q); return q; };
-    P(new THREE.BoxGeometry(1.6, .5, 1), 0, .75, 0, m.wood); for (const s of [-1, 1]) { const w = P(new THREE.CylinderGeometry(.42, .42, .08, 16), 0, .42, s * .55, m.wood); w.rotation.x = Math.PI / 2; }
-    P(new THREE.BoxGeometry(1.4, .06, .06), 1.4, .7, .25, m.wood).rotation.z = .25; P(new THREE.BoxGeometry(1.4, .06, .06), 1.4, .7, -.25, m.wood).rotation.z = .25;
-    for (let i = 0; i < 3; i++) P(new THREE.SphereGeometry(.26, 10, 8), -.4 + i * .4, 1.15, (i % 2) * .2 - .1, m.burlap, 3);
+  const cart = (x, z, ry, tip = false) => { // a handcart; tipped, it lies on its side with its load spilled
+    const o0 = grp(x, z, ry), o = new THREE.Group(); o0.add(o); if (tip) { o.rotation.x = Math.PI / 2; o.position.y = .5; o.position.z = -.3; }
+    const Q = (geo, px, py, pz, mat, kind = 10) => P(o, geo, mat, kind, px, py, pz);
+    Q(new THREE.BoxGeometry(1.6, .5, 1), 0, .75, 0, m.wood); for (const s of [-1, 1]) { const w = Q(new THREE.CylinderGeometry(.42, .42, .08, 16), 0, .42, s * .55, m.wood); w.rotation.x = Math.PI / 2; }
+    Q(new THREE.BoxGeometry(1.4, .06, .06), 1.4, .7, .25, m.wood).rotation.z = .25; Q(new THREE.BoxGeometry(1.4, .06, .06), 1.4, .7, -.25, m.wood).rotation.z = .25;
+    if (!tip) for (let i = 0; i < 3; i++) Q(new THREE.SphereGeometry(.26, 10, 8), -.4 + i * .4, 1.15, (i % 2) * .2 - .1, m.burlap, 3);
+    else for (let i = 0; i < 4; i++) { const [sx, sz] = rot(x, z, ry, -.6 + i * .45, .7 + (i % 2) * .35); sack(sx, sz, .7 + (i % 3) * .15); }
     room.pillars.push({ x, z, r: .85 });
   };
   const lanterns = (x0, z0, x1, z1) => { // a sagging line of paper lanterns, all of them dark but one
@@ -100,11 +106,12 @@ export function buildRoom(c, spec) {
   const onWall = (o, x, z, y, wall) => { // 'n': on the north wall, facing south; 'w': on the west wall, facing east
     if (wall === 'n') o.position.set(x, y, -H + .03); else { o.position.set(-H + .03, y, z); o.rotation.y = Math.PI / 2; } o.renderOrder = -1; g.add(o); return o; };
   const decal = (tex, w, h, x, z, y, wall, col = 0xb0aca2) => onWall(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: col })), x, z, y, wall);
-  const NX = [-6.4, 0, 6.4], WZ = [-4.6, -1.6, 1.4, 4.4, 7]; // spots on the north and west walls, clear of the doors and pilasters
+  // spots on the north and west walls, clear of the doors and pilasters (WS: three more on the west wall, kept for banners and shutters)
+  const NX = [-8, 0, 8], WZ = [-8.1, -2.1, 3.9, 9.9], WS = [-5.1, .9, 6.9];
   function dress(d) {
     // grit and broken porcelain on every floor; the deeper in, the more of it
     const bits = [];
-    for (let i = 0, n = [0, 50, 75, 70, 70, 100][d] || 0; i < n; i++) {
+    for (let i = 0, n = [0, 100, 150, 140, 140, 200][d] || 0; i < n; i++) {
       const x = (rand() * 2 - 1) * (H - .3), z = (rand() * 2 - 1) * (H - .3); if (!ok(x, z, -.1)) continue;
       const sz = .03 + rand() * .07; bits.push([SHARD, new THREE.Matrix4().compose(new THREE.Vector3(x, .012, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 3, 0)), new THREE.Vector3(sz * (1 + rand()), .02, sz))]);
     }
@@ -115,29 +122,29 @@ export function buildRoom(c, spec) {
     const T = TAGS[d]; decal(lyricTex(T[Math.floor(rand() * T.length)]), 2.4, .6, 0, wz[1], 1.1 + rand() * .7, 'w', 0xffffff);
     if (d < 4) decal(noticeTex(Math.floor(rand() * NOTICES.length)), .7, .95, 0, wz[2], 1.6, 'w'); // the Cantors' notices, pasted over everything
     if (d === 1) { // the Quiet Market: shuttered windows, sacks and jars stacked by the walls, lanterns strung overhead
-      for (const x of [-6.4, 6.4]) shutter(x, 0, 'n'); for (const z of [-4.6, 1.4, 5.8]) shutter(0, z, 'w');
+      for (const x of [-8, 8]) shutter(x, 0, 'n'); for (const z of WS) shutter(0, z, 'w');
       decal(bannerTex('market'), .9, 1.6, 0, 0, 2.1, 'n');
       corner(-H + .9, -H + .9); corner(-H + .9, H - .9); corner(H - .9, -H + .9); corner(H - .9, H - 1.2);
       lanterns(-H + .2, -H + .5, -DOORX - 1.3, -H + .5); lanterns(DOORX + 1.3, -H + .5, H - .2, -H + .5); lanterns(-H + .5, -H + 2, -H + .5, H - .4);
     } else if (d === 2) { // the Hushed Stair: Cantor banners, tall porcelain urns, stone arches that drip glaze
-      for (const x of NX) decal(bannerTex('cantor'), .8, 1.9, x, 0, 1.9, 'n'); for (const z of [-3.1, 2.9]) decal(bannerTex('cantor'), .8, 1.9, 0, z, 1.9, 'w');
+      for (const x of NX) decal(bannerTex('cantor'), .8, 1.9, x, 0, 1.9, 'n'); for (const z of [WS[0], WS[2]]) decal(bannerTex('cantor'), .8, 1.9, 0, z, 1.9, 'w');
       for (const [x, z] of [[-H + .8, -H + .8], [H - .8, -H + .8], [-H + .8, H - .8], [H - .8, H - .8]]) if (ok(x, z, .3)) { jar(x, z, 1.5, 0, m.porc); solidAt(x, z, .35); }
-      for (const [x, z] of [[-6.4, -H + .25], [6.4, -H + .25], [-H + .25, -3.1], [-H + .25, 2.9]]) { const st = c.mesh(c.attrs(new THREE.ConeGeometry(.12, .9, 7), 13), m.porc, x, 2.7, z, g); st.rotation.x = Math.PI; } // glaze running down from the cornice
+      for (const [x, z] of [[-8, -H + .25], [8, -H + .25], [-H + .25, WS[0]], [-H + .25, WS[2]]]) { const st = c.mesh(c.attrs(new THREE.ConeGeometry(.12, .9, 7), 13), m.porc, x, 2.7, z, g); st.rotation.x = Math.PI; } // glaze running down from the cornice
       for (const s of [-1, 1]) runner(s * (H - .5), 0, .35, 2 * H - 1, m.water); // channels that carry the overflow away
     } else if (d === 3) { // the Bellyard: small bells on brackets, chains hung from the cornice, a cracked bell sunk in the yard
       for (const x of NX) wallBell(x, 0, 'n'); for (const z of WZ) wallBell(0, z, 'w');
-      for (const x of [-5.4, 5.8]) chain(x, -H + .1); for (const z of [-3.1, 4.2]) chain(-H + .1, z);
+      for (const x of [-7.4, 8.2]) chain(x, -H + .1); for (const z of [-4.4, 6.2]) chain(-H + .1, z);
       corner(-H + .9, -H + .9); corner(H - .9, -H + .9); corner(H - .9, H - 1.2);
-      for (const [x, z] of [[H - 1.6, 1.4], [-H + 1.8, 5.6]]) if (ok(x, z, .8)) { const b = c.mesh(c.attrs(new THREE.LatheGeometry(BELL, 20), 11), m.bronze, x, .55, z, g); b.rotation.set(1.9, rand() * 3, .3); b.scale.setScalar(1.1); solidAt(x, z, .7); }
-      for (let i = 0; i < 3; i++) { const x = (rand() * 2 - 1) * (H - 2), z = (rand() * 2 - 1) * (H - 2); if (ok(x, z, .3)) { const rp = c.mesh(c.attrs(new THREE.TorusGeometry(.28, .07, 6, 18), 3), m.burlap, x, .07, z, g); rp.rotation.x = Math.PI / 2; } }
+      for (const [x, z] of [[H - 1.6, 2.4], [-H + 1.8, 9.2]]) if (ok(x, z, .8)) { const b = c.mesh(c.attrs(new THREE.LatheGeometry(BELL, 20), 11), m.bronze, x, .55, z, g); b.rotation.set(1.9, rand() * 3, .3); b.scale.setScalar(1.1); solidAt(x, z, .7); }
+      for (let i = 0; i < 5; i++) { const x = (rand() * 2 - 1) * (H - 2), z = (rand() * 2 - 1) * (H - 2); if (ok(x, z, .3)) { const rp = c.mesh(c.attrs(new THREE.TorusGeometry(.28, .07, 6, 18), 3), m.burlap, x, .07, z, g); rp.rotation.x = Math.PI / 2; } }
     } else if (d === 4) { // the Listening Halls: kneeling Stilled carved in porcelain, candles, banners, a long runner
-      for (const x of NX) decal(bannerTex('cantor'), .8, 1.9, x, 0, 2.6, 'n');
-      for (const [x, z, ry] of [[-H + 1.4, -5.6, .8], [H - 1.4, -5.8, -.8], [-H + 1.4, 5.6, 2.3], [H - 1.6, 4.4, -2.3], [H - 1.4, -.6, -1.6]]) if (ok(x, z, .4)) { statue(x, z, ry); solidAt(x, z, .45); }
-      for (let i = 0; i < 13; i++) { const x = -H + .3 + rand() * .4, z = -H + 1 + i * 1.2; if (ok(x, z, 0)) candle(x, z); }
+      for (const x of [-8, 8]) decal(bannerTex('cantor'), .8, 1.9, x, 0, 2.6, 'n'); // the middle of the north wall belongs to the altar's ear
+      for (const [x, z, ry] of [[-H + 1.4, -8.2, .8], [H - 1.4, -8.4, -.8], [-H + 1.4, 8.4, 2.3], [H - 1.6, 9.2, -2.3], [H - 1.4, -.6, -1.6]]) if (ok(x, z, .4)) { statue(x, z, ry); solidAt(x, z, .45); }
+      for (let i = 0; i < 19; i++) { const x = -H + .3 + rand() * .4, z = -H + 1 + i * 1.2; if (ok(x, z, 0)) candle(x, z); }
       runner(0, 1, 2.2, 2 * H - 3, m.indigo);
     } else if (d === 5) { // Orsolo's gate: braziers, brass, banners, and the runner to his feet
-      for (const x of [-6.4, 6.4]) decal(bannerTex('cantor'), 1, 2.4, x, 0, 2, 'n'); for (const z of [-4.6, 1.4, 5.8]) decal(bannerTex('cantor'), 1, 2.4, 0, z, 2, 'w');
-      for (const [x, z] of [[-6.4, -6], [6.4, -6], [-6.4, 6], [6.4, 6]]) { brazier(x, z); solidAt(x, z, .4); }
+      for (const x of [-8, 8]) decal(bannerTex('cantor'), 1, 2.4, x, 0, 2, 'n'); for (const z of WS) decal(bannerTex('cantor'), 1, 2.4, 0, z, 2, 'w');
+      for (const [x, z] of [[-8.6, -8.4], [8.6, -8.4], [-8.6, 8.4], [8.6, 8.4]]) { brazier(x, z); solidAt(x, z, .4); }
       runner(0, 0, 3, 2 * H - 1, m.indigo);
     }
   }
@@ -156,66 +163,257 @@ export function buildRoom(c, spec) {
     const o = new THREE.Group(), br = new THREE.Mesh(c.attrs(new THREE.BoxGeometry(.06, .06, .45), 11), m.brass); br.position.set(0, .3, .2); o.add(br);
     const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 16), 11), m.bronze); b.scale.setScalar(.3); b.position.set(0, .3, .42); o.add(b); onWall(o, x, z, 2.2, wall);
   }
-  function chain(x, z) { const L = 4 + Math.floor(rand() * 6); for (let i = 0; i < L; i++) { const l = c.mesh(c.attrs(new THREE.TorusGeometry(.06, .016, 5, 10), 11), m.dark, x, 3.1 - i * .11, z, g); l.rotation.y = i % 2 ? Math.PI / 2 : 0; } }
-  function statue(x, z, ry) {
-    const st = new THREE.Group(); st.position.set(x, 0, z); st.rotation.y = ry; g.add(st);
+  function chain(x, z, top = 3.1) { const L = 4 + Math.floor(rand() * 6); for (let i = 0; i < L; i++) { const l = c.mesh(c.attrs(new THREE.TorusGeometry(.06, .016, 5, 10), 11), m.dark, x, top - i * .11, z, g); l.rotation.y = i % 2 ? Math.PI / 2 : 0; } }
+  function statue(x, z, ry, y0 = 0, s = 1) { // a Stilled, kneeling, glazed where it knelt
+    const st = new THREE.Group(); st.position.set(x, y0, z); st.rotation.y = ry; st.scale.setScalar(s); g.add(st);
     const P = (geo, px, py, pz, sx = 1, sy = 1, sz = 1, rx = 0) => { const o = new THREE.Mesh(c.attrs(geo, 13), m.porc); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.rotation.x = rx; o.renderOrder = -2; st.add(o); };
     P(new THREE.BoxGeometry(.8, .2, .8), 0, .1, 0); P(new THREE.SphereGeometry(.26, 12, 10), 0, .42, -.05, 1, .8, 1.2);
     P(new THREE.SphereGeometry(.24, 12, 10), 0, .78, .05, 1, 1.35, .8, .5); P(new THREE.SphereGeometry(.13, 12, 10), 0, 1.08, .26, 1, 1.1, 1, .6);
     for (const sx of [-1, 1]) P(new THREE.CylinderGeometry(.06, .05, .5, 8), sx * .14, .78, .28, 1, 1, 1, -1.2);
   }
-  function candle(x, z) {
-    const h = .15 + rand() * .25; c.mesh(c.attrs(new THREE.CylinderGeometry(.04, .045, h, 8), 5), m.wax, x, h / 2, z, g);
-    c.mesh(new THREE.SphereGeometry(.035, 6, 5), c.basic(0xffc070, .95, true), x, h + .05, z, g); c.mesh(new THREE.SphereGeometry(.14, 8, 6), c.basic(0xffa040, .14, true), x, h + .05, z, g);
+  function candle(x, z, y0 = 0) {
+    const h = .15 + rand() * .25; c.mesh(c.attrs(new THREE.CylinderGeometry(.04, .045, h, 8), 5), m.wax, x, y0 + h / 2, z, g);
+    c.mesh(new THREE.SphereGeometry(.035, 6, 5), c.basic(0xffc070, .95, true), x, y0 + h + .05, z, g); c.mesh(new THREE.SphereGeometry(.14, 8, 6), c.basic(0xffa040, .14, true), x, y0 + h + .05, z, g);
   }
   function brazier(x, z) {
     c.mesh(c.attrs(new THREE.CylinderGeometry(.06, .12, 1, 8), 11), m.brass, x, .5, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.38, .16, .3, 14), 11), m.bronze, x, 1.1, z, g);
     c.mesh(new THREE.SphereGeometry(.22, 10, 8), c.basic(0xb070ff, .9, true), x, 1.3, z, g); c.mesh(new THREE.SphereGeometry(.6, 10, 8), c.basic(0x7a3cff, .16, true), x, 1.35, z, g);
   }
-  const steps = (side, rise) => { for (let i = 0; i < 5; i++) { const h = .3 + (rise ? i : 4 - i) * .28; box(side * (H - .75), -H + 1.2 + i * 3.1, 1.5, 2.9, h, m.stone, true); } };
+
+  /* ---- architecture: the bigger pieces the rooms are built from ---- */
+  const rot = (x, z, ry, lx, lz) => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)]; // a point in a turned group, in the room
+  const pier = (x, z, h = 2.7, mat = m.stone) => { // a square stone pier with a plinth and a cap; collides as a circle so the crowd slides past
+    box(x, z, .5, .5, h, mat, false); box(x, z, .72, .72, .24, mat, false, .12); box(x, z, .68, .68, .16, mat, false, h);
+    room.pillars.push({ x, z, r: .38 });
+  };
+  const archTop = (x, z, span, h, alongZ = false, mat = m.stone) => { // the curve and keystone between two piers
+    const o = grp(x, z, alongZ ? Math.PI / 2 : 0);
+    P(o, new THREE.TorusGeometry(span / 2, .2, 8, 28, Math.PI), mat, 9, 0, h + .08, 0).scale.z = 1.25;
+    P(o, new THREE.BoxGeometry(.32, .44, .52), mat, 9, 0, h + .08 + span / 2, 0);
+  };
+  const arch = (x, z, span = 2.6, h = 2.7, alongZ = false) => { // a lone arch, its opening across x (or across z)
+    for (const k of [-1, 1]) pier(alongZ ? x : x + k * span / 2, alongZ ? z + k * span / 2 : z, h); archTop(x, z, span, h, alongZ);
+  };
+  const arcade = (z, xs, h = 2.7) => { // a row of piers along x at z, arched wherever the bay is narrow enough
+    for (const x of xs) pier(x, z, h);
+    for (let i = 0; i + 1 < xs.length; i++) { const a = xs[i], b = xs[i + 1]; if (b - a < 3.6) archTop((a + b) / 2, z, b - a, h); }
+  };
+  const plinth = (x, z, w = 1.1, h = .7, mat = m.stone) => { box(x, z, w, w, h, mat, true); box(x, z, w + .16, w + .16, .1, mat, false, h + .05); box(x, z, w + .2, w + .2, .14, mat, false, .07); };
+  const monument = (x, z, ry = 0, s = 1.15) => { // a glazed Stilled on a plinth, candles guttering at its feet
+    plinth(x, z, 1.1, .7); statue(x, z, ry, .8, s);
+    for (const [dx, dz] of [[-.8, .75], [.75, .8], [.82, -.6], [-.7, -.82], [.15, .9]]) candle(x + dx, z + dz);
+    const wax = c.flat(c.discGeo, c.basic(0xe8dcb8, .25), x, z + .2, 1.05); wax.renderOrder = -1; g.add(wax);
+  };
+  const slab = (x, z, w, d, lvl) => { // a terrace tier: a low paving slab with a pale nosing along its south edge
+    const h = .055 * lvl; box(x, z, w, d, h, m.step, false, h / 2, 8); box(x, z + d / 2 - .07, w, .14, h + .012, m.pale, false, (h + .012) / 2, 9);
+  };
+  const balustrade = (x, z, len, alongZ = false, h = .95) => { // a low stone rail with turned balusters; solid
+    const w = alongZ ? .34 : len, d = alongZ ? len : .34; box(x, z, w, d, .2, m.stone, true, .1); box(x, z, w + .06, d + .06, .12, m.pale, false, h);
+    const n = Math.max(2, Math.floor(len / .32)), list = [], bal = new THREE.CylinderGeometry(.07, .09, h - .26, 8);
+    for (let i = 0; i < n; i++) { const u = -len / 2 + .16 + i * (len - .32) / (n - 1); list.push([bal, M4(alongZ ? x : x + u, .2 + (h - .26) / 2, alongZ ? z + u : z)]); }
+    batch(list, m.pale, 13);
+    for (const k of [-1, 1]) box(alongZ ? x : x + k * len / 2, alongZ ? z + k * len / 2 : z, .4, .4, h + .2, m.stone, false);
+  };
+  const urn = (x, z, s = 1.3) => { box(x, z, .7, .7, .35, m.stone, false); jar(x, z, s, .35, m.porc); solidAt(x, z, .42); };
+  const bridge = (x, z, len, w = 2) => { // a footbridge along z: planks, a gentle hump, rails, posts at the four corners
+    const planks = [], pl = new THREE.BoxGeometry(w, .06, .26), n = Math.floor(len / .3);
+    for (let i = 0; i < n; i++) { const u = -len / 2 + (i + .5) * len / n, y = .04 + Math.cos(u / len * Math.PI) * .07; planks.push([pl, M4(x, y, z + u, 0, (i % 3 - 1) * .015)]); }
+    batch(planks, m.timber, 10);
+    for (const k of [-1, 1]) {
+      box(x + k * (w / 2 + .05), z, .08, len, .08, m.wood, false, .85, 10);
+      for (let i = 0; i <= 4; i++) c.mesh(c.attrs(new THREE.BoxGeometry(.08, .8, .08), 10), m.wood, x + k * (w / 2 + .05), .42, z - len / 2 + i * len / 4, g);
+      for (const e of [-1, 1]) { box(x + k * (w / 2 + .1), z + e * len / 2, .3, .3, 1, m.stone, false); solidAt(x + k * (w / 2 + .1), z + e * len / 2, .2); }
+    }
+  };
+  const stump = (x, z, r, h) => { // a broken tower: a drum of courses, sheared off, rubble at its foot
+    c.mesh(c.attrs(new THREE.CylinderGeometry(r * .94, r, h, 20), 9), m.stone, x, h / 2, z, g);
+    c.mesh(c.attrs(new THREE.CylinderGeometry(r + .08, r + .14, .3, 20), 9), m.pale, x, .15, z, g);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + rand(), hh = .3 + rand() * .9; const t = c.mesh(c.attrs(new THREE.BoxGeometry(.5, hh, .4), 9), m.stone, x + Math.cos(a) * r * .72, h + hh / 2 - .05, z + Math.sin(a) * r * .72, g); t.rotation.y = -a; }
+    const rub = [], bk = new THREE.BoxGeometry(1, 1, 1);
+    for (let i = 0; i < 9; i++) { const a = rand() * 6.283, d = r + .3 + rand() * .7, s = .18 + rand() * .22; rub.push([bk, M4(x + Math.cos(a) * d, s * .4, z + Math.sin(a) * d, rand(), rand() * 3, rand() * .5, s * 1.4, s, s)]); }
+    batch(rub, m.stone, 9); solidAt(x, z, r + .05);
+  };
+  const brokenCol = (x, z, r = .42, h = 1.6) => { // a porcelain column snapped part-way up; the rest lies beside it
+    c.mesh(c.attrs(new THREE.CylinderGeometry(r * .92, r, h, 20), 13), m.porc, x, h / 2, z, g); c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, .24, r * 2.3), 9), m.stone, x, .12, z, g);
+    const tip = c.mesh(c.attrs(new THREE.ConeGeometry(r * .9, .5, 20, 1, true), 13), m.porc, x, h + .2, z, g); tip.scale.set(1, 1, .6); tip.rotation.z = .4;
+    const a = rand() * 6.283, dr = c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r * .9, .9, 20), 13), m.porc, x + Math.cos(a) * (r + .6), r * .9, z + Math.sin(a) * (r + .6), g); dr.rotation.set(Math.PI / 2, 0, a + Math.PI / 2);
+    solidAt(x, z, r); solidAt(x + Math.cos(a) * (r + .6), z + Math.sin(a) * (r + .6), r * .8);
+  };
+  const crates = (x, z) => { // a stack: three on the ground, one on top
+    crate(x - .38, z - .3, .72); crate(x + .38, z - .25, .68); crate(x, z + .42, .7);
+    const t = box(x, z, .62, .62, .62, m.wood, false, .72 + .31, 10); t.rotation.y = .5;
+  };
+  const shutterScreen = (x, z, alongZ = false) => { // two posts, a bar, and old window shutters hung off it to dry
+    const o = grp(x, z, alongZ ? Math.PI / 2 : 0);
+    for (const k of [-1, 1]) P(o, new THREE.BoxGeometry(.12, 2.4, .12), m.wood, 10, k * 1.2, 1.2, 0);
+    P(o, new THREE.BoxGeometry(2.6, .1, .1), m.wood, 10, 0, 2.35, 0);
+    for (let i = 0; i < 3; i++) { const s = P(o, new THREE.BoxGeometry(.66, 1.3, .05), i === 1 ? m.cloth[0] : m.wood, 10, -.76 + i * .76, 1.6, 0, (i - 1) * .12, 0, (i - 1) * .06); s.position.z = (i - 1) * .06; }
+    room.boxes.push(alongZ ? { x, z, w: .3, d: 2.4 } : { x, z, w: 2.4, d: .3 });
+  };
+  const lamppost = (x, z) => { // an iron street lamp gone dark; one in three still holds a guttering wick
+    c.mesh(c.attrs(new THREE.CylinderGeometry(.06, .09, 2.8, 8), 11), m.iron, x, 1.4, z, g); c.mesh(c.attrs(new THREE.BoxGeometry(.32, .12, .32), 11), m.iron, x, .06, z, g);
+    c.mesh(c.attrs(new THREE.CylinderGeometry(.14, .2, .36, 6), 11), m.brass, x, 2.95, z, g); c.mesh(c.attrs(new THREE.ConeGeometry(.24, .2, 6), 11), m.iron, x, 3.22, z, g);
+    if (rand() < .4) c.mesh(new THREE.SphereGeometry(.32, 8, 6), c.basic(0xffb060, .2, true), x, 2.95, z, g);
+    solidAt(x, z, .16);
+  };
+  const bench = (x, z, alongZ = false, len = 1.7) => { const w = alongZ ? .5 : len, d = alongZ ? len : .5; box(x, z, w, d, .1, m.stone, true, .45); for (const k of [-1, 1]) box(alongZ ? x : x + k * (len / 2 - .2), alongZ ? z + k * (len / 2 - .2) : z, .3, .3, .42, m.stone, false, .21); };
+  const banner = (x, z, ry, w = .8, h = 2, top = 3.3) => { // a Cantor banner hung from a brass rod
+    const o = grp(x, z, ry), mt = new THREE.MeshBasicMaterial({ map: bannerTex('cantor'), transparent: true, side: THREE.DoubleSide, color: 0xb8b0c8 });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); b.position.y = top - h / 2; b.renderOrder = -1; o.add(b);
+    P(o, new THREE.CylinderGeometry(.03, .03, w + .2, 6), m.brass, 11, 0, top + .02, 0, 0, 0, Math.PI / 2);
+  };
+  const scaffold = (x, z, w, d, h) => { // poles, ledgers, braces, a ladder and a couple of plank decks; only the poles collide
+    const W = [], pole = new THREE.CylinderGeometry(.06, .07, 1, 6), bar = new THREE.BoxGeometry(1, .06, .06), xs = [x - w / 2, x + w / 2], zs = [z - d / 2, z + d / 2];
+    for (const px of xs) for (const pz of zs) { W.push([pole, M4(px, h / 2, pz, 0, 0, 0, 1, h, 1)]); solidAt(px, pz, .14); }
+    for (let y = 1.2; y < h; y += 1.2) { for (const pz of zs) W.push([bar, M4(x, y, pz, 0, 0, 0, w + .2, 1, 1)]); for (const px of xs) W.push([bar, M4(px, y, z, 0, Math.PI / 2, 0, d + .2, 1, 1)]); }
+    const br = Math.atan2(h - .6, w); for (const pz of zs) W.push([bar, M4(x, h / 2, pz, 0, 0, pz === zs[0] ? br : -br, Math.hypot(w, h - .6), 1, 1)]);
+    for (let i = 0; i < Math.floor(h / .3); i++) W.push([bar, M4(xs[1] + .2, .25 + i * .3, z, 0, Math.PI / 2, 0, .5, 1, 1)]); // ladder rungs
+    for (const k of [-.25, .25]) W.push([pole, M4(xs[1] + .2, h / 2, z + k, 0, 0, 0, .7, h, .7)]);
+    batch(W, m.timber, 10);
+    const pk = [], plank = new THREE.BoxGeometry(w + .3, .05, .28);
+    for (const y of [h - .1]) for (let i = 0; i < Math.floor(d / .32); i++) if (i % 4 !== 2) pk.push([plank, M4(x, y, z - d / 2 + .16 + i * .32, 0, (rand() - .5) * .04)]);
+    batch(pk, m.wood, 10);
+    jar(x - w / 4, z, .9, h - .07); sack(x + w / 4, z + .2, .6);
+  };
+  const pulley = (x, z, side = 1, h = 4.2) => { // a gallows-post with a wheel, a rope, and a bronze counterweight swinging low
+    c.mesh(c.attrs(new THREE.CylinderGeometry(.13, .17, h, 8), 10), m.timber, x, h / 2, z, g); c.mesh(c.attrs(new THREE.BoxGeometry(.5, .2, .5), 9), m.stone, x, .1, z, g);
+    c.mesh(c.attrs(new THREE.BoxGeometry(1.3, .14, .14), 10), m.timber, x + side * .55, h - .1, z, g);
+    const br = c.mesh(c.attrs(new THREE.BoxGeometry(.1, .9, .1), 10), m.timber, x + side * .3, h - .45, z, g); br.rotation.z = side * .75;
+    const wh = c.mesh(c.attrs(new THREE.TorusGeometry(.2, .05, 6, 16), 11), m.iron, x + side * 1.05, h - .35, z, g); wh.rotation.y = Math.PI / 2;
+    const wy = 1.3 + rand() * .8, rp = new THREE.LineBasicMaterial({ color: 0x4a3a26 });
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x + side * 1.25, h - .35, z), new THREE.Vector3(x + side * 1.25, wy + .3, z)]), rp));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x + side * .85, h - .35, z), new THREE.Vector3(x + side * .4, .9, z + .05), new THREE.Vector3(x + side * .16, .9, z)]), rp));
+    c.mesh(c.attrs(new THREE.CylinderGeometry(.22, .3, .55, 10), 11), m.bronze, x + side * 1.25, wy, z, g);
+    const coil = c.mesh(c.attrs(new THREE.TorusGeometry(.28, .07, 6, 18), 3), m.rope, x - side * .5, .07, z + .3, g); coil.rotation.x = Math.PI / 2;
+    solidAt(x, z, .26);
+  };
+  const shardBell = (x, z, s = 1, ry = 0) => { // a piece of a burst bell, big enough to crouch behind
+    const o = grp(x, z, ry), q = P(o, new THREE.LatheGeometry(BELL, 16, 0, 2.4), m.bronze, 11, 0, .25 * s, 0, 1.75, 0, .2); q.scale.setScalar(1.35 * s); q.material.side = THREE.DoubleSide;
+    P(o, new THREE.BoxGeometry(.5 * s, .14, .2 * s), m.bronze, 11, .7 * s, .07, .4 * s, 0, .8, .3);
+    solidAt(x, z, .62 * s);
+  };
+  const dais = (x, z, w, d, steps = 2, mat = m.step) => { for (let i = 0; i < steps; i++) { const h = .07 * (i + 1); box(x, z, w - i * .7, d - i * .7, h, mat, false, h / 2, 8); box(x, z + (d - i * .7) / 2 - .06, w - i * .7, .12, h + .01, m.pale, false, (h + .01) / 2, 9); } };
+  const wall = (x, z, w, d, h = 2.8, mat = m.stone) => { box(x, z, w, d, h, mat, true, h / 2, 9); box(x, z, w + .16, d + .16, .18, m.pale, false, h + .04); box(x, z, w + .1, d + .1, .26, mat, false, .13); };
+  const pew = (x, z, len = 2) => { box(x, z, len, .45, .08, m.timber, true, .46, 10); box(x, z + .2, len, .06, .5, m.timber, false, .75, 10); for (const k of [-1, 1]) box(x + k * (len / 2 - .08), z, .08, .45, .46, m.timber, false, .23, 10); };
 
   switch (spec.lay) {
-    case 'stalls': // the first room: open, for learning to move. Stalls along the edges
-      stall(-5, -2.4, 2.4, 1.1, 0); stall(5, 2, 2.4, 1.1, 1); stall(-5.2, 3.8, 2, 1, 2); stall(1.4, -4.8, 2.2, 1, 0);
-      crate(-1.9, 2.9); crate(2.6, -2.2); crate(-7, 6.4, .8); crate(6.8, -6.4, .6); crate(7.3, -5.6, .5); crate(4.4, 5.4, .6);
-      cart(-2.6, -6.4, .3);
-      break;
-    case 'fountain': {
-      c.mesh(c.attrs(new THREE.CylinderGeometry(1.75, 1.9, .5, 36), 9), m.stone, 0, .25, -.8, g); room.pillars.push({ x: 0, z: -.8, r: 1.85 });
-      const w = c.mesh(c.attrs(new THREE.CylinderGeometry(1.55, 1.55, .05, 36), 15), m.water, 0, .49, -.8, g); w.renderOrder = -1;
-      c.mesh(c.attrs(new THREE.CylinderGeometry(.14, .2, 1.6, 12), 13), m.porc, 0, 1.1, -.8, g); c.mesh(c.attrs(new THREE.SphereGeometry(.28, 14, 10), 13), m.porc, 0, 1.95, -.8, g);
-      stall(-5.6, 3.4, 2, 1, 2); stall(5.4, -3.6, 2.2, 1, 0); crate(-5.6, -3.6); crate(5.6, 3.4); crate(6.2, 4.3, .55); crate(4.8, -1, .6);
-      cart(3.2, 5.2, -.4); vent(-3.6, -4.2, 0); vent(3.8, 1.8, 2.6); vent(-3, 3.2, 1.3);
+    case 'market': { // the Quiet Market: an arcade along the north, a dry fountain plaza, stall lanes west, a toppled quarter east
+      // the arcade: a covered walk in front of the shuttered houses, its bays opening onto the two doors
+      arcade(-7.6, [-11.2, -8.6, -6.2, -3]); arcade(-7.6, [3, 6.2, 8.6, 11.2]);
+      crates(-8.6, -10.4); bench(-10.6, -9.2, true, 1.5); sack(-7.2, -11.2); jar(-6.9, -10.9, 1.1);
+      crates(9.4, -10.3); shutterScreen(10.6, -9.2, true); for (const [x, z] of [[7.2, -11.1], [7.6, -10.6], [8.1, -11.2]]) sack(x, z, 1);
+      monument(0, -10.2, 0, 1.2); lamppost(-2.2, -9.2); lamppost(2.2, -9.2); // between the doors, the first Stilled anyone glazed
+      // the plaza: an octagonal fountain gone dry, a Stilled at its heart still holding out a cup
+      const F = [0, -2.6]; box(F[0], F[1], 9.4, 7.4, .02, m.pale, false, .01, 8);
+      c.mesh(c.attrs(new THREE.CylinderGeometry(2.35, 2.5, .55, 8), 9), m.stone, F[0], .27, F[1], g); room.pillars.push({ x: F[0], z: F[1], r: 2.4 });
+      c.mesh(c.attrs(new THREE.CylinderGeometry(2.5, 2.5, .1, 8), 9), m.pale, F[0], .58, F[1], g);
+      const dry = c.mesh(c.attrs(new THREE.CylinderGeometry(2.05, 2.05, .04, 8), 9), m.dark, F[0], .56, F[1], g); dry.renderOrder = -1;
+      c.mesh(c.attrs(new THREE.CylinderGeometry(.55, .7, 1.1, 8), 9), m.stone, F[0], .9, F[1], g); statue(F[0], F[1], Math.PI * .25, 1.45, 1.5);
+      const cup = c.mesh(c.attrs(new THREE.CylinderGeometry(.22, .1, .16, 12), 13), m.porc, F[0] + .3, 3.05, F[1] + .3, g); cup.rotation.x = .3;
+      for (const [x, z] of [[-3.4, -5.8], [3.4, -5.8], [-3.4, .6], [3.4, .6]]) lamppost(x, z);
+      bench(0, 1.4); bench(0, -6.6);
+      // the stall lanes: two rows run north-south, a lane of lanterns between them
+      stall(-9.8, -4.2, 2.2, 1.1, 0, Math.PI / 2); stall(-9.8, -.4, 2.2, 1.1, 2, Math.PI / 2); stall(-9.8, 3.4, 2.2, 1.1, 1, Math.PI / 2);
+      stall(-6, -2.4, 2.2, 1.1, 1, -Math.PI / 2); stall(-6, 1.4, 2.2, 1.1, 0, -Math.PI / 2); stall(-6, 5.2, 2.2, 1.1, 2, -Math.PI / 2);
+      lanterns(-7.9, -6.6, -7.9, 6.8); crate(-7.6, -5.4, .6); crate(-8.2, 4.8, .55);
+      // the south-west yard: where the carts were left when the hush came
+      cart(-8.4, 8.6, .5, true); crates(-5, 9.8); crate(-10.8, 6.6, .6); for (const [x, z] of [[-6.4, 7.6], [-3.6, 8.6]]) sack(x, z, .9);
+      // glazed monuments flank the way in from the south
+      monument(-3.8, 4.4, -.3); monument(3.8, 4, .3);
+      // the toppled quarter: stalls kicked over, carts on their sides, shutters hung across the gaps
+      stall(6.8, -4.6, 2.4, 1.1, 2); stall(10.3, -4.6, 1.8, 1.1, 0);
+      shutterScreen(6.2, -.4, true); shutterScreen(9.6, 1.2);
+      cart(8.4, 4.8, 1.1, true); cart(5.2, 8.6, -.5); crates(10.6, -1.6); crates(5.4, 1.8); crate(10.4, 8.2, .65); crate(9.7, 8.7, .5);
+      lanterns(5.4, -6.4, 11.4, -2.6); lanterns(3.4, 6.2, 11.6, 6.6);
       break;
     }
-    case 'steps':
-      steps(-1, true); pillar(-3.6, -3.8); pillar(.4, -.8); pillar(3.8, 2.6); pillar(-3, 4.2, .4);
-      pool(3.9, -3.6, 1.4); pool(-1.8, 2.2, 1.2); pool(5.8, 5.6, .9);
-      room.drip = { rate: 2.4 };
+    case 'stair': { // the Hushed Stair: three terraces climb north to the doors; a canal of hush pools cuts the lower court, two bridges cross it
+      // the terraces, lowest first, and the pale nosing of each riser
+      slab(0, -.8, 2 * H, 4.8, 1); slab(0, -5.2, 2 * H, 4, 2); slab(0, -9.6, 2 * H, 4.8, 3);
+      for (const s of [-1, 1]) for (let i = 1; i <= 2; i++) { box(s * 4.2, -3.2 + i * .4, 5.4, .1, .07, m.pale, false, .035, 9); box(s * DOORX, -7.2 + i * .4, 3.9, .1, .125, m.pale, false, .062, 9); } // extra treads where the stairs are
+      balustrade(-8.4, -3.2, 2.4); balustrade(0, -3.2, 2.4); balustrade(8.4, -3.2, 2.4);
+      urn(-6.8, -3.2, 1.1); urn(-2, -3.2, 1.1); urn(2, -3.2, 1.1); urn(6.8, -3.2, 1.1);
+      balustrade(-9.4, -7.2, 2.4); balustrade(9.4, -7.2, 2.4);
+      for (const x of [-6.75, -2.45, 2.45, 6.75]) balustrade(x, -8.4, 2.4, true); // the door stairs, railed on both sides
+      stump(0, -9.6, 1.25, 2.6); urn(-10.6, -9.6, 1.4); brokenCol(10.4, -9.8, .4, 2.2);
+      // the upper and middle terraces: snapped columns, a basin of hush
+      brokenCol(-9.6, -5.2, .44, 1.4); pool(9.4, -5.2, 1.05); brokenCol(-3.4, -5.6, .36, 2.4); brokenCol(5.8, -5.4, .4, .9);
+      brokenCol(-6.8, -.9, .42, 1.9); pillar(6.8, -1.2, .42, 2.9); pool(0, -.6, 1.25); brokenCol(-10.4, .2, .38, 1.1); brokenCol(10.2, -.3, .4, 2.5);
+      // the canal: still water from wall to wall, hush gathered in it everywhere but under the bridges
+      const CZ = 3.2; box(0, CZ, 2 * H, 2.6, .025, m.water, false, .012, 15);
+      for (const k of [-1, 1]) box(0, CZ + k * 1.38, 2 * H, .16, .1, m.pale, false, .05);
+      for (const x of [-10.5, -8, -1.25, 1.25, 8, 10.5]) pool(x, CZ, 1.45);
+      for (const x of [-DOORX, DOORX]) { bridge(x, CZ, 3.6, 2); arch(x, CZ, 3, 2.9); }
+      balustrade(0, CZ + 1.75, 2.8); balustrade(-9.2, CZ + 1.75, 2.8); balustrade(9.2, CZ + 1.75, 2.8);
+      // the lower court: the stumps of the old bell towers, a column lying where it fell
+      stump(-8.2, 8.6, 1.5, 2.2); stump(8.8, 7.4, 1.05, 1.4); pool(-4.6, 8.4, .9);
+      for (const [x, i] of [[3.6, 0], [4.45, 1], [5.3, 2], [6.15, 3]]) { const d = c.mesh(c.attrs(new THREE.CylinderGeometry(.42, .42, .8, 20), 13), m.porc, x, .42, 9.8 + i * .04, g); d.rotation.set(0, 0, Math.PI / 2 + i * .03); solidAt(x, 9.8, .44); }
+      urn(-2.4, 6, 1.2); urn(2.4, 6, 1.2); brokenCol(-10.8, 4.9 + 1.4, .34, .8);
+      room.drip = { rate: 1.7 };
       break;
-    case 'landing':
-      steps(1, false); pillar(-5, -1.6); pillar(4.2, -1.8); pillar(-1.8, 3.4, .4); pillar(1.8, 3.4, .4);
-      pool(0, -3.4, 1.8); pool(-5.6, 4.8, 1.1); pool(4.6, 4.4, 1);
-      room.drip = { rate: 1.9 };
+    }
+    case 'yard': { // the Bellyard: a great bell on a ringing platform, three lesser frames each guarding a quarter
+      dais(0, -1.6, 6.4, 6.4, 2);
+      for (const x of [-2.9, 2.9]) for (const z of [-4.5, 1.3]) { c.mesh(c.attrs(new THREE.CylinderGeometry(.13, .16, 1.4, 8), 10), m.timber, x, .7, z, g); solidAt(x, z, .2); c.mesh(c.attrs(new THREE.SphereGeometry(.16, 10, 8), 11), m.brass, x, 1.5, z, g); }
+      for (const [a, b] of [[[-2.9, -4.5], [2.9, -4.5]], [[-2.9, -4.5], [-2.9, 1.3]], [[2.9, -4.5], [2.9, 1.3]]]) { // rope rails round three sides; the south is open
+        const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * u, 1.25 - Math.sin(u * Math.PI) * .22, a[1] + (b[1] - a[1]) * u)); }
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x5a4630 })));
+      }
+      bell(0, -1.6, 0, 1.35, 4.2);
+      bell(-7.8, -6, 1.6); bell(8, -5.4, 3.2); bell(-7.6, 5.6, 4.8);
+      // the scaffold the ringers climb, against the north wall between the doors, and another in the south-east
+      scaffold(0, -11, 3.6, 1.4, 3.6); scaffold(8.6, 7, 3, 1.8, 3.4);
+      for (const [x, z] of [[7.6, 9.1], [9.6, 9.3]]) crate(x, z, .6);
+      // pulleys and their counterweights
+      pulley(-10.6, .2, 1); pulley(10.6, -.6, -1); pulley(3.6, 6.6, -1);
+      // what is left of the bells that burst
+      shardBell(-10.2, -2.6, 1, .4); shardBell(4.8, 3.6, .9, 2.2); shardBell(-4.4, 9.2, .85, -1); shardBell(10.2, -2.8, .75, 1.3); shardBell(-2.6, 4.6, .7, 3.6); shardBell(1.9, -8, .7, .9);
+      // timber for new frames, stacked and never used
+      for (let i = 0; i < 3; i++) box(5.6, 10.6 - i * .02, 2.8, .26, .26, m.timber, false, .13 + i * .26, 10).rotation.y = i * .05;
+      room.boxes.push({ x: 5.6, z: 10.6, w: 2.8, d: .3 });
+      for (let i = 0; i < 2; i++) box(-10.6, -10.2 + i * .3, .26, 2.6, .26, m.timber, false, .13 + i * .26, 10); room.boxes.push({ x: -10.6, z: -10, w: .3, d: 2.6 });
+      vent(-4.4, 2.6, .6); vent(5.4, 1.2, 2.4); vent(-1.6, 7, 3.8); vent(9.6, -9.6, 1.2);
       break;
-    case 'bells2':
-      bell(-4, -2.4, 0); bell(4, 1.8, 3.2); crate(-6.4, 4.6); crate(6.2, -5.4, .6); crate(-1.2, 5.6, .6);
+    }
+    case 'halls': { // the Listening Halls: a colonnaded nave to the altar, side chapels walled off to the west and east
+      // the nave colonnades and the beam they carry, banners hung in every other bay
+      const NZ = [-6.2, -3, .2, 3.4, 6.6];
+      for (const x of [-3.6, 3.6]) {
+        for (const z of NZ) pillar(x, z, .42, 3.3);
+        if (x > 0) continue; // only the west colonnade carries a beam: an east one would hang between the camera and the nave
+        box(x, .2, .5, 13.6, .34, m.stone, false, 3.55);
+        for (let i = 0; i < 4; i++) banner(x, (NZ[i] + NZ[i + 1]) / 2, Math.PI / 2, .8, 1.8, 3.36);
+      }
+      // the altar on its dais, braziers either side, the great ear listening above it
+      dais(0, -8.7, 5, 3.8, 3);
+      box(0, -9.6, 2.4, 1, 1, m.porc, true, .71); box(0, -9.6, 2.6, 1.15, .1, m.stone, false, 1.25); box(0, -9.08, 1.2, .04, .9, m.indigo, false, .75, 14);
+      for (let i = 0; i < 7; i++) candle(-1 + i * .33, -9.7, 1.3);
+      brazier(-2, -7.4); solidAt(-2, -7.4, .4); brazier(2, -7.4); solidAt(2, -7.4, .4);
+      ear(0, -H + .05, 0); banner(-1.6, -H + .25, 0, .7, 1.7, 3.1); banner(1.6, -H + .25, 0, .7, 1.7, 3.1);
+      // the west chapels: walls run in from the side, each bay its own little shrine
+      for (const z of [-6.6, -.6, 5.4]) wall(-10.3, z, 3.4, .4, 2.8);
+      ear(-10.4, -6.6 + .26, 0); ear(-H + .05, .9, Math.PI / 2);
+      monument(-10, -3.2, Math.PI / 2, 1.05); pool(-10, 2.6, 1.05); monument(-9.8, 9.4, 2.4, 1.1);
+      for (const z of [-10, -9, -8]) statue(-9.2 + (z + 9) * .2, z - .4, Math.PI, 0, .9); solidAt(-9.2, -9.4, .9); // the NW chapel: three kneel facing the wall
+      // the west aisle: a lectern, a brazier, candle stands
+      box(-6.2, 2, .5, .4, 1.1, m.timber, true, .55, 10); const lb = box(-6.2, 2, .7, .5, .06, m.timber, false, 1.15, 10); lb.rotation.x = -.35;
+      brazier(-6.4, -4); solidAt(-6.4, -4, .4); brazier(-6.2, 8.2); solidAt(-6.2, 8.2, .4);
+      // the east chapels and the aisle of pews in front of them
+      for (const z of [-4.2, 2.4]) wall(10.3, z, 3.4, .4, 2.8);
+      ear(10.3, -4.2 - .26, Math.PI); ear(10.3, 2.4 + .26, 0);
+      vent(9.8, -8, 1.2); pool(10.2, 6.4, 1); monument(10.2, -1, -Math.PI / 2, 1.05);
+      for (const z of [-5.4, -3.4, -.4, 1.6, 4.4, 6.4]) pew(6.3, z, 2);
+      // in the nave: a basin of hush and a grate, the runner between them
+      pool(0, 2.6, 1); vent(0, -3.6, 2.4);
+      for (const x of [-1.9, 1.9]) for (const z of [-1.4, 5.2]) { box(x, z, .5, .5, .8, m.stone, false); candle(x, z, .8); solidAt(x, z, .3); }
       break;
-    case 'bells3':
-      bell(-4.8, -3.6, 0); bell(4.8, -3.6, 2.2); bell(0, 1.8, 4.4); crate(-6.6, 5.4, .6); crate(6.6, 5.2, .6);
-      vent(-5.6, 2.4, .8); vent(5.6, 2.4, 3.4);
-      break;
-    case 'colonnade':
-      for (const x of [-3.3, 3.3]) for (const z of [-4.2, -.8, 2.6]) pillar(x, z, .44, 3.1);
-      ear(-H + .05, -3.2, Math.PI / 2); ear(-H + .05, 3.4, Math.PI / 2); ear(0, -H + .05, 0); ear(-6.4, -H + .05, 0);
-      vent(-6, .9, 1.4); vent(6, -2.4, 3.6);
-      break;
+    }
     case 'gate': {
-      for (const [x, z] of [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]]) pillar(x, z);
-      // the gate itself: a tall arch of bars across the north wall
-      box(0, -H + .15, 6.2, .3, .5, m.brass, false, 3.35, 11);
-      for (let i = -12; i <= 12; i++) c.mesh(c.attrs(new THREE.CylinderGeometry(.05, .05, 3.1, 6), 11), m.brass, i * .25, 1.55, -H + .2, g);
-      for (const s of [-1, 1]) { box(s * 3.4, -H + .3, .6, .6, 3.6, m.stone, false); c.mesh(new THREE.SphereGeometry(.2, 10, 8), c.basic(0xa24cff, .9, true), s * 3.4, 3.7, -H + .3, g); }
+      for (const [x, z] of [[-5.8, -5.8], [5.8, -5.8], [-5.8, 5.8], [5.8, 5.8], [-9.4, -.4], [9.4, -.4]]) pillar(x, z);
+      // the gate itself: a tall arch of bars across the north wall, between the doors
+      box(0, -H + .15, 5.8, .3, .5, m.brass, false, 3.35, 11);
+      for (let i = -11; i <= 11; i++) c.mesh(c.attrs(new THREE.CylinderGeometry(.05, .05, 3.1, 6), 11), m.brass, i * .25, 1.55, -H + .2, g);
+      for (const s of [-1, 1]) { box(s * 3, -H + .3, .56, .6, 3.6, m.stone, false); c.mesh(new THREE.SphereGeometry(.2, 10, 8), c.basic(0xa24cff, .9, true), s * 3, 3.7, -H + .3, g); }
       break;
     }
   }
