@@ -378,9 +378,26 @@ function draw() {
     case 'credits': drawCredits(); break;
     default: if (G.L && G.p) drawWorld();
   }
-  drawCtl();
+  drawCtl(); drawCut();
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;
   drawToasts();
+}
+// the cut between screens: an iris opening onto the action, or a quick fade up from black for everything else.
+// Pausing, menus inside menus, and the act's own camera moves don't get one.
+const CUT = { st: '', t: 0, k: '' };
+function drawCut() {
+  if (G.st !== CUT.st) {
+    const a = CUT.st, b = G.st, quiet = a === 'pause' || b === 'pause' || (a === 'ui' && b === 'ui') || !a || (a === 'play' && b === 'run') || (a === 'run' && b === 'play') || b === 'dev' || a === 'dev';
+    if (!quiet) { CUT.t = 16; CUT.k = (b === 'play' || b === 'run') ? 'iris' : 'fade'; }
+    CUT.st = b;
+  }
+  if (CUT.t <= 0) return; const u = 1 - CUT.t / 16; CUT.t--;
+  cx.save(); cx.fillStyle = '#1a0f18';
+  if (CUT.k === 'iris') {
+    const z = G.zoom || 1, on = G.st === 'play' && G.p && G.cam, px = on ? (G.p.x - G.cam.x) * z : VW / 2, py = on ? (G.p.y - 14 - G.cam.y) * z : VH / 2 + 30;
+    const R = 8 + u * u * 560; cx.beginPath(); cx.rect(0, 0, VW, VH); cx.moveTo(px + R, py); cx.arc(px, py, R, 0, Math.PI * 2, true); cx.closePath(); cx.fill('evenodd'); cx.strokeStyle = '#ffd23a'; cx.lineWidth = 2; cx.beginPath(); cx.arc(px, py, R, 0, Math.PI * 2); cx.stroke();
+  } else { cx.globalAlpha = (1 - u) * 0.85; cx.fillRect(0, 0, VW, VH); }
+  cx.restore();
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

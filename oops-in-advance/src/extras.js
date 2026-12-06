@@ -425,16 +425,29 @@ function drawCritter(c) {
 }
 // speech bubbles (world space, over everything in the world)
 function drawExBubbles() {
-
-  for (const b of X.bubs) {
-    const r = b.ref; if (!r) continue;
+  // lay them out first: a bubble that would sit on another one, or on Zeke, steps up out of the way (and eases there)
+  const p = G.p, placed = p && !p.dead ? [{ x: p.x - 9, y: p.y - (p.h || 24) - 6, w: 18, h: (p.h || 24) + 6 }] : [];
+  const z = G.zoom || 1, l = G.cam.x + 4, rr = G.cam.x + VW / z - 4, top = G.cam.y + 4;
+  const list = X.bubs.filter(b => b.ref).sort((a, b) => (b.ref.y - a.ref.y) || (a.ref.x - b.ref.x));
+  for (const b of list) {
+    const r = b.ref;
     if (!b.lines) b.lines = wrap(b.s, 104, 7.5);
-    cx.font = `7.5px ${FB}`; const W = Math.max(...b.lines.map(l => cx.measureText(l).width)) + 10, H = b.lines.length * 8.5 + 6;
+    cx.font = `7.5px ${FB}`; b.W = Math.max(...b.lines.map(l => cx.measureText(l).width)) + 10; b.H = b.lines.length * 8.5 + 6;
+    b.ax = r.x; b.ay = r.y - (r.h || 34) - 6 - (r.hop > 0 ? Math.abs(Math.sin(r.hop * 0.26)) * 5 : 0);
+    b.bx = Math.max(l, Math.min(rr - b.W, b.ax - b.W / 2));
+    let y = Math.max(top + b.H, b.ay);
+    for (let n = 0; n < 6; n++) { const o = placed.find(q => b.bx < q.x + q.w && b.bx + b.W > q.x && y - b.H < q.y + q.h && y > q.y); if (!o) break; y = o.y - 2; }
+    if (y - b.H < top) y = top + b.H; // never off the top of the screen
+    const want = Math.max(0, Math.max(top + b.H, b.ay) - y); b.ly = b.ly == null ? want : b.ly + (want - b.ly) * 0.25;
+    b.by = Math.max(top + b.H, b.ay) - b.ly; placed.push({ x: b.bx, y: b.by - b.H, w: b.W, h: b.H });
+  }
+  for (const b of list) {
+    const { W, H, ax, ay, bx } = b, ayc = b.by;
     const pop = Math.min(1, b.t / 8) * (b.t > b.dur - 12 ? (b.dur - b.t) / 12 : 1), sc = 0.6 + 0.4 * Math.min(1, b.t / 8);
-    const ax = r.x, ay = r.y - (r.h || 34) - 6 - (r.hop > 0 ? Math.abs(Math.sin(r.hop * 0.26)) * 5 : 0);
-    let bx = ax - W / 2; const z = G.zoom || 1, l = G.cam.x + 4, rr = G.cam.x + VW / z - 4; bx = Math.max(l, Math.min(rr - W, bx)); const top = G.cam.y + H + 4; const ayc = Math.max(top, ay);
     cx.save(); cx.globalAlpha = Math.max(0, pop); cx.translate(ax, ay); cx.scale(sc, sc); cx.translate(-ax, -ay);
-    paper(() => { cx.beginPath(); rrp(bx, ayc - H, W, H, 5); if (ayc === ay) { cx.moveTo(ax - 3, ay - 1); cx.lineTo(ax + 1, ay + 5); cx.lineTo(ax + 4, ay - 1); } }, '#fffdf6', { sh: 1.2, line: 0.9 });
+    const tail = Math.abs(ayc - ay) < 1 && ax > bx + 4 && ax < bx + W - 4;
+    if (!tail && ayc < ay - 4) { cx.strokeStyle = 'rgba(42,22,36,.45)'; cx.lineWidth = 0.8; cx.setLineDash([2, 2]); cx.beginPath(); cx.moveTo(Math.max(bx + 6, Math.min(bx + W - 6, ax)), ayc); cx.lineTo(ax, ay + 2); cx.stroke(); cx.setLineDash([]); }
+    paper(() => { cx.beginPath(); rrp(bx, ayc - H, W, H, 5); if (tail) { cx.moveTo(ax - 3, ay - 1); cx.lineTo(ax + 1, ay + 5); cx.lineTo(ax + 4, ay - 1); } }, '#fffdf6', { sh: 1.2, line: 0.9 });
     cx.fillStyle = b.c; cx.fillRect(bx + 3, ayc - H + 3, 2, H - 6);
     b.lines.forEach((l2, i) => text(l2, bx + 7, ayc - H + 10.5 + i * 8.5, { size: 7.5, c: INK }));
     cx.restore();

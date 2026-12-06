@@ -226,6 +226,8 @@ The track isn't flat or straight any more. It climbs, drops, bends left and righ
 
 **Crates.** Every run counts its crates (the box under the progress bar). Break them all and you get an extra life at the gate, once per run. Crates you break before a checkpoint stay broken when you die; the ones after it come back.
 
+**Every world has its own ground.** The fields beside the track have their own stripes and clutter (grass tufts on the farm, parking lines at the Gas-N-Go, puddles in the sewer, lawn at Town Hall, bolts under the Dome and in the pipes, blinking LEDs in the Data Center). Raised kerbs come in each world's colours, the far end of the track fades into haze, and pits show their far wall so you can read the gap. The sky behind stays put while you run and only swings on bends. The town turns out along the course and waves when Zeke goes by, out of his way.
+
 **Every world has its own places.** About half of each run is built from set pieces made for that episode, and the scenery and arches change with them:
 
 | Episode | Set pieces |
@@ -255,6 +257,8 @@ Mistake Bay doesn't stop while Zeke is on camera. Every side-on act now has the 
   - you stand around;
   - you die near them (June: "That's going in the incident report.");
   - you find a J. They cheer and hop, and Vern throws stars.
+- **Speech bubbles make room.** When two people talk at once, or someone talks over Zeke, the bubbles step up out of the way instead of piling on top of each other.
+- **The cut.** An act opens on a cartoon iris around Zeke, and so does every respawn. Every other change of screen fades up.
 - **Zeke reacts too.** Leave him standing still and he starts talking ("Is the camera still on?"). He kicks up dust when he runs, stretches on the way up, and squashes when he lands hard.
 - **Wildlife that leaves.** Each theme has its own animals, and they scatter when you get close or land hard nearby:
   - hens on the farm;
