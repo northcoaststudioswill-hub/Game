@@ -1,7 +1,7 @@
 // UNQUIET: what the Static say at the fire. Each conversation has a condition; the first unseen one that
 // applies is told, highest priority first. Once the story ones are used up, the pool lines repeat.
-// c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, embers }
-const C = 'CALDER', P = 'PELL', O = 'ODE';
+// c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, embers, pages, proj }
+const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO';
 
 export const TALK = {
   calder: [
@@ -50,6 +50,18 @@ export const TALK = {
       [C, 'Orsolo is only the second of the seven. Hollis is the first.'],
       [O, 'What does Hollis want?'],
       [C, 'The same as all of them. A city where nobody has to feel anything. Hollis just means it most.']] },
+    { id: 'c_pages', pri: 72, when: c => c.pages >= 1, lines: [
+      [C, "Is that a lyric sheet? Let me see. That's Saltwire's hand, all right."],
+      [O, 'It was stuck behind a Cantor notice.'],
+      [C, "They leave them all over Halcyon. Someone always finds one when they need it. Keep them. Pin the rest on the board when you're back."]] },
+    { id: 'c_pages_all', pri: 88, when: c => c.pages >= 8, lines: [
+      [C, "Every page. You found every page they hid."],
+      [C, "Saltwire will want to hear that. Next time they're out here, I think they'll play them for you."]] },
+    { id: 'c_stage', pri: 74, when: c => c.proj.stage, lines: [
+      [C, 'A stage. Out here, in the open, where Halcyon can see it.'],
+      [O, 'Too loud?'],
+      [C, 'Not even close.']] },
+    { id: 'c_dummy', pri: 30, when: c => c.proj.dummy, lines: [[C, "Go on, hit the dummy. Pell glazed it so it cracks like the real thing. It doesn't hum, though. Small mercies."]] },
     { id: 'c_static', pri: 35, when: c => c.runs >= 3, lines: [
       [C, "We weren't always the Static. We were the ones who couldn't stop humming the wrong note."],
       [C, "The Cantors called it noise. We decided to keep it."]] },
@@ -74,7 +86,35 @@ export const TALK = {
     { id: 'p_maxed', pri: 45, when: c => c.hpLv + c.dmgLv + c.forkLv >= 12, lines: [[P, "I'm running out of things to make you. Go break something so I have a reason."]] },
     { pool: true, lines: [[P, 'Wire for your hands, oil for your Rattle, a fork for your noise. Take your pick.']] },
     { pool: true, lines: [[P, "Saltwire's guitarist asked me for strings. I gave them fence wire. They said it was the best tone they'd ever had."]] },
-    { pool: true, lines: [[P, "Don't tell Calder, but I tuned the radio to pick up the city too. All you hear is the hum."]] }
+    { pool: true, lines: [[P, "Don't tell Calder, but I tuned the radio to pick up the city too. All you hear is the hum."]] },
+    { id: 'p_scrap', pri: 58, when: c => c.scrap >= 2, lines: [[P, "Is that scrap from inside? Pin it on the board, by the map. We'll build something with it."]] },
+    { id: 'p_spark', pri: 60, when: c => c.runs >= 1, lines: [[P, "That coil on your belt is live wire off our own antenna. Throw it. It bites, and it bites whoever stands next to them too."], [P, "It winds back on its own. I made sure of that. Wire's not cheap out here."]] },
+    { id: 'p_rack', pri: 52, when: c => c.proj.rack, lines: [[P, "I've started keeping spare gifts on the rack. Take one on your way out. Every time."]] }
+  ],
+  // scenes inside Halcyon. Ode, alone, the first time through the arch
+  ode: [
+    { id: 'o_first', pri: 100, when: c => c.runs === 0, lines: [
+      [O, "The hum's louder in here. Like the whole city is holding one note."],
+      [O, "Fine. I'll hum it wrong."]] },
+    { pool: true, lines: [[O, 'Back in. Stay loud.']] }
+  ],
+  // Cantor Orsolo, at the north gate
+  orsolo: [
+    { id: 'k_meet', pri: 100, when: c => true, lines: [
+      [K, "Ode. You've come all this way to make noise at a door."],
+      [O, "It's a gate. And it's mine to open."],
+      [K, 'Listen. Do you hear it? A whole city humming one note. No one in Halcyon has wept in nine years.'],
+      [O, "No one's laughed, either."],
+      [K, 'Laughter is a crack. I am the glaze. Be still, little lamp, and I will make you beautiful.'],
+      [O, 'Stay loud.']] },
+    { id: 'k_again', pri: 90, when: c => !c.wins, lines: [
+      [K, 'Again? The Static send you back like a coin into a well.'],
+      [O, "And you still haven't heard me land."]] },
+    { id: 'k_won', pri: 95, when: c => c.wins >= 1, lines: [
+      [K, 'I rebuilt my gate. Glaze sets. It always sets.'],
+      [O, "Then I'll crack it again."]] },
+    { pool: true, lines: [[K, 'Hush now.'], [O, 'No.']] },
+    { pool: true, lines: [[K, 'Every note you play, I will tune.'], [O, 'Try.']] }
   ]
 };
 

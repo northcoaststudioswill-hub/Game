@@ -20,7 +20,7 @@ The Stillness is the Control layer: porcelain spreading from the hands, the inne
 
 ## Music
 
-The soundtrack is by **Saltwire**: *Salt Reach* (title and camp), *Everybody Hums* (the districts) and *Porcelain* (Orsolo's gate). The files are in `severed/music/`.
+The soundtrack is by **Saltwire**: *Salt Reach* (title and camp), *Stalking Silence* (every room up to Orsolo; plays through once, then loops 57.75 s to 111.42 s) and *Porcelain* (Orsolo's gate). *Everybody Hums* plays on the camp radio once Saltwire's stage is built. The files are in `severed/music/`.
 
 The mix follows the game (`severed/audio.js`):
 - **Fights:** the song plays full and open while enemies are up.
@@ -46,10 +46,23 @@ Between runs Ode wakes at the Static's fire on the Saltreach (`severed/hub.js`) 
 - **Calder** has the story. Lines are told by priority, and react to how the last run went: what killed you, how far you got, whether you broke the gate.
 - **Pell** keeps the workbench, with three upgrades that last: Spool of Wire (HP), Lamp Oil (damage) and Tuning Fork (noise cooldown).
 - **The radio** plays Saltwire.
-- **The map board** shows the route, your records and the last run.
+- **The Static's board** takes scrap for camp projects (below). The map is on Tab or View.
+- **The practice dummy** (once built) takes hits at camp: strike it to feel the Rattle land.
 - **The salt arch** leads back into Halcyon.
 
 A "!" marks whoever has something new to say. Dialogue lives in `severed/dialogue.js`.
+
+### Camp projects
+
+Scrap comes from doors marked SCRAP and from breaking Orsolo's gate. Spend it at the board:
+
+| Project | Cost | What it does |
+|---|---|---|
+| More lights | 2 | A second ring of bulbs over the fire |
+| Salt garden | 2 | Glowing salt crystals along the path to the arch |
+| Practice dummy | 3 | A glazed dummy to strike at camp |
+| Saltwire's stage | 4, plus 2 lyric sheets | A stage by the radio; unlocks *Everybody Hums* on the radio |
+| Pell's gift rack | 6 | Start every run with a random gift |
 
 ## Controls
 
@@ -62,13 +75,14 @@ Desktop first. Keyboard and mouse and an Xbox controller are both complete. Touc
 | Aim | Mouse | Right stick |
 | Dash | Space or Shift | A or LB |
 | Noise | Right click or Q | Y or RB |
+| Sparkwire (throw) | R or middle click, toward the cursor | B or LT |
 | Talk, use (camp) | E | A |
 | Ledger (map, gifts, journal) | Tab or M | View |
 | Ledger tabs | Q and E, or 1 and 3 | LB and RB |
 | Skip a conversation | Esc | Y |
 | Pause, back | Esc | Menu, B |
 
-These are the defaults. Strike, dash, noise, talk and the ledger can be rebound on the Controls screen (title, pause, or Settings). Each action has two slots per device. Binding a button that is already in use swaps the two. Movement, aiming, Esc/Enter and A/B in menus stay fixed. The Controls screen draws the controller with what every button does.
+These are the defaults. Strike, dash, noise, the Sparkwire, talk and the ledger can be rebound on the Controls screen (title, pause, or Settings). Each action has two slots per device. Binding a button that is already in use swaps the two. Movement, aiming, Esc/Enter and A/B in menus stay fixed. The Controls screen draws the controller with what every button does.
 
 Every menu works with the d-pad or stick, plus A and B. A legend in the bottom corner shows the buttons for the screen you are on, in whatever you last touched.
 
@@ -83,4 +97,21 @@ Every menu works with the d-pad or stick, plus A and B. A legend in the bottom c
 
 ## Chapter one: the way to the north gate
 
-Eight rooms: two in the Quiet Market (stalls, fountain), two on the Hushed Stair (hush pools), two in the Bellyard (bells that toll on everyone), one in the Listening Halls, then Orsolo's gate. Every cleared room opens two doors, each promising a gift, tones or a mend. The layouts and waves are authored in `severed/levels.js`.
+Eight rooms, 17 m square: two in the Quiet Market (stalls, fountain), two on the Hushed Stair, two in the Bellyard, one in the Listening Halls, then Orsolo's gate. The layouts and waves are authored in `severed/levels.js`.
+
+**Rewards.** Every cleared room leaves its reward in the middle of the room: walk into it to take it, then the two doors open. Each door promises a gift, tones, a mend or scrap. Fallen enemies burst into tones that fly to Ode, and sometimes drop a balm that heals a little.
+
+**Hazards and traps.** All of them telegraph first, and all of them hurt the Stilled too.
+- **Hush pools** (Stair): slow and drain whoever stands in them. Dash across.
+- **Falling glaze** (Stair): a pale circle marks where a drop will shatter. It stuns enemies it lands on.
+- **Bells** (Bellyard): swing, then toll a ring.
+- **Hush vents** (Market, Bellyard, Halls): a grate glows violet, then breathes out hush.
+- **Listening ears** (Halls): strike near one and it charges, then spits three shots back.
+
+**Lyrics.** Saltwire's lyrics are part of the world (see `LYRICS.md`). Torn lyric sheets are hidden two to a district and go into the journal. The Static spray single lines on the walls, the Cantors paste notices over them, and the death screen quotes a sheet you've found.
+
+**Scenes.** Ode talks to themselves the first time through the arch. Cantor Orsolo speaks before every fight at the gate, with a longer first meeting. Both freeze the fight, and Y or Esc skips them.
+
+**The Sparkwire.** Ode's ranged attack: a coil of live wire off the Static's own antenna. Thrown, it sticks in the first Stilled it hits and crackles for a couple of seconds, and every crackle jumps to the nearest other enemy. A throw that misses lies on the floor and crackles there. Ode carries two coils, and each winds back in about 3 seconds. The *Live Coil* gift adds a third coil and hits harder.
+
+**Hits.** Strikes draw a swing arc and a star where they land. Enemies lean away from the blow and squash. Porcelain shards fly, bounce and settle on the floor, and slams crack the floor for a few seconds.

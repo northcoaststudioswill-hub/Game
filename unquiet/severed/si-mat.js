@@ -6,7 +6,7 @@ export const G = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-.5, .78, .38).normalize() }, uSunCol: { value: new THREE.Color(.62, .64, .7) },
   uSky: { value: new THREE.Color(.13, .15, .18) }, uGnd: { value: new THREE.Color(.07, .06, .055) },
   uTorchPos: { value: new THREE.Vector3(0, -50, 0) }, uTorchCol: { value: new THREE.Color(1, .6, .22) },
-  uImpact: { value: 0 }, uDist: { value: 0 }, uGrain: { value: .07 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
+  uImpact: { value: 0 }, uDist: { value: 0 }, uHalf: { value: 6 }, uGrain: { value: .07 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
 };
 
 const NOISE = `
@@ -40,7 +40,7 @@ void main(){ vec3 n; vec3 p=siPos(n); vec4 wp=modelMatrix*vec4(p,1.);
  vW=wp.xyz; vN=mat3(modelMatrix)*n; vR=position; vCol=aCol; vFx=aFx; gl_Position=projectionMatrix*viewMatrix*wp; }`;
 
 const SURF_F = `
-uniform float uTime,uImpact,uGrain,uControl,uSeize,uDesat,uDist;
+uniform float uTime,uImpact,uGrain,uControl,uSeize,uDesat,uDist,uHalf;
 uniform vec3 uSun,uSunCol,uSky,uGnd,uTorchPos,uTorchCol,uView,uTint,uTapeCol;
 varying vec3 vW,vN,vR; varying vec4 vCol,vFx;
 ${NOISE}
@@ -75,14 +75,14 @@ void main(){
   if(uDist>3.5) { float v=abs(sin(g.x*2.+g.y*1.3+fbm(vec3(g*1.8,st))*7.)); alb*=1.-.22*smoothstep(.06,0.,v); spec=.25; }
   if(uDist>1.5&&uDist<2.5){ float wet=smoothstep(.55,.75,fbm(vec3(g*.6,4.))); alb*=1.-.28*wet; spec=mix(spec,.6,wet); alb=mix(alb,alb*vec3(.8,.9,1.05),wet); }
   if(uDist>2.5&&uDist<3.5){ float rs=smoothstep(.6,.85,fbm(vec3(g*.9,7.))); alb=mix(alb,alb*vec3(1.25,.85,.6),rs*.7); }
-  float wd=min(6.-abs(g.x),6.-abs(g.y)); alb*=mix(.62,1.,smoothstep(0.,1.8,wd)); ao*=mix(.75,1.,smoothstep(0.,.7,wd));
+  float wd=min(uHalf-abs(g.x),uHalf-abs(g.y)); alb*=mix(.62,1.,smoothstep(0.,1.8,wd)); ao*=mix(.75,1.,smoothstep(0.,.7,wd));
   alb=mix(alb,alb*.3,mortar); ao*=1.-mortar*.4;
   // the Cantors' sigil, worn into the floor at the heart of every square; brass at the gate
   float r=length(g),a=atan(g.y,g.x);
   float ring=smoothstep(.05,0.,abs(r-3.6))+smoothstep(.035,0.,abs(r-2.6));
   float sp=smoothstep(.035,0.,abs(fract(a/6.2832*7.)-.5)*r*.698)*step(2.6,r)*step(r,3.6);
   float sig=clamp(ring+sp,0.,1.)*(.5+.5*n3(vW*6.));
-  if(uDist>4.5){ alb=mix(alb,vec3(.62,.46,.2),sig*.9); spec=mix(spec,.8,sig); } else alb=mix(alb,vec3(.22,.14,.36),sig*.55);
+  if(uDist>4.5){ alb=mix(alb,vec3(.62,.46,.2),sig*.9); spec=mix(spec,.8,sig); } else alb*=1.-sig*.35; // carved, not glowing: violet on the floor always means danger
  }else if(kind<9.5){ // ashlar walls: dressed blocks in courses, damp at the foot, streaked where rain ran
   vec3 an=abs(n); vec2 uv=an.y>.6?vW.xz:(an.x>an.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y));
   float row=floor(uv.y/.42), off=mod(row,2.)*.45; vec2 cid=vec2(floor((uv.x+off)/.9),row);

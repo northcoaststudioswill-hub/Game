@@ -12,7 +12,8 @@ export const HUB = {
     { id: 'calder', at: [-1.55, -.55], r: 1.5, verb: 'Talk', name: 'Calder', head: 2.1 },
     { id: 'pell', at: [3.2, .55], r: 1.5, verb: 'Workbench', name: 'Pell', head: 1.95 },
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'Saltwire on the radio', head: 1.3 },
-    { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Map', name: 'The map of Halcyon', head: 2.3 },
+    { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
+    { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
 };
@@ -86,5 +87,47 @@ export function buildCamp(c, C) {
   // an old amp and a drum by the radio, where Saltwire rehearse when they come out to the camp
   put(new THREE.BoxGeometry(.6, .7, .4), m.dark, -4.6, .35, 3.6, 5, .4); put(new THREE.BoxGeometry(.5, .5, .02), m.cloth, -4.47, .4, 3.78, 2, .4);
   put(new THREE.CylinderGeometry(.32, .32, .4, 16), m.rust, -2.9, .2, 3.7, 5); put(new THREE.CylinderGeometry(.3, .3, .02, 16), m.canvas, -2.9, .41, 3.7, 2);
-  return { g, fire, glow, led, cols, lights };
+  // camp projects, built with scrap from Halcyon. Hidden until the Static build them
+  const proj = {}, grp = k => { const q = new THREE.Group(); q.visible = false; g.add(q); proj[k] = q; return q; };
+  const putIn = (q, geo, mat, x, y, z, kind = 7, ry = 0) => { const o = put(geo, mat, x, y, z, kind, ry); g.remove(o); q.add(o); return o; };
+  { // more lights: a second ring of bulbs strung over the fire, and lanterns at Pell's
+    const q = grp('lights'), n0 = lights.length, kids0 = g.children.length;
+    put(new THREE.CylinderGeometry(.05, .05, 2.8, 6), m.wood, 5.6, 1.4, 1.6, 10); put(new THREE.CylinderGeometry(.05, .05, 2.8, 6), m.wood, -5.2, 1.4, -2.2, 10);
+    strand([5.6, 2.7, 1.6], [-5.2, 2.7, -2.2], 14); strand([5.6, 2.7, 1.6], [2.4, 2.5, 4.8], 6); strand([-5.2, 2.7, -2.2], [-2.6, 2.5, -4.4], 5);
+    for (const o of g.children.slice(kids0)) { g.remove(o); q.add(o); } proj.lightBulbs = lights.slice(n0);
+  }
+  { // the practice dummy: a straw body in an old porcelain glaze, on a post
+    const q = grp('dummy'), d = new THREE.Group(); d.position.set(C.x - .6, 0, C.z + 5); q.add(d); proj.dummyG = d;
+    const P = (geo, mat, x, y, z, kind) => { const o = new THREE.Mesh(c.attrs(geo, kind), mat); o.position.set(x, y, z); d.add(o); return o; };
+    P(new THREE.CylinderGeometry(.06, .06, 1.9, 6), m.wood, 0, .95, 0, 10); P(new THREE.CylinderGeometry(.28, .22, .8, 10), m.canvas, 0, 1.25, 0, 3);
+    P(new THREE.SphereGeometry(.2, 12, 10), m.crystal, 0, 1.85, 0, 13); P(new THREE.BoxGeometry(1, .08, .08), m.wood, 0, 1.45, 0, 10);
+    for (const sx of [-1, 1]) P(new THREE.SphereGeometry(.12, 10, 8), m.crystal, sx * .5, 1.45, 0, 13);
+    putIn(q, new THREE.CylinderGeometry(.45, .5, .1, 12), m.stone, -.6, .05, 5, 7);
+  }
+  { // Saltwire's stage: boards, two amps, a mic stand, and a painted backdrop
+    const q = grp('stage');
+    putIn(q, new THREE.BoxGeometry(2.4, .25, 1.5), m.wood, -4.4, .12, 4.7, 10, .4);
+    putIn(q, new THREE.BoxGeometry(.55, .65, .35), m.dark, -5.1, .57, 4.6, 5, .4); putIn(q, new THREE.BoxGeometry(.45, .45, .02), m.cloth, -4.98, .6, 4.78, 2, .4);
+    putIn(q, new THREE.CylinderGeometry(.015, .02, 1.4, 5), m.metal, -4.1, .95, 4.4, 5); putIn(q, new THREE.SphereGeometry(.05, 8, 6), m.dark, -4.1, 1.66, 4.4, 5);
+    for (const s2 of [-1, 1]) putIn(q, new THREE.CylinderGeometry(.04, .04, 2.6, 6), m.wood, -4.4 + s2 * 1.1 * Math.cos(.4), 1.3, 5.4 - s2 * 1.1 * Math.sin(.4), 10);
+    const bt = (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#121512'; x.fillRect(0, 0, 256, 128);
+      x.strokeStyle = '#3fd6c8'; x.lineWidth = 6; x.beginPath(); x.moveTo(12, 64); for (let i = 0; i <= 40; i++) x.lineTo(12 + i * 5.8, 64 + Math.sin(i * .9) * (i > 8 && i < 32 ? 30 * Math.sin((i - 8) / 24 * Math.PI) : 3)); x.stroke();
+      x.fillStyle = '#e6e0c8'; x.font = '900 34px Impact, sans-serif'; x.textAlign = 'center'; x.fillText('SALTWIRE', 128, 118); return new THREE.CanvasTexture(cv); })();
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: bt, transparent: true, opacity: .92, side: THREE.DoubleSide })); bd.position.set(C.x - 4.4, 2.1, C.z + 5.4); bd.rotation.y = .4; bd.renderOrder = -1; q.add(bd);
+    proj.stageCols = [[-4.4, 4.7, 1.2]];
+  }
+  { // a salt garden along the path to the arch: crystals that glow at night
+    const q = grp('garden'); proj.gardenGlow = [];
+    for (let i = 0; i < 10; i++) { const sx = i % 2 ? 1 : -1, z = -1.8 - Math.floor(i / 2) * .9, x = sx * (1.6 + (i * 7 % 3) * .2);
+      for (let k = 0; k < 3; k++) { const h = .3 + ((i + k) % 3) * .15, cr = putIn(q, new THREE.ConeGeometry(.07, h, 5), m.crystal, x + k * .1 - .1, h / 2, z + (k % 2) * .1, 6); cr.rotation.set((k - 1) * .3, 0, (k - 1) * .25); }
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), c.basic(0x3fd6c8, .12, true)); gl.position.set(C.x + x, .25, C.z + z); q.add(gl); proj.gardenGlow.push(gl); }
+  }
+  { // Pell's rack of spare gifts: parcels wrapped in fence wire
+    const q = grp('rack');
+    putIn(q, new THREE.BoxGeometry(1.2, .06, .5), m.wood, 5.5, .9, .9, 10, -.5); putIn(q, new THREE.BoxGeometry(1.2, .06, .5), m.wood, 5.5, .45, .9, 10, -.5);
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) putIn(q, new THREE.BoxGeometry(.05, 1, .05), m.wood, 5.5 + x * .5, .5, .9 + z * .2, 10);
+    for (let i = 0; i < 5; i++) putIn(q, new THREE.BoxGeometry(.22, .2, .22), i % 2 ? m.cloth : m.canvas, 5.1 + i * .2, 1.03 + (i % 2) * .02, .8 + (i % 3) * .08, 3, i);
+    proj.rackCols = [[5.5, .9, .7]];
+  }
+  return { g, fire, glow, led, cols, lights, proj };
 }

@@ -154,6 +154,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--teal
 .ab .in{position:relative;display:grid;place-items:center;width:46px;height:46px}.ab .in>svg{position:absolute;width:20px;height:20px;stroke:var(--bone);fill:none;stroke-width:2}
 .ab .k{opacity:.5}
 #dashP{display:flex;gap:4px;height:46px;align-items:center}#dashP i{width:9px;height:24px;background:#2a2d26;transform:skewX(-14deg)}#dashP i.on{background:var(--teal);box-shadow:0 0 8px rgba(63,214,200,.6)}
+#sparkP{display:flex;gap:5px;height:46px;align-items:center}#sparkP i{width:14px;height:14px;border:2px solid #2a2d26;border-radius:50%;position:relative}#sparkP i.on{border-color:var(--teal);box-shadow:0 0 8px rgba(63,214,200,.6)}#sparkP i.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#fff4c0}#sparkP i.half{border-color:#3d6b66}
 body.touch #abil{display:none}
 #boss{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + var(--sb));width:min(560px,86vw);z-index:3;text-align:center}
 #boss .nm{font:900 22px/1 var(--disp);letter-spacing:.3em;color:var(--porc)}
@@ -221,6 +222,7 @@ body.touch #np.go{animation-name:npR}@keyframes npR{0%{opacity:0;transform:trans
 #bA{width:96px;height:96px;right:calc(22px + var(--sr));bottom:calc(30px + var(--sb))}
 #bD{width:66px;height:66px;right:calc(132px + var(--sr));bottom:calc(22px + var(--sb))}
 #bF{width:66px;height:66px;right:calc(40px + var(--sr));bottom:calc(142px + var(--sb))}
+#bS{width:58px;height:58px;right:calc(150px + var(--sr));bottom:calc(108px + var(--sb))}
 
 /* ---------- camp: prompt, dialogue, bench, map, controller glyphs ---------- */
 #hub{pointer-events:none;background:none}#hub button{pointer-events:auto}
@@ -308,6 +310,9 @@ body.touch #legend{display:none!important}
 @keyframes hin{from{opacity:0;transform:translate(-50%,-14px)}}
 #hintT{display:block;font:800 13px var(--disp);letter-spacing:.3em;color:var(--teal);text-transform:uppercase;margin-bottom:3px}#hintT::before{content:"NEW · ";opacity:.6}
 #hint p{margin:0;font-size:13px;line-height:1.5}
+#hint.lyr{border-left-color:#ffb347}#hint.lyr #hintT{color:#ffb347}#hint.lyr #hintT::before{content:"TORN LYRICS · "}#hint.lyr p{font-style:italic}
+.up .req{font-size:11px;color:#ffb347;opacity:.85}
+#deadQuote small{display:block;margin-top:6px;font-size:11px;letter-spacing:.2em;opacity:.6;font-style:normal;text-transform:uppercase}
 .tabs button.new::after{content:" ●";color:var(--teal)}
 #dlgNx .sk{margin-left:12px;opacity:.7}
 #padDiagram text{font:600 12px var(--mono);fill:var(--bone)}#padDiagram .ln{stroke:rgba(63,214,200,.45);stroke-width:1;fill:none}#padDiagram .bd{fill:#161815;stroke:rgba(230,224,200,.35);stroke-width:2}#padDiagram .bt{fill:#26291f;stroke:rgba(230,224,200,.4)}#padDiagram .hl{fill:var(--teal)}
@@ -334,6 +339,7 @@ body.touch #legend{display:none!important}
   <div id="abil">
     <div class="ab"><div id="dashP"></div><span class="k" id="kDash">DASH</span></div>
     <div class="ab"><div class="in"><div class="ring" id="noiseR"></div><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg></div><span class="k" id="kNoise">NOISE</span></div>
+    <div class="ab"><div id="sparkP"></div><span class="k" id="kSpark">SPARK</span></div>
   </div>
 </div>
 <div id="boss" class="hidden"><div class="nm">CANTOR ORSOLO</div><div class="tt">Keeper of the north gate</div><div class="bb"><u></u><i></i><s></s></div></div>
@@ -343,6 +349,7 @@ body.touch #legend{display:none!important}
 <div id="tb" class="hidden">
   <div class="tb" id="bA"><svg viewBox="0 0 24 24"><path d="M5 19 17 7"/><path d="M15 5l4 4"/><path d="M6.5 14.5l3 3"/><path d="M4 20l2-2"/></svg></div>
   <div class="tb" id="bD"><svg viewBox="0 0 24 24"><path d="M4 12h10"/><path d="M4 7h6"/><path d="M4 17h6"/><path d="M14 6l6 6-6 6"/></svg><span class="n hidden" id="bDn"></span></div>
+  <div class="tb" id="bS"><svg viewBox="0 0 24 24"><circle cx="13" cy="11" r="5"/><circle cx="13" cy="11" r="2"/><path d="M4 20l5-5"/></svg><span class="n" id="bSn"></span></div>
   <div class="tb" id="bF"><svg viewBox="0 0 24 24"><path d="M2 12h3l2.5-7 4.5 14 3.5-10 2 3H22"/></svg></div>
 </div>
 
@@ -369,7 +376,7 @@ body.touch #legend{display:none!important}
 <div class="scr hidden" id="hub">
   <div id="hubTop">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <div class="chip"><span class="em">✦</span><b id="hubEmb">0</b> tones</div>
+      <div class="chip"><span class="em">✦</span><b id="hubEmb">0</b> tones</div><div class="chip"><span style="color:#ffb347">⚙</span><b id="hubScrap">0</b> scrap</div>
       <div class="chip">escapes <b id="hubRuns">0</b></div>
       <div class="chip">gates broken <b id="hubWins">0</b></div>
       <button class="chip" id="hubTracks" style="cursor:pointer;color:inherit"><span class="em">♪</span>Saltwire</button>
@@ -379,6 +386,13 @@ body.touch #legend{display:none!important}
   </div>
   <div id="hubHelp"></div>
 </div>
+
+<div class="scr dim hidden" id="projects"><div class="panel fade-in" style="max-width:760px">
+  <div class="kick" style="color:#ffb347">the static's board</div><div class="h2">Camp projects</div>
+  <div class="benchHead"><p id="projLine">Scrap from Halcyon builds things here that stay. Each one changes the camp.</p><div class="chip"><span style="color:#ffb347">⚙</span><b id="projScrap">0</b> scrap</div></div>
+  <div class="bench" id="projList"></div>
+  <div class="row"><button class="btn ghost" id="pjMap">Open the map</button><button class="btn" id="pjBack">Done</button></div>
+</div></div>
 
 <div class="scr dim hidden" id="bench"><div class="panel fade-in" style="max-width:720px">
   <div class="kick" style="color:#ffb347">pell's workbench</div><div class="h2">Make something that lasts</div>
@@ -406,7 +420,7 @@ body.touch #legend{display:none!important}
 
 <div class="scr hidden" id="boon"><div class="kick">the static left something in the walls</div><div class="h2">Choose a gift</div><div class="cards" id="cards"></div></div>
 
-<div class="scr hidden" id="dead"><div class="kick vi">the long hush</div><div class="h2">Gone quiet</div><div class="quote">Not yet. The Static pull you out before the hush can keep you.</div><div class="cause" id="deadCause"></div><div class="stats" id="deadStats"></div><div id="deadPT"></div><button class="btn" id="deadBtn">Back to the fire</button></div>
+<div class="scr hidden" id="dead"><div class="kick vi">the long hush</div><div class="h2">Gone quiet</div><div class="quote" id="deadQuote">Not yet. The Static pull you out before the hush can keep you.</div><div class="cause" id="deadCause"></div><div class="stats" id="deadStats"></div><div id="deadPT"></div><button class="btn" id="deadBtn">Back to the fire</button></div>
 <div class="scr hidden" id="win"><div class="kick">chapter one complete</div><div class="h2">The gate is broken</div><div class="quote">Orsolo falls silent, and the gate to the Saltreach cracks open. Deep in Halcyon, the First Cantor stops humming.</div><div class="stats" id="winStats"></div><div id="winPT"></div><button class="btn" id="winBtn">Out to the Saltreach</button></div>
 
 <div class="scr dim hidden" id="pause"><div class="panel fade-in"><div class="kick">paused</div><div class="h2">Hold still</div><div id="pInfo"></div><div class="menu">
