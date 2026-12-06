@@ -44,6 +44,7 @@ export const COATS = {
   signal: { n: 'Signal coat', s: 'Static teal, for breaking a gate', coat: [.05, .27, .26], cowl: [.36, .17, .08], legs: [.09, .09, .1], shirt: [.16, .15, .14] },
   night: { n: 'Night run', s: 'black on black, for slipping past the Cantors', coat: [.05, .05, .06], cowl: [.13, .09, .27], legs: [.06, .06, .07], shirt: [.1, .1, .1] },
   stage: { n: 'Lamplighter red', s: 'the red the lampbearers wore on the last loud night', coat: [.42, .05, .06], cowl: [.04, .04, .04], legs: [.08, .08, .09], shirt: [.7, .68, .62] },
+  dawn: { n: 'Dawn coat', s: 'the colour the sky went the morning the hum stopped', coat: [.62, .38, .14], cowl: [.05, .3, .28], legs: [.12, .1, .1], shirt: [.78, .74, .66] },
   glaze: { n: 'Unglazed', s: 'porcelain white, worn as a dare', coat: [.74, .72, .67], cowl: [.3, .16, .5], legs: [.16, .16, .17], shirt: [.12, .12, .13] }
 };
 export const ODE_LOOK = { ...COATS.rust };
@@ -129,4 +130,15 @@ export const BELLWARDEN = {
   pieces: c => [robe(c, [.2, .21, .25], { w: 1.2, flare: 1.15, bell: 1.2, folds: 9 }), hoodUp(c, [.17, .18, .22], { deep: .14, peak: .05 })],
   pers: { cad: 1.1, stride: .3, arm: .15, head: .1, slouch: .1, asym: 0, breath: .2, armRest: .55, elbow: .2, turn: 4, walk: 1.4, tilt: 0, restless: 0, k: .7 },
   echo: { base: .25, cols: [[.14, .08, .26], [.06, .06, .07]], add: false, tall: 1.03 }
+};
+
+// Hollis, the First Cantor: taller than any of them, robed in pale porcelain-white, hood the violet of the hum, a brass collar
+export const HOLLIS = {
+  name: 'Hollis', H: 2.02, sw: 1.08, hw: 1.02, mass: 1.15, skin: [.88, .86, .84], tintFace: .95, boots: [.03, .03, .03],
+  face: { w: .98, jw: 1.02, ck: 1.06, ns: 1.06 }, hair: { style: 'none' }, control: .95, zext: .46, topExt: .12, cantor: true,
+  pieces: c => [robe(c, [.74, .72, .78], { w: 1.1, flare: 1.12, bell: 1.2, folds: 10 }),
+  { t: .05, col: [.55, .4, .16], kind: 3, reg: (x, y, z) => Math.max(.7 * c.H - y - .02 * Math.sin(Math.atan2(x, z) * 7), y - .86 * c.H, c.armCut(x, y, z, .5)), fold: (x, y, z) => wr(x, y, z, .008, .6) },
+  hoodUp(c, [.24, .12, .4], { deep: .12, kind: 3 })],
+  pers: { cad: .8, stride: .2, arm: .04, head: .12, slouch: -.02, asym: 0, breath: .1, armRest: .5, elbow: .1, turn: 3, walk: 1.4, tilt: 0, restless: 0, still: 1, clasp: 1 },
+  echo: { base: .6, cols: [[.42, .22, .7], [.1, .06, .18]], add: true, tall: 1.05 }
 };

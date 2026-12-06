@@ -1,10 +1,31 @@
 // UNQUIET: what the Static say at the fire. Each conversation has a condition; the first unseen one that
 // applies is told, highest priority first. Once the story ones are used up, the pool lines repeat.
 // c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, glints, pages, proj }
-const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO', SB = 'SABLE', KS = 'KESH', V = 'VESPER';
+const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO', HL = 'HOLLIS', SB = 'SABLE', KS = 'KESH', V = 'VESPER';
 
 export const TALK = {
   calder: [
+    { id: 'c_end', pri: 99, when: c => c.ends >= 1 && !c.robe, lines: [
+      [C, "You hear that?"],
+      [O, "I don't hear anything."],
+      [C, "Exactly. No hum. First night in nine years. Somebody in the Market is shouting at somebody else about plums."],
+      [C, "It'll come back. Hollis will find another pair of hands. Glaze sets. But we'll be here, and the lamp will be lit."],
+      [O, "Every night?"],
+      [C, "Every night. That's the whole trick, Ode. There isn't a last time. There's just tonight."]] },
+    { id: 'c_end_robe', pri: 99, when: c => c.ends >= 1 && c.robe, lines: [
+      [C, "You came back in the robe."],
+      [O, "I came back."],
+      [C, "The hum stopped for an hour. Then it started again, a little different. A little more like you."],
+      [C, "Take it off by my fire, Ode. Then go and do it again without it."]] },
+    { id: 'c_inner', pri: 88, when: c => c.wins >= 1 && c.furthest >= 6, lines: [
+      [C, "You didn't come straight home after the gate. You went in."],
+      [O, "There were more of them in there. Kilns. Gardens. Seats."],
+      [C, "We always said the gate was the way out. I think we said it so we wouldn't have to go in."],
+      [C, "Pell's been digging. Under the wall. If you want to skip the market next time, ask Pell."]] },
+    { id: 'c_row4', pri: 87, when: c => c.furthest >= 7, lines: [
+      [C, "You were in the Garden."],
+      [O, "Row four. I didn't stop."],
+      [C, "...Good. Thank you."]] },
     { id: 'c_tape', pri: 92, when: c => c.tapes.includes('t6'), lines: [
       [C, "You played my tape, then. I wondered if you'd wait till I was asleep."],
       [O, "You hung the bell."],
@@ -112,6 +133,11 @@ export const TALK = {
     { pool: true, lines: [[C, 'The Stilled were people. Swing anyway. But remember them.']] }
   ],
   pell: [
+    { id: 'p_tunnel', pri: 85, when: c => c.wins >= 1, lines: [
+      [P, "So. You broke a gate, and now everyone wants to go through it."],
+      [P, "I can get you under the wall. Six scrap of timber and a lot of my patience. Pin it on the board."],
+      [O, "Where does it come up?"],
+      [P, "In the Glazeworks. It's hot and it smells like teeth. You'll love it."]] },
     { id: 'p_hi', pri: 100, when: c => true, lines: [
       [P, "Ode! Over here. Name's Pell. I keep the Static's wire straight and their lamps lit."],
       [P, "Bring me glints from inside and I'll make you something that lasts. Wire for your hands, oil for your torch, a mirror for your flare."]] },
@@ -327,6 +353,27 @@ export const TALK = {
       [O, "Then I'll crack it again."]] },
     { pool: true, lines: [[K, 'Hush now.'], [O, 'No.']] },
     { pool: true, lines: [[K, 'Every note you play, I will tune.'], [O, 'Try.']] }
+  ],
+  // Hollis, the First Cantor, at the top of the Spire
+  hollis: [
+    { id: 'h_robe', pri: 110, when: c => c.robe, lines: [
+      [HL, "You're wearing Orsolo. It suits you better than it suited him."],
+      [HL, 'Sit with me, Ode, and we will be seven again. You would be so good at it. You already know how it feels to win.'],
+      [O, "I'm wearing it so I don't forget what you look like."],
+      [HL, 'That is what I said.']] },
+    { id: 'h_meet', pri: 100, when: c => true, lines: [
+      [HL, 'Ode. You came the long way round. Everyone does.'],
+      [O, 'Everyone you glazed, you mean.'],
+      [HL, 'Do you know how loud it was, before? Every one of them screaming on the inside. I gave them a note to hold instead.'],
+      [O, "Then let them scream. It's theirs."],
+      [HL, 'I was a lampbearer once. I carried a torch up these stairs to burn this seat. Then I sat down in it, just for a moment.'],
+      [O, "I'm not you."],
+      [HL, 'Not yet.']] },
+    { id: 'h_again', pri: 90, when: c => c.ends >= 1, lines: [
+      [HL, 'Again. The note mended itself, Ode. It always does. Did you think one sound would be enough?'],
+      [O, 'No. I think it has to be every day.']] },
+    { pool: true, lines: [[HL, 'Be still.'], [O, 'No.']] },
+    { pool: true, lines: [[HL, 'Come home.'], [O, "I've got one. It's loud."]] }
   ]
 };
 

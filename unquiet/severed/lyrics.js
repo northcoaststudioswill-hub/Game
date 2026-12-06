@@ -45,7 +45,38 @@ export const PAGES = [
     "The walls have ears and the ears have names, and the names were people once.",
     "I'm going to say every one of them out loud on the way to the gate.",
     "If I don't make it: leave a little room by the fire. I'll come back. I always do.",
-    "East of the gate, the salt goes on forever. That's where we're going."] }
+    "East of the gate, the salt goes on forever. That's where we're going."] },
+  { id: 'l9', d: 6, from: 'Ode', n: 'Scratched into a kiln door', lines: [
+    "This is where it comes from. Clay from the river farms, ground fine, boiled down. They pour it on people.",
+    "The workers here don't look up. They were the first ones. Nobody had to make them; Hollis just asked.",
+    "The vats drink sound like the pools do. I lost a whole Flare in one.",
+    "I'm past the gate. I could have gone home. I didn't."] },
+  { id: 'l10', d: 6, from: 'a kiln worker', n: 'Folded inside a mould', lines: [
+    "If anyone ever reads this: we knew. Every batch, we knew what it was for.",
+    "We kept the fires hot because the alternative was being the clay.",
+    "If you're breaking things in here, break the big kiln first. It's the oldest. It's the one that started it.",
+    "I'm sorry. I'm sorry. I'm sorry."] },
+  { id: 'l11', d: 7, from: 'Ode', n: 'Under a stone with no name on it', lines: [
+    "They're called the Honoured. The first ones to go quiet, before the Hush. They went willingly.",
+    "The city keeps their stones lit so everyone remembers what a good citizen looks like.",
+    "A good citizen lies down.",
+    "When the stones wake up, don't stay near them. They don't want to hurt you. They just don't want you to be loud."] },
+  { id: 'l12', d: 7, from: 'Calder', n: 'Left on a candle stub', lines: [
+    "My mother's stone is in here. Row four. I came to light it, the year before the Hush. She asked me to.",
+    "She said the hum made the noise in her head stop. She said it was the first time she'd slept in years.",
+    "I don't know how to be angry at that. I'm angry anyway.",
+    "If you pass row four, Ode, don't stop. She'd get up."] },
+  { id: 'l13', d: 8, from: 'Ode', n: 'Under the broken seat', lines: [
+    "Seven seats. Orsolo's is in pieces. Nobody swept it up. I think they want me to see it.",
+    "The others are still warm. They were sitting here while I fought my way up.",
+    "Calder said every Cantor was somebody who came to tear them down.",
+    "I keep looking at the empty one."] },
+  { id: 'l14', d: 8, from: 'a lampbearer', n: 'Pinned to the council table', lines: [
+    "To the next one who makes it this far: there were seven of us, once. Lampbearers. We came up the Spire together.",
+    "One of us got to the top first. We never found out what was said up there.",
+    "There are seven Cantors now. There used to be none.",
+    "Don't sit down. Whatever it says, don't sit down."] }
+
 ];
 
 // lines the Static painted on the walls, by district (5: the gate)
@@ -54,5 +85,9 @@ export const TAGS = [null,
   ['DASH THE POOLS', 'CARRY IT HIGH', 'THE WORD IS HUSH', 'BREAK NOT GLAZE'],
   ['LET IT RING ON THEM', 'EVERY FACE HAS A NAME', 'CUT THE ROPE', 'WRONG NOTE'],
   ['THE EARS HAVE NAMES', 'SAY THEM OUT LOUD', 'VESPER SAW', 'LIGHT GETS IN'],
-  ['YOU CANT KEEP ME', 'THE QUIET ENDS HERE']
+  ['YOU CANT KEEP ME', 'THE QUIET ENDS HERE'],
+  ['NOT GLAZE BUT SKIN', 'LET IT CRACK', 'WE WERE CLAY ONCE'],
+  ['SAY THEIR NAMES', 'THEY WERE NOT HONOURED', 'WAKE UP'],
+  ['SEVEN SEATS ONE LAMP', 'NO MORE COUNCIL', 'THE ROBE IS A CAGE'],
+  ['THE NOTE ENDS', 'LOUD AT LAST']
 ];

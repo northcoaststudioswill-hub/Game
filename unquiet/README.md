@@ -156,6 +156,22 @@ Four big rooms, 24 m square, each fought in four growing waves, then Orsolo's ga
 
 **Air.** Every district has its own: dust in the market's lamp light, hush mist on the Stair, rust off the bells, violet motes in the Halls, porcelain flakes at the gate.
 
+## Chapter two: past the gate, up to Hollis
+
+Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the inner city where the Cantors live, and the run goes on (the way Clancy goes back into Dema): nine rooms in all, about 16% tougher each.
+- **The Glazeworks** (district six): beehive kilns, vats of glaze that drink sound like hush pools, racks of figures waiting to be fired, flues that breathe on a count.
+- **The Honoured Garden** (district seven): rows of stones, some lit violet. Come near a lit stone and it brightens, then one of the Honoured gets up in front of it. Porcelain cypresses, a tomb with its door glazed shut. Kites everywhere.
+- **The Seven Seats** (district eight): seven thrones round a dais, Orsolo's in pieces; ears in the walls, two bells, flues.
+- **The Spire**: **Hollis**, the First Cantor (the lore's Nico). Rings and volleys like Orsolo, plus the hum drawn as violet lines across the floor (dash through them, never along them); reels Ode in; steps out of his body. At two thirds he calls kites and raises the Honoured; at one third he calls more, and Vesper comes on its own. Beat Hollis to finish the run. If you're wearing Orsolo's robe, the ending is different.
+- Breaking the gate still counts as a gate broken (and still pays scrap, the tape and the robe); silencing Hollis counts as an ending.
+- New letters (6), tapes (3) and lost things (4) for the inner districts, new lore entries, and new camp conversations with Calder and Pell.
+
+**New at camp**
+- **The Static's tunnel** (6 scrap, after breaking the gate): a hatch by the arch. Use it to choose where runs start: the Quiet Market, or up the tunnel in the Glazeworks with two free gifts.
+- **The kite perch** (3 scrap, after letting 3 kites go): a pole by the arch where the kites you let go come to rest.
+- **Dawn coat**: silence Hollis.
+- **Keepsakes**: a kite's feather (let 8 kites go: kites take twice as long to see you, +8% speed), a candle from row four (reach the Garden: +10 HP, +40% damage to the Honoured), the sixth seat-plate (reach the Seven Seats: +20% damage to Cantors).
+
 **From the newer lore.** Four pieces taken from the band's later story and made our own:
 - **Kites** (the Bishops' vultures): pale carrion birds the Cantors look out through. One circles high, out of reach, and its gaze is a violet ring on the floor that follows Ode a step behind. Stand in it too long and it tells Hollis: "SEEN", a Stilled is called to the spot and the hold tightens. Then it stoops, and only low (stooping, or knocked out of the air by a Flare) can it be struck. A kite that falls is let go: its eyes go warm and it flies off over the salt. From the Hushed Stair on.
 - **The Honoured** (the Glorious Gone): when Orsolo calls for help, violet-lit grave stones rise out of the floor and a Stilled gets up from each. Wake it and its stone goes warm and sinks.

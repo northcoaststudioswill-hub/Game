@@ -11,7 +11,13 @@ export const DISTRICTS = [null,
   { name: 'THE HUSHED STAIR', line: 'Mind the hush pools. They drink sound.', floor: [.3, .32, .34], wall: [.22, .24, .27], sun: [.4, .44, .52], sky: [.09, .1, .13] },
   { name: 'THE BELLYARD', line: 'Listen for the bells. Let them ring on the Stilled.', floor: [.34, .31, .27], wall: [.26, .22, .18], sun: [.52, .42, .32], sky: [.11, .09, .08] },
   { name: 'THE LISTENING HALLS', line: 'The walls are listening back.', floor: [.26, .25, .3], wall: [.2, .19, .24], sun: [.36, .33, .48], sky: [.08, .07, .11] },
+  null, // 5 is Orsolo's gate
+  // chapter two: past the gate, into the inner city where the Cantors live
+  { name: 'THE GLAZEWORKS', line: 'Where they fire the glaze. Keep out of the vats.', floor: [.34, .29, .26], wall: [.28, .22, .19], sun: [.6, .42, .3], sky: [.12, .08, .07] },
+  { name: 'THE HONOURED GARDEN', line: 'Every stone is somebody. Some of them get up.', floor: [.27, .29, .27], wall: [.21, .23, .22], sun: [.4, .44, .46], sky: [.07, .09, .09] },
+  { name: 'THE SEVEN SEATS', line: 'Where the Cantors sit. One seat is empty now.', floor: [.24, .22, .3], wall: [.19, .17, .25], sun: [.4, .34, .52], sky: [.08, .06, .12] },
 ];
+export const SPIRE = { name: 'THE SPIRE', floor: [.3, .28, .36], wall: [.22, .2, .28], sun: [.46, .4, .6], sky: [.1, .08, .14] };
 export const GATE = { name: "ORSOLO'S GATE", floor: [.22, .2, .28], wall: [.18, .16, .22], sun: [.34, .3, .44], sky: [.1, .1, .13] };
 
 // f: Stilled, v: Lantern Moth, w: Kite, b: Bellwarden. One big room per district, four waves each, then the gate.
@@ -20,7 +26,11 @@ export const ROUTE = [null,
   { d: 2, lay: 'stair', waves: [['f', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'f', 'v', 'f'], ['f', 'f', 'v', 'f', 'v', 'f', 'f'], ['f', 'v', 'f', 'b', 'f', 'w', 'f', 'f']] },
   { d: 3, lay: 'yard', waves: [['f', 'f', 'b', 'v', 'f'], ['f', 'w', 'f', 'b', 'f', 'v'], ['b', 'f', 'f', 'v', 'f', 'v', 'f'], ['b', 'f', 'v', 'f', 'b', 'f', 'w', 'f', 'f']] },
   { d: 4, lay: 'halls', waves: [['f', 'f', 'w', 'b', 'f', 'v'], ['b', 'f', 'v', 'f', 'f', 'v', 'f'], ['b', 'f', 'w', 'v', 'b', 'f', 'v', 'f'], ['b', 'f', 'w', 'b', 'f', 'f', 'v', 'w', 'b']] },
-  { boss: true },
+  { boss: true }, // Orsolo's gate: the end of chapter one, the way into chapter two
+  { d: 6, lay: 'kilns', waves: [['f', 'g', 'f', 'v', 'f', 'g'], ['b', 'f', 'g', 'v', 'f', 'w', 'f'], ['f', 'g', 'b', 'v', 'f', 'g', 'w', 'f'], ['b', 'f', 'g', 'v', 'b', 'f', 'g', 'w', 'f', 'v']] },
+  { d: 7, lay: 'garden', waves: [['f', 'w', 'f', 'f', 'v', 'f'], ['f', 'w', 'b', 'f', 'w', 'f', 'v'], ['b', 'f', 'w', 'f', 'v', 'f', 'w', 'f'], ['b', 'w', 'f', 'v', 'b', 'f', 'w', 'f', 'v', 'f']] },
+  { d: 8, lay: 'seats', waves: [['b', 'f', 'v', 'f', 'w', 'f'], ['b', 'f', 'v', 'b', 'f', 'w', 'f'], ['b', 'v', 'f', 'w', 'b', 'f', 'v', 'f'], ['b', 'f', 'w', 'b', 'v', 'f', 'w', 'b', 'f', 'v']] },
+  { boss: true, final: true }, // the Spire: Hollis
 ];
 export const ROOMS = ROUTE.length - 1;
 
@@ -35,7 +45,7 @@ function mats(c) {
 
 // Each builder fills room: pillars [{x,z,r}], boxes [{x,z,w,d}], pools [{x,z,r}], bells, vents, ears, and adds meshes to room.g.
 export function buildRoom(c, spec) {
-  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], drip: null, deco: [] }, m = mats(c), H = HALF;
+  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [] }, m = mats(c), H = HALF;
   const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(new THREE.BoxGeometry(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
   const pillar = (x, z, r = .46, h = 2.6, mat = m.porc) => { c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r, h, 24), 13), mat, x, h / 2, z, g); for (const [y, hh] of [[.12, .24], [h, .16]]) c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, hh, r * 2.3), 9), m.stone, x, y, z, g); room.pillars.push({ x, z, r }); };
   const crate = (x, z, s = .7) => { const o = box(x, z, s, s, s, m.wood, true, s / 2, 10); o.rotation.y = (x * 7 + z * 3) % .4; };
@@ -112,7 +122,7 @@ export function buildRoom(c, spec) {
   function dress(d) {
     // grit and broken porcelain on every floor; the deeper in, the more of it
     const bits = [];
-    for (let i = 0, n = [0, 100, 150, 140, 140, 200][d] || 0; i < n; i++) {
+    for (let i = 0, n = [0, 100, 150, 140, 140, 200, 160, 120, 150, 220][d] || 0; i < n; i++) {
       const x = (rand() * 2 - 1) * (H - .3), z = (rand() * 2 - 1) * (H - .3); if (!ok(x, z, -.1)) continue;
       const sz = .03 + rand() * .07; bits.push([SHARD, new THREE.Matrix4().compose(new THREE.Vector3(x, .012, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 3, 0)), new THREE.Vector3(sz * (1 + rand()), .02, sz))]);
     }
@@ -147,6 +157,14 @@ export function buildRoom(c, spec) {
       for (const x of [-8, 8]) decal(bannerTex('cantor'), 1, 2.4, x, 0, 2, 'n'); for (const z of WS) decal(bannerTex('cantor'), 1, 2.4, 0, z, 2, 'w');
       for (const [x, z] of [[-8.6, -8.4], [8.6, -8.4], [-8.6, 8.4], [8.6, 8.4]]) { brazier(x, z); solidAt(x, z, .4); }
       runner(0, 0, 3, 2 * H - 1, m.indigo);
+    } else if (d === 6) { // the Glazeworks: soot, chains, the Cantors' notices on the kiln walls
+      for (const x of [-7.4, 8.2]) chain(x, -H + .1); for (const z of [-4.4, 6.2]) chain(-H + .1, z);
+      for (const x of NX) decal(bannerTex('cantor'), .8, 1.9, x, 0, 2.2, 'n'); corner(H - .9, H - 1.2); corner(-H + .9, -H + .9);
+    } else if (d === 7) { // the Honoured Garden: candles at the foot of the walls, banners for the honoured dead
+      for (const x of NX) decal(bannerTex('cantor'), .8, 1.9, x, 0, 2.2, 'n');
+      for (let i = 0; i < 12; i++) { const x = -H + .3 + rand() * .4, z = -H + 1.5 + i * 1.8; if (ok(x, z, 0)) candle(x, z); }
+    } else if (d === 8 || d === 9) { // the Seven Seats and the Spire: banners everywhere, brass, the runner
+      for (const x of [-8, 8]) decal(bannerTex('cantor'), 1, 2.4, x, 0, 2.2, 'n'); for (const z of WS) decal(bannerTex('cantor'), 1, 2.4, 0, z, 2.2, 'w');
     }
   }
   function shutter(x, z, wall) {
@@ -409,6 +427,69 @@ export function buildRoom(c, spec) {
       for (const x of [-1.9, 1.9]) for (const z of [-1.4, 5.2]) { box(x, z, .5, .5, .8, m.stone, false); candle(x, z, .8); solidAt(x, z, .3); }
       break;
     }
+    case 'kilns': { // the Glazeworks: three beehive kilns, vats of glaze, racks of figures waiting to be fired
+      const kiln = (x, z, r) => {
+        const d = c.mesh(c.attrs(new THREE.SphereGeometry(r, 24, 12, 0, 6.283, 0, 1.57), 9), m.clay, x, 0, z, g); d.scale.y = 1.25;
+        c.mesh(c.attrs(new THREE.CylinderGeometry(r * .22, r * .26, 1.6, 12), 9), m.clay, x, r * 1.25 + .5, z, g);
+        for (let i = 0; i < 3; i++) c.mesh(c.attrs(new THREE.TorusGeometry(r * (1 - i * .18), .05, 6, 28), 11), m.iron, x, .4 + i * .55 * r, z, g).rotation.x = Math.PI / 2;
+        const mouth = c.mesh(new THREE.CircleGeometry(r * .32, 16, 0, Math.PI), c.basic(0xff7a3a, .95, true), x, .02, z + r * .99, g); mouth.renderOrder = 1;
+        c.mesh(new THREE.SphereGeometry(r * .7, 10, 8), c.basic(0xff6a2a, .1, true), x, .4, z + r * 1.05, g);
+        solidAt(x, z, r * .98);
+      };
+      kiln(-7.2, -7.4, 2.1); kiln(7.4, -6.8, 1.8); kiln(-7.6, 5.6, 1.7);
+      // the vats: glaze kept liquid, and it drinks sound like the hush pools
+      for (const [x, z, r] of [[0, -2.2, 1.3], [-2.8, 2.8, 1], [3.6, 3.4, 1.15], [8.8, 1.4, 1]]) { pool(x, z, r); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; c.mesh(c.attrs(new THREE.BoxGeometry(.18, .3, .1), 10), m.timber, x + Math.cos(a) * (r + .05), .15, z + Math.sin(a) * (r + .05), g).rotation.y = -a; } }
+      // racks: long tables of figures, unglazed and waiting
+      for (const [x, z, len] of [[-2.6, -7.4, 3.2], [2.8, -9.2, 3], [5.2, 8.6, 3.4], [-1.4, 8.2, 2.6]]) { box(x, z, len, .8, .8, m.timber, true, .4, 10); for (let i = 0; i < Math.floor(len / .5); i++) statue(x - len / 2 + .3 + i * .5, z, Math.PI, .8, .28); }
+      vent(-3.4, -4.2, .6); vent(4.2, -2.8, 2.2); vent(-9.4, .6, 1.4); vent(1.2, 5.8, 3.1);
+      for (const [x, z] of [[9.6, 9.4], [-10, -1.8], [10.2, -9.8]]) { crate(x, z); crate(x + .75, z + .1, .6); }
+      cart(9.4, 5.2, .4, true);
+      break;
+    }
+    case 'garden': { // the Honoured Garden: rows of lit stones, porcelain cypresses, a tomb in the middle with its door glazed shut
+      const stele = (x, z, ry, lit) => {
+        const o = grp(x, z, ry); P(o, new THREE.BoxGeometry(.5, .8, .12), m.pale, 9, 0, .4, 0); P(o, new THREE.CylinderGeometry(.25, .25, .12, 14, 1, false, 0, Math.PI), m.pale, 9, 0, .8, 0, Math.PI / 2, 0, Math.PI / 2);
+        if (lit) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.05, .44), c.basic(0xb27bff, .9, true)); gl.position.set(0, .55, .065); o.add(gl); const gh = new THREE.Mesh(new THREE.PlaneGeometry(.24, .05), gl.material); gh.position.set(0, .62, .065); o.add(gh);
+          const pl0 = c.flat(c.discGeo, c.basic(0xa24cff, .18, true), x + Math.sin(ry) * .55, z + Math.cos(ry) * .55, .55); g.add(pl0); room.graves.push({ x: x + Math.sin(ry) * .8, z: z + Math.cos(ry) * .8, cd: 2 + rand() * 4, mat: gl.material, pool: pl0 }); }
+        solidAt(x, z, .32);
+      };
+      for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) { const x = -9.4 + i * 1.5 + (row % 2) * .4, z = -8.6 + row * 2.6; if (Math.abs(x + 5.6) < .9 && row === 1) continue; stele(x, z, (rand() - .5) * .3, (row * 6 + i) % 5 === 2); }
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) { const x = 5.4 + i * 1.6, z = 2.4 + row * 2.8; stele(x, z, Math.PI + (rand() - .5) * .3, (row + i) % 3 === 0); }
+      const cypress = (x, z, h) => { c.mesh(c.attrs(new THREE.ConeGeometry(.55, h, 10), 13), m.porc, x, h / 2 + .2, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.12, .14, .4, 8), 10), m.timber, x, .2, z, g); solidAt(x, z, .5); };
+      for (const [x, z, h] of [[-10.6, 4.2, 3.4], [-10.4, 8.8, 3], [-6.6, 9.6, 3.6], [10.6, -3.6, 3.2], [6, -9.8, 3.4], [-2.4, -10.2, 2.8], [1.6, 9.4, 3.2]]) cypress(x, z, h);
+      // the tomb: four columns and a roof, its door a sheet of glaze
+      box(1.2, -4.6, 3.4, 3, .3, m.step, false, .15, 8); for (const [dx, dz] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) pillar(1.2 + dx, -4.6 + dz, .28, 2.6, m.pale);
+      box(1.2, -4.6, 3.4, 3, .3, m.stone, false, 2.75); box(1.2, -5.6, 2, .9, 2.3, m.stone, true, 1.15); c.mesh(new THREE.PlaneGeometry(1.2, 1.8), c.basic(0xe8e4ff, .55, true), 1.2, 1.05, -5.13, g);
+      pool(-4.4, 1.6, 1); pool(3.4, 9.2, .9); monument(-1.6, 4.6, .5, 1); monument(9.8, -8.6, -.8, 1);
+      for (let i = 0; i < 14; i++) { const x = (rand() * 2 - 1) * (H - 1.5), z = (rand() * 2 - 1) * (H - 1.5); if (ok(x, z, .2)) candle(x, z); }
+      break;
+    }
+    case 'seats': { // the Seven Seats: seven thrones round a dais, Orsolo's in pieces; ears in the walls, two bells to call the council
+      dais(0, -6.6, 11, 5.2, 3);
+      for (let i = 0; i < 7; i++) {
+        const a = (i - 3) * .36, x = Math.sin(a) * 4.6, z = -8.2 + (1 - Math.cos(a)) * 4.6 * .9, broken = i === 5;
+        const o = grp(x, z, -a, .21); P(o, new THREE.BoxGeometry(.9, .5, .8), m.stone, 9, 0, .25, 0); P(o, new THREE.BoxGeometry(.9, .14, .8), m.indigo, 14, 0, .55, 0);
+        if (!broken) { P(o, new THREE.BoxGeometry(.9, 2.2 - Math.abs(i - 3) * .2, .14), m.indigo, 14, 0, 1.6 - Math.abs(i - 3) * .1, -.35); P(o, new THREE.SphereGeometry(.13, 10, 8), m.brass, 11, 0, 2.8 - Math.abs(i - 3) * .2, -.35); }
+        else { for (let k = 0; k < 4; k++) P(o, new THREE.BoxGeometry(.4, .14, .3), m.indigo, 14, (k - 1.5) * .4, .08, .9 + (k % 2) * .3, 0, k, .3); }
+        solidAt(x, z, .6);
+      }
+      ear(-H + .05, -2.4, Math.PI / 2); ear(H - .05, -2.4, -Math.PI / 2); ear(-H + .05, 5.6, Math.PI / 2);
+      bell(-7.6, 2.4, 0, 1.1, 3.4); bell(7.8, 4.8, 3, 1.1, 3.4);
+      vent(0, 1.4, 1.2); vent(-4, 8.2, 2.6); vent(4.6, -1.4, .4);
+      for (const z of [-.2, 3.2, 6.6]) { pew(-3.6, z, 2.4); pew(3.6, z, 2.4); }
+      for (const [x, z] of [[-9.2, -9.6], [9.2, -9.6], [-9.6, 9.6], [9.6, 9.6]]) { brazier(x, z); solidAt(x, z, .4); }
+      runner(0, 4, 2, 15, m.indigo);
+      break;
+    }
+    case 'spire': { // the Spire: a round floor at the top of the city, strings hanging from the dark above, Hollis at the middle
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4; if (Math.abs(x) < 6 && z > 6) continue; pillar(x, z, .5, 3.4); }
+      dais(0, -2, 6, 6, 3);
+      for (let i = 0; i < 18; i++) { const x = (rand() * 2 - 1) * (H - 1), z = (rand() * 2 - 1) * (H - 1), pts = [new THREE.Vector3(x, 14, z), new THREE.Vector3(x + rand() - .5, 2.4 + rand() * 1.5, z)];
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xb27bff, transparent: true, opacity: .35 })); g.add(ln); }
+      for (const [x, z] of [[-3.6, -5.4], [3.6, -5.4], [-3.6, 1.4], [3.6, 1.4]]) { brazier(x, z); solidAt(x, z, .4); }
+      runner(0, 5.4, 2.4, 10, m.indigo);
+      break;
+    }
     case 'gate': {
       for (const [x, z] of [[-5.8, -5.8], [5.8, -5.8], [-5.8, 5.8], [5.8, 5.8], [-9.4, -.4], [9.4, -.4]]) pillar(x, z);
       // the gate itself: a tall arch of bars across the north wall, between the doors
@@ -418,7 +499,7 @@ export function buildRoom(c, spec) {
       break;
     }
   }
-  dress(spec.lay === 'gate' ? 5 : spec.d);
+  dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);
   return room;
 }
 

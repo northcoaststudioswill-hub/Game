@@ -25,6 +25,8 @@ export const HUB = {
     { id: 'kesh', at: [-8.6, -2.6], r: 1.7, verb: 'Kneel', name: 'Kesh', head: 1.2 },
     { id: 'whet', at: [-6.2, -6.5], r: 1.3, verb: 'Whet the antlers', name: "Kesh's whetstone", head: 1.3 },
     { id: 'vesper', at: [7.6, 7.4], r: 2.6, verb: 'Look up', name: 'Vesper', head: 3.6, needs: 'vesper' },
+    { id: 'tunnel', at: [3.6, -6.6], r: 1.2, verb: 'Choose where to start', name: "The Static's tunnel", head: 1.6, needs: 'tunnel' },
+    { id: 'perch', at: [6.4, -4.4], r: 1.3, verb: 'Look', name: 'The kite perch', head: 2.6, needs: 'perch' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
 };
@@ -106,6 +108,26 @@ export function buildCamp(c, C) {
     put(new THREE.CylinderGeometry(.05, .05, 2.8, 6), m.wood, 5.6, 1.4, 1.6, 10); put(new THREE.CylinderGeometry(.05, .05, 2.8, 6), m.wood, -5.2, 1.4, -2.2, 10);
     strand([5.6, 2.7, 1.6], [-5.2, 2.7, -2.2], 14); strand([5.6, 2.7, 1.6], [2.4, 2.5, 4.8], 6); strand([-5.2, 2.7, -2.2], [-2.6, 2.5, -4.4], 5);
     for (const o of g.children.slice(kids0)) { g.remove(o); q.add(o); } proj.lightBulbs = lights.slice(n0);
+  }
+  { // the Static's tunnel: a timber-framed hatch in the salt, dug under the north wall to come up past Orsolo's gate
+    const q = grp('tunnel'), tx = 3.6, tz = -7.2;
+    putIn(q, new THREE.BoxGeometry(1.5, .12, 1.1), m.dark, tx, .06, tz, 11); putIn(q, new THREE.BoxGeometry(1.2, .04, .8), c.surfMat(c.envU(), [.03, .03, .04]), tx, .13, tz, 11);
+    for (const s of [-1, 1]) { putIn(q, new THREE.BoxGeometry(.12, 1.5, .12), m.wood, tx + s * .7, .75, tz - .5, 10); }
+    putIn(q, new THREE.BoxGeometry(1.6, .14, .14), m.wood, tx, 1.5, tz - .5, 10);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), c.basic(0x3fd6c8, .95, true)); lamp.position.set(C.x + tx + .5, 1.36, C.z + tz - .5); q.add(lamp);
+    for (let i = 0; i < 4; i++) putIn(q, new THREE.BoxGeometry(.5, .08, .2), m.wood, tx - .2 + (i % 2) * .4, .05 + i * .02, tz + .9 + i * .12, 10, i * .3);
+  }
+  { // the kite perch: a tall pole with crossbars, where the kites that were let go come to rest, white and teal
+    const q = grp('perch'), px = 6.4, pz = -5.2, bird = c.surfMat(c.envU(), [.6, .95, .9]);
+    putIn(q, new THREE.CylinderGeometry(.07, .09, 3.2, 8), m.wood, px, 1.6, pz, 10);
+    for (const [y, w] of [[2.4, 1.6], [3, 1.1]]) putIn(q, new THREE.BoxGeometry(w, .07, .07), m.wood, px, y, pz, 10);
+    for (const [dx, y, ry] of [[-.6, 2.52, .4], [.5, 2.52, -.3], [-.3, 3.12, 2.8]]) {
+      const b = new THREE.Group(); b.position.set(C.x + px + dx, y, C.z + pz); b.rotation.y = ry; q.add(b);
+      const body = new THREE.Mesh(c.attrs(new THREE.SphereGeometry(.12, 10, 8), 2), bird); body.scale.set(.8, 1, 1.6); b.add(body);
+      const head = new THREE.Mesh(c.attrs(new THREE.SphereGeometry(.07, 8, 6), 2), bird); head.position.set(0, .1, .16); b.add(head);
+      for (const s of [-1, 1]) { const w = new THREE.Mesh(c.attrs(new THREE.BoxGeometry(.04, .14, .34), 2), bird); w.position.set(s * .1, .02, -.04); w.rotation.z = s * .25; b.add(w); }
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 4), c.basic(0xffc070, 1)); eye.position.set(.04, .13, .21); b.add(eye);
+    }
   }
   { // the practice dummy: a straw body in an old porcelain glaze, on a post
     const q = grp('dummy'), d = new THREE.Group(); d.position.set(C.x - .6, 0, C.z + 5); q.add(d); proj.dummyG = d;
