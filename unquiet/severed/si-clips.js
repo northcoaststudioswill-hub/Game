@@ -1,0 +1,155 @@
+// Severed Identity: authored action clips.
+// Each key is [time, pose, easing]. A pose adds rotations (radians) to named bones on top of locomotion,
+// plus `py` (pelvis drop, metres at 1.75 m) and `f` (root lunge forward, metres).
+// Bone directions in this rig: uarm x<0 raises the arm forward, uarmL z>0 / uarmR z<0 lifts it out to the side,
+// farm x<0 bends the elbow, spine/chest x>0 bends forward, chest y>0 turns the chest to the character's left,
+// head x>0 looks down, thigh x<0 swings the leg forward, shin x>0 bends the knee.
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const EASE = {
+  io: u => u * u * (3 - 2 * u),           // settle in and out
+  out: u => 1 - (1 - u) ** 3,             // explosive: most of the motion happens at once (contact)
+  in: u => u * u * u,                     // gathering: slow start, sudden end (anticipation)
+  lin: u => u
+};
+
+export const CLIPS = {
+  // Ode's three-strike combo with the Rattle: forehand, backhand, overhead slam.
+  slash1: {
+    dur: .4, hit: .13, keys: [
+      [0, {}],
+      [.08, { chest: [0, -.6, 0], spine2: [0, -.25, 0], uarmR: [.5, 0, -.95], farmR: [-1.1, 0, 0], uarmL: [-.4, 0, .25], farmL: [-.8, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], head: [0, .35, 0], py: -.03 }, 'in'],
+      [.14, { chest: [0, .55, 0], spine2: [0, .25, 0], spine1: [.15, 0, 0], uarmR: [-1.35, 0, -.35], farmR: [-.15, 0, 0], uarmL: [.25, 0, .4], thighL: [-.4, 0, 0], shinL: [.4, 0, 0], thighR: [.2, 0, 0], head: [0, -.2, 0], py: -.06, f: .22 }, 'out'],
+      [.26, { chest: [0, .8, 0], spine2: [0, .3, 0], spine1: [.12, 0, 0], uarmR: [-1.0, 0, .45], farmR: [-.55, 0, 0], uarmL: [.35, 0, .45], thighL: [-.35, 0, 0], shinL: [.35, 0, 0], thighR: [.15, 0, 0], head: [0, -.3, 0], py: -.05, f: .26 }, 'io'],
+      [.4, {}, 'io']
+    ]
+  },
+  slash2: {
+    dur: .4, hit: .13, keys: [
+      [0, { chest: [0, .5, 0], uarmR: [-.9, 0, .5], farmR: [-.6, 0, 0] }],
+      [.07, { chest: [0, .7, 0], spine2: [0, .25, 0], uarmR: [-.7, 0, .85], farmR: [-1.5, 0, 0], uarmL: [.2, 0, .3], thighR: [-.2, 0, 0], shinR: [.25, 0, 0], head: [0, -.3, 0], py: -.03 }, 'in'],
+      [.13, { chest: [0, -.5, 0], spine2: [0, -.2, 0], spine1: [.12, 0, 0], uarmR: [-1.35, 0, -.8], farmR: [-.15, 0, 0], uarmL: [.4, 0, .5], thighR: [-.4, 0, 0], shinR: [.4, 0, 0], thighL: [.2, 0, 0], head: [0, .2, 0], py: -.06, f: .22 }, 'out'],
+      [.26, { chest: [0, -.75, 0], spine2: [0, -.25, 0], spine1: [.1, 0, 0], uarmR: [-.7, 0, -1.25], farmR: [-.35, 0, 0], uarmL: [.35, 0, .5], thighR: [-.3, 0, 0], shinR: [.3, 0, 0], head: [0, .3, 0], py: -.05, f: .26 }, 'io'],
+      [.4, {}, 'io']
+    ]
+  },
+  slam: {
+    dur: .62, hit: .3, keys: [
+      [0, {}],
+      [.18, { spine1: [-.28, 0, 0], chest: [-.22, 0, 0], uarmR: [-2.75, 0, .15], uarmL: [-2.75, 0, -.15], farmR: [-.7, 0, 0], farmL: [-.7, 0, 0], head: [-.35, 0, 0], footL: [-.3, 0, 0], footR: [-.3, 0, 0], py: .05 }, 'in'],
+      [.3, { spine1: [.6, 0, 0], spine2: [.2, 0, 0], chest: [.22, 0, 0], uarmR: [-.95, 0, .2], uarmL: [-.95, 0, -.2], farmR: [-.1, 0, 0], farmL: [-.1, 0, 0], thighL: [-.6, 0, 0], shinL: [.75, 0, 0], thighR: [.3, 0, 0], shinR: [.6, 0, 0], head: [.15, 0, 0], py: -.2, f: .35 }, 'out'],
+      [.46, { spine1: [.55, 0, 0], spine2: [.18, 0, 0], chest: [.2, 0, 0], uarmR: [-.8, 0, .2], uarmL: [-.8, 0, -.2], farmR: [-.15, 0, 0], farmL: [-.15, 0, 0], thighL: [-.55, 0, 0], shinL: [.7, 0, 0], thighR: [.3, 0, 0], shinR: [.55, 0, 0], head: [.1, 0, 0], py: -.18, f: .35 }, 'lin'],
+      [.62, {}, 'io']
+    ]
+  },
+  // coming out of a dash: the body catches its own weight
+  brake: {
+    dur: .26, keys: [
+      [0, { spine1: [.35, 0, 0], thighL: [-.5, 0, 0], shinL: [.7, 0, 0], thighR: [.3, 0, 0], shinR: [.5, 0, 0], uarmL: [-.2, 0, .5], uarmR: [-.2, 0, -.5], py: -.1 }],
+      [.08, { spine1: [.2, 0, 0], thighL: [-.35, 0, 0], shinL: [.6, 0, 0], thighR: [.2, 0, 0], shinR: [.55, 0, 0], uarmL: [-.15, 0, .35], uarmR: [-.15, 0, -.35], py: -.12 }, 'out'],
+      [.26, {}, 'io']
+    ]
+  },
+  // being hit: the head snaps back, the arms come up late
+  hurt: {
+    dur: .34, keys: [
+      [0, {}],
+      [.05, { spine1: [-.25, 0, .08], chest: [-.25, 0, 0], head: [-.45, .2, .15], uarmL: [-.5, 0, .45], uarmR: [-.5, 0, -.45], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0], py: -.04, f: -.12 }, 'out'],
+      [.34, {}, 'io']
+    ]
+  },
+  // the Stilled raise one arm, too slowly and too evenly, then bring it down
+  chop: {
+    dur: .78, hit: .5, keys: [
+      [0, {}],
+      [.42, { uarmR: [-2.5, 0, .1], farmR: [-.35, 0, 0], chest: [-.12, -.3, 0], spine1: [-.08, 0, 0], head: [-.2, 0, 0] }, 'lin'],
+      [.5, { uarmR: [-.55, 0, .25], farmR: [-.05, 0, 0], chest: [.2, .25, 0], spine1: [.3, 0, 0], head: [.25, 0, 0], py: -.06, f: .18 }, 'out'],
+      [.78, {}, 'io']
+    ]
+  },
+  // Bellwardens gather both arms overhead like a bell rope, then drop their whole weight
+  bellslam: {
+    dur: 1.2, hit: .9, keys: [
+      [0, {}],
+      [.75, { uarmR: [-2.9, 0, .2], uarmL: [-2.9, 0, -.2], farmR: [-.3, 0, 0], farmL: [-.3, 0, 0], spine1: [-.25, 0, 0], chest: [-.2, 0, 0], head: [-.3, 0, 0], py: .06 }, 'in'],
+      [.9, { uarmR: [-.7, 0, .15], uarmL: [-.7, 0, -.15], spine1: [.65, 0, 0], spine2: [.2, 0, 0], thighL: [-.5, 0, 0], shinL: [.8, 0, 0], thighR: [.25, 0, 0], shinR: [.7, 0, 0], head: [.3, 0, 0], py: -.25, f: .3 }, 'out'],
+      [1.2, {}, 'io']
+    ]
+  },
+  // Cantor: arms open wide and the head tips back to sing the ring outward
+  cast: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.6, { uarmL: [-.7, 0, 1.25], uarmR: [-.7, 0, -1.25], farmL: [-.25, 0, 0], farmR: [-.25, 0, 0], chest: [-.18, 0, 0], head: [-.45, 0, 0], jaw: [.35, 0, 0], py: .04 }, 'io'],
+      [.7, { uarmL: [-.5, 0, 1.45], uarmR: [-.5, 0, -1.45], farmL: [0, 0, 0], farmR: [0, 0, 0], chest: [-.25, 0, 0], head: [-.55, 0, 0], jaw: [.45, 0, 0], py: .06 }, 'out'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Cantor: one arm points, the palm turns out, the volley leaves it
+  point: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.18, { uarmR: [-1.55, 0, -.1], farmR: [-.05, 0, 0], handR: [-.6, 0, 0], chest: [0, -.25, 0], head: [.05, -.1, 0] }, 'io'],
+      [.24, { uarmR: [-1.6, 0, -.1], farmR: [0, 0, 0], handR: [-.9, 0, 0], chest: [-.06, -.3, 0], f: -.05 }, 'out'],
+      [.5, {}, 'io']
+    ]
+  },
+  // falling quiet: knees go, then the spine, then the head
+  die: {
+    dur: 1.0, hold: true, keys: [
+      [0, {}],
+      [.18, { head: [-.5, .3, .2], spine1: [-.2, 0, .1], chest: [-.2, 0, 0], uarmL: [-.4, 0, .5], uarmR: [-.4, 0, -.5], farmL: [-.6, 0, 0], farmR: [-.6, 0, 0] }, 'out'],
+      [.5, { thighL: [-.7, 0, 0], thighR: [-.6, 0, 0], shinL: [1.5, 0, 0], shinR: [1.45, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.2, 0, .1], chest: [.15, 0, 0], head: [.3, .2, .2], uarmL: [.1, 0, .1], uarmR: [.1, 0, -.1], farmL: [-.3, 0, 0], farmR: [-.3, 0, 0], py: -.42 }, 'in'],
+      [1.0, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.55, 0, 0], footR: [.55, 0, 0], spine1: [.75, 0, .15], spine2: [.3, 0, 0], chest: [.3, 0, 0], head: [.6, .3, .3], uarmL: [.3, 0, .0], uarmR: [.3, 0, 0], farmL: [-.2, 0, 0], farmR: [-.2, 0, 0], py: -.5 }, 'io']
+    ]
+  },
+  // rising out of the floor when summoned: the reverse, stiffer
+  rise: {
+    dur: .9, keys: [
+      [0, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], spine1: [.8, 0, 0], head: [.7, 0, 0], uarmL: [.3, 0, 0], uarmR: [.3, 0, 0], py: -.5 }],
+      [.55, { spine1: [.3, 0, 0], head: [.5, 0, 0], thighL: [-.2, 0, 0], thighR: [-.2, 0, 0], shinL: [.4, 0, 0], shinR: [.4, 0, 0], py: -.12 }, 'io'],
+      [.75, { head: [-.25, 0, 0], chest: [-.1, 0, 0] }, 'out'],
+      [.9, {}, 'io']
+    ]
+  },
+  // an idle habit of Ode's: checking the wire on the left wrist
+  checkWrap: {
+    dur: 2.6, keys: [
+      [0, {}],
+      [.5, { uarmL: [-.9, 0, -.05], farmL: [-1.75, 0, 0], handL: [.2, 0, 0], uarmR: [-.55, 0, .3], farmR: [-1.3, 0, 0], head: [.45, .25, 0], chest: [.05, .1, 0] }, 'io'],
+      [1.3, { uarmL: [-.95, 0, -.05], farmL: [-1.8, 0, 0], handL: [-.2, .3, 0], uarmR: [-.6, 0, .32], farmR: [-1.35, 0, 0], head: [.5, .3, 0], chest: [.05, .12, 0] }, 'io'],
+      [1.9, { uarmL: [-.9, 0, -.05], farmL: [-1.7, 0, 0], handL: [.25, 0, 0], uarmR: [-.5, 0, .25], farmR: [-1.2, 0, 0], head: [.4, .2, 0], chest: [.05, .1, 0] }, 'io'],
+      [2.6, {}, 'io']
+    ]
+  },
+  // Calder at the fire: a slow look over the shoulder, lamp lifted
+  lookOut: {
+    dur: 3.2, keys: [
+      [0, {}],
+      [1.0, { uarmR: [-.5, 0, 0], farmR: [-.2, 0, 0], chest: [0, -.35, 0], head: [-.1, -.6, 0], spine1: [-.05, 0, 0] }, 'io'],
+      [2.2, { uarmR: [-.55, 0, 0], farmR: [-.2, 0, 0], chest: [0, -.4, 0], head: [-.12, -.7, 0] }, 'io'],
+      [3.2, {}, 'io']
+    ]
+  }
+};
+
+// collect each clip's bone list once
+for (const c of Object.values(CLIPS)) {
+  const s = new Set(); for (const k of c.keys) for (const n in k[1]) if (n !== 'py' && n !== 'f') s.add(n); c.bones = [...s];
+}
+
+const ZERO = [0, 0, 0];
+// Sample a clip at time t into `out` ({ bone: [x,y,z], py, f }).
+export function sampleClip(c, t, out) {
+  const K = c.keys; t = clamp(t, 0, c.dur);
+  let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++;
+  const a = K[i], b = K[Math.min(i + 1, K.length - 1)], span = b[0] - a[0];
+  const u = span > 0 ? EASE[b[2] || 'io'](clamp((t - a[0]) / span, 0, 1)) : 1;
+  for (const n of c.bones) {
+    const p = a[1][n] || ZERO, q = b[1][n] || ZERO, o = out[n] || (out[n] = [0, 0, 0]);
+    o[0] = p[0] + (q[0] - p[0]) * u; o[1] = p[1] + (q[1] - p[1]) * u; o[2] = p[2] + (q[2] - p[2]) * u;
+  }
+  out.py = (a[1].py || 0) + ((b[1].py || 0) - (a[1].py || 0)) * u;
+  out.f = (a[1].f || 0) + ((b[1].f || 0) - (a[1].f || 0)) * u;
+  return out;
+}

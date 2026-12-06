@@ -40,7 +40,7 @@ const RUST = [.36, .17, .08], INDIGO = [.11, .08, .24], BONE = [.74, .72, .67];
 
 export const CAST = [
   {
-    name: 'Wren', H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
+    name: 'Ode', H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
     face: { w: .96, jw: .96, ck: 1.08, br: .97, ns: 1.02, jl: 1.02, mw: .96, stubble: .12 }, hair: { style: 'messy', col: [.16, .1, .07] },
     control: 0,
     pieces: c => [trousers(c, [.1, .1, .11]), shirt(c, [.2, .19, .17]),
@@ -50,7 +50,7 @@ export const CAST = [
         (x, y, z) => band(y, .62 * c.H, .009 * c.H) * (z > 0 && x < 0 ? 1 : 0))
     }), cowl(c, [.08, .2, .2])],
     pers: { cad: 1.95, stride: .56, arm: 1, head: 1, slouch: .07, asym: .16, breath: .3, armRest: .6, elbow: .28, turn: 10, walk: 2.7, tilt: .05, restless: 1 },
-    echo: { base: 0, cols: [[.1, .6, .55], [.75, .45, .12]], add: true }
+    echo: { base: 0, cols: [[.1, .6, .55], [.75, .45, .12]], add: true }, prop: 'rattle', fidget: 'checkWrap'
   },
   {
     name: 'Calder', H: 1.82, sw: 1.08, hw: 1.02, mass: 1.1, skin: [.42, .29, .22], iris: [.1, .08, .06], boots: [.09, .07, .05], tintFace: .85,
@@ -60,7 +60,7 @@ export const CAST = [
     hoodUp(c, [.06, .17, .18]),
     { t: .012, col: [.5, .28, .13], kind: 1, extra: [c.headEl(.0)], noBody: true, reg: (x, y, z) => Math.max(c.hc.y - .135 * c.hs - y, y - (c.hc.y - .012 * c.hs)), fold: (x, y, z) => wr(x, y, z, .003) + .026 }],
     pers: { cad: 1.5, stride: .5, arm: .7, head: .45, slouch: 0, asym: .05, breath: .2, armRest: .6, elbow: .2, turn: 6, walk: 2.4, tilt: 0, restless: .3, hold: 1 },
-    echo: { base: 0, cols: [[.1, .5, .45], [.08, .3, .3]], add: true, stable: .4 }
+    echo: { base: 0, cols: [[.1, .5, .45], [.08, .3, .3]], add: true, stable: .4 }, fidget: 'lookOut'
   },
   {
     name: 'Hollis', H: 2.0, sw: .92, hw: .95, mass: .9, arm: 1.06, skin: [.82, .8, .76], tintFace: .9, boots: [.03, .03, .03],

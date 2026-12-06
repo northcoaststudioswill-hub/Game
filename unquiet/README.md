@@ -13,7 +13,7 @@ Everything lives in `severed/`: `play.html` is the game, `index.html` is the cha
 - **Bellwardens** are the Cantors' giant enforcers, and **Lantern Moths** are pale creatures drawn to light that spit violet hush.
 - **The Static** are rebels who keep noise alive out on **the Saltreach**, a salt-flat desert beyond the walls. Their colour is signal teal, and they wear wraps of coloured wire.
 - **Calder** leads the Static and carries a teal signal lamp.
-- **Wren** keeps waking up inside Halcyon and keeps trying to get out.
+- **Ode** keeps waking up inside Halcyon and keeps trying to get out.
 
 The Stillness is the Control layer: porcelain spreading from the hands, the inner threads showing at the joints, the body *stilled* into someone else's pose. Each character's Echo is the part of them that refuses to go quiet.
 

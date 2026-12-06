@@ -39,7 +39,7 @@ const keys = {}; let jx = 0, jy = 0, joy = null, seizeHold = 0;
     const bt = document.createElement('button'); bt.textContent = CAST[i].name; bt.onclick = () => pick(i); $('cast').appendChild(bt);
   }
   pick(0); $('load').remove();
-  window.__si = { actors, pick, G, setPortrait: v => { portrait = v; }, setZoom: v => { zoomT = v; }, ready: true };
+  window.__si = { play: (n, o) => actors[sel].play(n, o), actors, pick, G, setPortrait: v => { portrait = v; }, setZoom: v => { zoomT = v; }, ready: true };
   requestAnimationFrame(frame);
 })().catch(e => { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); });
 
@@ -54,10 +54,10 @@ $('sGrain').oninput = e => G.uGrain.value = +e.target.value; $('tog').onclick = 
 $('cam').onclick = () => { portrait = !portrait; $('cam').classList.toggle('on', portrait); };
 $('spin').onclick = () => { spin = !spin; $('spin').classList.toggle('on', spin); };
 const hold = (el, dn, up) => { el.addEventListener('pointerdown', e => { e.preventDefault(); dn(); }); if (up) for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, up); };
-hold($('bDash'), () => actors[sel].dash()); hold($('bHit'), () => actors[sel].strike()); hold($('bSeize'), () => seizeHold = 1, () => seizeHold = 0);
+hold($('bDash'), () => actors[sel].dash()); let combo = 0; hold($('bHit'), () => actors[sel].strike(combo++)); hold($('bSeize'), () => seizeHold = 1, () => seizeHold = 0);
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (keys[k]) return; keys[k] = 1; if (!actors.length) return;
-  if (k === ' ') { actors[sel].dash(); e.preventDefault(); } if (k === 'j') actors[sel].strike(); if (k === 'p') $('cam').click();
+  if (k === ' ') { actors[sel].dash(); e.preventDefault(); } if (k === 'j') actors[sel].strike(combo++); if (k === 'p') $('cam').click();
   if (k >= '1' && k <= '6' && actors[+k - 1]) pick(+k - 1);
 });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);

@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import { makeRig, BN, ARM_A, clamp } from './si-build.js';
 import { surfMat, echoMat, shadowMat, G } from './si-mat.js';
+import { CLIPS, sampleClip } from './si-clips.js';
 
 const fr = x => x - Math.floor(x), h1 = x => fr(Math.sin(x * 91.7) * 43758.5);
 const nz = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) + (h1(i + 1) - h1(i)) * u; };
@@ -23,6 +24,19 @@ function dress(built, rig, group, mats, flame) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.026, .017, .5, 7), mats.prop || mats.hand); st.position.set(-.03, -.03, .07); st.rotation.x = 1.1; st.rotation.z = -ARM_A; st.frustumCulled = false;
     rig.by.handR.add(st); out.prop = st;
   }
+  if (def.prop === 'rattle') {
+    // Ode's Rattle: a length of pipe wound with signal wire, a bell of tin cans at the end
+    const g = new THREE.Group(), m = mats.prop || mats.hand;
+    const add = (geo, y, sx = 1) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.scale.setScalar(sx); o.frustumCulled = false; g.add(o); return o; };
+    add(new THREE.CylinderGeometry(.022, .026, .82, 7), .3);
+    for (let i = 0; i < 5; i++) add(new THREE.TorusGeometry(.03, .009, 4, 8), .02 + i * .045).rotation.x = Math.PI / 2;
+    add(new THREE.CylinderGeometry(.055, .045, .12, 8), .66); add(new THREE.CylinderGeometry(.045, .055, .1, 8), .76);
+    const tip = new THREE.Object3D(); tip.position.y = .8; g.add(tip); const mid = new THREE.Object3D(); mid.position.y = .38; g.add(mid);
+    g.position.set(-.01, -.07, .03); g.rotation.set(1.35, 0, -ARM_A); rig.by.handR.add(g); out.prop = g; out.tip = tip; out.mid = mid;
+    g.traverse(o => { if (o.geometry && !o.geometry.attributes.aCol) {
+      const n = o.geometry.attributes.position.count; o.geometry.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4));
+      o.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(n * 4).map((v, i) => i % 4 === 1 ? 5 : i % 4 === 2 ? 9 : 0), 4)); } });
+  }
   group.add(rig.root); return out;
 }
 
@@ -32,8 +46,8 @@ export class Actor {
     this.U = { uControl: { value: d.control || 0 }, uSeize: { value: 0 }, uDesat: { value: 0 } };
     this.group = new THREE.Group(); scene.add(this.group); this.rig = makeRig(built.K.J);
     const dark = d.tintFace || 1, sm = surfMat(this.U), hm = surfMat(this.U, [dark, dark, dark]);
-    this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, [.22, .15, .09]) });
-    if (this.mesh.prop) { // flame
+    this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, d.prop === 'rattle' ? [.34, .3, .26] : [.22, .15, .09]) });
+    if (this.mesh.prop && d.prop === 'lamp') { // flame
       const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(...(d.lampCol || [1, .7, .2])), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       f.position.y = .31; this.mesh.prop.add(f); this.flame = f;
       const pg = new Float32Array(f.geometry.attributes.position.count * 4).fill(1); this.mesh.prop.geometry.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).fill(1), 4));
@@ -45,7 +59,7 @@ export class Actor {
     this.echo = [];
     for (let i = 0; i < 2; i++) {
       const g = new THREE.Group(); scene.add(g); const rig = makeRig(built.K.J), mat = echoMat(d.echo.cols[i], d.echo.add);
-      const mesh = dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: mat }, false);
+      const mesh = dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: mat, prop: mat }, false);
       const e = { g, rig, mat, mesh, delay: i ? .34 : .16, off: new THREE.Vector3(), frozen: 0, snap: null, seed: 10 + i * 7.3 + d.H * 3 };
       Object.values(mesh).forEach(m => m.renderOrder = d.echo.add ? 3 : -1);
       if (i === 0) { e.shMat = shadowMat(d.cantor ? [.07, .02, .12, .5] : [.02, .03, .08, .38], 1.5); e.sh = this.clones(rig, g, e.shMat, 2); }
@@ -54,6 +68,8 @@ export class Actor {
     this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.phase = Math.random() * 6; this.amp = 0; this.lean = 0; this.snapT = 0;
     this.seed = d.H * 13.7; this.control = d.pers.k || 0; this.seize = 0; this.echoAmt = 0; this.burst = 0; this.dashT = 0; this.atkT = -1; this.sz = new Float32Array(8); this.szT = new Float32Array(8); this.szC = 0;
     this.fab = {}; for (const n of ['hemF', 'hemB', 'hemL', 'hemR', 'hood', 'cowl', 'scarf1', 'scarf2', 'hair']) this.fab[n] = { x: 0, z: 0, vx: 0, vz: 0 };
+    this.slots = []; this.co = {}; this.dashW = 0; this.accL = 0; this.pvf = 0; this.idleT = 0; this.wasDash = false; this.stepS = 0;
+    if (this.mesh.tip) this.trail = new Trail(scene, d.echo.cols[0]);
     this.hist = []; this.hi = 0; this.layers = { self: true, identity: true, control: true, echo: true };
   }
   clones(rig, group, mat, order) {
@@ -64,7 +80,16 @@ export class Actor {
     return out;
   }
   dash() { if (this.dashT > 0) return; this.dashT = .2; this.burst = Math.max(this.burst, .6); this.freeze = [.0, .07]; }
-  strike() { if (this.atkT >= 0 && this.atkT < .4) return; this.atkT = 0; this.hit = false; }
+  // play an authored clip on top of everything the body is already doing.
+  // o.react layers it over the current action instead of replacing it; o.speed scales time; o.onHit fires at the clip's contact frame.
+  play(name, o = {}) {
+    const c = CLIPS[name]; if (!c) return null;
+    if (!o.react) for (const sl of this.slots) if (!sl.react && !sl.out) sl.out = .07;
+    const sl = { c, name, t: 0, sp: o.speed || 1, onHit: o.onHit, hitDone: false, react: !!o.react, f0: 0, w: o.snap ? 1 : 0, trail: !!o.trail, out: 0 };
+    this.slots.push(sl); this.idleT = 0; return sl;
+  }
+  busy() { return this.slots.some(s => !s.react && !s.out); }
+  strike(n = 0) { return this.play(['slash1', 'slash2', 'slam'][n % 3], { onHit: () => { this.burst = 1; this.onHit && this.onHit(); }, trail: true }); }
 
   update(dt, t) {
     const c = this, P = c.P, b = c.rig.by, k = clamp(c.control, 0, 1), s = clamp(c.seize, 0, 1), H = c.def.H;
@@ -114,13 +139,38 @@ export class Actor {
     b.eyeL.rotation.y = b.eyeR.rotation.y = look * .3 + (nz(t * 1.7 + c.seed) - .5) * .5 * free; b.eyeL.rotation.x = b.eyeR.rotation.x = -nod * .5 + .05;
     const worry = (nz(t * .25 + c.seed * 9) - .3) * P.restless * free + s; b.browL.position.y += worry * .004; b.browR.position.y += worry * .003; b.browL.rotation.z = -worry * .12; b.browR.rotation.z = worry * .12;
     b.jaw.rotation.x = Math.max(0, br) * .03 + s * .22;
-    // strike: a committed swing through the right arm
-    if (c.atkT >= 0) {
-      c.atkT += dt; const u = c.atkT / .32, w = u < .3 ? -u / .3 * .9 : u < .55 ? -.9 + (u - .3) / .25 * 2.9 : 2 * (1 - (u - .55) / .45);
-      if (u < 1) { b.uarmR.rotation.x = -w * .95; b.uarmR.rotation.z = rest * .3; b.farmR.rotation.x = -.5 - Math.max(0, -w) * .9; b.chest.rotation.y += -w * .32; b.spine1.rotation.x += Math.max(0, w) * .1; }
-      if (u > .5 && !c.hit) { c.hit = true; c.burst = 1; c.onHit && c.onHit(); }
-      if (u > 1.4) c.atkT = -1;
+    // dash: body thrown forward, arms trailing, one knee tucked
+    c.dashW += ((c.dashT > 0 ? 1 : 0) - c.dashW) * Math.min(1, dt * (c.dashT > 0 ? 30 : 10));
+    if (c.dashW > .01) {
+      const w = c.dashW; b.spine2.rotation.x += .15 * w; b.uarmL.rotation.x += .9 * w; b.uarmR.rotation.x += .9 * w; b.uarmL.rotation.z -= .25 * w; b.uarmR.rotation.z += .25 * w;
+      b.farmL.rotation.x -= .5 * w; b.farmR.rotation.x -= .5 * w; b.thighL.rotation.x = b.thighL.rotation.x * (1 - w) - .85 * w; b.shinL.rotation.x = b.shinL.rotation.x * (1 - w) + 1.3 * w;
+      b.thighR.rotation.x = b.thighR.rotation.x * (1 - w) + .45 * w; b.shinR.rotation.x = b.shinR.rotation.x * (1 - w) + .35 * w; b.footR.rotation.x += .4 * w; b.pelvis.position.y += .05 * w * H / 1.75;
     }
+    if (c.wasDash && c.dashT <= 0) { c.play('brake', { react: true, snap: true }); c.onStep && c.onStep(c.x, c.z, 2); }
+    c.wasDash = c.dashT > 0;
+    // momentum: starting leans into the step, stopping rocks back onto the heels
+    const vfw = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw), acc = (vfw - c.pvf) / Math.max(dt, .001); c.pvf = vfw;
+    c.accL += (clamp(acc * .012, -.35, .35) * (1 - k * .6) * (c.dashT > 0 ? 0 : 1) - c.accL) * Math.min(1, dt * 8);
+    b.spine1.rotation.x += c.accL * .6; b.chest.rotation.x += c.accL * .3; b.head.rotation.x -= c.accL * .4;
+    // footfalls
+    const sg = sw > 0 ? 1 : -1; if (sg !== c.stepS && A > .6 && sp > .8) { c.stepS = sg; c.onStep && c.onStep(c.x + Math.cos(c.yaw) * .12 * sg, c.z - Math.sin(c.yaw) * .12 * sg, sp); }
+    // idle habits
+    if (!moving && !c.slots.length && s < .05 && c.def.fidget && c.dashT <= 0) { c.idleT += dt; if (c.idleT > 7 + (c.seed % 5)) { c.play(c.def.fidget); c.idleT = -6 * Math.random(); } } else if (moving) c.idleT = 0;
+    // authored clips, layered additively
+    let trailOn = 0;
+    for (const sl of c.slots) {
+      sl.t += dt * sl.sp; const cl = sl.c;
+      sl.w = sl.out ? Math.max(0, sl.w - dt / sl.out * (sl.w > 0 ? 1 : 0) * 1) : Math.min(1, sl.w + dt / .05);
+      if (!cl.hold && sl.t > cl.dur) sl.done = true; if (sl.out && sl.w <= 0) sl.done = true;
+      const o = sampleClip(cl, sl.t, c.co), w = sl.w;
+      for (const n of cl.bones) { const r = b[n].rotation, q = o[n]; r.x += q[0] * w; r.y += q[1] * w; r.z += q[2] * w; }
+      b.pelvis.position.y += o.py * w * H / 1.75;
+      const df = (o.f - sl.f0) * w * H / 1.75; sl.f0 = o.f; c.x += Math.sin(c.yaw) * df; c.z += Math.cos(c.yaw) * df;
+      if (cl.hit != null && !sl.hitDone && sl.t >= cl.hit) { sl.hitDone = true; sl.onHit && sl.onHit(); }
+      if (sl.trail && cl.hit != null && sl.t > cl.hit - .07 && sl.t < cl.hit + .1) trailOn = 1;
+    }
+    c.slots = c.slots.filter(sl => !sl.done);
+    if (c.trail) c.trail.on = trailOn || c.dashT > 0 ? 1 : 0;
     // stilling (seize): the body is arranged from somewhere else, one decision at a time
     if (s > 0) {
       c.szC -= dt; if (c.szC <= 0) { c.szC = .18 + Math.random() * .55; for (let i = 0; i < 8; i++) if (Math.random() < .5) c.szT[i] = Math.random() * 2 - 1; }
@@ -150,6 +200,7 @@ export class Actor {
     f = F('scarf1', 40, 4, .06, .7); b.scarf1.rotation.x = f.x + sw * str * .2; b.scarf1.rotation.z = f.z; f = F('scarf2', 25, 3, .1, 1); b.scarf2.rotation.x = f.x; b.scarf2.rotation.z = f.z + cw * str * .2;
     f = F('hair', 45, 5, .05, .5); b.hair.rotation.x = Math.max(-.05, f.x - b.head.rotation.x * .5); b.hair.rotation.z = f.z - b.head.rotation.z * .5;
     c.group.position.set(c.x, -(c.sink || 0), c.z); c.group.rotation.y = c.yaw;
+    if (c.trail) { c.group.updateMatrixWorld(true); c.trail.push(c.mesh.tip, c.mesh.mid, dt, c.layers.self && c.group.visible); }
 
     // record this pose, then drive the Echo from the past
     let h = c.hist[c.hi]; if (!h) h = c.hist[c.hi] = { q: new Float32Array(BN.length * 3), p: new Float32Array(3), x: 0, z: 0, yaw: 0 };
@@ -183,4 +234,34 @@ export class Actor {
     const L = c.layers; c.mesh.body.visible = c.mesh.head.visible = c.mesh.hand0.visible = c.mesh.hand1.visible = L.self; c.mesh.garment.visible = L.identity; c.mesh.wires.visible = L.control;
     c.U.uControl.value = L.control ? clamp((c.def.control || 0) + (c.control - (c.P.k || 0)) * .5 + s * .35, 0, 1.2) : -1;
   }
+}
+
+// The Rattle's streak: a ribbon between the pipe's tip and its middle, a few frames long, fading from the newest edge
+const TN = 12;
+class Trail {
+  constructor(scene, col) {
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * 2 * 3), a = new Float32Array(TN * 2), idx = [];
+    for (let i = 0; i < TN - 1; i++) { const p = i * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 1)); g.setIndex(idx);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(...col).multiplyScalar(1.6) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: 'attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA, 1.); }'
+    });
+    this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m);
+    this.g = g; this.pts = []; this.on = 0; this.k = 0; this.v = new THREE.Vector3();
+  }
+  push(tip, mid, dt, vis) {
+    this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * (this.on ? 40 : 9));
+    const a = tip.getWorldPosition(new THREE.Vector3()), b = mid.getWorldPosition(new THREE.Vector3());
+    this.pts.unshift([a, b]); if (this.pts.length > TN) this.pts.length = TN;
+    const P = this.g.attributes.position.array, A = this.g.attributes.aA.array;
+    for (let i = 0; i < TN; i++) {
+      const q = this.pts[Math.min(i, this.pts.length - 1)];
+      P.set([q[0].x, q[0].y, q[0].z], i * 6); P.set([q[1].x, q[1].y, q[1].z], i * 6 + 3);
+      const f = (1 - i / (TN - 1)) ** 1.6 * this.k; A[i * 2] = f * .9; A[i * 2 + 1] = 0;
+    }
+    this.g.attributes.position.needsUpdate = true; this.g.attributes.aA.needsUpdate = true; this.m.visible = vis && this.k > .02;
+  }
+  dispose(scene) { scene.remove(this.m); }
 }
