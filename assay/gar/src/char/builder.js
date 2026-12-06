@@ -5,6 +5,7 @@ import { mesh as surfaceNets, sampleGrid, bakeAO, smax, smin, ellipsoid, cone } 
 import { layout, buildSkeleton, PARENT } from './skeleton.js';
 import { bodySculpt, headSculpt, handSculpt, shell, trim, M, lerp3, add3, FACE } from './anatomy.js';
 import { faceTextures, eyeShape, faceUV } from './face.js';
+import { Face } from './expression.js';
 import { makeMaterial, wearState, irisTextures } from '../render/materials.js';
 import { buildGear } from './gear.js';
 import { buildHair } from './hair.js';
@@ -278,7 +279,7 @@ function* buildSteps(def, opts = {}) {
   const info = { ms: Math.round(performance.now() - t0), tris: meshes.reduce((s, m) => s + m.geometry.index.count / 3, 0) };
   return {
     def, J, root, bones: sk.bones, skeleton: sk.skeleton, meshes, mat, wear, eyes, gear,
-    sockets: gear.sockets, cape: gear.cape, ram: gear.ram, info,
+    sockets: gear.sockets, cape: gear.cape, ram: gear.ram, info, expr: hp.expr,
   };
 }
 
@@ -323,13 +324,17 @@ export function headParts(def, J, mat, wear, q = 1) {
   const gaze = () => {
     const v = fu.uEyeC.value, c = [eL, eR].map((e, i) => {
       dir.set(0, 0, 1).applyQuaternion(eyes[1 - i].quaternion);
-      const gx = Math.max(-lim, Math.min(lim, dir.x * RG)), gy = Math.max(-lim * 0.6, Math.min(lim * 0.6, dir.y * RG));
+      const go = fu.gazeOff || [0, 0];
+      const gx = Math.max(-lim, Math.min(lim, dir.x * RG + go[0] * lim)), gy = Math.max(-lim * 0.6, Math.min(lim * 0.6, dir.y * RG + go[1] * lim * 0.6));
       return faceUV(e.iris[0] + gx, e.iris[1] + gy);
     });
     v.set(c[0][0], c[0][1], c[1][0], c[1][1]);
   };
   gaze();
-  return { hs, geo: hg, extras, eyes, gaze };
+  // the faces he can make (painted on first use, or ahead of time with warm())
+  const expr = def.expressive ? new Face(def, hs.yl, fu, ft) : null;
+  if (expr) fu.gazeOff = expr.gaze;
+  return { hs, geo: hg, extras, eyes, gaze, expr };
 }
 
 // A bust for the face bench: head, face parts and hair, unskinned, with the head joint at the origin.
@@ -366,7 +371,7 @@ export function buildHead(def, opts = {}) {
     const bm = new THREE.Mesh(bg, [mat.under, mat.skin, mat.boot]); bm.position.set(-O[0], -O[1], -O[2]); bm.castShadow = bm.receiveShadow = true; bm.name = 'bust';
     root.add(bm);
   }
-  return { def, J, root, mat, wear, eyes: hp.eyes, hs: hp.hs, info: { ms: Math.round(performance.now() - t0), tris: hp.geo.index.count / 3 } };
+  return { def, J, root, mat, wear, eyes: hp.eyes, hs: hp.hs, expr: hp.expr, info: { ms: Math.round(performance.now() - t0), tris: hp.geo.index.count / 3 } };
 }
 
 // A thin flat ribbon along points; 'facing' is the direction the ribbon faces, its width runs across.

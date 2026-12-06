@@ -1,0 +1,82 @@
+// Kael's face. The drawn face is painted once per expression and the painted faces are swapped, as a
+// drawn key is swapped in stepped animation: a face changes on a frame, it does not slide.
+//
+// Who he is, from canon, and what that means for a face:
+// - Before the Gilding he was "charming, cocky, brilliant, hungry". The first game's portrait of the valve
+//   tech is a smirk; the portrait of the gilded cadet is a frown. In the Assay he wears the frown.
+// - "He never says he is angry; he describes what he does with it." So the anger is held: brows down and
+//   drawn together, the jaw set, the mouth turned down. It is not a snarl until it is let out.
+// - Among the Accredited he wears their face, level and unreadable: "THEY THINK I AM ONE OF THEM."
+// - The fury is banked ("I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT"): a full reserve widens the eyes
+//   and sets the jaw; it opens only in ELEVEN, where canon asks that "the hero's pain and anger must land".
+// - Grief shows only in the brows and the lids (Dorian; "THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.").
+// - The cocky valve tech surfaces once in a while, never for long: a corner of the mouth and one brow.
+// Which face goes with which moment is ours; the reading of him is canon's.
+import { faceTextures } from './face.js';
+
+export const EXPR = {
+  // the gilded cadet's face in a fight: canon's frown
+  set:    { brow: -0.0012, browIn: -0.005, knit: 0.8, arch: 0.6, lid: 0.82, low: 0.86, smile: -0.6, crease: 0.8, browOut: 0.0012 },
+  // the Accredited face he wears: level, lids a little heavy, nothing given away
+  mask:   { brow: 0.0004, lid: 0.74, smile: -0.1 },
+  // a blow on its way: teeth together, eyes narrowed onto the man
+  strike: { brow: -0.002, browIn: -0.0068, knit: 1.2, arch: 0.4, lid: 0.62, low: 0.7, smile: -0.3, open: 0.005, teeth: 'both', shape: 'rect', wide: 1.25, crease: 1, browOut: 0.0018 },
+  // a heavy blow let go: the breath goes out with it
+  shout:  { brow: -0.0018, browIn: -0.006, knit: 1.1, arch: 0.5, lid: 0.95, low: 0.85, smile: -0.4, open: 0.012, teeth: 'both', shape: 'oval', wide: 0.9, crease: 1, browOut: 0.0016 },
+  // the roar, and the last of the eleven
+  roar:   { brow: -0.0012, browIn: -0.0062, knit: 1.1, arch: 0.4, lid: 1.2, smile: -0.3, open: 0.015, teeth: 'top', shape: 'oval', wide: 0.95, crease: 1, browOut: 0.0018 },
+  // hit: eyes screwed shut on it, the inner brows up, teeth bared
+  hurt:   { brow: -0.0026, browIn: 0.0062, knit: 1.0, arch: 0.5, lid: 0.1, low: 0.5, smile: -0.9, open: 0.004, teeth: 'both', shape: 'rect', wide: 1.2, crease: 1, strain: 1, browOut: -0.001 },
+  // down
+  shut:   { brow: -0.0012, browIn: 0.003, knit: 0.5, lid: 0, smile: -0.3, open: 0.001, strain: 0.6 },
+  // worn down (low health, getting up): the mouth open for breath, the brows giving
+  strain: { brow: -0.0014, browIn: 0.004, knit: 0.6, lid: 0.66, low: 0.85, smile: -0.5, open: 0.0028, shape: 'oval', wide: 0.8, crease: 0.6, strain: 0.8 },
+  // a full reserve, held: the eyes open wide on the man, the jaw set
+  fury:   { brow: -0.0018, browIn: -0.0066, knit: 1.1, arch: 0.4, lid: 1.2, low: 1.04, smile: -0.45, crease: 1, browOut: 0.002 },
+  // ELEVEN: it is let out
+  rage:   { brow: -0.0022, browIn: -0.0075, knit: 1.3, arch: 0.3, lid: 1.22, low: 0.9, smile: -0.4, open: 0.0065, teeth: 'both', shape: 'rect', wide: 1.25, crease: 1, strain: 0.6, browOut: 0.0022 },
+  // Dorian, Seren: the brows and the lids only
+  grief:  { brow: -0.0024, browIn: 0.0072, knit: 0.9, arch: 0.6, lid: 0.55, low: 0.92, smile: -0.6, open: 0.0008, browOut: -0.0018 },
+  // the valve tech under the gilt, for a moment
+  smirk:  { browL: 0.0032, browR: -0.0008, browIn: -0.0008, lid: 0.8, smile: 0.1, asym: 1.4},
+};
+// the faces he blinks from (a blink is the same face with the lids down)
+const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk'];
+// where the eyes go, as a share of their travel (x across, y up)
+const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2] };
+
+export class Face {
+  constructor(def, yl, uniforms, base) {
+    this.def = def; this.yl = yl; this.u = uniforms; this.cache = new Map([['base', base]]);
+    this.shown = 'base'; this.want = 'set'; this.held = 0; this.blinkT = 2 + Math.random() * 3; this.blinking = 0;
+    this.gaze = [0, 0];
+  }
+  textures(name) {
+    let t = this.cache.get(name);
+    if (!t) {
+      const blink = name.endsWith('_b'), x = EXPR[blink ? name.slice(0, -2) : name] || EXPR.set;
+      t = faceTextures(this.def, this.yl, blink ? { ...x, lid: 0, open: x.open, strain: x.strain } : x);
+      this.cache.set(name, t);
+    }
+    return t;
+  }
+  // paint every face ahead of time, a step at a time (each is one canvas pair); `renderer` uploads them
+  *warm(renderer) {
+    for (const n of [...Object.keys(EXPR), ...BLINKS.map(b => b + '_b')]) { const t = this.textures(n); if (renderer) { renderer.initTexture(t.line); renderer.initTexture(t.mask); } yield n; }
+  }
+  show(name) {
+    if (name === this.shown) return;
+    const t = this.textures(name); this.shown = name;
+    this.u.uFaceLine.value = t.line; this.u.uFaceMask.value = t.mask;
+  }
+  // want: the face this moment calls for. A face holds for at least a drawn frame or two before it changes.
+  update(dt, want) {
+    this.held += dt; this.blinkT -= dt;
+    if (want !== this.want && this.held > 0.08) { this.want = want; this.held = 0; }
+    let n = this.want;
+    if (this.blinking > 0) { this.blinking -= dt; if (BLINKS.includes(n)) n += '_b'; }
+    else if (this.blinkT <= 0) { this.blinkT = 2.2 + Math.random() * 3.6; if (BLINKS.includes(n)) { this.blinking = 0.11; n += '_b'; } }
+    this.show(n);
+    const g = GAZE[this.want] || [0, 0]; this.gaze[0] = g[0]; this.gaze[1] = g[1];
+  }
+}

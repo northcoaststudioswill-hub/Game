@@ -148,6 +148,16 @@ You can skip a shot in a cutscene with Enter or a tap.
 - *Not yet his, so not in this game:* the Shaft Drop (late Assay, day 31), the boots and what goes with them (flight, hauling a man up, the slam; day 31), the Count (the Spire), the five-beat chain (the High Docks). The memory that counted eleven blows is gone for the same reason.
 - *Ours, not canon:* the poses and timings of every move, which men are heavy enough to take the headbutt instead of the throw (Vant and the trained blades), how far the plunge and the roar reach in metres, and the guard's walking pace.
 
+**Kael's face, from canon.** His face is drawn, not sculpted, so each expression is a drawn face painted once and swapped on a frame, as a drawn key is swapped in stepped animation; it never slides from one to the next. The reading of him is canon's; which face goes with which moment is ours.
+
+- *The frown.* The first game draws the valve tech with a smirk and the gilded cadet with a frown. In the Assay he is the cadet, so his face in a fight is the frown: brows down and drawn in, lids a little heavy, the mouth turned down.
+- *Held, not shown.* "He never says he is angry; he describes what he does with it." The anger stays in the brows and the jaw. Teeth show only on a blow, a hit, or in ELEVEN.
+- *Banked.* "I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT." A full reserve opens his eyes wide on the man with the jaw set and the mouth shut. In ELEVEN it is let out (teeth, eyes wide, and the roar on the tenth blow), because canon asks that there "the hero's pain and anger must land".
+- *Their face.* Outside a fight, and on "SEREN WOULD NOT HAVE KNOWN ME...", he wears the Accredited's face: level, unreadable ("THEY THINK I AM ONE OF THEM.").
+- *Grief* shows only in the brows and the lids, with the eyes down: on "I WAS NOT BORN ONE OF THEM..." and the lines after the Pairing.
+- *The valve tech* surfaces for a moment, one brow and one corner of the mouth, on the lines with his old humour in them ("HE HITS LIKE A TALLYMAN...", "MARA USED TO SAY...").
+- *Ours:* the face for each move (a cut, a heavy blow, the roar, a hit, down, getting up, low on health), how often he blinks, and where his eyes go. Only Kael has expressions so far; Dorian and Vant keep one face.
+
 **Not for the record.** The ledger also opens the Ford alone (the duel with its full intro, which restarts a little easier if lost twice) and the cadet melee (Teal cadets two and three at a time, replaced as they fall).
 
 What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. The Pairing (line, Dorian, the sealed room, the fifteen, the other door), the camp's board, roll and fire ring, and Oswin, Petra and Corin are canon; Dorian's look, the room's shape and lamps, the lessons, and the camp's rewards are ours. Using the Valley narration as this game's opening is provisional. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.

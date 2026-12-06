@@ -22,21 +22,28 @@ export function eyeShape(f, k, yl = (y) => y) {
   const at = (u, v) => { const X = u * W, Y = v * H; return [cx + k * (X * ct - Y * st), cy + X * st + Y * ct]; };
   const sharp = f.eyeSharp ?? 0.5;           // 0 round and open, 1 narrow and angular
   const up = [[-1, -0.2], [-0.62, 0.95 - sharp * 0.2], [0.15, 1.15 - sharp * 0.12], [1, 0.3 + sharp * 0.12]];
-  const lo = [[1, 0.3 + sharp * 0.12], [0.74, -0.72 + sharp * 0.1], [-0.3, -0.95 + sharp * 0.12], [-1, -0.2]];
+  const ll = f.lowLid ?? 1;                  // below 1 the lower lid rises (a squint)
+  const lo = [[1, 0.3 + sharp * 0.12], [0.74, (-0.72 + sharp * 0.1) * ll], [-0.3, (-0.95 + sharp * 0.12) * ll], [-1, -0.2]];
   const upper = (t) => at(...bez(...up, t)), lower = (t) => at(...bez(...lo, t));
   const irisR = 0.0106 * es * ((f.irisSize ?? 0.55) / 0.55);
   return { W, H, cx, cy, k, at, upper, lower, irisR, iris: at(0.0, 0.13) };
 }
 
-// Paint the line layer and the eye-opening mask for a character.
-export function faceTextures(def, yl = (y) => y) {
-  const f = def.face;
-  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
-  const line = mk(), mask = mk();
-  const g = line.getContext('2d'), m = mask.getContext('2d');
+// Paint the line layer and the eye-opening mask for a character, wearing expression x (see expression.js):
+//   brow (lift), browIn (the inner ends: + worried, - hard), knit (drawn together), browL / browR (one side),
+//   lid (how open, 0 shut), low (the lower lid: below 1 rises), smile (the corners), asym (one corner only),
+//   open (the mouth, in head units), teeth ('top' | 'both'), wide, crease (between the brows), strain (under the eyes)
+export function faceTextures(def, yl = (y) => y, x = {}) {
+  const f = { ...def.face, lidOpen: (def.face.lidOpen ?? 0.7) * Math.max(0.02, x.lid ?? 1), lowLid: x.low ?? 1 };
+  const shut = (x.lid ?? 1) < 0.12;
+  const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  // the opening is a soft shape and is sampled at half the line work's size
+  const line = mk(N), mask = mk(N / 2);
+  const g = line.getContext('2d'), m = mask.getContext('2d'); m.scale(0.5, 0.5);
   const X = (x) => (x - FACE.x0) / FACE.span * N, Y = (y) => (1 - (y - FACE.y0) / FACE.span) * N, px = (v) => v / FACE.span * N;
   const path = (c, pts, close = true) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])))); if (close) c.closePath(); };
   m.fillStyle = '#000'; m.fillRect(0, 0, N, N);
+  const open0 = (def.face.lidOpen ?? 0.7);
   const skin = new THREE.Color(def.skin), ink = new THREE.Color(f.lashCol || '#1d1411');
   const shade = skin.clone().multiply(new THREE.Color(0.62, 0.4, 0.36));        // the skin's own shadow colour, for creases
   const css = (c, a = 1) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
@@ -56,8 +63,18 @@ export function faceTextures(def, yl = (y) => y) {
     const e = eyeShape(f, k, yl), n = 40;
     const U = [], L = [];
     for (let i = 0; i <= n; i++) { U.push(e.upper(i / n)); L.push(e.lower(i / n)); }
+    if (shut) {
+      // shut: the lid comes down to a single heavy line along where the lower lid was, curved down
+      const e0 = eyeShape({ ...def.face, lidOpen: open0 }, k, yl), C = [];
+      for (let i = 0; i <= n; i++) { const u = i / n, p = e0.at(-1 + 2 * u, -0.2 - 0.32 * Math.sin(Math.PI * u)); C.push(p); }
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      path(g, C, false); g.strokeStyle = inkS; g.lineWidth = px(e0.H * 0.2 * (f.lash ?? 1)); g.stroke();
+      const cr2 = []; for (let i = 3; i <= n - 6; i++) { const u = i / n; cr2.push(e0.at(-1 + 2 * u, 0.55 + 0.25 * Math.sin(Math.PI * u))); }
+      path(g, cr2, false); g.strokeStyle = shadeS(0.55); g.lineWidth = px(e0.H * 0.07); g.stroke();
+    }
     // the opening
-    path(m, [...U, ...L]); m.fillStyle = '#fff'; m.fill();
+    if (!shut) { path(m, [...U, ...L]); m.fillStyle = '#fff'; m.fill(); }
+    if (!shut) {
     // the lid's shadow across the top of the eye: this is what seats the eye under the lid
     g.save(); path(g, [...U, ...L]); g.clip();
     const top = Y(e.cy + e.H), gr = g.createLinearGradient(0, top, 0, top + px(e.H * 1.15));
@@ -85,38 +102,64 @@ export function faceTextures(def, yl = (y) => y) {
     const cr = [];
     for (let i = Math.round(n * 0.1); i <= Math.round(n * 0.86); i++) { const t = i / n, q = bez([-1, 0.25], [-0.6, 1.5], [0.2, 1.62], [1.05, 0.78], t); cr.push(e.at(q[0], q[1])); }
     path(g, cr, false); g.strokeStyle = shadeS(0.6); g.lineWidth = px(e.H * 0.07); g.stroke();
+    }
+    // strain: short creases under the eye
+    if (x.strain) for (const v of [-0.95, -1.35]) { const P2 = []; for (let i = 0; i <= 8; i++) { const u = -0.1 + 0.9 * i / 8; P2.push(e.at(u, v - 0.18 * Math.sin(Math.PI * i / 8))); } path(g, P2, false); g.strokeStyle = shadeS(0.45 * x.strain); g.lineWidth = px(e.H * 0.06); g.stroke(); }
     // brow: a brush stroke, heavy at the head, a point at the tail
-    const asym = k > 0 ? (f.browAsym ?? 0) * 0.0005 : 0, lift = (f.brow ?? 0) + asym;
+    const asym = k > 0 ? (f.browAsym ?? 0) * 0.0005 : 0, lift = (f.brow ?? 0) + asym + (x.brow || 0) + (k > 0 ? x.browL || 0 : x.browR || 0);
+    const bIn = x.browIn || 0, knit = x.knit || 0;
+    const eb = eyeShape({ ...def.face, lidOpen: open0 }, k, yl);   // brows sit where the eye is at rest, not where the lid has gone
     const bw = (t) => (0.0054 * Math.pow(1 - t, 0.75) * Math.min(1, 0.45 + t * 5) + 0.0003) * (f.browThick ?? 1);
     const top2 = [], bot2 = [];
     for (let i = 0; i <= 24; i++) {
-      const t = i / 24, x = e.cx + k * (-0.0195 + t * 0.045) * (f.eyeSize ?? 1);
-      const y = e.cy + e.H * 1.0 + 0.0082 + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 0.0042 * (f.browArch ?? 1) + lift + (t - 0.4) * 0.004 * (f.browAngle ?? 1) - Math.max(0, t - 0.62) ** 2 * 0.03;
-      top2.push([x, y + bw(t) * 0.55]); bot2.push([x, y - bw(t) * 0.45]);
+      const t = i / 24, xx = eb.cx + k * (-0.0195 + knit * 0.0026 * (1 - t) + t * 0.045) * (f.eyeSize ?? 1);
+      const y = eb.cy + eb.H * 1.0 + 0.0082 + bIn * Math.pow(1 - t, 1.6) + (x.browOut || 0) * Math.pow(t, 1.4) + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 0.0042 * (f.browArch ?? 1) * (x.arch ?? 1) + lift + (t - 0.4) * 0.004 * (f.browAngle ?? 1) - Math.max(0, t - 0.62) ** 2 * 0.03;
+      top2.push([xx, y + bw(t) * 0.55]); bot2.push([xx, y - bw(t) * 0.45]);
     }
     path(g, [...top2, ...bot2.reverse()]); g.fillStyle = css(cs(new THREE.Color(f.browCol || def.hair.color).multiplyScalar(0.68))); g.fill();
+    // the crease between drawn brows: one short line each side of the nose's bridge
+    if (x.crease) { const cy0 = eb.cy + eb.H + 0.004 + bIn * 0.6, cx0 = k * 0.0052; path(g, [[cx0, cy0 - 0.0016], [cx0 + k * 0.0012, cy0 + 0.0048]], false); g.strokeStyle = shadeS(0.5 * x.crease); g.lineWidth = px(0.0008); g.lineCap = 'round'; g.stroke(); }
   }
-  // the mouth: one line with weight in the middle; a short shadow under the lower lip
+  // the mouth: one line with weight in the middle; a short shadow under the lower lip. Open, it is a shape:
+  // the dark inside, the teeth (the top row, or both rows clenched), the lip line over it.
   {
-    const mw = 0.0168 * (f.mouth ?? 1), my = yl(FACE.mouthY), curve = f.smile ?? 0.15, pts = [], n = 28;
-    const top = [], bot = [];
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, u = -1 + 2 * t;
-      const y = my + u * u * 0.0011 * curve * 4 - 0.0006 * Math.cos(u * Math.PI) * (1 - Math.abs(u));
-      const w = 0.00055 * Math.pow(1 - u * u, 0.5) + 0.00012;
-      top.push([u * mw, y + w]); bot.push([u * mw, y - w]); pts.push([u * mw, y]);
+    const mw = 0.0168 * (f.mouth ?? 1) * (x.wide ?? 1), my = yl(FACE.mouthY), curve = (f.smile ?? 0.15) + (x.smile || 0), n = 28, op = x.open || 0, as = x.asym || 0;
+    const cy = (u) => my + u * u * 0.0011 * curve * 4 + as * Math.max(0, u) ** 2 * 0.0042 - 0.0006 * Math.cos(u * Math.PI) * (1 - Math.abs(u));
+    const lipC = css(cs(new THREE.Color(def.lip || '#a8705c').multiplyScalar(0.3)));
+    if (op > 0.0004) {
+      // the shape of the open mouth: a crescent (the lips parted), a grimace (wide, square, teeth together)
+      // or a shout (taller than it is wide at the middle)
+      const sh = x.shape || 'crescent';
+      const T = sh === 'rect' ? (u) => 0.45 * (1 - u ** 6) : sh === 'oval' ? (u) => 0.34 * Math.pow(1 - u * u, 0.8) : (u) => 0.12 * (1 - u * u);
+      const B = sh === 'rect' ? (u) => 0.55 * (1 - u ** 6) : sh === 'oval' ? (u) => 0.66 * Math.pow(1 - u * u, 0.6) : (u) => Math.pow(1 - u * u, 0.7);
+      const top = [], bot = [];
+      for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, y = cy(u); top.push([u * mw, y + op * T(u)]); bot.push([u * mw, y - op * B(u)]); }
+      const shape = [...top, ...bot.slice().reverse()];
+      path(g, shape); g.fillStyle = 'rgba(40,14,12,0.95)'; g.fill();
+      g.save(); path(g, shape); g.clip();
+      const tooth = 'rgba(236,226,210,0.97)', band = Math.min(op * (sh === 'rect' ? 0.5 : 0.3), 0.0026);
+      const strip = (edge, dir) => { const P2 = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n; P2.push([edge[i][0], edge[i][1]]); } for (let i = n; i >= 0; i--) { const u = -1 + 2 * i / n; P2.push([edge[i][0], edge[i][1] + dir * band * (1 - u ** 8)]); } path(g, P2); g.fillStyle = tooth; g.fill(); };
+      if (x.teeth === 'top' || x.teeth === 'both') strip(top, -1);
+      if (x.teeth === 'both') strip(bot, 1);
+      if (x.teeth === 'both' && sh === 'rect') { const mid = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n; mid.push([u * mw, cy(u) - op * 0.05]); } path(g, mid, false); g.strokeStyle = 'rgba(90,50,44,0.75)'; g.lineWidth = px(0.0006); g.stroke(); }
+      g.restore();
+      g.lineJoin = 'round'; path(g, top, false); g.strokeStyle = lipC; g.lineWidth = px(0.0011); g.stroke();
+      path(g, bot, false); g.strokeStyle = shadeS(0.6); g.lineWidth = px(0.0008); g.stroke();
+    } else {
+      const top = [], bot = [];
+      for (let i = 0; i <= n; i++) {
+        const u = -1 + 2 * i / n, y = cy(u), w = 0.00055 * Math.pow(1 - u * u, 0.5) + 0.00012;
+        top.push([u * mw, y + w]); bot.push([u * mw, y - w]);
+      }
+      path(g, [...top, ...bot.reverse()]); g.fillStyle = lipC; g.fill();
     }
-    path(g, [...top, ...bot.reverse()]); g.fillStyle = css(cs(new THREE.Color(def.lip || '#a8705c').multiplyScalar(0.3))); g.fill();
-    const ly = my - 0.0105, lg = g.createRadialGradient(X(0), Y(ly), 0, X(0), Y(ly), px(0.0085));
+    const ly = my - 0.0105 - op * 0.8, lg = g.createRadialGradient(X(0), Y(ly), 0, X(0), Y(ly), px(0.0085));
     lg.addColorStop(0, shadeS(0.42)); lg.addColorStop(1, shadeS(0));
     g.save(); g.translate(X(0), Y(ly)); g.scale(1, 0.32); g.translate(-X(0), -Y(ly)); g.fillStyle = lg; g.fillRect(X(-0.01), Y(ly) - px(0.01), px(0.02), px(0.02)); g.restore();
-  }
-  // the corners of the mouth: two small tucks, which is where its expression lives
-  {
-    const mw = 0.0168 * (f.mouth ?? 1), my = yl(FACE.mouthY), curve = f.smile ?? 0.15;
+    // the corners of the mouth: two small tucks, which is where its expression lives
     for (const k of [-1, 1]) {
-      const cx = X(k * mw * 1.02), cy = Y(my + 0.0011 * curve * 4), r = px(0.0019), cg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
-      cg.addColorStop(0, shadeS(0.7)); cg.addColorStop(1, shadeS(0)); g.fillStyle = cg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+      const ccx = X(k * mw * 1.02), ccy = Y(cy(k)), r = px(0.0019 * (1 + Math.abs(x.smile || 0) * 0.6)), cg = g.createRadialGradient(ccx, ccy, 0, ccx, ccy, r);
+      cg.addColorStop(0, shadeS(0.7)); cg.addColorStop(1, shadeS(0)); g.fillStyle = cg; g.fillRect(ccx - r, ccy - r, 2 * r, 2 * r);
     }
   }
   // under the tip of the nose: one short drawn shadow, which is all an anime nose needs from the front

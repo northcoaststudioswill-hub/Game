@@ -93,6 +93,67 @@ G.ledger = loadLedger();
 window.GAME = G; G.input = input; G.ui = ui;
 // Kael's lines queue rather than talk over each other
 const vq = []; let vBusy = 0;
+// ------------------------------------------------------------------------------ Kael's face
+// Which face goes with each line of his (the lines are canon; which face is ours, read from who canon
+// says he is: see char/expression.js). A line he narrates holds its face while it is on the screen.
+const LINE_FACE = {
+  'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.': 'mask',
+  'I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.': 'grief',
+  'SO I LET MYSELF BE CUT INTO THEIR SHAPE AND CAME UP THE LIFT TO TAKE THEIR WORLD APART FROM INSIDE IT.': 'fury',
+  'THEY THINK I AM ONE OF THEM.': 'smirk',
+  'I DID NOT COME UP HERE TO BE KIND.': 'set',
+  'HE SHARED HIS BREAD ON THE LIFT UP. HE ASKED ABOUT MY FAMILY. I LIED WELL.': 'mask',
+  'HE IS NOT BAD AT THIS. SOMEBODY LOVED HIM ENOUGH TO PAY FOR LESSONS.': 'grief',
+  'UP IN THE GALLERY THEY ARE KEEPING SCORE.': 'set',
+  'GOOD. MAKE IT EASIER FOR ME.': 'set',
+  'I SAID HER NAME UNTIL IT WAS THE ONLY THING IN THE ROOM.': 'fury',
+  'HE HAS STOPPED TRYING TO WIN. HE IS ONLY TRYING TO LAST.': 'grief',
+  'HE SAID: I HOPE SHE WAS WORTH IT. I HAD NOT TOLD HIM THERE WAS A SHE.': 'grief',
+  'THEY CARRIED HIM OUT BY THE OTHER DOOR. NOBODY SAYS WHERE IT GOES.': 'grief',
+  'SEREN WOULD NOT HAVE KNOWN ME. THAT WAS THE PRICE OF THE DOOR.': 'mask',
+  'NEITHER HAVE I. I HAVE ONLY EVER LOST ONE THING.': 'grief',
+  'VANT IS THE BEST BLADE IN HOUSE TEAL. HE HAS NEVER ONCE BEEN HUNGRY.': 'set',
+  'MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS. I AM AIMING, MARA.': 'smirk',
+  'EVERY NIGHT I WASH THE ACCREDITED OFF MY HANDS AND CHECK THAT THE SOOT IS STILL THERE.': 'set',
+  'HE HITS LIKE A TALLYMAN. I HAVE BEEN HIT BY TALLYMEN.': 'smirk',
+  'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.': 'fury',
+  'HE IS AFRAID NOW. NOBODY EVER TAUGHT THEM WHAT TO DO WITH THAT.': 'set',
+  'Every breath I take is hers. So I get up.': 'grief',
+  'THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.': 'grief',
+  'ON THE RIDGE, SOMEONE IS WATCHING.': 'set',
+  'LUCAN AUREL. THE HIGH AUDITOR HAD A SON.': 'set',
+  'NOT YET.': 'fury',
+  'A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER.': 'set',
+  'A ring of stones somebody laid for them. Cold.': 'mask',
+};
+G.lineFace = null;   // { face, until }
+function lineFace(t, d) { const f = LINE_FACE[t]; G.lineFace = f ? { face: f, until: d ? G.t + d : 1e9 } : null; }
+{ const cap = ui.caption.bind(ui), clr = ui.clearCaption.bind(ui), voice = ui.voice.bind(ui);
+  ui.caption = (t, d, ...r) => { lineFace(t, d); return cap(t, d, ...r); };
+  ui.clearCaption = () => { if (G.lineFace?.until >= 1e9) G.lineFace = null; return clr(); };
+  ui.voice = (t, d = 3.2, ...r) => { lineFace(t, d); return voice(t, d, ...r); }; }
+// what this moment asks of his face
+function kaelFace() {
+  const K = G.kael, a = K.state === 'action' ? K.action : null, c = a?.clip;
+  if (G.el) return G.el.i >= 10 ? 'roar' : 'rage';                        // ELEVEN: the banked thing let out
+  if (K.state === 'down') return 'shut';
+  if (K.state === 'hit' || K.state === 'stagger') return 'hurt';
+  if (K.state === 'getup') return 'strain';
+  if (c) {
+    if (c.name === 'Roar') return 'roar';
+    const h = c.hit, heavy = c.big || c.guardBreak || c.launch;
+    if (h && a.t > h[0] - 0.14 && a.t < h[1] + 0.12) return heavy ? 'shout' : 'strike';
+    if (c.parry || a.name === 'turn' || (h && a.t <= h[0] - 0.14)) return 'strike';
+    if (a.name === 'plunge' || a.name === 'divekick') return 'shout';
+  }
+  const L = G.lineFace && G.lineFace.until > G.t ? G.lineFace.face : null;
+  if (G.mode !== 'fight') return L || 'mask';                             // among them, he wears their face
+  if (L) return L;
+  if (K.guarding) return 'strike';
+  if (K.fury >= 100) return 'fury';
+  if (K.hp < K.maxHp * 0.3) return 'strain';
+  return 'set';
+}
 function say(t, d = 3.2) { if (vBusy > G.t) vq.push([t, d]); else { ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(); ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 
@@ -166,6 +227,8 @@ async function buildCast() {
     await yieldFrame();
   }
   G.lucan = G.watchers[0]; mark('watchers');
+  // his faces, painted a few at a time between frames, once the cast is whole
+  if (kc.expr) for (const _ of kc.expr.warm(renderer)) await new Promise(r => setTimeout(r, 0));
   renderer.compile(scene, camera); mark('compile cast');
   if (Q.get('prof')) console.log('cast', JSON.stringify(bootT), Math.round(performance.now() - bt0));
 }
@@ -1250,6 +1313,7 @@ function loop(now) {
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
   K.anim.look = near ? near.headPos() : null;
+  K.c.expr?.update(dt * ts, kaelFace());
   for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   for (const f of all) {

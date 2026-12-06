@@ -9,6 +9,7 @@ export const KAEL = {
   height: 1.86,                 // the Gilding wired his long bones for height
   build: { shoulders: 0.212, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.1, thigh: 1.05, calf: 1.05, neckW: 1.06, hand: 1.14, head: 1.12, torso: 0.96, leg: 1.06, arm: 1.0 },   // long bones: the Gilding's height is in the legs
   skin: '#c8976d', lip: '#a8705c',
+  expressive: true,             // his face changes with the moment (char/expression.js)
   face: {
     // open, level, a little wary: a furnace hand's face under a bought name
     jaw: 1.06, chin: 1.02, cheek: 1.05, narrow: 0.98, faceLen: 1.0, eyeSize: 1.04, eyeSpacing: 1.0, eyeTilt: 3, eyeSharp: 0.55,
