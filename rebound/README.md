@@ -39,6 +39,16 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: the feel, closer to the Underground games** (`js/player.js`, RESEARCH.md "Fourth pass"). Rules and
+  numbers from fan reconstructions of the series' source, read for the rules only. Ramps carry you further
+  (they pull half as hard as the air), so cruise speed reaches the pool's coping. Landings are graded:
+  Perfect, Clean, or Sloppy (speed lost, combo kept), and past about 66° a bail. HYPE lights up when full,
+  stays lit about 25 seconds and makes specials free. A full ollie takes 0.37 s. The grind clock carries
+  through a combo, so the same rail twice is harder. New moves on RT: just after leaving a quarter pipe it
+  carries Kip over the lip (Transfer, Spine Transfer, Hip Transfer); in the air over a ramp that drops away
+  it's an Acid Drop. In the air the stick now mostly steers: it adds at most 15% to the takeoff speed. (Funbox to Deck now needs a sprint, about 13 m/s, rather than 12.) Fixed on the way: the spines in
+  the Deep End, the DIY and the Playground had solid backs, so Kip stopped dead on top of them; and the vert
+  lock let Kip drift over the pool's corners onto the deck.
 - **New: places, and Grout's DIY** (`js/places.js`, `js/diy.js`). *Places:* Scrap City has 22 named
   points of interest (the Dry Canal, Rooftop Run, the Spoke & Spatula, Rust Avenue and the rest). The first
   time Kip rides into one, a title card names it with one line about it, the way the Underground games named
@@ -496,6 +506,7 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | B | GRAB |
 | Grind · wallride · slide · ground pound · rubber dive | Y | GRIND |
 | Revert (right after a quarter-pipe landing) | RT | — |
+| Transfer (just after leaving a quarter pipe) · Acid Drop (in the air over a ramp dropping away) | RT | PUSH |
 | Manual: flick the stick up then down (down then up = nose manual), or LT; LT again steps off | Stick flick · LT | MANUAL |
 | Spin in the air on the board | LB / RB (or the stick) | stick |
 | Lip trick: in the air at the top of a quarter pipe (stick picks it, A drops back in) | LT | MANUAL |
@@ -869,7 +880,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | --- | --- |
 | `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
-| `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), crystal (glide, aim, shatter), grinds, wallride, hang, combos and animation |
+| `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), crystal (glide, aim, shatter), grinds, wallride, hang, transfers and acid drops, graded landings, the HYPE meter, combos and animation |
 | `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash |
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods, the board look (wheels or hover pads, glow and light pool) |
 | `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, goo-hook anchors, camera raycasts |
@@ -1061,6 +1072,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/firstday.txt` | The First Day with the pad: Nana calls after the line and Skate School waits; the grab button starts her tour (every line voiced, under 130 words, the camera visits four districts); the fountain rim grind, Clanky's plaque and the bolt trail each move it on; Moe shouts at the end; it saves mid-day, pays bolts, and old saves skip it |
 | `bots/townsfolk.txt` | Townsfolk and the plaza furniture: 35 people, no route or spot through anything solid; walkers walk; heads turn; riding at someone makes them hop aside and drift back; a big combo makes people nearby cheer (nobody when nobody's near); stall counter, planter, granite ledge, manual pad, picnic table and bench grind; the phone booth's roof holds; 5 instanced meshes, culled with distance |
 | `bots/places.txt` | Places: every zone resolves to its own place; riding in shows the card with its line; straight back shows nothing, later just the name; quiet during a dialogue and the Opening Line; all of them pay the bonus; saves, City Goals, Records |
+| `bots/transfers.txt` | The feel, with the pad: RT off the Deep End spine lands in the far face as a Spine Transfer, without RT it's plain air; without RT the vert lock brings Kip back into the pool wall, with RT he lands on the deck as a Transfer; RT over the pool wall from the deck is an Acid Drop, still rolling; cruise speed reaches the 3.2 m wall's coping; square, 30°, 55° and 80° landings give Perfect, Clean, Sloppy (slower, combo kept) and a bail; HYPE lights up, burns for 25 s, specials while lit are free, a bail puts it out; a 0.37 s charge is a full ollie; the grind clock is harder on the same rail and starts at zero in a new combo | 17 checks pass. Found from it: the spine's two halves had solid backs and stopped Kip dead on top; a flat-ground ollie could count as leaving a ramp from a stale ramp; and the pool bot found Kip drifting over the corners onto the deck and an ollie off the spine flying the whole pool, because air drift added speed. |
 | `bots/diy.txt` | Grout's DIY with the pad: before any pour the pieces are chalk (nothing solid); Y talks to Grout; the three bags sit on real surfaces and the objective points at them; pour 1 makes the quarter and pole jam solid and grindable and Kip rides up it; pour 2 needs 2,500 at the DIY (not less, not elsewhere); pour 3 comes with the Overpass Gap only; saves, City Goals, Records |
 | `bots/photos.txt` | Photo shoots with the pad: the tripods stand on the ground; walking up shows the prompt and Y starts the shoot; a kickflip in the frame over the fountain, off the canal bridge and over the boxcars fires the shutter and a real JPEG comes out (polaroid, bolts once); a retake pays nothing; the film runs out; no trick, no click; album, Records, saves |
 | `bots/tags.txt` | Tags with the pad: a ray proves each outline sits on a wall; no combo, no tag; a kickflip in front of each of the ten sprays it (bolts, all-ten bonus); the far side of a wall doesn't count; City Goals, Records, saves |

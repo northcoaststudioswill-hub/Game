@@ -199,10 +199,16 @@ export class Player {
     this.railCD = Math.max(0, (this.railCD || 0) - dt);
     this.spinCD = Math.max(0, this.spinCD - dt);
     if (this.state !== 'air') this.airShifted = false; // one scoring shapeshift per jump
-    // HYPE: every combo point fills Moxie's meter; it fades slowly outside combos
-    const cb = this.combo.active ? this.combo.base : 0;
-    if (cb > (this._hypeBase || 0)) this.hype = Math.min(1, (this.hype || 0) + (cb - (this._hypeBase || 0)) / 4500);
-    else if (!this.combo.active && this.hype < 1) this.hype = Math.max(0, (this.hype || 0) - dt * 0.03); // a full meter waits to be used
+    // HYPE: every combo point fills Moxie's meter; it fades slowly outside combos. Once it is full it LIGHTS
+    // UP, the way the series' special meter does: specials are free for as long as it stays lit, it burns
+    // down over about 25 seconds, and points keep topping it up, so a good run keeps it lit. A bail puts it out.
+    const cb = this.combo.active ? this.combo.base : 0, gain = Math.max(0, cb - (this._hypeBase || 0));
+    if (!this.lit && (this.hype || 0) >= 1) { this.lit = true; this.g.audio.tone?.(660, 990, 0.25, 'triangle', 0.08); }
+    if (this.lit) {
+      this.hype = Math.min(1, (this.hype || 0) - dt / 25 + gain / 9000);
+      if (this.hype <= 0.001) { this.lit = false; this.hype = 0; }
+    } else if (gain > 0) this.hype = Math.min(1, (this.hype || 0) + gain / 4500);
+    else if (!this.combo.active) this.hype = Math.max(0, (this.hype || 0) - dt * 0.03);
     this._hypeBase = cb;
     if (this.special && (this.mode !== 'board' || this.state !== 'air')) this.special = null;
     // FOCUS (right stick click): half-speed time for as long as the HYPE meter lasts, or until clicked again
@@ -454,7 +460,9 @@ export class Player {
         const v = this.vel, sp = v.length();
         if (this.groundCol?.type === 'ramp' && sp > 1 && sp < PUMP_MAX) { const k = 1 + PUMP_ACC * dt / sp; v.x *= k; v.y *= k; v.z *= k; }
       }
-      this.applySlope(dt, 1.0);
+      // ramps pull less than the air does (about half, as the series does): a quarter carries Kip up it at cruise
+      // speed and the air off the top is bigger, while falls still land hard
+      this.applySlope(dt, 0.5);
       // fakie: if rolling backwards fast, flip heading (switch stance)
       if (along < -2 && wl < 0.2) { this.yaw = wrapAngle(this.yaw + Math.PI); }
       // revert: B right after a quarter-pipe landing pivots the board 180 and keeps the line alive
@@ -474,11 +482,11 @@ export class Player {
       else if (this.state === 'ground' && flick) this.startManual(flick === 'nose');
       if (this.state === 'manual') this.updateManual(dt);
       // ollie
-      // skater: hold to crouch, let go to pop (a tap pops about 1.5 m, a 0.45 s hold about 2.5 m)
+      // skater: hold to crouch, let go to pop (a tap pops about 1.5 m, a full charge of 0.37 s, the series' own charge time, about 2.5 m)
       if (inp.feel) {
         if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.takeRelease('jump', 0.14)) {
           inp.consume('jump');
-          this.ollie(8.9 + 2.6 * clamp((inp.holdLen.jump || 0) / 0.45, 0, 1));
+          this.ollie(8.9 + 2.6 * clamp((inp.holdLen.jump || 0) / 0.37, 0, 1));
           this.jumpHeld = false;
           return;
         }
@@ -490,6 +498,11 @@ export class Player {
     } else { // air
       if (this.lipSrc && inp.take('manual', 0.15) && this.tryLip()) return;
       if (this.plantWin > 0) { this.plantWin -= dt; if (inp.take('jump', 0.15)) { this.wallplant(this.plantN); return; } }
+      // transfers (RT, the series' transfer trigger): on the way up out of vert, take it over the lip into
+      // whatever is on the other side (a spine, a hip, the deck); falling over a ramp, drop into it (acid drop)
+      if ((this.vertAir || this.canTransfer()) && this.vel.y > 0 && inp.take('sprint', 0.2)) this.transfer();
+      else if (!this.vertAir && !this.transferring && this.vel.y < 2 && inp.pressed('sprint', 0.2) && this.tryAcid()) inp.consume('sprint');
+      if (this.transferring) this.yaw = dampAngle(this.yaw, this.transferYaw + this.spinAcc, 6, dt);
       this.airControl(dt, 5, 0);
       this.updateAirTricks(dt);
     }
@@ -523,17 +536,74 @@ export class Player {
     if (w.lengthSq() > 0.04 && !(this.mode === 'board' && Math.abs(m.x) > 0.3)) {
       let wx = w.x, wz = w.z;
       if (this.vertAir) { const o = wx * this.vertUp.x + wz * this.vertUp.z; if (o > 0) { wx -= this.vertUp.x * o; wz -= this.vertUp.z * o; } }
+      const h0 = Math.hypot(this.vel.x, this.vel.z);
+      if (this.airT < 0.03 || this.airHs0 == null) this.airHs0 = h0;
       this.vel.x += wx * acc * dt; this.vel.z += wz * acc * dt;
+      // on the board the stick mostly steers in the air: it adds at most 15% to the takeoff speed
+      const h1 = Math.hypot(this.vel.x, this.vel.z), cap = Math.max(3, this.airHs0 * 1.15);
+      if (this.mode === 'board' && h1 > h0 && h1 > cap) { const k = Math.max(h0, cap) / h1; this.vel.x *= k; this.vel.z *= k; }
     }
     if (this.vertAir) {
       // vert lock: never drift out over the lip; sideways drift is allowed for lines along the ramp
       const o = this.vel.x * this.vertUp.x + this.vel.z * this.vertUp.z;
       if (o > -0.6) { const k = o + 0.6; this.vel.x -= this.vertUp.x * k; this.vel.z -= this.vertUp.z * k; }
+      // nor sideways out over another lip (a pool corner): if the ground just ahead is the deck, stop there
+      const lip = this.launchCol?.y1;
+      if (lip != null) {
+        const ax = this.pos.x + this.vel.x * 0.12, az = this.pos.z + this.vel.z * 0.12;
+        const gy = this.g.world.ground(ax, az, this.pos.y + 0.1, this._lipProbe || (this._lipProbe = { normal: new THREE.Vector3() })).y;
+        if (gy >= lip - 0.05) { this.vel.x = -this.vertUp.x * 0.6; this.vel.z = -this.vertUp.z * 0.6; }
+      }
       // vert assist: carry the rider back into the ramp, turning to face down it
       this.yaw = dampAngle(this.yaw, this.vertYaw + this.spinAccExtra(), 5, dt);
     }
   }
   spinAccExtra() { return 0; }
+
+  // spine / hip transfer: let go of the vert lock and carry the rider out over the lip
+  // off the lip of a quarter or a spine face (not vert), still rising: RT carries Kip over too
+  canTransfer() {
+    const c = this.launchCol;
+    return !this.transferring && this.mode === 'board' && this.vel.y > 1 && c && c.type === 'ramp' && c.profile === 'quarter' && this.launchNY < 0.85 && this.airT < 0.6;
+  }
+  transfer() {
+    if (!this.vertAir) this.launchCol.upDir(this.vertUp);
+    const up = this.vertUp;
+    this.vertAir = false; this.transferring = true;
+    // carry out over the lip just far enough to come down about 1.5 m past it (onto the deck, or into the
+    // far face of a spine), whatever the speed up the ramp was
+    this.vel.y += 0.8;
+    const t = Math.max(0.35, 2 * this.vel.y / 27), along = this.vel.x * up.x + this.vel.z * up.z;
+    const out = Math.max(1.2, 1.5 / t) - along;
+    this.vel.x += up.x * out; this.vel.z += up.z * out;
+    this.transferYaw = Math.atan2(up.x, up.z);
+    this.spinAcc = 0;
+    this.g.audio.trick?.(); this.kip.squash.kick(3);
+  }
+  // acid drop: in the air over a ramp that falls away the way Kip is going, drop into its face with speed
+  tryAcid() {
+    if (this.mode !== 'board') return false;
+    const hs = this.speedH, dir = hs > 0.5 ? new THREE.Vector3(this.vel.x / hs, 0, this.vel.z / hs) : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const out = { normal: new THREE.Vector3() };
+    for (const d of [0.4, 1.2, 2.0, 2.8, 3.6]) {
+      const x = this.pos.x + dir.x * d, z = this.pos.z + dir.z * d;
+      const gi = this.g.world.ground(x, z, this.pos.y - 0.2, out);
+      const n = out.normal, c = gi.col;
+      if (!c || c.type !== 'ramp' || n.y > 0.9 || n.y < 0.05) continue;
+      const drop = this.pos.y - gi.y; if (drop < 0.5 || drop > 8) continue;
+      const hl = Math.hypot(n.x, n.z), dh = new THREE.Vector3(n.x / hl, 0, n.z / hl); // downhill, flat
+      if (dh.x * dir.x + dh.z * dir.z < 0.3) continue;
+      const s = Math.max(hs, 7) + Math.max(0, -this.vel.y) * 0.4;
+      // along the face, downhill: (dh * n.y, -hl), already unit length
+      this.vel.set(dh.x * n.y * s, -hl * s, dh.z * n.y * s);
+      this._snapFrom = this.pos.clone(); this.pos.x = x; this.pos.z = z; this.visOff.copy(this._snapFrom).sub(this.pos); this._snapFrom = null;
+      this.yaw = Math.atan2(dh.x, dh.z); this.flip = null; this.grabbing = null;
+      this.combo.add('Acid Drop', 250, 0.5);
+      this.g.audio.trick?.(); this.kip.squash.kick(4); this.g.rumble?.(0.3, 0.2, 90);
+      return true;
+    }
+    return false;
+  }
 
   updateAirTricks(dt) {
     const inp = this.input;
@@ -544,7 +614,7 @@ export class Player {
       if (this.special.t >= 1) this.special = null;
       return;
     }
-    if (this.mode === 'board' && this.hype >= 1) {
+    if (this.mode === 'board' && this.lit) {
       const both = inp.pressed('trick', 0.15) && inp.pressed('grab', 0.15);
       // pressed a hair apart: whichever started first (flip or grab) turns into the special
       const early = (this.flip && this.flip.t * this.flip.dur < 0.15) || (this.grabbing && this.grabT < 0.15) || (!this.flip && !this.grabbing);
@@ -555,7 +625,6 @@ export class Player {
         const S = SPECIALS[this.stickDir()];
         this.special = { t: 0, dur: 0.7, kind: S.kind, name: S.name };
         this.combo.add(S.name, 1500, 1.5);
-        this.hype = 0.35;
         this.g.audio.transform?.('rubber'); this.g.audio.flip();
         this.g.fx.ring(this.pos, 0xffd23f, 2.2); this.g.fx.addShake(0.15);
         this.g.rumble?.(0.5, 0.5, 200);
@@ -897,12 +966,14 @@ export class Player {
     // steep enough to count as vert: true vert, or high on a tall quarter (fast riders leave those a bit early)
     const gq = this.groundCol, tall = gq && gq.type === 'ramp' && gq.profile === 'quarter' && gq.y1 - gq.y0 >= 2.4;
     const wasSteep = this.normal.y < (tall ? 0.6 : 0.45);
+    this.launchNY = this.normal.y;
     this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y; this.airShifted = false;
     this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
     this.vertAir = false;
+    this.launchCol = this.groundCol; this.transferring = false;
     const gc = this.groundCol; this.lipSrc = gc && gc.type === 'ramp' && gc.profile === 'quarter' && this.mode === 'board' ? gc : null;
-    if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && this.mode !== 'foot') {
-      // vert launch: send the rider straight up so they come back into the ramp
+    if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && !this.groundCol.tags.openBack && this.mode !== 'foot') {
+      // vert launch: send the rider straight up so they come back into the ramp (not off a spine: that's for rolling over)
       const up = this.groundCol.upDir(new THREE.Vector3());
       const along = this.vel.x * up.x + this.vel.z * up.z;
       this.vel.y += Math.max(0, along) * 0.8;
@@ -983,19 +1054,45 @@ export class Player {
       this.flip = null;
       if (this.grabbing) { this.doBail('Still grabbing!'); this.grabbing = null; return; }
       const hs = this.speedH;
+      // landing grade, on the series' own lines (RESEARCH.md, "the feel"): within ~10° of the way Kip is
+      // rolling is perfect, past 45° is sloppy (speed lost, no clean-landing bonus), past ~66° is a bail.
+      // Landing backwards counts the same way, measured from straight backwards (fakie).
+      let grade = 'ok';
       if (hs > 2.5) {
         const vyaw = Math.atan2(this.vel.x, this.vel.z);
         const diff = Math.abs(wrapAngle(vyaw - this.yaw));
         if (diff > 1.15 && diff < 2.0) { this.doBail('Landed sideways'); return; }
+        const off = diff >= 2.0 ? Math.PI - diff : diff;
+        grade = off <= 0.175 ? 'perfect' : off > 0.785 ? 'sloppy' : 'ok';
         if (diff >= 2.0) { this.yaw = vyaw; this.combo.add('Fakie', 50, 0); }
         else this.yaw = vyaw;
       }
+      this.landGrade = grade;
+      // a transfer is named by what it landed in: a ramp facing the other way is a spine, side-on a hip
+      if (this.transferring) {
+        this.transferring = false;
+        const a = this.launchCol, b = gi?.col;
+        if (b && b.type === 'ramp' && b !== a && a?.upDir) {
+          const ua = a.upDir(new THREE.Vector3()), ub = b.upDir(new THREE.Vector3()), dot = ua.x * ub.x + ua.z * ub.z;
+          if (dot < -0.5) this.combo.add('Spine Transfer', 400, 1);
+          else if (Math.abs(dot) <= 0.5) this.combo.add('Hip Transfer', 400, 1);
+          else this.combo.add('Transfer', 200, 0.5);
+        } else this.combo.add('Transfer', 200, 0.5);
+      }
+      this.launchCol = null; this.launchNY = 1;
       // spins
       const spins = Math.floor((Math.abs(this.spinAcc) + 0.5) / Math.PI);
       if (spins >= 1 && !this.vertAir) this.combo.add(`${spins * 180} Spin`, 160 * spins);
       if (this.vertAir && spins >= 2) this.combo.add(`${(spins - 1) * 180} Vert Spin`, 200 * spins);
       if (air > 1.3) this.combo.add('Big Air', Math.round(air * 120));
-      if (this.combo.active && this.combo.list.length > 1) { this.combo.add('Clean Landing', 50, 0); }
+      if (grade === 'sloppy') {
+        // a sloppy landing scrubs speed and wobbles; the combo lives, but there is no clean-landing bonus
+        this.vel.x *= 0.7; this.vel.z *= 0.7; this.kip.squash.kick(-6); this.g.fx.dust(this.pos, 6);
+        if (this.combo.active) this.combo.add('Sloppy Landing', 0, 0);
+        this.g.audio.land?.(1.4);
+      } else if (this.combo.active && this.combo.list.length > 1) {
+        this.combo.add(grade === 'perfect' && air > 0.45 ? 'Perfect Landing' : 'Clean Landing', grade === 'perfect' && air > 0.45 ? 100 : 50, 0);
+      }
       this.g.skate?.landed();
       this.landT = 0; this.landK = clamp(impact / 9, 0.35, 1);
       if (this.vertAir) { this.revertWin = 0.45; this.pumpT = 0.7; if (this.combo.active) this.combo.clock = Math.max(this.combo.clock, 3.0); }
@@ -1114,6 +1211,12 @@ export class Player {
     const headingDiff = Math.abs(wrapAngle(Math.atan2(this.vel.x, this.vel.z) - Math.atan2(t.x * this.railDir, t.z * this.railDir)));
     const dir = this.stickDir();
     this.grindType = headingDiff > 0.7 && headingDiff < 2.4 ? 1 : dir === 'fwd' ? 2 : dir === 'back' ? 4 : dir === 'left' ? 3 : dir === 'right' ? 5 : 0;
+    // the grind clock carries through a combo, the way the series does it: every grind adds to it, a new
+    // rail takes a second off, the same rail again adds one and a third. Long grind chains get harder unless
+    // the line keeps finding new rails.
+    const sameRail = rail === this.heatRail;
+    this.grindHeat = this.combo.active ? clamp((this.grindHeat || 0) + (sameRail ? 1.33 : -1), 0, 25) : 0;
+    this.heatRail = rail;
     this.state = 'grind'; this.grindT = 0; this.balance = (Math.random() - 0.5) * 0.3; this.balVel = 0;
     this.flip = null; this.grabbing = null; this.vertAir = false;
     this.combo.add(GRINDS[this.grindType], 150);
@@ -1138,7 +1241,8 @@ export class Player {
     this._buzz = (this._buzz || 0) - dt;
     if (this._buzz <= 0) { this._buzz = 0.09; this.g.rumble?.(0.1 + Math.min(0.25, this.railSpeed * 0.012) + Math.abs(this.balance) * 0.25, 0.02, 110); }
     // balance
-    const diff = 0.5 + Math.min(2.5, this.grindT * 0.25) + (this.combo.counts[GRINDS[this.grindType]] || 1) * 0.15;
+    this.grindHeat = Math.min(25, (this.grindHeat || 0) + dt);
+    const diff = 0.5 + Math.min(2.5, this.grindHeat * 0.25) + (this.combo.counts[GRINDS[this.grindType]] || 1) * 0.15;
     this.balVel += (this.balance * 1.4 + (Math.random() - 0.5) * 1.6 * diff) * dt;
     this.balVel += this.input.move.x * 4.2 * dt; // push the stick away from the lean: needle follows the stick
     this.balVel *= Math.exp(-0.6 * dt);
@@ -1476,7 +1580,7 @@ export class Player {
   // ---------------------------------------------------------------- bail
   doBail(reason) {
     this.state = 'bail'; this.bailT = 1.1; this.flip = null; this.grabbing = null; this.special = null;
-    this.hype = (this.hype || 0) * 0.3;
+    this.hype = (this.hype || 0) * 0.3; this.lit = false; this.transferring = false; this.launchCol = null; this.launchNY = 1;
     this.combo.fail();
     this.g.skate?.bailed();
     this.g.audio.bail(); this.g.fx.addShake(0.4); this.g.fx.dust(this.pos, 10);
@@ -1697,7 +1801,7 @@ export class Player {
         if (this.plantW > 0.002) k.plantFeet(_bm, this.plantW, false, this.plantHold < 0.002);
         if (this.plantHold > 0.002) k.plantFeet(_bm, this.plantHold, true);
         mox.setMood(st === 'grind' ? 'effort' : mox.mood, 0.1);
-        mox.hype = this.hype >= 1 ? 1 : 0;
+        mox.hype = this.lit ? 1 : 0;
         mox.wheelRate = this.grounded || st === 'grind' ? hs / 0.045 : (mox.wheelRate || 0) * Math.exp(-1.5 * dt);
         this.hoverFx(dt, up, hs);
       } else {

@@ -682,7 +682,7 @@ class Game {
     this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip' || p.state === 'perch' || p.state === 'skitch', p.balance, p.state === 'manual');
     this.hud.run?.(p.runT > 0 ? p.runT / 3.2 : 0);
     this.hud.ctrls?.(p, !this.dlg && !this.opening?.cine && !this.playground?.building);
-    this.hud.hype(p.hype || 0, p.mode === 'board');
+    this.hud.hype(p.lit ? Math.max(1, p.hype || 0) : (p.hype || 0), p.mode === 'board', p.lit ? p.hype : null);
     if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();
     this.hud.stats(this.boltCount, counts.tapes, counts.tapesTotal, c.total + (c.active ? 0 : 0));

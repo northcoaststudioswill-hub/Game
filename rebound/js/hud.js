@@ -23,11 +23,12 @@ export class HUD {
     e.comboScore.textContent = `${Math.round(c.base).toLocaleString()} × ${Math.max(1, c.mult).toFixed(1).replace('.0', '')}`;
     if (!this._run) e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
   }
-  hype(v, show) {
+  hype(v, show, burn = null) {
     const e = this._hypeEl || (this._hypeEl = $('#hype')); if (!e) return;
     const full = v >= 1;
     e.classList.toggle('show', show || v > 0.02);
-    e.style.setProperty('--hype', Math.max(0, Math.min(1, v)).toFixed(3));
+    // lit: the bar glows and shows how much burn time is left
+    e.style.setProperty('--hype', Math.max(0, Math.min(1, burn ?? v)).toFixed(3));
     const some = v > 0.08; if (some !== this._hypeSome) { this._hypeSome = some; document.body.classList.toggle('hype-some', some); }
     if (full !== this._hypeFull) { this._hypeFull = full; e.classList.toggle('full', full); document.body.classList.toggle('hype-full', full); }
   }
@@ -191,6 +192,8 @@ export class HUD {
       `${glyph('manual')} at the top of a quarter pipe: lip trick (stick picks it) · ${glyph('jump')} drops back in · ${glyph('jump')} as you hit a wall: wallplant`,
       `Mid-combo, ${glyph('foot')} hops off: run, climb, then ${glyph('foot')} again before the orange meter empties = Caveman (jump first for an Air Caveman)`,
       `${glyph('grind')} coming down on a hydrant, bollard or bin: post spin (${glyph('move')} balances, ${glyph('trick')} reverses) · ${glyph('grab')} behind the scrap van: skitch, ${glyph('grab')} again to slingshot`,
+      `${glyph('sprint')} just after leaving a quarter pipe: transfer over the lip (a spine: Spine Transfer) · ${glyph('sprint')} over a ramp dropping away: Acid Drop`,
+      `Land square for a Perfect Landing; land past 45° off and it's Sloppy (speed lost) · HYPE full: it lights up for about 25 s and specials are free`,
       `${glyph('focus')} Focus: half-speed time while the HYPE meter lasts`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
@@ -199,7 +202,7 @@ export class HUD {
       ...(feel() ? [['Spin left / right in the air (on the board)', 'formPrev', 'formNext'], ['Manual: flick the stick up then down (down then up: nose manual)', 'move']] : []),
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
-      ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
+      ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push · Transfer (just off a quarter pipe) · Acid Drop', 'sprint'],
       ['Big jump: on foot, hold for a big jump (tap: a short hop)', 'jump'], ['Climb a drainpipe (push into it on foot; stick up/down, Jump kicks off, Grind lets go)', 'move'],
       ['Caveman: hop off mid-combo, then back on before the run meter empties', 'foot'], ['Post spin (coming down on a hydrant, bollard or bin)', 'grind'], ['Skitch the scrap van (from behind on the board; again to let go)', 'grab'], ['Focus: half-speed time, burns HYPE', 'focus'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],

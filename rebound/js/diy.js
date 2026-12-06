@@ -53,8 +53,8 @@ export function buildDIY(ctx) {
   // 3: a spine: two quarters back to back, its shared lip a rail
   {
     const s = start(), B = s.B, h = 1.4;
-    B.ramp(66, 71.5, 6, 1.5, 0, h, Math.PI, conc, { profile: 'quarter', coping: false, uv: 2 });
-    B.ramp(66, 68.5, 6, 1.5, 0, h, 0, conc, { profile: 'quarter', coping: false, uv: 2 });
+    B.ramp(66, 71.5, 6, 1.5, 0, h, Math.PI, conc, { profile: 'quarter', coping: false, uv: 2, tags: { openBack: true } });
+    B.ramp(66, 68.5, 6, 1.5, 0, h, 0, conc, { profile: 'quarter', coping: false, uv: 2, tags: { openBack: true } });
     B.rail([V3(60.3, h + 0.04, 70), V3(71.7, h + 0.04, 70)], { posts: false, r: 0.06, name: 'DIY Spine', mat: M.pipe });
     end(s, [60, 72, 67, 73]);
   }

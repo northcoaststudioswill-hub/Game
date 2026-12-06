@@ -100,11 +100,11 @@ export class Playground {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
     const W2 = (pts) => pts.map((p) => { const [wx, wz] = W(p.x, p.z); return V3(wx, p.y, wz); });
-    const addRamp = (lx, lz, hx, hz, y0, y1, lyaw, profile, mat = M.ply) => {
+    const addRamp = (lx, lz, hx, hz, y0, y1, lyaw, profile, mat = M.ply, tags = {}) => {
       const m = new THREE.Mesh(rampGeo(hx, hz, y0, y1, profile, 16, 3), mat); m.position.set(lx, 0, lz); m.rotation.y = lyaw; m.castShadow = m.receiveShadow = true; grp.add(m);
       if (!ghost) {
         const [wx, wz] = W(lx, lz);
-        const col = this.cw.add({ type: 'ramp', x: wx, z: wz, y0, y1, hx, hz, yaw: yaw + lyaw, profile });
+        const col = this.cw.add({ type: 'ramp', x: wx, z: wz, y0, y1, hx, hz, yaw: yaw + lyaw, profile, tags });
         cols.push(col);
         if (profile === 'quarter') {
           const [ax, az] = col.dirToWorld(-hx + 0.2, hz), [bx, bz] = col.dirToWorld(hx - 0.2, hz);
@@ -177,7 +177,7 @@ export class Playground {
       }
       case 'spine': {
         // two quarter pipes back to back: their copings meet along the ridge
-        addRamp(0, -2.2, 3, 2.2, 0, 1.8, 0, 'quarter'); addRamp(0, 2.2, 3, 2.2, 0, 1.8, Math.PI, 'quarter');
+        addRamp(0, -2.2, 3, 2.2, 0, 1.8, 0, 'quarter', M.ply, { openBack: true }); addRamp(0, 2.2, 3, 2.2, 0, 1.8, Math.PI, 'quarter', M.ply, { openBack: true });
         break;
       }
       case 'container': {

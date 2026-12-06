@@ -160,6 +160,8 @@ export class CollisionWorld {
           const d = Math.hypot(lx, lz);
           if (d > c.r) { cx = lx / d * c.r; cz = lz / d * c.r; } else { cx = lx; cz = lz; }
         } else { cx = clamp(lx, -c.hx, c.hx); cz = clamp(lz, -c.hz, c.hz); }
+        // back-to-back ramps (a spine): the backs meet, so neither back face is a wall
+        if (c.type === 'ramp' && c.tags.openBack && lz > c.hz) continue;
         const top = c.hLocal(cz);
         if (top <= p.y + stepH) continue;
         let ddx = lx - cx, ddz = lz - cz;

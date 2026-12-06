@@ -570,8 +570,8 @@ export function buildWorld(scene, cw, opts = {}) {
     }
     // spine across the middle (back-to-back quarters), with its own grindable top
     const sz = (z0 + z1) / 2, sh = fy + 1.3;
-    B.ramp((x0 + x1) / 2, sz - 1.1, 6, 1.1, fy, sh, 0, M.pool, { profile: 'quarter', uv: 2, coping: false });
-    B.ramp((x0 + x1) / 2, sz + 1.1, 6, 1.1, fy, sh, Math.PI, M.pool, { profile: 'quarter', uv: 2, coping: false });
+    B.ramp((x0 + x1) / 2, sz - 1.1, 6, 1.1, fy, sh, 0, M.pool, { profile: 'quarter', uv: 2, coping: false, tags: { openBack: true } });
+    B.ramp((x0 + x1) / 2, sz + 1.1, 6, 1.1, fy, sh, Math.PI, M.pool, { profile: 'quarter', uv: 2, coping: false, tags: { openBack: true } });
     B.rail([V3((x0 + x1) / 2 - 5.8, sh + 0.04, sz), V3((x0 + x1) / 2 + 5.8, sh + 0.04, sz)], { posts: false, r: 0.07, name: 'Spine' });
     // deep-end drain and a puddle
     B.add(new THREE.CircleGeometry(0.5, 16).rotateX(-Math.PI / 2), M.dark, 92, fy + 0.02, 90);

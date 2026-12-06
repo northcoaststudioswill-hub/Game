@@ -152,8 +152,10 @@ gaps, tapes and a rival. A "New Game+" isn't needed.
 ## The game loop
 
 ### Moment to moment (seconds) · built
-Skate a line: push, ollie, flip, grab, grind, manual, wallride, lip, caveman, post spin, skitch. Everything
-scores into one combo, and variety builds the multiplier. Land to bank it; bail to lose it. On foot, Kip
+Skate a line: push, ollie, flip, grab, grind, manual, wallride, lip, caveman, post spin, skitch. Transfer over a lip
+or acid drop into a ramp (RT). Everything scores into one combo, and variety builds the multiplier. Land to bank
+it (square is Perfect, past 45° is Sloppy); bail to lose it. A full HYPE meter lights up for about 25 seconds
+of free specials. The numbers follow the series (RESEARCH.md, "the feel"). On foot, Kip
 platforms (big jump, double jump, wall jump, drainpipes). Moxie's five forms change the physics. **This layer
 is the game's strength** and the most finished part.
 

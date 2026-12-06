@@ -79,6 +79,31 @@ these are from the search excerpts.)
 | The plaza | Not yet: ring the Golden Doorbell to lift a shutter? | Not yet |
 | The docks | Not yet: knock the crane hook into the canal gate? | Not yet |
 
+## Fourth pass: the feel
+
+How the series' skating feels, taken from the rules and numbers in three fan reconstructions of the second
+game's source (read for rules and numbers only; no code was copied). Underground kept the same core, so these
+are the base. Where a number is ours rather than theirs, it says so.
+
+| Their rule | What we had | This pass (`js/player.js`) |
+|---|---|---|
+| Ramps carry you: gravity in the air is about twice what pulls you along a ramp | Ramps pulled as hard as the air, so a cruise-speed ride died a metre and a half below the pool's coping | Ramps pull half as hard. Rolling at cruise speed (9.5 m/s) now reaches the 3.2 m pool wall's coping |
+| Landings are graded by how square the board is to the way you're going: perfect within about 10°, sloppy past 45° (speed lost, no bonus), a bail past about 66° | Square or bail | Perfect Landing (+100 after a combo with 0.45 s of air), Clean Landing (+50), Sloppy Landing (speed ×0.7, combo kept) |
+| The special meter fills from score, then stays lit for about 25 seconds; landed tricks top it up; specials don't spend it | A special spent 65% of the meter | HYPE lights up when full, burns over 25 s, scoring tops it up, specials are free while lit, a bail puts it out |
+| A full ollie charge takes 11 ticks at 30 Hz (0.37 s) | 0.45 s | 0.37 s |
+| The grind balance gets harder the longer you grind, carries through the combo, eases on a new rail and tightens on the same rail again | Each grind started fresh | The grind clock carries through a combo: −1 s on a new rail, +1.33 s on the same one, capped at 25 s |
+| Transfers: in vert air you can let go of the lock and go over the lip, or into the next ramp | No way out of the vert lock | RT (push) just after leaving a quarter pipe carries Kip about 1.5 m past the lip: a Transfer onto the deck, a Spine Transfer into a face behind it, a Hip Transfer into one side-on |
+| Acid drop: drop into a ramp from above and keep the speed | Landing from above on a steep face often bailed | RT in the air over a ramp that drops away: Kip falls into its face with his speed (Acid Drop) |
+| Air control steers; it doesn't speed you up | Holding the stick forward in the air added up to 5 m/s a second | *(ours)* On the board the stick turns Kip in the air and adds at most 15% to his takeoff speed |
+
+Found while building it: the backs of the Deep End's spine were solid walls, so Kip stopped dead against
+the far half and could never roll over; the spine in the DIY and the Playground had the same fault. Back-to-back
+ramps are open to each other now. In the pool corners the vert lock only held Kip off the wall he launched
+from, so he drifted over the other lip onto the deck and bailed; it holds him off any lip now.
+
+Not found in the reconstructions, so left as they were: spin speed, the balance drift itself and the vert
+lock's strength.
+
 ## Ideas for later (not built yet)
 
 - **COMBO letters** (built: `js/letters.js`, four sets on a 12-second clock rather than one combo). Five
@@ -95,6 +120,8 @@ these are from the search excerpts.)
   now names its 22 places the first time Kip rides into each one.
 
 ## Sources
+
+- Fan reconstructions of the second game's source, read for rules and numbers only (no code copied): [afcurtis/THPSource2](https://github.com/afcurtis/THPSource2), [mysticalg/thps2-web](https://github.com/mysticalg/thps2-web), [emoluvjd2/thps2-demo-decomp](https://github.com/emoluvjd2/thps2-demo-decomp)
 
 - [GameSpot: Tony Hawk's Underground 2 first look](https://www.gamespot.com/articles/tony-hawks-underground-2-first-look/1100-6102997/)
 - [Activision blog: Tony Hawk's Pro Skater 5 Create-A-Park hands-on](https://blog.activision.com/uk/en/more-games/archives/tony-hawks-pro-skater-5-create-a-park-hands-on)
