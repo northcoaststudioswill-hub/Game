@@ -152,9 +152,9 @@ export class Actor {
     // a step, not a scissor: the leg reaches further forward than back, the knee folds as the foot leaves the ground (and the heel
     // kicks up behind at a run), straightens to land, and gives a little under the weight
     for (const [th, sh, ft, f] of [[b.thighL, b.shinL, b.footL, ph], [b.thighR, b.shinR, b.footR, ph + Math.PI]]) {
-      const sf = Math.sin(f), sc = Math.max(0, Math.cos(f + .45 * R)), lift = Math.pow(sc, 1.4);
+      const sf = Math.sin(f), sc = Math.max(0, Math.cos(f + .3 * R)), lift = Math.pow(sc, 1.4);
       th.rotation.x = -(sf * str * (1 - .3 * R) + R * .18);
-      sh.rotation.x = lift * ((1 - R) * 1.2 * str + R * 1.5) + .06 * A + R * .2 * Math.max(0, -Math.cos(f));
+      sh.rotation.x = lift * ((1 - R) * 1.2 * str + R * 1.1) + .06 * A + R * .2 * Math.max(0, -Math.cos(f));
       ft.rotation.x = -(th.rotation.x + sh.rotation.x) * .62 + R * .3 * lift;
     }
     const br = Math.sin(t * P.breath * 6.2832 + c.seed) * (1 - .8 * k) * (1 - s);
@@ -167,12 +167,12 @@ export class Actor {
     // spine
     const sl = P.slouch * (1 - k * .7);
     b.spine1.rotation.x = sl + .05 * A + R * .26 + (c.dashT > 0 ? .45 : 0); b.spine2.rotation.x = sl * .7 - br * .012; b.chest.rotation.x = sl * .5 - br * .02;
-    b.chest.rotation.y = -sw * .2 * str * P.arm * free; b.spine2.rotation.y = -sw * .08 * str * free;
+    b.chest.rotation.y = -sw * .13 * str * P.arm * free; b.spine2.rotation.y = -sw * .08 * str * free;
     // arms
-    const rest = P.armRest, as = P.arm * A * (.48 + .22 * R) * (1 - .25 * k);
-    b.uarmL.rotation.z = -rest * (1 - .4 * R) + k * .05; b.uarmR.rotation.z = rest * (1 - .4 * R) - k * .05; // a runner's elbows come in to the ribs
-    b.uarmL.rotation.x = sw * as * (1 + P.asym) + sl * .5 + R * .22; b.uarmR.rotation.x = (-sw * (1 - k * .5) + sw * k * .5) * as * (1 - P.asym) + sl * .5 + R * .22;
-    b.farmL.rotation.x = -(P.elbow + Math.max(0, -sw) * as * .7 + R * 1.3 + A * .15 + k * .1); b.farmR.rotation.x = -(P.elbow + Math.max(0, sw) * as * .7 + R * 1.3 + A * .15 + k * .1);
+    const rest = P.armRest, as = P.arm * A * (.3 + .06 * R) * (1 - .25 * k);
+    b.uarmL.rotation.z = -rest * (1 - .2 * R) + k * .05; b.uarmR.rotation.z = rest * (1 - .2 * R) - k * .05; // a runner's elbows come in to the ribs
+    b.uarmL.rotation.x = sw * as * (1 + P.asym) + sl * .5 + R * .08; b.uarmR.rotation.x = (-sw * (1 - k * .5) + sw * k * .5) * as * (1 - P.asym) + sl * .5 + R * .08;
+    b.farmL.rotation.x = -(P.elbow + Math.max(0, -sw) * as * .35 + R * .5 + A * .1 + k * .1); b.farmR.rotation.x = -(P.elbow + Math.max(0, sw) * as * .35 + R * .5 + A * .1 + k * .1);
     b.clavL.rotation.z = br * .03 + k * .1 + P.asym * .1; b.clavR.rotation.z = -(br * .03 + k * .1 - P.asym * .1);
     if (P.clasp) { for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) { u.rotation.x = -.22; u.rotation.z = -sg * (rest - .05); f.rotation.x = -1.25; f.rotation.y = -sg * .9; } }
     if (P.hold) { b.uarmR.rotation.x = -.22 + sw * as * .2; b.farmR.rotation.x = -1.5; b.uarmR.rotation.z = rest * .82; b.handR.rotation.x = .15; } // a lamp carried close, at the chest, the way you'd carry one through the dark
