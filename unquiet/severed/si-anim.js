@@ -146,27 +146,33 @@ export class Actor {
     c.amp += ((moving ? 1 : 0) - c.amp) * Math.min(1, dt * 9);
     if (moving) c.phase += dt * P.cad * (.55 + .45 * sn) * 6.2832;
     let ph = c.phase; if (k > 0) { const q = 6.2832 / 8; ph += (Math.round(ph / q) * q - ph) * k * .85; }
-    const A = c.amp, sw = Math.sin(ph), cw = Math.cos(ph), str = P.stride * (.55 + .45 * sn) * A * (1 - .25 * k), free = (1 - k) * (1 - s * .8);
+    const A = c.amp, sw = Math.sin(ph), cw = Math.cos(ph), str = P.stride * .8 * (.6 + .4 * Math.min(sn, 1)) * A * (1 - .25 * k), free = (1 - k) * (1 - s * .8), R = run * A * (1 - k);
     for (let i = 0; i < c.rig.bones.length; i++) { const bn = c.rig.bones[i]; bn.rotation.set(0, 0, 0); bn.position.copy(c.rig.rest[i]); }
     // legs and pelvis
-    b.thighL.rotation.x = -sw * str; b.thighR.rotation.x = sw * str;
-    b.shinL.rotation.x = Math.max(0, cw) * 1.25 * str + .06 * A; b.shinR.rotation.x = Math.max(0, -cw) * 1.25 * str + .06 * A;
-    b.footL.rotation.x = -(b.thighL.rotation.x + b.shinL.rotation.x) * .55; b.footR.rotation.x = -(b.thighR.rotation.x + b.shinR.rotation.x) * .55;
+    // a step, not a scissor: the leg reaches further forward than back, the knee folds as the foot leaves the ground (and the heel
+    // kicks up behind at a run), straightens to land, and gives a little under the weight
+    for (const [th, sh, ft, f] of [[b.thighL, b.shinL, b.footL, ph], [b.thighR, b.shinR, b.footR, ph + Math.PI]]) {
+      const sf = Math.sin(f), sc = Math.max(0, Math.cos(f + .45 * R)), lift = Math.pow(sc, 1.4);
+      th.rotation.x = -(sf * str * (1 - .3 * R) + R * .18);
+      sh.rotation.x = lift * ((1 - R) * 1.2 * str + R * 1.5) + .06 * A + R * .2 * Math.max(0, -Math.cos(f));
+      ft.rotation.x = -(th.rotation.x + sh.rotation.x) * .62 + R * .3 * lift;
+    }
     const br = Math.sin(t * P.breath * 6.2832 + c.seed) * (1 - .8 * k) * (1 - s);
-    b.pelvis.position.y += (Math.cos(ph * 2) * .014 - .012) * str * H + br * .0015;
+    // walking rides highest as the legs pass; running sinks as the legs pass and floats as they part
+    b.pelvis.position.y += ((Math.cos(ph * 2) * .014 - .012) * str * (1 - R) - (Math.cos(ph * 2) * .5 + .5) * .028 * R) * H + br * .0015;
     b.pelvis.rotation.y = sw * .14 * str * free; b.pelvis.rotation.z = cw * .045 * str * free - c.lean * .5;
     // idle weight shift: never quite symmetrical, never quite still
     const ws = (nz(t * .13 + c.seed * 3) - .5) * 2 * (1 - A) * free * (P.restless * .6 + .4);
     b.pelvis.rotation.z += ws * .05; b.pelvis.position.x += ws * .022; b.spine1.rotation.z = -ws * .06 - c.lean * .4; b.thighL.rotation.z = -ws * .05; b.thighR.rotation.z = -ws * .05;
     // spine
     const sl = P.slouch * (1 - k * .7);
-    b.spine1.rotation.x = sl + .05 * A + run * .2 + (c.dashT > 0 ? .45 : 0); b.spine2.rotation.x = sl * .7 - br * .012; b.chest.rotation.x = sl * .5 - br * .02;
-    b.chest.rotation.y = -sw * .24 * str * P.arm * free; b.spine2.rotation.y = -sw * .08 * str * free;
+    b.spine1.rotation.x = sl + .05 * A + R * .26 + (c.dashT > 0 ? .45 : 0); b.spine2.rotation.x = sl * .7 - br * .012; b.chest.rotation.x = sl * .5 - br * .02;
+    b.chest.rotation.y = -sw * .2 * str * P.arm * free; b.spine2.rotation.y = -sw * .08 * str * free;
     // arms
-    const rest = P.armRest, as = P.arm * str * 1.15;
-    b.uarmL.rotation.z = -rest + k * .05; b.uarmR.rotation.z = rest - k * .05;
-    b.uarmL.rotation.x = sw * as * (1 + P.asym) + sl * .5; b.uarmR.rotation.x = (-sw * (1 - k * .5) + sw * k * .5) * as * (1 - P.asym) + sl * .5;
-    b.farmL.rotation.x = -(P.elbow + Math.max(0, -sw) * as * .9 + run * .9 + k * .1); b.farmR.rotation.x = -(P.elbow + Math.max(0, sw) * as * .9 + run * .9 + k * .1);
+    const rest = P.armRest, as = P.arm * A * (.48 + .22 * R) * (1 - .25 * k);
+    b.uarmL.rotation.z = -rest * (1 - .4 * R) + k * .05; b.uarmR.rotation.z = rest * (1 - .4 * R) - k * .05; // a runner's elbows come in to the ribs
+    b.uarmL.rotation.x = sw * as * (1 + P.asym) + sl * .5 + R * .22; b.uarmR.rotation.x = (-sw * (1 - k * .5) + sw * k * .5) * as * (1 - P.asym) + sl * .5 + R * .22;
+    b.farmL.rotation.x = -(P.elbow + Math.max(0, -sw) * as * .7 + R * 1.3 + A * .15 + k * .1); b.farmR.rotation.x = -(P.elbow + Math.max(0, sw) * as * .7 + R * 1.3 + A * .15 + k * .1);
     b.clavL.rotation.z = br * .03 + k * .1 + P.asym * .1; b.clavR.rotation.z = -(br * .03 + k * .1 - P.asym * .1);
     if (P.clasp) { for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) { u.rotation.x = -.22; u.rotation.z = -sg * (rest - .05); f.rotation.x = -1.25; f.rotation.y = -sg * .9; } }
     if (P.hold) { b.uarmR.rotation.x = -.22 + sw * as * .2; b.farmR.rotation.x = -1.5; b.uarmR.rotation.z = rest * .82; b.handR.rotation.x = .15; } // a lamp carried close, at the chest, the way you'd carry one through the dark
@@ -174,9 +180,9 @@ export class Actor {
     if (c.def.prop === 'rattle') {
       let ov = 0; for (const q of c.slots) if (!q.react && !q.out) ov = Math.max(ov, q.w); else if (!q.react) ov = Math.max(ov, q.w * .999);
       const w = (1 - ov) * (1 - c.dashW), L = (a, v) => a + (v - a) * w, two = c.weapon === 'cym' || c.weapon === 'horns', heavy = c.weapon === 'bass';
-      b.uarmR.rotation.x = L(b.uarmR.rotation.x, (heavy ? -.15 : -.38) + sw * as * .28 + run * .25); b.farmR.rotation.x = L(b.farmR.rotation.x, (heavy ? -1.45 : -1.2) - run * .25);
+      b.uarmR.rotation.x = L(b.uarmR.rotation.x, (heavy ? -.15 : -.38) + sw * as * .12 + R * .1); b.farmR.rotation.x = L(b.farmR.rotation.x, (heavy ? -1.45 : -1.2) - R * .12);
       b.uarmR.rotation.z = L(b.uarmR.rotation.z, rest * .78); b.handR.rotation.x = L(b.handR.rotation.x, heavy ? -.25 : .08);
-      if (two) { b.uarmL.rotation.x = L(b.uarmL.rotation.x, -.38 - sw * as * .28 + run * .25); b.farmL.rotation.x = L(b.farmL.rotation.x, -1.2 - run * .25); b.uarmL.rotation.z = L(b.uarmL.rotation.z, -rest * .78); }
+      if (two) { b.uarmL.rotation.x = L(b.uarmL.rotation.x, -.38 - sw * as * .12 + R * .1); b.farmL.rotation.x = L(b.farmL.rotation.x, -1.2 - R * .12); b.uarmL.rotation.z = L(b.uarmL.rotation.z, -rest * .78); }
     }
     // restless hands and head: the small human adjustments
     const g1 = (nz(t * .4 + c.seed) - .5) * P.restless * free * (1 - A);
