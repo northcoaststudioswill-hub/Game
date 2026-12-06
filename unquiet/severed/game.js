@@ -403,7 +403,7 @@ function spawnActor(key, def) {
   if (key === 'ode' || key === 'orsolo' || key === 'vell' || key === 'mereth') regalia(a, key);
   if (key === 'hollis') { const g = save.guards || {}; regalia(a, 'hollis', { lit: [1, save.wins ? 0 : 1, 1, g.e ? 0 : 1, 1, g.m ? 0 : 1, 1] }); }
   // footfalls kick up salt dust; heavy bodies more of it
-  a.onStep = (x, z, sp) => { if (state === 'play' || atCamp()) { burst(x, .03, z, heavy ? 3 : sp > 3 ? 2 : 1, C_DUST, heavy ? 1 : .55, .35, .4); if (key === 'ode' && state !== 'title') S.step(sp < 3); else if (heavy && state === 'play') S.step(false); } };
+  a.onStep = (x, z, sp) => { if (state === 'play' || atCamp()) { burst(x, .03, z, heavy ? 3 : key === 'ode' ? 1 : sp > 3 ? 2 : 1, C_DUST, heavy ? 1 : key === 'ode' ? .4 : .55, .35, key === 'ode' ? .3 : .4); if (key === 'ode' && state !== 'title') S.step(sp < 3); else if (heavy && state === 'play') S.step(false); } };
   return a;
 }
 

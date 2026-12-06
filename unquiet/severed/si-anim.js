@@ -30,7 +30,7 @@ function dress(built, rig, group, mats, flame) {
     const mk = (hand, pos, rot) => { const g = new THREE.Group(); g.position.set(...pos); g.rotation.set(...rot); rig.by[hand].add(g); return g; };
     const add = (g, geo, y, mat = m) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; o.frustumCulled = false; g.add(o); return o; };
     const pts = (g, ty, my) => { const tip = new THREE.Object3D(); tip.position.y = ty; g.add(tip); const mid = new THREE.Object3D(); mid.position.y = my; g.add(mid); return { tip, mid }; };
-    const glow = (col, op = .9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glow = (col, op = .9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: flame === false ? op * .12 : op, blending: THREE.AdditiveBlending, depthWrite: false });
     const wood = mats.wood || m, salt = mats.salt || m;
     // the Torch: a wrapped haft of salt-pine, a brass cage at the head, and a teal flame the hush can't put out
     const r = mk('handR', [-.01, -.07, .03], [1.35, 0, -ARM_A]);
@@ -270,7 +270,7 @@ export class Actor {
     h.p[0] = b.pelvis.position.x; h.p[1] = b.pelvis.position.y; h.p[2] = b.pelvis.position.z; h.x = c.x; h.z = c.z; h.yaw = c.yaw; h.dt = dt;
     const cur = c.hi; c.hi = (c.hi + 1) % HIST;
     c.burst *= Math.pow(.02, dt);
-    const E = c.def.echo, sep = clamp(E.base + c.echoAmt + s * .9 + k * .25 + run * .5 + c.burst + (c.dashT > 0 ? .8 : 0), 0, 1.6) * (1 - (E.stable || 0));
+    const E = c.def.echo, sep = clamp(E.base + c.echoAmt + s * .9 + k * .25 + run * .18 + c.burst + (c.dashT > 0 ? .8 : 0), 0, 1.6) * (1 - (E.stable || 0));
     c.U.uSeize.value = c.layers.control ? s : 0; c.U.uDesat.value = clamp(s * .7 + k * .35, 0, .85);
     c.sep = sep;
     for (let ei = 0; ei < 2; ei++) {
