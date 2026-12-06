@@ -144,7 +144,7 @@ function arcFx(x, z, yaw, n, tiltOver, rev) {
       void main(){ float t = (atan(vP.y, vP.x) - uS) / uL; if (uD < 0.) t = 1. - t; float r = (length(vP) - uR.x) / (uR.y - uR.x);
         float h = uU * 1.35, b = h - t; if (b < 0.) discard;
         float k = exp(-b * 3.2) * smoothstep(0., .04, b) * pow(r, 1.4) * smoothstep(1., .9, r) * smoothstep(0., .08, t) * smoothstep(1., .9, t) * uA;
-        gl_FragColor = vec4(uCol * k * 1.5 + vec3(k * k * .7), 1.); }` });
+        gl_FragColor = vec4(uCol * k * 1.15 + vec3(k * k * .45), 1.); }` });
   const g = new THREE.Group(), tilt = new THREE.Group(), m = new THREE.Mesh(G0, mat);
   g.position.set(x, big ? .45 : 1, z); g.rotation.y = yaw; tilt.rotation.z = tiltOver != null ? tiltOver : big ? 0 : n ? -.38 : .38; m.rotation.x = -Math.PI / 2; m.renderOrder = 3; tilt.add(m); g.add(tilt);
   addFx(g, big ? .26 : .2, (o, u) => { mat.uniforms.uU.value = u; mat.uniforms.uA.value = 1 - u * u; o.scale.setScalar(1 + u * .12); });
@@ -154,7 +154,7 @@ const starTex = (() => { const c = document.createElement('canvas'); c.width = c
   g.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 6 : i % 4 ? 18 : 31, a = i / 16 * 6.283; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); return new THREE.CanvasTexture(c); })();
 function starFx(x, y, z, big, col = 0xffffff) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: col, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(x, y, z); sp.renderOrder = 6;
-  const r0 = Math.random() * 6; addFx(sp, big ? .16 : .1, (o, u) => { o.scale.setScalar((big ? 1.5 : .85) * (.4 + u * .9)); o.material.rotation = r0 + u; o.material.opacity = 1 - u; });
+  const r0 = Math.random() * 6; addFx(sp, big ? .16 : .1, (o, u) => { o.scale.setScalar((big ? 1.25 : .7) * (.4 + u * .9)); o.material.rotation = r0 + u; o.material.opacity = .8 * (1 - u); });
 }
 // cracks in the floor where a slam lands
 const crackTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = 'rgba(0,0,0,.85)'; g.lineCap = 'round';
@@ -1375,7 +1375,7 @@ function spray(x, y, z, dx, dz, n, col, sp = 5) {
 const markGeo = new THREE.PlaneGeometry(1, .07);
 function slashMark(x, y, z, yaw, tilt, big, col) {
   const m = new THREE.Mesh(markGeo, basic(col, 1, true)); m.position.set(x, y, z); m.rotation.set(0, yaw + Math.PI / 2, tilt); m.renderOrder = 6; m.material.depthTest = false; scene.add(m);
-  addFx(m, big ? .16 : .11, (o, u) => { o.scale.set((big ? 1.5 : 1.05) * (.6 + u * .6), 1 - u * .8, 1); o.material.opacity = 1 - u; });
+  addFx(m, big ? .16 : .11, (o, u) => { o.scale.set((big ? 1.25 : .9) * (.6 + u * .6), 1 - u * .8, 1); o.material.opacity = .7 * (1 - u); });
 }
 // Ode's weapons, found at the gear case in camp. Each one has its own combo; all of them strike out of a dash.
 const WEAPONS = {
@@ -1496,8 +1496,8 @@ function spinFx(x, z) {
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float uU, uA; uniform vec3 uCol; varying vec2 vP;
       void main(){ float a = atan(vP.y, vP.x) / 6.2832 + .5, lead = fract(uU - a), r = length(vP), rr = smoothstep(.9, 2.2, r);
-        float k = exp(-lead * 4.) * smoothstep(.0, .02, lead) * (.25 + rr * rr) * (1. - smoothstep(2.05, 2.2, r)) * uA;
-        gl_FragColor = vec4(uCol * k * 1.4 + vec3(k * k * .6), 1.); }` });
+        float k = exp(-lead * 4.) * smoothstep(.0, .02, lead) * (.15 + rr * rr * .85) * (1. - smoothstep(2.05, 2.2, r)) * uA;
+        gl_FragColor = vec4(uCol * k * .8 + vec3(k * k * .2), 1.); }` });
   const m = new THREE.Mesh(spinGeo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, .7, z); m.renderOrder = 3;
   addFx(m, .3, (o, u) => { mat.uniforms.uU.value = u * 1.15; mat.uniforms.uA.value = 1 - u * u; });
 }
@@ -1728,10 +1728,10 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   burst(e.a.x, 1.1, e.a.z, soft ? 3 : 8, C_INK, 2.5, 2.5, .45); if (!soft || crit) S.hit(big, crit);
   e.hitT = soft ? .12 : .24; e.hitBig = !!big; e.hitA = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); starFx(e.a.x - Math.sin(e.hitA) * .25, 1.15, e.a.z - Math.cos(e.hitA) * .25, big || crit, crit ? 0xffe7a0 : 0xffffff);
   if (!soft) { const cx = e.a.x - Math.sin(e.hitA) * .22, cz = e.a.z - Math.cos(e.hitA) * .22, mv = pl && pl.move, wc = crit ? [1, .85, .5] : C_TEAL;
-    spray(cx, 1.15, cz, kx || Math.sin(e.hitA), kz || Math.cos(e.hitA), big ? 16 : 9, wc, big ? 6.5 : 4.5);
+    spray(cx, 1.15, cz, kx || Math.sin(e.hitA), kz || Math.cos(e.hitA), big ? 11 : 6, wc, big ? 5.5 : 4);
     const tilt = mv === 'upcut' ? 1.1 : mv === 'slam' || mv === 'smash' ? 1.45 : mv === 'jab' || mv === 'thrust' || mv === 'stab2' || mv === 'lunge' || mv === 'gore' ? 0 : mv === 'sweep' || mv === 'backsweep' || mv === 'pikeSweep' || mv === 'rake' ? .05 : mv === 'cutR' ? .9 : mv === 'cutL' ? -.9 : pl.clip === 'slash2' ? -.4 : .4;
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
-  if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
+  if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 4 : 1, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
     e.dying = 1.3; run.kills++; if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (!e.cant && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
@@ -2571,16 +2571,16 @@ function updCamera(dt) {
 }
 // the grade: each place has its own shadows, its own highlights, its own dark around the edges
 const GRADE = {
-  camp: { sh: [.56, .48, .42], hi: [1.07, 1, .9], ab: [0.084, 0.072, 0.0672], bloom: 1 },
-  1: { sh: [.52, .48, .44], hi: [1.06, 1.01, .93], ab: [0.12, 0.108, 0.096], bloom: .9 },   // the market: warm dust, lamp light
-  2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: .9 },     // the Stair: cold blue, hush
-  3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: .95 },     // the Bellyard: rust and brass
-  4: { sh: [.48, .42, .58], hi: [1.02, .98, 1.05], ab: [0.096, 0.072, 0.144], bloom: 1 },      // the Halls: violet
-  5: { sh: [.46, .4, .58], hi: [1.03, .97, 1.06], ab: [0.108, 0.072, 0.168], bloom: 1.1 },    // the gate
-  6: { sh: [.56, .42, .36], hi: [1.1, .98, .86], ab: [0.144, 0.096, 0.072], bloom: 1.05 },     // the Glazeworks: kiln orange
-  7: { sh: [.42, .48, .46], hi: [1, 1.02, 1.02], ab: [0.084, 0.108, 0.108], bloom: .95 },      // the Honoured Garden: grey-green, candle and violet
-  8: { sh: [.46, .4, .6], hi: [1.04, .98, 1.08], ab: [0.108, 0.072, 0.168], bloom: 1.05 },      // the Seven Seats
-  9: { sh: [.5, .42, .64], hi: [1.06, 1, 1.1], ab: [0.12, 0.08, 0.18], bloom: 1.2 }             // the Spire
+  camp: { sh: [.56, .48, .42], hi: [1.07, 1, .9], ab: [0.084, 0.072, 0.0672], bloom: 0.88 },
+  1: { sh: [.52, .48, .44], hi: [1.06, 1.01, .93], ab: [0.12, 0.108, 0.096], bloom: 0.78 },   // the market: warm dust, lamp light
+  2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: 0.78 },     // the Stair: cold blue, hush
+  3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: 0.83 },     // the Bellyard: rust and brass
+  4: { sh: [.48, .42, .58], hi: [1.02, .98, 1.05], ab: [0.096, 0.072, 0.144], bloom: 0.88 },      // the Halls: violet
+  5: { sh: [.46, .4, .58], hi: [1.03, .97, 1.06], ab: [0.108, 0.072, 0.168], bloom: 0.98 },    // the gate
+  6: { sh: [.56, .42, .36], hi: [1.1, .98, .86], ab: [0.144, 0.096, 0.072], bloom: 0.93 },     // the Glazeworks: kiln orange
+  7: { sh: [.42, .48, .46], hi: [1, 1.02, 1.02], ab: [0.084, 0.108, 0.108], bloom: 0.83 },      // the Honoured Garden: grey-green, candle and violet
+  8: { sh: [.46, .4, .6], hi: [1.04, .98, 1.08], ab: [0.108, 0.072, 0.168], bloom: 0.93 },      // the Seven Seats
+  9: { sh: [.5, .42, .64], hi: [1.06, 1, 1.1], ab: [0.12, 0.08, 0.18], bloom: 1.08 }             // the Spire
 };
 let abT = 0;
 function gradeFrame(dt) {

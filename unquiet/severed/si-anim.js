@@ -287,7 +287,7 @@ export class Actor {
       const side = ei ? -1 : 1, drift = (E.base * .16 + s * .2 + c.echoAmt * .14) * (e.frozen > 0 ? 0 : 1), bx = Math.cos(c.yaw) * side, bz = -Math.sin(c.yaw) * side;
       const spr = (c.spread || 0) * (ei ? 1.25 : 1); e.g.position.set(src.x + bx * (drift + spr + c.burst * .3) + (nz(tt * .6) - .5) * drift, 0, src.z + bz * (drift + spr + c.burst * .3) + (nz(tt * .6 + 40) - .5) * drift);
       e.g.rotation.y = src.yaw + (nz(tt + 31) - .5) * .5 * ind; const tall = 1 + ((E.tall || 1) - 1 + s * .05) * (ei + 1); e.g.scale.set(1, tall, 1);
-      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? Math.min(1.4, e.frozen / .42 * 1.4) : 1) * (ei ? .7 : 1), 0, E.add ? .5 : .4); // smooth washes read stronger than the old stipple did, so they sit lower
+      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? Math.min(1.4, e.frozen / .42 * 1.4) : 1) * (ei ? .7 : 1), 0, E.add ? .38 : .32); // smooth washes read stronger than the old stipple did, so they sit lower
       if (e.sh) { e.shMat.uniforms.uStretch.value = 1.3 + sep * .5 + s * .6; e.shMat.uniforms.uSkew.value.set(Math.sin(tt) * .3 * ind, Math.cos(tt * .8) * .3 * ind); e.shMat.uniforms.uShCol.value.w = clamp(sep * .5, 0, .42); }
     }
     if (c.flame) { c.flame.scale.set(.8 + nz(t * 9) * .3, 1.5 + nz(t * 7 + 3) * .8, .8 + nz(t * 8 + 5) * .3); c.flame.getWorldPosition(G.uTorchPos.value); G.uTorchCol.value.setRGB(...(c.def.lampCol || [1, .6, .22])).multiplyScalar(.75 + nz(t * 11) * .5); }
@@ -308,9 +308,9 @@ class Trail {
     for (let i = 0; i < TN - 1; i++) { const p = i * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 1)); g.setIndex(idx);
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uCol: { value: new THREE.Color(...col).multiplyScalar(1.6) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uCol: { value: new THREE.Color(...col).multiplyScalar(1.25) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*1.1+vec3(vA*vA*vA)*.9, 1.); }' // a white-hot leading edge over the coloured smear
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*1.1+vec3(vA*vA*vA)*.55, 1.); }' // a white-hot leading edge over the coloured smear
     });
     this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m);
     this.g = g; this.pts = []; this.on = 0; this.k = 0; this.v = new THREE.Vector3();
@@ -327,7 +327,7 @@ class Trail {
     for (let i = 0; i < TN; i++) {
       const q = this.pts[Math.min(i, this.pts.length - 1)];
       P.set([q[0].x, q[0].y, q[0].z], i * 6); P.set([q[1].x, q[1].y, q[1].z], i * 6 + 3);
-      const f = (1 - i / (TN - 1)) ** 1.3 * this.k; A[i * 2] = f * .9; A[i * 2 + 1] = 0;
+      const f = (1 - i / (TN - 1)) ** 1.3 * this.k; A[i * 2] = f * .75; A[i * 2 + 1] = 0;
     }
     this.g.attributes.position.needsUpdate = true; this.g.attributes.aA.needsUpdate = true; this.m.visible = vis && this.k > .02;
   }
