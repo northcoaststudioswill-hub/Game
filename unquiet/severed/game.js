@@ -471,7 +471,7 @@ function nextLine() {
   const [sp, line] = talk.lines[talk.i], W = WHO[sp]; talk.s = line; talk.n = 0; talk.sp = sp;
   $('dlgWho').innerHTML = `${W[0]}<span>${W[1]}</span>`; $('dlgWho').style.color = W[2]; $('dlgT').textContent = ''; $('dlg').style.borderColor = W[2];
   $('dlg').classList.remove('hidden');
-  const a = sp === 'ODE' ? pa : talk.actor; if (a && a.play && !a.busy() && (talk.i === 0 || sp === 'ODE')) a.play(sp === 'ODE' ? 'checkWrap' : 'point', { react: true, speed: .7 });
+  const a = sp === 'ODE' ? pa : talk.actor; if (a && a.play && !a.busy() && !a.slots.some(q => q.name === 'talk')) a.play('talk', { react: true, speed: .75 + Math.random() * .2 });
 }
 function keshGift() {
   if (save.gear.includes('horns') || !save.seen.includes('k_antlers')) return;

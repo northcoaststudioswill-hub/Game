@@ -6,7 +6,7 @@ export const G = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-.5, .78, .38).normalize() }, uSunCol: { value: new THREE.Color(.62, .64, .7) },
   uSky: { value: new THREE.Color(.13, .15, .18) }, uGnd: { value: new THREE.Color(.07, .06, .055) },
   uTorchPos: { value: new THREE.Vector3(0, -50, 0) }, uTorchCol: { value: new THREE.Color(1, .6, .22) },
-  uImpact: { value: 0 }, uDist: { value: 0 }, uHalf: { value: 6 }, uGrain: { value: .07 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
+  uImpact: { value: 0 }, uDist: { value: 0 }, uHalf: { value: 6 }, uGrain: { value: .018 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
 };
 
 const NOISE = `
@@ -83,6 +83,11 @@ void main(){
   float sp=smoothstep(.035,0.,abs(fract(a/6.2832*7.)-.5)*r*.698)*step(2.6,r)*step(r,3.6);
   float sig=clamp(ring+sp,0.,1.)*(.5+.5*n3(vW*6.));
   if(uDist>4.5){ alb=mix(alb,vec3(.62,.46,.2),sig*.9); spec=mix(spec,.8,sig); } else alb*=1.-sig*.35; // carved, not glowing: violet on the floor always means danger
+  // the cliff face under the floor's edge: laid courses, not the floor pattern smeared downward, falling away into the dark
+  if(abs(n.y)<.5){ vec2 uv=abs(n.x)>abs(n.z)?vec2(vW.z,vW.y):vec2(vW.x,vW.y); float row=floor(uv.y/.34), off=mod(row,2.)*.41;
+   vec2 lp=vec2(fract((uv.x+off)/.82)*.82,fract(uv.y/.34)*.34); float e=min(min(lp.x,.82-lp.x),min(lp.y,.34-lp.y))+(n3(vec3(uv*10.,5.))-.5)*.02;
+   float mor=1.-smoothstep(.01,.026,e); alb=vCol.rgb*uTint*(.72+.22*h21(vec2(floor((uv.x+off)/.82),row)))*(.88+.2*fbm(vec3(uv*2.,3.)));
+   alb*=(1.-mor*.65)*mix(.12,.85,smoothstep(-1.,-.02,vW.y)); ao=vCol.a; spec=0.; }
  }else if(kind<9.5){ // ashlar walls: dressed blocks in courses, damp at the foot, streaked where rain ran
   vec3 an=abs(n); vec2 uv=an.y>.6?vW.xz:(an.x>an.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y));
   float row=floor(uv.y/.42), off=mod(row,2.)*.45; vec2 cid=vec2(floor((uv.x+off)/.9),row);
@@ -136,7 +141,7 @@ void main(){
   alb=mix(alb,yel,m); }
  // control: the Stillness turns skin to porcelain, glazed and hairline-cracked, spreading from the hands and throat
  float ord=vFx.z;
- if(ord<5.){ float e=ord+(fbm(R*36.)-.5)*.2; float mk=smoothstep(uControl+.012,uControl-.012,e);
+ if(ord<5.){ float e=ord+(fbm(R*36.)-.5)*.2; float mk=smoothstep(uControl+.012,uControl-.012,e)*step(.004,uControl); // none at all until the Stillness has a hold
   float rid=1.-abs(n3(R*24.+7.)*2.-1.); float cr=smoothstep(.9,.975,rid);
   float edge=smoothstep(uControl+.22,uControl+.02,e)*step(.02,uControl)*(1.-mk);
   alb=mix(alb,vec3(.86,.85,.82)*(.92+.1*n3(R*60.)),mk); alb=mix(alb,vec3(.06,.05,.09),clamp(cr*(mk*.85+edge*.7),0.,1.)); spec=mix(spec,.5,mk); }
@@ -150,7 +155,7 @@ void main(){
  float lum=dot(col,vec3(.3,.59,.11)); col=mix(col,vec3(lum),uDesat);
  if(uSeize>.001&&kind<6.5){ float hole=smoothstep(.5,.78,n3(R*12.+floor(uTime*7.)*.41))*vFx.w*uSeize;
   if(ign(gl_FragCoord.xy)<hole*1.5) discard; }
- col+=(h21(gl_FragCoord.xy*.71+floor(uTime*12.)*17.13)-.5)*uGrain*(.35+lum);
+ col+=(h21(gl_FragCoord.xy*.71)-.5)*uGrain*(.35+lum); // a fine, still tooth to the surface; no crawling film grain
  col=mix(col,kind>6.5?vec3(.92,.9,.84):vec3(.008),uImpact);
  col=col/(1.+col*.3);
  gl_FragColor=vec4(pow(max(col,0.),vec3(1./2.2)),1.);
@@ -164,10 +169,10 @@ const ECHO_F = `
 uniform vec3 uEchoCol,uView; uniform float uEchoA,uTime,uImpact; varying vec3 vN;
 ${NOISE}
 void main(){
- if(ign(gl_FragCoord.xy+floor(uTime*12.)*3.)>uEchoA) discard;
+ // smooth, not stippled: the echo is a soft wash of colour, strongest at its rim
  float rim=1.-abs(dot(normalize(vN),uView));
- vec3 c=uEchoCol*(.4+.9*rim)+(h21(gl_FragCoord.xy+uTime)-.5)*.04;
- gl_FragColor=vec4(mix(c,vec3(.3),uImpact),1.);
+ vec3 c=uEchoCol*(.4+.9*rim);
+ gl_FragColor=vec4(mix(c,vec3(.3),uImpact),clamp(uEchoA*(.55+.6*rim),0.,1.));
 }`;
 
 const SHADOW_V = `
@@ -184,7 +189,7 @@ export function echoMat(col, additive) {
   const m = new THREE.ShaderMaterial({ uniforms: { uTime: G.uTime, uView: G.uView, uImpact: G.uImpact, uEchoCol: { value: new THREE.Color(...col) }, uEchoA: { value: 0 } },
     vertexShader: ECHO_V, fragmentShader: ECHO_F, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
   if (additive) { m.blending = THREE.AdditiveBlending; m.transparent = true; m.depthWrite = false; }
-  else m.depthWrite = false; // dark echoes are drawn before the bodies, so they always sit behind them
+  else { m.transparent = true; m.depthWrite = false; } // dark echoes are drawn before the bodies, so they always sit behind them
   return m;
 }
 // Shadows are the character's own skinned anatomy flattened onto the ground along the light.

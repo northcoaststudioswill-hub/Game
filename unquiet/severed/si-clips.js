@@ -371,6 +371,16 @@ export const CLIPS = {
       [2.6, {}, 'io']
     ]
   },
+  // talking: the free hand comes up a little, opens, and settles; the head tips toward the listener
+  talk: {
+    dur: 1.7, keys: [
+      [0, {}],
+      [.35, { uarmL: [-.35, 0, .1], farmL: [-.95, -.3, 0], handL: [-.2, 0, .15], head: [.06, .12, .08], chest: [0, .08, 0], clavL: [0, 0, .05] }, 'io'],
+      [.8, { uarmL: [-.42, 0, .16], farmL: [-1.05, -.45, 0], handL: [-.35, 0, .25], head: [.02, .16, .1], chest: [0, .1, 0], clavL: [0, 0, .06] }, 'io'],
+      [1.15, { uarmL: [-.3, 0, .08], farmL: [-.85, -.25, 0], handL: [-.15, 0, .1], head: [.08, .1, .05], chest: [0, .07, 0] }, 'io'],
+      [1.7, {}, 'io']
+    ]
+  },
   // Calder at the fire: a slow look over the shoulder, lamp lifted
   lookOut: {
     dur: 3.2, keys: [

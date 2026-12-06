@@ -102,7 +102,9 @@ The title screen has **Saves**: three slots. Load one, or delete it to test from
 
 ## The look
 
-Every place has its own colour. The market's shadows are warm dust, the Stair's are cold blue, the Bellyard is rust and brass, the Halls lean violet, and the gate is the coldest of all. The dark past the edge of each room takes the same tint, so the ground reads as a ledge over something deep. Only coloured light glows: the campfire, lamps, glints and teal flame bloom, while white porcelain stays clean. The edges of the screen darken as Ode gets hurt, and a big hit splits the colours for a moment. All of this turns off on the low quality setting.
+Every place has its own colour. The market's shadows are warm dust, the Stair's are cold blue, the Bellyard is rust and brass, the Halls lean violet, and the gate is the coldest of all. The dark past the edge of each room takes the same tint, so the ground reads as a ledge over something deep. Only coloured light glows: the campfire, lamps, glints and teal flame bloom, while white porcelain stays clean. The edges of the screen darken as Ode gets hurt, and a big hit splits the colours for a moment. All of this turns off on the low quality setting. The surfaces carry only a fine, still tooth (no crawling film grain, no scanlines), echoes are soft washes of colour rather than stippled dots, and the cliff under each room's edge is laid stone that falls away into the dark.
+
+Bodies are posed with care: Ode carries whatever is in hand upright with the forearm level (both hands for the Wire Hooks and the antlers), the free arm never locks straight when a strike throws it out, hands rest half-curled with the wrists turned in, Calder carries his lamp close at the chest, and anyone speaking lifts a hand a little as they talk. Hands are skin until the Stillness actually takes hold.
 
 ## Controls
 

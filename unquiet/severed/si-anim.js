@@ -169,10 +169,20 @@ export class Actor {
     b.farmL.rotation.x = -(P.elbow + Math.max(0, -sw) * as * .9 + run * .9 + k * .1); b.farmR.rotation.x = -(P.elbow + Math.max(0, sw) * as * .9 + run * .9 + k * .1);
     b.clavL.rotation.z = br * .03 + k * .1 + P.asym * .1; b.clavR.rotation.z = -(br * .03 + k * .1 - P.asym * .1);
     if (P.clasp) { for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) { u.rotation.x = -.22; u.rotation.z = -sg * (rest - .05); f.rotation.x = -1.25; f.rotation.y = -sg * .9; } }
-    if (P.hold) { b.uarmR.rotation.x = -.5 + sw * as * .2; b.farmR.rotation.x = -1.15; b.uarmR.rotation.z = rest * .8; }
+    if (P.hold) { b.uarmR.rotation.x = -.22 + sw * as * .2; b.farmR.rotation.x = -1.5; b.uarmR.rotation.z = rest * .82; b.handR.rotation.x = .15; } // a lamp carried close, at the chest, the way you'd carry one through the dark
+    // carrying: whatever is in hand is held upright, forearm level, the swing kept small; clips take the arm back when they play
+    if (c.def.prop === 'rattle') {
+      let ov = 0; for (const q of c.slots) if (!q.react && !q.out) ov = Math.max(ov, q.w); else if (!q.react) ov = Math.max(ov, q.w * .999);
+      const w = (1 - ov) * (1 - c.dashW), L = (a, v) => a + (v - a) * w, two = c.weapon === 'cym' || c.weapon === 'horns', heavy = c.weapon === 'bass';
+      b.uarmR.rotation.x = L(b.uarmR.rotation.x, (heavy ? -.15 : -.38) + sw * as * .28 + run * .25); b.farmR.rotation.x = L(b.farmR.rotation.x, (heavy ? -1.45 : -1.2) - run * .25);
+      b.uarmR.rotation.z = L(b.uarmR.rotation.z, rest * .78); b.handR.rotation.x = L(b.handR.rotation.x, heavy ? -.25 : .08);
+      if (two) { b.uarmL.rotation.x = L(b.uarmL.rotation.x, -.38 - sw * as * .28 + run * .25); b.farmL.rotation.x = L(b.farmL.rotation.x, -1.2 - run * .25); b.uarmL.rotation.z = L(b.uarmL.rotation.z, -rest * .78); }
+    }
     // restless hands and head: the small human adjustments
     const g1 = (nz(t * .4 + c.seed) - .5) * P.restless * free * (1 - A);
     b.farmL.rotation.x -= Math.max(0, g1) * .5; b.handL.rotation.x = -g1 * .5; b.handR.rotation.z = g1 * .3;
+    // wrists turned in a touch, so a raised hand reads as a hand and not an open tray (the hand holding something is left alone)
+    { const pr = -.38; b.handL.rotation.y += pr; if (c.def.prop !== 'rattle' && c.def.prop !== 'lamp') b.handR.rotation.y -= pr; }
     const look = (nz(t * .22 + c.seed * 5) - .5) * 1.5 * P.head * free * (1 - A * .6), nod = (nz(t * .31 + c.seed * 2) - .5) * .35 * P.head * free;
     b.neck.rotation.y = look * .35 - b.chest.rotation.y * .4; b.head.rotation.y = look * .65 - b.chest.rotation.y * .4 - b.pelvis.rotation.y;
     b.head.rotation.x = -sl * 1.6 - run * .15 + nod + (P.headDown || 0) * (1 - s) + (c.dashT > 0 ? -.3 : 0); b.head.rotation.z = P.tilt * free + ws * .04;
@@ -210,6 +220,11 @@ export class Actor {
       if (sl.trail && cl.hit != null && sl.t > cl.hit - .07 && sl.t < cl.hit + .1) trailOn = 1;
     }
     c.slots = c.slots.filter(sl => !sl.done);
+    // soft elbows: an arm thrown out by a clip never locks straight; the further it goes, the more the elbow gives
+    for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) {
+      const out = Math.abs(u.rotation.x) + Math.max(0, sg * u.rotation.z + P.armRest) * .8;
+      if (f.rotation.x > -.2 - out * .32) f.rotation.x += ((-.2 - out * .32) - f.rotation.x) * .7;
+    }
     if (c.trail) c.trail.on = trailOn || c.dashT > 0 ? 1 : 0;
     // stilling (seize): the body is arranged from somewhere else, one decision at a time
     if (s > 0) {

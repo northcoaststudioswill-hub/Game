@@ -300,10 +300,11 @@ function handGeo() {
   if (HAND) return HAND;
   const P = [EL(0, V(-.002, -.05, 0), V(.014, .048, .04)), RC(0, V(0, .012, 0), V(0, -.02, 0), .021, .024, .85, 1)];
   [[.028, .07], [.0095, .078], [-.009, .073], [-.027, .058]].forEach(([z, l]) => {
-    const k = V(0, -.092, z), m = V(-.005, -.092 - l * .5, z * 1.05), t = V(-.017, -.092 - l * .93, z * 1.08);
+    // relaxed, not splayed: each finger curls toward the palm a little more than the one before it
+    const cu = .55 + Math.abs(z - .028) * 9, k = V(0, -.092, z * .9), m = V(-.012 * cu, -.092 - l * .46, z * .88), t = V(-.04 * cu, -.092 - l * .74, z * .84);
     P.push(RC(0, k, m, .0096, .0086), RC(0, m, t, .0086, .0073));
   });
-  P.push(RC(0, V(-.004, -.028, .032), V(-.012, -.062, .058), .0125, .0105), RC(0, V(-.012, -.062, .058), V(-.021, -.09, .066), .0105, .009));
+  P.push(RC(0, V(-.004, -.028, .032), V(-.014, -.06, .052), .0125, .0105), RC(0, V(-.014, -.06, .052), V(-.03, -.085, .045), .0105, .009));
   const g = fillGrid((x, y, z) => fieldOf(P, .007, x, y, z, .05), mkGrid([-.05, -.2, -.062], [.032, .04, .088], .0032));
   HAND = toGeo(Object.assign(meshGrid(g, (i, x, y, z, o) => { o.col = [1, 1, 1]; o.kind = 0; o.tape = 0; o.ord = clamp(.02 + (y + .18) / .2 * .07, 0, .1); o.jp = sst(-.05, .01, y) * .6; }, .01), { si: null }));
   return HAND;
