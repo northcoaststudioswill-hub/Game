@@ -14,6 +14,7 @@ const M = {
   gilt: makeMaterial('gilt', {}, wear),
   stone: makeMaterial('plate', { color: '#7b776c', rough: 0.9, clearcoat: 0 }, wear),
   white: makeMaterial('plate', { color: '#eee9dc', rough: 0.5 }, wear),
+  cut: makeMaterial('leather', { color: '#b8945e', rough: 0.9 }, wear),
 };
 const HOUSE = { violet: '#4f3690', teal: '#23807a' };
 // The Watcher: a gold sun with an open eye, on white cloth. The same cloth hangs over Ashgate Square.
@@ -114,9 +115,71 @@ function tent() {
 function fireRing() {
   const g = new THREE.Group();
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), M.stone); s.position.set(Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45); s.scale.y = 0.6; g.add(s); }
-  for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), M.woodDark); l.rotation.set(Math.PI / 2, 0, i * 0.8); l.position.y = 0.06; g.add(l); }
+  // the wood: laid in the ring once there is some to lay (day three: nine stones and no ash, until he brings it)
+  const logs = new THREE.Group(); g.add(logs);
+  for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), M.woodDark); l.rotation.set(Math.PI / 2, 0, i * 0.8); l.position.y = 0.06; logs.add(l); }
   const ember = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 6), new THREE.MeshStandardMaterial({ color: '#3a1a0a', emissive: '#ff6a1a', emissiveIntensity: 1.6 })); ember.scale.y = 0.35; ember.position.y = 0.04; g.add(ember);
-  g.userData.ember = ember;
+  // flames: a few additive cones that lick and lean
+  const fm = new THREE.MeshBasicMaterial({ color: '#ffb050', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flames = new THREE.Group(); flames.visible = false; g.add(flames);
+  for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.11 - i * 0.012, 0.5 - i * 0.04, 7, 1, true), fm); f.position.set(Math.cos(i * 2.4) * 0.1 * (i ? 1 : 0), 0.26, Math.sin(i * 2.4) * 0.1 * (i ? 1 : 0)); f.userData.ph = i * 1.7; flames.add(f); }
+  g.userData.ember = ember; g.userData.logs = logs; g.userData.flames = flames;
+  return shadow(g);
+}
+// Cut before the Assay began and stacked where the cadets would find it. They walked past it for three days.
+function woodpile() {
+  const g = new THREE.Group(), rnd = (i) => ((Math.sin(i * 91.7) * 43758.5) % 1 + 1) % 1;
+  let i = 0;
+  for (let row = 0; row < 4; row++) for (let k = 0; k < 6 - row; k++) {
+    const r = 0.11 + rnd(i++) * 0.03, l = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.3, 8), rnd(i) > 0.5 ? M.wood : M.woodDark);
+    l.rotation.z = Math.PI / 2; l.position.set((rnd(i++) - 0.5) * 0.12, r + row * 0.2, (k - (5 - row) / 2) * 0.25); g.add(l);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 10), M.ivory); cap.position.set(0.651 + l.position.x, l.position.y, l.position.z); cap.rotation.y = Math.PI / 2; cap.material = M.cut; g.add(cap);
+  }
+  // the armful he takes is gone from the top
+  g.userData.top = g.children.slice(-6);
+  return shadow(g);
+}
+// A pump house. Dressed stone, a wheel, a gauge: the only thing in the valley built like home.
+// Names are cut into the lintel, a row for every Assay; a few with a gold nail, most scored through.
+function pumpHouse() {
+  const g = new THREE.Group();
+  const W = 2.2, D = 1.8, H = 2.0;
+  for (const [x, z, w, d] of [[0, -D / 2, W, 0.24], [-W / 2, 0, 0.24, D], [W / 2, 0, 0.24, D], [-0.72, D / 2, 0.76, 0.24], [0.72, D / 2, 0.76, 0.24]]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), M.stone); b.position.set(x, H / 2, z); g.add(b);
+  }
+  // the lintel over the door, cut with names
+  const names = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d');
+    x.fillStyle = '#8a857a'; x.fillRect(0, 0, 1024, 160);
+    for (let i = 0; i < 1600; i++) { x.fillStyle = `rgba(40,36,30,${Math.random() * 0.12})`; x.fillRect(Math.random() * 1024, Math.random() * 160, 2 + Math.random() * 5, 1 + Math.random() * 2); }
+    const syl = ['al', 'dar', 'en', 'ves', 'or', 'mar', 'lun', 'hal', 'ash', 'by', 'tor', 'ne', 'cas', 'rel', 'vey', 'dun', 'io', 'sel'];
+    let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    x.font = '600 15px Georgia, serif'; x.textBaseline = 'middle';
+    for (let row = 0; row < 7; row++) { let px = 8; while (px < 1000) {
+      const nm = syl[Math.floor(r() * syl.length)] + syl[Math.floor(r() * syl.length)], w = x.measureText(nm).width, y = 14 + row * 21;
+      x.fillStyle = 'rgba(30,26,22,.85)'; x.fillText(nm.toUpperCase(), px, y);
+      const v = r();
+      if (v < 0.08) { x.fillStyle = '#e0b84a'; x.beginPath(); x.arc(px + w + 5, y, 3, 0, 7); x.fill(); }
+      else if (v < 0.75) { x.strokeStyle = 'rgba(30,26,22,.9)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(px - 2, y + 1); x.lineTo(px + w + 2, y - 1); x.stroke(); }
+      px += w + 16; } }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  })();
+  const lin = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.42, 0.3), [M.stone, M.stone, M.stone, M.stone, new THREE.MeshStandardMaterial({ map: names, roughness: 0.95 }), M.stone]);
+  lin.position.set(0, H + 0.08, D / 2); g.add(lin);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.18, D + 0.5), M.stone); roof.position.y = H + 0.38; g.add(roof);
+  // inside the door: the pipe out of the rock, the wheel, the gauge
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 10), M.bronze); pipe.position.set(0.35, 0.8, -0.25); g.add(pipe);
+  const wheel = new THREE.Group(); wheel.position.set(0.35, 1.05, 0.0);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 6, 22), M.iron); wheel.add(rim);
+  for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.03), M.iron); sp.rotation.z = k * Math.PI / 3; wheel.add(sp); }
+  g.add(wheel);
+  const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 16), M.white); gauge.rotation.x = Math.PI / 2; gauge.position.set(0.35, 1.5, -0.14); g.add(gauge);
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.01), M.iron); needle.geometry.translate(0, 0.03, 0); needle.position.set(0.35, 1.5, -0.115); needle.rotation.z = 1.2; g.add(needle);
+  // the spout outside, and a trough under it
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), M.bronze); spout.rotation.x = Math.PI / 2; spout.position.set(W / 2 + 0.1, 0.9, 0.3); spout.rotation.z = Math.PI / 2; g.add(spout);
+  const trough = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.9), M.stone); trough.position.set(W / 2 + 0.45, 0.15, 0.3); g.add(trough);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.8), new THREE.MeshStandardMaterial({ color: '#6a8aa0', roughness: 0.15, metalness: 0.1 })); water.rotation.x = -Math.PI / 2; water.position.set(W / 2 + 0.45, 0.31, 0.3); water.visible = false; g.add(water);
+  g.userData = { wheel, needle, water };
   return shadow(g);
 }
 // Heirs pile stones for their dead and tie a House ribbon on; the early ones are scratched BALANCED.
@@ -171,7 +234,13 @@ export function buildProps() {
   const board = place(rankingBoard(), 6.2, 7.6); board.rotation.y = -0.5; group.add(board); blockers.push([6.2, 7.6, 1.0]);
   const t1 = place(tent(), 1.2, 12.2); t1.rotation.y = 0.3; group.add(t1); blockers.push([1.2, 12.2, 1.6]);
   const t2 = place(tent(), 5.6, 12.6); t2.rotation.y = -0.4; group.add(t2); blockers.push([5.6, 12.6, 1.6]);
-  const fire = place(fireRing(), 3.3, 9.6); group.add(fire); anim.push((t) => { fire.userData.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15; });
+  const fire = place(fireRing(), 3.3, 9.6); group.add(fire);
+  anim.push((t) => { const u = fire.userData; u.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15;
+    if (u.flames.visible) u.flames.children.forEach((f) => { const p = f.userData.ph; f.scale.set(1, 0.8 + Math.sin(t * 11 + p) * 0.25 + Math.sin(t * 27 + p) * 0.1, 1); f.rotation.z = Math.sin(t * 5 + p) * 0.18; }); });
+  const wood = place(woodpile(), 8.8, 6.4); wood.rotation.y = 0.5; group.add(wood); blockers.push([8.8, 6.4, 0.85]);
+  const pump = place(pumpHouse(), -6.4, 8.4); pump.rotation.y = 1.26; group.add(pump); blockers.push([-6.23, 7.88, 1.2], [-6.57, 8.92, 1.2]);
+  let turn = 0, flow = 0;
+  anim.push((t) => { const u = pump.userData; u.wheel.rotation.z = turn; u.needle.rotation.z = 1.2 - flow * 2.2; u.water.visible = flow > 0.6; });
   const c1 = place(cairn('violet', true), -3.2, 3.6); group.add(c1); blockers.push([-3.2, 3.6, 0.5]);
   const c2 = place(cairn('violet', true), -1.9, 4.3); c2.scale.setScalar(0.8); c2.rotation.y = 1.2; group.add(c2); blockers.push([-1.9, 4.3, 0.4]);
   const c3 = place(cairn('teal', false), 11.5, -8.6); c3.rotation.y = 2.4; group.add(c3);
@@ -188,5 +257,12 @@ export function buildProps() {
     anim.push((t) => { const p = b.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const u = (p0[i] - mn) / W; p[i + 2] = Math.sin(t * 2.2 + u * 4 + x0) * 0.09 * u; } b.geometry.attributes.position.needsUpdate = true; });
   });
   group.traverse(o => { const r = o.userData && o.userData.ribbon; if (r) { const ph = o.position.x; anim.push((t) => { r.rotation.z = 0.45 + Math.sin(t * 2.6 + ph) * 0.2; }); } });
-  return { group, update: (t) => anim.forEach(f => f(t)), blockers, ventTop: vent.localToWorld(vent.userData.top.clone()) };
+  // day three: the ring cold, then lit; the wood taken; the pump made to draw
+  const camp = {
+    fire(state) { const u = fire.userData; u.ember.visible = state !== 'cold' && state !== 'laid'; u.logs.visible = state !== 'cold'; u.flames.visible = state === 'lit'; },
+    woodTaken(v) { for (const l of wood.userData.top) l.visible = !v; },
+    pump(t, f) { turn = t; flow = f; },
+    fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 8.4],
+  };
+  return { group, update: (t) => anim.forEach(f => f(t)), blockers, camp, ventTop: vent.localToWorld(vent.userData.top.clone()) };
 }

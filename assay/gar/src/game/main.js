@@ -555,7 +555,7 @@ async function startRun() {
   fresh(G.vant); freshWear(G.vant);
   await wait(1.1);
   if (!G.ledger.seen.opening || Q.get('opening')) await opening();
-  await enterRoom(0);
+  await enterRoom(Q.get('day3') ? 1 : 0);   // dev: ?day3=1 opens on the camp
 }
 // the first time: the valley, what the Assay is, and who he is. Any button moves it on.
 async function opening() {
@@ -841,30 +841,281 @@ async function pairingOut() {
   if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the Assay.', opts));
   await enterRoom(run.i + 1);
 }
-// day three, by daylight: House Violet's camp, a cold fire ring, and who he sat down with
-const CAMP_SAT = [
-  { id: 'oswin', name: 'Sit with Oswin', tag: 'Oswin Hale', line: 'His father finished ninth, and has been ninth for thirty years.', text: 'He shows Oswin where the grain runs. Oswin sees the palms and says nothing.<br><b>Ten more health for the rest of the Assay.</b>' },
-  { id: 'petra', name: 'Sit with Petra', tag: 'Petra Lune', line: 'A column for bread, a column for water, and a third she has not headed.', text: 'He reads the roll over her shoulder.<br><b>A memory comes back.</b>' },
-  { id: 'corin', name: 'Sit with Corin', tag: 'Corin Ashby', line: 'Twelve flasks of lamp oil for the season. He has counted them.', text: 'He does Corin’s sum, and Corin writes it down as his own.<br><b>He starts each day with a quarter of the reserve.</b>' },
+// ------------------------------------------------------------------------------ day three, walked
+// House Violet by daylight (canon, the camp mission and the daytime walk). Why they follow him is not the
+// Pairing; it is a fire. He walks the camp, takes the wood off Thorne, makes the pump draw, and lights it.
+// Every line here is quoted from the story; the order of the day and who stands where are ours.
+const sayL = (who, text) => [who, text], narrL = (text) => [null, text];
+const VEY = [narrL('Two cadets in teal, come up from the river to read our bar. Nobody stops them. A board is there to be read.'), sayL('Vey', 'Eleventh.'), sayL('Vey', 'One had heard twelfth. One is almost disappointed.'), narrL('They have the same face and the same way of standing, a hand apart. They do not look at me. They look at where I would have to put my feet to reach them both.')];
+const CAMP_FOLK = [
+  { id: 'petra', name: 'Petra Lune', body: 'v0', at: [1.5, 10.7], face: [3.3, 9.6], lines: [
+    [sayL('Petra', 'Forty on the roll. One keeps the column because nobody else will, and because sooner or later somebody will ask.'), narrL('At the foot of her slate, apart from the forty, one more name with a box drawn round it. Aldane, D. She has not written what became of him. Nobody has told her. Nobody has told me, and I was in the room.')],
+    [sayL('Petra', 'Sorrel. You are the one who walked out of the Pairing with bread in your pack. Aldane\'s bread.'), sayL('Kael', 'One has not eaten it.'), sayL('Petra', 'No. Nobody could. ...There are forty in this House and a valley full of deer, and not one has ever lit a fire. At home one rings.'), sayL('Petra', 'The Assayers will not come down. They hover up there on their boots and write. A House that cannot feed itself is a result, to them. They note it and price it.'), narrL('Forty heirs of the people who ration my tier\'s air, and they are three days from starving beside a river. I ought to enjoy it more than I do.')],
+    [sayL('Petra', 'One is watching you do it. One is not too proud to watch.')]] },
+  { id: 'oswin', name: 'Oswin Hale', body: 'v1', at: [-0.8, 9.6], face: [0.6, 8.6], lines: [
+    [sayL('Oswin', 'Father finished ninth at his Assay. He has been ninth for thirty years. One is not to finish ninth. That was the whole of the advice.'), narrL('He is trying to split wet wood with a practice blade. They are issued blunt, four for forty, on purpose. He has not worked out yet that it is on purpose.')],
+    [sayL('Oswin', 'You know what this is for? The Assay. My father told me the night before the lift.'), sayL('Oswin', 'Twelve Houses send their heirs the year they come of age. One wins. The winner is given a post on the Spire. The rest go home and are told for the rest of their time exactly where they finished.'), sayL('Kael', 'And the ones who do not walk out of the Pairing?'), sayL('Oswin', '...One does not ask. Their lines are closed. There is a word for it. Balanced.'), narrL('The same word. They use it on their own children. I had thought it was only ours.')],
+    [sayL('Oswin', 'If you get that pump to draw, I shall carry the water myself. Do not tell my mother.')]] },
+  { id: 'corin', name: 'Corin Ashby', body: 'v1', at: [-2.4, 10.9], face: [-0.8, 9.6], lines: [
+    [sayL('Corin', 'One has counted the lamp oil. Twelve flasks, for forty, for a season. It is only arithmetic, Sorrel, but somebody ought to be doing it.'), narrL('He is right. He is also pleased to be right. I do not know yet which of those is going to matter.')]] },
+  { id: 'cadv2', name: 'A cadet who has not slept', body: 'v0', at: [-0.4, 6.4], face: [-2.6, 4.0], lines: [
+    [sayL('A cadet', 'They took the losers out by the other door. One watched for it to open again. It has not opened again.'), narrL('Nobody up here says where that door goes. They say a pairing "balanced". I have heard the word used that way before.')],
+    [sayL('A cadet', 'One was told there would be servants. One was told a great many things. One was told the Assay is where a House learns what its heir is worth.'), sayL('A cadet', 'It is where the heir learns what the House is worth. Mine sent one cloak. It has the crest on it.'), narrL('She is wearing it. She has not taken it off in three days. It is very fine, and it is not warm.')]] },
+  { id: 'thorne', name: 'Thorne', body: 'v1', at: [7.9, 7.3], face: [3.3, 9.6], lines: [
+    [sayL('Thorne', 'That is the captain\'s wood. One was elected captain on the lift. By acclaim.'), sayL('Thorne', 'One is keeping it dry until one has decided what it is for.')]], after: [sayL('Thorne', '...Where does one put the pickets, Sorrel.'), narrL('He asks it to the ground. It is the bravest thing he has done in three days.')] },
+  { id: 'vey1', name: 'The Sisters Vey', body: 't0', at: [5.6, 8.9], face: [6.2, 7.6], lines: [VEY] },
+  { id: 'vey2', name: 'The Sisters Vey', body: 't0b', at: [6.4, 8.7], face: [6.2, 7.6], lines: [VEY] },
 ];
+const CAMP_SPOTS = [
+  { id: 'pack', at: [0.9, 7.3], label: 'My pack', verb: 'Look', lines: [narrL('Half a loaf, wrapped in a lift ticket. He tore it down the middle on the way up and held this half out before I had said a word to him.'), narrL('Dorian Aldane. Sixteen. I have not eaten it. I am not going to think about why.')] },
+  { id: 'board', at: [5.75, 8.35], label: 'The Assayers\' board', verb: 'Read', lines: [narrL('Twelve bars, repainted from the air each dawn. Violet is eleventh. Under the bars, in small clean letters: POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.'), narrL('It is the shift rota. I would know it anywhere. They have only put Houses where we put hands.')] },
+  { id: 'cairn', at: [-2.2, 4.9], label: 'Two cairns', verb: 'Look', lines: [narrL('Two cairns. The heirs do not bury their dead; servants bury. So they piled stones the way a picture book once showed them, and tied a ribbon on.'), narrL('Somebody has scratched BALANCED into the top stone. Somebody else has scratched it out with a knife, and then given up halfway.')] },
+  { id: 'tentA', at: [1.4, 10.95], label: 'A tent', verb: 'Look', lines: [narrL('A campaign chest with a House crest on the lid. Eleven changes of linen, a silver comb, a book of forms. No tinder. No pot. Somebody packed this for him, and nobody who packed it had ever been cold.')] },
+  { id: 'tentB', at: [5.1, 11.4], label: 'A tent', verb: 'Look', lines: [narrL('A slate propped on a bedroll, in a small child\'s hand: "MOTHER SAYS YOU ARE TO FINISH FIRST OR NOT COME HOME. BRING ME A STANDARD."'), narrL('There is a sun drawn in the corner. A circle, and rays. They draw them too. I do not know why that should be the thing that gets under the wire.')] },
+  { id: 'vstd', at: [7.0, 10.5], label: 'House Violet\'s standard', verb: 'Look', lines: [narrL('House Violet\'s standard. A pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay. They guard it better than they feed themselves.')] },
+  { id: 'cache', at: [-8.7, 7.0], label: 'The Assayers\' cache', verb: 'Look', lines: [narrL('Not a tent. The Assayers\' cache: salve, bread, lamp oil, under a white ribbon and a card. "NOT TO BE OPENED BY CADETS. A RESULT MUST BE EARNED."'), narrL('It is forty paces from forty hungry children. Nobody has touched the ribbon. They would sooner starve than be marked down.')] },
+  { id: 'wood', at: [8.05, 6.75], label: 'The woodpile', verb: 'Take wood', task: true },
+  { id: 'pump', at: [-5.0, 9.0], label: 'The pump house', verb: 'Work the pump', task: true },
+  { id: 'fire', at: [3.3, 8.75], label: 'The fire ring', verb: 'Light it', task: true },
+];
+const CAMP_SAT = [
+  { id: 'oswin', name: 'Sit by Oswin and the wet wood.', tag: 'Oswin Hale', line: null, text: '<b>Ten more health for the rest of the Assay.</b>', then: [sayL('Oswin', 'One had rather hoped nobody would.'), narrL('We do not talk. I take the blunt blade off him and show him where the grain runs. Below, a child knows that. He watches my hands and not the wood, and says nothing about what he sees on them.')] },
+  { id: 'petra', name: 'Sit by Petra and her slate.', tag: 'Petra Lune', line: null, text: '<b>A memory comes back.</b>', then: [sayL('Petra', 'You may sit. You may not read over one\'s shoulder.'), narrL('I read over her shoulder. Forty names, a column for bread, a column for water, and a third she has not headed yet. Below we would have headed it OWED.')] },
+  { id: 'corin', name: 'Sit by Corin and his count.', tag: 'Corin Ashby', line: null, text: '<b>He starts each day with a quarter of the reserve.</b>', then: [sayL('Corin', 'Sit, then. Tell one whether twelve is enough.'), narrL('It is not enough. A flask every four days is twelve, and the season is fifty. I say so. He writes it down as if it had been his.')] },
+];
+const THORNE = { name: 'Thorne', hp: 64, poise: 20, speed: 3.4, dmg: 0.3, atk: 0.75, cool: 1.7 };
+// the bodies: House Violet's line, and two more cut from it; two of Teal's for the sisters, the same face twice
+function campBodies() {
+  const v = G.vpool, want = { v0: [], v1: [] };
+  v.forEach((f, i) => want['v' + (i % 2)].push(f));
+  G.vextra = G.vextra || [];
+  const need = { v0: 2, v1: 3 };
+  for (const k of ['v0', 'v1']) {
+    for (const f of G.vextra) if (f.base === k && want[k].length < need[k]) want[k].push(f);
+    while (want[k].length < need[k]) {
+      const src = v[k === 'v0' ? 0 : 1].c, c = cloneCharacter(src), n = G.vextra.length + v.length;
+      const hc = new THREE.Color(HAIR[(n * 3 + 4) % HAIR.length]); for (const h of ['hair', 'hairS']) c.mat[h]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
+      c.build = 0.97 + ((n * 5) % 4) * 0.02;
+      const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 24, poise: 12, speed: 3.6, team: 'violet', name: 'Violet cadet' });
+      f.trail = G.fx.trail(c.sockets.blade, [1, 0.9, 0.8]); f.base = k; f.update(1 / 60); chalked(f); c.root.visible = false;
+      G.vextra.push(f); want[k].push(f);
+    }
+  }
+  const t0 = G.pool[0], t0b = G.pool.find((f, i) => i > 0 && i % 2 === 0) || G.pool[1];
+  return { v0: want.v0, v1: want.v1, t0, t0b };
+}
+async function talkLines(lines, f) {
+  const K = G.kael, W = G.walk || {};
+  G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null);
+  if (f) {
+    K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z); K.place();
+    f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place();
+    const d = f.pos.clone().sub(K.pos).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x), hp = head(f);
+    // over his shoulder, wide of it, on the face he is talking to
+    const p = K.pos.clone().addScaledVector(d, -1.7).addScaledVector(sd, 1.5).setY(K.pos.y + 1.7), at = hp.clone().lerp(head(K), 0.25).setY(hp.y - 0.05);
+    G.cam.cut([p.toArray(), at.toArray()], [p.clone().addScaledVector(d, 0.3).toArray(), at.toArray()], 6);
+  }
+  for (const L of lines) {
+    if (L.choice) { const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); if (pick.then) await talkLines(pick.then); continue; }
+    const [who, text] = L;
+    ui.sub(who, text); W.tap = false;
+    const t0 = G.t, dur = Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055));
+    await new Promise(res => { const k = () => ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
+    ui.sub(null); await wait(0.12);
+  }
+}
+const walkObj = () => { const W = G.walk; return !W.wood ? 'Fetch wood from the pile (east). Somebody is sitting on it' : !W.pump ? 'Raise water at the pump house (south-west)' : 'Light the fire'; };
+function walkOn() {
+  const W = G.walk; if (!W) return; G.mode = 'fight'; W.busy = false; G.cam.zoom = 0.85; G.cam.yaw = Math.PI - 0.22; G.cam.release(); ui.hud(false);   // the camera from the river side: open water behind the lens, the wood behind the tents
+  if (touchy && input.touch) input.mode = 'touch'; input.showTouch(!!input.touch);
+  ui.where(walkObj(), 'Day three · House Violet');
+}
 async function campDay(day, A) {
   const run = G.run, K = G.kael;
-  G.enc = 'room';
-  K.pos.set(1.6, 0, 8.0); K.facing = Math.atan2(3.3 - 1.6, 9.6 - 8.0); K.place(); K.anim.replant(); K.anim.cape?.teleport();
-  ui.place('Day three', A.name);
-  const board = [6.2, 7.6];
-  G.cam.cut([[board[0] - 1.4, 2.0, board[1] + 2.6], [board[0], 1.5, board[1]]], [[board[0] - 0.9, 1.8, board[1] + 2.1], [board[0], 1.5, board[1]]], 4);
+  G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
+  G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 };   // the camp, kept off the tree line
+  G.world.campFire('cold'); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
+  const B = campBodies(), use = { v0: 0, v1: 0 };
+  const folk = CAMP_FOLK.map(o => {
+    let f; if (o.body === 't0') f = B.t0; else if (o.body === 't0b') f = B.t0b; else f = B[o.body][use[o.body]++];
+    dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop(); f.ai = null; f.state = 'idle';
+    f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
+    f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;   // four practice blades for forty: the camp stands about empty-handed
+    return { ...o, f, n: 0 };
+  });
+  // the twins wear one face: the second sister's hair as the first's
+  const v1 = folk.find(o => o.id === 'vey1').f, v2 = folk.find(o => o.id === 'vey2').f, keep = v2.c.mat.hair?.color.clone();
+  for (const h of ['hair', 'hairS']) if (v1.c.mat[h] && v2.c.mat[h]) v2.c.mat[h].color.copy(v1.c.mat[h].color);
+  G.walk = { folk, spots: CAMP_SPOTS.map(s => ({ ...s })), wood: false, pump: false, lit: false, near: null, tap: false, busy: true, foe: null, bare: false, undo: () => { if (keep) for (const h of ['hair', 'hairS']) v2.c.mat[h]?.color.copy(keep); } };
+  K.pos.set(0.4, 0, 7.6); K.facing = Math.atan2(3.3 - 0.4, 9.6 - 7.6); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  ui.place('Day three', A.name); ui.foe('House Violet', 'Thorne', 'Guard');
+  G.cam.cut([[0.4 - 2.6, 3.2, 7.6 + 5.4], [2.4, 0.9, 9.4]], [[0.4 - 1.6, 2.4, 7.6 + 4.2], [2.6, 0.9, 9.4]], 5);
   await wait(0.25);
-  ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.8, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">Forty on the roll. Eleventh of twelve on the board.</p>` + ui.cal(3));
+  ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.8, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">House Violet has not eaten in three days.</p>` + ui.cal(3));
   await wait(3.0);
-  G.cam.cut(closeUp(K, 4.0, 1.4, 0.8), [[3.3 + 2.4, 1.6, 9.6 - 2.2], [3.3, 0.3, 9.6]], 3.5);
-  ui.caption('A ring of stones somebody laid for them. Cold.', 3.0); await wait(2.6);
-  const pick = await choose('DAY THREE', 'The fire ring is cold. He sits down with somebody.', CAMP_SAT);
+  await talkLines([narrL('I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.'), narrL('Forty of us in one House, and every one of them was sent by somebody.')]);
+  walkOn();
+}
+// what is near him: the nearest of the people and the things, inside arm's length and a step
+function walkNear() {
+  const W = G.walk, K = G.kael; let best = null, bd = 1e9;
+  for (const o of W.folk) { if (o.gone) continue; const d = Math.hypot(o.f.pos.x - K.pos.x, o.f.pos.z - K.pos.z); if (d < 1.7 && d < bd) { bd = d; best = { kind: 'folk', o, label: o.name, verb: 'Talk' }; } }
+  for (const s of W.spots) { if (s.task && ((s.id === 'wood' && W.wood) || (s.id === 'pump' && W.pump))) continue; const d = Math.hypot(s.at[0] - K.pos.x, s.at[1] - K.pos.z); if (d < 1.5 && d - 0.25 < bd) { bd = d - 0.25; best = { kind: 'spot', o: s, label: s.label, verb: s.verb }; } }
+  return best;
+}
+function walkTick(dt, pressed) {
+  const W = G.walk, K = G.kael; if (!W) return;
+  // people stand where they are; he goes round them
+  for (const o of W.folk) {
+    if (!o.f.c.root.visible || o.f === W.foe) continue;
+    const d = K.pos.clone().sub(o.f.pos).setY(0), l = d.length();
+    if (l < 0.66 && l > 1e-4) { K.pos.addScaledVector(d, (0.66 - l) / l); K.place(); }
+    const near = l < 4.5; o.f.anim.look = near ? K.headPos() : null;
+  }
+  if (W.foe) {   // Thorne: blades down, the other way
+    const T = W.foe;
+    if (T.hp <= 0 && T.state === 'down' && T.t > 1.0 && !W.busy) { W.busy = true; thorneDown(); }
+    if (K.hp < K.maxHp * 0.25) K.hp = K.maxHp * 0.25;   // a fist fight in his own camp, not the end of him
+    return;
+  }
+  if (W.busy || G.mode !== 'fight') return;
+  const n = walkNear(); W.near = n;
+  ui.hubPrompt(n ? { label: n.label, verb: n.verb } : null, () => walkAct(n));
+  if (n && (pressed.has('strike') || pressed.has('confirm'))) walkAct(n);
+}
+async function walkAct(n) {
+  const W = G.walk; if (!n || W.busy) return; W.busy = true;
+  const K = G.kael;
+  if (n.kind === 'folk') {
+    const o = n.o, set = o.id === 'thorne' && W.wood ? o.after : o.lines[Math.min(o.n, o.lines.length - 1)]; o.n++;
+    await talkLines(set, o.f);
+    if (o.id.startsWith('vey')) for (const x of W.folk) if (x.id.startsWith('vey')) x.n = o.n;
+    return walkOn();
+  }
+  const s = n.o;
+  if (s.id === 'wood') return woodScene();
+  if (s.id === 'pump') return pumpScene();
+  if (s.id === 'fire') return fireScene();
+  const look = new THREE.Vector3(s.at[0], 0, s.at[1]);
+  K.facing = Math.atan2(look.x - K.pos.x, look.z - K.pos.z); K.place();
+  await talkLines(s.lines);
+  walkOn();
+}
+// the wood, and the boy sitting on it
+async function woodScene() {
+  const W = G.walk, K = G.kael, T = W.folk.find(o => o.id === 'thorne').f;
+  await talkLines([narrL('Somebody cut this before the Assay began and stacked it where the cadets would find it. They have walked past it for three days. One of them is sitting on it.'), sayL('Thorne', 'Hands off, Sorrel. A minor House does not help itself. One was elected captain. One will say when there is to be a fire.'), sayL('Kael', 'You do not know how to make one.'), sayL('Thorne', '...Blades down. The Assayers mark a drawn blade inside one\'s own camp. I shall do this the other way.'), narrL('Forty of them have come out to watch. He takes off his cloak and folds it. He has had a fencing master since he was six. Nobody has ever hit him in the mouth.')], T);
+  // blades down: both hands empty
+  W.bare = true; for (const f of [K, T]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
+  dress(T, THORNE); fresh(T); T.ai?.drop();
+  T.ai = new CadetAI(T, () => [K], G.ring, 0, THORNE);
+  G.foes = [T]; G.ais = [T.ai]; G.ring.all = [T.ai]; G.ring.max = 1; W.foe = T; T.folk = false;
+  W.felled0 = G.run.felled;   // he is House Violet: not one of Teal's felled
+  // the camp stands back to watch
+  for (const o of W.folk) if (o.f !== T) { o.f.facing = Math.atan2(T.pos.x - o.f.pos.x, T.pos.z - o.f.pos.z); o.f.place(); }
+  ui.where(null); ui.foe('House Violet · elected captain', 'Thorne', 'Guard');
+  G.cam.zoom = 1; startFight(); W.busy = false;
+}
+async function thorneDown() {
+  const W = G.walk, K = G.kael, T = W.foe;
+  G.mode = 'cine'; K.move.set(0, 0); ui.hud(false);
+  G.foes = []; G.ais = []; G.ring.all = []; T.ai?.drop(); T.ai = null; W.foe = null; T.folk = true; G.run.felled = W.felled0;
+  await wait(0.8);
+  G.cam.cut(closeUp(T, 2.6, 1.0, 0.6), closeUp(T, 2.2, 0.8, 0.5), 4);
+  await talkLines([narrL('He stays down. Not because he has to. Because nobody he knows has ever been knocked down, and he does not know what one does next.'), sayL('Petra', 'House Violet appears to have a new captain. He is the one bleeding less.')]);
+  // an armful, off the top
+  G.world.camp.woodTaken(true); W.wood = true;
+  const wa = G.world.camp.woodAt; K.facing = Math.atan2(wa[0] - K.pos.x, wa[1] - K.pos.z); K.place();
+  G.cam.cut(closeUp(K, 2.4, 0.9, 0.3), closeUp(K, 2.0, 0.7, 0.2), 4);
+  await talkLines([narrL('I take an armful of the wood. It smells like nothing in Cinderwell. It smells like the inside of the leaf.')]);
+  ui.setVeil(true); await wait(0.6);
+  // he gets up, in the end, and stands with the rest; the blades go back on
+  W.bare = false; if (K.c.sockets.blade) K.c.sockets.blade.group.visible = true;
+  fresh(T); T.hp = T.maxHp = ALLY.hp; T.state = 'idle'; T.anim.stop?.(0.01);
+  const o = W.folk.find(x => x.id === 'thorne'); T.pos.set(5.6, 0, 10.2); T.facing = Math.atan2(3.3 - 5.6, 9.6 - 10.2); T.place(); T.anim.replant();
+  G.world.campFire('laid');
+  ui.setVeil(false);
+  walkOn();
+}
+// the pump house: the only thing in the valley built like home
+async function pumpScene() {
+  const W = G.walk, K = G.kael, cam = G.world.camp, [px, pz] = cam.pumpAt;
+  if (!W.wood) { /* the order of the day is the wood first; the pump will wait */ }
+  K.pos.set(-5.08, 0, 9.19); K.facing = Math.atan2(-5.54 - K.pos.x, 8.68 - K.pos.z); K.place(); K.anim.replant();
+  G.mode = 'cine';
+  // square on the door, wide of him: the lintel and the wheel
+  G.cam.cut([[-1.6, 1.9, 8.6], [-6.0, 1.5, 8.5]], [[-2.1, 1.8, 8.45], [-6.0, 1.4, 8.5]], 5);
+  await talkLines([narrL('A pump house. Dressed stone, a wheel, a gauge. It is the only thing in this valley built like home.'), narrL('Names are cut into the lintel, a row for every Assay. Hundreds. A few have a small gold nail beside them. Most have a line scored through. They keep a Count even here.'), narrL('My hand is flat on the pipe before I think about it.')]);
+  // work the wheel: held, it turns and the needle climbs; let go and it falls back
+  ui.sub(null, `Hold ${ui.keys('{strike}')} to work the wheel.`, { hint: true });
+  W.work = 0; let turn = 0;
+  await new Promise(res => { const k = () => {
+    const on = input.held('strike') || W.autoWork; W.work = Math.max(0, Math.min(1, W.work + (on ? 0.012 : -0.006))); turn += on ? 0.09 : 0.01;
+    cam.pump(turn, W.work); if (on && Math.random() < 0.1) G.fx.steam(new THREE.Vector3(px + 0.5, G.world.ground(px, pz) + 1.4, pz + 0.2), [0, 1, 0], 3);
+    if (W.work >= 1) return res(); setTimeout(k, 16); }; k(); });
+  ui.sub(null); cam.pump(turn, 1); W.pump = true;
+  await talkLines([narrL('It draws. The water comes up warm.'), narrL('Warm. There is only one thing under this rock that makes water warm. I know the line. I have bled it.'), narrL('The Assay valley is the roof of Cinderwell. Their children are playing at war on top of Tier Four, and the pump they cannot work is fed off the same Array my tier is rationed from.'), narrL('I stand there with my hand on the pipe and listen. Eleven hundred people, nine floors down. I cannot hear one of them.')]);
+  // the rest of the day goes by
+  ui.setVeil(true); await wait(0.7); setHour('dusk'); await wait(0.3); ui.setVeil(false);
+  walkOn();
+}
+// the fire: flint off the pump housing, a curl of bark. Strike, strike, and breathe.
+async function fireScene() {
+  const W = G.walk, K = G.kael, fa = G.world.camp.fireAt;
+  if (!(W.wood && W.pump)) { await talkLines([narrL(W.wood ? 'Wood, and no water to cook with. The pump first.' : 'Nine stones and no ash. Nobody here has ever had to light anything.')]); return walkOn(); }
+  K.pos.set(2.35, 0, 9.5); K.facing = Math.PI / 2; K.place(); K.anim.replant();
+  G.mode = 'cine';
+  G.cam.cut([[3.9, 1.3, 7.5], [3.2, 0.3, 9.6]], [[3.7, 1.05, 7.9], [3.2, 0.25, 9.6]], 6);
+  await talkLines([narrL('Flint off the pump housing. A curl of bark. Strike, strike, and breathe.')]);
+  const SEQ = 'AABAAB', key = { A: 'strike', B: 'guard' };
+  const show = (i) => ui.sub(null, `${[...SEQ].map((c, j) => `<span style="opacity:${j < i ? 1 : 0.4}">${ui.keys('{' + key[c] + '}')}</span>`).join(' ')}<br><span style="font-size:.8em;letter-spacing:.2em">STRIKE · STRIKE · BREATHE</span>`, { hint: true });
+  W.seq = 0; show(0);
+  await new Promise(res => { W.onKey = (a) => {
+    const want = key[SEQ[W.seq]];
+    if (a !== 'strike' && a !== 'guard') return;
+    if (a === want) { W.seq++; if (a === 'strike') G.fx.sparks(fa.clone().setY(fa.y + 0.15), [0, 1, 0], 10); else G.fx.steam(fa.clone().setY(fa.y + 0.1), [0, 0.6, 0], 4); }
+    else W.seq = a === 'strike' ? 1 : 0;   // the breath went out of it: start again
+    show(W.seq);
+    if (W.seq >= SEQ.length) { W.onKey = null; res(); }
+  }; });
+  ui.sub(null);
+  G.world.campFire('lit'); W.lit = true; ui.flash(); G.fx.sparks(fa.clone().setY(fa.y + 0.3), [0, 1, 0], 30);
+  await wait(0.9);
+  const P = W.folk.find(o => o.id === 'petra').f, O = W.folk.find(o => o.id === 'oswin').f;
+  // they come to it
+  for (const [o, at] of [[P, [1.7, 10.4]], [O, [4.9, 10.4]]]) { o.pos.set(at[0], 0, at[1]); o.facing = Math.atan2(fa.x - at[0], fa.z - at[1]); o.place(); o.anim.replant(); }
+  await talkLines([narrL('It catches. Seren taught me on a valve block, with ration fuel, when we were nine.'), sayL('Petra', '...It is lit. He has lit it.'), sayL('Oswin', 'How did you learn that, Sorrel?'),
+    { title: 'THE FIRE', sub: 'How did you learn that, Sorrel?', choice: [
+      { id: 'better', name: 'One was taught by somebody better.', line: null, text: '', then: [sayL('Oswin', 'Then I should like to have met them.'), narrL('No. You would have had her kneel.')] },
+      { id: 'cold', name: 'One was cold once.', line: null, text: '', then: [sayL('Petra', 'Nobody is cold. It is not... Well. One supposes somebody must be.'), narrL('She looked at the fire as if it had said something rude.')] }] }], O);
+  // forty of them, one at a time: everybody in the camp comes and stands at the fire
+  ui.setVeil(true); await wait(0.6);
+  const ring = W.folk.filter(o => !o.id.startsWith('vey'));
+  ring.forEach((o, k) => { const a = Math.PI * 0.15 + (k / ring.length) * Math.PI * 1.7, r = 2.0; o.f.pos.set(fa.x + Math.sin(a) * r, 0, fa.z + Math.cos(a) * r); o.f.facing = a + Math.PI; o.f.place(); o.f.anim.replant(); });
+  for (const o of W.folk) if (o.id.startsWith('vey')) { o.f.c.root.visible = false; o.gone = true; }
+  K.pos.set(fa.x + Math.sin(-0.35) * 2, 0, fa.z - 2); K.facing = Math.atan2(fa.x - K.pos.x, fa.z - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  G.cam.cut([[fa.x + 1.2, 3.4, fa.z - 6.6], [fa.x, 0.6, fa.z]], [[fa.x + 0.8, 2.6, fa.z - 5.4], [fa.x, 0.6, fa.z]], 9);
+  await wait(0.2); ui.setVeil(false);
+  await talkLines([narrL('They came out of the tents one at a time and sat down. Forty of them. Nobody gave an order. By morning they were asking me where to put the pickets.'), narrL('I have thought about it since. They did not follow me because I walked out of the Pairing, or because I put Thorne on the grass. They followed me because I could light a fire. It is the cheapest thing I ever sold them.')]);
+  // who he sat down with, after
+  const run = G.run; ui.where(null); if (G.walk !== W) return;
+  const pick = await choose('DAY THREE', 'He sits down with somebody.', CAMP_SAT);
   run.sat = pick.id;
+  await talkLines(pick.then, W.folk.find(o => o.id === pick.id)?.f);
   if (pick.id === 'oswin') { G.mods.maxHp += 10; K.maxHp += 10; K.hp += 10; }
   else if (pick.id === 'petra') { const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the war.', opts)); }
   else G.mods.dawnFury = 25;
+  campDone();
   await enterRoom(run.i + 1);
+}
+function campDone() {
+  const W = G.walk; if (!W) return;
+  for (const o of W.folk) { o.f.c.root.visible = false; o.f.anim.look = null; o.f.hp = 0; o.f.folk = false; }
+  W.undo(); for (const f of [G.kael]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
+  for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
+  G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
+  ui.hubPrompt(null); ui.where(null); ui.sub(null);
+  G.walk = null; G.foes = []; G.ais = [];
 }
 // the night before: the fire, or the watch
 async function campNight(day, A) {
@@ -900,6 +1151,7 @@ async function fordRoom() {
 // close the memory and write it down; then he is back at the desk
 function endRun(result) {
   const run = G.run; if (!run) return;
+  campDone();
   let room = run.rooms[Math.max(0, Math.min(run.i, run.rooms.length - 1))]; if (room.doors) room = room.doors[0];
   const A = ARENAS[room.arena];
   const secs = Math.round(G.t - run.started), taken = result === 'taken';
@@ -1287,6 +1539,7 @@ function elevenEnd() {
 }
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)
+G.walkAct = (id) => { const o = G.walk?.spots.find(x => x.id === id) || G.walk?.folk.find(x => x.id === id); if (o) walkAct({ kind: o.f ? 'folk' : 'spot', o }); };   // dev: day three's things, by id
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -1346,6 +1599,8 @@ function loop(now) {
   if (G.paused) { draw(dt); return; }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
   if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('guard'))) G.el.skip = true;
+  // day three: a press moves the words on; the fire takes its own keys
+  if (G.walk && G.mode === 'cine') { if (pressed.has('confirm') || pressed.has('strike') || pressed.has('dodge')) G.walk.tap = true; if (G.walk.onKey) for (const a of ['strike', 'guard']) if (pressed.has(a)) G.walk.onKey(a); }
   if (G.mode === 'choice') {
     const mx = input.move.x;
     if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
@@ -1359,6 +1614,7 @@ function loop(now) {
   tick(dt * ts);
   const K = G.kael, V = G.vant;
   const all = [K, ...G.foes, ...G.allies];
+  if (G.walk) for (const o of G.walk.folk) if (o.f !== G.walk.foe && o.f.c.root.visible) all.push(o.f);
   if (G.mode === 'fight') {
     const m = G.cam.worldDir(input.move);
     K.move.set(m.x, m.y);
@@ -1368,7 +1624,10 @@ function loop(now) {
     // guard held: three blows taken on the ram arm, walking slowly, square to the nearest man
     K.guarding = input.held('guard') && !K.air && K.gd > 0 && K.composed();
     if (K.guarding) { K.move.multiplyScalar(0.35); const nt = pickTarget(5); if (nt) K.lockFace = nt.pos; }
-    for (const a of ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
+    // walking the camp, his hands are his own: only the feet answer, and a press near somebody is a word with them
+    const walking = G.enc === 'walk' && !G.walk?.foe;
+    if (walking) walkTick(dt * ts, pressed);
+    for (const a of walking ? ['jump', 'dodge'] : ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
     bowling(dt * ts);
     for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
@@ -1389,6 +1648,7 @@ function loop(now) {
     f.update(dt, E ? (f === K ? E.kts : f === E.D ? E.dts : 0) : ts);
     const c = f.action?.clip;
     f.trail.on = f.state === 'action' && c && c.hit && f.action.t >= (c.contact ?? c.hit[0]) - 0.012 && f.action.t < c.hit[1] + 0.09 && (c.kind || 'blade') === 'blade';
+    if (G.walk?.bare) f.trail.on = false;
     if (E && f === K) { const kc = K.anim.action?.clip; f.trail.on = !!(E.trail && kc && (kc.kind || 'blade') === 'blade' && E.phase === 'hold'); }
     // the ram vents when it fires
     if (f === K && f.anim.piston > 0.6 && !f.vented) { f.vented = true; const r = f.c.ram; const p = r.housing.localToWorld(new THREE.Vector3(0.02, 0.1, -0.02)); G.fx.steam(p, [0, 1, -0.3], 16); }
@@ -1400,7 +1660,7 @@ function loop(now) {
   { const got = G.line.update(K, G.foes, G.world); if (got) { const how = hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); if (G.mods.hookOpen) K.riposte = Math.max(K.riposte || 0, G.mods.hookOpen); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop(how === 'in' ? 'INSIDE' : 'HOOKED', got.chest(), 'gold'); } }
   // fighters do not pass through each other
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const A = all[i], B = all[j]; if (A.state === 'down' || B.state === 'down' || A.orbit || B.orbit) continue;
+    const A = all[i], B = all[j]; if (A.state === 'down' || B.state === 'down' || A.orbit || B.orbit || A.folk || B.folk) continue;
     const d = A.pos.clone().sub(B.pos).setY(0), l = d.length(), r = 0.72;
     if (l < r && l > 1e-4) { d.multiplyScalar((r - l) / l * 0.5); A.pos.add(d); B.pos.sub(d); A.place(); B.place(); }
   }
@@ -1411,6 +1671,7 @@ function loop(now) {
   }
   if (G.mode === 'fight') {
     if (G.enc === 'melee') meleeTick();
+    else if (G.enc === 'walk') { if (G.walk?.foe) walkTick(dt * ts, pressed); }
     else if (G.enc === 'room') roomTick(dt * ts);
     else if (V.state === 'down' && V.hp > 0 && V.t > 1.3) V.getUp();
   }
@@ -1435,6 +1696,7 @@ function loop(now) {
   if (G.mode === 'fight') {
     if (G.enc === 'duel') ui.bars(K, V);
     else if (G.room?.kind === 'pairing') ui.bars(K, G.dorian);
+    else if (G.enc === 'walk') { if (G.walk?.foe) ui.bars(K, G.walk.foe); }
     else {
       const t = near || G.foes.find(f => f.hp > 0) || G.foes[0];
       if (G.enc === 'melee') { ui.bars(K, { hp: t ? t.hp : 0, maxHp: t ? t.maxHp : 1, poise: Math.min(10, G.felled), maxPoise: 10 }); ui.R.querySelector('.nm').textContent = `Cadets · ${G.felled}`; }

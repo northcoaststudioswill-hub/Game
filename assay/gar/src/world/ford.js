@@ -24,6 +24,7 @@ export function buildFord(renderer, scene, q = {}) {
     night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 15 },
   };
   let water = null, hour = TIMES.noon, hourName = 'noon';
+  let campLit = null, smokeOn = 1;   // day three: the fire is cold until he lights it
   const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
   function setTime(name) {
     hourName = name; if (inside) return;
@@ -97,6 +98,9 @@ export function buildFord(renderer, scene, q = {}) {
     riverDist: (x, z) => (inside ? 99 : riverDist(x, z)), inFord,
     // where a fighter may stand: not in the deep channel, not in the trees
     arena: null, setTime,
+    // 'cold' | 'laid' | 'lit' | null (as it always is: a fire somebody keeps)
+    campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
+    camp: props.camp,
     walkable(x, z) {
       if (inside) return Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r;
       if (waterDepth(x, z) > 0.45) return false;
@@ -114,7 +118,7 @@ export function buildFord(renderer, scene, q = {}) {
       if (inside) { chamber.update(t); return; }
       props.update(t);
       light.sky.material.uniforms.uDrift.value = t * 0.004;
-      fireLight.intensity = (hour.fire || 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);
+      fireLight.intensity = (campLit ?? hour.fire ?? 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);
       // the air: wrapped round whoever the camera is on, so it is there in every part of the valley
       const p = air.geometry.attributes.position.array, up = airKind === 'embers', gy = height(airC.x, airC.z);
       for (let i = 0; i < AIR_N; i++) {
@@ -130,7 +134,7 @@ export function buildFord(renderer, scene, q = {}) {
       for (const s of smoke) {
         const u = (s.userData.t + t * 0.08) % 1;
         s.position.set(fireAt.x + Math.sin(u * 5 + s.userData.t * 9) * 0.3 * u + u * 0.8, fireAt.y + u * 4.5, fireAt.z - u * 0.4);
-        s.scale.setScalar(0.4 + u * 2.4); s.material.opacity = Math.sin(u * Math.PI) * 0.32;
+        s.scale.setScalar(0.4 + u * 2.4); s.material.opacity = Math.sin(u * Math.PI) * 0.32 * smokeOn;
       }
     },
   };

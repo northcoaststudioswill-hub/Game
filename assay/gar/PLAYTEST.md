@@ -14,7 +14,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 - **Eight memories from before**, opened from things in the room and the ring: the drawing (the First Fire), the riser by the engineer's door on the ring (Seren and the Line, played as Seren), the window on the ring (The Line, with the Night Tallyman's lamp to get past), the Watcher plaque (Lift Zero), the tin (Last Bell, the furnace), the lamp (the Table), the gloves (No Gloves, with Brand) and the hooked blade on the wall (The Seat Knife: hang your knife on the board, then hold the tongs while Brand forges). Enter for the next line, Esc to leave.
 - **A run** covers night one to day nineteen:
   - The Pairing, where Dorian's fight teaches the moves one at a time.
-  - Camp on day three.
+  - Camp on day three, walked: talk to House Violet (E near anyone), take the wood off Thorne (a bare-handed fight), hold E at the pump house, then light the fire with E E V E E V.
   - The war for the river, with a choice of path each day.
   - The night before.
   - Vant at the Ford.
