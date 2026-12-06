@@ -11,7 +11,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 ## What is in this build
 
 - **The room.** Walk Sorrel round his room and out along the fourth ring (WASD, or the stick). Stop by something and press **E** to look at it. Enter opens the ledger; then **Begin a run**.
-- **Seven memories from before**, opened from things in the room and the ring: the drawing (the First Fire), the window on the ring (The Line, with the Night Tallyman's lamp to get past), the Watcher plaque (Lift Zero), the tin (Last Bell, the furnace), the lamp (the Table), the gloves (No Gloves, with Brand) and the hooked blade on the wall (The Seat Knife: hang your knife on the board, then hold the tongs while Brand forges). Enter for the next line, Esc to leave.
+- **Eight memories from before**, opened from things in the room and the ring: the drawing (the First Fire), the riser by the engineer's door on the ring (Seren and the Line, played as Seren), the window on the ring (The Line, with the Night Tallyman's lamp to get past), the Watcher plaque (Lift Zero), the tin (Last Bell, the furnace), the lamp (the Table), the gloves (No Gloves, with Brand) and the hooked blade on the wall (The Seat Knife: hang your knife on the board, then hold the tongs while Brand forges). Enter for the next line, Esc to leave.
 - **A run** covers night one to day nineteen:
   - The Pairing, where Dorian's fight teaches the moves one at a time.
   - Camp on day three.
@@ -47,7 +47,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 7. One practice mode.
 8. If you have one, a gamepad; on a phone, the touch controls.
 9. Walk the room and the ring. Did you find all six memories? Was it clear which things could be looked at?
-10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
+10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In Seren and the Line, was it clear where to go next each time? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
 11. Did anyone walk through anyone, or through a wall or a table? Note the memory and the moment.
 
 ## What to write down

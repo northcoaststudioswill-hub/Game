@@ -198,6 +198,11 @@ export function buildHub(renderer, opts = {}) {
     ring.add(box(0.94, 0.06, 0.12, gilt, x, 0.52, zB + 0.12)); ring.add(box(0.94, 0.06, 0.12, gilt, x, 3.17, zB + 0.12));
   }
   spur(xR + 0.2, -1.05);   // and to his door
+  // an air riser beside the engineer's door, worn bright at the height of a hand (canon, the fourth ring); the
+  // memory it opens is the one his hand flat on a pipe always brings back
+  { const rm = std('#8a8478', { metalness: 0.6, roughness: 0.45 }); ring.add(cyl(0.07, 0.07, 3.2, rm, 9.4, 1.6, zB + 0.2, 14));
+    ring.add(cyl(0.074, 0.074, 0.16, std('#d8d0be', { metalness: 0.8, roughness: 0.2 }), 9.4, 1.1, zB + 0.2, 14));
+    for (const y of [0.3, 2.9]) ring.add(cyl(0.09, 0.09, 0.05, gilt, 9.4, y, zB + 0.2, 14)); }
   // the Watcher in gilt on the ring wall: the Authority's eye, the same one that was over Ashgate (OURS: that one hangs here)
   { const pl = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), new THREE.MeshStandardMaterial({ map: watcherTex('#e8e2d4', '#b08830'), roughness: 0.35, metalness: 0.5 })); pl.position.set(13.45, 1.75, zB + 0.13); ring.add(pl);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.02, 8, 48), gilt); rim.position.copy(pl.position); ring.add(rim); }
@@ -257,6 +262,7 @@ export function buildHub(renderer, opts = {}) {
     { id: 'blade', at: [1.95, 1.55], face: Math.PI / 2, label: 'The blade with the hook', verb: 'Remember', look: new THREE.Vector3(xR, 1.43, 1.55), memory: 'seatknife' },
     { id: 'window', at: [7.6, -1.55], face: Math.PI, label: 'The window on the lower rings', verb: 'Remember', look: new THREE.Vector3(7.6, 1.5, zB), memory: 'theline' },
     { id: 'watcher', at: [13.45, -1.55], face: Math.PI, label: 'The Watcher, in gilt', verb: 'Remember', look: new THREE.Vector3(13.45, 1.75, zB), memory: 'liftzero' },
+    { id: 'riser', at: [9.4, -1.5], face: Math.PI, label: 'The riser by the engineer\'s door', verb: 'Remember', look: new THREE.Vector3(9.4, 1.1, zB + 0.2), memory: 'serenline' },
     { id: 'aldane', at: [4.7, -1.45], face: Math.PI, label: 'Maren Aldane, Second Clerk', note: 'Her lamp is lit. It always is.', look: new THREE.Vector3(4.7, 1.4, zB) },
     { id: 'stair', at: [14.9, -1.3], face: Math.PI / 2, label: 'The service stair', note: 'The porters walk the line from here. A porter who steps off it loses a day of air.', look: new THREE.Vector3(15.6, 0.8, -1.3) },
   ];

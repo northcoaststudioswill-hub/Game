@@ -300,6 +300,26 @@ export function buildBay() {
   // under the grating, the main: a dull glow where it runs
   const under = mesh(new THREE.PlaneGeometry(1.4, 16), glow('#401808', 0.6), 0, -0.05, 2, false); under.rotation.x = -Math.PI / 2; g.add(under);
   const W = { n: -6.2, s: 10, w: -10, e: 10 };
+  // and a branch of it nobody talks about (canon, "Seren and the line"): out from under Bank Seven, along under the
+  // grating to where the main splits, to a blind tee, capped, with a wheel nobody has painted a number on.
+  // Where it runs is OURS.
+  { const bm = glow('#3a1406', 0.45);
+    const a1 = mesh(new THREE.PlaneGeometry(0.5, 2.6), bm, -6.2, 0.002, -4.25, false); a1.rotation.x = -Math.PI / 2; g.add(a1);
+    const a2 = mesh(new THREE.PlaneGeometry(2.4, 0.5), bm, -7.45, 0.002, -3.0, false); a2.rotation.x = -Math.PI / 2; g.add(a2); }
+  const tee = new THREE.Group(); tee.position.set(-8.6, 0, -3.0); g.add(tee);
+  // a caged work lamp on the west wall over it, left burning after last bell
+  { const tl = new THREE.PointLight('#ffb070', 5, 6, 1.5); tl.position.set(-9.4, 2.6, -3.2); g.add(tl);
+    g.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), glow('#ffc080', 1.6), -9.62, 2.6, -3.2, false));
+    g.add(box(0.06, 0.05, 0.5, iron, -9.7, 2.6, -3.2)); }
+  { const hole = mesh(new THREE.PlaneGeometry(0.7, 0.7), std('#0a0706', { roughness: 1 }), 0, 0.004, 0, false); hole.rotation.x = -Math.PI / 2; tee.add(hole);
+    const rimM = std('#4a4440', { metalness: 0.6, roughness: 0.5 });
+    for (const [w, d, x, z] of [[0.76, 0.04, 0, -0.36], [0.76, 0.04, 0, 0.36], [0.04, 0.76, -0.36, 0], [0.04, 0.76, 0.36, 0]]) tee.add(box(w, 0.02, d, rimM, x, 0.01, z));
+    const pipeM = std('#3a3430', { metalness: 0.6, roughness: 0.55 });
+    const p1 = cyl(0.07, 0.07, 0.36, pipeM, 0.17, 0.05, 0, 10); p1.rotation.z = Math.PI / 2; tee.add(p1);
+    tee.add(cyl(0.09, 0.09, 0.06, pipeM, -0.05, 0.05, 0, 12).rotateZ(Math.PI / 2));      // the cap
+    tee.add(cyl(0.02, 0.02, 0.1, pipeM, 0.17, 0.09, 0, 6));
+    const wh = mesh(new THREE.TorusGeometry(0.11, 0.016, 6, 18), std('#5a4a40', { metalness: 0.5, roughness: 0.6 }), 0.17, 0.14, 0, true); wh.rotation.x = Math.PI / 2; tee.add(wh);
+    for (let k = 0; k < 3; k++) { const sp = box(0.01, 0.01, 0.2, std('#5a4a40'), 0.17, 0.14, 0); sp.rotation.y = k * Math.PI / 3; tee.add(sp); } }
   g.add(box(20.6, 13, 0.4, rock, 0, 6.5, W.n - 0.2));
   g.add(box(0.4, 13, 16.8, rock, W.w - 0.2, 6.5, 1.9)); g.add(box(0.4, 13, 16.8, rock, W.e + 0.2, 6.5, 1.9));
   // the south wall, behind the crew: rock, the ribs, a shuttered hatch and a lamp over it
@@ -338,13 +358,13 @@ export function buildBay() {
   board.add(box(1.5, 1.1, 0.05, grimy('#4a3a2a', { size: 8 }), 0, 0, 0));
   board.add(box(1.56, 0.05, 0.08, iron, 0, 0.56, 0.02)); board.add(box(1.56, 0.05, 0.08, iron, 0, -0.56, 0.02));
   board.add(flat(0.9, 0.12, std('#ffffff', { map: canvasTex(256, 36, (c) => { c.fillStyle = '#d8ccb0'; c.fillRect(0, 0, 256, 36); c.fillStyle = '#2a1c14'; c.font = 'bold 20px Georgia'; c.textAlign = 'center'; c.fillText('CREW THREE', 128, 25); }) }), 0, 0.46, 0.03));
-  let mine = null;
+  let mine = null, hers = null, swingT = 9;
   for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {
     const x = -0.6 + c * 0.17, y = 0.3 - r * 0.32;
     board.add(cyl(0.007, 0.007, 0.05, iron, x, y, 0.04, 5).rotateX(Math.PI / 2));
     // its number under the hook, stamped in a tin tag
     board.add(box(0.05, 0.022, 0.004, std('#b8b2a4', { metalness: 0.6, roughness: 0.5 }), x, y + 0.035, 0.03));
-    if (r === 1 && c === 5) continue;
+    if (r === 1 && c === 5) { const k = seatKnife(); k.position.set(x, y, 0.05); k.visible = false; board.add(k); hers = k; continue; }
     const k = seatKnife(); k.position.set(x, y, 0.05); k.rotation.z = (rnd() - 0.5) * 0.08; board.add(k);
     if (r === 1 && c === 6) mine = k;
   }
@@ -405,8 +425,12 @@ export function buildBay() {
     relay(on) { relayLamp.visible = rH.visible = on; },
     // his own knife on 307 (off until he hangs it)
     knife(on) { mine.visible = on; },
+    // hers on 306, before the furnace
+    hers(on) { hers.visible = on; },
+    // a finger on his, so that it swings, and stopped again
+    swing() { swingT = 0; },
     board,
-    reset() { mine.visible = true; open = want = 0; heat = heatWant = 0; ashWant = emberWant = 0; ash.material.opacity = embers.material.opacity = 0; doors.forEach(d => (d.pivot.rotation.y = 0)); fireL.intensity = 0; set.night(false); set.relay(true); },
+    reset() { mine.visible = true; hers.visible = false; open = want = 0; heat = heatWant = 0; ashWant = emberWant = 0; ash.material.opacity = embers.material.opacity = 0; doors.forEach(d => (d.pivot.rotation.y = 0)); fireL.intensity = 0; set.night(false); set.relay(true); },
     update(dt) {
       t += dt; open += (want - open) * Math.min(1, dt * (want > open ? 1.4 : 3));
       doors.forEach(d => (d.pivot.rotation.y = d.s * open * 1.75));
@@ -419,6 +443,7 @@ export function buildBay() {
       soot.tick(dt);
       const blink = Math.sin(t * 3) > 0; warn.forEach(([l, h]) => { l.visible = h.visible = blink || !night; });
       if (relayLamp.visible) rH.material.opacity = 0.45 + Math.sin(t * 5) * 0.15;
+      if (swingT < 2) { swingT += dt; mine.rotation.z = Math.sin(swingT * 9) * 0.22 * Math.max(0, 1 - swingT * 1.6); }
     },
   };
   return set;

@@ -19,6 +19,7 @@ import { buildSquare, buildBay, buildPumpRoom, buildK7 } from '../world/before.j
 // what each memory is, for the hub and the ledger
 export const BEFORE_MEMORIES = [
   { id: 'firstfire', name: 'The First Fire', when: 'Eleven months before the furnace' },
+  { id: 'serenline', name: 'Seren and the Line', when: 'Three weeks before the furnace' },
   { id: 'theline', name: 'The Line', when: 'Four days before the furnace' },
   { id: 'liftzero', name: 'Lift Zero', when: 'The fourth morning' },
   { id: 'lastbell', name: 'Last Bell', when: 'The heart-furnace' },
@@ -537,6 +538,79 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('brand', 'I hit a welder from behind once, for humming. He did not turn round. He finished the bar he was on. I have thought about that bar every day since.');
       actors.brand.face = 'stern';
       await say('brand', 'When you get up there, boy, do not let them teach you it was ever a fair fight. It was never a fight. That is what the halberds are for.', { dur: 7 });
+    },
+
+    // SEREN AND THE LINE: three weeks before the furnace. Played as her, told from outside in the present tense
+    // (canon's rule for a flash where you are somebody else). Every line is the old game's (assay.js, walkSerenLine;
+    // part2.js for his two lines after). Where the branch runs and the tee sits, and the staging, are OURS.
+    async serenline() {
+      await useSet('bay'); set.night(true); set.relay(true); set.knife(true); set.hers(true);
+      key.color.set('#8a9ac8'); key.intensity = 0.3; key.position.set(-6, 8, 4); key.target.position.set(-5, 0, -3);
+      await cast([['seren', 'seren', -3.4, -1.6, -Math.PI * 0.75], ['orin', 'orin', -3.75, -4.35, Math.PI * 0.8]]);
+      look('orin', [-2.3, 1.6, -5.07]); actors.seren.face = 'set'; actors.orin.face = 'worry';
+      shot([-1.6, 2.4, 1.2], [-5.2, 0.9, -3.6]);
+      await card('THREE WEEKS BEFORE THE FURNACE', 'Bay Three. Seren, alone, after last bell.', 3.8);
+      veil(false); shot([-1.8, 2.3, 0.8], [-5.4, 0.9, -3.8], 6);
+      await narr('Last bell is an hour gone and the bay is hers. She has told Kael she is checking a gauge. It is nearly true.');
+      // a hand on Bank Seven
+      shot([-3.2, 3.6, 1.4], [-6.0, 0, -3.6], 1.2, 0);
+      await control('seren', [-6.2, -5.0], 0.4, 'Bank Seven is telling her something. Put a hand on it.');
+      turn('seren', Math.PI); look('seren', [-6.2, 1.3, -5.8]); pose('seren', 'reach'); actors.seren.face = 'set';
+      shot([-4.9, 1.6, -3.9], [-6.2, 1.35, -5.4], 1.2);
+      await narr('Her palm flat on the pipe, first. Then her ear. It is telling her something it has never told the gauge.');
+      await narr('There is more going into this bank than comes out of it at the rack. Not much. A breath in every forty.');
+      pose('seren', 'stand');
+      // the line under the grating
+      shot([-4.2, 3.4, 0.4], [-7.2, 0, -3.4], 1.2, 0);
+      await control('seren', [-7.3, -3.65], 0.4, 'Follow the line under the grating.');
+      turn('seren', [-8.6, -3.0]); look('seren', [-8.5, 0, -3.0]); pose('seren', 'kneel');
+      shot([-6.0, 1.7, -2.3], [-7.9, 0.4, -3.3], 1.2);
+      await narr('She follows it with her hand, under the grating, to where the main splits. A blind tee, capped, with a wheel nobody has painted a number on.');
+      await narr('Somebody built a way round the meter into Bank Seven when the bank was built. Nobody on Crew Three has ever said so. Everybody on Crew Three walks round this grating.');
+      pose('seren', 'stand'); look('seren', null);
+      // old Orin is still here
+      shot([-5.6, 3.2, 0.2], [-3.4, 0, -3.6], 1.2, 0);
+      await control('seren', [-3.3, -3.25], 0.4, 'Old Orin is still here. Ask him.');
+      turn('seren', 'orin'); look('seren', actors.orin.c.root.position.clone().setY(1.55));
+      ots('seren', 'orin', 1);
+      await say('seren', 'Orin. The capped tee under Seven. Where does it go?');
+      turn('orin', 'seren'); look('orin', actors.seren.c.root.position.clone().setY(1.55));
+      ots('orin', 'seren', -1);
+      await say('orin', "Forty years I've hung my knife on that board. Don't ask me that one, girl.");
+      ots('seren', 'orin', 1); actors.seren.face = 'stern';
+      await say('seren', "I'm asking.");
+      ots('orin', 'seren', -1);
+      await say('orin', "The ward. It fed the fever ward, before the Count shut the fans. Open it and forty beds breathe. And the audit shows a bled line with Crew Three's number on it.");
+      await say('orin', "They don't strike a line for that. They strike a crew.");
+      turn('orin', [-2.3, -5.07]); look('orin', [-2.3, 1.6, -5.07]);
+      shot([-4.9, 1.6, -2.9], [-3.0, 1.55, -4.8], 1.4);
+      await narr('He does not look at her while he says it. He looks at the board, and the hooks.');
+      actors.seren.face = 'set';
+      const k = await choose('', ['The seat board.', 'Back to the tee.']);
+      look('orin', null); walk('orin', -2.6, 2.4, 0.6).then(() => { actors.orin.c.root.visible = false; });   // he goes up to his bunk (OURS)
+      if (k === 0) {
+        shot([-3.8, 3.0, -0.6], [-2.2, 0, -4.4], 1.2, 0);
+        await control('seren', [-1.95, -4.72], 0.35, 'The seat board.');
+        turn('seren', Math.PI); look('seren', [-2.0, 1.6, -5.07]);
+        shot([-1.2, 1.65, -3.6], [-2.0, 1.6, -5.0], 1.2);
+        await narr('Her knife is on its hook. Three hundred and six. His is on the next one along.');
+        pose('seren', 'reach'); await wait(0.5); set.swing(); actors.seren.face = 'warm'; await wait(0.7); pose('seren', 'stand');
+        await narr('She touches his with one finger, so that it swings, and stops it again.');
+        actors.seren.face = 'set';
+      }
+      // back to the tee, and leave it shut
+      shot([-2.6, 4.2, 1.2], [-5.0, 0, -3.6], 1.2, 0);
+      await control('seren', [-7.9, -3.0], 0.4, 'Back to the tee.');
+      turn('seren', [-8.6, -3.0]); look('seren', [-8.5, 0, -3.0]); pose('seren', 'kneel');
+      shot([-6.1, 1.5, -1.3], [-8.1, 0.55, -3.0], 1.4);
+      await narr('She does not open it. There is nobody in the ward tonight.');
+      await narr('But she knows where it is now, and what it costs. And that on the day somebody opens it, there will have to be a name.');
+      pose('seren', 'stand'); look('seren', [-7.0, 1.4, -2.0]);
+      shot([-7.0, 1.6, -1.9], [-7.9, 1.5, -3.0], 1.2); actors.seren.face = 'set';
+      await say('seren', 'Somebody will have to answer for it. Let it be somebody who knew.');
+      veil(true); await wait(1.0);
+      await narr('Orin told me once that she had come asking about that line, weeks before I ever touched it. I thought he meant she was curious.');
+      await narr('She was not curious. She was choosing.', { dur: 5 });
     },
 
     // THE SEAT KNIFE. Two nights, four years apart. Last bell in Bay Three, forty-two days after the furnace: the
