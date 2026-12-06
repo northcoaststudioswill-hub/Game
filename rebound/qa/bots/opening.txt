@@ -4,7 +4,7 @@
 // falls out of the sky and lands by Kip, who jumps awake with his mouth moving; close-ups face Kip; Moxie turns
 // into the board on its line; the last line starts the Opening Line at the nest. The line saves and
 // resumes; the pad plays it through every gate, grinds the chute rail and rolls into the plaza; the title card
-// plays; Moe calls across the plaza and the objective becomes Moe. Start skips the intro; falling into the alley
+// plays; Nana Rivet calls Kip over and the objective becomes her (js/firstday.js, bot firstday.txt). Start skips the intro; falling into the alley
 // says so and points at the plaza; a respawn at the nest restarts the line; a finished save never replays it.
 return (async()=>{
 const g=game,P=g.player,M=g.missions,O=g.opening,out=[]; const gl=g.renderer.getContext();
@@ -73,10 +73,9 @@ ok(bails===0, `with no bails (${bails})`);
 ok(document.getElementById('titleCard').classList.contains('on'), 'the title card slams in');
 ok(g.boltCount-b0>=15, `the line pays 15 bolts (${g.boltCount-b0} collected)`);
 for(let k=0;k<60;k++) fr(); ok(P.state!=='bail', `Kip rolls away clean (${P.state})`);
-for(let k=0;k<200 && !g.dlg;k++) fr();
-ok(g.dlg && g.dlg.lines[0][0]==='Moe Grubbins', 'then Moe shouts across the plaza');
-while(g.dlg) await press('A');
-ok(/Moe/.test(M.objective().text) && save().missions?.intro===1, `the objective is Moe and the save says the opening is done ("${M.objective().text}")`);
+for(let k=0;k<260 && !g.firstday.on;k++) fr();
+ok(g.firstday.on && !g.dlg && /Nana/.test(document.getElementById('toasts').textContent), 'then Nana Rivet calls Kip over from her bench (the First Day)');
+ok(/Nana/.test(M.objective().text) && save().missions?.intro===1, `the objective is Nana and the save says the opening is done ("${M.objective().text}")`);
 // 4. skip
 M.s.intro=0; O.cine=false; fr(); ok(O.cine, 'the intro plays again on a fresh start');
 await press('MENU'); for(let k=0;k<5;k++) fr();

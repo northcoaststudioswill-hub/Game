@@ -53,6 +53,14 @@ rich, expansive open environment", but some found it rushed.
 | Your own park from city pieces | The Playground | — | — |
 | Seamless city | One map, no loading | — | — |
 
+## Second pass: the start, and density
+
+| Their idea | Where we fell short | This pass |
+|---|---|---|
+| A friend takes you round on day one; small, personal goals before the big story | The Opening Line ended and Moe sent you straight to a fight; nobody showed you the city or why it matters | The First Day (`js/firstday.js`): Nana Rivet shows the city with the camera, then three small jobs that each teach one thing (grind, read, follow a line of bolts) and end at Moe |
+| Dense levels, everything a line | The plaza was mostly bare paving | `js/plaza.js`: stalls, planters, a granite ledge, a manual pad, picnic tables, benches, a food cart and a phone booth, all skateable |
+| Levels full of people who react to you | Six locals and the rivals; empty streets | `js/townsfolk.js`: 35 people who watch Kip, get out of his way and cheer big combos |
+
 ## Ideas for later (not built yet)
 
 - **COMBO letters** (built: `js/letters.js`, four sets on a 12-second clock rather than one combo). Five

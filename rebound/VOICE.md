@@ -1,6 +1,6 @@
 # Kip & Moxie: Concrete Kingdom · voice script
 
-There are 22 spoken lines in three scenes, about 175 words in all. Every other line in the game stays as
+There are 30 spoken lines in four scenes, about 285 words in all. Every other line in the game stays as
 on-screen text with the little babble sound.
 
 ## How it works
@@ -34,6 +34,10 @@ trailer.
 he's excited and goes small and quiet when something matters. He's not cool; he's trying. Natural, not a
 cartoon squeak.
 
+**Nana Rivet.** The plaza's grandmother. She has sat on the same bench for longer than anyone can remember,
+knitting a scarf out of copper wire. Kind, a little dry, completely unimpressed by danger. She's showing the
+new kid round her city and she's proud of every broken bit of it. Unhurried, with a smile in it.
+
 **Mister Aurelius Gilt.** A stoat in a white suit. Silky, delighted with himself, very polite. He never
 raises his voice and never sounds like a villain; he sounds like a man who already owns the room. He
 savours his consonants. The menace is in how *friendly* he is.
@@ -59,6 +63,22 @@ sky.
 | `op_kip_3` | Kip | Yeah. Me neither. | After Moxie's sad chirp. Quiet, honest, a half-laugh. The heart of the game. |
 | `op_kip_4` | Kip | "Moxie Cola. It bounces back." ...Moxie. That's you now. | Reads the billboard flatly, then decides. Warm. |
 | `op_kip_5` | Kip | Okay. That's weird. ...Let's go see the city. | Moxie just turned into a skateboard. Stunned, then a grin you can hear. |
+
+## Scene 1b · The First Day (straight after the Opening Line)
+
+Nana Rivet waves Kip over to her bench on the plaza. As she names each place, the camera goes there. She
+ends by giving Kip his first small job.
+
+| id | who | line | direction |
+|---|---|---|---|
+| `fd_nana_1` | Nana | New in town? Everybody is, once. I'm Nana Rivet. I've sat on this bench since it was built. | Warm hello. Not a question she needs answered. |
+| `fd_nana_2` | Nana | That's the Galleria. Best mall in the world, till the lights went out. | Fond, then a small drop on the last part. |
+| `fd_nana_3` | Nana | Chip's tower. Nine floors, and no money for a tenth. | Dry. A joke she's told before. |
+| `fd_nana_4` | Nana | The junkyard. The Clank gang lives there. Don't let them see that ball. | A grandmother's warning: lower, a finger raised. |
+| `fd_nana_5` | Nana | And the canal. Dry for nine years. Best skating in the city. | A little mischief on "best skating". |
+| `fd_nana_6` | Nana | Every lamp that goes dark, this city forgets a little more of itself. | Quiet. The one sad line. Let it sit. |
+| `fd_nana_7` | Nana | But you came down off that roof like you meant it. People round here notice that. | Back to Kip; warmer. She's decided she likes him. |
+| `fd_nana_8` | Nana | Go on, then. Show me what that ball does. Grind the fountain rim for me. | Bright, a little challenge in it. |
 
 ## Scene 2 · The work order (Act 1, after beating the Bulwark)
 

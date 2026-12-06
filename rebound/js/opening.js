@@ -5,7 +5,8 @@
 //   3. The Opening Line: a planned first run from the roof down to the plaza. Push along the roof, ollie the
 //      alley gap, carve onto Kip's Chute, grind its rail, roll into the plaza. Glowing gates mark the way and
 //      each one says what to press. Any route down to the plaza finishes it.
-//   4. The title card, then Moe shouts across the plaza and the story begins.
+//   4. The title card, then Nana Rivet calls Kip over for the First Day (js/firstday.js), which ends with
+//      Moe shouting across the plaza; the story begins.
 // The narration and dialogue are one dialogue sequence (A advances, Start or "Skip intro" skips to the line).
 // Save: missions.s.intro is 0 (not started), 0.5 (on the Opening Line) or 1 (done).
 import * as THREE from 'three';
@@ -143,6 +144,10 @@ export class Opening {
   }
   // Moe hollers across the plaza: the story's first hook
   call() {
+    if (this.g.firstday?.start()) return; // a new player meets Nana first (js/firstday.js); she sends Kip on to Moe
+    this.moeCall();
+  }
+  moeCall() {
     const g = this.g;
     const after = () => { if (g.settings.school === false || g.school?.s.done) g.hud.showHelp(true); g.save(); };
     if (g.missions.s.moe !== 'unseen' || g.dlg) { after(); return; }

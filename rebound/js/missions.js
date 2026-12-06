@@ -17,6 +17,7 @@ export class Missions {
   objective() {
     const s = this.s, e = this.g.entities;
     { const op = this.g.opening?.objective(); if (op) return op; }
+    { const fd = this.g.firstday?.objective(); if (fd) return fd; }
     { const dv = this.g.deliveries?.objective(); if (dv) return dv; }
     if (s.moe === 'unseen') return { text: 'Find Moe at the Doorbell Emporium (west plaza)', at: V3(-28, 2, -15) };
     if (s.moe === 'active') {
@@ -56,6 +57,7 @@ export class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.firstday?.talk(id)) return;
     if (g.crown?.talk(id)) return;
     if (g.locals?.talk(id)) return;
     if (g.deliveries?.talk(id)) return;

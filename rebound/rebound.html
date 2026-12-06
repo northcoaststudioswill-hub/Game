@@ -3185,6 +3185,138 @@ function stripeOf(M) { return M.hazard; }
 return { YARD, BOXCARS, LOCO, DRIVE, ROOFS, ROOF_Z, buildAreas };
 })();
 
+// ---- js/plaza.js
+const __m_plaza = (function () {
+"use strict";
+// THE PLAZA, FILLED IN: Scrap City's central square was a lot of bare paving round a fountain. Now every
+// open patch is part of a line, the way the old Underground levels were built (RESEARCH.md: "every object
+// is part of a line"):
+//   · a market row of three stalls on the west side: the counters grind, the awnings are landable;
+//   · two long planters by Moe's corner with ledges on both sides, a gap between them to ollie;
+//   · a low manual pad and a picnic-table pair south of the fountain;
+//   · a food cart and a phone booth (both solid: ollie onto the booth's roof);
+//   · a long two-step granite ledge in the open west half;
+//   · more benches round the edges.
+// Everything here is noted in cw.streetProps, so streets.txt checks it stays off pickups, locals and
+// starts, and a piece only goes down if its footprint is clear of anything already solid.
+const THREE = __three;
+const { toon } = __m_materials;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function buildPlaza(ctx) {
+  const { B, M, cw, hdr, sign } = ctx;
+  const props = cw.streetProps || (cw.streetProps = []);
+  const skipped = cw.plazaSkipped = [];
+  const note = (name, x, z, r) => props.push({ name, x, z, r });
+  const at = (x, z, yaw, lx, lz) => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+  // is a rectangle (local half sizes hx, hz under yaw) clear of every solid thing already built?
+  const clear = (x, z, yaw, hx, hz) => {
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const [px, pz] = at(x, z, yaw, hx * i / 2, hz * j / 2);
+      for (const c of cw.colliders) {
+        if (c.y1 < 0.2 || c.y0 > 2.2 || c.type === 'ramp' && c.y1 - c.y0 < 0.25) continue;
+        if ((c.hx > 60 || c.hz > 60) && c.y1 < 0.5) continue; // the ground slabs
+        const [lx, lz] = c.toLocal(px, pz); if (c.inside(lx, lz)) return false;
+      }
+    }
+    return true;
+  };
+  const put = (name, x, z, yaw, hx, hz, fn) => {
+    if (!clear(x, z, yaw, hx + 0.3, hz + 0.3)) { skipped.push(`${name}@${x},${z}`); return; }
+    fn(); note(name, x, z, Math.max(hx, hz));
+  };
+  const wood = toon(0x9a6a3e), stripeA = toon(0xe8e1d0), cart = toon(0x3f8fb8);
+  const awn = [toon(0xd8483a), toon(0x2f8a5a), toon(0xe0a43a)];
+  const bush = [toon(0x4f8a3c), toon(0x3d7536)];
+
+  // a market stall facing +z (local): counter that grinds, a striped awning you can land on, crates
+  const stall = (x, z, yaw, k, label) => put('stall', x, z, yaw, 1.9, 1.3, () => {
+    B.box(x, 0, z, 3.6, 1.0, 1.0, wood, { yaw, uv: 1 });
+    const [f0x, f0z] = at(x, z, yaw, -1.7, 0.52), [f1x, f1z] = at(x, z, yaw, 1.7, 0.52);
+    cw.addRail([V3(f0x, 1.04, f0z), V3(f1x, 1.04, f1z)], { name: 'Stall Counter' });
+    B.add(new THREE.BoxGeometry(3.7, 0.06, 0.12), M.pipe, (f0x + f1x) / 2, 1.02, (f0z + f1z) / 2, yaw);
+    for (const sx of [-1.75, 1.75]) { const [px, pz] = at(x, z, yaw, sx, -0.9); B.add(new THREE.BoxGeometry(0.1, 2.5, 0.1), M.dark, px, 1.25, pz, yaw); }
+    for (let s = 0; s < 6; s++) { const [ax, az] = at(x, z, yaw, -1.6 + s * 0.64, -0.15); B.add(new THREE.BoxGeometry(0.64, 0.05, 2.0), s % 2 ? stripeA : awn[k % 3], ax, 2.35, az, yaw, -0.22); }
+    const [ax, az] = at(x, z, yaw, 0, -0.15);
+    cw.add({ type: 'box', x: ax, z: az, y0: 2.1, y1: 2.42, hx: 1.9, hz: 0.95, yaw });
+    for (const sx of [-1.1, 0, 1.1]) { const [cx, cz] = at(x, z, yaw, sx, -0.05); B.add(new THREE.BoxGeometry(0.7, 0.35, 0.5), [toon(0xf0c33c), toon(0xd8483a), toon(0x5fae7b)][(k + Math.round(sx)) & 2 ? 1 : (k % 3)], cx, 1.18, cz, yaw); }
+    const [sx, sz] = at(x, z, yaw, 0, 0.55); sign(label, '#1a1030', '#ffd23f', sx, 2.0, sz, 2.6, 0.36, yaw, false);
+  });
+  // a long concrete planter with bushes; both long top edges grind
+  const planter = (x, z, yaw, len) => put('planter', x, z, yaw, 0.7, len / 2, () => {
+    B.box(x, 0, z, 1.4, 0.55, len, M.concrete, { yaw, uv: 2 });
+    B.add(new THREE.BoxGeometry(1.1, 0.04, len - 0.3), M.dirt, x, 0.56, z, yaw);
+    for (const sx of [-0.66, 0.66]) { const [a, b] = [at(x, z, yaw, sx, -len / 2 + 0.2), at(x, z, yaw, sx, len / 2 - 0.2)]; cw.addRail([V3(a[0], 0.58, a[1]), V3(b[0], 0.58, b[1])], { name: 'Planter Ledge' }); }
+    for (let s = -len / 2 + 1; s < len / 2 - 0.5; s += 1.6) { const [bx, bz] = at(x, z, yaw, 0, s); B.add(new THREE.IcosahedronGeometry(0.55, 0), bush[Math.round(s) & 1], bx, 0.9, bz, s); }
+  });
+  // a park bench: the seat grinds
+  const bench = (x, z, yaw) => put('bench', x, z, yaw, 1.0, 0.3, () => {
+    B.box(x, 0.42, z, 2.0, 0.08, 0.5, wood, { yaw, uv: 1 });
+    const [bx, bz] = at(x, z, yaw, 0, -0.22); B.add(new THREE.BoxGeometry(2.0, 0.42, 0.06), wood, bx, 0.75, bz, yaw, 0.15);
+    for (const sx of [-0.85, 0.85]) { const [lx, lz] = at(x, z, yaw, sx, 0); B.add(new THREE.BoxGeometry(0.08, 0.42, 0.5), M.dark, lx, 0.21, lz, yaw); }
+    cw.add({ type: 'box', x, z, y0: 0, y1: 0.5, hx: 1.0, hz: 0.27, yaw });
+    const [a, b] = [at(x, z, yaw, -0.95, 0.1), at(x, z, yaw, 0.95, 0.1)]; cw.addRail([V3(a[0], 0.52, a[1]), V3(b[0], 0.52, b[1])], { name: 'Bench' });
+  });
+  // a low manual pad: metal-edged, both edges grind
+  const pad = (x, z, yaw, len) => put('manual pad', x, z, yaw, 1.1, len / 2, () => {
+    B.box(x, 0, z, 2.2, 0.3, len, M.concreteDark, { yaw, uv: 2 });
+    for (const sx of [-1.08, 1.08]) { const [a, b] = [at(x, z, yaw, sx, -len / 2 + 0.1), at(x, z, yaw, sx, len / 2 - 0.1)]; cw.addRail([V3(a[0], 0.32, a[1]), V3(b[0], 0.32, b[1])], { name: 'Manual Pad' }); B.add(new THREE.BoxGeometry(0.06, 0.05, len), M.pipe, (a[0] + b[0]) / 2, 0.31, (a[1] + b[1]) / 2, yaw); }
+  });
+  // a picnic table: the table top's long edges grind
+  const picnic = (x, z, yaw) => put('picnic table', x, z, yaw, 1.0, 0.9, () => {
+    B.box(x, 0.72, z, 2.0, 0.07, 0.8, wood, { yaw, uv: 1 });
+    for (const sz of [-0.72, 0.72]) { const [sx, szz] = at(x, z, yaw, 0, sz); B.box(sx, 0.42, szz, 2.0, 0.06, 0.3, wood, { yaw, uv: 1, collide: false }); }
+    for (const sx of [-0.8, 0.8]) { const [lx, lz] = at(x, z, yaw, sx, 0); B.add(new THREE.BoxGeometry(0.08, 0.72, 1.6), M.dark, lx, 0.36, lz, yaw); }
+    cw.add({ type: 'box', x, z, y0: 0, y1: 0.79, hx: 1.0, hz: 0.42, yaw });
+    for (const sz of [-0.38, 0.38]) { const [a, b] = [at(x, z, yaw, -0.95, sz), at(x, z, yaw, 0.95, sz)]; cw.addRail([V3(a[0], 0.8, a[1]), V3(b[0], 0.8, b[1])], { name: 'Picnic Table' }); }
+  });
+  // a food cart with an umbrella; solid
+  const foodCart = (x, z, yaw) => put('food cart', x, z, yaw, 1.0, 0.6, () => {
+    B.box(x, 0.35, z, 1.9, 0.75, 1.0, cart, { yaw, uv: 1 });
+    for (const sx of [-0.7, 0.7]) { const [wx, wz] = at(x, z, yaw, sx, 0.52); B.add(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 12).rotateX(Math.PI / 2), M.dark, wx, 0.3, wz, yaw); }
+    B.add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), M.dark, x, 1.9, z);
+    B.add(new THREE.ConeGeometry(1.3, 0.5, 8, 1, true), awn[1], x, 2.75, z);
+    B.add(new THREE.BoxGeometry(0.5, 0.18, 0.4), hdr(0xffd060, 1.4), x, 1.2, z);
+    const [sx, sz] = at(x, z, yaw, 0, 0.51); sign('HOT BOLTS', '#ffd23f', '#b8433a', sx, 0.75, sz, 1.4, 0.3, yaw, false);
+  });
+  // a phone booth: solid; its roof holds Kip
+  const booth = (x, z, yaw) => put('phone booth', x, z, yaw, 0.55, 0.55, () => {
+    B.box(x, 0, z, 1.0, 2.3, 1.0, toon(0xc23b30), { yaw, uv: 1 });
+    const [gx, gz] = at(x, z, yaw, 0, 0.51); B.add(new THREE.PlaneGeometry(0.7, 1.4), M.glass, gx, 1.25, gz, yaw);
+    B.box(x, 2.3, z, 1.1, 0.1, 1.1, M.dark, { yaw, uv: 1 });
+    const [sx, sz] = at(x, z, yaw, 0, 0.52); sign('PHONE', '#c23b30', '#fff3dc', sx, 2.1, sz, 0.8, 0.2, yaw, true);
+  });
+
+  // a long two-step granite ledge: both top edges and the low step grind
+  const ledge = (x, z, yaw, len) => put('ledge', x, z, yaw, 1.0, len / 2, () => {
+    B.box(x, 0, z, 1.2, 0.6, len, M.concreteDark, { yaw, uv: 2 });
+    const [lx, lz] = at(x, z, yaw, 0.9, 0); B.box(lx, 0, lz, 0.6, 0.3, len, M.concrete, { yaw, uv: 2 });
+    for (const [sx, y] of [[-0.58, 0.62], [0.58, 0.62], [1.18, 0.32]]) { const [a, b] = [at(x, z, yaw, sx, -len / 2 + 0.1), at(x, z, yaw, sx, len / 2 - 0.1)]; cw.addRail([V3(a[0], y, a[1]), V3(b[0], y, b[1])], { name: 'Granite Ledge' }); }
+  });
+  // ---- the market row, west side of the plaza, facing the fountain
+  stall(-55, -1.5, 0, 0, 'FIX-IT STALL');
+  stall(-49.5, -1.5, 0, 1, 'BOLTS & BITS');
+  stall(-44, -1.5, 0, 2, 'FRESH TAPES');
+  // ---- two planters by Moe's corner (a gap between them to ollie)
+  planter(-21, -21.2, Math.PI / 2, 6);
+  planter(-21, -17.4, Math.PI / 2, 6);
+  // ---- south of the fountain: a manual pad, picnic tables, benches
+  pad(-12, 22.5, Math.PI / 2, 7);
+  picnic(13.5, 25.5, 0); picnic(18, 22.5, 0.2);
+  bench(-2.5, 25.8, Math.PI); bench(2.0, 25.8, Math.PI);
+  // ---- a long ledge in the open west half
+  ledge(-21, 3, 0, 9);
+  // ---- the food cart and the phone booth
+  foodCart(15, 0.5, -Math.PI / 2);
+  booth(-33.5, 3.5, Math.PI / 2);
+  // ---- benches round the plaza's edge
+  bench(-30, -6, Math.PI / 2);
+  return { skipped };
+}
+return { buildPlaza };
+})();
+
 // ---- js/world.js
 const __m_world = (function () {
 "use strict";
@@ -3200,6 +3332,7 @@ const { rng } = __m_util;
 const { buildStreets } = __m_streets;
 const { buildSpots } = __m_spots;
 const { buildAreas } = __m_areas;
+const { buildPlaza } = __m_plaza;
 const { dressWall, signBody, trimMat } = __m_detail;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -3854,6 +3987,8 @@ function buildWorld(scene, cw, opts = {}) {
   // the hidden spots (js/spots.js): the Overpass, the Lockup and its water tower, Billboard Row, the Perch
   buildSpots({ B, M, scene, cw, hdr, sign });
   // the Rail Yard, the Starlite Drive-In and the Rooftop Run (js/areas.js)
+  // the plaza's furniture: market stalls, planters, a manual pad, picnic tables (js/plaza.js)
+  buildPlaza({ B, M, cw, hdr, sign });
   const areaMeshes = buildAreas({ B, M, scene, cw, hdr, sign, ground, shadows: !opts.low });
 
   const meshes = B.finish(!opts.low).concat(areaMeshes);
@@ -8671,6 +8806,7 @@ class Missions {
   objective() {
     const s = this.s, e = this.g.entities;
     { const op = this.g.opening?.objective(); if (op) return op; }
+    { const fd = this.g.firstday?.objective(); if (fd) return fd; }
     { const dv = this.g.deliveries?.objective(); if (dv) return dv; }
     if (s.moe === 'unseen') return { text: 'Find Moe at the Doorbell Emporium (west plaza)', at: V3(-28, 2, -15) };
     if (s.moe === 'active') {
@@ -8710,6 +8846,7 @@ class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.firstday?.talk(id)) return;
     if (g.crown?.talk(id)) return;
     if (g.locals?.talk(id)) return;
     if (g.deliveries?.talk(id)) return;
@@ -10658,7 +10795,7 @@ class School {
     const g = this.g, P = g.player, on = g.settings.school !== false;
     // live = the card is up and steps can complete
     this.live = on && !this.s.done && g.state === 'play' && !g.talking && !g.dlg && !g.missions.challenge && !g.sessions?.active
-      && g.missions.s.intro >= 1 && !document.querySelector('#help.on') && !g.playground.building;
+      && g.missions.s.intro >= 1 && !g.firstday?.on && !document.querySelector('#help.on') && !g.playground.building;
     const st = this.step;
     if (this.live && st) {
       const board = P.mode === 'board';
@@ -12467,7 +12604,8 @@ const __m_opening = (function () {
 //   3. The Opening Line: a planned first run from the roof down to the plaza. Push along the roof, ollie the
 //      alley gap, carve onto Kip's Chute, grind its rail, roll into the plaza. Glowing gates mark the way and
 //      each one says what to press. Any route down to the plaza finishes it.
-//   4. The title card, then Moe shouts across the plaza and the story begins.
+//   4. The title card, then Nana Rivet calls Kip over for the First Day (js/firstday.js), which ends with
+//      Moe shouting across the plaza; the story begins.
 // The narration and dialogue are one dialogue sequence (A advances, Start or "Skip intro" skips to the line).
 // Save: missions.s.intro is 0 (not started), 0.5 (on the Opening Line) or 1 (done).
 const THREE = __three;
@@ -12605,6 +12743,10 @@ class Opening {
   }
   // Moe hollers across the plaza: the story's first hook
   call() {
+    if (this.g.firstday?.start()) return; // a new player meets Nana first (js/firstday.js); she sends Kip on to Moe
+    this.moeCall();
+  }
+  moeCall() {
     const g = this.g;
     const after = () => { if (g.settings.school === false || g.school?.s.done) g.hud.showHelp(true); g.save(); };
     if (g.missions.s.moe !== 'unseen' || g.dlg) { after(); return; }
@@ -12713,6 +12855,375 @@ class Opening {
 
 const OPENING_LINES = LINES;
 return { NEST, NEST_YAW, GATES, Opening, OPENING_LINES };
+})();
+
+// ---- js/firstday.js
+const __m_firstday = (function () {
+"use strict";
+// FIRST DAY: the hand-hold between the Opening Line and the first mission, after the way Tony Hawk's
+// Underground starts you off: somebody local takes you round, the goals are small and personal, and by the
+// end you know where you are and why it matters. (RESEARCH.md)
+//   1. Nana Rivet calls Kip over from her bench on the plaza.
+//   2. Talk to her: a short voiced scene. She names herself and shows the city, place by place, with the
+//      camera: the Galleria, Chip's tower, the junkyard, the canal and the lamps going dark.
+//   3. "Show me what that ball does": grind the fountain rim. (Teaches grind, with the button.)
+//   4. "That's Clanky": read his plaque by the fountain. (Teaches Read, and that the city has stories.)
+//   5. "Moe's been yelling all morning": a trail of bolts leads from the plaque to Moe's shop. (Teaches a
+//      line, bolts and the map.) The trail ends where Moe shouts for Kip, and the story starts.
+// Each step has an objective with a marker, a hint that names the button, and a few bolts. Nana is counted
+// as met. Skate School waits until the First Day is over. Saves made before it existed skip it.
+const THREE = __three;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const FOUNTAIN = V3(0, 0.78, 4);
+const CLANKY = V3(9.2, 1.0, -7);
+// the bolt trail: round the fountain's north side and west along the plaza to Moe's door
+const TRAIL = [[5.5, 0.9, -9.5], [0, 0.9, -11.5], [-5.5, 0.9, -12.5], [-11, 0.9, -13.5], [-16, 0.9, -14.3], [-20.5, 0.9, -14.8], [-24.5, 0.9, -15]];
+const STEPS = ['nana', 'grind', 'read', 'trail'];
+
+// the scene when Kip first talks to Nana; each line has its own shot (see shot())
+const NANA = 'Nana Rivet';
+const TOUR = [
+  [NANA, 'New in town? Everybody is, once. I\'m Nana Rivet. I\'ve sat on this bench since it was built.', { v: 'fd_nana_1' }],
+  [NANA, 'That\'s the Galleria. Best mall in the world, till the lights went out.', { v: 'fd_nana_2' }],
+  [NANA, 'Chip\'s tower. Nine floors, and no money for a tenth.', { v: 'fd_nana_3' }],
+  [NANA, 'The junkyard. The Clank gang lives there. Don\'t let them see that ball.', { v: 'fd_nana_4' }],
+  [NANA, 'And the canal. Dry for nine years. Best skating in the city.', { v: 'fd_nana_5' }],
+  [NANA, 'Every lamp that goes dark, this city forgets a little more of itself.', { v: 'fd_nana_6' }],
+  [NANA, 'But you came down off that roof like you meant it. People round here notice that.', { v: 'fd_nana_7' }],
+  [NANA, 'Go on, then. Show me what that ball does. Grind the fountain rim for me.', { v: 'fd_nana_8' }],
+];
+
+class FirstDay {
+  constructor(game) {
+    this.g = game; this.s = { step: 0, done: false, got: [] };
+    this.on = false; this.grindT = 0;
+    // the trail: little gold bolts that spin and bob
+    this.group = new THREE.Group(); this.group.visible = false; game.scene.add(this.group);
+    const geo = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 6).rotateX(Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd23f).multiplyScalar(1.6) });
+    this.bolts = TRAIL.map(([x, y, z]) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.base = y; this.group.add(m); return m; });
+  }
+  get step() { return this.s.done ? null : STEPS[this.s.step] || null; }
+  get nana() { return this.g.locals?.list.find((n) => n.id === 'local_nana'); }
+  serialize() { return { ...this.s, got: [...this.s.got] }; }
+  load(s, legacy) {
+    this.s = { step: 0, done: false, got: [] };
+    if (s) Object.assign(this.s, s, { got: [...(s.got || [])] });
+    else if (legacy) this.s.done = true; // a save from before the First Day: that player is past it
+    this.on = !this.s.done && this.g.missions.s.intro >= 1;
+  }
+
+  // the Opening Line is over: Nana hollers across the plaza (instead of Moe)
+  start() {
+    const g = this.g;
+    if (this.s.done || g.missions.s.moe !== 'unseen') { this.s.done = true; return false; }
+    this.on = true; this.s.step = 0;
+    g.hud.toast('Nana: Yoo-hoo! You, with the bouncy ball! Over here, by the fountain!', 'good');
+    g.hud.toast('Skate over and talk to her: {grab}');
+    g.save();
+    return true;
+  }
+
+  objective() {
+    if (!this.on || this.s.done) return null;
+    const n = this.nana, st = this.step;
+    if (st === 'nana') return { text: 'Nana Rivet is waving you over (her bench, south of the fountain)', at: n ? n.p.clone().setY(n.p.y + 2.2) : V3(7.5, 2.2, 15.5) };
+    if (st === 'grind') return { text: 'First Day: grind the fountain rim for Nana', at: FOUNTAIN.clone().setY(2) };
+    if (st === 'read') return { text: 'First Day: read Clanky\'s plaque, by the fountain', at: CLANKY.clone().setY(2.4) };
+    if (st === 'trail') { const i = this.bolts.findIndex((b, k) => !this.s.got.includes(k)); return { text: 'First Day: follow the bolts to Moe\'s Doorbell Emporium', at: i >= 0 ? this.bolts[i].position.clone() : V3(-28, 2, -15) }; }
+    return null;
+  }
+
+  // talking to Nana on the first step plays the tour; later steps get a word of encouragement
+  talk(id) {
+    if (!this.on || id !== 'local_nana') return false;
+    const g = this.g, st = this.step;
+    if (st === 'nana') { this.tour(); return true; }
+    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', read: 'Clanky\'s plaque is just there, by his head. Stand at it and read it.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
+    if (nag) g.dialog([[NANA, nag]]);
+    return true;
+  }
+
+  tour() {
+    const g = this.g, n = this.nana, P = g.player;
+    const at = n ? n.p.clone() : V3(7.5, 0, 15.5);
+    const head = at.clone().add(V3(0, 1.1, 0));
+    // Nana and Kip, side by side
+    const side = P.pos.clone().sub(at).setY(0); if (side.lengthSq() < 0.01) side.set(0, 0, -1); side.normalize();
+    const two = head.clone().lerp(P.pos.clone().add(V3(0, 0.9, 0)), 0.5);
+    const across = V3(side.z, 0, -side.x);
+    const SHOTS = [
+      () => [two.clone().addScaledVector(across, 4.2).add(V3(0, 0.6, 0)), two, two.clone().addScaledVector(across, 3.4).add(V3(0, 0.5, 0)), two, 7],
+      () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
+      () => [V3(46, 4, 18), V3(67, 18, 0), V3(50, 3, 16), V3(67, 24, 0), 6],
+      () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
+      () => [V3(-30, 10, -60), V3(20, -1, -60), V3(-22, 9, -60.5), V3(24, -1, -60), 7],
+      () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
+      () => [two.clone().addScaledVector(across, 3.2).add(V3(0, 0.4, 0)), two, two.clone().addScaledVector(across, 2.8).add(V3(0, 0.35, 0)), two, 6],
+      () => { const sh = P.pos.clone().addScaledVector(side, 0.9).addScaledVector(across, 1.1).add(V3(0, 1.5, 0)); return [sh, head, sh.clone().lerp(head, 0.15), head, 6]; }, // over Kip's shoulder
+    ];
+    let shot = null, si = -1;
+    P.vel.set(0, 0, 0);
+    P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z);
+    g.cine.play({
+      lines: TOUR, skipLabel: 'Skip', lastLabel: 'On it!',
+      camera: (dt, i, t) => { if (i !== si) { si = i; shot = SHOTS[Math.min(i, SHOTS.length - 1)](); } g.cine.glide(shot, t, shot[4]); },
+      onDone: () => this.after(),
+    });
+  }
+  after() {
+    const g = this.g;
+    if (g.locals && !g.locals.s.met.nana) { g.locals.s.met.nana = true; g.addBolts?.(10, g.player.pos.clone()); }
+    g.camRig.snap(g.player);
+    this.next('Grind the rim: ollie onto it, then press {grind}');
+  }
+  next(hint) {
+    const g = this.g;
+    this.s.step++;
+    g.audio.collect?.(6); g.input.rumble(0.15, 0.2, 60);
+    if (hint) g.hud.toast(hint);
+    g.save();
+  }
+  finish() {
+    const g = this.g;
+    this.s.done = true; this.on = false; this.group.visible = false;
+    g.addBolts?.(10, g.player.pos.clone()); g.celebrate?.();
+    g.hud.toast('First Day done. Now you know the place. +10 bolts', 'good');
+    g.save();
+    g.opening.moeCall();
+  }
+
+  update(dt) {
+    const g = this.g, P = g.player;
+    this.group.visible = this.on && this.step === 'trail';
+    if (!this.on || this.s.done || g.state !== 'play' || g.dlg || g.cine?.on) return;
+    const st = this.step;
+    if (st === 'grind') {
+      if (P.state === 'grind' && P.rail?.name === 'Fountain Rim') this.grindT += dt;
+      if (this.grindT > 0.8) { // the rim is a loop, so it counts while Kip is still on it
+        this.grindT = 0; g.addBolts?.(5, P.pos.clone());
+        g.hud.toast('Nana: Sparks! Ha! Now go and read about that big tin head. That\'s Clanky.', 'good');
+        this.next('Read his plaque: stand at it and press {grab}');
+      }
+    } else if (st === 'read') {
+      if (g.lore?.s.read.clanky) {
+        g.hud.toast('Nana: Now you know us a little. Moe\'s been yelling all morning. Follow the bolts to his shop!', 'good');
+        this.next('Lost? Press {pause}: the city map is in the pause menu.');
+      }
+    } else if (st === 'trail') {
+      const t = g.entities?.time ?? performance.now() / 1000;
+      const c = P.pos.clone().add(V3(0, 0.6, 0));
+      this.bolts.forEach((b, i) => {
+        const got = this.s.got.includes(i); b.visible = !got;
+        if (got) return;
+        b.rotation.y = t * 3 + i; b.position.y = b.userData.base + Math.sin(t * 2.5 + i) * 0.1;
+        if (b.position.distanceTo(c) < 1.5) {
+          this.s.got.push(i); g.boltCount += 2;
+          g.audio.collect?.(this.s.got.length * 2); g.fx?.burst?.(b.position.clone(), 0xffd23f, 8, 3);
+        }
+      });
+      // at Moe's door (with or without every bolt): the story takes over
+      if (this.s.got.length === this.bolts.length || P.pos.distanceTo(V3(-28, P.pos.y, -15)) < 5) this.finish();
+    }
+  }
+}
+return { FOUNTAIN, CLANKY, TRAIL, TOUR, FirstDay };
+})();
+
+// ---- js/townsfolk.js
+const __m_townsfolk = (function () {
+"use strict";
+// TOWNSFOLK: the people of Scrap City. Before this the streets were empty but for the six locals and the
+// rivals; now there are shopkeepers behind the market stalls, a queue at the drive-in snack bar, people
+// waiting for the bus, eating at the picnic tables and walking round the fountain, down Gutter Street, past
+// the diner and along the rail yard dock.
+//   · They notice Kip: within a few metres they turn their heads to watch him.
+//   · They get out of the way: ride at someone and they hop aside, then drift back.
+//   · They cheer: bank a big combo near them and they throw their arms up. ("People round here notice
+//     that," as Nana says.)
+// Nobody blocks a line: they have no collision, and the bot townsfolk.txt checks every path and spot is
+// clear of anything solid. Everything is instanced (six meshes for everyone), and people far from the
+// camera aren't drawn.
+const THREE = __three;
+const { toon } = __m_materials;
+const { mergeGeos } = __m_builder;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// walking routes: [points, loop?, walkers]
+const ROUTES = [
+  { name: 'fountain', pts: Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * Math.PI * 2) * 8.6, 4 + Math.sin(i / 16 * Math.PI * 2) * 8.6]), loop: true, n: 3 },
+  { name: 'west plaza', pts: [[-25, -8.5], [-14, -8.5], [-14, 9.5], [-25, 9.5]], loop: true, n: 3 },
+  { name: 'Gutter Street', pts: [[-30, 30.6], [20, 30.6]], loop: false, n: 4 },
+  { name: 'the diner', pts: [[52, 48.6], [66, 48.6]], loop: false, n: 2 },
+  { name: 'the dock', pts: [[68, 106.6], [104, 106.6]], loop: false, n: 2 },
+];
+// people standing about: [x, z, yaw (the way they face), pose]; pose: stand, sit, lean
+const SPOTS = [
+  // the market stalls: a keeper behind each counter, a customer or two in front
+  [-55, -2.75, 0, 'stand'], [-49.5, -2.75, 0, 'stand'], [-44, -2.75, 0, 'stand'],
+  [-49.8, 0.3, Math.PI, 'stand'], [-48.7, 0.6, Math.PI + 0.4, 'stand'], [-44.3, 0.5, Math.PI - 0.2, 'stand'],
+  // the food cart: the vendor and a customer
+  [16.2, 0.5, -Math.PI / 2, 'stand'], [13.2, 0.9, Math.PI / 2, 'stand'],
+  // the picnic tables
+  [13.1, 24.78, 0, 'sit'], [14.1, 26.22, Math.PI, 'sit'], [17.7, 21.8, 0.2, 'sit'],
+  // two chatting by the east benches, one on the bench by the planters
+  [9.6, 13.2, -2.3, 'stand'], [10.5, 12.4, 0.8, 'stand'],
+  // bus stop 3 on Gutter Street
+  [-36.6, 31.2, 0, 'stand'], [-39.2, 31.1, 0.3, 'stand'],
+  // the diner's front
+  [58.2, 48.9, Math.PI / 2, 'stand'], [59.4, 49.0, -Math.PI / 2, 'stand'],
+  // the drive-in snack bar queue
+  [-69, 105.0, Math.PI, 'stand'], [-69.2, 106.1, Math.PI, 'stand'], [-68.8, 107.2, Math.PI, 'stand'],
+  // the Rail Yard: a worker on the dock with a clipboard
+  [76, 105.4, Math.PI / 2, 'stand'],
+];
+const SHIRT = [0xd8483a, 0x3f7fc4, 0xf0c33c, 0x5fae7b, 0xe8e1d0, 0x8a5ac8, 0x2f8a8a, 0xe07a3a, 0x50607a];
+const PANTS = [0x2a2a3a, 0x3a4a6a, 0x5a4636, 0x2f3a2f, 0x6a6a72];
+const FUR = [0x9a6a3e, 0xc8a070, 0x7a7a82, 0xd8c8a8, 0xb86a3a, 0x5a4a40, 0xe8e0d0];
+const DRAW = 55; // metres: people further from the camera than this aren't drawn
+
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+class Townsfolk {
+  constructor(game) {
+    this.g = game; this.people = []; this.cheerT = 0; this.blocked = [];
+    const r = rng(7);
+    const pick = (a) => a[Math.floor(r() * a.length)];
+    const mk = (o) => {
+      const p = { x: 0, z: 0, y: 0, yaw: 0, ox: 0, oz: 0, hop: 0, head: 0, cheer: 0, phase: r() * 6.28, h: 0.92 + r() * 0.16,
+        shirt: new THREE.Color(pick(SHIRT)), pants: new THREE.Color(pick(PANTS)), fur: new THREE.Color(pick(FUR)), ...o };
+      this.people.push(p); return p;
+    };
+    for (const rt of ROUTES) {
+      const segs = []; let len = 0;
+      const pts = rt.loop ? [...rt.pts, rt.pts[0]] : rt.pts;
+      for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az); segs.push({ ax, az, bx, bz, l, s0: len }); len += l; }
+      rt.segs = segs; rt.len = len;
+      for (let k = 0; k < rt.n; k++) mk({ rt, s: (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2), speed: 1.0 + r() * 0.4, pose: 'walk' });
+    }
+    for (const [x, z, yaw, pose] of SPOTS) mk({ x, z, yaw, home: yaw, pose });
+    // ground heights for the standers
+    for (const p of this.people) if (!p.rt) p.y = this.groundAt(p.x, p.z, 3);
+    this.check();
+    this.build();
+  }
+  groundAt(x, z, yMax = 3) { return this.g.world.ground(x, z, yMax, this._g || (this._g = { normal: new THREE.Vector3() })).y; }
+
+  // a route point and its heading at distance s
+  routeAt(rt, s) {
+    let d = rt.loop ? ((s % rt.len) + rt.len) % rt.len : ((s % (rt.len * 2)) + rt.len * 2) % (rt.len * 2), back = false;
+    if (!rt.loop && d > rt.len) { d = rt.len * 2 - d; back = true; }
+    const sg = rt.segs.find((q) => d <= q.s0 + q.l) || rt.segs[rt.segs.length - 1];
+    const t = (d - sg.s0) / sg.l, dx = sg.bx - sg.ax, dz = sg.bz - sg.az;
+    return [sg.ax + dx * t, sg.az + dz * t, Math.atan2(back ? -dx : dx, back ? -dz : dz)];
+  }
+
+  // every route and spot must be clear of anything solid (for the bot, and as a guard while building)
+  check() {
+    const cw = this.g.world, bad = this.blocked;
+    const solidAt = (x, z) => {
+      const y = this.groundAt(x, z, 3);
+      for (const c of cw.colliders) {
+        if (c.y1 < y + 0.3 || c.y0 > y + 1.5) continue;
+        const [lx, lz] = c.toLocal(x, z); if (c.inside(lx, lz)) return true;
+      }
+      return false;
+    };
+    for (const rt of ROUTES) for (let s = 0; s < rt.len; s += 0.5) { const [x, z] = this.routeAt(rt, s); if (solidAt(x, z)) { bad.push(`${rt.name} @${x.toFixed(1)},${z.toFixed(1)}`); break; } }
+    for (const p of this.people) if (!p.rt && solidAt(p.x, p.z)) bad.push(`spot @${p.x},${p.z}`);
+  }
+
+  build() {
+    const N = this.people.length;
+    const torsoG = new THREE.CylinderGeometry(0.19, 0.24, 0.6, 6).translate(0, 0.85, 0);
+    const headG = mergeGeos([
+      new THREE.SphereGeometry(0.22, 7, 5).translate(0, 1.38, 0),
+      new THREE.ConeGeometry(0.07, 0.16, 5).translate(-0.13, 1.6, 0), new THREE.ConeGeometry(0.07, 0.16, 5).translate(0.13, 1.6, 0),
+      new THREE.SphereGeometry(0.09, 5, 3).scale(1, 0.8, 1).translate(0, 1.34, 0.19),
+    ]);
+    const legG = new THREE.BoxGeometry(0.13, 0.55, 0.15).translate(0, -0.275, 0);
+    const armG = new THREE.BoxGeometry(0.09, 0.48, 0.1).translate(0, -0.24, 0);
+    const blobG = new THREE.CircleGeometry(0.42, 8).rotateX(-Math.PI / 2);
+    const mat = toon(0xffffff, { cache: false });
+    const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
+    const mk = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; this.g.scene.add(im); return im; };
+    this.torso = mk(torsoG, mat, N); this.headM = mk(headG, mat, N); this.legs = mk(legG, mat, N * 2); this.arms = mk(armG, mat, N * 2); this.blob = mk(blobG, blobMat, N);
+    // colours are set per slot as people are drawn (the visible ones are packed to the front)
+    for (const im of [this.torso, this.headM, this.legs, this.arms]) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.count * 3), 3);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
+  }
+
+  // a big banked combo near people: they cheer
+  onBank(score) {
+    if (score < 1500) return;
+    const P = this.g.player.pos; let n = 0;
+    for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
+    if (n >= 3 && this.cheerT <= 0) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
+    this.lastCheer = n;
+  }
+
+  update(dt) {
+    const g = this.g, P = g.player, kp = P.pos, cam = g.camera.position, t = g.entities?.time ?? 0;
+    this.cheerT -= dt;
+    const fast = P.speedH > 2.2;
+    let vis = 0;
+    for (const p of this.people) {
+      // walk the route (people pause while Kip is right next to them)
+      if (p.rt) {
+        const near = Math.hypot(p.x - kp.x, p.z - kp.z) < 2.2;
+        if (!near && p.cheer <= 0) p.s += p.speed * dt;
+        const [x, z, yaw] = this.routeAt(p.rt, p.s); p.x = x; p.z = z;
+        p.yaw += Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)) * Math.min(1, dt * 6);
+        p.walking = !near && p.cheer <= 0;
+        p._gy = (p._gy ?? 0) - dt; if (p._gy <= 0) { p._gy = 0.4; p.y = this.groundAt(x, z, 3); }
+      }
+      // Kip close: turn the head to watch; ride at them and they hop aside
+      const wx = p.x + p.ox, wz = p.z + p.oz, dx = kp.x - wx, dz = kp.z - wz, d = Math.hypot(dx, dz);
+      const want = d < 9 && Math.abs(kp.y - p.y) < 4 ? Math.atan2(dx, dz) - p.yaw : 0;
+      const wrapped = Math.atan2(Math.sin(want), Math.cos(want)), lim = 1.1;
+      p.head += (Math.max(-lim, Math.min(lim, wrapped)) - p.head) * Math.min(1, dt * 5);
+      if (d < 1.7 && fast && Math.abs(kp.y - p.y) < 2) {
+        const k = (1.9 - d) / (d || 1); p.ox -= dx * k * Math.min(1, dt * 10); p.oz -= dz * k * Math.min(1, dt * 10);
+        if (p.hop <= 0) { p.hop = 0.35; p.dodged = (p.dodged || 0) + 1; }
+      } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
+      p.hop -= dt; p.cheer -= dt;
+      // draw
+      const cx = cam.x - wx, cz = cam.z - wz; if (cx * cx + cz * cz > DRAW * DRAW) continue;
+      this.pose(p, vis++, t);
+    }
+    for (const im of [this.torso, this.headM, this.blob]) { im.count = vis; im.instanceMatrix.needsUpdate = true; }
+    for (const im of [this.legs, this.arms]) { im.count = vis * 2; im.instanceMatrix.needsUpdate = true; }
+    for (const im of [this.torso, this.headM, this.legs, this.arms]) im.instanceColor.needsUpdate = true;
+    this.visible = vis;
+  }
+
+  pose(p, i, t) {
+    const m = this._m, q = this._q, e = this._e, v = this._p, s = this._s;
+    const x = p.x + p.ox, z = p.z + p.oz;
+    const hop = p.hop > 0 ? Math.sin((0.35 - p.hop) / 0.35 * Math.PI) * 0.3 : 0;
+    const cheer = p.cheer > 0;
+    const ph = t * 7 * (p.speed || 1) + p.phase, sw = p.walking ? Math.sin(ph) : 0;
+    const bob = (p.walking ? Math.abs(Math.cos(ph)) * 0.05 : Math.sin(t * 1.6 + p.phase) * 0.012) + (cheer ? Math.abs(Math.sin(t * 9 + p.phase)) * 0.18 : 0);
+    const sit = p.pose === 'sit', y = p.y + hop + bob - (sit ? 0.3 : 0), h = p.h;
+    const set = (im, k, lx, ly, lz, rx, ry, rz, col) => {
+      v.set(lx, ly, lz).multiplyScalar(h).applyAxisAngle(_up, p.yaw); v.x += x; v.z += z; v.y += y;
+      e.set(rx, p.yaw + ry, rz, 'YXZ'); q.setFromEuler(e); s.setScalar(h);
+      m.compose(v, q, s); im.setMatrixAt(k, m); if (col) im.instanceColor.setXYZ(k, col.r, col.g, col.b);
+    };
+    set(this.torso, i, 0, 0, 0, sit ? -0.1 : 0, 0, 0, p.shirt);
+    set(this.headM, i, 0, 0, 0, 0, p.head, 0, p.fur);
+    for (const sd of [0, 1]) {
+      const sg = sd ? 1 : -1;
+      set(this.legs, i * 2 + sd, sg * 0.09, 0.55, 0, sit ? -1.45 : sw * 0.5 * sg, 0, 0, p.pants);
+      const up = cheer ? -2.8 + Math.sin(t * 10 + sd) * 0.25 : -sw * 0.4 * sg;
+      set(this.arms, i * 2 + sd, sg * 0.27, 1.1, 0, up, 0, cheer ? sg * 0.35 : sg * 0.08, p.shirt);
+    }
+    v.set(x, p.y + 0.03, z); q.identity(); s.setScalar(h); m.compose(v, q, s); this.blob.setMatrixAt(i, m);
+  }
+}
+const _up = new THREE.Vector3(0, 1, 0);
+return { ROUTES, SPOTS, Townsfolk };
 })();
 
 // ---- js/cine.js
@@ -14368,6 +14879,8 @@ const { Locals } = __m_locals;
 const { Post } = __m_post;
 const { makeSky, TimeOfDay } = __m_sky;
 const { Opening } = __m_opening;
+const { FirstDay } = __m_firstday;
+const { Townsfolk } = __m_townsfolk;
 const { Cine } = __m_cine;
 const { Voice } = __m_voice;
 const { Gilt } = __m_gilt;
@@ -14438,8 +14951,10 @@ class Game {
     this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
     this.voice = new Voice(this); this.cine = new Cine(this);
     this.opening = new Opening(this);
+    this.firstday = new FirstDay(this);
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
+    this.townsfolk = new Townsfolk(this);
     this.lore = new Lore(this);
     this.spots = new Spots(this);
     this.letters = new Letters(this);
@@ -14453,7 +14968,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -14696,7 +15211,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), deliveries: this.deliveries.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), deliveries: this.deliveries.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -14708,7 +15223,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.deliveries.load(s.deliveries);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -14979,9 +15494,11 @@ class Game {
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
     this.opening.update(dt);
+    this.firstday.update(dt);
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
+    this.townsfolk.update(dt);
     this.lore.update(dt);
     this.spots.update(dt);
     this.letters.update(dt);
