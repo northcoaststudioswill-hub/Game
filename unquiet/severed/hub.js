@@ -26,7 +26,8 @@ export const HUB = {
     { id: 'whet', at: [-6.2, -6.5], r: 1.3, verb: 'Whet the antlers', name: "Kesh's whetstone", head: 1.3 },
     { id: 'vesper', at: [7.6, 7.4], r: 2.6, verb: 'Look up', name: 'Vesper', head: 3.6, needs: 'vesper' },
     { id: 'tunnel', at: [3.6, -6.6], r: 1.2, verb: 'Choose where to start', name: "The Static's tunnel", head: 1.6, needs: 'tunnel' },
-    { id: 'perch', at: [6.4, -4.4], r: 1.3, verb: 'Look', name: 'The kite perch', head: 2.6, needs: 'perch' },
+    { id: 'rules', at: [-3.4, -6.7], r: 1.2, verb: 'Read the rules', name: 'The Seven Rules', head: 2.1, needs: 'rules' },
+    { id: 'perch', at: [8.2, -5.6], r: 1.3, verb: 'Look', name: 'The kite perch', head: 2.6, needs: 'perch' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
 };
@@ -117,8 +118,15 @@ export function buildCamp(c, C) {
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), c.basic(0x3fd6c8, .95, true)); lamp.position.set(C.x + tx + .5, 1.36, C.z + tz - .5); q.add(lamp);
     for (let i = 0; i < 4; i++) putIn(q, new THREE.BoxGeometry(.5, .08, .2), m.wood, tx - .2 + (i % 2) * .4, .05 + i * .02, tz + .9 + i * .12, 10, i * .3);
   }
+  { // the Seven Rules: a slab of grey Halcyon stone the Static dragged out, seven lines cut in it; the ones Ode lives by glow violet
+    const q = grp('rules'), rx = -3.4, rz = -7.3, slab = new THREE.Group(); slab.position.set(C.x + rx, 0, C.z + rz); slab.rotation.y = .25; q.add(slab);
+    const sm = c.surfMat(c.envU(), [.42, .41, .44]); const S = (geo, mat, x, y, z, kind = 7) => { const o = new THREE.Mesh(c.attrs(geo, kind), mat); o.position.set(x, y, z); slab.add(o); return o; };
+    S(new THREE.BoxGeometry(1.3, .16, .5), sm, 0, .08, 0); S(new THREE.BoxGeometry(1, 1.7, .22), sm, 0, 1, 0); S(new THREE.CylinderGeometry(.5, .5, .22, 16, 1, false, 0, Math.PI), sm, 0, 1.85, 0).rotation.set(Math.PI / 2, 0, Math.PI / 2);
+    proj.ruleLines = [];
+    for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.62 - (i % 3) * .08, .035, .02), c.basic(0x3a3640, 1)); m.position.set(0, 1.7 - i * .2, .115); slab.add(m); proj.ruleLines.push(m); }
+  }
   { // the kite perch: a tall pole with crossbars, where the kites that were let go come to rest, white and teal
-    const q = grp('perch'), px = 6.4, pz = -5.2, bird = c.surfMat(c.envU(), [.6, .95, .9]);
+    const q = grp('perch'), px = 8.2, pz = -6.4, bird = c.surfMat(c.envU(), [.6, .95, .9]);
     putIn(q, new THREE.CylinderGeometry(.07, .09, 3.2, 8), m.wood, px, 1.6, pz, 10);
     for (const [y, w] of [[2.4, 1.6], [3, 1.1]]) putIn(q, new THREE.BoxGeometry(w, .07, .07), m.wood, px, y, pz, 10);
     for (const [dx, y, ry] of [[-.6, 2.52, .4], [.5, 2.52, -.3], [-.3, 3.12, 2.8]]) {

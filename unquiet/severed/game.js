@@ -3,7 +3,7 @@ import * as THREE from './three.module.min.js';
 import { buildCharacter } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
 import { makePost } from './post.js';
-import { Actor } from './si-anim.js';
+import { Actor, FX } from './si-anim.js';
 import { CAST, STILLED, BELLWARDEN, HOLLIS, COATS, ODE_LOOK } from './cast.js';
 import { ROUTE, ROOMS, DISTRICTS as DIST, GATE, SPIRE, HALF, DOORX, buildRoom, clearAt, pushOut } from './levels.js';
 import { createAudio } from './audio.js';
@@ -14,6 +14,15 @@ import { PAGES, SONGS_L } from './lyrics.js';
 import { TAPES, LOST } from './collect.js';
 
 const $ = id => document.getElementById(id);
+const RULES = [
+  { k: 'soft', n: 'Speak softly', d: 'Every Stilled, moth and kite has a quarter more life.' },
+  { k: 'grey', n: 'Wear the grey', d: 'Everything in Halcyon hits 20% harder.' },
+  { k: 'gather', n: 'Gather together', d: 'Every wave brings one more Stilled.' },
+  { k: 'lamp', n: 'No lamp after dark', d: 'Mending at a door heals half as much.' },
+  { k: 'bow', n: 'Bow to the Seven', d: 'Orsolo and Hollis have a third more life.' },
+  { k: 'still', n: 'Keep still', d: 'Dashes recharge 30% slower.' },
+  { k: 'eyes', n: 'Mind the Eyes', d: 'Everything in Halcyon moves 12% faster.' }
+];
 const HN = HALF, YEL = '#3fd6c8', RED = '#a24cff', CAMP = new THREE.Vector3(60, 0, 0);
 const rnd = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -34,8 +43,8 @@ let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
 const SLOT_KEY = 'unquiet-slot', slotKey = i => i ? `unquiet-v1-s${i}` : 'unquiet-v1';
 let slot = 0; try { slot = Math.max(0, Math.min(2, +localStorage.getItem(SLOT_KEY) || 0)); } catch (e) { }
 const SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
-save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }, save || {});
-save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
+save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0 }, save || {});
+save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
 if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
 const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], layer: ['f'], call: ['c'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3], spark: [1, 6], layer: [5], call: [12, 11], use: [0], map: [8] } });
@@ -108,7 +117,8 @@ const REWARD = {
   mend: { label: 'MEND', col: '#ff9a7a', path: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z' },
   scrap: { label: 'SCRAP', col: '#ffb347', path: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1' },
   meet: { label: 'A FRIEND', col: '#c9a8ff', path: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
-  gate: { label: 'THE GATE', col: '#a24cff', path: 'M5 21V9a7 7 0 0 1 14 0v12M9 21v-8M12 21v-9M15 21v-8' }
+  gate: { label: 'THE GATE', col: '#a24cff', path: 'M5 21V9a7 7 0 0 1 14 0v12M9 21v-8M12 21v-9M15 21v-8' },
+  spire: { label: 'THE SPIRE', col: '#c9a8ff', path: 'M12 2l3 7v12H9V9zM6 21h12M12 13v4' }
 };
 const iconTex = {};
 function rewardTex(k) {
@@ -147,14 +157,14 @@ function arcFx(x, z, yaw, n, tiltOver, rev) {
         gl_FragColor = vec4(uCol * k * 1.15 + vec3(k * k * .45), 1.); }` });
   const g = new THREE.Group(), tilt = new THREE.Group(), m = new THREE.Mesh(G0, mat);
   g.position.set(x, big ? .45 : 1, z); g.rotation.y = yaw; tilt.rotation.z = tiltOver != null ? tiltOver : big ? 0 : n ? -.38 : .38; m.rotation.x = -Math.PI / 2; m.renderOrder = 3; tilt.add(m); g.add(tilt);
-  addFx(g, big ? .26 : .2, (o, u) => { mat.uniforms.uU.value = u; mat.uniforms.uA.value = 1 - u * u; o.scale.setScalar(1 + u * .12); });
+  addFx(g, big ? .26 : .2, (o, u) => { mat.uniforms.uU.value = u; mat.uniforms.uA.value = (1 - u * u) * O.fx; o.scale.setScalar(1 + u * .12); });
 }
 // a white star where a blow lands; bigger, and bone-gold, on a crit
 const starTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.translate(32, 32); g.fillStyle = '#fff';
   g.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 6 : i % 4 ? 18 : 31, a = i / 16 * 6.283; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); return new THREE.CanvasTexture(c); })();
 function starFx(x, y, z, big, col = 0xffffff) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: col, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(x, y, z); sp.renderOrder = 6;
-  const r0 = Math.random() * 6; addFx(sp, big ? .16 : .1, (o, u) => { o.scale.setScalar((big ? 1.25 : .7) * (.4 + u * .9)); o.material.rotation = r0 + u; o.material.opacity = .8 * (1 - u); });
+  const r0 = Math.random() * 6; addFx(sp, big ? .16 : .1, (o, u) => { o.scale.setScalar((big ? 1.25 : .7) * (.4 + u * .9)); o.material.rotation = r0 + u; o.material.opacity = .8 * (1 - u) * Math.min(1, O.fx); });
 }
 // cracks in the floor where a slam lands
 const crackTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = 'rgba(0,0,0,.85)'; g.lineCap = 'round';
@@ -431,13 +441,13 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
 let ready = false;
-const SCREENS = ['saves', 'title', 'hub', 'boon', 'dead', 'win', 'pause', 'settings', 'credits', 'howto', 'tracks', 'bench', 'map', 'controls', 'projects', 'gear', 'tapes', 'shelf'];
-const BACKS = { saves: 'svBack', settings: 'oBack', credits: 'cBack', howto: 'hBack', tracks: 'sBack', pause: 'pRes', map: 'mBack', bench: 'bBack', controls: 'ctBack', projects: 'pjBack', gear: 'gBack', tapes: 'tBack', shelf: 'shBack' };
+const SCREENS = ['rules', 'saves', 'title', 'hub', 'boon', 'dead', 'win', 'pause', 'settings', 'credits', 'howto', 'tracks', 'bench', 'map', 'controls', 'projects', 'gear', 'tapes', 'shelf'];
+const BACKS = { rules: 'ruBack', saves: 'svBack', settings: 'oBack', credits: 'cBack', howto: 'hBack', tracks: 'sBack', pause: 'pRes', map: 'mBack', bench: 'bBack', controls: 'ctBack', projects: 'pjBack', gear: 'gBack', tapes: 'tBack', shelf: 'shBack' };
 function curScreen() { for (const k of SCREENS) if (!$(k).classList.contains('hidden')) return k; return null; }
 function show(id) {
   for (const k of SCREENS) $(k).classList.toggle('hidden', k !== id);
@@ -495,10 +505,10 @@ const UPG = [
   { k: 'vesLv', who: 'sable', n: 'Salt for Vesper', d: 'Vesper\'s gauge fills 8% faster each run', max: 5, say: "I leave salt licks out on the flats. Vesper knows my scent now. It'll come quicker for you." },
   { k: 'forkLv', n: 'Mirror Glass', d: 'Flare recharges 8% faster each run', max: 5, say: 'A sliver of mirror behind your flame. It throws the light further, and it comes back quicker.' }
 ];
-const tctx = () => ({ seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
+const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
-  clearRoom(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
+  clearRoom(); campProj(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
   G.uDist.value = 0; pa.U.uControl.value = .12; pa.U.uDesat.value = 0; $('vig').style.opacity = 0; $('hurtF').style.opacity = 0; $('tut').classList.add('hidden'); talk = null; near = null; $('dlg').classList.add('hidden'); hubStats();
   // the important news is told as soon as Ode wakes; the rest waits for Ode to walk over
   hint('camp'); if (save.deaths >= 3 && !O.assist) hint('unbroken');
@@ -534,6 +544,7 @@ function interact() {
   else if (id === 'kesh') startTalk('kesh', keshGift);
   else if (id === 'whet') whetAntlers();
   else if (id === 'tunnel') { save.startInner = !save.startInner; store(); S.ui('ok'); showBanner('', save.startInner ? 'Next run starts up the tunnel, in the Glazeworks. Two gifts to make up for it.' : 'Next run starts at the Quiet Market, the long way round.'); }
+  else if (id === 'rules') { S.ui('ok'); lore('lo_rules'); openRules(); }
   else if (id === 'perch') { S.ui('ok'); lore('lo_kite'); showBanner('', `${save.freed || 0} kites let go. Three of them stayed.`); }
   else if (id === 'vesper') startTalk('vesper');
   else if (id === 'pell') { if (hasNew('pell', tctx(), save.seen)) startTalk('pell', openBench); else { S.ui('ok'); openBench(); } }
@@ -604,6 +615,22 @@ const PROJ = [
   { k: 'tunnel', n: "The Static's tunnel", d: "Dig under the north wall and come up past Orsolo's gate. Start a run in the Glazeworks, with two gifts to make up for the rooms you skipped.", cost: 6, req: () => save.wins >= 1, how: "Break Orsolo's gate first" },
   { k: 'perch', n: 'The kite perch', d: 'A tall pole by the arch. The kites you let go come and rest on it, warm-eyed.', cost: 3, req: () => (save.freed || 0) >= 3, how: () => `Let 3 kites go (${save.freed || 0} so far)` }
 ];
+// the Seven Rules: Halcyon's own laws, cut into a stone at camp. Choose to run under them; each one makes it harder and pays more.
+function rule(k) { return !!(run && run.rules && run.rules.includes(k)); }
+// glints carried home, plus 15% for every rule run under; a win under rules also pays scrap and can unlock things
+function payRules(won) {
+  const n = run.rules ? run.rules.length : 0, g = Math.round(run.embers * (1 + .15 * n)); run.ruleExtra = g - run.embers;
+  if (won && n) { save.scrap += n; if (n > (save.rulesBest || 0)) save.rulesBest = n; if (n >= 3) lore('lo_rules3'); if (n >= 7) lore('lo_rules7'); }
+  return g;
+}
+function openRules() { back = 'hub'; show('rules'); renderRules(); }
+function renderRules() {
+  const n = save.rules.length; $('ruleLine').textContent = n ? `Under ${n} rule${n > 1 ? 's' : ''}: +${n * 15}% glints, and ${n} scrap if you reach the top.` : 'No rules chosen. Halcyon as it is.';
+  $('ruleBest').textContent = save.rulesBest || 0;
+  $('ruleList').innerHTML = RULES.map((r, i) => { const on = save.rules.includes(r.k); return `<div class="up${on ? ' eq' : ''}"><h4>${i + 1}. ${r.n}</h4><small>${r.d}</small><button data-k="${r.k}">${on ? 'Living by it' : 'Take it on'}</button></div>`; }).join('');
+  $('ruleList').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k, i = save.rules.indexOf(k); if (i >= 0) save.rules.splice(i, 1); else save.rules.push(k); store(); S.ui(i >= 0 ? 'back' : 'buy'); campProj(); renderRules(); const nb = $('ruleList').querySelector(`[data-k="${k}"]`); if (nb) nb.focus(); });
+}
+$('ruBack').onclick = () => { S.ui('back'); show('hub'); };
 function openProjects() { back = 'hub'; show('projects'); renderProjects(); }
 function renderProjects(line) {
   $('projScrap').textContent = save.scrap; if (line) $('projLine').textContent = line;
@@ -627,7 +654,8 @@ const COAT_REQ = {
   night: { ok: () => save.scrap >= 3 || save.coats.includes('night'), cost: 3, txt: () => 'Costs 3 scrap' },
   stage: { ok: () => !!save.proj.stage, txt: () => 'Build the lamp platform' },
   glaze: { ok: () => save.pages.length >= 6, txt: () => `Find 6 letters (${save.pages.length} found)` },
-  dawn: { ok: () => (save.ends || 0) >= 1, txt: () => 'Silence Hollis' }
+  dawn: { ok: () => (save.ends || 0) >= 1, txt: () => 'Silence Hollis' },
+  grey: { ok: () => (save.rulesBest || 0) >= 4, txt: () => `Reach the top under 4 of the Seven Rules (best: ${save.rulesBest || 0})` }
 };
 // keepsakes: one at a time, earned by playing, each bends a run a little
 const CHARMS = {
@@ -725,7 +753,8 @@ function renderShelf() {
   $('shelfList').innerHTML = LOST.map(L => { const own = save.lost.includes(L.id); return `<div class="up${own ? '' : ' lk'}"><h4>${own ? L.n : '? ? ?'}</h4><small>${own ? L.s : 'still in Halcyon'}</small>${own ? `<p class="wd">${L.t}</p>` : ''}</div>`; }).join('');
 }
 $('shBack').onclick = () => { S.ui('back'); show('hub'); };
-function campProj() { const P = CAMPW.proj; for (const k of ['lights', 'garden', 'dummy', 'stage', 'rack', 'tunnel', 'perch']) P[k].visible = !!save.proj[k]; if (P.lost) LOST.forEach((L, i) => { if (P.lost[i]) P.lost[i].visible = save.lost.includes(L.id); }); if (P.deckLed) P.deckLed.visible = save.tapes.length > 0; }
+function campProj() { const P = CAMPW.proj; if (save.wins >= 1) save.proj.rules = true; if (P.ruleLines) P.ruleLines.forEach((m, i) => { const on = save.rules.includes(RULES[i].k); m.material.color.setHex(on ? 0xc9a8ff : 0x3a3640); m.scale.y = on ? 1.6 : 1; });
+  for (const k of ['lights', 'garden', 'dummy', 'stage', 'rack', 'tunnel', 'perch', 'rules']) P[k].visible = !!save.proj[k]; if (P.lost) LOST.forEach((L, i) => { if (P.lost[i]) P.lost[i].visible = save.lost.includes(L.id); }); if (P.deckLed) P.deckLed.visible = save.tapes.length > 0; }
 // the practice dummy: strike it at camp to feel a weapon land
 const dummy = { hitT: 0, hitA: 0, n: 0, cd: 0 };
 function campStrike() {
@@ -788,7 +817,7 @@ function openSettings(from) {
 const unb = () => O.assist ? Math.min(.8, .2 + .02 * save.deaths) : 0; // Unbroken mode: sturdier every time you fall
 function renderSettings() {
   const pct = v => Math.round(v * 100);
-  for (const [id, k, f] of [['oSfx', 'sfx', pct], ['oMus', 'mus', pct], ['oShk', 'shk', pct], ['oRumV', 'rumV', pct], ['oDz', 'dz', pct]]) {
+  for (const [id, k, f] of [['oSfx', 'sfx', pct], ['oMus', 'mus', pct], ['oShk', 'shk', pct], ['oFx', 'fx', pct], ['oRumV', 'rumV', pct], ['oDz', 'dz', pct]]) {
     const el = $(id), out = $(id === 'oRumV' ? 'oRumVV' : id + 'V'); el.value = O[k]; out.textContent = f(O[k]);
     el.oninput = () => { O[k] = +el.value; out.textContent = f(O[k]); if (k === 'shk') addShake(.15); pad.strength = O.rumV; pad.dz = O.dz; store(); };
     el.onchange = () => { if (k === 'sfx') S.ui('ok'); if (k === 'rumV') pad.rumble(220, .6, .6); };
@@ -822,7 +851,7 @@ addEventListener('blur', () => { if (state === 'play' && !paused && !curScreen()
 
 /* ---------- run ---------- */
 function newRun() {
-  run = { room: 0, kills: 0, embers: 0 };
+  run = { room: 0, kills: 0, embers: 0, rules: save.rules.slice() };
   pl = { r: .34, maxhp: 100 + save.hpLv * 15, hp: 0, dmg: 12 * (1 + save.dmgLv * .12), spd: 4.3, face: Math.PI * 1.25,
     dashCh: 2, dashMax: 2, dashCd: 0, dashCdMax: .6 * (1 - .06 * (save.dashLv || 0)), inv: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, swing: 0, buf: 0,
     flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, nch: null, nchSrc: null, obCd: 0, nextCrit: 0, critNow: false, move: 'slash', lyCd: 0, lyMax: 1, encore: 0, slip: 0, shade: 0, glazeT: 0, spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0,
@@ -831,6 +860,7 @@ function newRun() {
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
   const inner = save.proj.tunnel && save.startInner && save.wins >= 1; run.room = inner ? 5 : 0; enterRoom(inner ? 6 : 1);
+  if (run.rules.length) setTimeout(() => { if (run && state === 'play') stamp(`Under ${run.rules.length} rule${run.rules.length > 1 ? 's' : ''}`); }, inner ? 2600 : 1400);
   if (inner) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'); for (let i = 0; i < 2; i++) { const b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); } setTimeout(() => stamp('Up through the tunnel: two gifts'), 900); }
   if (save.runs > 0) { hint('spark'); hint('layer'); } if (save.runs > 1) hint('fullvol');
   if (CHARMS[save.charm] && CHARMS[save.charm].got()) { CHARMS[save.charm].f(); pl.hp = pl.maxhp; }
@@ -856,7 +886,7 @@ function enterRoom(k, reward) {
   if (k === 2) lore('lo_hum'); if (k === 3) lore('lo_tags'); if (save.runs > 0) lore('lo_echo'); if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
   for (const d of DOORS) { d.reward = null; d.icon.visible = false; }
   if (!sp.boss) {
-    waves = sp.waves.map(w => w.slice()); waveI = 0; waveT = 1.2;
+    waves = sp.waves.map(w => rule('gather') ? [...w, 'f'] : w.slice()); waveI = 0; waveT = 1.2;
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
     const first = k === 1 || ROUTE[k - 1].d !== sp.d; if (first) showBanner(D.name, D.line); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', ''][sp.d]);
@@ -942,24 +972,25 @@ function payReward() {
   const r = run.reward, depth = run.room;
   if (r === 'scrap') { const n = 1 + Math.floor(depth / 3); save.scrap += n; store(); stamp(`+${n} scrap`); S.pickup('scrap'); A.music.stinger(1); hint('scrap'); openDoors(); return; }
   if (r === 'tones') { const n = Math.round((6 + depth * 2) * pl.emb * (ROOMS <= 6 ? 2 : 1)); run.embers += n; stamp(`+${n} glints`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
-  else if (r === 'mend') { const n = Math.round(pl.maxhp * .4); pl.hp = Math.min(pl.maxhp, pl.hp + n); stamp(`Mended +${n}`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); }
+  else if (r === 'mend') { const n = Math.round(pl.maxhp * .4 * (rule('lamp') ? .5 : 1)); pl.hp = Math.min(pl.maxhp, pl.hp + n); stamp(`Mended +${n}`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); }
   else offerBoons();
 }
 function openDoors() {
   door = true; const next = ROUTE[run.room + 1];
-  if (next && next.boss) { for (const d of DOORS) d.reward = 'gate'; }
+  if (next && next.boss) { for (const d of DOORS) d.reward = next.final ? 'spire' : 'gate'; }
   else { const pool = ['gift', 'meet', 'meet', 'gift', 'tones', 'mend', 'scrap'], a = pool[ri(pool.length)]; let b = pool[ri(pool.length)]; if (b === a) b = a === 'gift' || a === 'meet' ? (Math.random() < .5 ? 'tones' : 'mend') : 'meet'; DOORS[0].reward = a; DOORS[1].reward = b; }
   for (const d of DOORS) { d.icon.material.map = rewardTex(d.reward); d.icon.material.needsUpdate = true; d.icon.visible = true; }
   hint('doors');
   showBanner('', next && next.final ? 'The top of the city. Both doors lead to Hollis.' : next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : 'Two doors. Choose what waits beyond.');
 }
 function mkEnemy(t, x, z) {
-  const d = ED[t], s = 1 + (run.room - 1) * .16;
+  const d = ED[t], s = 1 + (run.room - 1) * .16, cant = t === 'k' || t === 'h';
+  const hm = (rule('soft') && !cant ? 1.25 : 1) * (rule('bow') && cant ? 1.33 : 1), dm = rule('grey') ? 1.2 : 1, sm = rule('eyes') ? 1.12 : 1;
   const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : spawnActor(t === 'f' || t === 'g' || t === 'r' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : 'orsolo');
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
   if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
-  return { t, cant: t === 'k' || t === 'h', a, r: d.r, hp: d.hp * s, maxhp: d.hp * s, spd: d.spd * rnd(.9, 1.1), dmg: d.dmg * s, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
+  return { t, cant: t === 'k' || t === 'h', a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
 function stamp(txt) { const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
@@ -1237,6 +1268,9 @@ const LORE = [
   { id: 'lo_d7', n: 'The Honoured Garden', s: 'district seven', t: 'The first ones to go quiet went willingly, and the Cantors buried them like heroes. Their stones are kept lit so the city remembers what a good citizen looks like. A good citizen lies down.', tip: 'A lit stone gets up when you come near. Watch for the glow brightening.' },
   { id: 'lo_d8', n: 'The Seven Seats', s: 'district eight', t: 'The council of the Cantors meets here, seven seats round a dais. Orsolo\'s is in pieces now. Nobody has swept them up. The others are still warm.', tip: 'The ears hear every blow. Keep your fights short.' },
   { id: 'lo_spire', n: 'The Spire', s: 'the top of the city', t: 'The strings that hold Halcyon still all run up here, to one pair of hands. Calder says that if those hands ever open, the whole city will make a sound at once.', tip: 'Hollis calls kites and the Honoured when hurt. Save a Flare for them.' },
+  { id: 'lo_rules', n: 'The Seven Rules', s: 'the stone by the gate', t: 'Every Halcyon child learns them by heart: speak softly, wear the grey, gather together, no lamp after dark, bow to the Seven, keep still, mind the Eyes. The Static cut them into a stone and kept it. Not to obey. To remember exactly what they broke.', tip: 'Choose rules at the stone before a run. Each one makes Halcyon harder and pays more glints.' },
+  { id: 'lo_rules3', n: 'Living by the rules', s: 'the stone by the gate', t: 'Calder says the rules were never the cruel part. The cruel part was how reasonable each one sounded on its own. Speak softly: who could argue? Keep still: it\'s only for a while. It\'s only when you stack them that you see the shape they make. A cell.', tip: 'You won under three rules or more.' },
+  { id: 'lo_rules7', n: 'All seven, broken', s: 'the stone by the gate', t: 'You walked into Halcyon wearing every rule it ever made, and walked out the top. Somewhere in the Seven Seats there is an eighth seat nobody talks about, for the one who keeps all the rules perfectly. It has always been empty. It still is.', tip: 'You won under all seven rules.' },
   { id: 'lo_deflect', n: 'Turning it back', s: 'lampbearers', t: 'The old lampbearers swatted hush out of the air with their torches. Light doesn\'t carry quiet. It throws it back.', tip: 'Strike a moth\'s spit or an ear\'s shot just before it hits, and it flies back at them.' }
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
@@ -1367,7 +1401,7 @@ function stepIn() {
 }
 // sparks thrown off the point of contact, travelling the way the blow did
 function spray(x, y, z, dx, dz, n, col, sp = 5) {
-  const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; n = Math.round(n * O.fx);
   for (let i = 0; i < n && parts.length < PMAX; i++) { const s = sp * rnd(.4, 1.1), side = rnd(-.55, .55);
     parts.push({ x, y, z, vx: (dx - dz * side) * s, vz: (dz + dx * side) * s, vy: rnd(-.5, 2.8), t: rnd(.14, .32), c: col }); }
 }
@@ -1375,7 +1409,7 @@ function spray(x, y, z, dx, dz, n, col, sp = 5) {
 const markGeo = new THREE.PlaneGeometry(1, .07);
 function slashMark(x, y, z, yaw, tilt, big, col) {
   const m = new THREE.Mesh(markGeo, basic(col, 1, true)); m.position.set(x, y, z); m.rotation.set(0, yaw + Math.PI / 2, tilt); m.renderOrder = 6; m.material.depthTest = false; scene.add(m);
-  addFx(m, big ? .16 : .11, (o, u) => { o.scale.set((big ? 1.25 : .9) * (.6 + u * .6), 1 - u * .8, 1); o.material.opacity = .7 * (1 - u); });
+  addFx(m, big ? .16 : .11, (o, u) => { o.scale.set((big ? 1.25 : .9) * (.6 + u * .6), 1 - u * .8, 1); o.material.opacity = .7 * (1 - u) * Math.min(1, O.fx); });
 }
 // Ode's weapons, found at the gear case in camp. Each one has its own combo; all of them strike out of a dash.
 const WEAPONS = {
@@ -1486,7 +1520,7 @@ function shockwave(x, z) {
 const jabGeo = new THREE.PlaneGeometry(.34, 1); jabGeo.translate(0, .5, 0);
 function jabFx(x, z, yaw, len, big) {
   const g = new THREE.Group(), m = new THREE.Mesh(jabGeo, basic(big ? 0xe6e0c8 : 0x3fd6c8, .85, true)); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; g.add(m);
-  g.position.set(x, big ? .5 : 1.05, z); g.rotation.y = yaw; addFx(g, big ? .2 : .14, (o, u) => { m.scale.set(1 - u * .6, len * (.6 + u * .5), 1); m.material.opacity = .85 * (1 - u) * (1 - u); });
+  g.position.set(x, big ? .5 : 1.05, z); g.rotation.y = yaw; addFx(g, big ? .2 : .14, (o, u) => { m.scale.set(1 - u * .6, len * (.6 + u * .5), 1); m.material.opacity = .85 * (1 - u) * (1 - u) * Math.min(1, O.fx); });
 }
 // the spin: a whole ring of light at stand's length
 const spinGeo = new THREE.RingGeometry(.9, 2.2, 72, 2);
@@ -1499,7 +1533,7 @@ function spinFx(x, z) {
         float k = exp(-lead * 4.) * smoothstep(.0, .02, lead) * (.15 + rr * rr * .85) * (1. - smoothstep(2.05, 2.2, r)) * uA;
         gl_FragColor = vec4(uCol * k * .8 + vec3(k * k * .2), 1.); }` });
   const m = new THREE.Mesh(spinGeo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, .7, z); m.renderOrder = 3;
-  addFx(m, .3, (o, u) => { mat.uniforms.uU.value = u * 1.15; mat.uniforms.uA.value = 1 - u * u; });
+  addFx(m, .3, (o, u) => { mat.uniforms.uU.value = u * 1.15; mat.uniforms.uA.value = (1 - u * u) * O.fx; });
 }
 // the Cymbals' finisher: a disc that goes out, cuts everything, and comes back to Ode's hand
 let discs = [], brassM = null;
@@ -1775,15 +1809,16 @@ function endStats(el, won) {
 function logRoom() { const L = run.log[run.log.length - 1]; if (L && !L.t) { L.t = +(time - run.roomT0).toFixed(1); L.dmg = run.roomDmg; } }
 function die(quit) {
   logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
-  save.last = { cause: quit ? '' : run.cause, room: run.room, where: dname(), won: false, quit: !!quit }; save.furthest = Math.max(save.furthest, run.room); save.embers += run.embers; save.best = Math.max(save.best, run.best); store();
+  save.last = { cause: quit ? '' : run.cause, room: run.room, where: dname(), won: false, quit: !!quit }; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
   { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>${P.from} · ${P.n}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
   endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced by ${run.cause} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
   playtestBlock('dead'); setTimeout(() => { if (state === 'dead') show('dead'); }, quit ? 0 : 1900);
 }
 function win() {
-  logRoom(); run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.furthest = ROOMS; save.embers += run.embers; save.best = Math.max(save.best, run.best); store();
+  logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
   const robed = save.charm === 'robe'; $('winH').textContent = robed ? 'The robe fits' : 'Halcyon is loud';
   $('winQ').textContent = robed ? 'Hollis falls silent, and the Spire goes quiet around you. The robe is warm. The seat is warm. Somewhere far below, somebody lights a lamp on the old signal tower, and it isn\'t you.' : 'Hollis falls silent, and for the first time in nine years the note breaks. All over the city the glaze cracks at once, and people who forgot their own voices start, very quietly, to use them.';
+  if (run.rules.length) $('winQ').textContent += ` Under ${run.rules.length} of the Seven Rules: +${run.ruleExtra} glints, +${run.rules.length} scrap.`;
   endStats('winStats', true); playtestBlock('win'); show('win');
 }
 
@@ -2228,7 +2263,7 @@ function update(dt) {
   pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0, .12 + holdNow() * .85); pa.control = Math.max(pa.control || 0, holdNow() * .9);
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
-  if (playing && door && pa.z < -HN - .5) { logRoom(); enterRoom(run.room + 1, nd.reward === 'gate' ? 'gift' : nd.reward); return; }
+  if (playing && door && pa.z < -HN - .5) { logRoom(); enterRoom(run.room + 1, nd.reward === 'gate' || nd.reward === 'spire' ? 'gift' : nd.reward); return; }
   if (playing) hazards(dt);
 
   /* waves */
@@ -2586,7 +2621,7 @@ let abT = 0;
 function gradeFrame(dt) {
   const g = atCamp() || !run ? GRADE.camp : GRADE[dk()] || GRADE[1], U = post.U, k = Math.min(1, dt * 2);
   U.uShadow.value.lerp(new THREE.Color(...g.sh), k); U.uHigh.value.lerp(new THREE.Color(...g.hi), k); abyss.lerp(new THREE.Color(...g.ab), k);
-  U.uBloom.value += (g.bloom - U.uBloom.value) * k; U.uVig.value = .5 + (pl && state === 'play' ? (1 - pl.hp / pl.maxhp) * .3 : 0);
+  U.uBloom.value += (g.bloom * (.75 + .25 * O.fx) - U.uBloom.value) * k; FX.k = O.fx; U.uVig.value = .5 + (pl && state === 'play' ? (1 - pl.hp / pl.maxhp) * .3 : 0);
   // colour fringing when something big lands or Ode is hurt
   abT = Math.max(abT - dt * 2.5, impactT > 0 ? .02 : 0, hurtT > .3 ? .012 : 0, camPunch.t > .3 ? .008 : 0); U.uAb.value = abT;
 }

@@ -170,6 +170,8 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - **The Static's tunnel** (6 scrap, after breaking the gate): a hatch by the arch. Use it to choose where runs start: the Quiet Market, or up the tunnel in the Glazeworks with two free gifts.
 - **The kite perch** (3 scrap, after letting 3 kites go): a pole by the arch where the kites you let go come to rest.
 - **Dawn coat**: silence Hollis.
+- **The Seven Rules** (appears after breaking the gate): a grey stone by the gate with Halcyon's laws cut in it (Dema's seven rules, made ours). Choose any of them before a run; the lines you take glow violet. Speak softly (+25% life on everything but Cantors), Wear the grey (+20% enemy damage), Gather together (+1 Stilled per wave), No lamp after dark (Mend heals half), Bow to the Seven (+33% life on Orsolo and Hollis), Keep still (dash recharges 30% slower), Mind the Eyes (+12% enemy speed). Each rule adds 15% to the glints you carry home; reaching the top under rules pays a scrap per rule. Win under 3 and under all 7 for new lore; win under 4 for the **Broken grey** coat.
+- **Settings: Combat effects**: a slider for how strong the swing smears, sparks, trail, afterimages and glow are (30% to 130%).
 - **Keepsakes**: a kite's feather (let 8 kites go: kites take twice as long to see you, +8% speed), a candle from row four (reach the Garden: +10 HP, +40% damage to the Honoured), the sixth seat-plate (reach the Seven Seats: +20% damage to Cantors).
 
 **From the newer lore.** Four pieces taken from the band's later story and made our own:

@@ -44,6 +44,7 @@ export const COATS = {
   signal: { n: 'Signal coat', s: 'Static teal, for breaking a gate', coat: [.05, .27, .26], cowl: [.36, .17, .08], legs: [.09, .09, .1], shirt: [.16, .15, .14] },
   night: { n: 'Night run', s: 'black on black, for slipping past the Cantors', coat: [.05, .05, .06], cowl: [.13, .09, .27], legs: [.06, .06, .07], shirt: [.1, .1, .1] },
   stage: { n: 'Lamplighter red', s: 'the red the lampbearers wore on the last loud night', coat: [.42, .05, .06], cowl: [.04, .04, .04], legs: [.08, .08, .09], shirt: [.7, .68, .62] },
+  grey: { n: 'Broken grey', s: 'a Halcyon grey, worn under four rules and torn open at the top', coat: [.34, .33, .35], cowl: [.42, .3, .62], legs: [.1, .1, .12], shirt: [.7, .68, .66] },
   dawn: { n: 'Dawn coat', s: 'the colour the sky went the morning the hum stopped', coat: [.62, .38, .14], cowl: [.05, .3, .28], legs: [.12, .1, .1], shirt: [.78, .74, .66] },
   glaze: { n: 'Unglazed', s: 'porcelain white, worn as a dare', coat: [.74, .72, .67], cowl: [.3, .16, .5], legs: [.16, .16, .17], shirt: [.12, .12, .13] }
 };

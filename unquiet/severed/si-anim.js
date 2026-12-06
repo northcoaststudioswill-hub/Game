@@ -287,7 +287,7 @@ export class Actor {
       const side = ei ? -1 : 1, drift = (E.base * .16 + s * .2 + c.echoAmt * .14) * (e.frozen > 0 ? 0 : 1), bx = Math.cos(c.yaw) * side, bz = -Math.sin(c.yaw) * side;
       const spr = (c.spread || 0) * (ei ? 1.25 : 1); e.g.position.set(src.x + bx * (drift + spr + c.burst * .3) + (nz(tt * .6) - .5) * drift, 0, src.z + bz * (drift + spr + c.burst * .3) + (nz(tt * .6 + 40) - .5) * drift);
       e.g.rotation.y = src.yaw + (nz(tt + 31) - .5) * .5 * ind; const tall = 1 + ((E.tall || 1) - 1 + s * .05) * (ei + 1); e.g.scale.set(1, tall, 1);
-      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? Math.min(1.4, e.frozen / .42 * 1.4) : 1) * (ei ? .7 : 1), 0, E.add ? .38 : .32); // smooth washes read stronger than the old stipple did, so they sit lower
+      e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? Math.min(1.4, e.frozen / .42 * 1.4) : 1) * (ei ? .7 : 1), 0, E.add ? .38 : .32) * Math.min(1, .4 + .6 * FX.k); // smooth washes read stronger than the old stipple did, so they sit lower
       if (e.sh) { e.shMat.uniforms.uStretch.value = 1.3 + sep * .5 + s * .6; e.shMat.uniforms.uSkew.value.set(Math.sin(tt) * .3 * ind, Math.cos(tt * .8) * .3 * ind); e.shMat.uniforms.uShCol.value.w = clamp(sep * .5, 0, .42); }
     }
     if (c.flame) { c.flame.scale.set(.8 + nz(t * 9) * .3, 1.5 + nz(t * 7 + 3) * .8, .8 + nz(t * 8 + 5) * .3); c.flame.getWorldPosition(G.uTorchPos.value); G.uTorchCol.value.setRGB(...(c.def.lampCol || [1, .6, .22])).multiplyScalar(.75 + nz(t * 11) * .5); }
@@ -299,6 +299,7 @@ export class Actor {
 
 // The Rattle's streak: a ribbon between the pipe's tip and its middle, a few frames long, fading from the newest edge
 const TN = 30;
+export const FX = { k: 1 }; // the player's effects-strength setting
 // Catmull-Rom between B and C, with A before and C's own continuation after
 const cr = (A, B, C, u) => { const D = C.clone().multiplyScalar(2).sub(B), u2 = u * u, u3 = u2 * u, o = new THREE.Vector3();
   for (const k of ['x', 'y', 'z']) o[k] = .5 * (2 * B[k] + (-A[k] + C[k]) * u + (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * u2 + (-A[k] + 3 * B[k] - 3 * C[k] + D[k]) * u3); return o; };
@@ -327,7 +328,7 @@ class Trail {
     for (let i = 0; i < TN; i++) {
       const q = this.pts[Math.min(i, this.pts.length - 1)];
       P.set([q[0].x, q[0].y, q[0].z], i * 6); P.set([q[1].x, q[1].y, q[1].z], i * 6 + 3);
-      const f = (1 - i / (TN - 1)) ** 1.3 * this.k; A[i * 2] = f * .75; A[i * 2 + 1] = 0;
+      const f = (1 - i / (TN - 1)) ** 1.3 * this.k; A[i * 2] = f * .75 * FX.k; A[i * 2 + 1] = 0;
     }
     this.g.attributes.position.needsUpdate = true; this.g.attributes.aA.needsUpdate = true; this.m.visible = vis && this.k > .02;
   }

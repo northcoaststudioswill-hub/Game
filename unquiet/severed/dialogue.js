@@ -22,6 +22,15 @@ export const TALK = {
       [O, "There were more of them in there. Kilns. Gardens. Seats."],
       [C, "We always said the gate was the way out. I think we said it so we wouldn't have to go in."],
       [C, "Pell's been digging. Under the wall. If you want to skip the market next time, ask Pell."]] },
+    { id: 'c_rules', pri: 86, when: c => c.wins >= 1 && c.ruleN >= 1, lines: [
+      [C, "You've been at the stone."],
+      [O, "I'm taking them in with me. Some of them."],
+      [C, "I learned all seven before I could read. My mother said them over me every night, very softly, the way the first one says to."],
+      [C, "Carry them in if you want. Just make sure you're the one who decides when to put them down."]] },
+    { id: 'c_rules_top', pri: 85, when: c => c.rulesBest >= 4, lines: [
+      [C, "Four rules, and you still walked out the top."],
+      [O, "They're heavier than they sound."],
+      [C, "That's the trick of them. Pell left something grey in the gear case. Torn open at the collar. Wear it, or burn it, your call."]] },
     { id: 'c_row4', pri: 87, when: c => c.furthest >= 7, lines: [
       [C, "You were in the Garden."],
       [O, "Row four. I didn't stop."],
