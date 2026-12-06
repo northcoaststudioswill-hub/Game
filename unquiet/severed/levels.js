@@ -27,9 +27,9 @@ export const ROUTE = [null,
   { d: 3, lay: 'yard', waves: [['f', 'f', 'b', 'v', 'f'], ['f', 'w', 'f', 'b', 'f', 'v'], ['b', 'f', 'f', 'v', 'f', 'v', 'f'], ['b', 'f', 'v', 'f', 'b', 'f', 'w', 'f', 'f']] },
   { d: 4, lay: 'halls', waves: [['f', 'f', 'w', 'b', 'f', 'v'], ['b', 'f', 'v', 'f', 'f', 'v', 'f'], ['b', 'f', 'w', 'v', 'b', 'f', 'v', 'f'], ['b', 'f', 'w', 'b', 'f', 'f', 'v', 'w', 'b']] },
   { boss: true }, // Orsolo's gate: the end of chapter one, the way into chapter two
-  { d: 6, lay: 'kilns', waves: [['f', 'g', 'f', 'v', 'f', 'g'], ['b', 'f', 'g', 'v', 'f', 'w', 'f'], ['f', 'g', 'b', 'v', 'f', 'g', 'w', 'f'], ['b', 'f', 'g', 'v', 'b', 'f', 'g', 'w', 'f', 'v']] },
-  { d: 7, lay: 'garden', waves: [['f', 'w', 'f', 'f', 'v', 'f'], ['f', 'w', 'b', 'f', 'w', 'f', 'v'], ['b', 'f', 'w', 'f', 'v', 'f', 'w', 'f'], ['b', 'w', 'f', 'v', 'b', 'f', 'w', 'f', 'v', 'f']] },
-  { d: 8, lay: 'seats', waves: [['b', 'f', 'v', 'f', 'w', 'f'], ['b', 'f', 'v', 'b', 'f', 'w', 'f'], ['b', 'v', 'f', 'w', 'b', 'f', 'v', 'f'], ['b', 'f', 'w', 'b', 'v', 'f', 'w', 'b', 'f', 'v']] },
+  { d: 6, lay: 'kilns', waves: [['f', 'g', 'f', 'v', 'f', 'g'], ['b', 'f', 'g', 'v', 'n', 'w', 'f'], ['f', 'g', 'b', 'v', 'n', 'g', 'w', 'f'], ['b', 'f', 'g', 'v', 'b', 'f', 'g', 'w', 'f', 'v']] },
+  { d: 7, lay: 'garden', waves: [['f', 'w', 'f', 'n', 'v', 'f'], ['f', 'w', 'b', 'f', 'n', 'f', 'v'], ['b', 'f', 'w', 'n', 'v', 'f', 'w', 'f'], ['b', 'w', 'n', 'v', 'b', 'f', 'w', 'f', 'v', 'f']] },
+  { d: 8, lay: 'seats', waves: [['b', 'f', 'v', 'n', 'w', 'f'], ['b', 'f', 'v', 'b', 'n', 'w', 'f'], ['b', 'v', 'n', 'w', 'b', 'f', 'v', 'f'], ['b', 'n', 'w', 'b', 'v', 'f', 'w', 'b', 'n', 'v']] },
   { boss: true, final: true }, // the Spire: Hollis
 ];
 export const ROOMS = ROUTE.length - 1;

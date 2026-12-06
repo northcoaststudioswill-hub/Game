@@ -283,6 +283,7 @@ const ED = {
   v: { name: 'Lantern Moth', hp: 22, spd: 2.7, r: .35, dmg: 8, ember: 2 },
   g: { name: 'Glazer', hp: 30, spd: 1.9, r: .38, dmg: 8, ember: 2 },
   r: { name: 'Penitent', hp: 20, spd: 3.5, r: .34, dmg: 9, ember: 1 },
+  n: { name: 'Snuffer', hp: 30, spd: 2, r: .38, dmg: 5, ember: 3 },
   w: { name: 'Kite', hp: 24, spd: 3, r: .42, dmg: 9, ember: 2 },
   h: { name: 'Hollis', hp: 720, spd: 2, r: .62, dmg: 13, ember: 120 },
   b: { name: 'Bellwarden', hp: 100, spd: 1.5, r: .55, dmg: 18, ember: 4 },
@@ -867,7 +868,7 @@ function newRun() {
   if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
-  ents.forEach(e => { dropTm(e); clearLines(e); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
+  clearSmoke(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
   drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
@@ -986,10 +987,12 @@ function openDoors() {
 function mkEnemy(t, x, z) {
   const d = ED[t], s = 1 + (run.room - 1) * .16, cant = t === 'k' || t === 'h';
   const hm = (rule('soft') && !cant ? 1.25 : 1) * (rule('bow') && cant ? 1.33 : 1), dm = rule('grey') ? 1.2 : 1, sm = rule('eyes') ? 1.12 : 1;
-  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : spawnActor(t === 'f' || t === 'g' || t === 'r' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : 'orsolo');
+  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : spawnActor(t === 'f' || t === 'g' || t === 'r' || t === 'n' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : 'orsolo');
+  if (t === 'n' && a.fm) a.fm.forEach(f => { f.base.multiply(new THREE.Color(.42, .4, .5)); f.m.uniforms.uTint.value.copy(f.base); });
+  if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
-  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
+  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
   return { t, cant: t === 'k' || t === 'h', a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
@@ -1228,6 +1231,7 @@ const HINTS = {
   lowhp: ['Porcelain', () => `Your hands are going white. Back off, Flare (${gl('noise')}) for space, and look for a door marked MEND.`],
   boss: ['Cantor Orsolo', () => `When he sings, Flare (${gl('noise')}). It burns the ring away before it reaches you.`],
   glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
+  snuffer: ['Snuffers', () => 'Grey Stilled with long poles. A violet thread from one shields another Stilled: it takes half damage until the Snuffer goes down. Their smoke slows you. Kill them first.'],
   penitent: ['Penitents', () => `Thin, fast Stilled that crouch, then throw themselves at you. When one crouches, dash (${gl('dash')}) sideways.`],
   vesper: ['Vesper', () => `The dragon gauge is full. Call Vesper with ${gl('call')}: it fights beside you for a while, then flies home.`],
   cling: ['A Penitent holds on', () => `It's on your back and it won't let go. Strike or dash (${gl('dash')}) three times to shake it off, or Flare to burn it off.`],
@@ -1275,7 +1279,7 @@ const LORE = [
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
 function lore(id) { if (save.hints.includes(id) || hintQ.includes(id)) return; jUnlock(id); save.hints.push(id); store(); if (O.hints) hintQ.push(id); }
-const HINT_J = { wake: 'm_wake', cling: 'penitent', moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', penitent: 'penitent', vesper: 'vesper', pull: 'hold' };
+const HINT_J = { wake: 'm_wake', cling: 'penitent', moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', snuffer: 'snuffer', penitent: 'penitent', vesper: 'vesper', pull: 'hold' };
 let hintQ = [], hintT = 0;
 function hint(id, force) {
   if (HINT_J[id]) jUnlock(HINT_J[id]);
@@ -1322,6 +1326,7 @@ const JOURNAL = [
   { id: 'vesper', g: 'People', n: 'Vesper', s: 'the dragon', t: 'The dragon that tore Ode out of Hollis\'s hold the first time and carried them over the wall. It lives somewhere out in the salt, and comes back when Ode burns bright enough.', tip: 'Fight to fill the gauge, then call Vesper. It dives on whatever is nearest you.' },
   { id: 'sable', g: 'People', n: 'Sable', s: 'the static · courier', t: 'Sable runs messages in and out of Halcyon through the drains, and has never once been seen. Taught Ode to dash twice. Keeps a satchel of everything worth knowing.', tip: 'Sable\'s post sells upgrades for your feet and your pockets.' },
   { id: 'kesh', g: 'People', n: 'Kesh', s: 'a creature of the salt', t: 'Small, grey, antlers like frost. Kesh chose Ode, and Calder says that matters more than anything any of them can do.', tip: 'Kesh will give Ode something, when Ode has faced a Cantor.' },
+  { id: 'snuffer', g: 'Foes', n: 'Snuffers', s: 'the hushed', t: 'After dark, Halcyon sends them down every street to put out every lamp, one by one, with a brass cup on a long pole. The smoke is the last of the light, and it is heavy. They were lamplighters once. Some of them still stop at the signal tower and look up.', tip: 'Their thread halves the damage the Stilled it holds takes. Break the thread by killing the Snuffer.' },
   { id: 'glazer', g: 'Foes', n: 'Glazers', s: 'the hushed', t: 'Stilled that were potters once. They lob wet porcelain that sets on whatever it touches.', tip: 'Their shots slow you. Strike them back.' },
   { id: 'penitent', g: 'Foes', n: 'Penitents', s: 'the hushed', t: 'Stilled so far gone they throw their whole bodies at anything loud, over and over.', tip: 'When one crouches, dash sideways. They are light: one finisher breaks them.' },
   { id: 'hold', g: 'Foes', n: 'The hold', s: 'Hollis', t: 'The First Cantor\'s grip on Ode. It tightens the deeper Ode goes: slower feet, whiter hands, and the wires that pull Ode back toward the dark.', tip: 'Dash to tear free of a pull. A Flare loosens the hold.' },
@@ -1710,7 +1715,7 @@ function clearSparks() { sparks.forEach(s => scene.remove(s.g)); sparks = []; }
 // how a body takes a blow: where it came from and how heavy it was. Light foes flinch away from the side they were hit on,
 // stagger under a heavy blow and are knocked flat by a sure double finisher. Bellwardens only give after their poise breaks.
 function bodyReact(e, d, big, crit, soft) {
-  const a = e.a, from = Math.atan2(pa.x - a.x, pa.z - a.z), rel = wrapA(from - a.yaw), light = e.t === 'f' || e.t === 'g' || e.t === 'r';
+  const a = e.a, from = Math.atan2(pa.x - a.x, pa.z - a.z), rel = wrapA(from - a.yaw), light = e.t === 'f' || e.t === 'n' || e.t === 'g' || e.t === 'r';
   const flinch = () => { if (a.busy() && e.st === 'wind') return; a.play(Math.abs(rel) > 2.2 ? 'hurtB' : rel > .7 ? 'hurtL' : rel < -.7 ? 'hurtR' : 'hurt', { react: true, snap: true }); };
   if (soft) { if (!a.busy()) a.play('hurt', { react: true }); return; }
   if (light && big && crit) { a.yaw = from; a.play('knock', { snap: true }); e.stun = Math.max(e.stun, 1.55); e.st = 'rec'; e.stT = 0; if (e.tm) dropTm(e); addShake(.12); punch(a.x, a.z); a.afterimage(.6); return; }
@@ -1747,6 +1752,7 @@ function finishWake(e) {
   burst(a.x, 1, a.z, 40, [1, .85, .6], 1.6, 2.2, 1.2); S.reward('gift'); pa.afterimage(.6); lore('lo_wake'); jUnlock('m_wake'); chain(2);
 }
 function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
+  if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
   if (pl.candle && e.honoured) d *= 1.4; if (pl.plate && e.cant) d *= 1.2;
   if (e.held > 0) d *= 1.5;
   const crit = pl.critNow || Math.random() < pl.crit; if (crit) d *= 2;
@@ -2054,6 +2060,44 @@ function glazerAI(e, dt, d, ax, az) {
   if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
   return [vx, vz];
 }
+// Snuffers: the lamp-killers. They keep back, hold a thread to one other Stilled to shield it, and smother the ground under Ode in heavy smoke
+let smokes = [], snufM = null;
+function snufferAI(e, dt, d, ax, az) {
+  const a = e.a; let vx = 0, vz = 0;
+  // the thread: to the nearest other living Stilled that isn't a Cantor or a Snuffer
+  e.tT = (e.tT || 0) - dt;
+  if (e.tT <= 0 || !e.tie || e.tie.dying || !ents.includes(e.tie)) { e.tT = 2; let best = null, bd = 7; for (const o of ents) { if (o === e || o.dying || o.cant || o.t === 'n' || o.t === 'w' || o.ward > 0 && o.wardBy !== e) continue; const k = dist(o.a, a); if (k < bd) { bd = k; best = o; } } e.tie = best; }
+  if (e.tie) { e.tie.ward = .25; e.tie.wardBy = e; if (!e.tl) { e.tl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xb08aff, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })); e.tl.frustumCulled = false; scene.add(e.tl); }
+    const P = e.tl.geometry.attributes.position, w = Math.sin(time * 9) * .06; P.setXYZ(0, a.x + Math.cos(a.yaw) * .42 + Math.sin(a.yaw) * .12, 2.42, a.z - Math.sin(a.yaw) * .42 + Math.cos(a.yaw) * .12); P.setXYZ(1, e.tie.a.x, 1.3 + w, e.tie.a.z); P.needsUpdate = true; e.tl.visible = true; e.tl.material.opacity = .7 + .3 * Math.sin(time * 6); }
+  else if (e.tl) e.tl.visible = false;
+  if (e.st === 'chase') {
+    if (d < 4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7.5) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .45; vz = ax * e.strafe * e.spd * .45; }
+    if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
+    if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = 1; e.sx = pa.x + pa.vx * .5; e.sz = pa.z + pa.vz * .5; a.play('lob', { speed: .8 }); S.windup('v', 1); e.tm = flat(discGeo, basic(0x6a5a80, .18), e.sx, e.sz, 1.7); }
+  } else if (e.st === 'wind') {
+    faceTo(a, e.sx, e.sz, dt, 8); a.seize = Math.min(.4, a.seize + dt * 1.5); if (e.tm) e.tm.material.opacity = .12 + (1 - e.stT) * .3;
+    if (e.stT <= 0) { dropTm(e); addSmoke(e.sx, e.sz, e.dmg); e.st = 'chase'; e.cd = 4.2 + Math.random() * 1.5; }
+  }
+  if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
+  return [vx, vz];
+}
+const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+function addSmoke(x, z, dmg) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const puffs = [];
+  for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0x4a4258, transparent: true, opacity: 0, depthWrite: false })); const a = i / 9 * 6.283, r = i ? rnd(.4, 1.2) : 0; sp.position.set(Math.cos(a) * r, rnd(.3, 1.1), Math.sin(a) * r); sp.scale.setScalar(rnd(1.2, 1.8)); g.add(sp); puffs.push(sp); }
+  smokes.push({ x, z, r: 1.7, t: 3.4, g, puffs, dmg, tick: 0 }); S.layer('glaze');
+}
+function smokeFrame(dt) {
+  let inS = false;
+  for (const s of smokes) {
+    s.t -= dt; const life = Math.min(1, (3.4 - s.t) * 4, s.t * 1.5);
+    s.puffs.forEach((p, i) => { p.material.opacity = .55 * life; p.position.y += dt * .12; p.material.rotation += dt * (i % 2 ? .3 : -.3); });
+    if (s.t > 0 && life > .5 && Math.hypot(pa.x - s.x, pa.z - s.z) < s.r && pa.dashT <= 0) { inS = true; s.tick -= dt; if (s.tick <= 0) { s.tick = .6; hurtPlayer(Math.max(2, Math.round(s.dmg * .6)), 'a Snuffer\'s smoke', true); } }
+  }
+  smokes = smokes.filter(s => { if (s.t <= 0) { scene.remove(s.g); return false; } return true; });
+  if (pl) pl.smoke = inS;
+}
+function clearSmoke() { smokes.forEach(s => scene.remove(s.g)); smokes = []; if (pl) pl.smoke = false; }
 function penitentAI(e, dt, d, ax, az) {
   const a = e.a; let vx = 0, vz = 0;
   if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
@@ -2140,6 +2184,7 @@ function fireShot(x, z, a, sp, dmg, src = 'a Lantern Moth') {
 
 /* ---------- hazards ---------- */
 function hazards(dt) {
+  smokeFrame(dt);
   // hush pools: they drink sound. Slow, glaze, and drain whoever stands in them
   let inPool = false;
   for (const p of room.pools) { p.rim.material.opacity = .3 + .25 * Math.sin(time * 3 + p.x); if (Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .12) inPool = true; }
@@ -2243,7 +2288,7 @@ function update(dt) {
     if (pl.atkT > 0) { // swinging: a short step in toward the target, then planted; a twirl turns Ode right round
       if (pl.step && pl.step.t > 0) { pl.step.t -= dt; pa.vx = pl.step.vx; pa.vz = pl.step.vz; } else { pa.vx *= Math.exp(-dt * 30); pa.vz *= Math.exp(-dt * 30); }
       pa.yaw = pl.face; if (pl.twT != null && pl.twT >= 0 && pl.twT < .32) { pl.twT += dt; const u = Math.min(1, pl.twT / .32); pa.yaw = pl.face + 6.2832 * (u * u * (3 - 2 * u)); } }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1) * (pl.smoke ? .62 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
     else { const k = Math.exp(-dt * 24); pa.vx *= k; pa.vz *= k; if (Math.hypot(pa.vx, pa.vz) < .05) pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
@@ -2370,6 +2415,8 @@ function campUpdate(dt) {
 function faceTo(a, x, z, dt, k = 8) { a.yaw += wrapA(Math.atan2(x - a.x, z - a.z) - a.yaw) * Math.min(1, dt * k); }
 function updEnemy(e, dt, playing) {
   const a = e.a;
+  if (e.ward > 0) e.ward -= dt;
+  if (e.dying && e.tl) { scene.remove(e.tl); e.tl = null; }
   wakeFrame(e);
   if (e.dying) {
     e.dying -= dt; a.vx = a.vz = 0; a.echoAmt = 1.2;
@@ -2415,6 +2462,7 @@ function updEnemy(e, dt, playing) {
           e.st = 'chase'; e.cd = 2.3 + Math.random(); S.shot();
         }
       }
+    } else if (e.t === 'n') { [vx, vz] = snufferAI(e, dt, d, ax, az);
     } else if (e.t === 'g' || e.t === 'r') { [vx, vz] = (e.t === 'g' ? glazerAI : penitentAI)(e, dt, d, ax, az);
     } else if (e.t === 'b') {
       if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 2 && e.cd <= 0) { e.st = 'wind'; e.stT = .9; a.play('bellslam'); S.windup('b', .9); e.tm = flat(discGeo, basic(0xa24cff, .2), a.x, a.z, 2.1); } }

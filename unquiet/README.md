@@ -166,6 +166,8 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - Breaking the gate still counts as a gate broken (and still pays scrap, the tape and the robe); silencing Hollis counts as an ending.
 - New letters (6), tapes (3) and lost things (4) for the inner districts, new lore entries, and new camp conversations with Calder and Pell.
 
+**Snuffers** (new foe, districts 6 to 8): grey Stilled with a long pole and a brass cup, Halcyon's lamp-killers. They keep their distance, hold a violet thread to another Stilled (it takes half damage until the Snuffer falls), and smother the ground where Ode is heading in heavy smoke that slows and stings. Kill them first.
+
 **New at camp**
 - **The Static's tunnel** (6 scrap, after breaking the gate): a hatch by the arch. Use it to choose where runs start: the Quiet Market, or up the tunnel in the Glazeworks with two free gifts.
 - **The kite perch** (3 scrap, after letting 3 kites go): a pole by the arch where the kites you let go come to rest.
