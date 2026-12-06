@@ -91,14 +91,20 @@ const unlock = () => { audioOn = true; snd(1, .001, 'sine', .0001); };
 addEventListener('pointerdown', unlock, { once: true }); addEventListener('keydown', unlock, { once: true });
 const atCamp = () => state === 'hub' || state === 'load' || state === 'title';
 function musicKey() { return atCamp() ? 'camp' : run && run.room === ROOMS ? 'boss' : 'run'; }
-function tracksUpdate() {
-  if (!audioOn) return; const k = musicKey(), a = tracks[k] || null;
-  if (k === curKey && a === curTrack) return; curKey = k; if (curTrack && curTrack !== a) curTrack.pause(); curTrack = a;
-  if (a) { a.currentTime = 0; a.volume = O.mus; a.play().catch(() => { }); }
+let duck = 1;
+// Tracks crossfade. The boss falls back to the run track if boss.mp3 is missing, so the song keeps playing through the fight.
+function tracksUpdate(dt) {
+  if (!audioOn) return; const k = musicKey(), a = tracks[k] || (k === 'boss' ? tracks.run : null) || null;
+  if (a !== curTrack) { curKey = k; curTrack = a; if (a) { if (a.paused) { a.currentTime = 0; a._v = 0; a.volume = 0; a.play().catch(() => { }); } } }
+  curKey = k;
+  for (const t of Object.values(tracks)) {
+    const goal = t === curTrack ? O.mus * duck : 0; t._v = t._v === undefined ? 0 : t._v; t._v += clamp(goal - t._v, -dt * 1.2, dt * .8);
+    t.volume = clamp(t._v, 0, 1); if (t !== curTrack && t._v <= .002 && !t.paused) t.pause();
+  }
 }
 let beatT = 0, beatN = 0;
 function music(dt) {
-  if (!AC || state !== 'play' || paused || tracks[musicKey()] || O.mus < .02) return; const mv = O.mus / .75 / Math.max(O.sfx, .05); beatT -= dt; if (beatT > 0) return; beatT = .25;
+  if (!AC || state !== 'play' || paused || tracks[musicKey()] || (musicKey() === 'boss' && tracks.run) || O.mus < .02) return; const mv = O.mus / .75 / Math.max(O.sfx, .05); beatT -= dt; if (beatT > 0) return; beatT = .25;
   const boss = run.room === ROOMS, root = [110, 110, 98, 98, 87.3, 87.3, 98, 98][(beatN >> 3) % 8];
   if (beatN % 4 === 0) snd(55, .18, 'sine', (boss ? .09 : .06) * mv, -20); if (beatN % 4 === 2 && boss) snd(180, .05, 'square', .02 * mv, -100);
   if (beatN % 2 === 0) snd(root * (beatN % 8 < 4 ? 2 : 3), .12, 'triangle', .018 * mv); beatN++;
@@ -251,7 +257,7 @@ function openSettings(from) {
   back = from; show('settings');
   for (const [id, k, f] of [['oSfx', 'sfx', v => Math.round(v * 100)], ['oMus', 'mus', v => Math.round(v * 100)], ['oShk', 'shk', v => Math.round(v * 100)]]) {
     const el = $(id); el.value = O[k]; $(id + 'V').textContent = f(O[k]);
-    el.oninput = () => { O[k] = +el.value; $(id + 'V').textContent = f(O[k]); if (k === 'mus' && curTrack) curTrack.volume = O.mus; if (k === 'shk') addShake(.15); store(); };
+    el.oninput = () => { O[k] = +el.value; $(id + 'V').textContent = f(O[k]); if (k === 'shk') addShake(.15); store(); };
     el.onchange = () => { if (k === 'sfx') snd(660, .08, 'triangle', .05); };
   }
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); openSettings(back); }; });
@@ -262,7 +268,7 @@ $('oReset').onclick = () => { if (confirm('Erase all tones, upgrades and records
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
   paused = v; show(v ? 'pause' : null); if (v) { $('pRes').focus(); joy = null; jx = jy = 0; for (const k in keys) keys[k] = 0; }
-  if (curTrack) curTrack.volume = v ? O.mus * .3 : O.mus;
+  duck = v ? .3 : 1;
 }
 $('pBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPause(true); });
 $('pRes').onclick = () => setPause(false); $('pSet').onclick = () => openSettings('pause');
@@ -744,7 +750,7 @@ function frame(now) {
   if (paused) dt = 0;
   if (hitstop > 0) { hitstop -= dt; dt *= .1; }
   impactT -= dt; G.uImpact.value = impactT > 0 ? 1 : 0; renderer.setClearColor(impactT > 0 ? 0xe8e4d8 : 0x070806);
-  lighting(); update(dt); sceneFx(); updCamera(dt); tracksUpdate();
+  lighting(); update(dt); sceneFx(); updCamera(dt); tracksUpdate(raw > 0 && raw < .2 ? raw : .016);
   renderer.render(scene, cam); drawOverlay(); hud();
   requestAnimationFrame(frame);
 }
