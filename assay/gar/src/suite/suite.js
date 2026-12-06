@@ -597,6 +597,8 @@ const LAB = window.LAB = {
   view(v) { if (S.tab === 'face') fview(v); else frame3(v); },
   step(sec) { this.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) { tick(1 / 60); for (const en of S.lineup) en.anim.update(1 / 60); if (S.duel) BENCH.forms.tick(1 / 60); } draw(); },
   exchange(n) { BENCH.forms.run(n); },
+  // show an expression on the face bench's head (char/expression.js): LAB.expr('warm'), LAB.expr('warm_t')
+  expr(n) { const e = S.head?.expr; if (e) { e.show(n); e.gaze[0] = 0; e.gaze[1] = 0; draw(); } return !!e; },
 };
 (async () => {
   try { setLight(S.light); await goto(S.tab); if (Q.get('v')) LAB.view(Q.get('v')); }

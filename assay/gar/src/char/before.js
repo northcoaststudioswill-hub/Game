@@ -157,3 +157,10 @@ CREW.push(
   { ...SEREN, name: 'Tier Six', canon: 'Tier Six.', height: 1.62, skin: '#c89070', hair: { style: 'pinned', color: '#4a2a1a', seed: 151 }, palette: { ...SEREN.palette, cloth: '#6a5040', under: '#7a6050' }, face: { ...SEREN.face, smile: 0, iris: '#4a3020' }, gear: { ...civ, vest: true } });
 
 export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, mara: MARA, ivo: IVO, tavi: TAVI, crewA: CREW[0], crewB: CREW[1], celestine: CELESTINE, warden: WARDEN, brand: BRAND, ilse: ILSE, nell: NELL, vale: VALE, tallyman: TALLYMAN, crewC: CREW[2], crewD: CREW[3] };
+
+// Their faces: everyone from before can change expression (char/expression.js), and each has a face they rest in
+// when the scene asks nothing else of them. Which face is whose is ours, read from how canon writes them: Seren
+// and Ivo easy among their own, Mara and Nell carrying the tier, Celestine amused by all of it, Brand and the
+// Wardens expecting to be obeyed.
+const REST = { seren: 'warm', mara: 'worry', ivo: 'warm', tavi: 'warm', crewB: 'warm', crewD: 'warm', celestine: 'cool', warden: 'stern', brand: 'stern', nell: 'worry', tallyman: 'stern' };
+for (const [k, d] of Object.entries(BEFORE)) { d.expressive = true; if (REST[k]) d.rest = REST[k]; }

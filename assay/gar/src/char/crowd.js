@@ -80,7 +80,8 @@ export function cloneCharacter(c) {
     let n = made.get(m);
     if (!n) {
       n = makeMaterial(m.userData.kind, m.userData.opts, wear);
-      if (m.userData.face) n.userData.face = m.userData.face;
+      // the face: his own drawn face (a copy wears the template's resting face, and keeps it when the template's changes)
+      if (m.userData.face) { const f = m.userData.face, base = c.expr?.cache.get('base'); n.userData.face = { ...f, uFaceLine: { value: base ? base.line : f.uFaceLine.value }, uFaceMask: { value: base ? base.mask : f.uFaceMask.value } }; }
       n.color.copy(m.color); n.side = m.side; n.transparent = m.transparent; n.opacity = m.opacity; n.depthWrite = m.depthWrite; n.envMapIntensity = m.envMapIntensity;
       if (m.emissive) { n.emissive.copy(m.emissive); n.emissiveIntensity = m.emissiveIntensity; }
       made.set(m, n);

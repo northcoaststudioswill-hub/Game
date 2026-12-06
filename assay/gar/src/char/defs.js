@@ -82,7 +82,7 @@ export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorr
 // Dorian Aldane, sixteen, the youngest in the Assay. Canon: he shared his bread on the lift; somebody loved him
 // enough to pay for lessons; he is paired with Kael on the first night and carried out by the other door.
 // Canon gives no description: everything below is PROVISIONAL. Not yet sorted into a House, so no House colour.
-export const DORIAN = { ...VANT, name: 'Dorian', canon: 'Dorian Aldane, sixteen. The Pairing, the first night. Appearance provisional.', provisional: true,
+export const DORIAN = { ...VANT, name: 'Dorian', canon: 'Dorian Aldane, sixteen. The Pairing, the first night. Appearance provisional.', provisional: true, expressive: true,
   height: 1.7, skin: '#e0b894', lip: '#b98070',
   build: { ...VANT.build, shoulders: 0.19, chest: 0.96, muscle: 0.9, neckW: 0.94, head: 1.04 },
   face: { jaw: 0.94, chin: 0.96, cheek: 1.1, narrow: 1.02, faceLen: 0.95, eyeSize: 1.12, eyeSpacing: 1.0, eyeTilt: -2, eyeSharp: 0.2, lidOpen: 0.86, nose: 0.92, mouth: 0.96, brow: 0.0015, browAngle: -1.2, browArch: 1.0, browThick: 0.95, smile: 0.0, iris: '#6a7f9a', irisSize: 0.58, browCol: '#5a4028' },

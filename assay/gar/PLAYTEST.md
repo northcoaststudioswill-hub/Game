@@ -24,7 +24,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The forms: the lessons on Dorian.
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
-- **Not in this build:** the later pages of the book (the Island to the Keep), and expressions for anyone but Kael.
+- **Not in this build:** the later pages of the book (the Island to the Keep).
 
 ## Reading the screen
 
@@ -57,5 +57,6 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 - **Too much or too little:** a fight that was too hard, too easy or too long, and on which day.
 - **Feel:** a move that felt wrong (late, floaty, or one that did not come out).
 - **Kael:** did his face and his lines read as him? Was there a moment that felt out of character?
+- **Faces:** in the memories, did anyone's face read wrong for the line they were saying? Did the talking mouths help or distract?
 - **The people from before:** can you tell Crew Three apart at a glance (Ivo's goggles, Seren's long hair, Brand's beard, Celestine's crown)? Does anyone's clothing look wrong for Tier Six, or pass through their body?
 - **Bugs:** what you pressed and what happened. A screenshot with the pause card open shows the build and what he carries.

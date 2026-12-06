@@ -1,4 +1,4 @@
-// Kael's face. The drawn face is painted once per expression and the painted faces are swapped, as a
+// Faces: Kael's first, and now the others' (see the end of EXPR). The drawn face is painted once per expression and the painted faces are swapped, as a
 // drawn key is swapped in stepped animation: a face changes on a frame, it does not slide.
 //
 // Who he is, from canon, and what that means for a face:
@@ -39,11 +39,29 @@ export const EXPR = {
   grief:  { brow: -0.0024, browIn: 0.0072, knit: 0.9, arch: 0.6, lid: 0.55, low: 0.92, smile: -0.6, open: 0.0008, browOut: -0.0018 },
   // the valve tech under the gilt, for a moment
   smirk:  { browL: 0.0032, browR: -0.0008, browIn: -0.0008, lid: 0.8, smile: 0.1, asym: 1.4},
+
+  // ---- the people from before (char/before.js). Who wears which face, and when, is ours.
+  // easy among their own: the brows up a little, the corners up, the lower lids lifted by it
+  warm:   { brow: 0.0008, browIn: 0.0012, lid: 0.86, low: 0.9, smile: 0.5, crease: 0.25 },
+  // the fever: heavy lids, the brows giving, the mouth a little open for breath
+  sick:   { brow: -0.0008, browIn: 0.0046, knit: 0.5, lid: 0.42, low: 0.92, smile: -0.35, open: 0.0016, shape: 'oval', wide: 0.75, strain: 0.4 },
+  // the Authority, amused: lids lowered, one corner up, the brows level and arched
+  cool:   { brow: 0.0006, browOut: 0.0008, arch: 1.2, lid: 0.66, low: 0.92, smile: 0.32, asym: 0.7 },
+  // a man who expects to be obeyed: brows down and level, the mouth a flat line
+  stern:  { brow: -0.0012, browIn: -0.003, knit: 0.5, arch: 0.7, lid: 0.78, low: 0.9, smile: -0.35, crease: 0.4 },
+  // worry: the inner brows lifted, the mouth pressed
+  worry:  { brow: 0.0002, browIn: 0.0052, knit: 0.6, arch: 0.8, lid: 0.84, smile: -0.3, browOut: -0.0012 },
+  // fear: eyes wide, the brows up and drawn in, the mouth open
+  fear:   { brow: 0.0022, browIn: 0.0048, knit: 0.7, lid: 1.18, low: 1.06, smile: -0.4, open: 0.0045, shape: 'oval', wide: 0.85, browOut: -0.0006 },
 };
 // the faces he blinks from (a blink is the same face with the lids down)
-const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk'];
+const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick', 'cool', 'stern', 'worry'];
 // where the eyes go, as a share of their travel (x across, y up)
-const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2] };
+const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2], sick: [0, -0.25], worry: [0, -0.15], cool: [0, -0.1] };
+// the faces only the people from before wear: not painted ahead for Kael in the Assay
+const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear'];
+// a mouth mid-word: the face it is said with, opened a little (stepped, a drawn mouth shape at a time)
+const talkOf = (x) => ({ ...x, open: Math.max(x.open || 0, 0.0032), shape: x.shape || 'oval', wide: (x.wide ?? 1) * 0.9, teeth: x.teeth || 'top' });
 
 export class Face {
   constructor(def, yl, uniforms, base) {
@@ -54,15 +72,23 @@ export class Face {
   textures(name) {
     let t = this.cache.get(name);
     if (!t) {
-      const blink = name.endsWith('_b'), x = EXPR[blink ? name.slice(0, -2) : name] || EXPR.set;
+      const blink = name.endsWith('_b'), b0 = blink ? name.slice(0, -2) : name, talk = b0.endsWith('_t');
+      let x = EXPR[talk ? b0.slice(0, -2) : b0] || EXPR.set;
+      if (talk) x = talkOf(x);
       t = faceTextures(this.def, this.yl, blink ? { ...x, lid: 0, open: x.open, strain: x.strain } : x);
       this.cache.set(name, t);
     }
     return t;
   }
+  // paint the faces a scene will ask for (the face, mid-word, blinking) before it is shown
+  ready(names) { for (const n of names) { this.textures(n); this.textures(n + '_t'); if (BLINKS.includes(n)) { this.textures(n + '_b'); this.textures(n + '_t_b'); } } }
+  // paint a short list of faces (and their blinks) a step at a time: the faces a fight will ask of a man who is not Kael
+  *warmSome(names, renderer) {
+    for (const n of names.flatMap(n => BLINKS.includes(n) ? [n, n + '_b'] : [n])) { const t = this.textures(n); if (renderer) { renderer.initTexture(t.line); renderer.initTexture(t.mask); } yield n; }
+  }
   // paint every face ahead of time, a step at a time (each is one canvas pair); `renderer` uploads them
   *warm(renderer) {
-    for (const n of [...Object.keys(EXPR), ...BLINKS.map(b => b + '_b')]) { const t = this.textures(n); if (renderer) { renderer.initTexture(t.line); renderer.initTexture(t.mask); } yield n; }
+    for (const n of [...Object.keys(EXPR), ...BLINKS.map(b => b + '_b')].filter(n => !BEFORE_FACES.includes(n.replace(/_b$/, '')))) { const t = this.textures(n); if (renderer) { renderer.initTexture(t.line); renderer.initTexture(t.mask); } yield n; }
   }
   show(name) {
     if (name === this.shown) return;
@@ -70,12 +96,18 @@ export class Face {
     this.u.uFaceLine.value = t.line; this.u.uFaceMask.value = t.mask;
   }
   // want: the face this moment calls for. A face holds for at least a drawn frame or two before it changes.
-  update(dt, want) {
+  // talking: the mouth opens and closes on its own beat while a line is being said
+  update(dt, want, talking = false) {
     this.held += dt; this.blinkT -= dt;
     if (want !== this.want && this.held > 0.08) { this.want = want; this.held = 0; }
     let n = this.want;
-    if (this.blinking > 0) { this.blinking -= dt; if (BLINKS.includes(n)) n += '_b'; }
-    else if (this.blinkT <= 0) { this.blinkT = 2.2 + Math.random() * 3.6; if (BLINKS.includes(n)) { this.blinking = 0.11; n += '_b'; } }
+    if (talking) {
+      this.flapT = (this.flapT ?? 0) - dt;
+      if (this.flapT <= 0) { this.flap = !this.flap; this.flapT = this.flap ? 0.1 + Math.random() * 0.12 : 0.07 + Math.random() * 0.1; }
+      if (this.flap) n += '_t';
+    } else this.flap = false;
+    if (this.blinking > 0) { this.blinking -= dt; if (BLINKS.includes(this.want)) n += '_b'; }
+    else if (this.blinkT <= 0) { this.blinkT = 2.2 + Math.random() * 3.6; if (BLINKS.includes(this.want)) { this.blinking = 0.11; n += '_b'; } }
     this.show(n);
     const g = GAZE[this.want] || [0, 0]; this.gaze[0] = g[0]; this.gaze[1] = g[1];
   }

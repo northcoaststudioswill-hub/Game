@@ -107,9 +107,10 @@ export function makeRecall(renderer, ui, opts = {}) {
     // no wind indoors: under the Spire's floors a cape hangs (outside, in the ford, it is the wind's)
     if (an.cape) { an.cape.ground = ground; an.cape.wind?.set(0, 0, 0); }
     if (keyName === 'brand') baton(c);
+    c.expr?.ready([c.def.rest || 'mask']);
     const P = posesFor(c);
     an.guard = P.stand; an.pose = P.stand;
-    a = actors[id] = { id, key: keyName, c, an, P, pos: c.root.position, facing: 0, face: 'mask', walkTo: null, speed: 1.2, lookAt: null, lift: 0 };
+    a = actors[id] = { id, key: keyName, c, an, P, pos: c.root.position, facing: 0, face: c.def.rest || 'mask', walkTo: null, speed: 1.2, lookAt: null, lift: 0 };
     return a;
   }
   // the ground under a point, from the set (the furnace step, the mouth)
@@ -180,6 +181,24 @@ export function makeRecall(renderer, ui, opts = {}) {
   }
 
   // ------------------------------------------------------------------ the camera
+  // over the shoulder (a cut, as shot and reverse shot are cut): the camera behind `from`'s shoulder (side 1 = his right as he faces), on `to`'s face, worked out
+  // from where they actually stand (a walk the player made can end anywhere in its circle)
+  function ots(to, from, side = 1, dur = 0, back = 1.05, off = 0.68) {
+    const A = actors[to], B = actors[from], ha = A.pos.y + A.c.def.height * 0.93, hb = B.pos.y + B.c.def.height * 0.93;
+    const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, l = Math.hypot(dx, dz) || 1, nx = dx / l, nz = dz / l;
+    // B faces A, along -n: his right hand is (n.z, -n.x)
+    // the shoulder asked for, unless someone else stands (or lies) there: then the other, then pulled in tight
+    const at = (sd, bk) => [B.pos.x + nx * bk + nz * sd * off, hb + 0.06, B.pos.z + nz * bk - nx * sd * off];
+    const room = (p) => { let m = 9; for (const k in actors) { const o = actors[k]; if (o === A || o === B || !o.c.root.visible) continue; m = Math.min(m, Math.hypot(o.pos.x - p[0], o.pos.z - p[2]) - (o.fixedY ? 0.6 : 0)); } return m; };   // (someone lying down takes more room)
+    let p = [at(side, back), at(-side, back), at(side, back * 0.7), at(-side, back * 0.7)].find(q => room(q) > 0.55);
+    if (!p) p = at(side, back * 0.6);
+    shot(p, [A.pos.x, ha - 0.04, A.pos.z], dur);
+  }
+  // a close shot from in front of someone, a little off their nose (side > 0: their left)
+  function close(id, dist = 1.3, side = 0.4, dur = 1.2) {
+    const A = actors[id], h = A.pos.y + A.c.def.height * 0.93, f = A.facing, fx = Math.sin(f), fz = Math.cos(f);
+    shot([A.pos.x + fx * dist + fz * side, h - 0.02, A.pos.z + fz * dist - fx * side], [A.pos.x, h - 0.05, A.pos.z], dur);
+  }
   function shot(p, at, dur = 0, drift = 0.04) {
     if (!dur) { cam.p.set(...p); cam.a.set(...at); cam.to = null; }
     else { cam.from = [cam.p.clone(), cam.a.clone()]; cam.to = [V(p), V(at)]; cam.u = 0; cam.dur = dur; }
@@ -193,7 +212,10 @@ export function makeRecall(renderer, ui, opts = {}) {
     ui.sub(who, text, o);
     if (who && actors[o.id || who.toLowerCase()]) talking = actors[o.id || who.toLowerCase()];
     nextHit = false; const t0 = t, dur = o.dur ?? readTime(text);
+    // the mouth moves for about as long as the words would take to say, not as long as they stay up
+    if (talking) talking.talkUntil = t + Math.min(dur, 0.4 + text.replace(/[^a-z]/gi, '').length * 0.055);
     await new Promise((res, rej) => { const k = () => { if (skipping) return rej(new Skip()); if ((nextHit && t - t0 > 0.3) || t - t0 > dur) return res(); requestAnimationFrame(k); }; k(); });
+    if (talking) talking.talkUntil = 0;
     nextHit = false; talking = null;
     ui.sub(null);
     await wait(0.12);
@@ -234,23 +256,25 @@ export function makeRecall(renderer, ui, opts = {}) {
       await control('kael', [-0.5, 2.5], 0.8, 'Walk over to Seren');
       look('kael', actors.seren.c.root.position.clone().setY(1.55)); turn('kael', 'seren');
       look('seren', actors.kael.c.root.position.clone().setY(1.7)); turn('seren', 'kael');
-      shot([-1.9, 1.75, 4.0], [0, 1.45, 2.0], 1.6);
+      ots('seren', 'kael', 1);
       await say('seren', "Don't look. It's not finished.");
       look('kael', [0.6, 1.22, 1.2]); shot([-0.9, 1.5, 3.4], [0.6, 1.2, 1.2], 1.2);
       actors.kael.face = 'smirk';
       await say('kael', "It's a sun.");
-      look('kael', actors.seren.c.root.position.clone().setY(1.55)); shot([-1.6, 1.7, 3.8], [-0.1, 1.5, 2.1], 1.2);
+      look('kael', actors.seren.c.root.position.clone().setY(1.55)); ots('seren', 'kael', 1);
       await say('seren', "It's THE sun. The real one. Orin says it's white-gold, and you can't look straight at it, and it never needs a valve.");
       const k = await choose('', ["I can't look straight at you either. Same problem.", 'Paint me one I can carry, then.', "One day I'll show you the real one."]);
-      if (k === 0) { await say('seren', '...That was disgusting.'); await say('seren', 'Say it again.'); }
+      if (k === 0) { actors.seren.face = 'smirk'; await say('seren', '...That was disgusting.'); await say('seren', 'Say it again.'); }
       else if (k === 1) await say('seren', 'Greedy. You always want the one you can hold.');
-      else await say('seren', "Don't promise me the sky, Kael Brennick. Promise me tomorrow. Tomorrow I can use.");
+      else { actors.seren.face = 'worry'; await say('seren', "Don't promise me the sky, Kael Brennick. Promise me tomorrow. Tomorrow I can use."); }
       shot([-2.0, 1.6, 4.0], [-0.25, 1.2, 2.2], 1.4);
       await narr('You have been carrying it in your pocket for three weeks. A brass washer from Bank Seven, filed smooth on your lunch breaks until it shines like something that matters.');
-      pose('kael', 'reach'); actors.kael.face = 'mask';
+      pose('kael', 'reach'); actors.kael.face = 'mask'; ots('kael', 'seren', -1);
       await say('kael', "Seren Holloway. I can't give you the sky. But I can give you a perfectly balanced pressure seal.");
+      actors.seren.face = 'smirk'; ots('seren', 'kael', 1);
       await say('seren', '...That is the worst proposal in the history of Cinderwell.');
       pose('seren', 'raise');
+      actors.seren.face = 'warm';
       await say('seren', 'Aye. Obviously aye. Put it on me before I come to my senses.');
       pose('kael', 'stand'); actors.kael.face = 'smirk';
       // the crew come over
@@ -258,6 +282,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([-0.4, 2.4, 7.2], [-0.2, 1.3, 2.2], 3);
       await narr('Mara binds you at the Pillar, in front of the whole crew, with chalk on your hands and Ivo crying louder than anyone.');
       look('ivo', actors.kael.c.root.position.clone().setY(1.6));
+      actors.ivo.face = 'grief';
       await say('ivo', "I'm not crying. The square is dusty. The square is VERY dusty.");
       shot([-1.0, 1.5, 3.3], [-0.2, 1.25, 2.3], 1.4);
       await narr('Seren draws the last ray of her sun on your wrist with her finger. "There," she says. "Now you\'ve seen it."', { dur: 6 });
@@ -279,6 +304,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('kael', actors.tavi.c.root.position.clone().setY(1.1));
       await say('kael', "Tav. Don't look. Look at me. Look at my boots.");
       look('tavi', actors.seren.c.root.position.clone().setY(1.5));
+      actors.tavi.face = 'set';
       await say('tavi', "I'm looking at her. Somebody has to.");
       look('kael', actors.seren.c.root.position.clone().setY(1.5));
       shot([1.6, 1.9, 0.6], [3.0, 1.6, -2.2], 1.8);
@@ -286,7 +312,9 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('celestine', 'Gratitude, Cinderwell, is not a feeling. It is a practice. One practises.');
       shot([2.6, 2.0, 6.0], [0, 1.3, 1.6], 2.2);
       await narr('Somewhere in the back row, someone starts to hum the shift song. Then another. Then all of Crew Three, low, through closed teeth.');
+      actors.celestine.face = 'stern';
       await say('celestine', 'Silence.');
+      actors.celestine.face = 'cool';
       // a Warden goes into the crew and drives the halberd's butt into Hollis
       look('wl', actors.c1.c.root.position.clone().setY(1.4));
       await walk('wl', -1.75, 2.2, 2.4); turn('wl', 'c1');
@@ -303,12 +331,16 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('Her boots scrape on the grating. She is not crying. You will hate yourself, later, for being proud of that.');
       turn('seren', 'kael'); look('seren', actors.kael.c.root.position.clone().setY(1.65));
       shot([0.55, 1.6, -1.6], [0, 1.5, -2.9], 1.6);
+      actors.seren.face = 'grief';
       await say('seren', 'Hey. Hey, Kael. Look at me. Not at them. At me.');
+      actors.seren.face = 'smirk';
       await say('seren', 'You were always too much for this place. Too loud, too proud, too much. Good.');
+      actors.seren.face = 'set';
       await say('seren', 'Be too much for THEM.');
       pose('seren', 'raise');
       await narr('She lifts her hand so you can see the brass washer on her finger, catching the fire.');
       pose('seren', 'stand');
+      actors.seren.face = 'grief';
       await say('seren', "Balance the bank. And don't you DARE stop breathing.");
       shot([0.6, 1.6, 3.6], [0, 1.55, 2.0], 1.2);
       const k = await choose('', ['SCREAM HER NAME.', 'BREAK FREE. RUN FOR HER.', "HOLD HER EYES. DON'T LET HER BE ALONE."]);
@@ -358,6 +390,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       pose('kael', 'bowed'); look('kael', null);
       look('mara', actors.kael.c.root.position.clone().setY(1.0)); walk('mara', -0.7, 2.0, 0.8);
       shot([-1.8, 1.4, 3.6], [-0.2, 1.0, 1.7], 1.6);
+      actors.mara.face = 'grief';
       await say('mara', "Kael. Kael, son. Get up. She'd want you up.");
       pose('kael', 'stand', 0.9); await wait(0.8);
       turn('kael', Math.PI); look('kael', [0, 1.6, -5]);
@@ -471,7 +504,9 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('He looked at my palms afterwards, the way a man looks at a tool he sold once. He knew what a valve burn was. He had stood guard over the people who got them.');
       pose('kael2', 'stand');
       shot([-1.8, 1.66, 1.2], [0.5, 1.6, -0.4], 1.2);
+      actors.brand.face = 'grief';
       await say('brand', 'I hit a welder from behind once, for humming. He did not turn round. He finished the bar he was on. I have thought about that bar every day since.');
+      actors.brand.face = 'stern';
       await say('brand', 'When you get up there, boy, do not let them teach you it was ever a fair fight. It was never a fight. That is what the halberds are for.', { dur: 7 });
     },
 
@@ -482,7 +517,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await useSet('k7'); await wait(0);
       key.color.set('#8a9ac8'); key.intensity = 0.35; key.position.set(3, 7, 5); key.target.position.set(-1, 0, -0.5);
       await cast([['tavi', 'tavi', -2.95, -0.25, 0], ['kael', 'kael', 2.1, 1.6, -2.2], ['nell', 'nell', -1.5, -2.0, -0.6], ['seren', 'seren', 0.3, 1.9, 2.6]]);
-      actors.tavi.fixedY = true; actors.tavi.c.root.position.y = 0.6; clips.length = 0; seen.clear(); pose('tavi', 'rest', 0.01); look('tavi', [-2.9, 2.0, 0]); actors.tavi.face = 'hurt';
+      actors.tavi.fixedY = true; actors.tavi.c.root.position.y = 0.6; clips.length = 0; seen.clear(); pose('tavi', 'rest', 0.01); look('tavi', [-2.9, 2.0, 0]); actors.tavi.face = 'sick';
       actors.kael.face = 'mask'; look('nell', actors.tavi.c.root.position.clone().setY(0.7)); look('seren', actors.tavi.c.root.position.clone().setY(0.7));
       shot([2.6, 1.9, 3.6], [-1.6, 0.9, -0.6]);
       await card('FOUR DAYS BEFORE THE FURNACE', 'The fever comes to Tier Six.', 4.0);
@@ -494,9 +529,12 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('tavi', '...Kael? Is it morning? It feels like breathing through a sock.');
       actors.kael.face = 'smirk';
       await say('kael', "Not morning yet, Tav. Sleep. That's an order from your favorite person.");
+      actors.tavi.face = 'warm';
       await say('tavi', "Seren's my favorite person.");
       look('seren', actors.tavi.c.root.position.clone().setY(0.7)); shot([-0.4, 1.6, 2.6], [-1.2, 1.1, 0.4], 1.2);
+      actors.seren.face = 'warm';
       await say('seren', 'Smart kid.');
+      actors.tavi.face = 'sick';
       pose('kael', 'stand'); actors.kael.face = 'mask';
       walk('nell', -1.2, -1.3, 0.8); look('kael', actors.nell.c.root.position.clone().setY(1.6)); turn('kael', [-1.2, -1.3]);
       shot([0.4, 1.65, 0.6], [-1.4, 1.4, -1.2], 1.4);
@@ -510,26 +548,30 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([-0.2, 1.7, 1.9], [-1.0, 1.5, -0.4], 1.2);
       await say('kael', "Not every meter. Bank Seven has a line nobody's allowed to touch. Authority seal. Fat as my arm.");
       await say('kael', "I read its gauge once. That one pipe carries more air than all of Tier 6 put together. Every night. Going somewhere.");
-      walk('seren', -0.3, 0.9, 0.9); look('seren', actors.kael.c.root.position.clone().setY(1.65));
+      await walk('seren', -0.3, 0.9, 0.9); look('seren', actors.kael.c.root.position.clone().setY(1.65));
+      actors.seren.face = 'fear'; ots('seren', 'kael', 1);
       await say('seren', "It's Authority, Kael. If they so much as see a needle twitch—");
+      ots('kael', 'seren', -1);
       await say('kael', 'So we bleed it slow. A sliver, into the clinic line. And we balance the bank again before the morning audit. Nobody sees a thing.');
       await narr('Stealing air is the one crime the Authority never forgives. They do not fine you for it. They do not jail you. They commit you to the Array, and the Array runs on fire.');
       look('nell', null); actors.nell.face = 'shut';
       await say('nell', "...I didn't hear any of this. I'll have the ward vents open at second bell.");
       walk('nell', 2.3, 0.6, 1.2).then(() => { if (actors.nell.c.root.visible) actors.nell.c.root.visible = false; });
       turn('kael', 'seren'); look('kael', actors.seren.c.root.position.clone().setY(1.55)); turn('seren', 'kael');
-      shot([-0.2, 1.65, 2.9], [-1.1, 1.45, 0.4], 1.4);
+      await wait(0.4); ots('seren', 'kael', 1);
+      actors.seren.face = 'worry';
       await say('seren', 'Why you? Why does it always have to be you?');
       const k = await choose('', ["Because I won't watch Tav drown in his own bed.", "Because I'm better at this than anyone they've got.", 'Because one day I want to be the one who decides who breathes.']);
-      if (k === 0) await say('seren', "...Aye. That's the answer I married, you idiot. That exact one.");
+      if (k === 0) { actors.seren.face = 'warm'; await say('seren', "...Aye. That's the answer I married, you idiot. That exact one."); }
       else if (k === 1) await say('seren', "Modest, too. Fine. You are. It's infuriating.");
-      else { await say('seren', "...Careful, Kael. That's how they talk."); await say('kael', 'Then somebody had better learn the language.'); }
+      else { await say('seren', "...Careful, Kael. That's how they talk."); ots('kael', 'seren', -1); await say('kael', 'Then somebody had better learn the language.'); }
+      actors.seren.face = 'set'; ots('seren', 'kael', 1);
       await say('seren', 'Listen. The audit relay is on the east wall, straight across the bay from the door: the grey box with the red lamp. Cut that first, or the bank logs every turn you make.');
       await say('seren', 'Then Valve Bank Seven, on the north wall. Relay, then bank. Say it back.');
       await say('kael', 'Relay, east wall. Then the bank.');
       await say('seren', "Fine. I'll keep watch. Night Tallyman walks Bay Three every hour with a lantern. If he sees you, you're a thief. If he sees me, I'm lost.");
-      await say('kael', 'And if he sees both of us?');
-      actors.seren.face = 'smirk';
+      ots('kael', 'seren', -1); await say('kael', 'And if he sees both of us?');
+      actors.seren.face = 'smirk'; ots('seren', 'kael', 1);
       await say('seren', "Then we're newlyweds looking for somewhere private. Try to look embarrassed. Shouldn't be hard.");
       // Bay Three, second bell
       veil(true); await wait(0.8);
@@ -555,9 +597,10 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('kael', 'Listen.');
       await narr('Far off, through the vents: the clinic fans spinning up. Then a cheer, thin and tired, from a ward full of children who can suddenly breathe.', { dur: 6 });
       actors.kael.face = 'smirk'; look('kael', actors.seren.c.root.position.clone().setY(1.55));
+      actors.seren.face = 'warm';
       await say('seren', "You're insufferable when you're right.");
       await say('kael', 'Then I plan to be insufferable for a very long time.');
-      actors.seren.face = 'set';
+      actors.seren.face = 'worry';
       await say('seren', 'Balance it back before the audit. Promise me. Every night until the fever breaks, and then never again.');
       await say('kael', 'Every night. Balanced by dawn. On my breath.');
       walk('seren', actors.kael.pos.x + 0.35, actors.kael.pos.z - 0.5, 0.6); pose('seren', 'reach');
@@ -610,6 +653,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([-1.2, 1.4, -0.6], [0.4, 1.7, -3.0], 1.6);
       await say('celestine', 'The Cinders. How... warm it is down here. I had been told. One is never quite prepared for the smell.');
       await say('celestine', 'For three nights, a line that belongs to the Authority lost eleven percent of its pressure. And for three dawns, someone put it back. Very neatly.');
+      close('celestine', 1.4, 0.45, 1.0);
       await say('celestine', 'I confess I admire it. A thief who tidies. It is almost civilized.');
       await say('celestine', 'But the account must balance. And an account is not balanced by putting air back. It is balanced by taking something back.');
       await say('vale', 'The bleed was routed through Valve Bank Seven. Crew Three. Night shift.');
@@ -617,21 +661,25 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([-1.6, 1.15, -0.2], [-0.6, 0.95, 1.4], 1.0);
       await narr('Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.');
       look('mara', actors.kael.c.root.position.clone().setY(1.0));
+      actors.mara.face = 'fear';
       await say('mara', "Don't. Kael. Don't you dare.");
       // Seren stands
       pose('seren', 'stand', 0.6); await wait(0.5); look('seren', actors.celestine.c.root.position.clone().setY(1.8));
       await walk('seren', 0.9, -0.9, 0.8); turn('seren', 'celestine');
       shot([2.6, 1.6, 0.6], [0.6, 1.5, -1.6], 1.4);
+      actors.seren.face = 'set';
       await say('seren', 'I turned the valve. Alone. Every night.');
       look('kael', actors.seren.c.root.position.clone().setY(1.5)); look('ivo', actors.seren.c.root.position.clone().setY(1.5)); look('tavi', actors.seren.c.root.position.clone().setY(1.5));
       await narr('Every head in the square turns. She does not look at you. She is very, very careful not to look at you.');
-      look('celestine', actors.seren.c.root.position.clone().setY(1.55));
-      shot([-0.6, 1.7, 0.4], [0.5, 1.7, -2.6], 1.2);
+      look('celestine', actors.seren.c.root.position.clone().setY(1.55)); turn('celestine', 'seren');
+      ots('celestine', 'seren', 1);
+      actors.celestine.face = 'smirk';
       await say('celestine', 'Oh, look. The soot has a spine.');
       await say('celestine', 'Your name, little ember?');
-      shot([1.0, 1.6, -2.4], [0.9, 1.5, -0.8], 1.2);
+      ots('seren', 'celestine', -1, 0, 1.1, 0.9);
       await say('seren', "Seren Holloway. Crew Three. Forty kids are breathing because of me. I'd do it again tonight.");
-      shot([-0.6, 1.7, 0.4], [0.5, 1.7, -2.6], 1.0);
+      ots('celestine', 'seren', 1);
+      actors.celestine.face = 'cool';
       await say('celestine', 'There are always forty children. That is rather the problem with you.');
       shot([-1.8, 1.2, 0.2], [-0.5, 1.0, 1.4], 1.2);
       const k = await choose('', ['Stand up. Tell them it was you.', 'Stay down. Let her save you.', 'Will her to look at you.']);
@@ -884,7 +932,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         if (a.turnTo != null) { let d = a.turnTo - a.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); a.facing += d * Math.min(1, dt * 7); a.c.root.rotation.y = a.facing; if (Math.abs(d) < 0.01) a.turnTo = null; }
         a.an.look = a.lookAt || (talking && talking !== a && talking.c.root.visible ? talking.c.root.position.clone().setY(talking.c.root.position.y + talking.c.def.height * 0.93) : null);
         a.an.update(dt);
-        a.c.expr?.update(dt, a.face);
+        a.c.expr?.update(dt, a.face, (a.talkUntil || 0) > t);
       }
       // camera: eased moves between shots, a slow drift, a shake that dies away
       if (cam.to) { cam.u = Math.min(1, cam.u + dt / cam.dur); const e = ease(cam.u); cam.p.lerpVectors(cam.from[0], cam.to[0], e); cam.a.lerpVectors(cam.from[1], cam.to[1], e); if (cam.u >= 1) cam.to = null; }

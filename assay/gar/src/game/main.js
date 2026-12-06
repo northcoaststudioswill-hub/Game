@@ -155,6 +155,19 @@ function kaelFace() {
   if (K.hp < K.maxHp * 0.3) return 'strain';
   return 'set';
 }
+// the faces of the two men he fights who are someone (ours, read from canon): Vant has never once been hungry and
+// never lost a single combat, so he fights amused until he is hurt; Dorian is sixteen, and frightened, and by the end
+// "HE HAS STOPPED TRYING TO WIN. HE IS ONLY TRYING TO LAST."
+const FOE_FACES = { vant: ['cool', 'stern', 'strike', 'shout', 'hurt', 'shut', 'strain'], dorian: ['worry', 'fear', 'strike', 'shout', 'hurt', 'shut', 'strain'] };
+function foeFace(f, rest, worn) {
+  const a = f.state === 'action' ? f.action : null, c = a?.clip;
+  if (f.state === 'down') return 'shut';
+  if (f.state === 'hit' || f.state === 'stagger') return 'hurt';
+  if (f.state === 'getup') return 'strain';
+  if (c?.hit && a.t > c.hit[0] - 0.14 && a.t < c.hit[1] + 0.12) return c.big || c.guardBreak || c.launch ? 'shout' : 'strike';
+  if (G.mode !== 'fight') return rest;
+  return f.hp < f.maxHp * 0.35 ? worn : rest === 'cool' ? (f.hp < f.maxHp * 0.7 ? 'stern' : 'cool') : rest;
+}
 function say(t, d = 3.2) { if (vBusy > G.t) vq.push([t, d]); else { ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(); ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 
@@ -200,7 +213,7 @@ async function buildCast() {
   await yieldFrame();
   const kc = await buildCharacterAsync(KAEL, { quality: P.char }, SLICE); mark('kael');
   await yieldFrame();
-  const vc = await buildCharacterAsync(VANT, { quality: P.char }, SLICE); mark('vant');
+  const vc = await buildCharacterAsync({ ...VANT, expressive: true }, { quality: P.char }, SLICE); mark('vant');
   G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true, guardBlocks: 3 });
   G.kael.onLand = (how) => { if (how === 'plunge' && G.mode === 'fight') plungeLand(); };
   G.vant = new Fighter(vc, { scene, world: G.world, fx: G.fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 460, poise: 60, speed: 3.6, team: 'teal', boss: true });
@@ -230,6 +243,7 @@ async function buildCast() {
   G.lucan = G.watchers[0]; mark('watchers');
   // his faces, painted a few at a time between frames, once the cast is whole
   if (kc.expr) for (const _ of kc.expr.warm(renderer)) await new Promise(r => setTimeout(r, 0));
+  if (vc.expr) for (const _ of vc.expr.warmSome(FOE_FACES.vant, renderer)) await new Promise(r => setTimeout(r, 0));
   renderer.compile(scene, camera); mark('compile cast');
   if (Q.get('prof')) console.log('cast', JSON.stringify(bootT), Math.round(performance.now() - bt0));
 }
@@ -246,6 +260,7 @@ async function buildPool() {
     const dc = await buildCharacterAsync(DORIAN, { quality: P.char * 0.85 }, SLICE);
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
+    if (dc.expr) for (const _ of dc.expr.warmSome(FOE_FACES.dorian, renderer)) await new Promise(r => setTimeout(r, 0));
     G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => ui.taunt(PAIRING.taunt[i % 3]);
   }
   const side = async (n, defOf, team, name, pool, trail) => {
@@ -1354,6 +1369,8 @@ function loop(now) {
   const near = G.mode === 'fight' ? pickTarget(9) : null;
   K.anim.look = near ? near.headPos() : null;
   K.c.expr?.update(dt * ts, kaelFace());
+  if (G.vant?.c.expr && G.vant.c.root.visible) G.vant.c.expr.update(dt * ts, foeFace(G.vant, 'cool', 'strain'));
+  if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, foeFace(G.dorian, 'worry', 'fear'));
   for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   for (const f of all) {

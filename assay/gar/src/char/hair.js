@@ -253,7 +253,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const E = (c, r) => ellipsoid(P(V(...c)), r.map(v => v * s));
     const jaw = E([0, 0.012, 0.035], [0.074 * nar, 0.05, 0.075]), burns = [-1, 1].map(k => E([k * 0.07 * nar, 0.058, 0.0], [0.011, 0.04, 0.016]));
     const cheekCut = [-1, 1].map(k => E([k * 0.047, 0.08, 0.085], [0.036, 0.03, 0.055]));
-    const mouth = E([0, my - 0.001, 0.1], [0.021 * (def.face.mouth ?? 1), 0.0075, 0.04]), nose = E([0, 0.062, 0.1], [0.018, 0.014, 0.04]);
+    const mouth = E([0, my - 0.001, 0.1], [0.02 * (def.face.mouth ?? 1), 0.0058, 0.04]), nose = E([0, 0.062, 0.1], [0.018, 0.014, 0.04]);
     const tache = E([0, my + 0.012, 0.09], [0.03, 0.009, 0.03]);
     const throat = E([0, -0.07, 0.0], [0.07, 0.05, 0.09]);
     const beardD = (x, y, z) => {
