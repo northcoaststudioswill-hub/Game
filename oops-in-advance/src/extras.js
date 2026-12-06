@@ -535,16 +535,16 @@ const RCHEER = {
   triston: ['*sniff* AURA!', 'Run for the aura!'], keith: ['Sorry! GO! Sorry!', 'We are live! Sorry!'],
   kyron: ['Source on that speed?', 'Is that a real time?'], scapula: ['Running face: a six.', 'Jawline under pressure: good.'],
 };
-function runCast(d, q) {
+function runCast(d, q) { // someone from the show at the side of the course: they wave as Zeke goes by, and stay out of his way
   const s = q.s; if (s < 0.12) return;
-  const hop = Math.abs(Math.sin(T * 0.16 + d.z)) * 5, f = -d.side;
+  const near = s > 0.7, f = -d.side, hop = near ? Math.abs(Math.sin(T * 0.12 + d.z)) * 3 : 0;
   cx.save(); cx.translate(q.x, q.y); cx.scale(s * 1.8, s * 1.8);
   drawCast(d.who, 0, -hop, f, { air: hop > 2 });
   cx.restore();
-  if (s > 0.55 && s < 3) {
-    const line = (RCHEER[d.who] || ['GO!'])[d.n % 2], y = q.y - 44 * s * 1.8 - 8;
-    cx.font = `7.5px ${FB}`; const w = cx.measureText(line).width + 10, bx = Math.max(4, Math.min(VW - w - 4, q.x - w / 2));
-    cx.globalAlpha = Math.min(1, (s - 0.55) * 4);
+  if (s > 0.75 && s < 2.4) { // the bubble sits on the far side of them from the track
+    const line = (RCHEER[d.who] || ['GO!'])[d.n % 2], y = q.y - 44 * s * 1.8 - 6;
+    cx.font = `7.5px ${FB}`; const w = cx.measureText(line).width + 10, out = d.side > 0 ? q.x - 4 : q.x - w + 4, bx = Math.max(4, Math.min(VW - w - 4, out));
+    cx.globalAlpha = Math.min(0.92, (s - 0.75) * 4);
     paper(() => { cx.beginPath(); rrp(bx, y - 12, w, 13, 4); cx.moveTo(q.x - 2, y); cx.lineTo(q.x, y + 4); cx.lineTo(q.x + 3, y); }, '#fffdf6', { sh: 0.8, line: 0.7 });
     text(line, bx + 5, y - 3, { size: 7.5, c: INK }); cx.globalAlpha = 1;
   }

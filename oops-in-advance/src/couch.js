@@ -197,8 +197,8 @@ function upVolt() {
 function voltDied() { if (G.volt && !G.volt.ban) { voltSay(pick(['L', "he's cooked", 'rip', 'F', 'skill issue', 'L + ratio'])); voltView(-2); } }
 function drawVolt() {
   const V = G.volt; if (!V || G.hint) return;
-  const x = VW - 124, y = 46, w = 120;
-  paper(RR(x, y, w, 58, 6), 'rgba(20,12,24,.82)', { sh: 1.5, line: 1 });
+  const x = VW - 124, y = 46, w = 120, h = V.ban ? 58 : 19 + V.chat.length * 11;
+  paper(RR(x, y, w, h, 6), 'rgba(20,12,24,.82)', { sh: 1.5, line: 1 });
   cx.fillStyle = V.ban ? '#8a7a84' : (T >> 4) % 2 ? '#ff3030' : '#a02020'; cx.beginPath(); cx.arc(x + 9, y + 9, 3.5, 0, 7); cx.fill();
   text(V.ban ? 'VOLT · BANNED' : 'VOLT LIVE', x + 16, y + 12.5, { size: 9.5, f: FT, c: COL.volt });
   if (!V.ban) text(`${V.v} watching`, x + w - 6, y + 12.5, { size: 8, al: 'right', c: '#fff6e0' });

@@ -188,7 +188,7 @@ function runAct(spec) {
     for (let z = 22; z < rows.length - 12; z += 34) {
       const sd = k % 2 ? 1 : -1; if (edge[z] || edge[z + 1]) continue;
       for (let i = deco.length - 1; i >= 0; i--) if (deco[i].z === z && deco[i].side === sd) deco.splice(i, 1);
-      deco.push({ z, k: 'cast', side: sd, off: 6, who: who[k % who.length], n: k }); k++;
+      deco.push({ z, k: 'cast', side: sd, off: 26, who: who[k % who.length], n: k }); k++;
     }
   }
   let crates = 0; for (const rw of rows) for (const c of rw) crates += CRATE_N[c] || 0;
@@ -409,7 +409,7 @@ function drawRun(card) {
   cx.fillStyle = tt.sp; cx.fillRect(0, 0, VW, VH);
   const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk && !card) cx.translate(rand(-shk, shk), rand(-shk, shk));
   cx.translate(VW / 2, VH / 2); cx.rotate(c.roll); const zs = 1 + Math.abs(c.roll) * 1.3; cx.scale(zs, zs); cx.translate(-VW / 2, -VH / 2);
-  if (away) { cx.save(); cx.translate(0, (M.h - 95) + Math.min(0, -c.lift * 0.05)); drawBGT(th, r.z * 6 + r.bgx + c.x * 0.3, 0, false); cx.restore(); cx.fillStyle = tt.sp; cx.fillRect(-30, M.h, VW + 60, VH - M.h + 30); }
+  if (away) { cx.save(); cx.translate(0, (M.h - 95) + Math.min(0, -c.lift * 0.05)); drawBGT(th, r.bgx + c.x * 0.3, 0, false); cx.restore(); const gr = RUNGROUND[th] || RUNGROUND.farm; cx.fillStyle = gr.a; cx.fillRect(-30, M.h, VW + 60, VH - M.h + 30); }
   else { const g = cx.createLinearGradient(0, 0, 0, 90); g.addColorStop(0, 'rgba(10,6,16,.55)'); g.addColorStop(1, 'rgba(10,6,16,0)'); cx.fillStyle = g; cx.fillRect(-30, 0, VW + 60, 90); }
   // what's in view, far to near
   const z0 = Math.floor(c.z - M.behind - (away ? c.back : 0)), z1 = Math.ceil(c.z + M.ahead + (away ? 0 : c.back));
@@ -460,6 +460,10 @@ function drawRun(card) {
     if (seen(Z + 1) || seen(Z)) runFloor(Z, P, r, lk, tt, near, away);
     const L = B[Z]; if (L) { L.sort((a, b) => b.d - a.d); for (const o of L) o.f(); }
   }
+  if (away) { // the haze where the ground meets the sky
+    const hz = (RUNGROUND[th] || RUNGROUND.farm).haze, y0 = M.h + Math.min(0, -c.lift * 0.05), g = cx.createLinearGradient(0, y0 - 16, 0, y0 + 26);
+    g.addColorStop(0, hz + '00'); g.addColorStop(0.45, hz + '88'); g.addColorStop(1, hz + '00'); cx.fillStyle = g; cx.fillRect(-30, y0 - 16, VW + 60, 42);
+  }
   // speed, danger
   if (r.boost > 0) { cx.strokeStyle = 'rgba(255,250,236,.5)'; cx.lineWidth = 1.5; for (let k = 0; k < 14; k++) { const a = k * 0.45 + (T * 0.7 % 1), R0 = 140 + ((T * 9 + k * 37) % 90); cx.beginPath(); cx.moveTo(VW / 2 + Math.cos(a) * R0, M.h + 30 + Math.sin(a) * R0 * 0.6); cx.lineTo(VW / 2 + Math.cos(a) * (R0 + 40), M.h + 30 + Math.sin(a) * (R0 + 40) * 0.6); cx.stroke(); } }
   // particles and words, in screen space
@@ -479,25 +483,101 @@ function drawRun(card) {
     cx.globalAlpha = 1;
   }
 }
+// the ground off the track: per world, what it's made of, how it's striped, what's lying about, and the haze far off
+const RUNGROUND = {
+  farm: { a: '#7a4c2c', b: '#6a4026', row: '#5e8a34', rowB: '#4e7a2a', kerb: ['#6cbf4a', '#5aa83c'], bits: 'tuft', tuft: '#3e6a22', haze: '#e8d8b8' },
+  gas: { a: '#46464f', b: '#3e3e47', row: '#5a5a64', rowB: '#52525c', kerb: ['#e8c040', '#2a2a30'], bits: 'line', haze: '#b8a0c0' },
+  sewer: { a: '#3c4638', b: '#36402f', row: '#46523e', rowB: '#404c38', kerb: ['#7a9a5a', '#6a8a4c'], bits: 'puddle', haze: '#5a6a4a' },
+  hall: { a: '#6aa84a', b: '#5e9a40', row: '#c8c0b0', rowB: '#beb6a6', kerb: ['#f4f0e8', '#3a64a8'], bits: 'tuft', tuft: '#3e7a2c', haze: '#dce8f4' },
+  dome: { a: '#465064', b: '#3e475a', row: '#525c72', rowB: '#4a5468', kerb: ['#ffd23a', '#2a2a30'], bits: 'bolt', haze: '#9ac0e8' },
+  pipes: { a: '#3a2638', b: '#331f31', row: '#4a3046', rowB: '#43293f', kerb: ['#c8964a', '#a87a38'], bits: 'bolt', haze: '#4a3048' },
+  data: { a: '#24304a', b: '#1f2a42', row: '#2c3a58', rowB: '#283452', kerb: ['#8ab0d0', '#58d8b0'], bits: 'led', haze: '#1a2a44' },
+};
+let RUNFOG = 0, RUNHAZE = '#000';
+const RUNMIX = {};
+function runMix(c, h, f) { // a colour, part way into the haze (cached: this runs for every quad of the ground)
+  const q = Math.round(f * 20); if (!q || c[0] !== '#') return c; const k = c + h + q; if (RUNMIX[k]) return RUNMIX[k];
+  const A = parseInt(c.slice(1), 16), B = parseInt(h.slice(1), 16), t = q / 20, m = s => Math.round(((A >> s) & 255) * (1 - t) + ((B >> s) & 255) * t);
+  return (RUNMIX[k] = '#' + [16, 8, 0].map(s => m(s).toString(16).padStart(2, '0')).join(''));
+}
+function runHash(a, b) { let h = Math.imul(a * 374761393 + b * 668265263, 1274126177); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; }
+function runVoidFill(lk) { // off the edge: a drop into the distance, not a flat sheet
+  const g = cx.createLinearGradient(0, RUNV[G.run.mode].h, 0, VH); g.addColorStop(0, shade(lk.void, -0.35)); g.addColorStop(1, shade(lk.void, 0.35)); return g;
+}
 function runFloor(Z, P, r, lk, tt, near, away) {
   const row = r.rows[Z] || [' ', ' ', ' '], v = (r.S.edge || [])[Z], sh = (Z & 1) ? tt.g[0] : tt.g[1];
   if (away ? Z + 1 < near : Z > near) return;
+  const th = r.S.theme || EP().theme, gr = RUNGROUND[th] || RUNGROUND.farm, M = RUNV[r.mode];
+  const dist = Math.abs(Z - r.cam.z), far = M.ahead * (away ? 1 : 1.6);
+  RUNFOG = Math.max(0, Math.min(1, (dist - far * 0.35) / (far * 0.65))) * 0.7; RUNHAZE = gr.haze;
+  const Q = (a, b, c, d, fill, line) => runQuad(a, b, c, d, runMix(fill, RUNHAZE, RUNFOG), line);
+  const K = 1.5 * LANE, KW = 14, KH = 5;
   for (const sd of [-1, 1]) {
-    const xa = sd * 1.5 * LANE;
-    if (v) { const xb = sd * 10 * LANE; runQuad(P(xa, 0, Z), P(xb, -30, Z), P(xb, -30, Z + 1), P(xa, 0, Z + 1), lk.void); const a = P(xa, 0, Z), b = P(xa, -24, Z), c = P(xa, -24, Z + 1), d = P(xa, 0, Z + 1); runQuad(a, b, c, d, 'rgba(20,10,20,.45)'); }
-    else { const xb = sd * (1.5 * LANE + 14), xc = sd * 9 * LANE; runQuad(P(xb, 0, Z), P(xc, 0, Z), P(xc, 0, Z + 1), P(xb, 0, Z + 1), (Z & 1) ? tt.sp : shade(tt.sp, 0.04)); runQuad(P(xa, 0, Z), P(xb, 0, Z), P(xb, 0, Z + 1), P(xa, 0, Z + 1), lk.side); }
+    const xa = sd * K;
+    if (v) {
+      const xb = sd * 10 * LANE; runQuad(P(xa, 0, Z), P(xb, -30, Z), P(xb, -30, Z + 1), P(xa, 0, Z + 1), runVoidFill(lk));
+      Q(P(xa, 0, Z), P(xa, -24, Z), P(xa, -24, Z + 1), P(xa, 0, Z + 1), shade(sh, 0.45)); // the cut edge of the track
+      const kz = (Z & 1) ? gr.kerb[0] : gr.kerb[1]; Q(P(xa, 0, Z), P(xa + sd * 5, 0, Z), P(xa + sd * 5, 0, Z + 1), P(xa, 0, Z + 1), kz);
+    } else {
+      // the field: long stripes running off to the horizon, crossed by the rows, so the ground moves under you
+      const xs = [sd * (K + KW), sd * 2.2 * LANE, sd * 3.2 * LANE, sd * 4.6 * LANE, sd * 6.4 * LANE, sd * 9 * LANE];
+      Q(P(xs[0], 0, Z), P(xs[5], 0, Z), P(xs[5], 0, Z + 1), P(xs[0], 0, Z + 1), (Z & 1) ? gr.a : gr.b); // one sheet, then the stripes on it
+      for (const i of [1, 3]) Q(P(xs[i], 0, Z), P(xs[i + 1], 0, Z), P(xs[i + 1], 0, Z + 1), P(xs[i], 0, Z + 1), (Z & 1) ? gr.row : gr.rowB);
+      // the kerb: raised, with a face you can see, in the world's colours
+      const kz = (Z & 1) ? gr.kerb[0] : gr.kerb[1], xb = sd * (K + KW);
+      Q(P(xa, KH, Z), P(xb, KH, Z), P(xb, KH, Z + 1), P(xa, KH, Z + 1), kz, 'rgba(42,22,36,.25)');
+      Q(P(xa, 0, Z), P(xa, KH, Z), P(xa, KH, Z + 1), P(xa, 0, Z + 1), shade(kz, 0.35));
+      // odds and ends lying about
+      if (RUNFOG < 0.6) for (let k = 0; k < 2; k++) {
+        const hsh = runHash(Z * 2 + (sd > 0 ? 1 : 0), k); if (hsh > 0.55) continue;
+        const X = sd * (K + KW + 10 + runHash(Z, k + 7) * 3.4 * LANE), q = P(X, 0, Z + runHash(Z, k + 3)); if (!q) continue;
+        runBit(gr.bits, q, gr, hsh);
+      }
+    }
   }
   for (let l = -1; l <= 1; l++) {
     const a = P((l - 0.5) * LANE, 0, Z), b = P((l + 0.5) * LANE, 0, Z), c = P((l + 0.5) * LANE, 0, Z + 1), d = P((l - 0.5) * LANE, 0, Z + 1);
     if (!a || !c) continue;
     const ch = row[l + 1];
-    if (ch === '_') { runQuad(a, b, c, d, v ? lk.void : lk.hole); if (!v) { const e = P((l - 0.5) * LANE, -10, Z + 1), f = P((l + 0.5) * LANE, -10, Z + 1); runQuad(d, c, f, e, 'rgba(20,10,20,.35)'); } }
-    else if (ch === '=') { runQuad(a, b, c, d, '#a8784a', 'rgba(42,22,36,.5)'); cx.strokeStyle = 'rgba(60,30,20,.45)'; cx.lineWidth = 1; for (const f of [0.33, 0.66]) { const m1 = P((l - 0.5) * LANE, 0, Z + f), m2 = P((l + 0.5) * LANE, 0, Z + f); if (m1 && m2) { cx.beginPath(); cx.moveTo(m1.x, m1.y); cx.lineTo(m2.x, m2.y); cx.stroke(); } } }
-    else if (ch === '>') { runQuad(a, b, c, d, '#2a6a5a'); const on = (T >> 3) % 2; for (const f of [0.2, 0.6]) { const m = P(l * LANE, 0, Z + f + 0.3), ml = P((l - 0.35) * LANE, 0, Z + f), mr = P((l + 0.35) * LANE, 0, Z + f); if (m && ml && mr) { cx.strokeStyle = on ? '#58d8b0' : '#b8ffe8'; cx.lineWidth = Math.max(1, 3 * m.s); cx.beginPath(); cx.moveTo(ml.x, ml.y); cx.lineTo(m.x, m.y); cx.lineTo(mr.x, mr.y); cx.stroke(); } } }
-    else if (ch === 'V') { runQuad(a, b, c, d, sh, 'rgba(42,22,36,.18)'); const g1 = P((l - 0.3) * LANE, 0, Z + 0.25), g2 = P((l + 0.3) * LANE, 0, Z + 0.25), g3 = P((l + 0.3) * LANE, 0, Z + 0.75), g4 = P((l - 0.3) * LANE, 0, Z + 0.75); runQuad(g1, g2, g3, g4, '#2a1d28'); }
-    else runQuad(a, b, c, d, sh, 'rgba(42,22,36,.18)');
+    if (ch === '_') {
+      const fz = away ? Z + 1 : Z, nz = away ? Z : Z + 1, fr = r.rows[away ? Z + 1 : Z - 1], nr0 = r.rows[away ? Z - 1 : Z + 1];
+      runQuad(a, b, c, d, v ? runVoidFill(lk) : shade(lk.hole, 0.35));
+      if (!v && !(fr && fr[l + 1] === '_')) { // the far wall of the hole: the cut ground, lit from above
+        const t1 = P((l - 0.5) * LANE, 0, fz), t2 = P((l + 0.5) * LANE, 0, fz), b1 = P((l - 0.5) * LANE, -34, fz), b2 = P((l + 0.5) * LANE, -34, fz);
+        runQuad(t1, t2, b2, b1, shade(sh, 0.3)); const m1 = P((l - 0.5) * LANE, -12, fz), m2 = P((l + 0.5) * LANE, -12, fz);
+        if (m1 && m2) { cx.strokeStyle = 'rgba(20,10,20,.25)'; cx.lineWidth = Math.max(1, 1.5 * m1.s); cx.beginPath(); cx.moveTo(m1.x, m1.y); cx.lineTo(m2.x, m2.y); cx.stroke(); }
+        cx.globalAlpha = 0.5; runQuad(b1, b2, P((l + 0.5) * LANE, -34, fz + (away ? -0.4 : 0.4)), P((l - 0.5) * LANE, -34, fz + (away ? -0.4 : 0.4)), 'rgba(10,4,12,1)'); cx.globalAlpha = 1;
+      }
+      if (!(nr0 && nr0[l + 1] === '_')) { const n1 = P((l - 0.5) * LANE, 0, nz), n2 = P((l + 0.5) * LANE, 0, nz); if (n1 && n2) { cx.strokeStyle = 'rgba(255,250,236,.45)'; cx.lineWidth = Math.max(1, 2.2 * n1.s); cx.beginPath(); cx.moveTo(n1.x, n1.y); cx.lineTo(n2.x, n2.y); cx.stroke(); } } // the lip you jump from
+      const fl = P((l - 0.5) * LANE, 0, fz), fr2 = P((l + 0.5) * LANE, 0, fz); if (fl && fr2 && !(fr && fr[l + 1] === '_')) { cx.strokeStyle = 'rgba(255,250,236,.3)'; cx.lineWidth = Math.max(1, 1.6 * fl.s); cx.beginPath(); cx.moveTo(fl.x, fl.y); cx.lineTo(fr2.x, fr2.y); cx.stroke(); }
+    }
+    else if (ch === '=') { Q(a, b, c, d, '#a8784a', 'rgba(42,22,36,.5)'); cx.strokeStyle = 'rgba(60,30,20,.45)'; cx.lineWidth = 1; for (const f of [0.33, 0.66]) { const m1 = P((l - 0.5) * LANE, 0, Z + f), m2 = P((l + 0.5) * LANE, 0, Z + f); if (m1 && m2) { cx.beginPath(); cx.moveTo(m1.x, m1.y); cx.lineTo(m2.x, m2.y); cx.stroke(); } } }
+    else if (ch === '>') { Q(a, b, c, d, '#2a6a5a'); const on = (T >> 3) % 2; for (const f of [0.2, 0.6]) { const m = P(l * LANE, 0, Z + f + 0.3), ml = P((l - 0.35) * LANE, 0, Z + f), mr = P((l + 0.35) * LANE, 0, Z + f); if (m && ml && mr) { cx.strokeStyle = on ? '#58d8b0' : '#b8ffe8'; cx.lineWidth = Math.max(1, 3 * m.s); cx.beginPath(); cx.moveTo(ml.x, ml.y); cx.lineTo(m.x, m.y); cx.lineTo(mr.x, mr.y); cx.stroke(); } } }
+    else if (ch === 'V') { Q(a, b, c, d, sh, 'rgba(42,22,36,.18)'); const g1 = P((l - 0.3) * LANE, 0, Z + 0.25), g2 = P((l + 0.3) * LANE, 0, Z + 0.25), g3 = P((l + 0.3) * LANE, 0, Z + 0.75), g4 = P((l - 0.3) * LANE, 0, Z + 0.75); runQuad(g1, g2, g3, g4, '#2a1d28'); }
+    else {
+      Q(a, b, c, d, sh, 'rgba(42,22,36,.14)');
+      // a worn patch down the middle of each lane, and the odd scuff
+      const w1 = P((l - 0.22) * LANE, 0, Z), w2 = P((l + 0.22) * LANE, 0, Z), w3 = P((l + 0.22) * LANE, 0, Z + 1), w4 = P((l - 0.22) * LANE, 0, Z + 1);
+      if (w1 && w3) { cx.globalAlpha = 0.07; runQuad(w1, w2, w3, w4, '#fff6e0'); cx.globalAlpha = 1; }
+      if (runHash(Z, l + 11) < 0.18 && RUNFOG < 0.5) { const q = P((l + runHash(Z, l) - 0.5) * LANE * 0.7, 0, Z + 0.5); if (q) { cx.fillStyle = 'rgba(30,14,24,.13)'; cx.beginPath(); cx.ellipse(q.x, q.y, 7 * q.s * 6, 1.6 * q.s * 6, 0, 0, 7); cx.fill(); } }
+    }
+  }
+  // the lane lines: dashes between the lanes
+  if (RUNFOG < 0.8 && !(Z % 2)) for (const lx of [-0.5, 0.5]) {
+    if (row[lx < 0 ? 0 : 2] === '_' || row[1] === '_') continue;
+    const a = P(lx * LANE - 1.2, 0, Z + 0.2), b = P(lx * LANE + 1.2, 0, Z + 0.2), c = P(lx * LANE + 1.2, 0, Z + 0.8), d = P(lx * LANE - 1.2, 0, Z + 0.8);
+    cx.globalAlpha = 0.45 * (1 - RUNFOG); runQuad(a, b, c, d, '#fff6e0'); cx.globalAlpha = 1;
   }
   if (r.S.cks.includes(Z)) { const a = P(-1.5 * LANE, 0, Z + 0.5), b = P(1.5 * LANE, 0, Z + 0.5); if (a && b) { cx.strokeStyle = '#ff5050'; cx.lineWidth = Math.max(1, 3 * a.s); cx.setLineDash([6 * a.s, 4 * a.s]); cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); cx.setLineDash([]); } }
+  RUNFOG = 0;
+}
+function runBit(k, q, gr, h) { // little things on the ground, scaled by distance
+  const s = Math.min(1.6, q.s * 2.6);
+  if (k === 'tuft') { cx.strokeStyle = gr.tuft || shade(gr.row, 0.25); cx.lineWidth = Math.max(0.8, 1.4 * s); cx.beginPath(); for (const o of [-3, 0, 3]) { cx.moveTo(q.x + o * s, q.y); cx.lineTo(q.x + o * s * 1.6, q.y - (5 + Math.abs(o)) * s); } cx.stroke(); if (h < 0.12) { cx.fillStyle = '#ffd23a'; cx.beginPath(); cx.arc(q.x, q.y - 7 * s, 1.6 * s, 0, 7); cx.fill(); } }
+  else if (k === 'puddle') { cx.fillStyle = 'rgba(150,190,130,.45)'; cx.beginPath(); cx.ellipse(q.x, q.y, 10 * s, 2.4 * s, 0, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,230,.35)'; cx.beginPath(); cx.ellipse(q.x - 3 * s, q.y - 0.5 * s, 3 * s, 0.6 * s, 0, 0, 7); cx.fill(); }
+  else if (k === 'line') { cx.fillStyle = 'rgba(255,246,224,.55)'; cx.fillRect(q.x - 6 * s, q.y - 0.6 * s, 12 * s, 1.2 * s); if (h < 0.15) { cx.fillStyle = 'rgba(20,10,20,.3)'; cx.beginPath(); cx.ellipse(q.x + 4 * s, q.y + 2 * s, 6 * s, 1.6 * s, 0, 0, 7); cx.fill(); } }
+  else if (k === 'bolt') { cx.fillStyle = shade(gr.row, -0.3); cx.beginPath(); cx.arc(q.x, q.y, 1.8 * s, 0, 7); cx.fill(); cx.fillStyle = shade(gr.row, 0.3); cx.fillRect(q.x - 8 * s, q.y - 0.5 * s, 16 * s, 1 * s); }
+  else if (k === 'led') { cx.fillStyle = (Math.floor(h * 10 + T / 20) % 3) ? 'rgba(88,216,176,.8)' : 'rgba(255,58,90,.8)'; cx.fillRect(q.x - 1.5 * s, q.y - 1.5 * s, 3 * s, 3 * s); cx.fillStyle = 'rgba(138,176,208,.25)'; cx.fillRect(q.x - 10 * s, q.y + 2 * s, 20 * s, 0.8 * s); }
 }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 - k)))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); }
 function drawRunBar() {
