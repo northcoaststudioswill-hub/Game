@@ -4,6 +4,7 @@
 export const KINDS = [
   { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled'] },
   { id: 'hatcher', name: 'Hatchers', sub: 'the shaded ones', notes: ['hatcher', 'throw', 'redraw', 'groom'] },
+  { id: 'gesture', name: 'Gestures', sub: 'the quick ones', notes: ['gesture', 'parry'] },
   { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound'] },
 ];
 
@@ -24,6 +25,8 @@ export const NOTES = {
   throw: 'It reaches over its shoulder, pulls a bundle of hatching off its back and slings it. The strokes cross the last line, but the written ground rubs them out before they get far.',
   redraw: 'With its back bare it backs away from me and draws it again, scribbling over its own shoulder with its other hand.',
   groom: 'One Hatcher settled behind another, which crouched down and kept very still, and scribbled the hatching back onto its back for it, bundle by bundle. They look after each other.',
+  gesture: 'One of them is hardly there: a single curve from the crown of its head to the foot it left behind, a scribble of hips, and one hand, drawn properly. Someone drew it in the time it takes to breathe out, and never came back to it. It moves the way it was drawn: all at once.',
+  parry: 'I watched its hand instead of its eye. There is a moment, before it strikes, when the stroke is decided and the line flickers. If I strike then, my blow and its stroke meet and its stroke loses. It reels back, open, as if it had been corrected.',
   leash: 'They will not cross the last line. Near it they thin, as if the written ground were rubbing them out. The Ouren cannot see them at all. I can.',
   kept: 'In each of them one line was right. When they come apart it stays, hanging where they stood, and if I take it, it goes into me.',
   took: 'I left a kept line lying, and one of them came and took it. It went into the Draft the way it would have gone into me, and more of the Draft was finished after. They want the same thing I am made of.',

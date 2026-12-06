@@ -19,17 +19,22 @@
 
 import { Draft, clamp, lerp, ease, CONS, TERRA, INK } from './draft.js';
 import { live, leaveLife } from './life.js';
-import { SCRAWL } from './anatomy.js';
+import { SCRAWL, GESTURE } from './anatomy.js';
+
+/** How a figure study moves: the Scrawl is deliberate; the Gesture (a quick sketch) darts. */
+const TEMPO = { run: 1, wind: 1, lunge: 1, measure: true, retreat: 0 };
 
 export class Scrawl extends Draft {
-  constructor(drafts, x, z, id) {
-    super(drafts, SCRAWL, x, z, id);
+  constructor(drafts, x, z, id, plan = SCRAWL) {
+    super(drafts, plan, x, z, id);
+    this.T = plan.tempo || TEMPO;
     this.measureCd = 0; this.corrCd = 3 + Math.random() * 4; this.corr = null; this.offs = [];
   }
 
-  /** The first thing it does on its feet: takes his measure. */
+  /** The first thing it does on its feet: takes his measure (a gesture sketch does not bother). */
   drawn() {
     if (!this.drafts.hunting(this, this.dist)) { this.enter('life'); return; }
+    if (!this.T.measure) { this.enter('stalk'); return; }
     this.enter('measure'); this.measureCd = 6 + Math.random() * 4; this.drafts.onMeasure(this);
   }
 
@@ -44,7 +49,7 @@ export class Scrawl extends Draft {
     this.erase = near * 0.3;
     switch (this.mode) {
       case 'life': {
-        if (D.hunting(this, d)) { leaveLife(this); this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 4; break; }
+        if (D.hunting(this, d)) { leaveLife(this); if (this.T.measure) { this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 4; } else this.enter('stalk'); break; }
         if (d > 36) { leaveLife(this); this.enter('unsketch'); break; }
         moving = live(this, dt, player, d, P);
         break;
@@ -53,12 +58,12 @@ export class Scrawl extends Draft {
         this.turn(dt, 5);
         if (!D.hunting(this, d)) { this.enter('life'); break; }
         const want = D.leashClamp(player.pos), tx = want.x - this.pos.x, tz = want.z - this.pos.z, td = Math.hypot(tx, tz);
-        const sp = d > 3 ? 1.8 : 1.15;
+        const T = this.T, sp = (d > 3 ? 1.8 : 1.15) * T.run, reach = T.measure ? 2.8 : 2.6;
         if (td > 1.5) { this.vel.set(tx / td * sp, 0, tz / td * sp); moving = 1; } else this.vel.multiplyScalar(0.8);
-        P.lean = 0.1;
-        if (d > 5 && d < 14 && this.measureCd <= 0) { this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 5; }
-        else if (d < 2.8 && this.cd <= 0 && !D.leashBlocked(this.pos, player.pos) && D.attackSlot(this)) { this.enter('windup'); D.onWindup(this); }
-        else if (d < 2.8 && this.cd <= 0) this.cd = 1.2;
+        P.lean = 0.1 * T.run;
+        if (T.measure && d > 5 && d < 14 && this.measureCd <= 0) { this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 5; }
+        else if (d < reach && this.cd <= 0 && !D.leashBlocked(this.pos, player.pos) && D.attackSlot(this)) { this.enter('windup'); D.onWindup(this); this.told = false; }
+        else if (d < reach && this.cd <= 0) this.cd = 1.2;
         break;
       }
       case 'measure': {
@@ -69,22 +74,30 @@ export class Scrawl extends Draft {
         break;
       }
       case 'windup': {
-        P.windup = ease(clamp(this.t / 0.5, 0, 1)); this.turn(dt, 8); this.vel.set(0, 0, 0);
-        if (this.t >= 0.62) { this.enter('strike'); this.strikeDir = this.yaw; D.onLunge(this); }
+        const W = 0.62 / this.T.wind;
+        P.windup = ease(clamp(this.t / (W * 0.8), 0, 1)); this.turn(dt, 8); this.vel.set(0, 0, 0);
+        // the tell: the stroke is decided a moment before it is drawn (a parry reads it; drafts.js)
+        if (!this.told && this.t >= W - 0.2) { this.told = true; D.onTell(this); }
+        if (this.t >= W) { this.enter('strike'); this.strikeDir = this.yaw; D.onLunge(this); }
         break;
       }
       case 'strike': {
-        const k = clamp(this.t / 0.34, 0, 1);
+        const k = clamp(this.t / (0.34 / this.T.lunge), 0, 1);
         P.windup = 1 - k; P.strike = Math.min(1, k * 2.2);
-        const sp = 6.5 * (1 - k * 0.7);
+        const sp = 6.5 * this.T.lunge * (1 - k * 0.7);
         this.vel.set(Math.sin(this.strikeDir) * sp, 0, Math.cos(this.strikeDir) * sp);
-        if (!this.hurtDone && this.t > 0.08 && this.t < 0.28 && d < 2.0 && Math.abs(player.pos.y - this.pos.y) < 1.6) { this.hurtDone = true; D.hurtPlayer(this, 12); }
+        if (!this.hurtDone && this.t > 0.08 / this.T.lunge && this.t < 0.28 / this.T.lunge && d < 2.0 && Math.abs(player.pos.y - this.pos.y) < 1.6) { this.hurtDone = true; D.hurtPlayer(this, 12); }
         if (k >= 1) this.enter('recover');
         break;
       }
       case 'recover': {
-        P.strike = 1 - ease(clamp(this.t / 0.5, 0, 1)); P.lean = 0.3 * (1 - this.t); this.vel.multiplyScalar(0.8);
-        if (this.t > 0.75) { this.enter('stalk'); this.cd = 1.1 + Math.random() * 0.8; }
+        P.strike = 1 - ease(clamp(this.t / 0.5, 0, 1)); P.lean = 0.3 * (1 - this.t);
+        const R = this.T.retreat;
+        if (R && this.t < R) {                     // a gesture darts back out of reach after it strikes
+          const ax = this.pos.x - player.pos.x, az = this.pos.z - player.pos.z, al = Math.hypot(ax, az) || 1;
+          this.vel.set(ax / al * 3.6, 0, az / al * 3.6); moving = 1;
+        } else this.vel.multiplyScalar(0.8);
+        if (this.t > Math.max(0.75, R)) { this.enter('stalk'); this.cd = (1.1 + Math.random() * 0.8) * (R ? 0.7 : 1); }
         break;
       }
     }
@@ -214,4 +227,9 @@ export class Scrawl extends Draft {
     for (const y of [y0, y1]) seg(x - R.x * 0.12, y, z - R.z * 0.12, x + R.x * 0.12, y, z + R.z * 0.12, 0.003, TERRA);
     for (let i = 1; i < 8; i++) { const y = y0 + (y1 - y0) * i / 8; seg(x - R.x * 0.04, y, z - R.z * 0.04, x + R.x * 0.04, y, z + R.z * 0.04, 0.002, TERRA); }
   }
+}
+
+/** The Gesture: a quick sketch of a figure in motion. Fast, light, one blow tears it. */
+export class Gesture extends Scrawl {
+  constructor(drafts, x, z, id) { super(drafts, x, z, id, GESTURE); this.corrCd = 1.5 + Math.random() * 2; }
 }

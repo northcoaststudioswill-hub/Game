@@ -68,7 +68,7 @@ const classTime = (D) => { const p = phaseOf(D); return p > 0.86 && p < 0.97; };
 const singing = (p) => !!(p && p.anim && p.anim.gest && !p.anim.gest.end && p.anim.gest.name === 'sing');
 
 function choose(s, player, d) {
-  const D = s.drafts, scrawl = s.kind === 'scrawl', r = rnd(), H = s.habit;
+  const D = s.drafts, scrawl = s.kind !== 'hatcher', r = rnd(), H = s.habit;   // gestures live as Scrawls do
   const Vp = D.visitor;
   if (Vp && singing(Vp) && Math.hypot(Vp.pos.x - s.pos.x, Vp.pos.z - s.pos.z) < 34) return { k: 'hush', dur: 30 };
   if (classTime(D)) return { k: 'class', dur: 60 };

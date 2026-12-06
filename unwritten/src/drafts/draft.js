@@ -187,8 +187,9 @@ export class Draft {
       }
       case 'stagger': {
         this.erase = this.near * 0.3; this.vel.multiplyScalar(Math.exp(-dt * 6)); this.ink = Math.max(0, this.ink - dt * 0.5);
-        if (this.t > 0.5) { this.enter('stalk'); this.cd = 0.6; }
-        return this.blank({ stagger: 1 - this.t / 0.5 });
+        const sf = this.staggerFor || 0.5;              // a parried stroke reels for longer
+        if (this.t > sf) { this.enter('stalk'); this.cd = 0.6; this.staggerFor = 0; }
+        return this.blank({ stagger: 1 - this.t / sf });
       }
       case 'bound': {
         // held inside a line he wrote: drawn in, half inked, still; it trembles toward the end

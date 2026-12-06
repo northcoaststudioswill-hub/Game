@@ -11,7 +11,7 @@
 // numbers, so more kinds of Draft can be added beside the Scrawl later.
 
 import * as THREE from 'three';
-import { Scrawl } from './scrawl.js';
+import { Scrawl, Gesture } from './scrawl.js';
 import { Hatcher } from './hatcher.js';
 import { NOTES } from './notes.js';
 import { buildMargin } from './study.js';
@@ -32,8 +32,8 @@ const GRAV = 7.5, STROKE_SPEED = 15;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 // where they sleep: [x, z, kind]
-const HABITS = ['measurer', 'face', 'tracer', 'copier', 'edge', 'groomer', 'ruler'];
-const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-3.5, -51.5, 'hatcher'], [10, -53, 'hatcher']];
+const HABITS = ['measurer', 'face', 'tracer', 'copier', 'edge', 'groomer', 'ruler', 'copier', 'edge'];
+const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-3.5, -51.5, 'hatcher'], [10, -53, 'hatcher'], [-7.5, -49, 'gesture'], [17.5, -49.5, 'gesture']];
 
 export class Drafts {
   /**
@@ -42,7 +42,7 @@ export class Drafts {
   constructor(app) {
     this.app = app; this.world = app.world; this.sunDir = app.sunDir;
     this.group = new THREE.Group(); this.group.name = 'drafts';
-    this.list = SLEEPERS.map(([x, z, kind], i) => (kind === 'hatcher' ? new Hatcher(this, x, z, i) : new Scrawl(this, x, z, i)));
+    this.list = SLEEPERS.map(([x, z, kind], i) => (kind === 'hatcher' ? new Hatcher(this, x, z, i) : kind === 'gesture' ? new Gesture(this, x, z, i) : new Scrawl(this, x, z, i)));
     // each its own habit (life.js): who they are when they are not hunting
     this.list.forEach((s, i) => { s.habit = HABITS[i]; });
     for (const s of this.list) this.group.add(s.group);
@@ -246,7 +246,11 @@ export class Drafts {
   // ---- events from the Scrawls
   onWake(s) {
     this.app.sound.scratch(s.pos, 1);
-    this.note(s.ranged ? 'hatcher' : 'woke');
+    this.note(s.ranged ? 'hatcher' : s.kind === 'gesture' ? 'gesture' : 'woke');
+    if (s.kind === 'gesture' && !this.gestureSeen && this.woken) {
+      this.gestureSeen = true;
+      this.app.hud.toast('A quick one', '<i>Hardly drawn at all: one long curve from the crown to the trailing foot, and a hand. It does not stop to measure you.</i><br><small>Watch for the flick before it strikes: strike back just as it comes, and you turn it aside.</small>', 8);
+    }
     if (s.ranged && !this.hatcherSeen && this.woken) {
       this.hatcherSeen = true;
       this.app.hud.toast('A smaller one', '<i>Hunched, half-legged, with one arm drawn over and over. It does not come close. It throws.</i><br><small>Its strokes cross the last line for a while. Dodge through them, or close in: one ray, or two blows.</small>', 8);
@@ -258,6 +262,8 @@ export class Drafts {
   }
   onWindup(s) { if (!s.ranged) this.app.sound.scratch(s.pos, 2); }
   onLunge(s) { this.app.sound.whoosh(s.pos, 0.8); }
+  /** The moment the stroke is decided: it flickers (the parry window opens with it). */
+  onTell(s) { s.flash = Math.max(s.flash, 0.9); s.tellT = this.time; if (s.dist < 12) this.app.sound.tick(s.pos, 3); }
   onPluck(s) { this.app.sound.scratch(s.pos, 2); }
   /** A foot (or a knuckle) coming down: one soft stroke of pencil, near him only. */
   onStep(s) { if (s.dist < 14) this.app.sound.scratch(s.pos, 4); }
@@ -329,9 +335,31 @@ export class Drafts {
     this.keptLines.geometry.attributes.position.needsUpdate = true;
   }
 
+  /**
+   * A parry: he reads the stroke. A blow of his own begun as theirs lands (or just before), facing it,
+   * turns it aside: no harm to him, and it reels, open, for a long moment.
+   */
+  parried(s) {
+    const c = this.app.controller;
+    if (c.state !== 'attack' || c.stateT > 0.55) return false;   // begun at the tell or after it
+    const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+    return (Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz) / d > 0.35;
+  }
+
   hurtPlayer(s, amount, push = 6) {
     const A = this.app, c = A.controller;
     if (c.invulnerable) { A.sound.whoosh(c.pos, 0.5); return; }
+    if (this.parried(s)) {
+      const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+      s.staggerFor = 1.25; s.enter('stagger'); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
+      A.sound.clack(s.pos, 1); A.sound.ink(s.pos, false);
+      A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04);
+      if (A.rings) A.rings.spawn(this._p.set(s.pos.x, s.pos.y + 0.05, s.pos.z), this._up || (this._up = new V(0, 1, 0)), 1.1);
+      if (A.post) A.post.pulse('memory', 0.4);
+      this.parries = (this.parries || 0) + 1; this.note('parry');
+      if (this.parries === 1) A.hud.toast('Read', '<i>You saw the stroke before it was drawn, and turned it.</i><br><small>Strike back just as one strikes, facing it, and it reels open.</small>', 6);
+      return;
+    }
     A.player.damage(amount, 'scrawl');
     this.sinceHurt = 0;
     const dx = c.pos.x - s.pos.x, dz = c.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1;

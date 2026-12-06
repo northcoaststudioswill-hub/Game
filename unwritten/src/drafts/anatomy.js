@@ -131,4 +131,49 @@ export const HATCHER = {
   annotate: false,
 };
 
-export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER };
+// ---------------------------------------------------------------- the Gesture
+// A thirty-second gesture drawing: the maker caught a figure in motion and never went back to it. It is
+// almost all line of action and construction, light and quick, nothing worked except the reaching hand
+// and a thumb-print of a head. It does not measure him; it does not need to. It darts.
+
+export const GESTURE = {
+  kind: 'gesture', scale: 0.86, height: 2.2, hp: 1,
+  paper: '#f3ead6', accent: '#c96b45', tone: 0,
+  tempo: { run: 1.9, wind: 1.45, lunge: 1.35, measure: false, retreat: 0.9 },
+  joints: [
+    { n: 'pelvis', p: null, pos: [0, 1.04, 0], circle: 0.16, prims: [{ k: 'box', c: [0, 0, 0], s: [0.24, 0.15, 0.15], fin: 0.45 }] },
+    { n: 'spine', p: 'pelvis', pos: [0, 0.1, 0], prims: [] },
+    { n: 'chest', p: 'spine', pos: [0, 0.32, 0], prims: [
+      E([0, 0.14, 0], [0.13, 0.2, 0.1], [0.45, 0.85], { finAxis: 1, finRange: [-0.06, 0.08] }),
+      E([-0.04, 0.16, 0.08], [0.04, 0.05, 0.025], 1, { acc: 1 }),
+    ] },
+    { n: 'neck', p: 'chest', pos: [0, 0.32, 0.03], prims: [L([0, 0, 0], [0, 0.14, 0.05], 0.026, 0.022, 0, 0.5)] },
+    { n: 'head', p: 'neck', pos: [0, 0.15, 0.06], circle: 0, prims: [
+      { k: 'head', c: [0, 0.1, 0], r: [0.085, 0.1, 0.098], fin: [0.5, 1] },
+      E([0.03, 0.1, 0.088], [0.024, 0.011, 0.01], 1, { acc: 2 }),
+      E([0.037, 0.104, 0.096], [0.005, 0.0045, 0.003], 1, { acc: 3 }),
+    ] },
+    // the reaching arm: the one part caught properly
+    { n: 'shR', p: 'chest', pos: [-0.19, 0.26, 0], circle: 0.06, prims: [L([0, 0, 0], [0, -0.5, 0], 0.042, 0.032, 0.25, [0.8, 1])] },
+    { n: 'elR', p: 'shR', pos: [0, -0.5, 0], circle: 0.045, prims: [L([0, 0, 0], [0, -0.48, 0], 0.033, 0.022, 0.2, 1)] },
+    { n: 'wrR', p: 'elR', pos: [0, -0.48, 0], prims: [E([0, -0.055, 0.004], [0.04, 0.058, 0.016], 1), ...fingers(-1, 0.22, 0.5)] },
+    // the other arm: a single flung stroke
+    { n: 'shL', p: 'chest', pos: [0.19, 0.26, 0], circle: 0.06, prims: [L([0, 0, 0], [0, -0.5, 0], 0.04, 0.03, 0.15, [0.6, 0.3])] },
+    { n: 'elL', p: 'shL', pos: [0, -0.5, 0], circle: 0.045, prims: [L([0, 0, 0], [0, -0.46, 0], 0.03, 0.02, 0.1, [0.3, 0])] },
+    { n: 'wrL', p: 'elL', pos: [0, -0.46, 0], prims: [E([0, -0.06, 0], [0.038, 0.065, 0.016], 0)] },
+    ...['L', 'R'].flatMap((side) => { const s = side === 'L' ? 1 : -1; return [
+      { n: 'hip' + side, p: 'pelvis', pos: [s * 0.085, -0.06, 0], circle: 0.07, prims: [L([0, 0, 0], [0, -0.5, 0], 0.056, 0.038, 0.2, [0.7, 0.45])] },
+      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.5, 0], circle: 0.05, prims: [L([0, 0, 0], [0, -0.48, 0], 0.038, 0.024, 0.15, [0.45, 0.15])] },
+      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.48, 0], prims: [L([0, -0.02, -0.025], [0, -0.04, 0.14], 0.028, 0.014, 0, 0)] },
+    ]; }),
+  ],
+  // the line of action is the drawing: long, curved, from crown to the trailing foot
+  action: [['head', [0, 0.26, 0.04]], ['neck', [0, 0.06, 0.03]], ['chest', [0, 0.18, 0.05]], ['spine', [0, 0, 0.02]], ['pelvis', [0, -0.04, -0.02]], ['knL', [0, -0.2, -0.02]], ['ankL', [0, -0.05, 0]]],
+  girdles: [['chest', [-0.42, 0.27, 0], [0.42, 0.25, 0]], ['pelvis', [-0.3, -0.02, 0], [0.3, -0.04, 0]]],
+  chains: [['pelvis', 'chest', 'neck', 'head'], ['chest', 'shR', 'elR', 'wrR'], ['chest', 'shL', 'elL', 'wrL'], ['pelvis', 'hipL', 'knL', 'ankL'], ['pelvis', 'hipR', 'knR', 'ankR']],
+  feet: ['ankL', 'ankR'], stride: 1.05,
+  hand: 'wrR', eye: ['head', [0.03, 0.1, 0.1]],
+  annotate: false,
+};
+
+export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER, gesture: GESTURE };
