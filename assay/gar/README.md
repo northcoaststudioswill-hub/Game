@@ -4,6 +4,7 @@
 
 - `index.html`: the slice. It is self-contained, so you can open it straight from disk.
 - `suite.html`: the character dev suite, where the look and the fighting forms are refined.
+- `PLAYTEST.md`: what is in this build, what to try, and what to write down when you play it.
 
 ## Character suite
 
@@ -89,6 +90,7 @@ Six buttons, laid out as in the first game: strike, kick, jump, dodge, guard, ho
 | Roar (every nine seconds; not on a full reserve) | guard + hook | RB + LB | GUARD + HOOK |
 | ELEVEN (full reserve) | hold strike | hold X | hold CUT |
 | Pause | Esc / P | Start | — |
+| Show or hide the controls list (the pause card always shows it) | Tab | View / Back | — |
 
 You can skip a shot in a cutscene with Enter or a tap.
 

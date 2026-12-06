@@ -636,7 +636,7 @@ async function enterRoom(i) {
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
     for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
     room.side = 1;
-    ui.foe('House Teal', 'Cadets', 'Standing'); ui.place(`Day ${dayWord(room.day)}`, A.name);
+    ui.foe('House Teal', 'Cadets', 'Still standing'); ui.place(`Day ${dayWord(room.day)}`, A.name);
     await wait(0.25);
     ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
     await wait(1.5);
@@ -1279,6 +1279,7 @@ function loop(now) {
   }
   if (!G.kael) return;   // the cast is still being built (dev start modes): nothing of the valley to draw yet
   if (pressed.has('pause') && (G.mode === 'fight')) togglePause();
+  if (pressed.has('controls') && G.mode === 'fight' && !G.paused) ui.controls();
   if (G.paused) { draw(dt); return; }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
   if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('guard'))) G.el.skip = true;

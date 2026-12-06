@@ -12,9 +12,9 @@ const KEYS = {
   KeyE: 'strike', KeyC: 'kick', KeyF: 'jump', KeyX: 'dodge', KeyV: 'guard', KeyQ: 'hook',
   // the right hand, for those who keep it there
   KeyJ: 'strike', KeyK: 'kick', KeyL: 'jump', Space: 'dodge', KeyI: 'guard', ShiftLeft: 'guard', ShiftRight: 'guard', KeyH: 'hook',
-  Enter: 'confirm', Escape: 'pause', KeyP: 'pause',
+  Enter: 'confirm', Escape: 'pause', KeyP: 'pause', Tab: 'controls',
 };
-const PAD = { 2: 'strike', 3: 'kick', 0: 'jump', 1: 'dodge', 5: 'guard', 4: 'hook', 7: 'guard', 6: 'hook', 9: 'pause' };
+const PAD = { 2: 'strike', 3: 'kick', 0: 'jump', 1: 'dodge', 5: 'guard', 4: 'hook', 7: 'guard', 6: 'hook', 8: 'controls', 9: 'pause' };
 // what a long press becomes, and when (ms)
 const HOLDS = { strike: [['eleven', 330], ['launch', 550]], kick: [['boot', 260]] };
 
