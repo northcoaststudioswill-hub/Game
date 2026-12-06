@@ -42,6 +42,9 @@ export const GAPS = [
   { id: 'feature', name: 'Feature Presentation', pts: 800, area: 'the Starlite Drive-In', from: box(-100, -72, 12.6, 14, 123.3, 124.7), to: box(-106, -62, -0.3, 1, 98, 123.3) },
   { id: 'rowhop', name: 'Row Hopper', pts: 250, area: 'the Starlite Drive-In', pair: [(t, l) => { const row = (p) => p.x > -98 && p.x < -74 && p.y > 0.2 && p.y < 0.9 ? [105.5, 112, 118.5].findIndex((z) => Math.abs(p.z - z) < 1.2) : -1; const a = row(t), b = row(l); return a >= 0 && b >= 0 && Math.abs(a - b) >= 1; }] },
   { id: 'whhop', name: 'Warehouse Hop', pts: 450, area: 'the warehouse roofs', pair: [(t, l) => { const roof = (p) => p.z < -89.4 && p.z > -112.6 && p.y > 9.5 ? [[-110.3, -75.7, 10.4], [-72.3, -37.7, 14.4], [-34.3, 0.3, 18.4], [3.7, 38.3, 10.4], [41.7, 76.3, 14.4], [79.7, 114.3, 18.4]].findIndex(([a, b, y]) => p.x >= a && p.x <= b && Math.abs(p.y - y) < 1.4) : -1; const a = roof(t), b = roof(l); return a >= 0 && b >= 0 && Math.abs(a - b) === 1; }] },
+  { id: 'resspine', name: 'Spillway Spine', pts: 500, area: 'the Old Reservoir', pair: either(box(108, 116, -4.3, -2.2, -79, -75.0), box(108, 116, -4.3, -2.2, -75.0, -71)) },
+  { id: 'valvedrop', name: 'Valve Drop', pts: 450, area: 'the Old Reservoir', from: box(115.5, 120.5, 2.9, 4.5, -80.5, -75.5), to: box(95, 125, -4.3, -1, -88, -62) },
+  { id: 'mainhop', name: 'Water Main Hop', pts: 400, area: 'the Old Reservoir', rails: ['Water Main', 'Spillway Spine'] },
   { id: 'whplunge', name: 'Rooftop Plunge', pts: 700, area: 'the warehouse roofs', from: box(-34.3, 0.3, 18, 20, -112.3, -89.7), to: box(3.7, 38.3, 10, 11.6, -112.3, -89.7) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];

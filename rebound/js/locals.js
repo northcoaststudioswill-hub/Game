@@ -156,6 +156,7 @@ export const PEOPLE = [
       [(g) => g.boss.s.beaten, 'Lights are back. Maybe the pumps are next. Maybe next spring. I\'ll be right here.'],
       [(g) => g.missions.s.giltMet, 'A gold car came down the canal road last night. Slow. Like it was measuring things. I pretended to be a rock.'],
       [(g) => g.player.unlocked.crystal && !g.spots?.s.found.perch, 'There\'s a sign on a pole past the courts. THE PERCH, it says. Pigeons only. You\'d have to float there, like a feather. Or a leaf. I\'ve watched a lot of leaves.'],
+      [(g) => !g.reservoir?.s.open, 'Hear that? The big pipe at the far east end of the canal. It hums when the wind blows. There\'s a grate on it, rusted through. Something heavy landing in front of it would knock it right in. I\'m not heavy. I\'m patient.'],
     ] },
   { id: 'glint', name: 'Glint', model: glintModel, at: [21, 47], face: -Math.PI / 2, area: 'junkyard', tapes: ['t5'], gaps: [], bolts: true,
     hi: ['Glint', 'Ooh. OOH. Your ball is shiny. Not for sale? Pity. I\'m Glint. I collect bolts. Everyone in Scrap City collects bolts, but I collect them FIRST.'],

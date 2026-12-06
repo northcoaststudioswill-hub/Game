@@ -1,4 +1,4 @@
-// CITY STORIES: Scrap City tells its own history. Fourteen things around town can be read: plaques, posters,
+// CITY STORIES: Scrap City tells its own history. Fifteen things around town can be read: plaques, posters,
 // murals, a memorial, a newspaper page, Cal's rules on the coop and Kip's own list behind the billboard.
 // Walk or roll up to one and press the grab button to read it; an unread one has a little gold spark over
 // it. The first read of each pays 5 bolts, and the pause menu's Records count them.
@@ -64,6 +64,10 @@ export const STORIES = [
     lines: ['The Starlite showed two films a night for thirty years. Kids skated the rows between the cars while their parents watched the screen.',
       'The last film it ever showed was about a giant skateboarder. The projector melted halfway through the big finish.',
       'Somebody has written across the bottom: "screen\'s still up. climb round the back for the best view in town."'] },
+  { id: 'reservoir', title: 'Reservoir No. 2', kind: 'plaque', post: true, base: -4, at: [98.5, -3.0, -76], yaw: Math.PI / 2,
+    lines: ['SCRAP CITY WATER BOARD. RESERVOIR No. 2. Held the water for the Ironworks boilers: four million gallons, all of it hot by noon.',
+      'When the Ironworks shut, nobody needed the water. The board drained it, welded the grate shut and forgot it was here.',
+      'Somebody didn\'t forget. There are wheel marks on the banks, and they\'re fresh.'] },
   { id: 'kip', title: "Kip's List", kind: 'paper', at: [13.6, 9.7, -44.43], yaw: Math.PI, head: "KIP'S LIST", sub: 'DO NOT TOUCH',
     lines: ['A page of a school notebook, taped behind the billboard where the rain can\'t get it. Kip\'s handwriting.',
       '1. Find a board that doesn\'t fall apart. 2. Skate every spot in Scrap City. 3. Win the Concrete Crown.',
@@ -193,7 +197,7 @@ export class Lore {
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._p = new THREE.Vector3();
   }
   // where a reader stands: 1.2 m in front of the face, on the ground below it
-  stand(s) { const [x, y, z] = s.at; const base = s.id === 'cal' ? 9.35 : s.id === 'kip' ? 8.35 : 0; return V3(x + Math.sin(s.yaw) * 1.2, base, z + Math.cos(s.yaw) * 1.2); }
+  stand(s) { const [x, y, z] = s.at; const base = s.base ?? (s.id === 'cal' ? 9.35 : s.id === 'kip' ? 8.35 : 0); return V3(x + Math.sin(s.yaw) * 1.2, base, z + Math.cos(s.yaw) * 1.2); }
   get found() { return STORIES.filter((s) => this.s.read[s.id]).length; }
   get total() { return STORIES.length; }
 

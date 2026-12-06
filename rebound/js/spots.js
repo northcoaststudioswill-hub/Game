@@ -43,6 +43,7 @@ export const SPOTS = [
   { id: 'engine', name: 'Engine No. 9', area: 'the Rail Yard', hint: 'The old engine at the end of the Rail Yard. Her cab roof is a long way from the platform.', at: [120.2, 4.8, 118.5], zone: box(117.8, 122.7, 4.6, 8, 116.8, 120.2) },
   { id: 'screen', name: 'The Big Screen', area: 'the Starlite Drive-In', hint: 'The top of the drive-in screen. There is a way up round the back.', at: [-86, 13, 124], zone: box(-100, -72, 12.7, 16, 123.3, 124.7) },
   { id: 'roof', name: 'Top of the World', area: 'the tallest warehouse roof', hint: 'The tallest warehouse north of the canal has something on its roof.', at: [-20, 18.4, -101], zone: box(-34.3, 0.3, 18.2, 23, -112.3, -89.7) },
+  { id: 'reservoir', name: 'The Old Reservoir', area: 'behind the canal\'s outflow pipe', hint: 'The big pipe at the east end of the canal has a rusted grate on it. Something heavy might knock it in.', at: [110, -4, -66], zone: box(96, 124, -4.6, -1.5, -86, -64) },
   { id: 'perch', name: 'The Perch', area: 'a sign on a pole, east side', hint: 'A sign on a pole, out on its own. You would have to fly there.', at: [PERCH.x, PERCH.y, PERCH.z], zone: box(PERCH.x - PERCH.r - 0.3, PERCH.x + PERCH.r + 0.3, PERCH.y - 0.3, PERCH.y + 3, PERCH.z - PERCH.r - 0.3, PERCH.z + PERCH.r + 0.3) },
 ];
 

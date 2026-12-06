@@ -2657,6 +2657,7 @@ const SPOTS = [
   { id: 'engine', name: 'Engine No. 9', area: 'the Rail Yard', hint: 'The old engine at the end of the Rail Yard. Her cab roof is a long way from the platform.', at: [120.2, 4.8, 118.5], zone: box(117.8, 122.7, 4.6, 8, 116.8, 120.2) },
   { id: 'screen', name: 'The Big Screen', area: 'the Starlite Drive-In', hint: 'The top of the drive-in screen. There is a way up round the back.', at: [-86, 13, 124], zone: box(-100, -72, 12.7, 16, 123.3, 124.7) },
   { id: 'roof', name: 'Top of the World', area: 'the tallest warehouse roof', hint: 'The tallest warehouse north of the canal has something on its roof.', at: [-20, 18.4, -101], zone: box(-34.3, 0.3, 18.2, 23, -112.3, -89.7) },
+  { id: 'reservoir', name: 'The Old Reservoir', area: 'behind the canal\'s outflow pipe', hint: 'The big pipe at the east end of the canal has a rusted grate on it. Something heavy might knock it in.', at: [110, -4, -66], zone: box(96, 124, -4.6, -1.5, -86, -64) },
   { id: 'perch', name: 'The Perch', area: 'a sign on a pole, east side', hint: 'A sign on a pole, out on its own. You would have to fly there.', at: [PERCH.x, PERCH.y, PERCH.z], zone: box(PERCH.x - PERCH.r - 0.3, PERCH.x + PERCH.r + 0.3, PERCH.y - 0.3, PERCH.y + 3, PERCH.z - PERCH.r - 0.3, PERCH.z + PERCH.r + 0.3) },
 ];
 
@@ -3317,6 +3318,151 @@ function buildPlaza(ctx) {
 return { buildPlaza };
 })();
 
+// ---- js/reservoir.js
+const __m_reservoir = (function () {
+"use strict";
+// THE OLD RESERVOIR: the canal district's big secret, built the way the Underground games built theirs
+// ("each level will also have one major element that will open up a big new area", GameSpot on THUG2).
+//   · The canal's east end has a huge outflow pipe with a rusted grate over it. A Heavy pound on the canal
+//     floor in front of it knocks the grate in, and it stays open (saved).
+//   · Ride through the pipe, under the street, into Reservoir No. 2: a drained concrete basin behind high
+//     walls, 30 × 26 m and 4 m deep. Banks on three sides, a vert wall by the pipe mouth, a spine down the
+//     middle, a valve tower with a ladder and a railing, a big water main to grind straight across the basin,
+//     and a long spillway slope up to the gate.
+//   · A gate at the top of the north bank opens from the inside onto the quay, and from the quay you drop
+//     straight back into the canal: canal → pipe → reservoir → quay → canal is one loop (RESEARCH.md: "make a
+//     tight gameplay loop, and then another").
+// The basin is a hidden spot (js/spots.js), has three gaps (js/gaps.js), a City Story and a hint from Puddle.
+const THREE = __three;
+const { toon } = __m_materials;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const RES = { x0: 95, x1: 125, z0: -88, z1: -62, y: -4, wall: 3.2, gate: [104, 108], pipe: [-72.6, -67.4], spine: [108.5, 115.5, -75], tower: [118, -78, 1.5, 3], main: 101 };
+
+function buildReservoir(ctx) {
+  const { B, M, cw, sign, ground } = ctx;
+  const { x0, x1, z0, z1, y: fl, wall } = RES, [p0, p1] = RES.pipe, [g0, g1] = RES.gate;
+  const refs = {};
+  const pipes = cw.pipes || (cw.pipes = []);
+  const rust = toon(0x8a4a2a), steel = toon(0x3a4250), stain = toon(0x5a6a5a);
+  // the basin floor (and the pipe's floor through the wall)
+  cw.pits.push({ x0, x1, z0, z1, y: fl });
+  cw.pits.push({ x0: 89.9, x1: x0, z0: p0, z1: p1, y: fl });
+  ground(x0, x1, z0, z1, M.canal, fl, 8);
+  ground(89.9, x0, p0, p1, M.concreteDark, fl + 0.005, 4);
+  // banks: north, south and east roll up to the walls; a vert wall left of the pipe mouth
+  B.ramp((x0 + x1) / 2, z0 + 2.5, (x1 - x0) / 2, 2.5, fl, 0, Math.PI, M.canal, { uv: 4 });
+  B.ramp((x0 + x1) / 2, z1 - 2.5, (x1 - x0) / 2, 2.5, fl, 0, 0, M.canal, { uv: 4 });
+  B.ramp(x1 - 2.5, (z0 + z1) / 2, (z1 - z0) / 2 - 4.6, 2.5, fl, 0, Math.PI / 2, M.canal, { uv: 4 });
+  B.ramp(x0 + 1.6, (z0 + 5 + p0) / 2, (p0 - z0 - 5) / 2, 1.6, fl, fl + 3.2, -Math.PI / 2, M.canal, { profile: 'quarter', uv: 3 });
+  // the walls: high enough that nobody gets in from the street, with a gate in the north wall
+  const tags = { noCling: true };
+  B.aabb(x0 - 1, g0, fl, wall, z0 - 0.6, z0, M.concreteDark, { uv: 4, tags });
+  B.aabb(g1, x1 + 0.6, fl, wall, z0 - 0.6, z0, M.concreteDark, { uv: 4, tags });
+  B.aabb(g0, g1, 2.6, wall, z0 - 0.6, z0, M.concreteDark, { uv: 1 }); // over the gate
+  B.aabb(x0 - 1, x1 + 0.6, fl, wall, z1, z1 + 0.6, M.concreteDark, { uv: 4, tags });
+  B.aabb(x1, x1 + 0.6, fl, wall, z0, z1, M.concreteDark, { uv: 4, tags });
+  B.aabb(x0 - 1, x0, fl, wall, z0, p0, M.concreteDark, { uv: 4, tags });
+  B.aabb(x0 - 1, x0, fl, wall, p1, z1, M.concreteDark, { uv: 4, tags });
+  B.aabb(89.9, x0 - 1, 0.4, 1, p0, p1, M.concreteDark, { uv: 2 }); // the canal end wall over the pipe
+  B.aabb(x0 - 1, x0, 0.4, wall, p0, p1, M.concreteDark, { uv: 2 }); // and the reservoir wall over it
+  B.aabb(x0 - 1, x1 + 0.6, wall, wall + 0.25, z0 - 0.7, z0 + 0.1, M.trimRed, { uv: 1, collide: false });
+  // stains where the water stood
+  for (const [x, z, w, d] of [[(x0 + x1) / 2, z0 + 0.02, x1 - x0, 0], [(x0 + x1) / 2, z1 - 0.02, x1 - x0, 0]]) B.add(new THREE.PlaneGeometry(w, 0.5), stain, x, -0.6, z, d === 0 && z > -75 ? Math.PI : 0);
+  // the gate: a steel door that slides up once Kip is inside
+  const gate = new THREE.Mesh(new THREE.BoxGeometry(g1 - g0, 2.6, 0.12), new THREE.MeshLambertMaterial({ color: 0x6a7480 }));
+  gate.position.set((g0 + g1) / 2, 1.3, z0 - 0.3); ctx.scene.add(gate);
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.5, 0.05), toon(0x3a4250)); s.position.set(-1.7 + i * 0.68, 0, 0.08); gate.add(s); }
+  refs.gate = { m: gate, col: cw.add({ type: 'box', x: (g0 + g1) / 2, z: z0 - 0.3, y0: 0, y1: 2.6, hx: (g1 - g0) / 2, hz: 0.3, tags: {} }) };
+  // the grate over the outflow pipe (the ring itself is in js/world.js)
+  const grate = new THREE.Group(); grate.position.set(89.7, -1.5, -70); ctx.scene.add(grate);
+  for (let k = -4; k <= 4; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.2, 6), rust); b.position.z = k * 0.55; grate.add(b); }
+  for (const y of [-1.6, 0, 1.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 5.2), rust); b.position.y = y; grate.add(b); }
+  refs.grate = { m: grate, col: cw.add({ type: 'box', x: 89.7, z: -70, y0: fl, y1: 1, hx: 0.3, hz: (p1 - p0) / 2, tags: {} }) };
+  // a strip of lamps along the pipe's roof
+  for (let x = 91; x < x0; x += 2) B.add(new THREE.BoxGeometry(0.8, 0.08, 0.3), ctx.hdr(0xffe6a0, 2.0), x, 0.36, -70);
+  // the spine down the middle
+  const [sx0, sx1, sz] = RES.spine, sh = 1.6;
+  B.ramp((sx0 + sx1) / 2, sz - 1.3, (sx1 - sx0) / 2, 1.3, fl, fl + sh, 0, M.canal, { profile: 'quarter', uv: 3, coping: false });
+  B.ramp((sx0 + sx1) / 2, sz + 1.3, (sx1 - sx0) / 2, 1.3, fl, fl + sh, Math.PI, M.canal, { profile: 'quarter', uv: 3, coping: false });
+  B.rail([V3(sx0 + 0.2, fl + sh + 0.05, sz), V3(sx1 - 0.2, fl + sh + 0.05, sz)], { posts: false, r: 0.07, name: 'Spillway Spine', mat: M.pipe });
+  // the valve tower: a ladder up the west side, a deck and a railing round the top
+  const [tx, tz, tr, th] = RES.tower;
+  B.cyl(tx, fl, tz, tr, th - fl, M.concreteDark, { seg: 20 });
+  B.add(new THREE.CylinderGeometry(tr + 0.15, tr + 0.15, 0.2, 20), steel, tx, th + 0.1, tz);
+  B.cyl(tx, th, tz, tr + 0.15, 0.2, null);
+  B.rail(Array.from({ length: 20 }, (_, i) => V3(tx + Math.cos(i / 20 * Math.PI * 2) * (tr + 0.05), th + 1.0, tz + Math.sin(i / 20 * Math.PI * 2) * (tr + 0.05))), { loop: true, r: 0.05, name: 'Valve Railing', postStep: 1.6, postBase: th + 0.2 });
+  B.add(new THREE.TorusGeometry(0.55, 0.07, 6, 16), toon(0xc23b30), tx, th + 0.6, tz, 0, Math.PI / 2);
+  for (const o of [-0.22, 0.22]) B.add(new THREE.BoxGeometry(0.05, th - fl, 0.05), M.pipe, tx - tr - 0.08, (th + fl) / 2, tz + o);
+  for (let y = fl + 0.3; y < th; y += 0.35) B.add(new THREE.BoxGeometry(0.04, 0.04, 0.48), M.pipe, tx - tr - 0.08, y, tz);
+  pipes.push({ x: tx - tr - 0.12, z: tz, y0: fl, y1: th + 0.3, top: th + 0.2, nx: -1, nz: 0 });
+  // the old water main: one long pipe across the basin, on legs, from the north bank to the south bank
+  const mx = RES.main, my = -0.6;
+  B.rail([V3(mx, my, z0 + 1.2), V3(mx, my, z1 - 1.2)], { r: 0.28, name: 'Water Main', mat: rust, postStep: 6, postBase: fl });
+  // a ledge block and a little hip on the floor
+  B.box(116, fl, -69.5, 5, 0.6, 1.4, M.concrete, { uv: 2 });
+  cw.addRail([V3(113.6, fl + 0.62, -68.85), V3(118.4, fl + 0.62, -68.85)], { name: 'Ledge' });
+  cw.addRail([V3(113.6, fl + 0.62, -70.15), V3(118.4, fl + 0.62, -70.15)], { name: 'Ledge' });
+  B.ramp(112, -81, 2.0, 0.9, fl, fl + 0.7, Math.PI / 2, M.ply, { uv: 1 });
+  // the spillway: a long gentle slope from the basin floor up to the gate (the way out, and a way to drop in)
+  B.ramp((g0 + g1) / 2, z0 + 6, (g1 - g0) / 2 + 0.4, 6, fl, 0, Math.PI, M.concrete, { uv: 3 });
+  for (const sx of [g0 - 0.45, g1 + 0.45]) B.rail([V3(sx, -3.2, z0 + 11.6), V3(sx, 0.75, z0 + 0.3)], { r: 0.05, name: 'Spillway Rail', postStep: 2.5, mat: M.pipe });
+  // signs: the board's name inside, a warning outside on the quay
+  sign('SCRAP CITY WATER BOARD · RESERVOIR No. 2', '#1d3a4a', '#e8d8b0', 114, 1.6, z0 + 0.02, 10, 0.8, 0, false);
+  sign('DANGER · DEEP WATER · KEEP OUT', '#f4f1ea', '#c23b30', 116, 1.6, z0 - 0.62, 7, 0.7, Math.PI, false);
+  sign('NOT DEEP. NOT WATER.', '#1a1030', '#3ff2d6', (x0 + x1) / 2 + 4, -2.6, z1 - 0.02, 6, 0.6, Math.PI, true);
+  cw.reservoir = refs;
+  return refs;
+}
+
+class Reservoir {
+  constructor(game) {
+    this.g = game; this.s = { open: false, gate: false };
+    this.refs = game.world.reservoir || {};
+  }
+  get inside() { const p = this.g.player.pos; return p.x > RES.x0 && p.x < RES.x1 && p.z > RES.z0 && p.z < RES.z1 && p.y < 0.5; }
+  // a Heavy pound on the canal floor in front of the grate knocks it in
+  impact(pos, kind) {
+    if (this.s.open || kind !== 'meteor') return;
+    if (pos.x > 83 && pos.x < 90 && Math.abs(pos.z + 70) < 4 && pos.y < -2) this.open(true);
+  }
+  open(fx) {
+    this.s.open = true; const r = this.refs.grate; if (!r) return;
+    r.col.enabled = false;
+    if (fx) {
+      const g = this.g; r.m.userData.fall = 0;
+      g.fx?.burst?.(V3(89.5, -2, -70), [0x8a4a2a, 0xc8a070, 0x5a4a40], 40, 8); g.audio?.smash?.(); g.fx?.addShake?.(0.8); g.input?.rumble?.(0.8, 0.8, 400);
+      g.hud.toast('CLANG! The grate goes in. There\'s a tunnel behind it...', 'good'); g.save?.();
+    } else r.m.visible = false;
+    const hole = this.g.world.pipeHole; if (hole) hole.visible = false;
+  }
+  openGate(fx) {
+    this.s.gate = true; const r = this.refs.gate; if (!r) return;
+    r.col.enabled = false; r.m.position.y = 2.5; r.m.scale.y = 0.06;
+    if (fx) { this.g.hud.toast('The reservoir gate slides open onto the quay.'); this.g.audio?.tone?.(180, 120, 0.4, 'sawtooth', 0.04); }
+  }
+  update(dt) {
+    const r = this.refs.grate;
+    // the grate topples into the pipe
+    if (r?.m.userData.fall !== undefined && r.m.visible) {
+      const f = (r.m.userData.fall += dt);
+      r.m.rotation.z = -Math.min(Math.PI / 2, f * f * 6); r.m.position.x = 89.7 + Math.min(2, f * 4); r.m.position.y = -1.5 - Math.min(2.4, f * f * 8);
+      if (f > 1.2) r.m.visible = false;
+    }
+    if (!this.s.gate && this.inside) this.openGate(true);
+  }
+  serialize() { return { ...this.s }; }
+  load(s) {
+    this.s = { open: !!s?.open, gate: !!s?.gate };
+    const r = this.refs;
+    if (r.grate) { r.grate.col.enabled = !this.s.open; r.grate.m.visible = !this.s.open; delete r.grate.m.userData.fall; r.grate.m.rotation.z = 0; r.grate.m.position.set(89.7, -1.5, -70); }
+    if (this.g.world.pipeHole) this.g.world.pipeHole.visible = !this.s.open;
+    if (r.gate) { if (this.s.gate) this.openGate(false); else { r.gate.col.enabled = true; r.gate.m.position.y = 1.3; r.gate.m.scale.y = 1; } }
+  }
+}
+return { RES, buildReservoir, Reservoir };
+})();
+
 // ---- js/world.js
 const __m_world = (function () {
 "use strict";
@@ -3333,6 +3479,7 @@ const { buildStreets } = __m_streets;
 const { buildSpots } = __m_spots;
 const { buildAreas } = __m_areas;
 const { buildPlaza } = __m_plaza;
+const { buildReservoir } = __m_reservoir;
 const { dressWall, signBody, trimMat } = __m_detail;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -3404,11 +3551,12 @@ function buildWorld(scene, cw, opts = {}) {
   };
   street(-150, 82, -62, 150); street(102, 150, -62, 150);
   street(82, 102, -62, 70); street(82, 102, 94, 150);
-  street(-150, 150, -150, -78);
-  street(-150, -90, -78, -62); street(90, 150, -78, -62);
+  street(-150, 150, -150, -90); street(-150, 94, -90, -78); street(125.6, 150, -90, -78); street(94, 125.6, -90, -88.6); // (carved round the Old Reservoir: js/reservoir.js)
+  street(-150, -90, -78, -62); street(90, 94, -78, -62); street(125.6, 150, -78, -62);
   // ---- district grounds: each part of town has its own surface (visual only; the ground is still flat)
   const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel')), scrap: wmat(TX.get('scrapdirt')) };
-  ground(-126, 126, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
+  ground(-126, 94, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
+  ground(94, 126, -90, -88.6, G.cobble, 0.012, 5);           // (the strip past the reservoir wall)
   ground(-58, 58, -36, -26.02, G.pavers, 0.007, 4);          // shop-row sidewalk
   ground(30.02, 48, -26, 30, G.pavers, 0.007, 4);            // the walk round the skatepark
   ground(19, 47.6, -15, 16, G.skate, 0.016, 6);              // skatepark slab
@@ -3697,9 +3845,9 @@ function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(-3.7, 0.95, -78), V3(-3.7, 0.95, -62)], { name: 'Bridge Rail', postBase: 0 });
   B.rail([V3(3.7, 0.95, -78), V3(3.7, 0.95, -62)], { name: 'Bridge Rail', postBase: 0 });
   // end walls & outflow pipes
-  B.aabb(90, 94, -4, 1, -80, -60, M.concreteDark); B.aabb(-94, -90, -4, 1, -80, -60, M.concreteDark);
+  B.aabb(90, 94, -4, 1, -80, -72.6, M.concreteDark); B.aabb(90, 94, -4, 1, -67.4, -60, M.concreteDark); // the outflow pipe opens through it (js/reservoir.js) B.aabb(-94, -90, -4, 1, -80, -60, M.concreteDark);
   const pipeRing = new THREE.Mesh(new THREE.TorusGeometry(3, 0.5, 10, 24), M.concreteDark); pipeRing.position.set(89.9, -1.5, -70); pipeRing.rotation.y = Math.PI / 2; scene.add(pipeRing);
-  const pipeHole = new THREE.Mesh(new THREE.CircleGeometry(3, 24), M.dark); pipeHole.position.set(89.85, -1.5, -70); pipeHole.rotation.y = -Math.PI / 2; scene.add(pipeHole);
+  const pipeHole = new THREE.Mesh(new THREE.CircleGeometry(3, 24), M.dark); pipeHole.position.set(89.85, -1.5, -70); pipeHole.rotation.y = -Math.PI / 2; scene.add(pipeHole); cw.pipeHole = pipeHole;
   // canal-floor features: a long drain-pipe rail and kickers
   B.rail([V3(-80, -3.4, -70), V3(-12, -3.4, -70)], { r: 0.12, mat: M.pipeRust, name: 'Drain Pipe', postStep: 6 });
   B.rail([V3(12, -3.4, -70), V3(60, -3.1, -70), V3(80, -2.2, -70)], { r: 0.12, mat: M.pipeRust, name: 'Drain Pipe', postStep: 6 });
@@ -3989,9 +4137,14 @@ function buildWorld(scene, cw, opts = {}) {
   // the Rail Yard, the Starlite Drive-In and the Rooftop Run (js/areas.js)
   // the plaza's furniture: market stalls, planters, a manual pad, picnic tables (js/plaza.js)
   buildPlaza({ B, M, cw, hdr, sign });
+  // the Old Reservoir behind the canal's outflow pipe (js/reservoir.js)
+  // (its own merged meshes, so it's culled when it's off screen)
+  const RB = new Builder(scene, cw); RB.railMat = M.pipe;
+  buildReservoir({ B: RB, M, scene, cw, hdr, sign, ground });
+  const resMeshes = RB.finish(!opts.low);
   const areaMeshes = buildAreas({ B, M, scene, cw, hdr, sign, ground, shadows: !opts.low });
 
-  const meshes = B.finish(!opts.low).concat(areaMeshes);
+  const meshes = B.finish(!opts.low).concat(areaMeshes, resMeshes);
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
 }
 return { buildWorld };
@@ -8449,6 +8602,7 @@ class Entities {
     const heavy = kind === 'meteor';
     this.g.boss?.impact(pos, kind, radius);
     this.g.spots?.impact(pos, kind);
+    this.g.reservoir?.impact(pos, kind);
     // crates
     for (const c of this.crates) if (c.alive && c.p.distanceTo(pos) < radius + 0.8) this.breakCrate(c);
     // weak slab
@@ -10245,6 +10399,9 @@ const GAPS = [
   { id: 'feature', name: 'Feature Presentation', pts: 800, area: 'the Starlite Drive-In', from: box(-100, -72, 12.6, 14, 123.3, 124.7), to: box(-106, -62, -0.3, 1, 98, 123.3) },
   { id: 'rowhop', name: 'Row Hopper', pts: 250, area: 'the Starlite Drive-In', pair: [(t, l) => { const row = (p) => p.x > -98 && p.x < -74 && p.y > 0.2 && p.y < 0.9 ? [105.5, 112, 118.5].findIndex((z) => Math.abs(p.z - z) < 1.2) : -1; const a = row(t), b = row(l); return a >= 0 && b >= 0 && Math.abs(a - b) >= 1; }] },
   { id: 'whhop', name: 'Warehouse Hop', pts: 450, area: 'the warehouse roofs', pair: [(t, l) => { const roof = (p) => p.z < -89.4 && p.z > -112.6 && p.y > 9.5 ? [[-110.3, -75.7, 10.4], [-72.3, -37.7, 14.4], [-34.3, 0.3, 18.4], [3.7, 38.3, 10.4], [41.7, 76.3, 14.4], [79.7, 114.3, 18.4]].findIndex(([a, b, y]) => p.x >= a && p.x <= b && Math.abs(p.y - y) < 1.4) : -1; const a = roof(t), b = roof(l); return a >= 0 && b >= 0 && Math.abs(a - b) === 1; }] },
+  { id: 'resspine', name: 'Spillway Spine', pts: 500, area: 'the Old Reservoir', pair: either(box(108, 116, -4.3, -2.2, -79, -75.0), box(108, 116, -4.3, -2.2, -75.0, -71)) },
+  { id: 'valvedrop', name: 'Valve Drop', pts: 450, area: 'the Old Reservoir', from: box(115.5, 120.5, 2.9, 4.5, -80.5, -75.5), to: box(95, 125, -4.3, -1, -88, -62) },
+  { id: 'mainhop', name: 'Water Main Hop', pts: 400, area: 'the Old Reservoir', rails: ['Water Main', 'Spillway Spine'] },
   { id: 'whplunge', name: 'Rooftop Plunge', pts: 700, area: 'the warehouse roofs', from: box(-34.3, 0.3, 18, 20, -112.3, -89.7), to: box(3.7, 38.3, 10, 11.6, -112.3, -89.7) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
@@ -12259,6 +12416,7 @@ const PEOPLE = [
       [(g) => g.boss.s.beaten, 'Lights are back. Maybe the pumps are next. Maybe next spring. I\'ll be right here.'],
       [(g) => g.missions.s.giltMet, 'A gold car came down the canal road last night. Slow. Like it was measuring things. I pretended to be a rock.'],
       [(g) => g.player.unlocked.crystal && !g.spots?.s.found.perch, 'There\'s a sign on a pole past the courts. THE PERCH, it says. Pigeons only. You\'d have to float there, like a feather. Or a leaf. I\'ve watched a lot of leaves.'],
+      [(g) => !g.reservoir?.s.open, 'Hear that? The big pipe at the far east end of the canal. It hums when the wind blows. There\'s a grate on it, rusted through. Something heavy landing in front of it would knock it right in. I\'m not heavy. I\'m patient.'],
     ] },
   { id: 'glint', name: 'Glint', model: glintModel, at: [21, 47], face: -Math.PI / 2, area: 'junkyard', tapes: ['t5'], gaps: [], bolts: true,
     hi: ['Glint', 'Ooh. OOH. Your ball is shiny. Not for sale? Pity. I\'m Glint. I collect bolts. Everyone in Scrap City collects bolts, but I collect them FIRST.'],
@@ -13883,7 +14041,7 @@ return { Ambient };
 // ---- js/lore.js
 const __m_lore = (function () {
 "use strict";
-// CITY STORIES: Scrap City tells its own history. Fourteen things around town can be read: plaques, posters,
+// CITY STORIES: Scrap City tells its own history. Fifteen things around town can be read: plaques, posters,
 // murals, a memorial, a newspaper page, Cal's rules on the coop and Kip's own list behind the billboard.
 // Walk or roll up to one and press the grab button to read it; an unread one has a little gold spark over
 // it. The first read of each pays 5 bolts, and the pause menu's Records count them.
@@ -13949,6 +14107,10 @@ const STORIES = [
     lines: ['The Starlite showed two films a night for thirty years. Kids skated the rows between the cars while their parents watched the screen.',
       'The last film it ever showed was about a giant skateboarder. The projector melted halfway through the big finish.',
       'Somebody has written across the bottom: "screen\'s still up. climb round the back for the best view in town."'] },
+  { id: 'reservoir', title: 'Reservoir No. 2', kind: 'plaque', post: true, base: -4, at: [98.5, -3.0, -76], yaw: Math.PI / 2,
+    lines: ['SCRAP CITY WATER BOARD. RESERVOIR No. 2. Held the water for the Ironworks boilers: four million gallons, all of it hot by noon.',
+      'When the Ironworks shut, nobody needed the water. The board drained it, welded the grate shut and forgot it was here.',
+      'Somebody didn\'t forget. There are wheel marks on the banks, and they\'re fresh.'] },
   { id: 'kip', title: "Kip's List", kind: 'paper', at: [13.6, 9.7, -44.43], yaw: Math.PI, head: "KIP'S LIST", sub: 'DO NOT TOUCH',
     lines: ['A page of a school notebook, taped behind the billboard where the rain can\'t get it. Kip\'s handwriting.',
       '1. Find a board that doesn\'t fall apart. 2. Skate every spot in Scrap City. 3. Win the Concrete Crown.',
@@ -14078,7 +14240,7 @@ class Lore {
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._p = new THREE.Vector3();
   }
   // where a reader stands: 1.2 m in front of the face, on the ground below it
-  stand(s) { const [x, y, z] = s.at; const base = s.id === 'cal' ? 9.35 : s.id === 'kip' ? 8.35 : 0; return V3(x + Math.sin(s.yaw) * 1.2, base, z + Math.cos(s.yaw) * 1.2); }
+  stand(s) { const [x, y, z] = s.at; const base = s.base ?? (s.id === 'cal' ? 9.35 : s.id === 'kip' ? 8.35 : 0); return V3(x + Math.sin(s.yaw) * 1.2, base, z + Math.cos(s.yaw) * 1.2); }
   get found() { return STORIES.filter((s) => this.s.read[s.id]).length; }
   get total() { return STORIES.length; }
 
@@ -14881,6 +15043,7 @@ const { makeSky, TimeOfDay } = __m_sky;
 const { Opening } = __m_opening;
 const { FirstDay } = __m_firstday;
 const { Townsfolk } = __m_townsfolk;
+const { Reservoir } = __m_reservoir;
 const { Cine } = __m_cine;
 const { Voice } = __m_voice;
 const { Gilt } = __m_gilt;
@@ -14955,6 +15118,7 @@ class Game {
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
     this.townsfolk = new Townsfolk(this);
+    this.reservoir = new Reservoir(this);
     this.lore = new Lore(this);
     this.spots = new Spots(this);
     this.letters = new Letters(this);
@@ -15211,7 +15375,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), deliveries: this.deliveries.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), deliveries: this.deliveries.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -15223,7 +15387,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -15499,6 +15663,7 @@ class Game {
     this.cine.update(dt);
     this.ambient.update(dt);
     this.townsfolk.update(dt);
+    this.reservoir.update(dt);
     this.lore.update(dt);
     this.spots.update(dt);
     this.letters.update(dt);

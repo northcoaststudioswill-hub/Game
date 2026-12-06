@@ -251,6 +251,7 @@ export class Entities {
     const heavy = kind === 'meteor';
     this.g.boss?.impact(pos, kind, radius);
     this.g.spots?.impact(pos, kind);
+    this.g.reservoir?.impact(pos, kind);
     // crates
     for (const c of this.crates) if (c.alive && c.p.distanceTo(pos) < radius + 0.8) this.breakCrate(c);
     // weak slab

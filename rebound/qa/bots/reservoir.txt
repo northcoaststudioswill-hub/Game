@@ -1,0 +1,54 @@
+// The Old Reservoir (js/reservoir.js), played with the pad. The canal's outflow pipe is shut by a grate: a
+// board rolling at it stops. A Heavy pound on the canal floor in front of it knocks the grate in. Then a board
+// rides off the canal floor, through the pipe and down into the basin, which is a hidden spot; the gate onto
+// the quay opens from the inside. In the basin: the banks roll up toward the walls, the spine and the water main
+// grind, the ladder climbs the valve tower, and the drop off it is a gap. Up the spillway and out of the gate, onto the quay, and
+// a drop back into the canal closes the loop. The walls keep people out from the street. It all saves.
+return (()=>{
+const g=game,P=g.player,R=g.reservoir,S=g.spots,G=g.gaps,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+const fwd={ly:-1};
+g.opening.cine=false; g.opening.line=false; g.missions.s.intro=1; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog();
+Object.assign(P.unlocked,{rubber:true,heavy:true,sticky:true,crystal:true});
+R.load({}); S.load({}); G.found={};
+// 1. the grate holds
+T.place(80,-3.9,-70,Math.PI/2,'board',[8,0,0]); for(let i=0;i<120;i++) T.frame(fwd);
+ok(!R.s.open && P.pos.x<89.7 && P.pos.x>85, `the grate stops a board at the pipe (x ${P.pos.x.toFixed(1)})`);
+// 2. a Heavy pound in front of it knocks it in
+T.place(86.5,2,-70,0,'heavy'); fr(8); T.set('B',true); fr(2); T.set('B',false); fr(90);
+ok(R.s.open && !g.world.reservoir.grate.col.enabled && !g.world.pipeHole.visible, 'a Heavy pound on the canal floor knocks the grate in');
+// 3. ride through the pipe into the basin
+T.place(80,-3.9,-70,Math.PI/2,'board',[8,0,0]); for(let i=0;i<150;i++) T.frame(fwd);
+ok(P.pos.x>96 && P.pos.y<-3.4, `a board rides through the pipe into the basin (x ${P.pos.x.toFixed(1)}, y ${P.pos.y.toFixed(2)})`);
+fr(20); ok(S.s.found.reservoir && R.s.gate && !g.world.reservoir.gate.col.enabled, 'the basin is a hidden spot, and the gate onto the quay opens from the inside');
+// 4. the banks roll up to the walls
+T.place(120,-3.9,-80,Math.PI,'board',[0,0,-9]); let top=-9; for(let i=0;i<90;i++){ T.frame(); top=Math.max(top,P.pos.y); }
+ok(top>-3, `the north bank rolls up toward the wall (top ${top.toFixed(2)})`);
+// 5. grinds
+const grind=(x,y,z,yaw,v)=>{ T.place(x,y,z,yaw,'board',[Math.sin(yaw)*v,0.5,Math.cos(yaw)*v]); let name=null; T.set('B',true); for(let i=0;i<40;i++){ fr(); if(P.state==='grind') name=P.rail?.name||name; } T.set('B',false); fr(30); return name; };
+const gs=[grind(109,-1.9,-75,Math.PI/2,6), grind(101,0.2,-82,0,6), grind(113.5,-2.8,-68.85,Math.PI/2,5)];
+ok(gs.join()==='Spillway Spine,Water Main,Ledge', `the spine, the water main and the floor ledge grind (${gs.join(', ')})`);
+// 6. the valve tower: climb the ladder, drop off the deck
+T.place(115.8,-3.9,-78,Math.PI/2,'foot'); fr(10); let lad=false; for(let i=0;i<60;i++){ T.frame({ly:-0.6}); if(P.state==='pipe') lad=true; } for(let i=0;i<300 && P.state==='pipe';i++) T.frame({ly:-1}); fr(30);
+ok(lad && P.pos.y>2.9, `the ladder climbs the valve tower to its deck (y ${P.pos.y.toFixed(2)})`);
+T.place(118,3.3,-78,-Math.PI/2,'board',[-4,0,0]); P.state='ground'; fr(2); T.set('A',true); fr(2); T.set('A',false); for(let i=0;i<200 && !(P.state!=='air'&&P.pos.y<-3);i++) fr();
+ok(G.found.valvedrop, `riding off the deck into the basin is the Valve Drop (landed y ${P.pos.y.toFixed(2)})`);
+// 7. the spine transfer
+T.place(112,-3.9,-80,0,'board',[0,0,9]); let sp=false; for(let i=0;i<120;i++){ T.frame(fwd); if(G.found.resspine){ sp=true; break; } }
+ok(sp, 'airing over the spine is the Spillway Spine');
+// 8. out of the gate onto the quay, then back into the canal: the loop
+T.place(106,-3.9,-74,Math.PI,'board',[0,0,-8]); for(let i=0;i<200;i++) T.frame(fwd);
+const quay=P.pos.clone();
+ok(quay.z<-88.5 && quay.y>-0.3 && quay.y<0.5, `riding up the spillway and out of the gate reaches the quay (${quay.x.toFixed(1)}, ${quay.y.toFixed(2)}, ${quay.z.toFixed(1)})`);
+T.place(85,0.05,-84,0,'board',[0,0,6]); let low=9; for(let i=0;i<100;i++){ T.frame(fwd); if(P.pos.z>-78) low=Math.min(low,P.pos.y); }
+ok(low<-3.9, `and a drop off the quay lands back in the canal: one loop (low ${low.toFixed(2)})`);
+// 9. the walls keep the street out
+T.place(110,0.05,-58,Math.PI,'foot'); for(let i=0;i<90;i++) T.frame(fwd);
+ok(P.pos.z>-61.5, `from the street the south wall stops Kip (z ${P.pos.z.toFixed(1)})`);
+// 10. save and reload
+const sv=JSON.parse(JSON.stringify(R.serialize())); R.load({}); const shut=g.world.reservoir.grate.col.enabled && g.world.reservoir.gate.col.enabled;
+R.load(sv); ok(shut && !g.world.reservoir.grate.col.enabled && !g.world.reservoir.gate.col.enabled && !g.world.reservoir.grate.m.visible, 'the open grate and gate survive a save and reload');
+ok(g.lore.list.some(s=>s.id==='reservoir') && g.locals.list.find(n=>n.id==='local_puddle').q.chat.some(c=>/grate/.test(c[1])), 'a City Story inside, and Puddle hints at the grate');
+return out.join('\n');
+})()

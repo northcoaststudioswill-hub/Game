@@ -169,7 +169,7 @@ The objective tracker always points at something, and the pause menu lists the r
 | Concrete Crown | 1 contest | ~4 min | bolts, crown on Kip |
 | Gaps / tapes / loose bolts | 23 / 9 / 130 | exploring | bolts, hoodie colours |
 | City Goals | 19 | anywhere | bolts, gold hoodie |
-| Locals / City Stories | 6 / 14 | exploring | bolts, story, tips |
+| Locals / City Stories | 6 / 15 | exploring | bolts, story, tips |
 | The Playground | build mode | open | your own skate spot |
 
 ### Progression loop (hours) · partly built
@@ -245,7 +245,7 @@ hardware.
 |---|---|---|---|
 | Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, wallplants, caveman, post spins, skitching, focus, big jump, drainpipes, 5 forms | tuning on a real pad and phone; nobody has felt it on hardware |
 | Story | ~45% | voiced opening cutscene, Acts 1–2 (7 missions, 2 bosses), the Crown, Gilt's first two scenes, act cards, locals' gossip | Act 3, Ironworks, final boss, ending, credits, the voice recordings |
-| Side content | ~85% | 6 rivals, 6 runs, 9 deliveries, 36 gaps, 9 tapes, 22 goals, 6 locals, 14 stories, 9 hidden spots, 4 C-O-M-B-O letter sets, Rail Yard, Drive-In and Rooftop Run, the First Day, plaza furniture, 35 townsfolk, the Crown, the Playground | Ironworks side content, a few post-game additions |
+| Side content | ~85% | 6 rivals, 6 runs, 9 deliveries, 39 gaps, 9 tapes, 22 goals, 6 locals, 15 stories, 10 hidden spots, the Old Reservoir, 4 C-O-M-B-O letter sets, Rail Yard, Drive-In and Rooftop Run, the First Day, plaza furniture, 35 townsfolk, the Crown, the Playground | Ironworks side content, a few post-game additions |
 | Progression and economy | ~50% | forms gate the map, bolts buy pieces, medals pay once | the shop, rep, fast travel |
 | World | ~75% | about a dozen areas (plaza, canal, skatepark, tower, Galleria, junkyard, Playground, Deep End, Big Half, docks, Lightworks, Grimlamp's lot) and dressed streets, day and night | the Ironworks district |
 | Art and audio | ~60% | consistent toon look, detailed cars and buildings, bloom, synthesized music and SFX | composed music, more animation, real-device performance |

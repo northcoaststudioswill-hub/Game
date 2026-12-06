@@ -11,6 +11,7 @@ import { buildStreets } from './streets.js';
 import { buildSpots } from './spots.js';
 import { buildAreas } from './areas.js';
 import { buildPlaza } from './plaza.js';
+import { buildReservoir } from './reservoir.js';
 import { dressWall, signBody, trimMat } from './detail.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -82,11 +83,12 @@ export function buildWorld(scene, cw, opts = {}) {
   };
   street(-150, 82, -62, 150); street(102, 150, -62, 150);
   street(82, 102, -62, 70); street(82, 102, 94, 150);
-  street(-150, 150, -150, -78);
-  street(-150, -90, -78, -62); street(90, 150, -78, -62);
+  street(-150, 150, -150, -90); street(-150, 94, -90, -78); street(125.6, 150, -90, -78); street(94, 125.6, -90, -88.6); // (carved round the Old Reservoir: js/reservoir.js)
+  street(-150, -90, -78, -62); street(90, 94, -78, -62); street(125.6, 150, -78, -62);
   // ---- district grounds: each part of town has its own surface (visual only; the ground is still flat)
   const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel')), scrap: wmat(TX.get('scrapdirt')) };
-  ground(-126, 126, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
+  ground(-126, 94, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
+  ground(94, 126, -90, -88.6, G.cobble, 0.012, 5);           // (the strip past the reservoir wall)
   ground(-58, 58, -36, -26.02, G.pavers, 0.007, 4);          // shop-row sidewalk
   ground(30.02, 48, -26, 30, G.pavers, 0.007, 4);            // the walk round the skatepark
   ground(19, 47.6, -15, 16, G.skate, 0.016, 6);              // skatepark slab
@@ -375,9 +377,9 @@ export function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(-3.7, 0.95, -78), V3(-3.7, 0.95, -62)], { name: 'Bridge Rail', postBase: 0 });
   B.rail([V3(3.7, 0.95, -78), V3(3.7, 0.95, -62)], { name: 'Bridge Rail', postBase: 0 });
   // end walls & outflow pipes
-  B.aabb(90, 94, -4, 1, -80, -60, M.concreteDark); B.aabb(-94, -90, -4, 1, -80, -60, M.concreteDark);
+  B.aabb(90, 94, -4, 1, -80, -72.6, M.concreteDark); B.aabb(90, 94, -4, 1, -67.4, -60, M.concreteDark); // the outflow pipe opens through it (js/reservoir.js) B.aabb(-94, -90, -4, 1, -80, -60, M.concreteDark);
   const pipeRing = new THREE.Mesh(new THREE.TorusGeometry(3, 0.5, 10, 24), M.concreteDark); pipeRing.position.set(89.9, -1.5, -70); pipeRing.rotation.y = Math.PI / 2; scene.add(pipeRing);
-  const pipeHole = new THREE.Mesh(new THREE.CircleGeometry(3, 24), M.dark); pipeHole.position.set(89.85, -1.5, -70); pipeHole.rotation.y = -Math.PI / 2; scene.add(pipeHole);
+  const pipeHole = new THREE.Mesh(new THREE.CircleGeometry(3, 24), M.dark); pipeHole.position.set(89.85, -1.5, -70); pipeHole.rotation.y = -Math.PI / 2; scene.add(pipeHole); cw.pipeHole = pipeHole;
   // canal-floor features: a long drain-pipe rail and kickers
   B.rail([V3(-80, -3.4, -70), V3(-12, -3.4, -70)], { r: 0.12, mat: M.pipeRust, name: 'Drain Pipe', postStep: 6 });
   B.rail([V3(12, -3.4, -70), V3(60, -3.1, -70), V3(80, -2.2, -70)], { r: 0.12, mat: M.pipeRust, name: 'Drain Pipe', postStep: 6 });
@@ -667,8 +669,13 @@ export function buildWorld(scene, cw, opts = {}) {
   // the Rail Yard, the Starlite Drive-In and the Rooftop Run (js/areas.js)
   // the plaza's furniture: market stalls, planters, a manual pad, picnic tables (js/plaza.js)
   buildPlaza({ B, M, cw, hdr, sign });
+  // the Old Reservoir behind the canal's outflow pipe (js/reservoir.js)
+  // (its own merged meshes, so it's culled when it's off screen)
+  const RB = new Builder(scene, cw); RB.railMat = M.pipe;
+  buildReservoir({ B: RB, M, scene, cw, hdr, sign, ground });
+  const resMeshes = RB.finish(!opts.low);
   const areaMeshes = buildAreas({ B, M, scene, cw, hdr, sign, ground, shadows: !opts.low });
 
-  const meshes = B.finish(!opts.low).concat(areaMeshes);
+  const meshes = B.finish(!opts.low).concat(areaMeshes, resMeshes);
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
 }

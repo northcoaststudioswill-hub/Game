@@ -61,19 +61,40 @@ rich, expansive open environment", but some found it rushed.
 | Dense levels, everything a line | The plaza was mostly bare paving | `js/plaza.js`: stalls, planters, a granite ledge, a manual pad, picnic tables, benches, a food cart and a phone booth, all skateable |
 | Levels full of people who react to you | Six locals and the rivals; empty streets | `js/townsfolk.js`: 35 people who watch Kip, get out of his way and cheer big combos |
 
+## Third pass: one big change per district, and loops
+
+Two more points, from searching for how the levels were built. (The full articles were blocked from here, so
+these are from the search excerpts.)
+
+- **"Each level will also have one major element that will open up a big new area"** (GameSpot's first look at
+  Underground 2). We had small secrets, but no district had one big thing that changes it.
+- **"Level design in THPS is all about flow. So, you make a tight gameplay loop, and then another tight
+  gameplay loop"** (Activision's blog, a design director on a later game in the series). *(my read)* A loop
+  is a line that brings you back to where you started without stopping, so you can keep a combo or a
+  session going.
+
+| District | Its big change | Its loop |
+|---|---|---|
+| The canal | **Built:** the Old Reservoir (`js/reservoir.js`). A Heavy pound knocks in the grate on the outflow pipe and a walled basin opens behind it | Canal → pipe → reservoir → spillway → quay → back into the canal |
+| The plaza | Not yet: ring the Golden Doorbell to lift a shutter? | Not yet |
+| The docks | Not yet: knock the crane hook into the canal gate? | Not yet |
+
 ## Ideas for later (not built yet)
 
 - **COMBO letters** (built: `js/letters.js`, four sets on a 12-second clock rather than one combo). Five
   floating letters along one line teach the way through an area, the way the old games taught each level.
 - **Photo goals.** Pinch already has a camera; "land a trick over this gap while I shoot" gives a reason to
   learn one spot well.
-- **More level-changing secrets.** Knock the Lux crane hook into the canal gate to open a new line; ring
-  the Golden Doorbell to lift a shutter.
+- **More level-changing secrets** (the canal has one now; see the table above). Knock the Lux crane hook
+  into the canal gate to open a new line; ring the Golden Doorbell to lift a shutter.
 - **Tags.** Kip sprays a mark on the spots he has skated; the city fills up with his tags as you play.
 - **More people at the hidden spots.** A DIY crew under the overpass who ask for help pouring a new ramp,
   so the spot grows.
 
 ## Sources
+
+- [GameSpot: Tony Hawk's Underground 2 first look](https://www.gamespot.com/articles/tony-hawks-underground-2-first-look/1100-6102997/)
+- [Activision blog: Tony Hawk's Pro Skater 5 Create-A-Park hands-on](https://blog.activision.com/uk/en/more-games/archives/tony-hawks-pro-skater-5-create-a-park-hands-on)
 
 - [GameSpot: Tony Hawk's Underground review](https://www.gamespot.com/reviews/tony-hawks-underground-review/1900-6077497/)
 - [GameSpot: Tony Hawk's Underground preview](https://gamespot.com/articles/tony-hawks-underground-preview/1100-6075590/)

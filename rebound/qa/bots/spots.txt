@@ -12,7 +12,7 @@ g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
 Object.assign(P.unlocked,{rubber:true,heavy:true,sticky:true,crystal:true});
 S.load({}); g.gaps.found={}; g.goals.done={};
 const fwd={ly:-1};
-ok(S.list.length===9 && g.world.pipes.some(p=>p.x<-33) && g.world.pipes.some(p=>p.x>123) && g.world.anchors.some(a=>a.x>123), `nine spots, the Lockup drainpipe, the billboard ladder and goo hook are built`);
+ok(S.list.length===10 && g.world.pipes.some(p=>p.x<-33) && g.world.pipes.some(p=>p.x>123) && g.world.anchors.some(a=>a.x>123), `ten spots, the Lockup drainpipe, the billboard ladder and goo hook are built`);
 // 1. the on-ramp
 T.place(54,0.05,104,Math.PI,'board',[0,0,-9]); const top=Math.max(...T.run(3,fwd).map(l=>+l.split(' ')[2]));
 ok(top>4.9 && P.pos.y>4.8, `a board rides up the on-ramp to the deck (top ${top.toFixed(2)}, now ${P.pos.y.toFixed(2)} at z ${P.pos.z.toFixed(1)})`);
