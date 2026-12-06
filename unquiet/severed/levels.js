@@ -45,7 +45,7 @@ function mats(c) {
 
 // Each builder fills room: pillars [{x,z,r}], boxes [{x,z,w,d}], pools [{x,z,r}], bells, vents, ears, and adds meshes to room.g.
 export function buildRoom(c, spec) {
-  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [] }, m = mats(c), H = HALF;
+  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [], turrets: [] }, m = mats(c), H = HALF;
   const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(new THREE.BoxGeometry(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
   const pillar = (x, z, r = .46, h = 2.6, mat = m.porc) => { c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r, h, 24), 13), mat, x, h / 2, z, g); for (const [y, hh] of [[.12, .24], [h, .16]]) c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, hh, r * 2.3), 9), m.stone, x, y, z, g); room.pillars.push({ x, z, r }); };
   const crate = (x, z, s = .7) => { const o = box(x, z, s, s, s, m.wood, true, s / 2, 10); o.rotation.y = (x * 7 + z * 3) % .4; };
@@ -331,6 +331,14 @@ export function buildRoom(c, spec) {
     solidAt(x, z, .32);
   };
   const cypress = (x, z, h) => { c.mesh(c.attrs(new THREE.ConeGeometry(.55, h, 10), 13), m.porc, x, h / 2 + .2, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.12, .14, .4, 8), 10), m.timber, x, .2, z, g); solidAt(x, z, .5); };
+  // a great bell on a timber frame, rung by a Cantor from across the floor
+  const bossBell = (x, z, s) => {
+    for (const k of [-1, 1]) box(x + k * 1.05 * s, z, .26 * s, .26 * s, 3.4 * s, m.timber, true, 1.7 * s, 10);
+    c.mesh(c.attrs(new THREE.BoxGeometry(2.5 * s, .26 * s, .3 * s), 10), m.timber, x, 3.45 * s, z, g);
+    for (const k of [-1, 1]) { const br = c.mesh(c.attrs(new THREE.BoxGeometry(.16, 1.4, .16), 10), m.timber, x + k * .8 * s, 2.95 * s, z, g); br.rotation.z = k * .7; }
+    const piv = new THREE.Group(); piv.position.set(x, 3.3 * s, z); g.add(piv); const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 24), 11), m.bronze); b.scale.setScalar(s * 1.2); piv.add(b);
+    room.pillars.push({ x, z, r: .7 }); room.bossBells.push({ x, z, piv, sw: 0 });
+  };
   switch (spec.lay) {
 
     case 'street': { // a street chamber on the way through a district: one of five shapes, built from that district's own pieces
@@ -577,6 +585,52 @@ export function buildRoom(c, spec) {
       runner(0, 6.4, 2.4, 9, m.indigo);
       break;
     }
+    case 'belfry': { // Vell's belfry: the top of the Bellyard, a timber deck under four great bells, ropes everywhere, scaffolds round the walls
+      const planks = []; for (let i = 0; i < 22; i++) { const x = -H + .55 + i * 1.1; planks.push([new THREE.BoxGeometry(1.04, .04, 2 * H - .6), M4(x, .02, 0)]); }
+      batch(planks, m.timber, 10);
+      for (const z of [-6, 0, 6]) { const q = box(0, z, 2 * H - 1, .14, .02, m.iron, false, .045, 11); q.renderOrder = -1; } // iron straps across the deck
+      const ringQ = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.9, 64), c.basic(0x9a7440, .85)); ringQ.rotation.x = -Math.PI / 2; ringQ.position.set(0, .05, -1); ringQ.renderOrder = -1; g.add(ringQ);
+      const disc = c.mesh(new THREE.CircleGeometry(2.6, 48), c.basic(0x241a12, .55), 0, .045, -1, g); disc.rotation.x = -Math.PI / 2; disc.renderOrder = -1; // the old clapper well, boarded over
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, q = box(Math.sin(a) * 1.3, -1 + Math.cos(a) * 1.3, .08, 2.6, .02, m.timber, false, .06, 10); q.rotation.y = a; }
+      bossBell(-8.4, -7.6, 1.1); bossBell(8.4, -7.6, 1.1); bossBell(-8.4, 6.2, 1.1); bossBell(8.4, 6.2, 1.1);
+      // a bell-rope from each great bell, slack across the deck to a cleat
+      for (const B of room.bossBells) { const ex = B.x * .55, ez = B.z * .6 - .6, pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new THREE.Vector3(B.x + (ex - B.x) * u, 3.4 * (1 - u) * (1 - u) + .05 + Math.sin(u * Math.PI) * .2, B.z + (ez - B.z) * u)); }
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x8a6a40 }))); c.mesh(c.attrs(new THREE.BoxGeometry(.3, .12, .12), 11), m.iron, ex, .08, ez, g); }
+      // scaffolds against the east and west walls: posts, rails, a walkway nobody walks
+      for (const sx of [-1, 1]) { const x = sx * (H - .7);
+        for (const z of [-3.4, -.6, 2.2]) { box(x, z, .2, .2, 3, m.timber, true, 1.5, 10); }
+        box(x, -.6, .9, 6.2, .1, m.timber, false, 2.6, 10); box(x - sx * .4, -.6, .06, 6.2, .06, m.timber, false, 3.1, 10);
+        for (const z of [-3.4, -.6, 2.2]) { const br = box(x, z + .7, .08, 1.5, .08, m.timber, false, 1.9, 10); br.rotation.x = .75; } }
+      // small bells hung along the north wall between the doors, and on the scaffold rail
+      for (let i = -3; i <= 3; i++) { if (Math.abs(i) > 0 && Math.abs(i) < 3 && Math.abs(i * 1.2 - DOORX) < 1.3) continue; const x = i * 1.2, bb = c.mesh(c.attrs(new THREE.LatheGeometry(BELL, 14), 11), m.bronze, x, 3.1, -H + .45, g); bb.scale.setScalar(.38);
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 3.1, -H + .45), new THREE.Vector3(x, 3.9, -H + .45)]), new THREE.LineBasicMaterial({ color: 0x1a1612 }))); }
+      // the deck's edge to the south: a broken rail, and the yard a long way down
+      for (let i = 0; i < 9; i++) { const x = -H + 1.5 + i * 2.6; if (Math.abs(x) < 2.2) continue; box(x, H - .4, .16, .16, 1, m.timber, false, .5, 10); }
+      box(-6.4, H - .4, 8.2, .1, .1, m.timber, false, .95, 10); box(6.4, H - .4, 8.2, .1, .1, m.timber, false, .95, 10);
+      for (const [x, z] of [[-3.6, 8.8], [3.6, 8.8]]) { brazier(x, z); solidAt(x, z, .4); }
+      for (const [x, z] of [[-H + 1.3, -H + 1.3], [H - 1.3, -H + 1.3]]) { crate(x, z, .8); crate(x + (x < 0 ? .9 : -.9), z, .6); }
+      break;
+    }
+    case 'tombs': { // Mereth's ground: the oldest part of the Honoured Garden, rings of blank stones round a great tomb, four lantern posts
+      const CZ = -.6;
+      const path = c.mesh(new THREE.CircleGeometry(3.2, 48), c.basic(0x8a8690, .22), 0, .012, CZ, g); path.rotation.x = -Math.PI / 2; path.renderOrder = -1;
+      for (const r of [3.3, 7.2]) { const q = new THREE.Mesh(new THREE.RingGeometry(r - .08, r + .08, 96), c.basic(0xc8c4ba, .45)); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, CZ); q.renderOrder = -1; g.add(q); }
+      // the stones: an inner ring and an outer ring, none of them lit yet. Gaps left for walking
+      for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + .22; if (i % 7 === 3) continue; const x = Math.sin(a) * 5.1, z = CZ + Math.cos(a) * 5.1; if (z > 3 && Math.abs(x) < 1.6) continue; stele(x, z, Math.atan2(-x, CZ - z), false); }
+      for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; const x = Math.sin(a) * 9.6, z = CZ + Math.cos(a) * 9.2; if (Math.abs(x) > H - .8 || Math.abs(z) > H - .8 || (z > 7 && Math.abs(x) < 2.2) || (z < -8 && Math.abs(Math.abs(x) - DOORX) < 1.8)) continue; stele(x, z, Math.atan2(-x, CZ - z), false); }
+      // the great tomb against the north wall, between the doors: a slab with a figure lying on it, hands folded
+      box(0, -H + 1.4, 3.2, 1.6, .9, m.pale, true, .45, 9); box(0, -H + 1.4, 3.4, 1.8, .12, m.stone, false, .96, 9);
+      { const o = grp(0, -H + 1.4, Math.PI / 2, 1.02); P(o, new THREE.CylinderGeometry(.22, .26, 1.5, 10), m.porc, 13, 0, .15, 0, 0, 0, Math.PI / 2); P(o, new THREE.SphereGeometry(.2, 12, 10), m.porc, 13, -.95, .2, 0); }
+      for (const k of [-1, 1]) { cypress(k * 2.4, -H + 1.2, 3.4); }
+      for (let i = 0; i < 7; i++) candle(-1.5 + i * .5, -H + 2.4);
+      // four lantern posts, where Mereth will light her stones
+      room.turrets = [[-6.4, -4.6], [6.4, -4.6], [-6.4, 4.4], [6.4, 4.4]];
+      for (const [x, z] of room.turrets) { const q = c.mesh(new THREE.CircleGeometry(.75, 24), c.basic(0x1a1820, .5), x, .02, z, g); q.rotation.x = -Math.PI / 2; q.renderOrder = -1;
+        const rr = new THREE.Mesh(new THREE.RingGeometry(.75, .85, 32), c.basic(0xc8a050, .8)); rr.rotation.x = -Math.PI / 2; rr.position.set(x, .025, z); g.add(rr); }
+      for (const [x, z] of [[-H + 1.2, 2], [H - 1.2, 2], [-H + 1.2, -6.4], [H - 1.2, -6.4]]) cypress(x, z, 2.8 + rand());
+      for (const [x, z] of [[-3.4, 9.2], [3.4, 9.2]]) { brazier(x, z); solidAt(x, z, .4); }
+      break;
+    }
     case 'gate': { // Orsolo's court: a round listening floor before the north gate, the whole city kneeling round the edge to hear him
       const CZ = -1, inlay = (r, w, mat, op) => { const q = new THREE.Mesh(new THREE.RingGeometry(r - w, r + w, 96), mat); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, CZ); q.renderOrder = -1; g.add(q); return q; };
       // the floor: a seal of indigo in the middle, three brass rings, twelve spokes between them
@@ -594,13 +648,6 @@ export function buildRoom(c, spec) {
       // the audience: kneeling Stilled all along both sides, every one of them turned to face the middle
       for (const side of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -8.2 + i * 3, x = side * (10.9 - (i % 2) * .35); statue(x, z, Math.atan2(-x, CZ - z), 0, .95); solidAt(x, z, .5); }
       // two great bells on frames in the corners by the gate: he rings them himself
-      const bossBell = (x, z, s) => {
-        for (const k of [-1, 1]) box(x + k * 1.05 * s, z, .26 * s, .26 * s, 3.4 * s, m.timber, true, 1.7 * s, 10);
-        c.mesh(c.attrs(new THREE.BoxGeometry(2.5 * s, .26 * s, .3 * s), 10), m.timber, x, 3.45 * s, z, g);
-        for (const k of [-1, 1]) { const br = c.mesh(c.attrs(new THREE.BoxGeometry(.16, 1.4, .16), 10), m.timber, x + k * .8 * s, 2.95 * s, z, g); br.rotation.z = k * .7; }
-        const piv = new THREE.Group(); piv.position.set(x, 3.3 * s, z); g.add(piv); const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 24), 11), m.bronze); b.scale.setScalar(s * 1.2); piv.add(b);
-        room.pillars.push({ x, z, r: .7 }); room.bossBells.push({ x, z, piv, sw: 0 });
-      };
       bossBell(-8.4, -8.6, 1.15); bossBell(8.4, -8.6, 1.15);
       for (const [x, z] of [[-3.4, 8.6], [3.4, 8.6]]) { brazier(x, z); solidAt(x, z, .4); }
       for (const x of [-8, 8]) banner(x, -H + .25, 0, .8, 2, 3.2);

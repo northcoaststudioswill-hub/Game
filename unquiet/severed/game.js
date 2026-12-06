@@ -119,6 +119,7 @@ const REWARD = {
   meet: { label: 'A FRIEND', col: '#c9a8ff', path: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
   gate: { label: 'THE GATE', col: '#a24cff', path: 'M5 21V9a7 7 0 0 1 14 0v12M9 21v-8M12 21v-9M15 21v-8' },
   warden: { label: 'A WARDEN', col: '#e6e0c8', path: 'M6 10a6 6 0 0 1 12 0v4l-2 2v3H8v-3l-2-2zM9.5 11.5h.5M14 11.5h.5M10.5 19v-2M13.5 19v-2' },
+  guard: { label: 'A CANTOR', col: '#a24cff', path: 'M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10.5 21.5h3M12 5V3' },
   spire: { label: 'THE SPIRE', col: '#c9a8ff', path: 'M12 2l3 7v12H9V9zM6 21h12M12 13v4' }
 };
 const iconTex = {};
@@ -262,7 +263,7 @@ addEventListener('pointerdown', unlock, true); addEventListener('keydown', unloc
 const atCamp = () => state === 'hub' || state === 'load' || state === 'title';
 function musicKey() {
   if (radio && (atCamp() || state === 'won')) return radio === 'off' ? null : radio;
-  return state === 'won' ? 'porc' : atCamp() ? 'camp' : run && spec().boss ? 'boss' : 'run';
+  return state === 'won' ? 'porc' : atCamp() ? 'camp' : run && (spec().boss || run.ch === 'guardian') ? 'boss' : 'run';
 }
 function mood() {
   const scr = curScreen(), menu = paused || state === 'boon' || (!!scr && !['hub', 'dead', 'win', 'title'].includes(scr));
@@ -289,7 +290,9 @@ const ED = {
   w: { name: 'Kite', hp: 24, spd: 3, r: .42, dmg: 9, ember: 2 },
   h: { name: 'Hollis', hp: 720, spd: 2, r: .62, dmg: 13, ember: 120 },
   b: { name: 'Bellwarden', hp: 100, spd: 1.5, r: .55, dmg: 18, ember: 4 },
-  k: { name: 'Cantor Orsolo', hp: 760, spd: 2, r: .6, dmg: 14, ember: 60 }
+  k: { name: 'Cantor Orsolo', hp: 760, spd: 2, r: .6, dmg: 14, ember: 60 },
+  e: { name: 'Cantor Vell', hp: 560, spd: 2.2, r: .6, dmg: 13, ember: 40 },
+  m: { name: 'Cantor Mereth', hp: 540, spd: 2, r: .6, dmg: 12, ember: 50 }
 };
 function flashInit(a) { a.fm = [a.mesh.body.material, a.mesh.head.material].map(m => ({ m, base: m.uniforms.uTint.value.clone() })); a.flash = 0; a.flashCol = [1, 1, 1]; }
 function flashUpd(a, dt) {
@@ -457,7 +460,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -895,23 +898,24 @@ function enterRoom(k, reward, ch) {
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = [];
   const sp = spec(), D = dist0();
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = dk();
-  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'hall' ? sp : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6) });
+  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? sp : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6) });
   roomG = room.g; scene.add(roomG);
   if (!sp.boss) { jUnlock('d' + sp.d); if (run.ch === 'hall') { maybePage(sp.d); maybeTape(sp.d); } lore('lo_d' + sp.d); } else lore(sp.final ? 'lo_spire' : 'lo_gate'); if (sp.d >= 6 && !sp.boss && ROUTE[k - 1] && ROUTE[k - 1].boss) lore('lo_inner');
   if (pl) { pl.skinUp = pl.skin; pl.vg = Math.max(pl.vg, pl.vstart); } run.pullT = 7;
   if (k === 2) lore('lo_hum'); if (k === 3) lore('lo_tags'); if (save.runs > 0) lore('lo_echo'); if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
   for (const d of DOORS) { d.reward = null; d.icon.visible = false; }
-  if (!sp.boss) {
+  if (!sp.boss && run.ch !== 'guardian') {
     const W0 = run.ch === 'hall' ? sp.waves.slice(2) : run.ch === 'warden' ? [['W']] : sp.waves.slice(0, 2);
     waves = W0.map(w => rule('gather') && w[0] !== 'W' ? [...w, 'f'] : w.slice()); waveI = 0; waveT = 1.2;
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
     const first = run.ch === 'street'; if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) showBanner(D.name, D.line); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
-    const fin = !!sp.final; banner = null; tut = null; sceneT = { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
-    waves = []; waveI = 0; const e = mkEnemy(fin ? 'h' : 'k', 0, -3); e.st = 'intro'; e.stT = 2.8; ents.push(e); boss = e;
-    $('boss').classList.remove('one'); $('boss').querySelector('.nm').textContent = fin ? 'HOLLIS' : 'CANTOR ORSOLO'; $('boss').querySelector('.tt').textContent = fin ? 'The First Cantor' : 'Keeper of the north gate';
-    $('bossIntro').innerHTML = fin ? '<i>the first of the seven cantors</i><b>HOLLIS</b><em>"Be still, Ode. I have been waiting such a long time."</em>' : '<i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em>';
+    const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
+    sceneT = Gd ? null : { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
+    waves = []; waveI = 0; const e = mkEnemy(Gd ? Gd.t : fin ? 'h' : 'k', 0, -3); e.st = 'intro'; e.stT = Gd ? 3.2 : 2.8; ents.push(e); boss = e; if (Gd) jUnlock(Gd.t === 'e' ? 'vell' : 'mereth');
+    $('boss').classList.remove('one'); $('boss').querySelector('.nm').textContent = Gd ? Gd.n : fin ? 'HOLLIS' : 'CANTOR ORSOLO'; $('boss').querySelector('.tt').textContent = Gd ? Gd.tt : fin ? 'The First Cantor' : 'Keeper of the north gate';
+    $('bossIntro').innerHTML = Gd ? `<i>${Gd.i}</i><b>${Gd.n.replace('CANTOR ', '')}</b><em>${Gd.q}</em>` : fin ? '<i>the first of the seven cantors</i><b>HOLLIS</b><em>"Be still, Ode. I have been waiting such a long time."</em>' : '<i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em>';
     document.body.classList.add('cine'); const bi = $('bossIntro'); bi.classList.remove('go'); void bi.offsetWidth; bi.classList.add('go'); S.toll(1.3); S.ring(); rum(500, .5, .2);
   }
   run.log.push({ room: k, ch: run.ch, where: D.name, reward: run.reward, t: 0, dmg: 0 });
@@ -993,12 +997,13 @@ function payReward() {
   else offerBoons();
 }
 function openDoors() {
-  door = true; const inDist = !spec().boss && run.ch !== 'hall', next = inDist ? null : ROUTE[run.room + 1];
-  if (next && next.boss) { for (const d of DOORS) d.reward = next.final ? 'spire' : 'gate'; }
+  door = true; const inDist = !spec().boss && run.ch !== 'hall' && run.ch !== 'guardian', next = inDist ? null : ROUTE[run.room + 1], G0 = run.ch === 'hall' && !spec().boss ? GUARD[spec().d] : null;
+  if (G0) { for (const d of DOORS) d.reward = 'guard'; }
+  else if (next && next.boss) { for (const d of DOORS) d.reward = next.final ? 'spire' : 'gate'; }
   else { const pool = ['gift', 'meet', 'meet', 'gift', 'tones', 'mend', 'scrap'], a = pool[ri(pool.length)]; let b = pool[ri(pool.length)]; if (b === a) b = a === 'gift' || a === 'meet' ? (Math.random() < .5 ? 'tones' : 'mend') : 'meet'; DOORS[0].reward = a; DOORS[1].reward = b; if (run.ch === 'street' && spec().d >= 1 && Math.random() < (spec().d === 1 ? .3 : .45)) DOORS[ri(2)].reward = 'warden'; }
   for (const d of DOORS) { d.icon.material.map = rewardTex(d.reward); d.icon.material.needsUpdate = true; d.icon.visible = true; }
   hint('doors');
-  showBanner('', next && next.final ? 'The top of the city. Both doors lead to Hollis.' : next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : DOORS.some(d => d.reward === 'warden') ? 'A skull on one door: a Warden waits behind it.' : 'Two doors. Choose what waits beyond.');
+  showBanner('', G0 ? `A Cantor keeps this district. Both doors lead to ${G0.n.replace('CANTOR ', '')}.` : next && next.final ? 'The top of the city. Both doors lead to Hollis.' : next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : DOORS.some(d => d.reward === 'warden') ? 'A skull on one door: a Warden waits behind it.' : 'Two doors. Choose what waits beyond.');
 }
 // Wardens: one of a district's own, grown huge on the Cantors' attention. Behind a skull door, never on the main road.
 const WARDENS = {
@@ -1010,6 +1015,37 @@ const WARDENS = {
   7: { t: 'n', n: 'THE SEXTON', tt: 'Warden of the Honoured Garden', line: 'He keeps the stones lit. He would like you under one.', esc: 'f' },
   8: { t: 'b', n: 'THE USHER', tt: 'Warden of the Seven Seats', line: 'He shows everyone to their seat. Yours has been ready for years.', esc: 'n' }
 };
+// the Cantors who keep a district each: at the end of the Bellyard, and at the end of the Honoured Garden. Both doors lead to them.
+const CANT = 'khem';
+const GUARD = {
+  3: { t: 'e', n: 'CANTOR VELL', tt: 'The Ringer, keeper of the Bellyard', lay: 'belfry', i: 'the fourth of the seven cantors', q: '"Every bell in this yard is mine, Ode. Listen. They all know your name."' },
+  7: { t: 'm', n: 'CANTOR MERETH', tt: 'Keeper of the Honoured Garden', lay: 'tombs', i: 'the sixth of the seven cantors', q: '"Lie down, child. The stones are warm, and nobody will ever wake you."' }
+};
+let cantM = null;
+function propCantor(a, t) { // Vell carries a hand bell and wears a yoke of small ones; Mereth carries a lantern on a staff
+  if (!cantM) cantM = { bronze: surfMat(envU(), [.72, .5, .26]), dark: surfMat(envU(), [.2, .18, .16]), glow: basic(0xffc070, .9, true) };
+  const g = new THREE.Group(); a.group.add(g);
+  if (t === 'e') {
+    const hb = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.08, .26, .42, 14, 1, true), 11), cantM.bronze); hb.position.set(.5, .9, .14); g.add(hb);
+    const hd = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.03, .03, .3, 6), 10), cantM.dark); hd.position.set(.5, 1.25, .14); g.add(hd);
+    for (let i = -1; i <= 1; i++) { const sb = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.05, .14, .22, 10, 1, true), 11), cantM.bronze); sb.position.set(i * .28, 2.05 - Math.abs(i) * .12, -.28); g.add(sb); }
+    const yk = new THREE.Mesh(attrs(new THREE.BoxGeometry(.8, .06, .06), 10), cantM.dark); yk.position.set(0, 2.18, -.28); g.add(yk);
+  } else {
+    const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.03, .035, 2.6, 6), 10), cantM.dark); pole.position.set(.5, 1.3, .1); g.add(pole);
+    const arm = new THREE.Mesh(attrs(new THREE.BoxGeometry(.4, .04, .04), 10), cantM.dark); arm.position.set(.65, 2.55, .1); g.add(arm);
+    const cage = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.13, .1, .3, 6), 11), cantM.bronze); cage.position.set(.82, 2.32, .1); g.add(cage);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), cantM.glow); fl.position.set(.82, 2.32, .1); g.add(fl);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(.34, 10, 8), basic(0xffc070, .16, true)); halo.position.copy(fl.position); g.add(halo);
+  }
+}
+// a Cantor of a district falls: the way on opens, and the district is quiet for a while
+function guardFall(e) {
+  const G = GUARD[spec().d] || GUARD[3], n = 30 + 5 * (spec().d || 1); run.embers += n; save.scrap += 2; save.guards = save.guards || {}; save.guards[e.t] = (save.guards[e.t] || 0) + 1; store();
+  stamp('+2 scrap'); jUnlock(e.t === 'e' ? 'vell' : 'mereth'); lore(e.t === 'e' ? 'lo_vell' : 'lo_mereth');
+  showBanner(G.n.replace('CANTOR ', '') + ' FALLS SILENT', e.t === 'e' ? `+${n} glints. Every bell in the yard stops at once.` : `+${n} glints. The lanterns go out, and the stones stay dark.`);
+  for (const B of (room && room.bossBells) || []) B.amp = .9;
+  if (e.shM) { scene.remove(e.shM); e.shM = null; } if (e.mark) { scene.remove(e.mark); e.mark = null; } e.a.sink = 0; e.a.group.visible = true;
+}
 function makeWarden(e, W) {
   e.warden = W; e.maxhp *= 6.5; e.hp = e.maxhp; e.dmg *= 1.3; e.r *= 1.3; e.spd *= .92; e.wT = 5; e.wR = 4; e.enr = 0;
   e.a.group.scale.setScalar(1.38); if (e.a.fm) e.a.fm.forEach(f => { f.base.multiply(new THREE.Color(1.12, 1.02, 1.3)); f.m.uniforms.uTint.value.copy(f.base); });
@@ -1033,15 +1069,16 @@ function wardenFall(e) {
   showBanner(e.warden.n + ' FALLS', `+${n} glints, and a gift for the door.`); S.bossFall(); hitstop = .15; addShake(.25); rum(500, .8, .6); dropOrbs(e.a.x, e.a.z, 10);
 }
 function mkEnemy(t, x, z) {
-  const d = ED[t], s = 1 + (run.room - 1) * .16, cant = t === 'k' || t === 'h';
+  const d = ED[t], s = 1 + (run.room - 1) * .16, cant = CANT.includes(t);
   const hm = (rule('soft') && !cant ? 1.25 : 1) * (rule('bow') && cant ? 1.33 : 1), dm = rule('grey') ? 1.2 : 1, sm = rule('eyes') ? 1.12 : 1;
   const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'f' || t === 'g' || t === 'r' || t === 'n' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : 'orsolo');
   if (t === 'n' && a.fm) a.fm.forEach(f => { f.base.multiply(new THREE.Color(.42, .4, .5)); f.m.uniforms.uTint.value.copy(f.base); });
   if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
+  if ((t === 'e' || t === 'm') && a.fm) { a.fm.forEach(f => { f.base.multiply(t === 'e' ? new THREE.Color(1.2, .92, .62) : new THREE.Color(.66, .92, .84)); f.m.uniforms.uTint.value.copy(f.base); }); propCantor(a, t); }
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
-  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (t === 'k') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
-  return { t, cant: t === 'k' || t === 'h', a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
+  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
+  return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
 function stamp(txt) { const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
@@ -1281,6 +1318,9 @@ const HINTS = {
   dark: ['Lamps out', () => 'Orsolo has put the lamps out. Stay in the pools of light: the dark hurts and slows you. The pools drift; go with them.'],
   sweep: ['The procession', () => `Walls of hush march down the court. Each has one gap: get to it, or dash (${gl('dash')}) through the wall as it passes.`],
   star: ['The star', () => 'Lines of the star in the floor brighten before the hum runs through them. Step off the bright ones.'],
+  clapper: ['The clapper', () => `Vell swings a bell's clapper round the deck like a spoke. Keep moving the way it turns, or dash (${gl('dash')}) through it.`],
+  lanterns: ['Lantern stones', () => 'While any of the four lantern stones burns, Mereth takes a third of the harm. Break them all and she staggers, open to you.'],
+  burrow: ['Under the garden', () => 'A mark on the ground hunts you, then stops for a breath before she comes up through it. Move when it stops. After the third, she is open.'],
   rise: ['Hollis rises', () => 'Out of reach, he hangs from three string anchors while the stillness closes in from the edges. Break all three and he falls, open to you.'],
   glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
   snuffer: ['Snuffers', () => 'Grey Stilled with long poles. A violet thread from one shields another Stilled: it takes half damage until the Snuffer goes down. Their smoke slows you. Kill them first.'],
@@ -1300,6 +1340,8 @@ const LORE = [
   { id: 'lo_d3', n: 'The Bellyard', s: 'district three', t: 'Every bell here was tuned by hand, by apprentices. One of them hung the bell that rang the night of the Hush. Nobody out here says who.', tip: 'A bell doesn\'t care who stands near it. Bring the Stilled under the swing.' },
   { id: 'lo_d4', n: 'The Listening Halls', s: 'district four', t: 'The porcelain ears are older than the Cantors. Someone built them to hear the whole city at once. Now they only listen for a strike, and Hollis listens through them.', tip: 'When an ear glows, it answers. Fight out of its line.' },
   { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings the ring.', tip: 'When his finger lifts, the ring is coming. Flare.' },
+  { id: 'lo_vell', n: 'Vell', s: 'the Bellyard', t: 'Vell was the apprentice who hung the bell that rang the night of the Hush. The Cantors gave him every bell in the yard for it. He has never once let one go quiet.', tip: 'His swings are marked on the deck before they land. Stand behind him.' },
+  { id: 'lo_mereth', n: 'Mereth', s: 'the Honoured Garden', t: 'Mereth tended the garden before it had a single grave in it. She lights a stone for everyone who goes still, and talks to them in the evenings. She thinks of it as company.', tip: 'Her lanterns follow you slowly. Lead them away and let them burn out.' },
   { id: 'lo_hum', n: 'The hum', s: 'all of Halcyon', t: 'One note. The Cantors tuned the whole city to it while it slept, on the night of the Hush. Every Stilled is still holding it. It wipes your memory a little every night you spend inside.', tip: 'Anything that isn\'t the note, they come for. Make them come to you.' },
   { id: 'lo_tags', n: 'Words on the walls', s: 'the Static', t: 'The Static paint where the Cantors will have to read it. The Cantors glaze over it. The Static paint it again. Some of the handwriting is Ode\'s.', tip: 'Ode\'s letters hide in every district, two to each. Bring them home.' },
   { id: 'lo_echo', n: 'Two echoes', s: 'everyone in Halcyon', t: 'Everyone in the city carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode\'s follow half a beat behind.', tip: 'Two Echoes lets the echoes strike with you. Every layer you carry is a weapon.' },
@@ -1331,7 +1373,7 @@ const LORE = [
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
 function lore(id) { if (save.hints.includes(id) || hintQ.includes(id)) return; jUnlock(id); save.hints.push(id); store(); if (O.hints) hintQ.push(id); }
-const HINT_J = { wake: 'm_wake', cling: 'penitent', moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', snuffer: 'snuffer', penitent: 'penitent', vesper: 'vesper', pull: 'hold' };
+const HINT_J = { wake: 'm_wake', cling: 'penitent', moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear', glazer: 'glazer', snuffer: 'snuffer', penitent: 'penitent', vesper: 'vesper', pull: 'hold', clapper: 'vell', lanterns: 'mereth', burrow: 'mereth' };
 let hintQ = [], hintT = 0;
 function hint(id, force) {
   if (HINT_J[id]) jUnlock(HINT_J[id]);
@@ -1387,6 +1429,8 @@ const JOURNAL = [
   { id: 'moth', g: 'Foes', n: 'Lantern Moths', s: 'drawn to light', t: 'Pale moths that follow lamplight and spit violet hush at it.', tip: 'A Flare blinds them and burns what they spat out of the air. Close in fast.' },
   { id: 'warden', g: 'Foes', n: 'Bellwardens', s: 'carriers of the ring', t: 'They carry the whole weight of the ring, so they move slowly and hit like a bell.', tip: 'When they lift both arms the ground goes violet. Be anywhere else.' },
   { id: 'orsolo', g: 'Foes', n: 'Cantor Orsolo', s: 'keeper of the north gate', t: 'The second of the seven Cantors. Talks as if he is doing you a kindness, and believes it.', tip: 'Flare when he sings. It breaks the ring before it reaches you.' },
+  { id: 'vell', g: 'Foes', n: 'Cantor Vell', s: 'the Ringer, keeper of the Bellyard', t: 'The fourth of the seven Cantors. Big, loud, cheerful, and deaf in one ear from the bells. Fights with a hand bell and rings the four great bells of the belfry from across the deck.', tip: 'Every swing is marked first. In the end he swings the clapper round the deck: move with it.' },
+  { id: 'mereth', g: 'Foes', n: 'Cantor Mereth', s: 'keeper of the Honoured Garden', t: 'The sixth of the seven Cantors. Gentle, tired, and kind in the way a locked door is kind. Carries a lantern on a staff and keeps four stones lit round her.', tip: 'Break the lantern stones to open her up. When the ground starts to hunt you, move as soon as the mark stops.' },
   { id: 'd1', g: 'Places', n: DIST[1].name, s: 'district one', t: 'Stalls under canvas, shutters pulled down, and nobody selling. ' + DIST[1].line, tip: 'Crates and stalls block shots. Use them.' },
   { id: 'd2', g: 'Places', n: DIST[2].name, s: 'district two', t: 'Wet steps climbing toward the Cantors\' towers. ' + DIST[2].line, tip: 'Dash across the pools. Never stand in them.' },
   { id: 'd3', g: 'Places', n: DIST[3].name, s: 'district three', t: 'Yards built so the Cantors could ring a whole district still. ' + DIST[3].line, tip: 'Get the Stilled between you and the bell.' },
@@ -1774,7 +1818,7 @@ function bodyReact(e, d, big, crit, soft) {
   if (light && big && crit) { a.yaw = from; a.play('knock', { snap: true }); e.stun = Math.max(e.stun, 1.55); e.st = 'rec'; e.stT = 0; if (e.tm) dropTm(e); addShake(.12); punch(a.x, a.z); a.afterimage(.6); return; }
   if (light && big) { a.yaw = from; a.play('stagger', { snap: true }); e.stun = Math.max(e.stun, .7); e.st = 'rec'; e.stT = 0; if (e.tm) dropTm(e); return; }
   if (e.t === 'b') { e.poise = (e.poise ?? 3) - (big ? 1 : .25); if (e.poise <= 0) { e.poise = 3; a.yaw = from; a.play('stagger', { snap: true, speed: .8 }); e.stun = Math.max(e.stun, 1.1); e.st = 'rec'; e.stT = 0; texts.push({ x: a.x, y: 2.9, z: a.z, t: 1, s: 'POISE BROKEN', c: '#e6e0c8', big: true }); S.crack(); addShake(.15); punch(a.x, a.z, .5); return; } }
-  if (e.cant) { e.poise = (e.poise ?? 6) - (big ? 1 : .2); if (e.poise <= 0 && e.st !== 'strung') { e.poise = 6; a.slots = []; a.play('stagger', { snap: true, speed: .75 }); e.stun = Math.max(e.stun, 1.4); if (e.st === 'ring' || e.st === 'reel') { e.st = 'idle'; e.cd = 1.6; } texts.push({ x: a.x, y: 3.1, z: a.z, t: 1.1, s: e.p2done ? 'THE STRINGS SLIP' : 'ORSOLO STAGGERS', c: '#e6e0c8', big: true }); S.crack(); addShake(.2); punch(a.x, a.z, .6); return; } }
+  if (e.cant) { e.poise = (e.poise ?? 6) - (big ? 1 : .2); if (e.poise <= 0 && e.st !== 'strung') { e.poise = 6; a.slots = []; a.play('stagger', { snap: true, speed: .75 }); e.stun = Math.max(e.stun, 1.4); if (e.st === 'ring' || e.st === 'reel') { e.st = 'idle'; e.cd = 1.6; } texts.push({ x: a.x, y: 3.1, z: a.z, t: 1.1, s: e.p2done ? 'THE STRINGS SLIP' : ED[e.t].name.replace('Cantor ', '').toUpperCase() + ' STAGGERS', c: '#e6e0c8', big: true }); S.crack(); addShake(.2); punch(a.x, a.z, .6); return; } }
   if (!e.cant || !a.busy()) flinch();
 }
 // waking: the glaze on a Stilled thins as it's hurt, and the person underneath starts to show through
@@ -1808,7 +1852,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
   if (e.inv > 0) { if (Math.random() < .4) burst(e.a.x, 1.4, e.a.z, 4, [.7, .5, 1], 1.5, 1, .3); return; }
   if (pl.candle && e.honoured) d *= 1.4; if (pl.plate && e.cant) d *= 1.2;
-  if (e.cant && !e.dying) { if (e.vuln > 0) d *= 1.5; }
+  if (e.cant && !e.dying) { if (e.vuln > 0) d *= 1.5; if (e.shielded) d *= .3; }
   if (e.held > 0) d *= 1.5;
   const crit = pl.critNow || Math.random() < pl.crit; if (crit) d *= 2;
   // Shatter: a finisher on something stunned or seized and already cracked breaks it outright
@@ -1840,7 +1884,8 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
         save.wins++; save.scrap += 3; { const T5 = TAPES.find(t => t.d === 5); if (!save.tapes.includes(T5.id)) takeTape(T5); } store(); stamp('+3 scrap'); jUnlock('gate_broken');
         showBanner('ORSOLO FALLS SILENT', save.robe ? 'The gate is open. The inner city is past it.' : 'The gate is open. His robe lies where he fell.');
         if (!save.robe) { const rx = e.a.x, rz = e.a.z, rm = run.room; setTimeout(() => { if (state !== 'play' || !run || run.room !== rm) return; spawnPick('robe', rx, rz, { col: '#8a5cff', on: () => takeRobe() }); hint('robe'); }, 1400); }
-      } else { winT = 3.6; showBanner('HOLLIS FALLS SILENT', 'The hum stops.'); A.music.stinger(3); }
+      } else if (e.t !== 'h') guardFall(e);
+      else { winT = 3.6; showBanner('HOLLIS FALLS SILENT', 'The hum stops.'); A.music.stinger(3); }
     }
   }
 }
@@ -2364,7 +2409,7 @@ function update(dt) {
   pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0, .12 + holdNow() * .85); pa.control = Math.max(pa.control || 0, holdNow() * .9);
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
-  if (playing && door && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (!spec().boss && run.ch !== 'hall') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
+  if (playing && door && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
   if (playing) hazards(dt);
 
   /* waves */
@@ -2386,7 +2431,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'street' ? 'Room cleared' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
@@ -2411,7 +2456,7 @@ function update(dt) {
   shots = shots.filter(s => { if (s.t <= 0) { scene.remove(s.m); scene.remove(s.h); burst(s.x, 1.1, s.z, 5, C_RED, 1.5, 1, .3); return false; } return true; });
   for (const r of rings) {
     r.r += r.sp * dt; r.m.scale.setScalar(Math.max(.01, r.r)); r.m.material.opacity = r.yel ? Math.max(0, 1 - r.r / r.max) : .9;
-    if (playing && !r.yel && !r.hit && r.dmg > 0 && r.r > 0 && Math.abs(Math.hypot(pa.x - r.x, pa.z - r.z) - r.r) < .38) { r.hit = 1; hurtPlayer(r.dmg, r.src || 'Cantor Orsolo'); }
+    if (playing && !r.yel && !r.hit && r.dmg > 0 && r.r > 0 && Math.abs(Math.hypot(pa.x - r.x, pa.z - r.z) - r.r) < .38) { r.hit = 1; hurtPlayer(r.dmg, r.src || (boss && ED[boss.t] ? ED[boss.t].name : 'Cantor Orsolo')); }
     if (r.all) for (const e of ents) if (!e.dying && !r.hitE.has(e) && !e.cant && Math.abs(Math.hypot(e.a.x - r.x, e.a.z - r.z) - r.r) < .45) { r.hitE.add(e); const an = Math.atan2(e.a.x - r.x, e.a.z - r.z); hurtEnemy(e, r.all, Math.sin(an) * 5, Math.cos(an) * 5); }
   }
   rings = rings.filter(r => { if (r.r >= r.max) { scene.remove(r.m); return false; } return true; });
@@ -2492,7 +2537,7 @@ function updEnemy(e, dt, playing) {
     a.update(dt, time); flashUpd(a, dt); return;
   }
   if (e.t === 'w') { kiteAI(e, dt, playing); return; }
-  if (e.t === 'x') { a.update(dt); flashUpd(a, dt); return; }
+  if (e.t === 'x') { if (e.turret) turretFrame(e, dt); a.update(dt); flashUpd(a, dt); return; }
   const d = dist(a, pa), ax = (pa.x - a.x) / (d || 1), az = (pa.z - a.z) / (d || 1);
   let vx = 0, vz = 0;
   e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt); if (e.chill > 0) e.chill -= dt;
@@ -2596,7 +2641,7 @@ function kiteAI(e, dt, playing) {
 // and at the last, Vesper comes on its own.
 function clearLines(e) { if (e && e.lines) { e.lines.forEach(l => scene.remove(l.m)); e.lines = null; } }
 // ---- boss arena effects: rings with a gap, the dark and its pools of light, walls of hush, the star, the stillness closing in ----
-let bfx = { gaps: [], dark: null, sweeps: [], star: null };
+let bfx = { gaps: [], dark: null, sweeps: [], star: null, zones: [], orbs: [], beam: null, lines: [] };
 const DARK_F = `uniform vec4 uL[4]; uniform float uA; varying vec2 vW;
 void main(){ float lit = 0.; for (int i = 0; i < 4; i++) { float d = length(vW - uL[i].xy); lit = max(lit, 1. - smoothstep(uL[i].z - .7, uL[i].z, d)); }
   gl_FragColor = vec4(.02, .01, .05, uA * (1. - lit)); }`;
@@ -2621,13 +2666,15 @@ function addSweep(delay, gx) { // a wall of hush across the court, marching sout
 }
 function clearBossFx() {
   for (const r of bfx.gaps) { scene.remove(r.m); scene.remove(r.gm); } if (bfx.dark) { scene.remove(bfx.dark.plane); bfx.dark.P.forEach(p => scene.remove(p.rim)); }
-  for (const w of bfx.sweeps) { scene.remove(w.g); scene.remove(w.mark); } bfx = { gaps: [], dark: null, sweeps: [], star: null }; if (pl) pl.dark = false;
+  for (const w of bfx.sweeps) { scene.remove(w.g); scene.remove(w.mark); } for (const Z of bfx.zones) { scene.remove(Z.m); if (Z.rim) scene.remove(Z.rim); } bfx.orbs.forEach(o => scene.remove(o.m)); if (bfx.beam) scene.remove(bfx.beam.m); bfx.lines.forEach(l => scene.remove(l));
+  bfx = { gaps: [], dark: null, sweeps: [], star: null, zones: [], orbs: [], beam: null, lines: [] }; if (pl) pl.dark = false;
 }
 function bossFxFrame(dt) {
+  fxExtra(dt);
   if (room && room.bossBells) for (const B of room.bossBells) { B.amp = (B.amp || 0) * Math.exp(-dt * 1.1); B.piv.rotation.z = Math.sin(time * 6.5) * B.amp; }
   for (const r of bfx.gaps) {
     r.r += r.sp * dt; r.m.scale.setScalar(r.r); r.gm.scale.setScalar(r.r); r.m.material.opacity = Math.min(.9, (r.max - r.r) * .4);
-    const dd = Math.hypot(pa.x - r.x, pa.z - r.z); if (!r.hit && Math.abs(dd - r.r) < .42 && Math.abs(wrapA(Math.atan2(pa.x - r.x, pa.z - r.z) - r.gapA)) > r.gw * .8) { r.hit = 1; hurtPlayer(r.dmg, 'Cantor Orsolo'); }
+    const dd = Math.hypot(pa.x - r.x, pa.z - r.z); if (!r.hit && Math.abs(dd - r.r) < .42 && Math.abs(wrapA(Math.atan2(pa.x - r.x, pa.z - r.z) - r.gapA)) > r.gw * .8) { r.hit = 1; hurtPlayer(r.dmg, boss ? ED[boss.t].name : 'Cantor Orsolo'); }
   }
   bfx.gaps = bfx.gaps.filter(r => { if (r.r >= r.max) { scene.remove(r.m); scene.remove(r.gm); return false; } return true; });
   const D = bfx.dark; if (pl) pl.dark = false;
@@ -2737,8 +2784,162 @@ function updHollis(e, dt, d, ax, az) {
   }
   e.moveX = vx; e.moveZ = vz;
 }
+// ---- shared by Vell and Mereth: marked ground that lands after a count, lantern-orbs that drift after Ode ----
+function addZone(kind, x, z, o) { // kind 'disc' (o.r) or 'cone' (o.r, o.an, o.w); lands after o.t seconds for o.dmg
+  const geo = kind === 'cone' ? new THREE.CircleGeometry(o.r, 32, o.an - Math.PI / 2 - o.w, 2 * o.w) : new THREE.CircleGeometry(o.r, 32), m = new THREE.Mesh(geo, basic(o.col || 0xa24cff, .1, true));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); m.renderOrder = 2; scene.add(m);
+  const rim = kind === 'disc' ? flat(ringGeo, basic(o.col || 0xa24cff, .7, true), x, z, o.r) : null;
+  bfx.zones.push({ kind, x, z, m, rim, T: o.t, t: o.t, r: o.r, an: o.an, w: o.w, dmg: o.dmg, src: o.src || 'a Cantor', fx: o.fx });
+}
+function addOrb(x, z, an, dmg) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), basic(0xffd890, .95, true)), h = new THREE.Mesh(new THREE.SphereGeometry(.5, 10, 8), basic(0xffb060, .22, true)); m.add(h); m.position.set(x, 1.1, z); scene.add(m);
+  bfx.orbs.push({ m, x, z, an, sp: 1.4, t: 5.5, dmg });
+}
+function popOrb(o, hitP) { scene.remove(o.m); burst(o.x, 1, o.z, 12, [1, .75, .4], 2, 2, .5); if (!hitP) addRing(o.x, o.z, .2, 4, 1.9, o.dmg * .7, false, 'Cantor Mereth'); S.shot(); }
+function fxExtra(dt) {
+  for (const Z of bfx.zones) {
+    Z.t -= dt; const u = 1 - Math.max(0, Z.t) / Z.T; Z.m.material.opacity = .08 + u * .38 + (u > .7 ? Math.sin(time * 40) * .06 : 0); if (Z.rim) Z.rim.scale.setScalar(Z.r * (1.25 - u * .25));
+    if (Z.t <= 0 && !Z.done) { Z.done = 1; const dx = pa.x - Z.x, dz = pa.z - Z.z, dd = Math.hypot(dx, dz);
+      const hit = Z.kind === 'disc' ? dd < Z.r + .2 : dd < Z.r + .2 && Math.abs(wrapA(Math.atan2(dx, dz) - Z.an)) < Z.w + .08;
+      if (hit && pa.dashT <= 0) hurtPlayer(Z.dmg, Z.src); if (Z.fx) Z.fx(Z); else burst(Z.x, .2, Z.z, 18, [.75, .5, 1], 2.5, 2, .5); }
+  }
+  bfx.zones = bfx.zones.filter(Z => { if (Z.t < -.12) { scene.remove(Z.m); if (Z.rim) scene.remove(Z.rim); return false; } return true; });
+  for (const o of bfx.orbs) {
+    o.t -= dt; o.sp = Math.min(3.1, o.sp + dt * .8); const want = Math.atan2(pa.x - o.x, pa.z - o.z), dA = wrapA(want - o.an); o.an += clamp(dA, -1.7 * dt, 1.7 * dt);
+    o.x += Math.sin(o.an) * o.sp * dt; o.z += Math.cos(o.an) * o.sp * dt; o.m.position.set(o.x, 1.1 + Math.sin(time * 5 + o.t) * .12, o.z);
+    if (Math.hypot(pa.x - o.x, pa.z - o.z) < .6 && pa.dashT <= 0) { hurtPlayer(o.dmg, 'Cantor Mereth'); o.t = -1; o.hitP = 1; }
+    if (Math.abs(o.x) > HN + 1 || Math.abs(o.z) > HN + 1) o.t = -1;
+  }
+  bfx.orbs = bfx.orbs.filter(o => { if (o.t <= 0) { popOrb(o, o.hitP); return false; } return true; });
+  const B = bfx.beam; if (B) { // Vell's clapper: a long bar of hush swung round the deck
+    const e = B.e; B.m.position.set(e.a.x + Math.sin(B.an) * B.L / 2, .06, e.a.z + Math.cos(B.an) * B.L / 2); B.m.rotation.z = B.an;
+    if (B.tele > 0) { B.tele -= dt; B.m.material.opacity = .1 + .25 * Math.sin(time * 22) ** 2; }
+    else { B.an += B.dir * B.rate * dt; B.t -= dt; B.m.material.opacity = .55; B.cd -= dt; if (Math.random() < dt * 40) { const k = Math.random() * B.L; burst(e.a.x + Math.sin(B.an) * k, .3, e.a.z + Math.cos(B.an) * k, 1, [.8, .6, .4], .8, 1.4, .4); }
+      const dx = pa.x - e.a.x, dz = pa.z - e.a.z, along = dx * Math.sin(B.an) + dz * Math.cos(B.an), perp = Math.abs(dx * Math.cos(B.an) - dz * Math.sin(B.an));
+      if (B.cd <= 0 && along > 0 && along < B.L && perp < .55 && pa.dashT <= 0) { B.cd = .8; hurtPlayer(B.dmg, 'Cantor Vell'); }
+      if (B.t <= 0 || e.dying) { scene.remove(B.m); bfx.beam = null; } }
+  }
+}
+function turretFrame(e, dt) { // one of Mereth's lantern stones: it shields her, and it throws light at Ode
+  const M = boss && boss.t === 'm' ? boss : null; if (!M || e.dying) { if (e.teth) { scene.remove(e.teth); e.teth = null; } return; }
+  if (e.teth) { const P = e.teth.geometry.attributes.position; P.setXYZ(0, e.a.x, 1.7, e.a.z); P.setXYZ(1, M.a.x, 1.4 - (M.a.sink || 0), M.a.z); P.needsUpdate = true; e.teth.visible = !!M.shielded; }
+  e.tcd = (e.tcd ?? 1.2 + Math.random() * 1.6) - dt; if (e.tcd <= 0 && M.st !== 'trans') { e.tcd = 2.8; const an = Math.atan2(pa.x - e.a.x, pa.z - e.a.z); for (let k = -1; k <= 1; k++) fireShot(e.a.x, e.a.z, an + k * .3, 3.4, M.dmg * .6, 'Cantor Mereth'); S.shot(); e.a.flash = .6; }
+}
+const cantIntro = (e, dt) => { const a = e.a; faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } e.moveX = e.moveZ = 0; };
+const clearShots = () => { shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = []; rings.forEach(r => scene.remove(r.m)); rings = []; };
+// Cantor Vell, the Ringer: a brawler who swings his hand bell like a mace and rings the four great bells of the belfry from across the deck
+function updVell(e, dt, d, ax, az) {
+  const a = e.a, ph = e.hp / e.maxhp; let vx = 0, vz = 0;
+  if (e.st === 'intro') return cantIntro(e, dt);
+  if (e.inv > 0) e.inv -= dt; if (e.vuln > 0) e.vuln -= dt;
+  const bells = (room && room.bossBells) || [];
+  if ((e.phase || 1) === 1 && ph < .66) { // he tears the ropes loose: bells start falling out of the rafters, and the Bellwardens come up the stairs
+    e.phase = 2; e.st = 'trans'; e.stT = 2; e.inv = 2; a.slots = []; a.play('cast', { snap: true, speed: .5 }); clearShots(); a.echoAmt = 1.3; bells.forEach(B => B.amp = .7);
+    showBanner('', '"Louder, then. Let the whole yard come down on you."  · Vell'); S.toll(1.4); addShake(.22); rum(400, .6, .3);
+    setTimeout(() => { if (boss === e && state === 'play') for (const [x, z] of [[-5.5, 3], [5.5, 3]]) tele.push({ x, z, t: 1.2, type: 'b', m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); }, 900);
+  }
+  if (e.phase === 2 && ph < .33) { // all four bells at once, and the clapper swung round the deck
+    e.phase = 3; e.st = 'trans'; e.stT = 2.2; e.inv = 2.2; a.slots = []; a.play('cast', { snap: true, speed: .45 }); clearShots(); a.echoAmt = 1.5; bells.forEach(B => B.amp = .9);
+    showBanner('', '"All of them now. All at once. Do you hear it, Ode?"  · Vell'); S.toll(1.6); A.tone(52, 2.2, 'sawtooth', .07, -8); addShake(.28); rum(500, .7, .3); punch(a.x, a.z, 2, .6);
+  }
+  if (e.st === 'trans') { faceTo(a, pa.x, pa.z, dt, 1.5); a.seize = .6; if (e.stT <= 0) { e.st = 'idle'; e.cd = .6; } e.moveX = e.moveZ = 0; return; }
+  a.echoAmt = Math.max(0, (a.echoAmt || 0) - dt * .6);
+  const sp = e.phase === 3 ? 1.3 : e.phase === 2 ? 1.12 : 1;
+  if (e.st === 'idle') {
+    if (d > 2.6) { vx = ax * 2.3 * sp; vz = az * 2.3 * sp; } else faceTo(a, pa.x, pa.z, dt, 4);
+    if (e.cd <= 0) {
+      const pats = e.phase === 3 ? ['peal', 'clap', 'beam', 'drop', 'clap', 'toll', 'beam', 'stomp'] : e.phase === 2 ? ['clap', 'drop', 'toll', 'clap', 'stomp', 'drop'] : ['clap', 'toll', 'clap', 'stomp', 'toll'];
+      e.st = pats[e.pat++ % pats.length]; e.n = 0; if ((e.st === 'toll' || e.st === 'peal') && !bells.length) e.st = 'stomp';
+      if (e.st === 'clap') { // the hand bell swung in an arc in front of him; the arc is marked on the floor first
+        e.stT = .75 / sp; const an = Math.atan2(pa.x - a.x, pa.z - a.z); e.an = an; addZone('cone', a.x, a.z, { r: 4.2, an, w: .62, t: e.stT, dmg: e.dmg * 1.35, src: 'Cantor Vell', col: 0xffa060, fx: Z => { burst(Z.x + Math.sin(Z.an) * 2.4, .3, Z.z + Math.cos(Z.an) * 2.4, 24, [.9, .65, .35], 3, 2, .5); S.slam(); addShake(.14); } });
+        a.play('point', { speed: .6 / e.stT }); S.windup('b', e.stT);
+      } else if (e.st === 'stomp') { e.stT = .7 / sp; a.play('cast', { speed: .7 / e.stT }); S.windup('k', e.stT); }
+      else if (e.st === 'toll') { e.bell = bells[ri(bells.length)]; e.stT = .95 / Math.min(1.2, sp); a.play('point', { speed: .55 / e.stT }); S.windup('b', e.stT); }
+      else if (e.st === 'drop') { e.stT = .45; a.play('cast', { speed: 1 }); }
+      else if (e.st === 'peal') { e.order = bells.slice().sort(() => Math.random() - .5); e.stT = .8; a.play('cast', { speed: .9 }); S.windup('k', .8); }
+      else if (e.st === 'beam') { e.stT = 4.2; const an = Math.atan2(pa.x - a.x, pa.z - a.z) + (Math.random() < .5 ? 1.2 : -1.2), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 10.5), basic(0xffa060, .1, true)); m.rotation.set(-Math.PI / 2, 0, an); m.renderOrder = 2; scene.add(m);
+        if (bfx.beam) scene.remove(bfx.beam.m); bfx.beam = { e, m, an, L: 10.5, dir: Math.random() < .5 ? 1 : -1, rate: 1.25, tele: 1, t: 3, cd: 0, dmg: e.dmg * 1.1 }; a.play('cast', { speed: .5 }); S.windup('k', 1); hint('clapper'); }
+      else e.stT = 0;
+    }
+  } else if (e.st === 'clap') { a.seize = Math.min(.5, a.seize + dt * 2); if (e.stT <= 0) { a.burst = 1.2; e.n++; if (e.phase > 1 && e.n < 2) { const an = Math.atan2(pa.x - a.x, pa.z - a.z); e.stT = .55; addZone('cone', a.x, a.z, { r: 4.2, an, w: .62, t: .55, dmg: e.dmg * 1.35, src: 'Cantor Vell', col: 0xffa060, fx: Z => { burst(Z.x + Math.sin(Z.an) * 2.4, .3, Z.z + Math.cos(Z.an) * 2.4, 24, [.9, .65, .35], 3, 2, .5); S.slam(); addShake(.14); } }); a.play('point', { speed: 1.1 }); } else { e.st = 'idle'; e.cd = 1.2 / sp; } } }
+  else if (e.st === 'stomp') { a.seize = Math.min(.5, a.seize + dt * 2); if (e.stT <= 0) { addRing(a.x, a.z, .3, 5.4, 8.5, e.dmg * 1.2); if (e.phase > 1) addRing(a.x, a.z, -1.4, 5.4, 8.5, e.dmg * 1.2); S.ring(); addShake(.16); crackFx(a.x, a.z, 1.4); e.st = 'idle'; e.cd = 1.3 / sp; } }
+  else if (e.st === 'toll') {
+    const B = e.bell; faceTo(a, B.x, B.z, dt, 5); B.amp = Math.min(.55, (B.amp || 0) + dt * .5);
+    if (e.stT <= 0) { addGapRing(B.x, B.z, 5.2 * Math.min(1.2, sp), 28, e.dmg * 1.2, Math.atan2(pa.x - B.x, pa.z - B.z) + rnd(-.9, .9), .45); B.amp = .7; S.toll(1.2); addShake(.15); burst(B.x, 3, B.z, 20, [.9, .65, .35], 2.5, 2, .6);
+      if (e.phase > 1 && !e.n) { e.n = 1; e.bell = bells.filter(b => b !== B)[ri(bells.length - 1)]; e.stT = .85; a.play('point', { speed: .7 }); } else { e.st = 'idle'; e.cd = 1.2 / sp; } }
+  } else if (e.st === 'drop') { // bells fall out of the rafters: one where Ode stands, more round about
+    faceTo(a, pa.x, pa.z, dt, 3);
+    if (e.stT <= 0) { const k = e.phase === 3 ? 4 : 3; for (let i = 0; i < k; i++) { const x = clamp(i ? pa.x + rnd(-4, 4) : pa.x + pa.vx * .5, -HN + 1, HN - 1), z = clamp(i ? pa.z + rnd(-4, 4) : pa.z + pa.vz * .5, -HN + 1, HN - 1);
+        addZone('disc', x, z, { r: 1.45, t: 1.15 + i * .12, dmg: e.dmg * 1.4, src: 'a falling bell', col: 0xffa060, fx: Z => { burst(Z.x, .3, Z.z, 26, [.9, .65, .35], 3.5, 2.5, .6); burst(Z.x, .1, Z.z, 10, C_DUST, 3, 1, .5); crackFx(Z.x, Z.z, 1.2); S.toll(.7); addShake(.16); rum(180, .6, .3); } }); }
+      e.n++; e.stT = .9; if (e.n >= (e.phase === 3 ? 3 : 2)) { e.st = 'idle'; e.cd = 1.4 / sp; } }
+  } else if (e.st === 'peal') { // the four bells, one after another, each sending its ring across the deck
+    a.seize = .5; faceTo(a, pa.x, pa.z, dt, 2); for (const B of e.order) B.amp = Math.max(B.amp || 0, .3);
+    if (e.stT <= 0) { const B = e.order[e.n]; addGapRing(B.x, B.z, 4.6, 30, e.dmg * 1.15, Math.atan2(pa.x - B.x, pa.z - B.z) + rnd(-.6, .6), .5); B.amp = .8; S.toll(1 + e.n * .1); addShake(.14); burst(B.x, 3, B.z, 18, [.9, .65, .35], 2.5, 2, .6);
+      e.n++; e.stT = .75; if (e.n >= e.order.length) { e.st = 'idle'; e.cd = 1.8 / sp; } }
+  } else if (e.st === 'beam') { a.seize = .5; a.echoAmt = 1; if (!bfx.beam || e.stT <= 0) { if (bfx.beam) { scene.remove(bfx.beam.m); bfx.beam = null; } e.st = 'idle'; e.cd = 1.2 / sp; } }
+  e.moveX = vx; e.moveZ = vz;
+}
+// Cantor Mereth, keeper of the Honoured Garden: keeps her distance, throws slow lanterns, raises the Honoured,
+// shields herself with four lantern stones, and at the last goes under the garden and comes up beneath Ode
+function updMereth(e, dt, d, ax, az) {
+  const a = e.a, ph = e.hp / e.maxhp; let vx = 0, vz = 0;
+  if (e.st === 'intro') return cantIntro(e, dt);
+  if (e.inv > 0 && e.st !== 'burrow') e.inv -= dt; if (e.vuln > 0) e.vuln -= dt;
+  if (e.shM) { e.shM.position.set(a.x, .05, a.z); e.shM.material.opacity = .45 + .15 * Math.sin(time * 5); e.shM.visible = !e.hidden; }
+  const lights = () => (e.turrets || []).filter(t => !t.dying && t.hp > 0);
+  for (const t of e.turrets || []) if ((t.dying || t.hp <= 0) && t.teth) { scene.remove(t.teth); t.teth = null; }
+  if ((e.phase || 1) === 1 && ph < .66) { // she lights the four stones round the garden; while one burns she is hard to hurt
+    e.phase = 2; e.st = 'trans'; e.stT = 2; e.inv = 2; a.slots = []; a.play('cast', { snap: true, speed: .5 }); clearShots(); a.echoAmt = 1.3;
+    showBanner('', '"Light the stones. All of them. She is cold."  · Mereth'); S.toll(1.3); addShake(.2); rum(400, .5, .3); hint('lanterns');
+    const spots = room.turrets && room.turrets.length ? room.turrets : [[-6, -4], [6, -4], [-6, 4], [6, 4]];
+    e.turrets = spots.map(([x, z]) => { const t = mkEnemy('x', x, z); t.maxhp = t.hp = 26 + run.room * 3; t.turret = 1; t.a.fm.forEach(f => { f.base.multiply(new THREE.Color(1.5, 1.1, .45)); f.m.uniforms.uTint.value.copy(f.base); }); t.a.gl.material.color.setHex(0xffc070);
+      t.teth = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffc070, transparent: true, opacity: .7 })); t.teth.frustumCulled = false; scene.add(t.teth); bfx.lines.push(t.teth);
+      ents.push(t); burst(x, 1.5, z, 20, [1, .75, .4], 2, 2, .6); return t; });
+    e.shielded = true; e.shM = flat(ringGeo, basic(0xffc070, .5, true), a.x, a.z, 1.05); bfx.lines.push(e.shM);
+  }
+  if (e.shielded && !lights().length) { // every stone out: she staggers, open
+    e.shielded = false; if (e.shM) { scene.remove(e.shM); e.shM = null; } e.st = 'fallen'; e.stT = 3; e.vuln = 3; a.slots = []; a.play('stagger', { snap: true, speed: .6 });
+    texts.push({ x: a.x, y: 2.8, z: a.z, t: 1.6, s: 'OPEN', c: '#3fd6c8', big: true }); showBanner('', 'Her stones are out. Strike now.'); hitstop = .1; addShake(.22); S.slam();
+  }
+  if (e.phase === 2 && ph < .33) { // she goes down into the garden herself
+    e.phase = 3; e.st = 'trans'; e.stT = 2; e.inv = 2; a.slots = []; a.play('cast', { snap: true, speed: .45 }); clearShots(); a.echoAmt = 1.5;
+    for (const t of lights()) hurtEnemy(t, 999, 0, 0); e.shielded = false; if (e.shM) { scene.remove(e.shM); e.shM = null; }
+    showBanner('', '"Then I will come up and fetch you myself."  · Mereth'); A.tone(50, 2.2, 'sawtooth', .07, -8); addShake(.25); rum(500, .7, .3); summonHonoured(2, true);
+  }
+  if (e.st === 'trans') { faceTo(a, pa.x, pa.z, dt, 1.5); a.seize = .6; if (e.stT <= 0) { e.st = 'idle'; e.cd = .6; } e.moveX = e.moveZ = 0; return; }
+  if (e.st === 'fallen') { a.seize = .8; if (e.stT <= 0) { e.st = 'idle'; e.cd = .8; a.play('cast', { speed: 1 }); } e.moveX = e.moveZ = 0; return; }
+  a.echoAmt = Math.max(0, (a.echoAmt || 0) - dt * .6);
+  const sp = e.phase === 3 ? 1.3 : e.phase === 2 ? 1.12 : 1;
+  if (e.st === 'idle') {
+    a.sink = 0;
+    if (d > 6) { vx = ax * 2; vz = az * 2; } else if (d < 3.6) { vx = -ax * 2.1; vz = -az * 2.1; } else { faceTo(a, pa.x, pa.z, dt, 3); vx = az * e.strafe * 1.2; vz = -ax * e.strafe * 1.2; }
+    if (e.cd <= 0) {
+      const pats = e.phase === 3 ? ['burrow', 'fan', 'orbs', 'burrow', 'fan', 'raise'] : e.phase === 2 ? ['fan', 'orbs', 'fan', 'raise', 'orbs'] : ['fan', 'orbs', 'raise', 'fan', 'orbs'];
+      e.st = pats[e.pat++ % pats.length]; e.n = 0; if (e.st === 'raise' && ents.filter(o => !o.dying && !o.cant && o.t !== 'x').length > 4) e.st = 'fan';
+      if (e.st === 'fan') { e.stT = .6 / sp; a.play('point', { speed: .6 / e.stT }); S.windup('b', e.stT); }
+      else if (e.st === 'orbs') { e.stT = .75; a.play('cast', { speed: .9 }); S.windup('k', .75); }
+      else if (e.st === 'raise') { e.stT = .9; a.play('cast', { speed: .8 }); summonHonoured(e.phase > 1 ? 3 : 2, e.phase > 1); }
+      else if (e.st === 'burrow') { e.stT = .6; e.inv = 999; a.slots = []; a.play('cast', { snap: true, speed: 1.2 }); burst(a.x, .1, a.z, 30, C_DUST, 3, 1.2, .6); S.slam(); e.cx = pa.x; e.cz = pa.z; hint('burrow'); }
+      else e.stT = 0;
+    }
+  } else if (e.st === 'fan') { faceTo(a, pa.x, pa.z, dt, 5);
+    if (e.stT <= 0) { const k = e.phase > 1 ? 7 : 5, base = Math.atan2(pa.x - a.x, pa.z - a.z); for (let i = 0; i < k; i++) fireShot(a.x, a.z, base + (i - (k - 1) / 2) * .2, 5, e.dmg * .75, 'Cantor Mereth'); S.shot(); a.play('point', { speed: 1.6 }); e.n++; e.stT = .42; if (e.n >= 3) { e.st = 'idle'; e.cd = 1.3 / sp; } } }
+  else if (e.st === 'orbs') { faceTo(a, pa.x, pa.z, dt, 3); if (e.stT <= 0) { const k = e.phase === 3 ? 4 : 3, base = Math.atan2(pa.x - a.x, pa.z - a.z) + Math.PI; for (let i = 0; i < k; i++) addOrb(a.x, a.z, base + (i - (k - 1) / 2) * .9, e.dmg); S.ring(); e.st = 'idle'; e.cd = 1.6 / sp; } }
+  else if (e.st === 'raise') { a.seize = .5; if (e.stT <= 0) { e.st = 'idle'; e.cd = 1.2 / sp; } }
+  else if (e.st === 'burrow') { // down, and a mark on the ground hunts Ode; when it stops, she comes up through it. Three times, then she stays up
+    if (!e.hidden) { a.sink = Math.min(2.4, (a.sink || 0) + dt * 4.5); if (e.stT <= 0) { e.hidden = true; a.group.visible = false; e.stT = 1.25; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); } }
+    else { const lock = e.stT < .42;
+      if (!lock) { const k = Math.hypot(pa.x - e.cx, pa.z - e.cz), st = Math.min(k, 5.2 * dt); if (k > .01) { e.cx += (pa.x - e.cx) / k * st; e.cz += (pa.z - e.cz) / k * st; } }
+      if (e.mark) { e.mark.position.set(e.cx, .05, e.cz); e.mark.material.opacity = lock ? .3 + .3 * Math.sin(time * 40) ** 2 : .22; } if (Math.random() < dt * 25) burst(e.cx + rnd(-.8, .8), .05, e.cz + rnd(-.8, .8), 1, C_DUST, 1, 1, .4);
+      if (e.stT <= 0) { if (e.mark) { scene.remove(e.mark); e.mark = null; } e.n++;
+        if (Math.hypot(pa.x - e.cx, pa.z - e.cz) < 1.6 && pa.dashT <= 0) hurtPlayer(e.dmg * 1.5, 'Cantor Mereth'); burst(e.cx, .3, e.cz, 34, C_DUST, 4, 3, .6); burst(e.cx, .5, e.cz, 14, [1, .75, .4], 3, 2, .5); crackFx(e.cx, e.cz, 1.4); S.slam(); addShake(.2); rum(220, .7, .3);
+        if (e.n >= 3) { a.x = e.cx; a.z = e.cz; collide(a, e.r, false); a.sink = 0; a.group.visible = true; e.hidden = false; e.inv = 0; e.vuln = 2; e.st = 'fallen'; e.stT = 1.6; a.slots = []; a.play('stagger', { snap: true, speed: .7 }); addRing(a.x, a.z, .3, 5, 8, e.dmg); S.ring(); }
+        else { e.stT = 1.05; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); } } }
+  }
+  e.moveX = vx; e.moveZ = vz;
+}
 function updBoss(e, dt, d, ax, az) {
-  if (e.t === 'h') return updHollis(e, dt, d, ax, az);
+  if (e.t === 'h') return updHollis(e, dt, d, ax, az); if (e.t === 'e') return updVell(e, dt, d, ax, az); if (e.t === 'm') return updMereth(e, dt, d, ax, az);
   const a = e.a, ph = e.hp / e.maxhp; let vx = 0, vz = 0;
   if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } return; }
   if (e.inv > 0) e.inv -= dt;
@@ -2946,7 +3147,7 @@ function hud() {
 }
 function sceneFx() {
   { const b = Math.sin(time * 2.2) > .2 ? 1 : .15; towerLight.material.opacity = b; towerHalo.material.opacity = .2 * b; skyline.visible = !atCamp(); CAMPW.g.visible = atCamp(); }
-  const bossRoom = run && spec().boss;
+  const bossRoom = run && (spec().boss || run.ch === 'guardian');
   for (const d of DOORS) { d.seal.visible = !door && !atCamp(); d.light.visible = door; d.seal.material.opacity = (bossRoom ? .8 : .45) + .2 * Math.sin(time * 6); d.icon.visible = door && !!d.reward && !atCamp(); d.icon.position.y = 3.9 + Math.sin(time * 2.5 + d.x) * .08; }
   PU.uPx.value = H * DPR / Math.max(.01, cam.top - cam.bottom);
   PL[0].n = PL[1].n = 0;

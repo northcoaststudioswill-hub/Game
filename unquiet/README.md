@@ -170,6 +170,16 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 
 **Wardens** (skull doors): one per district, a Stilled the Cantors watched so long it grew to fill the attention: the Porter, the Stair-Keeper, the Great Bellwarden, the First Penitent, the Kiln Mother, the Sexton, the Usher. Huge, with a health bar; calls for help every few seconds; at half health it rages and breathes rings of hush off a violet warning disc. Pays glints and a gift.
 
+**Four bosses a run, as in Hades.** Two districts now end with a Cantor of their own. Once you clear the Bellyard's hall or the Honoured Garden's hall, both doors are marked **A CANTOR**. Beating one pays glints, 2 scrap and a gift, and the run goes on to the next district.
+- **Cantor Vell, the Ringer** (end of the Bellyard; the fourth Cantor; he hung the bell that rang the night of the Hush). His arena is the **belfry**: a timber deck under four great bells, with slack bell-ropes, scaffolds along the walls, a boarded-over clapper well and a broken rail above the yard.
+  - *First third:* a brawler. He **swings his hand bell** in an arc that is marked on the deck first; stand behind him. He also stamps out rings and tolls a corner bell, which sends a gap ring.
+  - *Second third:* tears the ropes loose, so **bells fall out of the rafters**: one marked where Ode is heading, more round about, in waves. Two Bellwardens come up. He now swings twice, and two bells toll back to back.
+  - *Last third:* **the peal**: all four bells, one after another, each sending its own gap ring. He also swings **the clapper** round the deck like a spoke; keep moving the way it turns, or dash through it.
+- **Cantor Mereth, Keeper of the Garden** (end of the Honoured Garden; the sixth Cantor). Her arena is the oldest part of the garden: an inner and an outer ring of blank stones with gaps to walk through, a great tomb with a figure lying on it, cypresses, candles and four lantern posts.
+  - *First third:* keeps her distance. She throws **fans of light**, sends slow **lantern-orbs** that drift after Ode and burst into a small ring, and raises the Honoured.
+  - *Second third:* lights **four lantern stones** on the posts. While any of them burns she takes only a third of the harm, and each stone throws light at Ode. Break all four and she staggers, **open**.
+  - *Last third:* **goes under the garden.** A mark on the ground hunts Ode, stops for a breath, then she comes up through it. This happens three times, and after the third she is open.
+
 **The bosses**, rebuilt in thirds (the bar has two notches; a phase always stops on its notch, and the boss can't be hurt while the fight changes):
 - **Orsolo, Orsolo's Gate.** A round listening court: brass rings and spokes in the floor, seven lights in an indigo seal, banners on the pillars, the whole city kneeling round the edge facing in, two great bells on frames by the gate.
   - *First third:* hums rings, spirals shot, steps out of his body, and **rings the bells**: each toll rolls out a huge ring with one teal gap. Stand in the gap.
