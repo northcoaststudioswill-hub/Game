@@ -3,6 +3,7 @@
 // the north wall has two doors, at x = -DOORX and x = DOORX. Keep those approaches clear.
 import * as THREE from './three.module.min.js';
 import { TAGS } from './lyrics.js';
+import { ROCKS } from './rocks.js';
 export const HALF = 12, DOORX = 4.6;
 
 export const DISTRICTS = [null,
@@ -229,8 +230,8 @@ export function buildRoom(c, spec) {
     c.mesh(c.attrs(new THREE.CylinderGeometry(r * .94, r, h, 20), 9), m.stone, x, h / 2, z, g);
     c.mesh(c.attrs(new THREE.CylinderGeometry(r + .08, r + .14, .3, 20), 9), m.pale, x, .15, z, g);
     for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + rand(), hh = .3 + rand() * .9; const t = c.mesh(c.attrs(new THREE.BoxGeometry(.5, hh, .4), 9), m.stone, x + Math.cos(a) * r * .72, h + hh / 2 - .05, z + Math.sin(a) * r * .72, g); t.rotation.y = -a; }
-    const rub = [], bk = new THREE.BoxGeometry(1, 1, 1);
-    for (let i = 0; i < 9; i++) { const a = rand() * 6.283, d = r + .3 + rand() * .7, s = .18 + rand() * .22; rub.push([bk, M4(x + Math.cos(a) * d, s * .4, z + Math.sin(a) * d, rand(), rand() * 3, rand() * .5, s * 1.4, s, s)]); }
+    const rub = [];
+    for (let i = 0; i < 9; i++) { const a = rand() * 6.283, d = r + .3 + rand() * .7, s = .18 + rand() * .22; rub.push([ROCKS[i % 4], M4(x + Math.cos(a) * d, s * .3, z + Math.sin(a) * d, rand() * .6, rand() * 3, rand() * .4, s * 1.5, s * 1.05, s * 1.2)]); }
     batch(rub, m.stone, 9); solidAt(x, z, r + .05);
   };
   const brokenCol = (x, z, r = .42, h = 1.6) => { // a porcelain column snapped part-way up; the rest lies beside it
@@ -440,7 +441,9 @@ export function pushOut(room, o, r) {
 /* ---------- shapes and painted cloth shared by the rooms ---------- */
 const JAR = [[0, 0], [.25, .02], [.42, .25], [.45, .5], [.35, .75], [.18, .88], [.2, 1], [.25, 1.05]].map(([x, y]) => new THREE.Vector2(x, y));
 const BELL = Array.from({ length: 11 }, (_, i) => { const u = i / 10; return new THREE.Vector2(.18 + Math.pow(u, 2.2) * .5, -u * 1.1); });
-const SHARD = new THREE.BoxGeometry(1, 1, 1);
+// grit: flat, many-sided chips rather than little boxes
+const SHARD = new THREE.CylinderGeometry(.5, .5, 1, 5);
+
 // the same room always gets the same clutter
 function seeded(str) {
   let h = 1779033703; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353);

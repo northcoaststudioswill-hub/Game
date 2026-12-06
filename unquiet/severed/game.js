@@ -181,10 +181,32 @@ function react(e, dt) {
 }
 const ringGeo = new THREE.RingGeometry(.955, 1, 64), discGeo = new THREE.CircleGeometry(1, 40), orbGeo = new THREE.SphereGeometry(.13, 10, 8), haloGeo = new THREE.SphereGeometry(.26, 10, 8);
 function flat(geo, mat, x, z, r) { const m = mesh(geo, mat, x, .03, z, scene, 1); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r); return m; }
-const PMAX = 700, pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3), pGeo = new THREE.BufferGeometry();
-pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false }));
-pts.frustumCulled = false; pts.renderOrder = 2; scene.add(pts);
+// Particles come in three kinds, each drawn its own way:
+//   glow  (sparks, embers, teal fire): a soft disc with a hot core, added to the light, shrinking as it dies
+//   chip  (porcelain): a small tumbling shard with a lit face and a dark one
+//   puff  (dust, ink): a soft cloud that spreads and thins away
+// Sizes are in metres, so they keep their scale as the camera zooms.
+const PMAX = 700, PU = { uPx: { value: 100 } };
+const PV = `attribute vec4 aD; attribute vec3 color; varying vec3 vC; varying vec4 vD; uniform float uPx;
+void main(){ vC=color; vD=aD; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.5,aD.y*uPx); }`;
+const PF = `varying vec3 vC; varying vec4 vD;
+void main(){ vec2 q=gl_PointCoord-.5; float k=vD.z, a=vD.x;
+ if(k<.5){ float d=length(q)*2.; float core=exp(-d*d*9.), halo=exp(-d*d*3.2)*(1.-d); if(d>1.) discard;
+  gl_FragColor=vec4((vC*halo*1.1+mix(vC,vec3(1.),.55)*core*1.3)*a,1.); }
+ else if(k<1.5){ float c=cos(vD.w), s=sin(vD.w); vec2 r=vec2(c*q.x-s*q.y, s*q.x+c*q.y);
+  float e=abs(r.x)*2.4+abs(r.y)*1.15; if(e>.5) discard; float face=r.x>0.?1.08:.62;
+  gl_FragColor=vec4(vC*face*(.9+.25*smoothstep(.5,.2,e)),a*smoothstep(.5,.42,e)); }
+ else { float d=length(q)*2.; if(d>1.) discard; float m=exp(-d*d*4.5)*(1.-d*d); gl_FragColor=vec4(vC,a*m); }
+}`;
+function pLayer(add) {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(PMAX * 3), col = new Float32Array(PMAX * 3), dat = new Float32Array(PMAX * 4);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dat, 4));
+  const m = new THREE.ShaderMaterial({ uniforms: PU, vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = add ? 3 : 2; scene.add(o); return { g, pos, col, dat, n: 0 };
+}
+const PL = [pLayer(true), pLayer(false)];
+const pKind = p => { const c = p.c, l = c[0] * .3 + c[1] * .59 + c[2] * .11, sat = Math.max(...c) - Math.min(...c);
+  if (p.ember || sat > .2 || l > .9) return 0; if (c === C_INK) return 1; return 2; };
 let parts = [];
 const C_RED = [.55, .3, .95], C_YEL = [.25, .85, .78], C_INK = [.86, .85, .82], C_DUST = [.62, .61, .58]; // violet, signal teal, porcelain shards, dust
 const C_TEAL = [.5, .95, .9]; // the Sparkwire
@@ -801,6 +823,8 @@ function pickFrame(dt) {
 }
 let orbN = 0, orbT = 0;
 const orbMat = basic(0x8ff0e6, .95, true);
+// a falling drop of glaze: lit and glossy like the porcelain it turns people into
+const dripGeo = attrs(new THREE.SphereGeometry(.13, 18, 14), 6), dripMat = surfMat(envU(), [.86, .84, .8]);
 function dropOrbs(x, z, n) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(orbGeo, orbMat); m.scale.setScalar(.55); m.position.set(x, 1, z); scene.add(m); const a = Math.random() * 6.283, s = rnd(1, 2.6); orbs.push({ m, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rnd(2, 4), t: 0 }); } }
 function clearPicks() { for (const p of picks) scene.remove(p.g); picks = []; for (const o of orbs) { scene.remove(o.m); if (run && state === 'play') run.embers += 1; } orbs = []; }
 // the room's reward waits in the middle of the room: walk into it to take it. The doors open after
@@ -1664,10 +1688,18 @@ function deflect(R, A) {
 }
 // burning ground: teal fire left by the Torch's slam, the Comet, Brand and Vesper's breath
 // woken: when the glaze breaks, the person it held rises out of it for a moment, warm instead of white, and is gone
-const ghostBody = new THREE.CylinderGeometry(.13, .24, 1.05, 10, 1, true), ghostHead = new THREE.SphereGeometry(.15, 10, 8);
+const ghostBody = new THREE.CylinderGeometry(.13, .24, 1.05, 18, 6, true), ghostHead = new THREE.SphereGeometry(.15, 16, 12);
+// a woken soul: warm light gathered at its edges and fading toward its feet, never a flat disc
+function ghostMat() {
+  const m = new THREE.ShaderMaterial({ uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color(1, .72, .38) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `varying vec3 vN, vV; varying float vY; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vY = w.y; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uOp; uniform vec3 uCol; varying vec3 vN, vV; varying float vY;
+      void main(){ float f = 1. - abs(dot(normalize(vN), vV)); float a = (pow(f, 1.6) * .9 + .12) * smoothstep(.15, .9, vY) * uOp; gl_FragColor = vec4(uCol * a * 1.6 + vec3(a * a * .5), 1.); }` });
+  Object.defineProperty(m, 'opacity', { get: () => m.uniforms.uOp.value, set: v => { if (m.uniforms) m.uniforms.uOp.value = v; } }); return m;
+}
 let ghosts = [];
 function wakeGhost(x, z, big) {
-  const g = new THREE.Group(), m = basic(0xffbf6a, .0, true), b = new THREE.Mesh(ghostBody, m), h = new THREE.Mesh(ghostHead, m);
+  const g = new THREE.Group(), m = ghostMat(), b = new THREE.Mesh(ghostBody, m), h = new THREE.Mesh(ghostHead, m);
   b.position.y = .55; h.position.y = 1.25; g.add(b, h); if (big) g.scale.setScalar(1.35); g.position.set(x, 0, z); scene.add(g);
   ghosts.push({ g, m, t: 0 }); burst(x, 1, z, 10, [1, .85, .6], .8, 1.6, 1.1);
 }
@@ -1922,7 +1954,7 @@ function hazards(dt) {
     if (room.dripT <= 0) {
       room.dripT = room.drip.rate * rnd(.7, 1.3); const near = Math.random() < .55;
       const x = clamp(near ? pa.x + rnd(-2.2, 2.2) : rnd(-HN + 1, HN - 1), -HN + .8, HN - .8), z = clamp(near ? pa.z + rnd(-2.2, 2.2) : rnd(-HN + 1, HN - 1), -HN + .8, HN - .8);
-      const m = flat(ringGeo, basic(0xe6e0c8, .0), x, z, .85), blob = mesh(orbGeo, basic(0xeeeae0, .95), x, 9, z, scene, 2); blob.scale.set(1.6, 2.4, 1.6);
+      const m = flat(ringGeo, basic(0xe6e0c8, .0), x, z, .85), blob = mesh(dripGeo, dripMat, x, 9, z, scene, 2); blob.scale.set(1.6, 2.4, 1.6);
       drips.push({ x, z, t: 1.15, m, blob }); S.drip();
     }
   }
@@ -1959,7 +1991,7 @@ function update(dt) {
   if (tut && tut.step >= TUT.length - 1) { tut.t += dt; if (tut.t > 4.5) tut = null; }
   if (pl) { const f = Math.max(0, pl.hp / pl.maxhp); hpLagV = hurtT > 0 ? Math.max(f, hpLagV) : Math.max(f, hpLagV - dt * .5); }
   for (const t of texts) { t.y += .9 * dt; t.t -= dt; t.age = (t.age || 0) + dt; } texts = texts.filter(t => t.t > 0);
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.air ? 0 : p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
+  for (const p of parts) { if (p.k === 2) { const dr = Math.exp(-dt * 4); p.vx *= dr; p.vz *= dr; p.vy = p.vy * dr + .25 * dt; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.air || p.k === 2 ? 0 : p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
   parts = parts.filter(p => p.t > 0);
   fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); ghostFrame(dt); airFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
   fire.scale.set(1 + Math.sin(time * 13) * .15, 1.4 + Math.sin(time * 9) * .4, 1 + Math.cos(time * 11) * .15);
@@ -2283,9 +2315,11 @@ function noiseTex() { // a small tile of static for the screen wipes
 function drawOverlay() {
   og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, W, H);
   og.textAlign = 'center'; og.textBaseline = 'alphabetic';
+  const placed = []; // numbers that land together stack instead of printing over one another
   for (const t of texts) {
-    const [x, y] = proj(t.x, t.y, t.z), age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .8 : 1, sz = (t.big ? 30 : t.s[0] === '"' ? 17 : 22) * sc;
-    og.globalAlpha = Math.min(1, t.t * 3); og.font = `900 ${sz}px ${FD}`; og.lineWidth = 4; og.strokeStyle = 'rgba(0,0,0,.85)'; og.strokeText(t.s, x, y); og.fillStyle = t.c; og.fillText(t.s, x, y);
+    let [x, y] = proj(t.x, t.y, t.z); const age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .8 : 1, sz = (t.big ? 30 : t.s[0] === '"' ? 17 : 22) * sc;
+    og.font = `900 ${sz}px ${FD}`; { const w = og.measureText(t.s).width * .5 + 3, h = sz * .82; for (let k = 0; k < 8 && placed.some(r => Math.abs(r[0] - x) < r[2] + w && Math.abs(r[1] - y) < (r[3] + h) * .5); k++) y -= h * .8; placed.push([x, y, w, h]); }
+    og.globalAlpha = Math.min(1, t.t * 3); og.lineWidth = 4; og.strokeStyle = 'rgba(0,0,0,.85)'; og.strokeText(t.s, x, y); og.fillStyle = t.c; og.fillText(t.s, x, y);
   }
   og.globalAlpha = 1;
   if (joy) {
@@ -2362,8 +2396,20 @@ function sceneFx() {
   { const b = Math.sin(time * 2.2) > .2 ? 1 : .15; towerLight.material.opacity = b; towerHalo.material.opacity = .2 * b; skyline.visible = !atCamp(); CAMPW.g.visible = atCamp(); }
   const bossRoom = run && spec().boss;
   for (const d of DOORS) { d.seal.visible = !door && !atCamp(); d.light.visible = door; d.seal.material.opacity = (bossRoom ? .8 : .45) + .2 * Math.sin(time * 6); d.icon.visible = door && !!d.reward && !atCamp(); d.icon.position.y = 3.9 + Math.sin(time * 2.5 + d.x) * .08; }
-  const n = parts.length; for (let i = 0; i < n; i++) { const p = parts[i]; pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y; pPos[i * 3 + 2] = p.z; const f = Math.min(1, p.t * 3); pCol[i * 3] = p.c[0] * f; pCol[i * 3 + 1] = p.c[1] * f; pCol[i * 3 + 2] = p.c[2] * f; }
-  pGeo.setDrawRange(0, n); pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  PU.uPx.value = H * DPR / Math.max(.01, cam.top - cam.bottom);
+  PL[0].n = PL[1].n = 0;
+  for (const p of parts) {
+    if (p.k == null) { p.k = pKind(p); p.l0 = p.t; p.r = Math.random() * 6.28; p.rv = rnd(-14, 14);
+      p.s = p.k === 0 ? (p.air ? rnd(.045, .075) : p.ember ? rnd(.06, .1) : rnd(.08, .17)) : p.k === 1 ? rnd(.08, .15) : rnd(.12, .24); }
+    const u = 1 - Math.max(0, p.t) / (p.l0 || 1), L = PL[p.k === 0 ? 0 : 1], i = L.n++;
+    let a, sz;
+    if (p.k === 0) { a = Math.min(1, p.t * 5) * (p.air ? .55 : 1); sz = p.s * (1 - u * .55); }
+    else if (p.k === 1) { a = Math.min(1, p.t * 4); sz = p.s; p.r += p.rv * .016 * (p.y > .03 ? 1 : .1); }
+    else { a = .26 * (1 - u) ** 1.7; sz = p.s * (1 + u * 1.6); }
+    L.pos[i * 3] = p.x; L.pos[i * 3 + 1] = p.y; L.pos[i * 3 + 2] = p.z; L.col[i * 3] = p.c[0]; L.col[i * 3 + 1] = p.c[1]; L.col[i * 3 + 2] = p.c[2];
+    L.dat[i * 4] = a; L.dat[i * 4 + 1] = sz; L.dat[i * 4 + 2] = p.k; L.dat[i * 4 + 3] = p.r;
+  }
+  for (const L of PL) { L.g.setDrawRange(0, L.n); for (const k of ['position', 'color', 'aD']) L.g.attributes[k].needsUpdate = true; }
 }
 
 /* ---------- loop ---------- */

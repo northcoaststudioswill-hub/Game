@@ -1,6 +1,7 @@
 // UNQUIET: the Static's camp on the Saltreach, a place to walk around between runs.
 // Local coordinates around the camp centre; north (negative z) is the salt arch back into Halcyon.
 import * as THREE from './three.module.min.js';
+import { rock } from './rocks.js';
 
 export const HUB = {
   spawn: [0, 2.6],
@@ -49,11 +50,11 @@ export function buildCamp(c, C) {
   for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 5.5 + (i * 37 % 11) * .9; if (Math.abs(Math.cos(a)) < .2 && Math.sin(a) < 0) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r;
     for (let k = 0; k < 3; k++) { const h = .2 + ((i + k) * 13 % 7) * .07, cr = put(new THREE.ConeGeometry(.06 + k * .02, h, 5), m.crystal, x + k * .09 - .09, h / 2, z + (k % 2) * .08, 6); cr.rotation.set((k - 1) * .3, 0, (k - 1) * .25); } }
   // a ring of salt-crusted stones, open to the north where the arch stands
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2; if (Math.abs(Math.sin(a) + 1) < .35) continue; const r = 12.2 + Math.sin(i * 3.1) * .3, h = .5 + Math.abs(Math.sin(i * 1.7)) * 1.1; put(new THREE.DodecahedronGeometry(.45, 0), m.stone, Math.cos(a) * r, h * .3, Math.sin(a) * r, 7, -a).scale.set(1, h * 1.3, .9); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2; if (Math.abs(Math.sin(a) + 1) < .35) continue; const r = 12.2 + Math.sin(i * 3.1) * .3, h = .5 + Math.abs(Math.sin(i * 1.7)) * 1.1; put(rock(i), m.stone, Math.cos(a) * r, h * .3, Math.sin(a) * r, 7, -a).scale.set(.95, h * 1.3 * .95, .85); }
   // fire
   put(new THREE.CylinderGeometry(.55, .65, .16, 12), m.dark, 0, .08, 0, 2); solid(0, 0, .75);
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; put(new THREE.BoxGeometry(.7, .09, .09), m.wood, Math.cos(a) * .18, .2, Math.sin(a) * .18, 10, a); }
-  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; put(new THREE.DodecahedronGeometry(.13, 0), m.stone, Math.cos(a) * .62, .08, Math.sin(a) * .62, 7, a); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; put(rock(i), m.stone, Math.cos(a) * .62, .07, Math.sin(a) * .62, 7, a).scale.set(.3, .22, .26); }
   const rug = put(new THREE.CylinderGeometry(1.1, 1.1, .02, 24), m.rug, -1.9, .02, 1.4, 3); rug.scale.set(1, 1, .7);
   const fire = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), c.basic(0xffa030, .9, true)); fire.position.set(C.x, .32, C.z); fire.renderOrder = 1; g.add(fire);
   // logs to sit on
@@ -187,7 +188,7 @@ export function buildCamp(c, C) {
   }
   { // Kesh's den: a hollow in a ring of salt boulders, crystals growing thick, a nest of wire and wool
     const kx = -9.6, kz = -3.4;
-    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; if (Math.cos(a) > .7) continue; const r = 1.7 + Math.sin(i * 2.3) * .2, h = .5 + Math.abs(Math.sin(i * 1.9)) * .9; const b = put(new THREE.DodecahedronGeometry(.55, 0), m.salt, kx + Math.cos(a) * r, h * .35, kz + Math.sin(a) * r, 12, a); b.scale.set(1, h, 1); solid(kx + Math.cos(a) * r, kz + Math.sin(a) * r, .55); }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; if (Math.cos(a) > .7) continue; const r = 1.7 + Math.sin(i * 2.3) * .2, h = .5 + Math.abs(Math.sin(i * 1.9)) * .9; const b = put(rock(i + 1), m.salt, kx + Math.cos(a) * r, h * .35, kz + Math.sin(a) * r, 12, a); b.scale.set(1, h, 1); solid(kx + Math.cos(a) * r, kz + Math.sin(a) * r, .55); }
     put(new THREE.TorusGeometry(.5, .16, 6, 16), c.surfMat(c.envU(), [.5, .46, .42]), kx, .12, kz, 3).rotation.x = Math.PI / 2;
     for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 1.1 + (i % 3) * .35, h = .3 + (i % 4) * .12; const cr = put(new THREE.ConeGeometry(.07, h, 5), m.crystal, kx + Math.cos(a) * r, h / 2, kz + Math.sin(a) * r, 6); cr.rotation.z = Math.sin(i) * .3; }
     const kg = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), c.basic(0x9ffcf2, .12, true)); kg.rotation.x = -Math.PI / 2; kg.position.set(C.x + kx, .03, C.z + kz); g.add(kg);
