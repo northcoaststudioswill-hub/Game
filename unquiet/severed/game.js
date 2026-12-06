@@ -134,9 +134,9 @@ function addFx(o, max, upd) { scene.add(o); fx.push({ o, t: 0, max, upd }); upd(
 function fxFrame(dt) { for (const f of fx) { f.t += dt; f.upd(f.o, Math.min(1, f.t / f.max)); } fx = fx.filter(f => { if (f.t >= f.max) { scene.remove(f.o); return false; } return true; }); }
 // the swing: a crescent of torchlight along the strike's path, tilted one way, then the other
 const arcGeo = [new THREE.RingGeometry(.75, 1.7, 28, 1, -Math.PI / 2 - 1.15, 2.3), new THREE.RingGeometry(.7, 2.05, 36, 1, -Math.PI / 2 - 1.55, 3.1)];
-function arcFx(x, z, yaw, n, tiltOver) {
+function arcFx(x, z, yaw, n, tiltOver, rev) {
   // the swing's smear: light that sweeps across the arc in the direction of the blow, brightest at the rim and the leading edge
-  const big = n === 2, G0 = arcGeo[big ? 1 : 0], P = G0.parameters, dir = n === 1 ? -1 : 1;
+  const big = n === 2, G0 = arcGeo[big ? 1 : 0], P = G0.parameters, dir = (n === 1) !== !!rev ? -1 : 1;
   const mat = new THREE.ShaderMaterial({ uniforms: { uU: { value: 0 }, uA: { value: 1 }, uS: { value: P.thetaStart }, uL: { value: P.thetaLength }, uD: { value: dir }, uR: { value: [P.innerRadius, P.outerRadius] }, uCol: { value: new THREE.Color(...(big ? [.75, 1, .95] : [.4, 1, .9])) } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -1306,10 +1306,10 @@ function slashMark(x, y, z, yaw, tilt, big, col) {
 // Ode's weapons, found at the gear case in camp. Each one has its own combo; all of them strike out of a dash.
 const WEAPONS = {
   rattle: { n: 'The Torch', s: 'a lampbearer\'s torch with a flame the hush can\'t put out', d: 'Four swings of teal fire: a cut or a jab, a backhand, a rising cut (or a full spin when they crowd you), and a slam that cracks the floor.', cost: 0 },
-  mic: { n: 'The Wick Pike', s: 'an iron pike with a burning wick behind the blade', d: 'Long jabs that reach twice as far. The third is a full spin that hits everything around you.', cost: 60 },
-  cym: { n: 'The Wire Hooks', s: 'two salt-iron hooks on lengths of signal wire', d: 'Four fast rakes up close. The fourth flings a hook on its wire that cuts through everything and reels back.', cost: 90 },
-  horns: { n: "Kesh's antlers", s: 'salt crystal, snapped off where they glow', d: 'Three fast twin slashes; the third gores. Double damage to Cantors, half again to Bellwardens.', cost: 0, gift: true },
-  bass: { n: 'The Bellbreaker', s: 'a clapper torn out of a Bellyard bell, on a wagon axle', d: 'Slow and heavy. A wide sweep, then a smash that sends a shockwave across the floor.', cost: 130 }
+  mic: { n: 'The Wick Pike', s: 'an iron pike with a burning wick behind the blade', d: 'A long thrust, a lower lunging stab, a wide low sweep, and a full spin that hits everything around you.', cost: 60 },
+  cym: { n: 'The Wire Hooks', s: 'two salt-iron hooks on lengths of signal wire', d: 'A cut from each hook, both crashed together, then one flung on its wire that cuts through everything and reels back.', cost: 90 },
+  horns: { n: "Kesh's antlers", s: 'salt crystal, snapped off where they glow', d: 'A slash with each antler, both raked across together, then a gore. Double damage to Cantors, half again to Bellwardens.', cost: 0, gift: true },
+  bass: { n: 'The Bellbreaker', s: 'a clapper torn out of a Bellyard bell, on a wagon axle', d: 'Slow and heavy. A wide sweep, the sweep back the other way, then a smash that sends a shockwave across the floor.', cost: 130 }
 };
 const weapon = () => WEAPONS[save.weapon] ? save.weapon : 'rattle';
 // reach, arc (half-angle), damage and knockback of every move
@@ -1321,7 +1321,8 @@ const MOVES = {
   lunge: { R: 2.5, A: .62, dmg: 1.7, kb: 6, big: true },
   rake: { R: 1.65, A: 1.3, dmg: .85, kb: 2 }, gore: { R: 2.6, A: .7, dmg: 1.95, kb: 7.5, big: true },
   comet: { R: 2.9, A: 9, dmg: 2.7, kb: 9, big: true },
-  sweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true }, smash: { R: 2.2, A: 9, dmg: 2.4, kb: 9, big: true }
+  sweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true }, backsweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true },
+  stab2: { R: 2.95, A: .4, dmg: 1.15, kb: 4 }, pikeSweep: { R: 2.6, A: 1.6, dmg: 1.05, kb: 4.5 }, cutR: { R: 1.45, A: 1.1, dmg: .72, kb: 1.5 }, cutL: { R: 1.45, A: 1.1, dmg: .72, kb: 1.5 }, smash: { R: 2.2, A: 9, dmg: 2.4, kb: 9, big: true }
 };
 function attack(aimed) {
   if (pl.shade > 0) return;
@@ -1338,7 +1339,7 @@ function attack(aimed) {
   if (pl.dsT > 0) { // straight out of a dash: a lunge
     pl.dsT = 0; pl.move = 'lunge'; pl.combo = 0; pl.comboT = 0; pl.atkT = .3; pl.atkCd = .4; go('lunge'); S.swing(2); jUnlock('lunge'); return;
   }
-  const w = weapon(), n = w === 'cym' || w === 'rattle' ? 4 : w === 'bass' ? 2 : 3; pl.combo = pl.comboT > 0 ? (pl.combo + 1) % n : 0; pl.comboT = .8;
+  const w = weapon(), n = w === 'bass' ? 3 : 4; pl.combo = pl.comboT > 0 ? (pl.combo + 1) % n : 0; pl.comboT = .8;
   const fin = pl.combo === n - 1;
   if (w === 'rattle') { // the Torch: the opener alternates between a cut and a jab, the third becomes a spin when Ode is crowded
     const c = pl.combo, crowd = ents.filter(e => !e.dying && !e.hidden && e.st !== 'intro' && dist(pa, e.a) < 2.3).length >= 2;
@@ -1347,10 +1348,12 @@ function attack(aimed) {
     pl.move = clip === 'slash1' || clip === 'slash2' ? 'slash' : clip; pl.clip = clip;
     const T = { slash1: [.24, .24], slash2: [.24, .24], jab: [.17, .19], upcut: [.28, .3], twirl: [.34, .36], slam: [.44, .52] }[clip];
     pl.atkT = T[0]; pl.atkCd = T[1]; pl.twT = clip === 'twirl' ? 0 : -1; go(clip); S.swing(clip === 'slam' ? 2 : clip === 'twirl' || clip === 'upcut' ? 2 : c % 2); }
-  else if (w === 'mic') { pl.move = fin ? 'spin' : 'thrust'; pl.atkT = fin ? .5 : .26; pl.atkCd = fin ? .62 : .3; go(pl.move); S.swing(fin ? 2 : 1); }
-  else if (w === 'bass') { pl.move = fin ? 'smash' : 'sweep'; pl.atkT = fin ? .62 : .42; pl.atkCd = fin ? .85 : .55; pa.play(fin ? 'smash' : 'sweep', { speed: fin ? .95 : 1.05, onHit: () => { pa.burst = 1; strikeLands(); }, trail: true }); S.swing(2); }
-  else if (w === 'horns') { pl.move = fin ? 'gore' : 'rake'; pl.atkT = fin ? .34 : .16; pl.atkCd = fin ? .46 : .19; go(fin ? 'gore' : 'rake'); S.swing(fin ? 2 : 0); }
-  else { pl.move = fin ? 'fling' : 'clap'; pl.atkT = fin ? .3 : .14; pl.atkCd = fin ? .42 : .17; go(pl.move); S.swing(0); }
+  else { // every other weapon: a chain of named swings, each with its own timing
+    const CH = { mic: ['thrust', 'stab2', 'pikeSweep', 'spin'], cym: ['cutR', 'cutL', 'clap', 'fling'], bass: ['sweep', 'backsweep', 'smash'], horns: ['cutR', 'cutL', 'rake', 'gore'] }[w] || ['clap', 'clap', 'clap', 'fling'];
+    const clip = CH[pl.combo % CH.length], T = { thrust: [.26, .3], stab2: [.3, .34], pikeSweep: [.34, .4], spin: [.5, .62], cutR: [.15, .18], cutL: [.15, .18], clap: [.16, .2], fling: [.3, .42], sweep: [.42, .55], backsweep: [.4, .52], smash: [.62, .85], rake: [.18, .22], gore: [.34, .46] }[clip];
+    pl.move = clip; pl.clip = clip; pl.atkT = T[0]; pl.atkCd = T[1]; pl.twT = -1; pl.comboT = Math.max(.8, T[1] + .6); // a heavy weapon gets as long to follow up as it takes to recover
+    pa.play(clip, { speed: clip === 'smash' ? .95 : clip === 'sweep' || clip === 'backsweep' ? 1.05 : 1, onHit: () => { pa.burst = 1; strikeLands(); }, trail: true });
+    S.swing(fin ? 2 : w === 'bass' ? 2 : clip === 'cutL' || clip === 'stab2' ? 1 : 0); }
 }
 function strikeLands() {
   const M = MOVES[pl.move] || MOVES.slash, big = !!M.big, fx = Math.sin(pa.yaw), fz = Math.cos(pa.yaw), mv = pl.move;
@@ -1382,7 +1385,11 @@ function strikeLands() {
   else if (mv === 'upcut') arcFx(pa.x, pa.z, pa.yaw, 0, 1.15);
   else if (mv === 'twirl') spinFx(pa.x, pa.z);
   else if (mv === 'jab') jabFx(pa.x, pa.z, pa.yaw, 1.8, false);
-  else if (mv === 'rake') arcFx(pa.x, pa.z, pa.yaw, pl.combo);
+  else if (mv === 'rake') arcFx(pa.x, pa.z, pa.yaw, 0, 0);
+  else if (mv === 'cutR' || mv === 'cutL') arcFx(pa.x, pa.z, pa.yaw, mv === 'cutL' ? 1 : 0, mv === 'cutL' ? -.7 : .7);
+  else if (mv === 'stab2') jabFx(pa.x, pa.z, pa.yaw, M.R, false);
+  else if (mv === 'pikeSweep') arcFx(pa.x, pa.z, pa.yaw, 2);
+  else if (mv === 'backsweep') arcFx(pa.x, pa.z, pa.yaw, 2, null, true);
   else if (mv === 'thrust' || mv === 'lunge' || mv === 'gore') jabFx(pa.x, pa.z, pa.yaw, M.R, mv !== 'thrust');
   else if (mv === 'spin') spinFx(pa.x, pa.z);
   else if (mv === 'sweep') arcFx(pa.x, pa.z, pa.yaw, 2);
@@ -1646,7 +1653,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   e.hitT = soft ? .12 : .24; e.hitBig = !!big; e.hitA = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); starFx(e.a.x - Math.sin(e.hitA) * .25, 1.15, e.a.z - Math.cos(e.hitA) * .25, big || crit, crit ? 0xffe7a0 : 0xffffff);
   if (!soft) { const cx = e.a.x - Math.sin(e.hitA) * .22, cz = e.a.z - Math.cos(e.hitA) * .22, mv = pl && pl.move, wc = crit ? [1, .85, .5] : C_TEAL;
     spray(cx, 1.15, cz, kx || Math.sin(e.hitA), kz || Math.cos(e.hitA), big ? 16 : 9, wc, big ? 6.5 : 4.5);
-    const tilt = mv === 'upcut' ? 1.1 : mv === 'slam' || mv === 'smash' ? 1.45 : mv === 'jab' || mv === 'thrust' || mv === 'lunge' || mv === 'gore' ? 0 : pl.clip === 'slash2' ? -.4 : .4;
+    const tilt = mv === 'upcut' ? 1.1 : mv === 'slam' || mv === 'smash' ? 1.45 : mv === 'jab' || mv === 'thrust' || mv === 'stab2' || mv === 'lunge' || mv === 'gore' ? 0 : mv === 'sweep' || mv === 'backsweep' || mv === 'pikeSweep' || mv === 'rake' ? .05 : mv === 'cutR' ? .9 : mv === 'cutL' ? -.9 : pl.clip === 'slash2' ? -.4 : .4;
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
   if (e.t !== 'v' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {

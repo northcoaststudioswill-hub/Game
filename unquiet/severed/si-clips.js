@@ -76,9 +76,9 @@ export const CLIPS = {
   thrust: {
     dur: .36, hit: .13, keys: [
       [0, {}],
-      [.07, { chest: [0, .45, 0], spine2: [0, .2, 0], uarmR: [-.6, 0, -.2], farmR: [-1.4, 0, 0], uarmL: [-.7, 0, .5], farmL: [-1.3, 0, 0], thighR: [.25, 0, 0], thighL: [-.15, 0, 0], py: -.04, f: -.04 }, 'in'],
-      [.13, { chest: [.12, -.25, 0], spine2: [.1, -.1, 0], spine1: [.18, 0, 0], uarmR: [-1.5, 0, -.1], farmR: [-.05, 0, 0], uarmL: [-1.3, 0, .35], farmL: [-.3, 0, 0], thighL: [-.55, 0, 0], shinL: [.5, 0, 0], thighR: [.35, 0, 0], head: [.1, .15, 0], py: -.09, f: .3 }, 'out'],
-      [.24, { chest: [.1, -.2, 0], spine1: [.15, 0, 0], uarmR: [-1.4, 0, -.1], farmR: [-.1, 0, 0], uarmL: [-1.2, 0, .3], farmL: [-.35, 0, 0], thighL: [-.5, 0, 0], shinL: [.45, 0, 0], thighR: [.3, 0, 0], py: -.08, f: .32 }, 'io'],
+      [.07, { chest: [0, .45, 0], spine2: [0, .2, 0], uarmR: [.3, 0, -.15], farmR: [-.4, 0, 0], uarmL: [-.6, 0, .45], farmL: [-1.1, 0, 0], thighR: [.25, 0, 0], thighL: [-.15, 0, 0], py: -.04, f: -.04 }, 'in'],
+      [.13, { chest: [.12, -.25, 0], spine2: [.1, -.1, 0], spine1: [.18, 0, 0], uarmR: [-.6, 0, -.05], farmR: [-.05, 0, 0], handR: [.2, 0, 0], uarmL: [-.9, 0, .3], farmL: [-.5, 0, 0], thighL: [-.55, 0, 0], shinL: [.5, 0, 0], thighR: [.35, 0, 0], head: [.1, .15, 0], py: -.09, f: .3 }, 'out'],
+      [.24, { chest: [.1, -.2, 0], spine1: [.15, 0, 0], uarmR: [-.55, 0, -.05], farmR: [-.1, 0, 0], handR: [.18, 0, 0], uarmL: [-.85, 0, .3], farmL: [-.55, 0, 0], thighL: [-.5, 0, 0], shinL: [.45, 0, 0], thighR: [.3, 0, 0], py: -.08, f: .32 }, 'io'],
       [.36, {}, 'io']
     ]
   },
@@ -96,8 +96,8 @@ export const CLIPS = {
   clap: {
     dur: .3, hit: .11, keys: [
       [0, {}],
-      [.06, { uarmR: [-.9, 0, -1.4], farmR: [-.3, 0, 0], uarmL: [-.9, 0, 1.4], farmL: [-.3, 0, 0], chest: [-.15, 0, 0], head: [-.15, 0, 0], py: .02 }, 'in'],
-      [.11, { uarmR: [-1.45, 0, .25], farmR: [-.2, 0, 0], uarmL: [-1.45, 0, -.25], farmL: [-.2, 0, 0], chest: [.15, 0, 0], spine1: [.12, 0, 0], head: [.1, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], py: -.06, f: .16 }, 'out'],
+      [.06, { uarmR: [-.6, 0, -1.3], farmR: [-.4, 0, 0], uarmL: [-.6, 0, 1.3], farmL: [-.4, 0, 0], chest: [-.15, 0, 0], head: [-.15, 0, 0], py: .02 }, 'in'],
+      [.11, { uarmR: [-.75, 0, .3], farmR: [-.15, 0, 0], handR: [.2, 0, 0], uarmL: [-.75, 0, -.3], farmL: [-.15, 0, 0], handL: [.2, 0, 0], chest: [.15, 0, 0], spine1: [.12, 0, 0], head: [.1, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], py: -.06, f: .16 }, 'out'],
       [.3, {}, 'io']
     ]
   },
@@ -265,10 +265,50 @@ export const CLIPS = {
   rake: {
     dur: .32, hit: .11, keys: [
       [0, {}],
-      [.06, { uarmL: [-1.1, 0, .95], uarmR: [-1.1, 0, -.95], farmL: [-1.1, 0, 0], farmR: [-1.1, 0, 0], chest: [-.1, 0, 0], head: [-.1, 0, 0], py: -.02 }, 'in'],
-      [.11, { uarmL: [-1.25, 0, -.35], uarmR: [-1.25, 0, .35], farmL: [-.25, 0, 0], farmR: [-.25, 0, 0], chest: [.2, 0, 0], spine1: [.15, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], head: [.15, 0, 0], py: -.06, f: .2 }, 'out'],
-      [.22, { uarmL: [-1.0, 0, -.5], uarmR: [-1.0, 0, .5], farmL: [-.4, 0, 0], farmR: [-.4, 0, 0], chest: [.15, 0, 0], spine1: [.1, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], py: -.05, f: .24 }, 'io'],
+      [.06, { uarmL: [-.55, 0, .95], uarmR: [-.55, 0, -.95], farmL: [-.8, 0, 0], farmR: [-.8, 0, 0], chest: [-.1, 0, 0], head: [-.1, 0, 0], py: -.02 }, 'in'],
+      [.11, { uarmL: [-.6, 0, -.35], uarmR: [-.6, 0, .35], farmL: [-.15, 0, 0], farmR: [-.15, 0, 0], handL: [.2, 0, 0], handR: [.2, 0, 0], chest: [.2, 0, 0], spine1: [.15, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], head: [.15, 0, 0], py: -.06, f: .2 }, 'out'],
+      [.22, { uarmL: [-.5, 0, -.5], uarmR: [-.5, 0, .5], farmL: [-.3, 0, 0], farmR: [-.3, 0, 0], chest: [.15, 0, 0], spine1: [.1, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], py: -.05, f: .24 }, 'io'],
       [.32, { f: .24 }, 'io']
+    ]
+  },
+  // a one-handed diagonal cut from high on the right down across the body (the hooks and the antlers); cutL is its mirror
+  cutR: {
+    dur: .28, hit: .1, keys: [
+      [0, {}],
+      [.05, { chest: [0, .5, 0], spine2: [0, .2, 0], uarmR: [-1.4, 0, -.55], farmR: [-1.0, 0, 0], uarmL: [-.3, 0, .2], farmL: [-1.0, 0, 0], head: [0, -.2, 0], py: -.02 }, 'in'],
+      [.1, { chest: [.1, -.45, 0], spine2: [0, -.18, 0], spine1: [.12, 0, 0], uarmR: [-.5, 0, .35], farmR: [-.15, 0, 0], handR: [.15, 0, 0], uarmL: [-.5, 0, .3], farmL: [-1.2, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], head: [.05, .2, 0], py: -.06, f: .18 }, 'out'],
+      [.2, { chest: [.08, -.5, 0], spine2: [0, -.15, 0], uarmR: [-.35, 0, .45], farmR: [-.25, 0, 0], uarmL: [-.45, 0, .3], farmL: [-1.1, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], py: -.05, f: .2 }, 'io'],
+      [.28, { f: .2 }, 'io']
+    ]
+  },
+  // the Wick Pike's second thrust: lower and longer, off the other foot
+  stab2: {
+    dur: .4, hit: .15, keys: [
+      [0, {}],
+      [.08, { chest: [0, -.35, 0], spine2: [0, -.12, 0], uarmR: [.35, 0, -.25], farmR: [-.45, 0, 0], uarmL: [-.5, 0, .5], farmL: [-1.2, 0, 0], thighL: [.25, 0, 0], thighR: [-.15, 0, 0], shinR: [.3, 0, 0], py: -.06, f: -.05 }, 'in'],
+      [.15, { chest: [.2, .3, 0], spine2: [.1, .1, 0], spine1: [.3, 0, 0], uarmR: [-.8, 0, -.1], farmR: [0, 0, 0], handR: [.12, 0, 0], uarmL: [-1.1, 0, .35], farmL: [-.4, 0, 0], thighR: [-.7, 0, 0], shinR: [.6, 0, 0], thighL: [.45, 0, 0], shinL: [.3, 0, 0], head: [-.1, -.15, 0], py: -.15, f: .42 }, 'out'],
+      [.28, { chest: [.15, .25, 0], spine1: [.25, 0, 0], uarmR: [-.75, 0, -.1], farmR: [-.1, 0, 0], handR: [.12, 0, 0], uarmL: [-1.05, 0, .35], farmL: [-.45, 0, 0], thighR: [-.6, 0, 0], shinR: [.55, 0, 0], thighL: [.4, 0, 0], py: -.13, f: .45 }, 'io'],
+      [.4, { f: .45 }, 'io']
+    ]
+  },
+  // the Wick Pike's wide sweep: held low and long, the hips carrying it round through half a circle
+  pikeSweep: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.12, { pelvis: [0, .4, 0], chest: [0, .9, 0], spine2: [0, .35, 0], uarmR: [.1, 0, .5], farmR: [-.25, 0, 0], uarmL: [-.5, 0, .5], farmL: [-1.0, 0, 0], thighR: [.2, 0, 0], head: [0, .4, 0], py: -.08 }, 'in'],
+      [.22, { pelvis: [0, -.4, 0], chest: [.1, -.8, 0], spine2: [0, -.3, 0], spine1: [.15, 0, 0], uarmR: [-.25, 0, -.55], farmR: [-.1, 0, 0], uarmL: [.2, 0, .5], farmL: [-.6, 0, 0], thighL: [-.45, 0, 0], shinL: [.45, 0, 0], head: [0, -.3, 0], py: -.12, f: .2 }, 'out'],
+      [.36, { pelvis: [0, -.5, 0], chest: [.08, -.95, 0], spine2: [0, -.35, 0], uarmR: [-.2, 0, -.7], farmR: [-.2, 0, 0], uarmL: [.2, 0, .5], farmL: [-.6, 0, 0], thighL: [-.4, 0, 0], shinL: [.4, 0, 0], py: -.1, f: .24 }, 'io'],
+      [.5, { f: .24 }, 'io']
+    ]
+  },
+  // the Bellbreaker's return: the sweep comes back the other way, the weight thrown onto the right foot
+  backsweep: {
+    dur: .58, hit: .28, keys: [
+      [0, {}],
+      [.2, { pelvis: [0, -.5, 0], chest: [0, -.75, 0], spine2: [0, -.3, 0], uarmR: [-.3, 0, -.6], farmR: [-.3, 0, 0], uarmL: [-.5, 0, -.3], farmL: [-.9, 0, 0], thighL: [.2, 0, 0], thighR: [-.25, 0, 0], shinR: [.4, 0, 0], head: [0, -.3, 0], py: -.08 }, 'in'],
+      [.28, { pelvis: [0, .45, 0], chest: [.12, .75, 0], spine2: [0, .3, 0], spine1: [.15, 0, 0], uarmR: [-.55, 0, .7], farmR: [-.1, 0, 0], uarmL: [-.55, 0, .6], farmL: [-.5, 0, 0], thighR: [-.45, 0, 0], shinR: [.5, 0, 0], thighL: [.3, 0, 0], head: [0, .25, 0], py: -.1, f: .2 }, 'out'],
+      [.44, { pelvis: [0, .55, 0], chest: [.1, .85, 0], spine2: [0, .3, 0], uarmR: [-.35, 0, .6], farmR: [-.25, 0, 0], uarmL: [-.5, 0, .7], farmL: [-.5, 0, 0], thighR: [-.4, 0, 0], shinR: [.45, 0, 0], py: -.1, f: .26 }, 'io'],
+      [.58, { f: .26 }, 'io']
     ]
   },
   // the gore: head down, antlers forward, the whole body behind them, then a toss
@@ -285,9 +325,9 @@ export const CLIPS = {
   sweep: {
     dur: .6, hit: .3, keys: [
       [0, {}],
-      [.22, { pelvis: [0, .55, 0], chest: [0, .7, 0], spine2: [0, .3, 0], uarmR: [-.9, 0, .9], farmR: [-.7, 0, 0], uarmL: [-1.2, 0, .6], farmL: [-1.0, 0, 0], thighR: [.2, 0, 0], thighL: [-.25, 0, 0], shinL: [.4, 0, 0], head: [0, .3, 0], py: -.08 }, 'in'],
-      [.3, { pelvis: [0, -.4, 0], chest: [.12, -.7, 0], spine2: [0, -.3, 0], spine1: [.15, 0, 0], uarmR: [-1.35, 0, -.7], farmR: [-.1, 0, 0], uarmL: [-1.4, 0, -.2], farmL: [-.25, 0, 0], thighL: [-.45, 0, 0], shinL: [.5, 0, 0], thighR: [.3, 0, 0], head: [0, -.2, 0], py: -.12, f: .25 }, 'out'],
-      [.46, { pelvis: [0, -.55, 0], chest: [.1, -.85, 0], spine2: [0, -.3, 0], uarmR: [-1.1, 0, -1.0], farmR: [-.3, 0, 0], uarmL: [-1.2, 0, -.4], farmL: [-.4, 0, 0], thighL: [-.4, 0, 0], shinL: [.45, 0, 0], py: -.11, f: .3 }, 'io'],
+      [.22, { pelvis: [0, .55, 0], chest: [0, .7, 0], spine2: [0, .3, 0], uarmR: [-.4, 0, .8], farmR: [-.5, 0, 0], uarmL: [-.55, 0, .55], farmL: [-.9, 0, 0], thighR: [.2, 0, 0], thighL: [-.25, 0, 0], shinL: [.4, 0, 0], head: [0, .3, 0], py: -.08 }, 'in'],
+      [.3, { pelvis: [0, -.4, 0], chest: [.12, -.7, 0], spine2: [0, -.3, 0], spine1: [.15, 0, 0], uarmR: [-.45, 0, -.6], farmR: [-.1, 0, 0], uarmL: [-.6, 0, -.15], farmL: [-.35, 0, 0], thighL: [-.45, 0, 0], shinL: [.5, 0, 0], thighR: [.3, 0, 0], head: [0, -.2, 0], py: -.12, f: .25 }, 'out'],
+      [.46, { pelvis: [0, -.55, 0], chest: [.1, -.85, 0], spine2: [0, -.3, 0], uarmR: [-.4, 0, -.85], farmR: [-.25, 0, 0], uarmL: [-.55, 0, -.35], farmL: [-.45, 0, 0], thighL: [-.4, 0, 0], shinL: [.45, 0, 0], py: -.11, f: .3 }, 'io'],
       [.6, { f: .3 }, 'io']
     ]
   },
@@ -421,6 +461,13 @@ export const CLIPS = {
     ]
   }
 };
+
+// a clip played on the other side of the body: left and right swap, and every turn and lean flips
+function mirror(c) {
+  const sw = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
+  return { ...c, keys: c.keys.map(([t, p, e]) => { const q = {}; for (const n in p) q[sw(n)] = n === 'py' || n === 'f' ? p[n] : [p[n][0], -p[n][1], -p[n][2]]; return [t, q, e]; }) };
+}
+CLIPS.cutL = mirror(CLIPS.cutR);
 
 // collect each clip's bone list once
 for (const c of Object.values(CLIPS)) {
