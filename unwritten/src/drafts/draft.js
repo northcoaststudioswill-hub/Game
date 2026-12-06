@@ -101,8 +101,8 @@ export class Draft {
   /** A hit from the ray (power 2.2) or a blow (1 to 1.5). Returns true if it connected. */
   strike(point, dx, dz, power) {
     if (!this.alive) return false;
-    const ray = power > 2;
-    this.hp -= ray ? 1.6 : power;
+    const ray = power > 2, held = this.mode === 'bound';
+    this.hp -= (ray ? 1.6 : power) * (held ? 1.6 : 1);   // bound in his line, it tears more easily
     this.flash = 1; this._ghostNow = true;
     const pi = this.nearestPart(point), local = point.clone().applyMatrix4(this._inv.copy(this.parts[pi]).invert());
     if (ray) { this.wound.part = pi; this.wound.local.copy(local); this.mats.uniforms.uWound.value.copy(point); }
@@ -189,6 +189,13 @@ export class Draft {
         this.erase = this.near * 0.3; this.vel.multiplyScalar(Math.exp(-dt * 6)); this.ink = Math.max(0, this.ink - dt * 0.5);
         if (this.t > 0.5) { this.enter('stalk'); this.cd = 0.6; }
         return this.blank({ stagger: 1 - this.t / 0.5 });
+      }
+      case 'bound': {
+        // held inside a line he wrote: drawn in, half inked, still; it trembles toward the end
+        this.erase = 0; this.ink = Math.max(this.ink, 0.95 * Math.min(1, this.t * 3)); this.vel.multiplyScalar(Math.exp(-dt * 12));
+        const left = (this.boundFor || 5) - this.t;
+        if (left <= 0) { this.ink = 0.3; this.enter('stalk'); this.cd = 0.9; }
+        return this.blank({ stagger: 0.18 + (left < 1.2 ? 0.25 * Math.abs(Math.sin(this.t * 40)) : 0) });
       }
       case 'inked': {
         // finished at last: every part drawn in, in ink, from the wound outward

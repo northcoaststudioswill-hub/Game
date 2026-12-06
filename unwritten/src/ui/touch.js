@@ -55,6 +55,8 @@ export class TouchControls {
     this.bCrouch = btn('Crouch', 'crouch', 48, 84, 92, () => input.pressAction('crouch'));
     this.bWave = btn('Wave', 'wave', 50, 18, 172, () => input.pressAction('wave'));
     this.bArm = btn('Ray', 'ray', 50, 54, 170, () => input.pressAction('arm'));
+    this.bWrite = btn('Write', 'write', 50, 0, 178, () => input.pressAction('write'));
+    this.bWrite.classList.add('hidden');
     this.bInteract = btn('Reach', 'reach', 62, 84, 160, () => input.pressAction('interact'));
     this.bInteract.classList.add('hidden', 'glow');
     this._armed = null;
@@ -110,9 +112,12 @@ export class TouchControls {
   /** 'play' | 'talk' (choices on screen: actions step back) | 'off' (menus). */
   setMode(m) { if (m === this.mode) return; this.mode = m; this.root.classList.toggle('talk', m === 'talk'); this.root.classList.toggle('off', m === 'off'); }
   /** Strike becomes Fire while the ray arm is up. */
-  setArmed(on) {
-    if (on === this._armed) return; this._armed = on;
-    this.bAttack.innerHTML = icon(on ? 'fire' : 'strike', 29) + `<b>${on ? 'Fire' : 'Strike'}</b>`;
+  setArmed(on, writing = false) {
+    const k = writing ? 'write' : on ? 'fire' : 'strike';
+    if (k === this._armed) return; this._armed = k;
+    this.bAttack.innerHTML = icon(k, 29) + `<b>${writing ? 'Lay' : on ? 'Fire' : 'Strike'}</b>`;
     this.bArm.classList.toggle('on', on);
+    this.bWrite.classList.toggle('on', writing);
   }
+  setWrite(learned) { if (learned !== this._learned) { this._learned = learned; this.bWrite.classList.toggle('hidden', !learned); } }
 }

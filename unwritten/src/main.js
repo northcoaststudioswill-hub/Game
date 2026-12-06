@@ -21,7 +21,7 @@ import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/e
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
 import { Echoes } from './gameplay/echoes.js';
-import { Sherds } from './gameplay/sherds.js';
+import { Sherds, SHERDS } from './gameplay/sherds.js';
 import { Traces } from './gameplay/traces.js';
 import { ChimePool } from './gameplay/pool.js';
 import { StandingStones } from './gameplay/standingStones.js';
@@ -52,6 +52,7 @@ import { ARCS } from './hollowfolk/stories.js';
 import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
 import { installSaves } from './core/saves.js';
+import { Writing } from './gameplay/writing.js';
 
 // Saves: slots and the sandbox's keep-nothing mode wrap localStorage before anything reads it (core/saves.js).
 installSaves();
@@ -290,6 +291,8 @@ class Game {
     if (this.stones) { this.stones.dispose(); this.stones = null; }
     if (this.camp) { this.camp.dispose(); this.camp = null; }
     if (this.drafts) { this.scene.remove(this.drafts.group); this.drafts.dispose(); this.drafts = null; }
+    if (this.writing) this.writing.clear();
+    this.writing = this.writing || new Writing(this, this.scene);
     if (this.sherdlings) { this.scene.remove(this.sherdlings.group); this.sherdlings.dispose(); this.sherdlings = null; }
     if (w.fauna) w.fauna.onNote = null;
     if (!w.site) return;
@@ -629,7 +632,7 @@ class Game {
     else if (type === 'story') hud.notice('A name, told', d.said, 'their story is in the journal', '#f2c56b', 5);
     else if (type === 'echo') hud.notice('Echo heard', d.title, 'in the journal, under the Makers', '#f2c56b', 5);
     else if (type === 'inscription') hud.notice(`The Makers' writing · ${d.n} of 6`, d.title, 'in the journal, under the Makers', '#f2c56b', 5);
-    else if (type === 'sherd') hud.notice(`Sherd · ${d.n} of 6`, d.head, 'carried, and kept in the journal', '#6fc9bd', 5);
+    else if (type === 'sherd') hud.notice(`Sherd · ${d.n} of ${SHERDS.length}`, d.head, 'carried, and kept in the journal', '#6fc9bd', 5);
     else if (type === 'quiet') hud.notice('Kept in the spire', d.said, d.deed || 'a note, and a name', '#ead9b0', 6);
     else if (type === 'deed') hud.notice('The spire has heard something', 'A note for your name', 'ask Oru what the spire keeps of you', '#ead9b0', 6);
     else if (type === 'spire-note') hud.notice('Your spire name', `${d.n} notes long`, d.for, '#ead9b0', 6);
@@ -701,7 +704,15 @@ class Game {
     if (item && item.onInteract && input.interactPressed) item.onInteract(this);
 
     if (input.wavePressed && this.phase.toggle(c)) c.armed = false;
+    // the writing hand (gameplay/writing.js): Write raises it, Strike lays the line
+    const Wr = this.writing;
+    if (Wr && input.writePressed && !this.phase.active && c.state !== 'wave' && !this.cine) {
+      if (Wr.toggle()) c.armed = false;
+      else if (!Wr.learned) hud.toast('Not yet', 'There is nothing here for you to write on. Not on written ground.', 3);
+    }
+    if (Wr && Wr.aiming && input.attackPressed) { Wr.lay(); input.attackPressed = false; }
     if (input.armPressed && !this.phase.active && c.state !== 'wave') {
+      if (Wr) Wr.cancel();
       c.armed = !c.armed;
       this.sound.armUp(c.pos, c.armed);
       if (c.armed) this.character.surge(REGION.ARM_R, 1.4, 1.5);
@@ -740,6 +751,7 @@ class Game {
     this.character.update(dt, this.time, this.camera, this.renderer);
     this.phase.update(dt, this.character, c, this.world.collision);
     this.shootRay(dt);
+    if (this.writing) this.writing.update(dt);
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position);
@@ -776,15 +788,20 @@ class Game {
     hud.setDevice(input.lastDevice);
     if (this.touch) {
       if (input.lastDevice === 'touch') this.touch.setVisible(true);
-      this.touch.setInteract(!!(item && item.prompt)); this.touch.setArmed(!!c.armed);
+      this.touch.setInteract(!!(item && item.prompt)); this.touch.setArmed(!!c.armed, !!(this.writing && this.writing.aiming));
+      this.touch.setWrite(!!(this.writing && this.writing.learned));
       if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
     }
     if (this.started) { this._watch(dt); this.journey.update(dt); this._finaleWatch(); this._flags(); }
     if (this.sandbox && this.timeScale !== 1 && this.village) this.village.clockOffset += dt * (this.timeScale - 1);
     if (this.journalNew && !this.menu.isOpen) hud.bJournal.classList.add('new');
-    hud.setPrompt(item && item.prompt && c.state === 'ground' && !this.cine && !this.menu.isOpen ? item.prompt : '');
+    const Wa = this.writing && this.writing.aiming;
+    if (Wa && !this.menu.isOpen) hud.setPrompt(this.writing.plan.ok ? 'Lay the line' : this.writing.plan.short ? 'Not enough light' : 'No room to write there', 'attack');
+    else hud.setPrompt(item && item.prompt && c.state === 'ground' && !this.cine && !this.menu.isOpen ? item.prompt : '');
     const arm = this.player.abilities.get('masons-arm');
-    hud.setStatus(arm && arm.active ? arm.name : '', arm ? arm.remaining / arm.duration : 0);
+    if (arm && arm.active) hud.setStatus(arm.name, arm.remaining / arm.duration);
+    else if (this.writing && this.writing.learned && (Wa || this.writing.light < 0.995)) hud.setStatus('Light to write', this.writing.light);
+    else hud.setStatus('', 0);
     hud.setHealth(this.player.health.current / this.player.health.max);
     if (!this._moved && (Math.abs(input.moveX) + Math.abs(input.moveY) > 0.3)) this._moved = this.time;
     if (this._moved && hud.hintsOn && !this._hintsDone && this.time - this._moved > 14) { hud.showHints(false); this._hintsDone = true; }
@@ -795,6 +812,16 @@ class Game {
     const F = this.player.progress.flags, c = this.controller;
     if (!F.wave && this.phase.isWave) this.player.setFlag('wave');
     if (!F.climbed && c.state === 'climb') this.player.setFlag('climbed');
+    // past the Mouth, on ground nobody finished writing, he finds he can write
+    if (!F.line && !this.sandbox && c.pos.z < -38.5 && c.state === 'ground') {
+      this.player.setFlag('line');
+      this.sound.memory(c.pos); this.post.pulse('memory', 0.9); this.character.surge(REGION.ARM_R, 1.6, 1.4);
+      const k = { keyboard: 'T', gamepad: 'd-pad down', touch: 'Write' }[this.input.lastDevice] || 'T';
+      this.hud.toast('The line', `The blank ground here takes your light. You can write on it.<br><small>${k} raises the writing hand: look where the line should go, look up for it to climb, then Strike to lay it. A line drawn through a Draft holds it.</small>`, 12);
+      this.journalNew = true;
+    }
+    if (!F.wrote && this.writing && this.writing.laid) this.player.setFlag('wrote');
+    if (!F.bound && this.writing && this.writing.bound) this.player.setFlag('bound');
     if (!F.night && this.dayL && this.dayL.night > 0.9 && this.config.light.cycle) this.player.setFlag('night');
   }
 

@@ -4,7 +4,7 @@
 export const KINDS = [
   { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled'] },
   { id: 'hatcher', name: 'Hatchers', sub: 'the shaded ones', notes: ['hatcher', 'throw', 'redraw', 'groom'] },
-  { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt'] },
+  { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound'] },
 ];
 
 export const NOTES = {
@@ -30,5 +30,6 @@ export const NOTES = {
   mouth: 'One of the Ouren came to the Mouth to listen to the quiet, and the Drafts came to the line opposite and studied it: the tall ones held up their thumbs to measure it, the small ones crouched and watched. It could not see them. It heard something, I think.',
   class: 'At the turn of the day they all go to the still life and stand round it in a ring, the tall ones holding their thumbs up to it one after another, the small ones crouched. As if someone were about to come and teach them. Nobody comes.',
   hush: 'Oru sang out over the last line, and they all stopped. They turned to the song and stood quite still, and did not scratch at all, and the row of jars out there filled in a little while it lasted.',
+  bound: 'I drew a line of my own through one of them, and it held. For a few breaths it stood inside my line, more finished than it has ever been, half inked in and quite still. It did not look as if it minded. It looked as if it were waiting to see what I would draw next.',
   rebuilt: 'I came apart. The Bright Door’s lines drew me again where I last stood on written ground. A little less of the first waking each time, I think.',
 };

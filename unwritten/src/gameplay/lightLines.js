@@ -96,3 +96,33 @@ export function glowSprite(core = '#fff2d0', edge = '#f2b452') {
   m.frustumCulled = false; m.renderOrder = 31;
   return m;
 }
+
+/**
+ * Ink: the same strokes, drawn solid, with a dark umber rim (lines he writes on the ground have to read
+ * on pale blank ground as well as dark). core / rim: colours; uGlow lifts the core above 1 (it is light).
+ */
+export function inkMaterial(core = '#ffd889', rim = '#3a2414', glow = 1.6) {
+  const fogU = THREE.UniformsLib.fog;
+  return new THREE.ShaderMaterial({
+    uniforms: { uCore: { value: new THREE.Color(core) }, uRim: { value: new THREE.Color(rim) }, uGlow: { value: glow },
+      fogColor: fogU.fogColor, fogDensity: fogU.fogDensity, fogNear: fogU.fogNear, fogFar: fogU.fogFar },
+    vertexShader: VERT,
+    fragmentShader: /* glsl */`
+      uniform vec3 uCore; uniform vec3 uRim; uniform float uGlow;
+      varying float vSide; varying float vA; varying float vWarm;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main() {
+        float d = abs(vSide);
+        float core = 1.0 - smoothstep(0.38, 0.55, d);
+        float a = (1.0 - smoothstep(0.78, 1.0, d)) * vA;
+        if (a < 0.004) discard;
+        vec3 col = mix(uRim, uCore * uGlow, core);
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+  });
+}

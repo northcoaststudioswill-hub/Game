@@ -160,14 +160,20 @@ export class Hud {
   setDevice(d) {
     if (d === this.device) return; this.device = d;
     document.body.classList.toggle('touch-ui', d === 'touch');
-    this.key.innerHTML = keycap(d, d === 'gamepad' ? 'Y' : 'E');
+    this._keyFor = null;
     const H = HINTS[d] || HINTS.keyboard;
     this.hints.innerHTML = `<div class="uw-label">First steps <em>${d === 'keyboard' ? 'H hides' : ''}</em></div>` + H.map(([ks, v]) => `<div class="r"><span class="k">${ks.map((k) => `<span class="uw-kc${d === 'gamepad' && k.length === 1 ? ' round' : ''}">${esc(k)}</span>`).join('')}</span>${esc(v)}</div>`).join('');
   }
   showHints(on) { this.hintsOn = on; this.hints.classList.toggle('on', on); }
 
-  setPrompt(text) {
+  /** text: what to say; act: 'interact' (default) or 'attack', for the key shown beside it. */
+  setPrompt(text, act = 'interact') {
     const on = !!text;
+    const kf = this.device + act;
+    if (on && kf !== this._keyFor) {
+      this._keyFor = kf; const d = this.device;
+      this.key.innerHTML = act === 'attack' ? keycap(d, d === 'gamepad' ? 'X' : d === 'touch' ? 'Lay' : 'J') : keycap(d, d === 'gamepad' ? 'Y' : 'E');
+    }
     if (on && this.promptText.textContent !== text) this.promptText.textContent = text;
     if (on !== this._promptOn) { this._promptOn = on; this.prompt.classList.toggle('on', on); }
   }

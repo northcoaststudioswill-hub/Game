@@ -41,6 +41,7 @@ export class Input {
         case 'KeyX': press('walk'); break;
         case 'KeyR': press('wave'); break;
         case 'KeyG': press('arm'); break;
+        case 'KeyT': press('write'); break;
         case 'Escape': press('menu'); break;
         case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Numpad1': case 'Numpad2': case 'Numpad3': case 'Numpad4': press('choice' + e.code.slice(-1)); break;
       }
@@ -69,7 +70,7 @@ export class Input {
     canvas.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; e.preventDefault(); }, { passive: false });
   }
 
-  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRG]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
+  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRGT]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
 
   requestLock() {
     if (!this._lockSupported || this.locked) return;
@@ -125,8 +126,8 @@ export class Input {
       if (edge(15)) P.add('arm');           // d-pad right
       sprint = sprint || b(10) || b(4) || b(6);              // left stick click / LB / LT
       jumpHeld = jumpHeld || b(0);
-      if (b(12)) zoom -= 3 * dt;            // d-pad up / down
-      if (b(13)) zoom += 3 * dt;
+      if (b(12)) zoom += (b(4) || b(6) ? 3 : -3) * dt;   // d-pad up: zoom in; with LB / LT held, out
+      if (edge(13)) P.add('write');         // d-pad down: the writing hand
       this._padPrev[pad.index] = pad.buttons.map((x) => x.pressed || x.value > 0.5);
     }
 
@@ -150,7 +151,7 @@ export class Input {
     const en = this.enabled;
     this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
     this.attackPressed = en && P.has('attack'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');
-    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm');
+    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm'); this.writePressed = en && P.has('write');
     this.menuPressed = P.has('menu');
     this.choicePressed = 0; for (let i = 1; i <= 4; i++) if (P.has('choice' + i)) this.choicePressed = i;
     P.clear();

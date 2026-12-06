@@ -104,19 +104,19 @@ const CSS = `
 const CONTROLS = {
   keyboard: [
     ['Moving', [[['W', 'A', 'S', 'D'], 'move'], [['Mouse'], 'look'], [['Wheel'], 'zoom'], [['Shift'], 'sprint (hold)'], [['X'], 'walk / run'], [['Space'], 'jump · climb a ledge'], [['C'], 'crouch'], [['Q', 'RMB'], 'dodge']]],
-    ['Acting', [[['LMB', 'J'], 'strike (three in a row)'], [['E'], 'interact · reach · listen'], [['R'], 'become a wave of light · return'], [['G'], 'ray arm on / off · strike fires']]],
+    ['Acting', [[['LMB', 'J'], 'strike (three in a row)'], [['E'], 'interact · reach · listen'], [['R'], 'become a wave of light · return'], [['G'], 'ray arm on / off · strike fires'], [['T'], 'writing hand (past the Mouth) · strike lays a line']]],
     ['Talking', [[['1', '2', '3', '4'], 'answer'], [['walk away'], 'leave the conversation']]],
     ['Menus', [[['Esc'], 'pause'], [['Tab'], 'journal'], [['H'], 'first-steps card'], [['L'], 'laboratory']]],
   ],
   gamepad: [
-    ['Moving', [[['L'], 'move (push further to run)'], [['R'], 'look'], [['▲', '▼'], 'zoom'], [['LB', 'L3'], 'sprint (hold)'], [['A'], 'jump · climb a ledge'], [['R3'], 'crouch'], [['B'], 'dodge']]],
-    ['Acting', [[['X', 'RT'], 'strike (three in a row)'], [['Y'], 'interact · reach · listen'], [['◀', '⧉'], 'become a wave of light · return'], [['▶'], 'ray arm on / off · strike fires']]],
+    ['Moving', [[['L'], 'move (push further to run)'], [['R'], 'look'], [['▲'], 'zoom in · with LB, out'], [['LB', 'L3'], 'sprint (hold)'], [['A'], 'jump · climb a ledge'], [['R3'], 'crouch'], [['B'], 'dodge']]],
+    ['Acting', [[['X', 'RT'], 'strike (three in a row)'], [['Y'], 'interact · reach · listen'], [['◀', '⧉'], 'become a wave of light · return'], [['▶'], 'ray arm on / off · strike fires'], [['▼'], 'writing hand (past the Mouth) · strike lays a line']]],
     ['Talking', [[['A', 'X', 'Y', 'B'], 'answer (while choices are open)']]],
     ['Menus', [[['☰'], 'pause · journal · settings'], [['LB', 'RB'], 'change tab'], [['B'], 'back']]],
   ],
   touch: [
     ['Moving', [[['left thumb'], 'move: anywhere on the left, push past the ring to run'], [['right thumb'], 'look: drag anywhere else'], [['pinch'], 'zoom'], [['Jump'], 'jump · climb a ledge'], [['Crouch'], 'crouch'], [['Dodge'], 'dodge']]],
-    ['Acting', [[['Strike'], 'strike (three in a row)'], [['Reach'], 'appears, lit, when something is in reach'], [['Wave'], 'become a wave of light · tap again to return'], [['Ray'], 'ray arm on / off · Strike becomes Fire']]],
+    ['Acting', [[['Strike'], 'strike (three in a row)'], [['Reach'], 'appears, lit, when something is in reach'], [['Wave'], 'become a wave of light · tap again to return'], [['Ray'], 'ray arm on / off · Strike becomes Fire'], [['Write'], 'writing hand, once learned · Strike becomes Lay']]],
     ['Talking', [[['tap'], 'an answer'], [['walk away'], 'leave the conversation']]],
     ['Menus', [[['❚❚'], 'pause, top right'], [['▤'], 'journal, top right']]],
   ],
