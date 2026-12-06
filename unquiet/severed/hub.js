@@ -13,7 +13,7 @@ export const HUB = {
     { id: 'pell', at: [3.2, .55], r: 1.5, verb: 'Workbench', name: 'Pell', head: 1.95 },
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'Saltwire on the radio', head: 1.3 },
     { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
-    { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons and coats', name: 'The gear case', head: 1.6 },
+    { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons, layers and coats', name: 'The gear case', head: 1.6 },
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]

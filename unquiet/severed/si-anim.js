@@ -252,7 +252,7 @@ export class Actor {
       eb.head.rotation.y += (nz(tt) - .5) * 1.4 * ind; eb.head.rotation.x += (nz(tt + 5) - .6) * .7 * ind; eb.spine2.rotation.z += (nz(tt + 9) - .5) * .35 * ind; eb.spine1.rotation.x += (nz(tt + 2) - .5) * .3 * ind;
       eb.uarmL.rotation.z += (nz(tt + 13) - .3) * .7 * ind; eb.uarmR.rotation.z -= (nz(tt + 17) - .3) * .7 * ind; eb.farmL.rotation.x -= nz(tt + 21) * .8 * ind; eb.farmR.rotation.x -= nz(tt + 25) * .8 * ind;
       const side = ei ? -1 : 1, drift = (E.base * .16 + s * .2 + c.echoAmt * .14) * (e.frozen > 0 ? 0 : 1), bx = Math.cos(c.yaw) * side, bz = -Math.sin(c.yaw) * side;
-      e.g.position.set(src.x + bx * (drift + c.burst * .3) + (nz(tt * .6) - .5) * drift, 0, src.z + bz * (drift + c.burst * .3) + (nz(tt * .6 + 40) - .5) * drift);
+      const spr = (c.spread || 0) * (ei ? 1.25 : 1); e.g.position.set(src.x + bx * (drift + spr + c.burst * .3) + (nz(tt * .6) - .5) * drift, 0, src.z + bz * (drift + spr + c.burst * .3) + (nz(tt * .6 + 40) - .5) * drift);
       e.g.rotation.y = src.yaw + (nz(tt + 31) - .5) * .5 * ind; const tall = 1 + ((E.tall || 1) - 1 + s * .05) * (ei + 1); e.g.scale.set(1, tall, 1);
       e.mat.uniforms.uEchoA.value = clamp(sep * (E.add ? .5 : .6) * (e.frozen > 0 ? e.frozen / .42 * 1.4 : 1) * (ei ? .7 : 1), 0, E.add ? .55 : .8);
       if (e.sh) { e.shMat.uniforms.uStretch.value = 1.3 + sep * .5 + s * .6; e.shMat.uniforms.uSkew.value.set(Math.sin(tt) * .3 * ind, Math.cos(tt * .8) * .3 * ind); e.shMat.uniforms.uShCol.value.w = clamp(sep * .5, 0, .42); }

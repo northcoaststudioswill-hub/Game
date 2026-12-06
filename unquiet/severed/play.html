@@ -223,6 +223,8 @@ body.touch #np.go{animation-name:npR}@keyframes npR{0%{opacity:0;transform:trans
 #bD{width:66px;height:66px;right:calc(132px + var(--sr));bottom:calc(22px + var(--sb))}
 #bF{width:66px;height:66px;right:calc(40px + var(--sr));bottom:calc(142px + var(--sb))}
 #bS{width:58px;height:58px;right:calc(150px + var(--sr));bottom:calc(108px + var(--sb))}
+#bL{width:58px;height:58px;right:calc(122px + var(--sr));bottom:calc(186px + var(--sb))}
+#layerAb.live .in>svg{stroke:#ffb347;filter:drop-shadow(0 0 6px rgba(255,179,71,.8))}
 
 /* ---------- camp: prompt, dialogue, bench, map, controller glyphs ---------- */
 #hub{pointer-events:none;background:none}#hub button{pointer-events:auto}
@@ -315,9 +317,9 @@ body.touch #legend{display:none!important}
 .up .req{font-size:11px;color:#ffb347;opacity:.85}
 .up.eq{border-color:var(--teal2);box-shadow:inset 0 0 0 1px rgba(63,214,200,.25)}.up .wd{margin:0;font-size:12px;opacity:.8;line-height:1.35}
 .gh{margin:12px 0 6px;font:800 11px/1 var(--disp);letter-spacing:.22em;text-transform:uppercase;opacity:.55}
-#gear .gw{grid-template-columns:repeat(4,1fr)}#gear .gk{grid-template-columns:repeat(3,1fr)}.gh em{font-style:normal;letter-spacing:.08em;text-transform:none;opacity:.7;margin-left:8px}#gear .gc{grid-template-columns:repeat(5,1fr)}#gear .coat h4{font-size:14px;display:flex;align-items:center;gap:4px}#gear .coat h4 i{width:12px;height:12px;border:1px solid rgba(255,255,255,.25);display:inline-block}
+#gear .gw{grid-template-columns:repeat(4,1fr)}#gear .gk{grid-template-columns:repeat(3,1fr)}#gear .gl{grid-template-columns:repeat(4,1fr)}.gh em{font-style:normal;letter-spacing:.08em;text-transform:none;opacity:.7;margin-left:8px}#gear .gc{grid-template-columns:repeat(5,1fr)}#gear .coat h4{font-size:14px;display:flex;align-items:center;gap:4px}#gear .coat h4 i{width:12px;height:12px;border:1px solid rgba(255,255,255,.25);display:inline-block}
 #gear .panel{max-height:92vh;overflow:auto}
-@media (max-width:760px){#gear .gw,#gear .gk,#gear .gc{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){#gear .gw,#gear .gk,#gear .gl,#gear .gc{grid-template-columns:1fr 1fr}}
 #deadQuote small{display:block;margin-top:6px;font-size:11px;letter-spacing:.2em;opacity:.6;font-style:normal;text-transform:uppercase}
 .tabs button.new::after{content:" ●";color:var(--teal)}
 #dlgNx .sk{margin-left:12px;opacity:.7}
@@ -345,6 +347,7 @@ body.touch #legend{display:none!important}
   <div id="abil">
     <div class="ab"><div id="dashP"></div><span class="k" id="kDash">DASH</span></div>
     <div class="ab"><div class="in"><div class="ring" id="noiseR"></div><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg></div><span class="k" id="kNoise">NOISE</span></div>
+    <div class="ab" id="layerAb"><div class="in"><div class="ring" id="layerR"></div><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="13" cy="12" r="5" stroke-dasharray="2 2"/><circle cx="17" cy="12" r="5" stroke-dasharray="1 3"/></svg></div><span class="k" id="kLayer">LAYER</span></div>
     <div class="ab"><div id="sparkP"></div><span class="k" id="kSpark">SPARK</span></div>
   </div>
 </div>
@@ -355,6 +358,7 @@ body.touch #legend{display:none!important}
 <div id="tb" class="hidden">
   <div class="tb" id="bA"><svg viewBox="0 0 24 24"><path d="M5 19 17 7"/><path d="M15 5l4 4"/><path d="M6.5 14.5l3 3"/><path d="M4 20l2-2"/></svg></div>
   <div class="tb" id="bD"><svg viewBox="0 0 24 24"><path d="M4 12h10"/><path d="M4 7h6"/><path d="M4 17h6"/><path d="M14 6l6 6-6 6"/></svg><span class="n hidden" id="bDn"></span></div>
+  <div class="tb" id="bL"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></div>
   <div class="tb" id="bS"><svg viewBox="0 0 24 24"><circle cx="13" cy="11" r="5"/><circle cx="13" cy="11" r="2"/><path d="M4 20l5-5"/></svg><span class="n" id="bSn"></span></div>
   <div class="tb" id="bF"><svg viewBox="0 0 24 24"><path d="M2 12h3l2.5-7 4.5 14 3.5-10 2 3H22"/></svg></div>
 </div>
@@ -401,9 +405,10 @@ body.touch #legend{display:none!important}
 </div></div>
 
 <div class="scr dim hidden" id="gear"><div class="panel fade-in" style="max-width:860px">
-  <div class="kick" style="color:#ffb347">the gear case</div><div class="h2">Weapons and coats</div>
+  <div class="kick" style="color:#ffb347">the gear case</div><div class="h2">Weapons, layers and coats</div>
   <div class="benchHead"><p id="gearLine">What Ode carries into Halcyon, what's in their pocket, and what they wear doing it.</p><div class="chip"><b id="gearTones">0</b> tones · <span style="color:#ffb347">⚙</span><b id="gearScrap">0</b> scrap</div></div>
   <h6 class="gh">Weapons</h6><div class="bench gw" id="gearW"></div>
+  <h6 class="gh">Layers <em>one at a time, used with its own button</em></h6><div class="bench gl" id="gearL"></div>
   <h6 class="gh">Keepsakes <em>carry one at a time</em></h6><div class="bench gk" id="gearK"></div>
   <h6 class="gh">Coats</h6><div class="bench gc" id="gearC"></div>
   <div class="row"><button class="btn" id="gBack">Done</button></div>

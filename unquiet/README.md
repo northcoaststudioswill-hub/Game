@@ -67,6 +67,15 @@ The road case by the logs holds Saltwire's old gear. Everything you unlock here 
 
 Every weapon also has a **dash strike**: strike right out of a dash and Ode lunges low for heavy damage.
 
+**Layers.** Every body in Unquiet is drawn in layers on one skeleton: the self, the identity (clothes), the control (the Cantors' wire and glaze) and two echoes replaying the moment before. Ode can work their own layers. Carry one at a time and use it with F (RB on a controller):
+
+| Layer | Ability | Unlock |
+|---|---|---|
+| Echo | **Encore**: for 8 s both echoes step out to Ode's sides and repeat every strike from where they stand | from the start |
+| Identity | **Slip**: drop the coat; 3 s unseen and untouchable, faster, and the next strike hits three times as hard | 50 tones |
+| Shadow | **Shadow Walk**: sink into your own shadow for 2 s, untouchable and fast; rising knocks back and hurts everything close | 80 tones |
+| Control | **Glaze Turn**: seize everything within 4.5 m for 3 s (Orsolo for 1 s, and it breaks his song); seized enemies take 50% more damage. Costs 6 HP | break Orsolo's gate |
+
 **Keepsakes** (carry one at a time; earned, not bought):
 
 | Keepsake | Effect | How to get it |
@@ -102,8 +111,9 @@ Desktop first. Keyboard and mouse and an Xbox controller are both complete. Touc
 | Strike (hold to keep swinging) | Left click toward the cursor, or J | X or RT |
 | Aim | Mouse | Right stick |
 | Dash | Space or Shift | A or LB |
-| Noise | Right click or Q | Y or RB |
+| Noise | Right click or Q | Y |
 | Sparkwire (throw) | R or middle click, toward the cursor | B or LT |
+| Layer ability | F | RB |
 | Talk, use (camp) | E | A |
 | Ledger (map, gifts, journal) | Tab or M | View |
 | Ledger tabs | Q and E, or 1 and 3 | LB and RB |

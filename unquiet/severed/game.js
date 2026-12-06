@@ -28,12 +28,12 @@ const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1
 const ISO = new THREE.Vector3(1, 1.12, 1).normalize(), camT = new THREE.Vector3(), camP = new THREE.Vector3();
 let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
 const SK = 'unquiet-v1'; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
-save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null }, save || {});
+save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore' }, save || {});
 save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
 if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
-const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3, 5], spark: [1, 6], use: [0], map: [8] } });
-{ const d = DEF_BINDS(), b = save.opts.binds; if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
+const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], layer: ['f'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3], spark: [1, 6], layer: [5], use: [0], map: [8] } });
+{ const d = DEF_BINDS(), b = save.opts.binds; if (b && b.pad && !b.pad.layer && Array.isArray(b.pad.noise) && b.pad.noise.includes(5) && b.pad.noise.length > 1) b.pad.noise = b.pad.noise.filter(x => x !== 5); if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
 const store = () => { try { localStorage.setItem(SK, JSON.stringify(save)); } catch (e) { } };
 const O = save.opts; pad.strength = O.rumV; pad.dz = O.dz; const qCap = () => Math.min(devicePixelRatio || 1, [1, 1.5, 2][O.q]);
 let dprCap = qCap();
@@ -186,6 +186,13 @@ function burst(x, y, z, n, col, sp = 3, up = 3, life = .6) {
 }
 
 /* ---------- sound: Saltwire's songs through a mix that follows the game ---------- */
+const LAYERS = {
+  encore: { n: 'Encore', layer: 'echo', d: 'Your two echoes step out of your past and repeat every strike you make, from where they stand. 8 seconds.', cd: 14, cost: 0 },
+  slip: { n: 'Slip', layer: 'identity', d: 'Ode drops the coat, and the name with it. For 3 seconds nothing can find or touch you, you move faster, and your next strike hits three times as hard.', cd: 11, cost: 50 },
+  shade: { n: 'Shadow Walk', layer: 'shadow', d: 'Sink into your own shadow and move under the floor, untouchable, for 2 seconds. Rising knocks back and hurts everything near you.', cd: 10, cost: 80 },
+  glaze: { n: 'Glaze Turn', layer: 'control', d: "Turn the Cantors' own control on the Stilled. Everything near you is seized for 3 seconds and takes 50% more damage. It glazes your hands a little: 6 HP.", cd: 13, req: () => save.wins >= 1, how: "Break Orsolo's gate" }
+};
+const curLayer = () => LAYERS[save.layer] && save.layers.includes(save.layer) ? save.layer : 'encore';
 const A = createAudio(O), S = A.sfx;
 const BAND = 'Saltwire';
 const SONGS = {
@@ -479,6 +486,10 @@ function renderGear(line) {
     const own = save.gear.includes(k), on = weapon() === k, poor = save.embers < W.cost;
     return `<div class="up${on ? ' eq' : ''}"><h4>${W.n}</h4><small>${W.s}</small><p class="wd">${W.d}</p><button data-g="w:${k}" class="${!own && poor ? 'no' : ''}">${on ? 'In hand' : own ? 'Take it' : `Unlock · ${W.cost} tones`}</button>${own ? (() => { const lv = save.wlv[k] || 0; return `<button data-g="u:${k}" class="${lv >= 3 || save.scrap < RESTRING ? 'no' : ''}">${lv >= 3 ? 'Fully restrung · +36%' : `Restring ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)} · ${RESTRING} ⚙`}</button>`; })() : ''}</div>`;
   }).join('');
+  $('gearL').innerHTML = Object.entries(LAYERS).map(([k, L]) => {
+    const own = save.layers.includes(k), on = curLayer() === k, can = own || (L.req ? L.req() : save.embers >= L.cost);
+    return `<div class="up${on ? ' eq' : ''}"><h4>${L.n}</h4><small>the ${L.layer} layer</small><p class="wd">${L.d}</p>${!own && L.req && !L.req() ? `<span class="req">${L.how}</span>` : ''}<button data-g="l:${k}" class="${can ? '' : 'no'}">${on ? 'Ready' : own ? 'Use this one' : L.req ? (L.req() ? 'Take it' : 'Locked') : `Unlock · ${L.cost} tones`}</button></div>`;
+  }).join('');
   $('gearK').innerHTML = Object.entries(CHARMS).map(([k, C]) => {
     const got = C.got(), on = save.charm === k;
     return `<div class="up${on ? ' eq' : ''}"><h4>${got ? C.n : '? ? ?'}</h4><small>${got ? C.d : 'not found yet'}</small>${got ? '' : `<span class="req">${C.how}</span>`}<button data-g="k:${k}" class="${got ? '' : 'no'}">${on ? 'Carrying it' : got ? 'Carry it' : 'Locked'}</button></div>`;
@@ -494,6 +505,12 @@ function gearPick(id) {
   if (t === 'u') {
     const lv = save.wlv[k] || 0; if (lv >= 3 || save.scrap < RESTRING) { S.ui('no'); rum(80, .2, 0); return; }
     save.scrap -= RESTRING; save.wlv[k] = lv + 1; store(); S.ui('buy'); rum(120, .2, .5); hubStats(); renderGear(`${WEAPONS[k].n}, restrung. Hits ${12 * (lv + 1)}% harder.`); return;
+  }
+  if (t === 'l') {
+    const L = LAYERS[k];
+    if (!save.layers.includes(k)) { if (L.req ? !L.req() : save.embers < L.cost) { S.ui('no'); rum(80, .2, 0); return; } if (!L.req) save.embers -= L.cost; save.layers.push(k); S.ui('buy'); rum(120, .2, .5); }
+    else S.ui('ok');
+    save.layer = k; store(); hubStats(); glyphs(); jUnlock('ly_' + k); renderGear(`${L.n}. The ${L.layer} layer is yours to use.`); return;
   }
   if (t === 'k') {
     const C = CHARMS[k]; if (!C.got()) { S.ui('no'); rum(80, .2, 0); return; }
@@ -603,7 +620,7 @@ function renderSettings() {
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); S.ui('move'); renderSettings(); }; });
 }
 $('oBack').onclick = () => { S.ui('back'); show(back); };
-$('oReset').onclick = () => { if (confirm('Erase all tones, upgrades and records?')) { Object.assign(save, { embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
+$('oReset').onclick = () => { if (confirm('Erase all tones, upgrades and records?')) { Object.assign(save, { embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore' }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
 // pause
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
@@ -625,17 +642,17 @@ function newRun() {
   run = { room: 0, kills: 0, embers: 0 };
   pl = { r: .34, maxhp: 100 + save.hpLv * 15, hp: 0, dmg: 12 * (1 + save.dmgLv * .12), spd: 4.3, face: Math.PI * 1.25,
     dashCh: 1, dashMax: 1, dashCd: 0, dashCdMax: .6, inv: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, swing: 0, buf: 0,
-    flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, move: 'slash', spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0 };
+    flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, move: 'slash', lyCd: 0, lyMax: 1, encore: 0, slip: 0, shade: 0, glazeT: 0, spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0 };
   pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
-  enterRoom(1); if (save.runs > 0) hint('spark');
+  enterRoom(1); if (save.runs > 0) { hint('spark'); hint('layer'); }
   if (CHARMS[save.charm] && CHARMS[save.charm].got()) { CHARMS[save.charm].f(); pl.hp = pl.maxhp; }
   if (save.proj.rack) { const b = BOONS.filter(x => x.n !== 'Campfire Song')[ri(BOONS.length - 1)]; b.f(); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
   ents.forEach(e => { dropTm(e); removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
-  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs();
+  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
@@ -756,7 +773,7 @@ const keyG = k => `<kbd>${keyName(k)}</kbd>`;
 const KB = { strike: '<kbd>LMB</kbd>', noise: '<kbd>RMB</kbd>', move: '<kbd>WASD</kbd>', pause: '<kbd>Esc</kbd>', back: '<kbd>Esc</kbd>', aim: '<kbd>Mouse</kbd>', skip: '<kbd>Esc</kbd>', sel: '<kbd>Enter</kbd>', tabL: '<kbd>1</kbd>', tabR: '<kbd>3</kbd>' };
 const PD = { move: '<b class="g gS">L</b>', pause: '<b class="g gV">≡</b>', back: '<b class="g gB">B</b>', aim: '<b class="g gS">R</b>', skip: '<b class="g gY">Y</b>', sel: '<b class="g gA">A</b>', next: '<b class="g gA">A</b>', tabL: '<b class="g gT">LB</b>', tabR: '<b class="g gT">RB</b>' };
 const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>NOISE</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>', skip: '', sel: '<kbd>TAP</kbd>' };
-const BIND = ['strike', 'dash', 'noise', 'spark', 'use', 'map'];
+const BIND = ['strike', 'dash', 'noise', 'spark', 'layer', 'use', 'map'];
 function gl(a) {
   if (inputMode === 'touch') return TC[a] || '';
   if (inputMode === 'pad') return PD[a] || (BIND.includes(a) ? padG(O.binds.pad[a][0]) : '');
@@ -767,7 +784,7 @@ const isK = (a, k) => O.binds.kb[a].includes(k);
 let hintCur = null;
 function glyphs() {
   if (hintCur) $('hintP').innerHTML = HINTS[hintCur][1]();
-  $('kDash').innerHTML = 'DASH ' + gl('dash'); $('kNoise').innerHTML = 'NOISE ' + gl('noise'); $('kSpark').innerHTML = 'SPARK ' + gl('spark');
+  $('kDash').innerHTML = 'DASH ' + gl('dash'); $('kNoise').innerHTML = 'NOISE ' + gl('noise'); $('kSpark').innerHTML = 'SPARK ' + gl('spark'); $('kLayer').innerHTML = (LAYERS[curLayer()] || LAYERS.encore).n.toUpperCase() + ' ' + gl('layer');
   $('hubHelp').innerHTML = inputMode === 'touch' ? 'Drag on the left to walk. Tap a prompt to use it.' : `${gl('move')} walk &nbsp; ${gl('use')} talk / use &nbsp; ${gl('map')} ledger &nbsp; ${gl('pause')} settings`;
   $('dlgNx').innerHTML = inputMode === 'touch' ? gl('next') : `${gl('next')} next<span class="sk">${gl('skip')} skip</span>`; $('tut').dataset.s = ''; $('legend').dataset.k = '';
   document.querySelectorAll('[data-gl]').forEach(e => e.innerHTML = gl(e.dataset.gl));
@@ -797,7 +814,7 @@ addEventListener('keydown', e => {
   if (state !== 'play' || paused) return;
   if (k === 'p') { setPause(true); return; }
   if (isK('map', k) || k === 'm') { openMap('play'); return; }
-  if (isK('strike', k)) attack(); if (isK('dash', k)) dash(); if (isK('noise', k)) flare(); if (isK('spark', k)) { if (inputMode === 'kb') mouseAim(); spark(true); }
+  if (isK('strike', k)) attack(); if (isK('dash', k)) dash(); if (isK('noise', k)) flare(); if (isK('spark', k)) { if (inputMode === 'kb') mouseAim(); spark(true); } if (isK('layer', k)) layerAct();
 });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
@@ -825,7 +842,7 @@ cv.addEventListener('pointermove', e => {
   if (m > R) { joy.ox = e.clientX - dx / m * R; joy.oy = e.clientY - dy / m * R; } jx = (e.clientX - joy.ox) / R; jy = (e.clientY - joy.oy) / R;
 });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (joy && e.pointerId === joy.id) { joy = null; jx = jy = 0; } });
-for (const [id, fn] of [['bA', () => attack()], ['bD', () => dash()], ['bF', () => flare()], ['bS', () => spark()]]) { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('press'); if (state === 'play' && !paused) fn(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, () => el.classList.remove('press')); }
+for (const [id, fn] of [['bA', () => attack()], ['bD', () => dash()], ['bF', () => flare()], ['bS', () => spark()], ['bL', () => layerAct()]]) { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('press'); if (state === 'play' && !paused) fn(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, () => el.classList.remove('press')); }
 document.addEventListener('gesturestart', e => e.preventDefault());
 function moveInput() {
   let vx = jx + pad.lx, vy = jy + pad.ly;
@@ -877,11 +894,12 @@ function padFrame(dt) {
   if (HB('dash')) dash();
   if (HB('noise')) flare();
   if (HB('spark')) spark(aim());
+  if (HB('layer')) layerAct();
 }
 
 /* ---------- the Controls screen: a diagram of the pad, and rebinding ---------- */
 let cap = null, ctlFrom = 'title';
-const ACTS = [['strike', 'Strike'], ['dash', 'Dash'], ['noise', 'Noise'], ['spark', 'Sparkwire'], ['use', 'Talk / use'], ['map', 'Ledger']];
+const ACTS = [['strike', 'Strike'], ['dash', 'Dash'], ['noise', 'Noise'], ['spark', 'Sparkwire'], ['layer', 'Layer'], ['use', 'Talk / use'], ['map', 'Ledger']];
 function openControls(from) { ctlFrom = from; cap = null; show('controls'); renderControls(); S.ui('ok'); }
 $('ctBack').onclick = () => { if (cap) { endCap(); return; } S.ui('back'); show(ctlFrom); if (ctlFrom === 'settings') renderSettings(); };
 $('ctReset').onclick = () => { O.binds = DEF_BINDS(); store(); S.ui('ok'); renderControls(); glyphs(); };
@@ -941,7 +959,7 @@ function padSVG() {
 function renderHowto() {
   const K = a => O.binds.kb[a].map(keyG).join(' '), Pd = a => O.binds.pad[a].map(padG).join(' ');
   $('howBody').innerHTML = [['Move', '<kbd>WASD</kbd> or arrows', `${padG(10)} left stick`], ['Strike', `<kbd>LMB</kbd> toward the cursor, or ${K('strike')}. Hold to keep swinging`, `${Pd('strike')} Hold to keep swinging`], ['Aim', 'The mouse cursor', `${padG(11)} right stick`],
-    ['Dash', K('dash'), Pd('dash')], ['Noise', `<kbd>RMB</kbd> or ${K('noise')}`, Pd('noise')], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>, toward the cursor`, Pd('spark')], ['Talk, use', `${K('use')} at camp`, `${Pd('use')} at camp`], ['Ledger', `${K('map')} or <kbd>M</kbd>`, Pd('map')], ['Pause, back', '<kbd>Esc</kbd>', `${padG(9)} Menu, ${padG(1)} back`]]
+    ['Dash', K('dash'), Pd('dash')], ['Noise', `<kbd>RMB</kbd> or ${K('noise')}`, Pd('noise')], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>, toward the cursor`, Pd('spark')], ['Layer ability', K('layer'), Pd('layer')], ['Talk, use', `${K('use')} at camp`, `${Pd('use')} at camp`], ['Ledger', `${K('map')} or <kbd>M</kbd>`, Pd('map')], ['Pause, back', '<kbd>Esc</kbd>', `${padG(9)} Menu, ${padG(1)} back`]]
     .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
 
@@ -960,6 +978,7 @@ const HINTS = {
   vent: ['Hush vents', () => `A grate glows violet, then breathes out hush. Step off it, or dash (${gl('dash')}) through. It hurts the Stilled too.`],
   drip: ['Falling glaze', () => 'Pale circles on the Stair mark where glaze is about to land. Move, or pull the Stilled under it.'],
   ear: ['Listening ears', () => 'The ears in the walls hear you strike. When one glows, it spits hush back. Fight away from them.'],
+  layer: ['Layers', () => `Ode's body is layers: an echo, a coat, a shadow, a glaze. Press ${gl('layer')} to use one. Encore lets your echoes strike with you. Find more at the gear case.`],
   spark: ['Sparkwire', () => `Throw it with ${gl('spark')}. It sticks in a Stilled and crackles, and the current jumps to anyone close. Two coils, and they wind back on their own.`],
   lowhp: ['Porcelain', () => `Your hands are going white. Back off, make Noise (${gl('noise')}) for space, and look for a door marked MEND.`],
   boss: ['Cantor Orsolo', () => `When he sings, make Noise (${gl('noise')}). It breaks the ring before it reaches you.`],
@@ -989,6 +1008,10 @@ const JOURNAL = [
   { id: 'w_mic', g: 'Weapons', n: 'The Mic Stand', s: "saltwire's first show", t: 'A stage stand, bent at the knee, the mic still taped on. Saltwire played one song with it before the Cantors came. Pell kept it.', tip: 'Long, narrow jabs. Keep your distance and let the third hit spin.' },
   { id: 'w_cym', g: 'Weapons', n: 'The Cymbals', s: 'two brass discs', t: 'The only cymbals left on the Saltreach. They were too loud to hide, so the Static strapped them to wire and made them a weapon.', tip: 'Stay close and keep crashing. The fourth hit throws a disc that comes back to you.' },
   { id: 'w_bass', g: 'Weapons', n: 'The Bass', s: 'four strings, one crack', t: "Saltwire's bass player left it at the camp the night the Cantors took the tower. The neck is still true. The body is a club.", tip: 'Slow. Sweep to clear space, then smash: the shockwave reaches whoever the blow missed.' },
+  { id: 'ly_encore', g: 'Layers', n: 'Encore', s: 'the echo layer', t: 'Everyone in Halcyon carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode learned to let them out.', tip: 'Pop it before a big combo. Each echo repeats every strike from where it stands.' },
+  { id: 'ly_slip', g: 'Layers', n: 'Slip', s: 'the identity layer', t: 'The coat, the name, the face the city knows. Drop them and the Stilled look straight through you.', tip: 'Slip past a crowd, pick the one you want, hit it three times as hard.' },
+  { id: 'ly_shade', g: 'Layers', n: 'Shadow Walk', s: 'the shadow layer', t: 'Under the glaze of Halcyon every shadow runs into every other. Ode can step down into theirs and walk there.', tip: 'Walk under a ring or a slam, then rise in the middle of them.' },
+  { id: 'ly_glaze', g: 'Layers', n: 'Glaze Turn', s: 'the control layer', t: "The wire and porcelain the Cantors lay over people. After the gate, Ode knows how it's done, and can do it back. It costs a little of their own hands each time.", tip: 'Seized Stilled take 50% more damage. Even Orsolo stops singing for a moment.' },
   { id: 'lunge', g: 'Weapons', n: 'Dash strike', s: 'every weapon', t: 'Strike straight out of a dash and Ode lunges, low, with everything behind the blow.', tip: 'Dash in, strike at once. It hits harder than anything but a finisher.' },
   { id: 'stilled', g: 'Foes', n: 'The Stilled', s: 'the hushed', t: 'People Halcyon made quiet. They walk the streets glazed white and come at anything that makes a sound.', tip: 'They come in crowds. Keep moving, and slam them into each other.' },
   { id: 'moth', g: 'Foes', n: 'Lantern Moths', s: 'drawn to light', t: 'Pale moths that follow lamplight and spit violet hush at it.', tip: 'Noise blinds them and clears what they spat. Close in fast.' },
@@ -1005,7 +1028,7 @@ const JOURNAL = [
   { id: 'ear', g: 'Hazards', n: 'Listening ears', s: 'the walls hear', t: 'Older than the Cantors. They listen for anything loud, and they answer.', tip: 'They only wake when you strike nearby. Pull fights away from the walls.' }
 ];
 JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Saltwire lyrics', n: `${SONGS_L[P.song]} · ${P.part}`, s: `torn sheet · ${DIST[P.d].name.toLowerCase()}`, t: P.lines.join('<br>'), tip: 'Saltwire hide their lyrics in Halcyon for anyone who needs a song. Two to a district.' })));
-const JOPEN = ['ode', 'calder', 'w_rattle'];
+const JOPEN = ['ode', 'calder', 'w_rattle', 'ly_encore'];
 function jUnlock(id) { if (JOPEN.includes(id) || save.journal.includes(id) || !JOURNAL.some(j => j.id === id)) return; save.journal.push(id); save.jNew.push(id); store(); }
 let jSel = 'ode';
 function renderJournal() {
@@ -1069,6 +1092,7 @@ const MOVES = {
   sweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true }, smash: { R: 2.2, A: 9, dmg: 2.4, kb: 9, big: true }
 };
 function attack(aimed) {
+  if (pl.shade > 0) return;
   if (pl.atkCd > 0 || pa.dashT > 0) { pl.buf = .15; return; }
   const [mx, mz, mm] = moveInput(); if (mm && !aimed) pl.face = Math.atan2(mx, mz); autoAim();
   pa.yaw = pl.face; pl.loud = 1.2; if (tut && tut.step === 1 && ++tut.hits >= 3) tutNext();
@@ -1090,8 +1114,10 @@ function strikeLands() {
     if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d > M.R + e.r) continue;
     const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); if (d > .5 && Math.abs(wrapA(an - pa.yaw)) > M.A) continue;
     const kx = mv === 'spin' ? Math.sin(an) : fx, kz = mv === 'spin' ? Math.cos(an) : fz;
-    hurtEnemy(e, pl.dmg * M.dmg * wMul() * (pl.clap && (e.t === 'b' || e.t === 'k') ? 1.3 : 1), kx * M.kb, kz * M.kb, big); hit++;
+    hurtEnemy(e, pl.dmg * M.dmg * wMul() * (pl.clap && (e.t === 'b' || e.t === 'k') ? 1.3 : 1) * (pl.slip > 0 ? 3 : 1), kx * M.kb, kz * M.kb, big || pl.slip > 0); hit++;
   }
+  if (pl.slip > 0) endSlip(true);
+  if (pl.encore > 0) for (let i = 0; i < 2; i++) encQ.push({ t: i ? .34 : .16, i, mv, yaw: pa.yaw });
   const reach = Math.min(M.R, 2) * .7;
   burst(pa.x + fx * reach, 1.1, pa.z + fz * reach, big ? 18 : 8, C_YEL, 3, 2, .35);
   if (mv === 'slash' || mv === 'slam') arcFx(pa.x, pa.z, pa.yaw, pl.combo);
@@ -1147,6 +1173,49 @@ function discFrame(dt) {
     if (Math.random() < .5) burst(d.x, 1, d.z, 1, [.9, .7, .3], .5, .5, .2);
   }
   discs = discs.filter(d => { if (d.done) { scene.remove(d.m); S.crash(.25); cymHand(true); return false; } return true; });
+}
+/* ---------- layer abilities: each one works a layer of Ode's own body ---------- */
+let encQ = [], shadeM = null;
+function layerAct() {
+  if (state !== 'play' || paused || talk || pl.lyCd > 0 || pl.shade > 0) return;
+  const k = curLayer(), L = LAYERS[k]; pl.lyCd = pl.lyMax = L.cd; jUnlock('ly_' + k); rum(160, .3, .6);
+  if (k === 'encore') { pl.encore = 8; S.layer('echo'); burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); stamp('Encore'); }
+  else if (k === 'slip') { pl.slip = 3; pl.inv = Math.max(pl.inv, 3); pa.layers.identity = false; S.layer('slip'); burst(pa.x, 1.1, pa.z, 26, [.36, .17, .08], 2, 2, .7); }
+  else if (k === 'shade') { pl.shade = 2; pl.inv = Math.max(pl.inv, 2.15); S.layer('shade'); burst(pa.x, .05, pa.z, 24, [.05, .05, .08], 2.5, .6, .6); }
+  else if (k === 'glaze') {
+    pl.hp = Math.max(1, pl.hp - 6); pl.glazeT = 1.2; texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '-6', c: '#e6e0c8', big: false }); S.layer('glaze'); addShake(.16); shards(pa.x, 1.1, pa.z, 6, 2);
+    addRing(pa.x, pa.z, .2, 12, 4.5, 0, true);
+    for (const e of ents) { if (e.dying || e.hidden || e.st === 'intro') continue; if (dist(pa, e.a) < 4.5) { const h = e.t === 'k' ? 1.1 : 3; e.held = h; e.stun = Math.max(e.stun, h); if (e.t === 'k' && e.st === 'ring') { e.st = 'idle'; e.cd = 1.4; } burst(e.a.x, 1.2, e.a.z, 12, C_INK, 2, 2, .5); } }
+  }
+}
+function endSlip(struck) { pl.slip = 0; pa.layers.identity = true; pl.inv = struck ? Math.min(pl.inv, .2) : Math.min(pl.inv, .3); burst(pa.x, 1.1, pa.z, 18, [.36, .17, .08], 2, 2, .5); if (struck) S.crack(); }
+function layerFrame(dt) {
+  pl.lyCd -= dt; pl.glazeT -= dt;
+  pa.layers.echo = !(pl.shade > 0);
+  if (pl.encore > 0) { pl.encore -= dt; pa.echoAmt = Math.max(pa.echoAmt || 0, 1.25); pa.spread = Math.min(1.1, (pa.spread || 0) + dt * 5); }
+  else if (pa.spread) pa.spread = Math.max(0, pa.spread - dt * 3);
+  // the echoes strike where they stand, a beat behind Ode, as their own poses replay the swing
+  for (const q of encQ) {
+    q.t -= dt; if (q.t > 0) continue; q.done = true; const eg = pa.echo[q.i] && pa.echo[q.i].g; if (!eg) continue;
+    const M = MOVES[q.mv] || MOVES.slash, x = eg.position.x, z = eg.position.z, fx = Math.sin(q.yaw), fz = Math.cos(q.yaw); let hit = 0;
+    for (const e of ents) {
+      if (e.st === 'intro' || e.dying || e.hidden) continue; const d = Math.hypot(e.a.x - x, e.a.z - z); if (d > M.R + e.r) continue;
+      if (d > .5 && Math.abs(wrapA(Math.atan2(e.a.x - x, e.a.z - z) - q.yaw)) > M.A) continue; hurtEnemy(e, pl.dmg * M.dmg * wMul() * .55, fx * M.kb * .5, fz * M.kb * .5, false, true); hit++;
+    }
+    const g = new THREE.Group(), m = new THREE.Mesh(arcGeo[M.big ? 1 : 0], basic(q.i ? 0xffb347 : 0x3fd6c8, .6, true)); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; g.add(m); g.position.set(x, .9, z); g.rotation.y = q.yaw;
+    addFx(g, .16, (o, u) => { m.material.opacity = .6 * (1 - u); o.scale.setScalar(1 + u * .3); }); if (hit) { S.hit(false, false); chain(hit); }
+  }
+  encQ = encQ.filter(q => !q.done);
+  if (pl.slip > 0) { pl.slip -= dt; if (pl.slip <= 0) endSlip(false); }
+  if (!shadeM) { shadeM = new THREE.Mesh(discGeo, basic(0x05040a, .62)); shadeM.rotation.x = -Math.PI / 2; shadeM.renderOrder = 1; shadeM.visible = false; scene.add(shadeM); }
+  shadeM.visible = pl.shade > 0; if (shadeM.visible) { shadeM.position.set(pa.x, .03, pa.z); shadeM.scale.setScalar(.55 + Math.sin(time * 9) * .05); }
+  if (pl.shade > 0) {
+    pl.shade -= dt; pa.sink = Math.min(1.9, (pa.sink || 0) + dt * 9); if (Math.random() < dt * 20) burst(pa.x + rnd(-.3, .3), .03, pa.z + rnd(-.3, .3), 1, [.05, .05, .08], .4, .3, .5);
+    if (pl.shade <= 0) { // rise
+      pa.sink = 0; S.slam(); addShake(.22); addRing(pa.x, pa.z, .2, 12, 2.8, 0, true); crackFx(pa.x, pa.z, 1.2); burst(pa.x, .2, pa.z, 40, [.05, .05, .08], 4, 3, .7); pa.burst = 1.2; pa.play('cast', { react: true, speed: 2.6 });
+      for (const e of ents) { if (e.dying || e.hidden || e.st === 'intro') continue; const d = dist(pa, e.a); if (d < 2.8) { const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); hurtEnemy(e, pl.dmg * 2 * wMul(), Math.sin(an) * 7, Math.cos(an) * 7, true); e.stun = Math.max(e.stun, e.t === 'k' ? .3 : .8); } }
+    }
+  }
 }
 function clearDiscs() { discs.forEach(d => scene.remove(d.m)); discs = []; if (pa) cymHand(true); }
 function dash() {
@@ -1222,6 +1291,7 @@ function sparkFrame(dt) {
 }
 function clearSparks() { sparks.forEach(s => scene.remove(s.g)); sparks = []; }
 function hurtEnemy(e, d, kx, kz, big, soft) {
+  if (e.held > 0) d *= 1.5;
   const crit = Math.random() < pl.crit; if (crit) d *= 2; d = Math.round(d); e.hp -= d;
   e.a.flash = 1; e.a.flashCol = [1, 1, 1]; e.a.burst = Math.max(e.a.burst || 0, .9); if (e.a.play && e.hp - d > 0 && !e.a.busy()) e.a.play('hurt', { react: true });
   const heavy = e.t === 'b' || e.t === 'k'; e.kx += kx * (heavy ? .3 : 1); e.kz += kz * (heavy ? .3 : 1);
@@ -1414,7 +1484,7 @@ function update(dt) {
   const playing = state === 'play';
 
   /* player */
-  pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt;
+  pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; layerFrame(dt);
   if (pl.spCh < pl.spMax) { pl.spCd += dt; if (pl.spCd >= pl.spCdMax) { pl.spCd = 0; pl.spCh++; } }
   if (pl.buf > 0) { pl.buf -= dt; if (pl.atkCd <= 0 && pa.dashT <= 0) { pl.buf = 0; attack(pl.aimPad != null || mouse.down); } }
   if (mouse.down && playing && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) { mouseAim(); attack(true); } // hold to keep swinging
@@ -1422,7 +1492,7 @@ function update(dt) {
   if (pa.dashT <= 0) {
     const [mx, mz, mm] = playing ? moveInput() : [0, 0, 0];
     if (pl.atkT > 0) { pa.vx = pa.vz = 0; pa.yaw = pl.face; }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.inPool ? .55 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
     else { pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
@@ -1434,7 +1504,7 @@ function update(dt) {
   if (door && pa.z < -HN + 1.4 && Math.abs(pa.x - nd.x) < 1.6) { pa.x += (nd.x - pa.x) * Math.min(1, dt * 6); if (pa.z < -HN + .8) pa.z -= dt * 3; }
   pa.group.position.x = pa.x; pa.group.position.z = pa.z;
   // the Stillness glazes Ode's hands to porcelain as they weaken
-  pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78);
+  pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0);
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
   if (playing && door && pa.z < -HN - .5) { logRoom(); enterRoom(run.room + 1, nd.reward === 'gate' ? 'gift' : nd.reward); return; }
@@ -1463,7 +1533,7 @@ function update(dt) {
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
 
   /* enemies */
-  for (const e of ents) updEnemy(e, dt, playing);
+  for (const e of ents) updEnemy(e, dt, playing && !(pl.slip > 0) && !(pl.shade > 0));
   for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
     const a = ents[i].a, b = ents[j].a, dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), m = ents[i].r + ents[j].r;
     if (d < m && d > 0 && !ents[i].dying && !ents[j].dying) { const p = (m - d) / 2; a.x += dx / d * p; a.z += dz / d * p; b.x -= dx / d * p; b.z -= dz / d * p; }
@@ -1527,7 +1597,7 @@ function updEnemy(e, dt, playing) {
   let vx = 0, vz = 0;
   e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt);
   if (e.tm && (e.st !== 'wind' || e.dying)) dropTm(e);
-  if (e.stun > 0) { e.stun -= dt; a.seize = 0; }
+  if (e.stun > 0) { e.stun -= dt; a.seize = 0; if (e.held > 0) { e.held -= dt; a.seize = 1; a.control = 1.5; if (Math.random() < dt * 6) burst(a.x, 1.2, a.z, 1, C_INK, .6, .5, .4); } }
   else if (playing) {
     e.cd -= dt; e.stT -= dt;
     if (e.t === 'f') {
@@ -1699,11 +1769,13 @@ function hud() {
     $('bD').classList.toggle('cd', pl.dashCh <= 0); $('bF').classList.toggle('cd', pl.flareCd > 0);
     $('bF').style.setProperty('--p', nf); $('bD').style.setProperty('--p', df); $('bA').style.setProperty('--p', pl.atkCd > 0 ? 1 - pl.atkCd / .52 : 1);
     $('bDn').classList.toggle('hidden', pl.dashMax < 2); $('bDn').textContent = pl.dashCh;
+    $('bL').classList.toggle('cd', pl.lyCd > 0); $('bL').style.setProperty('--p', pl.lyCd > 0 ? 1 - pl.lyCd / pl.lyMax : 1);
     $('bS').classList.toggle('cd', pl.spCh <= 0); $('bS').style.setProperty('--p', pl.spCh > 0 ? 1 : pl.spCd / pl.spCdMax); $('bSn').textContent = pl.spCh;
   } else {
     const dp = $('dashP'); if (dp.children.length !== pl.dashMax) dp.innerHTML = '<i></i>'.repeat(pl.dashMax);
     for (let i = 0; i < pl.dashMax; i++) dp.children[i].classList.toggle('on', i < pl.dashCh);
     $('noiseR').style.setProperty('--p', nf);
+    $('layerR').style.setProperty('--p', pl.lyCd > 0 ? 1 - pl.lyCd / pl.lyMax : 1); $('layerAb').classList.toggle('live', pl.encore > 0 || pl.slip > 0 || pl.shade > 0);
     const sp = $('sparkP'); if (sp.children.length !== pl.spMax) sp.innerHTML = '<i></i>'.repeat(pl.spMax);
     for (let i = 0; i < pl.spMax; i++) { sp.children[i].classList.toggle('on', i < pl.spCh); sp.children[i].classList.toggle('half', i === pl.spCh && pl.spCd / pl.spCdMax > .5); }
   }
