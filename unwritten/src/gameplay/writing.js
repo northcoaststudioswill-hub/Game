@@ -161,6 +161,8 @@ export class Writing {
       const y = L.o.y + L.d.y * (along / hl);
       if (off < 0.95 && y > s.pos.y - 0.6 && y < s.pos.y + 2.2) {
         L.hit.add(s);
+        // after the song, a second line through one already held finishes it
+        if (s.mode === 'bound' && this.app.player.progress.flags.finale) { D.finish(s); continue; }
         s.boundFor = 5.5; s.enter('bound'); s.vel.set(0, 0, 0); s.flash = 1;
         this.bound++;
         this.app.sound.ink(s.pos, false);

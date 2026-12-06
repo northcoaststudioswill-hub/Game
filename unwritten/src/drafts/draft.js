@@ -93,7 +93,7 @@ export class Draft {
   get z() { return this.pos.z; }
   get y0() { return this.pos.y; }
   get top() { return this.pos.y + this.height; }
-  get alive() { return !['sketch', 'draw', 'unsketch', 'inked', 'shatter', 'gone'].includes(this.mode); }
+  get alive() { return !['sketch', 'draw', 'unsketch', 'inked', 'shatter', 'gone', 'finished'].includes(this.mode); }
   /** What the ray's aim assist asks of a target: 'standing' while it can be hit. */
   get state() { return this.alive ? 'standing' : 'down'; }
   get ranged() { return false; }
@@ -197,6 +197,14 @@ export class Draft {
         const left = (this.boundFor || 5) - this.t;
         if (left <= 0) { this.ink = 0.3; this.enter('stalk'); this.cd = 0.9; }
         return this.blank({ stagger: 0.18 + (left < 1.2 ? 0.25 * Math.abs(Math.sin(this.t * 40)) : 0) });
+      }
+      case 'finished': {
+        // finished by his hand (after the song): drawn in and inked from the feet up, every correction
+        // settled for good. It turns once to look at him, then out over the written land, and stays.
+        const k = clamp(this.t / 2.4, 0, 1);
+        this.erase = 0; this.ink = 0.3 + 2.1 * ease(k); this.fixT.fill(1.4); this.vel.multiplyScalar(Math.exp(-dt * 10));
+        if (this.t < 5) this.turn(dt, 2); else { this.faceYaw = this.restYaw ?? this.yaw; this.turn(dt, 0.6); }
+        return this.blank({ stagger: k < 1 ? 0.3 * (1 - k) * Math.abs(Math.sin(this.t * 30)) : 0 });
       }
       case 'inked': {
         // finished at last: every part drawn in, in ink, from the wound outward

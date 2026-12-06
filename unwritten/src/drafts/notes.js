@@ -5,7 +5,7 @@ export const KINDS = [
   { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled'] },
   { id: 'hatcher', name: 'Hatchers', sub: 'the shaded ones', notes: ['hatcher', 'throw', 'redraw', 'groom'] },
   { id: 'gesture', name: 'Gestures', sub: 'the quick ones', notes: ['gesture', 'parry'] },
-  { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound'] },
+  { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound', 'finished'] },
 ];
 
 export const NOTES = {
@@ -34,5 +34,6 @@ export const NOTES = {
   class: 'At the turn of the day they all go to the still life and stand round it in a ring, the tall ones holding their thumbs up to it one after another, the small ones crouched. As if someone were about to come and teach them. Nobody comes.',
   hush: 'Oru sang out over the last line, and they all stopped. They turned to the song and stood quite still, and did not scratch at all, and the row of jars out there filled in a little while it lasted.',
   bound: 'I drew a line of my own through one of them, and it held. For a few breaths it stood inside my line, more finished than it has ever been, half inked in and quite still. It did not look as if it minded. It looked as if it were waiting to see what I would draw next.',
+  finished: 'After the song I drew through one I had already bound, and it did not wait this time. The ink went up it from the feet like water into dry clay, all the way to the crown, and the rings and the guide lines went under it. It turned and looked at me, and then out over the written land, and it has stood like that ever since. It has not corrected itself once.',
   rebuilt: 'I came apart. The Bright Door’s lines drew me again where I last stood on written ground. A little less of the first waking each time, I think.',
 };

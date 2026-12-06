@@ -18,6 +18,7 @@ import { buildMargin } from './study.js';
 import { leaveLife } from './life.js';
 import { Crumbs } from './crumbs.js';
 const SEEN_KEY = 'unwritten.drafts.seen';
+const DONE_KEY = 'unwritten.drafts.finished';        // the ones he finished: index -> [x, z, yaw]
 
 const V = THREE.Vector3;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -66,6 +67,11 @@ export class Drafts {
     this.written = new V(); this.hasWritten = false;       // the last place he stood on written ground
     this.first = false; this.woken = false; this.felled = 0;
     try { this.seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { this.seen = new Set(); }
+    try { this.done = JSON.parse(localStorage.getItem(DONE_KEY) || '{}') || {}; } catch (e) { this.done = {}; }
+    for (const [i, [x, z, yaw]] of Object.entries(this.done)) {
+      const s = this.list[+i]; if (!s) continue;
+      s.pos.x = x; s.pos.z = z; s.yaw = s.restYaw = yaw; s.enter('finished'); s.t = 99; s.erase = 0; s.ink = 2.4; s.group.visible = true;
+    }
     this.time = 0;
     this._p = new V();
     // their own lives: the alarm, who is mirroring him, one of the Ouren at the Mouth, the moths
@@ -370,6 +376,26 @@ export class Drafts {
     if (A.post) A.post.pulse('erase', 0.75);
   }
 
+  /** He wrote through one he had already bound, after the song: it is finished, for good. */
+  finish(s) {
+    const A = this.app, i = this.list.indexOf(s), c = A.controller;
+    leaveLife(s); s.restYaw = Math.atan2(-(s.pos.x - 1), 60 - s.pos.z);   // out toward the written land
+    s.faceYaw = Math.atan2(c.pos.x - s.pos.x, c.pos.z - s.pos.z);
+    s.enter('finished'); s.vel.set(0, 0, 0); s.flash = 1; s.hp = s.maxHp;
+    if (this.mirrorer === s) this.mirrorer = null;
+    this.done[i] = [+s.pos.x.toFixed(2), +s.pos.z.toFixed(2), +s.restYaw.toFixed(3)];
+    try { localStorage.setItem(DONE_KEY, JSON.stringify(this.done)); } catch (e) { /* storage unavailable */ }
+    this.finishedN = Object.keys(this.done).length;
+    A.sound.ink(s.pos, true);
+    if (A.post) A.post.pulse('memory', 0.8);
+    this.note('finished');
+    const n = this.finishedN, all = this.list.length;
+    if (n === 1) A.hud.toast('Finished', '<i>Your line went through it a second time, and it took the ink all the way up. It is done. It will not correct itself again.</i>', 8);
+    else if (n === all) A.hud.toast('All of them', '<i>Every one of them stands finished, looking out over the written land.</i>', 8);
+    else A.hud.toast('Finished', `<i>${n} of ${all} finished.</i>`, 4);
+    if (A.player) A.player.setFlag('finishedDraft', n);
+  }
+
   /** Undone: he is rebuilt where he last stood on written ground, and the Drafts lose interest. */
   collapse() {
     const A = this.app, c = A.controller;
@@ -408,6 +434,7 @@ export class Drafts {
     if (!this.seen.has('leash') && c.pos.z > lineZ(c.pos.x) + 0.4) for (const s of this.list) if (s.alive && s.near > 0.85 && s.dist < 4.5) this.note('leash');
     this.updateKept(dt);
     for (const s of this.list) {
+      if (s.mode === 'finished') { s.update(dt, c, time, A.camera); continue; }
       if (s.mode === 'gone') {
         const t = (this.goneT.get(s) || 0) + dt; this.goneT.set(s, t);
         if (t > 75 && Math.hypot(c.pos.x - s.home.x, c.pos.z - s.home.z) > 28) { s.revive(); this.goneT.delete(s); }

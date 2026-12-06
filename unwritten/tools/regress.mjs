@@ -82,6 +82,29 @@ check('bind', async ({ ev }) => {
   assert(bound >= 1, 'no Draft was bound by a line');
 });
 
+check('finish', async ({ ev, page }) => {
+  // not in the sandbox: finishing is saved, and must survive a reload
+  await ev(() => { const g = __game; g.menu._activate({ dataset: { act: 'begin' } }); g.paused = false; g.player.setFlag('line', 1); g.player.setFlag('finale', 1); g.simulate(3, {}); g.teleportTo(-3, -44); g.drafts.alarm = 1; g.simulate(4, {}); });
+  let r = null;
+  for (let i = 0; i < 8 && !(r && r.done); i++) {
+    r = await ev(() => {
+      const g = __game, c = g.controller, s = g.drafts.list.filter((s) => s.alive).sort((a, b) => a.dist - b.dist)[0];
+      if (!s) return { done: 0 };
+      g.writing.light = 1; g.player.health.current = g.player.health.max;
+      g.cam.yaw = Math.atan2(s.pos.x - c.pos.x, s.pos.z - c.pos.z); g.cam.pitch = 0.22;
+      g.simulate(0.15, { press: ['write'] }); g.simulate(0.7, { press: ['attack'] });
+      return { done: g.drafts.list.filter((s) => s.mode === 'finished').length, i: g.drafts.list.indexOf(s), mode: s.mode };
+    });
+  }
+  assert(r.done >= 1, `nothing finished: ${JSON.stringify(r)}`);
+  assert(await ev(() => __game.drafts.seen.has('finished') && !!__game.player.progress.flags.finishedDraft), 'no note or flag');
+  await ev(() => __game.journey.save && __game.journey.save());
+  await page.reload();
+  await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
+  const after = await ev(() => { __game.simulate(2, {}); return __game.drafts.list.filter((s) => s.mode === 'finished').length; });
+  assert(after === r.done, `finished Drafts after reload: ${after}, expected ${r.done}`);
+});
+
 check('parry', async ({ ev }) => {
   await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(4, {}); __game.teleportTo(-7.5, -44.5); __game.drafts.alarm = 1; });
   const r = await ev(() => {
