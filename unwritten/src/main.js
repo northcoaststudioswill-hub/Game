@@ -104,6 +104,7 @@ class Game {
     this.controller.teleport(sp.x, sp.y, sp.z, sp.yaw);
     this.safe = new THREE.Vector3(sp.x, sp.y, sp.z);
     this.input = new Input(canvas);
+    if (this.mobile) this.input.lastDevice = 'touch';          // a phone starts with touch hints, before the first tap
     this.cam = new ThirdPersonCamera(this.camera, this.world.collision);
     this.cam.snapTo(this.controller, sp.yaw);
     this.cam.pitch = 0.16;
@@ -554,6 +555,7 @@ class Game {
       hud.toast(A.title, `<i>${B.lead[0].toUpperCase() + B.lead.slice(1)} is about to begin. Stay near, and watch.</i>`, 5);
     } else if (k === 'sb-mason') { this.player.activate('masons-arm'); if (this.fragment) { this.fragment.target = 0; } }
     else if (k === 'sb-mend') this.player.heal(this.player.health.max);
+    else if (k === 'sb-new') this._sandboxNew(v);
     else if (k === 'sb-ending' && V) {
       // everyone out to the Mouth, and him with them
       const F = this.player.progress.flags;
@@ -562,6 +564,35 @@ class Game {
       const m = HOLLOW.spots.mouth, spots = [[m[0], m[1]], [-3.2, -33.6], [0.6, -33.2], [2.4, -34.4], [-1.4, -32.4]];
       V.people.forEach((p, i) => { if (!p.ready) return; p.inside = false; const s = p.id === 'oru' ? spots[0] : spots[1 + (i % 4)]; p.place(s[0], s[1], Math.PI); p.start(p.entryAt(V.phase)); });
       this.teleportTo(m[0] + 2.5, m[1] + 6.5, Math.PI);
+    }
+  }
+
+  /** The sandbox's shortcuts to the milestone-1 things: each puts him where it happens, ready to try it. */
+  _sandboxNew(v) {
+    const D = this.drafts, W = this.writing, hud = this.hud, V = this.village, F = this.player.progress.flags;
+    const midday = () => { if (V) V.clockOffset += ((((0.45 - V.phase) % 1) + 1) % 1) * DAY; };
+    const wake = (x, z, kinds) => { if (!D) return; D.calmUntil = 0; for (const s of D.list) if (s.mode === 'sketch' && (!kinds || kinds.includes(s.kind)) && Math.hypot(s.pos.x - x, s.pos.z - z) < 14) s.enter('draw'); };
+    if (W) W.light = 1;
+    this.player.heal(this.player.health.max);
+    if (v === 'light') { hud.toast('Light', 'Full again.', 2); return; }
+    if (v === 'ladder') {
+      midday(); this.teleportTo(-12.5, -39.5, Math.PI); this.cam.pitch = -0.45;
+      if (D) { D.calmUntil = D.time + 45; D.alarm = 0; for (const s of D.list) if (s.alive && Math.hypot(s.pos.x + 12.5, s.pos.z + 45) < 16) s.enter('unsketch'); }
+      hud.toast('The high sherd', 'It sits on the pillar ahead. Raise the writing hand, look up at the top of the pillar, and strike: the line climbs. Walk up it.', 8);
+    } else if (v === 'gesture') {
+      midday(); this.teleportTo(-7.5, -42.5, Math.PI); wake(-7.5, -49, ['gesture']);
+      hud.toast('A Gesture', 'The quick one is waking. Watch its hand: it flickers just before it strikes. Strike back then, facing it, to turn the blow.', 8);
+    } else if (v === 'bind' || v === 'finish') {
+      midday(); this.teleportTo(-3, -42.5, Math.PI); wake(-3, -48);
+      if (v === 'finish') { this.player.setFlag('finale', 1); this.player.setFlag('toldOru', 1); if (V) V.stories.finale = false; }
+      hud.toast(v === 'bind' ? 'Bind a Draft' : 'After the song', v === 'bind'
+        ? 'Raise the writing hand, face one as it comes, and strike: a line through it holds it still. Held, it tears more easily.'
+        : 'The song has been sung. Hold one in a line, then write through it again while it is held: it is finished, for good.', 9);
+    } else if (v === 'oru' && V) {
+      const O = V.people.find((p) => p.id === 'oru'); if (!O || !O.ready) return;
+      this.teleportTo(O.pos.x + 3, O.pos.z + 3);
+      this.player.setFlag('wrote', 1);
+      hud.toast('Show Oru', 'Write a line nearby and watch Oru turn to it. Then talk to Oru: there is a new thing to show.', 8);
     }
   }
 

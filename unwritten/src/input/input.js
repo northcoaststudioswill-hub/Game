@@ -50,8 +50,11 @@ export class Input {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
 
+    // a tap also sends a made-up mousedown afterwards (iOS): ignore those, they are not a mouse
+    this._touchT = -1e9;
+    addEventListener('touchstart', () => { this._touchT = performance.now(); this.lastDevice = 'touch'; }, { passive: true, capture: true });
     canvas.addEventListener('mousedown', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || performance.now() - this._touchT < 1000) return;
       this.lastDevice = 'keyboard';
       if (!this.locked) { this.requestLock(); if (e.button !== 0) return; if (this._lockSupported) return; }
       if (e.button === 0) press('attack');

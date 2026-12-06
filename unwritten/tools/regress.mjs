@@ -136,6 +136,21 @@ check('ouren-line', async ({ ev }) => {
   assert(t.shown && t.done, `showing Oru did not finish: ${JSON.stringify(t)}`);
 });
 
+check('sandbox-new', async ({ ev }) => {
+  // every shortcut on the sandbox sheet's new row runs, and puts him somewhere sensible
+  const r = await ev(() => {
+    const g = __game, out = {}; g.enterSandbox(); g.simulate(6, {});
+    g.menu.open('pause'); g.menu._activate({ dataset: { act: 'sandbox' } });
+    const acts = [...document.querySelectorAll('[data-act^="sb-new:"]')].map((b) => b.dataset.act);
+    for (const a of acts) { g.menu._activate({ dataset: { act: a } }); g.simulate(3, {}); out[a] = [+g.controller.pos.x.toFixed(1), +g.controller.pos.z.toFixed(1), g.menu.screen || null]; g.menu.open('pause'); g.menu._activate({ dataset: { act: 'sandbox' } }); }
+    g.menu.close();
+    return out;
+  });
+  const keys = Object.keys(r);
+  assert(keys.length === 6, `expected 6 shortcuts, got ${keys.join(', ')}`);
+  assert(r['sb-new:ladder'][1] < -38 && r['sb-new:finish'][1] < -40, `shortcuts did not move him past the Mouth: ${JSON.stringify(r)}`);
+});
+
 check('parry', async ({ ev }) => {
   await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(4, {}); __game.teleportTo(-7.5, -44.5); __game.drafts.alarm = 1; });
   const r = await ev(() => {

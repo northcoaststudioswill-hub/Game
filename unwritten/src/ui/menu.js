@@ -315,6 +315,8 @@ export class Menu {
       <div class="sb-row">${GO.map((id) => PLACES.find((p) => p.id === id)).filter(Boolean).map((P) => b(`sb-go:${P.id}`, P.title)).join('')}</div>
       <h4 class="uw-label">Their stories</h4><p>Starts the next part now and puts you beside whoever leads it. Stay near them to see it through.</p>
       <div class="sb-row">${stories}</div>
+      <h4 class="uw-label">New: writing and the Drafts</h4><p>Writing is open everywhere in the sandbox. Raise the writing hand, look where the line should go, and strike.</p>
+      <div class="sb-row">${b('sb-new:ladder', 'The high sherd', 'write a ladder up to it')}${b('sb-new:gesture', 'A Gesture', 'the quick one; try the parry')}${b('sb-new:bind', 'Bind a Draft', 'write a line through one')}${b('sb-new:finish', 'After the song', 'finish a Draft: write through a held one')}${b('sb-new:oru', 'Show Oru', 'write near Oru, then talk')}${b('sb-new:light', 'Full light', 'enough to write again')}</div>
       <h4 class="uw-label">The arm and the body</h4>
       <div class="sb-row">${b('sb-mason', 'The Mason\u2019s Arm', 'for 45 seconds')}${b('sb-mend', 'Mend', 'whole again')}</div>
       <h4 class="uw-label">The ending</h4><p>They all walk out to the Mouth with you, and Oru sings over the last line.</p>

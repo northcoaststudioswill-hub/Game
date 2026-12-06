@@ -48,8 +48,12 @@ const CSS = `
   background: linear-gradient(90deg, rgba(22,16,12,0.15), rgba(22,16,12,0.72) 18%, rgba(22,16,12,0.72) 82%, rgba(22,16,12,0.15)); border-top: 1px solid var(--uw-amber-line); border-bottom: 1px solid var(--uw-amber-line); }
 .uw-prompt.on { opacity: 1; transform: translate(-50%, 0); }
 
-.uw-toast { position: absolute; left: 50%; top: 23%; transform: translateX(-50%); width: min(86vw, 560px); text-align: center; opacity: 0; transition: opacity .9s ease; }
+.uw-toast { position: absolute; left: 50%; top: max(23%, calc(var(--uw-safe-t) + 150px)); transform: translateX(-50%); width: min(86vw, 560px); text-align: center; opacity: 0; transition: opacity .9s ease; }
 .uw-toast.on { opacity: 1; }
+.uw-place.hush, .uw-hints.hush { opacity: 0 !important; transition: opacity .4s ease; }
+.touch-ui .uw-toast { top: calc(var(--uw-safe-t) + 58px); width: min(42vw, 400px); }
+.touch-ui .uw-toast p { font-size: 14.5px; line-height: 1.42; }
+@media (orientation: portrait) { .touch-ui .uw-toast { width: 84vw; top: 18%; } }
 .uw-toast .uw-label { display: block; margin-bottom: 9px; text-shadow: 0 1px 8px rgba(0,0,0,0.8); }
 .uw-toast .uw-strata { width: 60%; margin: 0 auto 10px; }
 .uw-toast p { margin: 0; font: italic 400 clamp(15px, 2.1vw, 19px)/1.5 var(--uw-serif); text-shadow: 0 1px 14px rgba(10,6,3,0.95), 0 0 3px rgba(10,6,3,0.7); }
@@ -191,8 +195,8 @@ export class Hud {
     if (this.bars.classList.contains('on') && !force) return;     // the ending speaks for itself
     this.toastEl.querySelector('.uw-label').textContent = title;
     this.toastEl.querySelector('p').innerHTML = text;
-    this.toastEl.classList.add('on');
-    clearTimeout(this._toastT); this._toastT = setTimeout(() => this.toastEl.classList.remove('on'), seconds * 1000);
+    this.toastEl.classList.add('on'); this.place.classList.add('hush'); this.hints.classList.add('hush');     // one thing at a time at the top of the screen
+    clearTimeout(this._toastT); this._toastT = setTimeout(() => { this.toastEl.classList.remove('on'); this.place.classList.remove('hush'); this.hints.classList.remove('hush'); }, seconds * 1000);
   }
   /** A place's name as you enter it. */
   showPlace(title, sub = '') {

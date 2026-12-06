@@ -33,6 +33,9 @@ From the title screen:
 - **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.
+  The row *New: writing and the Drafts* puts you straight in front of each milestone-1 thing: the high
+  sherd, a Gesture (for the parry), a Draft to bind, *After the song* (to finish one), Oru (to show
+  the line), and full light.
 - **Start over…** in the pause menu forgets everything, for the next tester.
 - **Saves** (title and pause menus): three slots, each remembered by itself as you play, and a
   **save code** to carry a slot to another device (copy it here, paste it there, *Load a code here*).

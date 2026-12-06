@@ -240,7 +240,7 @@ export class Drafts {
   near(x, z, r) { let n = 0; for (const s of this.list) if (s.alive && Math.hypot(s.pos.x - x, s.pos.z - z) < r) n++; return n; }
   separate(s) {
     for (const o of this.list) {
-      if (o === s || !(o.alive || o.mode === 'draw')) continue;
+      if (o === s || !(o.alive || o.mode === 'draw' || o.mode === 'finished')) continue;
       const dx = s.pos.x - o.pos.x, dz = s.pos.z - o.pos.z, d = Math.hypot(dx, dz);
       if (d < 1.25 && d > 1e-4) { const k = (1.25 - d) * 0.5; s.pos.x += dx / d * k; s.pos.z += dz / d * k; }
     }
