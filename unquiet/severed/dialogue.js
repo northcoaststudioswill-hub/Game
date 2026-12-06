@@ -1,6 +1,6 @@
 // UNQUIET: what the Static say at the fire. Each conversation has a condition; the first unseen one that
 // applies is told, highest priority first. Once the story ones are used up, the pool lines repeat.
-// c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, embers, pages, proj }
+// c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, glints, pages, proj }
 const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO', SB = 'SABLE', KS = 'KESH', V = 'VESPER';
 
 export const TALK = {
@@ -114,7 +114,7 @@ export const TALK = {
   pell: [
     { id: 'p_hi', pri: 100, when: c => true, lines: [
       [P, "Ode! Over here. Name's Pell. I keep the Static's wire straight and their lamps lit."],
-      [P, "Bring me embers from inside and I'll make you something that lasts. Wire for your hands, oil for your torch, a mirror for your flare."]] },
+      [P, "Bring me glints from inside and I'll make you something that lasts. Wire for your hands, oil for your torch, a mirror for your flare."]] },
     { id: 'p_rattle', pri: 60, when: c => c.runs >= 1, lines: [
       [P, "How's the torch? I built the cage, but the flame's not mine. It was lit when Vesper dropped you here."],
       [O, 'It burns teal. Is that normal?'],
@@ -122,13 +122,16 @@ export const TALK = {
     { id: 'p_porcelain', pri: 55, when: c => c.runs >= 2, lines: [
       [P, "Let me see your hands. Hm. The glaze comes off by the fire, but it leaves lines."],
       [P, "That's how the Stillness gets in: the porcelain starts at your fingers. Wire slows it. That's the theory, anyway."]] },
-    { id: 'p_rich', pri: 50, when: c => c.embers >= 60, lines: [[P, "That's a lot of embers you're carrying around. Spend them. They don't do anything in your pockets."]] },
+    { id: 'p_badge', pri: 96, when: c => c.lost && c.lost.includes('x1'), lines: [
+      [P, "That badge on the shelf. The brass one with the flame."],
+      [P, "...I'm going to polish it. Every morning. Don't say anything."]] },
+    { id: 'p_rich', pri: 50, when: c => c.embers >= 60, lines: [[P, "That's a lot of glints you're carrying around. Spend them. They don't do anything in your pockets."]] },
     { id: 'p_maxed', pri: 45, when: c => c.hpLv + c.dmgLv + c.forkLv >= 12, lines: [[P, "I'm running out of things to make you. Go break something so I have a reason."]] },
     { pool: true, lines: [[P, 'Wire for your hands, oil for your torch, a mirror for your flare. Take your pick.']] },
     { pool: true, lines: [[P, "Sable asked me for a lamp that doesn't show from above. I said that's just a box. She said exactly."]] },
     { pool: true, lines: [[P, "Don't tell Calder, but I tuned the radio to pick up the city too. All you hear is the hum."]] },
     { id: 'p_scrap', pri: 58, when: c => c.scrap >= 2, lines: [[P, "Is that scrap from inside? Pin it on the board, by the map. We'll build something with it."]] },
-    { id: 'p_gear', pri: 62, when: c => c.runs >= 2, lines: [[P, "See the case by the logs? Old lampbearer kit. A lamplighter's pike, wire hooks, a clapper from the Bellyard."], [P, "Bring me embers and they're yours. And there's coats on the rail, if you're tired of rust."]] },
+    { id: 'p_gear', pri: 62, when: c => c.runs >= 2, lines: [[P, "See the case by the logs? Old lampbearer kit. A lamplighter's pike, wire hooks, a clapper from the Bellyard."], [P, "Bring me glints and they're yours. And there's coats on the rail, if you're tired of rust."]] },
     { id: 'p_spark', pri: 60, when: c => c.runs >= 1, lines: [[P, "That coil on your belt is live wire off our own antenna. Throw it. It bites, and it bites whoever stands next to them too."], [P, "It winds back on its own. I made sure of that. Wire's not cheap out here."]] },
     { id: 'p_rack', pri: 52, when: c => c.proj.rack, lines: [[P, "I've started keeping spare gifts on the rack. Take one on your way out. Every time."]] }
   ],
@@ -138,7 +141,7 @@ export const TALK = {
       [O, 'Through the gate?'],
       [SB, "Through the drains. Nobody watches the drains. Nobody ever watches the drains."],
       [SB, "I taught you to dash twice, you know. You don't remember. Doesn't matter. Your feet do."],
-      [SB, "Bring me embers and I'll get you things. Soles, pockets, salt for the dragon."]] },
+      [SB, "Bring me glints and I'll get you things. Soles, pockets, salt for the dragon."]] },
     { id: 's_hold', pri: 90, when: c => c.furthest >= 2, lines: [
       [SB, "You felt it in there, didn't you. The pull. Like a hand on the back of your coat."],
       [O, "Something wanted me to stay."],
@@ -195,48 +198,110 @@ export const TALK = {
   ],
   // the camp's people, met inside Halcyon after a room is cleared. Each tells a story, then gives a gift
   meet_calder: [
+    // Calder's story, told a piece at a time: the apprentice who tuned the bells, and let go of the rope
     { id: 'mc_1', pri: 100, when: c => true, lines: [
       [C, "Don't look so surprised. I used to know these streets better than anyone."],
       [C, "I was a Cantor's apprentice. I tuned the bells. I walked these roads every night with a tuning fork and a lamp."],
       [C, "Take something. Then get moving. I can't stay long. It still knows my name in here."]] },
-    { id: 'mc_2', pri: 90, when: c => true, lines: [
+    { id: 'mc_2', pri: 95, when: c => c.here === 1, lines: [
       [C, "That fountain, back there. Before the Hush, people threw coins in it and said their wishes out loud."],
       [C, "Out loud. That was the rule. The Cantors drained it first."],
       [C, "Here. My wish is that you get out. Take it."]] },
-    { id: 'mc_3', pri: 80, when: c => c.wins >= 1, lines: [
+    { id: 'mc_bell', pri: 90, when: c => c.seen.includes('mc_1') && c.here >= 2, lines: [
+      [C, "Bell three. You'll pass it in the Bellyard. I tuned that one myself."],
+      [C, "The night of the Hush they rang all seven at once. Every apprentice on a rope. I was holding bell three."],
+      [O, "And you rang it?"],
+      [C, "...Pick something. I'll tell you the rest when you're further in."]] },
+    { id: 'mc_rope', pri: 85, when: c => c.seen.includes('mc_bell') && c.here >= 3, lines: [
+      [C, "The rest. The bells started, and I felt the hum come up the rope into my hands. Warm. Kind, almost."],
+      [C, "Hollis said rest sounds like nothing. My hands were going white, and it felt like nothing. It felt like rest."],
+      [C, "So I let go of the rope. That's all leaving ever was. You just let go of the rope."],
+      [C, "Bell three never rang true after that. It's the one that's flat. Listen for it."]] },
+    { id: 'mc_ode', pri: 80, when: c => c.seen.includes('mc_rope') && c.here >= 4, lines: [
+      [C, "The first time I found you, you were sitting under the gate humming the wrong note. Over and over."],
+      [C, "I didn't know about Vesper yet. I didn't know you'd keep coming back."],
+      [O, "Do I always come back?"],
+      [C, "So far. Don't make me find out the other way. Take one."]] },
+    { id: 'mc_3', pri: 75, when: c => c.wins >= 1, lines: [
       [C, "You broke Orsolo's gate. I heard it from the fire."],
       [C, "Hollis heard it too. The hold will be worse now. Hollis knows your name."],
       [C, "So I came to give you something to burn with. Choose."]] },
-    { pool: true, lines: [[C, "Keep it lit, Ode. Choose something. Go."]] }
+    { pool: true, lines: [[C, "Keep it lit, Ode. Choose something. Go."]] },
+    { pool: true, lines: [[C, "Listen. Bell three, still flat. Good. Take something."]] }
   ],
   meet_pell: [
+    // Pell's story: a lamplighter's kid, looking for one brass badge
     { id: 'mp_1', pri: 100, when: c => true, lines: [
       [P, "Ode! Over here! Don't hit me, it's Pell!"],
-      [P, "I followed the wire. You leave a trail of embers, you know that? It's very easy to follow."],
+      [P, "I followed the wire. You leave a trail of glints, you know that? It's very easy to follow."],
       [P, "I brought tools. Pick something. Quick, before a moth notices my lamp."]] },
-    { id: 'mp_2', pri: 90, when: c => true, lines: [
+    { id: 'mp_2', pri: 95, when: c => c.here === 1 || c.seen.includes('mp_1'), lines: [
       [P, "Look at this. Lamp brackets. Every street had them, before. Hundreds of lamps."],
       [P, "The lamplighters were the first ones the Cantors went after. Light keeps people awake, Calder says."],
       [P, "Anyway! Gifts. I made these on the way in."]] },
-    { pool: true, lines: [[P, "Quick, quick. Pick one. I'm not built for in here."]] }
+    { id: 'mp_mum', pri: 90, when: c => c.seen.includes('mp_2'), lines: [
+      [P, "My mum lit this stretch. Forty-one lamps, every night, a ladder and a long pole."],
+      [P, "She wore a brass badge with a flame on it. Polished it every morning. She said a badge is a promise you wear."],
+      [P, "If a Stilled ever drops one... I'm not asking. I'm just saying. If."],
+      [P, "Gift! Here. Pick."]] },
+    { id: 'mp_badge', pri: 99, when: c => c.lost.includes('x1') && c.seen.includes('mp_mum'), lines: [
+      [P, "Ode. The badge on the shelf at camp. The brass one."],
+      [P, "Nine years of dark, and someone kept it polished. She kept it polished."],
+      [P, "So she's still in here. Somewhere. Still keeping a promise."],
+      [P, "...Take the good one. Please. I made it for this."]] },
+    { id: 'mp_torch', pri: 85, when: c => c.seen.includes('mp_mum') && c.here >= 3, lines: [
+      [P, "How's the torch holding up? The cage is from a market lantern. Her lantern, actually."],
+      [P, "The flame's the Static's. It's never been out. Not once, since the Hush. We pass it hand to hand."],
+      [P, "So don't drop it. Ha. Pick something."]] },
+    { pool: true, lines: [[P, "Quick, quick. Pick one. I'm not built for in here."]] },
+    { pool: true, lines: [[P, "I counted the lamp brackets on the way. Still forty-one. Take one."]] }
   ],
   meet_sable: [
+    // Sable's story: the Cantors' courier who started carrying the other way
     { id: 'ms_1', pri: 100, when: c => true, lines: [
       [SB, "Up through the grate. Told you. Nobody watches the drains."],
       [SB, "I carry letters in, for the ones still awake behind the shutters. You'd be surprised how many."],
       [SB, "Here. Courier's gift. Don't tell Pell I can pick locks."]] },
-    { id: 'ms_2', pri: 90, when: c => c.furthest >= 2, lines: [
+    { id: 'ms_2', pri: 95, when: c => c.here >= 2, lines: [
       [SB, "The hold is strong down here. I can feel it on my teeth."],
       [SB, "When it pulls, don't freeze. Freezing is what it wants. Move."],
       [SB, "Take one. I'm gone in ten seconds."]] },
-    { pool: true, lines: [[SB, "Drains. Always the drains. Take one."]] }
+    { id: 'ms_job', pri: 90, when: c => c.seen.includes('ms_1'), lines: [
+      [SB, "See the notices pasted over the Static's walls? I used to carry those. Courier for the Cantors. Best legs in Halcyon."],
+      [SB, "One night a stack came back from the printer still wet, and under the paste I could read what they were covering."],
+      [SB, "KEEP IT LIT. Thirty times. I peeled one back and read it again. Then I started carrying the other way."],
+      [SB, "Anyway. Gift."]] },
+    { id: 'ms_letters', pri: 88, when: c => c.seen.includes('ms_job') && c.pages >= 2, lines: [
+      [SB, "Those letters you keep finding. Signed Ode."],
+      [O, "I don't remember writing them."],
+      [SB, "You write them at the fire, the night before you go in. You never remember. I carry them in and tuck them where you'll look."],
+      [SB, "Under stall nine. Behind the flat bell. You always look in the same places. It's sweet, honestly. Take one."]] },
+    { id: 'ms_vesper', pri: 80, when: c => c.vesper && c.seen.includes('ms_job'), lines: [
+      [SB, "I saw your dragon on the wall last night. Licking my salt, bold as anything."],
+      [SB, "It looked at the Halls for a long time. Like it was counting the windows. I think it's waiting for you to be loud enough."],
+      [SB, "Here. Wingbeats, or whatever it likes. Pick."]] },
+    { pool: true, lines: [[SB, "Drains. Always the drains. Take one."]] },
+    { pool: true, lines: [[SB, "Shh. Someone behind that shutter is reading. Pick, quietly."]] }
   ],
   meet_kesh: [
     { id: 'mk_1', pri: 100, when: c => true, lines: [
       [KS, '(something small and grey is sitting in the middle of the room, perfectly calm, surrounded by broken glaze.)'],
       [O, "Kesh? How did you get in here?"],
       [KS, '(it chirps, and shakes salt off its back. The salt glows where it lands. It wants Ode to take some.)']] },
-    { pool: true, lines: [[KS, '(Kesh chirps, very pleased with itself, and offers Ode salt.)']] }
+    { id: 'mk_notice', pri: 90, when: c => c.seen.includes('mk_1'), lines: [
+      [KS, '(Kesh is scratching at a Cantor notice on the wall, very seriously.)'],
+      [KS, '(a strip of paper peels away. Underneath, in old teal paint: LIT.)'],
+      [KS, '(it looks at Ode, then at the word, then back at Ode. Then it offers salt, as if that settles it.)']] },
+    { id: 'mk_buds', pri: 95, when: c => c.horns, lines: [
+      [KS, '(where its antlers were snapped off, two small buds of salt have started to grow back. They glow faintly.)'],
+      [O, "They're coming back."],
+      [KS, '(it headbutts Ode in the knee, gently, and does not explain.)']] },
+    { id: 'mk_glaze', pri: 85, when: c => c.seen.includes('mk_notice') && c.here >= 3, lines: [
+      [KS, '(Kesh has curled up next to a Stilled that did not break all the way. Just a hand, still glazed, on the floor.)'],
+      [KS, '(it breathes on the hand. A hairline crack opens. Somewhere very far off, someone takes a breath.)'],
+      [KS, '(then it trots over to Ode with salt on its nose.)']] },
+    { pool: true, lines: [[KS, '(Kesh chirps, very pleased with itself, and offers Ode salt.)']] },
+    { pool: true, lines: [[KS, '(Kesh sneezes. Salt everywhere. It looks proud of this.)']] }
   ],
   // scenes inside Halcyon. Ode, alone, the first time through the arch
   ode: [

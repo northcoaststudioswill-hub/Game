@@ -29,30 +29,30 @@ The mix follows the game (`severed/audio.js`): full in fights, low-passed when a
 Between runs Ode wakes at the Static's fire on the Saltreach (`severed/hub.js`). The camp is bigger now and has five people in it:
 - **Calder** keeps the fire and has the story; lines react to how the last run went.
 - **Pell** keeps the workbench: Spool of Wire (HP), Lamp Oil (damage), Mirror Glass (Flare recharge).
-- **Sable**, a courier who runs the drains under Halcyon, keeps a post with courier's goods: Courier's Soles (dash recharge), Deep Pockets (more embers), Salt for Vesper (Vesper's gauge fills faster).
+- **Sable**, a courier who runs the drains under Halcyon, keeps a post with courier's goods: Courier's Soles (dash recharge), Deep Pockets (more glints), Salt for Vesper (Vesper's gauge fills faster).
 - **Kesh** wanders near its den. Talk to it after you've heard about the antlers and it gives them to you.
 - **Vesper's rock**: once Vesper has come for you, it perches here between runs.
 - **The radio**, **the tape deck**, **the shelf of lost things**, **the Static's board** (camp projects), **the gear case**, and **the salt arch** back into Halcyon.
 
-A "!" marks whoever has something new to say. Dialogue lives in `severed/dialogue.js`.
+A "!" marks whoever has something new to say. Walk past and people mutter to themselves over their heads; Sable paces the post and walks back when you come over. Dialogue lives in `severed/dialogue.js`.
 
 ### Out in Halcyon: gifts and friends
 
 After a room is cleared, its reward waits in the middle; take it and the two doors open. Each door promises one thing:
-- **GIFT**: a choice of three gifts from one camp person. Each person gives their own kind: Calder (fire and damage), Pell (wire, armour, deflecting), Sable (dashes, speed, embers), Kesh (salt and antlers), Vesper (the dragon). Sometimes a gift is **bright** and 50% stronger. 25 gifts in all.
-- **A FRIEND**: one of the camp meets you in the next quiet room, tells you a piece of their story, and hands you a gift.
+- **GIFT**: a choice of three gifts from one camp person. Each person gives their own kind: Calder (fire and damage), Pell (wire, armour, deflecting), Sable (dashes, speed, glints), Kesh (salt and antlers), Vesper (the dragon). Sometimes a gift is **bright** and 50% stronger. 25 gifts in all.
+- **A FRIEND**: one of the camp meets you in the next quiet room, tells you a piece of their story, and hands you a gift. Each of them has a story told in chapters, in order, some only in the right district: Calder and bell three, Pell and their mum's lamplighter badge (find the badge and it pays off), Sable the Cantors' courier who started carrying the other way (and who hides Ode's letters), Kesh and the notices it scratches at. Someone with a chapter left is always picked first.
 - **EMBERS**, **MEND** or **SCRAP**.
 
 ### Weapons
 
-The gear case holds the Static's old lampbearer kit. Buy with embers; refit each up to three times for 2 scrap a level (+12% damage).
+The gear case holds the Static's old lampbearer kit. Buy with glints; refit each up to three times for 2 scrap a level (+12% damage).
 
 | Weapon | Cost | How it fights |
 |---|---|---|
 | The Torch | free | Three swings of teal fire; the third is a slam that cracks the floor and leaves it burning |
-| The Wick Pike | 60 embers | Long jabs that reach twice as far; the third is a full spin |
-| The Wire Hooks | 90 embers | Four fast rakes; the fourth flings a hook on its wire that cuts through everything and reels back |
-| The Bellbreaker | 130 embers | A wide heavy sweep, then a smash with a shockwave |
+| The Wick Pike | 60 glints | Long jabs that reach twice as far; the third is a full spin |
+| The Wire Hooks | 90 glints | Four fast rakes; the fourth flings a hook on its wire that cuts through everything and reels back |
+| The Bellbreaker | 130 glints | A wide heavy sweep, then a smash with a shockwave |
 | Kesh's antlers | a gift from Kesh | Three twin slashes; the third gores. Double damage to Cantors, half again to Bellwardens |
 
 ### Moves
@@ -67,7 +67,7 @@ The gear case holds the Static's old lampbearer kit. Buy with embers; refit each
 
 **Hollis's hold.** From the second district on, the HOLLIS bar fills: Ode moves slower and the hands go white. Now and then Hollis pulls, a violet tether dragging Ode back toward the way they came; dash against it, Flare, or call Vesper to tear it.
 
-**Layers** (one at a time, F or RB): Two Echoes (from the start), Slip (50 embers), Shadow Walk (80), Glaze Turn (break Orsolo's gate).
+**Layers** (one at a time, F or RB): Two Echoes (from the start), Slip (50 glints), Shadow Walk (80), Glaze Turn (break Orsolo's gate).
 
 **Keepsakes** (one at a time, earned): Calder's lighter, Pell's spare spool, a bundle of letters, a moth in a jar, a bell clapper, a sliver of the gate.
 
@@ -123,5 +123,9 @@ Every menu works with the d-pad or stick, plus A and B. A legend in the bottom c
 ## Chapter one: the way to the north gate
 
 Four big rooms, 24 m square, each fought in four growing waves, then Orsolo's gate: the Quiet Market (stalls, fountain), the Hushed Stair (terraces, hush pools), the Bellyard (bell frames, ropes), the Listening Halls (pillars, ears). Foes get about 16% tougher per room. Layouts and waves are in `severed/levels.js`.
+
+**Woken.** When a Stilled or a Bellwarden breaks, a warm figure of the person it was rises out of the glaze and fades. The light they hid comes loose as **glints**, which come home with you even if you fall.
+
+**Air.** Every district has its own: dust in the market's lamp light, hush mist on the Stair, rust off the bells, violet motes in the Halls, porcelain flakes at the gate.
 
 **Hazards** all telegraph first and hurt the Stilled too: hush pools, falling glaze, tolling bells, hush vents and listening ears.

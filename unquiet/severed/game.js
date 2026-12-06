@@ -102,7 +102,7 @@ const skyline = new THREE.Group(); scene.add(skyline);
 // two doors in the north wall; each promises what waits beyond it
 const REWARD = {
   gift: { label: 'GIFT', col: '#3fd6c8', path: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z' },
-  tones: { label: 'EMBERS', col: '#e6e0c8', path: 'M2 12h3l2.5-7 4.5 14 3.5-10 2 3H22' },
+  tones: { label: 'GLINTS', col: '#e6e0c8', path: 'M2 12h3l2.5-7 4.5 14 3.5-10 2 3H22' },
   mend: { label: 'MEND', col: '#ff9a7a', path: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z' },
   scrap: { label: 'SCRAP', col: '#ffb347', path: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1' },
   meet: { label: 'A FRIEND', col: '#c9a8ff', path: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
@@ -302,7 +302,7 @@ const ICON = {
   'Live Coil': '<path d="M5 19l4-4"/><circle cx="13" cy="11" r="5"/><circle cx="13" cy="11" r="2"/><path d="M17 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
   'Calder\'s Fire': '<path d="M12 3c2 4 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/><path d="M5 21l14-3M5 18l14 3"/>'
 };
-const KIND = { 'Live Coil': 'spark', 'Signal Wire': 'body', 'Lamp Oil': 'strike', 'Salt Boots': 'move', 'Static Step': 'dash', 'Steady Flame': 'flare', 'Patched Coat': 'body', 'Bright Wick': 'strike', 'Echo Thief': 'echo', 'Calder\'s Fire': 'mend', Kindling: 'fire', Brand: 'fire', 'Wide Flare': 'flare', 'Mirror Plate': 'deflect', 'Arc Coil': 'spark', 'Courier\'s Pace': 'dash', 'Second Wind': 'body', 'Light Fingers': 'embers', 'Salt Skin': 'body', 'Antler Rush': 'dash', 'Frost Antler': 'strike', Wingbeat: 'vesper', 'Long Flight': 'vesper', 'Ash Breath': 'vesper', 'Ember Heart': 'vesper' };
+const KIND = { 'Live Coil': 'spark', 'Signal Wire': 'body', 'Lamp Oil': 'strike', 'Salt Boots': 'move', 'Static Step': 'dash', 'Steady Flame': 'flare', 'Patched Coat': 'body', 'Bright Wick': 'strike', 'Echo Thief': 'echo', 'Calder\'s Fire': 'mend', Kindling: 'fire', Brand: 'fire', 'Wide Flare': 'flare', 'Mirror Plate': 'deflect', 'Arc Coil': 'spark', 'Courier\'s Pace': 'dash', 'Second Wind': 'body', 'Light Fingers': 'glints', 'Salt Skin': 'body', 'Antler Rush': 'dash', 'Frost Antler': 'strike', Wingbeat: 'vesper', 'Long Flight': 'vesper', 'Ash Breath': 'vesper', 'Kindled Heart': 'vesper' };
 const GICON = { calder: ICON['Lamp Oil'], pell: ICON['Signal Wire'], sable: ICON['Static Step'], kesh: '<path d="M8 21v-6l-3-5M16 21v-6l3-5M5 10l-2-4M5 10l3-5M19 10l2-4M19 10l-3-5"/><circle cx="12" cy="14" r="4"/>', vesper: '<path d="M3 14c4-6 7-6 9-2 2-4 5-4 9 2-4-1-6 0-9 5-3-5-5-6-9-5z"/>' };
 const icon = n => ICON[n] || (BOONS.find(b => b.n === n) ? GICON[BOONS.find(b => b.n === n).g] : '');
 // gifts: each comes from one of the people at the camp. A bright one is half again as strong
@@ -324,7 +324,7 @@ const BOONS = [
   { n: 'Courier\'s Pace', g: 'sable', d: 'Dashes recharge 35% faster.', f: m => pl.dashCdMax *= 1 - .35 * Math.min(m, 1.4) * .9 },
   { n: 'Echo Thief', g: 'sable', d: 'Heal 3 HP each time an enemy falls silent.', f: m => pl.leech += Math.round(3 * m) },
   { n: 'Second Wind', g: 'sable', d: 'The first time you drop below 30% HP, heal 35.', f: m => pl.wind += Math.round(35 * m) },
-  { n: 'Light Fingers', g: 'sable', d: '+50% embers from the fallen and from doors.', f: m => pl.emb *= 1 + .5 * m },
+  { n: 'Light Fingers', g: 'sable', d: '+50% glints from the fallen and from doors.', f: m => pl.emb *= 1 + .5 * m },
   { n: 'Salt Boots', g: 'kesh', d: '+15% movement speed.', f: m => pl.spd *= 1 + .15 * m },
   { n: 'Salt Skin', g: 'kesh', d: 'The first blow in every room glances off.', f: () => { pl.skin = true; pl.skinUp = true; } },
   { n: 'Antler Rush', g: 'kesh', d: 'Dash strikes hit 60% harder, and dashing through a foe hurts it.', f: m => { pl.lungeM *= 1 + .6 * m; pl.dashHit += 6 * m; } },
@@ -332,7 +332,7 @@ const BOONS = [
   { n: 'Wingbeat', g: 'vesper', d: 'Vesper\'s gauge fills 40% faster.', f: m => pl.vgain *= 1 + .4 * m },
   { n: 'Long Flight', g: 'vesper', d: 'Vesper stays 50% longer.', f: m => pl.vdur *= 1 + .5 * m },
   { n: 'Ash Breath', g: 'vesper', d: 'Vesper\'s fire hits 25% harder and leaves the ground burning.', f: m => { pl.vburn = true; pl.vdmg *= 1 + .25 * m; } },
-  { n: 'Ember Heart', g: 'vesper', d: 'Start every room with Vesper\'s gauge a third full.', f: m => pl.vstart = Math.min(.9, pl.vstart + .33 * m) }
+  { n: 'Kindled Heart', g: 'vesper', d: 'Start every room with Vesper\'s gauge a third full.', f: m => pl.vstart = Math.min(.9, pl.vstart + .33 * m) }
 ];
 const spec = () => ROUTE[run.room] || {}, dist0 = () => spec().boss ? GATE : DIST[spec().d], dname = () => dist0().name;
 
@@ -351,7 +351,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get vesper() { return vesper; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -379,7 +379,7 @@ function renderSaves(msg) {
   $('svLine').textContent = msg || `You are playing in slot ${slot + 1}. Loading another slot restarts the page.`;
   $('svList').innerHTML = [0, 1, 2].map(i => {
     let d = null; try { d = JSON.parse(localStorage.getItem(slotKey(i))); } catch (e) { }
-    const sum = d ? `${d.runs || 0} runs · ${d.wins || 0} gates broken · ${d.embers || 0} embers · ${(d.pages || []).length} letters` : 'Empty. A fresh start.';
+    const sum = d ? `${d.runs || 0} runs · ${d.wins || 0} gates broken · ${d.embers || 0} glints · ${(d.pages || []).length} letters` : 'Empty. A fresh start.';
     return `<div class="up${i === slot ? ' eq' : ''}"><h4>Slot ${i + 1}${i === slot ? ' · in use' : ''}</h4><small>${sum}</small><button data-s="l:${i}" class="${i === slot ? 'no' : ''}">${i === slot ? 'Playing' : d ? 'Load' : 'Start here'}</button>${d ? `<button data-s="d:${i}" class="del">Delete</button>` : ''}</div>`;
   }).join('');
   $('svList').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
@@ -404,18 +404,18 @@ function renderTracks() {
   $('trackList').querySelectorAll('.trk').forEach(b => { b.onclick = () => { unlock(); S.ui('ok'); radio = on === b.dataset.k ? 'off' : b.dataset.k; setTimeout(renderTracks, 150); }; if (b.dataset.k === foc) b.focus(); });
 }
 
-/* the camp: walk around, talk, spend embers, read the map, and go back in through the salt arch */
+/* the camp: walk around, talk, spend glints, read the map, and go back in through the salt arch */
 let calder = null, pell = null, sable = null, keshC = null, vesPerch = null, near = null, talk = null, marks = {};
 const cost = lv => 20 + lv * 20;
 const UPG = [
   { k: 'hpLv', n: 'Spool of Wire', d: '+15 max HP each run', max: 8, say: "There. Wound it twice. It'll hold a little longer." },
   { k: 'dmgLv', n: 'Lamp Oil', d: '+12% strike damage each run', max: 8, say: "Fresh oil. It'll burn louder when you swing." },
   { k: 'dashLv', who: 'sable', n: 'Courier\'s Soles', d: 'Dashes recharge 6% faster each run', max: 5, say: 'Drain-runner soles. Quiet, and quick. Nobody hears me coming. Nobody hears you.' },
-  { k: 'embLv', who: 'sable', n: 'Deep Pockets', d: '+8% embers from every fallen foe and door', max: 5, say: 'More pockets. A courier never comes home with less than they went in with.' },
+  { k: 'embLv', who: 'sable', n: 'Deep Pockets', d: '+8% glints from every fallen foe and door', max: 5, say: 'More pockets. A courier never comes home with less than they went in with.' },
   { k: 'vesLv', who: 'sable', n: 'Salt for Vesper', d: 'Vesper\'s gauge fills 8% faster each run', max: 5, say: "I leave salt licks out on the flats. Vesper knows my scent now. It'll come quicker for you." },
   { k: 'forkLv', n: 'Mirror Glass', d: 'Flare recharges 8% faster each run', max: 5, say: 'A sliver of mirror behind your flame. It throws the light further, and it comes back quicker.' }
 ];
-const tctx = () => ({ furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
+const tctx = () => ({ seen: save.seen, here: state === 'play' && run ? (spec().d || 5) : 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; pa.slots = [];
@@ -548,7 +548,7 @@ function renderGear(line) {
   const foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.g : null;
   $('gearW').innerHTML = Object.entries(WEAPONS).map(([k, W]) => {
     const own = save.gear.includes(k), on = weapon() === k, poor = save.embers < W.cost;
-    return `<div class="up${on ? ' eq' : ''}"><h4>${W.n}</h4><small>${W.s}</small><p class="wd">${W.d}</p><button data-g="w:${k}" class="${!own && (poor || W.gift) ? 'no' : ''}">${on ? 'In hand' : own ? 'Take it' : W.gift ? 'A gift from Kesh' : `Unlock · ${W.cost} embers`}</button>${own ? (() => { const lv = save.wlv[k] || 0; return `<button data-g="u:${k}" class="${lv >= 3 || save.scrap < RESTRING ? 'no' : ''}">${lv >= 3 ? 'Fully restrung · +36%' : `Restring ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)} · ${RESTRING} ⚙`}</button>`; })() : ''}</div>`;
+    return `<div class="up${on ? ' eq' : ''}"><h4>${W.n}</h4><small>${W.s}</small><p class="wd">${W.d}</p><button data-g="w:${k}" class="${!own && (poor || W.gift) ? 'no' : ''}">${on ? 'In hand' : own ? 'Take it' : W.gift ? 'A gift from Kesh' : `Unlock · ${W.cost} glints`}</button>${own ? (() => { const lv = save.wlv[k] || 0; return `<button data-g="u:${k}" class="${lv >= 3 || save.scrap < RESTRING ? 'no' : ''}">${lv >= 3 ? 'Fully restrung · +36%' : `Restring ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)} · ${RESTRING} ⚙`}</button>`; })() : ''}</div>`;
   }).join('');
   $('gearL').innerHTML = Object.entries(LAYERS).map(([k, L]) => {
     const own = save.layers.includes(k), on = curLayer() === k, can = own || (L.req ? L.req() : save.embers >= L.cost);
@@ -702,7 +702,7 @@ function renderSettings() {
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); S.ui('move'); renderSettings(); }; });
 }
 $('oBack').onclick = () => { S.ui('back'); show(back); };
-$('oReset').onclick = () => { if (confirm('Erase all embers, upgrades and records in this save?')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
+$('oReset').onclick = () => { if (confirm('Erase all glints, upgrades and records in this save?')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [] }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
 // pause
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
@@ -731,11 +731,11 @@ function newRun() {
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
   enterRoom(1); if (save.runs > 0) { hint('spark'); hint('layer'); } if (save.runs > 1) hint('fullvol');
   if (CHARMS[save.charm] && CHARMS[save.charm].got()) { CHARMS[save.charm].f(); pl.hp = pl.maxhp; }
-  if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Ember Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
+  if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
   ents.forEach(e => { dropTm(e); removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
-  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearMeet(); if (pl) { pl.pull = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
+  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearMeet(); if (pl) { pl.pull = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
@@ -765,7 +765,7 @@ function enterRoom(k, reward) {
   run.log.push({ room: k, where: D.name, reward: run.reward, t: 0, dmg: 0 });
 }
 // after a room is cleared: pay out what its door promised, then offer the next two doors
-/* ---------- pickups: what the room leaves behind, embers from the fallen, letters ---------- */
+/* ---------- pickups: what the room leaves behind, glints from the fallen, letters ---------- */
 let picks = [], orbs = [];
 const pickGlow = new THREE.CircleGeometry(1, 32), beamGeo = new THREE.CylinderGeometry(.35, .5, 4, 16, 1, true);
 function freeSpot(x0, z0, r = .9) { for (let k = 0; k < 60; k++) { const a = k * 2.4, d = k * .12, x = clamp(x0 + Math.cos(a) * d, -HN + 1, HN - 1), z = clamp(z0 + Math.sin(a) * d, -HN + 1, HN - 2); if (clearAt(room, x, z, r)) return [x, z]; } return [x0, z0]; }
@@ -788,7 +788,7 @@ function pickFrame(dt) {
     if (state === 'play' && !paused && !talk && p.t > .4 && Math.hypot(pa.x - p.x, pa.z - p.z) < p.r) { p.done = true; scene.remove(p.g); burst(p.x, 1, p.z, 20, C_YEL, 2.5, 3, .6); p.on(); }
   }
   picks = picks.filter(p => !p.done);
-  // embers from the fallen: they pop out, then fly to Ode
+  // glints from the fallen: they pop out, then fly to Ode
   for (const o of orbs) {
     o.t += dt; const m = o.m;
     if (o.t < .45) { o.vy -= 9 * dt; m.position.x += o.vx * dt; m.position.y = Math.max(.25, m.position.y + o.vy * dt); m.position.z += o.vz * dt; }
@@ -834,7 +834,7 @@ function takePage(P) {
 function payReward() {
   const r = run.reward, depth = run.room;
   if (r === 'scrap') { const n = 1 + Math.floor(depth / 3); save.scrap += n; store(); stamp(`+${n} scrap`); S.pickup('scrap'); A.music.stinger(1); hint('scrap'); openDoors(); return; }
-  if (r === 'tones') { const n = Math.round((6 + depth * 2) * pl.emb * (ROOMS <= 6 ? 2 : 1)); run.embers += n; stamp(`+${n} embers`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
+  if (r === 'tones') { const n = Math.round((6 + depth * 2) * pl.emb * (ROOMS <= 6 ? 2 : 1)); run.embers += n; stamp(`+${n} glints`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
   else if (r === 'mend') { const n = Math.round(pl.maxhp * .4); pl.hp = Math.min(pl.maxhp, pl.hp + n); stamp(`Mended +${n}`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); }
   else offerBoons();
 }
@@ -1067,9 +1067,9 @@ function renderHowto() {
 /* ---------- for new players: hints the first time something happens, and a journal that fills in ---------- */
 const HINTS = {
   camp: ['The camp', () => `Walk with ${gl('move')}. Talk and use things with ${gl('use')}. The ledger (${gl('map')}) has the map, your gifts and a journal.`],
-  doors: ['Two doors', () => 'Each door shows what waits behind it: a gift, embers for Pell, or mending. Walk through the one you need.'],
+  doors: ['Two doors', () => 'Each door shows what waits behind it: a gift, glints for Pell, or mending. Walk through the one you need.'],
   gift: ['Gifts', () => `A gift lasts until this run ends. See everything you carry in the ledger (${gl('map')}).`],
-  tones: ['Embers', () => 'Embers come home with you, even if you fall. Spend them at Pell\'s bench.'],
+  tones: ['Glints', () => 'Glints come home with you, even if you fall. Spend them at Pell\'s bench.'],
   reward: ['Rewards', () => 'What a door promised waits in the room once it\'s clear. Walk into it to take it, then the doors open.'],
   scrap: ['Scrap', () => 'Scrap is for the camp. Pin it on the Static\'s board by the map to build things that stay.'],
   moth: ['Lantern Moths', () => `They spit hush at your lamp. Close in fast, Flare (${gl('noise')}) to burn their shots out of the air, or strike a shot to send it back.`],
@@ -1111,9 +1111,10 @@ const LORE = [
   { id: 'lo_hands', n: 'Porcelain hands', s: 'the Stillness', t: 'The Stillness starts at the fingers. The glaze comes off by the fire, but it leaves lines, and the lines don\'t fade. Pell\'s wire slows it. That\'s the theory.', tip: 'Wire for your hands at Pell\'s bench means more of you comes back each time.' },
   { id: 'lo_salt', n: 'The Saltreach', s: 'outside the wall', t: 'The river farms went to salt the year of the Hush. Nothing grows out here, so nothing out here has been tuned. Kesh lives in the salt. So, sometimes, does a dragon.', tip: 'Scrap from inside builds things at camp that stay. Pin it on the board.' },
   { id: 'lo_tower', n: 'The signal tower', s: 'the Static\'s lamp', t: 'Every night the Static light a lamp on the roof of the old signal tower, so anyone still awake inside knows which way is out. The Cantors have never found who lights it.', tip: 'The radio at camp picks up the night out there.' },
+  { id: 'lo_glint', n: 'Glints', s: 'what a woken Stilled lets go', t: 'The Stillness doesn\'t take the light out of a person. It folds it up small and glazes over it. When the glaze breaks, the light comes loose as a glint and goes looking for the nearest lamp. That\'s you.', tip: 'Glints come home even if you fall. Pell, Sable and the gear case take them.' },
   { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' },
   { id: 'lo_hold', n: 'The hold', s: 'Hollis', t: 'The deeper Ode goes, the closer Hollis gets. The wires under the skin tighten, the porcelain climbs, and the voice says stay. That is how it took Ode the first time.', tip: 'When the wires pull you back, dash to tear free. A Flare loosens the hold.' },
-  { id: 'lo_vesper', n: 'Vesper', s: 'the dragon', t: 'The first time, Hollis had Ode completely. Then teal fire, wings over the Listening Halls, and something huge carried Ode over the wall. Calder calls the dragon Vesper. It only comes when you burn bright enough.', tip: 'Fill the ember gauge by fighting, then call Vesper. It fights beside you for a while.' },
+  { id: 'lo_vesper', n: 'Vesper', s: 'the dragon', t: 'The first time, Hollis had Ode completely. Then teal fire, wings over the Listening Halls, and something huge carried Ode over the wall. Calder calls the dragon Vesper. It only comes when you burn bright enough.', tip: 'Fill the dragon gauge by fighting, then call Vesper. It fights beside you for a while.' },
   { id: 'lo_deflect', n: 'Turning it back', s: 'lampbearers', t: 'The old lampbearers swatted hush out of the air with their torches. Light doesn\'t carry quiet. It throws it back.', tip: 'Strike a moth\'s spit or an ear\'s shot just before it hits, and it flies back at them.' }
 ];
 for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
@@ -1508,7 +1509,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   e.hitT = soft ? .12 : .24; e.hitBig = !!big; e.hitA = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); starFx(e.a.x - Math.sin(e.hitA) * .25, 1.15, e.a.z - Math.cos(e.hitA) * .25, big || crit, crit ? 0xffe7a0 : 0xffffff);
   if (e.t !== 'v' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play('die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play('die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (e.t !== 'k' && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.t === 'k') {
@@ -1530,7 +1531,7 @@ function hurtPlayer(d, src = 'the Stillness', noInv) {
 }
 function endStats(el, won) {
   const where = won ? 'The gate' : dname().replace('THE ', '').toLowerCase();
-  const items = [[where, 'reached', 0], [run.kills, 'stilled woken', 1], [run.best, 'best chain', 1], [run.embers, 'embers carried', 1]];
+  const items = [[where, 'reached', 0], [run.kills, 'stilled woken', 1], [run.best, 'best chain', 1], [run.embers, 'glints carried', 1]];
   $(el).innerHTML = items.map(([v, l, n], i) => `<div><b data-v="${n ? v : ''}" style="${n ? '' : 'font-size:22px;line-height:34px;text-transform:uppercase'}">${n ? 0 : v}</b><span>${l}</span></div>`).join('');
   $(el).querySelectorAll('b[data-v]').forEach((b, i) => { if (b.dataset.v === '') return; const to = +b.dataset.v, t0 = performance.now() + 300 + i * 180;
     const step = now => { const u = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(step); else if (to) S.blip(1 + i * .2); }; requestAnimationFrame(step); });
@@ -1561,7 +1562,7 @@ function report() {
     `UNQUIET ${VERSION} report · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
     `Device: ${inputMode === 'pad' ? 'controller' : inputMode === 'touch' ? 'touch' : 'keyboard/mouse'} · ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x · detail ${['low', 'medium', 'high'][O.q]} · avg ${fps} fps · unbroken ${O.assist ? Math.round(unb() * 100) + '%' : 'off'} · aim assist ${['off', 'light', 'strong'][O.aim]}`,
     `Result: ${r.won ? 'BROKE THE GATE' : r.quit ? 'abandoned' : 'gone quiet, silenced by ' + r.cause} · room ${r.room}/${ROOMS} (${dname()}) · ${mins} min · run #${save.runs}`,
-    `Stilled woken ${r.kills} · best chain ${r.best} · embers ${r.embers} · max HP ${pl.maxhp} · upgrades wire ${save.hpLv}, oil ${save.dmgLv}, mirror ${save.forkLv}`,
+    `Stilled woken ${r.kills} · best chain ${r.best} · glints ${r.embers} · max HP ${pl.maxhp} · upgrades wire ${save.hpLv}, oil ${save.dmgLv}, mirror ${save.forkLv}`,
     `Audio: ${A.music.status()} · music ${Math.round(O.mus * 100)}%, sound ${Math.round(O.sfx * 100)}%`,
     `Gifts: ${r.boons.join(', ') || 'none'}`,
     `Damage taken from: ${Object.entries(r.dmgBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'}`,
@@ -1612,6 +1613,36 @@ function deflect(R, A) {
   if (n) { stamp(n > 1 ? `Turned back ×${n}` : 'Turned back'); S.crack(); hitstop = Math.max(hitstop, .05); starFx(pa.x + Math.sin(pa.yaw) * .8, 1.2, pa.z + Math.cos(pa.yaw) * .8, true, 0x9ffcf2); jUnlock('m_deflect'); lore('lo_deflect'); }
 }
 // burning ground: teal fire left by the Torch's slam, the Comet, Brand and Vesper's breath
+// woken: when the glaze breaks, the person it held rises out of it for a moment, warm instead of white, and is gone
+const ghostBody = new THREE.CylinderGeometry(.13, .24, 1.05, 10, 1, true), ghostHead = new THREE.SphereGeometry(.15, 10, 8);
+let ghosts = [];
+function wakeGhost(x, z, big) {
+  const g = new THREE.Group(), m = basic(0xffbf6a, .0, true), b = new THREE.Mesh(ghostBody, m), h = new THREE.Mesh(ghostHead, m);
+  b.position.y = .55; h.position.y = 1.25; g.add(b, h); if (big) g.scale.setScalar(1.35); g.position.set(x, 0, z); scene.add(g);
+  ghosts.push({ g, m, t: 0 }); burst(x, 1, z, 10, [1, .85, .6], .8, 1.6, 1.1);
+}
+function ghostFrame(dt) {
+  for (const o of ghosts) {
+    o.t += dt; const k = o.t / 1.6; o.g.position.y = .2 + k * 1.3; o.m.opacity = Math.sin(Math.min(1, k) * Math.PI) * .42;
+    o.g.scale.x = o.g.scale.z = (o.g.scale.y || 1) * (1 - k * .4); o.g.rotation.y += dt * .6;
+    if (k >= 1) scene.remove(o.g);
+  }
+  ghosts = ghosts.filter(o => o.t < 1.6);
+}
+function clearGhosts() { ghosts.forEach(o => scene.remove(o.g)); ghosts = []; }
+// each district has its own air: market dust in the lamp light, hush mist on the Stair, rust off the bells,
+// violet motes rising in the Halls, flakes of porcelain at the gate
+const AIR = [null,
+  { n: 6, c: [.85, .72, .5], vy: [.05, .25], life: [3, 5], y: [.3, 2.4] },
+  { n: 7, c: [.55, .4, .85], vy: [-.35, -.1], life: [3, 4.5], y: [1.5, 3.2] },
+  { n: 6, c: [.62, .36, .22], vy: [-.6, -.25], life: [2.5, 4], y: [2, 3.5] },
+  { n: 8, c: [.6, .45, 1], vy: [.2, .5], life: [3, 5], y: [0, 1.2] },
+  { n: 8, c: [.9, .9, .86], vy: [-.4, -.15], life: [3, 5], y: [2, 3.6] }];
+function airFrame(dt) {
+  if (state !== 'play' || !run || parts.length > PMAX - 80) return;
+  const A0 = AIR[spec().boss ? 5 : spec().d]; if (!A0 || Math.random() > dt * A0.n) return;
+  parts.push({ x: pa.x + rnd(-9, 9), y: rnd(A0.y[0], A0.y[1]), z: pa.z + rnd(-8, 7), vx: rnd(-.15, .15), vz: rnd(-.15, .15), vy: rnd(A0.vy[0], A0.vy[1]), t: rnd(A0.life[0], A0.life[1]), c: A0.c, ember: 1, air: 1 });
+}
 let fires = [];
 const fireMat = () => basic(0x3fd6c8, .32, true);
 function firePatch(x, z, r, t = 2.6, dps = 6) { const m = flat(discGeo, fireMat(), x, z, r); fires.push({ x, z, r, t, t0: t, dps, m, tick: 0 }); }
@@ -1730,7 +1761,8 @@ function penitentAI(e, dt, d, ax, az) {
 // the camp's people, met inside Halcyon: they wait in a cleared room, talk, and give one of their own gifts
 const MEETERS = ['calder', 'pell', 'sable', 'kesh'];
 function spawnMeet(x, z) {
-  const who = MEETERS.filter(w => w !== 'sable' || BUILT.sable)[ri(BUILT.sable ? 4 : 3)];
+  // someone with a chapter of their story still to tell comes first; otherwise anyone
+  const can = MEETERS.filter(w => w !== 'sable' || BUILT.sable), fresh = can.filter(w => hasNew('meet_' + w, tctx(), save.seen)), pool = fresh.length ? fresh : can, who = pool[ri(pool.length)];
   let a; if (who === 'kesh') { a = keshMesh(); a.g.position.set(x, 0, z); scene.add(a.g); a.x = x; a.z = z; }
   else { a = spawnActor(who === 'pell' ? 'static' : who); a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z); a.group.position.set(x, 0, z); }
   run.meet = { who, a, x, z, done: false }; burst(x, .5, z, 30, C_YEL, 2.5, 3, .7);
@@ -1857,9 +1889,9 @@ function update(dt) {
   if (tut && tut.step >= TUT.length - 1) { tut.t += dt; if (tut.t > 4.5) tut = null; }
   if (pl) { const f = Math.max(0, pl.hp / pl.maxhp); hpLagV = hurtT > 0 ? Math.max(f, hpLagV) : Math.max(f, hpLagV - dt * .5); }
   for (const t of texts) { t.y += .9 * dt; t.t -= dt; } texts = texts.filter(t => t.t > 0);
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= (p.air ? 0 : p.ember ? .4 : 9) * dt; if (p.y < .02) { p.y = .02; p.vy *= -.25; p.vx *= .5; p.vz *= .5; } p.t -= dt; }
   parts = parts.filter(p => p.t > 0);
-  fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
+  fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); ghostFrame(dt); airFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
   fire.scale.set(1 + Math.sin(time * 13) * .15, 1.4 + Math.sin(time * 9) * .4, 1 + Math.cos(time * 11) * .15);
 
   if (sceneT && state === 'play' && !talk && !paused) { sceneT.t -= dt; if (sceneT.t <= 0) { const w = sceneT.who, f = sceneT.then; sceneT = null; startTalk(w, f); } }
@@ -1942,11 +1974,30 @@ function update(dt) {
   rings = rings.filter(r => { if (r.r >= r.max) { scene.remove(r.m); return false; } return true; });
 }
 
+// what the camp says to itself when Ode walks past: short lines over their heads, never a conversation
+const BARKS = {
+  calder: () => ['Fire needs feeding.', 'Bell three. Still flat.', save.wins ? 'One gate down. Six Cantors left.' : 'The gate first. Then the rest.', 'Keep it lit.', 'Hm. The hum is louder tonight.'],
+  pell: () => ['Forty-one lamps...', 'Where did I put the good wire?', 'Who keeps taking my pliers?', save.lost.includes('x1') ? '(polishing a brass badge)' : 'A badge is a promise you wear.', 'Oil, wick, cage. Oil, wick, cage.'],
+  sable: () => ['Drains are dry tonight. Good.', 'Six letters to carry. Seven.', 'Nobody watches the drains.', 'My feet hurt. Worth it.', save.vesperSeen ? "Left salt out for your dragon." : 'Something big moves on the wall at night.'],
+  kesh: () => ['(chirp)', '(it digs in the salt, very seriously)', '(sneezes)', save.gear.includes('horns') ? '(its antler buds glow a little)' : '(it watches you, then the wall)'],
+  vesper: () => ['(a slow breath, like a forge)', '(one eye opens)', '(the salt under it hums)']
+};
+let barkS = null, barkCd = 3;
+function barkFrame(dt) {
+  if (barkS) { barkS.t -= dt; if (barkS.t <= 0 || talk || state !== 'hub') barkS = null; return; }
+  barkCd -= dt; if (barkCd > 0 || talk || state !== 'hub' || curScreen() !== 'hub') return;
+  const who = [['calder', calder], ['pell', pell], ['sable', sable], ['kesh', keshC], ['vesper', save.vesperSeen && vesPerch ? { x: CAMPW.proj.vesperPos[0] - 1.1, z: CAMPW.proj.vesperPos[2] - .3 } : null]]
+    .filter(([id, a]) => a && Math.hypot(a.x - pa.x, a.z - pa.z) < 5.5);
+  if (!who.length) return;
+  const [id, a] = who[ri(who.length)], L = BARKS[id](), o = HUB.objs.find(x => x.id === id);
+  barkS = { a, text: L[ri(L.length)], t: 3.4, head: (o && o.head || 1.8) + (id === 'vesper' ? 1.4 : 0) + (marks[id] ? .75 : 0) }; barkCd = rnd(6, 11);
+}
 // the camp between runs: Ode walks, the Static turn to look, the fire and the arch breathe
 function campUpdate(dt) {
   CAMPW.glow.material.opacity = .25 + .1 * Math.sin(time * 1.7);
   CAMPW.lights.forEach((b, i) => { b.material.opacity = .75 + .25 * Math.sin(time * 2 + i * 1.7); });
-  if (Math.random() < dt * 14) parts.push({ x: CAMP.x + rnd(-.2, .2), y: .5, z: CAMP.z + rnd(-.2, .2), vx: rnd(-.3, .3), vz: rnd(-.3, .3), vy: rnd(1.5, 3), t: rnd(.8, 1.6), c: [1, .55, .18], ember: 1 }); // embers off the fire CAMPW.led.material.opacity = audioOn && A.music.current() ? .6 + .4 * Math.sin(time * 6) : .25;
+  if (Math.random() < dt * 14) parts.push({ x: CAMP.x + rnd(-.2, .2), y: .5, z: CAMP.z + rnd(-.2, .2), vx: rnd(-.3, .3), vz: rnd(-.3, .3), vy: rnd(1.5, 3), t: rnd(.8, 1.6), c: [1, .55, .18], ember: 1 }); // sparks off the fire
+  if (CAMPW.led) CAMPW.led.material.opacity = audioOn && A.music.current() ? .6 + .4 * Math.sin(time * 6) : .25;
   if (!pa) return;
   const free = state === 'hub' && !talk && curScreen() === 'hub';
   const [mx, mz, mm] = free ? moveInput() : [0, 0, 0];
@@ -1959,12 +2010,18 @@ function campUpdate(dt) {
   const pc = []; if (save.proj.dummy) pc.push({ x: CAMP.x - .6, z: CAMP.z + 5, r: .35 }); if (save.proj.stage) pc.push({ x: CAMP.x - 4.4, z: CAMP.z + 4.7, r: 1.1 }); if (save.proj.rack) pc.push({ x: CAMP.x + 5.5, z: CAMP.z + .9, r: .6 });
   if (keshC) { const k = keshC; k.wt = (k.wt || 0) - dt; if (k.wt <= 0) { k.wt = rnd(2, 5); k.tx = k.hx + rnd(-1.6, 1.6); k.tz = k.hz + rnd(-1.4, 1.4); } const near2 = dist(k, pa) < 3; if (!near2 && k.tx != null) { const dx = k.tx - k.x, dz = k.tz - k.z, dd = Math.hypot(dx, dz); if (dd > .1) { k.x += dx / dd * dt * .9; k.z += dz / dd * dt * .9; k.g.rotation.y += wrapA(Math.atan2(dx, dz) - k.g.rotation.y) * Math.min(1, dt * 4); } } k.g.position.set(k.x, 0, k.z); keshAnim(k, dt, near2 || (talk && talk.who === 'kesh') ? pa : null); }
   if (vesPerch && vesPerch.g.visible) { const P = CAMPW.proj.vesperPos, v = vesPerch; v.head.position.set(P[0] - 1.1, P[1] + .9 + Math.sin(time * .8) * .06, P[2] - .3); v.head.rotation.y = -2.2 + Math.sin(time * .3) * .3; v.segs.forEach((s, i) => s.position.set(P[0] - .8 + Math.sin(i * .7) * .6, P[1] + .5 - i * .05 + Math.sin(time * .8 - i * .4) * .04, P[2] + i * .32)); v.wl.position.set(P[0], P[1] + .6, P[2] + .6); v.wr.position.copy(v.wl.position); v.wl.rotation.set(0, -1.2, .9 + Math.sin(time * .5) * .05); v.wr.rotation.set(0, -1.2, -.9); }
-  dummyFrame(dt); if (save.proj.garden) CAMPW.proj.gardenGlow.forEach((g, i) => g.material.opacity = .1 + .07 * Math.sin(time * 1.3 + i));
+  barkFrame(dt); dummyFrame(dt); if (save.proj.garden) CAMPW.proj.gardenGlow.forEach((g, i) => g.material.opacity = .1 + .07 * Math.sin(time * 1.3 + i));
   for (const c of CAMPW.cols.concat(pc, camp.map(a => ({ x: a.x, z: a.z, r: .45 })))) { const dx = pa.x - c.x, dz = pa.z - c.z, m = Math.hypot(dx, dz), r = c.r + .3; if (m < r && m > 0) { pa.x = c.x + dx / m * r; pa.z = c.z + dz / m * r; } }
   pa.group.position.x = pa.x; pa.group.position.z = pa.z;
   near = free ? hubNear() : null; $('hubHelp').classList.toggle('hidden', !free);
   for (const a of camp) {
     a.vx = a.vz = 0; const dd = dist(a, pa);
+    if (a === sable && state === 'hub' && !talk) { // Sable can't sit still: paces the post, checks the fence, comes back
+      a.hx = a.hx ?? a.x; a.hz = a.hz ?? a.z; a.pt = (a.pt || 0) - dt;
+      if (Math.hypot(pa.x - a.hx, pa.z - a.hz) < 4.2) { a.tx = a.hx; a.tz = a.hz; a.away = false; a.pt = Math.max(a.pt, 3); } // Ode's coming over: back to the post
+      if (a.pt <= 0) { a.pt = rnd(4, 8); a.away = !a.away; a.tx = a.away ? a.hx + rnd(-2.2, -1) : a.hx; a.tz = a.away ? a.hz + rnd(-1.6, 1.6) : a.hz; }
+      if (a.tx != null) { const dx = a.tx - a.x, dz = a.tz - a.z, m = Math.hypot(dx, dz); if (m > .12) { a.vx = dx / m * 1.1; a.vz = dz / m * 1.1; a.x += a.vx * dt; a.z += a.vz * dt; a.yaw += wrapA(Math.atan2(dx, dz) - a.yaw) * Math.min(1, dt * 6); a.group.position.set(a.x, 0, a.z); a.update(dt, time); continue; } }
+    }
     if (talk && talk.actor === a || state === 'hub' && dd < 3.2) faceTo(a, pa.x, pa.z, dt, 4); else a.yaw += wrapA(a.baseYaw - a.yaw) * Math.min(1, dt * 2);
     a.update(dt, time);
   }
@@ -2114,6 +2171,11 @@ function drawOverlay() {
     if (!a || !marks[id]) continue; const o = HUB.objs.find(x => x.id === id), [x, y] = proj(a.x, o.head + .35 + Math.sin(time * 4) * .06, a.z);
     og.save(); og.translate(x, y); og.rotate(Math.PI / 4); og.fillStyle = 'rgba(7,8,6,.85)'; og.fillRect(-11, -11, 22, 22); og.strokeStyle = YEL; og.lineWidth = 2; og.strokeRect(-11, -11, 22, 22); og.restore();
     og.fillStyle = YEL; og.font = `900 18px ${FD}`; og.textBaseline = 'middle'; og.fillText('!', x, y + 1); og.textBaseline = 'alphabetic';
+  }
+  if (barkS && state === 'hub' && curScreen() === 'hub' && !talk) {
+    const [x, y] = proj(barkS.a.x, barkS.head + .3, barkS.a.z), al = Math.min(1, barkS.t * 2, (3.4 - barkS.t) * 4);
+    og.globalAlpha = al * .92; og.font = `italic 13px "IBM Plex Mono", monospace`; const w = og.measureText(barkS.text).width + 16;
+    og.fillStyle = 'rgba(7,8,6,.72)'; og.fillRect(x - w / 2, y - 22, w, 22); og.fillStyle = '#e6e0c8'; og.textAlign = 'center'; og.fillText(barkS.text, x, y - 7); og.textAlign = 'left'; og.globalAlpha = 1;
   }
   if (banner && !atCamp()) {
     // district title card: a bar of static that resolves into the name
