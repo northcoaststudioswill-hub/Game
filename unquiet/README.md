@@ -20,9 +20,11 @@ The Stillness is the Control layer: porcelain spreading from the hands, the inne
 
 ## Music
 
-The soundtrack: *Salt Reach* (title and camp), *Stalking Silence* (instrumental, only in rooms with foes; Orsolo's gate holds on an organ drone until it gets its own track) and *Porcelain* (when the gate breaks, and on the radio). Inside Halcyon only instrumentals play; songs with words are for the camp radio and the way out. In the world nobody sings: the music is just the soundtrack. Files are in `severed/music/`; prompts for the instrumentals still to make are in `MUSIC-PROMPTS.md`.
-
-The mix follows the game (`severed/audio.js`): full in fights, low-passed when a room goes quiet, ducked under stingers, dialogue and menus, pinched with a heartbeat at low health, slowed to a stop when Ode falls. Every attack has a sound that swells into the exact moment it lands.
+Every place has its own track; `severed/music/README.md` lists them.
+- **Songs with words** play only outside Halcyon: *Salt Reach* (title and camp), *Porcelain* (when the gate breaks), *Everybody Hums* (radio only).
+- **Districts:** *Stalking Silence* for the Market and the Bellyard, *Submerged Minor Key* for the Hushed Stair and the Listening Halls, *Concrete Labyrinth* for the inner city.
+- **Fights:** *Danger Just Outside* for Wardens, *Machine Combat* for Vell and Mereth, *Fragments of a Broken Loop* for Orsolo's gate, *Final Dungeon Loop* for Hollis. At half health each fight's music jumps to its loudest section.
+- The mix follows the moment: muffled in menus and quiet rooms, pinched at low health, slowed when Ode falls. In the world nobody sings; the music is just the soundtrack. Every track is on the camp radio.
 
 ## The camp
 

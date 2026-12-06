@@ -116,7 +116,7 @@ export function createAudio(O) {
   const music = {
     load(songs) {
       for (const k in songs) {
-        const el = new Audio(); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous'; el.volume = 0;
+        const el = new Audio(); el.loop = true; el.preload = k === 'camp' || k === 'run' ? 'auto' : 'metadata'; el.crossOrigin = 'anonymous'; el.volume = 0;
         const t = tracks[k] = { el, src: null, g: null, ready: false, failed: false, v: 0, song: songs[k], retry: 0 };
         el.addEventListener('canplay', () => { t.ready = true; }, { once: true }); el.addEventListener('error', () => { t.failed = true; }); el.src = songs[k].file; if (AC) route(t);
       }
@@ -135,8 +135,8 @@ export function createAudio(O) {
       }
       // if the browser refused to start the song, keep asking (each click or key press also asks, inside the gesture)
       if (cur) { const t = tracks[cur]; if (t.el.paused) { t.retry -= dt; if (t.retry <= 0) { t.retry = .8; t.el.play().catch(() => { }); } } }
-      // boss phase two: jump to the song's loudest section, once, under a filter sweep
-      if (cur === 'boss' && m.boss2 && !st.boss2 && tracks.boss.song.peak) { st.boss2 = true; const t = tracks.boss; t.el.currentTime = t.song.peak; filt.frequency.cancelScheduledValues(now()); filt.frequency.setValueAtTime(300, now()); st.cut = 300; }
+      // a big fight past half health: jump to the song's loudest section, once, under a filter sweep
+      if (cur && m.boss2 && !st.boss2 && tracks[cur].song.peak) { st.boss2 = true; const t = tracks[cur]; t.el.currentTime = t.song.peak; filt.frequency.cancelScheduledValues(now()); filt.frequency.setValueAtTime(300, now()); st.cut = 300; }
       for (const k in tracks) {
         const t = tracks[k], goal = k === cur ? 1 : 0; t.v += Math.max(-dt * 1.1, Math.min(dt * .7, goal - t.v));
         if (t.g) t.g.gain.setTargetAtTime(t.v, now(), .05); else t.el.volume = Math.max(0, Math.min(1, t.v * O.mus * st.vol));

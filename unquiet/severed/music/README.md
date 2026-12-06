@@ -1,10 +1,19 @@
-The soundtrack, by **Saltwire**. MP3 files, each one loops and crossfades.
+The soundtrack. MP3 files; each one loops and crossfades into the next.
 
-Inside Halcyon only instrumentals play. The songs with words are for outside: the camp, the radio and the way out.
+Inside Halcyon only instrumentals play. The songs with words are for outside: the camp, the radio and the way out. Every track is also on the camp radio.
 
-- `salt-reach.mp3`: **Salt Reach**, on the title screen and at the Static's fire on the Saltreach
-- `stalking-silence.mp3`: **Stalking Silence** (instrumental), only in rooms with foes, through all four districts. It never plays at the gate.
-- `porcelain.mp3`: **Porcelain**, when the gate breaks, and on the camp radio
-- `everybody-hums.mp3`: **Everybody Hums**, on the camp radio once Saltwire's stage is built
+**Songs (outside Halcyon)**
+- `salt-reach.mp3`: **Salt Reach**. The title screen, and the Static's fire on the Saltreach.
+- `porcelain.mp3`: **Porcelain**. When the gate breaks, and on the camp radio.
+- `everybody-hums.mp3`: **Everybody Hums**. On the camp radio once the lamp platform is built.
 
-Orsolo's gate has no song yet: the mixer holds it with a low organ drone and a slow bell until a boss instrumental is added as `SONGS.boss` in `game.js` (see the "Cantor" description in `MUSIC-PROMPTS.md`). A song with `radio: false` is left off the radio menu.
+**Instrumentals (inside Halcyon)**
+- `stalking-silence.mp3`: **Stalking Silence**. The Quiet Market and the Bellyard (districts 1 and 3).
+- `submerged-minor-key.mp3`: **Submerged Minor Key**. The Hushed Stair and the Listening Halls (districts 2 and 4).
+- `concrete-labyrinth.mp3`: **Concrete Labyrinth**. The inner city: the Glazeworks, the Honoured Garden, the Seven Seats (districts 6 to 8).
+- `danger-just-outside.mp3`: **Danger Just Outside**. Warden fights behind the skull doors.
+- `machine-combat.mp3`: **Machine Combat**. The district Cantors, Vell and Mereth.
+- `fragments-of-a-broken-loop.mp3`: **Fragments of a Broken Loop**. Orsolo's gate.
+- `final-dungeon-loop.mp3`: **Final Dungeon Loop**. The Spire, Hollis.
+
+Loop points, and the `peak` each fight jumps to at half health (under a filter sweep), are in `SONGS` in `game.js`. Which song plays where is decided in `musicKey()`. The old organ drone at Orsolo's gate now only plays if his track fails to load.

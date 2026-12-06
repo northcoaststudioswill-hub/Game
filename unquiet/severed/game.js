@@ -250,9 +250,16 @@ const BAND = 'Saltwire';
 const SONGS = {
   camp: { title: 'Salt Reach', file: 'music/salt-reach.mp3', where: "The title, and the Static's fire on the Saltreach" },
   run: { title: 'Stalking Silence', file: 'music/stalking-silence.mp3', where: 'The districts of Halcyon: every room with foes in it, never the gate', loopEnd: 111.42, loopTo: 57.75 },
-  // inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out
-  // Stalking Silence is for the rooms with foes only. Orsolo's gate gets its own instrumental: until it exists, the
-  // mixer holds the gate with an organ drone. Add it as  boss: { title, file: 'music/<name>.mp3', loopEnd, loopTo, radio: false }
+  // inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out.
+  // Each district has its own: Stalking Silence for the Market and the Bellyard, Submerged Minor Key for the Hushed Stair
+  // and the Listening Halls, Concrete Labyrinth for the inner city. Every big fight has its own too. peak: where the song
+  // jumps to, under a filter sweep, when the fight passes half health
+  sub: { title: 'Submerged Minor Key', file: 'music/submerged-minor-key.mp3', where: 'The Hushed Stair and the Listening Halls', loopEnd: 192, loopTo: 20 },
+  conc: { title: 'Concrete Labyrinth', file: 'music/concrete-labyrinth.mp3', where: 'The inner city: the Glazeworks, the Honoured Garden, the Seven Seats', loopEnd: 149, loopTo: 20 },
+  warden: { title: 'Danger Just Outside', file: 'music/danger-just-outside.mp3', where: 'Behind the skull doors: the Wardens', loopEnd: 156, loopTo: 16, peak: 80 },
+  cantor: { title: 'Machine Combat', file: 'music/machine-combat.mp3', where: 'The Cantors of the districts: Vell and Mereth', loopEnd: 152, loopTo: 32, peak: 100 },
+  boss: { title: 'Fragments of a Broken Loop', file: 'music/fragments-of-a-broken-loop.mp3', where: "Orsolo's gate", loopEnd: 160, loopTo: 32, peak: 100 },
+  final: { title: 'Final Dungeon Loop', file: 'music/final-dungeon-loop.mp3', where: 'The Spire: Hollis', loopEnd: 140, loopTo: 16, peak: 100 },
   porc: { title: 'Porcelain', file: 'music/porcelain.mp3', where: 'When the gate breaks, and on the radio at camp', loopEnd: 166, loopTo: 78 },
   hums: { title: 'Everybody Hums', file: 'music/everybody-hums.mp3', where: 'Only on the radio at camp', loopEnd: 154, loopTo: 6 }
 };
@@ -264,7 +271,9 @@ addEventListener('pointerdown', unlock, true); addEventListener('keydown', unloc
 const atCamp = () => state === 'hub' || state === 'load' || state === 'title';
 function musicKey() {
   if (radio && (atCamp() || state === 'won')) return radio === 'off' ? null : radio;
-  return state === 'won' ? 'porc' : atCamp() ? 'camp' : run && (spec().boss || run.ch === 'guardian') ? 'boss' : 'run';
+  if (state === 'won') return 'porc'; if (atCamp() || !run) return 'camp';
+  const S0 = spec(); if (S0.final) return 'final'; if (S0.boss) return 'boss'; if (run.ch === 'guardian') return 'cantor'; if (run.ch === 'warden') return 'warden';
+  return S0.d === 2 || S0.d === 4 ? 'sub' : S0.d >= 6 ? 'conc' : 'run';
 }
 function mood() {
   const scr = curScreen(), menu = paused || state === 'boon' || (!!scr && !['hub', 'dead', 'win', 'title'].includes(scr));

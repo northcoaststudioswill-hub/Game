@@ -34,9 +34,9 @@ Keep the run music in one key family (D minor and F major) so stingers and cross
 
 ## How the game uses instrumentals
 
-- **Rooms with foes** (all four districts): **Stalking Silence**, your instrumental. It plays in fight rooms only. It never plays at camp, on the title or at the gate.
-- **Orsolo's gate (boss)**: no song yet. Until you make one, the game holds the room with a low organ drone and a slow bell. Your boss track goes here.
-- **Later**: each district can get its own instrumental. Each one is described below, so they can replace Stalking Silence one district at a time.
+Every place now has a track. `severed/music/README.md` has the full map: Stalking Silence for districts 1 and 3, Submerged Minor Key for 2 and 4, Concrete Labyrinth for 6 to 8. Wardens get Danger Just Outside, Vell and Mereth get Machine Combat, Orsolo's gate gets Fragments of a Broken Loop and Hollis gets Final Dungeon Loop.
+
+The prompts below are kept as a brief for future tracks: a district can still get its own instrumental in place of the shared one.
 
 Each stage below has its place, its foes, its traps and its lore, then a prompt that turns all of that into sound. Every foe and trap has a sound the music can echo. That way the track tells the player what's coming before they see it.
 
