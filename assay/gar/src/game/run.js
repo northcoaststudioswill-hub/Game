@@ -44,14 +44,35 @@ export const MEMORIES = [
     apply: (m) => { m.hurtFury = 4; } },
   { id: 'wire', use: 'When the reserve is full, before ELEVEN {eleven} spends it', name: 'Under the wire', line: 'There it is. The thing I keep under the wire.', text: 'While the reserve is full, every blow lands a third harder.',
     apply: (m) => { m.full = 1.33; } },
+  // ---- the memories from before. Going back to one in the room, to the end, brings it into the runs from then on.
+  // Each line is canon, from that memory's own scene; what it does in a fight is OURS.
+  { id: 'seal', from: 'firstfire', use: 'Guard {guard}, held', name: 'A balanced seal', line: "I can't give you the sky. But I can give you a perfectly balanced pressure seal.", text: 'The guard holds four blocks, not three.',
+    apply: (m) => { m.guard += 1; } },
+  { id: 'sliver', from: 'theline', use: 'Always on, out of reach', name: 'A sliver', line: 'So we bleed it slow. A sliver, into the clinic line.', text: 'Four seconds without being hit, and health comes back, a little at a time.',
+    apply: (m) => { m.regen += 2.5; } },
+  { id: 'spine', from: 'liftzero', use: 'Always on', name: 'The soot has a spine', line: 'Oh, look. The soot has a spine.', text: 'He takes twice the weight before a blow staggers him.',
+    apply: (m) => { m.poise *= 2; } },
+  { id: 'breathe', from: 'lastbell', use: 'Happens by itself when he goes down', name: 'Don\u2019t stop breathing', line: "Balance the bank. And don't you DARE stop breathing.", text: 'The second wind brings him up with all his health, not half.',
+    apply: (m) => { m.windFull = true; } },
+  { id: 'climb', from: 'table', use: 'Each man put down', name: 'Something to climb', line: 'The wire does not stretch the bone. It gives the bone something to climb.', text: 'Each man felled adds one to his health and to its limit, for the rest of this memory.',
+    apply: (m) => { m.climb += 1; } },
+  { id: 'halberd', from: 'nogloves', use: 'The dash: {dodge}', name: 'Not where the halberd is', line: 'They call it the Turn. I call it not being where the halberd is.', text: 'The dash is ready twice as soon, and a blow it slips fills the reserve.',
+    apply: (m) => { m.dashFast = true; m.dashFury += 12; } },
+  { id: 'bankhook', from: 'seatknife', use: 'Hook {hook}, then cut {chain}', name: 'The bank hook', line: 'And every time you draw it, you will know which end is yours.', text: 'A man the line brings in is open: the next cut lands at twice its weight.',
+    apply: (m) => { m.hookOpen = 2; } },
+  { id: 'knew', from: 'serenline', use: 'When House Violet is with him', name: 'Somebody who knew', line: 'Somebody will have to answer for it. Let it be somebody who knew.', text: 'The cadets of Violet beside him take half the harm, and their blows land half again harder.',
+    apply: (m) => { m.ally = true; } },
 ];
+// which memory from before brings which back into the runs
+export const FROM_BEFORE = Object.fromEntries(MEMORIES.filter(m => m.from).map(m => [m.from, m.id]));
 const BY_ID = Object.fromEntries(MEMORIES.map(m => [m.id, m]));
 export const memory = (id) => BY_ID[id];
 const START = ['aim', 'bank', 'tally', 'washer', 'ground', 'line', 'wrench', 'more'];
 const LATER = ['soot', 'loaf', 'pain', 'furnace', 'hungry', 'wire'];   // recalled as the ledger fills, in this order
 const LINES_PER_RECALL = 5;
 
-export function newMods() { return { dmg: {}, launch: {}, fury: 1, taken: 1, riposte: 1.6, turnDash: false, hookCool: 1, hookDmg: 0, low: 1, maxHp: 0, feed: 0, felledFury: 0, hurtFury: 1, full: 1 }; }
+export function newMods() { return { dmg: {}, launch: {}, fury: 1, taken: 1, riposte: 1.6, turnDash: false, hookCool: 1, hookDmg: 0, low: 1, maxHp: 0, feed: 0, felledFury: 0, hurtFury: 1, full: 1,
+  guard: 0, poise: 1, regen: 0, windFull: false, climb: 0, dashFast: false, dashFury: 0, hookOpen: 0, ally: false }; }
 
 // ------------------------------------------------------------------------------ the ledger (persists)
 export function loadLedger() {
@@ -61,7 +82,14 @@ export function loadLedger() {
   for (const id of START) if (!L.recalled.includes(id)) L.recalled.push(id);
   L.recalled = L.recalled.filter(id => BY_ID[id]);
   if (!Array.isArray(L.before)) L.before = [];   // the memories from before the Assay he has gone back to, in the room
+  for (const b of L.before) { const id = FROM_BEFORE[b]; if (id && !L.recalled.includes(id)) L.recalled.push(id); }
   return L;
+}
+// a memory from before, gone back to in the room: the power it brings into the runs, if it has only now come back
+export function recallBefore(L, beforeId) {
+  if (!L.before.includes(beforeId)) L.before.push(beforeId);
+  const id = FROM_BEFORE[beforeId]; if (!id || L.recalled.includes(id)) return null;
+  L.recalled.push(id); saveLedger(L); return BY_ID[id];
 }
 export function saveLedger(L) { store.set(KEY, JSON.stringify(L)); }
 export function clearLedger() { store.set(KEY, 'null'); return loadLedger(); }

@@ -17,7 +17,7 @@ import { FX } from './fx.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
 import { makeRecall } from './recall.js';
-import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, CALENDAR, dayWord } from './run.js';
+import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
@@ -358,7 +358,7 @@ async function secondWind() {
   ui.caption(TEXT.second, 3.6);
   await wait(3.2);
   ui.setBloom(false);
-  K.hp = K.maxHp * 0.55; K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6);
+  K.hp = K.maxHp * (G.mods.windFull ? 1 : 0.55); K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6);
   // he gets up into a crowd: whoever is standing over him is thrown back a step
   if (G.enc === 'room') for (const f of G.foes) { const d = f.pos.clone().sub(K.pos).setY(0), l = d.length(); if (f.alive() && f.state !== 'down' && l < 3.2) f.stagger(d.normalize().negate(), 2.4); }
   if (G.enc === 'duel') { say(TEXT.fury, 3.4); G.said.add('fury'); }
@@ -473,12 +473,16 @@ async function recall(id, spotId) {
   if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.8 * P.char, shadow: P.shadow, shadows: !P.noShadow });
   G.view = 'recall';
   const done = await G.recall.play(id);
-  if (done) { G.ledger.before = G.ledger.before || []; if (!G.ledger.before.includes(id)) G.ledger.before.push(id); saveLedger(G.ledger); G.hub.mark(id); }
+  let brought = null;
+  if (done) { G.ledger.before = G.ledger.before || []; brought = recallBefore(G.ledger, id); saveLedger(G.ledger); G.hub.mark(id); }
   ui.setVeil(true); await wait(0.7);
   G.hubAt = spotId; enterHub();
+  // what it brings into the runs, said once, the first time
+  if (brought) { await wait(1.2); ui.caption(`Brought back for the runs: ${brought.name}. ${brought.text}`, 6); }
 }
 // dev: stop at a thing in the room as if walked there (headless checks)
 G.act = (id) => hubAct(G.hub.spots.find(q => q.id === id)); G.openBook = () => openBook();
+G.carryId = (id) => { if (G.run && memory(id) && !G.run.mem.includes(id)) carry(memory(id)); };   // dev: carry a memory into the run
 function closeBook() { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); }
 function openBook() {
   if (G.mode !== 'hub') return;
@@ -509,7 +513,7 @@ async function practice(kind) {
   const K = G.kael, V = G.vant;
   G.world.setInterior(false); if (G.dorian) G.dorian.c.root.visible = false;
   G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; setHour(kind === 'melee' ? 'noon' : 'ford'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
-  clearFoes(); K.maxHp = 100;
+  clearFoes(); K.maxHp = 100; K.gdMax = 3; K.maxPoise = 45;
   G.enc = kind; G.melee = kind === 'melee';
   if (G.melee) {
     G.foes = G.pool.slice(0, 3);
@@ -547,7 +551,7 @@ async function startRun() {
   const seed = Q.get('seed') ? +Q.get('seed') : undefined;
   G.run = newRun(G.ledger, seed, Q.get('room') ? { type: Q.get('room'), at: +(Q.get('at') || 0) } : null); G.mods = newMods(); G.enc = 'room'; G.melee = false;
   G.run.started = G.t; G.started = G.t; G.kaelHits = 0; G.ease = 0; G.felled = 0; G.said.clear();
-  K.maxHp = 100; fresh(K); freshWear(K); K.fury = 0;
+  K.maxHp = 100; K.gdMax = 3; K.maxPoise = 45; fresh(K); freshWear(K); K.fury = 0;
   fresh(G.vant); freshWear(G.vant);
   await wait(1.1);
   if (!G.ledger.seen.opening || Q.get('opening')) await opening();
@@ -582,6 +586,7 @@ function carry(m) {
   const K = G.kael, run = G.run, hp0 = G.mods.maxHp;
   run.mem.push(m.id); m.apply(G.mods, run);
   if (G.mods.maxHp !== hp0) { const add = G.mods.maxHp - hp0; K.maxHp += add; K.hp += add; }
+  K.gdMax = 3 + G.mods.guard; K.maxPoise = 45 * G.mods.poise;
   showCarried();
 }
 // what kind of man a pooled body is today: his health, his reach, how he is told apart
@@ -729,7 +734,7 @@ async function spar() {
   if (G.poolReady) await G.poolReady;
   const K = G.kael, D = G.dorian, A = ARENAS.pairing;
   G.run = null; G.mods = newMods(); G.room = { kind: 'pairing', spar: true, done: false, roster: [], spawned: 0, felled0: 0 };
-  clearFoes(); hideVant(); K.maxHp = 100; fresh(K); freshWear(K); K.fury = 0;
+  clearFoes(); hideVant(); K.maxHp = 100; K.gdMax = 3; K.maxPoise = 45; fresh(K); freshWear(K); K.fury = 0;
   G.world.setInterior(true); setHour('night'); G.world.arena = { x: A.c[0], z: A.c[1], r: A.r };
   G.cam.yaw = A.cam; G.cam.zoom = 1; G.cam.release();
   sparSet();
@@ -986,7 +991,7 @@ function doAction(b) {
   const act = K.act(n, { dir, target, force, speed });
   if (!act) return;
   if (G.tut) G.tut.did = n;
-  if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = 0.42; }
+  if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = G.mods.dashFast ? 0.21 : 0.42; }
   else if (target) { K.facing = Math.atan2(target.pos.x - K.pos.x, target.pos.z - K.pos.z); K.actDir = K.forward(); }
   else if (moving) { K.facing = Math.atan2(m.x, m.y); K.actDir = K.forward(); }
   if (n === 'breach') K.fury -= 50;
@@ -1040,6 +1045,9 @@ const ENV = {
     if (A === G.vant) s *= 1 - G.ease * 0.18;
     if (A === K) { s *= m.dmg[A.action?.name] || 1; if (K.hp < K.maxHp * 0.5) s *= m.low; if (K.fury >= 100) s *= m.full; }
     if (D === K) s *= m.taken;
+    // Somebody who knew: House Violet beside him
+    if (m.ally && D !== K && D.team === 'violet') s *= 0.5;
+    if (m.ally && A !== K && A.team === 'violet') s *= 1.5;
     return s;
   },
   launch: (A) => A === G.kael && !!G.mods.launch[A.action?.name],
@@ -1062,7 +1070,7 @@ function strike(A, D) {
   feedback(r, ENV);
   if (G.tut) lessonNote(r);
   const K = G.kael, V = G.vant, m = G.mods, duel = G.enc === 'duel', { res, dmg } = r;
-  if (res === 'evade') return;
+  if (res === 'evade') { if (D === K && m.dashFury) K.fury = Math.min(100, K.fury + m.dashFury); return; }
   // the hardest moments get a frame of chalk on soot
   const hard = res === 'parry' ? 0.8 : res === 'clash' ? 0.9 : res === 'break' ? 0.7 : res === 'thrown' ? 0.9 : res === 'stagger' ? 0.6 : res === 'down' ? (D === V ? 1.6 : D === K ? 1.2 : D.kind === 'd' ? 1 : G.room && G.room.type === 'battle' ? 0.45 : 0.8) : D === K && dmg >= 15 ? 0.7 : 0;
   if (hard) impact(r.point, hard);
@@ -1098,7 +1106,7 @@ function strike(A, D) {
       if (D.hp < D.maxHp * 0.5 && !G.said.has('half')) { G.said.add('half'); say(TEXT.half, 3.4); }
     }
   } else if (D === K) {
-    K.fury = Math.min(100, K.fury + 4 * m.fury * m.hurtFury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
+    K.fury = Math.min(100, K.fury + 4 * m.fury * m.hurtFury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt(); G.hurtT = G.t;
     if (G.run) G.run.cost += dmg;
     if (duel && dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
     if (G.room?.kind === 'pairing' && !G.tut && dmg >= 8 && !G.said.has('phurt')) { G.said.add('phurt'); say(PAIRING.hurt, 3.2); }
@@ -1131,6 +1139,7 @@ function putDown(D, by = G.kael) {
   if (by !== K) return;
   if (m.feed) K.hp = Math.min(K.maxHp, K.hp + m.feed);
   if (m.felledFury) K.fury = Math.min(100, K.fury + m.felledFury);
+  if (m.climb) { K.maxHp += m.climb; K.hp += m.climb; }
   // the last man of the day falls slowly; in the press of a battle the fight does not stop for each one
   const last = G.room ? G.room.spawned >= roomTotal(G.room) && !G.foes.some(f => f.hp > 0) : !G.foes.some(f => f.hp > 0);
   G.time.slow = Math.max(G.time.slow, last ? 0.6 : G.room && G.room.type === 'battle' ? 0.12 : 0.3);
@@ -1385,8 +1394,10 @@ function loop(now) {
     if (f === K && f.anim.piston > 0.6 && !f.vented) { f.vented = true; const r = f.c.ram; const p = r.housing.localToWorld(new THREE.Vector3(0.02, 0.1, -0.02)); G.fx.steam(p, [0, 1, -0.3], 16); }
     if (f.anim.piston < 0.2) f.vented = false;
   }
+  // A sliver: out of reach a while, health comes back
+  if (G.mods.regen && G.mode === 'fight' && K.alive() && K.state !== 'down' && G.t - (G.hurtT || 0) > 4) K.hp = Math.min(K.maxHp, K.hp + G.mods.regen * dt);
   // the hook line
-  { const got = G.line.update(K, G.foes, G.world); if (got) { const how = hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop(how === 'in' ? 'INSIDE' : 'HOOKED', got.chest(), 'gold'); } }
+  { const got = G.line.update(K, G.foes, G.world); if (got) { const how = hooked(K, got); if (G.mods.hookDmg && got.hp > 1) got.hp = Math.max(1, got.hp - G.mods.hookDmg); if (G.mods.hookOpen) K.riposte = Math.max(K.riposte || 0, G.mods.hookOpen); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop(how === 'in' ? 'INSIDE' : 'HOOKED', got.chest(), 'gold'); } }
   // fighters do not pass through each other
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const A = all[i], B = all[j]; if (A.state === 'down' || B.state === 'down' || A.orbit || B.orbit) continue;
