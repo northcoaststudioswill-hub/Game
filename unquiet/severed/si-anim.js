@@ -217,7 +217,7 @@ export class Actor {
       b.pelvis.position.y += o.py * w * H / 1.75;
       const df = (o.f - sl.f0) * w * H / 1.75; sl.f0 = o.f; c.x += Math.sin(c.yaw) * df; c.z += Math.cos(c.yaw) * df;
       if (cl.hit != null && !sl.hitDone && sl.t >= cl.hit) { sl.hitDone = true; sl.onHit && sl.onHit(); }
-      if (sl.trail && cl.hit != null && sl.t > cl.hit - .07 && sl.t < cl.hit + .1) trailOn = 1;
+      if (sl.trail && cl.hit != null && sl.t > cl.hit - .1 && sl.t < cl.hit + .13) trailOn = 1; // the whole cutting part of the swing, not just the instant of contact
     }
     c.slots = c.slots.filter(sl => !sl.done);
     // soft elbows: an arm thrown out by a clip never locks straight; the further it goes, the more the elbow gives
@@ -292,7 +292,10 @@ export class Actor {
 }
 
 // The Rattle's streak: a ribbon between the pipe's tip and its middle, a few frames long, fading from the newest edge
-const TN = 12;
+const TN = 30;
+// Catmull-Rom between B and C, with A before and C's own continuation after
+const cr = (A, B, C, u) => { const D = C.clone().multiplyScalar(2).sub(B), u2 = u * u, u3 = u2 * u, o = new THREE.Vector3();
+  for (const k of ['x', 'y', 'z']) o[k] = .5 * (2 * B[k] + (-A[k] + C[k]) * u + (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * u2 + (-A[k] + 3 * B[k] - 3 * C[k] + D[k]) * u3); return o; };
 class Trail {
   constructor(scene, col) {
     const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * 2 * 3), a = new Float32Array(TN * 2), idx = [];
@@ -301,7 +304,7 @@ class Trail {
     this.mat = new THREE.ShaderMaterial({
       uniforms: { uCol: { value: new THREE.Color(...col).multiplyScalar(1.6) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA, 1.); }'
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor=vec4(uCol*vA*1.1+vec3(vA*vA*vA)*.9, 1.); }' // a white-hot leading edge over the coloured smear
     });
     this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m);
     this.g = g; this.pts = []; this.on = 0; this.k = 0; this.v = new THREE.Vector3();
@@ -309,12 +312,16 @@ class Trail {
   push(tip, mid, dt, vis) {
     this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * (this.on ? 40 : 9));
     const a = tip.getWorldPosition(new THREE.Vector3()), b = mid.getWorldPosition(new THREE.Vector3());
+    // fill the gap since last frame with a curve through the last two samples, so a fast swing draws an arc, not a fan of straight blades
+    const p0 = this.pts[0], p1 = this.pts[1];
+    if (p0 && this.k > .02) { const n = Math.min(4, Math.ceil(a.distanceTo(p0[0]) / .12));
+      for (let i = 1; i < n; i++) { const u = i / n; this.pts.unshift([cr(p1 ? p1[0] : p0[0], p0[0], a, u), cr(p1 ? p1[1] : p0[1], p0[1], b, u)]); } }
     this.pts.unshift([a, b]); if (this.pts.length > TN) this.pts.length = TN;
     const P = this.g.attributes.position.array, A = this.g.attributes.aA.array;
     for (let i = 0; i < TN; i++) {
       const q = this.pts[Math.min(i, this.pts.length - 1)];
       P.set([q[0].x, q[0].y, q[0].z], i * 6); P.set([q[1].x, q[1].y, q[1].z], i * 6 + 3);
-      const f = (1 - i / (TN - 1)) ** 1.6 * this.k; A[i * 2] = f * .9; A[i * 2 + 1] = 0;
+      const f = (1 - i / (TN - 1)) ** 1.3 * this.k; A[i * 2] = f * .9; A[i * 2 + 1] = 0;
     }
     this.g.attributes.position.needsUpdate = true; this.g.attributes.aA.needsUpdate = true; this.m.visible = vis && this.k > .02;
   }

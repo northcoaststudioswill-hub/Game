@@ -134,10 +134,20 @@ function addFx(o, max, upd) { scene.add(o); fx.push({ o, t: 0, max, upd }); upd(
 function fxFrame(dt) { for (const f of fx) { f.t += dt; f.upd(f.o, Math.min(1, f.t / f.max)); } fx = fx.filter(f => { if (f.t >= f.max) { scene.remove(f.o); return false; } return true; }); }
 // the swing: a crescent of torchlight along the strike's path, tilted one way, then the other
 const arcGeo = [new THREE.RingGeometry(.75, 1.7, 28, 1, -Math.PI / 2 - 1.15, 2.3), new THREE.RingGeometry(.7, 2.05, 36, 1, -Math.PI / 2 - 1.55, 3.1)];
-function arcFx(x, z, yaw, n) {
-  const big = n === 2, g = new THREE.Group(), tilt = new THREE.Group(), m = new THREE.Mesh(arcGeo[big ? 1 : 0], basic(big ? 0xe6e0c8 : 0x3fd6c8, .8, true));
-  g.position.set(x, big ? .45 : 1, z); g.rotation.y = yaw; tilt.rotation.z = big ? 0 : n ? -.38 : .38; m.rotation.x = -Math.PI / 2; m.renderOrder = 3; tilt.add(m); g.add(tilt);
-  addFx(g, big ? .22 : .15, (o, u) => { m.material.opacity = .8 * (1 - u) * (1 - u); o.scale.setScalar(1 + u * .3); });
+function arcFx(x, z, yaw, n, tiltOver) {
+  // the swing's smear: light that sweeps across the arc in the direction of the blow, brightest at the rim and the leading edge
+  const big = n === 2, G0 = arcGeo[big ? 1 : 0], P = G0.parameters, dir = n === 1 ? -1 : 1;
+  const mat = new THREE.ShaderMaterial({ uniforms: { uU: { value: 0 }, uA: { value: 1 }, uS: { value: P.thetaStart }, uL: { value: P.thetaLength }, uD: { value: dir }, uR: { value: [P.innerRadius, P.outerRadius] }, uCol: { value: new THREE.Color(...(big ? [.75, 1, .95] : [.4, 1, .9])) } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float uU, uA, uS, uL, uD; uniform vec2 uR; uniform vec3 uCol; varying vec2 vP;
+      void main(){ float t = (atan(vP.y, vP.x) - uS) / uL; if (uD < 0.) t = 1. - t; float r = (length(vP) - uR.x) / (uR.y - uR.x);
+        float h = uU * 1.35, b = h - t; if (b < 0.) discard;
+        float k = exp(-b * 3.2) * smoothstep(0., .04, b) * pow(r, 1.4) * smoothstep(1., .9, r) * smoothstep(0., .08, t) * smoothstep(1., .9, t) * uA;
+        gl_FragColor = vec4(uCol * k * 1.5 + vec3(k * k * .7), 1.); }` });
+  const g = new THREE.Group(), tilt = new THREE.Group(), m = new THREE.Mesh(G0, mat);
+  g.position.set(x, big ? .45 : 1, z); g.rotation.y = yaw; tilt.rotation.z = tiltOver != null ? tiltOver : big ? 0 : n ? -.38 : .38; m.rotation.x = -Math.PI / 2; m.renderOrder = 3; tilt.add(m); g.add(tilt);
+  addFx(g, big ? .26 : .2, (o, u) => { mat.uniforms.uU.value = u; mat.uniforms.uA.value = 1 - u * u; o.scale.setScalar(1 + u * .12); });
 }
 // a white star where a blow lands; bigger, and bone-gold, on a crit
 const starTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.translate(32, 32); g.fillStyle = '#fff';
@@ -275,6 +285,17 @@ function dropTm(e) { if (e.tm) { scene.remove(e.tm); e.tm.material.dispose(); e.
 function removeActor(a) { scene.remove(a.group); if (a.trail) scene.remove(a.trail.m); if (a.echo) a.echo.forEach(e => scene.remove(e.g)); if (a.shadowMesh) scene.remove(a.shadowMesh); }
 
 // Lantern moths: pale, soft and drawn to Ode's light. They spit violet hush.
+// Their wings: powdery and a little see-through, veined from the root, with a violet eyespot and a dark margin
+const mothWing = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec2 vU;
+    void main(){ vec2 p = vU; float r = length(p), a = atan(p.y, p.x);
+      vec3 c = mix(vec3(.78, .75, .68), vec3(.6, .56, .5), smoothstep(.1, .9, r));
+      c *= 1. - .35 * smoothstep(.03, 0., abs(sin(a * 7.) * r)) * smoothstep(.08, .25, r);   // veins fanning from the root
+      float eye = length(p - vec2(.6, .08)); c = mix(c, vec3(.42, .2, .7), smoothstep(.12, .09, eye)); c = mix(c, vec3(.08, .05, .12), smoothstep(.06, .04, eye)); c = mix(c, vec3(.95), smoothstep(.022, .01, eye));
+      c = mix(c, vec3(.25, .22, .22), smoothstep(.7, .9, r) * .7);   // the dusky margin
+      float al = .9 - smoothstep(.75, 1.05, r) * .5;
+      gl_FragColor = vec4(c, al); }` });
 class Moth {
   constructor() {
     const g = this.group = new THREE.Group(), mat = surfMat(envU(), [.62, .6, .55]); this.mat = mat;
@@ -283,8 +304,10 @@ class Moth {
     const beak = new THREE.Mesh(attrs(new THREE.ConeGeometry(.04, .16, 6), 2, [3, 2.6, 2]), mat); beak.rotation.x = Math.PI / 2; beak.position.set(0, .07, .5); g.add(beak);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), new THREE.MeshBasicMaterial({ color: 0xa24cff })); eye.position.set(.06, .13, .44); g.add(eye); const e2 = eye.clone(); e2.position.x = -.06; g.add(e2);
     const sh = new THREE.Shape(); sh.moveTo(0, -.3); sh.quadraticCurveTo(.7, -.55, .85, -.1); sh.quadraticCurveTo(1.0, .35, .55, .42); sh.quadraticCurveTo(.25, .45, 0, .2);
-    const wg = attrs(new THREE.ShapeGeometry(sh), 2); wg.rotateX(-Math.PI / 2);
-    this.wings = [1, -1].map(s => { const p = new THREE.Group(); p.position.set(s * .12, .04, 0); const w = new THREE.Mesh(wg, mat); w.scale.x = s; p.add(w); g.add(p); return p; });
+    const wg = new THREE.ShapeGeometry(sh, 16); wg.rotateX(-Math.PI / 2);
+    const hs = new THREE.Shape(); hs.moveTo(0, -.05); hs.quadraticCurveTo(.5, -.2, .62, -.55); hs.quadraticCurveTo(.3, -.75, 0, -.35);
+    const hg = new THREE.ShapeGeometry(hs, 12); hg.rotateX(-Math.PI / 2);
+    this.wings = [1, -1].map(s => { const p = new THREE.Group(); p.position.set(s * .12, .04, 0); const w = new THREE.Mesh(wg, mothWing), h = new THREE.Mesh(hg, mothWing); w.scale.x = h.scale.x = s; h.position.y = -.01; w.renderOrder = h.renderOrder = 2; p.add(h, w); g.add(p); return p; });
     scene.add(g);
     this.shadowMesh = flat(discGeo, basic(0x000000, .38), 0, 0, .55); this.shadowMesh.scale.set(.75, .45, 1); this.shadowMesh.renderOrder = 0;
     this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.t = Math.random() * 9; this.seize = 0;
@@ -1261,9 +1284,28 @@ function autoAim() {
   for (const e of ents) { if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d < bd && Math.abs(wrapA(Math.atan2(e.a.x - pa.x, e.a.z - pa.z) - pl.face)) < AA[1]) { bd = d; best = e; } }
   if (best) pl.face = Math.atan2(best.a.x - pa.x, best.a.z - pa.z);
 }
+// a swing closes the gap: if something is in front and a little out of reach, Ode steps in to meet it
+function stepIn() {
+  let best = null, bd = 3.4;
+  for (const e of ents) { if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d < bd && Math.abs(wrapA(Math.atan2(e.a.x - pa.x, e.a.z - pa.z) - pl.face)) < .8) { bd = d; best = e; } }
+  const gap = best ? Math.min(1.9, Math.max(0, bd - 1.05 - best.r * .5)) : .18, T = .11;
+  pl.step = gap > .05 ? { vx: Math.sin(pl.face) * gap / T, vz: Math.cos(pl.face) * gap / T, t: T } : null;
+}
+// sparks thrown off the point of contact, travelling the way the blow did
+function spray(x, y, z, dx, dz, n, col, sp = 5) {
+  const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  for (let i = 0; i < n && parts.length < PMAX; i++) { const s = sp * rnd(.4, 1.1), side = rnd(-.55, .55);
+    parts.push({ x, y, z, vx: (dx - dz * side) * s, vz: (dz + dx * side) * s, vy: rnd(-.5, 2.8), t: rnd(.14, .32), c: col }); }
+}
+// a bright cut drawn across the body where the blow passed through, gone in a blink
+const markGeo = new THREE.PlaneGeometry(1, .07);
+function slashMark(x, y, z, yaw, tilt, big, col) {
+  const m = new THREE.Mesh(markGeo, basic(col, 1, true)); m.position.set(x, y, z); m.rotation.set(0, yaw + Math.PI / 2, tilt); m.renderOrder = 6; m.material.depthTest = false; scene.add(m);
+  addFx(m, big ? .16 : .11, (o, u) => { o.scale.set((big ? 1.5 : 1.05) * (.6 + u * .6), 1 - u * .8, 1); o.material.opacity = 1 - u; });
+}
 // Ode's weapons, found at the gear case in camp. Each one has its own combo; all of them strike out of a dash.
 const WEAPONS = {
-  rattle: { n: 'The Torch', s: 'a lampbearer\'s torch with a flame the hush can\'t put out', d: 'Three swings of teal fire. The third is a slam that cracks the floor.', cost: 0 },
+  rattle: { n: 'The Torch', s: 'a lampbearer\'s torch with a flame the hush can\'t put out', d: 'Four swings of teal fire: a cut or a jab, a backhand, a rising cut (or a full spin when they crowd you), and a slam that cracks the floor.', cost: 0 },
   mic: { n: 'The Wick Pike', s: 'an iron pike with a burning wick behind the blade', d: 'Long jabs that reach twice as far. The third is a full spin that hits everything around you.', cost: 60 },
   cym: { n: 'The Wire Hooks', s: 'two salt-iron hooks on lengths of signal wire', d: 'Four fast rakes up close. The fourth flings a hook on its wire that cuts through everything and reels back.', cost: 90 },
   horns: { n: "Kesh's antlers", s: 'salt crystal, snapped off where they glow', d: 'Three fast twin slashes; the third gores. Double damage to Cantors, half again to Bellwardens.', cost: 0, gift: true },
@@ -1272,7 +1314,8 @@ const WEAPONS = {
 const weapon = () => WEAPONS[save.weapon] ? save.weapon : 'rattle';
 // reach, arc (half-angle), damage and knockback of every move
 const MOVES = {
-  slash: { R: 1.5, A: 1.15, dmg: 1, kb: 2.5 }, slam: { R: 1.8, A: 1.5, dmg: 1.8, kb: 7, big: true },
+  slash: { R: 1.5, A: 1.15, dmg: 1, kb: 2.5 }, jab: { R: 1.8, A: .55, dmg: .85, kb: 2.5 }, upcut: { R: 1.6, A: 1.25, dmg: 1.2, kb: 3.5 }, twirl: { R: 1.95, A: 9, dmg: 1.15, kb: 4 },
+  slam: { R: 1.8, A: 1.5, dmg: 1.8, kb: 7, big: true },
   thrust: { R: 2.75, A: .42, dmg: 1.05, kb: 3.5 }, spin: { R: 2.3, A: 9, dmg: 1.45, kb: 6, big: true },
   clap: { R: 1.35, A: 1.2, dmg: .62, kb: 1.2 }, fling: { R: 1.4, A: 1.2, dmg: .8, kb: 2 },
   lunge: { R: 2.5, A: .62, dmg: 1.7, kb: 6, big: true },
@@ -1287,6 +1330,7 @@ function attack(aimed) {
   if (pl.atkCd > 0 || pa.dashT > 0) { pl.buf = .15; return; }
   const [mx, mz, mm] = moveInput(); if (mm && !aimed) pl.face = Math.atan2(mx, mz); autoAim();
   pa.yaw = pl.face; pl.loud = 1.2; if (tut && tut.step === 1 && ++tut.hits >= 3) tutNext();
+  stepIn();
   const go = name => pa.play(name, { onHit: () => { pa.burst = 1; strikeLands(); }, trail: true });
   if (pl.dsT > 0 && pl.comet > 0) { // straight out of a double dash: the Comet, a leaping slam that sets the floor alight
     pl.dsT = 0; pl.comet = 0; pl.move = 'comet'; pl.combo = 0; pl.comboT = 0; pl.atkT = .5; pl.atkCd = .6; pa.play('comet', { speed: 1.05, onHit: () => { pa.burst = 1.4; strikeLands(); }, trail: true }); S.swing(2); jUnlock('m_comet'); return;
@@ -1294,9 +1338,15 @@ function attack(aimed) {
   if (pl.dsT > 0) { // straight out of a dash: a lunge
     pl.dsT = 0; pl.move = 'lunge'; pl.combo = 0; pl.comboT = 0; pl.atkT = .3; pl.atkCd = .4; go('lunge'); S.swing(2); jUnlock('lunge'); return;
   }
-  const w = weapon(), n = w === 'cym' ? 4 : w === 'bass' ? 2 : 3; pl.combo = pl.comboT > 0 ? (pl.combo + 1) % n : 0; pl.comboT = .8;
+  const w = weapon(), n = w === 'cym' || w === 'rattle' ? 4 : w === 'bass' ? 2 : 3; pl.combo = pl.comboT > 0 ? (pl.combo + 1) % n : 0; pl.comboT = .8;
   const fin = pl.combo === n - 1;
-  if (w === 'rattle') { pl.move = fin ? 'slam' : 'slash'; pl.atkT = fin ? .44 : .24; pl.atkCd = fin ? .52 : .24; pa.onHit = strikeLands; pa.strike(pl.combo); S.swing(pl.combo); }
+  if (w === 'rattle') { // the Torch: the opener alternates between a cut and a jab, the third becomes a spin when Ode is crowded
+    const c = pl.combo, crowd = ents.filter(e => !e.dying && !e.hidden && e.st !== 'intro' && dist(pa, e.a) < 2.3).length >= 2;
+    if (c === 0) pl.opener = !pl.opener;
+    const clip = c === 0 ? (pl.opener ? 'slash1' : 'jab') : c === 1 ? 'slash2' : c === 2 ? (crowd ? 'twirl' : 'upcut') : 'slam';
+    pl.move = clip === 'slash1' || clip === 'slash2' ? 'slash' : clip; pl.clip = clip;
+    const T = { slash1: [.24, .24], slash2: [.24, .24], jab: [.17, .19], upcut: [.28, .3], twirl: [.34, .36], slam: [.44, .52] }[clip];
+    pl.atkT = T[0]; pl.atkCd = T[1]; pl.twT = clip === 'twirl' ? 0 : -1; go(clip); S.swing(clip === 'slam' ? 2 : clip === 'twirl' || clip === 'upcut' ? 2 : c % 2); }
   else if (w === 'mic') { pl.move = fin ? 'spin' : 'thrust'; pl.atkT = fin ? .5 : .26; pl.atkCd = fin ? .62 : .3; go(pl.move); S.swing(fin ? 2 : 1); }
   else if (w === 'bass') { pl.move = fin ? 'smash' : 'sweep'; pl.atkT = fin ? .62 : .42; pl.atkCd = fin ? .85 : .55; pa.play(fin ? 'smash' : 'sweep', { speed: fin ? .95 : 1.05, onHit: () => { pa.burst = 1; strikeLands(); }, trail: true }); S.swing(2); }
   else if (w === 'horns') { pl.move = fin ? 'gore' : 'rake'; pl.atkT = fin ? .34 : .16; pl.atkCd = fin ? .46 : .19; go(fin ? 'gore' : 'rake'); S.swing(fin ? 2 : 0); }
@@ -1327,7 +1377,11 @@ function strikeLands() {
   if (pl.encore > 0) for (let i = 0; i < 2; i++) encQ.push({ t: i ? .34 : .16, i, mv, yaw: pa.yaw });
   const reach = Math.min(M.R, 2) * .7;
   burst(pa.x + fx * reach, 1.1, pa.z + fz * reach, big ? 18 : 8, C_YEL, 3, 2, .35);
-  if (mv === 'slash' || mv === 'slam') arcFx(pa.x, pa.z, pa.yaw, pl.combo);
+  if (mv === 'slash') arcFx(pa.x, pa.z, pa.yaw, pl.clip === 'slash2' ? 1 : 0);
+  else if (mv === 'slam') arcFx(pa.x, pa.z, pa.yaw, 2);
+  else if (mv === 'upcut') arcFx(pa.x, pa.z, pa.yaw, 0, 1.15);
+  else if (mv === 'twirl') spinFx(pa.x, pa.z);
+  else if (mv === 'jab') jabFx(pa.x, pa.z, pa.yaw, 1.8, false);
   else if (mv === 'rake') arcFx(pa.x, pa.z, pa.yaw, pl.combo);
   else if (mv === 'thrust' || mv === 'lunge' || mv === 'gore') jabFx(pa.x, pa.z, pa.yaw, M.R, mv !== 'thrust');
   else if (mv === 'spin') spinFx(pa.x, pa.z);
@@ -1337,7 +1391,7 @@ function strikeLands() {
   else if (mv === 'fling') { throwDisc(); S.crash(1); }
   if (hit) {
     hitstop = big ? .09 : mv === 'clap' ? .03 : .045; addShake(big ? .18 : .07);
-    if (big) { impactT = .06; burst(pa.x + fx * 1.2, .05, pa.z + fz * 1.2, 22, C_DUST, 4, 1.2, .5); if (mv === 'slam' || mv === 'lunge' || mv === 'sweep') { addRing(pa.x + fx * 1.2, pa.z + fz * 1.2, .2, 9, 1.6, 0, true); crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, 1.1); } }
+    if (big) { if (mv === 'comet') impactT = .06; abT = Math.max(abT, .012); /* the inverted impact frame is kept for the rare huge moments */ burst(pa.x + fx * 1.2, .05, pa.z + fz * 1.2, 22, C_DUST, 4, 1.2, .5); if (mv === 'slam' || mv === 'lunge' || mv === 'sweep') { addRing(pa.x + fx * 1.2, pa.z + fz * 1.2, .2, 9, 1.6, 0, true); crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, 1.1); } }
     chain(hit);
   } else if (mv === 'slam') crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, .8);
 }
@@ -1354,10 +1408,17 @@ function jabFx(x, z, yaw, len, big) {
   g.position.set(x, big ? .5 : 1.05, z); g.rotation.y = yaw; addFx(g, big ? .2 : .14, (o, u) => { m.scale.set(1 - u * .6, len * (.6 + u * .5), 1); m.material.opacity = .85 * (1 - u) * (1 - u); });
 }
 // the spin: a whole ring of light at stand's length
-const spinGeo = new THREE.RingGeometry(1.2, 2.35, 48);
+const spinGeo = new THREE.RingGeometry(.9, 2.2, 72, 2);
 function spinFx(x, z) {
-  const m = new THREE.Mesh(spinGeo, basic(0xe6e0c8, .7, true)); m.rotation.x = -Math.PI / 2; m.position.set(x, .6, z); m.renderOrder = 3;
-  addFx(m, .24, (o, u) => { o.material.opacity = .7 * (1 - u) * (1 - u); o.scale.setScalar(.85 + u * .3); });
+  // a smear that chases round with the swing: bright at the leading edge and the rim, thinning out behind
+  const mat = new THREE.ShaderMaterial({ uniforms: { uU: { value: 0 }, uA: { value: 1 }, uCol: { value: new THREE.Color(.45, 1, .92) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float uU, uA; uniform vec3 uCol; varying vec2 vP;
+      void main(){ float a = atan(vP.y, vP.x) / 6.2832 + .5, lead = fract(uU - a), r = length(vP), rr = smoothstep(.9, 2.2, r);
+        float k = exp(-lead * 4.) * smoothstep(.0, .02, lead) * (.25 + rr * rr) * (1. - smoothstep(2.05, 2.2, r)) * uA;
+        gl_FragColor = vec4(uCol * k * 1.4 + vec3(k * k * .6), 1.); }` });
+  const m = new THREE.Mesh(spinGeo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, .7, z); m.renderOrder = 3;
+  addFx(m, .3, (o, u) => { mat.uniforms.uU.value = u * 1.15; mat.uniforms.uA.value = 1 - u * u; });
 }
 // the Cymbals' finisher: a disc that goes out, cuts everything, and comes back to Ode's hand
 let discs = [], brassM = null;
@@ -1578,9 +1639,15 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (!noGauge && pl && pl.vg < 1) { pl.vg = Math.min(1, pl.vg + d / 420 * pl.vgain * (1 + .08 * (save.vesLv || 0))); if (pl.vg >= 1) { stamp('Vesper is listening'); hint('vesper'); S.layer('glaze'); } }
   e.a.flash = 1; e.a.flashCol = [1, 1, 1]; e.a.burst = Math.max(e.a.burst || 0, .9); if (e.a.play && e.hp > 0) bodyReact(e, d, big, crit, soft);
   const heavy = e.t === 'b' || e.t === 'k'; e.kx += kx * (heavy ? .3 : 1); e.kz += kz * (heavy ? .3 : 1);
-  texts.push({ x: e.a.x + rnd(-.25, .25), y: 2.1, z: e.a.z + rnd(-.25, .25), t: .9, s: crit ? d + '!' : '' + d, c: crit ? YEL : '#f2eee0', big: crit || d >= 25 });
+  // blows landing on the same foe in quick succession add up in one number that swells, instead of a cloud of digits
+  if (e.dt && e.dt.t > .5 && texts.includes(e.dt) && !crit) { e.dt.n += d; e.dt.s = '' + e.dt.n; e.dt.t = .9; e.dt.age = 0; e.dt.big = e.dt.n >= 25; e.dt.x = e.a.x; e.dt.z = e.a.z; }
+  else { e.dt = { x: e.a.x + rnd(-.25, .25), y: 2.1, z: e.a.z + rnd(-.25, .25), t: .9, n: d, s: crit ? d + '!' : '' + d, c: crit ? YEL : soft && d < 6 ? '#b9b4a6' : '#f2eee0', big: crit || d >= 25 }; texts.push(e.dt); }
   burst(e.a.x, 1.1, e.a.z, soft ? 3 : 8, C_INK, 2.5, 2.5, .45); if (!soft || crit) S.hit(big, crit);
   e.hitT = soft ? .12 : .24; e.hitBig = !!big; e.hitA = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); starFx(e.a.x - Math.sin(e.hitA) * .25, 1.15, e.a.z - Math.cos(e.hitA) * .25, big || crit, crit ? 0xffe7a0 : 0xffffff);
+  if (!soft) { const cx = e.a.x - Math.sin(e.hitA) * .22, cz = e.a.z - Math.cos(e.hitA) * .22, mv = pl && pl.move, wc = crit ? [1, .85, .5] : C_TEAL;
+    spray(cx, 1.15, cz, kx || Math.sin(e.hitA), kz || Math.cos(e.hitA), big ? 16 : 9, wc, big ? 6.5 : 4.5);
+    const tilt = mv === 'upcut' ? 1.1 : mv === 'slam' || mv === 'smash' ? 1.45 : mv === 'jab' || mv === 'thrust' || mv === 'lunge' || mv === 'gore' ? 0 : pl.clip === 'slash2' ? -.4 : .4;
+    slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
   if (e.t !== 'v' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
     e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play(e.t === 'k' ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
@@ -2009,9 +2076,11 @@ function update(dt) {
   if (pl.dashCh < pl.dashMax) { pl.dashCd += dt; if (pl.dashCd >= pl.dashCdMax) { pl.dashCd = 0; pl.dashCh++; } }
   if (pa.dashT <= 0) {
     const [mx, mz, mm] = playing ? moveInput() : [0, 0, 0];
-    if (pl.atkT > 0) { pa.vx = pa.vz = 0; pa.yaw = pl.face; }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1); pa.vx = mx * s; pa.vz = mz * s; pl.face = Math.atan2(mx, mz); }
-    else { pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
+    if (pl.atkT > 0) { // swinging: a short step in toward the target, then planted; a twirl turns Ode right round
+      if (pl.step && pl.step.t > 0) { pl.step.t -= dt; pa.vx = pl.step.vx; pa.vz = pl.step.vz; } else { pa.vx *= Math.exp(-dt * 30); pa.vz *= Math.exp(-dt * 30); }
+      pa.yaw = pl.face; if (pl.twT != null && pl.twT >= 0 && pl.twT < .32) { pl.twT += dt; const u = Math.min(1, pl.twT / .32); pa.yaw = pl.face + 6.2832 * (u * u * (3 - 2 * u)); } }
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
+    else { const k = Math.exp(-dt * 24); pa.vx *= k; pa.vz *= k; if (Math.hypot(pa.vx, pa.vz) < .05) pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
   else pa.seize = Math.max(0, pa.seize - dt * 1.6);

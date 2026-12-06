@@ -42,6 +42,36 @@ export const CLIPS = {
       [.62, {}, 'io']
     ]
   },
+  // the Torch's quick opener: a straight jab of flame, weight onto the front foot
+  jab: { // the torch sits across the fist, so a low fist drives the flame straight out ahead
+    dur: .3, hit: .09, keys: [
+      [0, {}],
+      [.05, { chest: [0, .4, 0], spine2: [0, .15, 0], uarmR: [.4, 0, -.2], farmR: [-.35, 0, 0], uarmL: [-.25, 0, .2], farmL: [-.9, 0, 0], thighR: [.2, 0, 0], head: [0, -.15, 0], py: -.04, f: -.03 }, 'in'],
+      [.09, { chest: [.1, -.3, 0], spine2: [.06, -.1, 0], spine1: [.16, 0, 0], uarmR: [-.7, 0, -.05], farmR: [-.05, 0, 0], handR: [.25, 0, 0], uarmL: [.3, 0, .3], farmL: [-.6, 0, 0], thighL: [-.45, 0, 0], shinL: [.4, 0, 0], thighR: [.25, 0, 0], head: [.08, .1, 0], py: -.08, f: .28 }, 'out'],
+      [.18, { chest: [.08, -.25, 0], spine1: [.14, 0, 0], uarmR: [-.62, 0, -.05], farmR: [-.1, 0, 0], handR: [.2, 0, 0], uarmL: [.25, 0, .3], farmL: [-.6, 0, 0], thighL: [-.4, 0, 0], shinL: [.35, 0, 0], thighR: [.2, 0, 0], py: -.07, f: .3 }, 'io'],
+      [.3, {}, 'io']
+    ]
+  },
+  // a rising cut: from low behind the right hip, up and across to over the left shoulder
+  upcut: {
+    dur: .42, hit: .15, keys: [
+      [0, {}],
+      [.09, { chest: [.15, -.55, 0], spine2: [.1, -.2, 0], spine1: [.2, 0, 0], uarmR: [.55, 0, -.4], farmR: [-.5, 0, 0], uarmL: [-.3, 0, .2], farmL: [-.9, 0, 0], thighR: [-.2, 0, 0], shinR: [.45, 0, 0], thighL: [.15, 0, 0], head: [.15, .2, 0], py: -.1 }, 'in'],
+      [.15, { chest: [-.2, .5, 0], spine2: [-.1, .2, 0], spine1: [-.12, 0, 0], uarmR: [-1.35, 0, .35], farmR: [-.45, 0, 0], uarmL: [.3, 0, .35], farmL: [-.5, 0, 0], thighL: [-.3, 0, 0], shinL: [.25, 0, 0], head: [-.25, -.15, 0], footR: [-.25, 0, 0], py: .04, f: .2 }, 'out'],
+      [.28, { chest: [-.15, .6, 0], spine2: [-.08, .2, 0], uarmR: [-1.85, 0, .45], farmR: [-.6, 0, 0], uarmL: [.35, 0, .35], farmL: [-.5, 0, 0], thighL: [-.25, 0, 0], shinL: [.2, 0, 0], head: [-.2, -.2, 0], py: .02, f: .24 }, 'io'],
+      [.42, {}, 'io']
+    ]
+  },
+  // a spinning backhand: the game turns Ode all the way round while this arranges the body inside the turn
+  twirl: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.1, { chest: [0, -.5, 0], spine2: [0, -.2, 0], uarmR: [-.6, 0, .6], farmR: [-1.3, 0, 0], uarmL: [-.4, 0, -.1], farmL: [-1.1, 0, 0], thighL: [-.15, 0, 0], shinL: [.3, 0, 0], head: [0, .3, 0], py: -.07 }, 'in'],
+      [.22, { chest: [.05, .55, 0], spine2: [0, .2, 0], spine1: [.1, 0, 0], uarmR: [-1.5, 0, -1.05], farmR: [-.15, 0, 0], uarmL: [.3, 0, .55], farmL: [-.5, 0, 0], thighL: [-.3, 0, 0], shinL: [.35, 0, 0], thighR: [.15, 0, 0], head: [0, -.35, 0], py: -.1, f: .2 }, 'out'],
+      [.36, { chest: [.05, .35, 0], spine1: [.08, 0, 0], uarmR: [-1.0, 0, -.9], farmR: [-.4, 0, 0], uarmL: [.2, 0, .45], farmL: [-.5, 0, 0], thighL: [-.2, 0, 0], shinL: [.25, 0, 0], py: -.07, f: .26 }, 'io'],
+      [.5, {}, 'io']
+    ]
+  },
   // the Mic Stand: a two-handed jab, the whole body behind it
   thrust: {
     dur: .36, hit: .13, keys: [

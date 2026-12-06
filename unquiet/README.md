@@ -65,6 +65,8 @@ The gear case holds the Static's old lampbearer kit. Buy with glints; refit each
 - **Shatter**: a finisher on a stunned or seized foe below a third of its health breaks it outright.
 - **Call Vesper**: hits and kills fill the dragon gauge; when it is full, call Vesper to fight beside you for about 10 seconds.
 
+**How a swing lands.** The Torch has a four-swing chain: a cut or a quick jab (they alternate chain to chain), a backhand, then a rising cut, or a full spinning backhand when two or more foes crowd Ode, and the slam. Every swing steps Ode in to meet a foe that is a little out of reach, so blows connect instead of whiffing at air. The weapon leaves a smooth, white-edged smear for the whole cutting part of the swing; the arc of light on the floor sweeps the way the blow travels; a spin chases right round. Where a blow lands it draws a bright cut across the body and throws sparks the way it was going, and blows on the same foe add up in one swelling number. Ode eases into a run and out of it instead of snapping to full speed. The inverted impact frame is kept for the rare huge moments (the Comet, a Blaze, a Shatter), so an ordinary slam doesn't white the screen out.
+
 **Bodies in a fight.** Every body is the layered Severed Identity model, so blows land on it:
 - **Flinches by direction:** foes (and Ode) twist away from the side a blow came from, or are shoved forward when hit from behind.
 - **Stagger:** a heavy finisher on a Stilled, Glazer or Penitent knocks it two steps back and interrupts its attack.
