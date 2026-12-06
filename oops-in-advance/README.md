@@ -226,7 +226,7 @@ The track isn't flat or straight any more. It climbs, drops, bends left and righ
 
 **Crates.** Every run counts its crates (the box under the progress bar). Break them all and you get an extra life at the gate, once per run. Crates you break before a checkpoint stay broken when you die; the ones after it come back.
 
-**Every world has its own ground.** The fields beside the track have their own stripes and clutter (grass tufts on the farm, parking lines at the Gas-N-Go, puddles in the sewer, lawn at Town Hall, bolts under the Dome and in the pipes, blinking LEDs in the Data Center). Raised kerbs come in each world's colours, the far end of the track fades into haze, and pits show their far wall so you can read the gap. The sky behind stays put while you run and only swings on bends. The town turns out along the course and waves when Zeke goes by, out of his way.
+**Every world has its own ground.** The fields beside the track have their own stripes and clutter (grass tufts on the farm, parking lines at the Gas-N-Go, puddles in the sewer, lawn at Town Hall, bolts under the Dome and in the pipes, blinking LEDs in the Data Center). Raised kerbs come in each world's colours, the far end of the track fades into haze, and pits show their far wall so you can read the gap. The sky behind stays put while you run and only swings on bends. The town turns out along the course and waves when Zeke goes by, out of his way. Crates and barriers Zeke has already passed fade as they near the camera instead of filling the screen, and so does scenery right by the lens in a chase. In a chase the progress bar and crate count sit under the score, so nothing covers what's behind him. The how-to line at the top shows on your first run per save file only; the control strip covers it after that.
 
 **Every world has its own places.** About half of each run is built from set pieces made for that episode, and the scenery and arches change with them:
 
@@ -429,9 +429,9 @@ The episode menu shows a completion % for each episode:
 
 Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards from the other timeline.
 
-## Dev menu (for testing levels)
+## Dev menu (for building, hidden from players)
 
-It's the last item on the main menu (**Dev menu**) and in the pause menu, so it works with any keyboard, controller or touch screen. Shortcuts: <kbd>`</kbd> (the key left of 1) or <kbd>F2</kbd> anywhere, or View + LB on a controller. On a phone, open the game with `?dev` on the end of the address (for example `index.html?dev`) and a DEV button appears at the top of the screen.
+It isn't in the game players see: no menu has it and its shortcuts do nothing. To use it, open the game with `?dev` on the end of the address (for example `index.html?dev`). Then <kbd>`</kbd> (the key left of 1) or <kbd>F2</kbd> opens it anywhere, View + LB opens it on a controller, and a DEV button appears at the top of the screen on a phone. God mode, infinite lives and unlock-all only work in that `?dev` build; a normal visit switches them off.
 
 | Option | What it does |
 |---|---|

@@ -362,8 +362,10 @@ function upRun() {
   // checkpoints and story beats
   for (const c of S.cks) if (r.z > c + 0.5 && (G.runCk || 0) < c) { G.runCk = c; sfx.stamp(); word(EP().stamp || 'FILED!', VW / 2, 110, '#ff5050'); confetti(VW / 2, 120, 6); if (!G.seen.check) { G.seen.check = 1; say(EP().check[0], EP().check[1]); } }
   (S.beats || []).forEach((b, k) => { if (r.z >= b.at * r.rows.length && !G.seen['rb' + G.act + k]) { G.seen['rb' + G.act + k] = 1; for (const [w, t] of b.lines) say(w, t); } });
-  if (!G.seen.runhint && r.t === 20) { G.seen.runhint = 1; G.hint = 360; }
-  if (!G.seen.runhint2 && r.t === 400) { G.seen.runhint2 = 1; G.hint = 300; G.hint2 = 1; }
+  // the how-to, once per save file (the control strip says it all the time anyway)
+  const tips = SAVE.tips || (SAVE.tips = {});
+  if (!tips.run && r.t === 20) { tips.run = 1; writeSave(); G.hint = 360; G.hint2 = 0; }
+  else if (!tips.run2 && r.t === 400) { tips.run2 = 1; writeSave(); G.hint = 300; G.hint2 = 1; }
   if (G.bonusWait && --G.bonusWait === 0) startBonus();
   if (G.hint) G.hint--;
   if (r.z >= r.rows.length - 4) runEnd();
@@ -418,7 +420,7 @@ function drawRun(card) {
   const P = (X, Y, Z) => runProj(X, Y, away ? Math.max(Z, near) : Math.min(Z, near));
   const seen = Z => away ? Z > near : Z < near;
   // everything standing up goes in a bucket for its row, so a hill can hide what's behind it
-  const B = {}; const put = (Z, d, f) => { const k = Math.floor(Z); (B[k] = B[k] || []).push({ d, f }); };
+  const B = {}; const put = (Z, d, f, sd) => { const k = Math.floor(Z); (B[k] = B[k] || []).push({ d, f, sd }); };
   const dI = runDecoIndex(r.S);
   for (const Z of rowsOrder) {
     const row = r.rows[Z];
@@ -427,7 +429,7 @@ function drawRun(card) {
       if (!seen(Z + 0.5)) continue;
       if (!d.side) { const q = P(0, 0, Z + 0.5); if (q) put(Z, q.d + 0.5, () => runArch(d.k, Z + 0.5, P, lk)); continue; }
       const X = d.side * (1.5 * LANE + 30 + (d.off || 0)), q = P(X, 0, Z + 0.5);
-      if (q) put(Z, q.d, () => d.k === 'post' ? runPost(q, lk, th) : d.k === 'fence' ? runFence(d.side, Z, P, lk) : d.k === 'cast' ? runCast(d, q) : runDeco(d.k, q, d.side, th, lk));
+      if (q) put(Z, q.d, () => d.k === 'post' ? runPost(q, lk, th) : d.k === 'fence' ? runFence(d.side, Z, P, lk) : d.k === 'cast' ? runCast(d, q) : runDeco(d.k, q, d.side, th, lk), 1);
     }
   }
   for (const e of r.items) { const q = P(e.lane * LANE, e.h, e.z); if (q && seen(e.z)) put(e.z, q.d, () => runItem(e, q)); }
@@ -458,7 +460,11 @@ function drawRun(card) {
   // now, row by row: the ground, then what stands on it
   for (const Z of rowsOrder) {
     if (seen(Z + 1) || seen(Z)) runFloor(Z, P, r, lk, tt, near, away);
-    const L = B[Z]; if (L) { L.sort((a, b) => b.d - a.d); for (const o of L) o.f(); }
+    const L = B[Z]; if (L) { L.sort((a, b) => b.d - a.d); for (const o of L) {
+      // going away from the camera, anything Zeke has already passed fades as it nears the lens instead of filling the screen
+      const fa = away && pq && o.d < pq.d - 20 ? Math.max(0, Math.min(1, (o.d - (pq.d - 70)) / 50)) : !away && o.sd && o.d < 110 ? Math.max(0, Math.min(1, (o.d - 50) / 60)) : 1; // in a chase, scenery right by the lens fades too
+      if (fa <= 0.02) continue; if (fa < 1) { cx.save(); cx.globalAlpha = fa; o.f(); cx.restore(); } else o.f();
+    } }
   }
   if (away) { // the haze where the ground meets the sky
     const hz = (RUNGROUND[th] || RUNGROUND.farm).haze, y0 = M.h + Math.min(0, -c.lift * 0.05), g = cx.createLinearGradient(0, y0 - 16, 0, y0 + 26);
@@ -581,17 +587,19 @@ function runBit(k, q, gr, h) { // little things on the ground, scaled by distanc
 }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 - k)))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); }
 function drawRunBar() {
-  const r = G.run, x0 = 216, w = 150, n = r.rows.length;
-  paper(RR(x0, 6, w + 12, 17, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
-  paper(RR(x0 + 6, 12.5, w, 4, 2), '#e8dccb', { sh: 0, line: 0.6 });
-  for (const c of r.S.cks) { cx.fillStyle = (G.runCk || 0) >= c ? '#ff5050' : '#b8a8a0'; cx.fillRect(x0 + 6 + w * c / n - 1, 10.5, 2, 8); }
-  if (r.mode === 'chase') { const tz = Math.max(0, r.z - r.gap); paper(CI(x0 + 6 + w * tz / n, 14.5, 4), r.gap < 2 ? '#ff5050' : '#6a5a64', { sh: 0, line: 0.8 }); }
-  paper(CI(x0 + 6 + w * Math.min(1, r.z / n), 14.5, 4), COL.zeke, { sh: 0, line: 0.8 });
+  const r = G.run, w = 150, n = r.rows.length, ch = r.mode === 'chase'; // in a chase it moves under the score, out of the way of what's chasing
+  const x0 = ch ? 4 : 216, Y = ch ? 26 : 0;
+  paper(RR(x0, 6 + Y, w + 12, 17, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
+  paper(RR(x0 + 6, 12.5 + Y, w, 4, 2), '#e8dccb', { sh: 0, line: 0.6 });
+  for (const c of r.S.cks) { cx.fillStyle = (G.runCk || 0) >= c ? '#ff5050' : '#b8a8a0'; cx.fillRect(x0 + 6 + w * c / n - 1, 10.5 + Y, 2, 8); }
+  if (r.mode === 'chase') { const tz = Math.max(0, r.z - r.gap); paper(CI(x0 + 6 + w * tz / n, 14.5 + Y, 4), r.gap < 2 ? '#ff5050' : '#6a5a64', { sh: 0, line: 0.8 }); }
+  paper(CI(x0 + 6 + w * Math.min(1, r.z / n), 14.5 + Y, 4), COL.zeke, { sh: 0, line: 0.8 });
   if (r.S.crates) { // the crate count
     const got = runCrates(), all = got >= r.S.crates;
-    paper(RR(x0 + 40, 26, 82, 15, 5), all ? '#ffd23a' : 'rgba(255,250,236,.94)', { sh: 1.2 });
-    paper(RR(x0 + 45, 29.5, 10, 8, 1.5), RUNLOOK[r.S.theme || EP().theme].crate[0], { sh: 0, line: 0.7 });
-    text(`${got}/${r.S.crates}`, x0 + 60, 37.5, { size: 10, f: FT, c: INK });
+    const cx0 = ch ? x0 + w + 16 : x0 + 40, cy0 = ch ? 7 + Y : 26;
+    paper(RR(cx0, cy0, 82, 15, 5), all ? '#ffd23a' : 'rgba(255,250,236,.94)', { sh: 1.2 });
+    paper(RR(cx0 + 5, cy0 + 3.5, 10, 8, 1.5), RUNLOOK[r.S.theme || EP().theme].crate[0], { sh: 0, line: 0.7 });
+    text(`${got}/${r.S.crates}`, cx0 + 20, cy0 + 11.5, { size: 10, f: FT, c: INK });
   }
 }
 function runCrate(x, y, s, col, label, o = {}) { // a crate, from a little above

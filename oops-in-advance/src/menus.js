@@ -91,7 +91,6 @@ const SCREENS = {
         { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : 'none found', go: () => uiPush('padtest') },
         { label: 'Credits', dis: () => !SAVE.eps[LAST].clear, val: () => SAVE.eps[LAST].clear ? '' : 'after the finale', go: startCredits },
         { label: 'Change file', go: openFiles },
-        { label: 'Dev menu', val: () => 'test any level', go: openDev },
       ];
     },
   },
@@ -129,7 +128,6 @@ const SCREENS = {
       { label: 'Options', go: () => uiPush('options') },
       { label: 'How to play', go: () => uiPush('howto') },
       { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : '', go: () => uiPush('padtest') },
-      { label: 'Dev menu', val: () => 'skip, jump to boss', go: openDev },
       { label: 'Quit to main menu', red: 1, go: () => uiPush('confirm', { msg: 'Quit to the main menu? You keep every act you finished. This one starts over.', yes: () => { G.st = 'ui'; G.run = null; openMain(); } }) },
     ],
   },

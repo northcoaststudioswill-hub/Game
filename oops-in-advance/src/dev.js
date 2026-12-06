@@ -1,11 +1,13 @@
 // OOPS IN ADVANCE: the dev menu, for testing levels.
-// Open it with the ` key (the one left of 1), or add ?dev to the address to get a DEV button too (for phones).
+// It's for building the game, not for players: it only exists with ?dev on the end of the address.
+// Then the ` key (left of 1) or View+LB opens it, and phones get a DEV button.
 // While dev mode is on: N skips to the next act, B jumps to the boss, ` opens the menu again.
 'use strict';
 const DEV = Object.assign({ on: false, god: false, lives: false, unlock: false, ep: 0, act: 0, at: 0, sel: 0 }, (() => { try { return JSON.parse(localStorage.getItem('oia-dev')) || {}; } catch (_) { return {}; } })());
 const DEV_AT = [0, 0.25, 0.5, 0.75, 0.9];
 const devSave = () => { try { localStorage.setItem('oia-dev', JSON.stringify(DEV)); } catch (_) {} };
-if (/[?&]dev\b/.test(location.search)) { DEV.on = true; document.body.classList.add('dev'); }
+DEV.on = /[?&]dev\b/.test(location.search); // never carried over from a save: a player's game has no cheats switched on
+if (DEV.on) document.body.classList.add('dev'); else Object.assign(DEV, { god: false, lives: false, unlock: false });
 
 function devKind(ep, a) { // what an act is, for the list
   const t = EPISODES[ep].acts[a], last = a === nActs(ep) - 1;
@@ -13,7 +15,7 @@ function devKind(ep, a) { // what an act is, for the list
 }
 function openDev() {
   if (G.st === 'dev') return closeDev();
-  DEV.on = true; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu' && G.st !== 'ui') { DEV.ep = G.ep; DEV.act = G.act; }
+  if (!DEV.on) return; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu' && G.st !== 'ui') { DEV.ep = G.ep; DEV.act = G.act; }
   G.st = 'dev'; G.stT = 0; sfx.select(); devSave();
 }
 function closeDev() {
