@@ -6,9 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Breach the Wall: a Dema fan game</title>
 <style>
+
+:root{--sat:env(safe-area-inset-top,0px)}
 html,body{margin:0;height:100%;background:#0b0c0a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
-.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,9,7,.9);color:#e6e0c8;text-align:center;padding:24px;box-sizing:border-box;z-index:5;overflow:auto}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,9,7,.9);color:#e6e0c8;text-align:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top));box-sizing:border-box;z-index:5;overflow:auto}
 .hidden{display:none!important}
 h1{font-size:clamp(30px,8vw,58px);letter-spacing:.14em;margin:.1em 0;color:#f3d230;font-weight:900}
 h2{font-size:clamp(20px,5vw,32px);letter-spacing:.1em;margin:.2em 0;color:#f3d230}
@@ -485,7 +487,7 @@ function drawEnemy(e,t){
  if(e.t!=='k'&&e.hp<e.maxhp){const h=e.t==='b'?72:e.t==='v'?70:52;const[bx,by]=P(e.x,e.y,h);g.fillStyle='#000';g.fillRect(bx-15,by,30,4);g.fillStyle=RED;g.fillRect(bx-15,by,30*Math.max(0,e.hp/e.maxhp),4)}}
 
 function drawHud(t){
- g.setTransform(DPR,0,0,DPR,0,0);const top=Math.max(12,parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||12);
+ g.setTransform(DPR,0,0,DPR,0,0);const top=(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0);g.translate(0,top);
  /* HP */
  g.fillStyle='rgba(0,0,0,.55)';g.fillRect(14,14,214,22);g.fillStyle='#3a1210';g.fillRect(17,17,208,16);
  g.fillStyle=YEL;g.fillRect(17,17,208*Math.max(0,pl.hp/pl.maxhp),16);
@@ -494,10 +496,11 @@ function drawHud(t){
  g.fillText(run.room===ROOMS?"KEONS' GATE":`DISTRICT ${run.room} / ${ROOMS-1}`,14,52);
  g.fillStyle=YEL;g.fillText(`✦ ${run.embers}`,14,68);
  /* dash pips & flare (desktop) */
- if(!touch){g.textAlign='left';let x=14;for(let i=0;i<pl.dashMax;i++){g.fillStyle=i<pl.dashCh?YEL:'#3a3d33';g.fillRect(x,H-30,22,8);x+=26}
+ if(!touch){g.setTransform(DPR,0,0,DPR,0,0);g.textAlign='left';let x=14;for(let i=0;i<pl.dashMax;i++){g.fillStyle=i<pl.dashCh?YEL:'#3a3d33';g.fillRect(x,H-30,22,8);x+=26}
   g.fillStyle=pl.flareCd>0?'#3a3d33':YEL;g.fillText(pl.flareCd>0?`FLARE ${pl.flareCd.toFixed(1)}`:'FLARE READY (L)',x+8,H-22)}
  else{$('bD').classList.toggle('cd',pl.dashCh<=0);$('bF').classList.toggle('cd',pl.flareCd>0);
   $('bF').textContent=pl.flareCd>0?Math.ceil(pl.flareCd):'FLARE';$('bD').textContent=pl.dashMax>1?`DASH ${pl.dashCh}`:'DASH'}
+ g.setTransform(DPR,0,0,DPR,0,0);
  /* boss bar */
  if(boss&&!boss.dead){const bw=Math.min(420,W-40),bx=(W-bw)/2,by=H-56-(touch?150:0);
   g.fillStyle='rgba(0,0,0,.6)';g.fillRect(bx-3,by-3,bw+6,16);g.fillStyle='#2a0f12';g.fillRect(bx,by,bw,10);g.fillStyle=RED;g.fillRect(bx,by,bw*Math.max(0,boss.hp/boss.maxhp),10);
