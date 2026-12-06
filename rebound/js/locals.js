@@ -180,6 +180,7 @@ export const PEOPLE = [
   { id: 'pinch', name: 'Pinch', model: pinchModel, at: [-41, 103], face: Math.PI * 0.75, area: 'docks', tapes: ['t7'], gaps: ['boxgap', 'stackdive'],
     hi: ['Pinch', 'Hard hat area. You\'ve got... ears. Ears count. I\'m Pinch, dock supervisor. Supervising nothing since the ships stopped coming.'],
     chat: [
+      [(g) => g.photos && g.photos.count < g.photos.total, 'I took the pictures for the company newsletter, back when there was a company. My tripods are still out: the plaza fountain, the canal bridge, the boxcars in the rail yard. Walk up to one and give it a reason to click.'],
       [() => true, 'Every container in this yard is full of something nobody came back for. I\'ve got the clipboard. I know what\'s in all of them. Mostly socks.'],
       [(g) => g.sessions.s.gully?.done, 'You beat the seagull\'s Gate Run? Gully\'s been in a mood all week. Squawking at the crane.'],
       [(g) => g.goals.done.crane, 'Saw you swinging off the crane hook while it was MOVING. Not in the safety manual. I checked. Twice.'],

@@ -83,11 +83,12 @@ these are from the search excerpts.)
 
 - **COMBO letters** (built: `js/letters.js`, four sets on a 12-second clock rather than one combo). Five
   floating letters along one line teach the way through an area, the way the old games taught each level.
-- **Photo goals.** Pinch already has a camera; "land a trick over this gap while I shoot" gives a reason to
-  learn one spot well.
+- **Photo goals** (built: `js/photos.js`). Pinch's three tripods; land a trick in the frame and the game
+  renders the shot from the tripod's own camera into an album. It gives a reason to learn one spot well.
 - **More level-changing secrets** (the canal has one now; see the table above). Knock the Lux crane hook
   into the canal gate to open a new line; ring the Golden Doorbell to lift a shutter.
-- **Tags.** Kip sprays a mark on the spots he has skated; the city fills up with his tags as you play.
+- **Tags** (built: `js/tags.js`). Ten chalk outlines; a trick in front of one sprays Kip's tag there for good,
+  so the city fills up with his marks as you play.
 - **More people at the hidden spots.** A DIY crew under the overpass who ask for help pouring a new ramp,
   so the spot grows.
 

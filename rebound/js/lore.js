@@ -25,7 +25,7 @@ export const STORIES = [
     lines: ['THE CONCRETE CROWN. Every summer since the Ironworks closed, the best skaters in Scrap City meet on the plaza stage.',
       'The crown is a hubcap that the first champion welded into a circle with a spoon from the Ironworks canteen.',
       'Nobody has ever won it twice in a row. Marquee says that\'s because nobody has ever wanted it badly enough.'] },
-  { id: 'moxie', title: 'Moxie Cola', kind: 'mural', at: [106, 3.2, -89.93], yaw: 0, w: 11, h: 5,
+  { id: 'moxie', title: 'Moxie Cola', kind: 'mural', at: [82, 3.2, -89.93], yaw: 0, w: 11, h: 5,
     lines: ['MOXIE COLA. Bottled across the canal from 1950-something until the bottling line rusted solid.',
       'The fizz was so strong that a dropped bottle bounced. The slogan wrote itself: "It bounces back."',
       'Funny thing to find painted on a wall, the week a bouncing ball falls out of the sky.'] },

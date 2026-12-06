@@ -283,13 +283,13 @@ body.dev-touch .maphint { display: none; }
 .trickList li b { font-weight: 600; color: #6a4a2a; text-align: right; }
 #pTricks small { margin-left: 6px; opacity: .75; }
 #pTricks .newdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); margin-left: 8px; vertical-align: middle; }
-#goalList, #gapList, #sessList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-#goalList li, #gapList li, #sessList li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; font-weight: 700; background: #fff; }
-#goalList li i, #gapList li i, #sessList li i { width: 24px; height: 24px; border-radius: 7px; border: 3px solid var(--ink); display: grid; place-items: center; font-style: normal; font-weight: 900; }
-#goalList li.done, #gapList li.done, #sessList li.done { background: #d8f5d0; }
-#goalList li.done i, #gapList li.done i, #sessList li.done i { background: #6ee06e; }
-#goalList li b, #gapList li b, #sessList li b { font-variant-numeric: tabular-nums; color: #8a5a1a; white-space: nowrap; }
-#goalList li.done span, #gapList li.done span, #sessList li.done span { opacity: .7; }
+#goalList, .goalish { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+#goalList li, .goalish li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; font-weight: 700; background: #fff; }
+#goalList li i, .goalish li i { width: 24px; height: 24px; border-radius: 7px; border: 3px solid var(--ink); display: grid; place-items: center; font-style: normal; font-weight: 900; }
+#goalList li.done, .goalish li.done { background: #d8f5d0; }
+#goalList li.done i, .goalish li.done i { background: #6ee06e; }
+#goalList li b, .goalish li b { font-variant-numeric: tabular-nums; color: #8a5a1a; white-space: nowrap; }
+#goalList li.done span, .goalish li.done span { opacity: .7; }
 /* manual: vertical balance meter beside Kip (stick up/down) */
 #balance.vert { width: 18px; height: 150px; bottom: 26%; left: calc(50% + 90px); }
 #balance.vert .bar { height: 100%; background: linear-gradient(0deg, var(--red), var(--yellow) 30%, #6ee06e 45%, #6ee06e 55%, var(--yellow) 70%, var(--red)); }
@@ -361,7 +361,7 @@ body.dev-touch #buildPanel .keys { display: none; }
   #sub-map .mapwrap { grid-column: 1; grid-row: 1 / 3; width: auto; height: calc(100vh - 48px); }
   #sub-map .maplegend { grid-column: 2; grid-row: 2; align-content: start; font-size: 12px; }
   #sub-map .maphint { left: auto; right: 54px; top: 10px; }
-  #goalList li, #gapList li, #sessList li { padding: 5px 10px; font-size: 13px; }
+  #goalList li, .goalish li { padding: 5px 10px; font-size: 13px; }
   .trickList li { padding: 4px 8px; font-size: 12px; grid-template-columns: 24px auto 1fr; gap: 6px; }
   #dialog { zoom: 1; bottom: max(8px, env(safe-area-inset-bottom)); width: min(620px, 88vw); padding: 10px 14px 8px; border-width: 3px; }
   #dialog .text { font-size: 15px; min-height: 2.2em; }
@@ -624,6 +624,17 @@ body.act-on #ctrls, body.act-on #school, body.act-on .school, body.act-on #toast
 }
 body.portrait.cine-sub #dialog .text, body.portrait.cine-sub #dialog[data-who=narrator] .text { font-size: 15px; }
 
+/* photo shoots: the polaroid that pops up after a shot, the album thumbnails and the flash */
+#polaroid { position: absolute; right: 24px; top: 30%; width: 236px; padding: 10px 10px 30px; background: #fbf7ec; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.45); transform: translateX(140%) rotate(-5deg); transition: transform .45s cubic-bezier(.2,1.4,.4,1); z-index: 6; pointer-events: none; }
+#polaroid.on { transform: translateX(0) rotate(-5deg); }
+#polaroid img { display: block; width: 100%; aspect-ratio: 16/9; background: #222; }
+#polaroid span { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font: 700 13px var(--head, sans-serif); color: #3a2a1a; }
+body.tv #polaroid { width: 320px; }
+body.portrait #polaroid { width: 170px; right: 10px; top: 22%; }
+.goalish li img.snap { display: block; width: 100%; max-width: 220px; margin-top: 6px; border: 6px solid #fbf7ec; border-bottom-width: 16px; border-radius: 3px; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+#photoList li.done span { opacity: 1; }
+body.cam-flash::after { content: ''; position: fixed; inset: 0; background: #fff; opacity: .85; z-index: 40; pointer-events: none; }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -701,6 +712,7 @@ body.portrait.cine-sub #dialog .text, body.portrait.cine-sub #dialog[data-who=na
   <div id="ctrls" aria-label="Controls"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
+  <div id="polaroid" aria-live="polite"><img alt="Photo"><span></span></div>
   <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small><em id="chalHow"></em></div>
   <div id="buildPanel">
     <h3>BUILD MODE</h3>
@@ -849,6 +861,12 @@ body.portrait.cine-sub #dialog .text, body.portrait.cine-sub #dialog[data-who=na
   <h3 class="gapHead">C-O-M-B-O letters <small id="letterCount"></small></h3>
   <p class="note">Five floating letters strung along a line. Touch the first and you have 12 seconds to get the rest.</p>
   <ul id="letterList" class="goalish"></ul>
+  <h3 class="gapHead">Photo shoots <small id="photoCount"></small></h3>
+  <p class="note">Pinch's old tripods. Walk up to one and press grab, then get a trick in the air inside the pink frame before the film runs out. The picture lands here.</p>
+  <ul id="photoList" class="goalish"></ul>
+  <h3 class="gapHead">Tags <small id="tagCount"></small></h3>
+  <p class="note">Chalk outlines on walls round the city. Do a trick in front of one and Kip sprays his tag there.</p>
+  <ul id="tagList" class="goalish"></ul>
 </div>
 
 <div class="sub" id="sub-tricks">
@@ -12440,6 +12458,7 @@ const PEOPLE = [
   { id: 'pinch', name: 'Pinch', model: pinchModel, at: [-41, 103], face: Math.PI * 0.75, area: 'docks', tapes: ['t7'], gaps: ['boxgap', 'stackdive'],
     hi: ['Pinch', 'Hard hat area. You\'ve got... ears. Ears count. I\'m Pinch, dock supervisor. Supervising nothing since the ships stopped coming.'],
     chat: [
+      [(g) => g.photos && g.photos.count < g.photos.total, 'I took the pictures for the company newsletter, back when there was a company. My tripods are still out: the plaza fountain, the canal bridge, the boxcars in the rail yard. Walk up to one and give it a reason to click.'],
       [() => true, 'Every container in this yard is full of something nobody came back for. I\'ve got the clipboard. I know what\'s in all of them. Mostly socks.'],
       [(g) => g.sessions.s.gully?.done, 'You beat the seagull\'s Gate Run? Gully\'s been in a mood all week. Squawking at the crane.'],
       [(g) => g.goals.done.crane, 'Saw you swinging off the crane hook while it was MOVING. Not in the safety manual. I checked. Twice.'],
@@ -13384,6 +13403,334 @@ const _up = new THREE.Vector3(0, 1, 0);
 return { ROUTES, SPOTS, Townsfolk };
 })();
 
+// ---- js/photos.js
+const __m_photos = (function () {
+"use strict";
+// PHOTO SHOOTS: after the photo goals in Tony Hawk's Underground, where a photographer sets up and you have
+// to land something worth printing in front of the lens. Pinch took the pictures for the dock company's
+// newsletter, and three of the old tripods are still standing round the city. Walk up to one and press {grab}:
+// a 40-second clock starts and a pink frame shows where the lens is pointing. Be in the air inside the frame
+// with a trick going and the shutter fires. The game really renders the picture from the tripod's own camera,
+// keeps a small copy, and pins it in the album (Pause → City Goals). The first shot at each tripod pays bolts;
+// you can go back and take a better one any time.
+//   · Over the Fountain (plaza): big air over the fountain, tripod on the south side.
+//   · Bridge Drop (canal): down off the bridge deck into the dry canal, tripod on the canal floor.
+//   · Boxcar Hop (rail yard): across the boxcar roofs, tripod up on the first boxcar's roof.
+const THREE = __three;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const TIME = 40;
+const W = 320, H = 180;
+const SHOOTS = [
+  { id: 'fountain', name: 'Over the Fountain', area: 'the plaza fountain', tripod: [-7.5, 17], zone: { x0: -3, x1: 3, y0: 2.2, y1: 30, z0: 1, z1: 7 }, how: 'Get big air over the fountain with a trick going' },
+  { id: 'bridge', name: 'Bridge Drop', area: 'the canal bridge', tripod: [12, -70], zone: { x0: -8, x1: 8, y0: -3.2, y1: 1.5, z0: -77, z1: -63 }, how: 'Drop off the bridge into the canal with a trick going' },
+  { id: 'boxcar', name: 'Boxcar Hop', area: 'the rail yard boxcars', tripod: [70.5, 118.5], zone: { x0: 76, x1: 79, y0: 4, y1: 30, z0: 117, z1: 120 }, how: 'Air off the boxcar roofs with a trick going' },
+];
+const PAY = 40;
+
+function tripodModel() {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2a2a33, roughness: 0.5, metalness: 0.6 });
+  const body = new THREE.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.6 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xc8c8d0, roughness: 0.25, metalness: 0.9 });
+  const leg = new THREE.CylinderGeometry(0.025, 0.03, 1.5, 5);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2, m = new THREE.Mesh(leg, metal);
+    m.position.set(Math.sin(a) * 0.28, 0.72, Math.cos(a) * 0.28); m.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); g.add(m);
+  }
+  const head = new THREE.Group(); head.position.y = 1.5; g.add(head);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.2), body); head.add(box);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.2, 10).rotateX(Math.PI / 2), chrome); lens.position.z = 0.18; head.add(lens);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.065, 10), new THREE.MeshBasicMaterial({ color: 0x223355 })); glass.position.z = 0.281; head.add(glass);
+  const flash = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.06), new THREE.MeshBasicMaterial({ color: 0xfff6d0 })); flash.position.set(0.08, 0.17, 0.02); head.add(flash);
+  // a little sign on a stalk, so the tripod reads from a distance
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), new THREE.MeshBasicMaterial({ color: 0xff4fa3, side: THREE.DoubleSide }));
+  tag.position.set(0, 1.95, 0); g.add(tag);
+  g.userData = { head, flash, tag };
+  return g;
+}
+
+class Photos {
+  constructor(game) {
+    this.g = game; this.list = SHOOTS;
+    this.s = { done: {}, pics: {} };
+    this.cur = null; this.time = 0; this.pending = null; this.flashT = 0; this.near = null;
+    this.cam = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 400);
+    this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H;
+    this.tripods = SHOOTS.map((q) => {
+      const [x, z] = q.tripod, z0 = q.zone, cx = (z0.x0 + z0.x1) / 2, cz = (z0.z0 + z0.z1) / 2;
+      const y = this.groundAt(x, z, Math.max(2, z0.y0 + 1));
+      const m = tripodModel(); m.position.set(x, y, z);
+      m.rotation.y = Math.atan2(cx - x, cz - z); // the lens faces the frame
+      game.scene.add(m);
+      // the frame: a pink outline of where the shot has to happen, shown while the clock runs
+      const top = Math.min(z0.y1, z0.y0 + 4.5);
+      const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(z0.x1 - z0.x0, top - z0.y0, z0.z1 - z0.z0));
+      const frame = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0.85 }));
+      frame.position.set(cx, (z0.y0 + top) / 2, cz); frame.visible = false; game.scene.add(frame);
+      return { m, frame, lens: V3(x, y + 1.55, z), aim: V3(cx, (z0.y0 + top) / 2, cz) };
+    });
+  }
+  groundAt(x, z, yMax) {
+    const w = this.g.world, out = { normal: V3(0, 1, 0) };
+    try { const r = w.ground(x, z, yMax, out); return Number.isFinite(r?.y) ? r.y : (Number.isFinite(r) ? r : 0); } catch (_) { return 0; }
+  }
+  get count() { return SHOOTS.filter((q) => this.s.done[q.id]).length; }
+  get found() { return this.count; }
+  get total() { return SHOOTS.length; }
+  serialize() { return { done: { ...this.s.done }, pics: { ...this.s.pics } }; }
+  load(s) { this.s = { done: { ...(s?.done || {}) }, pics: { ...(s?.pics || {}) } }; this.stop(false); }
+
+  start(i) {
+    const g = this.g, q = SHOOTS[i];
+    if (document.body.classList.contains('chal-on')) { g.hud.toast('Finish what you\'re doing first: the clock is already running.'); return; }
+    this.cur = i; this.time = TIME;
+    this.tripods[i].frame.visible = true;
+    g.audio?.collect?.(4); g.input?.rumble?.(0.1, 0.2, 60);
+    g.hud.toast(`Photo shoot: ${q.name}. ${q.how}, inside the pink frame.`, 'good');
+  }
+  stop(say) {
+    if (this.cur !== null) {
+      this.tripods[this.cur].frame.visible = false;
+      if (say) this.g.hud.toast(`Out of film: no shot at ${SHOOTS[this.cur].name}. The tripod's still there.`);
+    }
+    if (this.showing) { this.g.hud.challengeText(false); this.showing = false; }
+    this.cur = null;
+  }
+  inFrame(i, p) {
+    const z = SHOOTS[i].zone;
+    return p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1 && p.y > z.y0 && p.y < z.y1;
+  }
+  // a trick in the air: Kip off the ground, with the combo running and something in it
+  posing() {
+    const P = this.g.player, c = this.g.combo;
+    return (P.state === 'air' || P.state === 'thrown') && c.active && c.list.length > 0;
+  }
+
+  update(dt) {
+    const g = this.g, P = g.player;
+    const t = g.entities?.time ?? performance.now() / 1000;
+    this.tripods.forEach((tp, i) => {
+      tp.m.userData.tag.rotation.y = Math.sin(t * 1.3 + i) * 0.4;
+      tp.frame.material.opacity = 0.55 + Math.sin(t * 6) * 0.3;
+    });
+    if (this.flashT > 0) { this.flashT -= dt; this.tripods.forEach((tp) => tp.m.userData.flash.material.color.setScalar(this.flashT > 0 ? 6 : 1)); }
+    if (g.cine?.on || g.dlg || g.state !== 'play') return;
+    if (this.cur === null) {
+      // walk up to a tripod to start a shoot
+      this.near = null;
+      if (P.state === 'bail') return;
+      this.tripods.forEach((tp, i) => {
+        const d = Math.hypot(P.pos.x - tp.m.position.x, P.pos.z - tp.m.position.z);
+        if (d < 2.6 && Math.abs(P.pos.y - tp.m.position.y) < 1.6) this.near = i;
+      });
+      if (this.near !== null) {
+        const i = this.near, q = SHOOTS[i];
+        g.prompt(true, `Photo shoot: ${q.name}${this.s.done[q.id] ? ' (retake)' : ''}`, () => this.start(i));
+      }
+      return;
+    }
+    const i = this.cur;
+    if (P.state === 'bail') { this.stop(true); return; }
+    this.time -= dt;
+    g.hud.challengeText(true, Math.max(0, this.time), 'Trick in the frame', false, `PHOTO SHOOT · ${SHOOTS[i].name.toUpperCase()}`, SHOOTS[i].how);
+    this.showing = true;
+    if (this.inFrame(i, P.pos) && this.posing()) { this.pending = { i, trick: g.combo.list[g.combo.list.length - 1] }; this.stop(false); }
+    else if (this.time <= 0) this.stop(true);
+  }
+
+  // called from Game.draw(), straight after the frame is rendered: render again from the tripod, keep the
+  // picture, then render the player's view again so the screen never shows the tripod's angle
+  capture() {
+    const p = this.pending; if (!p) return null;
+    this.pending = null;
+    const g = this.g, q = SHOOTS[p.i], tp = this.tripods[p.i];
+    const r = g.renderer, el = r.domElement;
+    const cam = this.cam;
+    cam.aspect = el.width / Math.max(1, el.height); cam.updateProjectionMatrix();
+    cam.position.copy(tp.lens);
+    cam.lookAt(g.player.pos.clone().add(V3(0, 0.5, 0)).lerp(tp.aim, 0.25));
+    tp.m.visible = false; tp.frame.visible = false;
+    let url = null;
+    try {
+      g.post.render(g.scene, cam);
+      // crop the middle 16:9 of the canvas into the picture
+      const sw = Math.min(el.width, el.height * 16 / 9), sh = sw * 9 / 16;
+      const c2 = this.canvas.getContext('2d');
+      c2.drawImage(el, (el.width - sw) / 2, (el.height - sh) / 2, sw, sh, 0, 0, W, H);
+      // a print: slightly warm, with the date stamp Pinch never turned off
+      c2.fillStyle = 'rgba(255,170,80,0.08)'; c2.fillRect(0, 0, W, H);
+      c2.font = 'bold 11px monospace'; c2.fillStyle = '#ffb347'; c2.textAlign = 'right';
+      c2.fillText(`SCRAP CITY ' ${q.name.toUpperCase()}`, W - 8, H - 8);
+      url = this.canvas.toDataURL('image/jpeg', 0.72);
+    } catch (_) { url = null; }
+    tp.m.visible = true;
+    g.post.render(g.scene, g.camera);
+    this.took(p.i, url, p.trick);
+    return url;
+  }
+  took(i, url, trick) {
+    const g = this.g, q = SHOOTS[i], first = !this.s.done[q.id];
+    this.s.done[q.id] = 1;
+    if (url) this.s.pics[q.id] = url;
+    this.flashT = 0.15;
+    g.audio?.bigCollect?.(); g.input?.rumble?.(0.3, 0.5, 120);
+    document.body.classList.add('cam-flash'); setTimeout(() => document.body.classList.remove('cam-flash'), 180);
+    g.combo?.add?.('Photo', 300, 0.5);
+    if (first) { g.addBolts?.(PAY, g.player.pos.clone()); g.celebrate?.(); }
+    g.hud.toast(`Click! ${q.name}${trick ? `: ${trick}` : ''}${first ? ` (+${PAY} bolts)` : ''} · ${this.count}/${this.total} shoots`, 'good');
+    if (first && this.count === this.total) g.hud.toast('Pinch: Three for three. That\'s the newsletter sorted. Nobody reads it. They should.', 'good');
+    this.polaroid(url, q.name, trick);
+    g.save?.();
+  }
+  polaroid(url, name, trick) {
+    const el = document.getElementById('polaroid'); if (!el || !url) return;
+    el.querySelector('img').src = url;
+    el.querySelector('span').textContent = trick ? `${name} · ${trick}` : name;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(this._pt); this._pt = setTimeout(() => el.classList.remove('on'), 4200);
+  }
+  render() {
+    const el = document.querySelector('#photoList'); if (!el) return;
+    el.innerHTML = SHOOTS.map((q) => {
+      const pic = this.s.pics[q.id];
+      return `<li class="${this.s.done[q.id] ? 'done' : ''}"><i>${this.s.done[q.id] ? '✔' : ''}</i><span>${q.name} <small>(${q.area})</small>${pic ? `<img class="snap" alt="${q.name}" src="${pic}">` : ''}</span><b>${PAY}</b></li>`;
+    }).join('');
+    const c = document.querySelector('#photoCount'); if (c) c.textContent = `${this.count}/${this.total}`;
+  }
+  objective() { return null; }
+}
+return { SHOOTS, Photos };
+})();
+
+// ---- js/tags.js
+const __m_tags = (function () {
+"use strict";
+// TAGS: after Tony Hawk's Underground 2, where you could leave your mark on the city as you skated it. Ten
+// walls round Scrap City have a faint chalk outline on them: somebody measured up a spot and never came back.
+// Roll past one with a combo going (a trick in it, within a few metres) and Kip sprays his tag there, in one
+// pass, without stopping. The tag stays for good, so the city slowly fills up with his marks. Each one is
+// worth a few bolts and a bump to the combo, and all ten together make a City Goal-sized bonus.
+const THREE = __three;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const REACH = 3.6;
+const PAY = 15;
+// p: a point on the wall's face, n: the direction the face looks (x, z)
+const TAGS = [
+  { id: 'lockup', name: 'The Lockup', area: 'the lockup, south of the plaza', p: [-21, 2.2, 26], n: [0, 1] },
+  { id: 'abutment', name: 'Bridge Abutment', area: 'under the canal bridge', p: [4, -2, -64], n: [1, 0] },
+  { id: 'reservoir', name: 'Reservoir Wall', area: 'inside the Old Reservoir', p: [118, 1.5, -88], n: [0, 1] },
+  { id: 'screen', name: 'Screen Footing', area: 'the Starlite Drive-In', p: [-80, 1.6, 123.4], n: [0, -1] },
+  { id: 'boxcar', name: 'Boxcar', area: 'the rail yard', p: [73.8, 2.6, 116.9], n: [0, -1] },
+  { id: 'galleria', name: 'Galleria Front', area: 'the Galleria doors', p: [-58, 2, -12], n: [1, 0] },
+  { id: 'terrace', name: 'Terrace Wall', area: 'the canal terraces', p: [14, 1.5, -26], n: [0, 1] },
+  { id: 'junkyard', name: 'Junkyard Fence', area: 'the junkyard fence, by the gate', p: [-6, 1.6, 42], n: [0, -1] },
+  { id: 'canalend', name: 'Canal End', area: 'the east end of the dry canal', p: [90, -2, -64], n: [-1, 0] },
+  { id: 'diner', name: 'Diner Side', area: 'the diner', p: [52, 1.8, 56], n: [-1, 0] },
+];
+const INKS = [['#ff4fa3', '#ffd23f'], ['#35d6e8', '#ff4fa3'], ['#ffd23f', '#35d6e8'], ['#8be08b', '#ff4fa3'], ['#ff8a3d', '#35d6e8']];
+
+function outlineTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(240,240,230,0.75)'; g.lineWidth = 5; g.setLineDash([14, 10]);
+  g.beginPath(); g.roundRect?.(12, 12, 232, 136, 26); if (!g.roundRect) g.rect(12, 12, 232, 136); g.stroke();
+  g.setLineDash([]); g.fillStyle = 'rgba(240,240,230,0.55)'; g.font = '900 64px Bungee, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('?', 128, 84);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// Kip's tag: fat letters, an outline, a drip or two and Moxie's ball as the dot
+function tagTex(k) {
+  const [fill, edge] = INKS[k % INKS.length];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const g = c.getContext('2d');
+  g.translate(128, 82); g.rotate(-0.08 + (k % 3) * 0.05);
+  g.font = '900 92px Bungee, Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 22; g.strokeStyle = '#1a1030'; g.strokeText('KIP', -8, 0);
+  g.lineWidth = 9; g.strokeStyle = edge; g.strokeText('KIP', -8, 0);
+  g.fillStyle = fill; g.fillText('KIP', -8, 0);
+  // drips
+  g.fillStyle = fill;
+  for (let i = 0; i < 3; i++) { const x = -70 + i * 55 + (k * 13) % 20, h = 14 + ((k + i) * 17) % 26; g.fillRect(x, 30, 5, h); g.beginPath(); g.arc(x + 2.5, 30 + h, 4, 0, Math.PI * 2); g.fill(); }
+  // the dot: Moxie
+  g.beginPath(); g.arc(98, -30, 15, 0, Math.PI * 2); g.fillStyle = '#35d6e8'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#1a1030'; g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+class Tags {
+  constructor(game) {
+    this.g = game; this.list = TAGS; this.s = { done: {} };
+    const geo = new THREE.PlaneGeometry(2.6, 1.625);
+    const chalk = new THREE.MeshBasicMaterial({ map: outlineTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.chalk = chalk;
+    this.spots = TAGS.map((q, k) => {
+      const [x, y, z] = q.p, [nx, nz] = q.n;
+      const m = new THREE.Mesh(geo, chalk);
+      m.position.set(x + nx * 0.04, y, z + nz * 0.04); m.rotation.y = Math.atan2(nx, nz);
+      m.renderOrder = 2; game.scene.add(m);
+      const mat = new THREE.MeshBasicMaterial({ map: tagTex(k), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, color: new THREE.Color(1.15, 1.15, 1.15) });
+      return { m, mat, at: V3(x + nx * 0.6, y, z + nz * 0.6), sprayT: 0 };
+    });
+  }
+  get count() { return TAGS.filter((q) => this.s.done[q.id]).length; }
+  get found() { return this.count; }
+  get total() { return TAGS.length; }
+  serialize() { return { done: { ...this.s.done } }; }
+  load(s) {
+    this.s = { done: { ...(s?.done || {}) } };
+    this.spots.forEach((sp, k) => { const on = !!this.s.done[TAGS[k].id]; sp.m.material = on ? sp.mat : this.chalk; sp.mat.opacity = 1; sp.sprayT = 0; });
+  }
+  // a trick on the go near the wall: the combo has to be live with something in it
+  ready() { const c = this.g.combo; return c.active && c.list.length > 0; }
+
+  update(dt) {
+    const g = this.g, P = g.player;
+    // the spray fades in over half a second
+    this.spots.forEach((sp) => { if (sp.sprayT > 0) { sp.sprayT = Math.max(0, sp.sprayT - dt); sp.mat.opacity = 1 - sp.sprayT / 0.5; } });
+    if (g.cine?.on || g.dlg || g.state !== 'play' || P.state === 'bail' || !this.ready()) return;
+    this.spots.forEach((sp, k) => {
+      const q = TAGS[k]; if (this.s.done[q.id]) return;
+      const d = Math.hypot(P.pos.x - sp.at.x, P.pos.z - sp.at.z);
+      // in front of the face, not behind the wall
+      const front = (P.pos.x - q.p[0]) * q.n[0] + (P.pos.z - q.p[2]) * q.n[1];
+      if (d < REACH && front > -0.2 && Math.abs(P.pos.y + 0.6 - q.p[1]) < 3) this.spray(k);
+    });
+  }
+  spray(k) {
+    const g = this.g, q = TAGS[k], sp = this.spots[k];
+    this.s.done[q.id] = 1;
+    sp.m.material = sp.mat; sp.mat.opacity = 0; sp.sprayT = 0.5;
+    g.fx?.burst?.(sp.m.position.clone(), [0xff4fa3, 0x35d6e8, 0xffd23f][k % 3], 18, 4);
+    g.audio?.collect?.(8 + k); g.input?.rumble?.(0.15, 0.25, 80);
+    g.combo?.add?.('Tag', 200, 0.4);
+    g.addBolts?.(PAY, sp.m.position.clone());
+    g.hud.toast(`Tagged: ${q.name} (+${PAY} bolts) · ${this.count}/${this.total}`, 'good');
+    if (this.count === this.total) {
+      g.addBolts?.(100, g.player.pos.clone()); g.celebrate?.();
+      g.hud.toast('Every outline filled. Scrap City has KIP written all over it. +100 bolts', 'good');
+    }
+    g.save?.();
+  }
+  render() {
+    const el = document.querySelector('#tagList'); if (!el) return;
+    el.innerHTML = TAGS.map((q) => `<li class="${this.s.done[q.id] ? 'done' : ''}"><i>${this.s.done[q.id] ? '✔' : ''}</i><span>${q.name} <small>(${q.area})</small></span><b>${PAY}</b></li>`).join('');
+    const c = document.querySelector('#tagCount'); if (c) c.textContent = `${this.count}/${this.total}`;
+  }
+  // QA: cast from the tag's point along its normal, both ways, and report the nearest surfaces
+  probe(k) {
+    const q = TAGS[k], o = V3(q.p[0] + q.n[0] * 3, q.p[1], q.p[2] + q.n[1] * 3), dir = V3(-q.n[0], 0, -q.n[1]);
+    const rc = new THREE.Raycaster(o, dir, 0, 6);
+    const skip = new Set(this.spots.map((s) => s.m));
+    const meshes = []; this.g.scene.traverseVisible((o) => { if (o.isMesh && !o.isInstancedMesh && !skip.has(o)) meshes.push(o); });
+    const hit = rc.intersectObjects(meshes, false)[0];
+    return hit ? { d: +(hit.distance - 3).toFixed(2), name: hit.object.name || hit.object.type } : null;
+  }
+}
+return { TAGS, Tags };
+})();
+
 // ---- js/cine.js
 const __m_cine = (function () {
 "use strict";
@@ -14068,7 +14415,7 @@ const STORIES = [
     lines: ['THE CONCRETE CROWN. Every summer since the Ironworks closed, the best skaters in Scrap City meet on the plaza stage.',
       'The crown is a hubcap that the first champion welded into a circle with a spoon from the Ironworks canteen.',
       'Nobody has ever won it twice in a row. Marquee says that\'s because nobody has ever wanted it badly enough.'] },
-  { id: 'moxie', title: 'Moxie Cola', kind: 'mural', at: [106, 3.2, -89.93], yaw: 0, w: 11, h: 5,
+  { id: 'moxie', title: 'Moxie Cola', kind: 'mural', at: [82, 3.2, -89.93], yaw: 0, w: 11, h: 5,
     lines: ['MOXIE COLA. Bottled across the canal from 1950-something until the bottling line rusted solid.',
       'The fizz was so strong that a dropped bottle bounced. The slogan wrote itself: "It bounces back."',
       'Funny thing to find painted on a wall, the week a bouncing ball falls out of the sky.'] },
@@ -15044,6 +15391,8 @@ const { Opening } = __m_opening;
 const { FirstDay } = __m_firstday;
 const { Townsfolk } = __m_townsfolk;
 const { Reservoir } = __m_reservoir;
+const { Photos } = __m_photos;
+const { Tags } = __m_tags;
 const { Cine } = __m_cine;
 const { Voice } = __m_voice;
 const { Gilt } = __m_gilt;
@@ -15119,6 +15468,8 @@ class Game {
     this.ambient = new Ambient(this);
     this.townsfolk = new Townsfolk(this);
     this.reservoir = new Reservoir(this);
+    this.photos = new Photos(this);
+    this.tags = new Tags(this);
     this.lore = new Lore(this);
     this.spots = new Spots(this);
     this.letters = new Letters(this);
@@ -15165,7 +15516,7 @@ class Game {
     this.post = new Post(this.renderer, this.settings.quality);
   }
   // one frame to the screen, through the post pass (bloom, grade) where it's on
-  draw() { this.post.render(this.scene, this.camera); }
+  draw() { this.post.render(this.scene, this.camera); if (this.photos?.pending) this.photos.capture(); }
   sizeRenderer() {
     const pr = this.pixelRatio();
     this.renderer.setPixelRatio(pr); this.renderer.setSize(innerWidth, innerHeight);
@@ -15375,7 +15726,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), deliveries: this.deliveries.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), deliveries: this.deliveries.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -15387,7 +15738,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -15538,7 +15889,7 @@ class Game {
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
-    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); this.spots.render(); this.letters.render(); }
+    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); this.spots.render(); this.letters.render(); this.photos.render(); this.tags.render(); }
     if (name === 'tricks') this.tricks.render();
     if (name === 'runs') this.runs.render();
     if (name === 'deliver') this.deliveries.render();
@@ -15570,7 +15921,7 @@ class Game {
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -15664,6 +16015,8 @@ class Game {
     this.ambient.update(dt);
     this.townsfolk.update(dt);
     this.reservoir.update(dt);
+    this.photos.update(dt);
+    this.tags.update(dt);
     this.lore.update(dt);
     this.spots.update(dt);
     this.letters.update(dt);

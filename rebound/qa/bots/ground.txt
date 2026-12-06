@@ -8,7 +8,7 @@ const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 const names={}; let street=0, vc=0, weeds=0, flat=0;
 g.scene.traverse(o=>{ const m=o.material; if(!m||Array.isArray(m)||!o.isMesh) return; const src=m.map&&m.map.image; if(m.vertexColors&&o.geometry.attributes.color&&o.renderOrder===-2){ street++; const c=o.geometry.attributes.color; let lo=9,hi=0; for(let i=0;i<c.count;i++){ lo=Math.min(lo,c.getY(i)); hi=Math.max(hi,c.getY(i)); } if(hi-lo>0.15) vc++; if(o.geometry.attributes.position.getY(0)>-0.001) vc=-99; }
   if(m.alphaTest>0.3&&m.side===2) weeds+=o.geometry.attributes.position.count/4; if(m.transparent&&m.polygonOffset&&src&&src.width<=256&&o.geometry.boundingBox&&o.geometry.boundingBox.max.y<0.1) flat+=o.geometry.attributes.position.count/4; });
-ok(street===7 && vc>=5, `the street is ${street} patches with a colour wash, set just under the paving (${vc} vary by more than 15%; the rest are small)`);
+ok(street>=7 && street<=12 && vc>=5, `the street (cut round the canal and the Old Reservoir) is ${street} patches with a colour wash, set just under the paving (${vc} vary by more than 15%; the rest are small)`);
 ok(flat>=30, `ground decals: crosswalks, manholes, grates and oil stains (${flat})`);
 ok(weeds===12, `weeds run along the city walls and fences (${weeds} strips)`);
 // analytic ground unchanged

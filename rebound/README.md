@@ -25,10 +25,10 @@ export lists, `export let`, dynamic `import()`, cycles). Three.js r170 is vendor
 `vendor/THREE_LICENSE`). All art, textures, animation and audio are generated procedurally at runtime, so
 there are no asset files.
 
-## Status (Dec 5 2026)
+## Status (Dec 6 2026)
 
 - **Playable slice.** The whole story runs from the opening to Cal's Canal Session, plus five rival sessions,
-  39 gaps, ten hidden spots, the Old Reservoir, three new areas, four C-O-M-B-O letter sets, The Big Half vert ramp, the Deep End pool, Skate School, the Playground and replay/photo mode.
+  39 gaps, ten hidden spots, three photo shoots, ten tag walls, the Old Reservoir, three new areas, four C-O-M-B-O letter sets, The Big Half vert ramp, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
 - **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
@@ -39,6 +39,16 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: photo shoots and tags** (`js/photos.js`, `js/tags.js`), two more ideas from the Underground games.
+  *Photo shoots:* Pinch used to take the pictures for the dock company's newsletter, and three of his
+  tripods are still out (the plaza fountain, the canal bridge, the rail yard boxcars). Walk up to one and press
+  Y (grab): a 40-second clock starts and a pink frame shows where the lens is pointing. Get into the frame in
+  the air with a trick going and the shutter fires. The game renders the picture from the tripod's own camera,
+  so it is a real shot of your trick. It pops up as a polaroid and goes in the album under Pause → City Goals.
+  The first shot at each tripod pays 40 bolts; retakes replace the picture. *Tags:* ten walls round the city
+  carry a chalk outline. Do a trick in front of one and Kip sprays his tag there for good (15 bolts each,
+  100 more for all ten), so the city fills up with his marks as you play. Both count in Records, and Pinch
+  mentions the tripods. Bot-played only; nobody has played it by hand yet.
 - **New: the Old Reservoir, the canal's big secret** (`js/reservoir.js`). The Underground games gave each
   level "one major element that will open up a big new area"; this is the canal's. The big outflow pipe at the
   canal's east end has a rusted grate on it. A Heavy pound on the canal floor in front of it knocks the grate
@@ -859,6 +869,8 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `firstday.js` | The First Day: Nana calls Kip over after the Opening Line, a voiced camera tour of the city, then grind the fountain rim, read Clanky's plaque and follow a bolt trail to Moe |
 | `plaza.js` | The plaza's furniture: market stalls, planters, a granite ledge, a manual pad, picnic tables, benches, a food cart and a phone booth; each piece only goes down on clear ground and is noted for streets.txt |
 | `townsfolk.js` | Townsfolk: 35 instanced people walking routes and standing at spots; they watch Kip, hop aside and cheer big combos; distance-culled |
+| `photos.js` | Photo shoots: Pinch's three tripods, the 40-second shoot with its pink frame, the shot rendered from the tripod's camera into a small JPEG (polaroid, album, saved) |
+| `tags.js` | Tags: ten chalk outlines on walls; a trick in front of one sprays Kip's tag there (canvas decal, bolts, combo), saved |
 | `reservoir.js` | The Old Reservoir: the grate on the canal's outflow pipe (a Heavy pound knocks it in), the pipe under the street, the walled basin (banks, spine, valve tower, water main, spillway) and the gate onto the quay; its own merged meshes |
 | `lore.js` | City Stories: the fifteen readable plaques, posters, murals, papers and the shrine (drawn on canvases), the gold sparks over unread ones, the Read prompt, narration, bolts, toast, save |
 | `ambient.js` | Ambient life: pigeon flocks (peck, hop, scatter from Kip, return), steam from vents, wind-blown newspaper that Kip kicks up, stuttering neon; all instanced, none of it touches play |
@@ -1035,6 +1047,8 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/letters.txt` | C-O-M-B-O letters: 4 sets and 20 letters out; each set spelled by riding its line (canal fence grind, platform edge grind, over the drive-in rows, up the roof plank) and paid; City Goals shows 4/4; a half-done set times out and its letters come back; a finished set survives a save and reload |
 | `bots/firstday.txt` | The First Day with the pad: Nana calls after the line and Skate School waits; the grab button starts her tour (every line voiced, under 130 words, the camera visits four districts); the fountain rim grind, Clanky's plaque and the bolt trail each move it on; Moe shouts at the end; it saves mid-day, pays bolts, and old saves skip it |
 | `bots/townsfolk.txt` | Townsfolk and the plaza furniture: 35 people, no route or spot through anything solid; walkers walk; heads turn; riding at someone makes them hop aside and drift back; a big combo makes people nearby cheer (nobody when nobody's near); stall counter, planter, granite ledge, manual pad, picnic table and bench grind; the phone booth's roof holds; 5 instanced meshes, culled with distance |
+| `bots/photos.txt` | Photo shoots with the pad: the tripods stand on the ground; walking up shows the prompt and Y starts the shoot; a kickflip in the frame over the fountain, off the canal bridge and over the boxcars fires the shutter and a real JPEG comes out (polaroid, bolts once); a retake pays nothing; the film runs out; no trick, no click; album, Records, saves |
+| `bots/tags.txt` | Tags with the pad: a ray proves each outline sits on a wall; no combo, no tag; a kickflip in front of each of the ten sprays it (bolts, all-ten bonus); the far side of a wall doesn't count; City Goals, Records, saves |
 | `bots/reservoir.txt` | The Old Reservoir with the pad: the grate stops a board; a Heavy pound knocks it in; a board rides the pipe into the basin (hidden spot; the gate opens from inside); the banks roll; spine, water main and ledge grind; the ladder climbs the valve tower and the drop off it is the Valve Drop; the Spillway Spine; up the spillway and out onto the quay, then back into the canal; the south wall keeps the street out; it saves |
 | `bots/music.txt` | Recorded music: the songs in `music/` are found; the title menu, the intro and the Opening Line play "It Bounces Back" on a loop; free roam plays "Scrap City" by day and "Neon Nights" at night, with crossfades; a track with no recording falls back to the synth while the song fades out; songs follow the Music volume, duck under a voice line, come back after it, and go silent at volume 0. | 12 checks pass. Headless Chromium can't play the audio aloud, so this checks which file is playing and at what volume, not how it sounds. |
 | `bots/sky.txt` | Sky: a fresh city is at dusk and Night can't be picked (the Style panel shows it locked: "Beat Grimlamp"); drained lamps stay under half strength and dip lower in brownouts; beating Grimlamp starts a fade to night that takes a few seconds; the lamps come back on at full; sky, fog and skyline are night; night draws with no WebGL error; Night is then unlocked and picked in the Style panel; Dusk fades back with the lamps still at full; both choices save, and loading brings night back. | 17 checks pass (the fade took 6.3 s). Checked by eye in nine spots: the first night was too blue and dark on the ground and on Kip, so it got a warmer, brighter fill and stronger lamp pools; the night skyline had too many lit windows and read as noise, so fewer are lit. |

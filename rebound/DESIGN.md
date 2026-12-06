@@ -170,6 +170,8 @@ The objective tracker always points at something, and the pause menu lists the r
 | Gaps / tapes / loose bolts | 23 / 9 / 130 | exploring | bolts, hoodie colours |
 | City Goals | 19 | anywhere | bolts, gold hoodie |
 | Locals / City Stories | 6 / 15 | exploring | bolts, story, tips |
+| Photo shoots | 3 tripods | 40 s each | bolts, a real picture in the album |
+| Tags | 10 walls | in passing | bolts, KIP on the wall for good |
 | The Playground | build mode | open | your own skate spot |
 
 ### Progression loop (hours) · partly built
@@ -234,7 +236,7 @@ pet that shapeshifts, set in a city you win back trick by trick.
 9. **The name. Done:** the game is now **Kip & Moxie: Concrete Kingdom** (it was "REBOUND", a common word
    that's hard to search for).
 
-## Where we are (my estimate, Dec 5 2026)
+## Where we are (my estimate, Dec 6 2026)
 
 **Overall: about 55–60% of a finished game.** (It was 60% before the Gilding was added to Act 3; the plan
 grew, the game didn't shrink.) It's a large, playable vertical slice with deep skating and lots
@@ -245,7 +247,7 @@ hardware.
 |---|---|---|---|
 | Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, wallplants, caveman, post spins, skitching, focus, big jump, drainpipes, 5 forms | tuning on a real pad and phone; nobody has felt it on hardware |
 | Story | ~45% | voiced opening cutscene, Acts 1–2 (7 missions, 2 bosses), the Crown, Gilt's first two scenes, act cards, locals' gossip | Act 3, Ironworks, final boss, ending, credits, the voice recordings |
-| Side content | ~85% | 6 rivals, 6 runs, 9 deliveries, 39 gaps, 9 tapes, 22 goals, 6 locals, 15 stories, 10 hidden spots, the Old Reservoir, 4 C-O-M-B-O letter sets, Rail Yard, Drive-In and Rooftop Run, the First Day, plaza furniture, 35 townsfolk, the Crown, the Playground | Ironworks side content, a few post-game additions |
+| Side content | ~85% | 6 rivals, 6 runs, 9 deliveries, 39 gaps, 9 tapes, 22 goals, 6 locals, 15 stories, 10 hidden spots, the Old Reservoir, 3 photo shoots, 10 tag walls, 4 C-O-M-B-O letter sets, Rail Yard, Drive-In and Rooftop Run, the First Day, plaza furniture, 35 townsfolk, the Crown, the Playground | Ironworks side content, a few post-game additions |
 | Progression and economy | ~50% | forms gate the map, bolts buy pieces, medals pay once | the shop, rep, fast travel |
 | World | ~75% | about a dozen areas (plaza, canal, skatepark, tower, Galleria, junkyard, Playground, Deep End, Big Half, docks, Lightworks, Grimlamp's lot) and dressed streets, day and night | the Ironworks district |
 | Art and audio | ~60% | consistent toon look, detailed cars and buildings, bloom, synthesized music and SFX | composed music, more animation, real-device performance |
