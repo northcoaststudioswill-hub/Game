@@ -103,15 +103,6 @@ export const CAST = [
     { t: 0, noBody: true, col: [.07, .42, .42], kind: 1, extra: [EL(B.chest, V(0, .842 * c.H, .004 * c.H), V(.068 * c.H, .03 * c.H, .066 * c.H)), RC(B.scarf1, c.J.scarf1, c.J.scarf2, .03, .024, 1, .5), RC(B.scarf2, c.J.scarf2, c.J.scarf2.clone().add(V(.005, -.1 * c.H, 0)), .024, .02, 1, .45)], reg: () => -1, fold: (x, y, z) => wr(x, y, z, .007) }],
     pers: { cad: 2.1, stride: .55, arm: 1.1, head: 1.2, slouch: .02, asym: -.1, breath: .28, armRest: .6, elbow: .3, turn: 11, walk: 2.6, tilt: -.06, restless: .8 },
     echo: { base: 0, cols: [[.1, .55, .5], [.7, .35, .1]], add: true }
-  },
-  {
-    // Wren: Saltwire's drummer. Keeps the tapes, and time.
-    name: 'Wren', H: 1.6, sw: .92, hw: 1.02, mass: .95, skin: [.36, .24, .18], iris: [.1, .07, .05], boots: [.06, .05, .05],
-    face: { w: .98, jw: .94, ck: 1.1, br: .9, ns: .96, jl: .95, mw: 1.02 }, hair: { style: 'short', col: [.05, .04, .04], line: .014 }, control: 0, zext: .26,
-    pieces: c => [trousers(c, [.08, .08, .09]), shirt(c, [.42, .06, .07], { tape: armTape(c, 1, .22, .012) }),
-    jacket(c, [.07, .1, .11], { t: .012, sleeve: .45, open: .05, tape: (x, y, z) => band(y, .7 * c.H, .01 * c.H) * (z > 0 && x > 0 ? 1 : 0) }), cowl(c, [.42, .06, .07])],
-    pers: { cad: 2.3, stride: .5, arm: 1.2, head: 1.3, slouch: .05, asym: .12, breath: .3, armRest: .62, elbow: .3, turn: 12, walk: 2.6, tilt: .04, restless: 1.2 },
-    echo: { base: 0, cols: [[.6, .1, .12], [.1, .55, .5]], add: true }
   }
 ];
 

@@ -198,9 +198,10 @@ const A = createAudio(O), S = A.sfx;
 const BAND = 'Saltwire';
 const SONGS = {
   camp: { title: 'Salt Reach', file: 'music/salt-reach.mp3', where: "The title, and the Static's fire on the Saltreach" },
-  run: { title: 'Stalking Silence', file: 'music/stalking-silence.mp3', where: 'The districts of Halcyon, all the way to the gate', loopEnd: 111.42, loopTo: 57.75 },
+  run: { title: 'Stalking Silence', file: 'music/stalking-silence.mp3', where: 'The districts of Halcyon: every room with foes in it, never the gate', loopEnd: 111.42, loopTo: 57.75 },
   // inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out
-  boss: { title: 'Stalking Silence', file: 'music/stalking-silence.mp3', where: "Orsolo's gate: the second half, straight into the drop", start: 57.75, loopEnd: 111.42, loopTo: 57.75, radio: false },
+  // Stalking Silence is for the rooms with foes only. Orsolo's gate gets its own instrumental: until it exists, the
+  // mixer holds the gate with an organ drone. Add it as  boss: { title, file: 'music/<name>.mp3', loopEnd, loopTo, radio: false }
   porc: { title: 'Porcelain', file: 'music/porcelain.mp3', where: 'When the gate breaks, and on the radio at camp', loopEnd: 166, loopTo: 78 },
   hums: { title: 'Everybody Hums', file: 'music/everybody-hums.mp3', where: 'Only on the radio at camp', loopEnd: 154, loopTo: 6 }
 };
@@ -320,7 +321,6 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     $('load').classList.add('hidden'); showTitle(); requestAnimationFrame(frame);
     await build('stilled', STILLED, .55); await build('warden', BELLWARDEN, .7); await build('orsolo', CAST[3], .85); await build('static', CAST[5], 1);
     const bd = spawnActor('static'); pell = bd; bd.x = CAMP.x + HUB.pell[0]; bd.z = CAMP.z + HUB.pell[1]; bd.yaw = bd.baseYaw = HUB.pell[2]; camp.push(bd);
-    await build('wren', CAST[6], 1); const wr = spawnActor('wren'); wren = wr; wr.x = CAMP.x + HUB.wren[0]; wr.z = CAMP.z + HUB.wren[1]; wr.yaw = wr.baseYaw = HUB.wren[2]; camp.push(wr); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__game = { get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r) => enterRoom(k, r), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
@@ -360,7 +360,7 @@ function renderTracks() {
 }
 
 /* the camp: walk around, talk, spend tones, read the map, and go back in through the salt arch */
-let calder = null, pell = null, wren = null, near = null, talk = null, marks = {};
+let calder = null, pell = null, near = null, talk = null, marks = {};
 const cost = lv => 20 + lv * 20;
 const UPG = [
   { k: 'hpLv', n: 'Spool of Wire', d: '+15 max HP each run', max: 8, say: "There. Wound it twice. It'll hold a little longer." },
@@ -374,16 +374,17 @@ function showHub() {
   G.uDist.value = 0; pa.U.uControl.value = .12; pa.U.uDesat.value = 0; $('vig').style.opacity = 0; $('hurtF').style.opacity = 0; $('tut').classList.add('hidden'); talk = null; near = null; $('dlg').classList.add('hidden'); hubStats();
   // the important news is told as soon as Ode wakes; the rest waits for Ode to walk over
   hint('camp'); if (save.deaths >= 3 && !O.assist) hint('unbroken');
+  if (save.runs >= 1) lore('lo_hands'); if (save.runs >= 2) lore('lo_salt'); if (save.wins >= 1) lore('lo_seven');
   const t = pickTalk('calder', tctx(), save.seen); if (t && t.id && t.pri >= 85) setTimeout(() => { if (state === 'hub' && !talk && curScreen() === 'hub') startTalk('calder'); }, 1100);
 }
 function hubStats() {
   $('hubEmb').textContent = save.embers; $('hubScrap').textContent = save.scrap; $('hubRuns').textContent = save.runs; $('hubWins').textContent = save.wins;
-  if (save.seen.includes('w_all') && !save.tapes.includes('t6')) { save.tapes.push('t6'); store(); }
-  marks = { calder: hasNew('calder', tctx(), save.seen), pell: hasNew('pell', tctx(), save.seen), wren: !!wren && hasNew('wren', tctx(), save.seen) };
+  if (save.seen.includes('c_tapes5') && !save.tapes.includes('t6')) { save.tapes.push('t6'); store(); }
+  marks = { calder: hasNew('calder', tctx(), save.seen), pell: hasNew('pell', tctx(), save.seen) };
 }
 function hubNear() {
   let best = null, bd = 1e9;
-  for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.id === 'wren' && !wren || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
+  for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
   return best;
 }
 function interact() {
@@ -391,23 +392,22 @@ function interact() {
   const id = near.id;
   if (id === 'calder') startTalk('calder');
   else if (id === 'pell') { if (hasNew('pell', tctx(), save.seen)) startTalk('pell', openBench); else { S.ui('ok'); openBench(); } }
-  else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); openTracks('hub'); }
+  else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); lore('lo_tower'); openTracks('hub'); }
   else if (id === 'board') { S.ui('ok'); openProjects(); }
   else if (id === 'dummy') campStrike();
   else if (id === 'gear') { S.ui('ok'); openGear(); }
-  else if (id === 'wren') startTalk('wren');
   else if (id === 'deck') { S.ui('ok'); openTapes(); }
   else if (id === 'shelf') { S.ui('ok'); openShelf(); }
   else if (id === 'gate') { if (!ready) { S.ui('no'); return; } enterHalcyon(); }
 }
 function enterHalcyon() { radio = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
 // dialogue: typed out, a line at a time
-const WHO = { CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], WREN: ['Wren', 'saltwire · keeps time and tapes', '#e0473c', 1.25], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7] };
+const WHO = { CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7] };
 function startTalk(who, then) {
   const t = pickTalk(who, tctx(), save.seen); if (!t) { if (then) then(); return; }
   if (t.id && !save.seen.includes(t.id)) { save.seen.push(t.id); store(); }
   jUnlock(who); if (t.id === 'c_saltwire') jUnlock('saltwire');
-  talk = { who, lines: t.lines, i: -1, then, actor: who === 'calder' ? calder : who === 'pell' ? pell : who === 'wren' ? wren : who === 'orsolo' ? boss && boss.a : null, s: '', n: 0 }; S.ui('ok'); nextLine(); hubStats();
+  talk = { who, lines: t.lines, i: -1, then, actor: who === 'calder' ? calder : who === 'pell' ? pell  : who === 'orsolo' ? boss && boss.a : null, s: '', n: 0 }; S.ui('ok'); nextLine(); hubStats();
   if (state === 'play') { document.body.classList.add('cine'); joy = null; jx = jy = 0; mouse.down = false; for (const k in keys) keys[k] = 0; }
 }
 function nextLine() {
@@ -548,15 +548,15 @@ async function dressOde() {
   dressing = false;
 }
 $('gBack').onclick = () => { S.ui('back'); show('hub'); };
-// Wren's tape deck: every tape found, played back as a transcript over the hiss
+// the tape deck by the radio: every tape found, played back as a transcript over the hiss
 let tapeSel = null, tapeT = 0;
 function openTapes() { back = 'hub'; show('tapes'); if (!tapeSel || !save.tapes.includes(tapeSel)) tapeSel = save.tapes[save.tapes.length - 1] || null; renderTapes(); }
 function renderTapes() {
   const got = TAPES.filter(t => save.tapes.includes(t.id)).length; $('tapeCount').textContent = `${got} of ${TAPES.length}`;
-  $('tapeList').innerHTML = TAPES.map((t, i) => { const own = save.tapes.includes(t.id); return `<button data-t="${t.id}" class="${own ? '' : 'lk'}${t.id === tapeSel ? ' on' : ''}"><span class="n">0${i + 1}</span>${own ? t.n : '? ? ?'}<small>${own ? t.when : t.d === 5 ? 'behind the gate' : t.d ? DIST[t.d].name.toLowerCase() : 'ask Wren, once you have the rest'}</small></button>`; }).join('');
+  $('tapeList').innerHTML = TAPES.map((t, i) => { const own = save.tapes.includes(t.id); return `<button data-t="${t.id}" class="${own ? '' : 'lk'}${t.id === tapeSel ? ' on' : ''}"><span class="n">0${i + 1}</span>${own ? t.n : '? ? ?'}<small>${own ? t.when : t.d === 5 ? 'behind the gate' : t.d ? DIST[t.d].name.toLowerCase() : 'at camp, once you have the rest'}</small></button>`; }).join('');
   $('tapeList').querySelectorAll('button').forEach(b => b.onclick = () => { if (!save.tapes.includes(b.dataset.t)) { S.ui('no'); return; } tapeSel = b.dataset.t; S.tape(); renderTapes(); });
   const t = TAPES.find(x => x.id === tapeSel);
-  $('tapeBody').innerHTML = t ? `<h4>${t.n}</h4><em>${t.when}</em>` + t.lines.map(([w, l]) => w ? `<p><b>${w}</b>${l}</p>` : `<p class="sfx">${l}</p>`).join('') : '<p class="sfx">The deck is empty. Wren says the tapes are still in Halcyon: in drawers, under floors, in the hands of the Stilled.</p>';
+  $('tapeBody').innerHTML = t ? `<h4>${t.n}</h4><em>${t.when}</em>` + t.lines.map(([w, l]) => w ? `<p><b>${w}</b>${l}</p>` : `<p class="sfx">${l}</p>`).join('') : '<p class="sfx">The deck is empty. Calder says the tapes are still in Halcyon: in drawers, under floors, in the hands of the Stilled.</p>';
 }
 $('tBack').onclick = () => { S.ui('back'); show('hub'); };
 // the shelf: what the Stilled were carrying
@@ -689,7 +689,8 @@ function enterRoom(k, reward) {
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = sp.boss ? 5 : sp.d;
   room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.boss ? { lay: 'gate' } : sp);
   roomG = room.g; scene.add(roomG);
-  if (!sp.boss) { jUnlock('d' + sp.d); maybePage(sp.d); maybeTape(sp.d); } if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
+  if (!sp.boss) { jUnlock('d' + sp.d); maybePage(sp.d); maybeTape(sp.d); lore('lo_d' + sp.d); } else lore('lo_gate');
+  if (k === 2) lore('lo_hum'); if (k === 3) lore('lo_tags'); if (save.runs > 0) lore('lo_echo'); if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
   for (const d of DOORS) { d.reward = null; d.icon.visible = false; }
   if (!sp.boss) {
     waves = sp.waves.map(w => w.slice()); waveI = 0; waveT = 1.2;
@@ -757,7 +758,7 @@ function maybeTape(d) {
   const T = TAPES.find(t => t.d === d && !save.tapes.includes(t.id)); if (!T || Math.random() > .3) return;
   const [x, z] = freeSpot(rnd(-HN + 2, HN - 2), rnd(-HN + 2, 2), .7); spawnPick('tape', x, z, { tex: tapeTex, sx: .6, sy: .4, col: '#e0473c', small: true, on: () => takeTape(T) });
 }
-function takeTape(T) { save.tapes.push(T.id); store(); S.pickup('page'); S.tape(); stamp(`Signal tape · ${T.n}`); rum(80, .1, .3); HINTS['tp' + T.id] = ['A signal tape', () => `<b>${T.n}</b>, ${T.when}. Wren can play it on the deck at camp.`]; hint('tp' + T.id, true); }
+function takeTape(T) { save.tapes.push(T.id); store(); S.pickup('page'); S.tape(); stamp(`Signal tape · ${T.n}`); rum(80, .1, .3); HINTS['tp' + T.id] = ['A signal tape', () => `<b>${T.n}</b>, ${T.when}. Play it on the deck by the radio at camp.`]; hint('tp' + T.id, true); }
 function maybeLost(x, z) {
   const left = LOST.filter(L => !save.lost.includes(L.id)); if (!left.length || Math.random() > .06) return; const L = left[ri(left.length)];
   spawnPick('lost', x, z, { tex: lostTex, sx: .45, sy: .45, col: '#e6e0c8', small: true, on: () => { save.lost.push(L.id); store(); S.pickup('scrap'); stamp(`Lost thing · ${L.n}`); HINTS['lt' + L.id] = [L.n, () => `${L.s}. ${L.t} It goes on the shelf at camp.`]; hint('lt' + L.id, true); } });
@@ -1025,6 +1026,28 @@ const HINTS = {
   boss: ['Cantor Orsolo', () => `When he sings, make Noise (${gl('noise')}). It breaks the ring before it reaches you.`],
   unbroken: ['Unbroken mode', () => 'If Halcyon is too much right now, Unbroken mode in Settings makes you sturdier every time you fall. Turn it off any time.']
 };
+// lore: what Halcyon was, told the first time Ode meets each part of it. Shown even with hints off,
+// once each, and kept in the journal under Lore. s: where it comes from; t: the lore; tip: what it means in a fight
+const LORE = [
+  { id: 'lo_d1', n: 'The Quiet Market', s: 'district one', t: 'Ten years ago a vendor here sold plums for a song, and meant it. The morning after the Hush the Cantors nailed every stall shut. Stall nine has never been opened.', tip: 'The stalls still stop a moth\'s spit. Fight from behind them.' },
+  { id: 'lo_d2', n: 'The Hushed Stair', s: 'district two', t: 'The Cantors climbed these steps to their towers every evening, and the hush they carried dripped off their robes. It pooled. It is still pooling.', tip: 'Dash across the pools. Never stand in one.' },
+  { id: 'lo_d3', n: 'The Bellyard', s: 'district three', t: 'Every bell here was tuned by hand, by apprentices. One of them hung the bell that rang the night of the Hush. Nobody out here says who.', tip: 'A bell doesn\'t care who stands near it. Bring the Stilled under the swing.' },
+  { id: 'lo_d4', n: 'The Listening Halls', s: 'district four', t: 'The porcelain ears are older than the Cantors. Someone built them to hear the whole city at once. Now they only listen for a strike.', tip: 'When an ear glows, it answers. Fight out of its line.' },
+  { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings.', tip: 'When his finger lifts, the ring is coming. Make Noise.' },
+  { id: 'lo_hum', n: 'The hum', s: 'all of Halcyon', t: 'One note. The Cantors tuned the whole city to it while it slept, on the night of the Hush. Every Stilled is still holding it.', tip: 'Anything that isn\'t the note, they come for. Make them come to you.' },
+  { id: 'lo_tags', n: 'Words on the walls', s: 'the Static', t: 'The Static paint lines from Saltwire\'s songs where the Cantors will have to read them. The Cantors glaze over them. The Static paint them again.', tip: 'Torn lyric sheets hide in every district, two to each. Bring them home.' },
+  { id: 'lo_echo', n: 'Two echoes', s: 'everyone in Halcyon', t: 'Everyone in the city carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode\'s follow half a beat behind.', tip: 'Encore lets the echoes strike with you. Every layer you carry is a weapon.' },
+  { id: 'lo_stilled', n: 'What breaks', s: 'the Stilled', t: 'They were vendors, choir kids, people on their way to a concert at Halcyon Hall. When one breaks there is no body. Just glaze, and whatever they were holding.', tip: 'What they were carrying sometimes stays on the ground. The shelf at camp keeps it.' },
+  { id: 'lo_noise', n: 'Noise', s: 'what the glaze can\'t hold', t: 'Glaze sets on stillness. Noise is the one thing it can\'t keep, which is why the Cantors can\'t bear Saltwire: every song is a crack in the hush.', tip: 'Noise breaks rings and wipes spit out of the air. Hold it in for Full Volume.' },
+  { id: 'lo_moth', n: 'Lantern moths', s: 'the curfew', t: 'After the Hush the Cantors bred moths to find any lamp still lit after curfew. They don\'t bite. They spit quiet.', tip: 'They hunt light. Close in fast, or Noise their spit away.' },
+  { id: 'lo_warden', n: 'Bellwardens', s: 'the ringers', t: 'Bell-ringers, once. Their hands are glazed to the rope, and they carry the whole weight of the ring on their backs. That is why they are slow.', tip: 'When both arms lift, the ground goes violet. Be anywhere else.' },
+  { id: 'lo_hands', n: 'Porcelain hands', s: 'the Stillness', t: 'The Stillness starts at the fingers. The glaze comes off by the fire, but it leaves lines, and the lines don\'t fade. Pell\'s wire slows it. That\'s the theory.', tip: 'Wire for your hands at Pell\'s bench means more of you comes back each time.' },
+  { id: 'lo_salt', n: 'The Saltreach', s: 'outside the wall', t: 'The river farms went to salt the year of the Hush. Nothing grows out here, so nothing out here has been tuned. It is the loudest place left.', tip: 'Scrap from inside builds things at camp that stay. Pin it on the board.' },
+  { id: 'lo_tower', n: 'The signal tower', s: 'Saltwire', t: 'Saltwire play from the roof of the old signal tower every night, loud enough for the wall to hear. The guitarist\'s strings are Pell\'s fence wire. The Cantors have never found them.', tip: 'The radio at camp picks them up. Only the instrumentals reach inside Halcyon.' },
+  { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' }
+];
+for (const L of LORE) HINTS[L.id] = [L.n, () => `${L.t} <i>${L.tip}</i>`];
+function lore(id) { if (save.hints.includes(id) || hintQ.includes(id)) return; jUnlock(id); save.hints.push(id); store(); hintQ.push(id); }
 const HINT_J = { moth: 'moth', warden: 'warden', pool: 'pool', bell: 'bell', boss: 'orsolo', vent: 'vent', drip: 'drip', ear: 'ear' };
 let hintQ = [], hintT = 0;
 function hint(id, force) {
@@ -1035,16 +1058,15 @@ function hint(id, force) {
 }
 function hintFrame(dt) {
   const el = $('hint'), scr = curScreen(), free = !scr || scr === 'hub' || scr === 'boon';
-  const CAMPH = ['camp', 'unbroken']; if (hintCur && CAMPH.includes(hintCur) && !atCamp()) hintT = Math.min(hintT, 1e-3); if (!atCamp()) hintQ = hintQ.filter(h => { if (!CAMPH.includes(h)) return true; save.hints.splice(save.hints.indexOf(h), 1); return false; });
-  if (hintT > 0) { const vis = free && !talk; el.classList.toggle('hidden', !vis); if (vis) hintT -= dt; if (hintT <= 0 || (!O.hints && !hintCur.startsWith('pg'))) { el.classList.add('hidden'); hintT = 0; hintCur = null; } return; }
+  const CAMPH = ['camp', 'unbroken', 'lo_hands', 'lo_salt', 'lo_tower', 'lo_seven']; if (hintCur && CAMPH.includes(hintCur) && !atCamp()) hintT = Math.min(hintT, 1e-3); if (!atCamp()) hintQ = hintQ.filter(h => { if (!CAMPH.includes(h)) return true; save.hints.splice(save.hints.indexOf(h), 1); return false; });
+  if (hintT > 0) { const vis = free && !talk; el.classList.toggle('hidden', !vis); if (vis) hintT -= dt; if (hintT <= 0 || (!O.hints && !/^(pg|lo)/.test(hintCur))) { el.classList.add('hidden'); hintT = 0; hintCur = null; } return; }
   if (!hintQ.length || !free || talk || state === 'title' || (banner && banner.a)) return;
-  const id = hintCur = hintQ.shift(), h = HINTS[id]; el.classList.toggle('lyr', id.startsWith('pg')); $('hintT').textContent = h[0]; $('hintP').innerHTML = h[1](); el.classList.remove('hidden'); hintT = 7; S.blip(1.6);
+  const id = hintCur = hintQ.shift(), h = HINTS[id]; el.classList.toggle('lyr', id.startsWith('pg')); el.classList.toggle('lore', id.startsWith('lo')); $('hintT').textContent = h[0]; $('hintP').innerHTML = h[1](); el.classList.remove('hidden'); hintT = id.startsWith('lo') ? 11 : 7; S.blip(1.6);
 }
 const JOURNAL = [
   { id: 'ode', g: 'People', n: 'Ode', s: 'that\'s you', t: 'Woke up at the Static\'s fire with porcelain on both hands and the city still humming in their ears. Keeps going back in.', tip: 'Strike three times in a row for a slam. Dash through danger. Save Noise for when you are boxed in.' },
   { id: 'calder', g: 'People', n: 'Calder', s: 'keeper of the fire', t: 'Calder keeps the Static\'s fire lit out on the Saltreach and remembers more of Halcyon than anyone will say.', tip: 'Talk to Calder after a run. If you fell to something, Calder usually knows how it works.' },
   { id: 'pell', g: 'People', n: 'Pell', s: 'wire and lamps', t: 'Keeps the Static\'s wire straight and their lamps lit. Built Ode\'s Rattle from a drainpipe and three cans of nails.', tip: 'Spend tones at Pell\'s bench. What Pell makes lasts for every run after.' },
-  { id: 'wren', g: 'People', n: 'Wren', s: 'saltwire · drums', t: 'Saltwire\'s drummer, nineteen on the night of the Hush and still keeping time. Collects tapes from before, and plays them by the radio.', tip: 'Bring Wren signal tapes from Halcyon. One waits in each district, and one behind the gate.' },
   { id: 'saltwire', g: 'People', n: 'Saltwire', s: 'the band', t: 'They play every night from the roof of the old signal tower. Every song is a crack in the hush. The Cantors have never found them.', tip: 'Pick a song on the radio at camp.' },
   { id: 'w_rattle', g: 'Weapons', n: 'The Rattle', s: 'pipe and signal wire', t: 'Pell built it from a drainpipe and three cans of nails, then wound it in the Static\'s signal wire. It rattles when Ode runs.', tip: 'Three swings; the third is a slam that cracks the floor.' },
   { id: 'w_mic', g: 'Weapons', n: 'The Mic Stand', s: "saltwire's first show", t: 'A stage stand, bent at the knee, the mic still taped on. Saltwire played one song with it before the Cantors came. Pell kept it.', tip: 'Long, narrow jabs. Keep your distance and let the third hit spin.' },
@@ -1054,7 +1076,7 @@ const JOURNAL = [
   { id: 'ly_slip', g: 'Layers', n: 'Slip', s: 'the identity layer', t: 'The coat, the name, the face the city knows. Drop them and the Stilled look straight through you.', tip: 'Slip past a crowd, pick the one you want, hit it three times as hard.' },
   { id: 'ly_shade', g: 'Layers', n: 'Shadow Walk', s: 'the shadow layer', t: 'Under the glaze of Halcyon every shadow runs into every other. Ode can step down into theirs and walk there.', tip: 'Walk under a ring or a slam, then rise in the middle of them.' },
   { id: 'ly_glaze', g: 'Layers', n: 'Glaze Turn', s: 'the control layer', t: "The wire and porcelain the Cantors lay over people. After the gate, Ode knows how it's done, and can do it back. It costs a little of their own hands each time.", tip: 'Seized Stilled take 50% more damage. Even Orsolo stops singing for a moment.' },
-  { id: 'm_offbeat', g: 'Moves', n: 'Off-beat', s: 'a dodge', t: 'Wren says every fight has a beat. Dash through a blow at the very last instant and you land between beats: time slips, and your next strike is a sure double.', tip: 'Dash into an attack as it lands, not away from it.' },
+  { id: 'm_offbeat', g: 'Moves', n: 'Off-beat', s: 'a dodge', t: 'Saltwire\'s drummer says every fight has a beat. Dash through a blow at the very last instant and you land between beats: time slips, and your next strike is a sure double.', tip: 'Dash into an attack as it lands, not away from it.' },
   { id: 'm_full', g: 'Moves', n: 'Full volume', s: 'a held noise', t: 'Hold your Noise in, then let it all out. It reaches half again as far, hits harder, and stuns for longer.', tip: 'Hold Noise for half a second; the ring turns gold when it is ready.' },
   { id: 'm_short', g: 'Moves', n: 'Short circuit', s: 'the Sparkwire', t: 'Out of coils? Throw anyway. Every coil still crackling in the room goes off at once.', tip: 'Stick both coils in a crowd, then throw a third time.' },
   { id: 'm_shatter', g: 'Moves', n: 'Shatter', s: 'a finisher', t: 'A cracked Stilled that cannot move is very nearly free. One heavy blow finishes the job.', tip: 'Stun with Noise or seize with Glaze Turn, then land a finisher.' },
@@ -1073,6 +1095,7 @@ const JOURNAL = [
   { id: 'drip', g: 'Hazards', n: 'Falling glaze', s: 'porcelain rain', t: 'Glaze runs off the Stair\'s cornices and falls in heavy drops that shatter on the steps.', tip: 'A pale circle means a drop is coming. It stuns any Stilled it lands on.' },
   { id: 'ear', g: 'Hazards', n: 'Listening ears', s: 'the walls hear', t: 'Older than the Cantors. They listen for anything loud, and they answer.', tip: 'They only wake when you strike nearby. Pull fights away from the walls.' }
 ];
+for (const L of LORE) JOURNAL.push({ id: L.id, g: 'Lore', n: L.n, s: L.s, t: L.t, tip: L.tip });
 JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Saltwire lyrics', n: `${SONGS_L[P.song]} · ${P.part}`, s: `torn sheet · ${DIST[P.d].name.toLowerCase()}`, t: P.lines.join('<br>'), tip: 'Saltwire hide their lyrics in Halcyon for anyone who needs a song. Two to a district.' })));
 const JOPEN = ['ode', 'calder', 'w_rattle', 'ly_encore'];
 function jUnlock(id) { if (JOPEN.includes(id) || save.journal.includes(id) || !JOURNAL.some(j => j.id === id)) return; save.journal.push(id); save.jNew.push(id); store(); }
@@ -1271,7 +1294,7 @@ function dash() {
   burst(pa.x, .1, pa.z, 10, C_DUST, 2, 1, .5); S.dash(); rum(60, 0, .35);
 }
 function flare(full) {
-  if (pl.flareCd > 0) return; pl.flareCd = pl.flareMax * (full ? 1.3 : 1); pl.loud = 2; if (tut && tut.step === 3) tutNext();
+  if (pl.flareCd > 0) return; pl.flareCd = pl.flareMax * (full ? 1.3 : 1); pl.loud = 2; lore('lo_noise'); if (tut && tut.step === 3) tutNext();
   const R = full ? 5.5 : 3.6;
   addRing(pa.x, pa.z, .2, 14, R, 0, true); S.flare(); rum(260, .45, .9); addShake(full ? .3 : .14); burst(pa.x, 1, pa.z, full ? 120 : 60, C_YEL, full ? 10 : 7, 4, .7); pa.play('cast', { react: true, speed: full ? 1.6 : 2.2 });
   if (full) { addRing(pa.x, pa.z, .2, 9, R * .7, 0, true); crackFx(pa.x, pa.z, 1.6); impactT = .08; hitstop = .1; stamp('Full volume'); S.slam(); jUnlock('m_full'); }
@@ -1380,7 +1403,7 @@ function hurtEnemy(e, d, kx, kz, big, soft) {
   e.hitT = soft ? .12 : .24; e.hitBig = !!big; e.hitA = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); starFx(e.a.x - Math.sin(e.hitA) * .25, 1.15, e.a.z - Math.cos(e.hitA) * .25, big || crit, crit ? 0xffe7a0 : 0xffffff);
   if (e.t !== 'v' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 5 : 2, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play('die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); if (e.t === 'f' || e.t === 'b') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; if (e.a.play) { e.a.slots = []; e.a.play('die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); if (e.t === 'f' || e.t === 'b') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (e.t !== 'k' && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.t === 'k') {
@@ -1801,7 +1824,7 @@ function drawOverlay() {
     og.globalAlpha = .5; og.strokeStyle = YEL; og.lineWidth = 2; og.setLineDash([4, 6]); og.beginPath(); og.arc(joy.ox, joy.oy, 55, 0, 6.283); og.stroke(); og.setLineDash([]);
     og.globalAlpha = .7; og.fillStyle = 'rgba(63,214,200,.35)'; og.beginPath(); og.arc(joy.ox + jx * 55, joy.oy + jy * 55, 24, 0, 6.283); og.fill(); og.stroke(); og.globalAlpha = 1;
   }
-  if (state === 'hub' && curScreen() === 'hub' && !talk) for (const [id, a] of [['calder', calder], ['pell', pell], ['wren', wren]]) {
+  if (state === 'hub' && curScreen() === 'hub' && !talk) for (const [id, a] of [['calder', calder], ['pell', pell]]) {
     if (!a || !marks[id]) continue; const o = HUB.objs.find(x => x.id === id), [x, y] = proj(a.x, o.head + .35 + Math.sin(time * 4) * .06, a.z);
     og.save(); og.translate(x, y); og.rotate(Math.PI / 4); og.fillStyle = 'rgba(7,8,6,.85)'; og.fillRect(-11, -11, 22, 22); og.strokeStyle = YEL; og.lineWidth = 2; og.strokeRect(-11, -11, 22, 22); og.restore();
     og.fillStyle = YEL; og.font = `900 18px ${FD}`; og.textBaseline = 'middle'; og.fillText('!', x, y + 1); og.textBaseline = 'alphabetic';

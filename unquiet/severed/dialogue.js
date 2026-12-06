@@ -1,15 +1,39 @@
 // UNQUIET: what the Static say at the fire. Each conversation has a condition; the first unseen one that
 // applies is told, highest priority first. Once the story ones are used up, the pool lines repeat.
 // c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, embers, pages, proj }
-const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO', W = 'WREN';
+const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO';
 
 export const TALK = {
   calder: [
     { id: 'c_tape', pri: 92, when: c => c.tapes.includes('t6'), lines: [
-      [C, "Wren gave you my tape, then."],
+      [C, "You played my tape, then. I wondered if you'd wait till I was asleep."],
       [O, "You hung the bell."],
       [C, "I hung the bell. I was proud of it. It was the truest thing I ever tuned."],
       [C, "Now go and be loud somewhere I can hear it. That's the only answer I've got."]] },
+    { id: 'c_tape1', pri: 89, when: c => c.tapes.length >= 1, lines: [
+      [C, "Is that a tape? From inside? Put it in the deck by the radio. Go on."],
+      [C, "Before the Hush people recorded everything. Every minute we play out here is a minute the Cantors didn't get to keep."]] },
+    { id: 'c_t3', pri: 84, when: c => c.tapes.includes('t3'), lines: [
+      [C, "That's Saltwire. The roof of the tower, nine years back. That's their drummer counting everybody in."],
+      [O, "They sound angry."],
+      [C, "They were nineteen and the whole city was going quiet. Angry sounds better on tape than terrified."]] },
+    { id: 'c_t5', pri: 87, when: c => c.tapes.includes('t5'), lines: [
+      [C, "The choir tape. You heard him. Orsolo, before."],
+      [C, "He taught children to sing. Nobody out here likes to say it. He loved it so much he wanted it to never end."],
+      [O, "So he made everyone hold one note."],
+      [C, "Forever. That's what loving something too hard sounds like."]] },
+    { id: 'c_tapes5', pri: 93, when: c => c.tapes.filter(t => t !== 't6').length >= 5, lines: [
+      [C, "Five tapes. That's every one I knew was in there."],
+      [C, "There's one more. It isn't from inside. I made it, a few weeks back, and I put it in the deck just now."],
+      [C, "Listen when I'm not looking. Please."]] },
+    { id: 'c_lost', pri: 78, when: c => c.lost.length >= 1, lines: [
+      [C, "What's that you put on the shelf?"],
+      [O, "One of the Stilled was holding it. When they broke, it was just there."],
+      [C, "Then it's ours to keep. Somebody should remember what they were carrying."]] },
+    { id: 'c_stick', pri: 83, when: c => c.lost.includes('x8'), lines: [
+      [C, "Taped drumstick. Split down the grain."],
+      [C, "Saltwire's drummer snapped one on the tower, the last night, and threw the end at a bell. Somebody inside picked it up and kept it for nine years."],
+      [C, "Somebody in there was still listening. Remember that, next time you swing."]] },
     { id: 'c_wake', pri: 100, when: c => c.runs === 0, lines: [
       [C, "You're awake. Good. Sit by the fire a minute."],
       [O, 'I was inside again. The city. The humming.'],
@@ -98,49 +122,6 @@ export const TALK = {
     { id: 'p_rack', pri: 52, when: c => c.proj.rack, lines: [[P, "I've started keeping spare gifts on the rack. Take one on your way out. Every time."]] }
   ],
   // scenes inside Halcyon. Ode, alone, the first time through the arch
-  wren: [
-    { id: 'w_hi', pri: 100, when: c => true, lines: [
-      [W, "So you're Ode. Calder's been saying your name like it's a song he can't finish."],
-      [O, "And you are?"],
-      [W, "Wren. I keep time for Saltwire. Sticks, kit, the lot. When the band's on the tower, I'm the reason they stay together."],
-      [W, "And I keep tapes. Before the Hush people recorded everything. Most of it's still in there, in drawers, under floors."],
-      [W, "Find me one and I'll play it. The deck's right here."]] },
-    { id: 'w_tape', pri: 90, when: c => c.tapes.length >= 1, lines: [
-      [W, "You found one. You actually found one."],
-      [W, "Put it in the deck. Go on. Every tape we play out here is a minute of Halcyon the Cantors didn't get to keep."]] },
-    { id: 'w_t3', pri: 88, when: c => c.tapes.includes('t3'), lines: [
-      [W, "That's us. That's the roof of the tower. That's me telling everybody to play in time."],
-      [O, "You sound angry."],
-      [W, "I was nineteen and the whole city was going quiet. I was terrified. Angry sounds better on tape."]] },
-    { id: 'w_t5', pri: 87, when: c => c.tapes.includes('t5'), lines: [
-      [W, "The choir tape. Did you hear him? Orsolo. Before."],
-      [W, "He taught kids to sing. That's the part nobody out here likes to say. He loved it so much he wanted it to never end."],
-      [O, "So he made everyone hold one note."],
-      [W, "Forever. Yeah. That's what loving something too hard sounds like."]] },
-    { id: 'w_all', pri: 95, when: c => c.tapes.filter(t => t !== 't6').length >= 5, lines: [
-      [W, "Five. That's every tape I knew about."],
-      [W, "There's one more. It's not from inside. Calder made it. He gave it to me and said: when Ode's found the rest."],
-      [W, "It's in the deck now. I haven't listened. It's not mine to hear first."]] },
-    { id: 'w_lost', pri: 80, when: c => c.lost.length >= 1, lines: [
-      [W, "What's that you put on the shelf?"],
-      [O, "One of the Stilled was holding it. When they broke, it was just... there."],
-      [W, "Then it's ours to keep now. Somebody should remember what they were carrying."]] },
-    { id: 'w_stick', pri: 86, when: c => c.lost.includes('x8'), lines: [
-      [W, "..."],
-      [W, "That's my stick. The other half. I snapped it on the last night on the tower and threw the end at a bell."],
-      [W, "Someone picked it up. Someone in there kept it for nine years."],
-      [W, "Thanks, Ode. Leave it on the shelf. I'll know where it is."]] },
-    { id: 'w_stage', pri: 70, when: c => c.proj.stage, lines: [
-      [W, "A stage. Out here. Pell, you absolute menace."],
-      [W, "When the band comes out to the camp we'll play it properly. Loud enough for the wall to hear."]] },
-    { id: 'w_layers', pri: 60, when: c => c.runs >= 3, lines: [
-      [W, "You fight like a drummer, you know. You've got an echo half a beat behind you."],
-      [O, "Two, actually."],
-      [W, "Then you're a band. Use them."]] },
-    { pool: true, lines: [[W, "Keep it in time in there. One, two, one two three."]] },
-    { pool: true, lines: [[W, "Every room you clear, I can hear the hum drop a little. Out here. Swear it."]] },
-    { pool: true, lines: [[W, "Bring me tapes. Bring me anything that makes a sound."]] }
-  ],
   ode: [
     { id: 'o_first', pri: 100, when: c => c.runs === 0, lines: [
       [O, "The hum's louder in here. Like the whole city is holding one note."],

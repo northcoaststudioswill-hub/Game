@@ -8,15 +8,13 @@ export const HUB = {
   fire: [0, 0],
   calder: [-1.55, -.55, .95],
   pell: [3.2, .55, 2.72],
-  wren: [-4.1, 1.0, 1.85],
   objs: [
     { id: 'calder', at: [-1.55, -.55], r: 1.5, verb: 'Talk', name: 'Calder', head: 2.1 },
     { id: 'pell', at: [3.2, .55], r: 1.5, verb: 'Workbench', name: 'Pell', head: 1.95 },
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'Saltwire on the radio', head: 1.3 },
     { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
     { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons, layers and coats', name: 'The gear case', head: 1.6 },
-    { id: 'wren', at: [-4.1, 1.0], r: 1.4, verb: 'Talk', name: 'Wren', head: 1.9 },
-    { id: 'deck', at: [-5.7, 1.9], r: 1.1, verb: 'Play tapes', name: "Wren's tape deck", head: 1.2 },
+    { id: 'deck', at: [-5.7, 1.9], r: 1.1, verb: 'Play tapes', name: 'The tape deck', head: 1.2 },
     { id: 'shelf', at: [-3.3, 4.7], r: 1.3, verb: 'Look', name: 'The shelf of lost things', head: 1.6 },
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
@@ -148,7 +146,7 @@ export function buildCamp(c, C) {
     const rail = put(new THREE.CylinderGeometry(.02, .02, .95, 6), m.metal, x, 1.55, z, 5); rail.rotation.z = Math.PI / 2; rail.rotation.y = R; solid(x, z, .45);
     proj.coats = []; for (let i = 0; i < 3; i++) { const [cx, cz] = at(1.0 + i * .25, .1); const ct = put(new THREE.BoxGeometry(.06, .85, .42), m.rust, cx, 1.1, cz, 2, R); proj.coats.push(ct); }
   }
-  { // Wren's corner: a tape deck on a crate, a stack of cassettes, a practice pad
+  { // the tape deck: on a crate by the radio, with a stack of cassettes and an old practice pad
     put(new THREE.BoxGeometry(.7, .55, .6), m.wood, -5.7, .275, 1.9, 10, .4); solid(-5.7, 1.9, .5);
     put(new THREE.BoxGeometry(.56, .26, .2), m.dark, -5.7, .69, 1.9, 5, .4);
     for (const sx of [-1, 1]) { const sp = put(new THREE.CylinderGeometry(.08, .08, .03, 14), m.metal, -5.7 + Math.cos(.4) * sx * .17, .69, 1.9 - Math.sin(.4) * sx * .17 + .1, 5, .4); sp.rotation.x = Math.PI / 2; sp.rotation.z = .4; }

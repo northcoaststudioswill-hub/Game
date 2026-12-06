@@ -1,5 +1,5 @@
 // UNQUIET: things to find in Halcyon and keep at camp.
-// Signal tapes are recordings from before and during the Hush; Wren plays them on the deck by the radio.
+// Signal tapes are recordings from before and during the Hush; they play on the deck by the radio.
 // Lost things are what the Stilled were carrying when they went quiet; they sit on the shelf by the fire.
 
 // d: the district a tape turns up in (5: the gate, found when it breaks)
@@ -14,9 +14,9 @@ export const TAPES = [
     ['CANTOR', 'Tonight the bells will ring once, and after that you will not need to be afraid of anything again.'],
     ['', '(one bell. then nothing. the tape keeps rolling for four minutes of a whole city breathing in time)']] },
   { id: 't3', d: 3, n: 'Rehearsal, roof of the signal tower', when: 'nine years ago', lines: [
-    ['WREN', "One, two, one two three... no. Stop. Again. If we're going to be the only noise left, we're going to be in time."],
+    ['DRUMMER', "One, two, one two three... no. Stop. Again. If we're going to be the only noise left, we're going to be in time."],
     ['SINGER', 'Nobody can hear us up here.'],
-    ['WREN', "Everybody can hear us up here. That's the point. Again."],
+    ['DRUMMER', "Everybody can hear us up here. That's the point. Again."],
     ['', '(drums, a bass, a voice that cracks on the high note and keeps going)']] },
   { id: 't4', d: 4, n: 'A kid, humming', when: 'last spring', lines: [
     ['', '(a child humming the city note, perfectly, for a long time)'],
@@ -44,5 +44,5 @@ export const LOST = [
   { id: 'x5', n: 'Spectacles', s: 'one lens cracked like glaze', t: 'They read a lot. The fold in the arms says they fell asleep reading every night.' },
   { id: 'x6', n: 'A key', s: 'tagged: STALL 9', t: "Stall nine in the Quiet Market is still locked. Nobody's opened it in nine years." },
   { id: 'x7', n: 'A pressed flower', s: 'from the river farms', t: "The river farms are salt now. This is the last one Calder's seen." },
-  { id: 'x8', n: 'A drumstick', s: 'split, taped together', t: "Wren went quiet for a whole minute when they saw it. It's the other half of one of theirs." }
+  { id: 'x8', n: 'A drumstick', s: 'split, taped together', t: "Saltwire's drummer snapped a stick on the tower the night of the Hush and threw the end at a bell. Somebody inside picked it up, and kept it nine years." }
 ];

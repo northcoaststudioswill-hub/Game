@@ -103,6 +103,16 @@ export function createAudio(O) {
   };
 
   /* ---------- the songs ---------- */
+  // Orsolo's gate has no song yet: until it has its own instrumental, a low organ drone and a slow bell hold the room
+  let drone = null;
+  function droneOn(on) {
+    if (on && !drone && AC) {
+      const g = AC.createGain(); g.gain.value = 0; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 3; lp.connect(g); g.connect(filt);
+      const os = [[73.42, 'sawtooth'], [73.9, 'sawtooth'], [110, 'triangle'], [146.83, 'sine'], [174.6, 'sine']].map(([f, ty]) => { const o = AC.createOscillator(); o.type = ty; o.frequency.value = f; o.connect(lp); o.start(); return o; });
+      const lfo = AC.createOscillator(); lfo.frequency.value = .09; const lg = AC.createGain(); lg.gain.value = 260; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+      g.gain.setTargetAtTime(.13, now(), 1.5); drone = { g, os: [...os, lfo], t: 1.5 };
+    } else if (!on && drone) { const d = drone; drone = null; d.g.gain.setTargetAtTime(0, now(), .4); setTimeout(() => d.os.forEach(o => { try { o.stop(); } catch (e) { } }), 2500); }
+  }
   const music = {
     load(songs) {
       for (const k in songs) {
@@ -115,8 +125,9 @@ export function createAudio(O) {
     update(dt, m) {
       if (!AC) return; if (AC.state === 'suspended') AC.resume().catch(() => { });
       // a song starts as soon as it is chosen; Safari only loads audio once play() is called, so never wait for 'ready'
-      let key = m.key; if (key === 'boss' && (!tracks.boss || tracks.boss.failed) && tracks.run && !tracks.run.failed) key = 'run';
+      const key = m.key;
       const cur = key && tracks[key] && !tracks[key].failed ? key : null;
+      droneOn(key === 'boss' && !cur); if (drone && (drone.t -= dt) <= 0) { drone.t = 6.4; bell(146.83, .05, 4); }
       if (cur !== st.key) {
         st.key = cur; const t = cur && tracks[cur];
         if (t && t.el.paused) { try { t.el.currentTime = t.song.start || 0; } catch (e) { } t.el.playbackRate = 1; t.retry = 0; }

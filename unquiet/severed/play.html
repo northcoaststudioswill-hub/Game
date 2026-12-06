@@ -313,7 +313,7 @@ body.touch #legend{display:none!important}
 @keyframes hin{from{opacity:0;transform:translate(-50%,-14px)}}
 #hintT{display:block;font:800 13px var(--disp);letter-spacing:.3em;color:var(--teal);text-transform:uppercase;margin-bottom:3px}#hintT::before{content:"NEW · ";opacity:.6}
 #hint p{margin:0;font-size:13px;line-height:1.5}
-#hint.lyr{border-left-color:#ffb347}#hint.lyr #hintT{color:#ffb347}#hint.lyr #hintT::before{content:"TORN LYRICS · "}#hint.lyr p{font-style:italic}
+#hint.lore{border-left-color:#e6e0c8;border-color:rgba(230,224,200,.35)}#hint.lore #hintT{color:#e6e0c8}#hint.lore #hintT::before{content:"FROM HALCYON · "}#hint.lore p i{display:block;margin-top:5px;color:var(--teal);font-style:normal;font-size:12px}#hint.lyr{border-left-color:#ffb347}#hint.lyr #hintT{color:#ffb347}#hint.lyr #hintT::before{content:"TORN LYRICS · "}#hint.lyr p{font-style:italic}
 .up .req{font-size:11px;color:#ffb347;opacity:.85}
 .tapes{display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:300px}
 #tapeList{display:flex;flex-direction:column;gap:6px}#tapeList button{text-align:left;background:var(--panel);border:1px solid rgba(230,224,200,.12);color:var(--bone);padding:9px 10px;font:700 13px/1.2 var(--body,inherit);display:block}
@@ -414,8 +414,8 @@ body.touch #legend{display:none!important}
 </div></div>
 
 <div class="scr dim hidden" id="tapes"><div class="panel fade-in" style="max-width:860px">
-  <div class="kick" style="color:#e0473c">wren's tape deck</div><div class="h2">Signal tapes</div>
-  <div class="benchHead"><p>Recordings from Halcyon, before and during the Hush. Wren plays them over the hiss.</p><div class="chip"><b id="tapeCount">0</b></div></div>
+  <div class="kick" style="color:#e0473c">the tape deck</div><div class="h2">Signal tapes</div>
+  <div class="benchHead"><p>Recordings from Halcyon, before and during the Hush. Calder keeps the deck by the radio. Play them over the hiss.</p><div class="chip"><b id="tapeCount">0</b></div></div>
   <div class="tapes"><div id="tapeList"></div><div id="tapeBody"></div></div>
   <div class="row"><button class="btn" id="tBack">Done</button></div>
 </div></div>

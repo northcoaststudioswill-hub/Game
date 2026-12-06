@@ -20,7 +20,7 @@ The Stillness is the Control layer: porcelain spreading from the hands, the inne
 
 ## Music
 
-The soundtrack is by **Saltwire**: *Salt Reach* (title and camp), *Stalking Silence* (every room, and Orsolo's gate from its second half) and *Porcelain* (when the gate breaks, and on the radio). Inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out. *Everybody Hums* plays on the camp radio once Saltwire's stage is built. The files are in `severed/music/`.
+The soundtrack is by **Saltwire**: *Salt Reach* (title and camp), *Stalking Silence* (instrumental, only in rooms with foes; Orsolo's gate holds on an organ drone until it gets its own track) and *Porcelain* (when the gate breaks, and on the radio). Inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out. *Everybody Hums* plays on the camp radio once Saltwire's stage is built. The files are in `severed/music/`.
 
 The mix follows the game (`severed/audio.js`):
 - **Fights:** the song plays full and open while enemies are up.
@@ -89,12 +89,11 @@ Every weapon also has a **dash strike**: strike right out of a dash and Ode lung
 
 **Coats** (Ode is rebuilt in the new colours on the spot): Rust jacket (to start), Signal coat (break the gate), Night run (3 scrap), Stage jacket (build Saltwire's stage), Unglazed (find 6 lyric sheets).
 
-### Wren, the tapes and the shelf
+### The tapes, the shelf and lore
 
-**Wren** is Saltwire's drummer and keeps time and tapes by the radio. Their story unlocks as you bring things home.
-
-- **Signal tapes** (6): recordings from before and during the Hush. One waits somewhere in each district, one is behind Orsolo's gate, and the last one is Wren's to give once you have the rest. Play them on **Wren's tape deck**; each one is a transcript over the hiss, and together they tell how the Hush began, who Orsolo was, and what Calder did.
+- **Signal tapes** (6): recordings from before and during the Hush. One waits somewhere in each district, one is behind Orsolo's gate, and Calder leaves the last one in the deck once you have the rest. Play them on **the tape deck** by the radio; each one is a transcript over the hiss, and together they tell how the Hush began, who Orsolo was, and what Calder did. Calder talks about each one.
 - **Lost things** (8): what the Stilled were carrying when they went quiet. A Stilled or a Bellwarden sometimes drops one as it shatters. They appear one by one on **the shelf of lost things** near the fire.
+- **Lore hints** (16): the first time Ode meets each district, the gate, each kind of foe, the hum, the echoes, Noise, the Saltreach, the signal tower and the seven Cantors, a short "From Halcyon" note tells what it was and what that means in a fight. They show even with hints turned off, once each, and stay in the journal under **Lore**.
 
 ### Camp projects
 
