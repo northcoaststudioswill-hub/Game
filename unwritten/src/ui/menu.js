@@ -336,6 +336,7 @@ export class Menu {
     this._sheet('Settings', null, `<div class="uw-set">
       <div class="sec uw-label">Sound</div>
       ${range('volume', 'Volume', '', 0, 1, 0.05, c.audio.volume, 'pct')}
+      ${range('music', 'Music', 'a slow score that follows where you are', 0, 1, 0.05, c.audio.music ?? 0.6, 'pct')}
       <div class="sec uw-label">Looking</div>
       ${range('sens', 'Look sensitivity', 'mouse, stick and touch', 0.4, 2, 0.05, c.camera.sensitivity, 'x')}
       ${seg('invert', 'Vertical look', '', [[false, 'Normal'], [true, 'Inverted']], c.camera.invertY)}
@@ -389,7 +390,7 @@ export class Menu {
     v = Math.max(+r.dataset.min, Math.min(+r.dataset.max, v));
     r.dataset.val = v; this._paintRange(r);
     const c = this.g.config, k = r.dataset.key;
-    if (k === 'volume') c.audio.volume = v; else if (k === 'sens') c.camera.sensitivity = v; else if (k === 'fov') c.camera.fov = v;
+    if (k === 'volume') c.audio.volume = v; else if (k === 'music') c.audio.music = v; else if (k === 'sens') c.camera.sensitivity = v; else if (k === 'fov') c.camera.fov = v;
     this.g.applyConfig(); this._save();
   }
   _setSeg(sg, raw) {

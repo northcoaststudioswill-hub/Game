@@ -53,6 +53,7 @@ import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
 import { installSaves } from './core/saves.js';
 import { Writing } from './gameplay/writing.js';
+import { Score } from './core/score.js';
 
 // Saves: slots and the sandbox's keep-nothing mode wrap localStorage before anything reads it (core/saves.js).
 installSaves();
@@ -116,6 +117,7 @@ class Game {
     this.contact = new ContactShadows(); this.scene.add(this.contact.group);
     this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
     this.sound = new Sound();
+    this.score = new Score(this.sound);
     this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
     this.ray = new RayArm(); this.scene.add(this.ray.group);
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
@@ -930,6 +932,14 @@ class Game {
     }
     S.waterNear = damp(S.waterNear, S.waterTarget || 0, 1.5, dt);
     S.update(dt, this.camera.position, this.cam.yaw, c.speed);
+    // the score (core/score.js): the place's mode, the night, the hunt, the finale
+    {
+      const D = this.drafts; let hunt = 0;
+      if (D && D.alarm > 0.3) for (const s of D.list) if (s.alive && s.mode !== 'life') hunt = Math.max(hunt, 1 - THREE.MathUtils.smoothstep(s.dist, 7, 20));
+      this.score.setLevel(this.config.audio.music ?? 0.6);
+      this.score.update(dt, { place: this.place && this.place.id, night: this.dayL ? this.dayL.night : 0, hunt, finale: !!this.cine,
+        talk: !!(this.encounters && this.encounters.script), muted: !!this.menu.isOpen });
+    }
     S.hum(this.phase.isWave ? this.phase.presence : 0, c.speed);
   }
 

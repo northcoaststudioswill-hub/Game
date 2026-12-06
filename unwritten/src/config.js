@@ -10,7 +10,7 @@ export function defaultConfig(mobile = false) {
     light: { sun: 2.5, ambient: 1.75, azimuth: -60, elevation: 42, fog: 0.0017, cycle: true, shadows: mobile ? 'medium' : 'high' },
     render: { quality: mobile ? 'mobile' : 'high', resolution: 1, adaptive: true, post: 'full' },
     anim: { speed: 1, timeScale: 1 },
-    audio: { volume: 0.8 },
+    audio: { volume: 0.8, music: 0.6 },
     camera: { sensitivity: 1, invertY: false, fov: 52 },
     debug: { construction: 0, skeleton: false, reinforced: false },
   };
