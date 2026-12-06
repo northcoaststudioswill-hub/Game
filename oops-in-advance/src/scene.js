@@ -171,7 +171,7 @@ function sceneBubble(c, hx, hy) { // a paper speech bubble above a head (screen 
   const stage = c.text[0] === '(';
   const shown = c.text.slice(0, Math.floor(G.cardT * TSPD()));
   let size = 12.5, lines = wrap(c.text, 230, size); if (lines.length > 5) { size = 11; lines = wrap(c.text, 250, size); }
-  const sl = wrap(shown, size === 11 ? 250 : 230, size);
+  const sl = reveal(lines, shown.length);
   cx.font = `${size}px ${FB}`; const w = Math.max(70, ...lines.map(l => cx.measureText(l).width)) + 18, h = lines.length * (size + 2) + 20;
   let bx = clamp(hx - w / 2, 8, VW - 8 - w), by = hy - 14 - h; if (by < 16) by = 16;
   if (stage) { // a stage direction: no voice, so a script card
@@ -195,7 +195,7 @@ function sceneNarr(c) { // the narrator: a card at the bottom
   const label = news ? (tag[1] === 'CHANNEL SIX' ? 'CHANNEL SIX NEWS' : 'THE OVERNIGHTS') : tag && tag[1] === 'PREVIOUSLY' ? 'PREVIOUSLY, ON MISTAKE BAY' : tag && tag[1] === 'CUTAWAY' ? 'CUTAWAY' : 'THE NARRATOR';
   if (news) { cx.font = `9.5px ${FT}`; const lw = cx.measureText(label).width + 14; paper(RR(42, y + 6, lw, 14, 3), '#2a5aa8', { sh: 0, line: 0.6 }); text(label, 49, y + 16.5, { size: 9.5, f: FT, c: '#fff' }); }
   else text(label, 42, y + 16, { size: 9.5, f: FT, c: '#8a5a2a' });
-  wrap(shown, 400, size).forEach((l, k) => text(l, 42, y + 33 + k * (size + 2), { size, c: '#3a2a1a' }));
+  reveal(L, shown.length).forEach((l, k) => text(l, 42, y + 33 + k * (size + 2), { size, c: '#3a2a1a' }));
 }
 function drawScene() {
   const S = G.scene || (sceneStep(), G.scene); if (!S) return;

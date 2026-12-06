@@ -462,6 +462,9 @@ function wrap(s, w, size, f = FB) {
   for (const wd of s.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cx.measureText(t).width > w && cur) { out.push(cur); cur = wd; } else cur = t; }
   if (cur) out.push(cur); return out;
 }
+function reveal(lines, n) { // typewriter over lines wrapped from the FULL text, so words never jump lines mid-type
+  const out = []; for (const l of lines) { if (n <= 0) break; out.push(l.slice(0, n)); n -= l.length + 1; } return out;
+}
 
 // paper grain over everything
 const GRAIN = (() => {

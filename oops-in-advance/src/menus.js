@@ -26,6 +26,11 @@ function onPadLeave(p) {
   toast(`${p.name} disconnected`, 'off');
   if (SET.autopause && (G.st === 'play' || G.st === 'run')) pauseGame();
 }
+// leaving the tab or the app: stop where you are, and hush the sound until you're back
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (G.st === 'play' || G.st === 'run') pauseGame(); if (typeof AC !== 'undefined' && AC && AC.state === 'running') AC.suspend(); }
+  else if (typeof AC !== 'undefined' && AC && AC.state === 'suspended') AC.resume();
+});
 function drawPadIcon(x, y, s, col = '#2a2030') { // a small controller, centred on x,y
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   cx.beginPath(); cx.moveTo(-8, -4); cx.lineTo(8, -4); cx.quadraticCurveTo(13, -4, 13, 2); cx.quadraticCurveTo(13, 7, 9, 6); cx.lineTo(5, 2); cx.lineTo(-5, 2);

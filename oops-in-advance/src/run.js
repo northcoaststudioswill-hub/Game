@@ -482,7 +482,7 @@ function drawRun(card) {
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (card) return;
   if (pq) drawDark(pq.x, pq.y - 20); drawHUD(); drawRunBar(); drawVolt(); if (G.st === 'run') drawCaption();
-  if (G.hint) {
+  if (G.hint && G.st === 'run') {
     const a = Math.min(1, G.hint / 30); cx.globalAlpha = a; paper(RR(VW / 2 - 150, 44, 300, 22, 8), 'rgba(255,250,236,.95)', { sh: 1.5 });
     if (glyphMode() === 'touch') text(G.hint2 ? 'PRESS slides under things. THROW spins.' : 'Pad: lanes. JUMP: jump. THROW: spin. Zeke runs on his own.', VW / 2, 59, { size: 10, al: 'center', c: '#6a5a64' });
     else ptext(G.hint2 ? 'down or {btn} slides under things  ·  {throw} spins crates open' : '{lr} lanes  ·  {jump} jumps  ·  {throw} spins  ·  Zeke runs on his own', VW / 2, 60, { size: 10, al: 'center', c: '#6a5a64' });
@@ -527,7 +527,7 @@ function runFloor(Z, P, r, lk, tt, near, away) {
     } else {
       // the field: long stripes running off to the horizon, crossed by the rows, so the ground moves under you
       const xs = [sd * (K + KW), sd * 2.2 * LANE, sd * 3.2 * LANE, sd * 4.6 * LANE, sd * 6.4 * LANE, sd * 9 * LANE];
-      Q(P(xs[0], 0, Z), P(xs[5], 0, Z), P(xs[5], 0, Z + 1), P(xs[0], 0, Z + 1), (Z & 1) ? gr.a : gr.b); // one sheet, then the stripes on it
+      if (!(away && RUNFOG === 0 && (Z & 1))) Q(P(xs[0], 0, Z), P(xs[5], 0, Z), P(xs[5], 0, Z + 1), P(xs[0], 0, Z + 1), (Z & 1) ? gr.a : gr.b); // one sheet (skipped where the ground fill behind is already it), then the stripes on it
       for (const i of [1, 3]) Q(P(xs[i], 0, Z), P(xs[i + 1], 0, Z), P(xs[i + 1], 0, Z + 1), P(xs[i], 0, Z + 1), (Z & 1) ? gr.row : gr.rowB);
       // the kerb: raised, with a face you can see, in the world's colours
       const kz = (Z & 1) ? gr.kerb[0] : gr.kerb[1], xb = sd * (K + KW);
@@ -564,7 +564,7 @@ function runFloor(Z, P, r, lk, tt, near, away) {
       Q(a, b, c, d, sh, 'rgba(42,22,36,.14)');
       // a worn patch down the middle of each lane, and the odd scuff
       const w1 = P((l - 0.22) * LANE, 0, Z), w2 = P((l + 0.22) * LANE, 0, Z), w3 = P((l + 0.22) * LANE, 0, Z + 1), w4 = P((l - 0.22) * LANE, 0, Z + 1);
-      if (w1 && w3) { cx.globalAlpha = 0.07; runQuad(w1, w2, w3, w4, '#fff6e0'); cx.globalAlpha = 1; }
+      if (w1 && w3 && RUNFOG < 0.4) { cx.globalAlpha = 0.07; runQuad(w1, w2, w3, w4, '#fff6e0'); cx.globalAlpha = 1; }
       if (runHash(Z, l + 11) < 0.18 && RUNFOG < 0.5) { const q = P((l + runHash(Z, l) - 0.5) * LANE * 0.7, 0, Z + 0.5); if (q) { cx.fillStyle = 'rgba(30,14,24,.13)'; cx.beginPath(); cx.ellipse(q.x, q.y, 7 * q.s * 6, 1.6 * q.s * 6, 0, 0, 7); cx.fill(); } }
     }
   }

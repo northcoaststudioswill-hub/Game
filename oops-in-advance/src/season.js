@@ -70,7 +70,8 @@ function drawMarket(f) { // the van, side door open, shelves, a sign, Brick behi
   shelf.forEach(([c, l], i) => { paper(RR(x0 + 20 + i * 36, y0 + 46 + (i % 2) * 2, 26, 20 - (i % 2) * 2, 3), c, { sh: 0.8, line: 0.7 }); text(l, x0 + 33 + i * 36, y0 + 59, { size: 5.5, f: FT, al: 'center', c: INK }); });
   cx.save(); cx.translate(x0 + 184, y0 + 124); cx.scale(1.2, 1.2); drawCast('gary', 0, 0, -1, {}); cx.restore();
   bust('brick', x0 + 62, y0 + 128, 1.35);
-  paper(RR(x0 + 82, y0 + 98, 22, 26, 2), '#fffaf0', { sh: 1 }); for (let k = 0; k < 4; k++) cx.fillRect(x0 + 86, y0 + 104 + k * 5, 14, 1); // the clipboard
+  paper(RR(x0 + 80, y0 + 97, 26, 29, 2), '#a8784a', { sh: 1 }); paper(RR(x0 + 83, y0 + 101, 20, 23, 1), '#fffaf0', { sh: 0, line: 0.6 }); paper(RR(x0 + 87, y0 + 95, 12, 5, 1.5), '#8a8a92', { sh: 0, line: 0.7 }); // the clipboard
+  cx.fillStyle = 'rgba(42,22,36,.55)'; for (let k = 0; k < 4; k++) cx.fillRect(x0 + 86, y0 + 106 + k * 4, k === 3 ? 8 : 14, 1); cx.fillStyle = '#c83838'; cx.fillRect(x0 + 86, y0 + 118, 6, 1.2);
   cx.save(); cx.translate(x0 + 138, y0 + 84); cx.rotate(-0.06 + Math.sin(T * 0.03) * 0.02); // the sign, hung off the shelf on a string
   cx.strokeStyle = INK; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(-20, -14); cx.lineTo(-14, -4); cx.moveTo(20, -14); cx.lineTo(14, -4); cx.stroke();
   paper(RR(-27, -5, 54, 22, 3), '#ffd23a', { sh: 1.5 }); text('HALF UP', 0, 4, { size: 7.5, f: FT, al: 'center', c: INK }); text('FRONT', 0, 13, { size: 7.5, f: FT, al: 'center', c: INK }); cx.restore();

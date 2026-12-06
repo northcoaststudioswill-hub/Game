@@ -166,7 +166,7 @@ function drawWheel() {
   cx.save(); cx.translate(cx0, cy0); cx.rotate(W.a);
   for (let i = 0; i < n; i++) {
     const a0 = i * Math.PI * 2 / n; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, a0, a0 + Math.PI * 2 / n); cx.closePath(); cx.fillStyle = WHEEL[i][1]; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.stroke();
-    cx.save(); cx.rotate(a0 + Math.PI / n); text(WHEEL[i][0], R - 6, 3, { size: 7.5, f: FT, al: 'right', c: WHEEL[i][1] === '#ffd23a' || WHEEL[i][1] === '#7ad86a' ? INK : '#fff' }); cx.restore();
+    cx.save(); const la = a0 + Math.PI / n, up = Math.cos(W.a + la) >= 0; cx.rotate(up ? la : la + Math.PI); text(WHEEL[i][0], up ? R - 6 : -(R - 6), 3, { size: 7.5, f: FT, al: up ? 'right' : 'left', c: WHEEL[i][1] === '#ffd23a' || WHEEL[i][1] === '#7ad86a' ? INK : '#fff' }); cx.restore();
   }
   paper(CI(0, 0, 14), '#fffaf0', { sh: 2 }); cx.restore();
   paper(PL([cx0 - 8, cy0 - R - 14, cx0 + 8, cy0 - R - 14, cx0, cy0 - R + 4]), '#ff5050', { sh: 2 });

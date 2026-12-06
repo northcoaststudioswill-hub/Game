@@ -87,7 +87,7 @@ function drawWorld() {
   drawCutFX(); drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
   if (G.look > 12 && G.st === 'play') text('[WIDE SHOT]', VW / 2, VH - 10, { size: 10, f: FT, al: 'center', c: '#fff6e0', out: 2.5 });
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
-  if (G.hint) drawHint();
+  if (G.hint && (G.st === 'play' || G.st === 'run')) drawHint(); // only while you're actually playing
 }
 
 const NUMW = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
