@@ -34,6 +34,24 @@ From the title screen:
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.
 - **Start over…** in the pause menu forgets everything, for the next tester.
+- **Saves** (title and pause menus): three slots, each remembered by itself as you play, and a
+  **save code** to carry a slot to another device (copy it here, paste it there, *Load a code here*).
+
+New in milestone 1 (toward the full First Stratum):
+
+- **Day and night.** The light follows the Ouren's own day (eight minutes): first light with the dawn
+  song, midday, the evening song at sunset, and a moonlit night with stars, lit hearths and the jars'
+  glaze glowing. Stay up for the night gathering. (Laboratory → *Light follows their day* turns it off.)
+- **Writing.** Past the Mouth, on ground nobody finished writing, he learns to lay line of his own:
+  raise the writing hand, look where the line should go (look up and it climbs), and strike to lay a
+  ladder of light you can walk on. A line drawn through a Draft holds it. It costs light, which comes
+  back by the hearths and near the Ouren. Something glints on a pillar past the line, too high to climb.
+- **The Gesture**, a third kind of Draft: a quick sketch that darts in and out.
+- **The parry.** A Draft flickers the moment its stroke is decided; strike back then, facing it, and
+  the blow is turned aside and it reels open.
+- **A score**: slow, generative, by place (warmer at the Shelf, older among the Makers' walls, open
+  and sparse past the Mouth), lower at night, a pulse when the Drafts hunt, and a swell at the ending.
+  Settings → *Music*.
 
 First-time tips appear once each, when they first matter (the wary Ouren, listening, the journal,
 the Mason's Arm, the last line, coming apart, the wave of light, watching one of their days).
@@ -41,7 +59,7 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | | Keyboard + mouse | Xbox controller | Touch |
 |---|---|---|---|
 | Move | WASD | Left stick (analog) | Left thumb — push past the ring to sprint |
-| Look / zoom | Mouse / wheel | Right stick / D-pad | Right thumb / pinch |
+| Look / zoom | Mouse / wheel | Right stick / D-pad up (with LB: out) | Right thumb / pinch |
 | Sprint | Shift | LB, LT or L3 | (stick past the ring) |
 | Jump, ledge climb | Space | A | Jump |
 | Dodge | Q or right mouse | B | Dodge |
@@ -51,6 +69,7 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Walk toggle | X | — | — |
 | Become a wave of light / return | R | Back or D-pad left | Wave |
 | Ray arm on / off (strike then fires) | G | D-pad right | Ray |
+| Writing hand (past the Mouth; strike lays the line) | T | D-pad down | Write |
 | Pause (controls, settings, laboratory) | Esc | Start | ❚❚ (top right) |
 | Journal | Tab | Start → Journal | ▤ (top right) |
 | Laboratory | L or ` (or from the pause menu) | pause menu | pause menu |

@@ -96,6 +96,15 @@ The threads the First Stratum already plants, in the order they would pay off:
 4. **Your own nature.** You have no note. The spire keeps you anyway. Every stratum could add to
    your spire name, and the final question is what note you have, if any.
 
+## Since this was written: milestone 1 under way
+
+Built and pushed after this assessment, following the design doc's roadmap: day and night on the
+Ouren's clock; three save slots with save codes; the writing prototype (a walkable, climbable line,
+binding Drafts, a sherd reachable only by writing); the Gesture, a third Draft kind; the parry; and a
+generative score. Items 3, 4 (prototype), 5 (in part), 6 and 7 below are therefore started or done.
+Still open for milestone 1: a real-iPhone run, the playtest itself, a mix pass, and deeper Ouren
+stories, then the gate: do testers use writing unprompted?
+
 ## 5. What we can build (in priority order)
 
 **Before and around the playtest**
