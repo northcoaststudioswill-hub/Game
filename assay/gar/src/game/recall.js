@@ -14,11 +14,13 @@ import { cloneCharacter } from '../char/crowd.js';
 import { Animator } from '../anim/animator.js';
 import { BEFORE } from '../char/before.js';
 import { guardPose } from '../anim/moves.js';
-import { buildSquare, buildBay, buildPumpRoom } from '../world/before.js';
+import { buildSquare, buildBay, buildPumpRoom, buildK7 } from '../world/before.js';
 
 // what each memory is, for the hub and the ledger
 export const BEFORE_MEMORIES = [
   { id: 'firstfire', name: 'The First Fire', when: 'Eleven months before the furnace' },
+  { id: 'theline', name: 'The Line', when: 'Four days before the furnace' },
+  { id: 'liftzero', name: 'Lift Zero', when: 'The fourth morning' },
   { id: 'lastbell', name: 'Last Bell', when: 'The heart-furnace' },
   { id: 'table', name: 'The Table', when: 'Half a year after the furnace' },
   { id: 'nogloves', name: 'No Gloves', when: 'Two years after the furnace' },
@@ -33,11 +35,12 @@ const V = (a) => new THREE.Vector3(...a);
 
 // poses for people who are not fighting: standing, kneeling, lying on the table, a hand raised
 function posesFor(c) {
-  const J = c.J, ky = -J.thighR[1] * 0.42, lie = -(J.pelvis[1] - 0.13);
+  const J = c.J, ky = -J.thighR[1] * 0.42 + 0.045,   // knees on the floor, not in it
+    lie = -(J.pelvis[1] - 0.13);
   const feet = { fR: { p: [-0.1, 0.086, 0], yaw: -7 }, fL: { p: [0.1, 0.086, 0.02], yaw: 7 } };
   const arms = { R: hand([-0.2, -0.56, 0.03], [0.05, -1, 0.12], [1, 0, 0], [-0.4, 0, -0.9]), L: hand([0.2, -0.56, 0.03], [-0.05, -1, 0.12], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.35, gripL: 0.35 };
   const stand = { hips: [0, -0.01, 0], hipRot: [0, 0, 0], spine: [2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], ...arms, ...feet };
-  const knees = { fR: { p: [-0.13, 0.1, -0.4], yaw: -6, pitch: 66, knee: [0, -1, 2] }, fL: { p: [0.13, 0.1, -0.42], yaw: 6, pitch: 66, knee: [0, -1, 2] } };
+  const knees = { fR: { p: [-0.13, 0.15, -0.4], yaw: -6, pitch: 62, knee: [0, -1, 2] }, fL: { p: [0.13, 0.15, -0.42], yaw: 6, pitch: 62, knee: [0, -1, 2] } };   // toes on the floor, not in it
   return {
     stand,
     // a straighter back, chin up: the Authority, the Wardens
@@ -56,7 +59,7 @@ function posesFor(c) {
     // folded on the grating, after the butt of the halberd
     fold: { hips: [0, ky - 0.1, 0.16], hipRot: [24, 6, 0], spine: [44, 0, 6], neck: [12, 0, 0], head: [20, 10, 0], R: hand([-0.1, -0.2, 0.3], [0.6, -0.4, 0.4], [0, 1, 0], [-0.6, -0.2, -0.5]), L: hand([0.1, -0.22, 0.28], [-0.6, -0.4, 0.4], [0, 1, 0], [0.6, -0.2, -0.5]), gripR: 0.8, gripL: 0.8, ...knees },
     // on his back on the table, under the lamp
-    lie: { hips: [0, lie, -0.55], hipRot: [-88, 0, 0], spine: [-2, 0, 0], neck: [4, 0, 0], head: [6, 0, 0],
+    lie: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-88, 0, 0], spine: [-2, 0, 0], neck: [4, 0, 0], head: [6, 0, 0],
       R: hand([-0.23, -0.46, 0.05], [0.04, -1, 0], [0, 0, 1], [-0.7, 0, -0.5]), L: hand([0.23, -0.46, 0.05], [-0.04, -1, 0], [0, 0, 1], [0.7, 0, -0.5]), gripR: 0.25, gripL: 0.25,
       fR: { p: [-0.11, 0.1, 0.42], yaw: -8, pitch: -70 }, fL: { p: [0.11, 0.1, 0.42], yaw: 8, pitch: -70 } },
     // his hands turned over under the lamp
@@ -73,7 +76,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   // where to walk to: a soft ring of light on the ground
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 40), new THREE.MeshBasicMaterial({ color: '#f0c860', transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
-  const SETS = { square: buildSquare, bay: buildBay, pump: buildPumpRoom }, sets = {};
+  const SETS = { square: buildSquare, bay: buildBay, pump: buildPumpRoom, k7: buildK7 }, sets = {};
   const templates = new Map(), actors = {};
   let drilling = false, set = null, t = 0, skipping = false, nextHit = false, busy = false, ctl = null, shake = 0;
   const cam = { p: V([0, 2, 6]), a: V([0, 1, 0]), from: null, to: null, u: 1, dur: 0, drift: 0.04 };
@@ -95,30 +98,58 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (tpl && tpl.used) c = cloneCharacter(tpl.c); else c = c || tpl.c;
     templates.get(keyName).used = true;
     scene.add(c.root);
-    const an = new Animator(c, { scene }); an.rig.ground = () => 0;
-    if (an.cape) an.cape.ground = () => 0;
+    const an = new Animator(c, { scene }); an.rig.ground = ground;
+    if (an.cape) an.cape.ground = ground;
+    if (keyName === 'brand') baton(c);
     const P = posesFor(c);
     an.guard = P.stand; an.pose = P.stand;
     a = actors[id] = { id, key: keyName, c, an, P, pos: c.root.position, facing: 0, face: 'mask', walkTo: null, speed: 1.2, lookAt: null, lift: 0 };
     return a;
   }
-  // a halberd for a Warden, in the right hand
+  // the ground under a point, from the set (the furnace step, the mouth)
+  const ground = (x, z) => set?.height ? set.height(x, z) : 0;
+  // a halberd for a Warden: held upright at the right hand, the butt near the floor. It lives in the world and follows
+  // the hand (a socket-parented pole swings with the wrist and goes through bodies). tilt > 0 drives the butt forward.
   function halberd(a) {
-    if (a.halberd || !a.c.sockets?.gripR) return;
-    const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 0.7 }), st = new THREE.MeshStandardMaterial({ color: '#9ca0a6', roughness: 0.35, metalness: 0.9 });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2.1, 8), wood); shaft.rotation.x = Math.PI / 2; shaft.position.z = 0.4; g.add(shaft);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.22, 0.26), st); head.position.set(0, 0.1, 1.36); g.add(head);
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.3, 8), st); spike.rotation.x = Math.PI / 2; spike.position.z = 1.6; g.add(spike);
-    g.traverse(o => { o.castShadow = true; }); a.c.sockets.gripR.add(g); a.halberd = g;
+    if (a.halberd) return;
+    const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 0.7 }), st = new THREE.MeshStandardMaterial({ color: '#c4c8ce', roughness: 0.38, metalness: 0.6 });
+    const inner = new THREE.Group(); g.add(inner);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 2.2, 8), wood); shaft.position.y = 0.2; inner.add(shaft);
+    const butt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.1, 8), st); butt.position.y = -0.88; inner.add(butt);
+    // the axe: a crescent edge on a neck, flat to the shaft
+    const sh = new THREE.Shape(); sh.moveTo(0, -0.07); sh.lineTo(0.08, -0.06); sh.quadraticCurveTo(0.2, -0.16, 0.25, -0.15); sh.quadraticCurveTo(0.2, 0, 0.25, 0.16); sh.quadraticCurveTo(0.2, 0.15, 0.08, 0.06); sh.lineTo(0, 0.07); sh.closePath();
+    const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 }); hg.translate(0, 0, -0.005); hg.rotateY(-Math.PI / 2);
+    const head = new THREE.Mesh(hg, st); head.position.set(0, 1.08, 0.0); inner.add(head);
+    const back = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.12, 6), st); back.rotation.x = -Math.PI / 2; back.position.set(0, 1.12, -0.07); inner.add(back);
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.32, 8), st); spike.position.y = 1.45; inner.add(spike);
+    g.traverse(o => { o.castShadow = true; }); scene.add(g); a.halberd = g; a.hInner = inner; a.tilt = 0; a.tiltWant = 0;
+  }
+  const _v = new THREE.Vector3();
+  function holdHalberd(a, dt) {
+    const g = a.halberd; g.visible = a.c.root.visible; if (!g.visible) return;
+    a.c.sockets.gripR.getWorldPosition(_v);
+    a.tilt += (a.tiltWant - a.tilt) * Math.min(1, dt * 14);
+    // the butt never goes into the floor: the shaft slides through the hand instead
+    g.position.set(_v.x, Math.max(_v.y, a.pos.y + 0.95), _v.z);
+    g.rotation.set(0, a.facing, 0); a.hInner.rotation.x = -a.tilt;
+  }
+  // Brand's baton: a stick of hardwood with a leather grip, in place of the blade (the def's sword gives the socket)
+  function baton(c) {
+    const b = c.sockets?.blade?.group; if (!b) return;
+    b.children.forEach(o => (o.visible = false));
+    const wood = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 0.55 }), lea = new THREE.MeshStandardMaterial({ color: '#241a14', roughness: 0.8 });
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.021, 0.62, 10), wood); rod.rotation.x = Math.PI / 2; rod.position.z = 0.24; rod.castShadow = true; b.add(rod);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.14, 10), lea); grip.rotation.x = Math.PI / 2; grip.position.z = 0.0; b.add(grip);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), lea); knob.position.z = -0.08; b.add(knob);
   }
   async function cast(list) {
-    for (const k in actors) actors[k].c.root.visible = false;
+    for (const k in actors) { actors[k].c.root.visible = false; if (actors[k].halberd) actors[k].halberd.visible = false; }
     for (const [id, keyName, x, z, face, pose] of list) {
       const a = await actor(id, keyName); check();
       a.c.root.visible = true; place(id, x, z, face); a.walkTo = null; a.lookAt = null; a.an.look = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
       a.an.override = null; a.an.guard = a.P[pose || 'stand']; a.an.prev = null; a.an.action = null; a.an.force = true; a.an.replant();
-      a.c.root.position.y = 0; a.c.root.rotation.x = 0;
-      if (keyName === 'warden') halberd(a);
+      a.fixedY = false; a.c.root.position.y = ground(x, z); a.c.root.rotation.x = 0; a.an.replant();
+      if (keyName === 'warden') { halberd(a); a.tilt = a.tiltWant = 0; }
     }
     renderer.compile(scene, camera);
   }
@@ -162,7 +193,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     await wait(0.12);
   }
   let talking = null;
-  const NAMES = { kael: 'Kael', kael2: 'Kael', seren: 'Seren', mara: 'Mara', ivo: 'Ivo', tavi: 'Tavi', celestine: 'Celestine', brand: 'Brand', ilse: 'Ilse' };
+  const NAMES = { kael: 'Kael', kael2: 'Kael', seren: 'Seren', mara: 'Mara', ivo: 'Ivo', tavi: 'Tavi', celestine: 'Celestine', brand: 'Brand', ilse: 'Ilse', nell: 'Nell', vale: 'Vale', tally: 'Tallyman' };
   const say = (id, text, o = {}) => line(NAMES[id] || id, text, { ...o, id });
   const narr = (text, o = {}) => line(null, text, o);
   // Kael's captions, as canon sets them: capitals, the stressed part in italics
@@ -179,7 +210,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       ui.choice(title, '', options.map((o, i) => ({ name: o, line: '' })), (i) => { ctl = null; res(i); }, false);
     });
   }
-  const veil = (v) => ui.setVeil(v);
+  const veil = (v) => { veilOn = v; ui.setVeil(v); };
 
   // ------------------------------------------------------------------ the scripts
   const S = {
@@ -208,7 +239,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       if (k === 0) { await say('seren', '...That was disgusting.'); await say('seren', 'Say it again.'); }
       else if (k === 1) await say('seren', 'Greedy. You always want the one you can hold.');
       else await say('seren', "Don't promise me the sky, Kael Brennick. Promise me tomorrow. Tomorrow I can use.");
-      shot([-1.2, 1.5, 3.2], [-0.25, 1.15, 2.2], 1.4);
+      shot([-2.0, 1.6, 4.0], [-0.25, 1.2, 2.2], 1.4);
       await narr('You have been carrying it in your pocket for three weeks. A brass washer from Bank Seven, filed smooth on your lunch breaks until it shines like something that matters.');
       pose('kael', 'reach'); actors.kael.face = 'mask';
       await say('kael', "Seren Holloway. I can't give you the sky. But I can give you a perfectly balanced pressure seal.");
@@ -252,11 +283,11 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('celestine', 'Silence.');
       // a Warden goes into the crew and drives the halberd's butt into Hollis
       look('wl', actors.c1.c.root.position.clone().setY(1.4));
-      await walk('wl', -1.6, 1.25, 2.4); turn('wl', 'c1');
-      await wait(0.2); ui.flash(); shake = 0.5; pose('c1', 'fold', 0.12); actors.c1.an.hitReact(0, 1);
+      await walk('wl', -1.75, 2.2, 2.4); turn('wl', 'c1');
+      await wait(0.25); actors.wl.tiltWant = 1.1; await wait(0.12); ui.flash(); shake = 0.5; pose('c1', 'fold', 0.12); actors.c1.an.hitReact(0, 1);
       actors.kael.face = 'hurt'; await wait(0.5); actors.kael.face = 'grief';
       await narr('A Warden drives a halberd butt into Hollis the welder. He folds without a sound. The humming stops. The silence after is worse.');
-      walk('wl', -0.85, -2.9, 1.0);
+      actors.wl.tiltWant = 0; walk('wl', -0.85, -2.9, 1.0);
       // to the furnace
       walk('seren', 0, -2.9, 0.7); walk('wr', 0.85, -2.9, 0.7);
       shot([0, 1.7, 3.4], [0, 1.6, -3.6], 3);
@@ -284,8 +315,8 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([2.4, 1.8, 2.2], [0, 1.5, -3.6], 2.5);
       await walk('seren', 0, -4.35, 0.55);
       await narr('She walks the last of it herself. They do not have to push her. She would not give them that.');
-      await walk('seren', 0, -5.3, 0.5); actors.seren.c.root.visible = false;
-      set.open(false); await wait(0.9); shake = 1.4; set.roar(1.5); ui.flash();
+      await walk('seren', 0, -5.85, 0.5);
+      set.open(false); await wait(1.0); actors.seren.c.root.visible = false; shake = 1.4; set.roar(1.5); ui.flash();
       await narr('The doors close.', { dur: 2.6 });
       veil(true); await wait(0.8);
       // the eleven
@@ -342,7 +373,7 @@ export function makeRecall(renderer, ui, opts = {}) {
 
     // THE TABLE: Pump Room Seven, half a year after the furnace. Ilse makes him an heir.
     async table() {
-      await useSet('pump'); set.clear(false);
+      await useSet('pump'); set.room('gild');
       key.color.set('#b8c0d8'); key.intensity = 0.25; key.position.set(-3, 6, 4); key.target.position.set(0, 0, 0);
       await cast([['kael', 'kael', -0.9, 1.9, Math.PI * 0.85], ['ilse', 'ilse', 1.0, -0.4, -1.1, 'clasp']]);
       actors.kael.face = 'mask';
@@ -352,11 +383,11 @@ export function makeRecall(renderer, ui, opts = {}) {
       veil(false); shot([2.8, 1.9, 3.0], [0, 1.0, 0], 6);
       await capt('HALF A YEAR AFTER THE FURNACE. PUMP ROOM SEVEN, UNDER TIER SIX. SEALED BY THE COUNT FOR THIRTY YEARS.');
       await capt('SHE HAD CARRIED IT DOWN A PIECE AT A TIME. A TABLE. A LAMP. *EVERYTHING THEY USE ON THEIR OWN CHILDREN AT TWELVE.*');
-      shot([1.5, 1.2, 0.5], [1.0, 0.84, -0.3], 1.6);
+      shot([1.75, 1.35, -0.35], [1.05, 0.92, -1.25], 1.6);
       await capt('GOLD WIRE, FINER THAN PACKING THREAD. *THAT SPOOL WOULD BUY TIER SIX ITS AIR FOR A YEAR.* SHE HAD STOLEN IT FOR MY SHINS.');
       // on the table
       veil(true); await wait(0.7);
-      place('kael', 0, 0.62, 0); actors.kael.c.root.position.y = 0.8; pose('kael', 'lie', 0.01); look('kael', [0, 2.05, 0.3]);
+      place('kael', 0, 0.55, 0); actors.kael.fixedY = true; actors.kael.c.root.position.y = 0.83; pose('kael', 'lie', 0.01); look('kael', [0, 2.05, 0.3]);
       place('ilse', 0.75, 0.1, -Math.PI / 2); pose('ilse', 'clasp', 0.01); look('ilse', [0, 0.95, -0.4]);
       shot([1.7, 1.9, 1.7], [0, 0.95, -0.1]); veil(false); await wait(0.6);
       await capt('THE STRAPS ARE NOT FOR THE PAIN.');
@@ -379,24 +410,24 @@ export function makeRecall(renderer, ui, opts = {}) {
       actors.kael.face = 'shut'; shot([0.55, 1.55, -1.2], [0, 1.0, -0.55], 1.6);
       await capt('LAST, THE EYES. IT IS THE ONLY PART DONE AWAKE.');
       await capt('GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.');
-      set.lamp.intensity = 4; await wait(0.2);
+      set.dim(true); await wait(0.2);
       await capt('THEN A MONTH UNDER WRAPPINGS WITH THE LAMP OUT, GROWING. *I WAS NOT IN THAT ROOM FOR MOST OF IT.*');
       // the wrappings off: Gilded
       veil(true); await wait(0.8);
-      await cast([['kael2', 'kaelDrill', 0, 1.2, -0.95], ['ilse', 'ilse', 0.55, 1.9, 'kael2', 'reach']]);
+      await cast([['kael2', 'kaelDrill', 0, 1.7, -0.95], ['ilse', 'ilse', 0.55, 2.4, 'kael2', 'reach']]);
       gear('kael2', false, false);
-      actors.kael2.face = 'mask'; look('kael2', [0.4, 1.66, 1.75]); look('ilse', actors.kael2.c.root.position.clone().setY(1.7));
-      shot([-1.5, 1.72, 2.3], [0.1, 1.62, 1.3]); veil(false); ui.flash();
+      actors.kael2.face = 'mask'; look('kael2', [0.4, 1.66, 2.25]); look('ilse', actors.kael2.c.root.position.clone().setY(1.7));
+      shot([-1.5, 1.72, 2.8], [0.1, 1.62, 1.8]); veil(false); ui.flash();
       await capt('WHEN THE WRAPPINGS CAME OFF SHE WAS HOLDING A BARE LAMP A HAND FROM MY FACE.');
       await capt('IT DID NOT HURT. NOTHING BRIGHT HAS HURT SINCE. *I HAVE NEVER FORGIVEN HOW EASY THAT WAS TO GIVE US.*');
-      shot([3.8, 1.3, 4.2], [0.2, 1.2, 1.0], 2.2); look('kael2', null);
+      shot([3.6, 1.3, 4.6], [0.2, 1.2, 1.5], 2.2); look('kael2', null);
       await capt('NINE MONTHS. FIFTEEN MONTHS AFTER THE FURNACE, I STOOD UP.');
       await capt('THE FLOOR WAS FURTHER AWAY THAN I HAD LEFT IT. THE WIRE HAD TAKEN YEARS OFF ME, THE WAY IT KEEPS THEM YOUNG. *MY OWN BOOTS WERE UNDER THE COT. THEY WOULD NEVER FIT AGAIN.*', { dur: 8 });
     },
 
     // NO GLOVES: Brand, in a sealed pump room. The second year, and the Turn.
     async nogloves() {
-      await useSet('pump'); set.clear(true);
+      await useSet('pump'); set.room('pit');
       key.color.set('#c8c0b0'); key.intensity = 0.3; key.position.set(-3, 6, 4); key.target.position.set(0, 0, 0);
       await cast([['kael2', 'kaelDrill', -0.2, 1.3, Math.PI * 0.9], ['brand', 'brand', 0.4, -0.6, -0.5]]);
       gear('kael2', true, false);   // he still wears the gloves
@@ -437,6 +468,176 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('brand', 'I hit a welder from behind once, for humming. He did not turn round. He finished the bar he was on. I have thought about that bar every day since.');
       await say('brand', 'When you get up there, boy, do not let them teach you it was ever a fair fight. It was never a fight. That is what the halberds are for.', { dur: 7 });
     },
+
+    // THE LINE: four days before the furnace. Tavi's fever in K-7; then Bay Three at second bell, the relay and
+    // the bank. (Canon: PROLOGUE_A's fever scene and Seren's plan, PROLOGUE_B's opening. The stealth is the old
+    // game's, restaged; the Tallyman's round, his lamp and what happens when it finds you are OURS.)
+    async theline() {
+      await useSet('k7'); await wait(0);
+      key.color.set('#8a9ac8'); key.intensity = 0.35; key.position.set(3, 7, 5); key.target.position.set(-1, 0, -0.5);
+      await cast([['tavi', 'tavi', -2.95, -0.25, 0], ['kael', 'kael', 2.1, 1.6, -2.2], ['nell', 'nell', -1.5, -2.0, -0.6], ['seren', 'seren', 0.3, 1.9, 2.6]]);
+      actors.tavi.fixedY = true; actors.tavi.c.root.position.y = 0.6; clips.length = 0; seen.clear(); pose('tavi', 'lie', 0.01); look('tavi', [-2.9, 2.0, 0]); actors.tavi.face = 'hurt';
+      actors.kael.face = 'mask'; look('nell', actors.tavi.c.root.position.clone().setY(0.7)); look('seren', actors.tavi.c.root.position.clone().setY(0.7));
+      shot([2.6, 1.9, 3.6], [-1.6, 0.9, -0.6]);
+      await card('FOUR DAYS BEFORE THE FURNACE', 'The fever comes to Tier Six.', 4.0);
+      veil(false); shot([2.2, 1.75, 3.2], [-1.6, 0.9, -0.5], 6);
+      await control('kael', [-1.95, -0.1], 0.55, 'Walk over to Tavi');
+      turn('kael', [-2.95, -0.25]); look('kael', actors.tavi.c.root.position.clone().setY(0.75));
+      pose('kael', 'kneel'); look('tavi', actors.kael.c.root.position.clone().setY(1.0));
+      shot([-1.1, 1.15, 1.3], [-2.6, 0.7, -0.4], 1.6);
+      await say('tavi', '...Kael? Is it morning? It feels like breathing through a sock.');
+      actors.kael.face = 'smirk';
+      await say('kael', "Not morning yet, Tav. Sleep. That's an order from your favorite person.");
+      await say('tavi', "Seren's my favorite person.");
+      look('seren', actors.tavi.c.root.position.clone().setY(0.7)); shot([-0.4, 1.6, 2.6], [-1.2, 1.1, 0.4], 1.2);
+      await say('seren', 'Smart kid.');
+      pose('kael', 'stand'); actors.kael.face = 'mask';
+      walk('nell', -1.2, -1.3, 0.8); look('kael', actors.nell.c.root.position.clone().setY(1.6)); turn('kael', [-1.2, -1.3]);
+      shot([0.4, 1.65, 0.6], [-1.4, 1.4, -1.2], 1.4);
+      await wait(0.6); look('nell', actors.kael.c.root.position.clone().setY(1.65));
+      await say('nell', "I'll be honest, because you'd know if I wasn't. The fever isn't what kills them. It's the air.");
+      await say('nell', "The Authority cut the clinic to ration pressure a month ago. Forty kids, breathing each other's breath. Tavi's lungs are filling.");
+      await narr('You have seen the ward. Six cots to a row. You can hear a room full of children working for every breath, and once you have heard it you cannot stop.');
+      actors.kael.face = 'set';
+      await say('kael', 'Then we get the clinic more air.');
+      await say('nell', "From where? Every cubic meter in Cinderwell is counted. Tier 6 doesn't get one breath more than its ration.");
+      shot([-0.2, 1.7, 1.9], [-1.0, 1.5, -0.4], 1.2);
+      await say('kael', "Not every meter. Bank Seven has a line nobody's allowed to touch. Authority seal. Fat as my arm.");
+      await say('kael', "I read its gauge once. That one pipe carries more air than all of Tier 6 put together. Every night. Going somewhere.");
+      walk('seren', -0.3, 0.9, 0.9); look('seren', actors.kael.c.root.position.clone().setY(1.65));
+      await say('seren', "It's Authority, Kael. If they so much as see a needle twitch—");
+      await say('kael', 'So we bleed it slow. A sliver, into the clinic line. And we balance the bank again before the morning audit. Nobody sees a thing.');
+      await narr('Stealing air is the one crime the Authority never forgives. They do not fine you for it. They do not jail you. They commit you to the Array, and the Array runs on fire.');
+      look('nell', null); actors.nell.face = 'shut';
+      await say('nell', "...I didn't hear any of this. I'll have the ward vents open at second bell.");
+      walk('nell', 2.3, 0.6, 1.2).then(() => { if (actors.nell.c.root.visible) actors.nell.c.root.visible = false; });
+      turn('kael', 'seren'); look('kael', actors.seren.c.root.position.clone().setY(1.55)); turn('seren', 'kael');
+      shot([-0.2, 1.65, 2.9], [-1.1, 1.45, 0.4], 1.4);
+      await say('seren', 'Why you? Why does it always have to be you?');
+      const k = await choose('', ["Because I won't watch Tav drown in his own bed.", "Because I'm better at this than anyone they've got.", 'Because one day I want to be the one who decides who breathes.']);
+      if (k === 0) await say('seren', "...Aye. That's the answer I married, you idiot. That exact one.");
+      else if (k === 1) await say('seren', "Modest, too. Fine. You are. It's infuriating.");
+      else { await say('seren', "...Careful, Kael. That's how they talk."); await say('kael', 'Then somebody had better learn the language.'); }
+      await say('seren', 'Listen. The audit relay is on the east wall, straight across the bay from the door: the grey box with the red lamp. Cut that first, or the bank logs every turn you make.');
+      await say('seren', 'Then Valve Bank Seven, on the north wall. Relay, then bank. Say it back.');
+      await say('kael', 'Relay, east wall. Then the bank.');
+      await say('seren', "Fine. I'll keep watch. Night Tallyman walks Bay Three every hour with a lantern. If he sees you, you're a thief. If he sees me, I'm lost.");
+      await say('kael', 'And if he sees both of us?');
+      actors.seren.face = 'smirk';
+      await say('seren', "Then we're newlyweds looking for somewhere private. Try to look embarrassed. Shouldn't be hard.");
+      // Bay Three, second bell
+      veil(true); await wait(0.8);
+      await useSet('bay'); set.night(true); set.relay(true);
+      key.color.set('#7080a8'); key.intensity = 0.25; key.position.set(4, 9, 6); key.target.position.set(0, 0, 0);
+      await cast([['kael', 'kael', -8.6, 4.5, Math.PI / 2], ['tally', 'tallyman', -3.6, 6.4, Math.PI / 2], ['seren', 'seren', -8.9, 5.6, Math.PI / 2]]);
+      lantern(actors.tally);
+      actors.kael.face = 'set';
+      shot([-4.0, 4.2, 10.5], [-3.0, 0.6, 2.0]);
+      await card('Bay Three · Second bell', `Stay out of the lamplight. Cut the relay (east wall, hold ${ui.keys('{strike}')}), then reach Bank Seven.`, 4.5);
+      veil(false);
+      await sneak();
+      // PROLOGUE B, from the top
+      place('seren', -4.6, -3.6, 'kael'); actors.seren.c.root.visible = true; actors.tally.c.root.visible = false; lantern(actors.tally, false);
+      set.night(false); set.relay(false);
+      turn('kael', [-6.2, -5.8]); look('kael', [-6.2, 3.7, -5.4]);
+      shot([-3.4, 1.9, -1.2], [-6.0, 2.4, -5.4], 1.6);
+      await narr("The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.");
+      look('kael', actors.seren.c.root.position.clone().setY(1.55)); turn('kael', 'seren'); look('seren', actors.kael.c.root.position.clone().setY(1.65));
+      shot([-3.4, 1.65, -2.2], [-5.0, 1.5, -4.4], 1.2);
+      await say('seren', 'Kael. Did it work?');
+      actors.kael.face = 'mask'; look('kael', [-2, 4, -6]);
+      await say('kael', 'Listen.');
+      await narr('Far off, through the vents: the clinic fans spinning up. Then a cheer, thin and tired, from a ward full of children who can suddenly breathe.', { dur: 6 });
+      actors.kael.face = 'smirk'; look('kael', actors.seren.c.root.position.clone().setY(1.55));
+      await say('seren', "You're insufferable when you're right.");
+      await say('kael', 'Then I plan to be insufferable for a very long time.');
+      actors.seren.face = 'set';
+      await say('seren', 'Balance it back before the audit. Promise me. Every night until the fever breaks, and then never again.');
+      await say('kael', 'Every night. Balanced by dawn. On my breath.');
+      walk('seren', actors.kael.pos.x + 0.35, actors.kael.pos.z - 0.5, 0.6); pose('seren', 'reach');
+      shot([-3.8, 1.5, -2.6], [-5.0, 1.45, -4.1], 2.4);
+      await narr('She pulls you close by the collar. For a moment, Cinderwell is warm for the right reasons.');
+      veil(true); await wait(0.8);
+      await card('For three nights, you bled the line and balanced the bank by dawn.', 'On the third night, the fever broke. Tavi asked for bread.', 5);
+      await card('On the fourth morning, the audit came early.', 'It did not come by gauge. It came down Lift Zero.', 4.5);
+    },
+
+    // LIFT ZERO: the fourth morning. Ashgate Square. (Canon: PROLOGUE_B, from the summons to the sentence.)
+    async liftzero() {
+      await useSet('square'); set.festival(false); set.easel(false);
+      key.color.set('#c8c0d8'); key.intensity = 0.8; key.position.set(-3, 10, 6); key.target.position.set(0, 0, -1);
+      const crowd = [['kael', 'kael', -0.5, 1.4, Math.PI], ['mara', 'mara', -1.25, 1.6, Math.PI], ['ivo', 'ivo', 0.35, 1.75, Math.PI], ['tavi', 'tavi', -0.6, 2.25, Math.PI],
+        ['seren', 'seren', 1.35, 1.2, Math.PI], ['nell', 'nell', 2.3, 1.7, Math.PI],
+        ['c1', 'crewA', -2.2, 1.3, Math.PI], ['c2', 'crewB', -2.9, 2.2, Math.PI], ['c3', 'crewC', 1.3, 2.5, Math.PI], ['c4', 'crewD', -1.6, 3.0, Math.PI],
+        ['c5', 'crewA', 3.2, 2.4, Math.PI], ['c6', 'crewC', 0.3, 3.2, Math.PI], ['c7', 'crewD', 2.2, 3.4, Math.PI], ['c8', 'crewB', -3.4, 3.4, Math.PI]];
+      await cast([...crowd, ['vale', 'vale', -1.9, -2.6, 0, 'tall'], ['celestine', 'celestine', 0, -12.0, 0, 'tall'], ['wl', 'warden', -1.1, -12.0, 0, 'post'], ['wr', 'warden', 1.1, -12.0, 0, 'post']]);
+      for (const id of ['celestine', 'wl', 'wr']) actors[id].c.root.visible = false;
+      for (const id of ['celestine', 'wl', 'wr']) if (actors[id].halberd) actors[id].halberd.visible = false;
+      actors.kael.face = 'mask';
+      shot([5.6, 2.4, 7.6], [0, 1.6, -1.5]);
+      await card('THE FOURTH MORNING', 'Ashgate Square.', 3.6);
+      veil(false); shot([4.6, 2.2, 6.6], [0, 1.8, -2.5], 7);
+      await narr('The whole tier was summoned to Ashgate. Nobody was told why. Nobody needed to be.');
+      shake = 0.9; await wait(1.0);
+      shot([1.8, 1.7, 4.4], [0, 3.2, -10], 2.2);
+      for (const id of ['kael', 'seren', 'mara', 'ivo', 'tavi']) look(id, [0, 3, -13]);
+      set.lift(true); ui.flash();
+      await narr('Lift Zero opened for the first time in eleven years.');
+      for (const id of ['celestine', 'wl', 'wr']) actors[id].c.root.visible = true;
+      await narr('Light came out of it like water out of a broken main. Real light. Not Pillar light. It had a color none of you had a word for.');
+      // they come down, round the Pillar, into the square
+      shot([5.4, 2.0, -1.4], [0.6, 1.6, -8.6]);
+      const p1 = walk('celestine', 2.6, -8.6, 0.9).then(() => walk('celestine', 0.4, -3.0, 0.9));
+      walk('wl', -2.6, -8.6, 0.9).then(() => walk('wl', -0.7, -3.6, 0.9));
+      walk('wr', 3.4, -9.2, 0.9).then(() => walk('wr', 1.6, -3.7, 0.9));
+      await narr('They came down in light. Tall and unhurried, robed in white that had never known a smudge. Their skin had never known soot. Their voices had never needed to be raised.');
+      shot([3.6, 1.7, -0.6], [0.6, 1.6, -4.6], 2.6);
+      await p1; turn('celestine', 0); turn('wl', 0); turn('wr', 0);
+      await narr('Standing near them felt like standing near the sun Seren painted. You could not look straight at them. You could not look away.');
+      for (const id of ['kael', 'seren', 'mara', 'ivo', 'tavi']) look(id, actors.celestine.c.root.position.clone().setY(1.8));
+      look('vale', actors.kael.c.root.position.clone().setY(1.6)); shot([-3.6, 1.6, -0.4], [-1.9, 1.62, -2.6], 1.4);
+      await say('vale', 'Kneel for High Auditor Celestine Aurel of the Array Authority.');
+      for (const [id] of crowd) { pose(id, 'kneel', 0.5 + Math.random() * 0.5); await wait(0.04); }
+      shot([4.4, 3.4, 6.4], [0, 0.8, 0.6], 2.2);
+      await narr('Cinderwell kneels. It is very good at kneeling.');
+      look('celestine', actors.kael.c.root.position.clone().setY(1.0));
+      shot([-1.2, 1.4, -0.6], [0.4, 1.7, -3.0], 1.6);
+      await say('celestine', 'The Cinders. How... warm it is down here. I had been told. One is never quite prepared for the smell.');
+      await say('celestine', 'For three nights, a line that belongs to the Authority lost eleven percent of its pressure. And for three dawns, someone put it back. Very neatly.');
+      await say('celestine', 'I confess I admire it. A thief who tidies. It is almost civilized.');
+      await say('celestine', 'But the account must balance. And an account is not balanced by putting air back. It is balanced by taking something back.');
+      await say('vale', 'The bleed was routed through Valve Bank Seven. Crew Three. Night shift.');
+      actors.kael.face = 'fury';
+      shot([-1.6, 1.15, -0.2], [-0.6, 0.95, 1.4], 1.0);
+      await narr('Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.');
+      look('mara', actors.kael.c.root.position.clone().setY(1.0));
+      await say('mara', "Don't. Kael. Don't you dare.");
+      // Seren stands
+      pose('seren', 'stand', 0.6); await wait(0.5); look('seren', actors.celestine.c.root.position.clone().setY(1.8));
+      await walk('seren', 0.9, -0.9, 0.8); turn('seren', 'celestine');
+      shot([2.6, 1.6, 0.6], [0.6, 1.5, -1.6], 1.4);
+      await say('seren', 'I turned the valve. Alone. Every night.');
+      look('kael', actors.seren.c.root.position.clone().setY(1.5)); look('ivo', actors.seren.c.root.position.clone().setY(1.5)); look('tavi', actors.seren.c.root.position.clone().setY(1.5));
+      await narr('Every head in the square turns. She does not look at you. She is very, very careful not to look at you.');
+      look('celestine', actors.seren.c.root.position.clone().setY(1.55));
+      shot([-0.6, 1.7, 0.4], [0.5, 1.7, -2.6], 1.2);
+      await say('celestine', 'Oh, look. The soot has a spine.');
+      await say('celestine', 'Your name, little ember?');
+      shot([1.0, 1.6, -2.4], [0.9, 1.5, -0.8], 1.2);
+      await say('seren', "Seren Holloway. Crew Three. Forty kids are breathing because of me. I'd do it again tonight.");
+      shot([-0.6, 1.7, 0.4], [0.5, 1.7, -2.6], 1.0);
+      await say('celestine', 'There are always forty children. That is rather the problem with you.');
+      shot([-1.8, 1.2, 0.2], [-0.5, 1.0, 1.4], 1.2);
+      const k = await choose('', ['Stand up. Tell them it was you.', 'Stay down. Let her save you.', 'Will her to look at you.']);
+      if (k === 0) { actors.kael.face = 'fury'; pose('kael', 'stand', 0.5); await wait(0.3); pose('kael', 'kneel', 0.25); actors.kael.face = 'hurt'; await narr("You get one knee off the ground. Mara's hand closes on your collar like a vise. Ivo throws his whole weight on your other arm."); await say('mara', "She's already chosen, boy. Don't you make it for nothing."); }
+      else if (k === 1) { actors.kael.face = 'shut'; await narr('You stay down. It is the hardest thing you have ever done. You will do it again in your sleep, every night after.'); }
+      else { actors.kael.face = 'grief'; turn('seren', 'kael'); look('seren', actors.kael.c.root.position.clone().setY(1.0)); actors.seren.face = 'smirk'; shot([-1.2, 1.4, 0.6], [0.9, 1.55, -0.9], 1.2); await narr('At the last moment, she does. And she smiles at you, like you just told her a terrible joke at a funeral.'); actors.seren.face = 'set'; turn('seren', 'celestine'); }
+      look('seren', actors.celestine.c.root.position.clone().setY(1.8));
+      shot([1.75, 1.72, 0.5], [0.3, 1.65, -3.0], 1.6);
+      await say('celestine', 'Seren Holloway of Crew Three. For theft from the Array, you are committed to the Array. Your breath returns to the covenant.');
+      await say('celestine', 'The heart-furnace, Bay Three, at last bell. Crew Three will attend. Gratitude is best learned up close.', { dur: 6 });
+      veil(true); await wait(0.8);
+    },
   };
 
   // gloves on or off; the ram and blade shown or not
@@ -466,10 +667,13 @@ export function makeRecall(renderer, ui, opts = {}) {
       while (t - t0 < hitAt) { check(); if (pressed.has('guard') || pressed.has('parry') || pressed.has('dodge')) { turned = t - t0 > hitAt - 0.42; break; } await wait(0.016); }
       if (turned) {
         clean++; K.face = 'strike'; K.an.play('turn') || K.an.play('dodge');
-        await wait(0.18);
-        // be standing behind him when it lands
-        const bx = B.pos.x - Math.sin(B.facing) * 0.95, bz = B.pos.z - Math.cos(B.facing) * 0.95;
-        K.pos.set(bx, 0, bz); K.facing = Math.atan2(B.pos.x - bx, B.pos.z - bz); K.c.root.rotation.y = K.facing; K.an.replant();
+        // be standing behind him when it lands: round his side in an arc, never through him
+        const a0 = Math.atan2(K.pos.x - B.pos.x, K.pos.z - B.pos.z), r0 = Math.hypot(K.pos.x - B.pos.x, K.pos.z - B.pos.z), side = tries % 2 ? 1 : -1, t1 = t;
+        while (t - t1 < 0.34) {
+          const u = ease(Math.min(1, (t - t1) / 0.34)), an = a0 + side * Math.PI * u, r = Math.max(0.8, r0 + (0.95 - r0) * u);
+          K.pos.set(B.pos.x + Math.sin(an) * r, 0, B.pos.z + Math.cos(an) * r); K.facing = an + Math.PI; K.c.root.rotation.y = K.facing; K.an.replant();
+          await wait(0.016);
+        }
         ui.pop ? ui.pop('TURNED', innerWidth * 0.5, innerHeight * 0.4, 'gold') : 0;
         await wait(1.0); K.face = 'set';
         // he turns round to face him again
@@ -489,7 +693,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     for (const k in sets) sets[k].group.visible = false;
     if (!sets[name]) { sets[name] = SETS[name](); scene.add(sets[name].group); }
     set = sets[name]; set.group.visible = true; set.reset?.();
-    scene.fog = name === 'square' ? new THREE.Fog('#0a0810', 16, 40) : name === 'bay' ? new THREE.Fog('#0c0606', 12, 30) : new THREE.Fog('#060506', 8, 18);
+    scene.fog = name === 'square' ? new THREE.Fog('#0a0810', 18, 44) : name === 'bay' ? new THREE.Fog('#0c0606', 12, 30) : name === 'k7' ? new THREE.Fog('#06050a', 7, 14) : new THREE.Fog('#060506', 8, 18);
     await wait(0);
   }
 
@@ -498,18 +702,106 @@ export function makeRecall(renderer, ui, opts = {}) {
     const a = actors[id]; ctl = { walk: a, to: V([to[0], 0, to[1]]), r }; a.face = 'mask';
     marker.position.set(to[0], 0.02, to[1]); marker.visible = true;
     ui.sub(null, `${tip}`, { hint: true, stay: true, walk: true });
-    await new Promise((res, rej) => { ctl.res = res; ctl.rej = rej; });
+    const out = await new Promise((res, rej) => { ctl.res = res; ctl.rej = rej; });
     ui.sub(null); ctl = null; marker.visible = false; a.walkVel = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
+    return out;
   }
 
+  // ------------------------------------------------------------------ the Night Tallyman's lamp, and getting past it (OURS)
+  const POOL_R = 1.9, POOL_AHEAD = 1.3;
+  let stealth = null, inpRef = null;
+  function lantern(a, on = true) {
+    if (!a.lantern) {
+      const g = new THREE.Group();
+      const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.18, 8, 1, true), new THREE.MeshStandardMaterial({ color: '#2a2420', metalness: 0.6, roughness: 0.5, wireframe: true }));
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc070').multiplyScalar(1.6), toneMapped: false }));
+      const top = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.06, 8), new THREE.MeshStandardMaterial({ color: '#2a2420', metalness: 0.6, roughness: 0.5 })); top.position.y = 0.12;
+      const L = new THREE.PointLight('#ffb060', 9, 7, 1.4); g.add(cage, flame, top, L);
+      // the pool of its light on the grating: what the player has to keep out of
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(POOL_R, 40), new THREE.MeshBasicMaterial({ color: '#ffb060', transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      pool.rotation.x = -Math.PI / 2;
+      scene.add(g, pool); a.lantern = g; a.pool = pool;
+    }
+    a.lantern.visible = a.pool.visible = on;
+  }
+  function holdLantern(a) {
+    if (!a.lantern.visible) return;
+    a.c.sockets.gripL.getWorldPosition(_v); a.lantern.position.set(_v.x, Math.max(0.35, _v.y - 0.14), _v.z);
+    a.pool.position.set(a.pos.x + Math.sin(a.facing) * POOL_AHEAD, 0.03, a.pos.z + Math.cos(a.facing) * POOL_AHEAD);
+    a.pool.material.opacity = 0.13 + Math.sin(t * 9) * 0.015;
+  }
+  async function patrol() {
+    const ROUND = [[-3.6, 6.4], [5.2, 6.4], [5.4, -1.2], [-3.8, -1.4]];
+    try { for (let i = 1; stealth; i = (i + 1) % ROUND.length) { await walk('tally', ...ROUND[i], 0.85); if (!stealth) break; await wait(0.9); } } catch (e) { if (!(e instanceof Skip)) throw e; }
+  }
+  async function sneak() {
+    const K = actors.kael, DOOR = [-8.6, 4.5];
+    stealth = { caught: false, n: 0 }; patrol();
+    const caught = async () => {
+      stealth.n++; ui.flash(); K.face = 'hurt'; ui.taunt('THE LAMP FINDS YOU', 1.6); await wait(1.2);
+      veil(true); await wait(0.5); place('kael', ...DOOR, Math.PI / 2); K.face = 'set'; stealth.caught = false; veil(false); await wait(0.3);
+    };
+    try {
+      // the relay first: east wall, the grey box with the red lamp
+      for (;;) {
+        shot([-1.0, 7.5, 11.5], [0.5, 0, 2.0], 1.2, 0);
+        if (await control('kael', [9.25, 1.0], 0.6, 'Walk to the relay on the east wall. Keep out of the lamplight.') === 'caught') { await caught(); continue; }
+        // hold to cut it, in the open
+        turn('kael', Math.PI / 2); look('kael', [9.9, 1.6, 1.0]); pose('kael', 'reach');
+        ui.sub(null, `Hold ${ui.keys('{strike}')} to cut the relay`, { hint: true, stay: true });
+        let h = 0;
+        while (h < 1.3 && !stealth.caught) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm') || nextHit) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, `Hold ${ui.keys('{strike}')} to cut the relay <b>${'▮'.repeat(Math.round(h / 1.3 * 8))}${'▯'.repeat(8 - Math.round(Math.min(1.3, h) / 1.3 * 8))}</b>`, { hint: true, stay: true }); await wait(0.05); }
+        pose('kael', 'stand'); look('kael', null); ui.sub(null);
+        if (stealth.caught) { await caught(); continue; }
+        set.relay(false); ui.pop ? ui.pop('RELAY CUT', innerWidth * 0.5, innerHeight * 0.4, 'gold') : 0; await wait(0.5);
+        break;
+      }
+      // then the bank, along the north wall
+      for (;;) {
+        shot([1.0, 7.5, 8.0], [-1.5, 0, -1.5], 1.2, 0);
+        if (await control('kael', [-5.6, -4.85], 0.7, 'Walk to Valve Bank Seven, on the north wall.') === 'caught') { await caught(); continue; }
+        break;
+      }
+    } finally { stealth = null; }
+  }
+
+  // ------------------------------------------------------------------ no clipping: spacing, the set's solid things, a dev log of anything that still goes through
+  const MIN_GAP = 0.5, BODY = 0.22, CAM_GAP = 0.42;
+  function pushOut(p, r, m) {
+    if (!(p.x > r[0] - m && p.x < r[2] + m && p.z > r[1] - m && p.z < r[3] + m)) return false;
+    const L = p.x - (r[0] - m), Rr = (r[2] + m) - p.x, N = p.z - (r[1] - m), S2 = (r[3] + m) - p.z, k = Math.min(L, Rr, N, S2);
+    if (k === L) p.x = r[0] - m; else if (k === Rr) p.x = r[2] + m; else if (k === N) p.z = r[1] - m; else p.z = r[3] + m;
+    return true;
+  }
+  let clipT = 0, curId = '';
+  const clips = [], seen = new Set();
+  const flag = (s) => { const k = curId + ':' + s; if (seen.has(k)) return; seen.add(k); clips.push(`${curId} ${t.toFixed(1)}s ${s}`); };
+  const _b = new THREE.Vector3();
+  function clipCheck() {
+    if (!set || veilOn || !busy) return;
+    const vis = Object.values(actors).filter(a => a.c.root.visible);
+    for (let i = 0; i < vis.length; i++) {
+      const a = vis[i];
+      for (let j = i + 1; j < vis.length; j++) { const b = vis[j], d = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z); if (d < 0.42 && Math.abs(a.pos.y - b.pos.y) < 1) flag(`${a.id}~${b.id} ${d.toFixed(2)}`); }
+      if (!a.fixedY && !a.an.override?.lieFlag) for (const r of set.blocks || []) if (a.pos.x > r[0] - 0.12 && a.pos.x < r[2] + 0.12 && a.pos.z > r[1] - 0.12 && a.pos.z < r[3] + 0.12) flag(`${a.id} in block ${r.join(',')}`);
+      // nothing of the body under the floor
+      // (clones carry bone matrices offset from their bind, so their bones cannot be measured this way; they render true)
+      if (!a.fixedY && !a.c.info?.copy) { let lo = 9; for (const o of a.c.skeleton?.bones || Object.values(a.c.bones)) { if (/jaw/i.test(o.name)) continue; o.getWorldPosition(_b); lo = Math.min(lo, _b.y - Math.min(ground(_b.x, _b.z), a.pos.y)); } if (lo < -0.04) flag(`${a.id} under floor ${lo.toFixed(2)}`); }
+      if (a.halberd) for (const b of vis) { if (b === a) continue; const d = Math.hypot(a.halberd.position.x - b.pos.x, a.halberd.position.z - b.pos.z); if (d < 0.2 && b.c.root.position.y < 0.5) flag(`halberd ${a.id}~${b.id} ${d.toFixed(2)}`); }
+      const dc = Math.hypot(camera.position.x - a.pos.x, camera.position.z - a.pos.z); if (dc < 0.3 && camera.position.y < a.pos.y + a.c.def.height) flag(`camera in ${a.id}`);
+    }
+    for (const r of set.blocks || []) if (camera.position.x > r[0] && camera.position.x < r[2] && camera.position.z > r[1] && camera.position.z < r[3] && camera.position.y < 1.2) flag('camera in block');
+  }
+  let veilOn = false;
+
   const R = {
-    scene, camera,
+    scene, camera, clips, actors,
     get busy() { return busy; },
     // dev: where the walk is, for headless checks
     dbg() { return ctl?.walk ? { p: [ctl.walk.pos.x, ctl.walk.pos.z], to: [ctl.to.x, ctl.to.z] } : null; },
     // play one memory; resolves true when it ran to the end, false if it was left early
     async play(id) {
-      busy = true; skipping = false; nextHit = false; pressed.clear(); ui.grade('before');
+      busy = true; skipping = false; nextHit = false; pressed.clear(); ui.grade('before'); curId = id;
       const m = BEFORE_MEMORIES.find(q => q.id === id); ui.recallBar(m?.name, m?.when);
       let done = true;
       try { await S[id](); } catch (e) { done = false; if (!(e instanceof Skip)) console.error(e); }
@@ -523,6 +815,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     skip() { if (!busy) return; skipping = true; for (const x of timers.splice(0)) x.rej(new Skip()); if (ctl?.rej) ctl.rej(new Skip()); for (const k in actors) { const a = actors[k]; a.walkTo = null; a.arrive?.(); a.arrive = null; } },
     // input from the loop: next line, a choice, the walk, the drill
     input(p, inp) {
+      inpRef = inp;
       for (const k of p) pressed.add(k);
       if (p.has('confirm') || p.has('strike') || p.has('jump')) nextHit = true;
       if (ctl?.walk) {
@@ -531,6 +824,8 @@ export function makeRecall(renderer, ui, opts = {}) {
         const f = new THREE.Vector3().subVectors(cam.a, cam.p).setY(0).normalize(), s = new THREE.Vector3(-f.z, 0, f.x);
         const v = f.multiplyScalar(-m.y).add(s.multiplyScalar(m.x)); if (v.lengthSq() > 1) v.normalize();
         a.walkVel = v.multiplyScalar(1.5 * Math.max(len, 0));
+        // dev: walk there by itself (headless checks)
+        if (R.auto) { const d = ctl.to.clone().sub(a.pos).setY(0); a.walkVel = d.length() > 0.05 ? d.normalize().multiplyScalar(1.5) : null; }
         if (a.pos.distanceTo(ctl.to) < ctl.r) ctl.res();
       }
       if (ui.choiceCb && Math.abs(inp.move.x) > 0.5) { if (!this.navHeld) { this.navHeld = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + (inp.move.x > 0 ? 1 : -1)); } } else this.navHeld = false;
@@ -539,6 +834,10 @@ export function makeRecall(renderer, ui, opts = {}) {
     update(dt) {
       t += dt;
       for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const x = timers[i]; timers.splice(i, 1); x.res(); }
+      if (stealth && !stealth.caught && !R.ghost && actors.tally && actors.kael?.c.root.visible) {
+        const K = actors.kael, T = actors.tally, px = T.pos.x + Math.sin(T.facing) * POOL_AHEAD, pz = T.pos.z + Math.cos(T.facing) * POOL_AHEAD;
+        if (Math.hypot(K.pos.x - px, K.pos.z - pz) < POOL_R - 0.15 || Math.hypot(K.pos.x - T.pos.x, K.pos.z - T.pos.z) < 1.1) { stealth.caught = true; ctl?.res?.('caught'); }
+      }
       set?.update(dt); if (marker.visible) marker.material.opacity = 0.45 + Math.sin(t * 4) * 0.25;
       for (const k in actors) {
         const a = actors[k]; if (!a.c.root.visible) continue;
@@ -548,7 +847,33 @@ export function makeRecall(renderer, ui, opts = {}) {
           if (l < 0.06) { a.walkTo = null; a.arrive?.(); a.arrive = null; }
           else { const sp = Math.min(a.speed, l * 3 + 0.2); vx = d.x / l * sp; vz = d.z / l * sp; }
         } else if (ctl?.walk === a && a.walkVel) { vx = a.walkVel.x; vz = a.walkVel.z; }
-        if (vx || vz) { a.pos.x += vx * dt; a.pos.z += vz * dt; a.turnTo = Math.atan2(vx, vz); }
+        if (vx || vz) {
+          // steer round the others: a push away from anyone close, and a sidestep so two never meet head on
+          const sp = Math.hypot(vx, vz);
+          for (const k2 in actors) {
+            const b = actors[k2]; if (b === a || !b.c.root.visible) continue;
+            const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = Math.hypot(dx, dz);
+            if (d < 1.0 && d > 1e-4 && (dx * vx + dz * vz) < 0.2 * d * sp) {
+              const k = (1.0 - d) / 1.0 * sp * 1.6; vx += dx / d * k; vz += dz / d * k;
+              const side = (vx * dz - vz * dx) > 0 ? 1 : -1; vx += -dz / d * k * 0.6 * side; vz += dx / d * k * 0.6 * side;
+            }
+          }
+          const s2 = Math.hypot(vx, vz); if (s2 > sp) { vx *= sp / s2; vz *= sp / s2; }
+          const x0 = a.pos.x, z0 = a.pos.z;
+          a.pos.x += vx * dt; a.pos.z += vz * dt; a.turnTo = Math.atan2(vx, vz);
+          // and never through anyone, or anything
+          for (const k2 in actors) {
+            const b = actors[k2]; if (b === a || !b.c.root.visible) continue;
+            const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = Math.hypot(dx, dz);
+            if (d < MIN_GAP && d > 1e-4) { a.pos.x = b.pos.x + dx / d * MIN_GAP; a.pos.z = b.pos.z + dz / d * MIN_GAP; }
+          }
+          for (const r of set?.blocks || []) pushOut(a.pos, r, BODY);
+          // blocked for good (a wall, a crowd): stop there rather than walk on the spot
+          if (a.walkTo) { a.stuck = Math.hypot(a.pos.x - x0, a.pos.z - z0) < sp * dt * 0.25 ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.6) { a.stuck = 0; a.walkTo = null; a.arrive?.(); a.arrive = null; } }
+        }
+        if (!a.fixedY) { const gy = ground(a.pos.x, a.pos.z); a.pos.y += (gy - a.pos.y) * Math.min(1, dt * 12); }
+        if (a.halberd) holdHalberd(a, dt);
+        if (a.lantern) holdLantern(a);
         a.an.walk = a.an.walk || new THREE.Vector3(); a.an.walk.set(vx, 0, vz); a.an.speed = Math.hypot(vx, vz);
         if (a.turnTo != null) { let d = a.turnTo - a.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); a.facing += d * Math.min(1, dt * 7); a.c.root.rotation.y = a.facing; if (Math.abs(d) < 0.01) a.turnTo = null; }
         a.an.look = a.lookAt || (talking && talking !== a && talking.c.root.visible ? talking.c.root.position.clone().setY(talking.c.root.position.y + talking.c.def.height * 0.93) : null);
@@ -560,7 +885,14 @@ export function makeRecall(renderer, ui, opts = {}) {
       camera.position.copy(cam.p); camera.position.x += Math.sin(t * 0.23) * cam.drift; camera.position.y += Math.sin(t * 0.31) * cam.drift * 0.4;
       shake = Math.max(0, shake - dt * 1.6);
       if (shake > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * shake * 0.06, (Math.random() - 0.5) * shake * 0.06, 0));
+      // the camera never inside anyone
+      for (const k in actors) {
+        const a = actors[k]; if (!a.c.root.visible || a.c.root.position.y > 0.5) continue;
+        const dx = camera.position.x - a.pos.x, dz = camera.position.z - a.pos.z, d = Math.hypot(dx, dz);
+        if (d < CAM_GAP && camera.position.y < a.pos.y + a.c.def.height + 0.1 && d > 1e-4) { camera.position.x = a.pos.x + dx / d * CAM_GAP; camera.position.z = a.pos.z + dz / d * CAM_GAP; }
+      }
       camera.lookAt(cam.a);
+      if (opts.clipCheck !== false) { clipT -= dt; if (clipT <= 0) { clipT = 0.2; clipCheck(); } }
     },
     resize() { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth / innerHeight < 1 ? 52 : 36; camera.updateProjectionMatrix(); },
   };

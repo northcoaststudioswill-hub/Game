@@ -123,4 +123,39 @@ export const ILSE = { ...MARA, name: 'Ilse', canon: 'Ilse, who Gilded him. Look 
   gear: { ...civ, tabard: { len: 0.82, w: 0.14 } },   // the robe
   move: { ...plain, formal: 0.9, confidence: 1 } };
 
-export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, mara: MARA, ivo: IVO, tavi: TAVI, crewA: CREW[0], crewB: CREW[1], celestine: CELESTINE, warden: WARDEN, brand: BRAND, ilse: ILSE };
+// Nell: she runs the Tier Six clinic (canon: the fever, the ward, the vents at second bell). A long apron over her
+// clothes, hair pinned. Look ours.
+export const NELL = { ...MARA, name: 'Nell', canon: 'Nell, the Tier Six clinic. Look provisional.', provisional: true,
+  height: 1.7, skin: '#8a5a42', lip: '#6e4436',
+  face: { ...MARA.face, eyeSharp: 0.4, lidOpen: 0.66, iris: '#2a1e16', browCol: '#1e1612', smile: 0 },
+  hair: { style: 'pinned', color: '#1e1612', band: true, seed: 111 },
+  palette: { ...MARA.palette, cloth: '#5e6a62', under: '#7a8478' },
+  gear: { ...civ, tabard: { len: 0.7, w: 0.15 } },
+  move: { ...plain, confidence: 0.8 } };
+
+// Vale: the Authority's voice in the square (canon: "Kneel for High Auditor Celestine Aurel..."). Grey and white,
+// gloved, no cape: Celestine's, a step down. Look ours.
+export const VALE = { ...CELESTINE, name: 'Vale', canon: 'Vale, of the Array Authority. Look provisional.', provisional: true,
+  height: 1.8, skin: '#e6ccb8',
+  face: { ...CELESTINE.face, eyeSharp: 0.7, lidOpen: 0.5, iris: '#7a8088', smile: 0, browCol: '#6a5a4a' },
+  hair: { style: 'swept', color: '#5a4a3a', seed: 121 },
+  palette: { ...CELESTINE.palette, cloth: '#cfd0d0', under: '#a8aaae', gilt: '#a88a50' },
+  gear: { plate: false, belt: true, tabard: { len: 0.9, w: 0.14 } },
+  move: { ...CELESTINE.move } };
+
+// The Night Tallyman: walks Bay Three every hour with a lantern (canon). A long grey coat; the lantern is a prop
+// the scene hangs from his left hand. Look ours.
+export const TALLYMAN = { ...IVO, name: 'Tallyman', canon: 'The Night Tallyman. Look provisional.', provisional: true,
+  height: 1.78, skin: '#c8a088',
+  face: { ...IVO.face, eyeSharp: 0.6, lidOpen: 0.5, smile: -0.15, iris: '#5a5a58', browCol: '#6a6a68' },
+  hair: { style: 'crop', color: '#6a6a68', seed: 131 },
+  palette: { ...IVO.palette, cloth: '#4a4c4e', under: '#3a3c3e' },
+  gear: { ...civ, tabard: { len: 0.78, w: 0.17 } },
+  move: { ...plain, formal: 0.7, confidence: 0.6 } };
+
+// Tier Six, for the square on the morning of the audit: two more cuts of working clothes
+CREW.push(
+  { ...MARA, name: 'Tier Six', canon: 'Tier Six.', height: 1.7, skin: '#9a6a4e', hair: { style: 'crop', color: '#6a645a', seed: 141 }, palette: { ...MARA.palette, cloth: '#5a4e3e', under: '#4e463a' }, gear: { ...civ } },
+  { ...SEREN, name: 'Tier Six', canon: 'Tier Six.', height: 1.62, skin: '#c89070', hair: { style: 'pinned', color: '#4a2a1a', seed: 151 }, palette: { ...SEREN.palette, cloth: '#6a5040', under: '#7a6050' }, face: { ...SEREN.face, smile: 0, iris: '#4a3020' } });
+
+export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, mara: MARA, ivo: IVO, tavi: TAVI, crewA: CREW[0], crewB: CREW[1], celestine: CELESTINE, warden: WARDEN, brand: BRAND, ilse: ILSE, nell: NELL, vale: VALE, tallyman: TALLYMAN, crewC: CREW[2], crewD: CREW[3] };

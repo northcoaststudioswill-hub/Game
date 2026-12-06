@@ -105,11 +105,22 @@ You can skip a shot in a cutscene with Enter or a tap.
 | In the room | Memory | When |
 | --- | --- | --- |
 | Mosi's drawing | **The First Fire**: Seren's sun, the washer, the binding at the Pillar. You walk Kael over to her. | Eleven months before the furnace |
+| A window on the ring, over the lower rings | **The Line**: Tavi's fever in K-7, Nell, the plan; then Bay Three at second bell. You get past the Night Tallyman's lamp, hold E to cut the audit relay, and reach Bank Seven. "Kael. Did it work?" "Listen." | Four days before |
+| The Watcher in gilt, on the ring wall | **Lift Zero**: the audit. The lift opens, Celestine comes down in light, the square kneels, Seren stands up. | The fourth morning |
 | The tin | **Last Bell**: Bay Three, the heart-furnace, the eleven, "Balanced.", the tin | The furnace |
 | The lamp | **The Table**: Pump Room Seven, Ilse, the wire, the eyes, standing up | Half a year after |
 | His gloves | **No Gloves**: Brand, "Take them off.", and the pit, where you have to Turn his baton three times clean | Two years after |
 
 Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen to the end is marked *Remembered* in the room. Every line, caption, narration and choice is quoted from the old game's scripts (`cinema.js`, `issue/story.js`, `ff.js` on the `sootborn` branch); nothing new is said in Kael's voice. The staging (where people stand, the shots, the pit as a thing you play), the sets and every look are ours and provisional; the colours are the old game's. The builder cannot yet make Ivo's goggles, Brand's beard, Seren's long hair or Celestine's crown and scar.
+
+*The places* follow the story bible where it describes them, and the rest is ours:
+- **Ashgate Square** has the Lumen Pillar, the Watcher standard and Lift Zero. Galleries of Tiers 4 to 9 climb into the dark, with laundry lines and chains between them. There is a noodle stall and Ivo's cart, steam from the floor vents and soot always falling.
+- **The Authority's screens** loop GRATITUDE IS BREATH, THE SURFACE BURNS, REPORT AIR THEFT and THE AUTHORITY PROVIDES, with the Watcher between them. The posters say REPORT AIR THEFT: 50 SCRIP and WORK IS WORSHIP, with "THEN WHO'S THE GOD?" scrawled under it.
+- **Bay Three** has Valve Bank Seven with its sealed line, the seat board, and the audit relay on the east wall across from the door. The heart-furnace has a real mouth that the doors close over.
+- **Pump Room Seven** has the lengthened table, the three lamps off one arm, the tray and spool, the drip, the cot with his old boots under it and the nine chalk strokes.
+- **K-7** has Seren's sun on the bunk wall and on the door.
+
+*No clipping.* People walking in a memory steer round each other and never come closer than half a metre. Each set says what is solid (`blocks`) and where the floor rises (`height`, the furnace step). Feet follow the floor. Halberds are held upright in the world, not swung with the wrist. The camera is pushed out of anyone it would enter. A dev log, `GAME.recall.clips`, lists anything that still overlaps, and the headless test prints it.
 
 **A run is the Assay, from night one.** Opening the Count plays nine rooms: the Pairing on night one, House Violet's camp on day three, five days of the war for the river, the night before, and then the Ford on day nineteen. A run takes about twelve minutes.
 

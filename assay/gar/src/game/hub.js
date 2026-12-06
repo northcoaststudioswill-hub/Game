@@ -15,6 +15,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildCharacter } from '../char/builder.js';
 import { CLERK } from '../char/defs.js';
 import { Animator } from '../anim/animator.js';
+import { watcherTex } from '../world/before.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
@@ -197,6 +198,9 @@ export function buildHub(renderer, opts = {}) {
     ring.add(box(0.94, 0.06, 0.12, gilt, x, 0.52, zB + 0.12)); ring.add(box(0.94, 0.06, 0.12, gilt, x, 3.17, zB + 0.12));
   }
   spur(xR + 0.2, -1.05);   // and to his door
+  // the Watcher in gilt on the ring wall: the Authority's eye, the same one that was over Ashgate (OURS: that one hangs here)
+  { const pl = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), new THREE.MeshStandardMaterial({ map: watcherTex('#e8e2d4', '#b08830'), roughness: 0.35, metalness: 0.5 })); pl.position.set(13.45, 1.75, zB + 0.13); ring.add(pl);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.02, 8, 48), gilt); rim.position.copy(pl.position); ring.add(rim); }
   // the service stair at the far end: a dark opening, steps going down
   ring.add(box(0.1, 2.4, 1.0, std('#14100c'), x1 - 0.02, 1.2, -1.3));
   for (let i = 0; i < 4; i++) ring.add(box(0.35, 0.05, 0.9, std('#6a6258'), x1 - 0.25 - i * 0.0, -0.02 - i * 0.18, -1.3));
@@ -251,6 +255,8 @@ export function buildHub(renderer, opts = {}) {
     { id: 'lamp', at: [1.3, 0.62], face: -Math.PI / 2, label: 'The lamp', verb: 'Remember', look: new THREE.Vector3(0.74, 1.1, 0.62), memory: 'table' },
     { id: 'gloves', at: [1.35, -1.3], face: Math.PI, label: 'His gloves, palms up', verb: 'Remember', look: new THREE.Vector3(1.35, 0.79, -1.9), memory: 'nogloves' },
     { id: 'blade', at: [1.95, 1.55], face: Math.PI / 2, label: 'The blade with the hook', note: 'He has not carried it since the Assay. He has not let anyone take it down.', look: new THREE.Vector3(xR, 1.43, 1.55) },
+    { id: 'window', at: [7.6, -1.55], face: Math.PI, label: 'The window on the lower rings', verb: 'Remember', look: new THREE.Vector3(7.6, 1.5, zB), memory: 'theline' },
+    { id: 'watcher', at: [13.45, -1.55], face: Math.PI, label: 'The Watcher, in gilt', verb: 'Remember', look: new THREE.Vector3(13.45, 1.75, zB), memory: 'liftzero' },
     { id: 'aldane', at: [4.7, -1.45], face: Math.PI, label: 'Maren Aldane, Second Clerk', note: 'Her lamp is lit. It always is.', look: new THREE.Vector3(4.7, 1.4, zB) },
     { id: 'stair', at: [14.9, -1.3], face: Math.PI / 2, label: 'The service stair', note: 'The porters walk the line from here. A porter who steps off it loses a day of air.', look: new THREE.Vector3(15.6, 0.8, -1.3) },
   ];
