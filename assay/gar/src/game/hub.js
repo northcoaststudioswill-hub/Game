@@ -254,7 +254,7 @@ export function buildHub(renderer, opts = {}) {
     { id: 'drawing', at: [-1.2, -1.7], face: Math.PI, label: "Mosi's drawing", verb: 'Remember', look: drawing.position, memory: 'firstfire' },
     { id: 'lamp', at: [1.3, 0.62], face: -Math.PI / 2, label: 'The lamp', verb: 'Remember', look: new THREE.Vector3(0.74, 1.1, 0.62), memory: 'table' },
     { id: 'gloves', at: [1.35, -1.3], face: Math.PI, label: 'His gloves, palms up', verb: 'Remember', look: new THREE.Vector3(1.35, 0.79, -1.9), memory: 'nogloves' },
-    { id: 'blade', at: [1.95, 1.55], face: Math.PI / 2, label: 'The blade with the hook', note: 'He has not carried it since the Assay. He has not let anyone take it down.', look: new THREE.Vector3(xR, 1.43, 1.55) },
+    { id: 'blade', at: [1.95, 1.55], face: Math.PI / 2, label: 'The blade with the hook', verb: 'Remember', look: new THREE.Vector3(xR, 1.43, 1.55), memory: 'seatknife' },
     { id: 'window', at: [7.6, -1.55], face: Math.PI, label: 'The window on the lower rings', verb: 'Remember', look: new THREE.Vector3(7.6, 1.5, zB), memory: 'theline' },
     { id: 'watcher', at: [13.45, -1.55], face: Math.PI, label: 'The Watcher, in gilt', verb: 'Remember', look: new THREE.Vector3(13.45, 1.75, zB), memory: 'liftzero' },
     { id: 'aldane', at: [4.7, -1.45], face: Math.PI, label: 'Maren Aldane, Second Clerk', note: 'Her lamp is lit. It always is.', look: new THREE.Vector3(4.7, 1.4, zB) },

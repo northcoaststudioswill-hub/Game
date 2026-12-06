@@ -24,6 +24,7 @@ export const BEFORE_MEMORIES = [
   { id: 'lastbell', name: 'Last Bell', when: 'The heart-furnace' },
   { id: 'table', name: 'The Table', when: 'Half a year after the furnace' },
   { id: 'nogloves', name: 'No Gloves', when: 'Two years after the furnace' },
+  { id: 'seatknife', name: 'The Seat Knife', when: 'The night before the lift' },
 ];
 
 class Skip extends Error {}
@@ -67,6 +68,14 @@ function posesFor(c) {
     rest: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-86, 0, 0], spine: [-2, 0, 0], neck: [6, 6, 0], head: [8, 14, 4],
       R: hand(us([-0.05, -0.3, 0.13]), [0.9, -0.3, 0.1], [0, 0, -1], [-0.8, 0, -0.6]), L: hand(us([0.06, -0.26, 0.15]), [-0.9, -0.2, 0.1], [0, 0, -1], [0.8, 0, -0.6]), gripR: 0.55, gripL: 0.5,
       fR: { p: [-0.1, 0.1, 0.4], yaw: -14, pitch: -64 }, fL: { p: [0.12, 0.12, 0.38], yaw: 16, pitch: -62 } },
+    // at the anvil (the forge, OURS): Brand's hammer raised and come down, the right hand; the left on his knee
+    hammerUp: { ...stand, hips: [0, -0.03, 0], spine: [16, -8, 0], neck: [4, 0, 0], head: [14, 0, 0], R: blade([-0.26, 0.08, 0.1], [0, 0.55, -0.85], [0, 0.85, 0.5], [-0.9, -0.3, -0.2]), gripR: 1,
+      L: hand([0.18, -0.48, 0.2], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripL: 0.6 },
+    hammerDown: { ...stand, hips: [0, -0.05, 0], spine: [22, -6, 0], neck: [4, 0, 0], head: [16, 0, 0], R: blade([-0.12, -0.5, 0.46], [0.1, -0.15, 1], [0, -1, -0.1], [-0.8, -0.3, -0.3]), gripR: 1,
+      L: hand([0.18, -0.5, 0.2], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripL: 0.6 },
+    // holding the work on the horn with the tongs, both hands
+    tongs: { ...stand, hips: [0, -0.04, 0], spine: [18, 0, 0], neck: [4, 0, 0], head: [16, 0, 0], R: blade([-0.06, -0.52, 0.36], [0.05, -0.32, 1], [-1, 0, 0], [-0.8, -0.4, -0.2]), gripR: 1,
+      L: hand([0.04, -0.5, 0.26], [-0.2, -0.3, 1], [0, 1, 0], [0.8, -0.4, -0.2]), gripL: 0.8 },
     // his hands turned over under the lamp
     palms: null,
   };
@@ -133,7 +142,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   }
   const _v = new THREE.Vector3();
   function holdHalberd(a, dt) {
-    const g = a.halberd; g.visible = a.c.root.visible; if (!g.visible) return;
+    const g = a.halberd; g.visible = a.c.root.visible && !a.noHalberd; if (!g.visible) return;
     a.c.sockets.gripR.getWorldPosition(_v);
     a.tilt += (a.tiltWant - a.tilt) * Math.min(1, dt * 14);
     // the butt never goes into the floor: the shaft slides through the hand instead
@@ -143,11 +152,30 @@ export function makeRecall(renderer, ui, opts = {}) {
   // Brand's baton: a stick of hardwood with a leather grip, in place of the blade (the def's sword gives the socket)
   function baton(c) {
     const b = c.sockets?.blade?.group; if (!b) return;
-    b.children.forEach(o => (o.visible = false));
+    b.children.forEach(o => { o.visible = false; o.userData.tool = 'sword'; });
     const wood = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 0.55 }), lea = new THREE.MeshStandardMaterial({ color: '#241a14', roughness: 0.8 });
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.021, 0.62, 10), wood); rod.rotation.x = Math.PI / 2; rod.position.z = 0.24; rod.castShadow = true; b.add(rod);
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.14, 10), lea); grip.rotation.x = Math.PI / 2; grip.position.z = 0.0; b.add(grip);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), lea); knob.position.z = -0.08; b.add(knob);
+    [rod, grip, knob].forEach(o => (o.userData.tool = 'baton'));
+  }
+  // The forge's tools (OURS): Brand's hammer and the tongs, carried in the blade socket in place of the sword or
+  // baton. Socket z runs along the handle, y along the edge: the hammer's face strikes along y.
+  function tools(c) {
+    const b = c.sockets?.blade?.group; if (!b || b.userData.tools) return; b.userData.tools = true;
+    const ash = new THREE.MeshStandardMaterial({ color: '#6a4a30', roughness: 0.6 }), st = new THREE.MeshStandardMaterial({ color: '#2e3034', metalness: 0.8, roughness: 0.45 });
+    const hm = new THREE.Group(); hm.userData.tool = 'hammer';
+    const hdl = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, 0.38, 8), ash); hdl.rotation.x = Math.PI / 2; hdl.position.z = 0.12; hm.add(hdl);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.05), st); head.position.z = 0.3; head.position.y = -0.01; hm.add(head);
+    const tg = new THREE.Group(); tg.userData.tool = 'tongs';
+    for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.008, 0.5, 6), st); r.rotation.x = Math.PI / 2; r.rotation.y = s * 0.04; r.position.set(s * 0.012, 0, 0.2); tg.add(r);
+      const j = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.03, 0.06), st); j.position.set(s * 0.008, 0, 0.46); tg.add(j); }
+    [hm, tg].forEach(g => { g.traverse(o => (o.castShadow = true)); g.visible = false; b.add(g); });
+  }
+  function tool(id, which) {
+    const c = actors[id].c, b = c.sockets?.blade?.group; if (!b) return; tools(c);
+    b.visible = !!which; b.children.forEach(o => (o.visible = o.userData.tool === which || (which === 'own' && !o.userData.tool)));
+    if (which) b.visible = true;
   }
   async function cast(list) {
     for (const k in actors) { actors[k].c.root.visible = false; if (actors[k].halberd) actors[k].halberd.visible = false; }
@@ -156,7 +184,8 @@ export function makeRecall(renderer, ui, opts = {}) {
       a.c.root.visible = true; place(id, x, z, face); a.walkTo = null; a.lookAt = null; a.an.look = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
       a.an.override = null; a.an.guard = a.P[pose || 'stand']; a.an.prev = null; a.an.action = null; a.an.force = true; a.an.replant();
       a.fixedY = false; a.c.root.position.y = ground(x, z); a.c.root.rotation.x = 0; a.an.replant();
-      if (keyName === 'warden') { halberd(a); a.tilt = a.tiltWant = 0; }
+      if (keyName === 'warden') { halberd(a); a.tilt = a.tiltWant = 0; a.noHalberd = false; }
+      if (a.c.sockets?.blade?.group?.userData.tools) tool(id, keyName === 'brand' ? 'baton' : 'own');
     }
     renderer.compile(scene, camera);
   }
@@ -510,6 +539,108 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('brand', 'When you get up there, boy, do not let them teach you it was ever a fair fight. It was never a fight. That is what the halberds are for.', { dur: 7 });
     },
 
+    // THE SEAT KNIFE. Two nights, four years apart. Last bell in Bay Three, forty-two days after the furnace: the
+    // knives counted back onto the board; then Brand's forge, the night before the lift, where their blade gets our
+    // hook. Every line is canon (the board and its hooks, the count, Orin's forty years, the forge). The staging,
+    // the hold to hang the knife and the hold on the tongs are OURS.
+    async seatknife() {
+      await useSet('bay'); set.knife(false);
+      key.color.set('#d8c8b0'); key.intensity = 0.9; key.position.set(-4, 9, 5); key.target.position.set(-2, 0, -4);
+      await cast([['kael', 'kael', -2.4, -0.2, Math.PI], ['mara', 'mara', -3.95, -4.25, Math.PI / 2], ['warden', 'warden', -0.95, -4.15, -Math.PI / 2, 'clasp'],
+        ['ivo', 'ivo', -1.75, -2.5, Math.PI], ['orin', 'orin', -2.95, -2.15, Math.PI], ['c1', 'crewC', -1.1, -1.4, Math.PI], ['c2', 'crewA', -3.6, -1.3, Math.PI]]);
+      actors.warden.noHalberd = true; actors.kael.face = 'mask';
+      look('mara', [-2.3, 1.6, -5.0]); look('warden', [-2.3, 1.5, -5.0]);
+      shot([0.8, 2.0, 1.6], [-2.4, 1.3, -4.0]);
+      await card('LAST BELL', 'Bay Three. Forty-two days after the furnace.', 3.6);
+      veil(false); shot([0.4, 1.9, 1.0], [-2.4, 1.35, -4.2], 6);
+      await narr('Last bell. Every valve hand on the tier walks their knife back to the board before they walk anywhere else.');
+      shot([-1.7, 1.62, -4.55], [-3.95, 1.55, -4.25], 1.2);
+      await say('mara', 'Crew Three, by number. Three-oh-one. Three-oh-two.');
+      await narr('She calls it in the same voice at every number. I have listened for the place where it changes. It does not change. That is how I know what it costs her.');
+      // Ivo hangs his
+      walk('ivo', -2.0, -4.72, 0.8); shot([-3.3, 1.75, -2.9], [-2.0, 1.5, -4.8], 2.0);
+      await wait(2.2); turn('ivo', Math.PI); look('ivo', [-2.0, 1.75, -5.07]); pose('ivo', 'reach'); await wait(0.7); pose('ivo', 'stand');
+      turn('ivo', 'kael'); look('ivo', actors.kael.c.root.position.clone().setY(1.65)); actors.ivo.face = 'warm';
+      shot([-2.6, 1.7, -1.0], [-2.0, 1.65, -4.2], 1.0);
+      await say('ivo', "Mine's the one with the bent tip. Don't look at it like that. It cuts.");
+      look('ivo', [-2.05, 1.6, -5.07]); actors.ivo.face = 'mask';
+      await narr('He hangs it and his eyes go one row down and four along, and come away again. Everybody on the crew does it. Nobody on the crew has said so.');
+      look('ivo', null); walk('ivo', -1.0, -3.0, 0.8);
+      // Orin
+      walk('orin', -2.6, -4.72, 0.7); shot([-3.6, 1.7, -2.9], [-2.6, 1.5, -4.8], 2.0);
+      await wait(2.4); turn('orin', Math.PI); look('orin', [-2.6, 1.6, -5.07]); pose('orin', 'reach'); await wait(0.8); pose('orin', 'stand');
+      turn('orin', 'kael'); look('orin', actors.kael.c.root.position.clone().setY(1.65)); actors.orin.face = 'warm';
+      shot([-2.45, 1.62, -3.15], [-2.6, 1.6, -4.72], 1.0);
+      await say('orin', "Forty years I've hung mine on that board. Couldn't tell you what wood it is. Could tell you every number that's gone quiet.");
+      await narr('He does not tell me. He never has, to anybody, and it is the kindest thing about him.');
+      walk('orin', -3.4, -3.1, 0.7);
+      // the Warden
+      shot([-1.9, 1.7, -2.8], [-0.95, 1.6, -4.15], 1.2);
+      actors.warden.face = 'stern';
+      await say('warden', 'Hang it and step back.');
+      await narr('He has the sheet and a stub of pencil. He does not look at faces. He looks at hooks. An empty one at first bell is a line struck by morning, and he would be the one to strike it.');
+      // you hang yours
+      shot([-0.2, 2.6, 1.6], [-2.3, 0.6, -3.0], 1.2, 0);
+      await control('kael', [-2.3, -4.72], 0.35, 'Walk your knife to the board');
+      turn('kael', Math.PI); look('kael', [-2.3, 1.62, -5.07]);
+      shot([-1.2, 1.75, -3.0], [-2.3, 1.62, -5.0], 1.0);
+      await narr('Three hundred and six. Nobody has hung anything on it. Nobody has taken the hook down either.');
+      pose('kael', 'reach');
+      await holdKey('Hold {strike} to hang your knife', 1.1);
+      set.knife(true); pose('kael', 'stand'); await wait(0.4);
+      await narr('Mine is the next one along. I hang it. It swings a little and touches nothing.');
+      shot([-1.4, 1.6, -3.1], [-3.95, 1.55, -4.25], 1.0);
+      look('mara', actors.kael.c.root.position.clone().setY(1.65));
+      await say('mara', 'Three-oh-seven.');
+      turn('kael', 'mara'); look('kael', actors.mara.c.root.position.clone().setY(1.6));
+      shot([-3.1, 1.66, -3.9], [-2.3, 1.62, -4.72], 1.0);
+      await say('kael', 'Aye.');
+      look('warden', [-2.3, 1.5, -5.0]); shot([-1.9, 1.7, -2.8], [-0.95, 1.6, -4.15], 1.0);
+      await say('warden', 'Tier Six, Crew Three. All seats in. Balanced.');
+      look('kael', [-2.3, 1.62, -5.07]); actors.kael.face = 'grief';
+      shot([-1.6, 1.62, -3.2], [-2.3, 1.62, -5.0], 1.4);
+      await narr('He says it of a board of knives. Forty-two days ago, in this bay, somebody said it of her.');
+      veil(true); await wait(0.9);
+      // ---------------------------------------- the forge
+      await useSet('pump'); set.room('forge'); set.hook(0); set.heat(1);
+      key.color.set('#c8b0a0'); key.intensity = 0.2; key.position.set(-3, 6, 4); key.target.position.set(1, 0, 0);
+      await cast([['kael2', 'kaelDrill', 1.3, 0.45, Math.PI / 2], ['brand', 'brand', 2.62, -0.22, 0]]);
+      gear('kael2', false, false); tool('brand', 'hammer'); actors.kael2.face = 'mask'; actors.brand.face = 'stern';
+      look('brand', [2.63, 0.75, 0.45]); look('kael2', [2.2, 0.8, 0.45]);
+      shot([0.0, 1.7, 2.6], [2.5, 0.95, 0.3]);
+      await card('THE SEAT KNIFE', 'Four years after the furnace. The night before the lift.', 3.8);
+      veil(false); shot([0.3, 1.6, 2.3], [2.5, 0.95, 0.3], 6);
+      await narr('The night before I went up as Edric Sorrel, Brand took the blade the High Auditor had pinned on me with the sun, and put the last hand of it in a forge.');
+      look('brand', actors.kael2.c.root.position.clone().setY(1.7)); look('kael2', actors.brand.c.root.position.clone().setY(1.75));
+      ots('brand', 'kael2', 1);
+      await say('brand', 'They gave you a ruler. Straight, so that it can be counted. What did you carry below?');
+      ots('kael2', 'brand', -1);
+      await say('kael2', 'A seat knife. Every valve hand is issued one. A hooked blade the length of your palm, for cutting a seized seat out of a valve body.');
+      shot([2.0, 1.3, 1.6], [2.4, 0.8, 0.45], 1.2);
+      await narr('It is the only edge soot are allowed. They are numbered. At last bell the knives are counted back onto a board, and a hook left empty on that board is a line struck by morning.');
+      actors.kael2.face = 'grief';
+      await narr("Seren's was taken off her the night they walked her. I saw it afterwards, in the Warden's tray. Number three hundred and six. Somebody had cleaned it. Nobody hung it back.");
+      ots('brand', 'kael2', 1); actors.brand.face = 'grief';
+      await say('brand', 'I counted that board for eleven years. I never once asked what the knives were for. Hold the tongs.');
+      actors.brand.face = 'stern'; actors.kael2.face = 'set';
+      // the work: you hold it on the horn, he brings the hook up out of it
+      tool('kael2', 'tongs'); pose('kael2', 'tongs'); look('kael2', [2.6, 0.75, 0.45]); look('brand', [2.63, 0.75, 0.45]);
+      shot([1.9, 1.95, 3.2], [2.2, 1.12, 0.2], 1.2);
+      await forgeWork();
+      shot([2.9, 1.15, 1.5], [2.5, 0.78, 0.4], 1.4);
+      await narr('He drew the point out and turned it over the horn until their blade ended in our hook. It took most of the night. He did not speak again until it was in the water.');
+      // the water
+      pose('kael2', 'stand'); tool('kael2', null); pose('brand', 'stand');
+      walk('brand', 2.2, -0.75, 0.6); shot([0.5, 1.75, -2.7], [2.1, 0.95, -0.9], 2.0);
+      await wait(1.8); turn('brand', Math.PI); look('brand', [2.2, 0.3, -1.15]); pose('brand', 'reach');
+      await wait(0.6); set.quench(); shake = 0.15; await wait(2.2); pose('brand', 'stand');
+      turn('brand', 'kael2'); look('brand', actors.kael2.c.root.position.clone().setY(1.7)); look('kael2', actors.brand.c.root.position.clone().setY(1.75));
+      ots('brand', 'kael2', 1);
+      await say('brand', 'It is still their steel. It will pass any inspection on that Spire. And every time you draw it, you will know which end is yours.');
+      shot([2.0, 1.25, 1.3], [2.45, 0.76, 0.45], 1.6); actors.kael2.face = 'mask';
+      await narr('I called it the bank hook, because nobody up there would know what a bank was. I carried it five years. It is the blade she broke.', { dur: 8 });
+    },
+
     // THE LINE: four days before the furnace. Tavi's fever in K-7; then Bay Three at second bell, the relay and
     // the bank. (Canon: PROLOGUE_A's fever scene and Seren's plan, PROLOGUE_B's opening. The stealth is the old
     // game's, restaged; the Tallyman's round, his lamp and what happens when it finds you are OURS.)
@@ -741,6 +872,31 @@ export function makeRecall(renderer, ui, opts = {}) {
       ui.sub(null, `${ui.keys('{parry}')} as his baton comes: <b>the Turn</b>. ${clean} of three.`, { hint: true, stay: true });
     }
     drilling = false; ui.sub(null); await wait(0.8);
+  }
+
+  // hold a key until the bar fills (the strike key, confirm, or a tap of either to push it on)
+  async function holdKey(tip, need = 1.3) {
+    const bar = (h) => `${tip.replace('{strike}', ui.keys('{strike}'))} <b>${'▮'.repeat(Math.round(Math.min(need, h) / need * 8))}${'▯'.repeat(8 - Math.round(Math.min(need, h) / need * 8))}</b>`;
+    let h = 0; nextHit = false;
+    while (h < need) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm')) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, bar(h), { hint: true, stay: true }); await wait(0.05); }
+    ui.sub(null);
+  }
+  // the forge (OURS): while you hold the tongs steady, Brand strikes; each strike brings the hook up a little
+  async function forgeWork() {
+    const B = actors.brand, N = 9; let n = 0, idle = 0, grip = true; nextHit = false;
+    const tip = () => `Hold ${ui.keys('{strike}')} to keep the tongs steady <b>${'▮'.repeat(Math.round(n / N * 8))}${'▯'.repeat(8 - Math.round(n / N * 8))}</b>`;
+    while (n < N) {
+      check(); ui.sub(null, tip(), { hint: true, stay: true });
+      const held = inpRef?.held('strike') || inpRef?.held('confirm') || nextHit;
+      if (!held) { idle += 0.05; if (grip) { grip = false; pose('kael2', 'stand'); } if (idle > 4) { ui.taunt('HOLD THE TONGS.', 1.6); idle = 0; } await wait(0.05); continue; }
+      nextHit = false; idle = 0; if (!grip) { grip = true; pose('kael2', 'tongs'); }
+      pose('brand', 'hammerUp', 0.32); await wait(0.42);
+      pose('brand', 'hammerDown', 0.09); await wait(0.09);
+      n++; set.strike(); set.hook(n / N); shake = 0.12; B.face = 'strike'; actors.kael2.face = 'set';
+      await wait(0.32); B.face = 'stern';
+      if (n % 3 === 0) { set.heat(1); await wait(0.4); }
+    }
+    pose('brand', 'stand'); ui.sub(null); await wait(0.5);
   }
 
   async function useSet(name) {

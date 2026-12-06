@@ -134,6 +134,18 @@ const lineMesh = (P, col = '#1e1814') => new THREE.Line(new THREE.BufferGeometry
 // a vertical prop ring of chain links, hanging from the dark
 function chain(x, y0, z, len, m) { const g = new THREE.Group(); for (let y = 0; y < len; y += 0.09) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 4, 8), m); l.position.set(x, y0 - y, z); l.rotation.y = (y * 11) % 2 > 1 ? Math.PI / 2 : 0; g.add(l); } return g; }
 // is a point inside any of the rectangles (with a margin)
+// a seat knife (canon: "a hooked blade the length of your palm, for cutting a seized seat out of a valve body"), hung
+// by the ring in its grip: the grip up, the blade down, the hook at the bottom turned in toward the edge. Shape ours.
+const KNIFE_STEEL = std('#9a9ea4', { metalness: 0.85, roughness: 0.32 }), KNIFE_GRIP = std('#3a2818', { roughness: 0.7 });
+function seatKnife() {
+  const k = new THREE.Group();
+  k.add(mesh(new THREE.TorusGeometry(0.011, 0.003, 5, 10), KNIFE_STEEL, 0, -0.012, 0, false));
+  k.add(box(0.022, 0.075, 0.012, KNIFE_GRIP, 0, -0.06, 0));
+  k.add(box(0.026, 0.008, 0.014, KNIFE_STEEL, 0, -0.1, 0));
+  k.add(box(0.016, 0.085, 0.003, KNIFE_STEEL, 0.002, -0.146, 0));
+  const hook = mesh(new THREE.TorusGeometry(0.014, 0.004, 5, 10, Math.PI), KNIFE_STEEL, -0.008, -0.188, 0, false); hook.rotation.z = Math.PI; k.add(hook);
+  return k;
+}
 const inRect = (x, z, r, m = 0) => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m;
 
 // ============================================================================ Ashgate Square
@@ -320,9 +332,22 @@ export function buildBay() {
   bank.add(box(0.36, 0.36, 0.06, std('#a01c14', { roughness: 0.5 }), 0.8, 3.75, 0.64)); bank.add(box(0.22, 0.22, 0.07, std('#d0a040', { metalness: 0.9, roughness: 0.3 }), 0.8, 3.75, 0.66));
   bank.add(box(0.5, 0.18, 0.04, std('#e8dcc0'), 0, 3.25, 0.27));
   // the seat board, between Bank Seven and the furnace doors: three rows of hooks, a knife on each but one
-  const board = new THREE.Group(); board.position.set(-3.1, 1.6, W.n + 0.25); g.add(board);
-  board.add(box(1.5, 1.1, 0.06, grimy('#4a3a2a', { size: 8 }), 0, 0, 0));
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) { const x = -0.6 + c * 0.17, y = 0.3 - r * 0.32; board.add(cyl(0.008, 0.008, 0.05, iron, x, y, 0.05, 5).rotateX(Math.PI / 2)); if (!(r === 1 && c === 5)) { const k = box(0.018, 0.2, 0.01, std('#8a8e94', { metalness: 0.8, roughness: 0.35 }), x, y - 0.1, 0.06); board.add(k); } }
+  // (canon: "the board is by the furnace doors"): on the face of the furnace's west pillar, Crew Three's three rows.
+  // 306 is Seren's, empty since the furnace; 307 is his, the next one along
+  const board = new THREE.Group(); board.position.set(-2.3, 1.62, -5.07); g.add(board);
+  board.add(box(1.5, 1.1, 0.05, grimy('#4a3a2a', { size: 8 }), 0, 0, 0));
+  board.add(box(1.56, 0.05, 0.08, iron, 0, 0.56, 0.02)); board.add(box(1.56, 0.05, 0.08, iron, 0, -0.56, 0.02));
+  board.add(flat(0.9, 0.12, std('#ffffff', { map: canvasTex(256, 36, (c) => { c.fillStyle = '#d8ccb0'; c.fillRect(0, 0, 256, 36); c.fillStyle = '#2a1c14'; c.font = 'bold 20px Georgia'; c.textAlign = 'center'; c.fillText('CREW THREE', 128, 25); }) }), 0, 0.46, 0.03));
+  let mine = null;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {
+    const x = -0.6 + c * 0.17, y = 0.3 - r * 0.32;
+    board.add(cyl(0.007, 0.007, 0.05, iron, x, y, 0.04, 5).rotateX(Math.PI / 2));
+    // its number under the hook, stamped in a tin tag
+    board.add(box(0.05, 0.022, 0.004, std('#b8b2a4', { metalness: 0.6, roughness: 0.5 }), x, y + 0.035, 0.03));
+    if (r === 1 && c === 5) continue;
+    const k = seatKnife(); k.position.set(x, y, 0.05); k.rotation.z = (rnd() - 0.5) * 0.08; board.add(k);
+    if (r === 1 && c === 6) mine = k;
+  }
   // the audit relay, east wall: the grey box with the red lamp
   const relay = new THREE.Group(); relay.position.set(W.e - 0.1, 1.5, 1.0); relay.rotation.y = -Math.PI / 2; g.add(relay);
   relay.add(box(0.7, 0.9, 0.3, std('#6a6c6e', { roughness: 0.5, metalness: 0.5 }), 0, 0, 0.15));
@@ -365,7 +390,7 @@ export function buildBay() {
   const embers = motes(90, [-1.2, 0.3, -5.6], [1.2, 6, -3.4], { color: '#ffa040', size: 0.05, opacity: 0, vy: 0.9, drift: 0.3, add: true, from: [0, 0, -5.0, 1.8] }); g.add(embers);
   const soot = motes(160, [-9, 0, -6], [9, 10, 9], { color: '#1a1614', size: 0.03, opacity: 0.6, vy: -0.18, drift: 0.1 }); g.add(soot);
   // the Night Tallyman's lantern, for the heist
-  const blocks = [[-8.4, W.n - 0.4, -4.0, W.n + 0.75], [-3.9, W.n - 0.3, -2.3, W.n + 0.4], [-3.4, -6.4, -1.4, -4.8], [1.4, -6.4, 3.4, -4.8], [W.e - 0.45, 0.6, W.e, 1.4]];
+  const blocks = [[-8.4, W.n - 0.4, -4.0, W.n + 0.75], [-3.4, -6.4, -1.4, -5.0], [1.4, -6.4, 3.4, -5.0], [W.e - 0.45, 0.6, W.e, 1.4]];
   let t = 0, open = 0, want = 0, heat = 0, heatWant = 0, ashWant = 0, emberWant = 0, night = false;
   const set = { group: g, blocks, relayLamp,
     // the step up to the mouth and the mouth's floor
@@ -378,7 +403,10 @@ export function buildBay() {
     // second bell: the working lamps low, the bay asleep
     night(v) { night = v; lamps.forEach(L => (L.intensity = v ? 3.2 : 7)); moon.intensity = v ? 1.6 : 0; },
     relay(on) { relayLamp.visible = rH.visible = on; },
-    reset() { open = want = 0; heat = heatWant = 0; ashWant = emberWant = 0; ash.material.opacity = embers.material.opacity = 0; doors.forEach(d => (d.pivot.rotation.y = 0)); fireL.intensity = 0; set.night(false); set.relay(true); },
+    // his own knife on 307 (off until he hangs it)
+    knife(on) { mine.visible = on; },
+    board,
+    reset() { mine.visible = true; open = want = 0; heat = heatWant = 0; ashWant = emberWant = 0; ash.material.opacity = embers.material.opacity = 0; doors.forEach(d => (d.pivot.rotation.y = 0)); fireL.intensity = 0; set.night(false); set.relay(true); },
     update(dt) {
       t += dt; open += (want - open) * Math.min(1, dt * (want > open ? 1.4 : 3));
       doors.forEach(d => (d.pivot.rotation.y = d.s * open * 1.75));
@@ -466,23 +494,73 @@ export function buildPumpRoom() {
   const barrel = cyl(0.3, 0.32, 0.8, wood, 3.4, 0.4, -2.6, 16); pit.add(barrel); pit.add(cyl(0.31, 0.31, 0.04, iron, 3.4, 0.6, -2.6, 16)); pit.add(cyl(0.29, 0.29, 0.02, std('#1a2830', { roughness: 0.1, metalness: 0.4 }), 3.4, 0.79, -2.6, 16));
   const pitLamp = new THREE.SpotLight('#ffe0b8', 46, 9, 0.9, 0.6, 1.3); pitLamp.position.set(0, 3.9, 0.1); pitLamp.target.position.set(0, 0, 0.1); pitLamp.castShadow = true; pitLamp.shadow.mapSize.set(1024, 1024); pitLamp.shadow.bias = -0.0004; pit.add(pitLamp, pitLamp.target);
   const pitBulb = mesh(new THREE.SphereGeometry(0.07, 10, 8), glow('#fff0d0', 1.6), 0, 3.95, 0.1, false); pit.add(pitBulb); const ph = halo('#ffe8c0', 0.9, 0.5); ph.position.copy(pitBulb.position); pit.add(ph);
+  // ---------------- the forge, in Brand's room, the night before the lift (canon: he "put the last hand of it in a
+  // forge", "turned it over the horn", "until it was in the water"). The hearth, anvil and trough are OURS.
+  const forge = new THREE.Group(); g.add(forge);
+  const brick = grimy('#5a3424', { size: 10, joints: 6, rough: 0.9 });
+  forge.add(box(1.1, 0.8, 1.2, brick, 3.75, 0.4, 0.6));                                        // the hearth
+  forge.add(box(1.16, 0.06, 1.26, iron, 3.75, 0.82, 0.6));
+  const coals = mesh(new THREE.BoxGeometry(0.6, 0.06, 0.6), glow('#ff5a14', 0.9), 3.7, 0.86, 0.6, false); forge.add(coals);
+  const coalsH = halo('#ff7030', 1.1, 0.3); coalsH.position.set(3.7, 0.95, 0.6); forge.add(coalsH);
+  const hood = mesh(new THREE.CylinderGeometry(0.16, 0.6, 0.7, 4, 1, true), std('#2a2420', { metalness: 0.6, roughness: 0.6, side: THREE.DoubleSide }), 3.75, 1.75, 0.6); hood.rotation.y = Math.PI / 4; forge.add(hood);
+  forge.add(cyl(0.14, 0.14, 2.3, iron, 3.75, 3.25, 0.6, 10));
+  const bellows = box(0.5, 0.14, 0.32, std('#3a2818', { roughness: 0.8 }), 4.15, 0.95, -0.25); bellows.rotation.y = 0.3; forge.add(bellows);
+  // the anvil on its stump, the horn toward the hearth
+  const anvil = new THREE.Group(); anvil.position.set(2.2, 0, 0.45); forge.add(anvil);
+  anvil.add(cyl(0.2, 0.24, 0.5, wood, 0, 0.25, 0, 12));
+  const steelD = std('#3a3c40', { metalness: 0.8, roughness: 0.45 });
+  anvil.add(box(0.2, 0.14, 0.16, steelD, 0, 0.57, 0)); anvil.add(box(0.46, 0.08, 0.2, steelD, 0, 0.68, 0));
+  const horn = mesh(new THREE.ConeGeometry(0.06, 0.22, 10), steelD, 0.33, 0.68, 0); horn.rotation.z = -Math.PI / 2; anvil.add(horn);
+  // the blade on the anvil: their straight blade, its last hand heated; the hook comes up out of it strike by strike
+  const blade = new THREE.Group(); blade.position.set(-0.36, 0.735, 0.0); anvil.add(blade);
+  blade.add(box(0.12, 0.022, 0.03, std('#2a2420', { roughness: 0.7 }), -0.05, 0, 0));
+  blade.add(box(0.03, 0.03, 0.12, std('#c8a050', { metalness: 0.85, roughness: 0.3 }), 0.02, 0, 0));
+  const hotM = new THREE.MeshStandardMaterial({ color: '#b8bcc2', metalness: 0.85, roughness: 0.3, emissive: new THREE.Color('#ff5a10'), emissiveIntensity: 0 });
+  blade.add(box(0.6, 0.006, 0.034, std('#b8bcc2', { metalness: 0.85, roughness: 0.3 }), 0.33, 0, 0));
+  const tipS = box(0.18, 0.006, 0.034, hotM, 0.72, 0, 0); blade.add(tipS);
+  const hookG = new THREE.Group(); hookG.position.set(0.81, 0, 0.0); blade.add(hookG);
+  const hookM = mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 14, Math.PI * 0.85), hotM, 0, 0, 0.0, false); hookM.rotation.x = Math.PI / 2; hookM.rotation.z = -Math.PI / 2; hookM.position.z = -0.04; hookG.add(hookM);
+  // the quenching trough, by the anvil
+  forge.add(box(0.9, 0.36, 0.4, wood, 2.2, 0.18, -1.15)); const water = mesh(new THREE.PlaneGeometry(0.82, 0.32), std('#14242c', { roughness: 0.08, metalness: 0.4 }), 2.2, 0.34, -1.15, false); water.rotation.x = -Math.PI / 2; forge.add(water);
+  const fireF = new THREE.PointLight('#ff7a30', 0, 7, 1.5); fireF.position.set(2.95, 1.25, 0.6); fireF.castShadow = true; fireF.shadow.mapSize.set(512, 512); fireF.shadow.bias = -0.002; forge.add(fireF);
+  // sparks off the strike, and the steam off the trough
+  const SP = 40, spG = new THREE.BufferGeometry(), spP = new Float32Array(SP * 3), spV = new Float32Array(SP * 3), spL = new Float32Array(SP);
+  spG.setAttribute('position', new THREE.BufferAttribute(spP, 3));
+  const sparks = new THREE.Points(spG, new THREE.PointsMaterial({ color: new THREE.Color('#ffb050').multiplyScalar(2), size: 0.035, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  sparks.frustumCulled = false; forge.add(sparks); spP.fill(-99);
+  const steam = motes(70, [1.8, 0.35, -1.35], [2.6, 2.2, -0.95], { color: '#d8d4cc', size: 0.09, opacity: 0, vy: 0.5, drift: 0.12 }); forge.add(steam);
+  let hookU = 0, heat = 0, steamW = 0;
   g.add(new THREE.HemisphereLight('#5a5a66', '#20160e', 1.3));
   const fill = new THREE.PointLight('#8a98b8', 6, 12, 1.4); fill.position.set(-2.5, 3.2, 3.0); g.add(fill);
   const dust = motes(120, [-3, 0.2, -3], [3, 3.8, 3], { color: '#e8dcc8', size: 0.014, opacity: 0.45, vy: 0.03, drift: 0.05 }); g.add(dust);
   const GILD_BLOCKS = [[-0.45, -1.05, 0.45, 1.1], [0.8, -1.5, 1.5, -1.0], [-1.1, -1.5, -0.6, -1.0], [-0.95, 0.15, -0.55, 0.55], [-4.2, -0.1, -3.2, 1.9], [-3.4, -4.0, -1.8, -2.4], [1.6, -4.0, 3.2, -2.4]];
   const PIT_BLOCKS = [[-4.4, -1.9, -3.8, -0.5], [3.0, -3.0, 3.8, -2.2], [-3.4, -4.0, -1.8, -2.4], [1.6, -4.0, 3.2, -2.4]];
+  const FORGE_BLOCKS = [...PIT_BLOCKS, [3.15, -0.1, 4.4, 1.3], [1.96, 0.2, 2.6, 0.7], [1.72, -1.38, 2.68, -0.92]];
   let t = 0, bare = 0;
   const set = { group: g, blocks: GILD_BLOCKS, lamp: lampLights[1], lamps: lampLights,
     height: () => 0,
     // which room: 'gild' (the table) or 'pit' (Brand)
-    room(name) { gild.visible = name === 'gild'; pit.visible = name === 'pit'; set.blocks = name === 'gild' ? GILD_BLOCKS : PIT_BLOCKS; },
+    room(name) { gild.visible = name === 'gild'; pit.visible = name === 'pit' || name === 'forge'; forge.visible = name === 'forge'; pitLamp.intensity = name === 'forge' ? 12 : 46; set.blocks = name === 'gild' ? GILD_BLOCKS : name === 'forge' ? FORGE_BLOCKS : PIT_BLOCKS; },
+    // the forge: how far the hook has come up (0..1), the heat in the last hand of it, a strike, the water
+    hook(u) { hookU = u; hookG.scale.setScalar(Math.max(0.001, u)); tipS.scale.x = 1 - u * 0.45; tipS.position.x = 0.72 - u * 0.04; },
+    heat(v) { heat = v; },
+    strike() { for (let i = 0; i < SP; i++) { spP[i * 3] = 2.63 + (Math.random() - 0.5) * 0.04; spP[i * 3 + 1] = 0.75; spP[i * 3 + 2] = 0.45 + (Math.random() - 0.5) * 0.04; const a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 1.6; spV[i * 3] = Math.cos(a) * v; spV[i * 3 + 1] = 0.8 + Math.random() * 2.2; spV[i * 3 + 2] = Math.sin(a) * v; spL[i] = 0.25 + Math.random() * 0.5; } heat = Math.min(1, heat + 0.05); },
+    quench() { heat = 0; steamW = 0.8; },
     dim(v) { lampLights.forEach(L => (L.userData.dim = v)); },
     bare() { bare = 1; },
-    reset() { set.room('gild'); set.dim(false); },
+    reset() { set.room('gild'); set.dim(false); set.hook(0); heat = 0; steamW = 0; steam.material.opacity = 0; spP.fill(-99); },
     update(dt) {
       t += dt; const f = 1 + Math.sin(t * 13) * 0.015; bare = Math.max(0, bare - dt * 0.8);
       lampLights.forEach(L => (L.intensity = (L.userData.dim ? 1.5 : 14) * f + bare * 80));
       dust.tick(dt);
+      if (forge.visible) {
+        const ff = 1 + Math.sin(t * 11) * 0.08 + Math.sin(t * 27) * 0.05;
+        fireF.intensity = 8 * ff; coals.material.color.setRGB(1.3 * ff, 0.36 * ff, 0.08);
+        hotM.emissiveIntensity = heat * 2.2 * ff;
+        for (let i = 0; i < SP; i++) { if (spL[i] <= 0) continue; spL[i] -= dt; spV[i * 3 + 1] -= 9.8 * dt; for (let k = 0; k < 3; k++) spP[i * 3 + k] += spV[i * 3 + k] * dt; if (spP[i * 3 + 1] < 0.02 || spL[i] <= 0) { spL[i] = 0; spP[i * 3 + 1] = -99; } }
+        spG.attributes.position.needsUpdate = true;
+        steam.material.opacity += (steamW - steam.material.opacity) * Math.min(1, dt * 2); steamW = Math.max(0, steamW - dt * 0.15); if (steam.material.opacity > 0.01) steam.tick(dt);
+      }
     },
   };
   set.reset();

@@ -112,6 +112,17 @@ export const BRAND = { name: 'Brand', canon: 'Brand, who trained Kael in a seale
   gear: { ...civ, vest: { m: 'cloth' }, cuffs: true, sword: { len: 0.56, width: 0.032, guard: 0.07, guardMat: 'leather', gripMat: 'leather' } },   // the baton
   move: { ...VANT.move, formal: 0.9, confidence: 1, nerves: 0, bounce: 0.4 } };
 
+// Orin: Crew Three's oldest, forty years on the board (canon: "Forty years I've hung mine on that board"). Grey,
+// a grey beard, slower in the shoulders. The look is ours.
+export const ORIN = { ...BRAND, name: 'Orin', canon: 'Orin, Crew Three. Look provisional.', provisional: true,
+  height: 1.72, skin: '#b88466', lip: '#94685a',
+  build: { ...BRAND.build, shoulders: 0.205, chest: 1.04, waist: 1.08, muscle: 0.92, neckW: 1.02, hand: 1.12 },
+  face: { ...BRAND.face, lidOpen: 0.56, eyeSharp: 0.3, browAngle: -0.4, browThick: 1.5, smile: 0.05, iris: '#4a3a2a', browCol: '#c8c4bc' },
+  hair: { style: 'crop', color: '#bcb8b0', seed: 103, beard: true },
+  palette: { ...MARA.palette, cloth: '#5a4c3c', under: '#4a4034' },
+  gear: { ...civ, braces: true, cuffs: true },
+  move: { ...plain, confidence: 0.85, bounce: 0.6 } };
+
 // Ilse: the woman who made him an heir, at a table, in a pump room under Tier Six. Grey hair, a grey robe.
 export const ILSE = { ...MARA, name: 'Ilse', canon: 'Ilse, who Gilded him. Look provisional.', provisional: true,
   height: 1.66, skin: '#d8b49a', lip: '#b08070',
@@ -156,11 +167,11 @@ CREW.push(
   { ...MARA, name: 'Tier Six', canon: 'Tier Six.', height: 1.7, skin: '#9a6a4e', hair: { style: 'crop', color: '#6a645a', seed: 141 }, palette: { ...MARA.palette, cloth: '#5a4e3e', under: '#4e463a', scarf: '#8a6a3a' }, gear: { ...civ, scarf: true, cuffs: true } },
   { ...SEREN, name: 'Tier Six', canon: 'Tier Six.', height: 1.62, skin: '#c89070', hair: { style: 'pinned', color: '#4a2a1a', seed: 151 }, palette: { ...SEREN.palette, cloth: '#6a5040', under: '#7a6050' }, face: { ...SEREN.face, smile: 0, iris: '#4a3020' }, gear: { ...civ, vest: true } });
 
-export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, mara: MARA, ivo: IVO, tavi: TAVI, crewA: CREW[0], crewB: CREW[1], celestine: CELESTINE, warden: WARDEN, brand: BRAND, ilse: ILSE, nell: NELL, vale: VALE, tallyman: TALLYMAN, crewC: CREW[2], crewD: CREW[3] };
+export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, mara: MARA, ivo: IVO, tavi: TAVI, crewA: CREW[0], crewB: CREW[1], celestine: CELESTINE, warden: WARDEN, brand: BRAND, ilse: ILSE, nell: NELL, vale: VALE, tallyman: TALLYMAN, crewC: CREW[2], crewD: CREW[3], orin: ORIN };
 
 // Their faces: everyone from before can change expression (char/expression.js), and each has a face they rest in
 // when the scene asks nothing else of them. Which face is whose is ours, read from how canon writes them: Seren
 // and Ivo easy among their own, Mara and Nell carrying the tier, Celestine amused by all of it, Brand and the
 // Wardens expecting to be obeyed.
-const REST = { seren: 'warm', mara: 'worry', ivo: 'warm', tavi: 'warm', crewB: 'warm', crewD: 'warm', celestine: 'cool', warden: 'stern', brand: 'stern', nell: 'worry', tallyman: 'stern' };
+const REST = { seren: 'warm', mara: 'worry', ivo: 'warm', tavi: 'warm', crewB: 'warm', crewD: 'warm', celestine: 'cool', warden: 'stern', brand: 'stern', orin: 'warm', nell: 'worry', tallyman: 'stern' };
 for (const [k, d] of Object.entries(BEFORE)) { d.expressive = true; if (REST[k]) d.rest = REST[k]; }
