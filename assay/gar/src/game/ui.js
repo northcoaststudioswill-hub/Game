@@ -458,7 +458,7 @@ export class UI {
     const e = this.subEl; if (!text) { e.classList.remove('show'); return; }
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const body = o.hint ? text : o.caps ? esc(text).replace(/\*([^*]+)\*/g, '<em>$1</em>') : esc(text);
-    e.className = (who ? '' : o.hint ? 'hint' : o.caps ? 'narr caps' : 'narr');
+    e.className = 'ui ' + (who ? '' : o.hint ? 'hint' : o.caps ? 'narr caps' : 'narr');
     e.innerHTML = `${who ? `<div class="who">${esc(who)}</div>` : ''}<div class="t">${body}</div>`;
     void e.offsetWidth; e.classList.add('show');
   }

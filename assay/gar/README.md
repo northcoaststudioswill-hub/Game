@@ -98,6 +98,19 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 **The hub** is the clerk's desk: Kael as Edric Sorrel, Clerk of the Count, on the fourth ring of the Spire, the night before the Stair. The Count lies open on a standing desk. Opening it shows two pages: on the left what has been written (one entry per run) and the memories that have come back; on the right the Assay's calendar. Only day nineteen opens for now.
 
+**He walks it.** The room is his: the standing desk with the Count, shelves, a writing table, a stool, the blade on the wall, Mosi's drawing in the window frame and the tin on the shelf. The door opens onto the fourth ring, a white corridor with gilt doors, a teal lamp between each, tall windows and the ochre line on the floor from the service stair to every lamp and door (bible v0.72). Maren Aldane's lamp is lit; Kestrel Dray's door has a grease thumbprint. Walk with WASD (the stick on a pad or a phone); stop by something and its name comes up, with **E** (X on a pad, or the button) to look at it. Enter at any time opens the ledger.
+
+**The memories from before** open from the things he keeps (`src/game/recall.js`). Each is a short scene staged in the engine, on its own set (`src/world/before.js`), with the people from before (`src/char/before.js`):
+
+| In the room | Memory | When |
+| --- | --- | --- |
+| Mosi's drawing | **The First Fire**: Seren's sun, the washer, the binding at the Pillar. You walk Kael over to her. | Eleven months before the furnace |
+| The tin | **Last Bell**: Bay Three, the heart-furnace, the eleven, "Balanced.", the tin | The furnace |
+| The lamp | **The Table**: Pump Room Seven, Ilse, the wire, the eyes, standing up | Half a year after |
+| His gloves | **No Gloves**: Brand, "Take them off.", and the pit, where you have to Turn his baton three times clean | Two years after |
+
+Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen to the end is marked *Remembered* in the room. Every line, caption, narration and choice is quoted from the old game's scripts (`cinema.js`, `issue/story.js`, `ff.js` on the `sootborn` branch); nothing new is said in Kael's voice. The staging (where people stand, the shots, the pit as a thing you play), the sets and every look are ours and provisional; the colours are the old game's. The builder cannot yet make Ivo's goggles, Brand's beard, Seren's long hair or Celestine's crown and scar.
+
 **A run is the Assay, from night one.** Opening the Count plays nine rooms: the Pairing on night one, House Violet's camp on day three, five days of the war for the river, the night before, and then the Ford on day nineteen. A run takes about twelve minutes.
 
 **The first time, it starts in the valley.** Before the first run, a short opening shows where this is, over Kael's own narration from the first game's Valley intro (canon lines only): the valley above the Rock, the vent stack on Teal's island, the board, House Violet's camp. A plate names each place. `?opening=1` plays it again.
@@ -185,7 +198,7 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 | `src/suite` | the character dev suite |
 | `src/anim` | rig and IK, track clips and the two forms, animator (planted feet, look-at), verlet cape |
 | `src/world` | terrain and river, water, forest with canopy fade, landmarks, the Ford |
-| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI; `run.js` (memories, places, who stands in a day, the ledger), `hub.js` (the desk), `main.js` (the loop that joins them) |
+| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI; `run.js` (memories, places, who stands in a day, the ledger), `hub.js` (the room and the ring), `recall.js` (the memories from before), `main.js` (the loop that joins them) |
 
 ## Notes
 

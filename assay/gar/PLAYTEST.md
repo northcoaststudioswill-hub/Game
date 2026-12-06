@@ -10,7 +10,8 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 
 ## What is in this build
 
-- **The desk.** Press Enter to open the ledger, then **Begin a run**.
+- **The room.** Walk Sorrel round his room and out along the fourth ring (WASD, or the stick). Stop by something and press **E** to look at it. Enter opens the ledger; then **Begin a run**.
+- **Four memories from before**, opened from things in the room: the drawing (the First Fire), the tin (Last Bell, the furnace), the lamp (the Table) and the gloves (No Gloves, with Brand). Enter for the next line, Esc to leave.
 - **A run** covers night one to day nineteen:
   - The Pairing, where Dorian's fight teaches the moves one at a time.
   - Camp on day three.
@@ -45,6 +46,8 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 6. Reach Vant at the Ford, or fall trying.
 7. One practice mode.
 8. If you have one, a gamepad; on a phone, the touch controls.
+9. Walk the room and the ring. Did you find all four memories? Was it clear which things could be looked at?
+10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn?
 
 ## What to write down
 

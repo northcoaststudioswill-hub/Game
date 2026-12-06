@@ -57,17 +57,17 @@ export function buildSquare() {
   const lanterns = [];
   const COL = ['#e86a3a', '#f0a040', '#e85060', '#f0c060'];
   for (let s = 0; s < 4; s++) {
-    const z = -3 + s * 2.6, y0 = 3.4 + (s % 2) * 0.4;
+    const z = -4 + s * 2.4, y0 = 4.6 + (s % 2) * 0.5;
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 13 }, (_, i) => new THREE.Vector3(-9 + i * 1.5, y0 - Math.sin(i / 12 * Math.PI) * 0.6, z))), new THREE.LineBasicMaterial({ color: '#2a2018' }));
     g.add(line);
     for (let i = 1; i < 12; i++) {
-      const l = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), glow(COL[(i + s) % 4], 1.1)); l.scale.y = 1.3;
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), glow(COL[(i + s) % 4], 1.1)); l.scale.y = 1.3;
       l.position.set(-9 + i * 1.5, y0 - Math.sin(i / 12 * Math.PI) * 0.6 - 0.25, z); g.add(l); lanterns.push(l);
     }
   }
   const warm = [];
   for (const [x, z] of [[-3, 0], [3, 2], [0, 4.5]]) { const w = new THREE.PointLight('#ff9a50', 4, 9, 1.6); w.position.set(x, 3, z); g.add(w); warm.push(w); }
-  g.add(new THREE.HemisphereLight('#3a3048', '#1a120c', 0.7));
+  g.add(new THREE.HemisphereLight('#5a4a68', '#2a1c12', 1.3));
   // Seren's board on its easel, and the brass washer
   const easel = new THREE.Group(); easel.position.set(0.6, 0, 1.2); easel.rotation.y = -0.5; g.add(easel);
   const wood = std('#4a3222', { roughness: 0.7 });
@@ -113,7 +113,7 @@ export function buildBay() {
   const lampA = new THREE.PointLight('#c8b8a0', 3, 14, 1.6); lampA.position.set(-4, 5, 0); g.add(lampA);
   const lampB = new THREE.PointLight('#c8b8a0', 3, 14, 1.6); lampB.position.set(4, 5, 1); g.add(lampB);
   for (const L of [lampA, lampB]) g.add(cyl(0.12, 0.16, 0.24, glow('#f0e0c0', 0.9), L.position.x, L.position.y, L.position.z, 10));
-  g.add(new THREE.HemisphereLight('#3a3440', '#1a100c', 0.55));
+  g.add(new THREE.HemisphereLight('#4a4450', '#2a1810', 1.0));
   // ash: a slow fall of flakes from the vents, off until the doors close
   const ash = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#b8aca0', size: 0.03, transparent: true, opacity: 0.0, depthWrite: false }));
   { const P = []; for (let i = 0; i < 260; i++) P.push((rnd() - 0.5) * 10, rnd() * 7, -4 + rnd() * 8); ash.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); }
@@ -160,7 +160,7 @@ export function buildPumpRoom() {
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.9, 4), std('#111')).translateY(3.0));
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 16, 1, true), std('#2a2622', { side: THREE.DoubleSide, metalness: 0.5 })); shade.position.set(0, 2.12, 0); g.add(shade);
   const lamp = new THREE.SpotLight('#ffe8c8', 40, 8, 0.75, 0.55, 1.4); lamp.position.set(0, 2.05, 0); lamp.target.position.set(0, 0.8, 0); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -0.0004; g.add(lamp, lamp.target);
-  g.add(new THREE.HemisphereLight('#3a3a44', '#16100c', 0.5));
+  g.add(new THREE.HemisphereLight('#4a4a54', '#20160e', 0.8));
   const fill = new THREE.PointLight('#8a98b8', 2, 10, 1.6); fill.position.set(-2.5, 2.8, 2.5); g.add(fill);
   let t = 0;
   return { group: g, table, straps, spool, lamp,

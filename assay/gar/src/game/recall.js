@@ -70,6 +70,9 @@ export function makeRecall(renderer, ui, opts = {}) {
   const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 90);
   const key = new THREE.DirectionalLight('#ffe0b0', 0); scene.add(key, key.target);
   if (opts.shadows !== false) { key.castShadow = true; const c = key.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 0.5; c.far = 40; key.shadow.mapSize.set(opts.shadow ?? 1024, opts.shadow ?? 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; }
+  // where to walk to: a soft ring of light on the ground
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 40), new THREE.MeshBasicMaterial({ color: '#f0c860', transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
+  marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
   const SETS = { square: buildSquare, bay: buildBay, pump: buildPumpRoom }, sets = {};
   const templates = new Map(), actors = {};
   let drilling = false, set = null, t = 0, skipping = false, nextHit = false, busy = false, ctl = null, shake = 0;
@@ -183,7 +186,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     // ELEVEN MONTHS BEFORE THE FURNACE: the First Fire, Ashgate Square. He asks Seren to marry him with a washer.
     async firstfire() {
       await useSet('square');
-      key.color.set('#ffe6b8'); key.intensity = 1.1; key.position.set(-2, 9, -7); key.target.position.set(0, 0, 1.5);
+      key.color.set('#ffe6b8'); key.intensity = 2.2; key.position.set(-2, 9, -7); key.target.position.set(0, 0, 1.5);
       await cast([['kael', 'kael', -3.6, 5.2, 2.6], ['seren', 'seren', 0.26, 1.86, 2.64], ['ivo', 'ivo', -5.2, -1.2, 1.2], ['mara', 'mara', 4.6, -0.6, -1.8], ['c1', 'crewA', 5.6, 1.8, -2.2], ['c2', 'crewB', -6, 2.4, 1.6]]);
       actors.kael.face = 'mask';
       shot([-6.4, 2.6, 8.8], [-1, 1.2, 1.6]);
@@ -191,7 +194,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       veil(false); shot([-5.2, 2.2, 7.6], [-0.6, 1.2, 1.8], 6);
       await narr('Once a year, Cinderwell lights paper lanterns and pretends the Lumen Pillar is the sun. It is the only night anyone stays out past last bell.');
       // the walk to her is his to make
-      await control('kael', [-0.5, 2.5], 0.7, 'Walk over to Seren');
+      await control('kael', [-0.5, 2.5], 0.8, 'Walk over to Seren');
       look('kael', actors.seren.c.root.position.clone().setY(1.55)); turn('kael', 'seren');
       look('seren', actors.kael.c.root.position.clone().setY(1.7)); turn('seren', 'kael');
       shot([-1.9, 1.75, 4.0], [0, 1.45, 2.0], 1.6);
@@ -226,7 +229,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     // LAST BELL: Bay Three, the heart-furnace. The Authority believes in witnesses.
     async lastbell() {
       await useSet('bay');
-      key.color.set('#d8c8b0'); key.intensity = 0.5; key.position.set(4, 9, 6); key.target.position.set(0, 0, 0);
+      key.color.set('#d8c8b0'); key.intensity = 1.0; key.position.set(4, 9, 6); key.target.position.set(0, 0, 0);
       const crew = [['kael', 'kael', 0, 2.0, Math.PI], ['mara', 'mara', -0.8, 2.15, Math.PI], ['ivo', 'ivo', 0.85, 2.1, Math.PI], ['tavi', 'tavi', 0.3, 1.35, Math.PI],
         ['c1', 'crewA', -1.7, 3.0, Math.PI], ['c2', 'crewB', 1.8, 3.1, Math.PI], ['c3', 'crewA', -0.5, 3.5, Math.PI], ['c4', 'crewB', 0.9, 3.7, Math.PI]];
       await cast([...crew, ['seren', 'seren', 0, -1.5, Math.PI], ['wl', 'warden', -0.85, -1.75, 0, 'post'], ['wr', 'warden', 0.85, -1.75, 0, 'post'], ['celestine', 'celestine', 3.0, -2.2, -0.9, 'tall']]);
@@ -492,14 +495,17 @@ export function makeRecall(renderer, ui, opts = {}) {
   // the player walks Kael to a place (camera-relative), with a note of where to go
   async function control(id, to, r, tip) {
     const a = actors[id]; ctl = { walk: a, to: V([to[0], 0, to[1]]), r }; a.face = 'mask';
+    marker.position.set(to[0], 0.02, to[1]); marker.visible = true;
     ui.sub(null, `${tip}`, { hint: true, stay: true, walk: true });
     await new Promise((res, rej) => { ctl.res = res; ctl.rej = rej; });
-    ui.sub(null); ctl = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
+    ui.sub(null); ctl = null; marker.visible = false; a.walkVel = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
   }
 
   const R = {
     scene, camera,
     get busy() { return busy; },
+    // dev: where the walk is, for headless checks
+    dbg() { return ctl?.walk ? { p: [ctl.walk.pos.x, ctl.walk.pos.z], to: [ctl.to.x, ctl.to.z] } : null; },
     // play one memory; resolves true when it ran to the end, false if it was left early
     async play(id) {
       busy = true; skipping = false; nextHit = false; pressed.clear(); ui.grade('before');
@@ -532,7 +538,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     update(dt) {
       t += dt;
       for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const x = timers[i]; timers.splice(i, 1); x.res(); }
-      set?.update(dt);
+      set?.update(dt); if (marker.visible) marker.material.opacity = 0.45 + Math.sin(t * 4) * 0.25;
       for (const k in actors) {
         const a = actors[k]; if (!a.c.root.visible) continue;
         let vx = 0, vz = 0;
