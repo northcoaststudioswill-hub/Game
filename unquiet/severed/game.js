@@ -460,7 +460,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('sable', CAST[6], 1); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -479,9 +479,9 @@ function show(id) {
 function showTitle() {
   state = 'title'; show('title'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden'));
   $('tPlay').textContent = save.runs ? 'Continue' : 'Wake up';
-  $('tFoot').textContent = save.runs ? `${save.runs} escapes tried · ${save.wins} gates broken · ${VERSION}` : `${VERSION} · chapter one: the north gate`;
+  $('tFoot').textContent = save.runs ? `${save.runs} escapes tried · ${save.wins} gates broken · ${VERSION}` : `${VERSION} · from the camp to the Spire`;
 }
-$('tPlay').onclick = () => { unlock(); S.ui('ok'); showHub(); };
+$('tPlay').onclick = () => { unlock(); S.ui('ok'); let seen = true; try { seen = !!localStorage.getItem('unq_guide'); } catch (e) { } if (!seen) { openGuide('hubGo'); return; } showHub(); };
 $('tSaves').onclick = () => { back = 'title'; show('saves'); renderSaves(); S.ui('ok'); };
 $('svBack').onclick = () => { S.ui('back'); show('title'); };
 function renderSaves(msg) {
@@ -501,7 +501,7 @@ function renderSaves(msg) {
 }
 $('tSet').onclick = () => openSettings('title'); $('tCred').onclick = () => { back = 'title'; show('credits'); };
 $('cBack').onclick = () => { S.ui('back'); show(back || 'title'); };
-$('tHow').onclick = () => { back = 'title'; show('howto'); renderHowto(); }; $('tCtl').onclick = () => openControls('title'); $('hBack').onclick = () => { S.ui('back'); show(back || 'title'); };
+$('tHow').onclick = () => openGuide('title'); $('tCtl').onclick = () => openControls('title'); $('hBack').onclick = () => { S.ui('back'); try { localStorage.setItem('unq_guide', VERSION); } catch (e) { } if (back === 'hubGo') { showHub(); return; } show(back || 'title'); };
 $('tTracks').onclick = () => openTracks('title'); $('hubTracks').onclick = () => openTracks('hub'); $('sBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('hubSet').onclick = () => openSettings('hub'); $('hubMap').onclick = () => openMap('hub');
 // the soundtrack, playable from the title and from the radio at camp
@@ -524,7 +524,7 @@ const UPG = [
   { k: 'vesLv', who: 'sable', n: 'Salt for Vesper', d: 'Vesper\'s gauge fills 8% faster each run', max: 5, say: "I leave salt licks out on the flats. Vesper knows my scent now. It'll come quicker for you." },
   { k: 'forkLv', n: 'Mirror Glass', d: 'Flare recharges 8% faster each run', max: 5, say: 'A sliver of mirror behind your flame. It throws the light further, and it comes back quicker.' }
 ];
-const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost });
+const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost, guards: save.guards || {}, woken: save.woken || 0 });
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); campProj(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
@@ -535,7 +535,7 @@ function showHub() {
   const t = pickTalk('calder', tctx(), save.seen); if (t && t.id && t.pri >= 85) setTimeout(() => { if (state === 'hub' && !talk && curScreen() === 'hub') startTalk('calder'); }, 1100);
 }
 function hubStats() {
-  $('hubEmb').textContent = save.embers; $('hubScrap').textContent = save.scrap; $('hubRuns').textContent = save.runs; $('hubWins').textContent = save.wins;
+  $('hubEmb').textContent = save.embers; $('hubScrap').textContent = save.scrap;
   if (save.seen.includes('c_tapes5') && !save.tapes.includes('t6')) { save.tapes.push('t6'); store(); }
   marks = { calder: hasNew('calder', tctx(), save.seen), pell: hasNew('pell', tctx(), save.seen), sable: !!sable && hasNew('sable', tctx(), save.seen), kesh: hasNew('kesh', tctx(), save.seen) };
 }
@@ -570,11 +570,52 @@ function interact() {
   else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); lore('lo_tower'); openTracks('hub'); }
   else if (id === 'board') { S.ui('ok'); openProjects(); }
   else if (id === 'dummy') campStrike();
+  else if (id === 'tally') { S.ui('ok'); lore('lo_tally'); const n = save.woken || 0; showBanner(`${n} woken`, n ? 'Calder cuts a mark for every one. "Not for us. So somebody remembers they were here."' : 'Nothing cut yet. Calder keeps the knife by the wall anyway.'); }
+  else if (id === 'settlers') settlersTalk();
+  else if (id === 'relics') { S.ui('ok'); lore('lo_relics'); relicLook(); }
+  else if (id === 'chart') { S.ui('ok'); lore('lo_chart'); openMap('hub'); }
+  else if (id === 'tower') { S.ui('ok'); lore('lo_tower2'); showBanner('', TOWER_LINES[(save.runs || 0) % TOWER_LINES.length]); }
+  else if (id === 'shrine') { S.ui('ok'); lore('lo_cairn'); showBanner('', 'Nine candles. The newcomers light one for every name they can\'t find out here. More every week.'); }
   else if (id === 'gear') { S.ui('ok'); openGear(); }
   else if (id === 'deck') { S.ui('ok'); openTapes(); }
   else if (id === 'shelf') { S.ui('ok'); openShelf(); }
   else if (id === 'gate') { if (!ready) { S.ui('no'); return; } enterHalcyon(); }
 }
+// the newcomers: people who walked out of Halcyon after a Cantor fell. Each has something to say, and more come as more falls
+const SETTLERS = [
+  [ // out of the Market and the Stair, after Ode's first runs
+    ['A woman who sold lamp oil', '"I woke up holding a coin I\'d been holding for six years. I still have it. I can\'t spend it."'],
+    ['A boy, maybe twelve', '"Is it true you go back in? On purpose? Can I watch you leave next time?"'],
+    ['An old porter', '"They said the hum was for our own good. It was. It was so good I forgot my daughter\'s name. I\'m out here to learn it again."']],
+  [ // the Bellyard, after Vell
+    ['A bell apprentice', '"Vell trained me. He was kind, mostly. He said a quiet bell is a lonely bell, and he never let one be lonely."'],
+    ['Another apprentice', '"When he fell every bell in the yard stopped at once. We heard ourselves breathing. Half of us cried. Half of us ran. We\'re the ones who ran."']],
+  [ // past the gate
+    ['A gate guard', '"Twelve years at Orsolo\'s gate. I never once saw it open from the inside. Then you came through it from the wrong side."'],
+    ['A mother from the inner city', '"He taught my son one note. Only one. He said it was the only one anyone would ever need."']],
+  [ // the Honoured Garden, after Mereth
+    ['A gardener', '"Mereth knew every stone by name. She\'d tell you the name before you asked. That was the worst of it."'],
+    ['The gardener\'s wife', '"There are lanterns burning in the garden that nobody lit. The Static say it\'s the Woken, coming back to visit."']],
+  [ // after Hollis
+    ['A clerk from the Seven Seats', '"The Spire is dark at night now. People in the city keep looking up at it, waiting for it to tell them what to do."'],
+    ['Someone who won\'t give a name', '"Some of them want to go back in. Can you believe that? Some days I can."']]
+];
+function settlersTalk() {
+  const G = save.guards || {}, tiers = [save.runs >= 2, !!G.e, save.wins >= 1, !!G.m, (save.ends || 0) >= 1], pool = [];
+  SETTLERS.forEach((L, i) => { if (tiers[i]) L.forEach((x, j) => pool.push([i, j, x])); });
+  if (!pool.length) return; save.setHeard = save.setHeard || []; const fresh = pool.filter(([i, j]) => !save.setHeard.includes(i + '.' + j)), pick = (fresh.length ? fresh : pool)[fresh.length ? 0 : ri(pool.length)];
+  const key = pick[0] + '.' + pick[1]; if (!save.setHeard.includes(key)) { save.setHeard.push(key); store(); } S.ui('ok'); lore('lo_settlers');
+  showBanner(pick[2][0], pick[2][1]); hubStats();
+}
+function relicLook() {
+  const G = save.guards || {}, L = [];
+  if (G.e) L.push(save.proj.rehang ? "Vell's hand bell, hung on a cord over the table. The apprentices ring it when you leave." : "Vell's hand bell. Nobody wants to be the first to ring it.");
+  if (save.wins >= 1) L.push("Three bars from Orsolo's gate, bent where they broke.");
+  if (G.m) L.push(save.proj.relight ? "Mereth's lantern, burning teal now." : "Mereth's lantern, cold. The gardeners keep looking at it.");
+  if ((save.ends || 0) >= 1) L.push("A length of Hollis's string, cut. It still hums if you hold it too long.");
+  showBanner('What the Cantors left', L[(relicLook.i = ((relicLook.i ?? -1) + 1)) % L.length]);
+}
+const TOWER_LINES = ['From up here the hum is just a sound. You can hear where it stops.', 'Sable has marked the Warden lairs on the chart in red chalk.', 'A light in the Bellyard. Someone else is ringing a bell out of time.', 'The north wall looks smaller from the lookout. That is Sable\'s favourite thing about it.'];
 function enterHalcyon() { radio = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
 // dialogue: typed out, a line at a time
 const WHO = { SABLE: ['Sable', 'the static · courier', '#c9a8ff', 1.15], KESH: ['Kesh', 'a creature of the salt', '#e6e0c8', 1.6], VESPER: ['Vesper', 'the dragon', '#9ffcf2', .6], CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7], HOLLIS: ['Hollis', 'the first of the seven', '#d2b4ff', .62] };
@@ -632,6 +673,11 @@ const PROJ = [
   { k: 'stage', n: 'The lamp platform', d: 'A platform by the radio where the Static light their signal lamps, out where Halcyon can see. Unlocks Everybody Hums on the radio.', cost: 4, pages: 2 },
   { k: 'rack', n: 'Pell\'s gift rack', d: 'Pell keeps a spare gift ready. Start every run with one.', cost: 6 },
   { k: 'tunnel', n: "The Static's tunnel", d: "Dig under the north wall and come up past Orsolo's gate. Start a run in the Glazeworks, with two gifts to make up for the rooms you skipped.", cost: 6, req: () => save.wins >= 1, how: "Break Orsolo's gate first" },
+  { k: 'chart', n: "Sable's chart", d: 'Sable chalks Halcyon onto a table, district by district, as you walk it. She marks what she hears too.', cost: 2, req: () => (save.furthest || 0) >= 2, how: 'Reach the Hushed Stair' },
+  { k: 'tower', n: 'The lookout', d: 'Scaffold at the east edge, high enough to see the city. Sable spots the Wardens before you meet them: Wardens pay half again more glints.', cost: 5, req: () => (save.furthest || 0) >= 3, how: 'Reach the Bellyard' },
+  { k: 'shrine', n: 'A cairn for the Woken', d: 'The newcomers want a place to remember the ones still inside. Every Stilled you wake leaves 2 more glints.', cost: 4, req: () => (save.woken || 0) >= 30, how: () => `Wake 30 Stilled (${save.woken || 0} so far)` },
+  { k: 'rehang', n: "Vell's bell, rehung", d: "The bell apprentices hang their old master's hand bell by the arch. Ring it on the way out: start every run with Vesper a quarter awake.", cost: 4, req: () => !!(save.guards && save.guards.e), how: 'Silence Cantor Vell' },
+  { k: 'relight', n: "Mereth's lantern, relit", d: 'The gardeners relight her lantern, teal this time. It keeps you warm on the road: +15 max health.', cost: 5, req: () => !!(save.guards && save.guards.m), how: 'Silence Cantor Mereth' },
   { k: 'perch', n: 'The kite perch', d: 'A tall pole by the arch. The kites you let go come and rest on it, warm-eyed.', cost: 3, req: () => (save.freed || 0) >= 3, how: () => `Let 3 kites go (${save.freed || 0} so far)` }
 ];
 // the Seven Rules: Halcyon's own laws, cut into a stone at camp. Choose to run under them; each one makes it harder and pays more.
@@ -773,7 +819,13 @@ function renderShelf() {
 }
 $('shBack').onclick = () => { S.ui('back'); show('hub'); };
 function campProj() { const P = CAMPW.proj; if (save.wins >= 1) save.proj.rules = true; if (P.ruleLines) P.ruleLines.forEach((m, i) => { const on = save.rules.includes(RULES[i].k); m.material.color.setHex(on ? 0xc9a8ff : 0x3a3640); m.scale.y = on ? 1.6 : 1; });
-  for (const k of ['lights', 'garden', 'dummy', 'stage', 'rack', 'tunnel', 'perch', 'rules']) P[k].visible = !!save.proj[k]; if (P.lost) LOST.forEach((L, i) => { if (P.lost[i]) P.lost[i].visible = save.lost.includes(L.id); }); if (P.deckLed) P.deckLed.visible = save.tapes.length > 0; }
+  const G = save.guards || {}, tiers = [save.runs >= 2, !!G.e, save.wins >= 1, !!G.m, (save.ends || 0) >= 1];
+  tiers.forEach((on, i) => { P['set' + (i + 1)].visible = on; }); save.proj.settlers = tiers.some(Boolean); save.proj.tally = (save.woken || 0) > 0 || save.runs > 0;
+  const rel = { e: !!G.e, k: save.wins >= 1, m: !!G.m, h: (save.ends || 0) >= 1 }; save.proj.relics = Object.values(rel).some(Boolean); for (const k in rel) P.relic[k].visible = rel[k];
+  P.relic.m.children[1].material.color.setHex(save.proj.relight ? 0x9ffcf2 : 0x2a2622); P.relic.e.position.y = save.proj.rehang ? 1.1 : .5;
+  P.tallyM.forEach((t, i) => t.visible = i < Math.floor((save.woken || 0) / 5));
+  { const far = save.furthest || 0; P.chartT.forEach((t, i) => t.material.color.setHex(i + 1 <= far ? (i === 4 || i === 8 ? 0xa24cff : 0x3fd6c8) : 0x3a3640)); }
+  for (const k of ['lights', 'garden', 'dummy', 'stage', 'rack', 'tunnel', 'perch', 'rules', 'tally', 'relics', 'chart', 'tower', 'shrine']) P[k].visible = !!save.proj[k]; if (P.lost) LOST.forEach((L, i) => { if (P.lost[i]) P.lost[i].visible = save.lost.includes(L.id); }); if (P.deckLed) P.deckLed.visible = save.tapes.length > 0; }
 // the practice dummy: strike it at camp to feel a weapon land
 const dummy = { hitT: 0, hitA: 0, n: 0, cd: 0 };
 function campStrike() {
@@ -864,7 +916,7 @@ function setPause(v) {
   paused = v; show(v ? 'pause' : null); if (v) { joy = null; jx = jy = 0; mouse.down = false; for (const k in keys) keys[k] = 0; }
 }
 $('pBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPause(true); });
-$('pRes').onclick = () => setPause(false); $('pSet').onclick = () => openSettings('pause'); $('pMap').onclick = () => openMap('pause'); $('pCtl').onclick = () => openControls('pause');
+$('pRes').onclick = () => setPause(false); $('pSet').onclick = () => openSettings('pause'); $('pMap').onclick = () => openMap('pause'); $('pCtl').onclick = () => openControls('pause'); $('pGuide').onclick = () => openGuide('pause');
 $('pQuit').onclick = () => { paused = false; show(null); die(true); };
 addEventListener('blur', () => { if (state === 'play' && !paused && !curScreen()) setPause(true); });
 
@@ -878,6 +930,7 @@ function newRun() {
   pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
+  if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
   const inner = save.proj.tunnel && save.startInner && save.wins >= 1; run.room = inner ? 5 : 0; enterRoom(inner ? 6 : 1);
   if (run.rules.length) setTimeout(() => { if (run && state === 'play') stamp(`Under ${run.rules.length} rule${run.rules.length > 1 ? 's' : ''}`); }, inner ? 2600 : 1400);
   if (inner) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'); for (let i = 0; i < 2; i++) { const b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); } setTimeout(() => stamp('Up through the tunnel: two gifts'), 900); }
@@ -1065,7 +1118,7 @@ function wardenFrame(e, dt) {
 function wardenFall(e) {
   if (e.halo) { scene.remove(e.halo); e.halo = null; } if (e.tmR) { scene.remove(e.tmR); e.tmR = null; }
   ents.forEach(o => { if (o !== e && !o.dying) { o.dying = 1.3; if (o.a.play) o.a.play('die', { snap: true }); } }); tele.forEach(t => scene.remove(t.m)); tele = [];
-  $('boss').classList.add('hidden'); boss = null; const n = 20 + 4 * (spec().d || 1); run.embers += n; save.wardens = (save.wardens || 0) + 1; store();
+  $('boss').classList.add('hidden'); boss = null; const n = Math.round((20 + 4 * (spec().d || 1)) * (save.proj.tower ? 1.5 : 1)); run.embers += n; save.wardens = (save.wardens || 0) + 1; store();
   showBanner(e.warden.n + ' FALLS', `+${n} glints, and a gift for the door.`); S.bossFall(); hitstop = .15; addShake(.25); rum(500, .8, .6); dropOrbs(e.a.x, e.a.z, 10);
 }
 function mkEnemy(t, x, z) {
@@ -1080,7 +1133,7 @@ function mkEnemy(t, x, z) {
   if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
   return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
-function showBanner(a, b) { banner = { a, b, t: 2.6 }; }
+function showBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : 2.6; banner = { a, b, t: T, T }; }
 function stamp(txt) { const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
 function chain(n) { comboN += n; comboT = 2.2; run.best = Math.max(run.best, comboN); const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
 
@@ -1130,6 +1183,7 @@ addEventListener('keydown', e => {
   }
   if (menu) {
     if (scr === 'map') { if (isK('map', k) || k === 'm') { closeMap(); return; } if (k === 'q' || k === '1') { cycleTab(-1); return; } if (k === 'e' || k === '3') { cycleTab(1); return; } }
+    if (scr === 'howto') { if (k === 'q' || k === 'pageup') { guideFlip(-1); return; } if (k === 'e' || k === 'pagedown') { guideFlip(1); return; } }
     if (scr === 'boon' && k >= '1' && k <= '3') { const c = $('cards').children[+k - 1]; if (c) c.click(); return; }
     if (k.startsWith('arrow')) { if (ae && ae.type === 'range' && (k === 'arrowleft' || k === 'arrowright')) return; e.preventDefault(); if (moveFocus($(scr), k.slice(5))) S.ui('move'); }
     return;
@@ -1200,6 +1254,7 @@ function padFrame(dt) {
     }
     if (H(BTN.A)) { if (ae && el.contains(ae) && ae.tagName !== 'TEXTAREA' && ae.type !== 'range') ae.click(); else if (!el.contains(ae)) { const f = focusables(el)[0]; if (f) f.focus(); } }
     if (H(BTN.B) && BACKS[scr]) $(BACKS[scr]).click();
+    if (scr === 'howto') { if (H(BTN.LB) || H(BTN.LT)) guideFlip(-1); if (H(BTN.RB) || H(BTN.RT)) guideFlip(1); }
     if (scr === 'map') { if (H(BTN.LB) || H(BTN.LT)) cycleTab(-1); if (H(BTN.RB) || H(BTN.RT)) cycleTab(1); if (HB('map') && !H(BTN.A) && !H(BTN.B)) closeMap(); }
     if (H(BTN.MENU) && (scr === 'pause' || scr === 'settings' && back === 'hub')) $(BACKS[scr]).click();
     return;
@@ -1283,12 +1338,57 @@ function padSVG() {
   return s + '</svg>';
 }
 // how to play: the same table, always matching the bindings
-function renderHowto() {
+function renderHowto() { }
+
+// ---- the playtest guide: what this is, how a run goes, how to fight, the controls, the camp, and what we already know is broken ----
+// KNOWN: keep this list honest. It is shown to every playtester.
+const KNOWN = [
+  'Balance is a first pass, the new Cantors Vell and Mereth most of all. If a fight feels unfair or too easy, tell us where.',
+  'Big fights and heavy effects can drop the frame rate on slower machines. Settings → Effects lowers the particles and glow.',
+  'Music only starts after your first click or key press. Browsers require that.',
+  'Notes and lore cards sometimes pop up while you are busy. Everything they say is kept in the ledger\'s journal.',
+  'The camp\'s newer areas (the tents, the tally wall, the lookout) are early art and will be detailed further.',
+  'Touch controls work but are basic. Keyboard and mouse or a controller is the intended way to play this build.',
+  'Progress is saved in this browser only. Clearing site data, or a private window, starts you over.'
+];
+const GUIDE = [
+  ['Welcome', 'Thank you for playing', () => `<p class="lead">Unquiet is an isometric action roguelite. You are <b>Ode</b>, a lampbearer, fighting up through <b>Halcyon</b>, a city the seven Cantors hold still with a hum. You will fall. You wake at camp, a little stronger, and go again.</p>
+    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li>Four bosses, seven Wardens behind skull doors, and street layouts that change every run.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls.</li></ul>
+    <h5>What helps us most</h5><ul><li>Play at least <b>three runs</b>. Most first runs end in the first districts. That is expected.</li><li>Play the way you normally would. Do not read ahead unless you want to.</li><li>Tell us where you were <b>confused, stuck, bored, or delighted</b>. Exact moments help most.</li><li>After a run, the end screen asks how it felt. Pick a number, add a note, press <b>Copy playtest report</b> and send us what it copies. It holds run stats and your note, nothing personal.</li></ul>
+    <p class="note">You can open this guide again from the title screen or the pause menu.</p>`],
+  ['How a run works', 'The road up', () => `<p>Leave camp through the arch and you are in Halcyon. Each <b>district</b> is a short region: a <b>street</b> (its layout is new every run), then the district's <b>hall</b>. Clear every wave and two doors open. The sign over each door says what waits behind it:</p>
+    <ul><li><span class="ico" style="color:#3fd6c8">GIFT</span>a power from one of the Static's friends. Gifts last until the run ends.</li><li><span class="ico" style="color:#e6e0c8">GLINTS</span>light from the Stilled. It comes home with you, win or lose.</li><li><span class="ico" style="color:#ff9a7a">MEND</span>heals you.</li><li><span class="ico" style="color:#ffb347">SCRAP</span>for building at camp.</li><li><span class="ico" style="color:#c9a8ff">A FRIEND</span>someone to meet, with a gift and a story.</li><li><span class="ico" style="color:#e6e0c8">A WARDEN</span>the skull door: a huge foe and a big payout. Optional.</li></ul>
+    <h5>The Cantors</h5><p><b>Cantor Vell</b> waits at the end of the Bellyard, <b>Orsolo</b> at the north gate, <b>Cantor Mereth</b> at the end of the Honoured Garden, and <b>Hollis</b> at the top of the Spire. A boss's health bar has notches: each notch starts a new phase, and the boss can't be hurt while the fight changes.</p>
+    <h5>When you fall</h5><p>The Static carry you home. <b>Glints and scrap stay</b>; gifts are gone. Spend what you brought back, then go again.</p>`],
+  ['Fighting', 'Keep it lit', () => `<ul><li><b>Strike</b> (${gk('strike')}): chains into a combo. Hold to keep swinging.</li><li><b>Dash</b> (${gk('dash')}): nothing touches you mid-dash. Two charges.</li><li><b>Flare</b> (${gk('noise')}): a burst of light that stuns everything near you and burns shots out of the air. Hold and release for a bigger Blaze.</li>
+      <li><b>Sparkwire</b> (${gk('spark')}): throw a crackling coil. <b>Layer</b> (${gk('layer')}): your gear case power. <b>Vesper</b> (${gk('call')}): the dragon wakes as you deal damage; call it when the ring is full.</li></ul>
+    <h5>Read the floor</h5><ul><li><b>Violet</b> on the ground is something about to land. Get out before the count ends.</li><li>A ring of hush with a <b style="color:#3fd6c8">teal gap</b>: stand in the gap.</li><li>Every big attack has a sound that rises to the moment it lands. Dash on the peak.</li></ul>
+    <h5>Wake them, don't break them</h5><p>The Stilled are people under glaze. When one is nearly broken and stunned, a <b>warm ring</b> shows. Strike next to it and Ode reaches out instead: it wakes and goes home, leaving more glints and a mark on camp's tally wall.</p>
+    <h5>Health</h5><p>The glaze creeps up your hands as you are hurt. At zero you go quiet. <b>Unbroken mode</b> in Settings makes the road gentler if you want to see more of it.</p>`],
+  ['Controls', 'Your hands', () => `<table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody>${howRows()}</tbody></table>
+    <p class="note" style="margin-top:10px">Xbox-layout controllers work as soon as you plug one in. Every action can be rebound in Controls. Menus: d-pad or stick to move, ${padG(0)} to choose, ${padG(1)} to go back.</p>`],
+  ['Camp and progress', 'Between runs', () => `<ul><li><b>Pell's workbench</b>: spend glints on lasting upgrades (health, damage, flare, dash).</li><li><b>The Static's board</b>: build camp projects with scrap. More of them appear as you go further.</li><li><b>The gear case</b>: weapons, layer powers and coats.</li><li><b>The Seven Rules</b> (after the gate): run under Halcyon's own laws for a harder run that pays more.</li>
+      <li><b>The tape deck and the shelf</b>: recordings and lost things you carry home.</li><li><b>The ledger</b> (${gk('map')}): the map, your gifts this run, and a journal of everything you have found.</li></ul>
+    <p>Talk to everyone. A <b style="color:#ffc070">!</b> over someone means they have something new to say. The camp changes as the story moves: newcomers arrive when a Cantor falls, and the people you wake are counted on the wall.</p>`],
+  ['Known issues', 'Already on our list', () => `<p>You don't need to report these. If one of them gets worse, or something else breaks, please tell us what you were doing when it happened.</p><ul>${KNOWN.map(k => `<li>${k}</li>`).join('')}</ul>`]
+];
+let gPage = 0;
+const gk = a => inputMode === 'pad' ? O.binds.pad[a].map(padG).join(' ') : O.binds.kb[a].map(keyG).join(' ');
+function howRows() {
   const K = a => O.binds.kb[a].map(keyG).join(' '), Pd = a => O.binds.pad[a].map(padG).join(' ');
-  $('howBody').innerHTML = [['Move', '<kbd>WASD</kbd> or arrows', `${padG(10)} left stick`], ['Strike', `<kbd>LMB</kbd> toward the cursor, or ${K('strike')}. Hold to keep swinging`, `${Pd('strike')} Hold to keep swinging`], ['Aim', 'The mouse cursor', `${padG(11)} right stick`],
-    ['Dash', K('dash'), Pd('dash')], ['Flare', `<kbd>RMB</kbd> or ${K('noise')}. Hold, then let go, for a Blaze`, `${Pd('noise')} Hold for a Blaze`], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>, toward the cursor. With no coils left, it sets off every coil still crackling`, Pd('spark')], ['Layer ability', K('layer'), Pd('layer')], ['Call Vesper', `${K('call')} when the dragon gauge is full`, Pd('call')], ['Talk, use', `${K('use')} at camp`, `${Pd('use')} at camp`], ['Ledger', `${K('map')} or <kbd>M</kbd>`, Pd('map')], ['Pause, back', '<kbd>Esc</kbd>', `${padG(9)} Menu, ${padG(1)} back`]]
+  return [['Move', '<kbd>WASD</kbd> or arrows', `${padG(10)} left stick`], ['Strike', `<kbd>LMB</kbd> or ${K('strike')}`, Pd('strike')], ['Aim', 'Mouse', `${padG(11)} right stick`], ['Dash', K('dash'), Pd('dash')], ['Flare', `<kbd>RMB</kbd> or ${K('noise')}`, Pd('noise')], ['Sparkwire', `${K('spark')} or <kbd>MMB</kbd>`, Pd('spark')], ['Layer', K('layer'), Pd('layer')], ['Call Vesper', K('call'), Pd('call')], ['Talk / use', K('use'), Pd('use')], ['Ledger', K('map'), Pd('map')], ['Pause', '<kbd>Esc</kbd>', padG(9)]]
     .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
+function openGuide(from, page = 0) { back = from; gPage = page; S.ui('ok'); show('howto'); renderGuide(); }
+function renderGuide(keepFocus) {
+  const G = GUIDE[gPage]; $('gKick').textContent = `playtest guide · ${gPage + 1} / ${GUIDE.length}`; $('gTitle').textContent = G[1]; $('gBody').innerHTML = G[2](); $('gBody').scrollTop = 0;
+  $('gTabs').innerHTML = GUIDE.map((g, i) => `<button data-p="${i}" class="${i === gPage ? 'on' : ''}">${g[0]}</button>`).join('');
+  $('gTabs').querySelectorAll('button').forEach(b => b.onclick = () => { gPage = +b.dataset.p; S.ui('move'); renderGuide(true); const nb = $('gTabs').querySelector(`[data-p="${gPage}"]`); if (nb) nb.focus(); });
+  $('gPrev').style.visibility = gPage ? 'visible' : 'hidden'; $('gNext').style.visibility = gPage < GUIDE.length - 1 ? 'visible' : 'hidden'; $('hBack').textContent = back === 'hubGo' ? 'Start playing' : 'Done';
+}
+function guideFlip(d) { const n = clamp(gPage + d, 0, GUIDE.length - 1); if (n === gPage) return; const inTabs = $('gTabs').contains(document.activeElement) || !$('howto').contains(document.activeElement); gPage = n; S.ui('move'); renderGuide(); if (inTabs) { const nb = $('gTabs').querySelector(`[data-p="${gPage}"]`); if (nb) nb.focus(); } }
+$('gPrev').onclick = () => { guideFlip(-1); if ($('gPrev').style.visibility === 'hidden') $('gNext').focus(); };
+$('gNext').onclick = () => { guideFlip(1); if ($('gNext').style.visibility === 'hidden') $('hBack').focus(); };
 
 /* ---------- for new players: hints the first time something happens, and a journal that fills in ---------- */
 const HINTS = {
@@ -1342,6 +1442,12 @@ const LORE = [
   { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings the ring.', tip: 'When his finger lifts, the ring is coming. Flare.' },
   { id: 'lo_vell', n: 'Vell', s: 'the Bellyard', t: 'Vell was the apprentice who hung the bell that rang the night of the Hush. The Cantors gave him every bell in the yard for it. He has never once let one go quiet.', tip: 'His swings are marked on the deck before they land. Stand behind him.' },
   { id: 'lo_mereth', n: 'Mereth', s: 'the Honoured Garden', t: 'Mereth tended the garden before it had a single grave in it. She lights a stone for everyone who goes still, and talks to them in the evenings. She thinks of it as company.', tip: 'Her lanterns follow you slowly. Lead them away and let them burn out.' },
+  { id: 'lo_tally', n: 'The tally wall', s: 'camp', t: 'The Static never counted the ones they lost. Calder decided to count the ones Ode brings back instead, a mark for each, five to a group, in salt that will outlast the camp.', tip: 'Wake a Stilled instead of breaking it: strike next to one that is stunned and nearly woken.' },
+  { id: 'lo_settlers', n: 'The newcomers', s: 'camp', t: 'Every time a Cantor falls, the hum thins in that part of the city, and a few people wake up enough to walk. Most walk toward the only light on the Saltreach: the Static\'s fire.', tip: 'More come when another Cantor falls. Listen to them.' },
+  { id: 'lo_relics', n: 'What the Cantors left', s: 'camp', t: 'The Static keep what Ode carries out: the Cantors\' things, laid on a table of salt stone. Calder says it is so nobody forgets they were people. Pell says it is so nobody forgets they can fall.', tip: 'Some of them can be put to use: look at the camp projects.' },
+  { id: 'lo_chart', n: "Sable's chart", s: 'camp', t: 'Sable never drew Halcyon before. She said a map of a cage is still a cage. Now she draws it as Ode walks it, and rubs out what the Static take back.', tip: 'Teal is walked. Violet is a Cantor\'s seat.' },
+  { id: 'lo_tower2', n: 'The lookout', s: 'camp', t: 'From the platform you can see the Spire, the north wall, and the Bellyard\'s frames against the sky. On still nights you can see which windows are lit, and those people are awake.', tip: 'Wardens pay half again more glints while the lookout stands.' },
+  { id: 'lo_cairn', n: 'The cairn', s: 'camp', t: 'Nobody started it. Someone put down a stone for their brother, and somebody else put one beside it. The candles came later, from the gardeners.', tip: 'Every Stilled you wake leaves 2 more glints while the cairn stands.' },
   { id: 'lo_hum', n: 'The hum', s: 'all of Halcyon', t: 'One note. The Cantors tuned the whole city to it while it slept, on the night of the Hush. Every Stilled is still holding it. It wipes your memory a little every night you spend inside.', tip: 'Anything that isn\'t the note, they come for. Make them come to you.' },
   { id: 'lo_tags', n: 'Words on the walls', s: 'the Static', t: 'The Static paint where the Cantors will have to read it. The Cantors glaze over it. The Static paint it again. Some of the handwriting is Ode\'s.', tip: 'Ode\'s letters hide in every district, two to each. Bring them home.' },
   { id: 'lo_echo', n: 'Two echoes', s: 'everyone in Halcyon', t: 'Everyone in the city carries two echoes: the self of a moment ago, and the moment before that. The Cantors use them to keep people in line. Ode\'s follow half a beat behind.', tip: 'Two Echoes lets the echoes strike with you. Every layer you carry is a weapon.' },
@@ -1385,10 +1491,10 @@ function hintFrame(dt) {
   const el = $('hint'), scr = curScreen(), free = !scr || scr === 'hub' || scr === 'boon';
   const CAMPH = ['camp', 'unbroken', 'lo_hands', 'lo_salt', 'lo_tower', 'lo_seven', 'lo_vesper']; if (hintCur && CAMPH.includes(hintCur) && !atCamp()) hintT = Math.min(hintT, 1e-3); if (!atCamp()) hintQ = hintQ.filter(h => { if (!CAMPH.includes(h)) return true; save.hints.splice(save.hints.indexOf(h), 1); return false; });
   if (hintT > 0) { const vis = free && !talk; el.classList.toggle('hidden', !vis); if (vis) hintT -= dt; if (hintT <= 0 || (!O.hints && !/^(pg|lo)/.test(hintCur))) { el.classList.add('hidden'); hintT = 0; hintCur = null; } return; }
-  if (!hintQ.length || !free || talk || state === 'title' || (banner && banner.a)) return;
+  if (!hintQ.length || !free || talk || state === 'title' || (banner && (banner.a || atCamp()))) return;
   // out in Halcyon every note is a small tag in the corner that never covers the fight: lore and letters just name
   // themselves (the full text waits in the journal), tips keep one short line. Only the camp gets the full card.
-  const id = hintCur = hintQ.shift(), h = HINTS[id], story = /^(pg|lo)/.test(id), mini = !atCamp();
+  const id = hintCur = hintQ.shift(), h = HINTS[id], story = /^(pg|lo)/.test(id), mini = !atCamp() || story;
   el.classList.toggle('lyr', id.startsWith('pg')); el.classList.toggle('lore', id.startsWith('lo')); el.classList.toggle('mini', mini);
   $('hintT').textContent = h[0]; $('hintP').innerHTML = mini && story ? `In the journal (${gl('map')})` : h[1]();
   el.classList.remove('hidden'); hintT = mini ? (story ? 3 : 5) : (story ? 11 : 7); if (!mini) S.blip(1.6);
@@ -1843,7 +1949,7 @@ function doWake(e) {
 }
 function finishWake(e) {
   if (e.dying || !ents.includes(e)) return; const a = e.a;
-  e.dying = 2.4; e.woke = 1; e.hp = 0; run.kills++; run.woken = (run.woken || 0) + 1; save.woken = (save.woken || 0) + 1;
+  e.dying = 2.4; e.woke = 1; e.hp = 0; run.kills++; run.woken = (run.woken || 0) + 1; save.woken = (save.woken || 0) + 1; if (save.proj.shrine) run.embers += 2;
   a.slots = []; a.play('kneel', { snap: true }); a.wakeK = 0; dropOrbs(a.x, a.z, ED[e.t].ember * 2 + 2);
   pl.hp = Math.min(pl.maxhp, pl.hp + 6); texts.push({ x: a.x, y: 2.6, z: a.z, t: 1.6, s: 'WOKEN', c: '#ffd9a0', big: true }); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: 1, s: '+6', c: '#ff9a7a' });
   burst(a.x, 1, a.z, 40, [1, .85, .6], 1.6, 2.2, 1.2); S.reward('gift'); pa.afterimage(.6); lore('lo_wake'); jUnlock('m_wake'); chain(2);
@@ -1930,7 +2036,7 @@ function win() {
 }
 
 /* ---------- playtest: rating, notes, a report to copy ---------- */
-const VERSION = 'v0.5 playtest';
+const VERSION = 'v0.6 playtest';
 let fpsN = 0, fpsT = 0, fpsNow = 0;
 function playtestBlock(where) {
   const pt = $('pt'); $(where === 'dead' ? 'deadPT' : 'winPT').appendChild(pt); pt.dataset.rating = ''; $('ptNote').value = ''; $('ptOk').textContent = '';
@@ -2473,7 +2579,7 @@ const BARKS = {
 let barkS = null, barkCd = 3;
 function barkFrame(dt) {
   if (barkS) { barkS.t -= dt; if (barkS.t <= 0 || talk || state !== 'hub') barkS = null; return; }
-  barkCd -= dt; if (barkCd > 0 || talk || state !== 'hub' || curScreen() !== 'hub') return;
+  barkCd -= dt; if (barkCd > 0 || talk || state !== 'hub' || curScreen() !== 'hub' || banner || hintT > 0) return;
   const who = [['calder', calder], ['pell', pell], ['sable', sable], ['kesh', keshC], ['vesper', save.vesperSeen && vesPerch ? { x: CAMPW.proj.vesperPos[0] - 1.1, z: CAMPW.proj.vesperPos[2] - .3 } : null]]
     .filter(([id, a]) => a && Math.hypot(a.x - pa.x, a.z - pa.z) < 5.5);
   if (!who.length) return;
@@ -2496,6 +2602,10 @@ function campUpdate(dt) {
   const lx = pa.x - CAMP.x, lz = pa.z - CAMP.z, d = Math.hypot(lx, lz), R = HUB.bounds;
   if (d > R) { pa.x = CAMP.x + lx / d * R; pa.z = CAMP.z + lz / d * R; }
   const pc = []; if (save.proj.dummy) pc.push({ x: CAMP.x - .6, z: CAMP.z + 5, r: .35 }); if (save.proj.stage) pc.push({ x: CAMP.x - 4.4, z: CAMP.z + 4.7, r: 1.1 }); if (save.proj.rack) pc.push({ x: CAMP.x + 5.5, z: CAMP.z + .9, r: .6 });
+  { const P = CAMPW.proj; for (let i = 1; i <= 5; i++) if (P['set' + i].visible) { const c0 = P['set' + i + 'Col']; pc.push({ x: CAMP.x + c0[0], z: CAMP.z + c0[1], r: c0[2] }); }
+    for (const k of ['tally', 'relic', 'chart', 'tower', 'shrine']) { const c0 = P[k + 'Col'], on = P[k === 'relic' ? 'relics' : k].visible; if (on && c0) pc.push({ x: CAMP.x + c0[0], z: CAMP.z + c0[1], r: c0[2] }); }
+    if (P.setFire && P.set1.visible) P.setFire.material.opacity = .5 + .25 * Math.sin(time * 9) * Math.sin(time * 5.3); if (P.flag && P.set3.visible) { const a = P.flag.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, Math.sin(time * 3 + x * 4) * .08 * (x + .65)); } a.needsUpdate = true; }
+    if (P.shrine.visible) P.shrineC.forEach((f, i) => f.material.opacity = .7 + .3 * Math.sin(time * 7 + i * 2)); if (save.proj.rehang && P.relic.e.visible) P.relic.e.rotation.z = Math.sin(time * 1.3) * .12; }
   if (keshC) { const k = keshC; k.wt = (k.wt || 0) - dt; if (k.wt <= 0) { k.wt = rnd(2, 5); k.tx = k.hx + rnd(-1.6, 1.6); k.tz = k.hz + rnd(-1.4, 1.4); } const near2 = dist(k, pa) < 3; if (!near2 && k.tx != null) { const dx = k.tx - k.x, dz = k.tz - k.z, dd = Math.hypot(dx, dz); if (dd > .1) { k.x += dx / dd * dt * .9; k.z += dz / dd * dt * .9; k.g.rotation.y += wrapA(Math.atan2(dx, dz) - k.g.rotation.y) * Math.min(1, dt * 4); } } k.g.position.set(k.x, 0, k.z); keshAnim(k, dt, near2 || (talk && talk.who === 'kesh') ? pa : null); }
   if (vesPerch && vesPerch.g.visible) { const P = CAMPW.proj.vesperPos, v = vesPerch; v.head.position.set(P[0] - 1.1, P[1] + .9 + Math.sin(time * .8) * .06, P[2] - .3); v.head.rotation.y = -2.2 + Math.sin(time * .3) * .3; v.segs.forEach((s, i) => s.position.set(P[0] - .8 + Math.sin(i * .7) * .6, P[1] + .5 - i * .05 + Math.sin(time * .8 - i * .4) * .04, P[2] + i * .32)); v.wl.position.set(P[0], P[1] + .6, P[2] + .6); v.wr.position.copy(v.wl.position); v.wl.rotation.set(0, -1.2, .9 + Math.sin(time * .5) * .05); v.wr.rotation.set(0, -1.2, -.9); }
   barkFrame(dt); dummyFrame(dt); if (save.proj.garden) CAMPW.proj.gardenGlow.forEach((g, i) => g.material.opacity = .1 + .07 * Math.sin(time * 1.3 + i));
@@ -3088,6 +3198,15 @@ function drawOverlay() {
     const [x, y] = proj(barkS.a.x, barkS.head + .3, barkS.a.z), al = Math.min(1, barkS.t * 2, (3.4 - barkS.t) * 4);
     og.globalAlpha = al * .92; og.font = `italic 13px "IBM Plex Mono", monospace`; const w = og.measureText(barkS.text).width + 16;
     og.fillStyle = 'rgba(7,8,6,.72)'; og.fillRect(x - w / 2, y - 22, w, 22); og.fillStyle = '#e6e0c8'; og.textAlign = 'center'; og.fillText(barkS.text, x, y - 7); og.textAlign = 'left'; og.globalAlpha = 1;
+  }
+  if (banner && atCamp() && state === 'hub' && !talk && curScreen() === 'hub') { // at camp: a reading card low on the screen, above the prompt
+    const age = banner.T - banner.t, al = Math.min(1, banner.t * 2, age * 5), cw = Math.min(W - 40, 560), fb = Math.min(14, W / 30), lines = [];
+    og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; let cur = ''; for (const w of (banner.b || '').split(' ')) { const t = cur ? cur + ' ' + w : w; if (og.measureText(t).width > cw - 32 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
+    const lh = fb * 1.45, ch = (banner.a ? 24 : 0) + lines.length * lh + 18, x0 = W / 2 - cw / 2, y0 = H - (W < H ? 230 : 150) - ch;
+    og.globalAlpha = al * .9; og.fillStyle = 'rgba(7,8,6,.86)'; og.fillRect(x0, y0, cw, ch); og.fillStyle = YEL; og.fillRect(x0, y0, 3, ch); og.globalAlpha = al;
+    let y = y0 + 12; if (banner.a) { og.font = `900 15px ${FD}`; if (og.letterSpacing !== undefined) og.letterSpacing = '3px'; og.fillStyle = YEL; og.textAlign = 'left'; og.textBaseline = 'top'; og.fillText(banner.a.toUpperCase(), x0 + 16, y); if (og.letterSpacing !== undefined) og.letterSpacing = '0px'; y += 24; }
+    og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; og.fillStyle = '#e6e0c8'; og.textAlign = 'left'; og.textBaseline = 'top'; for (const L of lines) { og.fillText(L, x0 + 16, y); y += lh; }
+    og.textBaseline = 'alphabetic'; og.textAlign = 'center'; og.globalAlpha = 1;
   }
   if (banner && !atCamp()) {
     // district title card: a bar of static that resolves into the name

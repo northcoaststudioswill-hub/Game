@@ -251,7 +251,7 @@ body.pad :focus{outline:2px solid var(--teal);outline-offset:3px}
 body.pad .btn:focus{filter:brightness(1.15);transform:translateY(-2px)}
 #padT{position:fixed;left:50%;top:calc(18px + var(--st));transform:translateX(-50%);z-index:9;background:var(--panel);border:1px solid rgba(63,214,200,.45);padding:8px 16px;font-size:12px;opacity:0;pointer-events:none;text-align:center}
 #padT>b{display:block;font:800 15px var(--disp);letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-bottom:3px}
-#sndHint{position:fixed;right:calc(18px + var(--sr));bottom:calc(16px + var(--sb));z-index:9;background:var(--panel);border:1px solid rgba(63,214,200,.45);padding:8px 14px;font-size:12px;color:var(--teal);pointer-events:none;animation:blink 1.6s steps(1) infinite}
+#sndHint{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + var(--st, 0px));z-index:9;background:var(--panel);border:1px solid rgba(63,214,200,.45);padding:8px 14px;font-size:12px;color:var(--teal);pointer-events:none;animation:blink 1.6s steps(1) infinite}
 #padT.go{animation:np 4s ease both}
 .benchHead{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:-4px 0 14px}
 .benchHead p{margin:0;font-style:italic;opacity:.8;font-size:13px;max-width:440px}
@@ -344,6 +344,15 @@ body.touch #legend{display:none!important}
 #dlgNx .sk{margin-left:12px;opacity:.7}
 #padDiagram text{font:600 12px var(--mono);fill:var(--bone)}#padDiagram .ln{stroke:rgba(63,214,200,.45);stroke-width:1;fill:none}#padDiagram .bd{fill:#161815;stroke:rgba(230,224,200,.35);stroke-width:2}#padDiagram .bt{fill:#26291f;stroke:rgba(230,224,200,.4)}#padDiagram .hl{fill:var(--teal)}
 #dlg .nx{display:flex;gap:12px;align-items:center;font-size:11px}
+#title{padding-top:calc(5vh + var(--st));padding-bottom:calc(18px + var(--sb))}#title .top{margin-top:2vh}#title .tag{margin:16px 0 18px}
+#title .menu{gap:7px}#title .menu .btn.ghost{min-height:40px;padding:9px 18px;font-size:15px}#title .menu .btn:not(.ghost){min-height:48px;padding:13px 28px 12px}
+.guide{max-width:820px;width:min(820px,92vw);max-height:88vh;display:flex;flex-direction:column}
+.gTabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}.gTabs button{font:700 12px/1 var(--disp);letter-spacing:.14em;text-transform:uppercase;background:transparent;color:#e6e0c8;border:1px solid rgba(230,224,200,.25);padding:8px 11px;cursor:pointer;opacity:.7}
+.gTabs button.on{background:var(--teal);color:#06110f;border-color:var(--teal);opacity:1}.gTabs button:focus-visible{outline:2px solid #ffc070;opacity:1}
+.gBody{overflow-y:auto;text-align:left;font-size:13.5px;line-height:1.6;padding-right:6px;min-height:240px}.gBody p{margin:0 0 10px}.gBody h5{font:800 13px/1 var(--disp);letter-spacing:.16em;color:var(--teal);margin:14px 0 6px;text-transform:uppercase}
+.gBody ul{margin:0 0 10px;padding-left:18px}.gBody li{margin:0 0 5px}.gBody b{color:#efe9d2}.gBody .lead{font-size:15px;color:#efe9d2}.gBody .note{opacity:.65;font-size:12px}
+.gBody .ico{display:inline-block;min-width:68px;font:800 11px/1.5 var(--disp);letter-spacing:.12em;padding:1px 6px;margin-right:6px;border:1px solid currentColor;text-align:center}
+.gBody table.ctl{width:100%}.gBody table.ctl td,.gBody table.ctl th{padding-top:5px;padding-bottom:5px}.gNav{justify-content:space-between;margin-top:12px}.gNav .btn{min-width:120px}
 </style>
 </head>
 <body>
@@ -396,7 +405,7 @@ body.touch #legend{display:none!important}
   <div class="menu">
     <button class="btn" id="tPlay">Wake up</button>
     <button class="btn ghost" id="tSaves">Saves</button>
-    <button class="btn ghost" id="tHow">How to play</button>
+    <button class="btn ghost" id="tHow">Playtest guide</button>
     <button class="btn ghost" id="tCtl">Controls</button>
     <button class="btn ghost" id="tTracks">Soundtrack</button>
     <button class="btn ghost" id="tSet">Settings</button>
@@ -409,8 +418,6 @@ body.touch #legend{display:none!important}
   <div id="hubTop">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <div class="chip"><span class="em">✦</span><b id="hubEmb">0</b> glints</div><div class="chip"><span style="color:#ffb347">⚙</span><b id="hubScrap">0</b> scrap</div>
-      <div class="chip">escapes <b id="hubRuns">0</b></div>
-      <div class="chip">gates broken <b id="hubWins">0</b></div>
       <button class="chip" id="hubTracks" style="cursor:pointer;color:inherit"><span class="em">♪</span>Radio</button>
       <button class="chip" id="hubMap" style="cursor:pointer;color:inherit"><span class="em">◇</span>Map</button>
     </div>
@@ -487,7 +494,7 @@ body.touch #legend{display:none!important}
 <div class="scr hidden" id="win"><div class="kick">the end of the hum</div><div class="h2" id="winH">Halcyon is loud</div><div class="quote" id="winQ"></div><div class="stats" id="winStats"></div><div id="winPT"></div><button class="btn" id="winBtn">Out to the Saltreach</button></div>
 
 <div class="scr dim hidden" id="pause"><div class="panel fade-in"><div class="kick">paused</div><div class="h2">Hold still</div><div id="pInfo"></div><div class="menu">
-  <button class="btn" id="pRes">Resume</button><button class="btn ghost" id="pMap">Ledger</button><button class="btn ghost" id="pCtl">Controls</button><button class="btn ghost" id="pSet">Settings</button><button class="btn ghost" id="pQuit">Abandon run</button></div></div></div>
+  <button class="btn" id="pRes">Resume</button><button class="btn ghost" id="pMap">Ledger</button><button class="btn ghost" id="pGuide">Guide</button><button class="btn ghost" id="pCtl">Controls</button><button class="btn ghost" id="pSet">Settings</button><button class="btn ghost" id="pQuit">Abandon run</button></div></div></div>
 
 <div class="scr dim hidden" id="settings"><div class="panel fade-in">
   <div class="kick">settings</div><div class="h2">Tuning</div>
@@ -525,20 +532,11 @@ body.touch #legend{display:none!important}
   <div class="row"><button class="btn" id="cBack">Back</button></div>
 </div></div>
 
-<div class="scr dim hidden" id="howto"><div class="panel fade-in" style="max-width:640px">
-  <div class="kick">how to play</div><div class="h2">Stay loud</div>
-  <table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody id="howBody"></tbody></table>
-  <div class="how">
-    <div><h5>STRIKE</h5><p>Three strikes in a row end in a slam that knocks things back.</p></div>
-    <div><h5>DASH</h5><p>Nothing can touch you mid-dash. Recharges fast.</p></div>
-    <div><h5>FLARE</h5><p>Lift the torch: a burst of light that stuns everything near you and burns shots out of the air. Hold it for a Blaze.</p></div>
-    <div><h5>PORCELAIN</h5><p>The Stillness glazes your hands white as you're hurt. That's your health. At zero you go quiet and the Static carry you home.</p></div>
-    <div><h5>DOORS</h5><p>Every cleared room opens two doors. Each promises a <b class="em">gift</b>, <b>glints</b> or a <b style="color:#ff9a7a">mend</b>.</p></div>
-    <div><h5>CAMP</h5><p>Glints come home with you. Spend them at Pell's workbench. Calder always has something to say.</p></div>
-    <div><h5>HAZARDS</h5><p>Hush pools slow and drain you. Bells toll a ring that hurts everyone, the Stilled too. Listen for the swell.</p></div>
-    <div><h5>LISTEN</h5><p>Every attack has a sound that rises into the moment it lands. Dash on the peak.</p></div>
-  </div>
-  <div class="row"><button class="btn" id="hBack">Got it</button></div>
+<div class="scr dim hidden" id="howto"><div class="panel fade-in guide">
+  <div class="kick" id="gKick">playtest guide</div><div class="h2" id="gTitle">Welcome</div>
+  <div class="gTabs" id="gTabs"></div>
+  <div class="gBody" id="gBody"></div>
+  <div class="row gNav"><button class="btn ghost" id="gPrev">Back</button><button class="btn" id="hBack">Start playing</button><button class="btn ghost" id="gNext">Next</button></div>
 </div></div>
 
 <div class="scr dim hidden" id="tracks"><div class="panel fade-in" style="min-width:min(440px,86vw)">

@@ -22,6 +22,20 @@ export const TALK = {
       [O, "There were more of them in there. Kilns. Gardens. Seats."],
       [C, "We always said the gate was the way out. I think we said it so we wouldn't have to go in."],
       [C, "Pell's been digging. Under the wall. If you want to skip the market next time, ask Pell."]] },
+    { id: 'c_vell', pri: 89, when: c => !!c.guards.e, lines: [
+      [C, "Some of Vell's apprentices walked out of the Bellyard last night. Three of them. Still had rope burns on their hands."],
+      [O, "He made them ring all day?"],
+      [C, "All day and all night, for nine years. One of them asked me where the bells are out here. I told her there aren't any."],
+      [C, "She sat by the fire and didn't say anything for an hour. Then she laughed."]] },
+    { id: 'c_mereth', pri: 89, when: c => !!c.guards.m, lines: [
+      [C, "The gardeners brought her lantern out. Mereth's."],
+      [O, "Why would they want that?"],
+      [C, "They tended those stones with her for years. She wasn't cruel to them. That's the hard part. She just thought sleeping was kinder than waking."],
+      [C, "Pell thinks it'll burn teal if we ask it nicely. Pell thinks that about most things."]] },
+    { id: 'c_tally', pri: 84, when: c => c.woken >= 25, lines: [
+      [C, "Twenty-five marks on the wall now. More."],
+      [O, "Do you know any of their names?"],
+      [C, "Not one. That's not what the marks are for. They're so that when one of them walks out here, we can point and say: you're in there somewhere. Somebody counted you."]] },
     { id: 'c_rules', pri: 86, when: c => c.wins >= 1 && c.ruleN >= 1, lines: [
       [C, "You've been at the stone."],
       [O, "I'm taking them in with me. Some of them."],
@@ -142,6 +156,10 @@ export const TALK = {
     { pool: true, lines: [[C, 'The Stilled were people. Swing anyway. But remember them.']] }
   ],
   pell: [
+    { id: 'p_settle', pri: 56, when: c => c.runs >= 2, lines: [
+      [P, "We've got neighbours. Did you see? A woman from the Market. Sold lamp oil."],
+      [O, "Is that bad?"],
+      [P, "It's wonderful! It's also four more mouths and one cookpot. I'm building a second cookpot. Don't tell Calder, he'll want to name it."]] },
     { id: 'p_tunnel', pri: 85, when: c => c.wins >= 1, lines: [
       [P, "So. You broke a gate, and now everyone wants to go through it."],
       [P, "I can get you under the wall. Six scrap of timber and a lot of my patience. Pin it on the board."],

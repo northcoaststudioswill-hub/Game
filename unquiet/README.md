@@ -105,6 +105,14 @@ The gear case holds the Static's old lampbearer kit. Buy with glints; refit each
 
 Spend scrap at the board: More lights (2), Salt garden (2), Practice dummy (3), The lamp platform (4, plus 2 letters; unlocks *Everybody Hums* on the radio), Pell's gift rack (6: start every run with a gift).
 
+Later projects open as you get further: **Chart table** (2, once you reach district 2; the ledger map on a table), **Lookout tower** (5, district 3; Wardens pay half again), **Shrine to the woken** (4, after 30 woken; +2 glints per waking), **Rehang the bell** (4, after Vell; you start runs with a little Vesper), **Relight Mereth's lanterns** (5, after Mereth; +15 max health).
+
+### The camp grows
+
+The camp changes with what you have done, not only with what you buy. After a couple of runs the first freed Static settle in a tent by the fire, and more tents, sitters, a washing line of bells, a Static flag and lamps appear after you beat Vell, after your first win, after Mereth and after an ending. The **tally wall** gains a mark for every five Stilled you wake. The **relic table** holds what you carry back from each Cantor you fell. The **settlers**, **tally**, **relics**, **chart**, **lookout** and **shrine** can all be used, and each has its own lore. Calder and Pell have new lines about all of it.
+
+A rope on stakes with cloth tags marks the edge of camp. You stop at it.
+
 ### Saves
 
 The title screen has **Saves**: three slots. Load one, or delete it to test from fresh.
@@ -141,6 +149,7 @@ Every menu works with the d-pad or stick, plus A and B. A legend in the bottom c
 
 ### Help for new players
 
+- **Playtest guide.** On first launch, *Wake up* opens a short guide: welcome, how a run works, fighting, controls (keyboard and Xbox), the camp, and **known issues**. You can open it again from the title screen or the pause menu. Flip pages with Q/E or LB/RB.
 - **Hints.** In Halcyon they are a small tag in the top-right corner that never covers the fight: lore and letters only name themselves and wait in the journal, tips keep one short line. Only at camp do they show as a full card. Settings → Hints turns them all off (lore still fills the journal). The first time something happens (two doors, a gift, Lantern Moths, a Bellwarden, a hush pool, a bell, low health, Orsolo), a short card explains it with the right buttons. Each appears once. Settings can turn them off or bring them back.
 - **The ledger.** The map now has two more tabs. *Gifts* lists this run's gifts and Pell's upgrades. *Journal* fills in as Ode meets people, foes, districts and hazards; each entry has a tip on how to deal with it.
 - **Unbroken mode.** An optional assist in Settings. You take 20% less damage, plus 2% more each time you fall, up to 80%. After a few falls the camp suggests it once.

@@ -5,7 +5,7 @@ import { rock } from './rocks.js';
 
 export const HUB = {
   spawn: [0, 2.6],
-  bounds: 11.6,
+  bounds: 12.6,
   fire: [0, 0],
   calder: [-1.55, -.55, .95],
   pell: [3.2, .55, 2.72],
@@ -28,6 +28,12 @@ export const HUB = {
     { id: 'tunnel', at: [3.6, -6.6], r: 1.2, verb: 'Choose where to start', name: "The Static's tunnel", head: 1.6, needs: 'tunnel' },
     { id: 'rules', at: [-3.4, -6.7], r: 1.2, verb: 'Read the rules', name: 'The Seven Rules', head: 2.1, needs: 'rules' },
     { id: 'perch', at: [8.2, -5.6], r: 1.3, verb: 'Look', name: 'The kite perch', head: 2.6, needs: 'perch' },
+    { id: 'tally', at: [-9.2, 1.3], r: 1.5, verb: 'Read the marks', name: 'The tally wall', head: 2.4, needs: 'tally' },
+    { id: 'settlers', at: [-5.2, 8.2], r: 1.9, verb: 'Listen', name: 'The newcomers', head: 1.8, needs: 'settlers' },
+    { id: 'relics', at: [1.6, 8.6], r: 1.6, verb: 'Look', name: 'What the Cantors left', head: 1.6, needs: 'relics' },
+    { id: 'chart', at: [6.4, 4.6], r: 1.5, verb: 'Read the chart', name: "Sable's chart of Halcyon", head: 1.5, needs: 'chart' },
+    { id: 'tower', at: [10.1, 2.6], r: 1.6, verb: 'Climb', name: 'The lookout', head: 4.2, needs: 'tower' },
+    { id: 'shrine', at: [-8.7, -6.4], r: 1.4, verb: 'Sit a while', name: 'The cairn for the Woken', head: 1.5, needs: 'shrine' },
     { id: 'gate', at: [0, -6.1], r: 1.7, verb: 'Enter', name: 'Halcyon', head: 3.4 }
   ]
 };
@@ -47,14 +53,21 @@ export function buildCamp(c, C) {
   for (let i = 0; i < 14; i++) { const x = -44 + i * 6.3, h = 9 + Math.abs(Math.sin(i * 2.1)) * 7; put(new THREE.CylinderGeometry(1.2, 1.4, h, 12), farD, x, h / 2, -26.5, 16); if (i % 3 === 0) put(new THREE.ConeGeometry(1.6, 3.4, 12), roof, x, h + 1.7, -26.5, 9); }
   // the Static's fence: posts strung with signal wire
   const wire = new THREE.LineBasicMaterial({ color: 0x3fd6c8, transparent: true, opacity: .55 });
-  const posts = []; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + .1; if (Math.abs(Math.sin(a) + 1) < .28) { posts.push(null); continue; } const x = Math.cos(a) * 13.2, z = Math.sin(a) * 13.2, h = 1.1 + Math.sin(i * 5) * .15; put(new THREE.BoxGeometry(.1, h, .1), m.wood, x, h / 2, z, 10, a); posts.push([x, h, z]); }
+  const posts = []; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + .1; if (Math.abs(Math.sin(a) + 1) < .28) { posts.push(null); continue; } const x = Math.cos(a) * 14.6, z = Math.sin(a) * 14.6, h = 1.1 + Math.sin(i * 5) * .15; put(new THREE.BoxGeometry(.1, h, .1), m.wood, x, h / 2, z, 10, a); posts.push([x, h, z]); }
   for (let i = 0; i < posts.length; i++) { const p = posts[i], q = posts[(i + 1) % posts.length]; if (!p || !q) continue;
     for (const dy of [0, -.35]) { const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push(new THREE.Vector3(C.x + p[0] + (q[0] - p[0]) * u, p[1] + dy - .12 + (q[1] - p[1]) * u - Math.sin(u * Math.PI) * .15, C.z + p[2] + (q[2] - p[2]) * u)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire)); } }
+  // the camp's edge, where you can actually walk to: a trodden ring in the salt, and a rope on short stakes all the way round
+  { const R = 12.95, band = new THREE.Mesh(new THREE.RingGeometry(R - .35, R + .05, 128), c.basic(0x6a6258, .32)); band.rotation.x = -Math.PI / 2; band.position.set(C.x, .012, C.z); band.renderOrder = -1; g.add(band);
+    const N = 48, rope = new THREE.LineBasicMaterial({ color: 0x8a6a40 }), pts = [];
+    for (let i = 0; i <= N; i++) { const a = i / N * 6.283, x = Math.cos(a) * R, z = Math.sin(a) * R; if (i < N) { put(new THREE.CylinderGeometry(.04, .05, .62, 6), m.wood, x, .31, z, 10); put(new THREE.SphereGeometry(.06, 6, 4), m.rust, x, .64, z, 5); }
+      if (i) { const pa0 = (i - 1) / N * 6.283; for (let k = 1; k <= 4; k++) { const u = k / 4, aa = pa0 + (a - pa0) * u; pts.push(new THREE.Vector3(C.x + Math.cos(aa) * R, .56 - Math.sin(u * Math.PI) * .09, C.z + Math.sin(aa) * R)); } } else pts.push(new THREE.Vector3(C.x + R, .56, C.z)); }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), rope));
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2, x = Math.cos(a) * R, z = Math.sin(a) * R; const tag = put(new THREE.BoxGeometry(.12, .16, .02), m.cloth, x, .45, z, 2, -a + Math.PI / 2); tag.rotation.z = .2; } }
   // salt crystals growing out of the crust
   for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 5.5 + (i * 37 % 11) * .9; if (Math.abs(Math.cos(a)) < .2 && Math.sin(a) < 0) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r;
     for (let k = 0; k < 3; k++) { const h = .2 + ((i + k) * 13 % 7) * .07, cr = put(new THREE.ConeGeometry(.06 + k * .02, h, 5), m.crystal, x + k * .09 - .09, h / 2, z + (k % 2) * .08, 6); cr.rotation.set((k - 1) * .3, 0, (k - 1) * .25); } }
   // a ring of salt-crusted stones, open to the north where the arch stands
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2; if (Math.abs(Math.sin(a) + 1) < .35) continue; const r = 12.2 + Math.sin(i * 3.1) * .3, h = .5 + Math.abs(Math.sin(i * 1.7)) * 1.1; put(rock(i), m.stone, Math.cos(a) * r, h * .3, Math.sin(a) * r, 7, -a).scale.set(.95, h * 1.3 * .95, .85); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2; if (Math.abs(Math.sin(a) + 1) < .35) continue; const r = 13.6 + Math.sin(i * 3.1) * .3, h = .5 + Math.abs(Math.sin(i * 1.7)) * 1.1; put(rock(i), m.stone, Math.cos(a) * r, h * .3, Math.sin(a) * r, 7, -a).scale.set(.95, h * 1.3 * .95, .85); }
   // fire
   put(new THREE.CylinderGeometry(.55, .65, .16, 12), m.dark, 0, .08, 0, 2); solid(0, 0, .75);
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; put(new THREE.BoxGeometry(.7, .09, .09), m.wood, Math.cos(a) * .18, .2, Math.sin(a) * .18, 10, a); }
@@ -230,6 +243,78 @@ export function buildCamp(c, C) {
     const groove = new THREE.Mesh(new THREE.PlaneGeometry(.7, .09), c.basic(0x9ffcf2, .7, true)); groove.rotation.set(-Math.PI / 2, 0, .3); groove.position.set(C.x + wx, .35, C.z + wz); groove.renderOrder = 1; g.add(groove);
     put(new THREE.CylinderGeometry(.16, .12, .14, 10), m.stone, wx + .7, .07, wz + .25, 7);
     for (let i = 0; i < 5; i++) { const cr = put(new THREE.ConeGeometry(.04, .16 + i * .03, 5), m.crystal, wx - .5 + i * .2, .4, wz - .1 + (i % 2) * .12, 6); cr.rotation.z = 1.4; cr.rotation.y = i; }
+  }
+  // ---- the camp grows: people who walked out of Halcyon after a Cantor fell, and what they built and brought ----
+  const tent = (k, x, z, ry, col) => { const q = grp(k), cm = c.surfMat(c.envU(), col);
+    const t = putIn(q, new THREE.ConeGeometry(1.15, 1.7, 4, 1, true), cm, x, .85, z, 14, ry + Math.PI / 4); t.material.side = THREE.DoubleSide;
+    putIn(q, new THREE.CylinderGeometry(.03, .03, 2, 5), m.wood, x, 1, z, 10); putIn(q, new THREE.BoxGeometry(.5, .02, .7), m.rug, x + Math.sin(ry) * .9, .02, z + Math.cos(ry) * .9, 2, ry);
+    putIn(q, new THREE.BoxGeometry(.4, .3, .3), i0++ % 2 ? m.canvas : m.dark, x - Math.cos(ry) * .9, .15, z + Math.sin(ry) * .9, 5, ry); proj[k + 'Col'] = [x, z, 1]; return q; };
+  let i0 = 0;
+  const sitter = (q, x, z, ry, col, s = 1) => { const b = new THREE.Group(); b.position.set(C.x + x, 0, C.z + z); b.rotation.y = ry; b.scale.setScalar(s); q.add(b); const cm = c.surfMat(c.envU(), col);
+    const B = (geo, mat, px, py, pz, kind = 3) => { const o = new THREE.Mesh(c.attrs(geo, kind), mat); o.position.set(px, py, pz); b.add(o); return o; };
+    B(new THREE.CylinderGeometry(.17, .22, .55, 10), cm, 0, .62, 0); B(new THREE.SphereGeometry(.14, 12, 10), c.surfMat(c.envU(), [.62, .5, .42]), 0, 1.03, .02, 2);
+    B(new THREE.BoxGeometry(.3, .14, .45), cm, 0, .38, .18); for (const k of [-1, 1]) B(new THREE.CylinderGeometry(.05, .05, .4, 6), cm, k * .09, .2, .38); return b; };
+  { // tier one, after the first runs: a tent from the Market, a cookpot, two people by it
+    const q = tent('set1', -6.6, 9.2, .5, [.55, .45, .3]);
+    putIn(q, new THREE.CylinderGeometry(.28, .22, .3, 12), m.dark, -4.9, .45, 8.9, 5); for (const k of [-1, 1]) putIn(q, new THREE.CylinderGeometry(.025, .025, .9, 5), m.wood, -4.9 + k * .35, .45, 8.9, 10);
+    putIn(q, new THREE.BoxGeometry(.8, .04, .04), m.wood, -4.9, .88, 8.9, 10); putIn(q, new THREE.CylinderGeometry(.35, .4, .1, 10), m.dark, -4.9, .05, 8.9, 2);
+    proj.setFire = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), c.basic(0xffa040, .7, true)); proj.setFire.position.set(C.x - 4.9, .2, C.z + 8.9); q.add(proj.setFire);
+    putIn(q, new THREE.BoxGeometry(1.4, .22, .3), m.wood, -5.6, .11, 7.6, 10, .3); sitter(q, -5.9, 7.7, Math.PI - .2, [.45, .38, .5]); sitter(q, -5.2, 7.5, Math.PI + .3, [.3, .4, .32], .72);
+  }
+  { // tier two, after Vell: bell apprentices, a second tent, a line of small bells hung up to dry like washing
+    const q = tent('set2', -8.6, 6.6, 1.1, [.42, .32, .24]); const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(new THREE.Vector3(C.x - 8.9 + u * 3.6, 1.7 - Math.sin(u * Math.PI) * .3, C.z + 8.4 + u * 1.6)); }
+    q.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2a2018 }))); const br = c.surfMat(c.envU(), [.72, .5, .26]);
+    for (let i = 1; i < 10; i += 2) { const p0 = pts[i]; const b = new THREE.Mesh(c.attrs(new THREE.CylinderGeometry(.04, .1, .16, 8, 1, true), 11), br); b.position.set(p0.x, p0.y - .14, p0.z); q.add(b); }
+    for (const k of [0, 1]) putIn(q, new THREE.CylinderGeometry(.04, .05, 1.9, 6), m.wood, -8.9 + k * 3.6, .95, 8.4 + k * 1.6, 10);
+    sitter(q, -7.4, 7.3, 2.2, [.5, .34, .2], .8);
+  }
+  { // tier three, after the gate breaks: people from the inner city. A third tent, and the Static's flag over the arch
+    const q = tent('set3', -3.2, 10.2, -.2, [.36, .34, .44]); sitter(q, -2.3, 9.4, -2.6, [.36, .34, .46]);
+    putIn(q, new THREE.CylinderGeometry(.05, .06, 4.6, 6), m.wood, 2.2, 2.3, -6.8, 10); const fl = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 80; const x = cv.getContext('2d'); x.fillStyle = '#1a2a28'; x.fillRect(0, 0, 128, 80); x.strokeStyle = '#3fd6c8'; x.lineWidth = 5; x.beginPath(); x.moveTo(6, 40); for (let i = 0; i <= 20; i++) x.lineTo(6 + i * 5.8, 40 + Math.sin(i * 1.1) * (i > 4 && i < 16 ? 22 : 3)); x.stroke(); return new THREE.CanvasTexture(cv); })();
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .8, 8, 1), new THREE.MeshBasicMaterial({ map: fl, side: THREE.DoubleSide, transparent: true, opacity: .95 })); flag.position.set(C.x + 2.85, 4.1, C.z - 6.8); q.add(flag); proj.flag = flag;
+  }
+  { // tier four, after Mereth: gardeners. A fourth tent, a ring of lanterns from the garden, relit teal
+    const q = tent('set4', -10.7, 4.9, 1.6, [.3, .4, .34]); proj.setLamps = [];
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, x = -6.8 + Math.cos(a) * 1.7, z = 7.6 + Math.sin(a) * 1.3; if (Math.hypot(x + 5.6, z - 7.6) < .8) continue; putIn(q, new THREE.CylinderGeometry(.02, .02, .7, 5), m.wood, x, .35, z, 10);
+      const l = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), c.basic(0x9ffcf2, .9, true)); l.position.set(C.x + x, .75, C.z + z); q.add(l); proj.setLamps.push(l); }
+  }
+  { // tier five, after Hollis: the camp's own bonfire beside Calder's, and more people than there are seats
+    const q = tent('set5', 5.7, 10.1, -.6, [.5, .3, .3]); sitter(q, 4.0, 8.4, 3.6, [.5, .3, .3]); sitter(q, 3.7, 9.9, 3.1, [.36, .42, .5], .75); sitter(q, -.6, 9.8, 3.4, [.42, .4, .36]);
+  }
+  { // the tally wall: a slab of salt where Calder cuts a mark for every Stilled Ode wakes, five to a group
+    const q = grp('tally'), wx = -9.9, wz = 1.3, slab = putIn(q, new THREE.BoxGeometry(.4, 2, 3.2), m.salt, wx, 1, wz, 12); slab.rotation.y = .12;
+    putIn(q, new THREE.BoxGeometry(.5, .2, 3.4), m.stone, wx, .1, wz, 7, .12); proj.tallyCol = [wx, wz, 1.4];
+    const tm = c.basic(0x3fd6c8, .85, true); proj.tallyM = [];
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) { const grpM = new THREE.Group(), y = 1.75 - row * .2, zz = wz - 1.35 + col * .38;
+      for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(.018, .14), tm); b.position.set(k * .05 - .075, 0, 0); grpM.add(b); }
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(.018, .24), tm); d.rotation.z = 1.05; grpM.add(d);
+      grpM.position.set(C.x + wx + .21, y, C.z + zz); grpM.rotation.y = Math.PI / 2 + .12; grpM.visible = false; q.add(grpM); proj.tallyM.push(grpM); }
+  }
+  { // what the Cantors left: a low table of salt stone, a place for each thing brought back
+    const q = grp('relics'), rx = 1.6, rz = 9.1; putIn(q, new THREE.BoxGeometry(2.8, .5, .7), m.stone, rx, .25, rz, 7); proj.relicCol = [rx, rz, 1.3];
+    const br = c.surfMat(c.envU(), [.72, .5, .26]), vi = c.surfMat(c.envU(), [.45, .3, .7]); proj.relic = {};
+    { const o = new THREE.Group(); o.position.set(C.x + rx - 1.0, .5, C.z + rz); q.add(o); const b = new THREE.Mesh(c.attrs(new THREE.CylinderGeometry(.09, .26, .4, 14, 1, true), 11), br); b.position.y = .2; o.add(b); proj.relic.e = o; } // Vell's hand bell
+    { const o = new THREE.Group(); o.position.set(C.x + rx - .35, .5, C.z + rz); q.add(o); for (let i = 0; i < 3; i++) { const bar = new THREE.Mesh(c.attrs(new THREE.CylinderGeometry(.03, .03, .9, 6), 11), br); bar.rotation.z = Math.PI / 2; bar.position.set(0, .04 + i * .02, -.15 + i * .15); bar.rotation.y = i * .2; o.add(bar); } proj.relic.k = o; } // a bar from Orsolo's gate
+    { const o = new THREE.Group(); o.position.set(C.x + rx + .35, .5, C.z + rz); q.add(o); const cg = new THREE.Mesh(c.attrs(new THREE.CylinderGeometry(.12, .09, .3, 6), 11), br); cg.position.y = .15; o.add(cg); const fl = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), c.basic(0x9ffcf2, .9, true)); fl.position.y = .15; o.add(fl); proj.relic.m = o; } // Mereth's lantern, relit teal
+    { const o = new THREE.Group(); o.position.set(C.x + rx + 1.0, .5, C.z + rz); q.add(o); const coil = new THREE.Mesh(new THREE.TorusGeometry(.14, .012, 6, 24), c.basic(0xc9a8ff, .9, true)); coil.rotation.x = Math.PI / 2; coil.position.y = .02; o.add(coil);
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(.14, .02, 0), new THREE.Vector3(.4, .02, .1)]), new THREE.LineBasicMaterial({ color: 0xc9a8ff })); o.add(ln); proj.relic.h = o; } // one of Hollis's strings, cut
+    for (const k in proj.relic) proj.relic[k].scale.setScalar(1.6);
+  }
+  { // Sable's chart: a table with Halcyon drawn on it in chalk, a tile for each district; the ones Ode has walked are inked teal
+    const q = grp('chart'), tx = 6.6, tz = 4.8; putIn(q, new THREE.BoxGeometry(1.5, .08, 1), m.wood, tx, .8, tz, 10, -.3); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) putIn(q, new THREE.BoxGeometry(.07, .8, .07), m.wood, tx + a * .6, .4, tz + b * .38, 10);
+    proj.chartCol = [tx, tz, .9]; proj.chartT = [];
+    for (let i = 0; i < 9; i++) { const t = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), c.basic(0x3a3640, 1)); const col = i % 3, row = Math.floor(i / 3); const lx = -.32 + col * .32, lz = .28 - row * .28;
+      t.rotation.set(-Math.PI / 2, 0, -.3); t.position.set(C.x + tx + lx * Math.cos(.3) + lz * Math.sin(.3), .85, C.z + tz - lx * Math.sin(.3) + lz * Math.cos(.3)); q.add(t); proj.chartT.push(t); }
+  }
+  { // the lookout: scaffold and a platform at the east edge, where Sable watches the city
+    const q = grp('tower'), ox = 10.3, oz = 2.6; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) putIn(q, new THREE.BoxGeometry(.12, 3.6, .12), m.wood, ox + a * .55, 1.8, oz + b * .55, 10);
+    putIn(q, new THREE.BoxGeometry(1.4, .1, 1.4), m.wood, ox, 3.6, oz, 10); for (let i = 0; i < 6; i++) putIn(q, new THREE.BoxGeometry(.6, .05, .06), m.wood, ox - .58, .4 + i * .55, oz, 10, Math.PI / 2);
+    const lm = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), c.basic(0xc9a8ff, .9, true)); lm.position.set(C.x + ox, 3.9, C.z + oz); q.add(lm); proj.towerCol = [ox, oz, .9];
+  }
+  { // the cairn for the Woken: stones piled by people who came out, a candle for anyone they couldn't find
+    const q = grp('shrine'), sx = -8.9, sz = -6.6; for (let i = 0; i < 6; i++) { const r = putIn(q, rock(i + 3), m.stone, sx + Math.sin(i * 2.1) * .2, .2 + i * .22, sz + Math.cos(i * 2.1) * .2, 7); r.scale.setScalar(.45 - i * .05); }
+    proj.shrineC = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, x = sx + Math.cos(a) * .85, z = sz + Math.sin(a) * .85; putIn(q, new THREE.CylinderGeometry(.03, .035, .12, 6), m.canvas, x, .06, z, 5); const f = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), c.basic(0xffc070, .95, true)); f.position.set(C.x + x, .15, C.z + z); q.add(f); proj.shrineC.push(f); }
+    proj.shrineCol = [sx, sz, .7];
   }
   { // Vesper's rock: a tall shelf of salt at the camp's edge, scored with claw marks
     const vx = 8.4, vz = 8.2;
