@@ -60,6 +60,7 @@ export function loadLedger() {
   if (!L || L.v !== 1) L = { v: 1, runs: [], lines: 0, recalled: [...START], seen: {} };
   for (const id of START) if (!L.recalled.includes(id)) L.recalled.push(id);
   L.recalled = L.recalled.filter(id => BY_ID[id]);
+  if (!Array.isArray(L.before)) L.before = [];   // the memories from before the Assay he has gone back to, in the room
   return L;
 }
 export function saveLedger(L) { store.set(KEY, JSON.stringify(L)); }

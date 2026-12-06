@@ -16,6 +16,7 @@ import { UI } from './ui.js';
 import { FX } from './fx.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
+import { makeRecall } from './recall.js';
 import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
@@ -440,16 +441,37 @@ function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
   clearFoes(); if (G.world) { G.world.arena = null; G.world.setInterior(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
-  G.view = 'hub'; G.hub.enter(); G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
-  ui.setVeil(false); ui.desk(true, openBook);
+  G.view = 'hub'; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
+  ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
 }
+// he has stopped by something in the room: the ledger, or a thing that opens a memory from before
+function hubAct(spot) {
+  if (!spot || G.mode !== 'hub' || G.bookOpen) return;
+  if (spot.id === 'desk') return openBook();
+  if (spot.memory) return recall(spot.memory, spot.id);
+}
+// a memory from before the Spire, opened from a thing in the room; back to that thing after
+async function recall(id, spotId) {
+  if (G.mode !== 'hub' || G.bookOpen) return;
+  G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
+  await wait(0.6);
+  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.8 * P.char, shadow: P.shadow, shadows: !P.noShadow });
+  G.view = 'recall';
+  const done = await G.recall.play(id);
+  if (done) { G.ledger.before = G.ledger.before || []; if (!G.ledger.before.includes(id)) G.ledger.before.push(id); saveLedger(G.ledger); G.hub.mark(id); }
+  ui.setVeil(true); await wait(0.7);
+  G.hubAt = spotId; enterHub();
+}
+// dev: stop at a thing in the room as if walked there (headless checks)
+G.act = (id) => hubAct(G.hub.spots.find(q => q.id === id)); G.openBook = () => openBook();
+function closeBook() { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); }
 function openBook() {
   if (G.mode !== 'hub') return;
-  G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false);
+  G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false);
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
     open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
-    close: () => { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true, openBook); },
+    close: closeBook,
     forget: () => { G.ledger = clearLedger(); openBook(); },
   });
 }
@@ -1267,12 +1289,27 @@ function loop(now) {
   if (G.stepper != null) { if (G.stepper <= 0) return; G.stepper--; }   // dev: advance frame by frame
   if (G.fixedDt) dt = G.fixedDt;
   const pressed = input.poll();
+  // a memory from before: its own set and its own people
+  if (G.view === 'recall') {
+    G.t += dt; tick(dt);
+    if (pressed.has('pause') || pressed.has('back')) G.recall.skip();
+    else G.recall.input(pressed, input);
+    G.recall.update(dt);
+    renderer.render(G.recall.scene, G.recall.camera);
+    return;
+  }
   // the desk is its own room: nothing of the valley runs while he stands at it
   if (G.view === 'hub') {
     G.t += dt; tick(dt);
-    if (G.mode === 'hub' && !G.bookOpen && (pressed.has('confirm') || pressed.has('strike') || pressed.has('dodge'))) openBook();
+    if (G.mode === 'hub' && !G.bookOpen) {
+      G.hub.walk(input.move, dt);
+      const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), near?.memory && G.ledger.before?.includes(near.memory));
+      if (pressed.has('strike') && near) hubAct(near);
+      else if (pressed.has('confirm') && !pressed.has('jump')) { if (near?.verb) hubAct(near); else openBook(); }
+    }
     else if (G.mode === 'hub' && G.bookOpen && G.t - G.bookAt > 0.7 && (pressed.has('confirm') || pressed.has('dodge'))) startRun();
-    else if (G.mode === 'hub' && G.bookOpen && (pressed.has('kick') || pressed.has('back'))) { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true, openBook); }
+    else if (G.mode === 'hub' && G.bookOpen && (pressed.has('kick') || pressed.has('back'))) closeBook();
+    if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) ui.desk(true); }
     G.hub.update(dt);
     renderer.render(G.hub.scene, G.hub.camera);
     return;
@@ -1389,6 +1426,6 @@ function togglePause() {
     restart: run ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
   });
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); });
-renderer.domElement.addEventListener('pointerdown', () => { if (G.mode === 'intro') G.skipShot = true; if (G.el && G.t - G.el.t0 > 0.5) G.el.skip = true; });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); G.recall?.resize(); });
+renderer.domElement.addEventListener('pointerdown', () => { if (G.view === 'recall') G.recall?.tap(); if (G.mode === 'intro') G.skipShot = true; if (G.el && G.t - G.el.t0 > 0.5) G.el.skip = true; });
 boot().catch(e => { console.error(e); ui.progress(1, 'FAILED: ' + e.message); });

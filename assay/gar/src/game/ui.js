@@ -180,10 +180,29 @@ export class UI {
       #book .prac{display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0 8px}#book .prac .btn{margin:0;text-align:left;font-size:12px;padding:7px 10px;text-transform:none;letter-spacing:.06em}#book .prac .btn i{font-style:normal;opacity:.6;margin-left:6px}
       #book .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
       #book .small{font-size:13.5px;line-height:1.5;opacity:.85;margin:6px 0}
-      #deskhint{left:0;right:0;bottom:0;padding:9vh 0 6vh;background:linear-gradient(0deg,rgba(8,6,5,.82),rgba(8,6,5,.55) 55%,rgba(8,6,5,0));text-align:center;color:#eadfc6;text-shadow:0 1px 4px rgba(0,0,0,.9);display:none;pointer-events:auto;cursor:pointer}
+      #deskhint{left:18px;top:16px;color:#eadfc6;text-shadow:0 1px 4px rgba(0,0,0,.9);display:none}
       #deskhint.show{display:block}
-      #deskhint .t{font-size:clamp(20px,3.4vw,34px);letter-spacing:.2em;font-weight:500}
-      #deskhint .s{font-style:italic;font-size:clamp(12px,1.6vw,16px);letter-spacing:.06em;opacity:.85;margin:4px 0 12px}
+      #deskhint .t{font-size:clamp(18px,2.4vw,26px);letter-spacing:.2em;font-weight:500}
+      #deskhint .s{font-style:italic;font-size:clamp(12px,1.4vw,15px);letter-spacing:.04em;opacity:.85;margin:2px 0 8px}
+      #deskhint .how{font:500 12px/1.9 ui-monospace,Menlo,monospace;letter-spacing:.06em;opacity:.85}
+      #hubp{left:50%;bottom:7vh;transform:translateX(-50%);text-align:center;color:#f2ead6;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .2s}
+      #hubp.show{opacity:1}
+      #hubp .nm{font-size:clamp(18px,2.4vw,24px);margin:0 0 6px;letter-spacing:.08em}
+      #hubp .note{font-style:italic;font-size:15px;max-width:min(560px,86vw);margin:0 auto;line-height:1.45}
+      #hubp button{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;background:rgba(20,15,10,.72);border:1px solid rgba(232,194,90,.6);color:#f2ead6;font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
+      #hubp button:hover{background:rgba(60,44,20,.85)}
+      #rsub{left:50%;bottom:8vh;transform:translateX(-50%);width:min(820px,88vw);text-align:center;color:#f4ecd8;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.5)}
+      #rsub.show{opacity:1}
+      #rsub .who{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.26em;text-transform:uppercase;color:var(--gilt);margin-bottom:6px}
+      #rsub .t{font-size:clamp(16px,2.1vw,22px);line-height:1.5;letter-spacing:.02em}
+      #rsub.narr .t{font-style:italic;color:#eadfc8}
+      #rsub.caps .t{letter-spacing:.09em;font-size:clamp(14px,1.8vw,19px)}
+      #rsub.caps em{font-style:italic;color:#f6e2b0}
+      #rsub.hint .t{display:inline-block;font:500 13px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;background:rgba(14,10,8,.7);border:1px solid rgba(232,194,90,.5);padding:8px 14px}
+      #rbar{right:16px;top:14px;color:#eadfc6;font:500 12px/1.9 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .3s;text-align:right}
+      #rbar.show{opacity:.85}
+      #rbar .nm{font:500 clamp(13px,1.5vw,16px) Georgia,serif;letter-spacing:.2em;text-transform:uppercase}
+      #hubp .seen{display:block;margin-top:6px;font:500 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.65;text-transform:uppercase}
       #deskhint .btn{color:#eadfc6;border-color:#eadfc6}#deskhint .btn:hover{background:#eadfc6;color:#1d1812}
       @media (max-height:520px),(max-width:700px){
         #mem{top:8px;font-size:8px;max-width:38vw}
@@ -231,7 +250,7 @@ export class UI {
     this.memEl = el('mem', '');
     this.choiceEl = el('choice', '');
     this.bookEl = el('book', '');
-    this.deskEl = el('deskhint', '');
+    this.deskEl = el('deskhint', ''); this.hubEl = el('hubp', ''); this.subEl = el('rsub', ''); this.barEl = el('rbar', '');
     this.cap = el('cap', '');
     this.big = el('big', '');
     this.hintEl = el('hint', '');
@@ -315,7 +334,8 @@ export class UI {
   grade(name) {
     const G = { assay: ['saturate(1.1) contrast(1.03)', '24,16,8', 0.3, 0.045, 1], grey: ['saturate(.98) contrast(1.04)', '18,18,20', 0.36, 0.055, 1],
       ford: ['sepia(.08) saturate(1.16) contrast(1.05)', '30,10,28', 0.46, 0.05, 1], night: ['saturate(.92) contrast(1.08)', '3,5,16', 0.6, 0.055, 1],
-      spire: ['saturate(.82) brightness(1.05) contrast(1.02)', '10,16,30', 0.3, 0, 0] }[name];
+      spire: ['saturate(.82) brightness(1.05) contrast(1.02)', '10,16,30', 0.3, 0, 0],
+      before: ['sepia(.16) saturate(.92) contrast(1.06)', '22,10,4', 0.5, 0.06, 1] }[name];
     if (!G || this.gradeName === name) return; this.gradeName = name; this.G = G;
     if (this.canvas) this.canvas.style.filter = G[0];
     this.gradeEl.querySelector('.line').style.opacity = G[4];
@@ -427,10 +447,35 @@ export class UI {
   choiceSel(i) { if (!this.choiceCb) return; this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); }
   choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); cb(i); }
   // the desk: a prompt over the room, then the book itself
-  desk(show, h) {
-    this.deskEl.classList.toggle('show', !!show); if (!show) return;
-    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. The book is open on the desk.</div><button class="btn" id="dOpen">Open the ledger <span class="k m" style="margin-left:6px">ENTER</span></button>`;
-    this.deskEl.querySelector('#dOpen').onclick = (e) => { e.stopPropagation(); h(); };
+  desk(show) {
+    this.deskEl.classList.toggle('show', !!show); if (!show) { this.hubPrompt(null); return; }
+    const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'the stick' : '<span class="k w">WASD</span>';
+    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door.</div>
+      <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;
+  }
+  // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
+  sub(who, text, o = {}) {
+    const e = this.subEl; if (!text) { e.classList.remove('show'); return; }
+    const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const body = o.hint ? text : o.caps ? esc(text).replace(/\*([^*]+)\*/g, '<em>$1</em>') : esc(text);
+    e.className = (who ? '' : o.hint ? 'hint' : o.caps ? 'narr caps' : 'narr');
+    e.innerHTML = `${who ? `<div class="who">${esc(who)}</div>` : ''}<div class="t">${body}</div>`;
+    void e.offsetWidth; e.classList.add('show');
+  }
+  // the bar in a memory: its name, and how to go on or leave
+  recallBar(name, when) {
+    const e = this.barEl; if (!name) { e.classList.remove('show'); return; }
+    const m = this.mode, next = m === 'pad' ? '<span class="k pa A">A</span>' : m === 'touch' ? 'tap' : '<span class="k m">ENTER</span>';
+    e.innerHTML = `<div class="nm">${name}</div><div style="opacity:.75;font-style:italic;font-family:Georgia,serif;letter-spacing:.04em">${when || ''}</div><div>${next} next · ${this.btn('pause')} leave the memory</div>`;
+    e.classList.add('show');
+  }
+  // what he has stopped by: a name, and either a thing to do (a button) or a note. seen: remembered before
+  hubPrompt(spot, onAct, seen) {
+    const e = this.hubEl; if (!spot) { e.classList.remove('show'); this.hubSpot = null; return; }
+    if (this.hubSpot === spot && !!seen === this.hubSeen) return; this.hubSpot = spot; this.hubSeen = !!seen;
+    e.innerHTML = `<div class="nm">${spot.label}</div>${spot.verb ? `<button id="hubAct">${this.btn('strike')}${spot.verb}</button>${seen ? '<span class="seen">Remembered</span>' : ''}` : `<div class="note">${spot.note || ''}</div>`}`;
+    const b = e.querySelector('#hubAct'); if (b) b.onclick = (ev) => { ev.stopPropagation(); onAct(); };
+    e.classList.add('show');
   }
   // L: the ledger; cal: the Assay's calendar; mems: [{ name, on }]; h: { open, melee, duel, close, forget }
   ledger(show, L, cal, mems, h) {
