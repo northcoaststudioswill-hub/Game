@@ -139,6 +139,7 @@ function* buildSteps(def, opts = {}) {
   mk('lip', 'lip', { color: def.lip || new THREE.Color(def.skin).lerp(new THREE.Color('#a05a50'), 0.4).getStyle() });
   mk('cloth', 'cloth', { color: pal.cloth });
   mk('under', 'cloth', { color: pal.under || pal.cloth });
+  mk('scarf', 'cloth', { color: pal.scarf || pal.under || pal.cloth });
   mk('boot', 'boot', { color: pal.boot || '#2f231b' });
   mk('glove', 'glove', { color: pal.glove || '#3a2a20' });
   mk('leather', 'leather', { color: pal.leather || '#3b2a1f' });

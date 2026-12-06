@@ -305,6 +305,43 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     }
   }
 
+  // ---------------- working clothes (plate: false): a vest, braces, a neckerchief, rolled sleeves
+  const yBelt = J.spine1[1] - U(0.05);
+  const noArms = (r) => M.andS(U(0.01), M.not(M.ball(add3(J.upperR, [U(0.01), -U(0.01), 0]), U(r))), M.not(M.ball(add3(J.upperL, [-U(0.01), -U(0.01), 0]), U(r))));
+  const torsoBox = () => [-U(0.27), yBelt - U(0.12), -U(0.2), U(0.27), J.neck[1] + U(0.03), U(0.2)];
+  if (G.vest) {
+    const v = G.vest === true ? {} : G.vest;
+    // open down the front, cut away round the arms and the neck; it stops a hand below the belt
+    const mask = M.andS(U(0.006),
+      M.slab(yBelt - U(v.low ?? 0.07), J.neck[1] - U(0.02)),
+      M.cyl([0, 0, -U(0.01)], U(0.21) * ch),
+      noArms(0.082),
+      M.not(M.ell([0, J.neck[1], J.neck[2]], [U(0.07), U(0.13), U(0.07)])),
+      // the front opening widens toward the neck
+      (x, y, z) => z > 0 ? U(v.gap ?? 0.018) + U(0.04) * sstep(J.chest[1] - U(0.06), J.neck[1], y) - Math.abs(x) : -1);
+    plate('vest', { off: 0.026, thick: 0.005, mask, m: v.m || 'leather', trimW: 0.006, flare: 0.003, flareW: 0.02, cover: false, bones: ['spine1', 'spine2', 'chest'], box: torsoBox() });
+  }
+  if (G.braces) {
+    // two straps from the belt over the shoulders, crossing nothing: plain and parallel
+    const xo = U(0.075), w = U(0.011);
+    const mask = M.andS(U(0.003), M.slab(yBelt - U(0.01), J.neck[1] + U(0.02)), M.cyl([0, 0, -U(0.01)], U(0.22) * ch), (x, y, z) => Math.abs(Math.abs(x) - xo) - w, noArms(0.07));
+    plate('braces', { off: G.vest ? 0.034 : 0.024, thick: 0.004, mask, m: 'leather', flare: 0, cover: false, bones: ['spine1', 'spine2', 'chest'], box: torsoBox() });
+  }
+  if (G.scarf) {
+    // a neckerchief: a roll round the base of the neck, its knot's point hanging at the front
+    const yN = J.neck[1];
+    const ring = M.andS(U(0.004), M.slab(yN - U(0.035), yN + U(0.012)), M.cyl([0, 0, J.neck[2]], U(0.105)));
+    const point = M.andS(U(0.004), M.slab(yN - U(0.09), yN), M.half([0, 0, -1], [0, 0, J.neck[2] + U(0.02)]), (x, y, z) => Math.abs(x) - U(0.035) * Math.max(0, (y - (yN - U(0.09))) / U(0.09)));
+    plate('scarf', { off: 0.03, thick: 0.006, mask: M.or(ring, point), m: 'scarf', flare: 0.004, flareW: 0.02, cover: false, fixed: { chest: 0.6, neck: 0.4 }, box: bx([0, yN - U(0.03), J.neck[2]], [U(0.13), U(0.08), U(0.13)]) });
+  }
+  if (G.cuffs) {
+    // shirt sleeves rolled to the forearm: a thick band of cloth, and bare arm below it
+    for (const s of ['R', 'L']) {
+      const mask = M.limb(J['fore' + s], J['hand' + s], 0.12, 0.3, U(0.09));
+      plate('cuff' + s, { off: 0.012, thick: 0.009, mask, m: 'under', flare: 0.004, flareW: 0.015, cover: false, bones: ['fore' + s], fixed: { ['fore' + s]: 1 }, box: bx(lerp3(J['fore' + s], J['hand' + s], 0.2), [U(0.09), U(0.09), U(0.09)]) });
+    }
+  }
+
   // ---------------- sockets
   for (const s of ['R', 'L']) {
     const wr = J['hand' + s], m = J['fM0' + s];

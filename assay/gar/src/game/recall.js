@@ -36,7 +36,7 @@ const V = (a) => new THREE.Vector3(...a);
 // poses for people who are not fighting: standing, kneeling, lying on the table, a hand raised
 function posesFor(c) {
   const J = c.J, ky = -J.thighR[1] * 0.42 + 0.045,   // knees on the floor, not in it
-    lie = -(J.pelvis[1] - 0.13);
+    lie = -(J.pelvis[1] - 0.13), u = (c.def?.height ?? 1.86) / 1.86, us = (v) => v.map(x => x * u);   // a child's reach is shorter
   const feet = { fR: { p: [-0.1, 0.086, 0], yaw: -7 }, fL: { p: [0.1, 0.086, 0.02], yaw: 7 } };
   const arms = { R: hand([-0.2, -0.56, 0.03], [0.05, -1, 0.12], [1, 0, 0], [-0.4, 0, -0.9]), L: hand([0.2, -0.56, 0.03], [-0.05, -1, 0.12], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.35, gripL: 0.35 };
   const stand = { hips: [0, -0.01, 0], hipRot: [0, 0, 0], spine: [2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], ...arms, ...feet };
@@ -60,8 +60,13 @@ function posesFor(c) {
     fold: { hips: [0, ky - 0.1, 0.16], hipRot: [24, 6, 0], spine: [44, 0, 6], neck: [12, 0, 0], head: [20, 10, 0], R: hand([-0.1, -0.2, 0.3], [0.6, -0.4, 0.4], [0, 1, 0], [-0.6, -0.2, -0.5]), L: hand([0.1, -0.22, 0.28], [-0.6, -0.4, 0.4], [0, 1, 0], [0.6, -0.2, -0.5]), gripR: 0.8, gripL: 0.8, ...knees },
     // on his back on the table, under the lamp
     lie: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-88, 0, 0], spine: [-2, 0, 0], neck: [4, 0, 0], head: [6, 0, 0],
-      R: hand([-0.23, -0.46, 0.05], [0.04, -1, 0], [0, 0, 1], [-0.7, 0, -0.5]), L: hand([0.23, -0.46, 0.05], [-0.04, -1, 0], [0, 0, 1], [0.7, 0, -0.5]), gripR: 0.25, gripL: 0.25,
-      fR: { p: [-0.11, 0.1, 0.42], yaw: -8, pitch: -70 }, fL: { p: [0.11, 0.1, 0.42], yaw: 8, pitch: -70 } },
+      // the arms laid along the sides, elbows down on the boards, palms flat by the thighs: let go, not held
+      R: hand(us([-0.2, -0.5, -0.07]), [0.08, -1, -0.04], [0.1, 0, -1], [-0.3, 0, -1]), L: hand(us([0.2, -0.5, -0.07]), [-0.08, -1, -0.04], [-0.1, 0, -1], [0.3, 0, -1]), gripR: 0.38, gripL: 0.38,
+      fR: { p: [-0.11, 0.1, 0.42], yaw: -12, pitch: -66 }, fL: { p: [0.11, 0.1, 0.42], yaw: 12, pitch: -66 } },
+    // sick in bed (Tavi): on his back, the head turned a little, hands folded on his stomach
+    rest: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-86, 0, 0], spine: [-2, 0, 0], neck: [6, 6, 0], head: [8, 14, 4],
+      R: hand(us([-0.05, -0.3, 0.13]), [0.9, -0.3, 0.1], [0, 0, -1], [-0.8, 0, -0.6]), L: hand(us([0.06, -0.26, 0.15]), [-0.9, -0.2, 0.1], [0, 0, -1], [0.8, 0, -0.6]), gripR: 0.55, gripL: 0.5,
+      fR: { p: [-0.1, 0.1, 0.4], yaw: -14, pitch: -64 }, fL: { p: [0.12, 0.12, 0.38], yaw: 16, pitch: -62 } },
     // his hands turned over under the lamp
     palms: null,
   };
@@ -99,7 +104,8 @@ export function makeRecall(renderer, ui, opts = {}) {
     templates.get(keyName).used = true;
     scene.add(c.root);
     const an = new Animator(c, { scene }); an.rig.ground = ground;
-    if (an.cape) an.cape.ground = ground;
+    // no wind indoors: under the Spire's floors a cape hangs (outside, in the ford, it is the wind's)
+    if (an.cape) { an.cape.ground = ground; an.cape.wind?.set(0, 0, 0); }
     if (keyName === 'brand') baton(c);
     const P = posesFor(c);
     an.guard = P.stand; an.pose = P.stand;
@@ -157,7 +163,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   const faceTo = (a, p) => Math.atan2(p.x - a.pos.x, p.z - a.pos.z);
   // a held pose: on the feet (stand, tall...) or free of the ground (kneel, lie)
   function pose(id, name, fade = 0.45) {
-    const a = actors[id], P = a.P[name], free = /kneel|bowed|fold|lie/.test(name);
+    const a = actors[id], P = a.P[name], free = /kneel|bowed|fold|lie|rest/.test(name);
     a.an.prev = a.an.pose; a.an.fade = 0; a.an.fadeDur = fade;
     if (free) a.an.override = P; else { a.an.override = null; a.an.guard = P; }
     a.an.force = true; if (!free) a.an.replant();
@@ -476,7 +482,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await useSet('k7'); await wait(0);
       key.color.set('#8a9ac8'); key.intensity = 0.35; key.position.set(3, 7, 5); key.target.position.set(-1, 0, -0.5);
       await cast([['tavi', 'tavi', -2.95, -0.25, 0], ['kael', 'kael', 2.1, 1.6, -2.2], ['nell', 'nell', -1.5, -2.0, -0.6], ['seren', 'seren', 0.3, 1.9, 2.6]]);
-      actors.tavi.fixedY = true; actors.tavi.c.root.position.y = 0.6; clips.length = 0; seen.clear(); pose('tavi', 'lie', 0.01); look('tavi', [-2.9, 2.0, 0]); actors.tavi.face = 'hurt';
+      actors.tavi.fixedY = true; actors.tavi.c.root.position.y = 0.6; clips.length = 0; seen.clear(); pose('tavi', 'rest', 0.01); look('tavi', [-2.9, 2.0, 0]); actors.tavi.face = 'hurt';
       actors.kael.face = 'mask'; look('nell', actors.tavi.c.root.position.clone().setY(0.7)); look('seren', actors.tavi.c.root.position.clone().setY(0.7));
       shot([2.6, 1.9, 3.6], [-1.6, 0.9, -0.6]);
       await card('FOUR DAYS BEFORE THE FURNACE', 'The fever comes to Tier Six.', 4.0);

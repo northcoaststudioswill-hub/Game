@@ -8,13 +8,16 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeRenderer, skyMaterial, tick } from '../render/stage.js';
 import { GLOBAL } from '../render/materials.js';
 import { buildCharacter, buildHead } from '../char/builder.js';
-import { CHARACTERS } from '../char/defs.js';
+import { CHARACTERS as MAIN } from '../char/defs.js';
+import { BEFORE } from '../char/before.js';
 import { Animator } from '../anim/animator.js';
 import { Fighter } from '../game/fighter.js';
 import { resolve, feedback, HookLine, hooked } from '../game/combat.js';
 import { FX } from '../game/fx.js';
 
 const Q = new URLSearchParams(location.search);
+// ?cast=before: the people from before the Spire (the memories) instead of the Assay's
+const CHARACTERS = Q.get('cast') === 'before' ? BEFORE : MAIN;
 if (Q.get('noshape')) globalThis.NOSHAPE = 1;
 if (Q.get('shot')) document.body.classList.add('shot');
 const renderer = makeRenderer();
@@ -30,7 +33,7 @@ const el = (tag, attrs = {}, html = '') => { const e = document.createElement(ta
 // ------------------------------------------------------------------ persistence (overrides survive a reload)
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const S = {
-  tab: Q.get('tab') || 'inspect', key: Q.get('c') || 'KAEL', light: Q.get('light') || 'ford', render: Q.get('render') || 'lit',
+  tab: Q.get('tab') || 'inspect', key: Q.get('c') || Object.keys(CHARACTERS)[0], light: Q.get('light') || 'ford', render: Q.get('render') || 'lit',
   over: store.get('gar.over', {}), slow: 1, paused: false, inset: Q.get('inset') !== '0', cache: {}, lineup: [], clones: [],
 };
 const deep = (a, b) => { if (!b) return a; const o = Array.isArray(a) ? [...a] : { ...a }; for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a?.[k] && typeof a[k] === 'object') ? deep(a[k], b[k]) : b[k]; return o; };

@@ -1,10 +1,10 @@
 // The people from before the Spire, for the memories Kael opens in his room (game/recall.js).
 //
 // Canon gives names, places and a few marks (Seren's band, Mara's bun and apron, Ivo's goggles, Celestine's white
-// and gold and the scar at her hairline, the Wardens' steel and halberds, Brand's baton, Ilse's grey). The colours
-// below are the old game's (sootborn), carried over. Every build, face and cut of cloth is PROVISIONAL: ours, and
-// free to change without touching the builder. What the builder cannot make yet (Ivo's goggles, Brand's beard,
-// Seren's long hair, Celestine's crown) is noted against each one.
+// and gold and the scar at her hairline, the Wardens' steel and halberds, Brand's baton and beard, Ilse's grey).
+// The colours below are the old game's (sootborn), carried over. Every build, face and cut of cloth is PROVISIONAL:
+// ours, and free to change without touching the builder. The working clothes (vests, braces, neckerchiefs, sleeves
+// rolled to the forearm) are ours too: Tier Six dresses for heat and grease.
 import { KAEL, VANT } from './defs.js';
 
 const civ = { plate: false, belt: true };   // working clothes: no plate, a belt. Out of plate the shirt is the `under` colour
@@ -18,7 +18,7 @@ export const KAEL_BEFORE = { ...KAEL, name: 'Kael', canon: 'Kael Brennick, valve
   face: { ...KAEL.face, iris: '#4a3020', browCol: '#3a1c10', eyeSharp: 0.4, lidOpen: 0.74 },
   hair: { style: 'crop', color: '#6a2e18', seed: 31 },
   palette: { ...KAEL.palette, cloth: '#3d5a6a', under: '#3d5a6a', leather: '#3d2a1e', boot: '#2b2019' },
-  gloved: false, gear: { ...civ },
+  gloved: false, gear: { ...civ, braces: true, cuffs: true },
   move: { ...KAEL.move, formal: 0.1, confidence: 0.9 } };
 
 // Two years after the furnace, in Brand's pump room: Gilded now (the height, the gold, the eyes), in a work shirt,
@@ -26,18 +26,17 @@ export const KAEL_BEFORE = { ...KAEL, name: 'Kael', canon: 'Kael Brennick, valve
 export const KAEL_DRILL = { ...KAEL, name: 'Kael', canon: 'Kael, two and a half years after the furnace. The pit. No gloves. Dress provisional.', provisional: true,
   palette: { ...KAEL.palette, cloth: '#4e4842', under: '#4e4842' },
   gloved: false,
-  gear: { ...civ, ram: 'L', sword: { len: 0.8, width: 0.026, guard: 0.14 } } };
+  gear: { ...civ, cuffs: true, ram: 'L', sword: { len: 0.8, width: 0.026, guard: 0.14 } } };
 
-// Seren Holloway, Crew Three. Painter of suns. Canon colours; build and face ours. (Long hair: the builder has
-// no long style yet, so it is tied back.)
+// Seren Holloway, Crew Three. Painter of suns. Canon colours, long dark hair under her band; build and face ours.
 export const SEREN = { name: 'Seren', canon: 'Seren Holloway, Crew Three. Look provisional.', provisional: true,
   height: 1.68,
   build: { shoulders: 0.184, chest: 0.94, waist: 0.82, hipW: 1.02, depth: 0.94, muscle: 0.84, thigh: 1.0, calf: 0.96, neckW: 0.84, neck: 1.06, hand: 0.92, head: 1.05, torso: 0.98, leg: 1.02, arm: 0.98 },
   skin: '#9a6448', lip: '#7a463a',
   face: { jaw: 0.9, chin: 0.94, cheek: 1.08, narrow: 1.0, faceLen: 0.98, eyeSize: 1.1, eyeSpacing: 1.0, eyeTilt: 4, eyeSharp: 0.45, lidOpen: 0.76, nose: 0.94, mouth: 1.0, brow: 0.0006, browAsym: 2, browAngle: 0.6, browArch: 1.1, browThick: 0.9, smile: 0.3, lash: 1.35, iris: '#3a2418', irisSize: 0.58, browCol: '#1e1416' },
-  hair: { style: 'tail', color: '#1e1416', band: true, seed: 17, line: 0.12 },
-  palette: { plate: '#bdb4a2', gilt: '#c8a050', cloth: '#6a3a4a', under: '#6a3a4a', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#9a6636', steel: '#b8bcc2' },
-  gloved: false, gear: { ...civ },
+  hair: { style: 'long', color: '#1e1416', band: true, seed: 17, line: 0.12, len: 0.22 },
+  palette: { plate: '#bdb4a2', gilt: '#c8a050', cloth: '#6a3a4a', under: '#6a3a4a', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#9a6636', steel: '#b8bcc2', scarf: '#c8a050' },
+  gloved: false, gear: { ...civ, scarf: true, cuffs: true },
   move: { ...plain, confidence: 0.95 } };
 
 // Mara: Crew Three's foreman. Grey hair in a bun, an apron. Older than all of them.
@@ -48,18 +47,18 @@ export const MARA = { name: 'Mara', canon: 'Mara, foreman of Crew Three. Look pr
   face: { jaw: 1.0, chin: 0.98, cheek: 1.02, narrow: 1.0, faceLen: 1.02, eyeSize: 0.96, eyeSpacing: 1.0, eyeTilt: -2, eyeSharp: 0.3, lidOpen: 0.62, nose: 1.02, mouth: 0.96, brow: 0.0002, browAngle: -0.6, browArch: 0.8, browThick: 1.1, smile: -0.05, iris: '#3a2a1e', irisSize: 0.52, browCol: '#8a8478' },
   hair: { style: 'pinned', color: '#9a948a', seed: 61 },
   palette: { plate: '#bdb4a2', gilt: '#8a6a3a', cloth: '#8a7a62', under: '#5a4a3a', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#8a6236', steel: '#b8bcc2' },
-  gloved: false, gear: { ...civ, tabard: { len: 0.46, w: 0.12 } },   // the apron
+  gloved: false, gear: { ...civ, cuffs: true, tabard: { len: 0.46, w: 0.12 } },   // the apron
   move: { ...plain, confidence: 0.9 } };
 
-// Ivo: Crew Three. Fair hair, goggles pushed up (no goggles yet: the builder has none).
+// Ivo: Crew Three. Fair hair, goggles pushed up on it. A leather vest.
 export const IVO = { name: 'Ivo', canon: 'Ivo, Crew Three. Look provisional.', provisional: true,
   height: 1.8,
   build: { shoulders: 0.22, chest: 1.1, waist: 1.0, hipW: 1.0, depth: 1.08, muscle: 1.1, thigh: 1.08, calf: 1.06, neckW: 1.1, hand: 1.12, head: 1.06, torso: 1.0, leg: 0.98, arm: 1.0 },
   skin: '#d8a07a', lip: '#b07a62',
   face: { jaw: 1.1, chin: 1.0, cheek: 1.0, narrow: 1.02, faceLen: 0.98, eyeSize: 1.02, eyeSpacing: 1.02, eyeTilt: -3, eyeSharp: 0.2, lidOpen: 0.8, nose: 1.04, mouth: 1.06, brow: 0.001, browAngle: -1, browArch: 0.9, browThick: 1.2, smile: 0.2, iris: '#5a6a3a', irisSize: 0.55, browCol: '#a88030' },
-  hair: { style: 'crop', color: '#c8a040', seed: 71 },
+  hair: { style: 'crop', color: '#c8a040', seed: 71, goggles: true },
   palette: { plate: '#bdb4a2', gilt: '#8a6a3a', cloth: '#5a6a3a', under: '#5a6a3a', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#8a6236', steel: '#b8bcc2' },
-  gloved: false, gear: { ...civ },
+  gloved: false, gear: { ...civ, vest: true },
   move: { ...plain } };
 
 // Tavi: Kael's little brother. Kael's colouring.
@@ -70,23 +69,23 @@ export const TAVI = { name: 'Tavi', canon: 'Tavi Brennick, Kael\'s brother. Look
   face: { jaw: 0.88, chin: 0.9, cheek: 1.12, narrow: 1.02, faceLen: 0.92, eyeSize: 1.2, eyeSpacing: 1.02, eyeTilt: 0, eyeSharp: 0.15, lidOpen: 0.86, nose: 0.86, mouth: 0.92, brow: 0.0012, browAngle: -0.8, browArch: 1.0, browThick: 0.9, smile: 0.0, iris: '#4a3020', irisSize: 0.6, browCol: '#4a2214' },
   hair: { style: 'crop', color: '#6a2e18', seed: 13 },
   palette: { plate: '#bdb4a2', gilt: '#8a6a3a', cloth: '#6a5a40', under: '#6a5a40', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#8a6236', steel: '#b8bcc2' },
-  gloved: false, gear: { ...civ },
+  gloved: false, gear: { ...civ, braces: true },
   move: { ...plain, nerves: 0.3 } };
 
 // Crew Three, the rest of them: two cuts of working clothes, cloned for the back rows
 export const CREW = [
-  { ...IVO, name: 'Crew', canon: 'Crew Three.', height: 1.74, skin: '#b07a58', hair: { style: 'crop', color: '#2a1e16', seed: 81 }, palette: { ...IVO.palette, cloth: '#4a4038', under: '#5a4e44' }, face: { ...IVO.face, iris: '#3a2a1e', browCol: '#2a1e16', smile: 0 } },
-  { ...SEREN, name: 'Crew', canon: 'Crew Three.', height: 1.66, skin: '#8a5a40', hair: { style: 'tied', color: '#3a2a1e', seed: 83 }, palette: { ...SEREN.palette, cloth: '#3a4a52', under: '#465a64' }, face: { ...SEREN.face, smile: 0 } },
+  { ...IVO, name: 'Crew', canon: 'Crew Three.', height: 1.74, skin: '#b07a58', hair: { style: 'crop', color: '#2a1e16', seed: 81 }, palette: { ...IVO.palette, cloth: '#4a4038', under: '#5a4e44' }, face: { ...IVO.face, iris: '#3a2a1e', browCol: '#2a1e16', smile: 0 }, gear: { ...civ, vest: { m: 'cloth' }, cuffs: true } },
+  { ...SEREN, name: 'Crew', canon: 'Crew Three.', height: 1.66, skin: '#8a5a40', hair: { style: 'tied', color: '#3a2a1e', seed: 83 }, palette: { ...SEREN.palette, cloth: '#3a4a52', under: '#465a64' }, face: { ...SEREN.face, smile: 0 }, gear: { ...civ, braces: true, cuffs: true } },
 ];
 
 // High Auditor Celestine Aurel. Canon: white that has never known a smudge, gold, gloves, gold eyes, a tiny scar
-// at the hairline, a crown. (The crown is a gilt band here; the scar is not drawn.)
+// at the hairline, a crown: a gilt circlet with rays, the Authority's sun worn on the head.
 export const CELESTINE = { name: 'Celestine', canon: 'High Auditor Celestine Aurel of the Array Authority. Look provisional.', provisional: true,
   height: 1.84,
   build: { shoulders: 0.19, chest: 0.94, waist: 0.82, hipW: 0.98, depth: 0.92, muscle: 0.82, thigh: 0.98, calf: 0.96, neckW: 0.86, neck: 1.14, hand: 0.98, head: 1.04, torso: 1.02, leg: 1.06, arm: 1.02 },
   skin: '#efd8c4', lip: '#c08a80',
   face: { jaw: 0.9, chin: 1.04, cheek: 1.12, narrow: 0.96, faceLen: 1.04, eyeSize: 1.0, eyeSpacing: 0.98, eyeTilt: 6, eyeSharp: 0.9, lidOpen: 0.52, nose: 1.0, mouth: 0.9, brow: 0.0014, browAsym: 0, browAngle: 0.4, browArch: 1.3, browThick: 0.7, smile: 0.18, lash: 1.4, iris: '#d8b040', irisSize: 0.54, browCol: '#b8a070' },
-  hair: { style: 'tied', color: '#e2d2a8', band: true, seed: 7, line: 0.08 },
+  hair: { style: 'tied', color: '#e2d2a8', crown: true, scar: { th: 0.3, ph: 1.22, dth: 0.05, dph: 0.17 }, seed: 7, line: 0.08 },
   palette: { plate: '#f4efe4', gilt: '#d4b060', cloth: '#f2ede4', under: '#e2dacb', leather: '#c8b89a', glove: '#a8905c', boot: '#d8cfbe', bronze: '#c09a50', steel: '#e0e2e4', accent: '#f2ede4' },
   gloved: true,
   gear: { plate: false, belt: true, tabard: { len: 0.95, w: 0.16 }, cape: { w: 0.36, len: 1.02, color: '#f2ede4', hem: '#d4b060', lining: '#e6dece' } },
@@ -101,17 +100,16 @@ export const WARDEN = { ...VANT, name: 'Warden', canon: 'A Warden of the Array A
   gear: { cuirass: { sun: false }, gorget: { high: 0.05 }, fauld: 2, pauldron: { size: 1.12, lames: 1 }, tassetLen: 0.34 },
   move: { ...VANT.move, formal: 1, confidence: 1, nerves: 0 } };
 
-// Brand: once a Warden; then, for three years, the man in the sealed pump room. Grey hair, a beard (not built
-// yet), a baton.
+// Brand: once a Warden; then, for three years, the man in the sealed pump room. Grey hair, a grey beard, a baton.
 export const BRAND = { name: 'Brand', canon: 'Brand, who trained Kael in a sealed pump room. Look provisional.', provisional: true,
   height: 1.88,
   build: { shoulders: 0.225, chest: 1.12, waist: 1.04, hipW: 1.0, depth: 1.1, muscle: 1.15, thigh: 1.08, calf: 1.06, neckW: 1.16, hand: 1.14, head: 1.06, torso: 1.02, leg: 1.0, arm: 1.02 },
   skin: '#b88a6a', lip: '#94685a',
   face: { jaw: 1.14, chin: 1.04, cheek: 0.98, narrow: 1.02, faceLen: 1.04, eyeSize: 0.9, eyeSpacing: 1.0, eyeTilt: -4, eyeSharp: 0.8, lidOpen: 0.5, nose: 1.1, mouth: 0.94, brow: -0.0004, browAngle: -1.4, browArch: 0.6, browThick: 1.4, smile: -0.2, iris: '#5a5a58', irisSize: 0.5, browCol: '#7a7a78' },
-  hair: { style: 'crop', color: '#8a8a8a', seed: 97 },
+  hair: { style: 'crop', color: '#8a8a8a', seed: 97, beard: true },
   palette: { plate: '#8c9096', gilt: '#6a5a4a', cloth: '#4a4e58', under: '#4a4e58', leather: '#2a2622', glove: '#1e1c1a', boot: '#1c1a18', bronze: '#6a5a4a', steel: '#5a5652', accent: '#4a4e58' },
   gloved: false,
-  gear: { ...civ, sword: { len: 0.56, width: 0.032, guard: 0.07, guardMat: 'leather', gripMat: 'leather' } },   // the baton
+  gear: { ...civ, vest: { m: 'cloth' }, cuffs: true, sword: { len: 0.56, width: 0.032, guard: 0.07, guardMat: 'leather', gripMat: 'leather' } },   // the baton
   move: { ...VANT.move, formal: 0.9, confidence: 1, nerves: 0, bounce: 0.4 } };
 
 // Ilse: the woman who made him an heir, at a table, in a pump room under Tier Six. Grey hair, a grey robe.
@@ -149,13 +147,13 @@ export const TALLYMAN = { ...IVO, name: 'Tallyman', canon: 'The Night Tallyman. 
   height: 1.78, skin: '#c8a088',
   face: { ...IVO.face, eyeSharp: 0.6, lidOpen: 0.5, smile: -0.15, iris: '#5a5a58', browCol: '#6a6a68' },
   hair: { style: 'crop', color: '#6a6a68', seed: 131 },
-  palette: { ...IVO.palette, cloth: '#4a4c4e', under: '#3a3c3e' },
-  gear: { ...civ, tabard: { len: 0.78, w: 0.17 } },
+  palette: { ...IVO.palette, cloth: '#4a4c4e', under: '#3a3c3e', scarf: '#6a3a2a' },
+  gear: { ...civ, scarf: true, tabard: { len: 0.78, w: 0.17 } },
   move: { ...plain, formal: 0.7, confidence: 0.6 } };
 
 // Tier Six, for the square on the morning of the audit: two more cuts of working clothes
 CREW.push(
-  { ...MARA, name: 'Tier Six', canon: 'Tier Six.', height: 1.7, skin: '#9a6a4e', hair: { style: 'crop', color: '#6a645a', seed: 141 }, palette: { ...MARA.palette, cloth: '#5a4e3e', under: '#4e463a' }, gear: { ...civ } },
-  { ...SEREN, name: 'Tier Six', canon: 'Tier Six.', height: 1.62, skin: '#c89070', hair: { style: 'pinned', color: '#4a2a1a', seed: 151 }, palette: { ...SEREN.palette, cloth: '#6a5040', under: '#7a6050' }, face: { ...SEREN.face, smile: 0, iris: '#4a3020' } });
+  { ...MARA, name: 'Tier Six', canon: 'Tier Six.', height: 1.7, skin: '#9a6a4e', hair: { style: 'crop', color: '#6a645a', seed: 141 }, palette: { ...MARA.palette, cloth: '#5a4e3e', under: '#4e463a', scarf: '#8a6a3a' }, gear: { ...civ, scarf: true, cuffs: true } },
+  { ...SEREN, name: 'Tier Six', canon: 'Tier Six.', height: 1.62, skin: '#c89070', hair: { style: 'pinned', color: '#4a2a1a', seed: 151 }, palette: { ...SEREN.palette, cloth: '#6a5040', under: '#7a6050' }, face: { ...SEREN.face, smile: 0, iris: '#4a3020' }, gear: { ...civ, vest: true } });
 
 export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, mara: MARA, ivo: IVO, tavi: TAVI, crewA: CREW[0], crewB: CREW[1], celestine: CELESTINE, warden: WARDEN, brand: BRAND, ilse: ILSE, nell: NELL, vale: VALE, tallyman: TALLYMAN, crewC: CREW[2], crewD: CREW[3] };

@@ -188,6 +188,101 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const band = new THREE.Mesh(bg, mat.gilt);
     band.name = 'band'; group.add(band);
   }
+  // the hair's outer surface at an angle: how far out a thing must sit to lie on the hair, not in it
+  const overHair = (th, ph, extra = 0.003) => {
+    const { p, n: nn } = onCap(th, ph), pp = p.clone();
+    for (let k = 0; k < 40; k++) { const m = P(pp); if (capD(m[0], m[1], m[2]) > 0 && headD(pp) > 0.002) break; pp.addScaledVector(nn, 0.0015); }
+    return pp.addScaledVector(nn, extra);
+  };
+  const tube = (pts, r, m, closed = false, name) => {
+    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 2), r * s, 8, closed);
+    tg.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(tg.attributes.position.count).fill(1), 1));
+    const o = new THREE.Mesh(tg, m); o.name = name || 'tube'; group.add(o); return o;
+  };
+  const solid = (geo, m, at, look, name) => {
+    geo.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(geo.attributes.position.count).fill(1), 1));
+    const o = new THREE.Mesh(geo, m); o.position.set(...P(at)); if (look) o.lookAt(...P(look)); o.name = name; group.add(o); return o;
+  };
+  // goggles pushed up on the forehead (Ivo): brass cups with smoked glass, on a leather strap round the head
+  if (h.goggles) {
+    const brass = mat.gilt, lea = mat.leather || new THREE.MeshStandardMaterial({ color: def.palette.leather || '#3a2a20', roughness: 0.7 }), glass = new THREE.MeshPhysicalMaterial({ color: '#2a3a38', roughness: 0.08, metalness: 0.2, clearcoat: 1, transparent: true, opacity: 0.92 });
+    const G = h.goggles === true ? {} : h.goggles, ph0 = G.at ?? 0.92;
+    const strap = []; for (let i = 0; i <= 40; i++) { const th = i / 40 * Math.PI * 2; strap.push(V(...P(overHair(th, ph0 + 0.36 * (1 - Math.cos(th)) * 0.5, 0.0085)))); }
+    tube(strap, 0.0042, lea, true, 'goggleStrap');
+    for (const k of [-1, 1]) {
+      const th = k * 0.34, c = overHair(th, ph0 + 0.02, 0.012), n0 = onCap(th, ph0).n;
+      const out = c.clone().addScaledVector(n0, 1);
+      solid(new THREE.CylinderGeometry(0.019 * s, 0.022 * s, 0.016 * s, 20, 1, true).rotateX(Math.PI / 2), brass, c, out, 'goggleCup');
+      solid(new THREE.TorusGeometry(0.019 * s, 0.0032 * s, 8, 24), brass, c.clone().addScaledVector(n0, 0.008), c.clone().addScaledVector(n0, 1), 'goggleRim');
+      solid(new THREE.CircleGeometry(0.018 * s, 24), glass, c.clone().addScaledVector(n0, 0.007), c.clone().addScaledVector(n0, 1), 'goggleGlass');
+    }
+    const br = overHair(0, ph0 + 0.02, 0.012), n0 = onCap(0, ph0).n;
+    solid(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 0.03 * s, 8).rotateZ(Math.PI / 2), brass, br.clone().addScaledVector(n0, 0.004), null, 'goggleBridge');
+  }
+  // a crown: a gilt circlet over the hair, with short rays at the front (Celestine's, the Authority's sun)
+  if (h.crown) {
+    const C = h.crown === true ? {} : h.crown, ph0 = C.at ?? 1.18, ring = [];
+    for (let i = 0; i <= 48; i++) { const th = i / 48 * Math.PI * 2; ring.push(V(...P(overHair(th, ph0 + 0.12 * (1 - Math.cos(th)) * 0.5, 0.004)))); }
+    tube(ring, 0.0034, mat.gilt, true, 'crown');
+    const rays = C.rays ?? 9;
+    for (let i = 0; i < rays; i++) {
+      const th = (i / (rays - 1) - 0.5) * (C.span ?? 1.5), base = overHair(th, ph0 + 0.12 * (1 - Math.cos(th)) * 0.5, 0.004);
+      const up = onCap(th, ph0 - 0.5).p.sub(onCap(th, ph0).p).normalize().addScaledVector(onCap(th, ph0).n, 0.25).normalize();
+      const L = (i === (rays - 1) / 2 ? 0.05 : (i % 2 ? 0.024 : 0.036)) * (1 - Math.abs(th) * 0.25);
+      const cone = new THREE.ConeGeometry(0.0055 * s, L * s, 4); cone.translate(0, L * s / 2, 0);
+      const o = solid(cone, mat.gilt, base, null, 'crownRay');
+      o.quaternion.setFromUnitVectors(V(0, 1, 0), up);
+    }
+  }
+  // a scar: a fine pale line on the skin (Celestine's, at her hairline)
+  if (h.scar) {
+    const S2 = h.scar, pts = [];
+    for (let i = 0; i <= 6; i++) {
+      const u = i / 6, th = S2.th + (S2.dth ?? 0.08) * u, ph = S2.ph + (S2.dph ?? 0.1) * u;
+      const { p, n: nn } = onCap(th, ph); const pp = capC.clone().add(p.sub(capC).multiplyScalar(0.8));
+      for (let k = 0; k < 30; k++) { const d = headD(pp); if (Math.abs(d - 0.0004) < 0.0002) break; pp.addScaledVector(nn, 0.0004 - d); }
+      pts.push(V(...P(pp)));
+    }
+    const sm = new THREE.MeshStandardMaterial({ color: S2.color || '#e8b4a4', roughness: 0.35 });
+    tube(pts, 0.0012, sm, false, 'scar');
+  }
+  // a beard, close-cut (Brand): a skin of hair over the jaw and chin, up the cheeks to the ears, a moustache,
+  // the mouth left clear. Sculpted from the head itself, so it fits whatever face it is put on.
+  if (h.beard) {
+    const B = h.beard === true ? {} : h.beard, T = (B.thick ?? 0.0048) * s, my = 0.034;
+    const E = (c, r) => ellipsoid(P(V(...c)), r.map(v => v * s));
+    const jaw = E([0, 0.012, 0.035], [0.074 * nar, 0.05, 0.075]), burns = [-1, 1].map(k => E([k * 0.07 * nar, 0.058, 0.0], [0.011, 0.04, 0.016]));
+    const cheekCut = [-1, 1].map(k => E([k * 0.047, 0.08, 0.085], [0.036, 0.03, 0.055]));
+    const mouth = E([0, my - 0.001, 0.1], [0.021 * (def.face.mouth ?? 1), 0.0075, 0.04]), nose = E([0, 0.062, 0.1], [0.018, 0.014, 0.04]);
+    const tache = E([0, my + 0.012, 0.09], [0.03, 0.009, 0.03]);
+    const throat = E([0, -0.07, 0.0], [0.07, 0.05, 0.09]);
+    const beardD = (x, y, z) => {
+      let m = jaw.d(x, y, z); for (const b of burns) m = smin(m, b.d(x, y, z), 0.01 * s); m = smin(m, tache.d(x, y, z), 0.008 * s);
+      for (const c of cheekCut) m = smax(m, -c.d(x, y, z), 0.012 * s);
+      m = smax(m, -mouth.d(x, y, z), 0.004 * s); m = smax(m, -nose.d(x, y, z), 0.006 * s); m = smax(m, -throat.d(x, y, z), 0.01 * s);
+      // kept to the face: nothing under the line from the chin back to the angle of the jaw, nothing behind the ear
+      const yl = (y - O[1]) / s, zl = (z - O[2]) / s;
+      m = smax(m, (-0.026 + (0.085 - zl) * 0.62 - yl) * s, 0.004 * s); m = smax(m, (-0.012 - zl) * s, 0.006 * s);
+      return smax(hs.S.d(x, y, z) - T, m, 0.004 * s);
+    };
+    const lo = P(V(-0.1, -0.06, -0.06)), hi = P(V(0.1, 0.12, 0.14));
+    const m = surfaceNets(beardD, [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]], 0.0028 * s / Math.sqrt(q));
+    if (m.pos.length) {
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3)); bg.setIndex(Array.from(m.idx));
+      const bao = bakeAO(beardD, m.pos, m.nrm, 0.005 * s); bg.setAttribute('ao', new THREE.Float32BufferAttribute(bao, 1));
+      // painted like the hair: fine streaks running down the face, a shade darker than the head
+      const n = m.pos.length / 3, bc = base.clone().multiplyScalar(B.tone ?? 0.86), cl = [], sd = [], al = [], bu = [], nv = V(), tv = V();
+      for (let v = 0; v < n; v++) {
+        nv.fromArray(m.nrm, v * 3); tv.set(0, -1, 0.15).addScaledVector(nv, -nv.y * -1 + nv.z * -0.15).normalize();
+        cl.push(bc.r, bc.g, bc.b); sd.push(tv.x, tv.y, tv.z); al.push(0.55);
+        bu.push(-((m.pos[v * 3] - O[0]) / s * 28 + 40), (m.pos[v * 3 + 1] - O[1]) / s * 4);
+      }
+      bg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); bg.setAttribute('strand', new THREE.Float32BufferAttribute(sd, 3));
+      bg.setAttribute('along', new THREE.Float32BufferAttribute(al, 1)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
+      const bm = new THREE.Mesh(bg, mat.hairM || mat.hair); bm.name = 'beard'; group.add(bm);
+    }
+  }
   group.userData.locks = locks.length;
   return group;
 }
@@ -274,6 +369,17 @@ const STYLES = {
       L.push({ a, b, comb: true, root: 0.03, rw: 0.5, w, flat: 0.16, lift: [0, lift, 0.002 + (i % 3) * 0.001], taper: 1.5, ridge: j(0.8), tone: tone + (i % 2) * 0.08 });
     }
     for (let i = 0; i < 6; i++) { const th = (i / 5 - 0.5) * 1.7; L.push({ a: [th + 0.12, 0.72], b: [th - 0.12, hairline(th - 0.12) + 0.07 + j(0.05)], w: 0.022, flat: 0.24, root: 0.05, lift: [0, 0.008, 0.004], taper: 1.35, bow: -0.06 }); }
+  },
+  // Long and loose (Seren): a centre part, combed back behind the ears, falling free past the shoulders.
+  long(L, { rand, hairline, h }) {
+    const j = (a) => (rand() - 0.5) * a, len = h.len ?? 0.2;
+    for (let i = 0; i < 22; i++) {
+      const u = (i + 0.5) / 22 - 0.5, th = u * 5.9, k = Math.sign(u), bt = k * Math.min(PI - 0.08, Math.abs(th) * 0.55 + 1.75);
+      L.push({ a: [th, hairline(th) - 0.01], b: [bt + j(0.08), 2.12 + j(0.06)], comb: true, root: 0.03, rw: 0.62, w: 0.024, flat: 0.2, lift: [0, 0.006, 0.008], taper: 1.6, ridge: j(1.0), tone: 0.96 + (i % 2) * 0.07,
+        ext: { len: len * (0.85 + 0.3 * rand()) * (Math.abs(u) > 0.35 ? 1.08 : 0.92), fall: 0.32, out: 0.06, dir: V(Math.sin(bt) * 0.35, -1, Math.cos(bt) * 0.35 - 0.15) } });
+    }
+    // the under layer at the back, so no scalp shows between the falls
+    for (let i = 0; i < 7; i++) { const u = i / 6 - 0.5, th = PI + u * 2.2; L.push({ a: [th, 1.95], b: [th, 2.35], w: 0.03, flat: 0.2, lift: [0, 0.005, 0.006], taper: 1.4, tone: 0.86, ext: { len: len * (0.95 + 0.2 * rand()), fall: 0.35, out: 0.04, dir: V(u * 0.3, -1, -0.3) } }); }
   },
   // Pinned flat to a knot at the back (the Violet cadet), with a centre part.
   pinned(L, { rand, hairline }) {
