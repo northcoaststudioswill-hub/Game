@@ -355,6 +355,10 @@ export class Drafts {
   hurtPlayer(s, amount, push = 6) {
     const A = this.app, c = A.controller;
     if (c.invulnerable) { A.sound.whoosh(c.pos, 0.5); return; }
+    if (this.parried(s) && !s.enter) {                        // a thrown hatch-stroke, struck as it lands: batted away
+      A.sound.clack(s.pos, 0.6); A.hitStop = Math.max(A.hitStop || 0, 0.06);
+      return;
+    }
     if (this.parried(s)) {
       const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
       s.staggerFor = 1.25; s.enter('stagger'); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;

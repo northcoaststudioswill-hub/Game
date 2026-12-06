@@ -151,6 +151,44 @@ check('sandbox-new', async ({ ev }) => {
   assert(r['sb-new:ladder'][1] < -38 && r['sb-new:finish'][1] < -40, `shortcuts did not move him past the Mouth: ${JSON.stringify(r)}`);
 });
 
+check('gamepad', async ({ ev, page }) => {
+  // an Xbox controller (standard mapping), stubbed: menus by d-pad and A, then write with d-pad down and lay with X
+  await ev(() => {
+    const pad = { index: 0, id: 'Xbox Wireless Controller (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__pad = pad; navigator.getGamepads = () => [pad];
+    window.__frames = 0; const f = () => { __frames++; requestAnimationFrame(f); }; requestAnimationFrame(f);
+  });
+  const frames = async (n) => { const f0 = await ev(() => __frames); await page.waitForFunction((t) => __frames >= t, f0 + n, { timeout: 30000 }); };
+  const tap = async (i) => { await ev((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await frames(3); await ev((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await frames(3); };
+  const focusOn = async (act) => {
+    for (let k = 0; k < 40; k++) {
+      const cur = await ev(() => { const m = __game.menu, el = m.nav[m.focus]; return el && el.dataset.act; });
+      if (cur === act) return true;
+      await tap(13);
+    }
+    return false;
+  };
+  assert(await focusOn('sandbox-start'), 'could not reach Sandbox on the title screen');
+  await tap(0);
+  await page.waitForFunction(() => __game.sandbox && !__game.menu.screen, null, { timeout: 30000 });
+  await frames(5);
+  await tap(9);                                                   // Start: pause
+  assert((await ev(() => __game.menu.screen)) === 'pause', 'Start did not pause');
+  assert(await focusOn('sandbox'), 'could not reach Sandbox in the pause menu');
+  await tap(0);
+  assert(await focusOn('sb-new:gesture'), 'could not reach the Gesture shortcut');
+  await tap(0);
+  await frames(5);
+  const at = await ev(() => [__game.menu.screen, __game.controller.pos.z, __game.hud.device]);
+  assert(!at[0] && at[1] < -40, `the shortcut did not put him past the Mouth: ${at}`);
+  assert(at[2] === 'gamepad', `the hud is not showing gamepad prompts: ${at[2]}`);
+  await tap(13);                                                  // d-pad down: the writing hand
+  assert(await ev(() => __game.writing.aiming), 'd-pad down did not raise the writing hand');
+  await tap(2);                                                   // X: lay the line
+  await frames(5);
+  assert((await ev(() => __game.writing.laid)) >= 1, 'X did not lay the line');
+});
+
 check('parry', async ({ ev }) => {
   await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(4, {}); __game.teleportTo(-7.5, -44.5); __game.drafts.alarm = 1; });
   const r = await ev(() => {

@@ -8,6 +8,7 @@ import { style, icon, esc } from './theme.js';
 import { Journal } from './journal.js';
 import { ARCS } from '../hollowfolk/stories.js';
 import { PLACES } from '../world/places.js';
+
 import { TRY } from '../gameplay/journey.js';
 
 const CSS = `
@@ -134,6 +135,9 @@ function strataSVG() {
   return `<svg class="uw-strataBg" viewBox="0 0 640 640" preserveAspectRatio="xMinYMid slice" aria-hidden="true">${d}</svg>`;
 }
 
+/** Which buttons are down on each pad right now, by pad index. */
+const heldPads = () => { const o = []; for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) if (p) o[p.index] = p.buttons.map((x) => x.pressed || x.value > 0.5); return o; };
+
 export class Menu {
   constructor(game) {
     style(CSS);
@@ -153,7 +157,7 @@ export class Menu {
   // ------------------------------------------------------------------ open / close
   open(screen, tab) {
     const g = this.g;
-    if (!this.screen) { this._wasLocked = !!document.pointerLockElement; g.input.releaseLock(); }
+    if (!this.screen) { this._wasLocked = !!document.pointerLockElement; g.input.releaseLock(); this._pad = heldPads(); }   // a button already down (the Start that opened it) is not a new press
     if (this.screen && screen !== this.screen) this.stack.push(this.screen);
     this.screen = screen; this.tab = tab || this.tab;
     g.input.enabled = false;
@@ -176,7 +180,8 @@ export class Menu {
     const g = this.g;
     this.screen = null; this.stack = []; this._confirm = false;
     this.root.classList.remove('on', 'sheet-open'); this.host.innerHTML = '';
-    g.paused = false; g.input.enabled = !g.cine; g.input._pressed.clear();
+    g.paused = false; g.input.enabled = !g.cine; g.input._pressed.clear(); g.input._padPrev = heldPads();
+    for (const k of ['menuPressed', 'attackPressed', 'jumpPressed', 'interactPressed', 'dodgePressed', 'writePressed', 'armPressed', 'wavePressed', 'crouchPressed']) g.input[k] = false;   // nothing from before the menu carries into play   // nor the A that closed it, in play
     // the button that closed the menu must not also act in the game
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) if (p) g.input._padPrev[p.index] = p.buttons.map((x) => x.pressed || x.value > 0.5);
@@ -501,6 +506,7 @@ export class Menu {
       const n = bs[Math.max(0, Math.min(bs.length - 1, i + d))]; if (n && n !== bs[i]) this._setSeg(el, n.dataset.v); return true;
     }
     if (el.classList.contains('uw-tab')) { this._tabStep(d); return true; }
+    if (el.classList.contains('sb-b')) { this._move(d); return true; }   // rows of buttons: left and right step along them
     return false;
   }
   _move(d) { this._kbd = true; this._setFocus(this.focus + d); }
