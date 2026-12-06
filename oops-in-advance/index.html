@@ -3185,6 +3185,7 @@ function runArchDraw(k, Z, P, lk, W, s) {
 }
 function runItem(e, q) {
   cx.save(); cx.translate(q.x, q.y - 6 * q.s); const k = q.k * 1.15; cx.scale(k, k);
+  if (e.t !== 'pate' && foundBefore(e.id)) cx.globalAlpha = 0.4;
   if (e.t === 'pate') drawPate(0, Math.sin(T * 0.1 + e.z) * 1.5); else if (e.t === 'J') drawJTok(0, 0, T); else drawNote(0, 0, T);
   cx.restore();
 }
@@ -4143,7 +4144,7 @@ function exFloor(x) { // the street under this column, if there's room to stand 
 }
 function exSpot(x) { const y = exFloor(x); return y > 0 && exFloor(x - 1) === y && exFloor(x + 1) === y ? y : -1; }
 function exMake(d, x, y, f, sd) {
-  const e = { d, x, y, f, f0: f, t: Math.floor(hsh(sd * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : d.act === 'ring' ? 40 : 34 };
+  const e = { d, x, y, f, f0: f, t: Math.floor(hsh(sd * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 64 : d.act === 'beep' ? 40 : d.act === 'ring' ? 40 : 34 };
   X.ex.push(e); return e;
 }
 function exBuild() {
@@ -5086,7 +5087,18 @@ function upCouch() {
 }
 function drawCouchSofa(y) { // the couch, from behind, with its heads
   paper(RR(70, y, 340, 46, 18), '#7a48c8', { sh: 3 }); paper(RR(60, y - 8, 40, 60, 14), '#6a38b8', { sh: 2 }); paper(RR(380, y - 8, 40, 60, 14), '#6a38b8', { sh: 2 });
-  ['#3a2a28', '#e2b85a', '#8a5a32', '#2a1d28'].forEach((c, i) => { const x = 140 + i * 66, b = Math.abs(Math.sin(T * 0.15 + i)) * (G.couch && G.couch.picked >= 0 ? 4 : 1); paper(CI(x, y - 6 - b, 17), c, { sh: 1.5 }); });
+  // the back of four heads: ears, a neck, a different haircut each, and they all lean toward the card you're on
+  const C = G.couch, lean = C ? (C.picked >= 0 ? C.picked : C.sel) * 2 - 1 : 0;
+  [['#3a2a28', 'spike', '#e8b890'], ['#e2b85a', 'mop', '#f4d0a8'], ['#8a5a32', 'bun', '#c8865a'], ['#2a1d28', 'cap', '#8a5a3a']].forEach(([c, hair, skin], i) => {
+    const x = 140 + i * 66 + lean * 3, b = Math.abs(Math.sin(T * 0.15 + i)) * (C && C.picked >= 0 ? 4 : 1), hy = y - 6 - b;
+    paper(RR(x - 7, hy + 8, 14, 12, 3), skin, { sh: 0, line: 0.8 }); // neck
+    paper(CI(x - 16 + lean * 2, hy + 2, 4.5), skin, { sh: 0, line: 0.8 }); paper(CI(x + 16 + lean * 2, hy + 2, 4.5), skin, { sh: 0, line: 0.8 }); // ears
+    paper(CI(x, hy, 17), c, { sh: 1.5 });
+    if (hair === 'spike') paper(() => { cx.beginPath(); cx.moveTo(x - 12, hy - 10); cx.lineTo(x - 8, hy - 22); cx.lineTo(x - 2, hy - 14); cx.lineTo(x + 3, hy - 24); cx.lineTo(x + 7, hy - 13); cx.lineTo(x + 13, hy - 19); cx.lineTo(x + 13, hy - 8); cx.closePath(); }, c, { sh: 0 });
+    else if (hair === 'mop') { paper(EL(x, hy - 12, 15, 8), shade(c, -0.12), { sh: 0, line: 0.8 }); cx.strokeStyle = '#2a1d28'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x - 17, hy - 1); cx.lineTo(x - 22, hy - 2); cx.moveTo(x + 17, hy - 1); cx.lineTo(x + 22, hy - 2); cx.stroke(); } // the arms of his glasses
+    else if (hair === 'bun') paper(CI(x + 2, hy - 18, 7), shade(c, 0.1), { sh: 0, line: 0.8 });
+    else { paper(RR(x - 17, hy - 14, 34, 10, 5), '#c84a3a', { sh: 0, line: 0.8 }); paper(RR(x - 5, hy - 6, 10, 4, 2), '#e2b85a', { sh: 0, line: 0.6 }); } // a cap on backwards
+  });
 }
 function drawCouch() {
   const C = G.couch, q = C.q;
@@ -5108,7 +5120,7 @@ function drawCouch() {
   drawCouchSofa(228);
   if (C.picked < 0) {
     const left = Math.max(0, 15 - Math.floor(C.t / 60));
-    paper(RR(VW / 2 - 20, 196, 40, 22, 6), left <= 5 ? '#ff5050' : '#fffaf0', { sh: 2 }); text(String(left), VW / 2, 212, { size: 15, f: FT, al: 'center', c: left <= 5 ? '#fff' : INK });
+    paper(RR(VW / 2 - 15, 186, 30, 20, 6), left <= 5 ? '#ff5050' : '#fffaf0', { sh: 2 }); text(String(left), VW / 2, 201, { size: 14, f: FT, al: 'center', c: left <= 5 ? '#fff' : INK });
     if (!ctlOn()) ptext(glyphMode() === 'touch' ? 'tap a side to vote' : '{lr} choose  ·  {jump} vote', VW / 2, 264, { size: 10, al: 'center', c: '#fff6e0' });
   }
 }
@@ -5257,6 +5269,14 @@ function epFound(i, S = SAVE) {
   for (const [k, t] of KEEP[i]) if (ids[k]) f[t]++;
   return f;
 }
+// what's been found in one act, from the save: { J: [found, total], note: [...], pate: [...], sav: [...] }
+function actFound(i, a, S = SAVE) {
+  const r = { pate: [0, 0], J: [0, 0], note: [0, 0], sav: [0, 0] }, ids = S.eps[i].ids || {};
+  for (const [k, t] of KEEP[i]) { const m = /^(\d+):/.exec(k); if ((m ? +m[1] : 0) !== a) continue; r[t][1]++; if (ids[k]) r[t][0]++; }
+  return r;
+}
+const actDone = (i, a, S = SAVE) => { const r = actFound(i, a, S); return ['J', 'note', 'sav'].every(k => r[k][0] >= r[k][1]) && r.pate[0] >= r.pate[1]; };
+const foundBefore = id => !!(SAVE.eps[G.ep] && (SAVE.eps[G.ep].ids || {})[gkey(G.act, id)]);
 function epPct(i, S = SAVE) {
   const s = S.eps[i], f = epFound(i, S), t = TOTALS[i];
   return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
@@ -5343,12 +5363,13 @@ function resetPlayer() {
 }
 
 // ---------- the season flow ----------
-function startEpisode(i, act) {
+function startEpisode(i, act, quick) { // quick: from the act list, straight to the act's card
   G.ep = i; G.crumbs = []; G.keepItems = false;
   Object.assign(G, { mods: {}, perk: null, volt: null, lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0, momWins: 0 });
   const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
   loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
+  if (quick) { G.st = 'actcard'; G.stT = 0; return; }
   runCards(showOpen(i).concat(EP().cold), () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
 }
 function loadAct(a, seg) {
@@ -5815,7 +5836,7 @@ function upMenu() {
     for (let i = 0; i < N; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
     if (TAP.y > 246 || (TAP.x < 70 && TAP.y < 22)) { sfx.blip(); openMain(); return; }
   }
-  if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
+  if (go >= 0) { if (unlocked(go)) { const sv = SAVE.eps[go]; if (sv.clear || (sv.reached || 0) > 0) { sfx.select(); openActs(go); } else { sfx.win(); startEpisode(go); } } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
   if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
 }
 function startCredits() { G.st = 'credits'; G.stT = 0; G.credY = 0; playSong('credits'); }
@@ -6589,7 +6610,7 @@ function drawUI() {
   for (let i = i0; i < UI.stack.length; i++) drawScreen(UI.stack[i]);
   const f = uiTop(); if (!f) return;
   if (f.id === 'files' || f.id === 'padtest') return;
-  footer(SCREENS[f.id].pop ? '{ud} choose  ·  {ok} select  ·  {back} back' : '{ud} choose  ·  {lr} change  ·  {ok} select  ·  {back} back');
+  footer(SCREENS[f.id].pop || !(SCREENS[f.id].items ? SCREENS[f.id].items(f) : []).some(it => it.ch) ? '{ud} choose  ·  {ok} select  ·  {back} back' : '{ud} choose  ·  {lr} change  ·  {ok} select  ·  {back} back');
 }
 
 // ---------- PICK A FILE ----------
@@ -6674,8 +6695,13 @@ function drawPauseSide() {
   wrap(`Act ${G.act + 1}: ${EP().acts[G.act].title}`, 196, 11.5).slice(0, 2).forEach((l, i) => text(l, 129, 101 + i * 13, { size: 11.5, al: 'center', c: '#6a5a64' }));
   text(`Pate ${G.pateGot}  ·  J ${G.J}/3  ·  Patch notes ${G.notes}/3`, 129, 134, { size: 12, al: 'center' });
   text(`Lives ${G.lives}  ·  Swear jar ${G.jar}`, 129, 150, { size: 12, al: 'center' });
-  text('A word from our sponsor: the Gas-N-Go.', 129, 178, { size: 10.5, al: 'center', c: '#8a7a84' });
-  text('Air is free. Pump four is broken.', 129, 191, { size: 10.5, al: 'center', c: '#8a7a84' });
+  { // what's still out there in this act, counting the old save and this visit
+    const ids = SAVE.eps[G.ep].ids || {}, left = { J: 0, note: 0, sav: 0 };
+    for (const [k, t] of KEEP[G.ep]) { const m = /^(\d+):/.exec(k); if ((m ? +m[1] : 0) === G.act && t in left && !ids[k] && !G.got[k]) left[t]++; }
+    const bits = [left.J && `${left.J} J`, left.note && `${left.note} note${left.note > 1 ? 's' : ''}`, left.sav && "Diane's stash"].filter(Boolean);
+    text(bits.length ? 'Still out there: ' + bits.join(' · ') : 'Every J and note in this act: found', 129, 168, { size: 9.5, f: FT, al: 'center', c: bits.length ? '#c84a3a' : '#3a8a3a' });
+  }
+  text('Our sponsor: the Gas-N-Go. Air is free.', 129, 189, { size: 10, al: 'center', c: '#8a7a84' });
   text(`FILE ${SLOT}  ·  played ${playTime(SAVE)}`, 129, 209, { size: 10, al: 'center', c: '#8a7a84' });
 }
 
@@ -7777,6 +7803,41 @@ Object.assign(SCREENS, {
       { label: 'Back', go: () => { REBIND = null; uiPop(); } },
     ] },
 });
+
+// ---------- pick an act: any episode you've been into. Each act says what's still out there. ----------
+function openActs(ep) { G.st = 'ui'; G.stT = 0; UI.stack = []; uiPush('acts', { ep, sel: 0 }); playSong('title'); }
+SCREENS.acts = {
+  title: f => `EP ${f.ep + 1}: ${EPISODES[f.ep].title}`, x: 26, y: 62, w: 250, rowH: 17, draw: drawActsSide, back: f => { sfx.blip(); toMenu(f.ep); },
+  items: f => {
+    const sv = SAVE.eps[f.ep], n = nActs(f.ep), r = resumeAt(), here = r && r.ep === f.ep;
+    const rows = [];
+    if (here && (sv.reached || 0) > 0) rows.push({ label: 'Continue', val: () => `Act ${Math.min(sv.reached, n - 1) + 1}`, go: () => { sfx.win(); startEpisode(f.ep); } });
+    for (let a = 0; a < n; a++) {
+      const open = sv.clear || a <= (sv.reached || 0), A = EPISODES[f.ep].acts[a];
+      rows.push({ label: `${a + 1}. ${open ? A.title : '???'}`, dis: () => !open,
+        val: () => { if (!open) return ''; const q = actFound(f.ep, a); return actDone(f.ep, a) ? '✓ all found' : `J ${q.J[0]}/${q.J[1]}  notes ${q.note[0]}/${q.note[1]}`; },
+        go: () => { sfx.win(); startEpisode(f.ep, a, true); } });
+    }
+    rows.push({ label: 'Back', go: () => { sfx.blip(); toMenu(f.ep); } });
+    return rows;
+  },
+};
+function drawActsSide(f) { // the act under the cursor: everything it holds, and what's still missing
+  const it = uiTop() && uiTop().items, sel = f.sel || 0, sv = SAVE.eps[f.ep];
+  const off = (resumeAt() && resumeAt().ep === f.ep && (sv.reached || 0) > 0) ? 1 : 0, a = sel - off;
+  const x = 292, y = 62, w = 168;
+  paper(RR(x, y, w, 150, 8), '#fffaf0', { sh: 2 });
+  if (a < 0 || a >= nActs(f.ep)) { text(`Episode ${f.ep + 1}`, x + w / 2, y + 22, { size: 12, f: FT, al: 'center', c: COL.june }); const t = epFound(f.ep), T2 = TOTALS[f.ep];
+    [['J tokens', t.J, T2.J], ['Patch notes', t.note, T2.note], ['Pate', t.pate, T2.pate], ["Diane's stash", t.sav, T2.sav]].forEach(([l, g, n], i) => { text(l, x + 12, y + 50 + i * 20, { size: 10.5 }); text(`${g} / ${n}`, x + w - 12, y + 50 + i * 20, { size: 10.5, f: FT, al: 'right', c: g >= n ? '#3a8a3a' : INK }); });
+    text(`${epPct(f.ep)}% of this episode`, x + w / 2, y + 138, { size: 9.5, al: 'center', c: '#6a5a64' }); return; }
+  const A = EPISODES[f.ep].acts[a], open = sv.clear || a <= (sv.reached || 0), q = actFound(f.ep, a);
+  text(`ACT ${a + 1}`, x + w / 2, y + 18, { size: 10, f: FT, al: 'center', c: COL.june });
+  text(open ? A.title : '???', x + w / 2, y + 34, { size: 11, f: FT, al: 'center', c: INK });
+  if (!open) { text('Get this far first.', x + w / 2, y + 80, { size: 10, al: 'center', c: '#6a5a64' }); return; }
+  const rows = [['J tokens', q.J], ['Patch notes', q.note], ['Pate', q.pate]]; if (q.sav[1]) rows.push(["Diane's stash", q.sav]);
+  rows.forEach(([l, [g, n]], i) => { if (!n) return; text(l, x + 12, y + 60 + i * 19, { size: 10.5 }); text(g >= n ? '✓' : `${g} / ${n}`, x + w - 12, y + 60 + i * 19, { size: 10.5, f: FT, al: 'right', c: g >= n ? '#3a8a3a' : INK }); });
+  text(actDone(f.ep, a) ? 'Nothing left here.' : 'See-through ones are found already.', x + w / 2, y + 140, { size: 8.5, al: 'center', c: '#6a5a64' });
+}
 // OOPS IN ADVANCE: drawing every state.
 'use strict';
 function drawWorld() {
@@ -7815,8 +7876,8 @@ function drawWorld() {
         if (e.inv && (T >> 2) % 2) cx.globalAlpha = 0.5;
         drawReed(0, e.t === 'kite' ? 6 : 0, e.dir || 1, { kind: e.t, ph: e.ph * (e.t === 'picc' ? 1.4 : 1), squash: e.t === 'spring' && e.ground ? 2 : 0 }); cx.globalAlpha = 1; cx.restore(); break;
       case 'pate': drawPate(e.x, e.y - 8 + bob); break;
-      case 'J': drawJTok(e.x, e.y - 9 + bob, T + e.ph * 20); break;
-      case 'note': drawNote(e.x, e.y - 9 + bob, T); break;
+      case 'J': if (foundBefore(e.id)) cx.globalAlpha = 0.4; drawJTok(e.x, e.y - 9 + bob, T + e.ph * 20); cx.globalAlpha = 1; break; // found on an earlier visit: see-through
+      case 'note': if (foundBefore(e.id)) cx.globalAlpha = 0.4; drawNote(e.x, e.y - 9 + bob, T); cx.globalAlpha = 1; break;
       case 'zuc': drawZuc(e.x, e.y - 7 + bob); break;
       case 'cool': drawCooler(e.x, e.y - 5 + bob); break;
       case 'btn': drawButton(e.x, e.y - 6 + bob); break;
@@ -7956,6 +8017,7 @@ function drawEp() {
   text(`EPISODE ${EP().n} · ACT ${NUMW[G.act]} OF ${NUMW[nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
   text(EP().title, 0, 6, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
+  { const r = actFound(G.ep, G.act); if (SAVE.eps[G.ep].clear || (SAVE.eps[G.ep].reached || 0) > G.act) { const all = actDone(G.ep, G.act); paper(RR(-104, 50, 208, 16, 5), all ? '#ffd23a' : '#2a1d28', { sh: 1.5 }); text(all ? 'EVERYTHING FOUND IN THIS ACT' : `FOUND SO FAR  ·  J ${r.J[0]}/${r.J[1]}  ·  NOTES ${r.note[0]}/${r.note[1]}  ·  PATE ${Math.floor(100 * r.pate[0] / Math.max(1, r.pate[1]))}%`, 0, 61.5, { size: 8.5, f: FT, al: 'center', c: all ? INK : '#fff6e0' }); } }
   if (EP().acts[G.act].hyb) { cx.save(); cx.translate(118, -46); cx.rotate(0.12); paper(RR(-46, -9, 92, 18, 4), '#c83838', { sh: 2 }); text('● CAMERA TWO', 0, 4.5, { size: 10, f: FT, al: 'center', c: '#fff' }); cx.restore(); }
   cx.restore();
   const ct = EP().acts[G.act];
@@ -7967,7 +8029,7 @@ function drawEp() {
   drawReceipt();
 }
 function drawDead() {
-  drawWorld();
+  { const h = G.hint; G.hint = 0; drawWorld(); G.hint = h; } // no how-to-play strip behind the banner
   const d = G.dead, s = Math.min(1, d.t / 8);
   cx.fillStyle = 'rgba(20,12,24,.35)'; cx.fillRect(0, 0, VW, VH);
   cx.save(); cx.translate(VW / 2, 74); cx.scale(s, s); cx.rotate(-0.04);
@@ -7984,9 +8046,9 @@ function drawDead() {
     text(s2, 86, y + 24, { size: 12.5 });
   });
   if (d.t > 34) {
-    paper(RR(VW / 2 - 92, 236, 184, 24, 6), '#fffaf0', { sh: 2 });
-    drawJar(VW / 2 - 76, 249); text(`SWEAR JAR: ${G.jar}   #@!%`, VW / 2 - 64, 253, { size: 11, f: FT });
-    text(G.lives > 0 ? `ZEKE x${G.lives}` : 'NO LIVES LEFT', VW - 10, 254, { size: 11, f: FT, al: 'right', c: '#fff', out: 3 });
+    paper(RR(VW / 2 - 92, 222, 184, 24, 6), '#fffaf0', { sh: 2 });
+    drawJar(VW / 2 - 76, 235); text(`SWEAR JAR: ${G.jar}   #@!%`, VW / 2 - 64, 239, { size: 11, f: FT });
+    text(G.lives > 0 ? `ZEKE x${G.lives}` : 'NO LIVES LEFT', VW - 10, 240, { size: 11, f: FT, al: 'right', c: '#fff', out: 3 });
   }
 }
 function drawBonus() {
@@ -8006,7 +8068,7 @@ function drawBonus() {
     paper(RR(x, 168, 120, 64, 8), col, { sh: 2.5, line: sel ? 2 : 1 });
     cx.save(); cx.beginPath(); rrp(x + 6, 174, 46, 52, 6); cx.fillStyle = COL[k]; cx.fill(); cx.clip(); bust(k, x + 29, 222, 1.25); cx.restore();
     text(NAME[k].replace('MAYOR ', ''), x + 58, 196, { size: 12, f: FT });
-    text(TOUCH ? 'tap' : 'press ' + (i + 1), x + 58, 212, { size: 10, c: '#6a5a64' });
+    const gm = glyphMode(); if (gm === 'keys' || gm === 'touch') text(gm === 'touch' ? 'tap' : 'press ' + (i + 1), x + 58, 212, { size: 10, c: '#6a5a64' });
     if (b.res && SET.cbs && (k === b.res.who || i === b.sel)) text(k === b.res.who ? '✓' : '✗', x + 108, 186, { size: 16, f: FT, al: 'center', c: INK });
   });
   if (b.res) {
@@ -8020,9 +8082,9 @@ function drawTitle() {
   paper(() => { cx.beginPath(); cx.moveTo(-5, 222); for (let x = 0; x <= VW + 10; x += 16) cx.lineTo(x, 220 + hsh(x) * 3); cx.lineTo(VW + 5, VH + 5); cx.lineTo(-5, VH + 5); cx.closePath(); }, '#8e5c3a', { sh: 0 });
   paper(() => { cx.beginPath(); cx.moveTo(-5, 218); for (let x = 0; x <= VW + 10; x += 8) cx.lineTo(x, 218 + hsh(x * 0.3) * 2); for (let x = VW + 10; x >= -5; x -= 4) cx.lineTo(x, 224 + (x / 4 % 2) * 2.5); cx.closePath(); }, '#6cbf4a', { sh: 0, line: 0.9 });
   // the rest of the town, lined up behind them: it's everybody's season now
-  ['june', 'vern', 'gary', 'glenn', 'mort', 'kael', 'cache', 'trish', 'todd'].forEach((w, i) => {
-    const x = 182 + i * 16.5, hop = (T + i * 23) % 260 < 14 ? Math.sin(((T + i * 23) % 260) / 14 * Math.PI) * 5 : 0;
-    drawCast(w, x, 214 - (i % 2) * 3 - hop, i < 4 ? -1 : 1, { air: hop > 0 });
+  ['june', 'brick', 'vern', 'gary', 'glenn', 'mort', 'kael', 'cache', 'trish', 'todd'].forEach((w, i) => {
+    const x = 176 + i * 16, hop = (T + i * 23) % 260 < 14 ? Math.sin(((T + i * 23) % 260) / 14 * Math.PI) * 5 : 0;
+    drawCast(w, x, 214 - (i % 2) * 3 - hop, i < 5 ? -1 : 1, { air: hop > 0 });
   });
   drawZeke(118, 220, 1, { ph: T * 0.18 }); drawBeef(150, 220, 1, { ph: T * 0.18, judge: (T % 200) < 40 });
   for (let i = 0; i < 4; i++) { const hop = Math.abs(Math.sin(T * 0.07 + i * 1.3)) * 14; drawSpawn(330 + i * 28, 220 - hop, -1, { ph: T * 0.2 + i, id: i * 9 + BF, kind: i === 2 ? 'x' : 'w' }); }
@@ -8060,7 +8122,7 @@ function drawClear() {
   text(`EPISODE ${EP().n} COMPLETE`, VW / 2, 40, { size: 24, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
   const t = TOTALS[G.ep];
-  const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
+  const share = epShare().toFixed(1); // the same number the overnights read out
   const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Diane's stash", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
   rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
   cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
@@ -8122,6 +8184,7 @@ function drawMenu() {
   text(`FILE ${SLOT}`, 18, 14, { size: 9.5, f: FT, c: '#fff6e0', out: 2 });
   if (G.cap[0]) drawCaption();
 }
+const CRED_FACE = { ZEKE: 'zeke', BEEF: 'beef', JUNE: 'june', BRICK: 'brick', GARY: 'gary', 'LIL CACHE': 'cache', 'MAYOR GLENN': 'glenn', VERN: 'vern', TRISH: 'trish', MORT: 'mort', 'EDRIC SORREL': 'kael', DIANE: '', 'OFFICER TODD': 'todd', 'HAL & NIGEL': 'hal' };
 function drawCredits() {
   cx.fillStyle = '#1c1420'; cx.fillRect(0, 0, VW, VH);
   for (let i = 0; i < 30; i++) { cx.fillStyle = 'rgba(255,240,200,.5)'; cx.fillRect(hsh(i) * VW, (hsh(i + 5) * VH + T * 0.2 * (0.5 + hsh(i + 9))) % VH, 1.2, 1.2); }
@@ -8129,6 +8192,11 @@ function drawCredits() {
     const y = VH + 20 + i * 22 - G.credY; if (y < -20 || y > VH + 20) return;
     if (i === 0) { text(a, VW / 2, y, { size: 30, f: FT, al: 'center', c: '#ffd23a', out: 5 }); text(b, VW / 2, y + 16, { size: 13, al: 'center', c: '#fff6e0' }); return; }
     text(a, VW / 2 - 8, y, { size: 13, f: FT, al: 'right', c: '#ffd23a' }); text(b, VW / 2 + 8, y, { size: 13, c: '#fff6e0' });
+    const who = CRED_FACE[a]; if (who === undefined) return; // a little portrait by the cast's names; Diane's frame stays empty
+    cx.font = `13px ${FT}`; const fx = VW / 2 - 8 - cx.measureText(a).width - 14, fy = y - 5;
+    cx.save(); cx.beginPath(); cx.arc(fx, fy, 9, 0, 7); cx.fillStyle = who ? (COL[who] || '#8a7a84') : '#2a1d28'; cx.fill(); cx.lineWidth = 1.2; cx.strokeStyle = '#ffd23a'; cx.stroke();
+    if (who) { cx.clip(); bust(who, fx, fy + 8, 0.43); } else text('?', fx, fy + 4, { size: 10, f: FT, al: 'center', c: '#8a7a84' });
+    cx.restore();
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }

@@ -96,7 +96,18 @@ function upCouch() {
 }
 function drawCouchSofa(y) { // the couch, from behind, with its heads
   paper(RR(70, y, 340, 46, 18), '#7a48c8', { sh: 3 }); paper(RR(60, y - 8, 40, 60, 14), '#6a38b8', { sh: 2 }); paper(RR(380, y - 8, 40, 60, 14), '#6a38b8', { sh: 2 });
-  ['#3a2a28', '#e2b85a', '#8a5a32', '#2a1d28'].forEach((c, i) => { const x = 140 + i * 66, b = Math.abs(Math.sin(T * 0.15 + i)) * (G.couch && G.couch.picked >= 0 ? 4 : 1); paper(CI(x, y - 6 - b, 17), c, { sh: 1.5 }); });
+  // the back of four heads: ears, a neck, a different haircut each, and they all lean toward the card you're on
+  const C = G.couch, lean = C ? (C.picked >= 0 ? C.picked : C.sel) * 2 - 1 : 0;
+  [['#3a2a28', 'spike', '#e8b890'], ['#e2b85a', 'mop', '#f4d0a8'], ['#8a5a32', 'bun', '#c8865a'], ['#2a1d28', 'cap', '#8a5a3a']].forEach(([c, hair, skin], i) => {
+    const x = 140 + i * 66 + lean * 3, b = Math.abs(Math.sin(T * 0.15 + i)) * (C && C.picked >= 0 ? 4 : 1), hy = y - 6 - b;
+    paper(RR(x - 7, hy + 8, 14, 12, 3), skin, { sh: 0, line: 0.8 }); // neck
+    paper(CI(x - 16 + lean * 2, hy + 2, 4.5), skin, { sh: 0, line: 0.8 }); paper(CI(x + 16 + lean * 2, hy + 2, 4.5), skin, { sh: 0, line: 0.8 }); // ears
+    paper(CI(x, hy, 17), c, { sh: 1.5 });
+    if (hair === 'spike') paper(() => { cx.beginPath(); cx.moveTo(x - 12, hy - 10); cx.lineTo(x - 8, hy - 22); cx.lineTo(x - 2, hy - 14); cx.lineTo(x + 3, hy - 24); cx.lineTo(x + 7, hy - 13); cx.lineTo(x + 13, hy - 19); cx.lineTo(x + 13, hy - 8); cx.closePath(); }, c, { sh: 0 });
+    else if (hair === 'mop') { paper(EL(x, hy - 12, 15, 8), shade(c, -0.12), { sh: 0, line: 0.8 }); cx.strokeStyle = '#2a1d28'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x - 17, hy - 1); cx.lineTo(x - 22, hy - 2); cx.moveTo(x + 17, hy - 1); cx.lineTo(x + 22, hy - 2); cx.stroke(); } // the arms of his glasses
+    else if (hair === 'bun') paper(CI(x + 2, hy - 18, 7), shade(c, 0.1), { sh: 0, line: 0.8 });
+    else { paper(RR(x - 17, hy - 14, 34, 10, 5), '#c84a3a', { sh: 0, line: 0.8 }); paper(RR(x - 5, hy - 6, 10, 4, 2), '#e2b85a', { sh: 0, line: 0.6 }); } // a cap on backwards
+  });
 }
 function drawCouch() {
   const C = G.couch, q = C.q;
@@ -118,7 +129,7 @@ function drawCouch() {
   drawCouchSofa(228);
   if (C.picked < 0) {
     const left = Math.max(0, 15 - Math.floor(C.t / 60));
-    paper(RR(VW / 2 - 20, 196, 40, 22, 6), left <= 5 ? '#ff5050' : '#fffaf0', { sh: 2 }); text(String(left), VW / 2, 212, { size: 15, f: FT, al: 'center', c: left <= 5 ? '#fff' : INK });
+    paper(RR(VW / 2 - 15, 186, 30, 20, 6), left <= 5 ? '#ff5050' : '#fffaf0', { sh: 2 }); text(String(left), VW / 2, 201, { size: 14, f: FT, al: 'center', c: left <= 5 ? '#fff' : INK });
     if (!ctlOn()) ptext(glyphMode() === 'touch' ? 'tap a side to vote' : '{lr} choose  ·  {jump} vote', VW / 2, 264, { size: 10, al: 'center', c: '#fff6e0' });
   }
 }

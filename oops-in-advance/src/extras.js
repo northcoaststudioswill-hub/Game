@@ -118,7 +118,7 @@ function exFloor(x) { // the street under this column, if there's room to stand 
 }
 function exSpot(x) { const y = exFloor(x); return y > 0 && exFloor(x - 1) === y && exFloor(x + 1) === y ? y : -1; }
 function exMake(d, x, y, f, sd) {
-  const e = { d, x, y, f, f0: f, t: Math.floor(hsh(sd * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : d.act === 'ring' ? 40 : 34 };
+  const e = { d, x, y, f, f0: f, t: Math.floor(hsh(sd * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 64 : d.act === 'beep' ? 40 : d.act === 'ring' ? 40 : 34 };
   X.ex.push(e); return e;
 }
 function exBuild() {

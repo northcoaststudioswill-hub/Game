@@ -50,6 +50,14 @@ function epFound(i, S = SAVE) {
   for (const [k, t] of KEEP[i]) if (ids[k]) f[t]++;
   return f;
 }
+// what's been found in one act, from the save: { J: [found, total], note: [...], pate: [...], sav: [...] }
+function actFound(i, a, S = SAVE) {
+  const r = { pate: [0, 0], J: [0, 0], note: [0, 0], sav: [0, 0] }, ids = S.eps[i].ids || {};
+  for (const [k, t] of KEEP[i]) { const m = /^(\d+):/.exec(k); if ((m ? +m[1] : 0) !== a) continue; r[t][1]++; if (ids[k]) r[t][0]++; }
+  return r;
+}
+const actDone = (i, a, S = SAVE) => { const r = actFound(i, a, S); return ['J', 'note', 'sav'].every(k => r[k][0] >= r[k][1]) && r.pate[0] >= r.pate[1]; };
+const foundBefore = id => !!(SAVE.eps[G.ep] && (SAVE.eps[G.ep].ids || {})[gkey(G.act, id)]);
 function epPct(i, S = SAVE) {
   const s = S.eps[i], f = epFound(i, S), t = TOTALS[i];
   return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
@@ -136,12 +144,13 @@ function resetPlayer() {
 }
 
 // ---------- the season flow ----------
-function startEpisode(i, act) {
+function startEpisode(i, act, quick) { // quick: from the act list, straight to the act's card
   G.ep = i; G.crumbs = []; G.keepItems = false;
   Object.assign(G, { mods: {}, perk: null, volt: null, lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0, momWins: 0 });
   const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
   loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
+  if (quick) { G.st = 'actcard'; G.stT = 0; return; }
   runCards(showOpen(i).concat(EP().cold), () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
 }
 function loadAct(a, seg) {
@@ -608,7 +617,7 @@ function upMenu() {
     for (let i = 0; i < N; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
     if (TAP.y > 246 || (TAP.x < 70 && TAP.y < 22)) { sfx.blip(); openMain(); return; }
   }
-  if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
+  if (go >= 0) { if (unlocked(go)) { const sv = SAVE.eps[go]; if (sv.clear || (sv.reached || 0) > 0) { sfx.select(); openActs(go); } else { sfx.win(); startEpisode(go); } } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
   if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
 }
 function startCredits() { G.st = 'credits'; G.stT = 0; G.credY = 0; playSong('credits'); }

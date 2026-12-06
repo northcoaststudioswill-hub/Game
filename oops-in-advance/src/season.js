@@ -280,3 +280,38 @@ Object.assign(SCREENS, {
       { label: 'Back', go: () => { REBIND = null; uiPop(); } },
     ] },
 });
+
+// ---------- pick an act: any episode you've been into. Each act says what's still out there. ----------
+function openActs(ep) { G.st = 'ui'; G.stT = 0; UI.stack = []; uiPush('acts', { ep, sel: 0 }); playSong('title'); }
+SCREENS.acts = {
+  title: f => `EP ${f.ep + 1}: ${EPISODES[f.ep].title}`, x: 26, y: 62, w: 250, rowH: 17, draw: drawActsSide, back: f => { sfx.blip(); toMenu(f.ep); },
+  items: f => {
+    const sv = SAVE.eps[f.ep], n = nActs(f.ep), r = resumeAt(), here = r && r.ep === f.ep;
+    const rows = [];
+    if (here && (sv.reached || 0) > 0) rows.push({ label: 'Continue', val: () => `Act ${Math.min(sv.reached, n - 1) + 1}`, go: () => { sfx.win(); startEpisode(f.ep); } });
+    for (let a = 0; a < n; a++) {
+      const open = sv.clear || a <= (sv.reached || 0), A = EPISODES[f.ep].acts[a];
+      rows.push({ label: `${a + 1}. ${open ? A.title : '???'}`, dis: () => !open,
+        val: () => { if (!open) return ''; const q = actFound(f.ep, a); return actDone(f.ep, a) ? '✓ all found' : `J ${q.J[0]}/${q.J[1]}  notes ${q.note[0]}/${q.note[1]}`; },
+        go: () => { sfx.win(); startEpisode(f.ep, a, true); } });
+    }
+    rows.push({ label: 'Back', go: () => { sfx.blip(); toMenu(f.ep); } });
+    return rows;
+  },
+};
+function drawActsSide(f) { // the act under the cursor: everything it holds, and what's still missing
+  const it = uiTop() && uiTop().items, sel = f.sel || 0, sv = SAVE.eps[f.ep];
+  const off = (resumeAt() && resumeAt().ep === f.ep && (sv.reached || 0) > 0) ? 1 : 0, a = sel - off;
+  const x = 292, y = 62, w = 168;
+  paper(RR(x, y, w, 150, 8), '#fffaf0', { sh: 2 });
+  if (a < 0 || a >= nActs(f.ep)) { text(`Episode ${f.ep + 1}`, x + w / 2, y + 22, { size: 12, f: FT, al: 'center', c: COL.june }); const t = epFound(f.ep), T2 = TOTALS[f.ep];
+    [['J tokens', t.J, T2.J], ['Patch notes', t.note, T2.note], ['Pate', t.pate, T2.pate], ["Diane's stash", t.sav, T2.sav]].forEach(([l, g, n], i) => { text(l, x + 12, y + 50 + i * 20, { size: 10.5 }); text(`${g} / ${n}`, x + w - 12, y + 50 + i * 20, { size: 10.5, f: FT, al: 'right', c: g >= n ? '#3a8a3a' : INK }); });
+    text(`${epPct(f.ep)}% of this episode`, x + w / 2, y + 138, { size: 9.5, al: 'center', c: '#6a5a64' }); return; }
+  const A = EPISODES[f.ep].acts[a], open = sv.clear || a <= (sv.reached || 0), q = actFound(f.ep, a);
+  text(`ACT ${a + 1}`, x + w / 2, y + 18, { size: 10, f: FT, al: 'center', c: COL.june });
+  text(open ? A.title : '???', x + w / 2, y + 34, { size: 11, f: FT, al: 'center', c: INK });
+  if (!open) { text('Get this far first.', x + w / 2, y + 80, { size: 10, al: 'center', c: '#6a5a64' }); return; }
+  const rows = [['J tokens', q.J], ['Patch notes', q.note], ['Pate', q.pate]]; if (q.sav[1]) rows.push(["Diane's stash", q.sav]);
+  rows.forEach(([l, [g, n]], i) => { if (!n) return; text(l, x + 12, y + 60 + i * 19, { size: 10.5 }); text(g >= n ? '✓' : `${g} / ${n}`, x + w - 12, y + 60 + i * 19, { size: 10.5, f: FT, al: 'right', c: g >= n ? '#3a8a3a' : INK }); });
+  text(actDone(f.ep, a) ? 'Nothing left here.' : 'See-through ones are found already.', x + w / 2, y + 140, { size: 8.5, al: 'center', c: '#6a5a64' });
+}

@@ -715,6 +715,7 @@ function runArchDraw(k, Z, P, lk, W, s) {
 }
 function runItem(e, q) {
   cx.save(); cx.translate(q.x, q.y - 6 * q.s); const k = q.k * 1.15; cx.scale(k, k);
+  if (e.t !== 'pate' && foundBefore(e.id)) cx.globalAlpha = 0.4;
   if (e.t === 'pate') drawPate(0, Math.sin(T * 0.1 + e.z) * 1.5); else if (e.t === 'J') drawJTok(0, 0, T); else drawNote(0, 0, T);
   cx.restore();
 }

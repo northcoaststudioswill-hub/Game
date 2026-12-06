@@ -36,8 +36,8 @@ function drawWorld() {
         if (e.inv && (T >> 2) % 2) cx.globalAlpha = 0.5;
         drawReed(0, e.t === 'kite' ? 6 : 0, e.dir || 1, { kind: e.t, ph: e.ph * (e.t === 'picc' ? 1.4 : 1), squash: e.t === 'spring' && e.ground ? 2 : 0 }); cx.globalAlpha = 1; cx.restore(); break;
       case 'pate': drawPate(e.x, e.y - 8 + bob); break;
-      case 'J': drawJTok(e.x, e.y - 9 + bob, T + e.ph * 20); break;
-      case 'note': drawNote(e.x, e.y - 9 + bob, T); break;
+      case 'J': if (foundBefore(e.id)) cx.globalAlpha = 0.4; drawJTok(e.x, e.y - 9 + bob, T + e.ph * 20); cx.globalAlpha = 1; break; // found on an earlier visit: see-through
+      case 'note': if (foundBefore(e.id)) cx.globalAlpha = 0.4; drawNote(e.x, e.y - 9 + bob, T); cx.globalAlpha = 1; break;
       case 'zuc': drawZuc(e.x, e.y - 7 + bob); break;
       case 'cool': drawCooler(e.x, e.y - 5 + bob); break;
       case 'btn': drawButton(e.x, e.y - 6 + bob); break;
@@ -177,6 +177,7 @@ function drawEp() {
   text(`EPISODE ${EP().n} · ACT ${NUMW[G.act]} OF ${NUMW[nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
   text(EP().title, 0, 6, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
+  { const r = actFound(G.ep, G.act); if (SAVE.eps[G.ep].clear || (SAVE.eps[G.ep].reached || 0) > G.act) { const all = actDone(G.ep, G.act); paper(RR(-104, 50, 208, 16, 5), all ? '#ffd23a' : '#2a1d28', { sh: 1.5 }); text(all ? 'EVERYTHING FOUND IN THIS ACT' : `FOUND SO FAR  ·  J ${r.J[0]}/${r.J[1]}  ·  NOTES ${r.note[0]}/${r.note[1]}  ·  PATE ${Math.floor(100 * r.pate[0] / Math.max(1, r.pate[1]))}%`, 0, 61.5, { size: 8.5, f: FT, al: 'center', c: all ? INK : '#fff6e0' }); } }
   if (EP().acts[G.act].hyb) { cx.save(); cx.translate(118, -46); cx.rotate(0.12); paper(RR(-46, -9, 92, 18, 4), '#c83838', { sh: 2 }); text('● CAMERA TWO', 0, 4.5, { size: 10, f: FT, al: 'center', c: '#fff' }); cx.restore(); }
   cx.restore();
   const ct = EP().acts[G.act];
@@ -188,7 +189,7 @@ function drawEp() {
   drawReceipt();
 }
 function drawDead() {
-  drawWorld();
+  { const h = G.hint; G.hint = 0; drawWorld(); G.hint = h; } // no how-to-play strip behind the banner
   const d = G.dead, s = Math.min(1, d.t / 8);
   cx.fillStyle = 'rgba(20,12,24,.35)'; cx.fillRect(0, 0, VW, VH);
   cx.save(); cx.translate(VW / 2, 74); cx.scale(s, s); cx.rotate(-0.04);
@@ -205,9 +206,9 @@ function drawDead() {
     text(s2, 86, y + 24, { size: 12.5 });
   });
   if (d.t > 34) {
-    paper(RR(VW / 2 - 92, 236, 184, 24, 6), '#fffaf0', { sh: 2 });
-    drawJar(VW / 2 - 76, 249); text(`SWEAR JAR: ${G.jar}   #@!%`, VW / 2 - 64, 253, { size: 11, f: FT });
-    text(G.lives > 0 ? `ZEKE x${G.lives}` : 'NO LIVES LEFT', VW - 10, 254, { size: 11, f: FT, al: 'right', c: '#fff', out: 3 });
+    paper(RR(VW / 2 - 92, 222, 184, 24, 6), '#fffaf0', { sh: 2 });
+    drawJar(VW / 2 - 76, 235); text(`SWEAR JAR: ${G.jar}   #@!%`, VW / 2 - 64, 239, { size: 11, f: FT });
+    text(G.lives > 0 ? `ZEKE x${G.lives}` : 'NO LIVES LEFT', VW - 10, 240, { size: 11, f: FT, al: 'right', c: '#fff', out: 3 });
   }
 }
 function drawBonus() {
@@ -227,7 +228,7 @@ function drawBonus() {
     paper(RR(x, 168, 120, 64, 8), col, { sh: 2.5, line: sel ? 2 : 1 });
     cx.save(); cx.beginPath(); rrp(x + 6, 174, 46, 52, 6); cx.fillStyle = COL[k]; cx.fill(); cx.clip(); bust(k, x + 29, 222, 1.25); cx.restore();
     text(NAME[k].replace('MAYOR ', ''), x + 58, 196, { size: 12, f: FT });
-    text(TOUCH ? 'tap' : 'press ' + (i + 1), x + 58, 212, { size: 10, c: '#6a5a64' });
+    const gm = glyphMode(); if (gm === 'keys' || gm === 'touch') text(gm === 'touch' ? 'tap' : 'press ' + (i + 1), x + 58, 212, { size: 10, c: '#6a5a64' });
     if (b.res && SET.cbs && (k === b.res.who || i === b.sel)) text(k === b.res.who ? '✓' : '✗', x + 108, 186, { size: 16, f: FT, al: 'center', c: INK });
   });
   if (b.res) {
@@ -241,9 +242,9 @@ function drawTitle() {
   paper(() => { cx.beginPath(); cx.moveTo(-5, 222); for (let x = 0; x <= VW + 10; x += 16) cx.lineTo(x, 220 + hsh(x) * 3); cx.lineTo(VW + 5, VH + 5); cx.lineTo(-5, VH + 5); cx.closePath(); }, '#8e5c3a', { sh: 0 });
   paper(() => { cx.beginPath(); cx.moveTo(-5, 218); for (let x = 0; x <= VW + 10; x += 8) cx.lineTo(x, 218 + hsh(x * 0.3) * 2); for (let x = VW + 10; x >= -5; x -= 4) cx.lineTo(x, 224 + (x / 4 % 2) * 2.5); cx.closePath(); }, '#6cbf4a', { sh: 0, line: 0.9 });
   // the rest of the town, lined up behind them: it's everybody's season now
-  ['june', 'vern', 'gary', 'glenn', 'mort', 'kael', 'cache', 'trish', 'todd'].forEach((w, i) => {
-    const x = 182 + i * 16.5, hop = (T + i * 23) % 260 < 14 ? Math.sin(((T + i * 23) % 260) / 14 * Math.PI) * 5 : 0;
-    drawCast(w, x, 214 - (i % 2) * 3 - hop, i < 4 ? -1 : 1, { air: hop > 0 });
+  ['june', 'brick', 'vern', 'gary', 'glenn', 'mort', 'kael', 'cache', 'trish', 'todd'].forEach((w, i) => {
+    const x = 176 + i * 16, hop = (T + i * 23) % 260 < 14 ? Math.sin(((T + i * 23) % 260) / 14 * Math.PI) * 5 : 0;
+    drawCast(w, x, 214 - (i % 2) * 3 - hop, i < 5 ? -1 : 1, { air: hop > 0 });
   });
   drawZeke(118, 220, 1, { ph: T * 0.18 }); drawBeef(150, 220, 1, { ph: T * 0.18, judge: (T % 200) < 40 });
   for (let i = 0; i < 4; i++) { const hop = Math.abs(Math.sin(T * 0.07 + i * 1.3)) * 14; drawSpawn(330 + i * 28, 220 - hop, -1, { ph: T * 0.2 + i, id: i * 9 + BF, kind: i === 2 ? 'x' : 'w' }); }
@@ -281,7 +282,7 @@ function drawClear() {
   text(`EPISODE ${EP().n} COMPLETE`, VW / 2, 40, { size: 24, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
   const t = TOTALS[G.ep];
-  const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
+  const share = epShare().toFixed(1); // the same number the overnights read out
   const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Diane's stash", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
   rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
   cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
@@ -343,6 +344,7 @@ function drawMenu() {
   text(`FILE ${SLOT}`, 18, 14, { size: 9.5, f: FT, c: '#fff6e0', out: 2 });
   if (G.cap[0]) drawCaption();
 }
+const CRED_FACE = { ZEKE: 'zeke', BEEF: 'beef', JUNE: 'june', BRICK: 'brick', GARY: 'gary', 'LIL CACHE': 'cache', 'MAYOR GLENN': 'glenn', VERN: 'vern', TRISH: 'trish', MORT: 'mort', 'EDRIC SORREL': 'kael', DIANE: '', 'OFFICER TODD': 'todd', 'HAL & NIGEL': 'hal' };
 function drawCredits() {
   cx.fillStyle = '#1c1420'; cx.fillRect(0, 0, VW, VH);
   for (let i = 0; i < 30; i++) { cx.fillStyle = 'rgba(255,240,200,.5)'; cx.fillRect(hsh(i) * VW, (hsh(i + 5) * VH + T * 0.2 * (0.5 + hsh(i + 9))) % VH, 1.2, 1.2); }
@@ -350,6 +352,11 @@ function drawCredits() {
     const y = VH + 20 + i * 22 - G.credY; if (y < -20 || y > VH + 20) return;
     if (i === 0) { text(a, VW / 2, y, { size: 30, f: FT, al: 'center', c: '#ffd23a', out: 5 }); text(b, VW / 2, y + 16, { size: 13, al: 'center', c: '#fff6e0' }); return; }
     text(a, VW / 2 - 8, y, { size: 13, f: FT, al: 'right', c: '#ffd23a' }); text(b, VW / 2 + 8, y, { size: 13, c: '#fff6e0' });
+    const who = CRED_FACE[a]; if (who === undefined) return; // a little portrait by the cast's names; Diane's frame stays empty
+    cx.font = `13px ${FT}`; const fx = VW / 2 - 8 - cx.measureText(a).width - 14, fy = y - 5;
+    cx.save(); cx.beginPath(); cx.arc(fx, fy, 9, 0, 7); cx.fillStyle = who ? (COL[who] || '#8a7a84') : '#2a1d28'; cx.fill(); cx.lineWidth = 1.2; cx.strokeStyle = '#ffd23a'; cx.stroke();
+    if (who) { cx.clip(); bust(who, fx, fy + 8, 0.43); } else text('?', fx, fy + 4, { size: 10, f: FT, al: 'center', c: '#8a7a84' });
+    cx.restore();
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }

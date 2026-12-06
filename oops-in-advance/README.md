@@ -409,7 +409,15 @@ Deaths get a time card, Hal and Nigel's booth commentary, and a coin in the swea
 
 There are **three save files**. Each one shows its completion %, where it picks up (episode and act), which episodes have aired, play time and when it was last played. Pick a used file to Play, Copy it to another file, or Erase it (both ask first). A save from an older build of the game moves into File 1 by itself.
 
-Progress saves in the browser, including the furthest act you've reached: Continue (or an unfinished episode on the episode strip) picks up at that act. An episode you've beaten starts again from Act 1. The episode menu shows a completion % for each episode:
+Progress saves in the browser, including the furthest act you've reached: Continue picks up at that act.
+
+**Going for 100%:**
+- **Pick an act.** Choose an episode you've already been into on the episode strip and you get its act list. Every act you've reached shows the Js and patch notes you've found there (or ✓ all found). Play from any of them, or Continue where you left off. The panel beside the list counts everything in the act under the cursor: Js, notes, pate and Diane's stash.
+- **The act card says what's left.** Before an act you've played, the card shows what you've found there so far.
+- **Found ones are see-through.** Js and patch notes you picked up on an earlier visit show faintly, in the side-on acts and in the runs, so the solid ones are the new ones.
+- **Pause tells you what's still out there.** It lists the Js, notes and Diane's stash still missing from the act you're in, counting this visit.
+
+The episode menu shows a completion % for each episode:
 
 | Part | Worth |
 |---|---|

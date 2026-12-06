@@ -232,7 +232,7 @@ function drawUI() {
   for (let i = i0; i < UI.stack.length; i++) drawScreen(UI.stack[i]);
   const f = uiTop(); if (!f) return;
   if (f.id === 'files' || f.id === 'padtest') return;
-  footer(SCREENS[f.id].pop ? '{ud} choose  ·  {ok} select  ·  {back} back' : '{ud} choose  ·  {lr} change  ·  {ok} select  ·  {back} back');
+  footer(SCREENS[f.id].pop || !(SCREENS[f.id].items ? SCREENS[f.id].items(f) : []).some(it => it.ch) ? '{ud} choose  ·  {ok} select  ·  {back} back' : '{ud} choose  ·  {lr} change  ·  {ok} select  ·  {back} back');
 }
 
 // ---------- PICK A FILE ----------
@@ -317,8 +317,13 @@ function drawPauseSide() {
   wrap(`Act ${G.act + 1}: ${EP().acts[G.act].title}`, 196, 11.5).slice(0, 2).forEach((l, i) => text(l, 129, 101 + i * 13, { size: 11.5, al: 'center', c: '#6a5a64' }));
   text(`Pate ${G.pateGot}  ·  J ${G.J}/3  ·  Patch notes ${G.notes}/3`, 129, 134, { size: 12, al: 'center' });
   text(`Lives ${G.lives}  ·  Swear jar ${G.jar}`, 129, 150, { size: 12, al: 'center' });
-  text('A word from our sponsor: the Gas-N-Go.', 129, 178, { size: 10.5, al: 'center', c: '#8a7a84' });
-  text('Air is free. Pump four is broken.', 129, 191, { size: 10.5, al: 'center', c: '#8a7a84' });
+  { // what's still out there in this act, counting the old save and this visit
+    const ids = SAVE.eps[G.ep].ids || {}, left = { J: 0, note: 0, sav: 0 };
+    for (const [k, t] of KEEP[G.ep]) { const m = /^(\d+):/.exec(k); if ((m ? +m[1] : 0) === G.act && t in left && !ids[k] && !G.got[k]) left[t]++; }
+    const bits = [left.J && `${left.J} J`, left.note && `${left.note} note${left.note > 1 ? 's' : ''}`, left.sav && "Diane's stash"].filter(Boolean);
+    text(bits.length ? 'Still out there: ' + bits.join(' · ') : 'Every J and note in this act: found', 129, 168, { size: 9.5, f: FT, al: 'center', c: bits.length ? '#c84a3a' : '#3a8a3a' });
+  }
+  text('Our sponsor: the Gas-N-Go. Air is free.', 129, 189, { size: 10, al: 'center', c: '#8a7a84' });
   text(`FILE ${SLOT}  ·  played ${playTime(SAVE)}`, 129, 209, { size: 10, al: 'center', c: '#8a7a84' });
 }
 
