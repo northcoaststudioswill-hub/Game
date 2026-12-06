@@ -35,7 +35,7 @@ function showOpen(i) {
     { who: 'nigel', text: NIGEL_OPEN[i] },
   ];
   if (PREVIOUSLY[i]) c.push({ who: 'narr', text: 'PREVIOUSLY: ' + PREVIOUSLY[i] });
-  c.push({ who: 'hal', text: `Tonight's episode: '${E.title.replace(/'/g, '')}'. ${E.goal}` }, { who: TONIGHT[i][0], text: TONIGHT[i][1] });
+  c.push({ who: 'hal', text: `Tonight's episode: “${E.title}”. ${E.goal}` }, { who: TONIGHT[i][0], text: TONIGHT[i][1] });
   return c;
 }
 // the close: Channel Six, then Vern

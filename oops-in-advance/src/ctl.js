@@ -129,8 +129,11 @@ function padExtra(g) {
 
 // ---------- the controller deck (a phone held upright): what's on, under the logo ----------
 let DECK_TXT = '';
+let MENU_DIM = false;
 function deckInfo() {
-  if (!TOUCH || T % 6) return; const el = document.getElementById('deckSub'); if (!el) return;
+  if (!TOUCH || T % 6) return;
+  const dim = G.st === 'ui' || G.st === 'pause' || G.st === 'menu'; // menus: tap the rows; the buttons still work but let the panel show through
+  if (dim !== MENU_DIM) { MENU_DIM = dim; document.body.classList.toggle('menus', dim); } const el = document.getElementById('deckSub'); if (!el) return;
   const E = EPISODES[G.ep], A = E && E.acts && E.acts[G.act];
   const t = { play: A && `Ep ${E.n} · ${A.title}`, run: A && `Ep ${E.n} · ${A.title}`, cards: 'Now showing', pause: 'Paused', ui: 'Main menu', menu: 'Pick an episode', title: 'A Mistake Bay platformer', credits: 'Roll the credits, Gerald', dead: "Rolling back the tape", couch: 'The couch is voting', wheel: "Mort's Wheel of Fortune", bonus: "Who's That J?" }[G.st] || (E ? `Episode ${E.n}: ${E.title}` : '');
   if (t !== DECK_TXT) { DECK_TXT = t; el.textContent = t; }

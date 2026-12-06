@@ -78,7 +78,7 @@ function drawWorld() {
   }
   for (const w of G.words) { const s = Math.min(1, w.t / 6) * (1 + Math.max(0, 6 - w.t) * 0.05); cx.save(); cx.translate(w.x, w.y); cx.scale(s, s); cx.rotate(-0.08); cx.globalAlpha = Math.min(1, (55 - w.t) / 12); text(w.s, 0, 0, { size: 13, f: FT, al: 'center', c: w.c, out: 3 }); cx.restore(); }
   cx.globalAlpha = 1;
-  drawExBubbles();
+  if (G.st === 'play') drawExBubbles(); // the town's chatter only while you play, not behind votes, deaths or menus
   cx.restore();
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
@@ -123,15 +123,16 @@ function drawCaption() {
   if (PORTRAIT && TOUCH) return; // held upright, the captions are in the deck, big
   const c = G.cap[0]; if (!c) return;
   const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA - (CTL.h ? 11 : 0);
-  const lines = wrap(c.text, 330, 12.5);
+  const nar = TOUCH && INPUT === 'touch'; // sideways on a phone the pad and the buttons sit on the picture: keep between them
+  const X0 = nar ? 62 : 36, BW = nar ? 344 : 408, lines = wrap(c.text, nar ? 278 : 330, 12.5);
   const h = Math.max(30, 14 + lines.length * 13);
   cx.save(); cx.translate(0, (1 - inA) * 20);
-  paper(RR(36, y - h + 32, 408, h, 7), c.who === 'patch' ? '#fffdf2' : '#fffaf0', { sh: 2 });
-  if (c.who === 'patch') { cx.save(); cx.translate(58, y - h + 32 + h / 2); cx.scale(1.3, 1.3); drawNote(0, 0, 0); cx.restore(); }
-  else { cx.save(); cx.beginPath(); cx.arc(58, y - h + 32 + h / 2, 13, 0, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 58, y - h + 32 + h / 2 + 11, 0.62); cx.restore();
-    cx.beginPath(); cx.arc(58, y - h + 32 + h / 2, 13, 0, 7); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke(); }
-  text(NAME[c.who] || '', 78, y - h + 32 + 11, { size: 8.5, f: FT, c: c.who === 'patch' ? '#c83838' : '#6a5a64' });
-  lines.forEach((l, i) => text(l, 78, y - h + 32 + 23 + i * 13, { size: 12.5 }));
+  paper(RR(X0, y - h + 32, BW, h, 7), c.who === 'patch' ? '#fffdf2' : '#fffaf0', { sh: 2 });
+  if (c.who === 'patch') { cx.save(); cx.translate(X0 + 22, y - h + 32 + h / 2); cx.scale(1.3, 1.3); drawNote(0, 0, 0); cx.restore(); }
+  else { cx.save(); cx.beginPath(); cx.arc(X0 + 22, y - h + 32 + h / 2, 13, 0, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, X0 + 22, y - h + 32 + h / 2 + 11, 0.62); cx.restore();
+    cx.beginPath(); cx.arc(X0 + 22, y - h + 32 + h / 2, 13, 0, 7); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke(); }
+  text(NAME[c.who] || '', X0 + 42, y - h + 32 + 11, { size: 8.5, f: FT, c: c.who === 'patch' ? '#c83838' : '#6a5a64' });
+  lines.forEach((l, i) => text(l, X0 + 42, y - h + 32 + 23 + i * 13, { size: 12.5 }));
   cx.restore();
 }
 function drawBossBar() {
@@ -206,9 +207,9 @@ function drawDead() {
     text(s2, 86, y + 24, { size: 12.5 });
   });
   if (d.t > 34) {
-    paper(RR(VW / 2 - 92, 222, 184, 24, 6), '#fffaf0', { sh: 2 });
-    drawJar(VW / 2 - 76, 235); text(`SWEAR JAR: ${G.jar}   #@!%`, VW / 2 - 64, 239, { size: 11, f: FT });
-    text(G.lives > 0 ? `ZEKE x${G.lives}` : 'NO LIVES LEFT', VW - 10, 240, { size: 11, f: FT, al: 'right', c: '#fff', out: 3 });
+    paper(RR(VW / 2 - 118, 222, 236, 24, 6), '#fffaf0', { sh: 2 }); // the jar and the lives left share one card, clear of the touch buttons
+    drawJar(VW / 2 - 102, 235); text(`SWEAR JAR: ${G.jar}  #@!%`, VW / 2 - 90, 239, { size: 11, f: FT });
+    text(G.lives > 0 ? `ZEKE x${G.lives}` : 'NO LIVES LEFT', VW / 2 + 108, 239, { size: 11, f: FT, al: 'right', c: G.lives > 1 ? COL.zeke : '#c83838', out: G.lives > 1 ? 2.5 : 0 });
   }
 }
 function drawBonus() {

@@ -30,6 +30,8 @@ body.port #wrap{align-items:flex-start;padding-top:calc(env(safe-area-inset-top)
 canvas{display:block;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.5);image-rendering:auto}
 #pad{display:none;position:fixed;left:0;right:0;bottom:0;height:150px;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none}
 body.touch #pad{display:block}
+#dpad,#bj,#bt,#bb{transition:opacity .2s}
+body.touch.menus:not(.port) #dpad,body.touch.menus:not(.port) #bj,body.touch.menus:not(.port) #bt,body.touch.menus:not(.port) #bb{opacity:.28}
 /* the d-pad: one round pad, four ways (and the diagonals). Slide your thumb around it; the arm under your thumb lights up */
 #dpad{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,250,236,.14);border:2px solid rgba(255,250,236,.32);pointer-events:auto;touch-action:none}
 #dpad i{position:absolute;left:50%;top:50%;width:0;height:0;border:11px solid transparent;opacity:.75}

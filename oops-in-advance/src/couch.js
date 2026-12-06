@@ -117,7 +117,8 @@ function drawCouch() {
   wrap(q[1], 400, 12).forEach((l, i) => text(l, VW / 2, 58 + i * 14, { size: 12, al: 'center', c: '#fff6e0', out: 2.5 }));
   for (let k = 0; k < 2; k++) {
     const o = q[2 + k], m = MODS[o[1]], x = k ? VW / 2 + 12 : VW / 2 - 202, sel = C.sel === k, lost = C.picked >= 0 && C.picked !== k;
-    cx.save(); cx.globalAlpha = lost ? 0.35 : 1; cx.translate(x + 95, 140); if (sel) cx.scale(1.04, 1.04); cx.rotate(k ? 0.02 : -0.02);
+    cx.save(); cx.globalAlpha = lost ? 0.35 : 1; const nar = TOUCH && INPUT === 'touch' && !PORTRAIT; // sideways on a phone: smaller, between the pad and the buttons
+    if (nar) { cx.translate(VW / 2 + (k ? 84 : -84), 138); cx.scale(0.84, 0.84); } else cx.translate(x + 95, 140); if (sel) cx.scale(1.04, 1.04); cx.rotate(k ? 0.02 : -0.02);
     paper(RR(-95, -50, 190, 100, 9), sel ? '#fffaf0' : '#f0e6d4', { sh: sel ? 4 : 2, line: sel ? 2.4 : 1 });
     text(k ? 'B' : 'A', -80, -30, { size: 18, f: FT, c: '#c83838' });
     wrap(o[0], 150, 15, FT).forEach((l, i) => text(l, 8, -30 + i * 16, { size: 15, f: FT, al: 'center', c: INK }));

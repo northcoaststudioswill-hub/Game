@@ -1,5 +1,7 @@
 # OOPS IN ADVANCE
 
+**Sending it to someone?** See [HOW-TO-PLAY.md](HOW-TO-PLAY.md) for how to open and play it.
+
 A Mistake Bay platformer. Zeke and Beef start it, but the whole town gets a turn: June, Vern, Gary, Mayor Glenn, Mort, Kael and Lil Cache each star in a cutaway act, and everyone else is in the back of the shot. No Pocket Lantern, only the show's own world, plus the Reedkin from *Hold That Note!*, who've come up out of the town's pipes.
 
 Patch 0.47 and Lil Cache's one button met in the middle, and now Mistake Bay is full of little hat-wearing spawns. Zeke is going to fix it himself. Beef is going to do most of it.
