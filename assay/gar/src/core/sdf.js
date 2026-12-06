@@ -143,6 +143,36 @@ export class Sculpt {
   }
 }
 
+// Sample a field on a grid. Narrow band: every S-th point first; a block whose eight corners all lie
+// well clear of the surface (further than `clear`, at least the block's own diagonal with a margin),
+// on one side, cannot hold any of it, since the fields here are close to true distances. Its points
+// are only given the right sign (and `clear` as their size). Blocks near the surface are sampled in full.
+export function sampleGrid(sdf, F, x0, y0, z0, nx, ny, nz, h, clearMin = 0, full = false) {
+  const at = (i, j, k) => i + nx * (j + ny * k);
+  if (globalThis.SDF_FULL || full) {
+    for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let ii = 0; ii < nx; ii++, i++) F[i] = sdf(x0 + ii * h, y0 + j * h, z0 + k * h);
+    return F;
+  }
+  const S = 4, cx = Math.ceil((nx - 1) / S) + 1, cy = Math.ceil((ny - 1) / S) + 1, cz = Math.ceil((nz - 1) / S) + 1;
+  const ci = (a, n) => Math.min(a * S, n - 1);
+  const C = new Float32Array(cx * cy * cz), ca = (i, j, k) => i + cx * (j + cy * k);
+  for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++)
+    C[ca(i, j, k)] = sdf(x0 + ci(i, nx) * h, y0 + ci(j, ny) * h, z0 + ci(k, nz) * h);
+  const exact = new Uint8Array(nx * ny * nz), clear = Math.max(clearMin, 1.6 * S * h * Math.sqrt(3));
+  for (let K = 0; K < cz - 1; K++) for (let J = 0; J < cy - 1; J++) for (let I = 0; I < cx - 1; I++) {
+    let lo = Infinity, pos = 0, neg = 0;
+    for (let c = 0; c < 8; c++) { const v = C[ca(I + (c & 1), J + ((c >> 1) & 1), K + ((c >> 2) & 1))]; lo = Math.min(lo, Math.abs(v)); if (v < 0) neg++; else pos++; }
+    const i0 = I * S, i1 = Math.min(i0 + S, nx - 1), j0 = J * S, j1 = Math.min(j0 + S, ny - 1), k0 = K * S, k1 = Math.min(k0 + S, nz - 1);
+    if (lo > clear && (pos === 0 || neg === 0)) {
+      const fill = neg ? -clear : clear;
+      for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = at(i, j, k); if (!exact[q]) F[q] = fill; }
+    } else {
+      for (let k = k0; k <= k1; k++) { const z = z0 + k * h; for (let j = j0; j <= j1; j++) { const y = y0 + j * h; for (let i = i0; i <= i1; i++) { const q = at(i, j, k); if (!exact[q]) { F[q] = sdf(x0 + i * h, y, z); exact[q] = 1; } } } }
+    }
+  }
+  return F;
+}
+
 // ---- surface nets mesher
 // sdf: (x,y,z) => distance. box: [minx,miny,minz,maxx,maxy,maxz]. h: cell size.
 // Returns { pos: Float32Array, nrm: Float32Array, idx: Uint32Array }.
@@ -150,14 +180,8 @@ export function mesh(sdf, box, h, opts = {}) {
   const [x0, y0, z0, x1, y1, z1] = box;
   const nx = Math.ceil((x1 - x0) / h) + 1, ny = Math.ceil((y1 - y0) / h) + 1, nz = Math.ceil((z1 - z0) / h) + 1;
   const N = nx * ny * nz, F = new Float32Array(N);
-  for (let k = 0, i = 0; k < nz; k++) {
-    const z = z0 + k * h;
-    for (let j = 0; j < ny; j++) {
-      const y = y0 + j * h;
-      for (let ii = 0; ii < nx; ii++, i++) F[i] = sdf(x0 + ii * h, y, z);
-    }
-  }
   const at = (i, j, k) => i + nx * (j + ny * k);
+  sampleGrid(sdf, F, x0, y0, z0, nx, ny, nz, h, 0, opts.full);
   const vid = new Int32Array(N).fill(-1);
   const P = [];
   // corner offsets and edges of a cube
@@ -194,11 +218,13 @@ export function mesh(sdf, box, h, opts = {}) {
     const ox = pos[v], oy = pos[v + 1], oz = pos[v + 2];
     let x = ox, y = oy, z = oz, gx = 0, gy = 0, gz = 0, g0x = 0, g0y = 0, g0z = 0;
     for (let it = 0; it <= passes; it++) {
-      gx = sdf(x + e, y, z) - sdf(x - e, y, z); gy = sdf(x, y + e, z) - sdf(x, y - e, z); gz = sdf(x, y, z + e) - sdf(x, y, z - e);
+      // tetrahedral gradient: four calls instead of six
+      const a = sdf(x + e, y - e, z - e), b = sdf(x - e, y - e, z + e), c = sdf(x - e, y + e, z - e), dd = sdf(x + e, y + e, z + e);
+      gx = a - b - c + dd; gy = -a - b + c + dd; gz = -a + b - c + dd; const dm = (a + b + c + dd) * 0.25;
       const gl = sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= gl; gy /= gl; gz /= gl;
       if (it === 0) { g0x = gx; g0y = gy; g0z = gz; }
       if (it === passes) break;
-      const d = sdf(x, y, z);
+      const d = dm;   // the field at the centre, from the same four samples
       const step = max(-h * 0.5, min(h * 0.5, d));
       x -= gx * step; y -= gy * step; z -= gz * step;
     }

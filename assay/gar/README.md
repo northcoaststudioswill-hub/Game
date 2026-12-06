@@ -41,6 +41,8 @@ node build.mjs          # minified
 node build.mjs --dev    # readable
 ```
 
+**Start-up.** Every body is a signed distance field turned into a mesh at load, which used to hold the page for a minute or more before the desk appeared. Three things make it quick now. The field is sampled coarsely first, and only the blocks near the surface are sampled finely (the mesh is the same, vertex for vertex). The desk is built and shown first; Kael and Vant are built in the background in small steps between frames, and Dorian and the crowd after them. Anything that needs them waits for them, so the game stays responsive while they finish. `?prof=1` logs the time of each stage to the console.
+
 ## Fighting
 
 Two forms meet at the Ford, and each is its own set of clips in `src/anim/moves.js`.

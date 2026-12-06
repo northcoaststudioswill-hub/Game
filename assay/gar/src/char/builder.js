@@ -1,7 +1,7 @@
 // Builds a complete GAR character from a definition: sculpted, skinned body, face, hands,
 // hair, fitted armour, equipment. Everything is generated once and cached per definition.
 import * as THREE from 'three';
-import { mesh as surfaceNets, bakeAO, smax, smin, ellipsoid, cone } from '../core/sdf.js';
+import { mesh as surfaceNets, sampleGrid, bakeAO, smax, smin, ellipsoid, cone } from '../core/sdf.js';
 import { layout, buildSkeleton, PARENT } from './skeleton.js';
 import { bodySculpt, headSculpt, handSculpt, shell, trim, M, lerp3, add3, FACE } from './anatomy.js';
 import { faceTextures, eyeShape, faceUV } from './face.js';
@@ -15,8 +15,8 @@ const D2R = Math.PI / 180;
 export function field(fn, box, h) {
   const [x0, y0, z0, x1, y1, z1] = box;
   const nx = Math.ceil((x1 - x0) / h) + 1, ny = Math.ceil((y1 - y0) / h) + 1, nz = Math.ceil((z1 - z0) / h) + 1;
-  const F = new Float32Array(nx * ny * nz);
-  for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let ii = 0; ii < nx; ii++, i++) F[i] = fn(x0 + ii * h, y0 + j * h, z0 + k * h);
+  // exact within 9 cm of the skin, where plate, trim and occlusion read it; beyond that only the side matters
+  const F = sampleGrid(fn, new Float32Array(nx * ny * nz), x0, y0, z0, nx, ny, nz, h, 0.09);
   const at = (i, j, k) => F[i + nx * (j + ny * k)];
   const d = (x, y, z) => {
     const fx = (x - x0) / h, fy = (y - y0) / h, fz = (z - z0) / h;
@@ -112,7 +112,17 @@ const boxAround = (pts, pad) => {
 };
 
 // ------------------------------------------------------------------------------------------
-export function buildCharacter(def, opts = {}) {
+// buildCharacter runs to the end at once. buildCharacterAsync gives the page a frame whenever it has
+// worked for `slice` ms, between pieces, so a figure can be built while something else is on screen.
+export function buildCharacter(def, opts = {}) { const it = buildSteps(def, opts); let r; while (!(r = it.next()).done); return r.value; }
+export async function buildCharacterAsync(def, opts = {}, slice = 40) {
+  const it = buildSteps(def, opts); let t = performance.now();
+  for (;;) {
+    const r = it.next(); if (r.done) return r.value;
+    if (performance.now() - t > (typeof slice === 'function' ? slice() : slice)) { await new Promise(res => setTimeout(res, 0)); t = performance.now(); }
+  }
+}
+function* buildSteps(def, opts = {}) {
   const t0 = performance.now();
   const q = opts.quality ?? 1;               // 1 = full, 0.6 = crowd
   const J = layout(def), H = def.height, u = H / 1.86;
@@ -156,11 +166,14 @@ export function buildCharacter(def, opts = {}) {
   const bb = boxAround(Object.values(J), 0.14 * u);
   bb[1] = -0.02; bb[4] = J.head[1] + 0.05 * u;
   const bodyF = field((x, y, z) => body.d(x, y, z), bb, 0.008 * u);
+  yield;
   // armour first: the body under it is hidden
   const gear = buildGear(def, J, body, bodyF, { u, mat, q });
   const covered = (x, y, z) => { for (const c of gear.covers) if (c(x, y, z) < -0.006 * u) return true; return false; };
   const bodyH = 0.0115 * u / q;
+  yield;
   const bg = geomFrom((x, y, z) => body.d(x, y, z), bb, bodyH, { aoField: (x, y, z) => Math.min(body.d(x, y, z), gear.solid(x, y, z)) });
+  yield;
   const regions = ['cloth', 'skin', 'boot'];
   groupByRegion(bg, body, regions, 0.012 * u);
   {
@@ -196,6 +209,7 @@ export function buildCharacter(def, opts = {}) {
   bg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bw.si, 4));
   bg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(bw.sw, 4));
   addSkinned(bg, [mat.under, mat.skin, mat.boot], 'body');
+  yield;
 
   // ---- head
   const hp = headParts(def, J, mat, wear, q);
@@ -204,6 +218,7 @@ export function buildCharacter(def, opts = {}) {
   hg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(hw.si, 4));
   hg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(hw.sw, 4));
   addSkinned(hg, mat.face, 'head').onBeforeRender = hp.gaze;
+  yield;
   const headBone = sk.bones.head;
   for (const o of hp.extras) headBone.add(o);
   const eyes = hp.eyes;
@@ -219,6 +234,7 @@ export function buildCharacter(def, opts = {}) {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(w.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w.sw, 4));
     addSkinned(g, def.gloved === false ? mat.skin : mat.glove, 'hand' + side);
+    yield;
   }
 
   // ---- armour meshes
@@ -242,6 +258,7 @@ export function buildCharacter(def, opts = {}) {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(w.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w.sw, 4));
     addSkinned(g, material, piece.name);
+    yield;
   }
   // equipment that rides on bones
   for (const att of gear.attached) {

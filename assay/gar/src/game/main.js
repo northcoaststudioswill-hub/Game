@@ -3,7 +3,7 @@
 // day nineteen: single combat for the crossing). Win or lose, it is written into the ledger.
 import * as THREE from 'three';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
-import { buildCharacter } from '../char/builder.js';
+import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
@@ -95,61 +95,76 @@ function say(t, d = 3.2) { if (vBusy > G.t) vq.push([t, d]); else { ui.voice(t, 
 function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(); ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 
 const yieldFrame = () => new Promise(r => setTimeout(r, 16));
+// how long a figure is built for between frames: short while the desk is being looked at, long while a card waits on it
+const SLICE = () => (G.waiting ? 250 : 40);
 const CADET_DEF = (i) => ({ ...TEAL_CADET, hair: { ...TEAL_CADET.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } });
+// where boot time goes, for ?prof=1 and window.GAME.bootT
+const bootT = [], bt0 = performance.now(); let btl = bt0;
+const mark = (n) => { const t = performance.now(); bootT.push([n, Math.round(t - btl)]); btl = t; };
 async function boot() {
+  G.bootT = bootT;
   ui.progress(0.05, 'the valley');
   await yieldFrame();
   const world = buildFord(renderer, scene, { world: P.world, shadow: P.shadow, shadowSize: 12 });
-  G.world = world;
+  G.world = world; mark('world');
   const fx = new FX(scene, { max: qName === 'high' ? 900 : 500 }); fx.ground = (x, z) => Math.max(world.height(x, z), -0.32);
   G.fx = fx;
-  ui.progress(0.3, 'Kael'); await yieldFrame();
-  const kc = buildCharacter(KAEL, { quality: P.char });
-  ui.progress(0.5, 'Captain Vant'); await yieldFrame();
-  const vc = buildCharacter(VANT, { quality: P.char });
-  G.kael = new Fighter(kc, { scene, world, fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true });
-  G.vant = new Fighter(vc, { scene, world, fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 460, poise: 60, speed: 3.6, team: 'teal', boss: true });
+  ui.progress(0.5, 'the desk'); await yieldFrame();
+  G.hub = buildHub(renderer, { quality: P.char, shadow: Math.min(1024, P.shadow), shadows: !P.noShadow }); G.hub.resize(); mark('hub');
+  // a cinematographer's key: in a cut, a soft warm light from over the camera's shoulder, so faces read
+  G.key = new THREE.DirectionalLight('#ffe6c4', 0); scene.add(G.key, G.key.target);
+  G.cam = new FightCamera(camera, { yaw: -0.22, pitch: 0.72, dist: 9.4 });
+  ui.progress(1, 'ready'); await yieldFrame();
+  // warm the shaders before the first frame is seen
+  mark('misc'); renderer.compile(G.hub.scene, G.hub.camera); mark('compile');
+  ui.loaded(); if (Q.get('prof')) console.log('boot', JSON.stringify(bootT), Math.round(performance.now() - bt0));
+  Object.assign(G, { victory, secondWind, lost, resetFight, practice, startRun, enterHub, enterRoom, carry, openBook, endRun, startEleven, impact });
+  window.GAME.ready = true;
+  requestAnimationFrame(loop);
+  const m = Q.get('mode');
+  G.waiting = !!(m || Q.get('skip'));   // a dev start mode waits on the cast: build it flat out
+  G.castReady = buildCast();
+  G.poolReady = G.castReady.then(() => buildPool());
+  if (m === 'melee') { await G.castReady; await practice('melee'); }
+  else if (m === 'duel' || Q.get('skip')) { await G.castReady; await practice('duel'); }
+  else if (m === 'run') { await G.castReady; await startRun(); }
+  else enterHub();
+}
+// The cast: Kael, Vant and the watchers in the tree line. Built after the desk is showing, a figure at a
+// time, since nothing at the desk needs them; leaving the desk waits for them (see toValley).
+async function buildCast() {
+  await yieldFrame();
+  const kc = await buildCharacterAsync(KAEL, { quality: P.char }, SLICE); mark('kael');
+  await yieldFrame();
+  const vc = await buildCharacterAsync(VANT, { quality: P.char }, SLICE); mark('vant');
+  G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true });
+  G.vant = new Fighter(vc, { scene, world: G.world, fx: G.fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 460, poise: 60, speed: 3.6, team: 'teal', boss: true });
   G.line = new HookLine(scene);
-  G.kael.trail = fx.trail(kc.sockets.blade, [1, 0.92, 0.75]);
-  G.vant.trail = fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
+  G.kael.trail = G.fx.trail(kc.sockets.blade, [1, 0.92, 0.75]);
+  G.vant.trail = G.fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
   for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); chalked(f); }
   G.ai = new DuellistAI(G.vant, G.kael);
   G.ai.onTaunt = (i) => ui.taunt(TEXT.taunt[i % 3]);
   G.kael.onQueued = (n) => doAction(n);
   // the watchers in the tree line
   G.watchers = [];
-  ui.progress(0.66, 'the watchers'); await yieldFrame();
+  await yieldFrame();
   const watch = [[LUCAN, [-1.8, -12.6], 0.0, 0.7]];
   if (P.watchers) watch.push([TEAL_CADET, [5.5, -11.2], -0.3, 0.55], [VIOLET_CADET, [-6.2, 8.4], 2.6, 0.55]);
   for (const [def, [x, z], f, q] of watch) {
-    const c = buildCharacter(def, { quality: q * P.char });
-    c.root.position.set(x, world.height(x, z), z); c.root.rotation.y = Math.atan2(0 - x, 0 - z) + f * 0;
+    const c = await buildCharacterAsync(def, { quality: q * P.char }, SLICE);
+    c.root.position.set(x, G.world.height(x, z), z); c.root.rotation.y = Math.atan2(0 - x, 0 - z) + f * 0;
     scene.add(c.root);
     const an = new Animator(c, { scene });
-    an.rig.ground = (xx, zz) => world.height(xx, zz);
-    if (an.cape) an.cape.ground = (xx, zz) => world.height(xx, zz);
+    an.rig.ground = (xx, zz) => G.world.height(xx, zz);
+    if (an.cape) an.cape.ground = (xx, zz) => G.world.height(xx, zz);
     an.guard = { ...an.guard, R: { p: [-0.2, -0.42, 0.06], aim: [0.1, -0.95, 0.2], up: [0, 0.2, 0.95], blade: true, pole: [-0.6, -0.2, -0.6] }, spine: [0, 0, 0], hipRot: [0, 6, 0] };
     G.watchers.push({ c, an, def });
     await yieldFrame();
   }
-  G.lucan = G.watchers[0];
-  ui.progress(0.84, 'the desk'); await yieldFrame();
-  G.hub = buildHub(renderer, { quality: P.char, shadow: Math.min(1024, P.shadow), shadows: !P.noShadow }); G.hub.resize();
-  // a cinematographer's key: in a cut, a soft warm light from over the camera's shoulder, so faces read
-  G.key = new THREE.DirectionalLight('#ffe6c4', 0); scene.add(G.key, G.key.target);
-  G.cam = new FightCamera(camera, { yaw: -0.22, pitch: 0.72, dist: 9.4 });
-  ui.progress(1, 'ready'); await yieldFrame();
-  // warm the shaders before the first frame is seen
-  renderer.compile(scene, camera); renderer.compile(G.hub.scene, G.hub.camera);
-  ui.loaded();
-  Object.assign(G, { victory, secondWind, lost, resetFight, practice, startRun, enterHub, enterRoom, carry, openBook, endRun, startEleven, impact });
-  window.GAME.ready = true;
-  requestAnimationFrame(loop);
-  const m = Q.get('mode');
-  if (m === 'melee') { G.poolReady = buildPool(); await practice('melee'); }
-  else if (m === 'duel' || Q.get('skip')) { await practice('duel'); G.poolReady = buildPool(); }
-  else if (m === 'run') { G.poolReady = buildPool(); await startRun(); }
-  else { enterHub(); G.poolReady = buildPool(); }
+  G.lucan = G.watchers[0]; mark('watchers');
+  renderer.compile(scene, camera); mark('compile cast');
+  if (Q.get('prof')) console.log('cast', JSON.stringify(bootT), Math.round(performance.now() - bt0));
 }
 // the bodies an impact frame draws: flat chalk on soot
 function chalked(f) { f.c.root.traverse(o => o.layers.enable(1)); f.anim.cape?.mesh.layers.enable(1); }
@@ -161,7 +176,7 @@ const VIOLET_LINE = (i) => ({ ...VIOLET_CADET, name: 'Violet cadet', hair: { ...
 async function buildPool() {
   const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
   if (!G.dorian) {
-    const dc = buildCharacter(DORIAN, { quality: P.char * 0.85 });
+    const dc = await buildCharacterAsync(DORIAN, { quality: P.char * 0.85 }, SLICE);
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
     G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => ui.taunt(PAIRING.taunt[i % 3]);
@@ -171,7 +186,7 @@ async function buildPool() {
     for (let i = 0; i < n; i++) {
       await pause();
       let c;
-      if (i < 2) { c = lighten(buildCharacter(defOf(i), { quality: P.crowd * P.char })); base.push(c); }
+      if (i < 2) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char }, SLICE)); base.push(c); }
       else {
         c = cloneCharacter(base[i % base.length]);
         // not the same man twice: his own hair, a shade of skin, a little height
@@ -338,7 +353,7 @@ function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
   G.foes = []; G.ais = []; G.allies = [];
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
-  G.kael._att = null;
+  if (G.kael) G.kael._att = null;
 }
 function resetFight(full) {
   const K = G.kael, V = G.vant;
@@ -378,16 +393,17 @@ async function toValley(title, sub) {
   await wait(0.7);
   G.view = 'valley'; G.bookOpen = false;
   if (title) ui.card(title, sub, 0);
-  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0); await G.poolReady; if (title) ui.card(title, sub, 0); }
+  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0); G.waiting = true; await G.poolReady; G.waiting = false; if (title) ui.card(title, sub, 0); }
 }
 
 // ------------------------------------------------------------------------------ not for the record: the duel alone, and the melee
 // Teal cadets, one after another, on the Ford's ground: the first style test's fight, a place to feel the pace.
 const SPAWN = [[-1.6, 0, -6.4], [1.9, 0, -7.0], [0.2, 0, -8.2]];
 async function practice(kind) {
-  const K = G.kael, V = G.vant, first = G.mode === 'load';
+  const first = G.mode === 'load';
   if (first) { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (kind === 'melee' && G.poolReady) { ui.card('TEAL CADETS', 'Calling the line', 0); await G.poolReady; } }
   else await toValley(kind === 'melee' ? 'TEAL CADETS' : 'THE FORD', 'Not for the record');
+  const K = G.kael, V = G.vant;
   G.world.setInterior(false); if (G.dorian) G.dorian.c.root.visible = false;
   G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; setHour(kind === 'melee' ? 'noon' : 'ford'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
   clearFoes(); K.maxHp = 100;
@@ -422,9 +438,9 @@ function meleeTick() {
 
 // ------------------------------------------------------------------------------ a memory: the run
 async function startRun() {
-  const K = G.kael;
   if (G.mode === 'load') { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (G.poolReady) await G.poolReady; }
   else await toValley('THE ASSAY', 'Four years after the furnace');
+  const K = G.kael;
   const seed = Q.get('seed') ? +Q.get('seed') : undefined;
   G.run = newRun(G.ledger, seed, Q.get('room') ? { type: Q.get('room'), at: +(Q.get('at') || 0) } : null); G.mods = newMods(); G.enc = 'room'; G.melee = false;
   G.run.started = G.t; G.started = G.t; G.kaelHits = 0; G.count = 0; G.ease = 0; G.felled = 0; G.said.clear();
@@ -1096,6 +1112,7 @@ function loop(now) {
     renderer.render(G.hub.scene, G.hub.camera);
     return;
   }
+  if (!G.kael) return;   // the cast is still being built (dev start modes): nothing of the valley to draw yet
   if (pressed.has('pause') && (G.mode === 'fight')) togglePause();
   if (G.paused) { draw(dt); return; }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
