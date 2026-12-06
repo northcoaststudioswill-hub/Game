@@ -12,6 +12,7 @@ import { buildSpots } from './spots.js';
 import { buildAreas } from './areas.js';
 import { buildPlaza } from './plaza.js';
 import { buildReservoir } from './reservoir.js';
+import { buildDIY } from './diy.js';
 import { dressWall, signBody, trimMat } from './detail.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -674,8 +675,10 @@ export function buildWorld(scene, cw, opts = {}) {
   const RB = new Builder(scene, cw); RB.railMat = M.pipe;
   buildReservoir({ B: RB, M, scene, cw, hdr, sign, ground });
   const resMeshes = RB.finish(!opts.low);
+  // Grout's DIY: three pours east of the flyover, hidden until poured (js/diy.js)
+  const diyMeshes = buildDIY({ scene, cw, M });
   const areaMeshes = buildAreas({ B, M, scene, cw, hdr, sign, ground, shadows: !opts.low });
 
-  const meshes = B.finish(!opts.low).concat(areaMeshes, resMeshes);
+  const meshes = B.finish(!opts.low).concat(areaMeshes, resMeshes, diyMeshes);
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
 }

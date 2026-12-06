@@ -1,0 +1,59 @@
+// Grout's DIY (js/diy.js), with the pad. Before anything is poured, the three pieces east of the flyover are
+// chalk on the ground: no mesh, no collider, no rail, and a ball rolls straight over the spot. Grout stands
+// by his mixer; the grab button talks to him and he asks for three bags of cement. The bags sit on real
+// surfaces (the diner roof, the flyover stub, the Deep End floor) and the objective points at each. Bring
+// them back and pour 1 plays: the quarter appears, solid and grindable, and Kip rides up it. Pour 2 waits
+// for a 2,500 combo banked at the DIY (not elsewhere, not smaller). Pour 3 comes with the Overpass Gap.
+// Each pour pays bolts. Saves keep every pour; City Goals and Records count them.
+return (async()=>{
+const g=game,P=g.player,D=g.diy,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const press=async(b,n=6)=>{ T.set(b,true); fr(n); T.set(b,false); fr(); await tick(); };
+const through=async()=>{ for(let k=0;k<40 && (g.dlg||g.cine.on);k++){ fr(30); await press('A'); } fr(3); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+D.load({}); fr(2);
+const W=g.world, gy=(x,z,y=6)=>W.ground(x,z,y,{normal:P.pos.clone()}).y;
+const allOff=D.pieces.every(p=>!p.root.visible && p.chalk.visible && p.cols.every(c=>!c.enabled) && p.rails.every(r=>!r.enabled));
+ok(D.pieces.length===3 && allOff && gy(73.6,82,3)<0.1, `three pours waiting as chalk: nothing solid yet (ground at the quarter ${gy(73.6,82,3).toFixed(2)})`);
+// talk to Grout
+const [gx,gz]=[60.2,91]; T.place(gx+1.6,0.05,gz,-Math.PI/2,'foot'); fr(20);
+const pr=document.querySelector('#prompt')?.textContent||'';
+await press('Y');
+ok(g.dlg && g.dlg.lines[0][0]==='Grout', `the grab button talks to Grout (prompt "${pr.trim()}")`);
+await through();
+const obj=g.missions.objective()?.text||'';
+ok(D.s.stage===1 && D.bags.every(b=>b.visible) && /cement/.test(obj), `he asks for three bags, and the objective points at them ("${obj}")`);
+const rest=D.bags.map(b=>+(gy(b.position.x,b.position.z,b.position.y+0.5)-b.position.y).toFixed(2));
+ok(rest.every(d=>Math.abs(d)<0.15), `each bag sits on a real surface (${rest.join(', ')})`);
+for(const b of D.bags){ T.place(b.position.x+0.6,b.position.y+0.1,b.position.z,0,'foot'); fr(20); }
+ok(D.s.bags.length===3 && D.bags.every(b=>!b.visible), `all three bags picked up (${D.s.bags.length}/3)`);
+// back to Grout: pour 1
+let b0=g.boltCount; T.place(gx+1.6,0.05,gz,-Math.PI/2,'foot'); fr(20);
+const pr2=document.querySelector('#prompt')?.textContent||'';
+await press('Y'); const sc=g.cine.on; await through(); fr(10);
+const p1=D.pieces[0];
+ok(sc && D.s.pours===1 && p1.root.visible && !p1.chalk.visible && p1.cols.every(c=>c.enabled) && p1.rails.some(r=>r.name==='Pole Jam'&&r.enabled) && g.boltCount-b0>=40, `"${pr2.trim()}" plays pour 1: the quarter and pole jam are solid and grindable (+${g.boltCount-b0} bolts)`);
+ok(gy(73.6,82,3)>0.4, `the quarter is ground you can ride (${gy(73.6,82,3).toFixed(2)} m up its face)`);
+T.place(64,0.05,82,Math.PI/2,'board',[10,0,0]); let top=0; for(let i=0;i<90;i++){ T.frame(); top=Math.max(top,P.pos.y); }
+ok(top>1.4, `Kip rides up the new quarter (top ${top.toFixed(2)} m)`);
+// pour 2: a big combo at the DIY
+const bank=(s,x,z)=>{ T.place(x,0.05,z,0,'foot'); fr(3); g.combo.onBank(s,['Kickflip'],1); };
+bank(1800,64,84); ok(D.s.pours===1, 'a combo under 2,500 at the DIY doesn\'t count');
+bank(4000,0,4); ok(D.s.pours===1, 'a big combo on the plaza doesn\'t count');
+bank(3200,64,84); await through(); fr(5);
+ok(D.s.pours===2 && D.pieces[1].root.visible && D.pieces[1].cols.every(c=>c.enabled) && gy(66,81,3)>0.7, `a 3,200 combo at the DIY pours the pyramid (top ${gy(66,81,3).toFixed(2)})`);
+// pour 3: the Overpass Gap
+D.onGap('boxcar'); ok(D.s.pours===2, 'another gap doesn\'t count');
+D.onGap('overpass'); await through(); fr(5);
+ok(D.s.pours===3 && D.s.stage===4 && D.pieces[2].rails.some(r=>r.name==='DIY Spine'&&r.enabled), 'the Overpass Gap pours the spine, and the DIY is finished');
+ok(/g\.diy\?\.onGap/.test(g.gaps.award.toString()), 'landing a gap tells Grout');
+// saves, lists
+const sv=JSON.parse(JSON.stringify(D.serialize())); D.load({}); const off=D.pieces.every(p=>!p.root.visible&&p.cols.every(c=>!c.enabled));
+D.load(sv); ok(off && D.pieces.every(p=>p.root.visible&&p.cols.every(c=>c.enabled)), 'a fresh game has no pours; loading brings all three back, solid');
+D.render(); g.renderStyle();
+ok(document.querySelector('#diyCount')?.textContent==='3/3' && /DIY pours/.test(document.querySelector('#records')?.textContent||''), 'City Goals and Records count the pours');
+D.load({});
+return out.join('\n');
+})()

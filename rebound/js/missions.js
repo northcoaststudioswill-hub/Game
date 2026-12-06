@@ -19,6 +19,7 @@ export class Missions {
     { const op = this.g.opening?.objective(); if (op) return op; }
     { const fd = this.g.firstday?.objective(); if (fd) return fd; }
     { const dv = this.g.deliveries?.objective(); if (dv) return dv; }
+    { const dy = this.g.diy?.objective(); if (dy) return dy; }
     if (s.moe === 'unseen') return { text: 'Find Moe at the Doorbell Emporium (west plaza)', at: V3(-28, 2, -15) };
     if (s.moe === 'active') {
       const left = e.enemies.filter((x) => x.alive).length;

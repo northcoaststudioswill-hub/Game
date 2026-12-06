@@ -165,6 +165,7 @@ export const PEOPLE = [
       [(g) => g.missions.s.moe === 'done' || g.missions.s.tower !== 'locked', 'You scattered the Clank gang. They used to guard this whole yard. Now it\'s just me and the crusher. The crusher is a good listener.'],
       [(g) => g.missions.s.galleria === 'done', 'Your ball ate a half-pipe. A whole half-pipe. I\'ve swallowed a bolt once, but never a building.'],
       [(g) => g.missions.s.giltCard, 'Gilt Holdings trucks, here, at night. Picking through MY yard. They don\'t want bolts. They\'re looking for something round. ...Something shiny.'],
+      [(g) => g.diy && g.diy.s.stage === 0, 'There\'s a raccoon who pours concrete behind the flyover at night. Grout. Says he\'s out of cement. Says it like it\'s my fault.'],
       [(g) => !g.spots?.s.found.overpass, 'Behind the diner there\'s a road that goes up and just... stops. In the air. The flyover. Some kids pour concrete underneath it at night. Free concrete. My favourite price.'],
     ] },
   { id: 'shelly', name: 'Shelly', model: shellyModel, at: [-86, -12], face: Math.PI / 2, area: 'Galleria', tapes: ['t3'], gaps: ['mezz', 'escal'],

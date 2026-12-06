@@ -89,8 +89,10 @@ these are from the search excerpts.)
   into the canal gate to open a new line; ring the Golden Doorbell to lift a shutter.
 - **Tags** (built: `js/tags.js`). Ten chalk outlines; a trick in front of one sprays Kip's tag there for good,
   so the city fills up with his marks as you play.
-- **More people at the hidden spots.** A DIY crew under the overpass who ask for help pouring a new ramp,
-  so the spot grows.
+- **More people at the hidden spots** (built for Under the Bridge: `js/diy.js`). Grout's crew asks for
+  help three times, and the spot grows with each pour. Other hidden spots could get their people too.
+- **Arriving somewhere** (built: `js/places.js`). The games named each level as you entered it; Scrap City
+  now names its 22 places the first time Kip rides into each one.
 
 ## Sources
 

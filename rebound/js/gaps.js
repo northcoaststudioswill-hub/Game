@@ -102,6 +102,7 @@ export class Gaps {
     g.combo.add(q.name, q.pts, 0.5);
     g.hud.gap?.(q.name);
     g.sessions?.onGap(q.id, q.name);
+    g.diy?.onGap(q.id);
     g.runs?.onGap(q.id);
     if (!this.found[q.id]) {
       this.found[q.id] = true;

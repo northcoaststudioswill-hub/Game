@@ -1,0 +1,33 @@
+// Places (js/places.js): Scrap City's named points of interest. Every place's zone resolves to that place
+// (no bigger zone listed earlier swallows it). Riding into a new place shows its title card with its line;
+// coming back soon after shows nothing, and later just the name, small. Nothing pops up during a dialogue
+// or the Opening Line. Finding them all pays a bonus. Saves, City Goals, Records.
+return (()=>{
+const g=game,P=g.player,L=g.places,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+L.load({});
+const mid=(q)=>{ const z=q.zone; return {x:(z.x0+z.x1)/2,z:(z.z0+z.z1)/2,y:z.y0>-50?z.y0+2:(z.y1<50?z.y1-2:1)}; };
+const wrong=L.list.filter(q=>L.at(mid(q))!==q).map(q=>`${q.id}→${L.at(mid(q))?.id}`);
+ok(L.total>=20 && !wrong.length, `${L.total} places, each one found at its own middle${wrong.length?` (wrong: ${wrong.join(', ')})`:''}`);
+const card=()=>document.getElementById('placeCard'), txt=()=>card().querySelector('b').textContent;
+T.place(-6,0.05,10,0,'foot'); fr(10);
+ok(L.s.found.plaza && card().classList.contains('on') && /plaza/i.test(txt()) && !card().classList.contains('small') && card().querySelector('span').textContent.length>5, `riding into the plaza shows its card ("${txt()}" · ${card().querySelector('span').textContent})`);
+fr(240); ok(!card().classList.contains('on'), 'the card goes away by itself');
+T.place(30,0.05,-4,0,'foot'); fr(10); ok(L.s.found.skatepark && /skatepark/i.test(txt()), `next door: "${txt()}"`);
+T.place(-6,0.05,10,0,'foot'); fr(10); ok(!(card().classList.contains('on') && /plaza/i.test(txt())), 'straight back to the plaza: no card again');
+fr(60*46); T.place(30,0.05,-4,0,'foot'); fr(10); T.place(-6,0.05,10,0,'foot'); fr(10);
+ok(card().classList.contains('on') && card().classList.contains('small') && card().querySelector('span').textContent==='', 'back after a while: just the name, small');
+// quiet during a dialogue and the Opening Line
+g.dialog([['Nana Rivet','Hello, dear.']]); T.place(-80,0.05,0,0,'foot'); fr(10); const inDlg=!!L.s.found.galleria; g.endDialog(); fr(5);
+g.opening.line=true; T.place(4,0.05,70,0,'foot'); fr(10); const inLine=!!L.s.found.junkyard; g.opening.line=false;
+ok(!inDlg && !inLine, 'nothing pops up during a dialogue or the Opening Line');
+// all of them
+const b0=g.boltCount; for(const q of L.list){ const m=mid(q); T.place(m.x,m.y,m.z,0,'foot'); fr(3); }
+ok(L.found===L.total && g.boltCount-b0>=100, `every place found pays the bonus (${L.found}/${L.total}, +${g.boltCount-b0} bolts)`);
+const sv=JSON.parse(JSON.stringify(L.serialize())); L.load({}); L.load(sv); L.render(); g.renderStyle();
+ok(L.found===L.total && document.querySelector('#placeCount')?.textContent===`${L.total}/${L.total}` && /Places found/.test(document.querySelector('#records')?.textContent||''), 'saved, listed in City Goals and counted in Records');
+L.load({});
+return out.join('\n');
+})()
