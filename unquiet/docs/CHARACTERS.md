@@ -1,0 +1,151 @@
+# Unquiet: character bible
+
+How Ode and the Cantors look, move and fight, and where each piece lives in the code. Anything marked **(not built)** is a design target.
+
+## The house rules
+
+- **Read in one second, from the iso camera, at fight distance.** Every boss has one shape you could cut out of black paper and still name.
+- **Silhouette first, then palette, then detail.** The body sets the outline, regalia adds the one thing you remember, and colour separates it from the floor.
+- **Regalia tells you something.** What a Cantor carries shakes, swings or changes when they wind up or when the fight turns. If it moves, it means something.
+- **Teal is ours, violet is theirs.** Teal (`#3fd6c8`) is Ode, the Static and Vesper. Violet (`#a24cff`) is the hum and the Cantors' attacks. Amber (`#ffa060`) is the danger floor for Vell and Mereth. Nothing on a Cantor uses teal.
+- **No band, no singing.** Bells, lanterns, keys and hums only.
+
+## How a character is made
+
+- **Bodies, faces and clothes** are signed-distance sculpts, meshed once and skinned to one shared skeleton (`severed/si-build.js`). The cast definitions are in `severed/cast.js`: height, build, face, wardrobe and a personality block that drives the walk.
+- **Regalia** are simple solids hung on bones (`severed/regalia.js`). Each set has a per-frame `tick` that swings and flickers it, and some have a `regPhase(n)` that the fight code calls when the phase changes.
+- **The Echo**: every character trails two delayed copies of itself, tinted per character. Cantors' echoes are opaque and dark; ours are additive and bright.
+
+---
+
+## Ode, the lampbearer
+
+**Who.** Woke at the Static's fire with a torch the hush can't put out. Not a soldier: a courier who kept going. The player's whole read of the game comes from how Ode moves.
+
+**Silhouette.** Average height (1.74 m), a slight forward slouch, one shoulder lower. Torch up and out to the right. The bedroll across the upper back makes the outline unmistakable from behind, which is how you see Ode most of the time.
+
+**Palette.**
+
+| Part | Rust jacket (default) |
+|---|---|
+| Coat | rust `#5c2b14` |
+| Cowl and scarf | deep teal `#143333` |
+| Trousers | charcoal `#1a1a1c` |
+| Strap, belt, satchel, knee wraps | worn leather `#331f12` |
+| Buckle, flask, satchel stud | brass `#b38533` |
+| Torch flame and wraps | teal `#3fd6c8` |
+
+The other coats (Signal, Night run, Lamplighter red, Broken grey, Dawn, Unglazed) swap the coat, cowl, legs and shirt; the leather kit stays the same so Ode still reads as Ode.
+
+**Kit, top to bottom.**
+
+- Teal cowl with a short scarf tail that flies when Ode dashes.
+- A spare wick tucked into the strap at the left shoulder, flickering teal.
+- A satchel strap from the left shoulder to the right hip, painted into the coat.
+- A rolled bedroll strapped across the back.
+- A belt with a brass buckle; a brass lamp-oil flask on the left hip that bounces as Ode runs.
+- A leather satchel at the right hip, flap darker, brass stud.
+- Signal-wire wraps on the forearms (glow with Ode's echo colour) and leather wraps at the knees.
+- Weapons in the right hand (or both): the Torch, the Wick Pike, the Wire Hooks, the Bellbreaker, Kesh's antlers.
+
+**Movement.** Quick, restless, a little uneven (`pers` in `cast.js`: cadence 1.95, restless 1, asymmetry .16). Checks the wraps when idle. The dash leaves two afterimages; finishers freeze them.
+
+**Code.** `CAST[0]` in `cast.js` (body and painted kit), `ode()` in `regalia.js` (bedroll, flask, wick), weapons in `si-anim.js`.
+
+**Next (not built).**
+- The bedroll comes off and lies by the fire at camp.
+- Wraps that fray more the further a run goes, and are fresh again at camp.
+- A burn mark on the coat for each Cantor silenced.
+
+---
+
+## The Cantors
+
+Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), the third (unnamed), **Vell** (the fourth, the Bellyard), the fifth (unnamed), **Mereth** (the sixth, the Honoured Garden), the seventh (unnamed). Hollis's halo has a disc for each of them.
+
+### Cantor Vell, the Ringer (fourth of seven)
+
+**Where.** The Bellyard, at the end of district three, behind the guardian door. The arena is a belfry deck with four great bells hung round it.
+
+**Who.** The loudest of the Cantors, and the only one who never speaks for himself: the bells do. He wears a bronze gag. "Every bell in this yard is mine, Ode. Listen. They all know your name."
+
+**Silhouette: a bell.** Short and very broad (1.96 m, shoulders 1.32×), no neck to speak of, the robe flaring to a wide bronze lip at the floor. A curved yoke of five bells rises over his shoulders like a crown seen from behind. A hand bell as big as Ode's head hangs from his right hand.
+
+**Palette.** Robe dark umber `#45290f` with three bronze lip bands at the hem `#a8753a`. Mantle green as an old bell `#4d7a66`, flecked lighter. Hood rust `#521f12`. Regalia bronze and verdigris. Echo: dim bronze.
+
+**Regalia (`vell()` in `regalia.js`).**
+- **The yoke:** five bells on a verdigris beam. They sway with his walk and jangle hard during every windup. That is the tell.
+- **The hand bell:** swings slowly at rest, kicks hard on each strike.
+- **The belt:** seven small bells on a rope.
+- **The gag:** a bronze band over the mouth with an iron ring.
+
+**Fight.** The README has the full move list. In short: phase 1 alternates the hand-bell clap (a cone), the toll (one of the hanging bells sends a ring with a gap), and a stomp. In phase 2 bells fall out of the rafters and Bellwardens come up the stairs. Phase 3 adds the peal (all four hanging bells in turn) and the clapper beam swept round the deck.
+
+**Phase reads.** At two thirds he tears the outer two bells off his yoke; they drop and roll away. At one third the next two go, leaving only the big middle bell. You can tell his phase from his outline.
+
+**Voice.** Phase 2: "Louder, then. Let the whole yard come down on you." Phase 3: "All of them now. All at once. Do you hear it, Ode?"
+
+**Next (not built).**
+- The torn-off bells stay on the deck as obstacles that ring when struck.
+- His death: the gag cracks and he makes one sound.
+
+### Cantor Mereth, keeper of the Honoured Garden (sixth of seven)
+
+**Where.** The Honoured Garden, end of district seven, behind the guardian door. The arena is a field of tombs.
+
+**Who.** Gentle, patient, and the most frightening of them. She tucks people in. "Lie down, child. The stones are warm, and nobody will ever wake you."
+
+**Silhouette: a headstone with a lantern.** The tallest Cantor bar Hollis (2.14 m) and the narrowest. A tall pointed pale hood. A long dark shroud down her back to the ground. A black crook taller than she is, hooked at the top, with a lantern on a chain.
+
+**Palette.** Robe grave-grey `#5c665e` at the shoulders darkening to wet earth `#1a1c1a` at the hem, with moss flecks. Shroud near-black `#292b29` with a pale hem stripe. Hood bone `#bdbaa8`. Veil black gauze. Light: warm amber `#ffc070`; in her last phase, a low red `#ff5a30`.
+
+**Regalia (`mereth()` in `regalia.js`).**
+- **The crook and lantern:** the lantern swings against the way she moves and settles slowly; the flame flickers.
+- **The veil:** black gauze from the hood's brim past the chin, with a row of bone beads. Nobody sees her face.
+- **Three grave candles** float round her at shoulder height, turning slowly.
+
+**Fight.** She keeps her distance: lantern fans, slow orbs, and the Honoured raised from their graves. At two thirds she lights four lantern stones round the garden; while any burns she is shielded (put them all out and she falls open). At one third she goes under the garden and comes up beneath Ode, three times, then staggers.
+
+**Phase reads.** Phase 2: the candles spread wide and circle faster, toward the stones. Phase 3: the candles go out, and the lantern drops to a low red.
+
+**Voice.** Phase 2: "Light the stones. All of them. She is cold." Phase 3: "Then I will come up and fetch you myself."
+
+**Next (not built).**
+- While she is under the ground, her lantern stays on the surface, swinging above the hunting mark.
+- Who "she" is in "she is cold" (the garden, or someone in it) is a lore thread for the journal.
+
+### Cantor Orsolo, keeper of the north gate (second of seven)
+
+**Where.** Orsolo's Gate, district five: the end of chapter one.
+
+**Silhouette.** Broad and heavy (1.88 m), a wide brass collar over an indigo robe, a deep hood. The gate key across his back, as long as Ode is tall, its bow glowing violet.
+
+**Palette.** Indigo `#17123a`, brass `#7a5921`, iron keys. Violet eye in the key's bow.
+
+**Regalia (`orsolo()` in `regalia.js`).** A ring of six gate keys at the left hip that swing as he moves, and the great key on his back.
+
+**Fight.** See the README. Rings, tolls, volleys, teleports, poise ("ORSOLO STAGGERS"). In the last third Hollis takes his strings.
+
+**Next (not built).** When Hollis takes the strings, the violet in the key's bow should go white.
+
+### Hollis, the First Cantor
+
+**Where.** The Spire, the last room.
+
+**Silhouette.** The tallest (2.02 m), robed in pale porcelain-white with a brass collar and a violet hood. Behind his head is a **halo of seven porcelain discs** on a brass ring, one for each Cantor.
+
+**The halo.** Each disc glows violet while its Cantor still hums. Silence one and their disc is dark the next time you reach Hollis: Orsolo is disc two, Vell disc four, Mereth disc six. The halo is a progress read you get without a menu.
+
+**Fight.** See the README. The hum drawn as violet lines, reeling Ode in, kites and the Honoured, stepping out of his body, and "the stillness".
+
+**Next (not built).** The discs crack and fall one by one as his health drops.
+
+---
+
+## Checklist for a new Cantor
+
+1. A one-word silhouette (bell, headstone, key, halo) and one regalia piece that is the tell.
+2. A palette from the Halcyon set that doesn't use teal, and a danger colour for the floor.
+3. A body in `cast.js` (H, sw, mass, robe and mantle colours) and a set in `regalia.js` with `tick` and `regPhase`.
+4. Two phase lines, an intro line, and a visible change at each phase.
+5. A disc on Hollis's halo, a relic on the camp table, and a journal entry.

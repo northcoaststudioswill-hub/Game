@@ -37,6 +37,11 @@ const armTape = (c, i, at, hw = .014) => (x, y, z) => band(c.armT(x, y, z, i), a
 const maxOf = (...f) => (x, y, z) => { let m = 0; for (const g of f) m = Math.max(m, g(x, y, z)); return m; };
 
 const RUST = [.36, .17, .08], INDIGO = [.11, .08, .24], BONE = [.74, .72, .67];
+const STRAP = [.2, .12, .07], BRASS = [.7, .52, .2];
+// Ode's kit, painted onto the cloth: a satchel strap from the left shoulder to the right hip, a belt, wraps at the knees
+const odeStrap = (c, x, y) => { const d = (y - .8 * c.H) - (x - .09 * c.H) * 1.55; return Math.abs(d) < .028 * c.H && y > .5 * c.H && y < .84 * c.H; };
+const odeBelt = (c, y) => Math.abs(y - .535 * c.H) < .013 * c.H;
+const odeKnee = (c, x, y, z) => Math.abs(y - .3 * c.H) < .012 * c.H || Math.abs(y - .27 * c.H) < .006 * c.H;
 
 // Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
 export const COATS = {
@@ -54,12 +59,18 @@ export const CAST = [
     name: 'Ode', H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
     face: { w: .96, jw: .96, ck: 1.08, br: .97, ns: 1.02, jl: 1.02, mw: .96, stubble: .12 }, hair: { style: 'messy', col: [.16, .1, .07] },
     control: 0,
-    pieces: c => [trousers(c, ODE_LOOK.legs), shirt(c, ODE_LOOK.shirt),
+    pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : ODE_LOOK.legs },
+    shirt(c, ODE_LOOK.shirt),
     jacket(c, ODE_LOOK.coat, {
-      open: .03, bot: .42, tape: maxOf(
+      open: .03, bot: .42, colFn: (x, y, z) => odeStrap(c, x, y) ? STRAP : odeBelt(c, y) && z > 0 ? STRAP : ODE_LOOK.coat, tape: maxOf(
         armTape(c, 0, .07, .01), armTape(c, 0, .1, .008), armTape(c, 1, .2, .01),
         (x, y, z) => band(y, .62 * c.H, .009 * c.H) * (z > 0 && x < 0 ? 1 : 0))
-    }), cowl(c, ODE_LOOK.cowl)],
+    }), cowl(c, ODE_LOOK.cowl),
+    // the satchel: worn leather at the right hip, its flap a shade darker, a brass stud
+    { t: 0, noBody: true, col: STRAP, kind: 5, extra: [EL(B.pelvis, V(-.112 * c.H, .49 * c.H, -.012 * c.H), V(.026 * c.H, .052 * c.H, .062 * c.H))], reg: () => -1,
+      colFn: (x, y, z) => Math.hypot(x + .136 * c.H, y - .5 * c.H, z + .01 * c.H) < .009 * c.H ? BRASS : y > .505 * c.H ? [.13, .08, .05] : STRAP, fold: (x, y, z) => wr(x, y, z, .002) },
+    // a scarf tail in the cowl's colour, loose enough to fly
+    { t: 0, noBody: true, col: ODE_LOOK.cowl, kind: 1, extra: [RC(B.scarf1, c.J.scarf1, c.J.scarf2, .026, .022, 1, .45), RC(B.scarf2, c.J.scarf2, c.J.scarf2.clone().add(V(.008, -.09 * c.H, .004)), .022, .016, 1, .4)], reg: () => -1, fold: (x, y, z) => wr(x, y, z, .006) }],
     pers: { cad: 1.95, stride: .56, arm: 1, head: 1, slouch: .07, asym: .16, breath: .3, armRest: .6, elbow: .28, turn: 10, walk: 2.7, tilt: .05, restless: 1 },
     echo: { base: 0, cols: [[.1, .6, .55], [.75, .45, .12]], add: true }, prop: 'rattle', fidget: 'checkWrap'
   },
@@ -131,6 +142,35 @@ export const BELLWARDEN = {
   pieces: c => [robe(c, [.2, .21, .25], { w: 1.2, flare: 1.15, bell: 1.2, folds: 9 }), hoodUp(c, [.17, .18, .22], { deep: .14, peak: .05 })],
   pers: { cad: 1.1, stride: .3, arm: .15, head: .1, slouch: .1, asym: 0, breath: .2, armRest: .55, elbow: .2, turn: 4, walk: 1.4, tilt: 0, restless: 0, k: .7 },
   echo: { base: .25, cols: [[.14, .08, .26], [.06, .06, .07]], add: false, tall: 1.03 }
+};
+
+// Vell, the fourth Cantor, the Ringer: built like a bell. Broad, heavy, short-necked, the robe flaring to a bronze lip,
+// a mantle gone green as an old bell, a deep rust hood. The gag, the yoke and the hand bell are in regalia.js.
+export const VELL = {
+  name: 'Vell', H: 1.96, sw: 1.32, hw: 1.14, mass: 1.38, arm: 1.02, neck: .8, skin: [.78, .72, .64], tintFace: .85, boots: [.04, .03, .02],
+  face: { w: 1.1, jw: 1.16, ck: 1.02, br: 1.1, ns: .98 }, hair: { style: 'none' }, control: .85, zext: .52, topExt: .14, cantor: true,
+  pieces: c => [robe(c, [.27, .16, .08], { w: 1.3, flare: 1.42, bell: 1.25, folds: 5, colFn: (x, y, z) => {
+    const lip = band(y, .045 * c.H, .014 * c.H) + band(y, .09 * c.H, .006 * c.H) + band(y, .14 * c.H, .004 * c.H);
+    return lip > .3 ? [.66, .46, .2] : (Math.abs(x) < .016 * c.H && z > 0) ? [.12, .07, .04] : [.27, .16, .08]; } }),
+  { t: .058, col: [.3, .48, .4], kind: 3, reg: (x, y, z) => Math.max(.6 * c.H - y - .03 * Math.cos(Math.atan2(x, z) * 5), y - .875 * c.H, c.armCut(x, y, z, .55)), fold: (x, y, z) => wr(x, y, z, .008, .5),
+    colFn: (x, y, z) => band(y, .62 * c.H, .008 * c.H) > .3 ? [.66, .46, .2] : n3(x * 14, y * 14, z * 14) > .64 ? [.42, .62, .5] : [.3, .48, .4] },
+  hoodUp(c, [.32, .14, .07], { deep: .1, peak: .02, kind: 3 })],
+  pers: { cad: .85, stride: .24, arm: .1, head: .1, slouch: .06, asym: 0, breath: .16, armRest: .5, elbow: .2, turn: 3, walk: 1.5, tilt: 0, restless: 0, still: 1 },
+  echo: { base: .3, cols: [[.34, .22, .08], [.08, .06, .03]], add: false, tall: 1.03 }
+};
+// Mereth, the sixth Cantor, keeper of the Honoured Garden: tall and narrow as a headstone. A grave-grey robe that darkens
+// toward the hem like wet earth, a long shroud down the back, a tall pale hood. The veil, crook and candles are in regalia.js.
+export const MERETH = {
+  name: 'Mereth', H: 2.14, sw: .84, hw: .9, mass: .8, arm: 1.1, neck: 1.1, skin: [.84, .84, .8], tintFace: .9, boots: [.03, .03, .03],
+  face: { w: .9, jw: .86, ck: 1.14, jl: 1.1, ns: 1.08 }, hair: { style: 'none' }, control: .9, zext: .5, topExt: .2, cantor: true,
+  pieces: c => [robe(c, [.36, .4, .37], { w: .95, flare: 1.05, bell: 1.1, folds: 14, colFn: (x, y, z) => {
+    const k = sst(.05 * c.H, .55 * c.H, y), m = n3(x * 10, y * 6, z * 10) > .66 ? .08 : 0;
+    return [.1 + .28 * k + m * .4, .11 + .31 * k + m, .1 + .27 * k + m * .5]; } }),
+  { t: 0, noBody: true, col: [.16, .17, .16], kind: 3, extra: [RC(B.chest, V(0, .8 * c.H, -.07 * c.H), V(0, .02 * c.H, -.15 * c.H), .085 * c.H, .17 * c.H, 1.5, .28)], reg: () => -1,
+    colFn: (x, y, z) => band(y, .06 * c.H, .006 * c.H) > .3 ? [.7, .68, .6] : [.16, .17, .16], fold: (x, y, z) => .01 * Math.sin(x * 70 + n3(x * 5, y * 3, z * 5) * 3) * sst(.6 * c.H, .1 * c.H, y) + wr(x, y, z, .004) },
+  hoodUp(c, [.74, .73, .66], { deep: .16, peak: .12, kind: 3 })],
+  pers: { cad: .9, stride: .26, arm: .05, head: .14, slouch: .05, asym: 0, breath: .08, armRest: .55, elbow: .1, turn: 3, walk: 1.5, tilt: 0, restless: 0, still: 1, headDown: .12 },
+  echo: { base: .32, cols: [[.42, .38, .28], [.07, .08, .07]], add: false, tall: 1.06 }
 };
 
 // Hollis, the First Cantor: taller than any of them, robed in pale porcelain-white, hood the violet of the hum, a brass collar

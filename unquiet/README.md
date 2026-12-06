@@ -117,6 +117,15 @@ A rope on stakes with cloth tags marks the edge of camp. You stop at it.
 
 The title screen has **Saves**: three slots. Load one, or delete it to test from fresh.
 
+## The cast's look
+
+Every Cantor now has their own body and regalia, and the regalia shows what's coming. Full notes are in `docs/CHARACTERS.md`.
+- **Vell** is built like a bell. He has a yoke of five bells that jangle on every windup, a hand bell, and a bronze gag. He tears bells off his yoke as his phases turn.
+- **Mereth** is tall and narrow as a headstone. She carries a crook with a swinging lantern, wears a black veil, and has three grave candles circling her. The candles spread out in her second phase and go out in her third, when the lantern drops to red.
+- **Orsolo** wears a ring of gate keys and has the great gate key across his back.
+- **Hollis** has a halo of seven discs, one per Cantor. A Cantor's disc is dark once you've silenced them.
+- **Ode** has a satchel strap, a belt and buckle, a hip satchel, a bedroll, a lamp-oil flask, knee wraps, a scarf tail and a spare wick.
+
 ## The look
 
 Every place has its own colour. The market's shadows are warm dust, the Stair's are cold blue, the Bellyard is rust and brass, the Halls lean violet, and the gate is the coldest of all. The dark past the edge of each room takes the same tint, so the ground reads as a ledge over something deep. Only coloured light glows: the campfire, lamps, glints and teal flame bloom, while white porcelain stays clean. The edges of the screen darken as Ode gets hurt, and a big hit splits the colours for a moment. All of this turns off on the low quality setting. The surfaces carry only a fine, still tooth (no crawling film grain, no scanlines), echoes are soft washes of colour rather than stippled dots, and the cliff under each room's edge is laid stone that falls away into the dark. Particles are never squares: sparks and embers are soft glows with a hot core that shrink as they die, porcelain breaks into small tumbling chips, and dust rises as soft puffs that thin away. Rubble, the fire ring and the salt boulders are irregular stones, falling glaze is a glossy lit drop, woken souls glow at their edges and fade toward their feet, and damage numbers that land together stack instead of overprinting.

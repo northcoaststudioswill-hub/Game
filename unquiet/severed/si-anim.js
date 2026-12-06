@@ -262,6 +262,7 @@ export class Actor {
     f = F('hair', 45, 5, .05, .5); b.hair.rotation.x = Math.max(-.05, f.x - b.head.rotation.x * .5); b.hair.rotation.z = f.z - b.head.rotation.z * .5;
     c.group.position.set(c.x, -(c.sink || 0), c.z); c.group.rotation.y = c.yaw;
     if (c.trail) { c.group.updateMatrixWorld(true); c.trail.push(c.mesh.tip, c.mesh.mid, dt, c.layers.self && c.group.visible); }
+    if (c.regTick) { c.group.updateMatrixWorld(true); c.regTick(dt); }
 
     // record this pose, then drive the Echo from the past
     let h = c.hist[c.hi]; if (!h) h = c.hist[c.hi] = { q: new Float32Array(BN.length * 3), p: new Float32Array(3), x: 0, z: 0, yaw: 0 };
