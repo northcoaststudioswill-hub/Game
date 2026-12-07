@@ -1150,7 +1150,9 @@ function mkEnemy(t, x, z) {
   return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : 2.6; banner = { a, b, t: T, T }; }
-function stamp(txt) { const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
+// move names that used to stamp across the screen. The effect itself shows what happened, so they say nothing now
+const QUIET = /^(Blaze|Flicker|Short circuit|Two Echoes|Salt Skin|Turned back|Torn free|Vesper|.* rages)/;
+function stamp(txt) { if (QUIET.test(txt) && txt !== 'Vesper is listening') return; const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
 function chain(n) { comboN += n; comboT = 2.2; run.best = Math.max(run.best, comboN); const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
 
 /* ---------- input: keyboard and mouse first, an Xbox controller just as fully, touch as a fallback ---------- */
@@ -3197,7 +3199,8 @@ function drawOverlay() {
   og.textAlign = 'center'; og.textBaseline = 'alphabetic';
   const placed = []; // numbers that land together stack instead of printing over one another
   for (const t of texts) {
-    let [x, y] = proj(t.x, t.y, t.z); const age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .8 : 1, sz = (t.big ? 30 : t.s[0] === '"' ? 17 : 22) * sc;
+    if (/^[A-Z][A-Z' ]+$/.test(t.s) || t.s.startsWith('Second wind')) continue; // no words shouted over the fight
+    let [x, y] = proj(t.x, t.y, t.z); const age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .35 : 1, sz = (t.big ? 22 : t.s[0] === '"' ? 16 : 17) * sc;
     og.font = `900 ${sz}px ${FD}`; { const w = og.measureText(t.s).width * .5 + 3, h = sz * .82; for (let k = 0; k < 8 && placed.some(r => Math.abs(r[0] - x) < r[2] + w && Math.abs(r[1] - y) < (r[3] + h) * .5); k++) y -= h * .8; placed.push([x, y, w, h]); }
     og.globalAlpha = Math.min(1, t.t * 3); og.lineWidth = 4; og.strokeStyle = 'rgba(0,0,0,.85)'; og.strokeText(t.s, x, y); og.fillStyle = t.c; og.fillText(t.s, x, y);
   }
