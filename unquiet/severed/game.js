@@ -475,7 +475,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -2395,10 +2395,11 @@ function keshAnim(k, dt, look) {
 }
 
 /* ---------- collision ---------- */
+const solidAt = (x, z, r) => room.pillars.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r) || room.boxes.some(b => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
 function collide(o, r, isPl) {
   const dz = isPl && door && DOORS.some(d => Math.abs(o.x - d.x) < .9);
   o.x = clamp(o.x, -HN + r + .05, HN - r - .05); o.z = clamp(o.z, dz ? -HN - 1.2 : -HN + r + .05, HN - r - .05);
-  if (room) pushOut(room, o, r);
+  if (room && !(isPl && pa.dashT > 0)) pushOut(room, o, r);
 }
 function addRing(x, z, r, sp, max, dmg, yel, src, all) {
   const m = flat(ringGeo, basic(yel ? 0x3fd6c8 : 0xa24cff, .9, yel), x, z, Math.max(.01, r)); rings.push({ x, z, r, sp, max, dmg, yel, m, hit: 0, src, all, hitE: new Set() });
@@ -2413,7 +2414,11 @@ function hazards(dt) {
   smokeFrame(dt); bossFxFrame(dt);
   // hush pools: they drink sound. Slow, glaze, and drain whoever stands in them
   let inPool = false;
-  for (const p of room.pools) { p.rim.material.opacity = .3 + .25 * Math.sin(time * 3 + p.x); if (Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .12) inPool = true; }
+  // once the fight is over the hush drains out of them: the black pools fade and shrink, and stop being a hazard
+  if (room.calm && room.pools.length) { room.calm += dt; const k = Math.max(0, 1 - (room.calm - 1) / 1.6);
+    for (const p of room.pools) { p.m.material.opacity = .85 * k; p.rim.material.opacity = .4 * k; const sc = p.r * (.4 + .6 * k); p.m.scale.set(sc, sc, sc); p.rim.scale.set(sc, sc, sc); }
+    if (k <= 0) { for (const p of room.pools) { p.m.visible = p.rim.visible = false; } room.pools = []; } }
+  else for (const p of room.pools) { p.rim.material.opacity = .3 + .25 * Math.sin(time * 3 + p.x); if (Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .12) inPool = true; }
   pl.inPool = inPool && pa.dashT <= 0;
   if (pl.inPool) {
     pl.hush = (pl.hush || 0) + dt; pa.seize = Math.max(pa.seize, Math.min(.45, pl.hush)); if (Math.random() < dt * 20) burst(pa.x, .05, pa.z, 1, C_RED, .4, 1.2, .5);
@@ -2523,6 +2528,13 @@ function update(dt) {
   if (playing) holdFrame(dt, playing); if (pl.glz > 0) pa.U.uControl.value = Math.max(pa.U.uControl.value, .6);
   if (pa.dashT > 0 && pl.dashHit) for (const e of ents) if (!e.dying && !e.hidden && e.dashed !== pl.lastDash && dist(pa, e.a) < e.r + .5) { e.dashed = pl.lastDash; hurtEnemy(e, pl.dashHit, Math.sin(pa.yaw) * 3, Math.cos(pa.yaw) * 3, false); }
   if (pa.dashT > 0) { pl.inv = Math.max(pl.inv, .06); if (Math.random() < .5) burst(pa.x, .05, pa.z, 1, C_DUST, .8, .6, .4); }
+  // the dash goes through the room's props (stalls, carts, benches, bell frames, columns) the way Hades' does. Only the arena's
+  // walls stop it. If the dash ends inside something, it carries on through (up to a third of a second) rather than popping back
+  if (room && state === 'play') {
+    if (pa.dashT > 0) pl.thru = 0;
+    else if (pl.thru < .3 && solidAt(pa.x, pa.z, pl.r * .6)) { pl.thru += dt; pa.dashT = .02; }
+    else pl.thru = 9;
+  }
   collide(pa, pl.r, true);
   const nd = DOORS.reduce((a, d) => Math.abs(pa.x - d.x) < Math.abs(pa.x - a.x) ? d : a);
   if (door && pa.z < -HN + 1.4 && Math.abs(pa.x - nd.x) < 1.6) { pa.x += (nd.x - pa.x) * Math.min(1, dt * 6); if (pa.z < -HN + .8) pa.z -= dt * 3; }
@@ -2556,7 +2568,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; room.calm = 1; stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
