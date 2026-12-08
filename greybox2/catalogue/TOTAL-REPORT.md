@@ -45,3 +45,8 @@ Colour-blind modes and perf overlay (not found), spectator mode, sound-effect an
 5. Hair/face/cloth into the Maker, plus Animation tab
 6. Racing and party kits on NCNet
 7. Look and sound upgrades
+
+## Update: more scans (batch A/B, remaining Game branches, archive games)
+New lists: NEW-gen-systems-batch-a.md, NEW-gen-systems-batch-b.md, NEW-gen-pocket-lantern-rest.md, NEW-gen-archive-games.md.
+New strong finds: procedural character factory with 16 expressions and data-only archetypes (last-broadcast); football GM and civilization sim module sets; event-card + condition/effect interpreter (oz); loans/debts and dice (guttercrown); software 3D renderer for a retro look; 3-slot save manager; objective arrow tracker; in-game feedback form; god-sim citizen AI and touch camera; city-builder saves and online relay.
+Still not found: puzzle, rhythm, card deckbuilder UI, word games, level editor, accessibility modes.
