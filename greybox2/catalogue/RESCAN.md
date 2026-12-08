@@ -351,6 +351,24 @@ pictures for anything new, and when it is all in: `node tools/rescan.js --mark`.
 
 ## Changed branches
 
+### Game@claude/character-skeleton-joints-wxvufu (2026-12-08)
+
+- 2026-12-08 Catalogue: master list points to round 2 lists
+- 2026-12-08 Catalogue: racing/hubs and audio lists
+- 2026-12-08 Catalogue: action-RPG slices list
+- 2026-12-08 Catalogue: character and model asset inventory
+- 2026-12-08 Catalogue: shaders, map reveal, voxel, sailing, play-bot list
+- 2026-12-08 Catalogue: co-op, roguelite, extraction, horde, tower defense, cooking list
+- 2026-12-08 Master import list
+- 2026-12-08 Whole-game component lists: mystery, horror, sports, party
+- 2026-12-08 Whole-game component lists: tools, QA, story, RPG
+- 2026-12-08 Whole-game component lists: strategy and sim scans
+- 2026-12-08 Graphics styles list
+- 2026-12-08 Paper look port spec
+
+| Project folder | Files changed |
+|---|---|
+
 ### itsforfun@claude/quirky-lamport-64ydka (2026-12-06)
 
 - 2026-12-06 docs/SYSTEMS.md: how every system works, for the handoff
@@ -579,24 +597,6 @@ pictures for anything new, and when it is all in: `node tools/rescan.js --mark`.
 |---|---|
 | `drawer` | 43 |
 | `(root)` | 1 |
-
-### Game@claude/character-skeleton-joints-wxvufu (2026-12-03)
-
-- 2026-12-03 Online play with room codes, plus sports, party, racing and co-op kits
-- 2026-12-02 Studio: your own edits are kept as a layer and survive Change it
-- 2026-12-02 Studio builds towns and open places with the area generator
-- 2026-12-02 Area generator: quick levels from sliders, watched live
-- 2026-12-02 NEXT.md: area generator with sliders, then terrain, ahead of the prompt plan
-- 2026-12-01 NEXT.md: the plan for prompt to full game, in four slices
-- 2026-12-01 NEXT.md: talking, enemies, co-op, camera decisions
-- 2026-12-01 NEXT.md: shelf, covers, sound, touch decisions
-- 2026-12-01 NEXT.md: dev mode decisions
-- 2026-12-01 NEXT.md: play/dev mode, keep building, extras only when asked
-- 2026-12-01 NEXT.md: more prompt-to-game decisions
-- 2026-12-01 NEXT.md: prompt-to-full-game plan and the owner's decisions
-
-| Project folder | Files changed |
-|---|---|
 
 ### renderit@claude/frog-vape-fractal-shaders-wsozcm (2026-12-03)
 
