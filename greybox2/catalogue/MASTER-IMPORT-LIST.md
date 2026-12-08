@@ -73,3 +73,11 @@ R=ready A=adapt F=reference. Rights: realistic people models, the band-brand gam
 
 ## I. Not found anywhere (would have to be written new)
 Automatic difficulty tuner | seasons calendar | rhythm timing engine | localisation | credits generator | PIN dev menu | halftone/watercolour/posterize looks | procedural place names
+
+## Round 2 detail lists (read these for the full items)
+- NEW-gen-coop-roguelite.md: run tracks and room gen, bargain/boon cards, loot-and-carry-home, heat, horde director, tower defense, cooking, creature base building, fighter trials.
+- NEW-gen-action-rpg.md: stealth cones, melee/dodge, boss patterns, platformer feel (coyote/buffer), checkpoints, hangouts, home decorating, contract board.
+- NEW-gen-renderit-sailing.md: fractal sky and SDF shaders, map reveal, gate unlocks, voxel house, boats and docking, story arrow, play-bot playbook.
+- NEW-assets-characters.md: the 4 real .glb files, MakeHuman morphs, hair/face/cloth/expression code, retarget, pose tables, fonts.
+- NEW-audio.md: phone silent-switch fix, ducking mixer, generative music, formant voices, creature voices.
+- NEW-racing-hubs.md: drift karts, track format, item roulette, rubber-banding, split screen, tilt platforming, party minigames, hub shell, lobbies.
