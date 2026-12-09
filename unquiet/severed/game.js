@@ -250,7 +250,7 @@ const BAND = 'Saltwire';
 const SONGS = {
   camp: { title: 'Salt Reach', file: 'music/salt-reach.mp3', where: "The title, and the Static's fire on the Saltreach" },
   run: { title: 'Stalking Silence', file: 'music/stalking-silence.mp3', where: 'The districts of Halcyon: every room with foes in it, never the gate', loopEnd: 111.42, loopTo: 57.75 },
-  // inside Halcyon only instrumentals play; the songs with words are for the camp, the radio and the way out.
+  // inside Halcyon the districts and fights have instrumentals; the lamp songs (below) can turn up anywhere.
   // Each district has its own: Stalking Silence for the Market and the Bellyard, Submerged Minor Key for the Hushed Stair
   // and the Listening Halls, Concrete Labyrinth for the inner city. Every big fight has its own too. peak: where the song
   // jumps to, under a filter sweep, when the fight passes half health
@@ -261,8 +261,14 @@ const SONGS = {
   boss: { title: 'Fragments of a Broken Loop', file: 'music/fragments-of-a-broken-loop.mp3', where: "Orsolo's gate", loopEnd: 160, loopTo: 32, peak: 100 },
   final: { title: 'Final Dungeon Loop', file: 'music/final-dungeon-loop.mp3', where: 'The Spire: Hollis', loopEnd: 140, loopTo: 16, peak: 100 },
   porc: { title: 'Porcelain', file: 'music/porcelain.mp3', where: 'When the gate breaks, and on the radio at camp', loopEnd: 166, loopTo: 78 },
-  hums: { title: 'Everybody Hums', file: 'music/everybody-hums.mp3', where: 'Only on the radio at camp', loopEnd: 154, loopTo: 6 }
+  hums: { title: 'Everybody Hums', file: 'music/everybody-hums.mp3', where: 'Only on the radio at camp', loopEnd: 154, loopTo: 6 },
+  // the lamp songs: they wander. Any visit to camp, or any district, may get one in place of its usual track
+  lamp: { title: 'Lamplight Carry Me', file: 'music/lamplight-carry-me.mp3', where: 'Anywhere: the camp, or any district of Halcyon', loopEnd: 167, loopTo: 4 },
+  keep: { title: 'Keep My Lamp Lit', file: 'music/keep-my-lamp-lit.mp3', where: 'Anywhere: the camp, or any district of Halcyon', loopEnd: 224, loopTo: 4 }
 };
+const ROAM = ['lamp', 'keep']; // songs that can turn up at camp or in any district
+let campPick = 'camp'; // the title is always Salt Reach; each later stay at camp rolls again
+const roll = def => Math.random() < .45 ? ROAM[Math.random() * ROAM.length | 0] : def;
 A.music.load(SONGS);
 let radio = null, audioOn = false; // radio: a song picked from the soundtrack menu, or 'off'
 // browsers only allow sound after a click or key press, and only from inside that event: ask on every one until it plays
@@ -271,9 +277,12 @@ addEventListener('pointerdown', unlock, true); addEventListener('keydown', unloc
 const atCamp = () => state === 'hub' || state === 'load' || state === 'title';
 function musicKey() {
   if (radio && (atCamp() || state === 'won')) return radio === 'off' ? null : radio;
-  if (state === 'won') return 'porc'; if (atCamp() || !run) return 'camp';
+  if (state === 'won') return 'porc';
+  if (atCamp() || !run) { if (!campPick) campPick = roll('camp'); return campPick; }
   const S0 = spec(); if (S0.final) return 'final'; if (S0.boss) return 'boss'; if (run.ch === 'guardian') return 'cantor'; if (run.ch === 'warden') return 'warden';
-  return S0.d === 2 || S0.d === 4 ? 'sub' : S0.d >= 6 ? 'conc' : 'run';
+  const def = S0.d === 2 || S0.d === 4 ? 'sub' : S0.d >= 6 ? 'conc' : 'run';
+  run.mus = run.mus || {}; if (!run.mus[S0.d]) run.mus[S0.d] = roll(def); // one song per district, picked as you arrive
+  return run.mus[S0.d];
 }
 function mood() {
   const scr = curScreen(), menu = paused || state === 'boon' || (!!scr && !['hub', 'dead', 'win', 'title'].includes(scr));
@@ -632,7 +641,7 @@ function relicLook() {
   showBanner('What the Cantors left', L[(relicLook.i = ((relicLook.i ?? -1) + 1)) % L.length]);
 }
 const TOWER_LINES = ['From up here the hum is just a sound. You can hear where it stops.', 'Sable has marked the Warden lairs on the chart in red chalk.', 'A light in the Bellyard. Someone else is ringing a bell out of time.', 'The north wall looks smaller from the lookout. That is Sable\'s favourite thing about it.'];
-function enterHalcyon() { radio = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
+function enterHalcyon() { radio = null; campPick = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
 // dialogue: typed out, a line at a time
 const WHO = { SABLE: ['Sable', 'the static · courier', '#c9a8ff', 1.15], KESH: ['Kesh', 'a creature of the salt', '#e6e0c8', 1.6], VESPER: ['Vesper', 'the dragon', '#9ffcf2', .6], CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7], HOLLIS: ['Hollis', 'the first of the seven', '#d2b4ff', .62] };
 function startTalk(who, then) {

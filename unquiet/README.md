@@ -24,6 +24,7 @@ Every place has its own track; `severed/music/README.md` lists them.
 - **Songs with words** play only outside Halcyon: *Salt Reach* (title and camp), *Porcelain* (when the gate breaks), *Everybody Hums* (radio only).
 - **Districts:** *Stalking Silence* for the Market and the Bellyard, *Submerged Minor Key* for the Hushed Stair and the Listening Halls, *Concrete Labyrinth* for the inner city.
 - **Fights:** *Danger Just Outside* for Wardens, *Machine Combat* for Vell and Mereth, *Fragments of a Broken Loop* for Orsolo's gate, *Final Dungeon Loop* for Hollis. At half health each fight's music jumps to its loudest section.
+- **The lamp songs:** *Lamplight Carry Me* and *Keep My Lamp Lit* can turn up anywhere. Each time you come back to camp, and each time you reach a new district, one of them may play instead of the usual track.
 - The mix follows the moment: muffled in menus and quiet rooms, pinched at low health, slowed when Ode falls. In the world nobody sings; the music is just the soundtrack. Every track is on the camp radio.
 
 ## The camp

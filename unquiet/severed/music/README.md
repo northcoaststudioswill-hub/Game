@@ -1,11 +1,17 @@
 The soundtrack. MP3 files; each one loops and crossfades into the next.
 
-Inside Halcyon only instrumentals play. The songs with words are for outside: the camp, the radio and the way out. Every track is also on the camp radio.
+Each district and each big fight has its own instrumental. The two lamp songs roam: any stay at camp, and any district, has a chance of one of them in place of the usual track. Every track is also on the camp radio.
 
 **Songs (outside Halcyon)**
 - `salt-reach.mp3`: **Salt Reach**. The title screen, and the Static's fire on the Saltreach.
 - `porcelain.mp3`: **Porcelain**. When the gate breaks, and on the camp radio.
 - `everybody-hums.mp3`: **Everybody Hums**. On the camp radio once the lamp platform is built.
+
+**The lamp songs (anywhere)**
+- `lamplight-carry-me.mp3`: **Lamplight Carry Me**.
+- `keep-my-lamp-lit.mp3`: **Keep My Lamp Lit**.
+
+Each time you come back to camp, and each time you reach a new district, there is a 45% chance one of these plays instead (one song per district, so it does not change room to room). Boss, Cantor and Warden fights always keep their own tracks.
 
 **Instrumentals (inside Halcyon)**
 - `stalking-silence.mp3`: **Stalking Silence**. The Quiet Market and the Bellyard (districts 1 and 3).
