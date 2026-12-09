@@ -222,7 +222,8 @@ export class Actor {
       for (const n of cl.bones) { const r = b[n].rotation, q = o[n]; r.x += q[0] * w; r.y += q[1] * w; r.z += q[2] * w; }
       b.pelvis.position.y += o.py * w * H / 1.75;
       const df = (o.f - sl.f0) * w * H / 1.75; sl.f0 = o.f; c.x += Math.sin(c.yaw) * df; c.z += Math.cos(c.yaw) * df;
-      if (cl.hit != null && !sl.hitDone && sl.t >= cl.hit) { sl.hitDone = true; sl.onHit && sl.onHit(); }
+      if (cl.hit != null && !sl.hitDone && sl.t >= cl.hit) { sl.hitDone = true; sl.onHit && sl.onHit(0); }
+      if (cl.hits) { sl.hn = sl.hn || 0; while (sl.hn < cl.hits.length && sl.t >= cl.hits[sl.hn]) { sl.hn++; sl.onHit && sl.onHit(sl.hn); } } // extra contact frames: a flurry lands several times
       if (sl.trail && cl.hit != null && sl.t > cl.hit - .1 && sl.t < cl.hit + .13) trailOn = 1; // the whole cutting part of the swing, not just the instant of contact
     }
     c.slots = c.slots.filter(sl => !sl.done);

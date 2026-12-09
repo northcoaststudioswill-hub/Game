@@ -352,6 +352,37 @@ export const CLIPS = {
       [.72, { f: .95 }, 'io']
     ]
   },
+  // Ember Flurry (rank 2): pause a beat after the second strike, then strike: three quick cuts, right, left, right, stepping in
+  flurry: {
+    dur: .56, hit: .1, hits: [.22, .34], keys: [
+      [0, { chest: [0, .4, 0], uarmR: [-.8, 0, .4], farmR: [-.7, 0, 0] }],
+      [.05, { chest: [0, .65, 0], spine2: [0, .2, 0], uarmR: [-.7, 0, .8], farmR: [-1.3, 0, 0], uarmL: [.2, 0, .3], thighR: [-.15, 0, 0], py: -.04 }, 'in'],
+      [.1, { chest: [0, -.55, 0], spine2: [0, -.2, 0], spine1: [.12, 0, 0], uarmR: [-1.3, 0, -.75], farmR: [-.15, 0, 0], uarmL: [.35, 0, .45], thighL: [-.35, 0, 0], shinL: [.35, 0, 0], py: -.06, f: .14 }, 'out'],
+      [.16, { chest: [0, -.7, 0], spine2: [0, -.25, 0], uarmR: [-.75, 0, -1.1], farmR: [-1.2, 0, 0], uarmL: [.3, 0, .4], py: -.05, f: .16 }, 'in'],
+      [.22, { chest: [0, .6, 0], spine2: [0, .25, 0], spine1: [.12, 0, 0], uarmR: [-1.35, 0, .45], farmR: [-.2, 0, 0], uarmL: [.3, 0, .35], thighR: [-.35, 0, 0], shinR: [.35, 0, 0], py: -.07, f: .3 }, 'out'],
+      [.28, { chest: [0, .75, 0], spine2: [0, .25, 0], uarmR: [-.7, 0, .85], farmR: [-1.4, 0, 0], uarmL: [.25, 0, .35], py: -.05, f: .32 }, 'in'],
+      [.34, { chest: [.1, -.65, 0], spine2: [.05, -.25, 0], spine1: [.18, 0, 0], uarmR: [-1.45, 0, -.6], farmR: [-.1, 0, 0], uarmL: [.4, 0, .5], thighL: [-.5, 0, 0], shinL: [.5, 0, 0], thighR: [.25, 0, 0], head: [.1, .2, 0], py: -.09, f: .48 }, 'out'],
+      [.44, { chest: [.08, -.75, 0], spine1: [.15, 0, 0], uarmR: [-1.0, 0, -1.0], farmR: [-.4, 0, 0], uarmL: [.35, 0, .45], thighL: [-.45, 0, 0], shinL: [.45, 0, 0], py: -.08, f: .5 }, 'io'],
+      [.56, { f: .5 }, 'io']
+    ]
+  },
+  // holding strike (rank 4): Ode draws the torch back low behind the right hip and sinks, gathering
+  gather: {
+    dur: 1.6, keys: [
+      [0, {}],
+      [.22, { chest: [.1, -.8, 0], spine2: [.05, -.3, 0], spine1: [.18, 0, 0], uarmR: [.45, 0, -.55], farmR: [-.6, 0, 0], uarmL: [-.55, 0, .35], farmL: [-1.1, 0, 0], thighL: [-.35, 0, 0], shinL: [.55, 0, 0], thighR: [.25, 0, 0], shinR: [.45, 0, 0], head: [.1, .35, 0], py: -.12 }, 'out'],
+      [1.6, { chest: [.12, -.85, 0], spine2: [.05, -.32, 0], spine1: [.2, 0, 0], uarmR: [.5, 0, -.6], farmR: [-.65, 0, 0], uarmL: [-.6, 0, .4], farmL: [-1.15, 0, 0], thighL: [-.38, 0, 0], shinL: [.6, 0, 0], thighR: [.28, 0, 0], shinR: [.5, 0, 0], head: [.1, .38, 0], py: -.14 }, 'io']
+    ]
+  },
+  // Lighthouse (rank 4): released from the gather, a wide whipping cleave that turns the whole body, a long step in
+  cleave: {
+    dur: .62, hit: .12, keys: [
+      [0, { chest: [.12, -.85, 0], spine2: [.05, -.32, 0], spine1: [.2, 0, 0], uarmR: [.5, 0, -.6], farmR: [-.65, 0, 0], uarmL: [-.6, 0, .4], thighL: [-.38, 0, 0], shinL: [.6, 0, 0], thighR: [.28, 0, 0], shinR: [.5, 0, 0], py: -.14 }],
+      [.12, { chest: [-.05, .9, 0], spine2: [0, .35, 0], spine1: [.1, .2, 0], uarmR: [-1.5, 0, .2], farmR: [-.05, 0, 0], uarmL: [.4, 0, .9], farmL: [-.3, 0, 0], thighL: [-.7, 0, 0], shinL: [.55, 0, 0], thighR: [.45, 0, 0], shinR: [.2, 0, 0], head: [-.1, -.35, 0], py: -.12, f: .7 }, 'out'],
+      [.3, { chest: [0, 1.15, 0], spine2: [0, .4, 0], spine1: [.08, .25, 0], uarmR: [-1.1, 0, .9], farmR: [-.3, 0, 0], uarmL: [.45, 0, 1.0], thighL: [-.6, 0, 0], shinL: [.5, 0, 0], thighR: [.4, 0, 0], head: [-.05, -.45, 0], py: -.1, f: .82 }, 'io'],
+      [.62, { f: .82 }, 'io']
+    ]
+  },
   // a deflect: a quick turn, the weapon brought across the body
   parry: {
     dur: .3, keys: [
