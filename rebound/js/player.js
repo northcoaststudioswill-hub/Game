@@ -466,7 +466,7 @@ export class Player {
     this.yaw = Math.atan2(n.x, n.z); this.plantWin = 0; this.wallCD = 0.3;
     this.plantsThisAir = (this.plantsThisAir || 0) + 1; this.jumpHeld = true; this.peakY = this.pos.y;
     this.flip = null; this.grabbing = null;
-    this.combo.add('Wall Plant', 220); this.g.audio.ollie(); this.kip.squash.kick(6);
+    this.combo.add('Wall Plant', 220); this.g.audio.ollie(); this.g.entities?.plantHit?.(this.lastWallCol); this.kip.squash.kick(6);
     this.g.fx.dust(this.pos.clone().add(new THREE.Vector3(-n.x * 0.4, 0.4, -n.z * 0.4)), 8); this.g.rumble?.(0.45, 0.3, 120);
   }
   updateAirTricks(dt) {

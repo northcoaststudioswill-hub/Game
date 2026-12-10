@@ -7,7 +7,7 @@ import { glyph, glyphDevice } from './glyphs.js';
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113],
 ];
 
 export class CityMap {
@@ -72,15 +72,17 @@ export class CityMap {
     }
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const [n, x, z] of DISTRICTS) {
+    const secret = this.g.entities?.crackWall?.broken;
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33]]) {
+      const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
       g.fillStyle = '#fff3dc'; g.fillText(n, px, pz);
     }
-    this.built = true;
+    this.built = true; this.builtSecret = !!secret;
   }
   open() {
-    if (!this.built) this.buildBase();
+    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken) this.buildBase();
     const p = this.g.player.pos;
     this.cx = p.x; this.cz = p.z; this.zoom = 1;
     this.draw();

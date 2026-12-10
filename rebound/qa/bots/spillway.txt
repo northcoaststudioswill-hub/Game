@@ -1,0 +1,41 @@
+// The Spillway: the storm ditch along the south edge. Drop in, carve it end to end, hop the hump,
+// grind the floor rail, ride the footbridge and drop off it. Pad only.
+const g=game,P=g.player,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, minY=9, maxY=-9; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; minY=Math.min(minY,P.pos.y); maxY=Math.max(maxY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,minY,maxY}; };
+G.found={};
+// 1. drop in off the north lip
+T.place(10,0.05,100,0,'board',[0,0,9]); P.state='ground';
+let a=path(120,{ly:-1});
+ok(!a.bail && a.minY<-2, `drops in off the lip and rolls the floor (low ${a.minY.toFixed(2)}) ${a.t.join(' ')}`);
+// 2. bank to bank: ride across the floor, up the far bank, and back down
+T.place(-20,-2.35,111,0,'board',[0,0,10]); P.state='ground';
+a=path(160,{});
+ok(!a.bail && a.maxY>-1, `carves up the far bank and back down (peak ${a.maxY.toFixed(2)}, now ${P.state} ${P.pos.y.toFixed(2)})`);
+// 3. end to end along the floor and into the rounded east end
+T.place(50,-2.35,113,Math.PI/2,'board',[9,0,0]); P.state='ground';
+a=path(240,{},()=>P.vel.x<-3);
+ok(!a.bail && P.vel.x<-3 && P.pos.y<-1.5, `rolls into the rounded east end and it turns you back (${a.t.join(' ')})`);
+T.snap('spill_floor');
+// 4. hump hop
+T.place(-8,-2.35,113,Math.PI/2,'board',[11,0,0]); P.state='ground'; g.combo.reset();
+for(let i=0;i<200;i++){ if(P.pos.x>0.8 && P.state==='ground' && P.pos.y>-2.2) T.set('A',true); if(P.state==='air' && P.vel.y<0) T.set('A',false); fr({}); if(i>20 && P.state==='ground' && P.pos.x>6) break; }
+T.set('A',false); run(20,{});
+ok(!!G.found.hump, `Hump Hop (${g.combo.list.join(',')})`);
+// 5. the floor rail
+T.place(-32,-1.5,113,Math.PI/2,'board',[7,0,0]); P.state='air'; T.set('B',true); let gr=null;
+for(let i=0;i<40 && !gr;i++){ fr({}); if(P.state==='grind') gr=P.rail?.name; }
+run(30,{}); T.set('B',false); run(30,{});
+ok(gr==='Ditch Rail', `grinds the Ditch Rail (${gr})`);
+// 6. up the footbridge from the street
+T.place(40,0.05,94,0,'board',[0,0,11]); P.state='ground';
+a=path(160,{},()=>P.pos.z>110);
+ok(!a.bail && P.pos.y>1.0 && P.pos.z>110, `rides up onto the footbridge (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 7. ollie the bridge rail and drop into the ditch
+T.place(40,1.25,110,Math.PI/2,'board',[7,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+T.set('A',true); run(4,{}); T.set('A',false);
+a=path(120,{},()=>P.state!=='air' && P.pos.y<-1);
+run(20,{});
+ok(!!G.found.footbridge && !a.bail, `Footbridge Drop (${g.combo.list.join(',')}; landed ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)})`);
+T.place(-6,-2.35,113,Math.PI/2,'board',[2,0,0]); P.state='ground'; run(4,{}); T.snap('spill_hump');
+return out;

@@ -1,0 +1,52 @@
+// The Substation: a secret DIY spot behind a cracked wall on the east edge. Pad only.
+// Wall plant the cracks off the street-side kicker to break in, then skate the spot.
+const g=game,P=g.player,E=g.entities,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+G.found={}; const W=E.crackWall; W.broken=false; W.m.visible=true; W.m.userData.sign.visible=true; W.col.enabled=true; delete E.saveState.broken.substation;
+// 1. the wall holds: ride into it without planting
+T.place(96,0.05,-35.5,Math.PI/2,'board',[10,0,0]); P.state='ground'; run(60,{ly:-1});
+ok(!W.broken && P.pos.x<103, `the cracked wall blocks a plain ride-in (x ${P.pos.x.toFixed(1)})`);
+T.snap('sub_outside');
+// 2. heading east down the street, hit the kicker, A on impact: wall plant breaks through
+const b0=g.state?.bolts ?? g.bolts; T.place(84,0.05,-37,Math.PI/2,'board',[12,0,0]); P.state='ground'; g.combo.reset();
+let hit=-1, air=false;
+for(let i=0;i<150;i++){
+  if(P.state==='air') air=true;
+  if(air && P.plantWin>0 && hit<0) hit=i;
+  if(hit>=0 && i===hit+2) T.set('A',true);
+  if(hit>=0 && i===hit+5) T.set('A',false);
+  fr({ly:-1});
+  if(W.broken && P.state!=='air') break;
+}
+T.set('A',false);
+ok(air && hit>=0, `the kicker throws you square into the cracks (air ${air}, hit ${hit})`);
+ok(W.broken && !W.col.enabled && g.combo.list.includes('Wall Breaker'), `wall plant breaks the wall (${g.combo.list.join(',')})`);
+ok(E.saveState.broken.substation===true, 'the break is saved');
+run(30,{}); T.snap('sub_broken');
+// 3. ride through the hole
+T.place(98,0.05,-37,Math.PI/2,'board',[9,0,0]); P.state='ground'; run(70,{ly:-1});
+ok(P.pos.x>106 && P.state!=='bail', `rolls through the breach into the yard (x ${P.pos.x.toFixed(1)}, ${P.state})`);
+// 4. the mini ramp: roll at the east quarter, go up, come back down rolling
+T.place(112,0.05,-47,Math.PI/2,"board",[11.5,0,0]); P.state='ground'; let maxY=0, bail=false;
+for(let i=0;i<200;i++){ fr({}); maxY=Math.max(maxY,P.pos.y); if(P.state==='bail') bail=true; }
+ok(maxY>1.5 && !bail && P.pos.y<1.9, `mini ramp: up the quarter (peak ${maxY.toFixed(2)}) and back down, no bail (${P.state} at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)})`);
+T.place(113.4,0.05,-47,Math.PI/2,'board',[1,0,0]); P.state='ground'; run(3,{}); T.snap('sub_mini');
+// 5. the bus bar: drop onto it holding B
+T.place(112.8,1.6,-32,0,'board',[0,0,7]); P.state='air'; T.set('B',true); let gr=null;
+for(let i=0;i<40 && !gr;i++){ fr({}); if(P.state==='grind') gr=P.rail?.name; }
+run(20,{}); T.set('B',false); run(40,{});
+ok(gr==='Bus Bar', `grinds the Bus Bar (${gr})`);
+// 6. transformer hop: ollie from one transformer top to the other
+const d=Math.hypot(8.2,8), dx=8.2/d, dz=8/d;
+T.place(108.5,1.05,-28.5,Math.atan2(dx,dz),'board',[dx*12,0,dz*12]); P.state='ground'; g.combo.reset();
+for(let i=0;i<80;i++){ if(i===2) T.set('A',true); if(i===6) T.set('A',false); fr({}); if(i>10 && P.state!=='air') break; }
+run(30,{});
+ok(!!G.found.xformer, `Transformer Hop gap (landed at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)},${P.pos.z.toFixed(1)}; ${g.combo.list.join(',')})`);
+// 7. the bank-to-wall reaches the wall
+T.place(116,0.05,-24,Math.PI/2,'board',[11,0,0]); P.state='ground'; let topY=0; for(let i=0;i<60;i++){ fr({}); topY=Math.max(topY,P.pos.y); }
+ok(topY>1.5, `the bank carries you up toward the east wall (peak ${topY.toFixed(2)})`);
+// 8. the map names it now
+g.map.buildBase(); ok(g.map.builtSecret===true, 'the city map reveals SUBSTATION');
+
+T.snap('sub_inside');
+return out;

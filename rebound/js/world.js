@@ -48,7 +48,9 @@ export function buildWorld(scene, cw, opts = {}) {
     B.add(g, mat, (x0 + x1) / 2, y, (z0 + z1) / 2);
   };
   // the main street patch, carved around the Deep End pool (x 82..102, z 70..94)
-  ground(-150, 82, -62, 150, M.asphalt); ground(102, 150, -62, 150, M.asphalt);
+  // ...and around the Spillway ditch along the south edge (x -50..70, z 106..120)
+  ground(-150, 82, -62, 106, M.asphalt); ground(-150, -50, 106, 120, M.asphalt); ground(70, 82, 106, 120, M.asphalt); ground(-150, 82, 120, 150, M.asphalt);
+  ground(102, 150, -62, 150, M.asphalt);
   ground(82, 102, -62, 70, M.asphalt); ground(82, 102, 94, 150, M.asphalt);
   ground(-150, 150, -150, -78, M.asphalt);
   ground(-150, -90, -78, -62, M.asphalt); ground(90, 150, -78, -62, M.asphalt);
@@ -433,6 +435,75 @@ export function buildWorld(scene, cw, opts = {}) {
     B.rail([V3(75.2, 1.35, 88), V3(75.2, 1.35, 102.8)], { posts: false, name: 'Pool Fence' });
     sign('THE DEEP END', '#2f8a8a', '#fff3dc', 75.0, 3.2, 82, 8, 1.4, -Math.PI / 2, true);
     B.add(new THREE.BoxGeometry(0.3, 3.2, 0.3), M.dark, 75.1, 1.6, 78.3); B.add(new THREE.BoxGeometry(0.3, 3.2, 0.3), M.dark, 75.1, 1.6, 85.7);
+  }
+
+  // ------------------------------------------------------------ The Substation (secret DIY spot, east edge)
+  // A walled-off old power substation that locals turned into a DIY spot. The only way in is the
+  // cracked section of its west wall (z -40..-34, an entities.js breakable): wall-plant it, or hit it
+  // heavy. Inside: a mini ramp with decks, transformer ledges, a kinked bus-bar rail and a bank-to-wall.
+  {
+    const x0 = 103, x1 = 126, z0 = -52, z1 = -14, WH = 4.5;
+    ground(x0, x1, z0, z1, M.concrete, 0.01, 4);
+    // perimeter walls (the cracked gap in the west wall is filled by the breakable)
+    B.aabb(x0, x0 + 0.6, 0, WH, z0, -40, M.brick, { uv: 3 }); B.aabb(x0, x0 + 0.6, 0, WH, -34, z1, M.brick, { uv: 3 });
+    B.aabb(x0, x1, 0, WH, z0, z0 + 0.6, M.brick, { uv: 3 }); B.aabb(x0, x1, 0, WH, z1 - 0.6, z1, M.brick, { uv: 3 });
+    B.aabb(125.4, x1, 0, WH, z0, z1, M.brick, { uv: 3 });
+    for (const z of [-51.6, -14.4]) B.aabb(x0, x1, WH, WH + 0.25, z - 0.25, z + 0.25, M.metal, { uv: 2, collide: false }); // razor-wire capping (visual)
+    // mini ramp across the north end: two true quarters (1.8 m) facing over a 9 m flat, with decks
+    const mh = 1.8, mz = -47;
+    B.ramp(107.9, mz, 3.5, 0.9, 0, mh, -Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
+    B.ramp(118.9, mz, 3.5, 0.9, 0, mh, Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
+    B.aabb(103.6, 107, 0, mh, -51.4, -43.5, M.ply, { uv: 2 }); B.aabb(119.8, 125.4, 0, mh, -51.4, -43.5, M.ply, { uv: 2 });
+    B.ramp(122.6, -40.75, 2.8, 2.75, 0, mh, Math.PI, M.ply, { uv: 2 }); // roll-in ramp up onto the east deck
+    // transformer ledges and the bus bar between them
+    B.aabb(107, 110.5, 0, 1.0, -30, -27, M.trimTeal, { uv: 1 }); B.aabb(115, 118.5, 0, 1.0, -22, -19, M.trimTeal, { uv: 1 });
+    B.rail([V3(107.1, 1.04, -27.02), V3(110.4, 1.04, -27.02)], { posts: false, r: 0.05, name: 'Transformer Ledge' });
+    B.rail([V3(115.1, 1.04, -19.02), V3(118.4, 1.04, -19.02)], { posts: false, r: 0.05, name: 'Transformer Ledge' });
+    for (const [x, z] of [[108.75, -30], [116.75, -22]]) { // cooling fins on the north face (low, visual); tops stay clean ledges
+      for (let i = -3; i <= 3; i++) B.add(new THREE.BoxGeometry(0.08, 0.75, 0.3), M.dark, x + i * 0.45, 0.45, z - 0.15);
+    }
+    B.rail([V3(112.8, 0.55, -33), V3(112.8, 1.25, -25), V3(112.8, 1.25, -17)], { name: 'Bus Bar', postStep: 2, mat: M.pipeRust });
+    // bank-to-wall along the east wall: carve up it, then wallride the wall above
+    B.ramp(123.8, -24, 8, 1.6, 0, 2.0, Math.PI / 2, M.concreteDark, { uv: 3 });
+    // dressing: a hanging work lamp, warning signs, DIY paint, cable spool
+    sign('DANGER  ·  KEEP OUT', '#f2c230', '#1d1b22', x0 - 0.02, 3.2, -45, 5, 0.9, -Math.PI / 2, false);
+    sign('THE SUBSTATION', '#1d1b22', '#3ff2d6', 125.38, 3.4, -32, 7, 1.2, -Math.PI / 2, true);
+    addDecal(TX.graffiti(5), x0 + 0.62, 1.6, -24, 7, 2.6, Math.PI / 2);
+    addDecal(TX.graffiti(1), 114, 1.6, z1 - 0.62, 6, 2.4, Math.PI);
+    B.cyl(110, 0, -37, 0.9, 0.9, M.wood, { seg: 14 });
+    B.add(new THREE.SphereGeometry(0.25, 10, 8), M.lamp, 113.5, 4.2, -38);
+    // street side: a kicker lined up square with the cracked section, for a wall plant
+    B.ramp(99.4, -37, 2.2, 1.0, 0, 0.75, Math.PI / 2, M.ply, { uv: 1 });
+  }
+
+  // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
+  // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
+  // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.
+  {
+    const x0 = -50, x1 = 70, z0 = 106, z1 = 120, D = -2.4, bw = 2.0, xc = (x0 + x1) / 2;
+    cw.pits.push({ x0, x1, z0, z1, y: D });
+    ground(x0, x1, z0, z1, M.concreteDark, D, 4);
+    B.ramp(xc, z0 + bw, (x1 - x0) / 2, bw, D, 0, Math.PI, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    B.ramp(xc, z1 - bw, (x1 - x0) / 2, bw, D, 0, 0, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    B.ramp(x0 + bw, (z0 + z1) / 2, (z1 - z0) / 2, bw, D, 0, -Math.PI / 2, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    B.ramp(x1 - bw, (z0 + z1) / 2, (z1 - z0) / 2, bw, D, 0, Math.PI / 2, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    // the hump: two short banks back to back across the floor
+    B.ramp(0, 113, 5, 1.4, D, D + 0.7, Math.PI / 2, M.concrete, { uv: 2 }); B.ramp(2.8, 113, 5, 1.4, D, D + 0.7, -Math.PI / 2, M.concrete, { uv: 2 });
+    // a low flat bar on the floor and a culvert mouth in the north bank
+    B.rail([V3(-34, D + 0.5, 113), V3(-14, D + 0.5, 113)], { name: 'Ditch Rail', postStep: 2.5 });
+        B.add(new THREE.CircleGeometry(0.9, 16), M.dark, 28, D + 1.25, 107.05, 0, -0.5); B.add(new THREE.TorusGeometry(0.95, 0.14, 6, 18), M.concrete, 28, D + 1.25, 107.1, 0, -0.5);
+    // footbridge across at x 40, 1.2 m above the street, ramps up on each side, rails both edges
+    const fy = 1.2;
+    B.aabb(38.2, 41.8, fy - 0.3, fy, 105, 121, M.metal, { uv: 2 });
+    B.ramp(40, 102.5, 1.8, 2.5, 0, fy, 0, M.metal, { uv: 2 }); B.ramp(40, 123.5, 1.8, 2.5, 0, fy, Math.PI, M.metal, { uv: 2 });
+    for (const x of [38.3, 41.7]) B.rail([V3(x, fy + 0.9, 105.2), V3(x, fy + 0.9, 120.8)], { name: 'Footbridge Rail', postBase: fy, postStep: 2 });
+    for (const z of [108.6, 117.4]) B.cyl(40, D, z, 0.3, fy - D - 0.3, M.dark, { seg: 8 });
+    // lamps along the north lip, the sign, some paint on the banks
+    for (let x = -40; x <= 60; x += 20) { B.box(x, 0, 104.6, 0.2, 4.6, 0.2, M.dark, {}); B.add(new THREE.SphereGeometry(0.28, 10, 8), M.lamp, x, 4.7, 104.6); }
+    sign('THE SPILLWAY', '#1d1b22', '#3ff2d6', -52.5, 2.8, 102, 6, 1.1, Math.PI / 4, true);
+    B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -54.6, 1.3, 99.9); B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -50.4, 1.3, 104.1);
+    addDecal(TX.graffiti(7), -20, D + 1.0, z1 - 1.0, 7, 1.8, Math.PI, -0.75);
+    addDecal(TX.graffiti(4), 52, D + 1.0, z0 + 1.0, 7, 1.8, 0, 0.75);
   }
 
   // ------------------------------------------------------------ the Playground lot

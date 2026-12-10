@@ -233,7 +233,23 @@ and land back in. The coping grinds, and a low spine crosses the middle. A divin
 launches you into the bowl. Three new gaps live here: Spine Transfer, Diving Board, and Coping to Spine.
 An ollie off the spine face can even land you on the diving board. The map labels it DEEP END.
 
-**Gaps:** 23 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**The Substation (secret):** a walled-off power substation on the east edge (north of the construction
+site), which locals turned into a DIY spot. The only way in is the cracked section of its west wall,
+stencilled KNOCK HARD. Hit the kicker on the street side, then wall plant (A on impact) into the cracks
+to knock them through (Wall Breaker, +25 bolts). Hitting it in Heavy form at speed also works (Heavy Breach).
+Inside there's a 1.8 m mini ramp with decks and a roll-in, two transformer ledges, a kinked Bus Bar rail, and a
+bank-to-wall along the east wall. It has two gaps, Transformer Hop and Ledge to Bus Bar, plus three bolt lines.
+The map shows `???` there until you break in, and the break is saved. This is the first THUG2-style
+"break a wall to open a secret area" spot.
+
+**The Spillway:** a 120 m sunken storm ditch along the south edge, below the junkyard. Steep, smooth concrete
+banks run both sides, with a 6 m flat floor and rounded ends. You can drop in off any lip, carve bank to bank,
+and take a rounded end back the other way (at full speed it launches you out onto the street). There's a
+hump mid-floor, a low flat bar (Ditch Rail), a culvert mouth, and a footbridge across at x 40 with rails and
+ramps at both ends. Two gaps live here, Hump Hop and Footbridge Drop (ollie the bridge rail into the ditch),
+plus three bolt lines. The map labels it SPILLWAY.
+
+**Gaps:** 27 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -370,6 +386,8 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
 | `desktop-gate.js` | Desktop + Xbox start-up: the gate without a controller, the first press only waking the pad, New Game's reload asking for "any button" with the world frozen, and the waking press not leaking into the game. Also New Game when the page reload is ignored (some embedded viewers and in-app browsers): the game starts in place after 4 s instead of sitting on the title. | All 7 checks pass. Found that after New Game a player holding a controller was told to "Grab a controller" while the intro ran behind the gate, and that the waking press also made Kip jump. Both are fixed. |
 | `bots/gaps.txt` | Rides real pad approaches for ten jump gaps (stairs, bridge, plunge, drain kicker, funbox, funbox to deck, deck drop, two rooftop alleys, mezzanine) and checks the rail-transfer pairing: matching rails count, the same rail or name matches far apart don't. | All pass. Tuning from the bot: landing on the canal's bank slope now counts as a Canal Plunge (it's the skilful landing), and a held ollie off the funbox kicker reaches the park deck, so that became its own gap, Funbox to Deck. |
+| `bots/substation.txt` | Breaks into the Substation with the pad only. A plain ride-in doesn't break the wall; the kicker plus a wall plant does, and the break is saved. The bot rides through the breach, goes up and back down the mini ramp, grinds the Bus Bar, lands the Transformer Hop, rides the bank, and checks the map reveal. | All pass. Fixes from the bot: the first kicker was too far from the wall (riders landed short), so it moved in; the transformer fins moved off the ledge tops. |
+| `bots/spillway.txt` | The Spillway by real rides: drop in off the lip, carve up the far bank and back, roll into the rounded end and get turned back, the Hump Hop, a Ditch Rail grind, up the footbridge from the street, and the Footbridge Drop. | All pass. Fixes from the bot: the hump and the footbridge ramps faced the wrong way (they were walls), and the footbridge was too narrow to stay on (now 3.6 m). |
 | `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |

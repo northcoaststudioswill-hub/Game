@@ -1695,7 +1695,9 @@ function buildWorld(scene, cw, opts = {}) {
     B.add(g, mat, (x0 + x1) / 2, y, (z0 + z1) / 2);
   };
   // the main street patch, carved around the Deep End pool (x 82..102, z 70..94)
-  ground(-150, 82, -62, 150, M.asphalt); ground(102, 150, -62, 150, M.asphalt);
+  // ...and around the Spillway ditch along the south edge (x -50..70, z 106..120)
+  ground(-150, 82, -62, 106, M.asphalt); ground(-150, -50, 106, 120, M.asphalt); ground(70, 82, 106, 120, M.asphalt); ground(-150, 82, 120, 150, M.asphalt);
+  ground(102, 150, -62, 150, M.asphalt);
   ground(82, 102, -62, 70, M.asphalt); ground(82, 102, 94, 150, M.asphalt);
   ground(-150, 150, -150, -78, M.asphalt);
   ground(-150, -90, -78, -62, M.asphalt); ground(90, 150, -78, -62, M.asphalt);
@@ -2080,6 +2082,75 @@ function buildWorld(scene, cw, opts = {}) {
     B.rail([V3(75.2, 1.35, 88), V3(75.2, 1.35, 102.8)], { posts: false, name: 'Pool Fence' });
     sign('THE DEEP END', '#2f8a8a', '#fff3dc', 75.0, 3.2, 82, 8, 1.4, -Math.PI / 2, true);
     B.add(new THREE.BoxGeometry(0.3, 3.2, 0.3), M.dark, 75.1, 1.6, 78.3); B.add(new THREE.BoxGeometry(0.3, 3.2, 0.3), M.dark, 75.1, 1.6, 85.7);
+  }
+
+  // ------------------------------------------------------------ The Substation (secret DIY spot, east edge)
+  // A walled-off old power substation that locals turned into a DIY spot. The only way in is the
+  // cracked section of its west wall (z -40..-34, an entities.js breakable): wall-plant it, or hit it
+  // heavy. Inside: a mini ramp with decks, transformer ledges, a kinked bus-bar rail and a bank-to-wall.
+  {
+    const x0 = 103, x1 = 126, z0 = -52, z1 = -14, WH = 4.5;
+    ground(x0, x1, z0, z1, M.concrete, 0.01, 4);
+    // perimeter walls (the cracked gap in the west wall is filled by the breakable)
+    B.aabb(x0, x0 + 0.6, 0, WH, z0, -40, M.brick, { uv: 3 }); B.aabb(x0, x0 + 0.6, 0, WH, -34, z1, M.brick, { uv: 3 });
+    B.aabb(x0, x1, 0, WH, z0, z0 + 0.6, M.brick, { uv: 3 }); B.aabb(x0, x1, 0, WH, z1 - 0.6, z1, M.brick, { uv: 3 });
+    B.aabb(125.4, x1, 0, WH, z0, z1, M.brick, { uv: 3 });
+    for (const z of [-51.6, -14.4]) B.aabb(x0, x1, WH, WH + 0.25, z - 0.25, z + 0.25, M.metal, { uv: 2, collide: false }); // razor-wire capping (visual)
+    // mini ramp across the north end: two true quarters (1.8 m) facing over a 9 m flat, with decks
+    const mh = 1.8, mz = -47;
+    B.ramp(107.9, mz, 3.5, 0.9, 0, mh, -Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
+    B.ramp(118.9, mz, 3.5, 0.9, 0, mh, Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
+    B.aabb(103.6, 107, 0, mh, -51.4, -43.5, M.ply, { uv: 2 }); B.aabb(119.8, 125.4, 0, mh, -51.4, -43.5, M.ply, { uv: 2 });
+    B.ramp(122.6, -40.75, 2.8, 2.75, 0, mh, Math.PI, M.ply, { uv: 2 }); // roll-in ramp up onto the east deck
+    // transformer ledges and the bus bar between them
+    B.aabb(107, 110.5, 0, 1.0, -30, -27, M.trimTeal, { uv: 1 }); B.aabb(115, 118.5, 0, 1.0, -22, -19, M.trimTeal, { uv: 1 });
+    B.rail([V3(107.1, 1.04, -27.02), V3(110.4, 1.04, -27.02)], { posts: false, r: 0.05, name: 'Transformer Ledge' });
+    B.rail([V3(115.1, 1.04, -19.02), V3(118.4, 1.04, -19.02)], { posts: false, r: 0.05, name: 'Transformer Ledge' });
+    for (const [x, z] of [[108.75, -30], [116.75, -22]]) { // cooling fins on the north face (low, visual); tops stay clean ledges
+      for (let i = -3; i <= 3; i++) B.add(new THREE.BoxGeometry(0.08, 0.75, 0.3), M.dark, x + i * 0.45, 0.45, z - 0.15);
+    }
+    B.rail([V3(112.8, 0.55, -33), V3(112.8, 1.25, -25), V3(112.8, 1.25, -17)], { name: 'Bus Bar', postStep: 2, mat: M.pipeRust });
+    // bank-to-wall along the east wall: carve up it, then wallride the wall above
+    B.ramp(123.8, -24, 8, 1.6, 0, 2.0, Math.PI / 2, M.concreteDark, { uv: 3 });
+    // dressing: a hanging work lamp, warning signs, DIY paint, cable spool
+    sign('DANGER  ·  KEEP OUT', '#f2c230', '#1d1b22', x0 - 0.02, 3.2, -45, 5, 0.9, -Math.PI / 2, false);
+    sign('THE SUBSTATION', '#1d1b22', '#3ff2d6', 125.38, 3.4, -32, 7, 1.2, -Math.PI / 2, true);
+    addDecal(TX.graffiti(5), x0 + 0.62, 1.6, -24, 7, 2.6, Math.PI / 2);
+    addDecal(TX.graffiti(1), 114, 1.6, z1 - 0.62, 6, 2.4, Math.PI);
+    B.cyl(110, 0, -37, 0.9, 0.9, M.wood, { seg: 14 });
+    B.add(new THREE.SphereGeometry(0.25, 10, 8), M.lamp, 113.5, 4.2, -38);
+    // street side: a kicker lined up square with the cracked section, for a wall plant
+    B.ramp(99.4, -37, 2.2, 1.0, 0, 0.75, Math.PI / 2, M.ply, { uv: 1 });
+  }
+
+  // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
+  // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
+  // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.
+  {
+    const x0 = -50, x1 = 70, z0 = 106, z1 = 120, D = -2.4, bw = 2.0, xc = (x0 + x1) / 2;
+    cw.pits.push({ x0, x1, z0, z1, y: D });
+    ground(x0, x1, z0, z1, M.concreteDark, D, 4);
+    B.ramp(xc, z0 + bw, (x1 - x0) / 2, bw, D, 0, Math.PI, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    B.ramp(xc, z1 - bw, (x1 - x0) / 2, bw, D, 0, 0, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    B.ramp(x0 + bw, (z0 + z1) / 2, (z1 - z0) / 2, bw, D, 0, -Math.PI / 2, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    B.ramp(x1 - bw, (z0 + z1) / 2, (z1 - z0) / 2, bw, D, 0, Math.PI / 2, M.concrete, { profile: 'quarter', uv: 3, coping: false });
+    // the hump: two short banks back to back across the floor
+    B.ramp(0, 113, 5, 1.4, D, D + 0.7, Math.PI / 2, M.concrete, { uv: 2 }); B.ramp(2.8, 113, 5, 1.4, D, D + 0.7, -Math.PI / 2, M.concrete, { uv: 2 });
+    // a low flat bar on the floor and a culvert mouth in the north bank
+    B.rail([V3(-34, D + 0.5, 113), V3(-14, D + 0.5, 113)], { name: 'Ditch Rail', postStep: 2.5 });
+        B.add(new THREE.CircleGeometry(0.9, 16), M.dark, 28, D + 1.25, 107.05, 0, -0.5); B.add(new THREE.TorusGeometry(0.95, 0.14, 6, 18), M.concrete, 28, D + 1.25, 107.1, 0, -0.5);
+    // footbridge across at x 40, 1.2 m above the street, ramps up on each side, rails both edges
+    const fy = 1.2;
+    B.aabb(38.2, 41.8, fy - 0.3, fy, 105, 121, M.metal, { uv: 2 });
+    B.ramp(40, 102.5, 1.8, 2.5, 0, fy, 0, M.metal, { uv: 2 }); B.ramp(40, 123.5, 1.8, 2.5, 0, fy, Math.PI, M.metal, { uv: 2 });
+    for (const x of [38.3, 41.7]) B.rail([V3(x, fy + 0.9, 105.2), V3(x, fy + 0.9, 120.8)], { name: 'Footbridge Rail', postBase: fy, postStep: 2 });
+    for (const z of [108.6, 117.4]) B.cyl(40, D, z, 0.3, fy - D - 0.3, M.dark, { seg: 8 });
+    // lamps along the north lip, the sign, some paint on the banks
+    for (let x = -40; x <= 60; x += 20) { B.box(x, 0, 104.6, 0.2, 4.6, 0.2, M.dark, {}); B.add(new THREE.SphereGeometry(0.28, 10, 8), M.lamp, x, 4.7, 104.6); }
+    sign('THE SPILLWAY', '#1d1b22', '#3ff2d6', -52.5, 2.8, 102, 6, 1.1, Math.PI / 4, true);
+    B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -54.6, 1.3, 99.9); B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -50.4, 1.3, 104.1);
+    addDecal(TX.graffiti(7), -20, D + 1.0, z1 - 1.0, 7, 1.8, Math.PI, -0.75);
+    addDecal(TX.graffiti(4), 52, D + 1.0, z0 + 1.0, 7, 1.8, 0, 0.75);
   }
 
   // ------------------------------------------------------------ the Playground lot
@@ -4153,7 +4224,7 @@ class Player {
     this.yaw = Math.atan2(n.x, n.z); this.plantWin = 0; this.wallCD = 0.3;
     this.plantsThisAir = (this.plantsThisAir || 0) + 1; this.jumpHeld = true; this.peakY = this.pos.y;
     this.flip = null; this.grabbing = null;
-    this.combo.add('Wall Plant', 220); this.g.audio.ollie(); this.kip.squash.kick(6);
+    this.combo.add('Wall Plant', 220); this.g.audio.ollie(); this.g.entities?.plantHit?.(this.lastWallCol); this.kip.squash.kick(6);
     this.g.fx.dust(this.pos.clone().add(new THREE.Vector3(-n.x * 0.4, 0.4, -n.z * 0.4)), 8); this.g.rumble?.(0.45, 0.3, 120);
   }
   updateAirTricks(dt) {
@@ -5127,6 +5198,8 @@ class Entities {
     line(V3(-110, 1, 60), V3(-80, 1, 60), 4); // playground
     line(V3(87.5, -1.1, 82), V3(96.5, -1.1, 82), 4); line(V3(92, 1.6, 95.5), V3(92, 0.2, 88.5), 3); line(V3(84, 1.1, 70.6), V3(100, 1.1, 70.6), 4); // the Deep End
     line(V3(34, 4.5, 36), V3(54, 4.5, 36), 5); line(V3(58, 5.6, 55.6), V3(58, 5.6, 58), 2); line(V3(63, 4.0, 82), V3(73, 1.4, 82), 3); // the Rustway
+    line(V3(112.8, 2.0, -31), V3(112.8, 2.3, -19), 4); line(V3(109.5, 0.9, -47), V3(117.5, 0.9, -47), 4); line(V3(124.6, 2.6, -29), V3(124.6, 2.6, -19), 4); // the Substation (secret)
+    line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -5193,6 +5266,14 @@ class Entities {
     slab.position.set(-80, -0.19, 0); slab.receiveShadow = true; S.add(slab);
     const slabCol = this.cw.add({ type: 'box', x: -80, z: 0, y0: -0.4, y1: 0.02, hx: 3, hz: 3, tags: { weak: true } });
     this.slab = { m: slab, col: slabCol, broken: false };
+    // ------------------------------------------- the Substation's cracked wall (secret spot, east edge)
+    const cw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 6), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xc8a090 }));
+    cw.position.set(103.3, 2.25, -37); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
+    const cwCol = this.cw.add({ type: 'box', x: 103.3, z: -37, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
+    this.crackWall = { m: cw, col: cwCol, broken: false };
+    // a stencil over the cracks on the street side
+    const kn = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
+    kn.position.set(102.98, 3.4, -37); kn.rotation.y = -Math.PI / 2; cw.userData.sign = kn; S.add(kn);
     // ------------------------------------------- recoverable: the Gutterglow half-pipe (in the basement)
     const rec = new THREE.Group(); rec.position.set(-80, -6, 5.2); S.add(rec);
     const tarp = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4.4, 16, 1, false, 0, Math.PI), toon(0x3a6ad1)); tarp.rotation.z = Math.PI / 2; tarp.rotation.y = Math.PI / 2; tarp.position.y = 0.2; rec.add(ol(tarp));
@@ -5276,6 +5357,7 @@ class Entities {
       }
     }
     if (col.ref && col.ref.crate) { const c = col.ref.crate; if (player.mode === 'heavy' && speed > 4) this.breakCrate(c); }
+    if (col === this.crackWall.col && player.mode === 'heavy' && speed > 5) this.breakWall('Heavy Breach');
     for (const c of this.crates) if (c.alive && c.col === col && ((player.mode === 'heavy' && speed > 3) || player.attack()?.kind === 'board' || player.attack()?.kind === 'slide')) this.breakCrate(c);
   }
   sphereHit(speed, col, n) {
@@ -5287,6 +5369,19 @@ class Entities {
     }
     if (mox.form === 'heavy' && speed > 7 && col === this.slab.col && !this.slab.broken) this.breakSlab();
     for (const c of this.crates) if (c.alive && c.col === col && speed > 5) this.breakCrate(c);
+    if (col === this.crackWall.col && mox.form === 'heavy' && speed > 6) this.breakWall('Heavy Breach');
+  }
+  // a wall plant on the cracked wall knocks it through (player.wallPlant calls this)
+  plantHit(col) { if (col && col === this.crackWall?.col) this.breakWall('Wall Breaker'); }
+  breakWall(label) {
+    const W = this.crackWall; if (W.broken) return;
+    W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; this.saveState.broken.substation = true;
+    const c = V3(103.3, 1.5, -37);
+    this.g.fx.debris(c, 0xb07a68, 26, 9); this.g.fx.burst(c, [0xffd23f, 0x3ff2d6], 18, 6); this.g.fx.addShake(1); this.g.audio.smash();
+    this.g.combo.add(label, 600);
+    this.g.addBolts(25, c);
+    this.g.hud.toast('You broke through! Secret spot found: THE SUBSTATION.');
+    this.g.missions?.event('substation');
   }
 
   breakCrate(c) {
@@ -5564,6 +5659,7 @@ class Entities {
     for (const t of this.tapes) if (this.saveState.got[t.id]) { t.got = true; t.m.visible = false; }
     if (this.saveState.got.recover) { this.recover.got = true; this.recover.g.visible = false; }
     if (this.saveState.got.heavyCore) { this.heavyCore.got = true; this.heavyCore.g.visible = false; }
+    if (this.saveState.broken.substation) { const W = this.crackWall; W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; }
     if (this.saveState.broken.slab) { this.slab.broken = true; this.slab.m.visible = false; this.slab.col.enabled = false; }
     if (this.saveState.broken.latched) {
       this.shutter.latched = true; this.shutter.open = 1;
@@ -5758,6 +5854,7 @@ class Missions {
       ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
     }
     if (name === 'slab') g.save();
+    if (name === 'substation') { g.celebrate(); g.save(); }
     if (name === 'plateLatched') g.save();
   }
 }
@@ -6417,7 +6514,7 @@ const { glyph, glyphDevice } = __m_glyphs;
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113],
 ];
 
 class CityMap {
@@ -6482,15 +6579,17 @@ class CityMap {
     }
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const [n, x, z] of DISTRICTS) {
+    const secret = this.g.entities?.crackWall?.broken;
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33]]) {
+      const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
       g.fillStyle = '#fff3dc'; g.fillText(n, px, pz);
     }
-    this.built = true;
+    this.built = true; this.builtSecret = !!secret;
   }
   open() {
-    if (!this.built) this.buildBase();
+    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken) this.buildBase();
     const p = this.g.player.pos;
     this.cx = p.x; this.cz = p.z; this.zoom = 1;
     this.draw();
@@ -6895,6 +6994,10 @@ const GAPS = [
   { id: 'poolrail', name: 'Coping to Spine', pts: 350, area: 'the Deep End', rails: ['Coping', 'Spine'], near: [92, 82], nearR: 14 },
   { id: 'rustgap', name: 'Rustway Gap', pts: 600, area: 'the Rustway', pair: either(box(55.5, 60.5, 3.2, 4.6, 40, 55.2), box(54.5, 62, 3.2, 4.6, 58.3, 86.5)) },
   { id: 'express', name: 'Express Drop', pts: 700, area: 'the Rustway', from: box(61, 79, -0.1, 3.7, 78.3, 86.7), to: box(82, 102, -3.4, 0.2, 70, 94) },
+  { id: 'xformer', name: 'Transformer Hop', pts: 400, area: 'the Substation (secret)', pair: either(box(106.9, 110.6, 0.9, 1.7, -30.1, -26.9), box(114.9, 118.6, 0.9, 1.7, -22.1, -18.9)) },
+  { id: 'busbar', name: 'Ledge to Bus Bar', pts: 300, area: 'the Substation (secret)', rails: ['Transformer Ledge', 'Bus Bar'], near: [113, -25], nearR: 12 },
+  { id: 'hump', name: 'Hump Hop', pts: 250, area: 'the Spillway', from: box(-1.5, 4.3, -2.25, -1.6, 108, 118), to: box(-50, 70, -2.5, -0.5, 106, 120), minDist: 4 },
+  { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway', from: box(38.1, 41.9, 0.9, 1.5, 105, 121), to: box(-50, 70, -2.5, -0.5, 106, 120) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

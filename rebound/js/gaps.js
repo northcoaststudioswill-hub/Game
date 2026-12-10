@@ -31,6 +31,10 @@ export const GAPS = [
   { id: 'poolrail', name: 'Coping to Spine', pts: 350, area: 'the Deep End', rails: ['Coping', 'Spine'], near: [92, 82], nearR: 14 },
   { id: 'rustgap', name: 'Rustway Gap', pts: 600, area: 'the Rustway', pair: either(box(55.5, 60.5, 3.2, 4.6, 40, 55.2), box(54.5, 62, 3.2, 4.6, 58.3, 86.5)) },
   { id: 'express', name: 'Express Drop', pts: 700, area: 'the Rustway', from: box(61, 79, -0.1, 3.7, 78.3, 86.7), to: box(82, 102, -3.4, 0.2, 70, 94) },
+  { id: 'xformer', name: 'Transformer Hop', pts: 400, area: 'the Substation (secret)', pair: either(box(106.9, 110.6, 0.9, 1.7, -30.1, -26.9), box(114.9, 118.6, 0.9, 1.7, -22.1, -18.9)) },
+  { id: 'busbar', name: 'Ledge to Bus Bar', pts: 300, area: 'the Substation (secret)', rails: ['Transformer Ledge', 'Bus Bar'], near: [113, -25], nearR: 12 },
+  { id: 'hump', name: 'Hump Hop', pts: 250, area: 'the Spillway', from: box(-1.5, 4.3, -2.25, -1.6, 108, 118), to: box(-50, 70, -2.5, -0.5, 106, 120), minDist: 4 },
+  { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway', from: box(38.1, 41.9, 0.9, 1.5, 105, 121), to: box(-50, 70, -2.5, -0.5, 106, 120) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

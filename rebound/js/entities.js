@@ -128,6 +128,8 @@ export class Entities {
     line(V3(-110, 1, 60), V3(-80, 1, 60), 4); // playground
     line(V3(87.5, -1.1, 82), V3(96.5, -1.1, 82), 4); line(V3(92, 1.6, 95.5), V3(92, 0.2, 88.5), 3); line(V3(84, 1.1, 70.6), V3(100, 1.1, 70.6), 4); // the Deep End
     line(V3(34, 4.5, 36), V3(54, 4.5, 36), 5); line(V3(58, 5.6, 55.6), V3(58, 5.6, 58), 2); line(V3(63, 4.0, 82), V3(73, 1.4, 82), 3); // the Rustway
+    line(V3(112.8, 2.0, -31), V3(112.8, 2.3, -19), 4); line(V3(109.5, 0.9, -47), V3(117.5, 0.9, -47), 4); line(V3(124.6, 2.6, -29), V3(124.6, 2.6, -19), 4); // the Substation (secret)
+    line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -194,6 +196,14 @@ export class Entities {
     slab.position.set(-80, -0.19, 0); slab.receiveShadow = true; S.add(slab);
     const slabCol = this.cw.add({ type: 'box', x: -80, z: 0, y0: -0.4, y1: 0.02, hx: 3, hz: 3, tags: { weak: true } });
     this.slab = { m: slab, col: slabCol, broken: false };
+    // ------------------------------------------- the Substation's cracked wall (secret spot, east edge)
+    const cw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 6), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xc8a090 }));
+    cw.position.set(103.3, 2.25, -37); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
+    const cwCol = this.cw.add({ type: 'box', x: 103.3, z: -37, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
+    this.crackWall = { m: cw, col: cwCol, broken: false };
+    // a stencil over the cracks on the street side
+    const kn = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
+    kn.position.set(102.98, 3.4, -37); kn.rotation.y = -Math.PI / 2; cw.userData.sign = kn; S.add(kn);
     // ------------------------------------------- recoverable: the Gutterglow half-pipe (in the basement)
     const rec = new THREE.Group(); rec.position.set(-80, -6, 5.2); S.add(rec);
     const tarp = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4.4, 16, 1, false, 0, Math.PI), toon(0x3a6ad1)); tarp.rotation.z = Math.PI / 2; tarp.rotation.y = Math.PI / 2; tarp.position.y = 0.2; rec.add(ol(tarp));
@@ -277,6 +287,7 @@ export class Entities {
       }
     }
     if (col.ref && col.ref.crate) { const c = col.ref.crate; if (player.mode === 'heavy' && speed > 4) this.breakCrate(c); }
+    if (col === this.crackWall.col && player.mode === 'heavy' && speed > 5) this.breakWall('Heavy Breach');
     for (const c of this.crates) if (c.alive && c.col === col && ((player.mode === 'heavy' && speed > 3) || player.attack()?.kind === 'board' || player.attack()?.kind === 'slide')) this.breakCrate(c);
   }
   sphereHit(speed, col, n) {
@@ -288,6 +299,19 @@ export class Entities {
     }
     if (mox.form === 'heavy' && speed > 7 && col === this.slab.col && !this.slab.broken) this.breakSlab();
     for (const c of this.crates) if (c.alive && c.col === col && speed > 5) this.breakCrate(c);
+    if (col === this.crackWall.col && mox.form === 'heavy' && speed > 6) this.breakWall('Heavy Breach');
+  }
+  // a wall plant on the cracked wall knocks it through (player.wallPlant calls this)
+  plantHit(col) { if (col && col === this.crackWall?.col) this.breakWall('Wall Breaker'); }
+  breakWall(label) {
+    const W = this.crackWall; if (W.broken) return;
+    W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; this.saveState.broken.substation = true;
+    const c = V3(103.3, 1.5, -37);
+    this.g.fx.debris(c, 0xb07a68, 26, 9); this.g.fx.burst(c, [0xffd23f, 0x3ff2d6], 18, 6); this.g.fx.addShake(1); this.g.audio.smash();
+    this.g.combo.add(label, 600);
+    this.g.addBolts(25, c);
+    this.g.hud.toast('You broke through! Secret spot found: THE SUBSTATION.');
+    this.g.missions?.event('substation');
   }
 
   breakCrate(c) {
@@ -565,6 +589,7 @@ export class Entities {
     for (const t of this.tapes) if (this.saveState.got[t.id]) { t.got = true; t.m.visible = false; }
     if (this.saveState.got.recover) { this.recover.got = true; this.recover.g.visible = false; }
     if (this.saveState.got.heavyCore) { this.heavyCore.got = true; this.heavyCore.g.visible = false; }
+    if (this.saveState.broken.substation) { const W = this.crackWall; W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; }
     if (this.saveState.broken.slab) { this.slab.broken = true; this.slab.m.visible = false; this.slab.col.enabled = false; }
     if (this.saveState.broken.latched) {
       this.shutter.latched = true; this.shutter.open = 1;
