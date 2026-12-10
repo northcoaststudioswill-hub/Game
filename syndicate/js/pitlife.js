@@ -99,7 +99,9 @@
 
   const EVENTS = [['flood', 'The Sluice Opens', 'Water in the pit: everyone wades'], ['beast', 'Something Is Loose', 'The handlers opened the wrong gate'], ['dark', 'The Torches Go Out', 'Fight by the brands in the stands']];
   function startEvent() { const pick = EVENTS[Math.floor(Math.random() * EVENTS.length)]; ev = pick[0] === 'flood' ? flood() : pick[0] === 'beast' ? loose() : dark(); evDone = true; tally.event = pick[1];
-    G.ui.banner(pick[1], pick[2], 'event'); setTimeout(() => { const b = document.querySelector('#banner b'); if (b && b.textContent === pick[1]) G.ui.banner(null); }, 2200); }
+    G.ui.banner(pick[1], pick[2], 'event'); const bn = document.getElementById('banner'), pb = document.getElementById('pauseBtn'), hm = document.querySelector('.hud-mid'), lo = [pb, hm].filter(q => q && q.offsetParent).reduce((m, q) => Math.max(m, q.getBoundingClientRect().bottom), 0);
+    if (bn && lo) bn.style.top = Math.round(lo + 6) + 'px';       // just under whatever the HUD has in the middle, on every screen
+    setTimeout(() => { const b = document.querySelector('#banner b'); if (bn) bn.style.top = ''; if (b && b.textContent === pick[1]) G.ui.banner(null); }, 2200); }
   function endEvent() { if (ev) { try { ev.end(); } catch (e) { console.error(e); } ev = null; } }
 
   const fs0 = F.start;

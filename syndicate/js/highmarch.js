@@ -51,7 +51,7 @@
     if (!sandM) return; if (on) { sand0 = sandM.color.getHex(); sandM.color.set(0xe6e2da); } else if (sand0 != null) sandM.color.set(sand0); }
   // first blood: whoever loses a third of themselves yields
   const up0 = G.fight.update;
-  G.fight.update = function () { const r = up0.apply(this, arguments), F = G.fight; if (HM && F.active && F.inFight && F.inFight() && F.P && F.E) { if (F.E.hp > 0 && F.E.hp < F.E.maxHp * 0.66) F.koEntity(F.E); else if (F.P.hp > 0 && F.P.hp < F.P.maxHp * 0.66) F.koEntity(F.P); } return r; };
+  G.fight.update = function () { const r = up0.apply(this, arguments), F = G.fight; if (HM && F.active && !F.paused && F.inFight && F.inFight() && F.P && F.E) { if (F.E.hp > 0 && F.E.hp < F.E.maxHp * 0.66) F.koEntity(F.E); else if (F.P.hp > 0 && F.P.hp < F.P.maxHp * 0.66) F.koEntity(F.P); } return r; };
   function done(win) {
     const st = G.state, hm = HM; HM = null; if (!hm) return; st.gore = hm.gore; courtyard(false); $('hud').className = 'hidden'; ui.hub(); ui.close();
     let title, text, got = '';

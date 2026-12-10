@@ -49,7 +49,7 @@
   // the dummy's half of the drill, and the clock
   const up0 = G.fight.update;
   G.fight.update = function (dt) {
-    const r = up0.apply(this, arguments), F = G.fight; if (!D || !F.active || !F.E || !F.inFight()) return r;
+    const r = up0.apply(this, arguments), F = G.fight; if (!D || !F.active || F.paused || !F.E || !F.inFight()) return r;
     const E = F.E, P = F.P; E.intent.mx = E.intent.my = 0; E.intent.attack = false; E.hp = E.maxHp; P.hp = Math.max(P.hp, P.maxHp * 0.5);       // nobody gets hurt in practice
     D.t -= dt; if (D.t <= 0) { D.t = 0; hud(); F.forfeit(); return r; }
     if (D.id !== 'rhythm') { D.beat -= dt; E.aim = Math.atan2(P.y - E.y, P.x - E.x); E.intent.aim = E.aim;
@@ -59,7 +59,7 @@
     hud(); return r;
   };
   function hud(make) {
-    let el = $('drillHud'); if (!D) { if (el) el.remove(); return; }
+    let el = $('drillHud'); document.body.classList.toggle('drilling', !!D); if (!D) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'drillHud'; document.body.appendChild(el); }
     const F = G.fight, P = F.P, d = DRILLS[D.id]; let guide = '';
     if (D.id === 'rhythm' && P) { const step = F.chainLive && F.chainLive(P) ? P.cStep + 1 : P.state === 'wind' && P.act && P.act.step != null ? P.act.step + 1 : 0; guide = '<span class="dbeat">' + [1, 2, 3].map(i => '<i class="' + (i <= step ? 'on' : '') + '"></i>').join('') + '</span>'; }

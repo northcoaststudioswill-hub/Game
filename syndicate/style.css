@@ -351,7 +351,7 @@ h3 .dim { color: var(--dim); }
 @media (orientation: portrait) { .path { grid-template-columns: repeat(5, 1fr); } .pstep small { font-size: 0.7rem; } .tm { flex-wrap: wrap; } #hud.touch #abar { right: calc(0.8rem + var(--sr)); max-width: 9rem; } }
 
 #banner.mortal { top: 17%; padding: 0.4rem 0.5rem; } #banner.mortal b { font-size: clamp(1.8rem, 7.5vw, 3.2rem); }
-#banner.event { top: 13%; padding: 0.3rem 0.5rem; } #banner.event b { font-size: clamp(1.4rem, 5.5vw, 2.4rem); color: #ffb070; } #banner.event small { font-size: 0.85rem; }
+#banner.event { top: calc(var(--st, 0px) + 7.2rem); transform: translateX(-50%); left: 50%; right: auto; width: min(92vw, 30rem); padding: 0.3rem 0.5rem; } #banner.event b { font-size: clamp(1.4rem, 5.5vw, 2.4rem); color: #ffb070; } #banner.event small { font-size: 0.85rem; }
 
 
 /* Mark's table */
@@ -998,3 +998,11 @@ body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacit
   .title-wrap .t-foot { display: none; }
   .title-wrap .t-cred { position: absolute; bottom: 0.3rem; left: 0; right: 0; font-size: 0.6rem; }
 }
+
+/* the pit-event banner sits under the HUD, never over the health bars or the pause button */
+@media (orientation: portrait) { #banner.event { top: calc(var(--st, 0px) + 9.6rem); } }
+@media (orientation: landscape) and (max-height: 520px) { #banner.event { top: calc(var(--st, 0px) + 5.6rem); width: min(52vw, 24rem); } #banner.event b { font-size: 1.2rem; } #banner.event small { font-size: 0.7rem; } }
+/* the hideout's comfort chip clears the objective line on a phone held upright */
+@media (orientation: portrait) { #roomchip { top: calc(9.4rem + var(--st)); } }
+/* in practice the crowd does not count, and the drill clock takes its place */
+body.drilling .hud-mid > :not(#pauseBtn) { visibility: hidden; }

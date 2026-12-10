@@ -174,14 +174,15 @@
     ui._on('#x', () => { ui.close(); ui.topbar(); });
     ui._on('[data-opt]', el => { const k = el.dataset.opt; if (k === 'gore') st.gore = st.gore === false; else if (k === 'autoAim') o.autoAim = !G.autoAimOn(); else o[k] = !o[k]; G.save(); G.applyOpts(); ui.settings(); });
     { const r = document.getElementById('uiz'), v = document.getElementById('uzv'), set = (x, save) => { x = Math.max(0.75, Math.min(1.4, Math.round(x * 20) / 20)); o.uiz = x; r.value = x; v.textContent = Math.round(x * 100) + '%'; document.documentElement.style.setProperty('--uiz', x); if (save) G.save(); };
-      if (r) { r.oninput = () => set(+r.value, false); r.onchange = () => { set(+r.value, true); G.sfx('ui'); }; ui._on('#uzm', () => set((o.uiz || 1) - 0.05, true)); ui._on('#uzp', () => set((o.uiz || 1) + 0.05, true)); } }
+      if (r) { r.oninput = () => { v.textContent = Math.round(+r.value * 100) + '%'; };       /* the size changes on release, so the card does not grow under the finger */
+         r.onchange = () => { set(+r.value, true); G.sfx('ui'); }; ui._on('#uzm', () => set((o.uiz || 1) - 0.05, true)); ui._on('#uzp', () => set((o.uiz || 1) + 0.05, true)); } }
     ui._on('#rst', () => { ui._show('<div class="card small"><h2>Erase everything?</h2><p>Your fighter, home, Tally and coin are deleted. This cannot be undone.</p><div class="row end"><button id="y" class="danger">Erase</button><button class="big" id="n">Keep playing</button></div></div>'); ui._on('#n', () => ui.settings()); ui._on('#y', () => { G.wipe(); location.reload(); }); });
   };
   // One line that always says what to do next.
   G.objective = function () {
     const st = G.state; if (!st.hero) return '';
     const h = st.hero, next = G.OPPONENTS.find(o => !st.wins[o.id]);
-    if (G.scene === 'hideout') return (st.items || []).length < 3 ? 'Press Decorate and furnish the place' : 'Comfort ' + (G.roomComfort || 0) + ': tap a piece to use or move it';
+    if (G.scene === 'hideout') return (st.items || []).length < 3 ? 'Press Decorate and furnish the place' : 'Comfort ' + (G.roomComfort || 0) + ': ' + (G.input.usingPad ? 'face a piece and press X to use or move it' : G.input.touch ? 'tap a piece to use or move it' : 'click a piece to use or move it');
     if (st.schemeDone) return 'Marc has news about your scheme';
     if ((st.reports || []).length) return 'Your Tally has news at the Low Lamp';
     if (h.known.some(id => !h.slots.includes(id)) && h.slots.includes(null)) return 'See the Guildmaster to set your loadout';

@@ -138,12 +138,13 @@
     if (!cur) { refocus(list).focus({ preventScroll: true }); return; }
     const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let best = null, bs = 1e9;
-    list.forEach(el => {
-      if (el === cur) return; const q = el.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy;
+    const inFoot = el => !!el.closest('.foot'), curFoot = inFoot(cur);       // the sticky footer is reached after the last row, not before rows scrolled under it
+    for (const pass of [0, 1]) { if (best) break; list.forEach(el => {
+      if (el === cur || (!pass && !curFoot && inFoot(el))) return; const q = el.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy;
       const along = ex * dx + ey * dy, perp = Math.abs(ex * dy) + Math.abs(ey * dx);
       if (dx && Math.abs(ey) > Math.max(r.height, q.height) * 0.75) return;
       if (along > 4) { const sc = along + perp * 2.5; if (sc < bs) { bs = sc; best = el; } }
-    });
+    }); }
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); clearFoot(best); G.sfx('ui'); }
   }
   // a sticky footer on a long card can sit over the row just focused: scroll the card until the row clears it
@@ -196,7 +197,7 @@
       if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else G.reachNear(); }
       if (hit(3)) { G.sfx('ui'); if (sc === 'hideout') G.ui.catalog(); else G.ui.sheet(); }
       if (hit(8)) { const tp = $('tbPlaces'); if (tp) tp.click(); else if (sc === 'hideout' && G.ui.homePerks) { G.sfx('ui'); G.ui.homePerks(); } }       // View / Back shows every name in the market, as the Places button does
-      if (hit(2) && sc === 'hideout') { const w = W.walker, H = W.get('hideout'); let i = H.itemAt(w.x + Math.sin(w.face), w.z + Math.cos(w.face)); if (i < 0) i = H.itemAt(w.x, w.z); if (i >= 0) G.ui.pickUp(i); }
+      if (hit(2) && sc === 'hideout') { const w = W.walker, H = W.get('hideout'); let i = H.itemAt(w.x + Math.sin(w.face), w.z + Math.cos(w.face)); if (i < 0) i = H.itemAt(w.x + Math.sin(w.face) * 1.6, w.z + Math.cos(w.face) * 1.6); if (i < 0) i = H.itemAt(w.x, w.z); if (i >= 0) G.ui.pickUp(i); }
     }
     prevB = now;
   }
