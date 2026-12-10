@@ -378,6 +378,22 @@ Things (game file or kit.place):
 
 kit: `bar`, `ladder`, `pole`, `trampoline`, `zipline`
 
+## boons
+
+*kits · on · needs character, hero, ui, render, motion · uses health, arsenal, particles, sound, enemies, level*
+
+```
+BOONS: shrines that change the rest of the run. Touch one and three cards come up: two blessings, and a pact (a
+curse now that turns into a double blessing once enough foes fall, or after a while). Blessings: Swift (faster),
+Spring (higher jumps), Hardy (more health), Thick skin (take less harm); with auto weapons (kits/arsenal) also
+Sharper, Quicker, One more and Magnet. Curses: Heavy feet, Glass, Frail, Hungry foes (new foes are tougher).
+{ "type": "shrine", "at": [x, z], "pact": true }   a shrine is used once; "pact": false offers blessings only
+Game file: "boons": { "pactKills": 8, "pactSecs": 75 }. Kit: boons() -> what she has, bless(name), curse(name),
+shrineCard(i) picks a card. Events: blessed (name), cursed (name), pactKept (curse, blessings).
+```
+
+kit: `bless`, `blessings`, `boons`, `curse`, `curses`, `shrineCard`
+
 ## brains
 
 *kits · on · needs render, editor, cast, level*
@@ -1527,7 +1543,7 @@ Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette"
 "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
 "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
 Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), clean (off). Values ease toward their targets, so changes are smooth.
+night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
 Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
 postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
 postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name).

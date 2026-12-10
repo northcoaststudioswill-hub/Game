@@ -19,7 +19,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   const POST_WORDS = [['vhs', /\b(vhs|found footage|camcorder|analog horror|old tv|crt|tape)\b/], ['retro', /\b(ps1|psx|ps one|n64|32-bit|retro|lo-?fi|pixelated|old console)\b/],
     ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
     ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
-    ['glitch', /\b(glitch(y|ed|core)?|corrupted|datamosh|broken signal|simulation|hacked)\b/], ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+    ['sketch', /\b(sketch(ed|y|book)?|pencil|hand[- ]?drawn|doodle|notebook|paper world)\b/], ['glitch', /\b(glitch(y|ed|core)?|corrupted|datamosh|broken signal|simulation|hacked)\b/], ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
   const POST_RE = new RegExp(POST_WORDS.map((q) => q[1].source).join('|'));
   const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));

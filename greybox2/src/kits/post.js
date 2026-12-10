@@ -4,14 +4,14 @@
    "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
    "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
    Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), clean (off). Values ease toward their targets, so changes are smooth.
+   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
    Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
    postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
    postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -25,7 +25,8 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
     cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
     night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
-    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 }
+    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 },
+    sketch: { sketch: 1, vignette: 0.25 }
   };
   const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
   const ST = { on: false, look: null, lines: 0 };
@@ -38,7 +39,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -71,6 +72,17 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
         if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
         if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
+        if (uSketch > 0.0) {   // pencil on paper: hatching by tone, darker crossings in shadow, ink on the edges
+          vec2 px = 1.0 / uRes, f = gl_FragCoord.xy; float L = dot(c, vec3(0.3, 0.59, 0.11));
+          float wob = n2(f * 0.05 + floor(uTime * 4.0)) * 2.0;
+          float h1 = step(0.4, fract((f.x + f.y + wob) / 7.0)), h2 = step(0.4, fract((f.x - f.y + wob) / 7.0)), h3 = step(0.5, fract((f.x + wob) / 5.0));
+          float ink = 0.0; ink += (1.0 - h1) * smoothstep(0.62, 0.45, L); ink += (1.0 - h2) * smoothstep(0.4, 0.25, L); ink += (1.0 - h3) * smoothstep(0.2, 0.08, L);
+          vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)), u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.08, 0.3, length(r - l) + length(u - d));
+          vec3 paper = vec3(0.96, 0.94, 0.88) - n2(f * 0.3) * 0.04, lead = vec3(0.22, 0.22, 0.26);
+          vec3 sk = mix(paper, lead, clamp(ink * 0.45 + e * 0.9, 0.0, 1.0));
+          sk = mix(sk, sk * mix(vec3(1.0), c / max(L, 0.05), 0.25), 0.6);   // a light wash of the real colour
+          c = mix(c, sk, uSketch); }
         c *= uBright;
         if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
         if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;

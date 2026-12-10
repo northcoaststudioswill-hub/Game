@@ -11184,7 +11184,7 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
     vortex: { label: 'Pulling vortex', cd: 3.2, rad: 5, dmg: 50, c: '#ff5070' }
   };
   const S = new Map();   // per character: { list: [{ kind, level, t, a, ... }], xp, lv, need }
-  const own = (c) => S.get(c) || (S.set(c, { list: [], xp: 0, lv: 1, need: 5, steps: [] }), S.get(c));
+  const own = (c) => S.get(c) || (S.set(c, { list: [], xp: 0, lv: 1, need: 5, steps: [], mods: { dmg: 1, cd: 1, n: 0, magnet: 1 } }), S.get(c));
   const posOf = (c) => c.state.pos;
   function foes(c, at, rad, skip) {   // live foes near a point (enemies kit), nearest first
     if (!gb.enemies) return [];
@@ -11222,8 +11222,9 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
   // ---- each weapon's step: K = hit strength, extra = one more every third level
   function step(c, w, dt) {
     const D = KINDS[w.kind]; if (!D) return;
-    const P = posOf(c), lv = w.level, K = (1 + (lv - 1) * 0.15) * D.dmg, extra = Math.floor((lv - 1) / 3), n = (D.n || 1) + extra;
-    const cd = (D.cd || 1) * Math.pow(0.93, lv - 1); w.cd = (w.cd == null ? 0.3 : w.cd) - dt; w.a = (w.a || 0) + dt;
+    const Mo = own(c).mods;   // run-long changes from blessings and pacts (kits/boons)
+    const P = posOf(c), lv = w.level, K = (1 + (lv - 1) * 0.15) * D.dmg * Mo.dmg, extra = Math.floor((lv - 1) / 3), n = (D.n || 1) + extra + Mo.n;
+    const cd = (D.cd || 1) * Math.pow(0.93, lv - 1) * Mo.cd; w.cd = (w.cd == null ? 0.3 : w.cd) - dt; w.a = (w.a || 0) + dt;
     const fire = w.cd <= 0; if (fire) w.cd = cd;
     const y = P.y + 1, Q = w.q || (w.q = []);
     switch (w.kind) {
@@ -11337,7 +11338,7 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
   function xpStep(dt) {
     const h = gb.hero.hero; if (!h) return; const P = h.state.pos, A = own(h);
     for (const q of XP) { q.t += dt; const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz);
-      if (d < 3.5) { const k = Math.min(1, dt * 10); q.x += dx * k; q.z += dz * k; q.y += (P.y + 1 - q.y) * k; }
+      if (d < 3.5 * A.mods.magnet) { const k = Math.min(1, dt * 10); q.x += dx * k; q.z += dz * k; q.y += (P.y + 1 - q.y) * k; }
       ball(q.x, q.y + Math.sin(q.t * 4) * 0.08, q.z, '#7dff9a', 0.7);
       if (d < 0.6) { q.got = true; A.xp += q.v; if (gb.sound) gb.sound.sfx('ring', 0.4); } }
     for (let i = XP.length - 1; i >= 0; i--) if (XP[i].got || XP[i].t > 60) XP.splice(i, 1);
@@ -11364,7 +11365,7 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
   // the hero starts with what the game file gives her
   for (const w of cfg.weapons || []) { const o = typeof w === 'string' ? { kind: w } : w; addWeapon(o.kind, o.level || 1); }
 
-  return { KINDS, S, XP, addWeapon, levelUp, offers,
+  return { KINDS, S, XP, addWeapon, levelUp, offers, mods: (c) => own(c || gb.hero.hero).mods, armed: (c) => own(c || gb.hero.hero).list.length > 0,
     kit: { addWeapon: (kind, level, c) => addWeapon(kind, level, c), weapons: (c) => own(c || gb.hero.hero).list.map((w) => ({ kind: w.kind, level: w.level, label: KINDS[w.kind].label })),
       weaponKinds: () => Object.keys(KINDS), levelUp: (c) => levelUp(c), pickCard: (i) => card && card.pick && card.pick(i),
       arsenalXP: () => { const A = own(gb.hero.hero); return { xp: A.xp, need: A.need, level: A.lv, drops: XP.length }; } } };
@@ -11791,6 +11792,108 @@ GB.module('blocks', { needs: ['level', 'motion', 'character', 'sound', 'render']
   return { zipline, pole, bar, ladder, trampoline, BOUNCERS,
     kit: { zipline: (a, b) => zipline(a, b), pole: (x, z, height, y0) => pole(x, z, height, y0), bar: (x, y, z, length, alongX, posts) => bar(x, y, z, length, alongX, posts),
       ladder: (x, z, height, alongX, y0) => ladder(x, z, height, alongX, y0), trampoline: (x, y, z, w, h, d, bounce) => trampoline(x, y, z, w, h, d, bounce) } };
+});
+
+// ===== kits/boons  (src/kits/boons.js)
+GB.layer = 'kits';
+/* BOONS: shrines that change the rest of the run. Touch one and three cards come up: two blessings, and a pact (a
+   curse now that turns into a double blessing once enough foes fall, or after a while). Blessings: Swift (faster),
+   Spring (higher jumps), Hardy (more health), Thick skin (take less harm); with auto weapons (kits/arsenal) also
+   Sharper, Quicker, One more and Magnet. Curses: Heavy feet, Glass, Frail, Hungry foes (new foes are tougher).
+     { "type": "shrine", "at": [x, z], "pact": true }   a shrine is used once; "pact": false offers blessings only
+   Game file: "boons": { "pactKills": 8, "pactSecs": 75 }. Kit: boons() -> what she has, bless(name), curse(name),
+   shrineCard(i) picks a card. Events: blessed (name), cursed (name), pactKept (curse, blessings). */
+GB.module('boons', { needs: ['character', 'hero', 'ui', 'render', 'motion'], uses: ['health', 'arsenal', 'particles', 'sound', 'enemies', 'level'] }, (gb) => {
+  const cfg = Object.assign({ pactKills: 8, pactSecs: 75 }, gb.config.boons || {});
+  const M = gb.motion, B = { speed: 1, jump: 1, taken: 1, foeHp: 1, have: [], pact: null };
+  const ar = () => gb.arsenal && gb.arsenal.armed && gb.arsenal.armed() ? gb.arsenal.mods() : null;
+  const maxBy = (d) => { if (!gb.health) return; const h = gb.hero.hero, H = gb.health.hp(h); H.max = Math.max(10, H.max + d); if (H.baseMax) H.baseMax = Math.max(10, H.baseMax + d); H.hp = Math.max(1, Math.min(H.max, H.hp + Math.max(0, d))); };
+  const BLESS = {
+    swift: { label: 'Swift', says: 'Run 15% faster', on: () => { B.speed *= 1.15; } },
+    spring: { label: 'Spring', says: 'Jump 20% higher', on: () => { B.jump *= 1.2; } },
+    hardy: { label: 'Hardy', says: '+25 most health', on: () => maxBy(25), when: () => !!gb.health },
+    skin: { label: 'Thick skin', says: 'Take 15% less harm', on: () => { B.taken *= 0.85; }, when: () => !!gb.health },
+    sharper: { label: 'Sharper', says: 'Weapons hit 20% harder', on: () => { ar().dmg *= 1.2; }, when: ar },
+    quicker: { label: 'Quicker', says: 'Weapons fire 12% sooner', on: () => { ar().cd *= 0.88; }, when: ar },
+    onemore: { label: 'One more', says: 'Every weapon fires one more', on: () => { ar().n += 1; }, when: ar },
+    magnet: { label: 'Magnet', says: 'Sparks fly to you from further', on: () => { ar().magnet *= 1.6; }, when: ar }
+  };
+  const CURSE = {
+    heavy: { label: 'Heavy feet', says: 'Run 15% slower', on: () => { B.speed *= 0.85; }, off: () => { B.speed /= 0.85; } },
+    glass: { label: 'Glass', says: 'Take 25% more harm', on: () => { B.taken *= 1.25; }, off: () => { B.taken /= 1.25; }, when: () => !!gb.health },
+    frail: { label: 'Frail', says: '-20 most health', on: () => maxBy(-20), off: () => maxBy(20), when: () => !!gb.health },
+    hungry: { label: 'Hungry foes', says: 'New foes are 30% tougher', on: () => { B.foeHp *= 1.3; }, off: () => { B.foeHp /= 1.3; }, when: () => !!gb.enemies }
+  };
+  M.hook('speed', (c, v) => (c === gb.hero.hero ? v * B.speed : v));
+  M.hook('jump', (c, v) => (c === gb.hero.hero ? v * Math.sqrt(B.jump) : v));
+  if (gb.health) {
+    let last = 1;
+    gb.phase('react', () => { if (B.taken !== last) { gb.health.MOD.taken = gb.health.MOD.taken / last * B.taken; last = B.taken; } });
+  }
+  gb.phase('think', () => {   // hungry foes: new foes come in tougher
+    if (B.foeHp === 1 || !gb.health || !gb.enemies) return;
+    for (const e of gb.enemies.ENEMIES) if (e.boonHp !== B.foeHp && !(e.hp && e.hp.dead)) { const H = gb.health.hp(e), k = B.foeHp / (e.boonHp || 1); H.max = Math.round(H.max * k); H.hp = Math.round(H.hp * k); e.boonHp = B.foeHp; }
+  });
+  const pickSome = (o, n, skip) => { const ks = Object.keys(o).filter((k) => (!o[k].when || o[k].when()) && !(skip || []).includes(k)); const out = []; while (out.length < n && ks.length) out.push(ks.splice(Math.floor(Math.random() * ks.length), 1)[0]); return out; };
+  function bless(k) { const b = BLESS[k]; if (!b || (b.when && !b.when())) return false; b.on(); B.have.push(b.label); gb.ui.toast(b.label + ': ' + b.says.toLowerCase()); gb.emit('blessed', k); return true; }
+  function curse(k, then) {
+    const q = CURSE[k]; if (!q || (q.when && !q.when())) return false; q.on(); B.pact = { k, then: then || [], kills: 0, t: 0 };
+    B.have.push(q.label + ' (cursed)'); gb.ui.toast(q.label + ': ' + q.says.toLowerCase() + ' - until ' + cfg.pactKills + ' foes fall'); gb.emit('cursed', k); return true;
+  }
+  function keepPact() {
+    const P = B.pact; if (!P) return; B.pact = null; CURSE[P.k].off(); B.have = B.have.filter((x) => x !== CURSE[P.k].label + ' (cursed)');
+    for (const k of P.then) bless(k);
+    gb.ui.toast('The curse lifts: ' + P.then.map((k) => BLESS[k].label).join(' and ') + '!');
+    const h = gb.hero.hero; if (gb.particles && h) gb.particles.emit('magic', h.state.pos.x, h.state.pos.y + 1, h.state.pos.z, 30, { jitter: 0.8 });
+    gb.emit('pactKept', P.k, P.then);
+  }
+  gb.on('died', (c) => { if (B.pact && c && c.enemy) { B.pact.kills++; if (B.pact.kills >= cfg.pactKills) keepPact(); } });
+  gb.phase('react', (dt) => { if (B.pact) { B.pact.t += dt; if (B.pact.t >= cfg.pactSecs) keepPact(); } });
+
+  // ---- shrines and their cards
+  const SH = [];
+  let card = null, offer = null;
+  function open(sh) {
+    const blessings = pickSome(BLESS, 2), pact = sh.spec.pact !== false ? pickSome(CURSE, 1)[0] : null, then = pact ? pickSome(BLESS, 2, blessings) : [];
+    offer = blessings.map((k) => ({ kind: 'bless', k })); if (pact && then.length) offer.push({ kind: 'pact', k: pact, then });
+    if (!card) { card = document.createElement('div'); card.className = 'gb-shrine'; card.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(8,10,16,.72);z-index:55;color:#fff;font:600 16px system-ui,sans-serif;padding:16px'; document.body.appendChild(card); }
+    card.textContent = ''; const t = document.createElement('div'); t.style.cssText = 'font-size:22px;font-weight:800'; t.textContent = 'A shrine'; card.appendChild(t);
+    offer.forEach((o, i) => {
+      const b = document.createElement('button'), pactCard = o.kind === 'pact', col = pactCard ? '#c070ff' : '#ffd36a';
+      b.style.cssText = 'min-width:240px;max-width:86vw;padding:12px 16px;border-radius:12px;border:2px solid ' + col + ';background:#1a1d24;color:#fff;font:inherit;text-align:left';
+      const head = document.createElement('b'); head.style.color = col; head.textContent = pactCard ? 'Pact: ' + CURSE[o.k].label + ', then ' + o.then.map((k) => BLESS[k].label).join(' + ') : BLESS[o.k].label;
+      const sub = document.createElement('div'); sub.style.cssText = 'opacity:.8;font-size:14px'; sub.textContent = pactCard ? CURSE[o.k].says + ' until ' + cfg.pactKills + ' foes fall, then both blessings' : BLESS[o.k].says;
+      b.append(head, sub); b.onclick = () => choose(i); card.appendChild(b);
+    });
+    card.style.display = 'flex'; gb.freeze('shrine', true); sh.used = true; sh.glow.material.emissiveIntensity = 0.1;
+  }
+  function choose(i) {
+    const o = offer && offer[i]; if (!o) return false;
+    card.style.display = 'none'; gb.freeze('shrine', false); offer = null;
+    if (o.kind === 'pact') curse(o.k, o.then); else bless(o.k);
+    if (gb.sound) gb.sound.sfx('ring', 0.8); return true;
+  }
+  addEventListener('keydown', (e) => { if (offer && /^Digit[1-3]$/.test(e.code)) choose(+e.code[5] - 1); });
+  gb.thing('shrine', { label: 'Shrine', place: (s) => {
+    const at = s.at || [0, 0], x = at[0], z = at[at.length - 1], y = gb.level && gb.level.base ? gb.level.base(x, z) : 0;
+    const g = new T.Group(); g.position.set(x, y, z);
+    const stone = new T.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.9 });
+    const base = new T.Mesh(new T.CylinderGeometry(0.7, 0.85, 0.35, 8), stone); base.position.y = 0.17; g.add(base);
+    for (const sx of [-0.45, 0.45]) { const p = new T.Mesh(new T.BoxGeometry(0.18, 1.6, 0.18), stone); p.position.set(sx, 1.1, 0); p.castShadow = true; g.add(p); }
+    const top = new T.Mesh(new T.BoxGeometry(1.2, 0.18, 0.3), stone); top.position.y = 1.95; g.add(top);
+    const glow = new T.Mesh(new T.OctahedronGeometry(0.22), new T.MeshStandardMaterial({ color: 0xfff0b0, emissive: 0xffc860, emissiveIntensity: 1.4 })); glow.position.y = 1.0; g.add(glow);
+    g.traverse((o) => { o.userData.noBatch = true; }); gb.render.scene.add(g);
+    const sh = { g, glow, x, y, z, spec: s, used: false }; SH.push(sh); return sh;
+  }, remove: (sh) => { gb.render.scene.remove(sh.g); const i = SH.indexOf(sh); if (i >= 0) SH.splice(i, 1); } });
+  gb.phase('react', (dt, t) => {
+    const h = gb.hero.hero; if (!h || !h.state) return;
+    for (const sh of SH) {
+      sh.glow.rotation.y = t * 1.5; sh.glow.position.y = 1.0 + Math.sin(t * 2) * 0.08;
+      if (!sh.used && Math.hypot(h.state.pos.x - sh.x, h.state.pos.z - sh.z) < 1.1 && !gb.frozen) open(sh);
+    }
+  });
+  return { B, bless, curse, kit: { boons: () => ({ have: B.have.slice(), pact: B.pact ? { curse: B.pact.k, kills: B.pact.kills, then: B.pact.then.slice() } : null, speed: +B.speed.toFixed(3), jump: +B.jump.toFixed(3) }),
+    bless: (k) => bless(k), curse: (k, then) => curse(k, then), shrineCard: (i) => choose(i || 0), blessings: () => Object.keys(BLESS), curses: () => Object.keys(CURSE) } };
 });
 
 // ===== kits/brains  (src/kits/brains.js)
@@ -13833,7 +13936,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   const POST_WORDS = [['vhs', /\b(vhs|found footage|camcorder|analog horror|old tv|crt|tape)\b/], ['retro', /\b(ps1|psx|ps one|n64|32-bit|retro|lo-?fi|pixelated|old console)\b/],
     ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
     ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
-    ['glitch', /\b(glitch(y|ed|core)?|corrupted|datamosh|broken signal|simulation|hacked)\b/], ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+    ['sketch', /\b(sketch(ed|y|book)?|pencil|hand[- ]?drawn|doodle|notebook|paper world)\b/], ['glitch', /\b(glitch(y|ed|core)?|corrupted|datamosh|broken signal|simulation|hacked)\b/], ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
   const POST_RE = new RegExp(POST_WORDS.map((q) => q[1].source).join('|'));
   const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
@@ -18140,6 +18243,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Save safety', 'module', 'Each save keeps the one before it and the first save of the day; a damaged save loads the one before instead (kits/missions).', 'kit.saveBackups(slot) -> { now, prev, day }; kit.load() falls back by itself', 'save backup backups corrupted save damaged save previous save restore fallback load'],
     ['Glitch look', 'module', 'A broken-signal screen: torn bands slide sideways, colour splits, blocks drop out. A look, a short burst, or a wipe (kits/post).', '"post": { "look": "glitch" } or { "tear": 0.3 }; kit.postGlitch(secs, strength); kit.postTransition("glitch")', 'glitch glitchy screen tear corrupted datamosh broken signal static simulation hacked digital distortion'],
     ['Named gaps and jump tricks', 'thing', 'A take-off box and a landing box make a named gap that scores when she jumps it; big jumps score anyway: Big air, Long jump, Step up, Drop in, Wall kick (kits/gaps). Points feed the combo counter.', '{ "type": "gap", "name": "Fountain Gap", "from": [x0, z0, x1, z1], "to": [x0, z0, x1, z1], "points": 300 }; "gaps": { "auto": false }; kit.gaps(); kit.gapScore(); event gap', 'gap gaps named gap trick tricks skate jump score big air long jump stunt parkour points secret jump'],
+    ['Shrines, blessings and pacts', 'thing', 'A shrine offers two blessings (faster, higher jumps, more health, less harm, stronger auto weapons) and a pact: a curse now, two blessings once enough foes fall (kits/boons).', '{ "type": "shrine", "at": [x, z], "pact": true }  game file: "boons": { "pactKills": 8 }', 'shrine blessing boon pact curse altar buff perk upgrade roguelike run modifier devil deal offering'],
+    ['Sketch look', 'post', 'Pencil hatching over the scene, like a drawing in a notebook (kits/post).', '"post": { "look": "sketch" }', 'sketch pencil hand drawn doodle notebook paper drawing crosshatch ink'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -20656,14 +20761,14 @@ GB.layer = 'kits';
    "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
    "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
    Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), clean (off). Values ease toward their targets, so changes are smooth.
+   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
    Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
    postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
    postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -20677,7 +20782,8 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
     cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
     night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
-    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 }
+    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 },
+    sketch: { sketch: 1, vignette: 0.25 }
   };
   const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
   const ST = { on: false, look: null, lines: 0 };
@@ -20690,7 +20796,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -20723,6 +20829,17 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
         if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
         if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
+        if (uSketch > 0.0) {   // pencil on paper: hatching by tone, darker crossings in shadow, ink on the edges
+          vec2 px = 1.0 / uRes, f = gl_FragCoord.xy; float L = dot(c, vec3(0.3, 0.59, 0.11));
+          float wob = n2(f * 0.05 + floor(uTime * 4.0)) * 2.0;
+          float h1 = step(0.4, fract((f.x + f.y + wob) / 7.0)), h2 = step(0.4, fract((f.x - f.y + wob) / 7.0)), h3 = step(0.5, fract((f.x + wob) / 5.0));
+          float ink = 0.0; ink += (1.0 - h1) * smoothstep(0.62, 0.45, L); ink += (1.0 - h2) * smoothstep(0.4, 0.25, L); ink += (1.0 - h3) * smoothstep(0.2, 0.08, L);
+          vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)), u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.08, 0.3, length(r - l) + length(u - d));
+          vec3 paper = vec3(0.96, 0.94, 0.88) - n2(f * 0.3) * 0.04, lead = vec3(0.22, 0.22, 0.26);
+          vec3 sk = mix(paper, lead, clamp(ink * 0.45 + e * 0.9, 0.0, 1.0));
+          sk = mix(sk, sk * mix(vec3(1.0), c / max(L, 0.05), 0.25), 0.6);   // a light wash of the real colour
+          c = mix(c, sk, uSketch); }
         c *= uBright;
         if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
         if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;

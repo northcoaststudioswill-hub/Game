@@ -218,6 +218,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   draws a seeded pixel portrait per speaker (kits/portraits; speakers may pass `seed`). Post has `tear` and a `glitch` look.
 - Gaps (kits/gaps): named take-off/landing boxes and auto jump tricks, scored through the juice combo. Items aim
   assist: the snap-to-target cone widens on touch and controller (`device` from gb.input.player(i)).
+- Boons (kits/boons): `{ type: 'shrine', at, pact }` opens three cards (two blessings, one pact: a curse until
+  `boons.pactKills` foes fall, then two blessings). Weapon blessings use `gb.arsenal.mods(c)`. Post has a `sketch` look.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

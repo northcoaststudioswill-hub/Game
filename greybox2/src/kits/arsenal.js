@@ -31,7 +31,7 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
     vortex: { label: 'Pulling vortex', cd: 3.2, rad: 5, dmg: 50, c: '#ff5070' }
   };
   const S = new Map();   // per character: { list: [{ kind, level, t, a, ... }], xp, lv, need }
-  const own = (c) => S.get(c) || (S.set(c, { list: [], xp: 0, lv: 1, need: 5, steps: [] }), S.get(c));
+  const own = (c) => S.get(c) || (S.set(c, { list: [], xp: 0, lv: 1, need: 5, steps: [], mods: { dmg: 1, cd: 1, n: 0, magnet: 1 } }), S.get(c));
   const posOf = (c) => c.state.pos;
   function foes(c, at, rad, skip) {   // live foes near a point (enemies kit), nearest first
     if (!gb.enemies) return [];
@@ -69,8 +69,9 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
   // ---- each weapon's step: K = hit strength, extra = one more every third level
   function step(c, w, dt) {
     const D = KINDS[w.kind]; if (!D) return;
-    const P = posOf(c), lv = w.level, K = (1 + (lv - 1) * 0.15) * D.dmg, extra = Math.floor((lv - 1) / 3), n = (D.n || 1) + extra;
-    const cd = (D.cd || 1) * Math.pow(0.93, lv - 1); w.cd = (w.cd == null ? 0.3 : w.cd) - dt; w.a = (w.a || 0) + dt;
+    const Mo = own(c).mods;   // run-long changes from blessings and pacts (kits/boons)
+    const P = posOf(c), lv = w.level, K = (1 + (lv - 1) * 0.15) * D.dmg * Mo.dmg, extra = Math.floor((lv - 1) / 3), n = (D.n || 1) + extra + Mo.n;
+    const cd = (D.cd || 1) * Math.pow(0.93, lv - 1) * Mo.cd; w.cd = (w.cd == null ? 0.3 : w.cd) - dt; w.a = (w.a || 0) + dt;
     const fire = w.cd <= 0; if (fire) w.cd = cd;
     const y = P.y + 1, Q = w.q || (w.q = []);
     switch (w.kind) {
@@ -184,7 +185,7 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
   function xpStep(dt) {
     const h = gb.hero.hero; if (!h) return; const P = h.state.pos, A = own(h);
     for (const q of XP) { q.t += dt; const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz);
-      if (d < 3.5) { const k = Math.min(1, dt * 10); q.x += dx * k; q.z += dz * k; q.y += (P.y + 1 - q.y) * k; }
+      if (d < 3.5 * A.mods.magnet) { const k = Math.min(1, dt * 10); q.x += dx * k; q.z += dz * k; q.y += (P.y + 1 - q.y) * k; }
       ball(q.x, q.y + Math.sin(q.t * 4) * 0.08, q.z, '#7dff9a', 0.7);
       if (d < 0.6) { q.got = true; A.xp += q.v; if (gb.sound) gb.sound.sfx('ring', 0.4); } }
     for (let i = XP.length - 1; i >= 0; i--) if (XP[i].got || XP[i].t > 60) XP.splice(i, 1);
@@ -211,7 +212,7 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
   // the hero starts with what the game file gives her
   for (const w of cfg.weapons || []) { const o = typeof w === 'string' ? { kind: w } : w; addWeapon(o.kind, o.level || 1); }
 
-  return { KINDS, S, XP, addWeapon, levelUp, offers,
+  return { KINDS, S, XP, addWeapon, levelUp, offers, mods: (c) => own(c || gb.hero.hero).mods, armed: (c) => own(c || gb.hero.hero).list.length > 0,
     kit: { addWeapon: (kind, level, c) => addWeapon(kind, level, c), weapons: (c) => own(c || gb.hero.hero).list.map((w) => ({ kind: w.kind, level: w.level, label: KINDS[w.kind].label })),
       weaponKinds: () => Object.keys(KINDS), levelUp: (c) => levelUp(c), pickCard: (i) => card && card.pick && card.pick(i),
       arsenalXP: () => { const A = own(gb.hero.hero); return { xp: A.xp, need: A.need, level: A.lv, drops: XP.length }; } } };
