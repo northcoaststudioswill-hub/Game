@@ -10,6 +10,21 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.40.0 — the AI uses the new moves
+
+- **Vision skating:** an AI carrier in its own half with a forechecker
+  coming head-on may turn and skate it backwards facing up ice, away from
+  him, for about a second, then open up (the pivot) and go. Gets out of it
+  early if the checker gets within 9 feet. Needs decent hands.
+- **Double toe drags:** a toe drag with the defender still in front, and good
+  hands, goes again the other way.
+
+The moment for vision skating is rare in a real game (a forechecker
+head-on in your own half is about a tenth of carrying time), so you will
+see it now and then rather than all the time. Checked in set scenes
+(`ai12.js`): double in 4 of 10 toe drags with the man in front; vision in
+3 of 10 head-on forechecks.
+
 ## v0.39.0 — the AI defends with gap control
 
 The defender nearest a carrier used to skate straight at him. Now, when a

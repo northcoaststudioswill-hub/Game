@@ -339,7 +339,7 @@ function stepGoalie(g,dt){const pk=GM.puck,d=-tdir(g.team),q=GM.gkq[g.team];g.t+
 function soNext(){const so=GM.so;if(!so||so.done)return;so.n++;if(so.n>=5){so.done=true;GM.phase='over';GM.pt=0;GM.over={win:so.goals>=3?0:1};call(so.goals+' FOR 5',so.goals>=5?'PERFECT':so.goals>=3?'NOT BAD':'TWO STARS',so.goals>=3?'#58d078':'#e84a5f',1);return}GM.phase='faceoff';GM.pt=.6;faceoffSpots()}
 /* ---- the computer's players ---- */
 function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,ai=p.team===0&&!GM.cfg.vs?Math.max(GM.ai,.7):GM.ai;
- I.a=I.sp=I.sup=I.bDown=I.bUp=I.protect=false;if(own!==p)A.prT=0;
+ I.a=I.sp=I.sup=I.bDown=I.bUp=I.protect=I.vision=false;if(own!==p){A.prT=0;A.visT=0}
  if(GM.phase!=='live'){I.mx=I.mz=0;I.turbo=false;I.bHeld=false;return}
  if(p.feeder){drillFeeder(p,I);return}
  A.t-=dt;
@@ -348,7 +348,9 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
   const gx=d*GX,dg=hyp(gx-p.x,p.z),ms=mates(p),opp=GM.P.filter(q=>q.team!==p.team&&q.box<=0&&q.st!=='down');
   const near=(o,L)=>{let b=null,bd=1e9;for(const q of L){const dd=dist(o,q);if(dd<bd){bd=dd;b=q}}return[b,bd]};
   if(own===p&&aiGiveGo(p,A,I,opp,d,gx,ai,near)){}
-  else if(own===p){const[no,nd]=near(p,opp);aiLax(p,I);if(p.lax>0){A.tx=d*(GX-16);A.tz=clamp(p.z*.4,-10,10);A.turbo=false}
+  else if(own===p){const[no,nd]=near(p,opp);aiLax(p,I);
+   /* v0.40 a forechecker coming head-on in our half: skate it backwards facing up ice to buy a second, then open up */
+   if(no&&!(A.visT>0)&&nd<30&&nd>7&&(no.x-p.x)*d>2&&p.x*d<10&&hyp(p.x+d*GX,p.z)>44&&p.st==='skate'&&p.attr.hnd>45&&Math.random()<.4*ai){const sd=no.z>p.z?-1:1;A.visT=.7+Math.random()*.5;A.vtx=p.x-d*22;A.vtz=clamp(p.z+sd*16,-GW*.8,GW*.8)}if(p.lax>0){A.tx=d*(GX-16);A.tz=clamp(p.z*.4,-10,10);A.turbo=false}
    const ahead=opp.some(q=>(q.x-p.x)*d>0&&(q.x-p.x)*d<46&&Math.abs(q.z-p.z)<11);
    if(p.lax>0){}else if(GM.t-p.mvT<.45&&dg<80&&(gx-p.x)*d>8&&Math.random()<.7*ai){p.aimZ=aimZ(p);I.wrist=true}else if(p.juice>=100&&dg<115&&(gx-p.x)*d>10){I.sup=true}
    else if(dg<104&&(gx-p.x)*d>12&&A.shootT<=0&&Math.random()<(dg<58?.85:nd<16?.55:laneClear(p,{x:gx,z:clamp(p.z*.2,-6,6)},opp.filter(q=>!q.goalie))?.42:.14)*(.5+.5*ai)){const r=Math.random(),far=dg>70;
@@ -395,6 +397,11 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  if(I.a&&own===p){pass(p,p.passTo);p.passTo=null;I.a=false}
  if(own!==p)p.autoAim=false;
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}
+ /* v0.40 vision skating (the pad's LT held): face up ice, skate it back. When it runs out, the strafe drops and pivot() opens him up */
+ if(own===p&&A.visT>0&&p.st==='skate'){A.visT-=dt;if(GM.P.some(q=>q.team!==p.team&&!q.goalie&&hyp(q.x-p.x,q.z-p.z)<9))A.visT=Math.min(A.visT,.001);const vx=A.vtx-p.x,vz=A.vtz-p.z,vl=hyp(vx,vz);if(vl>3){I.mx=vx/vl;I.mz=vz/vl}I.vision=I.strafe=true;if(A.visT<=0){const d=tdir(p.team);I.mx=d;I.mz=0}}
+ /* a toe drag with the man still in front: the second one, back the other way */
+ if(own===p&&p.st==='toe'&&p.t>.2&&!p.dbl&&p.attr.hnd>60&&!A.dblT){A.dblT=1;const f=fwd(p);if(GM.P.some(q=>q.team!==p.team&&!q.goalie&&hyp(q.x-p.x,q.z-p.z)<20&&((q.x-p.x)*f[0]+(q.z-p.z)*f[1])>-2)&&Math.random()<(.4+p.attr.hnd*.004)*ai){I.mv='toe'}}
+ if(p.st!=='toe')A.dblT=0;
  I.turbo=A.turbo&&!p.lock;if(own===p&&p.lax<=0)aiHands(p,dt,ai)}
 /* v0.31 team shape on the big sheet. On the rush: the D trails as the outlet, the winger takes the far lane and stays
    onside till the puck crosses the blue line. In their zone: the D holds the point, a forward goes backdoor or, with the
