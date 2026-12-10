@@ -157,6 +157,12 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   into greybox.js and usable in any web game. Ship online games with capabilities `{"downloads": true, "room": {}}`.
   Ready-made kits on top (net/ncnet-kits.js, also built in): `NCNet.ball` (sports), `NCNet.party` (lobby, votes,
   roles, scores), `NCNet.race` (laps, places, smooth karts, bumps), `NCNet.coop` (stash, revive, host-run things, waves).
+- Nature (kits/nature): `{ "type": "plant", "kind": "oak", "at": [x, z] }` (22 kinds, seeded shapes, one draw call per shape)
+  and `{ "type": "scatter", "biome": "forest", "area": [...] }` (10 biomes; keeps off water, paths, buildings and `keep`
+  boxes; rocks on slopes). `{ "type": "outcrops" }` grows rock out of steep hills. Plants between the camera and her
+  shrink away. Houses (kits/houses): `{ "type": "house", "area", "style" }` (8 styles, walkable gable roofs made of two
+  ramps, the door toward the nearest path). The area generator takes `"biome"` and `"style": "village"`; the prompter
+  picks both from words (snowy, desert, island, village, cottages ...). Prefer these to the old grey `tree` and `building`.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

@@ -11,7 +11,7 @@ module.exports = { query: '?', config: { things: [], missions: [], triggers: [] 
     });
     t.ok(r.same && r.differs, 'seeded ' + JSON.stringify(r));
     t.ok(r.highB > r.lowB * 2 && r.trees > r.noTrees + 10 && r.wide > r.thin * 2, 'sliders work ' + JSON.stringify(r));
-    t.ok(r.opts === 14 && r.big[2] - r.big[0] >= 158, 'options and size ' + JSON.stringify(r));
+    t.ok(r.opts === 16 && r.big[2] - r.big[0] >= 158, 'options and size ' + JSON.stringify(r));
   } },
   { name: 'the sheet previews live, moving a slider rebuilds, Cancel removes it, Keep records it', run: async (t) => {
     await t.ev(() => greybox.kit.areaOpen());

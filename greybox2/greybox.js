@@ -10670,7 +10670,8 @@ GB.layer = 'kits';
    kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
    Hills, Water and Cliffs put terrain under it all (kits/terrain): plots, open areas and the start are levelled, paths
    follow the land, trees and lamps stay out of the water and off steep ground.
-   Plans for later: the owner's trees and buildings in biome sets. */
+   Biome (forest, pine, snow, beach, desert, meadow, swamp, park, rocky) swaps the trees for that biome's plants and
+   lays its ground cover over the open ground (kits/nature); Buildings: village puts houses on the plots (kits/houses). */
 GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'camera', 'motion', 'render'], uses: ['editor', 'terrain'] }, (gb) => {
   const LG = gb.levelgen, L = gb.level, r1 = LG.r1;
   const SLIDERS = [
@@ -10680,7 +10681,10 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     ['hills', 'Hills', 0, 1, 0.05, 0], ['water', 'Water', 0, 1, 0.05, 0], ['cliffs', 'Cliffs', 0, 1, 0.05, 0]
   ];
   const PATH_MATS = ['cobble', 'dirt', 'asphalt', 'planks', 'sand', 'stone'];
-  const DEF = { pathMat: 'cobble', ground: 'grass' };
+  const BIOME_CH = ['none', 'forest', 'pine', 'snow', 'beach', 'desert', 'meadow', 'swamp', 'park', 'rocky'], STYLE_CH = ['blocks', 'village'];
+  const TREE_OF = { forest: ['oak', 'oak', 'birch', 'round'], pine: ['pine'], snow: ['snowpine'], beach: ['palm'], desert: ['cactus'], meadow: ['round', 'oak'], swamp: ['dead', 'round'], park: ['round', 'oak'], rocky: ['pine', 'boulder'] };
+  const GROUND_OF = { snow: 'snow', beach: 'sand', desert: 'sand' };
+  const DEF = { pathMat: 'cobble', ground: 'grass', biome: 'none', style: 'blocks' };
   for (const s of SLIDERS) DEF[s[0]] = s[5];
   const WALL = ['#9a8f84', '#b9b1a3', '#8d949c', '#9a6a5a', '#7d8a96'];
 
@@ -10759,7 +10763,8 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
       land = gb.terrain.heights(ts);
     }
     const dry = (x, z) => { if (!land) return true; const h = gb.terrain.sample(land, x, z), e = 0.6, sl = Math.hypot(gb.terrain.sample(land, x + e, z) - gb.terrain.sample(land, x - e, z), gb.terrain.sample(land, x, z + e) - gb.terrain.sample(land, x, z - e)) / (2 * e); return h > L.WATER_Y + 0.3 && sl < 0.9; };
-    tag({ type: 'floor', area: ext, material: o.ground });
+    const biome = o.biome && o.biome !== 'none' && has('plant') ? o.biome : null, village = o.style === 'village' && has('house');
+    tag({ type: 'floor', area: ext, material: biome && GROUND_OF[biome] && o.ground === 'grass' ? GROUND_OF[biome] : o.ground });
     // paths and open areas as floor patches, merged into rectangles
     function merge(v, fn) {
       const done = new Uint8Array(N * N);
@@ -10775,28 +10780,31 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     for (const op of opens) {
       const a = [r1(X(op.r[0])), r1(Z(op.r[1])), r1(X(op.r[2] + 1)), r1(Z(op.r[3] + 1))], cx = r1((a[0] + a[2]) / 2), cz = r1((a[1] + a[3]) / 2);
       tag({ type: 'floor', area: a, material: op.kind === 'plaza' ? 'stone' : 'meadow', layer: 2 });
-      if (op.kind === 'park' && has('tree')) for (let k = 0; k < 2 + Math.round(o.trees * 4); k++) tag({ type: 'tree', at: [r1(a[0] + 1 + R() * (a[2] - a[0] - 2)), 0, r1(a[1] + 1 + R() * (a[3] - a[1] - 2))] });
+      if (op.kind === 'park' && has('tree')) for (let k = 0; k < 2 + Math.round(o.trees * 4); k++) { const at2 = [r1(a[0] + 1 + R() * (a[2] - a[0] - 2)), 0, r1(a[1] + 1 + R() * (a[3] - a[1] - 2))]; tag(biome ? { type: 'plant', kind: R.pick(['round', 'oak', 'bush', 'flowers']), at: at2, seed: R.int(1, 99999) } : { type: 'tree', at: at2 }); }
       if (op.kind === 'plaza' && has('lamp')) { tag({ type: 'lamp', at: [r1(a[0] + 0.8), r1(a[1] + 0.8)] }); tag({ type: 'lamp', at: [r1(a[2] - 0.8), r1(a[3] - 0.8)] }); }
       if (op.kind === 'plaza') tag({ type: 'box', at: [cx, 0, cz], size: [1.6, 0.6, 1.6], color: '#9a9389', material: 'stone' });   // a plinth to meet at
     }
     for (const p of plots) {
       const x0 = r1(X(p[0]) + 0.2), z0 = r1(Z(p[1]) + 0.2), x1 = r1(X(p[2] + 1) - 0.2), z1 = r1(Z(p[3] + 1) - 0.2), h = R.int(1, Math.max(1, o.floors)) * 3;
-      if (has('building')) tag({ type: 'building', area: [x0, z0, x1, z1], height: h });
+      if (village) { const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))) }); }
+      else if (has('building')) tag({ type: 'building', area: [x0, z0, x1, z1], height: h });
       else tag({ type: 'box', at: [r1((x0 + x1) / 2), 0, r1((z0 + z1) / 2)], size: [r1(x1 - x0), h, r1(z1 - z0)], color: R.pick(WALL), material: 'brick' });
     }
     // trees on the open ground, kept off the paths' edges; lamps along the paths
     if (has('tree')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       if (G[j * N + i] !== 0 || R() > o.trees * 0.022) continue;
       let ok = true; for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2; di++) if (at(i + di, j + dj) !== 0) { ok = false; break; }
-      if (ok) { const tx = r1(X(i) + 0.5 + R()), tz = r1(Z(j) + 0.5 + R()); if (!dry(tx, tz)) continue; set(i, j, 4); tag({ type: 'tree', at: [tx, 0, tz] }); }
+      if (ok) { const tx = r1(X(i) + 0.5 + R()), tz = r1(Z(j) + 0.5 + R()); if (!dry(tx, tz)) continue; set(i, j, 4); tag(biome ? { type: 'plant', kind: R.pick(TREE_OF[biome] || ['oak']), at: [tx, 0, tz], seed: R.int(1, 99999) } : { type: 'tree', at: [tx, 0, tz] }); }
     }
     if (has('lamp')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       if (G[j * N + i] !== 0 || at(i + 1, j) !== 1 && at(i - 1, j) !== 1 && at(i, j + 1) !== 1 && at(i, j - 1) !== 1) continue;
       if (R() < 0.012 && dry(X(i) + 0.5, Z(j) + 0.5)) tag({ type: 'lamp', at: [r1(X(i) + 0.5), r1(Z(j) + 0.5)] });
     }
+    // the biome's ground cover (bushes, rocks, flowers ...) over the open ground, kept out of the plots
+    if (biome && has('scatter') && o.trees > 0) tag({ type: 'scatter', biome, area: ext, density: Math.min(1, o.trees * 0.6), seed: R.int(1, 9999), keep: plots.map((p) => [r1(X(p[0]) - 1), r1(Z(p[1]) - 1), r1(X(p[2] + 1) + 1), r1(Z(p[3] + 1) + 1)]) });
     const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
     if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });
-    return { specs, start: [sx, land ? r1(gb.terrain.sample(land, sx, sz)) : 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree').length, hills: !!land } };
+    return { specs, start: [sx, land ? r1(gb.terrain.sample(land, sx, sz)) : 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree' || s.type === 'plant').length, hills: !!land } };
   }
   LG.addKind('area', area, 80);
 
@@ -10849,6 +10857,8 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     sheet.body.innerHTML = '<div class="row">' + btn('dice', 'Dice') + btn('view', P.view === 'top' ? 'View: above' : 'View: around') + btn('keep', 'Keep') + btn('cancel', 'Cancel') + '</div>' +
       '<div class="ag">' + SLIDERS.map((s) => '<label>' + s[1] + ' <span><b data-v="' + s[0] + '">' + fmt(s[0], o[s[0]]) + '</b></span><input type="range" data-k="' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + o[s[0]] + '"></label>').join('') + '</div>' +
       '<div class="row">' + PATH_MATS.map((m) => btn('mat:' + m, m.charAt(0).toUpperCase() + m.slice(1), o.pathMat === m)).join('') + '</div>' +
+      '<div class="row">' + BIOME_CH.map((m) => btn('biome:' + m, m.charAt(0).toUpperCase() + m.slice(1), (o.biome || 'none') === m)).join('') + '</div>' +
+      '<div class="row">' + STYLE_CH.map((m) => btn('style:' + m, m === 'blocks' ? 'Blocks' : 'Village houses', (o.style || 'blocks') === m)).join('') + '</div>' +
       '<p class="stats">' + (stats ? stats.paths + ' paths · ' + stats.buildings + ' buildings · ' + stats.open + ' open areas · ' + stats.trees + ' trees' : '') + '</p>';
   }
   function openSheet() {
@@ -10882,6 +10892,8 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     if (a === 'dice') { P.o.seed = 1 + Math.floor(Math.random() * 9999); render(preview()); }
     else if (a === 'view') { P.view = P.view === 'top' ? 'round' : 'top'; render(P.last && P.last.stats); }
     else if (a.startsWith('mat:')) { P.o.pathMat = a.slice(4); render(preview()); }
+    else if (a.startsWith('biome:')) { P.o.biome = a.slice(6); render(preview()); }
+    else if (a.startsWith('style:')) { P.o.style = a.slice(6); render(preview()); }
     else if (a === 'keep') { const n = keep(); P.on && closeSheet(true); sheet.close(); gb.ui.toast('Kept the area: ' + n + ' pieces (change them in the editor)'); }
     else if (a === 'cancel') sheet.close();
   });
@@ -10917,7 +10929,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     kit: {
       areaSpecs: (o) => specsFor(o || {}).specs, areaPreview: (o) => { if (!P.on) { P.at = (o && o.at) || P.at; } return preview(o); },
       areaKeep: () => keep(), areaClear: () => clearPreview(), areaOpen: () => sheet.open(),
-      areaOptions: () => SLIDERS.map((s) => ({ name: s[0], label: s[1], min: s[2], max: s[3], step: s[4], value: s[5] })).concat([{ name: 'pathMat', label: 'Path', choices: PATH_MATS.slice() }])
+      areaOptions: () => SLIDERS.map((s) => ({ name: s[0], label: s[1], min: s[2], max: s[3], step: s[4], value: s[5] })).concat([{ name: 'pathMat', label: 'Path', choices: PATH_MATS.slice() }, { name: 'biome', label: 'Biome', choices: BIOME_CH.slice() }, { name: 'style', label: 'Buildings', choices: STYLE_CH.slice() }])
     } };
 });
 
@@ -13355,9 +13367,17 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const w = (re) => re.test(lower);
     if (w(/\b(city|downtown|urban|metropolis|cityscape)\b/)) Object.assign(A, { floors: 8, density: 0.85, pathMat: 'asphalt', width: 7, trees: 0.15 });
     if (w(/\b(suburbs?|suburban|neighbou?rhood|cul-de-sac)\b/)) Object.assign(A, { floors: 2, density: 0.7, pathMat: 'asphalt', trees: 0.45 });
-    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.35, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
+    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.5, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
     if (w(/\b(forest|woods|woodland|jungle|grove)\b/)) Object.assign(A, { trees: 1, density: 0.15, pathMat: 'dirt', open: 2 });
     if (w(/\b(beach|desert|dunes|seaside)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.1 });
+    // what grows there (kits/nature) and what the houses are like (kits/houses)
+    const B = [[/\b(snow|snowy|winter|frozen|icy|arctic|tundra|christmas)\b/, 'snow'], [/\b(pines?|pine forest|taiga|conifers?|evergreens?)\b/, 'pine'], [/\b(desert|dunes|cactus|cacti|wasteland|arid)\b/, 'desert'],
+      [/\b(beach|seaside|tropical|palms?|island|coast|coastal|shore)\b/, 'beach'], [/\b(swamps?|marsh|marshes|bog|bayou|wetlands?)\b/, 'swamp'], [/\b(meadows?|fields?|flowers?|prairie)\b/, 'meadow'],
+      [/\b(rocky|quarry|badlands|crags?|mountains?|mountainous|alpine)\b/, 'rocky'], [/\b(forest|woods|woodland|jungle|grove|trees)\b/, 'forest']];
+    for (const q of B) if (w(q[0])) { A.biome = q[1]; break; }
+    if (!A.biome && genre === 'explore') A.biome = 'forest';
+    if (genre === 'explore') A.style = 'village';   // cabins and cottages out in the country, not grey blocks
+    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland|cottages?|houses|homes|town|cozy|cosy|suburbs?|suburban|neighbou?rhood)\b/) && !w(/\b(city|downtown|urban|metropolis|skyscrapers?|high-?rises?)\b/)) A.style = 'village';
     if (w(/\b(dense|crowded|busy|packed|bustling)\b/)) A.density = 0.95;
     if (w(/\b(sparse|empty|abandoned|deserted|spread out)\b/)) A.density = 0.3;
     if (w(/\b(winding|twisty|twisting|curvy|curving|meandering)\b/)) A.wiggle = 0.9;
@@ -13424,6 +13444,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     };
     const main = mk(P.genre, [0, 0]);
     if (P.extra[0]) { const x = (main.extent[2] - main.extent[0]) / 2 + BASE[KIND[P.extra[0]]] * SIZE[P.size] / 2 + 16; mk(P.extra[0], [x, 0]); }
+    // an island grows its biome too (the area generator does its own)
+    if (gb.kit.biomes && P.layout === 'island' && main.extent) { const e = main.extent, bi = (P.area && P.area.biome && P.area.biome !== 'forest') ? P.area.biome : 'beach'; things.push({ type: 'scatter', biome: bi, area: [e[0], e[1], e[2], e[3]], seed, density: 0.8 }); for (const q of things) if (q.type === 'tree') { q.type = 'plant'; q.kind = { beach: 'palm', snow: 'snowpine', desert: 'cactus', pine: 'pine', swamp: 'dead' }[bi] || 'oak'; } add('Nature', 'A ' + bi + ' biome: trees, rocks and plants'); }
+    else if (P.area && P.area.biome && P.area.biome !== 'none' && things.some((q) => q.type === 'scatter')) add('Nature', 'A ' + P.area.biome + ' biome: trees, rocks and plants' + (P.area.style === 'village' ? ', village houses' : ''));
     // explore: treasure to find
     if (P.genre === 'explore' && P.layout !== 'island') {
       for (let i = 0; i < 12; i++) { const a = rand() * 6.283, r = 6 + rand() * 22; things.push({ type: 'pickup', what: 'gem', at: spotNear(Math.cos(a) * r, Math.sin(a) * r, 2) }); }
@@ -14861,6 +14884,9 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Publish as an artifact', 'tool', 'One file ready to publish, and a check of the game code for what artifacts block.', 'python3 ship.py . (then publish artifact.html with downloads)', 'publish artifact ship share html export'],
     ['Check a game', 'tool', 'Problems in plain words: unfinishable quests, keys with no door, things inside walls.', 'node tests/check_game.js <game>; in game Menu > Check game', 'check bug test problems'],
     ['Play-test bot', 'tool', 'Plays the game by its quests and reports what it could not finish.', 'node tests/play_game.js <game>', 'test bot play finish'],
+    ['Trees, rocks and plants', 'thing', 'Low-poly, seeded so no two match, drawn in batches: oak, birch, pine, snowy pine, palm, dead tree, bush, rock, boulder, cactus, mushroom, reeds, flowers, fern, stump, log, crystal.', '{ "type": "plant", "kind": "oak", "at": [x, z] } or kit.plant(kind, x, z)', 'tree trees rock rocks boulder bush plant palm pine cactus mushroom flowers nature'],
+    ['A biome (nature patch)', 'thing', 'Fills an area with a biome\'s trees, rocks and plants, off paths, water and buildings: forest, pine, snow, beach, desert, meadow, swamp, cave, park, rocky.', '{ "type": "scatter", "biome": "forest", "area": [x0, z0, x1, z1] }; in the area generator "biome": "snow"', 'biome forest woods jungle snow winter desert beach tropical swamp meadow scatter'],
+    ['Houses', 'thing', 'Village and town houses with walkable roofs, doors toward the path, windows and shutters: cottage, house, shop, cabin, barn, townhouse, tower, hut.', '{ "type": "house", "area": [x0, z0, x1, z1], "style": "cottage" }; area generator "style": "village"', 'house houses home cottage cabin shop barn tower hut village building'],
     ['Critique a game', 'tool', 'Plays the game and writes CRITIQUE.md: quiet stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, each with the lines to add.', 'node tools/critique.js <game> [minutes]', 'critique feedback better improve boring pacing review'],
     ['Pacing director', 'setting', 'Keeps the pace: after a quiet spell a few foes come from out of sight, a rest (and a heart) after a hard fight, small rewards ahead.', '"modules": { "director": true }, "director": { "quiet": 40, "rest": 20, "max": 4 }', 'pacing director waves ambush boring action rest'],
     ['Pictures of a game', 'tool', 'From above, the hero, the places that matter, phone screens.', 'node tests/photo_booth.js <game>', 'screenshot picture photo look'],
@@ -16593,13 +16619,15 @@ GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero'] }, (
     park: { density: 0.03, mix: [['round', 4, 'flat'], ['oak', 2, 'flat'], ['bush', 4, 'any'], ['flowers', 4, 'flat'], ['rock', 0.5, 'any']] },
     rocky: { density: 0.05, mix: [['rock', 5, 'any'], ['boulder', 3, 'any'], ['outcrop', 1, 'steep'], ['pebbles', 3, 'any'], ['bush', 1, 'flat'], ['pine', 1, 'flat']] }
   };
-  function blockedAt(x, z, pad) {
-    for (const s of L.solids) if (!s.plant && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.y1 - s.y0 > 0.3) return true;
+  // something sticking up out of the ground here (a wall, a house), as opposed to the ground itself being a block
+  function blockedAt(x, z, pad, floorY) {
+    for (const s of L.solids) if (!s.plant && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.y1 - s.y0 > 0.3 && s.y1 > (floorY === undefined ? -1e9 : floorY) + 0.3 && s.y0 < (floorY === undefined ? 1e9 : floorY) + 3) return true;
     return false;
   }
+  const topAt = (x, z) => { const g = L.groundAt(x, z, 80, 0, 200); return g; };
   // floor areas that are not grass are paths, plazas and such: keep off them
   function onPath(x, z) {
-    for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return true; }
+    for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return s.material === 'water' ? 'water' : true; }
     return false;
   }
   function scatter(biome, area, o) {
@@ -16614,15 +16642,19 @@ GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero'] }, (
       let w = rnd() * total, q = Bm.mix[0]; for (const m of Bm.mix) { w -= m[1]; if (w <= 0) { q = m; break; } }
       const kind = q[0], big = /oak|pine|palm|birch|boulder|outcrop|dead|round|bigmushroom/.test(kind), room = big ? 1.6 : 0.6;
       if (keep.some((k) => x > k[0] && x < k[2] && z > k[1] && z < k[3])) continue;
-      if (L.inWater && L.inWater(x, z)) continue;
-      if (L.inPit && L.inPit(x, z)) continue;
+      const g = topAt(x, z), onBlock = !!(g.solid && !g.solid.plant && !g.solid.ramp);
+      if (onBlock && g.solid.y1 - g.solid.y0 > 0.8) continue;   // ground made of slabs (an island's layers) yes, roofs of buildings no
+      if (g.y < -5) continue;   // a pit or the void (a sky course)
+      if (!onBlock && ((L.inWater && L.inWater(x, z)) || (L.inPit && L.inPit(x, z)))) continue;   // on a block above the water is fine
+      if (onBlock && (g.solid.x1 - g.solid.x0 < 1.5 || g.solid.z1 - g.solid.z0 < 1.5)) continue;   // not on posts and ledges
       const sl = terr ? Math.hypot(...L.gradAt(x, z)) : 0, wet = terr && L.terrain.water && L.heightAt(x, z) < L.WATER_Y + 0.6;
       if (q[2] === 'flat' && sl > 0.45) continue;
       if (q[2] === 'steep' && terr && sl < 0.5) continue;
       if (q[2] === 'wet' && terr && L.terrain.water && !wet) continue;
       if (sl > (terr ? L.terrain.maxSlope : 9) && !/rock|boulder|outcrop/.test(kind)) continue;
-      if (blockedAt(x, z, big ? 1.2 : 0.3) || onPath(x, z) || tooClose(x, z, room)) continue;
-      made.push(plantAt(kind, x, z, { seed: Math.floor(rnd() * 1e9) }));
+      const path = onPath(x, z);
+      if (blockedAt(x, z, big ? 1.2 : 0.3, g.y) || (path && !(path === 'water' && onBlock && g.y > 0.2)) || tooClose(x, z, room)) continue;   // a water floor is the sea: only on blocks above it
+      made.push(plantAt(kind, x, z, { seed: Math.floor(rnd() * 1e9), y: onBlock ? g.y : undefined }));
       const k = cellK(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z, room]);
     }
     return made;

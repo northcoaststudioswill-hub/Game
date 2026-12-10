@@ -103,9 +103,17 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const w = (re) => re.test(lower);
     if (w(/\b(city|downtown|urban|metropolis|cityscape)\b/)) Object.assign(A, { floors: 8, density: 0.85, pathMat: 'asphalt', width: 7, trees: 0.15 });
     if (w(/\b(suburbs?|suburban|neighbou?rhood|cul-de-sac)\b/)) Object.assign(A, { floors: 2, density: 0.7, pathMat: 'asphalt', trees: 0.45 });
-    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.35, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
+    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.5, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
     if (w(/\b(forest|woods|woodland|jungle|grove)\b/)) Object.assign(A, { trees: 1, density: 0.15, pathMat: 'dirt', open: 2 });
     if (w(/\b(beach|desert|dunes|seaside)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.1 });
+    // what grows there (kits/nature) and what the houses are like (kits/houses)
+    const B = [[/\b(snow|snowy|winter|frozen|icy|arctic|tundra|christmas)\b/, 'snow'], [/\b(pines?|pine forest|taiga|conifers?|evergreens?)\b/, 'pine'], [/\b(desert|dunes|cactus|cacti|wasteland|arid)\b/, 'desert'],
+      [/\b(beach|seaside|tropical|palms?|island|coast|coastal|shore)\b/, 'beach'], [/\b(swamps?|marsh|marshes|bog|bayou|wetlands?)\b/, 'swamp'], [/\b(meadows?|fields?|flowers?|prairie)\b/, 'meadow'],
+      [/\b(rocky|quarry|badlands|crags?|mountains?|mountainous|alpine)\b/, 'rocky'], [/\b(forest|woods|woodland|jungle|grove|trees)\b/, 'forest']];
+    for (const q of B) if (w(q[0])) { A.biome = q[1]; break; }
+    if (!A.biome && genre === 'explore') A.biome = 'forest';
+    if (genre === 'explore') A.style = 'village';   // cabins and cottages out in the country, not grey blocks
+    if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland|cottages?|houses|homes|town|cozy|cosy|suburbs?|suburban|neighbou?rhood)\b/) && !w(/\b(city|downtown|urban|metropolis|skyscrapers?|high-?rises?)\b/)) A.style = 'village';
     if (w(/\b(dense|crowded|busy|packed|bustling)\b/)) A.density = 0.95;
     if (w(/\b(sparse|empty|abandoned|deserted|spread out)\b/)) A.density = 0.3;
     if (w(/\b(winding|twisty|twisting|curvy|curving|meandering)\b/)) A.wiggle = 0.9;
@@ -172,6 +180,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     };
     const main = mk(P.genre, [0, 0]);
     if (P.extra[0]) { const x = (main.extent[2] - main.extent[0]) / 2 + BASE[KIND[P.extra[0]]] * SIZE[P.size] / 2 + 16; mk(P.extra[0], [x, 0]); }
+    // an island grows its biome too (the area generator does its own)
+    if (gb.kit.biomes && P.layout === 'island' && main.extent) { const e = main.extent, bi = (P.area && P.area.biome && P.area.biome !== 'forest') ? P.area.biome : 'beach'; things.push({ type: 'scatter', biome: bi, area: [e[0], e[1], e[2], e[3]], seed, density: 0.8 }); for (const q of things) if (q.type === 'tree') { q.type = 'plant'; q.kind = { beach: 'palm', snow: 'snowpine', desert: 'cactus', pine: 'pine', swamp: 'dead' }[bi] || 'oak'; } add('Nature', 'A ' + bi + ' biome: trees, rocks and plants'); }
+    else if (P.area && P.area.biome && P.area.biome !== 'none' && things.some((q) => q.type === 'scatter')) add('Nature', 'A ' + P.area.biome + ' biome: trees, rocks and plants' + (P.area.style === 'village' ? ', village houses' : ''));
     // explore: treasure to find
     if (P.genre === 'explore' && P.layout !== 'island') {
       for (let i = 0; i < 12; i++) { const a = rand() * 6.283, r = 6 + rand() * 22; things.push({ type: 'pickup', what: 'gem', at: spotNear(Math.cos(a) * r, Math.sin(a) * r, 2) }); }

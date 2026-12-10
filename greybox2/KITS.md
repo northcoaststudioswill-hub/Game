@@ -295,7 +295,8 @@ Game file: "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7, 
 kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
 Hills, Water and Cliffs put terrain under it all (kits/terrain): plots, open areas and the start are levelled, paths
 follow the land, trees and lamps stay out of the water and off steep ground.
-Plans for later: the owner's trees and buildings in biome sets.
+Biome (forest, pine, snow, beach, desert, meadow, swamp, park, rocky) swaps the trees for that biome's plants and
+lays its ground cover over the open ground (kits/nature); Buildings: village puts houses on the plots (kits/houses).
 ```
 
 kit: `areaClear`, `areaKeep`, `areaOpen`, `areaOptions`, `areaPreview`, `areaSpecs`

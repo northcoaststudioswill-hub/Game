@@ -50,5 +50,16 @@ module.exports = { query: '?', tests: [
     await t.ev(() => { const rec = greybox.gb.placed().find((q) => q.spec.type === 'scatter'); greybox.gb.unplace(rec.spec); });
     const after = await t.ev(() => [greybox.gb.nature.PLANTS.length, greybox.gb.level.solids.filter((q) => q.plant).length]);
     t.ok(before[0] > 5 && before[1] > 0 && after[0] === 0 && after[1] === 0, before + ' -> ' + after);
+  } },
+  { name: 'the area generator grows a biome and builds village houses; the prompter picks them from words', config: base([]), run: async (t) => {
+    const r = await t.ev(() => {
+      const k = greybox.kit, sp = k.areaSpecs({ seed: 2, biome: 'snow', style: 'village', density: 0.6 }), ty = (a, x) => a.filter((q) => q.type === x);
+      const g1 = k.pitchToGame('a cozy snowy village in the hills', 3), G1 = g1.game || g1, g2 = k.pitchToGame('explore a tropical island', 3), G2 = g2.game || g2;
+      return { houses: ty(sp, 'house').length, pines: ty(sp, 'plant').filter((q) => q.kind === 'snowpine').length, scatter: ty(sp, 'scatter').map((q) => q.biome), ground: sp.find((q) => q.type === 'floor').material, blocks: ty(sp, 'building').length,
+        p1: [ty(G1.things, 'house').length, (ty(G1.things, 'scatter')[0] || {}).biome], p2: [(ty(G2.things, 'scatter')[0] || {}).biome, ty(G2.things, 'plant').filter((q) => q.kind === 'palm').length, ty(G2.things, 'tree').length] };
+    });
+    t.ok(r.houses > 2 && r.pines > 3 && r.scatter[0] === 'snow' && r.ground === 'snow' && r.blocks === 0, 'area ' + JSON.stringify(r));
+    t.ok(r.p1[0] > 2 && r.p1[1] === 'snow', 'snowy village ' + JSON.stringify(r.p1));
+    t.ok(r.p2[0] === 'beach' && r.p2[1] > 3 && r.p2[2] === 0, 'island ' + JSON.stringify(r.p2));
   } }
 ] };

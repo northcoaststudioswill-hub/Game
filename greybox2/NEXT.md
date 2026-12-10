@@ -469,3 +469,17 @@ to be sure starting a game does not count edits nobody made; the full suite afte
   match how the owner feels a game plays. The bot only kicks and never dodges, so its deaths overstate difficulty.
 - Ideas next: a Studio button "Critique" that runs the same notes in the page (needs a page-side bot); the critic
   applying its own fixes through kits/changes ("Fix these").
+
+## Trees, rocks, buildings (2026-12-10)
+
+- kits/nature.js: 22 plant kinds built from seeded low-poly shapes (lumps pushed by smooth waves, tiered cones,
+  bent palms), four shapes per kind, drawn as instanced batches. Solid trunks and rocks. Biome scatter (forest, pine,
+  snow, beach, desert, meadow, swamp, cave, park, rocky) with spacing, slope rules and keep-outs; works on terrain
+  and on block-built ground (the island). Rock outcrops on steep hills. Plants in the camera's way shrink away. Spec 74.
+- kits/houses.js: cottage, house, shop, cabin, barn, townhouse, tower, hut; seeded colours; walkable gable roofs
+  (two ramps); doors, windows, shutters, flower boxes, awnings, porches, chimneys; stone footing on hills. Spec 75.
+- New materials: plaster, shingles, logs (tinted per house). Area generator: Biome and Buildings rows; prompter picks
+  biome and village style from words; islands get palms.
+- Not checked: frame rate on a real phone with a big forest (instanced, so it should be fine); the techniques follow
+  the other games' notes (lumpy rocks, tiered snowy pines, outcrops on slopes, scatter with keep-outs), written fresh.
+- Next ideas: the city's own buildings mixed in, fences and walls, bridges over rivers, interiors you can walk into.

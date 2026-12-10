@@ -217,13 +217,15 @@ GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero'] }, (
     park: { density: 0.03, mix: [['round', 4, 'flat'], ['oak', 2, 'flat'], ['bush', 4, 'any'], ['flowers', 4, 'flat'], ['rock', 0.5, 'any']] },
     rocky: { density: 0.05, mix: [['rock', 5, 'any'], ['boulder', 3, 'any'], ['outcrop', 1, 'steep'], ['pebbles', 3, 'any'], ['bush', 1, 'flat'], ['pine', 1, 'flat']] }
   };
-  function blockedAt(x, z, pad) {
-    for (const s of L.solids) if (!s.plant && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.y1 - s.y0 > 0.3) return true;
+  // something sticking up out of the ground here (a wall, a house), as opposed to the ground itself being a block
+  function blockedAt(x, z, pad, floorY) {
+    for (const s of L.solids) if (!s.plant && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.y1 - s.y0 > 0.3 && s.y1 > (floorY === undefined ? -1e9 : floorY) + 0.3 && s.y0 < (floorY === undefined ? 1e9 : floorY) + 3) return true;
     return false;
   }
+  const topAt = (x, z) => { const g = L.groundAt(x, z, 80, 0, 200); return g; };
   // floor areas that are not grass are paths, plazas and such: keep off them
   function onPath(x, z) {
-    for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return true; }
+    for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return s.material === 'water' ? 'water' : true; }
     return false;
   }
   function scatter(biome, area, o) {
@@ -238,15 +240,19 @@ GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero'] }, (
       let w = rnd() * total, q = Bm.mix[0]; for (const m of Bm.mix) { w -= m[1]; if (w <= 0) { q = m; break; } }
       const kind = q[0], big = /oak|pine|palm|birch|boulder|outcrop|dead|round|bigmushroom/.test(kind), room = big ? 1.6 : 0.6;
       if (keep.some((k) => x > k[0] && x < k[2] && z > k[1] && z < k[3])) continue;
-      if (L.inWater && L.inWater(x, z)) continue;
-      if (L.inPit && L.inPit(x, z)) continue;
+      const g = topAt(x, z), onBlock = !!(g.solid && !g.solid.plant && !g.solid.ramp);
+      if (onBlock && g.solid.y1 - g.solid.y0 > 0.8) continue;   // ground made of slabs (an island's layers) yes, roofs of buildings no
+      if (g.y < -5) continue;   // a pit or the void (a sky course)
+      if (!onBlock && ((L.inWater && L.inWater(x, z)) || (L.inPit && L.inPit(x, z)))) continue;   // on a block above the water is fine
+      if (onBlock && (g.solid.x1 - g.solid.x0 < 1.5 || g.solid.z1 - g.solid.z0 < 1.5)) continue;   // not on posts and ledges
       const sl = terr ? Math.hypot(...L.gradAt(x, z)) : 0, wet = terr && L.terrain.water && L.heightAt(x, z) < L.WATER_Y + 0.6;
       if (q[2] === 'flat' && sl > 0.45) continue;
       if (q[2] === 'steep' && terr && sl < 0.5) continue;
       if (q[2] === 'wet' && terr && L.terrain.water && !wet) continue;
       if (sl > (terr ? L.terrain.maxSlope : 9) && !/rock|boulder|outcrop/.test(kind)) continue;
-      if (blockedAt(x, z, big ? 1.2 : 0.3) || onPath(x, z) || tooClose(x, z, room)) continue;
-      made.push(plantAt(kind, x, z, { seed: Math.floor(rnd() * 1e9) }));
+      const path = onPath(x, z);
+      if (blockedAt(x, z, big ? 1.2 : 0.3, g.y) || (path && !(path === 'water' && onBlock && g.y > 0.2)) || tooClose(x, z, room)) continue;   // a water floor is the sea: only on blocks above it
+      made.push(plantAt(kind, x, z, { seed: Math.floor(rnd() * 1e9), y: onBlock ? g.y : undefined }));
       const k = cellK(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z, room]);
     }
     return made;
