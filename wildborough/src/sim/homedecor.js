@@ -8,37 +8,62 @@ import { M } from '../render/materials.js';
 import { INTERIORS } from '../world/interiors.js';
 import { clamp, fmtMoney, fmtTime, pick } from '../core/util.js';
 
-// r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes it comes in
+// cat: catalogue tab · r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes
+// mount: 'wall' pieces snap to the nearest wall (y: default height, hw/hh: half width/height) · 'top' pieces need a
+// surface – anything with top: its height, and topR (round) or topBox [hx, hz, centre z] for where things can stand
 export const FURNITURE = {
-  sofa: { name: 'Sofa', icon: '🛋️', cost: 320, r: 1.0, box: [1.05, 0.5, 0.9], colors: ['mustard', 'teal', 'terracotta', 'sage', 'plum', 'midnight', 'rose'] },
-  armchair: { name: 'Armchair', icon: '💺', cost: 220, r: 0.55, box: [0.5, 0.45, 1.0], colors: ['teal', 'terracotta', 'mustard', 'moss', 'plum', 'coral', 'midnight'] },
-  table: { name: 'Round table', icon: '🍽️', cost: 140, r: 0.75, box: [0.7, 0.7, 0.85], round: true, colors: ['cream', 'clay', 'sand', 'rust', 'honey'] },
-  chair: { name: 'Chair', icon: '🪑', cost: 60, r: 0.35, box: [0.27, 0.27, 1.0], colors: ['clay', 'cream', 'rust', 'honey', 'teal', 'terracotta'] },
-  sideTable: { name: 'Side table', icon: '🪴', cost: 90, r: 0.35, box: [0.3, 0.3, 0.65], round: true, colors: ['mustard', 'teal', 'terracotta', 'cream', 'midnight'] },
-  lamp: { name: 'Floor lamp', icon: '💡', cost: 80, r: 0.3, box: [0.22, 0.22, 1.7], round: true, colors: ['butter', 'mint', 'blush', 'sky', 'lilac'] },
-  plant: { name: 'Potted plant', icon: '🌿', cost: 40, r: 0.32, box: [0.28, 0.28, 0.9], round: true, colors: ['terracotta', 'teal', 'mustard', 'cream', 'midnight'] },
-  pottedTree: { name: 'Potted tree', icon: '🌳', cost: 120, r: 0.4, box: [0.33, 0.33, 2.0], round: true, colors: ['teal', 'terracotta', 'cream', 'midnight', 'mustard'] },
-  rug: { name: 'Oval rug', icon: '🟠', cost: 100, r: 1.3, rug: true, colors: ['terracotta', 'teal', 'plum', 'moss', 'midnight', 'mustard'] },
-  roundRug: { name: 'Round rug', icon: '⭕', cost: 110, r: 1.0, rug: true, colors: ['sage', 'sky', 'blush', 'lilac', 'butter', 'terracotta'] },
-  stripeRug: { name: 'Striped runner', icon: '🟰', cost: 110, r: 1.2, rug: true, colors: ['terracotta', 'teal', 'mustard', 'plum', 'moss'] },
-  floorCushions: { name: 'Floor cushions', icon: '🟡', cost: 70, r: 0.6, box: [0.55, 0.55, 0.4], round: true, walk: true, colors: ['coral', 'teal', 'mustard', 'lilac', 'sage'] },
-  bookcase: { name: 'Bookcase', icon: '📚', cost: 260, r: 0.7, box: [0.66, 0.24, 2.0], colors: ['rust', 'clay', 'cream', 'honey', 'teal'] },
-  dresser: { name: 'Dresser', icon: '🗄️', cost: 240, r: 0.68, box: [0.66, 0.28, 1.0], colors: ['sage', 'sky', 'blush', 'butter', 'teal', 'midnight'] },
-  clock: { name: 'Grandfather clock', icon: '🕰️', cost: 300, r: 0.35, box: [0.3, 0.22, 2.0], colors: ['clay', 'rust', 'honey', 'midnight'] },
-  gramophone: { name: 'Gramophone', icon: '🎺', cost: 280, r: 0.4, box: [0.3, 0.25, 1.2], colors: ['rust', 'clay', 'teal', 'midnight'] },
-  radio: { name: 'Valve radio', icon: '📻', cost: 180, r: 0.35, box: [0.3, 0.22, 1.1], colors: ['teal', 'terracotta', 'mustard', 'mint', 'cream'] },
-  globeStand: { name: 'Globe', icon: '🌍', cost: 160, r: 0.32, box: [0.25, 0.25, 1.3], round: true, colors: ['rust', 'clay', 'honey'] },
-  piano: { name: 'Upright piano', icon: '🎹', cost: 600, r: 0.85, box: [0.78, 0.45, 1.5], colors: ['midnight', 'ink', 'teal', 'rust', 'cream'] },
-  fishTank: { name: 'Fish tank', icon: '🐠', cost: 340, r: 0.55, box: [0.52, 0.25, 1.3], colors: ['clay', 'rust', 'teal', 'cream'] },
-  petBed: { name: 'Pet bed', icon: '🧺', cost: 90, r: 0.5, rug: true, colors: ['terracotta', 'teal', 'mustard', 'plum', 'sage'] },
-  petBowl: { name: 'Pet bowls', icon: '🥣', cost: 40, r: 0.4, rug: true, colors: ['teal', 'terracotta', 'mustard', 'midnight'] },
+  sofa: { cat: 'seating', name: 'Sofa', icon: '🛋️', cost: 320, r: 1.0, box: [1.05, 0.5, 0.9], colors: ['mustard', 'teal', 'terracotta', 'sage', 'plum', 'midnight', 'rose'] },
+  armchair: { cat: 'seating', name: 'Armchair', icon: '💺', cost: 220, r: 0.55, box: [0.5, 0.45, 1.0], colors: ['teal', 'terracotta', 'mustard', 'moss', 'plum', 'coral', 'midnight'] },
+  chair: { cat: 'seating', name: 'Chair', icon: '🪑', cost: 60, r: 0.35, box: [0.27, 0.27, 1.0], colors: ['clay', 'cream', 'rust', 'honey', 'teal', 'terracotta'] },
+  pouf: { cat: 'seating', name: 'Pouf', icon: '🍡', cost: 55, r: 0.35, box: [0.3, 0.3, 0.45], round: true, walk: true, colors: ['blush', 'sage', 'butter', 'sky', 'lilac', 'coral'] },
+  floorCushions: { cat: 'seating', name: 'Floor cushions', icon: '🟡', cost: 70, r: 0.6, box: [0.55, 0.55, 0.4], round: true, walk: true, colors: ['coral', 'teal', 'mustard', 'lilac', 'sage'] },
+  table: { cat: 'tables', name: 'Round table', icon: '🍽️', cost: 140, r: 0.75, box: [0.7, 0.7, 0.85], round: true, top: 0.82, topR: 0.6, colors: ['cream', 'clay', 'sand', 'rust', 'honey'] },
+  sideTable: { cat: 'tables', name: 'Side table', icon: '🔘', cost: 90, r: 0.35, box: [0.3, 0.3, 0.65], round: true, top: 0.625, topR: 0.24, colors: ['mustard', 'teal', 'terracotta', 'cream', 'midnight'] },
+  writingDesk: { cat: 'tables', name: 'Writing desk', icon: '✒️', cost: 230, r: 0.68, box: [0.65, 0.3, 1.1], top: 0.79, topBox: [0.58, 0.14, 0.06], colors: ['honey', 'rust', 'clay', 'cream'] },
+  plantStand: { cat: 'tables', name: 'Plant stand', icon: '🪴', cost: 75, r: 0.3, box: [0.2, 0.2, 1.2], round: true, colors: ['midnight', 'teal', 'mustard', 'cream'] },
+  bookcase: { cat: 'storage', name: 'Bookcase', icon: '📚', cost: 260, r: 0.7, box: [0.66, 0.24, 2.0], colors: ['rust', 'clay', 'cream', 'honey', 'teal'] },
+  dresser: { cat: 'storage', name: 'Dresser', icon: '🗄️', cost: 240, r: 0.68, box: [0.66, 0.28, 1.0], top: 1.0, topBox: [0.6, 0.2, 0.05], colors: ['sage', 'sky', 'blush', 'butter', 'teal', 'midnight'] },
+  toyBox: { cat: 'storage', name: 'Toy box', icon: '🧸', cost: 110, r: 0.45, box: [0.4, 0.25, 0.6], colors: ['coral', 'teal', 'mustard', 'sky', 'plum'] },
+  coatRack: { cat: 'storage', name: 'Coat stand', icon: '🧥', cost: 85, r: 0.3, box: [0.2, 0.2, 1.9], round: true, colors: ['rust', 'honey', 'clay', 'midnight'] },
+  lamp: { cat: 'decor', name: 'Floor lamp', icon: '💡', cost: 80, r: 0.3, box: [0.22, 0.22, 1.7], round: true, colors: ['butter', 'mint', 'blush', 'sky', 'lilac'] },
+  plant: { cat: 'decor', name: 'Potted plant', icon: '🌿', cost: 40, r: 0.32, box: [0.28, 0.28, 0.9], round: true, colors: ['terracotta', 'teal', 'mustard', 'cream', 'midnight'] },
+  pottedTree: { cat: 'decor', name: 'Potted tree', icon: '🌳', cost: 120, r: 0.4, box: [0.33, 0.33, 2.0], round: true, colors: ['teal', 'terracotta', 'cream', 'midnight', 'mustard'] },
+  clock: { cat: 'decor', name: 'Grandfather clock', icon: '🕰️', cost: 300, r: 0.35, box: [0.3, 0.22, 2.0], colors: ['clay', 'rust', 'honey', 'midnight'] },
+  globeStand: { cat: 'decor', name: 'Globe', icon: '🌍', cost: 160, r: 0.32, box: [0.25, 0.25, 1.3], round: true, colors: ['rust', 'clay', 'honey'] },
+  fishTank: { cat: 'decor', name: 'Fish tank', icon: '🐠', cost: 340, r: 0.55, box: [0.52, 0.25, 1.3], colors: ['clay', 'rust', 'teal', 'cream'] },
+  artSea: { cat: 'wall', mount: 'wall', name: 'Painting: the bay', icon: '🖼️', cost: 150, y: 1.9, hw: 0.5, hh: 0.36, colors: ['teal', 'midnight', 'sage', 'plum'] },
+  artHills: { cat: 'wall', mount: 'wall', name: 'Painting: the meadow', icon: '🏞️', cost: 150, y: 1.9, hw: 0.41, hh: 0.5, colors: ['sage', 'moss', 'mustard', 'teal'] },
+  artSpires: { cat: 'wall', mount: 'wall', name: 'Painting: the spires', icon: '🌌', cost: 180, y: 1.9, hw: 0.5, hh: 0.36, colors: ['lilac', 'sky', 'blush', 'butter'] },
+  mirror: { cat: 'wall', mount: 'wall', name: 'Sunburst mirror', icon: '🪞', cost: 170, y: 1.7, hw: 0.47, hh: 0.47, colors: ['mustard', 'teal', 'coral', 'midnight', 'cream'] },
+  wallShelf: { cat: 'wall', mount: 'wall', name: 'Wall shelf', icon: '📏', cost: 90, y: 1.6, hw: 0.56, hh: 0.26, colors: ['honey', 'rust', 'clay', 'cream', 'teal'] },
+  wallClock: { cat: 'wall', mount: 'wall', name: 'Wall clock', icon: '🕒', cost: 120, y: 2.3, hw: 0.31, hh: 0.31, colors: ['teal', 'terracotta', 'mustard', 'midnight', 'mint'] },
+  pennant: { cat: 'wall', mount: 'wall', name: 'Bunting', icon: '🎏', cost: 45, y: 3.0, hw: 0.76, hh: 0.2, colors: ['terracotta', 'teal', 'plum', 'mustard'] },
+  wallPlanter: { cat: 'wall', mount: 'wall', name: 'Hanging planter', icon: '🌱', cost: 65, y: 2.0, hw: 0.22, hh: 0.4, colors: ['cream', 'terracotta', 'teal', 'mustard'] },
+  vase: { cat: 'top', mount: 'top', name: 'Flower vase', icon: '💐', cost: 35, r: 0.12, colors: ['teal', 'cream', 'coral', 'midnight', 'butter'] },
+  tableLamp: { cat: 'top', mount: 'top', name: 'Table lamp', icon: '🏮', cost: 60, r: 0.18, colors: ['mustard', 'teal', 'sage', 'coral', 'cream'] },
+  candles: { cat: 'top', mount: 'top', name: 'Candles', icon: '🕯️', cost: 30, r: 0.15, colors: ['cream', 'butter', 'blush', 'lilac'] },
+  bookStack: { cat: 'top', mount: 'top', name: 'Pile of books', icon: '📖', cost: 25, r: 0.17, colors: ['plum', 'teal', 'terracotta', 'moss'] },
+  teaSet: { cat: 'top', mount: 'top', name: 'Tea set', icon: '🫖', cost: 70, r: 0.18, colors: ['sky', 'blush', 'mint', 'white', 'butter'] },
+  cactus: { cat: 'top', mount: 'top', name: 'Little cactus', icon: '🌵', cost: 20, r: 0.1, colors: ['terracotta', 'teal', 'cream', 'mustard'] },
+  photoFrame: { cat: 'top', mount: 'top', name: 'Photo frame', icon: '🖼', cost: 30, r: 0.13, colors: ['rose', 'teal', 'mustard', 'midnight'] },
+  fruitBowl: { cat: 'top', mount: 'top', name: 'Fruit bowl', icon: '🍎', cost: 30, r: 0.18, colors: ['cream', 'teal', 'terracotta', 'midnight'] },
+  gramophone: { cat: 'music', name: 'Gramophone', icon: '🎺', cost: 280, r: 0.4, box: [0.3, 0.25, 1.2], colors: ['rust', 'clay', 'teal', 'midnight'] },
+  radio: { cat: 'music', name: 'Valve radio', icon: '📻', cost: 180, r: 0.35, box: [0.3, 0.22, 1.1], colors: ['teal', 'terracotta', 'mustard', 'mint', 'cream'] },
+  piano: { cat: 'music', name: 'Upright piano', icon: '🎹', cost: 600, r: 0.85, box: [0.78, 0.45, 1.5], colors: ['midnight', 'ink', 'teal', 'rust', 'cream'] },
+  rug: { cat: 'rugs', name: 'Oval rug', icon: '🟠', cost: 100, r: 1.3, rug: true, colors: ['terracotta', 'teal', 'plum', 'moss', 'midnight', 'mustard'] },
+  roundRug: { cat: 'rugs', name: 'Round rug', icon: '⭕', cost: 110, r: 1.0, rug: true, colors: ['sage', 'sky', 'blush', 'lilac', 'butter', 'terracotta'] },
+  stripeRug: { cat: 'rugs', name: 'Striped runner', icon: '🟰', cost: 110, r: 1.2, rug: true, colors: ['terracotta', 'teal', 'mustard', 'plum', 'moss'] },
+  petBed: { cat: 'pets', name: 'Pet bed', icon: '🧺', cost: 90, r: 0.5, rug: true, colors: ['terracotta', 'teal', 'mustard', 'plum', 'sage'] },
+  petBowl: { cat: 'pets', name: 'Pet bowls', icon: '🥣', cost: 40, r: 0.4, rug: true, colors: ['teal', 'terracotta', 'mustard', 'midnight'] },
+  catTree: { cat: 'pets', name: 'Cat tree', icon: '🐈', cost: 150, r: 0.5, box: [0.4, 0.4, 0.5], walk: true, colors: ['sand', 'cream', 'sage', 'blush', 'sky'] },
 };
-export const FURN_ORDER = Object.keys(FURNITURE);
+export const CATS = [['seating', '🛋️ Seating'], ['tables', '🍽️ Tables & desks'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['pets', '🐾 For pets']];
+export const FURN_ORDER = CATS.flatMap(([c]) => Object.keys(FURNITURE).filter((t) => FURNITURE[t].cat === c));
 export const WALLS = ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory', 'sand', 'bone'];
 export const FLOORS = ['clay', 'sand', 'rust', 'honey', 'slate', 'cream', 'teal', 'plum'];
 export const TRIMS = ['teal', 'terracotta', 'mustard', 'midnight', 'moss', 'plum', 'coral', 'rust'];
 const MOVABLE = new Set(['sofa', 'rug', 'table', 'lamp', 'plant', 'chair']);
-const STEP = Math.PI / 4;
+const STEP = Math.PI / 4, MAX_ITEMS = 90;
 const okMat = new THREE.MeshBasicMaterial({ color: '#7CE0A0', transparent: true, opacity: 0.45, depthWrite: false });
 const badMat = new THREE.MeshBasicMaterial({ color: '#F07A6A', transparent: true, opacity: 0.45, depthWrite: false });
 const pickMat = new THREE.MeshBasicMaterial({ color: '#F1D486', transparent: true, opacity: 0.35, depthWrite: false });
@@ -74,16 +99,18 @@ export class HomeDecor {
   spawn(rec) {
     const def = FURNITURE[rec.t], o = this.home.origin;
     const obj = createProp(rec.t, { color: rec.color });
-    obj.position.set(rec.x, 0, rec.z); obj.rotation.y = rec.rot; this.root.add(obj);
+    obj.position.set(rec.x, rec.y || 0, rec.z); obj.rotation.y = rec.rot; this.root.add(obj);
     const it = { rec, def, obj, cols: [] };
     if (def.box) {
       const [hx, hz, h] = def.box;
       it.cols.push(this.game.world.col.add(def.round ? { type: 'circle', x: o.x + rec.x, z: o.z + rec.z, r: Math.max(hx, hz), y0: -1, y1: h, loc: 'home', homeFurn: rec.id, walkable: !!def.walk }
         : { type: 'box', x: o.x + rec.x, z: o.z + rec.z, hx, hz, rot: rec.rot, y0: -1, y1: h, loc: 'home', homeFurn: rec.id, walkable: !!def.walk }));
     }
-    const use = { piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls' }[rec.t];
-    if (use) this.game.interactions.add({ id: 'hf' + rec.id, loc: 'home', pos: { x: o.x + rec.x + Math.sin(rec.rot) * 0.9, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * 0.9 }, r: 1.5, prio: 0.3, label: () => (use === 'Wind the gramophone' && it.playing ? 'Stop the record' : use), act: (p) => this.use(p, it) });
-    obj.traverse((m) => { if (m.userData.swing || m.userData.spinY || m.userData.swim) (it.anim || (it.anim = [])).push(m); });
+    const use = { piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
+    const reach = def.mount === 'wall' ? 1.2 : def.mount === 'top' ? 0.6 : 0.9;
+    if (use) this.game.interactions.add({ id: 'hf' + rec.id, loc: 'home', pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: () => (rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
+    obj.traverse((m) => { if (m.userData.swing || m.userData.spinY || m.userData.swim || m.userData.tick) (it.anim || (it.anim = [])).push(m); if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex() > 0 && (rec.t === 'tableLamp' || rec.t === 'candles')) (it.glow || (it.glow = [])).push(m); });
+    if (it.glow && rec.off) for (const m of it.glow) m.visible = false;
     this.items.set(rec.id, it);
     return it;
   }
@@ -107,7 +134,7 @@ export class HomeDecor {
   /** Comfort from furnishing: variety beyond the starter set, and a room painted to your taste. */
   comfortBonus() {
     const d = this.data, kinds = new Set(d.items.map((r) => r.t));
-    let b = clamp(kinds.size - 6, 0, 8);
+    let b = clamp(Math.floor((kinds.size - 6) * 0.6), 0, 10);
     if (d.wall !== DEF.wall || d.floor !== DEF.floor || d.trim !== DEF.trim) b += 1;
     return b;
   }
@@ -132,66 +159,127 @@ export class HomeDecor {
       for (const q of home) { if (q.rec.needs) q.rec.needs.food = 1; if (q.rec.bond && P.daily(q.rec, 'bowl', p.slot)) P.addBond(q, p.slot, 1.5); q.goal = { x: this.home.origin.x + it.rec.x, z: this.home.origin.z + it.rec.z + 0.5 }; q.state = 'eat'; q.stateT = 3; }
       g.toast(p, `${home.map((q) => q.rec.name).join(' and ')} come${home.length > 1 ? '' : 's'} running for dinner. ♥`);
     }
+    else if (t === 'wallClock') { g.toast(p, `🕒 ${fmtTime(g.state.hour)}`); A.sfx('tick'); }
+    else if (t === 'tableLamp' || t === 'candles') { it.rec.off = !it.rec.off; for (const m of it.glow || []) m.visible = !it.rec.off; A.sfx('click'); }
+    else if (t === 'toyBox') {
+      const P = g.pets, home = P ? P.list.filter((q) => q.loc === 'home') : [];
+      A.sfx('pickup');
+      if (!home.length) { g.toast(p, 'You find a squeaky porcelain duck. Squeak.'); return; }
+      for (const q of home) { q.rec.needs.fun = Math.min(1, q.rec.needs.fun + 0.3); if (P.daily(q.rec, 'toy', p.slot)) P.addBond(q, p.slot, 1); q.goal = null; q.state = q.rec.look.kind === 'cat' ? 'pounce' : 'happy'; q.stateT = 2; q.zoom = 2; }
+      g.toast(p, `You toss a toy out. ${home.map((q) => q.rec.name).join(' and ')} pounce${home.length > 1 ? '' : 's'} on it. ♥`);
+    }
     else if (t === 'fishTank') { g.toast(p, '🐠 The fish does a happy little loop.'); it.fed = 2; A.sfx('tick'); }
   }
   // ------------------------------------------------------------ decorating mode (p.build with home: true)
+  // Floor pieces stand on a quarter-metre grid; rugs go under things; wall pieces snap to the wall you face
+  // ([left][right] raise and lower them); tabletop pieces need a table, desk or dresser and ride along when it
+  // moves. Point at a placed piece to pick it up and move it ([tool]), copy it ([act]) or reglaze it ([up]).
   open(p) {
     const g = this.game;
     if (p.loc !== 'home') { g.toast(p, 'Decorate from inside Brightwater House.'); return; }
     if (p.dialog) g.dialogue.close(p); if (p.menuOpen) g.device.close(p);
     const last = this.data.last && this.data.last[p.slot];
-    p.build = { home: true, idx: Math.max(0, FURN_ORDER.indexOf(last)), rot: Math.round(p.yaw / STEP) * STEP, ci: 0, ghost: null, x: 0, z: 0, why: null, target: null };
+    p.build = { home: true, idx: Math.max(0, FURN_ORDER.indexOf(last)), rot: Math.round(p.yaw / STEP) * STEP, ci: 0, ghost: null, x: 0, z: 0, y: 0, wy: null, why: null, target: null, held: null, fine: !!this.data.fine };
     p.uiGrace = 0.25;
     this.makeGhost(p); g.audio.sfx('click');
-    if (!this.data.seen) { this.data.seen = true; g.banner(p, '🛋️ Decorating', 'Place furniture anywhere in the house. Picked-up pieces go to storage, ready to place again for free.'); }
+    if (!this.data.seen) { this.data.seen = true; g.banner(p, '🛋️ Decorating', 'Place furniture anywhere in the house. Point at a piece to move it, copy it or reglaze it. Paintings snap to walls; vases and lamps go on tables.'); }
   }
   close(p) {
     const b = p.build; if (!b) return;
+    if (b.held) this.unhold(p, true);
     if (b.ghost) b.ghost.parent && b.ghost.parent.remove(b.ghost);
     if (b.mark) b.mark.parent && b.mark.parent.remove(b.mark);
     p.build = null; p.uiGrace = 0.25;
   }
   def(p) { return FURNITURE[FURN_ORDER[p.build.idx]]; }
   color(p) { const d = this.def(p); return d.colors[p.build.ci % d.colors.length]; }
+  step(p) { return p.build.fine ? Math.PI / 12 : STEP; }
   makeGhost(p) {
     const b = p.build, t = FURN_ORDER[b.idx];
     if (b.ghost) b.ghost.parent.remove(b.ghost);
     const gh = createProp(t, { color: this.color(p) });
     gh.traverse((o) => { if (o.isMesh) { o.material = okMat; o.castShadow = false; o.receiveShadow = false; } });
-    gh.renderOrder = 2; this.root.add(gh); b.ghost = gh;
+    gh.renderOrder = 2; this.root.add(gh); b.ghost = gh; b.wy = null;
     if (!b.mark) { b.mark = this.ring.clone(); this.root.add(b.mark); }
     (this.data.last || (this.data.last = {}))[p.slot] = t;
+  }
+  /** Choose another piece: anything you were carrying goes to storage first. */
+  choose(p, idx) {
+    const b = p.build, g = this.game;
+    if (b.held) { const it = this.unhold(p, false); g.toast(p, `${it.def.icon} ${it.def.name} put in storage`); }
+    b.idx = idx; b.ci = 0; this.makeGhost(p);
   }
   control(p, pressed) {
     const g = this.game, b = p.build, o = this.home.origin;
     if (p.loc !== 'home') return this.close(p);
     if (pressed.back || pressed.menu) { this.close(p); g.toast(p, 'Done decorating.'); return; }
-    if (pressed.lb || pressed.rb) { b.idx = (b.idx + (pressed.rb ? 1 : -1) + FURN_ORDER.length) % FURN_ORDER.length; b.ci = 0; this.makeGhost(p); g.audio.sfx('tick'); }
-    if (pressed.left || pressed.right) { b.rot += pressed.right ? -STEP : STEP; g.audio.sfx('tick'); }
+    if (pressed.lb || pressed.rb) { this.choose(p, (b.idx + (pressed.rb ? 1 : -1) + FURN_ORDER.length) % FURN_ORDER.length); g.audio.sfx('tick'); }
+    const t = FURN_ORDER[b.idx], def = this.def(p);
+    if (pressed.left || pressed.right) {
+      if (def.mount === 'wall') b.wy = clamp((b.wy ?? def.y) + (pressed.right ? -0.25 : 0.25), 0.9 + def.hh, DEF.h - 0.15 - def.hh);
+      else b.rot += pressed.right ? -this.step(p) : this.step(p);
+      g.audio.sfx('tick');
+    }
     if (pressed.up) {
       if (b.target) { this.recolour(p, b.target); return; }
       b.ci++; this.makeGhost(p); g.audio.sfx('tick');
     }
     if (pressed.down) { this.catalogue(p); return; }
-    const def = this.def(p), d = 1.0 + def.r;
-    b.x = Math.round((p.pos.x - o.x + Math.sin(p.yaw) * d) * 4) / 4; b.z = Math.round((p.pos.z - o.z + Math.cos(p.yaw) * d) * 4) / 4;
-    b.why = this.check(FURN_ORDER[b.idx], b.x, b.z, b.rot);
-    b.target = this.pickTarget(p);
-    b.ghost.position.set(b.x, 0.02, b.z); b.ghost.rotation.y = b.rot;
+    // where the ghost goes, by kind of piece
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), px = p.pos.x - o.x, pz = p.pos.z - o.z;
+    b.y = 0; b.on = null;
+    if (def.mount === 'wall') this.aimWall(p, def, px + fx * 1.6, pz + fz * 1.6);
+    else if (def.mount === 'top') this.aimTop(p, def, px + fx * 1.0, pz + fz * 1.0);
+    else { const d = 1.0 + def.r; b.x = Math.round((px + fx * d) * 4) / 4; b.z = Math.round((pz + fz * d) * 4) / 4; }
+    b.why = b.why0 || this.check(t, b.x, b.z, b.rot, b.held && b.held.rec, b.y, b.on);
+    b.target = b.held ? null : this.pickTarget(p);
+    b.ghost.position.set(b.x, b.y + (def.mount ? 0 : 0.02), b.z); b.ghost.rotation.y = b.rot;
     const m = b.why ? badMat : okMat;
     if (b.ghost.userData.m !== m) { b.ghost.traverse((q) => { if (q.isMesh) q.material = m; }); b.ghost.userData.m = m; b.mark.material = m; }
     b.ghost.visible = !b.target;
-    if (b.target) { b.mark.position.set(b.target.rec.x, 0.05, b.target.rec.z); b.mark.scale.setScalar(b.target.def.r); b.mark.material = pickMat; b.ghost.userData.m = null; }
-    else { b.mark.position.set(b.x, 0.05, b.z); b.mark.scale.setScalar(def.r); }
-    if (pressed.act) this.place(p);
-    if (pressed.tool && b.target) this.store(p, b.target);
+    const ry = (it) => (it.def.mount === 'wall' ? 0.05 : (it.rec.y || 0) + 0.03);
+    if (b.target) { b.mark.position.set(b.target.rec.x, ry(b.target), b.target.rec.z); b.mark.scale.setScalar(b.target.def.r || b.target.def.hw); b.mark.material = pickMat; b.ghost.userData.m = null; }
+    else { b.mark.position.set(b.x, def.mount === 'top' ? b.y + 0.03 : 0.05, b.z); b.mark.scale.setScalar(def.r || def.hw); }
+    if (pressed.act) { if (b.target) this.copy(p, b.target); else this.place(p); }
+    if (pressed.tool) { if (b.held) { const it = this.unhold(p, false); g.toast(p, `${it.def.icon} ${it.def.name} moved to storage`); g.audio.sfx('pickup'); } else if (b.target) this.grab(p, b.target); }
+  }
+  /** Snap to the wall nearest the aim point: position along it, facing into the room. */
+  aimWall(p, def, ax, az) {
+    const b = p.build, W2 = DEF.w / 2, D2 = DEF.d / 2;
+    const walls = [['back', az + D2], ['front', D2 - az], ['left', ax + W2], ['right', W2 - ax]].sort((a, c) => a[1] - c[1]);
+    const [side, dist] = walls[0], u = Math.round((side === 'left' || side === 'right' ? az : ax) * 4) / 4;
+    b.side = side; b.u = u; b.y = b.wy ?? def.y; b.why0 = dist > 2.2 ? 'Face a wall' : null;
+    if (side === 'back') { b.x = u; b.z = -D2 + 0.01; b.rot = 0; } else if (side === 'front') { b.x = u; b.z = D2 - 0.01; b.rot = Math.PI; }
+    else if (side === 'left') { b.x = -W2 + 0.01; b.z = u; b.rot = Math.PI / 2; } else { b.x = W2 - 0.01; b.z = u; b.rot = -Math.PI / 2; }
+  }
+  wallOf(rec) { const W2 = DEF.w / 2, D2 = DEF.d / 2; return Math.abs(rec.z + D2) < 0.1 ? ['back', rec.x] : Math.abs(rec.z - D2) < 0.1 ? ['front', rec.x] : Math.abs(rec.x + W2) < 0.1 ? ['left', rec.z] : ['right', rec.z]; }
+  /** Find the table, desk or dresser under the aim point and stand the piece on it. */
+  aimTop(p, def, ax, az) {
+    const b = p.build; let best = null, bd = 1e9, loc = null;
+    for (const it of this.items.values()) {
+      const s = it.def; if (!s.top) continue;
+      const dx = ax - it.rec.x, dz = az - it.rec.z, c = Math.cos(-it.rec.rot), sn = Math.sin(-it.rec.rot);
+      const lx = dx * c + dz * sn, lz = -dx * sn + dz * c; let cx, cz, d;
+      if (s.topR) { const rr = Math.max(0, s.topR - def.r * 0.6), dd = Math.hypot(lx, lz); d = Math.max(0, dd - rr); const k = dd > rr ? rr / dd : 1; cx = lx * k; cz = lz * k; }
+      else { const [hx, hz, oz] = s.topBox, ex = Math.max(0.01, hx - def.r * 0.6), ez = Math.max(0.01, hz - def.r * 0.4); cx = clamp(lx, -ex, ex); cz = clamp(lz - oz, -ez, ez) + oz; d = Math.hypot(lx - cx, lz - cz); }
+      if (d < 0.7 && d < bd) { bd = d; best = it; loc = [cx, cz]; }
+    }
+    if (!best) { b.x = Math.round(ax * 4) / 4; b.z = Math.round(az * 4) / 4; b.y = 0; b.why0 = 'Needs a table, desk or dresser'; return; }
+    const c = Math.cos(best.rec.rot), sn = Math.sin(best.rec.rot), [lx, lz] = loc;
+    b.x = Math.round((best.rec.x + lx * c + lz * sn) * 20) / 20; b.z = Math.round((best.rec.z - lx * sn + lz * c) * 20) / 20;
+    b.y = best.def.top; b.on = best.rec.id; b.why0 = null;
   }
   /** Why a piece can't go here (room coordinates), or null. */
-  check(t, x, z, rot, ignore) {
-    const g = this.game, def = FURNITURE[t], d = this.data;
+  check(t, x, z, rot, ignore, y = 0, on = null) {
+    const g = this.game, def = FURNITURE[t], d = this.data, held = ignore && ignore.t === t;
     const have = d.stored[t] || 0;
-    if (!have && g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
-    if (d.items.length >= 60) return 'The house is full – store something first';
+    if (!have && !held && g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
+    if (!held && d.items.length >= MAX_ITEMS) return 'The house is full – store something first';
+    if (def.mount === 'wall') return this.checkWall(def, x, z, ignore, y || def.y);
+    if (def.mount === 'top') {
+      for (const it of this.items.values()) if (it.rec !== ignore && it.def.mount === 'top' && it.rec.on === on && Math.hypot(it.rec.x - x, it.rec.z - z) < (def.r + it.def.r) * 0.85) return `Too close to the ${it.def.name.toLowerCase()}`;
+      return null;
+    }
     const c0 = Math.abs(Math.cos(rot)), s0 = Math.abs(Math.sin(rot));
     const ex = def.box ? c0 * def.box[0] + s0 * def.box[1] : def.r * 0.8, ez = def.box ? s0 * def.box[0] + c0 * def.box[1] : def.r * 0.8;
     if (Math.abs(x) > DEF.w / 2 - ex - 0.05 || Math.abs(z) > DEF.d / 2 - ez - 0.05) return 'Against the wall';
@@ -206,43 +294,104 @@ export class HomeDecor {
       const wx = o.x + x, wz = o.z + z;
       if (c.type === 'circle') { if (Math.hypot(wx - c.x, wz - c.z) < c.r + r) return 'Something is in the way'; continue; }
       const dx = wx - c.x, dz = wz - c.z, lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
-      const ex = lx - clamp(lx, -c.hx, c.hx), ez = lz - clamp(lz, -c.hz, c.hz);
-      if (Math.hypot(ex, ez) < r && c.y1 < 4) return 'Something is in the way';
+      const ex2 = lx - clamp(lx, -c.hx, c.hx), ez2 = lz - clamp(lz, -c.hz, c.hz);
+      if (Math.hypot(ex2, ez2) < r && c.y1 < 4) return 'Something is in the way';
     }
-    for (const it of this.items.values()) if (it.rec !== ignore && !it.def.rug && Math.hypot(it.rec.x - x, it.rec.z - z) < (def.r + it.def.r) * 0.72) return `Too close to the ${it.def.name.toLowerCase()}`;
+    for (const it of this.items.values()) if (it.rec !== ignore && !it.def.rug && !it.def.mount && Math.hypot(it.rec.x - x, it.rec.z - z) < (def.r + it.def.r) * 0.72) return `Too close to the ${it.def.name.toLowerCase()}`;
     for (const q of g.players) if (q && q.loc === 'home' && Math.hypot(q.pos.x - o.x - x, q.pos.z - o.z - z) < def.r * 0.7 + 0.3) return 'Step back a little';
     return null;
   }
-  /** The piece under the ghost: rugs are only picked while you hold a rug, so furniture can stand on them. */
-  pickTarget(p) {
-    const b = p.build, rugMode = !!this.def(p).rug; let best = null, bd = 1e9;
+  checkWall(def, x, z, ignore, y) {
+    const [side, u] = this.wallOf({ x, z }), lo = y - def.hh, hi = y + def.hh;
+    const len = side === 'left' || side === 'right' ? DEF.d / 2 : DEF.w / 2;
+    if (Math.abs(u) > len - def.hw - 0.1) return 'Too close to the corner';
+    if (side === 'front' && Math.abs(u) < 1.4 + def.hw) return 'Keep the doorway clear';
+    if ((side === 'left' || side === 'right') && lo < 2.9 && hi > 1.1) for (const wz of [-DEF.d / 4, DEF.d / 4]) if (Math.abs(u - wz) < 0.85 + def.hw) return 'That\'s a window';
+    if (side === 'back' && Math.abs(u + 4) < 0.6 + def.hw && lo < 2.6 && hi > 1.1) return 'Marguerite\'s painting hangs there';
     for (const it of this.items.values()) {
-      if (!!it.def.rug !== rugMode) continue;
-      const d = Math.hypot(it.rec.x - b.x, it.rec.z - b.z) - it.def.r * (rugMode ? 0.6 : 0.8);
-      if (d < 0.2 && d < bd) { bd = d; best = it; }
+      if (it.rec === ignore || it.def.mount !== 'wall') continue;
+      const [s2, u2] = this.wallOf(it.rec);
+      if (s2 === side && Math.abs(u - u2) < def.hw + it.def.hw && lo < it.rec.y + it.def.hh && hi > it.rec.y - it.def.hh) return `Too close to the ${it.def.name.toLowerCase().replace('painting: ', '')}`;
+    }
+    // tall furniture standing against the wall
+    const o = this.home.origin, nx = side === 'left' ? 1 : side === 'right' ? -1 : 0, nz = side === 'back' ? 1 : side === 'front' ? -1 : 0;
+    const tx = side === 'left' || side === 'right' ? 0 : 1, tz = 1 - tx;
+    for (let k = -1; k <= 1; k++) {
+      const wx = o.x + x + nx * 0.35 + tx * k * def.hw, wz = o.z + z + nz * 0.35 + tz * k * def.hw;
+      for (const c of this.game.world.col.near(wx, wz, 3, 'home')) {
+        if (c.y1 <= lo || c.y1 > 4) continue;
+        let inside;
+        if (c.type === 'circle') inside = Math.hypot(wx - c.x, wz - c.z) < c.r + 0.1;
+        else { const dx = wx - c.x, dz = wz - c.z, lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos; inside = Math.abs(lx) < c.hx + 0.1 && Math.abs(lz) < c.hz + 0.1; }
+        if (inside) return 'Something tall is in the way';
+      }
+    }
+    return null;
+  }
+  /** The piece under the ghost, of the same kind as the one you're holding (floor, rug, wall or tabletop). */
+  pickTarget(p) {
+    const b = p.build, def = this.def(p), mode = def.mount || (def.rug ? 'rug' : 'floor'); let best = null, bd = 1e9;
+    for (const it of this.items.values()) {
+      const m2 = it.def.mount || (it.def.rug ? 'rug' : 'floor'); if (m2 !== mode) continue;
+      let d;
+      if (mode === 'wall') { if (Math.abs((it.rec.y || 0) - b.y) > it.def.hh + 0.4) continue; d = Math.hypot(it.rec.x - b.x, it.rec.z - b.z) - it.def.hw; }
+      else d = Math.hypot(it.rec.x - b.x, it.rec.z - b.z) - it.def.r * (mode === 'rug' ? 0.6 : mode === 'top' ? 1 : 0.8);
+      if (d < (mode === 'top' ? 0.08 : 0.2) && d < bd) { bd = d; best = it; }
     }
     return best;
   }
   place(p) {
     const g = this.game, b = p.build, t = FURN_ORDER[b.idx], def = FURNITURE[t], d = this.data;
-    if (b.target) { g.toast(p, `Store the ${b.target.def.name.toLowerCase()} first ([tool]), recolour it ([up]), or step away.`); return; }
     if (b.why) { g.toast(p, b.why); g.audio.sfx('bump', p.pos); return; }
-    let paid = 0;
-    if (d.stored[t]) { d.stored[t]--; if (!d.stored[t]) delete d.stored[t]; }
-    else { paid = def.cost; g.state.funds -= paid; }
-    const rec = { id: d.next++, t, x: b.x, z: b.z, rot: ((b.rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), color: this.color(p) };
-    d.items.push(rec);
+    let paid = 0, rec;
+    const rot = ((b.rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    if (b.held) { // put down the piece you're carrying, and anything that was standing on it
+      const h = b.held; rec = h.rec; b.held = null;
+      const dr = rot - h.orig.rot; Object.assign(rec, { x: b.x, z: b.z, rot, y: b.y || undefined, on: b.on || undefined, color: this.color(p) });
+      d.items.push(rec);
+      for (const k of h.kids) { const c = Math.cos(rot), s = Math.sin(rot); k.rec.x = rec.x + k.lx * c + k.lz * s; k.rec.z = rec.z - k.lx * s + k.lz * c; k.rec.rot += dr; d.items.push(k.rec); this.spawn(k.rec); }
+    } else {
+      if (d.stored[t]) { d.stored[t]--; if (!d.stored[t]) delete d.stored[t]; } else { paid = def.cost; g.state.funds -= paid; }
+      rec = { id: d.next++, t, x: b.x, z: b.z, rot, color: this.color(p) };
+      if (b.y) rec.y = b.y; if (b.on) rec.on = b.on;
+      d.items.push(rec);
+    }
     const it = this.spawn(rec); it.obj.scale.setScalar(0.01); it.pop = 0;
     g.audio.sfx('build'); g.input.rumble(p.source, 0.2, 70); p.anim.play('interact', 0.4);
-    g.toast(p, paid ? `${def.icon} ${def.name} placed · −${fmtMoney(paid)}` : `${def.icon} ${def.name} placed from storage`, paid ? 'money' : undefined);
+    g.toast(p, paid ? `${def.icon} ${def.name} placed · −${fmtMoney(paid)}` : `${def.icon} ${def.name} placed`, paid ? 'money' : undefined);
     p.rec.xp.builder = (p.rec.xp.builder || 0) + 1;
     this.changed(t);
   }
+  /** Pick a placed piece up to carry it somewhere else (things standing on it come too). */
+  grab(p, it) {
+    const g = this.game, b = p.build, d = this.data, rec = it.rec;
+    const kids = d.items.filter((k) => k.on === rec.id).map((k) => { const dx = k.x - rec.x, dz = k.z - rec.z, c = Math.cos(rec.rot), s = Math.sin(rec.rot); return { rec: k, lx: dx * c - dz * s, lz: dx * s + dz * c }; });
+    for (const k of kids) this.despawn(k.rec.id);
+    d.items = d.items.filter((r) => r !== rec && r.on !== rec.id);
+    this.despawn(rec.id);
+    b.held = { rec, kids, orig: { ...rec } };
+    b.idx = FURN_ORDER.indexOf(rec.t); b.ci = Math.max(0, it.def.colors.indexOf(rec.color)); b.rot = rec.rot; this.makeGhost(p); b.wy = rec.y || null;
+    g.audio.sfx('pickup'); p.anim.play('interact', 0.4);
+    g.toast(p, `✋ Moving the ${it.def.name.toLowerCase()}${kids.length ? ` (and what's on it)` : ''}`);
+    this.changed(rec.t);
+  }
+  /** Stop carrying: back where it was (restore) or into storage. */
+  unhold(p, restore) {
+    const b = p.build, h = b.held, d = this.data; b.held = null;
+    if (restore) { Object.assign(h.rec, h.orig); d.items.push(h.rec); this.spawn(h.rec); for (const k of h.kids) { d.items.push(k.rec); this.spawn(k.rec); } this.changed(h.rec.t); return this.items.get(h.rec.id); }
+    for (const r of [h.rec, ...h.kids.map((k) => k.rec)]) d.stored[r.t] = (d.stored[r.t] || 0) + 1;
+    this.changed(h.rec.t);
+    return { def: FURNITURE[h.rec.t] };
+  }
+  /** Eyedropper: hold another of the piece you're pointing at, in the same glaze. */
+  copy(p, it) {
+    const b = p.build; b.idx = FURN_ORDER.indexOf(it.rec.t); b.ci = Math.max(0, it.def.colors.indexOf(it.rec.color)); b.rot = it.rec.rot; this.makeGhost(p); b.wy = it.rec.y || null;
+    this.game.audio.sfx('tick'); this.game.toast(p, `${it.def.icon} ${it.def.name} · ${it.rec.color} – place another`);
+  }
   store(p, it) {
-    const g = this.game, d = this.data;
-    d.items = d.items.filter((r) => r !== it.rec);
-    this.despawn(it.rec.id);
-    d.stored[it.rec.t] = (d.stored[it.rec.t] || 0) + 1;
+    const g = this.game, d = this.data, gone = d.items.filter((r) => r === it.rec || r.on === it.rec.id);
+    d.items = d.items.filter((r) => !gone.includes(r));
+    for (const r of gone) { this.despawn(r.id); d.stored[r.t] = (d.stored[r.t] || 0) + 1; }
     g.audio.sfx('pickup'); p.anim.play('interact', 0.4);
     g.toast(p, `${it.def.icon} ${it.def.name} moved to storage`);
     this.changed(it.rec.t);
@@ -258,29 +407,39 @@ export class HomeDecor {
     if (t === 'table') this.game.interiors.setDecor(this.game.state.property.decor);
     this.game.bus.emit('furnished', t);
   }
-  catalogue(p) {
+  catalogue(p, cat) {
     const g = this.game, b = p.build, d = this.data;
-    const cyc = (key, list, label, icon) => ({ label: `${icon} ${label}: ${d[key]}`, hint: 'Cycle through the glazes – it changes right away.', keep: true, fn: () => { d[key] = list[(list.indexOf(d[key]) + 1) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); this.catalogue(p); } });
-    const opts = [cyc('wall', WALLS, 'Walls', '🧱'), cyc('floor', FLOORS, 'Floor', '🪵'), cyc('trim', TRIMS, 'Trim', '🎨')];
+    const ci = cat ?? Math.max(0, CATS.findIndex(([c]) => c === this.def(p).cat));
+    const [ck, cname] = CATS[ci];
+    const turn = (k) => () => { g.audio.sfx('tick'); this.catalogue(p, (ci + k + CATS.length) % CATS.length); };
+    const cyc = (key, list, label, icon) => ({ label: `${icon} ${label}: ${d[key]}`, hint: 'Cycle through the glazes – it changes right away.', fn: () => { d[key] = list[(list.indexOf(d[key]) + 1) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); this.catalogue(p, ci); p.dialog.sel = ['wall', 'floor', 'trim'].indexOf(key) + 1; } });
+    const opts = [{ label: `◂ ${cname} ▸`, hint: '[left] [right] or choose to flip through the catalogue.', fn: turn(1), alt: turn(-1) }];
     FURN_ORDER.forEach((t, i) => {
-      const f = FURNITURE[t], n = d.stored[t] || 0;
-      opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : fmtMoney(f.cost)}`, hint: `${f.colors.length} glazes – press [up] while placing to change it.`, fn: () => { g.dialogue.close(p); if (p.build) { b.idx = i; b.ci = 0; this.makeGhost(p); } } });
+      const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return;
+      opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : fmtMoney(f.cost)}`, hint: f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
+        fn: () => { g.dialogue.close(p); if (p.build) this.choose(p, i); } });
     });
+    opts.push(cyc('wall', WALLS, 'Walls', '🧱'), cyc('floor', FLOORS, 'Floor', '🪵'), cyc('trim', TRIMS, 'Trim', '🎨'));
+    opts.push({ label: `🔄 Turning: ${b.fine ? 'fine (15°)' : 'quarter (45°)'}`, hint: 'How far [left] [right] turns a piece.', fn: () => { b.fine = d.fine = !b.fine; g.audio.sfx('tick'); this.catalogue(p, ci); p.dialog.sel = p.dialog.options.length - 2; } });
     opts.push({ label: 'Close', fn: () => g.dialogue.close(p) });
     const stored = Object.values(d.stored).reduce((a, v) => a + v, 0);
-    p.dialog = { kind: 'shop', title: 'Furnish Brightwater', sub: `${d.items.length} pieces · ${stored} in storage · comfort +${this.comfortBonus()} · ${fmtMoney(g.state.funds)}`, text: 'Pick a piece to place, or repaint the room.', sel: Math.min(opts.length - 1, b.idx + 3), options: opts };
+    const cur = opts.findIndex((o) => o.label.startsWith(`${this.def(p).icon} ${this.def(p).name} `));
+    p.dialog = { kind: 'shop', title: 'Furnish Brightwater', sub: `${d.items.length}/${MAX_ITEMS} pieces · ${stored} in storage · comfort +${this.comfortBonus()} · ${fmtMoney(g.state.funds)}`, text: 'Pick a piece to place, or repaint the room.', sel: cat === undefined && cur > 0 ? cur : 0, options: opts };
   }
   hint(p) {
     const b = p.build, def = this.def(p), n = this.data.stored[FURN_ORDER[b.idx]] || 0;
-    const head = b.target ? `<span class="bm-item">✋ ${b.target.def.name}</span> [tool] store · [up] recolour`
+    const turn = def.mount === 'wall' ? '[left][right] height' : `[left][right] turn${b.fine ? ' 15°' : ''}`;
+    if (b.held) return `<span class="bm-item">✋ ${def.icon} ${def.name} · ${this.color(p)}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] put down'}<small>[tool] to storage · ${turn} · [up] glaze · [back] put it back</small>`;
+    const head = b.target ? `<span class="bm-item">👆 ${b.target.def.name}</span> [tool] pick up · [act] copy · [up] reglaze`
       : `<span class="bm-item">${def.icon} ${def.name} · ${n ? 'from storage' : fmtMoney(def.cost)} · ${this.color(p)}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
-    return `${head}<small>[swap] change · [left][right] turn · [up] glaze · [down] catalogue & paint · [back] done</small>`;
+    return `${head}<small>[swap] change · ${turn} · [up] glaze · [down] catalogue & paint · [back] done</small>`;
   }
   update(dt) {
     const anyHome = this.game.players.some((p) => p && p.loc === 'home');
     for (const it of this.items.values()) {
       if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
       if (anyHome && it.anim) for (const m of it.anim) {
+        if (m.userData.tick) { m.rotation.z = -(this.game.state.hour % 1) * Math.PI * 2; continue; }
         if (m.userData.swing) m.rotation.z = Math.sin(this.game.time * 2.2) * 0.22;
         if (m.userData.spinY) m.rotation.y += dt * (it.rec.t === 'gramophone' ? (it.playing ? 3.5 : 0) : 0.25);
         if (m.userData.swim && it.fed > 0) { it.fed -= dt; m.position.y = 1.05 + Math.sin(it.fed * 9) * 0.05; m.rotation.y += dt * 9; continue; }

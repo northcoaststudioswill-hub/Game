@@ -191,23 +191,44 @@ without pausing the other. One simulation runs the whole world.
   shading their eyes to look about, wiping their hands, stretching, tinkering – that they fall into when standing
   about. Players do too after a few seconds of stillness. The wardrobe adds beards, moustaches, bucket hats and top hats.
 * **Decorating Brightwater House**: open build mode indoors (or use "Decorate the house" by the door) to arrange
-  the living space. 22 pieces of glazed figurine furniture – sofas, armchairs, tables, chairs, lamps, plants and a potted
-  tree, three kinds of rug, floor cushions, a bookcase, dresser, grandfather clock, gramophone, valve radio, globe,
-  upright piano, fish tank, pet bed and bowls – each in several glazes ([up] cycles them, also on pieces already
-  placed). Pieces snap to a quarter-metre grid, keep the doorway and work spots clear, and go to storage when picked
-  up, ready to place again for free. The catalogue ([down]) also repaints the walls, floor and trim. Some pieces do
-  things: play the piano, wind the gramophone (it plays a soft waltz while you're home), listen to the valley
-  wireless (news and tomorrow's weather), check the clock, feed the fish, fill the pet bowls. A variety of furniture
-  and a room painted your way raise comfort. Interiors now use a dollhouse cutaway camera: walls between the camera
-  and the room fade out, so every room is easy to see and arrange (`src/sim/homedecor.js`, `src/gen/furniture.js`).
-* **Cats and dogs**: a stray cat and a stray dog hang about Brightwater House. Say hello once a day and offer treats
-  (fish for the cat; buns, chestnuts or fish for the dog) until they trust you, then take them home and pick a name.
-  Pets are porcelain figurines like everyone else – glossy eyes, blush cheeks, little brass joints, a collar with a tag
-  – generated from coat glazes, markings (socks, patches, tabby stripes, masks), ear and tail styles and size
-  (`src/gen/pet.js`). They follow whoever adopted them, come indoors with you, wait outside shops, catch up if you
-  drive off, and curl up in the pet bed at night. Dogs dig things up and bark at wildlife; cats groom, wander off and
-  come back with little gifts. Two pets who meet have a chase. Residents stop to say hello to them. Pet them daily,
-  share treats and fill the bowls to raise their hearts (Almanac → Pets). Up to two pets, one each in co-op.
+  the living space. 44 pieces of glazed figurine furniture in a tabbed catalogue ([down]; [left] [right] flip tabs):
+  seating (sofa, armchair, chair, pouf, floor cushions), tables & desks (round table, side table, writing desk, plant
+  stand), storage (bookcase, dresser, toy box, coat stand), decor (lamps, plants, potted tree, grandfather clock,
+  globe, fish tank), music (gramophone, valve radio, upright piano), three rugs, pet things (bed, bowls, cat tree) –
+  plus **wall pieces** (three paintings of the valley, a sunburst mirror, wall shelf, wall clock, bunting, hanging
+  planter) that snap to whichever wall you face, avoiding windows, the doorway and tall furniture ([left] [right]
+  raise and lower them), and **tabletop pieces** (flower vase, table lamp, candles, pile of books, tea set, cactus,
+  photo frame, fruit bowl) that stand on tables, desks and dressers. Every piece comes in several glazes ([up]).
+  Point at a placed piece to **pick it up and move it** ([tool]; whatever stands on it comes along, [tool] again
+  puts it in storage, [back] puts it back), **copy it** ([act] – an eyedropper for type and glaze) or reglaze it
+  ([up]). Floor pieces snap to a quarter-metre grid and turn in 45° or fine 15° steps (toggle in the catalogue), keep
+  the doorway and work spots clear, and stored pieces place again for free. The catalogue also repaints the walls,
+  floor and trim. Some pieces do things: play the piano, wind the gramophone (a soft waltz while you're home), listen
+  to the valley wireless, check the clocks, feed the fish, switch lamps and candles on and off, fill the pet bowls,
+  toss a toy from the toy box for the pets. A variety of furniture and a room painted your way raise comfort. Interiors
+  use a dollhouse cutaway camera (`src/sim/homedecor.js`, `src/gen/furniture.js`).
+* **Cats and dogs**: strays turn up around Brightwater House – and, once you've adopted, around the plaza, park,
+  beach and pier. Breeds: village dogs, **Shiba Inus** (curled tails, pale *urajiro* cheeks and eyebrow dots),
+  **Corgis** (short legs, long body, big ears, fluffy rump), golden retrievers and beagles; village tabbies, **Maine
+  Coons** (big, with lynx-tipped ears, a ruff, britches and a plume tail), Siamese, tuxedos and calicos
+  (`src/data/pets.js`, `src/gen/pet.js`). Say hello daily and share treats until a stray trusts you, then take it home.
+  Up to four pets.
+  * **Personality**: every pet has two traits from playful, lazy, curious, loyal, independent, cuddly, brave, timid,
+    mischievous, foodie, social and vocal (breeds lean their own way). They decide how close it sticks to you, how much
+    it naps, explores, chases wildlife or hides behind your legs, whether it greets residents and travellers, begs,
+    barks – or pinches something from your bag and dares you to catch it.
+  * **Needs**: food, energy, fun and affection drift through the day and set its mood ("How is …?" in its menu).
+    Bored pets ask to play or get the zoomies (especially in snow); dogs shake off after rain; rain keeps cats close.
+  * **Bonds**: a bond with each player grows from petting, treats, brushing, play, walks together, filled bowls and
+    tricks – Getting to know you → Friends → Buddies → Close friends → Best friends → Inseparable – unlocking tricks
+    (sit, high paw, spin, speak, roll over, beg, play dead, loaf, nose boop, dance; success depends on mood, practice
+    and temperament) and things to wear (bell, bandana, bow, flower, hat, scarf) plus collar colours.
+  * **Play**: fetch with dogs (throw the ball, it bounds after it and brings it back to drop at your feet); a feather
+    wand for cats (stalk, wiggle, pounce). Tell a pet to stay, or to come along with the other player.
+  * **Relationships**: pets get to know each other – wary hisses at first, then chases, nose boops, grooming and
+    sharing the pet bed. They sniff-greet your wild companion. Residents each have a preference (some adore dogs, some
+    cats, a few aren't fussed); they stop to make a fuss, the baker and café owner slip treats, and a pet who meets
+    the same resident often makes them its favourite and runs to greet them from across the street.
 * **Travellers**: by day up to five generated visitors wander the valley – a fresh figurine each time (body, face,
   hair, outfit, glazes, hats, packs and trinkets all rolled by the character generator). They drift between the plaza,
   the park, the shore and the shopfronts, stop to take things in, wave back, nod as you pass, and tell you where

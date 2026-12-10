@@ -39,21 +39,29 @@ shoulders/elbows/wrists, hips/knees/ankles) with `gripL/gripR` sockets for held 
 Limb segments are sized from the body type so nothing interpenetrates at rest; the animator clamps joint ranges
 and computes a minimum arm abduction from chest width to prevent arm/torso clipping.
 
-## Pets – `createPet(cfg)` (`src/gen/pet.js`)
+## Pets – `createPet(cfg)` (`src/gen/pet.js`, breeds in `src/data/pets.js`)
 
 ```js
-createPet({ kind: 'cat'|'dog', coat, belly, accent, collar, pattern: 'solid'|'socks'|'patch'|'tabby'|'mask',
-  ears: 'pointy'|'tufted'|'floppy'|'perky'|'fold', tail: 'long'|'plume'|'wag'|'curl'|'stub', size, seed })
-petLook(kind, seed) // a random, pleasing combination
+petLook(kind, seed, breed?) // picks a breed by weight, then coat glazes, markings, ears, tail and size from it
+createPet({ kind: 'cat'|'dog', breed, coat, belly, accent, collar, acc, pattern, ears, tail, size, seed }) // proportions come from the breed
 ```
-Returns `{ root, update(dt, ctx), parts }`; ctx `{ speed, state, look }` with states idle, walk, sit, lie, sleep,
-happy, beg, groom, dig, bark, eat.
+Patterns: solid, socks, patch, saddle, calico, tabby, mask/points, tux, corgi, urajiro. Ears: pointy, tufted, lynx,
+floppy, long, perky, shiba, corgi, fold. Tails: long, plume, wag, curl, curlOver, flag, feather, fluff, stub.
+Accessories: bell, bandana, bow, flower, hat, scarf. Returns `{ root, update(dt, ctx), parts, cfg, mouth, height }`;
+ctx `{ speed, state, look, tilt }`; `mouth` holds a carried ball or find. States: idle, walk, sit, lie, sleep, happy,
+beg, groom, dig, bark, eat, paw, spin, speak, roll, dead, loaf, boop, dance, stalk, pounce, hiss, sniff, shake,
+stretch, zoom. `BREEDS`, `TRAITS`, `BOND`, `TRICKS` and `PET_ACC` in `src/data/pets.js` drive the pet AI in
+`src/sim/pets.js`.
 
 ## Furniture – `createProp(type, { color })` (`src/gen/furniture.js`)
 
-armchair, bookcase, clock, gramophone, sideTable, pottedTree, roundRug, stripeRug, dresser, piano, fishTank, petBed,
-petBowl, floorCushions, globeStand, radio (plus sofa, table, chair, lamp, plant, rug from props.js). The catalogue,
-prices, colliders and glazes live in `FURNITURE` in `src/sim/homedecor.js`.
+Floor: armchair, bookcase, clock, gramophone, sideTable, pottedTree, roundRug, stripeRug, dresser, piano, fishTank,
+petBed, petBowl, floorCushions, globeStand, radio, catTree, toyBox, coatRack, writingDesk, pouf, plantStand (plus sofa,
+table, chair, lamp, plant, rug from props.js). Wall (built with the back at z = 0, facing +z): artSea, artHills,
+artSpires, mirror, wallShelf, wallClock, pennant, wallPlanter. Tabletop (standing on y = 0): vase, tableLamp, candles,
+bookStack, teaSet, cactus, photoFrame, fruitBowl. The catalogue – tab, price, colliders, glazes, `mount` ('wall' /
+'top'), wall height, and the `top` surface heights of tables, desks and dressers – lives in `FURNITURE` in
+`src/sim/homedecor.js`.
 
 ## Animation – `src/anim/animator.js`
 

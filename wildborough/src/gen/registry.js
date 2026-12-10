@@ -47,4 +47,4 @@ register('pets', PET_SHOW.map(([k, br, state], i) => ({ name: `${br} · ${state}
   const pet = createPet({ ...petLook(k, s * 31 + i * 7, br), acc: [null, 'bandana', 'bow', 'bell', 'hat', 'flower', 'scarf'][(i + s) % 7] });
   return { root: pet.root, update: (dt) => pet.update(dt, { state, speed: state === 'walk' ? 1.6 : 0 }) };
 } })), { spacing: 1.3, focusY: 0.35 });
-register('furniture', FURN_ORDER.map((t) => ({ name: FURNITURE[t].name, make: () => createProp(t, { color: FURNITURE[t].colors[0] }) })), { spacing: 2.6, focusY: 0.7 });
+register('furniture', FURN_ORDER.map((t) => ({ name: FURNITURE[t].name, make: () => { const o = createProp(t, { color: FURNITURE[t].colors[0] }); if (FURNITURE[t].mount === 'wall') o.position.y = 1.2; return o; } })), { spacing: 2.6, focusY: 0.7 });
