@@ -614,8 +614,8 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.ps&&G.phase==='live')psStep(dt);
  for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
- const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<8.2&&l>.01){
-  const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(8.2-l)/(ma+mb);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;
+ const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<9.4&&l>.01){
+  const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(9.4-l)/(ma+mb);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;
   const va=a.vx*nx+a.vz*nz,vb=-(b.vx*nx+b.vz*nz),rv=va+vb;if(rv>0){if(rv>44)bump(a,b,va,vb);const J=1.15*rv/(1/ma+1/mb);a.vx-=J*nx/ma;a.vz-=J*nz/ma;b.vx+=J*nx/mb;b.vz+=J*nz/mb;
    /* rubbing shoulders: a glancing contact drags a little speed off both */
    const rt=(b.vx-a.vx)*-nz+(b.vz-a.vz)*nx,Jt=.12*rt/(1/ma+1/mb);a.vx-=Jt*nz/ma;a.vz+=Jt*nx/ma;b.vx+=Jt*nz/mb;b.vz-=Jt*nx/mb}}}
@@ -645,8 +645,15 @@ function camStep(dt){if(GM.phase==='replay'){rpCam(dt);return}const G=GM,C=G.cam
  const tall=clamp((1.7-RN.asp)/.8,0,1),T=S.set.cam===3&&!hub?CAMC:CAMT,BK=T.b+tall*T.tb,UP=T.u+tall*T.tu,AH=T.a+tall*T.ta,LY=T.y+tall*T.ty,ke=1-Math.exp(-4*dt),kl=1-Math.exp(-5*dt);
  let ex,ey,ez,lx,ly,lz,fov=T.f+tall*T.tf;
  if(hub&&me){
-  /* the pond: a lazy chase camera. Skate across it and it swings round behind you; skate at it and it backs away. */
-  if(C.yaw===undefined)C.yaw=me.yaw||0;const f=[Math.sin(C.yaw),Math.cos(C.yaw)],lat=-me.vx*f[1]+me.vz*f[0];C.yaw-=clamp(lat/60,-1,1)*1.1*dt;
+  /* the pond: a third-person camera. It settles in behind the way you're skating; skate at it and it backs away
+     instead of whipping round. Right stick (or a drag on the right of the screen) swings it round by hand when you
+     aren't carrying a puck, and it leaves your aim alone for a moment after. */
+  if(C.yaw===undefined)C.yaw=me.yaw||0;
+  {const f0=[Math.sin(C.yaw),Math.cos(C.yaw)],sp=hyp(me.vx,me.vz),hasP=pk.own===me,orb=hasP?0:(IN.rx||0);
+   if(Math.abs(orb)>.15){C.yaw+=orb*2.8*dt;C.man=1.4}else C.man=Math.max(0,(C.man||0)-dt);
+   if(sp>6&&!(C.man>0)&&me.st!=='emote'){const mf=[me.vx/sp,me.vz/sp],dot=mf[0]*f0[0]+mf[1]*f0[1],w=clamp((dot+.35)/.8,0,1)*clamp(sp/45,0,1);
+    let da=Math.atan2(mf[0],mf[1])-C.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));C.yaw+=da*(1-Math.exp(-1.9*w*dt))}}
+  const f=[Math.sin(C.yaw),Math.cos(C.yaw)];
   const ic=SHORE.ic,back=BK*.9*(1-.4*ic),up=UP*.9*(1+.08*ic);C.x=me.x;C.z=me.z;
   ex=me.x-f[0]*back;ez=me.z-f[1]*back;ey=up+(me.y||0);lx=me.x+f[0]*AH;lz=me.z+f[1]*AH;ly=LY+(me.y||0)*.85}
  else{

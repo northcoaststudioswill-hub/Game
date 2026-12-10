@@ -74,6 +74,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
  if(G.phase==='faceoff'||G.foW||G.tie){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
+ if(!has&&G.cfg.mode==='hub'){moveGestureReset();p.sh=0;R.w=0;return} /* v0.57 on the pond the right stick swings the camera */
  if(!has){moveGestureReset();p.sh=0;R.w=0;
   const ours=pk.own?pk.own.team===p.team:!!(pk.to&&pk.to.team===p.team);
   if(ours){if(up||down)I.bHeld=true}

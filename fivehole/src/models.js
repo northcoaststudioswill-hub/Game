@@ -292,7 +292,7 @@ const ANIM=new Map();
    arms and legs are 8% thinner. TORSO is the box (chest frame, before w) the arms are kept out of */
 /* v0.55: taller and slimmer again, so you can see them skate: longer legs and arms, a narrower, longer torso, thinner limbs, a smaller head.
    TY stretches the chest upward (shoulders SHY, neck NECK move with it); HEADK shrinks the head and face together */
-const SLIM=.8,SLIMZ=.86,LIMBT=.8,SHX=5.1,HIPX=1.8,TY=1.2,SHY=4.2*TY,NECK=5*TY,HEADK=.8,TORSO={x:4.2*SLIM,z:2.7*SLIMZ,y0:-2.6,y1:5.6*TY};
+const SLIM=.8,SLIMZ=.86,LIMBT=.8,SHX=5.1,HIPX=1.8,TY=1.2,SHY=4.2*TY,NECK=5*TY,HEADK=.72,TORSO={x:4.2*SLIM,z:2.7*SLIMZ,y0:-2.6,y1:5.6*TY};
 const LEGK=1.72,ARMK=1.5,THIGH=3*LEGK,SHIN=3.35*LEGK,HIP=6.3+6.35*(LEGK-1),HIPUP=6.35*(LEGK-1),SITUP=HIPUP-.93*(THIGH-3);   /* how much higher a seated body sits with the longer legs */
 const PK=['ry','rp','rr','sq','tw','pt','cx','cy','cz','hx','hy','hz','lsx','lsy','lsz','le','rsx','rsy','rsz','re','lhx','lhz','lk','rhx','rhz','rk','wx','lhy','rhy'];
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};

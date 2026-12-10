@@ -10,6 +10,12 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.57 — moves that fit the bodies
+- **Dekes, toe drags, between-the-legs and spin-o-ramas redone** for the taller skaters: a low knee-bent carry with the shoulders turning after the blade, hands that slide down the shaft instead of riding up past the shoulder, and moves that lean without folding in half.
+- **Bigger ice** (202 x 108, was 185 x 98) and a wider personal-space bubble, so a scrum doesn't turn into a pile of overlapping bodies.
+- **Smaller heads.**
+- **Third-person camera on the Pond.** It settles in behind the way you're skating and backs away when you skate at it. Right stick (arrow keys, or a drag on the right of a phone screen) swings it round by hand when you aren't carrying a puck.
+
 ## v0.56 — the idea cards
 
 Everything from the idea cards except bench life on line changes and pulling the goalie.

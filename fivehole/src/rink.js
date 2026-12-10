@@ -2,7 +2,7 @@
    FIVE HOLE — data, the rink, the venues, skaters on the rig
    ===================================================================== */
 /* v0.28 the sheet grew (150 x 86 to 185 x 98): more room to skate, less of a scramble. Lines and dots scale with it */
-const RX=185,RZ=98,CR=46,GX=RX-26,GW=13,GD=9,GH=10,BLX=Math.round(RX*.307),EFX=Math.round(RX*.573);
+const RX=202,RZ=108,CR=46,GX=RX-26,GW=13,GD=9,GH=10,BLX=Math.round(RX*.307),EFX=Math.round(RX*.573);
 /* skaters are drawn at SKS on the ice, so the same sheet plays a quarter bigger; menus and line-ups stay full size */
 const SKS=.9;let SKALE=1; /* v0.55: .8 -> .9, they read bigger on the sheet */
 /* ranks and tiers are GOT NEXT's (same names, same Respect thresholds, same payout multipliers) */
@@ -172,6 +172,7 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
  if(f.grx==='blkr'&&f.grxA>0&&f.grxA<.5){const k=Math.sin(clamp(f.grxA/.5,0,1)*3.14);ov(P,k,{rsx:1.25,rsz:2.3,re:.1,rsy:.4,cy:-.35,hy:.5})}
  if(f.grx==='bar'&&f.grxA>0&&f.grxA<1.3&&st!=='gsave'){const k=ss(0,.2,f.grxA)*(1-ss(1,1.3,f.grxA)),sh=Math.max(0,Math.sin(f.grxA*9))*(1-ss(.5,.8,f.grxA));ov(P,k,{hx:-.85,hy:Math.sin(f.grxA*6)*.25,lsz:.9+.3*sh,rsz:.7+.3*sh,lsx:.7+.2*sh,rsx:.8+.2*sh,le:1,re:1,rp:-.02,cx:.05})}
 }
+const CARRY={skate:1,reach:1,deke:1,toe:1,btl:1,spin:1};
 const LOOKS={skate:1,poke:1,check:1,stag:1,pass:1,draw:1,stand:1,deke:1};
 function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx.seed,st=f.st||'skate',T=f.t||0;
  const sp=Sx.sp,w=clamp(sp/72,0,1),cy=Math.cos(Sx.yaw||0),sy=Math.sin(Sx.yaw||0),vf=(f.vx||0)*sy+(f.vz||0)*cy,back=vf<-10&&sp>10,
@@ -238,11 +239,15 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   case'check':{const ld=1-ss(.02,.08,T),dv=ss(.04,.12,T)*(1-ss(.22,.3,T));
    if(f.hip){ov(P,1,{lhx:1.1,rhx:1.1,lk:2.2,rk:2.2,lhz:.55,rhz:.55,rp:.18,cx:.3,hx:-.25,lsx:.65,lsz:.75,le:.5,rsx:.55,rsz:.75,re:.5});ov(P,dv,{rr:.45,tw:.45,lhz:.8,rk:1.6})}
    else{ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});ov(P,ld*.8,{lk:2,rk:2,lhx:1.1,rhx:1.1,rp:.36,cy:.2,hx:.1});ov(P,dv,{rp:.48,cy:.75,tw:.25,rhx:-.4,rk:.2,ry:.4,hx:.15,cx:.3})}break}
-  case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.32*d,tw:.3*d,cy:.35*d,cx:.35,lhz:.55,rhz:.55,lk:1.4,rk:1.4,lhx:.7,rhx:.7});break}
+  /* v0.57 the moves, re-cut for the taller bodies: low and wide, the weight goes over to the side the puck goes and comes back. The shoulders follow the blade (carry stance, below) */
+  case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.3*d,tw:.22*d,cx:.5,rp:.36,lhz:.45+.25*(d>0?1:0),rhz:.45+.25*(d<0?1:0),lk:2,rk:2,lhx:1,rhx:1,hx:-.45,hy:.25*d});break}
   /* the moves (moves.js): toe drag pulls the blade back across, between the legs bends to reach under, lacrosse lifts it */
-  case'toe':{const d=f.dk||1,k=Math.sin(clamp(T/.42,0,1)*3.14);ov(P,k,{rr:-.3*d,tw:-.35*d,cy:.55*d,cx:.38,rp:.3,lhx:.8,rhx:.8,lk:1.5,rk:1.5,lhz:.5*(d>0?1:0)+.1,rhz:.5*(d<0?1:0)+.1});break}
-  case'btl':{const d=f.dk||1,k=Math.sin(clamp(T/.38,0,1)*3.14);ov(P,k,{rp:.5,cx:.55,lhx:1,rhx:1,lk:1.8,rk:1.8,lhz:.55,rhz:.55,hx:.35,cy:.4*d,hy:.5*d});break}
-  case'spin':{const k=Math.sin(clamp(T/.56,0,1)*3.14);ov(P,k,{rp:.32,cx:.3,lhx:.85,rhx:.85,lk:1.5,rk:1.5,lhz:.35,rhz:.12,rr:.2*(f.dk||1),hx:.15});break}
+  case'toe':{const d=f.dk||1,u=clamp(T/.42,0,1),k=Math.sin(u*3.14),e=ss(.3,.75,u);/* out wide on one leg, then the toe pulls it back across and the weight goes with it */
+   ov(P,k,{rr:(-.2+.42*e)*d,cx:.5,rp:.38,lhx:1.05,rhx:1.05,lk:2.05,rk:2.05,lhz:(d>0?.75-.5*e:.2+.45*e),rhz:(d<0?.75-.5*e:.2+.45*e),hx:-.4,hy:(.3-.55*e)*d});break}
+  case'btl':{const d=f.dk||1,k=Math.sin(clamp(T/.38,0,1)*3.14);/* legs wide, bent right over to reach it back through the skates */
+   ov(P,k,{rp:.3,cx:.42,lhx:.95,rhx:.95,lk:1.8,rk:1.8,lhz:.6,rhz:.6,hx:-.15,rr:.08*d});break}
+  case'spin':{const d=f.dk||1,k=Math.sin(clamp(T/.56,0,1)*3.14);/* on the inside edge, low, the back to the man, the puck dragged round on the forehand */
+   ov(P,k,{rp:.2,cx:.3,lhx:.95,rhx:.95,lk:1.95,rk:1.95,lhz:d>0?.15:.5,rhz:d>0?.5:.15,rr:.18*d,hx:-.35,cy:.25*d});break}
   case'laxup':{const k=eOut(clamp(T/.3,0,1)),d=f.dk||1;ov(P,k,{rsx:2.1,re:.5,rsy:-.7,rsz:.3*d,wx:.25,lsx:1.7,le:.6,cy:.35*d,tw:.25*d,rp:.1});break}
   case'laxhold':{const d=f.dk||1;ov(P,1,{rsx:2.1,re:.5,rsy:-.7,rsz:.3*d,wx:.25+Math.sin(t*9)*.08,lsx:1.7,le:.6,cy:.35*d,tw:.25*d,rp:.1});break}
   case'reach':{const d=f.dk||1;ov(P,1,{rr:-.2*d,cy:.3*d,cx:.32,rp:.22,lhz:.3,rhz:.3});break}
@@ -316,6 +321,13 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
     else ov(P,1-ss(1.35,1.55,T),{rsx:2.9,re:.4,lsx:2.4,le:.8,cy:-.6,rp:-.25,ry:1.6*Math.sin(clamp((T-1.1)/.3,0,1)*3.14),lk:.2,rk:.2,hx:-.4})}
    break}
   case'stand':ov(P,1,{lhx:.06,rhx:.06,lk:.1,rk:.1,rp:0,cx:.02,hx:0,lsx:.2,le:.3,lsy:.1,rsx:.45,re:.5,wx:1});persIdle(P,f,Sx,1);break}
+ /* v0.57 the carry stance: with the puck you are lower and over it, and the shoulders and hips turn to follow the blade
+    across the body (so stickhandling and every move read from behind). Sits on top of the stride and the move poses */
+ if(f.has&&!f.goalie&&!f.land&&CARRY[st]&&!f.prot){const c=Math.cos(Sx.yaw||0),s=Math.sin(Sx.yaw||0),dx=f.px-f.x,dz=f.pz-f.z,lx=c*dx-s*dz,u=clamp((lx-CL)/9,-1.2,.8),k=1-.65*(f.oh||0),mv=st!=='skate'&&st!=='reach'?.5:1;
+  P.lk+=.34*k*mv;P.rk+=.34*k*mv;P.lhx+=.17*k*mv;P.rhx+=.17*k*mv;P.rp+=.1*k*mv;P.cx+=.16*k*mv;P.hx-=.1*k*mv;P.lhz+=.08*k*mv;P.rhz+=.08*k*mv;
+  P.cy-=.32*u*k;P.tw-=.16*u*k;P.rr+=.05*u*k;
+  /* the bottom hand, if the blade gets too far across for it: down by the shaft, ready, not swinging */
+  if(!(f.oh>.5)){P.rsx=.7;P.re=1.1;P.rsz=.06;P.rsy=-.1}}
  if(!f.land&&(st==='skate'||st==='reach')){
   /* A held: protect it. Low, shoulders turned away, the free arm out as a bar */
   if(f.prot&&f.has)ov(P,1,{lhx:1,rhx:1,lk:2,rk:2,lhz:.4,rhz:.4,rp:.42,cx:.5,cy:-.55,tw:-.25,hx:-.45,rsx:1,rsz:1.05,re:.45,rsy:0});
@@ -396,7 +408,9 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
   const kb=pl.snap?Math.min(1,dt*45):Math.min(1,dt*24);Sx.bl=v3.lerp(Sx.bl,pl.B,kb);Sx.bt=v3.norm(v3.lerp(Sx.bt,pl.t,Math.min(1,dt*18)));
   const B=[Sx.bl[0],Sx.bl[1]+.5*ks,Sx.bl[2]],tt=Sx.bt,heel=v3.sub(B,v3.mul(tt,1.9*ks)),H0=v3.mul(chestToRoot(Sx.cur,GRIP,f.kit),sc),Ls=(13.2+HIPUP)*ks;
   const K=v3.add(heel,v3.mul(v3.norm(v3.sub(H0,heel)),Ls)),Z=v3.norm(v3.sub(heel,K));let X=v3.sub(tt,v3.mul(Z,v3.dot(tt,Z)));X=v3.norm(v3.mul(X,-1));const Y=v3.cross(Z,X);
-  stk={K,X,Y,Z,ks};f.ik={T:v3.mul(v3.add(K,v3.mul(Z,1.1*ks)),1/sc),B:pl.one?null:v3.mul(v3.add(K,v3.mul(Z,5.6*ks)),1/sc)}}
+  /* v0.57 the hands slide on the shaft to where the body is: crouched over the puck the chest is nearer the blade than the stick is long, so choke up instead of the top hand riding up past the shoulder */
+  const dH=v3.len(v3.sub(H0,heel)),gT=Ls-clamp(dH,Ls*.62,Ls-1.1*ks),Tg=v3.add(K,v3.mul(Z,gT));
+  stk={K,X,Y,Z,ks};f.ik={T:v3.mul(Tg,1/sc),B:pl.one?null:v3.mul(v3.add(Tg,v3.mul(Z,4.5*ks)),1/sc)}}
  else f.ik=null;
  mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);if(f.pitch)mRX(f.pitch);
  if(stk){mPush();mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks));draw(wm,dr);mPop()}
