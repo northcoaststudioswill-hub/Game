@@ -611,7 +611,7 @@
     }
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
     const kickNow = can('kick') && (input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded));
-    if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
+    if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; gb.emit('swing', C, 'kick'); }
     else if (input.roll && !P.swim && !lowAct() && can('roll')) {
       if (mag > 0.2) P.yaw = Math.atan2(wx, wz);
       if (P.grounded && !P.crouch) {

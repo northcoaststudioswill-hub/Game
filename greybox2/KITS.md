@@ -1188,6 +1188,20 @@ library are below the body.
 
 kit: `applyLook`, `defaultLook`, `look`, `lookDesign`, `removeLook`, `skinStats`, `skinView`
 
+## lunge
+
+*kits · on · needs character, motion, render, level · uses particles, camera, sound, health*
+
+```
+LUNGE: melee that reads from across the room. Every swing or kick steps toward the foe in front (up to `reach` m
+ahead in a cone); the step shrinks when they are already close, so nobody slides through a foe. A heavy swing lunges
+further and throws an inked shock cone along the aim that pushes everyone in it back. Walls stop the step.
+Game file: "lunge": { "step": 0.9, "heavy": 1.6, "reach": 3.5, "cone": true }. Kit: lungeNow() -> the step in
+progress. Events: lunge (c, foe | null), shock (c, hits).
+```
+
+kit: `lungeCones`, `lungeNow`
+
 ## maker
 
 *kits · off (switch on) · needs looks, brief, render, character, hero, camera, ui, input*

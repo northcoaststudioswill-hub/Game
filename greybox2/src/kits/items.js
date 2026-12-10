@@ -517,6 +517,7 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
     else { keys = [MELEE.swingA, MELEE.swingB, MELEE.over][ITEMS.combo % 3]; dur = 0.38 * slow; ITEMS.combo++; ITEMS.comboT = 0.9; }
     ITEMS.act = { type: 'swing', kind, keys, from: kind === 'bash' ? null : ITEMS.guard > 0.5 ? MELEE.guard : MELEE.idle, t: 0, dur, hit: new Set(), heavy: kind === 'heavy', blocked: false, oneHand: it.def.grip2 && kind !== 'heavy' && keys !== MELEE.over };
     sfx('whoosh', clamp(0.4 + m * 0.2, 0.4, 1));
+    gb.emit('swing', C, kind);   // kits/lunge steps into it
   }
   function swingHits(dt) {   // during the strike window, the grip-to-tip line sweeps the targets
     const a = ITEMS.act, it = ITEMS.hand, d = it.def;

@@ -229,6 +229,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Debris (kits/debris): one instanced mesh of tumbling cubes (`kit.debrisBurst(x, y, z, n, { colors, wet })`) and
   ring-buffer splats for wet ones (`{ type: 'splatter' }`). Blasts and breakables throw chunks; `"debris": { "foes": true }`
   pops beaten foes into cubes of their colours (hidden in the pose phase while dead).
+- Lunge (kits/lunge): items emit `swing` (c, 'light' | 'heavy' | 'bash') and the kick emits `swing` (c, 'kick'); each
+  steps toward the foe in front (stopping ~1 m short, walls stop it). Heavy swings throw a shock cone that knocks back.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.
