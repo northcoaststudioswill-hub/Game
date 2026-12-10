@@ -58,15 +58,17 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   let mv=maxSpd(p)*(turbo?1.3:1)*(p.st==='wind'?.6:1)*(p.lax>0||p.reach?.86:1)*(p.st==='toe'?.8:1)*(I.protect&&has?.84:1);
   if(p.st==='check'){const f=fwd(p);p.vx=f[0]*mv*1.55;p.vz=f[1]*mv*1.55;if(p.t>.28){p.st='skate';p.t=0}}
   else if(p.land)walkPhys(p,I,turbo,dt);
-  else if(I.strafe&&(!has||I.vision)&&p.st==='skate'&&GM.phase==='live')strafePhys(p,I,mv*(has?.86:1),dt);
-  else{skatePhys(p,I,mv,dt);if(turbo&&Math.random()<dt*7)fxs2('skate')}
-  if((p.st==='follow'&&p.t>.3)||(p.st==='pass'&&p.t>.22)||(p.st==='poke'&&p.t>.26)||(p.st==='deke'&&p.t>.34)||(mvIs(p)&&p.t>MV[p.st].dur)||(p.st==='laxup'&&p.t>.3)||(p.st==='draw'&&p.t>.32)){p.st='skate';p.t=0}
+  else if(I.strafe&&(!has||I.vision)&&p.st==='skate'&&GM.phase==='live'){if(!p.sf0)pivot(p,I,1);p.sf0=1;strafePhys(p,I,mv*(has?.86:1),dt)}
+  else{if(p.sf0){p.sf0=0;if(p.st==='skate')pivot(p,I,0)}skatePhys(p,I,mv,dt);if(turbo&&Math.random()<dt*7)fxs2('skate')}
+  if((p.st==='follow'&&p.t>.3)||(p.st==='pass'&&p.t>.22)||(p.st==='poke'&&p.t>.26)||(p.st==='deke'&&p.t>.34)||(mvIs(p)&&p.t>MV[p.st].dur)||(p.st==='laxup'&&p.t>.3)||(p.st==='draw'&&p.t>.32)){
+   /* out of a toe drag you go: the puck's back in front and you push off past him */
+   if(p.st==='toe'&&has){const f=fwd(p);p.vx+=f[0]*(10+p.attr.spd*.06);p.vz+=f[1]*(10+p.attr.spd*.06)}p.st='skate';p.t=0}
   /* facing: where you are going, or the net while you load one up */
   const sp=hyp(p.vx,p.vz);let want=p.yaw;if(I.vision&&has&&p.st==='skate'){want=Math.atan2(tdir(p.team)*GX-p.x,-p.z)}else if(I.strafe&&!has&&p.st==='skate'){const c=pk.own&&pk.own.team!==p.team?pk.own:pk;want=Math.atan2(c.x-p.x,c.z-p.z)}else if(p.st==='wind'||p.st==='follow'){want=Math.atan2(tdir(p.team)*GX-p.x,(p.aimZ||0)-p.z)}else if(sp>9){want=Math.atan2(p.vx,p.vz);
    /* a CPU defender backing up on a carrier turns to face him and skates it backwards */
    const c=pk.own;if(!p.human&&c&&c.team!==p.team&&!c.goalie&&p.st==='skate'){const dx=c.x-p.x,dz=c.z-p.z,dl=hyp(dx,dz);if(dl<80&&dl>6&&p.vx*dx+p.vz*dz<-.35*sp*dl)want=Math.atan2(dx,dz)}}
   else if(hyp(I.mx,I.mz)>.3)want=Math.atan2(I.mx,I.mz);
-  {const tr=sp<30?14:sp<60?11:9;p.yaw+=clamp(wrapA(want-p.yaw),-tr*dt,tr*dt)}
+  {const tr=GM.t-(p.pivT||-9)<.28?21:(sp<30?14:sp<60?11:9)*(p.sf0?1:legK(p).t);p.yaw+=clamp(wrapA(want-p.yaw),-tr*dt,tr*dt)}
   /* the buttons */
   if(GM.phase==='live'&&p.st!=='check'&&!p.land&&p.st!=='emote'){
    if(has){
@@ -94,9 +96,20 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
  /* nobody skates through a net */
  for(const s of[-1,1]){const gx=s*(GX+GD/2);if(Math.abs(p.x-gx)<GD/2+4&&Math.abs(p.z)<GW+4){const dx=p.x-gx,dz=p.z;if(Math.abs(dx)/(GD/2+4)>Math.abs(dz)/(GW+4)){p.x=gx+sgn(dx)*(GD/2+4);p.vx*=-.2}else{p.z=sgn(dz)*(GW+4);p.vz*=-.2}}}}
 /* the defensive strafe: square to the play, feet shuffling, you can go any way at once and stay facing him.
-   You give up some top speed for it */
-function strafePhys(p,I,mv,dt){const m=Math.min(1,hyp(I.mx,I.mz)),k=Math.min(1,(5.2+p.attr.spd*.02)*dt),ts=mv*.8;
- const tx=m>.05?I.mx/Math.max(m,1e-3)*ts*m:0,tz=m>.05?I.mz/Math.max(m,1e-3)*ts*m:0;p.vx+=(tx-p.vx)*k;p.vz+=(tz-p.vz)*k;p.carve=0;p.hst=0}
+   You give up some top speed for it.
+   Each axis has its own momentum: you're quickest going the way you face, a bit slower backwards, slowest across; to
+   change direction the edges have to dig in and stop you first (that's quicker than getting going) */
+function strafePhys(p,I,mv,dt){const m=Math.min(1,hyp(I.mx,I.mz)),f=fwd(p),L=legK(p),ts=mv*.8,
+  kA=(3.6+p.attr.spd*.02)*L.a,kB=(6.4+p.attr.spd*.02)*Math.sqrt(L.a),
+  ua=m>.05?I.mx*f[0]+I.mz*f[1]:0,ub=m>.05?I.mx*f[1]-I.mz*f[0]:0,ta=ua*ts*(ua>0?1.05:.95),tb=ub*ts*.88;
+ let va=p.vx*f[0]+p.vz*f[1],vb=p.vx*f[1]-p.vz*f[0];
+ const ax=(v,t)=>v+(t-v)*Math.min(1,(t*v<0||Math.abs(t)<Math.abs(v)?kB:kA)*dt);va=ax(va,ta);vb=ax(vb,tb);
+ p.vx=va*f[0]+vb*f[1];p.vz=va*f[1]-vb*f[0];p.carve=0;p.hst=0}
+/* switching between skating and the strafe at speed is a pivot: the hips come round fast and you keep your speed.
+   Into it (on): a mohawk to face the play. Out of it (off): open up and drive out the way you're going */
+function pivot(p,I,on){const sp=hyp(p.vx,p.vz);if(sp<18)return;p.pivT=GM.t;
+ if(!on){const m=hyp(I.mx,I.mz);if(m>.3&&(I.mx*p.vx+I.mz*p.vz)/(m*sp)>.5){const k=(sp+6+p.attr.spd*.05)/sp;p.vx*=k;p.vz*=k}}
+ if(p.human==='local'&&!(p.mvShowT>0)&&sp>30){p.mvName=on?'PIVOT':'OPEN UP';p.mvShowT=.45}}
 /* a one-touch deke. CUT: a hard 45 that way, puck dragged across. PULL: back to the heel, brake. CHIP: past him, go get it */
 function cut(p,side,k){const G=GM,pk=G.puck,f=fwd(p),sp=hyp(p.vx,p.vz),t=G.t,ch=t-(p.cutT||-9)<.6?(p.cutN||1)+1:1;p.cutN=ch;p.cutT=t;
  p.stam=Math.max(0,p.stam-4);p.mvT=t;p.st='deke';p.t=0;p.dk=side;p.cdD=Math.max(p.cdD,.25);fxs2('stop');
@@ -109,8 +122,11 @@ function cut(p,side,k){const G=GM,pk=G.puck,f=fwd(p),sp=hyp(p.vx,p.vz),t=G.t,ch=
  /* a tired or clumsy pair of hands loses it on the third and fourth */
  if(ch>=3&&Math.random()<(ch-2)*.14*(1-p.attr.hnd/105)){loose(p.vx+rnd(-30,30),p.vz+rnd(-30,30),p,p);if(p.human==='local'){p.mvName='BOBBLED';p.mvShowT=.7}return}
  /* whoever is in front of you has to guess */
+ beatGuess(p,side,k==='pull'?.08:0)}
+/* a deke in front of a defender: he has to guess, and a wrong guess leaves him leaning the wrong way, no stick, no hit */
+function beatGuess(p,side,bonus){const G=GM,f=fwd(p),t=G.t;
  for(const q of G.P){if(q.team===p.team||q.box>0||q.st!=='skate')continue;const dx=q.x-p.x,dz=q.z-p.z,l=hyp(dx,dz);if(l>30||(dx*f[0]+dz*f[1])/(l||1)<.3)continue;
-  if(Math.random()<.32+p.attr.hnd*.004-q.attr.hnd*.0025+(k==='pull'?.08:0)){q.cdP=Math.max(q.cdP,.5);q.cdC=Math.max(q.cdC,.6);q.vx-=f[1]*side*26;q.vz+=f[0]*side*26;q.vx*=.7;q.vz*=.7;
+  if(Math.random()<.32+p.attr.hnd*.004-q.attr.hnd*.0025+bonus){q.cdP=Math.max(q.cdP,.5);q.cdC=Math.max(q.cdC,.6);q.vx-=f[1]*side*26;q.vz+=f[0]*side*26;q.vx*=.7;q.vz*=.7;q.beatT=t;
    if(t-(p.beatT||-9)>1.2){p.beatT=t;pop(q.human==='local'?'BEATEN':'BEAT HIM',q.x,13,q.z,'#7de3ff')}}}}
 /* skating on edges. You push along your blades and they grip sideways, so the velocity turns, it doesn't slide over;
    the tightest turn you can hold opens up with speed, and leaning into one scrubs a little off. Let go and you glide.
@@ -123,9 +139,11 @@ function skatePhys(p,I,mv,dt){let vx=p.vx,vz=p.vz,sp=hyp(vx,vz);const m=Math.min
   if(sp<6){vx=ux*sp;vz=uz*sp}
   else{const a=wrapA(Math.atan2(ux,uz)-Math.atan2(vx,vz));
    if(Math.abs(a)>1.95&&sp>34&&m>.5&&p.st==='skate'&&!p.lax){p.hst=.6;p.hsS=a>0?1:-1;p.hsT=GM.t;fxs2('stop');return}
-   const tr=1.8+150/(sp+20)+(1-m)*2,r=clamp(a,-tr*dt,tr*dt),c=Math.cos(r),sn=Math.sin(r),nx=vx*c+vz*sn,nz=vz*c-vx*sn;
+   /* slower, a short stop: a quick snow-plough and back the other way */
+   if(Math.abs(a)>2.3&&sp>16&&m>.5&&p.st==='skate'&&!p.lax){p.hst=.3;p.hsS=a>0?1:-1;p.hsT=GM.t;return}
+   const L=legK(p),tr=(1.8+150/(sp+20)+(1-m)*2)*L.t*(I.turbo&&sp>50?.82:1),r=clamp(a,-tr*dt,tr*dt),c=Math.cos(r),sn=Math.sin(r),nx=vx*c+vz*sn,nz=vz*c-vx*sn;
    vx=nx;vz=nz;sp*=1-Math.min(.5,Math.abs(r)*.22);p.carve=r/dt;const al=Math.cos(a-r);
-   if(sp<ts)sp+=(ts-sp)*Math.min(1,3.4*dt*(sp<ts*.5?1.6+p.attr.spd*.007:1))*clamp(al,.15,1);else sp-=(sp-ts)*Math.min(1,(m<.5?3.4:1.4)*dt);
+   if(sp<ts)sp+=(ts-sp)*Math.min(1,3.4*L.a*dt*(sp<ts*.5?1.6+p.attr.spd*.007:1))*clamp(al,.15,1);else sp-=(sp-ts)*Math.min(1,(m<.5?3.4:1.4)*dt);
    const l=hyp(vx,vz)||1;vx=vx/l*sp;vz=vz/l*sp}
   if(sp<6){const k=Math.min(ts,sp+(ts-sp)*Math.min(1,5*dt)+(70+p.attr.spd*.6)*dt);vx=ux*k;vz=uz*k}}
  else{const k=p.st==='skate'?.5:1.1;vx*=1-k*dt;vz*=1-k*dt;p.carve=0}
@@ -166,6 +184,8 @@ function knock(t,from,pow){const dx=t.x-from.x,dz=t.z-from.z,l=hyp(dx,dz)||1,f=f
 /* ---- contact: bodies have weight. Skate into somebody and somebody gives ---- */
 const POPW=['POW!','BONK!','OOF!','WHAM!','THWACK!','CRUNCH!'];
 function mass(p){return(1+p.attr.chk/160)*(FM[p.ch.id]?FM[p.ch.id].s:1)*(p.fx.giant>0?2.6:1)*(p.st==='check'?1.7:1)*(p.st==='down'?.5:1)}
+/* how heavy your legs are: bigger bodies get going and turn slower, tired legs push less */
+function legK(p){const w=mass(p)/(p.st==='check'?1.7:1)/1.375;return{a:Math.pow(w,-.6)*(p.stam<25?.8+p.stam*.008:1),t:Math.pow(w,-.25)}}
 function pop(s,x,y,z,c){ev({k:'w',s,x:Math.round(x),y:Math.round(y),z:Math.round(z),c:c||'#ffd94d'})}
 function hitStop(s){if(!GM.net&&!GM.so)GM.hs=Math.max(GM.hs||0,s)}
 /* off balance, not off your feet: you keep your legs, maybe not the puck */
@@ -174,11 +194,15 @@ function stagger(t,from,pw){if(t.st==='down'||t.box>0)return;const dx=t.x-from.x
 /* two bodies meet. n points from a to b; va/vb are how hard each was skating into the other */
 function bump(a,b,va,vb){const G=GM;if(G.phase!=='live'||a.team===b.team)return;if((a.st==='check'&&!a.hitDone)||(b.st==='check'&&!b.hitDone))return;
  if(G.t-(a.bumpT||-9)<.45||G.t-(b.bumpT||-9)<.45)return;a.bumpT=b.bumpT=G.t;
- const ma=mass(a),mb=mass(b),pa=ma*Math.max(0,va)+a.attr.chk*.2,pb=mb*Math.max(0,vb)+b.attr.chk*.2,hit=pa>=pb?a:b,vic=hit===a?b:a,pw=Math.abs(pa-pb)*.55+Math.max(va,vb,0)*.25;
+ const ma=mass(a),mb=mass(b),pa=ma*Math.max(0,va)+a.attr.chk*.2,pb=mb*Math.max(0,vb)+b.attr.chk*.2,hit=pa>=pb?a:b,vic=hit===a?b:a,pw=(Math.abs(pa-pb)*.55+Math.max(va,vb,0)*.25)/brace(vic,hit);
  if(vic.goalie||pw<40){fxs2('board');return}
  if(pw>85&&Math.random()<.5){knock(vic,hit,pw*.6);hitStop(.05);pop(pick(POPW),vic.x,14,vic.z);G.shake=Math.max(G.shake,.25);fxs('hit');hit.stats.h++;beefUp(hit,vic);if(pw>95)callB('hit',{n:vic.name})}
  else{stagger(vic,hit,pw);fxs('hit');G.shake=Math.max(G.shake,.12);if(pw>50)pop('OOF!',vic.x,13,vic.z,'#ffc080')}
  if(vic.i===G.you&&vic.st==='stag'){vic.mvName='SHAKEN UP';vic.mvShowT=.7}}
+/* how ready you were for it: squared up in the strafe, or shielding the puck with your back, you take it better;
+   turned away and not ready, worse */
+function brace(v,o){const f=fwd(v),dx=o.x-v.x,dz=o.z-v.z,l=hyp(dx,dz)||1,fc=(dx*f[0]+dz*f[1])/l,I=v.in||{};
+ if(I.strafe&&fc>.5)return 1.25;if(I.protect&&GM.puck.own===v&&fc<-.3)return 1.2;if(fc<-.4)return .85;return 1}
 /* the boards don't move. You do */
 function boardsHit(p,s){const G=GM;p.bdT=G.t;fxs('board');G.shake=Math.max(G.shake,clamp(s/180,.15,.45));if(p.st==='stag'&&s>55){p.st='down';p.t=0;p.dur=.9;p.fall=-1}
  if(s>60){hitStop(.06);pop(s>95?'CRUNCH!':'THUD!',p.x,12,p.z,'#fff');const h=p.hitBy;if(h&&G.t-p.hitT<1.2&&h.team!==p.team&&s>80&&G.t-(G.glassT||-9)>4){G.glassT=G.t;callB('glass',{n:p.name,m:h.name});call('INTO THE GLASS',h.name+' ON '+p.name,'#ffd94d')}}}
@@ -429,7 +453,9 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  /* bodies shove each other along */
  const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<8.2&&l>.01){
   const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(8.2-l)/(ma+mb);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;
-  const va=a.vx*nx+a.vz*nz,vb=-(b.vx*nx+b.vz*nz),rv=va+vb;if(rv>0){if(rv>44)bump(a,b,va,vb);const J=1.15*rv/(1/ma+1/mb);a.vx-=J*nx/ma;a.vz-=J*nz/ma;b.vx+=J*nx/mb;b.vz+=J*nz/mb}}}
+  const va=a.vx*nx+a.vz*nz,vb=-(b.vx*nx+b.vz*nz),rv=va+vb;if(rv>0){if(rv>44)bump(a,b,va,vb);const J=1.15*rv/(1/ma+1/mb);a.vx-=J*nx/ma;a.vz-=J*nz/ma;b.vx+=J*nx/mb;b.vz+=J*nz/mb;
+   /* rubbing shoulders: a glancing contact drags a little speed off both */
+   const rt=(b.vx-a.vx)*-nz+(b.vz-a.vz)*nx,Jt=.12*rt/(1/ma+1/mb);a.vx-=Jt*nz/ma;a.vz+=Jt*nx/ma;b.vx+=Jt*nz/mb;b.vz-=Jt*nx/mb}}}
  for(const g of G.G)if(g){for(const p of B){const dx=p.x-g.x,dz=p.z-g.z,l=hyp(dx,dz);if(l<10&&l>.01){p.x=g.x+dx/l*10;p.z=g.z+dz/l*10}}stepGoalie(g,dt)}
  stepPuck(dt);if(G.ruckus&&G.phase==='live')stepPower(dt);
  if(G.phase==='live'&&!G.so&&!G.dr&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.net!=='guest')brkStep(dt);

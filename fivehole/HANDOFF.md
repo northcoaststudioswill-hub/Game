@@ -1,6 +1,6 @@
 # FIVE HOLE — handoff for the next agent
 
-You are picking up FIVE HOLE at **v0.33.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
+You are picking up FIVE HOLE at **v0.34.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
 
 ## What it is
 
@@ -94,6 +94,7 @@ await p.waitForFunction(()=>GM.phase==='live');
 
 | probe | checks |
 |---|---|
+| `sk3.js` | v0.34 numbers: weight in starts, strafe speeds and flips, pivots through the pad, stops, toe drags, braced hits |
 | `sk1.js`, `sk2.js` | skating film strips through the pad (`VIEW` = side, rear or top), and an auto game counting pivots/stops |
 | `x14.js` | every NHL 14 pad input in a match, fights included |
 | `xui.js`, `xhub.js` | desktop + Xbox pad: title, menus, hub, stations, fishing, snowballs, talk, pause; asserts no keyboard words on pad screens |
@@ -128,7 +129,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **Canon:** keep cast names and lore consistent with LORE.md, and add new names and lines there.
 - **Privacy:** keep the owner's personal details out of the repo, commits and the public artifact.
 
-## State at v0.33.0
+## State at v0.34.0
 
 **Recent releases**
 - **0.28:** a bigger rink; big-button phone controls.
@@ -142,6 +143,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
   - cushioning a pass, three goal-against reactions, goalie habits with the puck far away;
   - three new celebrations.
 - **0.33:** real skating (toe-out pushes, V-starts, backward C-cuts and crossovers, two kinds of stop, sideways shuffle, mohawk and open-up pivots) and longer arms and legs. Limb length is `LEGK` / `ARMK` in `src/models.js`. `THIGH`, `SHIN`, `HIPUP` and `SITUP` follow from them, so anything that places a hand, a stick or a seat height should use those, not hard-coded numbers.
+- **0.34:** skating with weight (`legK` in `sim.js`: mass and stamina scale acceleration and turning), the LT strafe with per-axis momentum, pivots into and out of it (`pivot`), a short stop, toe drags and other moves wrong-footing the defender (`beatGuess`), the double toe drag, bracing in collisions (`brace`) and contact friction.
 
 **Gameplay numbers at 0.31** (from `g2.js`): about 1.1 goals/min, 4.25 shots/min, 12.6 passes/min, 4.2 s average possession. A game to 5 goals runs about 7–8 minutes of live play.
 
@@ -149,6 +151,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - In the v0.32 sample, the computer threw about 10 hip checks in 21 checks, though the code asks for a quarter. Check it over a bigger sample.
 - The "X THROWS SNOWBALLS" land hint didn't show during the pad probe. It may only appear at certain moments; check it.
 - In `sk2.js` (90 s auto game) the computer did 188 hockey stops: the stop trigger fires often. Worth throttling. Turning on the spot never showed in computer play.
+- The computer's defenders still back up with plain skating physics (facing turned to the carrier), not the new strafe. Giving them the strafe would change how they defend; check balance with `g2.js` if you do.
 - AI celebrations are picked by hashing the character id, so a character always does the same one.
 
 **Ideas the owner has liked** (they steer by short asks like "more off the ice" or "keep working on hockey gameplay"):

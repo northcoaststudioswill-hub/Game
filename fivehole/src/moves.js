@@ -25,14 +25,18 @@ const MVC=['','toe','btl','spin','lax'];
 const LAXT=1.6;
 function mvIs(p){return MV[p.st]&&p.st!=='deke'?MV[p.st]:null}
 /* start a move; side is +1 / -1 in the carrier's own frame (+1 = to their left, the way p.dk already works) */
-function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)return false;const up=k==='spin'&&p.st==='toe'&&p.t<.4;if(k!=='lax'&&p.cdM>0&&!up)return false;
+function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)return false;const up=k==='spin'&&p.st==='toe'&&p.t<.4,dbl=k==='toe'&&p.st==='toe'&&p.t>.22&&!p.dbl;if(k!=='lax'&&p.cdM>0&&!up&&!dbl)return false;
+ /* a second toe drag straight out of the first: back the other way */
+ if(dbl)side=-(p.dk||1);p.dbl=dbl;
  side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
  p.st=k;p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
  const px=f[1],pz=-f[0];
  if(k==='toe'){p.vx=p.vx*.82-px*side*46;p.vz=p.vz*.82-pz*side*46}
  else if(k==='btl'){p.vx+=px*side*30;p.vz+=pz*side*30}
  else if(k==='spin'){p.vx=p.vx*.92+px*side*40;p.vz=p.vz*.92+pz*side*40}
- mvShow(p,k);fxs2('stop');if(p.human==='local'){life('moves');p.stats.mv++}return true}
+ mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'){life('moves');p.stats.mv++}
+ /* the defender in front has to read it */
+ beatGuess(p,k==='toe'?-side:side,k==='toe'?(dbl?.1:0):k==='btl'?.06:.1);return true}
 function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}
 /* where the puck sits on the stick: [forward, side, height] in the carrier's frame */
 /* where the puck rides: CL out on the forehand side, so the camera behind you sees it past your body.
@@ -112,7 +116,7 @@ function movesMenu(){const two=twoStick();if(two&&(IN.px&&IN.px.on||PAD())){info
  ['SAUCER · DROP · DUMP','RB · RB with LS let go · RB hold + RS ▲','#7de3ff',''],
  ['ONE-TOUCH DEKES','LB + flick LS','#ffd94d','Side is a cut, back is a pull back.'],
  ['DEKE MOVES','LB + RS','#ffd94d','LB + RS ▲ jumps the defender (chip it past him). LB + RS ▼ drops it to your skates. LB + RS side, back, round: toe drag, between the legs, spin, lacrosse.'],
- ['SPIN · VISION','LT tap · LT hold','#ffd94d','Hold LT to face up ice and skate backwards with it.'],
+ ['SPIN · VISION','LT tap · LT hold','#ffd94d','Hold LT to face up ice and skate backwards with it. Let go at speed and you open up and drive.'],
  ['PROTECT PUCK','A (hold)','#ffd94d','Slower, but pokes mostly miss.'],
  ['SWITCH','RT (no puck)','#58d078','With LINE CONTROL on. Otherwise it calls for the puck.'],
  ['BODY CHECK · HIP CHECK','RS at him · click RS','#58d078',''],
@@ -145,7 +149,7 @@ function movesMenu(){const two=twoStick();if(two&&(IN.px&&IN.px.on||PAD())){info
  ['SLAP SHOT','▼ then straight ▲','#7de3ff','Hold it back longer for more. Let go without pushing up and it is a fake.'],
  ['DEKE MOVES','hold DEKE (or tap it)','#ffd94d','On a phone tap DEKE and do the move within a second. Pad LB, key L: hold it.'],
  ['  DEKE','DEKE + ◀ or ▶','#ffd94d','A quick step round them with the puck.'],
- ['  TOE DRAG','DEKE + ◀ then ▼','#ffd94d','Pulls the puck back across you and out of a poke. Shoot right after it: OFF THE DEKE beats goalies.'],
+ ['  TOE DRAG','DEKE + ◀ then ▼','#ffd94d','Pulls the puck back across you and out of a poke, then you push off past him. Do it again straight away: DOUBLE TOE DRAG, back the other way. Shoot right after: OFF THE DEKE beats goalies.'],
  ['  BETWEEN THE LEGS','DEKE + ◀ then ▶','#ffd94d','Through your own skates. Nobody can poke it while it is there.'],
  ['  SPIN-O-RAMA','DEKE + ◀ ▼ ▶','#ffd94d','Round the bottom. A full turn with the puck shielded. Checks mostly miss you. Needs some speed.'],
  ['  LACROSSE','DEKE + ◀ ▲ ▶','#ffd94d','Over the top. Puck up on the blade for a second and a half. Flick ▲ to throw it in. From beside the net it is the Michigan.'],
@@ -159,7 +163,7 @@ function movesMenu(){const two=twoStick();if(two&&(IN.px&&IN.px.on||PAD())){info
  ['SAUCER PASS','hold PASS, let go','#7de3ff','Over their sticks. Only your man can take it in the air.'],
  ['DROP PASS','PASS pulling back','#7de3ff','Leaves it for whoever is behind you.'],
  ['STICK LIFT','POKE from behind','#58d078','Better odds than a poke from the front. A carrier with their back to you is protecting it: worse odds.'],
- ['DEFENSIVE STRAFE','hold DEKE without the puck','#58d078','Square to the play: you face the puck and shuffle any way you push. Your stick is in the lane, so passes get picked off more. Let go to turn and skate.']]:[
+ ['DEFENSIVE STRAFE','hold DEKE without the puck','#58d078','Square to the play: you face the puck and shuffle any way you push. Quickest the way you face, slower backwards, slowest across. Squared up, you take a hit better. Your stick is in the lane, so passes get picked off more. Press it at speed to pivot, let go to open up and skate.']]:[
  ['DEKE','DEKE','#ffd94d','A quick stickhandle the way you are steering.'],
  ['TOE DRAG','DEKE, pulling back','#ffd94d','Pulls the puck back across you and out of a poke.'],
  ['BETWEEN THE LEGS','DEKE twice fast','#ffd94d','Nobody can poke it while it is there.'],

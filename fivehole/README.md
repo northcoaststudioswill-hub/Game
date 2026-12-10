@@ -10,6 +10,41 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.34.0 — skating with weight: switch skating, pivots, stops, toe drags and bracing
+
+You asked for more of NHL 14's feel: dekes and toe drags, the LT skating, the ice physics, turns, stops, starts,
+momentum and collisions. This round builds on what was already there:
+
+**LT switch skating** (pad LT, DEKE held on other schemes; with the puck, LT held is vision control):
+- The strafe now has momentum on each axis. You're quickest going the way you face, a bit slower backwards (about 9%
+  slower), slowest across (about 16%). To change direction the edges dig in and stop you first, then you get going the
+  other way, so a hard change of direction takes a moment, as it should.
+- **Pivots.** Press LT at speed: a quick pivot to face the play, your speed carried. Let go of LT while skating
+  backwards: you open up and face the way you're going in about a tenth of a second, and if you're pushing that way you
+  drive out of it a little faster. The screen says PIVOT and OPEN UP. It works with the puck too (vision control).
+
+**Ice physics:**
+- **Weight.** Bigger, heavier bodies get going and turn slower. Top speed doesn't change. From a standstill to 62: a
+  light skater 0.37 s, a heavy one 0.47 s.
+- **Tired legs.** Under a quarter of your stamina you push off weaker (0.42 s fresh, 0.50 s nearly empty).
+- **Turbo carves wider.** At full burst you can't turn as tight. Let go of turbo to cut.
+- **A short stop.** Reversing at medium speed (16 to 34) is now a quick snow-plough stop and back, not a slow loop.
+
+**Dekes:**
+- Toe drags, between the legs and spin-o-ramas now make the defender in front guess, like the one-touch cuts. Guess
+  wrong and he's leaning the wrong way with no poke and no hit for half a second (BEAT HIM).
+- **Double toe drag:** a second toe drag straight out of the first goes back the other way.
+- **Out of the toe drag** you push off past him (about +13 speed).
+
+**Collisions:**
+- How ready you are matters. Squared up in the strafe facing the hitter, or protecting the puck (A) with your back to
+  him, you take a hit better. Turned away and not ready, worse: in the probe, the same 80-speed hit put a turned-away
+  skater down half the time and never a squared-up one.
+- Glancing contact drags a little speed off both bodies, so rubbing shoulders slows you a touch instead of nothing.
+
+Checked on the rig with `tools/probes/sk3.js`, which measures every one of these (pivots driven through the faked Xbox
+pad), plus the full regression. Not yet tried on a real pad or phone.
+
 ## v0.33.0 — real skating: edges, pivots, backwards, and longer limbs
 
 The skaters' legs now skate like hockey players, not like they're walking on ice:
