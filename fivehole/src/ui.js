@@ -370,5 +370,5 @@ function homeHud(){const P=portrait,me=myCh(),rk=rankOf(S.rep),nx=RANKS[rk+1],e=
  hx.globalAlpha=al;fitText(CHX[k].n+': '+HOSTSAY[k],VW/2,VH-(P?16:22),1,VW-20,'#ffe9a0','center');hx.globalAlpha=1;
  if(!P)ctext('v'+VERSION+' · NORTH COAST STUDIOS',VH-11,1,'rgba(232,228,245,.4)')}
 function titleGo(){if(MENUS.length)return;sfx('ok');music('menu');if(hasSave())titleMenu();else{SCR='who';whoMenu(true)}}
-function drawShow3D(){useVenue('pond');const id=SHOW?SHOW.id:null;setCam([portrait?0:-14,portrait?24:20,portrait?80:58],[portrait?0:-14,portrait?-7:13,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,st:'stand',t:time,spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
+function drawShow3D(){useVenue('pond');const id=SHOW?SHOW.id:null;setCam([portrait?0:16,portrait?16:20,portrait?92:68],[portrait?0:16,portrait?3:10,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,st:'stand',t:time,spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
  sk();frameEnd()}

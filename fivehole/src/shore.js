@@ -32,14 +32,24 @@ const CRIB=[
  {id:'cr_weights',n:'WEIGHT BENCH',cost:600,rank:2,d:'Mostly a coat rack. +2 CHECKING.',buff:{chk:2}},
  {id:'cr_records',n:'RECORD PLAYER',cost:650,rank:2,d:'Something warm on, low. Games pay 10% more RESPECT.'},
  {id:'cr_neon',n:'NEON SIGN',cost:800,rank:2,d:'FIVE HOLE in pink, over the tube.'},
- {id:'cr_pup',n:'A PUP',cost:1000,rank:2,d:'Follows you everywhere off the ice. Waits at the gate while you skate.'}];
+ {id:'cr_pup',n:'A PUP',cost:1000,rank:2,d:'Follows you everywhere off the ice. Waits at the gate while you skate.'},
+ {id:'cr_poster',n:'POND CLASSIC POSTER',cost:90,rank:0,d:'Pappy printed forty. Thirty-nine are still in his truck.'},
+ {id:'cr_sled',n:'SNOWMOBILE',cost:750,rank:1,d:'Parked out front of the crib. Saves your legs getting to the rink. +2 STAMINA.',buff:{sta:2}}];
 /* the closet: small stuff, all looks. Scarves, glove colours, guard colours */
 const DRIP=[
  {id:'dg0',slot:'glove',n:'YOUR COLOUR',c:null,cost:0},{id:'dg1',slot:'glove',n:'BLACK GLOVES',c:'#24222c',cost:90},{id:'dg2',slot:'glove',n:'RED GLOVES',c:'#c83030',cost:90},
  {id:'dg3',slot:'glove',n:'ROYAL GLOVES',c:'#2850c0',cost:90},{id:'dg4',slot:'glove',n:'GOLD GLOVES',c:'#f8d030',cost:400,rank:3},
  {id:'du0',slot:'guard',n:'RED GUARDS',c:'#e84a5f',cost:0},{id:'du1',slot:'guard',n:'MINT GUARDS',c:'#58d8b0',cost:60},{id:'du2',slot:'guard',n:'SUNNY GUARDS',c:'#ffd94d',cost:60},{id:'du3',slot:'guard',n:'NIGHT GUARDS',c:'#2a2440',cost:60},
  {id:'ds0',slot:'scarf',n:'NO SCARF',c:null,cost:0},{id:'ds1',slot:'scarf',n:'GRAN\'S RED SCARF',c:'#c83030',cost:120},{id:'ds2',slot:'scarf',n:'LANTERN SCARF',c:'#ffd94d',cost:150},
- {id:'ds3',slot:'scarf',n:'BAY SCARF',c:'#30a898',cost:150},{id:'ds4',slot:'scarf',n:'CANDY STRIPE',c:'#f078a8',c2:'#ffffff',cost:260,rank:2}];
+ {id:'ds3',slot:'scarf',n:'BAY SCARF',c:'#30a898',cost:150},{id:'ds4',slot:'scarf',n:'CANDY STRIPE',c:'#f078a8',c2:'#ffffff',cost:260,rank:2},
+ {id:'dg5',slot:'glove',n:'WHITE GLOVES',c:'#e8ecf4',cost:90},{id:'dg6',slot:'glove',n:'FOREST GLOVES',c:'#2a6a3a',cost:120},{id:'dg7',slot:'glove',n:'BUBBLEGUM GLOVES',c:'#f078a8',cost:160,rank:1},
+ {id:'du4',slot:'guard',n:'ORANGE GUARDS',c:'#ff8a3a',cost:60},{id:'du5',slot:'guard',n:'ICE GUARDS',c:'#7de3ff',cost:80},{id:'du6',slot:'guard',n:'GOLD GUARDS',c:'#f8d030',cost:300,rank:3},
+ {id:'ds5',slot:'scarf',n:'MOSS SCARF',c:'#4a7a3a',cost:140},{id:'ds6',slot:'scarf',n:'NIGHT SHIFT SCARF',c:'#2a2440',c2:'#ffd94d',cost:220,rank:1},{id:'ds7',slot:'scarf',n:'FIVE HOLE SCARF',c:'#f078a8',c2:'#1c1a24',cost:320,rank:2},
+ {id:'dh0',slot:'hat',n:'NO TOQUE',c:null,cost:0},{id:'dh1',slot:'hat',n:'GREY TOQUE',c:'#8a8a96',cost:80},{id:'dh2',slot:'hat',n:'RED POM TOQUE',c:'#c83030',p:'#ffffff',cost:140},
+ {id:'dh3',slot:'hat',n:'LANTERN TOQUE',c:'#ffd94d',p:'#1c1a24',cost:160},{id:'dh4',slot:'hat',n:'BAY TOQUE',c:'#30a898',p:'#ffffff',cost:160},{id:'dh5',slot:'hat',n:'BARBER POLE TOQUE',c:'#f078a8',c2:'#ffffff',p:'#f078a8',cost:240,rank:2},
+ {id:'dh6',slot:'hat',n:'GOLD POM TOQUE',c:'#24222c',p:'#f8d030',cost:420,rank:3},
+ {id:'db0',slot:'boot',n:'BLACK SKATES',c:null,cost:0},{id:'db1',slot:'boot',n:'WHITE SKATES',c:'#e8ecf4',cost:120},{id:'db2',slot:'boot',n:'TAN RETROS',c:'#b08050',cost:180,rank:1},
+ {id:'db3',slot:'boot',n:'ROYAL SKATES',c:'#2850c0',cost:160},{id:'db4',slot:'boot',n:'GOLD SKATES',c:'#f8d030',cost:500,rank:3}];
 const DRIPX={};for(const d of DRIP)DRIPX[d.id]=d;
 function cribHas(id){return!!(S.crib&&S.crib.own&&S.crib.own.includes(id))}
 function cribBuff(k){let v=0;for(const it of CRIB)if(it.buff&&it.buff[k]&&cribHas(it.id))v+=it.buff[k];return v}
@@ -152,6 +162,10 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
   mk('cr_weights',m=>{m.box(-118,2.6,182,6,1,14,'#2a2834','#3a3848');for(const z of[176,188])m.box(-118,1.2,z,1,2.4,1,'#5a5a68');for(const s of[-1,1])m.box(-118,7.5,180,.6,.6,14,'#8890a0');
    for(const z of[173.5,186.5])m.xf(-118,7.5,z,1.5708,0,0).cyl(0,-.6,0,2.6,2.6,1.2,10,'#2a2834').rst()});
   mk('cr_records',m=>{m.box(-119,3,216,7,6,5,'#5a3c2c','#7a5038');m.box(-119,6.3,216,6.4,.6,4.6,'#2a2834');m.cyl(-119.5,6.6,216,2,2,.2,12,'#101014','#202028');m.box(-117,7,214.5,.4,.4,2,'#c8c8d0')});
+  mk('cr_poster',m=>{m.box(-155,12,168.7,10,13,.3,'#f078a8');m.box(-155,12,168.9,8.6,11.6,.2,'#1d1530');m.box(-155,15.4,169.1,7,1.4,.2,'#ffd94d');m.cyl(-155,10.6,169.1,2.4,2.4,.2,10,'#101014','#3a3448');m.box(-155,6.8,169.1,6,.8,.2,'#58d8b0')});
+  mk('cr_sled',m=>{const x=-160,z=151,c='#e84a5f',c2='#ff7a8a',k='#24222c';m.box(x,2.2,z,12,2.4,5.4,c,c2);m.box(x+4.5,3.6,z,4,2.4,5,c,c2);m.box(x-1,4.2,z,6,1.6,3.6,k,'#3a3842');
+   m.box(x+3.6,5.6,z,.6,2.6,4.4,'#a8d8f0','#e0f4ff');m.box(x+2.2,5,z,.5,.5,6,'#c8c8d0');for(const s of[-1,1])m.box(x+6.5,.5,z+s*2.6,7,.4,.9,'#c8c8d0','#ffffff');m.box(x-3,.9,z,7,1.4,4.4,k);
+   m.box(x-6.2,3.2,z,.4,1,4,'#ffd94d')});
   mk('cr_flag',m=>{m.cyl(-96,B.h+10,195,.5,.5,22,5,'#c8c8d0')});
   mk('cr_lights',m=>{m.box(-130,B.h-1.2,B.z0-5.6,B.x1-B.x0+10,.3,.3,'#2a2020')});
  }
@@ -180,7 +194,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  o.push([HILL.x-HILL.w-8,198,HILL.x+HILL.w+8,HILL.z1+40],[HILL.x+HILL.w+11,196,HILL.x+HILL.w+13,208],[HILL.x-HILL.w-13,200,HILL.x-HILL.w-7,212],[-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-150,140,2],[150,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
 /* the things you bought that stand on the floor are in the way too */
 function cribObs(){const o=[];if(cribHas('cr_couch'))o.push([-144,200,-116,209.5],[-139,215,-121,221]);if(cribHas('cr_tape'))o.push([-115,210,-101,218]);if(cribHas('cr_sharp'))o.push([-148,212,-140,218]);
- if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return o}
+ if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_sled'))o.push([-167,147,-151,155]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return o}
 
 /* ---------------- walking: off the ice, no edges, no glide ---------------- */
 function walkPhys(p,I,turbo,dt){const W=turbo?44:27,m=Math.min(1,hyp(I.mx,I.mz)),tx=I.mx*W,tz=I.mz*W,k=1-Math.exp(-(m>.1?7:10)*dt);
@@ -275,7 +289,7 @@ function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.
 function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'})).concat([{sep:1,t:'GIFTS FROM THE BANK'}],GIFTS.map(g=>({t:g.n,r:giftHas(g.id)?'HERE':'NOT YET',rc:giftHas(g.id)?'#f078a8':'#8d84a8',d:g.d,dis:!giftHas(g.id),why:'EARN IT ON THE BANK'})))})}
 function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{const L=DRIP.filter(d=>d.slot===sl&&dripOwned(d.id)),cur=dripOn(sl),i=Math.max(0,L.indexOf(cur));
   return{t:lab,r:cur.n,adj:1,d:L.length>1?'Left and right to change. More at the corner store.':'Only the one so far. Edric has more.',on:dd=>{const n=L[(i+(dd||1)+L.length)%L.length];S.drip[sl]=n.id;kitClear();save()}}};
- openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),
+ openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('hat','TOQUE'),slot('boot','SKATES'),
   {t:'NUMBER',r:String(S.num||kitOf(myCh()).n||'--'),adj:1,d:'Your number, on your back.',on:dd=>{const n=S.num||kitOf(myCh()).n||10;S.num=((n-1+(dd||1)+99)%99)+1;kitClear();save()}},{t:'DONE',col:'#58d078',on:closeMenu}]})}
 function kitClear(){for(const k in KIT)delete KIT[k]}
 
@@ -321,6 +335,7 @@ function drawShoreFar(o){shoreBuild();draw(SH.bank);draw(SH.glow,{unlit:true});c
  if(cribHas('cr_lights')&&!inC){const C=['#ff4f8b','#ffd94d','#58d8b0','#58a8f8','#f078a8'];for(let i=0;i<14;i++){const x=B.x0-4+i*(B.x1-B.x0+8)/13;sprite(x,B.h-1.6,B.z0-5.6,3.2,hex(C[i%5]),.9,true)}}
  if(cribHas('cr_flag')){const c=sideCol(S.side);mPush();mT(-96,B.h+30,195);mRY(Math.sin(time*1.3)*.25);mT(0,0,-5);mS(.3,6,10);draw(MESH.cube,{c:hex(c)});mPop();draw(SH.item.cr_flag)}
  if(cribHas('cr_lights')&&!inC)draw(SH.item.cr_lights);
+ if(cribHas('cr_sled'))draw(SH.item.cr_sled);
 }
 function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);
  /* the bank's people */
@@ -328,7 +343,7 @@ function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);
  /* Trish's shovel */
  {const q=bankPos(BANK.find(b=>b.id==='trish'));mPush();mT(q.x+Math.sin(q.yaw)*9,1,q.z);mRY(q.yaw);mS(6,.6,4);draw(MESH.cube,{c:[.75,.78,.85]});mPop()}
  drawPup();SKALE=1}
-function drawCrib(inC){const B=CRIBB;draw(SH.cribIn,{c:[1.06,.97,.88]});for(const it of CRIB)if(cribHas(it.id)&&SH.item[it.id]&&it.id!=='cr_flag'&&it.id!=='cr_lights')draw(SH.item[it.id],{c:[1.06,.97,.88]});
+function drawCrib(inC){const B=CRIBB;draw(SH.cribIn,{c:[1.06,.97,.88]});for(const it of CRIB)if(cribHas(it.id)&&SH.item[it.id]&&it.id!=='cr_flag'&&it.id!=='cr_lights'&&it.id!=='cr_sled')draw(SH.item[it.id],{c:[1.06,.97,.88]});
  /* the stove's fire, the lamp, the tube */
  const fl=.85+.15*Math.sin(time*13);sprite(-158,4,182.6,7*fl,[1,.55,.2],.7,true);sprite(-130,19,195,60,[1,.8,.5],.14,true);
  if(cribHas('cr_couch')){const k=.5+.5*Math.sin(time*3.1)*Math.sin(time*1.7);sprite(-130,12,214.4,12,[.4+.3*k,.6,1],.55,true);mPush();mT(-130,12,214.7);mS(12.6,8.6,.1);draw(MESH.cube,{c:[.25+.25*k,.42+.2*k,.62],unlit:true});mPop()}

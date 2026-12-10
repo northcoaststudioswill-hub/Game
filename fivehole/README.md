@@ -10,6 +10,16 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.48 — more to buy: toques, skates, a snowmobile
+
+Edric's corner store has twenty more things for the closet and two for the crib.
+
+- **Toques** are a new closet slot: GREY, RED POM, LANTERN, BAY, BARBER POLE (rank 2) and GOLD POM (rank 3). A toque takes the place of whatever hat your skater came with. Hair-only heads, like Erin's, keep their hair under it.
+- **Skates** are a new closet slot: WHITE, TAN RETROS (rank 1), ROYAL and GOLD (rank 3). The boot changes colour.
+- **More gloves, guards and scarves:** WHITE, FOREST and BUBBLEGUM gloves; ORANGE, ICE and GOLD guards; MOSS, NIGHT SHIFT and FIVE HOLE scarves.
+- **For the crib:** the POND CLASSIC POSTER (90 HC) by the door, and a SNOWMOBILE (750 HC, rank 1) parked in the front yard, +2 STAMINA. You can't walk through it.
+- Fixed: the closet and BUILD YOUR OWN cameras hid your skater behind the menu. You now stand on the open side of the screen, and in portrait you're framed above the menu.
+
 ## v0.47 — 1 on 1 is half ice
 
 1 ON 1 (the regulars on the Pond) and THE LADDER now play on half the sheet, the way it's played on an outdoor rink.

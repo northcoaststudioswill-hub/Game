@@ -127,6 +127,7 @@ function drawFxShape(key,x,y,z,yaw,sc,a,still,up){const F=FXS[key]||FXS.light;mP
  mPop()}
 
 /* ---------- fighters ---------- */
+const HAIRHEAD={erin:1,scout:1}; /* the HEADS that are hair, not a hat: a toque goes on over them */
 const HEADS={ /* Rootdeep 64's heads, unchanged */
  will:b=>{b.sph(0,6.4,-.2,5.5,3.9,5.4,8,5,'#9a5a2c','#c88848');b.box(0,5.5,4.7,7.2,1,3.2,'#9a5a2c','#c88848');b.sph(0,10,0,.9,.9,.9,5,3,'#c88848')},
  erin:b=>{b.sph(0,5.6,-1.1,5.7,5.4,5.3,8,6,'#b84828','#e87848');b.box(0,1.2,-3.8,8.4,7.6,2.6,'#b84828','#e87848');b.box(-4.6,3,1,1.5,5.5,3,'#b84828','#e87848');b.box(4.6,3,1,1.5,5.5,3,'#b84828','#e87848')},
@@ -212,7 +213,7 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
   m.shin=P(b=>{if(L.shorts){b.box(0,-1.2,0,2.4,2.8,2.7,shade(sk,.9),sk);b.box(0,-1.9,0,2.6,1,2.9,'#f4f4f4')}else{b.box(0,-1.2,0,2.8,2.8,3.1,pant);if(H('stripe'))b.box(0,-1.2,0,2.95,2.8,.8,L.stc||'#f4f4f4')}
    b.box(0,-2.5,.5,3.3,1.7,4.3,boot,shade(boot,1.25));b.box(0,-3.2,.5,3.5,.45,4.5,shade(boot,.45));b.box(0,-2.1,2.2,2.4,.5,.9,shade(boot,1.5))});
   m.hs=L.hs||1;if(H('timerings'))m.rings=[[.7,7.4,'#9ffcff'],[9.2,5.4,'#9ffcff']];
-  m.head=P(b=>{if(L.eye){b.sph(0,5.6,0,7.2,7,6.8,10,7,shade(sk,.8),sk);b.sph(0,5.6,5,4,4,2.4,8,5,shade(L.eye,.6),L.eye);b.sph(0,5.6,6.6,1.9,1.9,1.2,6,4,K);b.box(1,6.6,7.6,.8,.8,.3,'#ffffff');for(let i=0;i<6;i++){const a=i/6*6.2832;b.box(Math.cos(a)*5.4,5.6+Math.sin(a)*5.2,3.4,.5,.5,2.6,shade(L.eye,.8))}
+  const HB=nh=>b=>{if(L.eye){b.sph(0,5.6,0,7.2,7,6.8,10,7,shade(sk,.8),sk);b.sph(0,5.6,5,4,4,2.4,8,5,shade(L.eye,.6),L.eye);b.sph(0,5.6,6.6,1.9,1.9,1.2,6,4,K);b.box(1,6.6,7.6,.8,.8,.3,'#ffffff');for(let i=0;i<6;i++){const a=i/6*6.2832;b.box(Math.cos(a)*5.4,5.6+Math.sin(a)*5.2,3.4,.5,.5,2.6,shade(L.eye,.8))}
      for(let i=0;i<9;i++){const a=i/9*6.2832+.3;b.xf(Math.cos(a)*6.9,5.6+Math.sin(a)*6.7,.5,0,0,a-1.5708).cyl(0,0,0,.9,0,3.2,4,shade(L.eye,.5),L.eye).rst()}
      for(let i=0;i<5;i++){const a=-.9+i*.45;b.box(Math.sin(a)*6.6,5.6+Math.cos(a)*6.4,3,.35,.35,1.8,'#e04060')}return}
    b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
@@ -226,7 +227,7 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
     if(H('blush')){b.box(-3.2,3.3,4,1.2,.8,.5,'#f08a90');b.box(3.2,3.3,4,1.2,.8,.5,'#f08a90')}
     if(H('smudge')){b.box(-3,3.2,4.1,1.4,.9,.4,'#3a3038');b.box(2.4,6.4,4.3,1.6,.6,.4,'#3a3038')}
     if(H('lash')){b.box(-2.7,5.5,4.7,.5,.4,.4,K);b.box(2.7,5.5,4.7,.5,.4,.4,K)}}
-   if(L.head)HEADS[L.head](b);else hairHat(b,L);
+   if(nh&&!(L.head&&HAIRHEAD[L.head]))hairHat(b,Object.assign({},L,{hat:null,hair:L.head?'buzz':L.hair}));else if(L.head)HEADS[L.head](b);else hairHat(b,L);
    if(H('flower')){b.sph(3.9,8,2.6,1,1,.7,5,3,'#f8d030');for(let i=0;i<5;i++){const a=i/5*6.2832;b.sph(3.9+Math.cos(a)*1.3,8+Math.sin(a)*1.3,2.5,.8,.8,.5,4,3,L.flc||'#f06898')}}
    /* gilded Kael: the band, the one streak the Gilding never took, the scar */
    if(H('band')){b.cyl(0,6.5,0,5.1,4.85,1.3,12,'#3a3440','#4a4450',true);b.box(0,7.1,4.95,2.4,1.3,.4,L.trim||'#e8c25a')}
@@ -235,7 +236,7 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
    if(H('goggles')){b.box(0,7,4.2,8.4,1,.8,'#3a2a20');for(const x of[-2,2]){b.xf(x,7.1,4.5,1.5708,0,0).cyl(0,0,0,1.6,1.6,.9,8,'#c8a040','#f8e080').rst();b.box(x,7.1,5.45,1.7,1.7,.2,'#80e0f8')}}
    if(H('bow')){b.box(-1.3,9.6,1,2,1.6,1,L.bowc||'#f04878');b.box(1.3,9.6,1,2,1.6,1,L.bowc||'#f04878');b.box(0,9.6,1.1,.9,.9,1.1,shade(L.bowc||'#f04878',.7))}
    if(H('pencil')){b.xf(5.2,5.6,.6,-.3,0,0).box(0,0,0,.5,.5,4.4,'#f8c020').rst()}
-   if(H('cig')){b.box(1.6,2.2,5.8,.5,.5,2.6,'#f4f4f4');b.box(1.6,2.2,7.2,.55,.55,.5,'#f06020')}})}
+   if(H('cig')){b.box(1.6,2.2,5.8,.5,.5,2.6,'#f4f4f4');b.box(1.6,2.2,7.2,.55,.55,.5,'#f06020')}};m.head=P(HB(0));m.headT=()=>P(HB(1))}
  else if(k==='dog'){const o=L.c,e=L.c2,o2=shade(o,1.15),kk='#30201c';
   m.pelvis=P(b=>{b.box(0,1.2,0,8*w,2.8,5.2,o);b.xf(0,2.4,-2.8,-.5,0,0);if(L.ear==='up'){b.sph(0,2,-1,1.7,2.4,2.4,6,4,o,e);b.sph(0,3.6,.4,1.4,1.4,1.6,5,3,e)}else b.sph(0,.6,-.6,1.3,1.3,1.6,5,3,e);b.rst()});
   m.chest=P(b=>{b.box(0,2.5,0,8.4*w,5,5.4,o,o2);b.box(0,2.2,2.5,6*w,4.2,.8,e);b.box(0,5.3,0,8.6*w,.9,5.6,L.colc||'#c03030');b.cyl(0,4.1,3,.9,.9,.3,8,'#f8d030','#fff3b0');if(L.ear!=='up')for(let i=0;i<8;i++){const a=i/8*6.2832;b.xf(Math.cos(a)*4.4*w,5.3,Math.sin(a)*2.9,0,-a,-1.5708).cyl(0,0,0,.55,0,1.3,4,'#c8c8d0','#ffffff').rst()}});
@@ -462,10 +463,10 @@ function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,4.2,0],A=3*ARMK,B=2.9*ARMK;
    light), rubber guards over the blades when you walk off the ice, real hockey gloves, and a number on the back.
    Drawn over each character's own clothes, so everybody still looks like themselves. ---- */
 const KIT={};
-function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,
-  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id):'');let K=KIT[key];if(K)return K;
+function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,
+  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id):'');let K=KIT[key];if(K)return K;
  const L=ch.look||{},col=ch.col||'#888888',gcol=dg&&dg.c||col,bk=L.k||'h',b0=new MB();
- b0.box(0,-2.45,.45,3.7,2,4.8,'#1c1a24','#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
+ const bc=db&&db.c||'#1c1a24';b0.box(0,-2.45,.45,3.7,2,4.8,bc,db&&db.c?shade(bc,1.2):'#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
  b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);b0.box(0,-3.72,.45,1.15,.8,4.7,'#e8ecf4','#ffffff');b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
  const b1=new MB();b1.box(0,-3,.2,2.7,2.6,3.1,gcol,shade(gcol,1.25));b1.box(0,-1.75,.1,3.05,1.05,3.3,shade(gcol,.7),gcol);b1.box(0,-3.2,1.8,2.4,1.6,.4,shade(gcol,.85));
  for(const y of[-2.4,-3,-3.6])b1.box(0,y,2,2.5,.18,.2,shade(gcol,.6));
@@ -474,6 +475,9 @@ function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'
  const hum=bk==='h'&&!L.dress&&!(L.acc||[]).includes('cape');if(hum){K.n=mine&&S.num?S.num:1+hashS(ch.id)%98;
   if(ds&&ds.c){const w=L.w||1,b2=new MB(),c2=ds.c2||shade(ds.c,1.3);b2.box(0,5.2,0,7.2*w,1.5,6,ds.c,c2);b2.box(1.9*w,3.1,2.9,1.7,3.8,.55,ds.c,c2);b2.box(1.9*w,1.1,2.9,1.8,.6,.6,c2);b2.box(-1.2*w,4.2,-3,1.6,3,.5,ds.c,c2);K.scarf=b2.done()}K.w=L.w||1;
   const lum=c=>{const h=hex(c);return h[0]*.3+h[1]*.59+h[2]*.11},dk=lum(L.top||'#888888')>.62,nc=dk?'#1c1a24':'#ffffff',sh=dk?'#ffffff':shade(L.top||col,.45);K.dig=numMesh(String(K.n),nc,sh)}
+  /* a toque from the closet. It takes the place of whatever hat your head came with (drawSkater swaps in the hatless head) */
+  if(dh&&dh.c&&bk==='h'){const b3=new MB(),c=dh.c,c2=dh.c2||shade(c,1.25),cf=shade(c,.75);b3.sph(0,6.9,-.2,5.5,4.3,5.45,8,5,c,c2);b3.cyl(0,5.7,-.2,5.75,5.75,1.6,10,cf,c);
+   if(dh.c2)for(const y of[7.6,9.2])b3.cyl(0,y,-.2,y<8?5.3:4.3,y<8?5.3:4.3,.55,10,dh.c2);if(dh.p)b3.sph(0,11.4,-.2,1.5,1.5,1.5,6,4,dh.p,shade(dh.p,1.2));K.hat=b3.done()}
  KIT[key]=K;return K}
 /* blocky stencil digits, seven segments each, for the back of a sweater */
 const SEG7=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
@@ -512,7 +516,7 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
- mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head,dr);drawFace(M,S,f,dr)}
+ mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);{const K=f.kit&&!f.goalie?kitOf(f.ch):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr)}
 /* one entry point. f: {id,ch,x,y,z,yaw,st,t,...}; o: {c,add,scale,frozen} */
 function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id];
  aStep(S,f.x,f.z,dt);S.yaw=f.yaw;
