@@ -124,13 +124,13 @@
       draw();
     };
     if (L === 7 && pool.length) {
-      show(head + '<h3>Level 7 · learn one new technique</h3><p class="dim">Anything your class can be taught. Set your loadout with the Guildmaster afterwards.</p>' +
+      show(head + '<h3>Level 7 · learn one new technique</h3><p class="dim">Anything your class can be taught. If your three slots are full, your loadout opens next.</p>' +
         pool.map(id => { const a = G.ABILITIES[id]; return '<div class="ab-row"><div class="ab-ic">' + (G.icon ? G.icon(a) : '') + '</div><div class="ab-tx"><b>' + a.name + '</b><p>' + a.desc + '</p></div><button class="big" data-pick="' + id + '">Learn</button></div>'; }).join('') + '</div>');
       on('[data-pick]', el => { h.known.push(el.dataset.pick); const i = h.slots.indexOf(null); if (i >= 0) h.slots[i] = el.dataset.pick; else h._newAb = 1; fin(); });
     } else if (L === 8) {
-      const feats = Object.keys(G.FEATS).filter(k => k === 'asi' || !h.feats.includes(k));
+      const feats = Object.keys(G.FEATS).filter(k => (k === 'asi' ? h.stats[C.primary] < 20 : !h.feats.includes(k)));       /* no point raising a score already at 20 */
       show(head + '<h3>Level 8 · a second feat</h3><p class="dim">A flat, permanent bonus.</p>' + feats.map(k => '<div class="ab-row"><div class="ab-ic pas">✦</div><div class="ab-tx"><b>' + G.FEATS[k].name + '</b><p>' + G.FEATS[k].desc + '</p></div><button class="big" data-pick="' + k + '">Take</button></div>').join('') + '</div>');
-      on('[data-pick]', el => { const k = el.dataset.pick; if (k === 'asi') h.stats[C.primary] += 2; else h.feats.push(k); fin(); });
+      on('[data-pick]', el => { const k = el.dataset.pick; if (k === 'asi') h.stats[C.primary] = Math.min(20, h.stats[C.primary] + 2); else h.feats.push(k); fin(); });
     } else if (L === 10) {
       show(head + '<h3>Level 10 · your capstone</h3><p class="dim">The last thing the pit can teach you. Permanent.</p>' + Object.keys(CAPS).map(k => '<div class="ab-row"><div class="ab-ic pas">♛</div><div class="ab-tx"><b>' + CAPS[k][0] + '</b><p>' + CAPS[k][1] + '</p></div><button class="big" data-pick="' + k + '">Take</button></div>').join('') + '</div>');
       on('[data-pick]', el => { h.cap = el.dataset.pick; fin(); });
@@ -234,4 +234,11 @@
       { sec: 'How Things Work', title: 'Ten Levels', unlock: st => st.hero && st.hero.level >= 6, body: 'The first five levels make you a fighter: a technique, a calling, a feat, the move they will remember you for. The next five are yours to shape: ability points placed where you choose, another technique, a second feat, and at the tenth a capstone. Each level past the fifth also adds 3% to everything you hit with.' }
     );
   }
+})();
+
+// a level card has to be answered: Esc and B do not close it, and one left open by a reload or a closed tab comes back
+(function () { const G = window.G, ui = G.ui;
+  ui.lvlLock = () => { const cd = document.querySelector('#panel .card.lvl'); if (cd) cd._back = () => true; };
+  let again = false; const ld = G.load; G.load = function () { const ok = ld.apply(this, arguments), h = G.state && G.state.hero; again = !!(ok && h && h.lvlPend && h.lvlPend === h.level); return ok; };
+  const hub0 = ui.hub; ui.hub = function () { const r = hub0.apply(this, arguments); if (again) { again = false; setTimeout(() => { if (G.scene === 'hub' && !ui.isOpen()) { ui.levelUp(); ui.lvlLock(); } }, 900); } return r; };
 })();

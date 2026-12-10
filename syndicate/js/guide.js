@@ -129,7 +129,7 @@
       (mine.length ? mine.map(d => { const q = READY.find(x => x[0] === d.id); return '<div class="ab-row' + (q && !used(st, d.id, q[2]) ? ' deeddone' : '') + '"><div class="ab-ic pas">⌂</div><div class="ab-tx"><b>' + d.name + '</b>' + (q ? '<small>' + (used(st, d.id, q[2]) ? 'used: ready again after your next bout' : 'ready: ' + q[1].toLowerCase()) + '</small>' : '<small>always on</small>') + '<p>' + d.perk + '</p></div></div>'; }).join('') : '<p class="note">Nothing here is working for you yet.</p>') +
       (want.length ? '<h3>Worth buying</h3>' + want.map(d => '<div class="ab-row lockedrow"><div class="ab-ic pas">+</div><div class="ab-tx"><b>' + d.name + '</b><small>' + d.cost + ' coin' + (rank(st) < (d.rank || 0) ? ' · needs ' + G.RANKS[d.rank].name : '') + '</small><p>' + d.perk + '</p></div></div>').join('') : '') +
       '<div class="row end"><button id="cat">Open the catalogue</button><button class="big" id="x">Done</button></div></div>');
-    on('#x', () => ui.close()); on('#cat', () => { ui.close(); ui.catalog(); });
+    on('#x', () => ui.close()); on('#cat', () => { ui.close(); ui.catalog(); }); { const x = document.querySelector('#panel #x'); if (x && G.input && G.input.usingPad) x.focus({ preventScroll: true }); }
   };
   const rc = document.getElementById('roomchip'); if (rc) { rc.style.pointerEvents = 'auto'; rc.style.cursor = 'pointer'; rc.title = 'What your home does'; rc.addEventListener('click', () => { if (G.scene === 'hideout' && !ui.isOpen() && !G.placing) { G.sfx('ui'); ui.homePerks(); } }); }
   const hide0 = ui.hideout;

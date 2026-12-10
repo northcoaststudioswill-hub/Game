@@ -53,7 +53,7 @@
     } else if (G.scene === 'hub' || G.scene === 'hideout') {
       if (e.code === 'Tab' && !G.ui.isOpen()) e.preventDefault();       // held, Tab shows every place's name
       if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back())) G.ui.close(); G.ui.topbar(); }       // a page's own Back first (the Finisher list back to the Guildmaster), then close
-      else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && !G.ui.isOpen() && !G.placing && !G.talk && !e.repeat) { if (G.near) G.near.go(); else G.reachNear(); }
+      else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && !G.ui.isOpen() && !G.placing && !G.talk && !e.repeat) { if (G.near) G.near.go(); else if (G.scene === 'hideout' && G.itemFront() >= 0) G.ui.pickUp(G.itemFront()); else G.reachNear(); }
     }
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     In.keys[e.code] = true;
@@ -120,6 +120,7 @@
   window.addEventListener('mousemove', () => setPad(false)); window.addEventListener('keydown', () => setPad(false)); window.addEventListener('touchstart', () => setPad(false), { passive: true });
   G.rumble = (ms, strong, idx) => { try { const two = idx != null, gp = two ? navigator.getGamepads()[idx] : In.gp != null && navigator.getGamepads()[In.gp]; if ((two || In.usingPad) && gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }); } catch (e) { } };
   // E or A with nothing quite in reach: the closest stall within a few steps is walked to and opened, rather than nothing happening
+  G.itemFront = () => { if (G.scene !== 'hideout' || G.ui.isOpen() || G.placing || G.talk) return -1; const w = W.walker, H = W.get('hideout'); let i = H.itemAt(w.x + Math.sin(w.face), w.z + Math.cos(w.face)); if (i < 0) i = H.itemAt(w.x + Math.sin(w.face) * 1.6, w.z + Math.cos(w.face) * 1.6); if (i < 0) i = H.itemAt(w.x, w.z); return i; };
   G.reachNear = () => { const pl = W.walker.place; if (!pl || !pl.spots || G.ui.isOpen() || G.placing || G.talk) return false; let b = null, bd = 4.4; pl.spots.forEach(sp => { if (sp.x < -50 || (sp.isLocked && sp.isLocked())) return; const d = Math.hypot(sp.x - W.walker.x, sp.z - W.walker.z); if (d < bd) { bd = d; b = sp; } }); if (!b) return false; G.sfx('ui'); W.walkTo(b); return true; };
   function menuButtons() {
     const roots = G.ui.isOpen() ? [$('panel')] : G.dicing ? [document.getElementById('dicebar')] : [$('placebar'), $('prompt'), $('decorBtn'), $('topbar')];
@@ -201,10 +202,10 @@
       if (hit(4) || hit(5)) { const tabs = [...document.querySelectorAll('#panel .bsteps button')]; if (tabs.length) { const i = tabs.findIndex(b => b.classList.contains('sel')), j = Math.max(0, Math.min(tabs.length - 1, i + (hit(5) ? 1 : -1))); if (j !== i) { tabs[j].click(); G.sfx('ui'); const l2 = menuButtons(), f = l2.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || l2.find(b => !b.closest('.bsteps') && !isClose(b)); if (f) f.focus({ preventScroll: true }); } } }       // LB / RB step through the builder's tabs
       if (hit(1) || (paused && hit(9))) padBack();
     } else if (sc === 'hub' || sc === 'hideout') {
-      if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else G.reachNear(); }
+      if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else if (sc === 'hideout' && G.itemFront() >= 0) G.ui.pickUp(G.itemFront()); else G.reachNear(); }       /* A on a piece of furniture uses it, rather than walking you to the door */
       if (hit(3)) { G.sfx('ui'); if (sc === 'hideout') G.ui.catalog(); else G.ui.sheet(); }
       if (hit(8)) { const tp = $('tbPlaces'); if (tp) tp.click(); else if (sc === 'hideout' && G.ui.homePerks) { G.sfx('ui'); G.ui.homePerks(); } }       // View / Back shows every name in the market, as the Places button does
-      if (hit(2) && sc === 'hideout') { const w = W.walker, H = W.get('hideout'); let i = H.itemAt(w.x + Math.sin(w.face), w.z + Math.cos(w.face)); if (i < 0) i = H.itemAt(w.x + Math.sin(w.face) * 1.6, w.z + Math.cos(w.face) * 1.6); if (i < 0) i = H.itemAt(w.x, w.z); if (i >= 0) G.ui.pickUp(i); }
+      if (hit(2) && sc === 'hideout') { const i = G.itemFront(); if (i >= 0) G.ui.pickUp(i); }
     }
     prevB = now;
   }
@@ -284,7 +285,7 @@
     if (gfx.scene() === (W.cache.arena && W.cache.arena.scene)) W.cache.arena.update(T);
     G.near = (sc === 'hub' || sc === 'hideout') && !G.ui.isOpen() && !G.placing && !G.talk ? near : null;
     tags((sc === 'hub' || sc === 'hideout') ? W.walker.place : null, G.near);
-    const pr = $('prompt'); if (G.near) { pr.textContent = (In.usingPad ? '(A) ' : '') + G.near.act; pr.className = 'big'; } else pr.className = 'big hidden';
+    const pr = $('prompt'), fi = !G.near && sc === 'hideout' && !In.touch ? G.itemFront() : -1; if (G.near) { pr.textContent = (In.usingPad ? '(A) ' : '') + G.near.act; pr.className = 'big'; } else if (fi >= 0) { const p = G.state.items[fi], d = p && G.DECOR_BY[p.id], u = p && G.ROOM_USE && G.ROOM_USE[p.id], t2 = (In.usingPad ? '(A) ' : 'E: ') + (u ? u[0] : 'Move') + ' · ' + (d ? d.name : ''); if (pr.textContent !== t2) pr.textContent = t2; pr.className = 'big'; } else pr.className = 'big hidden';       /* facing a piece at home, the prompt says what it does */
     { const rc = $('roomchip'), on = sc === 'hideout' && !G.placing && !G.ui.isOpen(); rc.className = on ? '' : 'hidden'; if (on) { const t2 = (In.usingPad ? '(View) ' : '') + 'Comfort ' + (G.roomComfort || 0) + ' · ' + G.comfortName(G.roomComfort || 0); if (rc.textContent !== t2) rc.textContent = t2; } }
     { const ob = $('objective'), on = (sc === 'hub' || sc === 'hideout') && !G.ui.isOpen() && !G.placing && !G.talk; ob.className = on ? '' : 'hidden'; if (on && (T * 2 | 0) !== ob._t) { ob._t = T * 2 | 0; const tx = G.objective(); if (ob.textContent !== tx) ob.textContent = tx; } 
       /* the objective line and the comfort chip sit under the top bar wherever it ends: on a phone held upright it can wrap to three rows */

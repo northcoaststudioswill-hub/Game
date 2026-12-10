@@ -148,7 +148,7 @@
     $('#plCancel').onclick = () => { const pl = G.placing; if (!pl) return; G.sfx('ui'); if (pl.from != null) delete G.state.items[pl.from].hidden; done(); };
     $('#plStore').onclick = () => { const pl = G.placing; if (!pl || pl.from == null) return; const it = G.DECOR_BY[pl.id]; G.state.items.splice(pl.from, 1); G.state.coin += it.cost; G.sfx('coin'); ui.toast(it.name + ' stored. ' + it.cost + ' coin returned.'); done(); };
     $('#decorBtn').onclick = () => { G.audioInit(); G.sfx('ui'); ui.catalog(); };
-    $('#prompt').onclick = () => { G.audioInit(); G.sfx('ui'); if (G.near) G.near.go(); };
+    $('#prompt').onclick = () => { G.audioInit(); G.sfx('ui'); if (G.near) G.near.go(); else if (G.itemFront && G.itemFront() >= 0) ui.pickUp(G.itemFront()); };
   };
   ui.pickUp = function (i) { const p = G.state.items[i]; if (!p) return; G.sfx('ui'); p.hidden = true; W().get('hideout').refresh(); ui.startPlace({ id: p.id, x: p.x, z: p.z, r: p.r, from: i }); };
   ui.banner = function (a, b, cls) {
@@ -278,10 +278,11 @@
   };
   ui.levelCheck = function () {
     const h = G.state.hero;
-    if (h.level < G.MAX_LEVEL && h.xp >= G.XP_FOR[h.level + 1]) { h.level++; G.save(); return ui.levelUp(); }
+    if (h.lvlPend) { delete h.lvlPend; G.save(); }       /* the last level's card was answered */
+    if (h.level < G.MAX_LEVEL && h.xp >= G.XP_FOR[h.level + 1]) { h.level++; h.lvlPend = h.level; G.save(); const r = ui.levelUp(); ui.lvlLock(); return r; }
     ui.hub();
     if (h.known.some(id => !h.slots.includes(id)) && h._newAb) { delete h._newAb; G.save(); ui.sheet('You know more abilities than you have slots. Choose your loadout.');
-      { const nw = h.known.find(id => !h.slots.includes(id)), b = nw && document.querySelector('#panel [data-slot][data-id="' + nw + '"]'); if (b && G.input && G.input.usingPad) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); } } }       /* a pad lands on the new move's slot buttons, not on the way out */
+      { const nw = h.known.find(id => !h.slots.includes(id)); [0, 120, 400].forEach(ms => setTimeout(() => { const b = nw && document.querySelector('#panel [data-slot][data-id="' + nw + '"]'); if (b && G.input && G.input.usingPad && document.activeElement !== b && (!document.activeElement || !document.activeElement.closest('#panel .slots') )) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); } }, ms)); } }       /* a pad lands on the new move's slot buttons, not on the way out */
   };
   ui.levelUp = function () {
     const st = G.state, h = st.hero, C = G.CLASSES[h.cls], L = h.level;
@@ -298,7 +299,7 @@
       body = '<h3>Level 4 · choose one feat</h3><p class="dim">A flat, permanent bonus. If unsure, Ability Improvement is never wrong.</p>' + Object.keys(G.FEATS).map(k => '<div class="ab-row"><div class="ab-ic pas">✦</div><div class="ab-tx"><b>' + G.FEATS[k].name + '</b><p>' + G.FEATS[k].desc + (k === 'asi' ? ' (' + G.STAT_INFO[C.primary][0] + ' ' + h.stats[C.primary] + ' → ' + (h.stats[C.primary] + 2) + ')' : '') + '</p></div><button class="big" data-pick="' + k + '">Take</button></div>').join('');
       done = k => { if (k === 'asi') h.stats[C.primary] += 2; else h.feats.push(k); };
     } else {
-      body = '<h3>Ultimate unlocked</h3>' + withRes(abCard(C.ult, '<button class="big" data-pick="ult">Claim</button>'), h.cls) + '<p class="dim">Your ultimate has its own slot: press F.</p>';
+      body = '<h3>Ultimate unlocked</h3>' + withRes(abCard(C.ult, '<button class="big" data-pick="ult">Claim</button>'), h.cls) + '<p class="dim">Your ultimate has its own slot: ' + (G.input && G.input.usingPad ? 'press B' : G.input && G.input.touch ? 'the Big button' : 'press F') + '.</p>';
       done = () => { h.ult = C.ult; };
     }
     const d0 = G.derive(Object.assign({}, h, { level: L - 1 }), st), d1 = G.derive(h, st);
@@ -324,7 +325,7 @@
       step(5, 'Ultimate', A[C.ult].name, A[C.ult].name) + '</div><p class="dim"><b>How it plays:</b> ' + G.PLAY[h.cls] + '</p>';
     s += '<h3>Loadout <span class="dim">· assign abilities to ' + slotKeys().join(', ') + '</span></h3>';
     s += withRes(h.known.map(id => abCard(id, '<div class="slots">' + slotKeys().map((k, i) => '<button class="slot' + (h.slots[i] === id ? ' sel' : '') + '" data-slot="' + i + '" data-id="' + id + '">' + k + '</button>').join('') + '</div>')).join(''), h.cls);
-    if (h.ult) s += withRes(abCard(h.ult, '<div class="slots"><span class="slot sel">F</span></div>'), h.cls);
+    if (h.ult) s += withRes(abCard(h.ult, '<div class="slots"><span class="slot sel">' + (G.input && G.input.usingPad ? 'B' : G.input && G.input.touch ? 'Big' : 'F') + '</span></div>'), h.cls);
     s += '<h3>Always available</h3>' + withRes(abCard(C.basic), h.cls) +
       '<div class="ab-row"><div class="ab-ic">' + G.icon({ icon: 'shield', color: '#ffe9a0' }) + '</div><div class="ab-tx"><b>' + G.PARRY_INFO[h.cls][0] + '</b><span class="tagk">Parry</span><span class="tagr r-Defense">Defense</span><small>8 ' + C.res + ' · ' + Math.round(((({ fighter: 0.30, rogue: 0.20, sorcerer: 0.27, cleric: 0.26, druid: 0.26, warlock: 0.27 })[h.cls] || 0.26) + (d.parry || 0) + Math.max(0, G.mod(h.stats.dex)) * 0.008) * 1000) + ' ms window</small><p>' + G.PARRY_INFO[h.cls][1] + ' Better weapons and armour widen the window. Miss it and you are open.</p></div></div>' +
       '<div class="ab-row"><div class="ab-ic pas">☠</div><div class="ab-tx"><b>' + G.MORTAL[h.cls].name + '</b><span class="tagk">Mortal Blow</span><span class="tagr r-Finisher">Finisher</span><p>' + G.MORTAL[h.cls].desc + ' Delivered automatically when your opponent has nothing left.</p></div></div>';

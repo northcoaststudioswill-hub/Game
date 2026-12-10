@@ -1021,3 +1021,4 @@ body.drilling .hud-mid > :not(#pauseBtn) { visibility: hidden; }
 @media (pointer: coarse) and (orientation: portrait) {
   .hud-mid { top: calc(6.7rem + var(--st)); }
 }
+@media (orientation: portrait) { #drillHud { top: calc(env(safe-area-inset-top, 0px) + 7.6rem); } }

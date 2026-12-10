@@ -238,7 +238,7 @@
   // ------------------------------------------------------------------ helpers
   function text(e, s, col, big) { if (G.deeds && phase === 'fight' && !F.ex && !opp.spar) { if (s === 'PERFECT DODGE' && e.isPlayer) G.deeds.bump('perfect'); else if (!e.isPlayer && String(s).indexOf('WALL ') === 0) G.deeds.bump('wall'); } if (F.onText) { try { F.onText(e, s); } catch (er) { } } gfx.floatText(e.x / S, 2.3 + rand(0, 0.3), e.y / S, s, col || '#fff', big); }
   function spark(x, y, z, col, n, sp) { gfx.burst(x / S, (z || 30) / S, y / S, col, n, (sp || 160) / S, 3); }
-  function addHype(v) { const h0 = hype; hype = clamp(hype + v, 0, 100); if (h0 < 80 && hype >= 80) G.sfx('cheer'); if (h0 < 100 && hype >= 100 && phase === 'fight' && P && !P.buffs.frenzy && !F.ex) frenzy(); }
+  function addHype(v) { const h0 = hype; hype = clamp(hype + v, 0, 100); if (h0 < 80 && hype >= 80) G.sfx('cheer'); if (h0 < 100 && hype >= 100 && phase === 'fight' && P && !P.buffs.frenzy && !F.ex && !(opp && opp.drill)) frenzy(); }
   // the whole pit on its feet: for a few seconds everything you do is bigger
   function frenzy() {
     setBuff(P, 'frenzy', 6, 0); F.frenzies = (F.frenzies || 0) + 1; text(P, G.garden && G.garden.run ? 'FRENZY' : 'THE PIT ERUPTS', '#ffd36b', true); G.sfx('cheer'); G.sfx('crowd'); G.sfx('level'); shake = Math.max(shake, 8); hitstop = Math.max(hitstop, 0.08);
@@ -1408,7 +1408,7 @@
   // ------------------------------------------------------------------ main update
   // ---- the pit joins in: a bottle from the stands, a vent in the floor. Rare, telegraphed, and never the thing that kills you.
   let hazT = 0, haz = [];
-  const rowdy = () => { const t = opp.under != null ? opp.under : Math.max(0, G.OPPONENTS.findIndex(q => q.id === opp.id)); return opp.ascent != null || opp.id === 'mark' || opp.garden ? 0 : t <= 2 ? 1 : t <= 5 ? 0.6 : 0.35; };
+  const rowdy = () => { const t = opp.under != null ? opp.under : Math.max(0, G.OPPONENTS.findIndex(q => q.id === opp.id)); return opp.ascent != null || opp.id === 'mark' || opp.garden || opp.spar || opp.drill ? 0 : t <= 2 ? 1 : t <= 5 ? 0.6 : 0.35; };
   function hazards(dt) {
     if (phase !== 'fight' || F.ex) { haz.forEach(h => { if (h.g) sc.remove(h.g); }); haz.length = 0; return; }
     const rw = rowdy(); if (!rw) return;
@@ -1677,7 +1677,7 @@
       G.walkedOutMsg = 'Your win over ' + (b.name || 'your opponent') + ' was counted while you were away: +' + (q.coin || 0) + ' coin, +' + (q.respect || 0) + ' respect' + (G.rankOf(st.respect) > rank0 ? ', and a new rank.' : '.');
       setTimeout(() => { if (G.walkedOutMsg && G.ui && G.ui.toast) { G.ui.toast(G.walkedOutMsg); G.walkedOutMsg = null; } }, 1500); return; }
     if (b.won || b.first) { G.save(); return; }       // a bout already won, or the first fight (a lesson), costs nothing
-    const lost = Math.round((st.coin || 0) * (G.owned && G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + 1; st.losses = (st.losses || 0) + 1;
+    const lost = Math.round((st.coin || 0) * (G.owned && G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + (st.signed || st.bound ? 1 : 0); st.losses = (st.losses || 0) + 1;
     const floor = G.RANKS[G.rankOf(st.respect)].at; st.respect = Math.max(floor, st.respect - Math.max(3, Math.round((st.respect - floor) * 0.12)));
     G.save(); G.walkedOutMsg = 'You left the pit against ' + (b.name || 'your opponent') + ' before it was settled. The Ledger counts it as a death' + (lost ? ', and the Guild took ' + lost + ' coin.' : '.');
     setTimeout(() => { if (G.walkedOutMsg && G.ui && G.ui.toast) { G.ui.toast(G.walkedOutMsg); G.walkedOutMsg = null; } }, 1500); }
@@ -1747,7 +1747,7 @@
     if (win && !result.forfeit && F.pitBonus) { try { const pb = F.pitBonus(); r.respect += pb.respect; r.coin += pb.coin; r.pitRespect = pb.respect; r.pitCoin = pb.coin; } catch (er) { } }
     if (result.forfeit) { r.xp = 0; r.coin = 0; }
     if (!win) {                                  // a lost bout is a death: the purse goes, and some of the name with it
-      r.lost = Math.round(st.coin * (G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= r.lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + 1;
+      r.lost = Math.round(st.coin * (G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= r.lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + (st.signed || st.bound ? 1 : 0);
       const floor = G.RANKS[G.rankOf(st.respect)].at; st.respect = Math.max(floor, st.respect - Math.max(3, Math.round((st.respect - floor) * 0.12)));
     }
     r.mortal = win ? (M ? M.name : G.MORTAL[P.cls].name) : null;

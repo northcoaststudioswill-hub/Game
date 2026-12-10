@@ -26,14 +26,15 @@
   const lookOf = o => o.look;
   function begin() { const st = G.state, i = stage(st), o = FOES[i]; if (!o) return; ui.close();
     const hall = i > 0 && G.cine && G.cine.throneStage ? { stage: G.cine.throneStage(), npc: [-0.8, 4.6], you: [1.3, 7.3] } : {};
-    G.playScene(Object.assign({ place: 'arena', npc: [-1.6, -1.4], you: [1.6, 1.7], spawn: { look: lookOf(o) }, lines: INTRO[i](st, st.hero.name), done: () => { G.ui.hub(); ui.close(); ui.prefight(o); } }, hall)); }
+    G.playScene(Object.assign({ place: 'arena', npc: [-1.6, -1.4], you: [1.6, 1.7], spawn: { look: lookOf(o) }, lines: INTRO[i](st, st.hero.name), done: () => { G._beatOK = false; G.ui.hub(); ui.close(); ui.prefight(o); } }, hall)); }
 
   // ------------------------------------------------------------ the gate at the Long Stair
   const st0 = ui.stair;
   if (st0) ui.stair = function () {
     const r = st0.apply(this, arguments), st = G.state, card = document.querySelector('#panel .card'), end = card && card.querySelector('.row.end'); if (!end || !st.wins) return r;
     const i = stage(st), e = document.createElement('div'); e.className = 'ab-row';
-    if (i >= 3) e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The gate stands open</b><p>' + ENDINGS[st.usurper || 'alone'].line + '</p></div><span class="lock">Yours</span>';
+    if (i >= 3 && !st.usurper) { e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The throne is empty</b><p>The Queen is gone. Nobody has sat down yet.</p></div><button class="big" id="sitdown">Sit down</button>'; setTimeout(() => { const b = document.getElementById('sitdown'); if (b) b.onclick = () => { G.sfx('ui'); ui.ending(); }; }, 0); }       /* a reload on the Queen's results card still leaves the throne to take */
+    else if (i >= 3) e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The gate stands open</b><p>' + ENDINGS[st.usurper || 'alone'].line + '</p></div><span class="lock">Yours</span>';
     else if (open(st)) { e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>Climb the Long Stair</b><small>' + ['First: the Captain of the Seal-Wardens', 'Second: ' + KING, 'Last: the Queen'][i] + '</small><p>There is no undercard up there, and nobody will fetch a stretcher. ' + (tied(st) ? 'This is what he brought you back for.' : 'Nobody sent you. That makes it yours.') + '</p></div><button class="big">Climb</button>'; e.querySelector('button').onclick = () => { G.sfx('bell'); begin(); }; }
     else if (st.wins.vexa) e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The gate is sealed</b><p>Two seals: a faerie wing and a gauntlet. ' + (tied(st) ? 'Turn away ' + Math.max(0, 2 - G.defended(st)) + ' more challenger' + (2 - G.defended(st) === 1 ? '' : 's') + ' and the Oracle says he can break one.' : 'Hold the crown against ' + Math.max(0, 5 - G.defended(st)) + ' more challengers and even the Wardens will have to step aside. A certain cellar would get you there sooner.') + '</p></div><span class="lock">Sealed</span>';
     else return r;
