@@ -96,6 +96,7 @@ await p.waitForFunction(()=>GM.phase==='live');
 |---|---|
 | `arm1.js`, `arm2.js` | arms in the body: counts over a game, and a controlled set of poses photographed old vs new (`GAME=` an older build, `TAG=old`) |
 | `hub1.js` | the hub: through the gates off line, menu jumps, buying a snack and it being eaten next game |
+| `an3.js`, `an4.js` | hit variety: fall and stagger pictures; spin-off / pin counts, pin and goalie flash/post pictures |
 | `an1.js`, `an2.js` | gaits and reactions: posed pictures (camera set by `__ca/__cd/__ch/__cy`), and counts over a game |
 | `fe1.js` | feel: vibrate (stubbed) and the iPhone switch path, from real hits, boards and goals; FEEL off |
 | `pc1.js` | the Pond Classic: entry, bracket, the real game, results to the title, a loss, walking out, pictures of the menu and board |
@@ -139,7 +140,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **Canon:** keep cast names and lore consistent with LORE.md, and add new names and lines there.
 - **Privacy:** keep the owner's personal details out of the repo, commits and the public artifact.
 
-## State at v0.36.0
+## State at v0.45.0
 
 **Recent releases**
 - **0.28:** a bigger rink; big-button phone controls.
@@ -155,6 +156,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **0.33:** real skating (toe-out pushes, V-starts, backward C-cuts and crossovers, two kinds of stop, sideways shuffle, mohawk and open-up pivots) and longer arms and legs. Limb length is `LEGK` / `ARMK` in `src/models.js`. `THIGH`, `SHIN`, `HIPUP` and `SITUP` follow from them, so anything that places a hand, a stick or a seat height should use those, not hard-coded numbers.
 - **0.34:** skating with weight (`legK` in `sim.js`: mass and stamina scale acceleration and turning), the LT strafe with per-axis momentum, pivots into and out of it (`pivot`), a short stop, toe drags and other moves wrong-footing the defender (`beatGuess`), the double toe drag, bracing in collisions (`brace`) and contact friction.
 - **0.35:** wide gates (`GATES`, `GHW` in `shore.js`; `gateFunnel` steers you into them), arches, THE SHACK (`SNACK`, `S.pocket`, eaten in `startGame`), more lamps, ON THE BANK in the hub menu (`goSpot`).
+- **0.45:** hit variety in `knock`/`stagger` (`t.fall` 1 back, -1 front, ±2 sideways away from the hitter, 3 knees; lateral share `lt`). Spin-off branch in `bump` (`p.soT`, `p.soD`). Board pin branch in `bump` (`st='pin'`, `pinR` 1 = pinner, in `STS` for net sync, pose `case'pin'`). Goalie `g.rx` = `flash`/`post` with `rxT`, `rxS`, drawn in `goaliePose` after `gdown` (local only).
 - **0.44:** gaits in `hockeyPose` (`fk` flying, `sk` cruising, one-skate coast). Open-ice carry: `p.ohK/p.oh` in `stepSkater`, the puck offset in the carry, `one` in `stickPlan`. Reactions: `react(p,kind)` and `stickTaps` in `sim.js` (`RXD` durations), `rx/rxA` in `skF`, the overlay at the end of `hockeyPose`; the free hand is the right arm (`rs*`, `re`), so a raised arm wants little `rsz` (the shoulder flexes before it abducts).
 - **0.43:** `feel(kind,strength)` in `sim.js` (`FEELK` table: edge colour, vibrate pattern, rumble). Called from `bump`, the check hit, `boardsHit`, the post and `goal`, only for you (`isMe`) except post and goals. Overlay is `#feel` in `shell.html`. `S.set.feel===0` turns it off. 70 ms throttle.
 - **0.42:** the Pond Classic, in `scrap.js` after the Cup. Save is `S.pc` ({wk, T teams (0 is you), R rounds of team indexes, res results, r, out, done, live, mates}). `pcPlay` starts `startGame({pc:r, cap, foes})` and sets `GM.names`; `matchDone` calls `pcResult`; `enterHub` with `live` set is a walk-out. Bank spot `classic` and NPC `pappy` in `shore.js`, the board in the static bank mesh.

@@ -156,6 +156,10 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
   const m=ss(0,.08,T)*(1-ss(.45,.7,T));if(f.sv)save(m);
   const k=ss(.45,.9,T),bang=Math.max(0,Math.sin((T-1)*7))*ss(1,1.2,T)*(1-ss(2,2.3,T));
   ov(P,k,{lhx:1.35,rhx:1.35,lk:2.75,rk:2.75,lhz:.5,rhz:.5,rp:.12,cx:.3,hx:.55,hy:Math.sin(T*1.5)*.3,lsx:.3,lsz:.4,le:.3,rsx:.8+1.4*bang,rsz:.3,re:.2,wx:1})}
+ /* v0.45 a big one stopped: the glove flashed out to the side and held there a beat. A ring off the iron: a tap on the post, thanks */
+ if(f.grx==='flash'&&f.grxA>0&&f.grxA<1&&st!=='gsave'&&!f.hold){const k=ss(0,.15,f.grxA)*(1-ss(.7,1,f.grxA));ov(P,k,{lsx:1.5,lsz:1.6,le:.25,lsy:-.3,hy:-.4,hx:-.2})}
+ if(f.grx==='post'&&f.grxA>0&&f.grxA<.9&&st==='skate'){const k=ss(0,.12,f.grxA)*(1-ss(.6,.9,f.grxA)),tp=Math.max(0,Math.sin(f.grxA*24))*(1-ss(.4,.6,f.grxA));const s2=f.grxS||1;
+  ov(P,k,{rsx:.6+.5*tp,rsz:1.5+.3*tp,re:.3,hy:s2*.9,ry:.2})}
 }
 const LOOKS={skate:1,poke:1,check:1,stag:1,pass:1,draw:1,stand:1,deke:1};
 function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx.seed,st=f.st||'skate',T=f.t||0;
@@ -228,10 +232,19 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   case'reach':{const d=f.dk||1;ov(P,1,{rr:-.2*d,cy:.3*d,cx:.32,rp:.22,lhz:.3,rhz:.3});break}
   case'down':{const k=ss(0,.18,T),up=ss(f.dur-.3,f.dur,T),wb=Math.sin(T*16)*Math.max(0,1-T*2.5);
    if(f.fall===-1)ov(P,k*(1-up),{rp:-1.42,lsx:1.6+wb,rsx:1.9-wb,lsz:.9,rsz:.9,le:.5,re:.4,lhx:1.3,rhx:.7,lk:.9,rk:.4,hx:.6,lhz:.25,rhz:.3,wx:1.2,cx:-.2});
+   else if(f.fall===2||f.fall===-2){const sd2=f.fall>0?1:-1;/* v0.45 over sideways: the shoulder takes it, the arm out to catch the ice */
+    ov(P,k*(1-up),{rr:1.35*sd2,rp:.25,lsx:1.2,rsx:1.2,lsz:sd2<0?2.2:.4,rsz:sd2>0?2.2:.4,le:.3,re:.3,lhx:.9,rhx:.9,lk:1.2,rk:1.2,lhz:.3,rhz:.3,hx:.2,wx:1.1,cx:.2})}
+   else if(f.fall===3)/* v0.45 to the knees: down on both, a glove on the ice, then straight back up */
+    ov(P,k*(1-up),{lk:2.7,rk:2.7,lhx:.25,rhx:.25,lhz:.2,rhz:.2,rp:.35,cx:.4,hx:.35,lsx:1.3,lsz:.4,le:.4,rsx:.6,rsz:.3,re:.8});
    else ov(P,k*(1-up),{rp:1.5,lsx:2.6+wb*.5,rsx:2.4-wb*.5,lsz:.5,rsz:.5,le:.3,re:.3,lhx:.1,rhx:-.1,lk:.3+wb*.3,rk:.1,hx:-.5,lhz:.3,rhz:.25,wx:1.2});
    if(up>0&&up<1)ov(P,Math.sin(up*3.14),{lhx:1.4,rhx:.4,lk:2.4,rk:1.2,rp:.6,cx:.5});break}
+  /* v0.45 pinned on the boards: the one with the puck leaning into the glass, gloves up on it; the pinner low behind him, shoulder in, legs driving */
+  case'pin':{const k=ss(0,.12,T)*(1-ss((f.dur||.95)-.2,f.dur||.95,T)),wb=Math.sin(T*18);
+   if(f.pinR)ov(P,k,{rp:.55,cx:.5,hx:-.2,lsx:1.4,lsz:.35,le:1.5,rsx:1.3,rsz:.45,re:1.6,lhx:1+.25*wb,rhx:.45-.25*wb,lk:1.7,rk:1.1,lhz:.2,rhz:.2,tw:.25});
+   else ov(P,k,{rp:.35,cx:.25,hx:.25,lsx:2.1,lsz:.6,le:.6,rsx:2.1,rsz:.6,re:.6,lhx:.7,rhx:.7,lk:1.4,rk:1.4,lhz:.35,rhz:.35,rr:.12*wb});break}
   /* off balance: the skates slide out from under, the arms go looking for the ice */
   case'stag':{const k=Math.sin(clamp(T/(f.dur||.4),0,1)*3.14),fl=f.fall||-1,wb=Math.sin(T*22);
+   if(fl===2||fl===-2){const sd2=fl>0?1:-1;ov(P,k,{rr:.55*sd2+.15*wb,rp:.12,cx:.1,hx:.3,lsz:sd2<0?1.6:.5,rsz:sd2>0?1.6:.5,lsx:1.1,rsx:1.1,le:.4,re:.4,lhz:sd2<0?.5:.15,rhz:sd2>0?.5:.15,lhx:.9,rhx:.9,lk:1.6,rk:1.6});break}
    ov(P,k,{rp:.34*fl,cx:-.35,hx:.4,lsx:1.9+wb*.4,lsz:.9,le:.4,rsx:1.4-wb*.4,rsz:.6,re:.5,rr:.25*wb,lhx:1.1,rhx:.3,lk:1.6,rk:.7,lhz:.4,rhz:.1,tw:.2*wb});break}
   case'celeb':{const c=f.celly||0,b=Math.abs(Math.sin(T*9));
    /* the pile-in: arms round whoever scored, everybody bouncing */

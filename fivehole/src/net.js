@@ -11,7 +11,7 @@ const NET={room:null,user:null,db:null,uid:null,me:null,peers:[],err:'',lag:0,w:
 const PH=['intro','faceoff','live','goal','over','fight'];
 /* the goalie's save kind, so a guest sees the same glove, kick or stack the host does */
 const SVK=['fly','glove','blk','body','kick','stack','cover'];
-const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt','toe','btl','spin','laxup','stag','fblk','fgrab','fthr','fsp','fsup','fko','draw'];
+const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt','toe','btl','spin','laxup','stag','fblk','fgrab','fthr','fsp','fsup','fko','draw','pin'];
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 const clean=(s,n)=>String(s||'').toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').slice(0,n||10);
 function netCard(){const me=myCh(),a=myAttr();return{c:S.ch==='custom'?'custom':me.id,L:S.ch==='custom'?S.look:0,sd:S.side,n:clean(S.name||me.n),a:ATTR.map(k=>a[k]),s:S.stick,y:Math.max(0,CELLYS.findIndex(c=>c.id===S.celly))}}

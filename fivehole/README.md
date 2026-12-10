@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.45.0 — hit variety, board pins, goalie reactions
+
+- **Hits land different ways.** A hit from the side knocks the skater over sideways, away from the hitter; a lighter hit can drop them to their knees. Staggers lean the same way.
+- **Spin off a check.** A puck carrier caught at an angle by a light hit can spin off it (SPUN OFF!) and keep the puck. Better hands spin more; the AI does it a little less.
+- **Board pins.** A light hit on a carrier near the boards can pin them there: both skaters are locked for about a second, the puck squirts free, PINNED! pops.
+- **Goalie reactions.** A hard save can end with a glove flash out to the side; after the puck rings the post the goalie taps it with the blocker and looks over.
+- Online: the pin state is synced; the goalie flash and post tap are drawn locally only.
+
 ## v0.44.0 — three gaits, the open-ice carry, and reactions
 
 **Skating at three speeds.**
