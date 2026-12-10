@@ -25,7 +25,7 @@ export const HUB = {
     { id: 'sable', at: [8.3, -2.2], r: 1.6, verb: 'Talk and trade', name: 'Sable', head: 2.0 },
     { id: 'kesh', at: [-8.6, -2.6], r: 1.7, verb: 'Kneel', name: 'Kesh', head: 1.2 },
     { id: 'whet', at: [-6.2, -6.5], r: 1.3, verb: 'Whet the antlers', name: "Kesh's whetstone", head: 1.3 },
-    { id: 'vesper', at: [7.6, 7.4], r: 2.6, verb: 'Look up', name: 'Vesper', head: 3.6, needs: 'vesper' },
+    { id: 'vesper', at: [7.6, 7.4], r: 2.6, verb: 'Look up', name: 'Vesper', head: 3.6 },
     { id: 'tunnel', at: [3.6, -6.6], r: 1.2, verb: 'Choose where to start', name: "The Static's tunnel", head: 1.6, needs: 'tunnel' },
     { id: 'rules', at: [-3.4, -6.7], r: 1.2, verb: 'Read the rules', name: 'The Seven Rules', head: 2.1, needs: 'rules' },
     { id: 'perch', at: [8.2, -5.6], r: 1.3, verb: 'Look', name: 'The kite perch', head: 2.6, needs: 'perch' },
