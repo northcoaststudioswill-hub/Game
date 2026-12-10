@@ -716,6 +716,82 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `fin.end.pen.05` | DEZ (NARRATING) | Tally comes by sometimes, to watch me write. He says my hand is improving. He says it as if it's a warning. |  |
 | `fin.end.pen.06` | DEZ (NARRATING) | I died in Halloran Alley at eleven forty-seven. A week later I found out I was still owed. In this city, that makes me the most dangerous man alive. I intend to collect. |  |
 
+## Previously: Friday (`prev.sat`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.sat.01` | DEZ (NARRATING) | Friday night, at eleven forty-seven, somebody shot me dead in Halloran Alley. At eleven forty-eight a clerk with a ledger offered me my life back, until dawn. |  |
+| `prev.sat.02` | DEZ (NARRATING) | I spent the night finding out who. My sister Josie turned up after eleven years, in a red coat, in trouble to her neck. |  |
+| `prev.sat.03` | DEZ (NARRATING) | At dawn the clerk wanted his ledger. That's where we are. |  |
+
+## Previously: Saturday (`prev.sun`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.sun.01` | DEZ (NARRATING) | Saturday I carried a parcel into the Long Night Chapel for Mother Mercy, who feeds the hungry and keeps their names. |  |
+| `prev.sun.02` | DEZ (NARRATING) | In her crypt there was a list. Sixty-one names. The last one in Josie's own hand. |  |
+| `prev.sun.03` | DEZ (NARRATING) | I died at 11:47. Eleven years ago, at 11:47, Josie called dispatch looking for me. | `F.bc_log` |
+
+## Previously: Sunday (`prev.mon`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.mon.01` | DEZ (NARRATING) | Sunday, at Lock 4, Mother Mercy came for her book, and I put her down in the mud. |  |
+| `prev.mon.02` | DEZ (NARRATING) | I burned the book. Every name in it went free, and some debt went somewhere. I didn't ask where. | `F.burned` |
+| `prev.mon.03` | DEZ (NARRATING) | I gave the book to Tally. My account stayed in good standing. For now. | `!F.burned` |
+| `prev.mon.04` | DEZ (NARRATING) | Josie walked off into the mist. Tally says he works for somebody who collects. Not just books. |  |
+
+## Previously: Monday (`prev.tue`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.tue.01` | DEZ (NARRATING) | Monday the men in grey came for my account. One of them dropped a card, and at midnight a stair came out of a wall that had always been brick. |  |
+| `prev.tue.02` | DEZ (NARRATING) | At the top of the Rise, a house that isn't there, and Mrs. Calder, who holds the pen. Everybody in this city is in her book. |  |
+| `prev.tue.03` | DEZ (NARRATING) | I took her terms: one name a night, collected. | `F.deal === 'took'` |
+| `prev.tue.04` | DEZ (NARRATING) | I refused her terms. She wrote that down too. | `F.deal !== 'took'` |
+| `prev.tue.05` | DEZ (NARRATING) | The first name in her book was Otis Greer. |  |
+
+## Previously: Tuesday (`prev.wed`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.wed.01` | DEZ (NARRATING) | Tuesday I went to collect Otis Greer, who has poured the newly dead one last drink, on the house, for thirty years. |  |
+| `prev.wed.02` | DEZ (NARRATING) | At closing time her men came. I stood aside, and Otis went out into the rain without his coat. | `F.otis === 'taken'` |
+| `prev.wed.03` | DEZ (NARRATING) | At closing time her men came. I stood in the door. Thirty years of drinks went on my account. | `F.otis !== 'taken'` |
+| `prev.wed.04` | DEZ (NARRATING) | On the Lethe's back shelf, in Dad's old glass: "Paid. Both of them. Don't tell him. J." | `F.bc_glass` |
+| `prev.wed.05` | DEZ (NARRATING) | Mrs. Calder has a second name in her book. She says I'll know it when I see it. |  |
+
+## Previously: Wednesday (`prev.thu`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.thu.01` | DEZ (NARRATING) | Wednesday I went back to the Hall of Justice. The plea deal that ended me had my name on it, in a hand better than mine. |  |
+| `prev.thu.02` | DEZ (NARRATING) | Page nine of her book: CALLOWAY, J. And under it, CALLOWAY, D. Surety. The second name was mine. |  |
+| `prev.thu.03` | DEZ (NARRATING) | Josie told me why she signed at sixteen. Tally told me who wrote my name. |  |
+| `prev.thu.04` | DEZ (NARRATING) | Her court sits at midnight. I used to be good at this. |  |
+
+## Previously: Thursday (`prev.fin`)
+
+*Shot 1: PREVIOUSLY ON SECOND CHANCE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `prev.fin.01` | DEZ (NARRATING) | Thursday night, in her court, I argued my own case with Nell's log and Josie's copy and Tally's own words. |  |
+| `prev.fin.02` | DEZ (NARRATING) | She struck my name from page nine. Tally laid his pen on the rail. |  |
+| `prev.fin.03` | DEZ (NARRATING) | Josie's account stands settled. Mine doesn't. One week since Halloran Alley, at eleven forty-seven, she settles. |  |
+
 ## Prologue: the cold open (`pro.cold`)
 
 *Shot 1: HALLORAN ALLEY · 11:47 PM*
@@ -773,4 +849,4 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `pro.josie.07` | DEZ (NARRATING) | I looked for eleven years. Then I stopped. Mostly. |  |
 
 
-187 lines in 31 scenes.
+214 lines in 38 scenes.

@@ -1575,6 +1575,249 @@
   "note": ""
  },
  {
+  "scene": "prev.sat",
+  "id": "prev.sat.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Friday night, at eleven forty-seven, somebody shot me dead in Halloran Alley. At eleven forty-eight a clerk with a ledger offered me my life back, until dawn.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.sat",
+  "id": "prev.sat.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I spent the night finding out who. My sister Josie turned up after eleven years, in a red coat, in trouble to her neck.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.sat",
+  "id": "prev.sat.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "At dawn the clerk wanted his ledger. That's where we are.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.sun",
+  "id": "prev.sun.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Saturday I carried a parcel into the Long Night Chapel for Mother Mercy, who feeds the hungry and keeps their names.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.sun",
+  "id": "prev.sun.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In her crypt there was a list. Sixty-one names. The last one in Josie's own hand.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.sun",
+  "id": "prev.sun.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I died at 11:47. Eleven years ago, at 11:47, Josie called dispatch looking for me.",
+  "when": "F.bc_log",
+  "note": ""
+ },
+ {
+  "scene": "prev.mon",
+  "id": "prev.mon.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Sunday, at Lock 4, Mother Mercy came for her book, and I put her down in the mud.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.mon",
+  "id": "prev.mon.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I burned the book. Every name in it went free, and some debt went somewhere. I didn't ask where.",
+  "when": "F.burned",
+  "note": ""
+ },
+ {
+  "scene": "prev.mon",
+  "id": "prev.mon.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I gave the book to Tally. My account stayed in good standing. For now.",
+  "when": "!F.burned",
+  "note": ""
+ },
+ {
+  "scene": "prev.mon",
+  "id": "prev.mon.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie walked off into the mist. Tally says he works for somebody who collects. Not just books.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.tue",
+  "id": "prev.tue.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Monday the men in grey came for my account. One of them dropped a card, and at midnight a stair came out of a wall that had always been brick.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.tue",
+  "id": "prev.tue.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "At the top of the Rise, a house that isn't there, and Mrs. Calder, who holds the pen. Everybody in this city is in her book.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.tue",
+  "id": "prev.tue.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I took her terms: one name a night, collected.",
+  "when": "F.deal === 'took'",
+  "note": ""
+ },
+ {
+  "scene": "prev.tue",
+  "id": "prev.tue.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I refused her terms. She wrote that down too.",
+  "when": "F.deal !== 'took'",
+  "note": ""
+ },
+ {
+  "scene": "prev.tue",
+  "id": "prev.tue.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The first name in her book was Otis Greer.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.wed",
+  "id": "prev.wed.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Tuesday I went to collect Otis Greer, who has poured the newly dead one last drink, on the house, for thirty years.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.wed",
+  "id": "prev.wed.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "At closing time her men came. I stood aside, and Otis went out into the rain without his coat.",
+  "when": "F.otis === 'taken'",
+  "note": ""
+ },
+ {
+  "scene": "prev.wed",
+  "id": "prev.wed.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "At closing time her men came. I stood in the door. Thirty years of drinks went on my account.",
+  "when": "F.otis !== 'taken'",
+  "note": ""
+ },
+ {
+  "scene": "prev.wed",
+  "id": "prev.wed.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "On the Lethe's back shelf, in Dad's old glass: \"Paid. Both of them. Don't tell him. J.\"",
+  "when": "F.bc_glass",
+  "note": ""
+ },
+ {
+  "scene": "prev.wed",
+  "id": "prev.wed.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Mrs. Calder has a second name in her book. She says I'll know it when I see it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.thu",
+  "id": "prev.thu.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Wednesday I went back to the Hall of Justice. The plea deal that ended me had my name on it, in a hand better than mine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.thu",
+  "id": "prev.thu.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Page nine of her book: CALLOWAY, J. And under it, CALLOWAY, D. Surety. The second name was mine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.thu",
+  "id": "prev.thu.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie told me why she signed at sixteen. Tally told me who wrote my name.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.thu",
+  "id": "prev.thu.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Her court sits at midnight. I used to be good at this.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.fin",
+  "id": "prev.fin.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Thursday night, in her court, I argued my own case with Nell's log and Josie's copy and Tally's own words.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.fin",
+  "id": "prev.fin.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "She struck my name from page nine. Tally laid his pen on the rail.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "prev.fin",
+  "id": "prev.fin.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie's account stands settled. Mine doesn't. One week since Halloran Alley, at eleven forty-seven, she settles.",
+  "when": "",
+  "note": ""
+ },
+ {
   "scene": "pro.cold",
   "id": "pro.cold.01",
   "who": "vo",
