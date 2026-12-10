@@ -14044,6 +14044,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     // villages keep time: a day and night clock unless the words say otherwise
     P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
     P.post = postWord(lower);
+    P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
     P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
@@ -14371,7 +14372,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const weather = { now: P.weather }, daynight = { hour: P.hour, run: !!P.dayCycle, dayMinutes: 16 };
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
-    if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture');
+    if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
@@ -14392,7 +14393,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -18546,6 +18547,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Three-lane runner track', 'map', 'A raised three-lane track made of themed set pieces (farm, station, sewer, hall, dome, pipes, data): holes, planks, boost strips, crates, barriers, hurdles, beams to slide under, vents, foes and coins. With runner on she runs by herself and left/right change lanes (kits/lanes).', '"generate": { "kind": "lanes", "theme": "farm", "pieces": 6, "runner": true }', 'runner endless runner lanes lane switch subway auto run chase track dash temple run three lanes'],
     ['Live faces: eyes, brows, mouth and marks', 'module', 'Every block head gets a face that changes with what is happening (hurt, knocked out, dizzy, talking, swinging, scared, smug, sleepy ...) and a temperament for the rest of the time; faces ease into each other (kits/faces).', 'kit.setFace(c, "smug", 2)', 'faces face expressions emotions eyes brows mouth mood angry happy sad scared talking face cartoon expressive characters temperament'],
     ['Glowing stage edges', 'module', 'Block tops that drop away get a thin glowing strip along the open sides, brighter as she nears them, so on a phone she always sees the drop. On by itself for sky courses, obstacle courses, rooftops, towers and runner tracks (kits/edges).', '"edges": { "drop": 2.5, "color": "#ffcf3a" }', 'edge glow glowing edges ledge drop platform edge outline where the drop is fall off warning stage edge highlight rim lip'],
+    ['PS1 wobble: polygons that jitter', 'module', 'Every vertex snaps to a coarse screen grid like an old 32-bit console, so shapes swim and jitter as they move. Pair with the post retro look (kits/psx).', '"psx": { "res": 240 }, "post": { "look": "retro" }', 'ps1 psx n64 wobble jitter vertex snap retro console 32-bit polygons swim old game look lo-fi horror'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
@@ -22073,6 +22075,46 @@ GB.module('powers', { needs: ['character', 'motion', 'input', 'camera', 'render'
       snared: () => HOLDS.map((h) => h.t.o),
       rootWalls: () => WALLS.length
     } };
+});
+
+// ===== kits/psx  (src/kits/psx.js)
+GB.layer = 'kits';
+/* PSX: the wobble of an old 32-bit console. Every vertex is snapped to a coarse screen grid, so polygons jitter and swim
+   a little as things move, and far textures lose perspective a touch. Works with any look; pair it with the post
+   kit's "retro" look (low resolution and a 15-bit dither) for the whole effect. Off unless a game asks.
+   Game file: "psx": true | { "res": 240, "jitter": 1 } (res = grid rows; smaller is wobblier). Kit: psx(on, res), psxState(). */
+GB.module('psx', { needs: ['render'] }, (gb) => {
+  const cfg = gb.config.psx;
+  const O = Object.assign({ res: 240, jitter: 1 }, typeof cfg === 'object' && cfg ? cfg : {});
+  const ST = { on: !!cfg, res: O.res, patched: 0, t: 0 };
+  const U = { uPsxSnap: { value: new T.Vector2(0, 0) } };
+  const done = new WeakSet();
+  const SNAP = `#include <project_vertex>
+    if (uPsxSnap.y > 0.0) { gl_Position.xy = floor(gl_Position.xy / gl_Position.w * uPsxSnap + 0.5) / uPsxSnap * gl_Position.w; }`;
+  function patchMat(m) {
+    if (!m || done.has(m) || m.isShaderMaterial || m.isSpriteMaterial || m.isPointsMaterial || m.isLineBasicMaterial) return;
+    done.add(m); ST.patched++;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uPsxSnap = U.uPsxSnap;
+      sh.vertexShader = 'uniform vec2 uPsxSnap;\n' + sh.vertexShader.replace('#include <project_vertex>', SNAP); };
+    const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+    m.customProgramCacheKey = () => (pk ? pk() : '') + (prev ? prev.toString().length : '') + '|psx';
+    m.needsUpdate = true;
+  }
+  const walk = (o) => { if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) for (const m of [].concat(o.material)) patchMat(m); for (const ch of o.children) walk(ch); };
+  const vB = new T.Vector2();
+  function update(dt) {
+    if (!ST.on) { U.uPsxSnap.value.set(0, 0); return; }
+    if ((ST.t -= dt) <= 0) { ST.t = 2; walk(gb.render.scene); }   // things placed later get it too
+    gb.render.renderer.getDrawingBufferSize(vB);
+    const rows = Math.max(40, ST.res / Math.max(0.25, O.jitter)) / 2;   // clip space spans 2, so half the rows per unit
+    U.uPsxSnap.value.set(rows * (vB.x / Math.max(1, vB.y)), rows);
+  }
+  gb.phase('ui', (dt) => update(dt));
+  return { U, ST, kit: {
+    psx: (on, res) => { ST.on = on !== false; if (res) ST.res = res; ST.t = 0; update(0); },
+    psxState: () => ({ on: ST.on, res: ST.res, patched: ST.patched, snap: U.uPsxSnap.value.toArray().map((v) => +v.toFixed(1)) })
+  } };
 });
 
 // ===== kits/replay  (src/kits/replay.js)

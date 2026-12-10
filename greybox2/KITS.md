@@ -1688,6 +1688,19 @@ Things: { type: 'prop', kind: 'crate' | 'bigcrate' | 'beachball' | 'bowlingball'
 
 kit: `addProp`, `drop`, `pickUp`, `props`
 
+## psx
+
+*kits · on · needs render*
+
+```
+PSX: the wobble of an old 32-bit console. Every vertex is snapped to a coarse screen grid, so polygons jitter and swim
+a little as things move, and far textures lose perspective a touch. Works with any look; pair it with the post
+kit's "retro" look (low resolution and a 15-bit dither) for the whole effect. Off unless a game asks.
+Game file: "psx": true | { "res": 240, "jitter": 1 } (res = grid rows; smaller is wobblier). Kit: psx(on, res), psxState().
+```
+
+kit: `psx`, `psxState`
+
 ## quests
 
 *kits · on · needs character, ui, hero, input, sound · uses missions, economy, hud, abilities, items*
