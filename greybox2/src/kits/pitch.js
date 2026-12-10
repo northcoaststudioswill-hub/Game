@@ -129,6 +129,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     // villages keep time: a day and night clock unless the words say otherwise
     P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
     P.post = postWord(lower);
+    P.haze = /\b(mist|misty|haze|hazy|marsh(es|land)?|swamps?|bogs?|moors?|valley|misty valley|morning fog|fen)\b/.test(lower);   // kits/haze
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
@@ -458,6 +459,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.haze) add('Air', 'low mist that pools in the hollows and over water');
     if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
@@ -479,7 +481,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, haze: P.haze || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };

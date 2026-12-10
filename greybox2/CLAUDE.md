@@ -248,6 +248,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Glaze (kits/glaze): `"look": "glazed"` (+ `"glaze": { "palette" }`) swaps level meshes for cached glaze materials with a
   fresnel rim, picked by colour and shape; painted blocks map by texture name. Houses and props keep their own materials.
   `kit.glazeMat(kind, colour)` for game code. Prompt words: toy, figurine, porcelain, diorama, dollhouse.
+- Haze (kits/haze): `"haze": { "density", "height", "base", "color" }` adds height mist after each material's fog
+  (summed along the camera ray by height, lit toward the sun, dimmed with it). Prompt words: misty, marsh, swamp, valley.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

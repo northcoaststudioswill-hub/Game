@@ -953,6 +953,22 @@ Found ones are remembered in this browser (per game title) and count in kit.goal
 
 kit: `clearGoals`, `flag`, `goals`, `ring`
 
+## haze
+
+*kits · on · needs render · uses level*
+
+```
+HAZE: low mist that pools in the low ground and thins with height, lit warm where you look toward the sun. Valleys,
+lakes and pits fill with it, hilltops stand clear, and the far side of a basin goes soft. Done inside the materials'
+shaders (the mist is summed along the line from the camera to each pixel, by height), so it costs no extra pass and
+works on phones, with any look, see-through and the post kit. It dims at night with the sun.
+Game file: "haze": true | { "density": 1.5, "height": 4, "base": 0, "color": "#e8d6b4" } (height = metres for the mist
+to thin to a third; base = the height it pools from; terrain lakes and pits sit lower and get thicker mist).
+Kit: haze(values | false), hazeState().
+```
+
+kit: `haze`, `hazeState`
+
 ## health
 
 *kits · off (switch on) · needs character, motion, level, render, sound, ui, camera, hero*

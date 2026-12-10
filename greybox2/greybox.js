@@ -14047,6 +14047,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     // villages keep time: a day and night clock unless the words say otherwise
     P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
     P.post = postWord(lower);
+    P.haze = /\b(mist|misty|haze|hazy|marsh(es|land)?|swamps?|bogs?|moors?|valley|misty valley|morning fog|fen)\b/.test(lower);   // kits/haze
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
@@ -14376,6 +14377,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.haze) add('Air', 'low mist that pools in the hollows and over water');
     if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
@@ -14397,7 +14399,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, haze: P.haze || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -18553,6 +18555,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Glowing stage edges', 'module', 'Block tops that drop away get a thin glowing strip along the open sides, brighter as she nears them, so on a phone she always sees the drop. On by itself for sky courses, obstacle courses, rooftops, towers and runner tracks (kits/edges).', '"edges": { "drop": 2.5, "color": "#ffcf3a" }', 'edge glow glowing edges ledge drop platform edge outline where the drop is fall off warning stage edge highlight rim lip'],
     ['PS1 wobble: polygons that jitter', 'module', 'Every vertex snaps to a coarse screen grid like an old 32-bit console, so shapes swim and jitter as they move. Pair with the post retro look (kits/psx).', '"psx": { "res": 240 }, "post": { "look": "retro" }', 'ps1 psx n64 wobble jitter vertex snap retro console 32-bit polygons swim old game look lo-fi horror'],
     ['Glazed toy look: porcelain, enamel, brass', 'module', 'The whole level as glazed figurines: porcelain walls in a warm palette, ceramic floors, enamel bright marks, wood, leaf glaze and brass, each with a soft rim of light. Five palettes: town, coast, forest, ruins, home (kits/glaze).', '"look": "glazed", "glaze": { "palette": "coast" }', 'toy toys figurine porcelain ceramic glazed enamel diorama tabletop dollhouse cute look palette rim light clay pastel shiny'],
+    ['Low mist in the hollows (haze)', 'module', 'Mist that pools in low ground and over water and thins with height, glowing warm toward the sun; hilltops stand clear. Inside the material shaders, so it is cheap on phones (kits/haze).', '"haze": { "density": 1.5, "height": 4 }', 'mist misty haze hazy fog in the valley low fog ground fog marsh swamp moor atmosphere atmospheric morning mist valley fog height fog'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
@@ -19137,6 +19140,69 @@ GB.module('goals', { needs: ['render', 'character', 'sound', 'ui'] }, (gb) => {
   gb.thing('flag', { label: 'Flag', place: (s) => addFlag(s), remove: (F) => removeFrom(FLAGS, F, F.g) });
   return { RINGS, FLAGS, clear,
     kit: { goals: () => count(), clearGoals: () => clear(), ring: (x, y, z, r, toward) => gb.kit.place({ type: 'ring', at: [x, y, z], r, toward }), flag: (x, y, z) => gb.kit.place({ type: 'flag', at: [x, y, z] }) } };
+});
+
+// ===== kits/haze  (src/kits/haze.js)
+GB.layer = 'kits';
+/* HAZE: low mist that pools in the low ground and thins with height, lit warm where you look toward the sun. Valleys,
+   lakes and pits fill with it, hilltops stand clear, and the far side of a basin goes soft. Done inside the materials'
+   shaders (the mist is summed along the line from the camera to each pixel, by height), so it costs no extra pass and
+   works on phones, with any look, see-through and the post kit. It dims at night with the sun.
+   Game file: "haze": true | { "density": 1.5, "height": 4, "base": 0, "color": "#e8d6b4" } (height = metres for the mist
+   to thin to a third; base = the height it pools from; terrain lakes and pits sit lower and get thicker mist).
+   Kit: haze(values | false), hazeState(). */
+GB.module('haze', { needs: ['render'], uses: ['level'] }, (gb) => {
+  const cfg = gb.config.haze;
+  const O = Object.assign({ density: 1.5, height: 4, base: 0, color: '#e8d6b4' }, typeof cfg === 'object' && cfg ? cfg : {});
+  const ST = { on: !!cfg, patched: 0, t: 0, k: 0 };
+  const U = { uHzCam: { value: new T.Vector3() }, uHzSun: { value: new T.Vector3(0, 1, 0) }, uHzSunCol: { value: new T.Color(1, 1, 1) },
+    uHzCol: { value: new T.Color(O.color) }, uHzK: { value: 0 }, uHzBase: { value: O.base }, uHzFall: { value: 1 / Math.max(0.5, O.height) } };
+  const done = new WeakSet();
+  const VERT = `#include <project_vertex>
+    { vec4 hzW = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      hzW = instanceMatrix * hzW;
+    #endif
+      vHzW = (modelMatrix * hzW).xyz; }`;
+  const FRAG_HEAD = `uniform vec3 uHzCam, uHzSun, uHzSunCol, uHzCol; uniform float uHzK, uHzBase, uHzFall; varying vec3 vHzW;
+    float hzMist(float y) { return exp(-max(y - uHzBase, -2.0) * uHzFall); }`;
+  const FRAG = `#include <fog_fragment>
+    if (uHzK > 0.001) {
+      vec3 hzR = vHzW - uHzCam; float hzD = min(length(hzR), 220.0); vec3 hzRd = hzR / max(length(hzR), 1e-4);
+      float hzE = uHzCam.y + hzRd.y * hzD;
+      float hzOd = 0.016 * uHzK * hzD * (hzMist(uHzCam.y) + 2.0 * hzMist(mix(uHzCam.y, hzE, 0.5)) + hzMist(hzE)) / 4.0;
+      float hzF = (1.0 - exp(-hzOd)) * 0.8;
+      float hzSa = max(dot(hzRd, uHzSun), 0.0);
+      vec3 hzC = uHzCol * (0.95 + 0.9 * pow(hzSa, 6.0)) * mix(vec3(1.0), uHzSunCol, 0.35 * pow(hzSa, 3.0));
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, hzC, hzF);
+    }`;
+  function patchMat(m) {
+    if (!m || done.has(m) || m.isShaderMaterial || m.isSpriteMaterial || m.isPointsMaterial || m.isLineBasicMaterial || m.fog === false) return;
+    done.add(m); ST.patched++;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); for (const k in U) sh.uniforms[k] = U[k];
+      sh.vertexShader = 'varying vec3 vHzW;\n' + sh.vertexShader.replace('#include <project_vertex>', VERT);
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG_HEAD + '\nvoid main() {').replace('#include <fog_fragment>', FRAG); };
+    const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+    m.customProgramCacheKey = () => (pk ? pk() : '') + (prev ? prev.toString().length : '') + '|haze';
+    m.needsUpdate = true;
+  }
+  const walk = (o) => { if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) for (const m of [].concat(o.material)) patchMat(m); for (const ch of o.children) walk(ch); };
+  const { camera, sun } = gb.render;
+  gb.phase('ui', (dt) => {
+    ST.k += ((ST.on ? O.density : 0) - ST.k) * Math.min(1, dt * 2);   // eases in and out
+    if (ST.k < 0.001 && !ST.on) { U.uHzK.value = 0; return; }
+    if ((ST.t -= dt) <= 0) { ST.t = 2; walk(gb.render.scene); }
+    camera.getWorldPosition(U.uHzCam.value);
+    if (sun) { U.uHzSun.value.copy(sun.position).sub(sun.target.position).normalize(); U.uHzSunCol.value.copy(sun.color); }
+    const light = sun ? Math.min(1.2, Math.max(0.12, sun.intensity / 1.7)) : 1;
+    U.uHzCol.value.set(O.color).multiplyScalar(light);
+    U.uHzK.value = ST.k; U.uHzBase.value = O.base; U.uHzFall.value = 1 / Math.max(0.5, O.height);
+  });
+  return { U, ST, kit: {
+    haze: (v) => { if (v === false) { ST.on = false; return; } ST.on = true; if (v && typeof v === 'object') Object.assign(O, v); ST.t = 0; },
+    hazeState: () => ({ on: ST.on, k: +ST.k.toFixed(3), patched: ST.patched, density: O.density, height: O.height, base: O.base, color: O.color })
+  } };
 });
 
 // ===== kits/importer  (src/kits/importer.js)
