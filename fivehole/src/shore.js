@@ -7,7 +7,8 @@
    people lacing up on the benches. Footprints stay in the snow.
    The crib fills up with what you buy, and some of it helps on the ice.
    ===================================================================== */
-const GATES=[-35,35],GHW=8;
+const GATES=[-38,38],GHW=15;   /* two wide gates: 30 across, room for a skater and a half either side */
+const SHACKB={x0:37,x1:73,z0:195,z1:216,h:17};
 const LANDX=235,LANDZ=245;
 const CRIBB={x0:-168,x1:-92,z0:168,z1:222,h:22,d0:-138,d1:-122};
 const STOREB={x0:100,x1:160,z0:176,z1:214,h:20};
@@ -76,7 +77,7 @@ const SHOREOB=[]; /* the things you can't walk through: circles [x,z,r] and boxe
 function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='#8a6448',dk='#3a2a30';
  /* the static bank: paths, benches, the store, the bench and barrel, the van, the snowman, lamps, trees */
  b=new MB();const mat='#3a3c4c',mat2='#4a4c5e';
- for(const g of GATES)b.box(g,.12,118,13,.24,52,mat,mat2);b.box(0,.12,146,330,.24,13,mat,mat2);b.box(-130,.12,157,13,.24,22,mat,mat2);b.box(130,.12,161,13,.24,30,mat,mat2);b.box(0,.12,158,13,.24,24,mat,mat2);
+ for(const g of GATES)b.box(g,.12,122,GHW*2-2,.24,44,mat,mat2);b.box(55,.12,170,13,.24,48,mat,mat2);b.box(0,.12,146,330,.24,13,mat,mat2);b.box(-130,.12,157,13,.24,22,mat,mat2);b.box(130,.12,161,13,.24,30,mat,mat2);b.box(0,.12,158,13,.24,24,mat,mat2);
  /* benches against the boards, bags under them, a few sticks leaning on the boards */
  for(const sx of[-1,1]){const x=sx*86;b.box(x,3.2,97,38,1.2,6,wood2,'#a07a58');for(const lx of[-16,0,16])b.box(x+lx,1.3,97,1.4,2.6,5,dk);b.box(x,6,99.6,38,4.4,1,wood);
   b.box(x-10,1.6,103,9,3.2,5,sx<0?'#2850c0':'#c83030',sx<0?'#4870e0':'#e85050');b.box(x+9,1.4,104,8,2.8,4.6,'#2a2834','#3a3848');
@@ -97,14 +98,26 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  b.sph(-45,5,212,7,6,7,10,6,'#e8eef8','#ffffff');b.sph(-45,13,212,5,4.5,5,10,6,'#e8eef8','#ffffff');b.sph(-45,19.5,212,3.6,3.4,3.6,8,5,'#e8eef8','#ffffff');
  b.xf(-45,19.5,208.6,1.5708,0,0).cyl(0,0,0,.6,0,3,5,'#e88020').rst();b.box(-45,13.5,207.2,.8,.8,.6,dk);b.box(-45,11,207.4,.8,.8,.6,dk);b.box(-46.4,20.4,209,.7,.7,.5,dk);b.box(-43.6,20.4,209,.7,.7,.5,dk);
  b.cyl(-45,22.6,212,3,3,.5,8,dk);b.cyl(-45,22.8,212,2.1,2.1,3.8,8,dk);b.xf(-51,13,212,0,0,.9).box(0,0,0,.6,9,.6,'#4a3020').rst();b.xf(-39,13,212,0,0,-.9).box(0,0,0,.6,9,.6,'#4a3020').rst();
+ /* the Shack: Gas Guy's. A booth with an open front, a counter, a slanted roof, the menu board */
+ {const B=SHACKB,xm=(B.x0+B.x1)/2;b.box(xm,B.h/2,B.z1,B.x1-B.x0,B.h,1.4,'#7a3a2a','#9a5038');for(const x of[B.x0,B.x1])b.box(x,B.h/2,(B.z0+B.z1)/2,1.4,B.h,B.z1-B.z0,'#7a3a2a','#9a5038');
+  for(let y=1.6;y<B.h;y+=2.6){b.box(xm,y,B.z1-.8,B.x1-B.x0-1,.3,.3,'#5a2a20');}
+  b.box(xm,3.2,B.z0+1,B.x1-B.x0,6.4,2.4,'#5a3a28','#7a5038');b.box(xm,6.6,B.z0+.6,B.x1-B.x0+1.6,.6,4,'#e8e4d8','#ffffff');
+  b.xf(xm,B.h+1.6,(B.z0+B.z1)/2,-.16,0,0).box(0,0,0,B.x1-B.x0+6,1.2,B.z1-B.z0+7,'#3a3448','#4a4458').rst();b.xf(xm,B.h+2.4,(B.z0+B.z1)/2,-.16,0,0).box(0,0,0,B.x1-B.x0+6.4,.8,B.z1-B.z0+7.4,'#e8f0fb','#ffffff').rst();
+  for(let i=0;i<5;i++){const x=B.x0+3.6+i*7.2;b.xf(x,B.h-1.2,B.z0-2.4,.5,0,0).box(0,0,0,7.2,.4,6,i%2?'#f8e8c0':'#e88020').rst()}
+  b.box(xm,12,B.z1-1.6,22,7,.6,'#2a2440');for(const x of[B.x0+5,B.x1-5]){b.cyl(x,6.9,B.z0+1,1,1,1.8,8,'#f4f0e0');b.cyl(x,8.7,B.z0+1,1.05,1.05,.25,8,'#5a3020')}
+  b.cyl(B.x1+5,0,B.z0+3,2.6,2.6,5,8,'#3a7af0','#5a9aff');b.box(B.x0-5,2,B.z0+2,5,4,5,'#c83030','#e85050')}
  /* lamps on the bank, a mailbox by the crib, trees behind it all */
- for(const x of[-75,75]){b.cyl(x,0,140,1.1,.8,30,6,'#2a2838','#4a4858');b.box(x,31.5,140,4.6,5,4.6,'#2a2838','#4a4858');b.cyl(x,34,140,3.6,0,2.4,4,'#2a2838')}
+ for(const x of[-150,-75,75,150]){b.cyl(x,0,140,1.1,.8,30,6,'#2a2838','#4a4858');b.box(x,31.5,140,4.6,5,4.6,'#2a2838','#4a4858');b.cyl(x,34,140,3.6,0,2.4,4,'#2a2838')}
  b.cyl(-104,0,160,.5,.5,8,5,'#4a3020');b.box(-104,9,160,3,3,5,'#2850c0','#4870e0');b.box(-102.3,10.5,158.5,.4,3,.4,'#e84a5f');
  for(let i=0;i<16;i++){const x=-260+i*35+((i*37)%13),z=262+((i*53)%40);pine(b,x,z,40+((i*29)%26))}
  for(const s of[-1,1])for(let i=0;i<4;i++)pine(b,s*(262+((i*41)%30)),120+i*38,38+((i*17)%22));
  SH.bank=b.done();
  /* lit glass and the store sign: drawn unlit, so they glow */
  b=new MB();const wg='#ffd890';{const B=STOREB;glass(b,113,8,B.z0-.6,15,8,-1,'#ffe0a0');glass(b,147,8,B.z0-.6,15,8,-1,'#ffe0a0');b.box(130,B.h+5,B.z0-.2,36,5.5,.6,'#58d8b0','#9ff5e8')}
+ {const B=SHACKB,xm=(B.x0+B.x1)/2;b.box(xm,B.h+6.2,B.z0-1.6,26,4.6,.6,'#ff8a3a','#ffc080');for(let i=0;i<4;i++)b.box(xm-6+i*4,12.6-i%2*1.4,B.z1-2,2.6,.6,.3,'#ffe0a0')}
+ for(const x of[-150,-75,75,150])b.box(x,31.5,140,3.6,4,3.6,'#ffe8b0','#fff4d0');
+ for(const g of GATES){for(const zf of[-.6,1.6])for(let i=0;i<=10;i++){const x=g-GHW-1.5+i*(GHW*2+3)/10;b.box(x,20.2,RZ+zf,1,1,.4,['#ff6a6a','#ffd94d','#7de3ff','#58d078'][i%4])}
+  for(const zf of[-.05,1.05])b.box(g,25.6,RZ+zf,GHW*1.4,3.4,.3,'#a8c8ff','#e0ecff')}
  SH.glow=b.done();
  /* the crib from outside: logs, a roof with snow on it, a chimney, a porch, lit windows */
  {const B=CRIBB;b=new MB();room(b,B,1,wood,wood2);logs(b,B,'#5a3c2c');roof(b,B,'#4a3440');b.box(-158,B.h+6,178,6,22,6,'#6a5a5a','#8a7a7a');b.box(-158,B.h+17.4,178,7,1.2,7,'#e8f0fb');
@@ -144,8 +157,10 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
   SH.boards=wall(0,7.5,'#e4e8f4','#ffffff');SH.kick=wall(0,1.4,'#f0c020','#ffd94d');SH.back=wall(0,7.5,'#7a6a5a','#9a8a78',1);
   b=new MB();const ro=(v,near)=>near?[v[0],7.6,v[1]+2.6]:[v[0]*1.035,7.6,v[1]*1.035];for(const[p,q]of segs){const nr=Math.abs(p[1]-RZ)<.01&&Math.abs(q[1]-RZ)<.01;b.quad([p[0],7.6,p[1]],[q[0],7.6,q[1]],ro(q,nr),ro(p,nr),'#ffffff')}SH.rail=b.done();
   /* the gates themselves, swung open onto the bank */
-  b=new MB();for(const g of GATES){const hx=g+GHW;b.box(hx,3.75,RZ+GHW,1,7.5,GHW*2,'#e4e8f4','#ffffff');b.box(hx-.6,.7,RZ+GHW,.2,1.4,GHW*2,'#f0c020');b.box(hx,3.6,RZ+GHW*2-1.5,1.2,1.2,1.2,'#8890a0');
-   for(const x of[g-GHW,g+GHW])b.box(x,4,RZ+.5,1.6,8,1.6,'#c8d0e0')}SH.gates=b.done()}
+  b=new MB();for(const g of GATES){for(const sd of[-1,1]){const hx=g+sd*GHW,dl=GHW*.8;b.box(hx,3.75,RZ+dl/2,1,7.5,dl,'#e4e8f4','#ffffff');b.box(hx-sd*.6,.7,RZ+dl/2,.2,1.4,dl,'#f0c020');b.box(hx,3.6,RZ+dl-1.5,1.2,1.2,1.2,'#8890a0')}
+   for(const x of[g-GHW,g+GHW])b.box(x,4,RZ+.5,1.6,8,1.6,'#c8d0e0');
+   /* the arch over it: two posts, a beam, bulbs and a board */
+   for(const x of[g-GHW-1.5,g+GHW+1.5]){b.box(x,11,RZ+.5,1.8,22,1.8,'#3a3c4c','#5a5c6e');b.box(x,22.4,RZ+.5,2.4,.8,2.4,'#e8f0fb')}b.box(g,21.4,RZ+.5,GHW*2+5,1.4,1.4,'#3a3c4c','#5a5c6e');b.box(g,25.6,RZ+.5,GHW*1.4+1.2,4.4,.8,'#2a2440')}SH.gates=b.done()}
  /* the pup */
  b=new MB();b.box(0,4,0,4.2,3.6,8,'#d88a3a','#f0a050');b.box(0,3,.2,3.4,1.8,7,'#f4ece0');b.box(0,7,4.6,4.4,4,4.4,'#d88a3a','#f0a050');b.box(0,5.6,6.9,2.6,2,1.6,'#f4ece0');b.box(0,6.2,7.8,1,.8,.4,'#1c1a24');
  for(const s of[-1,1]){b.xf(s*1.4,9.6,4,0,0,s*-.25).cyl(0,0,0,.9,0,2.2,4,'#d88a3a').rst();b.box(s*1.1,7.6,6.75,.7,.7,.3,'#1c1a24')}SH.pup=b.done();
@@ -155,8 +170,8 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  const o=SHOREOB;o.length=0;const C=CRIBB,w=1.2;
  o.push([C.x0-w,C.z0-w,C.d0,C.z0+w],[C.d1,C.z0-w,C.x1+w,C.z0+w],[C.x0-w,C.z1-w,C.x1+w,C.z1+w],[C.x0-w,C.z0-w,C.x0+w,C.z1+w],[C.x1-w,C.z0-w,C.x1+w,C.z1+w]);
  o.push([STOREB.x0,STOREB.z0,STOREB.x1,STOREB.z1],[194,128,216,172],[-17,183,17,189],[-105,94,-67,105],[67,94,105,105],[-162.5,174,-153.5,182],[-104,176,-94,200],[-166.5,209.5,-153.5,218.5]);
- for(const g of GATES)o.push([g+GHW-.6,RZ,g+GHW+.6,RZ+GHW*2]);
- o.push([-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
+ for(const g of GATES)for(const sd of[-1,1])o.push([g+sd*GHW-.6,RZ,g+sd*GHW+.6,RZ+GHW*.8]);o.push([SHACKB.x0-1,SHACKB.z0-.5,SHACKB.x1+1,SHACKB.z1+1],[SHACKB.x1+2.4,SHACKB.z0+.4,SHACKB.x1+7.6,SHACKB.z0+5.6],[SHACKB.x0-7.5,SHACKB.z0-.5,SHACKB.x0-2.5,SHACKB.z0+4.5]);
+ o.push([-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-150,140,2],[150,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
 /* the things you bought that stand on the floor are in the way too */
 function cribObs(){const o=[];if(cribHas('cr_couch'))o.push([-144,200,-116,209.5],[-139,215,-121,221]);if(cribHas('cr_tape'))o.push([-115,210,-101,218]);if(cribHas('cr_sharp'))o.push([-148,212,-140,218]);
  if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return o}
@@ -175,14 +190,21 @@ function pushOut(p,r,ob){let n=null;for(const q of ob){if(q.length===3){const dx
 /* the hub's walls: the boards everywhere but the gates, then the bank */
 function hubClamp(p){const pk=GM.puck;
  if(!p.land){const g=gateAt(p.x);
+  gateFunnel(p,-1);
   if(g!==null&&p.z>RZ-14&&Math.abs(p.x-g)<GHW-2){if(p.z>RZ-6)p.x=clamp(p.x,g-GHW+4,g+GHW-4);
    if(p.z>RZ+2){p.land=1;if(pk.own===p){pk.own=null;pk.vx=p.vx*.2;pk.vz=-20;pk.z=RZ-8}sfx2('stop')}return null}
   return rinkClamp(p,5)}
+ gateFunnel(p,1);
  {const g=gateAt(p.x);if(g!==null&&Math.abs(p.x-g)<GHW-2&&p.z<RZ+10){if(p.z<RZ-2)p.land=0;if(p.z<RZ+6)p.x=clamp(p.x,g-GHW+4,g+GHW-4);return null}}
  let n=null;if(p.z<RZ+6){p.z=RZ+6;n=[0,1]}if(p.z>LANDZ){p.z=LANDZ;n=[0,-1]}if(Math.abs(p.x)>LANDX){p.x=sgn(p.x)*LANDX;n=[-sgn(p.x),0]}
  if(n){const d=p.vx*n[0]+p.vz*n[1];if(d<0){p.vx-=d*n[0];p.vz-=d*n[1]}}
  return pushOut(p,4,SHOREOB.concat(cribObs()))||n}
 
+/* heading for a gate and a little off line: the boards steer you into it instead of stopping you dead.
+   side -1 = on the ice going out (+z), 1 = on the bank coming back (-z) */
+function gateFunnel(p,side){const d=side<0?RZ-p.z:p.z-RZ;if(d>34||d<-2)return;const vz=side<0?p.vz:-p.vz,want=side<0?(p.in&&p.in.mz||0):-(p.in&&p.in.mz||0);if(vz<6&&want<.35)return;
+ const g=GATES.reduce((a,c)=>Math.abs(c-p.x)<Math.abs(a-p.x)?c:a),off=p.x-g;if(Math.abs(off)>GHW+16||Math.abs(off)<GHW-6)return;
+ const k=Math.min(1,(1-Math.max(0,d)/34)*5*(1/60));p.x-=(Math.abs(off)-(GHW-6))*sgn(off)*k*2}
 /* ---------------- people on the bank ---------------- */
 const BANK=[
  {id:'edric',x:130,z:167,yaw:3.1416,st:'stand',say:'I OPENED EARLY. YOU CAN TELL BECAUSE I AM HERE.'},
@@ -191,6 +213,7 @@ const BANK=[
  {id:'ruby',x:-35,z:206,yaw:-2.2,st:'build',say:'HIS NAME IS ALSO RUBY.'},
  {id:'desmond',x:-94,z:RZ+13,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
  {id:'nexx',x:78,z:RZ+13,yaw:3.1416,st:'film',say:'STAY THERE. NO, THERE. OK, NOW DO SOMETHING.'},
+ {id:'gasguy',x:55,z:203,yaw:3.1416,st:'stand',say:'AIR IS FREE. THE COCOA IS NOT.'},
  {id:'trish',x:0,z:146,yaw:1.5708,st:'shovel',walk:1,say:'UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF.'}];
 function bankPos(B){if(typeof SBF!=='undefined'&&SBF.on&&SBF.B===B){const y=GM&&GM.P[0];return{x:SBF.pos[0],z:SBF.pos[1],yaw:y?Math.atan2(y.x-SBF.pos[0],y.z-SBF.pos[1]):B.yaw,spd:0}}if(!B.walk)return B;const t=time*.09,x=Math.sin(t)*140,vx=Math.cos(t);return{x,z:146,yaw:vx>0?1.5708:-1.5708,spd:Math.abs(vx)*12}}
 function bankNear(y){let best=null,bd=17;for(const B of BANK){if(!CHX[B.id])continue;const q=bankPos(B),d=hyp(q.x-y.x,q.z-y.z);if(d<bd){bd=d;best=B}}return best}
@@ -202,14 +225,26 @@ const BANKSPOT=[
  {id:'closet',n:'THE CLOSET',x:-151,z:205,c:'#f078a8',r:11,say:'GLOVES, GUARDS, SCARVES. YOUR NUMBER.',crib:1},
  {id:'couch',n:'THE COUCH',x:-130,z:195,c:'#58a8f8',r:10,say:'THE HIGHLIGHTS ARE ON. THEY ARE ALWAYS ON.',crib:1,need:'cr_couch'},
  {id:'fish',n:'ICE FISHING',x:-212,z:203,c:'#7de3ff',r:11,say:'A HOLE, A LINE, A BUCKET. MOSTLY PATIENCE.'},
+ {id:'shack',n:'THE SHACK',host:'gasguy',x:55,z:186,c:'#ff8a3a',r:14},
  {id:'mirror',n:'MY CRIB',x:-130,z:178,c:'#ffd94d',r:9,say:'HOME. WHAT YOU HAVE, AND WHAT IT DOES.',crib:1}];
 function spotNear(y){let best=null,bd=1e9;for(const s of BANKSPOT){if(s.need&&!cribHas(s.need))continue;const d=hyp(y.x-s.x,y.z-s.z);if(d<s.r&&d<bd){bd=d;best=s}}return best}
 function spotSay(s){if(s.say)return s.say;const c=CHX[s.host];return c?c.n+': '+HOSTSAY[s.host]:''}
-Object.assign(HOSTSAY,{edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
+Object.assign(HOSTSAY,{gasguy:'CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD.',edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
 
 /* ---------------- the menus ---------------- */
 function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
- if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu()}
+ if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu()}
+/* Gas Guy's shack: one thing in your pocket for the next game. Eat it at the puck drop */
+const SNACK=[{id:'sn0',n:'HOT COCOA',d:'+6 PASSING next game. Warm hands, soft passes.',cost:30,k:'pas',v:6},
+ {id:'sn1',n:'HAND WARMERS',d:'+6 HANDS next game. Two in each glove.',cost:45,k:'hnd',v:6},
+ {id:'sn2',n:'THE BIG PRETZEL',d:'+6 SHOT next game. The size of your head. Salt optional.',cost:45,k:'sht',v:6},
+ {id:'sn3',n:'GAS GUY CHILI',d:'+6 CHECKING next game. Do not ask what is in it.',cost:55,k:'chk',v:6}];
+function pocketSnack(){return S.pocket&&SNACK.find(x=>x.id===S.pocket)||null}
+function shackMenu(){openMenu({title:'THE SHACK',sub:()=>{const q=pocketSnack();return'GAS GUY · '+S.hc+' HC'+(q?' · IN YOUR POCKET: '+q.n:'')},rows:()=>SNACK.map(it=>{const q=pocketSnack(),has=q&&q.id===it.id;
+  return{t:it.n,r:has?'IN YOUR POCKET':it.cost+' HC',rc:has?'#8d84a8':'#58d078',dis:has||S.hc<it.cost,why:has?'ONE AT A TIME':'NOT ENOUGH HC',d:it.d+(q&&!has?' Swaps out the '+q.n+'.':''),
+   on:()=>{S.hc-=it.cost;S.pocket=it.id;sfx('buy');save();refreshMe();toast(it.n+' · IN YOUR POCKET','#ff8a3a')}}})})}
+/* straight to a spot on the bank, from the hub menu */
+function goSpot(id){const s=BANKSPOT.find(q=>q.id===id),y=GM&&GM.P[0];if(!s||!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=s.x;y.z=s.z-(s.r-4);y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;GM.cam.yaw=0;SHORE.inCrib=false}
 function storeMenu(){shoreSave();const rk=()=>rankOf(S.rep),pr=it=>price(it);
  openMenu({title:'CORNER STORE',sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric').concat([{sep:1,t:'FOR THE CRIB'}]);
   for(const it of CRIB){const own=cribHas(it.id),lock=(it.rank||0)>rk();R.push({t:it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d,

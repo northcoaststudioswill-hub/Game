@@ -113,6 +113,8 @@ your shoulder, and you walk. Footprints stay in the snow.
 | The path | TRISH, with a shovel | "UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF." |
 | The boardside bench | DESMOND, lacing up | "QUICK QUESTION. WHICH ONE IS THE LEFT SKATE." |
 | The boardside bench | NEXX, filming | "STAY THERE. NO, THERE. OK, NOW DO SOMETHING." |
+| THE SHACK (v0.35) | GAS GUY, behind the counter | "AIR IS FREE. THE COCOA IS NOT." / "CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD." One snack in your pocket for the next game |
+| The gates (v0.35) | Two wide gates under lit arches | TO THE BANK from the ice, TO THE ICE from the bank |
 
 **Hank's stories (one a day):**
 - "BEFORE THE POND WAS THE POND, IT WAS A PUDDLE WITH AMBITION."
@@ -129,6 +131,10 @@ your shoulder, and you walk. Footprints stay in the snow.
 tape bench (300, +2 hands), the kettle (350, a quarter of a SUPER to start), the flag (400, +10% HC), skate
 sharpener (450, +2 speed), couch and the tube (500), weight bench (600, +2 checking, mostly a coat rack), record
 player (650, +10% Respect), neon sign (800), a pup (1000; a little Shiba).
+
+**The Shack (from Gas Guy, v0.35), one in your pocket, eaten at the next puck drop:** HOT COCOA 30 HC (*+6 passing.
+Warm hands, soft passes.*), HAND WARMERS 45 (*+6 hands. Two in each glove.*), THE BIG PRETZEL 45 (*+6 shot. The size of
+your head. Salt optional.*), GAS GUY CHILI 55 (*+6 checking. Do not ask what is in it.*).
 
 **The closet:**
 - Gloves: your colour, black, red, royal, gold.

@@ -131,7 +131,7 @@ function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let
  netHub(dt)}
 function openStation(id){if(BANKSPOT.some(s=>s.id===id)){openSpot(id);return}sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu()}
-function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
+function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
 function hubRefl(){const y=GM.P[0];SKALE=SKS;for(const s of STN){const hc=CHX[s.host];drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1},{noshadow:1})}
  if(!y.land)drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),em:y.em},{noshadow:1});SKALE=1}
 function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCrib;drawRink({plain:false,refl:hubRefl,cuts:1,gates:1,inCrib:inC});if(FOOTS)decalDraw(FOOTS,false);if(!y.land)iceFx(y,1);drawShorePeople(inC);drawBank(inC);SKALE=SKS;
@@ -154,7 +154,7 @@ function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,
  bar(37,29,93,3,nx?(S.rep-RANKS[rk][1])/(nx[1]-RANKS[rk][1]):1,'#7de3ff')}
 function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}const yy0=GM.P[0];drawBankHud(yy0);if(!SHORE.inCrib)for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
  for(const s of BANKSPOT){if(s.id==='fish'&&FSH.on||!!s.crib!==SHORE.inCrib||s.need&&!cribHas(s.need)||s.id==='mirror'&&s!==HUBN)continue;tag(s.n,s.x,s.crib?18:25,s.z+(s.crib?4:0),s===HUBN?'#ffffff':s.c,s===HUBN?2:1)}
- if(!SHORE.inCrib){tag((S.name||myCh().n)+'\'S CRIB',-130,45,168,'#ffd94d',1);if(!yy0.land)for(const g of GATES)tag('GATE',g,12,RZ,'#a8c8ff',1)}if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
+ if(!SHORE.inCrib){tag((S.name||myCh().n)+'\'S CRIB',-130,45,168,'#ffd94d',1);for(const g of GATES)tag(yy0.land?'TO THE ICE':'TO THE BANK',g,27,RZ,'#a8c8ff',1)}if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
  for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
  if(!MENUS.length){if(!IN.touch&&!document.body.classList.contains('touch')){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu)}
   if(HUBN&&!FSH.on){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(spotSay(HUBN),x+8,yy+24,1,w-16,'#a8a0c0');
@@ -173,13 +173,13 @@ const BETS=[0,50,100,250,500];
 function pool(side,not){return ROSTER().filter(c=>c.side===side&&!not.includes(c.id)&&c.id!=='thorn'&&c.id!=='merv')}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function tAttr(c,add){const a=chAttr(c);for(const k of ATTR)a[k]=clamp(Math.round(a[k]+add),30,99);return a}
-function mySpec(o){const me=myCh(),a=myAttr();let juice=0;if(o&&o.boost>=0){const b=BOOSTS[o.boost];if(b.k==='juice')juice=b.v;else a[b.k]=clamp(a[b.k]+b.v,30,99)}if(cribHas('cr_kettle'))juice=Math.max(juice,25);
+function mySpec(o){const me=myCh(),a=myAttr();let juice=0;if(o&&o.boost>=0){const b=BOOSTS[o.boost];if(b.k==='juice')juice=b.v;else a[b.k]=clamp(a[b.k]+b.v,30,99)}if(cribHas('cr_kettle'))juice=Math.max(juice,25);{const q=o&&o.mode!=='fs'&&o.mode!=='hub'&&pocketSnack();if(q)a[q.k]=clamp(a[q.k]+q.v,30,99)}
  return{ch:me,attr:a,human:'local',stick:S.stick,celly:Math.max(0,CELLYS.findIndex(c=>c.id===S.celly)),name:S.name||me.n,juice}}
 const aiStick=c=>STICKS[1+hashS(c.id)%5].id;
 const goalieFor=(side,not)=>side==='PL'?(not.includes('thorn')?'elder':'thorn'):(not.includes('merv')?'pappy':'merv');
 function startGame(o){const md=MODES[o.mode],T=TIERS[o.tier||0],me=myCh(),os=S.side==='PL'?'MB':'PL',DF=DIFFS[o.diff===undefined?1:o.diff];
  const cost=(o.bet||0)+(o.boost>=0?BOOSTS[o.boost].cost:0);S.hc-=cost;
- const A=[mySpec(o)],B=[];let gl=[null,null];
+ const A=[mySpec(o)],B=[];{const q=o.mode!=='fs'&&o.mode!=='hub'&&pocketSnack();if(q){S.pocket=null;save();toast(q.n+' · DOWN THE HATCH','#ff8a3a')}}let gl=[null,null];
  if(o.mode==='dr'){const D=drillOf(o.drill);if(D.merv){const f=CHX[me.id==='merv'?'thorn':'merv'];A.push({ch:f,attr:tAttr(f,T.ovr),stick:aiStick(f)})}if(D.mate){const f=CHX[me.id==='june'?'erin':'june'];A.push({ch:f,attr:tAttr(f,8),stick:aiStick(f)})}if(D.foes){const P=shuffle(pool(os,[]));for(let i=0;i<D.foes;i++){const c=P.pop();B.push({ch:c,attr:tAttr(c,T.ovr),stick:aiStick(c),celly:0})}}gl=[null,D.goalie?goalieFor(os,[]):null]}
  else if(o.mode==='so'||o.mode==='fs'){gl=[null,goalieFor(os,[])]}
  else{for(const id of(o.mates||[]))A.push({ch:CHX[id],attr:tAttr(CHX[id],T.ovr*.5+hmLv(id)*2),stick:aiStick(CHX[id])});

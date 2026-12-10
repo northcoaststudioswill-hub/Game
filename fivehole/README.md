@@ -10,6 +10,33 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.35.0 — wide gates, the Shack, a brighter bank
+
+You asked for bigger exits off the ice and a better hub. This round:
+
+**The gates are twice as wide.** 30 across instead of 16, moved out a little (x = ±38). Each gate is two half-doors
+swung open onto the bank now, and once you're in the gate you have room either side.
+- **They steer you in.** Skating at the boards near a gate, or walking back at them from the bank, nudges you into the
+  gate instead of stopping you dead on the boards. On the rig, skating straight at the boards from up to 30 off the
+  gate's centre still took you through.
+- **Arches over both gates**: two posts, a beam with coloured bulbs, and a lit board. The label reads TO THE BANK from
+  the ice and TO THE ICE from the bank (it used to only say GATE, and only on the ice).
+- Wider mats from each gate up to the path.
+
+**THE SHACK**, between the bench and the store, run by GAS GUY (*"AIR IS FREE. THE COCOA IS NOT."*). One snack in your
+pocket for the next game, eaten at the puck drop:
+- HOT COCOA 30 HC: +6 passing. HAND WARMERS 45: +6 hands. THE BIG PRETZEL 45: +6 shot. GAS GUY CHILI 55: +6 checking.
+- One at a time; buying another swaps it. Free skate and the hub don't eat it. It stacks with a last-call boost.
+
+**A brighter bank:** four lamp posts along the path now, with lit heads. Bulbs on the gate arches.
+
+**Quicker to get around:** MENU in the hub has ON THE BANK: the corner store, the bench, the Shack, the fishing hole.
+Pick one and you're standing at it.
+
+Checked on the rig (`tools/probes/hub1.js`): out through a gate from four different lines, back in from the bank off
+line, the menu jump, buying a snack, and the snack's +6 showing up in the next game and then gone. Pictures of the arch
+and the Shack at player height. Not yet tried on a real phone or pad.
+
 ## v0.34.0 — skating with weight: switch skating, pivots, stops, toe drags and bracing
 
 You asked for more of NHL 14's feel: dekes and toe drags, the LT skating, the ice physics, turns, stops, starts,
