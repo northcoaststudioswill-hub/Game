@@ -1068,7 +1068,7 @@ addEventListener('blur', () => { if (state === 'play' && !paused && !curScreen()
 
 /* ---------- run ---------- */
 function newRun() {
-  run = { room: 0, kills: 0, embers: 0, rules: save.rules.slice() };
+  run = { room: 0, kills: 0, embers: 0, rules: save.rules.slice(), xp0: save.xp || 0, far0: save.furthest || 0 };
   pl = { r: .34, maxhp: 100 + save.hpLv * 15, hp: 0, dmg: 12 * (1 + save.dmgLv * .12), spd: 4.3, face: Math.PI * 1.25,
     dashCh: 2, dashMax: 2, dashCd: 0, dashCdMax: .6 * (1 - .06 * (save.dashLv || 0)), inv: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, swing: 0, buf: 0,
     flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, nch: null, nchSrc: null, obCd: 0, nextCrit: 0, critNow: false, move: 'slash', lyCd: 0, lyMax: 1, encore: 0, slip: 0, shade: 0, glazeT: 0, spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0,
@@ -2419,13 +2419,29 @@ function hurtPlayer(d, src = 'the Stillness', noInv) {
   if (pl.wind > 0 && pl.hp > 0 && pl.hp < pl.maxhp * .3) { pl.hp = Math.min(pl.maxhp, pl.hp + pl.wind); texts.push({ x: pa.x, y: 2.5, z: pa.z, t: 1.2, s: 'Second wind +' + pl.wind, c: '#c9a8ff', big: true }); pl.wind = 0; S.reward('mend'); }
   if (pl.hp > 0 && pl.hp < pl.maxhp * .35) hint('lowhp');
   if (pl.hp <= 0 && pl.relic && pl.relic.button === 1) { pl.relic.button = 2; pl.hp = Math.round(pl.maxhp * .3); pl.inv = 1.6; echoTakes(); return; }
-  if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); die(); }
+  if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); hitstop = .16; obSlow = Math.max(obSlow, 1.4); addShake(.3); burst(pa.x, 1, pa.z, 30, C_TEAL, 2.2, 1.6, 1); die(); } // the world slows as the lamp goes down
 }
 function rankLine() { const r = rank(), nx = RANK_XP[r], R = RANKS[r]; return `<p style="grid-column:1/-1;margin:8px 0 0;font:12px/1.4 var(--mono,monospace);letter-spacing:.08em;opacity:.75;text-align:center">RANK ${r}${nx != null ? ` · ${nx - (save.xp || 0)} to rank ${r + 1}: ${R.n}` : ' · the last rank'}</p>`; }
+// what the run was for: the rank bar filling with what this run earned, a record if there was one, and the next thing
+// at camp the glints will buy. Every run, even a short one, sends Ode home with something
+function homeLine(won) {
+  const xp = save.xp || 0, r = rank(), lo = RANK_XP[r - 1] || 0, hi = RANK_XP[r], got = Math.max(0, xp - (run.xp0 ?? xp));
+  const u1 = hi != null ? (xp - lo) / (hi - lo) : 1, u0 = hi != null ? Math.max(0, Math.min(u1, (xp - got - lo) / (hi - lo))) : 1;
+  const notes = [];
+  if (!won && run.room > (run.far0 ?? 99) && run.far0 > 0) notes.push(`<strong style="color:#3fd6c8">Further than ever</strong> · room ${run.room}`);
+  const bench = UPG.filter(u => (save[u.k] || 0) < u.max && (u.who !== 'sable' || sable)).map(u => [u, cost(save[u.k] || 0)]).sort((a, b) => a[1] - b[1]);
+  if (bench.length) { const ok = bench.filter(([, c]) => c <= save.embers), [u, c] = ok.length ? ok[ok.length - 1] : bench[0];
+    notes.push(ok.length ? `At camp you can make <strong>${u.n}</strong> (${c} ✦) · ${u.d.toLowerCase()}` : `<strong>${c - save.embers} ✦</strong> more for <strong>${u.n}</strong> · ${u.d.toLowerCase()}`); }
+  const bar = `<p class="home" style="grid-column:1/-1;margin:0;background:#0c0e0c;padding:12px 16px 14px;text-align:left"><span style="display:flex;justify-content:space-between;font:11px/1 var(--mono,monospace);letter-spacing:.16em;opacity:.8;text-transform:uppercase"><span>Rank ${r}${got ? ` · +${got} this run` : ''}</span><span>${hi != null ? `${hi - xp} to ${RANKS[r].n}` : 'the last rank'}</span></span>`
+    + `<span style="display:block;position:relative;height:6px;margin-top:9px;background:rgba(230,224,200,.12)"><span style="position:absolute;left:0;top:0;bottom:0;width:${u0 * 100}%;background:rgba(63,214,200,.45)"></span><span class="rkFill" data-w="${u1 * 100}" style="position:absolute;left:${u0 * 100}%;top:0;bottom:0;width:0;background:#3fd6c8;box-shadow:0 0 10px #3fd6c8;transition:width 1.1s cubic-bezier(.2,.8,.2,1) .9s"></span></span>`
+    + notes.map(n => `<span style="display:block;margin:9px 0 0;font:12px/1.45 var(--mono,monospace);opacity:.85">${n}</span>`).join('') + '</p>';
+  return bar;
+}
 function endStats(el, won) {
   const where = won ? 'The Spire' : dname().replace('THE ', '').toLowerCase();
   const items = [[where, 'reached', 0], [run.kills, 'stilled woken', 1], [run.best, 'best chain', 1], [run.embers, 'glints carried', 1]];
-  $(el).innerHTML = items.map(([v, l, n], i) => `<div><b data-v="${n ? v : ''}" style="${n ? '' : 'font-size:22px;line-height:34px;text-transform:uppercase'}">${n ? 0 : v}</b><span>${l}</span></div>`).join('') + rankLine();
+  $(el).innerHTML = items.map(([v, l, n], i) => `<div><b data-v="${n ? v : ''}" style="${n ? '' : 'font-size:22px;line-height:34px;text-transform:uppercase'}">${n ? 0 : v}</b><span>${l}</span></div>`).join('') + homeLine(won);
+  requestAnimationFrame(() => requestAnimationFrame(() => $(el).querySelectorAll('.rkFill').forEach(f => { const u0 = parseFloat(f.style.left); f.style.width = Math.max(0, +f.dataset.w - u0) + '%'; })));
   $(el).querySelectorAll('b[data-v]').forEach((b, i) => { if (b.dataset.v === '') return; const to = +b.dataset.v, t0 = performance.now() + 300 + i * 180;
     const step = now => { const u = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(step); else if (to) S.blip(1 + i * .2); }; requestAnimationFrame(step); });
 }
@@ -2435,7 +2451,7 @@ function die(quit) {
   endTalkNow(); logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
   save.last = { cause: quit ? '' : run.cause, room: run.room, ch: run.ch, where: dname(), won: false, quit: !!quit }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.lastRelics = run.relics || []; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
   { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>${P.from} · ${P.n}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
-  endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced by ${run.cause} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
+  endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced${run.cause ? ' by ' + run.cause : ''} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
   playtestBlock('dead'); setTimeout(() => { if (state === 'dead') show('dead'); }, quit ? 0 : 1900);
 }
 function win() {
@@ -2482,12 +2498,13 @@ function offerBoons(who) {
   const pool = BOONS.filter(b => !who || b.g === who), pick = [];
   if (pl.hp > pl.maxhp * .7) { const k = pool.findIndex(b => b.n === 'Calder\'s Fire'); if (k >= 0) pool.splice(k, 1); }
   if (pl.skin) { const k = pool.findIndex(b => b.n === 'Salt Skin'); if (k >= 0) pool.splice(k, 1); }
+  if (pl.chill) { const k = pool.findIndex(b => b.n === 'Frost Antler'); if (k >= 0) pool.splice(k, 1); } // a second one would do nothing
   while (pick.length < 3 && pool.length) pick.push(pool.splice(ri(pool.length), 1)[0]);
   const c = $('cards'); c.innerHTML = ''; $('boonKick').textContent = who ? `${GIVERS[who][0]} offers` : 'a gift from the Static';
   for (const b of pick) {
     const bright = Math.random() < (who ? .35 : .2) && b.n !== 'Calder\'s Fire' && b.n !== 'Static Step' && b.n !== 'Salt Skin' && b.n !== 'Frost Antler', G = GIVERS[b.g];
     const el = document.createElement('button'); el.className = 'card' + (bright ? ' bright' : ''); el.style.setProperty('--gc', G[1]); const i = c.children.length + 1;
-    el.innerHTML = `<span class="key">[${i}]</span><div class="ico"><svg viewBox="0 0 24 24">${icon(b.n)}</svg></div><h3>${b.n}</h3><div class="kind">${bright ? 'bright · ' : ''}${KIND[b.n] || 'gift'} · from ${G[0]}</div><p>${b.d}${bright ? ' <b>Half again as strong.</b>' : ''}</p>`;
+    el.innerHTML = `<span class="key">[${i}]</span><div class="ico"><svg viewBox="0 0 24 24">${icon(b.n)}</svg></div><h3>${b.n}</h3><div class="kind">${bright ? 'bright · ' : ''}${KIND[b.n] || 'gift'} · from ${G[0]}${(() => { const k = run.boons.filter(x => x === b.n).length; return k && b.n !== 'Calder\'s Fire' ? ` · <b style="color:var(--gc)">held ×${k}, stacks</b>` : ''; })()}</div><p>${b.d}${bright ? ' <b>Half again as strong.</b>' : ''}</p>`;
     el.onclick = () => { if (state !== 'boon') return; b.f(bright ? 1.5 : 1); S.reward('gift'); A.music.stinger(1); rum(120, .2, .5); show(null); if (touch) $('tb').classList.remove('hidden'); $('hud').classList.remove('hidden'); state = 'play'; run.boons.push(b.n); openDoors(); };
     c.appendChild(el);
   }
@@ -2672,10 +2689,10 @@ function glazerAI(e, dt, d, ax, az) {
   if (e.st === 'chase') {
     if (d < 3.6) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .5; vz = ax * e.strafe * e.spd * .5; }
     if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
-    if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = .75; a.play('lob', { speed: 1.07 }); S.windup('v', .7); }
+    if (e.cd <= 0 && d < 10 && canAtk(e)) { e.st = 'wind'; e.stT = .75; a.play('lob', { speed: 1.07 }); S.windup('v', .7); }
   } else if (e.st === 'wind') {
-    faceTo(a, pa.x, pa.z, dt, 8); a.seize = Math.min(.5, a.seize + dt * 2);
-    if (e.stT <= 0) { const an = Math.atan2(pa.x - a.x, pa.z - a.z); for (const o of [0, -.18, .18]) { fireShot(a.x, a.z, an + o, 4.2, e.dmg, 'a Glazer'); shots[shots.length - 1].glaze = 1; } e.st = 'chase'; e.cd = 2.8 + Math.random(); S.shot(); e.hopT = .3; e.hx = -az * e.strafe * .85 - ax * .5; e.hz = ax * e.strafe * .85 - az * .5; a.play('hop', { snap: true }); burst(a.x, .05, a.z, 6, C_DUST, 2, .6, .4); }
+    faceTo(a, pa.x, pa.z, dt, 8); a.seize = Math.min(.5, a.seize + dt * 2); if (!e.tm) e.tm = lungeMark(scene, 5, .9); lungeMarkSet(e.tm, a.x, a.z, ax, az, 1 - Math.max(0, e.stT) / .75); // the spread of the throw, drawn wide
+    if (e.stT <= 0) { dropTm(e); const an = Math.atan2(pa.x - a.x, pa.z - a.z); for (const o of [0, -.18, .18]) { fireShot(a.x, a.z, an + o, 4.2, e.dmg, 'a Glazer'); shots[shots.length - 1].glaze = 1; } e.st = 'chase'; e.cd = 2.8 + Math.random(); S.shot(); e.hopT = .3; e.hx = -az * e.strafe * .85 - ax * .5; e.hz = ax * e.strafe * .85 - az * .5; a.play('hop', { snap: true }); burst(a.x, .05, a.z, 6, C_DUST, 2, .6, .4); }
   }
   if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
   return [vx, vz];
@@ -2693,7 +2710,7 @@ function snufferAI(e, dt, d, ax, az) {
   if (e.st === 'chase') {
     if (d < 4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7.5) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .45; vz = ax * e.strafe * e.spd * .45; }
     if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
-    if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = 1; e.sx = pa.x + pa.vx * .5; e.sz = pa.z + pa.vz * .5; a.play('lob', { speed: .8 }); S.windup('v', 1); e.tm = snuffMark(scene, e.sx, e.sz, 1.7); }
+    if (e.cd <= 0 && d < 10 && canAtk(e)) { e.st = 'wind'; e.stT = 1; e.sx = pa.x + pa.vx * .5; e.sz = pa.z + pa.vz * .5; a.play('lob', { speed: .8 }); S.windup('v', 1); e.tm = snuffMark(scene, e.sx, e.sz, 1.7); }
   } else if (e.st === 'wind') {
     faceTo(a, e.sx, e.sz, dt, 8); a.seize = Math.min(.4, a.seize + dt * 1.5); if (e.tm) e.tm.material.opacity = .12 + (1 - e.stT) * .3;
     if (e.stT <= 0) { dropTm(e); addSmoke(e.sx, e.sz, e.dmg); e.st = 'chase'; e.cd = 4.2 + Math.random() * 1.5; }
@@ -2721,7 +2738,7 @@ function clearSmoke() { smokes.forEach(s => scene.remove(s.g)); smokes = []; if 
 function penitentAI(e, dt, d, ax, az) {
   const a = e.a; let vx = 0, vz = 0;
   if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d > 2.4) { const w = Math.sin(time * 7 + (e.kph ?? (e.kph = rnd(0, 6)))) * .75; vx += -az * w * e.spd; vz += ax * w * e.spd; } // it comes on its knees, side to side, never straight
-    if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); e.tm = lungeMark(scene); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
+    if (d < 4.8 && d > 1.4 && e.cd <= 0 && canAtk(e)) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); e.tm = lungeMark(scene); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } else if (d <= 1.4 && e.cd <= 0 && canAtk(e)) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
   else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 12); e.ldx = ax; e.ldz = az; a.seize = Math.min(.7, a.seize + dt * 3); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, ax, az, 1 - Math.max(0, e.stT) / .42); if (e.stT <= 0) { e.st = 'lunge'; e.stT = .36; e.hitP = 0; a.play('chop', { speed: 1.5 }); } }
   else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; if (!pl.cling && pl.inv <= 0 && pa.dashT <= 0 && Math.random() < .5) startCling(e); else hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); if (!e.hitP) { a.slots = []; a.play('stagger', { snap: true, speed: 1.15 }); burst(a.x, .05, a.z, 8, C_DUST, 2.5, .6, .4); } } }
   else if (e.st === 'cling') { e.clT += dt; e.clAll += dt; if (e.clT > .8) { e.clT = 0; hurtPlayer(4, 'a Penitent', true); a.seize = .9; } if (e.clAll > 6) throwOff(true); return [0, 0]; }
@@ -2978,6 +2995,11 @@ function update(dt) {
     if (t.t <= 0) { scene.remove(t.m); const ne = mkEnemy(t.type, t.x, t.z); if (t.warden) makeWarden(ne, t.warden); if (t.stone || t.honoured) { ne.stone = t.stone; ne.honoured = 1; if (ne.a.fm) ne.a.fm.forEach(f => { f.base.multiply(new THREE.Color(.86, .8, 1.12)); f.m.uniforms.uTint.value.copy(f.base); }); } if (ne.a.play) { ne.a.play('rise', { snap: true }); ne.cd += .8; } ents.push(ne); burst(t.x, .5, t.z, 16, C_INK, 2, 3, .6); }
   }
   tele = tele.filter(t => t.t > 0);
+  // the last of them going down: the world holds its breath for a moment, the way it should when a room is won
+  if (playing && room && !room.lastBeat && clearT === -1 && waveI >= waves.length && !tele.length && ents.length && ents.every(e => e.dying) && !ents.some(e => e.cant || e.warden)) {
+    room.lastBeat = 1; obSlow = Math.max(obSlow, .55); hitstop = Math.max(hitstop, .08); addShake(.1); rum(160, .35, .35); A.tone(660, .9, 'sine', .03, 990);
+    const e = ents[ents.length - 1]; burst(e.a.x, 1, e.a.z, 18, C_TEAL, 2.4, 2, .7); addRing(e.a.x, e.a.z, .2, 7, 2.6, 0, true);
+  }
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
     clearT = 1.4; room.calm = 1; pl.flairT = 1.8; bark('clear', .25); if (pl.relic.hand) { const h = Math.min(pl.relic.hand, pl.maxhp - pl.hp); if (h > 0) { pl.hp += h; texts.push({ x: pa.x, y: 2.8, z: pa.z, t: 1.2, s: '+' + h + ' · porcelain hand', c: '#e6e0c8', big: false }); } } gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
@@ -2986,6 +3008,7 @@ function update(dt) {
 
   /* enemies */
   for (const e of ents) updEnemy(e, dt, playing && !(pl.slip > 0) && !(pl.shade > 0));
+  if (dt > 0) spreadOut(dt);
   stringsFrame();
   for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
     const a = ents[i].a, b = ents[j].a, dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), m = ents[i].r + ents[j].r;
@@ -3101,9 +3124,11 @@ function updEnemy(e, dt, playing) {
     e.cd -= dt; e.stT -= dt;
     if (e.t === 'f') {
       if (e.st === 'march') { vx = e.mx * 1.5; vz = 0; a.seize = .25; } // in procession: eyes down, one pace, whatever is in the room
-      else if (e.st === 'chase') { if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); e.gCd = (e.gCd ?? rnd(2, 6)) - dt;
-        if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = e.wT = .5; e.atk = run.room >= 3 && Math.random() < .35 ? 'two' : 'one'; e.second = 0; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); }
-        else if (d > 1.7 && d < 3 && e.cd <= 0 && e.gCd <= 0 && run.room >= 2 && !ents.some(o => o.atk === 'grasp' && (o.st === 'wind' || o.st === 'grab'))) { // both hands, from further off: if they close on Ode, they hold on
+      else if (e.st === 'chase') { e.waitT = (e.waitT || 0) - dt;
+        if (e.waitT > 0 && d < 2.2) { const c = e.circ ?? (e.circ = Math.random() < .5 ? -1 : 1), back = d < 1.7 ? .7 : 0; vx = (-az * c - ax * back) * e.spd * .5; vz = (ax * c - az * back) * e.spd * .5; faceTo(a, pa.x, pa.z, dt, 6); } // waiting its turn: it sidles round, eyes on you
+        else if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); e.gCd = (e.gCd ?? rnd(2, 6)) - dt;
+        if (d < 1.25 && e.cd <= 0 && canAtk(e)) { e.st = 'wind'; e.stT = e.wT = .5; e.atk = run.room >= 3 && Math.random() < .35 ? 'two' : 'one'; e.second = 0; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); }
+        else if (d > 1.7 && d < 3 && e.cd <= 0 && e.gCd <= 0 && run.room >= 2 && canAtk(e) && !ents.some(o => o.atk === 'grasp' && (o.st === 'wind' || o.st === 'grab'))) { // both hands, from further off: if they close on Ode, they hold on
           e.st = 'wind'; e.stT = e.wT = .55; e.atk = 'grasp'; e.gCd = rnd(5, 8); e.ldx = ax; e.ldz = az; a.slots = []; a.play('grasp', { snap: true }); S.windup('f', .55); e.tm = lungeMark(scene, 3.2, 1.1); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } }
       else if (e.st === 'wind' && e.atk === 'grasp') { if (e.stT > .15) { e.ldx = ax; e.ldz = az; faceTo(a, pa.x, pa.z, dt, 6); } a.seize = Math.min(.4, a.seize + dt * 2); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, e.ldx, e.ldz, 1 - Math.max(0, e.stT) / e.wT);
         if (e.stT <= 0) { e.st = 'grab'; e.stT = .3; e.hitP = 0; } }
@@ -3124,10 +3149,10 @@ function updEnemy(e, dt, playing) {
       else if (e.st === 'chase') {
         if (d < 3.4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 6) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .6; vz = ax * e.strafe * e.spd * .6; }
         if (Math.abs(a.x) > HN - 1 || Math.abs(a.z) > HN - 1) e.strafe *= -1;
-        if (e.cd <= 0 && d < 9) { e.st = 'wind'; e.stT = .6; S.windup('v', .6); }
+        if (e.cd <= 0 && d < 9 && canAtk(e)) { e.st = 'wind'; e.stT = .6; S.windup('v', .6); }
       } else if (e.st === 'wind') {
-        faceTo(a, pa.x, pa.z, dt, 10);
-        if (e.stT <= 0) {
+        faceTo(a, pa.x, pa.z, dt, 10); if (!e.tm) e.tm = lungeMark(scene, 6, .42); lungeMarkSet(e.tm, a.x, a.z, ax, az, 1 - Math.max(0, e.stT) / .6); // where the flame will fly: a pale line that hardens as it comes
+        if (e.stT <= 0) { dropTm(e);
           const an = Math.atan2(pa.x - a.x, pa.z - a.z); fireShot(a.x, a.z, an, 5.2, e.dmg);
           if (run.room >= 3) { fireShot(a.x, a.z, an + .25, 5.2, e.dmg); fireShot(a.x, a.z, an - .25, 5.2, e.dmg); }
           e.st = 'chase'; e.cd = 2.3 + Math.random(); S.shot();
@@ -3166,6 +3191,31 @@ function updEnemy(e, dt, playing) {
   a.update(dt, time); flashUpd(a, dt); react(e, dt);
   collide(a, e.r, false);
   if (a.group && a.group.position) { if (e.t !== 'v' && e.t !== 'w') a.group.position.set(a.x, -(a.sink || 0), a.z); }
+}
+// Bodies don't stack: anyone on foot is eased apart from whoever they overlap, so a crowd stands as a crowd and you can count it.
+// The heavy (Cantors, Bellwardens) are not moved by the light; a body mid-lunge or mid-charge goes where it's going.
+const NOSPREAD = new Set(['lunge', 'charge', 'grab', 'cling', 'intro', 'march']);
+function spreadOut(dt) {
+  const L = []; for (const e of ents) if (!e.dying && !e.hidden && e.t !== 'v' && e.t !== 'w' && e.t !== 'x' && !NOSPREAD.has(e.st) && e.a) L.push(e);
+  const k = Math.min(1, dt * 10);
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const A = L[i], B = L[j], dx = B.a.x - A.a.x, dz = B.a.z - A.a.z, need = (A.r + B.r) * .92, d2 = dx * dx + dz * dz;
+    if (d2 >= need * need) continue;
+    const d = Math.sqrt(d2) || .01, ux = d2 ? dx / d : Math.cos(i), uz = d2 ? dz / d : Math.sin(i), push = (need - d) * k;
+    const wa = A.cant || A.t === 'b' ? 1 : 0, wb = B.cant || B.t === 'b' ? 1 : 0, sa = wa && !wb ? 0 : !wa && wb ? 1 : .5;
+    A.a.x -= ux * push * sa; A.a.z -= uz * push * sa; B.a.x += ux * push * (1 - sa); B.a.z += uz * push * (1 - sa);
+  }
+  for (const e of L) collide(e.a, e.r, false);
+}
+// Turn-taking, the way a good brawl reads: only so many of the hushed may be winding up at once. The rest hold off and
+// circle, waiting their turn. Cantors and Wardens never wait. More may swing together the deeper Ode gets.
+const BUSY = new Set(['wind', 'aim', 'grab', 'lunge', 'charge', 'cast']);
+function canAtk(e) {
+  if (e.cant || e.warden || !run) return true;
+  let n = 0; for (const o of ents) if (o !== e && !o.dying && !o.cant && BUSY.has(o.st)) n++;
+  const cap = (run.room <= 2 ? 2 : run.room <= 5 ? 3 : 4) + (trouble && trouble.k === 'drill' ? 1 : 0);
+  if (n < cap) return true;
+  e.cd = Math.max(e.cd, rnd(.3, .7)); e.waitT = .8; return false;
 }
 // How the Stilled walk. They do not queue: each holds its own angle off the straight line and comes round the side.
 // And they move on the Cantors' count: held a moment, then walked forward, so a crowd of them surges and stops together.
@@ -3245,7 +3295,7 @@ function binderAI(e, dt, d, ax, az) {
   if (e.st === 'chase') {
     if (d < 4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7.5) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .55; vz = ax * e.strafe * e.spd * .55; }
     if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
-    if (e.cd <= 0 && d < 8.5 && !pl.bound && !ents.some(o => o !== e && o.t === 'y' && (o.st === 'wind' || o.st === 'cast'))) { e.st = 'wind'; e.stT = e.wT = .85; e.ldx = ax; e.ldz = az; a.slots = []; a.play('lob', { speed: .85 }); S.windup('v', .85); e.tm = lungeMark(scene, 8.5, .45); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); }
+    if (e.cd <= 0 && d < 8.5 && !pl.bound && canAtk(e) && !ents.some(o => o !== e && o.t === 'y' && (o.st === 'wind' || o.st === 'cast'))) { e.st = 'wind'; e.stT = e.wT = .85; e.ldx = ax; e.ldz = az; a.slots = []; a.play('lob', { speed: .85 }); S.windup('v', .85); e.tm = lungeMark(scene, 8.5, .45); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); }
   } else if (e.st === 'wind') { if (e.stT > .25) { e.ldx = ax; e.ldz = az; faceTo(a, pa.x, pa.z, dt, 8); } a.seize = Math.min(.5, a.seize + dt * 2); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, e.ldx, e.ldz, 1 - Math.max(0, e.stT) / e.wT);
     if (e.stT <= 0) { e.st = 'cast'; e.wd = .3; e.stT = .6; S.shot(); A.tone(1400, .25, 'sawtooth', .015, 2400); } }
   else if (e.st === 'cast') { // the wire goes out along the line, fast, and catches whatever is in it
@@ -4411,14 +4461,17 @@ function drawOverlay() {
     og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; og.fillStyle = '#e6e0c8'; og.textAlign = 'left'; og.textBaseline = 'top'; for (const L of lines) { og.fillText(L, x0 + 16, y); y += lh; }
     og.textBaseline = 'alphabetic'; og.textAlign = 'center'; og.globalAlpha = 1;
   }
-  if (banner && !atCamp()) {
+  if (banner && !atCamp() && state !== 'boon' && state !== 'dead' && state !== 'won') {
     // district title card: a bar of static that resolves into the name. Long lines wrap; a long name shrinks to fit
-    const age = (banner.T || 2.6) - banner.t, a = Math.min(1, banner.t * 1.6, age * 5), boss = banner.a.includes('ORSOLO') || banner.a.includes('HOLLIS'), y = H * (W < H ? .32 : .24), bwMax = Math.min(W, 760), fb = Math.min(15, W / 28);
-    let fs = banner.a ? Math.min(62, W / 9) : 18; og.font = `900 ${fs}px ${FD}`; if (og.letterSpacing !== undefined) og.letterSpacing = '4px';
+    const age = (banner.T || 2.6) - banner.t, a = Math.min(1, banner.t * 1.6, age * 5), boss = banner.a.includes('ORSOLO') || banner.a.includes('HOLLIS'), bwMax = Math.min(W, 760);
+    // in a fight the card has said its piece after a breath: it slides up out of the way and sits small under the district name
+    const fight = state === 'play' && ents.some(e => !e.dying && !e.hidden), dk = fight ? clamp((age - 1.5) / .45, 0, 1) : 0, du = dk * dk * (3 - 2 * dk);
+    const y = H * (W < H ? .32 : .24) * (1 - du) + (W < H ? 118 : 96) * du, fb = Math.min(15, W / 28) * (1 - .2 * du);
+    let fs = (banner.a ? Math.min(62, W / 9) : 18) * (1 - .5 * du); og.font = `900 ${fs}px ${FD}`; if (og.letterSpacing !== undefined) og.letterSpacing = '4px';
     if (banner.a) { const mw = og.measureText(banner.a).width; if (mw > bwMax - 36) { fs *= (bwMax - 36) / mw; og.font = `900 ${fs}px ${FD}`; } }
     og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; if (og.letterSpacing !== undefined) og.letterSpacing = '0px'; const lines = []; { let cur = ''; for (const w of (banner.b || '').split(' ')) { const t = cur ? cur + ' ' + w : w; if (og.measureText(t).width > bwMax - 40 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); }
     const lh = fb * 1.45, extra = Math.max(0, lines.length - 1) * lh;
-    og.globalAlpha = a * .75; const bw = bwMax * Math.min(1, age * 4);
+    og.globalAlpha = a * .75 * (1 - .3 * du); const bw = bwMax * Math.min(1, age * 4) * (1 - .2 * du);
     og.fillStyle = 'rgba(7,8,6,.7)'; og.fillRect(W / 2 - bw / 2, y - fs * .95, bw, fs * 1.75 + extra);
     og.globalAlpha = a; og.fillStyle = boss ? RED : YEL; og.fillRect(W / 2 - bw / 2, y - fs * .95, bw, 2); og.fillRect(W / 2 - bw / 2, y + fs * .8 - 2 + extra, bw, 2);
     const jit = age < .35 ? (Math.random() - .5) * 14 * (1 - age / .35) : 0;
