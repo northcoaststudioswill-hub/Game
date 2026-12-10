@@ -1033,6 +1033,29 @@ kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.m
 
 kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
 
+## nature
+
+*kits · on · needs render, level · uses terrain, hero*
+
+```
+NATURE: trees, rocks and plants, low-poly and seeded so no two match, drawn in batches (one draw call per shape
+variant however many there are), and scattered by biome.
+{ "type": "plant", "kind": "oak", "at": [x, z] | [x, y, z], "seed": 3, "size": 1.2, "yaw": 0 }
+{ "type": "scatter", "biome": "forest", "area": [x0, z0, x1, z1], "density": 1, "seed": 1,
+"keep": [[x0, z0, x1, z1], ...] }                                   whole patches of a biome
+Kinds: oak, round, birch, pine, snowpine, palm, dead, bush, berrybush, rock, boulder, outcrop, pebbles, cactus,
+mushroom, bigmushroom, reeds, flowers, fern, stump, log, crystal. Trunks, rocks and cacti are solid (she bumps into
+them and can stand on boulders); leaves, bushes and flowers are not. Each kind comes in a few shapes; the seed picks
+the shape, the turn and a little size, so a row of oaks is a row of different oaks.
+Biomes: forest, pine, snow, beach, desert, meadow, swamp, cave, park, rocky. A scatter keeps off water, cliffs, paths
+(floor areas that are not grass), buildings and the `keep` boxes, keeps a little space between plants, puts rocks on
+slopes and trees on flatter ground. On hills, rock outcrops grow out of steep ground. Everything sits on the land.
+kit.plant(kind, x, z, opts), kit.scatter(biome, area, opts) -> how many, kit.biomes(), kit.plantKinds(),
+kit.natureStats() -> { plants, batches }.
+```
+
+kit: `biomes`, `natureStats`, `plant`, `plantKinds`, `scatter`
+
 ## nav
 
 *kits · on · needs level, character*
