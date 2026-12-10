@@ -763,8 +763,10 @@ export function buildRoom(c, spec) {
     }
   }
   // a district hall takes an outline as well, but only one that swallows nothing the hall already put down, and leaves both doors and the way in clear
-  if (spec.hall && !room.plan && !(room.planBoxes || []).length) {
+  if ((spec.hall || spec.fit) && !room.plan && !(room.planBoxes || []).length) { // boss arenas (spec.fit) too, with their fights' fixed points added to what must stay open
     const things = [[-4.6, -H + 1, 1.3], [4.6, -H + 1, 1.3], [0, H - 1.3, 1.3], ...room.pillars.map(p => [p.x, p.z, p.r + .35]), ...[...room.pools, ...room.bells, ...room.ears, ...(room.vents || []), ...(room.graves || []), ...(room.turrets || [])].filter(o => o.x != null).map(o => [o.x, o.z, (o.r || .5) + .35]),
+      ...(room.hepta || []).flatMap(h => [[h.x0, h.z0, .9], [h.x1, h.z1, .9]]), ...(room.puppets || []).filter(q => q.x != null).map(q => [q.x * .84, q.z * .84, .9]), ...(room.bossBells || []).map(B => [B.x, B.z, 1.3]),
+      ...(spec.lay === 'spire' ? Array.from({ length: 8 }, (_, i) => { const an = i / 8 * 6.283 + .39; return [Math.sin(an) * 7.2, -1 + Math.cos(an) * 7.2, 1.3]; }) : []), // where Hollis's anchors stand
       ...room.boxes.flatMap(b => [[b.x, b.z], [b.x - b.w / 2, b.z - b.d / 2], [b.x + b.w / 2, b.z - b.d / 2], [b.x - b.w / 2, b.z + b.d / 2], [b.x + b.w / 2, b.z + b.d / 2]].map(([x, z]) => [x, z, .35]))];
     const cut = pts => { const P = polyOf(pts); P.poly = P.poly.filter((e, i) => { const [x1, z1] = pts[(i + 1) % pts.length]; return !((Math.abs(e.x) === H && e.x === x1) || (Math.abs(e.z) === H && e.z === z1)); }); return P; }; // only the new walls count, not the arena's own
     const fits = n => { const S = SHAPE[n]; if (S.pts) { const P = cut(S.pts); return things.every(([x, z, r]) => planIn(P, x, z, r)); }
@@ -774,7 +776,7 @@ export function buildRoom(c, spec) {
     else if (!spec.plan) { // nothing stock fits: cut back each free corner as deep as it will go, so the hall gets an outline of its own
       const C = [[-H, -H], [H, -H], [H, H], [-H, H]], cham = cs => C.flatMap(([x, z], i) => { const c = cs[i]; if (!c) return [[x, z]]; const [px, pz] = C[(i + 3) % 4], [nx, nz] = C[(i + 1) % 4];
         return [[x + Math.sign(px - x) * c, z + Math.sign(pz - z) * c], [x + Math.sign(nx - x) * c, z + Math.sign(nz - z) * c]]; });
-      const sz = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) { if (rand() < .2) continue; for (const c of [7, 5.5, 4]) { const t = [0, 0, 0, 0]; t[i] = c; const P = cut(cham(t)); if (things.every(([x, z, r]) => planIn(P, x, z, r))) { sz[i] = c; break; } } }
+      const sz = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) { if (rand() < .2) continue; for (const c of [7, 5.5, 4, 3]) { const t = [0, 0, 0, 0]; t[i] = c; const P = cut(cham(t)); if (things.every(([x, z, r]) => planIn(P, x, z, r))) { sz[i] = c; break; } } }
       if (sz.filter(Boolean).length >= 2) { room.planName = 'cut' + sz.map(c => c ? Math.round(c) : 0).join(''); planPoly(cham(sz)); }
     }
   }

@@ -1068,7 +1068,7 @@ function enterRoom(k, reward, ch) {
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = []; pl.readyT = 1; pl.flairT = 0; pa.idleT = -4;
   const sp = spec(), D = dist0();
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = dk();
-  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? { ...sp, hall: 1, lastPlan: run.lastPlan, plan: window.__plan } : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
+  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9, fit: 1, lastPlan: run.lastPlan, plan: window.__plan } : sp.boss ? { lay: 'gate', fit: 1, lastPlan: run.lastPlan, plan: window.__plan } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d, fit: 1, lastPlan: run.lastPlan, plan: window.__plan } : run.ch === 'hall' ? { ...sp, hall: 1, lastPlan: run.lastPlan, plan: window.__plan } : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
   if (room.planName) run.lastPlan = room.planName;
   roomG = room.g; scene.add(roomG);
   if (!sp.boss) { jUnlock('d' + sp.d); if (run.ch === 'hall') { maybePage(sp.d); maybeTape(sp.d); } lore('lo_d' + sp.d); } else lore(sp.final ? 'lo_spire' : 'lo_gate'); if (sp.d >= 6 && !sp.boss && ROUTE[k - 1] && ROUTE[k - 1].boss) lore('lo_inner');
@@ -1099,6 +1099,8 @@ function enterRoom(k, reward, ch) {
 /* ---------- pickups: what the room leaves behind, glints from the fallen, letters ---------- */
 let picks = [], orbs = [];
 const pickGlow = new THREE.CircleGeometry(1, 32), beamGeo = new THREE.CylinderGeometry(.35, .5, 4, 16, 1, true);
+// a random point on open floor: inside the chamber's outline and clear of anything solid
+function floorPt(m, r = .8) { for (let k = 0; k < 40; k++) { const x = rnd(-HN + m, HN - m), z = rnd(-HN + m, HN - m); if (clearAt(room, x, z, r)) return [x, z]; } return [rnd(-2, 2), rnd(-2, 2)]; }
 function freeSpot(x0, z0, r = .9) { for (let k = 0; k < 60; k++) { const a = k * 2.4, d = k * .12, x = clamp(x0 + Math.cos(a) * d, -HN + 1, HN - 1), z = clamp(z0 + Math.sin(a) * d, -HN + 1, HN - 2); if (clearAt(room, x, z, r)) return [x, z]; } return [x0, z0]; }
 function spawnPick(kind, x, z, o = {}) {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
@@ -3202,7 +3204,7 @@ function startDark(pools = 3) {
   stopDark(); const mat = new THREE.ShaderMaterial({ uniforms: { uL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uA: { value: 0 } }, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: DARK_F });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * HN + 2, 2 * HN + 2), mat); plane.rotation.x = -Math.PI / 2; plane.position.y = .05; plane.renderOrder = 1; scene.add(plane);
-  const P = []; for (let i = 0; i < pools; i++) { const x = rnd(-HN + 3, HN - 3), z = rnd(-HN + 3, HN - 3), rim = flat(ringGeo, basic(0xffc070, .5, true), x, z, 2.3); P.push({ x, z, tx: x, tz: z, r: 2.3, rim }); }
+  const P = []; for (let i = 0; i < pools; i++) { const [x, z] = floorPt(3, 1.2), rim = flat(ringGeo, basic(0xffc070, .5, true), x, z, 2.3); P.push({ x, z, tx: x, tz: z, r: 2.3, rim }); }
   bfx.dark = { plane, mat, P, a: 0, ta: .9, t: 5, out: 0, tick: 0 }; hint('dark');
 }
 function stopDark() { if (bfx.dark) { bfx.dark.ta = 0; bfx.dark.dying = 1; } }
@@ -3229,7 +3231,7 @@ function bossFxFrame(dt) {
   if (D) {
     D.a += (D.ta - D.a) * Math.min(1, dt * 1.5); D.mat.uniforms.uA.value = D.a;
     if (D.still) { const S0 = D.P[0]; S0.r = D.still.R; }
-    else { D.t -= dt; if (D.t <= 0) { D.t = 6.5; for (const p of D.P) { p.tx = rnd(-HN + 3, HN - 3); p.tz = rnd(-HN + 3, HN - 3); } } }
+    else { D.t -= dt; if (D.t <= 0) { D.t = 6.5; for (const p of D.P) { [p.tx, p.tz] = floorPt(3, 1.2); } } }
     D.P.forEach((p, i) => { if (!D.still && !(D.torch && i === 0)) { const k = Math.hypot(p.tx - p.x, p.tz - p.z); if (k > .05) { const st = Math.min(k, 1.7 * dt); p.x += (p.tx - p.x) / k * st; p.z += (p.tz - p.z) / k * st; } }
       p.rim.position.set(p.x, .06, p.z); p.rim.scale.setScalar(p.r); p.rim.material.opacity = .5 * D.a; D.mat.uniforms.uL.value[i].set(p.x, p.z, p.r, 0); });
     const inLight = D.P.some(p => Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .2);
@@ -3251,7 +3253,7 @@ function bossFxFrame(dt) {
       addShake(.14); S.slam(); }
     if (T.t < -1) bfx.star = null; }
 }
-function summonHonoured(n, moths) { for (let i = 0; i < n; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); const ty = moths && i % 2 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: sealMark(scene, x, z, .2, 0xa24cff) }); } lore('lo_honoured'); }
+function summonHonoured(n, moths) { for (let i = 0; i < n; i++) { const [x, z] = floorPt(1.5, .6); const ty = moths && i % 2 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: sealMark(scene, x, z, .2, 0xa24cff) }); } lore('lo_honoured'); }
 function dropPuppets(n) { // Hollis lets go of the strings, and the Stilled hung round the edge of the Spire drop and come for Ode
   const left = (room.puppets || []).filter(p => !p.dropped); for (let i = 0; i < n && left.length; i++) { const p = left.splice(ri(left.length), 1)[0]; p.dropped = 1; p.o.visible = false; const x = p.x * .84, z = p.z * .84;
     burst(p.x, 1.6, p.z, 16, C_INK, 1.5, 1, .6); tele.push({ x, z, t: .9, type: 'f', honoured: true, m: sealMark(scene, x, z, .2, 0xb27bff) }); }
