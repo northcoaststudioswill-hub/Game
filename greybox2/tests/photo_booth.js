@@ -56,7 +56,9 @@ async function shot(p, name, setup) {
     const gb = greybox.gb, cam = gb.camera.cam, s = a.setup;
     window.SHOT = s;
     if (!window.SHOTFOCUS) { window.SHOTFOCUS = true; gb.camera.focus('booth', () => window.SHOT && window.SHOT.target ? { x: window.SHOT.target[0], y: Math.max(window.SHOT.target[1], gb.level.heightAt(window.SHOT.target[0], window.SHOT.target[2]) + 1), z: window.SHOT.target[2], dist: window.SHOT.dist, follow: 1000, followY: 1000 } : null, 999); }
-    cam.yaw = s.yaw; cam.pitch = s.pitch; greybox.test.step(4);
+    if (!window.SHOTFOG) { window.SHOTFOG = {}; gb.render.beforeDraw(() => { const f = gb.render.scene.fog, F = window.SHOTFOG; if (!f) return;   // the overview sees past the fog
+      if (window.SHOT && window.SHOT.nofog) { if (F.near == null) { F.near = f.near; F.far = f.far; } f.near = 1e4; f.far = 2e4; } else if (F.near != null) { f.near = F.near; f.far = F.far; F.near = F.far = null; } }); }
+    cam.yaw = s.yaw; cam.pitch = s.pitch; greybox.test.step(4, { render: true });
     document.querySelectorAll(a.hide).forEach((e) => { e.dataset.shown = e.style.visibility; e.style.visibility = 'hidden'; });
   }, { setup, hide: HIDE });
   const out = path.join(OUT, 'booth_' + name + '.png');
@@ -69,8 +71,8 @@ async function shot(p, name, setup) {
   const browser = await chromium.launch(), list = [];
   const { ctx, p, errs } = await open(browser, { viewport: { width: 960, height: 640 } });
   const b = await p.evaluate(bounds), spots = await p.evaluate(places), hero = await p.evaluate(() => greybox.kit.hero.state.pos.toArray());
-  list.push(['The level from above', await shot(p, 'overview', { target: [b.cx, 0, b.cz], dist: b.span * 1.15 + 6, yaw: Math.PI * 0.85, pitch: 1.15 })]);
-  list.push(['The level, low angle', await shot(p, 'angle', { target: [b.cx, 0, b.cz], dist: b.span * 0.9 + 6, yaw: Math.PI * 1.25, pitch: 0.45 })]);
+  list.push(['The level from above', await shot(p, 'overview', { target: [b.cx, 0, b.cz], dist: b.span * 1.15 + 6, yaw: Math.PI * 0.85, pitch: 1.15, nofog: true })]);
+  list.push(['The level, low angle', await shot(p, 'angle', { target: [b.cx, 0, b.cz], dist: b.span * 0.9 + 6, yaw: Math.PI * 1.25, pitch: 0.45, nofog: true })]);
   list.push(['The hero, front', await shot(p, 'hero_front', { target: [hero[0], hero[1] + 1, hero[2]], dist: 3, yaw: 0, pitch: 0.1 })]);
   list.push(['The hero, side', await shot(p, 'hero_side', { target: [hero[0], hero[1] + 1, hero[2]], dist: 3, yaw: Math.PI / 2, pitch: 0.1 })]);
   for (let i = 0; i < spots.length; i++) {

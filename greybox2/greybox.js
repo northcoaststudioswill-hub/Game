@@ -14575,7 +14575,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, tactics: P.tactics || undefined, god: P.god ? (P.god === 'random' ? true : { temper: P.god }) : undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, floor: P.canyon ? 'sand' : undefined, tactics: P.tactics || undefined, god: P.god ? (P.god === 'random' ? true : { temper: P.god }) : undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -16415,7 +16415,7 @@ GB.module('devotion', { needs: ['ui', 'character', 'render', 'level'], uses: ['h
   // ---- deeds
   function deed(kind, k) {
     if (!G.on) return;
-    const w = TEMPERS[G.temper][kind]; if (w == null) return;
+    const w = TEMPERS[G.temper][kind]; if (!w) return;   // deeds this temper does not care about leave no mark
     const v = w * (k == null ? 1 : k);
     if (v > 0) G.kind += v; else if (v < 0) G.wrath -= v;
     G.act += Math.abs(v) + 0.15;
@@ -25551,7 +25551,7 @@ GB.module('tactics', { needs: ['ui', 'character', 'render', 'level', 'health', '
     shove: { n: 'Shove', k: 'a', t: 'root', rng: 1.9, sh: 'one', dmg: 3, push: 3, bl: { push: 5, st: ['mark', 2] }, g: 'no' },
     spark: { n: 'Spark', k: 'a', t: 'spark', rng: 9, sh: 'one', dmg: 7, st: ['burn', 2], bl: { surf: 'fire' }, g: 'beckon' },
     sweep: { n: 'Sweep', k: 'a', t: 'blade', rng: 0, sh: 'circle', rad: 2.6, dmg: 6, g: 'fist' },
-    mend: { n: 'Mend', k: 'b', t: 'root', sh: 'self', heal: 14, g: 'sigh' },
+    mend: { n: 'Mend', k: 'b', t: 'root', sh: 'self', heal: 18, g: 'sigh' },
     guard: { n: 'Guard', k: 'b', t: null, sh: 'self', st: ['guard', 1], g: 'fold' },
     nova: { n: 'Nova', sup: true, t: null, sh: 'circle', rng: 0, rad: 4, dmg: 18, st: ['stun', 1], g: 'fist' },
     claw: { n: 'Claw', k: 'a', rng: 1.9, sh: 'one', dmg: 8 },
@@ -25573,7 +25573,9 @@ GB.module('tactics', { needs: ['ui', 'character', 'render', 'level', 'health', '
   function join(c, team) {
     const e = c.enemy && c.enemy.K, spd = c.player >= 0 ? 1.05 : e ? e.speed || 1 : 1;
     const moves = c.player >= 0 ? HERO_MOVES : e ? (e.attack === 'ranged' ? ['shot'] : e.attack === 'charge' ? ['smash', 'claw'] : ['claw']) : ['claw', 'shot'];
-    c.tac = { team, spd, mv: c.player >= 0 ? C.move : 4 + (spd - 1) * 3, moves, st: {}, row: c.player >= 0 ? C.row.slice() : null, glow: 0, act: 0, bon: 0, mvLeft: 0, at: null, go: null, boss: !!(c.enemy && c.enemy.boss) };
+    const pow = c.player >= 0 ? 1 : Math.max(0.6, Math.min(1.5, ((e && e.damage) || 12) / 12));
+    if (team === 1) { const st = H(c); if (st.max > 60) { const k = (60 + (st.max - 60) * 0.45) / st.max; st.max = Math.round(st.max * k); st.hp = Math.min(st.max, Math.round(st.hp * k)); } }
+    c.tac = { pow, team, spd, mv: c.player >= 0 ? C.move : 4 + (spd - 1) * 3, moves, st: {}, row: c.player >= 0 ? C.row.slice() : null, glow: 0, act: 0, bon: 0, mvLeft: 0, at: null, go: null, boss: !!(c.enemy && c.enemy.boss) };
     F.units.push(c);
     if (c.player < 0) { F.saved.set(c, c.brain); c.brain = tbrain; }
   }
@@ -25597,7 +25599,7 @@ GB.module('tactics', { needs: ['ui', 'character', 'render', 'level', 'health', '
     for (const c of F.units) delete c.tac;
     F.units = []; F.order = []; F.cur = null; showRing(null); if (F.ui) F.ui.style.display = 'none';
     for (const s of F.surfs) gb.render.scene.remove(s.mesh); F.surfs = [];
-    toast(result === 'won' ? 'Won the fight.' : 'The fight is lost.'); gb.emit('tacticsDone', result);
+    F.cool = 1.5; toast(result === 'won' ? 'Won the fight.' : 'The fight is lost.'); gb.emit('tacticsDone', result);
   }
   function over() {
     if (!F.units.some((c) => U(c).team === 0 && alive(c) && c.player >= 0)) return 'lost';
@@ -25619,7 +25621,9 @@ GB.module('tactics', { needs: ['ui', 'character', 'render', 'level', 'health', '
     if (!alive(c)) { F.phase = 'wait'; F.wait = 0.5; F.after = next; return; }
     gb.emit('tacticsTurn', c);
     if (u.st.stun) { say(c, 'Stunned'); F.phase = 'wait'; F.wait = 0.8; F.after = () => finish(c); return; }
-    u.act = 1; u.bon = 1; u.mvLeft = u.mv; u.at = { x: pos(c).x, z: pos(c).z };
+    const foesUp = F.units.filter((o) => alive(o) && sideOf(o) !== sideOf(c)).length, mates = F.units.filter((o) => alive(o) && sideOf(o) === sideOf(c)).length;
+    u.act = c.player >= 0 && foesUp >= 2 * mates ? 2 : 1; u.bon = 1; u.mvLeft = u.mv;   // outnumbered: two actions
+    if (u.act === 2 && !u.told) { u.told = true; say(c, 'Outnumbered: two actions'); } u.at = { x: pos(c).x, z: pos(c).z };
     if (c.player >= 0) { F.phase = 'hero'; pickTarget(c); showRing(c); }
     else { F.phase = 'ai'; F.think = 0.4; planAI(c); showRing(null); }
     drawUI();
@@ -25635,7 +25639,7 @@ GB.module('tactics', { needs: ['ui', 'character', 'render', 'level', 'health', '
   function eff(m, out) { if (out === 'bloom' && m.bl) return Object.assign({}, m, m.bl); if (out === 'flop') return Object.assign({}, m, { st: null, push: 0, surf: null }); return m; }
   function behind(a, t) { const y = t.state.yaw || 0, fx = Math.sin(y), fz = Math.cos(y), dx = pos(a).x - pos(t).x, dz = pos(a).z - pos(t).z, d = Math.hypot(dx, dz) || 1; return (fx * dx + fz * dz) / d < -0.35; }
   function dmgOf(c, t, m, out) {
-    const e = eff(m, out); let d = e.dmg || 0; if (!d) return 0;
+    const e = eff(m, out); let d = (e.dmg || 0) * ((U(c) && U(c).pow) || 1); if (!d) return 0;
     if (out === 'bloom' && !(m.bl && m.bl.dmg)) d *= 1.5; if (out === 'flop') d *= 0.5;
     if (U(t) && U(t).st.guard) d *= 0.5; if (U(t) && U(t).st.mark) d *= 1.25;
     if ((m.rng || 0) <= 2 && m.sh === 'one' && behind(c, t)) d *= 1.25;
@@ -25781,7 +25785,10 @@ GB.module('tactics', { needs: ['ui', 'character', 'render', 'level', 'health', '
   });
   gb.phase('react', (dt) => {
     if (!F.on) {
-      if (cfg0 && C.start === 'near' && gb.hero.hero && gb.enemies.ENEMIES.some((e) => alive(e) && dist(e, gb.hero.hero) < 6)) start();
+      const h = gb.hero.hero; if (!cfg0 || !h || !alive(h)) return;
+      if ((F.cool = (F.cool || 0) - dt) > 0) return;
+      // a foe already chasing her (it saw her before, or during the last fight) starts a fight too, not only a fresh alert
+      if (gb.enemies.ENEMIES.some((e) => alive(e) && dist(e, h) < (C.start === 'near' ? 6 : C.radius) && (C.start === 'near' || /alert|chase/.test(e.enemy.mode)))) start();
       return;
     }
     const c = F.cur;

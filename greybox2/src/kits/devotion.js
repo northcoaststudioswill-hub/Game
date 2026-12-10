@@ -45,7 +45,7 @@ GB.module('devotion', { needs: ['ui', 'character', 'render', 'level'], uses: ['h
   // ---- deeds
   function deed(kind, k) {
     if (!G.on) return;
-    const w = TEMPERS[G.temper][kind]; if (w == null) return;
+    const w = TEMPERS[G.temper][kind]; if (!w) return;   // deeds this temper does not care about leave no mark
     const v = w * (k == null ? 1 : k);
     if (v > 0) G.kind += v; else if (v < 0) G.wrath -= v;
     G.act += Math.abs(v) + 0.15;

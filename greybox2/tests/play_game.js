@@ -238,6 +238,22 @@ function install(seed) {
     const I = c.intent; I.world = true; I.wx = I.wz = 0; I.jump = false; I.kick = false; I.sprint = false;
     B.t += dt; mark();
     if (k.health && k.health().dead) return;
+    // a turn-based fight (kits/tactics): on her turn walk toward the nearest foe inside the ring, use the best move that
+    // reaches (Nova when ready, Mend when low, the hardest hit otherwise), then end the turn; between turns stand still
+    const TF = gb.tactics && gb.tactics.F;
+    if (TF && TF.on) {
+      B.still = 0; B.best = 1e9; B.tacT = (B.tacT || 0) + dt;
+      if (TF.phase !== 'hero' || TF.cur !== c) { B.turnT = 0; return; }
+      B.turnT = (B.turnT || 0) + dt;
+      const s = k.tactics(), moves = k.tacticsMoves(), pv = moves.map((m, i) => ({ m, i, p: k.tacticsPreview(i) })), ok = pv.filter((q) => q && !q.p.ok);
+      const hp = k.health ? k.health() : { hp: 100, max: 100 };
+      const pick = ok.find((q) => q.m === 'nova') || (hp.hp < hp.max * 0.4 && ok.find((q) => q.m === 'mend')) || ok.filter((q) => q.m !== 'mend' && q.m !== 'guard' && q.p.dmg > 0).sort((a, b) => b.p.dmg - a.p.dmg)[0];
+      if (pick && B.turnT > 0.3) { k.tacticsUse(pick.i); B.tacUsed = (B.tacUsed || 0) + 1; B.turnT = 0.1; return; }
+      const foe = TF.target;
+      if (foe && s.act > 0 && s.mvLeft > 0.3 && B.turnT < 4) { gb.nav ? gb.nav.steer(c, foe.state.pos.x, foe.state.pos.z, 1, { near: 1.4 }) : 0; return; }
+      if (B.turnT > 0.5) { const g = ok.find((q) => q.m === 'guard'); if (g && hp.hp < hp.max) k.tacticsUse(g.i); k.tacticsEnd(); B.tacTurns = (B.tacTurns || 0) + 1; }
+      return;
+    }
     // a run track in runner mode (kits/lanes): she runs by herself; pick the lane with nothing solid ahead, jump hurdles and gaps, slide under beams
     const RN = gb.lanes && gb.lanes.RUN;
     if (RN && RN.on && RN.track && RN.row >= 0) {
@@ -284,6 +300,7 @@ function install(seed) {
     }
   };
   gb.on('questDone', (id) => { B.done[id] = Math.round(B.t); });
+  gb.on('tacticsDone', (r) => { (B.fights = B.fights || []).push(r); });
   return { cells: W * H, blocked: grid.reduce((a, b) => a + b, 0) };
 }
 
@@ -309,7 +326,7 @@ function install(seed) {
   const R = await p.evaluate(() => {
     const k = greybox.kit, q = k.quests ? k.quests() : [], B = BOT;
     return { time: Math.round(B.t), quests: q.map((x) => ({ id: x.id, title: x.title, state: x.state, took: B.done[x.id], goals: x.goals.map((g) => g.text + ' ' + g.have + '/' + g.n + (g.done ? ' done' : '')) })),
-      blocked: B.blocked, stuck: B.stuck, falls: B.falls, jumps: B.jumps || 0, locks: (() => { const LK = greybox.gb.levelkit && greybox.gb.levelkit.LK; return LK ? { keys: LK.keys.map((q) => q.name + (q.taken ? ' taken' : '')), doors: LK.doors.filter((d) => d.lock).map((d) => d.lock + (d.unlocked ? ' open' : ' shut')) } : null; })(), skipped: B.skipped, play: k.playData ? k.playData().summary : null, balance: k.playData ? k.playData().balance : null, health: k.health ? k.health() : null, money: k.money ? k.money() : null };
+      blocked: B.blocked, stuck: B.stuck, falls: B.falls, jumps: B.jumps || 0, god: greybox.kit.god && greybox.kit.god().on ? (() => { const g = greybox.kit.god(); return { title: g.title, kind: g.kind, wrath: g.wrath, temper: g.temper, deeds: g.log.map((q) => q.kind) }; })() : null, tactics: B.tacTurns || B.fights ? { turns: B.tacTurns || 0, moves: B.tacUsed || 0, fights: B.fights || [], secs: Math.round(B.tacT || 0) } : null, locks: (() => { const LK = greybox.gb.levelkit && greybox.gb.levelkit.LK; return LK ? { keys: LK.keys.map((q) => q.name + (q.taken ? ' taken' : '')), doors: LK.doors.filter((d) => d.lock).map((d) => d.lock + (d.unlocked ? ' open' : ' shut')) } : null; })(), skipped: B.skipped, play: k.playData ? k.playData().summary : null, balance: k.playData ? k.playData().balance : null, health: k.health ? k.health() : null, money: k.money ? k.money() : null };
   });
   R.session = await p.evaluate(() => (greybox.kit.playNow ? greybox.kit.playNow() : null));
   R.facts = await p.evaluate(() => {   // what the level is made of (for tools/critique.js)
@@ -340,6 +357,8 @@ function install(seed) {
   console.log((game.title || 'game') + ': played ' + Math.round(R.time / 60 * 10) / 10 + ' min of game time');
   for (const q of R.quests) console.log('  ' + (q.state === 'done' ? 'DONE   ' : 'NOT DONE') + ' ' + q.title + (q.took !== undefined ? ' (' + q.took + ' s)' : '') + ' · ' + q.goals.join(', '));
   for (const [where, why] of Object.entries(R.blocked)) if (unfinished.some((q) => where.startsWith(q.id + ':'))) console.log('  BLOCKED ' + where + ': ' + why);
+  if (R.god) console.log('  hidden god (' + R.god.temper + '): ' + R.god.title + ', kindness ' + R.god.kind + ', wrath ' + R.god.wrath + ', last deeds ' + R.god.deeds.join(' '));
+  if (R.tactics) console.log('  turn-based: ' + R.tactics.fights.length + ' fights (' + R.tactics.fights.join(', ') + '), ' + R.tactics.turns + ' turns, ' + R.tactics.moves + ' moves, ' + R.tactics.secs + ' s in fights');
   if (R.play) console.log('  deaths ' + R.play.deaths + (R.play.deaths ? ' ' + JSON.stringify(R.play.causes) : '') + ' · stuck ' + R.stuck.length + ' · skipped ahead ' + R.skipped);
   if (R.locks && R.locks.doors.length) console.log('  keys ' + R.locks.keys.join(', ') + ' · doors ' + R.locks.doors.join(', '));
   for (const s of R.stuck.slice(0, 8)) console.log('  STUCK at ' + s.at.join(', ') + ' while ' + s.doing + ' (' + s.t + ' s)');
