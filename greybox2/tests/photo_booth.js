@@ -77,6 +77,9 @@ async function shot(p, name, setup) {
     const s = spots[i];
     list.push([s.label, await shot(p, 'place' + (i + 1), { target: [s.at[0], (s.at[1] || 0) + 1, s.at[2]], dist: 9, yaw: Math.PI * (0.75 + i * 0.37), pitch: 0.5 })]);
   }
+  // the world map (kits/worldmap): the whole level from above, with roads, places and the goal
+  const mapUrl = await p.evaluate(() => (greybox.kit.mapImage ? greybox.kit.mapImage() : null));
+  if (mapUrl) { const mf = path.join(OUT, 'booth_map.png'); fs.writeFileSync(mf, Buffer.from(mapUrl.split(',')[1], 'base64')); list.push(['The map', mf]); }
   const screen = path.join(OUT, 'booth_screen_desktop.png');
   await p.evaluate(() => greybox.test.step(20)); await p.screenshot({ path: screen }); list.push(['Screen: desktop', screen]);
   await ctx.close();

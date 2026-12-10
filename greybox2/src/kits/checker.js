@@ -7,13 +7,15 @@
      warnings   things that will probably go wrong: something placed inside a wall or below the floor, the hero starting
                 inside something, defeat goals or enemies without the health kit (nothing can die), a shop selling what
                 is not for sale anywhere
+     reach      places that matter (pickups, shops, signposts, portals, quest places) she cannot walk to from the start
+                (path-finding; launch pads count; places up high are only tips, a jump or a climb may get there)
      tips       things worth a look: no checkpoint in a game that has health, a key with no door, flags only code can set,
                 a very large number of pieces
 
    Menu > Check game (F10) lists them; tap one to go there (in the editor, it is picked). kit.checkGame() -> { errors,
    warnings, tips, items: [{ level, text, at, spec }] }. tests/check_game.js runs it on a game file from the command
    line and prints the report. */
-GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['economy', 'enemies', 'quests', 'missions', 'levelkit', 'items', 'cast', 'editor', 'health'] }, (gb) => {
+GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['economy', 'enemies', 'quests', 'missions', 'levelkit', 'items', 'cast', 'editor', 'health', 'nav', 'links'] }, (gb) => {
   const L = gb.level, game = gb.game;
   const xyz = (a) => (Array.isArray(a) ? (a.length === 2 ? [a[0], 0, a[1]] : [a[0], a[1] || 0, a[2]]) : null);
   const fmt = (p) => (p ? '(' + p.map((v) => Math.round(v * 10) / 10).join(', ') + ')' : '');
@@ -99,6 +101,31 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
     if (E) for (const s of byType('shop')) for (const g of s.sells || []) if (!E.GOODS[g] && !(gb.kit.itemTypes && gb.kit.itemTypes().includes(g))) add('error', 'The shop "' + (s.name || 'Shop') + '" sells "' + g + '", which is not a good or an item.', xyz(s.at), s);
     if (enemies.length && !health) add('warn', 'There are ' + enemies.length + ' enemies but the health kit is off: they can be knocked about but never beaten. Add "health": true to modules.');
     if (health && !byType('checkpoint').length) add('tip', 'Health is on but there is no checkpoint: players come back at the start.');
+    // ---- can she get there: a walk from the start to every place that matters (path-finding), launch pads as
+    // shortcuts. Things up high may need a jump or a climb the path-finder does not know: those are only tips.
+    if (gb.nav && gb.nav.path && gb.hero.hero && gb.hero.hero.state) {
+      const st = gb.hero.hero.state.pos, from = [st.x, st.z], memo = new Map();
+      const walk = (a, b) => { const G = gb.nav.grid, p = gb.nav.path(a, b, { limit: (G && G.nx * G.nz) || 40000 }); return !!(p && p.length); };
+      const pads = gb.links ? gb.links.PADS : [];
+      const reach = (b) => {
+        const k = Math.round(b[0]) + ',' + Math.round(b[1]); if (memo.has(k)) return memo.get(k);
+        let ok = walk(from, b);
+        if (!ok) for (const P of pads) if (walk(from, [P.a[0], P.a[2]]) && walk([P.b[0], P.b[2]], b)) { ok = true; break; }
+        memo.set(k, ok); return ok;
+      };
+      const goals = [];
+      for (const s of all) if (s && ['pickup', 'shop', 'signpost', 'portal', 'checkpoint', 'chest', 'workbench', 'flag', 'key'].includes(s.type) && s.at) goals.push({ at: xyz(s.at), what: label(s), spec: s });
+      for (const q of game.quests || []) for (const g of q.goals || []) if (g.reach) goals.push({ at: xyz(g.reach), what: 'The place quest "' + (q.title || q.id) + '" sends her to' });
+      let n = 0, stuck = 0;
+      for (const g of goals.slice(0, 80)) {
+        if (!g.at) continue; n++;
+        if (reach([g.at[0], g.at[2]])) continue;
+        stuck++;
+        const ground = L.base ? L.base(g.at[0], g.at[2]) : 0, high = g.at[1] > ground + 1.2;
+        if (stuck <= 12) add(high ? 'tip' : 'warn', g.what + ' at ' + fmt(g.at) + (high ? ' is up high: walking cannot get there. Make sure a jump, climb, ladder or launch pad does.' : ' cannot be walked to from the start: walls, water or cliffs are in the way. Add a gap, a road, a bridge or a launch pad.'), g.at, g.spec);
+      }
+      if (stuck > 12) add('warn', (stuck - 12) + ' more places cannot be walked to.');
+    }
     if (all.length > 1500) add('tip', 'The game has ' + all.length + ' pieces. Phones may slow down; the performance check can help.');
     return { errors: items.filter((i) => i.level === 'error').length, warnings: items.filter((i) => i.level === 'warn').length, tips: items.filter((i) => i.level === 'tip').length, items };
   }

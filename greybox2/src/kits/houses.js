@@ -1,7 +1,11 @@
 /* HOUSES: village and town buildings with walkable roofs, seeded so a street of them is a street of different houses.
 
      { "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
-       "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a" }
+       "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a", "inside": true }
+
+   "inside": true makes it a house she can walk into: the door stands open, the walls are hollow, there is a wooden
+   floor, a bed, a shelf, a table and stools, and while she is inside the roof and the walls in the camera's way are
+   hidden. (Not for the barn.)
 
    Styles: cottage (one floor, shutters, flower boxes, chimney), house (two floors), shop (awning, big window, sign),
    cabin (logs, porch), barn (red, big doors), townhouse (narrow, three floors, flat roof), tower (stone, pointed roof),
@@ -61,6 +65,60 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     }
     return best;
   }
+  // ---- houses she can walk into: hollow walls with the door open, a ceiling, a wooden floor and a few pieces of furniture.
+  // While she is inside, the roof, the ceiling and the walls between the camera and her are hidden.
+  const INSIDE = [], TH = 0.2;
+  function hollow(o) {
+    const { x0, z0, x1, z1, y, wallH, sides, DOOR, D, add, r } = o, walls = { s: [], n: [], e: [], w: [] }, hideAlways = [];
+    const piece = (f, t0, t1, ya, yb) => {
+      if (t1 - t0 < 0.02 || yb - ya < 0.02) return;
+      const [ax, az, bx, bz, nx, nz] = sides[f], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+      const pa = [ax + ux * t0 - nx * TH / 2, az + uz * t0 - nz * TH / 2], pb = [ax + ux * t1 - nx * TH / 2, az + uz * t1 - nz * TH / 2];
+      const w = Math.abs(pb[0] - pa[0]) || TH, d = Math.abs(pb[1] - pa[1]) || TH;
+      const b = add(L.box((pa[0] + pb[0]) / 2, ya, (pa[1] + pb[1]) / 2, w, yb - ya, d, o.wallC), o.wallMat); b.solid.surface = o.wallSurf; walls[f].push(b);
+    };
+    for (const f of Object.keys(sides)) {
+      const [ax, az, bx, bz] = sides[f], len = Math.hypot(bx - ax, bz - az);
+      if (DOOR && DOOR.f === f) { piece(f, 0, DOOR.t - DOOR.dw / 2, y, y + wallH); piece(f, DOOR.t + DOOR.dw / 2, len, y, y + wallH); piece(f, DOOR.t - DOOR.dw / 2, DOOR.t + DOOR.dw / 2, y + DOOR.dh, y + wallH); }
+      else piece(f, 0, len, y, y + wallH);
+    }
+    const ceilY = y + Math.min(wallH, FLOOR_H);
+    const ceil = add(L.box((x0 + x1) / 2, ceilY - 0.15, (z0 + z1) / 2, x1 - x0 - TH * 2, 0.15, z1 - z0 - TH * 2, 0xe8e0d0), skin('plaster', '#efe8da'));
+    if (ceilY < y + wallH - 0.1) hideAlways.push(ceil);
+    // the floor: planks just above the footing
+    const floorMat = skin('planks', '#b48a5a'), fl = new T.Mesh(new T.PlaneGeometry(x1 - x0 - TH * 2, z1 - z0 - TH * 2), floorMat || new T.MeshLambertMaterial({ color: 0xb48a5a }));
+    fl.rotation.x = -Math.PI / 2; fl.position.set((x0 + x1) / 2, y + 0.01, (z0 + z1) / 2); fl.receiveShadow = true;
+    { const uv = fl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0)); }
+    gb.render.scene.add(fl);
+    // furniture: against the walls away from the door; solid, low enough to climb onto
+    const ix0 = x0 + TH + 0.1, iz0 = z0 + TH + 0.1, ix1 = x1 - TH - 0.1, iz1 = z1 - TH - 0.1, back = { s: 'n', n: 's', e: 'w', w: 'e' }[DOOR ? DOOR.f : 's'];
+    const wood = ['#8a5a3a', '#a0704a', '#6a4a30'][Math.floor(r() * 3)], cloth = ['#c85a5a', '#5a7ac8', '#6aa060', '#d8b048'][Math.floor(r() * 4)];
+    const block = (cx2, cz2, w, h2, d, hex, top) => { const b = add(L.box(cx2, y, cz2, w, h2, d, parseInt(hex.slice(1), 16))); b.solid.surface = 'wood'; if (top) D.cube(cx2 - w / 2 + 0.02, y + h2, cz2 - d / 2 + 0.02, cx2 + w / 2 - 0.02, y + h2 + 0.06, cz2 + d / 2 - 0.02, top); return b; };
+    const along = (f, t, off) => (f === 'n' ? [ix0 + (ix1 - ix0) * t, iz1 - off] : f === 's' ? [ix0 + (ix1 - ix0) * t, iz0 + off] : f === 'e' ? [ix1 - off, iz0 + (iz1 - iz0) * t] : [ix0 + off, iz0 + (iz1 - iz0) * t]);
+    const turn = (f, w, d) => (f === 'n' || f === 's' ? [w, d] : [d, w]);
+    { const p = along(back, 0.25, 1.05), sz = turn(back, 1.1, 2); block(p[0], p[1], sz[0], 0.5, sz[1], wood, cloth); }          // a bed
+    { const p = along(back, 0.75, 0.3), sz = turn(back, 1.4, 0.4); block(p[0], p[1], sz[0], 1.8, sz[1], wood); }                 // a shelf
+    { const c = [(ix0 + ix1) / 2 + (r() - 0.5) * 0.6, (iz0 + iz1) / 2 + (r() - 0.5) * 0.6]; block(c[0], c[1], 1.1, 0.75, 0.8, wood, '#c8a070');   // a table and stools
+      for (const q of [[-0.85, 0], [0.85, 0]]) block(c[0] + q[0], c[1] + q[1], 0.4, 0.45, 0.4, wood); }
+    D.quad([ix0 + 0.6, y + 0.02, iz0 + 0.6], [ix1 - 0.6, y + 0.02, iz0 + 0.6], [ix1 - 0.6, y + 0.02, iz1 - 0.6], [ix0 + 0.6, y + 0.02, iz1 - 0.6], cloth);   // a rug
+    return { walls, ceil, floor: fl, hideAlways, x0, z0, x1, z1, y, roofParts: o.roofParts, shown: true };
+  }
+  function cutaway() {
+    if (!INSIDE.length) return;
+    const hh = gb.hero && gb.hero.hero, p = hh && hh.state && hh.state.pos, cam = gb.render.camera.position;
+    for (const h of INSIDE) {
+      const I = h.inner, inn = p && p.x > I.x0 && p.x < I.x1 && p.z > I.z0 && p.z < I.z1 && p.y > I.y - 0.5 && p.y < I.y + 2.6;
+      const vis = (b, v) => { const m = b.mesh || b; if (m.visible !== v) m.visible = v; };
+      for (const b of I.roofParts) vis(b, !inn);
+      vis(I.ceil, !inn); vis(h.deco, !inn);
+      for (const b of I.hideAlways) vis(b, !inn);
+      for (const f of Object.keys(I.walls)) {
+        const facing = inn && ((f === 's' && cam.z < I.z0 + 0.5) || (f === 'n' && cam.z > I.z1 - 0.5) || (f === 'w' && cam.x < I.x0 + 0.5) || (f === 'e' && cam.x > I.x1 - 0.5));
+        for (const b of I.walls[f]) vis(b, !facing);
+      }
+    }
+  }
+  gb.phase('camera', () => cutaway());
   function house(s) {
     const r = rngOf((s.seed || 1) * 7919 + 13);
     let [x0, z0, x1, z1] = s.area || (() => { const st = STYLE[s.style] || STYLE.cottage, a = s.at || [0, 0], w = st.size[0], d = st.size[1]; return [a[0] - w / 2, a[a.length - 1] - d / 2, a[0] + w / 2, a[a.length - 1] + d / 2]; })();
@@ -75,8 +133,9 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     const parts = [], D = deco(), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = W0, Dd = D0;
     const add = (b, mat) => { if (mat) b.mesh.material = mat; parts.push(b); gb.emit('levelMesh', b.mesh); return b; };
     add(L.box(cx, lo - 0.3, cz, W + 0.3, y - lo + 0.3, Dd + 0.3, 0x8d949c), skin('stone', '#c8c2b8'));   // footing
-    const walls = add(L.box(cx, y, cz, W, wallH, Dd, wallC), skin(St.walls, wallC));
-    walls.solid.surface = St.walls === 'logs' || St.walls === 'planks' ? 'wood' : 'concrete';
+    const inside = !!s.inside && !St.big, wallMat = skin(St.walls, wallC), wallSurf = St.walls === 'logs' || St.walls === 'planks' ? 'wood' : 'concrete';
+    const nParts0 = parts.length;
+    if (!inside) { const walls = add(L.box(cx, y, cz, W, wallH, Dd, wallC), wallMat); walls.solid.surface = wallSurf; }
     const top = y + wallH;
     // the roof
     const ridgeX = W >= Dd, ov = 0.35;
@@ -102,6 +161,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     }
     // the facades: door on the face side, windows every couple of metres on each floor
     const sides = { s: [x0, z0, x1, z0, 0, -1], n: [x1, z1, x0, z1, 0, 1], e: [x1, z0, x1, z1, 1, 0], w: [x0, z1, x0, z0, -1, 0] };
+    let DOOR = null;
     const glass = '#3a4a5a', lit = '#6a7a8a';
     for (const f of Object.keys(sides)) {
       const [ax, az, bx, bz, nx, nz] = sides[f], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, o = 0.04;
@@ -110,11 +170,18 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
       const box2 = (t0, t1, y0, y1, depth, hex) => { const a = at(t0, y0, 0), b = at(t1, y1, depth); D.cube(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), hex); };
       const door = f === face ? len / 2 + (St.wide ? -len * 0.18 : (r() - 0.5) * Math.max(0, len - 3)) : null;
       if (door !== null) {
-        const dw = St.big ? Math.min(3.2, len * 0.45) : 1.1, dh = St.big ? 3.4 : 2.15;
-        box2(door - dw / 2 - 0.12, door + dw / 2 + 0.12, y, y + dh + 0.12, 0.06, trim);
-        panel(door - dw / 2, door + dw / 2, y, y + dh, St.big ? wallC : pickOf(r, ['#6a4a2a', '#4a5a6a', '#7a3a2a', '#3a5a3a']), 0.07);
+        const dw = St.big ? Math.min(3.2, len * 0.45) : inside ? 1.4 : 1.1, dh = St.big ? 3.4 : 2.15;
+        const doorCol = St.big ? wallC : pickOf(r, ['#6a4a2a', '#4a5a6a', '#7a3a2a', '#3a5a3a']);
+        if (inside) {   // a frame round the opening, on the outside and the inside
+          DOOR = { f, t: door, dw, dh, col: doorCol };
+          for (const q of [[door - dw / 2 - 0.12, door - dw / 2], [door + dw / 2, door + dw / 2 + 0.12]]) { const a = at(q[0], y, -0.3), b = at(q[1], y + dh + 0.12, 0.06); D.cube(Math.min(a[0], b[0]), y, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y + dh + 0.12, Math.max(a[2], b[2]), trim); }
+          { const a = at(door - dw / 2 - 0.12, y, -0.3), b = at(door + dw / 2 + 0.12, y, 0.06); D.cube(Math.min(a[0], b[0]), y + dh, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y + dh + 0.12, Math.max(a[2], b[2]), trim); }
+        } else {
+          box2(door - dw / 2 - 0.12, door + dw / 2 + 0.12, y, y + dh + 0.12, 0.06, trim);
+          panel(door - dw / 2, door + dw / 2, y, y + dh, doorCol, 0.07);
+        }
         if (St.big) { const a = at(door - dw / 2, y, 0.08), b = at(door + dw / 2, y + dh, 0.08); D.quad(a, at(door - dw / 2 + 0.15, y, 0.08), b, at(door + dw / 2 - 0.15, y + dh, 0.08), '#f0ece4'); D.quad(at(door + dw / 2, y, 0.08), at(door + dw / 2 - 0.15, y, 0.08), at(door - dw / 2, y + dh, 0.08), at(door - dw / 2 + 0.15, y + dh, 0.08), '#f0ece4'); }
-        else D.cube(...(() => { const k = at(door + dw / 2 - 0.2, y + 1, 0.12); return [k[0] - 0.04, k[1], k[2] - 0.04, k[0] + 0.04, k[1] + 0.08, k[2] + 0.04]; })(), '#d8b048');
+        else if (!inside) D.cube(...(() => { const k = at(door + dw / 2 - 0.2, y + 1, 0.12); return [k[0] - 0.04, k[1], k[2] - 0.04, k[0] + 0.04, k[1] + 0.08, k[2] + 0.04]; })(), '#d8b048');
         if (St.awning) {   // a striped awning over the door and the shop window: solid, she can stand on it
           const t0 = Math.max(0.3, door - dw / 2 - 2.6), t1 = Math.min(len - 0.3, door + dw / 2 + 0.5), ay = y + 2.6, c1 = pickOf(r, ['#c84a3a', '#3a7a5a', '#3a5a9a', '#c89a3a']);
           for (let t = t0, k = 0; t < t1; t += 0.5, k++) { const a = at(t, ay + 0.5, 0), b = at(Math.min(t1, t + 0.5), ay + 0.5, 0), c2 = at(Math.min(t1, t + 0.5), ay, 1.3), d2 = at(t, ay, 1.3); D.quad(a, b, c2, d2, k % 2 ? '#f4f0e6' : c1); }
@@ -140,12 +207,17 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
       // corner boards and a band between floors
       if (St.walls === 'plaster') { panel(-0.02, 0.14, y, top, trim, 0.05); panel(len - 0.14, len + 0.02, y, top, trim, 0.05); for (let fl = 1; fl < floors; fl++) panel(0, len, y + fl * FLOOR_H - 0.08, y + fl * FLOOR_H + 0.08, trim, 0.05); }
     }
+    let inner = null;
+    if (inside) inner = hollow({ x0, z0, x1, z1, y, wallH, wallC, wallMat, wallSurf, sides, DOOR, D, add, r, St, roofParts: parts.slice(nParts0) });
     const dm = D.mesh(); gb.render.scene.add(dm);
-    return { parts, deco: dm, style, face, area: [x0, z0, x1, z1] };
+    const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner };
+    if (inner) { inner.deco = dm; INSIDE.push(h); }
+    return h;
   }
   function unhouse(h) {
     for (const p of h.parts) L.removePiece ? L.removePiece(p) : null;
     gb.render.scene.remove(h.deco); h.deco.geometry.dispose();
+    if (h.inner) { gb.render.dispose(h.inner.floor); const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
   }
   gb.thing('house', { label: 'House', fields: { style: Object.keys(STYLE), face: ['s', 'n', 'e', 'w'] }, place: (s) => house(s), remove: (h) => unhouse(h) });
   return { STYLE, house,
