@@ -42,8 +42,8 @@ const STRAP = [.2, .12, .07], BRASS = [.7, .52, .2];
 const odeStrap = (c, x, y) => { const d = (y - .8 * c.H) - (x - .09 * c.H) * 1.55; return Math.abs(d) < .028 * c.H && y > .5 * c.H && y < .84 * c.H; };
 const odeBelt = (c, y) => Math.abs(y - .535 * c.H) < .013 * c.H;
 // a burn on the coat for each Cantor silenced (ODE_LOOK.burns, 0 to 4): a scorched patch with a ragged, ember-brown edge
-const BURNS = [[-.058, .7, 1], [.05, .66, -1], [-.05, .585, -1], [.062, .655, 1], [.03, .6, 1]], SCORCH = [.035, .03, .03], SINGE = [.3, .13, .04];
-const odeBurn = (c, x, y, z) => { const n = ODE_LOOK.burns || 0; for (let i = 0; i < n && i < 5; i++) { const B = BURNS[i]; if (z * B[2] < 0) continue; const dx = x / c.H - B[0], dy = y / c.H - B[1], an = Math.atan2(dy, dx), r = Math.hypot(dx, dy * .85) / (1 + .22 * Math.sin(an * 3 + i * 2) + .12 * Math.sin(an * 7 + i)); if (r < .019) return SCORCH; if (r < .027) return SINGE; } return null; };
+const BURNS = [[-.058, .7, 1], [.05, .66, -1], [-.05, .585, -1], [.062, .655, 1], [.03, .6, 1], [-.035, .63, -1]], SCORCH = [.035, .03, .03], SINGE = [.3, .13, .04];
+const odeBurn = (c, x, y, z) => { const n = ODE_LOOK.burns || 0; for (let i = 0; i < n && i < 6; i++) { const B = BURNS[i]; if (z * B[2] < 0) continue; const dx = x / c.H - B[0], dy = y / c.H - B[1], an = Math.atan2(dy, dx), r = Math.hypot(dx, dy * .85) / (1 + .22 * Math.sin(an * 3 + i * 2) + .12 * Math.sin(an * 7 + i)); if (r < .019) return SCORCH; if (r < .027) return SINGE; } return null; };
 const odeKnee = (c, x, y, z) => Math.abs(y - .3 * c.H) < .012 * c.H || Math.abs(y - .27 * c.H) < .006 * c.H;
 
 // Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
@@ -189,6 +189,20 @@ export const CORRA = {
   hoodUp(c, [.44, .28, .16], { deep: .09, peak: .02, kind: 3 })],
   pers: { cad: .95, stride: .28, arm: .12, head: .1, slouch: .12, asym: 0, breath: .18, armRest: .5, elbow: .25, turn: 3.2, walk: 1.5, tilt: 0, restless: 0, still: 1 },
   echo: { base: .3, cols: [[.5, .3, .14], [.08, .05, .03]], add: false, tall: 1.03 }
+};
+
+// Ismay, the seventh Cantor, the Teacher, keeper of the Seven Seats: the youngest of them, tall and slight, very upright.
+// A pale lavender-grey robe buttoned to a high collar, a close white hood. She wrote the Seven Rules, and taught them to the
+// city's children in their sleep. The pointer and the seven paper slips pinned down her front are in regalia.js.
+export const ISMAY = {
+  name: 'Ismay', H: 2.0, sw: .9, hw: .92, mass: .85, arm: 1.06, neck: 1.05, skin: [.88, .84, .82], tintFace: .92, boots: [.04, .04, .05],
+  face: { w: .94, jw: .9, ck: 1.08, ns: 1.02 }, hair: { style: 'none' }, control: .9, zext: .46, topExt: .14, cantor: true,
+  pieces: c => [robe(c, [.6, .56, .68], { w: 1.0, flare: 1.08, bell: 1.08, folds: 12, colFn: (x, y, z) => {
+    const btn = Math.abs(x) < .008 * c.H && z > 0 && y > .45 * c.H && (y / c.H * 40 % 1) < .3; return btn ? [.3, .22, .45] : band(y, .05 * c.H, .006 * c.H) > .3 ? [.36, .3, .5] : [.6, .56, .68]; } }),
+  { t: .03, col: [.9, .88, .92], kind: 3, reg: (x, y, z) => Math.max(.8 * c.H - y, y - .87 * c.H, c.armCut(x, y, z, .5)), fold: (x, y, z) => wr(x, y, z, .004) },
+  hoodUp(c, [.9, .88, .92], { deep: .07, peak: .06, kind: 3 })],
+  pers: { cad: .9, stride: .26, arm: .06, head: .12, slouch: 0, asym: 0, breath: .1, armRest: .55, elbow: .12, turn: 3.2, walk: 1.5, tilt: 0, restless: 0, still: 1 },
+  echo: { base: .3, cols: [[.42, .36, .6], [.07, .06, .1]], add: false, tall: 1.04 }
 };
 
 // Hollis, the First Cantor: taller than any of them, robed in pale porcelain-white, hood the violet of the hum, a brass collar

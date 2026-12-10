@@ -267,6 +267,17 @@ function corra(a) {
     cups.forEach((c, i) => { c.rotation.x = Math.sin(t * 5 + i) * .12 * (1 + (a.seize || 0) * 3); }); };
 }
 
-const SETS = { corra, vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
+// Ismay's pointer, and the seven rules pinned down her front on paper slips. Every rule Ode breaks tears one off
+function ismay(a) {
+  const { M, add, grp, at } = kit(a), by = a.rig.by;
+  const pt = grp(a.group); add(pt, new THREE.CylinderGeometry(.012, .02, 1.5, 6), M.bone, 13, 0, .2, 0); add(pt, new THREE.SphereGeometry(.03, 8, 6), M.brass, 6, 0, .96, 0);
+  const paper = surfMat(a.U, [.92, .9, .82]), col = grp(by.chest, 0, 0, .17), slips = [];
+  for (let i = 0; i < 7; i++) { const s = add(col, new THREE.BoxGeometry(.085, .045, .004), paper, 2, (i % 2 ? .025 : -.025), .14 - i * .07, 0); s.rotation.z = (i % 2 ? .08 : -.08); slips.push(s); add(col, new THREE.SphereGeometry(.008, 4, 3), M.brass, 6, (i % 2 ? .025 : -.025), .16 - i * .07, .004); }
+  const p = new THREE.Vector3(); let t = 0;
+  return dt => { t += dt; at(by.handR, p); pt.position.set(p.x + .02, p.y - .2, p.z + .08); pt.rotation.x = .35 + (a.seize || 0) * Math.sin(t * 20) * .1;
+    const n = a.slips ?? 7; slips.forEach((s, i) => { s.visible = i < n; s.rotation.y = Math.sin(t * 3 + i) * .15; }); };
+}
+
+const SETS = { ismay, corra, vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
 // hang a set on an actor; the actor calls a.regTick each frame
 export function regalia(a, kind, opt) { const f = SETS[kind]; if (!f) return; const prev = a.regTick, tick = f(a, opt); a.regTick = prev ? dt => { prev(dt); tick(dt); } : tick; return a; }

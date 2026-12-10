@@ -746,6 +746,16 @@ export function buildRoom(c, spec) {
       for (const [x, z] of [[-H + 1.3, -H + 1.3], [H - 1.3, -H + 1.3]]) { crate(x, z, .8); crate(x + (x < 0 ? .9 : -.9), z, .6); }
       break;
     }
+    case 'council': { // Ismay's room: the floor of the Seven Seats. Seven seats in a half ring to the north (built by the fight, lit by who still sits), a lectern, rows of petition benches
+      const fl = c.mesh(new THREE.CircleGeometry(5, 56), c.basic(0x2a2238, .35), 0, .012, 0, g); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -1;
+      for (const r of [5.1, 8.9]) { const q = new THREE.Mesh(new THREE.RingGeometry(r - .06, r + .06, 96), c.basic(0xb08aff, .3)); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, 0); q.renderOrder = -1; g.add(q); }
+      for (let i = 0; i < 7; i++) { const an = Math.PI + (i - 3) * .42, x = Math.sin(an) * 7.2, z = Math.cos(an) * 7.2 + .6; const q = new THREE.Mesh(new THREE.RingGeometry(.7, .8, 28), c.basic(0x8a7ab0, .5)); q.rotation.x = -Math.PI / 2; q.position.set(x, .02, z); g.add(q); }
+      room.seatPts = Array.from({ length: 7 }, (_, i) => { const an = Math.PI + (i - 3) * .42; return [Math.sin(an) * 7.2, Math.cos(an) * 7.2 + .6]; });
+      for (const x of [-7.6, 7.6]) for (let r = 0; r < 2; r++) { box(x, 5 + r * 1.6, 3, .5, .45, m.timber, true, .22, 10); }
+      for (const x of [-2.6, 2.6]) { brazier(x, 9.4); solidAt(x, 9.4, .4); }
+      light(0, 2, -6.2, 7, 0xb08aff, .6); light(0, 1.2, 0, 7, 0x8a7ab0, .35);
+      break;
+    }
     case 'kilnyard': { // Corra's floor: the firing yard at the heart of the Glazeworks. A round firing floor, three kiln mouths she lights, chimneys all round
       const fl = c.mesh(new THREE.CircleGeometry(4.6, 56), c.basic(0x5a3424, .3), 0, .012, -.4, g); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -1;
       for (const r of [4.7, 8]) { const q = new THREE.Mesh(new THREE.RingGeometry(r - .07, r + .07, 96), c.basic(0xff9a5a, .35)); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, -.4); q.renderOrder = -1; g.add(q); }
@@ -825,7 +835,7 @@ export function buildRoom(c, spec) {
   }
   dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);
   // things to break, in little clusters by the walls and in the open: a strike or a dash smashes them for a few glints, now and then a balm
-  if (!['gate', 'spire', 'belfry', 'tombs', 'kilnyard'].includes(spec.lay)) {
+  if (!['gate', 'spire', 'belfry', 'tombs', 'kilnyard', 'council'].includes(spec.lay)) {
     const d = spec.d || 1, kind = { 1: 'pot', 2: 'urn', 3: 'crate', 4: 'urn', 6: 'pot', 7: 'lamp', 8: 'urn' }[d] || 'pot';
     const one = (x, z) => { let o;
       const k = kind === 'pot' && rand() < .4 ? 'crate' : kind;

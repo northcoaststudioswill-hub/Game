@@ -61,7 +61,7 @@ The other coats (Signal, Night run, Lamplighter red, Broken grey, Dawn, Unglazed
 
 ## The Cantors
 
-Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), the third (unnamed), **Vell** (the fourth, the Bellyard), **Corra** (the fifth, the Glazeworks), **Mereth** (the sixth, the Honoured Garden), the seventh (unnamed). Hollis's halo has a disc for each of them.
+Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), the third (unnamed), **Vell** (the fourth, the Bellyard), **Corra** (the fifth, the Glazeworks), **Mereth** (the sixth, the Honoured Garden), **Ismay** (the seventh, the Teacher, the Seven Seats). Hollis's halo has a disc for each of them.
 
 ### Cantor Vell, the Ringer (fourth of seven)
 
@@ -106,6 +106,24 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 **Voice.** Phase 2: "Light the kilns. Every one. Nobody leaves the yard unfired." Phase 3: "Then one more coat. On me. See? It doesn't hurt at all."
 
 **At camp.** Calder: one of her firers walks out with her hands wrapped in rags ("She said it did. It hurt the whole time."). Pell: his mum's lamps had Corra's chimneys on them. Sable carried Corra's orders: so many cups, so many coats, by morning, never names. Hollis: "Corra fired every lamp in this city. Then she fired the people."
+
+### Cantor Ismay, the Teacher, keeper of the Seven Seats (seventh of seven)
+
+**Where.** The Seven Seats, end of district eight, behind the guardian door. The arena is the council floor, under the seven seats.
+
+**Who.** The youngest of the Cantors. Before the Hush she taught the city's children to read. Afterwards she wrote the Seven Rules and taught them instead, at night, in their sleep, one a year ("seven little rules they taught me in my sleep"). Most of Halcyon can't remember learning them. They only know them. "Sit up straight, Ode. You were my best pupil."
+
+**Silhouette: a schoolmistress with a pointer.** Tall and slight (2.0 m), perfectly upright, no slouch at all. A close white hood. A long white pointer tipped with brass.
+
+**Palette.** Robe pale lavender-grey `#9a8fad`, buttoned down the front to a white high collar, with a violet band near the hem. Hood white. Skin pale. Light: council violet `#b08aff`. Paper slips cream `#ebe5d1`.
+
+**Regalia (`ismay()` in `regalia.js`).** The pointer, and seven paper slips pinned down her front, flicking in a draught. `a.slips` sets how many are left; each broken rule tears one off.
+
+**Fight.** She lays a rule on Ode about every six seconds. A shrinking violet ring at Ode's feet counts it down. Breaking the rule cracks her (8% of her life, a stagger, open). Keeping it mends her (6%). Rules: KEEP STILL (rings, broken by two dashes), KEEP YOUR TEETH TOGETHER (volleys, broken by a Flare), KILL THE LIGHT (dark, broken by three strikes on her), STAND IN LINE (five marching Stilled, broken by striking one; the whole line wakes). Between rules: the rap (a long pointer line) and fans of paper slips; from two thirds a ring, and quicker rules. At one third the council rises: every lit seat throws a verdict beam. The other Cantors you have silenced leave their seats dark.
+
+**Voice.** Phase 2: "You have forgotten them already. Then we begin again, from the first. Quicker, this time." Phase 3: "All rise."
+
+**At camp.** Calder: the kids in camp slept through the night; "Every time you break a rule they taught you asleep, you're a little more awake. You broke seven in one room." Pell practises not keeping his teeth together ("Turnips."). Sable kept her copied-out slips from Ismay's schoolroom and will just leave them in a drawer now. Hollis: "She cried, you know. Teachers do."
 
 ### Cantor Mereth, keeper of the Honoured Garden (sixth of seven)
 

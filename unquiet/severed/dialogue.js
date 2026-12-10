@@ -27,6 +27,16 @@ export const TALK = {
       [O, "He made them ring all day?"],
       [C, "All day and all night, for nine years. One of them asked me where the bells are out here. I told her there aren't any."],
       [C, "She sat by the fire and didn't say anything for an hour. Then she laughed."]] },
+    { id: 'c_ismay', pri: 90, when: c => !!c.guards.i, lines: [
+      [C, "The kids in camp slept through the night. All of them. First time since we've had kids in camp."],
+      [O, "Ismay's quiet."],
+      [C, "Ismay. She used to teach letters, you know. Before. Half the people out here learned to read off her."],
+      [C, "Then she taught us the other thing, one rule a year, while we slept. Every time you break a rule they taught you asleep, you're a little more awake. You broke seven in one room."]] },
+    { id: 'c_ismay_lost', pri: 80, when: c => c.last && /Ismay|council/.test(c.last.cause) && !c.guards.i, lines: [
+      [C, "The Teacher."],
+      [O, "She kept telling me what not to do. And every time I did what she said, she got stronger."],
+      [C, "That's the whole of Halcyon in one woman. Don't keep her rules. Break them before the ring closes, and she cracks."],
+      [C, "And empty the other seats before you go back. Every Cantor still sitting gets a say when the council rises."]] },
     { id: 'c_corra', pri: 89, when: c => !!c.guards.c, lines: [
       [C, "Somebody walked out of the Glazeworks this morning with her hands wrapped in rags. Wouldn't let anyone unwrap them."],
       [O, "Corra's?"],
@@ -274,6 +284,11 @@ export const TALK = {
       [P, "Calder was up the tower like a cat. We threw the whole kit over. Did it land?"],
       [O, "Right at my feet."],
       [P, "Ha! Burning signal bright. Light another one and I'll throw the good balm."]] },
+    { id: 'p_ismay', pri: 71, when: c => !!c.guards.i, lines: [
+      [P, "I keep almost doing it. Keeping my teeth together. Then I remember, and I open my mouth and just... say something."],
+      [P, "Anything. Anything at all. Turnips."],
+      [O, "Turnips."],
+      [P, "See? Nobody came. Nobody's coming."]] },
     { id: 'p_corra', pri: 70, when: c => !!c.guards.c, lines: [
       [P, "Corra's silent? The Corra? The lamp-glass Corra?"],
       [P, "My mum's lamps had her chimneys on them. Her mark on every one, a little cup pressed into the glass."],
@@ -344,6 +359,10 @@ export const TALK = {
     { id: 's_hands', pri: 63, when: c => c.lastTrb.includes('hands'), lines: [
       [SB, "Hands out of the walls? Yeah. I used to bolt the doors and shade the windows and they'd still come through the plaster."],
       [SB, "They only take. They never keep hold long. Break the wrist and it gives it all back, and then some, out of shame."]] },
+    { id: 's_ismay', pri: 67, when: c => !!c.guards.i, lines: [
+      [SB, "She had me in her schoolroom once. Seven slips pinned to the wall, one under the other. We copied them out until our hands cramped."],
+      [SB, "I kept my copy. Thought I'd burn it someday."],
+      [SB, "...I think I'll just leave it in a drawer, now. It doesn't mean anything any more. That's better than burning."]] },
     { id: 's_corra', pri: 66, when: c => !!c.guards.c, lines: [
       [SB, "I used to carry her orders. Corra's. Little slips of paper: so many cups, so many coats, by morning."],
       [SB, "Never names. Just cups. I didn't know they were people till I saw the cooling yard."]] },

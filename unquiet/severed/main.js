@@ -3,9 +3,9 @@ import * as THREE from './three.module.min.js';
 import { buildCharacter, clamp } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
 import { Actor } from './si-anim.js';
-import { CAST as CAST0, VELL, MERETH, CORRA, STILLED, BELLWARDEN } from './cast.js';
+import { CAST as CAST0, VELL, MERETH, CORRA, ISMAY, STILLED, BELLWARDEN } from './cast.js';
 // ?all adds the rest of Halcyon (the two district Cantors, a Stilled, a Bellwarden) to the line-up
-const CAST = /[?&]all\b/.test(location.search) ? [...CAST0, VELL, MERETH, CORRA, STILLED, BELLWARDEN] : CAST0;
+const CAST = /[?&]all\b/.test(location.search) ? [...CAST0, VELL, MERETH, CORRA, ISMAY, STILLED, BELLWARDEN] : CAST0;
 
 const $ = id => document.getElementById(id), cv = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' });

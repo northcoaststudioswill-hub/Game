@@ -407,6 +407,8 @@ The songs are not sung inside Halcyon, but their words turn up there:
 - **"Tie me down with the wires of the damned" / "the robe was white, the wire was teal"**: Wirebinders, white-robed Stilled with stolen tower wire.
 - **"If you hear anyone"**: somebody hidden in the room humming wrong. **"Burning signal bright"**: a beacon to light; the Static answer it.
 - **"Breaking off my glaze now"**: every swing or dash knocks the glaze off.
+- **"Glaze my throat and steal the sound from the air"**: Cantor Corra's pale cone, which takes Ode's Flare away.
+- **"Seven little rules they taught me in my sleep"**: Cantor Ismay, the Teacher, who wrote them. In her fight she lays the rules on Ode one at a time, each with its line, and breaking them is how she is hurt.
 - **The robe ending** closes on "The robe was white. The wire was teal. You can't tell any more which voice was
   yours."
 - **Hollis and Orsolo** quote Halcyon's side of the songs back at Ode ("Nothing wrong with you, Ode. Hum.",
