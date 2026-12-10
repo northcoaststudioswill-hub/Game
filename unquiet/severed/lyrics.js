@@ -76,18 +76,64 @@ export const PAGES = [
     "One of us got to the top first. We never found out what was said up there.",
     "There are seven Cantors now. There used to be none.",
     "Don't sit down. Whatever it says, don't sit down."] }
-
+,
+  // from the songs: what the lamp songs, Porcelain, Everybody Hums and Salt Reach remember, found where they would have been written
+  { id: 'l0', d: 0, from: 'Ode', n: 'Under the corner of the bedroll', lines: [
+    "I bolt the doors. I shade the windows. Then I remember there are no doors out here, and no windows, and I laugh, and Kesh looks at me.",
+    "I still hear the humming when I sleep. Seven little rules. I can say every one of them without thinking. That's the problem.",
+    "If you wake up and your hands are white: don't panic. Look for the tower. If the fire's lit, so are you.",
+    "Keep my lamp lit. That's all. That's the whole letter."] },
+  { id: 'l15', d: 1, from: 'the Office of the Seven', n: 'A little white envelope', lines: [
+    "CERTIFICATE OF CONTENTMENT. Congratulations on your improvement. We have noticed a significant lack of movement.",
+    "Please display this above your bed, so that you may see it on waking and before sleep.",
+    "Nothing is wrong with you.",
+    "(on the back, in pencil: my mother used to sing a different song.)"] },
+  { id: 'l16', d: 2, from: 'Ode', n: 'Written on the back of a hand, then copied out', lines: [
+    "Woke up and looked down. Are my hands white? Wait. Was it last night?",
+    "Is the flame gone yet? Is there something I forget? There's always something I forget.",
+    "Heard a voice behind me on the Stair that sounded like mine. Turned around. Turned around. Nobody.",
+    "Don't turn around a third time."] },
+  { id: 'l17', d: 3, from: 'a bell-ringer', n: 'Seven little rules', lines: [
+    "Speak softly. Wear the grey. Gather together. No lamp after dark. Bow to the Seven. Keep still. Mind the Eyes.",
+    "They taught us these in our sleep, one a night, a week at a time, with the bells.",
+    "I can't unlearn them. I've tried. You can't unhear a bell.",
+    "But you can break them. One a night. A week at a time."] },
+  { id: 'l18', d: 4, from: 'someone in the Halls', n: 'Pushed into a crack in the wall', lines: [
+    "If you find me in the morning, standing somewhere in the hall, please don't tell them I was peaceful.",
+    "Please don't let them write that down.",
+    "I was scared. I was scared. I was scared.",
+    "I was still in there."] },
+  { id: 'l19', d: 6, from: 'a kiln worker', n: 'Scratched on a ladle', lines: [
+    "The foreman says there's a gentleman who'll fix your face. He means the Glazers. He means the ladle.",
+    "They told me they'd have to glaze my throat and steal the sound from the air to keep me quiet.",
+    "So I'll be right there. I'll raise my hands. They'll have to tie me down with the wires.",
+    "If you hear anyone, it's me."] },
+  { id: 'l20', d: 7, from: 'Ode', n: 'Another echo', lines: [
+    "Echoes in my room. Friend or foe? I don't know any more.",
+    "There was one in the garden today wearing my coat, holding a torch that wasn't lit. Another echo wearing memories of me.",
+    "It didn't look at me. It was busy lighting candles on the stones.",
+    "Letters in my hands from a life I don't know. I'm going to keep writing them anyway."] },
+  { id: 'l21', d: 8, from: 'Ode', n: 'The robe was white', lines: [
+    "I had the dream again. The one with the Seat.",
+    "The robe was white. The wire on my wrist was teal. Both of them were talking to me in the same voice.",
+    "I couldn't tell which voice was real.",
+    "When I woke my hands were warm. Both of them. Lamplight, carry me."] },
+  { id: 'l22', d: 3, from: 'the Static', n: 'A strip of radio log', lines: [
+    "Check, check. Anybody out there? Anybody?",
+    "If you can hear this inside the walls: there's room by the fire, if you're cold.",
+    "You don't have to do what you're told. We got no ceiling. We got no floor. Nobody knocking on the door.",
+    "Leave a little room by the fire. Somebody else is coming tonight."] }
 ];
 
 // lines the Static painted on the walls, by district (5: the gate)
 export const TAGS = [null,
-  ['STAY LOUD', 'KEEP IT LIT', 'HUM IT WRONG', 'NOT ALONE'],
-  ['DASH THE POOLS', 'CARRY IT HIGH', 'THE WORD IS HUSH', 'BREAK NOT GLAZE'],
-  ['LET IT RING ON THEM', 'EVERY FACE HAS A NAME', 'CUT THE ROPE', 'WRONG NOTE'],
-  ['THE EARS HAVE NAMES', 'SAY THEM OUT LOUD', 'VESPER SAW', 'LIGHT GETS IN'],
-  ['YOU CANT KEEP ME', 'THE QUIET ENDS HERE'],
-  ['NOT GLAZE BUT SKIN', 'LET IT CRACK', 'WE WERE CLAY ONCE'],
-  ['SAY THEIR NAMES', 'THEY WERE NOT HONOURED', 'WAKE UP'],
-  ['SEVEN SEATS ONE LAMP', 'NO MORE COUNCIL', 'THE ROBE IS A CAGE'],
-  ['THE NOTE ENDS', 'LOUD AT LAST']
+  ['STAY LOUD', 'KEEP IT LIT', 'HUM IT WRONG', 'NOT ALONE', 'KEEP MY LAMP LIT', 'TURN AROUND'],
+  ['DASH THE POOLS', 'CARRY IT HIGH', 'THE WORD IS HUSH', 'BREAK NOT GLAZE', 'I CANT DRIFT OFF', 'ARE MY HANDS WHITE'],
+  ['LET IT RING ON THEM', 'EVERY FACE HAS A NAME', 'CUT THE ROPE', 'WRONG NOTE', 'SEVEN LITTLE RULES', 'LAMPLIGHT CARRY ME'],
+  ['THE EARS HAVE NAMES', 'SAY THEM OUT LOUD', 'VESPER SAW', 'LIGHT GETS IN', 'IF YOU HEAR ANYONE', 'I WAS STILL IN THERE'],
+  ['YOU CANT KEEP ME', 'THE QUIET ENDS HERE', 'LEAVE A LITTLE ROOM'],
+  ['NOT GLAZE BUT SKIN', 'LET IT CRACK', 'WE WERE CLAY ONCE', 'BREAK OFF THE GLAZE', 'NOT SOMEWHERE BEAUTIFUL'],
+  ['SAY THEIR NAMES', 'THEY WERE NOT HONOURED', 'WAKE UP', 'ANOTHER ECHO', 'I WAS SCARED'],
+  ['SEVEN SEATS ONE LAMP', 'NO MORE COUNCIL', 'THE ROBE IS A CAGE', 'THE ROBE WAS WHITE', 'WHICH VOICE IS REAL'],
+  ['THE NOTE ENDS', 'LOUD AT LAST', 'BURNING SIGNAL BRIGHT']
 ];

@@ -17,13 +17,13 @@ import { TAPES, LOST } from './collect.js';
 
 const $ = id => document.getElementById(id);
 const RULES = [
-  { k: 'soft', n: 'Speak softly', d: 'Every Stilled, moth and kite has a quarter more life.' },
-  { k: 'grey', n: 'Wear the grey', d: 'Everything in Halcyon hits 20% harder.' },
-  { k: 'gather', n: 'Gather together', d: 'Every wave brings one more Stilled.' },
-  { k: 'lamp', n: 'No lamp after dark', d: 'Mending at a door heals half as much.' },
-  { k: 'bow', n: 'Bow to the Seven', d: 'Orsolo and Hollis have a third more life.' },
-  { k: 'still', n: 'Keep still', d: 'Dashes recharge 30% slower.' },
-  { k: 'eyes', n: 'Mind the Eyes', d: 'Everything in Halcyon moves 12% faster.' }
+  { k: 'soft', h: "Keep your teeth together.", n: 'Speak softly', d: 'Every Stilled, moth and kite has a quarter more life.' },
+  { k: 'grey', h: "If you feel a little out of place, there's a gentleman who'll fix your face.", n: 'Wear the grey', d: 'Everything in Halcyon hits 20% harder.' },
+  { k: 'gather', h: "Everybody's standing in line.", n: 'Gather together', d: 'Every wave brings one more Stilled.' },
+  { k: 'lamp', h: "Kill the light. Shade the windows. Bolt the doors.", n: 'No lamp after dark', d: 'Mending at a door heals half as much.' },
+  { k: 'bow', h: "Good morning to the man upstairs.", n: 'Bow to the Seven', d: 'Orsolo and Hollis have a third more life.' },
+  { k: 'still', h: "We noticed a significant lack of movement. Congratulations.", n: 'Keep still', d: 'Dashes recharge 30% slower.' },
+  { k: 'eyes', h: "Watch the walls. The walls are watching back.", n: 'Mind the Eyes', d: 'Everything in Halcyon moves 12% faster.' }
 ];
 const HN = HALF, YEL = '#3fd6c8', RED = '#a24cff', CAMP = new THREE.Vector3(60, 0, 0);
 const rnd = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
@@ -577,7 +577,7 @@ function hubStats() {
 }
 function hubNear() {
   let best = null, bd = 1e9;
-  for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.id === 'sable' && !sable || o.id === 'vesper' && !save.vesperSeen || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
+  for (const o of HUB.objs) { if (o.id === 'pell' && !pell || o.id === 'sable' && !sable || o.id === 'vesper' && !save.vesperSeen || o.id === 'bed' && (save.runs || 0) < 1 || o.needs && !save.proj[o.needs]) continue; const d = Math.hypot(pa.x - CAMP.x - o.at[0], pa.z - CAMP.z - o.at[1]); if (d < o.r && d < bd) { bd = d; best = o; } }
   return best;
 }
 // Out past the salt, across a narrow strait, there's an island where nothing is ever quiet. Kesh goes there to sharpen its antlers.
@@ -606,6 +606,7 @@ function interact() {
   else if (id === 'radio') { S.ui('ok'); jUnlock('saltwire'); lore('lo_tower'); openTracks('hub'); }
   else if (id === 'board') { S.ui('ok'); openProjects(); }
   else if (id === 'dummy') campStrike();
+  else if (id === 'bed') bedLetter();
   else if (id === 'tally') { S.ui('ok'); lore('lo_tally'); const n = save.woken || 0; showBanner(`${n} woken`, n ? 'Calder cuts a mark for every one. "Not for us. So somebody remembers they were here."' : 'Nothing cut yet. Calder keeps the knife by the wall anyway.'); }
   else if (id === 'settlers') settlersTalk();
   else if (id === 'relics') { S.ui('ok'); lore('lo_relics'); relicLook(); }
@@ -616,6 +617,25 @@ function interact() {
   else if (id === 'deck') { S.ui('ok'); openTapes(); }
   else if (id === 'shelf') { S.ui('ok'); openShelf(); }
   else if (id === 'gate') { if (!ready) { S.ui('no'); return; } enterHalcyon(); }
+}
+// under the corner of the bedroll: the letter Ode wrote last night, about the run before. The first one goes in the ledger
+function bedLetter() {
+  S.ui('ok'); const P = PAGES.find(p => p.id === 'l0'); if (P && !save.pages.includes('l0')) { takePage(P); return; }
+  const L = save.last, h = save.lastHappen || [], t = save.lastTrb || [], n = save.runs || 0, lines = [];
+  if (!L) lines.push('Nothing yet. Just my name, three times, in different handwriting.');
+  else if (L.won) lines.push('I went all the way up. I don\'t remember the way down. I remember the note breaking.');
+  else if (L.quit) lines.push(`I walked out in ${L.where.toLowerCase()}. That's allowed. I wrote it down so I'd believe it.`);
+  else lines.push(`Got as far as ${L.where.toLowerCase()}${L.cause ? `. ${L.cause[0].toUpperCase() + L.cause.slice(1)} stopped me` : ''}.`);
+  if (h.includes('fell')) lines.push('Found my own torch where I fell. Still warm.');
+  if ((save.lastOuts || []).includes('slipped')) lines.push('A procession passed and nobody looked up. Sleep well, all of you.');
+  if ((save.lastOuts || []).includes('seen')) lines.push('A procession saw me. All of them at once. Give them the whole room next time.');
+  if (h.includes('hollis')) lines.push('He looked in. Everything turned its face to me. I heard him. I am still not going.');
+  if (h.includes('kite')) lines.push('A kite I let go came back with warm eyes.');
+  if (h.includes('woken')) lines.push('Someone I woke rang a bell backwards from a window.' + (save.woken ? ` ${save.woken} awake now.` : ''));
+  if (t.includes('dark')) lines.push('The lamps were out. Just me and the torch.');
+  if (t.includes('lamp')) lines.push('Someone in there is still keeping lamps lit.');
+  lines.splice(4); lines.push(['Keep my lamp lit.', 'Lamplight, carry me.', 'Seven little rules. Break one tomorrow.', 'Are my hands white? Not yet.', 'Turn around. Nobody. Good.'][n % 5]);
+  showBanner('Under the bedroll', '"' + lines.join(' ') + '"');
 }
 // the newcomers: people who walked out of Halcyon after a Cantor fell. Each has something to say, and more come as more falls
 const SETTLERS = [
@@ -651,7 +671,7 @@ function relicLook() {
   if ((save.ends || 0) >= 1) L.push("A length of Hollis's string, cut. It still hums if you hold it too long.");
   showBanner('What the Cantors left', L[(relicLook.i = ((relicLook.i ?? -1) + 1)) % L.length]);
 }
-const TOWER_LINES = ['From up here the hum is just a sound. You can hear where it stops.', 'Sable has marked the Warden lairs on the chart in red chalk.', 'A light in the Bellyard. Someone else is ringing a bell out of time.', 'The north wall looks smaller from the lookout. That is Sable\'s favourite thing about it.'];
+const TOWER_LINES = ['From up here the hum is just a sound. You can hear where it stops.', 'The signal fire, burning bright. From inside the walls it is the one thing that isn\'t white.', 'Peace, they vowed. From up here the Spire looks like a white robe hung on a nail.', 'Somebody in Halcyon is looking at this fire right now, with their hands in their sleeves.', 'Sable has marked the Warden lairs on the chart in red chalk.', 'A light in the Bellyard. Someone else is ringing a bell out of time.', 'The north wall looks smaller from the lookout. That is Sable\'s favourite thing about it.'];
 function enterHalcyon() { radio = null; campPick = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
 // dialogue: typed out, a line at a time
 const WHO = { SABLE: ['Sable', 'the static · courier', '#c9a8ff', 1.15], KESH: ['Kesh', 'a creature of the salt', '#e6e0c8', 1.6], VESPER: ['Vesper', 'the dragon', '#9ffcf2', .6], CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7], HOLLIS: ['Hollis', 'the first of the seven', '#d2b4ff', .62] };
@@ -757,9 +777,9 @@ function payRules(won) {
 }
 function openRules() { back = 'hub'; show('rules'); renderRules(); }
 function renderRules() {
-  const n = save.rules.length; $('ruleLine').textContent = n ? `Under ${n} rule${n > 1 ? 's' : ''}: +${n * 15}% glints, and ${n} scrap if you reach the top.` : 'No rules chosen. Halcyon as it is.';
+  const n = save.rules.length; $('ruleLine').textContent = (n === 7 ? 'All seven, the way they taught you in your sleep. ' : '') + (n ? `Under ${n} rule${n > 1 ? 's' : ''}: +${n * 15}% glints, and ${n} scrap if you reach the top.` : 'Seven little rules they taught you in your sleep. None chosen: Halcyon as it is.');
   $('ruleBest').textContent = save.rulesBest || 0;
-  $('ruleList').innerHTML = RULES.map((r, i) => { const on = save.rules.includes(r.k); return `<div class="up${on ? ' eq' : ''}"><h4>${i + 1}. ${r.n}</h4><small>${r.d}</small><button data-k="${r.k}">${on ? 'Living by it' : 'Take it on'}</button></div>`; }).join('');
+  $('ruleList').innerHTML = RULES.map((r, i) => { const on = save.rules.includes(r.k); return `<div class="up${on ? ' eq' : ''}"><h4>${i + 1}. ${r.n}</h4><small><i>"${r.h}"</i><br>${r.d}</small><button data-k="${r.k}">${on ? 'Living by it' : 'Take it on'}</button></div>`; }).join('');
   $('ruleList').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k, i = save.rules.indexOf(k); if (i >= 0) save.rules.splice(i, 1); else save.rules.push(k); store(); S.ui(i >= 0 ? 'back' : 'buy'); campProj(); renderRules(); const nb = $('ruleList').querySelector(`[data-k="${k}"]`); if (nb) nb.focus(); });
 }
 $('ruBack').onclick = () => { S.ui('back'); show('hub'); };
@@ -1671,7 +1691,7 @@ const JOURNAL = [
   { id: 'ear', g: 'Hazards', n: 'Listening ears', s: 'the walls hear', t: 'Older than the Cantors. They listen for anything loud, and they answer.', tip: 'They only wake when you strike nearby. Pull fights away from the walls.' }
 ];
 for (const L of LORE) JOURNAL.push({ id: L.id, g: 'Lore', n: L.n, s: L.s, t: L.t, tip: L.tip });
-JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Letters', n: P.n, s: `from ${P.from} · ${DIST[P.d].name.toLowerCase()}`, t: P.lines.join('<br>'), tip: 'Ode writes everything down, every time, and hides it for the next Ode. Two letters to a district.' })));
+JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Letters', n: P.n, s: `from ${P.from} · ${DIST[P.d] ? DIST[P.d].name.toLowerCase() : 'the camp'}`, t: P.lines.join('<br>'), tip: 'Ode writes everything down, every time, and hides it for the next Ode. Two letters to a district.' })));
 const JOPEN = ['ode', 'calder', 'w_rattle', 'ly_encore', 'vesper', 'm_double'];
 function jUnlock(id) { if (JOPEN.includes(id) || save.journal.includes(id) || !JOURNAL.some(j => j.id === id)) return; save.journal.push(id); save.jNew.push(id); store(); }
 let jSel = 'ode';
@@ -2254,7 +2274,7 @@ function die(quit) {
 function win() {
   logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
   const robed = save.charm === 'robe'; $('winH').textContent = robed ? 'The robe fits' : 'Halcyon is loud';
-  $('winQ').textContent = robed ? 'Hollis falls silent, and the Spire goes quiet around you. The robe is warm. The seat is warm. Somewhere far below, somebody lights a lamp on the old signal tower, and it isn\'t you.' : 'Hollis falls silent, and for the first time in nine years the note breaks. All over the city the glaze cracks at once, and people who forgot their own voices start, very quietly, to use them.';
+  $('winQ').textContent = robed ? 'Hollis falls silent, and the Spire goes quiet around you. The robe is warm. The seat is warm. Somewhere far below, somebody lights a lamp on the old signal tower, and it isn\'t you. The robe was white. The wire was teal. You can\'t tell any more which voice was yours.' : 'Hollis falls silent, and for the first time in nine years the note breaks. All over the city the glaze cracks at once, and people who forgot their own voices start, very quietly, to use them.';
   if (run.rules.length) $('winQ').textContent += ` Under ${run.rules.length} of the Seven Rules: +${run.ruleExtra} glints, +${run.rules.length} scrap.`;
   endStats('winStats', true); playtestBlock('win'); show('win');
 }
@@ -3029,7 +3049,8 @@ function worldLine(d) {
   if (d === 6 && (save.freed || 0) >= 5) return 'Kites on the kiln roofs, warm-eyed, watching you go by. They do not tell.';
   return '';
 }
-const HOLLIS_LOOKS = () => save.charm === 'robe' ? '"That robe was Orsolo\'s. Take it off and I will let you sleep."'
+const HOLLIS_LOOKS = () => Math.random() < .4 ? ['"Nothing wrong with you, Ode. Hum."', '"Seven little rules. You knew them all once. You will again."', '"Another echo wearing your coat. How many of you are there now?"', '"Keep your lamp lit, then. I like to know where you are."', '"If you hear anyone, little lamp, it is only me."'][ri(5)]
+  : save.charm === 'robe' ? '"That robe was Orsolo\'s. Take it off and I will let you sleep."'
   : (save.ends || 0) >= 1 ? '"You silenced me once. I am still here. So is the hum."'
   : save.guards && save.guards.e && save.guards.m ? '"My Ringer. My Gardener. You are emptying my table, little lamp."'
   : save.guards && save.guards.e ? '"Vell rang for me for forty years. You will not last forty rooms."'

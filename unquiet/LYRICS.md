@@ -378,9 +378,34 @@ Lamplight, lamplight, carry me!
 Lamplight, lamplight, carry me!
 ```
 
+## Where the songs live in the game
+
+The songs are not sung inside Halcyon, but their words turn up there:
+
+- **The Seven Rules** ("seven little rules they taught me in my sleep"). Each rule on the stone by the gate shows
+  what the hum says for it, from Everybody Hums and the lamp songs: "Keep your teeth together", "There's a
+  gentleman who'll fix your face", "We noticed a significant lack of movement". Taking all seven, Calder and
+  Hollis each have something to say about it.
+- **The letter under the bed.** From the second run, Ode's bedroll at camp can be looked under. The first time
+  it is a letter for the ledger; after that it is the letter Ode wrote last night about the run before: where
+  he got to, who stopped him, what happened in there, and a line from the lamp songs.
+- **Letters inside Halcyon** (`PAGES` in `severed/lyrics.js`): a Certificate of Contentment in a little white
+  envelope (Everybody Hums); "are my hands white? Wait, was it last night?" on the Stair (Keep My Lamp Lit); a
+  bell-ringer's list of the seven rules; "please don't tell them I was peaceful" in the Halls (Porcelain); a
+  kiln worker's "glaze my throat and steal the sound from the air" (Lamplight Carry Me); another echo in the
+  garden; "the robe was white, the wire was teal" in the Seven Seats; the Static's "check, check, anybody out
+  there?" radio log (Salt Reach).
+- **The signal tower** ("there's a fire out there, burning signal bright"): new lines from the lookout, and
+  Calder once it is built.
+- **The robe ending** closes on "The robe was white. The wire was teal. You can't tell any more which voice was
+  yours."
+- **Hollis and Orsolo** quote Halcyon's side of the songs back at Ode ("Nothing wrong with you, Ode. Hum.",
+  "There's a gentleman who'll fix your face"), and Ode answers with the lamp songs ("If you hear anyone, it is
+  only me." "Then I'll be right there.").
+
 ## Wall tags
 
-Lampbearer slogans painted on Halcyon's walls, one set per district (`TAGS` in `severed/lyrics.js`). Some came from an early draft of the lyrics that was never recorded; they stand on their own as slogans now.
+Lampbearer slogans painted on Halcyon's walls, one set per district. Each district now has a line or two from the recorded songs as well (KEEP MY LAMP LIT, ARE MY HANDS WHITE, SEVEN LITTLE RULES, IF YOU HEAR ANYONE, I WAS STILL IN THERE, BREAK OFF THE GLAZE, THE ROBE WAS WHITE, BURNING SIGNAL BRIGHT and more) (`TAGS` in `severed/lyrics.js`). Some came from an early draft of the lyrics that was never recorded; they stand on their own as slogans now.
 
 
 - The Quiet Market: STAY LOUD · I CAN HEAR MY HEARTBEAT · HUM IT WRONG · NOT ALONE

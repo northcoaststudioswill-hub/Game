@@ -142,6 +142,18 @@ export const TALK = {
       [C, "Mereth's garden."],
       [O, "She calls them the Honoured. She says she's keeping them warm."],
       [C, "She lights a stone for every one of them. Whatever else she is, she means it. Stay out of her lantern's ring when it turns red."]] },
+    { id: 'c_signal', pri: 72, when: c => c.proj && c.proj.tower, lines: [
+      [C, "We light the tower every night now. Burning signal bright."],
+      [O, "I can see it from inside. From the Stair. My hands were white and I could still see it."],
+      [C, "Peace, they vowed, from that Spire. That fire's the only promise anyone in this city has kept."]] },
+    { id: 'c_rules7', pri: 71, when: c => c.ruleN >= 7, lines: [
+      [C, "All seven rules. You're carrying every one of them in there."],
+      [O, "They taught them to me in my sleep. I can say them without thinking."],
+      [C, "Then think. Every time you break a rule they taught you asleep, you're a little more awake."]] },
+    { id: 'c_echo', pri: 58, when: c => c.runs >= 4, lines: [
+      [C, "You talk in your sleep. Different voices."],
+      [O, "Echoes. Friend or foe, I can never tell. Some of them have my memories on."],
+      [C, "Then they're friends. Nobody else would want them."]] },
     { id: 'c_win', pri: 95, when: c => c.last && c.last.won && c.wins === 1, lines: [
       [C, "You broke Orsolo's gate. We heard it from out here, the whole Saltreach did."],
       [O, 'It closed again behind me. I felt it.'],
@@ -432,6 +444,8 @@ export const TALK = {
     { id: 'o_first', pri: 100, when: c => c.runs === 0, lines: [
       [O, "The hum's louder in here. Like the whole city is holding one note."],
       [O, "Fine. I'll hum it wrong."]] },
+    { pool: true, lines: [[O, 'Keep my lamp lit.']] },
+    { pool: true, lines: [[O, 'Lamplight, carry me.']] },
     { pool: true, lines: [[O, 'Back in. Stay loud.']] }
   ],
   // Cantor Orsolo, at the north gate
@@ -449,6 +463,7 @@ export const TALK = {
     { id: 'k_won', pri: 95, when: c => c.wins >= 1, lines: [
       [K, 'I rebuilt my gate. Glaze sets. It always sets.'],
       [O, "Then I'll crack it again."]] },
+    { pool: true, lines: [[K, "There's a gentleman who'll fix your face."], [O, 'I like my face.']] },
     { pool: true, lines: [[K, 'Hush now.'], [O, 'No.']] },
     { pool: true, lines: [[K, 'Every note you play, I will tune.'], [O, 'Try.']] }
   ],
@@ -459,6 +474,10 @@ export const TALK = {
       [HL, 'Sit with me, Ode, and we will be seven again. You would be so good at it. You already know how it feels to win.'],
       [O, "I'm wearing it so I don't forget what you look like."],
       [HL, 'That is what I said.']] },
+    { id: 'h_rules', pri: 105, when: c => c.ruleN >= 7, lines: [
+      [HL, "Seven little rules. I taught you every one of them in your sleep. And here you are, keeping all seven."],
+      [O, "Carrying them. Not keeping them."],
+      [HL, 'They feel the same from up here.']] },
     { id: 'h_meet', pri: 100, when: c => true, lines: [
       [HL, 'Ode. You came the long way round. Everyone does.'],
       [O, 'Everyone you glazed, you mean.'],
@@ -470,6 +489,8 @@ export const TALK = {
     { id: 'h_again', pri: 90, when: c => c.ends >= 1, lines: [
       [HL, 'Again. The note mended itself, Ode. It always does. Did you think one sound would be enough?'],
       [O, 'No. I think it has to be every day.']] },
+    { pool: true, lines: [[HL, 'If you hear anyone, it is only me.'], [O, "Then I'll be right there."]] },
+    { pool: true, lines: [[HL, 'Nothing wrong with you.'], [O, 'Everything wrong with you.']] },
     { pool: true, lines: [[HL, 'Be still.'], [O, 'No.']] },
     { pool: true, lines: [[HL, 'Come home.'], [O, "I've got one. It's loud."]] }
   ]

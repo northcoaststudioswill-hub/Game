@@ -15,6 +15,7 @@ export const HUB = {
   objs: [
     { id: 'calder', at: [-1.55, -.55], r: 1.5, verb: 'Talk', name: 'Calder', head: 2.1 },
     { id: 'pell', at: [3.2, .55], r: 1.5, verb: 'Workbench', name: 'Pell', head: 1.95 },
+    { id: 'bed', at: [-1.95, 1.75], r: .9, verb: 'Look under', name: "Ode's bedroll", head: .9 },
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'The radio', head: 1.3 },
     { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
     { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons, layers and coats', name: 'The gear case', head: 1.6 },
