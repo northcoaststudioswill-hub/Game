@@ -6,7 +6,7 @@ import { makePost } from './post.js';
 import { Actor, FX } from './si-anim.js';
 import { CAST, STILLED, BELLWARDEN, HOLLIS, VELL, MERETH, COATS, ODE_LOOK } from './cast.js';
 import { regalia } from './regalia.js';
-import { sealMark, slamMark, slamMarkSet, chopMark, chopMarkSet, humMark, soundRing, soundRingSet, shotModel, shotSpin } from './fx.js';
+import { sealMark, slamMark, slamMarkSet, chopMark, chopMarkSet, humMark, soundRing, soundRingSet, shotModel, shotSpin, lungeMark, lungeMarkSet, snuffMark, lampPool, gazeMark, zoneTex } from './fx.js';
 import { ROUTE, ROOMS, DISTRICTS as DIST, GATE, SPIRE, HALF, DOORX, buildRoom, clearAt, pushOut } from './levels.js';
 import { createAudio } from './audio.js';
 import { pad, BTN, focusables, moveFocus } from './pad.js';
@@ -1235,6 +1235,7 @@ function mkEnemy(t, x, z) {
   if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
   if ((t === 'e' || t === 'm') && a.name === 'Orsolo') propCantor(a, t); // only if their own bodies have not finished building
+  { const kitOf = { f: 'stilled', g: 'glazer', r: 'penitent', n: 'snuffer', b: 'warden' }[t]; if (kitOf && a.rig) try { regalia(a, kitOf); } catch (err) { console.warn('kit', t, err); } } // what each of them still carries
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
   if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
   return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
@@ -2473,7 +2474,7 @@ function snufferAI(e, dt, d, ax, az) {
   if (e.st === 'chase') {
     if (d < 4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7.5) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .45; vz = ax * e.strafe * e.spd * .45; }
     if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
-    if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = 1; e.sx = pa.x + pa.vx * .5; e.sz = pa.z + pa.vz * .5; a.play('lob', { speed: .8 }); S.windup('v', 1); e.tm = flat(discGeo, basic(0x6a5a80, .18), e.sx, e.sz, 1.7); }
+    if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = 1; e.sx = pa.x + pa.vx * .5; e.sz = pa.z + pa.vz * .5; a.play('lob', { speed: .8 }); S.windup('v', 1); e.tm = snuffMark(scene, e.sx, e.sz, 1.7); }
   } else if (e.st === 'wind') {
     faceTo(a, e.sx, e.sz, dt, 8); a.seize = Math.min(.4, a.seize + dt * 1.5); if (e.tm) e.tm.material.opacity = .12 + (1 - e.stT) * .3;
     if (e.stT <= 0) { dropTm(e); addSmoke(e.sx, e.sz, e.dmg); e.st = 'chase'; e.cd = 4.2 + Math.random() * 1.5; }
@@ -2500,8 +2501,8 @@ function smokeFrame(dt) {
 function clearSmoke() { smokes.forEach(s => scene.remove(s.g)); smokes = []; if (pl) pl.smoke = false; }
 function penitentAI(e, dt, d, ax, az) {
   const a = e.a; let vx = 0, vz = 0;
-  if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
-  else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 12); e.ldx = ax; e.ldz = az; a.seize = Math.min(.7, a.seize + dt * 3); if (e.stT <= 0) { e.st = 'lunge'; e.stT = .36; e.hitP = 0; a.play('chop', { speed: 1.5 }); } }
+  if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); e.tm = lungeMark(scene); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
+  else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 12); e.ldx = ax; e.ldz = az; a.seize = Math.min(.7, a.seize + dt * 3); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, ax, az, 1 - Math.max(0, e.stT) / .42); if (e.stT <= 0) { e.st = 'lunge'; e.stT = .36; e.hitP = 0; a.play('chop', { speed: 1.5 }); } }
   else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; if (!pl.cling && pl.inv <= 0 && pa.dashT <= 0 && Math.random() < .5) startCling(e); else hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); } }
   else if (e.st === 'cling') { e.clT += dt; e.clAll += dt; if (e.clT > .8) { e.clT = 0; hurtPlayer(4, 'a Penitent', true); a.seize = .9; } if (e.clAll > 6) throwOff(true); return [0, 0]; }
   else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
@@ -2939,7 +2940,7 @@ function clearStrings() { for (const s of strings) scene.remove(s.l); strings = 
 // Only low (stooping, or knocked out of the air by a Flare) can it be struck.
 function kiteAI(e, dt, playing) {
   const a = e.a; e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt);
-  if (!a.gz) { a.gz = flat(ringGeo, basic(0xb27bff, 0), a.x, a.z, .9); e.gzx = a.x; e.gzz = a.z; e.watch = 0; e.st = 'circle'; e.ang = Math.atan2(a.x - pa.x, a.z - pa.z); e.cd = 2.5 + Math.random() * 2; }
+  if (!a.gz) { a.gz = gazeMark(scene, a.x, a.z, .9); e.gzx = a.x; e.gzz = a.z; e.watch = 0; e.st = 'circle'; e.ang = Math.atan2(a.x - pa.x, a.z - pa.z); e.cd = 2.5 + Math.random() * 2; }
   const steer = (tx, tz, sp) => { const dx = tx - a.x, dz = tz - a.z, m = Math.hypot(dx, dz) || 1, v = Math.min(sp, m * 3); a.vx += (dx / m * v - a.vx) * Math.min(1, dt * 3); a.vz += (dz / m * v - a.vz) * Math.min(1, dt * 3); };
   let gaze = 0;
   if (e.stun > 0) { e.stun -= dt; e.hidden = false; a.mode = 'down'; a.ty = .75; a.vx *= .9; a.vz *= .9; if (e.stun <= 0) { e.st = 'climb'; e.stT = 1; } }
@@ -3132,7 +3133,7 @@ function updHollis(e, dt, d, ax, az) {
 }
 // ---- shared by Vell and Mereth: marked ground that lands after a count, lantern-orbs that drift after Ode ----
 function addZone(kind, x, z, o) { // kind 'disc' (o.r) or 'cone' (o.r, o.an, o.w); lands after o.t seconds for o.dmg
-  const geo = kind === 'cone' ? new THREE.CircleGeometry(o.r, 32, o.an - Math.PI / 2 - o.w, 2 * o.w) : new THREE.CircleGeometry(o.r, 32), m = new THREE.Mesh(geo, basic(o.col || 0xa24cff, .1, true));
+  const geo = kind === 'cone' ? new THREE.CircleGeometry(o.r, 32, o.an - Math.PI / 2 - o.w, 2 * o.w) : new THREE.CircleGeometry(o.r, 32), m = new THREE.Mesh(geo, basic(o.col || 0xa24cff, .1, true)); { const tx = zoneTex(kind, o.src); if (tx) m.material.map = tx; }
   m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); m.renderOrder = 2; scene.add(m);
   const rim = kind === 'disc' ? flat(ringGeo, basic(o.col || 0xa24cff, .7, true), x, z, o.r) : null;
   bfx.zones.push({ kind, x, z, m, rim, T: o.t, t: o.t, r: o.r, an: o.an, w: o.w, dmg: o.dmg, src: o.src || 'a Cantor', fx: o.fx });
@@ -3273,14 +3274,14 @@ function updMereth(e, dt, d, ax, az) {
   else if (e.st === 'orbs') { faceTo(a, pa.x, pa.z, dt, 3); if (e.stT <= 0) { const k = e.phase === 3 ? 4 : 3, base = Math.atan2(pa.x - a.x, pa.z - a.z) + Math.PI; for (let i = 0; i < k; i++) addOrb(a.x, a.z, base + (i - (k - 1) / 2) * .9, e.dmg); S.ring(); e.st = 'idle'; e.cd = 1.6 / sp; } }
   else if (e.st === 'raise') { a.seize = .5; if (e.stT <= 0) { e.st = 'idle'; e.cd = 1.2 / sp; } }
   else if (e.st === 'burrow') { // down, and a mark on the ground hunts Ode; when it stops, she comes up through it. Three times, then she stays up
-    if (!e.hidden) { a.sink = Math.min(2.4, (a.sink || 0) + dt * 4.5); if (e.stT <= 0) { e.hidden = true; a.group.visible = false; e.stT = 1.25; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); burrowLamp(e); } }
+    if (!e.hidden) { a.sink = Math.min(2.4, (a.sink || 0) + dt * 4.5); if (e.stT <= 0) { e.hidden = true; a.group.visible = false; e.stT = 1.25; e.mark = lampPool(scene, e.cx, e.cz, 1.5); bfx.lines.push(e.mark); burrowLamp(e); } }
     else { const lock = e.stT < .42; burrowLampUpd(e, dt, lock);
       if (!lock) { const k = Math.hypot(pa.x - e.cx, pa.z - e.cz), st = Math.min(k, 5.2 * dt); if (k > .01) { e.cx += (pa.x - e.cx) / k * st; e.cz += (pa.z - e.cz) / k * st; } }
       if (e.mark) { e.mark.position.set(e.cx, .05, e.cz); e.mark.material.opacity = lock ? .3 + .3 * Math.sin(time * 40) ** 2 : .22; } if (Math.random() < dt * 25) burst(e.cx + rnd(-.8, .8), .05, e.cz + rnd(-.8, .8), 1, C_DUST, 1, 1, .4);
       if (e.stT <= 0) { if (e.mark) { scene.remove(e.mark); e.mark = null; } e.n++;
         if (Math.hypot(pa.x - e.cx, pa.z - e.cz) < 1.6 && pa.dashT <= 0) hurtPlayer(e.dmg * 1.5, 'Cantor Mereth'); burst(e.cx, .3, e.cz, 34, C_DUST, 4, 3, .6); burst(e.cx, .5, e.cz, 14, [1, .75, .4], 3, 2, .5); crackFx(e.cx, e.cz, 1.4); S.slam(); addShake(.2); rum(220, .7, .3);
         if (e.n >= 3) { burrowLampOff(e); a.x = e.cx; a.z = e.cz; collide(a, e.r, false); a.sink = 0; a.group.visible = true; e.hidden = false; e.inv = 0; e.vuln = 2; e.st = 'fallen'; e.stT = 1.6; a.slots = []; a.play('stagger', { snap: true, speed: .7 }); addRing(a.x, a.z, .3, 5, 8, e.dmg); S.ring(); }
-        else { e.stT = 1.05; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); } } }
+        else { e.stT = 1.05; e.mark = lampPool(scene, e.cx, e.cz, 1.5); bfx.lines.push(e.mark); } } }
   }
   e.moveX = vx; e.moveZ = vz;
 }

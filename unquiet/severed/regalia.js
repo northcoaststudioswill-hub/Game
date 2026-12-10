@@ -195,6 +195,62 @@ function ode(a) {
       T.g.rotation.x = -.25 - sp * .14 + Math.sin(t * 5.3 + T.ph) * (.12 + sp * .06); T.g.rotation.z = Math.sin(t * 3.7 + T.ph * 2) * (.15 + sp * .04); } fl.rotation.x = Math.sin(t * 3) * .05 + Math.min(.4, Math.hypot(a.vx, a.vz) * .04) * Math.sin(a.phase || 0); };
 }
 
-const SETS = { vell, mereth, orsolo, hollis, ode };
+/* ---------- the Stilled and those the Cantors made of them. Small things, so you can tell them apart across a room ---------- */
+const headOf = (a, grp) => { const K = a.K, by = a.rig.by; return grp(by.head, K.hc.x - K.J.head.x, K.hc.y - K.J.head.y, K.hc.z - K.J.head.z); };
+// a Stilled: a porcelain collar fired shut round the throat, and one of three things they were still holding when they stopped
+function stilled(a) {
+  const { M, add, grp } = kit(a), by = a.rig.by, H = a.def.H, K = a.K, hd = headOf(a, grp), v = Math.floor(Math.random() * 3);
+  const col = add(hd, new THREE.CylinderGeometry(.075 * K.hs, .09 * K.hs, .06, 10, 1, true), M.bone, 13, 0, -.118 * K.hs, 0); col.material.side = THREE.DoubleSide;
+  let sw = null;
+  if (v === 0) { // a house lamp, gone out, still on its cord
+    sw = grp(by.pelvis, -.17, -.02 * H, .08); add(sw, new THREE.CylinderGeometry(.004, .004, .16, 3), M.cord, 5, 0, -.08, 0); add(sw, new THREE.CylinderGeometry(.04, .05, .1, 6), M.iron, 11, 0, -.2, 0); add(sw, new THREE.ConeGeometry(.055, .04, 6), M.iron, 11, 0, -.135, 0);
+  } else if (v === 1) { // a notice from the Cantors, pinned to the chest and never taken off
+    const n = add(by.chest, new THREE.PlaneGeometry(.1, .13), M.wax, 2, .05, .1, .125); n.rotation.set(-.12, 0, .06); n.material.side = THREE.DoubleSide; add(by.chest, new THREE.SphereGeometry(.008, 5, 4), M.iron, 5, .05, .16, .128);
+  } else { // a hand bell with the clapper taken out, tied to the belt
+    sw = grp(by.pelvis, .16, -.02 * H, .09); add(sw, new THREE.CylinderGeometry(.004, .004, .1, 3), M.cord, 5, 0, -.05, 0); const b = add(sw, new THREE.CylinderGeometry(.02, .05, .08, 8, 1, true), M.bronze, 11, 0, -.14, 0); b.material.side = THREE.DoubleSide; }
+  let t = Math.random() * 9;
+  return dt => { if (!sw) return; t += dt; sw.rotation.x = Math.sin(t * 3.1) * (.06 + Math.min(.3, Math.hypot(a.vx || 0, a.vz || 0) * .08)); };
+}
+// a Glazer: a crock of wet glaze on the back, slopping over, and the ladle it is thrown with
+function glazer(a) {
+  const { M, add, grp } = kit(a), by = a.rig.by, H = a.def.H;
+  const pot = grp(by.chest, 0, .0, -.2); add(pot, new THREE.CylinderGeometry(.11, .085, .3, 10), M.wood, 10); add(pot, new THREE.TorusGeometry(.105, .012, 4, 12), M.iron, 11, 0, .1, 0).rotation.x = Math.PI / 2; add(pot, new THREE.TorusGeometry(.092, .012, 4, 12), M.iron, 11, 0, -.08, 0).rotation.x = Math.PI / 2;
+  const top = add(pot, new THREE.CylinderGeometry(.1, .1, .03, 10), M.bone, 13, 0, .15, 0);
+  for (const [x, z, l] of [[.09, .05, .16], [-.07, .08, .1], [.02, -.1, .2]]) add(pot, new THREE.CylinderGeometry(.014, .008, l, 5), M.bone, 13, x, .15 - l / 2, z);
+  for (const s of [-1, 1]) add(by.chest, new THREE.BoxGeometry(.025, .3, .012), M.cord, 5, s * .09, .05, .11).rotation.z = s * .18; // the straps
+  const ld = grp(by.handR, 0, -.06, .03); add(ld, new THREE.CylinderGeometry(.012, .012, .42, 5), M.wood, 10, 0, 0, .16).rotation.x = Math.PI / 2; const cup = add(ld, new THREE.SphereGeometry(.05, 8, 6, 0, 6.283, 1.57, 1.57), M.iron, 11, 0, 0, .4); cup.material.side = THREE.DoubleSide; add(ld, new THREE.SphereGeometry(.04, 8, 5), M.bone, 13, 0, -.01, .4).scale.y = .5;
+  let t = 0; return dt => { t += dt; top.scale.set(1 + Math.sin(t * 4) * .03, 1, 1 + Math.cos(t * 3.3) * .03); pot.rotation.z = Math.sin(t * 2.6) * .04; };
+}
+// a Penitent: a rope round the neck with the stone it was told to carry, wrists bound, a tally of apologies down the back
+function penitent(a) {
+  const { M, add, grp } = kit(a), by = a.rig.by, H = a.def.H, K = a.K, hd = headOf(a, grp);
+  add(hd, new THREE.TorusGeometry(.085 * K.hs, .014, 5, 12), M.cord, 5, 0, -.12 * K.hs, 0).rotation.x = Math.PI / 2;
+  const hang = grp(by.chest, 0, .2, .12); add(hang, new THREE.CylinderGeometry(.008, .008, .22, 4), M.cord, 5, 0, -.11, 0); add(hang, new THREE.DodecahedronGeometry(.075), M.iron, 9, 0, -.27, 0).scale.set(1, 1.25, .8); add(hang, new THREE.TorusGeometry(.05, .008, 4, 10), M.cord, 5, 0, -.27, 0);
+  for (const b of ['farmL', 'farmR']) if (by[b]) add(by[b], new THREE.CylinderGeometry(.034, .03, .07, 8), M.bone, 2, 0, -.2, 0);
+  for (let i = 0; i < 5; i++) add(by.chest, new THREE.BoxGeometry(.012, .07, .004), M.dark, 5, -.06 + i * .03, .08, -.135).rotation.z = i === 4 ? 1.2 : .05 * (i - 2);
+  let t = Math.random() * 5, sw = 0, sv = 0;
+  return dt => { t += dt; const sp = Math.hypot(a.vx || 0, a.vz || 0), tgt = -Math.min(.9, sp * .1) + Math.sin(t * 3) * .05; sv += (tgt - sw) * dt * 30; sv *= 1 - Math.min(1, dt * 4); sw += sv * dt; hang.rotation.x = sw; };
+}
+// a Snuffer (it already carries its pole): a rack of lamps it has put out across the back, and the last smoke off the cup
+function snuffer(a) {
+  const { M, add, grp } = kit(a), by = a.rig.by;
+  const rack = grp(by.chest, 0, .12, -.16); add(rack, new THREE.BoxGeometry(.5, .025, .025), M.wood, 10); const L = [];
+  for (let i = -1; i <= 1; i++) { const h = grp(rack, i * .19, 0, 0); add(h, new THREE.CylinderGeometry(.003, .003, .1, 3), M.cord, 5, 0, -.05, 0); add(h, new THREE.CylinderGeometry(.035, .042, .09, 6), M.iron, 11, 0, -.15, 0); add(h, new THREE.ConeGeometry(.048, .035, 6), M.brass, 6, 0, -.09, 0); L.push({ h, ph: i * 2.1 }); }
+  const sm = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), veilM(0x8a80a0, .3)); a.group.add(m); return { m, ph: i / 3 }; });
+  let t = 0; return dt => { t += dt; for (const l of L) l.h.rotation.x = Math.sin(t * 3.4 + l.ph) * (.08 + Math.min(.3, Math.hypot(a.vx || 0, a.vz || 0) * .08));
+    for (const s of sm) { const u = (t * .5 + s.ph) % 1; s.m.position.set(.42 + Math.sin(u * 5 + s.ph * 9) * .06, 2.42 + u * .5, .12); s.m.scale.setScalar(.6 + u * 1.6); s.m.material.opacity = .3 * (1 - u); } };
+}
+// a Bellwarden: an iron yoke across the shoulders, a cracked bell chained to the chest, the chain it would be led by
+function warden(a) {
+  const { M, add, grp, bell } = kit(a), by = a.rig.by, H = a.def.H;
+  add(by.chest, new THREE.BoxGeometry(.78, .07, .11), M.iron, 11, 0, .26, -.04); for (const s of [-1, 1]) { add(by.chest, new THREE.BoxGeometry(.2, .05, .22), M.iron, 11, s * .32, .23, 0).rotation.z = -s * .25; add(by.chest, new THREE.TorusGeometry(.04, .012, 4, 8), M.iron, 11, s * .39, .2, .1); }
+  const hang = grp(by.chest, 0, .17, .2); for (let i = 0; i < 3; i++) add(hang, new THREE.TorusGeometry(.022, .007, 4, 8), M.iron, 11, 0, -.03 - i * .04, 0).rotation.y = i % 2 ? Math.PI / 2 : 0;
+  const b = bell(hang, .15, .24, M.verd); b.position.y = -.15; add(b, new THREE.BoxGeometry(.012, .2, .01), M.dark, 5, .1, -.12, .1).rotation.z = .3; // the crack
+  const lead = grp(by.pelvis, -.26, 0, .08), links = []; for (let i = 0; i < 6; i++) { const l = add(lead, new THREE.TorusGeometry(.026, .008, 4, 8), M.iron, 11, 0, -i * .05, 0); l.rotation.y = i % 2 ? Math.PI / 2 : 0; links.push(l); }
+  let t = 0, sw = 0, sv = 0;
+  return dt => { t += dt; const sp = Math.hypot(a.vx || 0, a.vz || 0), tgt = -Math.min(.6, sp * .15) + Math.sin(t * 2.2) * .06 + (a.seize || 0) * Math.sin(t * 26) * .25; sv += (tgt - sw) * dt * 26; sv *= 1 - Math.min(1, dt * 3.5); sw += sv * dt; hang.rotation.x = sw; b.clap.rotation.x = -sw * 1.7; lead.rotation.x = sw * .7; lead.rotation.z = Math.sin(t * 1.7) * .08; };
+}
+
+const SETS = { vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
 // hang a set on an actor; the actor calls a.regTick each frame
 export function regalia(a, kind, opt) { const f = SETS[kind]; if (!f) return; const prev = a.regTick, tick = f(a, opt); a.regTick = prev ? dt => { prev(dt); tick(dt); } : tick; return a; }

@@ -237,6 +237,8 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - A **Stilled**'s chop crazes the floor in a fan where the arm will land. A **Bellwarden**'s slam crazes a full circle and a bronze bell-mouth closes over the cracks.
 - **Rings** are drawn as the sound they are, in a band that stays the same width however far it travels: the Cantors' hum is a trembling five-line stave, bells send a bright lip with ripples behind it, Mereth's rings are small flames, a slam throws porcelain grit. Ode's own rings stay Static teal.
 - **Thrown things** are what the thrower carries: a Lantern Moth spits a violet drop with wing dust, a Glazer lobs a turning porcelain shard, a Listening Ear sends arcs of whisper, Mereth throws lantern flame, Orsolo throws brass keys, Hollis throws pins trailing string.
+- A **Penitent**'s lunge is drawn first as the drag of knees and hands down the line it will throw itself along. A **Snuffer**'s smother is the mouth of its cup coming down with smoke curling under it. A **kite**'s gaze is an eye on the floor.
+- **Vell**'s bell swing is ruled across the deck as the path of the bell's lip, and his falling bells show the bell's mouth where they will land. **Mereth**'s hunting mark is her lantern's light on the ground, barred by the cage.
 - Whatever the Cantors **call up** comes through their seal: a ring, seven lights and a seven-pointed star, turning on the floor.
 
 **Regions, not rooms.** Each district is now walked through like a Hades region: a **street chamber** first, then (if you take the skull door) a **Warden**, then the district's own **hall**. Street chambers are built fresh every run from one of five shapes (lanes, crossroads, a ring round one great piece, a wall with gaps lined up on the doors, narrows that make a switchback), using that district's own pieces and hazards, mirrored and jittered at random, never the same shape twice running.
@@ -262,6 +264,13 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
   - *First third:* rings, volleys, the lines of hum, steps out of his body.
   - *Second third:* lets go of three **puppets**, which drop and fight; calls kites and the Honoured; **the star**: three of its seven lines brighten, then the hum runs through them.
   - *Last third:* **rises out of reach** on three violet **string anchors** while **the stillness closes in** from the edges. Break all three anchors and he falls, **open** (half again damage) for a few seconds. He rises again every fifteen seconds or so. Five lines of the star at a time now. Vesper comes.
+
+**What they carry** (`regalia.js`). The Stilled and what the Cantors made of them can be told apart across a room:
+- A **Stilled** wears a porcelain collar fired shut round the throat, and one of three things it was still holding when it stopped: a house lamp gone out, a Cantors' notice pinned to the chest, or a hand bell with the clapper taken out.
+- A **Glazer** carries a crock of wet glaze on its back, slopping over, and the ladle it throws with.
+- A **Penitent** has a rope round the neck with the stone it was told to carry, bound wrists, and a tally of apologies down its back.
+- A **Snuffer** carries a rack of lamps it has put out, and the last smoke still comes off its cup.
+- A **Bellwarden** wears an iron yoke, a cracked bell chained to its chest, and the chain it would be led by.
 
 **Snuffers** (new foe, districts 6 to 8): grey Stilled with a long pole and a brass cup, Halcyon's lamp-killers. They keep their distance, hold a violet thread to another Stilled (it takes half damage until the Snuffer falls), and smother the ground where Ode is heading in heavy smoke that slows and stings. Kill them first.
 

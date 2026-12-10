@@ -116,3 +116,44 @@ export function shotModel(scene, src, x, z, yaw) {
   return { m: g, h, core, fx: o };
 }
 export function shotSpin(s, dt, time) { const f = s.fx; if (!f) return; if (f.flip) s.core.rotation.x += f.spin * dt; else if (f.spin) s.core.rotation.z += f.spin * dt; if (f.tumble) s.core.rotation.x += f.spin * .6 * dt; if (f.flick) { const k = .85 + .25 * Math.sin(time * 31 + s.x * 3); s.core.scale.set(k, k, 1 + .3 * Math.sin(time * 23)); } }
+
+/* ---------- more floor marks ---------- */
+// a Penitent throws itself down a line: the drag of knees and hands along the floor, drawn before it goes
+const streakTex = () => tex('streak', 256, (g, R) => {
+  const gr = g.createLinearGradient(0, -R, 0, R); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.15, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,.04)'); g.fillStyle = gr; g.fillRect(-R * .55, -R, R * 1.1, R * 2);
+  g.strokeStyle = '#fff'; g.lineCap = 'round';
+  for (const x of [-.3, .3]) { g.lineWidth = 5; g.beginPath(); g.moveTo(x * R, R * .95); for (let y = .95; y > -.9; y -= .12) g.lineTo((x + (rnd() - .5) * .07) * R, y * R); g.stroke(); } // two knees
+  g.lineWidth = 2; for (let i = 0; i < 26; i++) { const y = (rnd() * 1.8 - .9) * R, s = rnd() < .5 ? -1 : 1, x = s * (.3 + rnd() * .05) * R; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * rnd() * R * .22, y - rnd() * R * .12); g.stroke(); }
+  g.lineWidth = 4; g.beginPath(); g.moveTo(-R * .5, -R * .7); g.lineTo(0, -R * .96); g.lineTo(R * .5, -R * .7); g.stroke(); // where it ends up
+});
+const QUAD = new THREE.PlaneGeometry(1, 1);
+export function lungeMark(scene, len = 3.8, w = 1) { const m = new THREE.Mesh(QUAD, flatMat(streakTex(), 0xe8e0d8, .1)); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.scale.set(w, len, 1); m.renderOrder = 1; m.userData.len = len; scene.add(m); return m; }
+export function lungeMarkSet(m, x, z, dx, dz, k) { const L = m.userData.len; m.position.set(x + dx * L / 2, .035, z + dz * L / 2); m.rotation.y = Math.atan2(dx, dz) + Math.PI; m.material.opacity = .15 + k * .6; }
+// where a Snuffer means to put the light out: the cup coming down, seen from underneath, and the smoke curling under it
+const snuffTex = () => tex('snuff', 256, (g, R) => {
+  const gr = g.createRadialGradient(0, 0, R * .1, 0, 0, R * .95); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.7, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .95, 0, 6.3); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 3; for (let k = 0; k < 3; k++) { g.beginPath(); for (let u = 0; u < 1; u += .02) { const a = k * 2.094 + u * 5.2, r = R * (.12 + u * .72); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); }
+  g.lineWidth = 7; g.beginPath(); g.arc(0, 0, R * .9, 0, 6.3); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R * .8, 0, 6.3); g.stroke();
+});
+export function snuffMark(scene, x, z, r) { return lay(DISC, flatMat(snuffTex(), 0xa898c8, .18), x, z, r, scene); }
+// the light of Mereth's lantern on the ground: warm, barred by the cage, a ring of grave candles round it
+const lampPoolTex = () => tex('lamppool', 256, (g, R) => {
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * .95); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.6, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .95, 0, 6.3); g.fill();
+  g.globalCompositeOperation = 'destination-out'; g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineWidth = 7; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.beginPath(); g.moveTo(Math.cos(a) * R * .1, Math.sin(a) * R * .1); g.lineTo(Math.cos(a) * R * .95, Math.sin(a) * R * .95); g.stroke(); } g.lineWidth = 5; g.beginPath(); g.arc(0, 0, R * .45, 0, 6.3); g.stroke();
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + .26; g.beginPath(); g.arc(Math.cos(a) * R * .86, Math.sin(a) * R * .86, R * .035, 0, 6.3); g.fill(); }
+});
+export function lampPool(scene, x, z, r) { return lay(DISC, flatMat(lampPoolTex(), 0xffa060, .25, true), x, z, r, scene); }
+// a kite's gaze on the floor: an eye, the Cantors' own, looking up at whoever stands in it
+const eyeTex = () => tex('eye', 256, (g, R) => {
+  g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R * .95, 0, 6.3); g.stroke();
+  g.lineWidth = 5; g.beginPath(); g.moveTo(-R * .82, 0); g.quadraticCurveTo(0, -R * .7, R * .82, 0); g.quadraticCurveTo(0, R * .7, -R * .82, 0); g.stroke();
+  g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * .3, 0, 6.3); g.stroke(); g.beginPath(); g.arc(0, 0, R * .12, 0, 6.3); g.fill();
+  g.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g.beginPath(); g.moveTo(Math.cos(a) * R * .16, Math.sin(a) * R * .16); g.lineTo(Math.cos(a) * R * .28, Math.sin(a) * R * .28); g.stroke(); }
+});
+export function gazeMark(scene, x, z, r) { return lay(DISC, flatMat(eyeTex(), 0xb27bff, 0, true), x, z, r, scene); }
+// the arc a swung hand bell will pass through: the path of its lip, ruled across the deck
+const sweepTex = () => tex('sweep', 256, (g, R) => {
+  const gr = g.createRadialGradient(0, 0, R * .1, 0, 0, R); gr.addColorStop(0, 'rgba(255,255,255,.15)'); gr.addColorStop(.8, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,.9)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 6.3); g.fill();
+  g.strokeStyle = '#fff'; for (const [k, w] of [[.97, 6], [.86, 3], [.72, 2], [.55, 2], [.36, 1.5]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, R * k, 0, 6.3); g.stroke(); }
+});
+export const zoneTex = (kind, src) => kind === 'cone' ? sweepTex() : src === 'a falling bell' ? bellMouthTex() : null;
