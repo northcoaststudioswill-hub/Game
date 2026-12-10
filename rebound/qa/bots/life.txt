@@ -1,0 +1,31 @@
+// City life: locals skate their loops over the real ground, pigeons scatter and come home, and the
+// two small scoring hooks (Scatter, Close Call) fire. Pad only.
+const g=game,P=g.player,Lf=g.life,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const by=(n)=>Lf.locals.find((l)=>l.name===n);
+ok(Lf.locals.length>=6 && Lf.birds.length>=40, `${Lf.locals.length} locals, ${Lf.birds.length} pigeons`);
+T.place(0,0.05,-15,0,'board',[0,0,0]); P.state='ground';
+const p0=Lf.locals.map((l)=>l.md.g.position.clone()); run(90,{});
+ok(Lf.locals.every((l,i)=>l.md.g.position.distanceTo(p0[i])>3), 'every local is moving');
+let minS=9,minP=9,maxR=0,pops=0; for(let i=0;i<400;i++){ fr({}); minS=Math.min(minS,by('Moss').md.g.position.y); minP=Math.min(minP,by('Pip').md.g.position.y); maxR=Math.max(maxR,by('Sable').md.g.position.y); if(by('Juniper').hopT>=0) pops++; }
+ok(minS<-2.2, `Moss rides the Spillway floor (low y ${minS.toFixed(2)})`);
+ok(minP<-2.8, `Pip carves the Deep End bowl (low y ${minP.toFixed(2)})`);
+ok(maxR>6.9, `Sable skates the garage roof (y ${maxR.toFixed(2)})`);
+ok(pops>20, `Juniper pops over the drive-in humps (${pops} hop frames)`);
+// pigeons: ollie through the plaza flock
+const fl=Lf.birds.filter((b)=>b.flock===0); Lf.flockCD[0]=0; fl.forEach((b)=>{b.st='idle'; b.p.copy(b.home);});
+T.place(6,0.05,5,0,'board',[0,0,7]); P.state='ground'; g.combo.reset(); run(2,{}); T.set('A',true); run(5,{}); T.set('A',false);
+let flew=0, maxY=0; for(let i=0;i<70;i++){ fr({}); flew=Math.max(flew,fl.filter((b)=>b.st==='fly').length); maxY=Math.max(maxY,...fl.map((b)=>b.p.y)); }
+ok(flew>=6 && maxY>1.5, `the flock bursts up as you ride through (${flew} flying, up to ${maxY.toFixed(1)} m)`);
+ok(g.combo.list.includes('Scatter'), `Scatter scores mid-combo (${g.combo.list.join(',')})`);
+T.snap('life_pigeons');
+T.place(0,0.05,-20,0,'board',[0,0,0]); P.state='ground'; run(600,{});
+ok(fl.every((b)=>b.st==='idle' && b.p.distanceTo(b.home)<0.2), 'the flock lands back home');
+// close call: fly past a local at speed during a combo
+const R=by('Rook'), sp=R.speed; R.speed=0; run(2,{}); const rp=R.md.g.position.clone(); R.missCD=0; g.combo.reset(); g.combo.add('Ollie',10);
+T.place(rp.x+1.1,rp.y+0.6,rp.z-6,0,'board',[0,0,12]); P.state='air'; let cc=false;
+for(let i=0;i<40;i++){ fr({}); if(g.combo.list.includes('Close Call')) cc=true; }
+R.speed=sp;
+ok(cc, `passing a local fast mid-combo scores a Close Call (${g.combo.list.join(',')})`);
+T.place(-6,-2.35,113,Math.PI/2,'board',[0,0,0]); P.state='ground'; for(let i=0;i<600;i++){ fr({}); const m=by('Moss').md.g.position; if(Math.abs(m.x+0)<6 && m.z<112) break; } T.snap('life_spillway');
+return out;

@@ -20,6 +20,7 @@ import { Goals, GOALS } from './goals.js';
 import { Replay } from './replay.js';
 import { Gaps } from './gaps.js';
 import { Sessions } from './sessions.js';
+import { CityLife } from './life.js';
 import { School } from './school.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
@@ -65,6 +66,7 @@ class Game {
     this.goals = new Goals(this);
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
+    this.life = new CityLife(this); this.life.build();
     this.school = new School(this);
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -538,6 +540,7 @@ class Game {
     this.playground.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
+    this.life.update(dt);
     this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
