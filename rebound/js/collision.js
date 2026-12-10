@@ -162,6 +162,16 @@ export class CollisionWorld {
         } else { cx = clamp(lx, -c.hx, c.hx); cz = clamp(lz, -c.hz, c.hz); }
         // back-to-back ramps (a spine): the backs meet, so neither back face is a wall
         if (c.type === 'ramp' && c.tags.openBack && lz > c.hz) continue;
+        // riding a quarter (or in vert air off one): the deck built behind its coping isn't a wall. The
+        // body's radius reaches past the lip before the wheels do, and catching the deck's edge there
+        // stopped Kip halfway up a true quarter and popped him out below the coping.
+        const q = info.onRamp;
+        if (q && c !== q && c.type !== 'ramp' && c.y1 <= q.y1 + 0.2 && c.y1 >= q.y1 - 0.6) {
+          let wx = cx, wz = cz;
+          if (c.type !== 'cyl') { const [ax, az] = c.dirToWorld(cx, cz); wx = ax; wz = az; }
+          const [, qz] = q.toLocal(c.x + wx, c.z + wz);
+          if (qz >= q.hz - 0.05) continue;
+        }
         const top = c.hLocal(cz);
         if (top <= p.y + stepH) continue;
         let ddx = lx - cx, ddz = lz - cz;

@@ -36,10 +36,11 @@ const FLIPS = {
   back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
   fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
 };
+const _rampUp = new THREE.Vector3();
 const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
-const PUMP_ACC = 14, PUMP_MAX = 18; // vert pumping: m/s² while dropping back in, top speed it can reach
+const PUMP_ACC = 9, PUMP_MAX = 15.5; // vert pumping: m/s² while dropping back in, top speed it can reach
 // lip tricks: stall on a quarter pipe's coping (LT near the lip on a vert air); the stick picks which
 const LIPS = {
   none: { name: 'Axle Stall', pts: 400, kind: 'axle', yaw: Math.PI / 2, tilt: 0 },
@@ -441,7 +442,9 @@ export class Player {
       const pushing = (wl > 0.3 && !this.braking) || inp.held.sprint;
       const cruise = inp.held.sprint ? 13 : 10;
       // speed: unchanged from before (steady acceleration while pushing, up to cruise)
-      const want = pushing && this.state !== 'manual' && Math.abs(along) < cruise;
+      // (no pushing up a wall: a foot can't reach the ground there, and sprinting up a vert wall cancelled
+      // its pull entirely)
+      const want = pushing && this.state !== 'manual' && Math.abs(along) < cruise && n.y > 0.9;
       if (want) { const a = (inp.held.sprint ? 13 : 9) * dt; this.vel.x += f.x * a * (dirSign); this.vel.z += f.z * a * (dirSign); }
       // the look: whole push strokes. One that starts always runs to the end of its foot contact, so riding at
       // cruise speed (where pushing flickers on and off) no longer twitches the leg.
@@ -461,8 +464,10 @@ export class Player {
       // rolling resistance + slopes
       const fr = Math.exp(-0.06 * dt); this.vel.x *= fr; this.vel.z *= fr;
       // pump: a clean vert landing drives speed through the transition, so a vert line can build height
-      if (this.pumpT > 0) {
-        this.pumpT -= dt;
+      // (it's the rider's work: push or hold sprint through the transition. With no input a vert line now
+      // dies away slowly, since landings keep their speed.)
+      if (this.pumpT > 0) this.pumpT -= dt;
+      if (this.pumpT > 0 && pushing) {
         const v = this.vel, sp = v.length();
         if (this.groundCol?.type === 'ramp' && sp > 1 && sp < PUMP_MAX) { const k = 1 + PUMP_ACC * dt / sp; v.x *= k; v.y *= k; v.z *= k; }
       }
@@ -968,7 +973,10 @@ export class Player {
     this.pos.addScaledVector(this.vel, dt);
     // walls
     const hitV = this.vel.clone();
+    const gq = wasGround ? this.groundCol : this.vertAir ? this.launchCol : null;
+    this.hit.onRamp = gq && gq.type === 'ramp' && gq.profile === 'quarter' ? gq : null;
     const hits = this.g.world.collide(this.pos, this.vel, c.r, c.h, c.step, this.hit);
+    this.hit.onRamp = null;
     if (this.hit.ceiling && this.mode === 'sticky' && this.state === 'air' && this.goo > 0.15) {
       const cc = this.hit.ceilCol;
       if (cc && cc.type !== 'ramp' && !cc.tags.noCling) { this.startCeil(cc); return; }
@@ -993,6 +1001,9 @@ export class Player {
           if (vn2 < 0) { this.vel.addScaledVector(this.normal, -vn2); if (this.mode !== 'foot') this.vel.setLength(sp); }
         }
         if (gi.col && gi.col.vel.lengthSq() > 0) this.pos.addScaledVector(gi.col.vel, dt);
+        // the speed Kip rolled into a quarter with: a tall wall eats most of it on the way up, and the
+        // launch off the top is topped up from this (see leaveGround)
+        if (gi.col !== this.groundCol && gi.col?.type === 'ramp' && gi.col.profile === 'quarter' && this.normal.y > 0.9) this.rampEntry = this.vel.length();
         this.groundCol = gi.col;
         this.onGroundFrame(dt);
       } else {
@@ -1018,12 +1029,18 @@ export class Player {
     this.vertAir = false;
     this.launchCol = this.groundCol; this.transferring = false;
     const gc = this.groundCol; this.lipSrc = gc && gc.type === 'ramp' && gc.profile === 'quarter' && this.mode === 'board' ? gc : null;
-    if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && !this.groundCol.tags.openBack && this.mode !== 'foot') {
+    if (wasSteep && Math.max(this.vel.y, (this.rampEntry || 0) * 0.72) > 2.5 && this.vel.y > 0.3 && this.groundCol && this.groundCol.type === 'ramp' && !this.groundCol.tags.openBack && this.mode !== 'foot') {
       // vert launch: send the rider straight up so they come back into the ramp (not off a spine: that's for rolling over)
       const up = this.groundCol.upDir(new THREE.Vector3());
       const along = this.vel.x * up.x + this.vel.z * up.z;
       this.vel.y += Math.max(0, along) * 0.8;
       this.vel.x -= up.x * (along + 0.6); this.vel.z -= up.z * (along + 0.6);
+      // a tall wall shouldn't leave a cruising skater with a dead hop over the coping: the launch is at
+      // least 72% of the speed Kip entered the ramp with (cruise into the Big Half: about 1 m of air;
+      // faster entries and pumping still go higher on the physics alone)
+      const minUp = (this.rampEntry || 0) * 0.72;
+      if (this.vel.y < minUp) this.vel.y = minUp;
+      this.rampEntry = 0; this.vertLaunchSp = this.vel.length();
       this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up);
       this.combo.add('Vert Air', 150);
     }
@@ -1042,6 +1059,7 @@ export class Player {
   }
 
   land(gi) {
+    this.rampEntry = 0; // (landing straight onto a ramp face isn't rolling into it: that speed comes from the pump)
     const impact = -this.vel.y;
     const fall = this.peakY - this.pos.y;
     const air = this.airT;
@@ -1099,6 +1117,23 @@ export class Player {
       if (this.flip && this.flip.t < 0.78) { this.doBail('Didn\'t finish the flip'); return; }
       this.flip = null;
       if (this.grabbing) { this.doBail('Still grabbing!'); this.grabbing = null; return; }
+      // landing with a ramp's slope (a drop-in off a deck, a vert air coming back in, a gap down onto a bank)
+      // rides the transition: the fall turns into speed along the face instead of being thrown away. A drop
+      // into the Big Half used to leave Kip 9 m/s, too slow to reach the far coping.
+      const rc = gi?.col;
+      if (rc && rc.type === 'ramp' && this.normal.y < 0.999) {
+        const up = rc.upDir(_rampUp), n = this.normal, v = this.vel;
+        const hsL = Math.hypot(v.x, v.z), down = -(v.x * up.x + v.z * up.z);
+        if (v.y < 0 && (down > 0.3 * hsL || hsL < 1.5)) {
+          const sp = v.length(), vn = v.dot(n);
+          v.addScaledVector(n, -vn);
+          // (back in from vert air: no more than it left the lip with. Air pulls harder than the ramps do, so
+          // keeping the whole fall made every air higher than the last with no input at all.)
+          const cap = this.vertAir && this.vertLaunchSp ? this.vertLaunchSp * 0.97 : Infinity;
+          const L = v.length(), want = Math.max(L, Math.min(sp * 0.92, cap));
+          if (L > 0.05) v.multiplyScalar(want / L); else v.set(-up.x * want, 0, -up.z * want);
+        }
+      }
       const hs = this.speedH;
       // landing grade, on the series' own lines (RESEARCH.md, "the feel"): within ~10° of the way Kip is
       // rolling is perfect, past 45° is sloppy (speed lost, no clean-landing bonus), past ~66° is a bail.

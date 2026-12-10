@@ -18,8 +18,10 @@ T.place(HP.x,0.05,HP.z,Math.PI/2,'board',[10,0,0]); P.state='ground';
 const tape=g.entities.tapes.find(t=>t.name==='Big Half Air'); tape.got=false; tape.m.visible=true;
 let peaks=[], prevVy=0, bails=0;
 for (let i=0;i<60*12;i++){ T.frame({rt:1}); if(prevVy>0 && P.vel.y<=0 && P.state==='air') peaks.push(+P.pos.y.toFixed(1)); prevVy=P.vel.y; if(P.state==='bail') bails++; if(i===300) T.snap('bighalf-line'); }
-ok(peaks.length>=6 && peaks[peaks.length-1]>peaks[0]+1.2 && bails===0, `pumping builds height (${peaks.join(', ')}; bails ${bails})`);
-ok(Math.max(...peaks)>5.3 && Math.max(...peaks)<6.6, `top airs reach ${Math.max(...peaks)} m (coping 3.6)`);
+// (tuned after the deck-edge fix: Kip now reaches the coping before he launches, so the first sprint air is
+// already about 2 m and pumping adds about a metre more)
+ok(peaks.length>=6 && peaks[peaks.length-1]>peaks[0]+0.8 && bails===0, `pumping builds height (${peaks.join(', ')}; bails ${bails})`);
+ok(Math.max(...peaks)>6.0 && Math.max(...peaks)<7.4, `top airs reach ${Math.max(...peaks)} m (coping 3.6)`);
 ok(tape.got, 'the Big Half Air tape is grabbed on the line');
 // 3. dropping in from the west deck rolls in clean
 T.place(101,3.65,HP.z,Math.PI/2,'board',[4,0,0]); P.state='ground';

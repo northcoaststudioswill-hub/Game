@@ -556,7 +556,7 @@ export function buildWorld(scene, cw, opts = {}) {
   // car-hood kickers and a scrap mound quarter
   B.ramp(4, 60, 1.4, 1.3, 0, 1.0, 0, M.metal);
   B.ramp(22, 70, 1.4, 1.3, 0, 1.2, Math.PI / 2, M.metal);
-  B.ramp(10, 92.5, 9, 2.5, 0, 3.2, 0, M.dirt, { profile: 'quarter', uv: 3 });
+  B.ramp(10, 92.0, 9, 2.5, 0, 3.2, 0, M.dirt, { profile: 'quarter', uv: 3 }); // (its lip stands 0.5 m off the fence: Kip's shoulder caught the fence and popped him out early)
   // tire stacks
   for (const [x, z] of [[0, 78], [2, 80], [18, 50], [-4, 70]]) for (let i = 0; i < 3; i++) B.cyl(x, i * 0.4, z, 0.6, 0.4, M.dark, { seg: 12, collide: i === 2 ? true : false, cr: 0.65 });
   // the crusher (tape on top)

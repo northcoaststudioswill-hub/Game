@@ -20,7 +20,8 @@ const vert=(x,z,yaw,v,rt)=>{ g.combo.reset(); seen.clear(); T.place(x,-3.15,z,ya
   fr(10); return {launched,vertAir,landedOn}; };
 // the spine across the middle of the Deep End: z 82, faces at 80.9 (from the south) and 83.1
 let r=vert(92,74,0,10,true);
-ok(r.launched && P.pos.z>82.2 && P.pos.z<84.6 && has('Spine Transfer') && P.state!=='bail', `RT off the Deep End spine lands in the far face: ${[...seen].slice(-3).join(', ')} (z ${P.pos.z.toFixed(1)})`);
+// (z: landings with a ramp's slope keep their speed now, so ten frames on he's further down the far face)
+ok(r.launched && P.pos.z>82.2 && P.pos.z<88 && has('Spine Transfer') && P.state!=='bail', `RT off the Deep End spine lands in the far face: ${[...seen].slice(-3).join(', ')} (z ${P.pos.z.toFixed(1)})`);
 r=vert(92,74,0,10,false);
 ok(r.launched && !has('Spine Transfer') && !has('Transfer'), `without RT it's just air over the spine (z ${P.pos.z.toFixed(1)})`);
 // the east wall (x 102), well away from the spine: vert, then out onto the deck with RT
