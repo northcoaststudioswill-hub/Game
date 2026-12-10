@@ -35,7 +35,7 @@ const path = require('path');
     await page.goto(idx); await page.waitForTimeout(700); await page.evaluate(() => localStorage.clear()); await page.goto(idx); await page.waitForTimeout(1300);
     await page.evaluate(async R => {
       const U = SC.ui; SC.manual = true; const ST = s => { for (let k = 0; k < Math.round(s * 30); k++) SC.tick(1 / 30); };
-      U.menuFns.o(); ST(0.1); U.menuFns['c' + R.ch](); ST(0.1); U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1);
+      SC.allChapters = true; U.menuFns.o(); ST(0.1); U.menuFns['c' + R.ch](); ST(0.1); U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1);
       let k = 0; while (k++ < 200 && (U.blocking() || SC.cine.active() || !SC.player.control)) { if (SC.cine.active()) SC.cine.skip(); else if (U.blocking()) U.tap(); ST(0.25); }
       window.T = {
         ST, go(id) { const it = SC.world.interacts.find(i => i.id === id && i.on !== false && (!i.when || i.when())); if (!it) return 'no ' + id;

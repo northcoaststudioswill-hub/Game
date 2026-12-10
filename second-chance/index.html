@@ -104,6 +104,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 #dlgCh .ch{background:var(--yel);border:3px solid var(--ink);padding:3px 10px;font:700 clamp(11px,3vh,15px)/1.2 var(--hand);text-transform:uppercase;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
 #dlgCh .ch:active{translate:2px 2px;box-shadow:1px 1px 0 var(--ink)}
 #dlgCh .ch.off{background:#c9cbd6;opacity:.6}
+.chapters .ch.locked{opacity:.38;cursor:default;pointer-events:none}
 #dlgCh kbd{font:italic 900 12px var(--sfx);background:var(--ink);color:var(--yel);padding:0 5px;margin-right:8px}
 #dlg{pointer-events:auto}
 #dlg.cap #dlgCh,#dlg .box{pointer-events:auto}
@@ -13057,15 +13058,35 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (c.then) { const t0 = Date.now(); const wait = () => { const st = SC.story, ready = st && SC.act === 'weekend' && SC.state === 'play' && SC.world.areaId && st.flags && st.flags().arrived;
       if (ready || Date.now() - t0 > 8000) setTimeout(() => { if (SC.ui.blocking()) SC.ui.closeMenu(); c.then(); SC.chapterReady = true; }, 150); else setTimeout(wait, 60); }; setTimeout(wait, 120); } else setTimeout(() => { SC.chapterReady = true; }, 600);
   };
+  /* Chapters open as the player reaches them in their own game; finishing the story opens them all. A testers' switch
+     (five taps on the CHAPTERS heading, or SC.allChapters in a test) opens every one. */
+  const REACH = 'second-chance-reached', ALLKEY = 'second-chance-all-chapters';
+  const LOOSE = /^(bc_|tip_|cl_|c_|ch_m|mb_|rj_|am_|td_|cs_|u_tut$|deal$|otis$|path$)/;   // leads, tips and choices a player may not have
+  const reached = () => { try { const a = JSON.parse(ls.get(REACH) || '[]'); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); } };
+  SC.chapterOpen = i => { if (i === 0 || SC.allChapters || ls.get(ALLKEY) === '1') return true; const r = reached(); return r.has('all') || r.has(CH[i].n); };
+  function noteReached() {
+    const st = SC.story; if (!st || !st.flags || SC.state !== 'play') return; const F = st.flags(); if (!F) return;
+    const got = reached(), n0 = got.size; let top = -1;
+    if (F.f_done) got.add('all');
+    CH.forEach((c, i) => { const has = Object.keys(c.flags || {}).every(k => LOOSE.test(k) || F[k]);
+      if (c.act === 'friday' ? SC.act === 'weekend' || SC.act === 'friday' && has : SC.act === 'weekend' && has) top = i; });
+    for (let i = 0; i <= top; i++) got.add(CH[i].n);
+    if (got.size !== n0) ls.set(REACH, JSON.stringify([...got]));
+  }
+  SC.noteReached = noteReached; setInterval(noteReached, 2500);
   SC.openChapters = function (back) {
     const U = SC.ui, bak = !!ls.get(BAK);
-    let h = '<div class="card chapters"><h2>CHAPTERS</h2><p class="sub">Every chapter of every night, open, for testing. Starting one puts your own game aside; ' + (bak ? '<b>it is kept</b>, and BACK TO MY OWN GAME brings it back.' : 'it is kept, and you can have it back from here.') + '</p><div class="chlist">';
+    let h = '<div class="card chapters"><h2>CHAPTERS</h2><p class="sub">Replay any chapter you have reached; finish the story and every chapter opens. Starting one puts your own game aside; ' + (bak ? '<b>it is kept</b>, and BACK TO MY OWN GAME brings it back.' : 'it is kept, and you can have it back from here.') + '</p><div class="chlist">';
     let night = ''; CH.forEach((c, i) => { if (c.night !== night) { night = c.night; h += '<div class="chnight">' + night + '</div>'; }
-      h += '<div class="mbtn s ch" data-go="c' + i + '"><b>' + c.n + ' &middot; ' + c.title + '</b><small>' + c.where + '</small></div>'; });
+      h += SC.chapterOpen(i) ? '<div class="mbtn s ch" data-go="c' + i + '"><b>' + c.n + ' &middot; ' + c.title + '</b><small>' + c.where + '</small></div>'
+        : '<div class="mbtn s ch locked" aria-disabled="true"><b>' + c.n + ' &middot; &#9679;&#9679;&#9679;</b><small>Not reached yet</small></div>'; });
     h += '</div><div class="row">' + (bak ? '<div class="mbtn s" data-go="own">BACK TO MY OWN GAME</div>' : '') + '<div class="mbtn y" data-go="b">BACK</div></div></div>';
     const fns = { b: () => { U.closeMenu(); back(); }, own: () => SC.restoreOwnGame() };
-    CH.forEach((c, i) => { fns['c' + i] = () => { U.closeMenu(); U.choosePath(pick => SC.startChapter(c, pick), null, c.n + ' \u00b7 ' + c.title + ': HOW WILL YOU COLLECT?'); }; });
+    CH.forEach((c, i) => { if (SC.chapterOpen(i)) fns['c' + i] = () => { U.closeMenu(); U.choosePath(pick => SC.startChapter(c, pick), null, c.n + ' \u00b7 ' + c.title + ': HOW WILL YOU COLLECT?'); }; });
     U.openMenu(h, fns); U.freeze = true;
+    const hd = document.querySelector('#menu .chapters h2'); let taps = [];
+    if (hd) hd.addEventListener('click', () => { const t = Date.now(); taps = taps.filter(x => t - x < 2500).concat(t); if (taps.length < 5) return; taps = [];
+      const on = ls.get(ALLKEY) !== '1'; ls.set(ALLKEY, on ? '1' : null); U.toast(on ? 'EVERY CHAPTER OPEN (TESTING)' : 'CHAPTERS OPEN AS YOU REACH THEM', 2.2); U.closeMenu(); SC.openChapters(back); });
   };
   /* back to the title: the cleanest way to put every night back as it was is to start the page again */
   SC.toTitle = function () {

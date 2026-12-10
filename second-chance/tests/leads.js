@@ -11,7 +11,7 @@ const path = require('path');
   let ok = true; const check = (c, m) => { if (!c) ok = false; console.log((c ? 'ok   ' : 'FAIL ') + m); };
   const r = await page.evaluate(async () => {
     const U = SC.ui, pl = SC.player; SC.manual = true; const ST = s => { for (let k = 0; k < Math.round(s * 30); k++) SC.tick(1 / 30); };
-    U.menuFns.o(); ST(0.1); U.menuFns.c1(); ST(0.1); U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1);
+    SC.allChapters = true; U.menuFns.o(); ST(0.1); U.menuFns.c1(); ST(0.1); U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1);
     const flush = () => { let k = 0; while (k++ < 200 && (U.blocking() || SC.cine.active())) { if (SC.cine.active()) SC.cine.skip(); else if (U.dlg && U.dlg.choosing) U.pick(0); else U.tap(); ST(0.2); } };
     flush(); const F = SC.story.flags(); F.bc_card = 1; F.bc_ticket = 1;
     const out = { qs: { clerk: (SC.story.ask.clerk || []).map(q => q.id).filter(i => /^bc_/.test(i)), mags: (SC.story.ask.mags || []).map(q => q.id).filter(i => /^bc_/.test(i)) } };
@@ -40,7 +40,7 @@ const path = require('path');
     const q = await p2.evaluate(async ([ch, area, at, spot, setFlags]) => {
       const U = SC.ui, pl = SC.player; SC.manual = true; const ST = s => { for (let k = 0; k < Math.round(s * 30); k++) SC.tick(1 / 30); };
       const flush = () => { let k = 0; while (k++ < 200 && (U.blocking() || SC.cine.active())) { if (SC.cine.active()) SC.cine.skip(); else if (U.dlg && U.dlg.choosing) U.pick(0); else U.tap(); ST(0.2); } };
-      U.menuFns.o(); ST(0.1); U.menuFns['c' + ch](); ST(0.1); U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1); flush();
+      SC.allChapters = true; U.menuFns.o(); ST(0.1); U.menuFns['c' + ch](); ST(0.1); U.menuFns.ember(); for (let w = 0; w < 150 && !SC.chapterReady; w++) { ST(0.1); await new Promise(r => setTimeout(r, 60)); } ST(1); flush();
       if (SC.world.areaId !== area) await new Promise(res => { SC.story.go(area, at, () => res()); let n = 0; const tk = () => { ST(0.25); if (n++ < 60 && SC.world.areaId !== area) setTimeout(tk, 10); else { ST(1); res(); } }; tk(); });
       flush(); Object.assign(SC.story.flags(), setFlags);
       const it = SC.world.interacts.find(i => i.id === spot && (!i.when || i.when())); if (!it) return { err: 'no ' + spot + ' in ' + SC.world.areaId + ' night ' + SC.story.night() };
