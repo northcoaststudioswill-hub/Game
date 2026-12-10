@@ -241,6 +241,15 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - **A Kept Lamp**: a Static lamp stands in the room. Inside its ring of light Ode's strikes do 30% more.
 - **The Drill**: the Stilled move on one count, all together, in hard surges.
 
+**Happenings.** Things occur in a run because of what Ode has already done. They are planned when the run starts, each tied to one chamber, and the same set is not used two runs running (`planHappenings` in `game.js`).
+- **Where you fell** (always, after a death): the chamber where the last Ode fell has their guttered torch, a half-written letter and a wick still lit. Walk to it for glints and a little health; the banner says what stopped them.
+- **A procession** (after two runs): in the lull after a chamber's first wave, six Stilled cross the room in file behind a bell. Keep back and don't strike, and they pass without looking up, for 12 glints. Touch one and all six turn.
+- **Hollis looks in** (after breaking the gate, or three deaths): mid-fight every Stilled stops and faces Ode, Hollis says one line, and they come on a fifth faster. His line depends on your history: the robe, an ending, which Cantors you have silenced, how many times you have died.
+- **One you let go** (after freeing three kites): a warm-eyed kite comes over the wall once and stoops on the biggest thing in the room.
+- **Somebody you woke** (after waking six Stilled): when Ode is under about half health, someone at a window shouts, stuns the Stilled nearby and throws down a balm. The banner counts how many are awake now.
+
+**The districts remember.** On the way into a hall, the line you get can come from your history, and the district plays that way: with Vell silenced the Bellyard's bells toll much less often and the Bell Hour never happens there; with Mereth silenced the Garden's stones raise the Honoured less often. The Seats, the Halls, the Market and the Glazeworks each have a line for the gate broken, the Stilled you have woken, your deaths and the kites you have freed.
+
 **How they move.**
 - The **Stilled** no longer queue. Each holds its own angle and comes round the side, and they walk on the Cantors' count: held a beat, then forward, so a crowd surges and stops.
 - **Penitents** come in weaving side to side, and skid and stumble when a lunge misses.

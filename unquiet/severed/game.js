@@ -492,7 +492,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
-  window.__game = { ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -998,7 +998,7 @@ function newRun() {
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
   if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } for (let q = 2; q <= rank(); q++) rankPerk(q); pl.hp = pl.maxhp; pl.dashCh = pl.dashMax; if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
-  const inner = save.proj.tunnel && save.startInner && save.wins >= 1; run.room = inner ? 5 : 0; enterRoom(inner ? 6 : 1);
+  const inner = save.proj.tunnel && save.startInner && save.wins >= 1; run.room = inner ? 5 : 0; planHappenings(); enterRoom(inner ? 6 : 1);
   if (run.rules.length) setTimeout(() => { if (run && state === 'play') stamp(`Under ${run.rules.length} rule${run.rules.length > 1 ? 's' : ''}`); }, inner ? 2600 : 1400);
   if (inner) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'); for (let i = 0; i < 2; i++) { const b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); } setTimeout(() => stamp('Up through the tunnel: two gifts'), 900); }
   if (save.runs > 0) { hint('spark'); hint('layer'); } if (save.runs > 1) hint('fullvol');
@@ -1006,7 +1006,7 @@ function newRun() {
   if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
-  clearSmoke(); clearBossFx(); clearTrouble(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
+  clearSmoke(); clearBossFx(); clearTrouble(); clearHappen(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
   drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
@@ -1059,8 +1059,8 @@ function enterRoom(k, reward, ch) {
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
     if (run.reward === 'rest') { waves = []; clearT = 1.1; room.calm = 1; room.rest = 1; }
-    setTrouble();
-    const first = run.ch === 'street'; if (run.reward === 'rest') { showBanner('', 'A quiet room. Somebody kept a lamp lit here.'); } else if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
+    setTrouble(); setHappen();
+    const first = run.ch === 'street'; if (run.reward === 'rest') { showBanner('', 'A quiet room. Somebody kept a lamp lit here.'); } else if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', worldLine(sp.d) || ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
     sceneT = Gd ? null : { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
@@ -1555,6 +1555,7 @@ const LORE = [
   { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings the ring.', tip: 'When his finger lifts, the ring is coming. Flare.' },
   { id: 'lo_vell', n: 'Vell', s: 'the Bellyard', t: 'Vell was the apprentice who hung the bell that rang the night of the Hush. The Cantors gave him every bell in the yard for it. He has never once let one go quiet.', tip: 'His swings are marked on the deck before they land. Stand behind him.' },
   { id: 'lo_she', n: '"She is cold"', s: 'the Honoured Garden', t: 'The great tomb in the oldest ring has a figure lying on it and no name cut in it. It was the first stone in the garden, lit before the Hush, before there was a Stillness to go to. Mereth was a gardener then, and whoever lies there was the reason she started lighting stones. She has lit one for everyone since, so the first would not be alone in the dark. When she says "she is cold", that is who she means.', tip: 'Break her lantern stones and the garden goes dark. That is when she comes for you herself.' },
+  { id: 'lo_fell', n: 'Where you fell', s: 'Halcyon', t: 'The Static pull Ode out before the hush can keep them, but they cannot carry everything. Whatever Ode was holding stays where it dropped: the torch, a few glints, the letter half written. The Stilled walk round it. Nobody in Halcyon picks up a thing that is still lit.', tip: 'The place you last fell is marked on your next run. Go back for it.' },
   { id: 'lo_mereth', n: 'Mereth', s: 'the Honoured Garden', t: 'Mereth tended the garden before it had a single grave in it. She lights a stone for everyone who goes still, and talks to them in the evenings. She thinks of it as company.', tip: 'Her lanterns follow you slowly. Lead them away and let them burn out.' },
   { id: 'lo_tally', n: 'The tally wall', s: 'camp', t: 'The Static never counted the ones they lost. Calder decided to count the ones Ode brings back instead, a mark for each, five to a group, in salt that will outlast the camp.', tip: 'Wake a Stilled instead of breaking it: strike next to one that is stunned and nearly woken.' },
   { id: 'lo_settlers', n: 'The newcomers', s: 'camp', t: 'Every time a Cantor falls, the hum thins in that part of the city, and a few people wake up enough to walk. Most walk toward the only light on the Saltreach: the Static\'s fire.', tip: 'More come when another Cantor falls. Listen to them.' },
@@ -2217,13 +2218,13 @@ function endStats(el, won) {
 function logRoom() { const L = run.log[run.log.length - 1]; if (L && !L.t) { L.t = +(time - run.roomT0).toFixed(1); L.dmg = run.roomDmg; } }
 function die(quit) {
   logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
-  save.last = { cause: quit ? '' : run.cause, room: run.room, where: dname(), won: false, quit: !!quit }; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
+  save.last = { cause: quit ? '' : run.cause, room: run.room, ch: run.ch, where: dname(), won: false, quit: !!quit }; save.lastHappen = run.happened || []; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
   { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>${P.from} · ${P.n}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
   endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced by ${run.cause} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
   playtestBlock('dead'); setTimeout(() => { if (state === 'dead') show('dead'); }, quit ? 0 : 1900);
 }
 function win() {
-  logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
+  logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.lastHappen = run.happened || []; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
   const robed = save.charm === 'robe'; $('winH').textContent = robed ? 'The robe fits' : 'Halcyon is loud';
   $('winQ').textContent = robed ? 'Hollis falls silent, and the Spire goes quiet around you. The robe is warm. The seat is warm. Somewhere far below, somebody lights a lamp on the old signal tower, and it isn\'t you.' : 'Hollis falls silent, and for the first time in nine years the note breaks. All over the city the glaze cracks at once, and people who forgot their own voices start, very quietly, to use them.';
   if (run.rules.length) $('winQ').textContent += ` Under ${run.rules.length} of the Seven Rules: +${run.ruleExtra} glints, +${run.rules.length} scrap.`;
@@ -2740,7 +2741,7 @@ function update(dt) {
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
   if (playing && door && !nd.shut && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
-  if (playing) hazards(dt); troubleFrame(dt, playing);
+  if (playing) hazards(dt); troubleFrame(dt, playing); happenFrame(dt, playing);
 
   /* waves */
   if (playing && run.room < ROOMS && waveI < waves.length && !ents.length && !tele.length) {
@@ -2881,7 +2882,8 @@ function updEnemy(e, dt, playing) {
   else if (playing) {
     e.cd -= dt; e.stT -= dt;
     if (e.t === 'f') {
-      if (e.st === 'chase') { if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); } }
+      if (e.st === 'march') { vx = e.mx * 1.5; vz = 0; a.seize = .25; } // in procession: eyes down, one pace, whatever is in the room
+      else if (e.st === 'chase') { if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); } }
       else if (e.st === 'wind') {
         faceTo(a, pa.x, pa.z, dt, 5); a.seize = Math.min(.45, a.seize + dt * 2); if (e.tm) chopMarkSet(e.tm, a.x, a.z, a.yaw, 1 - Math.max(0, e.stT) / .5); // the Cantors take the arm, and the floor crazes where it will come down
         if (e.stT <= 0) { if (dist(a, pa) < 1.45) hurtPlayer(e.dmg, 'a Stilled'); burst(a.x + Math.sin(a.yaw) * .9, .08, a.z + Math.cos(a.yaw) * .9, 7, C_DUST, 2, 1, .4); e.st = 'rec'; e.stT = .5; e.cd = 1.3; S.land('f'); }
@@ -2958,7 +2960,7 @@ function clearTrouble() { if (trouble) for (const o of trouble.objs) scene.remov
 function setTrouble() {
   clearTrouble(); const d = spec().d || 1, force = window.__trouble;
   if (!force && (save.runs < 1 || run.reward === 'rest' || run.ch === 'warden' || (run.room === 1 && run.ch === 'street') || Math.random() > .62)) return;
-  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2 }; delete W[run.lastTrouble];
+  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2 }; delete W[run.lastTrouble]; if (d === 3 && save.guards && save.guards.e) delete W.bell; // Vell is silent: nobody rings the hour
   let k = force, r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); if (!k) for (const [n, w] of Object.entries(W)) { r -= w; if (r <= 0) { k = n; break; } } if (!TROUBLES[k]) return;
   const T = trouble = { k, objs: [], ann: .5, t: 0 }; run.lastTrouble = k; const add = o => { scene.add(o); T.objs.push(o); return o; };
   if (k === 'bell') { const [x, z] = freeSpot(rnd(-2, 2), rnd(-3, 1), 1.2); T.x = x; T.z = z; T.cd = 5; T.mark = slamMark(scene, x, z, 1.3); T.objs.push(T.mark); T.mark.material.opacity = 0; T.mark.userData.lip.material.opacity = .18; }
@@ -2983,6 +2985,89 @@ function troubleFrame(dt, playing) {
     if (fight && Math.hypot(pa.x, pa.z) > T.R + .1) { T.tick -= dt; if (T.tick <= 0) { T.tick = .7; hurtPlayer(3, 'the rising hush', true); pa.seize = Math.max(pa.seize, .4); } } else T.tick = .25; }
   else if (T.k === 'lamp') { const on = Math.hypot(pa.x - T.x, pa.z - T.z) < T.r; if (on !== pl.lampOn) { pl.lampOn = on; if (on) { S.pickup('scrap'); burst(pa.x, 1, pa.z, 10, C_TEAL, 2, 1.5, .5); } }
     const k = .85 + .2 * Math.sin(time * 14) * Math.sin(time * 5); T.fl.scale.set(k, 1.5 * k, k); T.ring.material.opacity = on ? .85 : .4; T.pool.material.opacity = on ? .13 : .06; }
+}
+/* ---------- happenings: things that occur in a run because of what Ode has already done. Planned when the run starts,
+   each tied to one chamber, never the same set two runs running. ---------- */
+let happen = null;
+// what a district says about what Ode has done to it. Shown on the way into its hall, and the district plays that way too
+function worldLine(d) {
+  const g = save.guards || {};
+  if (d === 3 && g.e) { for (const b of room.bells || []) { b.per *= 1.7; b.t *= 1.7; } return 'The bells hang slack. Nobody has rung them on the count since Vell.'; }
+  if (d === 7 && g.m) { for (const gv of room.graves || []) gv.cd += 8; return 'Half the lantern stones are dark. Nobody comes to light them now.'; }
+  if (d === 8 && save.wins >= 1) return (save.ends || 0) >= 1 ? 'Seven seats. Someone has turned them all to face the door.' : 'Seven seats. One is in pieces, and nobody has swept it up.';
+  if (d === 4 && (save.woken || 0) >= 10) return `The ears in the walls are turning. ${save.woken} woken, and they can hear every one.`;
+  if (d === 1 && save.deaths >= 2) return `Someone has chalked a lamp on the wall here. ${save.runs} marks under it.`;
+  if (d === 6 && (save.freed || 0) >= 5) return 'Kites on the kiln roofs, warm-eyed, watching you go by. They do not tell.';
+  return '';
+}
+const HOLLIS_LOOKS = () => save.charm === 'robe' ? '"That robe was Orsolo\'s. Take it off and I will let you sleep."'
+  : (save.ends || 0) >= 1 ? '"You silenced me once. I am still here. So is the hum."'
+  : save.guards && save.guards.e && save.guards.m ? '"My Ringer. My Gardener. You are emptying my table, little lamp."'
+  : save.guards && save.guards.e ? '"Vell rang for me for forty years. You will not last forty rooms."'
+  : save.guards && save.guards.m ? '"Mereth lit a stone for you already. It is waiting."'
+  : save.wins >= 1 ? '"You broke my gate. I have had it mended. Come and see."'
+  : save.deaths >= 5 ? `"${save.deaths} times I have walked you back. I can do it again."` : '"There you are. Be still."';
+function planHappenings() {
+  const H = run.happen = [], L = save.last, forced = window.__happen;
+  const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
+  if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
+  if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken');
+  const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
+  pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
+  for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
+  slots.sort(() => Math.random() - .5); for (let i = 0; i < n && i < slots.length; i++) H.push({ k: pool[i], room: slots[i][0], ch: slots[i][1] });
+}
+function clearHappen() { if (happen) { for (const o of happen.objs) scene.remove(o); if (happen.kite) scene.remove(happen.kite.group), happen.kite.shadowMesh && scene.remove(happen.kite.shadowMesh); } happen = null; }
+function setHappen() {
+  clearHappen(); if (!run.happen || run.reward === 'rest') return;
+  const h = run.happen.find(h => !h.done && h.room === run.room && h.ch === run.ch); if (!h) return;
+  happen = { h, k: h.k, t: 0, objs: [], st: 0 };
+  if (h.k === 'fell') { // where the last Ode fell: a guttered torch, a letter, and a wick still lit
+    const [x, z] = freeSpot(rnd(-5, 5), rnd(-5, 2), 1), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd(0, 6);
+    const wood = surfMat(envU(), [.3, .2, .13]), paper = surfMat(envU(), [.82, .78, .66]);
+    const tq = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.03, .035, 1.1, 6), 10), wood); tq.rotation.z = Math.PI / 2 - .06; tq.position.y = .05; g.add(tq);
+    const hd = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.06, .05, .16, 8), 11), surfMat(envU(), [.15, .14, .14])); hd.rotation.z = Math.PI / 2; hd.position.set(.6, .06, 0); g.add(hd);
+    const lt = new THREE.Mesh(attrs(new THREE.PlaneGeometry(.22, .3), 2), paper); lt.rotation.x = -Math.PI / 2; lt.rotation.z = .5; lt.position.set(-.1, .02, .3); g.add(lt);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), basic(0x9ff5ea, 1, true)); fl.position.set(.7, .12, 0); g.add(fl); happen.fl = fl;
+    scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0x3fd6c8, .5, true), x, z, .8)); happen.x = x; happen.z = z;
+  }
+}
+function happenDone(pay, a, b) { const H = happen; H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
+function happenFrame(dt, playing) {
+  const H = happen; if (!H || !playing || H.st === 9 && !H.kite) return; H.t += dt;
+  const live = ents.filter(e => !e.dying && !e.march && e.st !== 'intro'), fight = !door && (live.length > 0 || tele.length > 0 || waveI < waves.length), sc = 1 + (run.room - 1) * .16;
+  if (H.k === 'fell') { const k = .8 + .3 * Math.sin(time * 13) * Math.sin(time * 4.3); H.fl.scale.set(k, 1.6 * k, k);
+    if (Math.hypot(pa.x - H.x, pa.z - H.z) < 1) { const n = 6 + 2 * run.room, c = H.h.cause; pl.hp = Math.min(pl.maxhp, pl.hp + 12); S.pickup('balm'); burst(H.x, .5, H.z, 24, C_TEAL, 2.5, 2.5, .8); scene.remove(H.objs[1]); H.fl.visible = false;
+      happenDone(n, 'WHERE YOU FELL', `The last Ode got this far${c ? ', and ' + c + ' stopped them' : ''}. They left ${n} glints, a letter, and a wick still lit.`); lore('lo_fell'); } }
+  else if (H.k === 'procession') {
+    // in the lull after the first wave: a file of the Stilled crosses the room behind a bell. Let them pass and they never look up
+    if (H.st === 0 && waveI >= 1 && waveI < waves.length && !live.length && !tele.length) { H.st = 1; H.T = 0; H.m = []; const z0 = clamp(pa.z > 0 ? -4 : 4, -HN + 3, HN - 3), dir = Math.random() < .5 ? 1 : -1; H.dir = dir;
+      for (let i = 0; i < 6; i++) { const e = mkEnemy('f', -dir * (HN - 1.2 + i * 1.5), z0 + (i % 2 ? .35 : -.35)); e.march = 1; e.st = 'march'; e.cd = 99; e.mx = dir; e.a.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2; ents.push(e); H.m.push(e); }
+      showBanner('A PROCESSION', 'Make way for the Honoured. Keep back and keep your hands down, and they will never look up.'); S.toll(.8); waveT = Math.max(waveT, 1); }
+    else if (H.st === 1) { H.T += dt; const M = H.m.filter(e => ents.includes(e) && !e.dying);
+      if (M.some(e => e.hp < e.maxhp || dist(e.a, pa) < 1.15)) { for (const e of M) { e.march = 0; e.st = 'chase'; e.cd = .4 + Math.random() * .6; } S.toll(1.2); addShake(.15); happenDone(0, '', 'They have seen you. All of them.'); }
+      else { if (H.T > 3 && Math.floor(H.T / 3) !== Math.floor((H.T - dt) / 3)) S.toll(.45);
+        for (const e of M) if (Math.abs(e.a.x) > HN - .5 && e.a.x * H.dir > 0 || H.T > 22) { removeActor(e.a); ents.splice(ents.indexOf(e), 1); }
+        if (!H.m.some(e => ents.includes(e))) happenDone(12, '', 'They did not see you. +12 glints, taken from the last one\'s pocket.'); } } }
+  else if (H.k === 'hollis') { // Hollis looks in: every one of them stops and turns its face to Ode, he says what he has to say, and then they come on harder
+    if (H.st === 0 && H.t > 3.5 && live.filter(e => !e.cant).length >= 3) { H.st = 1; H.T = 2.1; for (const e of live) if (!e.cant) { e.held = 2.1; e.stun = Math.max(e.stun, 2.1); faceTo(e.a, pa.x, pa.z, 1, 99); }
+      pa.seize = Math.max(pa.seize, .7); showBanner('HOLLIS LOOKS IN', HOLLIS_LOOKS() + '  · Hollis'); S.toll(1.4); A.tone(52, 2.2, 'sawtooth', .07, -8); addShake(.2); rum(400, .6, .3); obSlow = Math.max(obSlow, 1.2); }
+    else if (H.st === 1) { H.T -= dt; if (H.T <= 0) { for (const e of live) if (!e.cant) { e.spd *= 1.22; e.cd = Math.min(e.cd, .3); e.a.echoAmt = 1.3; } if (run) run.hold = Math.min(.95, (run.hold || 0) + .08); S.ring(); addShake(.15); happenDone(0); H.h.pay = 1; } } }
+  else if (H.k === 'kite') { // a kite Ode let go comes back over the wall, once, for the biggest thing in the room
+    if (H.st === 0 && H.t > 3 && live.length >= 2) { const tg = live.filter(e => !e.cant && e.t !== 'w' && !e.hidden).sort((a, b) => b.hp - a.hp)[0]; if (tg) { H.st = 1; H.tg = tg; const k = H.kite = new Kite(); if (!k.group.parent) scene.add(k.group);
+        try { if (k.fm) for (const f of k.fm) { f.base.setRGB(.55, 1.15, 1.05); f.m.uniforms.uTint.value.copy(f.base); } else k.mat.uniforms.uTint.value.setRGB(.55, 1.15, 1.05); } catch (err) { }
+        k.x = tg.a.x - 9; k.z = tg.a.z - 4; k.y = 9; k.ty = 9; k.mode = 'dive'; showBanner('', 'A kite comes over the wall with warm eyes. One you let go.'); A.tone(880, .5, 'sine', .035, 440); } }
+    else if (H.st === 1 || H.st === 9 && H.kite) { const k = H.kite, tg = H.tg;
+      if (H.st === 1) { const tx = tg.a.x, tz = tg.a.z, dx = tx - k.x, dz = tz - k.z, dd = Math.hypot(dx, dz) || 1; k.vx = dx / dd * 12; k.vz = dz / dd * 12; k.ty = 1.1; if (Math.random() < dt * 30) burst(k.x, k.y, k.z, 1, C_TEAL, .3, .5, .6);
+        if (dd < .9 || !ents.includes(tg)) { if (ents.includes(tg) && !tg.dying) { hurtEnemy(tg, 55 * sc, k.vx * .5, k.vz * .5, true); tg.stun = Math.max(tg.stun, 2); } burst(tx, 1, tz, 30, C_TEAL, 4, 3, .8); addShake(.18); S.land('b'); k.mode = 'freed'; k.ty = 12; happenDone(0); H.fly = 2.5; } }
+      else { H.fly -= dt; if (H.fly <= 0) { scene.remove(k.group); if (k.shadowMesh) scene.remove(k.shadowMesh); H.kite = null; return; } }
+      k.update(dt); } }
+  else if (H.k === 'woken') { // somebody Ode woke, at a window: a shout, a hand bell rung the wrong way, and something thrown down
+    if (H.st === 0 && fight && (pl.hp < pl.maxhp * .55 || H.t > 14) && live.length >= 2) { const x = clamp(pa.x + rnd(-2, 2), -HN + 2, HN - 2), z = -HN + 1.2; wakeGhost(x, z, false); const [bx, bz] = freeSpot(pa.x + rnd(-1.5, 1.5), pa.z - 1.5, .5);
+      spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const hh = 25; pl.hp = Math.min(pl.maxhp, pl.hp + hh); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + hh, c: '#ff9a7a', big: false }); } });
+      for (const e of live) if (!e.cant && dist(e.a, pa) < 7) e.stun = Math.max(e.stun, 1.8); addRing(pa.x, pa.z, .3, 10, 7, 0, true); S.toll(.6); S.pickup('scrap');
+      happenDone(0, '', `"Lampbearer! Here!" Somebody you woke, at a window. ${save.woken} of them are awake in there now.`); } }
 }
 // Hollis's strings: violet lines from Orsolo's wrists and the back of his neck up into the dark
 let strings = [];
