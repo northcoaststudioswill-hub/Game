@@ -194,3 +194,16 @@ star is the puppeteer). Otherwise a Cantor's gestures take turns. Table: `SIG` a
 hooded figures in it, one every 1.15 m (`veilTex`).
 The seven lines of the Spire's star are staves now: five lines, the middle string taut, beads of hum strung
 along it. When Hollis lights a line the beads run along it, faster as the hum comes (`staveTex`).
+
+## The fire remembers the last run
+
+Each run now records which set pieces happened (and whether Ode slipped past the procession or broke it) and
+which troubles he walked into. At the fire the Static answer to it, once each, the first time it comes up:
+
+- **Calder**: where you fell; the procession, passed or broken; Hollis looking in; the kept lamp; the bell hour;
+  losing to a Glazer, a Penitent, the Stilled, Vell or Mereth (before either is silenced).
+- **Pell**: the woken who threw down a balm and rang a hand bell backwards; the Glazeworks; the drill.
+- **Sable**: Snuffers and dark rooms; the rising hush; kites.
+- **Kesh**: watches the sky after the kite you let go came back for you.
+
+Fields: `save.lastHappen`, `save.lastOuts`, `save.lastTrb`, passed to the talk context in `tctx()`.

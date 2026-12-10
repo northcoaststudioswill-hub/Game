@@ -1,6 +1,6 @@
 // UNQUIET: what the Static say at the fire. Each conversation has a condition; the first unseen one that
 // applies is told, highest priority first. Once the story ones are used up, the pool lines repeat.
-// c: { runs, wins, last: { cause, room, where, won, quit }, furthest, hpLv, dmgLv, forkLv, glints, pages, proj }
+// c: { runs, wins, last: { cause, room, where, won, quit }, lastHappen, lastOuts, lastTrb (what happened on the last run), furthest, hpLv, dmgLv, forkLv, glints, pages, proj }
 const C = 'CALDER', P = 'PELL', O = 'ODE', K = 'ORSOLO', HL = 'HOLLIS', SB = 'SABLE', KS = 'KESH', V = 'VESPER';
 
 export const TALK = {
@@ -98,6 +98,50 @@ export const TALK = {
       [C, 'They carried you back. They always do.'],
       [O, 'How many times have I done this?'],
       [C, "More than you remember. Less than it takes. Waking up is the one part they can't do for you."]] },
+    // after a run: what happened in there, told back at the fire. Each is said once, the first time it comes up
+    { id: 'c_fell', pri: 78, when: c => c.lastHappen.includes('fell'), lines: [
+      [C, "You found it, didn't you. Where you went down last time."],
+      [O, "My own torch. Still warm. And a letter in my handwriting I don't remember writing."],
+      [C, "Then you wrote it for this. Keep it. The city remembers where you fell. Make sure you do too."]] },
+    { id: 'c_proc_slip', pri: 74, when: c => c.lastOuts.includes('slipped'), lines: [
+      [C, "A procession came through, and you let it pass?"],
+      [O, "Six of them behind a bell. Not one of them looked up."],
+      [C, "That's how the Honoured walk. Eyes down, hands down, all the way to the Spire. Most of the city learned to stand aside. You stood aside and kept your torch lit. That's different."]] },
+    { id: 'c_proc_seen', pri: 74, when: c => c.lastOuts.includes('seen'), lines: [
+      [C, "I hear you broke a procession."],
+      [O, "One of them got too close. Then all of them turned at once."],
+      [C, "They walk as one thing. Touch one and you've touched all of them. Next time, give them the whole room. They're not going anywhere you can't follow."]] },
+    { id: 'c_hollis_look', pri: 77, when: c => c.lastHappen.includes('hollis'), lines: [
+      [C, "You're shaking. What happened?"],
+      [O, "Everything in the room stopped and looked at me. Every face. And Hollis talked through them."],
+      [C, "He does that. He doesn't need a body when he has the whole city's eyes."],
+      [C, "He looks because he can't find you any other way. Remember that. Being looked at means you're still loose."]] },
+    { id: 'c_lamp_kept', pri: 66, when: c => c.lastTrb.includes('lamp'), lines: [
+      [C, "Somebody's keeping a lamp lit in there. You saw it?"],
+      [O, "In the middle of the floor. Fresh oil. My strikes felt heavier in its light."],
+      [C, "Then there's somebody inside who still remembers what a lamp is for. Good. That's the whole job."]] },
+    { id: 'c_bell_hour', pri: 64, when: c => c.lastTrb.includes('bell'), lines: [
+      [C, "The bell hour. They ring it over a room and count everyone still inside it."],
+      [C, "But a bell's note doesn't know who it's for. Stand where it hurts them more than you."]] },
+    { id: 'c_glazer', pri: 68, when: c => c.last && /Glazer/.test(c.last.cause), lines: [
+      [C, "A Glazer? The ones with the ladle?"],
+      [O, "It threw something hot at my hands. They went white and stiff for a moment."],
+      [C, "That's how they make the Honoured. A coat at a time. Hit them while they hop, before the ladle comes back up."]] },
+    { id: 'c_penitent', pri: 66, when: c => c.last && /Penitent/.test(c.last.cause), lines: [
+      [C, "A Penitent. They weave before they lunge, did you see?"],
+      [C, "They miss once, they stagger. That's your opening. Stand still and they'll put you through the wall."]] },
+    { id: 'c_stilled', pri: 55, when: c => c.last && /^a? ?Stilled/.test(c.last.cause), lines: [
+      [C, "The Stilled got you. Just the Stilled."],
+      [O, "There were a lot of them."],
+      [C, "There always are. They were people once. Most of them still could be. Don't let them crowd you, and wake the ones you can."]] },
+    { id: 'c_vell_lost', pri: 79, when: c => c.last && /Vell/.test(c.last.cause) && !c.guards.e, lines: [
+      [C, "Vell. The Ringer."],
+      [O, "She never says anything. She just rings."],
+      [C, "Somebody tied her mouth shut a long time ago, and she decided she liked it. The bells say it for her. Watch which bell she reaches for."]] },
+    { id: 'c_mereth_lost', pri: 79, when: c => c.last && /Mereth/.test(c.last.cause) && !c.guards.m, lines: [
+      [C, "Mereth's garden."],
+      [O, "She calls them the Honoured. She says she's keeping them warm."],
+      [C, "She lights a stone for every one of them. Whatever else she is, she means it. Stay out of her lantern's ring when it turns red."]] },
     { id: 'c_win', pri: 95, when: c => c.last && c.last.won && c.wins === 1, lines: [
       [C, "You broke Orsolo's gate. We heard it from out here, the whole Saltreach did."],
       [O, 'It closed again behind me. I felt it.'],
@@ -160,6 +204,18 @@ export const TALK = {
       [P, "We've got neighbours. Did you see? A woman from the Market. Sold lamp oil."],
       [O, "Is that bad?"],
       [P, "It's wonderful! It's also four more mouths and one cookpot. I'm building a second cookpot. Don't tell Calder, he'll want to name it."]] },
+    { id: 'p_woken', pri: 72, when: c => c.lastHappen.includes('woken'), lines: [
+      [P, "Somebody threw you a balm from a window? In there?"],
+      [O, "Someone I woke. They shouted 'lampbearer' and rang a hand bell backwards."],
+      [P, "Backwards! Ha. That's the best thing I've heard all year. They're making noise on purpose now."],
+      [P, "Wake enough of them and you won't be the only one carrying light in there."]] },
+    { id: 'p_glazer', pri: 66, when: c => c.last && /Glazer/.test(c.last.cause), lines: [
+      [P, "You smell like the Glazeworks. Kiln-ash and teeth."],
+      [P, "Glazers carry the crock on their backs. Break the crock and they're just people with spoons. Very angry people with spoons."]] },
+    { id: 'p_drill', pri: 60, when: c => c.lastTrb.includes('drill'), lines: [
+      [P, "The drill, huh. All of them stepping on the count?"],
+      [O, "Faster, all together, like one machine."],
+      [P, "Machines have a beat. Beats have gaps. Swing between the counts and you'll be fine. Probably."]] },
     { id: 'p_tunnel', pri: 85, when: c => c.wins >= 1, lines: [
       [P, "So. You broke a gate, and now everyone wants to go through it."],
       [P, "I can get you under the wall. Six scrap of timber and a lot of my patience. Pin it on the board."],
@@ -195,6 +251,17 @@ export const TALK = {
       [SB, "Through the drains. Nobody watches the drains. Nobody ever watches the drains."],
       [SB, "I taught you to dash twice, you know. You don't remember. Doesn't matter. Your feet do."],
       [SB, "Bring me glints and I'll get you things. Soles, pockets, salt for the dragon."]] },
+    { id: 's_dark', pri: 68, when: c => c.lastTrb.includes('dark') || (c.last && /Snuffer/.test(c.last.cause)), lines: [
+      [SB, "Snuffers. I hate Snuffers. They come through the drains sometimes, putting out lamps nobody's using."],
+      [O, "They put out a whole room. I could only see as far as my torch."],
+      [SB, "That's all you ever see anyway. They just make you notice. Keep your back to a wall and your torch out front."]] },
+    { id: 's_tide', pri: 62, when: c => c.lastTrb.includes('tide'), lines: [
+      [SB, "You came out of a rising room. The hush was in your hair."],
+      [SB, "It comes in from the walls, slow, like water under a door. Don't clean the room. Just leave it."]] },
+    { id: 's_kites', pri: 64, when: c => c.lastTrb.includes('kites') || (c.last && /Kite/.test(c.last.cause)), lines: [
+      [SB, "Kites. Hollis flies them over the roofs. Everything they see, he sees."],
+      [O, "One looked right at me."],
+      [SB, "Then look back. They hate that. Hit it while its eye is open."]] },
     { id: 's_hold', pri: 90, when: c => c.furthest >= 2, lines: [
       [SB, "You felt it in there, didn't you. The pull. Like a hand on the back of your coat."],
       [O, "Something wanted me to stay."],
@@ -231,6 +298,10 @@ export const TALK = {
       [KS, '(it pushes them into Ode\'s hands. They are salt, and they are light, and they hum against the glaze. The Cantors are mostly glaze now.)'],
       [O, "...For them. These are for the Cantors."],
       [KS, '(one chirp. Then it curls into the nest. Small new nubs are already glowing where the antlers were.)']] },
+    { id: 'k_kite', pri: 75, when: c => c.lastHappen.includes('kite'), lines: [
+      [KS, '(Kesh is standing on the rock, ears up, watching the sky over the wall.)'],
+      [O, "A kite came back for me in there. One I let go. It had warm eyes."],
+      [KS, '(two chirps, and then a long trill that goes up at the end. Kesh does not take its eyes off the sky.)']] },
     { id: 'k_vesper', pri: 80, when: c => c.vesper, lines: [
       [KS, '(Kesh stares at the sky toward Vesper\'s rock, ears flat, tail very still.)'],
       [O, "You know the dragon?"],
