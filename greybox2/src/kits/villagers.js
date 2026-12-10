@@ -6,8 +6,8 @@
      { "type": "walkers", "route": [...], "count": 4, "opts": { "talk": true } }   walkers who talk (village areas do this)
      "villagers": { "errands": true, "pay": 1 }   errands off, or pay times this
    kit.villagers() -> [{ id, role, errand: { kind, state } }], kit.villagerTalk(i) talks to one (tests, scenes).
-   Events: 'errandStart' (id), 'errandDone' (id). */
-GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], uses: ['economy', 'quests', 'travel', 'dressing', 'weather'] }, (gb) => {
+   Errands are kept in the save (SAVE.data.villagers). Events: 'errandStart' (id), 'errandDone' (id). */
+GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], uses: ['economy', 'quests', 'travel', 'dressing', 'weather', 'missions'] }, (gb) => {
   const game = gb.game, cfg = Object.assign({ errands: true, pay: 1 }, game.villagers || {});
   const hero = () => gb.hero.hero;
   const ROLES = [['Baker', '#d9a45b'], ['Farmer', '#7aa34a'], ['Weaver', '#a678c9'], ['Fisher', '#4f8fc0'], ['Miller', '#bfae7a'], ['Lamplighter', '#d8b830'],
@@ -18,6 +18,18 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     Smith: 'Hot work, the forge. Hot and loud.', Beekeeper: 'The bees are calm today. Good sign.' };
   const HI = ['Hello there.', 'Oh, a traveller! Welcome.', 'Morning to you.', 'Busy day. Always a busy day.', 'You look like you have walked a long way.', 'Not many new faces round here.'];
   const V = [];   // { id, p, role, color, it, errand }
+  // errands live in the save (villagers are made fresh from the game file, in the same order, so ids match)
+  const MEMV = {};
+  const store = () => (gb.missions ? (gb.missions.SAVE.data.villagers = gb.missions.SAVE.data.villagers || {}) : MEMV);
+  const keep = (v) => { if (v && v.errand) store()[v.id] = Object.assign({}, v.errand); };
+  function ensureQuest(e) {
+    if (!gb.kit.quest || e.state === 'offered') return;
+    if (!(gb.kit.quests && gb.kit.quests().some((q) => q.id === e.qid))) gb.kit.quest({ id: e.qid, title: e.title, text: e.text, auto: false, goals: [{ flag: e.qid, text: e.text }], reward: { money: e.pay } });
+    const q = gb.kit.quests().find((x) => x.id === e.qid);
+    if (e.state === 'active' && q && q.state === 'hidden' && gb.kit.startQuest) gb.kit.startQuest(e.qid);
+  }
+  function restore(v) { const r = store()[v.id]; v.errand = r ? Object.assign({}, r) : null; if (v.errand) ensureQuest(v.errand); }
+  gb.on('load', () => { for (const v of V) restore(v); });
   let seq = 0;
   const pick = (a, n) => a[Math.abs(n) % a.length];
   const dirTo = (from, x, z) => { const dx = x - from.x, dz = z - from.z, d = Math.hypot(dx, dz); if (d < 4) return 'right here'; const a = Math.atan2(dx, -dz) * 180 / Math.PI, k = Math.round(((a + 360) % 360) / 45) % 8;
@@ -47,6 +59,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     e.state = 'active';
     if (gb.kit.quest && !(gb.kit.quests && gb.kit.quests().some((q) => q.id === e.qid))) { gb.kit.quest({ id: e.qid, title: e.title, text: e.text, auto: false, goals: [{ flag: e.qid, text: e.text }], reward: { money: e.pay } }); }
     if (gb.kit.startQuest) { gb.kit.startQuest(e.qid); if (gb.kit.trackQuest) gb.kit.trackQuest(e.qid); }
+    keep(v);
     gb.emit('errandStart', e.qid);
   }
   function finishErrand(e) {
@@ -55,6 +68,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     if (e.kind === 'bring' && gb.kit.takeGood) gb.kit.takeGood(e.good, e.n);
     if (gb.kit.questFlag && gb.kit.quests && gb.kit.quests().some((q) => q.id === e.qid)) gb.kit.questFlag(e.qid);
     else if (gb.kit.earn) gb.kit.earn(e.pay);
+    keep(V.find((v) => v.errand === e));
     gb.emit('errandDone', e.qid);
   }
   // ---- what is nearby, for "what's around here?"
@@ -90,6 +104,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     nodes.hello = { who: v.role, text: (gb.kit.isNight && gb.kit.isNight() ? (v.role === 'Lamplighter' ? 'Evening! Every lamp lit, as promised. ' : 'Late, isn\'t it? I should be getting home. ') : '') + (done ? 'Thank you again for the help!' : pick(HI, v.id + (v.talks || 0)) + ' ' + OWN[v.role]), choices: ch };
     nodes.hint = { text: hint(v), choices: [{ text: 'Anything else?', goto: 'hello' }, { text: 'Thanks. Bye.' }] };
     const E = v.errand || (cfg.errands ? (v.errand = makeErrand(v)) : null);
+    if (E && !store()[v.id]) keep(v);
     if (E && E.kind === 'bring') nodes.ask = { text: (E.cooked ? "I'd love " + (E.name === 'apple pie' ? 'an apple pie' : 'some ' + E.name) + ', but I have no time to cook. Could you make me one at the campfire?' : 'Could you bring me ' + E.n + ' ' + E.name + (E.n > 1 ? 's' : '') + '?') + " I'll pay " + E.pay + ' coins.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] };
     else if (E) { const to = V.find((o) => o.id === E.to); nodes.ask = { text: 'Would you take this letter to the ' + (to ? to.role : 'other side of the village') + '? ' + E.pay + ' coins for your trouble.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] }; }
     else nodes.ask = { text: "Kind of you. Nothing just now, but ask again another time." };
@@ -119,6 +134,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     v.it = gb.interact.add({ name: 'villager:' + id, pos: () => ({ x: p.pos.x, y: p.pos.y + 1, z: p.pos.z }), radius: 2, facing: false, priority: 2,
       prompt: () => 'Talk to the ' + v.role, when: () => !p.off && p.state !== 'down' && p.state !== 'flee' && !(gb.kit.talking && gb.kit.talking()), use: (h) => { if (h.player === 0) talkTo(v); } });
     p.villager = v; V.push(v);
+    if (store()[id]) restore(v);
   }
   gb.phase('think', () => {
     const P = gb.walkers.PEDS;

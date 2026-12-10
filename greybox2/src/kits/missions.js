@@ -14,7 +14,7 @@
                        { break: 'id' } · { key: 'red' } · { checkpoint: 'id' } · { start: true }
                  do:   { toast } · { say } · { dialogue: [...] } · { startMission } · { setSwitch: ['id', true] } · { give: 'bat' } ·
                        { teleport: [x, y, z] } · { place: { type, ... } } · { sound: 'ring' } · { unlock: 'doorId' } · { emit: 'name' }
-   Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger */
+   Events (kit.on): saving (before the save is written: put things in SAVE.data), save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger */
 GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'render', 'camera', 'input'], uses: ['items', 'levelkit', 'cast'] }, (gb) => {
   const game = gb.game, { scene, camera } = gb.render, { sfx } = gb.sound;
   const hero = () => gb.hero.hero;
@@ -36,6 +36,7 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     };
   }
   function saveGame(slot) {
+    gb.emit('saving', slot || 'auto');   // last chance to put things in SAVE.data before it is written
     const s = snapshot();
     try { localStorage.setItem(SAVE.key(slot), JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
     gb.emit('save', slot || 'auto', s);

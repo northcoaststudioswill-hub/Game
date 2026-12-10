@@ -1130,7 +1130,7 @@ when: { switch: 'id', on: true } · { enter: [x0, z0, x1, z1] } · { missionDone
 { break: 'id' } · { key: 'red' } · { checkpoint: 'id' } · { start: true }
 do:   { toast } · { say } · { dialogue: [...] } · { startMission } · { setSwitch: ['id', true] } · { give: 'bat' } ·
 { teleport: [x, y, z] } · { place: { type, ... } } · { sound: 'ring' } · { unlock: 'doorId' } · { emit: 'name' }
-Events (kit.on): save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger
+Events (kit.on): saving (before the save is written: put things in SAVE.data), save, load, checkpoint, missionStart, missionStep, missionDone, missionFail, trigger
 ```
 
 kit: `activeMission`, `checkpoint`, `clearSave`, `dialogue`, `failMission`, `hasSave`, `load`, `mission`, `missionState`, `reloadStory`, `save`, `startMission`
@@ -1754,7 +1754,7 @@ kit: `resetTips`, `tip`, `tips`, `tipShowing`, `tutorialStep`
 
 ## villagers
 
-*kits · on · needs walkers, interact, dialogue, hero · uses economy, quests, travel, dressing, weather*
+*kits · on · needs walkers, interact, dialogue, hero · uses economy, quests, travel, dressing, weather, missions*
 
 ```
 VILLAGERS: walkers you can talk to. Each gets a trade (baker, farmer, weaver ...), stops and turns to her when she
@@ -1764,7 +1764,7 @@ to another villager. Errands are quests in the journal (when the quests kit runs
 { "type": "walkers", "route": [...], "count": 4, "opts": { "talk": true } }   walkers who talk (village areas do this)
 "villagers": { "errands": true, "pay": 1 }   errands off, or pay times this
 kit.villagers() -> [{ id, role, errand: { kind, state } }], kit.villagerTalk(i) talks to one (tests, scenes).
-Events: 'errandStart' (id), 'errandDone' (id).
+Errands are kept in the save (SAVE.data.villagers). Events: 'errandStart' (id), 'errandDone' (id).
 ```
 
 kit: `villagers`, `villagerTalk`

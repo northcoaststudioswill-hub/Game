@@ -20,7 +20,7 @@ GB.module('worldmap', { needs: ['ui', 'input', 'hero', 'level', 'render'], uses:
   // ---- explored cells (4 m), kept in the save
   const EXP = new Set(), CELL = 4;
   const ek = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
-  gb.on('save', () => { if (CFG.explore && gb.missions) gb.missions.SAVE.data.mapSeen = Array.from(EXP); });
+  gb.on('saving', () => { if (CFG.explore && gb.missions) gb.missions.SAVE.data.mapSeen = Array.from(EXP); });
   gb.on('load', (s) => { if (CFG.explore && s && s.data && s.data.mapSeen) { EXP.clear(); for (const k of s.data.mapSeen) EXP.add(k); dirty = true; } });
   let lastCell = '';
   gb.phase('react', () => {

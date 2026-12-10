@@ -40,3 +40,16 @@ module.exports = { query: '?', tests: [
     t.ok(r.length >= 1 && r.every(Boolean), JSON.stringify(r));
   } }
 ] };
+module.exports.tests.push({ name: 'errands are kept in the save and come back on load', config: { missions: [], triggers: [], things: [{ type: 'walkers', route: [[-6, 6], [6, 6], [6, 12], [-6, 12]], count: 4, opts: { talk: true } }, { type: 'decor', kind: 'vegpatch', at: [0, -6] }] }, run: async (t) => {
+  await t.step(0.5);
+  const r = await t.ev(() => {
+    const k = greybox.kit, D = greybox.gb.game.dialogues, st = () => k.villagers().map((v) => v.errand ? v.errand.state : '-').join(',');
+    const say = (id, re) => { const node = D[id].nodes[k.talking().node]; k.talkChoose(node.choices.findIndex((c) => re.test(c.text))); };
+    const take = (i) => { k.villagerTalk(i); k.talkNext(); say('villager-' + i, /hand/); say('villager-' + i, /Happy/); k.endTalk(); };
+    take(0); const e0 = k.villagers()[0].errand; k.save('t1'); const saved = st();
+    take(2); if (e0.kind === 'bring') { k.giveGood(e0.good, e0.n); k.villagerTalk(0); say('villager-0', /Here (are|is)/); k.endTalk(); } else { k.villagerTalk(e0.to); say('villager-' + e0.to, /letter for you/); k.endTalk(); }
+    const changed = st(); k.load('t1'); const back = st();
+    return { saved, changed, back, q: (k.quests().find((q) => q.id === e0.qid) || {}).state };
+  });
+  t.ok(r.back === r.saved && r.changed !== r.saved && r.q === 'active', JSON.stringify(r));
+} });

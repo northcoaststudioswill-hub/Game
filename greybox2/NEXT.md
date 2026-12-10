@@ -542,8 +542,10 @@ The owner asked for tools that join a game together. Three kits:
 - Talking villagers (kits/villagers): walkers with `opts.talk` get a trade, stop and face her when she is close, chat,
   tell her what is nearby (stalls, well, campfire, vegetable patch, orchard, signposts, which way the goal lies) and
   give one errand each: bring goods that grow nearby or carry a letter to another villager (a journal quest that pays).
-  Village areas make their walkers talk. Spec 81. Not checked: a real phone; errands are not kept in the save
-  (villagers are made fresh on load).
+  Village areas make their walkers talk. Spec 81. Not checked: a real phone.
+- Errands are kept in the save (SAVE.data.villagers, by villager order) and come back on load with their journal
+  quest. New event 'saving' fires before a save is written; the map's fog of war now uses it (it was written one
+  save late before).
 - Evenings (kits/evenings): from 19:30 some house windows light (one extra mesh per house, shown only at night),
   street lamps get glowing bulbs (one instanced mesh), and 3 real lights move to the lamps and fires nearest her
   (made only when the game's clock can reach night). From 20:24 villagers walk to the nearest house door and go in
