@@ -129,6 +129,7 @@ export class HUD {
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
       `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph('grind')} right after a quarter-pipe landing = revert`,
+      `hold ${glyph('grind')} while rolling = powerslide · ${glyph('jump')} as you hit a wall head-on = wall plant`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [

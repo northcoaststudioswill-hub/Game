@@ -388,7 +388,7 @@ export function buildWorld(scene, cw, opts = {}) {
     // dressing: a signal gantry over the deck, a sign at the bottom of the ramp up
     B.box(46, H, 33.9, 0.3, 3.2, 0.3, M.dark); B.box(46, H, 38.1, 0.3, 3.2, 0.3, M.dark);
     B.box(46, H + 3.2, 36, 0.4, 0.4, 4.6, M.dark, { collide: false });
-    for (const [z, c] of [[35, M.neonPink], [37, M.neonYel]]) B.add(new THREE.SphereGeometry(0.2, 10, 8), c, 46.25, H + 2.9, z);
+    for (const [z, c] of [[35, M.neonPink], [37, M.neonYel]]) B.add(new THREE.SphereGeometry(0.2, 10, 8), c, 46.25, H + 3.08, z); // hung from the crossbar
     sign('THE RUSTWAY', '#5a3a2a', '#ffd23f', 22.7, 2.2, 31.5, 5, 1, Math.PI, false);
     B.add(new THREE.BoxGeometry(0.25, 3, 0.25), M.dark, 20.4, 1.5, 31.6); B.add(new THREE.BoxGeometry(0.25, 3, 0.25), M.dark, 25, 1.5, 31.6);
     addDecal(TX.graffiti(3), 59.95 + 0.27, 1.5, 70, 6, 2.4, Math.PI / 2);
