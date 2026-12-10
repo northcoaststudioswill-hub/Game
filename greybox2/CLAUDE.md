@@ -240,6 +240,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Faces (kits/faces): eyes, brows, mouth and marks (sweat, dizzy, vein, bang) on block skulls, picked each frame from
   health, hurt, stumble, talk (`c.sayT`), swings, emotes, enemy mode and temperament. `kit.setFace(c, name, s)`,
   `kit.faceNames()`, `kit.setTemper(c, t)`. `"faces": false` turns them off.
+- Edges (kits/edges): block tops more than `edges.drop` (2.5 m) above what lies beyond get glowing strips on the open
+  sides (one instanced mesh, rebuilt when the level changes, brighter near her). Auto on for skycourse, obstacle,
+  rooftops, tower and lanes; `"edges": true|false` decides. `kit.edgeGlow(on)`, `kit.edgeRuns()`.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

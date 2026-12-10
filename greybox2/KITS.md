@@ -734,6 +734,21 @@ kit.openShop(name), kit.openCrafting(). Events: 'money' (c, total, change), 'goo
 
 kit: `addRecipe`, `buy`, `canCraft`, `closeShop`, `craft`, `defineGood`, `dropLoot`, `earn`, `giveGood`, `goods`, `hasGood`, `lootTable`, `money`, `openCrafting`, `openShop`, `pickup`, `pickups`, `recipes`, `sell`, `spend`, `takeGood`, `useGood`
 
+## edges
+
+*kits · on · needs render, level · uses hero, levelgen*
+
+```
+EDGES: glowing stage edges, so on a phone she always knows where the drop is. Every block top that stands well above
+what lies beyond it gets a thin glowing strip along the sides that drop away (the side against a wall or a neighbouring
+block of the same height stays dark). Strips glow brighter as she nears them and pulse a little. Rebuilt when the level
+changes. Found by stepping along each top's edges and asking the level for the ground just outside.
+Game file: "edges": true | false | { "drop": 2.5, "color": "#ffcf3a", "min": 1.2 }. Without it, edges glow on the map
+kinds made of drops (skycourse, obstacle, rooftops, tower, lanes). Kit: edgeGlow(on), edgeRuns() -> number of strips.
+```
+
+kit: `edgeGlow`, `edgeRuns`
+
 ## editor
 
 *kits · on · needs render, ui, input, camera, level, character, hero*
