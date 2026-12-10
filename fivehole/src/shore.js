@@ -269,14 +269,22 @@ function shackMenu(){openMenu({title:'THE SHACK',sub:()=>{const q=pocketSnack();
    on:()=>{S.hc-=it.cost;S.pocket=it.id;sfx('buy');save();refreshMe();toast(it.n+' · IN YOUR POCKET','#ff8a3a')}}})})}
 /* straight to a spot on the bank, from the hub menu */
 function goSpot(id){const s=BANKSPOT.find(q=>q.id===id),y=GM&&GM.P[0];if(!s||!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=s.x;y.z=s.z-(s.r-4);y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;GM.cam.yaw=0;SHORE.inCrib=false}
-function storeMenu(){shoreSave();const rk=()=>rankOf(S.rep),pr=it=>price(it);
- openMenu({title:'CORNER STORE',sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric').concat([{sep:1,t:'FOR THE CRIB'}]);
-  for(const it of CRIB){const own=cribHas(it.id),lock=(it.rank||0)>rk();R.push({t:it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d,
-   on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}})}
-  R.push({sep:1,t:'FOR THE CLOSET'});for(const d of DRIP){if(!d.cost)continue;const own=dripOwned(d.id),lock=(d.rank||0)>rk();
-   R.push({t:d.n,r:own?'IN THE CLOSET':lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:'Wear it from the closet in your crib.',
-    on:()=>{S.hc-=pr(d);S.drip.own.push(d.id);S.drip[d.slot]=d.id;kitClear();sfx('buy');save();toast(d.n+' · ON','#58d078')}})}
-  return R}})}
+/* Edric's deal: one thing a day, 30% off. Picked the first time you walk in that day, from what you don't have yet and
+   can buy at your rank, and it stays that thing all day, bought or not */
+function storeDeal(){const k=dayKey(),rk=rankOf(S.rep);if(!S.deal||S.deal.k!==k){const pool=CRIB.filter(it=>!cribHas(it.id)&&(it.rank||0)<=rk).concat(DRIP.filter(d=>d.cost&&!dripOwned(d.id)&&(d.rank||0)<=rk));
+  S.deal={k,id:pool.length?pool[(hashS('deal'+k)>>>3)%pool.length].id:null};save()}return S.deal.id}
+function storeMenu(){shoreSave();const deal=storeDeal(),rk=()=>rankOf(S.rep),pr=it=>Math.round(price(it)*(it.id===deal?.7:1)),tap=own=>IN.touch&&!own?' Tap again to buy.':'';
+ const crow=(it,tag)=>{const own=cribHas(it.id),lock=(it.rank||0)>rk();return{t:(tag||'')+it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d+tap(own),peek:1,
+   on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}}};
+ const drow=(d,tag)=>{const own=dripOwned(d.id),lock=(d.rank||0)>rk();return{t:(tag||'')+d.n,r:own?'IN THE CLOSET':lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':lock?'RANK UP FIRST':'NOT ENOUGH HC',
+   d:(own?'In your closet.':'You\'re trying it on.')+(tap(own)||' Buy it and it goes straight on.'),peek:1,drip:d.id,
+   on:()=>{S.hc-=pr(d);S.drip.own.push(d.id);S.drip[d.slot]=d.id;kitClear();sfx('buy');save();toast(d.n+' · ON','#58d078')}}};
+ const m=openMenu({title:'CORNER STORE',tryOn:1,low:1,sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric');
+  if(deal){const it=CRIB.find(c=>c.id===deal),d=DRIPX[deal],row=it?crow(it,'DEAL · '):drow(d,'DEAL · ');R.push({sep:1,t:'EDRIC\'S DEAL · 30% OFF TODAY'});
+   if((it?cribHas(deal):dripOwned(deal))){row.r='SOLD';row.d='That one\'s yours. A new deal tomorrow.'}R.push(row)}
+  R.push({sep:1,t:'FOR THE CRIB'});for(const it of CRIB)R.push(crow(it));
+  R.push({sep:1,t:'FOR THE CLOSET'});for(const d of DRIP)if(d.cost)R.push(drow(d));
+  return R}});m.sel=Math.max(0,m.rows().findIndex(r=>!r.sep))}
 const STORIES=['BEFORE THE POND WAS THE POND, IT WAS A PUDDLE WITH AMBITION.','PAPPY SAYS THREE TENTS. IT WAS TWO TENTS AND A TARP.','THE ELDER SAW THE FIRST CUP. IT WAS A BUCKET. HE STILL HAS THE BUCKET.',
  'MERV ONCE STOOD IN NET FOR A WHOLE WINTER. NOBODY SCORED. NOBODY ASKED HIM TO MOVE.','VERN FLOODED THE LOT ON PURPOSE. I WAS THERE. IT WAS NOT ON PURPOSE.','THE BOULDERS ON LANTERN HILL MOVE AN INCH A YEAR. TOWARD THE POND. I HAVE MEASURED.',
  'GARY HAS NEVER ONCE TURNED THE VAN OFF. NOBODY KNOWS WHAT HAPPENS IF HE DOES.','A GOOD STOP SPRAYS SNOW. A GREAT STOP SPRAYS IT ON SOMEBODY.','KEEP YOUR STICK ON THE ICE. NOT FOR HOCKEY. JUST AS A GENERAL RULE.'];

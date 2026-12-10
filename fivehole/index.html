@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.48.0';
+const VERSION='0.49.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -3205,7 +3205,9 @@ const TOAST=[];function toast(s,c){TOAST.push({s,c:c||'#ffd94d',t:3.4});if(TOAST
 const MENUS=[];let SCR='title',scrT=0;
 function openMenu(m){m.sel=m.sel||0;m.top=0;m.t=0;MENUS.push(m);sfx('ok');return m}
 function closeMenu(){const m=MENUS.pop();if(m&&m.onClose)m.onClose();sfx('back')}
-function closeAll(){MENUS.length=0}
+function closeAll(){while(MENUS.length){const m=MENUS.pop();if(m.onClose)m.onClose()}}
+/* the store's closet row you're on, so you can see yourself in it before you buy */
+function tryRow(){const m=MENUS[MENUS.length-1];if(!m||!m.tryOn)return null;const r=rowsOf(m)[m.sel];return r&&r.drip&&typeof DRIPX!=='undefined'?DRIPX[r.drip]:null}
 const inPlay=()=>!MENUS.length&&(SCR==='hub'||SCR==='match');
 function rowsOf(m){return typeof m.rows==='function'?m.rows():m.rows}
 function menuInput(m){if(m.kind==='pick'){pickInput(m);return}const R=rowsOf(m),n=R.length;if(!n)return;
@@ -3234,7 +3236,7 @@ function drawMenu(m,top){if(m.kind==='pick'){drawPick(m,top);return}const R=rows
   if(rt)fitText(String(rt),x+W-9-(row.adj?8:0),ry+2.5,2,W*.5,row.rc||(row.dis?'#6a6480':'#ffd94d'),'right');
   if(row.adj&&sel){text('<',x+W-rw-26,ry+2.5,2,'#8d84a8',null);text('>',x+W-12,ry+2.5,2,'#8d84a8',null)}
   if(top){if(row.adj){hit(x,ry,W-70,rh,()=>{m.sel=i;rowGo(row)});hit(x+W-70,ry,35,rh,()=>{m.sel=i;if(!row.dis){row.on(-1);sfx('move')}});hit(x+W-35,ry,35,rh,()=>{m.sel=i;if(!row.dis){row.on(1);sfx('move')}})}
-   else hit(x,ry,W,rh,()=>{m.sel=i;rowGo(row)})}}
+   else hit(x,ry,W,rh,()=>{if(row.peek&&m.sel!==i){m.sel=i;sfx('move');return}m.sel=i;rowGo(row)})}}
  if(n>vis){if(m.top>0){text('▲',x+W-14,y+head-9,1,'#ffd94d',null);hit(x+W-40,y+head-12,40,12,()=>{m.sel=Math.max(0,m.top-1)})}
   if(m.top+vis<n){text('▼',x+W-14,y+head+vis*rh,1,'#ffd94d',null);hit(x,y+head+vis*rh-2,W,14,()=>{m.sel=Math.min(n-1,m.top+vis)})}}
  const row=R[m.sel],d=row&&(typeof row.d==='function'?row.d():row.d);if(d){const L=wrapPx(d,W-18,1).slice(0,2);L.forEach((s,i)=>text(s,x+9,y+head+vis*rh+6+i*9,1,'#a8a0c0',null))}
@@ -3549,8 +3551,8 @@ function homeHud(){const P=portrait,me=myCh(),rk=rankOf(S.rep),nx=RANKS[rk+1],e=
  hx.globalAlpha=al;fitText(CHX[k].n+': '+HOSTSAY[k],VW/2,VH-(P?16:22),1,VW-20,'#ffe9a0','center');hx.globalAlpha=1;
  if(!P)ctext('v'+VERSION+' · NORTH COAST STUDIOS',VH-11,1,'rgba(232,228,245,.4)')}
 function titleGo(){if(MENUS.length)return;sfx('ok');music('menu');if(hasSave())titleMenu();else{SCR='who';whoMenu(true)}}
-function drawShow3D(){useVenue('pond');const id=SHOW?SHOW.id:null;setCam([portrait?0:16,portrait?16:20,portrait?92:68],[portrait?0:16,portrait?3:10,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,st:'stand',t:time,spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
- sk();frameEnd()}
+function drawShow3D(){useVenue('pond');const tr=tryRow(),id=SHOW?SHOW.id:tr?myCh().id:null;let old;if(tr){shoreSave();old=S.drip[tr.slot];S.drip[tr.slot]=tr.id}setCam([portrait?0:16,portrait?16:20,portrait?92:68],[portrait?0:16,portrait?3:10,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,st:'stand',t:time,spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
+ sk();frameEnd();if(tr)S.drip[tr.slot]=old}
 
 /* =====================================================================
    FIVE HOLE — the Shore (v0.19). The near bank of the Pond, off the ice.
@@ -3823,14 +3825,22 @@ function shackMenu(){openMenu({title:'THE SHACK',sub:()=>{const q=pocketSnack();
    on:()=>{S.hc-=it.cost;S.pocket=it.id;sfx('buy');save();refreshMe();toast(it.n+' · IN YOUR POCKET','#ff8a3a')}}})})}
 /* straight to a spot on the bank, from the hub menu */
 function goSpot(id){const s=BANKSPOT.find(q=>q.id===id),y=GM&&GM.P[0];if(!s||!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=s.x;y.z=s.z-(s.r-4);y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;GM.cam.yaw=0;SHORE.inCrib=false}
-function storeMenu(){shoreSave();const rk=()=>rankOf(S.rep),pr=it=>price(it);
- openMenu({title:'CORNER STORE',sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric').concat([{sep:1,t:'FOR THE CRIB'}]);
-  for(const it of CRIB){const own=cribHas(it.id),lock=(it.rank||0)>rk();R.push({t:it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d,
-   on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}})}
-  R.push({sep:1,t:'FOR THE CLOSET'});for(const d of DRIP){if(!d.cost)continue;const own=dripOwned(d.id),lock=(d.rank||0)>rk();
-   R.push({t:d.n,r:own?'IN THE CLOSET':lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:'Wear it from the closet in your crib.',
-    on:()=>{S.hc-=pr(d);S.drip.own.push(d.id);S.drip[d.slot]=d.id;kitClear();sfx('buy');save();toast(d.n+' · ON','#58d078')}})}
-  return R}})}
+/* Edric's deal: one thing a day, 30% off. Picked the first time you walk in that day, from what you don't have yet and
+   can buy at your rank, and it stays that thing all day, bought or not */
+function storeDeal(){const k=dayKey(),rk=rankOf(S.rep);if(!S.deal||S.deal.k!==k){const pool=CRIB.filter(it=>!cribHas(it.id)&&(it.rank||0)<=rk).concat(DRIP.filter(d=>d.cost&&!dripOwned(d.id)&&(d.rank||0)<=rk));
+  S.deal={k,id:pool.length?pool[(hashS('deal'+k)>>>3)%pool.length].id:null};save()}return S.deal.id}
+function storeMenu(){shoreSave();const deal=storeDeal(),rk=()=>rankOf(S.rep),pr=it=>Math.round(price(it)*(it.id===deal?.7:1)),tap=own=>IN.touch&&!own?' Tap again to buy.':'';
+ const crow=(it,tag)=>{const own=cribHas(it.id),lock=(it.rank||0)>rk();return{t:(tag||'')+it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d+tap(own),peek:1,
+   on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}}};
+ const drow=(d,tag)=>{const own=dripOwned(d.id),lock=(d.rank||0)>rk();return{t:(tag||'')+d.n,r:own?'IN THE CLOSET':lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':lock?'RANK UP FIRST':'NOT ENOUGH HC',
+   d:(own?'In your closet.':'You\'re trying it on.')+(tap(own)||' Buy it and it goes straight on.'),peek:1,drip:d.id,
+   on:()=>{S.hc-=pr(d);S.drip.own.push(d.id);S.drip[d.slot]=d.id;kitClear();sfx('buy');save();toast(d.n+' · ON','#58d078')}}};
+ const m=openMenu({title:'CORNER STORE',tryOn:1,low:1,sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric');
+  if(deal){const it=CRIB.find(c=>c.id===deal),d=DRIPX[deal],row=it?crow(it,'DEAL · '):drow(d,'DEAL · ');R.push({sep:1,t:'EDRIC\'S DEAL · 30% OFF TODAY'});
+   if((it?cribHas(deal):dripOwned(deal))){row.r='SOLD';row.d='That one\'s yours. A new deal tomorrow.'}R.push(row)}
+  R.push({sep:1,t:'FOR THE CRIB'});for(const it of CRIB)R.push(crow(it));
+  R.push({sep:1,t:'FOR THE CLOSET'});for(const d of DRIP)if(d.cost)R.push(drow(d));
+  return R}});m.sel=Math.max(0,m.rows().findIndex(r=>!r.sep))}
 const STORIES=['BEFORE THE POND WAS THE POND, IT WAS A PUDDLE WITH AMBITION.','PAPPY SAYS THREE TENTS. IT WAS TWO TENTS AND A TARP.','THE ELDER SAW THE FIRST CUP. IT WAS A BUCKET. HE STILL HAS THE BUCKET.',
  'MERV ONCE STOOD IN NET FOR A WHOLE WINTER. NOBODY SCORED. NOBODY ASKED HIM TO MOVE.','VERN FLOODED THE LOT ON PURPOSE. I WAS THERE. IT WAS NOT ON PURPOSE.','THE BOULDERS ON LANTERN HILL MOVE AN INCH A YEAR. TOWARD THE POND. I HAVE MEASURED.',
  'GARY HAS NEVER ONCE TURNED THE VAN OFF. NOBODY KNOWS WHAT HAPPENS IF HE DOES.','A GOOD STOP SPRAYS SNOW. A GREAT STOP SPRAYS IT ON SOMEBODY.','KEEP YOUR STICK ON THE ICE. NOT FOR HOCKEY. JUST AS A GENERAL RULE.'];
@@ -4969,9 +4979,9 @@ function step(dt){scrT+=dt;const top=MENUS[MENUS.length-1];
  for(let i=TOAST.length-1;i>=0;i--){TOAST[i].t-=dt;if(TOAST[i].t<=0)TOAST.splice(i,1)}
  netSaveTick(dt)}
 function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&GM&&!GM.net;ADT=paused||(GM&&GM.hs>0)?0:dt;fxBegin();
- if(SCR==='title')drawTitle3D();else if(SHOW||SCR==='who')drawShow3D();else if(SCR==='hub'){if(VEN!==VENUE.pond)useVenue('pond');drawHub()}else if(GM)drawMatch();fxEnd();
+ if(SCR==='title')drawTitle3D();else if(SHOW||SCR==='who'||(SCR==='hub'&&tryRow()))drawShow3D();else if(SCR==='hub'){if(VEN!==VENUE.pond)useVenue('pond');drawHub()}else if(GM)drawMatch();fxEnd();
  hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);HIT.length=0;hx.globalAlpha=1;vignette();
- if(SCR==='title')drawTitle();else if(SHOW||SCR==='who'){}else if(SCR==='hub')drawHubHud();else if(GM)drawMatchHud(paused?0:dt);
+ if(SCR==='title')drawTitle();else if(SHOW||SCR==='who'||(SCR==='hub'&&tryRow())){}else if(SCR==='hub')drawHubHud();else if(GM)drawMatchHud(paused?0:dt);
  if(top)drawMenu(top,true);
  TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
  padLabels();{const fs=SCR==='title'&&!MENUS.length;if(fs!==render.fs){render.fs=fs;layout()}}{const pl=inPlay();document.body.classList.toggle('play',pl);if(!pl&&(TS.id>=0||TS.rid>=0))touchDrop(3)}}

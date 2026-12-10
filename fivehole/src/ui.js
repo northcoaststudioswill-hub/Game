@@ -26,7 +26,9 @@ const TOAST=[];function toast(s,c){TOAST.push({s,c:c||'#ffd94d',t:3.4});if(TOAST
 const MENUS=[];let SCR='title',scrT=0;
 function openMenu(m){m.sel=m.sel||0;m.top=0;m.t=0;MENUS.push(m);sfx('ok');return m}
 function closeMenu(){const m=MENUS.pop();if(m&&m.onClose)m.onClose();sfx('back')}
-function closeAll(){MENUS.length=0}
+function closeAll(){while(MENUS.length){const m=MENUS.pop();if(m.onClose)m.onClose()}}
+/* the store's closet row you're on, so you can see yourself in it before you buy */
+function tryRow(){const m=MENUS[MENUS.length-1];if(!m||!m.tryOn)return null;const r=rowsOf(m)[m.sel];return r&&r.drip&&typeof DRIPX!=='undefined'?DRIPX[r.drip]:null}
 const inPlay=()=>!MENUS.length&&(SCR==='hub'||SCR==='match');
 function rowsOf(m){return typeof m.rows==='function'?m.rows():m.rows}
 function menuInput(m){if(m.kind==='pick'){pickInput(m);return}const R=rowsOf(m),n=R.length;if(!n)return;
@@ -55,7 +57,7 @@ function drawMenu(m,top){if(m.kind==='pick'){drawPick(m,top);return}const R=rows
   if(rt)fitText(String(rt),x+W-9-(row.adj?8:0),ry+2.5,2,W*.5,row.rc||(row.dis?'#6a6480':'#ffd94d'),'right');
   if(row.adj&&sel){text('<',x+W-rw-26,ry+2.5,2,'#8d84a8',null);text('>',x+W-12,ry+2.5,2,'#8d84a8',null)}
   if(top){if(row.adj){hit(x,ry,W-70,rh,()=>{m.sel=i;rowGo(row)});hit(x+W-70,ry,35,rh,()=>{m.sel=i;if(!row.dis){row.on(-1);sfx('move')}});hit(x+W-35,ry,35,rh,()=>{m.sel=i;if(!row.dis){row.on(1);sfx('move')}})}
-   else hit(x,ry,W,rh,()=>{m.sel=i;rowGo(row)})}}
+   else hit(x,ry,W,rh,()=>{if(row.peek&&m.sel!==i){m.sel=i;sfx('move');return}m.sel=i;rowGo(row)})}}
  if(n>vis){if(m.top>0){text('▲',x+W-14,y+head-9,1,'#ffd94d',null);hit(x+W-40,y+head-12,40,12,()=>{m.sel=Math.max(0,m.top-1)})}
   if(m.top+vis<n){text('▼',x+W-14,y+head+vis*rh,1,'#ffd94d',null);hit(x,y+head+vis*rh-2,W,14,()=>{m.sel=Math.min(n-1,m.top+vis)})}}
  const row=R[m.sel],d=row&&(typeof row.d==='function'?row.d():row.d);if(d){const L=wrapPx(d,W-18,1).slice(0,2);L.forEach((s,i)=>text(s,x+9,y+head+vis*rh+6+i*9,1,'#a8a0c0',null))}
@@ -370,5 +372,5 @@ function homeHud(){const P=portrait,me=myCh(),rk=rankOf(S.rep),nx=RANKS[rk+1],e=
  hx.globalAlpha=al;fitText(CHX[k].n+': '+HOSTSAY[k],VW/2,VH-(P?16:22),1,VW-20,'#ffe9a0','center');hx.globalAlpha=1;
  if(!P)ctext('v'+VERSION+' · NORTH COAST STUDIOS',VH-11,1,'rgba(232,228,245,.4)')}
 function titleGo(){if(MENUS.length)return;sfx('ok');music('menu');if(hasSave())titleMenu();else{SCR='who';whoMenu(true)}}
-function drawShow3D(){useVenue('pond');const id=SHOW?SHOW.id:null;setCam([portrait?0:16,portrait?16:20,portrait?92:68],[portrait?0:16,portrait?3:10,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,st:'stand',t:time,spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
- sk();frameEnd()}
+function drawShow3D(){useVenue('pond');const tr=tryRow(),id=SHOW?SHOW.id:tr?myCh().id:null;let old;if(tr){shoreSave();old=S.drip[tr.slot];S.drip[tr.slot]=tr.id}setCam([portrait?0:16,portrait?16:20,portrait?92:68],[portrait?0:16,portrait?3:10,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,st:'stand',t:time,spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
+ sk();frameEnd();if(tr)S.drip[tr.slot]=old}

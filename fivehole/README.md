@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.49 — try it on, and Edric's deal
+
+- **Try it on.** At the corner store, the closet rows show you wearing the thing you're on, before you buy it.
+- **Two taps to buy on a phone.** The first tap on anything at the corner store only selects it (and tries it on). The second tap buys. No more spending HC by brushing a row.
+- **Edric's deal.** One thing a day, 30% off, at the top of the store. It's picked from what you don't have yet and can buy at your rank, and it stays that thing all day. Once you buy it, it says SOLD until tomorrow.
+- The corner store sits on the side of the screen now, like the closet, so you can see yourself.
+- Fixed: closing every menu at once now runs each menu's close step, so the closet's stand-in camera can't get stuck on.
+
 ## v0.48 — more to buy: toques, skates, a snowmobile
 
 Edric's corner store has twenty more things for the closet and two for the crib.
