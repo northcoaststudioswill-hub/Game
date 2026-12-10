@@ -26,7 +26,7 @@ GB.module('ringout', { needs: ['character', 'level', 'render', 'hero', 'camera']
       if (gb.juice && gb.juice.comboAdd) gb.juice.comboAdd('Ring out', 150);
       if (gb.ui) gb.ui.toast('Ring out!');
     }
-    if (me && cfg.camera) shot = { from: cam.position.clone(), at: new T.Vector3(edge.x, edge.y + 1, edge.z), F, k: 0 };
+    if (me && cfg.camera) shot = { from: cam.position.clone(), at: new T.Vector3(P.x, edge.y + 1, P.z), back: new T.Vector3(edge.x - P.x, 0, edge.z - P.z), F, k: 0 };
     gb.emit('ringout', c);
   }
   function land(F, kind) {
@@ -62,8 +62,8 @@ GB.module('ringout', { needs: ['character', 'level', 'render', 'hero', 'camera']
     const F = shot.F, P = F.c.state.pos;
     if (!FALL.has(F.c) || (F.landed && F.landT > 1.2)) { shot = null; return; }
     shot.k = Math.min(1, shot.k + dt * 3);
-    tmp.copy(shot.at).sub(P).setY(0); if (tmp.lengthSq() < 0.01) tmp.set(0, 0, 1); tmp.normalize();
-    const want = new T.Vector3(shot.at.x + tmp.x * 2.5, shot.at.y + 2.5, shot.at.z + tmp.z * 2.5);
+    tmp.copy(shot.back); if (tmp.lengthSq() < 0.01) tmp.set(0, 0, 1); tmp.normalize();   // just above where she went over, leaning back toward the edge
+    const want = new T.Vector3(shot.at.x + tmp.x * 0.8, shot.at.y + 3, shot.at.z + tmp.z * 0.8);
     cam.position.lerpVectors(shot.from, want, shot.k); cam.lookAt(P.x, P.y + 0.6, P.z);
   });
   return { FALL, kit: { ringouts: () => count, ringoutNow: () => [...FALL.values()].map((F) => ({ name: F.c.name || (F.c === gb.hero.hero ? 'hero' : 'other'), landed: F.landed, t: +F.t.toFixed(2) })) } };

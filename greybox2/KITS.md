@@ -1650,6 +1650,22 @@ reports are also kept on the device (without pictures). kit.report(note) -> the 
 
 kit: `openReport`, `report`, `reports`, `saveReport`
 
+## ringout
+
+*kits · on · needs character, level, render, hero, camera · uses particles, juice, sound, health, enemies, ui, barks*
+
+```
+RINGOUT: going over an edge is a moment, not a quiet respawn. When someone drops off a ledge into a pit or the void
+(more than `drop` m with no ground under them), the edge puffs, the hit stops for a beat, they shout and tumble, and
+for her the camera stays at the edge looking down to watch her fall. The landing picks the effect: water (a spray
+column), fire or lava hazards (sparks and steam) or far ground (a ring of dust). A foe knocked off near her scores
+"Ring out" on the combo and is out of the fight.
+Game file: "ringout": { "drop": 6, "camera": true, "shout": true }. Kit: ringouts() -> count, ringoutNow() -> who is
+falling. Events: ringout (c), ringoutLand (c, kind: 'water' | 'fire' | 'ground' | 'void').
+```
+
+kit: `ringoutNow`, `ringouts`
+
 ## ropes
 
 *kits · on · needs level, motion, character, sound, render, rig, camera*

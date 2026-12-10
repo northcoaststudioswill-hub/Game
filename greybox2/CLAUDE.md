@@ -220,6 +220,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   assist: the snap-to-target cone widens on touch and controller (`device` from gb.input.player(i)).
 - Boons (kits/boons): `{ type: 'shrine', at, pact }` opens three cards (two blessings, one pact: a curse until
   `boons.pactKills` foes fall, then two blessings). Weapon blessings use `gb.arsenal.mods(c)`. Post has a `sketch` look.
+- Ring-outs (kits/ringout): a drop of more than `ringout.drop` (6 m) from where she last stood is a moment: puff at
+  the edge, hit-stop, a shout, the camera holds at the lip looking down; the landing picks water/fire/ground/void effects.
+  Foes knocked off near her score "Ring out". `greybox.test.step(n)` counts frames, not seconds (`seconds(s)` for time).
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

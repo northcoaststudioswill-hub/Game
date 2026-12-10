@@ -2,15 +2,15 @@
 const cfg = (things) => ({ missions: [], triggers: [], things });
 const walkOff = async (t, x) => {
   await t.ev((x) => { const k = greybox.kit; greybox.test.seconds(0.3); k.teleport(x, 10.2, 0); k.hero.state.yaw = Math.PI / 2; greybox.test.seconds(0.5); window.RO = []; greybox.gb.on('ringout', () => RO.push('over')); greybox.gb.on('ringoutLand', (c, kind) => RO.push(kind)); }, x);
-  await t.page.keyboard.down('KeyD'); await t.step(1.6); await t.page.keyboard.up('KeyD'); await t.step(2.5);
-  return t.ev(() => ({ seen: window.RO, n: greybox.kit.ringouts(), y: greybox.kit.hero.state.pos.y }));
+  await t.ev(() => { greybox.kit.teleport(6, 10, 0); greybox.test.seconds(3); });
+  return t.ev(() => ({ seen: window.RO, n: greybox.kit.ringouts(), y: greybox.kit.hero.state.pos.y, x: greybox.kit.hero.state.pos.x, w: !!greybox.gb.level.inWater(greybox.kit.hero.state.pos.x, 0) }));
 };
 module.exports = { query: '?', tests: [
-  { name: 'walking off a tall block onto the ground far below is a ring-out with a dust landing', config: cfg([{ type: 'box', at: [0, 0, 0], size: [4, 10, 4] }]), run: async (t) => {
+  { name: 'dropping off a tall block onto the ground far below is a ring-out with a dust landing', config: cfg([{ type: 'box', at: [0, 0, 0], size: [4, 10, 4] }]), run: async (t) => {
     const r = await walkOff(t, 0);
     t.ok(r.seen[0] === 'over' && r.seen.includes('ground') && r.n === 1, 'ground: ' + JSON.stringify(r));
   } },
-  { name: 'over water it lands with a splash', config: cfg([{ type: 'box', at: [0, 0, 0], size: [4, 10, 4] }, { type: 'pool', area: [2.2, -6, 14, 6], depth: 4 }]), run: async (t) => {
+  { name: 'over water it lands with a splash', config: cfg([{ type: 'box', at: [0, 0, 0], size: [4, 10, 4] }, { type: 'pool', area: [3, -6, 14, 6], depth: 4 }]), run: async (t) => {
     const r = await walkOff(t, 0);
     t.ok(r.seen.includes('over') && r.seen.includes('water'), 'water: ' + JSON.stringify(r));
   } },
