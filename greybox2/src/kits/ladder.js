@@ -39,7 +39,7 @@ GB.module('ladder', { needs: ['character', 'motion', 'render', 'hero', 'ui', 'in
     const bosses = final ? LD.turfs : [F];
     bosses.forEach((B, k) => {
       const a = final ? (k / bosses.length) * Math.PI * 2 : 0, r = final ? 2.5 : 0;
-      const sp = { type: 'enemy', kind: 'brute', name: 'boss', at: at(Math.cos(a) * r, Math.sin(a) * r + 1), group: 'turf' + F.i, override: { health: final ? 180 : 140, height: 2.3, build: 1.5, colors: { spine: parseInt(B.color.slice(1), 16) } } }, c = gb.place(sp, { record: false });
+      const sp = { type: 'enemy', kind: 'brute', name: 'boss', at: at(Math.cos(a) * r, Math.sin(a) * r + 1), group: 'turf' + F.i, override: { health: final ? 180 : 90 + 20 * F.i, damage: final ? 22 : 14 + 3 * F.i, windup: final ? 0.7 : 0.9 - 0.05 * F.i, height: 2.3, build: 1.5, colors: { spine: parseInt(B.color.slice(1), 16) } } }, c = gb.place(sp, { record: false });
       if (c && c.state) { c.turfBoss = { move: B.move, turf: B.i, final: !!final }; c.turfSpec = sp; out.push(c); }
     });
     if (!final) for (let k = 0; k < F.foes; k++) { const a = (k / F.foes) * Math.PI * 2 + 0.5, sp = { type: 'enemy', kind: 'grunt', at: at(Math.cos(a) * 3.5, Math.sin(a) * 3.5), group: 'turf' + F.i }, c = gb.place(sp, { record: false }); if (c && c.state) { c.turfSpec = sp; out.push(c); } }

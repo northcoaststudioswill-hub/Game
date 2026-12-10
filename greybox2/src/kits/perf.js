@@ -10,7 +10,8 @@
                 (fix: far characters think less often)
 
    Menu > Performance shows it with a live frame rate; tests/perf_check.js <game> runs it on a phone-sized screen and
-   prints the report. kit.perfCheck() -> { phoneFps, frameMs, parts, counts, findings }, kit.perfFix(id). */
+   prints the report. kit.perfCheck() -> { phoneFps, frameMs, parts, counts, findings }, kit.perfFix(id).
+   On medium and low quality (auto picks them on phones) the light cap and slower far brains are on by themselves. */
 GB.module('perf', { needs: ['render', 'character', 'ui', 'input', 'level', 'camera', 'hero'], uses: ['batch', 'looks', 'weather', 'enemies'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const FIX = { lightCap: 0, outlineNear: 0, thinkFar: false };
@@ -70,6 +71,10 @@ GB.module('perf', { needs: ['render', 'character', 'ui', 'input', 'level', 'came
     if (id === 'chars') FIX.thinkFar = true;
     return true;
   }
+  // the quality tier (core/batch, auto on phones) turns the cheap fixes on by itself: fewer lamps lit, far brains slower
+  const byTier = (tier) => { if (tier === 'high') return; FIX.lightCap = Math.min(FIX.lightCap || 99, tier === 'low' ? 3 : 4); FIX.thinkFar = true; if (tier === 'low') FIX.outlineNear = FIX.outlineNear || 14; };
+  gb.on('quality', byTier);
+  if (gb.kit.quality) byTier(gb.kit.quality().tier);
   gb.phase('render', () => {
     if (FIX.lightCap && gb.weather) {
       const lit = gb.weather.GLOWS.map((G) => ({ G, d: G.light.position.distanceTo(camera.position) })).sort((a, b) => a.d - b.d);

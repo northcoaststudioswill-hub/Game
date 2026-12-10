@@ -1531,6 +1531,7 @@ camera), a sharp screen on a phone (fix: render at 1.5x), many thinking characte
 (fix: far characters think less often)
 Menu > Performance shows it with a live frame rate; tests/perf_check.js <game> runs it on a phone-sized screen and
 prints the report. kit.perfCheck() -> { phoneFps, frameMs, parts, counts, findings }, kit.perfFix(id).
+On medium and low quality (auto picks them on phones) the light cap and slower far brains are on by themselves.
 ```
 
 kit: `perfCheck`, `perfFix`, `perfFixes`

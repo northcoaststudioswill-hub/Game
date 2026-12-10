@@ -224,6 +224,11 @@ function install(seed) {
       const wb = E.SHOPS.find((S) => S.craft); if (!wb) { B.why = 'no workbench'; return null; }
       const at = wb.g.position; return { kind: 'use', x: at.x, z: at.z, r: 2, label: 'craft ' + g.craft, act: () => k.craft(g.craft) };
     }
+    if (g.event === 'turfTaken' || g.event === 'ladderDone') {   // kits/ladder: beat the boss of the next turf (his crew first if they are in the way)
+      const list = (gb.enemies ? gb.enemies.ENEMIES : []).filter((c) => alive(c) && c.turfBoss).map((c) => ({ x: c.state.pos.x, z: c.state.pos.z, c }));
+      const t = near(list); if (t) return { kind: 'fight', x: t.x, z: t.z, c: t.c, label: 'turf boss' };
+      B.why = 'no turf boss placed'; return null;
+    }
     if (g.mission) { B.why = 'waits for the mission ' + g.mission; return null; }
     B.why = g.flag ? 'waits for the flag ' + g.flag + ' (code sets it)' : g.event ? 'waits for the event ' + g.event : 'a goal the bot cannot do';
     return null;
