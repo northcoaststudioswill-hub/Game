@@ -15,6 +15,12 @@
    kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
    building is the same. */
 GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
+  // a screen look (kits/post) from words: film, noir, sepia, retro, vhs, dream, trippy, comic, sunset, night
+  const POST_WORDS = [['vhs', /\b(vhs|found footage|camcorder|analog horror|old tv|crt|tape)\b/], ['retro', /\b(ps1|psx|ps one|n64|32-bit|retro|lo-?fi|pixelated|old console)\b/],
+    ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
+    ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
+    ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+  const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
   const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 99991 + 1; };
@@ -111,6 +117,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.world.errands && P.area) P.area.people = Math.max(P.area.people === undefined ? 0.5 : P.area.people, 0.8);   // more villagers to help
     // villages keep time: a day and night clock unless the words say otherwise
     P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
+    P.post = postWord(lower);
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
     P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
@@ -434,6 +441,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     add('Music', music.play + (music.fight ? ', battle in fights' : '') + (amb.length ? ', ambience: ' + amb.map((q) => q.kind).join(' and ') : ''));
     const weather = { now: P.weather }, daynight = { hour: P.hour, run: !!P.dayCycle, dayMinutes: 16 };
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
+    if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
@@ -452,14 +460,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
     add('Menus and HUD', 'title screen, side panel with the quest and buttons, control tips');
     return { game, log, warnings, seed, plan: P };
   }
-  return { planFromText, build, hashOf,
+  return { planFromText, build, hashOf, postWord,
     kit: {
       pitchPlan: (text) => planFromText(text), pitchBuild: (plan, seed) => build(plan, seed),
       pitchToGame: (text, seed) => build(planFromText(text), seed)

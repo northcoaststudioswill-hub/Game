@@ -1,0 +1,174 @@
+/* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
+   Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
+   "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
+   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0 }.
+   "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
+   Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
+   night (city grade), sepia, clean (off). Values ease toward their targets, so changes are smooth.
+   Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
+   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl', secs, then) plays a short wipe and calls then in the middle;
+   postOff(); postState(). Events: postLook (name). */
+GB.module('post', { needs: ['render'] }, (gb) => {
+  const { renderer, scene, camera } = gb.render;
+  const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0 };
+  const LOOKS = {
+    clean: {},
+    film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
+    noir: { grain: 0.09, vignette: 0.7, sat: 0, contrast: 1.35, bloom: 0.2 },
+    sepia: { grain: 0.06, vignette: 0.6, sat: 0, tint: '#d9b380', tintK: 0.85, contrast: 1.05 },
+    retro: { lines: 240, dither: 31, vignette: 0.25, sat: 1.1 },
+    vhs: { lines: 300, chroma: 0.006, scan: 0.25, grain: 0.1, warp: 0.002, sat: 1.25, vignette: 0.4, bloom: 0.3 },
+    dream: { bloom: 0.8, feedback: 0.55, chroma: 0.003, sat: 1.2, vignette: 0.5, warp: 0.004, tint: '#ffd0ff', tintK: 0.15 },
+    trippy: { feedback: 0.8, chroma: 0.008, warp: 0.012, hue: 0.6, sat: 1.6, swirl: 0.4, bloom: 0.5 },
+    comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
+    sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
+    cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
+    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 }
+  };
+  const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
+  const ST = { on: false, look: null, lines: 0 };
+  const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
+  let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
+  const U = { tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
+  for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
+  const postMat = new T.ShaderMaterial({
+    uniforms: U, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `precision highp float;
+      uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+      vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x + q.y * 4.0);
+        float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+        for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
+      vec3 hueRot(vec3 c, float a) { float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
+        float h = atan(Q, I + 1e-6) + a, ch = sqrt(I * I + Q * Q) * uSat; I = ch * cos(h); Q = ch * sin(h);
+        return vec3(Y + .956 * I + .621 * Q, Y - .272 * I - .647 * Q, Y - 1.106 * I + 1.703 * Q); }
+      void main() {
+        vec2 uv = vUv;
+        if (uMirror > 0.5) uv.x = uv.x < 0.5 ? uv.x : 1.0 - uv.x;
+        if (uKaleido > 0.5) { vec2 p = uv - 0.5; p.x *= uRes.x / uRes.y; float a = atan(p.y, p.x), r = length(p), seg = 6.2832 / uKaleido;
+          a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
+        if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
+        if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
+        vec2 dir = (uv - 0.5) * uChroma * 4.0;
+        vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
+        if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
+          for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
+          c += b * uBloom * 0.5; }
+        if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
+          u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
+        c = hueRot(c, uHue);
+        c = (c - 0.5) * uContrast + 0.5;
+        c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
+        if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
+        if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
+        c *= uBright;
+        if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
+        if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;
+        if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
+        c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
+        float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
+        if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
+        c = mix(c, uFlashCol, uFlash);
+        gl_FragColor = vec4(c, 1.0);
+      }`
+  });
+  const blitMat = new T.ShaderMaterial({ uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }' });
+  const quad = new T.PlaneGeometry(2, 2), ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postScene = new T.Scene(), blitScene = new T.Scene();
+  for (const [sc, m] of [[postScene, postMat], [blitScene, blitMat]]) { const q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q); }
+
+  function size() {
+    const v = new T.Vector2(); renderer.getDrawingBufferSize(v);
+    const lines = Math.round(F.lines || 0);
+    const k = lines > 0 ? Math.min(1, lines / v.y) : 1;
+    const w = Math.max(64, Math.round(v.x * k)), h = Math.max(48, Math.round(v.y * k));
+    if (rtScene && w === W && h === H) return;
+    W = w; H = h; ST.lines = lines;
+    for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose();
+    rtScene = mkRT(W, H); rtA = mkRT(W, H); rtB = mkRT(W, H);
+    const hard = lines > 0 ? T.NearestFilter : T.LinearFilter;
+    for (const rt of [rtA, rtB, rtScene]) { rt.texture.magFilter = hard; }
+    U.uRes.value.set(W, H);
+  }
+  gb.on('resize', () => { if (ST.on) size(); });
+
+  function draw(dt, t) {
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+    for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
+    U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
+    U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
+    U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
+    renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
+    blitMat.uniforms.tSrc.value = rtA.texture;
+    renderer.setRenderTarget(null); renderer.render(blitScene, ortho);
+    const s = rtA; rtA = rtB; rtB = s;
+  }
+  // values ease in the ui phase (it runs when the world is frozen, and in tests that step without drawing)
+  gb.phase('ui', (dt) => {
+    if (!ST.on) return;
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    for (const k of Object.keys(FT)) { F[k] = damp(F[k], FT[k], FT._rate || 2.2, dt); if (Math.abs(F[k] - FT[k]) < 1e-4) { F[k] = FT[k]; delete FT[k]; } }
+    if (FL.t > 0) { FL.t -= dt; F.flash = Math.max(0, FL.t / FL.d); }
+  });
+  function on() { if (ST.on) return; ST.on = true; size(); gb.render.setDraw(draw); }
+  const FL = { t: 0, d: 1 };
+  const colour = (v) => (v && v.isColor ? v : new T.Color(v));
+  // the values a look or a values object asks for, with everything it leaves out going back to plain
+  function targets(o, full) {
+    const out = full ? Object.assign({}, BASE, { lines: 0 }) : {};
+    for (const [k, v] of Object.entries(o || {})) if (k in BASE || k === 'lines') out[k] = +v; else if (k === 'tint') out.tint = colour(v);
+    return out;
+  }
+  function apply(o, secs, full) {
+    on();
+    const tg = targets(o, full);
+    if (tg.tint) { F.tint.copy(tg.tint); delete tg.tint; }
+    if ('lines' in tg) { F.lines = tg.lines; delete tg.lines; }   // resolution changes at once (it is a new picture size)
+    if (!secs) { for (const [k, v] of Object.entries(tg)) { F[k] = v; delete FT[k]; } return; }
+    for (const [k, v] of Object.entries(tg)) FT[k] = v;
+    Object.defineProperty(FT, '_rate', { value: 4.6 / Math.max(0.05, secs), enumerable: false, configurable: true, writable: true });
+  }
+  function look(name, secs) {
+    const L = LOOKS[String(name || '').toLowerCase()]; if (!L) return false;
+    ST.look = name; apply(L, secs, true);
+    if (name === 'clean' && !secs) off();
+    gb.emit('postLook', name); return true;
+  }
+  function flash(col, secs) { on(); F.flashCol.copy(colour(col || '#ffffff')); F.flash = 1; FL.t = FL.d = Math.max(0.05, secs || 0.3); }
+  // a short wipe: goes out, calls then() at the middle, comes back
+  function transition(kind, secs, then) {
+    secs = secs || 0.8; on();
+    const half = secs / 2, keep = {};
+    const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
+      swirl: { swirl: 6, bright: 0 }, flash: null }[kind] || { bright: 0 };
+    if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
+    for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
+    apply(OUT, half);
+    let tt = 0, mid = false;
+    const step = gb.phase('ui', (dt) => {
+      if (tt > secs * 1.6) return; tt += dt;
+      if (!mid && tt >= half) { mid = true; if (then) then(); apply(keep, half); }
+    });
+    return step;
+  }
+  function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
+
+  const cfg = gb.config.post;
+  if (cfg) { if (typeof cfg === 'string') look(cfg); else { if (cfg.look) look(cfg.look); const rest = Object.assign({}, cfg); delete rest.look; if (Object.keys(rest).length) apply(rest, 0); } }
+
+  // the last finished picture's colour at (u, v) 0..1, for tests and tools
+  function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
+    return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
+  return { LOOKS, F, look, off, sample,
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postTransition: transition, postOff: off,
+      postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
+});

@@ -36,9 +36,10 @@ GB.module('render', { needs: [] }, (gb) => {
   function sunAt(x, y, z) { sun.position.set(x + 9, y + 15, z - 7); sun.target.position.set(x, y - 1, z); }
   const stats = { calls: 0, triangles: 0 };
   const BEFORE = [];   // run just before each draw (the batcher): gb.render.beforeDraw(fn(dt))
-  gb.phase('render', (dt) => {
+  let drawer = null;   // a module that draws the picture itself (kits/post): gb.render.setDraw(fn(dt, t) | null)
+  gb.phase('render', (dt, t) => {
     for (const f of BEFORE) f(dt);
-    renderer.render(scene, camera);
+    if (drawer) drawer(dt, t); else renderer.render(scene, camera);
     stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles;
   });
   // Anything a game no longer needs: geometry and materials it alone used are freed.
@@ -46,6 +47,6 @@ GB.module('render', { needs: [] }, (gb) => {
     obj.removeFromParent();
     obj.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
   }
-  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f),
+  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f), setDraw: (f) => { drawer = f; },
     kit: { THREE: T, scene, camera3d: camera, renderStats: () => Object.assign({}, stats) } };
 });

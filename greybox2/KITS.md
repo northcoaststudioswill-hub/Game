@@ -1358,6 +1358,25 @@ Controller: d-pad left / right joint · d-pad up next character · stick turns X
 
 kit: `poseMode`, `posing`
 
+## post
+
+*kits · on · needs render*
+
+```
+POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
+Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
+"poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
+"tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0 }.
+"lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
+Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
+night (city grade), sepia, clean (off). Values ease toward their targets, so changes are smooth.
+Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
+postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl', secs, then) plays a short wipe and calls then in the middle;
+postOff(); postState(). Events: postLook (name).
+```
+
+kit: `post`, `postFlash`, `postLook`, `postLooks`, `postNow`, `postOff`, `postState`, `postTransition`
+
 ## powers
 
 *kits · on · needs character, motion, input, camera, render, sound, level, ui, rig, hero · uses items, creatures, props*

@@ -186,6 +186,10 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   At night (kits/evenings, with the weather clock) windows light, lamps glow, villagers go home, stalls close.
   Cooking: the campfire cooks what grows (soup, stew, jam, apple pie; economy recipes with `"at": "fire"`), herb
   gardens give herbs, villagers ask for cooked food, a food stall sells it.
+- Screen looks (kits/post): `"post": { "look": "film" }` (film, noir, sepia, retro, vhs, dream, trippy, comic, sunset,
+  night) or raw values (grain, vignette, bloom, chroma, lines, dither, edge, poster, tint ...). Off and free unless a game
+  asks. The render module hands drawing over with `gb.render.setDraw(fn)`. Values ease in the ui phase, so tests see
+  them without drawing. Prompt words (cinematic, noir, vhs, ps1, dreamy, comic, neon ...) and Change it pick one.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

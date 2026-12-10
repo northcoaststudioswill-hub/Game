@@ -731,9 +731,10 @@ GB.module('render', { needs: [] }, (gb) => {
   function sunAt(x, y, z) { sun.position.set(x + 9, y + 15, z - 7); sun.target.position.set(x, y - 1, z); }
   const stats = { calls: 0, triangles: 0 };
   const BEFORE = [];   // run just before each draw (the batcher): gb.render.beforeDraw(fn(dt))
-  gb.phase('render', (dt) => {
+  let drawer = null;   // a module that draws the picture itself (kits/post): gb.render.setDraw(fn(dt, t) | null)
+  gb.phase('render', (dt, t) => {
     for (const f of BEFORE) f(dt);
-    renderer.render(scene, camera);
+    if (drawer) drawer(dt, t); else renderer.render(scene, camera);
     stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles;
   });
   // Anything a game no longer needs: geometry and materials it alone used are freed.
@@ -741,7 +742,7 @@ GB.module('render', { needs: [] }, (gb) => {
     obj.removeFromParent();
     obj.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
   }
-  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f),
+  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f), setDraw: (f) => { drawer = f; },
     kit: { THREE: T, scene, camera3d: camera, renderStats: () => Object.assign({}, stats) } };
 });
 
@@ -13347,6 +13348,12 @@ GB.layer = 'kits';
    kit.pitchToGame(text, seed) -> both steps. The main page (kits/studio) can also ask Claude for the plan; the
    building is the same. */
 GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 'looks', 'economy'] }, (gb) => {
+  // a screen look (kits/post) from words: film, noir, sepia, retro, vhs, dream, trippy, comic, sunset, night
+  const POST_WORDS = [['vhs', /\b(vhs|found footage|camcorder|analog horror|old tv|crt|tape)\b/], ['retro', /\b(ps1|psx|ps one|n64|32-bit|retro|lo-?fi|pixelated|old console)\b/],
+    ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
+    ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
+    ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+  const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
   const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 99991 + 1; };
@@ -13443,6 +13450,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.world.errands && P.area) P.area.people = Math.max(P.area.people === undefined ? 0.5 : P.area.people, 0.8);   // more villagers to help
     // villages keep time: a day and night clock unless the words say otherwise
     P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
+    P.post = postWord(lower);
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
     P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
@@ -13766,6 +13774,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     add('Music', music.play + (music.fight ? ', battle in fights' : '') + (amb.length ? ', ambience: ' + amb.map((q) => q.kind).join(' and ') : ''));
     const weather = { now: P.weather }, daynight = { hour: P.hour, run: !!P.dayCycle, dayMinutes: 16 };
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
+    if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
@@ -13784,14 +13793,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
     add('Menus and HUD', 'title screen, side panel with the quest and buttons, control tips');
     return { game, log, warnings, seed, plan: P };
   }
-  return { planFromText, build, hashOf,
+  return { planFromText, build, hashOf, postWord,
     kit: {
       pitchPlan: (text) => planFromText(text), pitchBuild: (plan, seed) => build(plan, seed),
       pitchToGame: (text, seed) => build(planFromText(text), seed)
@@ -13847,6 +13856,8 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(bigger|larger|huge|longer|more of it)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
     [/\b(smaller|shorter|tiny|quicker)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
     [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; P.alwaysDay = false; return 'day and night'; }, 'day and night'],
+    [/\b(no|without|remove|turn off) (the )?(filter|screen look|post|grain|effects?)\b|\bclean look\b|\bplain picture\b/, (P) => { if (!P.post) return false; P.post = null; return 'no screen look'; }, 'no filter'],
+    [/./, (P, m) => { const k = gb.pitch && gb.pitch.postWord ? gb.pitch.postWord(m.input) : null; if (!k || k === P.post) return false; P.post = k; return k + ' look'; }, 'make it look like old film / noir / vhs / retro / comic / dreamy'],
     [/\b(always day|no night|never night|stop the clock)\b/, (P) => { if (!P.dayCycle && P.alwaysDay) return false; P.dayCycle = false; P.alwaysDay = true; return 'always day'; }, 'always day'],
     [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
     [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
@@ -17327,6 +17338,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Props you can use', 'thing', 'Decor that does something: rest by a campfire (heal, checkpoint), sleep in a tent, drink at a well, harvest vegetables, honey, apples, a stall that sells, an anvil to craft.', '{ "type": "decor", "kind": "campfire" } (use: false to turn off); "dressing": { "growSpeed": 2 }', 'campfire rest checkpoint sleep tent well drink harvest crops farm vegetables apples fruit honey stall shop sell anvil craft interact props that do things'],
     ['Villagers', 'thing', 'People walking the village paths (area generator, kits/walkers).', '"generate": { "kind": "area", "style": "village", "people": 1 }; { "type": "walkers", "route": [[x, z], ...], "count": 4 }', 'villagers townsfolk people walking crowd pedestrians locals bustling busy lively abandoned empty village life npcs'],
     ['Talking villagers', 'thing', 'Village walkers with trades who stop, chat, say what is nearby and give errands (bring goods, carry a letter) that pay coins (kits/villagers).', '{ "type": "walkers", "route": [...], "count": 4, "opts": { "talk": true } }; "villagers": { "errands": true, "pay": 1 }', 'talk villagers chat townsfolk errands favours side quests fetch deliver letter npc conversation directions hints locals'],
+    ['Screen looks (post effects)', 'module', 'One shader over the whole picture: film grain, noir, sepia, retro (low-res, dithered), vhs, dreamy trails, trippy, comic ink edges, sunset, neon night; eased changes and wipes (kits/post). Prompt words pick one.', '"post": { "look": "film" } or values { "grain", "vignette", "bloom", "lines", "dither", "edge", "tint" ... }; kit.postLook(name, secs); kit.post(values, secs); kit.postTransition("fade", 1, then); kit.postFlash("#fff", 0.3)', 'post processing filter screen effect look film grain noir black and white sepia vintage retro ps1 psx n64 pixelated low res dither vhs crt scanlines found footage dreamy bloom glow trippy psychedelic kaleidoscope comic cel shaded toon outline ink edges sunset golden hour neon cyberpunk synthwave vignette chromatic aberration colour grade tint fade transition wipe flash'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
     ['House yards', 'thing', 'Things round a house that suit its style (planters, woodpile, hay, crates ...), off the door side.', '{ "type": "house", ..., "yard": true }', 'yard house props around house dress houses lived in'],
@@ -19527,6 +19539,183 @@ GB.module('posemode', { needs: ['character', 'input', 'ui', 'camera', 'render'] 
   });
   gb.ui.button('bPose', 'Pose mode', () => toggle());
   return { PM, toggle, select, poseData, kit: { poseMode: (v) => toggle(v), posing: () => PM.on } };
+});
+
+// ===== kits/post  (src/kits/post.js)
+GB.layer = 'kits';
+/* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
+   Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
+   "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
+   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0 }.
+   "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
+   Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
+   night (city grade), sepia, clean (off). Values ease toward their targets, so changes are smooth.
+   Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
+   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl', secs, then) plays a short wipe and calls then in the middle;
+   postOff(); postState(). Events: postLook (name). */
+GB.module('post', { needs: ['render'] }, (gb) => {
+  const { renderer, scene, camera } = gb.render;
+  const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0 };
+  const LOOKS = {
+    clean: {},
+    film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
+    noir: { grain: 0.09, vignette: 0.7, sat: 0, contrast: 1.35, bloom: 0.2 },
+    sepia: { grain: 0.06, vignette: 0.6, sat: 0, tint: '#d9b380', tintK: 0.85, contrast: 1.05 },
+    retro: { lines: 240, dither: 31, vignette: 0.25, sat: 1.1 },
+    vhs: { lines: 300, chroma: 0.006, scan: 0.25, grain: 0.1, warp: 0.002, sat: 1.25, vignette: 0.4, bloom: 0.3 },
+    dream: { bloom: 0.8, feedback: 0.55, chroma: 0.003, sat: 1.2, vignette: 0.5, warp: 0.004, tint: '#ffd0ff', tintK: 0.15 },
+    trippy: { feedback: 0.8, chroma: 0.008, warp: 0.012, hue: 0.6, sat: 1.6, swirl: 0.4, bloom: 0.5 },
+    comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
+    sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
+    cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
+    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 }
+  };
+  const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
+  const ST = { on: false, look: null, lines: 0 };
+  const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
+  let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
+  const U = { tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
+  for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
+  const postMat = new T.ShaderMaterial({
+    uniforms: U, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `precision highp float;
+      uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+      vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x + q.y * 4.0);
+        float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+        for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
+      vec3 hueRot(vec3 c, float a) { float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
+        float h = atan(Q, I + 1e-6) + a, ch = sqrt(I * I + Q * Q) * uSat; I = ch * cos(h); Q = ch * sin(h);
+        return vec3(Y + .956 * I + .621 * Q, Y - .272 * I - .647 * Q, Y - 1.106 * I + 1.703 * Q); }
+      void main() {
+        vec2 uv = vUv;
+        if (uMirror > 0.5) uv.x = uv.x < 0.5 ? uv.x : 1.0 - uv.x;
+        if (uKaleido > 0.5) { vec2 p = uv - 0.5; p.x *= uRes.x / uRes.y; float a = atan(p.y, p.x), r = length(p), seg = 6.2832 / uKaleido;
+          a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
+        if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
+        if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
+        vec2 dir = (uv - 0.5) * uChroma * 4.0;
+        vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
+        if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
+          for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
+          c += b * uBloom * 0.5; }
+        if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
+          u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
+        c = hueRot(c, uHue);
+        c = (c - 0.5) * uContrast + 0.5;
+        c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
+        if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
+        if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
+        c *= uBright;
+        if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
+        if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;
+        if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
+        c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
+        float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
+        if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
+        c = mix(c, uFlashCol, uFlash);
+        gl_FragColor = vec4(c, 1.0);
+      }`
+  });
+  const blitMat = new T.ShaderMaterial({ uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }' });
+  const quad = new T.PlaneGeometry(2, 2), ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postScene = new T.Scene(), blitScene = new T.Scene();
+  for (const [sc, m] of [[postScene, postMat], [blitScene, blitMat]]) { const q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q); }
+
+  function size() {
+    const v = new T.Vector2(); renderer.getDrawingBufferSize(v);
+    const lines = Math.round(F.lines || 0);
+    const k = lines > 0 ? Math.min(1, lines / v.y) : 1;
+    const w = Math.max(64, Math.round(v.x * k)), h = Math.max(48, Math.round(v.y * k));
+    if (rtScene && w === W && h === H) return;
+    W = w; H = h; ST.lines = lines;
+    for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose();
+    rtScene = mkRT(W, H); rtA = mkRT(W, H); rtB = mkRT(W, H);
+    const hard = lines > 0 ? T.NearestFilter : T.LinearFilter;
+    for (const rt of [rtA, rtB, rtScene]) { rt.texture.magFilter = hard; }
+    U.uRes.value.set(W, H);
+  }
+  gb.on('resize', () => { if (ST.on) size(); });
+
+  function draw(dt, t) {
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+    for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
+    U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
+    U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
+    U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
+    renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
+    blitMat.uniforms.tSrc.value = rtA.texture;
+    renderer.setRenderTarget(null); renderer.render(blitScene, ortho);
+    const s = rtA; rtA = rtB; rtB = s;
+  }
+  // values ease in the ui phase (it runs when the world is frozen, and in tests that step without drawing)
+  gb.phase('ui', (dt) => {
+    if (!ST.on) return;
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    for (const k of Object.keys(FT)) { F[k] = damp(F[k], FT[k], FT._rate || 2.2, dt); if (Math.abs(F[k] - FT[k]) < 1e-4) { F[k] = FT[k]; delete FT[k]; } }
+    if (FL.t > 0) { FL.t -= dt; F.flash = Math.max(0, FL.t / FL.d); }
+  });
+  function on() { if (ST.on) return; ST.on = true; size(); gb.render.setDraw(draw); }
+  const FL = { t: 0, d: 1 };
+  const colour = (v) => (v && v.isColor ? v : new T.Color(v));
+  // the values a look or a values object asks for, with everything it leaves out going back to plain
+  function targets(o, full) {
+    const out = full ? Object.assign({}, BASE, { lines: 0 }) : {};
+    for (const [k, v] of Object.entries(o || {})) if (k in BASE || k === 'lines') out[k] = +v; else if (k === 'tint') out.tint = colour(v);
+    return out;
+  }
+  function apply(o, secs, full) {
+    on();
+    const tg = targets(o, full);
+    if (tg.tint) { F.tint.copy(tg.tint); delete tg.tint; }
+    if ('lines' in tg) { F.lines = tg.lines; delete tg.lines; }   // resolution changes at once (it is a new picture size)
+    if (!secs) { for (const [k, v] of Object.entries(tg)) { F[k] = v; delete FT[k]; } return; }
+    for (const [k, v] of Object.entries(tg)) FT[k] = v;
+    Object.defineProperty(FT, '_rate', { value: 4.6 / Math.max(0.05, secs), enumerable: false, configurable: true, writable: true });
+  }
+  function look(name, secs) {
+    const L = LOOKS[String(name || '').toLowerCase()]; if (!L) return false;
+    ST.look = name; apply(L, secs, true);
+    if (name === 'clean' && !secs) off();
+    gb.emit('postLook', name); return true;
+  }
+  function flash(col, secs) { on(); F.flashCol.copy(colour(col || '#ffffff')); F.flash = 1; FL.t = FL.d = Math.max(0.05, secs || 0.3); }
+  // a short wipe: goes out, calls then() at the middle, comes back
+  function transition(kind, secs, then) {
+    secs = secs || 0.8; on();
+    const half = secs / 2, keep = {};
+    const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
+      swirl: { swirl: 6, bright: 0 }, flash: null }[kind] || { bright: 0 };
+    if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
+    for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
+    apply(OUT, half);
+    let tt = 0, mid = false;
+    const step = gb.phase('ui', (dt) => {
+      if (tt > secs * 1.6) return; tt += dt;
+      if (!mid && tt >= half) { mid = true; if (then) then(); apply(keep, half); }
+    });
+    return step;
+  }
+  function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
+
+  const cfg = gb.config.post;
+  if (cfg) { if (typeof cfg === 'string') look(cfg); else { if (cfg.look) look(cfg.look); const rest = Object.assign({}, cfg); delete rest.look; if (Object.keys(rest).length) apply(rest, 0); } }
+
+  // the last finished picture's colour at (u, v) 0..1, for tests and tools
+  function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
+    return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
+  return { LOOKS, F, look, off, sample,
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postTransition: transition, postOff: off,
+      postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
 
 // ===== kits/powers  (src/kits/powers.js)
