@@ -10,7 +10,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07080a;z-index:9;text-align:center;padding:24px}
 #load h1{font-size:clamp(26px,7vw,46px);letter-spacing:.2em;margin:0;color:#3fd6c8;font-weight:900}
 #load p{opacity:.7;margin:10px 0}#bar{width:min(320px,70vw);height:4px;background:#22261e;margin-top:14px}#bar i{display:block;height:100%;width:0;background:#3fd6c8;transition:width .2s}
-button,select,input{font:inherit;color:#e6e0c8;background:rgba(22,24,20,.9);border:1px solid #474b3e;border-radius:7px;padding:6px 9px;min-height:32px}
+button,select,input,textarea{font:inherit;color:#e6e0c8;background:rgba(22,24,20,.9);border:1px solid #474b3e;border-radius:7px;padding:6px 9px;min-height:32px}
 button{cursor:pointer}button.on{background:#3fd6c8;color:#0c0d0b;border-color:#3fd6c8;font-weight:700}
 select{max-width:100%}input[type=range]{accent-color:#3fd6c8;padding:0;border:0;background:none;width:100%}
 #ui{position:fixed;left:8px;top:8px;bottom:8px;width:282px;overflow:auto;background:rgba(10,11,9,.86);border:1px solid #2f332a;border-radius:10px;padding:10px 12px;z-index:3;scrollbar-width:thin}
@@ -26,6 +26,10 @@ select{max-width:100%}input[type=range]{accent-color:#3fd6c8;padding:0;border:0;
 #show{position:fixed;right:10px;top:10px;z-index:4;display:none}
 body.clean #ui{display:none}body.clean #show{display:block;opacity:.25}body.clean #show:hover{opacity:1}
 @media(max-width:640px){#ui{width:auto;right:8px;top:auto;height:46vh}}
+textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
+#lyrList{max-height:220px;overflow:auto;margin-top:4px}.wl{display:grid;grid-template-columns:24px 56px 1fr 78px;gap:4px;align-items:center;margin:3px 0}.wl input,.wl select{min-height:26px;padding:2px 5px;font-size:11px}.wl button{min-height:26px;padding:0 4px;font-size:11px}.wl.cur input{border-color:#3fd6c8;color:#bff6ef}
+#cap{position:fixed;left:4%;right:4%;bottom:9%;text-align:center;font:600 clamp(17px,3.6vw,36px)/1.25 Georgia,serif;color:#e8fffb;text-shadow:0 0 14px rgba(63,214,200,.9),0 2px 5px #000;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s;letter-spacing:.03em}
+#tapBig{position:fixed;right:14px;bottom:14px;z-index:6;display:none;width:120px;height:120px;border-radius:50%;font:700 15px system-ui;background:#3fd6c8;color:#0c0d0b;border:0;box-shadow:0 0 24px rgba(63,214,200,.6)}#tapBig.on{display:block}
 </style>
 </head>
 <body>
@@ -40,15 +44,26 @@ body.clean #ui{display:none}body.clean #show{display:block;opacity:.25}body.clea
   <div class="sec"><b>Song</b>
     <div class="row"><input id="file" type="file" accept="audio/*" style="max-width:100%"></div>
     <div class="row"><button id="playS" disabled>Play</button><label>First beat at</label><input id="off" type="number" step=".01" value="0" style="width:64px"><label>s</label></div>
+    <div class="note" id="songNote">Drop in any song file (mp3, m4a, wav). The beat is found for you, and the singer's mouth follows the voice.</div>
+    <div class="row"><label>Mouth</label><input id="mouthAmt" type="range" min="0" max="1.6" step=".05" value="1" style="width:120px"></div>
     <div class="note">Pick a song file from your device. The moves follow the song's clock, so they stay on the beat once BPM and first beat are right.</div>
+  </div>
+  <div class="sec"><b>Words</b>
+    <div class="note" style="opacity:.7">Paste the lyrics, one line per row, or load a timed .lrc file. Tap through them while the song plays to set when each line starts. Each line can call its own shot.</div>
+    <textarea id="lyrText" placeholder="Paste lyrics here"></textarea>
+    <div class="row"><button id="lyrUse">Use these words</button><button id="lyrLoad">Load .lrc</button><input id="lyrFile" type="file" accept=".lrc,.txt,text/plain" style="display:none"></div>
+    <div class="row"><button id="lyrTap">Tap timing</button><button id="lyrCap" class="on">Captions</button><button id="lyrShots" class="on">Words call shots</button><button id="lyrSave">Save .lrc</button></div>
+    <div class="note" id="lyrNote"></div>
+    <div id="lyrList"></div>
   </div>
   <div class="sec"><b>Shot</b>
     <div class="grid" id="shots"></div>
     <div class="row"><label>Cut every</label><select id="cut"><option value="0">never</option><option value="1">bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select><label>Drift</label><input id="drift" type="range" min="0" max="1" step=".05" value=".5" style="width:70px"></div>
   </div>
   <div class="sec"><b>Lights</b>
-    <div class="grid" id="looks"></div>
-    <div class="row"><button id="pulse" class="on">Pulse on beat</button><button id="beams" class="on">Beams</button><button id="haze" class="on">Haze</button></div>
+    <div class="grid" id="sets"><button data-k="stage" class="on">Stage</button><button data-k="dark">Open dark</button></div>
+    <div class="grid" id="looks" style="margin-top:5px"></div>
+    <div class="row"><button id="pulse" class="on">Pulse on beat</button><button id="beams" class="on">Beams</button><button id="haze" class="on">Haze</button><button id="dust">Dust</button><button id="smear">Echo trails</button></div>
   </div>
   <div class="sec"><b>Frame</b>
     <div class="row"><button id="clean">Hide controls (H)</button><button id="rec">Record</button></div>
@@ -56,6 +71,7 @@ body.clean #ui{display:none}body.clean #show{display:block;opacity:.25}body.clea
   </div>
 </div>
 <button id="show">Controls</button>
+<div id="cap"></div><button id="tapBig">TAP<br>next line</button>
 <canvas id="c"></canvas>
 <script type="module" src="./stage.js"></script>
 </body>
