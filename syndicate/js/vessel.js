@@ -6,7 +6,7 @@
   const G = window.G, ui = G.ui; if (!ui || !ui.pit || !G.playScene) return;
   const NAME = 'Corin Ashvale', ID = 'vessel';
   const TINT = { cloth: '#1a1614', armor: '#8a6a2a', armor2: '#4a3a1a', trim: '#e0c060', legs: '#141210', hair: '#d8d0c0' };
-  const open = st => st && st.hero && st.davidMet && G.rankOf(st.respect || 0) >= 3;
+  const open = st => st && st.hero && st.davidMet && (st.signed || st.bound) && G.rankOf(st.respect || 0) >= 3;
   const opp = () => { const h = G.state.hero; return { id: ID, name: NAME, title: 'the Second Clock', cls: 'rogue', race: 'human', level: Math.max(h.level + 1, 5), known: ['shadowstep', 'poison_blade'], hpMul: 1.25, dmgMul: 0.95, ai: { react: 0.22, aggro: 0.7, dodge: 0.35, guard: 0.3, parry: 0.3 }, xp: 320, coin: 260, respect: 220, tint: TINT, look: { id: 'fighter:' + ID, cls: 'rogue', race: 'human', tint: TINT }, taunt: 'He told me you were the spare. Let us find out which of us he meant.' }; };
   if (G.BIOS) G.BIOS[ID] = NAME + ' is not on the Ledger and never has been. Nobody remembers seeing them die, and three people swear they did.';
 

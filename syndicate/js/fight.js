@@ -1513,7 +1513,7 @@
     if (phase === 'mortal') dt *= 0.8;
     F.simDt = dt;
     time += dt; shake = Math.max(0, shake - dt * 40);
-    if (phase === 'intro') { phaseT -= dt; G.input.pressed.length = 0; G.input.tapAtk = false; if (phaseT <= 0.6 && !F.said) { F.said = 1; G.ui.banner('FIGHT!', '', 'win'); } if (phaseT <= 0) { phase = 'fight'; G.ui.banner(null); } }
+    if (phase === 'intro') { phaseT -= dt; G.input.pressed.length = 0; G.input.tapAtk = false; if (phaseT <= 0.6 && !F.said) { F.said = 1; G.ui.banner('FIGHT!', '', 'win'); } if (phaseT <= 0) { phase = 'fight'; G.ui.banner(null); const sb = G.state && G.state.boutOpen; if (sb && !sb.live) { sb.live = 1; G.save(); } } }       /* the bout counts from the bell, not from the walk-out talk */
     if (phase === 'fight' && F.ex) { exThink(P); exThink(E); }
     else if (phase === 'fight') {
       if (G.debugAuto) { if (!P.ai) P.ai = { react: 0.3, aggro: 0.7, dodge: 0.3, parry: 0.15 }; think(P, dt); } else playerIntent(rdt);
@@ -1676,8 +1676,8 @@
       if (G.deeds) { G.deeds.bump('win'); G.deeds.bump('mortal'); } G.save();
       G.walkedOutMsg = 'Your win over ' + (b.name || 'your opponent') + ' was counted while you were away: +' + (q.coin || 0) + ' coin, +' + (q.respect || 0) + ' respect' + (G.rankOf(st.respect) > rank0 ? ', and a new rank.' : '.');
       setTimeout(() => { if (G.walkedOutMsg && G.ui && G.ui.toast) { G.ui.toast(G.walkedOutMsg); G.walkedOutMsg = null; } }, 1500); return; }
-    if (b.won || b.first) { G.save(); return; }       // a bout already won, or the first fight (a lesson), costs nothing
-    const lost = Math.round((st.coin || 0) * (G.owned && G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + (st.signed || st.bound ? 1 : 0); st.losses = (st.losses || 0) + 1;
+    if (b.won || b.first || !b.live) { G.save(); return; }       // ...and one closed before the bell (during the walk-out talk) never started       // a bout already won, or the first fight (a lesson), costs nothing
+    const lost = Math.round((st.coin || 0) * (G.owned && G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + (st.signed || st.bound ? 1 : 0); st.losses = (st.losses || 0) + 1; if (!(st.signed || st.bound) && st.deaths > 1 && G.garden) st.gateDue = 1;       /* unsigned: the garden is owed, and a reload does not skip it */
     const floor = G.RANKS[G.rankOf(st.respect)].at; st.respect = Math.max(floor, st.respect - Math.max(3, Math.round((st.respect - floor) * 0.12)));
     G.save(); G.walkedOutMsg = 'You left the pit against ' + (b.name || 'your opponent') + ' before it was settled. The Ledger counts it as a death' + (lost ? ', and the Guild took ' + lost + ' coin.' : '.');
     setTimeout(() => { if (G.walkedOutMsg && G.ui && G.ui.toast) { G.ui.toast(G.walkedOutMsg); G.walkedOutMsg = null; } }, 1500); }
@@ -1747,7 +1747,7 @@
     if (win && !result.forfeit && F.pitBonus) { try { const pb = F.pitBonus(); r.respect += pb.respect; r.coin += pb.coin; r.pitRespect = pb.respect; r.pitCoin = pb.coin; } catch (er) { } }
     if (result.forfeit) { r.xp = 0; r.coin = 0; }
     if (!win) {                                  // a lost bout is a death: the purse goes, and some of the name with it
-      r.lost = Math.round(st.coin * (G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= r.lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + (st.signed || st.bound ? 1 : 0);
+      r.lost = Math.round(st.coin * (G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= r.lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + (st.signed || st.bound ? 1 : 0); if (!(st.signed || st.bound) && st.deaths > 1 && G.garden && !opp.garden) st.gateDue = 1;       /* unsigned: the garden is owed, and a reload on this card does not skip it */
       const floor = G.RANKS[G.rankOf(st.respect)].at; st.respect = Math.max(floor, st.respect - Math.max(3, Math.round((st.respect - floor) * 0.12)));
     }
     r.mortal = win ? (M ? M.name : G.MORTAL[P.cls].name) : null;

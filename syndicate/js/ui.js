@@ -266,13 +266,15 @@
       const items = bs.map(el => { const m = /^([+−-])(\d+)$/.exec(el.textContent.trim()); return m ? { el, sign: m[1], v: +m[2] } : null; }).filter(q => q && q.v > 0); if (!items.length) return;
       let n = 0; const N = 18; items.forEach(q => { q.el.textContent = q.sign + '0'; }); const iv = setInterval(() => { n++; const k = 1 - Math.pow(1 - n / N, 3); items.forEach(q => { q.el.textContent = q.sign + Math.round(q.v * k); }); if (n % 3 === 0 && r.win) G.sfx('coin'); if (n >= N) clearInterval(iv); }, 40); }, 0);
     if (r.rankUp != null) G.sfx('level');
+    if (r.win && r.first && r.opp.boss && r.opp.ascent == null && G.state && !G.state.crownDue) { G.state.crownDue = 1; G.save(); }       /* a reload on this card still brings the crown */
     on('#ok', () => {
       if (r.win && r.first && r.opp.boss && r.opp.ascent == null) return ui.champion();
       ui.levelCheck();
     });
   };
   ui.champion = function () {
-    show('<div class="card small res win"><small class="over">Long live the</small><h1>Guttercrown</h1><p>Vexa’s crown rolls across the stone and stops at your boot. The Deep Guild sends wine, a ledger with your debt struck through, and a new contract.</p>' +
+    if (G.state && G.state.crownDue) { delete G.state.crownDue; G.save(); }
+    show('<div class="card small res win"><small class="over">Long live the</small><h1>Guttercrown</h1><p>Vexa’s crown rolls across the stone and stops at your boot. The Deep Guild sends wine, a Guild ledger with your pit fees struck through, and a new contract.</p>' +
       '<p class="dim">The crown is yours, and so is everything that comes with it. The Ledger never closes: challengers will keep coming up the page for as long as you can stand.</p><div class="row end"><button class="big" id="ok">Back to the Undercity</button></div></div>');
     G.sfx('level'); on('#ok', () => ui.levelCheck());
   };

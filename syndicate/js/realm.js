@@ -20,8 +20,8 @@
   ui.stair = function (line) {
     G.state.stairSeen = Object.keys(G.state.wins).length + (G.state.losses || 0);
     const st = G.state, crowned = !!st.usurper, esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), n = bouts(st), due = Math.max(15, Math.round(st.coin * 0.1)), paid = st.tithed === n, gain = Math.max(3, Math.round(due / 3));
-    show('<div class="card small"><h2>The Long Stair</h2><p>Nine hundred steps up to Highmarch, behind an iron gate with two seals on it: a faerie wing and a gauntlet. ' + (crowned ? 'The seals are broken now. The Seal-Wardens salute when you pass, and the gate stands open behind them.' : 'Two Seal-Wardens stand at the foot. Nobody has been let through in forty years.') + '</p>' +
-      '<div class="proc"><small>Posted this day by order of the throne</small><p>' + PROCLAIM[n % PROCLAIM.length] + '</p><i>' + (crowned ? esc(st.hero.name) : QUEEN + ' · ' + KING) + '</i></div>' +
+    show('<div class="card small"><h2>The Long Stair</h2><p>Nine hundred steps up to Highmarch, behind an iron gate with two seals on it: a faerie wing and a gauntlet. ' + (crowned ? 'The seals are broken now. The Seal-Wardens salute when you pass, and the gate stands open behind them.' : ((st.ascent || 0) >= 2 ? 'The Captain is dead, and so is the King. What is left of the Seal-Wardens stands aside when you come.' : (st.ascent || 0) >= 1 ? 'The Captain of the Seal-Wardens is dead on the first step. The Wardens at the foot no longer stop you.' : 'Two Seal-Wardens stand at the foot. Nobody has been let through in forty years.')) + '</p>' +
+      '<div class="proc"><small>Posted this day by order of the throne</small><p>' + PROCLAIM[n % PROCLAIM.length] + '</p><i>' + (crowned ? esc(st.hero.name) : (st.ascent || 0) >= 2 ? QUEEN : QUEEN + ' · ' + KING) + '</i></div>' +
       (line ? '<p class="rankup">' + line + '</p>' : '') +
       (crowned ? '' : '<div class="ab-row"><div class="ab-ic pas">♛</div><div class="ab-tx"><b>Pay the Crown’s tithe</b><small>' + due + ' coin · once after each bout</small><p>Nobody makes a fighter pay it in person. Those who do are noticed: +' + gain + ' respect.</p></div>' + (paid ? '<span class="lock">Paid</span>' : '<button class="big" id="ti"' + (st.coin < due ? ' disabled' : '') + '>Pay ' + due + '</button>') + '</div>') +
       '<div class="row end"><button class="big" id="x">Step back</button></div></div>');
@@ -64,4 +64,7 @@
     const dim = document.querySelector('#panel .card.res .dim'); if (!dim) return;
     const p = document.createElement('p'); p.className = 'proc'; p.innerHTML = '<small>Delivered by a Seal-Warden, on white paper, under two seals</small><p>The cellar has its monarch. See that it stays in the cellar.</p><i>' + QUEEN + ' · ' + KING + '</i>'; dim.parentNode.insertBefore(p, dim);
   };
+  // a reload on Vexa's results card: the crown card was never shown, so show it when the market comes back
+  { let due = false; const ld = G.load; G.load = function () { const ok = ld.apply(this, arguments); due = !!(ok && G.state && G.state.crownDue); return ok; };
+    const hub0 = ui.hub; ui.hub = function () { const r = hub0.apply(this, arguments); if (due) { due = false; let n = 0; const t = () => { if (!G.state || !G.state.crownDue) return; if (G.scene === 'hub' && !ui.isOpen() && !G.talk) return ui.champion(); if (++n < 60) setTimeout(t, 800); }; setTimeout(t, 700); } return r; }; }
 })();
