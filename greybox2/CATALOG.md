@@ -8,7 +8,7 @@ things to put in a game file, `kit.cataloguePlace(id, x, z)` places them, `kit.c
 fills an area with matching pieces at free spots, and `kit.catalogueGame(id)` gives a game-file part (maps, weather, music).
 The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
-**919 pieces ready**, in 25 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
+**985 pieces ready**, in 25 groups. Then **To bring in**: what other games in this repository have that Greybox does not yet.
 
 ## Contents
 
@@ -19,17 +19,17 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 - [People](#people) (6)
 - [Rides and companions](#rides-and-companions) (3)
 - [Floors and materials](#floors-and-materials) (25)
-- [Ground pieces](#ground-pieces) (8)
-- [Things to play on](#things-to-play-on) (11)
+- [Ground pieces](#ground-pieces) (12)
+- [Things to play on](#things-to-play-on) (14)
 - [Locks, goals and hazards](#locks-goals-and-hazards) (10)
-- [Props](#props) (29)
+- [Props](#props) (56)
 - [Furniture and decor](#furniture-and-decor) (99)
 - [Furnished groups](#furnished-groups) (20)
 - [Street and building details](#street-and-building-details) (49)
-- [Buildings](#buildings) (18)
+- [Buildings](#buildings) (28)
 - [Set pieces](#set-pieces) (15)
-- [Nature](#nature) (31)
-- [Water](#water) (2)
+- [Nature](#nature) (52)
+- [Water](#water) (3)
 - [Lights and healing](#lights-and-healing) (23)
 - [Items (in the hand)](#items-in-the-hand) (14)
 - [Goods (in the pouch)](#goods-in-the-pouch) (5)
@@ -638,6 +638,10 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Steps** | Four steps up to a 2 m ledge. | platform, climb, town | 2 x 4 m | `stairs` |
 | **Moving platform** | A platform that goes and comes back. | platform, course, challenge | 2 x 6 m | `mover` |
 | **Stepping tower** | Three blocks rising in a spiral: something to climb. | platform, climb, course | 4 x 4 m | `tower` |
+| **Wooden fence** | Wooden fence round a 6 by 6 m yard, a gate on one side. | fence, yard, farm, garden, village | 6.5 x 6.5 m | `fence-wood` |
+| **Picket fence** | Picket fence round a 6 by 6 m yard, a gate on one side. | fence, yard, farm, garden, village | 6.5 x 6.5 m | `fence-picket` |
+| **Stone wall** | Stone wall round a 6 by 6 m yard, a gate on one side. | fence, yard, farm, garden, village | 6.5 x 6.5 m | `fence-stone` |
+| **Hedge** | Hedge round a 6 by 6 m yard, a gate on one side. | fence, yard, farm, garden, village | 6.5 x 6.5 m | `fence-hedge` |
 
 ## Things to play on
 
@@ -654,6 +658,9 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Fly-through ring** | A ring to jump or fly through. | goal, collect, sky, course | 3 x 1 m | `ring` |
 | **Bowling pins** | Ten pins in a triangle. | physics, fun, minigame | 2 x 2 m | `bowling` |
 | **Domino run** | A curving line of dominoes to knock over. | physics, fun, minigame | 6 x 6 m | `dominoes` |
+| **Launch pad** | Step on it and fly 10 m ahead in an arc. | course, fun, bounce, shortcut | 2 x 12 m | `launchpad` |
+| **Signpost** | A named signpost: found by walking up, a place to travel to, arms pointing at other places. | travel, village, path, explore | 1 x 1 m | `signpost` |
+| **Portal** | A glowing arch that takes her to another place or level. | travel, magic, level | 3 x 1 m | `portal` |
 
 ## Locks, goals and hazards
 
@@ -687,6 +694,33 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Traffic light** | A pole with lights over the road. | city, street | 1 x 1 m | `traffic-light` |
 | **Shop stall** | A stall that sells goods and items. | town, shop, economy, market | 3 x 2 m | `shop` |
 | **Workbench** | A bench for crafting. | craft, economy, camp, base | 2 x 1 m | `workbench` |
+| **Well** | A stone well with a little roof and a bucket. | village, town, farm, square, old, decor | 1.8 x 1.8 m | `decor-well` |
+| **Barrel** | A wooden barrel to climb onto. | clutter, village, town, dock, tavern, shop, decor | 0.8 x 0.8 m | `decor-barrel` |
+| **Barrels** | Three barrels together. | clutter, village, dock, shop, market, cover, decor | 1.5 x 1.3 m | `decor-barrels` |
+| **Crates** | A stack of three wooden crates. | clutter, dock, shop, market, warehouse, cover, decor | 1.7 x 0.9 m | `decor-crates` |
+| **Hay bale** | A square bale of hay. | farm, barn, village, cover, decor | 1.2 x 0.8 m | `decor-haybale` |
+| **Hay roll** | A round roll of hay on its side. | farm, barn, field, decor | 1.2 x 1.2 m | `decor-hay` |
+| **Woodpile** | Logs stacked for the fire. | cabin, camp, village, forest, decor | 1.2 x 1.4 m | `decor-woodpile` |
+| **Cart** | A wooden hand cart, sometimes with hay. | farm, market, village, town, decor | 1.5 x 2.2 m | `decor-cart` |
+| **Market stall** | A counter with fruit under a striped awning. | market, town, square, shop, decor | 2.2 x 0.8 m | `decor-stall` |
+| **Planter** | A wooden box of flowers. | garden, cottage, town, cozy, decor | 1 x 0.5 m | `decor-planter` |
+| **Flower bed** | A low bed of mixed flowers. | garden, park, cozy, cottage, decor | 2 x 1 m | `decor-flowerbed` |
+| **Vegetable patch** | Rows of cabbages, carrots or leeks. | garden, farm, cozy, field, decor | 2.4 x 1.4 m | `decor-vegpatch` |
+| **Scarecrow** | A straw figure on a post. | farm, field, spooky, decor | 0.5 x 0.5 m | `decor-scarecrow` |
+| **Campfire** | A ring of stones round a fire. | camp, forest, night, cozy, decor | 1.2 x 1.2 m | `decor-campfire` |
+| **Tent** | A cloth tent. | camp, forest, festival, decor | 1.9 x 2.4 m | `decor-tent` |
+| **Picnic table** | A table with benches on both sides. | park, camp, garden, decor | 1.8 x 1.6 m | `decor-picnic` |
+| **Fountain** | A stone basin with water and a spout. | square, town, park, plaza, decor | 3.4 x 3.4 m | `decor-fountain` |
+| **Statue** | A figure on a stone plinth. | square, town, park, plaza, old, decor | 1.1 x 1.1 m | `decor-statue` |
+| **Trough** | A long wooden trough of water. | farm, barn, stable, decor | 1.8 x 0.6 m | `decor-trough` |
+| **Beehive** | A stacked wooden hive. | farm, garden, orchard, decor | 0.6 x 0.6 m | `decor-beehive` |
+| **Mailbox** | A box on a post by the door. | home, town, village, decor | 0.4 x 0.5 m | `decor-mailbox` |
+| **Birdbath** | A stone bowl of water on a stem. | garden, park, cozy, decor | 0.6 x 0.6 m | `decor-birdbath` |
+| **Garden pond** | A small pond ringed with stones, a lily pad on it. | garden, park, cozy, decor | 3 x 2.4 m | `decor-pond` |
+| **Sack** | A sack of grain. | clutter, farm, market, shop, decor | 0.6 x 0.5 m | `decor-sack` |
+| **Anvil** | An anvil on a stump. | smithy, craft, village, decor | 0.8 x 0.4 m | `decor-anvil` |
+| **Lantern post** | A short post with a lit lantern. | village, night, path, decor | 0.3 x 0.3 m | `decor-lantern` |
+| **Potted bush** | A round bush in a clay pot. | garden, town, cozy, shop, decor | 0.7 x 0.7 m | `decor-bush-pot` |
 | **Wooden crate** | Clutter, 0.62 x 0.62 m, 0.45 m tall. | industrial, street, town, yard, clutter | 0.62 x 0.62 m | `prop-wooden-crate` |
 | **Stack of crates** | Clutter, 1.72 x 0.87 m, 1.1 m tall. | industrial, street, town, night, clutter | 1.72 x 0.87 m | `prop-crate-stack` |
 | **Wooden barrel** | Clutter, 0.64 x 0.64 m, 0.9 m tall. | industrial, street, town, yard, clutter | 0.64 x 0.64 m | `prop-wooden-barrel` |
@@ -891,6 +925,16 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
 | Piece | What it is | Tags | Ground | id |
 |---|---|---|---|---|
+| **Village square** | Cobbles with a fountain, well or statue, market stalls, benches and lamps. | town, village, square, market, plaza | 16 x 14 m | `village-square` |
+| **Cottage** | A seeded cottage with a walkable roof, things round it by its style. | village, town, home, building, cozy | 6 x 5 m | `house-cottage` |
+| **House** | A seeded house with a walkable roof, things round it by its style. | village, town, home, building, cozy | 7 x 6 m | `house-house` |
+| **Shop** | A seeded shop with a walkable roof, things round it by its style. | village, town, home, building, shop | 7 x 6 m | `house-shop` |
+| **Cabin** | A seeded cabin with a walkable roof, things round it by its style. | village, town, home, building, forest | 6 x 5 m | `house-cabin` |
+| **Barn** | A seeded barn with a walkable roof, things round it by its style. | village, town, home, building, farm | 10 x 8 m | `house-barn` |
+| **Townhouse** | A seeded townhouse with a walkable roof, things round it by its style. | village, town, home, building, cozy | 5 x 8 m | `house-townhouse` |
+| **Tower** | A seeded tower with a walkable roof, things round it by its style. | village, town, home, building, cozy | 5 x 5 m | `house-tower` |
+| **Hut** | A seeded hut with a walkable roof, things round it by its style. | village, town, home, building, cozy | 4 x 4 m | `house-hut` |
+| **House to walk into** | A cottage with its door open: a bed, a shelf, a table inside; the roof hides while she is in. | village, town, home, indoor, cozy | 7 x 6 m | `house-inside` |
 | **Building block** | A solid building of any size and height, with windows. | city, town, building | 8 x 8 m | `building` |
 | **Fire escape** | Stairs and landings up the side of a building. | city, climb, building | 2 x 4 m | `fire-escape` |
 | **Flat with rooms** | A building you can walk into: rooms, doors and furniture. | indoor, city, home, heist | 12 x 10 m | `interior-apartment` |
@@ -934,6 +978,27 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
 | Piece | What it is | Tags | Ground | id |
 |---|---|---|---|---|
+| **Flower garden** | Flower beds either side of a path, a birdbath or pond in the middle. | garden, cozy, cottage, park | 10 x 8 m | `garden-flowers` |
+| **Vegetable garden** | Rows of vegetables, a scarecrow and a trough, fenced. | garden, farm, cozy, field | 10 x 8 m | `garden-vegetables` |
+| **Orchard** | Fruit trees in rows and a beehive. | farm, garden, nature | 10 x 8 m | `garden-orchard` |
+| **Herb garden** | Planters and beds of herbs. | garden, cottage, cozy | 10 x 8 m | `garden-herbs` |
+| **Oak tree** | A seeded oak tree (kits/nature). | nature, plant, forest, park, shade | 2 x 2 m | `plant-oak` |
+| **Round tree** | A seeded round tree (kits/nature). | nature, plant, park, town, garden | 2 x 2 m | `plant-round` |
+| **Birch** | A seeded birch (kits/nature). | nature, plant, forest, park | 2 x 2 m | `plant-birch` |
+| **Pine** | A seeded pine (kits/nature). | nature, plant, forest, mountain, cold | 2 x 2 m | `plant-pine` |
+| **Snowy pine** | A seeded snowy pine (kits/nature). | nature, plant, snow, cold, winter | 2 x 2 m | `plant-snowpine` |
+| **Palm** | A seeded palm (kits/nature). | nature, plant, beach, island, tropical | 2 x 2 m | `plant-palm` |
+| **Cactus** | A seeded cactus (kits/nature). | nature, plant, desert | 2 x 2 m | `plant-cactus` |
+| **Dead tree** | A seeded dead tree (kits/nature). | nature, plant, swamp, spooky | 2 x 2 m | `plant-dead` |
+| **Bush** | A seeded bush (kits/nature). | nature, plant, garden, park, forest, cover | 2 x 2 m | `plant-bush` |
+| **Wild flowers** | A seeded wild flowers (kits/nature). | nature, plant, meadow, garden, cozy | 2 x 2 m | `plant-flowers` |
+| **Fern** | A seeded fern (kits/nature). | nature, plant, forest, swamp | 2 x 2 m | `plant-fern` |
+| **Mossy boulder** | A seeded mossy boulder (kits/nature). | nature, plant, mountain, forest, cover | 2 x 2 m | `plant-boulder` |
+| **Fallen log** | A seeded fallen log (kits/nature). | nature, plant, forest | 2 x 2 m | `plant-log` |
+| **Stump** | A seeded stump (kits/nature). | nature, plant, forest | 2 x 2 m | `plant-stump` |
+| **Mushrooms** | A seeded mushrooms (kits/nature). | nature, plant, forest, cave, spooky | 2 x 2 m | `plant-mushroom` |
+| **Crystal** | A seeded crystal (kits/nature). | nature, plant, cave, magic | 2 x 2 m | `plant-crystal` |
+| **Reeds** | A seeded reeds (kits/nature). | nature, plant, swamp, water, lake | 2 x 2 m | `plant-reeds` |
 | **Tree** | A leafy tree. | nature, park, town, forest, shade | 2 x 2 m | `tree` |
 | **Small grove** | Four trees in a loose cluster. | nature, forest, park | 7 x 7 m | `grove` |
 | **Boulder** | A grey rock to climb or hide behind. | nature, cover, mountain, cave | 1.6 x 1.6 m | `rock` |
@@ -970,6 +1035,7 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 
 | Piece | What it is | Tags | Ground | id |
 |---|---|---|---|---|
+| **Footbridge** | A plank bridge with rails and a little arch. | water, river, village, path | 3 x 10 m | `bridge` |
 | **Pond** | Water to swim in, with rims and a bed. | water, swim, park, nature | 8 x 6 m | `pool` |
 | **River** | Flowing water whose current pushes swimmers and boats. | water, river, nature, travel | 6 x 30 m | `river` |
 

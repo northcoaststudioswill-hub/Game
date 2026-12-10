@@ -45,6 +45,8 @@ GB.module('worldmap', { needs: ['ui', 'input', 'hero', 'level', 'render'], uses:
     // floors, in the order they were laid
     const placed = gb.placed();
     for (const r of placed) { const sp = r.spec; if (sp.type !== 'floor' || !sp.area) continue; const a = sp.area; g.fillStyle = FLOOR[sp.material || 'grass'] || '#b9bdb3'; g.fillRect(X(a[0]), Z(a[1]), (a[2] - a[0]) * s, (a[3] - a[1]) * s); }
+    // gardens (soil) and squares (paving), drawn as their ground
+    for (const r of placed) { const sp = r.spec; if (!sp.area || (sp.type !== 'garden' && sp.type !== 'square')) continue; const a = sp.area; g.fillStyle = sp.type === 'garden' ? (sp.kind === 'orchard' ? '#8fb060' : '#8a6a48') : FLOOR[sp.material || 'cobble'] || '#9c9488'; g.fillRect(X(a[0]), Z(a[1]), (a[2] - a[0]) * s, (a[3] - a[1]) * s); }
     // hills shaded and water, a cell at a time
     const terr = L.terrain && L.terrain.on, step = Math.max(0.5, W / 160);
     if (terr || L.POOLS.length) {

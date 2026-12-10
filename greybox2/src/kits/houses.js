@@ -3,6 +3,7 @@
      { "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
        "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a", "inside": true }
 
+   "yard": true puts things round it that suit its style (kits/dressing): planters, barrels, a woodpile, hay ...
    "inside": true makes it a house she can walk into: the door stands open, the walls are hollow, there is a wooden
    floor, a bed, a shelf, a table and stools, and while she is inside the roof and the walls in the camera's way are
    hidden. (Not for the barn.)
@@ -14,7 +15,7 @@
    she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
    house. Plastered walls and roof shingles take the house's own colours with the textured look.
    kit.house(x0, z0, x1, z1, opts), kit.houseStyles(). */
-GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero'] }, (gb) => {
+GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'dressing'] }, (gb) => {
   const L = gb.level, T = THREE;
   const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pickOf = (r, list) => list[Math.floor(r() * list.length)];
@@ -214,11 +215,13 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero'] },
     if (inner) { inner.innerDeco = []; for (const f of Object.keys(DIs)) { const m = DIs[f].mesh(); gb.render.scene.add(m); inner.innerDeco.push(m); inner.walls[f].push(m); } }
     const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner };
     if (inner) { inner.deco = dm; INSIDE.push(h); }
+    if (s.yard && gb.dressing) h.yard = gb.dressing.yard({ x0, z0, x1, z1, face, style, seed: s.seed || 1 });
     return h;
   }
   function unhouse(h) {
     for (const p of h.parts) L.removePiece ? L.removePiece(p) : null;
     gb.render.scene.remove(h.deco); h.deco.geometry.dispose();
+    if (h.yard && gb.dressing) gb.dressing.drop(h.yard);
     if (h.inner) { gb.render.dispose(h.inner.floor); for (const m of h.inner.innerDeco || []) { gb.render.scene.remove(m); m.geometry.dispose(); } const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
   }
   gb.thing('house', { label: 'House', fields: { style: Object.keys(STYLE), face: ['s', 'n', 'e', 'w'] }, place: (s) => house(s), remove: (h) => unhouse(h) });

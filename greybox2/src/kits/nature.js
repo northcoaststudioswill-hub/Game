@@ -224,8 +224,18 @@ GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero', 'lin
   }
   const topAt = (x, z) => { const g = L.groundAt(x, z, 80, 0, 200); return g; };
   // floor areas that are not grass are paths, plazas and such: keep off them
+  let keepCache = null, keepT = -1;
+  function KEEP_AREAS() {
+    const list = (gb.game && gb.game.things) || [], n = list.length + gb.placed().length;
+    if (keepCache && keepT === n) return keepCache;
+    keepCache = []; keepT = n;
+    for (const q of list.concat(gb.placed().map((r) => r.spec))) if (q && q.area && ['garden', 'square', 'house', 'fence', 'building', 'interior'].includes(q.type)) keepCache.push(q.area);
+    return keepCache;
+  }
   function onPath(x, z) {
     if (gb.links && gb.links.onRoad(x, z, 0.8)) return true;
+    // gardens, squares, houses and fenced yards in the game file, placed yet or not (they may come after the scatter)
+    for (const q of KEEP_AREAS()) if (x > q[0] - 0.8 && x < q[2] + 0.8 && z > q[1] - 0.8 && z < q[3] + 0.8) return true;
     for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return s.material === 'water' ? 'water' : true; }
     return false;
   }

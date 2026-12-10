@@ -123,6 +123,51 @@ GB.module('catalogue', { needs: ['level'], uses: ['materials', 'setpieces', 'lib
   add('props', 'workbench', 'Workbench', 'A bench for crafting.', ['craft', 'economy', 'camp', 'base'], [2, 1], ['economy'], one({ type: 'workbench' }));
 
   // ---- buildings
+  // ---- the village and country kits: decor (kits/dressing), houses, plants, links, travel, flow
+  const DECOR = {
+    well: ['Well', 'A stone well with a little roof and a bucket.', ['village', 'town', 'farm', 'square', 'old'], [1.8, 1.8]],
+    barrel: ['Barrel', 'A wooden barrel to climb onto.', ['clutter', 'village', 'town', 'dock', 'tavern', 'shop'], [0.8, 0.8]],
+    barrels: ['Barrels', 'Three barrels together.', ['clutter', 'village', 'dock', 'shop', 'market', 'cover'], [1.5, 1.3]],
+    crates: ['Crates', 'A stack of three wooden crates.', ['clutter', 'dock', 'shop', 'market', 'warehouse', 'cover'], [1.7, 0.9]],
+    haybale: ['Hay bale', 'A square bale of hay.', ['farm', 'barn', 'village', 'cover'], [1.2, 0.8]],
+    hay: ['Hay roll', 'A round roll of hay on its side.', ['farm', 'barn', 'field'], [1.2, 1.2]],
+    woodpile: ['Woodpile', 'Logs stacked for the fire.', ['cabin', 'camp', 'village', 'forest'], [1.2, 1.4]],
+    cart: ['Cart', 'A wooden hand cart, sometimes with hay.', ['farm', 'market', 'village', 'town'], [1.5, 2.2]],
+    stall: ['Market stall', 'A counter with fruit under a striped awning.', ['market', 'town', 'square', 'shop'], [2.2, 0.8]],
+    planter: ['Planter', 'A wooden box of flowers.', ['garden', 'cottage', 'town', 'cozy'], [1, 0.5]],
+    flowerbed: ['Flower bed', 'A low bed of mixed flowers.', ['garden', 'park', 'cozy', 'cottage'], [2, 1]],
+    vegpatch: ['Vegetable patch', 'Rows of cabbages, carrots or leeks.', ['garden', 'farm', 'cozy', 'field'], [2.4, 1.4]],
+    scarecrow: ['Scarecrow', 'A straw figure on a post.', ['farm', 'field', 'spooky'], [0.5, 0.5]],
+    campfire: ['Campfire', 'A ring of stones round a fire.', ['camp', 'forest', 'night', 'cozy'], [1.2, 1.2]],
+    tent: ['Tent', 'A cloth tent.', ['camp', 'forest', 'festival'], [1.9, 2.4]],
+    picnic: ['Picnic table', 'A table with benches on both sides.', ['park', 'camp', 'garden'], [1.8, 1.6]],
+    fountain: ['Fountain', 'A stone basin with water and a spout.', ['square', 'town', 'park', 'plaza'], [3.4, 3.4]],
+    statue: ['Statue', 'A figure on a stone plinth.', ['square', 'town', 'park', 'plaza', 'old'], [1.1, 1.1]],
+    trough: ['Trough', 'A long wooden trough of water.', ['farm', 'barn', 'stable'], [1.8, 0.6]],
+    beehive: ['Beehive', 'A stacked wooden hive.', ['farm', 'garden', 'orchard'], [0.6, 0.6]],
+    mailbox: ['Mailbox', 'A box on a post by the door.', ['home', 'town', 'village'], [0.4, 0.5]],
+    birdbath: ['Birdbath', 'A stone bowl of water on a stem.', ['garden', 'park', 'cozy'], [0.6, 0.6]],
+    pond: ['Garden pond', 'A small pond ringed with stones, a lily pad on it.', ['garden', 'park', 'cozy'], [3, 2.4]],
+    sack: ['Sack', 'A sack of grain.', ['clutter', 'farm', 'market', 'shop'], [0.6, 0.5]],
+    anvil: ['Anvil', 'An anvil on a stump.', ['smithy', 'craft', 'village'], [0.8, 0.4]],
+    lantern: ['Lantern post', 'A short post with a lit lantern.', ['village', 'night', 'path'], [0.3, 0.3]],
+    'bush-pot': ['Potted bush', 'A round bush in a clay pot.', ['garden', 'town', 'cozy', 'shop'], [0.7, 0.7]]
+  };
+  for (const k of Object.keys(DECOR)) add('props', 'decor-' + k, DECOR[k][0], DECOR[k][1], DECOR[k][2].concat(['decor']), DECOR[k][3], ['dressing'], (x, z, o) => [{ type: 'decor', kind: k, at: [x, z], yaw: (o && o.yaw) || 0 }]);
+  for (const g of [['flowers', 'Flower garden', 'Flower beds either side of a path, a birdbath or pond in the middle.', ['garden', 'cozy', 'cottage', 'park']], ['vegetables', 'Vegetable garden', 'Rows of vegetables, a scarecrow and a trough, fenced.', ['garden', 'farm', 'cozy', 'field']], ['orchard', 'Orchard', 'Fruit trees in rows and a beehive.', ['farm', 'garden', 'nature']], ['herbs', 'Herb garden', 'Planters and beds of herbs.', ['garden', 'cottage', 'cozy']]])
+    add('nature', 'garden-' + g[0], g[1], g[2], g[3], [10, 8], ['dressing'], (x, z) => [{ type: 'garden', kind: g[0], area: [x - 5, z - 4, x + 5, z + 4], fence: g[0] !== 'orchard' }]);
+  add('buildings', 'village-square', 'Village square', 'Cobbles with a fountain, well or statue, market stalls, benches and lamps.', ['town', 'village', 'square', 'market', 'plaza'], [16, 14], ['dressing'], (x, z) => [{ type: 'square', area: [x - 8, z - 7, x + 8, z + 7] }]);
+  for (const st of [['cottage', [6, 5]], ['house', [7, 6]], ['shop', [7, 6]], ['cabin', [6, 5]], ['barn', [10, 8]], ['townhouse', [5, 8]], ['tower', [5, 5]], ['hut', [4, 4]]])
+    add('buildings', 'house-' + st[0], st[0][0].toUpperCase() + st[0].slice(1), 'A seeded ' + st[0] + ' with a walkable roof, things round it by its style.', ['village', 'town', 'home', 'building', st[0] === 'barn' ? 'farm' : st[0] === 'shop' ? 'shop' : st[0] === 'cabin' ? 'forest' : 'cozy'], st[1], ['houses'], (x, z) => [{ type: 'house', style: st[0], area: [x - st[1][0] / 2, z - st[1][1] / 2, x + st[1][0] / 2, z + st[1][1] / 2], yard: true }]);
+  add('buildings', 'house-inside', 'House to walk into', 'A cottage with its door open: a bed, a shelf, a table inside; the roof hides while she is in.', ['village', 'town', 'home', 'indoor', 'cozy'], [7, 6], ['houses'], (x, z) => [{ type: 'house', style: 'cottage', area: [x - 3.5, z - 3, x + 3.5, z + 3], inside: true, yard: true }]);
+  for (const pk of [['oak', 'Oak tree', ['forest', 'park', 'shade']], ['round', 'Round tree', ['park', 'town', 'garden']], ['birch', 'Birch', ['forest', 'park']], ['pine', 'Pine', ['forest', 'mountain', 'cold']], ['snowpine', 'Snowy pine', ['snow', 'cold', 'winter']], ['palm', 'Palm', ['beach', 'island', 'tropical']], ['cactus', 'Cactus', ['desert']], ['dead', 'Dead tree', ['swamp', 'spooky']], ['bush', 'Bush', ['garden', 'park', 'forest', 'cover']], ['flowers', 'Wild flowers', ['meadow', 'garden', 'cozy']], ['fern', 'Fern', ['forest', 'swamp']], ['boulder', 'Mossy boulder', ['mountain', 'forest', 'cover']], ['log', 'Fallen log', ['forest']], ['stump', 'Stump', ['forest']], ['mushroom', 'Mushrooms', ['forest', 'cave', 'spooky']], ['crystal', 'Crystal', ['cave', 'magic']], ['reeds', 'Reeds', ['swamp', 'water', 'lake']]])
+    add('nature', 'plant-' + pk[0], pk[1], 'A seeded ' + pk[1].toLowerCase() + ' (kits/nature).', ['nature', 'plant'].concat(pk[2]), [2, 2], ['nature'], (x, z) => [{ type: 'plant', kind: pk[0], at: [x, z] }]);
+  for (const f of [['wood', 'Wooden fence'], ['picket', 'Picket fence'], ['stone', 'Stone wall'], ['hedge', 'Hedge']])
+    add('ground', 'fence-' + f[0], f[1], f[1] + ' round a 6 by 6 m yard, a gate on one side.', ['fence', 'yard', 'farm', 'garden', 'village'], [6.5, 6.5], ['links'], (x, z) => [{ type: 'fence', style: f[0], area: [x - 3, z - 3, x + 3, z + 3], gate: [x, z - 3] }]);
+  add('play', 'launchpad', 'Launch pad', 'Step on it and fly 10 m ahead in an arc.', ['course', 'fun', 'bounce', 'shortcut'], [2, 12], ['links'], (x, z) => [{ type: 'launchpad', at: [x, z - 5], to: [x, z + 5] }]);
+  add('play', 'signpost', 'Signpost', 'A named signpost: found by walking up, a place to travel to, arms pointing at other places.', ['travel', 'village', 'path', 'explore'], [1, 1], ['travel'], (x, z, o) => [{ type: 'signpost', at: [x, z], name: (o && o.name) || 'Crossroads' }]);
+  add('play', 'portal', 'Portal', 'A glowing arch that takes her to another place or level.', ['travel', 'magic', 'level'], [3, 1], ['flow'], (x, z, o) => [{ type: 'portal', at: [x, 0, z], to: (o && o.to) || 'next' }]);
+  add('water', 'bridge', 'Footbridge', 'A plank bridge with rails and a little arch.', ['water', 'river', 'village', 'path'], [3, 10], ['links'], (x, z) => [{ type: 'bridge', from: [x, z - 5], to: [x, z + 5] }]);
   add('buildings', 'building', 'Building block', 'A solid building of any size and height, with windows.', ['city', 'town', 'building'], [8, 8], ['streets'], (x, z, o) => [{ type: 'building', area: [x - 4, z - 4, x + 4, z + 4], height: (o && o.height) || 8 }]);
   add('buildings', 'fire-escape', 'Fire escape', 'Stairs and landings up the side of a building.', ['city', 'climb', 'building'], [2, 4], ['streets'], (x, z) => [{ type: 'fireescape', at: [x, z], face: '+z', floors: 3 }]);
   add('buildings', 'interior-apartment', 'Flat with rooms', 'A building you can walk into: rooms, doors and furniture.', ['indoor', 'city', 'home', 'heist'], [12, 10], ['interiors'], (x, z) => [{ type: 'interior', preset: 'apartment', at: [x, z] }]);

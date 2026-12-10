@@ -171,6 +171,13 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   generator makes about a third of village houses enterable), and Check game says what cannot be walked to from the
   start. The prompter turns flow on when a game has quests or a clock ("3 lives", "survive 2 minutes", "timed"), joins
   a second area with a road and signposts, and puts signposts round explore games.
+- Dressing (kits/dressing): `{ type: 'decor', kind }` (27 props: well, barrels, stall, campfire, tent, fountain ...),
+  `{ type: 'garden', area, kind: flowers|vegetables|orchard|herbs, fence }`, `{ type: 'square', area }` (market
+  square), houses with `"yard": true`. Village areas turn plazas into squares and parks into gardens. All of these and
+  the plants, houses, fences, signposts, portals and launch pads are in the catalogue with tags (`kit.catalogueDress`).
+  Prompt words the prompter reads for them: gardens, farm/orchard, market, camp, fenced, houses you can enter,
+  signposts/fast travel, launch pads, portals, uncharted/fog of war, lives, timed, survive N minutes. Change it
+  understands "add a farm", "remove the market", "let me go inside the houses" and so on.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

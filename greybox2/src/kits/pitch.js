@@ -69,6 +69,12 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (m && /\b(timed|timer|clock|time limit|before time|in under|within|survive|countdown|race against|minutes? to|seconds? to)\b/.test(lower)) P.timer = +m[1] * (/^s/.test(m[2]) ? 1 : 60);
     else if (/\b(timed|against the clock|time limit|countdown|race against time)\b/.test(lower)) P.timer = 180;
     if (/\bsurviv(e|al)\b/.test(lower) && P.timer) P.survive = true;
+    // the world's dressing and joins (kits/dressing, links, travel, worldmap, flow)
+    const ww = (re) => re.test(lower);
+    P.world = { gardens: ww(/\b(gardens?|flower ?beds?|allotments?|greenhouse)\b/), farm: ww(/\b(farms?|farmland|farmer|ranch|crops|harvest|orchards?|barns?|fields of)\b/),
+      market: ww(/\b(markets?|marketplace|bazaar|stalls?|trading post|fair)\b/), camp: ww(/\b(camp|campsite|camping|campfires?|tents?|bonfire)\b/),
+      map: ww(/\b(fog of war|uncharted|unexplored|unknown lands?|chart(ing)? the|map it|discover the map)\b/), pads: ww(/\b(launch|jump|bounce|boost)\s*-?pads?\b|\bcatapults?\b|\bgeysers?\b|\blaunchers?\b/),
+      portals: ww(/\b(portals?|teleporters?|warp ?gates?|gateways?)\b/), signs: ww(/\b(signposts?|fast travel|waypoints?|landmarks?)\b/) };
     // money and a shop
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
@@ -132,6 +138,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(narrow)\s+(roads|streets|paths)\b|\balleys?\b|\blanes?\b/)) A.width = 2.5;
     if (w(/\b(skyscrapers?|high-?rises?|tall buildings|tower blocks)\b/)) A.floors = 10;
     if (w(/\b(parks?|plazas?|squares?|gardens?|courtyards?)\b/)) A.open = 4;
+    if (w(/\b(enter|go into|go inside|walk into|step into|visit|explore)\s+(the\s+)?(houses?|homes?|cottages?|buildings?|cabins?)\b|\b(houses?|homes?|cottages?|buildings?)\s+(you|she|he|they)\s+can\s+(enter|go (in|into|inside)|walk into)\b|\bindoors\b|\binteriors?\b/)) A.inside = true;
+    if (w(/\b(fenced|fences?|picket|hedges?|hedgerows?|walled gardens?)\b/)) A.fences = 0.9;
     // the land under it (kits/terrain)
     if (w(/\b(hills?|hilly|rolling|valleys?|highlands?|slopes?)\b/)) A.hills = Math.max(A.hills || 0, 0.7);
     if (w(/\b(mountains?|mountainous|peaks?|alpine)\b/)) Object.assign(A, { hills: 1, cliffs: Math.max(A.cliffs || 0, 0.3) });
@@ -287,6 +295,56 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       add('Travel', signs.length + ' signposts (' + signs.map((q) => q.name).join(', ') + '); found places can be travelled to from the map');
     }
     things.push(...signs);
+    // the world's dressing from the words: gardens, a farm, a market square, a camp, launch pads, portals, the map
+    const W2 = P.world || {}, made = [];
+    const areaOf = (q) => (q.area && ['house', 'garden', 'square', 'building', 'pool', 'interior', 'fence'].includes(q.type) ? q.area : null);
+    const freeRect = (cx, cz, w, d, r) => {
+      for (let k = 0; k < 80; k++) {
+        const x = Math.round(cx + (rand() - 0.5) * 2 * r), z = Math.round(cz + (rand() - 0.5) * 2 * r), b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+        if (Math.hypot(x - main.start[0], z - main.start[2]) < Math.max(w, d) / 2 + 3) continue;
+        if (things.some((q) => { const a = areaOf(q); if (a) return b[0] < a[2] + 1 && b[2] > a[0] - 1 && b[1] < a[3] + 1 && b[3] > a[1] - 1; const at = q.at; if (!at || q.type === 'floor' || q.type === 'scatter') return false; const qx = at[0], qz = at[at.length - 1]; return qx > b[0] - 1 && qx < b[2] + 1 && qz > b[1] - 1 && qz < b[3] + 1; })) continue;
+        if (main.extent && (b[0] < main.extent[0] + 1 || b[2] > main.extent[2] - 1 || b[1] < main.extent[1] + 1 || b[3] > main.extent[3] - 1)) continue;
+        return b;
+      }
+      // no room inside: just outside the place, on a ring round it
+      const e = main.extent || [-20, -20, 20, 20], mx = (e[0] + e[2]) / 2, mz = (e[1] + e[3]) / 2, rr = Math.max(e[2] - e[0], e[3] - e[1]) / 2 + Math.max(w, d) / 2 + 3;
+      for (let k = 0; k < 24; k++) {
+        const ang = rand() * 6.283, x = Math.round(mx + Math.cos(ang) * rr), z = Math.round(mz + Math.sin(ang) * rr), b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+        if (areas.some((q) => q !== areas[0] && q.out.extent && b[0] < q.out.extent[2] + 2 && b[2] > q.out.extent[0] - 2 && b[1] < q.out.extent[3] + 2 && b[3] > q.out.extent[1] - 2)) continue;
+        if (things.some((q) => { const a = areaOf(q); return a && b[0] < a[2] + 1 && b[2] > a[0] - 1 && b[1] < a[3] + 1 && b[3] > a[1] - 1; })) continue;
+        return b;
+      }
+      return null;
+    };
+    const st0 = main.start;
+    if (gb.kit.garden && W2.gardens) for (let i = 0; i < 2; i++) { const b = freeRect(st0[0], st0[2], 10, 7, 22); if (b) { things.push({ type: 'garden', area: b, kind: i ? 'vegetables' : 'flowers', fence: true, seed: seed + i }); made.push(i ? 'a vegetable garden' : 'a flower garden'); } }
+    if (gb.kit.garden && W2.farm) {
+      const b = freeRect(st0[0], st0[2], 26, 14, 26);
+      if (b) {
+        things.push({ type: 'house', style: 'barn', area: [b[0], b[1], b[0] + 10, b[1] + 8], yard: true, seed });
+        things.push({ type: 'garden', kind: 'vegetables', area: [b[0] + 12, b[1], b[2], b[1] + 7], fence: true, seed: seed + 3 }, { type: 'garden', kind: 'orchard', area: [b[0] + 12, b[1] + 8, b[2], b[3]], seed: seed + 4 });
+        for (let i = 0; i < 3; i++) things.push({ type: 'decor', kind: i ? 'haybale' : 'cart', at: [b[0] + 1 + i * 2.6, b[3] - 1.5], yaw: rand() * 6, seed: seed + i });
+        made.push('a farm (barn, vegetables, orchard, hay)');
+      }
+    }
+    if (gb.kit.square && W2.market && !things.some((q) => q.type === 'square')) { const b = freeRect(st0[0], st0[2], 16, 13, 18); if (b) { things.push({ type: 'square', area: b, middle: 'fountain', stalls: 4, seed }); made.push('a market square'); } }
+    if (gb.kit.decor && W2.camp) { const b = freeRect(st0[0], st0[2], 9, 9, 20); if (b) { const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2; things.push({ type: 'decor', kind: 'campfire', at: [cx, cz] }, { type: 'decor', kind: 'tent', at: [cx - 3, cz + 1], yaw: 0.6, seed }, { type: 'decor', kind: 'tent', at: [cx + 3, cz + 1.5], yaw: -0.5, seed: seed + 1 }, { type: 'decor', kind: 'woodpile', at: [cx, cz - 3], seed }); made.push('a camp (fire, tents)'); } }
+    if (gb.kit.launchpad && W2.pads) {
+      const tall = things.filter((q) => q.type === 'box' && q.size && q.size[1] >= 2.5 && q.size[0] >= 2 && q.size[2] >= 2).slice(0, 3);
+      for (const q of tall) { const dx = q.at[0] - st0[0], dz = q.at[2] - st0[2], l = Math.hypot(dx, dz) || 1, off = Math.max(q.size[0], q.size[2]) / 2 + 5; things.push({ type: 'launchpad', at: [Math.round((q.at[0] - dx / l * off) * 10) / 10, Math.round((q.at[2] - dz / l * off) * 10) / 10], to: [q.at[0], (q.at[1] || 0) + q.size[1], q.at[2]] }); }
+      if (!tall.length) { const b = freeRect(st0[0], st0[2], 4, 16, 16); if (b) { const cx = (b[0] + b[2]) / 2; things.push({ type: 'box', at: [cx, 0, b[3] - 2], size: [4, 4, 4], material: 'stone' }, { type: 'launchpad', at: [cx, b[1] + 2], to: [cx, 4, b[3] - 2] }, { type: 'pickup', what: 'gem', at: [cx, 4.2, b[3] - 2] }); } }
+      made.push('launch pads up onto high places');
+    }
+    if (W2.portals && second) {
+      const ri = things.findIndex((q) => q.type === 'road'); if (ri >= 0) things.splice(ri, 1);
+      const a = main.start, b = second.out.start;
+      things.push({ type: 'portal', at: [a[0] + 4, a[1], a[2] + 4], to: [b[0], b[1] + 0.2, b[2] + 2], label: 'To the ' + (AREA_NAMES[second.genre] || 'beyond').toLowerCase() }, { type: 'portal', at: [b[0] - 4, b[1], b[2] + 4], to: [a[0], a[1] + 0.2, a[2] + 2], label: 'Back' });
+      made.push('portals between the two places');
+    }
+    if (W2.signs && !signs.length && gb.kit.places) { const spots = things.filter((q) => q.type === 'square' || q.type === 'garden').slice(0, 3); things.push({ type: 'signpost', at: spotNear(st0[0] + 3, st0[2] + 2, 2), name: 'Start' }); spots.forEach((q, i) => things.push({ type: 'signpost', at: [q.area[0] - 1, q.area[1] - 1], name: q.type === 'square' ? 'Market' : ['Gardens', 'Allotments', 'Orchard'][i % 3] })); made.push('signposts to travel between'); }
+    const mapOpts = W2.map ? { explore: true } : undefined;
+    if (mapOpts) made.push('a map that fills in as she explores');
+    if (made.length) add('World', made.join(', '));
 
     // talkers: dialogue that fits their role and the quests
     const dialogues = {}, cast = {};
@@ -356,11 +414,12 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
+    for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
     if (P.companion) modules.dog = true;   // the companion's content pack
-    if (useFlow) modules.flow = true;
+    if (useFlow || things.some((q) => q.type === 'portal')) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
@@ -371,7 +430,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined,
+      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };

@@ -12,6 +12,7 @@
      another layout / new map           a new seed, same plan
      add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
      stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
+     add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war; fences; houses you can enter
 
    kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
    kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box). */
@@ -85,6 +86,14 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(less water|no lakes?|no water|drier|dry land|smaller lakes?)\b/, (P, m) => area(P, 'water', /\bno\b/.test(m[0]) ? -1 : -0.3, /\bno\b/.test(m[0]) ? 'no water' : 'less water'), 'less water'],
     [/\b(more cliffs|add cliffs|cliffs|steeper|craggy|rocky)\b/, (P) => area(P, 'cliffs', 0.4, 'cliffs'), 'add cliffs'],
     [/\b(no cliffs|fewer cliffs|gentler|smoother)\b/, (P, m) => area(P, 'cliffs', /\bno\b/.test(m[0]) ? -1 : -0.4, 'gentler land'), 'no cliffs'],
+    // the world's dressing and joins (kits/dressing, links, travel, worldmap, flow): add or take away
+    ...[['gardens', /gardens?|flower ?beds?|allotments?/, 'gardens', 'add gardens'], ['farm', /farms?|farmland|orchards?|barns?|crops/, 'a farm', 'add a farm'], ['market', /markets?|marketplace|bazaar|stalls?/, 'a market square', 'add a market'],
+      ['camp', /camp|campsite|campfires?|tents?/, 'a camp', 'add a camp'], ['pads', /(launch|jump|bounce)\s*-?pads?|catapults?/, 'launch pads', 'add launch pads'], ['portals', /portals?|teleporters?/, 'portals', 'add portals'],
+      ['signs', /signposts?|fast travel|waypoints?/, 'signposts', 'add signposts'], ['map', /fog of war|a map that fills in|explored map|map fog/, 'a map that fills in', 'add fog of war']]
+      .map((q) => [new RegExp('\\b(' + q[1].source + ')\\b'),
+        (P, m) => { P.world = Object.assign({}, P.world); const off = /\b(remove|no|without|get rid of|take away|less)\b/.test(m.input); if (!!P.world[q[0]] === !off) return false; P.world[q[0]] = !off; return (off ? 'no ' : '') + q[2]; }, q[3]]),
+    [/\b(enter|go into|go inside|walk into|inside)\b.*\b(houses?|homes?|cottages?|buildings?)\b|\bindoors\b/, (P, m) => { if (/\b(no|not|can't|cannot|without)\b/.test(m.input)) { if (!P.area || !P.area.inside) return false; P.area = Object.assign({}, P.area, { inside: false }); return 'houses closed'; } if (P.area && P.area.inside) return false; P.area = Object.assign({}, P.area, { inside: true }); return 'houses to go into'; }, 'houses you can enter'],
+    [/\b(fences?|fenced|picket|hedges?)\b/, (P, m) => { const off = /\b(no|remove|without)\b/.test(m.input); P.area = Object.assign({}, P.area); const was = P.area.fences; P.area.fences = off ? 0 : 0.9; return was !== P.area.fences && (off ? 'no fences' : 'fenced gardens'); }, 'add fences']
   ];
   // one slider of the area generator, nudged and kept in its range (only where the place is built by it)
   const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5], hills: [0, 1], water: [0, 1], cliffs: [0, 1] };

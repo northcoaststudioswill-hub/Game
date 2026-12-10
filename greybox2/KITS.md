@@ -454,6 +454,7 @@ add an elder (merchant, guard, friend, stranger)             call it <name>
 another layout / new map           a new seed, same plan
 add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
 stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
+add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war; fences; houses you can enter
 kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
 kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box).
 ```
@@ -578,6 +579,28 @@ starts a wave at once. Events: 'directorWave' (group), 'directorRest', 'director
 ```
 
 kit: `director`, `directorNow`
+
+## dressing
+
+*kits · on · needs render, level · uses materials, nature, links, seats, streets*
+
+```
+DRESSING: the small things that make a place lived in: props, gardens, village squares and house yards.
+{ "type": "decor", "kind": "well", "at": [x, z], "yaw": 0, "seed": 3 }
+{ "type": "garden", "area": [x0, z0, x1, z1], "kind": "flowers" | "vegetables" | "orchard" | "herbs", "fence": true }
+{ "type": "square", "area": [x0, z0, x1, z1], "middle": "fountain" | "well" | "statue", "stalls": 3 }
+houses take "yard": true (barrels, a woodpile, planters, hay ... by the house's style, beside the walls, off the door)
+Decor kinds (kit.decorKinds()): well, barrel, barrels, crates, haybale, hay, woodpile, cart, stall, planter,
+flowerbed, vegpatch, scarecrow, campfire, tent, picnic, fountain, statue, trough, beehive, mailbox, birdbath, pond,
+sack, anvil, lantern, bush-pot. Each is one small mesh in its own colours (seeded), solid where it stands up
+(she can climb onto barrels, crates and carts); beds, patches and ponds are walkable. A garden lays out beds and
+rows with a path through the middle (and a fence with a gate, kits/links); an orchard plants fruit trees
+(kits/nature). A square paves the ground and puts a fountain, well or statue in the middle, market stalls, benches
+and lamps round it.
+kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house).
+```
+
+kit: `decor`, `decorKinds`, `dressYard`, `garden`, `square`
 
 ## economy
 
@@ -785,12 +808,13 @@ kit: `hidden`, `inGrass`, `tallGrass`
 
 ## houses
 
-*kits · on · needs render, level · uses materials, hero*
+*kits · on · needs render, level · uses materials, hero, dressing*
 
 ```
 HOUSES: village and town buildings with walkable roofs, seeded so a street of them is a street of different houses.
 { "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
 "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a", "inside": true }
+"yard": true puts things round it that suit its style (kits/dressing): planters, barrels, a woodpile, hay ...
 "inside": true makes it a house she can walk into: the door stands open, the walls are hollow, there is a wooden
 floor, a bed, a shelf, a table and stools, and while she is inside the roof and the walls in the camera's way are
 hidden. (Not for the barn.)

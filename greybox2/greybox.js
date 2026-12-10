@@ -10779,6 +10779,8 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     merge(1, (a) => tag({ type: 'floor', area: a, material: o.pathMat, layer: 1 }));
     for (const op of opens) {
       const a = [r1(X(op.r[0])), r1(Z(op.r[1])), r1(X(op.r[2] + 1)), r1(Z(op.r[3] + 1))], cx = r1((a[0] + a[2]) / 2), cz = r1((a[1] + a[3]) / 2);
+      if (village && op.kind === 'plaza' && has('square') && a[2] - a[0] >= 8 && a[3] - a[1] >= 8) { tag({ type: 'square', area: a, material: 'cobble', seed: R.int(1, 9999) }); continue; }
+      if (village && op.kind === 'park' && has('garden') && R() < 0.6) { tag({ type: 'floor', area: a, material: 'meadow', layer: 2 }); tag({ type: 'garden', area: [r1(a[0] + 1), r1(a[1] + 1), r1(a[2] - 1), r1(a[3] - 1)], kind: R.pick(['flowers', 'vegetables', 'orchard', 'herbs']), fence: R() < 0.5, seed: R.int(1, 9999) }); continue; }
       tag({ type: 'floor', area: a, material: op.kind === 'plaza' ? 'stone' : 'meadow', layer: 2 });
       if (op.kind === 'park' && has('tree')) for (let k = 0; k < 2 + Math.round(o.trees * 4); k++) { const at2 = [r1(a[0] + 1 + R() * (a[2] - a[0] - 2)), 0, r1(a[1] + 1 + R() * (a[3] - a[1] - 2))]; tag(biome ? { type: 'plant', kind: R.pick(['round', 'oak', 'bush', 'flowers']), at: at2, seed: R.int(1, 99999) } : { type: 'tree', at: at2 }); }
       if (op.kind === 'plaza' && has('lamp')) { tag({ type: 'lamp', at: [r1(a[0] + 0.8), r1(a[1] + 0.8)] }); tag({ type: 'lamp', at: [r1(a[2] - 0.8), r1(a[3] - 0.8)] }); }
@@ -10787,9 +10789,9 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     for (const p of plots) {
       const x0 = r1(X(p[0]) + 0.2), z0 = r1(Z(p[1]) + 0.2), x1 = r1(X(p[2] + 1) - 0.2), z1 = r1(Z(p[3] + 1) - 0.2), h = R.int(1, Math.max(1, o.floors)) * 3;
       if (village) {
-        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))), inside: R() < 0.35 || undefined });
+        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))), inside: (o.inside === undefined ? R() < 0.35 : o.inside) || undefined, yard: has('decor') || undefined });
         // some gardens get a fence, its gate on the side toward the nearest path (where the door is)
-        if (has('fence') && R() < 0.4 && x1 - x0 > 6 && z1 - z0 > 6) {
+        if (has('fence') && R() < (o.fences === undefined ? 0.4 : o.fences) && x1 - x0 > 6 && z1 - z0 > 6) {
           const cx = (p[0] + p[2]) / 2, cz = (p[1] + p[3]) / 2; let g = null, bd = 1e9;
           for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (G[j * N + i] === 1) { const d = Math.hypot(i - cx, j - cz); if (d < bd) { bd = d; g = [r1(X(i) + 0.5), r1(Z(j) + 0.5)]; } }
           tag({ type: 'fence', area: [x0, z0, x1, z1], gate: g || true, style: R.pick(['picket', 'wood', 'hedge', 'stone']) });
@@ -13114,6 +13116,51 @@ GB.module('catalogue', { needs: ['level'], uses: ['materials', 'setpieces', 'lib
   add('props', 'workbench', 'Workbench', 'A bench for crafting.', ['craft', 'economy', 'camp', 'base'], [2, 1], ['economy'], one({ type: 'workbench' }));
 
   // ---- buildings
+  // ---- the village and country kits: decor (kits/dressing), houses, plants, links, travel, flow
+  const DECOR = {
+    well: ['Well', 'A stone well with a little roof and a bucket.', ['village', 'town', 'farm', 'square', 'old'], [1.8, 1.8]],
+    barrel: ['Barrel', 'A wooden barrel to climb onto.', ['clutter', 'village', 'town', 'dock', 'tavern', 'shop'], [0.8, 0.8]],
+    barrels: ['Barrels', 'Three barrels together.', ['clutter', 'village', 'dock', 'shop', 'market', 'cover'], [1.5, 1.3]],
+    crates: ['Crates', 'A stack of three wooden crates.', ['clutter', 'dock', 'shop', 'market', 'warehouse', 'cover'], [1.7, 0.9]],
+    haybale: ['Hay bale', 'A square bale of hay.', ['farm', 'barn', 'village', 'cover'], [1.2, 0.8]],
+    hay: ['Hay roll', 'A round roll of hay on its side.', ['farm', 'barn', 'field'], [1.2, 1.2]],
+    woodpile: ['Woodpile', 'Logs stacked for the fire.', ['cabin', 'camp', 'village', 'forest'], [1.2, 1.4]],
+    cart: ['Cart', 'A wooden hand cart, sometimes with hay.', ['farm', 'market', 'village', 'town'], [1.5, 2.2]],
+    stall: ['Market stall', 'A counter with fruit under a striped awning.', ['market', 'town', 'square', 'shop'], [2.2, 0.8]],
+    planter: ['Planter', 'A wooden box of flowers.', ['garden', 'cottage', 'town', 'cozy'], [1, 0.5]],
+    flowerbed: ['Flower bed', 'A low bed of mixed flowers.', ['garden', 'park', 'cozy', 'cottage'], [2, 1]],
+    vegpatch: ['Vegetable patch', 'Rows of cabbages, carrots or leeks.', ['garden', 'farm', 'cozy', 'field'], [2.4, 1.4]],
+    scarecrow: ['Scarecrow', 'A straw figure on a post.', ['farm', 'field', 'spooky'], [0.5, 0.5]],
+    campfire: ['Campfire', 'A ring of stones round a fire.', ['camp', 'forest', 'night', 'cozy'], [1.2, 1.2]],
+    tent: ['Tent', 'A cloth tent.', ['camp', 'forest', 'festival'], [1.9, 2.4]],
+    picnic: ['Picnic table', 'A table with benches on both sides.', ['park', 'camp', 'garden'], [1.8, 1.6]],
+    fountain: ['Fountain', 'A stone basin with water and a spout.', ['square', 'town', 'park', 'plaza'], [3.4, 3.4]],
+    statue: ['Statue', 'A figure on a stone plinth.', ['square', 'town', 'park', 'plaza', 'old'], [1.1, 1.1]],
+    trough: ['Trough', 'A long wooden trough of water.', ['farm', 'barn', 'stable'], [1.8, 0.6]],
+    beehive: ['Beehive', 'A stacked wooden hive.', ['farm', 'garden', 'orchard'], [0.6, 0.6]],
+    mailbox: ['Mailbox', 'A box on a post by the door.', ['home', 'town', 'village'], [0.4, 0.5]],
+    birdbath: ['Birdbath', 'A stone bowl of water on a stem.', ['garden', 'park', 'cozy'], [0.6, 0.6]],
+    pond: ['Garden pond', 'A small pond ringed with stones, a lily pad on it.', ['garden', 'park', 'cozy'], [3, 2.4]],
+    sack: ['Sack', 'A sack of grain.', ['clutter', 'farm', 'market', 'shop'], [0.6, 0.5]],
+    anvil: ['Anvil', 'An anvil on a stump.', ['smithy', 'craft', 'village'], [0.8, 0.4]],
+    lantern: ['Lantern post', 'A short post with a lit lantern.', ['village', 'night', 'path'], [0.3, 0.3]],
+    'bush-pot': ['Potted bush', 'A round bush in a clay pot.', ['garden', 'town', 'cozy', 'shop'], [0.7, 0.7]]
+  };
+  for (const k of Object.keys(DECOR)) add('props', 'decor-' + k, DECOR[k][0], DECOR[k][1], DECOR[k][2].concat(['decor']), DECOR[k][3], ['dressing'], (x, z, o) => [{ type: 'decor', kind: k, at: [x, z], yaw: (o && o.yaw) || 0 }]);
+  for (const g of [['flowers', 'Flower garden', 'Flower beds either side of a path, a birdbath or pond in the middle.', ['garden', 'cozy', 'cottage', 'park']], ['vegetables', 'Vegetable garden', 'Rows of vegetables, a scarecrow and a trough, fenced.', ['garden', 'farm', 'cozy', 'field']], ['orchard', 'Orchard', 'Fruit trees in rows and a beehive.', ['farm', 'garden', 'nature']], ['herbs', 'Herb garden', 'Planters and beds of herbs.', ['garden', 'cottage', 'cozy']]])
+    add('nature', 'garden-' + g[0], g[1], g[2], g[3], [10, 8], ['dressing'], (x, z) => [{ type: 'garden', kind: g[0], area: [x - 5, z - 4, x + 5, z + 4], fence: g[0] !== 'orchard' }]);
+  add('buildings', 'village-square', 'Village square', 'Cobbles with a fountain, well or statue, market stalls, benches and lamps.', ['town', 'village', 'square', 'market', 'plaza'], [16, 14], ['dressing'], (x, z) => [{ type: 'square', area: [x - 8, z - 7, x + 8, z + 7] }]);
+  for (const st of [['cottage', [6, 5]], ['house', [7, 6]], ['shop', [7, 6]], ['cabin', [6, 5]], ['barn', [10, 8]], ['townhouse', [5, 8]], ['tower', [5, 5]], ['hut', [4, 4]]])
+    add('buildings', 'house-' + st[0], st[0][0].toUpperCase() + st[0].slice(1), 'A seeded ' + st[0] + ' with a walkable roof, things round it by its style.', ['village', 'town', 'home', 'building', st[0] === 'barn' ? 'farm' : st[0] === 'shop' ? 'shop' : st[0] === 'cabin' ? 'forest' : 'cozy'], st[1], ['houses'], (x, z) => [{ type: 'house', style: st[0], area: [x - st[1][0] / 2, z - st[1][1] / 2, x + st[1][0] / 2, z + st[1][1] / 2], yard: true }]);
+  add('buildings', 'house-inside', 'House to walk into', 'A cottage with its door open: a bed, a shelf, a table inside; the roof hides while she is in.', ['village', 'town', 'home', 'indoor', 'cozy'], [7, 6], ['houses'], (x, z) => [{ type: 'house', style: 'cottage', area: [x - 3.5, z - 3, x + 3.5, z + 3], inside: true, yard: true }]);
+  for (const pk of [['oak', 'Oak tree', ['forest', 'park', 'shade']], ['round', 'Round tree', ['park', 'town', 'garden']], ['birch', 'Birch', ['forest', 'park']], ['pine', 'Pine', ['forest', 'mountain', 'cold']], ['snowpine', 'Snowy pine', ['snow', 'cold', 'winter']], ['palm', 'Palm', ['beach', 'island', 'tropical']], ['cactus', 'Cactus', ['desert']], ['dead', 'Dead tree', ['swamp', 'spooky']], ['bush', 'Bush', ['garden', 'park', 'forest', 'cover']], ['flowers', 'Wild flowers', ['meadow', 'garden', 'cozy']], ['fern', 'Fern', ['forest', 'swamp']], ['boulder', 'Mossy boulder', ['mountain', 'forest', 'cover']], ['log', 'Fallen log', ['forest']], ['stump', 'Stump', ['forest']], ['mushroom', 'Mushrooms', ['forest', 'cave', 'spooky']], ['crystal', 'Crystal', ['cave', 'magic']], ['reeds', 'Reeds', ['swamp', 'water', 'lake']]])
+    add('nature', 'plant-' + pk[0], pk[1], 'A seeded ' + pk[1].toLowerCase() + ' (kits/nature).', ['nature', 'plant'].concat(pk[2]), [2, 2], ['nature'], (x, z) => [{ type: 'plant', kind: pk[0], at: [x, z] }]);
+  for (const f of [['wood', 'Wooden fence'], ['picket', 'Picket fence'], ['stone', 'Stone wall'], ['hedge', 'Hedge']])
+    add('ground', 'fence-' + f[0], f[1], f[1] + ' round a 6 by 6 m yard, a gate on one side.', ['fence', 'yard', 'farm', 'garden', 'village'], [6.5, 6.5], ['links'], (x, z) => [{ type: 'fence', style: f[0], area: [x - 3, z - 3, x + 3, z + 3], gate: [x, z - 3] }]);
+  add('play', 'launchpad', 'Launch pad', 'Step on it and fly 10 m ahead in an arc.', ['course', 'fun', 'bounce', 'shortcut'], [2, 12], ['links'], (x, z) => [{ type: 'launchpad', at: [x, z - 5], to: [x, z + 5] }]);
+  add('play', 'signpost', 'Signpost', 'A named signpost: found by walking up, a place to travel to, arms pointing at other places.', ['travel', 'village', 'path', 'explore'], [1, 1], ['travel'], (x, z, o) => [{ type: 'signpost', at: [x, z], name: (o && o.name) || 'Crossroads' }]);
+  add('play', 'portal', 'Portal', 'A glowing arch that takes her to another place or level.', ['travel', 'magic', 'level'], [3, 1], ['flow'], (x, z, o) => [{ type: 'portal', at: [x, 0, z], to: (o && o.to) || 'next' }]);
+  add('water', 'bridge', 'Footbridge', 'A plank bridge with rails and a little arch.', ['water', 'river', 'village', 'path'], [3, 10], ['links'], (x, z) => [{ type: 'bridge', from: [x, z - 5], to: [x, z + 5] }]);
   add('buildings', 'building', 'Building block', 'A solid building of any size and height, with windows.', ['city', 'town', 'building'], [8, 8], ['streets'], (x, z, o) => [{ type: 'building', area: [x - 4, z - 4, x + 4, z + 4], height: (o && o.height) || 8 }]);
   add('buildings', 'fire-escape', 'Fire escape', 'Stairs and landings up the side of a building.', ['city', 'climb', 'building'], [2, 4], ['streets'], (x, z) => [{ type: 'fireescape', at: [x, z], face: '+z', floors: 3 }]);
   add('buildings', 'interior-apartment', 'Flat with rooms', 'A building you can walk into: rooms, doors and furniture.', ['indoor', 'city', 'home', 'heist'], [12, 10], ['interiors'], (x, z) => [{ type: 'interior', preset: 'apartment', at: [x, z] }]);
@@ -13341,6 +13388,12 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (m && /\b(timed|timer|clock|time limit|before time|in under|within|survive|countdown|race against|minutes? to|seconds? to)\b/.test(lower)) P.timer = +m[1] * (/^s/.test(m[2]) ? 1 : 60);
     else if (/\b(timed|against the clock|time limit|countdown|race against time)\b/.test(lower)) P.timer = 180;
     if (/\bsurviv(e|al)\b/.test(lower) && P.timer) P.survive = true;
+    // the world's dressing and joins (kits/dressing, links, travel, worldmap, flow)
+    const ww = (re) => re.test(lower);
+    P.world = { gardens: ww(/\b(gardens?|flower ?beds?|allotments?|greenhouse)\b/), farm: ww(/\b(farms?|farmland|farmer|ranch|crops|harvest|orchards?|barns?|fields of)\b/),
+      market: ww(/\b(markets?|marketplace|bazaar|stalls?|trading post|fair)\b/), camp: ww(/\b(camp|campsite|camping|campfires?|tents?|bonfire)\b/),
+      map: ww(/\b(fog of war|uncharted|unexplored|unknown lands?|chart(ing)? the|map it|discover the map)\b/), pads: ww(/\b(launch|jump|bounce|boost)\s*-?pads?\b|\bcatapults?\b|\bgeysers?\b|\blaunchers?\b/),
+      portals: ww(/\b(portals?|teleporters?|warp ?gates?|gateways?)\b/), signs: ww(/\b(signposts?|fast travel|waypoints?|landmarks?)\b/) };
     // money and a shop
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
@@ -13404,6 +13457,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(narrow)\s+(roads|streets|paths)\b|\balleys?\b|\blanes?\b/)) A.width = 2.5;
     if (w(/\b(skyscrapers?|high-?rises?|tall buildings|tower blocks)\b/)) A.floors = 10;
     if (w(/\b(parks?|plazas?|squares?|gardens?|courtyards?)\b/)) A.open = 4;
+    if (w(/\b(enter|go into|go inside|walk into|step into|visit|explore)\s+(the\s+)?(houses?|homes?|cottages?|buildings?|cabins?)\b|\b(houses?|homes?|cottages?|buildings?)\s+(you|she|he|they)\s+can\s+(enter|go (in|into|inside)|walk into)\b|\bindoors\b|\binteriors?\b/)) A.inside = true;
+    if (w(/\b(fenced|fences?|picket|hedges?|hedgerows?|walled gardens?)\b/)) A.fences = 0.9;
     // the land under it (kits/terrain)
     if (w(/\b(hills?|hilly|rolling|valleys?|highlands?|slopes?)\b/)) A.hills = Math.max(A.hills || 0, 0.7);
     if (w(/\b(mountains?|mountainous|peaks?|alpine)\b/)) Object.assign(A, { hills: 1, cliffs: Math.max(A.cliffs || 0, 0.3) });
@@ -13559,6 +13614,56 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       add('Travel', signs.length + ' signposts (' + signs.map((q) => q.name).join(', ') + '); found places can be travelled to from the map');
     }
     things.push(...signs);
+    // the world's dressing from the words: gardens, a farm, a market square, a camp, launch pads, portals, the map
+    const W2 = P.world || {}, made = [];
+    const areaOf = (q) => (q.area && ['house', 'garden', 'square', 'building', 'pool', 'interior', 'fence'].includes(q.type) ? q.area : null);
+    const freeRect = (cx, cz, w, d, r) => {
+      for (let k = 0; k < 80; k++) {
+        const x = Math.round(cx + (rand() - 0.5) * 2 * r), z = Math.round(cz + (rand() - 0.5) * 2 * r), b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+        if (Math.hypot(x - main.start[0], z - main.start[2]) < Math.max(w, d) / 2 + 3) continue;
+        if (things.some((q) => { const a = areaOf(q); if (a) return b[0] < a[2] + 1 && b[2] > a[0] - 1 && b[1] < a[3] + 1 && b[3] > a[1] - 1; const at = q.at; if (!at || q.type === 'floor' || q.type === 'scatter') return false; const qx = at[0], qz = at[at.length - 1]; return qx > b[0] - 1 && qx < b[2] + 1 && qz > b[1] - 1 && qz < b[3] + 1; })) continue;
+        if (main.extent && (b[0] < main.extent[0] + 1 || b[2] > main.extent[2] - 1 || b[1] < main.extent[1] + 1 || b[3] > main.extent[3] - 1)) continue;
+        return b;
+      }
+      // no room inside: just outside the place, on a ring round it
+      const e = main.extent || [-20, -20, 20, 20], mx = (e[0] + e[2]) / 2, mz = (e[1] + e[3]) / 2, rr = Math.max(e[2] - e[0], e[3] - e[1]) / 2 + Math.max(w, d) / 2 + 3;
+      for (let k = 0; k < 24; k++) {
+        const ang = rand() * 6.283, x = Math.round(mx + Math.cos(ang) * rr), z = Math.round(mz + Math.sin(ang) * rr), b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+        if (areas.some((q) => q !== areas[0] && q.out.extent && b[0] < q.out.extent[2] + 2 && b[2] > q.out.extent[0] - 2 && b[1] < q.out.extent[3] + 2 && b[3] > q.out.extent[1] - 2)) continue;
+        if (things.some((q) => { const a = areaOf(q); return a && b[0] < a[2] + 1 && b[2] > a[0] - 1 && b[1] < a[3] + 1 && b[3] > a[1] - 1; })) continue;
+        return b;
+      }
+      return null;
+    };
+    const st0 = main.start;
+    if (gb.kit.garden && W2.gardens) for (let i = 0; i < 2; i++) { const b = freeRect(st0[0], st0[2], 10, 7, 22); if (b) { things.push({ type: 'garden', area: b, kind: i ? 'vegetables' : 'flowers', fence: true, seed: seed + i }); made.push(i ? 'a vegetable garden' : 'a flower garden'); } }
+    if (gb.kit.garden && W2.farm) {
+      const b = freeRect(st0[0], st0[2], 26, 14, 26);
+      if (b) {
+        things.push({ type: 'house', style: 'barn', area: [b[0], b[1], b[0] + 10, b[1] + 8], yard: true, seed });
+        things.push({ type: 'garden', kind: 'vegetables', area: [b[0] + 12, b[1], b[2], b[1] + 7], fence: true, seed: seed + 3 }, { type: 'garden', kind: 'orchard', area: [b[0] + 12, b[1] + 8, b[2], b[3]], seed: seed + 4 });
+        for (let i = 0; i < 3; i++) things.push({ type: 'decor', kind: i ? 'haybale' : 'cart', at: [b[0] + 1 + i * 2.6, b[3] - 1.5], yaw: rand() * 6, seed: seed + i });
+        made.push('a farm (barn, vegetables, orchard, hay)');
+      }
+    }
+    if (gb.kit.square && W2.market && !things.some((q) => q.type === 'square')) { const b = freeRect(st0[0], st0[2], 16, 13, 18); if (b) { things.push({ type: 'square', area: b, middle: 'fountain', stalls: 4, seed }); made.push('a market square'); } }
+    if (gb.kit.decor && W2.camp) { const b = freeRect(st0[0], st0[2], 9, 9, 20); if (b) { const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2; things.push({ type: 'decor', kind: 'campfire', at: [cx, cz] }, { type: 'decor', kind: 'tent', at: [cx - 3, cz + 1], yaw: 0.6, seed }, { type: 'decor', kind: 'tent', at: [cx + 3, cz + 1.5], yaw: -0.5, seed: seed + 1 }, { type: 'decor', kind: 'woodpile', at: [cx, cz - 3], seed }); made.push('a camp (fire, tents)'); } }
+    if (gb.kit.launchpad && W2.pads) {
+      const tall = things.filter((q) => q.type === 'box' && q.size && q.size[1] >= 2.5 && q.size[0] >= 2 && q.size[2] >= 2).slice(0, 3);
+      for (const q of tall) { const dx = q.at[0] - st0[0], dz = q.at[2] - st0[2], l = Math.hypot(dx, dz) || 1, off = Math.max(q.size[0], q.size[2]) / 2 + 5; things.push({ type: 'launchpad', at: [Math.round((q.at[0] - dx / l * off) * 10) / 10, Math.round((q.at[2] - dz / l * off) * 10) / 10], to: [q.at[0], (q.at[1] || 0) + q.size[1], q.at[2]] }); }
+      if (!tall.length) { const b = freeRect(st0[0], st0[2], 4, 16, 16); if (b) { const cx = (b[0] + b[2]) / 2; things.push({ type: 'box', at: [cx, 0, b[3] - 2], size: [4, 4, 4], material: 'stone' }, { type: 'launchpad', at: [cx, b[1] + 2], to: [cx, 4, b[3] - 2] }, { type: 'pickup', what: 'gem', at: [cx, 4.2, b[3] - 2] }); } }
+      made.push('launch pads up onto high places');
+    }
+    if (W2.portals && second) {
+      const ri = things.findIndex((q) => q.type === 'road'); if (ri >= 0) things.splice(ri, 1);
+      const a = main.start, b = second.out.start;
+      things.push({ type: 'portal', at: [a[0] + 4, a[1], a[2] + 4], to: [b[0], b[1] + 0.2, b[2] + 2], label: 'To the ' + (AREA_NAMES[second.genre] || 'beyond').toLowerCase() }, { type: 'portal', at: [b[0] - 4, b[1], b[2] + 4], to: [a[0], a[1] + 0.2, a[2] + 2], label: 'Back' });
+      made.push('portals between the two places');
+    }
+    if (W2.signs && !signs.length && gb.kit.places) { const spots = things.filter((q) => q.type === 'square' || q.type === 'garden').slice(0, 3); things.push({ type: 'signpost', at: spotNear(st0[0] + 3, st0[2] + 2, 2), name: 'Start' }); spots.forEach((q, i) => things.push({ type: 'signpost', at: [q.area[0] - 1, q.area[1] - 1], name: q.type === 'square' ? 'Market' : ['Gardens', 'Allotments', 'Orchard'][i % 3] })); made.push('signposts to travel between'); }
+    const mapOpts = W2.map ? { explore: true } : undefined;
+    if (mapOpts) made.push('a map that fills in as she explores');
+    if (made.length) add('World', made.join(', '));
 
     // talkers: dialogue that fits their role and the quests
     const dialogues = {}, cast = {};
@@ -13628,11 +13733,12 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
+    for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
     if (P.companion) modules.dog = true;   // the companion's content pack
-    if (useFlow) modules.flow = true;
+    if (useFlow || things.some((q) => q.type === 'portal')) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
@@ -13643,7 +13749,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined,
+      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -13673,6 +13779,7 @@ GB.layer = 'kits';
      another layout / new map           a new seed, same plan
      add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
      stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
+     add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war; fences; houses you can enter
 
    kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
    kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box). */
@@ -13746,6 +13853,14 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(less water|no lakes?|no water|drier|dry land|smaller lakes?)\b/, (P, m) => area(P, 'water', /\bno\b/.test(m[0]) ? -1 : -0.3, /\bno\b/.test(m[0]) ? 'no water' : 'less water'), 'less water'],
     [/\b(more cliffs|add cliffs|cliffs|steeper|craggy|rocky)\b/, (P) => area(P, 'cliffs', 0.4, 'cliffs'), 'add cliffs'],
     [/\b(no cliffs|fewer cliffs|gentler|smoother)\b/, (P, m) => area(P, 'cliffs', /\bno\b/.test(m[0]) ? -1 : -0.4, 'gentler land'), 'no cliffs'],
+    // the world's dressing and joins (kits/dressing, links, travel, worldmap, flow): add or take away
+    ...[['gardens', /gardens?|flower ?beds?|allotments?/, 'gardens', 'add gardens'], ['farm', /farms?|farmland|orchards?|barns?|crops/, 'a farm', 'add a farm'], ['market', /markets?|marketplace|bazaar|stalls?/, 'a market square', 'add a market'],
+      ['camp', /camp|campsite|campfires?|tents?/, 'a camp', 'add a camp'], ['pads', /(launch|jump|bounce)\s*-?pads?|catapults?/, 'launch pads', 'add launch pads'], ['portals', /portals?|teleporters?/, 'portals', 'add portals'],
+      ['signs', /signposts?|fast travel|waypoints?/, 'signposts', 'add signposts'], ['map', /fog of war|a map that fills in|explored map|map fog/, 'a map that fills in', 'add fog of war']]
+      .map((q) => [new RegExp('\\b(' + q[1].source + ')\\b'),
+        (P, m) => { P.world = Object.assign({}, P.world); const off = /\b(remove|no|without|get rid of|take away|less)\b/.test(m.input); if (!!P.world[q[0]] === !off) return false; P.world[q[0]] = !off; return (off ? 'no ' : '') + q[2]; }, q[3]]),
+    [/\b(enter|go into|go inside|walk into|inside)\b.*\b(houses?|homes?|cottages?|buildings?)\b|\bindoors\b/, (P, m) => { if (/\b(no|not|can't|cannot|without)\b/.test(m.input)) { if (!P.area || !P.area.inside) return false; P.area = Object.assign({}, P.area, { inside: false }); return 'houses closed'; } if (P.area && P.area.inside) return false; P.area = Object.assign({}, P.area, { inside: true }); return 'houses to go into'; }, 'houses you can enter'],
+    [/\b(fences?|fenced|picket|hedges?)\b/, (P, m) => { const off = /\b(no|remove|without)\b/.test(m.input); P.area = Object.assign({}, P.area); const was = P.area.fences; P.area.fences = off ? 0 : 0.9; return was !== P.area.fences && (off ? 'no fences' : 'fenced gardens'); }, 'add fences']
   ];
   // one slider of the area generator, nudged and kept in its range (only where the place is built by it)
   const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5], hills: [0, 1], water: [0, 1], cliffs: [0, 1] };
@@ -15122,6 +15237,501 @@ GB.module('director', { needs: ['character', 'hero', 'level'], uses: ['enemies',
     } };
 });
 
+// ===== kits/nature  (src/kits/nature.js)
+GB.layer = 'kits';
+/* NATURE: trees, rocks and plants, low-poly and seeded so no two match, drawn in batches (one draw call per shape
+   variant however many there are), and scattered by biome.
+
+     { "type": "plant", "kind": "oak", "at": [x, z] | [x, y, z], "seed": 3, "size": 1.2, "yaw": 0 }
+     { "type": "scatter", "biome": "forest", "area": [x0, z0, x1, z1], "density": 1, "seed": 1,
+       "keep": [[x0, z0, x1, z1], ...] }                                   whole patches of a biome
+
+   Kinds: oak, round, birch, pine, snowpine, palm, dead, bush, berrybush, rock, boulder, outcrop, pebbles, cactus,
+   mushroom, bigmushroom, reeds, flowers, fern, stump, log, crystal. Trunks, rocks and cacti are solid (she bumps into
+   them and can stand on boulders); leaves, bushes and flowers are not. Each kind comes in a few shapes; the seed picks
+   the shape, the turn and a little size, so a row of oaks is a row of different oaks.
+   Biomes: forest, pine, snow, beach, desert, meadow, swamp, cave, park, rocky. A scatter keeps off water, cliffs, paths
+   (floor areas that are not grass), buildings and the `keep` boxes, keeps a little space between plants, puts rocks on
+   slopes and trees on flatter ground. On hills, rock outcrops grow out of steep ground. Everything sits on the land.
+   kit.plant(kind, x, z, opts), kit.scatter(biome, area, opts) -> how many, kit.biomes(), kit.plantKinds(),
+   kit.natureStats() -> { plants, batches }. */
+GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero', 'links'] }, (gb) => {
+  const L = gb.level, T = THREE;
+  // ---- seeded numbers
+  const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+  // ---- building shapes: parts are { geo, color } merged into one geometry with a colour per vertex
+  const tmpC = new T.Color(), tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpE = new T.Euler(), tmpS = new T.Vector3(), tmpP = new T.Vector3();
+  function part(geo, color, at, rot, scale, shade) {
+    geo = geo.index ? geo.toNonIndexed() : geo;
+    tmpE.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0); tmpQ.setFromEuler(tmpE);
+    tmpS.set(scale ? scale[0] : 1, scale ? scale[1] : 1, scale ? scale[2] : 1); tmpP.set(at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0);
+    geo.applyMatrix4(tmpM.compose(tmpP, tmpQ, tmpS));
+    return { geo, color, shade: shade === undefined ? 0.12 : shade };
+  }
+  function merge(parts, rnd) {
+    let n = 0; for (const p of parts) n += p.geo.attributes.position.count;
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
+    for (const p of parts) {
+      const a = p.geo.attributes.position, base = new T.Color(p.color);
+      for (let i = 0; i < a.count; i += 3) {   // one colour per face, a little varied, darker low down
+        const j = (rnd() - 0.5) * p.shade, y = (a.getY(i) + a.getY(i + 1) + a.getY(i + 2)) / 3;
+        tmpC.copy(base).offsetHSL(j * 0.15, 0, j - (y < 0.3 ? 0.04 : 0));
+        for (let k = 0; k < 3; k++) { pos[o] = a.getX(i + k); pos[o + 1] = a.getY(i + k); pos[o + 2] = a.getZ(i + k); col[o] = tmpC.r; col[o + 1] = tmpC.g; col[o + 2] = tmpC.b; o += 3; }
+      }
+      p.geo.dispose();
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.computeVertexNormals(); g.computeBoundingSphere();
+    return g;
+  }
+  // a lump: a ball pushed in and out by smooth waves (the same point always moves the same way, so no cracks)
+  function lump(r, detail, rough, rnd, squash) {
+    const g = new T.IcosahedronGeometry(r, detail), a = g.attributes.position, w = [];
+    for (let i = 0; i < 4; i++) w.push([rnd() * 6.28, rnd() * 6.28, rnd() * 6.28, 1.5 + rnd() * 2.5]);
+    for (let i = 0; i < a.count; i++) {
+      const x = a.getX(i), y = a.getY(i), z = a.getZ(i); let k = 1;
+      for (const q of w) k += rough * 0.25 * Math.sin(x / r * q[3] + q[0]) * Math.sin(y / r * q[3] + q[1]) * Math.sin(z / r * q[3] + q[2]);
+      a.setXYZ(i, x * k, y * k * (squash || 1), z * k);
+    }
+    return g;
+  }
+  const cyl = (r0, r1, h, seg) => { const g = new T.CylinderGeometry(r1, r0, h, seg || 6, 1); g.translate(0, h / 2, 0); return g; };
+  const cone = (r, h, seg) => { const g = new T.ConeGeometry(r, h, seg || 7, 1); g.translate(0, h / 2, 0); return g; };
+  const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
+  const BARK = ['#6b4a32', '#5e4330', '#7a5638'], LEAF = ['#4f9a3c', '#5aa844', '#3f8a3a', '#68b04a'], DARK = ['#2f6b3e', '#356f40', '#2b5f3a'];
+  // each kind: (rnd) -> { parts, solid: [radius, height] or null, hide (bushes hide) }
+  const KINDS = {
+    oak: (r) => {
+      const h = 2.2 + r() * 1.2, lean = (r() - 0.5) * 0.15, P = [part(cyl(0.28, 0.2, h, 6), pick(r, BARK), null, [lean, 0, lean])], c = pick(r, LEAF);
+      const n = 3 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r(), d = i ? 0.6 + r() * 0.5 : 0; P.push(part(lump(1 + r() * 0.5, 1, 0.8, r, 0.85), c, [Math.cos(a) * d, h + 0.6 + r() * 0.7, Math.sin(a) * d])); }
+      return { parts: P, solid: [0.3, h] };
+    },
+    round: (r) => {
+      const h = 1.6 + r() * 0.8, P = [part(cyl(0.18, 0.14, h, 6), pick(r, BARK))];
+      P.push(part(lump(1.1 + r() * 0.4, 1, 0.5, r), pick(r, LEAF), [0, h + 0.8, 0]));
+      return { parts: P, solid: [0.2, h] };
+    },
+    birch: (r) => {
+      const h = 3 + r() * 1.5, P = [part(cyl(0.13, 0.09, h, 6), '#e8e4da', null, [(r() - 0.5) * 0.1, 0, (r() - 0.5) * 0.1], null, 0.25)];
+      for (let i = 0; i < 3; i++) P.push(part(lump(0.7 + r() * 0.3, 1, 0.7, r, 1.2), pick(r, ['#9cc84a', '#b0d050', '#88b844']), [(r() - 0.5) * 0.8, h - 0.4 + i * 0.6, (r() - 0.5) * 0.8]));
+      return { parts: P, solid: [0.14, h] };
+    },
+    pine: (r, snow) => {
+      const h = 0.8 + r() * 0.4, tiers = 3 + Math.floor(r() * 3), w = 1.4 + r() * 0.6, P = [part(cyl(0.2, 0.15, h + 1, 6), pick(r, BARK))], c = pick(r, DARK);
+      let y = h;
+      for (let i = 0; i < tiers; i++) {
+        const k = 1 - i / (tiers + 0.5), th = 1.4 + r() * 0.4;
+        P.push(part(cone(w * k, th, 7), c, [0, y, 0], [0, r() * 6.28, 0]));
+        if (snow) P.push(part(cone(w * k * 0.72, th * 0.5, 7), '#f4f8fc', [0, y + th * 0.52, 0], [0, r() * 6.28, 0], null, 0.04));
+        y += th * 0.62;
+      }
+      return { parts: P, solid: [0.22, h + 1] };
+    },
+    palm: (r) => {
+      const segs = 6, h = 3.2 + r() * 1.4, bend = 0.5 + r() * 0.6, P = []; let x = 0, y = 0;
+      for (let i = 0; i < segs; i++) { const t = i / segs, dx = bend * (2 * t + 1 / segs) / segs * 1.2; P.push(part(cyl(0.17 - t * 0.05, 0.15 - t * 0.05, h / segs + 0.05, 6), i % 2 ? '#8a6a48' : '#9a7a52', [x, y, 0], [0, 0, -Math.atan2(dx, h / segs)])); x += dx; y += h / segs; }
+      const n = 6 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r() * 0.4, len = 1.6 + r() * 0.6, g = new T.ConeGeometry(0.32, len, 4, 1); g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0); g.scale(1, 0.25, 1); P.push(part(g, pick(r, ['#4f9a3c', '#5fae48']), [x, y, 0], [0, a, -0.5 - r() * 0.3])); }
+      P.push(part(lump(0.22, 0, 0.3, r), '#6a4a2a', [x, y - 0.15, 0]));
+      return { parts: P, solid: [0.2, h] };
+    },
+    dead: (r) => {
+      const h = 2.4 + r() * 1.2, P = [part(cyl(0.22, 0.1, h, 5), '#6e6258', null, [(r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2], null, 0.2)];
+      for (let i = 0; i < 4; i++) { const a = r() * 6.28, y = h * (0.45 + r() * 0.45), l = 0.7 + r() * 0.8; P.push(part(cyl(0.08, 0.03, l, 4), '#6e6258', [0, y, 0], [Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9])); }
+      return { parts: P, solid: [0.22, h] };
+    },
+    bush: (r, berry) => {
+      const P = [], n = 2 + Math.floor(r() * 3), c = pick(r, LEAF);
+      for (let i = 0; i < n; i++) P.push(part(lump(0.45 + r() * 0.3, 1, 0.7, r, 0.8), c, [(r() - 0.5) * 0.9, 0.35 + r() * 0.15, (r() - 0.5) * 0.9]));
+      if (berry) for (let i = 0; i < 7; i++) { const a = r() * 6.28; P.push(part(new T.IcosahedronGeometry(0.07, 0), '#d43a4a', [Math.cos(a) * 0.55, 0.3 + r() * 0.5, Math.sin(a) * 0.55], null, null, 0.05)); }
+      return { parts: P, solid: null, hide: true };
+    },
+    rock: (r) => ({ parts: [part(lump(0.4 + r() * 0.3, 1, 1.1, r, 0.65 + r() * 0.25), pick(r, ['#8c8478', '#7f7a72', '#938a7c']), [0, 0.12, 0], null, [1 + r() * 0.4, 1, 1], 0.16)], solid: [0.45, 0.45] }),
+    boulder: (r) => ({ parts: [part(lump(1.1 + r() * 0.6, 1, 1, r, 0.7 + r() * 0.2), pick(r, ['#8c8478', '#857f75', '#7a746a']), [0, 0.5, 0], null, [1 + r() * 0.5, 1, 1], 0.16)], solid: [1.1, 1.5] }),
+    outcrop: (r) => { const P = []; for (let i = 0; i < 3; i++) P.push(part(lump(0.9 + r() * 0.7, 1, 1.2, r, 1.2), pick(r, ['#8c8478', '#7a746a']), [(r() - 0.5) * 1.4, 0.2 + i * 0.3, (r() - 0.5) * 1.4], [r() * 0.5, r() * 6, r() * 0.5], null, 0.18)); return { parts: P, solid: [1.2, 1.8] }; },
+    pebbles: (r) => { const P = []; for (let i = 0; i < 5; i++) P.push(part(lump(0.1 + r() * 0.1, 0, 0.6, r, 0.6), pick(r, ['#9a9284', '#857d70', '#a69e90']), [(r() - 0.5) * 1, 0.04, (r() - 0.5) * 1])); return { parts: P, solid: null }; },
+    cactus: (r) => {
+      const h = 1.6 + r() * 1.4, c = pick(r, ['#4f8a46', '#5a9a50']), P = [part(cyl(0.26, 0.24, h, 8), c, null, null, null, 0.08), part(new T.SphereGeometry(0.24, 8, 4, 0, 6.29, 0, 1.6), c, [0, h, 0])];
+      for (let i = 0; i < 1 + Math.floor(r() * 2); i++) { const s = i ? -1 : 1, y = h * (0.35 + r() * 0.3), l = 0.5 + r() * 0.5; P.push(part(cyl(0.14, 0.14, 0.45, 6), c, [0, y, 0], [0, 0, s * 1.57])); P.push(part(cyl(0.14, 0.13, l, 6), c, [s * 0.45, y, 0])); P.push(part(new T.SphereGeometry(0.13, 6, 3, 0, 6.29, 0, 1.6), c, [s * 0.45, y + l, 0])); }
+      return { parts: P, solid: [0.3, h] };
+    },
+    mushroom: (r, big) => {
+      const k = big ? 2.5 + r() * 1.5 : 0.5 + r() * 0.3, cap = pick(r, ['#d44a3a', '#c8a050', '#8a5ad0', '#4ac0b0']), P = [part(cyl(0.12 * k, 0.09 * k, 0.6 * k, 7), '#ece4d0', null, null, null, 0.05)];
+      P.push(part(new T.SphereGeometry(0.42 * k, 9, 5, 0, 6.29, 0, 1.5), cap, [0, 0.55 * k, 0], [(r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3], [1, 0.55, 1], 0.06));
+      return { parts: P, solid: big ? [0.15 * k, 0.6 * k] : null };
+    },
+    reeds: (r) => { const P = []; for (let i = 0; i < 9; i++) { const h = 0.8 + r() * 0.8; P.push(part(cone(0.04, h, 3), pick(r, ['#7a9a48', '#8aa850', '#a0a858']), [(r() - 0.5) * 0.7, 0, (r() - 0.5) * 0.7], [(r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3])); if (r() < 0.4) P.push(part(cyl(0.05, 0.05, 0.22, 5), '#6a4a2a', [(r() - 0.5) * 0.05, h * 0.75, 0])); } return { parts: P, solid: null, hide: true }; },
+    flowers: (r) => { const P = [], c = pick(r, ['#f4d040', '#f07a9a', '#ffffff', '#a07af0', '#f09040']); for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * 1.1, z = (r() - 0.5) * 1.1, h = 0.3 + r() * 0.25; P.push(part(cyl(0.02, 0.02, h, 3), '#4f9a3c', [x, 0, z])); P.push(part(new T.IcosahedronGeometry(0.11, 0), c, [x, h, z], null, [1, 0.5, 1], 0.05)); } return { parts: P, solid: null }; },
+    fern: (r) => { const P = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + r(), l = 1 + r() * 0.4, g = new T.ConeGeometry(0.24, l, 3, 1); g.rotateZ(-Math.PI / 2); g.translate(l / 2, 0, 0); g.scale(1, 0.35, 1); P.push(part(g, pick(r, ['#3f8a3a', '#4f9a3c', '#5aa844']), [0, 0.1, 0], [0, a, 0.55 + r() * 0.3])); } return { parts: P, solid: null, hide: true }; },
+    stump: (r) => ({ parts: [part(cyl(0.38, 0.32, 0.45 + r() * 0.3, 7), pick(r, BARK)), part(new T.CylinderGeometry(0.3, 0.3, 0.02, 7), '#c8a878', [0, 0.5, 0], null, null, 0.04)], solid: [0.35, 0.6] }),
+    log: (r) => { const l = 2 + r() * 1.5, g = cyl(0.25, 0.22, l, 7); g.rotateZ(Math.PI / 2); g.translate(l / 2, 0.22, 0); return { parts: [part(g, pick(r, BARK))], solid: [0.5, 0.45] }; },
+    crystal: (r) => { const P = [], c = pick(r, ['#a8e0ff', '#c0a8ff', '#a8ffe0']); for (let i = 0; i < 4; i++) P.push(part(new T.OctahedronGeometry(0.2 + r() * 0.2, 0), c, [(r() - 0.5) * 0.6, 0.3 + r() * 0.3, (r() - 0.5) * 0.6], [r() * 0.5, r() * 6, r() * 0.5], [1, 2.2 + r(), 1], 0.1)); return { parts: P, solid: [0.35, 0.8], glow: true }; }
+  };
+  const BUILD = Object.assign({}, KINDS, {
+    snowpine: (r) => KINDS.pine(r, true), berrybush: (r) => KINDS.bush(r, true), bigmushroom: (r) => KINDS.mushroom(r, true)
+  });
+  const VARIANTS = 4;
+  // ---- batches: one InstancedMesh per kind and shape, rebuilt when plants come and go
+  const MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), GLOW = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x335577 });
+  const BATCH = {}, PLANTS = [];
+  let dirty = false;
+  function batch(kind, v) {
+    const key = kind + ':' + v;
+    if (BATCH[key]) return BATCH[key];
+    const r = rngOf(hashStr(key)), b = BUILD[kind](r);
+    const geo = merge(b.parts, r); geo.computeBoundingBox(); const bb = geo.boundingBox;
+    return (BATCH[key] = { key, kind, geo, top: bb.max.y, rad: Math.max(bb.max.x, -bb.min.x, bb.max.z, -bb.min.z), solid: b.solid, hide: !!b.hide, glow: !!b.glow, list: [], mesh: null, cap: 0 });
+  }
+  const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+  function rebuild() {
+    dirty = false;
+    for (const B of Object.values(BATCH)) {
+      if (B.mesh && B.cap < B.list.length) { gb.render.scene.remove(B.mesh); B.mesh.dispose(); B.mesh = null; }
+      if (!B.mesh && B.list.length) {
+        B.cap = Math.max(16, B.list.length * 2);
+        B.mesh = new T.InstancedMesh(B.geo, B.glow ? GLOW : MAT, B.cap); B.mesh.castShadow = B.kind !== 'pebbles' && B.kind !== 'flowers'; B.mesh.receiveShadow = true;
+        B.mesh.userData.nature = B.kind; gb.render.scene.add(B.mesh);
+      }
+      if (!B.mesh) continue;
+      B.list.forEach((p, i) => setM(p, i));
+      B.mesh.count = B.list.length; B.mesh.instanceMatrix.needsUpdate = true; B.mesh.computeBoundingSphere();
+    }
+  }
+  // plants between the camera and the hero step out of the way (shrunk to nothing until the view is clear)
+  const TALL = /oak|round|birch|pine|palm|dead|bigmushroom|boulder|outcrop|bush|cactus|crystal/, ZERO = new T.Matrix4().makeScale(0, 0, 0);
+  function setM(P, i) { Q.setFromAxisAngle(UP, P.yaw); if (P.tilt) Q.premultiply(P.tilt); S.setScalar(P.size); V.set(P.x, P.y, P.z); P.B.mesh.setMatrixAt(i, P.hid ? ZERO : M4.compose(V, Q, S)); }
+  function clearView() {
+    const h = gb.hero && gb.hero.hero, cam = gb.render.camera; if (!h || !h.state) return;
+    const cx = cam.position.x, cz = cam.position.z, hx = h.state.pos.x, hz = h.state.pos.z, dx = hx - cx, dz = hz - cz, l2 = dx * dx + dz * dz || 1;
+    for (const B of Object.values(BATCH)) {
+      if (!B.mesh || !TALL.test(B.kind)) continue;
+      let ch = false;
+      B.list.forEach((P, i) => {
+        const t = ((P.x - cx) * dx + (P.z - cz) * dz) / l2, px = cx + dx * t - P.x, pz = cz + dz * t - P.z;
+        const hide = t > -0.15 && t < 0.9 && px * px + pz * pz < (B.rad * P.size + 0.4) * (B.rad * P.size + 0.4) && cam.position.y + (h.state.pos.y + 1 - cam.position.y) * t < P.y + B.top * P.size + 1 + 2 * (1 - t);   // a margin: the view spreads below the line to her
+        if (hide !== !!P.hid) { P.hid = hide; setM(P, i); ch = true; }
+      });
+      if (ch) B.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  gb.phase('camera', () => { if (dirty) rebuild(); if (PLANTS.length) clearView(); });   // after the camera has moved (kits run after core)
+  const ground = (x, z) => (L.base ? Math.max(L.base(x, z), L.heightAt ? L.heightAt(x, z) : 0) : 0);
+  function plantAt(kind, x, z, o) {
+    o = o || {};
+    if (!BUILD[kind]) kind = 'oak';
+    const seed = o.seed !== undefined ? o.seed : hashStr(kind + x.toFixed(1) + ',' + z.toFixed(1)), r = rngOf(seed * 7 + 3);
+    const B = batch(kind, Math.floor(r() * VARIANTS)), size = (o.size || 1) * (0.82 + r() * 0.4), yaw = o.yaw !== undefined ? o.yaw : r() * 6.28;
+    let y = o.y !== undefined ? o.y : ground(x, z), tilt = null;
+    if (o.y === undefined && L.terrain && L.terrain.on) {   // lean rocks with the slope, sink them a little
+      const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]);
+      if (/rock|boulder|outcrop|pebbles/.test(kind)) { tilt = new T.Quaternion().setFromAxisAngle(V.set(g[1], 0, -g[0]).normalize(), Math.min(0.6, Math.atan(sl) * 0.7)); y -= Math.min(0.6, sl * 0.4) * size; }
+      else y -= Math.min(0.3, sl * 0.25);
+    }
+    const P = { kind, B, x, y, z, yaw, size, tilt, solid: null };
+    if (B.solid && o.solid !== false) {
+      const rr = B.solid[0] * size, h = B.solid[1] * size;
+      P.solid = { x0: x - rr, x1: x + rr, z0: z - rr, z1: z + rr, y0: y - 0.3, y1: y + h, ramp: null, climb: false, mesh: null, surface: /rock|boulder|outcrop|crystal/.test(kind) ? 'concrete' : 'wood', plant: kind };
+      L.solids.push(P.solid);
+    }
+    B.list.push(P); PLANTS.push(P); dirty = true;
+    return P;
+  }
+  function unplant(P) {
+    const i = PLANTS.indexOf(P); if (i >= 0) PLANTS.splice(i, 1);
+    const j = P.B.list.indexOf(P); if (j >= 0) P.B.list.splice(j, 1);
+    if (P.solid) { const k = L.solids.indexOf(P.solid); if (k >= 0) L.solids.splice(k, 1); }
+    dirty = true;
+  }
+  // ---- biomes: [kind, weight, where] where: 'flat' (gentle ground), 'steep' (slopes), 'wet' (by the water), 'any'
+  const BIOMES = {
+    forest: { density: 0.09, mix: [['oak', 5, 'flat'], ['round', 2, 'flat'], ['birch', 2, 'flat'], ['bush', 3, 'any'], ['berrybush', 1, 'flat'], ['fern', 3, 'any'], ['rock', 2, 'any'], ['stump', 0.7, 'flat'], ['log', 0.5, 'flat'], ['mushroom', 0.8, 'flat'], ['flowers', 1, 'flat'], ['boulder', 0.5, 'steep']] },
+    pine: { density: 0.08, mix: [['pine', 8, 'any'], ['rock', 2, 'any'], ['boulder', 1, 'steep'], ['fern', 2, 'flat'], ['stump', 0.6, 'flat'], ['log', 0.4, 'flat'], ['bush', 1, 'flat']] },
+    snow: { density: 0.06, mix: [['snowpine', 8, 'any'], ['dead', 1, 'flat'], ['rock', 2, 'any'], ['boulder', 1, 'steep'], ['crystal', 0.5, 'any'], ['log', 0.4, 'flat']] },
+    beach: { density: 0.03, mix: [['palm', 5, 'flat'], ['rock', 2, 'any'], ['pebbles', 2, 'any'], ['bush', 1, 'flat'], ['reeds', 1, 'wet']] },
+    desert: { density: 0.025, mix: [['cactus', 5, 'flat'], ['rock', 3, 'any'], ['boulder', 1, 'any'], ['dead', 1, 'flat'], ['pebbles', 2, 'any']] },
+    meadow: { density: 0.05, mix: [['flowers', 6, 'flat'], ['bush', 2, 'any'], ['round', 1, 'flat'], ['oak', 0.6, 'flat'], ['rock', 1, 'any'], ['fern', 1, 'any']] },
+    swamp: { density: 0.07, mix: [['dead', 4, 'any'], ['reeds', 5, 'wet'], ['mushroom', 2, 'flat'], ['bush', 2, 'any'], ['log', 1, 'flat'], ['fern', 2, 'any'], ['round', 1, 'flat']] },
+    cave: { density: 0.05, mix: [['mushroom', 4, 'any'], ['bigmushroom', 1.5, 'flat'], ['crystal', 2, 'any'], ['rock', 3, 'any'], ['boulder', 1, 'any'], ['pebbles', 2, 'any']] },
+    park: { density: 0.03, mix: [['round', 4, 'flat'], ['oak', 2, 'flat'], ['bush', 4, 'any'], ['flowers', 4, 'flat'], ['rock', 0.5, 'any']] },
+    rocky: { density: 0.05, mix: [['rock', 5, 'any'], ['boulder', 3, 'any'], ['outcrop', 1, 'steep'], ['pebbles', 3, 'any'], ['bush', 1, 'flat'], ['pine', 1, 'flat']] }
+  };
+  // something sticking up out of the ground here (a wall, a house), as opposed to the ground itself being a block
+  function blockedAt(x, z, pad, floorY) {
+    for (const s of L.solids) if (!s.plant && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.y1 - s.y0 > 0.3 && s.y1 > (floorY === undefined ? -1e9 : floorY) + 0.3 && s.y0 < (floorY === undefined ? 1e9 : floorY) + 3) return true;
+    return false;
+  }
+  const topAt = (x, z) => { const g = L.groundAt(x, z, 80, 0, 200); return g; };
+  // floor areas that are not grass are paths, plazas and such: keep off them
+  let keepCache = null, keepT = -1;
+  function KEEP_AREAS() {
+    const list = (gb.game && gb.game.things) || [], n = list.length + gb.placed().length;
+    if (keepCache && keepT === n) return keepCache;
+    keepCache = []; keepT = n;
+    for (const q of list.concat(gb.placed().map((r) => r.spec))) if (q && q.area && ['garden', 'square', 'house', 'fence', 'building', 'interior'].includes(q.type)) keepCache.push(q.area);
+    return keepCache;
+  }
+  function onPath(x, z) {
+    if (gb.links && gb.links.onRoad(x, z, 0.8)) return true;
+    // gardens, squares, houses and fenced yards in the game file, placed yet or not (they may come after the scatter)
+    for (const q of KEEP_AREAS()) if (x > q[0] - 0.8 && x < q[2] + 0.8 && z > q[1] - 0.8 && z < q[3] + 0.8) return true;
+    for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return s.material === 'water' ? 'water' : true; }
+    return false;
+  }
+  function scatter(biome, area, o) {
+    o = o || {};
+    const Bm = BIOMES[biome] || BIOMES.forest, rnd = rngOf((o.seed || 1) * 9973 + hashStr(biome)), made = [];
+    const [x0, z0, x1, z1] = area, dens = Bm.density * (o.density === undefined ? 1 : o.density), n = Math.round((x1 - x0) * (z1 - z0) * dens);
+    const total = Bm.mix.reduce((a, q) => a + q[1], 0), keep = o.keep || [], terr = L.terrain && L.terrain.on;
+    const near = new Map(), cellK = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2);
+    const tooClose = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of near.get((Math.floor(x / 2) + i) + ',' + (Math.floor(z / 2) + j)) || []) if (Math.hypot(q[0] - x, q[1] - z) < r + q[2]) return true; return false; };
+    for (let t = 0; t < n * 3 && made.length < n; t++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+      let w = rnd() * total, q = Bm.mix[0]; for (const m of Bm.mix) { w -= m[1]; if (w <= 0) { q = m; break; } }
+      const kind = q[0], big = /oak|pine|palm|birch|boulder|outcrop|dead|round|bigmushroom/.test(kind), room = big ? 1.6 : 0.6;
+      if (keep.some((k) => x > k[0] && x < k[2] && z > k[1] && z < k[3])) continue;
+      const g = topAt(x, z), onBlock = !!(g.solid && !g.solid.plant && !g.solid.ramp);
+      if (onBlock && g.solid.y1 - g.solid.y0 > 0.8) continue;   // ground made of slabs (an island's layers) yes, roofs of buildings no
+      if (g.y < -5) continue;   // a pit or the void (a sky course)
+      if (!onBlock && ((L.inWater && L.inWater(x, z)) || (L.inPit && L.inPit(x, z)))) continue;   // on a block above the water is fine
+      if (onBlock && (g.solid.x1 - g.solid.x0 < 1.5 || g.solid.z1 - g.solid.z0 < 1.5)) continue;   // not on posts and ledges
+      const sl = terr ? Math.hypot(...L.gradAt(x, z)) : 0, wet = terr && L.terrain.water && L.heightAt(x, z) < L.WATER_Y + 0.6;
+      if (q[2] === 'flat' && sl > 0.45) continue;
+      if (q[2] === 'steep' && terr && sl < 0.5) continue;
+      if (q[2] === 'wet' && terr && L.terrain.water && !wet) continue;
+      if (sl > (terr ? L.terrain.maxSlope : 9) && !/rock|boulder|outcrop/.test(kind)) continue;
+      const path = onPath(x, z);
+      if (blockedAt(x, z, big ? 1.2 : 0.3, g.y) || (path && !(path === 'water' && onBlock && g.y > 0.2)) || tooClose(x, z, room)) continue;   // a water floor is the sea: only on blocks above it
+      made.push(plantAt(kind, x, z, { seed: Math.floor(rnd() * 1e9), y: onBlock ? g.y : undefined }));
+      const k = cellK(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z, room]);
+    }
+    return made;
+  }
+  // rock outcrops on steep ground (hills with cliffs), done when the land is made
+  function outcrops(seed, amount) {
+    if (!L.terrain || !L.terrain.on) return [];
+    const T0 = L.terrain, rnd = rngOf((seed || 1) * 31 + 7), made = [], x0 = T0.x0, z0 = T0.z0, x1 = T0.x0 + T0.nx * T0.cell, z1 = T0.z0 + T0.nz * T0.cell;
+    const n = Math.round((x1 - x0) * (z1 - z0) * 0.02 * (amount === undefined ? 1 : amount));
+    for (let t = 0; t < n * 4 && made.length < n; t++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0), sl = Math.hypot(...L.gradAt(x, z));
+      if (sl < 0.75 || (L.inWater && L.inWater(x, z)) || blockedAt(x, z, 0.5)) continue;
+      if (made.some((p) => Math.hypot(p.x - x, p.z - z) < 3)) continue;
+      made.push(plantAt(sl > 1.1 ? 'outcrop' : 'boulder', x, z, { seed: Math.floor(rnd() * 1e9), size: 0.7 + rnd() * 0.6 }));
+    }
+    return made;
+  }
+  // ---- things
+  const xzOf = (a) => (a.length >= 3 ? [a[0], a[2], a[1]] : [a[0], a[1], undefined]);
+  gb.thing('plant', { label: 'Plant', fields: { kind: Object.keys(BUILD) },
+    place: (s) => { const q = xzOf(s.at || [0, 0]); return plantAt(s.kind || 'oak', q[0], q[1], { seed: s.seed, size: s.size, yaw: s.yaw, y: q[2] || undefined, solid: s.solid }); },
+    remove: (P) => unplant(P) });
+  gb.thing('scatter', { label: 'Nature patch', fields: { biome: Object.keys(BIOMES) },
+    place: (s) => ({ list: scatter(s.biome || 'forest', s.area || [-10, -10, 10, 10], s) }),
+    remove: (h) => { for (const P of h.list) unplant(P); } });
+  gb.thing('outcrops', { label: 'Rock outcrops', place: (s) => ({ list: outcrops(s.seed, s.amount) }), remove: (h) => { for (const P of h.list) unplant(P); } });
+  gb.on('terrain', () => {   // the land changed: put everything back on it
+    for (const P of PLANTS) { if (P.solid) { const d = ground(P.x, P.z) - P.y; P.y += d; P.solid.y0 += d; P.solid.y1 += d; } else P.y = ground(P.x, P.z); }
+    dirty = true;
+  });
+  const hidden = (x, z, r) => PLANTS.some((P) => P.B.hide && Math.hypot(P.x - x, P.z - z) < (r || 0.7) * P.size);
+  return { PLANTS, BIOMES, BUILD, plantAt, unplant, scatter, outcrops, rngOf, hidden,
+    kit: {
+      plant: (kind, x, z, o) => gb.kit.place(Object.assign({ type: 'plant', kind, at: [x, z] }, o || {})),
+      scatter: (biome, area, o) => { const h = gb.kit.place(Object.assign({ type: 'scatter', biome, area }, o || {})); return h && h.list ? h.list.length : 0; },
+      biomes: () => Object.keys(BIOMES), plantKinds: () => Object.keys(BUILD),
+      natureStats: () => ({ plants: PLANTS.length, batches: Object.values(BATCH).filter((B) => B.list.length).length })
+    } };
+});
+
+// ===== kits/dressing  (src/kits/dressing.js)
+GB.layer = 'kits';
+/* DRESSING: the small things that make a place lived in: props, gardens, village squares and house yards.
+
+     { "type": "decor", "kind": "well", "at": [x, z], "yaw": 0, "seed": 3 }
+     { "type": "garden", "area": [x0, z0, x1, z1], "kind": "flowers" | "vegetables" | "orchard" | "herbs", "fence": true }
+     { "type": "square", "area": [x0, z0, x1, z1], "middle": "fountain" | "well" | "statue", "stalls": 3 }
+     houses take "yard": true (barrels, a woodpile, planters, hay ... by the house's style, beside the walls, off the door)
+
+   Decor kinds (kit.decorKinds()): well, barrel, barrels, crates, haybale, hay, woodpile, cart, stall, planter,
+   flowerbed, vegpatch, scarecrow, campfire, tent, picnic, fountain, statue, trough, beehive, mailbox, birdbath, pond,
+   sack, anvil, lantern, bush-pot. Each is one small mesh in its own colours (seeded), solid where it stands up
+   (she can climb onto barrels, crates and carts); beds, patches and ponds are walkable. A garden lays out beds and
+   rows with a path through the middle (and a fence with a gate, kits/links); an orchard plants fruit trees
+   (kits/nature). A square paves the ground and puts a fountain, well or statue in the middle, market stalls, benches
+   and lamps round it.
+   kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house). */
+GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature', 'links', 'seats', 'streets'] }, (gb) => {
+  const T = THREE, L = gb.level, R = gb.render;
+  const MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const GLOW = new T.MeshBasicMaterial({ vertexColors: true });
+  const rngOf = (seed) => { let s = (seed >>> 0) || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const ground = (x, z) => (L.base ? L.base(x, z) : 0);
+
+  // ---- a shape builder: geometries in their own colours, merged into one mesh
+  function shapes() {
+    const pos = [], col = [], gpos = [], gcol = [], c = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3();
+    function put(geo, hex, at, rot, scale, glow) {
+      const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position;
+      e.set((rot && rot[0]) || 0, (rot && rot[1]) || 0, (rot && rot[2]) || 0); q.setFromEuler(e);
+      m.compose(v.set(at[0], at[1], at[2]), q, new T.Vector3(...(scale || [1, 1, 1])));
+      c.set(hex); const p = new T.Vector3(), Po = glow ? gpos : pos, Co = glow ? gcol : col;
+      for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); Po.push(p.x, p.y, p.z); Co.push(c.r, c.g, c.b); }
+      geo.dispose(); if (g !== geo) g.dispose();
+    }
+    const api = {
+      box: (w, h, d, hex, at, rot) => put(new T.BoxGeometry(w, h, d), hex, [at[0], at[1] + h / 2, at[2]], rot),
+      cyl: (r1, r2, h, hex, at, seg, rot) => put(new T.CylinderGeometry(r1, r2, h, seg || 10), hex, [at[0], at[1] + h / 2, at[2]], rot),
+      ball: (r, hex, at, sc, glow) => put(new T.IcosahedronGeometry(r, 0), hex, at, null, sc, glow),
+      cone: (r, h, hex, at, seg, rot, glow) => put(new T.ConeGeometry(r, h, seg || 8), hex, [at[0], at[1] + h / 2, at[2]], rot, null, glow),
+      log: (r, len, hex, at, yaw) => put(new T.CylinderGeometry(r, r, len, 7), hex, at, [Math.PI / 2, yaw || 0, 0], null),
+      disc: (r, hex, at) => put(new T.CircleGeometry(r, 16), hex, at, [-Math.PI / 2, 0, 0]),
+      mesh() {
+        const g = new T.Group();
+        for (const [P, C, M] of [[pos, col, MAT], [gpos, gcol, GLOW]]) {
+          if (!P.length) continue;
+          const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.computeVertexNormals();
+          const me = new T.Mesh(geo, M); me.castShadow = M === MAT; me.receiveShadow = true; g.add(me);
+        }
+        return g;
+      }
+    };
+    return api;
+  }
+
+  const WOOD = ['#8a5a3a', '#a0704a', '#6a4a30', '#9a7a55'], STONE = ['#9a958c', '#a8a39a', '#8d8a84'], FLOW = ['#e05a6a', '#f4d040', '#f4f0f0', '#c070e0', '#ff8a40', '#6a9aff'];
+  const CLOTH = ['#c84a3a', '#3a7a5a', '#3a5a9a', '#c89a3a', '#8a4a8a'], WATER = '#4f8fc0';
+  // each kind draws itself round (0, 0, 0) and says how big a solid it has: [w, h, d] (null: walk over it)
+  const KINDS = {
+    well: (S, r) => { const st = pick(r, STONE); S.cyl(0.9, 0.95, 0.8, st, [0, 0, 0], 12); S.disc(0.72, '#2f4a5a', [0, 0.62, 0]); for (const x of [-0.75, 0.75]) S.box(0.12, 1.9, 0.12, pick(r, WOOD), [x, 0.8, 0]); S.cone(1.25, 0.7, pick(r, ['#8a4a3a', '#6a5a4a']), [0, 2.6, 0], 4, [0, Math.PI / 4, 0]); S.log(0.07, 1.5, '#5a4030', [0, 2.2, 0], Math.PI / 2); S.cyl(0.14, 0.12, 0.22, '#6a4a30', [0.2, 1.4, 0]); return [1.8, 0.8, 1.8]; },
+    barrel: (S, r) => { const w = pick(r, WOOD); S.cyl(0.32, 0.32, 0.9, w, [0, 0, 0], 10); S.cyl(0.36, 0.36, 0.08, '#3a3a3a', [0, 0.18, 0], 10); S.cyl(0.36, 0.36, 0.08, '#3a3a3a', [0, 0.66, 0], 10); return [0.72, 0.9, 0.72]; },
+    barrels: (S, r) => { for (const q of [[-0.38, 0], [0.38, 0], [0, 0.6]]) { const w = pick(r, WOOD); S.cyl(0.32, 0.32, 0.9, w, [q[0], 0, q[1]], 10); S.cyl(0.35, 0.35, 0.07, '#3a3a3a', [q[0], 0.66, q[1]], 10); } return [1.5, 0.9, 1.3]; },
+    crates: (S, r) => { const w = pick(r, WOOD); S.box(0.8, 0.8, 0.8, w, [-0.42, 0, 0], [0, 0.1, 0]); S.box(0.8, 0.8, 0.8, pick(r, WOOD), [0.42, 0, 0.05], [0, -0.1, 0]); S.box(0.7, 0.7, 0.7, w, [0, 0.8, 0], [0, 0.4, 0]); return [1.7, 0.8, 0.9]; },
+    haybale: (S) => { S.box(1.2, 0.7, 0.8, '#d8b858', [0, 0, 0]); for (const x of [-0.3, 0.3]) S.box(0.04, 0.72, 0.82, '#a88838', [x, 0, 0]); return [1.2, 0.7, 0.8]; },
+    hay: (S) => { S.log(0.6, 1.1, '#d8b858', [0, 0.6, 0], Math.PI / 2); S.cyl(0.45, 0.45, 0.02, '#b89838', [0.56, 0.6, 0], 12, [0, 0, Math.PI / 2]); return [1.2, 1.2, 1.2]; },
+    woodpile: (S, r) => { for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) S.log(0.13, 1.4, pick(r, WOOD), [-0.42 + i * 0.27 + row * 0.13, 0.13 + row * 0.23, 0], 0); return [1.2, 0.7, 1.4]; },
+    cart: (S, r) => { const w = pick(r, WOOD); S.box(1.3, 0.12, 2, w, [0, 0.55, 0]); for (const x of [-0.62, 0.62]) S.box(0.06, 0.35, 2, w, [x, 0.67, 0]); S.box(1.3, 0.35, 0.06, w, [0, 0.67, -0.97]); for (const x of [-0.72, 0.72]) S.cyl(0.42, 0.42, 0.08, '#5a4030', [x, 0.45, 0.2], 12, [0, 0, Math.PI / 2]); for (const x of [-0.35, 0.35]) S.box(0.07, 0.07, 1.6, '#6a4a30', [x, 0.55, 1.6]); if (r() < 0.6) S.box(0.9, 0.4, 1.2, '#d8b858', [0, 0.67, 0]); return [1.5, 1, 2.2]; },
+    stall: (S, r) => { const w = pick(r, WOOD), cl = pick(r, CLOTH); S.box(2.2, 0.9, 0.8, w, [0, 0, 0]); for (const x of [-1.05, 1.05]) for (const z of [-0.35, 0.35]) S.box(0.08, 2.3, 0.08, w, [x, 0, z]);
+      for (let i = 0; i < 6; i++) S.box(0.38, 0.06, 1.3, i % 2 ? '#f4f0e6' : cl, [-0.95 + i * 0.38, 2.3, 0.1], [0.18, 0, 0]);
+      for (let i = 0; i < 7; i++) S.ball(0.09 + r() * 0.05, pick(r, ['#e04a3a', '#f4a030', '#7ac050', '#f4d040', '#a05ac0']), [-0.8 + i * 0.27, 0.98, (r() - 0.5) * 0.4]); return [2.2, 0.9, 0.8]; },
+    planter: (S, r) => { S.box(1, 0.4, 0.45, pick(r, WOOD), [0, 0, 0]); for (let i = 0; i < 5; i++) S.ball(0.12, pick(r, FLOW), [-0.38 + i * 0.19, 0.5, (r() - 0.5) * 0.15]); S.box(0.94, 0.06, 0.4, '#3a5a2a', [0, 0.38, 0]); return [1, 0.4, 0.45]; },
+    flowerbed: (S, r) => { S.box(2, 0.15, 1, '#6a5038', [0, 0, 0]); S.box(1.9, 0.04, 0.9, '#4a3a2a', [0, 0.13, 0]); for (let i = 0; i < 16; i++) { const x = -0.85 + r() * 1.7, z = -0.38 + r() * 0.76, h = 0.15 + r() * 0.2; S.box(0.03, h, 0.03, '#4a7a3a', [x, 0.15, z]); S.ball(0.08, pick(r, FLOW), [x, 0.17 + h, z]); } return null; },
+    vegpatch: (S, r) => { S.box(2.4, 0.1, 1.4, '#5a4230', [0, 0, 0]); const kind = Math.floor(r() * 3); for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4, z = -0.45 + row * 0.45; if (kind === 0) S.ball(0.14, '#5aa040', [x, 0.2, z], [1, 0.7, 1]); else if (kind === 1) { S.cone(0.1, 0.3, '#6ab04a', [x, 0.1, z], 5); S.ball(0.06, '#f08030', [x, 0.12, z]); } else S.cone(0.14, 0.25, '#4a9a3a', [x, 0.1, z], 4); } return null; },
+    scarecrow: (S, r) => { S.box(0.08, 1.9, 0.08, '#6a4a30', [0, 0, 0]); S.box(1.3, 0.07, 0.07, '#6a4a30', [0, 1.35, 0]); S.box(0.5, 0.6, 0.25, pick(r, CLOTH), [0, 0.95, 0]); S.ball(0.2, '#e8d8a0', [0, 1.75, 0]); S.cone(0.32, 0.35, '#8a6a3a', [0, 1.85, 0], 8); return [0.4, 1.9, 0.4]; },
+    campfire: (S) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; S.ball(0.14, '#8a8580', [Math.cos(a) * 0.5, 0.06, Math.sin(a) * 0.5], [1, 0.6, 1]); } S.log(0.07, 0.8, '#5a4030', [0, 0.1, 0], 0.4); S.log(0.07, 0.8, '#5a4030', [0, 0.12, 0], -0.8); S.cone(0.22, 0.6, '#ff8a20', [0, 0.1, 0], 5, null, true); S.cone(0.12, 0.4, '#ffd040', [0, 0.12, 0], 5, null, true); return null; },
+    tent: (S, r) => { const cl = pick(r, CLOTH); S.cyl(1.1, 1.1, 2.4, cl, [0, -0.65, 0], 3, [-Math.PI / 2, 0, 0]); S.box(0.05, 1.2, 0.05, '#5a4030', [0, 0, 1.2]); return [1.9, 1.3, 2.4]; },
+    picnic: (S, r) => { const w = pick(r, WOOD); S.box(1.8, 0.07, 0.8, w, [0, 0.72, 0]); for (const x of [-0.7, 0.7]) S.box(0.07, 0.72, 0.6, w, [x, 0, 0]); for (const z of [-0.65, 0.65]) S.box(1.8, 0.06, 0.28, w, [0, 0.42, z]); return [1.8, 0.75, 1.6]; },
+    fountain: (S, r) => { const st = pick(r, STONE); S.cyl(1.7, 1.8, 0.55, st, [0, 0, 0], 16); S.disc(1.5, WATER, [0, 0.45, 0]); S.cyl(0.25, 0.3, 1.4, st, [0, 0, 0], 8); S.cyl(0.7, 0.4, 0.25, st, [0, 1.4, 0], 12); S.ball(0.18, '#9fc4dc', [0, 1.75, 0], [1, 1.4, 1]); return [3.4, 0.55, 3.4]; },
+    statue: (S, r) => { const st = pick(r, STONE); S.box(1.1, 1, 1.1, st, [0, 0, 0]); S.box(0.45, 0.9, 0.3, '#b8b4aa', [0, 1, 0]); S.ball(0.2, '#b8b4aa', [0, 2.1, 0]); S.box(0.12, 0.7, 0.12, '#b8b4aa', [0.3, 1.5, 0], [0, 0, -0.5]); return [1.1, 1, 1.1]; },
+    trough: (S, r) => { S.box(1.8, 0.55, 0.6, pick(r, WOOD), [0, 0, 0]); S.box(1.7, 0.02, 0.5, WATER, [0, 0.5, 0]); return [1.8, 0.55, 0.6]; },
+    beehive: (S) => { S.box(0.5, 0.4, 0.5, '#6a4a30', [0, 0, 0]); for (let i = 0; i < 3; i++) S.box(0.5, 0.25, 0.5, i % 2 ? '#f0e8d0' : '#e8d8a0', [0, 0.4 + i * 0.25, 0]); S.box(0.6, 0.06, 0.6, '#8a6a4a', [0, 1.15, 0]); return [0.6, 1.2, 0.6]; },
+    mailbox: (S, r) => { S.box(0.08, 1, 0.08, '#6a4a30', [0, 0, 0]); S.box(0.25, 0.25, 0.45, pick(r, CLOTH), [0, 1, 0]); return null; },
+    birdbath: (S, r) => { const st = pick(r, STONE); S.cyl(0.25, 0.3, 0.1, st, [0, 0, 0], 8); S.cyl(0.08, 0.1, 0.75, st, [0, 0.1, 0], 8); S.cyl(0.45, 0.2, 0.15, st, [0, 0.85, 0], 12); S.disc(0.38, WATER, [0, 0.99, 0]); return [0.5, 1, 0.5]; },
+    pond: (S, r) => { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; S.ball(0.22, pick(r, STONE), [Math.cos(a) * 1.5, 0.05, Math.sin(a) * 1.1], [1.2, 0.5, 1]); } S.disc(1.45, WATER, [0, 0.04, 0]); S.disc(0.25, '#5a9a4a', [0.4, 0.05, 0.2]); return null; },
+    sack: (S) => { S.ball(0.3, '#c8b088', [0, 0.28, 0], [1, 1.1, 0.8]); S.cyl(0.06, 0.1, 0.12, '#a89068', [0, 0.58, 0]); return [0.6, 0.6, 0.5]; },
+    anvil: (S) => { S.box(0.4, 0.5, 0.4, '#6a4a30', [0, 0, 0]); S.box(0.7, 0.25, 0.3, '#4a4e54', [0, 0.5, 0]); S.cone(0.14, 0.3, '#4a4e54', [0.48, 0.62, 0], 4, [0, 0, -Math.PI / 2]); return [0.8, 0.75, 0.4]; },
+    lantern: (S) => { S.box(0.1, 1.6, 0.1, '#3a3a3a', [0, 0, 0]); S.box(0.28, 0.35, 0.28, '#3a3a3a', [0, 1.6, 0]); S.box(0.2, 0.25, 0.2, '#ffd27a', [0, 1.65, 0], null); return null; },
+    'bush-pot': (S, r) => { S.cyl(0.32, 0.25, 0.45, pick(r, ['#b8684a', '#9a5a3a', '#c8c0b0']), [0, 0, 0], 10); S.ball(0.42, pick(r, ['#4f7a3a', '#5a8a42', '#3f6e35']), [0, 0.8, 0]); return [0.65, 0.45, 0.65]; }
+  };
+
+  // one piece: its mesh and its solid (an axis box round the turned footprint)
+  function decor(s, into) {
+    const at = s.at || [0, 0], x = at[0], z = at[at.length - 1], y = at.length === 3 && at[1] ? at[1] : ground(x, z), yaw = s.yaw || 0;
+    const fn = KINDS[s.kind] || KINDS.barrel, S = shapes(), r = rngOf((s.seed || 1) * 7907 + Math.round(x * 13 + z * 7));
+    const box = fn(S, r), g = S.mesh(); g.position.set(x, y, z); g.rotation.y = yaw; R.scene.add(g);
+    const h = into || { meshes: [], solids: [], subs: [] };
+    h.meshes.push(g);
+    if (box) {
+      const c = Math.abs(Math.cos(yaw)), sn = Math.abs(Math.sin(yaw)), hw = (box[0] * c + box[2] * sn) / 2, hd = (box[0] * sn + box[2] * c) / 2;
+      const so = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y0: y, y1: y + box[1], ramp: null, decor: s.kind, surface: 'wood' };
+      L.solids.push(so); h.solids.push(so);
+    }
+    return h;
+  }
+  function drop(h) {
+    for (const m of h.meshes || []) { if (m.parent) m.parent.remove(m); R.dispose(m); }
+    for (const so of h.solids || []) { const i = L.solids.indexOf(so); if (i >= 0) L.solids.splice(i, 1); }
+    for (const q of h.subs || []) { const def = gb.things(q.spec.type); if (def && def.remove) def.remove(q.handle, q.spec); }
+  }
+  // other kits' things placed as part of this one (fences, plants, floors, seats, lamps), taken out with it
+  function sub(h, spec) { const def = gb.things(spec.type); if (!def) return null; const handle = def.place(spec); h.subs.push({ spec, handle }); return handle; }
+
+  // ---- gardens
+  function garden(s) {
+    const [x0, z0, x1, z1] = s.area, h = { meshes: [], solids: [], subs: [] }, r = rngOf((s.seed || 1) * 131 + 7), kind = s.kind || 'flowers';
+    const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongX = W >= D;
+    // a path through the middle, the long way
+    if (gb.things('floor')) sub(h, alongX ? { type: 'floor', area: [x0, cz - 0.6, x1, cz + 0.6], material: 'dirt', layer: 3 } : { type: 'floor', area: [cx - 0.6, z0, cx + 0.6, z1], material: 'dirt', layer: 3 });
+    const beds = (kindOf, step, w, d) => {
+      for (const side of [-1, 1]) for (let t = (alongX ? x0 : z0) + step / 2 + 0.3; t < (alongX ? x1 : z1) - step / 2; t += step) {
+        const off = side * ((alongX ? D : W) / 4 + 0.3);
+        const px = alongX ? t : cx + off, pz = alongX ? cz + off : t;
+        decor({ kind: kindOf(), at: [px, pz], yaw: alongX ? 0 : Math.PI / 2, seed: Math.floor(r() * 9999) }, h);
+      }
+    };
+    if (kind === 'vegetables') { beds(() => 'vegpatch', 2.9); decor({ kind: 'scarecrow', at: [x0 + 0.8, z0 + 0.8], yaw: r() * 6, seed: 3 }, h); if (W * D > 50) decor({ kind: 'trough', at: [x1 - 1.3, z1 - 0.7], seed: 5 }, h); }
+    else if (kind === 'herbs') beds(() => (r() < 0.5 ? 'planter' : 'flowerbed'), 2.2);
+    else if (kind === 'orchard') {
+      const fruit = ['round', 'oak', 'birch'];
+      for (let px = x0 + 2; px < x1 - 1; px += 4) for (let pz = z0 + 2; pz < z1 - 1; pz += 4) if (Math.abs(alongX ? pz - cz : px - cx) > 1.4) sub(h, { type: 'plant', kind: pick(r, fruit), at: [px + (r() - 0.5), pz + (r() - 0.5)], seed: Math.floor(r() * 99999) });
+      decor({ kind: 'beehive', at: [x1 - 0.8, z0 + 0.8], seed: 2 }, h);
+    } else { beds(() => 'flowerbed', 2.5); decor({ kind: r() < 0.5 ? 'birdbath' : 'pond', at: [cx + (alongX ? 0 : 0), cz + (alongX ? 0 : 0)], seed: 4 }, h); }
+    if (s.fence && gb.things('fence')) sub(h, { type: 'fence', area: [x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3], gate: s.gate || (alongX ? [x0 - 0.3, cz] : [cx, z0 - 0.3]), style: s.fenceStyle || (kind === 'vegetables' ? 'wood' : 'picket') });
+    h.kind = kind;
+    return h;
+  }
+
+  // ---- a village square: paving, a middle piece, stalls, benches and lamps
+  function square(s) {
+    const [x0, z0, x1, z1] = s.area, h = { meshes: [], solids: [], subs: [] }, r = rngOf((s.seed || 1) * 977 + 3), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    if (gb.things('floor') && s.pave !== false) sub(h, { type: 'floor', area: [x0, z0, x1, z1], material: s.material || 'cobble', layer: 2 });
+    const mid = s.middle || pick(r, ['fountain', 'well', 'statue']);
+    decor({ kind: mid, at: [cx, cz], seed: 7 }, h);
+    const stalls = s.stalls === undefined ? Math.min(4, Math.floor((x1 - x0) / 5)) : s.stalls;
+    const spots = [];
+    for (let i = 0; i < stalls; i++) { const side = i % 2 ? 1 : -1, t = (Math.floor(i / 2) + 1) / (Math.ceil(stalls / 2) + 1); spots.push([x0 + (x1 - x0) * t, side < 0 ? z0 + 1.2 : z1 - 1.2, side < 0 ? 0 : Math.PI]); }
+    for (const q of spots) decor({ kind: 'stall', at: [q[0], q[1]], yaw: q[2], seed: Math.floor(r() * 9999) }, h);
+    for (const q of [[x0 + 1, cz, Math.PI / 2], [x1 - 1, cz, -Math.PI / 2]]) if (gb.things('seat')) sub(h, { type: 'seat', kind: 'bench', at: [q[0], ground(q[0], q[1]), q[1]], yaw: q[2] });
+    if (gb.things('lamp')) for (const q of [[x0 + 0.6, z0 + 0.6], [x1 - 0.6, z1 - 0.6]]) sub(h, { type: 'lamp', at: q });
+    for (let i = 0; i < 3; i++) decor({ kind: pick(r, ['barrels', 'crates', 'sack', 'bush-pot', 'cart']), at: [x0 + 1 + r() * (x1 - x0 - 2), r() < 0.5 ? z0 + 0.8 : z1 - 0.8], yaw: r() * 6, seed: Math.floor(r() * 9999) }, h);
+    h.middle = mid;
+    return h;
+  }
+
+  // ---- a house's yard: things by its style beside the walls, not in front of the door
+  const YARD = { cottage: ['planter', 'bush-pot', 'barrel', 'birdbath', 'flowerbed'], house: ['bush-pot', 'planter', 'mailbox', 'barrel'], shop: ['crates', 'barrels', 'sack', 'cart'],
+    cabin: ['woodpile', 'barrel', 'sack', 'anvil'], barn: ['hay', 'haybale', 'cart', 'trough'], townhouse: ['bush-pot', 'planter', 'lantern'], tower: ['barrels', 'lantern'], hut: ['woodpile', 'campfire', 'sack'] };
+  function yard(o) {
+    const { x0, z0, x1, z1, face, style, seed } = o, h = { meshes: [], solids: [], subs: [] }, r = rngOf((seed || 1) * 389 + 11), list = YARD[style] || YARD.cottage;
+    const sides = ['s', 'n', 'e', 'w'].filter((f) => f !== face), n = 1 + Math.floor(r() * 3);
+    for (let i = 0; i < n; i++) {
+      const f = sides[Math.floor(r() * sides.length)], t = 0.2 + r() * 0.6, out = 0.75;
+      const p = f === 's' ? [x0 + (x1 - x0) * t, z0 - out] : f === 'n' ? [x0 + (x1 - x0) * t, z1 + out] : f === 'e' ? [x1 + out, z0 + (z1 - z0) * t] : [x0 - out, z0 + (z1 - z0) * t];
+      decor({ kind: pick(r, list), at: p, yaw: { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 }[f], seed: Math.floor(r() * 9999) }, h);
+    }
+    // a doorstep piece beside the door: a planter, a lantern or a barrel
+    if (face && r() < 0.7) { const dk = pick(r, style === 'shop' ? ['barrels', 'sack'] : ['planter', 'lantern', 'bush-pot']), w = x1 - x0, d = z1 - z0;
+      const p = face === 's' ? [x0 + w * 0.15, z0 - 0.6] : face === 'n' ? [x1 - w * 0.15, z1 + 0.6] : face === 'e' ? [x1 + 0.6, z0 + d * 0.15] : [x0 - 0.6, z1 - d * 0.15];
+      decor({ kind: dk, at: p, seed: Math.floor(r() * 9999) }, h); }
+    return h;
+  }
+
+  gb.thing('decor', { label: 'Decor', fields: { kind: Object.keys(KINDS) }, place: (s) => decor(s), remove: drop });
+  gb.thing('garden', { label: 'Garden', fields: { kind: ['flowers', 'vegetables', 'orchard', 'herbs'] }, place: garden, remove: drop });
+  gb.thing('square', { label: 'Village square', fields: { middle: ['fountain', 'well', 'statue'] }, place: square, remove: drop });
+
+  return { KINDS, decor, yard, drop, YARD,
+    kit: {
+      decor: (kind, x, z, o) => gb.place(Object.assign({ type: 'decor', kind, at: [x, z] }, o || {})),
+      garden: (area, kind, o) => gb.place(Object.assign({ type: 'garden', area, kind }, o || {})),
+      square: (area, o) => gb.place(Object.assign({ type: 'square', area }, o || {})),
+      decorKinds: () => Object.keys(KINDS),
+      dressYard: (o) => yard(o)
+    } };
+});
+
 // ===== kits/extras  (src/kits/extras.js)
 GB.layer = 'kits';
 /* EXTRAS: the bones a character design has beyond Greybox's own skeletons (from the owner's other games): wings, a
@@ -15314,6 +15924,10 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Launch pad', 'thing', 'Step on it and fly in an arc to a set spot: over gaps, up cliffs, onto roofs (kits/links).', '{ "type": "launchpad", "at": [x, z], "to": [x, y, z] }', 'launch pad jump pad bounce pad catapult cannon boost fling geyser spring launcher'],
     ['Houses you can enter', 'thing', 'A house with an open door, hollow walls, a wooden floor, a bed, a shelf, a table and stools; the roof hides while she is inside (kits/houses).', '{ "type": "house", "area": [...], "inside": true }', 'enter house go inside indoors interior walk into house room home furniture bed table cottage inside'],
     ['Can she get there (reach check)', 'tool', 'Check game (F10) says which pickups, shops, signposts, portals and quest places cannot be walked to from the start.', 'Menu > Check game; node tests/check_game.js <game>', 'reachable unreachable cannot reach stuck walled off blocked path check level connected'],
+    ['Decor props', 'thing', 'Small things that make a place lived in: well, barrels, crates, hay, woodpile, cart, market stall, planter, flower bed, vegetable patch, scarecrow, campfire, tent, picnic table, fountain, statue, trough, beehive, mailbox, birdbath, pond, sack, anvil, lantern, potted bush (kits/dressing).', '{ "type": "decor", "kind": "well", "at": [x, z] }; kit.decorKinds()', 'decor props clutter barrel barrels crate crates hay haybale woodpile cart stall market stall planter flower bed vegetable patch scarecrow campfire fire tent picnic table fountain statue trough beehive mailbox birdbath pond sack anvil lantern pot'],
+    ['Gardens and farms', 'thing', 'A garden laid out with beds and a path: flowers, vegetables (with a scarecrow), an orchard of fruit trees, herbs; fenced if asked (kits/dressing).', '{ "type": "garden", "area": [...], "kind": "vegetables", "fence": true }; prompt words: gardens, farm, orchard', 'garden gardens farm farmland orchard allotment vegetables crops flower garden herb garden field'],
+    ['Village square and market', 'thing', 'Paving with a fountain, well or statue in the middle, market stalls, benches and lamps (kits/dressing).', '{ "type": "square", "area": [...], "middle": "fountain", "stalls": 4 }; prompt word: market', 'square plaza market marketplace bazaar town square village green fountain stalls'],
+    ['House yards', 'thing', 'Things round a house that suit its style (planters, woodpile, hay, crates ...), off the door side.', '{ "type": "house", ..., "yard": true }', 'yard house props around house dress houses lived in'],
     ['Houses', 'thing', 'Village and town houses with walkable roofs, doors toward the path, windows and shutters: cottage, house, shop, cabin, barn, townhouse, tower, hut.', '{ "type": "house", "area": [x0, z0, x1, z1], "style": "cottage" }; area generator "style": "village"', 'house houses home cottage cabin shop barn tower hut village building'],
     ['Critique a game', 'tool', 'Plays the game and writes CRITIQUE.md: quiet stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, each with the lines to add.', 'node tools/critique.js <game> [minutes]', 'critique feedback better improve boring pacing review'],
     ['Pacing director', 'setting', 'Keeps the pace: after a quiet spell a few foes come from out of sight, a rest (and a heart) after a hard fight, small rewards ahead.', '"modules": { "director": true }, "director": { "quiet": 40, "rest": 20, "max": 4 }', 'pacing director waves ambush boring action rest'],
@@ -15811,6 +16425,7 @@ GB.layer = 'kits';
      { "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
        "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a", "inside": true }
 
+   "yard": true puts things round it that suit its style (kits/dressing): planters, barrels, a woodpile, hay ...
    "inside": true makes it a house she can walk into: the door stands open, the walls are hollow, there is a wooden
    floor, a bed, a shelf, a table and stools, and while she is inside the roof and the walls in the camera's way are
    hidden. (Not for the barn.)
@@ -15822,7 +16437,7 @@ GB.layer = 'kits';
    she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
    house. Plastered walls and roof shingles take the house's own colours with the textured look.
    kit.house(x0, z0, x1, z1, opts), kit.houseStyles(). */
-GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero'] }, (gb) => {
+GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'dressing'] }, (gb) => {
   const L = gb.level, T = THREE;
   const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pickOf = (r, list) => list[Math.floor(r() * list.length)];
@@ -16022,11 +16637,13 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero'] },
     if (inner) { inner.innerDeco = []; for (const f of Object.keys(DIs)) { const m = DIs[f].mesh(); gb.render.scene.add(m); inner.innerDeco.push(m); inner.walls[f].push(m); } }
     const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner };
     if (inner) { inner.deco = dm; INSIDE.push(h); }
+    if (s.yard && gb.dressing) h.yard = gb.dressing.yard({ x0, z0, x1, z1, face, style, seed: s.seed || 1 });
     return h;
   }
   function unhouse(h) {
     for (const p of h.parts) L.removePiece ? L.removePiece(p) : null;
     gb.render.scene.remove(h.deco); h.deco.geometry.dispose();
+    if (h.yard && gb.dressing) gb.dressing.drop(h.yard);
     if (h.inner) { gb.render.dispose(h.inner.floor); for (const m of h.inner.innerDeco || []) { gb.render.scene.remove(m); m.geometry.dispose(); } const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
   }
   gb.thing('house', { label: 'House', fields: { style: Object.keys(STYLE), face: ['s', 'n', 'e', 'w'] }, place: (s) => house(s), remove: (h) => unhouse(h) });
@@ -17087,304 +17704,6 @@ GB.module('mapkinds', { needs: ['levelgen'], uses: ['library'] }, (gb) => {
   LG.addKind('keep', keep, 90);
   return { maze, island, tower, skycourse, rooftops, obstacle, keep,
     kit: { obstacleCourses: () => (gb.library && gb.library.courses ? gb.library.courses.list.map((q) => ({ id: q.id, label: q.label, world: q.world, difficulty: q.difficulty })) : []) } };
-});
-
-// ===== kits/nature  (src/kits/nature.js)
-GB.layer = 'kits';
-/* NATURE: trees, rocks and plants, low-poly and seeded so no two match, drawn in batches (one draw call per shape
-   variant however many there are), and scattered by biome.
-
-     { "type": "plant", "kind": "oak", "at": [x, z] | [x, y, z], "seed": 3, "size": 1.2, "yaw": 0 }
-     { "type": "scatter", "biome": "forest", "area": [x0, z0, x1, z1], "density": 1, "seed": 1,
-       "keep": [[x0, z0, x1, z1], ...] }                                   whole patches of a biome
-
-   Kinds: oak, round, birch, pine, snowpine, palm, dead, bush, berrybush, rock, boulder, outcrop, pebbles, cactus,
-   mushroom, bigmushroom, reeds, flowers, fern, stump, log, crystal. Trunks, rocks and cacti are solid (she bumps into
-   them and can stand on boulders); leaves, bushes and flowers are not. Each kind comes in a few shapes; the seed picks
-   the shape, the turn and a little size, so a row of oaks is a row of different oaks.
-   Biomes: forest, pine, snow, beach, desert, meadow, swamp, cave, park, rocky. A scatter keeps off water, cliffs, paths
-   (floor areas that are not grass), buildings and the `keep` boxes, keeps a little space between plants, puts rocks on
-   slopes and trees on flatter ground. On hills, rock outcrops grow out of steep ground. Everything sits on the land.
-   kit.plant(kind, x, z, opts), kit.scatter(biome, area, opts) -> how many, kit.biomes(), kit.plantKinds(),
-   kit.natureStats() -> { plants, batches }. */
-GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero', 'links'] }, (gb) => {
-  const L = gb.level, T = THREE;
-  // ---- seeded numbers
-  const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-  // ---- building shapes: parts are { geo, color } merged into one geometry with a colour per vertex
-  const tmpC = new T.Color(), tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpE = new T.Euler(), tmpS = new T.Vector3(), tmpP = new T.Vector3();
-  function part(geo, color, at, rot, scale, shade) {
-    geo = geo.index ? geo.toNonIndexed() : geo;
-    tmpE.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0); tmpQ.setFromEuler(tmpE);
-    tmpS.set(scale ? scale[0] : 1, scale ? scale[1] : 1, scale ? scale[2] : 1); tmpP.set(at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0);
-    geo.applyMatrix4(tmpM.compose(tmpP, tmpQ, tmpS));
-    return { geo, color, shade: shade === undefined ? 0.12 : shade };
-  }
-  function merge(parts, rnd) {
-    let n = 0; for (const p of parts) n += p.geo.attributes.position.count;
-    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
-    for (const p of parts) {
-      const a = p.geo.attributes.position, base = new T.Color(p.color);
-      for (let i = 0; i < a.count; i += 3) {   // one colour per face, a little varied, darker low down
-        const j = (rnd() - 0.5) * p.shade, y = (a.getY(i) + a.getY(i + 1) + a.getY(i + 2)) / 3;
-        tmpC.copy(base).offsetHSL(j * 0.15, 0, j - (y < 0.3 ? 0.04 : 0));
-        for (let k = 0; k < 3; k++) { pos[o] = a.getX(i + k); pos[o + 1] = a.getY(i + k); pos[o + 2] = a.getZ(i + k); col[o] = tmpC.r; col[o + 1] = tmpC.g; col[o + 2] = tmpC.b; o += 3; }
-      }
-      p.geo.dispose();
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-    g.computeVertexNormals(); g.computeBoundingSphere();
-    return g;
-  }
-  // a lump: a ball pushed in and out by smooth waves (the same point always moves the same way, so no cracks)
-  function lump(r, detail, rough, rnd, squash) {
-    const g = new T.IcosahedronGeometry(r, detail), a = g.attributes.position, w = [];
-    for (let i = 0; i < 4; i++) w.push([rnd() * 6.28, rnd() * 6.28, rnd() * 6.28, 1.5 + rnd() * 2.5]);
-    for (let i = 0; i < a.count; i++) {
-      const x = a.getX(i), y = a.getY(i), z = a.getZ(i); let k = 1;
-      for (const q of w) k += rough * 0.25 * Math.sin(x / r * q[3] + q[0]) * Math.sin(y / r * q[3] + q[1]) * Math.sin(z / r * q[3] + q[2]);
-      a.setXYZ(i, x * k, y * k * (squash || 1), z * k);
-    }
-    return g;
-  }
-  const cyl = (r0, r1, h, seg) => { const g = new T.CylinderGeometry(r1, r0, h, seg || 6, 1); g.translate(0, h / 2, 0); return g; };
-  const cone = (r, h, seg) => { const g = new T.ConeGeometry(r, h, seg || 7, 1); g.translate(0, h / 2, 0); return g; };
-  const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
-  const BARK = ['#6b4a32', '#5e4330', '#7a5638'], LEAF = ['#4f9a3c', '#5aa844', '#3f8a3a', '#68b04a'], DARK = ['#2f6b3e', '#356f40', '#2b5f3a'];
-  // each kind: (rnd) -> { parts, solid: [radius, height] or null, hide (bushes hide) }
-  const KINDS = {
-    oak: (r) => {
-      const h = 2.2 + r() * 1.2, lean = (r() - 0.5) * 0.15, P = [part(cyl(0.28, 0.2, h, 6), pick(r, BARK), null, [lean, 0, lean])], c = pick(r, LEAF);
-      const n = 3 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r(), d = i ? 0.6 + r() * 0.5 : 0; P.push(part(lump(1 + r() * 0.5, 1, 0.8, r, 0.85), c, [Math.cos(a) * d, h + 0.6 + r() * 0.7, Math.sin(a) * d])); }
-      return { parts: P, solid: [0.3, h] };
-    },
-    round: (r) => {
-      const h = 1.6 + r() * 0.8, P = [part(cyl(0.18, 0.14, h, 6), pick(r, BARK))];
-      P.push(part(lump(1.1 + r() * 0.4, 1, 0.5, r), pick(r, LEAF), [0, h + 0.8, 0]));
-      return { parts: P, solid: [0.2, h] };
-    },
-    birch: (r) => {
-      const h = 3 + r() * 1.5, P = [part(cyl(0.13, 0.09, h, 6), '#e8e4da', null, [(r() - 0.5) * 0.1, 0, (r() - 0.5) * 0.1], null, 0.25)];
-      for (let i = 0; i < 3; i++) P.push(part(lump(0.7 + r() * 0.3, 1, 0.7, r, 1.2), pick(r, ['#9cc84a', '#b0d050', '#88b844']), [(r() - 0.5) * 0.8, h - 0.4 + i * 0.6, (r() - 0.5) * 0.8]));
-      return { parts: P, solid: [0.14, h] };
-    },
-    pine: (r, snow) => {
-      const h = 0.8 + r() * 0.4, tiers = 3 + Math.floor(r() * 3), w = 1.4 + r() * 0.6, P = [part(cyl(0.2, 0.15, h + 1, 6), pick(r, BARK))], c = pick(r, DARK);
-      let y = h;
-      for (let i = 0; i < tiers; i++) {
-        const k = 1 - i / (tiers + 0.5), th = 1.4 + r() * 0.4;
-        P.push(part(cone(w * k, th, 7), c, [0, y, 0], [0, r() * 6.28, 0]));
-        if (snow) P.push(part(cone(w * k * 0.72, th * 0.5, 7), '#f4f8fc', [0, y + th * 0.52, 0], [0, r() * 6.28, 0], null, 0.04));
-        y += th * 0.62;
-      }
-      return { parts: P, solid: [0.22, h + 1] };
-    },
-    palm: (r) => {
-      const segs = 6, h = 3.2 + r() * 1.4, bend = 0.5 + r() * 0.6, P = []; let x = 0, y = 0;
-      for (let i = 0; i < segs; i++) { const t = i / segs, dx = bend * (2 * t + 1 / segs) / segs * 1.2; P.push(part(cyl(0.17 - t * 0.05, 0.15 - t * 0.05, h / segs + 0.05, 6), i % 2 ? '#8a6a48' : '#9a7a52', [x, y, 0], [0, 0, -Math.atan2(dx, h / segs)])); x += dx; y += h / segs; }
-      const n = 6 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r() * 0.4, len = 1.6 + r() * 0.6, g = new T.ConeGeometry(0.32, len, 4, 1); g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0); g.scale(1, 0.25, 1); P.push(part(g, pick(r, ['#4f9a3c', '#5fae48']), [x, y, 0], [0, a, -0.5 - r() * 0.3])); }
-      P.push(part(lump(0.22, 0, 0.3, r), '#6a4a2a', [x, y - 0.15, 0]));
-      return { parts: P, solid: [0.2, h] };
-    },
-    dead: (r) => {
-      const h = 2.4 + r() * 1.2, P = [part(cyl(0.22, 0.1, h, 5), '#6e6258', null, [(r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2], null, 0.2)];
-      for (let i = 0; i < 4; i++) { const a = r() * 6.28, y = h * (0.45 + r() * 0.45), l = 0.7 + r() * 0.8; P.push(part(cyl(0.08, 0.03, l, 4), '#6e6258', [0, y, 0], [Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9])); }
-      return { parts: P, solid: [0.22, h] };
-    },
-    bush: (r, berry) => {
-      const P = [], n = 2 + Math.floor(r() * 3), c = pick(r, LEAF);
-      for (let i = 0; i < n; i++) P.push(part(lump(0.45 + r() * 0.3, 1, 0.7, r, 0.8), c, [(r() - 0.5) * 0.9, 0.35 + r() * 0.15, (r() - 0.5) * 0.9]));
-      if (berry) for (let i = 0; i < 7; i++) { const a = r() * 6.28; P.push(part(new T.IcosahedronGeometry(0.07, 0), '#d43a4a', [Math.cos(a) * 0.55, 0.3 + r() * 0.5, Math.sin(a) * 0.55], null, null, 0.05)); }
-      return { parts: P, solid: null, hide: true };
-    },
-    rock: (r) => ({ parts: [part(lump(0.4 + r() * 0.3, 1, 1.1, r, 0.65 + r() * 0.25), pick(r, ['#8c8478', '#7f7a72', '#938a7c']), [0, 0.12, 0], null, [1 + r() * 0.4, 1, 1], 0.16)], solid: [0.45, 0.45] }),
-    boulder: (r) => ({ parts: [part(lump(1.1 + r() * 0.6, 1, 1, r, 0.7 + r() * 0.2), pick(r, ['#8c8478', '#857f75', '#7a746a']), [0, 0.5, 0], null, [1 + r() * 0.5, 1, 1], 0.16)], solid: [1.1, 1.5] }),
-    outcrop: (r) => { const P = []; for (let i = 0; i < 3; i++) P.push(part(lump(0.9 + r() * 0.7, 1, 1.2, r, 1.2), pick(r, ['#8c8478', '#7a746a']), [(r() - 0.5) * 1.4, 0.2 + i * 0.3, (r() - 0.5) * 1.4], [r() * 0.5, r() * 6, r() * 0.5], null, 0.18)); return { parts: P, solid: [1.2, 1.8] }; },
-    pebbles: (r) => { const P = []; for (let i = 0; i < 5; i++) P.push(part(lump(0.1 + r() * 0.1, 0, 0.6, r, 0.6), pick(r, ['#9a9284', '#857d70', '#a69e90']), [(r() - 0.5) * 1, 0.04, (r() - 0.5) * 1])); return { parts: P, solid: null }; },
-    cactus: (r) => {
-      const h = 1.6 + r() * 1.4, c = pick(r, ['#4f8a46', '#5a9a50']), P = [part(cyl(0.26, 0.24, h, 8), c, null, null, null, 0.08), part(new T.SphereGeometry(0.24, 8, 4, 0, 6.29, 0, 1.6), c, [0, h, 0])];
-      for (let i = 0; i < 1 + Math.floor(r() * 2); i++) { const s = i ? -1 : 1, y = h * (0.35 + r() * 0.3), l = 0.5 + r() * 0.5; P.push(part(cyl(0.14, 0.14, 0.45, 6), c, [0, y, 0], [0, 0, s * 1.57])); P.push(part(cyl(0.14, 0.13, l, 6), c, [s * 0.45, y, 0])); P.push(part(new T.SphereGeometry(0.13, 6, 3, 0, 6.29, 0, 1.6), c, [s * 0.45, y + l, 0])); }
-      return { parts: P, solid: [0.3, h] };
-    },
-    mushroom: (r, big) => {
-      const k = big ? 2.5 + r() * 1.5 : 0.5 + r() * 0.3, cap = pick(r, ['#d44a3a', '#c8a050', '#8a5ad0', '#4ac0b0']), P = [part(cyl(0.12 * k, 0.09 * k, 0.6 * k, 7), '#ece4d0', null, null, null, 0.05)];
-      P.push(part(new T.SphereGeometry(0.42 * k, 9, 5, 0, 6.29, 0, 1.5), cap, [0, 0.55 * k, 0], [(r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3], [1, 0.55, 1], 0.06));
-      return { parts: P, solid: big ? [0.15 * k, 0.6 * k] : null };
-    },
-    reeds: (r) => { const P = []; for (let i = 0; i < 9; i++) { const h = 0.8 + r() * 0.8; P.push(part(cone(0.04, h, 3), pick(r, ['#7a9a48', '#8aa850', '#a0a858']), [(r() - 0.5) * 0.7, 0, (r() - 0.5) * 0.7], [(r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3])); if (r() < 0.4) P.push(part(cyl(0.05, 0.05, 0.22, 5), '#6a4a2a', [(r() - 0.5) * 0.05, h * 0.75, 0])); } return { parts: P, solid: null, hide: true }; },
-    flowers: (r) => { const P = [], c = pick(r, ['#f4d040', '#f07a9a', '#ffffff', '#a07af0', '#f09040']); for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * 1.1, z = (r() - 0.5) * 1.1, h = 0.3 + r() * 0.25; P.push(part(cyl(0.02, 0.02, h, 3), '#4f9a3c', [x, 0, z])); P.push(part(new T.IcosahedronGeometry(0.11, 0), c, [x, h, z], null, [1, 0.5, 1], 0.05)); } return { parts: P, solid: null }; },
-    fern: (r) => { const P = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + r(), l = 1 + r() * 0.4, g = new T.ConeGeometry(0.24, l, 3, 1); g.rotateZ(-Math.PI / 2); g.translate(l / 2, 0, 0); g.scale(1, 0.35, 1); P.push(part(g, pick(r, ['#3f8a3a', '#4f9a3c', '#5aa844']), [0, 0.1, 0], [0, a, 0.55 + r() * 0.3])); } return { parts: P, solid: null, hide: true }; },
-    stump: (r) => ({ parts: [part(cyl(0.38, 0.32, 0.45 + r() * 0.3, 7), pick(r, BARK)), part(new T.CylinderGeometry(0.3, 0.3, 0.02, 7), '#c8a878', [0, 0.5, 0], null, null, 0.04)], solid: [0.35, 0.6] }),
-    log: (r) => { const l = 2 + r() * 1.5, g = cyl(0.25, 0.22, l, 7); g.rotateZ(Math.PI / 2); g.translate(l / 2, 0.22, 0); return { parts: [part(g, pick(r, BARK))], solid: [0.5, 0.45] }; },
-    crystal: (r) => { const P = [], c = pick(r, ['#a8e0ff', '#c0a8ff', '#a8ffe0']); for (let i = 0; i < 4; i++) P.push(part(new T.OctahedronGeometry(0.2 + r() * 0.2, 0), c, [(r() - 0.5) * 0.6, 0.3 + r() * 0.3, (r() - 0.5) * 0.6], [r() * 0.5, r() * 6, r() * 0.5], [1, 2.2 + r(), 1], 0.1)); return { parts: P, solid: [0.35, 0.8], glow: true }; }
-  };
-  const BUILD = Object.assign({}, KINDS, {
-    snowpine: (r) => KINDS.pine(r, true), berrybush: (r) => KINDS.bush(r, true), bigmushroom: (r) => KINDS.mushroom(r, true)
-  });
-  const VARIANTS = 4;
-  // ---- batches: one InstancedMesh per kind and shape, rebuilt when plants come and go
-  const MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), GLOW = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x335577 });
-  const BATCH = {}, PLANTS = [];
-  let dirty = false;
-  function batch(kind, v) {
-    const key = kind + ':' + v;
-    if (BATCH[key]) return BATCH[key];
-    const r = rngOf(hashStr(key)), b = BUILD[kind](r);
-    const geo = merge(b.parts, r); geo.computeBoundingBox(); const bb = geo.boundingBox;
-    return (BATCH[key] = { key, kind, geo, top: bb.max.y, rad: Math.max(bb.max.x, -bb.min.x, bb.max.z, -bb.min.z), solid: b.solid, hide: !!b.hide, glow: !!b.glow, list: [], mesh: null, cap: 0 });
-  }
-  const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
-  function rebuild() {
-    dirty = false;
-    for (const B of Object.values(BATCH)) {
-      if (B.mesh && B.cap < B.list.length) { gb.render.scene.remove(B.mesh); B.mesh.dispose(); B.mesh = null; }
-      if (!B.mesh && B.list.length) {
-        B.cap = Math.max(16, B.list.length * 2);
-        B.mesh = new T.InstancedMesh(B.geo, B.glow ? GLOW : MAT, B.cap); B.mesh.castShadow = B.kind !== 'pebbles' && B.kind !== 'flowers'; B.mesh.receiveShadow = true;
-        B.mesh.userData.nature = B.kind; gb.render.scene.add(B.mesh);
-      }
-      if (!B.mesh) continue;
-      B.list.forEach((p, i) => setM(p, i));
-      B.mesh.count = B.list.length; B.mesh.instanceMatrix.needsUpdate = true; B.mesh.computeBoundingSphere();
-    }
-  }
-  // plants between the camera and the hero step out of the way (shrunk to nothing until the view is clear)
-  const TALL = /oak|round|birch|pine|palm|dead|bigmushroom|boulder|outcrop|bush|cactus|crystal/, ZERO = new T.Matrix4().makeScale(0, 0, 0);
-  function setM(P, i) { Q.setFromAxisAngle(UP, P.yaw); if (P.tilt) Q.premultiply(P.tilt); S.setScalar(P.size); V.set(P.x, P.y, P.z); P.B.mesh.setMatrixAt(i, P.hid ? ZERO : M4.compose(V, Q, S)); }
-  function clearView() {
-    const h = gb.hero && gb.hero.hero, cam = gb.render.camera; if (!h || !h.state) return;
-    const cx = cam.position.x, cz = cam.position.z, hx = h.state.pos.x, hz = h.state.pos.z, dx = hx - cx, dz = hz - cz, l2 = dx * dx + dz * dz || 1;
-    for (const B of Object.values(BATCH)) {
-      if (!B.mesh || !TALL.test(B.kind)) continue;
-      let ch = false;
-      B.list.forEach((P, i) => {
-        const t = ((P.x - cx) * dx + (P.z - cz) * dz) / l2, px = cx + dx * t - P.x, pz = cz + dz * t - P.z;
-        const hide = t > -0.15 && t < 0.9 && px * px + pz * pz < (B.rad * P.size + 0.4) * (B.rad * P.size + 0.4) && cam.position.y + (h.state.pos.y + 1 - cam.position.y) * t < P.y + B.top * P.size + 1 + 2 * (1 - t);   // a margin: the view spreads below the line to her
-        if (hide !== !!P.hid) { P.hid = hide; setM(P, i); ch = true; }
-      });
-      if (ch) B.mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-  gb.phase('camera', () => { if (dirty) rebuild(); if (PLANTS.length) clearView(); });   // after the camera has moved (kits run after core)
-  const ground = (x, z) => (L.base ? Math.max(L.base(x, z), L.heightAt ? L.heightAt(x, z) : 0) : 0);
-  function plantAt(kind, x, z, o) {
-    o = o || {};
-    if (!BUILD[kind]) kind = 'oak';
-    const seed = o.seed !== undefined ? o.seed : hashStr(kind + x.toFixed(1) + ',' + z.toFixed(1)), r = rngOf(seed * 7 + 3);
-    const B = batch(kind, Math.floor(r() * VARIANTS)), size = (o.size || 1) * (0.82 + r() * 0.4), yaw = o.yaw !== undefined ? o.yaw : r() * 6.28;
-    let y = o.y !== undefined ? o.y : ground(x, z), tilt = null;
-    if (o.y === undefined && L.terrain && L.terrain.on) {   // lean rocks with the slope, sink them a little
-      const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]);
-      if (/rock|boulder|outcrop|pebbles/.test(kind)) { tilt = new T.Quaternion().setFromAxisAngle(V.set(g[1], 0, -g[0]).normalize(), Math.min(0.6, Math.atan(sl) * 0.7)); y -= Math.min(0.6, sl * 0.4) * size; }
-      else y -= Math.min(0.3, sl * 0.25);
-    }
-    const P = { kind, B, x, y, z, yaw, size, tilt, solid: null };
-    if (B.solid && o.solid !== false) {
-      const rr = B.solid[0] * size, h = B.solid[1] * size;
-      P.solid = { x0: x - rr, x1: x + rr, z0: z - rr, z1: z + rr, y0: y - 0.3, y1: y + h, ramp: null, climb: false, mesh: null, surface: /rock|boulder|outcrop|crystal/.test(kind) ? 'concrete' : 'wood', plant: kind };
-      L.solids.push(P.solid);
-    }
-    B.list.push(P); PLANTS.push(P); dirty = true;
-    return P;
-  }
-  function unplant(P) {
-    const i = PLANTS.indexOf(P); if (i >= 0) PLANTS.splice(i, 1);
-    const j = P.B.list.indexOf(P); if (j >= 0) P.B.list.splice(j, 1);
-    if (P.solid) { const k = L.solids.indexOf(P.solid); if (k >= 0) L.solids.splice(k, 1); }
-    dirty = true;
-  }
-  // ---- biomes: [kind, weight, where] where: 'flat' (gentle ground), 'steep' (slopes), 'wet' (by the water), 'any'
-  const BIOMES = {
-    forest: { density: 0.09, mix: [['oak', 5, 'flat'], ['round', 2, 'flat'], ['birch', 2, 'flat'], ['bush', 3, 'any'], ['berrybush', 1, 'flat'], ['fern', 3, 'any'], ['rock', 2, 'any'], ['stump', 0.7, 'flat'], ['log', 0.5, 'flat'], ['mushroom', 0.8, 'flat'], ['flowers', 1, 'flat'], ['boulder', 0.5, 'steep']] },
-    pine: { density: 0.08, mix: [['pine', 8, 'any'], ['rock', 2, 'any'], ['boulder', 1, 'steep'], ['fern', 2, 'flat'], ['stump', 0.6, 'flat'], ['log', 0.4, 'flat'], ['bush', 1, 'flat']] },
-    snow: { density: 0.06, mix: [['snowpine', 8, 'any'], ['dead', 1, 'flat'], ['rock', 2, 'any'], ['boulder', 1, 'steep'], ['crystal', 0.5, 'any'], ['log', 0.4, 'flat']] },
-    beach: { density: 0.03, mix: [['palm', 5, 'flat'], ['rock', 2, 'any'], ['pebbles', 2, 'any'], ['bush', 1, 'flat'], ['reeds', 1, 'wet']] },
-    desert: { density: 0.025, mix: [['cactus', 5, 'flat'], ['rock', 3, 'any'], ['boulder', 1, 'any'], ['dead', 1, 'flat'], ['pebbles', 2, 'any']] },
-    meadow: { density: 0.05, mix: [['flowers', 6, 'flat'], ['bush', 2, 'any'], ['round', 1, 'flat'], ['oak', 0.6, 'flat'], ['rock', 1, 'any'], ['fern', 1, 'any']] },
-    swamp: { density: 0.07, mix: [['dead', 4, 'any'], ['reeds', 5, 'wet'], ['mushroom', 2, 'flat'], ['bush', 2, 'any'], ['log', 1, 'flat'], ['fern', 2, 'any'], ['round', 1, 'flat']] },
-    cave: { density: 0.05, mix: [['mushroom', 4, 'any'], ['bigmushroom', 1.5, 'flat'], ['crystal', 2, 'any'], ['rock', 3, 'any'], ['boulder', 1, 'any'], ['pebbles', 2, 'any']] },
-    park: { density: 0.03, mix: [['round', 4, 'flat'], ['oak', 2, 'flat'], ['bush', 4, 'any'], ['flowers', 4, 'flat'], ['rock', 0.5, 'any']] },
-    rocky: { density: 0.05, mix: [['rock', 5, 'any'], ['boulder', 3, 'any'], ['outcrop', 1, 'steep'], ['pebbles', 3, 'any'], ['bush', 1, 'flat'], ['pine', 1, 'flat']] }
-  };
-  // something sticking up out of the ground here (a wall, a house), as opposed to the ground itself being a block
-  function blockedAt(x, z, pad, floorY) {
-    for (const s of L.solids) if (!s.plant && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.y1 - s.y0 > 0.3 && s.y1 > (floorY === undefined ? -1e9 : floorY) + 0.3 && s.y0 < (floorY === undefined ? 1e9 : floorY) + 3) return true;
-    return false;
-  }
-  const topAt = (x, z) => { const g = L.groundAt(x, z, 80, 0, 200); return g; };
-  // floor areas that are not grass are paths, plazas and such: keep off them
-  function onPath(x, z) {
-    if (gb.links && gb.links.onRoad(x, z, 0.8)) return true;
-    for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return s.material === 'water' ? 'water' : true; }
-    return false;
-  }
-  function scatter(biome, area, o) {
-    o = o || {};
-    const Bm = BIOMES[biome] || BIOMES.forest, rnd = rngOf((o.seed || 1) * 9973 + hashStr(biome)), made = [];
-    const [x0, z0, x1, z1] = area, dens = Bm.density * (o.density === undefined ? 1 : o.density), n = Math.round((x1 - x0) * (z1 - z0) * dens);
-    const total = Bm.mix.reduce((a, q) => a + q[1], 0), keep = o.keep || [], terr = L.terrain && L.terrain.on;
-    const near = new Map(), cellK = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2);
-    const tooClose = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of near.get((Math.floor(x / 2) + i) + ',' + (Math.floor(z / 2) + j)) || []) if (Math.hypot(q[0] - x, q[1] - z) < r + q[2]) return true; return false; };
-    for (let t = 0; t < n * 3 && made.length < n; t++) {
-      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
-      let w = rnd() * total, q = Bm.mix[0]; for (const m of Bm.mix) { w -= m[1]; if (w <= 0) { q = m; break; } }
-      const kind = q[0], big = /oak|pine|palm|birch|boulder|outcrop|dead|round|bigmushroom/.test(kind), room = big ? 1.6 : 0.6;
-      if (keep.some((k) => x > k[0] && x < k[2] && z > k[1] && z < k[3])) continue;
-      const g = topAt(x, z), onBlock = !!(g.solid && !g.solid.plant && !g.solid.ramp);
-      if (onBlock && g.solid.y1 - g.solid.y0 > 0.8) continue;   // ground made of slabs (an island's layers) yes, roofs of buildings no
-      if (g.y < -5) continue;   // a pit or the void (a sky course)
-      if (!onBlock && ((L.inWater && L.inWater(x, z)) || (L.inPit && L.inPit(x, z)))) continue;   // on a block above the water is fine
-      if (onBlock && (g.solid.x1 - g.solid.x0 < 1.5 || g.solid.z1 - g.solid.z0 < 1.5)) continue;   // not on posts and ledges
-      const sl = terr ? Math.hypot(...L.gradAt(x, z)) : 0, wet = terr && L.terrain.water && L.heightAt(x, z) < L.WATER_Y + 0.6;
-      if (q[2] === 'flat' && sl > 0.45) continue;
-      if (q[2] === 'steep' && terr && sl < 0.5) continue;
-      if (q[2] === 'wet' && terr && L.terrain.water && !wet) continue;
-      if (sl > (terr ? L.terrain.maxSlope : 9) && !/rock|boulder|outcrop/.test(kind)) continue;
-      const path = onPath(x, z);
-      if (blockedAt(x, z, big ? 1.2 : 0.3, g.y) || (path && !(path === 'water' && onBlock && g.y > 0.2)) || tooClose(x, z, room)) continue;   // a water floor is the sea: only on blocks above it
-      made.push(plantAt(kind, x, z, { seed: Math.floor(rnd() * 1e9), y: onBlock ? g.y : undefined }));
-      const k = cellK(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z, room]);
-    }
-    return made;
-  }
-  // rock outcrops on steep ground (hills with cliffs), done when the land is made
-  function outcrops(seed, amount) {
-    if (!L.terrain || !L.terrain.on) return [];
-    const T0 = L.terrain, rnd = rngOf((seed || 1) * 31 + 7), made = [], x0 = T0.x0, z0 = T0.z0, x1 = T0.x0 + T0.nx * T0.cell, z1 = T0.z0 + T0.nz * T0.cell;
-    const n = Math.round((x1 - x0) * (z1 - z0) * 0.02 * (amount === undefined ? 1 : amount));
-    for (let t = 0; t < n * 4 && made.length < n; t++) {
-      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0), sl = Math.hypot(...L.gradAt(x, z));
-      if (sl < 0.75 || (L.inWater && L.inWater(x, z)) || blockedAt(x, z, 0.5)) continue;
-      if (made.some((p) => Math.hypot(p.x - x, p.z - z) < 3)) continue;
-      made.push(plantAt(sl > 1.1 ? 'outcrop' : 'boulder', x, z, { seed: Math.floor(rnd() * 1e9), size: 0.7 + rnd() * 0.6 }));
-    }
-    return made;
-  }
-  // ---- things
-  const xzOf = (a) => (a.length >= 3 ? [a[0], a[2], a[1]] : [a[0], a[1], undefined]);
-  gb.thing('plant', { label: 'Plant', fields: { kind: Object.keys(BUILD) },
-    place: (s) => { const q = xzOf(s.at || [0, 0]); return plantAt(s.kind || 'oak', q[0], q[1], { seed: s.seed, size: s.size, yaw: s.yaw, y: q[2] || undefined, solid: s.solid }); },
-    remove: (P) => unplant(P) });
-  gb.thing('scatter', { label: 'Nature patch', fields: { biome: Object.keys(BIOMES) },
-    place: (s) => ({ list: scatter(s.biome || 'forest', s.area || [-10, -10, 10, 10], s) }),
-    remove: (h) => { for (const P of h.list) unplant(P); } });
-  gb.thing('outcrops', { label: 'Rock outcrops', place: (s) => ({ list: outcrops(s.seed, s.amount) }), remove: (h) => { for (const P of h.list) unplant(P); } });
-  gb.on('terrain', () => {   // the land changed: put everything back on it
-    for (const P of PLANTS) { if (P.solid) { const d = ground(P.x, P.z) - P.y; P.y += d; P.solid.y0 += d; P.solid.y1 += d; } else P.y = ground(P.x, P.z); }
-    dirty = true;
-  });
-  const hidden = (x, z, r) => PLANTS.some((P) => P.B.hide && Math.hypot(P.x - x, P.z - z) < (r || 0.7) * P.size);
-  return { PLANTS, BIOMES, BUILD, plantAt, unplant, scatter, outcrops, rngOf, hidden,
-    kit: {
-      plant: (kind, x, z, o) => gb.kit.place(Object.assign({ type: 'plant', kind, at: [x, z] }, o || {})),
-      scatter: (biome, area, o) => { const h = gb.kit.place(Object.assign({ type: 'scatter', biome, area }, o || {})); return h && h.list ? h.list.length : 0; },
-      biomes: () => Object.keys(BIOMES), plantKinds: () => Object.keys(BUILD),
-      natureStats: () => ({ plants: PLANTS.length, batches: Object.values(BATCH).filter((B) => B.list.length).length })
-    } };
 });
 
 // ===== kits/online  (src/kits/online.js)
@@ -20616,6 +20935,8 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     ['a twisting labyrinth', ['maze', 'labyrinth']],
     ['a cozy village with a shop', ['village', 'town', 'city', 'shop']],
     ['a hilly island to explore for gems', ['island', 'hills']],
+    ['a market village with farms and gardens', ['market', 'farm', 'farms', 'gardens', 'garden']],
+    ['a camp in the woods with signposts to find', ['camp', 'woods', 'signposts']],
     ['open fields to explore for treasure', ['fields', 'explore', 'treasure']],
     ['an arena fight', ['arena', 'fight', 'waves', 'horde']],
     ['a climbing course', ['climbing', 'course', 'platformer', 'parkour']],
@@ -20631,6 +20952,8 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     [['rain', 'storm', 'fog', 'snow', 'clear', 'sunny'], ['in the rain', 'in a storm', 'in thick fog', 'in the snow']],
     [['night', 'sunset', 'dawn', 'evening', 'morning', 'day'], ['at night', 'at sunset', 'at dawn']],
     [['walls', 'wall', 'floor', 'floors', 'ground', 'brick', 'wooden', 'marble'], ['with stone walls', 'with brick walls', 'with wooden floors', 'with grassy ground', 'with ice floors']],
+    [['garden', 'gardens', 'farm', 'farms', 'market', 'camp', 'portal', 'portals', 'launch', 'signposts', 'fog', 'fenced', 'inside', 'enter', 'orchard'],
+      ['with gardens and a market', 'with a farm and an orchard', 'with houses you can enter', 'with launch pads', 'with a portal to a dungeon']],
     [['easy', 'hard', 'normal'], ['Easy.', 'Hard.']]];
   const word = (t, w) => new RegExp('\\b' + w + '\\b', 'i').test(t);
   // the options for what is typed so far: { partial word, its length as typed, options }
@@ -21996,6 +22319,8 @@ GB.module('worldmap', { needs: ['ui', 'input', 'hero', 'level', 'render'], uses:
     // floors, in the order they were laid
     const placed = gb.placed();
     for (const r of placed) { const sp = r.spec; if (sp.type !== 'floor' || !sp.area) continue; const a = sp.area; g.fillStyle = FLOOR[sp.material || 'grass'] || '#b9bdb3'; g.fillRect(X(a[0]), Z(a[1]), (a[2] - a[0]) * s, (a[3] - a[1]) * s); }
+    // gardens (soil) and squares (paving), drawn as their ground
+    for (const r of placed) { const sp = r.spec; if (!sp.area || (sp.type !== 'garden' && sp.type !== 'square')) continue; const a = sp.area; g.fillStyle = sp.type === 'garden' ? (sp.kind === 'orchard' ? '#8fb060' : '#8a6a48') : FLOOR[sp.material || 'cobble'] || '#9c9488'; g.fillRect(X(a[0]), Z(a[1]), (a[2] - a[0]) * s, (a[3] - a[1]) * s); }
     // hills shaded and water, a cell at a time
     const terr = L.terrain && L.terrain.on, step = Math.max(0.5, W / 160);
     if (terr || L.POOLS.length) {

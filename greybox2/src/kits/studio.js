@@ -72,6 +72,8 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     ['a twisting labyrinth', ['maze', 'labyrinth']],
     ['a cozy village with a shop', ['village', 'town', 'city', 'shop']],
     ['a hilly island to explore for gems', ['island', 'hills']],
+    ['a market village with farms and gardens', ['market', 'farm', 'farms', 'gardens', 'garden']],
+    ['a camp in the woods with signposts to find', ['camp', 'woods', 'signposts']],
     ['open fields to explore for treasure', ['fields', 'explore', 'treasure']],
     ['an arena fight', ['arena', 'fight', 'waves', 'horde']],
     ['a climbing course', ['climbing', 'course', 'platformer', 'parkour']],
@@ -87,6 +89,8 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     [['rain', 'storm', 'fog', 'snow', 'clear', 'sunny'], ['in the rain', 'in a storm', 'in thick fog', 'in the snow']],
     [['night', 'sunset', 'dawn', 'evening', 'morning', 'day'], ['at night', 'at sunset', 'at dawn']],
     [['walls', 'wall', 'floor', 'floors', 'ground', 'brick', 'wooden', 'marble'], ['with stone walls', 'with brick walls', 'with wooden floors', 'with grassy ground', 'with ice floors']],
+    [['garden', 'gardens', 'farm', 'farms', 'market', 'camp', 'portal', 'portals', 'launch', 'signposts', 'fog', 'fenced', 'inside', 'enter', 'orchard'],
+      ['with gardens and a market', 'with a farm and an orchard', 'with houses you can enter', 'with launch pads', 'with a portal to a dungeon']],
     [['easy', 'hard', 'normal'], ['Easy.', 'Hard.']]];
   const word = (t, w) => new RegExp('\\b' + w + '\\b', 'i').test(t);
   // the options for what is typed so far: { partial word, its length as typed, options }

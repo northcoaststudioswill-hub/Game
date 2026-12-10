@@ -513,3 +513,18 @@ The owner asked for tools that join a game together. Three kits:
   a road and signposts between two areas; signposts round explore games.
 - The compass bar sits under the top buttons on phones (it overlapped Menu before).
 - Spec 79. Not checked: a real phone; how dark house insides look at night; launch pads for enemies (players only).
+
+## Building the world and the prompt engine (2026-12-10)
+
+- kits/dressing.js: 27 decor props (one small mesh each, solid when they stand up), gardens (flowers, vegetables,
+  orchard, herbs; a path, beds, a scarecrow or birdbath, an optional fence), village squares (paving, a fountain,
+  well or statue, stalls, benches, lamps, clutter), house yards by style. Spec 80.
+- Area generator: in villages, plazas become market squares and parks often become gardens; every house has a yard.
+- Catalogue: +66 entries (decor, gardens, the square, house styles, the walk-in house, plants, fences, launch pad,
+  signpost, portal, footbridge), all tagged, so `catalogueDress` and search find them (985 pieces).
+- Prompter: reads gardens, farm, market, camp, fences, houses you can enter, signposts, launch pads, portals and
+  fog of war; places them at free spots (or just outside the place when it is full) and widens the room to fit.
+  Trees keep out of gardens, squares, houses and fences in the game file even when those come after the forest.
+- Change it: add/remove each of those; Studio suggests them after the enemies step.
+- The map draws gardens (soil) and squares (paving).
+- Not checked: a real phone with a big village (decor is one mesh each, about 100 draw calls in a busy village).

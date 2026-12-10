@@ -120,6 +120,8 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     merge(1, (a) => tag({ type: 'floor', area: a, material: o.pathMat, layer: 1 }));
     for (const op of opens) {
       const a = [r1(X(op.r[0])), r1(Z(op.r[1])), r1(X(op.r[2] + 1)), r1(Z(op.r[3] + 1))], cx = r1((a[0] + a[2]) / 2), cz = r1((a[1] + a[3]) / 2);
+      if (village && op.kind === 'plaza' && has('square') && a[2] - a[0] >= 8 && a[3] - a[1] >= 8) { tag({ type: 'square', area: a, material: 'cobble', seed: R.int(1, 9999) }); continue; }
+      if (village && op.kind === 'park' && has('garden') && R() < 0.6) { tag({ type: 'floor', area: a, material: 'meadow', layer: 2 }); tag({ type: 'garden', area: [r1(a[0] + 1), r1(a[1] + 1), r1(a[2] - 1), r1(a[3] - 1)], kind: R.pick(['flowers', 'vegetables', 'orchard', 'herbs']), fence: R() < 0.5, seed: R.int(1, 9999) }); continue; }
       tag({ type: 'floor', area: a, material: op.kind === 'plaza' ? 'stone' : 'meadow', layer: 2 });
       if (op.kind === 'park' && has('tree')) for (let k = 0; k < 2 + Math.round(o.trees * 4); k++) { const at2 = [r1(a[0] + 1 + R() * (a[2] - a[0] - 2)), 0, r1(a[1] + 1 + R() * (a[3] - a[1] - 2))]; tag(biome ? { type: 'plant', kind: R.pick(['round', 'oak', 'bush', 'flowers']), at: at2, seed: R.int(1, 99999) } : { type: 'tree', at: at2 }); }
       if (op.kind === 'plaza' && has('lamp')) { tag({ type: 'lamp', at: [r1(a[0] + 0.8), r1(a[1] + 0.8)] }); tag({ type: 'lamp', at: [r1(a[2] - 0.8), r1(a[3] - 0.8)] }); }
@@ -128,9 +130,9 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     for (const p of plots) {
       const x0 = r1(X(p[0]) + 0.2), z0 = r1(Z(p[1]) + 0.2), x1 = r1(X(p[2] + 1) - 0.2), z1 = r1(Z(p[3] + 1) - 0.2), h = R.int(1, Math.max(1, o.floors)) * 3;
       if (village) {
-        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))), inside: R() < 0.35 || undefined });
+        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))), inside: (o.inside === undefined ? R() < 0.35 : o.inside) || undefined, yard: has('decor') || undefined });
         // some gardens get a fence, its gate on the side toward the nearest path (where the door is)
-        if (has('fence') && R() < 0.4 && x1 - x0 > 6 && z1 - z0 > 6) {
+        if (has('fence') && R() < (o.fences === undefined ? 0.4 : o.fences) && x1 - x0 > 6 && z1 - z0 > 6) {
           const cx = (p[0] + p[2]) / 2, cz = (p[1] + p[3]) / 2; let g = null, bd = 1e9;
           for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (G[j * N + i] === 1) { const d = Math.hypot(i - cx, j - cz); if (d < bd) { bd = d; g = [r1(X(i) + 0.5), r1(Z(j) + 0.5)]; } }
           tag({ type: 'fence', area: [x0, z0, x1, z1], gate: g || true, style: R.pick(['picket', 'wood', 'hedge', 'stone']) });
