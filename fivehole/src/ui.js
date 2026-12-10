@@ -215,7 +215,7 @@ function shopMenu(){const rk=()=>rankOf(S.rep),row=it=>{const own=S.owned.includ
 function ensureDaily(){const k=dayKey();if(S.daily&&S.daily.k===k)return;const ids=[];let h=hashS('d'+k);while(ids.length<3){h=Math.imul(h,1103515245)+12345>>>0;const i=(h>>>8)%CONTRACTS.length;if(!ids.includes(i))ids.push(i)}
  const base={};for(const i of ids)base[CONTRACTS[i][1]]=S.life[CONTRACTS[i][1]]||0;S.daily={k,ids,base,done:[0,0,0]};save()}
 function checkDaily(){const out=[];if(!S.daily)return out;S.daily.ids.forEach((ci,j)=>{const c=CONTRACTS[ci];if(!S.daily.done[j]&&(S.life[c[1]]||0)-(S.daily.base[c[1]]||0)>=c[2]){S.daily.done[j]=1;S.hc+=c[3];out.push(c)}});return out}
-function checkAch(){const out=[];for(const a of ACH)if(!S.ach[a.id]&&(S.life[a.k]||0)>=a.t){S.ach[a.id]=1;S.hc+=a.hc;out.push(a)}return out}
+function checkAch(){achFix();const out=[];for(const a of ACH)if(!S.ach[a.id]&&(S.life[a.k]||0)>=a.t){S.ach[a.id]=1;S.hc+=a.hc;out.push(a)}return out}
 function boardMenu(){ensureDaily();openMenu({title:'THE BOARD',sub:()=>pct()+'% OF EVERYTHING DONE',rows:()=>{const R=[{sep:1,t:pct()+' PERCENT'}];for(const p of pctParts())R.push({t:p[0],r:p[1]+' / '+p[2],rc:p[1]>=p[2]?'#58d078':'#ffd94d',d:'Worth '+p[3]+' of the 100.'});{const e=dayEv();R.push({sep:1,t:'TODAY'},{t:e.n,d:e.d,col:'#7de3ff',r:'ALL DAY'})}R.push({sep:1,t:"TODAY'S CONTRACTS"});
   S.daily.ids.forEach((ci,j)=>{const c=CONTRACTS[ci],v=Math.min(c[2],(S.life[c[1]]||0)-(S.daily.base[c[1]]||0));R.push({t:c[0],r:S.daily.done[j]?'PAID':v+'/'+c[2]+' · '+c[3]+' HC',rc:S.daily.done[j]?'#58d078':'#ffd94d'})});
   const n=ACH.filter(a=>S.ach[a.id]).length;R.push({sep:1,t:'TROPHIES '+n+' / '+ACH.length});

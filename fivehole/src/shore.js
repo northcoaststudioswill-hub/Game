@@ -49,7 +49,24 @@ const DRIP=[
  {id:'dh3',slot:'hat',n:'LANTERN TOQUE',c:'#ffd94d',p:'#1c1a24',cost:160},{id:'dh4',slot:'hat',n:'BAY TOQUE',c:'#30a898',p:'#ffffff',cost:160},{id:'dh5',slot:'hat',n:'BARBER POLE TOQUE',c:'#f078a8',c2:'#ffffff',p:'#f078a8',cost:240,rank:2},
  {id:'dh6',slot:'hat',n:'GOLD POM TOQUE',c:'#24222c',p:'#f8d030',cost:420,rank:3},
  {id:'db0',slot:'boot',n:'BLACK SKATES',c:null,cost:0},{id:'db1',slot:'boot',n:'WHITE SKATES',c:'#e8ecf4',cost:120},{id:'db2',slot:'boot',n:'TAN RETROS',c:'#b08050',cost:180,rank:1},
- {id:'db3',slot:'boot',n:'ROYAL SKATES',c:'#2850c0',cost:160},{id:'db4',slot:'boot',n:'GOLD SKATES',c:'#f8d030',cost:500,rank:3}];
+ {id:'db3',slot:'boot',n:'ROYAL SKATES',c:'#2850c0',cost:160},{id:'db4',slot:'boot',n:'GOLD SKATES',c:'#f8d030',cost:500,rank:3},
+ /* v0.50: sweaters, and the lore drip. say is the line on the tag; need is a trophy you have to have won first */
+ {id:'dw0',slot:'sweater',n:'NO SWEATER',c:null,cost:0},
+ {id:'dw1',slot:'sweater',n:'MERV\'S PRACTICE GREY',c:'#8a8a96',s:'#c83030',k:'#c83030',cost:90,say:'MERV: "IF YOU CAN READ THIS, YOU ARE NOT SKATING HARD ENOUGH."'},
+ {id:'dw2',slot:'sweater',n:'POCKET LANTERN HOME',c:'#40c8b0',s:'#ffffff',k:'#ffd94d',cost:220,say:'Teal, for the side of the light. The crest is a lantern if you squint.'},
+ {id:'dw3',slot:'sweater',n:'MISTAKE BAY AWAY',c:'#f0a030',s:'#1c2440',k:'#1c2440',k2:'#ffffff',cost:220,say:'Orange, for the side that ships it broken. ZEKE: "IT\'S A FEATURE."'},
+ {id:'dw4',slot:'sweater',n:'GAS-N-GO OIL CHANGE',c:'#c83030',s:'#ffd94d',k:'#ffffff',k2:'#c83030',cost:260,rank:1,say:'VERN: "WORKED EVERY HOLIDAY SINCE THE DOME. GOT A SWEATER OUT OF IT."'},
+ {id:'dw5',slot:'sweater',n:'DRAIN DADDIES',c:'#4a5a48',s:'#c8a060',k:'#c8c8d0',cost:260,rank:1,say:'BRICK: "ALL GAS, BRO. THE SWEATER IS ALSO GAS."'},
+ {id:'dw6',slot:'sweater',n:'GARY\'S VAN',c:'#5a4a8a',s:'#c8c8d0',k:'#ffffff',cost:240,rank:1,say:'GARY: "YEP."'},
+ {id:'dw7',slot:'sweater',n:'THE CAGE',c:'#24222c',s:'#e84a5f',k:'#e84a5f',cost:320,rank:2,say:'Open gym issue. The Champ does pilates in one. Nobody has seen the Champ.'},
+ {id:'dw8',slot:'sweater',n:'UP SINCE FOUR',c:'#e8dcc8',s:'#7a3ab0',k:'#7a3ab0',cost:300,rank:2,say:'TRISH: "I\'VE ALREADY LIVED YOUR WHOLE DAY. IN THIS."',nc:'#7a3ab0'},
+ {id:'dw9',slot:'sweater',n:'THE DOME · TEMPORARILY',c:'#1c2440',s:'#e8c25a',s2:'#ffffff',k:'#e8c25a',cost:600,rank:3,say:'MAYOR GLENN: "THE SWEATER IS TEMPORARY. IT\'S IN WRITING. I WROTE IT."'},
+ {id:'dw10',slot:'sweater',n:'GOLDEN PERCH',c:'#f8d030',s:'#2a6a3a',k:'#2a6a3a',nc:'#2a6a3a',cost:400,need:'b29',needT:'CATCH THE GOLDEN PERCH',say:'Pappy said it wasn\'t real. Pappy was wrong. Pappy has to look at this.'},
+ {id:'dw11',slot:'sweater',n:'NORTH COAST CUP',c:'#e8ecf4',s:'#2850c0',s2:'#c83030',k:'#ffd94d',k2:'#c83030',cost:1000,need:'a23',needT:'WIN THE CUP',say:'THE ELDER: "THE FIRST CUP WAS A BUCKET. THIS SWEATER IS NOT A BUCKET. WEAR IT."'},
+ {id:'dh7',slot:'hat',n:'FLOOD CREW TOQUE',c:'#2850c0',c2:'#7de3ff',p:'#ffffff',cost:180,rank:1,say:'MORT: "THE ICE TOLD ME TO FLOOD IT. THE TOQUE WAS MY IDEA."'},
+ {id:'dh8',slot:'hat',n:'DRAIN DADDIES TOQUE',c:'#4a5a48',p:'#c8a060',cost:160,say:'BRICK: "TIE GOES TO THE HOUSE, BRO. THE TOQUE GOES ON THE HEAD."'},
+ {id:'ds8',slot:'scarf',n:'GAS-N-GO SCARF',c:'#c83030',c2:'#ffd94d',cost:180,say:'Smells a little like the pumps. Vern calls that character.'},
+ {id:'ds9',slot:'scarf',n:'DOME SCARF',c:'#1c2440',c2:'#e8c25a',cost:350,rank:3,say:'Knitted under the Dome. Temporarily.'}];
 const DRIPX={};for(const d of DRIP)DRIPX[d.id]=d;
 function cribHas(id){return!!(S.crib&&S.crib.own&&S.crib.own.includes(id))}
 function cribBuff(k){let v=0;for(const it of CRIB)if(it.buff&&it.buff[k]&&cribHas(it.id))v+=it.buff[k];return v}
@@ -271,13 +288,13 @@ function shackMenu(){openMenu({title:'THE SHACK',sub:()=>{const q=pocketSnack();
 function goSpot(id){const s=BANKSPOT.find(q=>q.id===id),y=GM&&GM.P[0];if(!s||!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=s.x;y.z=s.z-(s.r-4);y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;GM.cam.yaw=0;SHORE.inCrib=false}
 /* Edric's deal: one thing a day, 30% off. Picked the first time you walk in that day, from what you don't have yet and
    can buy at your rank, and it stays that thing all day, bought or not */
-function storeDeal(){const k=dayKey(),rk=rankOf(S.rep);if(!S.deal||S.deal.k!==k){const pool=CRIB.filter(it=>!cribHas(it.id)&&(it.rank||0)<=rk).concat(DRIP.filter(d=>d.cost&&!dripOwned(d.id)&&(d.rank||0)<=rk));
+function storeDeal(){const k=dayKey(),rk=rankOf(S.rep);if(!S.deal||S.deal.k!==k){const pool=CRIB.filter(it=>!cribHas(it.id)&&(it.rank||0)<=rk).concat(DRIP.filter(d=>d.cost&&!d.need&&!dripOwned(d.id)&&(d.rank||0)<=rk));
   S.deal={k,id:pool.length?pool[(hashS('deal'+k)>>>3)%pool.length].id:null};save()}return S.deal.id}
 function storeMenu(){shoreSave();const deal=storeDeal(),rk=()=>rankOf(S.rep),pr=it=>Math.round(price(it)*(it.id===deal?.7:1)),tap=own=>IN.touch&&!own?' Tap again to buy.':'';
  const crow=(it,tag)=>{const own=cribHas(it.id),lock=(it.rank||0)>rk();return{t:(tag||'')+it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d+tap(own),peek:1,
    on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}}};
- const drow=(d,tag)=>{const own=dripOwned(d.id),lock=(d.rank||0)>rk();return{t:(tag||'')+d.n,r:own?'IN THE CLOSET':lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':lock?'RANK UP FIRST':'NOT ENOUGH HC',
-   d:(own?'In your closet.':'You\'re trying it on.')+(tap(own)||' Buy it and it goes straight on.'),peek:1,drip:d.id,
+ const drow=(d,tag)=>{const own=dripOwned(d.id),need=d.need&&!S.ach[d.need],lock=need||(d.rank||0)>rk();return{t:(tag||'')+d.n,r:own?'IN THE CLOSET':need?d.needT:lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':need?d.needT+' FIRST':lock?'RANK UP FIRST':'NOT ENOUGH HC',
+   d:(d.say?d.say+' ':'')+(own?'In your closet.':'You\'re trying it on.')+(tap(own)||' Buy it and it goes straight on.'),peek:1,drip:d.id,
    on:()=>{S.hc-=pr(d);S.drip.own.push(d.id);S.drip[d.slot]=d.id;kitClear();sfx('buy');save();toast(d.n+' · ON','#58d078')}}};
  const m=openMenu({title:'CORNER STORE',tryOn:1,low:1,sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric');
   if(deal){const it=CRIB.find(c=>c.id===deal),d=DRIPX[deal],row=it?crow(it,'DEAL · '):drow(d,'DEAL · ');R.push({sep:1,t:'EDRIC\'S DEAL · 30% OFF TODAY'});
@@ -297,7 +314,7 @@ function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.
 function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'})).concat([{sep:1,t:'GIFTS FROM THE BANK'}],GIFTS.map(g=>({t:g.n,r:giftHas(g.id)?'HERE':'NOT YET',rc:giftHas(g.id)?'#f078a8':'#8d84a8',d:g.d,dis:!giftHas(g.id),why:'EARN IT ON THE BANK'})))})}
 function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{const L=DRIP.filter(d=>d.slot===sl&&dripOwned(d.id)),cur=dripOn(sl),i=Math.max(0,L.indexOf(cur));
   return{t:lab,r:cur.n,adj:1,d:L.length>1?'Left and right to change. More at the corner store.':'Only the one so far. Edric has more.',on:dd=>{const n=L[(i+(dd||1)+L.length)%L.length];S.drip[sl]=n.id;kitClear();save()}}};
- openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('hat','TOQUE'),slot('boot','SKATES'),
+ openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),
   {t:'NUMBER',r:String(S.num||kitOf(myCh()).n||'--'),adj:1,d:'Your number, on your back.',on:dd=>{const n=S.num||kitOf(myCh()).n||10;S.num=((n-1+(dd||1)+99)%99)+1;kitClear();save()}},{t:'DONE',col:'#58d078',on:closeMenu}]})}
 function kitClear(){for(const k in KIT)delete KIT[k]}
 

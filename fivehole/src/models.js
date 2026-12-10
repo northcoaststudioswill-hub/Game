@@ -463,8 +463,8 @@ function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,4.2,0],A=3*ARMK,B=2.9*ARMK;
    light), rubber guards over the blades when you walk off the ice, real hockey gloves, and a number on the back.
    Drawn over each character's own clothes, so everybody still looks like themselves. ---- */
 const KIT={};
-function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,
-  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id):'');let K=KIT[key];if(K)return K;
+function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,dw=mine?dripOn('sweater'):null,
+  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id):'');let K=KIT[key];if(K)return K;
  const L=ch.look||{},col=ch.col||'#888888',gcol=dg&&dg.c||col,bk=L.k||'h',b0=new MB();
  const bc=db&&db.c||'#1c1a24';b0.box(0,-2.45,.45,3.7,2,4.8,bc,db&&db.c?shade(bc,1.2):'#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
  b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);b0.box(0,-3.72,.45,1.15,.8,4.7,'#e8ecf4','#ffffff');b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
@@ -474,7 +474,12 @@ function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'
  /* the number: their own, or the one you picked in the closet */
  const hum=bk==='h'&&!L.dress&&!(L.acc||[]).includes('cape');if(hum){K.n=mine&&S.num?S.num:1+hashS(ch.id)%98;
   if(ds&&ds.c){const w=L.w||1,b2=new MB(),c2=ds.c2||shade(ds.c,1.3);b2.box(0,5.2,0,7.2*w,1.5,6,ds.c,c2);b2.box(1.9*w,3.1,2.9,1.7,3.8,.55,ds.c,c2);b2.box(1.9*w,1.1,2.9,1.8,.6,.6,c2);b2.box(-1.2*w,4.2,-3,1.6,3,.5,ds.c,c2);K.scarf=b2.done()}K.w=L.w||1;
-  const lum=c=>{const h=hex(c);return h[0]*.3+h[1]*.59+h[2]*.11},dk=lum(L.top||'#888888')>.62,nc=dk?'#1c1a24':'#ffffff',sh=dk?'#ffffff':shade(L.top||col,.45);K.dig=numMesh(String(K.n),nc,sh)}
+  const lum=c=>{const h=hex(c);return h[0]*.3+h[1]*.59+h[2]*.11},sw=dw&&dw.c,tc=sw||L.top||'#888888',dk=lum(tc)>.62,nc=sw&&dw.nc||(dk?'#1c1a24':'#ffffff'),sh=dk?'#ffffff':shade(sw||L.top||col,.45);K.dig=numMesh(String(K.n),nc,sh);
+  /* a sweater from the closet: over the shirt, both sleeves, stripes at the hem and the elbows, a crest on the front */
+  if(sw){const w=L.w||1,c=dw.c,c2=shade(c,1.22),st=dw.s||'#ffffff',cr=dw.k||st,sk=L.skin||SKIN,b4=new MB();b4.box(0,2.55,0,8.9*w,5.4,5.75,c,c2);b4.box(0,4.95,0,9*w,.75,5.85,st);b4.box(0,1.05,0,9*w,.55,5.85,st);if(dw.s2)b4.box(0,1.7,0,9*w,.35,5.85,dw.s2);
+   b4.box(0,3.05,2.92,3.2,2.4,.3,cr,shade(cr,1.2));if(dw.k2)b4.box(0,3.05,3.1,1.6,1.2,.2,dw.k2);b4.box(0,5.2,2.8,2.4,.7,.5,st);K.sw=b4.done();
+   const b5=new MB();b5.box(0,-1.5,0,2.75,3.4,2.85,c,c2);b5.sph(0,.1,0,1.9,1.5,1.95,6,3,c,c2);b5.box(0,-1.7,0,2.85,.5,2.95,st);K.ua=b5.done();
+   const b6=new MB();b6.box(0,-1.2,0,2.55,2.7,2.65,c,c2);b6.box(0,-.4,0,2.65,.5,2.75,st);b6.box(0,-2.3,0,2.7,.6,2.8,shade(c,.75));b6.sph(0,-2.9,0,1.6,1.6,1.6,6,4,shade(sk,.9),sk);K.fa=b6.done()}}
   /* a toque from the closet. It takes the place of whatever hat your head came with (drawSkater swaps in the hatless head) */
   if(dh&&dh.c&&bk==='h'){const b3=new MB(),c=dh.c,c2=dh.c2||shade(c,1.25),cf=shade(c,.75);b3.sph(0,6.9,-.2,5.5,4.3,5.45,8,5,c,c2);b3.cyl(0,5.7,-.2,5.75,5.75,1.6,10,cf,c);
    if(dh.c2)for(const y of[7.6,9.2])b3.cyl(0,y,-.2,y<8?5.3:4.3,y<8?5.3:4.3,.55,10,dh.c2);if(dh.p)b3.sph(0,11.4,-.2,1.5,1.5,1.5,6,4,dh.p,shade(dh.p,1.2));K.hat=b3.done()}
@@ -506,13 +511,14 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
  mT(0,HIP,0);mRY(c.pt);mPush();mS(SLIM,1,SLIMZ);draw(M.pelvis,dr);mPop();
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk,hy2=s<0?c.lhy:c.rhy;
   mPush();mT(s*HIPX*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(LIMBT,LEGK,LIMBT);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(LIMBT,LEGK,LIMBT);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,1,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.scarf)draw(K.scarf,dr)}mPop();
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,1,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
+ const KS=f.kit&&!f.goalie?kitOf(f.ch):null,UA=KS&&KS.ua||M.uarm,FA=KS&&KS.fa||M.farm;
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
-  if(tg){const r=armIK(s,w,xf4(_mq,tg),3*ARMK,2.9*ARMK);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
+  if(tg){const r=armIK(s,w,xf4(_mq,tg),3*ARMK,2.9*ARMK);if(r.reach||L){limbSeg(r.S,r.E,3,UA,dr,r.pole);limbSeg(r.E,r.T,2.9,FA,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
   const az2=az+(f.goalie?0:armClear(s,w,az,ay,ax,el));
-  mPush();mT(s*SHX*w,4.2,0);mRZ(s*az2);mRY(ay);mRX(-ax);mPush();mS(LIMBT,ARMK,LIMBT);draw(M.uarm,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(LIMBT,ARMK,LIMBT);draw(M.farm,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
+  mPush();mT(s*SHX*w,4.2,0);mRZ(s*az2);mRY(ay);mRX(-ax);mPush();mS(LIMBT,ARMK,LIMBT);draw(UA,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(LIMBT,ARMK,LIMBT);draw(FA,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}

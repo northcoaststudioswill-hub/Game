@@ -162,6 +162,28 @@ Out in the cold, you can see their breath.
 - **The Dome**: a proper building. Stands behind both nets, an upper deck, a lit board, banners, roof lamps, and a red
   goal lamp behind each net that strobes on a goal. The roof lamps throw shafts of light down through the haze.
 
+### The closet (v0.48–v0.50)
+Edric sells it at the corner store; you wear it from the closet in your crib. Every piece only goes on *you*. The lore pieces:
+
+| Piece | Slot | Where it's from | The tag |
+|---|---|---|---|
+| MERV'S PRACTICE GREY | sweater | Merv's drills | *"IF YOU CAN READ THIS, YOU ARE NOT SKATING HARD ENOUGH."* |
+| POCKET LANTERN HOME | sweater | Pocket Lantern, teal | The crest is a lantern if you squint. |
+| MISTAKE BAY AWAY | sweater | Mistake Bay, orange | ZEKE: *"IT'S A FEATURE."* |
+| GAS-N-GO OIL CHANGE | sweater | Vern's forecourt rink | VERN: *"WORKED EVERY HOLIDAY SINCE THE DOME. GOT A SWEATER OUT OF IT."* |
+| DRAIN DADDIES | sweater, toque | Brick's crew | BRICK: *"ALL GAS, BRO."* |
+| GARY'S VAN | sweater | The van | GARY: *"YEP."* |
+| THE CAGE | sweater | The open gym | The Champ does pilates in one. Nobody has seen the Champ. |
+| UP SINCE FOUR | sweater | Trish | *"I'VE ALREADY LIVED YOUR WHOLE DAY. IN THIS."* |
+| THE DOME · TEMPORARILY | sweater, scarf | Mayor Glenn's Dome | *"THE SWEATER IS TEMPORARY. IT'S IN WRITING. I WROTE IT."* |
+| GOLDEN PERCH | sweater | Pappy's fish. Catch it first. | Pappy has to look at this. |
+| NORTH COAST CUP | sweater | The Cup. Win it first. | THE ELDER: *"THE FIRST CUP WAS A BUCKET. THIS SWEATER IS NOT A BUCKET."* |
+| FLOOD CREW TOQUE | toque | Mort's flood | MORT: *"THE ICE TOLD ME TO FLOOD IT. THE TOQUE WAS MY IDEA."* |
+| GAS-N-GO SCARF | scarf | Vern | Smells a little like the pumps. Vern calls that character. |
+
+Edric also puts one thing a day at 30% off (EDRIC'S DEAL). The crib got a POND CLASSIC POSTER (*"Pappy printed forty.
+Thirty-nine are still in his truck."*) and a SNOWMOBILE out front.
+
 ---
 
 ## 3. Ways to play

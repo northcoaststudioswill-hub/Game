@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.50 — sweaters, and drip from the lore
+
+- **Sweaters** are a new closet slot: a hockey sweater over your clothes, with sleeves, stripes at the hem and elbows, a crest, and your number on the back in a colour that reads on it.
+- **Eleven sweaters from the North Coast:** MERV'S PRACTICE GREY, POCKET LANTERN HOME, MISTAKE BAY AWAY, GAS-N-GO OIL CHANGE, DRAIN DADDIES, GARY'S VAN, THE CAGE, UP SINCE FOUR (Trish), THE DOME · TEMPORARILY, and two you have to earn first: GOLDEN PERCH (catch it) and NORTH COAST CUP (win it). You can still try those on in the store.
+- **More lore drip:** FLOOD CREW TOQUE (Mort), DRAIN DADDIES TOQUE, GAS-N-GO SCARF, DOME SCARF.
+- Every lore piece has a line on its tag, shown in the store.
+- **Fixed: shared trophy ids.** The bank's five trophies (GOOD NEIGHBOUR, THE WHOLE BANK, SNOW DAY, GONE FISHING, PAPPY WAS WRONG) shared ids with five of Merv's (RINK RAT, PODIUM, ALL GOLD, DAY ONES, THE MICHIGAN). Earning one ticked the other without paying it. They have their own ids now. Old saves are fixed on load: a trophy whose counter isn't there comes off so it can be earned and paid properly, and nothing pays twice.
+
 ## v0.49 — try it on, and Edric's deal
 
 - **Try it on.** At the corner store, the closet rows show you wearing the thing you're on, before you buy it.

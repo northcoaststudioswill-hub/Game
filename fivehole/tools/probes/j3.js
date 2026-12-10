@@ -22,6 +22,6 @@ R.caught=caught.join(', ');R.fishLife=await p.evaluate(()=>S.life.fish||0);R.sti
 await p.screenshot({path:OUT+'/j3_fish.png'});
 await p.keyboard.down('KeyD');await sl(500);await p.keyboard.up('KeyD');R.left=await p.evaluate(()=>FSH.on);
 // gifts and trophies
-await p.evaluate(()=>{Object.assign(S.life,{jobs:10,jobdays:3,gperch:1,sfwins:3,fish:10});giftCheck()});R.gifts=await p.evaluate(()=>S.crib.gifts.join(','));R.ach=await p.evaluate(()=>['a25','a26','a27','a28','a29'].map(k=>S.ach[k]?1:0).join(''));
+await p.evaluate(()=>{Object.assign(S.life,{jobs:10,jobdays:3,gperch:1,sfwins:3,fish:10});giftCheck()});R.gifts=await p.evaluate(()=>S.crib.gifts.join(','));R.ach=await p.evaluate(()=>['b25','b26','b27','b28','b29'].map(k=>S.ach[k]?1:0).join(''));
 await p.evaluate(()=>{const y=GM.P[0];y.land=1;y.x=-130;y.z=192;y.yaw=Math.PI;GM.cam.yaw=Math.PI});await sl(2000);await p.screenshot({path:OUT+'/j3_crib.png'});
 console.log(JSON.stringify(R,null,1));console.log(errs.join('\n')||'no errors');await b.close()})();
