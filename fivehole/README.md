@@ -10,6 +10,29 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.37.0 — the skill stick is back on the phone
+
+The phone gets the two-stick skill stick again, with everything added since:
+the left stick skates, the right stick is the stick. It is the default on
+touch; SETTINGS → CONTROLS switches to BIG BUTTONS (the old one-stick layout).
+
+- **Right stick with the puck:** flick ▲ to snap, pull ▼ then ▲ to slap,
+  ◀▶ to dangle. Pull ◀▼ (away from the forehand) for a toe drag; do it again
+  straight away for a DOUBLE TOE DRAG.
+- **DEKE button** is shown on the phone again. Tap it, then move the right
+  stick: ◀▶ between the legs, ◀▲▶ lacrosse, ▲ chip, ▼ pull. Held, the right
+  stick is the move grammar (spin, toe drags).
+- **Vision skating:** hold DEKE with the left stick pulled back away from
+  their net and you skate backwards facing up ice. Let go of DEKE at speed
+  and you OPEN UP (the pivot from v0.34). Flick cuts on the left stick are
+  held off for a moment so the pivot is what happens.
+- **No puck:** the button reads STANCE. Hold it to square up and shuffle;
+  flick the right stick at the carrier to check.
+- **HOW TO PLAY · SKILL STICK** in the menu lists all of it.
+
+Checked on the test rig only (iPhone 13 emulation, landscape and portrait,
+real multi-touch through the browser), not on a real phone: `tools/probes/tc1.js`.
+
 ## v0.36.0 — arms out of the body, slimmer skaters
 
 You asked for arms that don't clip through the bodies so much, and slightly slimmer characters.

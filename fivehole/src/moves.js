@@ -25,7 +25,7 @@ const MVC=['','toe','btl','spin','lax'];
 const LAXT=1.6;
 function mvIs(p){return MV[p.st]&&p.st!=='deke'?MV[p.st]:null}
 /* start a move; side is +1 / -1 in the carrier's own frame (+1 = to their left, the way p.dk already works) */
-function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)return false;const up=k==='spin'&&p.st==='toe'&&p.t<.4,dbl=k==='toe'&&p.st==='toe'&&p.t>.22&&!p.dbl;if(k!=='lax'&&p.cdM>0&&!up&&!dbl)return false;
+function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)return false;const up=k==='spin'&&p.st==='toe'&&p.t<.4,dbl=k==='toe'&&(p.st==='toe'&&p.t>.18||GM.t-(p.toeE||-9)<.35)&&!p.dbl;if(k!=='lax'&&p.cdM>0&&!up&&!dbl)return false;
  /* a second toe drag straight out of the first: back the other way */
  if(dbl)side=-(p.dk||1);p.dbl=dbl;
  side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
