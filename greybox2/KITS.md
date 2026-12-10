@@ -301,6 +301,25 @@ lays its ground cover over the open ground (kits/nature); Buildings: village put
 
 kit: `areaClear`, `areaKeep`, `areaOpen`, `areaOptions`, `areaPreview`, `areaSpecs`
 
+## arsenal
+
+*kits · on · needs render, character, ui, hero · uses health, enemies, motion, particles, sound, level, camera, input*
+
+```
+ARSENAL: weapons that fire by themselves and grow (the survivors-style loop). Each weapon has a kind and a level;
+every level hits harder, every third level adds one more. Kinds: orbit (stones circle her), wall (shields that
+shove), aura (a warm ring that hurts what stands in it), nova (a ring bursts out, stuns), homing (seeking sparks),
+boomer (out and back), bounce (jumps foe to foe), chain (lightning hops), spiral (shots wheel out), rain (stars fall
+on foes), lob (bombs arc over), mines (left behind, go off when stepped near), beam (a sweeping ray), cone (a blast
+in front), trail (burning footsteps), vortex (pulls foes in, then bursts).
+Game file: "arsenal": { "weapons": ["orbit", { "kind": "nova", "level": 2 }], "xp": true, "offer": 3 }.
+With xp, foes drop sparks; enough of them levels her up and three cards offer a new weapon or a stronger one.
+Things: { type: 'weaponcrate', kind, at } gives or levels a weapon. Prompt words: auto weapons, survivors, bullet heaven.
+Kit: addWeapon(kind, level, c), weapons(c), weaponKinds(), levelUp(c), arsenalXP(). Events: weapon (c, kind, level), levelUp (level).
+```
+
+kit: `addWeapon`, `arsenalXP`, `levelUp`, `pickCard`, `weaponKinds`, `weapons`
+
 ## assets
 
 *kits · on · needs render, character, hero, ui, input · uses cast*
@@ -944,6 +963,22 @@ carried from the start. Other kits add targets with gb.items.target((c) => [{ ki
 
 kit: `defineItem`, `draw`, `give`, `held`, `inventory`, `item`, `itemTypes`, `onItemUse`, `take`, `useItem`, `worldItems`
 
+## juice
+
+*kits · on · needs render, character, ui · uses access, enemies, hero, camera*
+
+```
+JUICE: how hits feel. Hit-stop (the world catches for a few hundredths of a second when a blow lands), a glowing smear
+behind a swung weapon, a combo counter that rewards variety (the same move again counts less; a new one grows the
+multiplier; the chain banks after a quiet moment), and slow motion when the last foe in sight goes down.
+Game file: "juice": { "hitstop": true, "trails": true, "combo": true, "slowmo": true, "trail": "#ffe2a0" } (all on).
+Less motion (kits/access) turns off hit-stop and slow motion.
+Kit: hitStop(secs, scale), slowMo(secs, scale), combo() -> { on, score, mult, names, best, total }, comboAdd(name, pts).
+Events: combo (score, names, mult) when a chain banks.
+```
+
+kit: `combo`, `comboAdd`, `hitStop`, `slowMo`
+
 ## levelgen
 
 *kits · on · needs level, ui, input, hero, motion · uses editor*
@@ -1539,6 +1574,20 @@ Things: { type: 'seat', kind: 'bench' | 'chair' | 'stool', at: [x, y, z], yaw, w
 ```
 
 kit: `seat`, `sit`
+
+## seethru
+
+*kits · on · needs render, hero · uses post, character*
+
+```
+SEETHRU: whatever stands between the camera and her gets a soft, dithered window cut through it around her, so walls,
+roofs, trees and pillars never hide her (the trick from cosy third-person games). Done in the shaders of the world's
+solid materials, so it works on merged (batched) and instanced meshes too. Floors at her feet, characters, see-through
+and glowing things are never cut, and anything right against the lens dithers away too.
+Game file: "seeThrough": false turns it off. Kit: seeThrough(on), seeThroughState().
+```
+
+kit: `seeThrough`, `seeThroughState`
 
 ## setpieces
 

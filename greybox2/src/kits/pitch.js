@@ -20,6 +20,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
     ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
     ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+  const POST_RE = new RegExp(POST_WORDS.map((q) => q[1].source).join('|'));
   const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
   const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
@@ -66,6 +67,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (has(lower, ['peaceful', 'no enemies', 'no combat', 'no fighting', 'relaxing', 'cozy', 'calm'])) P.foes = P.foes.filter(() => has(lower, ['enemies', 'monsters', 'fight']));
     if (has(lower, ['many', 'lots', 'hordes', 'horde', 'swarm', 'swarms', 'endless'])) P.many = 1.6;
     if (has(lower, ['few', 'a couple', 'one or two'])) P.many = 0.6;
+    // weapons that fire by themselves (kits/arsenal): the survivors-style loop
+    P.arsenal = /\b(survivors?[- ]?(like|style|game)?|bullet heaven|auto[- ]?(fire|firing|weapons?|attacks?|shooter)|horde survival|vampire survivors)\b/.test(lower);
+    if (P.arsenal) P.many = Math.max(P.many || 1, 1.8);
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
     // how it ends: lives, a time limit, surviving
     m = lower.match(/\b(\d|one|two|three|four|five)\s+(lives|life|tries|chances)\b/);
@@ -441,13 +445,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     add('Music', music.play + (music.fight ? ', battle in fights' : '') + (amb.length ? ', ambience: ' + amb.map((q) => q.kind).join(' and ') : ''));
     const weather = { now: P.weather }, daynight = { hour: P.hour, run: !!P.dayCycle, dayMinutes: 16 };
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
+    if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
-    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
+    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || P.arsenal || things.some((s) => s.type === 'hazard') };
     if (P.companion) modules.dog = true;   // the companion's content pack
     if (useFlow || things.some((q) => q.type === 'portal')) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
@@ -460,14 +465,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
     add('Menus and HUD', 'title screen, side panel with the quest and buttons, control tips');
     return { game, log, warnings, seed, plan: P };
   }
-  return { planFromText, build, hashOf, postWord,
+  return { planFromText, build, hashOf, postWord, POST_RE,
     kit: {
       pitchPlan: (text) => planFromText(text), pitchBuild: (plan, seed) => build(plan, seed),
       pitchToGame: (text, seed) => build(planFromText(text), seed)

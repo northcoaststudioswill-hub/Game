@@ -193,6 +193,13 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Particles (kits/particles): `kit.emit(kind, x, y, z, n)` and `{ type: 'emitter', kind, at, rate }`. Campfires,
   chimneys and fountains puff by themselves, and so do hits, falls, deaths, pickups and healing. A place post-hook gets
   `(spec, handle, built)`: use `built`, because pre-hooks may have moved it.
+- Hit feel (kits/juice): hit-stop, weapon smear trails, a variety combo counter, and slow motion on the last foe. Time
+  scaling goes through `gb.time.scale`; `gb.time.raw` is the real frame step. Hazards and falls never stop time.
+- Auto weapons (kits/arsenal): `"arsenal": { "weapons": ["orbit"], "xp": true }`, with 16 kinds and level-up cards
+  (`kit.pickCard(i)`). Prompt words: survivors-like, auto weapons, bullet heaven. Enemies placed within about 2 m of
+  the start are not placed at all, so test rings sit 3 m or more out.
+- See-through (kits/seethru): a dithered window cut in the material shaders around her, on by default
+  (`"seeThrough": false`). It reads `gb.post.size()` when the post kit draws into its own target.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

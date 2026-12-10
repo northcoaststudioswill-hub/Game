@@ -168,7 +168,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   // the last finished picture's colour at (u, v) 0..1, for tests and tools
   function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
     return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
-  return { LOOKS, F, look, off, sample,
+  return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
     kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postTransition: transition, postOff: off,
       postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });

@@ -106,7 +106,7 @@
     if (wanted(d) && !ON[d.name]) console.info('greybox: ' + d.name + ' is off because it needs ' + d.needs.filter((n) => !ON[n]).join(', '));
   }
 
-  const TIME = { t: 0, frame: 0 };
+  const TIME = { t: 0, frame: 0, scale: 1, raw: 0 };
   const HOLDS = new Set();   // reasons the loop is paused (gb.hold('import', true))
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
@@ -143,7 +143,9 @@
   function frameBody(now) {
     if (TEST.hold && !TEST.stepping) return;
     if (HOLDS.size && !TEST.stepping) { last = now; return; }
-    const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);
+    const raw = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);
+    const dt = raw * TIME.scale;   // TIME.scale slows the world (hit-stop, slow motion: kits/juice); TIME.raw is the real step
+    TIME.raw = raw;
     last = now;
     const frozen = FROZEN.size > 0;
     if (!frozen) TIME.t += dt;

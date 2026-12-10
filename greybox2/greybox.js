@@ -10957,6 +10957,374 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     } };
 });
 
+// ===== kits/particles  (src/kits/particles.js)
+GB.layer = 'kits';
+/* PARTICLES: soft round points for fire, smoke, steam, sparks, dust, embers, magic, leaves, snow and splashes.
+   Two batches (glowing ones add light, the rest blend), each particle with its own size, colour, fade, drag and
+   gravity; two draw calls in all. Things: { type: 'emitter', kind: 'smoke', at: [x, y, z], rate: 6, area: [w, d] }
+   keeps puffing. It joins itself up: campfires burn and smoke, chimneys smoke, hits throw sparks, falls kick up dust,
+   foes go out in a puff, pickups sparkle, healing glows green ("particles": { "auto": false } turns that off).
+   Kit: emit(kind, x, y, z, n, opts), burst(kind, at, n), emitter(spec), particleKinds(), particleCount().
+   opts: spread, vy [a, b], vx, vz, life [a, b], scale, c0, c1 ([r, g, b] 0..1), alpha, jitter, jitterY. */
+GB.module('particles', { needs: ['render'], uses: ['level'] }, (gb) => {
+  const { scene, renderer } = gb.render;
+  const cfg = Object.assign({ auto: true }, gb.config.particles || {});
+  const VERT = `attribute float aSize; attribute float aAlpha; attribute vec3 aColor; varying float vAlpha; varying vec3 vColor; uniform float uScale;
+    void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; vAlpha = aAlpha; vColor = aColor; }`;
+  const FRAG = `varying float vAlpha; varying vec3 vColor;
+    void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, r); a *= a; if (a * vAlpha < 0.01) discard; gl_FragColor = vec4(vColor, a * vAlpha);
+    #include <colorspace_fragment>
+    }`;
+  // life [s], size from -> to [m], colour from -> to, alpha, upward speed, sideways spread, drag, gravity
+  const KINDS = {
+    fire: { add: true, life: [0.35, 0.7], size: [0.35, 0.05], c0: [1, 0.75, 0.25], c1: [0.9, 0.15, 0.02], alpha: 0.9, vy: [0.8, 1.8], spread: 0.25, drag: 0.5 },
+    ember: { add: true, life: [0.6, 1.2], size: [0.05, 0.02], c0: [1, 0.8, 0.3], c1: [1, 0.3, 0], alpha: 1, vy: [0.6, 1.6], spread: 0.6, drag: 0.2 },
+    spark: { add: true, life: [0.2, 0.45], size: [0.07, 0.01], c0: [1, 1, 0.8], c1: [1, 0.6, 0.1], alpha: 1, vy: [0.5, 3], spread: 3, gravity: 9 },
+    flash: { add: true, life: [0.12, 0.2], size: [1.8, 3.2], c0: [1, 0.9, 0.7], c1: [1, 0.4, 0.1], alpha: 0.9, vy: [0, 0], spread: 0 },
+    sparkle: { add: true, life: [0.4, 0.8], size: [0.12, 0.02], c0: [1, 0.95, 0.6], c1: [0.6, 0.8, 1], alpha: 1, vy: [0.6, 2], spread: 1.2, drag: 1.5 },
+    magic: { add: true, life: [0.6, 1.2], size: [0.18, 0.02], c0: [0.6, 0.7, 1], c1: [0.9, 0.4, 1], alpha: 0.9, vy: [0.3, 1.2], spread: 0.8, drag: 1 },
+    heal: { add: true, life: [0.6, 1.1], size: [0.14, 0.03], c0: [0.5, 1, 0.5], c1: [0.2, 0.8, 0.4], alpha: 0.9, vy: [0.8, 1.6], spread: 0.4, drag: 1 },
+    smoke: { life: [2.5, 4], size: [0.4, 1.6], c0: [0.32, 0.3, 0.29], c1: [0.2, 0.2, 0.2], alpha: 0.4, vy: [0.3, 0.7], spread: 0.15, drag: 0.4 },
+    steam: { life: [1.2, 2.2], size: [0.25, 1.1], c0: [0.95, 0.96, 0.98], c1: [0.85, 0.88, 0.9], alpha: 0.35, vy: [0.5, 1.2], spread: 0.3, drag: 0.8 },
+    gas: { life: [3, 5], size: [0.5, 1.9], c0: [0.62, 0.85, 0.25], c1: [0.42, 0.6, 0.12], alpha: 0.3, vy: [-0.15, 0.2], spread: 0.35, drag: 0.6 },
+    dust: { life: [0.8, 1.6], size: [0.15, 0.6], c0: [0.75, 0.7, 0.62], c1: [0.6, 0.56, 0.5], alpha: 0.4, vy: [0.1, 0.6], spread: 1.2, drag: 2 },
+    puff: { life: [0.4, 0.8], size: [0.3, 1], c0: [0.9, 0.9, 0.9], c1: [0.7, 0.7, 0.7], alpha: 0.6, vy: [0.4, 1.4], spread: 1.6, drag: 3 },
+    leaf: { life: [2, 3.5], size: [0.08, 0.06], c0: [0.45, 0.6, 0.2], c1: [0.7, 0.5, 0.15], alpha: 1, vy: [-0.2, 0.3], spread: 0.8, drag: 0.6, gravity: 0.4 },
+    snow: { life: [3, 5], size: [0.06, 0.05], c0: [1, 1, 1], c1: [0.9, 0.95, 1], alpha: 0.9, vy: [-0.8, -0.4], spread: 0.3, drag: 0.2 },
+    splash: { life: [0.3, 0.7], size: [0.1, 0.04], c0: [0.8, 0.9, 1], c1: [0.6, 0.75, 0.95], alpha: 0.8, vy: [1.5, 3.5], spread: 1.4, gravity: 9 },
+    blood: { life: [0.3, 0.6], size: [0.08, 0.05], c0: [0.6, 0.05, 0.05], c1: [0.35, 0.02, 0.02], alpha: 0.9, vy: [0.6, 2.2], spread: 1.4, gravity: 9 }
+  };
+  const rr = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  function Batch(cap, additive) {
+    const B = { cap, n: 0, p: new Float32Array(cap * 3), v: new Float32Array(cap * 3), age: new Float32Array(cap), life: new Float32Array(cap), s0: new Float32Array(cap), s1: new Float32Array(cap),
+      c0: new Float32Array(cap * 3), c1: new Float32Array(cap * 3), a: new Float32Array(cap), g: new Float32Array(cap), dr: new Float32Array(cap) };
+    const geo = new T.BufferGeometry(), at = (n, k) => new T.BufferAttribute(new Float32Array(cap * k), k).setUsage(T.DynamicDrawUsage);
+    B.pos = at(cap, 3); B.size = at(cap, 1); B.alpha = at(cap, 1); B.col = at(cap, 3);
+    geo.setAttribute('position', B.pos); geo.setAttribute('aSize', B.size); geo.setAttribute('aAlpha', B.alpha); geo.setAttribute('aColor', B.col); geo.setDrawRange(0, 0);
+    B.mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending, uniforms: { uScale: { value: 400 } } });
+    B.points = new T.Points(geo, B.mat); B.points.frustumCulled = false; B.points.renderOrder = 5; B.geo = geo;
+    scene.add(B.points);
+    return B;
+  }
+  function add(B, x, y, z, k, o) {
+    if (B.n >= B.cap) return;
+    const i = B.n++, sp = o.spread != null ? o.spread : k.spread;
+    B.p[i * 3] = x; B.p[i * 3 + 1] = y; B.p[i * 3 + 2] = z;
+    B.v[i * 3] = (Math.random() - 0.5) * sp * 2 + (o.vx || 0); B.v[i * 3 + 1] = rr(o.vy || k.vy); B.v[i * 3 + 2] = (Math.random() - 0.5) * sp * 2 + (o.vz || 0);
+    B.age[i] = 0; B.life[i] = rr(o.life || k.life);
+    const sm = o.scale || 1; B.s0[i] = k.size[0] * sm * (0.7 + Math.random() * 0.6); B.s1[i] = k.size[1] * sm * (0.7 + Math.random() * 0.6);
+    const c0 = o.c0 || k.c0, c1 = o.c1 || o.c0 || k.c1;
+    for (let j = 0; j < 3; j++) { B.c0[i * 3 + j] = c0[j]; B.c1[i * 3 + j] = c1[j]; }
+    B.a[i] = o.alpha != null ? o.alpha : k.alpha; B.g[i] = k.gravity || 0; B.dr[i] = k.drag || 0;
+  }
+  function update(B, dt) {
+    let w = 0;
+    for (let i = 0; i < B.n; i++) {
+      B.age[i] += dt;
+      if (B.age[i] >= B.life[i]) continue;
+      if (w !== i) {   // live ones are packed to the front
+        for (const arr of [B.p, B.v, B.c0, B.c1]) { arr[w * 3] = arr[i * 3]; arr[w * 3 + 1] = arr[i * 3 + 1]; arr[w * 3 + 2] = arr[i * 3 + 2]; }
+        for (const arr of [B.age, B.life, B.s0, B.s1, B.a, B.g, B.dr]) arr[w] = arr[i];
+      }
+      const d = Math.max(0, 1 - B.dr[w] * dt);
+      B.v[w * 3] *= d; B.v[w * 3 + 2] *= d; B.v[w * 3 + 1] = B.v[w * 3 + 1] * d - B.g[w] * dt;
+      B.p[w * 3] += B.v[w * 3] * dt; B.p[w * 3 + 1] += B.v[w * 3 + 1] * dt; B.p[w * 3 + 2] += B.v[w * 3 + 2] * dt;
+      const t = B.age[w] / B.life[w];
+      B.pos.array[w * 3] = B.p[w * 3]; B.pos.array[w * 3 + 1] = B.p[w * 3 + 1]; B.pos.array[w * 3 + 2] = B.p[w * 3 + 2];
+      B.size.array[w] = B.s0[w] + (B.s1[w] - B.s0[w]) * t;
+      B.alpha.array[w] = B.a[w] * Math.min(1, t * 6) * (1 - t);
+      for (let j = 0; j < 3; j++) B.col.array[w * 3 + j] = B.c0[w * 3 + j] + (B.c1[w * 3 + j] - B.c0[w * 3 + j]) * t;
+      w++;
+    }
+    B.n = w; B.geo.setDrawRange(0, w);
+    B.pos.needsUpdate = B.size.needsUpdate = B.alpha.needsUpdate = B.col.needsUpdate = true;
+  }
+  const GLOW = Batch(1500, true), SOFT = Batch(2000, false);
+  function scale() { const v = new T.Vector2(); renderer.getDrawingBufferSize(v); for (const B of [GLOW, SOFT]) B.mat.uniforms.uScale.value = v.y * 0.9; }
+  gb.on('resize', scale); scale();
+
+  function emit(kind, x, y, z, n, o) {
+    const k = KINDS[kind]; if (!k) return 0; o = o || {};
+    const B = k.add ? GLOW : SOFT; n = n == null ? 1 : n;
+    for (let i = 0; i < n; i++) add(B, x + (Math.random() - 0.5) * (o.jitter || 0), y + (Math.random() - 0.5) * (o.jitterY || 0), z + (Math.random() - 0.5) * (o.jitter || 0), k, o);
+    return n;
+  }
+  const burst = (kind, at, n, o) => emit(kind, at.x != null ? at.x : at[0], at.y != null ? at.y : at[1], at.z != null ? at.z : at[2], n, o);
+
+  // emitters: things that keep puffing (a fire, a chimney, a vent)
+  const EM = [];
+  function emitter(spec) {
+    const at = spec.at || [0, 0, 0], x = at[0], z = at.length === 2 ? at[1] : at[2];
+    const y = (at.length === 2 ? 0 : at[1]) + (gb.level && gb.level.base ? gb.level.base(x, z) : 0);
+    const e = { spec, kind: spec.kind || 'smoke', x, y, z, rate: spec.rate || 6, area: spec.area || null, acc: 0, also: spec.also || null, opts: spec.opts || {} };
+    EM.push(e); return e;
+  }
+  gb.thing('emitter', { label: 'Particle emitter', place: (spec) => emitter(spec), remove: (e) => { const i = EM.indexOf(e); if (i >= 0) EM.splice(i, 1); } });
+  const eye = new T.Vector3();
+  gb.phase('pose', (dt) => {
+    eye.copy(gb.render.camera.position);
+    for (const e of EM) {
+      if (Math.hypot(e.x - eye.x, e.z - eye.z) > 90) continue;   // too far to see
+      e.acc += e.rate * dt;
+      while (e.acc >= 1) { e.acc -= 1;
+        const jx = e.area ? (Math.random() - 0.5) * e.area[0] : 0, jz = e.area ? (Math.random() - 0.5) * (e.area[1] || e.area[0]) : 0;
+        emit(e.kind, e.x + jx, e.y, e.z + jz, 1, e.opts);
+        if (e.also && Math.random() < (e.also.chance || 0.3)) emit(e.also.kind, e.x + jx, e.y + (e.also.dy || 0), e.z + jz, 1, e.also.opts || {}); }
+    }
+    update(GLOW, dt); update(SOFT, dt);
+  });
+
+  // joining up: things other kits place, and events, get their particles without anyone asking
+  if (cfg.auto) {
+    const AUTO = {   // decor kinds (kits/dressing) and other types that puff by themselves
+      campfire: { kind: 'fire', rate: 22, dy: 0.4, area: [0.3], opts: { scale: 2 }, also: { kind: 'smoke', chance: 0.25, dy: 0.5 } },
+      fountain: { kind: 'splash', rate: 10, dy: 1.1, area: [0.3], opts: { vy: [1, 2.2], spread: 0.6 } },
+      beehive: { kind: 'sparkle', rate: 1.2, dy: 0.9, area: [0.6], opts: { c0: [1, 0.85, 0.2], c1: [1, 0.6, 0.1], scale: 0.6 } }
+    };
+    if (gb.placeHooks && gb.placeHooks.post) gb.placeHooks.post.push((spec0, handle, built) => {
+      const spec = built || spec0;   // where it really went (pre-hooks may move it)
+      const a = spec.type === 'decor' && AUTO[spec.kind];
+      if (a && spec.at) { const at = spec.at.length === 2 ? [spec.at[0], 0, spec.at[1]] : spec.at.slice();
+        const e = emitter({ kind: a.kind, at: [at[0], (at[1] || 0) + a.dy, at[2]], rate: a.rate, area: a.area, also: a.also, opts: a.opts }); e.auto = spec0; }
+      if (spec.type === 'house' && handle && handle.chimney) {   // houses with a chimney (kits/houses) smoke a little
+        const c = handle.chimney; const e = emitter({ kind: 'smoke', at: [c.x, c.y, c.z], rate: 1.5, opts: { scale: 0.7, alpha: 0.3 } }); e.auto = spec0; e.abs = true; e.y = c.y; }
+    });
+    // auto emitters of things since removed stop with them
+    gb.on('unplace', (spec) => { for (let i = EM.length - 1; i >= 0; i--) if (EM[i].auto === spec) EM.splice(i, 1); });
+    const at = (c, dy) => { const p = c.state ? c.state.pos : c.pos; return p ? [p.x, p.y + (dy || 0), p.z] : null; };
+    gb.on('hurt', (c, amount) => { const p = at(c, 1.1); if (p) { burst('spark', p, Math.min(16, 4 + Math.round((amount || 5) / 3))); burst('flash', p, 1, { scale: 0.35 }); } });
+    gb.on('died', (c) => { const p = at(c, 0.8); if (p && c !== (gb.kit.hero || null)) burst('puff', p, 18, { jitter: 0.6 }); });
+    gb.on('landed', (c, impact) => { if (impact > 6) { const p = at(c, 0.05); if (p) burst('dust', p, Math.min(14, Math.round(impact)), { jitter: 0.4 }); } });
+    gb.on('picked', (c, what) => { const p = at(c, 1); if (p) burst('sparkle', p, what === 'money' || what === 'coin' ? 6 : 10); });
+    gb.on('healed', (c) => { const p = at(c, 0.6); if (p) burst('heal', p, 10, { jitter: 0.5 }); });
+  }
+
+  return { KINDS, EM, emit, burst,
+    kit: { emit, burst, emitter: (spec) => gb.place(Object.assign({ type: 'emitter' }, spec)), particleKinds: () => Object.keys(KINDS),
+      particleCount: () => ({ glow: GLOW.n, soft: SOFT.n, emitters: EM.length }), addParticleKind: (name, k) => { KINDS[name] = k; } } };
+});
+
+// ===== kits/arsenal  (src/kits/arsenal.js)
+GB.layer = 'kits';
+/* ARSENAL: weapons that fire by themselves and grow (the survivors-style loop). Each weapon has a kind and a level;
+   every level hits harder, every third level adds one more. Kinds: orbit (stones circle her), wall (shields that
+   shove), aura (a warm ring that hurts what stands in it), nova (a ring bursts out, stuns), homing (seeking sparks),
+   boomer (out and back), bounce (jumps foe to foe), chain (lightning hops), spiral (shots wheel out), rain (stars fall
+   on foes), lob (bombs arc over), mines (left behind, go off when stepped near), beam (a sweeping ray), cone (a blast
+   in front), trail (burning footsteps), vortex (pulls foes in, then bursts).
+   Game file: "arsenal": { "weapons": ["orbit", { "kind": "nova", "level": 2 }], "xp": true, "offer": 3 }.
+   With xp, foes drop sparks; enough of them levels her up and three cards offer a new weapon or a stronger one.
+   Things: { type: 'weaponcrate', kind, at } gives or levels a weapon. Prompt words: auto weapons, survivors, bullet heaven.
+   Kit: addWeapon(kind, level, c), weapons(c), weaponKinds(), levelUp(c), arsenalXP(). Events: weapon (c, kind, level), levelUp (level). */
+GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['health', 'enemies', 'motion', 'particles', 'sound', 'level', 'camera', 'input'] }, (gb) => {
+  const cfg = Object.assign({ weapons: [], xp: false, offer: 3 }, gb.config.arsenal || {});
+  const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
+  // the kinds: cd (s between shots), n (how many), rad/rng (m), sp (m/s or turns/s), dmg, colour
+  const KINDS = {
+    orbit: { label: 'Orbiting stones', n: 2, rad: 2.6, sp: 2.6, dmg: 12, c: '#ffe08a' },
+    wall: { label: 'Spinning shields', n: 2, rad: 3, sp: 1.6, dmg: 10, c: '#a8c8ff', push: 9 },
+    aura: { label: 'Warm aura', rad: 2.4, dmg: 14, c: '#ffd060' },
+    nova: { label: 'Shock ring', cd: 2.4, rad: 7, dmg: 16, c: '#ffffff', stun: 0.5 },
+    homing: { label: 'Seeker sparks', cd: 1.5, n: 2, dmg: 14, sp: 14, c: '#7fe0ff' },
+    boomer: { label: 'Boomerang', cd: 1.4, n: 1, dmg: 20, rng: 10, sp: 17, c: '#ffc070' },
+    bounce: { label: 'Bouncing bottle', cd: 1.5, n: 1, b: 4, dmg: 18, sp: 20, c: '#a0ffb0' },
+    chain: { label: 'Chain lightning', cd: 1.5, n: 4, dmg: 16, rng: 9, c: '#f078ff' },
+    spiral: { label: 'Spiral shots', cd: 0.2, n: 2, dmg: 7, sp: 18, c: '#40a0ff' },
+    rain: { label: 'Falling stars', cd: 1.4, n: 2, dmg: 28, rad: 1.8, c: '#fff070' },
+    lob: { label: 'Lobbed bombs', cd: 1.8, n: 1, dmg: 30, rad: 3, rng: 12, c: '#ff9050' },
+    mines: { label: 'Trap line', cd: 1.1, dmg: 40, rad: 3.2, c: '#ff5050' },
+    beam: { label: 'Sweeping beam', cd: 3.4, dur: 1.2, dmg: 90, rng: 14, c: '#9ffcff' },
+    cone: { label: 'Blast cone', cd: 1.1, dmg: 24, rng: 6.5, ang: 0.6, c: '#ff9a3a' },
+    trail: { label: 'Burning steps', dmg: 20, rad: 1.3, c: '#ffb050' },
+    vortex: { label: 'Pulling vortex', cd: 3.2, rad: 5, dmg: 50, c: '#ff5070' }
+  };
+  const S = new Map();   // per character: { list: [{ kind, level, t, a, ... }], xp, lv, need }
+  const own = (c) => S.get(c) || (S.set(c, { list: [], xp: 0, lv: 1, need: 5, steps: [] }), S.get(c));
+  const posOf = (c) => c.state.pos;
+  function foes(c, at, rad, skip) {   // live foes near a point (enemies kit), nearest first
+    if (!gb.enemies) return [];
+    const out = [];
+    for (const e of gb.enemies.ENEMIES) { if (e.off || (e.enemy && e.enemy.dead) || (e.hp && e.hp.dead) || (skip && skip.has(e))) continue;
+      const d = Math.hypot(e.state.pos.x - at.x, e.state.pos.z - at.z); if (d <= rad) out.push([d, e]); }
+    return out.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+  }
+  function hit(c, e, dmg, kx, kz, opts) {
+    if (!gb.health || !e) return;
+    const got = gb.health.damage(e, dmg, c);
+    if (got && (kx || kz) && gb.motion && gb.motion.knock) { const k = Math.hypot(kx, kz) || 1; gb.motion.knock(e, kx / k, kz / k, k > 8); }
+    if (got && opts && opts.stun && e.enemy) e.enemy.stun = Math.max(e.enemy.stun || 0, opts.stun);
+  }
+  const inSolid = (x, y, z) => !!(gb.level && gb.level.solids && gb.level.solids.some((b) => !b.ramp && typeof b.y1 === 'number' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1));
+  const fx = (kind, x, y, z, n, o) => gb.particles && gb.particles.emit(kind, x, y, z, n, o);
+  const rgb = (hex) => { const k = new T.Color(hex); return [k.r, k.g, k.b]; };
+
+  // ---- drawing: one pool of glowing balls (instanced), rings, discs and beams made as needed
+  const BALLS = new T.InstancedMesh(new T.SphereGeometry(0.16, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 400);
+  BALLS.count = 0; BALLS.frustumCulled = false; BALLS.instanceColor = new T.InstancedBufferAttribute(new Float32Array(400 * 3), 3); gb.render.scene.add(BALLS);
+  const m4 = new T.Matrix4(), col = new T.Color(), qI = new T.Quaternion(), vS = new T.Vector3(), vP = new T.Vector3();
+  let nb = 0;
+  function ball(x, y, z, hex, s) { if (nb >= 400) return; vP.set(x, y, z); vS.setScalar(s || 1); m4.compose(vP, qI, vS); BALLS.setMatrixAt(nb, m4); BALLS.setColorAt(nb, col.set(hex)); nb++; }
+  const ringGeo = new T.RingGeometry(0.92, 1, 48), discGeo = new T.CircleGeometry(1, 40), beamGeo = new T.BoxGeometry(1, 0.18, 0.18);
+  ringGeo.rotateX(-Math.PI / 2); discGeo.rotateX(-Math.PI / 2); beamGeo.translate(0.5, 0, 0);
+  const POOL = { ring: [], disc: [], beam: [] }, used = { ring: 0, disc: 0, beam: 0 };
+  function shape(kind, x, y, z, r, hex, a, rot) {
+    const L = POOL[kind]; let m = L[used[kind]];
+    if (!m) { m = new T.Mesh(kind === 'ring' ? ringGeo : kind === 'disc' ? discGeo : beamGeo, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false })); m.frustumCulled = false; gb.render.scene.add(m); L.push(m); }
+    used[kind]++; m.visible = true; m.position.set(x, y, z); m.material.color.set(hex); m.material.opacity = a;
+    if (kind === 'beam') { m.scale.set(r, 1, 1); m.rotation.set(0, -(rot || 0), 0); } else { m.scale.set(r, 1, r); m.rotation.set(0, 0, 0); }
+  }
+
+  // ---- each weapon's step: K = hit strength, extra = one more every third level
+  function step(c, w, dt) {
+    const D = KINDS[w.kind]; if (!D) return;
+    const P = posOf(c), lv = w.level, K = (1 + (lv - 1) * 0.15) * D.dmg, extra = Math.floor((lv - 1) / 3), n = (D.n || 1) + extra;
+    const cd = (D.cd || 1) * Math.pow(0.93, lv - 1); w.cd = (w.cd == null ? 0.3 : w.cd) - dt; w.a = (w.a || 0) + dt;
+    const fire = w.cd <= 0; if (fire) w.cd = cd;
+    const y = P.y + 1, Q = w.q || (w.q = []);
+    switch (w.kind) {
+      case 'orbit': case 'wall': {
+        const rr = D.rad + lv * 0.05;
+        for (let i = 0; i < n; i++) { const a = w.a * D.sp + i * TAU / n, x = P.x + Math.cos(a) * rr, z = P.z + Math.sin(a) * rr;
+          ball(x, y, z, D.c, w.kind === 'wall' ? 2.2 : 1.3);
+          for (const e of foes(c, { x, z }, w.kind === 'wall' ? 1.1 : 0.8)) { if ((e['_ar' + i] || 0) > gb.time.t) continue; e['_ar' + i] = gb.time.t + 0.4;
+            hit(c, e, K, (e.state.pos.x - P.x) * (D.push || 2), (e.state.pos.z - P.z) * (D.push || 2)); fx('spark', x, y, z, 4); } }
+        break; }
+      case 'aura': { const rr = D.rad + lv * 0.08; shape('disc', P.x, P.y + 0.06, P.z, rr, D.c, 0.12 + 0.05 * Math.sin(w.a * 6)); shape('ring', P.x, P.y + 0.07, P.z, rr, D.c, 0.4);
+        w.tick = (w.tick || 0) - dt; if (w.tick <= 0) { w.tick = 0.33; for (const e of foes(c, P, rr + 0.4)) hit(c, e, K * 0.33); } break; }
+      case 'nova': if (fire) Q.push({ r: 0.5, max: D.rad + lv * 0.15, hs: new Set() }); for (const g of Q) { g.r += 18 * dt; shape('ring', P.x, P.y + 0.3, P.z, g.r, D.c, Math.max(0, 1 - g.r / g.max) * 0.9);
+          for (const e of foes(c, P, g.r + 0.5, g.hs)) { const d = e.state.pos.distanceTo(P); if (d < g.r - 1.6) continue; g.hs.add(e); hit(c, e, K, e.state.pos.x - P.x, e.state.pos.z - P.z, { stun: D.stun }); } }
+        w.q = Q.filter((g) => g.r < g.max); break;
+      case 'homing': case 'boomer': case 'bounce': case 'spiral': {
+        if (fire) {
+          if (w.kind === 'spiral') for (let i = 0; i < n; i++) { const a = w.a * 2.6 + i * TAU / n; Q.push({ x: P.x, y, z: P.z, vx: Math.cos(a) * D.sp, vz: Math.sin(a) * D.sp, l: 1.1, hs: new Set() }); }
+          else { const tg = foes(c, P, 16).slice(0, n); if (!tg.length && w.kind === 'boomer') tg.push(null);
+            tg.forEach((e) => { const a = e ? Math.atan2(e.state.pos.z - P.z, e.state.pos.x - P.x) : R(0, TAU);
+              Q.push({ x: P.x, y, z: P.z, vx: Math.cos(a) * D.sp + (w.kind === 'homing' ? R(-6, 6) : 0), vz: Math.sin(a) * D.sp + (w.kind === 'homing' ? R(-6, 6) : 0), l: w.kind === 'boomer' ? 3 : 2.4, tg: e, hs: new Set(), b: (D.b || 0) + extra, d: 0, ret: false }); }); }
+        }
+        for (const q of Q) {
+          q.l -= dt;
+          if (w.kind === 'homing') { if (!q.tg || q.tg.off || (q.tg.enemy && q.tg.enemy.dead)) q.tg = foes(c, q, 14)[0]; if (q.tg) { const dx = q.tg.state.pos.x - q.x, dz = q.tg.state.pos.z - q.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * 5); q.vx += (dx / d * D.sp - q.vx) * k; q.vz += (dz / d * D.sp - q.vz) * k; } }
+          if (w.kind === 'boomer') { q.d += Math.hypot(q.vx, q.vz) * dt; if (!q.ret && q.d > D.rng) { q.ret = true; q.hs.clear(); } if (q.ret) { const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz) || 1; q.vx = dx / d * D.sp; q.vz = dz / d * D.sp; if (d < 0.8) q.l = 0; } }
+          q.x += q.vx * dt; q.z += q.vz * dt; q.y = y;
+          if (inSolid(q.x, q.y, q.z)) { if (w.kind === 'bounce' || w.kind === 'boomer') { q.vx = -q.vx; q.vz = -q.vz; } else q.l = 0; }
+          ball(q.x, q.y, q.z, D.c, 1); if (Math.random() < 0.3) fx('ember', q.x, q.y, q.z, 1, { c0: rgb(D.c), c1: rgb(D.c), spread: 0.2, vy: [0, 0.3] });
+          for (const e of foes(c, q, 0.8, q.hs)) { q.hs.add(e); hit(c, e, K, q.vx * 0.3, q.vz * 0.3); fx('spark', q.x, q.y, q.z, 5);
+            if (w.kind === 'homing' || w.kind === 'spiral') { q.l = 0; break; }
+            if (w.kind === 'bounce') { if (q.b-- <= 0) { q.l = 0; break; } const nx = foes(c, q, 10, q.hs)[0]; if (nx) { const dx = nx.state.pos.x - q.x, dz = nx.state.pos.z - q.z, d = Math.hypot(dx, dz) || 1; q.vx = dx / d * D.sp; q.vz = dz / d * D.sp; q.l = Math.max(q.l, 1); } else q.l = 0; break; } }
+        }
+        w.q = Q.filter((q) => q.l > 0); break; }
+      case 'chain': if (fire) { let e = foes(c, P, D.rng)[0]; const seen = new Set(); let from = [P.x, y, P.z];
+          for (let i = 0; i < n + 1 && e; i++) { seen.add(e); const to = [e.state.pos.x, e.state.pos.y + 1, e.state.pos.z];
+            for (let s = 0; s <= 6; s++) fx('spark', from[0] + (to[0] - from[0]) * s / 6 + R(-0.15, 0.15), from[1] + (to[1] - from[1]) * s / 6 + R(-0.15, 0.15), from[2] + (to[2] - from[2]) * s / 6, 1, { c0: rgb(D.c), spread: 0.3, vy: [0, 0.4] });
+            hit(c, e, K); from = to; e = foes(c, e.state.pos, 7, seen)[0]; }
+          if (gb.sound) gb.sound.sfx('hiss', 0.5); } break;
+      case 'rain': if (fire) { const v = foes(c, P, 14); for (let i = 0; i < n; i++) { const e = v.length ? v[Math.floor(Math.random() * v.length)] : null; const x = e ? e.state.pos.x : P.x + R(-6, 6), z = e ? e.state.pos.z : P.z + R(-6, 6); Q.push({ x, z, t: 0.45 + i * 0.1, y: P.y }); } }
+        for (const q of Q) { q.t -= dt; ball(q.x, q.y + Math.max(0, q.t) * 18, q.z, D.c, 1.4); shape('ring', q.x, q.y + 0.05, q.z, D.rad, D.c, 0.4);
+          if (q.t <= 0 && !q.done) { q.done = true; fx('flash', q.x, q.y + 0.4, q.z, 1, { scale: 0.6 }); fx('spark', q.x, q.y + 0.3, q.z, 10); for (const e of foes(c, q, D.rad)) hit(c, e, K, e.state.pos.x - q.x, e.state.pos.z - q.z); } }
+        w.q = Q.filter((q) => !q.done); break;
+      case 'lob': if (fire) { const v = foes(c, P, D.rng); for (let i = 0; i < n; i++) { const e = v.length ? v[Math.floor(Math.random() * v.length)] : null; Q.push({ sx: P.x, sz: P.z, sy: y, tx: e ? e.state.pos.x : P.x + R(-5, 5), tz: e ? e.state.pos.z : P.z + R(-5, 5), u: -i * 0.12, ty: P.y }); } }
+        for (const q of Q) { q.u += dt; const u = Math.min(1, Math.max(0, q.u)); const x = q.sx + (q.tx - q.sx) * u, z = q.sz + (q.tz - q.sz) * u, yy = q.sy + (q.ty - q.sy) * u + Math.sin(u * Math.PI) * 4; if (q.u >= 0) ball(x, yy, z, D.c, 1.5);
+          if (q.u >= 1 && !q.done) { q.done = true; fx('flash', x, q.ty + 0.5, z, 1); fx('smoke', x, q.ty + 0.3, z, 6, { scale: 0.6 }); fx('spark', x, q.ty + 0.3, z, 10); if (gb.camera) gb.camera.shake(0.08); for (const e of foes(c, { x, z }, D.rad)) hit(c, e, K, e.state.pos.x - x, e.state.pos.z - z); } }
+        w.q = Q.filter((q) => !q.done); break;
+      case 'mines': if (fire && Q.length < 8 + extra * 2) Q.push({ x: P.x, z: P.z, y: P.y, t: 0 });
+        for (const q of Q) { q.t += dt; ball(q.x, q.y + 0.15, q.z, D.c, 1); if (q.t > 0.4) shape('ring', q.x, q.y + 0.04, q.z, 0.7 + Math.sin(q.t * 8) * 0.12, D.c, 0.5);
+          if ((q.t > 0.4 && foes(c, q, 1.2).length) || q.t > 12) { q.done = true; fx('flash', q.x, q.y + 0.5, q.z, 1); fx('smoke', q.x, q.y + 0.3, q.z, 6, { scale: 0.6 }); for (const e of foes(c, q, D.rad)) hit(c, e, K * 1.5, e.state.pos.x - q.x, e.state.pos.z - q.z); } }
+        w.q = Q.filter((q) => !q.done); break;
+      case 'beam': if (fire) { const e = foes(c, P, D.rng)[0], a = e ? Math.atan2(e.state.pos.z - P.z, e.state.pos.x - P.x) : c.state.yaw; Q.push({ t: 0, a0: a - 0.9 }); }
+        for (const q of Q) { q.t += dt; const ang = q.a0 + q.t / D.dur * 1.8, dx = Math.cos(ang), dz = Math.sin(ang); shape('beam', P.x, y, P.z, D.rng, D.c, 0.85, ang);
+          for (const e of foes(c, P, D.rng)) { const ex = e.state.pos.x - P.x, ez = e.state.pos.z - P.z, along = ex * dx + ez * dz, side = Math.abs(ex * dz - ez * dx); if (along > 0 && side < 0.8) hit(c, e, K * dt * 1.6); } }
+        w.q = Q.filter((q) => q.t < D.dur); break;
+      case 'cone': if (fire) { const e = foes(c, P, D.rng + 2)[0], a = e ? Math.atan2(e.state.pos.z - P.z, e.state.pos.x - P.x) : c.state.yaw, rng = D.rng + lv * 0.1;
+          for (let i = 0; i < 14; i++) { const aa = a + R(-D.ang, D.ang), sp = R(6, 12); fx('fire', P.x + Math.cos(aa) * 0.6, y, P.z + Math.sin(aa) * 0.6, 1, { vx: Math.cos(aa) * sp, vz: Math.sin(aa) * sp, vy: [0, 0.6], spread: 0.2, life: [0.3, 0.5], scale: 1.5 }); }
+          for (const e of foes(c, P, rng)) { let da = Math.atan2(e.state.pos.z - P.z, e.state.pos.x - P.x) - a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; if (Math.abs(da) < D.ang) hit(c, e, K, e.state.pos.x - P.x, e.state.pos.z - P.z); } } break;
+      case 'trail': { w.tt = (w.tt || 0) - dt; const moving = Math.hypot(c.state.vel.x, c.state.vel.z) > 0.5;
+        if (w.tt <= 0 && moving) { w.tt = 0.14; Q.push({ x: P.x, z: P.z, y: P.y, t: 0 }); if (Q.length > 40) Q.shift(); }
+        w.tk = (w.tk || 0) - dt; const tick = w.tk <= 0; if (tick) w.tk = 0.25;
+        for (const q of Q) { q.t += dt; if (Math.random() < 0.15) fx('fire', q.x, q.y + 0.1, q.z, 1, { scale: 0.7 }); if (tick) for (const e of foes(c, q, D.rad)) { if ((e._artr || 0) > gb.time.t) continue; e._artr = gb.time.t + 0.24; hit(c, e, K * 0.4); } }
+        w.q = Q.filter((q) => q.t < 2.2); break; }
+      case 'vortex': if (fire) { const e = foes(c, P, 14)[0]; if (e) Q.push({ x: e.state.pos.x, z: e.state.pos.z, y: e.state.pos.y, t: 0 }); }
+        for (const q of Q) { q.t += dt; const k = Math.min(1, q.t / 1.2); shape('disc', q.x, q.y + 0.05, q.z, D.rad * (1 - k * 0.5), D.c, 0.25); for (let i = 0; i < 3; i++) { const a = q.t * 6 + i * 2.1, rr = D.rad * (1 - k); fx('magic', q.x + Math.cos(a) * rr, q.y + 0.5, q.z + Math.sin(a) * rr, 1, { c0: rgb(D.c), spread: 0.1 }); }
+          for (const e of foes(c, q, D.rad * 1.6)) { const dx = q.x - e.state.pos.x, dz = q.z - e.state.pos.z, d = Math.hypot(dx, dz); if (d > 0.4) { e.state.pos.x += dx / d * 3 * dt; e.state.pos.z += dz / d * 3 * dt; } }
+          if (q.t > 1.2 && !q.done) { q.done = true; fx('flash', q.x, q.y + 0.5, q.z, 1); for (const e of foes(c, q, D.rad)) hit(c, e, K); } }
+        w.q = Q.filter((q) => q.t < 1.4); break;
+    }
+  }
+
+  // ---- getting weapons and levels
+  function addWeapon(kind, level, c) {
+    c = c || gb.hero.hero; if (!KINDS[kind] || !c) return null;
+    const A = own(c), have = A.list.find((w) => w.kind === kind);
+    if (have) have.level += level || 1; else A.list.push({ kind, level: level || 1 });
+    const w = have || A.list[A.list.length - 1];
+    gb.emit('weapon', c, kind, w.level);
+    if (c === gb.hero.hero) gb.ui.toast(KINDS[kind].label + (w.level > 1 ? ' level ' + w.level : ''));
+    return w;
+  }
+  // level-up cards: a new weapon or a stronger one
+  function offers(c) {
+    const A = own(c), have = A.list.map((w) => w.kind), out = [];
+    const ups = A.list.filter((w) => w.level < 8).map((w) => ({ kind: w.kind, up: true })), fresh = Object.keys(KINDS).filter((k) => !have.includes(k)).map((k) => ({ kind: k }));
+    const pool = A.list.length >= 6 ? ups : ups.concat(fresh, fresh.length ? fresh.slice(0, 2) : []);
+    while (out.length < cfg.offer && pool.length) { const p = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; if (!out.some((q) => q.kind === p.kind)) out.push(p); }
+    return out;
+  }
+  let card = null;
+  function levelUp(c) {
+    c = c || gb.hero.hero; const A = own(c);
+    A.lv++; A.xp = 0; A.need = Math.round(5 + A.lv * 3.5);
+    gb.emit('levelUp', A.lv);
+    if (fx) fx('sparkle', c.state.pos.x, c.state.pos.y + 1, c.state.pos.z, 24, { jitter: 0.6 });
+    const choices = offers(c); if (!choices.length) return null;
+    if (!card) { card = document.createElement('div'); card.className = 'gb-levelup'; card.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#0008;z-index:30;font:600 16px system-ui;color:#fff'; document.body.appendChild(card); }
+    card.innerHTML = '<div style="font-size:24px;font-weight:800">Level ' + A.lv + '</div>';
+    for (const ch of choices) { const D = KINDS[ch.kind], w = A.list.find((q) => q.kind === ch.kind), b = document.createElement('button');
+      b.style.cssText = 'min-width:240px;max-width:86vw;padding:12px 16px;border-radius:12px;border:2px solid ' + D.c + ';background:#1a1d24;color:#fff;font:inherit;text-align:left';
+      b.innerHTML = '<b style="color:' + D.c + '">' + D.label + '</b><br><span style="opacity:.8;font-size:14px">' + (ch.up ? 'Level ' + (w.level + 1) + ': harder' + ((w.level) % 3 === 0 ? ', one more' : '') : 'New weapon') + '</span>';
+      b.onclick = () => pick(ch); card.appendChild(b); }
+    card.style.display = 'flex'; gb.freeze('levelup', true);
+    const pick = (ch) => { card.style.display = 'none'; gb.freeze('levelup', false); addWeapon(ch.kind, 1, c); };
+    card.pick = (i) => pick(choices[i || 0]);
+    return choices;
+  }
+  // xp: sparks foes drop, drawn to her when close
+  const XP = [];
+  if (cfg.xp) gb.on('died', (e, from) => { if (!e.enemy) return; const p = e.state.pos; XP.push({ x: p.x, y: p.y + 0.4, z: p.z, v: e.enemy.boss ? 10 : 1, t: 0 }); });
+  function xpStep(dt) {
+    const h = gb.hero.hero; if (!h) return; const P = h.state.pos, A = own(h);
+    for (const q of XP) { q.t += dt; const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz);
+      if (d < 3.5) { const k = Math.min(1, dt * 10); q.x += dx * k; q.z += dz * k; q.y += (P.y + 1 - q.y) * k; }
+      ball(q.x, q.y + Math.sin(q.t * 4) * 0.08, q.z, '#7dff9a', 0.7);
+      if (d < 0.6) { q.got = true; A.xp += q.v; if (gb.sound) gb.sound.sfx('ring', 0.4); } }
+    for (let i = XP.length - 1; i >= 0; i--) if (XP[i].got || XP[i].t > 60) XP.splice(i, 1);
+    if (A.xp >= A.need && !gb.frozen) levelUp(h);
+  }
+
+  gb.thing('weaponcrate', { label: 'Weapon crate', place: (spec) => {
+    const at = spec.at || [0, 0, 0], x = at[0], z = at[at.length - 1], y = (gb.level && gb.level.base ? gb.level.base(x, z) : 0) + 0.45;
+    const m = new T.Mesh(new T.BoxGeometry(0.7, 0.7, 0.7), new T.MeshStandardMaterial({ color: KINDS[spec.kind] ? KINDS[spec.kind].c : '#ffd060', emissive: '#332200' }));
+    m.position.set(x, y, z); gb.render.scene.add(m);
+    const h = { m, spec, x, z, taken: false }; CRATES.push(h); return h;
+  }, remove: (h) => { h.m.removeFromParent(); const i = CRATES.indexOf(h); if (i >= 0) CRATES.splice(i, 1); } });
+  const CRATES = [];
+
+  gb.phase('react', (dt) => {
+    nb = 0; used.ring = used.disc = used.beam = 0;
+    for (const [c, A] of S) { if (c.off || (c.hp && c.hp.dead)) continue; for (const w of A.list) step(c, w, dt); }
+    if (cfg.xp) xpStep(dt);
+    const h = gb.hero.hero;
+    for (const k of CRATES) { if (k.taken) continue; k.m.rotation.y += dt; if (h && Math.hypot(h.state.pos.x - k.x, h.state.pos.z - k.z) < 1) { k.taken = true; k.m.visible = false; addWeapon(k.spec.kind || Object.keys(KINDS)[Math.floor(Math.random() * 16)], 1, h); fx('sparkle', k.x, k.m.position.y, k.z, 14); } }
+    BALLS.count = nb; BALLS.instanceMatrix.needsUpdate = true; if (BALLS.instanceColor) BALLS.instanceColor.needsUpdate = true;
+    for (const kind of Object.keys(POOL)) for (let i = used[kind]; i < POOL[kind].length; i++) POOL[kind][i].visible = false;
+  });
+  // the hero starts with what the game file gives her
+  for (const w of cfg.weapons || []) { const o = typeof w === 'string' ? { kind: w } : w; addWeapon(o.kind, o.level || 1); }
+
+  return { KINDS, S, XP, addWeapon, levelUp, offers,
+    kit: { addWeapon: (kind, level, c) => addWeapon(kind, level, c), weapons: (c) => own(c || gb.hero.hero).list.map((w) => ({ kind: w.kind, level: w.level, label: KINDS[w.kind].label })),
+      weaponKinds: () => Object.keys(KINDS), levelUp: (c) => levelUp(c), pickCard: (i) => card && card.pick && card.pick(i),
+      arsenalXP: () => { const A = own(gb.hero.hero); return { xp: A.xp, need: A.need, level: A.lv, drops: XP.length }; } } };
+});
+
 // ===== kits/assets  (src/kits/assets.js)
 GB.layer = 'kits';
 /* ASSETS: the path from greybox to real art (from greybox v22's 33-assets.js), for any character. Needs
@@ -13353,6 +13721,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
     ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
     ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+  const POST_RE = new RegExp(POST_WORDS.map((q) => q[1].source).join('|'));
   const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
   const count = (t, words) => words.reduce((n, w) => n + ((t.match(new RegExp('\\b' + w + '\\b', 'gi')) || []).length), 0);
@@ -13399,6 +13768,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (has(lower, ['peaceful', 'no enemies', 'no combat', 'no fighting', 'relaxing', 'cozy', 'calm'])) P.foes = P.foes.filter(() => has(lower, ['enemies', 'monsters', 'fight']));
     if (has(lower, ['many', 'lots', 'hordes', 'horde', 'swarm', 'swarms', 'endless'])) P.many = 1.6;
     if (has(lower, ['few', 'a couple', 'one or two'])) P.many = 0.6;
+    // weapons that fire by themselves (kits/arsenal): the survivors-style loop
+    P.arsenal = /\b(survivors?[- ]?(like|style|game)?|bullet heaven|auto[- ]?(fire|firing|weapons?|attacks?|shooter)|horde survival|vampire survivors)\b/.test(lower);
+    if (P.arsenal) P.many = Math.max(P.many || 1, 1.8);
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
     // how it ends: lives, a time limit, surviving
     m = lower.match(/\b(\d|one|two|three|four|five)\s+(lives|life|tries|chances)\b/);
@@ -13774,13 +14146,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     add('Music', music.play + (music.fight ? ', battle in fights' : '') + (amb.length ? ', ambience: ' + amb.map((q) => q.kind).join(' and ') : ''));
     const weather = { now: P.weather }, daynight = { hour: P.hour, run: !!P.dayCycle, dayMinutes: 16 };
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
+    if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
-    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
+    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || P.arsenal || things.some((s) => s.type === 'hazard') };
     if (P.companion) modules.dog = true;   // the companion's content pack
     if (useFlow || things.some((q) => q.type === 'portal')) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
@@ -13793,14 +14166,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
     add('Menus and HUD', 'title screen, side panel with the quest and buttons, control tips');
     return { game, log, warnings, seed, plan: P };
   }
-  return { planFromText, build, hashOf, postWord,
+  return { planFromText, build, hashOf, postWord, POST_RE,
     kit: {
       pitchPlan: (text) => planFromText(text), pitchBuild: (plan, seed) => build(plan, seed),
       pitchToGame: (text, seed) => build(planFromText(text), seed)
@@ -13857,7 +14230,9 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(smaller|shorter|tiny|quicker)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
     [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; P.alwaysDay = false; return 'day and night'; }, 'day and night'],
     [/\b(no|without|remove|turn off) (the )?(filter|screen look|post|grain|effects?)\b|\bclean look\b|\bplain picture\b/, (P) => { if (!P.post) return false; P.post = null; return 'no screen look'; }, 'no filter'],
-    [/./, (P, m) => { const k = gb.pitch && gb.pitch.postWord ? gb.pitch.postWord(m.input) : null; if (!k || k === P.post) return false; P.post = k; return k + ' look'; }, 'make it look like old film / noir / vhs / retro / comic / dreamy'],
+    [gb.pitch.POST_RE, (P, m) => { const k = gb.pitch && gb.pitch.postWord ? gb.pitch.postWord(m.input) : null; if (!k || k === P.post) return false; P.post = k; return k + ' look'; }, 'make it look like old film / noir / vhs / retro / comic / dreamy'],
+    [/\b(auto[- ]?(fire|firing|weapons?|attacks?)|survivors?[- ]?(like|style)|bullet heaven|weapons that fire by themselves)\b/, (P) => { if (P.arsenal) return false; P.arsenal = true; P.many = Math.max(P.many || 1, 1.8); return 'auto weapons'; }, 'add auto weapons'],
+    [/\b(no|without|remove) (the )?(auto[- ]?weapons?|auto[- ]?fire|arsenal)\b/, (P) => { if (!P.arsenal) return false; P.arsenal = false; return 'no auto weapons'; }, 'remove the auto weapons'],
     [/\b(always day|no night|never night|stop the clock)\b/, (P) => { if (!P.dayCycle && P.alwaysDay) return false; P.dayCycle = false; P.alwaysDay = true; return 'always day'; }, 'always day'],
     [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
     [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
@@ -17341,6 +17716,9 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Talking villagers', 'thing', 'Village walkers with trades who stop, chat, say what is nearby and give errands (bring goods, carry a letter) that pay coins (kits/villagers).', '{ "type": "walkers", "route": [...], "count": 4, "opts": { "talk": true } }; "villagers": { "errands": true, "pay": 1 }', 'talk villagers chat townsfolk errands favours side quests fetch deliver letter npc conversation directions hints locals'],
     ['Screen looks (post effects)', 'module', 'One shader over the whole picture: film grain, noir, sepia, retro (low-res, dithered), vhs, dreamy trails, trippy, comic ink edges, sunset, neon night; eased changes and wipes (kits/post). Prompt words pick one.', '"post": { "look": "film" } or values { "grain", "vignette", "bloom", "lines", "dither", "edge", "tint" ... }; kit.postLook(name, secs); kit.post(values, secs); kit.postTransition("fade", 1, then); kit.postFlash("#fff", 0.3)', 'post processing filter screen effect look film grain noir black and white sepia vintage retro ps1 psx n64 pixelated low res dither vhs crt scanlines found footage dreamy bloom glow trippy psychedelic kaleidoscope comic cel shaded toon outline ink edges sunset golden hour neon cyberpunk synthwave vignette chromatic aberration colour grade tint fade transition wipe flash'],
     ['Particles', 'module', 'Soft round points in two draw calls: fire, embers, sparks, flash, sparkle, magic, heal, smoke, steam, gas, dust, puff, leaves, snow, splash, blood. Campfires burn, chimneys and fountains go by themselves; hits spark, falls kick up dust, foes vanish in a puff, pickups sparkle (kits/particles).', '{ "type": "emitter", "kind": "smoke", "at": [x, y, z], "rate": 6, "area": [w, d] }; kit.emit(kind, x, y, z, n, opts); kit.burst(kind, [x, y, z], n); "particles": { "auto": false }', 'particles particle effects vfx fire flames smoke chimney steam sparks embers dust puff poof magic sparkle glitter heal glow snowflakes leaves falling splash water spray fountain gas cloud emitter hit effect impact'],
+    ['Hit feel (juice)', 'module', 'Hit-stop when a blow lands, a glowing smear behind swung weapons, a combo counter that rewards different moves, slow motion when the last foe in sight goes down (kits/juice). On by default; less motion turns the time effects off.', '"juice": { "hitstop": true, "trails": true, "combo": true, "slowmo": true, "trail": "#ffe2a0" }; kit.hitStop(secs, scale); kit.slowMo(secs, scale); kit.combo(); event combo', 'hit stop hitstop freeze frame impact feel juice game feel weapon trail smear swoosh slash combo counter chain multiplier variety style points slow motion slowmo bullet time last enemy kill cam'],
+    ['Auto weapons (survivors)', 'module', 'Weapons that fire by themselves and level up: orbiting stones, shields, aura, shock ring, seeker sparks, boomerang, bouncing shots, chain lightning, spiral, falling stars, lobbed bombs, mines, sweeping beam, blast cone, burning steps, vortex. Foes drop sparks; a level up offers three cards (kits/arsenal).', '"arsenal": { "weapons": ["orbit"], "xp": true }; { "type": "weaponcrate", "kind": "nova", "at": [x, z] }; kit.addWeapon(kind, level); kit.weapons(); kit.levelUp()', 'auto fire weapons automatic attack survivors like vampire bullet heaven horde survival level up xp experience gems cards upgrade orbit orbiting aura nova homing boomerang bounce chain lightning spiral rain meteor bombs mines beam laser flamethrower cone trail vortex black hole weapon crate'],
+    ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
     ['House yards', 'thing', 'Things round a house that suit its style (planters, woodpile, hay, crates ...), off the door side.', '{ "type": "house", ..., "yard": true }', 'yard house props around house dress houses lived in'],
@@ -17875,6 +18253,122 @@ GB.module('importer', { needs: ['level', 'ui', 'hero', 'motion'] }, (gb) => {
       bootImport, bootImportImage, closeImport,
       importedWorld: () => STATE.last && STATE.last.info
     } };
+});
+
+// ===== kits/juice  (src/kits/juice.js)
+GB.layer = 'kits';
+/* JUICE: how hits feel. Hit-stop (the world catches for a few hundredths of a second when a blow lands), a glowing smear
+   behind a swung weapon, a combo counter that rewards variety (the same move again counts less; a new one grows the
+   multiplier; the chain banks after a quiet moment), and slow motion when the last foe in sight goes down.
+   Game file: "juice": { "hitstop": true, "trails": true, "combo": true, "slowmo": true, "trail": "#ffe2a0" } (all on).
+   Less motion (kits/access) turns off hit-stop and slow motion.
+   Kit: hitStop(secs, scale), slowMo(secs, scale), combo() -> { on, score, mult, names, best, total }, comboAdd(name, pts).
+   Events: combo (score, names, mult) when a chain banks. */
+GB.module('juice', { needs: ['render', 'character', 'ui'], uses: ['access', 'enemies', 'hero', 'camera'] }, (gb) => {
+  const cfg = Object.assign({ hitstop: true, trails: true, combo: true, slowmo: true, trail: '#ffe2a0' }, gb.config.juice || {});
+  const TIME = gb.time;
+  const calm = () => !!(gb.access && gb.access.A && gb.access.A.lessMotion);
+  // ---- time: the strongest slow-down asked for wins; each runs for real seconds
+  const SLOW = [];
+  function slow(secs, scale) { if (calm()) return; SLOW.push({ t: secs, scale: Math.max(0.01, scale) }); TIME.scale = Math.min(TIME.scale, Math.max(0.01, scale)); }
+  gb.phase('ui', () => {
+    const raw = TIME.raw || 0;
+    for (let i = SLOW.length - 1; i >= 0; i--) { SLOW[i].t -= raw; if (SLOW[i].t <= 0) SLOW.splice(i, 1); }
+    TIME.scale = SLOW.length ? Math.min(...SLOW.map((q) => q.scale)) : 1;
+  });
+  const hitStop = (secs, scale) => slow(secs == null ? 0.06 : secs, scale == null ? 0.04 : scale);
+  const slowMo = (secs, scale) => slow(secs == null ? 1.2 : secs, scale == null ? 0.3 : scale);
+
+  // ---- combo: every different move feeds one chain
+  const CB = { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0, best: 0, total: 0 };
+  const score = () => Math.round(CB.base * Math.max(1, CB.mult));
+  function comboAdd(name, pts) {
+    const prior = CB.counts[name] || 0;
+    CB.on = true; CB.counts[name] = prior + 1;
+    CB.base += Math.round((pts || 10) * Math.max(0.15, 1 - 0.28 * prior));
+    CB.mult += Math.max(0, 1 - 0.5 * prior);
+    CB.names.push(name); if (CB.names.length > 12) CB.names.shift();
+    CB.clock = 2.4; show();
+  }
+  function bank() {
+    const s = score(), names = CB.names.slice(), m = CB.mult;
+    CB.total += s; CB.best = Math.max(CB.best, s);
+    Object.assign(CB, { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0 });
+    if (names.length >= 3) { gb.emit('combo', s, names, m); gb.ui.toast(names.length + ' hit combo: ' + s); }
+    show();
+  }
+  let el = null;
+  function show() {
+    if (!cfg.combo) return;
+    if (!el) { el = document.createElement('div'); el.className = 'gb-combo'; el.style.cssText = 'position:fixed;right:14px;top:38%;font:800 22px system-ui;color:#fff;text-shadow:0 2px 6px #000a;pointer-events:none;text-align:right;transition:opacity .3s;opacity:0;z-index:5'; document.body.appendChild(el); }
+    const n = CB.names.length;
+    el.style.opacity = CB.on && n >= 2 ? 1 : 0;
+    if (CB.on) el.innerHTML = 'x' + n + ' <span style="font-size:15px;opacity:.85">combo</span><br><span style="font-size:15px">' + score() + (CB.mult > 1.5 ? ' · ×' + CB.mult.toFixed(1) : '') + '</span>';
+  }
+  gb.phase('react', (dt) => { if (CB.on) { CB.clock -= dt; if (CB.clock <= 0) bank(); } });
+  gb.on('died', (c) => { if (gb.hero && c === gb.hero.hero && CB.on) { Object.assign(CB, { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0 }); show(); } });
+
+  // what move landed this hit
+  function moveOf(from) {
+    if (!from || !from.state) return typeof from === 'string' ? from : 'hit';
+    const a = from.items && from.items.act;
+    if (a && a.type === 'swing') return a.kind === 'heavy' ? 'heavy swing' : a.kind === 'bash' ? 'bash' : 'swing ' + ((from.items.combo || 1) % 3 + 1);
+    if (a && a.type) return a.type;
+    if (!from.state.grounded) return 'air hit';
+    return 'kick';
+  }
+  const isPlayer = (c) => !!(c && c.state && c.player >= 0);
+  gb.on('hurt', (c, amount, from) => {
+    const mine = isPlayer(from) && c !== from, me = isPlayer(c) && !!(from && from.state);   // hazards and falls do not stop the world
+    if (cfg.hitstop && (mine || me)) hitStop(Math.min(0.14, 0.04 + (amount || 5) * 0.004), 0.04);
+    if (cfg.combo && mine) comboAdd(moveOf(from), Math.round(amount || 10));
+    if (me && CB.on) CB.clock = Math.min(CB.clock, 0.25);   // getting hit ends the chain soon
+  });
+  gb.on('died', (c, from) => {
+    if (!cfg.slowmo || !c || !c.enemy || !gb.enemies) return;
+    const left = gb.enemies.ENEMIES.filter((q) => q !== c && !q.off && !(q.enemy && q.enemy.dead) && q.state && gb.hero && q.state.pos.distanceTo(gb.hero.hero.state.pos) < 30);
+    if (!left.length) { slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
+  });
+
+  // ---- weapon trails: a ribbon between the tip and the middle of whatever is swung
+  const TN = 24, TRAILS = new Map();
+  const VS = 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const FS = 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor = vec4(uCol * vA * 1.1 + vec3(vA * vA * vA) * 0.55, 1.0); }';
+  function trailFor(c) {
+    let tr = TRAILS.get(c); if (tr) return tr;
+    const g = new T.BufferGeometry(), pos = new Float32Array(TN * 6), a = new Float32Array(TN * 2), idx = [];
+    for (let i = 0; i < TN - 1; i++) { const p = i * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aA', new T.BufferAttribute(a, 1)); g.setIndex(idx);
+    const mat = new T.ShaderMaterial({ uniforms: { uCol: { value: new T.Color(cfg.trail).multiplyScalar(1.2) } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: VS, fragmentShader: FS });
+    const m = new T.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; gb.render.scene.add(m);
+    tr = { m, g, pts: [], k: 0 }; TRAILS.set(c, tr); return tr;
+  }
+  const vA = new T.Vector3(), vB = new T.Vector3();
+  gb.phase('pose', (dt) => {
+    if (!cfg.trails) return;
+    for (const c of gb.character.ALL) {
+      const it = c.items && c.items.hand, a = c.items && c.items.act;
+      const swinging = !!(it && a && a.type === 'swing' && it.J && it.def && it.def.tip && it.J[it.def.tip]);
+      const tr = swinging || TRAILS.has(c) ? trailFor(c) : null; if (!tr) continue;
+      tr.k += ((swinging ? 1 : 0) - tr.k) * Math.min(1, dt * (swinging ? 40 : 9));
+      if (swinging) {
+        it.J[it.def.tip].getWorldPosition(vA); it.J.grip.getWorldPosition(vB); vB.lerp(vA, 0.45);
+        tr.pts.unshift([vA.clone(), vB.clone()]); if (tr.pts.length > TN) tr.pts.length = TN;
+      } else if (tr.k < 0.02) { tr.pts.length = 0; tr.m.visible = false; continue; }
+      if (!tr.pts.length) continue;
+      const P = tr.g.attributes.position.array, A = tr.g.attributes.aA.array;
+      for (let i = 0; i < TN; i++) {
+        const q = tr.pts[Math.min(i, tr.pts.length - 1)];
+        P[i * 6] = q[0].x; P[i * 6 + 1] = q[0].y; P[i * 6 + 2] = q[0].z; P[i * 6 + 3] = q[1].x; P[i * 6 + 4] = q[1].y; P[i * 6 + 5] = q[1].z;
+        A[i * 2] = Math.pow(1 - i / (TN - 1), 1.3) * tr.k * 0.75; A[i * 2 + 1] = 0;
+      }
+      tr.g.attributes.position.needsUpdate = true; tr.g.attributes.aA.needsUpdate = true; tr.m.visible = tr.k > 0.02;
+    }
+  });
+  gb.on('unplace', () => { for (const [c, tr] of TRAILS) if (!gb.character.ALL.includes(c)) { tr.m.removeFromParent(); tr.g.dispose(); TRAILS.delete(c); } });
+
+  return { CB, SLOW, TRAILS, hitStop, slowMo, comboAdd,
+    kit: { hitStop, slowMo, comboAdd, combo: () => ({ on: CB.on, score: score(), mult: +CB.mult.toFixed(2), names: CB.names.slice(), best: CB.best, total: CB.total }) } };
 });
 
 // ===== kits/maker  (src/kits/maker.js)
@@ -18951,153 +19445,6 @@ GB.module('online', { needs: ['character', 'ui', 'input', 'hero', 'motion', 'ren
     } };
 });
 
-// ===== kits/particles  (src/kits/particles.js)
-GB.layer = 'kits';
-/* PARTICLES: soft round points for fire, smoke, steam, sparks, dust, embers, magic, leaves, snow and splashes.
-   Two batches (glowing ones add light, the rest blend), each particle with its own size, colour, fade, drag and
-   gravity; two draw calls in all. Things: { type: 'emitter', kind: 'smoke', at: [x, y, z], rate: 6, area: [w, d] }
-   keeps puffing. It joins itself up: campfires burn and smoke, chimneys smoke, hits throw sparks, falls kick up dust,
-   foes go out in a puff, pickups sparkle, healing glows green ("particles": { "auto": false } turns that off).
-   Kit: emit(kind, x, y, z, n, opts), burst(kind, at, n), emitter(spec), particleKinds(), particleCount().
-   opts: spread, vy [a, b], vx, vz, life [a, b], scale, c0, c1 ([r, g, b] 0..1), alpha, jitter, jitterY. */
-GB.module('particles', { needs: ['render'], uses: ['level'] }, (gb) => {
-  const { scene, renderer } = gb.render;
-  const cfg = Object.assign({ auto: true }, gb.config.particles || {});
-  const VERT = `attribute float aSize; attribute float aAlpha; attribute vec3 aColor; varying float vAlpha; varying vec3 vColor; uniform float uScale;
-    void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; vAlpha = aAlpha; vColor = aColor; }`;
-  const FRAG = `varying float vAlpha; varying vec3 vColor;
-    void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, r); a *= a; if (a * vAlpha < 0.01) discard; gl_FragColor = vec4(vColor, a * vAlpha);
-    #include <colorspace_fragment>
-    }`;
-  // life [s], size from -> to [m], colour from -> to, alpha, upward speed, sideways spread, drag, gravity
-  const KINDS = {
-    fire: { add: true, life: [0.35, 0.7], size: [0.35, 0.05], c0: [1, 0.75, 0.25], c1: [0.9, 0.15, 0.02], alpha: 0.9, vy: [0.8, 1.8], spread: 0.25, drag: 0.5 },
-    ember: { add: true, life: [0.6, 1.2], size: [0.05, 0.02], c0: [1, 0.8, 0.3], c1: [1, 0.3, 0], alpha: 1, vy: [0.6, 1.6], spread: 0.6, drag: 0.2 },
-    spark: { add: true, life: [0.2, 0.45], size: [0.07, 0.01], c0: [1, 1, 0.8], c1: [1, 0.6, 0.1], alpha: 1, vy: [0.5, 3], spread: 3, gravity: 9 },
-    flash: { add: true, life: [0.12, 0.2], size: [1.8, 3.2], c0: [1, 0.9, 0.7], c1: [1, 0.4, 0.1], alpha: 0.9, vy: [0, 0], spread: 0 },
-    sparkle: { add: true, life: [0.4, 0.8], size: [0.12, 0.02], c0: [1, 0.95, 0.6], c1: [0.6, 0.8, 1], alpha: 1, vy: [0.6, 2], spread: 1.2, drag: 1.5 },
-    magic: { add: true, life: [0.6, 1.2], size: [0.18, 0.02], c0: [0.6, 0.7, 1], c1: [0.9, 0.4, 1], alpha: 0.9, vy: [0.3, 1.2], spread: 0.8, drag: 1 },
-    heal: { add: true, life: [0.6, 1.1], size: [0.14, 0.03], c0: [0.5, 1, 0.5], c1: [0.2, 0.8, 0.4], alpha: 0.9, vy: [0.8, 1.6], spread: 0.4, drag: 1 },
-    smoke: { life: [2.5, 4], size: [0.4, 1.6], c0: [0.32, 0.3, 0.29], c1: [0.2, 0.2, 0.2], alpha: 0.4, vy: [0.3, 0.7], spread: 0.15, drag: 0.4 },
-    steam: { life: [1.2, 2.2], size: [0.25, 1.1], c0: [0.95, 0.96, 0.98], c1: [0.85, 0.88, 0.9], alpha: 0.35, vy: [0.5, 1.2], spread: 0.3, drag: 0.8 },
-    gas: { life: [3, 5], size: [0.5, 1.9], c0: [0.62, 0.85, 0.25], c1: [0.42, 0.6, 0.12], alpha: 0.3, vy: [-0.15, 0.2], spread: 0.35, drag: 0.6 },
-    dust: { life: [0.8, 1.6], size: [0.15, 0.6], c0: [0.75, 0.7, 0.62], c1: [0.6, 0.56, 0.5], alpha: 0.4, vy: [0.1, 0.6], spread: 1.2, drag: 2 },
-    puff: { life: [0.4, 0.8], size: [0.3, 1], c0: [0.9, 0.9, 0.9], c1: [0.7, 0.7, 0.7], alpha: 0.6, vy: [0.4, 1.4], spread: 1.6, drag: 3 },
-    leaf: { life: [2, 3.5], size: [0.08, 0.06], c0: [0.45, 0.6, 0.2], c1: [0.7, 0.5, 0.15], alpha: 1, vy: [-0.2, 0.3], spread: 0.8, drag: 0.6, gravity: 0.4 },
-    snow: { life: [3, 5], size: [0.06, 0.05], c0: [1, 1, 1], c1: [0.9, 0.95, 1], alpha: 0.9, vy: [-0.8, -0.4], spread: 0.3, drag: 0.2 },
-    splash: { life: [0.3, 0.7], size: [0.1, 0.04], c0: [0.8, 0.9, 1], c1: [0.6, 0.75, 0.95], alpha: 0.8, vy: [1.5, 3.5], spread: 1.4, gravity: 9 },
-    blood: { life: [0.3, 0.6], size: [0.08, 0.05], c0: [0.6, 0.05, 0.05], c1: [0.35, 0.02, 0.02], alpha: 0.9, vy: [0.6, 2.2], spread: 1.4, gravity: 9 }
-  };
-  const rr = (a) => a[0] + Math.random() * (a[1] - a[0]);
-  function Batch(cap, additive) {
-    const B = { cap, n: 0, p: new Float32Array(cap * 3), v: new Float32Array(cap * 3), age: new Float32Array(cap), life: new Float32Array(cap), s0: new Float32Array(cap), s1: new Float32Array(cap),
-      c0: new Float32Array(cap * 3), c1: new Float32Array(cap * 3), a: new Float32Array(cap), g: new Float32Array(cap), dr: new Float32Array(cap) };
-    const geo = new T.BufferGeometry(), at = (n, k) => new T.BufferAttribute(new Float32Array(cap * k), k).setUsage(T.DynamicDrawUsage);
-    B.pos = at(cap, 3); B.size = at(cap, 1); B.alpha = at(cap, 1); B.col = at(cap, 3);
-    geo.setAttribute('position', B.pos); geo.setAttribute('aSize', B.size); geo.setAttribute('aAlpha', B.alpha); geo.setAttribute('aColor', B.col); geo.setDrawRange(0, 0);
-    B.mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending, uniforms: { uScale: { value: 400 } } });
-    B.points = new T.Points(geo, B.mat); B.points.frustumCulled = false; B.points.renderOrder = 5; B.geo = geo;
-    scene.add(B.points);
-    return B;
-  }
-  function add(B, x, y, z, k, o) {
-    if (B.n >= B.cap) return;
-    const i = B.n++, sp = o.spread != null ? o.spread : k.spread;
-    B.p[i * 3] = x; B.p[i * 3 + 1] = y; B.p[i * 3 + 2] = z;
-    B.v[i * 3] = (Math.random() - 0.5) * sp * 2 + (o.vx || 0); B.v[i * 3 + 1] = rr(o.vy || k.vy); B.v[i * 3 + 2] = (Math.random() - 0.5) * sp * 2 + (o.vz || 0);
-    B.age[i] = 0; B.life[i] = rr(o.life || k.life);
-    const sm = o.scale || 1; B.s0[i] = k.size[0] * sm * (0.7 + Math.random() * 0.6); B.s1[i] = k.size[1] * sm * (0.7 + Math.random() * 0.6);
-    const c0 = o.c0 || k.c0, c1 = o.c1 || o.c0 || k.c1;
-    for (let j = 0; j < 3; j++) { B.c0[i * 3 + j] = c0[j]; B.c1[i * 3 + j] = c1[j]; }
-    B.a[i] = o.alpha != null ? o.alpha : k.alpha; B.g[i] = k.gravity || 0; B.dr[i] = k.drag || 0;
-  }
-  function update(B, dt) {
-    let w = 0;
-    for (let i = 0; i < B.n; i++) {
-      B.age[i] += dt;
-      if (B.age[i] >= B.life[i]) continue;
-      if (w !== i) {   // live ones are packed to the front
-        for (const arr of [B.p, B.v, B.c0, B.c1]) { arr[w * 3] = arr[i * 3]; arr[w * 3 + 1] = arr[i * 3 + 1]; arr[w * 3 + 2] = arr[i * 3 + 2]; }
-        for (const arr of [B.age, B.life, B.s0, B.s1, B.a, B.g, B.dr]) arr[w] = arr[i];
-      }
-      const d = Math.max(0, 1 - B.dr[w] * dt);
-      B.v[w * 3] *= d; B.v[w * 3 + 2] *= d; B.v[w * 3 + 1] = B.v[w * 3 + 1] * d - B.g[w] * dt;
-      B.p[w * 3] += B.v[w * 3] * dt; B.p[w * 3 + 1] += B.v[w * 3 + 1] * dt; B.p[w * 3 + 2] += B.v[w * 3 + 2] * dt;
-      const t = B.age[w] / B.life[w];
-      B.pos.array[w * 3] = B.p[w * 3]; B.pos.array[w * 3 + 1] = B.p[w * 3 + 1]; B.pos.array[w * 3 + 2] = B.p[w * 3 + 2];
-      B.size.array[w] = B.s0[w] + (B.s1[w] - B.s0[w]) * t;
-      B.alpha.array[w] = B.a[w] * Math.min(1, t * 6) * (1 - t);
-      for (let j = 0; j < 3; j++) B.col.array[w * 3 + j] = B.c0[w * 3 + j] + (B.c1[w * 3 + j] - B.c0[w * 3 + j]) * t;
-      w++;
-    }
-    B.n = w; B.geo.setDrawRange(0, w);
-    B.pos.needsUpdate = B.size.needsUpdate = B.alpha.needsUpdate = B.col.needsUpdate = true;
-  }
-  const GLOW = Batch(1500, true), SOFT = Batch(2000, false);
-  function scale() { const v = new T.Vector2(); renderer.getDrawingBufferSize(v); for (const B of [GLOW, SOFT]) B.mat.uniforms.uScale.value = v.y * 0.9; }
-  gb.on('resize', scale); scale();
-
-  function emit(kind, x, y, z, n, o) {
-    const k = KINDS[kind]; if (!k) return 0; o = o || {};
-    const B = k.add ? GLOW : SOFT; n = n == null ? 1 : n;
-    for (let i = 0; i < n; i++) add(B, x + (Math.random() - 0.5) * (o.jitter || 0), y + (Math.random() - 0.5) * (o.jitterY || 0), z + (Math.random() - 0.5) * (o.jitter || 0), k, o);
-    return n;
-  }
-  const burst = (kind, at, n, o) => emit(kind, at.x != null ? at.x : at[0], at.y != null ? at.y : at[1], at.z != null ? at.z : at[2], n, o);
-
-  // emitters: things that keep puffing (a fire, a chimney, a vent)
-  const EM = [];
-  function emitter(spec) {
-    const at = spec.at || [0, 0, 0], x = at[0], z = at.length === 2 ? at[1] : at[2];
-    const y = (at.length === 2 ? 0 : at[1]) + (gb.level && gb.level.base ? gb.level.base(x, z) : 0);
-    const e = { spec, kind: spec.kind || 'smoke', x, y, z, rate: spec.rate || 6, area: spec.area || null, acc: 0, also: spec.also || null, opts: spec.opts || {} };
-    EM.push(e); return e;
-  }
-  gb.thing('emitter', { label: 'Particle emitter', place: (spec) => emitter(spec), remove: (e) => { const i = EM.indexOf(e); if (i >= 0) EM.splice(i, 1); } });
-  const eye = new T.Vector3();
-  gb.phase('pose', (dt) => {
-    eye.copy(gb.render.camera.position);
-    for (const e of EM) {
-      if (Math.hypot(e.x - eye.x, e.z - eye.z) > 90) continue;   // too far to see
-      e.acc += e.rate * dt;
-      while (e.acc >= 1) { e.acc -= 1;
-        const jx = e.area ? (Math.random() - 0.5) * e.area[0] : 0, jz = e.area ? (Math.random() - 0.5) * (e.area[1] || e.area[0]) : 0;
-        emit(e.kind, e.x + jx, e.y, e.z + jz, 1, e.opts);
-        if (e.also && Math.random() < (e.also.chance || 0.3)) emit(e.also.kind, e.x + jx, e.y + (e.also.dy || 0), e.z + jz, 1, e.also.opts || {}); }
-    }
-    update(GLOW, dt); update(SOFT, dt);
-  });
-
-  // joining up: things other kits place, and events, get their particles without anyone asking
-  if (cfg.auto) {
-    const AUTO = {   // decor kinds (kits/dressing) and other types that puff by themselves
-      campfire: { kind: 'fire', rate: 22, dy: 0.4, area: [0.3], opts: { scale: 2 }, also: { kind: 'smoke', chance: 0.25, dy: 0.5 } },
-      fountain: { kind: 'splash', rate: 10, dy: 1.1, area: [0.3], opts: { vy: [1, 2.2], spread: 0.6 } },
-      beehive: { kind: 'sparkle', rate: 1.2, dy: 0.9, area: [0.6], opts: { c0: [1, 0.85, 0.2], c1: [1, 0.6, 0.1], scale: 0.6 } }
-    };
-    if (gb.placeHooks && gb.placeHooks.post) gb.placeHooks.post.push((spec0, handle, built) => {
-      const spec = built || spec0;   // where it really went (pre-hooks may move it)
-      const a = spec.type === 'decor' && AUTO[spec.kind];
-      if (a && spec.at) { const at = spec.at.length === 2 ? [spec.at[0], 0, spec.at[1]] : spec.at.slice();
-        const e = emitter({ kind: a.kind, at: [at[0], (at[1] || 0) + a.dy, at[2]], rate: a.rate, area: a.area, also: a.also, opts: a.opts }); e.auto = spec0; }
-      if (spec.type === 'house' && handle && handle.chimney) {   // houses with a chimney (kits/houses) smoke a little
-        const c = handle.chimney; const e = emitter({ kind: 'smoke', at: [c.x, c.y, c.z], rate: 1.5, opts: { scale: 0.7, alpha: 0.3 } }); e.auto = spec0; e.abs = true; e.y = c.y; }
-    });
-    // auto emitters of things since removed stop with them
-    gb.on('unplace', (spec) => { for (let i = EM.length - 1; i >= 0; i--) if (EM[i].auto === spec) EM.splice(i, 1); });
-    const at = (c, dy) => { const p = c.state ? c.state.pos : c.pos; return p ? [p.x, p.y + (dy || 0), p.z] : null; };
-    gb.on('hurt', (c, amount) => { const p = at(c, 1.1); if (p) { burst('spark', p, Math.min(16, 4 + Math.round((amount || 5) / 3))); burst('flash', p, 1, { scale: 0.35 }); } });
-    gb.on('died', (c) => { const p = at(c, 0.8); if (p && c !== (gb.kit.hero || null)) burst('puff', p, 18, { jitter: 0.6 }); });
-    gb.on('landed', (c, impact) => { if (impact > 6) { const p = at(c, 0.05); if (p) burst('dust', p, Math.min(14, Math.round(impact)), { jitter: 0.4 }); } });
-    gb.on('picked', (c, what) => { const p = at(c, 1); if (p) burst('sparkle', p, what === 'money' || what === 'coin' ? 6 : 10); });
-    gb.on('healed', (c) => { const p = at(c, 0.6); if (p) burst('heal', p, 10, { jitter: 0.5 }); });
-  }
-
-  return { KINDS, EM, emit, burst,
-    kit: { emit, burst, emitter: (spec) => gb.place(Object.assign({ type: 'emitter' }, spec)), particleKinds: () => Object.keys(KINDS),
-      particleCount: () => ({ glow: GLOW.n, soft: SOFT.n, emitters: EM.length }), addParticleKind: (name, k) => { KINDS[name] = k; } } };
-});
-
 // ===== kits/perf  (src/kits/perf.js)
 GB.layer = 'kits';
 /* PERF: the phone performance check. It measures the game as it is and estimates how it runs on a phone, then points
@@ -19862,7 +20209,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   // the last finished picture's colour at (u, v) 0..1, for tests and tools
   function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
     return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
-  return { LOOKS, F, look, off, sample,
+  return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
     kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postTransition: transition, postOff: off,
       postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
@@ -20757,6 +21104,60 @@ GB.module('scenes', { needs: ['render', 'ui', 'input', 'camera', 'character', 'h
   gb.phase('ui', () => { if (gb.input.one.pressed('scenes')) panel.toggle(); });
   return { SC, play, stop,
     kit: { playScene: (name) => play(name), stopScene: () => stop(true), scenePlaying: () => SC.on, sceneShot: () => (SC.on ? SC.shot : -1), scenes: (open) => { if (open === false) panel.close(); else panel.open(); } } };
+});
+
+// ===== kits/seethru  (src/kits/seethru.js)
+GB.layer = 'kits';
+/* SEETHRU: whatever stands between the camera and her gets a soft, dithered window cut through it around her, so walls,
+   roofs, trees and pillars never hide her (the trick from cosy third-person games). Done in the shaders of the world's
+   solid materials, so it works on merged (batched) and instanced meshes too. Floors at her feet, characters, see-through
+   and glowing things are never cut, and anything right against the lens dithers away too.
+   Game file: "seeThrough": false turns it off. Kit: seeThrough(on), seeThroughState(). */
+GB.module('seethru', { needs: ['render', 'hero'], uses: ['post', 'character'] }, (gb) => {
+  const on0 = gb.config.seeThrough !== false;
+  const { renderer, scene, camera } = gb.render;
+  const U = { uHole: { value: new T.Vector4(0, 0, 0, 0) }, uFoot: { value: -999 } };   // hole x, y (pixels), radius (pixels), depth; her feet
+  const done = new WeakSet();
+  const FRAG = `uniform vec4 uHole; uniform float uFoot; varying float vStY;
+    float stDither(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x) + int(q.y) * 4;
+      float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+      for (int k = 0; k < 16; k++) if (k == i) return (m[k] + 0.5) / 16.0; return 0.5; }`;
+  const CUT = `
+    if (uHole.z > 0.0 && vStY > uFoot && gl_FragCoord.z < uHole.w) { float d = length(gl_FragCoord.xy - uHole.xy) / uHole.z; if (smoothstep(0.55, 1.0, d) < stDither(gl_FragCoord.xy)) discard; }
+    if (uHole.z > 0.0 && vStY > uFoot) { float vd = 1.0 / gl_FragCoord.w; if (vd < 1.6 && smoothstep(0.7, 1.6, vd) < stDither(gl_FragCoord.xy + 1.0)) discard; }`;
+  let count = 0;
+  function patchMat(m) {
+    if (!m || done.has(m) || m.isShaderMaterial || m.isSpriteMaterial || m.isPointsMaterial || m.isLineBasicMaterial || m.transparent || m.blending === T.AdditiveBlending) return;
+    done.add(m); count++;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uHole = U.uHole; sh.uniforms.uFoot = U.uFoot;
+      sh.vertexShader = 'varying float vStY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 stW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n stW = instanceMatrix * stW;\n#endif\n vStY = (modelMatrix * stW).y; }');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {' + CUT); };
+    const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+    m.customProgramCacheKey = () => (pk ? pk() : '') + (prev ? prev.toString().length : '') + '|seethru';
+    m.needsUpdate = true;
+  }
+  // characters keep whole; everything else solid gets the patch (again every so often, for things placed later)
+  function patch() {
+    const skip = new Set(); if (gb.character) for (const c of gb.character.ALL) if (c.rig) skip.add(c.rig);
+    const walk = (o) => { if (skip.has(o) || (o.userData && o.userData.noCut)) return; if (o.isMesh || o.isInstancedMesh) for (const m of [].concat(o.material)) patchMat(m); for (const ch of o.children) walk(ch); };
+    walk(scene);
+  }
+  const ST = { on: on0, t: 0 };
+  const vH = new T.Vector3(), vB = new T.Vector2();
+  gb.render.beforeDraw(() => {
+    if (!ST.on) { U.uHole.value.z = 0; return; }
+    ST.t -= 1 / 60; if (ST.t <= 0) { ST.t = 2; patch(); }
+    const h = gb.hero.hero; if (!h) { U.uHole.value.z = 0; return; }
+    const P = h.state.pos; U.uFoot.value = P.y + 0.45;
+    camera.updateMatrixWorld(); vH.set(P.x, P.y + 1.1, P.z).project(camera);
+    if (vH.z > 1 || vH.z < -1) { U.uHole.value.z = 0; return; }
+    renderer.getDrawingBufferSize(vB);
+    const sz = gb.post && gb.post.size ? gb.post.size() : null, W = sz ? sz[0] : vB.x, H = sz ? sz[1] : vB.y;   // the post kit draws the scene into its own target
+    const d = camera.position.distanceTo(P);
+    U.uHole.value.set((vH.x * 0.5 + 0.5) * W, (vH.y * 0.5 + 0.5) * H, H * Math.min(0.26, Math.max(0.11, 2.8 / Math.max(d, 1))), vH.z * 0.5 + 0.5 - 0.0004);
+  });
+  return { U, ST, patch, kit: { seeThrough: (v) => { ST.on = v !== false; ST.t = 0; }, seeThroughState: () => ({ on: ST.on, patched: count, hole: U.uHole.value.toArray().map((v) => +v.toFixed(3)) }) } };
 });
 
 // ===== kits/shifts  (src/kits/shifts.js)
@@ -24092,7 +24493,7 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
     if (wanted(d) && !ON[d.name]) console.info('greybox: ' + d.name + ' is off because it needs ' + d.needs.filter((n) => !ON[n]).join(', '));
   }
 
-  const TIME = { t: 0, frame: 0 };
+  const TIME = { t: 0, frame: 0, scale: 1, raw: 0 };
   const HOLDS = new Set();   // reasons the loop is paused (gb.hold('import', true))
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
@@ -24129,7 +24530,9 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   function frameBody(now) {
     if (TEST.hold && !TEST.stepping) return;
     if (HOLDS.size && !TEST.stepping) { last = now; return; }
-    const dt = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);
+    const raw = TEST.stepping ? TEST.dt : clamp((now - last) / 1000, 0, 0.05);
+    const dt = raw * TIME.scale;   // TIME.scale slows the world (hit-stop, slow motion: kits/juice); TIME.raw is the real step
+    TIME.raw = raw;
     last = now;
     const frozen = FROZEN.size > 0;
     if (!frozen) TIME.t += dt;
