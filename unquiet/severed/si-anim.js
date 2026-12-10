@@ -124,10 +124,18 @@ export class Actor {
   play(name, o = {}) {
     const c = CLIPS[name]; if (!c) return null;
     if (!o.react) for (const sl of this.slots) if (!sl.react && !sl.out) sl.out = .07;
-    const sl = { c, name, t: 0, sp: o.speed || 1, onHit: o.onHit, hitDone: false, react: !!o.react, f0: 0, w: o.snap ? 1 : 0, trail: !!o.trail, out: 0 };
+    const sl = { c, name, t: o.t || 0, sp: o.speed || 1, onHit: o.onHit, hitDone: false, react: !!o.react, f0: 0, w: o.snap ? 1 : 0, fin: o.fade || .05, trail: !!o.trail, out: 0 };
     this.slots.push(sl); this.idleT = 0; return sl;
   }
   busy() { return this.slots.some(s => !s.react && !s.out); }
+  // performance: a looping move locked to a tempo. A clip with `beats` is authored at 120 BPM; at any other tempo it is
+  // played faster or slower so every beat still lands on the beat. `at` is the song time, so a loop started late starts in step
+  perform(name, bpm = 120, at = 0, fade = .25) {
+    const c = CLIPS[name]; if (!c) return null; const sp = c.beats ? bpm / 120 : 1, len = c.dur / sp;
+    return this.play(name, { speed: sp, t: c.loop ? ((at % len) + len) % len * sp : 0, fade });
+  }
+  setTempo(bpm) { for (const sl of this.slots) if (sl.c.beats) sl.sp = bpm / 120; }
+  stopMoves(fade = .25) { for (const sl of this.slots) if (!sl.out) sl.out = fade; }
   // which of Ode's weapons is in hand
   setWeapon(w) {
     const sets = [this.mesh, ...this.echo.map(e => e.mesh)];
@@ -222,9 +230,9 @@ export class Actor {
     let trailOn = 0;
     for (const sl of c.slots) {
       sl.t += dt * sl.sp; const cl = sl.c;
-      sl.w = sl.out ? Math.max(0, sl.w - dt / sl.out * (sl.w > 0 ? 1 : 0) * 1) : Math.min(1, sl.w + dt / .05);
-      if (!cl.hold && sl.t > cl.dur) sl.done = true; if (sl.out && sl.w <= 0) sl.done = true;
-      const o = sampleClip(cl, sl.t, c.co), w = sl.w;
+      sl.w = sl.out ? Math.max(0, sl.w - dt / sl.out * (sl.w > 0 ? 1 : 0) * 1) : Math.min(1, sl.w + dt / (sl.fin || .05));
+      if (!cl.hold && !cl.loop && sl.t > cl.dur) sl.done = true; if (sl.out && sl.w <= 0) sl.done = true;
+      const o = sampleClip(cl, cl.loop ? sl.t % cl.dur : sl.t, c.co), w = sl.w;
       for (const n of cl.bones) { const r = b[n].rotation, q = o[n]; r.x += q[0] * w; r.y += q[1] * w; r.z += q[2] * w; }
       b.pelvis.position.y += o.py * w * H / 1.75;
       const df = (o.f - sl.f0) * w * H / 1.75; sl.f0 = o.f; c.x += Math.sin(c.yaw) * df; c.z += Math.cos(c.yaw) * df;
