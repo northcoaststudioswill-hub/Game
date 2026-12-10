@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.51 — no more freezes from a bad frame, and saved looks
+
+- **Freezes.** Before this, any one error in a frame stopped the game loop for good: the picture froze and nothing answered. Now the loop always carries on. The error is logged and toasted once (HICCUP), and if something keeps breaking during a game for two seconds, you're taken back to the Pond instead of being stuck.
+- **OPTIONS · HICCUPS** shows how many there have been and the last one (what broke, where, on which version). If the game hiccups on your phone, that line tells the developer what happened. Press it to clear.
+- **Phones dropping the 3D.** iPhones throw away the 3D context when the game is backgrounded or memory runs short, which also looked like a freeze. The game now saves, shows a card, and reloads to get the ice back.
+- **Soak test.** A new probe mashes random sticks and buttons through every mode, every drill, Stick School, the Cup and the Pond for a long stretch and lists every error. It came back clean.
+- **Saved looks.** THE CLOSET · LOOKS: save what you have on into one of three looks (every slot and your number), and put a whole look on in one press.
+
 ## v0.50 — sweaters, and drip from the lore
 
 - **Sweaters** are a new closet slot: a hockey sweater over your clothes, with sleeves, stripes at the hem and elbows, a crest, and your number on the back in a colour that reads on it.

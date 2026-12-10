@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.50.0';
+const VERSION='0.51.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -3420,7 +3420,7 @@ function optionsMenu(){const CAMN=['FOLLOW YOU','TV (SIDE ON)','HIGH UP-ICE','CL
  {t:'CAMERA',r:CAMN[S.set.cam],adj:1,on:d=>{S.set.cam=(S.set.cam+d+4)%4;save()},d:'FOLLOW YOU: behind your skater, looking up the ice at their net. CLOSE FOLLOW: the same, pulled in tight to see the moves. TV and HIGH are the old ones.'},
  {t:'GRAPHICS',r:S.set.gfx===1?'RETRO 240':S.set.gfx===2?'SHARP':'NEXT-GEN',adj:1,on:()=>{S.set.gfx=S.set.gfx===0?2:S.set.gfx===2?1:0;RS=1;NG.lvl=2;layout();save()},d:'NEXT-GEN: real shadows, bloom, film grade and FXAA; it sheds them by itself on a slow phone. SHARP: full resolution, no post. RETRO 240: the old console look.'},{t:'ICE REFLECTIONS',r:S.set.refl!==0?'ON':'OFF',adj:1,on:()=>{S.set.refl=S.set.refl!==0?0:1;save()}},
  {t:'SCREEN SHAKE',r:S.set.shake?'ON':'OFF',adj:1,on:()=>{S.set.shake^=1;save()}},{t:'FEEL',r:S.set.feel===0?'OFF':'ON',adj:1,on:()=>{S.set.feel=S.set.feel===0?1:0;save();if(S.set.feel)feel('ihit',.8)},d:'Hits on you, hits you land, the post and goals: a flash at the edge of the screen, a buzz on a phone, rumble on a pad.'},{t:'GOAL REPLAYS',r:S.set.rp!==0?'ON':'OFF',adj:1,on:()=>{S.set.rp=S.set.rp!==0?0:1;save()},d:'After a goal, the last few seconds again, slow. Tap to skip. Not online.'},{t:'PLAYTEST HUD',r:S.set.pt?'ON':'OFF',adj:1,on:()=>{S.set.pt^=1;save()},d:'For testing on a phone: frame rate, what both sticks read, DEKE, and the last shot or move the game heard.'},{t:'HAL OUT LOUD',r:S.set.voice?'ON':'OFF',adj:1,on:()=>{S.set.voice^=1;save()},d:"The booth, in your device's own voice."},
- {sep:1},{t:'SAVE CODE',d:'Your whole save as text. Keep it somewhere.',on:()=>codeMenu()},{t:'HOW TO PLAY',on:howMenu},
+ {t:'HICCUPS',r:String((S.errs||[]).reduce((a,e)=>a+(e.n||1),0)),d:(S.errs&&S.errs.length)?'Last: '+S.errs[S.errs.length-1].m+' · '+S.errs[S.errs.length-1].at+' · v'+S.errs[S.errs.length-1].v+'. Press to clear. Tell the developer what it says.':'Nothing has broken. Good.',on:()=>{S.errs=[];save();toast('CLEARED','#58d078')}},{sep:1},{t:'SAVE CODE',d:'Your whole save as text. Keep it somewhere.',on:()=>codeMenu()},{t:'HOW TO PLAY',on:howMenu},
  {t:'START OVER',col:'#e84a5f',on:()=>confirmMenu('START OVER?','Everything goes. HC, Respect, the lot.','WIPE IT',()=>{S=newSave();save();closeAll();SCR='title';scrT=0})}]})}
 function codeMenu(){const c=saveCode();openMenu({title:'SAVE CODE',sub:c.length+' characters. Copy it, or paste one in to load.',rows:[
  {t:'COPY MY CODE',on:()=>{try{navigator.clipboard.writeText(c).then(()=>toast('COPIED','#58d078'),()=>toast('COPY BLOCKED HERE','#e84a5f'))}catch(e){toast('COPY BLOCKED HERE','#e84a5f')}}},
@@ -3882,8 +3882,15 @@ function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.
 function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'})).concat([{sep:1,t:'GIFTS FROM THE BANK'}],GIFTS.map(g=>({t:g.n,r:giftHas(g.id)?'HERE':'NOT YET',rc:giftHas(g.id)?'#f078a8':'#8d84a8',d:g.d,dis:!giftHas(g.id),why:'EARN IT ON THE BANK'})))})}
 function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{const L=DRIP.filter(d=>d.slot===sl&&dripOwned(d.id)),cur=dripOn(sl),i=Math.max(0,L.indexOf(cur));
   return{t:lab,r:cur.n,adj:1,d:L.length>1?'Left and right to change. More at the corner store.':'Only the one so far. Edric has more.',on:dd=>{const n=L[(i+(dd||1)+L.length)%L.length];S.drip[sl]=n.id;kitClear();save()}}};
- openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),
+ openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),{t:'LOOKS',r:(S.looks||[]).filter(x=>x).length+' / 3',d:'Save what you have on, and put a whole look on in one go.',on:looksMenu},
   {t:'NUMBER',r:String(S.num||kitOf(myCh()).n||'--'),adj:1,d:'Your number, on your back.',on:dd=>{const n=S.num||kitOf(myCh()).n||10;S.num=((n-1+(dd||1)+99)%99)+1;kitClear();save()}},{t:'DONE',col:'#58d078',on:closeMenu}]})}
+/* v0.51: three saved looks. A look is every closet slot plus your number */
+const LOOKSL=['glove','guard','scarf','sweater','hat','boot'];
+function lookName(L){const w=L.sweater&&DRIPX[L.sweater],h=L.hat&&DRIPX[L.hat];return(w&&w.c?w.n:'NO SWEATER')+(h&&h.c?' + '+h.n:'')}
+function looksMenu(){if(!S.looks)S.looks=[null,null,null];openMenu({title:'LOOKS',sub:'THREE OUTFITS, READY TO GO',low:1,rows:()=>S.looks.map((L,i)=>({t:'LOOK '+(i+1),r:L?lookName(L):'EMPTY',rc:L?'#ffd94d':'#8d84a8',d:L?'Press to wear it, or save over it.':'Press to save what you have on.',
+  on:()=>{const save1=()=>{const o={num:S.num||0};for(const k of LOOKSL)o[k]=S.drip[k]||null;S.looks[i]=o;save();toast('LOOK '+(i+1)+' SAVED','#58d078')};
+   if(!L){save1();return}openMenu({title:'LOOK '+(i+1),sub:lookName(L),low:1,rows:[{t:'WEAR IT',col:'#58d078',on:()=>{for(const k of LOOKSL){const v=L[k];if(!v||dripOwned(v))S.drip[k]=v||undefined}if(L.num)S.num=L.num;kitClear();save();closeMenu();toast('LOOK '+(i+1)+' ON','#58d078')}},
+    {t:'SAVE WHAT I HAVE ON HERE',on:()=>{save1();closeMenu()}},{t:'BACK',on:closeMenu}]})}})).concat([{t:'DONE',col:'#58d078',on:closeMenu}])})}
 function kitClear(){for(const k in KIT)delete KIT[k]}
 
 /* ---------------- emotes ---------------- */
@@ -5018,8 +5025,25 @@ function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts
  pollInput(dt);for(const b of BTN)if(IN.pr[b])PEND[b]=true;
  if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}
  stepAcc=Math.min(stepAcc+dt,DT*4);let n=0;
- while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}
- render(dt);requestAnimationFrame(frame)}
+ requestAnimationFrame(frame); /* first, so one bad frame can never stop the loop (that was the freeze) */
+ try{while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}}catch(e){stepAcc=0;hiccup(e,'step')}
+ if(GLLOST){drawLost();return}
+ try{RN.stack.length=0;render(dt)}catch(e){hiccup(e,'draw');try{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}catch(e2){}}}
+/* v0.51: when something throws, keep going. Log it (the last 6, kept in the save so they survive a reload; OPTIONS shows
+   them), toast once, and if it keeps throwing in a game for two seconds, get out of the game and back to the Pond */
+let HICC=[],GLLOST=0;
+function hiccup(e,where){const m=String(e&&e.message||e).slice(0,140),at=String(e&&e.stack||'').split('\n').slice(1,3).map(l=>l.trim().replace(/^at /,'').replace(/\(?file:.*?index\.html:/,'(').replace(/https?:\/\/\S*?:/,'')).join(' < ').slice(0,160),now=performance.now();
+ try{console.error(e)}catch(e2){}HICC.push(now);HICC=HICC.filter(t=>now-t<2000);
+ const L=S.errs||(S.errs=[]),last=L[L.length-1];if(last&&last.m===m)last.n=(last.n||1)+1;else{L.push({m,at,w:where,v:VERSION,s:SCR,t:Date.now(),n:1});if(L.length>6)L.shift();try{toast('HICCUP · '+m.slice(0,40),'#e84a5f')}catch(e2){}}
+ if(HICC.length>40){HICC=[];try{save()}catch(e2){}try{closeAll();if(SCR==='match'||GM){GM=null;enterHub();toast('SOMETHING BROKE · BACK TO THE POND','#e84a5f')}else{SCR='title'}}catch(e2){SCR='title'}}
+ if(L.length&&!hiccup.sv){hiccup.sv=1;setTimeout(()=>{hiccup.sv=0;try{save()}catch(e2){}},1500)}}
+addEventListener('error',e=>{try{if(e&&e.error)hiccup(e.error,'event')}catch(e2){}});
+addEventListener('unhandledrejection',e=>{try{hiccup(e.reason,'promise')}catch(e2){}});
+/* phones throw the 3D context away (backgrounded, short on memory). Save, show a card, reload when it can come back */
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();GLLOST=1;try{save()}catch(e2){}},false);
+cv.addEventListener('webglcontextrestored',()=>{location.reload()},false);
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&gl&&gl.isContextLost&&gl.isContextLost()){GLLOST=1;try{save()}catch(e){}setTimeout(()=>location.reload(),300)}}catch(e){}});
+function drawLost(){try{hx.setTransform(1,0,0,1,0,0);hx.fillStyle='#0b0814';hx.fillRect(0,0,hudCv.width,hudCv.height);hx.fillStyle='#ffd94d';hx.font='bold 22px sans-serif';hx.textAlign='center';hx.fillText('THE PHONE DROPPED THE ICE. GETTING IT BACK...',hudCv.width/2,hudCv.height/2)}catch(e){}}
 function boot(){layout();if(!RN.ok){document.getElementById('nogl').hidden=false;return}
  glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();try{if(/[?&#]playtest/.test(location.search+location.hash))S.set.pt=1}catch(e){}layout();useVenue('dome');netInit();requestAnimationFrame(frame)}
 /* test hooks: only when a robot is driving */

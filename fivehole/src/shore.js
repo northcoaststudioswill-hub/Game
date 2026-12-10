@@ -314,8 +314,15 @@ function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.
 function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'})).concat([{sep:1,t:'GIFTS FROM THE BANK'}],GIFTS.map(g=>({t:g.n,r:giftHas(g.id)?'HERE':'NOT YET',rc:giftHas(g.id)?'#f078a8':'#8d84a8',d:g.d,dis:!giftHas(g.id),why:'EARN IT ON THE BANK'})))})}
 function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{const L=DRIP.filter(d=>d.slot===sl&&dripOwned(d.id)),cur=dripOn(sl),i=Math.max(0,L.indexOf(cur));
   return{t:lab,r:cur.n,adj:1,d:L.length>1?'Left and right to change. More at the corner store.':'Only the one so far. Edric has more.',on:dd=>{const n=L[(i+(dd||1)+L.length)%L.length];S.drip[sl]=n.id;kitClear();save()}}};
- openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),
+ openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),{t:'LOOKS',r:(S.looks||[]).filter(x=>x).length+' / 3',d:'Save what you have on, and put a whole look on in one go.',on:looksMenu},
   {t:'NUMBER',r:String(S.num||kitOf(myCh()).n||'--'),adj:1,d:'Your number, on your back.',on:dd=>{const n=S.num||kitOf(myCh()).n||10;S.num=((n-1+(dd||1)+99)%99)+1;kitClear();save()}},{t:'DONE',col:'#58d078',on:closeMenu}]})}
+/* v0.51: three saved looks. A look is every closet slot plus your number */
+const LOOKSL=['glove','guard','scarf','sweater','hat','boot'];
+function lookName(L){const w=L.sweater&&DRIPX[L.sweater],h=L.hat&&DRIPX[L.hat];return(w&&w.c?w.n:'NO SWEATER')+(h&&h.c?' + '+h.n:'')}
+function looksMenu(){if(!S.looks)S.looks=[null,null,null];openMenu({title:'LOOKS',sub:'THREE OUTFITS, READY TO GO',low:1,rows:()=>S.looks.map((L,i)=>({t:'LOOK '+(i+1),r:L?lookName(L):'EMPTY',rc:L?'#ffd94d':'#8d84a8',d:L?'Press to wear it, or save over it.':'Press to save what you have on.',
+  on:()=>{const save1=()=>{const o={num:S.num||0};for(const k of LOOKSL)o[k]=S.drip[k]||null;S.looks[i]=o;save();toast('LOOK '+(i+1)+' SAVED','#58d078')};
+   if(!L){save1();return}openMenu({title:'LOOK '+(i+1),sub:lookName(L),low:1,rows:[{t:'WEAR IT',col:'#58d078',on:()=>{for(const k of LOOKSL){const v=L[k];if(!v||dripOwned(v))S.drip[k]=v||undefined}if(L.num)S.num=L.num;kitClear();save();closeMenu();toast('LOOK '+(i+1)+' ON','#58d078')}},
+    {t:'SAVE WHAT I HAVE ON HERE',on:()=>{save1();closeMenu()}},{t:'BACK',on:closeMenu}]})}})).concat([{t:'DONE',col:'#58d078',on:closeMenu}])})}
 function kitClear(){for(const k in KIT)delete KIT[k]}
 
 /* ---------------- emotes ---------------- */
