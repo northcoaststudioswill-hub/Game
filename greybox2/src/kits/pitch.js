@@ -137,6 +137,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.canyon = /\b(canyons?|mesas?|buttes?|badlands|red rocks?|desert rocks?|rock towers|hoodoos?|gorge|ravine|monument valley)\b/.test(lower) ? (/\bred\b/.test(lower) ? 'red' : /\b(dusk|sunset|evening)\b/.test(lower) ? 'dusk' : /\b(pale|white|chalk)\b/.test(lower) ? 'pale' : 'desert') : false;   // kits/strata
     P.shafts = /\b(god ?rays|sun ?beams?|sun ?shafts|light shafts|shafts of light|rays of light|crepuscular|cathedral|jungle|rainforest|temple ruins|sunlit forest|dappled)\b/.test(lower);   // kits/post shafts
     P.god = /\b(gods?|goddess|deity|deities|divine|pray(ers?|ing)?|altars?|faith|old ones?|offerings?|heaven sent|smite|wrath of)\b/.test(lower) ? (/\b(war|battle|warrior|blood)\b/.test(lower) ? 'war' : /\b(nature|forest|wild|beasts?|animals?)\b/.test(lower) ? 'wild' : /\b(gold|coin|merchant|wealth|greed)\b/.test(lower) ? 'coin' : 'random') : false;   // kits/devotion
+    P.tactics = /\b(turn[- ]based|tactics|tactical|turns?[- ]based combat|party battles?|party fights?|jrpg|strategy rpg|grid battles?|take turns)\b/.test(lower);   // kits/tactics
     P.toon = /\b(anime|cartoon(y|ish)?|cel[- ]?shaded|toon|toony|manga|comic[- ]book|saturday morning)\b/.test(lower);   // kits/toon
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
@@ -485,6 +486,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
     if (P.canyon && gb.kit.strataPieces && main.extent) { const e = main.extent, m = 22; things.push({ type: 'canyon', area: [e[0] - m, e[1] - m, e[2] + m, e[3] + m], n: 10, seed, palette: P.canyon, keep: [[e[0] - 2, e[1] - 2, e[2] + 2, e[3] + 2]], walls: /\b(canyons?|gorge|ravine)\b/.test(String(P.text || '').toLowerCase()) }); add('Rocks', 'layered ' + P.canyon + ' rock round the edge: buttes, mesas and hoodoos you can climb'); }
     if (P.god && main.start) { const st = main.start; things.push({ type: 'altar', at: spotNear(st[0] + 5, st[2] - 4, 4).filter((v, i) => i !== 1) }); add('A hidden god', 'something old weighs what she does by a temper she must learn: helping, fighting, harvesting, trading or hurting the harmless; it names her favoured, scorned or watched, sends gifts or lightning, and answers prayers at the altar'); }
+    if (P.tactics) add('Fights', 'turn-based: when a foe spots her everyone takes turns; she walks in a ring, then picks a move; a row of tokens instead of dice shows what each move will do (bloom, flop or clean)');
     if (P.shafts) add('Light', 'sun shafts: rays of light through gaps when she looks toward the sun');
     if (P.toon) add('Look', 'cel-shaded cartoon: flat light bands, ink lines, impact frames on big hits');
     if (P.haze) add('Air', P.haze === true ? 'low mist that pools in the hollows and over water' : 'a sea of cloud below');
@@ -509,7 +511,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, god: P.god ? (P.god === 'random' ? true : { temper: P.god }) : undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, tactics: P.tactics || undefined, god: P.god ? (P.god === 'random' ? true : { temper: P.god }) : undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };

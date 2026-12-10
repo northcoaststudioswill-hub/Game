@@ -273,6 +273,11 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   are weighed by the hidden temper into kindness/wrath that fade (x0.995 a second). Titles: unknown, favoured, scorned,
   watched, unnoticed (6 s to change; event `godTitle`). Scorned punishes every 70-120 s (bolt, storm, director wave);
   favoured drops gifts. Prayer at an altar names what stirred it. Prompt words: god, gods, pray, altar, offering, divine.
+- Tactics (kits/tactics): `"tactics": true | { radius, start: 'alert'|'near', move, party, row }` turns fights near
+  her into turns (on enemyAlert): foe and party brains are swapped for a turn brain (restored after), the rest wait;
+  her kick/roll/jump are held and she is kept inside a ring of `move` m. A token row replaces dice (front token = move
+  type or lucky: bloom x1.5 and its `bl` extras; flop: half, extras dropped, token used up). Damage goes through
+  health.damage (inv cleared first). Bar `#gb-tactics`. Events tacticsStart/Turn/Move/Done. Prompt words: turn-based, tactics, jrpg.
 - Connected by the prompter: boss words (boss, final boss, warlord ...) or a dungeon with 4+ foes add one sprung brute
   boss at the far end; talkers get a persona by role (elder, brisk merchant, proud guard, swagger friend) and gesture
   on each talk line from its words (welcome -> beckon, ? -> think, ! -> fist, no -> no). The quality tiers also set

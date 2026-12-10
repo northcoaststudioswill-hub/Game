@@ -2130,6 +2130,29 @@ kit.studioAccept(text, option) -> the text with it put in, kit.studioHtml(game) 
 
 kit: `studioAccept`, `studioBuild`, `studioChange`, `studioCreate`, `studioEdits`, `studioHome`, `studioHtml`, `studioSaveEdits`, `studioSuggest`
 
+## tactics
+
+*kits · on · needs ui, character, render, level, health, enemies · uses nav, persona, particles, hero, sound, camera*
+
+```
+TACTICS: turn-based party fights in the 3D world. When a foe spots her (or she walks close), everyone near stops and
+takes turns, fastest first. On her turn she walks inside a ring (her move), then uses one action and one bonus from
+the bar at the bottom. Nothing is rolled: each hero has a ROW of tokens (blade, spark, root, LUCKY, FLOP). A move whose
+type matches the front token BLOOMS (x1.5, its bloom extra, +1 glow); LUCKY always blooms; FLOP halves it and drops its
+extras (and is used up). The token then goes to the back. The bar shows what will happen before she chooses.
+Three glow unlock Nova. Statuses: burn (4 a turn), stun (skips a turn), guard (half harm), mark (+25%). Shoves push
+foes; into a wall or another body hurts both. Melee from behind +25%. Spark blooms leave fire on the ground.
+Foes (and allies in "party") move and act by themselves: walk in range of the best target, then use their best move.
+Brutes slap a FLOP into her row. Bosses shrug off stun.
+Game file:
+"tactics": true | { "radius": 14, "start": "alert" | "near", "move": 6, "party": ["Name"], "row": ["blade", ...] }
+Kit: tactics() -> { on, round, turn, phase, units: [{ name, hp, team, st }], row, glow, act, bon, mvLeft },
+tacticsStart(), tacticsUse(i), tacticsTarget(), tacticsEnd(), tacticsPreview(i) -> { outcome, dmg, ok }.
+Events: tacticsStart, tacticsTurn (c), tacticsMove (c, move, outcome), tacticsDone ('won' | 'lost').
+```
+
+kit: `tactics`, `tacticsEnd`, `tacticsMoves`, `tacticsPreview`, `tacticsStart`, `tacticsTarget`, `tacticsUse`
+
 ## tail
 
 *kits · on · needs character, creatures, motion, input, camera, render, sound, level, ui, hero · uses props*
