@@ -890,8 +890,8 @@ export function clearAt(room, x, z, r) {
   return true;
 }
 // push a circle out of the room's pillars and boxes
-export function pushOut(room, o, r) {
-  if (room.plan) for (let k = 0; k < 2; k++) for (const e of room.plan.poly) { const d = (o.x - e.x) * e.nx + (o.z - e.z) * e.nz + r; if (d > 0) { o.x -= e.nx * d; o.z -= e.nz * d; } }
+export function pushOut(room, o, r, gap) { // gap: the player lined up with an open door, so the outline's north side lets them through
+  if (room.plan) for (let k = 0; k < 2; k++) for (const e of room.plan.poly) { if (gap && e.nz < -.5) continue; const d = (o.x - e.x) * e.nx + (o.z - e.z) * e.nz + r; if (d > 0) { o.x -= e.nx * d; o.z -= e.nz * d; } }
   for (const p of room.pillars) { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), m = r + p.r; if (d < m && d > 1e-4) { o.x = p.x + dx / d * m; o.z = p.z + dz / d * m; } }
   for (const b of room.boxes) {
     const cx = Math.max(b.x - b.w / 2, Math.min(o.x, b.x + b.w / 2)), cz = Math.max(b.z - b.d / 2, Math.min(o.z, b.z + b.d / 2)), dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz);

@@ -259,7 +259,7 @@ function buildHead(d, K) {
     if (hair.style === 'long') { Hr.push(RC(B.hair, V(0, 0, -.075), V(0, -.16, -.085), .062, .04, 1.35, .7)); for (const s of [1, -1]) Hr.push(RC(B.hair, V(s * .075, .02, .0), V(s * .08, -.12, .01), .022, .014)); }
     if (hair.style === 'bun') Hr.push(EL(B.hair, V(0, .06, -.115), V(.035, .035, .035)));
   }
-  const all = S.concat(Hr), g = mkGrid([-.105, -.18, -.14], [.105, .15, .125], .0046);
+  const all = S.concat(Hr), g = mkGrid([-.105, -.18, -.14], [.105, .15, .125], .0046 * Math.min(1.2, K.k || 1));
   const line = hair.line || 0;
   const hairD = (x, y, z) => { let dh = fieldOf(Hr, .012, x, y, z, .05); dh = Math.max(dh, (.03 + line - (.07 - z) * .78) - y); return dh + .0032 * Math.sin((x + z * .25) * 230 + n3(x * 30, y * 30, z * 30) * 5); };
   fillGrid((x, y, z) => { const ds = fieldOf(S, .012, x, y, z, .05); return Hr.length ? smin(ds, hairD(x, y, z), .004) : ds; }, g);
@@ -351,9 +351,10 @@ function buildWires(d, K, prims) {
 
 /* ---------- the whole character ---------- */
 const tick = () => new Promise(r => setTimeout(r, 0));
-export async function buildCharacter(d, say = () => { }) {
-  const K = joints(d), H = d.H, prims = bodyPrims(d, K), cell = d.cell || .0145;
-  K.H = H; K.d = d;
+// k: coarser sculpting (1 = full). Enemies and bosses on phones use a little over 1: about half the triangles, built twice as fast.
+export async function buildCharacter(d, say = () => { }, k = 1) {
+  const K = joints(d), H = d.H, prims = bodyPrims(d, K), cell = (d.cell || .0145) * k;
+  K.H = H; K.d = d; K.k = k;
   K.armT = (x, y, z, i) => (x - K.sh[i].x) * K.dir[i].x + (y - K.sh[i].y) * K.dir[i].y;
   K.armR = (x, y, z, i) => { const t = K.armT(x, y, z, i); return Math.hypot(x - K.sh[i].x - K.dir[i].x * t, y - K.sh[i].y - K.dir[i].y * t, z - K.sh[i].z); };
   K.armCut = (x, y, z, f) => Math.max(K.armT(x, y, z, 0), K.armT(x, y, z, 1)) - f * K.armLen;

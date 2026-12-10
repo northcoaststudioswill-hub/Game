@@ -385,7 +385,15 @@ class Anchor {
   }
   update(dt) { this.t += dt; this.cr.rotation.y += dt * 1.5; this.cr.position.y = 1.7 + Math.sin(this.t * 2) * .08; this.gl.material.opacity = .15 + .1 * Math.sin(this.t * 5); this.group.position.set(this.x, -(this.sink || 0), this.z); this.shadowMesh.position.set(this.x, .025, this.z); }
 }
-function removeActor(a) { scene.remove(a.group); if (a.trail) scene.remove(a.trail.m); if (a.echo) a.echo.forEach(e => scene.remove(e.g)); if (a.shadowMesh) scene.remove(a.shadowMesh); if (a.gz) scene.remove(a.gz); }
+// Characters are skinned meshes that three.js can't cull for itself, so every one used to be drawn every frame, on screen or not:
+// the camp cast during a whole run, the enemies off the edge. Each frame, anyone outside the camera's view moves to a layer it doesn't draw.
+const ACTORS = new Set(), _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere();
+function cullActors() {
+  cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
+  for (const a of ACTORS) { const p = a.group.position, H = (a.def && a.def.H) || 1.8; _sp.center.set(p.x, p.y + H * .55, p.z); _sp.radius = H * 1.3;
+    const on = _fr.intersectsSphere(_sp); if (on !== a._on) { a._on = on; a.group.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) o.layers.set(on ? 0 : 1); }); } }
+}
+function removeActor(a) { ACTORS.delete(a); scene.remove(a.group); if (a.trail) scene.remove(a.trail.m); if (a.echo) a.echo.forEach(e => scene.remove(e.g)); if (a.shadowMesh) scene.remove(a.shadowMesh); if (a.gz) scene.remove(a.gz); }
 
 // Lantern moths: pale, soft and drawn to Ode's light. They spit violet hush.
 // Their wings: powdery and a little see-through, veined from the root, with a violet eyespot and a dark margin
@@ -459,8 +467,8 @@ class Kite {
 }
 
 function spawnActor(key, def) {
-  if (!BUILT[key] && (key === 'vell' || key === 'mereth' || key === 'corra' || key === 'ismay' || key === 'aurel')) key = 'orsolo';
-  const a = new Actor(BUILT[key], scene), heavy = key === 'warden' || key === 'orsolo' || key === 'hollis' || key === 'vell' || key === 'mereth' || key === 'corra' || key === 'ismay' || key === 'aurel'; a.onHit = null; flashInit(a);
+  if (!BUILT[key] && (key === 'vell' || key === 'mereth' || key === 'corra' || key === 'ismay' || key === 'aurel' || key === 'hollis')) { needBuild(key); key = 'orsolo'; }
+  const a = new Actor(BUILT[key], scene); ACTORS.add(a); const heavy = key === 'warden' || key === 'orsolo' || key === 'hollis' || key === 'vell' || key === 'mereth' || key === 'corra' || key === 'ismay' || key === 'aurel'; a.onHit = null; flashInit(a);
   // what each one carries: Ode's kit, the Cantors' regalia. Hollis's halo shows a dark disc for each Cantor Ode has silenced
   if (key === 'ode' || key === 'orsolo' || key === 'vell' || key === 'mereth' || key === 'corra' || key === 'ismay' || key === 'aurel') regalia(a, key);
   if (key === 'hollis') { const g = save.guards || {}; regalia(a, 'hollis', { lit: [1, save.wins ? 0 : 1, g.a ? 0 : 1, g.e ? 0 : 1, g.c ? 0 : 1, g.m ? 0 : 1, g.i ? 0 : 1] }); }
@@ -522,20 +530,40 @@ const BOONS = [
 const spec = () => ROUTE[run.room] || {}, dk = () => { const s = spec(); return s.final ? 9 : s.boss ? 5 : s.d; }, dist0 = () => spec().final ? SPIRE : spec().boss ? GATE : DIST[spec().d], dname = () => dist0().name;
 
 /* ---------- loading ---------- */
-async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m => $('msg').textContent = m); $('bar').firstChild.style.width = frac * 100 + '%'; }
+const buildT = window.__buildT = {};
+// on a phone, or below high detail, everyone but Ode and the camp is sculpted a little coarser: half the triangles, twice as fast to build
+const LITE = new Set(['stilled', 'warden', 'orsolo', 'hollis', 'vell', 'mereth', 'corra', 'ismay', 'aurel']);
+const coarse = key => LITE.has(key) && (touch || O.q < 2) ? 1.32 : 1;
+async function build(key, def, frac) { const t0 = performance.now(); BUILT[key] = await buildCharacter(def, m => { if (!frac) return; const el = $('msg'); if (el) el.textContent = m; }, coarse(key)); buildT[key] = Math.round(performance.now() - t0); if (frac) $('bar').firstChild.style.width = frac * 100 + '%'; }
+// the bosses are built when a run is heading their way, not at boot, and only while the doors are open between rooms (never mid-fight)
+const BOSS_DEF = () => ({ hollis: HOLLIS, vell: VELL, mereth: MERETH, corra: CORRA, ismay: ISMAY, aurel: AUREL });
+const CANT_KEY = { e: 'vell', m: 'mereth', c: 'corra', i: 'ismay', a: 'aurel' };
+const buildQ = []; let building = false, holdDoor = false;
+function needBuild(key) { if (key && !BUILT[key] && !buildQ.includes(key)) buildQ.push(key); }
+function pumpBuilds() {
+  if (building || !ready || !buildQ.length) return;
+  const calm = state === 'hub' || state === 'title' || state === 'boon' || (state === 'play' && (door || !run)); if (!calm) return;
+  const key = buildQ.shift(); if (BUILT[key]) return; building = true;
+  build(key, BOSS_DEF()[key]).catch(e => console.warn('build', key, e)).finally(() => { building = false; });
+}
+function bossesAhead() { // the Cantor of the district Ode is in, and Hollis once the gate is behind them
+  if (!run) return; const s = spec(); if (s.d && GUARD[s.d]) needBuild(CANT_KEY[GUARD[s.d].t]);
+  const nx = ROUTE[run.room + 1]; if (nx && nx.d && GUARD[nx.d]) needBuild(CANT_KEY[GUARD[nx.d].t]);
+  if (s.boss || s.final || run.room >= ROUTE.findIndex(r => r && r.boss)) needBuild('hollis');
+}
+async function buildNow(key) { const i = buildQ.indexOf(key); if (i >= 0) buildQ.splice(i, 1); while (building) await new Promise(r => setTimeout(r, 50)); if (!BUILT[key]) { building = true; try { await build(key, BOSS_DEF()[key]); } finally { building = false; } } }
 (async () => {
   try {
     Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN(); await build('ode', CAST[0], .2); await build('calder', CAST[1], .4);
     pa = spawnActor('ode'); pa.setWeapon(weapon()); const tb = spawnActor('calder'); camp = [tb];
     calder = tb; tb.x = CAMP.x + HUB.calder[0]; tb.z = CAMP.z + HUB.calder[1]; tb.yaw = tb.baseYaw = HUB.calder[2]; pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI;
     $('load').classList.add('hidden'); showTitle(); requestAnimationFrame(frame);
-    await build('stilled', STILLED, .55); await build('warden', BELLWARDEN, .7); await build('orsolo', CAST[3], .82); await build('hollis', HOLLIS, .9); await build('static', CAST[5], 1);
+    await build('static', CAST[5], .6);
     const bd = spawnActor('static'); pell = bd; bd.x = CAMP.x + HUB.pell[0]; bd.z = CAMP.z + HUB.pell[1]; bd.yaw = bd.baseYaw = HUB.pell[2]; camp.push(bd);
     keshC = keshMesh(); keshC.hx = CAMP.x + HUB.kesh[0]; keshC.hz = CAMP.z + HUB.kesh[1]; keshC.x = keshC.hx; keshC.z = keshC.hz; keshC.g.position.set(keshC.x, 0, keshC.z); scene.add(keshC.g);
     vesPerch = vesperMesh(1.5); scene.add(vesPerch.g); vesPerch.g.visible = !!save.vesperSeen;
-    await build('sable', CAST[6], .96); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
-    ready = true;
-    await build('vell', VELL, .98); await build('mereth', MERETH, 1); await build('corra', CORRA, .97); await build('ismay', ISMAY, .96); await build('aurel', AUREL, .95);
+    await build('stilled', STILLED, .75); await build('warden', BELLWARDEN, .85); await build('sable', CAST[6], .96); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
+    await build('orsolo', CAST[3], 1); ready = true; bossesAhead();
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__dbgCairn = () => cairn;
   window.__star = () => { bfx.star = { L: [0, 2, 4], t: .6, T: 1.15, dmg: 0 }; };
@@ -755,6 +783,7 @@ function enterHalcyon() { radio = null; campPick = null; S.door(); rum(200, .3, 
 const WHO = { SABLE: ['Sable', 'the static · courier', '#c9a8ff', 1.15], KESH: ['Kesh', 'a creature of the salt', '#e6e0c8', 1.6], VESPER: ['Vesper', 'the dragon', '#9ffcf2', .6], CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7], HOLLIS: ['Hollis', 'the first of the seven', '#d2b4ff', .62] };
 // Hades-style portraits: the speaker's own model, rendered live as a bust beside the name, three-quarter on, cut out from the room
 const PRT = { W: 300, H: 375, rt: null, cam: new THREE.PerspectiveCamera(30, 300 / 375, .05, 40), buf: null, n: 0, box: new THREE.Box3(), cc: new THREE.Color() };
+PRT.cam.layers.enableAll(); // the bust is drawn even when its owner is off the main screen
 function speakerObj(sp) {
   const k = sp.toLowerCase(), m = run && run.meet && run.meet.who === k ? run.meet.a : null;
   const a = m || (sp === 'ODE' ? pa : sp === 'CALDER' ? calder : sp === 'PELL' ? pell : sp === 'SABLE' ? sable : sp === 'KESH' ? keshC : sp === 'VESPER' ? (vesper || vesPerch) : (sp === 'ORSOLO' || sp === 'HOLLIS') && boss ? boss.a : null);
@@ -1151,7 +1180,7 @@ function arriveFrame(dt) {
 function enterRoom(k, reward, ch) {
   arrive = null; $('arrive').style.opacity = 0;
   for (const h of hintQ) { const i = save.hints.indexOf(h); if (i >= 0) save.hints.splice(i, 1); } hintQ = hintQ.filter(h => h.startsWith('pg')); // hints about the last room are stale now
-  clearRoom(); run.room = k; run.ch = ch || 'street'; clearT = -1; wipeT = .7; document.body.classList.remove('cine'); run.reward = reward || 'gift'; run.roomT0 = time; run.roomDmg = 0;
+  clearRoom(); run.room = k; run.ch = ch || 'street'; bossesAhead(); clearT = -1; wipeT = .7; document.body.classList.remove('cine'); run.reward = reward || 'gift'; run.roomT0 = time; run.roomDmg = 0;
   $('rooms').innerHTML = Array.from({ length: ROOMS }, (_, i) => `<i class="${i + 1 < k ? 'done' : i + 1 === k ? 'now' : ''}${i + 1 === ROOMS ? ' boss' : ''}"></i>`).join('');
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = []; pl.readyT = 1; pl.flairT = 0; pa.idleT = -4;
   const sp = spec(), D = dist0();
@@ -2861,7 +2890,7 @@ const solidAt = (x, z, r) => room.pillars.some(p => Math.hypot(p.x - x, p.z - z)
 function collide(o, r, isPl) {
   const dz = isPl && door && DOORS.some(d => !d.shut && Math.abs(o.x - d.x) < .9);
   o.x = clamp(o.x, -HN + r + .05, HN - r - .05); o.z = clamp(o.z, dz ? -HN - 1.2 : -HN + r + .05, HN - r - .05);
-  if (room && !(isPl && pa.dashT > 0)) pushOut(room, o, r); else if (room && (room.plan || room.planBoxes)) pushOut({ pillars: [], boxes: room.planBoxes || [], plan: room.plan }, o, r); // a dash goes through props, never through walls
+  if (room && !(isPl && pa.dashT > 0)) pushOut(room, o, r, dz); else if (room && (room.plan || room.planBoxes)) pushOut({ pillars: [], boxes: room.planBoxes || [], plan: room.plan }, o, r, dz); // a dash goes through props, never through walls
 }
 function addRing(x, z, r, sp, max, dmg, yel, src, all) {
   // Ode's own rings stay Static teal. Everything else is drawn as the sound it is: a bell's ripple, lantern flame, grit off a slam, or the Cantors' hum
@@ -3024,7 +3053,9 @@ function update(dt) {
   pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0, .12 + holdNow() * .85); pa.control = Math.max(pa.control || 0, holdNow() * .9);
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
-  if (playing && door && !nd.shut && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
+  if (playing && door && !nd.shut && pa.z < -HN - .5) { const nr0 = nd.reward, wantK = nr0 === 'guard' ? CANT_KEY[(GUARD[spec().d] || {}).t] : nr0 === 'spire' ? 'hollis' : null;
+    if (wantK && !BUILT[wantK]) { pa.z = -HN - .45; pa.vx = pa.vz = 0; if (!holdDoor) { holdDoor = true; stamp('…'); buildNow(wantK).finally(() => { holdDoor = false; }); } } else { holdDoor = false;
+    logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; } }
   if (playing) hazards(dt); troubleFrame(dt, playing); happenFrame(dt, playing); cairnFrame(dt, playing);
 
   /* waves */
@@ -4708,6 +4739,7 @@ function frame(now) {
   fpsN++; fpsT += raw; if (fpsT >= 1) { fpsNow = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; if (state === 'play' && !paused && run) run.fps.push(fpsNow); }
   let dt = Math.min(.05, raw); last = now; time += dt; G.uTime.value = time;
   const rdt = raw > 0 && raw < .2 ? raw : .016; padFrame(rdt); typeFrame(rdt);
+  pumpBuilds();
   if (visionQ && !(vis && vis.on)) { if (state !== 'play' || !run) visionQ = null; else if (!talk && !paused) { visionQ.t -= rdt; if (visionQ.t <= 0) { const k = visionQ.k; visionQ = null; startVision(k); } } }
   if (vis && vis.on) { vis.frame(rdt); requestAnimationFrame(frame); return; }
   const frz = state === 'play' && !!talk;
@@ -4718,6 +4750,7 @@ function frame(now) {
   if (hitstop > 0) { hitstop -= dt; dt *= .1; }
   impactT -= dt; const flashOn = impactT > 0 && !O.flash; G.uImpact.value = flashOn ? 1 : 0; renderer.setClearColor(flashOn ? 0xe8e4d8 : abyss);
   lighting(); update(dt); sceneFx(); updCamera(frz ? rdt : dt); A.music.update(raw > 0 && raw < .2 ? raw : .016, mood()); { const np = A.music.takeNowPlaying(); if (np) nowPlaying(np); }
+  cullActors();
   if (O.q > 0) { gradeFrame(rdt); post.render(scene, cam); } else renderer.render(scene, cam); portraitFrame(); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
   requestAnimationFrame(frame);
 }
