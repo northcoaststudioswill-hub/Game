@@ -344,7 +344,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  if(p.feeder){drillFeeder(p,I);return}
  A.t-=dt;
  if(A.shootT>0){A.shootT-=dt;I.bHeld=A.shootT>0;if(!I.bHeld){if(own===p){if(A.sk===1)I.roll=true;else if(A.sk===2)I.slap=true}A.sk=0;if(own!==p)A.shootT=0}}
- if(A.t<=0){A.t=.3-.17*ai+rnd(0,.08);A.turbo=false;
+ if(A.t<=0){A.t=.3-.17*ai+rnd(0,.08);A.turbo=false;const g0=A.gap;A.gap=0;
   const gx=d*GX,dg=hyp(gx-p.x,p.z),ms=mates(p),opp=GM.P.filter(q=>q.team!==p.team&&q.box<=0&&q.st!=='down');
   const near=(o,L)=>{let b=null,bd=1e9;for(const q of L){const dd=dist(o,q);if(dd<bd){bd=dd;b=q}}return[b,bd]};
   if(own===p&&aiGiveGo(p,A,I,opp,d,gx,ai,near)){}
@@ -376,6 +376,10 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
   else if(own){ /* they have it */
    const mine=GM.P.filter(q=>q.team===p.team&&q.box<=0&&q.st!=='down').sort((a,b)=>dist(a,own)-dist(b,own));
    if(mine[0]===p||(mine[1]===p&&mine[0].human)){const gxo=-d*GX;A.tx=own.x+own.vx*.22+(gxo-own.x)*.07;A.tz=own.z+own.vz*.22-own.z*.07;const dd=dist(p,own);A.turbo=dd>30&&p.stam>30;
+    /* v0.39 gap control: a carrier coming at our net and me goal-side of him: skate it backwards facing him and hold a gap
+       (wider the faster he comes, tighter near our net). He slows or I'm beaten: turn and close as before */
+    {const vg=own.vx*-d,gs=(p.x-own.x)*-d,og=hyp(gxo-own.x,own.z),u=[(gxo-own.x)/(og||1),-own.z/(og||1)];
+     if(!own.goalie&&vg>14&&gs>3&&og>55&&dd>12&&(g0||Math.random()<.55+.4*ai)){A.gap=1;const G=clamp(6+vg*.1,8,16)*clamp((og-20)/80,.5,1);A.tx=own.x+u[0]*G;A.tz=own.z+u[1]*G;A.turbo=false}else A.gap=0}
     if(dd<15){const r=Math.random();if(r<.5*ai+.12&&p.cdP<=0)I.bDown=true;else if(r>.72&&dd<12&&p.cdC<=0&&(GM.ruckus||ai>.5))I.sp=true}}
    else{const gxo=-d*GX,deep=own.x*-d>BLX;if(p.slot===2||mine.length<3){const k=deep?.32:.45;A.tx=gxo+(own.x-gxo)*k;A.tz=own.z*(deep?.3:.45)}
     else{const o=opp.filter(q=>q!==own).sort((a,b)=>dist(a,{x:gxo,z:0})-dist(b,{x:gxo,z:0}))[0];if(o){A.tx=o.x+(gxo-o.x)*.22;A.tz=o.z*.8+own.z*.08;A.turbo=dist(p,{x:A.tx,z:A.tz})>45&&p.stam>40}else{A.tx=gxo+d*50;A.tz=0}}}}
@@ -384,6 +388,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
    if(pk.gown){A.tx=p.x*.6+(pk.gown.team===p.team?d*-60:d*-30)*.4;A.tz=p.z*.8+(p.slot-1)*10}
    else if(mine[0]===p||mine[1]===p&&(mine[0].human||hyp(p.x-pk.x,p.z-pk.z)<40)||pk.to===p){const tt=clamp(hyp(p.x-pk.x,p.z-pk.z)/90,0,.6);A.tx=pk.x+pk.vx*tt;A.tz=pk.z+pk.vz*tt;A.turbo=p.stam>25}
    else if(p.slot===2){A.tx=clamp(pk.x-d*60,-GX+30,GX-30);A.tz=pk.z*.3}else{A.tx=pk.x+d*30;A.tz=-sgn(pk.z||A.lat)*28}}}
+ I.strafe=!!(A.gap&&own&&own.team!==p.team&&p.st==='skate');if(!own||own.team===p.team)A.gap=0;
  /* a chaser on the back shoulder: shield it (the pad's A held). Better hands read it sooner; it holds for a beat so it doesn't flicker */
  if(own===p&&p.st==='skate'){if((A.prT||0)<=0){for(const q of GM.P){if(q.team===p.team||q.goalie||q.box>0)continue;const dx=q.x-p.x,dz=q.z-p.z,nd=hyp(dx,dz);if(nd>17||nd<1)continue;const f=fwd(p);if((dx*f[0]+dz*f[1])/nd<-.1&&Math.random()<dt*(1.5+p.attr.hnd*.04)*ai){A.prT=.6+Math.random()*.6;break}}}
   if(A.prT>0){A.prT-=dt;I.protect=true}}

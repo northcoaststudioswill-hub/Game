@@ -10,6 +10,22 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.39.0 — the AI defends with gap control
+
+The defender nearest a carrier used to skate straight at him. Now, when a
+carrier comes at our net and the defender is goal-side of him outside our
+zone, the defender skates it backwards facing him and holds a gap: about
+8 to 16 feet, wider the faster he comes, tighter nearer our net. Inside 12
+feet, or once he slows or gets past, the defender pivots and attacks with
+the poke and the check as before. Your AI linemates do it too.
+
+Measured on the test rig over all-AI games (`ai10.js`, `g2.js`):
+- on a rush, the defender is gapping about 38% of the time and faces the
+  carrier 91% of that time;
+- games run longer with fewer hits (1.05 a minute, was 1.64 on the same
+  run of the old build). Goals a minute: 0.92, against 0.91 and 1.35 from
+  two runs of v0.38, so it is inside the noise.
+
 ## v0.38.0 — protect the puck, on the phone and by the AI
 
 - **Phone:** hold DEKE with the puck (without pulling the move stick back)
