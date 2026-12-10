@@ -1,5 +1,6 @@
 // Valley Almanac: one place that measures how much of Wildborough the pair has found, befriended and restored.
 // Each chapter pays out when half-done and when complete; overall completion unlocks keepsakes for the home.
+import { BREEDS, TRAITS, BOND } from '../data/pets.js';
 import { DISCOVERIES } from '../world/layout.js';
 import { CLUES } from './story.js';
 import { SPECIES } from '../data/species.js';
@@ -84,8 +85,8 @@ export class Almanac {
     const P = this.game.pets;
     if (P) {
       const own = P.data.owned;
-      if (own.length) for (const r of own) rows.push({ head: own.indexOf(r) ? undefined : 'Pets', label: `${r.look.kind === 'cat' ? '🐈' : '🐕'} ${r.name}`, right: '♥'.repeat(Math.ceil(r.hearts / 2)) + '♡'.repeat(5 - Math.ceil(r.hearts / 2)), sub: `${this.game.players[r.owner] ? this.game.players[r.owner].name + '\'s' : 'Your'} ${r.look.kind} since day ${r.since}. Pet daily, share treats and fill the bowls at home.` });
-      else rows.push({ head: 'Pets', label: 'A stray cat and a stray dog hang about Brightwater House', sub: 'Say hello once a day and offer treats (fish for the cat; buns, chestnuts or fish for the dog) until they trust you.' });
+      if (own.length) for (const r of own) { P.migrate(r); const lv = P.level(r); rows.push({ head: own.indexOf(r) ? undefined : 'Pets', label: `${r.look.kind === 'cat' ? '🐈' : '🐕'} ${r.name} · ${BREEDS[r.look.kind][r.look.breed].name}`, right: '♥'.repeat(lv) + '♡'.repeat(5 - lv), sub: `${BOND[lv].name}. ${r.traits.map((t) => TRAITS[t].icon + ' ' + TRAITS[t].name).join(', ')}. ${this.game.players[r.owner] ? this.game.players[r.owner].name + '\'s' : 'Your'} ${r.look.kind} since day ${r.since}. Pet, play, brush and teach tricks to grow your bond.` }); }
+      else rows.push({ head: 'Pets', label: 'Strays turn up around Brightwater – and later around town', sub: 'Say hello once a day and offer treats (fish for the cat; buns, chestnuts or fish for the dog) until they trust you.' });
     }
     return rows;
   }

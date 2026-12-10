@@ -129,7 +129,7 @@ export class HomeDecor {
       if (!home.length) { g.toast(p, 'You fill the bowls. Now all you need is a pet.'); return; }
       if (this.data.bowlDay === day) { g.toast(p, 'The bowls are still full from earlier.'); return; }
       this.data.bowlDay = day; A.sfx('pickup');
-      for (const q of home) { q.rec.hearts = Math.min(10, q.rec.hearts + 1); q.goal = { x: this.home.origin.x + it.rec.x, z: this.home.origin.z + it.rec.z + 0.5 }; q.state = 'eat'; q.stateT = 3; }
+      for (const q of home) { if (q.rec.needs) q.rec.needs.food = 1; if (q.rec.bond && P.daily(q.rec, 'bowl', p.slot)) P.addBond(q, p.slot, 1.5); q.goal = { x: this.home.origin.x + it.rec.x, z: this.home.origin.z + it.rec.z + 0.5 }; q.state = 'eat'; q.stateT = 3; }
       g.toast(p, `${home.map((q) => q.rec.name).join(' and ')} come${home.length > 1 ? '' : 's'} running for dinner. ♥`);
     }
     else if (t === 'fishTank') { g.toast(p, '🐠 The fish does a happy little loop.'); it.fed = 2; A.sfx('tick'); }
