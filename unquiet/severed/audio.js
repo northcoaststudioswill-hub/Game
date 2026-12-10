@@ -162,6 +162,9 @@ export function createAudio(O) {
     current() { return st.key; },
     status() { const t = st.key && tracks[st.key]; return `context ${AC ? AC.state : 'not started'}, ${t ? `${t.song.title} ${t.el.paused ? 'paused' : 'playing'} at ${t.el.currentTime.toFixed(0)}s, ready ${t.el.readyState}${t.src ? ', mixed' : ', direct'}` : 'no song'}`; },
     takeNowPlaying() { const k = st.np; st.np = null; return k; },
+    // a song the player added from their own files (kept in this browser): play it from there
+    setSrc(k, url) { const t = tracks[k]; if (!t) return; t.failed = false; t.ready = false; t.el.src = url; try { t.el.load(); } catch (e) { } if (st.key === k) st.key = null; },
+    has(k) { return !!tracks[k]; },
     seekStart(k) { const t = tracks[k]; if (t) { t.el.currentTime = t.song.start || 0; } }
   };
   // call from inside a click or key press: wakes the audio context and lets every song element play later

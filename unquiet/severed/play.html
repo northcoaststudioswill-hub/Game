@@ -438,6 +438,7 @@ body.touch #legend{display:none!important}
   </div>
   <div class="menu">
     <button class="btn" id="tPlay">Wake up</button>
+    <button class="btn ghost hidden" id="tSongs">♪ Add the songs</button>
     <button class="btn ghost" id="tSaves">Saves</button>
     <button class="btn ghost" id="tHow">Playtest guide</button>
     <button class="btn ghost" id="tCtl">Controls</button>
@@ -535,6 +536,7 @@ body.touch #legend{display:none!important}
   <div class="sh">Sound</div>
   <label class="set">Sound<input type="range" min="0" max="1" step=".05" id="oSfx"><output id="oSfxV"></output></label>
   <label class="set">Music<input type="range" min="0" max="1" step=".05" id="oMus"><output id="oMusV"></output></label>
+  <div class="set">Songs<div class="seg"><button id="oSongs">Add songs from files</button></div></div><div class="note" id="oSongsN"></div>
   <div class="sh">Play</div>
   <div class="set">Unbroken mode<div class="seg" id="oAssist"><button data-v="0">Off</button><button data-v="1">On</button></div></div><div class="note" id="oAssistN"></div>
   <div class="set">Aim assist<div class="seg" id="oAim"><button data-v="0">Off</button><button data-v="1">Light</button><button data-v="2">Strong</button></div></div>
@@ -595,7 +597,7 @@ body.touch #legend{display:none!important}
   <textarea id="ptNote" placeholder="Anything confusing, too hard, too easy, or great?"></textarea>
   <div class="row"><button id="ptCopy">Copy playtest report</button><span id="ptOk"></span></div>
 </div>
-<div id="tut" class="hidden"></div><div id="np"></div><div id="fps" class="hidden"></div><div id="padT"></div><div id="legend" class="hidden"></div><div id="hint" class="hidden"><b id="hintT"></b><p id="hintP"></p></div><div id="sndHint" class="hidden">♪ Click or press any key to start the music</div>
+<div id="tut" class="hidden"></div><div id="np"></div><div id="fps" class="hidden"></div><div id="padT"></div><div id="legend" class="hidden"></div><div id="hint" class="hidden"><b id="hintT"></b><p id="hintP"></p></div><input type="file" id="songFiles" multiple hidden><div id="sndHint" class="hidden">♪ Click or press any key to start the music</div>
 <button id="prompt" class="hidden"></button>
 <div id="dlg" class="hidden"><canvas id="dlgP" width="300" height="375"></canvas><div class="who" id="dlgWho"></div><p id="dlgT"></p><div class="nx"><span id="dlgNx"></span></div></div>
 

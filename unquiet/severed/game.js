@@ -288,6 +288,36 @@ const ROAM = ['lamp', 'keep']; // songs that can turn up at camp or in any distr
 let campPick = 'camp'; // the title is always Salt Reach; each later stay at camp rolls again
 const roll = def => Math.random() < .45 ? ROAM[Math.random() * ROAM.length | 0] : def;
 A.music.load(SONGS);
+// The songs sit beside the page in music/. Where a copy of the game can't carry them, the player adds the mp3s once from their own files;
+// they're kept in this browser (IndexedDB) and played from there. Matched to a song by file name: "Porcelain.mp3", "porcelain (1).mp3" and so on.
+const songDB = () => new Promise((res, rej) => { try { const r = indexedDB.open('unquiet-songs', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+const songsKept = new Set(); let songsHere = null; // songsHere: do the page's own music files load?
+function songKey(name) {
+  const slug = s => s.toLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const n = slug(name); let best = null, bl = 0;
+  for (const k in SONGS) for (const b of [slug(SONGS[k].file.split('/').pop()), slug(SONGS[k].title)]) if (b.length > bl && (n === b || n.includes(b))) { best = k; bl = b.length; }
+  return best;
+}
+async function keepSongs(files) {
+  let n = 0; const db = await songDB().catch(() => null);
+  for (const f of files) { const k = songKey(f.name); if (!k) continue; A.music.setSrc(k, URL.createObjectURL(f)); songsKept.add(k); n++;
+    if (db) await new Promise(res => { try { const tx = db.transaction('songs', 'readwrite'); tx.objectStore('songs').put(f, k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch (e) { res(); } }); }
+  songsUI(); return n;
+}
+async function restoreSongs() {
+  const db = await songDB().catch(() => null); if (!db) return;
+  await new Promise(res => { try { const tx = db.transaction('songs'), os = tx.objectStore('songs'), rq = os.openCursor();
+    rq.onsuccess = () => { const c = rq.result; if (!c) return res(); if (A.music.has(c.key)) { A.music.setSrc(c.key, URL.createObjectURL(c.value)); songsKept.add(c.key); } c.continue(); }; rq.onerror = () => res(); } catch (e) { res(); } });
+  songsUI();
+}
+function songsUI() {
+  const all = Object.keys(SONGS).length, have = songsHere ? all : songsKept.size, b = $('tSongs'), nt = $('oSongsN');
+  if (b) b.classList.toggle('hidden', songsHere !== false || songsKept.size >= all);
+  if (nt) nt.textContent = songsHere ? 'Every song is here with the game.' : songsHere === false ? `${have} of ${all} songs added. This copy of the game can't carry the music files: pick the mp3s from your phone or computer (all at once is fine) and they stay in this browser.` : '';
+}
+function pickSongs() { const i = $('songFiles'); i.value = ''; i.click(); }
+$('songFiles').onchange = async e => { const fs = [...e.target.files]; if (!fs.length) return; const n = await keepSongs(fs); stamp(n ? `${n} song${n > 1 ? 's' : ''} added` : 'No song names matched'); };
+fetch(SONGS.camp.file, { method: 'HEAD' }).then(r => { songsHere = r.ok && !/text\/html/.test(r.headers.get('content-type') || ''); }, () => { songsHere = false; }).finally(() => { if (songsHere) songsUI(); else restoreSongs(); });
 let radio = null, audioOn = false; // radio: a song picked from the soundtrack menu, or 'off'
 // browsers only allow sound after a click or key press, and only from inside that event: ask on every one until it plays
 const unlock = () => { audioOn = true; if (A.blocked()) A.unlock(); };
@@ -564,7 +594,7 @@ function renderSaves(msg) {
     if (n === slot) useSlot(n); renderSaves(n === slot ? `Slot ${n + 1} deleted. It starts fresh.` : `Slot ${n + 1} deleted.`);
   });
 }
-$('tSet').onclick = () => openSettings('title'); $('tCred').onclick = () => { back = 'title'; show('credits'); };
+$('tSet').onclick = () => openSettings('title'); $('tSongs').onclick = () => pickSongs(); $('oSongs').onclick = () => pickSongs(); $('tCred').onclick = () => { back = 'title'; show('credits'); };
 $('cBack').onclick = () => { S.ui('back'); show(back || 'title'); };
 $('tHow').onclick = () => openGuide('title'); $('tCtl').onclick = () => openControls('title'); $('hBack').onclick = () => { S.ui('back'); try { localStorage.setItem('unq_guide', VERSION); } catch (e) { } if (back === 'hubGo') { showHub(); return; } show(back || 'title'); };
 $('tTracks').onclick = () => openTracks('title'); $('hubTracks').onclick = () => openTracks('hub'); $('sBack').onclick = () => { S.ui('back'); show(back || 'title'); };
@@ -1027,7 +1057,7 @@ function renderMap() {
 function twice(el, ask) { if (el.dataset.arm && Date.now() - +el.dataset.arm < 3500) { delete el.dataset.arm; if (el.dataset.lbl) el.textContent = el.dataset.lbl; return true; }
   el.dataset.lbl = el.dataset.lbl || el.textContent; el.dataset.arm = Date.now(); el.textContent = ask; S.ui('no'); setTimeout(() => { if (el.dataset.arm) { delete el.dataset.arm; el.textContent = el.dataset.lbl; } }, 3500); return false; }
 function openSettings(from) {
-  back = from; show('settings'); renderSettings();
+  back = from; show('settings'); renderSettings(); songsUI();
 }
 const unb = () => O.assist ? Math.min(.8, .2 + .02 * save.deaths) : 0; // Unbroken mode: sturdier every time you fall
 function renderSettings() {
