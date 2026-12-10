@@ -1962,14 +1962,54 @@ function buildHill(scene, cw, B, M, h) {
   ground(X0, X1, -98, Z1, terra, F, 4);           // Mission Plaza
   ground(X0, X1, Z0, -98, stone, F, 6);           // courtyard, ravine
   // bounds (the east wall has the tunnel mouth at z -135..-127)
-  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, -135], [X1, X1 + 4, -127, Z1 + 4]]) B.aabb(x0, x1, -15, 35, z0, z1, null, { tags: { noCam: true } });
+  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, -184], [X0 - 4, X0, -176, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, -135], [X1, X1 + 4, -127, Z1 + 4]]) B.aabb(x0, x1, -15, 35, z0, z1, null, { tags: { noCam: true } });
   // white hillside houses round the rim, so the bounds read as a town on a slope
   const r = rng(61), houseGeos = [], roofGeos = [];
-  const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const w = 7 + r() * 5, d = 7 + r() * 5, hh = 12 + r() * 10, x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n; houseGeos.push(new THREE.BoxGeometry(w, hh, d).translate(x, F + hh / 2, z)); roofGeos.push(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 3, 4).rotateY(Math.PI / 4).translate(x, F + hh + 1.5, z)); } };
+  const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const w = 7 + r() * 5, d = 7 + r() * 5, hh = 12 + r() * 10, x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n; if (x < -1100 && z > -210 && z < -150) continue; /* the Cistern is under here */ houseGeos.push(new THREE.BoxGeometry(w, hh, d).translate(x, F + hh / 2, z)); roofGeos.push(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 3, 4).rotateY(Math.PI / 4).translate(x, F + hh + 1.5, z)); } };
   rim(X0 - 10, X0 - 10, Z0, Z1, 12); rim(X0, X1, Z0 - 10, Z0 - 10, 12); rim(X0, X1 - 20, Z1 + 10, Z1 + 10, 11);
   rim(X1 + 10, X1 + 10, Z0, -142, 5); rim(X1 + 10, X1 + 10, -120, Z1, 5);
   const hm = new THREE.Mesh(mergeGeos(houseGeos), new THREE.MeshLambertMaterial({ color: 0xf4ece0 })); hm.matrixAutoUpdate = false; hm.updateMatrix(); scene.add(hm);
   const rm = new THREE.Mesh(mergeGeos(roofGeos), roofTile); rm.matrixAutoUpdate = false; rm.updateMatrix(); scene.add(rm);
+
+  // ---- THE CISTERN (secret): behind the cracked west wall of the courtyard (js/entities.js breaks it), a
+  // drop-in ramp into a dry underground cistern 4 m below: banked walls to carve, a forest of pillars, a
+  // sump bowl under a hole in the roof, and a pipe across the north side to grind.
+  {
+    const x0 = -1150, x1 = -1106, z0 = -200, z1 = -160, y = -18, dark = wmat(TX.get('concrete'), 0xb8b0a4);
+    cw.pits.push({ x0, x1: X0, z0, z1, y, noMap: true });
+    const sx0 = -1136, sx1 = -1120, sz0 = -186, sz1 = -174, sy = -21, w = 1.5;
+    ground(x0, x1, z0, sz0, dark, y, 6); ground(x0, x1, sz1, z1, dark, y, 6); ground(x0, sx0, sz0, sz1, dark, y, 6); ground(sx1, x1, sz0, sz1, dark, y, 6);
+    for (const [a, b, c, d] of [[x0 - 4, x0, z0 - 4, z1 + 4], [x0 - 4, X0 - 4, z0 - 4, z0], [x0 - 4, X0 - 4, z1, z1 + 4]]) B.aabb(a, b, -20, 10, c, d, dark, { uv: 6, tags: { noCam: true } });
+    // the drop-in: flat through the broken wall, then a steep ramp down
+    B.aabb(x1, X0, y, F, -184, -176, stucco, { uv: 2 });
+    B.ramp(x1 - 4, -180, 4, 4, y, F, Math.PI / 2, stucco, { base: y, uv: 2 });
+    // banked walls all round (the east side either side of the drop-in)
+    const bh = y + 2.5;
+    B.ramp(x0 + 2, (z0 + z1) / 2, (z1 - z0) / 2, 2, y, bh, -Math.PI / 2, dark, { uv: 3 });
+    B.ramp((x0 + x1) / 2, z0 + 2, (x1 - x0) / 2, 2, y, bh, Math.PI, dark, { uv: 3 });
+    B.ramp((x0 + x1) / 2, z1 - 2, (x1 - x0) / 2, 2, y, bh, 0, dark, { uv: 3 });
+    B.ramp(x1 - 2, -192, 8, 2, y, bh, Math.PI / 2, dark, { uv: 3 }); B.ramp(x1 - 2, -168, 8, 2, y, bh, Math.PI / 2, dark, { uv: 3 });
+    // the sump: a square bowl, true quarters with coping
+    cw.pits.unshift({ x0: sx0, x1: sx1, z0: sz0, z1: sz1, y: sy, noMap: true }); // ahead of the room's pit: the first match wins
+    ground(sx0, sx1, sz0, sz1, M.poolDeep, sy, 4);
+    B.ramp((sx0 + sx1) / 2, sz0 + w, (sx1 - sx0) / 2, w, sy, y, Math.PI, dark, { profile: 'quarter', uv: 2 });
+    B.ramp((sx0 + sx1) / 2, sz1 - w, (sx1 - sx0) / 2, w, sy, y, 0, dark, { profile: 'quarter', uv: 2 });
+    B.ramp(sx0 + w, (sz0 + sz1) / 2, (sz1 - sz0) / 2, w, sy, y, -Math.PI / 2, dark, { profile: 'quarter', uv: 2 });
+    B.ramp(sx1 - w, (sz0 + sz1) / 2, (sz1 - sz0) / 2, w, sy, y, Math.PI / 2, dark, { profile: 'quarter', uv: 2 });
+    // pillars holding up the roof, lamps on them
+    for (const [px, pz] of [[-1142, -192], [-1128, -192], [-1114, -192], [-1142, -168], [-1128, -168], [-1114, -168], [-1142, -180]]) {
+      B.cyl(px, y, pz, 0.7, F + 4 - y, stucco, { seg: 12 });
+      B.add(new THREE.SphereGeometry(0.28, 8, 6), M.lamp, px, y + 3.2, pz + 0.75);
+    }
+    // the roof, with an oculus over the sump and a shaft of light down through it
+    for (const [a, b, c, d] of [[x0 - 4, X0, z0 - 4, sz0], [x0 - 4, X0, sz1, z1 + 4], [x0 - 4, sx0, sz0, sz1], [sx1, X0, sz0, sz1]]) B.aabb(a, b, F + 4, F + 4.6, c, d, dark, { uv: 6, collide: false });
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(sx1 - sx0 - 0.4, F + 4 - sy, sz1 - sz0 - 0.4), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.12, depthWrite: false, fog: true }));
+    shaft.position.set((sx0 + sx1) / 2, (F + 4 + sy) / 2, (sz0 + sz1) / 2); scene.add(shaft);
+    // the pipe across the north side, at grind height
+    B.rail([V3(x0 + 4.5, y + 1.1, -190), V3(x1 - 4.5, y + 1.1, -190)], { name: 'Cistern Pipe', r: 0.16, mat: M.pipeRust, postStep: 6 });
+    addDecal(TX.graffiti(7), (x0 + x1) / 2, y + 5.4, z0 + 0.05, 12, 3, 0);
+    sign('THE CISTERN', '#1d1b22', '#3ff2d6', x0 + 0.1, y + 5.2, -180, 8, 1.4, Math.PI / 2, true);
+  }
 
   // ---- the top: a landing at tunnel level, and Bomb Hill heading west
   B.aabb(X1 - 10, X1, F, 0, -160, -120, stucco, { uv: 6 });
@@ -2051,6 +2091,8 @@ function buildHill(scene, cw, B, M, h) {
     // a wallride bank along the north wall
     B.ramp(-1030, Z0 + 2.5, 30, 2.5, F, F + 2.6, Math.PI, stucco, { uv: 4 });
     addDecal(TX.graffiti(11), -1030, F + 4.4, Z0 + 0.1, 14, 3, 0);
+    // a kicker that throws you square into the cracked west wall (the way into the Cistern)
+    B.ramp(-1098.2, -180, 2.2, 1.0, F, F + 0.75, -Math.PI / 2, M.ply, { uv: 1 }); B.ramp(-1099.8, -180, 2.2, 0.6, F, F + 0.75, Math.PI / 2, M.ply, { uv: 1 }); // a back side, so it's a hump you can ride out over
     // the old well, with a grindable rim
     B.cyl(-1040, F, -176, 1.6, 0.8, stone, { seg: 16 });
     B.rail(Array.from({ length: 16 }, (_, i) => V3(-1040 + Math.cos(i / 16 * Math.PI * 2) * 1.5, F + 0.84, -176 + Math.sin(i / 16 * Math.PI * 2) * 1.5)), { loop: true, posts: false, r: 0.06, name: 'Well Rim' });
@@ -5821,6 +5863,7 @@ class Entities {
     line(V3(124, 1, 115), V3(134, 1, 117), 3); line(V3(966, 1, 131), V3(1000, 1, 131), 5); line(V3(1045, 2.2, 128), V3(1062, 2.2, 128), 4); line(V3(1066.5, 3.6, 128), V3(1069.5, 3.6, 128), 2); line(V3(970, 2.4, 74), V3(996, 2.4, 74), 4); line(V3(1009, 4.2, 100), V3(1009, 4.2, 116), 3); // tunnel + Saltwater Pier
     line(V3(124, 1, -115), V3(134, 1, -117), 3); line(V3(1800, 1.9, -180), V3(1870, 1.9, -180), 6); line(V3(1885, 4, -188), V3(1885, 4, -154), 4); line(V3(1800, 1.8, -162), V3(1824, 1.8, -162), 3); line(V3(1776, 4.4, -172), V3(1776, 4.4, -166), 2); line(V3(1810, 3.8, -74), V3(1880, 3.8, -74), 5); line(V3(1834, -2, -92), V3(1852, -2, -92), 3); line(V3(1815, -3.2, -170), V3(1865, -3.2, -170), 4); // north tunnel + Coyote Dam
     line(V3(-124, 1, -115), V3(-134, 1, -117), 3); line(V3(-975, 0.6, -131), V3(-1050, -7.5, -131), 7); line(V3(-1077, -8.5, -158), V3(-1077, -8.5, -194), 4); line(V3(-1040, -13.2, -117), V3(-990, -13.2, -117), 4); line(V3(-1078, -7.8, -104), V3(-1078, -12.6, -96), 2); line(V3(-1030, -13.2, -82), V3(-1000, -13.2, -82), 3); line(V3(-1030, -11.5, -153), V3(-978, -1.6, -153), 4); line(V3(-1088, -12.8, -75.8), V3(-1088, -12.8, -75.8), 1); // north-west tunnel + Mission Hill
+    line(V3(-1145, -16.2, -190), V3(-1111, -16.2, -190), 6); line(V3(-1128, -19.5, -183), V3(-1128, -19.5, -177), 3); line(V3(-1148, -15.9, -170), V3(-1148, -15.9, -186), 3); // the Cistern (secret)
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -5891,10 +5934,20 @@ class Entities {
     const cw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 6), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xc8a090 }));
     cw.position.set(103.3, 2.25, -37); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
     const cwCol = this.cw.add({ type: 'box', x: 103.3, z: -37, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
-    this.crackWall = { m: cw, col: cwCol, broken: false };
+    this.crackWall = { id: 'substation', m: cw, col: cwCol, broken: false, at: V3(103.3, 1.5, -37), color: 0xb07a68, msg: 'You broke through! Secret spot found: THE SUBSTATION.' };
+    this.crackWalls = [this.crackWall];
     // a stencil over the cracks on the street side
     const kn = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
     kn.position.set(102.98, 3.4, -37); kn.rotation.y = -Math.PI / 2; cw.userData.sign = kn; S.add(kn);
+    // ------------------------------------------- Mission Hill's cracked wall: the courtyard's west wall hides the Cistern
+    {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.5, 8), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xe8d4b8 }));
+      m.position.set(-1102, -11.75, -180); m.castShadow = true; m.receiveShadow = true; S.add(m);
+      const col = this.cw.add({ type: 'box', x: -1102, z: -180, y0: -14, y1: -9.5, hx: 0.4, hz: 4, tags: { noWallride: true } });
+      const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
+      k.position.set(-1101.58, -10.6, -180); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
+      this.crackWalls.push({ id: 'cistern', m, col, broken: false, at: V3(-1102, -12.5, -180), color: 0xd8c4a8, msg: 'You broke through! Secret spot found: THE CISTERN.' });
+    }
     // ------------------------------------------- recoverable: the Gutterglow half-pipe (in the basement)
     const rec = new THREE.Group(); rec.position.set(-80, -6, 5.2); S.add(rec);
     const tarp = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4.4, 16, 1, false, 0, Math.PI), toon(0x3a6ad1)); tarp.rotation.z = Math.PI / 2; tarp.rotation.y = Math.PI / 2; tarp.position.y = 0.2; rec.add(ol(tarp));
@@ -5978,7 +6031,7 @@ class Entities {
       }
     }
     if (col.ref && col.ref.crate) { const c = col.ref.crate; if (player.mode === 'heavy' && speed > 4) this.breakCrate(c); }
-    if (col === this.crackWall.col && player.mode === 'heavy' && speed > 5) this.breakWall('Heavy Breach');
+    for (const W of this.crackWalls) if (col === W.col && player.mode === 'heavy' && speed > 5) this.breakWall('Heavy Breach', W);
     for (const c of this.crates) if (c.alive && c.col === col && ((player.mode === 'heavy' && speed > 3) || player.attack()?.kind === 'board' || player.attack()?.kind === 'slide')) this.breakCrate(c);
   }
   sphereHit(speed, col, n) {
@@ -5990,19 +6043,20 @@ class Entities {
     }
     if (mox.form === 'heavy' && speed > 7 && col === this.slab.col && !this.slab.broken) this.breakSlab();
     for (const c of this.crates) if (c.alive && c.col === col && speed > 5) this.breakCrate(c);
-    if (col === this.crackWall.col && mox.form === 'heavy' && speed > 6) this.breakWall('Heavy Breach');
+    for (const W of this.crackWalls) if (col === W.col && mox.form === 'heavy' && speed > 6) this.breakWall('Heavy Breach', W);
   }
   // a wall plant on the cracked wall knocks it through (player.wallPlant calls this)
-  plantHit(col) { if (col && col === this.crackWall?.col) this.breakWall('Wall Breaker'); }
-  breakWall(label) {
-    const W = this.crackWall; if (W.broken) return;
-    W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; this.saveState.broken.substation = true;
-    const c = V3(103.3, 1.5, -37);
-    this.g.fx.debris(c, 0xb07a68, 26, 9); this.g.fx.burst(c, [0xffd23f, 0x3ff2d6], 18, 6); this.g.fx.addShake(1); this.g.audio.smash();
+  plantHit(col) { const W = col && this.crackWalls?.find((w) => w.col === col); if (W) this.breakWall('Wall Breaker', W); }
+  openWall(W) { W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; this.saveState.broken[W.id] = true; }
+  breakWall(label, W = this.crackWall) {
+    if (W.broken) return;
+    this.openWall(W);
+    const c = W.at;
+    this.g.fx.debris(c, W.color, 26, 9); this.g.fx.burst(c, [0xffd23f, 0x3ff2d6], 18, 6); this.g.fx.addShake(1); this.g.audio.smash();
     this.g.combo.add(label, 600);
     this.g.addBolts(25, c);
-    this.g.hud.toast('You broke through! Secret spot found: THE SUBSTATION.');
-    this.g.missions?.event('substation');
+    this.g.hud.toast(W.msg);
+    this.g.missions?.event(W.id);
   }
 
   breakCrate(c) {
@@ -6280,7 +6334,7 @@ class Entities {
     for (const t of this.tapes) if (this.saveState.got[t.id]) { t.got = true; t.m.visible = false; }
     if (this.saveState.got.recover) { this.recover.got = true; this.recover.g.visible = false; }
     if (this.saveState.got.heavyCore) { this.heavyCore.got = true; this.heavyCore.g.visible = false; }
-    if (this.saveState.broken.substation) { const W = this.crackWall; W.broken = true; W.m.visible = false; W.m.userData.sign.visible = false; W.col.enabled = false; }
+    for (const W of this.crackWalls) if (this.saveState.broken[W.id]) this.openWall(W);
     if (this.saveState.broken.slab) { this.slab.broken = true; this.slab.m.visible = false; this.slab.col.enabled = false; }
     if (this.saveState.broken.latched) {
       this.shutter.latched = true; this.shutter.open = 1;
@@ -6480,7 +6534,7 @@ class Missions {
       ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
     }
     if (name === 'slab') g.save();
-    if (name === 'substation') { g.celebrate(); g.save(); }
+    if (name === 'substation' || name === 'cistern') { g.celebrate(); g.save(); }
     if (name === 'plateLatched') g.save();
   }
 }
@@ -7208,17 +7262,18 @@ class CityMap {
     }
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const secret = this.g.entities?.crackWall?.broken;
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142]]) {
-      const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
+    const walls = this.g.entities?.crackWalls || [], secret = walls.map((w) => (w.broken ? 1 : 0)).join('');
+    const hidden = { SUBSTATION: 'substation', CISTERN: 'cistern' };
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170]]) {
+      const n = hidden[n0] && !walls.find((w) => w.id === hidden[n0])?.broken ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
       g.fillStyle = '#fff3dc'; g.fillText(n, px, pz);
     }
-    this.built = true; this.builtSecret = !!secret;
+    this.built = true; this.builtSecret = secret;
   }
   open() {
-    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken || this.builtFor !== (this.g.districts?.current.id || 'city')) this.buildBase();
+    if (!this.built || this.builtSecret !== (this.g.entities?.crackWalls || []).map((w) => (w.broken ? 1 : 0)).join('') || this.builtFor !== (this.g.districts?.current.id || 'city')) this.buildBase();
     const p = this.g.player.pos;
     this.cx = p.x - this.ox; this.cz = p.z - this.oz; this.zoom = 1;
     this.draw();
@@ -7312,6 +7367,7 @@ const GOALS = [
   { id: 'hill', name: 'Find the north-west tunnel up to Mission Hill', reward: 100, at: [-122, -115] },
   { id: 'switchback', name: 'Gap the ravine: Switchback Gap on Mission Hill', reward: 100, at: [-1012, -122] },
   { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
+  { id: 'cistern', name: 'Break into the secret under Mission Hill', reward: 120 },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -7371,6 +7427,7 @@ class Goals {
     if (this.g.districts?.visited.hill) this.complete('hill');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
+    if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
   }
@@ -7672,6 +7729,8 @@ const GAPS = [
   { id: 'aqueduct', name: 'Aqueduct Drop', pts: 350, area: 'Mission Hill', from: box(-1080, -1074, -9.8, -8.9, -198, -150.5), to: box(-1100, -968, -14.2, -13.5, -200, -150) },
   { id: 'planters', name: 'Planter Gap', pts: 250, area: 'Mission Plaza', pair: either(box(-978, -972, -13.1, -12.3, -80, -70), box(-968, -959, -13.1, -12.3, -80, -70)) },
   { id: 'hubba', name: 'Curb to Hubba', pts: 450, area: 'Mission Hill', rails: ['Hill Curb', 'Switchback Ledge'], near: [-1016, -110], nearR: 45 },
+  { id: 'sump', name: 'Pipe to Sump', pts: 450, area: 'the Cistern (secret)', rails: ['Cistern Pipe', 'Coping'], near: [-1128, -184], nearR: 16 },
+  { id: 'oculus', name: 'Under the Oculus', pts: 400, area: 'the Cistern (secret)', pair: either(box(-1136, -1128.5, -21.1, -17, -186, -174), box(-1127.5, -1120, -21.1, -17, -186, -174)), minDist: 5 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

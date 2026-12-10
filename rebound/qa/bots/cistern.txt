@@ -1,0 +1,52 @@
+// The Cistern: Mission Hill's secret. Wall plant the cracked west wall of the courtyard off its kicker, drop
+// in, and skate the room: banks, the sump bowl under the oculus, the pipe. Pad only.
+const g=game,P=g.player,E=g.entities,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-99, minY=99; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); minY=Math.min(minY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY,minY}; };
+const bal=()=>({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))});
+G.found={}; const W=E.crackWalls.find((w)=>w.id==='cistern');
+ok(!!W && !W.broken, 'Mission Hill has a cracked wall, still intact');
+g.map.buildBase(); 
+// 1. the wall holds against a plain ride-in
+T.place(-1088,-13.95,-183.2,-Math.PI/2,'board',[-9,0,0]); P.state='ground'; run(90,{ly:-1});
+ok(!W.broken && P.pos.x>-1102, `the cracked wall blocks a plain ride-in (x ${P.pos.x.toFixed(1)})`);
+// 2. off the kicker, A on impact: wall plant breaks through
+T.place(-1080,-13.95,-180,-Math.PI/2,'board',[-12,0,0]); P.state='ground'; g.combo.reset();
+let hit=-1, air=false;
+for(let i=0;i<150;i++){
+  if(P.state==='air') air=true;
+  if(air && P.plantWin>0 && hit<0) hit=i;
+  if(hit>=0 && i===hit+2) T.set('A',true);
+  if(hit>=0 && i===hit+5) T.set('A',false);
+  fr({ly:-1});
+  if(W.broken && P.state!=='air') break;
+}
+T.set('A',false);
+ok(air && hit>=0, `the kicker throws you square into the cracks (air ${air}, hit ${hit})`);
+ok(W.broken && !W.col.enabled && g.combo.list.includes('Wall Breaker'), `wall plant breaks through (${g.combo.list.join(',')})`);
+ok(E.saveState.broken.cistern===true, 'the break is saved');
+run(2,{}); ok(!!g.goals.done.cistern, 'the Cistern City Goal completes');
+// 3. ride through the hole and down the drop-in
+T.place(-1096,-13.95,-180,-Math.PI/2,'board',[-9,0,0]); P.state='ground';
+let a=path(300,{ly:-1},()=>P.pos.x<-1116 && P.state==='ground');
+ok(!a.bail && P.pos.x<-1116 && Math.abs(P.pos.y+18)<0.3, `through the hole and down into the Cistern (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+T.snap('cistern_in');
+// 4. the sump bowl
+T.place(-1128,-17.95,-188.6,0,'board',[0,0,8]); P.state='ground';
+a=path(160,{}); ok(!a.bail && a.minY<-20.5, `drops into the sump (low ${a.minY.toFixed(2)})`);
+// 5. the north bank: carve up it
+T.place(-1128,-17.95,-193,Math.PI,'board',[0,0,-9]); P.state='ground';
+a=path(200,{ly:-1},()=>P.state==='air'); ok(!a.bail && a.maxY>-17.2, `carves the north bank (high ${a.maxY.toFixed(2)})`); run(60,{});
+// 6. the pipe
+T.place(-1144,-16.3,-190,Math.PI/2,'board',[8,-1,0]); P.state='air'; T.set('B',true); let gr=null,gt=0;
+for(let i=0;i<300;i++){ fr(bal()); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+T.set('B',false); run(30,{});
+ok(gr==='Cistern Pipe' && gt>60, `grinds the Cistern Pipe (${gr}, ${gt} frames)`);
+// 7. the map names it now
+g.map.buildBase(); ok(g.map.builtSecret.includes('1'), `the map reveals the Cistern (${g.map.builtSecret})`);
+// 8. back out: up the drop-in and through the hole
+T.place(-1122,-17.95,-180,Math.PI/2,'board',[11,0,0]); P.state='ground';
+a=path(300,{ly:-1},()=>P.pos.x>-1095);
+ok(!a.bail && P.pos.x>-1095 && Math.abs(P.pos.y+14)<0.3, `rides back out to the courtyard (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+T.place(-1112,-17.95,-172,-Math.PI*0.8,'board',[0,0,1]); P.state='ground'; run(5,{}); T.snap('cistern_view');
+return out;
