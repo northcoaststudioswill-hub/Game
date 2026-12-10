@@ -61,7 +61,7 @@ function vell(a) {
   const hb = grp(a.group); const big = bell(hb, .22, .38); big.position.y = -.04; add(hb, new THREE.CylinderGeometry(.03, .035, .32, 8), M.wood, 10, 0, .14, 0); add(hb, new THREE.SphereGeometry(.05, 8, 6), M.bronze, 11, 0, .32, 0);
   const p = V3(); let t = 0, px = 0, pz = 0, swing = 0, sv = 0, lastB = 0;
   // as the fight turns he tears bells off his own yoke: the outer two at the second phase, the next two at the third
-  a.regPhase = n => { bells.forEach((B, i) => { const k = Math.abs(i - 2); if ((n >= 2 && k === 2) || (n >= 3 && k === 1)) if (!B.fall) { B.fall = { vy: 1.5 + Math.random(), wp: B.b.getWorldPosition(V3()), t: 0 }; } }); };
+  a.regPhase = n => { bells.forEach((B, i) => { const k = Math.abs(i - 2); if ((n >= 2 && k === 2) || (n >= 3 && k === 1)) if (!B.fall) { B.fall = { vy: 1.5 + Math.random(), wp: B.b.getWorldPosition(V3()), t: 0 }; if (a.onShed) a.onShed(B.fall.wp); } }); };
   return (dt) => {
     t += dt; const vx = (a.x - px) / Math.max(dt, 1e-3), vz = (a.z - pz) / Math.max(dt, 1e-3); px = a.x; pz = a.z; const sp = Math.min(6, Math.hypot(vx, vz)), seize = a.seize || 0;
     if ((a.burst || 0) > 1 && lastB <= 1) sv += 9; lastB = a.burst || 0;
@@ -132,12 +132,17 @@ function orsolo(a) {
   }
   // the gate key: as long as Ode is tall, worn on the back like a sword
   const gk = grp(by.chest, 0, -.05, -.2); gk.rotation.z = .55;
-  add(gk, new THREE.CylinderGeometry(.03, .03, 1.5, 6), M.iron, 5, 0, 0, 0);
-  add(gk, new THREE.TorusGeometry(.14, .03, 6, 16), M.iron, 5, 0, .82, 0);
-  add(gk, new THREE.BoxGeometry(.05, .28, .05), M.iron, 5, .09, -.62, 0); add(gk, new THREE.BoxGeometry(.05, .12, .05), M.iron, 5, .09, -.42, 0);
+  // its own iron, so it alone can blanch: the shared uniforms (time, lights, sun) stay shared
+  const KM = M.iron.clone(); for (const u in M.iron.uniforms) if (u !== 'uTint') KM.uniforms[u] = M.iron.uniforms[u]; const iron0 = KM.uniforms.uTint.value.clone(), WHITE = new THREE.Color(.95, .94, .9);
+  add(gk, new THREE.CylinderGeometry(.03, .03, 1.5, 6), KM, 5, 0, 0, 0);
+  add(gk, new THREE.TorusGeometry(.14, .03, 6, 16), KM, 5, 0, .82, 0);
+  add(gk, new THREE.BoxGeometry(.05, .28, .05), KM, 5, .09, -.62, 0); add(gk, new THREE.BoxGeometry(.05, .12, .05), KM, 5, .09, -.42, 0);
   const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), glowM(0xa24cff, .7)); eye.position.y = .82; gk.add(eye);
   let t = 0;
-  return (dt) => { t += dt; keys.forEach((k, i) => k.rotation.z = Math.sin(t * 2.5 + i) * .08); eye.material.opacity = .45 + .25 * Math.sin(t * 2); };
+  let wh = 0;
+  return (dt) => { t += dt; keys.forEach((k, i) => k.rotation.z = Math.sin(t * 2.5 + i) * .08);
+    wh += ((a.strung ? 1 : 0) - wh) * Math.min(1, dt * (a.strung ? 5 : 1.5)); // strung up, the key goes white as glaze; it takes a while to darken again
+    KM.uniforms.uTint.value.copy(iron0).lerp(WHITE, wh); eye.material.color.setHex(wh > .5 ? 0xffffff : 0xa24cff); eye.material.opacity = .45 + .25 * Math.sin(t * 2) + wh * .3; eye.scale.setScalar(1 + wh * .6); };
 }
 
 /* ---------- Hollis, the First: a halo of seven porcelain discs. One for each Cantor, dark for the ones Ode has silenced ---------- */
@@ -154,7 +159,15 @@ function hollis(a, opt = {}) {
     discs.push({ g, gl, on: lit[i] });
   }
   let t = 0;
-  return (dt) => { t += dt; h.rotation.z = Math.sin(t * .4) * .08; discs.forEach((d, i) => { d.g.rotation.y = Math.sin(t * 1.2 + i * .9) * .25; if (d.on) d.gl.material.opacity = .6 + .3 * Math.sin(t * 2 + i); }); };
+  // as he weakens the discs crack and drop, the outer ones first: one for every eighth of his health
+  const order = [0, 6, 1, 5, 2, 4, 3].map(i => discs[i]);
+  return (dt) => { t += dt; h.rotation.z = Math.sin(t * .4) * .08;
+    const want = a.hpFrac == null ? 0 : Math.min(7, Math.floor((1 - a.hpFrac) * 8));
+    for (let i = 0; i < want; i++) { const d = order[i]; if (!d.fall) { d.fall = { t: 0, vy: .6 }; d.gl.material = glowM(0xffffff, 1); } }
+    discs.forEach((d, i) => {
+      if (d.fall) { const F = d.fall; F.t += dt; if (F.t < .25) { d.g.position.x += Math.sin(F.t * 90) * .004; return; } // the crack: a shiver and a flash
+        if (F.t < 1.3) { F.vy -= 6 * dt; d.g.position.y += F.vy * dt; d.g.rotation.x += dt * 7; d.gl.material.opacity = Math.max(0, 1 - (F.t - .25) * 2); } else d.g.visible = false; return; }
+      d.g.rotation.y = Math.sin(t * 1.2 + i * .9) * .25; if (d.on) d.gl.material.opacity = .6 + .3 * Math.sin(t * 2 + i); }); };
 }
 
 /* ---------- Ode: a bedroll and a lamp-oil flask on the belt, a lit wick tucked in the satchel strap ---------- */

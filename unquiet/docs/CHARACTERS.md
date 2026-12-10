@@ -86,7 +86,7 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 **Voice.** Phase 2: "Louder, then. Let the whole yard come down on you." Phase 3: "All of them now. All at once. Do you hear it, Ode?"
 
 **Next (not built).**
-- The torn-off bells stay on the deck as obstacles that ring when struck.
+- ~~The torn-off bells stay on the deck as obstacles that ring when struck.~~ **Built:** each torn bell drops onto the deck near him and stays there, solid. Strike one and it tolls, rocking and stunning any Stilled within reach (`deckBell`, `ringDeck` in `game.js`).
 - His death: the gag cracks and he makes one sound.
 
 ### Cantor Mereth, keeper of the Honoured Garden (sixth of seven)
@@ -126,7 +126,7 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 
 **Fight.** See the README. Rings, tolls, volleys, teleports, poise ("ORSOLO STAGGERS"). In the last third Hollis takes his strings.
 
-**Next (not built).** When Hollis takes the strings, the violet in the key's bow should go white.
+**Built.** While he is strung up, the gate key on his back blanches to glaze-white and the eye in its bow flares white; it darkens slowly once he is cut down (`regalia.js`, `a.strung`).
 
 ### Hollis, the First Cantor
 
@@ -138,7 +138,7 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 
 **Fight.** See the README. The hum drawn as violet lines, reeling Ode in, kites and the Honoured, stepping out of his body, and "the stillness".
 
-**Next (not built).** The discs crack and fall one by one as his health drops.
+**Built.** For every eighth of his health lost, a disc shivers, flashes white and drops away, the outer ones first (`regalia.js`, `a.hpFrac`).
 
 ---
 

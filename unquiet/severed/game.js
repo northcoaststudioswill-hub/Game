@@ -1782,6 +1782,25 @@ function lighthouse(dt) {
   pl.move = 'cleave'; pl.clip = 'cleave'; pl.combo = 0; pl.comboT = 0; pl.atkT = .42; pl.atkCd = .5; pl.twT = -1; pl.atkAt = time; pl.loud = 1.6;
   autoAim(); pa.yaw = pl.face; stepIn(); pa.play('cleave', { onHit: () => { pa.burst = 1.6; strikeLands(); }, trail: true }); S.swing(2); jUnlock('m_light');
 }
+// the bells Vell tears off his yoke land on the deck and stay there: in the way, and they ring when struck, rocking the Stilled near them
+let DB_G = null, DB_M = null;
+function deckBell(wp) {
+  if (!room) return; if (!DB_G) { DB_G = attrs(new THREE.LatheGeometry([[0, .46], [.09, .46], [.13, .4], [.15, .26], [.2, .12], [.29, .02], [.31, 0], [.3, -.03]].map(([x, y]) => new THREE.Vector2(x, y)), 18), 11); DB_M = surfMat(envU(), [.6, .43, .2]); }
+  const x = clamp(wp.x + rnd(-.9, .9), -HN + 1, HN - 1), z = clamp(wp.z + rnd(-.9, .9), -HN + 1, HN - 1), g = new THREE.Group(), m = new THREE.Mesh(DB_G, DB_M);
+  m.rotation.z = 1.45; m.position.y = .3; g.add(m); g.position.set(x, 1.6, z); g.rotation.y = rnd(0, 6.28); room.g.add(g);
+  const pil = { x, z, r: .38 }; room.pillars.push(pil); room.deckBells = room.deckBells || []; room.deckBells.push({ x, z, g, m, pil, vy: 0, cd: 0, sw: 0 });
+}
+function deckFrame(dt) {
+  if (!room || !room.deckBells) return;
+  for (const b of room.deckBells) {
+    if (b.g.position.y > 0) { b.vy -= 18 * dt; b.g.position.y = Math.max(0, b.g.position.y + b.vy * dt); if (b.g.position.y === 0) { S.toll(.5); addShake(.08); burst(b.x, .1, b.z, 10, C_DUST, 2, 1, .4); } }
+    b.cd -= dt; b.sw *= Math.exp(-dt * 3); b.m.rotation.x = Math.sin(time * 18) * .25 * b.sw;
+  }
+}
+function ringDeck(b) {
+  if (b.cd > 0) return; b.cd = .45; b.sw = 1; S.toll(.9); addRing(b.x, b.z, .2, 9, 2.8, 0, true); rum(80, .2, .2);
+  for (const e of ents) { if (e.dying || e.hidden || e.cant || e.st === 'intro') continue; const d = Math.hypot(e.a.x - b.x, e.a.z - b.z); if (d < 2.8) { const an = Math.atan2(e.a.x - b.x, e.a.z - b.z); hurtEnemy(e, pl.dmg * .5, Math.sin(an) * 4, Math.cos(an) * 4); e.stun = Math.max(e.stun, .8); } }
+}
 // a pot, crate or grave lamp broken: chips and dust, a few glints, sometimes a balm
 function smash(b) {
   b.gone = true; if (b.o.parent) b.o.parent.remove(b.o); const i = room.pillars.indexOf(b.pil); if (i >= 0) room.pillars.splice(i, 1);
@@ -1805,6 +1824,7 @@ function strikeLands() {
     if (pl.arc && (e.stun > 0 || e.held > 0)) { let o = e; for (let q = 0; q < 2; q++) { const n2 = nearestFoe(o.a.x, o.a.z, o, 4.5); if (!n2 || n2 === e) break; zapFx(o.a.x, 1.1, o.a.z, n2.a.x, 1.1, n2.a.z); hurtEnemy(n2, pl.arc, 0, 0, false, true); o = n2; } }
   }
   if (room && room.breaks) for (const b of room.breaks) { if (b.gone) continue; const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d > M.R + b.r) continue; if (d > .5 && Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) > M.A) continue; smash(b); }
+  if (room && room.deckBells) for (const b of room.deckBells) { const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d < M.R + b.pil.r && (d < .5 || Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) < M.A)) ringDeck(b); }
   pl.critNow = false; if (hit) pl.nextCrit = 0;
   if (hit && (big || mv === 'lunge')) pa.afterimage(mv === 'comet' ? .7 : .45);
   deflect(M.R, M.A);
@@ -2609,7 +2629,8 @@ function update(dt) {
   fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); ghostFrame(dt); airFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
   fire.scale.set(1 + Math.sin(time * 13) * .15, 1.4 + Math.sin(time * 9) * .4, 1 + Math.cos(time * 11) * .15);
 
-  if (state === 'play' && !paused) arriveFrame(dt);
+  if (state === 'play' && !paused) { arriveFrame(dt); deckFrame(dt); }
+  if (boss && boss.a) { boss.a.strung = boss.st === 'strung'; boss.a.hpFrac = boss.hp / boss.maxhp; if (!boss.a.onShed) boss.a.onShed = deckBell; }
   if (sceneT && state === 'play' && !talk && !paused) { sceneT.t -= dt; if (sceneT.t <= 0) { const w = sceneT.who, f = sceneT.then; sceneT = null; startTalk(w, f); } }
 
   if (atCamp()) { campUpdate(dt); return; }
@@ -3270,6 +3291,7 @@ function updCamera(dt) {
   else if (arrive && state === 'play') { const u0 = Math.min(1, arrive.t / (arrive.T * .85)), u = u0 * u0 * (3 - 2 * u0); tx = pa.x * u; tz = -3 + (pa.z + 3) * u; ty = .9; zt = 7.4 - 2.4 * u; }
   else if (talk && state === 'play') { const t = talk.actor && talk.actor !== pa ? talk.actor : null; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = 1.1; zt = t ? 2.9 : 2.4; }
   else { const k = Math.min(1, camPunch.t / .25); tx = pa.x + (camPunch.x - pa.x) * camPunch.w * k; ty = .9; tz = pa.z + (camPunch.z - pa.z) * camPunch.w * k; zt = 5.0 - 1.1 * k; camPunch.t = Math.max(0, camPunch.t - dt); }
+  if (window.__camAt) [tx, ty, tz] = window.__camAt; // test hook: look at a given spot
   camT.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * (camT.distanceTo(new THREE.Vector3(tx, ty, tz)) > 20 ? 99 : 6)));
   if (window.__zoomOv) zt = window.__zoomOv; zoom += (zt - zoom) * Math.min(1, dt * 4);
   const asp = W / H, zh = asp < 1 ? Math.max(zoom, (atCamp() ? 1.9 : 3.7) / asp) : zoom; // portrait phones see about 7.5 m across
