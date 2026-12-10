@@ -1,0 +1,44 @@
+// The Rustway: ride the whole line with the pad. Up the ramp by the skatepark, along the deck,
+// round the corner, gap the collapsed span, bomb the hill and fly through the gate into the Deep End.
+const g=game,P=g.player,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail}; };
+G.found={};
+// 1. ramp up from the plaza side and roll east along the deck
+T.place(14,0.05,36,Math.PI/2,'board',[10,0,0]); P.state='ground';
+const a=path(200,{ly:-1,rt:1},()=>P.pos.x>50);
+ok(!a.bail && P.pos.y>3.3 && P.pos.x>50, `up the ramp and along the deck (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 2. under the deck: you can ride beneath it
+T.place(40,0.05,30,0,'board',[0,0,9]); P.state='ground';
+const u=path(90,{ly:-1},()=>P.pos.z>41);
+ok(!u.bail && P.pos.z>41 && P.pos.y<0.2, `ride underneath the deck (${u.t.join(' ')})`);
+// 3. the collapsed span: ollie over it heading south
+T.place(58,3.55,44,0,'board',[0,0,12]); P.state='ground'; let popped=false;
+for(let i=0;i<150 && !G.found.rustgap;i++){ if(!popped && P.pos.z>53.6){ T.set('A',true); popped=true; } if(popped && P.vel.y<0) T.set('A',false); fr({ly:-1, rt:1}); if(P.state==='bail') break; }
+T.set('A',false); run(10,{});
+ok(!!G.found.rustgap && P.pos.y>3.3, `Rustway Gap (${P.state} y ${P.pos.y.toFixed(1)} z ${P.pos.z.toFixed(1)})`);
+// 4. falling in the hole drops you to the ground, unhurt but out of the line
+T.place(58,3.55,50,0,'board',[0,0,8]); P.state='ground';
+const h=path(120,{ly:-1},()=>P.state!=='air' && P.pos.y<0.2 && P.pos.z>55);
+ok(P.pos.y<0.2 && !h.bail, `rolling into the hole lands on the street below (${h.t.join(' ')})`);
+// 5. the corner and the hill: from the south leg turn east and bomb the hill toward the gate
+T.place(58,3.55,72,0,'board',[0,0,9]); P.state='ground';
+let onHill=false, fell=false;
+let turned=false;
+const c=path(400,(i)=>{ const hd=Math.atan2(P.vel.x,P.vel.z); if(P.pos.z>=80.5 && hd>1.35) turned=true; if(P.pos.z<80.5 && !turned) return {ly:-1}; if(!turned) return {lx:-1, ly:-0.2}; const cyaw=g.camRig.yaw, err=Math.atan2(Math.sin(Math.PI/2-hd),Math.cos(Math.PI/2-hd)); return {ly:-1, rt:1, lx:Math.max(-1,Math.min(1,-err*2))}; },()=>{ if(P.pos.x>63 && P.pos.x<75 && P.pos.y>0.3 && P.state==='ground') onHill=true; if(P.pos.y<0.2 && P.pos.x<62) fell=true; return P.pos.x>75.5 || fell; });
+ok(!c.bail && onHill && !fell && P.pos.x>75.5 && P.pos.z>76 && P.pos.z<88 && P.speedH>10, `carve the corner pad and bomb the hill through the gate (speed ${P.speedH.toFixed(1)}, z ${P.pos.z.toFixed(1)}) ${c.t.join(' ')}`);
+// 6. Express Drop: off the bottom of the hill, over the pool deck, into the bowl
+T.place(63,3.55,83.1,Math.PI/2,'board',[11,0,0]); P.state='ground'; popped=false; const e=[];
+for(let i=0;i<220 && !G.found.express;i++){ /* kicker alone, no ollie */ if(popped && P.vel.y<0) T.set('A',false); fr({ly:-1, rt:1}); if(i%15==0) e.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)); if(P.state==='bail') break; }
+T.set('A',false); run(30,{});
+ok(!!G.found.express && P.state!=='bail', `Express Drop into the Deep End (${e.join(' ')}) ${P.state}`);
+// 7. grind the freight track
+T.place(36,3.55,35.3,Math.PI/2,'board',[9,0,0]); P.state='ground'; let gr=null;
+for(let i=0;i<60;i++){ if(i==2) T.set('A',true); if(i==8){T.set('A',false); T.set('B',true);} fr({ly:-1}); if(P.state==='grind'){ gr=P.rail?.name; break; } }
+T.set('B',false); run(20,{});
+ok(gr==='Freight Track', `freight track grinds (${gr})`);
+// views
+const cam=g.camera; const shot=(n,px,py,pz,tx,ty,tz)=>{ cam.position.set(px,py,pz); cam.lookAt(tx,ty,tz); cam.updateMatrixWorld(); T.snap(n); };
+T.place(30,3.6,36,Math.PI/2,'board'); run(5,{});
+shot('rust_overview',20,22,14,58,2,60); shot('rust_deck',32,5.2,36,58,4,36); shot('rust_hill',57,6,82,80,-1,84); shot('rust_under',38,1.4,28,46,2.5,40);
+return out;

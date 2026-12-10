@@ -58,6 +58,8 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | Y | GRAB |
 | Grind · wallride · slide · ground pound · rubber dive · revert (right after a quarter-pipe landing) | B | GRIND |
 | Manual (stick forward = nose manual; press again to step off) | LT | MANUAL |
+| Powerslide (hold while rolling; let go with the stick held to cut a sharp turn) | hold B | hold GRIND |
+| Wall Plant (hit a wall head-on in the air, then press) | A | JUMP |
 | Sprint · push | RT | PUSH |
 | Special trick (board in the air, HYPE meter full) | X + Y together | SPECIAL (appears when full) |
 | Board / Rubber / Heavy form | D-pad ↑ → ← | 1 2 3 |
@@ -194,13 +196,20 @@ currency. Checkpoints and health hearts are part of the slice too.
 
 Each pays out bolts, and finishing all of them unlocks a gold hoodie.
 
+**The Rustway:** an abandoned elevated freight line, and the first route built as one long skate
+line across districts. It starts with a ramp up beside the skatepark's south end and runs east along
+the construction fence, with freight tracks to grind and a side rail. It turns south past the junkyard,
+where a collapsed span makes the Rustway Gap. A wide corner pad leads to a 14 m downhill that runs straight
+through the Deep End's gate. A small kicker in half of the gate launches you over the pool deck into the
+bowl (Express Drop); the other half rolls in. You can ride underneath the whole line too.
+
 **The Deep End:** a drained swimming pool in the east lot (past the skatepark, beyond the junkyard's
 east side). It's 3.2 m deep with true quarter-circle walls all round, so you can carve, air out of any wall
 and land back in. The coping grinds, and a low spine crosses the middle. A diving board over the deep end
 launches you into the bowl. Three new gaps live here: Spine Transfer, Diving Board, and Coping to Spine.
 An ollie off the spine face can even land you on the diving board. The map labels it DEEP END.
 
-**Gaps:** 21 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 23 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -335,6 +344,8 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
 | `desktop-gate.js` | Desktop + Xbox start-up: the gate without a controller, the first press only waking the pad, New Game's reload asking for "any button" with the world frozen, and the waking press not leaking into the game. | All 6 checks pass. Found that after New Game a player holding a controller was told to "Grab a controller" while the intro ran behind the gate, and that the waking press also made Kip jump. Both are fixed. |
 | `bots/gaps.txt` | Rides real pad approaches for ten jump gaps (stairs, bridge, plunge, drain kicker, funbox, funbox to deck, deck drop, two rooftop alleys, mezzanine) and checks the rail-transfer pairing: matching rails count, the same rail or name matches far apart don't. | All pass. Tuning from the bot: landing on the canal's bank slope now counts as a Canal Plunge (it's the skilful landing), and a held ollie off the funbox kicker reaches the park deck, so that became its own gap, Funbox to Deck. |
+| `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
+| `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |
 | `bots/school.txt` | Skate School from a fresh start with the pad only: the on-foot hint, D-pad up to board, then push, ollie, flip, grab, grind on the flat bar, a balanced manual and a banked 1,000+ link line, in order; the payout; the card hiding in dialogue, timed runs and when switched off; old saves skipping it. | All pass. Layout fix from screenshots: the card moved below the score and toast area so toasts never cover its title, and into the safe area on TV. |
 | `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists 3/3. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |

@@ -345,6 +345,55 @@ export function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(-2, 0.8, 66), V3(12, 0.8, 66)], { name: 'Bumper Rail' });
 
 
+
+  // ------------------------------------------------------------ The Rustway (abandoned elevated freight line)
+  // One long line linking the skatepark to the Deep End: a ramp up by the park, a deck east along the
+  // construction fence, a corner south past the junkyard with a collapsed span to gap, then a long
+  // downhill that runs straight through the pool's gate. You can ride underneath it too.
+  {
+    const H = 3.5, T = 0.5; // deck top and slab thickness
+    const slab = (x0, x1, z0, z1) => {
+      B.aabb(x0, x1, H - T, H, z0, z1, M.concreteDark, { uv: 3 });
+      // rusty girders under the long edges (visual only)
+      if (x1 - x0 > z1 - z0) { B.aabb(x0, x1, H - T - 0.35, H - T, z0, z0 + 0.3, M.rust, { uv: 2, collide: false }); B.aabb(x0, x1, H - T - 0.35, H - T, z1 - 0.3, z1, M.rust, { uv: 2, collide: false }); }
+      else { B.aabb(x0, x0 + 0.3, H - T - 0.35, H - T, z0, z1, M.rust, { uv: 2, collide: false }); B.aabb(x1 - 0.3, x1, H - T - 0.35, H - T, z0, z1, M.rust, { uv: 2, collide: false }); }
+    };
+    const pillars = (pts) => { for (const [x, z] of pts) B.cyl(x, 0, z, 0.38, H - T, M.rust, { seg: 10 }); };
+    // west ramp up (rises toward +x), beside the skatepark's south end
+    B.ramp(25, 36, 2.2, 5, 0, H, Math.PI / 2, M.concreteDark, { uv: 3 });
+    // east leg along the construction fence
+    slab(30, 60, 33.8, 38.2);
+    pillars([[34, 34.6], [34, 37.4], [42, 34.6], [42, 37.4], [50, 34.6], [50, 37.4], [57.5, 34.6], [57.5, 37.4]]);
+    // south leg past the junkyard, with a collapsed span (z 55..58.5) to gap
+    slab(55.8, 60.2, 38.2, 55); slab(55.8, 60.2, 58.5, 78);
+    pillars([[56.4, 46], [59.6, 46], [56.4, 53.8], [59.6, 53.8], [56.4, 59.7], [59.6, 59.7], [56.4, 68], [59.6, 68], [56.4, 76], [59.6, 76]]);
+    // broken ends: a lip of rebar and a hazard board on each side of the hole
+    for (const z of [55, 58.5]) B.aabb(55.8, 60.2, H, H + 0.08, z - 0.15, z + 0.15, M.hazard, { uv: 1, collide: false });
+    // the east turn and the hill: 3.5 m down over 14 m, straight at the Deep End's gate
+    slab(54.5, 62, 78, 86.5); // a wide corner pad: room to carve (or powerslide) the turn
+    pillars([[55.2, 85.8], [61.3, 85.8], [61.3, 78.7]]);
+    B.ramp(69, 82.5, 4, 7, 0, H, -Math.PI / 2, M.concreteDark, { uv: 3 }); // as wide as the corner pad
+    // a launch kicker in the south half of the pool gate: hit it off the hill to fly into the bowl
+    B.ramp(77.2, 83.1, 1.0, 0.9, 0, 0.7, Math.PI / 2, M.ply, { uv: 1 });
+    // freight tracks down the middle (low grind rails) and side rails
+    const track = (a, b) => B.rail([a, b], { posts: false, r: 0.06, name: 'Freight Track', mat: M.pipeRust });
+    track(V3(30.5, H + 0.08, 35.3), V3(59.5, H + 0.08, 35.3)); track(V3(30.5, H + 0.08, 36.7), V3(56, H + 0.08, 36.7));
+    track(V3(57.3, H + 0.08, 38.5), V3(57.3, H + 0.08, 54.6)); track(V3(58.7, H + 0.08, 38.5), V3(58.7, H + 0.08, 54.6));
+    track(V3(57.3, H + 0.08, 58.9), V3(57.3, H + 0.08, 84)); track(V3(58.7, H + 0.08, 58.9), V3(58.7, H + 0.08, 80.5));
+    B.rail([V3(31, H + 0.85, 33.95), V3(59.8, H + 0.85, 33.95)], { name: 'Rustway Rail', postBase: H, postStep: 3 });
+    B.rail([V3(60.05, H + 0.85, 39), V3(60.05, H + 0.85, 54.6)], { name: 'Rustway Rail', postBase: H, postStep: 3 });
+    B.rail([V3(60.05, H + 0.85, 58.9), V3(60.05, H + 0.85, 77.8)], { name: 'Rustway Rail', postBase: H, postStep: 3 });
+    // a handrail down the hill (its south edge)
+    B.rail([V3(62, H + 0.85, 86.35), V3(75.6, 0.85, 86.35)], { name: 'Hill Rail', postBase: 0, postStep: 2.5 });
+    // dressing: a signal gantry over the deck, a sign at the bottom of the ramp up
+    B.box(46, H, 33.9, 0.3, 3.2, 0.3, M.dark); B.box(46, H, 38.1, 0.3, 3.2, 0.3, M.dark);
+    B.box(46, H + 3.2, 36, 0.4, 0.4, 4.6, M.dark, { collide: false });
+    for (const [z, c] of [[35, M.neonPink], [37, M.neonYel]]) B.add(new THREE.SphereGeometry(0.2, 10, 8), c, 46.25, H + 2.9, z);
+    sign('THE RUSTWAY', '#5a3a2a', '#ffd23f', 22.7, 2.2, 31.5, 5, 1, Math.PI, false);
+    B.add(new THREE.BoxGeometry(0.25, 3, 0.25), M.dark, 20.4, 1.5, 31.6); B.add(new THREE.BoxGeometry(0.25, 3, 0.25), M.dark, 25, 1.5, 31.6);
+    addDecal(TX.graffiti(3), 59.95 + 0.27, 1.5, 70, 6, 2.4, Math.PI / 2);
+  }
+
   // ------------------------------------------------------------ The Deep End (drained pool, east lot)
   // A pool sunk into the ground: coping at street level, a 3.2 m deep bowl with quarter walls all
   // round (their copings grind), a low spine across the middle and a diving board over the deep end.

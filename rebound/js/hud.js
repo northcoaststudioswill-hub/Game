@@ -134,7 +134,8 @@ export class HUD {
     const rows = [
       ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], ['Jump · Ollie (hold = higher)', 'jump'],
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
-      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
+      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'], ['Powerslide (hold while rolling; let go with the stick held to cut a turn)', 'grind'],
+      ['Wall Plant (hit a wall head-on in the air, then press)', 'jump'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Sprint · Push', 'sprint'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Cycle forms', 'formPrev', 'formNext'],

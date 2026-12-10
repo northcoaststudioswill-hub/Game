@@ -317,6 +317,12 @@ export class Player {
     const hs = this.speedH;
     if (this.state === 'ground' || this.state === 'manual') {
       const n = this.normal;
+      // powerslide: hold B while rolling (no rail in reach: checkGrind already ran). Runs before the
+      // board's grip so the slide owns the velocity. The board swings
+      // sideways, sheds speed, scores as a linking trick; let go with the stick held to cut a sharp turn.
+      this.bHeldT = inp.held.grind ? (this.bHeldT || 0) + dt : 0;
+      if (this.pslide) { this.updatePslide(dt, w, wl); if (this.state === 'ground' && inp.take('jump', 0.14)) { this.endPslide(w, wl, true); this.ollie(9.2); } return; }
+      if (this.state === 'ground' && this.bHeldT > 0.08 && hs > 5 && !(this.revertT < 0.45)) this.startPslide(w, wl);
       // steering: carve the velocity with the board heading
       if (wl > 0.2) {
         const want = Math.atan2(w.x, w.z);
@@ -373,9 +379,48 @@ export class Player {
         return;
       }
     } else { // air
+      if (this.plantWin > 0) { this.plantWin -= dt; if (this.input.take('jump', 0.12)) { this.wallPlant(); return; } }
       this.airControl(dt, 5, 0);
       this.updateAirTricks(dt);
     }
+  }
+
+  startPslide(w, wl) {
+    const hs = this.speedH;
+    const dir = new THREE.Vector3(this.vel.x / hs, 0, this.vel.z / hs);
+    // slide to the side the stick leans (frontside / backside), else the natural side
+    const right = new THREE.Vector3(-dir.z, 0, dir.x);
+    const side = wl > 0.3 ? (w.x * right.x + w.z * right.z >= 0 ? 1 : -1) : 1;
+    this.pslide = { t: 0, dir, side, scored: false, travel: Math.atan2(dir.x, dir.z) };
+    this.g.audio.noise?.(0.35, 600, 0.25, 'bandpass'); this.g.fx.dust(this.pos, 8); this.g.rumble?.(0.3, 0.2, 120);
+  }
+  updatePslide(dt, w, wl) {
+    const s = this.pslide, inp = this.input;
+    s.t += dt;
+    // the stick bends the slide's path a little
+    if (wl > 0.3) { const want = Math.atan2(w.x, w.z); s.travel += clamp(wrapAngle(want - s.travel), -1.4 * dt, 1.4 * dt); }
+    s.dir.set(Math.sin(s.travel), 0, Math.cos(s.travel));
+    const sp = Math.max(0, this.speedH - 6.5 * dt);
+    this.vel.x = s.dir.x * sp; this.vel.z = s.dir.z * sp;
+    this.applySlope(dt, 1.0);
+    this.yaw = dampAngle(this.yaw, s.travel + s.side * Math.PI / 2, 14, dt);
+    if (!s.scored && s.t > 0.12) { s.scored = true; this.combo.add('Powerslide', 90, 0.5); }
+    if (s.scored) this.combo.flow('Powerslide', 60, dt);
+    if (Math.random() < 0.6) this.g.fx.dust(this.pos, 1);
+    if (Math.random() < 0.35) this.g.fx.sparks(this.pos, s.dir.clone().negate(), 1);
+    if (!inp.held.grind || sp < 2 || s.t > 1.8 || this.state !== 'ground') this.endPslide(w, wl, false);
+  }
+  endPslide(w, wl, quiet) {
+    const s = this.pslide; if (!s) return;
+    this.pslide = null; this.bHeldT = -0.25; // no instant re-slide while B is still down
+    const sp = this.speedH;
+    // let go with the stick held: snap out toward it (a sharp cut); otherwise carry on down the slide line
+    let head = s.travel;
+    if (wl > 0.3) { const want = Math.atan2(w.x, w.z); if (Math.abs(wrapAngle(want - s.travel)) < 2.0) head = want; }
+    this.yaw = head;
+    const k = head === s.travel ? 1 : 0.88;
+    this.vel.x = Math.sin(head) * sp * k; this.vel.z = Math.cos(head) * sp * k;
+    if (!quiet) this.g.audio.land?.(0.25);
   }
 
   ollie(power) {
@@ -415,6 +460,15 @@ export class Player {
   }
   spinAccExtra() { return 0; }
 
+  wallPlant() {
+    const n = this.plantN, kick = Math.max(7, this.plantInto * 0.75);
+    this.vel.set(n.x * kick, 8.8, n.z * kick);
+    this.yaw = Math.atan2(n.x, n.z); this.plantWin = 0; this.wallCD = 0.3;
+    this.plantsThisAir = (this.plantsThisAir || 0) + 1; this.jumpHeld = true; this.peakY = this.pos.y;
+    this.flip = null; this.grabbing = null;
+    this.combo.add('Wall Plant', 220); this.g.audio.ollie(); this.kip.squash.kick(6);
+    this.g.fx.dust(this.pos.clone().add(new THREE.Vector3(-n.x * 0.4, 0.4, -n.z * 0.4)), 8); this.g.rumble?.(0.45, 0.3, 120);
+  }
   updateAirTricks(dt) {
     const inp = this.input;
     // specials: run their course; nothing else starts meanwhile
@@ -612,6 +666,7 @@ export class Player {
 
   leaveGround() {
     if (this.state === 'manual') this.endManual();
+    this.pslide = null;
     const wasSteep = this.normal.y < 0.45;
     this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y; this.airShifted = false;
     this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
@@ -713,7 +768,7 @@ export class Player {
       this.mox.squash.kick(-3);
     }
     if (mode === 'foot' && fall > 6) this.g.fx.dust(this.pos, 10);
-    this.vertAir = false; this.spinAcc = 0; this.flipsThisAir = 0;
+    this.vertAir = false; this.spinAcc = 0; this.flipsThisAir = 0; this.plantsThisAir = 0; this.plantWin = 0;
     if (this.state === 'ground' && this.input.pressed('jump', 0.15) && mode !== 'rubber') {
       // buffered jump on landing
     }
@@ -749,6 +804,15 @@ export class Player {
       this.combo.add('Wallride', 200); this.g.audio.noise(0.3, 1000, 0.2, 'bandpass'); this.g.rumble?.(0.4, 0.3, 160);
       this.flip = null; this.grabbing = null;
       return;
+    }
+    // wall plant: hit a wall head-on in the air and press jump (just before or just after) to kick off it
+    if (this.mode === 'board' && into > 3.5) {
+      const along = Math.sqrt(Math.max(0, hs * hs - into * into));
+      if (along < into * 1.1 && (this.plantsThisAir || 0) < 2) {
+        this.plantWin = 0.2; this.plantN = this.plantN || new THREE.Vector3(); this.plantN.copy(n); this.plantInto = into;
+        if (inp.take('jump', 0.18)) this.wallPlant();
+        return;
+      }
     }
     if (this.mode === 'foot') {
       // ledge grab
@@ -1023,7 +1087,7 @@ export class Player {
     let flipX = 0, spinY = 0, rollZ = 0;
     if (mode === 'foot' && this.flipAnim > 0) { this.flipAnim = Math.max(0, this.flipAnim - dt * 2.4); flipX = (1 - this.flipAnim) * Math.PI * 2; if (this.flipAnim === 0) flipX = 0; }
     if (this.spinT > 0) spinY = (1 - this.spinT / 0.45) * Math.PI * 4;
-    if (mode === 'board' && st === 'ground') rollZ = clamp(-this.turnRate * 0.06, -0.35, 0.35);
+    if (mode === 'board' && st === 'ground') rollZ = this.pslide ? -0.32 * this.pslide.side : clamp(-this.turnRate * 0.06, -0.35, 0.35);
     const sp = this.special, spE = sp ? smooth(Math.min(1, sp.t)) : 0;
     if (sp && sp.kind === 'comet') flipX = -spE * Math.PI * 2;
     if (sp && sp.kind === 'varial') spinY = spE * Math.PI * 2;
