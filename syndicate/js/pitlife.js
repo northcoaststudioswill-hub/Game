@@ -6,7 +6,8 @@
   const G = window.G, T = window.THREE, F = G.fight;
   const rand = (a, b) => a + Math.random() * (b - a), S = () => F.edgeApi.S, RAD = () => G.world.AR * S();
   const arena = () => G.world.get('arena'), sc = () => arena().scene;
-  const inPit = (x, y) => { const A = RAD() - 36; return Math.abs(x) <= A && Math.abs(y) <= A && Math.abs(x) + Math.abs(y) <= A * 1.38; };
+  const fade = (b, k) => { k = Math.max(0, Math.min(1, k)); b.m.g.traverse(o => { if (o.material) { o.material.transparent = true; o.material.opacity = k; o.material.depthWrite = k > 0.95; } }); };
+  const inPit = (x, y) => { const A = RAD() - 52; return Math.abs(x) <= A && Math.abs(y) <= A && Math.abs(x) + Math.abs(y) <= (RAD() - 40) * 1.3; };       /* the boar is longer than a fighter: it stops a body's length short of the fence */
   let opp = null, crowdOk = false, bottleOk = false, clock = 0, ev = null, evAt = 0, evDone = true, lastAtk = 0, stale = 0, hotT = 0, chantT = 0, booT = 0, foeChanted = false, tally = null, lanterns = null;
 
   // ------------------------------------------------------------ the stands
@@ -19,7 +20,7 @@
     if (bottleOk && Math.random() < 0.5 && F.hazard) F.hazard('bottle', F.P); }
   const shortName = e => String((e && e.name) || '').split(/[\s,]/)[0].toUpperCase();
 
-  F.onFire = (e, ab, a) => { if (e && e.isPlayer) lastAtk = clock; if (beast && beast.hp > 0 && e && ab) hitBeast(e, ab, a == null ? e.aim : a); };
+  F.onFire = (e, ab, a) => { if (e && e.isPlayer) lastAtk = clock; if (beast && beast.hp > 0 && beast.st !== 'gone' && e && ab) hitBeast(e, ab, a == null ? e.aim : a); };
   F.onText = (e, s) => { if (/CRIT|SHATTER|SEVER|BREAK|PARRIED|PERFECT DODGE|WALL|RIPOSTE|BLOCK!|WARD!|FLARE!/.test(String(s))) kick(0.6); };
   if (G.hitSound) { const hs0 = G.hitSound; G.hitSound = function (att, tgt, ab, crit) { if (F.active && (crit || (ab && ab.heavy))) kick(0.9); return hs0.apply(this, arguments); }; }
 
@@ -72,16 +73,18 @@
       if (b.charges >= 5) { b.st = 'leave'; b.t = 0; } else { const dx = tg.x - b.x, dy = tg.y - b.y, d = Math.hypot(dx, dy) || 1; b.ux = dx / d; b.uy = dy / d; b.len = d + 150; face(b.ux, b.uy); b.st = 'aim'; b.t = 0; b.hit = new Set(); G.sfx('vent');
         F.edgeApi.fx({ k: 'trail', x1: b.x, y1: b.y, x2: b.x + b.ux * b.len, y2: b.y + b.uy * b.len, col: '#ff5a3a', t: 0, life: 0.95 }); } }
     else if (b.st === 'aim') { b.m.g.position.y = Math.abs(Math.sin(b.t * 30)) * 0.03; if (b.t > 0.9) { b.st = 'charge'; b.t = 0; b.run = 0; G.sfx('heavyswing'); } }
+    else if (b.st === 'charge' && b.gored) { b.gored = 0; b.st = 'dazed'; b.t = 1.0; b.charges++; G.sfx('wall'); }       /* it hits a body and stops there, not on through it */
     else if (b.st === 'charge') { const v = 9 * S() * dt, nx = b.x + b.ux * v, ny = b.y + b.uy * v; moving = true; sp = 2.4; b.run += v;
       if (!inPit(nx, ny)) { b.st = 'dazed'; b.t = 0; b.charges++; G.sfx('wall'); F.edgeApi.text(b, 'DAZED', '#ffe9a0', true); F.edgeApi.fx({ k: 'dust', x: b.x, y: b.y, r: 90, t: 0, life: 0.5 }); kick(0.5); }
       else { b.x = nx; b.y = ny; if (b.run > b.len) { b.st = 'pick'; b.t = 0; b.charges++; }
         [P, E].forEach(e => { if (!e || e.hp <= 0 || e.state === 'ko' || b.hit.has(e) || e.z > 20 || Math.hypot(e.x - b.x, e.y - b.y) > 38) return; b.hit.add(e);
           if (e.iframe > 0 || e.state === 'dodge') { F.edgeApi.text(e, 'DODGED', '#9fd0ff', false); if (e.isPlayer) kick(0.6); return; }
-          const g = e.guard > 0, dmg = Math.max(1, Math.round(e.maxHp * (g ? 0.025 : 0.07))); e.hp = Math.max(1, e.hp - dmg); e.flash = 0.12; e.hurt = 0.4; e.kx = b.ux * 260; e.ky = b.uy * 260; e.kBy = null;
+          b.gored = 1; const g = e.guard > 0, dmg = Math.max(1, Math.round(e.maxHp * (g ? 0.025 : 0.07))); e.hp = Math.max(1, e.hp - dmg); e.flash = 0.12; e.hurt = 0.4; e.kx = b.ux * 260; e.ky = b.uy * 260; e.kBy = null;
           if (!g) F.edgeApi.knockdown(e, 0.7); F.edgeApi.text(e, (g ? 'BRACED ' : 'GORED ') + dmg, g ? '#cfd8e0' : '#ff5a3a', true); G.sfx('hit'); if (G.state.gore !== false && !g) G.gfx.blood(e.x / S(), 1.0, e.y / S(), 14, 3); kick(e.isPlayer ? 0.5 : 1); if (G.rumble && e.isPlayer) G.rumble(200, 0.7); }); } }
     else if (b.st === 'dazed') { b.m.g.rotation.z = Math.sin(b.t * 18) * 0.12 * Math.max(0, 1 - b.t / 1.8); if (b.t > 1.8) { b.m.g.rotation.z = 0; b.st = 'pick'; b.t = 0; } }
-    else if (b.st === 'leave') { const gx = -RAD() * 0.75, gy = -RAD() * 0.75, dx = gx - b.x, dy = gy - b.y, d = Math.hypot(dx, dy); face(dx, dy); moving = true; sp = 1.4; if (d < 20) { if (b.m.g.parent) b.m.g.parent.remove(b.m.g); drop(b.m.g); beast = null; return; } b.x += dx / d * 170 * dt; b.y += dy / d * 170 * dt; }
-    else if (b.st === 'dead') { b.m.g.rotation.z = Math.min(1.5, b.t * 4); b.m.g.position.y = -Math.max(0, b.t - 2) * 0.3; if (b.t > 4) { if (b.m.g.parent) b.m.g.parent.remove(b.m.g); drop(b.m.g); beast = null; return; } }
+    else if (b.st === 'leave') { const gx = -(RAD() - 60) * 0.62, gy = -(RAD() - 60) * 0.62, dx = gx - b.x, dy = gy - b.y, d = Math.hypot(dx, dy); face(dx, dy); moving = true; sp = 1.4; if (d < 20) { b.st = 'gone'; b.t = 0; G.sfx('vent'); F.edgeApi.fx({ k: 'dust', x: b.x, y: b.y, r: 110, t: 0, life: 0.6 }); } b.x += dx / d * 170 * dt; b.y += dy / d * 170 * dt; }
+    else if (b.st === 'gone') { fade(b, 1 - b.t / 0.5); if (b.t > 0.5) { if (b.m.g.parent) b.m.g.parent.remove(b.m.g); drop(b.m.g); beast = null; return; } }       /* the handlers' smoke: it fades off the sand instead of walking into the fence */
+    else if (b.st === 'dead') { b.m.g.rotation.z = Math.min(1.5, b.t * 4); if (b.t > 2.5) fade(b, 1 - (b.t - 2.5) / 1.5); if (b.t > 4) { if (b.m.g.parent) b.m.g.parent.remove(b.m.g); drop(b.m.g); beast = null; return; } }
     b.m.g.position.x = b.x / S(); b.m.g.position.z = b.y / S();
     b.m.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(b.t * 14 * sp + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.6 : 0; });
     if (b.flash > 0 !== !!b.lit) { b.lit = b.flash > 0; b.m.g.children.forEach(c => { if (c.material && c.material.emissive) c.material.emissive.setHex(b.lit ? 0x661010 : 0x000000); }); }

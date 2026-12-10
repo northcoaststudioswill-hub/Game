@@ -145,7 +145,7 @@
     const MARKSAY = ['I have got a guy, bro. The guy is me.', 'Real ones bet big.', 'Odds! Fresh odds!', 'Bro. BRO. Look at this roll.', '…what were we doing?', 'Respect. Respect.'];
     let chatT = 4, markT = 6;
     const npcs = [fence, gm, mark, punter, k1, k2, k3, k4, sit, sit2];
-    const obstacles = [[14, -1.6, 17.2, 0.7], [19.4, -1, 22.2, 0.7], [23.5, -1.2, 27.7, 1.9], [12.1, -1.3, 13.8, -0.2], [2.4, -1.1, 3.2, -0.2], [6.8, -1.1, 7.6, -0.2], [11.2, 6.2, 16.8, 11.8], [4.9, 14.6, 8.1, 16.7], [10.2, 16.8, 13.4, 18.9], [19.9, 16, 23.1, 18.1], [28, 10.6, 30.2, 13.8], [2.4, 17.4, 4.4, 19.4], [29.9, 18.3, 30.9, 19.3], [15.3, 18.6, 17.9, 20.2], [-0.7, 1, 0.1, 1.8], [-0.1, 4.2, 0.7, 5], [0.1, 1.2, 1.1, 2], [28, 2.2, 28.8, 3], [28.1, 7.7, 28.9, 8.5], [-0.1, 12, 1.4, 13.3]];
+    const obstacles = [[8.9, -0.9, 9.5, -0.3], [22.45, -1.05, 23.15, -0.35], [14, -1.6, 17.2, 0.7], [19.4, -1, 22.2, 0.7], [23.5, -1.2, 27.7, 1.9], [12.1, -1.3, 13.8, -0.2], [2.4, -1.1, 3.2, -0.2], [6.8, -1.1, 7.6, -0.2], [11.2, 6.2, 16.8, 11.8], [4.9, 14.6, 8.1, 16.7], [10.2, 16.8, 13.4, 18.9], [19.9, 16, 23.1, 18.1], [28, 10.6, 30.2, 13.8], [2.4, 17.4, 4.4, 19.4], [29.9, 18.3, 30.9, 19.3], [15.3, 18.6, 17.9, 20.2], [-0.7, 1, 0.1, 1.8], [-0.1, 4.2, 0.7, 5], [0.1, 1.2, 1.1, 2], [28, 2.2, 28.8, 3], [28.1, 7.7, 28.9, 8.5], [-0.1, 12, 1.4, 13.3]];
     // thresholds: a coloured ring on the ground wherever something can be used, so destinations read from across the square
     [[5, 0.4, 0xff5030], [11, 0.6, 0xdccba3], [15.6, 1.3, 0x4ad0a0], [20.4, 1.3, 0xb070ff], [25.6, 2.5, 0x8aff5a], [28.3, 6.2, 0x6af0ff], [-0.2, 3, 0xffb060], [-0.2, 9, 0x60b8ff], [1.3, 14.5, 0xe8e4f8]].forEach(q => { const r = new T.Mesh(new T.RingGeometry(0.62, 0.78, 28), new T.MeshBasicMaterial({ color: q[2], transparent: true, opacity: 0.5, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.set(Math.max(0.3, q[0]), 0.03, q[1]); s.add(r); const d = new T.Mesh(new T.CircleGeometry(0.62, 24), new T.MeshBasicMaterial({ color: q[2], transparent: true, opacity: 0.1, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.position.copy(r.position); s.add(d); });
     // bout posters and damp on the walls
@@ -165,7 +165,7 @@
         { x: -12.9, z: 19.3, r: 1.7, y: 3.6, label: 'Your Hideout', act: 'Go home', go: () => G.ui.hideout() },
         { x: 1.3, z: 14.5, r: 1.5, y: 4.2, label: 'The Long Stair', act: 'Read the proclamation', go: () => G.ui.stair(), badge: () => G.state.stairSeen !== (Object.keys(G.state.wins).length + (G.state.losses || 0)) }
       ],
-      blocked: (x, z) => (x < -0.55 && !(x > -13.4 && z > 18.2 && z < 20.7)) || x > X1 + 0.9 || z < -0.75 || z > Z1 + 0.9 || obstacles.some(o => x > o[0] - 0.35 && x < o[2] + 0.35 && z > o[1] - 0.35 && z < o[3] + 0.35),
+      blocked: (x, z) => (x < -0.55 && !(x > -13.4 && z > 18.2 && z < 20.25)) || x > X1 + 0.9 || z < -0.75 || z > Z1 + 0.9 || obstacles.some(o => x > o[0] - 0.35 && x < o[2] + 0.35 && z > o[1] - 0.35 && z < o[3] + 0.35),
       update: (t) => {
         { const rf = s.userData.rowFolk; if (rf) { rf.forEach((q, i) => q[0].pose({ t: t + i * 2.1, act: q[1] })); const w = walker; if (w.x < -2.5 && !G.ui.isOpen() && !G.talk && (s.userData.rowT = (s.userData.rowT || 3) - 0.016) <= 0) { s.userData.rowT = 6 + Math.random() * 6; const q = rf.slice().sort((a, b) => Math.hypot(a[0].root.position.x - w.x, a[0].root.position.z - w.z) - Math.hypot(b[0].root.position.x - w.x, b[0].root.position.z - w.z))[0]; if (Math.hypot(q[0].root.position.x - w.x, q[0].root.position.z - w.z) < 5) gfx.floatText(q[0].root.position.x, 2.5, q[0].root.position.z, q[2][Math.floor(Math.random() * q[2].length)], '#ffe9c0'); } } }
         if (life) life(t);
@@ -323,6 +323,18 @@
           if ((cx === 13 || cx === 14) && cz <= 1) return false;                 // keep the exit clear
           const o = it.walk ? rugs[k] : occ[k]; if (o && o.i !== skip) return false;      // rugs sit on their own layer, so things can stand on them
         }
+        if (it.walk) return true;
+        { let lo = 0, hi = 0; for (let i = 0; i < f[0]; i++) for (let j = 0; j < f[1]; j++) { if (z + j > HZ) continue; if (x + i <= 5) lo++; else if (x + i <= HX) hi++; } if (lo && hi) return false; }       /* nothing straddles the low wall down the middle of the house */
+        const DOORS = ['4,' + HZ, '4,' + (HZ + 1), HX + ',3', (HX + 1) + ',3', '5,2', '6,2'], wk = W.walker && W.walker.place === H ? Math.round(W.walker.x) + ',' + Math.round(W.walker.z) : null;
+        for (let i = 0; i < f[0]; i++) for (let j = 0; j < f[1]; j++) { const k = (x + i) + ',' + (z + j); if (DOORS.includes(k) || k === wk) return false; }       /* the doorways stay open, and nothing lands on your own feet */
+        { const cells = []; for (let i = 0; i < f[0]; i++) for (let j = 0; j < f[1]; j++) cells.push((x + i) + ',' + (z + j));
+          const was = cells.map(k => occ[k]), skipK = skip != null ? Object.keys(occ).filter(k => occ[k] && occ[k].i === skip) : [], skipV = skipK.map(k => occ[k]);
+          const cut = () => { const seen = { '13,1': 1 }, q = [[13, 1]]; let free = 0; for (let a = 0; a < GW; a++) for (let b = 0; b < GD; b++) if (!H.blocked(a, b)) free++;
+            while (q.length) { const [a, b] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => { const na = a + u, nb = b + v, k = na + ',' + nb; if (seen[k] || na < 0 || nb < 0 || na >= GW || nb >= GD || H.blocked(na, nb) || H.blocked(a + u / 2, b + v / 2)) return; seen[k] = 1; q.push([na, nb]); }); }
+            return free - Object.keys(seen).length; };
+          skipK.forEach(k => delete occ[k]); const before = cut(); cells.forEach(k => { occ[k] = { i: -99 }; }); const after = cut();
+          cells.forEach((k, n) => { if (was[n] === undefined) delete occ[k]; else occ[k] = was[n]; }); skipK.forEach((k, n) => { occ[k] = skipV[n]; });
+          if (after > before) return false; }       /* and nothing walls off a corner of the room you could no longer reach */
         return true;
       },
       refresh: () => {
@@ -466,9 +478,15 @@
       if (!walker.coast) { walker.lmx = mx / l; walker.lmz = mz / l; }
       const spd = 4.9 * walker.v * Math.min(1, l) * walker.turnK * near, sp = spd * dt, nx = walker.x + mx / l * sp, nz = walker.z + mz / l * sp, ox = walker.x, oz = walker.z;
       { const r = Math.min(14, Math.max(4, spd * Math.PI / 0.9)); walker.wrate = r; walker.stride = Math.max(0.7, Math.min(1.35, spd * Math.PI / (r * 0.9))); }       // feet that keep pace with the ground
-      const inside = pl.blocked(walker.x, walker.z);       // if something ever leaves you standing in a wall, you can always walk out of it
-      if (inside || !pl.blocked(nx, walker.z)) walker.x = nx;
-      if (inside || !pl.blocked(walker.x, nz)) walker.z = nz;
+      // people are solid too: anyone standing in the square (keepers, sitters, passers-by, the crew at home) is stepped round, not walked through
+      if (!pl._folkT || t - pl._folkT > 1 || t < pl._folkT) { pl._folkT = t; const f = []; if (pl.scene) pl.scene.traverse(o => { if (o.userData && o.userData.isChar && o !== walker.char.root) f.push(o); }); pl._folk = f; }
+      const folk = pl._folk || [], B = (x, z) => pl.blocked(x, z) || folk.some(o => { if (!o.visible || !o.parent) return false; const e = o.matrixWorld.elements; return Math.abs(e[12] - x) < 0.5 && Math.abs(e[14] - z) < 0.5 && Math.hypot(e[12] - x, e[14] - z) < 0.5; });
+      const inside = B(walker.x, walker.z);       // if something ever leaves you standing in a wall or a person, you can walk out of it, but only out: never on through it
+      if (!inside) { if (!B(nx, walker.z)) walker.x = nx; if (!B(walker.x, nz)) walker.z = nz;
+        if (Math.hypot(walker.x - ox, walker.z - oz) < sp * 0.3) { let o = null, od = 0.9; folk.forEach(q => { if (!q.visible || !q.parent) return; const e = q.matrixWorld.elements, d = Math.hypot(e[12] - walker.x, e[14] - walker.z); if (d < od) { od = d; o = e; } });       /* bumped into somebody: slide round them */
+          if (o) { const rx = walker.x - o[12], rz = walker.z - o[14], rl = Math.hypot(rx, rz) || 1; let tx = -rz / rl, tz = rx / rl; if (tx * mx + tz * mz < 0) { tx = -tx; tz = -tz; } const ax = walker.x + tx * sp, az = walker.z + tz * sp; if (!B(ax, az)) { walker.x = ax; walker.z = az; } } } }
+      else { let ex = null, ez = null; for (let r = 0.1; r < 4 && ex == null; r += 0.1) for (let a = 0; a < 16; a++) { const px = walker.x + Math.cos(a * Math.PI / 8) * r, pz = walker.z + Math.sin(a * Math.PI / 8) * r; if (!B(px, pz)) { ex = px; ez = pz; break; } }
+        if (ex != null) { const d0 = Math.hypot(ex - walker.x, ez - walker.z) || 1, st = Math.min(d0, Math.max(sp, 0.05)); walker.x += (ex - walker.x) / d0 * st; walker.z += (ez - walker.z) / d0 * st; } }       /* straight out to the nearest open ground */
       if (walker.target && Math.hypot(walker.x - ox, walker.z - oz) < sp * 0.2) { walker.stuckT = (walker.stuckT || 0) + dt; if (walker.stuckT > 0.35) { walker.stuckT = 0; if ((walker.retry = (walker.retry || 0) + 1) <= 2) { const np = W.findPath(pl, { x: walker.x + (walker.x % 1 > 0.5 ? 0.3 : -0.3), z: walker.z + (walker.z % 1 > 0.5 ? 0.3 : -0.3) }, walker.target); walker.path = np && np.length ? np : walker.path; } else { const tg = walker.target; walker.target = null; walker.retry = 0; if (tg.go && Math.hypot(tg.x - walker.x, tg.z - walker.z) < (tg.r || 0.3) + 0.9) { walker.v = 0; tg.go(); } } } }       // snagged a step short of a place you tapped (somebody standing in the doorway): open it anyway else { walker.stuckT = 0; if (!walker.target) walker.retry = 0; }       // snagged on a corner: plan again from here twice before giving up
       if (!walker.coast) walker.face = Math.atan2(mx, mz); { const w0 = walker.walk; walker.walk += dt * (walker.wrate || (3 + 8 * walker.v)); if (Math.floor(walker.walk / Math.PI) !== Math.floor(w0 / Math.PI) && !frozen) G.sfx('step'); }
     }

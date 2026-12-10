@@ -182,7 +182,7 @@
       else if (david) david.root.visible = false;
     };
     const blocked0 = h.blocked;
-    h.blocked = (x, z) => blocked0(x, z) || (!!(G.state.hero && O.known(G.state)) && ((x > X - 1.5 && x < X + 1.5 && z > Z - 1.5 && z < Z + 0.9) || (Math.abs(x - (X + 1.7)) < 0.5 && Math.abs(z - (Z - 0.2)) < 0.5)));
+    h.blocked = (x, z) => blocked0(x, z) || (!!(G.state.hero && O.known(G.state)) && ((x > X - 1.5 && x < X + 1.5 && z > Z - 1.5 && z < Z + 1.2) || (Math.abs(x - (X + 1.7)) < 0.5 && Math.abs(z - (Z - 0.2)) < 0.5)));
     return h;
   };
   const or0 = ui.oracle;
