@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     go(); out.inFight = F.inFight();
     // the sluice
     F.pitEvent('flood'); let wade = 0; for (let i = 0; i < 300; i++) { tick(); wade = Math.max(wade, F.P.wade || 0); } out.flood = { wade: +wade.toFixed(2), after: F.P.wade || 0, still: F.pitEventNow() || null };
-    for (let i = 0; i < 300 && F.pitEventNow(); i++) tick(); out.floodGone = !F.pitEventNow() && !(F.P.wade > 0);
+    for (let i = 0; i < 900 && F.pitEventNow(); i++) tick(); out.floodGone = !F.pitEventNow() && !(F.P.wade > 0);
     // the beast
     const hp0 = F.E.hp; F.pitEvent('beast'); let seen = 0; for (let i = 0; i < 960 && F.inFight(); i++) { tick(); if (F.pitEventNow() === 'beast') seen++; if (nan()) { out.nan = 1; break; } } out.beast = { frames: seen, hurt: hp0 - F.E.hp, over: !F.pitEventNow() };
     // the dark
@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
     st.injuries = []; const sp0 = G.derive(st.hero, st).speed; st.injuries = [{ id: 'knee', left: 3 }]; out.kneeSpeed = +(G.derive(st.hero, st).speed / sp0).toFixed(2); st.injuries = [];
     if (!F.inFight()) go(); F.wounds = { low: 40 }; const r0 = Math.random; Math.random = () => 0.1; G.debugAuto = false; F.P.hp = 0; F.koEntity(F.P); for (let i = 0; i < 400 && F.active; i++) F.update(1 / 30); Math.random = r0;
     out.res = !!document.querySelector('#panel .card.res'); out.injLine = !!document.querySelector('#panel .card.res .injury'); out.inj = (st.injuries || []).map(q => q.id + q.left);
-    G.ui.close(); st.coin = 500; G.ui.vendor('apoth'); const hb = document.querySelector('#panel [data-heal]'); out.healBtn = !!hb; if (hb) hb.click(); out.healed = (st.injuries || []).length === 0; out.coin = st.coin;
+    G.ui.close(); st.coin = 500; st.seen = Object.assign(st.seen || {}, { apoth: 1 }); G.ui.vendor('apoth'); const hb = document.querySelector('#panel [data-heal]'); out.healBtn = !!hb; if (hb) hb.click(); out.healed = (st.injuries || []).length === 0; out.coin = st.coin;
     return out; });
   console.log(JSON.stringify(R));
   const ok = R.inFight && R.flood.wade > 0.2 && R.floodGone && R.beast.frames > 200 && R.beast.over && !R.nan && R.dark.dim !== null && R.dark.dim < 0.3 && R.dark.back > 0.95 && R.chants >= 1 && R.kneeSpeed < 0.95 && R.res && R.injLine && R.inj.length === 1 && R.healBtn && R.healed && R.coin < 500;

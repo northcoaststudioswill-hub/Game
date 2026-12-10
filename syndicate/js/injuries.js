@@ -22,7 +22,7 @@
 
   // the pit keeps count of where the big ones landed (fight.js fills F.wounds)
   const fs0 = G.fight.start;
-  G.fight.start = function (o) { G.fight.wounds = {}; G.fight.noInj = !!(o && (o.spar || o.garden || o.ex));       // practice, the garden and shows are fought whole G.fight.injOk = !!(o && !o.spar && !o.garden && !o.ex && !(G.fight.firstFight && G.fight.firstFight(o))); const r = fs0.apply(this, arguments);
+  G.fight.start = function (o) { G.fight.wounds = {}; G.fight.noInj = !!(o && (o.spar || o.garden || o.ex)); /* practice, the garden and shows are fought whole */ G.fight.injOk = !!(o && !o.spar && !o.garden && !o.ex && !(G.fight.firstFight && G.fight.firstFight(o))); const r = fs0.apply(this, arguments);
     const st = G.state, l = list(st); if (l.length && live() && o && !o.spar && !o.garden && G.ui.toast) setTimeout(() => { if (G.fight.active) G.ui.toast('Fighting hurt: ' + l.map(q => INJ[q.id] ? INJ[q.id].name : q.id).join(', ') + '.'); }, 2400);
     return r; };
 
