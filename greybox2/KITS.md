@@ -1537,7 +1537,7 @@ kit: `perfCheck`, `perfFix`, `perfFixes`
 
 ## persona
 
-*kits · on · needs character, motion · uses faces, hero*
+*kits · on · needs character, motion · uses faces, hero, dialogue*
 
 ```
 PERSONA: everyone walks like themself. A persona (confidence, vigour, anxiety, discipline, grace, age, tiredness, each

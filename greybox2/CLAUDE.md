@@ -261,6 +261,11 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Persona (kits/persona): a motion afterPose layer + a `speed` hook from a design's `persona`/`gait` (preset or numbers)
   or its face temper; values are relative to plain, so plain changes nothing. Joint signs: spine x+ leans forward,
   shoulder x- lifts the arm forward, elbow x- bends, clavicle z is up on L and down on R. `kit.gesture(c, name)`.
+- Connected by the prompter: boss words (boss, final boss, warlord ...) or a dungeon with 4+ foes add one sprung brute
+  boss at the far end; talkers get a persona by role (elder, brisk merchant, proud guard, swagger friend) and gesture
+  on each talk line from its words (welcome -> beckon, ? -> think, ! -> fist, no -> no). The quality tiers also set
+  the sharpness (pixel ratio 2 / 1.6 / 1.25; event `quality`). Check game opens locked doors whose key it can reach
+  (`gb.nav.ignore(solids)` leaves solids out of the walk grid for a while).
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

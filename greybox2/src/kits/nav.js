@@ -15,7 +15,8 @@ GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
   const G = { cell: 0.5, x0: 0, z0: 0, nx: 0, nz: 0, cost: null, sig: '', builds: 0, ms: 0 };
   let dirty = true, sigT = 0, plansThisFrame = 0;
   const BLOCK = 255;
-  const moving = (o) => L.MOVERS.some((m) => m.solid === o);
+  const IGN = new Set();   // solids left out for a while (kits/checker: doors whose key she can reach)
+  const moving = (o) => IGN.has(o) || L.MOVERS.some((m) => m.solid === o);
   // A signature of everything that changes where one can walk (checked once a second).
   function signature() {
     const r = L.room, S = L.solids;
@@ -202,7 +203,8 @@ GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
     return dd;
   }
   const clear = (ax, az, bx, bz) => { ensure(); return lineOpen(ax, az, bx, bz, true); };
-  return { path, steer, walkable, clear, grid: G,
+  const ignore = (list) => { IGN.clear(); for (const o of list || []) IGN.add(o); dirty = true; };
+  return { path, steer, walkable, clear, grid: G, ignore,
     kit: {
       navPath: (x0, z0, x1, z1) => path([x0, z0], [x1, z1]),
       navWalkable: (x, z) => walkable(x, z),

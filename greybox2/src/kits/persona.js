@@ -7,7 +7,7 @@
    (kits/faces), else it is plain. Presets: proud, timid, weary, swagger, brisk, graceful, elder, sneaky, hulking, plain.
    Game file: "persona": false turns it off. Kit: setPersona(c, preset | {numbers}), personaOf(c), gesture(c, name, secs),
    gestures(), personas(). Event: gesture (c, name). */
-GB.module('persona', { needs: ['character', 'motion'], uses: ['faces', 'hero'] }, (gb) => {
+GB.module('persona', { needs: ['character', 'motion'], uses: ['faces', 'hero', 'dialogue'] }, (gb) => {
   const M = gb.motion;
   const on = gb.config.persona !== false;
   const BASE = { confidence: 0.5, vigor: 0.5, anxiety: 0.2, discipline: 0.5, grace: 0.4, age: 0.2, tired: 0 };
@@ -132,6 +132,18 @@ GB.module('persona', { needs: ['character', 'motion'], uses: ['faces', 'hero'] }
       if (k >= 1) st.g = null;
       else { const off = GEST[g.name].fn(k, Math.max(0, w)); for (const n in off) add(N[n], off[n]); }
     }
+  });
+  // a gesture for each line someone says in a talk (kits/dialogue): read from the words, not every line
+  let lastGest = '';
+  gb.on('talkLine', () => {
+    const T = gb.dialogue && gb.dialogue.TALK, sp = T && T.speaker && T.speaker.c;
+    if (!on || !sp || !T.full) return;
+    const tx = String(T.full).toLowerCase();
+    const g = /^(no|never|not)\b|\bcan't\b|\bwon't\b/.test(tx) ? 'no' : /\b(welcome|come|follow|this way|over here)\b/.test(tx) ? 'beckon'
+      : /\?$/.test(tx.trim()) || /\b(maybe|perhaps|who knows|hmm)\b/.test(tx) ? 'think' : /!$/.test(tx.trim()) ? 'fist'
+      : /\b(sigh|tired|long time|alas|sadly)\b/.test(tx) ? 'sigh' : 'nod';
+    if (g === lastGest && g === 'nod' && Math.random() < 0.5) return;
+    lastGest = g; gesture(sp, g);
   });
   return { kit: {
     setPersona: (c, p) => { c = c || gb.hero.hero; const st = stateOf(c); st.auto = false; st.P = mk(p); st.name = typeof p === 'string' ? p : 'custom'; st.K = params(st.P); return st.name; },

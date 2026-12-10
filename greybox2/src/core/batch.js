@@ -144,7 +144,7 @@ GB.module('batch', { needs: ['render', 'ui'] }, (gb) => {
   }
 
   // ---- quality: shadows only
-  const QUALITY = {
+  const QUALITY = {   // the event 'quality' (tier) lets kits cut back too (kits/haze, kits/glaze)
     high: { map: 2048, type: T.PCFSoftShadowMap, reach: 1 },
     medium: { map: 1024, type: T.PCFShadowMap, reach: 0.8 },
     low: { map: 512, type: T.PCFShadowMap, reach: 0.6 }
@@ -165,6 +165,10 @@ GB.module('batch', { needs: ['render', 'ui'] }, (gb) => {
     sc.updateProjectionMatrix();
     if (sun.shadow.mapSize.x !== q.map) { sun.shadow.mapSize.set(q.map, q.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     renderer.shadowMap.type = q.type; renderer.shadowMap.needsUpdate = true;
+    // sharpness follows the tier: a phone screen at 3x drawn at 2x (high), 1.6x (medium), 1.25x (low) fills far fewer pixels
+    const dpr = window.devicePixelRatio || 1, pr = Math.min(dpr, { high: 2, medium: 1.6, low: 1.25 }[tier]);
+    if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); gb.emit('resize', innerWidth, innerHeight); }
+    gb.emit('quality', tier);
     if ($('bQuality')) $('bQuality').textContent = 'Quality: ' + (QL.want === 'auto' ? 'auto (' + tier + ')' : tier);
   }
   function setQuality(want) {

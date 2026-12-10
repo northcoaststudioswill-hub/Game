@@ -37,7 +37,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['beetle', ['beetle', 'beetles', 'ant', 'ants', 'mantis', 'mantises', 'roach', 'roaches', 'cockroach', 'cockroaches', 'termite', 'termites', 'hive', 'insectoid', 'insectoids']],
     ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
     ['archer', ['archer', 'archers', 'bandit', 'bandits', 'sniper', 'snipers', 'hunter', 'hunters', 'shooter', 'shooters', 'ranger', 'rangers']],
-    ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'boss', 'bosses', 'knight', 'knights', 'bear', 'bears']],
+    ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'knight', 'knights', 'bear', 'bears']],
     ['statue', ['statue', 'statues', 'weeping', 'mannequin', 'mannequins', 'gargoyle', 'gargoyles']],   // kits/oddfoes: frozen while watched
     ['phantom', ['phantom', 'phantoms', 'ghosts', 'spirit', 'spirits', 'wraith', 'wraiths', 'specter', 'specters', 'spectre', 'spectres', 'poltergeist', 'poltergeists']],   // blink behind her
     ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
@@ -74,6 +74,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.arsenal = /\b(survivors?[- ]?(like|style|game)?|bullet heaven|auto[- ]?(fire|firing|weapons?|attacks?|shooter)|horde survival|vampire survivors)\b/.test(lower);
     if (P.arsenal) P.many = Math.max(P.many || 1, 1.8);
     P.turf = /\b(turf( war)?s?|gangs?|crews|take over the (city|town|streets)|run the (city|town|streets)|street bosses|ladder of bosses)\b/.test(lower);
+    P.boss = /\b(boss|bosses|final boss|big bad|warlord|overlord|tyrant|champion|ogre king)\b/.test(lower);   // kits/springs gives the boss weight
     P.traps = /\b(traps?|trapped|booby[- ]?traps?|spike (pits?|traps?)|deathtraps?|gauntlet|tomb|temple run)\b/.test(lower);
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
     // how it ends: lives, a time limit, surviving
@@ -251,6 +252,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         for (let i = 0; i < Math.round(4 * P.many); i++) { const s = { type: 'enemy', kind: kinds[i % kinds.length].kind, at: [Math.round(ex[0] + 4 + rand() * (ex[2] - ex[0] - 8)), 0, Math.round(ex[3] - 6)] }; things.push(s); foes.push(s); }
       }
       add('Enemies', foes.length + ' (' + kinds.map((k) => k.name + 's as ' + k.kind + 's').join(', ') + ')');
+      if (!P.turf && (P.boss || (P.genre === 'dungeon' && foes.length >= 4))) {   // one big one at the far end, sprung (kits/springs)
+        const fl = things.find((q) => q.type === 'flag'), st = main.start, far = foes.reduce((b, f) => (Math.hypot(f.at[0] - st[0], f.at[2] - st[2]) > Math.hypot(b.at[0] - st[0], b.at[2] - st[2]) ? f : b), foes[0]);
+        const at = fl ? [fl.at[0] + 2.5, fl.at[1] || 0, (fl.at.length === 2 ? fl.at[1] : fl.at[2]) + 1.5] : far ? [far.at[0], far.at[1], far.at[2]] : [st[0], 0, st[2] + 14];
+        if (fl && fl.at.length === 2) at[1] = 0;
+        const b = { type: 'enemy', kind: 'brute', boss: true, name: 'Boss', at, override: { health: { easy: 120, normal: 160, hard: 220 }[P.difficulty], height: 2.5, build: 1.7, damage: 28, speed: 0.75 } };
+        things.push(b); foes.push(b);
+        add('Boss', 'a big one guards the end: heavy, swaying, glowing fists before it strikes');
+      }
     }
     // money, a shop, loot
     const economy = { currency: P.currency, start: { easy: 20, normal: 0, hard: 0 }[P.difficulty] };
@@ -421,10 +430,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         clothes: { top: pick(['shirt', 'tee', 'jacket', 'coat', 'dress']), bottom: 'pants', shoes: 'boots' },
         colors: { skin: pick(['#f1d5c0', '#e2b893', '#c8956c', '#8a5a3c', '#5e3b28']), top: pick(['#3d6fb0', '#b33a35', '#3f8a4a', '#6c4a9c', '#d96d2b', '#22304d']), bottom: '#2f3540' } };
       cast[id] = gb.kit.lookDesign ? Object.assign(gb.kit.lookDesign(look), { name }) : { name, body: look.body };
+      cast[id].persona = { elder: 'elder', merchant: 'brisk', guard: 'proud', friend: 'swagger', stranger: pick(['sneaky', 'weary', 'timid']) }[role] || 'plain';   // kits/persona
       const st = main.start, a = (i / Math.max(1, talkers.length)) * 3.14 + 0.6;
       things.push({ type: 'npc', name, design: id, dialogue: id, at: [Math.round((st[0] + Math.cos(a) * 4) * 10) / 10, st[1], Math.round((st[2] + Math.sin(a) * 4) * 10) / 10], color: cast[id].look ? cast[id].look.colors.top : '#5d6b7a' });
     });
-    if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name).join(', ') + ')');
+    if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name + ', ' + c.persona).join('; ') + '): each walks and gestures in their own way');
     if (P.companion) {   // the creature friend starts beside the hero
       const st = main.start, cn = pick(['Biscuit', 'Pebble', 'Clover', 'Sprout', 'Mochi', 'Pip', 'Nutmeg', 'Fern']);
       things.push({ type: 'dog', name: cn, species: P.companion.species, size: P.companion.size, at: [Math.round((st[0] + 1.5) * 10) / 10, st[1], Math.round((st[2] + 1) * 10) / 10] });

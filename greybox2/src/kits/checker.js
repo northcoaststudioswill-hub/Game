@@ -116,6 +116,21 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
       const goals = [];
       for (const s of all) if (s && ['pickup', 'shop', 'signpost', 'portal', 'checkpoint', 'chest', 'workbench', 'flag', 'key'].includes(s.type) && s.at) goals.push({ at: xyz(s.at), what: label(s), spec: s });
       for (const q of game.quests || []) for (const g of q.goals || []) if (g.reach) goals.push({ at: xyz(g.reach), what: 'The place quest "' + (q.title || q.id) + '" sends her to' });
+      // locked doors: one opens once its key (or lever) can be reached; walk again with those doors left out, until nothing changes
+      const doors = gb.levelkit && gb.levelkit.LK ? gb.levelkit.LK.doors : [];
+      if (doors.length && gb.nav.ignore) {
+        const keys = all.filter((s) => s && s.type === 'key' && s.at), levers = all.filter((s) => s && (s.type === 'switch' || s.type === 'lever') && s.at), open_ = new Set();
+        for (let round = 0; round < 8; round++) {
+          let more = false;
+          for (const d of doors) {
+            if (open_.has(d)) continue;
+            const lk = d.lock || '', got = !lk || (lk.startsWith('switch:') ? levers.some((s) => (s.id || s.name) === lk.slice(7) && reach([xyz(s.at)[0], xyz(s.at)[2]])) : keys.some((s) => (s.name || 'gold') === lk && reach([xyz(s.at)[0], xyz(s.at)[2]])));
+            if (got) { open_.add(d); more = true; }
+          }
+          if (!more) break;
+          gb.nav.ignore([...open_].map((d) => d.solid)); memo.clear();
+        }
+      }
       let n = 0, stuck = 0;
       for (const g of goals.slice(0, 80)) {
         if (!g.at) continue; n++;
@@ -125,6 +140,7 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
         if (stuck <= 12) add(high ? 'tip' : 'warn', g.what + ' at ' + fmt(g.at) + (high ? ' is up high: walking cannot get there. Make sure a jump, climb, ladder or launch pad does.' : ' cannot be walked to from the start: walls, water or cliffs are in the way. Add a gap, a road, a bridge or a launch pad.'), g.at, g.spec);
       }
       if (stuck > 12) add('warn', (stuck - 12) + ' more places cannot be walked to.');
+      if (gb.nav.ignore) gb.nav.ignore(null);
     }
     if (all.length > 1500) add('tip', 'The game has ' + all.length + ' pieces. Phones may slow down; the performance check can help.');
     return { errors: items.filter((i) => i.level === 'error').length, warnings: items.filter((i) => i.level === 'warn').length, tips: items.filter((i) => i.level === 'tip').length, items };

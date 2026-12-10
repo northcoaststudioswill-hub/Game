@@ -982,7 +982,7 @@ GB.module('batch', { needs: ['render', 'ui'] }, (gb) => {
   }
 
   // ---- quality: shadows only
-  const QUALITY = {
+  const QUALITY = {   // the event 'quality' (tier) lets kits cut back too (kits/haze, kits/glaze)
     high: { map: 2048, type: T.PCFSoftShadowMap, reach: 1 },
     medium: { map: 1024, type: T.PCFShadowMap, reach: 0.8 },
     low: { map: 512, type: T.PCFShadowMap, reach: 0.6 }
@@ -1003,6 +1003,10 @@ GB.module('batch', { needs: ['render', 'ui'] }, (gb) => {
     sc.updateProjectionMatrix();
     if (sun.shadow.mapSize.x !== q.map) { sun.shadow.mapSize.set(q.map, q.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     renderer.shadowMap.type = q.type; renderer.shadowMap.needsUpdate = true;
+    // sharpness follows the tier: a phone screen at 3x drawn at 2x (high), 1.6x (medium), 1.25x (low) fills far fewer pixels
+    const dpr = window.devicePixelRatio || 1, pr = Math.min(dpr, { high: 2, medium: 1.6, low: 1.25 }[tier]);
+    if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); gb.emit('resize', innerWidth, innerHeight); }
+    gb.emit('quality', tier);
     if ($('bQuality')) $('bQuality').textContent = 'Quality: ' + (QL.want === 'auto' ? 'auto (' + tier + ')' : tier);
   }
   function setQuality(want) {
@@ -7994,7 +7998,8 @@ GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
   const G = { cell: 0.5, x0: 0, z0: 0, nx: 0, nz: 0, cost: null, sig: '', builds: 0, ms: 0 };
   let dirty = true, sigT = 0, plansThisFrame = 0;
   const BLOCK = 255;
-  const moving = (o) => L.MOVERS.some((m) => m.solid === o);
+  const IGN = new Set();   // solids left out for a while (kits/checker: doors whose key she can reach)
+  const moving = (o) => IGN.has(o) || L.MOVERS.some((m) => m.solid === o);
   // A signature of everything that changes where one can walk (checked once a second).
   function signature() {
     const r = L.room, S = L.solids;
@@ -8181,7 +8186,8 @@ GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
     return dd;
   }
   const clear = (ax, az, bx, bz) => { ensure(); return lineOpen(ax, az, bx, bz, true); };
-  return { path, steer, walkable, clear, grid: G,
+  const ignore = (list) => { IGN.clear(); for (const o of list || []) IGN.add(o); dirty = true; };
+  return { path, steer, walkable, clear, grid: G, ignore,
     kit: {
       navPath: (x0, z0, x1, z1) => path([x0, z0], [x1, z1]),
       navWalkable: (x, z) => walkable(x, z),
@@ -14095,7 +14101,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['beetle', ['beetle', 'beetles', 'ant', 'ants', 'mantis', 'mantises', 'roach', 'roaches', 'cockroach', 'cockroaches', 'termite', 'termites', 'hive', 'insectoid', 'insectoids']],
     ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
     ['archer', ['archer', 'archers', 'bandit', 'bandits', 'sniper', 'snipers', 'hunter', 'hunters', 'shooter', 'shooters', 'ranger', 'rangers']],
-    ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'boss', 'bosses', 'knight', 'knights', 'bear', 'bears']],
+    ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'knight', 'knights', 'bear', 'bears']],
     ['statue', ['statue', 'statues', 'weeping', 'mannequin', 'mannequins', 'gargoyle', 'gargoyles']],   // kits/oddfoes: frozen while watched
     ['phantom', ['phantom', 'phantoms', 'ghosts', 'spirit', 'spirits', 'wraith', 'wraiths', 'specter', 'specters', 'spectre', 'spectres', 'poltergeist', 'poltergeists']],   // blink behind her
     ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
@@ -14132,6 +14138,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.arsenal = /\b(survivors?[- ]?(like|style|game)?|bullet heaven|auto[- ]?(fire|firing|weapons?|attacks?|shooter)|horde survival|vampire survivors)\b/.test(lower);
     if (P.arsenal) P.many = Math.max(P.many || 1, 1.8);
     P.turf = /\b(turf( war)?s?|gangs?|crews|take over the (city|town|streets)|run the (city|town|streets)|street bosses|ladder of bosses)\b/.test(lower);
+    P.boss = /\b(boss|bosses|final boss|big bad|warlord|overlord|tyrant|champion|ogre king)\b/.test(lower);   // kits/springs gives the boss weight
     P.traps = /\b(traps?|trapped|booby[- ]?traps?|spike (pits?|traps?)|deathtraps?|gauntlet|tomb|temple run)\b/.test(lower);
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
     // how it ends: lives, a time limit, surviving
@@ -14309,6 +14316,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         for (let i = 0; i < Math.round(4 * P.many); i++) { const s = { type: 'enemy', kind: kinds[i % kinds.length].kind, at: [Math.round(ex[0] + 4 + rand() * (ex[2] - ex[0] - 8)), 0, Math.round(ex[3] - 6)] }; things.push(s); foes.push(s); }
       }
       add('Enemies', foes.length + ' (' + kinds.map((k) => k.name + 's as ' + k.kind + 's').join(', ') + ')');
+      if (!P.turf && (P.boss || (P.genre === 'dungeon' && foes.length >= 4))) {   // one big one at the far end, sprung (kits/springs)
+        const fl = things.find((q) => q.type === 'flag'), st = main.start, far = foes.reduce((b, f) => (Math.hypot(f.at[0] - st[0], f.at[2] - st[2]) > Math.hypot(b.at[0] - st[0], b.at[2] - st[2]) ? f : b), foes[0]);
+        const at = fl ? [fl.at[0] + 2.5, fl.at[1] || 0, (fl.at.length === 2 ? fl.at[1] : fl.at[2]) + 1.5] : far ? [far.at[0], far.at[1], far.at[2]] : [st[0], 0, st[2] + 14];
+        if (fl && fl.at.length === 2) at[1] = 0;
+        const b = { type: 'enemy', kind: 'brute', boss: true, name: 'Boss', at, override: { health: { easy: 120, normal: 160, hard: 220 }[P.difficulty], height: 2.5, build: 1.7, damage: 28, speed: 0.75 } };
+        things.push(b); foes.push(b);
+        add('Boss', 'a big one guards the end: heavy, swaying, glowing fists before it strikes');
+      }
     }
     // money, a shop, loot
     const economy = { currency: P.currency, start: { easy: 20, normal: 0, hard: 0 }[P.difficulty] };
@@ -14479,10 +14494,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         clothes: { top: pick(['shirt', 'tee', 'jacket', 'coat', 'dress']), bottom: 'pants', shoes: 'boots' },
         colors: { skin: pick(['#f1d5c0', '#e2b893', '#c8956c', '#8a5a3c', '#5e3b28']), top: pick(['#3d6fb0', '#b33a35', '#3f8a4a', '#6c4a9c', '#d96d2b', '#22304d']), bottom: '#2f3540' } };
       cast[id] = gb.kit.lookDesign ? Object.assign(gb.kit.lookDesign(look), { name }) : { name, body: look.body };
+      cast[id].persona = { elder: 'elder', merchant: 'brisk', guard: 'proud', friend: 'swagger', stranger: pick(['sneaky', 'weary', 'timid']) }[role] || 'plain';   // kits/persona
       const st = main.start, a = (i / Math.max(1, talkers.length)) * 3.14 + 0.6;
       things.push({ type: 'npc', name, design: id, dialogue: id, at: [Math.round((st[0] + Math.cos(a) * 4) * 10) / 10, st[1], Math.round((st[2] + Math.sin(a) * 4) * 10) / 10], color: cast[id].look ? cast[id].look.colors.top : '#5d6b7a' });
     });
-    if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name).join(', ') + ')');
+    if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name + ', ' + c.persona).join('; ') + '): each walks and gestures in their own way');
     if (P.companion) {   // the creature friend starts beside the hero
       const st = main.start, cn = pick(['Biscuit', 'Pebble', 'Clover', 'Sprout', 'Mochi', 'Pip', 'Nutmeg', 'Fern']);
       things.push({ type: 'dog', name: cn, species: P.companion.species, size: P.companion.size, at: [Math.round((st[0] + 1.5) * 10) / 10, st[1], Math.round((st[2] + 1) * 10) / 10] });
@@ -15177,6 +15193,21 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
       const goals = [];
       for (const s of all) if (s && ['pickup', 'shop', 'signpost', 'portal', 'checkpoint', 'chest', 'workbench', 'flag', 'key'].includes(s.type) && s.at) goals.push({ at: xyz(s.at), what: label(s), spec: s });
       for (const q of game.quests || []) for (const g of q.goals || []) if (g.reach) goals.push({ at: xyz(g.reach), what: 'The place quest "' + (q.title || q.id) + '" sends her to' });
+      // locked doors: one opens once its key (or lever) can be reached; walk again with those doors left out, until nothing changes
+      const doors = gb.levelkit && gb.levelkit.LK ? gb.levelkit.LK.doors : [];
+      if (doors.length && gb.nav.ignore) {
+        const keys = all.filter((s) => s && s.type === 'key' && s.at), levers = all.filter((s) => s && (s.type === 'switch' || s.type === 'lever') && s.at), open_ = new Set();
+        for (let round = 0; round < 8; round++) {
+          let more = false;
+          for (const d of doors) {
+            if (open_.has(d)) continue;
+            const lk = d.lock || '', got = !lk || (lk.startsWith('switch:') ? levers.some((s) => (s.id || s.name) === lk.slice(7) && reach([xyz(s.at)[0], xyz(s.at)[2]])) : keys.some((s) => (s.name || 'gold') === lk && reach([xyz(s.at)[0], xyz(s.at)[2]])));
+            if (got) { open_.add(d); more = true; }
+          }
+          if (!more) break;
+          gb.nav.ignore([...open_].map((d) => d.solid)); memo.clear();
+        }
+      }
       let n = 0, stuck = 0;
       for (const g of goals.slice(0, 80)) {
         if (!g.at) continue; n++;
@@ -15186,6 +15217,7 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
         if (stuck <= 12) add(high ? 'tip' : 'warn', g.what + ' at ' + fmt(g.at) + (high ? ' is up high: walking cannot get there. Make sure a jump, climb, ladder or launch pad does.' : ' cannot be walked to from the start: walls, water or cliffs are in the way. Add a gap, a road, a bridge or a launch pad.'), g.at, g.spec);
       }
       if (stuck > 12) add('warn', (stuck - 12) + ' more places cannot be walked to.');
+      if (gb.nav.ignore) gb.nav.ignore(null);
     }
     if (all.length > 1500) add('tip', 'The game has ' + all.length + ' pieces. Phones may slow down; the performance check can help.');
     return { errors: items.filter((i) => i.level === 'error').length, warnings: items.filter((i) => i.level === 'warn').length, tips: items.filter((i) => i.level === 'tip').length, items };
@@ -21578,7 +21610,7 @@ GB.layer = 'kits';
    (kits/faces), else it is plain. Presets: proud, timid, weary, swagger, brisk, graceful, elder, sneaky, hulking, plain.
    Game file: "persona": false turns it off. Kit: setPersona(c, preset | {numbers}), personaOf(c), gesture(c, name, secs),
    gestures(), personas(). Event: gesture (c, name). */
-GB.module('persona', { needs: ['character', 'motion'], uses: ['faces', 'hero'] }, (gb) => {
+GB.module('persona', { needs: ['character', 'motion'], uses: ['faces', 'hero', 'dialogue'] }, (gb) => {
   const M = gb.motion;
   const on = gb.config.persona !== false;
   const BASE = { confidence: 0.5, vigor: 0.5, anxiety: 0.2, discipline: 0.5, grace: 0.4, age: 0.2, tired: 0 };
@@ -21703,6 +21735,18 @@ GB.module('persona', { needs: ['character', 'motion'], uses: ['faces', 'hero'] }
       if (k >= 1) st.g = null;
       else { const off = GEST[g.name].fn(k, Math.max(0, w)); for (const n in off) add(N[n], off[n]); }
     }
+  });
+  // a gesture for each line someone says in a talk (kits/dialogue): read from the words, not every line
+  let lastGest = '';
+  gb.on('talkLine', () => {
+    const T = gb.dialogue && gb.dialogue.TALK, sp = T && T.speaker && T.speaker.c;
+    if (!on || !sp || !T.full) return;
+    const tx = String(T.full).toLowerCase();
+    const g = /^(no|never|not)\b|\bcan't\b|\bwon't\b/.test(tx) ? 'no' : /\b(welcome|come|follow|this way|over here)\b/.test(tx) ? 'beckon'
+      : /\?$/.test(tx.trim()) || /\b(maybe|perhaps|who knows|hmm)\b/.test(tx) ? 'think' : /!$/.test(tx.trim()) ? 'fist'
+      : /\b(sigh|tired|long time|alas|sadly)\b/.test(tx) ? 'sigh' : 'nod';
+    if (g === lastGest && g === 'nod' && Math.random() < 0.5) return;
+    lastGest = g; gesture(sp, g);
   });
   return { kit: {
     setPersona: (c, p) => { c = c || gb.hero.hero; const st = stateOf(c); st.auto = false; st.P = mk(p); st.name = typeof p === 'string' ? p : 'custom'; st.K = params(st.P); return st.name; },
