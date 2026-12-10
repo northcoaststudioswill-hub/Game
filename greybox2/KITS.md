@@ -686,6 +686,31 @@ catalogue/index.json, and `node tools/find.js "wooden floor"` searches it from t
 
 kit: `find`, `findIndex`, `findWords`
 
+## flow
+
+*kits · off (switch on) · needs ui, hero, character, level, render, motion, camera · uses quests, missions, health, economy, hud, sound*
+
+```
+FLOW: how a game ends and moves on: winning, losing, lives, a time limit, portals and levels.
+"flow": { "win": "quests", "lives": 3, "timer": 180, "survive": false, "winText": "...", "loseText": "..." }
+"levels": [{ "id": "cave", "title": "The cave", "spawn": [x, y, z], "things": [...] }, ...]
+{ "type": "portal", "at": [x, y, z], "to": "cave" | "world" | [x, y, z] | "next" | "end", "label": "Into the cave" }
+win: "quests" (every quest done; the default when there are quests), "quest:id", "missions", "event:name" (a game's
+own gb.emit), "none". A portal with "to": "end" wins too. Winning shows a card with the time, coins, deaths and
+quests done, and Keep exploring, Next level (when there is one) and Play again.
+lives: how many times she can fall before the game is over (0 = no limit); shown in the corner. A timer counts down
+in the corner: at zero the game is lost, or won with "survive": true. Game over: Try again (back at the checkpoint
+with full lives) or Start over.
+Portals: a glowing arch. Walking in fades the screen and takes her to a place ([x, y, z]), to another level of the
+game file, back to the world ("world"), or to the next level in the list ("next"). A level replaces the world's things
+with its own while she is there (the game file is not changed); the way back puts the world back and her beside the
+portal she took. The level she is in is kept in saves.
+Off unless "modules": { "flow": true }. kit.flow() -> { level, lives, timeLeft, won, lost, stats },
+kit.gotoLevel(id), kit.win(why), kit.lose(why). Events: 'gameWon', 'gameLost', 'levelEnter' (id).
+```
+
+kit: `flow`, `gotoLevel`, `levels`, `lose`, `win`
+
 ## forms
 
 *kits · on · needs character, creatures, motion, sound, render, ui, input, camera · uses props*
