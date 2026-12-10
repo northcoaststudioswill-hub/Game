@@ -264,6 +264,10 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Toon (kits/toon): `"toon": true` cuts lit materials' light into bands before tone mapping (after seethru, haze, psx,
   glaze), adds post edge ink unless the game has its own post look, and fires `postImpact` (an inverted two-tone frame) on
   hits of 20+, boss hits, boss deaths, `lastFoe` and hard landings (0.5 s apart). Prompt words: anime, cartoon, cel, manga.
+- Strata (kits/strata): `{ type: 'butte' | 'mesa' | 'hoodoo', at, radius, height, palette }`, `{ type: 'rockwall', from, to }`
+  and `{ type: 'canyon', area, n, keep }` build layered sandstone from a seeded bed column (hard beds jut, soft ones cut
+  back), with hidden climbable boxes. Post `shafts` streaks sky light toward the sun's place on screen. Prompt words:
+  canyon, mesa, butte, red rock (canyon round the play area, desert ground); sunbeams, god rays, jungle (shafts).
 - Connected by the prompter: boss words (boss, final boss, warlord ...) or a dungeon with 4+ foes add one sprung brute
   boss at the far end; talkers get a persona by role (elder, brisk merchant, proud guard, swagger friend) and gesture
   on each talk line from its words (welcome -> beckon, ? -> think, ! -> fist, no -> no). The quality tiers also set

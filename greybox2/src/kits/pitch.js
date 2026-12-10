@@ -134,6 +134,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.post = postWord(lower);
     P.haze = /\b(mist|misty|haze|hazy|marsh(es|land)?|swamps?|bogs?|moors?|valley|misty valley|morning fog|fen)\b/.test(lower);   // kits/haze
     if (!P.haze && /\b(clouds?|cloudy heights|above the clouds|sky ?high)\b/.test(lower) && P.genre === 'course') P.haze = { color: '#f2f5fa', density: 14, height: 1.6, base: 0 };   // a sea of cloud under the course
+    P.canyon = /\b(canyons?|mesas?|buttes?|badlands|red rocks?|desert rocks?|rock towers|hoodoos?|gorge|ravine|monument valley)\b/.test(lower) ? (/\bred\b/.test(lower) ? 'red' : /\b(dusk|sunset|evening)\b/.test(lower) ? 'dusk' : /\b(pale|white|chalk)\b/.test(lower) ? 'pale' : 'desert') : false;   // kits/strata
+    P.shafts = /\b(god ?rays|sun ?beams?|sun ?shafts|light shafts|shafts of light|rays of light|crepuscular|cathedral|jungle|rainforest|temple ruins|sunlit forest|dappled)\b/.test(lower);   // kits/post shafts
     P.toon = /\b(anime|cartoon(y|ish)?|cel[- ]?shaded|toon|toony|manga|comic[- ]book|saturday morning)\b/.test(lower);   // kits/toon
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
@@ -152,8 +154,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.5, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
     if (w(/\b(forest|woods|woodland|jungle|grove)\b/)) Object.assign(A, { trees: 1, density: 0.15, pathMat: 'dirt', open: 2 });
     if (w(/\b(beach|desert|dunes|seaside)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.1 });
+    if (w(/\b(canyons?|mesas?|buttes?|red rocks?|hoodoos?)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.05 });
     // what grows there (kits/nature) and what the houses are like (kits/houses)
-    const B = [[/\b(snow|snowy|winter|frozen|icy|arctic|tundra|christmas)\b/, 'snow'], [/\b(pines?|pine forest|taiga|conifers?|evergreens?)\b/, 'pine'], [/\b(desert|dunes|cactus|cacti|wasteland|arid)\b/, 'desert'],
+    const B = [[/\b(snow|snowy|winter|frozen|icy|arctic|tundra|christmas)\b/, 'snow'], [/\b(pines?|pine forest|taiga|conifers?|evergreens?)\b/, 'pine'], [/\b(desert|dunes|cactus|cacti|wasteland|arid|canyons?|mesas?|buttes?|red rocks?|hoodoos?|monument valley)\b/, 'desert'],
       [/\b(beach|seaside|tropical|palms?|island|coast|coastal|shore)\b/, 'beach'], [/\b(swamps?|marsh|marshes|bog|bayou|wetlands?)\b/, 'swamp'], [/\b(meadows?|fields?|flowers?|prairie)\b/, 'meadow'],
       [/\b(rocky|quarry|badlands|crags?|mountains?|mountainous|alpine)\b/, 'rocky'], [/\b(forest|woods|woodland|jungle|grove|trees)\b/, 'forest']];
     for (const q of B) if (w(q[0])) { A.biome = q[1]; break; }
@@ -479,6 +482,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.canyon && gb.kit.strataPieces && main.extent) { const e = main.extent, m = 22; things.push({ type: 'canyon', area: [e[0] - m, e[1] - m, e[2] + m, e[3] + m], n: 10, seed, palette: P.canyon, keep: [[e[0] - 2, e[1] - 2, e[2] + 2, e[3] + 2]], walls: /\b(canyons?|gorge|ravine)\b/.test(String(P.text || '').toLowerCase()) }); add('Rocks', 'layered ' + P.canyon + ' rock round the edge: buttes, mesas and hoodoos you can climb'); }
+    if (P.shafts) add('Light', 'sun shafts: rays of light through gaps when she looks toward the sun');
     if (P.toon) add('Look', 'cel-shaded cartoon: flat light bands, ink lines, impact frames on big hits');
     if (P.haze) add('Air', P.haze === true ? 'low mist that pools in the hollows and over water' : 'a sea of cloud below');
     if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
@@ -502,7 +507,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, toon: P.toon || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };

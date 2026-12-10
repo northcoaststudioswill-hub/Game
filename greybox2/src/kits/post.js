@@ -1,7 +1,7 @@
 /* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
    Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
    "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
+   "tintK": 0, "shafts": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
    "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
    Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
    night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
@@ -11,7 +11,7 @@
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0, shafts: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -32,14 +32,14 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   const ST = { on: false, look: null, lines: 0 };
   const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
   let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
-  const U = { tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
+  const U = { uSun: { value: new T.Vector3(0.5, 0.8, 0) }, uSky: { value: new T.Color() }, tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
   for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
   const postMat = new T.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact, uShafts; uniform vec3 uSun, uSky; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -67,6 +67,12 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
           u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
           float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
+        if (uShafts > 0.0 && uSun.z > 0.0) {   // sun shafts: bright sky streaked toward the sun's place on screen, through gaps in trees and doorways
+          vec2 sd = (uSun.xy - vUv) / 28.0; vec2 sp = vUv; float acc = 0.0, w = 1.0;
+          for (int i = 0; i < 28; i++) { sp += sd; vec3 sc = tx(clamp(sp, 0.001, 0.999)); float sky = 1.0 - smoothstep(0.03, 0.09, length(sc - uSky)), glow = exp(-2.2 * length((sp - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
+            acc += max(smoothstep(0.78, 0.95, dot(sc, vec3(0.299, 0.587, 0.114))), sky * glow) * w; w *= 0.94; }
+          float near = smoothstep(1.2, 0.0, length((vUv - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
+          c += vec3(1.0, 0.88, 0.62) * acc / 14.0 * uShafts * uSun.z * (0.35 + 0.65 * near); }
         c = hueRot(c, uHue);
         c = (c - 0.5) * uContrast + 0.5;
         c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
@@ -122,12 +128,19 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   }
   gb.on('resize', () => { if (ST.on) size(); });
 
+  const SUN = new T.Vector3(), SUN2 = new T.Vector3();
   function draw(dt, t) {
     if (Math.round(F.lines || 0) !== ST.lines) size();
     renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
     for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
     U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
     U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
+    if (F.shafts > 0) {   // where the sun is on screen (z: how much it faces the camera)
+      const sun = gb.render.sun, d = SUN.copy(sun.position).sub(sun.target.position).normalize(), fwd = camera.getWorldDirection(SUN2);
+      const facing = d.dot(fwd); SUN2.copy(camera.position).addScaledVector(d, 500).project(camera);
+      if (scene.background && scene.background.isColor) U.uSky.value.copy(scene.background).convertLinearToSRGB();
+      U.uSun.value.set(SUN2.x * 0.5 + 0.5, SUN2.y * 0.5 + 0.5, facing > 0 ? Math.min(1, facing * 1.6) * Math.min(1, sun.intensity / 1.2) : 0);
+    }
     U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
     renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
     blitMat.uniforms.tSrc.value = rtA.texture;

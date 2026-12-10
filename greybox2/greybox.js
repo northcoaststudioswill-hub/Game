@@ -14198,6 +14198,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.post = postWord(lower);
     P.haze = /\b(mist|misty|haze|hazy|marsh(es|land)?|swamps?|bogs?|moors?|valley|misty valley|morning fog|fen)\b/.test(lower);   // kits/haze
     if (!P.haze && /\b(clouds?|cloudy heights|above the clouds|sky ?high)\b/.test(lower) && P.genre === 'course') P.haze = { color: '#f2f5fa', density: 14, height: 1.6, base: 0 };   // a sea of cloud under the course
+    P.canyon = /\b(canyons?|mesas?|buttes?|badlands|red rocks?|desert rocks?|rock towers|hoodoos?|gorge|ravine|monument valley)\b/.test(lower) ? (/\bred\b/.test(lower) ? 'red' : /\b(dusk|sunset|evening)\b/.test(lower) ? 'dusk' : /\b(pale|white|chalk)\b/.test(lower) ? 'pale' : 'desert') : false;   // kits/strata
+    P.shafts = /\b(god ?rays|sun ?beams?|sun ?shafts|light shafts|shafts of light|rays of light|crepuscular|cathedral|jungle|rainforest|temple ruins|sunlit forest|dappled)\b/.test(lower);   // kits/post shafts
     P.toon = /\b(anime|cartoon(y|ish)?|cel[- ]?shaded|toon|toony|manga|comic[- ]book|saturday morning)\b/.test(lower);   // kits/toon
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
@@ -14216,8 +14218,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland)\b/)) Object.assign(A, { floors: 2, density: 0.5, pathMat: w(/\bvillage|hamlet\b/) ? 'cobble' : 'dirt', trees: 0.6 });
     if (w(/\b(forest|woods|woodland|jungle|grove)\b/)) Object.assign(A, { trees: 1, density: 0.15, pathMat: 'dirt', open: 2 });
     if (w(/\b(beach|desert|dunes|seaside)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.1 });
+    if (w(/\b(canyons?|mesas?|buttes?|red rocks?|hoodoos?)\b/)) Object.assign(A, { pathMat: 'sand', trees: 0.05 });
     // what grows there (kits/nature) and what the houses are like (kits/houses)
-    const B = [[/\b(snow|snowy|winter|frozen|icy|arctic|tundra|christmas)\b/, 'snow'], [/\b(pines?|pine forest|taiga|conifers?|evergreens?)\b/, 'pine'], [/\b(desert|dunes|cactus|cacti|wasteland|arid)\b/, 'desert'],
+    const B = [[/\b(snow|snowy|winter|frozen|icy|arctic|tundra|christmas)\b/, 'snow'], [/\b(pines?|pine forest|taiga|conifers?|evergreens?)\b/, 'pine'], [/\b(desert|dunes|cactus|cacti|wasteland|arid|canyons?|mesas?|buttes?|red rocks?|hoodoos?|monument valley)\b/, 'desert'],
       [/\b(beach|seaside|tropical|palms?|island|coast|coastal|shore)\b/, 'beach'], [/\b(swamps?|marsh|marshes|bog|bayou|wetlands?)\b/, 'swamp'], [/\b(meadows?|fields?|flowers?|prairie)\b/, 'meadow'],
       [/\b(rocky|quarry|badlands|crags?|mountains?|mountainous|alpine)\b/, 'rocky'], [/\b(forest|woods|woodland|jungle|grove|trees)\b/, 'forest']];
     for (const q of B) if (w(q[0])) { A.biome = q[1]; break; }
@@ -14543,6 +14546,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.canyon && gb.kit.strataPieces && main.extent) { const e = main.extent, m = 22; things.push({ type: 'canyon', area: [e[0] - m, e[1] - m, e[2] + m, e[3] + m], n: 10, seed, palette: P.canyon, keep: [[e[0] - 2, e[1] - 2, e[2] + 2, e[3] + 2]], walls: /\b(canyons?|gorge|ravine)\b/.test(String(P.text || '').toLowerCase()) }); add('Rocks', 'layered ' + P.canyon + ' rock round the edge: buttes, mesas and hoodoos you can climb'); }
+    if (P.shafts) add('Light', 'sun shafts: rays of light through gaps when she looks toward the sun');
     if (P.toon) add('Look', 'cel-shaded cartoon: flat light bands, ink lines, impact frames on big hits');
     if (P.haze) add('Air', P.haze === true ? 'low mist that pools in the hollows and over water' : 'a sea of cloud below');
     if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
@@ -14566,7 +14571,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, toon: P.toon || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -18743,6 +18748,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Giant beetle: six legs on the real ground', 'creature', 'A six-legged beetle whose feet plant on the actual ground (two-bone IK) and step in tripods; the body tilts to fit its feet, front legs strike, it curls up when beaten. A species for characters, pets and enemies (enemy kind beetle).', '{ "type": "enemy", "kind": "beetle", "at": [0, 0, 8] }', 'beetle beetles insect insects bug ant ants mantis roach six legs hexapod crawler giant bug creature legs ik feet planted'],
     ['Personality walks and acted gestures (persona)', 'module', 'Everyone walks like themself: a persona (proud, timid, weary, swagger, brisk, graceful, elder, sneaky, hulking) sets lean, head, shoulders, arm swing, hip sway and pace; talkers beat their hands with the words; gestures shrug, nod, no, think, sigh, scoff, beckon, fist (kits/persona).', '"design": { "persona": "proud" }  ·  kit.gesture(c, "shrug")', 'persona personality walk style gait swagger proud timid weary old elder posture gesture gestures shrug nod shake head think beckon fist pump talking hands body language acting cutscene'],
     ['Cartoon / anime cel shading and impact frames (toon)', 'module', 'A cel-shaded look: every lit material gets flat light bands and a bright rim, the screen gets ink lines, and big hits flash an inverted two-tone impact frame for a few frames.', '"toon": true (or { "bands": 3, "ink": 0.32, "rim": 0.35, "impact": true }); kit.toon(on), kit.impactFrame(secs), kit.postImpact(secs)', 'cartoon anime cel shaded toon manga comic book flat shading outline ink impact frame big hit flash inverted'],
+    ['Layered rock: buttes, mesas, hoodoos, canyon walls (strata)', 'module', 'Sandstone rock built from a seeded column of beds: hard beds stand out as ledges, soft ones cut back, banded colours (desert, dusk, ember, red, pale). Climbable, standable tops. A canyon rings an area with them.', '{ "type": "butte" | "mesa" | "hoodoo", "at": [x, z], "radius", "height", "palette" }; { "type": "rockwall", "from", "to", "height" }; { "type": "canyon", "area", "n", "keep": [[x0, z0, x1, z1]] }', 'rock canyon mesa butte hoodoo badlands red rock desert rocks cliffs layered sandstone strata gorge ravine monument valley rock tower rock wall'],
+    ['Sun shafts (god rays)', 'module', 'Rays of light streaming from the sun past trees, rocks and doorways when the camera looks toward it (kits/post).', '"post": { "shafts": 0.8 }', 'sun shafts god rays sunbeams light rays crepuscular volumetric light jungle cathedral dappled'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
@@ -19798,7 +19805,7 @@ GB.layer = 'kits';
 /* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
    Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
    "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
+   "tintK": 0, "shafts": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
    "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
    Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
    night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
@@ -19808,7 +19815,7 @@ GB.layer = 'kits';
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0, shafts: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -19829,14 +19836,14 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   const ST = { on: false, look: null, lines: 0 };
   const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
   let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
-  const U = { tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
+  const U = { uSun: { value: new T.Vector3(0.5, 0.8, 0) }, uSky: { value: new T.Color() }, tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
   for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
   const postMat = new T.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact, uShafts; uniform vec3 uSun, uSky; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -19864,6 +19871,12 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
           u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
           float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
+        if (uShafts > 0.0 && uSun.z > 0.0) {   // sun shafts: bright sky streaked toward the sun's place on screen, through gaps in trees and doorways
+          vec2 sd = (uSun.xy - vUv) / 28.0; vec2 sp = vUv; float acc = 0.0, w = 1.0;
+          for (int i = 0; i < 28; i++) { sp += sd; vec3 sc = tx(clamp(sp, 0.001, 0.999)); float sky = 1.0 - smoothstep(0.03, 0.09, length(sc - uSky)), glow = exp(-2.2 * length((sp - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
+            acc += max(smoothstep(0.78, 0.95, dot(sc, vec3(0.299, 0.587, 0.114))), sky * glow) * w; w *= 0.94; }
+          float near = smoothstep(1.2, 0.0, length((vUv - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
+          c += vec3(1.0, 0.88, 0.62) * acc / 14.0 * uShafts * uSun.z * (0.35 + 0.65 * near); }
         c = hueRot(c, uHue);
         c = (c - 0.5) * uContrast + 0.5;
         c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
@@ -19919,12 +19932,19 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   }
   gb.on('resize', () => { if (ST.on) size(); });
 
+  const SUN = new T.Vector3(), SUN2 = new T.Vector3();
   function draw(dt, t) {
     if (Math.round(F.lines || 0) !== ST.lines) size();
     renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
     for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
     U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
     U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
+    if (F.shafts > 0) {   // where the sun is on screen (z: how much it faces the camera)
+      const sun = gb.render.sun, d = SUN.copy(sun.position).sub(sun.target.position).normalize(), fwd = camera.getWorldDirection(SUN2);
+      const facing = d.dot(fwd); SUN2.copy(camera.position).addScaledVector(d, 500).project(camera);
+      if (scene.background && scene.background.isColor) U.uSky.value.copy(scene.background).convertLinearToSRGB();
+      U.uSun.value.set(SUN2.x * 0.5 + 0.5, SUN2.y * 0.5 + 0.5, facing > 0 ? Math.min(1, facing * 1.6) * Math.min(1, sun.intensity / 1.2) : 0);
+    }
     U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
     renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
     blitMat.uniforms.tSrc.value = rtA.texture;
@@ -24357,6 +24377,156 @@ GB.module('story', { needs: ['ui', 'input', 'hero', 'missions'], uses: ['editor'
   gb.input.action('story', { keys: ['F3'], hint: 'story editor', players: 'one', touch: { label: 'Story', menu: true } });
   gb.phase('ui', () => { if (gb.input.one.pressed('story')) panel.toggle(); });
   return { render, kit: { story: (open) => { if (open === false) panel.close(); else panel.open(); return panel.isOpen; }, storyHere: () => here() } };
+});
+
+// ===== kits/strata  (src/kits/strata.js)
+GB.layer = 'kits';
+/* STRATA: layered canyon rock. One rock column per seed (thick hard sandstone beds, packets of thin soft shale, green
+   and turquoise mineral seams, dark mudstone) drives both the shape and the colour: hard beds stand out as ledges,
+   soft beds weather back, and the colour bands sit exactly on the ledges. Rock is drawn as one mesh per piece with
+   vertex colours (no textures), dusty on top; the collision is a few hidden climbable boxes, so she can climb the
+   sides and stand on top.
+     { "type": "butte",  "at": [x, z], "radius": 6, "height": 12, "seed": 1, "palette": "desert" }   a flat-topped rock
+     { "type": "mesa",   "at": [x, z], "radius": 14, "height": 9 }                                    a wide one
+     { "type": "hoodoo", "at": [x, z], "radius": 1.4, "height": 7 }                                   a thin pillar with a cap rock
+     { "type": "rockwall", "from": [x, z], "to": [x, z], "height": 8, "thick": 3 }                    a canyon wall
+     { "type": "canyon", "area": [x0, z0, x1, z1], "n": 8, "seed": 1 }                                buttes, hoodoos and walls round an area
+   Palettes: desert, dusk (verdigris), ember (salt and ember), red, pale. The prompter adds a canyon for canyon, mesa,
+   butte, badlands, desert rock and red rock words. Kit: rockColumn(seed, palette) -> beds, strataPieces(). */
+GB.module('strata', { needs: ['level', 'render'] }, (gb) => {
+  const L = gb.level, scene = gb.render.scene;
+  const PAL = {
+    desert: { cream: '#e6dac1', ochre: '#c6a468', terracotta: '#b0705a', rose: '#c9a199', turquoise: '#62a09a', green: '#839b7b', umber: '#66503f', shadow: '#3a2c25', sand: '#d9c7a4', bone: '#eee6d4' },
+    dusk: { cream: '#dcd6c2', ochre: '#b98a52', terracotta: '#96564a', rose: '#b98f9a', turquoise: '#4c9a9c', green: '#6a9480', umber: '#4b3d3a', shadow: '#2a2426', sand: '#c9bb9d', bone: '#e6e1d0' },
+    ember: { cream: '#f0e4cf', ochre: '#d6a054', terracotta: '#c26243', rose: '#d6a79a', turquoise: '#74aaa0', green: '#93a57c', umber: '#6a4a35', shadow: '#3b2a20', sand: '#e3cda6', bone: '#f6eedd' },
+    red: { cream: '#e8b48c', ochre: '#c9783f', terracotta: '#a8452c', rose: '#c9775f', turquoise: '#5f9d93', green: '#7f8f62', umber: '#5e3424', shadow: '#33190f', sand: '#d9925f', bone: '#f0cfb0' },
+    pale: { cream: '#ece8dd', ochre: '#cfc0a0', terracotta: '#b9a08e', rose: '#d0bdb4', turquoise: '#8fb3ad', green: '#a3ae96', umber: '#8a7d6e', shadow: '#5a5048', sand: '#e0d6c2', bone: '#f5f2ea' }
+  };
+  const rngOf = (seed) => { let s = (Math.abs(Math.floor(seed || 1)) % 2147483646) + 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    r.range = (a, b) => a + r() * (b - a); r.int = (a, b) => a + Math.floor(r() * (b - a + 1)); r.pick = (a) => a[Math.floor(r() * a.length)]; return r; };
+  const h1 = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const n1 = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) * (1 - u) + h1(i + 1) * u; };
+  const n2 = (x, y) => n1(x + n1(y * 1.7) * 7.3) * 0.6 + n1(y * 2.3 + x * 0.37) * 0.4;
+  // ---- the column: beds bottom to top over [0, span)
+  const COLS = new Map();
+  function column(seed, palette) {
+    const key = seed + '|' + palette; if (COLS.has(key)) return COLS.get(key);
+    const r = rngOf(seed * 7919 + 13), P = PAL[palette] || PAL.desert, beds = [];
+    let y = 0;
+    const span = 40;
+    while (y < span) {
+      const m = r();
+      if (m < 0.34) { const t = r.range(0.6, 1.6); beds.push({ t, hard: r.range(0.78, 1), c: r.pick(['cream', 'sand', 'ochre', 'cream', 'bone']), tone: r.range(-0.06, 0.06) }); y += t; }
+      else if (m < 0.8) { const n = r.int(3, 7), fam = r.pick([['terracotta', 'umber', 'ochre'], ['rose', 'terracotta', 'cream'], ['ochre', 'sand', 'umber'], ['terracotta', 'rose', 'sand']]);
+        for (let i = 0; i < n && y < span; i++) { const t = r.range(0.1, 0.3); beds.push({ t, hard: r.range(0.12, 0.6), c: r.pick(fam), tone: r.range(-0.1, 0.08) }); y += t; } }
+      else if (m < 0.92) { const t = r.range(0.1, 0.22), c = r.pick(['turquoise', 'green', 'turquoise', 'rose']);
+        beds.push({ t: t * 0.5, hard: 0.7, c: 'bone', tone: 0 }, { t, hard: 0.35, c, tone: r.range(-0.05, 0.05) }, { t: t * 0.5, hard: 0.7, c: 'bone', tone: 0 }); y += t * 2; }
+      else { const t = r.range(0.25, 0.55); beds.push({ t, hard: r.range(0, 0.2), c: r.pick(['umber', 'shadow', 'umber']), tone: r.range(-0.04, 0.06) }); y += t; }
+    }
+    let a = 0; for (const b of beds) { b.a = a; a += b.t; b.b = a; b.col = new T.Color(P[b.c]).multiplyScalar(1 + b.tone); }
+    const col = { beds, span: a, dust: new T.Color(P.sand), P };
+    COLS.set(key, col); return col;
+  }
+  function bedAt(col, y) {
+    const u = ((y % col.span) + col.span) % col.span, B = col.beds;
+    let lo = 0, hi = B.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (B[m].b <= u) lo = m + 1; else hi = m; }
+    return { bed: B[lo], t: (u - B[lo].a) / B[lo].t };
+  }
+  // -1 deep recess .. +1 proud ledge; thin beds are left to the colour
+  function relief(col, y) {
+    const { bed, t } = bedAt(col, y); if (bed.t < 0.12) return 0;
+    const s = 2 * t - 1, s2 = s * s, plateau = 1 - s2 * s2 * s2;
+    return (2 * bed.hard - 1) * plateau - 0.35 * (1 - plateau);
+  }
+  // ---- a piece: an elliptical rock revolved round a centre, pushed in and out by the column
+  // shape(yN) -> radius factor at height 0..1 (1 = full radius)
+  const SHAPES = {
+    butte: (y) => (y < 0.06 ? 1.12 - y * 2 : 1 - y * 0.08),
+    mesa: (y) => (y < 0.05 ? 1.08 - y * 1.6 : 1 - y * 0.05),
+    hoodoo: (y) => (y > 0.86 ? 1.55 : 0.75 + 0.25 * Math.cos(y * 9) * (1 - y) + (y < 0.1 ? 0.4 * (0.1 - y) * 10 : 0)),
+    wall: (y) => 1 - y * 0.18
+  };
+  const PIECES = [];
+  function build(s, kind) {
+    const seed = s.seed || 1, pal = s.palette || 'desert', col = column(seed, pal), r = rngOf(seed * 31 + 7);
+    let cx, cz, A, B, yaw, H;
+    if (kind === 'wall') {
+      const f = s.from || [0, 0], to = s.to || [10, 0];
+      cx = (f[0] + to[0]) / 2; cz = (f[1] + to[1]) / 2; A = Math.max(1, Math.hypot(to[0] - f[0], to[1] - f[1]) / 2); B = (s.thick || 3) / 2; yaw = Math.atan2(to[1] - f[1], to[0] - f[0]); H = s.height || 8;
+    } else {
+      const at = s.at || [0, 0]; cx = at[0]; cz = at[at.length - 1];
+      const R = s.radius || { butte: 6, mesa: 14, hoodoo: 1.4 }[kind]; A = R * (s.stretch || r.range(1, 1.35)); B = R; yaw = s.yaw != null ? s.yaw : r() * 6.283; H = s.height || { butte: 12, mesa: 9, hoodoo: 7 }[kind];
+    }
+    const base = L.base ? L.base(cx, cz) : 0, shape = SHAPES[kind], off = r() * 40;   // where in the column this rock starts
+    const segs = Math.max(20, Math.min(64, Math.round((A + B) * 3))), dy = H > 10 ? 0.16 : 0.12, rings = Math.ceil(H / dy) + 1;
+    const ledge = Math.min(0.28, 0.025 * (A + B) + 0.1);
+    const pos = [], colr = [], idx = [], cy = Math.cos(yaw), sy = Math.sin(yaw), c = new T.Color();
+    const ring = (i) => i * (segs + 1);
+    for (let i = 0; i < rings; i++) {
+      const y = Math.min(H, i * dy), yN = y / H, rel = relief(col, y + off), bd = bedAt(col, y + off).bed;
+      for (let j = 0; j <= segs; j++) {
+        const th = (j / segs) * Math.PI * 2, yb = Math.floor((y + off) * 0.7) * 1.3, n = (n2(th * 2.3 + off, y * 0.12) - 0.5) + (n2(th * 7.1 + yb, yb) - 0.5) * 0.45, crack = Math.pow(Math.abs(Math.sin(th * 5 + off + yb * 0.3)), 30) * 0.5;
+        // offsets in metres, so a long thin wall gets the same ledges as a round butte (not stretched along it)
+        const sh = shape(yN), d = n * 0.18 * B * sh + rel * ledge - crack * (rel > 0.3 ? 1 : 0);
+        const lx = Math.cos(th) * (A * sh + d), lz = Math.sin(th) * (B * sh + d);
+        pos.push(cx + lx * cy - lz * sy, base + y, cz + lx * sy + lz * cy);
+        const lam = 1 + (n1((y + off) * 22) - 0.5) * 0.12 + (rel < -0.2 ? -0.12 : rel > 0.5 ? 0.05 : 0);
+        c.copy(bd.col).multiplyScalar(lam); if (yN > 0.97) c.lerp(col.dust, 0.6); if (y < 0.4) c.lerp(col.dust, 0.5 * (1 - y / 0.4));
+        colr.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < rings - 1; i++) for (let j = 0; j < segs; j++) { const a = ring(i) + j, b = a + 1, d = ring(i + 1) + j, e = d + 1; idx.push(a, d, b, b, d, e); }
+    // the top: a dusty cap (a fan from the middle of the last ring)
+    const top = pos.length / 3, last = ring(rings - 1);
+    pos.push(cx, base + H, cz); c.copy(col.dust).lerp(bedAt(col, H + off).bed.col, 0.3); colr.push(c.r, c.g, c.b);
+    for (let j = 0; j < segs; j++) idx.push(top, last + j + 1, last + j);
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(colr, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true }));
+    mesh.castShadow = mesh.receiveShadow = true; mesh.userData.strata = kind; scene.add(mesh);
+    // collision: hidden climbable boxes along the long axis, a little inside the rock
+    const boxes = [], n = Math.max(1, Math.round(A / B)), topK = kind === 'hoodoo' ? 0.8 : 0.78;
+    for (let i = 0; i < n; i++) {
+      const u = n === 1 ? 0 : -A + B + (i / (n - 1)) * (2 * A - 2 * B), w = 2 * B * topK * (n === 1 ? Math.min(1.2, A / B) : 1);
+      const bx = cx + u * cy, bz = cz + u * sy, ww = kind === 'hoodoo' ? 2 * B * 0.8 : w;
+      const b = L.box(bx, base, bz, ww, H, kind === 'hoodoo' ? ww : 2 * B * topK, 0x9a8a70, true);
+      b.mesh.visible = false; b.solid.surface = 'stone'; boxes.push(b);
+    }
+    const piece = { kind, mesh, boxes, at: [cx, base, cz], H };
+    PIECES.push(piece);
+    return piece;
+  }
+  function remove(p) {
+    if (!p) return; if (p.mesh) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); }
+    for (const b of p.boxes || []) L.removePiece(b);
+    const i = PIECES.indexOf(p); if (i >= 0) PIECES.splice(i, 1);
+  }
+  for (const kind of ['butte', 'mesa', 'hoodoo']) gb.thing(kind, { label: kind[0].toUpperCase() + kind.slice(1), place: (s) => build(s, kind), remove });
+  gb.thing('rockwall', { label: 'Rock wall', place: (s) => build(s, 'wall'), remove });
+  // a canyon: walls on two sides and buttes and hoodoos scattered round the edge of an area, kept off its middle
+  gb.thing('canyon', { label: 'Canyon', place: (s) => {
+    const a = s.area || [-30, -30, 30, 30], r = rngOf((s.seed || 1) * 101), out = [], pal = s.palette || 'desert';
+    const cx = (a[0] + a[2]) / 2, cz = (a[1] + a[3]) / 2, rx = (a[2] - a[0]) / 2, rz = (a[3] - a[1]) / 2;
+    const n = s.n || 8, keep = s.keep || [];
+    const free = (x, z, rad) => !keep.some((k) => x > k[0] - rad && x < k[2] + rad && z > k[1] - rad && z < k[3] + rad);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 + r.range(-0.3, 0.3), kind = r() < 0.25 ? 'hoodoo' : r() < 0.2 ? 'mesa' : 'butte', rad = kind === 'hoodoo' ? r.range(1, 1.8) : kind === 'mesa' ? r.range(8, 12) : r.range(3.5, 7);
+      let x = 0, z = 0, ok = false;   // walk out along the angle until it clears the kept boxes (stays inside the area)
+      for (let f = r.range(0.6, 0.8); f <= 1.001 && !ok; f += 0.05) { x = cx + Math.cos(ang) * rx * f; z = cz + Math.sin(ang) * rz * f; ok = free(x, z, rad + 2); }
+      if (!ok) continue;
+      out.push(build({ at: [x, z], radius: rad, height: kind === 'hoodoo' ? r.range(5, 9) : r.range(7, 16), seed: (s.seed || 1) * 17 + i, palette: pal }, kind));
+    }
+    if (s.walls !== false) for (const side of [-1, 1]) {
+      const z = cz + side * (rz + 3);
+      out.push(build({ from: [a[0] - 2, z], to: [a[2] + 2, z], height: r.range(10, 16), thick: r.range(3, 5), seed: (s.seed || 1) * 7 + side + 3, palette: pal }, 'wall'));
+    }
+    return { many: out };
+  }, remove: (h) => { for (const p of (h && h.many) || []) remove(p); } });
+  return { PIECES, column, relief, kit: {
+    rockColumn: (seed, palette) => column(seed || 1, palette || 'desert').beds.map((b) => ({ from: +b.a.toFixed(2), to: +b.b.toFixed(2), color: b.c, hard: +b.hard.toFixed(2) })),
+    strataPieces: () => PIECES.map((p) => ({ kind: p.kind, at: p.at.map((v) => +v.toFixed(1)), height: +p.H.toFixed(1), boxes: p.boxes.length }))
+  } };
 });
 
 // ===== kits/stretch  (src/kits/stretch.js)

@@ -1692,7 +1692,7 @@ kit: `poseMode`, `posing`
 POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
 Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
 "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-"tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
+"tintK": 0, "shafts": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
 "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
 Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
 night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
@@ -2019,6 +2019,27 @@ Everything is the game file's `missions` and `triggers`, so the editor's Save fi
 ```
 
 kit: `story`, `storyHere`
+
+## strata
+
+*kits · on · needs level, render*
+
+```
+STRATA: layered canyon rock. One rock column per seed (thick hard sandstone beds, packets of thin soft shale, green
+and turquoise mineral seams, dark mudstone) drives both the shape and the colour: hard beds stand out as ledges,
+soft beds weather back, and the colour bands sit exactly on the ledges. Rock is drawn as one mesh per piece with
+vertex colours (no textures), dusty on top; the collision is a few hidden climbable boxes, so she can climb the
+sides and stand on top.
+{ "type": "butte",  "at": [x, z], "radius": 6, "height": 12, "seed": 1, "palette": "desert" }   a flat-topped rock
+{ "type": "mesa",   "at": [x, z], "radius": 14, "height": 9 }                                    a wide one
+{ "type": "hoodoo", "at": [x, z], "radius": 1.4, "height": 7 }                                   a thin pillar with a cap rock
+{ "type": "rockwall", "from": [x, z], "to": [x, z], "height": 8, "thick": 3 }                    a canyon wall
+{ "type": "canyon", "area": [x0, z0, x1, z1], "n": 8, "seed": 1 }                                buttes, hoodoos and walls round an area
+Palettes: desert, dusk (verdigris), ember (salt and ember), red, pale. The prompter adds a canyon for canyon, mesa,
+butte, badlands, desert rock and red rock words. Kit: rockColumn(seed, palette) -> beds, strataPieces().
+```
+
+kit: `rockColumn`, `strataPieces`
 
 ## streets
 
