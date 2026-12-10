@@ -115,7 +115,7 @@
         return true;
       }
     }
-    return false;
+    return tryCliff(dx, dz);
   }
   /* Parkour. Ledge hang: hanging by the fingertips from a ledge she jumped for (or lowered onto by crouch-walking off an
      edge). Stick sideways shimmies, up or jump pulls up, crouch drops, back + jump kicks away from the wall.
@@ -312,7 +312,48 @@
       if (m.over) { P.vel.set(m.over.fx * 3, 2.5, m.over.fz * 3); P.grounded = false; P.flingT = 0.5; }   // and down the far side
     }
   }
+  /* Cliffs: a terrain face too steep to walk up can be climbed. Walk into it (a moment) or jump at it; up and down
+     follow the rock, sideways goes along it, at the top she pulls herself over; jump kicks off, crouch lets go. */
+  const cliffAt = (x, z) => { const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]); return sl > L.terrain.maxSlope ? [g[0] / sl, g[1] / sl, sl] : null; };
+  function tryCliff(dx, dz) {
+    if (!L.terrain.on || P.swim || C.creature || !can('climb') || P.carry) { P.cliffSince = 0; return false; }
+    const R = TUNE.radius, qx = P.pos.x + dx * (R + 0.2), qz = P.pos.z + dz * (R + 0.2), f = cliffAt(qx, qz);
+    if (!f || L.heightAt(qx, qz) < P.pos.y + 0.9 || dx * f[0] + dz * f[1] < 0.5) { P.cliffSince = 0; return false; }   // a real face, and she is pushing into it
+    if (P.grounded) { if (!P.cliffSince) P.cliffSince = gb.time.t; if (gb.time.t - P.cliffSince < 0.25) return false; }   // walking into it: a moment first
+    P.cliffSince = 0;
+    P.climb = { terrain: true, nx: -f[0], nz: -f[1], phase: 0 };
+    sfx('grab'); P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
+    return true;
+  }
+  function updateCliff(dt) {
+    const c = P.climb, R = TUNE.radius;
+    const fast = C.moves && C.moves.climb ? 1 : 0.85, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
+    let fx = -c.nx, fz = -c.nz;
+    const rx = -fz, rz = fx;
+    P.pos.y += up * dt; P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    // keep her hands on the rock: the face at chest height just in front
+    for (let k = 0; k < 3; k++) {
+      const hx = P.pos.x + fx * (R + 0.1), hz = P.pos.z + fz * (R + 0.1), err = L.heightAt(hx, hz) - (P.pos.y + 1.0), f = cliffAt(hx, hz);
+      const sl = f ? f[2] : Math.max(0.3, Math.hypot(...L.gradAt(hx, hz)));
+      const m = clamp(err / sl, -0.3, 0.3); P.pos.x -= fx * m * 0.6; P.pos.z -= fz * m * 0.6;
+      if (f) { c.nx = damp(c.nx, -f[0], 10, dt); c.nz = damp(c.nz, -f[1], 10, dt); const l = Math.hypot(c.nx, c.nz) || 1; c.nx /= l; c.nz /= l; fx = -c.nx; fz = -c.nz; }
+    }
+    P.vel.set(rx * side, up, rz * side);
+    P.yaw = Math.atan2(fx, fz);
+    c.phase += dt * (Math.abs(input.my) + Math.abs(input.mx)) * 5;
+    P.grounded = false;
+    // the top: walkable ground just ahead, near enough to reach
+    const ax = P.pos.x + fx * (R + 0.45), az = P.pos.z + fz * (R + 0.45), top = L.heightAt(ax, az);
+    if (!cliffAt(ax, az) && top <= P.pos.y + 1.7 && top > P.pos.y + 0.2 && input.my > 0.3) { startMantle(ax, top, az, P.yaw); return; }
+    // the bottom: back on her feet
+    const g = groundBelow(P, R, TUNE.step);
+    if (P.pos.y <= g) { P.pos.y = g; if (input.my < -0.3 || !cliffAt(P.pos.x + fx * (R + 0.2), P.pos.z + fz * (R + 0.2))) { P.climb = null; P.grounded = true; P.climbCool = 0.4; } }
+    if (input.jump) { P.climb = null; P.vel.set(c.nx * 4.5, 5.5, c.nz * 4.5); P.yaw = Math.atan2(c.nx, c.nz); P.climbCool = 0.4; }
+    else if (input.crouch) { P.climb = null; P.vel.set(c.nx, 0, c.nz); P.climbCool = 0.5; }
+    P.visY = P.pos.y;
+  }
   function updateClimb(dt) {
+    if (P.climb.terrain) return updateCliff(dt);
     const c = P.climb, s = c.s, R = TUNE.radius;
     const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
     const fast = c.stretchy ? 1.7 : 1, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;

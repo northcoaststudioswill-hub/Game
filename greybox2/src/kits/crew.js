@@ -112,7 +112,8 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       if (gb.time.t - S.bumpT > 0.85) S.side = -S.side;
       return;
     }
-    if (gb.nav && !gb.nav.clear(P.pos.x, P.pos.z, hp.x, hp.z)) go(c, hp.x, hp.z, R.run);   // something in the way: the path round it
+    const gateNear = gb.levelkit && gb.levelkit.LK && gb.levelkit.LK.doors.some((q) => q.open < 0.5 && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < 10);   // a gate: they work it (lever, door, hop) the old way
+    if (gb.nav && !gateNear && !gb.nav.clear(P.pos.x, P.pos.z, hp.x, hp.z)) go(c, hp.x, hp.z, R.run);   // something in the way: the path round it
     else { I.wx = fx * R.run; I.wz = fz * R.run; }
     I.sprint = d > 4;
     // The level: a gate between them with its lever nearby gets pulled; blocked, they head for a door or hop over.
