@@ -1,4 +1,4 @@
-// UNQUIET audio: Saltwire's songs through a reactive mix, and every sound effect, synthesised.
+// UNQUIET audio: the Static's songs through a reactive mix, and every sound effect, synthesised.
 // The music runs through a low-pass filter and a gain that follow the game's mood each frame:
 // open and full in a fight, muffled when the room is quiet, under water in menus,
 // pinched when Ode is nearly gone, and slowed to a stop when Ode goes quiet.

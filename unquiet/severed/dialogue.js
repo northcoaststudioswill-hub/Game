@@ -363,8 +363,8 @@ export const TALK = {
       [SB, "...Maybe I'm not. Keep burning, Ode."]] },
     { id: 's_dema', pri: 70, when: c => c.runs >= 3, lines: [
       [SB, "Want to know what's under Halcyon? Pipes. Miles of them. Every one hums the note."],
-      [SB, "The Cantors built the city like an instrument. Everyone inside is a string they keep tuned."],
-      [SB, "So break strings. That's all we've ever done."]] },
+      [SB, "The Cantors built the city to hold that one note. Everyone inside gets glazed a coat at a time, until they hold it too."],
+      [SB, "So crack the glaze. Wake one. Light one lamp. That's all we've ever done."]] },
     { id: 's_letters', pri: 75, when: c => c.pages >= 2, lines: [
       [SB, "You're finding your own letters now. I carried some of them in for you, you know. Hid them where you'd look."],
       [O, "You read them?"],
@@ -542,7 +542,7 @@ export const TALK = {
       [O, "Then I'll crack it again."]] },
     { pool: true, lines: [[K, "There's a gentleman who'll fix your face."], [O, 'I like my face.']] },
     { pool: true, lines: [[K, 'Hush now.'], [O, 'No.']] },
-    { pool: true, lines: [[K, 'Every note you play, I will tune.'], [O, 'Try.']] }
+    { pool: true, lines: [[K, 'Every crack you make, I will glaze over.'], [O, 'Try.']] }
   ],
   // Hollis, the First Cantor, at the top of the Spire
   hollis: [

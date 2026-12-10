@@ -135,7 +135,7 @@ export function buildRoom(c, spec) {
       const sz = .03 + rand() * .07; bits.push([SHARD, new THREE.Matrix4().compose(new THREE.Vector3(x, .012, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 3, 0)), new THREE.Vector3(sz * (1 + rand()), .02, sz))]);
     }
     if (bits.length) c.mesh(c.attrs(merged(bits), 6), d === 1 ? m.stone : m.porc, 0, 0, 0, g);
-    // the Static were here: a teal sound wave, and a line from one of Saltwire's songs
+    // the Static were here: a teal sound wave, and a line from one of the Static's songs
     const wz = WZ.slice().sort(() => rand() - .5);
     if (d < 5) { const ty = .85 + rand() * .5; decal(tagTex(), 1.7, .85, 0, wz[0], ty, 'w', 0xffffff); light(-H + .7, ty, wz[0], 2.6, 0x3fd6c8, .5, 0); } // the Static's paint still glows a little
     const T = TAGS[d]; decal(lyricTex(T[Math.floor(rand() * T.length)]), 2.4, .6, 0, wz[1], 1.1 + rand() * .7, 'w', 0xffffff);
@@ -904,7 +904,7 @@ function bannerTex(kind) {
     x.fillStyle = '#1a1410'; x.fillRect(0, 0, w, 6);
   });
 }
-// a line from a Saltwire song, sprayed in a hurry
+// a line from one of the Static's songs, sprayed in a hurry
 function lyricTex(txt) {
   return canvasTex('ly' + txt, 512, 128, (x, w, h) => {
     x.font = '900 52px Impact, "Arial Narrow", sans-serif'; const tw = Math.min(w - 20, x.measureText(txt).width); x.save(); x.translate(w / 2, 82); x.rotate(-.03);

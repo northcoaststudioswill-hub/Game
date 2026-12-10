@@ -254,7 +254,7 @@ const LAYERS = {
 };
 const curLayer = () => LAYERS[save.layer] && save.layers.includes(save.layer) ? save.layer : 'encore';
 const A = createAudio(O), S = A.sfx;
-const BAND = 'Saltwire';
+const BAND = 'The Static';
 const SONGS = {
   camp: { title: 'Salt Reach', file: 'music/salt-reach.mp3', where: "The title, and the Static's fire on the Saltreach" },
   run: { title: 'Stalking Silence', file: 'music/stalking-silence.mp3', where: 'The districts of Halcyon: every room with foes in it, never the gate', loopEnd: 111.42, loopTo: 57.75 },
