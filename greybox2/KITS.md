@@ -1964,6 +1964,24 @@ Kit: splitView() -> { split, k }, splitNow(true | false) forces it (tests, menus
 
 kit: `splitNow`, `splitView`
 
+## springs
+
+*kits · on · needs character, motion, render · uses enemies, health, hero*
+
+```
+SPRINGS: weight for the big ones. On a sprung character every upper-body joint (spine, neck, head, collarbones,
+shoulders, elbows, wrists) chases the pose the animation wants on a spring of its own, so a fast swing overshoots and
+settles and a heavy body lags and sways; the legs stay exact, so the feet stay planted. On top: a flinch the way a
+blow came from (springing back), squash before a jump and on landing, stretch on the way up, a glow on the hands
+that flares through an attack's wind-up (you see it coming), and chains or cloth strips hanging off the back that
+swing with how the body moves.
+Game file: "springs": { "who": "bosses" | "foes" | "all" | "none", "chains": 3, "glow": "#ff7a3a" }. "bosses" (the
+default) means brutes, foes with 80+ health and anything placed with "boss": true. A design can say "springy": true.
+Kit: springify(c, { stiff, chains, glow }), unspring(c), springTell(c, k 0..1), springState(c).
+```
+
+kit: `springify`, `springState`, `springTell`, `unspring`
+
 ## story
 
 *kits · on · needs ui, input, hero, missions · uses editor*

@@ -250,6 +250,10 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   `kit.glazeMat(kind, colour)` for game code. Prompt words: toy, figurine, porcelain, diorama, dollhouse.
 - Haze (kits/haze): `"haze": { "density", "height", "base", "color" }` adds height mist after each material's fog
   (summed along the camera ray by height, lit toward the sun, dimmed with it). Prompt words: misty, marsh, swamp, valley.
+- Springs (kits/springs): sprung upper bodies for bosses (brutes, 80+ health, `"boss": true` on the enemy, `"springy"` on a
+  design) in a motion afterPose, legs left exact. Each joint keeps the last target the pose wrote (poses do not rewrite
+  every joint every frame). Flinch on `hurt` (hit-stop makes dt tiny for a moment), squash on `landed`, wrist glow during
+  enemy wind-up, chains on spine3. `kit.springify(c)`, `kit.springTell(c, k)`, `kit.springState(c)`.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

@@ -223,7 +223,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     if (!K.species) { if (K.height) body.height = K.height; if (K.build) body.build = K.build; }
     const c = gb.character.make({ name: s.name || (s.kind || 'grunt'), body, colors: K.colors, at, yaw: s.yaw || 0, brain });
     const calm = s.route && s.route.length > 1 ? 'patrol' : s.area ? 'wander' : 'guard';
-    c.enemy = { time: s.time || null, kind: s.kind || 'grunt', K, mode: calm, calm, t: 0, route: s.route || [], wp: 0, area: s.area || [at[0] - 6, at[2] - 6, at[0] + 6, at[2] + 6], home: { yaw: s.yaw || 0 },
+    c.enemy = { time: s.time || null, kind: s.kind || 'grunt', boss: !!s.boss, K, mode: calm, calm, t: 0, route: s.route || [], wp: 0, area: s.area || [at[0] - 6, at[2] - 6, at[0] + 6, at[2] + 6], home: { yaw: s.yaw || 0 },
       group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, sus: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
     if (K.item && gb.items) gb.kit.give(K.item, true, c);
     ENEMIES.push(c);
