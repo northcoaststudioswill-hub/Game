@@ -15,12 +15,14 @@ export class Kitchen {
   has(p, id) { const b = p.rec.buffs; return !!(b && b[id] > this.now()); }
   buff(p, id, hours) { const b = p.rec.buffs || (p.rec.buffs = {}); b[id] = Math.max(b[id] || 0, this.now()) + hours; }
   known() { return this.st.recipes || (this.st.recipes = {}); }
-  canCook(p, r) { return Object.entries(r.needs).every(([k, n]) => (p.rec.inv[k] || 0) >= n); }
+  /** Ingredients count from your pack plus the shared pantry. */
+  have(p, k) { return (p.rec.inv[k] || 0) + (this.game.pantry ? this.game.pantry.count(k) : 0); }
+  canCook(p, r) { return Object.entries(r.needs).every(([k, n]) => this.have(p, k) >= n); }
   open(p) {
     const g = this.game, prev = null;
     const o = Object.entries(RECIPES).map(([id, r]) => {
       const ok = this.canCook(p, r), known = this.known()[id];
-      const needs = Object.entries(r.needs).map(([k, n]) => `${(p.rec.inv[k] || 0) >= n ? '' : '<s>'}${n > 1 ? n + '× ' : ''}${known || (p.rec.inv[k] || 0) > 0 || this.st.fishLog?.[k] ? ITEMS[k].name : '???'}${(p.rec.inv[k] || 0) >= n ? '' : '</s>'}`).join(', ');
+      const needs = Object.entries(r.needs).map(([k, n]) => `${this.have(p, k) >= n ? '' : '<s>'}${n > 1 ? n + '× ' : ''}${known || this.have(p, k) > 0 || this.st.fishLog?.[k] ? ITEMS[k].name : '???'}${this.have(p, k) >= n ? '' : '</s>'}`).join(', ');
       return { label: `${icon(r.icon, 18)} ${r.name} <em>${needs}</em>`, disabled: !ok, fn: () => this.cook(p, id) };
     });
     o.push({ label: 'Done', fn: () => g.dialogue.close(p) });
@@ -29,7 +31,7 @@ export class Kitchen {
   cook(p, id) {
     const g = this.game, r = RECIPES[id];
     if (!this.canCook(p, r)) return;
-    for (const [k, n] of Object.entries(r.needs)) p.give(k, -n);
+    for (const [k, n] of Object.entries(r.needs)) { if (g.pantry) g.pantry.take(p, k, n); else p.give(k, -n); }
     p.give(id, 1); const first = !this.known()[id]; this.known()[id] = (this.known()[id] || 0) + 1;
     g.state.stats.meals = (g.state.stats.meals || 0) + 1;
     p.anim.play('tool', 0.9); g.audio.sfx('chime', p.pos);

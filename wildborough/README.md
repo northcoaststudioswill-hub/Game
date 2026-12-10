@@ -88,6 +88,13 @@ without pausing the other. One simulation runs the whole world.
 * **Mail**: the Brightwater mailbox (red flag up = unread). Each morning residents who like you may write – lines that
   remember what you've done lately, usually with a gift (buns, tea, bait, brass, money…). Keeping a letter adds a
   little friendship.
+* **Pantry**: a shared chest at Brightwater House. Store everything from your pack in one press, take back one or all;
+  the stove and building projects use what's inside, so ingredients never need juggling between packs.
+* **Compass & pins**: a compass strip along the top of each view shows N/E/S/W, your objective (with distance), home,
+  your partner and your own pin. Device → Map → Pin a place (buildings, woken wayposts, discoveries, your vehicle,
+  your partner, or right here); the pin is your waypoint until you arrive. Toggle in Settings.
+* **Selling produce**: Teddy (café) and Bettina (bakery) buy forage and meals at full price; Fennel buys curiosities,
+  Rosalind buys fish.
 * **Emotes**: wave, cheer, dance, sit on the grass, and high five your partner (+♥ once a day) or any resident who likes
   you (a little friendship).
 * **Wildborough town** – 13 buildings (5 enterable interiors), 14 residents with daily schedules, memories,
@@ -179,7 +186,7 @@ src/anim      procedural animator (foot IK, personalities, action layers, joint 
 src/world     data layout of the region, terrain, collision, world assembly, ground cover, ambient life, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
               kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie),
-              builder (build mode + placed pieces), forage, skills (levels + perks), mail, toys (bounce pads, ball + goals, race rings, fireworks, campfires)
+              builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

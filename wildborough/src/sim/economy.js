@@ -42,8 +42,8 @@ export class Economy {
     return null;
   }
   /** Construction materials can come from either player's pack. */
-  sharedCount(item) { return this.game.players.reduce((s, p) => s + (p ? p.rec.inv[item] || 0 : 0), 0) + (this.st.players.filter((r, i) => !this.game.players[i]).reduce((s, r) => s + (r.inv[item] || 0), 0)); }
-  takeShared(item, n) { for (const p of this.game.players) { if (!p || n <= 0) continue; const have = p.rec.inv[item] || 0; const t = Math.min(have, n); p.give(item, -t); n -= t; } }
+  sharedCount(item) { return this.game.players.reduce((s, p) => s + (p ? p.rec.inv[item] || 0 : 0), 0) + (this.st.players.filter((r, i) => !this.game.players[i]).reduce((s, r) => s + (r.inv[item] || 0), 0)) + (this.game.pantry ? this.game.pantry.count(item) : 0); }
+  takeShared(item, n) { for (const p of this.game.players) { if (!p || n <= 0) continue; const have = p.rec.inv[item] || 0; const t = Math.min(have, n); p.give(item, -t); n -= t; } if (n > 0 && this.game.pantry) this.game.pantry.put(item, -Math.min(n, this.game.pantry.count(item))); }
   build(id, p) {
     const why = this.canBuild(id); if (why) { this.game.toast(p, why); return false; }
     const b = BUILD[id];

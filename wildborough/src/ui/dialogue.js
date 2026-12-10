@@ -80,6 +80,7 @@ export class Dialogue {
     if (meal) o.push({ label: `Share a meal: ${ITEMS[meal].name} ${icon(ITEMS[meal].icon, 18)}`, fn: () => { this.gift(p, meal); g.npcs.befriend(n.id, p.slot, 0.5); } });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
+    if ((n.id === 'teddy' || n.id === 'bettina') && Object.keys(p.rec.inv).some((k) => ITEMS[k] && (ITEMS[k].forage || ITEMS[k].meal) && p.rec.inv[k] > 0)) o.push({ label: n.id === 'teddy' ? 'Sell forage & meals to the café (full price)' : 'Sell forage & meals to the bakery (full price)', fn: () => this.sell(p, (k) => !!(ITEMS[k].forage || ITEMS[k].meal), n.id === 'teddy' ? 'Teddy buys' : 'Bettina buys', 1) });
     if (n.id === 'rosalind') {
       if (!p.rec.equipment.includes('rod')) o.push({ label: 'Ask about fishing', fn: () => { p.rec.equipment.push('rod'); p.give('bait', 3); g.npcs.befriend(n.id, p.slot, 1); p.dialog.text = 'Take my spare rod, and some glow bait. Face the water, [tool] to cast, [tool] again when the float dips. Bring me anything rare.'; g.toast(p, '🎣 Got a Fishing Rod and 3 Glow Bait. Swap to it with [swap].', 'big'); g.audio.sfx('chime'); this.npcOptions(p); } });
       else o.push({ label: 'Ask for fishing tips', fn: () => { p.dialog.text = this.fishTip(p); } });

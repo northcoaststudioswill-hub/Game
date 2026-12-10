@@ -89,6 +89,7 @@ export class Device {
     const g = this.game, rows = [];
     rows.push({ label: '📍 You', sub: p.loc === 'world' ? `${Math.round(p.pos.x)}, ${Math.round(p.pos.z)}` : 'Indoors' });
     if (g.weather) rows.push({ label: `Today: ${g.weather.forecastText(g.weather.today)}`, sub: `Tomorrow: ${g.weather.forecastText()}` });
+    rows.push({ label: p.rec.pin ? `📍 Pinned: ${p.rec.pin.name}` : '📍 Pin a place…', sub: p.rec.pin ? 'Choose to change or clear it.' : 'Mark a building, waypost, discovery, your vehicle or right here – it shows on the compass.', fn: () => { this.close(p); g.nav.menu(p); } });
     const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` });
     return rows;
   }
@@ -267,6 +268,7 @@ export class Device {
     rows.push({ label: `Mouse capture: ${st.settings.mouseCapture !== false ? 'click the view to look around' : 'off (drag to look)'}`, sub: 'Esc releases the mouse. Menus always give the cursor back.', fn: () => { st.settings.mouseCapture = st.settings.mouseCapture === false; if (st.settings.mouseCapture === false) g.input.releasePointer(); } });
     rows.push({ label: `Graphics: ${g.quality.label()}`, fn: () => { const o = ['auto', 'high', 'low']; st.settings.quality = o[(o.indexOf(st.settings.quality || 'auto') + 1) % 3]; g.quality.apply(); } });
     rows.push({ label: `Objective waypoint: ${st.settings.waypoints === false ? 'off' : 'on'}`, fn: () => { st.settings.waypoints = st.settings.waypoints === false; } });
+    rows.push({ label: `Compass: ${st.settings.compass === false ? 'off' : 'on'}`, fn: () => { st.settings.compass = st.settings.compass === false; } });
     rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });
     rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep or move to another device.', fn: () => { const t = save.exportText(st); this.codeBox(p, 'Your save code', 'Copy this text and keep it somewhere safe. Paste it into “Import save code” on any device.', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Save code copied to clipboard.'), () => {}); } catch (e) { /* clipboard unavailable: the dialog shows the code */ } } });
     rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => this.codeBox(p, 'Import a save code', 'Paste a Wildborough save code below. This replaces the current world.', '', (t) => { try { const s = save.importText(t.trim()); g.noSave = true; save.write(s); location.reload(); return true; } catch (e) { return 'That code didn\'t work – check it was copied completely.'; } }) });
@@ -327,6 +329,7 @@ export class Device {
     for (const v of g.vehicles.owned()) pins += pin(v.x, v.z, 'veh');
     for (const c of g.contracts.mine(p)) { const t = c.type === 'delivery' ? g.contracts.place(c.picked < c.count ? c.from : c.to) : c.type === 'survey' ? { x: g.world.zones[c.place][0], z: g.world.zones[c.place][1] } : null; if (t) pins += pin(t.x, t.z, 'job'); }
     if (p.scanPing) pins += pin(p.scanPing.x, p.scanPing.z, 'ping');
+    if (p.rec.pin) pins += pin(p.rec.pin.x, p.rec.pin.z, 'mypin lbl', p.rec.pin.name);
     for (const [id, w] of Object.entries(WAYPOSTS)) pins += pin(w.x, w.z, g.wayposts.on(id) ? 'wp on' : 'wp', w.name);
     { const t = g.targetFor(p); if (t) pins += pin(t[0], t[1], 'goal'); }
     for (const q of g.players) if (q && q.loc === 'world') pins += `<i class="pin me" style="left:${toP(q.pos.x, q.pos.z)[0]}%;top:${toP(q.pos.x, q.pos.z)[1]}%;--pc:${q.def.color}"></i>`;

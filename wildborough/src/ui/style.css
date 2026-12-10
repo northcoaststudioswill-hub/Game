@@ -247,3 +247,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .dlg-opt .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin: 0 6px -2px 2px; box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 1px 3px rgba(0,0,0,.3); }
 .sk-bar { display: block; height: 6px; border-radius: 4px; background: rgba(56,125,120,.15); margin: 4px 0 6px; overflow: hidden; }
 .sk-bar i { display: block; height: 100%; background: var(--teal); border-radius: 4px; }
+/* compass strip */
+.hud-compass { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: min(460px, 44%); height: 30px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(244,235,214,.82) 18%, rgba(244,235,214,.82) 82%, transparent); border-radius: 999px; }
+.hud-compass.on { opacity: 1; }
+.hud-compass::after { content: ''; position: absolute; left: 50%; top: -2px; width: 2px; height: 8px; margin-left: -1px; background: var(--terracotta); border-radius: 2px; }
+.cmp { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+.cmp i { position: absolute; top: 50%; transform: translate(-50%, -50%); font: 700 13px var(--sans); color: var(--midnight); font-style: normal; white-space: nowrap; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.cmp i.minor { font-size: 10px; opacity: .55; } .cmp i.tick { width: 1px; height: 7px; background: var(--midnight); opacity: .3; }
+.cmp i.cd:first-letter { } .cmp i.mk { font-size: 14px; top: 46%; } .cmp i.mk small { font: 600 9px var(--sans); opacity: .8; margin-top: 1px; }
+.cmp i.obj { color: var(--terracotta); } .cmp i.home { color: var(--teal); } .cmp i.mate { color: #D46A4C; font-size: 11px; } .hud.slot1 .cmp i.mate { color: var(--teal); }
+.hud.shared .hud-compass { left: 28%; width: 34%; } .hud.shared.shared-right .hud-compass { left: 72%; }
+.pin.mypin { background: var(--terracotta); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--terracotta); }

@@ -21,6 +21,7 @@ export class HUD {
       <div class="hud-prompt"></div>
       <div class="hud-banner"></div>
       <div class="hud-way"><i></i><span></span></div>
+      <div class="hud-compass"><div class="cmp"></div></div>
       <div class="hud-photo"><i class="pf-grid"></i><div class="pf-hint"></div></div>`;
     this.q = (s) => this.el.querySelector(s);
     this.cache = {};
@@ -62,6 +63,9 @@ export class HUD {
   /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
   waypoint(game, view) {
     const p = this.p, el = this.q('.hud-way');
+    const cmpOn = p.loc === 'world' && !p.menuOpen && !p.photo && game.nav && game.state.settings.compass !== false;
+    this.q('.hud-compass').classList.toggle('on', !!cmpOn);
+    if (cmpOn) { view.cam.getWorldDirection(_v); this.set('cmp', '.cmp', game.nav.compass(p, Math.atan2(_v.x, -_v.z))); }
     const t = p.loc === 'world' && !p.menuOpen && !p.dialog && game.state.settings.waypoints !== false ? game.targetFor(p) : null;
     const d = t ? Math.hypot(t[0] - p.pos.x, t[1] - p.pos.z) : 0;
     const shareOther = t && view.players && p.slot === 1 && (() => { const o = view.players[0], t0 = o && game.targetFor(o); return t0 && t0[0] === t[0] && t0[1] === t[1]; })();

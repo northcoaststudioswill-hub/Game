@@ -9,9 +9,9 @@ import { INTERIOR_ORIGIN, BUILDINGS } from './layout.js';
 // Interior definitions: size, palette and furniture [type, x, z, rot, cfg]. Slots are filled by construction/decor.
 export const INTERIORS = {
   home: { name: 'Brightwater House', w: 14, d: 11, h: 4.4, wall: 'cream', floor: 'clay', trim: 'teal',
-    furniture: [['bed', -5, -3.6, 0, { color: 'teal' }], ['bed', -2.6, -3.6, 0, { color: 'terracotta' }], ['sofa', 3.5, 1.5, Math.PI, { color: 'mustard' }], ['rug', 3.5, 0, 0, {}], ['table', 3.5, -1.2, 0, {}], ['shelf', 6.2, -4.6, 0, {}], ['stove', -6, 2.6, Math.PI / 2, {}], ['lamp', 6, 2.8, 0, {}], ['plant', -6.2, 4.4, 0, {}], ['cabinet', 0.5, -4.9, 0, { color: 'midnight' }], ['chair', 2.6, -1.8, 0.5, {}], ['chair', 4.4, -1.8, -0.5, {}], ['painting', -4, -5.35, 0, { color: 'sky' }], ['cabinet', -6.3, -1.0, Math.PI / 2, { color: 'teal' }]],
+    furniture: [['bed', -5, -3.6, 0, { color: 'teal' }], ['bed', -2.6, -3.6, 0, { color: 'terracotta' }], ['sofa', 3.5, 1.5, Math.PI, { color: 'mustard' }], ['rug', 3.5, 0, 0, {}], ['table', 3.5, -1.2, 0, {}], ['shelf', 6.2, -4.6, 0, {}], ['stove', -6, 2.6, Math.PI / 2, {}], ['lamp', 6, 2.8, 0, {}], ['plant', -6.2, 4.4, 0, {}], ['cabinet', 0.5, -4.9, 0, { color: 'midnight' }], ['chair', 2.6, -1.8, 0.5, {}], ['chair', 4.4, -1.8, -0.5, {}], ['painting', -4, -5.35, 0, { color: 'sky' }], ['cabinet', -6.3, -1.0, Math.PI / 2, { color: 'teal' }], ['chest', -6.3, 0.85, Math.PI / 2, { color: 'mustard' }]],
     decorSlots: [[6.2, 1.85, -4.5], [5.7, 1.35, -4.5], [6.6, 0.85, -4.5], [-6.6, 1.2, 0], [0.9, 1.9, -4.8], [-0.2, 1.9, -4.8], [3.2, 0.84, -1.2], [3.8, 0.84, -1.2], [-6.3, 1.82, -1.35], [-6.3, 1.82, -0.65]],
-    spots: { desk: [0.5, -3.8], bed: [-3.8, -2.2], mantel: [6, -3.4], stove: [-4.8, 2.6], wardrobe: [-5.2, -1.0] } },
+    spots: { desk: [0.5, -3.8], bed: [-3.8, -2.2], mantel: [6, -3.4], stove: [-4.8, 2.6], wardrobe: [-5.2, -1.0], pantry: [-5.3, 0.85] } },
   workshop: { name: 'Brightwater Workshop', w: 16, d: 12, h: 5, wall: 'butter', floor: 'slate', trim: 'midnight',
     furniture: [['workbench', -4.5, -4.8, 0, {}], ['shelf', 6.5, -5.2, 0, {}], ['crate', 6.8, 4.2, 0.3, {}], ['crate', 6.2, 4.9, 0, { label: 'mustard' }], ['barrel', -7, 4.8, 0, {}], ['board', 0, -5.4, 0, {}]],
     slots: { researchDesk: [4, -1.5, 0], fabricator: [-5.5, 1.5, Math.PI / 2], forge: [0, 2, 0] },
