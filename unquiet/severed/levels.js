@@ -415,8 +415,9 @@ export function buildRoom(c, spec) {
   const coping = (x0, z0, x1, z1, h) => { const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0);
     c.mesh(c.attrs(bevBox(len + .12, .2, .34), 9), m.pale, (x0 + x1) / 2, h + .06, (z0 + z1) / 2, g).rotation.y = ry; c.mesh(c.attrs(bevBox(len + .06, .3, .3), 9), WM, (x0 + x1) / 2, .15, (z0 + z1) / 2, g).rotation.y = ry;
     if (h > 2) for (let u = 1.6; u < len - 1; u += 3.1) { const k = u / len, o = c.mesh(c.attrs(bevBox(.4, h, .24), 9), WM, x0 + (x1 - x0) * k, h / 2, z0 + (z1 - z0) * k, g); o.rotation.y = ry; } };
+  const polyOf = pts => ({ poly: pts.map(([x, z], i) => { const [x1, z1] = pts[(i + 1) % pts.length]; let nx = z1 - z, nz = -(x1 - x), l = Math.hypot(nx, nz); nx /= l; nz /= l; if (nx * x + nz * z < 0) { nx = -nx; nz = -nz; } return { x, z, nx, nz }; }) });
   const planPoly = pts => { // a convex outline, corners in order; the origin is always inside it
-    room.plan = { poly: pts.map(([x, z], i) => { const [x1, z1] = pts[(i + 1) % pts.length]; let nx = z1 - z, nz = -(x1 - x), l = Math.hypot(nx, nz); nx /= l; nz /= l; if (nx * x + nz * z < 0) { nx = -nx; nz = -nz; } return { x, z, nx, nz }; }) };
+    room.plan = polyOf(pts);
     const onEdge = (a, b) => (Math.abs(a[0]) === H && a[0] === b[0]) || (Math.abs(a[1]) === H && a[1] === b[1]), n = pts.length;
     let s = 0; while (s < n && !onEdge(pts[s], pts[(s + 1) % n])) s++;
     for (let i = 0; i < n;) { const a = (s + i) % n; if (onEdge(pts[a], pts[(a + 1) % n])) { i++; continue; }
@@ -428,9 +429,13 @@ export function buildRoom(c, spec) {
       for (let k = 0; k < chain.length - 1; k++) coping(chain[k][0], chain[k][1], chain[k + 1][0], chain[k + 1][1], h); } };
   const planBlock = (x, z, w, d) => { const h = massH(x, z); box(x, z, w, d, h, WM, true, h / 2, 9); box(x, z, w + .14, d + .14, .2, m.pale, false, h + .06); box(x, z, w + .1, d + .1, .3, WM, false, .15); room.boxes[room.boxes.length - 1].plan = 1; (room.planBoxes = room.planBoxes || []).push({ x, z, w, d, plan: 1 });
     if (h > 2) for (const [px, pz, pw, pd] of [[x, z + d / 2 * Math.sign(-z || 1), w * .5, .2], [x + w / 2 * Math.sign(-x || 1), z, .2, d * .5]]) box(px, pz, pw, pd, h * .82, WM, false, h * .41); };
+  const roundPts = () => { const R = 6.5, p = [], sn = v => Math.abs(Math.abs(v) - H) < 1e-6 ? Math.sign(v) * H : v; for (const [sx, sz, a0] of [[1, -1, -Math.PI / 2], [1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI]]) for (let k = 0; k <= 5; k++) { const a = a0 + k / 5 * Math.PI / 2; p.push([sn(sx * (H - R) + Math.cos(a) * R), sn(sz * (H - R) + Math.sin(a) * R)]); } return p; };
+  // what each outline takes away: a polygon to stay inside, or blocks to stay out of. A hall uses these to test a plan before it builds one
+  const SHAPE = { octagon: { pts: [[-7, -H], [7, -H], [H, -7], [H, 7], [7, H], [-7, H], [-H, 7], [-H, -7]] }, round: { pts: roundPts() }, funnel: { pts: [[-H, -H], [H, -H], [H, -2], [4.5, H], [-4.5, H], [-H, -2]] },
+    taper: { pts: [[-7, -H], [7, -H], [H, 2], [H, H], [-H, H], [-H, 2]] }, cross: { blocks: [-1, 1].flatMap(sx => [-1, 1].map(sz => [sx * 9.7, sz * 9.7, 4.6, 4.6])) }, hall: { blocks: [-1, 1].map(sx => [sx * 9.9, 0, 4.2, 9]) } };
   const PLANS = {
-    octagon: () => planPoly([[-7, -H], [7, -H], [H, -7], [H, 7], [7, H], [-7, H], [-H, 7], [-H, -7]]),
-    round: () => { const R = 6.5, p = [], sn = v => Math.abs(Math.abs(v) - H) < 1e-6 ? Math.sign(v) * H : v; for (const [sx, sz, a0] of [[1, -1, -Math.PI / 2], [1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI]]) for (let k = 0; k <= 5; k++) { const a = a0 + k / 5 * Math.PI / 2; p.push([sn(sx * (H - R) + Math.cos(a) * R), sn(sz * (H - R) + Math.sin(a) * R)]); } planPoly(p); },
+    octagon: () => planPoly(SHAPE.octagon.pts),
+    round: () => planPoly(SHAPE.round.pts),
     funnel: () => planPoly([[-H, -H], [H, -H], [H, -2], [4.5, H], [-4.5, H], [-H, -2]]),
     taper: () => planPoly([[-7, -H], [7, -H], [H, 2], [H, H], [-H, H], [-H, 2]]),
     cross: () => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) planBlock(sx * 9.7, sz * 9.7, 4.6, 4.6); },
@@ -755,6 +760,22 @@ export function buildRoom(c, spec) {
       for (const [x, z] of [[-3.4, 8.6], [3.4, 8.6]]) { brazier(x, z); solidAt(x, z, .4); }
       for (const x of [-8, 8]) banner(x, -H + .25, 0, .8, 2, 3.2);
       break;
+    }
+  }
+  // a district hall takes an outline as well, but only one that swallows nothing the hall already put down, and leaves both doors and the way in clear
+  if (spec.hall && !room.plan && !(room.planBoxes || []).length) {
+    const things = [[-4.6, -H + 1, 1.3], [4.6, -H + 1, 1.3], [0, H - 1.3, 1.3], ...room.pillars.map(p => [p.x, p.z, p.r + .35]), ...[...room.pools, ...room.bells, ...room.ears, ...(room.vents || []), ...(room.graves || []), ...(room.turrets || [])].filter(o => o.x != null).map(o => [o.x, o.z, (o.r || .5) + .35]),
+      ...room.boxes.flatMap(b => [[b.x, b.z], [b.x - b.w / 2, b.z - b.d / 2], [b.x + b.w / 2, b.z - b.d / 2], [b.x - b.w / 2, b.z + b.d / 2], [b.x + b.w / 2, b.z + b.d / 2]].map(([x, z]) => [x, z, .35]))];
+    const cut = pts => { const P = polyOf(pts); P.poly = P.poly.filter((e, i) => { const [x1, z1] = pts[(i + 1) % pts.length]; return !((Math.abs(e.x) === H && e.x === x1) || (Math.abs(e.z) === H && e.z === z1)); }); return P; }; // only the new walls count, not the arena's own
+    const fits = n => { const S = SHAPE[n]; if (S.pts) { const P = cut(S.pts); return things.every(([x, z, r]) => planIn(P, x, z, r)); }
+      return things.every(([x, z, r]) => !S.blocks.some(([bx, bz, w, d]) => Math.abs(x - bx) < w / 2 + r && Math.abs(z - bz) < d / 2 + r)); };
+    const ok0 = (spec.plan ? [spec.plan] : Object.keys(SHAPE).filter(n => n !== spec.lastPlan)).filter(n => SHAPE[n] && fits(n));
+    if (ok0.length) { const pick = ok0[Math.floor(rand() * ok0.length)]; room.planName = pick; PLANS[pick](); }
+    else if (!spec.plan) { // nothing stock fits: cut back each free corner as deep as it will go, so the hall gets an outline of its own
+      const C = [[-H, -H], [H, -H], [H, H], [-H, H]], cham = cs => C.flatMap(([x, z], i) => { const c = cs[i]; if (!c) return [[x, z]]; const [px, pz] = C[(i + 3) % 4], [nx, nz] = C[(i + 1) % 4];
+        return [[x + Math.sign(px - x) * c, z + Math.sign(pz - z) * c], [x + Math.sign(nx - x) * c, z + Math.sign(nz - z) * c]]; });
+      const sz = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) { if (rand() < .2) continue; for (const c of [7, 5.5, 4]) { const t = [0, 0, 0, 0]; t[i] = c; const P = cut(cham(t)); if (things.every(([x, z, r]) => planIn(P, x, z, r))) { sz[i] = c; break; } } }
+      if (sz.filter(Boolean).length >= 2) { room.planName = 'cut' + sz.map(c => c ? Math.round(c) : 0).join(''); planPoly(cham(sz)); }
     }
   }
   dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);

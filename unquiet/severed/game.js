@@ -1048,7 +1048,7 @@ function enterRoom(k, reward, ch) {
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = []; pl.readyT = 1; pl.flairT = 0; pa.idleT = -4;
   const sp = spec(), D = dist0();
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = dk();
-  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? sp : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
+  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? { ...sp, hall: 1, lastPlan: run.lastPlan, plan: window.__plan } : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
   if (room.planName) run.lastPlan = room.planName;
   roomG = room.g; scene.add(roomG);
   if (!sp.boss) { jUnlock('d' + sp.d); if (run.ch === 'hall') { maybePage(sp.d); maybeTape(sp.d); } lore('lo_d' + sp.d); } else lore(sp.final ? 'lo_spire' : 'lo_gate'); if (sp.d >= 6 && !sp.boss && ROUTE[k - 1] && ROUTE[k - 1].boss) lore('lo_inner');
