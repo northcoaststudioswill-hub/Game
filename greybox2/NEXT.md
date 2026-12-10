@@ -464,7 +464,7 @@ to be sure starting a game does not count edits nobody made; the full suite afte
   sorted Fix first / Worth doing / Ideas, each with the game-file lines to add. play_game now records the raw play
   (`R.session`) and what the level is made of (`R.facts`), and wanders to unvisited places when it has no goals.
 - Play data records picked, alert and wave events; `kit.playNow()`.
-- Rock colour on steep terrain is warmer (core/materials). Not looked at in a picture yet.
+- Steep land above the water is bare rock (a new `rock` material, core/materials), checked in a picture.
 - Not checked: the director on a real phone; whether the critic's thresholds (45 s quiet, 3 deaths, 15% visited)
   match how the owner feels a game plays. The bot only kicks and never dodges, so its deaths overstate difficulty.
 - Ideas next: a Studio button "Critique" that runs the same notes in the page (needs a page-side bot); the critic

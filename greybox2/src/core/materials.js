@@ -85,7 +85,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
         let r = 1, gg = 1, b = 1;
         r = lerp(r, 1.25, sand); gg = lerp(gg, 1.12, sand); b = lerp(b, 0.62, sand);
         r = lerp(r, 1.08, rock); gg = lerp(gg, 0.9, rock); b = lerp(b, 0.82, rock);   // grass going to earth at the foot of the rock
-        col.push(r, gg, b); steep.push(rock);
+        col.push(r, gg, b); steep.push(L.terrain.water && h < L.WATER_Y + 0.3 ? 0 : rock);   // under the water the banks stay as they are
       }
     }
     const W = nx + 1, rockIdx = [];

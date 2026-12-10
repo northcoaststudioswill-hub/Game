@@ -1955,6 +1955,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
     water: () => tile((p) => { p('#3888e0', 0, 0, 16, 16); [[1, 3], [9, 7], [4, 12]].forEach((q) => { p('#78b8f8', q[0] % 13, q[1], 4, 1); p('#a8d8ff', (q[0] + 1) % 13, q[1], 1, 1); }); }),
     wood: () => tile((p) => { p('#c89860', 0, 0, 16, 16); p('#a87848', 0, 7, 16, 1); p('#a87848', 0, 15, 16, 1); p('#a87848', 5, 0, 1, 7); p('#a87848', 12, 8, 1, 7); p('#e0b880', 1, 1, 3, 1); p('#e0b880', 7, 9, 3, 1); }),
     planks: () => tile((p) => { p('#9a6a40', 0, 0, 16, 16); for (const y of [3, 7, 11, 15]) p('#6e4a2a', 0, y, 16, 1); [[4, 0], [11, 4], [2, 8], [9, 12]].forEach((q) => p('#6e4a2a', q[0], q[1], 1, 3)); speck(p, ['#b07a4c', '#86593a'], 8, 7); }),
+    rock: () => tile((p) => { p('#8c8478', 0, 0, 16, 16); [[0, 3, 7], [6, 9, 10], [2, 14, 6], [10, 5, 6]].forEach((q) => p('#6a6258', q[0], q[1], q[2], 1)); [[4, 0, 4], [12, 6, 4], [8, 10, 4]].forEach((q) => p('#6a6258', q[0], q[1], 1, q[2])); [[1, 1, 3], [9, 7, 3], [11, 12, 4]].forEach((q) => p('#a69e90', q[0], q[1], q[2], 1)); speck(p, ['#7a7268', '#9a9284', '#857d70'], 16, 5); }),
     stone: () => tile((p) => { p('#8f949a', 0, 0, 16, 16); p('#6c7177', 0, 7, 16, 1); p('#6c7177', 0, 15, 16, 1); p('#6c7177', 7, 0, 1, 7); p('#6c7177', 15, 8, 1, 7); p('#6c7177', 3, 8, 1, 7); p('#a9aeb4', 1, 1, 4, 1); p('#a9aeb4', 9, 9, 3, 1); speck(p, ['#7f848a', '#9ca1a7'], 10, 3); }),
     cobble: () => tile((p) => { p('#5d6268', 0, 0, 16, 16); [[1, 1, 5, 4], [7, 1, 7, 4], [1, 6, 4, 4], [6, 6, 5, 4], [12, 6, 3, 4], [1, 11, 6, 4], [8, 11, 7, 4]].forEach((q) => { p('#8a8f96', q[0], q[1], q[2], q[3]); p('#a2a7ad', q[0], q[1], q[2] - 1, 1); }); }),
     brick: () => tile((p) => { p('#a85a44', 0, 0, 16, 16); for (let r = 0; r < 4; r++) { p('#d8cfc4', 0, r * 4 + 3, 16, 1); const off = r % 2 ? 4 : 0; for (let c = 0; c < 3; c++) p('#d8cfc4', (off + c * 8) % 16, r * 4, 1, 3); } speck(p, ['#b8694f', '#94503c'], 10, 11); }),
@@ -1969,7 +1970,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
     hedge: () => tile((p) => { p('#2c7848', 0, 0, 16, 16); p('#1c5038', 0, 12, 16, 4); speck(p, ['#3c9858', '#60c070', '#1c5038'], 24, 21); }),
     lava: () => tile((p) => { p('#c8401c', 0, 0, 16, 16); speck(p, ['#f08030', '#f8d858', '#8a2810'], 20, 23); })
   };
-  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
+  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', rock: 'concrete', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
     wood: 'wood', planks: 'wood', carpet: 'wood', metal: 'metal', water: 'water' };
   const MATS = {};
   function material(name) {
@@ -1999,7 +2000,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
   // On hills a floor area is a skin laid over the land, a vertex every metre. Ground-level skins are tinted by the
   // land: sandy near the water, bare rock where it is steep.
   function drape(x0, z0, x1, z1, lift, tint) {
-    const nx = Math.max(1, Math.ceil(x1 - x0)), nz = Math.max(1, Math.ceil(z1 - z0)), pos = [], uv = [], col = [], idx = [];
+    const nx = Math.max(1, Math.ceil(x1 - x0)), nz = Math.max(1, Math.ceil(z1 - z0)), pos = [], uv = [], col = [], idx = [], steep = [];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
       const x = Math.min(x1, x0 + i), z = Math.min(z1, z0 + j), h = L.heightAt(x, z);
       pos.push(x, h + lift, z); uv.push(x, -z);
@@ -2007,17 +2008,22 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
         const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]), rock = smooth(clamp((sl - 0.55) / 0.5, 0, 1)), sand = 1 - smooth(clamp((h - L.WATER_Y - 0.1) / 0.9, 0, 1));
         let r = 1, gg = 1, b = 1;
         r = lerp(r, 1.25, sand); gg = lerp(gg, 1.12, sand); b = lerp(b, 0.62, sand);
-        r = lerp(r, 1.2, rock); gg = lerp(gg, 0.7, rock); b = lerp(b, 0.85, rock);   // grass times this reads as bare earth and rock
-        col.push(r, gg, b);
+        r = lerp(r, 1.08, rock); gg = lerp(gg, 0.9, rock); b = lerp(b, 0.82, rock);   // grass going to earth at the foot of the rock
+        col.push(r, gg, b); steep.push(L.terrain.water && h < L.WATER_Y + 0.3 ? 0 : rock);   // under the water the banks stay as they are
       }
     }
-    const W = nx + 1;
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const W = nx + 1, rockIdx = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
+      (tint && steep[a] + steep[b] + steep[c] + steep[d] > 2 ? rockIdx : idx).push(a, c, b, b, c, d);   // steep squares are bare rock
+    }
+    const flat = idx.length; for (const v of rockIdx) idx.push(v);
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     if (tint) geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
+    if (tint && rockIdx.length) { geo.addGroup(0, flat, 0); geo.addGroup(flat, rockIdx.length, 1); }
     return geo;
   }
   const TINTED = {};
@@ -2037,7 +2043,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
   function floor(s) {
     const [x0, z0, x1, z1] = s.area || [-5, -5, 5, 5], m = material(s.material || 'grass'), y = (s.y || 0) + 0.004 + (s.layer || 0) * 0.002;
     let geo, mesh;
-    if (L.terrain && L.terrain.on && !s.y) { geo = drape(x0, z0, x1, z1, y + 0.02, (s.layer || 0) <= 0); mesh = new T.Mesh(geo, geo.attributes.color ? tinted(s.material || 'grass') : (m || material('grass'))); }
+    if (L.terrain && L.terrain.on && !s.y) { geo = drape(x0, z0, x1, z1, y + 0.02, (s.layer || 0) <= 0); mesh = new T.Mesh(geo, geo.attributes.color ? (geo.groups.length ? [tinted(s.material || 'grass'), tinted('rock')] : tinted(s.material || 'grass')) : (m || material('grass'))); }
     else {
       geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
       const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
