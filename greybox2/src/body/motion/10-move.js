@@ -509,7 +509,7 @@
     // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
     if (input.crouch && !P.swim && !knocked) {
       const sp = Math.hypot(P.vel.x, P.vel.z);
-      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct() && can('slide')) {
+      if (P.grounded && sp > ((P.slope || 0) < -0.15 ? 2.5 : 5) && !P.wantCrouch && !lowAct() && can('slide')) {   // downhill, a jog is enough
         P.act = { type: 'slide', t: 0, dur: 0.85, v0: sp };
         sfx('whoosh');
         P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
@@ -530,7 +530,8 @@
     if (P.glide) top = TUNE.glideSpeed * 0.9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
     // Slopes: running downhill speeds her up, uphill slows her, and a steep slope pulls her down it.
-    P.slope = 0;
+    P.slope = 0; P.slip = false;
+    if (P.act && P.act.type === 'slide') P.act.hill = false;
     if (P.grounded && !P.swim && !P.climb) {
       const e = 0.3, gAt = (x, z) => { probe.pos.set(x, P.pos.y + 0.4, z); return groundBelow(probe, 0.01, 0.8); };
       const gx = (gAt(P.pos.x + e, P.pos.z) - gAt(P.pos.x - e, P.pos.z)) / (2 * e), gz = (gAt(P.pos.x, P.pos.z + e) - gAt(P.pos.x, P.pos.z - e)) / (2 * e);
@@ -539,6 +540,22 @@
         P.slope = along;
         top *= clamp(1 - 1.2 * along, 0.55, 1.6);
         if (!lowAct()) { P.vel.x -= gx * 2.2 * dt; P.vel.z -= gz * 2.2 * dt; }
+        const steep = Math.hypot(gx, gz);
+        // too steep to stand on (hillsides only, not the edge of a step): her feet go and she slides down it
+        const tg = L.terrain.on && !L.groundAt(P.pos.x, P.pos.z, P.pos.y + 0.1, 0.01, 0.3).solid ? L.gradAt(P.pos.x, P.pos.z) : null, ts = tg ? Math.hypot(tg[0], tg[1]) : 0;
+        P.slip = ts > TUNE.slipSlope && !P.act && !P.climb && !C.creature;
+        if (P.slip) {   // the slip builds its own speed down the fall line (steering still counts, uphill hardly at all)
+          const k = ((ts - TUNE.slipSlope) * 20 + 4) * dt; P.slipX = (P.slipX || 0) - tg[0] / ts * k; P.slipZ = (P.slipZ || 0) - tg[1] / ts * k;
+          const v = Math.hypot(P.slipX, P.slipZ); if (v > 8) { P.slipX *= 8 / v; P.slipZ *= 8 / v; }
+          if (along > 0) top *= 0.45;
+        }
+        // a slide on a downhill keeps going (and gathers speed) as long as the hill does: crouch-run down a hill to sled it
+        if (P.act && P.act.type === 'slide' && steep > 0.15 && sp0 > 1.5 && along < -0.1) {
+          P.act.t = Math.min(P.act.t, 0.3); P.act.hill = true;
+          const k = 9 * steep * dt; P.vel.x -= gx / steep * k; P.vel.z -= gz / steep * k;
+          const v = Math.hypot(P.vel.x, P.vel.z); if (v > 15) { P.vel.x *= 15 / v; P.vel.z *= 15 / v; }
+          if (mag > 0.3) { const turn = 2.2 * dt; P.vel.x += wx / mag * v * turn * 0.5; P.vel.z += wz / mag * v * turn * 0.5; const v2 = Math.hypot(P.vel.x, P.vel.z) || 1; P.vel.x *= v / v2; P.vel.z *= v / v2; }   // lean to steer
+        }
       }
     }
 
@@ -589,7 +606,7 @@
     const T0 = P.act && P.act.type;
     const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge' || T0 === 'handplant';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0, handplant: 9 }[T0]) * dt);   // a roll keeps its speed
+      const k = Math.exp(-({ slide: P.act.hill ? 0.2 : 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0, handplant: 9 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
@@ -604,9 +621,10 @@
         if (mag > 0.05) { P.vel.x = damp(P.vel.x, wx * keep, steer, dt); P.vel.z = damp(P.vel.z, wz * keep, steer, dt); }
         else { P.vel.x *= Math.exp(-0.4 * dt); P.vel.z *= Math.exp(-0.4 * dt); }
       } else {
-        P.vel.x = damp(P.vel.x, wx * top, steer, dt);
-        P.vel.z = damp(P.vel.z, wz * top, steer, dt);
+        P.vel.x = damp(P.vel.x, wx * top + (P.slipX || 0), steer, dt);
+        P.vel.z = damp(P.vel.z, wz * top + (P.slipZ || 0), steer, dt);
       }
+      if (!P.slip && P.slipX) { const k = Math.exp(-6 * dt); P.slipX *= k; P.slipZ *= k; if (Math.abs(P.slipX) + Math.abs(P.slipZ) < 0.05) P.slipX = P.slipZ = 0; }
       if (mag > 0.05) {
         const want = Math.atan2(wx, wz);
         let d = want - P.yaw;

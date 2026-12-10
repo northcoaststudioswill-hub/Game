@@ -426,3 +426,15 @@ to be sure starting a game does not count edits nobody made; the full suite afte
 - Spec 69 (6 tests). Pictures of the creature-companion nature prompt checked in the photo booth.
 - Not done: climbing cliffs, rivers as their own shape, path-finding that avoids cliffs, the editor's cursor on hills
   (it may place at the hill's height already via groundAt; not checked), a real phone check of the bigger floor mesh.
+
+## AI and movement, round 1 (2026-12-10)
+- `kits/nav.js`: walk grid (0.5 m; 1 m for rooms over 200 x 200), A* with straightened paths, `gb.nav.steer` (direct
+  when the line is open, re-plans as the goal moves, at most 4 plans a frame, steps apart from others). Enemies (chase,
+  search, patrol, wander), cast brains and the dog use it. Rebuilds on 'placed', 'terrain' and a once-a-second check.
+- Enemies: noticing meter (bar over the head), mode 'suspect', `notice` per kind, event 'enemySuspect'.
+- Dog: help mode (bites foes after its owner), growl warning at unaware foes, stay / come (menu button, kit.dogCommand).
+- Movement: hillsides over `slipSlope` slip her down; hill sledding (a slide lasts while the downhill does, lean to steer).
+- Spec 70-ai-nav (7 tests).
+- Not done / not checked: a slip or sled pose of its own (uses the slide pose / normal walk), nav on rooftops and
+  platforms (the grid is ground level only), crew guards (kits/crew) still use their own chase, real-phone cost of the
+  grid build on big terrain (about 10-30 ms once per change on desktop).

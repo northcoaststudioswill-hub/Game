@@ -399,7 +399,7 @@ kit: `builder`
 
 ## cast
 
-*kits · on · needs character, motion, hero, sound*
+*kits · on · needs character, motion, hero, sound · uses nav*
 
 ```
 CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
@@ -604,7 +604,7 @@ kit: `edit`, `editAdd`, `editCursor`, `editDelete`, `editDuplicate`, `editing`, 
 
 ## enemies
 
-*kits · on · needs character, motion, level, sound, render, ui, hero · uses health, items, cast*
+*kits · on · needs character, motion, level, sound, render, ui, hero · uses health, items, cast, nav*
 
 ```
 ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enemies are things:
@@ -615,11 +615,15 @@ ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enem
 route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
 A kind can be a creature: "species": "spider" (its bite lunges and knocks).
 Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
-being hit. Seen: it goes on alert (a "!") and raises the alarm in its group within 30 m. Lost: it searches where
+being hit. Seen, it is not sure at once: a meter over its head fills (fast close up, slower far off, twice as slow
+when you crouch, slower still when you keep still; `notice` seconds in a kind, 0 = at once). Part full it stops and
+stares ("?", mode 'suspect'), and if you slip out of sight it goes to look. Full: it goes on alert (a "!") and raises
+the alarm in its group within 30 m. Lost: it searches where
 you were last seen ("?"), then goes back. Fighting: at most two attack at once (per group); the rest circle at a
 distance and wait their turn. melee: a telegraphed swing (wind-up, then the hit) · ranged: lobs a stone from range
 and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
-(with kits/health), it runs, then comes back. Events: 'enemyAlert' (c), 'enemyAttack' (c, kind), 'enemyLost' (c).
+(with kits/health), it runs, then comes back. It walks round walls and cliffs (kits/nav).
+Events: 'enemyAlert' (c), 'enemySuspect' (c), 'enemyAttack' (c, kind), 'enemyLost' (c).
 ```
 
 kit: `enemies`, `enemy`, `enemyKind`, `noise`
@@ -990,6 +994,24 @@ kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.m
 ```
 
 kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
+
+## nav
+
+*kits · on · needs level, character*
+
+```
+NAV: path-finding for anything with a brain. A grid over the room (half-metre cells) marks where a body can walk:
+not inside a block taller than a step, not off a cliff (terrain steeper than maxSlope), not into a pit; water can be
+crossed but costs more (swimming is slow). A* finds the way round, then the path is pulled straight where the line is
+clear. The grid rebuilds by itself when blocks, terrain or the room change.
+gb.nav.steer(c, x, z, speed)   walks c towards (x, z) by its intent, round walls and cliffs; returns the distance
+left in a straight line (enemies, the dog and cast brains use it)
+gb.nav.path([x, z], [x, z])     the way as [[x, z], ...] (null when there is none)
+Characters near each other step apart a little (no walking through each other).
+Kit: kit.navPath(x0, z0, x1, z1), kit.navWalkable(x, z), kit.navInfo(). Event: 'navBuilt'.
+```
+
+kit: `navInfo`, `navPath`, `navWalkable`
 
 ## online
 
@@ -1585,7 +1607,7 @@ kit: `cars`, `district`, `trafficLights`
 
 ## dog
 
-*content · off (content pack: switch on) · needs level, character, creatures, motion, interact, input, sound, ui · uses props, mount*
+*content · off (content pack: switch on) · needs level, character, creatures, motion, interact, input, sound, ui · uses props, mount, nav, enemies*
 
 ```
 DOG: a companion (from greybox v22: the Shiba Inu). It follows its owner (and runs beside the mount when she
@@ -1593,9 +1615,13 @@ rides), swims, sits when she stops, barks now and then, fetches a ball she throw
 (V, or Dog trick: sit, down, paw, beg, roll over, play dead, spin, speak) and can be petted (interact next to it).
 { "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
 owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies).
+With kits/enemies: a foe chasing its owner gets bitten and knocked about until it gives up ("help": false to stop
+it); a foe close by that has not noticed her yet makes it stop, point its nose and growl ("!"). It walks round walls
+and cliffs (kits/nav). Menu > Dog: stay / come; kit.dogCommand('stay' | 'come' | 'help' | 'calm').
+Events: 'dogHelp' (dog, foe), 'dogWarn' (dog, foe), 'fetched', 'petted'.
 ```
 
-kit: `dogMode`, `dogs`, `dogTrick`
+kit: `dogCommand`, `dogMode`, `dogs`, `dogTrick`
 
 ## mount
 

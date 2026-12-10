@@ -8,12 +8,16 @@
      A kind can be a creature: "species": "spider" (its bite lunges and knocks).
 
    Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
-   being hit. Seen: it goes on alert (a "!") and raises the alarm in its group within 30 m. Lost: it searches where
+   being hit. Seen, it is not sure at once: a meter over its head fills (fast close up, slower far off, twice as slow
+   when you crouch, slower still when you keep still; `notice` seconds in a kind, 0 = at once). Part full it stops and
+   stares ("?", mode 'suspect'), and if you slip out of sight it goes to look. Full: it goes on alert (a "!") and raises
+   the alarm in its group within 30 m. Lost: it searches where
    you were last seen ("?"), then goes back. Fighting: at most two attack at once (per group); the rest circle at a
    distance and wait their turn. melee: a telegraphed swing (wind-up, then the hit) · ranged: lobs a stone from range
    and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
-   (with kits/health), it runs, then comes back. Events: 'enemyAlert' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
-GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast'] }, (gb) => {
+   (with kits/health), it runs, then comes back. It walks round walls and cliffs (kits/nav).
+   Events: 'enemyAlert' (c), 'enemySuspect' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
+GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast', 'nav'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const KINDS = Object.assign({
     grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
@@ -43,18 +47,33 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
         const hp = posOf(h), tp = new T.Vector3(hp.x, hp.y + 1, hp.z), d = eye.distanceTo(tp);
         if (d > bd) continue;
         const ang = Math.atan2(tp.x - eye.x, tp.z - eye.z) - P.yaw, cos = Math.cos(Math.atan2(Math.sin(ang), Math.cos(ang)));
-        const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
+        const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' && E.mode !== 'suspect' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
         if (inCone && L.lineClear(eye, tp)) { bd = d; E.sees = h; }
       }
     }
-    if (E.sees) { E.target = E.sees; E.lastSeen.copy(posOf(E.sees)); E.unseen = 0; if (isCalm(E)) alert(c); return; }
+    if (E.sees) {
+      E.target = E.sees; E.lastSeen.copy(posOf(E.sees)); E.unseen = 0;
+      if (isCalm(E)) {   // it takes a moment to be sure: faster close up, slower if she is crouched and still
+        const h = E.sees, hp = posOf(h), d = Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z);
+        const hid = h.state && h.state.crouch ? 2 : 1, still = h.state && Math.hypot(h.state.vel.x, h.state.vel.z) < 0.5 ? 1.4 : 1;
+        const time = (K.notice === undefined ? 0.5 : K.notice) * (0.4 + 1.6 * d / K.sight) * hid * still;
+        E.sus = d < 2.5 || time <= 0 ? 1 : Math.min(1, E.sus + dt / time);
+        if (E.sus >= 1) alert(c);
+        else if (E.sus > 0.35 && E.mode !== 'suspect') { E.was = E.mode; E.mode = 'suspect'; E.t = 0; mark(c, '?'); gb.emit('enemySuspect', c); }
+      }
+      return;
+    }
+    if (E.sus > 0) {   // out of sight: the doubt fades, and a suspicious one goes to look
+      E.sus = Math.max(0, E.sus - dt * 0.25);
+      if (E.mode === 'suspect' && E.t > 1.2) { E.mode = 'search'; E.t = 0; }
+    }
     // hearing
     for (const n of NOISES) if (n.t < 0.1 && isCalm(E) && n.at.distanceTo(P.pos) < K.hearing * Math.min(2, n.loud / 10)) { E.lastSeen.copy(n.at); E.mode = 'search'; E.t = 0; mark(c, '?'); }
     if (E.mode === 'chase') { E.unseen += dt; if (E.unseen > 4) { E.mode = 'search'; E.t = 0; mark(c, '?'); gb.emit('enemyLost', c); } }
   }
-  const isCalm = (E) => E.mode === 'patrol' || E.mode === 'guard' || E.mode === 'wander' || E.mode === 'search';
+  const isCalm = (E) => E.mode === 'patrol' || E.mode === 'guard' || E.mode === 'wander' || E.mode === 'search' || E.mode === 'suspect';
   function alert(c) {
-    const E = c.enemy; E.mode = 'alert'; E.t = 0; mark(c, '!'); sfx('whistle', 0.5, c.state.pos); gb.emit('enemyAlert', c);
+    const E = c.enemy; E.mode = 'alert'; E.t = 0; E.sus = 1; mark(c, '!'); sfx('whistle', 0.5, c.state.pos); gb.emit('enemyAlert', c);
     for (const o of ENEMIES) {   // the alarm: its group, within 30 m
       const F = o.enemy;
       if (o === c || o.off || F.dead || F.group !== E.group || o.state.pos.distanceTo(c.state.pos) > 30) continue;
@@ -74,7 +93,10 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     if (E.dead || c.rd.on || (P.act && /bonk|stumble|dazed|netted/.test(P.act.type))) { E.atk = null; return; }
     E.t += dt;
     sense(c, dt);
-    const go = (x, z, s) => { const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) return d; I.wx = dx / d * s; I.wz = dz / d * s; return d; };
+    const go = (x, z, s, target) => {   // round walls and cliffs (kits/nav), else straight
+      if (gb.nav) return gb.nav.steer(c, x, z, s, { target });
+      const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) return d; I.wx = dx / d * s; I.wz = dz / d * s; return d;
+    };
     if (healthOn() && K.flee > 0 && E.mode !== 'flee' && E.target) { const H = gb.health.hp(c); if (H.hp < H.max * K.flee && !E.fled) { E.mode = 'flee'; E.t = 0; E.fled = true; E.atk = null; mark(c, '!!'); } }
     switch (E.mode) {
       case 'patrol': { if (!E.route.length) { E.mode = 'guard'; break; } const [x, z] = E.route[E.wp]; if (go(x, z, 0.35 * sp) < 0.5) { E.wp = (E.wp + 1) % E.route.length; } return; }
@@ -82,12 +104,13 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
         if (!E.goal || E.t > 8) { const a = E.area; E.goal = [lerp(a[0], a[2], Math.random()), lerp(a[1], a[3], Math.random())]; E.t = 0; }
         if (go(E.goal[0], E.goal[1], 0.3 * sp) < 0.6) E.goal = null; return;
       }
+      case 'suspect': { const lp = E.lastSeen; P.yaw = Math.atan2(lp.x - P.pos.x, lp.z - P.pos.z); return; }   // stops and stares
       case 'guard': P.yaw = E.home.yaw + 0.6 * Math.sin(E.t * 0.4); return;   // stands its post, looking round
       case 'alert': { const lp = E.lastSeen; P.yaw = Math.atan2(lp.x - P.pos.x, lp.z - P.pos.z); if (E.t > 0.5) { E.mode = E.target ? 'chase' : 'search'; E.t = 0; } return; }
       case 'search': {
         if (go(E.lastSeen.x, E.lastSeen.z, 0.6 * sp) > 1.2 && E.t < 10) return;
         P.yaw += dt * 1.5;
-        if (E.t > 13) { E.mode = E.calm; E.t = 0; E.target = null; }   // back to what it was doing
+        if (E.t > 13) { E.mode = E.calm; E.t = 0; E.target = null; E.sus = 0; }   // back to what it was doing
         return;
       }
       case 'flee': {
@@ -108,7 +131,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     if (ranged) {
       if (d < 4) { I.wx = -dx / d * sp; I.wz = -dz / d * sp; I.sprint = true; return; }   // too close: back off
       if (d < K.reach && myTurn && E.sees) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
-      if (d > want) { I.wx = dx / d * sp * 0.8; I.wz = dz / d * sp * 0.8; }
+      if (d > want || !E.sees) go(hp.x, hp.z, sp * 0.8, h);
       return;
     }
     if (d < K.reach + (K.attack === 'charge' ? 5 : 0.2) && myTurn) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
@@ -116,7 +139,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       const tx = -dz / d * E.side, tz = dx / d * E.side, out = d < 3.2 ? -0.6 : d > 4.2 ? 0.6 : 0;
       I.wx = (tx + dx / d * out) * 0.5 * sp; I.wz = (tz + dz / d * out) * 0.5 * sp; P.yaw = Math.atan2(dx, dz); return;
     }
-    I.wx = dx / d * sp; I.wz = dz / d * sp; I.sprint = d > 5;
+    go(hp.x, hp.z, sp, h); I.sprint = d > 5;
     const moved = Math.hypot(P.vel.x, P.vel.z);
     E.stuckT = moved < 0.4 ? (E.stuckT || 0) + dt : 0;
     if (E.stuckT > 0.5 && P.grounded) { I.jump = true; E.stuckT = 0; }
@@ -169,6 +192,20 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       if (done) { gb.render.dispose(s.m); STONES.splice(i, 1); }
     }
   });
+  // The noticing meter: a little bar over its head filling up while it makes sure (stealth games read it).
+  const METERS = new Map(), meterAt = new T.Vector3();
+  gb.phase('ui', () => {
+    for (const c of ENEMIES) {
+      const E = c.enemy, show = !c.off && !E.dead && E.sus > 0.02 && E.sus < 1 && isCalm(E);
+      let m = METERS.get(c);
+      if (!show) { if (m) { m.remove(); METERS.delete(c); } continue; }
+      if (!m) { m = gb.ui.label('', 'width:34px;height:6px;border-radius:3px;background:rgba(20,24,29,.6);overflow:hidden;pointer-events:none'); m.el.innerHTML = '<div style="height:100%;width:0;background:#ffcf3a"></div>'; METERS.set(c, m); }
+      const bar = m.el.firstChild; bar.style.width = Math.round(E.sus * 100) + '%'; bar.style.background = E.sus > 0.7 ? '#ff5a3a' : '#ffcf3a';
+      const P = c.state; meterAt.set(P.pos.x, P.pos.y + (c.creature ? c.creature.cfg.height + 0.4 : 2.25), P.pos.z);
+      m.at(meterAt, gb.render.camera); m.el.style.transform += ' translate(-50%,-100%)';
+    }
+    for (const [c, m] of METERS) if (!ENEMIES.includes(c)) { m.remove(); METERS.delete(c); }
+  });
   gb.on('died', (c) => { if (c.enemy) { c.enemy.dead = true; c.enemy.atk = null; } });
   gb.on('revived', (c) => { if (c.enemy) { c.enemy.dead = false; c.enemy.mode = c.enemy.calm; } });
   // ---- making one
@@ -179,7 +216,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     const c = gb.character.make({ name: s.name || (s.kind || 'grunt'), body, colors: K.colors, at, yaw: s.yaw || 0, brain });
     const calm = s.route && s.route.length > 1 ? 'patrol' : s.area ? 'wander' : 'guard';
     c.enemy = { time: s.time || null, kind: s.kind || 'grunt', K, mode: calm, calm, t: 0, route: s.route || [], wp: 0, area: s.area || [at[0] - 6, at[2] - 6, at[0] + 6, at[2] + 6], home: { yaw: s.yaw || 0 },
-      group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
+      group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, sus: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
     if (K.item && gb.items) gb.kit.give(K.item, true, c);
     ENEMIES.push(c);
     return c;
@@ -196,7 +233,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
   return { ENEMIES, KINDS, noise,
     kit: {
       enemy: (kind, x, z, opts) => gb.kit.place(Object.assign({ type: 'enemy', kind, at: [x, 0, z] }, opts || {})),
-      enemies: () => ENEMIES.filter((c) => !c.off).map((c) => ({ name: c.name, kind: c.enemy.kind, mode: c.enemy.mode, attacking: !!c.enemy.atk, dead: c.enemy.dead, c })),
+      enemies: () => ENEMIES.filter((c) => !c.off).map((c) => ({ name: c.name, kind: c.enemy.kind, mode: c.enemy.mode, suspicion: Math.round(c.enemy.sus * 100) / 100, attacking: !!c.enemy.atk, dead: c.enemy.dead, c })),
       enemyKind: (name, def) => { if (def) KINDS[name] = Object.assign({}, KINDS.grunt, def); return KINDS[name]; },
       noise: (at, loud) => noise(Array.isArray(at) ? new T.Vector3(...at) : at, loud)
     } };

@@ -37,6 +37,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     glideSink: { value: 2.2, min: 0.5, max: 5, step: 0.1, unit: ' m/s', label: 'Glide: sink speed' },
     glideSpeed: { value: 10, min: 5, max: 16, step: 0.5, unit: ' m/s', label: 'Glide: forward speed' },
     tripChance: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Trip sprinting down steps' },
+    slipSlope: { value: 0.8, min: 0.4, max: 1.5, step: 0.05, label: 'Hillside too steep to stand on' },
     radius: { value: 0.3 }, step: { value: 0.32 }, standH: { value: 1.68 }, crouchH: { value: 1.2 }
   });
   const { SIDES, FINGERS, SOLE } = gb.rig;

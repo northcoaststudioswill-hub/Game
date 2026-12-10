@@ -2428,6 +2428,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     glideSink: { value: 2.2, min: 0.5, max: 5, step: 0.1, unit: ' m/s', label: 'Glide: sink speed' },
     glideSpeed: { value: 10, min: 5, max: 16, step: 0.5, unit: ' m/s', label: 'Glide: forward speed' },
     tripChance: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Trip sprinting down steps' },
+    slipSlope: { value: 0.8, min: 0.4, max: 1.5, step: 0.05, label: 'Hillside too steep to stand on' },
     radius: { value: 0.3 }, step: { value: 0.32 }, standH: { value: 1.68 }, crouchH: { value: 1.2 }
   });
   const { SIDES, FINGERS, SOLE } = gb.rig;
@@ -2999,7 +3000,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
     if (input.crouch && !P.swim && !knocked) {
       const sp = Math.hypot(P.vel.x, P.vel.z);
-      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct() && can('slide')) {
+      if (P.grounded && sp > ((P.slope || 0) < -0.15 ? 2.5 : 5) && !P.wantCrouch && !lowAct() && can('slide')) {   // downhill, a jog is enough
         P.act = { type: 'slide', t: 0, dur: 0.85, v0: sp };
         sfx('whoosh');
         P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
@@ -3020,7 +3021,8 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     if (P.glide) top = TUNE.glideSpeed * 0.9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
     // Slopes: running downhill speeds her up, uphill slows her, and a steep slope pulls her down it.
-    P.slope = 0;
+    P.slope = 0; P.slip = false;
+    if (P.act && P.act.type === 'slide') P.act.hill = false;
     if (P.grounded && !P.swim && !P.climb) {
       const e = 0.3, gAt = (x, z) => { probe.pos.set(x, P.pos.y + 0.4, z); return groundBelow(probe, 0.01, 0.8); };
       const gx = (gAt(P.pos.x + e, P.pos.z) - gAt(P.pos.x - e, P.pos.z)) / (2 * e), gz = (gAt(P.pos.x, P.pos.z + e) - gAt(P.pos.x, P.pos.z - e)) / (2 * e);
@@ -3029,6 +3031,22 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         P.slope = along;
         top *= clamp(1 - 1.2 * along, 0.55, 1.6);
         if (!lowAct()) { P.vel.x -= gx * 2.2 * dt; P.vel.z -= gz * 2.2 * dt; }
+        const steep = Math.hypot(gx, gz);
+        // too steep to stand on (hillsides only, not the edge of a step): her feet go and she slides down it
+        const tg = L.terrain.on && !L.groundAt(P.pos.x, P.pos.z, P.pos.y + 0.1, 0.01, 0.3).solid ? L.gradAt(P.pos.x, P.pos.z) : null, ts = tg ? Math.hypot(tg[0], tg[1]) : 0;
+        P.slip = ts > TUNE.slipSlope && !P.act && !P.climb && !C.creature;
+        if (P.slip) {   // the slip builds its own speed down the fall line (steering still counts, uphill hardly at all)
+          const k = ((ts - TUNE.slipSlope) * 20 + 4) * dt; P.slipX = (P.slipX || 0) - tg[0] / ts * k; P.slipZ = (P.slipZ || 0) - tg[1] / ts * k;
+          const v = Math.hypot(P.slipX, P.slipZ); if (v > 8) { P.slipX *= 8 / v; P.slipZ *= 8 / v; }
+          if (along > 0) top *= 0.45;
+        }
+        // a slide on a downhill keeps going (and gathers speed) as long as the hill does: crouch-run down a hill to sled it
+        if (P.act && P.act.type === 'slide' && steep > 0.15 && sp0 > 1.5 && along < -0.1) {
+          P.act.t = Math.min(P.act.t, 0.3); P.act.hill = true;
+          const k = 9 * steep * dt; P.vel.x -= gx / steep * k; P.vel.z -= gz / steep * k;
+          const v = Math.hypot(P.vel.x, P.vel.z); if (v > 15) { P.vel.x *= 15 / v; P.vel.z *= 15 / v; }
+          if (mag > 0.3) { const turn = 2.2 * dt; P.vel.x += wx / mag * v * turn * 0.5; P.vel.z += wz / mag * v * turn * 0.5; const v2 = Math.hypot(P.vel.x, P.vel.z) || 1; P.vel.x *= v / v2; P.vel.z *= v / v2; }   // lean to steer
+        }
       }
     }
 
@@ -3079,7 +3097,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     const T0 = P.act && P.act.type;
     const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted' || T0 === 'heroland' || T0 === 'dodge' || T0 === 'lunge' || T0 === 'handplant';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0, handplant: 9 }[T0]) * dt);   // a roll keeps its speed
+      const k = Math.exp(-({ slide: P.act.hill ? 0.2 : 1.6, roll: 0.35, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20, heroland: 20, dodge: 0, lunge: 0, handplant: 9 }[T0]) * dt);   // a roll keeps its speed
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.flingT = P.grounded ? 0 : Math.max(0, (P.flingT || 0) - dt);
@@ -3094,9 +3112,10 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         if (mag > 0.05) { P.vel.x = damp(P.vel.x, wx * keep, steer, dt); P.vel.z = damp(P.vel.z, wz * keep, steer, dt); }
         else { P.vel.x *= Math.exp(-0.4 * dt); P.vel.z *= Math.exp(-0.4 * dt); }
       } else {
-        P.vel.x = damp(P.vel.x, wx * top, steer, dt);
-        P.vel.z = damp(P.vel.z, wz * top, steer, dt);
+        P.vel.x = damp(P.vel.x, wx * top + (P.slipX || 0), steer, dt);
+        P.vel.z = damp(P.vel.z, wz * top + (P.slipZ || 0), steer, dt);
       }
+      if (!P.slip && P.slipX) { const k = Math.exp(-6 * dt); P.slipX *= k; P.slipZ *= k; if (Math.abs(P.slipX) + Math.abs(P.slipZ) < 0.05) P.slipX = P.slipZ = 0; }
       if (mag > 0.05) {
         const want = Math.atan2(wx, wz);
         let d = want - P.yaw;
@@ -7716,6 +7735,218 @@ GB.module('levelkit', { needs: ['level', 'motion', 'character', 'sound', 'render
       giveKey: (name, c) => { const ch = c || gb.character.ALL[0]; (ch.keys = ch.keys || new Set()).add(name); keyLine(); } } };
 });
 
+// ===== kits/nav  (src/kits/nav.js)
+GB.layer = 'kits';
+/* NAV: path-finding for anything with a brain. A grid over the room (half-metre cells) marks where a body can walk:
+   not inside a block taller than a step, not off a cliff (terrain steeper than maxSlope), not into a pit; water can be
+   crossed but costs more (swimming is slow). A* finds the way round, then the path is pulled straight where the line is
+   clear. The grid rebuilds by itself when blocks, terrain or the room change.
+
+     gb.nav.steer(c, x, z, speed)   walks c towards (x, z) by its intent, round walls and cliffs; returns the distance
+                                     left in a straight line (enemies, the dog and cast brains use it)
+     gb.nav.path([x, z], [x, z])     the way as [[x, z], ...] (null when there is none)
+
+   Characters near each other step apart a little (no walking through each other).
+   Kit: kit.navPath(x0, z0, x1, z1), kit.navWalkable(x, z), kit.navInfo(). Event: 'navBuilt'. */
+GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
+  const L = gb.level;
+  const G = { cell: 0.5, x0: 0, z0: 0, nx: 0, nz: 0, cost: null, sig: '', builds: 0, ms: 0 };
+  let dirty = true, sigT = 0, plansThisFrame = 0;
+  const BLOCK = 255;
+  const moving = (o) => L.MOVERS.some((m) => m.solid === o);
+  // A signature of everything that changes where one can walk (checked once a second).
+  function signature() {
+    const r = L.room, S = L.solids;
+    let s = 0;
+    for (let i = 0; i < S.length; i++) { const o = S[i]; if (moving(o)) continue; s = (s * 31 + Math.round(o.x0) * 7 + Math.round(o.z1) * 13 + Math.round(o.y1 * 2)) % 1e9; }
+    return [r.x0, r.x1, r.z0, r.z1, S.length, s, L.POOLS.length, L.PITS.length, L.terrain.on ? L.terrain.nx + ':' + L.terrain.h.length : 0].join(',');
+  }
+  function build() {
+    const t0 = performance.now(), r = L.room;
+    const area = (r.x1 - r.x0) * (r.z1 - r.z0);
+    G.cell = area > 40000 ? 1 : 0.5;
+    G.x0 = r.x0; G.z0 = r.z0; G.nx = Math.ceil((r.x1 - r.x0) / G.cell); G.nz = Math.ceil((r.z1 - r.z0) / G.cell);
+    const n = G.nx * G.nz, cost = new Uint8Array(n), floor = new Float32Array(n), c = G.cell;
+    const T_ = L.terrain;
+    for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
+      const x = G.x0 + (i + 0.5) * c, z = G.z0 + (j + 0.5) * c, k = j * G.nx + i;
+      if (L.inPit(x, z)) { cost[k] = BLOCK; continue; }
+      const w = L.inWater(x, z);
+      floor[k] = w ? w.bed : L.heightAt(x, z);
+      cost[k] = w ? 4 : 1;
+      if (T_.on && !w) { const g = L.gradAt(x, z); if (Math.hypot(g[0], g[1]) > T_.maxSlope) cost[k] = BLOCK; }
+    }
+    // blocks: anything taller than a step and low enough to walk into (bridges overhead are fine); ramps are walkable
+    const pad = 0.12;
+    for (const s of L.solids) {
+      if (s.ramp || moving(s)) continue;
+      const i0 = Math.max(0, Math.floor((s.x0 - pad - G.x0) / c)), i1 = Math.min(G.nx - 1, Math.floor((s.x1 + pad - G.x0) / c));
+      const j0 = Math.max(0, Math.floor((s.z0 - pad - G.z0) / c)), j1 = Math.min(G.nz - 1, Math.floor((s.z1 + pad - G.z0) / c));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = j * G.nx + i, f = floor[k];
+        if (s.y1 > f + 0.5 && s.y0 < f + 1.6) cost[k] = BLOCK;
+      }
+    }
+    G.cost = cost; G.floor = floor; G.builds++; G.ms = Math.round(performance.now() - t0);
+    dirty = false;
+    gb.emit('navBuilt', G);
+  }
+  const ensure = () => { if (dirty || !G.cost) build(); };
+  gb.on('placed', () => { dirty = true; });
+  gb.on('terrain', () => { dirty = true; });
+  gb.phase('think', (dt) => {
+    plansThisFrame = 0;
+    if ((sigT -= dt) > 0) return;
+    sigT = 1;
+    const s = signature();
+    if (s !== G.sig) { G.sig = s; dirty = true; }
+  });
+  const cellOf = (x, z) => [Math.floor((x - G.x0) / G.cell), Math.floor((z - G.z0) / G.cell)];
+  const inGrid = (i, j) => i >= 0 && j >= 0 && i < G.nx && j < G.nz;
+  const costAt = (i, j) => (inGrid(i, j) ? G.cost[j * G.nx + i] : BLOCK);
+  const centre = (i, j) => [G.x0 + (i + 0.5) * G.cell, G.z0 + (j + 0.5) * G.cell];
+  function walkable(x, z) { ensure(); const q = cellOf(x, z); return costAt(q[0], q[1]) < BLOCK; }
+  // The nearest open cell to (i, j), searching outwards a few rings.
+  function open(i, j) {
+    if (costAt(i, j) < BLOCK) return [i, j];
+    for (let r = 1; r <= 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      if (costAt(i + di, j + dj) < BLOCK) return [i + di, j + dj];
+    }
+    return null;
+  }
+  // Is the straight line clear (every cell along it open, and not swimming unless we started wet)?
+  function lineOpen(ax, az, bx, bz, wet) {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / (G.cell * 0.5));
+    for (let s = 1; s <= n; s++) {
+      const t = s / n, q = cellOf(ax + (bx - ax) * t, az + (bz - az) * t), k = costAt(q[0], q[1]);
+      if (k === BLOCK || (k > 1 && !wet)) return false;
+    }
+    return true;
+  }
+  // A* over the grid (8 ways, no cutting corners), with a binary heap.
+  let gScore = null, came = null, closed = null, stamp = null, heapK = null, heapF = null, run = 0;
+  function search(a, b, limit) {
+    const n = G.nx * G.nz;
+    if (!gScore || gScore.length !== n) { gScore = new Float32Array(n); came = new Int32Array(n); closed = new Uint32Array(n); stamp = new Uint32Array(n); heapK = new Int32Array(n * 2); heapF = new Float32Array(n * 2); run = 0; }
+    run++;
+    const W = G.nx, start = a[1] * W + a[0], goal = b[1] * W + b[0];
+    const h = (k) => { const dx = Math.abs(k % W - b[0]), dz = Math.abs(((k / W) | 0) - b[1]); return dx + dz - 0.586 * Math.min(dx, dz); };
+    let size = 0;
+    const push = (k, f) => { let i = size++; while (i > 0) { const p = (i - 1) >> 1; if (heapF[p] <= f) break; heapK[i] = heapK[p]; heapF[i] = heapF[p]; i = p; } heapK[i] = k; heapF[i] = f; };
+    const pop = () => {
+      const top = heapK[0], lk = heapK[--size], lf = heapF[size];
+      let i = 0;
+      for (;;) { let c = i * 2 + 1; if (c >= size) break; if (c + 1 < size && heapF[c + 1] < heapF[c]) c++; if (heapF[c] >= lf) break; heapK[i] = heapK[c]; heapF[i] = heapF[c]; i = c; }
+      heapK[i] = lk; heapF[i] = lf; return top;
+    };
+    stamp[start] = run; gScore[start] = 0; came[start] = -1; push(start, h(start));
+    let seen = 0;
+    while (size > 0) {
+      const k = pop();
+      if (closed[k] === run) continue;
+      closed[k] = run;
+      if (k === goal) break;
+      if (++seen > limit || size >= heapK.length - 8) return null;
+      const i = k % W, j = (k / W) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ni = i + di, nj = j + dj, c = costAt(ni, nj);
+        if (c === BLOCK) continue;
+        if (di && dj && (costAt(i + di, j) === BLOCK || costAt(i, j + dj) === BLOCK)) continue;   // no cutting corners
+        const nk = nj * W + ni;
+        if (closed[nk] === run) continue;
+        const g = gScore[k] + (di && dj ? 1.414 : 1) * c;
+        if (stamp[nk] === run && g >= gScore[nk]) continue;
+        stamp[nk] = run; gScore[nk] = g; came[nk] = k;
+        push(nk, g + h(nk));
+      }
+    }
+    if (closed[goal] !== run) return null;
+    const cells = [];
+    for (let k = goal; k !== -1; k = came[k]) cells.push(k);
+    cells.reverse();
+    return cells;
+  }
+  function path(from, to, opts) {
+    ensure();
+    const o = opts || {};
+    const a0 = cellOf(from[0], from[1]), b0 = cellOf(to[0], to[1]);
+    const a = open(a0[0], a0[1]), b = open(b0[0], b0[1]);
+    if (!a || !b) return null;
+    const cells = search(a, b, o.limit || 30000);
+    if (!cells) return null;
+    const pts = cells.map((k) => centre(k % G.nx, (k / G.nx) | 0));
+    if (b[0] === b0[0] && b[1] === b0[1]) pts[pts.length - 1] = [to[0], to[1]];
+    // pull it straight: skip every point the line from the last kept one can see past
+    const wet = costAt(a[0], a[1]) > 1, out = [];
+    let cur = [from[0], from[1]], i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !lineOpen(cur[0], cur[1], pts[j][0], pts[j][1], true)) j--;
+      out.push(pts[j]); cur = pts[j]; i = j;
+    }
+    if (!out.length) out.push(pts[pts.length - 1]);
+    out.wet = wet;
+    return out;
+  }
+  // Walk a character towards (x, z): straight when the line is open, else along a path (re-planned as the goal moves).
+  function steer(c, x, z, speed, opts) {
+    const P = c.state, I = c.intent, p = P.pos, o = opts || {};
+    I.world = true;
+    const dd = Math.hypot(x - p.x, z - p.z);
+    if (dd < (o.near || 0.3)) { I.wx = I.wz = 0; return dd; }
+    ensure();
+    const N = c.nav || (c.nav = { pts: null, i: 0, gx: 0, gz: 0, t: 0, chk: 0, direct: true, stuck: 0, lx: p.x, lz: p.z });
+    const now = gb.time.t, dt = Math.min(0.1, Math.max(0, now - (N.at === undefined ? now - 1 / 60 : N.at))); N.at = now;
+    N.t += dt; N.chk -= dt;
+    if (N.chk <= 0) {
+      N.chk = 0.25;
+      const here = cellOf(p.x, p.z), wet = costAt(here[0], here[1]) > 1;
+      N.direct = lineOpen(p.x, p.z, x, z, wet) || costAt(here[0], here[1]) === BLOCK && dd < 1.5;
+      // no headway for a while: plan again
+      N.stuck = Math.hypot(p.x - N.lx, p.z - N.lz) < 0.1 ? N.stuck + 0.25 : 0; N.lx = p.x; N.lz = p.z;
+    }
+    let tx = x, tz = z;
+    if (!N.direct) {
+      const moved = Math.hypot(x - N.gx, z - N.gz);
+      if ((!N.pts || moved > 1.5 || N.t > 2 || N.stuck > 1) && plansThisFrame < 4) {
+        plansThisFrame++; N.t = 0; N.stuck = 0; N.gx = x; N.gz = z;
+        N.pts = path([p.x, p.z], [x, z]); N.i = 0;
+      }
+      if (N.pts && N.pts.length) {
+        while (N.i < N.pts.length - 1 && Math.hypot(N.pts[N.i][0] - p.x, N.pts[N.i][1] - p.z) < 0.45) N.i++;
+        // already see past the next point? skip it
+        if (N.i < N.pts.length - 1 && lineOpen(p.x, p.z, N.pts[N.i + 1][0], N.pts[N.i + 1][1], true)) N.i++;
+        tx = N.pts[N.i][0]; tz = N.pts[N.i][1];
+      }
+    } else N.pts = null;
+    let dx = tx - p.x, dz = tz - p.z;
+    const d = Math.hypot(dx, dz) || 1;
+    dx /= d; dz /= d;
+    // step apart from anyone close (not the one being chased)
+    if (o.avoid !== false) {
+      let ax = 0, az = 0;
+      for (const q of gb.character.ALL) {
+        if (q === c || q.off || !q.state || q === o.target) continue;
+        const ox = p.x - q.state.pos.x, oz = p.z - q.state.pos.z, od = Math.hypot(ox, oz);
+        if (od > 0.01 && od < 0.9 && Math.abs(p.y - q.state.pos.y) < 1.5) { const k = (0.9 - od) / 0.9; ax += ox / od * k; az += oz / od * k; }
+      }
+      dx += ax * 0.8; dz += az * 0.8;
+      const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    }
+    const slow = o.arrive ? Math.min(1, dd / o.arrive) : 1;
+    I.wx = dx * speed * slow; I.wz = dz * speed * slow;
+    return dd;
+  }
+  return { path, steer, walkable, grid: G,
+    kit: {
+      navPath: (x0, z0, x1, z1) => path([x0, z0], [x1, z1]),
+      navWalkable: (x, z) => walkable(x, z),
+      navInfo: () => { ensure(); let open_ = 0; for (let k = 0; k < G.cost.length; k++) if (G.cost[k] < BLOCK) open_++; return { cell: G.cell, nx: G.nx, nz: G.nz, open: open_, builds: G.builds, ms: G.ms }; }
+    } };
+});
+
 // ===== kits/cast  (src/kits/cast.js)
 GB.layer = 'kits';
 /* CAST: a game's characters as data. Designs live in the game file's `cast` (made with the character builder or by
@@ -7728,7 +7959,7 @@ GB.layer = 'kits';
    `route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
    kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
    placed thing (so a brain can read its own fields). */
-GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
+GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'], uses: ['nav'] }, (gb) => {
   const game = gb.game;
   game.cast = game.cast || {};
   const BRAINS = {};
@@ -7736,6 +7967,7 @@ GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
     const I = c.intent, P = c.state, dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
     I.world = true;
     if (d < 0.4) { I.wx = I.wz = 0; return true; }
+    if (gb.nav) { gb.nav.steer(c, tx, tz, speed * Math.min(1, d)); return false; }   // round walls and cliffs
     const k = Math.min(1, d) * speed / d;
     I.wx = dx * k; I.wz = dz * k;
     return false;
@@ -8204,12 +8436,16 @@ GB.layer = 'kits';
      A kind can be a creature: "species": "spider" (its bite lunges and knocks).
 
    Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
-   being hit. Seen: it goes on alert (a "!") and raises the alarm in its group within 30 m. Lost: it searches where
+   being hit. Seen, it is not sure at once: a meter over its head fills (fast close up, slower far off, twice as slow
+   when you crouch, slower still when you keep still; `notice` seconds in a kind, 0 = at once). Part full it stops and
+   stares ("?", mode 'suspect'), and if you slip out of sight it goes to look. Full: it goes on alert (a "!") and raises
+   the alarm in its group within 30 m. Lost: it searches where
    you were last seen ("?"), then goes back. Fighting: at most two attack at once (per group); the rest circle at a
    distance and wait their turn. melee: a telegraphed swing (wind-up, then the hit) · ranged: lobs a stone from range
    and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
-   (with kits/health), it runs, then comes back. Events: 'enemyAlert' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
-GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast'] }, (gb) => {
+   (with kits/health), it runs, then comes back. It walks round walls and cliffs (kits/nav).
+   Events: 'enemyAlert' (c), 'enemySuspect' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
+GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast', 'nav'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const KINDS = Object.assign({
     grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
@@ -8239,18 +8475,33 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
         const hp = posOf(h), tp = new T.Vector3(hp.x, hp.y + 1, hp.z), d = eye.distanceTo(tp);
         if (d > bd) continue;
         const ang = Math.atan2(tp.x - eye.x, tp.z - eye.z) - P.yaw, cos = Math.cos(Math.atan2(Math.sin(ang), Math.cos(ang)));
-        const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
+        const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' && E.mode !== 'suspect' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
         if (inCone && L.lineClear(eye, tp)) { bd = d; E.sees = h; }
       }
     }
-    if (E.sees) { E.target = E.sees; E.lastSeen.copy(posOf(E.sees)); E.unseen = 0; if (isCalm(E)) alert(c); return; }
+    if (E.sees) {
+      E.target = E.sees; E.lastSeen.copy(posOf(E.sees)); E.unseen = 0;
+      if (isCalm(E)) {   // it takes a moment to be sure: faster close up, slower if she is crouched and still
+        const h = E.sees, hp = posOf(h), d = Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z);
+        const hid = h.state && h.state.crouch ? 2 : 1, still = h.state && Math.hypot(h.state.vel.x, h.state.vel.z) < 0.5 ? 1.4 : 1;
+        const time = (K.notice === undefined ? 0.5 : K.notice) * (0.4 + 1.6 * d / K.sight) * hid * still;
+        E.sus = d < 2.5 || time <= 0 ? 1 : Math.min(1, E.sus + dt / time);
+        if (E.sus >= 1) alert(c);
+        else if (E.sus > 0.35 && E.mode !== 'suspect') { E.was = E.mode; E.mode = 'suspect'; E.t = 0; mark(c, '?'); gb.emit('enemySuspect', c); }
+      }
+      return;
+    }
+    if (E.sus > 0) {   // out of sight: the doubt fades, and a suspicious one goes to look
+      E.sus = Math.max(0, E.sus - dt * 0.25);
+      if (E.mode === 'suspect' && E.t > 1.2) { E.mode = 'search'; E.t = 0; }
+    }
     // hearing
     for (const n of NOISES) if (n.t < 0.1 && isCalm(E) && n.at.distanceTo(P.pos) < K.hearing * Math.min(2, n.loud / 10)) { E.lastSeen.copy(n.at); E.mode = 'search'; E.t = 0; mark(c, '?'); }
     if (E.mode === 'chase') { E.unseen += dt; if (E.unseen > 4) { E.mode = 'search'; E.t = 0; mark(c, '?'); gb.emit('enemyLost', c); } }
   }
-  const isCalm = (E) => E.mode === 'patrol' || E.mode === 'guard' || E.mode === 'wander' || E.mode === 'search';
+  const isCalm = (E) => E.mode === 'patrol' || E.mode === 'guard' || E.mode === 'wander' || E.mode === 'search' || E.mode === 'suspect';
   function alert(c) {
-    const E = c.enemy; E.mode = 'alert'; E.t = 0; mark(c, '!'); sfx('whistle', 0.5, c.state.pos); gb.emit('enemyAlert', c);
+    const E = c.enemy; E.mode = 'alert'; E.t = 0; E.sus = 1; mark(c, '!'); sfx('whistle', 0.5, c.state.pos); gb.emit('enemyAlert', c);
     for (const o of ENEMIES) {   // the alarm: its group, within 30 m
       const F = o.enemy;
       if (o === c || o.off || F.dead || F.group !== E.group || o.state.pos.distanceTo(c.state.pos) > 30) continue;
@@ -8270,7 +8521,10 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     if (E.dead || c.rd.on || (P.act && /bonk|stumble|dazed|netted/.test(P.act.type))) { E.atk = null; return; }
     E.t += dt;
     sense(c, dt);
-    const go = (x, z, s) => { const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) return d; I.wx = dx / d * s; I.wz = dz / d * s; return d; };
+    const go = (x, z, s, target) => {   // round walls and cliffs (kits/nav), else straight
+      if (gb.nav) return gb.nav.steer(c, x, z, s, { target });
+      const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) return d; I.wx = dx / d * s; I.wz = dz / d * s; return d;
+    };
     if (healthOn() && K.flee > 0 && E.mode !== 'flee' && E.target) { const H = gb.health.hp(c); if (H.hp < H.max * K.flee && !E.fled) { E.mode = 'flee'; E.t = 0; E.fled = true; E.atk = null; mark(c, '!!'); } }
     switch (E.mode) {
       case 'patrol': { if (!E.route.length) { E.mode = 'guard'; break; } const [x, z] = E.route[E.wp]; if (go(x, z, 0.35 * sp) < 0.5) { E.wp = (E.wp + 1) % E.route.length; } return; }
@@ -8278,12 +8532,13 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
         if (!E.goal || E.t > 8) { const a = E.area; E.goal = [lerp(a[0], a[2], Math.random()), lerp(a[1], a[3], Math.random())]; E.t = 0; }
         if (go(E.goal[0], E.goal[1], 0.3 * sp) < 0.6) E.goal = null; return;
       }
+      case 'suspect': { const lp = E.lastSeen; P.yaw = Math.atan2(lp.x - P.pos.x, lp.z - P.pos.z); return; }   // stops and stares
       case 'guard': P.yaw = E.home.yaw + 0.6 * Math.sin(E.t * 0.4); return;   // stands its post, looking round
       case 'alert': { const lp = E.lastSeen; P.yaw = Math.atan2(lp.x - P.pos.x, lp.z - P.pos.z); if (E.t > 0.5) { E.mode = E.target ? 'chase' : 'search'; E.t = 0; } return; }
       case 'search': {
         if (go(E.lastSeen.x, E.lastSeen.z, 0.6 * sp) > 1.2 && E.t < 10) return;
         P.yaw += dt * 1.5;
-        if (E.t > 13) { E.mode = E.calm; E.t = 0; E.target = null; }   // back to what it was doing
+        if (E.t > 13) { E.mode = E.calm; E.t = 0; E.target = null; E.sus = 0; }   // back to what it was doing
         return;
       }
       case 'flee': {
@@ -8304,7 +8559,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     if (ranged) {
       if (d < 4) { I.wx = -dx / d * sp; I.wz = -dz / d * sp; I.sprint = true; return; }   // too close: back off
       if (d < K.reach && myTurn && E.sees) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
-      if (d > want) { I.wx = dx / d * sp * 0.8; I.wz = dz / d * sp * 0.8; }
+      if (d > want || !E.sees) go(hp.x, hp.z, sp * 0.8, h);
       return;
     }
     if (d < K.reach + (K.attack === 'charge' ? 5 : 0.2) && myTurn) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
@@ -8312,7 +8567,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       const tx = -dz / d * E.side, tz = dx / d * E.side, out = d < 3.2 ? -0.6 : d > 4.2 ? 0.6 : 0;
       I.wx = (tx + dx / d * out) * 0.5 * sp; I.wz = (tz + dz / d * out) * 0.5 * sp; P.yaw = Math.atan2(dx, dz); return;
     }
-    I.wx = dx / d * sp; I.wz = dz / d * sp; I.sprint = d > 5;
+    go(hp.x, hp.z, sp, h); I.sprint = d > 5;
     const moved = Math.hypot(P.vel.x, P.vel.z);
     E.stuckT = moved < 0.4 ? (E.stuckT || 0) + dt : 0;
     if (E.stuckT > 0.5 && P.grounded) { I.jump = true; E.stuckT = 0; }
@@ -8365,6 +8620,20 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       if (done) { gb.render.dispose(s.m); STONES.splice(i, 1); }
     }
   });
+  // The noticing meter: a little bar over its head filling up while it makes sure (stealth games read it).
+  const METERS = new Map(), meterAt = new T.Vector3();
+  gb.phase('ui', () => {
+    for (const c of ENEMIES) {
+      const E = c.enemy, show = !c.off && !E.dead && E.sus > 0.02 && E.sus < 1 && isCalm(E);
+      let m = METERS.get(c);
+      if (!show) { if (m) { m.remove(); METERS.delete(c); } continue; }
+      if (!m) { m = gb.ui.label('', 'width:34px;height:6px;border-radius:3px;background:rgba(20,24,29,.6);overflow:hidden;pointer-events:none'); m.el.innerHTML = '<div style="height:100%;width:0;background:#ffcf3a"></div>'; METERS.set(c, m); }
+      const bar = m.el.firstChild; bar.style.width = Math.round(E.sus * 100) + '%'; bar.style.background = E.sus > 0.7 ? '#ff5a3a' : '#ffcf3a';
+      const P = c.state; meterAt.set(P.pos.x, P.pos.y + (c.creature ? c.creature.cfg.height + 0.4 : 2.25), P.pos.z);
+      m.at(meterAt, gb.render.camera); m.el.style.transform += ' translate(-50%,-100%)';
+    }
+    for (const [c, m] of METERS) if (!ENEMIES.includes(c)) { m.remove(); METERS.delete(c); }
+  });
   gb.on('died', (c) => { if (c.enemy) { c.enemy.dead = true; c.enemy.atk = null; } });
   gb.on('revived', (c) => { if (c.enemy) { c.enemy.dead = false; c.enemy.mode = c.enemy.calm; } });
   // ---- making one
@@ -8375,7 +8644,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     const c = gb.character.make({ name: s.name || (s.kind || 'grunt'), body, colors: K.colors, at, yaw: s.yaw || 0, brain });
     const calm = s.route && s.route.length > 1 ? 'patrol' : s.area ? 'wander' : 'guard';
     c.enemy = { time: s.time || null, kind: s.kind || 'grunt', K, mode: calm, calm, t: 0, route: s.route || [], wp: 0, area: s.area || [at[0] - 6, at[2] - 6, at[0] + 6, at[2] + 6], home: { yaw: s.yaw || 0 },
-      group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
+      group: s.group || K.group || 'all', losT: 0, sees: null, target: null, unseen: 0, sus: 0, lastSeen: new T.Vector3(), atk: null, cool: 0, side: Math.random() < 0.5 ? 1 : -1, dead: false };
     if (K.item && gb.items) gb.kit.give(K.item, true, c);
     ENEMIES.push(c);
     return c;
@@ -8392,7 +8661,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
   return { ENEMIES, KINDS, noise,
     kit: {
       enemy: (kind, x, z, opts) => gb.kit.place(Object.assign({ type: 'enemy', kind, at: [x, 0, z] }, opts || {})),
-      enemies: () => ENEMIES.filter((c) => !c.off).map((c) => ({ name: c.name, kind: c.enemy.kind, mode: c.enemy.mode, attacking: !!c.enemy.atk, dead: c.enemy.dead, c })),
+      enemies: () => ENEMIES.filter((c) => !c.off).map((c) => ({ name: c.name, kind: c.enemy.kind, mode: c.enemy.mode, suspicion: Math.round(c.enemy.sus * 100) / 100, attacking: !!c.enemy.atk, dead: c.enemy.dead, c })),
       enemyKind: (name, def) => { if (def) KINDS[name] = Object.assign({}, KINDS.grunt, def); return KINDS[name]; },
       noise: (at, loud) => noise(Array.isArray(at) ? new T.Vector3(...at) : at, loud)
     } };
@@ -14261,6 +14530,9 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     heal: 'heart potion health', health: 'health heart', life: 'health heart', potion: 'potion heal', weapon: 'item melee', sword: 'item melee', item: 'item',
     save: 'checkpoint save', checkpoint: 'checkpoint', goal: 'flag goal', finish: 'flag goal finish', win: 'flag goal quest', collect: 'pickup collect ring',
     hill: 'terrain hills', hills: 'terrain hills', hilly: 'terrain hills', mountain: 'terrain hills cliffs', mountains: 'terrain hills cliffs', valley: 'terrain hills', terrain: 'terrain hills',
+    stealth: 'enemy notice meter suspect crouch', sneak: 'enemy notice crouch', sneaking: 'enemy notice crouch', hide: 'enemy notice crouch', spotted: 'enemy notice alert',
+    pathfinding: 'nav path', 'path finding': 'nav path', navigation: 'nav path', navmesh: 'nav path', smart: 'nav path enemy', defend: 'dog companion help', protect: 'dog companion help',
+    sled: 'slide hill slip', sledding: 'slide hill slip', slip: 'slip hill slide',
     cliff: 'terrain cliffs', cliffs: 'terrain cliffs', slopes: 'terrain hills ramp', land: 'terrain', landscape: 'terrain area',
         level: 'map generate level', map: 'map generate', generate: 'generate map', random: 'generate seed', dungeon: 'dungeon', castle: 'keep castle brick', maze: 'maze', island: 'island', tower: 'tower climb', rooftop: 'rooftops', rooftops: 'rooftops', town: 'town city', city: 'town city building', arena: 'arena', course: 'course obstacle', race: 'obstacle course',
     house: 'building interior home', building: 'building interior', inside: 'interior', room: 'interior room set', home: 'home furniture interior', shop_inside: 'interior shop',
@@ -20612,8 +20884,12 @@ GB.layer = 'content';
 
      { "type": "dog", "at": [x, y, z], "name": "Shiba", "species": "shiba", "size": 1, "owner": 0 }
 
-   owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies). */
-GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interact', 'input', 'sound', 'ui'], uses: ['props', 'mount'] }, (gb) => {
+   owner is the player it belongs to (0 = player one). Any species works: a rat that follows you, an eagle (it flies).
+   With kits/enemies: a foe chasing its owner gets bitten and knocked about until it gives up ("help": false to stop
+   it); a foe close by that has not noticed her yet makes it stop, point its nose and growl ("!"). It walks round walls
+   and cliffs (kits/nav). Menu > Dog: stay / come; kit.dogCommand('stay' | 'come' | 'help' | 'calm').
+   Events: 'dogHelp' (dog, foe), 'dogWarn' (dog, foe), 'fetched', 'petted'. */
+GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interact', 'input', 'sound', 'ui'], uses: ['props', 'mount', 'nav', 'enemies'] }, (gb) => {
   const DOGS = [];
   const TRICKS = ['sit', 'lie', 'paw', 'beg', 'rollover', 'dead', 'spin', 'speak'];
   const TRICK_LABEL = { sit: 'Sit', lie: 'Down', paw: 'Paw', beg: 'Beg', rollover: 'Roll over', dead: 'Play dead', spin: 'Spin', speak: 'Speak' };
@@ -20621,7 +20897,10 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   const rnd = (a, b) => a + Math.random() * (b - a);
   const ownerOf = (c) => gb.character.ALL.find((o) => o.player === c.dog.owner && !o.creature) || gb.character.ALL.find((o) => o.player === c.dog.owner);
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const toward = (c, x, z, mag) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d; };
+  const toward = (c, x, z, mag) => {   // round walls and cliffs when kits/nav is on
+    if (gb.nav && c.creature && c.creature.state !== 'fly') return gb.nav.steer(c, x, z, mag, { near: 0.05 });
+    const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz) || 1; c.intent.wx = dx / d * mag; c.intent.wz = dz / d * mag; return d;
+  };
   const act = (cr, name, dur, lock) => { cr.act = { name, t: 0, dur, lock: lock !== false }; };
 
   // The dog's brain: follow, fetch, bring back, tricks, and resting when its owner stops.
@@ -20636,6 +20915,10 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
     if (cr.state === 'swim') D.wet = true;
     else if (D.wet && cr.grounded) { D.wet = false; if (!D.trick) act(cr, 'shake', 1.2, true); gb.sound.sfx('splash', 0.4, cr.pos); }   // shake off the water
     // left far behind (or fell out of the world): it catches up
+    if (D.mode === 'stay') {   // told to stay: it sits where it is until called
+      if (me.y < -15) D.mode = 'follow';
+      else { if (cr.state === 'land' && (!cr.act || cr.act.name === 'bark')) act(cr, 'sit', Infinity); return; }
+    }
     if (flat(op, me) > 45 || me.y < -15) { gb.motion.teleport(c, op.x - Math.sin(o.state.yaw) * 1.5, Math.max(op.y, 0), op.z - Math.cos(o.state.yaw) * 1.5); D.mode = 'follow'; return; }
     if (D.trick) {   // a trick plays out, then it is back to following
       D.trick.t += dt;
@@ -20665,6 +20948,28 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
       if (d < 1.6) { dropBall(c, o); D.mode = 'follow'; act(cr, 'sit', 2.5); D.barkT = 0.3; }
       return;
     }
+    // a foe on its owner: it goes for it (bites knock it about), then comes back
+    if (D.mode === 'follow' && D.help) { const f = threat(c, o, op); if (f) { D.mode = 'help'; D.foe = f; D.biteT = 0.3; cr.act = null; gb.sound.sfx('bark', 1, me); gb.emit('dogHelp', c, f); } }
+    if (D.mode === 'help') {
+      const f = D.foe, F = f && f.enemy;
+      if (!f || f.off || !F || F.dead || /patrol|guard|wander|search/.test(F.mode) || flat(f.state.pos, op) > 16) { D.mode = 'follow'; D.foe = null; return; }
+      const fp = f.state.pos, d = toward(c, fp.x, fp.z, 1);
+      I.sprint = true; D.biteT -= dt;
+      if (d < cr.cfg.radius + 1.1 && D.biteT <= 0 && cr.grounded) {   // a lunge and a bite
+        const dx = (fp.x - me.x) / (d || 1), dz = (fp.z - me.z) / (d || 1);
+        cr.vel.x += dx * 5; cr.vel.z += dz * 5; cr.vel.y = 2.5; cr.grounded = false;
+        gb.motion.stumble(f, 'shove', dx, dz, 1.5); gb.sound.sfx('bark', 0.9, me);
+        D.biteT = 1.4; D.bites++;
+      }
+      return;
+    }
+    // a foe nearby that has not seen her yet: it stops and points its nose at it, with a low growl
+    D.warnT -= dt;
+    if (D.warnT <= 0 && D.mode === 'follow') {
+      D.warnT = 0.5;
+      const f = unaware(c, op);
+      if (f) { D.warned.set(f, gb.time.t); cr.yaw = Math.atan2(f.state.pos.x - me.x, f.state.pos.z - me.z); gb.character.say(c, '!', 1.2); gb.sound.sfx('bark', 0.25, me); gb.emit('dogWarn', c, f); D.warnT = 2; return; }
+    }
     // following: trot to keep up, run when far, rest when she is still
     const d = flat(op, me), near = D.near;
     if (d > near) {
@@ -20681,6 +20986,33 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
       if (D.barkT < 0 && cr.state === 'land') { act(cr, 'bark', 0.6, false); gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
     }
   }
+  // Foes (kits/enemies): one after its owner, and one close by that has not noticed her.
+  const foes = () => (gb.enemies ? gb.enemies.ENEMIES.filter((e) => !e.off && e.enemy && !e.enemy.dead && e.state) : []);
+  function threat(c, o, op) {
+    let best = null, bd = 10;
+    for (const e of foes()) { const E = e.enemy, d = flat(e.state.pos, op); if (d < bd && E.target === o && (E.mode === 'chase' || E.mode === 'alert' || E.atk)) { bd = d; best = e; } }
+    return best;
+  }
+  function unaware(c, op) {
+    const D = c.dog;
+    for (const e of foes()) {
+      const E = e.enemy, last = D.warned.get(e);
+      if (last !== undefined && gb.time.t - last < 20) continue;
+      if (!/patrol|guard|wander/.test(E.mode) || E.sus > 0.3 || flat(e.state.pos, op) > 14) continue;
+      return e;
+    }
+    return null;
+  }
+  function command(c, what) {
+    const D = c.dog, cr = c.creature; if (!cr) return false;
+    if (what === 'stay') { D.mode = 'stay'; D.trick = null; D.foe = null; act(cr, 'sit', Infinity); }
+    else if (what === 'come') { D.mode = 'follow'; D.foe = null; if (cr.act && cr.act.name === 'sit') cr.act = null; }
+    else if (what === 'help' || what === 'calm') D.help = what === 'help';
+    else return false;
+    gb.ui.toast(D.label + ': ' + { stay: 'Stay', come: 'Come', help: 'Guard me', calm: 'Easy' }[what]);
+    return true;
+  }
+  gb.input.action('dogStay', { touch: { label: 'Dog: stay / come', menu: true }, players: 'one', hint: '', when: () => DOGS.some((d) => d.dog.owner === 0) });
   // Holding the ball in its mouth, and giving it back.
   function mouth(c) {
     const cr = c.creature, n = cr.N.jaw || cr.N.snout || cr.N.head;
@@ -20735,6 +21067,11 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
       const d = DOGS.find((q) => q.dog.owner === o.player && !q.off && q.creature && flat(q.creature.pos, o.state.pos) < 20);
       if (d) trick(d);
     }
+    for (const o of gb.character.ALL) {
+      if (o.player !== 0 || o.creature || !o.intent.pressed || !o.intent.pressed('dogStay')) continue;
+      const d = DOGS.find((q) => q.dog.owner === 0 && !q.off && q.creature);
+      if (d) command(d, d.dog.mode === 'stay' ? 'come' : 'stay');
+    }
   });
   gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
     pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
@@ -20744,7 +21081,7 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   function makeDog(s) {
     const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });
     const label = s.name || ((s.species || 'shiba')[0].toUpperCase() + (s.species || 'shiba').slice(1));
-    c.dog = { owner: s.owner || 0, label, named: !!s.name, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
+    c.dog = { owner: s.owner || 0, label, named: !!s.name, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0, help: s.help !== false, foe: null, biteT: 0, bites: 0, warnT: 1, warned: new Map() };
     DOGS.push(c);
     return c;
   }
@@ -20754,6 +21091,7 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
     kit: {
       dogs: () => DOGS.slice(),
       dogTrick: (name, c) => { c = c || DOGS[0]; return c ? trick(c, name) : false; },
+      dogCommand: (what, c) => { c = c || DOGS[0]; return c ? command(c, what) : false; },
       dogMode: (c) => { c = c || DOGS[0]; return c ? (c.dog.trick ? c.dog.trick.name : c.dog.mode) : null; }
     } };
 });

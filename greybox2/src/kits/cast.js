@@ -8,7 +8,7 @@
    `route` on a loop), 'follow' (keeps near the hero; `run` to keep up). A game adds its own with
    kit.brain(name, (opts) => (c, dt) => { c.intent.world = true; c.intent.wx = ...; c.intent.wz = ...; }), where opts is the
    placed thing (so a brain can read its own fields). */
-GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
+GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'], uses: ['nav'] }, (gb) => {
   const game = gb.game;
   game.cast = game.cast || {};
   const BRAINS = {};
@@ -16,6 +16,7 @@ GB.module('cast', { needs: ['character', 'motion', 'hero', 'sound'] }, (gb) => {
     const I = c.intent, P = c.state, dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
     I.world = true;
     if (d < 0.4) { I.wx = I.wz = 0; return true; }
+    if (gb.nav) { gb.nav.steer(c, tx, tz, speed * Math.min(1, d)); return false; }   // round walls and cliffs
     const k = Math.min(1, d) * speed / d;
     I.wx = dx * k; I.wz = dz * k;
     return false;
