@@ -1,5 +1,40 @@
 # Second Chance: changelog
 
+## v1.0.0 (Dec 10 2026): the whole week, tested end to end
+
+Four testers played the game through, each on a different part (the title, the prologue and Friday; Saturday to
+Monday; Tuesday to the end; and the systems: saves, controls, phones, memory), with a code review alongside. This
+release fixes what they found. This entry is kept spoiler-free.
+
+- **Chapter select opens as you play.** Replay any chapter you have reached; finish the story and every chapter
+  opens. (For testing, five quick taps on the CHAPTERS heading open them all.) Playing a chapter no longer touches
+  your own game: BACK TO MY OWN GAME puts it back exactly.
+- **No night can be left stranded.** Closing the game on an end card, in the middle of an ending, or between Friday
+  and Saturday's dawn now picks up where the story leads next. A finished night whose end card was closed offers the
+  next night from the pause menu.
+- **No fight can be lost for good.** Losing on Monday, on the Rise or at the Lethe now lets you try again: the fight
+  starts over from where it should, not from a place where nothing happens.
+- **Monday opens properly for everyone.** Having talked to certain people earlier in the week could skip or stall its
+  opening; it no longer does.
+- **The marker knows the way round.** On Friday, after a fall or a CONTINUE, it leads out of the alley by the Lethe,
+  along the quay, up through the rooftops and in by the skylight. On the weekend it finds the stairs in the chapel and
+  in the house on the Rise.
+- **Pausing**: the cross-examination card can be paused (ESC, the controller's MENU, or its own MENU button) and
+  RESUME comes back to it. Controller B resumes from the pause menu, and ESC on a page opened from it goes back a page.
+  New: QUIT TO TITLE; in the afternoon prologue, SKIP THE AFTERNOON.
+- **Phones**: the case board scrolls so its buttons can always be reached, and a swipe that scrolls a menu no longer
+  presses the button it started on.
+- **Memory**: leaving a place frees everything it used, and a beaten fighter frees its own, so a long session stays
+  as light as a short one.
+- **Smaller fixes**: Hask can be shown the list from chapter select; you can't vault through the vestry grille;
+  following Tommy gives you a moment before standing close counts; ambushes fire only when you walk into them; the
+  afternoon prologue can't use the night's clues; saves that are damaged load safely; a hidden tab goes quiet;
+  names keep their capitals in narration; map labels fit; Sunday starts at full health; NEW GAME warns that it
+  replaces the saved game.
+- **Cleanup**: unused code removed (an old end card, a part switch, a texture helper, a radio flag); the README,
+  trailer text and voice script brought up to date.
+- New tests: `tests/unlock.js`, `tests/nextnight.js`, `tests/trialpause.js`.
+
 ## v0.59.0 (Nov 30 2026): polish: nobody in the scenery, a marker that knows the way
 
 - **Nobody stands inside anything.** Otis's Friday spot was half inside his own dumpster; he is now beside it. The

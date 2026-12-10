@@ -177,6 +177,10 @@ and the loan still owed: Friday at 11:47, one week since Halloran Alley. Chapter
 end with a beat of slow motion, steam and blowing newspapers on the streets, and the menus fit a phone held upright
 and a big desktop screen (`tests/screens.js`); the indoor camera is checked by `tests/camin.js`.
 
+**v1.0:** four play testers and a code review went through the whole week, and everything they found is fixed: no
+night or fight can be left stranded, chapter select opens as you play, the trial can be paused, menus behave on a
+phone, and a long session no longer gathers memory. See CHANGELOG.md.
+
 **Something to do everywhere (v0.58):** 24 matchbooks across every place (each with a line of the city inside),
 Kestrel rush jobs from green callboxes (three drops against Nell's clock), an ambush a night where the street is
 wide, and three more side cases (THE MUSIC BOX, THE LAMPLIGHTER, THE LAST SONG). All of it is in `src/extras.js`
