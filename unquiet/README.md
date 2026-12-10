@@ -170,6 +170,22 @@ Every menu works with the d-pad or stick, plus A and B. A legend in the bottom c
 - **Controller settings.** Vibration strength and stick deadzone sliders.
 - A Flare while Orsolo winds up his hum breaks it, as Calder says.
 
+## Ranks
+
+Ode keeps growing across runs. Everything earns experience, and it is never lost: waking a Stilled (+2), stilling any foe (+1), a Warden (+10), a Cantor (+25), clearing a room (+3). A rank-up shows a short card and takes effect at once.
+
+| Rank | Experience | Unlock |
+|---|---|---|
+| 2 | 40 | **Ember Flurry**: with the Torch, strike twice, wait a beat, strike again for three quick cuts ending in a shove |
+| 3 | 110 | +10 max health |
+| 4 | 210 | **Lighthouse**: hold strike to gather light (slow walk), let go to cleave all the way round. Hold to the flash for +45% |
+| 5 | 340 | Flare recharges 20% faster |
+| 6 | 500 | **Afterglow**: big finishers that land leave a ring of teal light that hurts what it rolls over |
+| 7 | 700 | +1 dash charge |
+| 8 | 950 | +10% damage |
+
+The end-of-run screen shows your rank and how far to the next. From rank 4, holding strike gathers light instead of repeating swings; tap to chain.
+
 ## Chapter one: the way to the north gate
 
 Four big rooms, 24 m square, each fought in four growing waves, then Orsolo's gate: the Quiet Market (stalls, fountain), the Hushed Stair (terraces, hush pools), the Bellyard (bell frames, ropes), the Listening Halls (pillars, ears). Foes get about 16% tougher per room. Layouts and waves are in `severed/levels.js`.

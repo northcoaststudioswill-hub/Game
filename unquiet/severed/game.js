@@ -955,7 +955,7 @@ function newRun() {
   pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
-  if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
+  if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } for (let q = 2; q <= rank(); q++) rankPerk(q); pl.hp = pl.maxhp; pl.dashCh = pl.dashMax; if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
   const inner = save.proj.tunnel && save.startInner && save.wins >= 1; run.room = inner ? 5 : 0; enterRoom(inner ? 6 : 1);
   if (run.rules.length) setTimeout(() => { if (run && state === 'play') stamp(`Under ${run.rules.length} rule${run.rules.length > 1 ? 's' : ''}`); }, inner ? 2600 : 1400);
   if (inner) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'); for (let i = 0; i < 2; i++) { const b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); } setTimeout(() => stamp('Up through the tunnel: two gifts'), 900); }
@@ -1298,7 +1298,7 @@ function padFrame(dt) {
   if (pad.rm > .35) { const [wx, wz] = s2w(pad.rx, pad.ry); pl.aimPad = Math.atan2(wx, wz); } else pl.aimPad = null;
   const aim = () => { if (pl.aimPad != null) pl.face = pl.aimPad; return pl.aimPad != null; };
   if (HB('strike')) attack(aim());
-  else if (O.binds.pad.strike.some(b => pad.down(b)) && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) attack(aim()); // hold to keep swinging
+  else if (rank() < 4 && O.binds.pad.strike.some(b => pad.down(b)) && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) attack(aim()); // hold to keep swinging
   if (HB('dash')) dash();
   if (HB('noise')) noiseDown('pad'); if (HB('call')) callVesper();
   if (pl.nch != null && pl.nchSrc === 'pad' && !O.binds.pad.noise.some(b => pad.down(b))) noiseUp();
@@ -1550,6 +1550,8 @@ const JOURNAL = [
   { id: 'm_double', g: 'Moves', n: 'Double dash', s: 'two charges', t: 'Ode can dash twice before the dashes need to recharge. Sable taught them: never stop at one.', tip: 'Dash, dash again, and you\'re out of almost anything.' },
   { id: 'm_wake', g: 'Moves', n: 'Waking', s: 'reaching instead of breaking', t: 'Every Stilled was somebody. Crack the glaze far enough, knock them senseless, and a bare hand on the porcelain is enough. They kneel, look up, and go home.', tip: 'Below a quarter of their glaze and stunned (Flare, a stagger, a knockdown), a warm ring shows. Strike beside it. Waking heals 6 and doubles the glints.' },
   { id: 'hollis_strings', g: 'Foes', n: 'Hollis\'s strings', s: 'Orsolo, second half', t: 'Half way down, Orsolo stops fighting his own fight. Hollis lifts him by the wrists and the back of the neck and walks him. He moves on the count now, and Hollis reels you in to meet his hum.', tip: 'When Orsolo points and the floor goes quiet, Hollis is about to reel you in. Dash or Flare against the string, and be ready for the ring at the end of it.' },
+  { id: 'm_flurry', g: 'Moves', n: 'Ember Flurry', s: 'rank 2, the Torch', t: 'Two cuts, a breath, then three more so fast the torch leaves one long smear of light. The last one shoves.', tip: 'With the Torch: strike, strike, wait a beat, strike.' },
+  { id: 'm_light', g: 'Moves', n: 'The Lighthouse', s: 'rank 4', t: 'Calder taught it with a lamp on a pole: hold the light in, let it out all at once. Everything around Ode gets cut and thrown.', tip: 'Hold strike until the flash, then let go.' },
   { id: 'm_comet', g: 'Moves', n: 'The Comet', s: 'a double-dash strike', t: 'Two dashes and a strike: Ode leaps and comes down torch-first, and the floor catches teal fire.', tip: 'Dash twice, then strike at once.' },
   { id: 'vesper', g: 'People', n: 'Vesper', s: 'the dragon', t: 'The dragon that tore Ode out of Hollis\'s hold the first time and carried them over the wall. It lives somewhere out in the salt, and comes back when Ode burns bright enough.', tip: 'Fight to fill the gauge, then call Vesper. It dives on whatever is nearest you.' },
   { id: 'sable', g: 'People', n: 'Sable', s: 'the static · courier', t: 'Sable runs messages in and out of Halcyon through the drains, and has never once been seen. Taught Ode to dash twice. Keeps a satchel of everything worth knowing.', tip: 'Sable\'s post sells upgrades for your feet and your pockets.' },
@@ -1656,6 +1658,23 @@ const WEAPONS = {
   bass: { n: 'The Bellbreaker', s: 'a clapper torn out of a Bellyard bell, on a wagon axle', d: 'Slow and heavy. A wide sweep, the sweep back the other way, then a smash that sends a shockwave across the floor.', cost: 130 }
 };
 const weapon = () => WEAPONS[save.weapon] ? save.weapon : 'rattle';
+/* ranks: Ode grows across runs. Every Stilled woken, every room cleared, every Cantor silenced is experience, kept forever */
+const RANK_XP = [0, 40, 110, 210, 340, 500, 700, 950];
+const RANKS = [null,
+  { n: 'Ember Flurry', d: 'With the Torch: strike twice, wait a beat, then strike again for three quick cuts that end in a shove.' },
+  { n: 'Thicker Coat', d: '+10 max health.' },
+  { n: 'Lighthouse', d: 'Hold strike to gather light (you can still walk, slowly), then let go to cleave all the way round. Hold it until the flash for more damage. Tapping strike still chains as before.' },
+  { n: 'Quick Flare', d: 'Your flare recharges 20% faster.' },
+  { n: 'Afterglow', d: 'Every big finisher that lands leaves a ring of teal light rolling out across the floor.' },
+  { n: 'Third Step', d: '+1 dash charge.' },
+  { n: 'Lampbearer', d: '+10% damage. The last rank.' }];
+const rank = () => { let r = 1; while (r < RANK_XP.length && (save.xp || 0) >= RANK_XP[r]) r++; return r; };
+function rankPerk(r) { if (!pl) return; if (r === 3) { pl.maxhp += 10; pl.hp += 10; } if (r === 5) pl.flareMax *= .8; if (r === 7) { pl.dashMax++; pl.dashCh++; } if (r === 8) pl.dmg *= 1.1; }
+function gainXp(n) {
+  if (!n) return; const old = rank(); save.xp = (save.xp || 0) + n; const r = rank(); if (r === old) return;
+  for (let q = old + 1; q <= r; q++) { if (state === 'play') rankPerk(q); const R = RANKS[q - 1]; HINTS['rk' + q] = [`Rank ${q} · ${R.n}`, () => R.d]; hint('rk' + q, true); }
+  store(); stamp(`Rank ${r}`); S.pickup('page'); rum(120, .15, .3);
+}
 // reach, arc (half-angle), damage and knockback of every move
 const MOVES = {
   slash: { R: 1.5, A: 1.15, dmg: 1, kb: 2.5 }, jab: { R: 1.8, A: .55, dmg: .85, kb: 2.5 }, upcut: { R: 1.6, A: 1.25, dmg: 1.2, kb: 3.5 }, twirl: { R: 1.95, A: 9, dmg: 1.15, kb: 4 },
@@ -1666,13 +1685,16 @@ const MOVES = {
   rake: { R: 1.65, A: 1.3, dmg: .85, kb: 2 }, gore: { R: 2.6, A: .7, dmg: 1.95, kb: 7.5, big: true },
   comet: { R: 2.9, A: 9, dmg: 2.7, kb: 9, big: true },
   sweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true }, backsweep: { R: 2.15, A: 1.7, dmg: 1.65, kb: 6.5, big: true },
-  stab2: { R: 2.95, A: .4, dmg: 1.15, kb: 4 }, pikeSweep: { R: 2.6, A: 1.6, dmg: 1.05, kb: 4.5 }, cutR: { R: 1.45, A: 1.1, dmg: .72, kb: 1.5 }, cutL: { R: 1.45, A: 1.1, dmg: .72, kb: 1.5 }, smash: { R: 2.2, A: 9, dmg: 2.4, kb: 9, big: true }
+  stab2: { R: 2.95, A: .4, dmg: 1.15, kb: 4 }, pikeSweep: { R: 2.6, A: 1.6, dmg: 1.05, kb: 4.5 }, cutR: { R: 1.45, A: 1.1, dmg: .72, kb: 1.5 }, cutL: { R: 1.45, A: 1.1, dmg: .72, kb: 1.5 }, smash: { R: 2.2, A: 9, dmg: 2.4, kb: 9, big: true },
+  flurry: { R: 1.7, A: 1.1, dmg: .72, kb: 1.6 }, flurry3: { R: 1.95, A: 1.25, dmg: 1.35, kb: 6.5, big: true }, cleave: { R: 2.75, A: 9, dmg: 2.1, kb: 8, big: true }
 };
 function attack(aimed) {
   if (pl.shade > 0) return;
   if (pl.cling) { if (pl.atkCd <= 0) { pl.atkCd = .2; shakeCling(); } return; }
   if (pl.atkCd <= 0 && pa.dashT <= 0) { const w = wakeTarget(); if (w) { doWake(w); return; } }
   if (pl.atkCd > 0 || pa.dashT > 0) { pl.buf = .15; return; }
+  if (pl.gath != null) return; // gathering light: the strike is let go, not pressed
+  const gap = time - (pl.atkAt == null ? -9 : pl.atkAt); pl.atkAt = time;
   const [mx, mz, mm] = moveInput(); if (mm && !aimed) pl.face = Math.atan2(mx, mz); autoAim();
   pa.yaw = pl.face; pl.loud = 1.2; if (tut && tut.step === 1 && ++tut.hits >= 3) tutNext();
   stepIn();
@@ -1682,6 +1704,10 @@ function attack(aimed) {
   }
   if (pl.dsT > 0) { // straight out of a dash: a lunge
     pl.dsT = 0; pl.move = 'lunge'; pl.combo = 0; pl.comboT = 0; pl.atkT = .3; pl.atkCd = .4; go('lunge'); S.swing(2); jUnlock('lunge'); return;
+  }
+  if (weapon() === 'rattle' && rank() >= 2 && pl.clip === 'slash2' && pl.combo === 1 && pl.comboT > 0 && gap > .42) { // Ember Flurry: two, a beat, then three quick cuts
+    pl.move = 'flurry'; pl.clip = 'flurry'; pl.combo = 0; pl.comboT = 0; pl.atkT = .5; pl.atkCd = .56; pl.twT = -1; pl.fl = 0;
+    pa.play('flurry', { onHit: i => { pl.fl = i; pa.burst = 1 + i * .25; if (i < 2) stepIn(); strikeLands(); S.swing(i === 2 ? 2 : i % 2); }, trail: true }); jUnlock('m_flurry'); return;
   }
   const w = weapon(), n = w === 'bass' ? 3 : 4; pl.combo = pl.comboT > 0 ? (pl.combo + 1) % n : 0; pl.comboT = .8;
   const fin = pl.combo === n - 1;
@@ -1699,16 +1725,37 @@ function attack(aimed) {
     pa.play(clip, { speed: clip === 'smash' ? .95 : clip === 'sweep' || clip === 'backsweep' ? 1.05 : 1, onHit: () => { pa.burst = 1; strikeLands(); }, trail: true });
     S.swing(fin ? 2 : w === 'bass' ? 2 : clip === 'cutL' || clip === 'stab2' ? 1 : 0); }
 }
+// held strike: mouse, the strike keys or the controller's strike buttons
+const strikeHeld = () => mouse.down || O.binds.kb.strike.some(k => keys[k]) || (pad.on && O.binds.pad.strike.some(b => pad.down(b)));
+// the Lighthouse (rank 4): keep strike held after a swing and Ode gathers light; let go and it all goes out in a cleave
+function lighthouse(dt) {
+  const held = strikeHeld();
+  if (pl.gath == null) {
+    if (held && pl.atkCd <= 0 && pa.dashT <= 0 && !(pl.shade > 0) && !pl.cling && !wakeTarget()) { pl.hold = (pl.hold || 0) + dt; if (pl.hold > .26) { pl.gath = 0; pl.gFull = false; pa.play('gather', {}); S.ui('move'); } }
+    else if (!held) pl.hold = 0;
+    return;
+  }
+  if (pa.dashT > 0 || pl.shade > 0 || pl.cling || state !== 'play') { pl.gath = null; pl.hold = 0; return; }
+  pl.gath += dt; pa.burst = Math.max(pa.burst || 0, .35 + .65 * Math.min(1, pl.gath / .75)); if (mouse.down) mouseAim(); else if (pl.aimPad != null) pl.face = pl.aimPad;
+  if (Math.random() < dt * 30) burst(pa.x + rnd(-.5, .5), .2 + Math.random() * 1.4, pa.z + rnd(-.5, .5), 1, C_YEL, .6, 1.2, .5);
+  if (!pl.gFull && pl.gath >= .75) { pl.gFull = true; pa.burst = 1.4; burst(pa.x, 1.2, pa.z, 14, C_YEL, 3, 2, .35); S.ui('ok'); rum(60, .1, .2); }
+  if (held && pl.gath < 2.4) return;
+  // let go (or held too long: it goes on its own)
+  const ok = pl.gath >= .4; pl.cleaveFull = pl.gFull; pl.gath = null; pl.hold = 0;
+  if (!ok) { for (const sl of pa.slots) if (!sl.react) sl.out = .12; return; }
+  pl.move = 'cleave'; pl.clip = 'cleave'; pl.combo = 0; pl.comboT = 0; pl.atkT = .42; pl.atkCd = .5; pl.twT = -1; pl.atkAt = time; pl.loud = 1.6;
+  autoAim(); pa.yaw = pl.face; stepIn(); pa.play('cleave', { onHit: () => { pa.burst = 1.6; strikeLands(); }, trail: true }); S.swing(2); jUnlock('m_light');
+}
 function strikeLands() {
-  const M = MOVES[pl.move] || MOVES.slash, big = !!M.big, fx = Math.sin(pa.yaw), fz = Math.cos(pa.yaw), mv = pl.move;
+  const M = (pl.move === 'flurry' && pl.fl === 2 ? MOVES.flurry3 : MOVES[pl.move]) || MOVES.slash, big = !!M.big, fx = Math.sin(pa.yaw), fz = Math.cos(pa.yaw), mv = pl.move;
   let hit = 0; pl.critNow = pl.nextCrit > 0;
   for (const e of ents) {
     if (e.st === 'intro' || e.dying || e.hidden) continue; const d = dist(pa, e.a); if (d > M.R + e.r) continue;
     const an = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); if (d > .5 && Math.abs(wrapA(an - pa.yaw)) > M.A) continue;
-    const kx = mv === 'spin' ? Math.sin(an) : fx, kz = mv === 'spin' ? Math.cos(an) : fz;
+    const rad = mv === 'spin' || mv === 'cleave', kx = rad ? Math.sin(an) : fx, kz = rad ? Math.cos(an) : fz;
     const anti = weapon() === 'horns' ? (e.cant ? 2 : e.t === 'b' ? 1.5 : 1) : 1, lm = mv === 'lunge' ? pl.lungeM : 1;
     const ckx = mv === 'comet' ? Math.sin(an) : kx, ckz = mv === 'comet' ? Math.cos(an) : kz;
-    hurtEnemy(e, pl.dmg * M.dmg * wMul() * anti * lm * (pl.clap && (e.t === 'b' || e.cant) ? 1.3 : 1) * (pl.slip > 0 ? 3 : 1), ckx * M.kb, ckz * M.kb, big || pl.slip > 0); hit++;
+    hurtEnemy(e, pl.dmg * M.dmg * wMul() * anti * lm * (pl.clap && (e.t === 'b' || e.cant) ? 1.3 : 1) * (pl.slip > 0 ? 3 : 1) * (mv === 'cleave' && pl.cleaveFull ? 1.45 : 1), ckx * M.kb, ckz * M.kb, big || pl.slip > 0); hit++;
     if (pl.kindle) { e.burn = 3; e.burnD = Math.max(e.burnD || 0, pl.kindle); }
     if (big && pl.chill) e.chill = 2;
     if (pl.arc && (e.stun > 0 || e.held > 0)) { let o = e; for (let q = 0; q < 2; q++) { const n2 = nearestFoe(o.a.x, o.a.z, o, 4.5); if (!n2 || n2 === e) break; zapFx(o.a.x, 1.1, o.a.z, n2.a.x, 1.1, n2.a.z); hurtEnemy(n2, pl.arc, 0, 0, false, true); o = n2; } }
@@ -1728,6 +1775,8 @@ function strikeLands() {
   else if (mv === 'slam') arcFx(pa.x, pa.z, pa.yaw, 2);
   else if (mv === 'upcut') arcFx(pa.x, pa.z, pa.yaw, 0, 1.15);
   else if (mv === 'twirl') spinFx(pa.x, pa.z);
+  else if (mv === 'flurry') arcFx(pa.x, pa.z, pa.yaw, pl.fl === 2 ? 2 : pl.fl, pl.fl === 1 ? -.6 : null);
+  else if (mv === 'cleave') { spinFx(pa.x, pa.z); addRing(pa.x, pa.z, .3, 12, pl.cleaveFull ? 3.6 : 2.8, 0, true); burst(pa.x, 1, pa.z, pl.cleaveFull ? 30 : 16, C_YEL, 5, 2, .4); S.slam(); }
   else if (mv === 'jab') jabFx(pa.x, pa.z, pa.yaw, 1.8, false);
   else if (mv === 'rake') arcFx(pa.x, pa.z, pa.yaw, 0, 0);
   else if (mv === 'cutR' || mv === 'cutL') arcFx(pa.x, pa.z, pa.yaw, mv === 'cutL' ? 1 : 0, mv === 'cutL' ? -.7 : .7);
@@ -1743,6 +1792,7 @@ function strikeLands() {
   if (hit) {
     hitstop = big ? .09 : mv === 'clap' ? .03 : .045; addShake(big ? .18 : .07);
     if (big) { if (mv === 'comet') impactT = .06; abT = Math.max(abT, .012); /* the inverted impact frame is kept for the rare huge moments */ burst(pa.x + fx * 1.2, .05, pa.z + fz * 1.2, 22, C_DUST, 4, 1.2, .5); if (mv === 'slam' || mv === 'lunge' || mv === 'sweep') { addRing(pa.x + fx * 1.2, pa.z + fz * 1.2, .2, 9, 1.6, 0, true); crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, 1.1); } }
+    if (big && rank() >= 6 && mv !== 'comet') addRing(pa.x + (mv === 'cleave' ? 0 : fx * 1.1), pa.z + (mv === 'cleave' ? 0 : fz * 1.1), .25, 7, 3.4, 0, true, null, pl.dmg * .5); // Afterglow
     chain(hit);
   } else if (mv === 'slam') crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, .8);
 }
@@ -1977,7 +2027,7 @@ function doWake(e) {
 }
 function finishWake(e) {
   if (e.dying || !ents.includes(e)) return; const a = e.a;
-  e.dying = 2.4; e.woke = 1; e.hp = 0; run.kills++; run.woken = (run.woken || 0) + 1; save.woken = (save.woken || 0) + 1; if (save.proj.shrine) run.embers += 2;
+  e.dying = 2.4; e.woke = 1; e.hp = 0; run.kills++; gainXp(2); run.woken = (run.woken || 0) + 1; save.woken = (save.woken || 0) + 1; if (save.proj.shrine) run.embers += 2;
   a.slots = []; a.play('kneel', { snap: true }); a.wakeK = 0; dropOrbs(a.x, a.z, ED[e.t].ember * 2 + 2);
   pl.hp = Math.min(pl.maxhp, pl.hp + 6); texts.push({ x: a.x, y: 2.6, z: a.z, t: 1.6, s: 'WOKEN', c: '#ffd9a0', big: true }); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: 1, s: '+6', c: '#ff9a7a' });
   burst(a.x, 1, a.z, 40, [1, .85, .6], 1.6, 2.2, 1.2); S.reward('gift'); pa.afterimage(.6); lore('lo_wake'); jUnlock('m_wake'); chain(2);
@@ -2006,7 +2056,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
   if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 4 : 1, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (!e.cant && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.warden) wardenFall(e);
@@ -2040,10 +2090,11 @@ function hurtPlayer(d, src = 'the Stillness', noInv) {
   if (pl.hp > 0 && pl.hp < pl.maxhp * .35) hint('lowhp');
   if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); die(); }
 }
+function rankLine() { const r = rank(), nx = RANK_XP[r], R = RANKS[r]; return `<p style="grid-column:1/-1;margin:8px 0 0;font:12px/1.4 var(--mono,monospace);letter-spacing:.08em;opacity:.75;text-align:center">RANK ${r}${nx != null ? ` · ${nx - (save.xp || 0)} to rank ${r + 1}: ${R.n}` : ' · the last rank'}</p>`; }
 function endStats(el, won) {
   const where = won ? 'The Spire' : dname().replace('THE ', '').toLowerCase();
   const items = [[where, 'reached', 0], [run.kills, 'stilled woken', 1], [run.best, 'best chain', 1], [run.embers, 'glints carried', 1]];
-  $(el).innerHTML = items.map(([v, l, n], i) => `<div><b data-v="${n ? v : ''}" style="${n ? '' : 'font-size:22px;line-height:34px;text-transform:uppercase'}">${n ? 0 : v}</b><span>${l}</span></div>`).join('');
+  $(el).innerHTML = items.map(([v, l, n], i) => `<div><b data-v="${n ? v : ''}" style="${n ? '' : 'font-size:22px;line-height:34px;text-transform:uppercase'}">${n ? 0 : v}</b><span>${l}</span></div>`).join('') + rankLine();
   $(el).querySelectorAll('b[data-v]').forEach((b, i) => { if (b.dataset.v === '') return; const to = +b.dataset.v, t0 = performance.now() + 300 + i * 180;
     const step = now => { const u = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(step); else if (to) S.blip(1 + i * .2); }; requestAnimationFrame(step); });
 }
@@ -2522,14 +2573,15 @@ function update(dt) {
   pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; pl.comet -= dt; pl.glz -= dt; layerFrame(dt); chargeFrame(dt); pl.obCd -= dt;
   if (pl.spCh < pl.spMax) { pl.spCd += dt; if (pl.spCd >= pl.spCdMax) { pl.spCd = 0; pl.spCh++; } }
   if (pl.buf > 0) { pl.buf -= dt; if (pl.atkCd <= 0 && pa.dashT <= 0) { pl.buf = 0; attack(pl.aimPad != null || mouse.down); } }
-  if (mouse.down && playing && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) { mouseAim(); attack(true); } // hold to keep swinging
+  if (playing && rank() >= 4) lighthouse(dt); // from rank 4 a held strike gathers light instead of repeating
+  else if (mouse.down && playing && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) { mouseAim(); attack(true); } // hold to keep swinging
   if (pl.dashCh < pl.dashMax) { pl.dashCd += dt; if (pl.dashCd >= pl.dashCdMax) { pl.dashCd = 0; pl.dashCh++; } }
   if (pa.dashT <= 0) {
     const [mx, mz, mm] = playing ? moveInput() : [0, 0, 0];
     if (pl.atkT > 0) { // swinging: a short step in toward the target, then planted; a twirl turns Ode right round
       if (pl.step && pl.step.t > 0) { pl.step.t -= dt; pa.vx = pl.step.vx; pa.vz = pl.step.vz; } else { pa.vx *= Math.exp(-dt * 30); pa.vz *= Math.exp(-dt * 30); }
       pa.yaw = pl.face; if (pl.twT != null && pl.twT >= 0 && pl.twT < .32) { pl.twT += dt; const u = Math.min(1, pl.twT / .32); pa.yaw = pl.face + 6.2832 * (u * u * (3 - 2 * u)); } }
-    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1) * (pl.smoke ? .62 : 1) * (pl.dark ? .72 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
+    else if (mm) { if (tut && tut.step === 0 && (tut.mv += dt) > .6) tutNext(); const s = pl.spd * mm * (pl.cling ? .5 : 1) * (pl.inPool && !(pl.shade > 0) ? .55 : 1) * (pl.slip > 0 ? 1.35 : 1) * (pl.shade > 0 ? 1.6 : 1) * (pl.nch != null ? .55 : 1) * (pl.gath != null ? .35 : 1) * (1 - .28 * holdNow()) * (pl.glz > 0 ? .6 : 1) * (pl.smoke ? .62 : 1) * (pl.dark ? .72 : 1); { const k = 1 - Math.exp(-dt * 20); pa.vx += (mx * s - pa.vx) * k; pa.vz += (mz * s - pa.vz) * k; } pl.face = Math.atan2(mx, mz); } // weight: a step to get going, never a teleport to full speed
     else { const k = Math.exp(-dt * 24); pa.vx *= k; pa.vz *= k; if (Math.hypot(pa.vx, pa.vz) < .05) pa.vx = pa.vz = 0; if (pl.aimPad != null) { pl.face = pl.aimPad; pa.yaw += wrapA(pl.face - pa.yaw) * Math.min(1, dt * 14); } }
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
@@ -2578,7 +2630,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; room.calm = 1; stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; room.calm = 1; gainXp(3); stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
