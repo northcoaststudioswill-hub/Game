@@ -163,6 +163,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   shrink away. Houses (kits/houses): `{ "type": "house", "area", "style" }` (8 styles, walkable gable roofs made of two
   ramps, the door toward the nearest path). The area generator takes `"biome"` and `"style": "village"`; the prompter
   picks both from words (snowy, desert, island, village, cottages ...). Prefer these to the old grey `tree` and `building`.
+- Joining a game together: kits/flow (opt-in) gives win/lose cards, lives, a timer, portals and levels; kits/travel
+  gives signposts, Menu > Travel (fast travel to found places) and a compass bar; kits/links gives roads (`from`/`to`
+  finds its way round walls; bridges appear over water), bridges and fences with gates (wood, picket, stone, hedge).
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

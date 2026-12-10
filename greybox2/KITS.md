@@ -943,6 +943,28 @@ Other kits read it: gb.library.courses, .dungeon, .props, .characters.
 
 kit: `library`
 
+## links
+
+*kits · on · needs render, level · uses nav, materials, sound, hero, character*
+
+```
+LINKS: what joins places together: roads that follow the land, bridges over water, fences with gates.
+{ "type": "road", "from": [x, z], "to": [x, z], "width": 3, "material": "cobble" }
+{ "type": "road", "pts": [[x, z], [x, z], ...], "material": "dirt", "straight": true }
+{ "type": "bridge", "from": [x, z], "to": [x, z], "width": 3 }
+{ "type": "fence", "area": [x0, z0, x1, z1] | "pts": [[x, z], ...], "gate": [x, z] | true, "style": "wood" }
+A road with from/to finds its way round walls, cliffs and steep hills (kits/nav); with pts (or straight) it goes
+where it is told. It is a strip of its material laid over the ground, eased round corners, with its sound
+underfoot. Where it crosses water it becomes a bridge by itself (a plank deck with rails, a small arch, solid to
+walk on). Trees and rocks (kits/nature) keep off roads. Fences: wood (posts and two rails), picket (white),
+stone (a low wall) or hedge. An area fence goes all the way round; a gate (a point, or true for the side
+nearest a road) leaves a gap with a gate that swings open when someone comes near. She can vault a low
+fence; foes, pets and path-finding go round by the gate.
+kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z).
+```
+
+kit: `bridge`, `fence`, `fenceStyles`, `onRoad`, `road`
+
 ## looks
 
 *kits · on · needs render, character, rig, hero, ui, input · uses cast*
@@ -1080,7 +1102,7 @@ kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
 
 ## nature
 
-*kits · on · needs render, level · uses terrain, hero*
+*kits · on · needs render, level · uses terrain, hero, links*
 
 ```
 NATURE: trees, rocks and plants, low-poly and seeded so no two match, drawn in batches (one draw call per shape

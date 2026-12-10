@@ -483,3 +483,19 @@ to be sure starting a game does not count edits nobody made; the full suite afte
 - Not checked: frame rate on a real phone with a big forest (instanced, so it should be fine); the techniques follow
   the other games' notes (lumpy rocks, tiered snowy pines, outcrops on slopes, scatter with keep-outs), written fresh.
 - Next ideas: the city's own buildings mixed in, fences and walls, bridges over rivers, interiors you can walk into.
+
+## Connective tissue (2026-12-10)
+
+The owner asked for tools that join a game together. Three kits:
+- kits/flow.js (opt-in, `"modules": { "flow": true }`): win and lose cards (Next / Keep exploring / Play again;
+  Try again / Start over), lives, a timer or "survive" clock, portals (`{ type: 'portal', to: [x,y,z] | 'levelId' |
+  'next' | 'world' | 'end' }`) and levels (`"levels": [{ id, things }]`), the level saved with the game. Spec 76.
+- kits/travel.js: signposts (`{ type: 'signpost', at, name }`) found by walking up, with arms pointing at the two
+  nearest places; Menu > Travel fast-travels to found places; a compass bar with N/E/S/W, found places, portals and
+  the current goal. Spec 77.
+- kits/links.js: roads (`{ type: 'road', from, to }` finds its way with nav; `pts` for a set line), a plank bridge
+  wherever a road crosses water (or `{ type: 'bridge', from, to }`), fences (wood, picket, stone, hedge) round an area
+  or along a line with a gate that swings open. Trees keep off roads. The area generator fences some village
+  gardens. She can vault a low fence; walkers path through the gate. Spec 78.
+- Not checked: all three on a real phone. Not yet in the prompter: flow for games with a clear goal, signposts at
+  the places, roads between villages.

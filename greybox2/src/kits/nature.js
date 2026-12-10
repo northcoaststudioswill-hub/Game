@@ -14,7 +14,7 @@
    slopes and trees on flatter ground. On hills, rock outcrops grow out of steep ground. Everything sits on the land.
    kit.plant(kind, x, z, opts), kit.scatter(biome, area, opts) -> how many, kit.biomes(), kit.plantKinds(),
    kit.natureStats() -> { plants, batches }. */
-GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero'] }, (gb) => {
+GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero', 'links'] }, (gb) => {
   const L = gb.level, T = THREE;
   // ---- seeded numbers
   const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -225,6 +225,7 @@ GB.module('nature', { needs: ['render', 'level'], uses: ['terrain', 'hero'] }, (
   const topAt = (x, z) => { const g = L.groundAt(x, z, 80, 0, 200); return g; };
   // floor areas that are not grass are paths, plazas and such: keep off them
   function onPath(x, z) {
+    if (gb.links && gb.links.onRoad(x, z, 0.8)) return true;
     for (const r of gb.placed()) { const s = r.spec; if (s.type !== 'floor' || !s.area || !s.material || /grass|meadow|flowers|soil|sand|snow/.test(s.material)) continue; const a = s.area; if (x > a[0] - 0.6 && x < a[2] + 0.6 && z > a[1] - 0.6 && z < a[3] + 0.6) return s.material === 'water' ? 'water' : true; }
     return false;
   }
