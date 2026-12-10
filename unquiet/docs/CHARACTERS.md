@@ -61,7 +61,25 @@ The other coats (Signal, Night run, Lamplighter red, Broken grey, Dawn, Unglazed
 
 ## The Cantors
 
-Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), the third (unnamed), **Vell** (the fourth, the Bellyard), **Corra** (the fifth, the Glazeworks), **Mereth** (the sixth, the Honoured Garden), **Ismay** (the seventh, the Teacher, the Seven Seats). Hollis's halo has a disc for each of them.
+Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), **Aurel** (the third, the Listener, the Listening Halls), **Vell** (the fourth, the Bellyard), **Corra** (the fifth, the Glazeworks), **Mereth** (the sixth, the Honoured Garden), **Ismay** (the seventh, the Teacher, the Seven Seats). Hollis's halo has a disc for each of them.
+
+### Cantor Aurel, the Listener, keeper of the Listening Halls (third of seven)
+
+**Where.** The Listening Halls, end of district four, behind the guardian door. The arena is the oldest hall: round, cracked tiles in rings, great porcelain ears all round the wall.
+
+**Who.** He built the great ears before the Hush, so the Halls could hear the whole city and nobody would ever call for help unheard. After the Hush they taught him which voice to listen for. He took his own eyes, so nothing would distract him from the hum. "Shh. There you are. Your heart is so loud, Ode. It always was."
+
+**Silhouette: a stooped listener with a horn.** Long and tall (2.04 m), head tipped to one side, neck long. Shaved head, a linen bandage over the eyes, a brass ear-horn at the right ear.
+
+**Palette.** Robe deep slate-blue `#333d52` with a pale hem band and a thin brass line. Collar porcelain-white. Light: listening blue `#8ad8f0`.
+
+**Regalia (`aurel()` in `regalia.js`).** The bandage (its tail flutters), the ear-horn, and a collar of eight small porcelain ears sewn round his neck. `a.listen` makes the horn lift and the collar ears quiver toward a sound; `a.blind` takes the bandage off.
+
+**Fight.** He goes where he last heard Ode, shown as a pale ring on the floor, not where Ode is. A strike carries ten paces, a dash seven, a Flare the whole hall, footsteps barely two. While he is attacking he is deaf. Quiet for a few seconds and he loses Ode and stops to listen. A strike from the silence lands at 2.2× and staggers him ("HE NEVER HEARD YOU"). A coil of Sparkwire buzzing on the floor lures him. Attacks: the lance (a long line), the pounce (he leaps onto where he heard you and lands in a ring), and from two thirds the shout (a cone). At two thirds he raises four great ears: while any stands he takes a third of the harm, hears farther, and the nearest ear spits hush at every sound. Break them (loudly) and he is open. At one third the bandage comes off and he sings: a ring spreads from him every few seconds and wherever it passes over Ode he hears him.
+
+**Voice.** Phase 2: "Hush now. Let the hall listen with me. Every one of these ears was somebody, once." Phase 3: "I took my own eyes, so I would only ever hear the hum. Now listen to me sing."
+
+**At camp.** Calder: "The man who built the ears, and he ended up the one who couldn't hear us." Pell is having a sign made about the coil. Sable ran barefoot under the Halls for six years and thinks he liked hearing someone run. Hollis: "Aurel is deaf now, after all that listening."
 
 ### Cantor Vell, the Ringer (fourth of seven)
 

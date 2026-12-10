@@ -267,6 +267,23 @@ function corra(a) {
     cups.forEach((c, i) => { c.rotation.x = Math.sin(t * 5 + i) * .12 * (1 + (a.seize || 0) * 3); }); };
 }
 
+// Aurel's bandage, his brass ear-horn, and the porcelain ears sewn round his collar. When he listens, they all turn toward the sound
+function aurel(a) {
+  const { M, add, grp, at } = kit(a), K = a.K, by = a.rig.by, hs = K.hs || 1;
+  const hd = grp(by.head, K.hc.x - K.J.head.x, K.hc.y - K.J.head.y, K.hc.z - K.J.head.z);
+  const linen = surfMat(a.U, [.88, .86, .8]), porc = surfMat(a.U, [.92, .9, .88]);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(.155 * hs, .16 * hs, .06 * hs, 18, 1, true), linen); band.position.set(0, .02 * hs, .01 * hs); band.material.side = THREE.DoubleSide; band.frustumCulled = false; hd.add(band);
+  const tail = add(hd, new THREE.BoxGeometry(.04, .16, .006), linen, 2, .02, -.06 * hs, -.16 * hs); tail.rotation.z = .2;
+  const horn = grp(hd, .15 * hs, 0, 0); horn.rotation.z = -1.35;
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(.012, .1, .3, 14, 1, true), M.brass); cone.material.side = THREE.DoubleSide; cone.position.y = .17; cone.frustumCulled = false; horn.add(cone);
+  add(horn, new THREE.TorusGeometry(.1, .012, 6, 18), M.brass, 6, 0, .32, 0).rotation.x = Math.PI / 2;
+  const col = grp(by.chest, 0, .17, 0), ears = [];
+  for (let i = 0; i < 8; i++) { const an = -1.9 + i * 3.8 / 7, eg = grp(col, Math.sin(an) * .2, 0, Math.cos(an) * .17); eg.rotation.y = an;
+    add(eg, new THREE.TorusGeometry(.035, .011, 5, 10, Math.PI * 1.6), porc, 13).rotation.z = .5; ears.push(eg); }
+  let t = 0;
+  return dt => { t += dt; const L = a.listen || 0; horn.rotation.x = Math.sin(t * 1.3) * .08 + L * .2; ears.forEach((g, i) => { g.rotation.z = L * Math.sin(t * 9 + i) * .25; }); tail.rotation.z = .2 + Math.sin(t * 2.1) * .1; band.visible = tail.visible = !a.blind; };
+}
+
 // Ismay's pointer, and the seven rules pinned down her front on paper slips. Every rule Ode breaks tears one off
 function ismay(a) {
   const { M, add, grp, at } = kit(a), by = a.rig.by;
@@ -278,6 +295,6 @@ function ismay(a) {
     const n = a.slips ?? 7; slips.forEach((s, i) => { s.visible = i < n; s.rotation.y = Math.sin(t * 3 + i) * .15; }); };
 }
 
-const SETS = { ismay, corra, vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
+const SETS = { aurel, ismay, corra, vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
 // hang a set on an actor; the actor calls a.regTick each frame
 export function regalia(a, kind, opt) { const f = SETS[kind]; if (!f) return; const prev = a.regTick, tick = f(a, opt); a.regTick = prev ? dt => { prev(dt); tick(dt); } : tick; return a; }

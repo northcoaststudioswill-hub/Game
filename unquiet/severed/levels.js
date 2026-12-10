@@ -746,6 +746,17 @@ export function buildRoom(c, spec) {
       for (const [x, z] of [[-H + 1.3, -H + 1.3], [H - 1.3, -H + 1.3]]) { crate(x, z, .8); crate(x + (x < 0 ? .9 : -.9), z, .6); }
       break;
     }
+    case 'ears': { // Aurel's room: the oldest of the Listening Halls, round, with great porcelain ears all round its wall and a floor of cracked tiles that ring underfoot
+      const fl = c.mesh(new THREE.CircleGeometry(6.4, 56), c.basic(0x1c2230, .4), 0, .012, 0, g); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -1;
+      for (let r = 1.6; r < 6.5; r += 1.6) { const q = new THREE.Mesh(new THREE.RingGeometry(r - .03, r + .03, 80), c.basic(0x6a8aa8, .22)); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, 0); q.renderOrder = -1; g.add(q); }
+      for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, q = new THREE.Mesh(new THREE.PlaneGeometry(.05, 4.8), c.basic(0x6a8aa8, .16)); q.rotation.set(-Math.PI / 2, 0, an); q.position.set(Math.sin(an) * 4, .015, Math.cos(an) * 4); g.add(q); }
+      ear(0, -H + .05, 0); ear(-H + .05, -4, Math.PI / 2); ear(H - .05, -4, -Math.PI / 2); ear(-H + .05, 4.5, Math.PI / 2); ear(H - .05, 4.5, -Math.PI / 2);
+      room.turrets = [[-6.2, -5.6], [6.2, -5.6], [-6.2, 5.2], [6.2, 5.2]];
+      for (const [x, z] of room.turrets) { const q = new THREE.Mesh(new THREE.RingGeometry(.72, .84, 24), c.basic(0x6a8aa8, .45)); q.rotation.x = -Math.PI / 2; q.position.set(x, .02, z); g.add(q); }
+      for (const x of [-3.2, 3.2]) { brazier(x, 9.4); solidAt(x, 9.4, .4); }
+      light(0, 2, -6.2, 7, 0x6a8aa8, .55); light(0, 1.2, 0, 7, 0x3fd6c8, .2);
+      break;
+    }
     case 'council': { // Ismay's room: the floor of the Seven Seats. Seven seats in a half ring to the north (built by the fight, lit by who still sits), a lectern, rows of petition benches
       const fl = c.mesh(new THREE.CircleGeometry(5, 56), c.basic(0x2a2238, .35), 0, .012, 0, g); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -1;
       for (const r of [5.1, 8.9]) { const q = new THREE.Mesh(new THREE.RingGeometry(r - .06, r + .06, 96), c.basic(0xb08aff, .3)); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, 0); q.renderOrder = -1; g.add(q); }
@@ -835,7 +846,7 @@ export function buildRoom(c, spec) {
   }
   dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);
   // things to break, in little clusters by the walls and in the open: a strike or a dash smashes them for a few glints, now and then a balm
-  if (!['gate', 'spire', 'belfry', 'tombs', 'kilnyard', 'council'].includes(spec.lay)) {
+  if (!['gate', 'spire', 'belfry', 'tombs', 'kilnyard', 'council', 'ears'].includes(spec.lay)) {
     const d = spec.d || 1, kind = { 1: 'pot', 2: 'urn', 3: 'crate', 4: 'urn', 6: 'pot', 7: 'lamp', 8: 'urn' }[d] || 'pot';
     const one = (x, z) => { let o;
       const k = kind === 'pot' && rand() < .4 ? 'crate' : kind;

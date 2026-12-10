@@ -27,6 +27,16 @@ export const TALK = {
       [O, "He made them ring all day?"],
       [C, "All day and all night, for nine years. One of them asked me where the bells are out here. I told her there aren't any."],
       [C, "She sat by the fire and didn't say anything for an hour. Then she laughed."]] },
+    { id: 'c_aurel', pri: 90, when: c => !!c.guards.a, lines: [
+      [C, "Aurel. The one who built the ears."],
+      [O, "He took his own eyes. He said it was so he'd only hear the hum."],
+      [C, "He used to say a city should hear every voice in it. That was the whole point of the Halls. Nobody calls for help unheard."],
+      [C, "Then they taught him which voice to listen for. Funny. The man who built the ears, and he ended up the one who couldn't hear us."]] },
+    { id: 'c_aurel_lost', pri: 80, when: c => c.last && /Aurel|great ear/.test(c.last.cause) && !c.guards.a, lines: [
+      [C, "The Listener got you."],
+      [O, "He kept finding me. Every time I swung."],
+      [C, "Then don't swing. Not at first. He goes where he heard you last, not where you are. Go quiet, let him lose you, and hit him out of the silence."],
+      [C, "And Pell's coils. Throw one on the floor and he'll go and listen to it. He can't tell a crackle from a heartbeat."]] },
     { id: 'c_ismay', pri: 90, when: c => !!c.guards.i, lines: [
       [C, "The kids in camp slept through the night. All of them. First time since we've had kids in camp."],
       [O, "Ismay's quiet."],
@@ -284,6 +294,10 @@ export const TALK = {
       [P, "Calder was up the tower like a cat. We threw the whole kit over. Did it land?"],
       [O, "Right at my feet."],
       [P, "Ha! Burning signal bright. Light another one and I'll throw the good balm."]] },
+    { id: 'p_aurel', pri: 71, when: c => !!c.guards.a, lines: [
+      [P, "He went for my coil? Like, properly went for it?"],
+      [O, "Pounced on it."],
+      [P, "Thirty years of listening and he fell for a bit of wire I wound on a cotton reel. I'm having that on a sign."]] },
     { id: 'p_ismay', pri: 71, when: c => !!c.guards.i, lines: [
       [P, "I keep almost doing it. Keeping my teeth together. Then I remember, and I open my mouth and just... say something."],
       [P, "Anything. Anything at all. Turnips."],
@@ -359,6 +373,9 @@ export const TALK = {
     { id: 's_hands', pri: 63, when: c => c.lastTrb.includes('hands'), lines: [
       [SB, "Hands out of the walls? Yeah. I used to bolt the doors and shade the windows and they'd still come through the plaster."],
       [SB, "They only take. They never keep hold long. Break the wrist and it gives it all back, and then some, out of shame."]] },
+    { id: 's_aurel', pri: 67, when: c => !!c.guards.a, lines: [
+      [SB, "I ran under the Listening Halls for six years. Barefoot. You learn where every loose tile is."],
+      [SB, "He knew my step. I'm sure he did. He just never got up for it. I think he liked hearing someone run."]] },
     { id: 's_ismay', pri: 67, when: c => !!c.guards.i, lines: [
       [SB, "She had me in her schoolroom once. Seven slips pinned to the wall, one under the other. We copied them out until our hands cramped."],
       [SB, "I kept my copy. Thought I'd burn it someday."],
