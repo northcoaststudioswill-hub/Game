@@ -2,7 +2,8 @@
 // Player 1 joins with A / Space / Enter / tap. Player 2 joins with A on a second controller (or N on the keyboard's right half).
 import * as THREE from 'three';
 import { PLAYABLE } from '../data/characters.js';
-import { save } from '../core/state.js';
+import { save, SLOTS } from '../core/state.js';
+import { fmtMoney } from '../core/util.js';
 
 const SRC_NAME = (s) => (s.startsWith('pad') ? `Controller ${+s.slice(3) + 1}` : s === 'kb1' ? 'Keyboard (left)' : s === 'kb2' ? 'Keyboard (right)' : 'Touch');
 export class Title {
@@ -15,10 +16,28 @@ export class Title {
       if (!this.joined.length) this.join(game.mobile ? 'touch' : 'kb1');
       this.choose(b.dataset.a);
     });
-    this.hasSave = save.exists();
+    this.hasSave = save.any(); this.page = 'main';
     this.render();
   }
-  get items() { return [...(this.hasSave ? [['continue', 'Continue']] : []), ['new', this.hasSave ? (this.armedNew ? 'New game – press again to overwrite save' : 'New game') : 'Begin'], ['gallery', 'Asset gallery'], ['anim', 'Animation inspector']]; }
+  get items() {
+    if (this.page === 'slots') {
+      const rows = [];
+      for (let i = 0; i < SLOTS; i++) {
+        const m = save.meta(i);
+        if (!m) rows.push([`new:${i}`, `Slot ${i + 1} · <i>empty – start a new game</i>`]);
+        else {
+          const ago = m.at ? this.ago(m.at) : '';
+          rows.push([`load:${i}`, `Slot ${i + 1} · Day ${m.day} · ${fmtMoney(m.funds)} · Chapter ${m.chapter}${ago ? ` · <i>${ago}</i>` : ''}`]);
+          rows.push([`erase:${i}`, this.armed === i ? `<b class="warn">Press again to erase slot ${i + 1}</b>` : `<small>Erase slot ${i + 1}</small>`]);
+        }
+      }
+      rows.push(['back', '‹ Back']);
+      return rows;
+    }
+    const cont = this.hasSave && save.exists(save.slot) ? [['continue', `Continue · slot ${save.slot + 1}`]] : [];
+    return [...cont, ['slots', this.hasSave ? 'Saves · load or start new' : 'Begin'], ['gallery', 'Asset gallery'], ['anim', 'Animation inspector']];
+  }
+  ago(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
   join(src) {
     if (this.joined.length >= 2 || this.joined.includes(src)) return;
     if (src === 'touch' && this.joined.length) return;
@@ -28,7 +47,12 @@ export class Title {
     const g = this.game;
     if (a === 'gallery') { location.hash = 'gallery'; location.reload(); return; }
     if (a === 'anim') { location.hash = 'anim'; location.reload(); return; }
-    if (a === 'new' && this.hasSave && !this.armedNew) { this.armedNew = true; this.render(); return; }
+    if (a === 'slots' && !this.hasSave) a = 'new:' + save.slot;
+    if (a === 'slots') { this.page = 'slots'; this.sel = 0; this.render(); return; }
+    if (a === 'back') { this.page = 'main'; this.sel = 0; this.armed = undefined; this.render(); return; }
+    if (a.startsWith('erase:')) { const n = +a.slice(6); if (this.armed !== n) { this.armed = n; this.render(); return; } save.clear(n); this.armed = undefined; this.hasSave = save.any(); this.sel = 0; this.render(); return; }
+    if (a.startsWith('load:')) { save.use(+a.slice(5)); a = 'continue'; }
+    else if (a.startsWith('new:')) { save.use(+a.slice(4)); a = 'new'; }
     if (a === 'continue') { const s = save.read(); if (s) g.state = s; }
     this.joined.forEach((src, i) => g.addPlayer(i, src));
     this.el.remove();
@@ -88,7 +112,8 @@ export class Title {
       if (d) { this.navT = 0.25; this.sel = (this.sel + d + items.length) % items.length; g.audio.sfx('tick'); this.render(); }
       if (Math.abs(s.my) < 0.3) this.navT = 0;
       if ((s.pressed.act || s.pressed.jump || s.pressed.menu) && this.ready) this.choose(items[this.sel][0]);
-      if (s.pressed.back && this.joined.length > 1) { this.joined.pop(); this.render(); }
+      if (s.pressed.back && this.page === 'slots') this.choose('back');
+      else if (s.pressed.back && this.joined.length > 1) { this.joined.pop(); this.render(); }
       this.ready = true;
     }
   }
@@ -100,7 +125,7 @@ export class Title {
     };
     this.el.innerHTML = `<div class="tlogo"><h1>WILDBOROUGH</h1><p>Two lives. One waking valley.</p></div>
       <div class="tslots">${slot(0)}${slot(1)}</div>
-      <div class="tmenu ${j.length ? 'on' : ''}">${items.map(([id, name], i) => `<button data-a="${id}" class="${i === this.sel ? 'sel' : ''}">${name}</button>`).join('')}</div>
+      <div class="tmenu ${j.length ? 'on' : ''}">${items.map(([id, name], i) => `<button data-a="${id}" class="${i === this.sel ? 'sel' : ''} ${id.startsWith('erase') ? 'erase' : ''}">${name}</button>`).join('')}</div>
       <div class="thint">${j.length ? 'Choose with the stick or arrows · A to start · Player 2 can also join later by pressing Start' : 'A cooperative adventure for one or two players · best with an Xbox controller · keyboard & mouse and touch work too'}</div>`;
   }
 }

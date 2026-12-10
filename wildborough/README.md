@@ -93,6 +93,13 @@ without pausing the other. One simulation runs the whole world.
 * **Compass & pins**: a compass strip along the top of each view shows N/E/S/W, your objective (with distance), home,
   your partner and your own pin. Device → Map → Pin a place (buildings, woken wayposts, discoveries, your vehicle,
   your partner, or right here); the pin is your waypoint until you arrive. Toggle in Settings.
+* **Save slots**: three separate valleys. The title screen offers Continue (last slot played) and a Saves page to
+  load, start new in, or erase (press twice) any slot; each shows its day, funds, chapter and when it was saved.
+* **Calendar & birthdays**: four 28-day months (Bloom, Sunhigh, Ember, Mist). The HUD shows the date; Device →
+  Calendar lists today, the coming days' events and every resident's birthday (`src/sim/calendar.js`). On their
+  birthday a resident greets you, you can wish them well once (+friendship), and gifts count triple.
+* **Friendship scenes**: at three hearts each resident offers "Spend some time with…" – a short personal scene per
+  player with a keepsake reward, a journal note and a memory (`src/data/scenes.js`).
 * **Selling produce**: Teddy (café) and Bettina (bakery) buy forage and meals at full price; Fennel buys curiosities,
   Rosalind buys fish.
 * **Emotes**: wave, cheer, dance, sit on the grass, and high five your partner (+♥ once a day) or any resident who likes

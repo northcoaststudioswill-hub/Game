@@ -259,3 +259,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .cmp i.obj { color: var(--terracotta); } .cmp i.home { color: var(--teal); } .cmp i.mate { color: #D46A4C; font-size: 11px; } .hud.slot1 .cmp i.mate { color: var(--teal); }
 .hud.shared .hud-compass { left: 28%; width: 34%; } .hud.shared.shared-right .hud-compass { left: 72%; }
 .pin.mypin { background: var(--terracotta); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--terracotta); }
+.tmenu button i { font-style: normal; opacity: .7; } .tmenu button.erase { font-size: 12px; padding-top: 2px; padding-bottom: 2px; opacity: .75; } .tmenu button .warn { color: #E07F5F; }

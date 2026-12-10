@@ -6,6 +6,7 @@ const _v = new THREE.Vector3();
 import { EQUIPMENT, ITEMS } from '../data/items.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 import { fmt } from './glyphs.js';
+import { dateText } from '../sim/calendar.js';
 
 export class HUD {
   constructor(root, player) {
@@ -41,7 +42,7 @@ export class HUD {
     const eq = p.equipped();
     this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>${fmt(p.source, '[tool] use · [swap] swap')}</small></span>` : '');
     const wk = game.weather ? game.weather.kindNow() : 'clear';
-    this.set('time', '.hud-time', `${wk !== 'clear' ? `<i class="wx" title="${WEATHER[wk].name}">${WEATHER[wk].icon}</i> ` : ''}Day ${st.day} · ${fmtTime(st.hour)}`);
+    this.set('time', '.hud-time', `${wk !== 'clear' ? `<i class="wx" title="${WEATHER[wk].name}">${WEATHER[wk].icon}</i> ` : ''}${game.calendar && game.calendar.birthdayOn(st.day).length ? '🎂 ' : ''}${dateText(st.day)} · ${fmtTime(st.hour)}`);
     this.set('funds', '.hud-funds', fmtMoney(st.funds));
     const pr = p.prompt;
     let prompt = '';

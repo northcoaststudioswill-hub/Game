@@ -5,6 +5,7 @@ import { ITEMS } from '../data/items.js';
 import { SHOP } from '../data/progression.js';
 import { BUSINESSES } from '../data/progression.js';
 import { icon } from './icons.js';
+import { SCENES } from '../data/scenes.js';
 import { fmt } from './glyphs.js';
 import { fmtMoney, pick } from '../core/util.js';
 
@@ -54,6 +55,7 @@ export class Dialogue {
     if (stage !== undefined && !rec[key]) { rec[key] = true; line = L.story[stage]; }
     else if (rec.memories.length && rec.memories[0].day >= st.day - 1 && !rec.memories[0].said) { rec.memories[0].said = true; line = this.memoryLine(n, rec.memories[0]); }
     else line = pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet);
+    const bday = g.calendar && g.calendar.greeting(n, p); if (bday) line = bday;
     if (!metMe) g.npcs.befriend(n.id, p.slot, 0.5);
     p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]), text: line, sel: 0 };
     this.npcOptions(p);
@@ -78,6 +80,9 @@ export class Dialogue {
     if (liked) o.push({ label: `Give ${ITEMS[liked].name} ${icon(ITEMS[liked].icon, 18)}`, fn: () => this.gift(p, liked) });
     const meal = Object.keys(p.rec.inv).find((k) => ITEMS[k] && ITEMS[k].meal && p.rec.inv[k] > 0);
     if (meal) o.push({ label: `Share a meal: ${ITEMS[meal].name} ${icon(ITEMS[meal].icon, 18)}`, fn: () => { this.gift(p, meal); g.npcs.befriend(n.id, p.slot, 0.5); } });
+    const sc = SCENES[n.id], seen = rec.scenes || (rec.scenes = [false, false]);
+    if (sc && !seen[p.slot] && (rec.friendship[p.slot] || 0) >= 6) o.unshift({ label: `💛 Spend some time with ${def.name.split(' ')[0].replace(/"/g, '')}`, fn: () => this.scene(p, n, sc) });
+    if (g.calendar && g.calendar.isBirthday(n.id) && rec['wished' + p.slot] !== st.day) o.unshift({ label: '🎂 Wish them a happy birthday', fn: () => { rec['wished' + p.slot] = st.day; g.npcs.befriend(n.id, p.slot, 0.75); p.dialog.text = pick(Math.random, ['You remembered! That makes my whole day.', 'Oh, stop it. …No, don\'t stop it.', 'Another year older and still the best in the valley!']); n.anim.play('celebrate', 1.2); g.audio.sfx('cheer', n.pos); this.npcOptions(p); } });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
     if ((n.id === 'teddy' || n.id === 'bettina') && Object.keys(p.rec.inv).some((k) => ITEMS[k] && (ITEMS[k].forage || ITEMS[k].meal) && p.rec.inv[k] > 0)) o.push({ label: n.id === 'teddy' ? 'Sell forage & meals to the café (full price)' : 'Sell forage & meals to the bakery (full price)', fn: () => this.sell(p, (k) => !!(ITEMS[k].forage || ITEMS[k].meal), n.id === 'teddy' ? 'Teddy buys' : 'Bettina buys', 1) });
@@ -113,11 +118,27 @@ export class Dialogue {
   }
   gift(p, item) {
     const g = this.game, n = p.dialog.npc;
-    p.give(item, -1); g.npcs.befriend(n.id, p.slot, 1.5); g.npcs.remember(n.id, `${p.name} gave me ${ITEMS[item].name}`);
-    p.dialog.text = pick(Math.random, ['For me? Oh, you remembered!', 'This is exactly what I needed.', 'You\'re a good neighbour, you know that?']);
+    const bd = g.calendar && g.calendar.isBirthday(n.id);
+    p.give(item, -1); g.npcs.befriend(n.id, p.slot, bd ? 4.5 : 1.5); g.npcs.remember(n.id, `${p.name} gave me ${ITEMS[item].name}${bd ? ' on my birthday' : ''}`);
+    p.dialog.text = bd ? pick(Math.random, ['A birthday present! You\'re too kind – truly.', 'On my birthday, too. I\'ll treasure it.']) : pick(Math.random, ['For me? Oh, you remembered!', 'This is exactly what I needed.', 'You\'re a good neighbour, you know that?']);
     n.ch.face.expression = 'happy'; n.exprT = 2; n.anim.play('celebrate', 1.2); g.audio.sfx('cheer', n.pos);
     p.dialog.sub = n.def.role + this.hearts(g.npcs.rec(n.id).friendship[p.slot]);
     this.npcOptions(p);
+  }
+  /** A friendship scene: a few lines, then a keepsake and a journal note. */
+  scene(p, n, sc) {
+    const g = this.game, rec = g.npcs.rec(n.id), q = g.partnerOf(p);
+    const lines = sc.lines.map((l) => l.replace(/\{p\}/g, p.name).replace(/\{q\}/g, q ? q.name : 'your partner'));
+    n.ch.face.expression = 'happy'; n.exprT = 6;
+    this.say(p, `${n.def.name} · ${sc.title}`, lines, () => {
+      rec.scenes[p.slot] = true;
+      const [it, k] = sc.reward;
+      if (it === 'money') g.addFunds(k, `${n.def.name.split(' ')[0]}'s gift`); else { p.give(it, k); g.toast(p, `+${k} ${ITEMS[it].name}`); }
+      g.npcs.befriend(n.id, p.slot, 1); g.npcs.remember(n.id, `${p.name} and I had a real talk`);
+      p.rec.journal.unshift({ day: g.state.day, text: sc.note });
+      g.banner(p, `💛 ${sc.title}`, `You and ${n.def.name.split(' ')[0].replace(/"/g, '')} are closer now.`);
+      g.audio.sfx('goal', p.pos);
+    });
   }
   hire(p, biz) {
     const g = this.game, n = p.dialog.npc, rec = g.npcs.rec(n.id);

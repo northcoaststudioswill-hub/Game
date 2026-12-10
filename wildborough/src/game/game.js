@@ -42,6 +42,7 @@ import { Skills } from '../sim/skills.js';
 import { Mail } from '../sim/mail.js';
 import { Pantry } from '../sim/pantry.js';
 import { Nav } from '../sim/nav.js';
+import { Calendar } from '../sim/calendar.js';
 import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
 import { Dungeon } from '../world/dungeon.js';
@@ -92,7 +93,7 @@ class Game {
     this.wardrobe = new Wardrobe(this);
     this.photo = new Photo(this);
     this.treasure = new Treasure(this);
-    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.pantry = new Pantry(this); this.nav = new Nav(this);
+    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
     this.dialogue = new Dialogue(this);
