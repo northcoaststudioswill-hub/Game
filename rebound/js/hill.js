@@ -30,14 +30,54 @@ export function buildHill(scene, cw, B, M, h) {
   ground(X0, X1, -98, Z1, terra, F, 4);           // Mission Plaza
   ground(X0, X1, Z0, -98, stone, F, 6);           // courtyard, ravine
   // bounds (the east wall has the tunnel mouth at z -135..-127)
-  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, -135], [X1, X1 + 4, -127, Z1 + 4]]) B.aabb(x0, x1, -15, 35, z0, z1, null, { tags: { noCam: true } });
+  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, -184], [X0 - 4, X0, -176, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, -135], [X1, X1 + 4, -127, Z1 + 4]]) B.aabb(x0, x1, -15, 35, z0, z1, null, { tags: { noCam: true } });
   // white hillside houses round the rim, so the bounds read as a town on a slope
   const r = rng(61), houseGeos = [], roofGeos = [];
-  const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const w = 7 + r() * 5, d = 7 + r() * 5, hh = 12 + r() * 10, x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n; houseGeos.push(new THREE.BoxGeometry(w, hh, d).translate(x, F + hh / 2, z)); roofGeos.push(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 3, 4).rotateY(Math.PI / 4).translate(x, F + hh + 1.5, z)); } };
+  const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const w = 7 + r() * 5, d = 7 + r() * 5, hh = 12 + r() * 10, x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n; if (x < -1100 && z > -210 && z < -150) continue; /* the Cistern is under here */ houseGeos.push(new THREE.BoxGeometry(w, hh, d).translate(x, F + hh / 2, z)); roofGeos.push(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 3, 4).rotateY(Math.PI / 4).translate(x, F + hh + 1.5, z)); } };
   rim(X0 - 10, X0 - 10, Z0, Z1, 12); rim(X0, X1, Z0 - 10, Z0 - 10, 12); rim(X0, X1 - 20, Z1 + 10, Z1 + 10, 11);
   rim(X1 + 10, X1 + 10, Z0, -142, 5); rim(X1 + 10, X1 + 10, -120, Z1, 5);
   const hm = new THREE.Mesh(mergeGeos(houseGeos), new THREE.MeshLambertMaterial({ color: 0xf4ece0 })); hm.matrixAutoUpdate = false; hm.updateMatrix(); scene.add(hm);
   const rm = new THREE.Mesh(mergeGeos(roofGeos), roofTile); rm.matrixAutoUpdate = false; rm.updateMatrix(); scene.add(rm);
+
+  // ---- THE CISTERN (secret): behind the cracked west wall of the courtyard (js/entities.js breaks it), a
+  // drop-in ramp into a dry underground cistern 4 m below: banked walls to carve, a forest of pillars, a
+  // sump bowl under a hole in the roof, and a pipe across the north side to grind.
+  {
+    const x0 = -1150, x1 = -1106, z0 = -200, z1 = -160, y = -18, dark = wmat(TX.get('concrete'), 0xb8b0a4);
+    cw.pits.push({ x0, x1: X0, z0, z1, y, noMap: true });
+    const sx0 = -1136, sx1 = -1120, sz0 = -186, sz1 = -174, sy = -21, w = 1.5;
+    ground(x0, x1, z0, sz0, dark, y, 6); ground(x0, x1, sz1, z1, dark, y, 6); ground(x0, sx0, sz0, sz1, dark, y, 6); ground(sx1, x1, sz0, sz1, dark, y, 6);
+    for (const [a, b, c, d] of [[x0 - 4, x0, z0 - 4, z1 + 4], [x0 - 4, X0 - 4, z0 - 4, z0], [x0 - 4, X0 - 4, z1, z1 + 4]]) B.aabb(a, b, -20, 10, c, d, dark, { uv: 6, tags: { noCam: true } });
+    // the drop-in: flat through the broken wall, then a steep ramp down
+    B.aabb(x1, X0, y, F, -184, -176, stucco, { uv: 2 });
+    B.ramp(x1 - 4, -180, 4, 4, y, F, Math.PI / 2, stucco, { base: y, uv: 2 });
+    // banked walls all round (the east side either side of the drop-in)
+    const bh = y + 2.5;
+    B.ramp(x0 + 2, (z0 + z1) / 2, (z1 - z0) / 2, 2, y, bh, -Math.PI / 2, dark, { uv: 3 });
+    B.ramp((x0 + x1) / 2, z0 + 2, (x1 - x0) / 2, 2, y, bh, Math.PI, dark, { uv: 3 });
+    B.ramp((x0 + x1) / 2, z1 - 2, (x1 - x0) / 2, 2, y, bh, 0, dark, { uv: 3 });
+    B.ramp(x1 - 2, -192, 8, 2, y, bh, Math.PI / 2, dark, { uv: 3 }); B.ramp(x1 - 2, -168, 8, 2, y, bh, Math.PI / 2, dark, { uv: 3 });
+    // the sump: a square bowl, true quarters with coping
+    cw.pits.unshift({ x0: sx0, x1: sx1, z0: sz0, z1: sz1, y: sy, noMap: true }); // ahead of the room's pit: the first match wins
+    ground(sx0, sx1, sz0, sz1, M.poolDeep, sy, 4);
+    B.ramp((sx0 + sx1) / 2, sz0 + w, (sx1 - sx0) / 2, w, sy, y, Math.PI, dark, { profile: 'quarter', uv: 2 });
+    B.ramp((sx0 + sx1) / 2, sz1 - w, (sx1 - sx0) / 2, w, sy, y, 0, dark, { profile: 'quarter', uv: 2 });
+    B.ramp(sx0 + w, (sz0 + sz1) / 2, (sz1 - sz0) / 2, w, sy, y, -Math.PI / 2, dark, { profile: 'quarter', uv: 2 });
+    B.ramp(sx1 - w, (sz0 + sz1) / 2, (sz1 - sz0) / 2, w, sy, y, Math.PI / 2, dark, { profile: 'quarter', uv: 2 });
+    // pillars holding up the roof, lamps on them
+    for (const [px, pz] of [[-1142, -192], [-1128, -192], [-1114, -192], [-1142, -168], [-1128, -168], [-1114, -168], [-1142, -180]]) {
+      B.cyl(px, y, pz, 0.7, F + 4 - y, stucco, { seg: 12 });
+      B.add(new THREE.SphereGeometry(0.28, 8, 6), M.lamp, px, y + 3.2, pz + 0.75);
+    }
+    // the roof, with an oculus over the sump and a shaft of light down through it
+    for (const [a, b, c, d] of [[x0 - 4, X0, z0 - 4, sz0], [x0 - 4, X0, sz1, z1 + 4], [x0 - 4, sx0, sz0, sz1], [sx1, X0, sz0, sz1]]) B.aabb(a, b, F + 4, F + 4.6, c, d, dark, { uv: 6, collide: false });
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(sx1 - sx0 - 0.4, F + 4 - sy, sz1 - sz0 - 0.4), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.12, depthWrite: false, fog: true }));
+    shaft.position.set((sx0 + sx1) / 2, (F + 4 + sy) / 2, (sz0 + sz1) / 2); scene.add(shaft);
+    // the pipe across the north side, at grind height
+    B.rail([V3(x0 + 4.5, y + 1.1, -190), V3(x1 - 4.5, y + 1.1, -190)], { name: 'Cistern Pipe', r: 0.16, mat: M.pipeRust, postStep: 6 });
+    addDecal(TX.graffiti(7), (x0 + x1) / 2, y + 5.4, z0 + 0.05, 12, 3, 0);
+    sign('THE CISTERN', '#1d1b22', '#3ff2d6', x0 + 0.1, y + 5.2, -180, 8, 1.4, Math.PI / 2, true);
+  }
 
   // ---- the top: a landing at tunnel level, and Bomb Hill heading west
   B.aabb(X1 - 10, X1, F, 0, -160, -120, stucco, { uv: 6 });
@@ -119,6 +159,8 @@ export function buildHill(scene, cw, B, M, h) {
     // a wallride bank along the north wall
     B.ramp(-1030, Z0 + 2.5, 30, 2.5, F, F + 2.6, Math.PI, stucco, { uv: 4 });
     addDecal(TX.graffiti(11), -1030, F + 4.4, Z0 + 0.1, 14, 3, 0);
+    // a kicker that throws you square into the cracked west wall (the way into the Cistern)
+    B.ramp(-1098.2, -180, 2.2, 1.0, F, F + 0.75, -Math.PI / 2, M.ply, { uv: 1 }); B.ramp(-1099.8, -180, 2.2, 0.6, F, F + 0.75, Math.PI / 2, M.ply, { uv: 1 }); // a back side, so it's a hump you can ride out over
     // the old well, with a grindable rim
     B.cyl(-1040, F, -176, 1.6, 0.8, stone, { seg: 16 });
     B.rail(Array.from({ length: 16 }, (_, i) => V3(-1040 + Math.cos(i / 16 * Math.PI * 2) * 1.5, F + 0.84, -176 + Math.sin(i / 16 * Math.PI * 2) * 1.5)), { loop: true, posts: false, r: 0.06, name: 'Well Rim' });

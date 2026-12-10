@@ -75,17 +75,18 @@ export class CityMap {
     }
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const secret = this.g.entities?.crackWall?.broken;
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142]]) {
-      const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
+    const walls = this.g.entities?.crackWalls || [], secret = walls.map((w) => (w.broken ? 1 : 0)).join('');
+    const hidden = { SUBSTATION: 'substation', CISTERN: 'cistern' };
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170]]) {
+      const n = hidden[n0] && !walls.find((w) => w.id === hidden[n0])?.broken ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
       g.fillStyle = '#fff3dc'; g.fillText(n, px, pz);
     }
-    this.built = true; this.builtSecret = !!secret;
+    this.built = true; this.builtSecret = secret;
   }
   open() {
-    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken || this.builtFor !== (this.g.districts?.current.id || 'city')) this.buildBase();
+    if (!this.built || this.builtSecret !== (this.g.entities?.crackWalls || []).map((w) => (w.broken ? 1 : 0)).join('') || this.builtFor !== (this.g.districts?.current.id || 'city')) this.buildBase();
     const p = this.g.player.pos;
     this.cx = p.x - this.ox; this.cz = p.z - this.oz; this.zoom = 1;
     this.draw();

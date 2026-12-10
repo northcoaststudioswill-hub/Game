@@ -27,6 +27,7 @@ export const GOALS = [
   { id: 'hill', name: 'Find the north-west tunnel up to Mission Hill', reward: 100, at: [-122, -115] },
   { id: 'switchback', name: 'Gap the ravine: Switchback Gap on Mission Hill', reward: 100, at: [-1012, -122] },
   { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
+  { id: 'cistern', name: 'Break into the secret under Mission Hill', reward: 120 },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -86,6 +87,7 @@ export class Goals {
     if (this.g.districts?.visited.hill) this.complete('hill');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
+    if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
   }

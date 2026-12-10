@@ -176,7 +176,7 @@ export class Missions {
       ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
     }
     if (name === 'slab') g.save();
-    if (name === 'substation') { g.celebrate(); g.save(); }
+    if (name === 'substation' || name === 'cistern') { g.celebrate(); g.save(); }
     if (name === 'plateLatched') g.save();
   }
 }
