@@ -3272,14 +3272,14 @@ function updCamera(dt) {
 const GRADE = {
   camp: { sh: [.56, .48, .42], hi: [1.07, 1, .9], ab: [0.084, 0.072, 0.0672], bloom: 0.88 },
   1: { sh: [.46, .48, .53], hi: [1.07, 1.01, .92], ab: [0.1, 0.106, 0.118], bloom: 0.86, env: [.74, .8] },   // the market: cool dusk stone, warm lamp pools
-  2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: 0.78 },     // the Stair: cold blue, hush
-  3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: 0.83 },     // the Bellyard: rust and brass
-  4: { sh: [.48, .42, .58], hi: [1.02, .98, 1.05], ab: [0.096, 0.072, 0.144], bloom: 0.88 },      // the Halls: violet
-  5: { sh: [.46, .4, .58], hi: [1.03, .97, 1.06], ab: [0.108, 0.072, 0.168], bloom: 0.98 },    // the gate
-  6: { sh: [.56, .42, .36], hi: [1.1, .98, .86], ab: [0.144, 0.096, 0.072], bloom: 0.93 },     // the Glazeworks: kiln orange
-  7: { sh: [.42, .48, .46], hi: [1, 1.02, 1.02], ab: [0.084, 0.108, 0.108], bloom: 0.83 },      // the Honoured Garden: grey-green, candle and violet
-  8: { sh: [.46, .4, .6], hi: [1.04, .98, 1.08], ab: [0.108, 0.072, 0.168], bloom: 0.93 },      // the Seven Seats
-  9: { sh: [.5, .42, .64], hi: [1.06, 1, 1.1], ab: [0.12, 0.08, 0.18], bloom: 1.08 }             // the Spire
+  2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: 0.78, env: [.7, .76] },     // the Stair: cold blue, hush
+  3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: 0.83, env: [.78, .82] },     // the Bellyard: rust and brass
+  4: { sh: [.48, .42, .58], hi: [1.02, .98, 1.05], ab: [0.096, 0.072, 0.144], bloom: 0.88, env: [.68, .74] },      // the Halls: violet
+  5: { sh: [.46, .4, .58], hi: [1.03, .97, 1.06], ab: [0.108, 0.072, 0.168], bloom: 0.98, env: [.74, .8] },    // the gate
+  6: { sh: [.56, .42, .36], hi: [1.1, .98, .86], ab: [0.144, 0.096, 0.072], bloom: 0.93, env: [.8, .84] },     // the Glazeworks: kiln orange
+  7: { sh: [.42, .48, .46], hi: [1, 1.02, 1.02], ab: [0.084, 0.108, 0.108], bloom: 0.83, env: [.7, .76] },      // the Honoured Garden: grey-green, candle and violet
+  8: { sh: [.46, .4, .6], hi: [1.04, .98, 1.08], ab: [0.108, 0.072, 0.168], bloom: 0.93, env: [.72, .78] },      // the Seven Seats
+  9: { sh: [.5, .42, .64], hi: [1.06, 1, 1.1], ab: [0.12, 0.08, 0.18], bloom: 1.08, env: [.78, .82] }             // the Spire
 };
 let abT = 0;
 // the room's lamps, braziers and paint: the nearest few light the shader (four on the low setting), each flickering on its own

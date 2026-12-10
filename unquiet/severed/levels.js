@@ -71,7 +71,7 @@ export function buildRoom(c, spec) {
   };
   const pool = (x, z, r) => {
     const p = c.flat(c.discGeo, c.basic(0x241038, .85), x, z, r); p.renderOrder = 0; g.add(p);
-    const rim = c.flat(c.ringGeo, c.basic(0x7a3cff, .55, true), x, z, r); g.add(rim); room.pools.push({ x, z, r, m: p, rim });
+    const rim = c.flat(c.ringGeo, c.basic(0x7a3cff, .55, true), x, z, r); g.add(rim); light(x, .4, z, r + 1.4, 0x7a3cff, .4, 0); // violet on the floor means danger room.pools.push({ x, z, r, m: p, rim });
   };
   const bell = (x, z, phase, s = 1, r = 3.4) => { // s scales the frame; r is how far its toll reaches
     for (const k of [-1, 1]) { box(x + k * .95 * s, z, .22 * s, .22 * s, 2.9 * s, m.wood, true, 1.45 * s, 10); }
@@ -198,6 +198,7 @@ export function buildRoom(c, spec) {
     for (const sx of [-1, 1]) P(new THREE.CylinderGeometry(.06, .05, .5, 8), sx * .14, .78, .28, 1, 1, 1, -1.2);
   }
   function candle(x, z, y0 = 0) {
+    if ((candle.n = (candle.n || 0) + 1) % 3 === 0) light(x, y0 + .5, z, 2.8, 0xffb060, .5); // candles light in threes: one light for each little group
     const h = .15 + rand() * .25; c.mesh(c.attrs(new THREE.CylinderGeometry(.04, .045, h, 8), 5), m.wax, x, y0 + h / 2, z, g);
     c.mesh(new THREE.SphereGeometry(.035, 6, 5), c.basic(0xffc070, .95, true), x, y0 + h + .05, z, g); c.mesh(new THREE.SphereGeometry(.14, 8, 6), c.basic(0xffa040, .14, true), x, y0 + h + .05, z, g);
   }
@@ -308,6 +309,40 @@ export function buildRoom(c, spec) {
     for (const [fx, fz, ry] of [[0, .235, 0], [.235, 0, Math.PI / 2]]) { seal.push([sg, M4(x + fx, 2.95, z + fz, 0, ry, 0)]); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; seal.push([sp, M4(x + fx + (ry ? 0 : Math.sin(a) * .1), 2.95 + Math.cos(a) * .1, z + fz + (ry ? Math.sin(a) * .1 : 0), ry ? -a : 0, ry, ry ? 0 : -a)]); } }
     batch(seal, m.porc, 13); solidAt(x, z, .42);
   };
+  // the Hushed Stair: a Stilled knelt at a little porcelain altar, two candles, glaze run down and pooled
+  const stairNiche = (x, z) => { const ry = rand() * 6.28, o = grp(x, z, ry);
+    P(o, bevBox(.7, .7, .45), m.porc, 13, 0, .35, -.4); P(o, bevBox(.8, .06, .55), m.pale, 9, 0, .73, -.4);
+    for (const k of [-1, 1]) { P(o, new THREE.CylinderGeometry(.035, .04, .22, 8), m.wax, 5, k * .25, .87, -.4); P(o, new THREE.SphereGeometry(.03, 6, 5), c.basic(0xffc070, .95, true), 3, k * .25, 1.0, -.4); }
+    P(o, new THREE.CylinderGeometry(.42, .42, .012, 20), m.porc, 6, .15, .006, .05).scale.z = .6;
+    const [sx, sz] = rot(x, z, ry, 0, .45); statue(sx, sz, ry + Math.PI, 0, .85); const [lx, lz] = rot(x, z, ry, 0, -.2); light(lx, 1, lz, 3, 0xffb060, .6); solidAt(x, z, .7); };
+  // the Bellyard: a casting pit, the bronze still glowing in it, the tongs dropped, a mould split open
+  const castPit = (x, z) => { const ring = [], seg = new THREE.BoxGeometry(.5, .22, .22);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; ring.push([seg, M4(x + Math.cos(a) * .85, .11, z + Math.sin(a) * .85, 0, -a + Math.PI / 2, 0)]); } batch(ring, m.stone, 9);
+    const melt = c.flat(c.discGeo, c.basic(0xff7a2a, .92, true), x, z, .7); melt.position.y = .05; g.add(melt);
+    for (const k of [-1, 1]) { const t = c.mesh(c.attrs(new THREE.BoxGeometry(1.1, .04, .05), 11), m.iron, x + 1.2, .03, z + k * .06, g); t.rotation.y = .4 + k * .08; }
+    for (const k of [0, 1]) { const h = c.mesh(c.attrs(new THREE.LatheGeometry(BELL, 14, 0, Math.PI), 9), m.clay, x - 1.15 - k * .3, .3, z + .5 + k * .2, g); h.scale.setScalar(.5); h.rotation.set(1.4 + k * .3, k * 2, 0); }
+    light(x, .5, z, 4, 0xff7a2a, 1.1); solidAt(x, z, .9); };
+  // the Listening Halls: a lectern with the book of who said what, open, a candle burning down, a brass ear-horn to listen with
+  const lectern = (x, z) => { const o = grp(x, z, rand() * 6.28);
+    P(o, bevBox(.18, 1.05, .18), m.timber, 10, 0, .52, 0); P(o, bevBox(.6, .06, .5), m.timber, 10, 0, 1.07, 0, -.35);
+    for (const k of [-1, 1]) P(o, new THREE.PlaneGeometry(.26, .36), m.pale, 5, k * .14, 1.12, .02, -.35 - Math.PI / 2, 0, k * .08);
+    P(o, new THREE.CylinderGeometry(.03, .035, .16, 8), m.wax, 5, .28, 1.15, -.15); P(o, new THREE.SphereGeometry(.028, 6, 5), c.basic(0xffc070, .95, true), 3, .28, 1.26, -.15);
+    P(o, new THREE.ConeGeometry(.2, .55, 14, 1, true), m.brass, 11, -.35, 1.25, -.1, 0, 0, 1.2);
+    light(x, 1.4, z, 3, 0xffb060, .6); solidAt(x, z, .4); };
+  // the Glazeworks: an open vat of white glaze, a ladle across it, the floor around it splashed
+  const glazeVat = (x, z) => {
+    c.mesh(c.attrs(new THREE.CylinderGeometry(.55, .5, .8, 20), 10), m.timber, x, .4, z, g); for (const y of [.15, .65]) c.mesh(c.attrs(new THREE.TorusGeometry(.53, .025, 6, 24), 11), m.iron, x, y, z, g).rotation.x = Math.PI / 2;
+    c.mesh(c.attrs(new THREE.CylinderGeometry(.5, .5, .02, 20), 6), m.porc, x, .78, z, g); const ld = c.mesh(c.attrs(new THREE.CylinderGeometry(.02, .02, 1.2, 6), 11), m.iron, x + .1, .85, z, g); ld.rotation.z = 1.3;
+    for (let i = 0; i < 4; i++) { const sp = c.flat(c.discGeo, c.basic(0xe8e4d8, .5), x + (rand() - .5) * 1.8, z + (rand() - .5) * 1.8, .12 + rand() * .2); sp.renderOrder = -1; g.add(sp); }
+    solidAt(x, z, .6); };
+  // the Honoured Garden: a grave someone still visits; a wreath gone brown and three candles
+  const wreathGrave = (x, z) => { stele(x, z, rand() * 6.28, false); const w = c.mesh(c.attrs(new THREE.TorusGeometry(.24, .07, 8, 20), 3), m.burlap, x + .3, .07, z + .35, g); w.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) candle(x - .35 + i * .2, z + .45 + (i % 2) * .1); light(x, .5, z + .4, 2.8, 0xffb060, .55); };
+  // the Seven Seats: a petition table, the scrolls nobody answered, the brass bell they ring for silence
+  const petition = (x, z) => { const o = grp(x, z, rand() < .5 ? 0 : Math.PI / 2);
+    P(o, bevBox(1.8, .08, .7), m.timber, 10, 0, .78, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) P(o, bevBox(.08, .74, .08), m.timber, 10, a * .8, .37, b * .28);
+    for (let i = 0; i < 5; i++) P(o, new THREE.CylinderGeometry(.04, .04, .36, 8), m.pale, 5, -.6 + i * .28, .85, (rand() - .5) * .3, 0, rand(), Math.PI / 2);
+    P(o, new THREE.LatheGeometry(BELL, 14), m.brass, 11, .7, .82, .1).scale.setScalar(.14); solidAt(x, z, .9); };
   const bench = (x, z, alongZ = false, len = 1.7) => { const w = alongZ ? .5 : len, d = alongZ ? len : .5; box(x, z, w, d, .1, m.stone, true, .45); for (const k of [-1, 1]) box(alongZ ? x : x + k * (len / 2 - .2), alongZ ? z + k * (len / 2 - .2) : z, .3, .3, .42, m.stone, false, .21); };
   const banner = (x, z, ry, w = .8, h = 2, top = 3.3) => { // a Cantor banner hung from a brass rod
     const o = grp(x, z, ry), mt = new THREE.MeshBasicMaterial({ map: bannerTex('cantor'), transparent: true, side: THREE.DoubleSide, color: 0xb8b0c8 });
@@ -354,13 +389,13 @@ export function buildRoom(c, spec) {
     c.mesh(c.attrs(new THREE.CylinderGeometry(r * .22, r * .26, 1.6, 12), 9), m.clay, x, r * 1.25 + .5, z, g);
     for (let i = 0; i < 3; i++) c.mesh(c.attrs(new THREE.TorusGeometry(r * (1 - i * .18), .05, 6, 28), 11), m.iron, x, .4 + i * .55 * r, z, g).rotation.x = Math.PI / 2;
     const mouth = c.mesh(new THREE.CircleGeometry(r * .32, 16, 0, Math.PI), c.basic(0xff7a3a, .95, true), x, .02, z + r * .99, g); mouth.renderOrder = 1;
-    c.mesh(new THREE.SphereGeometry(r * .7, 10, 8), c.basic(0xff6a2a, .1, true), x, .4, z + r * 1.05, g);
+    c.mesh(new THREE.SphereGeometry(r * .7, 10, 8), c.basic(0xff6a2a, .1, true), x, .4, z + r * 1.05, g); light(x, .7, z + r * 1.2, 4.6, 0xff7a3a, 1.25);
     solidAt(x, z, r * .98);
   };
   const stele = (x, z, ry, lit) => {
     const o = grp(x, z, ry); P(o, new THREE.BoxGeometry(.5, .8, .12), m.pale, 9, 0, .4, 0); P(o, new THREE.CylinderGeometry(.25, .25, .12, 14, 1, false, 0, Math.PI), m.pale, 9, 0, .8, 0, Math.PI / 2, 0, Math.PI / 2);
     if (lit) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.05, .44), c.basic(0xb27bff, .9, true)); gl.position.set(0, .55, .065); o.add(gl); const gh = new THREE.Mesh(new THREE.PlaneGeometry(.24, .05), gl.material); gh.position.set(0, .62, .065); o.add(gh);
-      const pl0 = c.flat(c.discGeo, c.basic(0xa24cff, .18, true), x + Math.sin(ry) * .55, z + Math.cos(ry) * .55, .55); g.add(pl0); room.graves.push({ x: x + Math.sin(ry) * .8, z: z + Math.cos(ry) * .8, cd: 2 + rand() * 4, mat: gl.material, pool: pl0 }); }
+      const pl0 = c.flat(c.discGeo, c.basic(0xa24cff, .18, true), x + Math.sin(ry) * .55, z + Math.cos(ry) * .55, .55); g.add(pl0); room.graves.push({ x: x + Math.sin(ry) * .8, z: z + Math.cos(ry) * .8, cd: 2 + rand() * 4, mat: gl.material, pool: pl0 }); light(x + Math.sin(ry) * .4, .7, z + Math.cos(ry) * .4, 2.4, 0x9a5cff, .45, 0); }
     solidAt(x, z, .32);
   };
   const cypress = (x, z, h) => { c.mesh(c.attrs(new THREE.ConeGeometry(.55, h, 10), 13), m.porc, x, h / 2 + .2, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.12, .14, .4, 8), 10), m.timber, x, .2, z, g); solidAt(x, z, .5); };
@@ -390,12 +425,12 @@ export function buildRoom(c, spec) {
       // a single round obstacle to hide behind
       const post = {
         1: (x, z) => { const r = rand(); if (r < .28) crates(x, z); else if (r < .48) cart(x, z, rand() * 3, rand() < .5); else if (r < .68) { lamppost(x, z); sack(x + .5, z + .3); } else if (r < .85) leftStall(x, z); else noticeBoard(x, z); },
-        2: (x, z) => rand() < .6 ? brokenCol(x, z, .4, 1 + rand() * 1.6) : urn(x, z, 1.2),
-        3: (x, z) => rand() < .5 ? shardBell(x, z, .85, rand() * 6) : pulley(x, z, rand() < .5 ? -1 : 1),
-        4: (x, z) => { pillar(x, z, .42, 3.1); if (rand() < .5) candle(x + .6, z); },
-        6: (x, z) => { crate(x, z, .7); jar(x + .55, z + .2, 1.1); jar(x - .2, z + .55, .8); solidAt(x, z, .6); },
-        7: (x, z) => cypress(x, z, 2.6 + rand()),
-        8: (x, z) => { brazier(x, z); solidAt(x, z, .4); }
+        2: (x, z) => { const r = rand(); if (r < .45) brokenCol(x, z, .4, 1 + rand() * 1.6); else if (r < .75) urn(x, z, 1.2); else stairNiche(x, z); },
+        3: (x, z) => { const r = rand(); if (r < .4) shardBell(x, z, .85, rand() * 6); else if (r < .75) pulley(x, z, rand() < .5 ? -1 : 1); else castPit(x, z); },
+        4: (x, z) => { if (rand() < .3) { lectern(x, z); return; } pillar(x, z, .42, 3.1); if (rand() < .5) candle(x + .6, z); },
+        6: (x, z) => { if (rand() < .4) { glazeVat(x, z); return; } crate(x, z, .7); jar(x + .55, z + .2, 1.1); jar(x - .2, z + .55, .8); solidAt(x, z, .6); },
+        7: (x, z) => rand() < .35 ? wreathGrave(x, z) : cypress(x, z, 2.6 + rand()),
+        8: (x, z) => { if (rand() < .35) { petition(x, z); return; } brazier(x, z); solidAt(x, z, .4); }
       }[d] || ((x, z) => pillar(x, z));
       // the big piece a chamber is built round
       const big = {
