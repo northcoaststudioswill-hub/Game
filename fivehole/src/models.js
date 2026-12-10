@@ -442,11 +442,15 @@ function armIK(s,w,T,a,b){const S0=[s*SHX*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d
  const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u)))),q=v3.cross(u,v),C=v3.add(S,v3.mul(u,a*ca)),el=ph=>v3.add(C,v3.add(v3.mul(v,a*sa*Math.cos(ph)),v3.mul(q,a*sa*Math.sin(ph))));
  /* the elbow can sit anywhere on a circle round the shoulder-hand line. Out and back is the habit; if that puts the
     upper arm or forearm through the chest, swing it round the circle to where it's clear (or least in) */
- let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++;if(deepIn(S,E,T,w))CLIP.deep0++}
+ let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++;if(deepIn(S,E,T,w))CLIP.deep0++;if(inTorso(T,w,-.6)>0)CLIP.hand=(CLIP.hand||0)+1;if(inTorso(T,w,.9)>0)CLIP.handT=(CLIP.handT||0)+1;if(CLIP.log&&CLIP.log.length<40&&inTorso(T,w,-.6)>0)CLIP.log.push(T.map(v=>+v.toFixed(1)))}
  if(pen>0){let best=pen,bp=0;for(const ph of[.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.4,-2.4,3.1416]){const e=el(ph),pp=segIn(S,e,w,1.1)+segIn(e,T,w,1.05)+Math.abs(ph)*.02;if(pp<best){best=pp;bp=ph;if(pp<.05)break}}
   if(bp){E=el(bp);const n=v3.sub(E,C);pole=v3.add(n,v3.mul(u,v3.dot(pole,u)));if(CLIP&&best-Math.abs(bp)*.02<=0)CLIP.fixed++}}
  if(CLIP&&deepIn(S,E,T,w))CLIP.deep1++;
  return{S,E,T,reach,pole}}
+/* a point given in the chest's frame, carried out through the pose to the skater's own (unscaled) frame: what drawRig
+   does to the chest, without drawing. The stick's grip hangs off this, so it leans and turns with the body */
+function chestToRoot(c,g,kit){let v=_rz(g,c.cz);v=_rx(v,c.cx);v=_ry(v,c.cy-c.pt);v=[v[0],v[1]+2.4,v[2]];v=_ry(v,c.pt);v=[v[0],v[1]+HIP,v[2]];
+ v=_rz(v,c.rr);v=_rx(v,c.rp);v=_ry(v,c.tw);return[v[0],v[1]+c.ry*LEGK+(kit?1.2:0),v[2]]}
 /* the same for an arm posed by angles: work out where elbow and hand land, and if they're in the body, raise the arm
    out to the side (abduct) until they aren't. Returns the extra abduction */
 const _rx=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]]},_ry=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]]},_rz=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};

@@ -322,6 +322,8 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
     if((f.rcv||f.fo)&&st==='skate'&&f.qx!==undefined){const dx=f.qx-f.x,dz=f.qz-f.z,lx=c*dx-s*dz,lz=s*dx+c*dz;one=false;
      B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,10.5)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}
  return{B,t:v3.norm(t),one,snap}}
+/* where the top hand's knob aims, in the chest's frame: left of centre, at the belt, a fist and a half in front */
+const GRIP=[-1.4,-1.2,4.9];
 function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
@@ -340,7 +342,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  if(!f.goalie&&!f.nowpn&&wm&&!NOSTK[f.st]){const pl=stickPlan(f,Sx),ks=SKALE*(f.big||1)*(o.scale||1);
   if(!Sx.bl||dt<=0&&!Sx.bl){Sx.bl=pl.B.slice();Sx.bt=pl.t.slice()}
   const kb=pl.snap?Math.min(1,dt*45):Math.min(1,dt*24);Sx.bl=v3.lerp(Sx.bl,pl.B,kb);Sx.bt=v3.norm(v3.lerp(Sx.bt,pl.t,Math.min(1,dt*18)));
-  const B=[Sx.bl[0],Sx.bl[1]+.5*ks,Sx.bl[2]],tt=Sx.bt,heel=v3.sub(B,v3.mul(tt,1.9*ks)),H0=[-1.3*sc,(8.4+HIPUP)*sc,4.4*sc],Ls=(13.2+HIPUP)*ks;
+  const B=[Sx.bl[0],Sx.bl[1]+.5*ks,Sx.bl[2]],tt=Sx.bt,heel=v3.sub(B,v3.mul(tt,1.9*ks)),H0=v3.mul(chestToRoot(Sx.cur,GRIP,f.kit),sc),Ls=(13.2+HIPUP)*ks;
   const K=v3.add(heel,v3.mul(v3.norm(v3.sub(H0,heel)),Ls)),Z=v3.norm(v3.sub(heel,K));let X=v3.sub(tt,v3.mul(Z,v3.dot(tt,Z)));X=v3.norm(v3.mul(X,-1));const Y=v3.cross(Z,X);
   stk={K,X,Y,Z,ks};f.ik={T:v3.mul(v3.add(K,v3.mul(Z,1.1*ks)),1/sc),B:pl.one?null:v3.mul(v3.add(K,v3.mul(Z,5.6*ks)),1/sc)}}
  else f.ik=null;

@@ -642,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.35.0';
+const VERSION='0.36.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -1243,11 +1243,15 @@ function armIK(s,w,T,a,b){const S0=[s*SHX*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d
  const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u)))),q=v3.cross(u,v),C=v3.add(S,v3.mul(u,a*ca)),el=ph=>v3.add(C,v3.add(v3.mul(v,a*sa*Math.cos(ph)),v3.mul(q,a*sa*Math.sin(ph))));
  /* the elbow can sit anywhere on a circle round the shoulder-hand line. Out and back is the habit; if that puts the
     upper arm or forearm through the chest, swing it round the circle to where it's clear (or least in) */
- let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++;if(deepIn(S,E,T,w))CLIP.deep0++}
+ let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++;if(deepIn(S,E,T,w))CLIP.deep0++;if(inTorso(T,w,-.6)>0)CLIP.hand=(CLIP.hand||0)+1;if(inTorso(T,w,.9)>0)CLIP.handT=(CLIP.handT||0)+1;if(CLIP.log&&CLIP.log.length<40&&inTorso(T,w,-.6)>0)CLIP.log.push(T.map(v=>+v.toFixed(1)))}
  if(pen>0){let best=pen,bp=0;for(const ph of[.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.4,-2.4,3.1416]){const e=el(ph),pp=segIn(S,e,w,1.1)+segIn(e,T,w,1.05)+Math.abs(ph)*.02;if(pp<best){best=pp;bp=ph;if(pp<.05)break}}
   if(bp){E=el(bp);const n=v3.sub(E,C);pole=v3.add(n,v3.mul(u,v3.dot(pole,u)));if(CLIP&&best-Math.abs(bp)*.02<=0)CLIP.fixed++}}
  if(CLIP&&deepIn(S,E,T,w))CLIP.deep1++;
  return{S,E,T,reach,pole}}
+/* a point given in the chest's frame, carried out through the pose to the skater's own (unscaled) frame: what drawRig
+   does to the chest, without drawing. The stick's grip hangs off this, so it leans and turns with the body */
+function chestToRoot(c,g,kit){let v=_rz(g,c.cz);v=_rx(v,c.cx);v=_ry(v,c.cy-c.pt);v=[v[0],v[1]+2.4,v[2]];v=_ry(v,c.pt);v=[v[0],v[1]+HIP,v[2]];
+ v=_rz(v,c.rr);v=_rx(v,c.rp);v=_ry(v,c.tw);return[v[0],v[1]+c.ry*LEGK+(kit?1.2:0),v[2]]}
 /* the same for an arm posed by angles: work out where elbow and hand land, and if they're in the body, raise the arm
    out to the side (abduct) until they aren't. Returns the extra abduction */
 const _rx=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]]},_ry=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]]},_rz=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};
@@ -1796,6 +1800,8 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
     if((f.rcv||f.fo)&&st==='skate'&&f.qx!==undefined){const dx=f.qx-f.x,dz=f.qz-f.z,lx=c*dx-s*dz,lz=s*dx+c*dz;one=false;
      B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,10.5)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}
  return{B,t:v3.norm(t),one,snap}}
+/* where the top hand's knob aims, in the chest's frame: left of centre, at the belt, a fist and a half in front */
+const GRIP=[-1.4,-1.2,4.9];
 function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
@@ -1814,7 +1820,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  if(!f.goalie&&!f.nowpn&&wm&&!NOSTK[f.st]){const pl=stickPlan(f,Sx),ks=SKALE*(f.big||1)*(o.scale||1);
   if(!Sx.bl||dt<=0&&!Sx.bl){Sx.bl=pl.B.slice();Sx.bt=pl.t.slice()}
   const kb=pl.snap?Math.min(1,dt*45):Math.min(1,dt*24);Sx.bl=v3.lerp(Sx.bl,pl.B,kb);Sx.bt=v3.norm(v3.lerp(Sx.bt,pl.t,Math.min(1,dt*18)));
-  const B=[Sx.bl[0],Sx.bl[1]+.5*ks,Sx.bl[2]],tt=Sx.bt,heel=v3.sub(B,v3.mul(tt,1.9*ks)),H0=[-1.3*sc,(8.4+HIPUP)*sc,4.4*sc],Ls=(13.2+HIPUP)*ks;
+  const B=[Sx.bl[0],Sx.bl[1]+.5*ks,Sx.bl[2]],tt=Sx.bt,heel=v3.sub(B,v3.mul(tt,1.9*ks)),H0=v3.mul(chestToRoot(Sx.cur,GRIP,f.kit),sc),Ls=(13.2+HIPUP)*ks;
   const K=v3.add(heel,v3.mul(v3.norm(v3.sub(H0,heel)),Ls)),Z=v3.norm(v3.sub(heel,K));let X=v3.sub(tt,v3.mul(Z,v3.dot(tt,Z)));X=v3.norm(v3.mul(X,-1));const Y=v3.cross(Z,X);
   stk={K,X,Y,Z,ks};f.ik={T:v3.mul(v3.add(K,v3.mul(Z,1.1*ks)),1/sc),B:pl.one?null:v3.mul(v3.add(K,v3.mul(Z,5.6*ks)),1/sc)}}
  else f.ik=null;

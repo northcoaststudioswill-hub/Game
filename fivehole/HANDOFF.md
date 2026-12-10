@@ -1,6 +1,6 @@
 # FIVE HOLE — handoff for the next agent
 
-You are picking up FIVE HOLE at **v0.35.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
+You are picking up FIVE HOLE at **v0.36.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
 
 ## What it is
 
@@ -94,6 +94,7 @@ await p.waitForFunction(()=>GM.phase==='live');
 
 | probe | checks |
 |---|---|
+| `arm1.js`, `arm2.js` | arms in the body: counts over a game, and a controlled set of poses photographed old vs new (`GAME=` an older build, `TAG=old`) |
 | `hub1.js` | the hub: through the gates off line, menu jumps, buying a snack and it being eaten next game |
 | `sk3.js` | v0.34 numbers: weight in starts, strafe speeds and flips, pivots through the pad, stops, toe drags, braced hits |
 | `sk1.js`, `sk2.js` | skating film strips through the pad (`VIEW` = side, rear or top), and an auto game counting pivots/stops |
@@ -130,7 +131,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **Canon:** keep cast names and lore consistent with LORE.md, and add new names and lines there.
 - **Privacy:** keep the owner's personal details out of the repo, commits and the public artifact.
 
-## State at v0.35.0
+## State at v0.36.0
 
 **Recent releases**
 - **0.28:** a bigger rink; big-button phone controls.
@@ -146,6 +147,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **0.33:** real skating (toe-out pushes, V-starts, backward C-cuts and crossovers, two kinds of stop, sideways shuffle, mohawk and open-up pivots) and longer arms and legs. Limb length is `LEGK` / `ARMK` in `src/models.js`. `THIGH`, `SHIN`, `HIPUP` and `SITUP` follow from them, so anything that places a hand, a stick or a seat height should use those, not hard-coded numbers.
 - **0.34:** skating with weight (`legK` in `sim.js`: mass and stamina scale acceleration and turning), the LT strafe with per-axis momentum, pivots into and out of it (`pivot`), a short stop, toe drags and other moves wrong-footing the defender (`beatGuess`), the double toe drag, bracing in collisions (`brace`) and contact friction.
 - **0.35:** wide gates (`GATES`, `GHW` in `shore.js`; `gateFunnel` steers you into them), arches, THE SHACK (`SNACK`, `S.pocket`, eaten in `startGame`), more lamps, ON THE BANK in the hub menu (`goSpot`).
+- **0.36:** arms kept out of the body and slimmer skaters. `SLIM`, `SLIMZ`, `LIMBT`, `SHX`, `HIPX`, `TORSO` in `models.js`. The stick grip is `GRIP` (chest frame) carried out by `chestToRoot` in `rink.js`; `armIK` picks a clear elbow, `armClear` lifts angle-posed arms. Set `CLIP={n:0,...}` from a probe to count clipping (`arm1.js`, `arm2.js`).
 
 **Gameplay numbers at 0.31** (from `g2.js`): about 1.1 goals/min, 4.25 shots/min, 12.6 passes/min, 4.2 s average possession. A game to 5 goals runs about 7–8 minutes of live play.
 

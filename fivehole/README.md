@@ -10,6 +10,32 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.36.0 — arms out of the body, slimmer skaters
+
+You asked for arms that don't clip through the bodies so much, and slightly slimmer characters.
+
+**Why the arms were in the body.** The stick's top hand aimed at a point fixed to the skater's feet. Skating, everybody
+leans forward and twists, so the chest swung forward onto that point, and the glove (and the arm with it) ended up inside
+the chest. In a controlled test of carrying, gliding, dangling both ways, winding up and skating without the puck, the
+top glove was deep inside the chest in about half the frames.
+
+**The fixes:**
+- **The grip follows the body.** The stick's top hand now aims at a spot in front of the belt in the chest's own frame,
+  carried through the lean, the twist and the crouch, so it stays in front of the body whatever the pose. Gloves deep in
+  the chest went from 5,702 frames to 139 in the same test.
+- **Elbows find a clear line.** The elbow can sit anywhere on a circle round the shoulder-to-hand line. Its habit is out
+  and back; if that puts the upper arm or forearm through the chest, it swings round the circle to where it's clear.
+- **Arms posed by angle** (swinging while skating, celebrating, fighting) lift out to the side just enough to clear the
+  body when they would have gone through it.
+- In the same test, arm draws passing right through the body went from 9,448 of about 11,500 (82%) to 2,120 (18%). Some brushing remains in tight
+  poses (both hands low across the body); it's much less.
+
+**Slimmer:** the torso is 10% narrower and 6% shallower, shoulders and hips come in with it, and arms and legs are 8%
+thinner. Heads, gloves and skates stay the same size.
+
+Checked on the rig with `tools/probes/arm2.js` (the controlled test, pictures from three sides, old and new) and
+`arm1.js` (a whole auto-played game, counting), plus the full regression. Not yet seen on a real screen.
+
 ## v0.35.0 — wide gates, the Shack, a brighter bank
 
 You asked for bigger exits off the ice and a better hub. This round:
