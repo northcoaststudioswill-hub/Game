@@ -339,7 +339,7 @@ function stepGoalie(g,dt){const pk=GM.puck,d=-tdir(g.team),q=GM.gkq[g.team];g.t+
 function soNext(){const so=GM.so;if(!so||so.done)return;so.n++;if(so.n>=5){so.done=true;GM.phase='over';GM.pt=0;GM.over={win:so.goals>=3?0:1};call(so.goals+' FOR 5',so.goals>=5?'PERFECT':so.goals>=3?'NOT BAD':'TWO STARS',so.goals>=3?'#58d078':'#e84a5f',1);return}GM.phase='faceoff';GM.pt=.6;faceoffSpots()}
 /* ---- the computer's players ---- */
 function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,ai=p.team===0&&!GM.cfg.vs?Math.max(GM.ai,.7):GM.ai;
- I.a=I.sp=I.sup=I.bDown=I.bUp=false;
+ I.a=I.sp=I.sup=I.bDown=I.bUp=I.protect=false;if(own!==p)A.prT=0;
  if(GM.phase!=='live'){I.mx=I.mz=0;I.turbo=false;I.bHeld=false;return}
  if(p.feeder){drillFeeder(p,I);return}
  A.t-=dt;
@@ -384,6 +384,9 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
    if(pk.gown){A.tx=p.x*.6+(pk.gown.team===p.team?d*-60:d*-30)*.4;A.tz=p.z*.8+(p.slot-1)*10}
    else if(mine[0]===p||mine[1]===p&&(mine[0].human||hyp(p.x-pk.x,p.z-pk.z)<40)||pk.to===p){const tt=clamp(hyp(p.x-pk.x,p.z-pk.z)/90,0,.6);A.tx=pk.x+pk.vx*tt;A.tz=pk.z+pk.vz*tt;A.turbo=p.stam>25}
    else if(p.slot===2){A.tx=clamp(pk.x-d*60,-GX+30,GX-30);A.tz=pk.z*.3}else{A.tx=pk.x+d*30;A.tz=-sgn(pk.z||A.lat)*28}}}
+ /* a chaser on the back shoulder: shield it (the pad's A held). Better hands read it sooner; it holds for a beat so it doesn't flicker */
+ if(own===p&&p.st==='skate'){if((A.prT||0)<=0){for(const q of GM.P){if(q.team===p.team||q.goalie||q.box>0)continue;const dx=q.x-p.x,dz=q.z-p.z,nd=hyp(dx,dz);if(nd>17||nd<1)continue;const f=fwd(p);if((dx*f[0]+dz*f[1])/nd<-.1&&Math.random()<dt*(1.5+p.attr.hnd*.04)*ai){A.prT=.6+Math.random()*.6;break}}}
+  if(A.prT>0){A.prT-=dt;I.protect=true}}
  if(I.a&&own===p){pass(p,p.passTo);p.passTo=null;I.a=false}
  if(own!==p)p.autoAim=false;
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}

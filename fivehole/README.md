@@ -10,6 +10,23 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.38.0 — protect the puck, on the phone and by the AI
+
+- **Phone:** hold DEKE with the puck (without pulling the move stick back)
+  and you protect it, like A held on the pad: low, shoulders turned, free
+  arm out. Pokes on you work less than half as often (×0.45), you skate
+  a little slower (×0.84), and you stand up better to hits from behind. A
+  move on the right stick still goes while you hold it. Pull back as well
+  and it is vision skating, as in v0.37.
+- **The AI protects too:** a carrier with a chaser on its back shoulder
+  shields the puck for about a second. Better hands read it sooner. Measured
+  over a whole game it is on in about 15% of the time someone is on their
+  back, and scoring is unchanged (0.91 goals a minute, was 0.88).
+- HOW TO PLAY · SKILL STICK and the CONTROLS description list it.
+
+Checked on the test rig only: `tc1.js` (phone, real multi-touch) and the
+new `ai9.js` (AI protect over a game).
+
 ## v0.37.0 — the skill stick is back on the phone
 
 The phone gets the two-stick skill stick again, with everything added since:

@@ -96,6 +96,7 @@ await p.waitForFunction(()=>GM.phase==='live');
 |---|---|
 | `arm1.js`, `arm2.js` | arms in the body: counts over a game, and a controlled set of poses photographed old vs new (`GAME=` an older build, `TAG=old`) |
 | `hub1.js` | the hub: through the gates off line, menu jumps, buying a snack and it being eaten next game |
+| `ai9.js` | AI carriers protecting the puck: share of carrying time, and of time with a chaser behind |
 | `tc1.js` | phone skill stick with real multi-touch (iPhone 13, both ways round): layout, snap, toe and double toe, DEKE tap, vision then OPEN UP, STANCE, flick check |
 | `sk3.js` | v0.34 numbers: weight in starts, strafe speeds and flips, pivots through the pad, stops, toe drags, braced hits |
 | `sk1.js`, `sk2.js` | skating film strips through the pad (`VIEW` = side, rear or top), and an auto game counting pivots/stops |
@@ -148,6 +149,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **0.33:** real skating (toe-out pushes, V-starts, backward C-cuts and crossovers, two kinds of stop, sideways shuffle, mohawk and open-up pivots) and longer arms and legs. Limb length is `LEGK` / `ARMK` in `src/models.js`. `THIGH`, `SHIN`, `HIPUP` and `SITUP` follow from them, so anything that places a hand, a stick or a seat height should use those, not hard-coded numbers.
 - **0.34:** skating with weight (`legK` in `sim.js`: mass and stamina scale acceleration and turning), the LT strafe with per-axis momentum, pivots into and out of it (`pivot`), a short stop, toe drags and other moves wrong-footing the defender (`beatGuess`), the double toe drag, bracing in collisions (`brace`) and contact friction.
 - **0.35:** wide gates (`GATES`, `GHW` in `shore.js`; `gateFunnel` steers you into them), arches, THE SHACK (`SNACK`, `S.pocket`, eaten in `startGame`), more lamps, ON THE BANK in the hub menu (`goSpot`).
+- **0.38:** protect the puck. Phone: DEKE held with the puck, no vision, right stick idle sets `I.protect` (`stick.js`). AI: per frame in `aiStep`, a chaser within 17 behind the carrier starts `A.prT` (0.6–1.2 s), cleared when the puck goes. `I.protect` already feeds speed (×0.84), `pokeMod` (×0.45), `brace` (1.2) and the pose (`prot` in `skF`).
 - **0.37:** the phone skill stick. `twoStick()` in `stick.js` reads `S.set.tctl` on touch (undefined/0 = SKILL STICK, 1 = BIG BUTTONS) and `S.set.ctl` on a pad. Phone vision is `p.vis` (DEKE held + left stick back); letting go sets `p.visE`, which holds off `oneTouch` for 0.4 s so the pivot shows. Double toe drag reads `p.toeE`. In a CDP touch probe, release one finger with `touchEnd` listing only that point.
 - **0.36:** arms kept out of the body and slimmer skaters. `SLIM`, `SLIMZ`, `LIMBT`, `SHX`, `HIPX`, `TORSO` in `models.js`. The stick grip is `GRIP` (chest frame) carried out by `chestToRoot` in `rink.js`; `armIK` picks a clear elbow, `armClear` lifts angle-posed arms. Set `CLIP={n:0,...}` from a probe to count clipping (`arm1.js`, `arm2.js`).
 

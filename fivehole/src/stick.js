@@ -111,6 +111,8 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  /* phone skill stick: DEKE held with the puck and the move stick pulled back from their net is vision control, the pad's LT:
     face up ice, skate it backwards, let go at speed and you open up. A tap still arms the deke moves */
  if(IN.touch&&two&&has&&sh&&OTD.hold>=.25&&p.st==='skate'&&GM.phase==='live'&&(p.vis||visT)){I.vision=true;I.strafe=true;p.vis=1}else if(!sh||!has){if(p.vis)p.visE=GM.t;p.vis=0}
+ /* phone: DEKE held with the puck and no vision is the pad's A held, protect the puck; a move on the right stick still goes */
+ if(IN.touch&&two&&has&&sh&&OTD.hold>=.25&&!p.vis&&GM.phase==='live'&&hyp(IN.rx||0,IN.ry||0)<.3)I.protect=true;
  if(GM.dr&&GM.dr.hold){I.mx=I.mz=0;I.turbo=false;I.bHeld=I.bDown=I.wrist=I.slap=I.roll=I.sp=I.a=I.sup=false}}
 /* NHL 14 on a pad: the buttons the manual gives, on top of the skill stick (which is the same on every scheme) */
 function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG;
