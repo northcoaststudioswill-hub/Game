@@ -1,0 +1,69 @@
+// Coyote Dam, the third district: ride the north tunnel there and back with a live combo, then skate
+// the dam, the pipeline, the gas station canopy, the motel balcony and pool, and the mesa spine. Pad only.
+const g=game,P=g.player,G=g.gaps,Dz=g.districts,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-9, minY=9; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); minY=Math.min(minY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY,minY}; };
+G.found={};
+const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
+const lx=()=>P.pos.x-(P.pos.x>1300?1600:0);
+// 1. up the lane and through the north tunnel: east, north, east
+T.place(104,0.05,-115,Math.PI/2,'board',[10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
+let swapped=false;
+let a=path(600,()=>steer((lx()<133.5 && P.pos.z>-119)? Math.PI/2 : (P.pos.z>-130.5 ? Math.PI : Math.PI/2)),()=>{ if(P.pos.x>1300) swapped=true; return P.pos.x>1765; });
+ok(swapped && P.pos.x>1765 && !a.bail, `rides the north tunnel out to Coyote Dam (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+ok(Dz.current.id==='canyon' && Dz.visited.canyon && !!g.goals.done.canyon, 'district is Coyote Dam, first visit logged, City Goal done');
+T.place(134,1.2,-121.5,Math.PI,'board',[0,4,-6]); P.state='air'; g.combo.reset(); g.combo.add('Ollie',10);
+run(30,{}); ok(P.pos.x>1700 && g.combo.active && g.combo.list[0]==='Ollie', `a combo in the air carries through the north swap (x ${P.pos.x.toFixed(0)}, ${g.combo.list.join(',')})`);
+ok(g.camera.position.distanceTo(P.pos)<12, `camera followed (${g.camera.position.distanceTo(P.pos).toFixed(1)} m)`);
+run(40,{}); T.snap('canyon_arrive');
+// 2. up the dam's south ramp onto the walkway
+T.place(1885,0.05,-134,Math.PI,'board',[0,0,-10]); P.state='ground';
+a=path(200,{ly:-1},()=>P.pos.z<-156);
+ok(!a.bail && Math.abs(P.pos.y-3)<0.15, `up onto the dam (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 3. Dam Drop: ollie off the lip into the reservoir
+T.place(1887,3.05,-170,-Math.PI/2,'board',[-9,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,(i)=>{ if(P.pos.x<1881 && P.state==='ground' && P.pos.y>2.5) T.set('A',true); if(P.state==='air' && P.vel.y<0) T.set('A',false); return {ly:-1}; },()=>P.state==='ground' && P.pos.y<-1); T.set('A',false); run(20,{});
+ok(!!G.found.damdrop && !a.bail, `Dam Drop (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 4. the reservoir: ride the floor and up the dam bank
+T.place(1820,-3.95,-172,Math.PI/2,'board',[11,0,0]); P.state='ground';
+a=path(420,{ly:-1},()=>P.state==='air' && P.pos.x>1872);
+ok(!a.bail && a.maxY>-1.5, `carves up the 7 m dam bank (high ${a.maxY.toFixed(2)})`);
+run(120,{});
+// 5. the pipeline over the reservoir
+T.place(1786,1.6,-180,Math.PI/2,'board',[9,0,0]); P.state='air'; T.set('B',true); let gr=null,gt=0;
+for(let i=0;i<400;i++){ fr({}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+T.set('B',false); run(30,{});
+ok(gr==='Pipeline' && !!g.goals.done.pipeline, `grinds the Pipeline across (${gr}, ${gt} frames, goal ${!!g.goals.done.pipeline})`);
+// 6. the catwalk out to the valve tower
+T.place(1790,0.05,-162,Math.PI/2,'board',[9,0,0]); P.state='ground';
+a=path(200,{ly:-1},()=>P.pos.x>1815);
+ok(!a.bail && Math.abs(P.pos.y-1.0)<0.15, `up the catwalk ramp toward the valve tower (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 7. gas station: up the bank onto the shop, then the Canopy Gap
+T.place(1784,0.05,-150,Math.PI,'board',[0,0,-10]); P.state='ground';
+a=path(200,{ly:-1},()=>P.pos.z<-168);
+ok(!a.bail && Math.abs(P.pos.y-3.4)<0.15, `up the bank onto the Last Chance roof (y ${P.pos.y.toFixed(2)})`);
+T.place(1789,3.45,-171,-Math.PI/2,'board',[-11,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,(i)=>{ if(P.pos.x<1779.5 && P.state==='ground' && P.pos.y>3) T.set('A',true); if(P.state==='air' && P.vel.y<0) T.set('A',false); return {ly:-1}; },()=>P.state==='ground' && P.pos.x<1772); T.set('A',false); run(10,{});
+ok(!!G.found.canopy && !a.bail && P.pos.y>2.8, `Canopy Gap onto the gas-station canopy (y ${P.pos.y.toFixed(2)}, ${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 8. the Sundown Motel: up the stair ramp, along the balcony, dive into the pool
+T.place(1785,0.05,-74,Math.PI/2,'board',[10,0,0]); P.state='ground';
+a=path(200,{ly:-1},()=>P.pos.x>1810);
+ok(!a.bail && Math.abs(P.pos.y-3)<0.15, `up onto the motel balcony (y ${P.pos.y.toFixed(2)})`);
+T.place(1843,3.05,-72.6,Math.PI,'board',[0,0,-12]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,(i)=>{ if(P.pos.z<-74.2 && P.state==='ground' && P.pos.y>2.5) T.set('A',true); if(P.state==='air' && P.vel.y<0) T.set('A',false); return {}; },()=>P.state==='ground' && P.pos.y<0.2); T.set('A',false); run(20,{});
+ok(!!G.found.balcony && !!g.goals.done.balcony, `Balcony Dive into the pool (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+T.place(1843,0.05,-104,0,'board',[0,0,8]); P.state='ground';
+a=path(160,{}); ok(!a.bail && a.minY<-2.6, `drops into the motel pool (low ${a.minY.toFixed(2)})`);
+// 9. Mesa Spine transfer
+T.place(1780,0.05,-84,Math.PI,'board',[0,0,-7.5]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,{ly:-1},()=>P.pos.z<-104); run(10,{});
+ok(!!G.found.mesa && !a.bail, `Mesa Spine Transfer (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 10. the map follows, and home again
+g.map.buildBase(); ok(g.map.builtFor==='canyon', 'the pause map shows Coyote Dam while you are there');
+T.place(1766,0.05,-131,-Math.PI/2,'board',[-10,0,0]); P.state='ground';
+a=path(600,()=>steer((P.pos.z<-130.5 && lx()>134.5) ? -Math.PI/2 : (P.pos.z<-115.5 ? 0 : -Math.PI/2)),()=>P.pos.x<112);
+ok(P.pos.x<112 && P.pos.x>100 && !a.bail && Dz.current.id==='city', `rides home to Scrap City (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+// the pier tunnel still goes to the pier, not the dam
+T.place(134,1.2,121.5,0,'board',[0,4,6]); P.state='air'; run(30,{}); ok(Dz.current.id==='pier', `the south tunnel still leads to the pier (${Dz.current.id})`);
+T.place(1830,0.05,-140,Math.PI,'board',[0,0,1]); P.state='ground'; run(5,{}); T.snap('canyon_res');
+return out;

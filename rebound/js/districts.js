@@ -1,4 +1,4 @@
-// DISTRICTS: Scrap City is one district; more live far off in the same scene, each joined to the city
+// DISTRICTS: Scrap City is one district; two more (Saltwater Pier, Coyote Dam) live far off in the same scene, each joined to the city
 // by a skateable tunnel (the American Wasteland approach: no loading screen, the combo carries
 // through). The tunnel is Z-shaped and built identically at both ends; its middle leg is a portal.
 // Crossing the midpoint moves Kip, Moxie and the camera by the district's offset, and the turns at
@@ -6,14 +6,16 @@
 import * as THREE from 'three';
 
 export const TUNNEL = { x0: 130, x1: 138, zMid: 123 }; // the middle leg, in each copy's local coords
+// sz: which side of the city the tunnel runs (+1 south-east, -1 north-east; mirrored in z)
 export const DISTRICTS = [
   { id: 'city', name: 'SCRAP CITY', ox: 0, centre: [0, 0] },
-  { id: 'pier', name: 'SALTWATER PIER', ox: 800, centre: [1030, 130], home: [1000, 0.1, 131, Math.PI / 2] },
+  { id: 'pier', name: 'SALTWATER PIER', ox: 800, sz: 1, centre: [1030, 130], home: [1000, 0.1, 131, Math.PI / 2] },
+  { id: 'canyon', name: 'COYOTE DAM', ox: 1600, sz: -1, centre: [1830, -130], home: [1790, 0.1, -131, Math.PI / 2] },
 ];
 
 export class Districts {
   constructor(game) { this.g = game; this.cur = 'city'; this.prevZ = null; this.visited = {}; }
-  at(x) { return x > 500 ? DISTRICTS[1] : DISTRICTS[0]; }
+  at(x) { return x > 1300 ? DISTRICTS[2] : x > 500 ? DISTRICTS[1] : DISTRICTS[0]; }
   get current() { return this.at(this.g.player.pos.x); }
   shift(dx) {
     const g = this.g, off = new THREE.Vector3(dx, 0, 0);
@@ -24,9 +26,14 @@ export class Districts {
   update(dt) {
     const g = this.g, P = g.player.pos, D = this.at(P.x), lx = P.x - D.ox;
     if (this.prevZ !== null && lx >= TUNNEL.x0 && lx <= TUNNEL.x1 && P.y < 6) {
-      const pier = DISTRICTS[1];
-      if (D.id === 'city' && this.prevZ < TUNNEL.zMid && P.z >= TUNNEL.zMid) this.shift(pier.ox);
-      else if (D.id === 'pier' && this.prevZ >= TUNNEL.zMid && P.z < TUNNEL.zMid) this.shift(-pier.ox);
+      // s is the distance along leg B from the city end: crossing the midpoint outward goes to the
+      // district, crossing it back comes home
+      for (const T of D.id === 'city' ? DISTRICTS.slice(1) : [D]) {
+        const s0 = this.prevZ * T.sz, s1 = P.z * T.sz;
+        if (s0 < 100) continue;
+        if (D.id === 'city' && s0 < TUNNEL.zMid && s1 >= TUNNEL.zMid) { this.shift(T.ox); break; }
+        if (D.id !== 'city' && s0 >= TUNNEL.zMid && s1 < TUNNEL.zMid) { this.shift(-T.ox); break; }
+      }
     }
     this.prevZ = P.z;
     const now = this.at(P.x);
@@ -36,7 +43,7 @@ export class Districts {
       if (!this.visited[now.id]) { this.visited[now.id] = true; g.missions?.event('district:' + now.id); }
     }
     // the sea: falling in sends you back to the beach
-    if (now.id === 'pier' && P.y < -1.3 && P.x > 1060) this.splash();
+    if (now.id === 'pier' && P.y < -1.3 && P.x > 1060 && P.x < 1300) this.splash();
   }
   splash() {
     const g = this.g, p = g.player, h = DISTRICTS[1].home;

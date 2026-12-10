@@ -44,6 +44,12 @@ export const GAPS = [
   { id: 'brokenpier', name: 'Broken Pier', pts: 600, area: 'Saltwater Pier', from: box(1040, 1066, 1.2, 2.2, 123.5, 132.5), to: box(1070, 1098, 1.2, 2.2, 113.5, 142.5) },
   { id: 'clam', name: 'Clam Shack Drop', pts: 300, area: 'Saltwater Pier', from: box(980, 988, 2.8, 3.6, 96, 102), to: box(958, 1010, -0.1, 0.5, 58, 148) },
   { id: 'seawall', name: 'Sea Wall Drop', pts: 300, area: 'Saltwater Pier', from: box(1008, 1012, 2.8, 3.6, 88, 172), to: box(1012, 1060, -0.1, 0.6, 58, 202) },
+  { id: 'damdrop', name: 'Dam Drop', pts: 500, area: 'Coyote Dam', from: box(1880, 1890, 2.8, 3.9, -200, -142), to: box(1800, 1880, -4.3, -2.0, -192, -150) },
+  { id: 'damface', name: 'Off the Dam', pts: 300, area: 'Coyote Dam', from: box(1880, 1890, 2.8, 3.9, -200, -142), to: box(1890.5, 1902, -0.1, 0.5, -200, -140) },
+  { id: 'canopy', name: 'Canopy Gap', pts: 450, area: 'Coyote Dam gas station', pair: either(box(1778, 1790, 3.2, 4.3, -178, -166), box(1760, 1774, 2.9, 4.1, -176, -160)) },
+  { id: 'tower', name: 'Catwalk to Tower', pts: 350, area: 'Coyote Dam reservoir', rails: ['Catwalk Rail', 'Valve Tower'], near: [1822, -162], nearR: 14 },
+  { id: 'balcony', name: 'Balcony Dive', pts: 500, area: 'the Sundown Motel', from: box(1802, 1894, 2.7, 3.9, -76, -72), to: box(1830, 1856, -2.9, 0.1, -100, -84) },
+  { id: 'mesa', name: 'Mesa Spine Transfer', pts: 300, area: 'Coyote Dam', pair: either(box(1773, 1787, -0.1, 1.7, -101.5, -94.6), box(1773, 1787, -0.1, 1.7, -95.4, -88.5)), minDist: 2.5 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -89,7 +95,7 @@ export class Gaps {
         hit = s === 'grind' && t.rail && l.rail && ((t.rail === a && l.rail === b) || (t.rail === b && l.rail === a));
         if (hit && q.near) hit = Math.hypot(t.x - q.near[0], t.z - q.near[1]) < (q.nearR || 12) && Math.hypot(l.x - q.near[0], l.z - q.near[1]) < (q.nearR || 12);
       } else if (s !== 'grind') {
-        if (q.pair) hit = q.pair[0](t, l);
+        if (q.pair) hit = q.pair[0](t, l) && (!q.minDist || Math.hypot(l.x - t.x, l.z - t.z) >= q.minDist);
         else hit = q.from(t) && q.to(l) && (!q.minDist || Math.hypot(l.x - t.x, l.z - t.z) >= q.minDist);
       }
       if (hit) this.award(q);

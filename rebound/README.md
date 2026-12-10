@@ -276,7 +276,7 @@ Gutter Garage. A ramp leads onto a two-deep, one-high row, and a plank ramp up i
 two-high stack 30 m long. From the stack top, a crane cable rail runs 17 m down to the street. Riding off
 the stack is the Stack Drop. Loose containers sit around to hop.
 
-**Districts: Scrap City is the first, Saltwater Pier the second.** The Underground games used 8–10 themed
+**Districts: Scrap City is the first, Saltwater Pier the second, Coyote Dam the third.** The Underground games used 8–10 themed
 levels, and American Wasteland joined its districts with skateable tunnels and no loading screens.
 Following them, REBOUND grows by districts rather than by stretching one square. A Z-shaped tunnel leaves the city's
 south-east corner (follow the arrows east past the Spillway). Its middle leg is a portal: both ends are
@@ -298,6 +298,24 @@ and a skyline only on the landward side. It has:
 Fall in the sea and you're fished out back on the beach (the combo is lost). Two locals skate here (Marlo in
 the bowl, Wren on the promenade), and three pigeon flocks sit on the boardwalk, the beach and the pier.
 
+**Coyote Dam** (`js/canyon.js`) is the third district: desert, out through a second tunnel at the city's
+north-east corner. The last warehouse on the canal's north side stops short to leave a lane; follow the arrows
+up it. The tunnel is the same Z-shape mirrored north (`sz: -1` in `js/districts.js`). The district sits at
+x 1758..1902, z -202..-58, walled by red cliffs with mesas on the skyline. It has:
+- the **reservoir**: an 80 × 42 m drained basin with mellow 4 m banks on three sides and the **dam**, a 7 m bank
+  up to a walkway 3 m above the desert. The walkway has a Dam Rail and a grindable Dam Lip, plus ramps up at both
+  ends. Gaps: Dam Drop (into the basin) and Off the Dam (onto the desert);
+- the **Pipeline**: a 93 m rusty pipe straight across the basin at rail height on stilts. Grinding it for 3
+  seconds is a City Goal;
+- a metal **catwalk** off the west rim out to the **valve tower**, whose rim grinds (Catwalk to Tower);
+- the **Last Chance** gas station: a bank onto the shop roof, then the Canopy Gap onto the canopy (ledges
+  both sides), plus pump islands to manual and a tall roadside price sign;
+- the **Mesa Spine**, two sandstone banks meeting at a ridge (Mesa Spine Transfer), and a Boulder Ledge;
+- the **Sundown Motel**: two floors with a balcony walkway and railing, reached by a stair ramp. Below it is a
+  drained pool with true quarter walls and coping. Diving off the balcony into the pool is the Balcony Dive
+  gap and a City Goal;
+- a water tower, saguaros, and two locals (Dusty on the reservoir floor, Teddy on the gas-station forecourt).
+
 **City life:** six locals skate the spots on their own loops: Moss in the Spillway, Pip carving the Deep End,
 Rook circling the plaza fountain, Juniper popping the drive-in humps (with kickflips), Sable on the Gutter
 Garage roof, and Clove at the skatepark. They follow the real ground (into bowls, over humps), pop ollies at set
@@ -308,9 +326,9 @@ mid-combo scores a Scatter (+50). It's all cosmetic: no collision, nothing saved
 instanced draw calls. This is the THUG idea of a city that skates back at you.
 
 **Spot goals:** five new City Goals point players at the new spots. They are: find the secret spot behind a
-cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, and find 10 different gaps (19 goals in all).
+cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, find the north tunnel to Coyote Dam, a 3-second Pipeline grind, the Balcony Dive, and find 10 different gaps (22 goals in all).
 
-**Gaps:** 36 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 42 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -370,6 +388,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods |
 | `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, camera raycasts |
 | `world.js` · `builder.js` | Scrap City layout; geometry builder that merges meshes per material |
+| `districts.js` · `pier.js` · `canyon.js` | Tunnel portals between districts; the Saltwater Pier and Coyote Dam districts |
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
 | `school.js` | Skate School first-time guide (steps, detection, card) |
@@ -454,6 +473,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/life.txt` | City life: every local is moving, Moss reaches the Spillway floor, Pip the pool bowl, Sable the garage roof, and Juniper pops the humps. A flock bursts up when you ride through it, scores Scatter mid-combo, and lands back home. Passing a local fast mid-combo scores a Close Call. | All pass. |
 | `bots/freeway.txt` | Freeway to Nowhere and the Box Yard by real rides: up the on-ramp, the road's-end quarter, a full Guard Rail grind (plus its City Goal), the Freeway Drop, the DIY under the deck, onto the container row, up the plank to the stack, the Crane Cable, and the Stack Drop. | All pass. Fixes from the bot: the guard rail was split at the deck edge (now one rail), the DIY hump ran along the lane like a wall, and the container row was too narrow to land on from its ramp (now two deep). |
 | `bots/pier.txt` | The district tunnel and Saltwater Pier by real rides, steering through the Z-tunnel both ways. Checks the swap, the camera following, that an airborne combo survives the swap, and the first-visit City Goal. Then the promenade through the sea-wall cut to the pier, the Broken Pier gap, falling in the sea (back to the beach), dropping into the Sea Bowl, the boardwalk, the Clam Shack bank and drop, riding home, and the map following the district. | All pass. Fixes from the bot: the pier kicker was too flat to clear the span, the promenade paving covered the Sea Bowl (now carved round it), and the sand read as dirt. |
+| `bots/canyon.txt` | Coyote Dam by real rides. Steers through the mirrored north tunnel both ways, checks an airborne combo carrying through the swap, the camera following and the first-visit goal. Then the dam ramp, the Dam Drop, carving the dam bank, a 3-second Pipeline grind (goal), the catwalk, the gas-station bank and Canopy Gap, the motel stair ramp, the Balcony Dive (gap and goal), dropping into the pool, the Mesa Spine Transfer, the map following, and that the south tunnel still leads to the pier. | All pass. Fixes from the bot: the dam walkway first ran over its own end ramps (riders hit a wall), and the spine's landing zone now includes the run-out. |
 | `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |

@@ -8,6 +8,7 @@ import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
 import { buildPier } from './pier.js';
+import { buildCanyon } from './canyon.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -63,7 +64,7 @@ export function buildWorld(scene, cw, opts = {}) {
   cw.pits.push({ x0: -90, x1: 90, z0: -78, z1: -62, y: -4 });
   // world bounds
   for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 260]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } });
-  B.aabb(126, 130, -5, 35, -130, 111, null, { tags: { noCam: true } }); B.aabb(126, 130, -5, 35, 119, 130, null, { tags: { noCam: true } }); // east bound, open for the tunnel
+  for (const [z0, z1] of [[-130, -119], [-111, 111], [119, 130]]) B.aabb(126, 130, -5, 35, z0, z1, null, { tags: { noCam: true } }); // east bound, open for the two tunnels
 
   // ------------------------------------------------------------ plaza
   // dry fountain with the fallen mascot head
@@ -213,9 +214,9 @@ export function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(10, 0.9, -61.4), V3(88, 0.9, -61.4)], { name: 'Fence Rail', postStep: 3 });
   // north of the canal: warehouses form the skyline wall
   for (let i = 0; i < 6; i++) {
-    const x0 = -110 + i * 38; const h = 10 + (i % 3) * 4;
-    B.aabb(x0, x0 + 34, 0, h, -112, -90, [M.f1, M.f2, M.f4][i % 3], { uv: 8 });
-    B.aabb(x0 - 0.3, x0 + 34.3, h, h + 0.4, -112.3, -89.7, M.roof);
+    const x0 = -110 + i * 38, wd = i === 5 ? 26 : 34; const h = 10 + (i % 3) * 4; // the last one stops short: the lane to the Coyote Dam tunnel
+    B.aabb(x0, x0 + wd, 0, h, -112, -90, [M.f1, M.f2, M.f4][i % 3], { uv: 8 });
+    B.aabb(x0 - 0.3, x0 + wd + 0.3, h, h + 0.4, -112.3, -89.7, M.roof);
   }
   addDecal(TX.graffiti(1), -40, 4, -89.95, 14, 6.5, 0);
   addDecal(TX.graffiti(4), 30, 4, -89.95, 14, 6.5, 0);
@@ -615,26 +616,34 @@ export function buildWorld(scene, cw, opts = {}) {
     sign('BOX YARD', '#2f8a8a', '#fff3dc', 100, 4.2, 25.3, 5, 1, 0, true);
   }
 
-  // ------------------------------------------------------------ the district tunnel (to Saltwater Pier)
+  // ------------------------------------------------------------ the district tunnels
   // Z-shaped: west leg A (x 118..138, z 111..119), middle leg B (x 130..138, z 111..135), east leg C
-  // (x 130..156, z 127..135). One copy sits here, one 800 m east; crossing z 123 in leg B swaps copies
-  // (js/districts.js). Here leg C is a dead end; over there leg A is.
-  const tunnel = (ox, here) => {
-    const H = 6, W = (a, b, c, d) => B.aabb(ox + a, ox + b, 0, H, c, d, M.concreteDark, { uv: 3 });
+  // (x 130..156, z 127..135). One copy sits here, one at the district's offset; crossing z 123 in leg B
+  // swaps copies (js/districts.js). Here leg C is a dead end; over there leg A is. sz = -1 mirrors the
+  // tunnel north of the city (z -135..-111) for Coyote Dam.
+  const tunnel = (ox, here, sz = 1) => {
+    const H = 6, zz = (a, b) => (sz > 0 ? [a, b] : [-b, -a]);
+    const W = (a, b, c, d) => B.aabb(ox + a, ox + b, 0, H, ...zz(c, d), M.concreteDark, { uv: 3 });
     W(118, 138.6, 110.4, 111); W(118, 130, 119, 119.6); W(129.4, 130, 119.6, 135.6); W(138, 138.6, 111, 127);
     W(138, 156.6, 126.4, 127); W(130, 156.6, 135, 135.6);
     if (here) W(156, 156.6, 127, 135); else W(117.4, 118, 111, 119);
-    B.aabb(ox + 118, ox + 156.6, H, H + 0.6, 110.4, 135.6, M.concreteDark, { uv: 4, collide: false });
-    ground(ox + 117, ox + 158, 109, 137, M.asphalt, 0.012, 6);
-    for (const [x, z] of [[122, 115], [128, 115], [134, 115], [134, 121], [134, 125], [134, 131], [140, 131], [146, 131], [152, 131]]) B.add(new THREE.BoxGeometry(1.8, 0.06, 0.3), M.lamp, ox + x, H - 0.05, z);
-    for (const [x, z, yaw] of [[129.9, 123, Math.PI / 2], [138.1, 123, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(6, 0.5), M.yellow, ox + x, 1.2, z, yaw); // a painted band at the midpoint
-    addDecal(TX.graffiti(6), ox + 138.05, 2.6, 117, 6, 2.4, -Math.PI / 2);
+    const [r0, r1] = zz(110.4, 135.6), [g0, g1] = zz(109, 137);
+    B.aabb(ox + 118, ox + 156.6, H, H + 0.6, r0, r1, M.concreteDark, { uv: 4, collide: false });
+    ground(ox + 117, ox + 158, g0, g1, M.asphalt, 0.012, 6);
+    for (const [x, z] of [[122, 115], [128, 115], [134, 115], [134, 121], [134, 125], [134, 131], [140, 131], [146, 131], [152, 131]]) B.add(new THREE.BoxGeometry(1.8, 0.06, 0.3), M.lamp, ox + x, H - 0.05, sz * z);
+    for (const [x, yaw] of [[129.9, Math.PI / 2], [138.1, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(6, 0.5), M.yellow, ox + x, 1.2, sz * 123, yaw); // a painted band at the midpoint
+    addDecal(TX.graffiti(sz > 0 ? 6 : 8), ox + 138.05, 2.6, sz * 117, 6, 2.4, -Math.PI / 2);
   };
   tunnel(0, true); tunnel(800, false);
+  tunnel(0, true, -1); tunnel(1600, false, -1);
   sign('TUNNEL  →  SALTWATER PIER', '#1d1b22', '#3ff2d6', 117.9, 7.2, 115, 8, 1.2, -Math.PI / 2, true);
   sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 957.5, 7.2, 131, 8, 1.2, Math.PI / 2, true);
+  sign('TUNNEL  →  COYOTE DAM', '#1d1b22', '#ff8a2f', 117.9, 7.2, -115, 8, 1.2, -Math.PI / 2, true);
+  sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 1757.5, 7.2, -131, 8, 1.2, Math.PI / 2, true);
   for (let i = 0; i < 6; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, 92 + i * 4, 0.02, 110 + i * 0.8, -1.2); // road arrows to the mouth
+  for (let i = 0; i < 5; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, 120, 0.02, -80 - i * 6, 0); // up the lane to the north tunnel
   buildPier(scene, cw, B, M, { ground, sign, addDecal });
+  buildCanyon(scene, cw, B, M, { ground, sign, addDecal });
 
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
@@ -697,7 +706,7 @@ export function buildWorld(scene, cw, opts = {}) {
   for (let i = 0; i < 52; i++) {
     const a = i / 52 * Math.PI * 2 + r() * 0.05, d = 160 + r() * 45, w = 12 + Math.floor(r() * 3) * 6, h = 24 + Math.floor(r() * 7) * 8;
     const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = r() * Math.PI;
-    if (Math.hypot(x - 140, z - 123) < 40) continue; // keep the tunnel's surroundings clear
+    if (Math.hypot(x - 140, Math.abs(z) - 123) < 40) continue; // keep the tunnels' surroundings clear
     const geo = new THREE.BoxGeometry(w, h, w); boxUV(geo, w, h, w);
     geo.rotateY(rot).translate(x, h / 2 - 2, z); farGeos[i % 3].push(geo);
     const top = h - 2;
@@ -722,7 +731,7 @@ export function buildWorld(scene, cw, opts = {}) {
   neonGeos.forEach((l, i) => { if (l.length) farGroup.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshBasicMaterial({ color: neonCols[i], fog: false }))); });
   farGroup.traverse((o) => { o.matrixAutoUpdate = false; });
   // edge buildings so the bounds read as city blocks
-  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -130, 109], [-138, -130, -130, 130]]; // gaps round the tunnel
+  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -109, 109], [-138, -130, -130, 130]]; // gaps round the tunnel
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
 
   const meshes = B.finish(!opts.low);
