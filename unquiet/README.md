@@ -243,13 +243,24 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - **The Drill**: the Stilled move on one count, all together, in hard surges.
 - **The Firing** (Glazeworks only): every few seconds the kiln floor takes a breath and fires: orange discs glow under Ode and under one of the Stilled, then flash. Glaze holds whoever is standing in them, Stilled included (they take a hit and are stunned).
 - **The Vigil** (Honoured Garden only): four kneeling porcelain mourners hold violet candles, threaded to every Stilled in the room. While any candle burns, the Stilled take half damage. Strike a candle to put it out.
+- **What They Take** (from the Stair on): porcelain hands come out of the walls, one at a time, along a pale streak. One that catches Ode takes a few glints and glazes him for a moment. Strike a hand while it is out and it breaks, giving back twice what it took.
+- **The Lullaby** (from the Bellyard on): the hum swells for six seconds in every nine, and a violet ring closes in on Ode while he stands about. Swinging and dashing push it back; let it close and Ode nods off (slowed, can't swing for a moment).
 - **In Session** (Seven Seats only): the council sits. Every five seconds a verdict is drawn across the floor as a straight violet line, and comes down a moment later on whoever is in it. Stilled caught under a verdict are hurt and stunned, so stand crooked and make them rule on each other.
+
+**Wirebinders** (past the gate). White-robed Stilled with a spool of teal wire. One keeps to the middle distance, draws its arm back along a pale streak, and throws the wire down it. Caught, Ode can't go further than the wire, and the binder backs off reeling him in. Strike the binder, or dash against the wire twice, to snap it (a dash snap staggers it).
+
+**Glaze breaks off.** When Ode is glazed, every swing or dash knocks some of it off.
+
+**Verses** (journal, *Songs*). Lines from *Keep My Lamp Lit* and *Lamplight, Carry Me* come back to Ode when he lives them inside Halcyon: a room with its lamps out, hands in the walls, the lullaby, a kept lamp, a rule, an echo, the white-handed echo, the letter under the bed, a lit beacon, a Wirebinder broken, being glazed, the council in session, a letter found, glaze broken off, the knocking kiln, the wire, the hidden hummer, a relic lifted, every lantern carried. Each line is +1 scrap, and locked lines say where to find them. The whole of *Keep My Lamp Lit*: the torch flares 15% sooner on every run. The whole of *Lamplight, Carry Me*: +10 max health on every run.
 
 **Happenings.** Things occur in a run because of what Ode has already done. They are planned when the run starts, each tied to one chamber, and the same set is not used two runs running (`planHappenings` in `game.js`).
 - **Where you fell** (always, after a death): the chamber where the last Ode fell has their guttered torch, a half-written letter and a wick still lit. Walk to it for glints and a little health; the banner says what stopped them.
 - **A procession** (after two runs): in the lull after a chamber's first wave, six Stilled cross the room in file behind a bell. Keep back and don't strike, and they pass without looking up, for 12 glints. Touch one and all six turn.
 - **Hollis looks in** (after breaking the gate, or three deaths): mid-fight every Stilled stops and faces Ode, Hollis says one line, and they come on a fifth faster. His line depends on your history: the robe, an ending, which Cantors you have silenced, how many times you have died.
 - **One you let go** (after freeing three kites): a warm-eyed kite comes over the wall once and stoops on the biggest thing in the room.
+- **If you hear anyone** (after two runs): somebody is hiding in one of the room's barrels or crates, humming the wrong notes so they stay awake. Follow the teal ripples and the sound, and break it open: they are woken, 10 glints.
+- **A beacon** (after two runs): an old signal brazier, cold. Strike it and it lights; the Static see it from the Saltreach, and in the next room a supply drop comes over the wall (+30 HP, +10 glints).
+- **Friend or foe?** (after five runs): once the room is quiet, somebody stands behind Ode in his coat with his torch, and white hands. It fights the way Ode does: a three-strike combo, a dash in from range, and it steps out of your swing. Break it for 20 glints and 20 HP.
 - **The inner city has moments of its own** (after the first run, most runs, one per district past the gate):
   - *Glazeworks: knocking.* A small bricked kiln with an iron door, and someone inside knocking, three then three. Break the door (three strikes) to let them out: they are woken, and pay 12 glints.
   - *Honoured Garden: a stone with your name.* A lit grave stone reads ODE, honoured, kept, with fresh flowers. Walking up to it is a banner and a line from Ode. Break it (three strikes) for +10 max health this run.

@@ -46,7 +46,7 @@ let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
 const SLOT_KEY = 'unquiet-slot', slotKey = i => i ? `unquiet-v1-s${i}` : 'unquiet-v1';
 let slot = 0; try { slot = Math.max(0, Math.min(2, +localStorage.getItem(SLOT_KEY) || 0)); } catch (e) { }
 const SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
-save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0, relics: [] }, save || {});
+save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0, relics: [], verses: [] }, save || {});
 save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
 if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
@@ -315,6 +315,8 @@ const ED = {
   x: { name: 'String anchor', hp: 30, spd: 0, r: .5, dmg: 0, ember: 0 },
   n: { name: 'Snuffer', hp: 30, spd: 2, r: .38, dmg: 5, ember: 3 },
   w: { name: 'Kite', hp: 24, spd: 3, r: .42, dmg: 9, ember: 2 },
+  y: { name: 'Wirebinder', hp: 40, spd: 2, r: .38, dmg: 7, ember: 3 },
+  o: { name: 'Your echo', hp: 150, spd: 3.3, r: .4, dmg: 11, ember: 0 },
   h: { name: 'Hollis', hp: 720, spd: 2, r: .62, dmg: 13, ember: 120 },
   b: { name: 'Bellwarden', hp: 100, spd: 1.5, r: .55, dmg: 18, ember: 4 },
   k: { name: 'Cantor Orsolo', hp: 760, spd: 2, r: .6, dmg: 14, ember: 60 },
@@ -562,7 +564,7 @@ const UPG = [
   { k: 'vesLv', who: 'sable', n: 'Salt for Vesper', d: 'Vesper\'s gauge fills 8% faster each run', max: 5, say: "I leave salt licks out on the flats. Vesper knows my scent now. It'll come quicker for you." },
   { k: 'forkLv', n: 'Mirror Glass', d: 'Flare recharges 8% faster each run', max: 5, say: 'A sliver of mirror behind your flame. It throws the light further, and it comes back quicker.' }
 ];
-const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, lastHappen: save.lastHappen || [], lastOuts: save.lastOuts || [], lastTrb: save.lastTrb || [], lastRelics: save.lastRelics || [], relics: save.relics.length, deaths: save.deaths || 0, freed: save.freed || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost, guards: save.guards || {}, woken: save.woken || 0 });
+const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, lastHappen: save.lastHappen || [], lastOuts: save.lastOuts || [], lastTrb: save.lastTrb || [], lastRelics: save.lastRelics || [], relics: save.relics.length, verses: save.verses || [], deaths: save.deaths || 0, freed: save.freed || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost, guards: save.guards || {}, woken: save.woken || 0 });
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); campProj(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
@@ -623,6 +625,7 @@ function interact() {
 }
 // under the corner of the bedroll: the letter Ode wrote last night, about the run before. The first one goes in the ledger
 function bedLetter() {
+  verse('k_letter');
   S.ui('ok'); const P = PAGES.find(p => p.id === 'l0'); if (P && !save.pages.includes('l0')) { takePage(P); return; }
   const L = save.last, h = save.lastHappen || [], t = save.lastTrb || [], n = save.runs || 0, lines = [];
   if (!L) lines.push('Nothing yet. Just my name, three times, in different handwriting.');
@@ -641,6 +644,11 @@ function bedLetter() {
   if (h.includes('kilndoor')) lines.push('Somebody was knocking inside a kiln. I knocked back, then I broke the door.');
   if (h.includes('namestone')) lines.push('There is a stone in the Garden with my name on it. Was.');
   if (h.includes('petition')) lines.push('I signed a petition in the Seven Seats. Under a lot of names.');
+  if (h.includes('foe')) lines.push('Something in my coat came at me. Its hands were white. Mine aren\'t. I checked. I checked again.');
+  if (h.includes('hear')) lines.push('Somebody was hiding in a barrel, humming wrong so they\'d stay awake. I heard them.');
+  if (h.includes('signal')) lines.push('I lit a beacon. Somebody out on the salt lit one back.');
+  if (t.includes('hands')) lines.push('The walls had hands. They took what I was carrying. I took some of it back.');
+  if (t.includes('lullaby')) lines.push('A room sang me to sleep. Nearly. Keep my lamp lit.');
   if (t.includes('firing')) lines.push('They fired the kilns with me inside. Still warm.');
   if (t.includes('vigil')) lines.push('I put out the vigil candles. It felt like being rude at a funeral. It was the right thing.');
   if (t.includes('session')) lines.push('The council sat over me. Verdicts in straight lines. I stood between them.');
@@ -1032,7 +1040,7 @@ function newRun() {
   pl.relic = {}; run.relics = []; pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
-  if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } for (let q = 2; q <= rank(); q++) rankPerk(q); pl.hp = pl.maxhp; pl.dashCh = pl.dashMax; if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
+  if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } if (songDone('k')) pl.flareMax *= .85; if (songDone('l')) pl.maxhp += 10; if (save.rules.length) setTimeout(() => verse('k_rules'), 2500); for (let q = 2; q <= rank(); q++) rankPerk(q); pl.hp = pl.maxhp; pl.dashCh = pl.dashMax; if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
   const inner = save.proj.tunnel && save.startInner && save.wins >= 1; run.room = inner ? 5 : 0; planHappenings(); enterRoom(inner ? 6 : 1);
   if (run.rules.length) setTimeout(() => { if (run && state === 'play') stamp(`Under ${run.rules.length} rule${run.rules.length > 1 ? 's' : ''}`); }, inner ? 2600 : 1400);
   if (inner) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'); for (let i = 0; i < 2; i++) { const b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); } setTimeout(() => stamp('Up through the tunnel: two gifts'), 900); }
@@ -1094,7 +1102,7 @@ function enterRoom(k, reward, ch) {
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
     if (run.reward === 'rest') { waves = []; clearT = 1.1; room.calm = 1; room.rest = 1; }
-    setTrouble(); setHappen(); maybeCairn();
+    setTrouble(); setHappen(); maybeCairn(); signalDrop();
     const first = run.ch === 'street'; if (run.reward === 'rest') { showBanner('', 'A quiet room. Somebody kept a lamp lit here.'); } else if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', worldLine(sp.d) || ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
@@ -1212,6 +1220,7 @@ function cairnFrame(dt, playing) {
   } else if (C.st === 3) u.flame.visible = Math.random() < .97; // the candle stays lit. Somebody else will come
 }
 function takeRelic(C) {
+  verse('l_hands');
   { const dx = pa.x - C.x, dz = pa.z - C.z, d = Math.hypot(dx, dz) || 1; C.sx = C.x + dx / d * .9; C.sz = C.z + dz / d * .9; } // where he stands: arm's length from the stones
   C.st = 2; C.T = 0; pa.slots = []; pa.play('lift', { snap: true }); pl.face = Math.atan2(C.x - pa.x, C.z - pa.z); pa.yaw = pl.face; pl.atkT = 1.6; pl.atkCd = 1.6; pl.step = null; pa.vx = pa.vz = 0; pl.buf = 0;
   S.pickup('page'); rum(120, .2, .4); C.g.userData.seal.visible = false;
@@ -1241,7 +1250,7 @@ const tapeTex = (() => { const c = document.createElement('canvas'); c.width = 9
   g.fillStyle = '#333'; g.fillRect(24, 38, 48, 16); for (const x of [34, 62]) { g.fillStyle = '#d9d0b8'; g.beginPath(); g.arc(x, 46, 6, 0, 6.3); g.fill(); g.fillStyle = '#1b1b1e'; g.beginPath(); g.arc(x, 46, 2.5, 0, 6.3); g.fill(); } return new THREE.CanvasTexture(c); })();
 const lostTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#e6e0c8'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 24, 0, 6.3); g.stroke(); g.fillStyle = '#e6e0c8'; g.font = '900 34px serif'; g.textAlign = 'center'; g.fillText('?', 32, 44); return new THREE.CanvasTexture(c); })();
 function takePage(P) {
-  save.pages.push(P.id); store(); jUnlock(P.id); S.pickup('page'); stamp(`A letter · ${P.n}`); rum(80, .1, .3);
+  save.pages.push(P.id); store(); jUnlock(P.id); verse('l_letters'); S.pickup('page'); stamp(`A letter · ${P.n}`); rum(80, .1, .3);
   HINTS['pg' + P.id] = [`${P.n}, from ${P.from}`, () => P.lines.join('<br>')]; hint('pg' + P.id, true);
 }
 function payReward() {
@@ -1332,14 +1341,16 @@ function wardenFall(e) {
 function mkEnemy(t, x, z) {
   const d = ED[t], s = 1 + (run.room - 1) * .16, cant = CANT.includes(t);
   const hm = (rule('soft') && !cant ? 1.25 : 1) * (rule('bow') && cant ? 1.33 : 1), dm = rule('grey') ? 1.2 : 1, sm = rule('eyes') ? 1.12 : 1;
-  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'f' || t === 'g' || t === 'r' || t === 'n' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : t === 'e' ? 'vell' : t === 'm' ? 'mereth' : 'orsolo');
+  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'o' ? 'ode' : t === 'f' || t === 'g' || t === 'r' || t === 'n' || t === 'y' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : t === 'e' ? 'vell' : t === 'm' ? 'mereth' : 'orsolo');
   if (t === 'n' && a.fm) a.fm.forEach(f => { f.base.multiply(new THREE.Color(.42, .4, .5)); f.m.uniforms.uTint.value.copy(f.base); });
   if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
+  if (t === 'y') binderDress(a);
+  if (t === 'o') { try { a.setWeapon(weapon()); } catch (err) { } if (a.fm) a.fm.forEach(f => { f.base.lerp(new THREE.Color(1.25, 1.24, 1.3), .62); f.m.uniforms.uTint.value.copy(f.base); }); } // your coat, your torch, and white hands
   if ((t === 'e' || t === 'm') && a.name === 'Orsolo') propCantor(a, t); // only if their own bodies have not finished building
   { const kitOf = { f: 'stilled', g: 'glazer', r: 'penitent', n: 'snuffer', b: 'warden' }[t]; if (kitOf && a.rig) try { regalia(a, kitOf); } catch (err) { console.warn('kit', t, err); } } // what each of them still carries
   a.x = x; a.z = z; a.yaw = Math.atan2(pa.x - x, pa.z - z);
-  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
+  if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else if (t === 'y') hint('binder'); else if (t !== 'o') jUnlock('stilled');
   return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
 function showBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : clamp(2.6 + ((b || '').length - 60) / 28, 2.6, 7.5); banner = { a, b, t: T, T }; } // in a room, long lines stay up long enough to read
@@ -1636,6 +1647,8 @@ const HINTS = {
   lanterns: ['Lantern stones', () => 'While any of the four lantern stones burns, Mereth takes a third of the harm. Break them all and she staggers, open to you.'],
   burrow: ['Under the garden', () => 'A mark on the ground hunts you, then stops for a breath before she comes up through it. Move when it stops. After the third, she is open.'],
   rise: ['Hollis rises', () => 'Out of reach, he hangs from three string anchors while the stillness closes in from the edges. Break all three and he falls, open to you.'],
+  signal: ['The beacon', () => 'An old signal beacon, cold. Strike it to light it. The Static will see it, and send something over the wall into the next room.'],
+  binder: ['Wirebinders', () => 'White-robed Stilled with teal wire. When one draws its arm back, the wire comes along the line. Caught, Ode can go no further than the wire: strike the binder, or dash against the wire twice, to snap it.'],
   glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
   snuffer: ['Snuffers', () => 'Grey Stilled with long poles. A violet thread from one shields another Stilled: it takes half damage until the Snuffer goes down. Their smoke slows you. Kill them first.'],
   penitent: ['Penitents', () => `Thin, fast Stilled that crouch, then throw themselves at you. When one crouches, dash (${gl('dash')}) sideways.`],
@@ -1748,6 +1761,7 @@ const JOURNAL = [
   { id: 'snuffer', g: 'Foes', n: 'Snuffers', s: 'the hushed', t: 'After dark, Halcyon sends them down every street to put out every lamp, one by one, with a brass cup on a long pole. The smoke is the last of the light, and it is heavy. They were lamplighters once. Some of them still stop at the signal tower and look up.', tip: 'Their thread halves the damage the Stilled it holds takes. Break the thread by killing the Snuffer.' },
   { id: 'glazer', g: 'Foes', n: 'Glazers', s: 'the hushed', t: 'Stilled that were potters once. They lob wet porcelain that sets on whatever it touches.', tip: 'Their shots slow you. Strike them back.' },
   { id: 'penitent', g: 'Foes', n: 'Penitents', s: 'the hushed', t: 'Stilled so far gone they throw their whole bodies at anything loud, over and over.', tip: 'When one crouches, dash sideways. They are light: one finisher breaks them.' },
+  { id: 'binder', g: 'Foes', n: 'Wirebinders', s: 'the hushed', t: 'The robe was white, the wire was teal. Past the gate, Halcyon dresses some of the Stilled in white and gives them the Static\'s own radio wire, stolen off the towers, to tie the loud ones down with. The wires of the damned, Pell calls it.', tip: 'Out of the line when its arm goes back. Caught: hit the binder, or dash against the wire twice.' },
   { id: 'hold', g: 'Foes', n: 'The hold', s: 'Hollis', t: 'The First Cantor\'s grip on Ode. It tightens the deeper Ode goes: slower feet, whiter hands, and the wires that pull Ode back toward the dark.', tip: 'Dash to tear free of a pull. A Flare loosens the hold.' },
   { id: 'stilled', g: 'Foes', n: 'The Stilled', s: 'the hushed', t: 'People Halcyon made quiet. They walk the streets glazed white and come at anything that makes a sound.', tip: 'They come in crowds. Keep moving, and slam them into each other.' },
   { id: 'moth', g: 'Foes', n: 'Lantern Moths', s: 'drawn to light', t: 'Pale moths that follow lamplight and spit violet hush at it.', tip: 'A Flare blinds them and burns what they spat out of the air. Close in fast.' },
@@ -1770,6 +1784,9 @@ const JOURNAL = [
   { id: 'ear', g: 'Hazards', n: 'Listening ears', s: 'the walls hear', t: 'Older than the Cantors. They listen for anything loud, and they answer.', tip: 'They only wake when you strike nearby. Pull fights away from the walls.' }
 ];
 for (const L of LORE) JOURNAL.push({ id: L.id, g: 'Lore', n: L.n, s: L.s, t: L.t, tip: L.tip });
+for (const [k, n] of [['k', 'Keep My Lamp Lit'], ['l', 'Lamplight, Carry Me']]) JOURNAL.push({ id: 'song_' + k, g: 'Songs', n, get s() { const V = VERSES.filter(v => v[1] === k); return `${V.filter(v => (save.verses || []).includes(v[0])).length} of ${V.length} lines lived`; },
+  get t() { return VERSES.filter(v => v[1] === k).map(v => (save.verses || []).includes(v[0]) ? `<i>${v[2]}</i>` : `<span style="opacity:.45">· · · &nbsp;(${v[3]})</span>`).join('<br>'); },
+  tip: k === 'k' ? 'A line comes back each time it is lived inside Halcyon: +1 scrap each. The whole song, and the torch flares sooner on every run.' : 'A line comes back each time it is lived inside Halcyon: +1 scrap each. The whole song, and every run starts with +10 max health.' });
 JOURNAL.push(...PAGES.map(P => ({ id: P.id, g: 'Letters', n: P.n, s: `from ${P.from} · ${DIST[P.d] ? DIST[P.d].name.toLowerCase() : 'the camp'}`, t: P.lines.join('<br>'), tip: 'Ode writes everything down, every time, and hides it for the next Ode. Two letters to a district.' })));
 const JOPEN = ['ode', 'calder', 'w_rattle', 'ly_encore', 'vesper', 'm_double'];
 function jUnlock(id) { if (JOPEN.includes(id) || save.journal.includes(id) || !JOURNAL.some(j => j.id === id)) return; save.journal.push(id); save.jNew.push(id); store(); }
@@ -1881,6 +1898,7 @@ function attack(aimed) {
   if (arrive) { skipArrive(); return; }
   if (pl.shade > 0) return;
   if (pl.cling) { if (pl.atkCd <= 0) { pl.atkCd = .2; shakeCling(); } return; }
+  if (pl.atkCd <= 0) struggleGlaze(.4);
   if (pl.atkCd <= 0 && pa.dashT <= 0) { const w = wakeTarget(); if (w) { doWake(w); return; } }
   if (pl.atkCd > 0 || pa.dashT > 0) { pl.buf = .15; return; }
   if (pl.gath != null) return; // gathering light: the strike is let go, not pressed
@@ -1994,6 +2012,8 @@ function strikeLands() {
   if (room && room.breaks) for (const b of room.breaks) { if (b.gone) continue; const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d > M.R + b.r) continue; if (d > .5 && Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) > M.A) continue; smash(b); }
   if (happen && happen.st !== 9 && (happen.k === 'kilndoor' || happen.k === 'namestone')) { const H = happen, tx = H.k === 'kilndoor' ? H.dx : H.x, tz = H.k === 'kilndoor' ? H.dz : H.z + .1, d = Math.hypot(tx - pa.x, tz - pa.z);
     if (d < M.R + .5 && (d < .8 || Math.abs(wrapA(Math.atan2(tx - pa.x, tz - pa.z) - pa.yaw)) < M.A + .2)) strikeSetPiece(H); }
+  if (trouble && trouble.k === 'hands') for (const h of trouble.H) { if (h.gone || h.st === 0) continue; const L = h.reach * h.ext * .75, tx = h.wx + h.dx * L, tz = h.wz + h.dz * L, d = Math.hypot(tx - pa.x, tz - pa.z); if (d < M.R + .55 && (d < .8 || Math.abs(wrapA(Math.atan2(tx - pa.x, tz - pa.z) - pa.yaw)) < M.A + .25)) breakHand(trouble, h); }
+  if (happen && happen.k === 'signal' && happen.st === 0) { const H = happen, d = Math.hypot(H.x - pa.x, H.z - pa.z); if (d < M.R + .6 && (d < .8 || Math.abs(wrapA(Math.atan2(H.x - pa.x, H.z - pa.z) - pa.yaw)) < M.A + .25)) lightSignal(H); }
   if (trouble && trouble.k === 'vigil') for (const m of trouble.M) { if (!m.lit) continue; const d = Math.hypot(m.cx - pa.x, m.cz - pa.z); if (d < M.R + .6 && (d < .7 || Math.abs(wrapA(Math.atan2(m.cx - pa.x, m.cz - pa.z) - pa.yaw)) < M.A + .2)) snuffCandle(m); }
   if (room && room.deckBells) for (const b of room.deckBells) { const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d < M.R + b.pil.r && (d < .5 || Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) < M.A)) ringDeck(b); }
   pl.critNow = false; if (hit) pl.nextCrit = 0;
@@ -2127,7 +2147,7 @@ function layerFrame(dt) {
 function clearDiscs() { discs.forEach(d => scene.remove(d.m)); discs = []; if (pa) cymHand(true); }
 function dash() {
   if (pl.cling) { if (pl.atkCd <= 0) { pl.atkCd = .2; shakeCling(); } return; }
-  if (pl.dashCh <= 0 || pa.dashT > 0) return; pl.dashCh--; if (pl.pull) endPull(true);
+  if (pl.dashCh <= 0 || pa.dashT > 0) return; struggleGlaze(.5); pl.dashCh--; if (pl.pull) endPull(true);
   if (time - pl.lastDash < .75) { pl.comet = .5; jUnlock('m_double'); } pl.lastDash = time;
   const [mx, mz, mm] = moveInput(); if (mm) pl.face = Math.atan2(mx, mz); pa.yaw = pl.face; pa.dash(); pl.dsT = .42; pl.inv = Math.max(pl.inv, .28); if (tut && tut.step === 2) tutNext();
   burst(pa.x, .1, pa.z, 10, C_DUST, 2, 1, .5); S.dash(); rum(60, 0, .35);
@@ -2263,7 +2283,7 @@ const ODE_SAYS = {
   low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
   clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
   hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
-  t_dark: ['Just me and the torch, then.'], namestone: ['That\'s my name.', 'Not yet. Not ever.'], namestone_break: ['I\'m not kept.'], kilndoor: ['Breathe. Loud as you like.'], petition: ['I\'ll sign it.'], t_firing: ['It\'s warm in here. It shouldn\'t be.', 'They fired people in these.'], t_vigil: ['Sorry. I have to.'], t_vigil_out: ['Go home. They\'re not coming back.', 'Get up. The vigil\'s over.'], t_session: ['I don\'t recognise this court.', 'Objection.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
+  t_dark: ['Just me and the torch, then.'], hear: ['I hear you. I hear you.'], signal: ['Burning signal bright.', 'See that, Calder?'], foe_see: ['Is that… me?', 'My hands. Its hands.'], foe_down: ['Not my hands.', 'Friend or foe. Foe.'], binder: ['Wire. Get it off.'], wire_snap: ['Snapped it.'], glaze_off: ['Breaking off the glaze.', 'Off. Get off.'], t_hands: ['Off the walls.', 'What will they take tonight.'], t_lullaby: ['Don\'t drift off.', 'Keep the lamp lit. Keep it lit.'], t_lullaby_nod: ['No. Up. Up.'], namestone: ['That\'s my name.', 'Not yet. Not ever.'], namestone_break: ['I\'m not kept.'], kilndoor: ['Breathe. Loud as you like.'], petition: ['I\'ll sign it.'], t_firing: ['It\'s warm in here. It shouldn\'t be.', 'They fired people in these.'], t_vigil: ['Sorry. I have to.'], t_vigil_out: ['Go home. They\'re not coming back.', 'Get up. The vigil\'s over.'], t_session: ['I don\'t recognise this court.', 'Objection.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
 };
 function bark(k, ch = 1) {
   if (!run || state !== 'play' || (run.barkT || 0) > time || Math.random() > ch || !ODE_SAYS[k]) return; const L = ODE_SAYS[k].filter(s => !(run.barked || []).includes(s)); if (!L.length) return;
@@ -2282,6 +2302,7 @@ function finishWake(e) {
   burst(a.x, 1, a.z, 40, [1, .85, .6], 1.6, 2.2, 1.2); S.reward('gift'); pa.afterimage(.6); lore('lo_wake'); jUnlock('m_wake'); chain(2);
 }
 function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
+  if (e.t === 'y' && pl.bound && pl.bound.e === e && d > 0) { unbind('snap'); e.stun = Math.max(e.stun, .7); }
   if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
   if (e.inv > 0) { if (Math.random() < .4) burst(e.a.x, 1.4, e.a.z, 4, [.7, .5, 1], 1.5, 1, .3); return; }
   if (pl.candle && e.honoured) d *= 1.4; if (pl.plate && e.cant) d *= 1.2;
@@ -2305,7 +2326,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
   if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 4 : 1, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; if (e.t === 'y') verse('k_robe'); if (e.t === 'o') foeDown(e); gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (!e.cant && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.warden) wardenFall(e);
@@ -2853,7 +2874,7 @@ function update(dt) {
   }
   if (state === 'dead') { pa.vx = pa.vz = 0; pa.seize = Math.min(.6, pa.seize + dt); pa.control = Math.min(2.5, pa.control + dt * 1.2); }
   else pa.seize = Math.max(0, pa.seize - dt * 1.6);
-  pa.update(dt, time); flashUpd(pa, dt);
+  pa.update(dt, time); flashUpd(pa, dt); boundFrame(dt); if (pl.glz > 0 && !run.vGlz) { run.vGlz = 1; verse('l_glaze'); }
   if (playing) holdFrame(dt, playing); if (pl.glz > 0) pa.U.uControl.value = Math.max(pa.U.uControl.value, .6);
   if (pa.dashT > 0 && pl.dashHit) for (const e of ents) if (!e.dying && !e.hidden && e.dashed !== pl.lastDash && dist(pa, e.a) < e.r + .5) { e.dashed = pl.lastDash; hurtEnemy(e, pl.dashHit, Math.sin(pa.yaw) * 3, Math.cos(pa.yaw) * 3, false); }
   if (pa.dashT > 0 && room && room.breaks) for (const b of room.breaks) if (!b.gone && Math.hypot(b.x - pa.x, b.z - pa.z) < b.r + .45) smash(b);
@@ -2884,7 +2905,7 @@ function update(dt) {
     if (!(tut && tut.step === 0)) waveT -= dt;
     if (waveT <= 0) {
       if (waves[waveI][0] === 'W') { const Wd = WARDENS[spec().d] || WARDENS[1]; const [wx, wz] = [[0, -3.5], [0, -6.5], [-4, -3], [4, -3], [0, 2], [-6, 0], [6, 0]].find(([x, z]) => clearAt(room, x, z, 1.1)) || [0, -3.5]; tele.push({ x: wx, z: wz, t: 1.6, type: Wd.t, warden: Wd, m: sealMark(scene, wx, wz, .2, 0xe6e0c8) }); waveI++; waveT = .8; S.toll(1); }
-      else for (let t of waves[waveI]) { const dd = spec().d || 4, rr = Math.random(); if (t === 'f' && rr < .14 + dd * .03) t = 'r'; else if (t === 'f' && dd >= 2 && rr < .3 + dd * .04) t = 'g';
+      else for (let t of waves[waveI]) { const dd = spec().d || 4, rr = Math.random(); if (t === 'f' && rr < .14 + dd * .03) t = 'r'; else if (t === 'f' && dd >= 2 && rr < .3 + dd * .04) t = 'g'; else if (t === 'f' && dd >= 6 && rr > .8 && ents.filter(o => o.t === 'y' && !o.dying).length + tele.filter(o => o.type === 'y').length < 2) t = 'y';
         let x, z, k = 0; do { x = rnd(-HN + 1.2, HN - 1.2); z = rnd(-HN + 1.2, HN - 2.6); k++; } while (k < 30 && ((k < 24 && (Math.hypot(x - pa.x, z - pa.z) < 4 || Math.hypot(x - pa.x, z - pa.z) > 10)) || !clearAt(room, x, z, .6)));
         tele.push({ x, z, t: 1, type: t, m: sealMark(scene, x, z, .2, 0xa24cff) });
       }
@@ -2991,6 +3012,7 @@ function updEnemy(e, dt, playing) {
   if (e.ward > 0) e.ward -= dt;
   if (e.warden && !e.dying && playing && e.stun <= 0) wardenFrame(e, dt);
   if (e.dying && e.tl) { scene.remove(e.tl); e.tl = null; }
+  if (e.dying && e.wl) { if (e.wl.parent) e.wl.parent.remove(e.wl); e.wl = null; if (pl.bound && pl.bound.e === e) unbind('snap'); }
   wakeFrame(e);
   if (e.dying) {
     e.dying -= dt; a.vx = a.vz = 0; a.echoAmt = 1.2;
@@ -3052,6 +3074,8 @@ function updEnemy(e, dt, playing) {
         }
       }
     } else if (e.t === 'n') { [vx, vz] = snufferAI(e, dt, d, ax, az);
+    } else if (e.t === 'y') { [vx, vz] = binderAI(e, dt, d, ax, az);
+    } else if (e.t === 'o') { [vx, vz] = foeAI(e, dt, d, ax, az);
     } else if (e.t === 'g' || e.t === 'r') { [vx, vz] = (e.t === 'g' ? glazerAI : penitentAI)(e, dt, d, ax, az);
     } else if (e.t === 'b') {
       if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; e.chCd = (e.chCd ?? rnd(1.5, 4.5)) - dt;
@@ -3102,9 +3126,167 @@ const TROUBLES = {
   drill: ['THE DRILL', 'The Stilled here move on the count, all at once, and faster for it.'],
   firing: ['THE FIRING', 'The kilns are lit. Where the floor cracks orange, glaze steam comes up through it. It fires whatever is standing there.'],
   vigil: ['THE VIGIL', 'Mourners keep candles for the Honoured. While one burns, the Stilled here are kept. Put the candles out.'],
-  session: ['IN SESSION', 'The council is sitting. Every verdict comes down in a straight line, on whoever is in it.']
+  session: ['IN SESSION', 'The council is sitting. Every verdict comes down in a straight line, on whoever is in it.'],
+  hands: ['WHAT THEY TAKE', 'The walls are listening here. Porcelain hands come out of them for whatever you carry. Keep off the walls, or break a hand to get back what it took.'],
+  lullaby: ['THE LULLABY', 'The hum keeps coming back in this room, soft, like somebody singing you to sleep. Keep swinging, keep moving. Don\'t drift off.']
 };
 let trouble = null;
+/* ---------- lines from the lamp songs: lived, they come back to Ode ---------- */
+const VERSES = [
+  ['k_bolt', 'k', 'I bolt the doors, I shade the windows and kill the light', 'a room with its lamps out'],
+  ['k_walls', 'k', 'I watch the walls, wondering what they\'ll take tonight', 'a room where the walls reach for you'],
+  ['k_cantor', 'k', 'I hear the humming of a cantor just outside', 'when the First looks in'],
+  ['k_drift', 'k', 'I can\'t drift off, the humming always comes back', 'a room that sings you to sleep'],
+  ['k_crack', 'k', 'Keep my lamp lit, the porcelain begins to crack', 'a lamp somebody kept'],
+  ['k_rules', 'k', 'Seven little rules they taught me in my sleep', 'a run lived by one of the rules'],
+  ['k_echo', 'k', 'Another echo wearing memories of me', 'somebody behind you, in your coat'],
+  ['k_hands', 'k', 'Wake up and I look down. Are my hands white?', 'an echo that is not a friend'],
+  ['k_letter', 'k', 'There\'s a letter underneath the corner of my bed', 'under the bedroll, at camp'],
+  ['k_fire', 'k', 'There\'s a fire out there, burning signal bright', 'a beacon, lit'],
+  ['k_robe', 'k', 'The robe was white, the wire was teal', 'a white robe, broken'],
+  ['l_glaze', 'l', 'I crumble underneath the glaze', 'glaze, on you'],
+  ['l_seven', 'l', 'Voices of the Seven fill my days', 'a room where the council sits'],
+  ['l_foe', 'l', 'Echoes in my room, friend or foe?', 'an echo that turns'],
+  ['l_letters', 'l', 'Letters in my hands from a life I don\'t know', 'a letter, found inside'],
+  ['l_break', 'l', 'Breaking off my glaze now', 'glaze, broken off'],
+  ['l_throat', 'l', 'You\'ll have to glaze my throat and steal the sound from the air', 'knocking, in the Glazeworks'],
+  ['l_wires', 'l', 'You\'ll have to tie me down with the wires of the damned', 'teal wire, on you'],
+  ['l_hear', 'l', 'If you hear anyone', 'somebody humming wrong, hidden'],
+  ['l_hands', 'l', 'I\'ll raise my hands', 'a relic, lifted'],
+  ['l_carry', 'l', 'Lamplight, lamplight, carry me', 'every lantern, carried']
+];
+const SONGN = { k: 'KEEP MY LAMP LIT', l: 'LAMPLIGHT, CARRY ME' };
+const songDone = k => VERSES.filter(v => v[1] === k).every(v => (save.verses || []).includes(v[0]));
+function verse(id) {
+  save.verses = save.verses || []; if (save.verses.includes(id)) return; const V = VERSES.find(v => v[0] === id); if (!V) return;
+  save.verses.push(id); save.scrap += 1; const jid = 'song_' + V[1]; jUnlock(jid); if (!save.jNew.includes(jid)) save.jNew.push(jid); store(); ledDots();
+  A.tone(660, .7, 'triangle', .025, 990); setTimeout(() => A.tone(880, .8, 'triangle', .02, 1320), 160);
+  if (pa && (state === 'play' || atCamp())) texts.push({ x: pa.x, y: 3.1, z: pa.z, t: 2.6, s: '♪ ' + V[2], c: '#c9a8ff', big: false });
+  stamp('A verse comes back · +1 scrap');
+  if (songDone(V[1])) setTimeout(() => showBanner(SONGN[V[1]], V[1] === 'k' ? 'Every line of it, lived. You will not forget this one. From now on the torch flares sooner (cooldown -15%) on every run.' : 'Every line of it, lived. It carries you now: every run starts with +10 max health.'), 2600);
+}
+// a Wirebinder: a Stilled in a white robe, with a spool of teal wire on its back
+let bindM = null;
+function binderDress(a) {
+  if (a.fm) a.fm.forEach(f => { f.base.lerp(new THREE.Color(1.2, 1.2, 1.25), .55); f.m.uniforms.uTint.value.copy(f.base); });
+  if (!bindM) bindM = { wire: basic(0x3fd6c8, .9, true), dark: surfMat(envU(), [.2, .2, .22]) };
+  const g = new THREE.Group(); g.position.set(0, 1.25, -.3); a.group.add(g); const sp = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.2, .2, .22, 12), 11), bindM.dark); sp.rotation.z = Math.PI / 2; g.add(sp);
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.TorusGeometry(.2, .018, 4, 20), bindM.wire); c.rotation.y = Math.PI / 2; c.position.x = -.07 + i * .07; g.add(c); }
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(.13, .015, 4, 16), bindM.wire); coil.position.set(.42, .95, .18); coil.rotation.x = 1.2; a.group.add(coil);
+}
+function wireLine(e, x, y, z) {
+  if (!e.wl) { e.wl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x3fd6c8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })); e.wl.frustumCulled = false; (roomG || scene).add(e.wl); }
+  const a = e.a, P = e.wl.geometry.attributes.position, hx = a.x + Math.sin(a.yaw) * .4, hz = a.z + Math.cos(a.yaw) * .4, taut = pl.bound && pl.bound.e === e ? 0 : .3;
+  for (let i = 0; i < 4; i++) { const u = i / 3; P.setXYZ(i, hx + (x - hx) * u, 1.15 + (y - 1.15) * u - Math.sin(u * Math.PI) * taut + (taut ? 0 : Math.sin(time * 40 + i) * .03), hz + (z - hz) * u); } P.needsUpdate = true; e.wl.visible = true;
+}
+function binderAI(e, dt, d, ax, az) {
+  const a = e.a; let vx = 0, vz = 0;
+  if (pl.bound && pl.bound.e === e) { faceTo(a, pa.x, pa.z, dt, 6); a.seize = .35; if (d < 7) { vx = -ax * e.spd * .45; vz = -az * e.spd * .45; } pl.bound.L = Math.max(2.2, pl.bound.L - dt * .7); return [vx, vz]; } // it leans back on the wire and reels you in
+  if (e.st === 'chase') {
+    if (d < 4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7.5) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .55; vz = ax * e.strafe * e.spd * .55; }
+    if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
+    if (e.cd <= 0 && d < 8.5 && !pl.bound && !ents.some(o => o !== e && o.t === 'y' && (o.st === 'wind' || o.st === 'cast'))) { e.st = 'wind'; e.stT = e.wT = .85; e.ldx = ax; e.ldz = az; a.slots = []; a.play('lob', { speed: .85 }); S.windup('v', .85); e.tm = lungeMark(scene, 8.5, .45); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); }
+  } else if (e.st === 'wind') { if (e.stT > .25) { e.ldx = ax; e.ldz = az; faceTo(a, pa.x, pa.z, dt, 8); } a.seize = Math.min(.5, a.seize + dt * 2); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, e.ldx, e.ldz, 1 - Math.max(0, e.stT) / e.wT);
+    if (e.stT <= 0) { e.st = 'cast'; e.wd = .3; e.stT = .6; S.shot(); A.tone(1400, .25, 'sawtooth', .015, 2400); } }
+  else if (e.st === 'cast') { // the wire goes out along the line, fast, and catches whatever is in it
+    e.wd = Math.min(8.5, e.wd + dt * 17); const tx = a.x + e.ldx * e.wd, tz = a.z + e.ldz * e.wd; wireLine(e, tx, 1.05, tz);
+    const px = pa.x - a.x, pz = pa.z - a.z, along = px * e.ldx + pz * e.ldz, off = Math.abs(px * e.ldz - pz * e.ldx);
+    if (along > 0 && along < e.wd && off < .55 && pa.dashT <= 0 && pl.inv <= 0) { bind(e, Math.max(2.6, along)); e.st = 'chase'; e.cd = 5; return [0, 0]; }
+    if (e.wd >= 8.5 || e.stT <= 0 || !clearAt(room, tx, tz, .05)) { e.st = 'rec'; e.stT = .7; e.cd = 2.6 + Math.random(); if (e.wl) e.wl.visible = false; } }
+  else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
+  if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
+  return [vx, vz];
+}
+function bind(e, L) {
+  pl.bound = { e, L, t: 3.8, tug: 0, dl: 0 }; hurtPlayer(e.dmg, 'a Wirebinder'); S.zap(1); addShake(.1); burst(pa.x, 1.1, pa.z, 14, C_TEAL, 2, 1.5, .5);
+  texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.2, s: 'bound', c: '#3fd6c8', big: true }); verse('l_wires'); bark('binder', .7);
+}
+function unbind(how) {
+  const B = pl.bound; if (!B) return; pl.bound = null; if (B.e && B.e.wl) B.e.wl.visible = false;
+  if (how !== 'slack') { S.crack(); burst(pa.x, 1.1, pa.z, 16, C_TEAL, 3, 1.5, .5); texts.push({ x: pa.x, y: 2.4, z: pa.z, t: 1, s: 'the wire snaps', c: '#3fd6c8', big: false }); bark('wire_snap', .4); }
+  if (how === 'dash' && B.e && !B.e.dying) { B.e.stun = Math.max(B.e.stun, 1.1); B.e.a.slots = []; B.e.a.play('stagger', { snap: true }); }
+}
+function boundFrame(dt) {
+  const B = pl.bound; if (!B) return; const e = B.e; B.t -= dt;
+  if (!e || e.dying || !ents.includes(e) || B.t <= 0 || state !== 'play') { unbind(B.t <= 0 ? 'slack' : 'snap'); return; }
+  const a = e.a, dx = pa.x - a.x, dz = pa.z - a.z, d = Math.hypot(dx, dz) || 1;
+  if (d > B.L) { pa.x = a.x + dx / d * B.L; pa.z = a.z + dz / d * B.L; if (pa.dashT > 0 && !B.dl) { B.dl = 1; B.tug++; S.crack(); addShake(.08); burst(pa.x, 1, pa.z, 8, C_TEAL, 2, 1, .4); if (B.tug >= 2) { unbind('dash'); return; } } }
+  if (pa.dashT <= 0) B.dl = 0; wireLine(e, pa.x, 1.1, pa.z);
+}
+// the glaze sets on you; every swing or dash knocks some of it off
+function struggleGlaze(k) {
+  if (!(pl.glz > 0)) return; pl.glz -= k; shards(pa.x, 1, pa.z, 2, 1.5);
+  if (pl.glz <= 0) { pl.glz = 0; burst(pa.x, 1, pa.z, 18, [.92, .9, .86], 2.5, 1.5, .5); S.crack(); texts.push({ x: pa.x, y: 2.5, z: pa.z, t: 1, s: 'glaze broken off', c: '#e6e0c8', big: false }); verse('l_break'); bark('glaze_off', .35); }
+}
+// WHAT THEY TAKE: porcelain hands out of the walls
+let handMat = null;
+function spawnHand(T) {
+  let best = null; for (let i = 0; i < 12; i++) { const an = Math.random() * 6.283, sx = Math.sin(an), sz = Math.cos(an); let r = .5; while (r < 9 && clearAt(room, pa.x + sx * r, pa.z + sz * r, .1)) r += .25; if (r >= 9 || r < 1.6) continue; if (!best || r < best.r) best = { r, sx, sz }; }
+  if (!best || best.r > 6.5) return;
+  const wx = pa.x + best.sx * (best.r - .2), wz = pa.z + best.sz * (best.r - .2), dx = -best.sx, dz = -best.sz, reach = Math.min(3.1, best.r + .5);
+  if (!handMat) handMat = surfMat(envU(), [.9, .88, .84]);
+  const g = new THREE.Group(); g.position.set(wx, 0, wz); g.rotation.y = Math.atan2(dx, dz); const arm = new THREE.Group(); arm.position.y = .95; g.add(arm);
+  const fore = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.1, .13, 1, 8), 9), handMat); fore.rotation.x = Math.PI / 2; fore.position.z = .5; arm.add(fore);
+  const palm = new THREE.Mesh(attrs(new THREE.BoxGeometry(.3, .09, .28), 9), handMat); palm.position.z = 1.08; arm.add(palm);
+  for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.028, .034, .28, 5), 9), handMat); f.rotation.x = Math.PI / 2 + .25; f.position.set(-.11 + i * .073, -.03, 1.33); arm.add(f); }
+  const th = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.03, .036, .22, 5), 9), handMat); th.rotation.set(Math.PI / 2, 0, -.9); th.position.set(.17, 0, 1.12); arm.add(th);
+  arm.scale.set(1, 1, .01); arm.visible = false; scene.add(g); const mk = lungeMark(scene, reach, .9); lungeMarkSet(mk, wx, wz, dx, dz, 0);
+  T.objs.push(g, mk); T.H.push({ g, arm, mk, wx, wz, dx, dz, reach, t: 0, st: 0, ext: 0, took: 0 }); burst(wx, .9, wz, 8, C_DUST, 1.5, 1, .5); S.crack();
+}
+function handFrame(T, h, dt, fight) {
+  h.t += dt;
+  if (h.st === 0) { lungeMarkSet(h.mk, h.wx, h.wz, h.dx, h.dz, Math.min(1, h.t / .9)); if (Math.random() < dt * 20) burst(h.wx, rnd(.3, 1.6), h.wz, 1, C_DUST, .6, .6, .3);
+    if (h.t >= .9) { h.st = 1; h.t = 0; h.mk.visible = false; h.arm.visible = true; A.tone(160, .2, 'square', .03, 60); } }
+  else if (h.st === 1) { h.ext = Math.min(1, h.t / .16); h.arm.scale.z = h.ext * h.reach / 1.4;
+    if (h.ext > .6 && !h.hitP) { const px = pa.x - h.wx, pz = pa.z - h.wz, along = px * h.dx + pz * h.dz, off = Math.abs(px * h.dz - pz * h.dx);
+      if (along > 0 && along < h.reach * h.ext + .3 && off < .55 && pa.dashT <= 0 && pl.inv <= 0) { h.hitP = 1; const take = Math.min(run.embers, 3 + Math.floor(run.room / 3)); run.embers -= take; h.took = take; hurtPlayer(4 + run.room * .4, 'a hand from the wall'); pl.glz = Math.max(pl.glz, .6);
+        texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.3, s: take ? `-${take} glints · taken` : 'grabbed', c: '#e6e0c8', big: true }); addShake(.08); } }
+    if (h.ext >= 1) { h.st = 2; h.t = 0; } }
+  else if (h.st === 2) { const hold = fight ? 1.5 : .3; if (h.t > hold) { h.ext -= dt / .6; h.arm.scale.z = Math.max(.01, h.ext) * h.reach / 1.4;
+      if (h.ext <= 0) { h.gone = true; scene.remove(h.g); scene.remove(h.mk); if (h.took) texts.push({ x: h.wx, y: 1.6, z: h.wz, t: 1.2, s: `${h.took} glints, into the wall`, c: '#8c8896', big: false }); } } }
+}
+function breakHand(T, h) {
+  h.gone = true; const L = h.reach * h.ext * .7, x = h.wx + h.dx * L, z = h.wz + h.dz * L; scene.remove(h.g); scene.remove(h.mk); shards(x, .95, z, 14, 3); burst(x, .95, z, 24, [.92, .9, .86], 2.5, 2, .6); S.shatter(); hitstop = Math.max(hitstop, .05); T.broke++;
+  const back = h.took ? h.took * 2 : 1; run.embers += back; texts.push({ x, y: 2.2, z, t: 1.2, s: h.took ? `+${back} glints · given back` : '+1 glint', c: '#3fd6c8', big: !!h.took });
+}
+// a beacon, lit: the Static see it from the Saltreach, and something comes over the wall into the next room
+function lightSignal(H) {
+  H.st = 1; H.fire.visible = true; run.signal = run.room; S.reward('mend'); A.music.stinger(1.4); addShake(.12); burst(H.x, 1.8, H.z, 50, [1, .65, .3], 3, 3, 1); burst(H.x, 1.8, H.z, 20, C_TEAL, 2, 3, 1);
+  if (room.lights) room.lights.push({ x: H.x, y: 2.4, z: H.z, r: 8, c: new THREE.Color(0xff9a3a).multiplyScalar(1.6), fl: 1, ph: 3 }); bark('signal');
+  happenDone(4, 'BURNING SIGNAL BRIGHT', 'The beacon catches. Far off, out on the Saltreach, a second fire answers it. They have seen you. +4 glints, and something is coming in the next room.'); H.st = 1;
+}
+function signalDrop() {
+  if (!run.signal || run.signal >= run.room || run.signalPaid || run.reward === 'rest') return; run.signalPaid = 1;
+  const [x, z] = freeSpot(pa.x + 1.5, pa.z - 1.5, .8); burst(x, 3, z, 30, C_TEAL, 2, 3, 1);
+  spawnPick('balm', x, z, { col: '#3fd6c8', on: () => { pl.hp = Math.min(pl.maxhp, pl.hp + 30); run.embers += 10; S.reward('mend'); texts.push({ x: pa.x, y: 2.4, z: pa.z, t: 1.2, s: '+30 HP · +10 glints · from the Static', c: '#3fd6c8', big: true }); } });
+  setTimeout(() => { if (state === 'play') showBanner('', 'Calder, on the radio: "We saw your fire. Something\'s coming over the wall for you. Catch."'); }, 2200);
+}
+// FRIEND OR FOE: after a quiet room, somebody in your coat. Its hands are white
+function foeFrame(H, dt) {
+  if (H.st === 0 && room.calm && clearT < 0 && pl) { const bx = pa.x - Math.sin(pa.yaw) * 4, bz = pa.z - Math.cos(pa.yaw) * 4, [x, z] = freeSpot(clamp(bx, -HN + 2, HN - 2), clamp(bz, -HN + 2, HN - 2.5), .9);
+    const e = mkEnemy('o', x, z); e.st = 'intro'; e.stT = 2.4; e.maxhp = e.hp = 130 + run.room * 14; e.dmg = 9 + run.room * .9; e.a.yaw = Math.atan2(pa.x - x, pa.z - z); ents.push(e); H.e = e; H.st = 1; H.x = x; H.z = z;
+    burst(x, 1, z, 26, [.92, .9, .86], 2, 2, .8); showBanner('FRIEND OR FOE?', 'Somebody behind you, in your coat, with your torch. You look down at its hands. They are white.'); A.tone(330, 1.6, 'sine', .03, 160); verse('l_foe'); bark('foe_see', 1); }
+  else if (H.st === 1 && H.e && H.e.st === 'intro') { H.e.a.seize = .3; faceTo(H.e.a, pa.x, pa.z, dt, 4); if (H.e.stT <= 0) { H.e.st = 'chase'; H.e.cd = .4; S.windup('f', .4); } }
+}
+function foeAI(e, dt, d, ax, az) {
+  const a = e.a; let vx = 0, vz = 0; e.evCd = (e.evCd ?? 1) - dt; e.dCd = (e.dCd ?? 2) - dt;
+  if (e.st === 'dash') { vx = e.ldx * 12; vz = e.ldz * 12; if (Math.random() < .6) burst(a.x, .3, a.z, 1, [.92, .9, .86], 1, .6, .3); if (e.stT <= 0) { e.st = 'chase'; } return [vx, vz]; }
+  if (e.st === 'chase') {
+    if (pl.atkT > 0 && d < 2.6 && e.evCd <= 0) { e.evCd = 2.4; e.st = 'dash'; e.stT = .2; e.ldx = -az * e.strafe; e.ldz = ax * e.strafe; e.strafe *= -1; a.slots = []; if (a.dash) a.dash(); return [0, 0]; } // it knows your swing: it steps out of it the way you would
+    if (d > 5 && e.dCd <= 0) { e.dCd = 3; e.st = 'dash'; e.stT = .25; e.ldx = ax; e.ldz = az; if (a.dash) a.dash(); return [0, 0]; }
+    if (d > 1.6) { vx = ax * e.spd; vz = az * e.spd; } else faceTo(a, pa.x, pa.z, dt);
+    if (d < 2.3 && e.cd <= 0) { e.st = 'wind'; e.cn = 0; e.stT = e.wT = .42; a.slots = []; a.play('slash1', { snap: true, speed: .7 }); S.windup('f', .42); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.8); } }
+  else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 6); if (e.tm) chopMarkSet(e.tm, a.x, a.z, a.yaw, 1 - Math.max(0, e.stT) / e.wT);
+    if (e.stT <= 0) { if (d < 1.9 && Math.abs(wrapA(Math.atan2(pa.x - a.x, pa.z - a.z) - a.yaw)) < 1.3) hurtPlayer(e.dmg * (e.cn === 2 ? 1.4 : 1), 'your own echo'); dropTm(e); burst(a.x + Math.sin(a.yaw) * 1, .9, a.z + Math.cos(a.yaw) * 1, 10, [.92, .9, .86], 2, 1.2, .4); e.cn++;
+      if (e.cn < 3) { e.st = 'wind'; e.stT = e.wT = e.cn === 2 ? .5 : .3; a.slots = []; a.play(e.cn === 2 ? 'hammer' : 'slash2', { snap: true, speed: e.cn === 2 ? .6 : .8 }); S.windup('f', e.wT); e.tm = chopMark(scene, a.x, a.z, a.yaw, e.cn === 2 ? 2.1 : 1.8, e.cn === 2 ? 2.4 : undefined); vx = Math.sin(a.yaw) * 2.5; vz = Math.cos(a.yaw) * 2.5; }
+      else { e.st = 'rec'; e.stT = .9; e.cd = 1.5; } } }
+  else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
+  return [vx, vz];
+}
+function foeDown(e) {
+  if (!happen || happen.k !== 'foe' || happen.st === 9) return; shards(e.a.x, 1, e.a.z, 28, 4); burst(e.a.x, 1, e.a.z, 40, [.92, .9, .86], 3, 3, 1); S.shatter(); pl.hp = Math.min(pl.maxhp, pl.hp + 20); bark('foe_down', 1);
+  happenDone(20, 'NOT MY HANDS', 'It comes apart like the rest of them, and there is nothing under the glaze at all. You look at your own hands. Your colour. +20 glints, +20 HP.');
+}
 // the set pieces you break with the torch: the bricked kiln and the stone with Ode's name on it
 const PETITIONS = ['Petition to take the bell off Lantern Row. It rings at night and the children hum along wrong.', 'Petition for my brother, glazed at the Stair. He was only singing. Please let him come home, even quiet.', 'Petition that the Honoured Garden be opened on feast days, so we can see their faces again.', 'Petition to keep one lamp lit on the north wall. Just one. So the ones outside know where the city is.', 'We the undersigned are content. We are content. We are content. Please.'];
 function strikeSetPiece(H) {
@@ -3124,7 +3306,7 @@ function clearTrouble() { if (trouble) for (const o of trouble.objs) scene.remov
 function setTrouble() {
   clearTrouble(); const d = spec().d || 1, force = window.__trouble;
   if (!force && (save.runs < 1 || run.reward === 'rest' || run.ch === 'warden' || (run.room === 1 && run.ch === 'street') || Math.random() > .62)) return;
-  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2, firing: d === 6 ? 3 : 0, vigil: d === 7 ? 3 : 0, session: d === 8 ? 3 : 0 }; // the inner city has its own trouble in each district delete W[run.lastTrouble]; if (d === 3 && save.guards && save.guards.e) delete W.bell; // Vell is silent: nobody rings the hour
+  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2, firing: d === 6 ? 3 : 0, vigil: d === 7 ? 3 : 0, session: d === 8 ? 3 : 0, hands: d >= 2 ? 1.1 : 0, lullaby: d >= 3 ? 1 : 0 }; // the inner city has its own trouble in each district delete W[run.lastTrouble]; if (d === 3 && save.guards && save.guards.e) delete W.bell; // Vell is silent: nobody rings the hour
   let k = force, r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); if (!k) for (const [n, w] of Object.entries(W)) { r -= w; if (r <= 0) { k = n; break; } } if (!TROUBLES[k]) return;
   const T = trouble = { k, objs: [], ann: .5, t: 0 }; run.lastTrouble = k; (run.trbSeen = run.trbSeen || []).push(k); bark('t_' + k, .6); const add = o => { scene.add(o); T.objs.push(o); return o; };
   if (k === 'bell') { const [x, z] = freeSpot(rnd(-2, 2), rnd(-3, 1), 1.2); T.x = x; T.z = z; T.cd = 5; T.mark = slamMark(scene, x, z, 1.3); T.objs.push(T.mark); T.mark.material.opacity = 0; T.mark.userData.lip.material.opacity = .18; }
@@ -3132,6 +3314,8 @@ function setTrouble() {
   else if (k === 'tide') { T.R = 17; const m = new THREE.Mesh(new THREE.RingGeometry(1, 4, 72, 1), basic(0x4a1c8a, .5)); m.rotation.x = -Math.PI / 2; m.position.y = .045; m.renderOrder = 1; add(m); T.m = m; T.rim = add(soundRing(scene, 'hum', 0, 0)); T.tick = 0; }
   else if (k === 'kites') { if (waves[0]) waves[0].push('w'); if (waves[1]) waves[1].push('w'); }
   else if (k === 'firing') { T.cd = 3.5; T.n = 0; }
+  else if (k === 'hands') { T.H = []; T.cd = 2.5; T.broke = 0; }
+  else if (k === 'lullaby') { T.dz = 0; T.ph = 0; T.act = 0; T.nods = 0; T.ring = add(flat(ringGeo, basic(0xb08aff, 0, true), 0, 0, 1)); T.veil = add(flat(discGeo, basic(0x2a1650, 0), 0, 0, 1)); T.veil.renderOrder = 2; }
   else if (k === 'vigil') { T.M = []; const spots = [[-6, -5], [6, -5], [-6, 5], [6, 5]].map(([x, z]) => freeSpot(x + rnd(-1, 1), z + rnd(-1, 1), 1));
     for (const [x, z] of spots) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); const porc = surfMat(envU(), [.86, .84, .8]), cloth = surfMat(envU(), [.3, .28, .36]);
       const part = (geo, mat, px, py, pz) => { const o = new THREE.Mesh(attrs(geo, 9), mat); o.position.set(px, py, pz); g.add(o); return o; };
@@ -3152,10 +3336,18 @@ function setTrouble() {
 }
 function troubleFrame(dt, playing) {
   const T = trouble; if (!T || !playing) return; const fight = !door && (ents.some(e => !e.dying) || tele.length > 0 || waveI < waves.length);
-  if (T.ann > 0 && !arrive && !sceneT && !talk) { T.ann -= dt; if (T.ann <= 0) { showBanner(TROUBLES[T.k][0], TROUBLES[T.k][1]); S.tollWarn(.6); } }
+  if (T.ann > 0 && !arrive && !sceneT && !talk) { T.ann -= dt; if (T.ann <= 0) { showBanner(TROUBLES[T.k][0], TROUBLES[T.k][1]); S.tollWarn(.6); const V = { dark: 'k_bolt', hands: 'k_walls', lullaby: 'k_drift', lamp: 'k_crack', session: 'l_seven' }[T.k]; if (V) verse(V); } }
   if (T.k === 'bell') { const sc = 1 + (run.room - 1) * .16; if (fight) T.cd -= dt; const w = fight && T.cd < 1.2 ? 1 - Math.max(0, T.cd) / 1.2 : 0; if (fight && T.cd < 1.2 && T.cd + dt >= 1.2) S.tollWarn(1.1);
     slamMarkSet(T.mark, w); T.mark.material.opacity = w * .3; T.mark.userData.lip.material.opacity = .18 + w * .7;
     if (T.cd <= 0) { T.cd = 7.5; addRing(T.x, T.z, .5, 6.5, 15, 9 * sc, false, 'a tolling bell', 20); S.toll(1.1); addShake(.14); rum(240, .5, .3); burst(T.x, .2, T.z, 16, [.9, .65, .35], 3, 2, .5); } }
+  else if (T.k === 'hands') { if (fight) T.cd -= dt; if (T.cd <= 0) { T.cd = Math.max(1.7, 3.3 - run.room * .1); if (T.H.filter(h => !h.gone).length < (run.room >= 7 ? 3 : 2)) spawnHand(T); }
+    for (const h of T.H) handFrame(T, h, dt, fight); T.H = T.H.filter(h => !h.gone); }
+  else if (T.k === 'lullaby') { T.ph += dt; const swell = fight && T.ph % 9 < 6; if (fight && T.ph % 9 < dt * 1.5) { A.tone(98, 6, 'sine', .022, 110); A.tone(147, 6, 'sine', .012, 165); }
+    if (pl.atkT > 0 || pa.dashT > 0) T.act = 0; else T.act += dt;
+    if (swell && T.act > .8) T.dz += dt * (.19 + run.room * .008); else T.dz -= dt * (swell ? .05 : .3); if (pl.atkT > 0) T.dz -= dt * .5; T.dz = clamp(T.dz, 0, 1);
+    T.ring.position.set(pa.x, .045, pa.z); T.ring.scale.setScalar(3.4 - T.dz * 2.5); T.ring.material.opacity = T.dz * (swell ? .7 : .35); T.veil.position.set(pa.x, .03, pa.z); T.veil.scale.setScalar(3.4 - T.dz * 2.5); T.veil.material.opacity = T.dz * .25;
+    if (swell) for (const e of ents) if (!e.dying && e.t === 'f' && e.st === 'chase') e.a.seize = Math.max(e.a.seize, .12 + .1 * Math.sin(time * 2.2)); // they sway with it
+    if (T.dz >= 1) { T.dz = .3; T.nods++; pl.glz = Math.max(pl.glz, 1.4); pl.atkCd = Math.max(pl.atkCd, .7); pa.seize = Math.max(pa.seize, .8); texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.4, s: 'drifting off…', c: '#c9a8ff', big: true }); addShake(.06); A.tone(220, 1.4, 'sine', .04, 110); bark('t_lullaby_nod', 1); } }
   else if (T.k === 'dark') { const D = bfx.dark; if (D && D.torch) { const p = D.P[0]; p.x = p.tx = pa.x; p.z = p.tz = pa.z; p.r = 3.1 + Math.sin(time * 9) * .08; if (!fight && !D.dying) stopDark(); } }
   else if (T.k === 'tide') { T.R = fight ? Math.max(5.2, T.R - dt * .2) : Math.min(19, T.R + dt * 6); T.m.scale.setScalar(T.R); T.m.material.opacity = .42 + .08 * Math.sin(time * 3); soundRingSet(T.rim, T.R, time, fight ? 1 : .3);
     if (fight && Math.hypot(pa.x, pa.z) > T.R + .1) { T.tick -= dt; if (T.tick <= 0) { T.tick = .7; hurtPlayer(3, 'the rising hush', true); pa.seize = Math.max(pa.seize, .4); } } else T.tick = .25; }
@@ -3213,7 +3405,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns');
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe');
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3236,6 +3428,18 @@ function setHappen() {
     const fl = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), basic(0x9ff5ea, 1, true)); fl.position.set(.7, .12, 0); g.add(fl); happen.fl = fl;
     scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0x3fd6c8, .5, true), x, z, .8)); happen.x = x; happen.z = z;
   }
+  else if (h.k === 'hear') { // somebody hidden in the room, humming the wrong notes so they stay awake
+    let b = (room.breaks || []).filter(b => !b.gone && Math.hypot(b.x, b.z - 6) > 4).sort(() => Math.random() - .5)[0];
+    if (!b) { const [x, z] = floorPt(2.5, .8), o = new THREE.Group(); o.position.set(x, 0, z); const wood = surfMat(envU(), [.36, .26, .17]), band = surfMat(envU(), [.2, .2, .22]);
+      const bar = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.34, .3, .8, 12), 10), wood); bar.position.y = .4; o.add(bar); for (const y of [.15, .65]) { const r = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.35, .35, .05, 12), 11), band); r.position.y = y; o.add(r); }
+      (roomG || scene).add(o); const pil = { x, z, r: .38 }; room.pillars.push(pil); b = { x, z, r: .4, o, pil }; (room.breaks = room.breaks || []).push(b); }
+    const rip = flat(ringGeo, basic(0x3fd6c8, 0, true), b.x, b.z, .5); happen.objs.push(rip); Object.assign(happen, { b, rip, x: b.x, z: b.z, cd: 1, rt: 9 }); }
+  else if (h.k === 'signal') { // an old beacon, cold. The Static would see it from the Saltreach
+    const [x, z] = freeSpot(rnd(-1, 1) * (HN - 3), rnd(-HN + 3, -2), 1.2), g = new THREE.Group(); g.position.set(x, 0, z); const iron = surfMat(envU(), [.2, .2, .22]), coal = surfMat(envU(), [.12, .1, .1]);
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.04, .05, 1.5, 6), 11), iron); const an = i * 2.094; l.position.set(Math.cos(an) * .32, .7, Math.sin(an) * .32); l.rotation.set(Math.sin(an) * .22, 0, -Math.cos(an) * .22); g.add(l); }
+    const bowl = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.5, .28, .3, 14, 1, true), 11), iron); bowl.position.y = 1.45; g.add(bowl); const c = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.45, .45, .08, 14), 10), coal); c.position.y = 1.5; g.add(c);
+    const fire = new THREE.Group(); fire.position.y = 1.55; fire.visible = false; g.add(fire); const f1 = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.6, 10, 1, true), basic(0xff9a3a, .8, true)); f1.position.y = .75; const f2 = new THREE.Mesh(new THREE.ConeGeometry(.24, 1.1, 8, 1, true), basic(0x9ff5ea, .9, true)); f2.position.y = .5; fire.add(f1, f2);
+    scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0xff9a3a, .35, true), x, z, 1.1)); room.pillars.push({ x, z, r: .45 }); Object.assign(happen, { x, z, g, fire, f1, f2 }); }
   else if (h.k === 'kilndoor') { // a small kiln, bricked up, with an iron door. Somebody is knocking on the inside
     const [x, z] = freeSpot(rnd(-5, 5), rnd(-6, -1), 1.6), g = new THREE.Group(); g.position.set(x, 0, z); const clay = surfMat(envU(), [.56, .34, .22]), iron = surfMat(envU(), [.2, .2, .22]);
     const dome = new THREE.Mesh(attrs(new THREE.SphereGeometry(1.1, 20, 10, 0, 6.283, 0, 1.57), 9), clay); dome.scale.y = 1.2; g.add(dome);
@@ -3261,7 +3465,7 @@ function setHappen() {
     scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0xe6e0c8, .35, true), x, z, .9)); room.pillars.push({ x, z, r: .3 }); Object.assign(happen, { x, z });
   }
 }
-function happenDone(pay, a, b) { const H = happen; H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
+function happenDone(pay, a, b) { const H = happen; { const V = { echo: 'k_echo', hollis: 'k_cantor', kilndoor: 'l_throat', hear: 'l_hear', signal: 'k_fire', foe: 'k_hands' }[H.k]; if (V) verse(V); if (H.k === 'lanterns' && H.got === H.L.length) verse('l_carry'); } H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
 function happenFrame(dt, playing) {
   const H = happen; if (H && H.k === 'echo' && H.fade > 0 && H.g) { H.fade -= dt; H.m.opacity = Math.max(0, H.fade / 1.2 * .4); H.g.position.y += dt * .6; }
   if (!H || !playing || H.st === 9 && !H.kite) return; H.t += dt;
@@ -3315,6 +3519,15 @@ function happenFrame(dt, playing) {
           if (l.y < 2.5 && Math.hypot(pa.x - l.x, pa.z - l.z) < .95) { l.got = 1; H.got++; run.embers += 3; burst(l.x, l.y, l.z, 16, [1, .8, .45], 1.5, 2, .7); texts.push({ x: l.x, y: l.y + .6, z: l.z, t: .9, s: '+3', c: '#ffc47a', big: false }); A.tone(523 * Math.pow(1.122, H.got), .6, 'sine', .03, 0); if (H.got === 1) bark('lanterns', .7); } }
         l.g.position.set(l.x, l.y + Math.sin(time * 2 + l.ph) * .05, l.z); l.g.rotation.y += dt * .4; l.ring.position.set(l.x, .04, l.z); l.ring.material.opacity = l.got || l.out || l.d > 0 ? 0 : .5 * clamp((2.5 - l.y) / .6, 0, 1); } // the warm ring under one says: still in reach
       if (!left) { const all = H.got === H.L.length; if (all) { pl.hp = Math.min(pl.maxhp, pl.hp + 15); S.reward('mend'); } happenDone(0, 'LAMPLIGHT, CARRY ME', H.got ? `You carried ${H.got} of ${H.L.length} up past the hum.${all ? ' Every one. +15 HP.' : ''} Somebody in Halcyon is looking up.` : 'They went up without you. Somebody in Halcyon is looking up anyway.'); (run.outs = run.outs || []).push(all ? 'lanterns_all' : 'lanterns'); } } }
+  else if (H.k === 'hear') { const b = H.b, dd = Math.hypot(pa.x - H.x, pa.z - H.z), vis = clamp(1 - (dd - 3) / 7, 0, 1);
+    if (b.gone) { if (H.st !== 9) { wakeGhost(H.x, H.z, false); save.woken = (save.woken || 0) + 1; store(); S.reward('mend'); burst(H.x, .8, H.z, 30, [1, .88, .65], 2.5, 2.5, .8); bark('hear');
+        happenDone(10, 'IF YOU HEAR ANYONE', 'Somebody was hiding in there, humming the wrong notes on purpose so they would remember they were awake. "I heard you coming. I\'ll be right there." +10 glints'); } }
+    else { H.cd -= dt; if (H.cd <= 0) { H.cd = 2.2; H.rt = 0; if (vis > .05) A.tone(392 + rnd(-14, 14), .6, 'sine', .008 + .03 * vis, 370 + rnd(-20, 20)); }
+    H.rt += dt; const u = Math.min(1, H.rt / 1.5); H.rip.scale.setScalar(.5 + u * 2.6); H.rip.material.opacity = (1 - u) * .7 * Math.max(.15, vis);
+    if (!H.told && dd < 8.5) { H.told = 1; showBanner('', 'Somebody is humming in here. Wrong notes, on purpose. If you hear anyone…'); } } }
+  else if (H.k === 'signal') { if (H.st === 1) { const k = 1 + .15 * Math.sin(time * 13) * Math.sin(time * 5.1); H.f1.scale.set(k, 1 + .25 * Math.sin(time * 7), k); H.f2.scale.set(1 / k, k, 1 / k); if (Math.random() < dt * 25) burst(H.x, 2.6, H.z, 1, [1, .65, .3], .8, 2.5, 1.2); }
+    else if (H.st === 0 && !H.told && Math.hypot(pa.x - H.x, pa.z - H.z) < 4) { H.told = 1; hint('signal'); showBanner('', 'An old beacon, cold. You could see a fire in this from the Saltreach. Strike it to light it.'); } }
+  else if (H.k === 'foe') { foeFrame(H, dt); }
   else if (H.k === 'kilndoor') { // knocking from inside, on the count, until the door gives
     if (H.st === 0) { H.knock -= dt; if (H.knock <= 0) { H.knock = H.hits ? 1.1 : 2.2; A.tone(90, .12, 'square', .05, 40); setTimeout(() => A.tone(90, .12, 'square', .05, 40), 180); H.door.position.z = 1.08; burst(H.dx, .5, H.dz, 3, [1, .6, .3], .6, .6, .3); if (!H.told && Math.hypot(pa.x - H.x, pa.z - H.z) < 7) { H.told = 1; showBanner('', 'Someone is knocking inside a kiln. Three knocks, then three more. Break the door.'); } } H.door.position.z += (1.05 - H.door.position.z) * Math.min(1, dt * 8); } }
   else if (H.k === 'namestone') { const w = .55 + .2 * Math.sin(time * 2.4); H.txt.material.opacity = H.st === 9 ? 0 : w; H.pool0.material.opacity = H.st === 9 ? 0 : .12 + .08 * Math.sin(time * 2.4);

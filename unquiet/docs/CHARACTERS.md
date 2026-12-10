@@ -210,7 +210,9 @@ which troubles he walked into. At the fire the Static answer to it, once each, t
   losing to a Glazer, a Penitent, the Stilled, Vell or Mereth (before either is silenced).
 - **Pell**: the woken who threw down a balm and rang a hand bell backwards; the Glazeworks; the drill; the firing; the person knocking inside a kiln.
 - **Sable**: Snuffers and dark rooms; the rising hush; kites; the vigil; the council in session; the stone with Ode's name on it ("Nobody gets to keep you").
-- **Calder** also asks about the petition in the Seats.
+- **Calder** also asks about the petition in the Seats, the lullaby, the hidden hummer ("Hum wrong and listen"), and, once six verses have come back, where the lamp songs came from.
+- **Pell** knows the Wirebinders' wire: it is the Static's own tower wire, stolen. And he threw the supply drop over the wall when Ode lit a beacon.
+- **Sable** on the white-handed echo ("Your hands are your colour, Ode. I'm looking at them.") and the hands in the walls.
 - **Kesh**: watches the sky after the kite you let go came back for you.
 
 **Another echo** is a set piece in the pool from the fourth run: once a room is quiet, a teal ghost of Ode

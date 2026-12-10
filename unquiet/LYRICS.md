@@ -400,6 +400,13 @@ The songs are not sung inside Halcyon, but their words turn up there:
   from one of his own letters, then goes out like a wick. Calder has a word about it at the fire.
 - **The signal tower** ("there's a fire out there, burning signal bright"): new lines from the lookout, and
   Calder once it is built.
+- **Verses** (journal, *Songs*): every line of the two lamp songs is something Ode can live in Halcyon, and it comes back to him when he does. Whole songs give a gift that stays.
+- **"I watch the walls, wondering what they'll take tonight"**: the *What They Take* trouble, porcelain hands out of the walls.
+- **"I can't drift off, the humming always comes back"**: *The Lullaby*, a room that sings Ode to sleep.
+- **"Echoes in my room, friend or foe?" / "Are my hands white?"**: the white-handed echo that fights like Ode.
+- **"Tie me down with the wires of the damned" / "the robe was white, the wire was teal"**: Wirebinders, white-robed Stilled with stolen tower wire.
+- **"If you hear anyone"**: somebody hidden in the room humming wrong. **"Burning signal bright"**: a beacon to light; the Static answer it.
+- **"Breaking off my glaze now"**: every swing or dash knocks the glaze off.
 - **The robe ending** closes on "The robe was white. The wire was teal. You can't tell any more which voice was
   yours."
 - **Hollis and Orsolo** quote Halcyon's side of the songs back at Ode ("Nothing wrong with you, Ode. Hum.",

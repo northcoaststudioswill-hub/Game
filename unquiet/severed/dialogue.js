@@ -154,6 +154,19 @@ export const TALK = {
       [C, "You talk in your sleep. Different voices."],
       [O, "Echoes. Friend or foe, I can never tell. Some of them have my memories on."],
       [C, "Then they're friends. Nobody else would want them."]] },
+    { id: 'c_lullaby', pri: 65, when: c => c.lastTrb.includes('lullaby'), lines: [
+      [C, "You came out yawning. Was it the lullaby?"],
+      [O, "The hum kept coming back. Softer every time. I nearly went down in the middle of a fight."],
+      [C, "That's how most of them went quiet. Not a fight. A song, and a long day, and nobody to keep them moving."],
+      [C, "Keep your lamp lit. Keep swinging. Don't let it get you still."]] },
+    { id: 'c_hear', pri: 68, when: c => c.lastHappen.includes('hear'), lines: [
+      [O, "Somebody was hiding in a barrel. Humming the wrong notes so they wouldn't go under."],
+      [C, "If you hear anyone. That's the oldest thing the Static ever said. Before the radio. Before the tower."],
+      [C, "Hum wrong and listen. If somebody hums wrong back, you're not the only one awake."]] },
+    { id: 'c_verses', pri: 60, when: c => c.verses.length >= 6, lines: [
+      [C, "You've been humming. Not the city's hum. Ours."],
+      [O, "Lines keep coming back to me. Things I've done in there turn into words."],
+      [C, "That's how the lamp songs got written. Somebody lived them first. Write the lines down. They're yours."]] },
     { id: 'c_petition', pri: 69, when: c => c.lastHappen.includes('petition'), lines: [
       [C, "You read a petition in the Seats. What did it ask for?"],
       [O, "Small things. A lamp on the north wall. Somebody's brother."],
@@ -240,6 +253,17 @@ export const TALK = {
     { id: 'p_glazer', pri: 66, when: c => c.last && /Glazer/.test(c.last.cause), lines: [
       [P, "You smell like the Glazeworks. Kiln-ash and teeth."],
       [P, "Glazers carry the crock on their backs. Break the crock and they're just people with spoons. Very angry people with spoons."]] },
+    { id: 'p_wire', pri: 71, when: c => c.verses.includes('l_wires') || (c.last && /Wirebinder/.test(c.last.cause)), lines: [
+      [P, "Let me see your wrist. That's a wire burn. Teal."],
+      [O, "Stilled in white robes. They threw it like a line and reeled me in."],
+      [P, "That's our wire. That's tower wire. They've been cutting it off the old masts and using it to tie people down."],
+      [P, "Hit the one holding it. Or pull. It's good wire but it's not that good. I know, I spliced half of it."]] },
+    { id: 'p_signal', pri: 69, when: c => c.lastHappen.includes('signal'), lines: [
+      [P, "Was that you? The fire, over the inner wall?"],
+      [O, "An old beacon. It still took."],
+      [P, "Calder was up the tower like a cat. We threw the whole kit over. Did it land?"],
+      [O, "Right at my feet."],
+      [P, "Ha! Burning signal bright. Light another one and I'll throw the good balm."]] },
     { id: 'p_firing', pri: 63, when: c => c.lastTrb.includes('firing'), lines: [
       [P, "Your coat's scorched in rings. They fired the kilns on you?"],
       [O, "The floor glowed before it went. Orange, then white."],
@@ -297,6 +321,15 @@ export const TALK = {
       [SB, "Snuffers. I hate Snuffers. They come through the drains sometimes, putting out lamps nobody's using."],
       [O, "They put out a whole room. I could only see as far as my torch."],
       [SB, "That's all you ever see anyway. They just make you notice. Keep your back to a wall and your torch out front."]] },
+    { id: 's_foe', pri: 77, when: c => c.lastHappen.includes('foe'), lines: [
+      [SB, "You keep looking at your hands."],
+      [O, "There was one of me in there. My coat. My torch. Its hands were white, and it knew how I swing."],
+      [SB, "Echoes in your room. Friend or foe."],
+      [O, "Foe."],
+      [SB, "Some of them are. The city keeps what it takes off you and makes it walk around. Your hands are your colour, Ode. I'm looking at them."]] },
+    { id: 's_hands', pri: 63, when: c => c.lastTrb.includes('hands'), lines: [
+      [SB, "Hands out of the walls? Yeah. I used to bolt the doors and shade the windows and they'd still come through the plaster."],
+      [SB, "They only take. They never keep hold long. Break the wrist and it gives it all back, and then some, out of shame."]] },
     { id: 's_vigil', pri: 63, when: c => c.lastTrb.includes('vigil'), lines: [
       [SB, "Porcelain mourners with candles. In the Garden?"],
       [O, "While the candles burned, nothing I hit would break properly."],
