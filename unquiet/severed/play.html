@@ -178,6 +178,12 @@ body.touch #boss .nm{font-size:16px}
 #lbT,#lbB{position:fixed;left:0;right:0;height:0;background:#000;z-index:4;transition:height .5s cubic-bezier(.3,0,.2,1);pointer-events:none}#lbT{top:0}#lbB{bottom:0}
 body.cine #lbT,body.cine #lbB{height:11vh}
 body.cine #hud,body.cine #tb{opacity:0;transition:opacity .3s}
+#arrive{position:fixed;left:0;right:0;bottom:15vh;z-index:5;pointer-events:none;padding-left:8vw;opacity:0}
+#arrive i{display:block;font-size:11px;letter-spacing:.42em;color:var(--teal,#3fd6c8);text-transform:uppercase;font-style:normal}
+#arrive b{display:block;font:900 clamp(40px,8vw,84px)/.9 var(--disp);letter-spacing:.05em;color:var(--porc);margin-top:8px}
+#arrive em{display:block;font-size:14px;opacity:.7;margin-top:10px;font-style:normal}
+#arrive small{display:block;max-width:min(560px,80vw);margin-top:22px;padding-left:12px;border-left:2px solid #3fd6c8;font-size:14px;line-height:1.45;color:#e6e0c8}
+#arrive small span{display:block;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.6;margin-bottom:3px}
 #bossIntro{position:fixed;left:0;right:0;bottom:16vh;z-index:5;pointer-events:none;text-align:left;padding-left:8vw;opacity:0}
 #bossIntro.go{animation:bi 2.6s ease both}
 #bossIntro b{display:block;font:900 clamp(48px,11vw,110px)/.85 var(--disp);letter-spacing:.04em;color:var(--porc)}
@@ -382,6 +388,7 @@ body.touch #legend{display:none!important}
 </div>
 <div id="boss" class="hidden"><div class="nm">CANTOR ORSOLO</div><div class="tt">Keeper of the north gate</div><div class="bb"><u></u><i></i><s></s><s></s></div></div>
 <div id="stamp" class="hidden">District cleared</div>
+<div id="arrive"><i></i><b></b><em></em><small></small></div>
 <div id="bossIntro"><i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em></div>
 <div id="keys"></div>
 <div id="tb" class="hidden">

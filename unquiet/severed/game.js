@@ -484,7 +484,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -969,7 +969,35 @@ function clearRoom() {
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
+/* arriving in a district: a short letterboxed shot. The camera starts wide over the room and comes down onto Ode while
+   Calder talks over the radio. The first visit to a district runs longer; any strike, use or skip ends it */
+const RADIO = {
+  1: ["Market's gone quiet. Quiet's the problem. Make them hear you.", 'Stalls are still up. Nobody sells anything here, they just stand by them.'],
+  2: ["The stair goes up further than it looks. Don't stand in the dark water, Ode, it drinks.", 'Count the steps if it helps. Something else in there is counting too.'],
+  3: ['Bellyard. Every bell in Halcyon gets cast here. Ring one at the wrong time and see what wakes.', "They've hung new bells since last night. That's Vell, showing off."],
+  4: ['The halls listen. Talk low, hit hard, keep moving.', "Pell swears the walls in there have ears. Pell's usually right about walls."],
+  6: ["You're past the gate. Nobody's been this far in. Lamp's still lit behind you.", "Glazeworks. That's where the white comes from. Don't breathe it."],
+  7: ['The Garden. Every stone in there was somebody once. Mereth tends them.', 'Mind where you step. Some of the stones are only sleeping.'],
+  8: ['The Seven Seats. The Cantors sit here when they meet. Count the empty ones.', "Hollis is above you now. You're close, Ode. Don't you dare stop."]
+};
+let arrive = null;
+function startArrive(D, d) {
+  save.seenD = save.seenD || []; const first = !save.seenD.includes(d); if (first) { save.seenD.push(d); store(); }
+  const L = RADIO[d] || ['Keep the light up.']; arrive = { t: 0, T: first ? 4 : 2.6 };
+  const el = $('arrive'); el.querySelector('i').textContent = d >= 6 ? `The inner city · district ${d - 1} of seven` : `District ${d} of Halcyon`;
+  el.querySelector('b').textContent = D.name.replace('THE ', ''); el.querySelector('em').textContent = D.line;
+  el.querySelector('small').innerHTML = `<span>Calder, on the radio</span>"${first || L.length < 2 ? L[0] : L[1 + (save.runs || 0) % (L.length - 1)]}"`;
+  el.style.opacity = 0; document.body.classList.add('cine'); banner = null;
+  camT.set(0, .9, -3); zoom = 7.4; waveT = Math.max(waveT, arrive.T + .5); if (sceneT) sceneT.t += arrive.T; S.toll(.7); rum(200, .2, .3);
+}
+function skipArrive() { if (arrive) arrive.t = Math.max(arrive.t, arrive.T - .35); }
+function arriveFrame(dt) {
+  if (!arrive) return; arrive.t += dt; const u = arrive.t / arrive.T;
+  $('arrive').style.opacity = Math.min(1, Math.max(0, (arrive.t - .35) / .5)) * Math.min(1, Math.max(0, (arrive.T - arrive.t) / .4));
+  if (u >= 1) { arrive = null; $('arrive').style.opacity = 0; waveT = Math.min(waveT, .5); if (!talk && !boss) document.body.classList.remove('cine'); }
+}
 function enterRoom(k, reward, ch) {
+  arrive = null; $('arrive').style.opacity = 0;
   for (const h of hintQ) { const i = save.hints.indexOf(h); if (i >= 0) save.hints.splice(i, 1); } hintQ = hintQ.filter(h => h.startsWith('pg')); // hints about the last room are stale now
   clearRoom(); run.room = k; run.ch = ch || 'street'; clearT = -1; wipeT = .7; document.body.classList.remove('cine'); run.reward = reward || 'gift'; run.roomT0 = time; run.roomDmg = 0;
   $('rooms').innerHTML = Array.from({ length: ROOMS }, (_, i) => `<i class="${i + 1 < k ? 'done' : i + 1 === k ? 'now' : ''}${i + 1 === ROOMS ? ' boss' : ''}"></i>`).join('');
@@ -987,7 +1015,7 @@ function enterRoom(k, reward, ch) {
     waves = W0.map(w => rule('gather') && w[0] !== 'W' ? [...w, 'f'] : w.slice()); waveI = 0; waveT = 1.2;
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
-    const first = run.ch === 'street'; if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) showBanner(D.name, D.line); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
+    const first = run.ch === 'street'; if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
     sceneT = Gd ? null : { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
@@ -1203,6 +1231,7 @@ addEventListener('keydown', e => {
   const scr = curScreen(), menu = !!scr && scr !== 'hub', ae = document.activeElement;
   if (k === 'tab' || (!menu && (k.startsWith('arrow') || k === ' '))) e.preventDefault();
   if (was) return;
+  if (arrive && state === 'play' && !paused && (k === 'escape' || k === ' ' || isK('use', k) || USE.includes(k))) { skipArrive(); return; }
   if (k === 'escape') {
     if (talk) { skipTalk(); return; }
     if (menu) { if (BACKS[scr]) $(BACKS[scr]).click(); return; }
@@ -1292,6 +1321,7 @@ function padFrame(dt) {
     return;
   }
   if (state !== 'play' || paused) return;
+  if (arrive) { if (H(BTN.A) || H(BTN.B) || H(BTN.X) || H(BTN.Y)) skipArrive(); return; }
   if (talk) { if (H(BTN.Y) || H(BTN.B)) skipTalk(); else if (H(BTN.A) || H(BTN.X)) nextLine(); return; }
   if (H(BTN.MENU)) { setPause(true); return; }
   if (HB('map')) { openMap('play'); return; }
@@ -1689,6 +1719,7 @@ const MOVES = {
   flurry: { R: 1.7, A: 1.1, dmg: .72, kb: 1.6 }, flurry3: { R: 1.95, A: 1.25, dmg: 1.35, kb: 6.5, big: true }, cleave: { R: 2.75, A: 9, dmg: 2.1, kb: 8, big: true }
 };
 function attack(aimed) {
+  if (arrive) { skipArrive(); return; }
   if (pl.shade > 0) return;
   if (pl.cling) { if (pl.atkCd <= 0) { pl.atkCd = .2; shakeCling(); } return; }
   if (pl.atkCd <= 0 && pa.dashT <= 0) { const w = wakeTarget(); if (w) { doWake(w); return; } }
@@ -2564,6 +2595,7 @@ function update(dt) {
   fxFrame(dt); shardFrame(dt); sparkFrame(dt); discFrame(dt); fireFrame(dt); ghostFrame(dt); airFrame(dt); vesperFrame(dt); if (run && state !== 'title') meetFrame(dt); if (state === 'play' || state === 'boon') pickFrame(dt);
   fire.scale.set(1 + Math.sin(time * 13) * .15, 1.4 + Math.sin(time * 9) * .4, 1 + Math.cos(time * 11) * .15);
 
+  if (state === 'play' && !paused) arriveFrame(dt);
   if (sceneT && state === 'play' && !talk && !paused) { sceneT.t -= dt; if (sceneT.t <= 0) { const w = sceneT.who, f = sceneT.then; sceneT = null; startTalk(w, f); } }
 
   if (atCamp()) { campUpdate(dt); return; }
@@ -2577,7 +2609,7 @@ function update(dt) {
   else if (mouse.down && playing && pl.atkCd <= 0 && pa.dashT <= 0 && pl.buf <= 0) { mouseAim(); attack(true); } // hold to keep swinging
   if (pl.dashCh < pl.dashMax) { pl.dashCd += dt; if (pl.dashCd >= pl.dashCdMax) { pl.dashCd = 0; pl.dashCh++; } }
   if (pa.dashT <= 0) {
-    const [mx, mz, mm] = playing ? moveInput() : [0, 0, 0];
+    const [mx, mz, mm] = playing && !arrive ? moveInput() : [0, 0, 0];
     if (pl.atkT > 0) { // swinging: a short step in toward the target, then planted; a twirl turns Ode right round
       if (pl.step && pl.step.t > 0) { pl.step.t -= dt; pa.vx = pl.step.vx; pa.vz = pl.step.vz; } else { pa.vx *= Math.exp(-dt * 30); pa.vz *= Math.exp(-dt * 30); }
       pa.yaw = pl.face; if (pl.twT != null && pl.twT >= 0 && pl.twT < .32) { pl.twT += dt; const u = Math.min(1, pl.twT / .32); pa.yaw = pl.face + 6.2832 * (u * u * (3 - 2 * u)); } }
@@ -3220,6 +3252,7 @@ function updCamera(dt) {
   if (state === 'hub') { // follow Ode around camp; lean in to whoever is talking
     const t = talk && talk.actor; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = t ? 1.1 : .9; zt = t ? 2.15 : 2.9;
   } else if (atCamp()) { const o = tall ? 2.1 : .4, sh = state === 'title' && !tall ? 1.5 : 0; tx = CAMP.x + o - sh; ty = 1; tz = CAMP.z + o + sh; zt = tall ? 2.2 : 2.3; }
+  else if (arrive && state === 'play') { const u0 = Math.min(1, arrive.t / (arrive.T * .85)), u = u0 * u0 * (3 - 2 * u0); tx = pa.x * u; tz = -3 + (pa.z + 3) * u; ty = .9; zt = 7.4 - 2.4 * u; }
   else if (talk && state === 'play') { const t = talk.actor && talk.actor !== pa ? talk.actor : null; tx = t ? (pa.x + t.x) / 2 : pa.x; tz = t ? (pa.z + t.z) / 2 : pa.z; ty = 1.1; zt = t ? 2.9 : 2.4; }
   else { const k = Math.min(1, camPunch.t / .25); tx = pa.x + (camPunch.x - pa.x) * camPunch.w * k; ty = .9; tz = pa.z + (camPunch.z - pa.z) * camPunch.w * k; zt = 5.0 - 1.1 * k; camPunch.t = Math.max(0, camPunch.t - dt); }
   camT.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * (camT.distanceTo(new THREE.Vector3(tx, ty, tz)) > 20 ? 99 : 6)));
