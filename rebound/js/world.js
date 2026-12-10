@@ -558,6 +558,61 @@ export function buildWorld(scene, cw, opts = {}) {
     B.aabb(x1 - 0.2, x1, 0, 1.6, -50, 34, M.metal, { uv: 2 });
   }
 
+  // ------------------------------------------------------------ Freeway to Nowhere (south-west corner)
+  // An unfinished elevated highway stub: a 34 m on-ramp climbs west to a 5 m deck that just stops, with a
+  // vert quarter where the road should go on. Guard rails run the full length. Under the deck, locals
+  // poured a DIY spot: a concrete hump and a manual pad between the pillars.
+  {
+    const z0 = 108, z1 = 116, FH = 5, T = 0.6;
+    B.ramp(-73, 112, 4, 17, 0, FH, -Math.PI / 2, M.concreteDark, { uv: 4 }); // on-ramp, x -56 → -90
+    B.aabb(-118, -90, FH - T, FH, z0, z1, M.concreteDark, { uv: 4 });
+    for (const x of [-94, -102, -110, -116.5]) for (const z of [109, 115]) B.cyl(x, 0, z, 0.5, FH - T, M.concrete, { seg: 12 });
+    for (const z of [z0 + 0.3, z1 - 0.3]) {
+      B.aabb(-117.9, -90, FH, FH + 0.8, z - 0.2, z + 0.2, M.concrete, { uv: 2 }); // jersey barrier on the deck
+      B.rail([V3(-56.6, 0.85, z), V3(-90, FH + 0.85, z), V3(-117.7, FH + 0.85, z)], { posts: false, r: 0.06, name: 'Guard Rail' }); // one rail, ramp to road's end
+      for (let x = -59; x > -90; x -= 3) { const h = (-56.6 - x) / 33.4 * FH; B.add(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 6), B.railMat, x, h + 0.42, z); } // posts up the ramp
+    }
+    B.ramp(-116.4, 112, 3.6, 1.6, FH, FH + 3.2, -Math.PI / 2, M.concrete, { profile: 'quarter', uv: 2, base: FH }); // the end of the road
+    for (let x = -92; x > -116; x -= 4) B.add(new THREE.PlaneGeometry(2, 0.2).rotateX(-Math.PI / 2), M.white, x, FH + 0.01, 112);
+    // overhead sign gantry
+    B.box(-100, FH + 0.8, z0 + 0.3, 0.3, 4.6, 0.3, M.dark, { collide: false }); B.box(-100, FH + 0.8, z1 - 0.3, 0.3, 4.6, 0.3, M.dark, { collide: false });
+    B.box(-100, FH + 5.2, 112, 0.4, 0.3, 8, M.dark, { collide: false });
+    sign('ROAD ENDS  ·  NO EXIT', '#2f6a3a', '#f4f1ea', -99.78, FH + 4.4, 112, 6, 1.3, Math.PI / 2, false);
+    // the DIY underneath
+    B.ramp(-101.6, 112, 3, 1.4, 0, 0.9, -Math.PI / 2, M.concrete, { uv: 2 }); B.ramp(-104.4, 112, 3, 1.4, 0, 0.9, Math.PI / 2, M.concrete, { uv: 2 }); // a hump across the lane
+    B.aabb(-97.5, -93, 0, 0.32, 110.8, 113.2, M.concrete, { uv: 1 });
+    for (const z of [110.82, 113.18]) B.rail([V3(-97.4, 0.34, z), V3(-93.1, 0.34, z)], { posts: false, r: 0.05, name: 'DIY Ledge' });
+    addDecal(TX.graffiti(2), -110, 2.2, 108.98, 3, 2, Math.PI);
+    addDecal(TX.graffiti(8), -94, 2.2, 115.02, 3, 2, 0);
+    sign('FREEWAY TO NOWHERE', '#1d1b22', '#ffd23f', -54, 2.6, 106, 6.5, 1.1, Math.PI / 2, true);
+    B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -54.1, 1.3, 103); B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -54.1, 1.3, 109);
+  }
+
+  // ------------------------------------------------------------ The Box Yard (stacked containers, east strip)
+  // Shipping containers by the east wall: ramp onto a long one-high row, a plank ramp up its back to a
+  // two-high, two-wide stack, and a crane cable rail that runs from the stack top down to the street.
+  {
+    const ct = (c) => wmat(TX.get('metal'), c);
+    const CH = 2.6, cols = [ct(0xe0705a), ct(0x5ab8b0), ct(0xf2c860), ct(0x9aa3ad), ct(0x7a8ad8), ct(0xd8905a)];
+    const box = (x0, x1, y0, z0, z1, m) => { B.aabb(x0, x1, y0, y0 + CH, z0, z1, m, { uv: 2 }); B.aabb(x0 + 0.05, x1 - 0.05, y0 + CH, y0 + CH + 0.04, z0 + 0.05, z1 - 0.05, M.dark, { uv: 1, collide: false }); };
+    // row A: three containers end to end along x, one high
+    for (let i = 0; i < 3; i++) box(100 + i * 5.4, 105.4 + i * 5.4, 0, 22.75, 25.25, cols[i]);
+    for (let i = 0; i < 3; i++) box(100 + i * 5.4, 105.4 + i * 5.4, 0, 20.25, 22.75, cols[i + 3]); // two deep
+    B.ramp(102.7, 27.65, 1.25, 2.4, 0, CH, Math.PI, M.ply, { uv: 1 }); // up onto row A from the south
+    B.ramp(112.1, 24, 1.25, 4.1, CH, CH * 2, Math.PI / 2, M.ply, { uv: 1, base: CH }); // plank ramp up to the stack
+    // row B: two wide, two high, five long (z -4.75..25.25)
+    for (let i = 0; i < 5; i++) for (const [xa, xb] of [[116.2, 118.7], [118.7, 121.2]]) { box(xa, xb, 0, -4.75 + i * 6, 1.25 + i * 6, cols[(i + (xa > 117 ? 1 : 0)) % 6]); box(xa, xb, CH, -4.75 + i * 6, 1.25 + i * 6, cols[(i + 3) % 6]); }
+    // loose containers to hop between
+    box(102.75, 105.25, 0, -1, 5, cols[1]); box(105, 111, 0, -7.25, -4.75, cols[2]); box(105, 111, CH, -7.25, -4.75, cols[0]);
+    // the crane: legs, a beam, and a cable rail from the stack top down to the street
+    for (const z of [7.5, 12.5]) { B.box(100, 0, z, 0.6, 12, 0.6, M.yellow, {}); B.box(124.4, 0, z, 0.6, 12, 0.6, M.yellow, { collide: false }); B.box(112.2, 12, z, 25, 0.8, 0.8, M.yellow, { collide: false, uv: 2 }); }
+    B.box(116.4, 11.2, 10, 1.6, 0.8, 5.8, M.dark, { collide: false }); // trolley
+    B.rail([V3(116.4, CH * 2 + 0.9, 10), V3(99, 1.0, 10)], { posts: false, r: 0.06, name: 'Crane Cable', mat: M.dark });
+    B.cyl(99, 0, 10, 0.15, 1.0, M.dark, { seg: 8 });
+    B.add(new THREE.CylinderGeometry(0.05, 0.05, 5.4, 6), M.dark, 116.4, CH * 2 + 3.5, 10); // hoist line
+    sign('BOX YARD', '#2f8a8a', '#fff3dc', 100, 4.2, 25.3, 5, 1, 0, true);
+  }
+
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
   // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.

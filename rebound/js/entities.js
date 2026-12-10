@@ -132,6 +132,8 @@ export class Entities {
     line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
     line(V3(114, 1.6, 55.25), V3(102, 4.6, 55.25), 4); line(V3(96, 7.9, 47), V3(104, 7.9, 47), 3); line(V3(64, 8.2, 47), V3(61, 6.6, 47), 2); line(V3(74, 0.9, 38), V3(86, 0.9, 38), 3); // Gutter Garage
     line(V3(-114, 4.7, 14), V3(-114, 2.4, -6), 4); line(V3(-118, 1.4, -24), V3(-110, 1.4, -24), 3); line(V3(-114, 4.2, 20), V3(-114, 4.2, 28), 3); // Starlite Drive-In
+    line(V3(-60, 1.6, 112), V3(-86, 5.4, 112), 5); line(V3(-95, 5.8, 112), V3(-112, 5.8, 112), 4); line(V3(-101.5, 1.7, 112), V3(-104.5, 1.7, 112), 2); // Freeway to Nowhere
+    line(V3(101, 3.4, 24), V3(110, 3.4, 24), 3); line(V3(118.7, 6.0, -2), V3(118.7, 6.0, 22), 5); line(V3(112, 4.3, 10), V3(103, 2.0, 10), 3); // Box Yard
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);

@@ -1,0 +1,45 @@
+// Freeway to Nowhere and the Box Yard, by real rides on the pad.
+const g=game,P=g.player,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-9; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY}; };
+G.found={};
+// 1. up the on-ramp to the deck
+T.place(-50,0.05,112,-Math.PI/2,'board',[-12,0,0]); P.state='ground';
+let a=path(300,{ly:-1,rt:1},()=>P.pos.x<-95);
+ok(!a.bail && Math.abs(P.pos.y-5)<0.15, `up the on-ramp onto the deck (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 2. the end-of-the-road quarter: up and back
+a=path(240,{},()=>P.vel.x>3 && P.state==='ground');
+ok(!a.bail && a.maxY>7.5 && P.vel.x>3, `the end quarter sends you back (peak ${a.maxY.toFixed(2)}, ${P.state} vx ${P.vel.x.toFixed(1)})`);
+T.snap('fw_deck');
+// 3. guard rail grind down the on-ramp side, long enough for the City Goal
+T.place(-100,5.95,108.3,Math.PI/2,'board',[9,0,0]); P.state='air'; T.set('B',true); let gr=null,gt=0;
+for(let i=0;i<300;i++){ fr({}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+const gEnd=P.pos.clone(), gSt=P.state; T.set('B',false); run(60,{});
+ok(gr==='Guard Rail' && !!g.goals.done.guard, `grinds the Guard Rail (${gr}, ${gt} frames, goal ${!!g.goals.done.guard}, left at ${gEnd.x.toFixed(1)},${gEnd.y.toFixed(1)} as ${gSt})`);
+// 4. Freeway Drop off the side
+T.place(-104,5.05,113,0,'board',[0,0,7]); P.state='ground'; g.combo.reset(); run(2,{}); T.set('A',true); run(6,{}); T.set('A',false);
+a=path(160,{},()=>P.state==='ground' && P.pos.y<1); run(20,{});
+ok(!!G.found.fwdrop && !a.bail, `Freeway Drop over the barrier (${g.combo.list.join(',')}; at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)},${P.pos.z.toFixed(1)})`);
+// 5. ride under the deck through the DIY hump
+T.place(-90,0.05,112,-Math.PI/2,'board',[-9,0,0]); P.state='ground';
+a=path(160,{},()=>P.pos.x<-108);
+ok(!a.bail && P.pos.x<-108 && a.maxY<3.5, `rides the DIY under the deck (peak ${a.maxY.toFixed(2)}) ${a.t.join(' ')}`);
+T.snap('fw_diy');
+// 6. box yard: up the ramp onto row A, then the plank ramp up to the stack
+T.place(102.7,0.05,34,Math.PI,'board',[0,0,-10]); P.state='ground';
+a=path(160,{ly:-1},()=>P.pos.z<23.5 && P.state==='ground');
+ok(!a.bail && Math.abs(P.pos.y-2.6)<0.15, `up onto row A (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+T.place(106,2.65,24,Math.PI/2,'board',[10,0,0]); P.state='ground';
+a=path(160,{ly:-1},()=>P.pos.x>117 && P.state==='ground');
+ok(!a.bail && Math.abs(P.pos.y-5.2)<0.15, `plank ramp up onto the stack (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 7. crane cable from the stack top down to the street
+T.place(117.2,6.4,10,-Math.PI/2,'board',[-6,0,0]); P.state='air'; T.set('B',true); gr=null; gt=0;
+for(let i=0;i<300;i++){ fr({}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+T.set('B',false); a=path(90,{},()=>P.state==='ground');
+ok(gr==='Crane Cable' && gt>60 && !a.bail, `grinds the Crane Cable down (${gr}, ${gt} frames, ends ${P.state} x ${P.pos.x.toFixed(1)})`);
+// 8. stack drop
+T.place(119,5.25,6,-Math.PI/2,'board',[-8,0,0]); P.state='ground'; g.combo.reset();
+a=path(160,{},()=>P.state==='ground' && P.pos.y<1); run(20,{});
+ok(!!G.found.stack && !a.bail, `Stack Drop (${g.combo.list.join(',')})`);
+T.place(108,0.05,16,Math.PI*0.75,'board',[0,0,1]); P.state='ground'; run(4,{}); T.snap('fw_yard');
+return out;

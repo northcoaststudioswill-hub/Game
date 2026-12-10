@@ -2205,6 +2205,61 @@ function buildWorld(scene, cw, opts = {}) {
     B.aabb(x1 - 0.2, x1, 0, 1.6, -50, 34, M.metal, { uv: 2 });
   }
 
+  // ------------------------------------------------------------ Freeway to Nowhere (south-west corner)
+  // An unfinished elevated highway stub: a 34 m on-ramp climbs west to a 5 m deck that just stops, with a
+  // vert quarter where the road should go on. Guard rails run the full length. Under the deck, locals
+  // poured a DIY spot: a concrete hump and a manual pad between the pillars.
+  {
+    const z0 = 108, z1 = 116, FH = 5, T = 0.6;
+    B.ramp(-73, 112, 4, 17, 0, FH, -Math.PI / 2, M.concreteDark, { uv: 4 }); // on-ramp, x -56 → -90
+    B.aabb(-118, -90, FH - T, FH, z0, z1, M.concreteDark, { uv: 4 });
+    for (const x of [-94, -102, -110, -116.5]) for (const z of [109, 115]) B.cyl(x, 0, z, 0.5, FH - T, M.concrete, { seg: 12 });
+    for (const z of [z0 + 0.3, z1 - 0.3]) {
+      B.aabb(-117.9, -90, FH, FH + 0.8, z - 0.2, z + 0.2, M.concrete, { uv: 2 }); // jersey barrier on the deck
+      B.rail([V3(-56.6, 0.85, z), V3(-90, FH + 0.85, z), V3(-117.7, FH + 0.85, z)], { posts: false, r: 0.06, name: 'Guard Rail' }); // one rail, ramp to road's end
+      for (let x = -59; x > -90; x -= 3) { const h = (-56.6 - x) / 33.4 * FH; B.add(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 6), B.railMat, x, h + 0.42, z); } // posts up the ramp
+    }
+    B.ramp(-116.4, 112, 3.6, 1.6, FH, FH + 3.2, -Math.PI / 2, M.concrete, { profile: 'quarter', uv: 2, base: FH }); // the end of the road
+    for (let x = -92; x > -116; x -= 4) B.add(new THREE.PlaneGeometry(2, 0.2).rotateX(-Math.PI / 2), M.white, x, FH + 0.01, 112);
+    // overhead sign gantry
+    B.box(-100, FH + 0.8, z0 + 0.3, 0.3, 4.6, 0.3, M.dark, { collide: false }); B.box(-100, FH + 0.8, z1 - 0.3, 0.3, 4.6, 0.3, M.dark, { collide: false });
+    B.box(-100, FH + 5.2, 112, 0.4, 0.3, 8, M.dark, { collide: false });
+    sign('ROAD ENDS  ·  NO EXIT', '#2f6a3a', '#f4f1ea', -99.78, FH + 4.4, 112, 6, 1.3, Math.PI / 2, false);
+    // the DIY underneath
+    B.ramp(-101.6, 112, 3, 1.4, 0, 0.9, -Math.PI / 2, M.concrete, { uv: 2 }); B.ramp(-104.4, 112, 3, 1.4, 0, 0.9, Math.PI / 2, M.concrete, { uv: 2 }); // a hump across the lane
+    B.aabb(-97.5, -93, 0, 0.32, 110.8, 113.2, M.concrete, { uv: 1 });
+    for (const z of [110.82, 113.18]) B.rail([V3(-97.4, 0.34, z), V3(-93.1, 0.34, z)], { posts: false, r: 0.05, name: 'DIY Ledge' });
+    addDecal(TX.graffiti(2), -110, 2.2, 108.98, 3, 2, Math.PI);
+    addDecal(TX.graffiti(8), -94, 2.2, 115.02, 3, 2, 0);
+    sign('FREEWAY TO NOWHERE', '#1d1b22', '#ffd23f', -54, 2.6, 106, 6.5, 1.1, Math.PI / 2, true);
+    B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -54.1, 1.3, 103); B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, -54.1, 1.3, 109);
+  }
+
+  // ------------------------------------------------------------ The Box Yard (stacked containers, east strip)
+  // Shipping containers by the east wall: ramp onto a long one-high row, a plank ramp up its back to a
+  // two-high, two-wide stack, and a crane cable rail that runs from the stack top down to the street.
+  {
+    const ct = (c) => wmat(TX.get('metal'), c);
+    const CH = 2.6, cols = [ct(0xe0705a), ct(0x5ab8b0), ct(0xf2c860), ct(0x9aa3ad), ct(0x7a8ad8), ct(0xd8905a)];
+    const box = (x0, x1, y0, z0, z1, m) => { B.aabb(x0, x1, y0, y0 + CH, z0, z1, m, { uv: 2 }); B.aabb(x0 + 0.05, x1 - 0.05, y0 + CH, y0 + CH + 0.04, z0 + 0.05, z1 - 0.05, M.dark, { uv: 1, collide: false }); };
+    // row A: three containers end to end along x, one high
+    for (let i = 0; i < 3; i++) box(100 + i * 5.4, 105.4 + i * 5.4, 0, 22.75, 25.25, cols[i]);
+    for (let i = 0; i < 3; i++) box(100 + i * 5.4, 105.4 + i * 5.4, 0, 20.25, 22.75, cols[i + 3]); // two deep
+    B.ramp(102.7, 27.65, 1.25, 2.4, 0, CH, Math.PI, M.ply, { uv: 1 }); // up onto row A from the south
+    B.ramp(112.1, 24, 1.25, 4.1, CH, CH * 2, Math.PI / 2, M.ply, { uv: 1, base: CH }); // plank ramp up to the stack
+    // row B: two wide, two high, five long (z -4.75..25.25)
+    for (let i = 0; i < 5; i++) for (const [xa, xb] of [[116.2, 118.7], [118.7, 121.2]]) { box(xa, xb, 0, -4.75 + i * 6, 1.25 + i * 6, cols[(i + (xa > 117 ? 1 : 0)) % 6]); box(xa, xb, CH, -4.75 + i * 6, 1.25 + i * 6, cols[(i + 3) % 6]); }
+    // loose containers to hop between
+    box(102.75, 105.25, 0, -1, 5, cols[1]); box(105, 111, 0, -7.25, -4.75, cols[2]); box(105, 111, CH, -7.25, -4.75, cols[0]);
+    // the crane: legs, a beam, and a cable rail from the stack top down to the street
+    for (const z of [7.5, 12.5]) { B.box(100, 0, z, 0.6, 12, 0.6, M.yellow, {}); B.box(124.4, 0, z, 0.6, 12, 0.6, M.yellow, { collide: false }); B.box(112.2, 12, z, 25, 0.8, 0.8, M.yellow, { collide: false, uv: 2 }); }
+    B.box(116.4, 11.2, 10, 1.6, 0.8, 5.8, M.dark, { collide: false }); // trolley
+    B.rail([V3(116.4, CH * 2 + 0.9, 10), V3(99, 1.0, 10)], { posts: false, r: 0.06, name: 'Crane Cable', mat: M.dark });
+    B.cyl(99, 0, 10, 0.15, 1.0, M.dark, { seg: 8 });
+    B.add(new THREE.CylinderGeometry(0.05, 0.05, 5.4, 6), M.dark, 116.4, CH * 2 + 3.5, 10); // hoist line
+    sign('BOX YARD', '#2f8a8a', '#fff3dc', 100, 4.2, 25.3, 5, 1, 0, true);
+  }
+
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
   // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.
@@ -5284,6 +5339,8 @@ class Entities {
     line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
     line(V3(114, 1.6, 55.25), V3(102, 4.6, 55.25), 4); line(V3(96, 7.9, 47), V3(104, 7.9, 47), 3); line(V3(64, 8.2, 47), V3(61, 6.6, 47), 2); line(V3(74, 0.9, 38), V3(86, 0.9, 38), 3); // Gutter Garage
     line(V3(-114, 4.7, 14), V3(-114, 2.4, -6), 4); line(V3(-118, 1.4, -24), V3(-110, 1.4, -24), 3); line(V3(-114, 4.2, 20), V3(-114, 4.2, 28), 3); // Starlite Drive-In
+    line(V3(-60, 1.6, 112), V3(-86, 5.4, 112), 5); line(V3(-95, 5.8, 112), V3(-112, 5.8, 112), 4); line(V3(-101.5, 1.7, 112), V3(-104.5, 1.7, 112), 2); // Freeway to Nowhere
+    line(V3(101, 3.4, 24), V3(110, 3.4, 24), 3); line(V3(118.7, 6.0, -2), V3(118.7, 6.0, 22), 5); line(V3(112, 4.3, 10), V3(103, 2.0, 10), 3); // Box Yard
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -6598,7 +6655,7 @@ const { glyph, glyphDevice } = __m_glyphs;
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113], ['GARAGE', 94, 47], ['DRIVE-IN', -114, -10],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113], ['GARAGE', 94, 47], ['DRIVE-IN', -114, -10], ['FREEWAY', -90, 120], ['BOX YARD', 112, 14],
 ];
 
 class CityMap {
@@ -6759,6 +6816,7 @@ const GOALS = [
   { id: 'garage', name: 'Gap from the Gutter Garage roof onto the Rustway', reward: 100 },
   { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
   { id: 'screen', name: 'Wallride the Starlite Drive-In screen', reward: 60, at: [-114, -50] },
+  { id: 'guard', name: 'Grind a Freeway Guard Rail for 3 seconds', reward: 70, at: [-73, 108] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -6767,7 +6825,7 @@ class Goals {
   constructor(game) {
     this.g = game;
     this.done = {}; this.prog = {};
-    this.rimT = 0; this.manT = 0; this.ditchT = 0;
+    this.rimT = 0; this.manT = 0; this.ditchT = 0; this.guardT = 0;
     const prev = game.combo.onAdd;
     game.combo.onAdd = (name, v) => { prev?.(name, v); this.onAdd(name, v); };
   }
@@ -6809,6 +6867,7 @@ class Goals {
     if ((c['Super Boing'] || 0) >= 3) this.complete('boing3');
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
+    if (p.state === 'grind' && p.rail?.name === 'Guard Rail') { this.guardT += dt; if (this.guardT >= 3) this.complete('guard'); } else this.guardT = 0;
     if (p.state === 'wallride' && p.lastWallCol?.tags?.screen) this.complete('screen');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
@@ -7097,6 +7156,8 @@ const GAPS = [
   { id: 'leveldrop', name: 'Level Drop', pts: 300, area: 'Gutter Garage', from: box(66, 100, 3.3, 4.2, 36, 58), to: box(40, 66, -0.1, 0.3, 31, 62) },
   { id: 'humps', name: 'Hump Skipper', pts: 350, area: 'the Starlite Drive-In', from: box(-124, -104, 0.2, 0.8, -46, 8), to: box(-124, -104, 0.15, 0.8, -46, 8), minDist: 7 },
   { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Starlite Drive-In', from: box(-120, -108, 3.0, 3.9, 16, 30), to: box(-125, -103, -0.1, 0.8, -46, 14) },
+  { id: 'fwdrop', name: 'Freeway Drop', pts: 400, area: 'Freeway to Nowhere', from: box(-118, -90, 4.8, 6.2, 107.5, 116.5), to: box(-126, -50, -0.1, 0.6, 96, 126) },
+  { id: 'stack', name: 'Stack Drop', pts: 450, area: 'the Box Yard', from: box(116, 121.4, 5.0, 5.9, -5, 25.5), to: box(97, 126, -0.1, 0.5, -12, 32) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -7460,6 +7521,167 @@ class Sessions {
 return { SESSIONS, Sessions };
 })();
 
+// ---- js/life.js
+const __m_life = (function () {
+"use strict";
+// CITY LIFE: ambient locals skating the spots, and pigeon flocks that scatter when you roll through.
+// Locals ride fixed loops over the real ground heights (they follow pools, ditches and humps), pop
+// ollies and kickflips at marked points, and duck out of your way. Passing one fast in a combo
+// scores a Close Call; scattering a flock mid-combo scores a Scatter. All of it is cosmetic: no
+// collision, no state saved. Pigeons are three instanced meshes in total.
+const THREE = __three;
+const { bakeGroup } = __m_builder;
+const { toon, outline } = __m_materials;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const ol = (m, w = 0.025) => { m.add(new THREE.Mesh(m.geometry, outline(w))); return m; };
+const MM = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+
+// a small critter skater: body colour, belly colour, ear style, deck colour
+function localModel(fur, belly, ears, deck, hat) {
+  const g = new THREE.Group(), rider = new THREE.Group(); g.add(rider);
+  const F = toon(fur), B = toon(belly), D = toon(0x1a1220), K = toon(deck), H = toon(hat);
+  const body = ol(MM(new THREE.SphereGeometry(0.34, 12, 10), F, 0, 0.78, 0)); body.scale.set(1, 1.25, 0.9); rider.add(body);
+  rider.add(MM(new THREE.SphereGeometry(0.25, 10, 8), B, 0, 0.74, 0.14));
+  const head = ol(MM(new THREE.SphereGeometry(0.3, 12, 10), F, 0, 1.36, 0.05)); rider.add(head);
+  rider.add(MM(new THREE.SphereGeometry(0.15, 10, 8), B, 0, 1.3, 0.3));
+  const cap = MM(new THREE.SphereGeometry(0.31, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), H, 0, 1.42, 0.03); rider.add(cap);
+  rider.add(MM(new THREE.BoxGeometry(0.3, 0.04, 0.22), H, 0, 1.43, 0.3));
+  for (const sx of [-1, 1]) {
+    rider.add(MM(new THREE.SphereGeometry(0.05, 6, 5), D, 0.11 * sx, 1.4, 0.3));
+    const ear = ol(MM(ears === 'long' ? new THREE.CapsuleGeometry(0.06, 0.32, 4, 6) : new THREE.SphereGeometry(0.11, 8, 6), F, 0.2 * sx, ears === 'long' ? 1.78 : 1.62, 0), 0.015);
+    if (ears !== 'long') ear.scale.set(1, 1, 0.45); else ear.rotation.z = -0.25 * sx;
+    rider.add(ear);
+    const arm = ol(MM(new THREE.CapsuleGeometry(0.07, 0.34, 4, 6), F, 0.4 * sx, 0.86, 0), 0.015); arm.rotation.z = 0.9 * sx; rider.add(arm);
+    rider.add(MM(new THREE.CapsuleGeometry(0.08, 0.26, 4, 6), F, 0.13 * sx, 0.28, 0.12 * sx));
+  }
+  rider.rotation.y = 1.2; // sideways stance on the board
+  const board = new THREE.Group(); g.add(board);
+  board.add(ol(MM(new THREE.BoxGeometry(0.26, 0.05, 0.9), K, 0, 0.1, 0), 0.015));
+  for (const z of [-0.3, 0.3]) for (const x of [-0.1, 0.1]) board.add(MM(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 8).rotateZ(Math.PI / 2), toon(0xf4f1ea), x, 0.04, z));
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(rider); bakeGroup(board);
+  return { g, rider, board };
+}
+
+// loops: points on the ground (x, z), speed, and indices where they pop
+const LOCALS = [
+  { name: 'Moss', look: [0x6f8f5a, 0xd8e6b0, 'round', 0xffd23f, 0xb8433a], speed: 8, pops: [2, 6], kick: true,
+    path: [[-40, 111], [-12, 111], [1.4, 111], [30, 111], [60, 111], [64, 115], [30, 115], [1.4, 115], [-12, 115], [-40, 115], [-45, 113]] }, // the Spillway floor
+  { name: 'Pip', look: [0xd9a066, 0xfff0d8, 'long', 0x3ff2d6, 0x2f8a8a], speed: 7, pops: [3],
+    path: Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [92 + Math.cos(a) * 6.5, 82 + Math.sin(a) * 8.5]; }) }, // carving the Deep End
+  { name: 'Rook', look: [0x4a4458, 0xa8a0b8, 'round', 0xff4fa3, 0xf2c230], speed: 7.5, pops: [1, 5],
+    path: Array.from({ length: 10 }, (_, i) => { const a = -i / 10 * Math.PI * 2; return [Math.cos(a) * 9.5, 4 + Math.sin(a) * 9.5]; }) }, // round the plaza fountain
+  { name: 'Juniper', look: [0xc87a4a, 0xf4d8b8, 'long', 0x9fdcef, 0x1d1b22], speed: 7, pops: [1, 2, 3, 4], kick: true,
+    path: [[-117, 11], [-117, 1], [-117, -9], [-117, -19], [-117, -29], [-117, -39], [-117, -50], [-110, -50], [-110, 11]] }, // the drive-in humps
+  { name: 'Sable', look: [0x2a2530, 0xe8d8b0, 'round', 0xf2c230, 0x3ad1a0], speed: 8, pops: [2],
+    path: [[72, 44], [112, 44], [112, 52], [72, 52]], y: 7 }, // Gutter Garage roof
+  { name: 'Clove', look: [0xb8b0c8, 0xf3ece4, 'long', 0xff8a2f, 0x6fb8d8], speed: 7, pops: [0, 3],
+    path: [[24, -10], [24, 10], [42, 10], [42, -10]] }, // the skatepark floor
+];
+
+const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5]];
+
+class CityLife {
+  constructor(game) {
+    this.g = game; this.scene = game.scene; this.cw = game.world;
+    this.locals = []; this.birds = []; this.t = 0;
+    this.gi = { y: 0, col: null, normal: V3(0, 1, 0) };
+  }
+  build() {
+    for (const L of LOCALS) {
+      const md = localModel(...L.look); this.scene.add(md.g);
+      const pts = L.path.map(([x, z]) => V3(x, 0, z));
+      const segs = pts.map((p, i) => p.distanceTo(pts[(i + 1) % pts.length]));
+      const total = segs.reduce((a, b) => a + b, 0);
+      this.locals.push({ ...L, md, pts, segs, total, s: Math.random() * total, y: L.y ?? 0, hop: 0, hopT: -1, flip: 0, duck: 0, missCD: 0, lastSeg: -1 });
+    }
+    // pigeons: body, left wing, right wing as instanced meshes
+    const n = FLOCKS.length * 7;
+    const body = new THREE.SphereGeometry(0.11, 8, 6); body.scale(1, 0.85, 1.5);
+    const wing = new THREE.PlaneGeometry(0.22, 0.12); wing.translate(0.11, 0, 0); wing.rotateX(-Math.PI / 2);
+    this.bodyM = new THREE.InstancedMesh(body, toon(0x8a8aa0), n);
+    this.wingL = new THREE.InstancedMesh(wing, new THREE.MeshLambertMaterial({ color: 0x6a6a80, side: THREE.DoubleSide }), n);
+    this.wingR = new THREE.InstancedMesh(wing.clone().rotateZ(Math.PI), this.wingL.material, n);
+    for (const m of [this.bodyM, this.wingL, this.wingR]) { m.frustumCulled = false; this.scene.add(m); }
+    let k = 0;
+    FLOCKS.forEach(([fx, fz, fy], f) => {
+      for (let i = 0; i < 7; i++, k++) {
+        const a = i / 7 * Math.PI * 2 + f, r = 0.8 + (i % 3) * 0.7;
+        const home = V3(fx + Math.cos(a) * r, fy, fz + Math.sin(a) * r);
+        this.birds.push({ home, p: home.clone(), v: V3(0, 0, 0), yaw: Math.random() * 6.28, st: 'idle', t: Math.random() * 3, flock: f });
+      }
+    });
+    this.flockCD = FLOCKS.map(() => 0);
+  }
+  update(dt) {
+    if (!this.locals.length) return;
+    this.t += dt;
+    const P = this.g.player, pp = P.pos, hs = P.speedH || 0;
+    const combo = this.g.combo;
+    // ---- locals
+    for (const L of this.locals) {
+      L.s = (L.s + L.speed * dt * (L.duck > 0 ? 0.6 : 1)) % L.total;
+      let s = L.s, i = 0; while (s > L.segs[i]) { s -= L.segs[i]; i++; }
+      const a = L.pts[i], b = L.pts[(i + 1) % L.pts.length], u = s / L.segs[i];
+      const x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u;
+      // pop at the start of marked segments
+      if (i !== L.lastSeg) { L.lastSeg = i; if (L.pops.includes(i) && L.hopT < 0) { L.hopT = 0; L.flip = L.kick ? 1 : 0; } }
+      let gy = L.y ? L.y : this.cw.ground(x, z, (L.gy ?? 0) + 1.2, this.gi).y;
+      L.gy = L.gy === undefined ? gy : L.gy + (gy - L.gy) * Math.min(1, dt * 14);
+      let hop = 0;
+      if (L.hopT >= 0) { L.hopT += dt; const h = L.hopT / 0.62; hop = 1.3 * 4 * h * (1 - h); if (h >= 1) { L.hopT = -1; hop = 0; } }
+      // duck out of the player's way
+      const dx = pp.x - x, dz = pp.z - z, d = Math.hypot(dx, dz);
+      if (d < 3 && Math.abs(pp.y - L.gy) < 2 && L.hopT < 0 && L.duck <= 0) { L.hopT = 0; L.duck = 1.2; L.flip = 0; }
+      L.duck -= dt; L.missCD -= dt;
+      if (d < 1.7 && hs > 6 && combo.active && L.missCD <= 0 && Math.abs(pp.y - L.gy) < 2.5) { combo.add('Close Call', 75); L.missCD = 3; }
+      const g = L.md.g; g.position.set(x, L.gy + hop, z);
+      g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      L.md.board.rotation.z = L.flip && L.hopT >= 0 ? (L.hopT / 0.62) * Math.PI * 2 : 0;
+      L.md.rider.position.y = L.hopT >= 0 ? 0.05 + Math.sin(L.hopT / 0.62 * Math.PI) * 0.1 : -0.06 + Math.sin(this.t * 3 + L.total) * 0.02;
+      L.md.rider.rotation.z = Math.sin(this.t * 1.7 + L.total) * 0.06;
+    }
+    // ---- pigeons
+    this.flockCD = this.flockCD.map((c) => c - dt);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V3(1, 1, 1), pos = V3(0, 0, 0);
+    let k = 0;
+    for (const B of this.birds) {
+      B.t += dt;
+      const dx = B.p.x - pp.x, dz = B.p.z - pp.z, d = Math.hypot(dx, dz);
+      if (B.st === 'idle' && d < 4.5 && hs > 1.5 && Math.abs(pp.y - B.p.y) < 3) {
+        // scare the whole flock
+        for (const o of this.birds) if (o.flock === B.flock && o.st === 'idle') {
+          o.st = 'fly'; o.t = 0; const ox = o.p.x - pp.x, oz = o.p.z - pp.z, od = Math.hypot(ox, oz) || 1;
+          o.v.set(ox / od * (3 + Math.random() * 2), 5 + Math.random() * 2, oz / od * (3 + Math.random() * 2));
+        }
+        if (this.flockCD[B.flock] <= 0) { this.flockCD[B.flock] = 8; if (combo.active) combo.add('Scatter', 50); this.g.audio?.noise?.(0.25, 2400, 0.08, 'bandpass'); }
+      }
+      let flap = 0;
+      if (B.st === 'idle') {
+        B.p.y = B.home.y + (Math.sin(B.t * 5) > 0.92 ? -0.03 : 0); // peck
+        if (Math.sin(B.t * 0.7 + B.home.x) > 0.98) B.yaw += dt * 3;
+      } else if (B.st === 'fly') {
+        B.v.y -= 1.5 * dt; B.p.addScaledVector(B.v, dt); flap = Math.sin(B.t * 30) * 0.9;
+        B.yaw = Math.atan2(B.v.x, B.v.z);
+        if (B.t > 5) { B.st = 'home'; B.t = 0; }
+      } else { // glide back and land
+        const tx = B.home.x - B.p.x, ty = B.home.y - B.p.y, tz = B.home.z - B.p.z, td = Math.hypot(tx, ty, tz);
+        if (td < 0.15) { B.p.copy(B.home); B.st = 'idle'; B.t = 0; }
+        else { const sp = Math.min(td, 6 * dt); B.p.x += tx / td * sp; B.p.y += ty / td * sp; B.p.z += tz / td * sp; B.yaw = Math.atan2(tx, tz); flap = Math.sin(B.t * 18) * 0.6; }
+      }
+      pos.set(B.p.x, B.p.y + 0.1, B.p.z);
+      e.set(0, B.yaw, 0); q.setFromEuler(e); m4.compose(pos, q, sc); this.bodyM.setMatrixAt(k, m4);
+      e.set(0, B.yaw, B.st === 'idle' ? -1.2 : flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingL.setMatrixAt(k, m4);
+      e.set(0, B.yaw, B.st === 'idle' ? 1.2 : -flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingR.setMatrixAt(k, m4);
+      k++;
+    }
+    for (const m of [this.bodyM, this.wingL, this.wingR]) m.instanceMatrix.needsUpdate = true;
+  }
+}
+return { CityLife };
+})();
+
 // ---- js/school.js
 const __m_school = (function () {
 "use strict";
@@ -7575,6 +7797,7 @@ const { Goals, GOALS } = __m_goals;
 const { Replay } = __m_replay;
 const { Gaps } = __m_gaps;
 const { Sessions } = __m_sessions;
+const { CityLife } = __m_life;
 const { School } = __m_school;
 const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } = __m_glyphs;
 const { PAD_LAYOUTS } = __m_input;
@@ -7620,6 +7843,7 @@ class Game {
     this.goals = new Goals(this);
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
+    this.life = new CityLife(this); this.life.build();
     this.school = new School(this);
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -8093,6 +8317,7 @@ class Game {
     this.playground.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
+    this.life.update(dt);
     this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);

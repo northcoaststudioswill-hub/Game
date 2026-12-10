@@ -264,6 +264,18 @@ Goal). A snack bar has a ramp up its south side, ledge rails along the roof, and
 (Snack Bar Drop). From a pole on its roof, the Projector Wire rail runs 26 m down over three rows of humps.
 The map labels it DRIVE-IN.
 
+**Freeway to Nowhere:** an unfinished elevated highway stub in the south-west corner, below the Playground.
+A 34 m on-ramp climbs west to a 5 m deck that just stops, with a 3.2 m vert quarter where the road should
+continue. One Guard Rail runs each side from the bottom of the ramp to the road's end (grind it 3 s for a
+City Goal), with jersey barriers along the deck. A highway sign hangs over the deck: ROAD ENDS · NO EXIT.
+Ollie a barrier for the Freeway Drop. Underneath, a DIY spot sits between the pillars: a concrete hump
+across the lane and a manual pad with ledges.
+
+**The Box Yard:** stacked shipping containers on the east strip, between the construction site and the
+Gutter Garage. A ramp leads onto a two-deep, one-high row, and a plank ramp up its back leads to a two-wide,
+two-high stack 30 m long. From the stack top, a crane cable rail runs 17 m down to the street. Riding off
+the stack is the Stack Drop. Loose containers sit around to hop.
+
 **City life:** six locals skate the spots on their own loops: Moss in the Spillway, Pip carving the Deep End,
 Rook circling the plaza fountain, Juniper popping the drive-in humps (with kickflips), Sable on the Gutter
 Garage roof, and Clove at the skatepark. They follow the real ground (into bowls, over humps), pop ollies at set
@@ -274,9 +286,9 @@ mid-combo scores a Scatter (+50). It's all cosmetic: no collision, nothing saved
 instanced draw calls. This is the THUG idea of a city that skates back at you.
 
 **Spot goals:** five new City Goals point players at the new spots. They are: find the secret spot behind a
-cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, and find 10 different gaps (17 goals in all).
+cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, and find 10 different gaps (18 goals in all).
 
-**Gaps:** 31 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 33 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -418,6 +430,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/garage.txt` | Gutter Garage by real rides: up the east ramp to level 2, up the west ramp to the roof, the roof gap onto the Rustway at 11 and 14 m/s (plus its City Goal), the Level Drop, the roof quarter, and an ollie under the low ceiling that must not clip through. | All pass. Fixes from the bot: the roof gap's landing was 4.4 m wide and too fussy, so a loading platform widens it to 8.8 m and the kicker was lowered. |
 | `bots/drivein.txt` | The Starlite Drive-In by real rides: over all six hump rows, the Hump Skipper, bank-to-wallride the screen (plus its City Goal), up onto the snack bar, the full Projector Wire, and the Snack Bar Drop. | All pass. Fixes from the bot: the wire's pole and the projector blocked the roof, the front parapet trapped riders on the roof, and the dark lot hid the humps (now concrete with painted crests). |
 | `bots/life.txt` | City life: every local is moving, Moss reaches the Spillway floor, Pip the pool bowl, Sable the garage roof, and Juniper pops the humps. A flock bursts up when you ride through it, scores Scatter mid-combo, and lands back home. Passing a local fast mid-combo scores a Close Call. | All pass. |
+| `bots/freeway.txt` | Freeway to Nowhere and the Box Yard by real rides: up the on-ramp, the road's-end quarter, a full Guard Rail grind (plus its City Goal), the Freeway Drop, the DIY under the deck, onto the container row, up the plank to the stack, the Crane Cable, and the Stack Drop. | All pass. Fixes from the bot: the guard rail was split at the deck edge (now one rail), the DIY hump ran along the lane like a wall, and the container row was too narrow to land on from its ramp (now two deep). |
 | `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |
