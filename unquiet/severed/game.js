@@ -1084,7 +1084,7 @@ function newRun() {
   if (CHARMS[save.charm] && CHARMS[save.charm].got()) { CHARMS[save.charm].f(); pl.hp = pl.maxhp; }
   if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
-function clearRoom() {
+function clearRoom() { bannerQ = [];
   clearSmoke(); clearBossFx(); clearTrouble(); clearHappen(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
   drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); clearCairn(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
@@ -1392,7 +1392,13 @@ function mkEnemy(t, x, z) {
   if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else if (t === 'y') hint('binder'); else if (t !== 'o') jUnlock('stilled');
   return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
-function showBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : clamp(2.6 + ((b || '').length - 60) / 28, 2.6, 7.5); banner = { a, b, t: T, T }; } // in a room, long lines stay up long enough to read
+// two cards arriving together (a trouble and a happening, say) would wipe each other out: the second waits its turn,
+// and the first is cut short to a readable two seconds so the wait is brief
+let bannerQ = [];
+function showBanner(a, b) {
+  if (!atCamp() && banner && state === 'play' && (banner.a || a)) { const age = banner.T - banner.t; if (age < 2.2) { bannerQ.push([a, b]); if (bannerQ.length > 2) bannerQ.shift(); banner.t = Math.min(banner.t, 2.2 - age); return; } }
+  setBanner(a, b); }
+function setBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : clamp(2.6 + ((b || '').length - 60) / 28, 2.6, 7.5); banner = { a, b, t: T, T }; } // in a room, long lines stay up long enough to read
 // move names that used to stamp across the screen. The effect itself shows what happened, so they say nothing now
 const QUIET = /^(Blaze|Flicker|Short circuit|Two Echoes|Salt Skin|Turned back|Torn free|Vesper|.* rages)/;
 function stamp(txt) { if (QUIET.test(txt) && txt !== 'Vesper is listening') return; const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
@@ -1619,7 +1625,7 @@ const KNOWN = [
 ];
 const GUIDE = [
   ['Welcome', 'Thank you for playing', () => `<p class="lead">Unquiet is an isometric action roguelite. You are <b>Ode</b>, a lampbearer, fighting up through <b>Halcyon</b>, a city the seven Cantors hold still with a hum. You will fall. You wake at camp, a little stronger, and go again.</p>
-    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li><b>All seven Cantors</b>, each with a fight of their own: Aurel who hunts by sound, Vell and his bells, Corra and her glaze, Mereth in the garden, Ismay and her Seven Rules, Orsolo at the gate and Hollis at the top.</li><li>Seven Wardens behind skull doors, street layouts that change every run, and <b>troubles</b> and <b>happenings</b>: rooms that go wrong, and moments that come from what you did on earlier runs.</li><li><b>New moments</b>: Sable's wagers by a candle, chalk arrows left by a child who is still awake, a mirror that keeps count of your runs, and a dragon that sometimes comes when nobody called it.</li><li><b>Fights that read</b>: the hushed take turns instead of all swinging at once, ranged foes mark their aim on the floor, and the end screen shows what each run earned you.</li><li><b>Verses</b>: every line of the two lamp songs is something Ode can live in Halcyon. The journal's Songs page shows which.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls, and each Cantor you silence leaves a burn on Ode's coat and a charm to wear.</li><li><b>Accessibility</b> in Settings: text size, game speed, fewer flashes, high contrast, hold to keep striking, instant dialogue, and touch button size and side.</li></ul>
+    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li><b>All seven Cantors</b>, each with a fight of their own: Aurel who hunts by sound, Vell and his bells, Corra and her glaze, Mereth in the garden, Ismay and her Seven Rules, Orsolo at the gate and Hollis at the top.</li><li>Seven Wardens behind skull doors, street layouts that change every run, and <b>troubles</b> and <b>happenings</b>: rooms that go wrong, and moments that come from what you did on earlier runs.</li><li><b>New moments</b>: Sable's wagers by a candle, chalk arrows left by a child who is still awake, a mirror that keeps count of your runs, and a dragon that sometimes comes when nobody called it.</li><li><b>Halcyon changes as you do</b>: silence a Cantor and their people start turning up to help. Vell's apprentices ring his bells wrong from the roofs, Mereth's garden grows back where the hushed fall, Aurel's Halls fall asleep without him, and after Hollis the ones you woke come back to hum.</li><li><b>Fights that read</b>: the hushed take turns instead of all swinging at once, ranged foes mark their aim on the floor, and the end screen shows what each run earned you.</li><li><b>Verses</b>: every line of the two lamp songs is something Ode can live in Halcyon. The journal's Songs page shows which.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls, and each Cantor you silence leaves a burn on Ode's coat and a charm to wear.</li><li><b>Accessibility</b> in Settings: text size, game speed, fewer flashes, high contrast, hold to keep striking, instant dialogue, and touch button size and side.</li></ul>
     <h5>What helps us most</h5><ul><li>Play at least <b>three runs</b>. Most first runs end in the first districts. That is expected.</li><li>Play the way you normally would. Do not read ahead unless you want to.</li><li>Tell us where you were <b>confused, stuck, bored, or delighted</b>. Exact moments help most.</li><li>After a run, the end screen asks how it felt. Pick a number, add a note, press <b>Copy playtest report</b> and send us what it copies. It holds run stats and your note, nothing personal.</li></ul>
     <p class="note">You can open this guide again from the title screen or the pause menu.</p>`],
   ['How a run works', 'The road up', () => `<p>Leave camp through the arch and you are in Halcyon. Each <b>district</b> is a short region: a <b>street</b> (its layout is new every run), then the district's <b>hall</b>. Clear every wave and two doors open. The sign over each door says what waits behind it:</p>
@@ -2364,6 +2370,8 @@ function finishWake(e) {
 function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.t === 'y' && pl.bound && pl.bound.e === e && d > 0) { unbind('snap'); e.stun = Math.max(e.stun, .7); }
   if (pl.quiet && !e.cant && e.hp >= e.maxhp && d > 0) d *= 1.5;
+  if (e.sleep && d > 0) { d *= 2.5; texts.push({ x: e.a.x, y: 2.9, z: e.a.z, t: 1.1, s: 'UNHEARD', c: '#3fd6c8', big: true }); hitstop = Math.max(hitstop, .06); if (happen && happen.k === 'asleep') happen.sneaks = (happen.sneaks || 0) + 1; wakeUp(e, 3.2); } // Aurel's deaf ears: they never heard you coming
+  if (happen && happen.k === 'chorus' && happen.st === 1 && d > 0 && !e.cant) d *= 1.25; // in the humming of the woken
   if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
   if (e.inv > 0) { if (Math.random() < .4) burst(e.a.x, 1.4, e.a.z, 4, [.7, .5, 1], 1.5, 1, .3); return; }
   if (pl.candle && e.honoured) d *= 1.4; if (pl.plate && e.cant) d *= 1.2;
@@ -2920,7 +2928,7 @@ function typeFrame(dt) {
 }
 function update(dt) {
   if (pa) { pa.atCamp = state === 'hub' || state === 'title'; pa.fray = pa.atCamp || !run ? 0 : Math.min(1, Math.max(0, (run.room - 1) / (ROOMS - 1)) + (run.ch === 'hall' || run.ch === 'guardian' ? .06 : 0)); }
-  if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+  if (banner) { banner.t -= dt; if (banner.t <= 0) { banner = null; if (bannerQ.length && !atCamp()) setBanner(...bannerQ.shift()); } }
   hurtT -= dt; wipeT -= dt; comboT -= dt; if (comboT <= 0) comboN = 0;
   if (tut && tut.step >= TUT.length - 1) { tut.t += dt; if (tut.t > 4.5) tut = null; }
   if (pl) { const f = Math.max(0, pl.hp / pl.maxhp); hpLagV = hurtT > 0 ? Math.max(f, hpLagV) : Math.max(f, hpLagV - dt * .5); }
@@ -3011,7 +3019,7 @@ function update(dt) {
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
 
   /* enemies */
-  for (const e of ents) updEnemy(e, dt, playing && !(pl.slip > 0) && !(pl.shade > 0));
+  for (const e of ents) updEnemy(e, dt, playing && !(pl.slip > 0) && !(pl.shade > 0) && !e.sleep);
   if (dt > 0) spreadOut(dt);
   stringsFrame();
   for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
@@ -3523,7 +3531,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror');
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3608,6 +3616,9 @@ function reflection() {
   L.push(`Run ${(save.runs || 0) + 1}. The one in the glass is holding a lamp too, and it is lit.`);
   return L[0];
 }
+// a sleeper wakes: and the ones standing near it hear that, and wake too
+function wakeUp(e, r) { if (!e.sleep) return; e.sleep = 0; e.cd = Math.max(e.cd, .5); e.a.seize = 0; texts.push({ x: e.a.x, y: 2.5, z: e.a.z, t: .8, s: '!', c: RED, big: true }); 
+  for (const o of ents) if (o.sleep && o !== e && Math.hypot(o.a.x - e.a.x, o.a.z - e.a.z) < r) { o.sleep = 0; o.cd = Math.max(o.cd, .9); o.a.seize = 0; } }
 function happenDone(pay, a, b) { const H = happen; { const V = { echo: 'k_echo', hollis: 'k_cantor', kilndoor: 'l_throat', hear: 'l_hear', signal: 'k_fire', foe: 'k_hands' }[H.k]; if (V) verse(V); if (H.k === 'lanterns' && H.got === H.L.length) verse('l_carry'); } H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
 function happenFrame(dt, playing) {
   const H = happen; if (H && H.k === 'echo' && H.fade > 0 && H.g) { H.fade -= dt; H.m.opacity = Math.max(0, H.fade / 1.2 * .4); H.g.position.y += dt * .6; }
@@ -3697,6 +3708,43 @@ function happenFrame(dt, playing) {
     H.sh.position.x = -.3 + Math.sin(time * .7) * .25;
     if (H.st === 0 && !fight && Math.hypot(pa.x - H.x, pa.z - H.z) < 1.6) { H.st = 1; H.gm.color.setHex(0x3fd6c8); H.gm.opacity = .55; burst(H.x, 1.2, H.z, 30, C_TEAL, 2, 2.6, .9); shards(H.x, 1.2, H.z, 10, 2.5); S.shatter(); addShake(.08);
       pl.hp = Math.min(pl.maxhp, pl.hp + 8); gainXp(5); happenDone(6, 'THE GLASS', reflection() + ' The glass cracks from the middle out. +5 rank, +8 health.'); } }
+  else if (H.k === 'peal') { // Vell's apprentices, loose on the rooftops, ring his bells wrong on purpose: every toll knocks the hushed off the count
+    if (H.st === 0 && H.t > 2 && fight && live.length >= 2) { H.st = 1; H.n = 0; H.T = 0;
+      const [x, z] = freeSpot(rnd(-6, 6), -HN + 1.6, .7), g = new THREE.Group(); g.position.set(x, 0, z); const wood = surfMat(envU(), [.3, .2, .13]), br = surfMat(envU(), [.72, .5, .26]);
+      for (const k of [-1, 1]) { const p0 = new THREE.Mesh(attrs(new THREE.BoxGeometry(.12, 2.6, .12), 10), wood); p0.position.set(k * .6, 1.3, 0); g.add(p0); }
+      const bar = new THREE.Mesh(attrs(new THREE.BoxGeometry(1.4, .12, .12), 10), wood); bar.position.y = 2.6; g.add(bar);
+      const bell = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.16, .42, .6, 16, 1, true), 11), br); bell.position.y = 2.15; bell.material.side = THREE.DoubleSide; g.add(bell);
+      scene.add(g); H.objs.push(g); room.pillars.push({ x, z, r: .35 }); Object.assign(H, { x, z, bell });
+      showBanner("THE APPRENTICES' PEAL", "Up on the roofs: Vell's apprentices, with one of his bells. They ring it wrong on purpose. Every toll knocks the hushed off the count."); }
+    else if (H.st === 1) { H.T -= dt; H.bell.rotation.z = Math.sin(time * 5) * .35 * Math.max(0, H.T + 1);
+      if (H.T <= 0 && fight) { H.n++; H.T = 3.6; S.toll(1.3); addShake(.08); rum(150, .3, .2); addRing(H.x, H.z, .3, 12, HN * 2, 0, false, 'a tolling bell'); burst(H.x, 2.2, H.z, 14, [.9, .7, .4], 1.6, 1.4, .6);
+        for (const e of live) if (!e.cant && !e.warden) { e.stun = Math.max(e.stun, .9); if (e.st === 'wind' || e.st === 'aim') { e.st = 'rec'; e.stT = 0; if (e.tm) dropTm(e); } e.a.flash = 1; e.a.flashCol = [1, .85, .5]; } }
+      if (!fight || H.n >= 5) { run.outs = [...(run.outs || []), 'peal']; happenDone(8, '', `The bell goes quiet. On the roof somebody waves a cap at you and is gone. +8 glints.`); } } }
+  else if (H.k === 'bloom') { // since Mereth fell the garden grows wild: wherever one of the hushed goes down in this room, something teal comes up
+    if (H.st === 0 && H.t > 1 && fight) { H.st = 1; H.F = []; H.seen = new Set(); showBanner('THE GARDEN GROWS BACK', "Since Mereth fell, the gardens grow wrong. Wherever one of them goes down here, something comes up. Walk through it."); A.tone(392, 1.2, 'sine', .025, 523); }
+    else if (H.st === 1) {
+      for (const e of ents) if (e.dying && !e.cant && !H.seen.has(e) && H.F.length < 14) { H.seen.add(e); const g = new THREE.Group(); g.position.set(e.a.x, 0, e.a.z); const stem = new THREE.Mesh(new THREE.CylinderGeometry(.015, .02, .45, 5), basic(0x2f7a64, .9, true)); stem.position.y = .22; g.add(stem);
+        for (let i = 0; i < 5; i++) { const pt = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 5), basic(0x9ffcf2, .85, true)); const an = i / 5 * 6.28; pt.position.set(Math.cos(an) * .08, .47, Math.sin(an) * .08); g.add(pt); }
+        g.scale.setScalar(.01); scene.add(g); H.objs.push(g); H.F.push({ g, x: e.a.x, z: e.a.z, u: 0, got: 0 }); }
+      for (const f of H.F) { if (f.got) { f.g.scale.multiplyScalar(Math.pow(.02, dt)); continue; } f.u = Math.min(1, f.u + dt * 1.2); f.g.scale.setScalar((f.u * (2 - f.u)) * (1.3 + .05 * Math.sin(time * 3 + f.x))); f.g.rotation.y += dt * .5;
+        if (f.u > .5 && Math.hypot(pa.x - f.x, pa.z - f.z) < .75) { f.got = 1; const h = Math.min(4, pl.maxhp - pl.hp); pl.hp += h; H.healed = (H.healed || 0) + h; burst(f.x, .5, f.z, 12, C_TEAL, 1.4, 1.6, .7); A.tone(784, .3, 'sine', .02, 988); if (h) texts.push({ x: f.x, y: 1.6, z: f.z, t: .9, s: '+' + h, c: '#9ffcf2', big: false }); } }
+      if (!fight) { run.outs = [...(run.outs || []), 'bloom']; happenDone(0, '', H.healed ? `The garden took back the room. It gave you ${H.healed} health for it.` : 'The garden takes the room back behind you.'); } } }
+  else if (H.k === 'asleep') { // since Aurel went deaf, the Halls don't hear for him: the first of them here are standing asleep. Come in quietly
+    if (H.st === 0 && live.length >= 2 && !tele.length) { H.st = 1; H.T = 0; for (const e of live) if (!e.cant && !e.warden && e.t !== 'w') { e.sleep = 1; e.a.seize = .6; }
+      showBanner('NOBODY IS LISTENING', "Since Aurel went deaf, nobody listens for him. These ones are standing asleep. Walk soft. Your first strike on a sleeper lands two and a half times as hard."); }
+    else if (H.st === 1) { H.T += dt; let any = 0;
+      for (const e of live) { if (!e.sleep) continue; any = 1; const d = Math.hypot(pa.x - e.a.x, pa.z - e.a.z); e.a.seize = .55 + .1 * Math.sin(time * 1.3 + e.a.x);
+        if (Math.random() < dt * .6) texts.push({ x: e.a.x, y: 2.3, z: e.a.z, t: 1.4, s: '·  ·  ·', c: '#8a86a8', big: false });
+        if (d < 1.4 || (pl.atkT > 0 && d < 3.6) || (pa.dashT > 0 && d < 2.4) || H.T > 40) wakeUp(e, 3); }
+      if (!any || !fight) { H.st = 9; H.h.done = 1; (run.happened = run.happened || []).push('asleep'); if (H.sneaks) run.outs = [...(run.outs || []), 'asleep']; } } }
+  else if (H.k === 'chorus') { // after Hollis fell: the ones Ode woke come back into the rooms to listen, and hum the wrong notes on purpose
+    if (H.st === 0 && H.t > 1 && fight) { H.st = 1; H.G = []; const n = 6 + Math.min(4, Math.floor((save.woken || 0) / 25));
+      for (let i = 0; i < n; i++) { const an = i / n * 6.283 + rnd(-.2, .2), r = HN - 1.4, [x, z] = freeSpot(Math.cos(an) * r, Math.sin(an) * r, .5), g = new THREE.Group(), m = ghostMat(); m.uniforms.uCol.value.setRGB(.4, .95, .85); m.opacity = 0;
+        const b = new THREE.Mesh(ghostBody, m), hd = new THREE.Mesh(ghostHead, m); b.position.y = .55; hd.position.y = 1.25; g.add(b, hd); g.position.set(x, 0, z); scene.add(g); H.objs.push(g); H.G.push({ g, m, ph: rnd(0, 6) }); }
+      showBanner('HALCYON IS LOUD', "The ones you woke came back to listen. They hum the wrong notes, on purpose, and in it your strikes land a quarter harder."); H.hum = 0; }
+    else if (H.st === 1) { for (const o of H.G) { o.m.opacity = Math.min(.55, o.m.opacity + dt * .4); o.g.rotation.y = Math.atan2(pa.x - o.g.position.x, pa.z - o.g.position.z); o.g.position.y = Math.sin(time * 1.6 + o.ph) * .05; o.g.rotation.z = Math.sin(time * .9 + o.ph) * .05; }
+      H.hum -= dt; if (H.hum <= 0) { H.hum = 2.4; A.tone(rnd(220, 330), 1.6, 'sine', .012, rnd(200, 350)); }
+      if (!fight) { run.outs = [...(run.outs || []), 'chorus']; happenDone(10, '', 'They stop humming when the room goes quiet, one by one, and wave, and walk back out into a city that is loud now. +10 glints.'); } } }
   else if (H.k === 'hear') { const b = H.b, dd = Math.hypot(pa.x - H.x, pa.z - H.z), vis = clamp(1 - (dd - 3) / 7, 0, 1);
     if (b.gone) { if (H.st !== 9) { wakeGhost(H.x, H.z, false); save.woken = (save.woken || 0) + 1; store(); S.reward('mend'); burst(H.x, .8, H.z, 30, [1, .88, .65], 2.5, 2.5, .8); bark('hear');
         happenDone(10, 'IF YOU HEAR ANYONE', 'Somebody was hiding in there, humming the wrong notes on purpose so they would remember they were awake. "I heard you coming. I\'ll be right there." +10 glints'); } }

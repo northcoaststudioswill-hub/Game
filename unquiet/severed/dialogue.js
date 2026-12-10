@@ -157,6 +157,16 @@ export const TALK = {
       [C, "That dragon has been listening to lamps go out for a long time. It knows the sound. It came for that sound once before, the first night."],
       [V, '...'],
       [C, "Don't count on it. But don't stop hoping for it either. That's the whole of the Static, really."]] },
+    { id: 'c_bloom', pri: 72, when: c => c.lastOuts.includes('bloom'), lines: [
+      [O, "Flowers came up where they fell. Teal ones. In the middle of a fight."],
+      [C, "The gardeners say that's Mereth's garden, now there's nobody keeping it white. It grows where it wants. It grows where somebody stopped."],
+      [O, "Walking through them felt like being patched up."],
+      [C, "It would. Things that grow wild have always been on our side. They just took a while to hear about it."]] },
+    { id: 'c_chorus', pri: 86, when: c => c.lastOuts.includes('chorus'), lines: [
+      [C, "You're smiling. I don't think I've seen you come back smiling."],
+      [O, "They came back. The ones I woke. They stood round the walls of a room and hummed. All wrong. On purpose."],
+      [C, "That's what Halcyon sounds like now. Not quiet. Not right, either. Loud, and wrong, and theirs."],
+      [C, "Hollis is still in there somewhere, Ode. But the city has started answering back. That was the whole point."]] },
     { id: 'c_hollis_look', pri: 77, when: c => c.lastHappen.includes('hollis'), lines: [
       [C, "You're shaking. What happened?"],
       [O, "Everything in the room stopped and looked at me. Every face. And Hollis talked through them."],
@@ -287,6 +297,11 @@ export const TALK = {
     { pool: true, lines: [[C, 'The Stilled were people. Swing anyway. But remember them.']] }
   ],
   pell: [
+    { id: 'p_peal', pri: 80, when: c => c.lastOuts.includes('peal'), lines: [
+      [P, "Were the apprentices in there? Vell's lot? They took a bell off the washing line this morning and I haven't seen it since."],
+      [O, "They were on a roof, ringing it. Wrong. Every toll, the hushed lost the count."],
+      [P, "Wrong on purpose. That's the only way they know how to ring now. Forty years of ringing it right for Vell."],
+      [P, "I'll make them a better clapper. Something with a crack in it. If you're going to ring a bell wrong, it should sound like it means it."]] },
     { id: 'p_settle', pri: 56, when: c => c.runs >= 2, lines: [
       [P, "We've got neighbours. Did you see? A woman from the Market. Sold lamp oil."],
       [O, "Is that bad?"],
@@ -386,6 +401,11 @@ export const TALK = {
       [O, "It was a very short candle."],
       [SB, "It was a perfectly ordinary candle. You were a very slow lampbearer."],
       [SB, "I'll leave another. Bets are how I know you're still going back in. Nobody makes a wager with somebody they think is done."]] },
+    { id: 's_asleep', pri: 76, when: c => c.lastHappen.includes('asleep'), lines: [
+      [SB, "Did you find the sleepers? Since Aurel went deaf, the Halls don't listen for him. Half of them just stand there."],
+      [O, "Standing asleep. I walked right up to one."],
+      [SB, "Did you? Quiet feet. I taught you that. Your feet remember, even if you don't."],
+      [SB, "Next time, don't swing at the first one. Find the middle of them, then swing. Make it count."]] },
     { id: 's_dark', pri: 68, when: c => c.lastTrb.includes('dark') || (c.last && /Snuffer/.test(c.last.cause)), lines: [
       [SB, "Snuffers. I hate Snuffers. They come through the drains sometimes, putting out lamps nobody's using."],
       [O, "They put out a whole room. I could only see as far as my torch."],
