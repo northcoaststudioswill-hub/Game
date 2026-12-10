@@ -2880,8 +2880,8 @@ function camStep(dt){if(GM.phase==='replay'){rpCam(dt);return}const G=GM,C=G.cam
   if(C.yaw===undefined)C.yaw=me.yaw||0;
   {const f0=[Math.sin(C.yaw),Math.cos(C.yaw)],sp=hyp(me.vx,me.vz),hasP=pk.own===me,orb=hasP?0:(IN.rx||0);
    if(Math.abs(orb)>.15){C.yaw+=orb*2.8*dt;C.man=1.4}else C.man=Math.max(0,(C.man||0)-dt);
-   if(sp>6&&!(C.man>0)&&me.st!=='emote'){const mf=[me.vx/sp,me.vz/sp],dot=mf[0]*f0[0]+mf[1]*f0[1],w=clamp((dot+.35)/.8,0,1)*clamp(sp/45,0,1);
-    let da=Math.atan2(mf[0],mf[1])-C.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));C.yaw+=da*(1-Math.exp(-1.9*w*dt))}}
+   if(sp>6&&!(C.man>0)&&me.st!=='emote'){const mf=[me.vx/sp,me.vz/sp],dot=mf[0]*f0[0]+mf[1]*f0[1],ms=hyp(IN.mx||0,IN.my||0),w=clamp((dot+.35)/.8,0,1)*clamp(sp/45,0,1)*(ms>.3?clamp((-IN.my/ms+.4)/.8,0,1):1);
+    let da=Math.atan2(mf[0],mf[1])-C.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));C.yaw+=da*(1-Math.exp(-2.4*w*dt))}}
   const f=[Math.sin(C.yaw),Math.cos(C.yaw)];
   const ic=SHORE.ic,back=BK*.9*(1-.4*ic),up=UP*.9*(1+.08*ic);C.x=me.x;C.z=me.z;
   ex=me.x-f[0]*back;ez=me.z-f[1]*back;ey=up+(me.y||0);lx=me.x+f[0]*AH;lz=me.z+f[1]*AH;ly=LY+(me.y||0)*.85}
