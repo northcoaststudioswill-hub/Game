@@ -10,6 +10,26 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.43.0 — feel it: hits, posts and goals
+
+What happens to you now comes through your hands, not just the camera:
+- **A flash at the screen's edge:** red when you get hit or go into the
+  boards, white when you land one, blue off the post, gold for your goal,
+  a dim one for theirs. Stronger hits flash harder.
+- **Phones buzz.** Android browsers vibrate. iPhone Safari has no vibrate
+  in web pages, so the game flips a hidden switch, which some newer
+  iPhones answer with a small tick; older ones will just flash.
+- **Pads rumble** (Chrome and Edge with an Xbox pad): short and sharp for a
+  hit, a long roll for a goal.
+- SETTINGS → FEEL turns it off. Screen shake is still its own setting.
+
+Checked on the test rig only (`fe1.js`: a real check on you and one you
+land, boards, goals for and against, FEEL off; Android-style vibrate and
+the iPhone switch path both counted). The post flash was not set off in
+the test; it runs from the same place the post sound does. Whether the
+iPhone tick happens on your phone, and how the rumble feels, can only be
+told on the real things.
+
 ## v0.42.0 — the Pond Classic
 
 A weekly tournament on the bank. Pappy's bracket board stands by the path
