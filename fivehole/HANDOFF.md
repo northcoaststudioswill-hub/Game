@@ -1,6 +1,6 @@
 # FIVE HOLE — handoff for the next agent
 
-You are picking up FIVE HOLE at **v0.32.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
+You are picking up FIVE HOLE at **v0.33.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
 
 ## What it is
 
@@ -94,6 +94,7 @@ await p.waitForFunction(()=>GM.phase==='live');
 
 | probe | checks |
 |---|---|
+| `sk1.js`, `sk2.js` | skating film strips through the pad (`VIEW` = side, rear or top), and an auto game counting pivots/stops |
 | `x14.js` | every NHL 14 pad input in a match, fights included |
 | `xui.js`, `xhub.js` | desktop + Xbox pad: title, menus, hub, stations, fishing, snowballs, talk, pause; asserts no keyboard words on pad screens |
 | `ph1.js` … `ph9.js` | iPhone touch controls, portrait and landscape |
@@ -110,7 +111,7 @@ await p.waitForFunction(()=>GM.phase==='live');
 cd fivehole/tools/probes
 for s in t1 t3 t4 t7 t8 t9b t10 t11 t12 d3 m1 m3 m8 v1 v2 v5 v6 k1 k2 a1 r1 p1 h1 h3 f3 g1 mb1 mb2 pr1 n2 s1 s2 v20 v21 v22 v23 v24 x14 j1 j3 xui xhub; do
   echo "== $s"; timeout 240 node $s.js 2>&1 | tail -4; done > out/reg.txt
-grep -c "no errors" out/reg.txt     # 33 of 42 at v0.32.0; the other 9 are the t-series
+grep -c "no errors" out/reg.txt     # 33 of 42 at v0.32.0 (the 0.33 run adds sk1 + sk2); the other 9 are the t-series
 ```
 
 The full run takes about 15–20 minutes under swiftshader. Run it in the background.
@@ -127,7 +128,7 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
 - **Canon:** keep cast names and lore consistent with LORE.md, and add new names and lines there.
 - **Privacy:** keep the owner's personal details out of the repo, commits and the public artifact.
 
-## State at v0.32.0
+## State at v0.33.0
 
 **Recent releases**
 - **0.28:** a bigger rink; big-button phone controls.
@@ -140,12 +141,14 @@ The full run takes about 15–20 minutes under swiftshader. Run it in the backgr
   - a stick tap calling for the puck, and the shooter reacting to a save;
   - cushioning a pass, three goal-against reactions, goalie habits with the puck far away;
   - three new celebrations.
+- **0.33:** real skating (toe-out pushes, V-starts, backward C-cuts and crossovers, two kinds of stop, sideways shuffle, mohawk and open-up pivots) and longer arms and legs. Limb length is `LEGK` / `ARMK` in `src/models.js`. `THIGH`, `SHIN`, `HIPUP` and `SITUP` follow from them, so anything that places a hand, a stick or a seat height should use those, not hard-coded numbers.
 
 **Gameplay numbers at 0.31** (from `g2.js`): about 1.1 goals/min, 4.25 shots/min, 12.6 passes/min, 4.2 s average possession. A game to 5 goals runs about 7–8 minutes of live play.
 
 **Known loose ends**
 - In the v0.32 sample, the computer threw about 10 hip checks in 21 checks, though the code asks for a quarter. Check it over a bigger sample.
 - The "X THROWS SNOWBALLS" land hint didn't show during the pad probe. It may only appear at certain moments; check it.
+- In `sk2.js` (90 s auto game) the computer did 188 hockey stops: the stop trigger fires often. Worth throttling. Turning on the spot never showed in computer play.
 - AI celebrations are picked by hashing the character id, so a character always does the same one.
 
 **Ideas the owner has liked** (they steer by short asks like "more off the ice" or "keep working on hockey gameplay"):

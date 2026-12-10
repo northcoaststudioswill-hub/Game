@@ -10,6 +10,21 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.33.0 — real skating: edges, pivots, backwards, and longer limbs
+
+The skaters' legs now skate like hockey players, not like they're walking on ice:
+
+- **Toes turn out on every push.** The hip rotates, so each stride pushes off the inside edge to the side, and the skate comes back under the body pointing forward.
+- **Explosive starts** (click the left stick from a standstill) are a V-start: toes wide, short hard pushes. They stop once you're up to speed, instead of hanging on.
+- **Skating backwards** is C-cuts: toes in, the skate pushes out in an arc and pulls back under. Turning backwards crosses the legs over. Knees lower, sitting deeper.
+- **Two different stops.** Skating forward you get the hockey stop, skates sideways. Skating backward you get a backward stop: heels out, toes in, a V.
+- **Sideways** (LT held, skating across the play): the lead leg reaches and the back leg crosses over, chest square to the play.
+- **Pivots.** Forward to backward turns on a mohawk, heels together, the lead skate opening right round. Backward to forward opens the hips, then drives out of it with a crossover push.
+- **Turning on the spot**: small steps round instead of a slide.
+- **Longer arms and legs.** Legs are about 38% longer and arms about 28%, for closer to normal proportions. Gloves, skates and heads stay the same size. Sticks, sitting on benches and seats were adjusted to match.
+
+Checked on the rig with film strips of every move from the side and from behind (`tools/probes/sk1.js`), a 90-second auto-played game counting pivots and stops (`sk2.js`), old-vs-new close-ups of skaters and goalies, and the full regression set. Not yet seen on a real screen.
+
 ## v0.32.0 — more hockey on the bodies
 
 New animations, all on the rig the skaters already had:

@@ -285,8 +285,10 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
 
 /* ---------- animation: Rootdeep 64's springs ---------- */
 const ANIM=new Map();
-const HIP=6.3,THIGH=3,SHIN=3.35;
-const PK=['ry','rp','rr','sq','tw','pt','cx','cy','cz','hx','hy','hz','lsx','lsy','lsz','le','rsx','rsy','rsz','re','lhx','lhz','lk','rhx','rhz','rk','wx'];
+/* limb length (v0.33): the cast came from a fighter with stubby limbs. On skates they read better longer, so every leg and arm
+   is drawn this much longer than its mesh, and the hips sit higher to match. 1 = the fighter's proportions */
+const LEGK=1.38,ARMK=1.28,THIGH=3*LEGK,SHIN=3.35*LEGK,HIP=6.3+6.35*(LEGK-1),HIPUP=6.35*(LEGK-1),SITUP=HIPUP-.93*(THIGH-3);   /* how much higher a seated body sits with the longer legs */
+const PK=['ry','rp','rr','sq','tw','pt','cx','cy','cz','hx','hy','hz','lsx','lsy','lsz','le','rsx','rsy','rsz','re','lhx','lhz','lk','rhx','rhz','rk','wx','lhy','rhy'];
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const eOut=t=>1-(1-t)*(1-t)*(1-t);
 const wrapA=a=>((a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
@@ -420,7 +422,9 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
 /* a limb aimed from A to C: the mesh hangs down -Y for len units; it is stretched to fit and turned so its front faces the pole */
 const _mroot=m4(),_minv=m4(),_mq=m4();
 function limbSeg(A,C,len,mesh,dr,pole,ex){const d=v3.sub(C,A),L=v3.len(d)||1e-4,Yn=v3.mul(d,-1/L);let X=v3.cross(Yn,pole);if(v3.len(X)<1e-3)X=v3.cross(Yn,[0,0,1]);X=v3.norm(X);const Z=v3.cross(X,Yn);
- mPush();mFrame(A,X,v3.mul(Yn,L/len),Z);draw(mesh,dr);if(ex)ex();mPop()}
+ mPush();mFrame(A,X,v3.mul(Yn,L/len),Z);draw(mesh,dr);mPop();
+ /* whatever hangs off the end (a glove) keeps its own size: drawn unstretched, moved to the real end */
+ if(ex){mPush();mFrame(A,X,Yn,Z);mT(0,-(L-len),0);ex();mPop()}}
 /* two-bone arm IK with a clavicle: the shoulder slides up to 1.5 toward a hand it can't reach, and the arm stretches up to 25% before it gives up */
 function armIK(s,w,T,a,b){const S0=[s*5.6*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
  const sl=clamp((L-R*.82)*.6,0,1.5),S=v3.add(S0,v3.mul(v3.norm([d[0],d[1]*.5,d[2]]),sl));d=v3.sub(T,S);L=v3.len(d)||1e-4;
@@ -465,18 +469,18 @@ function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};
 function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;
  const rl=THIGH*Math.cos(c.lhx)+SHIN*Math.cos(c.lhx-c.lk),rr=THIGH*Math.cos(c.rhx)+SHIN*Math.cos(c.rhx-c.rk);
  const flat=Math.abs(c.rp)>.75?0:1,gy=(Math.max(rl,rr)-(THIGH+SHIN))*flat;
- mT(0,c.ry+gy+(f.kit?1.2:0),0);mRY(c.tw+(f._spin||0));
+ mT(0,c.ry*LEGK+gy+(f.kit?1.2:0),0);mRY(c.tw+(f._spin||0));
  if(f._flip){mT(0,9,0);mRX(f._flip);mT(0,-9,0)}
  mRX(c.rp);mRZ(c.rr);mS(sx,sy,sx);
  mT(0,HIP,0);mRY(c.pt);draw(M.pelvis,dr);
- for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk;
-  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);if(f.kit)kitSkate(f,dr);mPop()}
+ for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk,hy2=s<0?c.lhy:c.rhy;
+  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(1,LEGK,1);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(1,LEGK,1);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
  mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.scarf)draw(K.scarf,dr)}
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
-  if(tg){const r=armIK(s,w,xf4(_mq,tg),3,2.9);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
+  if(tg){const r=armIK(s,w,xf4(_mq,tg),3*ARMK,2.9*ARMK);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
-  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
+  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);mPush();mS(1,ARMK,1);draw(M.uarm,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(1,ARMK,1);draw(M.farm,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}

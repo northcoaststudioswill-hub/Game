@@ -245,7 +245,7 @@ function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
  else if(em==='tap'){const u=Math.abs(Math.sin(t*9));ov(P,k,{rsx:.9+.5*u,re:.4,lsx:.9+.5*u,le:.4,rp:.15,hx:.2})}
  else if(em==='shrug')ov(P,k*Math.sin(clamp(T/1.2,0,1)*3.14),{lsx:.4,rsx:.4,le:1.8,re:1.8,lsz:.7,rsz:.7,ry:.6,hz:.25});
  else if(em==='flex')ov(P,k,{lsx:1.6,rsx:1.6,lsz:1.2,rsz:1.2,le:2.2,re:2.2,lsy:.6,rsy:-.6,cx:-.1,ry:Math.abs(b)*.2});
- else if(em==='sit')ov(P,k,{lhx:1.5,rhx:1.5,lk:1.5,rk:1.5,ry:f.seat?1.4:-3.7,rp:-.08,lsx:.5,rsx:.5,le:.6,re:.6,lsz:.2,rsz:.2,hx:Math.sin(t*.7)*.08});
+ else if(em==='sit')ov(P,k,{lhx:1.5,rhx:1.5,lk:1.5,rk:1.5,ry:f.seat?(1.4-SITUP)/LEGK:-3.7,rp:-.08,lsx:.5,rsx:.5,le:.6,re:.6,lsz:.2,rsz:.2,hx:Math.sin(t*.7)*.08});
  else if(em==='angel'){const fl=Math.sin(t*4);ov(P,k,{rp:-1.5,ry:-5.6,lsz:1.2+.9*fl,rsz:1.2+.9*fl,lsx:0,rsx:0,le:.1,re:.1,lhz:.3+.25*fl,rhz:.3+.25*fl,lhx:0,rhx:0,lk:0,rk:0,hx:.2})}
  else if(em==='throw'){const u=clamp(T/.45,0,1),w=u<.4?u/.4:1-(u-.4)/.6;ov(P,1,{rsx:.6+2.4*w-1.4*(1-w)*(u>.4?1:0),rsz:.3,re:1.6-1.2*w,tw:-.4*w+.3*(u>.4?1-w:0),lsx:.8,le:.5})}
  else if(em==='dance')ov(P,k,{tw:Math.sin(t*5)*.5,ry:Math.abs(b)*.9,lsx:1.4+.9*b,rsx:1.4-.9*b,le:1.2,re:1.2,lhx:.4+.3*b,rhx:.4-.3*b,lk:.6,rk:.6,hz:.2*b,cy:.3*b});
