@@ -14200,6 +14200,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (!P.haze && /\b(clouds?|cloudy heights|above the clouds|sky ?high)\b/.test(lower) && P.genre === 'course') P.haze = { color: '#f2f5fa', density: 14, height: 1.6, base: 0 };   // a sea of cloud under the course
     P.canyon = /\b(canyons?|mesas?|buttes?|badlands|red rocks?|desert rocks?|rock towers|hoodoos?|gorge|ravine|monument valley)\b/.test(lower) ? (/\bred\b/.test(lower) ? 'red' : /\b(dusk|sunset|evening)\b/.test(lower) ? 'dusk' : /\b(pale|white|chalk)\b/.test(lower) ? 'pale' : 'desert') : false;   // kits/strata
     P.shafts = /\b(god ?rays|sun ?beams?|sun ?shafts|light shafts|shafts of light|rays of light|crepuscular|cathedral|jungle|rainforest|temple ruins|sunlit forest|dappled)\b/.test(lower);   // kits/post shafts
+    P.god = /\b(gods?|goddess|deity|deities|divine|pray(ers?|ing)?|altars?|faith|old ones?|offerings?|heaven sent|smite|wrath of)\b/.test(lower) ? (/\b(war|battle|warrior|blood)\b/.test(lower) ? 'war' : /\b(nature|forest|wild|beasts?|animals?)\b/.test(lower) ? 'wild' : /\b(gold|coin|merchant|wealth|greed)\b/.test(lower) ? 'coin' : 'random') : false;   // kits/devotion
     P.toon = /\b(anime|cartoon(y|ish)?|cel[- ]?shaded|toon|toony|manga|comic[- ]book|saturday morning)\b/.test(lower);   // kits/toon
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
@@ -14547,6 +14548,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
     if (P.canyon && gb.kit.strataPieces && main.extent) { const e = main.extent, m = 22; things.push({ type: 'canyon', area: [e[0] - m, e[1] - m, e[2] + m, e[3] + m], n: 10, seed, palette: P.canyon, keep: [[e[0] - 2, e[1] - 2, e[2] + 2, e[3] + 2]], walls: /\b(canyons?|gorge|ravine)\b/.test(String(P.text || '').toLowerCase()) }); add('Rocks', 'layered ' + P.canyon + ' rock round the edge: buttes, mesas and hoodoos you can climb'); }
+    if (P.god && main.start) { const st = main.start; things.push({ type: 'altar', at: spotNear(st[0] + 5, st[2] - 4, 4).filter((v, i) => i !== 1) }); add('A hidden god', 'something old weighs what she does by a temper she must learn: helping, fighting, harvesting, trading or hurting the harmless; it names her favoured, scorned or watched, sends gifts or lightning, and answers prayers at the altar'); }
     if (P.shafts) add('Light', 'sun shafts: rays of light through gaps when she looks toward the sun');
     if (P.toon) add('Look', 'cel-shaded cartoon: flat light bands, ink lines, impact frames on big hits');
     if (P.haze) add('Air', P.haze === true ? 'low mist that pools in the hollows and over water' : 'a sea of cloud below');
@@ -14571,7 +14573,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post || P.shafts ? Object.assign(P.post ? { look: P.post } : {}, P.shafts ? { shafts: 0.8 } : {}) : undefined, psx: P.psx || undefined, toon: P.toon || undefined, god: P.god ? (P.god === 'random' ? true : { temper: P.god }) : undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -16054,6 +16056,508 @@ GB.module('decals', { needs: ['render', 'level', 'character'], uses: ['weather']
   return { LIST, decal, softAt, kit: { decal: (x, z, o) => decal(x, z, o), decalCount: () => ({ prints: LIST.print.length, round: LIST.round.length }) } };
 });
 
+// ===== kits/post  (src/kits/post.js)
+GB.layer = 'kits';
+/* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
+   Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
+   "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
+   "tintK": 0, "shafts": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
+   "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
+   Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
+   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
+   Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
+   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
+   postGlitch(secs, strength) a short burst of broken signal; postImpact(secs) an inverted two-tone ink frame for a big hit; postOff(); postState(). Events: postLook (name). */
+GB.module('post', { needs: ['render'] }, (gb) => {
+  const { renderer, scene, camera } = gb.render;
+  const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0, shafts: 0 };
+  const LOOKS = {
+    clean: {},
+    film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
+    noir: { grain: 0.09, vignette: 0.7, sat: 0, contrast: 1.35, bloom: 0.2 },
+    sepia: { grain: 0.06, vignette: 0.6, sat: 0, tint: '#d9b380', tintK: 0.85, contrast: 1.05 },
+    retro: { lines: 240, dither: 31, vignette: 0.25, sat: 1.1 },
+    vhs: { lines: 300, chroma: 0.006, scan: 0.25, grain: 0.1, warp: 0.002, sat: 1.25, vignette: 0.4, bloom: 0.3 },
+    dream: { bloom: 0.8, feedback: 0.55, chroma: 0.003, sat: 1.2, vignette: 0.5, warp: 0.004, tint: '#ffd0ff', tintK: 0.15 },
+    trippy: { feedback: 0.8, chroma: 0.008, warp: 0.012, hue: 0.6, sat: 1.6, swirl: 0.4, bloom: 0.5 },
+    comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
+    sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
+    cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
+    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
+    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 },
+    sketch: { sketch: 1, vignette: 0.25 }
+  };
+  const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
+  const ST = { on: false, look: null, lines: 0 };
+  const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
+  let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
+  const U = { uSun: { value: new T.Vector3(0.5, 0.8, 0) }, uSky: { value: new T.Color() }, tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
+  for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
+  const postMat = new T.ShaderMaterial({
+    uniforms: U, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `precision highp float;
+      uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact, uShafts; uniform vec3 uSun, uSky; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+      vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x + q.y * 4.0);
+        float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+        for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
+      vec3 hueRot(vec3 c, float a) { float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
+        float h = atan(Q, I + 1e-6) + a, ch = sqrt(I * I + Q * Q) * uSat; I = ch * cos(h); Q = ch * sin(h);
+        return vec3(Y + .956 * I + .621 * Q, Y - .272 * I - .647 * Q, Y - 1.106 * I + 1.703 * Q); }
+      void main() {
+        vec2 uv = vUv;
+        if (uMirror > 0.5) uv.x = uv.x < 0.5 ? uv.x : 1.0 - uv.x;
+        if (uKaleido > 0.5) { vec2 p = uv - 0.5; p.x *= uRes.x / uRes.y; float a = atan(p.y, p.x), r = length(p), seg = 6.2832 / uKaleido;
+          a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
+        if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
+        if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
+        float tb = 0.0;   // tear: torn bands slide sideways, colour splits, blocks drop out (a broken signal)
+        if (uTear > 0.0) { float tk = floor(uTime * 14.0), band = floor(uv.y * 22.0 + h21(vec2(tk, 1.0)) * 9.0);
+          if (h21(vec2(band, tk)) < uTear * 0.55) { tb = 1.0; uv.x = fract(uv.x + (h21(vec2(band, tk + 3.0)) - 0.5) * uTear * 0.3); } }
+        vec2 dir = (uv - 0.5) * uChroma * 4.0 + vec2(tb * uTear * 0.012, 0.0);
+        vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
+        if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
+          for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
+          c += b * uBloom * 0.5; }
+        if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
+          u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
+        if (uShafts > 0.0 && uSun.z > 0.0) {   // sun shafts: bright sky streaked toward the sun's place on screen, through gaps in trees and doorways
+          vec2 sd = (uSun.xy - vUv) / 28.0; vec2 sp = vUv; float acc = 0.0, w = 1.0;
+          for (int i = 0; i < 28; i++) { sp += sd; vec3 sc = tx(clamp(sp, 0.001, 0.999)); float sky = 1.0 - smoothstep(0.03, 0.09, length(sc - uSky)), glow = exp(-2.2 * length((sp - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
+            acc += max(smoothstep(0.78, 0.95, dot(sc, vec3(0.299, 0.587, 0.114))), sky * glow) * w; w *= 0.94; }
+          float near = smoothstep(1.2, 0.0, length((vUv - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
+          c += vec3(1.0, 0.88, 0.62) * acc / 14.0 * uShafts * uSun.z * (0.35 + 0.65 * near); }
+        c = hueRot(c, uHue);
+        c = (c - 0.5) * uContrast + 0.5;
+        c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
+        if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
+        if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
+        if (uSketch > 0.0) {   // pencil on paper: hatching by tone, darker crossings in shadow, ink on the edges
+          vec2 px = 1.0 / uRes, f = gl_FragCoord.xy; float L = dot(c, vec3(0.3, 0.59, 0.11));
+          float wob = n2(f * 0.05 + floor(uTime * 4.0)) * 2.0;
+          float h1 = step(0.4, fract((f.x + f.y + wob) / 7.0)), h2 = step(0.4, fract((f.x - f.y + wob) / 7.0)), h3 = step(0.5, fract((f.x + wob) / 5.0));
+          float ink = 0.0; ink += (1.0 - h1) * smoothstep(0.62, 0.45, L); ink += (1.0 - h2) * smoothstep(0.4, 0.25, L); ink += (1.0 - h3) * smoothstep(0.2, 0.08, L);
+          vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)), u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.08, 0.3, length(r - l) + length(u - d));
+          vec3 paper = vec3(0.96, 0.94, 0.88) - n2(f * 0.3) * 0.04, lead = vec3(0.22, 0.22, 0.26);
+          vec3 sk = mix(paper, lead, clamp(ink * 0.45 + e * 0.9, 0.0, 1.0));
+          sk = mix(sk, sk * mix(vec3(1.0), c / max(L, 0.05), 0.25), 0.6);   // a light wash of the real colour
+          c = mix(c, sk, uSketch); }
+        c *= uBright;
+        if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
+        if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;
+        if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
+        c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
+        float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
+        if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
+        if (uImpact > 0.0) {   // an impact frame: the picture as two inked tones, inverted, with warm colours kept as orange (a big hit)
+          float L = dot(c, vec3(0.299, 0.587, 0.114)), ink = 1.0 - step(0.5, L);
+          float warm = smoothstep(0.18, 0.35, c.r - c.b) * step(0.45, c.r);
+          vec3 two = mix(vec3(0.075, 0.065, 0.07), vec3(0.93, 0.9, 0.84), ink); two = mix(two, vec3(1.0, 0.45, 0.22), warm * 0.9);
+          c = mix(c, two, uImpact); }
+        if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
+        c = mix(c, uFlashCol, uFlash);
+        gl_FragColor = vec4(c, 1.0);
+      }`
+  });
+  const blitMat = new T.ShaderMaterial({ uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }' });
+  const quad = new T.PlaneGeometry(2, 2), ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postScene = new T.Scene(), blitScene = new T.Scene();
+  for (const [sc, m] of [[postScene, postMat], [blitScene, blitMat]]) { const q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q); }
+
+  function size() {
+    const v = new T.Vector2(); renderer.getDrawingBufferSize(v);
+    const lines = Math.round(F.lines || 0);
+    const k = lines > 0 ? Math.min(1, lines / v.y) : 1;
+    const w = Math.max(64, Math.round(v.x * k)), h = Math.max(48, Math.round(v.y * k));
+    if (rtScene && w === W && h === H) return;
+    W = w; H = h; ST.lines = lines;
+    for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose();
+    rtScene = mkRT(W, H); rtA = mkRT(W, H); rtB = mkRT(W, H);
+    const hard = lines > 0 ? T.NearestFilter : T.LinearFilter;
+    for (const rt of [rtA, rtB, rtScene]) { rt.texture.magFilter = hard; }
+    U.uRes.value.set(W, H);
+  }
+  gb.on('resize', () => { if (ST.on) size(); });
+
+  const SUN = new T.Vector3(), SUN2 = new T.Vector3();
+  function draw(dt, t) {
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+    for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
+    U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
+    U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
+    if (F.shafts > 0) {   // where the sun is on screen (z: how much it faces the camera)
+      const sun = gb.render.sun, d = SUN.copy(sun.position).sub(sun.target.position).normalize(), fwd = camera.getWorldDirection(SUN2);
+      const facing = d.dot(fwd); SUN2.copy(camera.position).addScaledVector(d, 500).project(camera);
+      if (scene.background && scene.background.isColor) U.uSky.value.copy(scene.background).convertLinearToSRGB();
+      U.uSun.value.set(SUN2.x * 0.5 + 0.5, SUN2.y * 0.5 + 0.5, facing > 0 ? Math.min(1, facing * 1.6) * Math.min(1, sun.intensity / 1.2) : 0);
+    }
+    U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
+    renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
+    blitMat.uniforms.tSrc.value = rtA.texture;
+    renderer.setRenderTarget(null); renderer.render(blitScene, ortho);
+    const s = rtA; rtA = rtB; rtB = s;
+  }
+  // values ease in the ui phase (it runs when the world is frozen, and in tests that step without drawing)
+  gb.phase('ui', (dt) => {
+    if (!ST.on) return;
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    for (const k of Object.keys(FT)) { F[k] = damp(F[k], FT[k], FT._rate || 2.2, dt); if (Math.abs(F[k] - FT[k]) < 1e-4) { F[k] = FT[k]; delete FT[k]; } }
+    if (FL.t > 0) { FL.t -= dt; F.flash = Math.max(0, FL.t / FL.d); }
+  });
+  function on() { if (ST.on) return; ST.on = true; size(); gb.render.setDraw(draw); }
+  const FL = { t: 0, d: 1 };
+  const colour = (v) => (v && v.isColor ? v : new T.Color(v));
+  // the values a look or a values object asks for, with everything it leaves out going back to plain
+  function targets(o, full) {
+    const out = full ? Object.assign({}, BASE, { lines: 0 }) : {};
+    for (const [k, v] of Object.entries(o || {})) if (k in BASE || k === 'lines') out[k] = +v; else if (k === 'tint') out.tint = colour(v);
+    return out;
+  }
+  function apply(o, secs, full) {
+    on();
+    const tg = targets(o, full);
+    if (tg.tint) { F.tint.copy(tg.tint); delete tg.tint; }
+    if ('lines' in tg) { F.lines = tg.lines; delete tg.lines; }   // resolution changes at once (it is a new picture size)
+    if (!secs) { for (const [k, v] of Object.entries(tg)) { F[k] = v; delete FT[k]; } return; }
+    for (const [k, v] of Object.entries(tg)) FT[k] = v;
+    Object.defineProperty(FT, '_rate', { value: 4.6 / Math.max(0.05, secs), enumerable: false, configurable: true, writable: true });
+  }
+  function look(name, secs) {
+    const L = LOOKS[String(name || '').toLowerCase()]; if (!L) return false;
+    ST.look = name; apply(L, secs, true);
+    if (name === 'clean' && !secs) off();
+    gb.emit('postLook', name); return true;
+  }
+  function flash(col, secs) { on(); F.flashCol.copy(colour(col || '#ffffff')); F.flash = 1; FL.t = FL.d = Math.max(0.05, secs || 0.3); }
+  // a short wipe: goes out, calls then() at the middle, comes back
+  function transition(kind, secs, then) {
+    secs = secs || 0.8; on();
+    const half = secs / 2, keep = {};
+    const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
+      swirl: { swirl: 6, bright: 0 }, glitch: { tear: 1, chroma: 0.02, bright: 0.3 }, flash: null }[kind] || { bright: 0 };
+    if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
+    for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
+    apply(OUT, half);
+    let tt = 0, mid = false;
+    const step = gb.phase('ui', (dt) => {
+      if (tt > secs * 1.6) return; tt += dt;
+      if (!mid && tt >= half) { mid = true; if (then) then(); apply(keep, half); }
+    });
+    return step;
+  }
+  // a short burst of broken signal (a hard hit, a teleport, a lie found out), then back to the look
+  const GL = { t: 0, d: 1, k: 0 };
+  function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
+  gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
+  // an impact frame: a few frames of inverted two-tone ink; the post pass turns itself on for it and off again after
+  const IM = { t: 0, wasOn: true };
+  function impact(secs) { IM.wasOn = IM.t > 0 ? IM.wasOn : ST.on; on(); IM.t = Math.max(IM.t, secs || 0.07); F.impact = 1; }
+  gb.phase('ui', (dt) => { if (IM.t <= 0) return; IM.t -= gb.time && gb.time.raw != null ? gb.time.raw : dt; if (IM.t <= 0) { F.impact = 0; if (!IM.wasOn && !ST.look && !Object.keys(FT).length) off(); } });
+  function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
+
+  const cfg = gb.config.post;
+  if (cfg) { if (typeof cfg === 'string') look(cfg); else { if (cfg.look) look(cfg.look); const rest = Object.assign({}, cfg); delete rest.look; if (Object.keys(rest).length) apply(rest, 0); } }
+
+  // the last finished picture's colour at (u, v) 0..1, for tests and tools
+  function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
+    return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
+  return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off, postImpact: (secs) => impact(secs),
+      postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
+});
+
+// ===== kits/director  (src/kits/director.js)
+GB.layer = 'kits';
+/* DIRECTOR: keeps the pace of play. It watches how intense things are for player one (hurt, foes chasing, low health)
+   and runs a gentle cycle: build up, a peak, then a rest.
+
+     "director": { "quiet": 40, "rest": 20, "max": 4, "enemies": ["grunt", "archer"], "rewards": ["gem", "coin"],
+                   "hearts": true, "treats": true }
+
+   - Too quiet for `quiet` seconds (nothing chasing her, nothing hurt her): a small group of foes comes from out of
+     sight (18-28 m off, on ground she can walk to) and searches for her. Groups grow a little each time (up to `max`).
+   - After a hard stretch (intensity high) it holds off for `rest` seconds; if she is low on health a heart turns up
+     near her (with kits/health).
+   - While she explores, now and then a reward (`rewards`) is put somewhere ahead of her worth walking to.
+   Off unless the game file has "modules": { "director": true } (the section is optional). Without "enemies" it uses
+   the kinds already in the level. kit.director() -> { intensity, phase, quiet, waves, spawned }, kit.directorNow()
+   starts a wave at once. Events: 'directorWave' (group), 'directorRest', 'directorReward' (spec). */
+GB.module('director', { needs: ['character', 'hero', 'level'], uses: ['enemies', 'health', 'economy', 'nav', 'hiding'], on: false }, (gb) => {
+  const L = gb.level;
+  const CFG = Object.assign({ quiet: 40, rest: 20, max: 4, rewards: ['gem'], hearts: true, treats: true }, gb.config.director || {});
+  const D = { intensity: 0, phase: 'build', quiet: 0, restT: 0, waves: 0, spawned: [], rewardT: 25, peak: 0 };
+  const hero = () => gb.hero.hero;
+  gb.on('hurt', (c, amount) => { if (c === hero()) { D.intensity = Math.min(1, D.intensity + (amount || 10) / 60); D.quiet = 0; } });
+  gb.on('enemyAlert', () => { D.quiet = 0; });
+  const kinds = () => {
+    if (CFG.enemies && CFG.enemies.length) return CFG.enemies;
+    const have = gb.placed().filter((r) => r.spec.type === 'enemy').map((r) => r.spec.kind || 'grunt');
+    return have.length ? Array.from(new Set(have)) : ['grunt'];
+  };
+  // a spot out of her sight, on open ground she could walk to, between `r0` and `r1` metres away (ahead if `ahead`)
+  function spot(r0, r1, ahead) {
+    const h = hero(), p = h.state.pos, rm = L.room;
+    for (let i = 0; i < 40; i++) {
+      let a = Math.random() * Math.PI * 2;
+      if (ahead) a = h.state.yaw + (Math.random() - 0.5) * 1.6;
+      const r = r0 + Math.random() * (r1 - r0), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      if (x < rm.x0 + 2 || x > rm.x1 - 2 || z < rm.z0 + 2 || z > rm.z1 - 2) continue;
+      if (gb.nav && !gb.nav.walkable(x, z)) continue;
+      if (L.inWater(x, z)) continue;
+      const y = L.groundAt(x, z, 50, 0.3, 100).y;
+      if (!ahead && L.lineClear(new T.Vector3(p.x, p.y + 1.6, p.z), new T.Vector3(x, y + 1.2, z))) continue;   // foes come from out of sight
+      if (gb.nav && !gb.nav.path([p.x, p.z], [x, z])) continue;   // somewhere she can get to (and they can get to her)
+      return [Math.round(x * 10) / 10, y, Math.round(z * 10) / 10];
+    }
+    return null;
+  }
+  function wave() {
+    if (!gb.enemies) return null;
+    const h = hero(), K = kinds(), n = Math.min(CFG.max, 1 + Math.floor(D.waves / 2) + (Math.random() < 0.4 ? 1 : 0)), at = spot(18, 28);
+    if (!at) return null;
+    const group = 'director' + D.waves, made = [];
+    for (let i = 0; i < n; i++) {
+      const s = { type: 'enemy', kind: K[i % K.length], at: [at[0] + (i % 2) * 1.4, at[1], at[2] + Math.floor(i / 2) * 1.4], group, yaw: Math.atan2(h.state.pos.x - at[0], h.state.pos.z - at[2]) };
+      const c = gb.place(s, { record: false });
+      if (!c || !c.enemy) continue;
+      c.enemy.mode = 'search'; c.enemy.t = 0; c.enemy.lastSeen.copy(h.state.pos);   // they heard something: coming to look
+      made.push(c); D.spawned.push(c);
+    }
+    D.waves++; D.quiet = 0; D.phase = 'peak';
+    gb.emit('directorWave', made);
+    return made;
+  }
+  function reward() {
+    const at = spot(10, 20, true); if (!at || !gb.economy) return null;
+    const what = CFG.rewards[Math.floor(Math.random() * CFG.rewards.length)] || 'gem', s = { type: 'pickup', what, at: [at[0], at[1] + 0.5, at[2]] };
+    gb.place(s, { record: false }); gb.emit('directorReward', s);
+    return s;
+  }
+  const chasing = () => (gb.enemies ? gb.enemies.ENEMIES.filter((e) => !e.off && !e.enemy.dead && e.enemy.target === hero() && /chase|alert/.test(e.enemy.mode)).length : 0);
+  gb.phase('react', (dt) => {
+    const h = hero(); if (!h || !h.state || h.off) return;
+    const n = chasing(), H = gb.health ? gb.health.hp(h) : null, low = H ? H.hp / H.max : 1;
+    D.intensity = Math.min(1, Math.max(0, D.intensity - dt * 0.04 + n * dt * 0.03 + (low < 0.35 ? dt * 0.03 : 0)));
+    D.peak = Math.max(D.peak, D.intensity);
+    if (n) D.quiet = 0; else D.quiet += dt;
+    if (D.phase === 'peak' && D.intensity > 0.7) { D.phase = 'rest'; D.restT = CFG.rest; gb.emit('directorRest'); if (CFG.hearts && H && low < 0.45 && gb.health.heart) { const at = spot(3, 6, true) || [h.state.pos.x + 2, h.state.pos.y, h.state.pos.z]; gb.health.heart({ at: [at[0], at[1] + 0.5, at[2]], amount: 30 }); } }
+    if (D.phase === 'peak' && !n && D.quiet > 8) D.phase = 'build';   // the wave is over
+    if (D.phase === 'rest') { D.restT -= dt; D.quiet = 0; if (D.restT <= 0 && D.intensity < 0.3) D.phase = 'build'; }
+    if (D.phase === 'build' && D.quiet > CFG.quiet) wave();
+    if (CFG.treats && D.phase === 'build' && !n) { D.rewardT -= dt * (Math.hypot(h.state.vel.x, h.state.vel.z) > 1 ? 1 : 0.3); if (D.rewardT <= 0) { D.rewardT = 30 + Math.random() * 30; reward(); } }
+    for (let i = D.spawned.length - 1; i >= 0; i--) if (D.spawned[i].off || D.spawned[i].enemy.dead) D.spawned.splice(i, 1);
+  });
+  return { D, wave, reward,
+    kit: {
+      director: () => ({ intensity: Math.round(D.intensity * 100) / 100, phase: D.phase, quiet: Math.round(D.quiet), waves: D.waves, spawned: D.spawned.length }),
+      directorNow: () => (wave() || []).length
+    } };
+});
+
+// ===== kits/devotion  (src/kits/devotion.js)
+GB.layer = 'kits';
+/* DEVOTION: the favour of a hidden god. Something old watches what she does, and she does not know what it likes.
+   Each god has a hidden temper (hearth, war, wild or coin): the same deed pleases one and angers another. Her deeds
+   (helping, resting, petting, harvesting, cooking, trading, finding places, fighting, bosses, hurting the harmless,
+   breaking things) add to its kindness or its wrath; both fade, so old deeds are forgiven. From the balance it names her:
+     unknown (it has not made up its mind), favoured (kindness at least twice wrath), scorned (wrath at least twice
+     kindness), watched (both: kind one day, cruel the next), unnoticed (she has done little it cares about).
+   A new name comes with an omen (a flash, a sound, a line from someone nearby). Scorned brings punishments now and then
+   (lightning beside her, a storm, foes from out of sight); favoured makes small gifts turn up. At an altar she can pray:
+   it says what stirred it lately (so she can learn its temper), favoured prayers heal and bless, scorned ones can be
+   bought off with an offering, watched ones are a coin toss.
+   Game file:
+     "god": true | { "temper": "hearth" | "war" | "wild" | "coin" | "random", "name": "the Hidden One", "punish": true }
+     { "type": "altar", "at": [x, z] }    a stone altar to pray at (placing one also wakes the god)
+   Kit: god() -> { temper (hidden: tests only), title, kind, wrath, act, log }, godDeed(kind, k), godPray(), godTitle(t).
+   Events: godTitle (title, was), godDeed (kind, k), godAnswer (what), godPunish (what). */
+GB.module('devotion', { needs: ['ui', 'character', 'render', 'level'], uses: ['health', 'economy', 'particles', 'post', 'director', 'weather', 'boons', 'missions', 'interact', 'sound', 'hero'] }, (gb) => {
+  const T = THREE;
+  const TEMPERS = {   // how each temper weighs a deed: + kindness, - wrath
+    hearth: { help: 1, rest: 0.3, pet: 0.7, cook: 0.6, harvest: 0.2, kill: -0.05, boss: 0.3, harm: -1.5, murder: -3, smash: -0.3, trade: 0.1, find: 0.2, coin: 0 },
+    war: { help: 0.2, rest: -0.1, pet: 0, cook: 0, harvest: -0.05, kill: 0.45, boss: 2.2, harm: -0.4, murder: -1, smash: 0.1, trade: -0.1, find: 0.1, coin: 0 },
+    wild: { help: 0.3, rest: 0.2, pet: 0.9, cook: 0.1, harvest: 0.4, kill: -0.2, boss: 0.2, harm: -1, murder: -2.5, smash: -0.5, trade: -0.25, find: 0.7, coin: -0.02 },
+    coin: { help: 0.5, rest: 0, pet: 0, cook: 0.4, harvest: 0.2, kill: 0.05, boss: 0.5, harm: -0.6, murder: -1.5, smash: -0.3, trade: 0.5, find: 0.1, coin: 0.06 }
+  };
+  const WHAT = { help: 'helped someone', rest: 'rested', pet: 'were gentle with an animal', cook: 'cooked', harvest: 'gathered what grows', kill: 'fought',
+    boss: 'brought down a great foe', harm: 'hurt the harmless', murder: 'killed one who meant no harm', smash: 'broke things', trade: 'traded', find: 'found new places', coin: 'gathered coin' };
+  const TITLES = {
+    unknown: { name: 'Unknown', text: 'It has not made up its mind about you.' },
+    favoured: { name: 'Favoured', text: 'Something old is pleased with you. Small gifts find you, and prayers are answered.' },
+    scorned: { name: 'Scorned', text: 'Something old is angry. Expect the sky to turn on you. An offering at an altar may calm it.' },
+    watched: { name: 'Watched', text: 'Kind one day, cruel the next: it cannot decide about you. Prayers are a coin toss.' },
+    unnoticed: { name: 'Unnoticed', text: 'You have done little it cares about. It is not listening.' }
+  };
+  const cfg0 = gb.config.god, C = Object.assign({ temper: 'random', name: 'the Hidden One', punish: true }, typeof cfg0 === 'object' && cfg0 ? cfg0 : {});
+  const seed = (gb.config.seed || 7) + 13;
+  const G = { on: !!cfg0, temper: '', kind: 0, wrath: 0, act: 0, title: 'unknown', pend: '', pendT: 0, t: 0, since: {}, log: [], punishT: 80, giftT: 50, prayT: 0 };
+  const pickTemper = () => { const k = Object.keys(TEMPERS); return TEMPERS[C.temper] ? C.temper : k[seed % k.length]; };
+  G.temper = pickTemper();
+  const hero = () => gb.hero && gb.hero.hero;
+  const toast = (t) => gb.ui && gb.ui.toast(t);
+  const sfx = (n, v, p) => { if (gb.sound && gb.sound.sfx) gb.sound.sfx(n, v, p); };
+  const puff = (kind, x, y, z, n) => { if (gb.kit.emit) gb.kit.emit(kind, x, y, z, n); };
+  const isHero = (c) => !!c && c.player >= 0;
+  const harmless = (c) => !!c && !c.enemy && !(c.player >= 0);
+
+  // ---- deeds
+  function deed(kind, k) {
+    if (!G.on) return;
+    const w = TEMPERS[G.temper][kind]; if (w == null) return;
+    const v = w * (k == null ? 1 : k);
+    if (v > 0) G.kind += v; else if (v < 0) G.wrath -= v;
+    G.act += Math.abs(v) + 0.15;
+    G.since[kind] = (G.since[kind] || 0) + v;
+    G.log.push({ kind, v: +v.toFixed(2), t: +G.t.toFixed(1) }); if (G.log.length > 40) G.log.shift();
+    gb.emit('godDeed', kind, v);
+  }
+  gb.on('died', (c, from) => { if (isHero(from) && c.enemy) deed(c.enemy.boss || (c.enemy.K && c.enemy.K.boss) ? 'boss' : 'kill'); else if (isHero(from) && harmless(c)) deed('murder'); });
+  gb.on('hurt', (c, amount, from) => { if (isHero(from) && harmless(c)) deed('harm', Math.min(1, (amount || 10) / 20)); });
+  gb.on('questDone', () => deed('help'));
+  gb.on('errandDone', () => deed('help', 0.8));
+  gb.on('rested', (c) => { if (isHero(c)) deed('rest'); });
+  gb.on('petted', () => deed('pet'));
+  gb.on('crafted', (c) => { if (isHero(c)) deed('cook'); });
+  gb.on('bought', (c) => { if (isHero(c)) deed('trade', 0.6); });
+  gb.on('sold', (c) => { if (isHero(c)) deed('trade', 0.6); });
+  gb.on('placeFound', () => deed('find'));
+  gb.on('break', () => deed('smash'));
+  gb.on('picked', (c, what, n) => { if (!isHero(c)) return; if (what === 'coin') deed('coin', Math.min(5, n || 1)); else if (['vegetable', 'apple', 'honey', 'herb'].includes(what)) deed('harvest', 0.5); });
+
+  // ---- the name it gives her
+  function want() {
+    if (G.t < 40 && G.act < 1) return 'unknown';
+    if (G.act < 1.2) return 'unnoticed';
+    if (G.kind >= G.wrath * 2) return 'favoured';
+    if (G.wrath >= G.kind * 2) return 'scorned';
+    return 'watched';
+  }
+  function setTitle(t, quiet) {
+    const was = G.title; if (t === was) return; G.title = t; G.pend = '';
+    gb.emit('godTitle', t, was);
+    if (quiet || t === 'unknown') return;
+    toast((t === 'scorned' ? 'The air turns cold. ' : t === 'favoured' ? 'Warm light falls on you. ' : '') + 'You are ' + TITLES[t].name + ' by ' + C.name + '. ' + TITLES[t].text);
+    if (gb.kit.postFlash) gb.kit.postFlash(t === 'scorned' ? '#5a2030' : t === 'favoured' ? '#fff0c0' : '#c0d0ff', 0.5);
+    sfx(t === 'scorned' ? 'thunk' : 'ring', 1);
+    // someone nearby noticed
+    const h = hero(); if (!h || !gb.character.say) return;
+    const near = gb.character.ALL.find((c) => harmless(c) && c.state && Math.hypot(c.state.pos.x - h.state.pos.x, c.state.pos.z - h.state.pos.z) < 14);
+    if (near) gb.character.say(near, { favoured: 'The old one smiles on you.', scorned: 'Stay away from me. The sky is watching you.', watched: 'It can\'t make up its mind about you.', unnoticed: 'Nobody up there is listening.' }[t] || '...', 3);
+  }
+
+  // ---- what it does about it
+  function bolt(x, z, hit) {
+    const y = gb.level.base ? gb.level.base(x, z) : 0, m = new T.Mesh(new T.BoxGeometry(0.18, 40, 0.18), new T.MeshBasicMaterial({ color: 0xe8f0ff }));
+    m.position.set(x, y + 20, z); m.userData.noBatch = true; gb.render.scene.add(m); setTimeout(() => { gb.render.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }, 180);
+    puff('flash', x, y + 0.5, z, 3); puff('spark', x, y + 0.3, z, 24); puff('smoke', x, y + 0.2, z, 6); sfx('thunk', 1.4, { x, y, z });
+    if (gb.kit.postFlash) gb.kit.postFlash('#eef4ff', 0.25);
+    const h = hero(); if (hit && h && gb.health && Math.hypot(h.state.pos.x - x, h.state.pos.z - z) < 2.5) gb.health.damage(h, 10, null);
+  }
+  function punish() {
+    const h = hero(); if (!h || !h.state) return;
+    const r = Math.random(), p = h.state.pos;
+    let what;
+    if (r < 0.5 || !(gb.weather || gb.director)) { const a = Math.random() * 6.283, d = 1.5 + Math.random() * 3; bolt(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, true); what = 'bolt'; }
+    else if (r < 0.75 && gb.kit.setWeather) { gb.kit.setWeather('storm'); setTimeout(() => { if (gb.kit.setWeather) gb.kit.setWeather('clear'); }, 40000); toast('Clouds gather over you.'); what = 'storm'; }
+    else if (gb.kit.directorNow) { gb.kit.directorNow(); toast('You feel watched. Something is coming.'); what = 'hunt'; }
+    else { bolt(p.x + 2, p.z, true); what = 'bolt'; }
+    gb.emit('godPunish', what);
+  }
+  function gift() {
+    const h = hero(); if (!h || !h.state) return; const p = h.state.pos, a = Math.random() * 6.283, x = p.x + Math.cos(a) * 3, z = p.z + Math.sin(a) * 3;
+    const y = (gb.level.base ? gb.level.base(x, z) : 0) + 0.4;
+    if (Math.random() < 0.5 && gb.health && gb.health.heart) gb.health.heart({ at: [x, y, z], amount: 20 });
+    else if (gb.economy) gb.place({ type: 'pickup', what: 'coin', at: [x, y, z], n: 3 }, { record: false });
+    else return;
+    gb.emit('godGift');
+    puff('sparkle', x, p.y + 1, z, 16); sfx('ring', 0.6);
+  }
+
+  // ---- praying at an altar
+  function stirred() {   // what moved it since she last prayed
+    const ks = Object.keys(G.since).filter((k) => Math.abs(G.since[k]) > 0.05).sort((a, b) => G.since[b] - G.since[a]);
+    const up = ks.filter((k) => G.since[k] > 0), dn = ks.filter((k) => G.since[k] < 0).reverse();
+    const parts = [];
+    if (up.length) parts.push('It warmed when you ' + WHAT[up[0]] + '.');
+    if (dn.length) parts.push('It turned cold when you ' + WHAT[dn[0]] + '.');
+    return parts.join(' ') || 'It felt nothing from you yet.';
+  }
+  function pray(c) {
+    c = c || hero(); if (!c) return null;
+    G.on = true;
+    let what;
+    const hint = stirred(); G.since = {};
+    const t = G.title === 'watched' ? (Math.random() < 0.5 ? 'favoured' : 'scorned') : G.title;
+    if (G.prayT > 0 && t !== 'scorned') { toast(C.name + ' is quiet. Come back later. ' + hint); what = 'wait'; }
+    else if (t === 'favoured') {
+      if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); }
+      const bl = gb.kit.blessings ? gb.kit.blessings() : [], k = bl.length ? bl[Math.floor(Math.random() * bl.length)] : '';
+      if (k && gb.kit.bless) { gb.kit.bless(k); toast('A blessing: ' + k + '. ' + hint); } else { if (gb.kit.earn) gb.kit.earn(15, c); toast('Coins at your feet, and your wounds close. ' + hint); }
+      puff('heal', c.state.pos.x, c.state.pos.y + 1, c.state.pos.z, 20); sfx('ring', 1); what = 'blessed'; G.prayT = 60;
+    } else if (t === 'scorned') {
+      const cost = 10;
+      if (gb.kit.spend && gb.kit.spend(cost, c)) { G.wrath *= 0.4; toast('You leave ' + cost + ' coins. The cold eases a little. ' + hint); puff('smoke', c.state.pos.x, c.state.pos.y + 1, c.state.pos.z, 6); what = 'offering'; }
+      else { bolt(c.state.pos.x + 1.5, c.state.pos.z, false); toast('It answers with thunder. You have nothing to offer (' + cost + ' coins). ' + hint); what = 'thunder'; }
+    } else { toast('Nothing answers. ' + hint); what = 'silence'; }
+    gb.emit('godAnswer', what);
+    return what;
+  }
+
+  // ---- altars
+  const ALTARS = [];
+  gb.thing('altar', { label: 'Altar', place: (s) => {
+    G.on = true;
+    const at = s.at || [0, 0], x = at[0], z = at[at.length - 1], y = gb.level.base ? gb.level.base(x, z) : 0, g = new T.Group(); g.position.set(x, y, z);
+    const stone = new T.MeshStandardMaterial({ color: 0x77736a, roughness: 0.95, flatShading: true }), dark = new T.MeshStandardMaterial({ color: 0x4a4640, roughness: 1, flatShading: true });
+    const step = new T.Mesh(new T.CylinderGeometry(1.3, 1.45, 0.25, 7), dark); step.position.y = 0.12; g.add(step);
+    const block = new T.Mesh(new T.BoxGeometry(1.4, 0.8, 0.8), stone); block.position.y = 0.65; block.rotation.y = 0.1; g.add(block);
+    const slab = new T.Mesh(new T.BoxGeometry(1.6, 0.12, 0.95), dark); slab.position.y = 1.1; g.add(slab);
+    const bowl = new T.Mesh(new T.CylinderGeometry(0.22, 0.14, 0.14, 8), dark); bowl.position.set(0.35, 1.23, 0); g.add(bowl);
+    const eye = new T.Mesh(new T.SphereGeometry(0.11, 10, 8), new T.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffe2a0, emissiveIntensity: 0.2 })); eye.position.set(-0.35, 1.26, 0); g.add(eye);
+    g.traverse((o) => { o.castShadow = true; o.receiveShadow = true; o.userData.noBatch = true; }); gb.render.scene.add(g);
+    const solid = gb.level.box ? gb.level.box(x, y, z, 1.4, 1.15, 0.8, 0x77736a) : null; if (solid) solid.mesh.visible = false;
+    const a = { g, eye, x, y, z, solid, it: null };
+    if (gb.interact) a.it = gb.interact.add({ name: 'Altar', pos: () => ({ x, y: y + 1.1, z }), radius: 2.2, prompt: () => (G.title === 'scorned' ? 'Make an offering' : 'Pray'), use: (c) => { if (c.player === 0 || c.player > 0) pray(c); } });
+    ALTARS.push(a); return a;
+  }, remove: (a) => { gb.render.scene.remove(a.g); if (a.solid && gb.level.removePiece) gb.level.removePiece(a.solid); if (a.it && gb.interact) gb.interact.remove(a.it); const i = ALTARS.indexOf(a); if (i >= 0) ALTARS.splice(i, 1); } });
+
+  // ---- each second: fade, name, act
+  let acc = 0;
+  gb.phase('react', (dt, t) => {
+    for (const a of ALTARS) { const glow = { favoured: 1.6, watched: 0.8, scorned: 0.05, unnoticed: 0.15, unknown: 0.3 }[G.title]; const m = a.eye.material; m.emissiveIntensity += (glow * (0.85 + 0.15 * Math.sin(t * 2)) - m.emissiveIntensity) * Math.min(1, dt * 2); m.emissive.setHex(G.title === 'scorned' ? 0xff3030 : 0xffe2a0); }
+    if (!G.on) return;
+    G.t += dt; acc += dt; if (G.prayT > 0) G.prayT -= dt;
+    while (acc >= 1) {
+      acc -= 1;
+      G.kind *= 0.995; G.wrath *= 0.995; G.act *= 0.995;   // old deeds are forgiven
+      const w = want();
+      if (w !== G.title) { if (G.pend !== w) { G.pend = w; G.pendT = 0; } if (++G.pendT >= 6) setTitle(w); } else G.pend = '';
+      if (G.title === 'scorned' && C.punish !== false && (G.punishT -= 1) <= 0) { G.punishT = 70 + Math.random() * 50; punish(); }
+      if (G.title === 'favoured' && (G.giftT -= 1) <= 0) { G.giftT = 60 + Math.random() * 40; gift(); }
+    }
+  });
+
+  // ---- save
+  gb.on('saving', () => { if (gb.missions && G.on) gb.missions.SAVE.data.god = { kind: G.kind, wrath: G.wrath, act: G.act, title: G.title, t: G.t }; });
+  gb.on('load', () => { const d = gb.missions && gb.missions.SAVE.data.god; if (!d) return; Object.assign(G, { kind: d.kind || 0, wrath: d.wrath || 0, act: d.act || 0, t: d.t || 0, on: true }); setTitle(d.title || 'unknown', true); });
+
+  return { G, TEMPERS, deed, pray, kit: {
+    god: () => ({ on: G.on, temper: G.temper, title: G.title, kind: +G.kind.toFixed(2), wrath: +G.wrath.toFixed(2), act: +G.act.toFixed(2), log: G.log.slice(-10), name: C.name }),
+    godDeed: (kind, k) => deed(kind, k), godPray: () => pray(), godTitle: (t) => { if (TITLES[t]) setTitle(t); return G.title; }, godBolt: (x, z) => bolt(x, z, true),
+    godTemper: (t) => { if (TEMPERS[t]) G.temper = t; return G.temper; }
+  } };
+});
+
 // ===== kits/portraits  (src/kits/portraits.js)
 GB.layer = 'kits';
 /* PORTRAITS: a made-up pixel face for anyone, from a name or id (the same name always gives the same face). Skin tone,
@@ -16364,94 +16868,6 @@ GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'i
       talkChoose: (i) => { TALK.shown = TALK.full.length; TALK.cooldown = 0; choose(i); }, talkNext: () => { TALK.cooldown = 0; advance(); },
       dialogueFlag: (name, on) => { if (on === undefined) return !!mem().flags[name]; if (on) mem().flags[name] = true; else delete mem().flags[name]; return !!on; },
       dialogueSeen: (id, node) => !!mem().seen[id + ':' + node], npc: (spec) => gb.kit.place(Object.assign({ type: 'npc' }, spec)), npcs: () => NPCS.map((s) => s.name)
-    } };
-});
-
-// ===== kits/director  (src/kits/director.js)
-GB.layer = 'kits';
-/* DIRECTOR: keeps the pace of play. It watches how intense things are for player one (hurt, foes chasing, low health)
-   and runs a gentle cycle: build up, a peak, then a rest.
-
-     "director": { "quiet": 40, "rest": 20, "max": 4, "enemies": ["grunt", "archer"], "rewards": ["gem", "coin"],
-                   "hearts": true, "treats": true }
-
-   - Too quiet for `quiet` seconds (nothing chasing her, nothing hurt her): a small group of foes comes from out of
-     sight (18-28 m off, on ground she can walk to) and searches for her. Groups grow a little each time (up to `max`).
-   - After a hard stretch (intensity high) it holds off for `rest` seconds; if she is low on health a heart turns up
-     near her (with kits/health).
-   - While she explores, now and then a reward (`rewards`) is put somewhere ahead of her worth walking to.
-   Off unless the game file has "modules": { "director": true } (the section is optional). Without "enemies" it uses
-   the kinds already in the level. kit.director() -> { intensity, phase, quiet, waves, spawned }, kit.directorNow()
-   starts a wave at once. Events: 'directorWave' (group), 'directorRest', 'directorReward' (spec). */
-GB.module('director', { needs: ['character', 'hero', 'level'], uses: ['enemies', 'health', 'economy', 'nav', 'hiding'], on: false }, (gb) => {
-  const L = gb.level;
-  const CFG = Object.assign({ quiet: 40, rest: 20, max: 4, rewards: ['gem'], hearts: true, treats: true }, gb.config.director || {});
-  const D = { intensity: 0, phase: 'build', quiet: 0, restT: 0, waves: 0, spawned: [], rewardT: 25, peak: 0 };
-  const hero = () => gb.hero.hero;
-  gb.on('hurt', (c, amount) => { if (c === hero()) { D.intensity = Math.min(1, D.intensity + (amount || 10) / 60); D.quiet = 0; } });
-  gb.on('enemyAlert', () => { D.quiet = 0; });
-  const kinds = () => {
-    if (CFG.enemies && CFG.enemies.length) return CFG.enemies;
-    const have = gb.placed().filter((r) => r.spec.type === 'enemy').map((r) => r.spec.kind || 'grunt');
-    return have.length ? Array.from(new Set(have)) : ['grunt'];
-  };
-  // a spot out of her sight, on open ground she could walk to, between `r0` and `r1` metres away (ahead if `ahead`)
-  function spot(r0, r1, ahead) {
-    const h = hero(), p = h.state.pos, rm = L.room;
-    for (let i = 0; i < 40; i++) {
-      let a = Math.random() * Math.PI * 2;
-      if (ahead) a = h.state.yaw + (Math.random() - 0.5) * 1.6;
-      const r = r0 + Math.random() * (r1 - r0), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
-      if (x < rm.x0 + 2 || x > rm.x1 - 2 || z < rm.z0 + 2 || z > rm.z1 - 2) continue;
-      if (gb.nav && !gb.nav.walkable(x, z)) continue;
-      if (L.inWater(x, z)) continue;
-      const y = L.groundAt(x, z, 50, 0.3, 100).y;
-      if (!ahead && L.lineClear(new T.Vector3(p.x, p.y + 1.6, p.z), new T.Vector3(x, y + 1.2, z))) continue;   // foes come from out of sight
-      if (gb.nav && !gb.nav.path([p.x, p.z], [x, z])) continue;   // somewhere she can get to (and they can get to her)
-      return [Math.round(x * 10) / 10, y, Math.round(z * 10) / 10];
-    }
-    return null;
-  }
-  function wave() {
-    if (!gb.enemies) return null;
-    const h = hero(), K = kinds(), n = Math.min(CFG.max, 1 + Math.floor(D.waves / 2) + (Math.random() < 0.4 ? 1 : 0)), at = spot(18, 28);
-    if (!at) return null;
-    const group = 'director' + D.waves, made = [];
-    for (let i = 0; i < n; i++) {
-      const s = { type: 'enemy', kind: K[i % K.length], at: [at[0] + (i % 2) * 1.4, at[1], at[2] + Math.floor(i / 2) * 1.4], group, yaw: Math.atan2(h.state.pos.x - at[0], h.state.pos.z - at[2]) };
-      const c = gb.place(s, { record: false });
-      if (!c || !c.enemy) continue;
-      c.enemy.mode = 'search'; c.enemy.t = 0; c.enemy.lastSeen.copy(h.state.pos);   // they heard something: coming to look
-      made.push(c); D.spawned.push(c);
-    }
-    D.waves++; D.quiet = 0; D.phase = 'peak';
-    gb.emit('directorWave', made);
-    return made;
-  }
-  function reward() {
-    const at = spot(10, 20, true); if (!at || !gb.economy) return null;
-    const what = CFG.rewards[Math.floor(Math.random() * CFG.rewards.length)] || 'gem', s = { type: 'pickup', what, at: [at[0], at[1] + 0.5, at[2]] };
-    gb.place(s, { record: false }); gb.emit('directorReward', s);
-    return s;
-  }
-  const chasing = () => (gb.enemies ? gb.enemies.ENEMIES.filter((e) => !e.off && !e.enemy.dead && e.enemy.target === hero() && /chase|alert/.test(e.enemy.mode)).length : 0);
-  gb.phase('react', (dt) => {
-    const h = hero(); if (!h || !h.state || h.off) return;
-    const n = chasing(), H = gb.health ? gb.health.hp(h) : null, low = H ? H.hp / H.max : 1;
-    D.intensity = Math.min(1, Math.max(0, D.intensity - dt * 0.04 + n * dt * 0.03 + (low < 0.35 ? dt * 0.03 : 0)));
-    D.peak = Math.max(D.peak, D.intensity);
-    if (n) D.quiet = 0; else D.quiet += dt;
-    if (D.phase === 'peak' && D.intensity > 0.7) { D.phase = 'rest'; D.restT = CFG.rest; gb.emit('directorRest'); if (CFG.hearts && H && low < 0.45 && gb.health.heart) { const at = spot(3, 6, true) || [h.state.pos.x + 2, h.state.pos.y, h.state.pos.z]; gb.health.heart({ at: [at[0], at[1] + 0.5, at[2]], amount: 30 }); } }
-    if (D.phase === 'peak' && !n && D.quiet > 8) D.phase = 'build';   // the wave is over
-    if (D.phase === 'rest') { D.restT -= dt; D.quiet = 0; if (D.restT <= 0 && D.intensity < 0.3) D.phase = 'build'; }
-    if (D.phase === 'build' && D.quiet > CFG.quiet) wave();
-    if (CFG.treats && D.phase === 'build' && !n) { D.rewardT -= dt * (Math.hypot(h.state.vel.x, h.state.vel.z) > 1 ? 1 : 0.3); if (D.rewardT <= 0) { D.rewardT = 30 + Math.random() * 30; reward(); } }
-    for (let i = D.spawned.length - 1; i >= 0; i--) if (D.spawned[i].off || D.spawned[i].enemy.dead) D.spawned.splice(i, 1);
-  });
-  return { D, wave, reward,
-    kit: {
-      director: () => ({ intensity: Math.round(D.intensity * 100) / 100, phase: D.phase, quiet: Math.round(D.quiet), waves: D.waves, spawned: D.spawned.length }),
-      directorNow: () => (wave() || []).length
     } };
 });
 
@@ -18750,6 +19166,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Cartoon / anime cel shading and impact frames (toon)', 'module', 'A cel-shaded look: every lit material gets flat light bands and a bright rim, the screen gets ink lines, and big hits flash an inverted two-tone impact frame for a few frames.', '"toon": true (or { "bands": 3, "ink": 0.32, "rim": 0.35, "impact": true }); kit.toon(on), kit.impactFrame(secs), kit.postImpact(secs)', 'cartoon anime cel shaded toon manga comic book flat shading outline ink impact frame big hit flash inverted'],
     ['Layered rock: buttes, mesas, hoodoos, canyon walls (strata)', 'module', 'Sandstone rock built from a seeded column of beds: hard beds stand out as ledges, soft ones cut back, banded colours (desert, dusk, ember, red, pale). Climbable, standable tops. A canyon rings an area with them.', '{ "type": "butte" | "mesa" | "hoodoo", "at": [x, z], "radius", "height", "palette" }; { "type": "rockwall", "from", "to", "height" }; { "type": "canyon", "area", "n", "keep": [[x0, z0, x1, z1]] }', 'rock canyon mesa butte hoodoo badlands red rock desert rocks cliffs layered sandstone strata gorge ravine monument valley rock tower rock wall'],
     ['Sun shafts (god rays)', 'module', 'Rays of light streaming from the sun past trees, rocks and doorways when the camera looks toward it (kits/post).', '"post": { "shafts": 0.8 }', 'sun shafts god rays sunbeams light rays crepuscular volumetric light jungle cathedral dappled'],
+    ['A hidden god: favour, titles, omens, altars (devotion)', 'module', 'Something old weighs her deeds by a hidden temper (hearth, war, wild, coin): it names her favoured, scorned, watched or unnoticed, sends gifts or lightning and storms, and answers prayers at altars (heal and bless, or an offering to calm it), saying what stirred it.', '"god": true | { "temper": "war" }; { "type": "altar", "at": [x, z] }; kit.god(), kit.godPray(), kit.godDeed(kind)', 'god gods deity divine favour favor reputation karma morality alignment pray prayer altar offering smite wrath blessing omen faith worship temple hidden god judge deeds'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
@@ -19798,226 +20215,6 @@ GB.module('wheel', { needs: ['ui', 'input', 'hero'], uses: ['items', 'character'
   return { W, open, close, pick,
     kit: { wheel: (on) => (on === false ? (close(), false) : open()), wheelAdd: (label, fn, o) => { EXTRA.push(Object.assign({ label, fn }, o || {})); return EXTRA.length; },
       wheelItems: () => entries().map((e) => e.label), wheelPick: (i) => pick(i) } };
-});
-
-// ===== kits/post  (src/kits/post.js)
-GB.layer = 'kits';
-/* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
-   Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
-   "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-   "tintK": 0, "shafts": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
-   "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
-   Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
-   Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
-   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
-   postGlitch(secs, strength) a short burst of broken signal; postImpact(secs) an inverted two-tone ink frame for a big hit; postOff(); postState(). Events: postLook (name). */
-GB.module('post', { needs: ['render'] }, (gb) => {
-  const { renderer, scene, camera } = gb.render;
-  const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0, shafts: 0 };
-  const LOOKS = {
-    clean: {},
-    film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
-    noir: { grain: 0.09, vignette: 0.7, sat: 0, contrast: 1.35, bloom: 0.2 },
-    sepia: { grain: 0.06, vignette: 0.6, sat: 0, tint: '#d9b380', tintK: 0.85, contrast: 1.05 },
-    retro: { lines: 240, dither: 31, vignette: 0.25, sat: 1.1 },
-    vhs: { lines: 300, chroma: 0.006, scan: 0.25, grain: 0.1, warp: 0.002, sat: 1.25, vignette: 0.4, bloom: 0.3 },
-    dream: { bloom: 0.8, feedback: 0.55, chroma: 0.003, sat: 1.2, vignette: 0.5, warp: 0.004, tint: '#ffd0ff', tintK: 0.15 },
-    trippy: { feedback: 0.8, chroma: 0.008, warp: 0.012, hue: 0.6, sat: 1.6, swirl: 0.4, bloom: 0.5 },
-    comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
-    sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
-    cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
-    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
-    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 },
-    sketch: { sketch: 1, vignette: 0.25 }
-  };
-  const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
-  const ST = { on: false, look: null, lines: 0 };
-  const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
-  let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
-  const U = { uSun: { value: new T.Vector3(0.5, 0.8, 0) }, uSky: { value: new T.Color() }, tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
-  for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
-  const postMat = new T.ShaderMaterial({
-    uniforms: U, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `precision highp float;
-      uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact, uShafts; uniform vec3 uSun, uSky; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
-      vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
-      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-      float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x + q.y * 4.0);
-        float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
-        for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
-      vec3 hueRot(vec3 c, float a) { float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
-        float h = atan(Q, I + 1e-6) + a, ch = sqrt(I * I + Q * Q) * uSat; I = ch * cos(h); Q = ch * sin(h);
-        return vec3(Y + .956 * I + .621 * Q, Y - .272 * I - .647 * Q, Y - 1.106 * I + 1.703 * Q); }
-      void main() {
-        vec2 uv = vUv;
-        if (uMirror > 0.5) uv.x = uv.x < 0.5 ? uv.x : 1.0 - uv.x;
-        if (uKaleido > 0.5) { vec2 p = uv - 0.5; p.x *= uRes.x / uRes.y; float a = atan(p.y, p.x), r = length(p), seg = 6.2832 / uKaleido;
-          a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
-        if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
-        if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
-        float tb = 0.0;   // tear: torn bands slide sideways, colour splits, blocks drop out (a broken signal)
-        if (uTear > 0.0) { float tk = floor(uTime * 14.0), band = floor(uv.y * 22.0 + h21(vec2(tk, 1.0)) * 9.0);
-          if (h21(vec2(band, tk)) < uTear * 0.55) { tb = 1.0; uv.x = fract(uv.x + (h21(vec2(band, tk + 3.0)) - 0.5) * uTear * 0.3); } }
-        vec2 dir = (uv - 0.5) * uChroma * 4.0 + vec2(tb * uTear * 0.012, 0.0);
-        vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
-        if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
-          for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
-          c += b * uBloom * 0.5; }
-        if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
-          u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
-          float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
-        if (uShafts > 0.0 && uSun.z > 0.0) {   // sun shafts: bright sky streaked toward the sun's place on screen, through gaps in trees and doorways
-          vec2 sd = (uSun.xy - vUv) / 28.0; vec2 sp = vUv; float acc = 0.0, w = 1.0;
-          for (int i = 0; i < 28; i++) { sp += sd; vec3 sc = tx(clamp(sp, 0.001, 0.999)); float sky = 1.0 - smoothstep(0.03, 0.09, length(sc - uSky)), glow = exp(-2.2 * length((sp - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
-            acc += max(smoothstep(0.78, 0.95, dot(sc, vec3(0.299, 0.587, 0.114))), sky * glow) * w; w *= 0.94; }
-          float near = smoothstep(1.2, 0.0, length((vUv - uSun.xy) * vec2(uRes.x / uRes.y, 1.0)));
-          c += vec3(1.0, 0.88, 0.62) * acc / 14.0 * uShafts * uSun.z * (0.35 + 0.65 * near); }
-        c = hueRot(c, uHue);
-        c = (c - 0.5) * uContrast + 0.5;
-        c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
-        if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
-        if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
-        if (uSketch > 0.0) {   // pencil on paper: hatching by tone, darker crossings in shadow, ink on the edges
-          vec2 px = 1.0 / uRes, f = gl_FragCoord.xy; float L = dot(c, vec3(0.3, 0.59, 0.11));
-          float wob = n2(f * 0.05 + floor(uTime * 4.0)) * 2.0;
-          float h1 = step(0.4, fract((f.x + f.y + wob) / 7.0)), h2 = step(0.4, fract((f.x - f.y + wob) / 7.0)), h3 = step(0.5, fract((f.x + wob) / 5.0));
-          float ink = 0.0; ink += (1.0 - h1) * smoothstep(0.62, 0.45, L); ink += (1.0 - h2) * smoothstep(0.4, 0.25, L); ink += (1.0 - h3) * smoothstep(0.2, 0.08, L);
-          vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)), u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
-          float e = smoothstep(0.08, 0.3, length(r - l) + length(u - d));
-          vec3 paper = vec3(0.96, 0.94, 0.88) - n2(f * 0.3) * 0.04, lead = vec3(0.22, 0.22, 0.26);
-          vec3 sk = mix(paper, lead, clamp(ink * 0.45 + e * 0.9, 0.0, 1.0));
-          sk = mix(sk, sk * mix(vec3(1.0), c / max(L, 0.05), 0.25), 0.6);   // a light wash of the real colour
-          c = mix(c, sk, uSketch); }
-        c *= uBright;
-        if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
-        if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;
-        if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
-        c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
-        float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
-        if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
-        if (uImpact > 0.0) {   // an impact frame: the picture as two inked tones, inverted, with warm colours kept as orange (a big hit)
-          float L = dot(c, vec3(0.299, 0.587, 0.114)), ink = 1.0 - step(0.5, L);
-          float warm = smoothstep(0.18, 0.35, c.r - c.b) * step(0.45, c.r);
-          vec3 two = mix(vec3(0.075, 0.065, 0.07), vec3(0.93, 0.9, 0.84), ink); two = mix(two, vec3(1.0, 0.45, 0.22), warm * 0.9);
-          c = mix(c, two, uImpact); }
-        if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
-        c = mix(c, uFlashCol, uFlash);
-        gl_FragColor = vec4(c, 1.0);
-      }`
-  });
-  const blitMat = new T.ShaderMaterial({ uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }' });
-  const quad = new T.PlaneGeometry(2, 2), ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const postScene = new T.Scene(), blitScene = new T.Scene();
-  for (const [sc, m] of [[postScene, postMat], [blitScene, blitMat]]) { const q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q); }
-
-  function size() {
-    const v = new T.Vector2(); renderer.getDrawingBufferSize(v);
-    const lines = Math.round(F.lines || 0);
-    const k = lines > 0 ? Math.min(1, lines / v.y) : 1;
-    const w = Math.max(64, Math.round(v.x * k)), h = Math.max(48, Math.round(v.y * k));
-    if (rtScene && w === W && h === H) return;
-    W = w; H = h; ST.lines = lines;
-    for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose();
-    rtScene = mkRT(W, H); rtA = mkRT(W, H); rtB = mkRT(W, H);
-    const hard = lines > 0 ? T.NearestFilter : T.LinearFilter;
-    for (const rt of [rtA, rtB, rtScene]) { rt.texture.magFilter = hard; }
-    U.uRes.value.set(W, H);
-  }
-  gb.on('resize', () => { if (ST.on) size(); });
-
-  const SUN = new T.Vector3(), SUN2 = new T.Vector3();
-  function draw(dt, t) {
-    if (Math.round(F.lines || 0) !== ST.lines) size();
-    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
-    for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
-    U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
-    U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
-    if (F.shafts > 0) {   // where the sun is on screen (z: how much it faces the camera)
-      const sun = gb.render.sun, d = SUN.copy(sun.position).sub(sun.target.position).normalize(), fwd = camera.getWorldDirection(SUN2);
-      const facing = d.dot(fwd); SUN2.copy(camera.position).addScaledVector(d, 500).project(camera);
-      if (scene.background && scene.background.isColor) U.uSky.value.copy(scene.background).convertLinearToSRGB();
-      U.uSun.value.set(SUN2.x * 0.5 + 0.5, SUN2.y * 0.5 + 0.5, facing > 0 ? Math.min(1, facing * 1.6) * Math.min(1, sun.intensity / 1.2) : 0);
-    }
-    U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
-    renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
-    blitMat.uniforms.tSrc.value = rtA.texture;
-    renderer.setRenderTarget(null); renderer.render(blitScene, ortho);
-    const s = rtA; rtA = rtB; rtB = s;
-  }
-  // values ease in the ui phase (it runs when the world is frozen, and in tests that step without drawing)
-  gb.phase('ui', (dt) => {
-    if (!ST.on) return;
-    if (Math.round(F.lines || 0) !== ST.lines) size();
-    for (const k of Object.keys(FT)) { F[k] = damp(F[k], FT[k], FT._rate || 2.2, dt); if (Math.abs(F[k] - FT[k]) < 1e-4) { F[k] = FT[k]; delete FT[k]; } }
-    if (FL.t > 0) { FL.t -= dt; F.flash = Math.max(0, FL.t / FL.d); }
-  });
-  function on() { if (ST.on) return; ST.on = true; size(); gb.render.setDraw(draw); }
-  const FL = { t: 0, d: 1 };
-  const colour = (v) => (v && v.isColor ? v : new T.Color(v));
-  // the values a look or a values object asks for, with everything it leaves out going back to plain
-  function targets(o, full) {
-    const out = full ? Object.assign({}, BASE, { lines: 0 }) : {};
-    for (const [k, v] of Object.entries(o || {})) if (k in BASE || k === 'lines') out[k] = +v; else if (k === 'tint') out.tint = colour(v);
-    return out;
-  }
-  function apply(o, secs, full) {
-    on();
-    const tg = targets(o, full);
-    if (tg.tint) { F.tint.copy(tg.tint); delete tg.tint; }
-    if ('lines' in tg) { F.lines = tg.lines; delete tg.lines; }   // resolution changes at once (it is a new picture size)
-    if (!secs) { for (const [k, v] of Object.entries(tg)) { F[k] = v; delete FT[k]; } return; }
-    for (const [k, v] of Object.entries(tg)) FT[k] = v;
-    Object.defineProperty(FT, '_rate', { value: 4.6 / Math.max(0.05, secs), enumerable: false, configurable: true, writable: true });
-  }
-  function look(name, secs) {
-    const L = LOOKS[String(name || '').toLowerCase()]; if (!L) return false;
-    ST.look = name; apply(L, secs, true);
-    if (name === 'clean' && !secs) off();
-    gb.emit('postLook', name); return true;
-  }
-  function flash(col, secs) { on(); F.flashCol.copy(colour(col || '#ffffff')); F.flash = 1; FL.t = FL.d = Math.max(0.05, secs || 0.3); }
-  // a short wipe: goes out, calls then() at the middle, comes back
-  function transition(kind, secs, then) {
-    secs = secs || 0.8; on();
-    const half = secs / 2, keep = {};
-    const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
-      swirl: { swirl: 6, bright: 0 }, glitch: { tear: 1, chroma: 0.02, bright: 0.3 }, flash: null }[kind] || { bright: 0 };
-    if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
-    for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
-    apply(OUT, half);
-    let tt = 0, mid = false;
-    const step = gb.phase('ui', (dt) => {
-      if (tt > secs * 1.6) return; tt += dt;
-      if (!mid && tt >= half) { mid = true; if (then) then(); apply(keep, half); }
-    });
-    return step;
-  }
-  // a short burst of broken signal (a hard hit, a teleport, a lie found out), then back to the look
-  const GL = { t: 0, d: 1, k: 0 };
-  function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
-  gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
-  // an impact frame: a few frames of inverted two-tone ink; the post pass turns itself on for it and off again after
-  const IM = { t: 0, wasOn: true };
-  function impact(secs) { IM.wasOn = IM.t > 0 ? IM.wasOn : ST.on; on(); IM.t = Math.max(IM.t, secs || 0.07); F.impact = 1; }
-  gb.phase('ui', (dt) => { if (IM.t <= 0) return; IM.t -= gb.time && gb.time.raw != null ? gb.time.raw : dt; if (IM.t <= 0) { F.impact = 0; if (!IM.wasOn && !ST.look && !Object.keys(FT).length) off(); } });
-  function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
-
-  const cfg = gb.config.post;
-  if (cfg) { if (typeof cfg === 'string') look(cfg); else { if (cfg.look) look(cfg.look); const rest = Object.assign({}, cfg); delete rest.look; if (Object.keys(rest).length) apply(rest, 0); } }
-
-  // the last finished picture's colour at (u, v) 0..1, for tests and tools
-  function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
-    return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
-  return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
-    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off, postImpact: (secs) => impact(secs),
-      postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
 
 // ===== kits/ladder  (src/kits/ladder.js)

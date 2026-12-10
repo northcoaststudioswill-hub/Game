@@ -624,6 +624,30 @@ Kit: decal(x, z, opts) with opts { size, color, yaw, life, shape: 'print' | 'rou
 
 kit: `decal`, `decalCount`
 
+## devotion
+
+*kits · on · needs ui, character, render, level · uses health, economy, particles, post, director, weather, boons, missions, interact, sound, hero*
+
+```
+DEVOTION: the favour of a hidden god. Something old watches what she does, and she does not know what it likes.
+Each god has a hidden temper (hearth, war, wild or coin): the same deed pleases one and angers another. Her deeds
+(helping, resting, petting, harvesting, cooking, trading, finding places, fighting, bosses, hurting the harmless,
+breaking things) add to its kindness or its wrath; both fade, so old deeds are forgiven. From the balance it names her:
+unknown (it has not made up its mind), favoured (kindness at least twice wrath), scorned (wrath at least twice
+kindness), watched (both: kind one day, cruel the next), unnoticed (she has done little it cares about).
+A new name comes with an omen (a flash, a sound, a line from someone nearby). Scorned brings punishments now and then
+(lightning beside her, a storm, foes from out of sight); favoured makes small gifts turn up. At an altar she can pray:
+it says what stirred it lately (so she can learn its temper), favoured prayers heal and bless, scorned ones can be
+bought off with an offering, watched ones are a coin toss.
+Game file:
+"god": true | { "temper": "hearth" | "war" | "wild" | "coin" | "random", "name": "the Hidden One", "punish": true }
+{ "type": "altar", "at": [x, z] }    a stone altar to pray at (placing one also wakes the god)
+Kit: god() -> { temper (hidden: tests only), title, kind, wrath, act, log }, godDeed(kind, k), godPray(), godTitle(t).
+Events: godTitle (title, was), godDeed (kind, k), godAnswer (what), godPunish (what).
+```
+
+kit: `god`, `godBolt`, `godDeed`, `godPray`, `godTemper`, `godTitle`
+
 ## dialogue
 
 *kits · on · needs ui, input, character, hero, motion, interact, sound, camera · uses missions, quests, economy, items, cast, looks, health, portraits*

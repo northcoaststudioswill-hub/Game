@@ -268,6 +268,11 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   and `{ type: 'canyon', area, n, keep }` build layered sandstone from a seeded bed column (hard beds jut, soft ones cut
   back), with hidden climbable boxes. Post `shafts` streaks sky light toward the sun's place on screen. Prompt words:
   canyon, mesa, butte, red rock (canyon round the play area, desert ground); sunbeams, god rays, jungle (shafts).
+- Devotion (kits/devotion): `"god": true | { temper: hearth|war|wild|coin }` and `{ type: 'altar', at }`. Deeds come from
+  events (died/hurt by her, questDone, errandDone, rested, petted, crafted, bought/sold, placeFound, break, picked) and
+  are weighed by the hidden temper into kindness/wrath that fade (x0.995 a second). Titles: unknown, favoured, scorned,
+  watched, unnoticed (6 s to change; event `godTitle`). Scorned punishes every 70-120 s (bolt, storm, director wave);
+  favoured drops gifts. Prayer at an altar names what stirred it. Prompt words: god, gods, pray, altar, offering, divine.
 - Connected by the prompter: boss words (boss, final boss, warlord ...) or a dungeon with 4+ foes add one sprung brute
   boss at the far end; talkers get a persona by role (elder, brisk merchant, proud guard, swagger friend) and gesture
   on each talk line from its words (welcome -> beckon, ? -> think, ! -> fist, no -> no). The quality tiers also set
