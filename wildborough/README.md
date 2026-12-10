@@ -128,7 +128,7 @@ without pausing the other. One simulation runs the whole world.
     and the pier, and scatter in a flurry when you run, drive or barge through them. They come back once you leave.
   * Butterflies flutter over the grass by day and dart away from your feet. Seeds drift in the sunlight; fireflies
     blink at night.
-  * Chimneys smoke, and fish leap offshore with a splash.
+  * Chimneys smoke, fish leap offshore with a splash, and the plaza fountain spills water from its top bowl.
 * **Town life**: market stalls ring the plaza under pennant and lamp strings that glow at night, and the fountain is
   full of water. The café and bakery have terraces with parasols. The Town Hall has hedges and flowerbeds; the cottages
   have picket front gardens and washing out to dry. Street trees in terracotta pots line the main street and the

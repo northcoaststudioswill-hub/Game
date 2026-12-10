@@ -105,7 +105,7 @@ export class Life {
     this.flies = critterMesh(butterflyGeo(), 40, this.root);
     this.fishM = critterMesh(fishGeo(), 4, this.root);
     this.flock = []; this.groups = []; this.butterflies = []; this.jumps = []; this.puffs = [];
-    this.initFlocks(); this.initClouds(); this.initMotes(); this.initSmoke();
+    this.initFlocks(); this.initClouds(); this.initMotes(); this.initSmoke(); this.initFountain();
     this.ringGeo = new THREE.TorusGeometry(1, 0.05, 4, 28); this.ringGeo.rotateX(Math.PI / 2);
     this.ringMat = new THREE.MeshBasicMaterial({ color: '#F4EBD6', transparent: true, opacity: 0.8, depthWrite: false });
     this.nextJump = 3;
@@ -387,6 +387,28 @@ export class Life {
     }
     F.mesh.count = n; F.mesh.instanceMatrix.needsUpdate = true; if (n) F.mesh.instanceColor.needsUpdate = true;
   }
+  // ---------------------------------------------------------------- the plaza fountain: water spilling off the top bowl
+  initFountain() {
+    const N = 260, a = new Float32Array(N), ph = new Float32Array(N), pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { a[i] = (i / N) * TAU + Math.random() * 0.05; ph[i] = Math.random(); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('ang', new THREE.BufferAttribute(a, 1)); geo.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+    this.fountU = { time: { value: 0 }, px: { value: 720 }, night: { value: 0 } };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.fountU, transparent: true, depthWrite: false,
+      vertexShader: `uniform float time, px; attribute float ang, ph; varying float vA;
+        void main(){ float t = fract(time * 1.4 + ph); float u = t * 0.62;
+          float r = 1.2 + u * (0.9 + fract(ph * 7.0) * 0.5);
+          vec3 p = vec3(cos(ang) * r, 2.55 + 0.25 * u - 4.9 * u * u, sin(ang) * r);
+          vA = (1.0 - smoothstep(0.85, 1.0, t)) * 0.85;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = 0.09 * px / -mv.z; }`,
+      fragmentShader: `uniform float night; varying float vA;
+        void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+          vec3 c = mix(vec3(0.86, 0.96, 0.97), vec3(0.45, 0.6, 0.75), night); gl_FragColor = vec4(c, vA * smoothstep(0.5, 0.2, r)); }`,
+    });
+    this.fountain = new THREE.Points(geo, mat); this.fountain.frustumCulled = false; this.root.add(this.fountain);
+    this.fountain.position.set(6, this.g.world.height(6, 10) - 0.05, 10);
+  }
   // ---------------------------------------------------------------- per frame
   /** viewers: [{x,z}] of players in the open world (empty when everyone is indoors). */
   update(dt, viewers) {
@@ -414,5 +436,7 @@ export class Life {
     this.updateMotes(dt, viewers, night, wx.rain);
     this.updateSmoke(dt, viewers, wx);
     this.updateFish(dt, viewers, night);
+    this.fountU.time.value = this.t; this.fountU.px.value = g.H || 720; this.fountU.night.value = night;
+    this.fountain.visible = viewers.some((p) => dist(p.x, p.z, 6, 10) < 90);
   }
 }
