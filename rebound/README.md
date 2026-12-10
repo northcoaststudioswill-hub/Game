@@ -276,6 +276,28 @@ Gutter Garage. A ramp leads onto a two-deep, one-high row, and a plank ramp up i
 two-high stack 30 m long. From the stack top, a crane cable rail runs 17 m down to the street. Riding off
 the stack is the Stack Drop. Loose containers sit around to hop.
 
+**Districts: Scrap City is the first, Saltwater Pier the second.** The Underground games used 8–10 themed
+levels, and American Wasteland joined its districts with skateable tunnels and no loading screens.
+Following them, REBOUND grows by districts rather than by stretching one square. A Z-shaped tunnel leaves the city's
+south-east corner (follow the arrows east past the Spillway). Its middle leg is a portal: both ends are
+built identically, and crossing the painted band moves Kip, Moxie and the camera to the other copy.
+The turns mean you never see the far end, so nothing pops and your combo carries straight through
+(`js/districts.js`). The pause map switches to whichever district you're in, and the first visit is a City Goal.
+
+**Saltwater Pier** (`js/pier.js`) is a seafront district (x 958..1102, z 58..202), with open ocean to the east
+and a skyline only on the landward side. It has:
+- a promenade with the 3.6 m **Sea Bowl**, which has a hip block in the middle;
+- a raised **boardwalk** with rails and benches;
+- the **Clam Shack**, with a bank up onto its roof (Clam Shack Drop);
+- the **sea wall**, a 3 m curling quarter with a beach access cut through it. Its top ledge grinds, and the
+  Sea Wall Drop goes onto the sand;
+- the beach, with a lifeguard tower, a boat on a trailer (Gunwale rails) and palms;
+- the **pier**: a 58 m deck out over the water with rails, lamps and a kicker before the broken span
+  (Broken Pier gap). A T-head at the end carries a lighthouse.
+
+Fall in the sea and you're fished out back on the beach (the combo is lost). Two locals skate here (Marlo in
+the bowl, Wren on the promenade), and three pigeon flocks sit on the boardwalk, the beach and the pier.
+
 **City life:** six locals skate the spots on their own loops: Moss in the Spillway, Pip carving the Deep End,
 Rook circling the plaza fountain, Juniper popping the drive-in humps (with kickflips), Sable on the Gutter
 Garage roof, and Clove at the skatepark. They follow the real ground (into bowls, over humps), pop ollies at set
@@ -286,9 +308,9 @@ mid-combo scores a Scatter (+50). It's all cosmetic: no collision, nothing saved
 instanced draw calls. This is the THUG idea of a city that skates back at you.
 
 **Spot goals:** five new City Goals point players at the new spots. They are: find the secret spot behind a
-cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, and find 10 different gaps (18 goals in all).
+cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, and find 10 different gaps (19 goals in all).
 
-**Gaps:** 33 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 36 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -431,6 +453,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/drivein.txt` | The Starlite Drive-In by real rides: over all six hump rows, the Hump Skipper, bank-to-wallride the screen (plus its City Goal), up onto the snack bar, the full Projector Wire, and the Snack Bar Drop. | All pass. Fixes from the bot: the wire's pole and the projector blocked the roof, the front parapet trapped riders on the roof, and the dark lot hid the humps (now concrete with painted crests). |
 | `bots/life.txt` | City life: every local is moving, Moss reaches the Spillway floor, Pip the pool bowl, Sable the garage roof, and Juniper pops the humps. A flock bursts up when you ride through it, scores Scatter mid-combo, and lands back home. Passing a local fast mid-combo scores a Close Call. | All pass. |
 | `bots/freeway.txt` | Freeway to Nowhere and the Box Yard by real rides: up the on-ramp, the road's-end quarter, a full Guard Rail grind (plus its City Goal), the Freeway Drop, the DIY under the deck, onto the container row, up the plank to the stack, the Crane Cable, and the Stack Drop. | All pass. Fixes from the bot: the guard rail was split at the deck edge (now one rail), the DIY hump ran along the lane like a wall, and the container row was too narrow to land on from its ramp (now two deep). |
+| `bots/pier.txt` | The district tunnel and Saltwater Pier by real rides, steering through the Z-tunnel both ways. Checks the swap, the camera following, that an airborne combo survives the swap, and the first-visit City Goal. Then the promenade through the sea-wall cut to the pier, the Broken Pier gap, falling in the sea (back to the beach), dropping into the Sea Bowl, the boardwalk, the Clam Shack bank and drop, riding home, and the map following the district. | All pass. Fixes from the bot: the pier kicker was too flat to clear the span, the promenade paving covered the Sea Bowl (now carved round it), and the sand read as dirt. |
 | `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |

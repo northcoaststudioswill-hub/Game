@@ -21,6 +21,7 @@ import { Replay } from './replay.js';
 import { Gaps } from './gaps.js';
 import { Sessions } from './sessions.js';
 import { CityLife } from './life.js';
+import { Districts } from './districts.js';
 import { School } from './school.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
@@ -67,6 +68,7 @@ class Game {
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
     this.life = new CityLife(this); this.life.build();
+    this.districts = new Districts(this);
     this.school = new School(this);
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -308,7 +310,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -319,7 +321,7 @@ class Game {
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -483,7 +485,7 @@ class Game {
     let dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     this.input.update(dt);
     this.audio.tick();
-    this.sky.material.uniforms.t.value += dt;
+    this.sky.material.uniforms.t.value += dt; this.sky.position.copy(this.camera.position); // the dome travels with you (districts sit far apart)
     if (this.state === 'menu') {
       if (this.audio.ctx && this.audio.track !== 'menu') this.audio.playTrack('menu');
       // attract mode: slow orbit over the plaza
@@ -534,6 +536,7 @@ class Game {
     if (last) this.hud.prompt(pr && !this.dlg ? pr.label : null);
     this.prompts.length = 0;
     p.update(dt);
+    this.districts.update(dt);
     this.gaps.update();
     this.moxie.update(dt, p, this.camera);
     this.entities.update(dt);

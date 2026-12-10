@@ -20,6 +20,7 @@ export const GOALS = [
   { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
   { id: 'screen', name: 'Wallride the Starlite Drive-In screen', reward: 60, at: [-114, -50] },
   { id: 'guard', name: 'Grind a Freeway Guard Rail for 3 seconds', reward: 70, at: [-73, 108] },
+  { id: 'pier', name: 'Skate the tunnel through to Saltwater Pier', reward: 100, at: [122, 115] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -72,6 +73,7 @@ export class Goals {
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Guard Rail') { this.guardT += dt; if (this.guardT >= 3) this.complete('guard'); } else this.guardT = 0;
     if (p.state === 'wallride' && p.lastWallCol?.tags?.screen) this.complete('screen');
+    if (this.g.districts?.visited.pier) this.complete('pier');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;

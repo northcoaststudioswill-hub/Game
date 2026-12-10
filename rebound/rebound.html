@@ -1642,6 +1642,133 @@ function outline(width = 0.012, color = 0x1a1220) {
 return { rimUniform, rimPower, toon, world, outline };
 })();
 
+// ---- js/pier.js
+const __m_pier = (function () {
+"use strict";
+// SALTWATER PIER: the second district, reached through the tunnel at Scrap City's south-east corner.
+// A boardwalk plaza with a sunk Sea Bowl and a raised boardwalk, a curling sea-wall wave with a beach
+// access cut through it, sand, a long pier over the water with a broken span to gap, a T-head and a
+// lighthouse. Built at its real far-off coordinates (x 958..1102, z 58..202); fog hides it from the city.
+const THREE = __three;
+const { mergeGeos } = __m_builder;
+const TX = __m_textures;
+const { world: wmat } = __m_materials;
+const { rng } = __m_util;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function buildPier(scene, cw, B, M, h) {
+  const { ground, sign, addDecal } = h;
+  const sand = wmat(TX.get('concrete'), 0xf8e2a8), deckW = wmat(TX.get('wood'), 0xd8b890), prom = wmat(TX.get('tile'), 0xe8dccb);
+  const X0 = 958, X1 = 1102, Z0 = 58, Z1 = 202, SEA = 1060;
+  // ground: boardwalk plaza, sand, sea floor; the sea is a pit with water over it
+  // promenade paving, carved round the Sea Bowl (x 966..994, z 150..178)
+  ground(X0, 1010, Z0, 150, prom, 0, 4); ground(X0, 966, 150, 178, prom, 0, 4); ground(994, 1010, 150, 178, prom, 0, 4); ground(X0, 1010, 178, Z1, prom, 0, 4);
+  ground(1010, SEA, Z0, Z1, sand, 0, 6);
+  cw.pits.push({ x0: SEA, x1: X1 + 2, z0: Z0, z1: Z1, y: -2.5 });
+  ground(SEA, X1 + 2, Z0, Z1, M.dark, -2.5, 6);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 400), new THREE.MeshLambertMaterial({ color: 0x2f8aa0, emissive: 0x0a2a34, transparent: true, opacity: 0.88 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(SEA + 300, -0.8, 130); scene.add(water);
+  // bounds: walls round the district, a hole in the west wall for the tunnel mouth (z 127..135)
+  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, 127], [X0 - 4, X0, 135, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
+  // low buildings along the landward edges so it reads as a seafront
+  const fronts = [[X0 - 14, X0 - 4, Z0 - 20, 124, M.f2], [X0 - 14, X0 - 4, 138, Z1 + 20, M.f4], [X0 - 4, 1050, Z0 - 14, Z0 - 4, M.f1], [X0 - 4, 1050, Z1 + 4, Z1 + 14, M.f3]];
+  fronts.forEach(([a, b, c, d, m], i) => B.aabb(a, b, 0, 10 + i * 3, c, d, m, { uv: 8, collide: false }));
+
+  // ---- the Sea Bowl: a 3.6 m square bowl sunk in the plaza, true quarter walls, coping all round
+  {
+    const x0 = 966, x1 = 994, z0 = 150, z1 = 178, fy = -3.6, w = 1.8;
+    cw.pits.push({ x0, x1, z0, z1, y: fy });
+    ground(x0, x1, z0, z1, M.poolDeep, fy, 4);
+    B.ramp((x0 + x1) / 2, z0 + w, (x1 - x0) / 2, w, fy, 0, Math.PI, M.pool, { profile: 'quarter', uv: 3 });
+    B.ramp((x0 + x1) / 2, z1 - w, (x1 - x0) / 2, w, fy, 0, 0, M.pool, { profile: 'quarter', uv: 3 });
+    B.ramp(x0 + w, (z0 + z1) / 2, (z1 - z0) / 2, w, fy, 0, -Math.PI / 2, M.pool, { profile: 'quarter', uv: 3 });
+    B.ramp(x1 - w, (z0 + z1) / 2, (z1 - z0) / 2, w, fy, 0, Math.PI / 2, M.pool, { profile: 'quarter', uv: 3 });
+    // a hip block in the middle of the bowl: banks on all four sides up to a little deck
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hh = fy + 1.2;
+    B.aabb(cx - 2, cx + 2, fy, hh, cz - 2, cz + 2, M.pool, { uv: 2 });
+    for (const [x, z, yaw, hx] of [[cx, cz - 3.5, Math.PI, 2], [cx, cz + 3.5, 0, 2], [cx - 3.5, cz, -Math.PI / 2, 2], [cx + 3.5, cz, Math.PI / 2, 2]]) B.ramp(x, z, hx, 1.5, fy, hh, yaw, M.pool, { uv: 2 });
+    sign('SEA BOWL', '#2f8a8a', '#fff3dc', cx, 2.6, z0 - 2.2, 6, 1.1, 0, true);
+    B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, cx - 2.8, 1.3, z0 - 2.3); B.add(new THREE.BoxGeometry(0.25, 2.6, 0.25), M.dark, cx + 2.8, 1.3, z0 - 2.3);
+  }
+  // ---- the boardwalk: a raised walk along the north side, ramps at both ends, rails both edges
+  {
+    const y = 1.2;
+    B.aabb(966, 1000, 0, y, 70, 78, deckW, { uv: 2 });
+    B.ramp(964, 74, 4, 2, 0, y, Math.PI / 2, deckW, { uv: 2 }); B.ramp(1002, 74, 4, 2, 0, y, -Math.PI / 2, deckW, { uv: 2 });
+    for (const z of [70.2, 77.8]) B.rail([V3(966.3, y + 0.85, z), V3(999.7, y + 0.85, z)], { name: 'Boardwalk Rail', postBase: y, postStep: 2.5 });
+    for (const x of [972, 984, 996]) { B.box(x, y, 76.6, 2.4, 0.45, 0.7, M.wood, { uv: 1 }); }
+  }
+  // ---- the Clam Shack: a kiosk with a bank up its back onto the roof
+  {
+    B.aabb(980, 988, 0, 3, 96, 102, M.trimCream, { uv: 2 });
+    B.ramp(984, 105.5, 4, 3.5, 0, 3, Math.PI, M.concreteDark, { uv: 2 });
+    sign('CLAM SHACK', '#b8433a', '#fff3dc', 984, 2.2, 95.97, 6, 1, Math.PI, true);
+    B.aabb(979, 989, 3, 3.15, 94.6, 96.2, M.trimRed, { collide: false }); // awning
+  }
+  // ---- the sea wall: a long curling quarter facing the plaza, cut for beach access at z 124..136
+  {
+    for (const [za, zb] of [[88, 124], [136, 172]]) {
+      B.ramp(1006.5, (za + zb) / 2, (zb - za) / 2, 1.5, 0, 3, Math.PI / 2, M.concrete, { profile: 'quarter', uv: 3 });
+      B.aabb(1008, 1012, 0, 3, za, zb, M.concrete, { uv: 3 });
+      B.rail([V3(1011.85, 3.05, za + 0.2), V3(1011.85, 3.05, zb - 0.2)], { posts: false, r: 0.06, name: 'Sea Wall Ledge' });
+    }
+    addDecal(TX.graffiti(9), 1005.3, 1.6, 100, 8, 2.2, -Math.PI / 2, 0);
+    addDecal(TX.graffiti(3), 1005.3, 1.6, 160, 8, 2.2, -Math.PI / 2, 0);
+  }
+  // ---- the beach: a lifeguard tower, a boat on a trailer, palms
+  {
+    for (const [x, z] of [[1034, 156], [1037, 156], [1034, 159], [1037, 159]]) B.cyl(x, 0, z, 0.12, 2.6, M.white, { seg: 6 });
+    B.aabb(1033, 1038, 2.4, 2.6, 155, 160, M.trimRed, { uv: 1 }); B.aabb(1032.6, 1038.4, 4.6, 4.8, 154.6, 160.4, M.white, { uv: 1, collide: false }); // deck and sunshade
+    for (const [x, z] of [[1033.2, 155.2], [1037.8, 155.2], [1033.2, 159.8], [1037.8, 159.8]]) B.cyl(x, 2.6, z, 0.06, 2, M.white, { seg: 5, collide: false });
+    B.ramp(1035.5, 163.5, 2.5, 3, 0, 2.6, Math.PI, M.wood, { uv: 1 }); // stairs as a ramp up to the platform
+    B.aabb(1018, 1030, 0, 1.3, 98, 101.2, M.white, { uv: 2 }); // boat hull on its trailer
+    for (const z of [98.05, 101.15]) B.rail([V3(1018.2, 1.35, z), V3(1029.8, 1.35, z)], { posts: false, r: 0.05, name: 'Gunwale' });
+    const r = rng(9);
+    for (const [x, z] of [[1016, 70], [1044, 80], [1020, 190], [1050, 186], [996, 192], [972, 92]]) {
+      const hgt = 5 + r() * 2;
+      B.add(new THREE.CylinderGeometry(0.18, 0.28, hgt, 7), M.wood, x, hgt / 2, z, 0, 0.08, 0.05);
+      for (let k = 0; k < 6; k++) B.add(new THREE.ConeGeometry(0.5, 3, 4), M.grass, x + Math.cos(k) * 1.3, hgt + 0.1, z + Math.sin(k) * 1.3, k, Math.PI / 2.4, 0);
+    }
+  }
+  // ---- the pier: up from the sand, out over the water, a broken span to gap, a T-head and lighthouse
+  {
+    const y = 1.4, z0 = 124, z1 = 132;
+    B.ramp(1034, 128, 4, 6, 0, y, Math.PI / 2, deckW, { uv: 2 });
+    B.aabb(1040, 1066, y - 0.4, y, z0, z1, deckW, { uv: 2 });
+    B.aabb(1070, 1098, y - 0.4, y, z0, z1, deckW, { uv: 2 });
+    B.aabb(1088, 1098, y - 0.4, y, 114, 142, deckW, { uv: 2 }); // T-head
+    B.ramp(1064.5, 128, 3, 1.0, y, y + 0.75, Math.PI / 2, M.ply, { uv: 1, base: y }); // kicker at the broken span
+    for (let x = 1044; x <= 1096; x += 6) for (const z of [z0 + 0.4, z1 - 0.4]) if (x < 1065 || x > 1071) B.cyl(x, -2.5, z, 0.25, y + 2.1, M.wood, { seg: 8 });
+    for (const z of [z0 + 0.25, z1 - 0.25]) {
+      B.rail([V3(1040.3, y + 0.85, z), V3(1065.7, y + 0.85, z)], { name: 'Pier Rail', postBase: y, postStep: 3 });
+      B.rail([V3(1070.3, y + 0.85, z), V3(1087.7, y + 0.85, z)], { name: 'Pier Rail', postBase: y, postStep: 3 });
+    }
+    for (const x of [1050, 1080]) { B.box(x, y, z0 + 0.3, 0.15, 3.6, 0.15, M.dark, { collide: false }); B.add(new THREE.SphereGeometry(0.25, 8, 6), M.lamp, x, y + 3.7, z0 + 0.3); }
+    for (const z of [1066, 1070]) B.aabb(z - 0.12, z + 0.12, y - 0.05, y + 0.05, z0, z1, M.hazard, { uv: 1, collide: false });
+    // lighthouse on the T-head
+    const lx = 1094, lz = 138;
+    for (let i = 0; i < 6; i++) B.cyl(lx, y + i * 2.6, lz, 2.2 - i * 0.18, 2.6, i % 2 ? M.white : M.trimRed, { seg: 16, rTop: 2.2 - (i + 1) * 0.18 });
+    B.cyl(lx, y + 15.6, lz, 1.3, 1.6, M.glass, { seg: 12, collide: false }); B.add(new THREE.SphereGeometry(0.6, 10, 8), M.neonYel, lx, y + 16.4, lz);
+    B.add(new THREE.ConeGeometry(1.6, 1.6, 12), M.trimRed, lx, y + 18, lz);
+    sign('SALTWATER PIER', '#1d1b22', '#3ff2d6', 1036.5, 3.9, 128, 8, 1.4, -Math.PI / 2, true);
+    B.add(new THREE.BoxGeometry(0.3, 4.6, 0.3), M.dark, 1036.6, 2.3, 123.6); B.add(new THREE.BoxGeometry(0.3, 4.6, 0.3), M.dark, 1036.6, 2.3, 132.4);
+  }
+  // ---- distant skyline (landward side only; the sea stays open)
+  {
+    const r = rng(31), mat = new THREE.MeshBasicMaterial({ color: 0x7c6488, map: TX.get('farwin'), fog: true }), geos = [];
+    for (let i = 0; i < 26; i++) {
+      const a = Math.PI * 0.55 + (i / 26) * Math.PI * 0.9, d = 120 + r() * 40, w = 12 + Math.floor(r() * 3) * 6, hgt = 24 + Math.floor(r() * 6) * 8;
+      const x = 1030 + Math.cos(a) * d, z = 130 + Math.sin(a) * d;
+      if (Math.hypot(x - 940, z - 123) < 30) continue; // keep clear of the tunnel
+      geos.push(new THREE.BoxGeometry(w, hgt, w).translate(x, hgt / 2 - 2, z));
+    }
+    const m = new THREE.Mesh(mergeGeos(geos), mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
+  }
+}
+return { buildPier };
+})();
+
 // ---- js/world.js
 const __m_world = (function () {
 "use strict";
@@ -1654,6 +1781,7 @@ const { Builder, mergeGeos, bakeGroup } = __m_builder;
 const TX = __m_textures;
 const { world: wmat, toon } = __m_materials;
 const { rng } = __m_util;
+const { buildPier } = __m_pier;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -1708,7 +1836,8 @@ function buildWorld(scene, cw, opts = {}) {
   for (let x = -120; x < 120; x += 8) B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.white, x, 0.015, -56);
   cw.pits.push({ x0: -90, x1: 90, z0: -78, z1: -62, y: -4 });
   // world bounds
-  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 260], [128, 0, 4, 260]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } });
+  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 260]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } });
+  B.aabb(126, 130, -5, 35, -130, 111, null, { tags: { noCam: true } }); B.aabb(126, 130, -5, 35, 119, 130, null, { tags: { noCam: true } }); // east bound, open for the tunnel
 
   // ------------------------------------------------------------ plaza
   // dry fountain with the fallen mascot head
@@ -2260,6 +2389,27 @@ function buildWorld(scene, cw, opts = {}) {
     sign('BOX YARD', '#2f8a8a', '#fff3dc', 100, 4.2, 25.3, 5, 1, 0, true);
   }
 
+  // ------------------------------------------------------------ the district tunnel (to Saltwater Pier)
+  // Z-shaped: west leg A (x 118..138, z 111..119), middle leg B (x 130..138, z 111..135), east leg C
+  // (x 130..156, z 127..135). One copy sits here, one 800 m east; crossing z 123 in leg B swaps copies
+  // (js/districts.js). Here leg C is a dead end; over there leg A is.
+  const tunnel = (ox, here) => {
+    const H = 6, W = (a, b, c, d) => B.aabb(ox + a, ox + b, 0, H, c, d, M.concreteDark, { uv: 3 });
+    W(118, 138.6, 110.4, 111); W(118, 130, 119, 119.6); W(129.4, 130, 119.6, 135.6); W(138, 138.6, 111, 127);
+    W(138, 156.6, 126.4, 127); W(130, 156.6, 135, 135.6);
+    if (here) W(156, 156.6, 127, 135); else W(117.4, 118, 111, 119);
+    B.aabb(ox + 118, ox + 156.6, H, H + 0.6, 110.4, 135.6, M.concreteDark, { uv: 4, collide: false });
+    ground(ox + 117, ox + 158, 109, 137, M.asphalt, 0.012, 6);
+    for (const [x, z] of [[122, 115], [128, 115], [134, 115], [134, 121], [134, 125], [134, 131], [140, 131], [146, 131], [152, 131]]) B.add(new THREE.BoxGeometry(1.8, 0.06, 0.3), M.lamp, ox + x, H - 0.05, z);
+    for (const [x, z, yaw] of [[129.9, 123, Math.PI / 2], [138.1, 123, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(6, 0.5), M.yellow, ox + x, 1.2, z, yaw); // a painted band at the midpoint
+    addDecal(TX.graffiti(6), ox + 138.05, 2.6, 117, 6, 2.4, -Math.PI / 2);
+  };
+  tunnel(0, true); tunnel(800, false);
+  sign('TUNNEL  →  SALTWATER PIER', '#1d1b22', '#3ff2d6', 117.9, 7.2, 115, 8, 1.2, -Math.PI / 2, true);
+  sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 957.5, 7.2, 131, 8, 1.2, Math.PI / 2, true);
+  for (let i = 0; i < 6; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, 92 + i * 4, 0.02, 110 + i * 0.8, -1.2); // road arrows to the mouth
+  buildPier(scene, cw, B, M, { ground, sign, addDecal });
+
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
   // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.
@@ -2321,6 +2471,7 @@ function buildWorld(scene, cw, opts = {}) {
   for (let i = 0; i < 52; i++) {
     const a = i / 52 * Math.PI * 2 + r() * 0.05, d = 160 + r() * 45, w = 12 + Math.floor(r() * 3) * 6, h = 24 + Math.floor(r() * 7) * 8;
     const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = r() * Math.PI;
+    if (Math.hypot(x - 140, z - 123) < 40) continue; // keep the tunnel's surroundings clear
     const geo = new THREE.BoxGeometry(w, h, w); boxUV(geo, w, h, w);
     geo.rotateY(rot).translate(x, h / 2 - 2, z); farGeos[i % 3].push(geo);
     const top = h - 2;
@@ -2345,7 +2496,7 @@ function buildWorld(scene, cw, opts = {}) {
   neonGeos.forEach((l, i) => { if (l.length) farGroup.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshBasicMaterial({ color: neonCols[i], fog: false }))); });
   farGroup.traverse((o) => { o.matrixAutoUpdate = false; });
   // edge buildings so the bounds read as city blocks
-  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 140, 130, 138], [130, 138, -130, 130], [-138, -130, -130, 130]];
+  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -130, 109], [-138, -130, -130, 130]]; // gaps round the tunnel
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
 
   const meshes = B.finish(!opts.low);
@@ -5341,6 +5492,7 @@ class Entities {
     line(V3(-114, 4.7, 14), V3(-114, 2.4, -6), 4); line(V3(-118, 1.4, -24), V3(-110, 1.4, -24), 3); line(V3(-114, 4.2, 20), V3(-114, 4.2, 28), 3); // Starlite Drive-In
     line(V3(-60, 1.6, 112), V3(-86, 5.4, 112), 5); line(V3(-95, 5.8, 112), V3(-112, 5.8, 112), 4); line(V3(-101.5, 1.7, 112), V3(-104.5, 1.7, 112), 2); // Freeway to Nowhere
     line(V3(101, 3.4, 24), V3(110, 3.4, 24), 3); line(V3(118.7, 6.0, -2), V3(118.7, 6.0, 22), 5); line(V3(112, 4.3, 10), V3(103, 2.0, 10), 3); // Box Yard
+    line(V3(124, 1, 115), V3(134, 1, 117), 3); line(V3(966, 1, 131), V3(1000, 1, 131), 5); line(V3(1045, 2.2, 128), V3(1062, 2.2, 128), 4); line(V3(1066.5, 3.6, 128), V3(1069.5, 3.6, 128), 2); line(V3(970, 2.4, 74), V3(996, 2.4, 74), 4); line(V3(1009, 4.2, 100), V3(1009, 4.2, 116), 3); // tunnel + Saltwater Pier
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -6663,7 +6815,7 @@ class CityMap {
     this.g = game;
     this.canvas = document.querySelector('#mapCanvas');
     this.base = document.createElement('canvas');
-    this.zoom = 1; this.cx = 0; this.cz = 0;
+    this.zoom = 1; this.cx = 0; this.cz = 0; this.ox = 0; this.oz = 0;
     // touch: drag to pan, buttons to zoom
     let last = null;
     this.canvas.addEventListener('touchstart', (e) => { const t = e.touches[0]; last = { x: t.clientX, y: t.clientY }; e.stopPropagation(); }, { passive: true });
@@ -6685,13 +6837,15 @@ class CityMap {
     this.clampView(); this.draw(); this.g.audio.uiMove();
   }
   // world -> base-canvas pixels (north/-z is up, like the compass)
-  px(x, z, S) { return [(x + EXT) / (EXT * 2) * S, (z + EXT) / (EXT * 2) * S]; }
+  px(x, z, S) { return [(x - this.ox + EXT) / (EXT * 2) * S, (z - this.oz + EXT) / (EXT * 2) * S]; }
   buildBase() {
+    const D = this.g.districts?.current; this.ox = D?.centre[0] || 0; this.oz = D?.centre[1] || 0; this.builtFor = D?.id || 'city';
     const S = 1024, c = this.base; c.width = c.height = S;
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(-128, -128, S), 256 / (EXT * 2) * S, 256 / (EXT * 2) * S);
+    const [gx, gz, gw] = this.builtFor === 'pier' ? [958, 58, 144] : [-128, -128, 256];
+    g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
       const [x0, z0] = this.px(p.x0, p.z0, S), [x1, z1] = this.px(p.x1, p.z1, S);
       g.fillStyle = p.y < -5 ? '#2a3a4a' : '#304a5a'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
@@ -6721,7 +6875,7 @@ class CityMap {
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const secret = this.g.entities?.crackWall?.broken;
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33]]) {
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142]]) {
       const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
@@ -6730,9 +6884,9 @@ class CityMap {
     this.built = true; this.builtSecret = !!secret;
   }
   open() {
-    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken) this.buildBase();
+    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken || this.builtFor !== (this.g.districts?.current.id || 'city')) this.buildBase();
     const p = this.g.player.pos;
-    this.cx = p.x; this.cz = p.z; this.zoom = 1;
+    this.cx = p.x - this.ox; this.cz = p.z - this.oz; this.zoom = 1;
     this.draw();
     document.querySelector('#mapHint').innerHTML = glyphDevice() === 'touch'
       ? '<span>Drag to pan</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
@@ -6762,7 +6916,7 @@ class CityMap {
     const B = this.base.width, sx = (this.cx - half + EXT) / (EXT * 2) * B, sz = (this.cz - half + EXT) / (EXT * 2) * B, sw = B / this.zoom;
     g.imageSmoothingEnabled = true;
     g.drawImage(this.base, sx, sz, sw, sw, 0, 0, S, S);
-    const toS = (x, z) => [(x - (this.cx - half)) / (half * 2) * S, (z - (this.cz - half)) / (half * 2) * S];
+    const toS = (x, z) => [(x - this.ox - (this.cx - half)) / (half * 2) * S, (z - this.oz - (this.cz - half)) / (half * 2) * S];
     const k = S / 600;
     const dot = (x, z, col, r, label) => {
       const [a, b] = toS(x, z);
@@ -6817,6 +6971,7 @@ const GOALS = [
   { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
   { id: 'screen', name: 'Wallride the Starlite Drive-In screen', reward: 60, at: [-114, -50] },
   { id: 'guard', name: 'Grind a Freeway Guard Rail for 3 seconds', reward: 70, at: [-73, 108] },
+  { id: 'pier', name: 'Skate the tunnel through to Saltwater Pier', reward: 100, at: [122, 115] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -6869,6 +7024,7 @@ class Goals {
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Guard Rail') { this.guardT += dt; if (this.guardT >= 3) this.complete('guard'); } else this.guardT = 0;
     if (p.state === 'wallride' && p.lastWallCol?.tags?.screen) this.complete('screen');
+    if (this.g.districts?.visited.pier) this.complete('pier');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
@@ -7158,6 +7314,9 @@ const GAPS = [
   { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Starlite Drive-In', from: box(-120, -108, 3.0, 3.9, 16, 30), to: box(-125, -103, -0.1, 0.8, -46, 14) },
   { id: 'fwdrop', name: 'Freeway Drop', pts: 400, area: 'Freeway to Nowhere', from: box(-118, -90, 4.8, 6.2, 107.5, 116.5), to: box(-126, -50, -0.1, 0.6, 96, 126) },
   { id: 'stack', name: 'Stack Drop', pts: 450, area: 'the Box Yard', from: box(116, 121.4, 5.0, 5.9, -5, 25.5), to: box(97, 126, -0.1, 0.5, -12, 32) },
+  { id: 'brokenpier', name: 'Broken Pier', pts: 600, area: 'Saltwater Pier', from: box(1040, 1066, 1.2, 2.2, 123.5, 132.5), to: box(1070, 1098, 1.2, 2.2, 113.5, 142.5) },
+  { id: 'clam', name: 'Clam Shack Drop', pts: 300, area: 'Saltwater Pier', from: box(980, 988, 2.8, 3.6, 96, 102), to: box(958, 1010, -0.1, 0.5, 58, 148) },
+  { id: 'seawall', name: 'Sea Wall Drop', pts: 300, area: 'Saltwater Pier', from: box(1008, 1012, 2.8, 3.6, 88, 172), to: box(1012, 1060, -0.1, 0.6, 58, 202) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -7578,9 +7737,13 @@ const LOCALS = [
     path: [[72, 44], [112, 44], [112, 52], [72, 52]], y: 7 }, // Gutter Garage roof
   { name: 'Clove', look: [0xb8b0c8, 0xf3ece4, 'long', 0xff8a2f, 0x6fb8d8], speed: 7, pops: [0, 3],
     path: [[24, -10], [24, 10], [42, 10], [42, -10]] }, // the skatepark floor
+  { name: 'Marlo', look: [0x3a8ab8, 0xe8f4f8, 'round', 0xf2c230, 0xff4fa3], speed: 7.5, pops: [2, 7],
+    path: Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [980 + Math.cos(a) * 9.5, 164 + Math.sin(a) * 9.5]; }) }, // Saltwater Pier: the Sea Bowl
+  { name: 'Wren', look: [0xe8c8a0, 0xfff8ec, 'long', 0x2f8a8a, 0xf4f1ea], speed: 8, pops: [1, 3], kick: true,
+    path: [[968, 120], [1000, 120], [1000, 140], [968, 140]] }, // Saltwater Pier: the plaza
 ];
 
-const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5]];
+const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4]];
 
 class CityLife {
   constructor(game) {
@@ -7680,6 +7843,64 @@ class CityLife {
   }
 }
 return { CityLife };
+})();
+
+// ---- js/districts.js
+const __m_districts = (function () {
+"use strict";
+// DISTRICTS: Scrap City is one district; more live far off in the same scene, each joined to the city
+// by a skateable tunnel (the American Wasteland approach: no loading screen, the combo carries
+// through). The tunnel is Z-shaped and built identically at both ends; its middle leg is a portal.
+// Crossing the midpoint moves Kip, Moxie and the camera by the district's offset, and the turns at
+// either end mean you never see the far end of the copy you're in. Nothing pops.
+const THREE = __three;
+
+const TUNNEL = { x0: 130, x1: 138, zMid: 123 }; // the middle leg, in each copy's local coords
+const DISTRICTS = [
+  { id: 'city', name: 'SCRAP CITY', ox: 0, centre: [0, 0] },
+  { id: 'pier', name: 'SALTWATER PIER', ox: 800, centre: [1030, 130], home: [1000, 0.1, 131, Math.PI / 2] },
+];
+
+class Districts {
+  constructor(game) { this.g = game; this.cur = 'city'; this.prevZ = null; this.visited = {}; }
+  at(x) { return x > 500 ? DISTRICTS[1] : DISTRICTS[0]; }
+  get current() { return this.at(this.g.player.pos.x); }
+  shift(dx) {
+    const g = this.g, off = new THREE.Vector3(dx, 0, 0);
+    g.player.pos.add(off); g.moxie.pos.add(off);
+    g.camRig.target.add(off); g.camera.position.add(off);
+    if (g.gaps) { g.gaps.lastPos.x += dx; if (g.gaps.take) g.gaps.take.x += dx; }
+  }
+  update(dt) {
+    const g = this.g, P = g.player.pos, D = this.at(P.x), lx = P.x - D.ox;
+    if (this.prevZ !== null && lx >= TUNNEL.x0 && lx <= TUNNEL.x1 && P.y < 6) {
+      const pier = DISTRICTS[1];
+      if (D.id === 'city' && this.prevZ < TUNNEL.zMid && P.z >= TUNNEL.zMid) this.shift(pier.ox);
+      else if (D.id === 'pier' && this.prevZ >= TUNNEL.zMid && P.z < TUNNEL.zMid) this.shift(-pier.ox);
+    }
+    this.prevZ = P.z;
+    const now = this.at(P.x);
+    if (now.id !== this.cur) {
+      this.cur = now.id;
+      g.hud.toast(now.name, 'good');
+      if (!this.visited[now.id]) { this.visited[now.id] = true; g.missions?.event('district:' + now.id); }
+    }
+    // the sea: falling in sends you back to the beach
+    if (now.id === 'pier' && P.y < -1.3 && P.x > 1060) this.splash();
+  }
+  splash() {
+    const g = this.g, p = g.player, h = DISTRICTS[1].home;
+    g.fx?.burst?.(p.pos.clone(), [0x9fdcef, 0xffffff], 18, 6); g.audio?.noise?.(0.5, 700, 0.4, 'lowpass');
+    p.pos.set(h[0], h[1], h[2]); p.vel.set(0, 0, 0); p.yaw = h[3]; p.state = 'air';
+    p.combo.fail();
+    g.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0)); g.moxie.vel?.set(0, 0, 0);
+    g.camRig.snap(p);
+    g.hud.toast('SPLASH! Back to the beach.');
+  }
+  serialize() { return { visited: this.visited }; }
+  load(s) { this.visited = (s && s.visited) || {}; }
+}
+return { TUNNEL, DISTRICTS, Districts };
 })();
 
 // ---- js/school.js
@@ -7798,6 +8019,7 @@ const { Replay } = __m_replay;
 const { Gaps } = __m_gaps;
 const { Sessions } = __m_sessions;
 const { CityLife } = __m_life;
+const { Districts } = __m_districts;
 const { School } = __m_school;
 const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } = __m_glyphs;
 const { PAD_LAYOUTS } = __m_input;
@@ -7844,6 +8066,7 @@ class Game {
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
     this.life = new CityLife(this); this.life.build();
+    this.districts = new Districts(this);
     this.school = new School(this);
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -8085,7 +8308,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -8096,7 +8319,7 @@ class Game {
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -8260,7 +8483,7 @@ class Game {
     let dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     this.input.update(dt);
     this.audio.tick();
-    this.sky.material.uniforms.t.value += dt;
+    this.sky.material.uniforms.t.value += dt; this.sky.position.copy(this.camera.position); // the dome travels with you (districts sit far apart)
     if (this.state === 'menu') {
       if (this.audio.ctx && this.audio.track !== 'menu') this.audio.playTrack('menu');
       // attract mode: slow orbit over the plaza
@@ -8311,6 +8534,7 @@ class Game {
     if (last) this.hud.prompt(pr && !this.dlg ? pr.label : null);
     this.prompts.length = 0;
     p.update(dt);
+    this.districts.update(dt);
     this.gaps.update();
     this.moxie.update(dt, p, this.camera);
     this.entities.update(dt);

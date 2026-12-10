@@ -41,6 +41,9 @@ export const GAPS = [
   { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Starlite Drive-In', from: box(-120, -108, 3.0, 3.9, 16, 30), to: box(-125, -103, -0.1, 0.8, -46, 14) },
   { id: 'fwdrop', name: 'Freeway Drop', pts: 400, area: 'Freeway to Nowhere', from: box(-118, -90, 4.8, 6.2, 107.5, 116.5), to: box(-126, -50, -0.1, 0.6, 96, 126) },
   { id: 'stack', name: 'Stack Drop', pts: 450, area: 'the Box Yard', from: box(116, 121.4, 5.0, 5.9, -5, 25.5), to: box(97, 126, -0.1, 0.5, -12, 32) },
+  { id: 'brokenpier', name: 'Broken Pier', pts: 600, area: 'Saltwater Pier', from: box(1040, 1066, 1.2, 2.2, 123.5, 132.5), to: box(1070, 1098, 1.2, 2.2, 113.5, 142.5) },
+  { id: 'clam', name: 'Clam Shack Drop', pts: 300, area: 'Saltwater Pier', from: box(980, 988, 2.8, 3.6, 96, 102), to: box(958, 1010, -0.1, 0.5, 58, 148) },
+  { id: 'seawall', name: 'Sea Wall Drop', pts: 300, area: 'Saltwater Pier', from: box(1008, 1012, 2.8, 3.6, 88, 172), to: box(1012, 1060, -0.1, 0.6, 58, 202) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

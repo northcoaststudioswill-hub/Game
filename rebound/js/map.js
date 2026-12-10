@@ -15,7 +15,7 @@ export class CityMap {
     this.g = game;
     this.canvas = document.querySelector('#mapCanvas');
     this.base = document.createElement('canvas');
-    this.zoom = 1; this.cx = 0; this.cz = 0;
+    this.zoom = 1; this.cx = 0; this.cz = 0; this.ox = 0; this.oz = 0;
     // touch: drag to pan, buttons to zoom
     let last = null;
     this.canvas.addEventListener('touchstart', (e) => { const t = e.touches[0]; last = { x: t.clientX, y: t.clientY }; e.stopPropagation(); }, { passive: true });
@@ -37,13 +37,15 @@ export class CityMap {
     this.clampView(); this.draw(); this.g.audio.uiMove();
   }
   // world -> base-canvas pixels (north/-z is up, like the compass)
-  px(x, z, S) { return [(x + EXT) / (EXT * 2) * S, (z + EXT) / (EXT * 2) * S]; }
+  px(x, z, S) { return [(x - this.ox + EXT) / (EXT * 2) * S, (z - this.oz + EXT) / (EXT * 2) * S]; }
   buildBase() {
+    const D = this.g.districts?.current; this.ox = D?.centre[0] || 0; this.oz = D?.centre[1] || 0; this.builtFor = D?.id || 'city';
     const S = 1024, c = this.base; c.width = c.height = S;
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(-128, -128, S), 256 / (EXT * 2) * S, 256 / (EXT * 2) * S);
+    const [gx, gz, gw] = this.builtFor === 'pier' ? [958, 58, 144] : [-128, -128, 256];
+    g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
       const [x0, z0] = this.px(p.x0, p.z0, S), [x1, z1] = this.px(p.x1, p.z1, S);
       g.fillStyle = p.y < -5 ? '#2a3a4a' : '#304a5a'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
@@ -73,7 +75,7 @@ export class CityMap {
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const secret = this.g.entities?.crackWall?.broken;
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33]]) {
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142]]) {
       const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
@@ -82,9 +84,9 @@ export class CityMap {
     this.built = true; this.builtSecret = !!secret;
   }
   open() {
-    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken) this.buildBase();
+    if (!this.built || this.builtSecret !== !!this.g.entities?.crackWall?.broken || this.builtFor !== (this.g.districts?.current.id || 'city')) this.buildBase();
     const p = this.g.player.pos;
-    this.cx = p.x; this.cz = p.z; this.zoom = 1;
+    this.cx = p.x - this.ox; this.cz = p.z - this.oz; this.zoom = 1;
     this.draw();
     document.querySelector('#mapHint').innerHTML = glyphDevice() === 'touch'
       ? '<span>Drag to pan</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
@@ -114,7 +116,7 @@ export class CityMap {
     const B = this.base.width, sx = (this.cx - half + EXT) / (EXT * 2) * B, sz = (this.cz - half + EXT) / (EXT * 2) * B, sw = B / this.zoom;
     g.imageSmoothingEnabled = true;
     g.drawImage(this.base, sx, sz, sw, sw, 0, 0, S, S);
-    const toS = (x, z) => [(x - (this.cx - half)) / (half * 2) * S, (z - (this.cz - half)) / (half * 2) * S];
+    const toS = (x, z) => [(x - this.ox - (this.cx - half)) / (half * 2) * S, (z - this.oz - (this.cz - half)) / (half * 2) * S];
     const k = S / 600;
     const dot = (x, z, col, r, label) => {
       const [a, b] = toS(x, z);

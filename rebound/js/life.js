@@ -52,9 +52,13 @@ const LOCALS = [
     path: [[72, 44], [112, 44], [112, 52], [72, 52]], y: 7 }, // Gutter Garage roof
   { name: 'Clove', look: [0xb8b0c8, 0xf3ece4, 'long', 0xff8a2f, 0x6fb8d8], speed: 7, pops: [0, 3],
     path: [[24, -10], [24, 10], [42, 10], [42, -10]] }, // the skatepark floor
+  { name: 'Marlo', look: [0x3a8ab8, 0xe8f4f8, 'round', 0xf2c230, 0xff4fa3], speed: 7.5, pops: [2, 7],
+    path: Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [980 + Math.cos(a) * 9.5, 164 + Math.sin(a) * 9.5]; }) }, // Saltwater Pier: the Sea Bowl
+  { name: 'Wren', look: [0xe8c8a0, 0xfff8ec, 'long', 0x2f8a8a, 0xf4f1ea], speed: 8, pops: [1, 3], kick: true,
+    path: [[968, 120], [1000, 120], [1000, 140], [968, 140]] }, // Saltwater Pier: the plaza
 ];
 
-const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5]];
+const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4]];
 
 export class CityLife {
   constructor(game) {
