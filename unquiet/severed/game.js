@@ -655,7 +655,7 @@ const PRT = { W: 300, H: 375, rt: null, cam: new THREE.PerspectiveCamera(30, 300
 function speakerObj(sp) {
   const k = sp.toLowerCase(), m = run && run.meet && run.meet.who === k ? run.meet.a : null;
   const a = m || (sp === 'ODE' ? pa : sp === 'CALDER' ? calder : sp === 'PELL' ? pell : sp === 'SABLE' ? sable : sp === 'KESH' ? keshC : sp === 'VESPER' ? (vesper || vesPerch) : (sp === 'ORSOLO' || sp === 'HOLLIS') && boss ? boss.a : null);
-  const o = a && (a.group || a.g); PRT.isA = !!(a && a.group); PRT.a = a; return o && o.parent && o.visible ? o : null;
+  const o = a && (a.group || a.g); PRT.isA = !!(a && (a.group || sp === 'KESH')); PRT.a = a; return o && o.parent && o.visible ? o : null;
 }
 function portraitSigil(W) {
   const c = $('dlgP'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.strokeStyle = W[2]; g.fillStyle = W[2]; g.lineWidth = 6;
@@ -664,15 +664,15 @@ function portraitSigil(W) {
 }
 function portraitFrame(force) {
   if (!talk || !talk.sp || $('dlg').classList.contains('hidden')) return;
-  if (!force && (PRT.n++ % (O.q >= 2 ? 2 : 4))) return;
+  if (!force && (!O.q || PRT.n++ % (O.q >= 2 ? 3 : 6))) return; // reading pixels back stalls the GPU a little: keep it occasional
   const o = speakerObj(talk.sp), W = WHO[talk.sp]; if (!o) { if (force) portraitSigil(W); return; }
   if (!PRT.rt) { PRT.rt = new THREE.WebGLRenderTarget(PRT.W, PRT.H); PRT.buf = new Uint8Array(PRT.W * PRT.H * 4); PRT.img = new ImageData(PRT.W, PRT.H); }
   // people: frame on the head itself. Kesh and Vesper: frame on the top of whatever they are
   let h, y0, cx, cz, ty; const H = PRT.a.def && PRT.a.def.H;
   if (H) { h = H * o.scale.y; cx = o.position.x; cz = o.position.z; y0 = o.position.y; ty = y0 + h * .84; }
-  else { const B = PRT.box.setFromObject(o); h = B.max.y - B.min.y; y0 = B.min.y; cx = (B.min.x + B.max.x) / 2; cz = (B.min.z + B.max.z) / 2; ty = y0 + h * .76; }
+  else { const B = PRT.box.setFromObject(o), mid = o.position.lengthSq() > .01; y0 = mid ? o.position.y : B.min.y; h = Math.min(3, B.max.y - y0); cx = mid ? o.position.x : (B.min.x + B.max.x) / 2; cz = mid ? o.position.z : (B.min.z + B.max.z) / 2; ty = y0 + h * .7; }
   const yaw = PRT.isA ? o.rotation.y : Math.atan2(cam.position.x - cx, cam.position.z - cz);
-  const ang = yaw + (talk.sp === 'ODE' ? .55 : .45), vh = Math.max(.5, h * .5), dist = vh / 2 / Math.tan(15 * Math.PI / 180);
+  const ang = yaw + (talk.sp === 'ODE' ? .55 : .45), vh = Math.max(.5, h * (H ? .5 : .9)), dist = vh / 2 / Math.tan(15 * Math.PI / 180);
   PRT.cam.position.set(cx + Math.sin(ang) * dist, ty + h * .04, cz + Math.cos(ang) * dist); PRT.cam.lookAt(cx, ty, cz); PRT.cam.updateMatrixWorld();
   const prev = renderer.getRenderTarget(), ca = renderer.getClearAlpha(); renderer.getClearColor(PRT.cc);
   renderer.setRenderTarget(PRT.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(o, PRT.cam);
