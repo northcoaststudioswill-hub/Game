@@ -212,7 +212,7 @@ export class Entities {
     // ------------------------------------------- the Substation's cracked wall (secret spot, Rust Flats: city coords x 103.3, z -37)
     const cw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 6), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xc8a090 }));
     cw.position.set(-2584.7, 2.25, 14); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
-    const cwCol = this.cw.add({ type: 'box', x: -2584.7, z: 14, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
+    const cwCol = this.cw.add({ type: 'box', x: -2584.7, z: 14, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true, crack: true } });
     this.crackWall = { id: 'substation', m: cw, col: cwCol, broken: false, at: V3(-2584.7, 1.5, 14), color: 0xb07a68, msg: 'You broke through! Secret spot found: THE SUBSTATION.' };
     this.crackWalls = [this.crackWall];
     // a stencil over the cracks on the street side
@@ -222,7 +222,7 @@ export class Entities {
     {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.5, 8), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xe8d4b8 }));
       m.position.set(-1102, -11.75, -180); m.castShadow = true; m.receiveShadow = true; S.add(m);
-      const col = this.cw.add({ type: 'box', x: -1102, z: -180, y0: -14, y1: -9.5, hx: 0.4, hz: 4, tags: { noWallride: true } });
+      const col = this.cw.add({ type: 'box', x: -1102, z: -180, y0: -14, y1: -9.5, hx: 0.4, hz: 4, tags: { noWallride: true, crack: true } });
       const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
       k.position.set(-1101.58, -10.6, -180); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
       this.crackWalls.push({ id: 'cistern', m, col, broken: false, at: V3(-1102, -12.5, -180), color: 0xd8c4a8, msg: 'You broke through! Secret spot found: THE CISTERN.' });
@@ -231,7 +231,7 @@ export class Entities {
     {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 7.4), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xb88a70 }));
       m.position.set(-1883.9, 2.5, 72); m.castShadow = true; m.receiveShadow = true; S.add(m);
-      const col = this.cw.add({ type: 'box', x: -1883.9, z: 72, y0: 0, y1: 5, hx: 0.4, hz: 3.7, tags: { noWallride: true } });
+      const col = this.cw.add({ type: 'box', x: -1883.9, z: 72, y0: 0, y1: 5, hx: 0.4, hz: 3.7, tags: { noWallride: true, crack: true } });
       const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
       k.position.set(-1883.48, 3.6, 72); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
       this.crackWalls.push({ id: 'shed', m, col, broken: false, at: V3(-1884, 1.5, 72), color: 0xb88a70, msg: 'You broke through! Secret spot found: THE ENGINE SHED.' });
@@ -277,10 +277,10 @@ export class Entities {
 
   updateBoltInstances() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V3(1, 1, 1);
-    let i = 0;
+    let i = 0; const px = this.g.player?.pos.x ?? 0;
     q.setFromAxisAngle(V3(0, 1, 0), this.time * 3);
     for (const b of this.bolts) {
-      if (b.got) continue;
+      if (b.got || Math.abs(b.p.x - px) > 300) continue; // other districts' bolts aren't drawn
       m.compose(tmp.set(b.p.x, b.p.y + Math.sin(this.time * 3 + b.p.x) * 0.12, b.p.z), q, s);
       this.boltMesh.setMatrixAt(i++, m);
     }

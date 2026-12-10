@@ -1180,7 +1180,7 @@ export class Player {
     if (this.state !== 'air') return;
     const inp = this.input;
     // wallplant (board): A as you hit a wall kicks off it; a short window covers pressing just after
-    if (this.mode === 'board' && this.wallCD <= 0 && into > 1.5 && !col?.tags.noWallride && col?.type !== 'ramp') {
+    if (this.mode === 'board' && this.wallCD <= 0 && into > 1.5 && (!col?.tags.noWallride || col?.tags.crack) && col?.type !== 'ramp') { // a cracked wall takes a plant (that's how it breaks)
       if (inp.take('jump', 0.15)) { this.wallplant(n); return; }
       this.plantWin = 0.15; this.plantN = (this.plantN || new THREE.Vector3()).copy(n);
     }

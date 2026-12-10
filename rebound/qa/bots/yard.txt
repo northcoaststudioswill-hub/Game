@@ -1,5 +1,5 @@
-// Junction Yard, the fifth district: the south-west tunnel (its city mouth under the Freeway to Nowhere's
-// dead end) there and back with a live combo, then the yard by real rides: Platform Edge, Platform to
+// Junction Yard, the fifth district: the south-west tunnel (its city mouth behind the Starlite
+// Drive-In) there and back with a live combo, then the yard by real rides: Platform Edge, Platform to
 // Platform ollie over the open track, up the loading ramp and the Boxcar Hop, the footbridge stairs and
 // rail, the Footbridge Drop, Over the Hump and the Hump Rail, the Turntable Transfer, the tanker pile and
 // Tanker to Flatcar, the Dock Edge, and the map and music following. Pad only.
@@ -13,7 +13,7 @@ const jumpAt=(cond)=>(i)=>{ if(cond() && P.state==='ground') T.set('A',true); if
 const grindAt=(x,y,z,v,n,ly=0)=>{ T.place(x,y,z,Math.atan2(v[0],v[2]),'board',[v[0],-1,v[2]]); P.state='air'; g.combo.reset(); T.set('B',true); let gr=null, gt=0, hy=-99; for(let i=0;i<n;i++){ fr({...bal(),ly}); if(P.state==='grind'){ gr=P.rail?.name; gt++; hy=Math.max(hy,P.pos.y); } else if(gr) break; } T.set('B',false); run(20,{}); return {gr,gt,hy}; };
 G.found={};
 // 1. under the freeway and through the south-west tunnel: west, south, west
-T.place(-96,0.05,117.5,-Math.PI/2,'board',[-10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
+T.place(-112,0.05,117.5,-Math.PI/2,'board',[-10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
 let a=path(700,()=>steer((P.pos.x>-133.5 && P.pos.z<119)? -Math.PI/2 : (P.pos.z<130.5 ? 0 : -Math.PI/2)),()=>P.pos.x<-1780);
 ok(P.pos.x<-1780 && !a.bail, `rides the south-west tunnel to Junction Yard (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
 ok(Dz.current.id==='yard' && Dz.visited.yard && !!g.goals.done.yard, 'district is Junction Yard, first visit logged, City Goal done');

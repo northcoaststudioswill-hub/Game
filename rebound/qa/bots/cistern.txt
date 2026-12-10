@@ -46,7 +46,7 @@ ok(gr==='Cistern Pipe' && gt>60, `grinds the Cistern Pipe (${gr}, ${gt} frames)`
 g.map.buildBase(); ok(g.map.builtSecret.includes('1'), `the map reveals the Cistern (${g.map.builtSecret})`);
 // 8. back out: up the drop-in and through the hole
 T.place(-1122,-17.95,-180,Math.PI/2,'board',[11,0,0]); P.state='ground';
-a=path(300,{ly:-1},()=>P.pos.x>-1095);
+a=path(300,{ly:-1},()=>P.pos.x>-1095 && P.state==='ground');
 ok(!a.bail && P.pos.x>-1095 && Math.abs(P.pos.y+14)<0.3, `rides back out to the courtyard (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
 T.place(-1112,-17.95,-172,-Math.PI*0.8,'board',[0,0,1]); P.state='ground'; run(5,{}); T.snap('cistern_view');
 return out;

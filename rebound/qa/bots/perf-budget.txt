@@ -11,7 +11,7 @@ const g=game, P=g.player, R=g.renderer, out=[], gl=R.getContext(), px=new Uint8A
 const drawn=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
 // each render waits for the GPU (gl.finish) and the page yields between spots: rendering hundreds of
 // frames without either backs up headless Chromium's GPU queue and the later spots read 50-200 ms
-const spots=[['plaza',0,0,14,Math.PI],['shop row',0,0,-20,Math.PI],['canal',-30,-4,-70,Math.PI/2],['skatepark',30,0,0,Math.PI/2],['tower',70,0,10,Math.PI],['galleria',-75,0,0,-Math.PI/2],['junkyard',10,0,60,0],['playground',-90,0,72,0],['pier',1000,0,131,Math.PI/2],['bowl',985,0,150,0],['dam',1790,0,-131,Math.PI/2],['motel',1843,0,-70,Math.PI],['hill top',-966,0,-131,-Math.PI/2],['plaza (hill)',-1030,-14,-75,-Math.PI/2],['cistern',-1112,-18,-180,-Math.PI/2]];
+const spots=[['plaza',0,0,14,Math.PI],['shop row',0,0,-20,Math.PI],['canal',-30,-4,-70,Math.PI/2],['skatepark',30,0,0,Math.PI/2],['tower',70,0,10,Math.PI],['galleria',-75,0,0,-Math.PI/2],['junkyard',10,0,60,0],['playground',-90,0,72,0],['pier',1000,0,131,Math.PI/2],['bowl',985,0,150,0],['dam',1790,0,-131,Math.PI/2],['motel',1843,0,-70,Math.PI],['hill top',-966,0,-131,-Math.PI/2],['plaza (hill)',-1030,-14,-75,-Math.PI/2],['cistern',-1112,-18,-180,-Math.PI/2],['yard',-1800,0,131,-Math.PI/2],['flats',-2566,0,131,-Math.PI/2],['rustway',-2640,0,60,0]];
 R.info.autoReset=false;
 for (const [n,x,y,z,yaw] of spots) {
   await new Promise(r=>setTimeout(r,50));

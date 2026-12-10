@@ -10,6 +10,7 @@ import { boxGeo, mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { toon } from './materials.js';
 import { carGeos, carMats } from './detail.js';
+import { MOUTHS } from './districts.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -325,6 +326,7 @@ export function buildStreets(ctx) {
     const signGeos = [], fronts = [];
     let n = 0;
     const front = (x, z, yaw) => {
+      if (Math.abs(x) > 129 && MOUTHS.some((m) => Math.sign(x) === m.sx && Math.abs(z - m.z) < 12)) return; // a district tunnel's mouth is here
       const i = n++ % names.length, g = new THREE.PlaneGeometry(6, 1.5), u = g.attributes.uv;
       for (let k = 0; k < u.count; k++) u.setXY(k, ((i % 2) + u.getX(k)) / 2, 1 - (Math.floor(i / 2) + 1 - u.getY(k)) / 8);
       const [sx, sz] = at(x, z, yaw, 0, 0.5);

@@ -1,0 +1,37 @@
+// Rust Flats, the sixth district: the spots that sat where Kip & Moxie built their own (the Rustway, the
+// Settling Tank, the Substation, Gutter Garage, the Skyview Drive-In, the Freeway to Nowhere, the Box Yard,
+// the Spillway) moved out here whole. The west tunnel (city mouth at x -122, z -19) there and back with a
+// live combo, the map and music, and a roll into the Settling Tank. Pad only.
+const g=game,P=g.player,G=g.gaps,Dz=g.districts,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail}; };
+const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
+G.found={};
+// city-side tunnel z reads +134 (districts.js cz -134); the far side is the plain mirrored Z
+const lz=()=>P.pos.z+(P.pos.x>-2000?134:0), lx=()=>P.pos.x-(P.pos.x<-2000?-2400:0);
+// 1. west through the tunnel with a live combo
+T.place(-104,0.05,-19,-Math.PI/2,'board',[-10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
+let swapped=false, comboAt=null;
+let a=path(800,()=>steer((lx()>-133.5 && lz()<119)? -Math.PI/2 : (lz()<130.5 ? 0 : -Math.PI/2)),()=>{ if(P.pos.x<-2000 && !swapped){ swapped=true; comboAt=g.combo.active; } return P.pos.x<-2556; });
+ok(swapped && P.pos.x<-2556 && !a.bail, `rides the west tunnel to Rust Flats (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+ok(comboAt!==null, 'swap observed');
+run(20,{});
+// a combo in the air carries through the swap at the tunnel's middle leg
+T.place(-134,1.2,-12.5,0,'board',[0,4,6]); P.state='air'; g.combo.reset(); g.combo.add('Ollie',10);
+run(30,{}); ok(P.pos.x<-2000 && g.combo.active && g.combo.list[0]==='Ollie', `a combo in the air carries through the west swap (x ${P.pos.x.toFixed(0)}, ${g.combo.list.join(',')})`);
+run(30,{});
+ok(Dz.current.id==='flats' && Dz.visited.flats && !!g.goals.done.flats, `district is Rust Flats, first visit logged, City Goal done (${Dz.current.id})`);
+ok(g.camera.position.distanceTo(P.pos)<12, `camera followed through the swap (${g.camera.position.distanceTo(P.pos).toFixed(1)} m)`);
+T.snap('flats_arrive');
+// 2. the map and music follow
+g.map.buildBase(); ok(g.map.builtFor==='flats', 'the pause map shows Rust Flats while you are there');
+ok(g.districtTrack()==='yard', `Rust Flats plays the freight shuffle (${g.districtTrack()})`);
+// 3. the Settling Tank: roll in off the deck and it's a real bowl (the floor is about 3 m down)
+T.place(-2596,0.05,119.5,0,'board',[0,0,6]); P.state='ground'; let minY=9; a=path(120,{},()=>{ minY=Math.min(minY,P.pos.y); return false; });
+ok(!a.bail && minY<-2.5, `drops into the Settling Tank bowl (low y ${minY.toFixed(2)}) ${a.t.join(' ')}`);
+// 4. home: east through the tunnel back to the city
+T.place(-2566,0.05,131,Math.PI/2,'board',[10,0,0]); P.state='ground'; run(2,{});
+a=path(800,()=>steer((lx()<-134.5 && lz()>120)? Math.PI/2 : (lz()>115.5 ? Math.PI : Math.PI/2)),()=>P.pos.x>-110 && P.pos.x<0);
+ok(P.pos.x>-110 && Dz.current.id==='city', `rides home through the tunnel to the city (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+T.place(-2640,6,60,Math.PI*0.8,'board',[0,0,0]); P.state='ground'; run(5,{}); T.snap('flats_view');
+return out;

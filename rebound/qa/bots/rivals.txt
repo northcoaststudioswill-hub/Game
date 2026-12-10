@@ -1,6 +1,6 @@
-// District rivals: Gus (Saltwater Pier), Shelly (Coyote Dam) and Bea (Mission Hill). Each stands on real
+// District rivals: Gus (Saltwater Pier), Myrtle (Coyote Dam) and Bea (Mission Hill). Each stands on real
 // ground, talking starts their run (pad only), Bea's D-O-W-N letters are grabbed by a real ride down
-// Bomb Hill and the Switchback, Shelly only counts Coyote Dam gaps, Gus's combo wins, and the tracker
+// Bomb Hill and the Switchback, Myrtle only counts Coyote Dam gaps, Gus's combo wins, and the tracker
 // waits for the districts before pointing at them (through the right tunnel).
 return (async()=>{
 const g=game,P=g.player,S=g.sessions,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
@@ -14,7 +14,7 @@ const NEW=['gus','shelly','bea','rivet'];
 for (const id of ['dot','vex','penny']) S.s[id].done=true;
 g.districts.visited={};
 ok(!S.nextRival(true), 'no district rival offered before any district is visited');
-g.districts.visited={pier:true,canyon:true,hill:true,yard:true};
+g.districts.visited={pier:true,canyon:true,hill:true,yard:true,flats:true};
 const nr=S.nextRival(true); ok(nr && nr.id==='gus', `after the districts, the next rival is Gus (${nr?.id})`);
 // 1. rivals on the ground, out of walls
 for (const id of NEW) {
@@ -53,7 +53,7 @@ const got=L.map(l=>l.got?l.ch:'·').join('');
 ok(!S.active && S.s.bea.done, `D-O-W-N grabbed on one ride, ${S.s.bea.best?.toFixed(1)}s of ${bea.time} left (got ${got}${bail?', bailed':''}) ${S.active?tr.join(' '):''}`);
 await clearDlg();
 ok(g.playground.inv.spring>=1, `Bea's reward piece given (spring x${g.playground.inv.spring})`);
-// 4. Shelly counts only Coyote Dam gaps
+// 4. Myrtle counts only Coyote Dam gaps
 const sh=S.list.find(q=>q.id==='shelly'); S.start(sh);
 g.gaps.award({id:'stairs',name:'Terrace Stair Set',pts:300});
 ok(S.active && S.active.got===0, `a city gap doesn't count for Dam Gaps (${S.active?.got})`);
@@ -69,15 +69,15 @@ g.combo.add('Boardwalk',4000,1); g.combo.add('Sea Wall',5000,1); g.combo.bank();
 ok(!S.active && S.s.gus.done, `a big combo wins Tide Line (best ${S.s.gus.best})`); await clearDlg();
 // 6. the tracker points (story done, so the tracker gets this far) through the right tunnel from the city, straight at the rival inside the district
 S.s.gus.done=true; S.s.shelly.done=false;
-Object.assign(g.missions.s,{moe:'done',tower:'done',galleria:'done',cal:'done',playgroundHint:2}); for(const id of ['spine','dive','poolrail']) g.gaps.found[id]=true;
+Object.assign(g.missions.s,{moe:'done',tower:'done',galleria:'done',cal:'done',playgroundHint:2}); for(const id of ['spine','dive','poolrail']) g.gaps.found[id]=true; for(const k of ['opening','firstday','deliveries','diy','lux','boss','neon','crown']) if(game[k]) game[k].objective=()=>null; for(const id of ['boxgap','stackdive']) game.gaps.found[id]=true; for(const id of ['gully','bramble']) if(g.sessions.s[id]) g.sessions.s[id].done=true; /* Kip & Moxie's story beats and the docks come first; this checks what follows */ 
 T.place(0,0.1,0,0,'board'); run(3,{});
-let o=g.missions.objective(); ok(/Shelly/.test(o.text) && o.at && o.at.x>100 && o.at.z<-100, `in the city, Shelly's objective points at the north-east tunnel (${o.text} @ ${o.at?.x.toFixed(0)},${o.at?.z.toFixed(0)})`);
+let o=g.missions.objective(); ok(/Myrtle/.test(o.text) && o.at && o.at.x>100 && o.at.z<-100, `in the city, Myrtle's objective points at the north-east tunnel (${o.text} @ ${o.at?.x.toFixed(0)},${o.at?.z.toFixed(0)})`);
 T.place(1790,0.1,-131,0,'board'); run(3,{});
-o=g.missions.objective(); ok(o.at && Math.hypot(o.at.x-S.rivals.shelly.p.x,o.at.z-S.rivals.shelly.p.z)<1, `at Coyote Dam it points at Shelly herself`);
+o=g.missions.objective(); ok(o.at && Math.hypot(o.at.x-S.rivals.shelly.p.x,o.at.z-S.rivals.shelly.p.z)<1, `at Coyote Dam it points at Myrtle herself`);
 T.place(1000,0.1,131,0,'board'); run(3,{});
 o=g.missions.objective(); ok(o.at && o.at.x>900 && o.at.x<930, `from the pier it points back out through the pier tunnel (${o.at?.x.toFixed(0)},${o.at?.z.toFixed(0)})`);
 S.s.shelly.done=true;
-// 6b. Rivet's Rail Tour: four different yard rails by real grinds; a repeat doesn't count
+// 6b. Ozzie's Rail Tour: four different yard rails by real grinds; a repeat doesn't count
 const grindAt=(x,y,z,v,n)=>{ T.place(x,y,z,Math.atan2(v[0],v[2]),'board',[v[0],-1,v[2]]); P.state='air'; T.set('B',true); let gr=null; for(let i=0;i<n;i++){ fr({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))}); if(P.state==='grind') gr=P.rail?.name; else if(gr) break; } T.set('B',false); run(10,{}); return gr; };
 const rv=S.list.find(q=>q.id==='rivet'); S.start(rv);
 const rg=[grindAt(-1806,1.75,121.1,[-9,0,0],60), grindAt(-1806,1.75,121.1,[-9,0,0],60)];
@@ -86,7 +86,8 @@ rg.push(grindAt(-1830.15,9.0,118,[0,0,-8],60), grindAt(-1801,1.85,168.08,[-9,0,0
 ok(S.active && S.active.got===3, `three different rails (${S.active?.list.join(',')})`);
 rg.push(grindAt(-1866,4.55,104,[8,0,0],60));
 ok(!S.active && S.s.rivet.done, `a fourth different rail wins the Rail Tour (${rg.join(', ')})`); await clearDlg();
-// 7. records and goals panel count all six
+// 7. records and goals panel count every rival (the two Kip & Moxie city rivals are marked done here; their own bots play them)
+for(const id of ['gully','bramble']) if(S.s[id]) S.s[id].done=true;
 g.panel?.('goals'); S.render();
 ok(document.querySelectorAll('#sessList li').length===S.list.length && document.querySelector('#sessCount').textContent===S.list.length+'/'+S.list.length, `City Goals lists ${document.querySelector('#sessCount').textContent} rivals`);
 return out;

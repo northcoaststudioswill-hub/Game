@@ -63,6 +63,6 @@ for (let k=0;k<2;k++){
 ok(g.goals.done.plant2, `City Goal: two wallplants in one combo (${C.counts.Wallplant||0})`);
 // 7. the stats screen counts rivals out of five
 g.renderStyle?.(); const rec=document.querySelector('#records')?.textContent||'';
-ok(S.list.length===5 && !/\/3Rivals/.test(rec), `five rivals (records: "${(rec.match(/\d+\/\d+Rivals/)||[''])[0]}")`);
+ok(S.list.length===9 && /\/9Rivals/.test(rec), `nine rivals (five in the city, four in the districts) (records: "${(rec.match(/\d+\/\d+Rivals/)||[''])[0]}")`);
 return out;
 })();

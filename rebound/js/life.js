@@ -130,6 +130,7 @@ export class CityLife {
       L.duck -= dt; L.missCD -= dt;
       if (d < 1.7 && hs > 6 && combo.active && L.missCD <= 0 && Math.abs(pp.y - L.gy) < 2.5) { combo.add('Close Call', 75); L.missCD = 3; }
       const g = L.md.g; g.position.set(x, L.gy + hop, z);
+      g.visible = d < 95; // a skater the size of a thumbnail across the city isn't worth ~3k triangles a frame
       g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
       L.md.board.rotation.z = L.flip && L.hopT >= 0 ? (L.hopT / 0.62) * Math.PI * 2 : 0;
       L.md.rider.position.y = L.hopT >= 0 ? 0.05 + Math.sin(L.hopT / 0.62 * Math.PI) * 0.1 : -0.06 + Math.sin(this.t * 3 + L.total) * 0.02;
@@ -140,8 +141,9 @@ export class CityLife {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V3(1, 1, 1), pos = V3(0, 0, 0);
     let k = 0;
     for (const B of this.birds) {
-      // an idle flock in another district doesn't need its matrices rewritten every frame
-      if (B.posed && B.st === 'idle' && Math.abs(B.home.x - pp.x) > 260) { k++; continue; }
+      // a flock in another district (or far across this one) isn't drawn at all: the instances are packed
+      // with only the near birds, so the far ones cost no triangles
+      if (Math.abs(B.home.x - pp.x) > 260) continue;
       B.t += dt;
       const dx = B.p.x - pp.x, dz = B.p.z - pp.z, d = Math.hypot(dx, dz);
       if (B.st === 'idle' && d < 4.5 && hs > 1.5 && Math.abs(pp.y - B.p.y) < 3) {
@@ -169,8 +171,8 @@ export class CityLife {
       e.set(0, B.yaw, 0); q.setFromEuler(e); m4.compose(pos, q, sc); this.bodyM.setMatrixAt(k, m4);
       e.set(0, B.yaw, B.st === 'idle' ? -1.2 : flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingL.setMatrixAt(k, m4);
       e.set(0, B.yaw, B.st === 'idle' ? 1.2 : -flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingR.setMatrixAt(k, m4);
-      B.posed = true; k++;
+      k++;
     }
-    for (const m of [this.bodyM, this.wingL, this.wingR]) m.instanceMatrix.needsUpdate = true;
+    for (const m of [this.bodyM, this.wingL, this.wingR]) { m.count = k; m.instanceMatrix.needsUpdate = true; }
   }
 }

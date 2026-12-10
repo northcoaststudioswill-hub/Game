@@ -66,7 +66,7 @@ T.place(-966,0.05,-131,Math.PI/2,'board',[10,0,0]); P.state='ground';
 a=path(600,()=>steer((P.pos.z<-130.5 && -lx()>134.5) ? Math.PI/2 : (P.pos.z<-115.5 ? 0 : Math.PI/2)),()=>P.pos.x>-112);
 ok(P.pos.x>-112 && P.pos.x<-100 && !a.bail && Dz.current.id==='city', `rides home to Scrap City (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
 // the other three tunnels still lead where they should
-T.place(134,1.2,121.5,0,'board',[0,4,6]); P.state='air'; run(30,{}); ok(Dz.current.id==='pier', `south-east tunnel → pier (${Dz.current.id})`);
+T.place(134,1.2,81.5,0,'board',[0,4,6]); P.state='air'; run(30,{}); ok(Dz.current.id==='pier', `south-east tunnel → pier (${Dz.current.id})`);
 T.place(134,1.2,-121.5,Math.PI,'board',[0,4,-6]); P.state='air'; run(30,{}); ok(Dz.current.id==='canyon', `north-east tunnel → dam (${Dz.current.id})`);
 T.place(-1030,-13.95,-70,0,'board',[0,0,1]); P.state='ground'; run(5,{}); T.snap('hill_plaza');
 return out;

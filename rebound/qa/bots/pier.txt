@@ -6,14 +6,15 @@ const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-9, minY=9; for(let i
 G.found={};
 // steer through the Z-shaped tunnel: east, then south, then east (and the reverse coming home)
 const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
+// The pier tunnel's city mouth sits 40 m north of its old spot (z 75; districts.js cz -40), so city-side z reads +40.
 // 1. city → pier, in a manual so a combo is live through the swap
-T.place(104,0.05,115,Math.PI/2,'board',[10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
+T.place(112,0.05,75,Math.PI/2,'board',[10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
 let swapped=false, comboAt=null;
-let a=path(600,(i)=>{ const lx=P.pos.x-(P.pos.x>500?800:0); const want = (lx<133.5 && P.pos.z<119)? Math.PI/2 : (P.pos.z<130.5 ? 0 : Math.PI/2); return steer(want); },()=>{ if(P.pos.x>500 && !swapped){ swapped=true; comboAt=g.combo.active; } return P.pos.x>965; });
+let a=path(600,(i)=>{ const lx=P.pos.x-(P.pos.x>500?800:0); const lz=P.pos.z+(P.pos.x>500?0:40); const want = (lx<133.5 && lz<119)? Math.PI/2 : (lz<130.5 ? 0 : Math.PI/2); return steer(want); },()=>{ if(P.pos.x>500 && !swapped){ swapped=true; comboAt=g.combo.active; } return P.pos.x>965; });
 ok(swapped && P.pos.x>965 && !a.bail, `rides the tunnel through to the pier (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
 ok(comboAt!==null, 'swap observed');
 // the combo survives the swap: airborne across the midpoint with a live combo
-T.place(134,1.2,121.5,0,'board',[0,4,6]); P.state='air'; g.combo.reset(); g.combo.add('Ollie',10); const before=g.combo.list.slice();
+T.place(134,1.2,81.5,0,'board',[0,4,6]); P.state='air'; g.combo.reset(); g.combo.add('Ollie',10); const before=g.combo.list.slice();
 run(30,{}); ok(P.pos.x>900 && g.combo.active && g.combo.list[0]==='Ollie', `a combo in the air carries through the tunnel swap (x ${P.pos.x.toFixed(0)}, ${g.combo.list.join(',')})`);
 run(40,{});
 ok(Dz.current.id==='pier' && Dz.visited.pier && !!g.goals.done.pier, `district is Saltwater Pier, first visit logged, City Goal done`);
@@ -49,8 +50,8 @@ g.combo.reset(); a=path(160,{ly:-1},()=>P.state==='ground' && P.pos.y<0.5); run(
 ok(!!G.found.clam, `Clam Shack Drop (${g.combo.list.join(',')})`);
 // 8. home again: back through the tunnel to the city
 T.place(966,0.05,131,-Math.PI/2,'board',[-10,0,0]); P.state='ground';
-a=path(600,()=>{ const lx=P.pos.x-(P.pos.x>500?800:0); const want = (P.pos.z>130.5 && lx>134.5) ? -Math.PI/2 : (P.pos.z>115.5 ? Math.PI : -Math.PI/2); return steer(want); },()=>P.pos.x<112);
-ok(P.pos.x<112 && P.pos.x>100 && !a.bail && Dz.current.id==='city', `rides home to Scrap City (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+a=path(600,()=>{ const lx=P.pos.x-(P.pos.x>500?800:0); const lz=P.pos.z+(P.pos.x>500?0:40); const want = (lz>130.5 && lx>134.5) ? -Math.PI/2 : (lz>115.5 ? Math.PI : -Math.PI/2); return steer(want); },()=>P.pos.x<114);
+ok(P.pos.x<114 && P.pos.x>109 && !a.bail && Dz.current.id==='city', `rides home to Scrap City (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
 // 9. the map follows the district
 T.place(1000,0.05,131,0,'board',[0,0,0]); P.state='ground'; run(3,{}); g.map.buildBase(); ok(g.map.builtFor==='pier', 'the pause map shows the pier while you are there');
 T.place(0,0.05,14,0,'board',[0,0,0]); P.state='ground'; run(3,{}); g.map.buildBase(); ok(g.map.builtFor==='city', 'and the city when you are home');

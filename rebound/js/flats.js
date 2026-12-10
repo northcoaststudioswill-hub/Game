@@ -44,8 +44,10 @@ export function buildFlats(scene, cw0, B0, M, h) {
   const lot = wmat(TX.get('gravel'), 0xc8b8a0);
   ground(-128, 128, -128, 70, M.asphalt, 0, 6);
   ground(-128, 82, 70, 106, M.asphalt, 0, 6); ground(102, 128, 70, 106, M.asphalt, 0, 6); ground(82, 102, 94, 106, M.asphalt, 0, 6);
+  ground(126, 140, 60, 100, M.asphalt, 0.006, 6); // under the east wall's gap, out to the tunnel's floor
   ground(-128, -50, 106, 128, lot, 0, 8); ground(70, 128, 106, 128, lot, 0, 8); ground(-50, 70, 120, 128, lot, 0, 8);
   for (const [x0, x1, z0, z1] of [[-132, 132, -132, -128], [-132, 132, 128, 132], [-132, -128, -128, 128], [128, 132, -128, 75], [128, 132, 85, 128]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
+  for (const [z0, z1] of [[44, 75], [85, 116]]) B.aabb(128, 129, 0, 6.6, z0, z1, M.concreteDark, { uv: 3, collide: false }); // a retaining wall either side of the tunnel mouth
   // brick sheds and gas holders round the rim (no collision: the bounds sit inside them)
   {
     const r = rng(91), geos = [], holders = [];

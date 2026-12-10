@@ -2892,8 +2892,10 @@ function buildFlats(scene, cw0, B0, M, h) {
   const lot = wmat(TX.get('gravel'), 0xc8b8a0);
   ground(-128, 128, -128, 70, M.asphalt, 0, 6);
   ground(-128, 82, 70, 106, M.asphalt, 0, 6); ground(102, 128, 70, 106, M.asphalt, 0, 6); ground(82, 102, 94, 106, M.asphalt, 0, 6);
+  ground(126, 140, 60, 100, M.asphalt, 0.006, 6); // under the east wall's gap, out to the tunnel's floor
   ground(-128, -50, 106, 128, lot, 0, 8); ground(70, 128, 106, 128, lot, 0, 8); ground(-50, 70, 120, 128, lot, 0, 8);
   for (const [x0, x1, z0, z1] of [[-132, 132, -132, -128], [-132, 132, 128, 132], [-132, -128, -128, 128], [128, 132, -128, 75], [128, 132, 85, 128]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
+  for (const [z0, z1] of [[44, 75], [85, 116]]) B.aabb(128, 129, 0, 6.6, z0, z1, M.concreteDark, { uv: 3, collide: false }); // a retaining wall either side of the tunnel mouth
   // brick sheds and gas holders round the rim (no collision: the bounds sit inside them)
   {
     const r = rng(91), geos = [], holders = [];
@@ -3518,6 +3520,7 @@ const { boxGeo, mergeGeos } = __m_builder;
 const TX = __m_textures;
 const { toon } = __m_materials;
 const { carGeos, carMats } = __m_detail;
+const { MOUTHS } = __m_districts;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -3833,6 +3836,7 @@ function buildStreets(ctx) {
     const signGeos = [], fronts = [];
     let n = 0;
     const front = (x, z, yaw) => {
+      if (Math.abs(x) > 129 && MOUTHS.some((m) => Math.sign(x) === m.sx && Math.abs(z - m.z) < 12)) return; // a district tunnel's mouth is here
       const i = n++ % names.length, g = new THREE.PlaneGeometry(6, 1.5), u = g.attributes.uv;
       for (let k = 0; k < u.count; k++) u.setXY(k, ((i % 2) + u.getX(k)) / 2, 1 - (Math.floor(i / 2) + 1 - u.getY(k)) / 8);
       const [sx, sz] = at(x, z, yaw, 0, 0.5);
@@ -9206,7 +9210,7 @@ class Player {
     if (this.state !== 'air') return;
     const inp = this.input;
     // wallplant (board): A as you hit a wall kicks off it; a short window covers pressing just after
-    if (this.mode === 'board' && this.wallCD <= 0 && into > 1.5 && !col?.tags.noWallride && col?.type !== 'ramp') {
+    if (this.mode === 'board' && this.wallCD <= 0 && into > 1.5 && (!col?.tags.noWallride || col?.tags.crack) && col?.type !== 'ramp') { // a cracked wall takes a plant (that's how it breaks)
       if (inp.take('jump', 0.15)) { this.wallplant(n); return; }
       this.plantWin = 0.15; this.plantN = (this.plantN || new THREE.Vector3()).copy(n);
     }
@@ -10285,7 +10289,7 @@ class Entities {
     // ------------------------------------------- the Substation's cracked wall (secret spot, Rust Flats: city coords x 103.3, z -37)
     const cw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 6), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xc8a090 }));
     cw.position.set(-2584.7, 2.25, 14); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
-    const cwCol = this.cw.add({ type: 'box', x: -2584.7, z: 14, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
+    const cwCol = this.cw.add({ type: 'box', x: -2584.7, z: 14, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true, crack: true } });
     this.crackWall = { id: 'substation', m: cw, col: cwCol, broken: false, at: V3(-2584.7, 1.5, 14), color: 0xb07a68, msg: 'You broke through! Secret spot found: THE SUBSTATION.' };
     this.crackWalls = [this.crackWall];
     // a stencil over the cracks on the street side
@@ -10295,7 +10299,7 @@ class Entities {
     {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.5, 8), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xe8d4b8 }));
       m.position.set(-1102, -11.75, -180); m.castShadow = true; m.receiveShadow = true; S.add(m);
-      const col = this.cw.add({ type: 'box', x: -1102, z: -180, y0: -14, y1: -9.5, hx: 0.4, hz: 4, tags: { noWallride: true } });
+      const col = this.cw.add({ type: 'box', x: -1102, z: -180, y0: -14, y1: -9.5, hx: 0.4, hz: 4, tags: { noWallride: true, crack: true } });
       const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
       k.position.set(-1101.58, -10.6, -180); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
       this.crackWalls.push({ id: 'cistern', m, col, broken: false, at: V3(-1102, -12.5, -180), color: 0xd8c4a8, msg: 'You broke through! Secret spot found: THE CISTERN.' });
@@ -10304,7 +10308,7 @@ class Entities {
     {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 7.4), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xb88a70 }));
       m.position.set(-1883.9, 2.5, 72); m.castShadow = true; m.receiveShadow = true; S.add(m);
-      const col = this.cw.add({ type: 'box', x: -1883.9, z: 72, y0: 0, y1: 5, hx: 0.4, hz: 3.7, tags: { noWallride: true } });
+      const col = this.cw.add({ type: 'box', x: -1883.9, z: 72, y0: 0, y1: 5, hx: 0.4, hz: 3.7, tags: { noWallride: true, crack: true } });
       const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
       k.position.set(-1883.48, 3.6, 72); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
       this.crackWalls.push({ id: 'shed', m, col, broken: false, at: V3(-1884, 1.5, 72), color: 0xb88a70, msg: 'You broke through! Secret spot found: THE ENGINE SHED.' });
@@ -10350,10 +10354,10 @@ class Entities {
 
   updateBoltInstances() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V3(1, 1, 1);
-    let i = 0;
+    let i = 0; const px = this.g.player?.pos.x ?? 0;
     q.setFromAxisAngle(V3(0, 1, 0), this.time * 3);
     for (const b of this.bolts) {
-      if (b.got) continue;
+      if (b.got || Math.abs(b.p.x - px) > 300) continue; // other districts' bolts aren't drawn
       m.compose(tmp.set(b.p.x, b.p.y + Math.sin(this.time * 3 + b.p.x) * 0.12, b.p.z), q, s);
       this.boltMesh.setMatrixAt(i++, m);
     }
@@ -12277,7 +12281,7 @@ const GAPS = [
   { id: 'balcony', name: 'Balcony Dive', pts: 500, area: 'the Sundown Motel', from: box(1802, 1894, 2.7, 3.9, -76, -72), to: box(1830, 1856, -2.9, 0.1, -100, -84) },
   { id: 'mesa', name: 'Mesa Spine Transfer', pts: 300, area: 'Coyote Dam', pair: either(box(1773, 1787, -0.1, 1.7, -101.5, -94.6), box(1773, 1787, -0.1, 1.7, -95.4, -88.5)), minDist: 2.5 },
   { id: 'switchback', name: 'Switchback Gap', pts: 700, area: 'Mission Hill', from: box(-1056, -968, -9.7, 0.6, -140, -121.5), to: box(-1056, -976, -14.2, -9.3, -112.5, -98) },
-  { id: 'msteps', name: 'Mission Steps', pts: 400, area: 'Mission Hill', from: box(-1100, -1056, -9.8, -8.9, -150, -111), to: box(-1100, -1030, -14.2, -13.5, -97.5, -60) },
+  { id: 'msteps', name: 'Mission Steps', pts: 400, area: 'Mission Hill', from: box(-1100, -1056, -9.8, -8.9, -150, -111), to: box(-1100, -1030, -14.2, -13.5, -101, -60) },
   { id: 'aqueduct', name: 'Aqueduct Drop', pts: 350, area: 'Mission Hill', from: box(-1080, -1074, -9.8, -8.9, -198, -150.5), to: box(-1100, -968, -14.2, -13.5, -200, -150) },
   { id: 'planters', name: 'Planter Gap', pts: 250, area: 'Mission Plaza', pair: either(box(-978, -972, -13.1, -12.3, -80, -70), box(-968, -959, -13.1, -12.3, -80, -70)) },
   { id: 'hubba', name: 'Curb to Hubba', pts: 450, area: 'Mission Hill', rails: ['Hill Curb', 'Switchback Ledge'], near: [-1016, -110], nearR: 45 },
@@ -13103,6 +13107,7 @@ class CityLife {
       L.duck -= dt; L.missCD -= dt;
       if (d < 1.7 && hs > 6 && combo.active && L.missCD <= 0 && Math.abs(pp.y - L.gy) < 2.5) { combo.add('Close Call', 75); L.missCD = 3; }
       const g = L.md.g; g.position.set(x, L.gy + hop, z);
+      g.visible = d < 95; // a skater the size of a thumbnail across the city isn't worth ~3k triangles a frame
       g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
       L.md.board.rotation.z = L.flip && L.hopT >= 0 ? (L.hopT / 0.62) * Math.PI * 2 : 0;
       L.md.rider.position.y = L.hopT >= 0 ? 0.05 + Math.sin(L.hopT / 0.62 * Math.PI) * 0.1 : -0.06 + Math.sin(this.t * 3 + L.total) * 0.02;
@@ -13113,8 +13118,9 @@ class CityLife {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V3(1, 1, 1), pos = V3(0, 0, 0);
     let k = 0;
     for (const B of this.birds) {
-      // an idle flock in another district doesn't need its matrices rewritten every frame
-      if (B.posed && B.st === 'idle' && Math.abs(B.home.x - pp.x) > 260) { k++; continue; }
+      // a flock in another district (or far across this one) isn't drawn at all: the instances are packed
+      // with only the near birds, so the far ones cost no triangles
+      if (Math.abs(B.home.x - pp.x) > 260) continue;
       B.t += dt;
       const dx = B.p.x - pp.x, dz = B.p.z - pp.z, d = Math.hypot(dx, dz);
       if (B.st === 'idle' && d < 4.5 && hs > 1.5 && Math.abs(pp.y - B.p.y) < 3) {
@@ -13142,9 +13148,9 @@ class CityLife {
       e.set(0, B.yaw, 0); q.setFromEuler(e); m4.compose(pos, q, sc); this.bodyM.setMatrixAt(k, m4);
       e.set(0, B.yaw, B.st === 'idle' ? -1.2 : flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingL.setMatrixAt(k, m4);
       e.set(0, B.yaw, B.st === 'idle' ? 1.2 : -flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingR.setMatrixAt(k, m4);
-      B.posed = true; k++;
+      k++;
     }
-    for (const m of [this.bodyM, this.wingL, this.wingR]) m.instanceMatrix.needsUpdate = true;
+    for (const m of [this.bodyM, this.wingL, this.wingR]) { m.count = k; m.instanceMatrix.needsUpdate = true; }
   }
 }
 return { CityLife };
