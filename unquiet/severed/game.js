@@ -1619,7 +1619,7 @@ const KNOWN = [
 ];
 const GUIDE = [
   ['Welcome', 'Thank you for playing', () => `<p class="lead">Unquiet is an isometric action roguelite. You are <b>Ode</b>, a lampbearer, fighting up through <b>Halcyon</b>, a city the seven Cantors hold still with a hum. You will fall. You wake at camp, a little stronger, and go again.</p>
-    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li><b>All seven Cantors</b>, each with a fight of their own: Aurel who hunts by sound, Vell and his bells, Corra and her glaze, Mereth in the garden, Ismay and her Seven Rules, Orsolo at the gate and Hollis at the top.</li><li>Seven Wardens behind skull doors, street layouts that change every run, and <b>troubles</b> and <b>happenings</b>: rooms that go wrong, and moments that come from what you did on earlier runs.</li><li><b>Verses</b>: every line of the two lamp songs is something Ode can live in Halcyon. The journal's Songs page shows which.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls, and each Cantor you silence leaves a burn on Ode's coat and a charm to wear.</li><li><b>Accessibility</b> in Settings: text size, game speed, fewer flashes, high contrast, hold to keep striking, instant dialogue, and touch button size and side.</li></ul>
+    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li><b>All seven Cantors</b>, each with a fight of their own: Aurel who hunts by sound, Vell and his bells, Corra and her glaze, Mereth in the garden, Ismay and her Seven Rules, Orsolo at the gate and Hollis at the top.</li><li>Seven Wardens behind skull doors, street layouts that change every run, and <b>troubles</b> and <b>happenings</b>: rooms that go wrong, and moments that come from what you did on earlier runs.</li><li><b>New moments</b>: Sable's wagers by a candle, chalk arrows left by a child who is still awake, a mirror that keeps count of your runs, and a dragon that sometimes comes when nobody called it.</li><li><b>Fights that read</b>: the hushed take turns instead of all swinging at once, ranged foes mark their aim on the floor, and the end screen shows what each run earned you.</li><li><b>Verses</b>: every line of the two lamp songs is something Ode can live in Halcyon. The journal's Songs page shows which.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls, and each Cantor you silence leaves a burn on Ode's coat and a charm to wear.</li><li><b>Accessibility</b> in Settings: text size, game speed, fewer flashes, high contrast, hold to keep striking, instant dialogue, and touch button size and side.</li></ul>
     <h5>What helps us most</h5><ul><li>Play at least <b>three runs</b>. Most first runs end in the first districts. That is expected.</li><li>Play the way you normally would. Do not read ahead unless you want to.</li><li>Tell us where you were <b>confused, stuck, bored, or delighted</b>. Exact moments help most.</li><li>After a run, the end screen asks how it felt. Pick a number, add a note, press <b>Copy playtest report</b> and send us what it copies. It holds run stats and your note, nothing personal.</li></ul>
     <p class="note">You can open this guide again from the title screen or the pause menu.</p>`],
   ['How a run works', 'The road up', () => `<p>Leave camp through the arch and you are in Halcyon. Each <b>district</b> is a short region: a <b>street</b> (its layout is new every run), then the district's <b>hall</b>. Clear every wave and two doors open. The sign over each door says what waits behind it:</p>
@@ -1743,6 +1743,7 @@ const LORE = [
   { id: 'lo_glint', n: 'Glints', s: 'what a woken Stilled lets go', t: 'The Stillness doesn\'t take the light out of a person. It folds it up small and glazes over it. When the glaze breaks, the light comes loose as a glint and goes looking for the nearest lamp. That\'s you.', tip: 'Glints come home even if you fall. Pell, Sable and the gear case take them.' },
   { id: 'lo_seven', n: 'The seven', s: 'the Cantors', t: 'Orsolo was the second of seven Cantors. Hollis is the first. They all want the same thing, a city where nobody has to feel anything. Hollis just means it most.', tip: 'Every gate that breaks, Hollis hears.' },
   { id: 'lo_hold', n: 'The hold', s: 'Hollis', t: 'The deeper Ode goes, the closer Hollis gets. The wires under the skin tighten, the porcelain climbs, and the voice says stay. That is how it took Ode the first time.', tip: 'When the wires pull you back, dash to tear free. A Flare loosens the hold.' },
+  { id: 'lo_uncalled', n: 'Uncalled', s: 'the dragon', t: 'Vesper is called with fire, the way a signal is. But once in a while, when Ode is nearly out, it comes anyway, with nobody calling. Calder says the dragon has been listening to lamps go out for a long time, and knows the sound.', tip: 'Once a run, when your health drops low, Vesper may come on its own. You cannot make it happen. Your own dragon gauge is kept.' },
   { id: 'lo_vesper', n: 'Vesper', s: 'the dragon', t: 'The first time, Hollis had Ode completely. Then teal fire, wings over the Listening Halls, and something huge carried Ode over the wall. Calder calls the dragon Vesper. It only comes when you burn bright enough.', tip: 'Fill the dragon gauge by fighting, then call Vesper. It fights beside you for a while.' },
   { id: 'lo_kite', n: 'Kites', s: 'the Cantors\' eyes', t: 'Carrion birds, pale as the glaze. The Cantors look out through them, which is how Hollis always seems to know where a lampbearer is. The Static paint kites on the signal tower anyway: a kite that falls inside the wall is let go, and flies out over the salt with its eyes gone warm.', tip: 'Keep moving so its ring can\'t settle on you. Strike it when it stoops.' },
   { id: 'lo_honoured', n: 'The Honoured', s: 'the stones', t: 'The first people to go quiet, before the Hush, went willingly. Halcyon buried them under stones it keeps lit with violet, and calls them the Honoured. When a Cantor needs more hands, the Honoured get up.', tip: 'Each Honoured stands on its stone. Wake one and the stone goes out.' },
@@ -2341,7 +2342,7 @@ const ODE_SAYS = {
   wake: ['Morning.', 'There you are.', 'Take your time. Breathe.', 'Loud is allowed. Go on.'],
   low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
   clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
-  hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
+  hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], chalk: ['Keep it lit. I will.', 'Thank you, whoever you are.'], uncalled: ['Vesper!', 'You came.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
   t_dark: ['Just me and the torch, then.'], sneak: ['Shh.', 'Hear that? No.', 'Quiet as Sable.'], ruleBroke: ['I don\'t remember agreeing to that.', 'Wrong. Mark me wrong.', 'That one\'s yours. Have it back.'], hear: ['I hear you. I hear you.'], throat: ['…', '(Ode can\'t make a sound.)'], signal: ['Burning signal bright.', 'See that, Calder?'], foe_see: ['Is that… me?', 'My hands. Its hands.'], foe_down: ['Not my hands.', 'Friend or foe. Foe.'], binder: ['Wire. Get it off.'], wire_snap: ['Snapped it.'], glaze_off: ['Breaking off the glaze.', 'Off. Get off.'], t_hands: ['Off the walls.', 'What will they take tonight.'], t_lullaby: ['Don\'t drift off.', 'Keep the lamp lit. Keep it lit.'], t_lullaby_nod: ['No. Up. Up.'], namestone: ['That\'s my name.', 'Not yet. Not ever.'], namestone_break: ['I\'m not kept.'], kilndoor: ['Breathe. Loud as you like.'], petition: ['I\'ll sign it.'], t_firing: ['It\'s warm in here. It shouldn\'t be.', 'They fired people in these.'], t_vigil: ['Sorry. I have to.'], t_vigil_out: ['Go home. They\'re not coming back.', 'Get up. The vigil\'s over.'], t_session: ['I don\'t recognise this court.', 'Objection.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
 };
 function bark(k, ch = 1) {
@@ -2418,6 +2419,9 @@ function hurtPlayer(d, src = 'the Stillness', noInv) {
   texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '-' + d, c: RED, big: true }); if (!noInv) { shards(pa.x, 1.1, pa.z, 4, 2); starFx(pa.x, 1.2, pa.z, false, 0xff8a8a); } S.hurt(); rum(noInv ? 70 : 220, noInv ? .2 : .9, noInv ? .2 : .6);
   if (pl.wind > 0 && pl.hp > 0 && pl.hp < pl.maxhp * .3) { pl.hp = Math.min(pl.maxhp, pl.hp + pl.wind); texts.push({ x: pa.x, y: 2.5, z: pa.z, t: 1.2, s: 'Second wind +' + pl.wind, c: '#c9a8ff', big: true }); pl.wind = 0; S.reward('mend'); }
   if (pl.hp > 0 && pl.hp < pl.maxhp * .35) hint('lowhp');
+  // a lamp going out makes a sound, and the dragon knows it: once a run, sometimes, Vesper comes without being called
+  if (pl.hp > 0 && pl.hp < pl.maxhp * .25 && save.vesperSeen && !run.vesRoll && !vesper && !talk) { run.vesRoll = 1; if (Math.random() < (window.__uncalled ?? .45)) { const g0 = pl.vg; pl.vg = 1; callVesper(); if (vesper) { pl.vg = g0; run.vesUncalled = 1; run.outs = [...(run.outs || []), 'uncalled'];
+    pl.hp = Math.min(pl.maxhp, pl.hp + 15); pl.inv = Math.max(pl.inv, 1.2); obSlow = Math.max(obSlow, .8); showBanner('UNCALLED', 'Nobody called. Vesper came anyway. Dragons know the sound of a lamp going out. (+15)'); bark('uncalled'); lore('lo_uncalled'); } else pl.vg = g0; } }
   if (pl.hp <= 0 && pl.relic && pl.relic.button === 1) { pl.relic.button = 2; pl.hp = Math.round(pl.maxhp * .3); pl.inv = 1.6; echoTakes(); return; }
   if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); hitstop = .16; obSlow = Math.max(obSlow, 1.4); addShake(.3); burst(pa.x, 1, pa.z, 30, C_TEAL, 2.2, 1.6, 1); die(); } // the world slows as the lamp goes down
 }
@@ -3519,7 +3523,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe');
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror');
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3578,6 +3582,31 @@ function setHappen() {
     for (let i = 0; i < 5; i++) { const sh = new THREE.Mesh(attrs(new THREE.PlaneGeometry(.32, .42), 2), paper); sh.rotation.x = -Math.PI / 2; sh.rotation.z = rnd(0, 6); sh.position.set(rnd(-.8, .8), .012 + i * .002, rnd(-.6, .6)); g.add(sh); } // the pages it overflowed onto
     scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0xe6e0c8, .35, true), x, z, .9)); room.pillars.push({ x, z, r: .3 }); Object.assign(happen, { x, z });
   }
+  else if (h.k === 'mirror') { // one of Halcyon's tall glazed mirrors, the kind they hang in every hall so the hushed can check they are still white
+    const [x, z] = freeSpot(rnd(-4, 4), rnd(-6, -2), 1.1), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, 6 - z) * .6;
+    const fr = surfMat(envU(), [.78, .66, .4]); for (const [w, hh, px, py] of [[.12, 2.3, -.62, 1.15], [.12, 2.3, .62, 1.15], [1.36, .12, 0, 2.3], [1.36, .14, 0, .07]]) { const b = new THREE.Mesh(attrs(new THREE.BoxGeometry(w, hh, .12), 11), fr); b.position.set(px, py, 0); g.add(b); }
+    const gm = new THREE.MeshBasicMaterial({ color: 0x8a86a8, transparent: true, opacity: .72, side: THREE.DoubleSide }), gl = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 2.1), gm); gl.position.set(0, 1.18, .01); g.add(gl);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(.18, 2.1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, depthWrite: false })); sh.position.set(-.3, 1.18, .02); sh.rotation.z = .12; g.add(sh);
+    scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0xc9a8ff, .3, true), x, z, 1.1)); room.pillars.push({ x, z, r: .5 }); Object.assign(happen, { x, z, gm, sh, g });
+  }
+}
+// a child's chalk arrow, wobbly, done in two goes
+let chalkT = null;
+function chalkTex() { if (chalkT) return chalkT; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let p = 0; p < 2; p++) { g.globalAlpha = p ? .55 : 1; g.lineWidth = p ? 6 : 10; const j = () => (Math.random() - .5) * 3; g.beginPath(); g.moveTo(32 + j(), 56 + j()); g.lineTo(32 + j(), 14 + j()); g.moveTo(17 + j(), 28 + j()); g.lineTo(32 + j(), 12 + j()); g.lineTo(47 + j(), 28 + j()); g.stroke(); }
+  return chalkT = new THREE.CanvasTexture(c); }
+// what the glass shows: the most particular thing it can say about this Ode
+function reflection() {
+  const G = save.guards || {}, gone = ['e', 'm', 'c', 'a', 'i'].filter(k => G[k]).length + (save.wins >= 1 ? 1 : 0) + ((save.ends || 0) >= 1 ? 1 : 0), d = save.deaths || 0, L = [];
+  if (save.charm === 'robe') L.push('In the glass you are wearing white, and you look rested. You hate how rested you look.');
+  if (gone >= 5) L.push(`Behind the you in the glass there is a long table, and ${gone} of its seven seats are empty.`);
+  if (d >= 15) L.push(`The one in the glass has more cracks than you do. ${d} falls, and every one of them shows. It is still holding the torch.`);
+  if ((save.ends || 0) >= 1) L.push('In the glass, the Spire is dark and the city is loud. It looks back at you like it is waiting to see if that holds.');
+  if ((save.freed || 0) >= 5) L.push(`Kites in the glass, ${save.freed} of them, wheeling over your head with warm eyes.`);
+  if (gone >= 1 && gone < 5) L.push(`Behind the you in the glass, a Cantor's seat stands empty. ${gone > 1 ? `${gone} of them.` : 'Only one, so far.'}`);
+  if (d >= 4 && d < 15) L.push(`The glass is the white of the hush, and you are not. ${d} times it nearly kept you.`);
+  L.push(`Run ${(save.runs || 0) + 1}. The one in the glass is holding a lamp too, and it is lit.`);
+  return L[0];
 }
 function happenDone(pay, a, b) { const H = happen; { const V = { echo: 'k_echo', hollis: 'k_cantor', kilndoor: 'l_throat', hear: 'l_hear', signal: 'k_fire', foe: 'k_hands' }[H.k]; if (V) verse(V); if (H.k === 'lanterns' && H.got === H.L.length) verse('l_carry'); } H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
 function happenFrame(dt, playing) {
@@ -3633,6 +3662,41 @@ function happenFrame(dt, playing) {
           if (l.y < 2.5 && Math.hypot(pa.x - l.x, pa.z - l.z) < .95) { l.got = 1; H.got++; run.embers += 3; burst(l.x, l.y, l.z, 16, [1, .8, .45], 1.5, 2, .7); texts.push({ x: l.x, y: l.y + .6, z: l.z, t: .9, s: '+3', c: '#ffc47a', big: false }); A.tone(523 * Math.pow(1.122, H.got), .6, 'sine', .03, 0); if (H.got === 1) bark('lanterns', .7); } }
         l.g.position.set(l.x, l.y + Math.sin(time * 2 + l.ph) * .05, l.z); l.g.rotation.y += dt * .4; l.ring.position.set(l.x, .04, l.z); l.ring.material.opacity = l.got || l.out || l.d > 0 ? 0 : .5 * clamp((2.5 - l.y) / .6, 0, 1); } // the warm ring under one says: still in reach
       if (!left) { const all = H.got === H.L.length; if (all) { pl.hp = Math.min(pl.maxhp, pl.hp + 15); S.reward('mend'); } happenDone(0, 'LAMPLIGHT, CARRY ME', H.got ? `You carried ${H.got} of ${H.L.length} up past the hum.${all ? ' Every one. +15 HP.' : ''} Somebody in Halcyon is looking up.` : 'They went up without you. Somebody in Halcyon is looking up anyway.'); (run.outs = run.outs || []).push(all ? 'lanterns_all' : 'lanterns'); } } }
+  else if (H.k === 'dare') { // Sable's wager, chalked on the floor by a candle: clear this room without a scratch, or before the candle burns down
+    if (H.st === 0 && H.t > 1 && fight && live.length) { H.st = 1; H.kind = Math.random() < .5 ? 'clean' : 'quick'; H.d0 = run.roomDmg || 0; H.T = H.kind === 'quick' ? 32 + run.room * 2 : 0; H.T0 = H.T;
+      const [x, z] = freeSpot(rnd(-5, 5), rnd(-6, -3), .8), g = new THREE.Group(); g.position.set(x, 0, z);
+      const wax = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.11, .13, 1, 10), 2), surfMat(envU(), [.86, .82, .74])); wax.position.y = .5; g.add(wax);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), basic(0xc9a8ff, .95, true)); fl.position.y = 1.08; g.add(fl);
+      const base = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.24, .28, .06, 12), 11), surfMat(envU(), [.72, .5, .26])); base.position.y = .03; g.add(base);
+      scene.add(g); H.objs.push(g, flat(ringGeo, basic(0xc9a8ff, .4, true), x, z, .8)); Object.assign(H, { x, z, g, wax, fl });
+      showBanner("SABLE'S WAGER", H.kind === 'clean' ? 'Chalk by a candle: "Bet you can\'t clear this one without a scratch. —S." The candle stays lit while you do.' : 'Chalk by a candle: "Bet you can\'t clear this one before the candle burns down. —S."');
+      A.tone(587, .5, 'triangle', .03, 880); }
+    else if (H.st === 1) {
+      const k = .85 + .25 * Math.sin(time * 15) * Math.sin(time * 5.1); H.fl.scale.set(k, 1.5 * k, k);
+      if (H.kind === 'quick') { H.T -= dt; const u = Math.max(.08, H.T / H.T0); H.wax.scale.y = u; H.wax.position.y = .5 * u; H.fl.position.y = u + .08; if (H.T < 6 && Math.floor(H.T) !== Math.floor(H.T + dt)) A.tone(880, .08, 'sine', .02); }
+      const broke = H.kind === 'clean' ? (run.roomDmg || 0) > H.d0 : H.T <= 0;
+      if (broke) { H.st = 9; H.h.done = 1; (run.happened = run.happened || []).push('dare'); run.outs = [...(run.outs || []), 'wager_lost']; H.fl.visible = false; burst(H.x, 1.1, H.z, 14, C_DUST, 1, 1.2, .6); S.crack(); showBanner('', H.kind === 'clean' ? 'The candle gutters. Sable will never let you hear the end of it.' : 'The candle burns down. Somewhere on the Saltreach, Sable is laughing.'); }
+      else if (!fight && waveI >= waves.length) { const n = 20 + run.room * 3; pl.hp = Math.min(pl.maxhp, pl.hp + 10); H.fl.material.color.setHex(0x3fd6c8); burst(H.x, 1.1, H.z, 30, C_TEAL, 2.4, 2.4, .9); addRing(H.x, H.z, .2, 6, 2.2, 0, true); S.reward('mend'); A.music.stinger(1);
+        run.outs = [...(run.outs || []), 'wager']; happenDone(n, 'WAGER WON', `${H.kind === 'clean' ? 'Not a scratch.' : 'With wick to spare.'} Sable's stake is under the candle: +${n} glints, and the candle's warmth (+10).`); } } }
+  else if (H.k === 'chalk') { // once the room is quiet: arrows in teal chalk, drawn small and low. One of Halcyon's children is still awake, and wants you to find something
+    if (H.st === 0 && room.calm && clearT < 0 && pl && !banner) { H.st = 1; H.T = 0;
+      let best = null, bd = 0; for (let i = 0; i < 12; i++) { const [x, z] = floorPt(2, .7), d = Math.hypot(x - pa.x, z - pa.z); if (d > bd && d < 13) { bd = d; best = [x, z]; } }
+      const [tx, tz] = best || floorPt(2, .7); H.x = tx; H.z = tz; H.arrows = [];
+      const n = Math.max(3, Math.floor(bd / 1.3)), tex = chalkTex();
+      for (let i = 1; i <= n; i++) { const u = i / (n + 1), w = Math.sin(u * Math.PI * 2) * 1.2, dx = tx - pa.x, dz = tz - pa.z, L = Math.hypot(dx, dz) || 1, px = -dz / L, pz = dx / L;
+        const x = pa.x + dx * u + px * w, z = pa.z + dz * u + pz * w, u2 = (i + .5) / (n + 1), w2 = Math.sin(u2 * Math.PI * 2) * 1.2, nx = pa.x + dx * u2 + px * w2 - x, nz = pa.z + dz * u2 + pz * w2 - z;
+        const m = flat(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, color: 0x9ffcf2, blending: THREE.AdditiveBlending }), x, z, .95); m.rotation.z = Math.atan2(-nx, -nz); m.position.y = .025; H.objs.push(m); H.arrows.push({ m, d: i * .22 }); }
+      const st = new THREE.Mesh(attrs(new THREE.BoxGeometry(.5, .08, .5), 7), surfMat(envU(), [.6, .58, .55])); st.position.set(tx, .04, tz); st.rotation.y = .4; scene.add(st); H.st0 = st;
+      const ring = flat(ringGeo, basic(0x3fd6c8, .5, true), tx, tz, .7); H.objs.push(st, ring); H.ring = ring;
+      showBanner('', 'Chalk arrows on the floor, drawn small and low. Somebody little drew these.'); A.tone(698, .4, 'triangle', .02, 784); }
+    else if (H.st === 1) { H.T += dt; for (const a of H.arrows) a.m.material.opacity = clamp((H.T - a.d) * 2, 0, .85) * (.85 + .15 * Math.sin(time * 3 + a.d * 4));
+      H.ring.material.opacity = .35 + .25 * Math.sin(time * 4);
+      if (Math.hypot(pa.x - H.x, pa.z - H.z) < .9) { const n = 12 + run.room * 2; H.st0.position.y = .12; H.st0.rotation.z = .5; burst(H.x, .3, H.z, 22, C_TEAL, 2, 2, .8); shards(H.x, .3, H.z, 6, 2); S.pickup('balm');
+        happenDone(n, 'UNDER THE LOOSE STONE', `A tin with ${n} glints in it, a stub of teal chalk, and a drawing of a lamp with a face. On the back, in big letters: KEEP IT LIT.`); bark('chalk', .8); } } }
+  else if (H.k === 'mirror') { // walk up to the glass once the room is quiet: what looks back has been keeping count
+    H.sh.position.x = -.3 + Math.sin(time * .7) * .25;
+    if (H.st === 0 && !fight && Math.hypot(pa.x - H.x, pa.z - H.z) < 1.6) { H.st = 1; H.gm.color.setHex(0x3fd6c8); H.gm.opacity = .55; burst(H.x, 1.2, H.z, 30, C_TEAL, 2, 2.6, .9); shards(H.x, 1.2, H.z, 10, 2.5); S.shatter(); addShake(.08);
+      pl.hp = Math.min(pl.maxhp, pl.hp + 8); gainXp(5); happenDone(6, 'THE GLASS', reflection() + ' The glass cracks from the middle out. +5 rank, +8 health.'); } }
   else if (H.k === 'hear') { const b = H.b, dd = Math.hypot(pa.x - H.x, pa.z - H.z), vis = clamp(1 - (dd - 3) / 7, 0, 1);
     if (b.gone) { if (H.st !== 9) { wakeGhost(H.x, H.z, false); save.woken = (save.woken || 0) + 1; store(); S.reward('mend'); burst(H.x, .8, H.z, 30, [1, .88, .65], 2.5, 2.5, .8); bark('hear');
         happenDone(10, 'IF YOU HEAR ANYONE', 'Somebody was hiding in there, humming the wrong notes on purpose so they would remember they were awake. "I heard you coming. I\'ll be right there." +10 glints'); } }

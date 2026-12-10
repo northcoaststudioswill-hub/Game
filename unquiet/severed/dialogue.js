@@ -141,6 +141,22 @@ export const TALK = {
       [C, "I hear you broke a procession."],
       [O, "One of them got too close. Then all of them turned at once."],
       [C, "They walk as one thing. Touch one and you've touched all of them. Next time, give them the whole room. They're not going anywhere you can't follow."]] },
+    { id: 'c_chalk', pri: 71, when: c => c.lastHappen.includes('chalk'), lines: [
+      [O, "Somebody drew arrows on the floor in there. Teal chalk. They led to a tin under a stone."],
+      [C, "Children. Halcyon hushes the grown ones first. The small ones take longer. They keep humming the wrong songs."],
+      [O, "There was a drawing in the tin. A lamp with a face."],
+      [C, "Then somebody small has seen you go by and drawn you. Keep the drawing. That's the best thing anyone in there will ever give you."]] },
+    { id: 'c_mirror', pri: 73, when: c => c.lastHappen.includes('mirror'), lines: [
+      [O, "There was a mirror in one of the halls. The kind they hang so the hushed can check they're still white."],
+      [C, "And what did you see?"],
+      [O, "Me. Keeping count. Then it cracked."],
+      [C, "Good. Mirrors in Halcyon only ever showed one thing. If it showed you something else, it wasn't built to survive that."]] },
+    { id: 'c_uncalled', pri: 82, when: c => c.lastOuts.includes('uncalled'), lines: [
+      [C, "Vesper came back hot tonight. Wings still smoking. Nobody called it."],
+      [O, "I didn't. I was going down. Then there was fire."],
+      [C, "That dragon has been listening to lamps go out for a long time. It knows the sound. It came for that sound once before, the first night."],
+      [V, '...'],
+      [C, "Don't count on it. But don't stop hoping for it either. That's the whole of the Static, really."]] },
     { id: 'c_hollis_look', pri: 77, when: c => c.lastHappen.includes('hollis'), lines: [
       [C, "You're shaking. What happened?"],
       [O, "Everything in the room stopped and looked at me. Every face. And Hollis talked through them."],
@@ -360,6 +376,16 @@ export const TALK = {
       [SB, "Through the drains. Nobody watches the drains. Nobody ever watches the drains."],
       [SB, "I taught you to dash twice, you know. You don't remember. Doesn't matter. Your feet do."],
       [SB, "Bring me glints and I'll get you things. Soles, pockets, salt for the dragon."]] },
+    { id: 's_wager_won', pri: 79, when: c => c.lastOuts.includes('wager'), lines: [
+      [SB, "Don't. Don't say it."],
+      [O, 'The candle was still lit.'],
+      [SB, "I know it was still lit. I've been on the drain roof since you went in, listening for the candle going out. It never went out."],
+      [SB, "Fine. Keep the stake. Next one's harder. I'm already writing it."]] },
+    { id: 's_wager_lost', pri: 78, when: c => c.lastOuts.includes('wager_lost'), lines: [
+      [SB, "So. About my candle."],
+      [O, "It was a very short candle."],
+      [SB, "It was a perfectly ordinary candle. You were a very slow lampbearer."],
+      [SB, "I'll leave another. Bets are how I know you're still going back in. Nobody makes a wager with somebody they think is done."]] },
     { id: 's_dark', pri: 68, when: c => c.lastTrb.includes('dark') || (c.last && /Snuffer/.test(c.last.cause)), lines: [
       [SB, "Snuffers. I hate Snuffers. They come through the drains sometimes, putting out lamps nobody's using."],
       [O, "They put out a whole room. I could only see as far as my torch."],
