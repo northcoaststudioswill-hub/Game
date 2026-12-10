@@ -208,8 +208,9 @@ which troubles he walked into. At the fire the Static answer to it, once each, t
 
 - **Calder**: where you fell; the procession, passed or broken; Hollis looking in; the kept lamp; the bell hour;
   losing to a Glazer, a Penitent, the Stilled, Vell or Mereth (before either is silenced).
-- **Pell**: the woken who threw down a balm and rang a hand bell backwards; the Glazeworks; the drill.
-- **Sable**: Snuffers and dark rooms; the rising hush; kites.
+- **Pell**: the woken who threw down a balm and rang a hand bell backwards; the Glazeworks; the drill; the firing; the person knocking inside a kiln.
+- **Sable**: Snuffers and dark rooms; the rising hush; kites; the vigil; the council in session; the stone with Ode's name on it ("Nobody gets to keep you").
+- **Calder** also asks about the petition in the Seats.
 - **Kesh**: watches the sky after the kite you let go came back for you.
 
 **Another echo** is a set piece in the pool from the fourth run: once a room is quiet, a teal ghost of Ode

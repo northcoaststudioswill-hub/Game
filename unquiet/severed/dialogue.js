@@ -154,6 +154,12 @@ export const TALK = {
       [C, "You talk in your sleep. Different voices."],
       [O, "Echoes. Friend or foe, I can never tell. Some of them have my memories on."],
       [C, "Then they're friends. Nobody else would want them."]] },
+    { id: 'c_petition', pri: 69, when: c => c.lastHappen.includes('petition'), lines: [
+      [C, "You read a petition in the Seats. What did it ask for?"],
+      [O, "Small things. A lamp on the north wall. Somebody's brother."],
+      [C, "They still write them. Even now. Even knowing nobody reads them."],
+      [O, "I read it. I signed it."],
+      [C, "Then somebody read it."]] },
     { id: 'c_lanterns', pri: 72, when: c => c.lastHappen.includes('lanterns'), lines: [
       [C, "We saw lights go up over the wall. Little ones. Paper."],
       [O, "Somebody let them go from the floor. I walked under as many as I could."],
@@ -234,6 +240,16 @@ export const TALK = {
     { id: 'p_glazer', pri: 66, when: c => c.last && /Glazer/.test(c.last.cause), lines: [
       [P, "You smell like the Glazeworks. Kiln-ash and teeth."],
       [P, "Glazers carry the crock on their backs. Break the crock and they're just people with spoons. Very angry people with spoons."]] },
+    { id: 'p_firing', pri: 63, when: c => c.lastTrb.includes('firing'), lines: [
+      [P, "Your coat's scorched in rings. They fired the kilns on you?"],
+      [O, "The floor glowed before it went. Orange, then white."],
+      [P, "Kiln-floors take a breath before they fire. Same as a singer. Watch for the breath, then be somewhere else."],
+      [P, "And put a Stilled on the hot spot if you can. Glaze doesn't care whose feet it's under."]] },
+    { id: 'p_kilndoor', pri: 70, when: c => c.lastHappen.includes('kilndoor'), lines: [
+      [O, "There was someone bricked into a kiln. Knocking. Three, then three."],
+      [P, "And you let them out."],
+      [O, "They laughed. Like they'd forgotten what their own voice did."],
+      [P, "That's the sound I'm building all this for, you know. Not the bells. That."]] },
     { id: 'p_drill', pri: 60, when: c => c.lastTrb.includes('drill'), lines: [
       [P, "The drill, huh. All of them stepping on the count?"],
       [O, "Faster, all together, like one machine."],
@@ -281,6 +297,20 @@ export const TALK = {
       [SB, "Snuffers. I hate Snuffers. They come through the drains sometimes, putting out lamps nobody's using."],
       [O, "They put out a whole room. I could only see as far as my torch."],
       [SB, "That's all you ever see anyway. They just make you notice. Keep your back to a wall and your torch out front."]] },
+    { id: 's_vigil', pri: 63, when: c => c.lastTrb.includes('vigil'), lines: [
+      [SB, "Porcelain mourners with candles. In the Garden?"],
+      [O, "While the candles burned, nothing I hit would break properly."],
+      [SB, "Grief's a good armour. That's why they hand it out. Put the candles out first, say sorry after."]] },
+    { id: 's_session', pri: 62, when: c => c.lastTrb.includes('session'), lines: [
+      [SB, "The Seven Seats were sitting? With you in the room?"],
+      [O, "Lines came down across the floor. Anyone under one was judged."],
+      [SB, "They only ever rule in straight lines. Stand crooked. Make them rule on each other."]] },
+    { id: 's_namestone', pri: 74, when: c => c.lastHappen.includes('namestone'), lines: [
+      [SB, "You found a stone with your name on it."],
+      [O, "'Honoured. Kept.' Fresh flowers. New candle."],
+      [SB, "Did you leave it?"],
+      [O, "I broke it."],
+      [SB, "Good. Nobody gets to keep you. Not even somebody who means well."]] },
     { id: 's_tide', pri: 62, when: c => c.lastTrb.includes('tide'), lines: [
       [SB, "You came out of a rising room. The hush was in your hair."],
       [SB, "It comes in from the walls, slow, like water under a door. Don't clean the room. Just leave it."]] },

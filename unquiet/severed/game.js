@@ -638,6 +638,12 @@ function bedLetter() {
   if (h.includes('lanterns')) lines.push((save.lastOuts || []).includes('lanterns_all') ? 'Somebody let lanterns go and I carried every one of them up.' : 'Somebody let lanterns go. I carried what I could.');
   if ((save.lastRelics || []).length) { const R = RELICS.find(x => x.id === save.lastRelics[0]); if (R) lines.push(`Took ${R.n.toLowerCase().replace(/^the |^a /, 'a ')} off a cairn. Somebody carried it further than I did.`); }
   if (h.includes('woken')) lines.push('Someone I woke rang a bell backwards from a window.' + (save.woken ? ` ${save.woken} awake now.` : ''));
+  if (h.includes('kilndoor')) lines.push('Somebody was knocking inside a kiln. I knocked back, then I broke the door.');
+  if (h.includes('namestone')) lines.push('There is a stone in the Garden with my name on it. Was.');
+  if (h.includes('petition')) lines.push('I signed a petition in the Seven Seats. Under a lot of names.');
+  if (t.includes('firing')) lines.push('They fired the kilns with me inside. Still warm.');
+  if (t.includes('vigil')) lines.push('I put out the vigil candles. It felt like being rude at a funeral. It was the right thing.');
+  if (t.includes('session')) lines.push('The council sat over me. Verdicts in straight lines. I stood between them.');
   if (t.includes('dark')) lines.push('The lamps were out. Just me and the torch.');
   if (t.includes('lamp')) lines.push('Someone in there is still keeping lamps lit.');
   lines.splice(4); lines.push(['Keep my lamp lit.', 'Lamplight, carry me.', 'Seven little rules. Break one tomorrow.', 'Are my hands white? Not yet.', 'Turn around. Nobody. Good.'][n % 5]);
@@ -1986,6 +1992,9 @@ function strikeLands() {
     if (pl.arc && (e.stun > 0 || e.held > 0)) { let o = e; for (let q = 0; q < 2; q++) { const n2 = nearestFoe(o.a.x, o.a.z, o, 4.5); if (!n2 || n2 === e) break; zapFx(o.a.x, 1.1, o.a.z, n2.a.x, 1.1, n2.a.z); hurtEnemy(n2, pl.arc, 0, 0, false, true); o = n2; } }
   }
   if (room && room.breaks) for (const b of room.breaks) { if (b.gone) continue; const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d > M.R + b.r) continue; if (d > .5 && Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) > M.A) continue; smash(b); }
+  if (happen && happen.st !== 9 && (happen.k === 'kilndoor' || happen.k === 'namestone')) { const H = happen, tx = H.k === 'kilndoor' ? H.dx : H.x, tz = H.k === 'kilndoor' ? H.dz : H.z + .1, d = Math.hypot(tx - pa.x, tz - pa.z);
+    if (d < M.R + .5 && (d < .8 || Math.abs(wrapA(Math.atan2(tx - pa.x, tz - pa.z) - pa.yaw)) < M.A + .2)) strikeSetPiece(H); }
+  if (trouble && trouble.k === 'vigil') for (const m of trouble.M) { if (!m.lit) continue; const d = Math.hypot(m.cx - pa.x, m.cz - pa.z); if (d < M.R + .6 && (d < .7 || Math.abs(wrapA(Math.atan2(m.cx - pa.x, m.cz - pa.z) - pa.yaw)) < M.A + .2)) snuffCandle(m); }
   if (room && room.deckBells) for (const b of room.deckBells) { const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d < M.R + b.pil.r && (d < .5 || Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) < M.A)) ringDeck(b); }
   pl.critNow = false; if (hit) pl.nextCrit = 0;
   if (hit && (big || mv === 'lunge')) pa.afterimage(mv === 'comet' ? .7 : .45);
@@ -2254,7 +2263,7 @@ const ODE_SAYS = {
   low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
   clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
   hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
-  t_dark: ['Just me and the torch, then.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
+  t_dark: ['Just me and the torch, then.'], namestone: ['That\'s my name.', 'Not yet. Not ever.'], namestone_break: ['I\'m not kept.'], kilndoor: ['Breathe. Loud as you like.'], petition: ['I\'ll sign it.'], t_firing: ['It\'s warm in here. It shouldn\'t be.', 'They fired people in these.'], t_vigil: ['Sorry. I have to.'], t_vigil_out: ['Go home. They\'re not coming back.', 'Get up. The vigil\'s over.'], t_session: ['I don\'t recognise this court.', 'Objection.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
 };
 function bark(k, ch = 1) {
   if (!run || state !== 'play' || (run.barkT || 0) > time || Math.random() > ch || !ODE_SAYS[k]) return; const L = ODE_SAYS[k].filter(s => !(run.barked || []).includes(s)); if (!L.length) return;
@@ -3090,20 +3099,50 @@ const TROUBLES = {
   tide: ['THE HUSH RISES', 'It is coming in from the walls. Finish this before it closes.'],
   kites: ['WATCHED', 'Kites over this room. Hollis is looking through them.'],
   lamp: ['A KEPT LAMP', 'Somebody kept a lamp lit here. In its light your strikes land harder.'],
-  drill: ['THE DRILL', 'The Stilled here move on the count, all at once, and faster for it.']
+  drill: ['THE DRILL', 'The Stilled here move on the count, all at once, and faster for it.'],
+  firing: ['THE FIRING', 'The kilns are lit. Where the floor cracks orange, glaze steam comes up through it. It fires whatever is standing there.'],
+  vigil: ['THE VIGIL', 'Mourners keep candles for the Honoured. While one burns, the Stilled here are kept. Put the candles out.'],
+  session: ['IN SESSION', 'The council is sitting. Every verdict comes down in a straight line, on whoever is in it.']
 };
 let trouble = null;
+// the set pieces you break with the torch: the bricked kiln and the stone with Ode's name on it
+const PETITIONS = ['Petition to take the bell off Lantern Row. It rings at night and the children hum along wrong.', 'Petition for my brother, glazed at the Stair. He was only singing. Please let him come home, even quiet.', 'Petition that the Honoured Garden be opened on feast days, so we can see their faces again.', 'Petition to keep one lamp lit on the north wall. Just one. So the ones outside know where the city is.', 'We the undersigned are content. We are content. We are content. Please.'];
+function strikeSetPiece(H) {
+  H.hits++; S.crack(); addShake(.06); shards(pa.x + Math.sin(pa.yaw) * .9, 1, pa.z + Math.cos(pa.yaw) * .9, 5, 2);
+  if (H.k === 'kilndoor') { H.door.rotation.z = (H.hits % 2 ? .08 : -.08) * H.hits; burst(H.dx, .6, H.dz, 10, [1, .6, .3], 2, 1.5, .4);
+    if (H.hits >= 3) { H.door.visible = false; burst(H.dx, .6, H.dz, 40, [1, .65, .35], 3, 2.5, .8); wakeGhost(H.dx, H.dz + .6, false); S.reward('mend'); save.woken = (save.woken || 0) + 1; store(); bark('kilndoor');
+      happenDone(12, 'KNOCKING', 'The door gives. Somebody half-glazed crawls out into the air, coughing, and laughs at the sound of it. "Glaze my throat and steal the sound? Not mine. Not today." +12 glints'); } }
+  else if (H.k === 'namestone') { H.g.rotation.z = (H.hits % 2 ? .05 : -.05);
+    if (H.hits >= 3) { H.g.visible = false; shards(H.x, .8, H.z, 22, 3.5); burst(H.x, .8, H.z, 40, C_INK, 3, 3, .9); S.shatter(); pl.maxhp += 10; pl.hp = Math.min(pl.maxhp, pl.hp + 10); bark('namestone_break');
+      happenDone(0, 'NOT KEPT', 'The stone with your name on it comes apart in your hands. +10 max HP this run. Nobody will keep you.'); } }
+}
+function snuffCandle(m) { // a struck candle goes out; the mourner lifts its head
+  m.lit = 0; m.fl.visible = false; burst(m.cx, 1.3, m.cz, 14, [.5, .45, .55], .8, 1.5, .9); S.crack(); m.g.children[2].position.z = .1; m.g.children[2].position.y = 1.34;
+  const left = trouble.M.filter(x => x.lit).length; texts.push({ x: m.cx, y: 2, z: m.cz, t: 1.2, s: left ? left + ' still lit' : 'the vigil is broken', c: '#c9a8ff', big: !left });
+  if (!left) { S.ring(); addShake(.1); burst(pa.x, 1, pa.z, 20, C_TEAL, 2.5, 2, .6); stamp('The vigil is broken'); trouble.lines.forEach(l => l.visible = false); bark('t_vigil_out', 1); } }
 function clearTrouble() { if (trouble) for (const o of trouble.objs) scene.remove(o); trouble = null; if (pl) pl.lampOn = false; }
 function setTrouble() {
   clearTrouble(); const d = spec().d || 1, force = window.__trouble;
   if (!force && (save.runs < 1 || run.reward === 'rest' || run.ch === 'warden' || (run.room === 1 && run.ch === 'street') || Math.random() > .62)) return;
-  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2 }; delete W[run.lastTrouble]; if (d === 3 && save.guards && save.guards.e) delete W.bell; // Vell is silent: nobody rings the hour
+  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2, firing: d === 6 ? 3 : 0, vigil: d === 7 ? 3 : 0, session: d === 8 ? 3 : 0 }; // the inner city has its own trouble in each district delete W[run.lastTrouble]; if (d === 3 && save.guards && save.guards.e) delete W.bell; // Vell is silent: nobody rings the hour
   let k = force, r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); if (!k) for (const [n, w] of Object.entries(W)) { r -= w; if (r <= 0) { k = n; break; } } if (!TROUBLES[k]) return;
   const T = trouble = { k, objs: [], ann: .5, t: 0 }; run.lastTrouble = k; (run.trbSeen = run.trbSeen || []).push(k); bark('t_' + k, .6); const add = o => { scene.add(o); T.objs.push(o); return o; };
   if (k === 'bell') { const [x, z] = freeSpot(rnd(-2, 2), rnd(-3, 1), 1.2); T.x = x; T.z = z; T.cd = 5; T.mark = slamMark(scene, x, z, 1.3); T.objs.push(T.mark); T.mark.material.opacity = 0; T.mark.userData.lip.material.opacity = .18; }
   else if (k === 'dark') { startDark(3); bfx.dark.torch = 1; bfx.dark.ta = .88; bfx.dark.P[0].rim.visible = false; }
   else if (k === 'tide') { T.R = 17; const m = new THREE.Mesh(new THREE.RingGeometry(1, 4, 72, 1), basic(0x4a1c8a, .5)); m.rotation.x = -Math.PI / 2; m.position.y = .045; m.renderOrder = 1; add(m); T.m = m; T.rim = add(soundRing(scene, 'hum', 0, 0)); T.tick = 0; }
   else if (k === 'kites') { if (waves[0]) waves[0].push('w'); if (waves[1]) waves[1].push('w'); }
+  else if (k === 'firing') { T.cd = 3.5; T.n = 0; }
+  else if (k === 'vigil') { T.M = []; const spots = [[-6, -5], [6, -5], [-6, 5], [6, 5]].map(([x, z]) => freeSpot(x + rnd(-1, 1), z + rnd(-1, 1), 1));
+    for (const [x, z] of spots) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); const porc = surfMat(envU(), [.86, .84, .8]), cloth = surfMat(envU(), [.3, .28, .36]);
+      const part = (geo, mat, px, py, pz) => { const o = new THREE.Mesh(attrs(geo, 9), mat); o.position.set(px, py, pz); g.add(o); return o; };
+      part(new THREE.ConeGeometry(.34, .75, 10), cloth, 0, .38, 0); part(new THREE.CylinderGeometry(.17, .26, .5, 10), cloth, 0, .95, .04).rotation.x = .35; part(new THREE.SphereGeometry(.15, 12, 10), porc, 0, 1.28, .2); // knelt, head bowed
+      for (const sx of [-.1, .1]) part(new THREE.CylinderGeometry(.04, .045, .34, 6), porc, sx, .98, .3).rotation.x = 1.25;
+      part(new THREE.CylinderGeometry(.035, .04, .2, 8), surfMat(envU(), [.9, .86, .7]), 0, 1.12, .5); const fl = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), basic(0xb27bff, .95, true)); fl.position.set(0, 1.27, .5); fl.scale.y = 1.8; g.add(fl);
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), basic(0xa24cff, .18, true)); halo.position.copy(fl.position); g.add(halo);
+      g.scale.setScalar(1.3); add(g); room.pillars.push({ x, z, r: .5 }); if (room.lights) room.lights.push({ x, y: 1.3, z, r: 3.5, c: new THREE.Color(0xa24cff).multiplyScalar(.8), fl: 1, ph: x });
+      T.M.push({ g, fl, halo, x, z, lit: 1, cx: x + Math.sin(g.rotation.y) * .65, cz: z + Math.cos(g.rotation.y) * .65 }); }
+    T.lines = T.M.map(() => add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xb08aff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })))); T.lines.forEach(l => l.frustumCulled = false); }
+  else if (k === 'session') { T.cd = 4; T.seats = []; for (let i = 0; i < 6; i++) { const side = i % 3, x = side === 0 ? rnd(-6, 6) : (side === 1 ? -HN + .6 : HN - .6), z = side === 0 ? -HN + .6 : rnd(-6, 5); T.seats.push([x, z]); } }
   else if (k === 'lamp') { const [x, z] = freeSpot(rnd(-3, 3), rnd(-2, 3), 1.3), g = new THREE.Group(); g.position.set(x, 0, z); T.x = x; T.z = z; T.r = 3.3;
     const part = (geo, mat, y) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; g.add(o); return o; }, iron = surfMat(envU(), [.2, .2, .22]);
     part(attrs(new THREE.CylinderGeometry(.05, .08, 1.9, 8), 11), iron, .95); part(attrs(new THREE.CylinderGeometry(.2, .14, .08, 8), 11), iron, 1.93); part(attrs(new THREE.ConeGeometry(.22, .16, 8), 11), iron, 2.4);
@@ -3120,6 +3159,30 @@ function troubleFrame(dt, playing) {
   else if (T.k === 'dark') { const D = bfx.dark; if (D && D.torch) { const p = D.P[0]; p.x = p.tx = pa.x; p.z = p.tz = pa.z; p.r = 3.1 + Math.sin(time * 9) * .08; if (!fight && !D.dying) stopDark(); } }
   else if (T.k === 'tide') { T.R = fight ? Math.max(5.2, T.R - dt * .2) : Math.min(19, T.R + dt * 6); T.m.scale.setScalar(T.R); T.m.material.opacity = .42 + .08 * Math.sin(time * 3); soundRingSet(T.rim, T.R, time, fight ? 1 : .3);
     if (fight && Math.hypot(pa.x, pa.z) > T.R + .1) { T.tick -= dt; if (T.tick <= 0) { T.tick = .7; hurtPlayer(3, 'the rising hush', true); pa.seize = Math.max(pa.seize, .4); } } else T.tick = .25; }
+  else if (T.k === 'firing') { // three cracks open near Ode and one under the thickest knot of Stilled; the steam fires all of them
+    if (fight) T.cd -= dt; if (T.cd <= 0) { T.cd = Math.max(3.2, 5 - run.room * .12); T.n++; const sc = 1 + (run.room - 1) * .16, live = ents.filter(e => !e.dying && !e.cant && e.t !== 'w' && e.t !== 'v'), pts = [];
+      for (let i = 0; i < 3; i++) { const a = rnd(0, 6.283), d = i ? rnd(1.6, 3.4) : rnd(0, .8); pts.push([clamp(pa.x + Math.sin(a) * d, -HN + 1, HN - 1), clamp(pa.z + Math.cos(a) * d, -HN + 1, HN - 1)]); }
+      if (live.length) { const e = live[ri(live.length)]; pts.push([e.a.x, e.a.z]); }
+      S.hiss(); for (const [x, z] of pts) addZone('disc', x, z, { r: 1.25, t: 1.25, dmg: 9 * sc, src: 'the firing', col: 0xff8a3a, fx: Z => { burst(Z.x, .3, Z.z, 28, [1, .6, .3], 2, 4.5, .8); burst(Z.x, .2, Z.z, 14, C_INK, 2.4, 2, .6); S.hiss();
+        if (Math.hypot(pa.x - Z.x, pa.z - Z.z) < Z.r + .2 && pa.dashT <= 0) pl.glz = Math.max(pl.glz, .8);
+        for (const e of ents) if (!e.dying && !e.cant && e.st !== 'intro' && Math.hypot(e.a.x - Z.x, e.a.z - Z.z) < Z.r + .3) { hurtEnemy(e, 26 * sc, 0, 0, true); e.stun = Math.max(e.stun, 1); } } }); } }
+  else if (T.k === 'vigil') { // while a candle burns, the Stilled are kept: half damage, a thread of violet to the nearest mourner
+    const litM = T.M.filter(m => m.lit); T.M.forEach(m => { const k = .85 + .25 * Math.sin(time * 12 + m.x) * Math.sin(time * 4.1); m.fl.scale.set(k, 1.8 * k, k); m.halo.material.opacity = m.lit ? .16 + .06 * Math.sin(time * 3 + m.z) : 0; });
+    const live = ents.filter(e => !e.dying && !e.cant && e.t !== 'w'); T.lines.forEach((l, i) => { const e = litM.length ? live[i] : null, m = e ? litM.reduce((a, b) => Math.hypot(b.x - e.a.x, b.z - e.a.z) < Math.hypot(a.x - e.a.x, a.z - e.a.z) ? b : a) : null; l.visible = !!(e && m);
+      if (l.visible) { const P = l.geometry.attributes.position; P.setXYZ(0, m.cx, 1.65, m.cz); P.setXYZ(1, e.a.x, 1.2 + Math.sin(time * 7 + i) * .08, e.a.z); P.needsUpdate = true; l.material.opacity = .25 + .15 * Math.sin(time * 6 + i); } });
+    if (litM.length) for (const e of live) e.ward = Math.max(e.ward || 0, .2); }
+  else if (T.k === 'session') { // a seat at the edge of the room lights; a straight line of hush comes from it through where Ode is standing
+    if (fight) T.cd -= dt; if (T.cd <= 0) { const n = run.room >= 8 ? 2 : 1; T.cd = 5.2; S.tollWarn(.8);
+      for (let i = 0; i < n; i++) { const [x, z] = T.seats[ri(T.seats.length)], an = Math.atan2(pa.x - x, pa.z - z) + (i ? rnd(-.45, .45) : 0), L = 2 * HN + 6, dx = Math.sin(an), dz = Math.cos(an);
+        const m = lungeMark(scene, L, 1.4); m.material.color.setHex(0xb08aff); T.objs.push(m); const sm = sealMark(scene, x, z, .9, 0xa24cff); T.objs.push(sm); (T.beams = T.beams || []).push({ x, z, dx, dz, m, sm, t: 1.4, L }); } }
+    const sc = 1 + (run.room - 1) * .16;
+    for (const B of T.beams || []) { B.t -= dt; const k = 1 - Math.max(0, B.t) / 1.4; lungeMarkSet(B.m, B.x, B.z, B.dx, B.dz, k); B.m.material.color.setRGB(.6 + k * .4, .45, 1); B.sm.material.opacity = .4 + k * .5;
+      if (B.t <= 0 && !B.done) { B.done = 1; addShake(.12); S.toll(.6); for (let q = 0; q < B.L; q += 1.2) burst(B.x + B.dx * q, .4, B.z + B.dz * q, 2, [.75, .55, 1], 1.4, 2.5, .5);
+        const off = (px, pz) => { const rx = px - B.x, rz = pz - B.z, along = rx * B.dx + rz * B.dz; return along < 0 ? 99 : Math.abs(rx * B.dz - rz * B.dx); };
+        if (off(pa.x, pa.z) < .75 && pa.dashT <= 0) hurtPlayer(12 * sc, 'the council');
+        for (const e of ents) { if (e.dying || e.cant || e.st === 'intro' || e.t === 'w') continue; if (off(e.a.x, e.a.z) < .85) { hurtEnemy(e, 24 * sc, B.dx * 3, B.dz * 3, true); e.stun = Math.max(e.stun, .8); } } }
+      if (B.t < -.25) { scene.remove(B.m); scene.remove(B.sm); B.gone = 1; } }
+    if (T.beams) T.beams = T.beams.filter(B => !B.gone); }
   else if (T.k === 'lamp') { const on = Math.hypot(pa.x - T.x, pa.z - T.z) < T.r; if (on !== pl.lampOn) { pl.lampOn = on; if (on) { S.pickup('scrap'); burst(pa.x, 1, pa.z, 10, C_TEAL, 2, 1.5, .5); } }
     const k = .85 + .2 * Math.sin(time * 14) * Math.sin(time * 5); T.fl.scale.set(k, 1.5 * k, k); T.ring.material.opacity = on ? .85 : .4; T.pool.material.opacity = on ? .13 : .06; }
 }
@@ -3155,6 +3218,9 @@ function planHappenings() {
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
   slots.sort(() => Math.random() - .5); for (let i = 0; i < n && i < slots.length; i++) H.push({ k: pool[i], room: slots[i][0], ch: slots[i][1] });
+  // the inner city has a moment of its own in each district, more often than not
+  const DSP = { 6: 'kilndoor', 7: 'namestone', 8: 'petition' };
+  if (save.runs >= 1) for (const k of rooms) { const d = ROUTE[k].d, key = DSP[d]; if (!key || Math.random() > .6) continue; const ch = !H.some(h => h.room === k && h.ch === 'street') ? 'street' : !H.some(h => h.room === k && h.ch === 'hall') ? 'hall' : null; if (ch) H.push({ k: key, room: k, ch }); }
 }
 function clearHappen() { if (happen) { for (const o of happen.objs) scene.remove(o); if (happen.kite) scene.remove(happen.kite.group), happen.kite.shadowMesh && scene.remove(happen.kite.shadowMesh); } happen = null; }
 function setHappen() {
@@ -3169,6 +3235,30 @@ function setHappen() {
     const lt = new THREE.Mesh(attrs(new THREE.PlaneGeometry(.22, .3), 2), paper); lt.rotation.x = -Math.PI / 2; lt.rotation.z = .5; lt.position.set(-.1, .02, .3); g.add(lt);
     const fl = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), basic(0x9ff5ea, 1, true)); fl.position.set(.7, .12, 0); g.add(fl); happen.fl = fl;
     scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0x3fd6c8, .5, true), x, z, .8)); happen.x = x; happen.z = z;
+  }
+  else if (h.k === 'kilndoor') { // a small kiln, bricked up, with an iron door. Somebody is knocking on the inside
+    const [x, z] = freeSpot(rnd(-5, 5), rnd(-6, -1), 1.6), g = new THREE.Group(); g.position.set(x, 0, z); const clay = surfMat(envU(), [.56, .34, .22]), iron = surfMat(envU(), [.2, .2, .22]);
+    const dome = new THREE.Mesh(attrs(new THREE.SphereGeometry(1.1, 20, 10, 0, 6.283, 0, 1.57), 9), clay); dome.scale.y = 1.2; g.add(dome);
+    const door = new THREE.Mesh(attrs(new THREE.BoxGeometry(.7, .9, .12), 11), iron); door.position.set(0, .45, 1.05); g.add(door);
+    for (const y of [.2, .7]) { const bar = new THREE.Mesh(attrs(new THREE.BoxGeometry(.8, .07, .05), 11), iron); bar.position.set(0, y, 1.13); g.add(bar); }
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(.7, .06), basic(0xff8a3a, .8, true)); glow.position.set(0, .02, 1.13); g.add(glow);
+    scene.add(g); happen.objs.push(g); room.pillars.push({ x, z, r: 1.05 }); Object.assign(happen, { x, z, door, g, dx: x, dz: z + 1.1, hits: 0, knock: 1.5 });
+    if (room.lights) room.lights.push({ x, y: .5, z: z + 1.3, r: 3, c: new THREE.Color(0xff7a3a).multiplyScalar(.8), fl: 1, ph: 2 });
+  }
+  else if (h.k === 'namestone') { // one of the lit stones has Ode's name on it
+    const [x, z] = freeSpot(rnd(-4, 4), rnd(-5, 2), 1.2), g = new THREE.Group(); g.position.set(x, 0, z); const pale = surfMat(envU(), [.82, .8, .76]);
+    const st = new THREE.Mesh(attrs(new THREE.BoxGeometry(.7, 1.1, .16), 9), pale); st.position.y = .55; g.add(st); const top = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.35, .35, .16, 16, 1, false, 0, Math.PI), 9), pale); top.rotation.set(Math.PI / 2, 0, Math.PI / 2); top.position.y = 1.1; g.add(top);
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160; const q = cv.getContext('2d'); q.fillStyle = '#c9a8ff'; q.textAlign = 'center'; q.font = '900 34px serif'; q.fillText('ODE', 64, 52); q.font = 'italic 17px serif'; q.fillText('honoured', 64, 88); q.fillText('kept', 64, 112);
+    const txt = new THREE.Mesh(new THREE.PlaneGeometry(.6, .75), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); txt.position.set(0, .6, .085); g.add(txt);
+    const pool0 = flat(discGeo, basic(0xa24cff, .2, true), x, z + .7, .8); scene.add(g); happen.objs.push(g, pool0); room.pillars.push({ x, z, r: .4 }); Object.assign(happen, { x, z, g, txt, pool0, hits: 0 });
+    if (room.lights) room.lights.push({ x, y: 1, z: z + .5, r: 3, c: new THREE.Color(0xa24cff).multiplyScalar(.9), fl: 1, ph: 1 });
+  }
+  else if (h.k === 'petition') { // a lectern with a petition on it, signed by more names than fit on the page
+    const [x, z] = freeSpot(rnd(-4, 4), rnd(-2, 4), 1), g = new THREE.Group(); g.position.set(x, 0, z); const wood = surfMat(envU(), [.33, .24, .17]), paper = surfMat(envU(), [.88, .85, .74]);
+    const post = new THREE.Mesh(attrs(new THREE.BoxGeometry(.18, 1.05, .18), 10), wood); post.position.y = .52; g.add(post); const deskT = new THREE.Mesh(attrs(new THREE.BoxGeometry(.7, .06, .5), 10), wood); deskT.position.y = 1.08; deskT.rotation.x = -.35; g.add(deskT);
+    const pg = new THREE.Mesh(attrs(new THREE.PlaneGeometry(.5, .38), 2), paper); pg.position.set(0, 1.13, .02); pg.rotation.x = -Math.PI / 2 - .35; g.add(pg);
+    for (let i = 0; i < 5; i++) { const sh = new THREE.Mesh(attrs(new THREE.PlaneGeometry(.32, .42), 2), paper); sh.rotation.x = -Math.PI / 2; sh.rotation.z = rnd(0, 6); sh.position.set(rnd(-.8, .8), .012 + i * .002, rnd(-.6, .6)); g.add(sh); } // the pages it overflowed onto
+    scene.add(g); happen.objs.push(g, flat(ringGeo, basic(0xe6e0c8, .35, true), x, z, .9)); room.pillars.push({ x, z, r: .3 }); Object.assign(happen, { x, z });
   }
 }
 function happenDone(pay, a, b) { const H = happen; H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
@@ -3225,6 +3315,12 @@ function happenFrame(dt, playing) {
           if (l.y < 2.5 && Math.hypot(pa.x - l.x, pa.z - l.z) < .95) { l.got = 1; H.got++; run.embers += 3; burst(l.x, l.y, l.z, 16, [1, .8, .45], 1.5, 2, .7); texts.push({ x: l.x, y: l.y + .6, z: l.z, t: .9, s: '+3', c: '#ffc47a', big: false }); A.tone(523 * Math.pow(1.122, H.got), .6, 'sine', .03, 0); if (H.got === 1) bark('lanterns', .7); } }
         l.g.position.set(l.x, l.y + Math.sin(time * 2 + l.ph) * .05, l.z); l.g.rotation.y += dt * .4; l.ring.position.set(l.x, .04, l.z); l.ring.material.opacity = l.got || l.out || l.d > 0 ? 0 : .5 * clamp((2.5 - l.y) / .6, 0, 1); } // the warm ring under one says: still in reach
       if (!left) { const all = H.got === H.L.length; if (all) { pl.hp = Math.min(pl.maxhp, pl.hp + 15); S.reward('mend'); } happenDone(0, 'LAMPLIGHT, CARRY ME', H.got ? `You carried ${H.got} of ${H.L.length} up past the hum.${all ? ' Every one. +15 HP.' : ''} Somebody in Halcyon is looking up.` : 'They went up without you. Somebody in Halcyon is looking up anyway.'); (run.outs = run.outs || []).push(all ? 'lanterns_all' : 'lanterns'); } } }
+  else if (H.k === 'kilndoor') { // knocking from inside, on the count, until the door gives
+    if (H.st === 0) { H.knock -= dt; if (H.knock <= 0) { H.knock = H.hits ? 1.1 : 2.2; A.tone(90, .12, 'square', .05, 40); setTimeout(() => A.tone(90, .12, 'square', .05, 40), 180); H.door.position.z = 1.08; burst(H.dx, .5, H.dz, 3, [1, .6, .3], .6, .6, .3); if (!H.told && Math.hypot(pa.x - H.x, pa.z - H.z) < 7) { H.told = 1; showBanner('', 'Someone is knocking inside a kiln. Three knocks, then three more. Break the door.'); } } H.door.position.z += (1.05 - H.door.position.z) * Math.min(1, dt * 8); } }
+  else if (H.k === 'namestone') { const w = .55 + .2 * Math.sin(time * 2.4); H.txt.material.opacity = H.st === 9 ? 0 : w; H.pool0.material.opacity = H.st === 9 ? 0 : .12 + .08 * Math.sin(time * 2.4);
+    if (H.st === 0 && Math.hypot(pa.x - H.x, pa.z - H.z) < 2.2) { H.st = 1; showBanner('A STONE WITH YOUR NAME', 'ODE. Honoured. Kept. There are flowers on it, and the candle is new. Somebody here has been waiting for you a long time.'); bark('namestone'); A.tone(220, 1.2, 'sine', .03, 110); } }
+  else if (H.k === 'petition') { if (H.st === 0 && Math.hypot(pa.x - H.x, pa.z - H.z) < 1.3 && !ents.some(e => !e.dying && !e.hidden && dist(pa, e.a) < 4.5)) { const P0 = PETITIONS[ri(PETITIONS.length)]; S.pickup('page'); burst(H.x, 1.2, H.z, 14, C_INK, 1.2, 1.5, .6); run.embers += 8;
+      happenDone(8, 'A PETITION', `"${P0}" Below it, more names than fit on the page. You sign yours under theirs. +8 glints`); bark('petition'); } }
   else if (H.k === 'woken') { // somebody Ode woke, at a window: a shout, a hand bell rung the wrong way, and something thrown down
     if (H.st === 0 && fight && (pl.hp < pl.maxhp * .55 || H.t > 14) && live.length >= 2) { const x = clamp(pa.x + rnd(-2, 2), -HN + 2, HN - 2), z = -HN + 1.2; wakeGhost(x, z, false); const [bx, bz] = freeSpot(pa.x + rnd(-1.5, 1.5), pa.z - 1.5, .5);
       spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const hh = 25; pl.hp = Math.min(pl.maxhp, pl.hp + hh); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + hh, c: '#ff9a7a', big: false }); } });

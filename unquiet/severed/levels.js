@@ -637,6 +637,16 @@ export function buildRoom(c, spec) {
       vent(-3.4, -4.2, .6); vent(4.2, -2.8, 2.2); vent(-9.4, .6, 1.4); vent(1.2, 5.8, 3.1);
       for (const [x, z] of [[9.6, 9.4], [-10, -1.8], [10.2, -9.8]]) { crate(x, z); crate(x + .75, z + .1, .6); }
       cart(9.4, 5.2, .4, true);
+      // the chimneys: each kiln's stack goes up past the wall, black with old firings
+      for (const [x, z, h] of [[-10.4, -10.3, 6.2], [10.4, -9.9, 5.6], [-10.5, 8.9, 5.2]]) { c.mesh(c.attrs(new THREE.CylinderGeometry(.42, .55, h, 12), 9), m.dark, x, h / 2, z, g); c.mesh(c.attrs(new THREE.TorusGeometry(.48, .07, 6, 18), 11), m.iron, x, h - .2, z, g).rotation.x = Math.PI / 2; solidAt(x, z, .55); }
+      // the glaze trough: a long pale channel from the vats to the kilns, the glaze in it still faintly warm
+      box(-4.6, -4.9, 5.2, .55, .22, m.porc, false, .11, 9); const tr = c.mesh(new THREE.PlaneGeometry(5, .35), c.basic(0xffb27a, .35, true), -4.6, .23, -4.9, g); tr.rotation.x = -Math.PI / 2; light(-4.6, .5, -4.9, 3.2, 0xff9a5a, .6);
+      // the cooling yard: the fired ones, set out in rows on pallets, all facing the same way
+      for (let r = 0; r < 2; r++) { box(7.6, -1.6 + r * 1.5, 3.4, .9, .12, m.timber, false, .06, 10); for (let i = 0; i < 5; i++) statue(6.2 + i * .7, -1.6 + r * 1.5, Math.PI, .12, .55); room.boxes.push({ x: 7.6, z: -1.6 + r * 1.5, w: 3.4, d: .8 }); }
+      // the Cantors' orders over the kilns, and the clay waiting for the next ones
+      banner(-.9, -H + .25, 0, .7, 2.2, 3.4); banner(.9, -H + .25, 0, .7, 2.2, 3.4);
+      for (const [x, z] of [[-4.6, 10.1], [-5.3, 9.6], [-3.9, 9.4]]) sack(x, z, 1.1); jar(-9.6, 3, 1.2); jar(-9.2, 3.5, .9); jar(10.4, 7.6, 1.1);
+      for (const x of [-1.8, 1.8]) { brazier(x, -9.4); solidAt(x, -9.4, .4); }
       break;
     }
     case 'garden': { // the Honoured Garden: rows of lit stones, porcelain cypresses, a tomb in the middle with its door glazed shut
@@ -647,7 +657,16 @@ export function buildRoom(c, spec) {
       box(1.2, -4.6, 3.4, 3, .3, m.step, false, .15, 8); for (const [dx, dz] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) pillar(1.2 + dx, -4.6 + dz, .28, 2.6, m.pale);
       box(1.2, -4.6, 3.4, 3, .3, m.stone, false, 2.75); box(1.2, -5.6, 2, .9, 2.3, m.stone, true, 1.15); c.mesh(new THREE.PlaneGeometry(1.2, 1.8), c.basic(0xe8e4ff, .55, true), 1.2, 1.05, -5.13, g);
       pool(-4.4, 1.6, 1); pool(3.4, 9.2, .9); monument(-1.6, 4.6, .5, 1); monument(9.8, -8.6, -.8, 1);
+      // the paths: pale gravel between the rows, worn where the mourners walk every day
+      runner(0, 1.5, 1.3, 2 * H - 3, m.pale); runner(-4.4, -2.4, 9.6, 1.1, m.pale); runner(5.6, 1, 8, 1.1, m.pale);
+      // the lych gate at the way in: a roof on two posts, where the Honoured are carried through
+      for (const k of [-1, 1]) pillar(k * 1.5, 8.2, .2, 2.5, m.timber); box(0, 8.2, 3.6, 1, .16, m.dark, false, 2.62); box(0, 8.2, 3.2, .7, .3, m.timber, false, 2.42);
+      // mourners: they kneel at the lit stones, glazed where they knelt, and nobody moves them
+      for (const [x, z, ry] of [[-8.2, -7.9, Math.PI], [-3.1, -2.4, Math.PI], [7, 4.6, 0], [-6.5, .6, Math.PI]]) if (ok(x, z, .4)) { statue(x, z, ry, 0, .8); solidAt(x, z, .35); }
+      // the stone benches by the paths, and the dark lanterns strung along the south wall
+      bench(-1.6, 5.2, true, 1.6); bench(4, -1.2); lanterns(-10.4, 10.4, -3.2, 10.4); lanterns(3.2, 10.4, 10.4, 10.4);
       for (let i = 0; i < 14; i++) { const x = (rand() * 2 - 1) * (H - 1.5), z = (rand() * 2 - 1) * (H - 1.5); if (ok(x, z, .2)) candle(x, z); }
+      light(1.2, 1.6, -4.6, 5, 0xa24cff, .7);
       break;
     }
     case 'seats': { // the Seven Seats: seven thrones round a dais, Orsolo's in pieces; ears in the walls, two bells to call the council
@@ -665,6 +684,14 @@ export function buildRoom(c, spec) {
       for (const z of [-.2, 3.2, 6.6]) { pew(-3.6, z, 2.4); pew(3.6, z, 2.4); }
       for (const [x, z] of [[-9.2, -9.6], [9.2, -9.6], [-9.6, 9.6], [9.6, 9.6]]) { brazier(x, z); solidAt(x, z, .4); }
       runner(0, 4, 2, 15, m.indigo);
+      // a banner behind every seat, the broken one's torn down to the rod
+      for (let i = 0; i < 7; i++) { const x = (i - 3) * .8; if (i === 5) { box(x, -H + .3, .6, .05, .05, m.brass, false, 3.9); continue; } banner(x, -H + .25, 0, .55, 2.6, 3.9); } // kept between the doors
+      // the galleries either side, where the petitioners stand to be heard, and the Cantors' tables of petitions
+      balustrade(-8.4, -3.4, 5, true); balustrade(8.4, -3.4, 5, true);
+      for (const k of [-1, 1]) { box(k * 6.6, -4.8, .9, 2.4, .08, m.timber, true, .78, 10); for (const dz of [-.9, .9]) box(k * 6.6, -4.8 + dz, .8, .1, .74, m.timber, false, .37, 10);
+        for (let i = 0; i < 4; i++) { const sc0 = c.mesh(c.attrs(new THREE.CylinderGeometry(.05, .05, .5, 8), 10), m.wax, k * 6.6 + (rand() - .5) * .4, .87, -5.7 + i * .55, g); sc0.rotation.z = Math.PI / 2; sc0.rotation.y = (rand() - .5) * .6; } }
+      monument(-10, -6.8, Math.PI / 2, 1.1); monument(10, -6.8, -Math.PI / 2, 1.1);
+      light(0, 2, -7.4, 6, 0xa24cff, .9);
       break;
     }
     case 'spire': { // the Spire: a round floor at the top of the city, a star of seven lines cut in it, strings hanging from the dark above
