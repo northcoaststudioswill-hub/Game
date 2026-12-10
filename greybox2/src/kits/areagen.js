@@ -158,7 +158,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     if (village && people > 0 && has('walkers')) for (const pl of lines.slice().sort((a, b) => b.length - a.length).slice(0, 2)) {
       if (pl.length < 3) continue;
       const pts = pl.map((q) => [r1(X(q[0]) + 0.5), r1(Z(q[1]) + 0.5)]), route = pts.concat(pts.slice(1, -1).reverse().map((q) => [r1(q[0] + 0.8), r1(q[1] + 0.8)]));
-      tag({ type: 'walkers', route, count: Math.max(1, Math.round(1 + people * 4)) });
+      tag({ type: 'walkers', route, count: Math.max(1, Math.round(1 + people * 4)), opts: { talk: true } });
     }
     const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
     if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });

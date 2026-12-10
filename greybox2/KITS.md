@@ -1732,6 +1732,23 @@ them. Events: 'tipShown' (id), 'tutorialStep' (i), 'tutorialDone'.
 
 kit: `resetTips`, `tip`, `tips`, `tipShowing`, `tutorialStep`
 
+## villagers
+
+*kits · on · needs walkers, interact, dialogue, hero · uses economy, quests, travel, dressing, weather*
+
+```
+VILLAGERS: walkers you can talk to. Each gets a trade (baker, farmer, weaver ...), stops and turns to her when she
+comes close, chats, tells her what is nearby (the stall, the well, the campfire, the vegetable patch, signposts, where
+the goal lies) and hands out small errands: bring goods that grow nearby (vegetables, apples, honey) or carry a letter
+to another villager. Errands are quests in the journal (when the quests kit runs) and pay coins.
+{ "type": "walkers", "route": [...], "count": 4, "opts": { "talk": true } }   walkers who talk (village areas do this)
+"villagers": { "errands": true, "pay": 1 }   errands off, or pay times this
+kit.villagers() -> [{ id, role, errand: { kind, state } }], kit.villagerTalk(i) talks to one (tests, scenes).
+Events: 'errandStart' (id), 'errandDone' (id).
+```
+
+kit: `villagers`, `villagerTalk`
+
 ## walkers
 
 *kits · on · needs level, render, character, motion, sound · uses items, props, physics*

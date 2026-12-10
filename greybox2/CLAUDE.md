@@ -180,6 +180,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   understands "add a farm", "remove the market", "let me go inside the houses" and so on.
   Decor does things (campfire rest/checkpoint, tent sleep, well drink, harvest, honey, apples, stall shop, anvil
   workbench). Villages get walkers on their paths (`people` 0..1; "bustling" more, "abandoned" none).
+  Those walkers talk (kits/villagers, `opts.talk`): a trade each, they stop for her, say what is nearby, and give
+  errands (bring goods that grow nearby, carry a letter to another villager) that go in the journal and pay coins.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

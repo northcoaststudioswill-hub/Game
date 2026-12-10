@@ -539,3 +539,8 @@ The owner asked for tools that join a game together. Three kits:
   bustling/busy/lively/townsfolk give more, abandoned/deserted/quiet give none.
 - Spec 80. Not checked: a real phone with walkers and decor together (draw calls); villagers use the city's simple
   walker figures, not full characters.
+- Talking villagers (kits/villagers): walkers with `opts.talk` get a trade, stop and face her when she is close, chat,
+  tell her what is nearby (stalls, well, campfire, vegetable patch, orchard, signposts, which way the goal lies) and
+  give one errand each: bring goods that grow nearby or carry a letter to another villager (a journal quest that pays).
+  Village areas make their walkers talk. Spec 81. Not checked: a real phone; errands are not kept in the save
+  (villagers are made fresh on load).
