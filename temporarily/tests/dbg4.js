@@ -1,0 +1,13 @@
+const { chromium, devices } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = [];
+const ctx = await b.newContext(devices['iPhone 13']); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.route('**/three.module.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(__dirname + '/../vendor/three.module.js') }));
+await p.goto('file://' + __dirname + '/../index.html'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('temporarily_tut', '1'); }); await p.reload(); await p.waitForSelector('#ng'); await p.tap('#ng'); await p.tap('[data-df="1"]'); await p.waitForTimeout(300); await p.tap('#nx'); await p.waitForTimeout(1500);
+await p.evaluate(() => { __tm.S.jar = 500; __tm.ui(); });
+await p.tap('#chips [data-k="home"]'); await p.waitForTimeout(400);
+const info = () => p.evaluate(() => ({ n: Object.keys(__tm.S.b).length, sel: document.querySelector('#chips .chip.sel') && document.querySelector('#chips .chip.sel').dataset.k, tprev: __tm.G.tprev, hover: __tm.hover, veil: document.getElementById('veil').classList.contains('on') }));
+console.log('after chip', JSON.stringify(await info()));
+const sp = await p.evaluate(() => { const T = __tm, vw = innerWidth, vh = innerHeight; for (let y = vh * .3; y < vh * .6; y += 13) for (let x = vw * .2; x < vw * .8; x += 13) { const h = T.pickAt(x, y); if (h && h.ground && !T.xWhy(h.ground[0], h.ground[1])) return [x, y, h]; } return null; });
+console.log('spot', JSON.stringify(sp));
+await p.touchscreen.tap(sp[0], sp[1]); await p.waitForTimeout(500); console.log('tap1', JSON.stringify(await info()));
+await p.touchscreen.tap(sp[0], sp[1]); await p.waitForTimeout(500); console.log('tap2', JSON.stringify(await info()));
+console.log(errs); await b.close(); })();

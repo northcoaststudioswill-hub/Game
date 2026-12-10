@@ -1,0 +1,13 @@
+const { chromium, devices } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const out = {}, errs = [];
+const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.route('**/three.module.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(__dirname + '/../vendor/three.module.js') }));
+const go = async () => { await p.reload(); await p.waitForFunction(() => window.__tm && __tm.S !== undefined); await p.waitForSelector('#ng', { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(500); };
+await p.goto('file://' + __dirname + '/../index.html'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('temporarily_tut', '1'); });
+await p.evaluate(() => { localStorage.setItem('temporarily_td', '{"v":3,"day":4}'); }); await go(); out.badSaveTitle = await p.evaluate(() => [!!document.getElementById('ct'), !!document.getElementById('ng')]);
+await p.evaluate(() => { localStorage.setItem('temporarily_meta', '{"fin":null,"towns":"x"}'); }); await go(); out.badMeta = await p.evaluate(() => !!document.getElementById('ng'));
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('temporarily_tut', '1'); }); await go(); await p.click('#ng'); await p.click('[data-df="1"]'); await p.waitForTimeout(300); await p.click('#nx'); await p.waitForTimeout(400);
+out.win = await p.evaluate(() => { const T = __tm; T.S.day = T.S.domeDay; T.finish('win'); return [!!localStorage.getItem('temporarily_won'), !!localStorage.getItem('temporarily_td')]; });
+out.wonRaw = await p.evaluate(() => { const w = JSON.parse(localStorage.getItem('temporarily_won')); return [w.v, w.over, typeof w.b, Array.isArray(w.towers), typeof w.day, !!w.pol, !!w.stats]; }); await go(); out.wonAfter = await p.evaluate(() => !!localStorage.getItem('temporarily_won')); out.winTitle = await p.evaluate(() => (document.getElementById('kt') || {}).innerText || 'none');
+if (out.winTitle !== 'none') { await p.click('#kt'); await p.waitForTimeout(1000); out.renewed = await p.evaluate(() => [__tm.S.season, __tm.S.over, !!localStorage.getItem('temporarily_won'), Object.keys(__tm.S.b).length]); }
+await p.evaluate(() => localStorage.setItem('temporarily_snd2', '2')); await go(); out.snd = await p.evaluate(() => document.getElementById('mute').innerText);
+console.log(JSON.stringify({ errs, out })); await b.close(); })();
