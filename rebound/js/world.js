@@ -522,6 +522,42 @@ export function buildWorld(scene, cw, opts = {}) {
     addDecal(TX.graffiti(6), 66.1, 1.7, 47, 6, 2.4, -Math.PI / 2);
   }
 
+  // ------------------------------------------------------------ The Starlite Drive-In (west strip, beside the Galleria)
+  // A dead drive-in cinema: six rows of car humps to pump and hop, a giant screen with a bank at its base
+  // (bank-to-wallride), a snack bar you can ramp onto, and a projector wire rail strung down over the humps.
+  {
+    const x0 = -125, x1 = -103, z0 = -58, z1 = 44, xc = (x0 + x1) / 2;
+    ground(x0, x1, z0, z1, M.asphalt, 0.01, 6);
+    // the screen: a tall wall facing the lot, on a dark frame
+    B.aabb(x0 + 1, x1 - 1, 0, 9, -57.4, -56.6, M.dark, { uv: 3, tags: { screen: true } });
+    sign('NOW SHOWING  ·  REBOUND', '#f4f1ea', '#2a2530', xc, 5.2, -56.58, 18, 7, 0, false);
+    for (const x of [x0 + 2, xc, x1 - 2]) B.aabb(x - 0.2, x + 0.2, 0, 9.4, -58.6, -57.4, M.dark, { uv: 2, collide: false });
+    B.ramp(xc, -54.8, 10, 1.8, 0, 1.6, Math.PI, M.concreteDark, { uv: 3 }); // bank into the screen's base
+    // car humps: back-to-back banks across the lot
+    for (const z of [-44, -34, -24, -14, -4, 6]) {
+      B.ramp(xc, z - 1.5, 8.5, 1.5, 0, 0.6, 0, M.concrete, { uv: 3 }); B.ramp(xc, z + 1.5, 8.5, 1.5, 0, 0.6, Math.PI, M.concrete, { uv: 3 });
+      B.add(new THREE.PlaneGeometry(17, 0.3).rotateX(-Math.PI / 2), M.yellow, xc, 0.615, z); // painted crest
+      for (const x of [x0 + 1.4, x1 - 1.4]) { B.cyl(x, 0, z, 0.08, 1.2, M.metal, { seg: 6 }); B.box(x, 1.2, z, 0.5, 0.35, 0.3, M.trimRed, { collide: false }); } // speaker posts
+    }
+    // snack bar / projection booth, with a ramp up its south side and ledges round the roof
+    const sh = 3.2;
+    B.aabb(-120, -108, 0, sh, 16, 30, M.f3, { uv: 4 });
+    B.ramp(-114, 33, 5.8, 3, 0, sh, Math.PI, M.concreteDark, { uv: 3 });
+    for (const [a, b, c, d] of [[-120, -119.7, 16, 30], [-108.3, -108, 16, 30]]) B.aabb(a, b, sh, sh + 0.5, c, d, M.concrete, { uv: 1 });
+    B.rail([V3(-119.85, sh + 0.54, 16.4), V3(-119.85, sh + 0.54, 29.8)], { posts: false, r: 0.05, name: 'Snack Bar Ledge' });
+    B.rail([V3(-108.15, sh + 0.54, 16.4), V3(-108.15, sh + 0.54, 29.8)], { posts: false, r: 0.05, name: 'Snack Bar Ledge' });
+    sign('SNACK BAR', '#b8433a', '#ffd23f', -114, 2.3, 15.97, 6, 1.1, Math.PI, true);
+    B.add(new THREE.BoxGeometry(1.2, 0.8, 1.2), M.dark, -117.5, sh + 0.4, 18); // the projector, aimed at the screen
+    // the projector wire: from a pole on the booth roof, down over three rows of humps
+    B.cyl(-114, sh, 16.6, 0.12, 1.5, M.dark, { seg: 8 }); B.cyl(-114, 0, -9, 0.12, 1.4, M.dark, { seg: 8 });
+    B.rail([V3(-114, sh + 1.3, 17), V3(-114, 1.4, -9)], { posts: false, r: 0.06, name: 'Projector Wire', mat: M.pipeRust });
+    // marquee by the south entrance
+    sign('STARLITE DRIVE-IN', '#1d1b22', '#ff4fa3', -105.5, 4.6, 40, 8, 1.4, -Math.PI / 2, true);
+    B.add(new THREE.BoxGeometry(0.3, 5.2, 0.3), M.dark, -105.4, 2.6, 36.4); B.add(new THREE.BoxGeometry(0.3, 5.2, 0.3), M.dark, -105.4, 2.6, 43.6);
+    // a chain-link fence along the Galleria side, with gaps at both ends
+    B.aabb(x1 - 0.2, x1, 0, 1.6, -50, 34, M.metal, { uv: 2 });
+  }
+
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
   // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.

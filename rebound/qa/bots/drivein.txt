@@ -1,0 +1,35 @@
+// The Starlite Drive-In: pump the hump rows, hop them, bank-to-wallride the screen, ramp onto the
+// snack bar, ride the projector wire down and drop off the roof. Pad only.
+const g=game,P=g.player,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-9; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY}; };
+G.found={};
+// 1. roll north across the hump rows: no bails, no getting stuck
+T.place(-116,0.05,12,Math.PI,'board',[0,0,-10]); P.state='ground';
+let a=path(400,{ly:-1},()=>P.pos.z<-48);
+ok(!a.bail && P.pos.z<-48, `rolls over all six hump rows (${a.t.join(' ')})`);
+// 2. hump skipper: ollie off one hump crest and land on the next row
+T.place(-116,0.65,-3.4,Math.PI,'board',[0,0,-10]); P.state='ground'; g.combo.reset(); run(2,{}); T.set('A',true); run(4,{}); T.set('A',false);
+a=path(150,{},()=>P.state==='ground'); run(20,{});
+ok(!!G.found.humps && !a.bail, `Hump Skipper (${g.combo.list.join(',')}; landed z ${P.pos.z.toFixed(1)}, y ${P.pos.y.toFixed(2)})`);
+// 3. bank into the screen and wallride it
+T.place(-106,0.05,-46,-2.4,'board',[-8,0,-10]); P.state='ground'; g.combo.reset(); let wr=false;
+for(let i=0;i<200;i++){ if(P.state==='air') T.set('B',true); fr({}); if(P.state==='wallride') wr=true; if(wr && P.state!=='wallride') break; }
+T.set('B',false); run(60,{});
+ok(wr && !!g.goals.done.screen, `wallrides the screen off its bank (wallride ${wr}, goal ${!!g.goals.done.screen}; ${g.combo.list.join(',')})`);
+T.snap('drivein_screen');
+// 4. up the ramp onto the snack bar roof
+T.place(-114,0.05,40,Math.PI,'board',[0,0,-10]); P.state='ground';
+a=path(120,{ly:-1},()=>P.pos.z<26);
+ok(!a.bail && Math.abs(P.pos.y-3.2)<0.15, `rides up onto the snack bar (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 5. the projector wire, then off its end
+T.place(-114,4.9,17.6,Math.PI,'board',[0,0,-7]); P.state='air'; T.set('B',true); let gr=null, gT=0;
+for(let i=0;i<200;i++){ fr({}); if(P.state==='grind'){ gr=P.rail?.name; gT++; } else if(gr && P.state!=='grind') break; }
+T.set('B',false); a=path(120,{},()=>P.state==='ground'); 
+ok(gr==="Projector Wire" && gT>60 && !a.bail, `grinds the Projector Wire down over the humps (${gr}, ${gT} frames, bail ${a.bail}, ends ${P.state} z ${P.pos.z.toFixed(1)}) ${a.t.join(" ")}`);
+// 6. drop off the snack bar into the lot
+T.place(-111,3.25,20,Math.PI,'board',[0,0,-9]); P.state='ground'; g.combo.reset();
+a=path(160,{},()=>P.state==='ground' && P.pos.y<1); run(20,{});
+ok(!!G.found.snack && !a.bail, `Snack Bar Drop (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+T.place(-116,0.05,-30,0,'board',[0,0,2]); P.state='ground'; run(4,{}); T.snap('drivein_lot');
+return out;

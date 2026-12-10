@@ -18,6 +18,7 @@ export const GOALS = [
   { id: 'secret', name: 'Find the secret spot behind a cracked wall', reward: 80 },
   { id: 'garage', name: 'Gap from the Gutter Garage roof onto the Rustway', reward: 100 },
   { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
+  { id: 'screen', name: 'Wallride the Starlite Drive-In screen', reward: 60, at: [-114, -50] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -68,6 +69,7 @@ export class Goals {
     if ((c['Super Boing'] || 0) >= 3) this.complete('boing3');
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
+    if (p.state === 'wallride' && p.lastWallCol?.tags?.screen) this.complete('screen');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;

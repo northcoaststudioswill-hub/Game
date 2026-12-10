@@ -2169,6 +2169,42 @@ function buildWorld(scene, cw, opts = {}) {
     addDecal(TX.graffiti(6), 66.1, 1.7, 47, 6, 2.4, -Math.PI / 2);
   }
 
+  // ------------------------------------------------------------ The Starlite Drive-In (west strip, beside the Galleria)
+  // A dead drive-in cinema: six rows of car humps to pump and hop, a giant screen with a bank at its base
+  // (bank-to-wallride), a snack bar you can ramp onto, and a projector wire rail strung down over the humps.
+  {
+    const x0 = -125, x1 = -103, z0 = -58, z1 = 44, xc = (x0 + x1) / 2;
+    ground(x0, x1, z0, z1, M.asphalt, 0.01, 6);
+    // the screen: a tall wall facing the lot, on a dark frame
+    B.aabb(x0 + 1, x1 - 1, 0, 9, -57.4, -56.6, M.dark, { uv: 3, tags: { screen: true } });
+    sign('NOW SHOWING  ·  REBOUND', '#f4f1ea', '#2a2530', xc, 5.2, -56.58, 18, 7, 0, false);
+    for (const x of [x0 + 2, xc, x1 - 2]) B.aabb(x - 0.2, x + 0.2, 0, 9.4, -58.6, -57.4, M.dark, { uv: 2, collide: false });
+    B.ramp(xc, -54.8, 10, 1.8, 0, 1.6, Math.PI, M.concreteDark, { uv: 3 }); // bank into the screen's base
+    // car humps: back-to-back banks across the lot
+    for (const z of [-44, -34, -24, -14, -4, 6]) {
+      B.ramp(xc, z - 1.5, 8.5, 1.5, 0, 0.6, 0, M.concrete, { uv: 3 }); B.ramp(xc, z + 1.5, 8.5, 1.5, 0, 0.6, Math.PI, M.concrete, { uv: 3 });
+      B.add(new THREE.PlaneGeometry(17, 0.3).rotateX(-Math.PI / 2), M.yellow, xc, 0.615, z); // painted crest
+      for (const x of [x0 + 1.4, x1 - 1.4]) { B.cyl(x, 0, z, 0.08, 1.2, M.metal, { seg: 6 }); B.box(x, 1.2, z, 0.5, 0.35, 0.3, M.trimRed, { collide: false }); } // speaker posts
+    }
+    // snack bar / projection booth, with a ramp up its south side and ledges round the roof
+    const sh = 3.2;
+    B.aabb(-120, -108, 0, sh, 16, 30, M.f3, { uv: 4 });
+    B.ramp(-114, 33, 5.8, 3, 0, sh, Math.PI, M.concreteDark, { uv: 3 });
+    for (const [a, b, c, d] of [[-120, -119.7, 16, 30], [-108.3, -108, 16, 30]]) B.aabb(a, b, sh, sh + 0.5, c, d, M.concrete, { uv: 1 });
+    B.rail([V3(-119.85, sh + 0.54, 16.4), V3(-119.85, sh + 0.54, 29.8)], { posts: false, r: 0.05, name: 'Snack Bar Ledge' });
+    B.rail([V3(-108.15, sh + 0.54, 16.4), V3(-108.15, sh + 0.54, 29.8)], { posts: false, r: 0.05, name: 'Snack Bar Ledge' });
+    sign('SNACK BAR', '#b8433a', '#ffd23f', -114, 2.3, 15.97, 6, 1.1, Math.PI, true);
+    B.add(new THREE.BoxGeometry(1.2, 0.8, 1.2), M.dark, -117.5, sh + 0.4, 18); // the projector, aimed at the screen
+    // the projector wire: from a pole on the booth roof, down over three rows of humps
+    B.cyl(-114, sh, 16.6, 0.12, 1.5, M.dark, { seg: 8 }); B.cyl(-114, 0, -9, 0.12, 1.4, M.dark, { seg: 8 });
+    B.rail([V3(-114, sh + 1.3, 17), V3(-114, 1.4, -9)], { posts: false, r: 0.06, name: 'Projector Wire', mat: M.pipeRust });
+    // marquee by the south entrance
+    sign('STARLITE DRIVE-IN', '#1d1b22', '#ff4fa3', -105.5, 4.6, 40, 8, 1.4, -Math.PI / 2, true);
+    B.add(new THREE.BoxGeometry(0.3, 5.2, 0.3), M.dark, -105.4, 2.6, 36.4); B.add(new THREE.BoxGeometry(0.3, 5.2, 0.3), M.dark, -105.4, 2.6, 43.6);
+    // a chain-link fence along the Galleria side, with gaps at both ends
+    B.aabb(x1 - 0.2, x1, 0, 1.6, -50, 34, M.metal, { uv: 2 });
+  }
+
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
   // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.
@@ -5247,6 +5283,7 @@ class Entities {
     line(V3(112.8, 2.0, -31), V3(112.8, 2.3, -19), 4); line(V3(109.5, 0.9, -47), V3(117.5, 0.9, -47), 4); line(V3(124.6, 2.6, -29), V3(124.6, 2.6, -19), 4); // the Substation (secret)
     line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
     line(V3(114, 1.6, 55.25), V3(102, 4.6, 55.25), 4); line(V3(96, 7.9, 47), V3(104, 7.9, 47), 3); line(V3(64, 8.2, 47), V3(61, 6.6, 47), 2); line(V3(74, 0.9, 38), V3(86, 0.9, 38), 3); // Gutter Garage
+    line(V3(-114, 4.7, 14), V3(-114, 2.4, -6), 4); line(V3(-118, 1.4, -24), V3(-110, 1.4, -24), 3); line(V3(-114, 4.2, 20), V3(-114, 4.2, 28), 3); // Starlite Drive-In
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -6561,7 +6598,7 @@ const { glyph, glyphDevice } = __m_glyphs;
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113], ['GARAGE', 94, 47],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113], ['GARAGE', 94, 47], ['DRIVE-IN', -114, -10],
 ];
 
 class CityMap {
@@ -6721,6 +6758,7 @@ const GOALS = [
   { id: 'secret', name: 'Find the secret spot behind a cracked wall', reward: 80 },
   { id: 'garage', name: 'Gap from the Gutter Garage roof onto the Rustway', reward: 100 },
   { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
+  { id: 'screen', name: 'Wallride the Starlite Drive-In screen', reward: 60, at: [-114, -50] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -6771,6 +6809,7 @@ class Goals {
     if ((c['Super Boing'] || 0) >= 3) this.complete('boing3');
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
+    if (p.state === 'wallride' && p.lastWallCol?.tags?.screen) this.complete('screen');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
@@ -7056,6 +7095,8 @@ const GAPS = [
   { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway', from: box(38.1, 41.9, 0.9, 1.5, 105, 121), to: box(-50, 70, -2.5, -0.5, 106, 120) },
   { id: 'garage', name: 'Garage to Rustway', pts: 900, area: 'Gutter Garage roof', from: box(66, 122, 6.9, 8.5, 36, 58), to: box(54.5, 64.8, 3.2, 4.6, 33.5, 86.5) },
   { id: 'leveldrop', name: 'Level Drop', pts: 300, area: 'Gutter Garage', from: box(66, 100, 3.3, 4.2, 36, 58), to: box(40, 66, -0.1, 0.3, 31, 62) },
+  { id: 'humps', name: 'Hump Skipper', pts: 350, area: 'the Starlite Drive-In', from: box(-124, -104, 0.2, 0.8, -46, 8), to: box(-124, -104, 0.15, 0.8, -46, 8), minDist: 7 },
+  { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Starlite Drive-In', from: box(-120, -108, 3.0, 3.9, 16, 30), to: box(-125, -103, -0.1, 0.8, -46, 14) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

@@ -37,6 +37,8 @@ export const GAPS = [
   { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway', from: box(38.1, 41.9, 0.9, 1.5, 105, 121), to: box(-50, 70, -2.5, -0.5, 106, 120) },
   { id: 'garage', name: 'Garage to Rustway', pts: 900, area: 'Gutter Garage roof', from: box(66, 122, 6.9, 8.5, 36, 58), to: box(54.5, 64.8, 3.2, 4.6, 33.5, 86.5) },
   { id: 'leveldrop', name: 'Level Drop', pts: 300, area: 'Gutter Garage', from: box(66, 100, 3.3, 4.2, 36, 58), to: box(40, 66, -0.1, 0.3, 31, 62) },
+  { id: 'humps', name: 'Hump Skipper', pts: 350, area: 'the Starlite Drive-In', from: box(-124, -104, 0.2, 0.8, -46, 8), to: box(-124, -104, 0.15, 0.8, -46, 8), minDist: 7 },
+  { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Starlite Drive-In', from: box(-120, -108, 3.0, 3.9, 16, 30), to: box(-125, -103, -0.1, 0.8, -46, 14) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
