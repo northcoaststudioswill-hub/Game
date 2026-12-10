@@ -64,7 +64,7 @@
     ];
     let i = -1, timer = 0, done = false;
     const finish = () => { if (done) return; done = true; clearTimeout(timer); G.bootSkip = null; el.classList.add('out'); setTimeout(() => el.remove(), 700); window.removeEventListener('keydown', skip, true); };
-    const next = () => { i++; if (i >= cards.length) return finish(); el.innerHTML = '<div class="b-card">' + cards[i] + '</div><span class="b-skip">' + (G.input && G.input.touch ? 'Tap to skip' : 'Press any button to skip') + '</span>'; timer = setTimeout(next, 2700); };
+    const next = () => { i++; if (i >= cards.length) return finish(); el.innerHTML = '<div class="b-card">' + cards[i] + '</div><span class="b-skip">' + (G.input && G.input.touch || (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'Tap to skip' : 'Press any button to skip') + '</span>'; timer = setTimeout(next, 2700); };
     const skip = e => { if (e && e.preventDefault && e.type !== 'keydown') e.preventDefault(); G.audioInit(); clearTimeout(timer); next(); };
     el.addEventListener('pointerdown', skip); window.addEventListener('keydown', skip, true); G.bootSkip = skip;
     next();

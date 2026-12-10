@@ -259,8 +259,8 @@ h3 .dim { color: var(--dim); }
 .tb-box { background: var(--noise), linear-gradient(var(--wood-1), var(--wood-2)); border: 2px solid #0b090d; box-shadow: 0 0 0 1px var(--bronze), inset 0 1px 0 rgba(255, 220, 160, 0.16), 0 3px 8px rgba(0, 0, 0, 0.6); border-radius: 0.25rem; }
 .tb-coin b { font-family: var(--title); font-size: 1.35rem; line-height: 1; } .tb-hero b { font-weight: 900; }
 .bar { border: 1px solid #0b090d; box-shadow: 0 0 0 1px var(--bronze); border-radius: 0.1rem; }
-.hud-side { display: grid; grid-template-columns: auto 1fr; column-gap: 0.55rem; align-items: start; } .hud-side > :not(.medal) { grid-column: 2; }
-.hud-side.right { grid-template-columns: 1fr auto; } .hud-side.right > :not(.medal) { grid-column: 1; } .hud-side.right .medal { grid-column: 2; }
+.hud-side { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.55rem; align-items: start; } .hud-side > :not(.medal) { grid-column: 2; }
+.hud-side.right { grid-template-columns: minmax(0, 1fr) auto; } .hud-side.right > :not(.medal) { grid-column: 1; } .hud-side.right .medal { grid-column: 2; }
 .medal { grid-row: 1 / span 4; } .medal .portrait { border-radius: 50%; width: 3.3rem !important; height: 3.3rem !important; box-shadow: 0 0 0 2px var(--bronze-hi), 0 0 0 4px #0b090d, 0 3px 8px #000; }
 .hud-name { font-weight: 900; font-size: 1.05rem; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
 .bar.hp { height: 1.3rem; } .bar.hp i { background: linear-gradient(#f0584a, #b8281f 55%, #7a1410); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
@@ -1023,4 +1023,13 @@ body.drilling .hud-mid > :not(#pauseBtn) { visibility: hidden; }
 }
 @media (orientation: portrait) { #drillHud { top: calc(env(safe-area-inset-top, 0px) + 7.6rem); } }
 @media (pointer: coarse) { #panel .lock, #panel .ab-row small, #panel .row.end button { font-size: max(11px, 0.72rem); } }
-@media (pointer: coarse) { .hud-top .hud-side .edge > b, .pausecard small.over, .pausecard .choices button > small, #objective, .tag.badge, button.mini { font-size: max(11px, 0.72rem) !important; } }
+@media (pointer: coarse) { .hud-top .hud-side .edge > b, .pausecard small.over, .pausecard .choices button > small, #objective, .tag.badge:not(.far), button.mini { font-size: max(11px, 0.72rem) !important; } }
+@media (pointer: coarse) {
+  #panel span.tagk, #panel .tagr, #panel .bsteps button, #panel small { font-size: max(10.5px, 0.7rem); }
+  #talk .choices button, #panel .slots .slot { min-height: 44px; min-width: 44px; }
+  #panel input[type=range] { min-height: 40px; max-width: calc(100% - 3.5rem); }
+}
+@media (pointer: coarse) and (orientation: portrait) { #stickZone { width: 38%; } }
+@media (pointer: coarse) { #talk .tk-box { padding-bottom: calc(44px + 1.6rem); } }
+/* a phone held upright: the comfort chip sits down by Decorate, off the room, so the pieces under it can be tapped */
+@media (pointer: coarse) and (orientation: portrait) { #roomchip { top: auto !important; left: auto; right: calc(0.8rem + var(--sr, 0px)); bottom: calc(4.6rem + var(--sb)); } }

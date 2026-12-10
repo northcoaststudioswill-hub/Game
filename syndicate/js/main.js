@@ -67,7 +67,8 @@
     if (G.scene === 'hideout') {
       if (G.placing) return G.ui.placeMove(g.x, g.z);
       const j = W.get('hideout').wallAt(g.x, g.z); if (j >= 0) { G.sfx('ui'); return G.ui.wallMenu(j); }
-      const i = W.get('hideout').itemAt(g.x, g.z);
+      let i = W.get('hideout').itemAt(g.x, g.z);
+      for (let k = 1; i < 0 && k <= 3; k++) { const g2 = gfx.groundAt(cx, cy + k * 12); if (g2) i = W.get('hideout').itemAt(g2.x, g2.z); }       /* a tap on the body of a tall piece lands on the floor behind it: its foot is a little lower on screen */
       if (i >= 0) { G.sfx('ui'); return G.ui.pickUp(i); }
     }
     if (G.scene === 'hub' || G.scene === 'hideout') W.walkTo({ x: g.x, z: g.z, r: 0.3 });
@@ -88,18 +89,23 @@
   const zone = $('stickZone'), base = $('stickBase'), nub = $('stickNub');
   let stickId = null, sO = null;
   zone.addEventListener('touchstart', e => {
-    e.preventDefault(); G.audioInit(); setTouch(); const t = e.changedTouches[0]; stickId = t.identifier; sO = { x: t.clientX, y: t.clientY };
+    e.preventDefault(); G.audioInit(); setTouch(); const t = e.changedTouches[0]; stickId = t.identifier; sO = { x: t.clientX, y: t.clientY, t: performance.now(), far: 0 };
     const r = zone.getBoundingClientRect(); base.style.left = (t.clientX - r.left) + 'px'; base.style.top = (t.clientY - r.top) + 'px'; base.classList.add('on'); In.stick.active = true; In.stick.x = In.stick.y = 0;
   }, { passive: false });
   zone.addEventListener('touchmove', e => {
     e.preventDefault();
     for (const t of e.changedTouches) if (t.identifier === stickId) {
-      const max = base.offsetWidth * 0.45; let dx = t.clientX - sO.x, dy = t.clientY - sO.y; const d = Math.hypot(dx, dy);
+      const max = base.offsetWidth * 0.45; let dx = t.clientX - sO.x, dy = t.clientY - sO.y; const d = Math.hypot(dx, dy); if (d > 12) sO.far = 1;
       if (d > max) { dx *= max / d; dy *= max / d; }
       nub.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; In.stick.x = dx / max; In.stick.y = dy / max;
     }
   }, { passive: false });
-  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === stickId) { stickId = null; In.stick.active = false; In.stick.x = In.stick.y = 0; base.classList.remove('on'); base.style.left = base.style.top = ''; nub.style.transform = ''; } };
+  // outside a fight the stick corner still has the market under it: a quick tap that never moved is a tap on whatever is drawn there (a name tag, a piece of furniture, the floor)
+  const tapThrough = t => { if (G.scene !== 'hub' && G.scene !== 'hideout') return; if (!sO || sO.far || performance.now() - sO.t > 350 || G.ui.isOpen() || G.talk) return;
+    const x = t.clientX, y = t.clientY; zone.style.pointerEvents = 'none'; let el; try { el = document.elementFromPoint(x, y); } finally { zone.style.pointerEvents = ''; }
+    if (el && el !== document.body && el.tagName !== 'CANVAS' && el.closest && el.closest('#tags .tag, #prompt, button, #roomchip, #objective')) { el.closest('#tags .tag, #prompt, button, #roomchip, #objective').click(); return; }
+    tapWorld(x, y); };
+  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === stickId) { tapThrough(t); stickId = null; In.stick.active = false; In.stick.x = In.stick.y = 0; base.classList.remove('on'); base.style.left = base.style.top = ''; nub.style.transform = ''; } };
   zone.addEventListener('touchend', endStick); zone.addEventListener('touchcancel', endStick);
   const tAtk = $('tAtk'), tDodge = $('tDodge');
   tAtk.addEventListener('touchstart', e => { e.preventDefault(); In.touchAtk = true; In.tapAtk = true; }, { passive: false });       // tapAtk remembers a press even if it is let go before the next frame
@@ -294,7 +300,7 @@
       /* the objective line and the comfort chip sit under the top bar wherever it ends: on a phone held upright it can wrap to three rows */
       const tb = $('topbar'), rc = $('roomchip'), port = innerHeight > innerWidth; let y = tb && tb.offsetHeight ? tb.getBoundingClientRect().bottom + 6 : 0;
       if (on && y) { const v = y.toFixed(0) + 'px'; if (ob.style.top !== v) ob.style.top = v; y = ob.getBoundingClientRect().bottom + 6; } else if (ob.style.top) ob.style.top = '';
-      if (rc && port && y && rc.className === '') { const v = y.toFixed(0) + 'px'; if (rc.style.top !== v) rc.style.top = v; } else if (rc && rc.style.top) rc.style.top = ''; }
+      if (rc && port && y && rc.className === '' && !In.touch) { const v = y.toFixed(0) + 'px'; if (rc.style.top !== v) rc.style.top = v; } else if (rc && rc.style.top) rc.style.top = ''; }
     $('decorBtn').textContent = In.usingPad ? '(Y) Decorate' : 'Decorate'; $('decorBtn').className = sc === 'hideout' && !G.placing && !G.ui.isOpen() ? '' : 'hidden';
     $('touch').className = In.touch && (sc === 'fight' || ((sc === 'hub' || sc === 'hideout') && !G.placing && !G.ui.isOpen())) ? (sc === 'fight' ? 'fight' : '') : 'hidden';
     gfx.updateFires(T); gfx.updateParticles(dt); gfx.updateFloats(dt);

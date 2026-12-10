@@ -24,7 +24,7 @@
     h += '<div class="vs-grid">' + list.map((o, i) => '<button data-vi="' + i + '"' + (p1 && p1.id === o.id ? ' class="sel"' : '') + '><b>' + esc(o.name) + '</b><small>' + esc(G.CLASSES[o.cls].name) + ' · ' + esc((G.RACES[o.race] || {}).name || o.race) + '</small></button>').join('') + '</div>';
     h += '<div class="row end"><button id="x">' + (n === 1 ? 'Back' : 'Back to player one') + '</button></div></div>';
     show(h);
-    on('[data-vi]', el => { const o = list[+el.dataset.vi]; G.sfx('ui'); if (n === 1) pick(2, o); else start(p1, o); });
+    on('[data-vi]', el => { const o = list[+el.dataset.vi]; G.sfx('ui'); if (n === 1) pick(2, o); else if (!pads().length) { if (ui.toast) ui.toast('Player two needs a controller. Plug one in and press any button, then pick again.'); } else start(p1, o); });       /* with no pad, player two would stand there for the whole bout */
     on('#x', () => { if (n === 1) { G.padReserved = null; ui.title(); } else pick(1, null); });
   }
 
