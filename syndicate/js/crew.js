@@ -281,7 +281,7 @@
     show(h);
     document.getElementById('tlp').appendChild(G.portrait(G.lookOf(st.hero, st), 120));
     on('#x', () => { ui.close(); ui.topbar(); G.world.walker.key = ''; if (G.scene === 'hub') G.world.enter('hub', { x: G.world.walker.x, z: G.world.walker.z }); });
-    on('#b', () => ui.shop()); on('[data-tab]', el => ui.tailor(el.dataset.tab));
+    on('#b', () => { if (G.scene === 'hideout') { ui.close(); ui.topbar(); } else ui.shop(); }); { const bb = document.querySelector('#panel #b'); if (bb && G.scene === 'hideout') bb.textContent = 'Close'; } on('[data-tab]', el => ui.tailor(el.dataset.tab));
     on('[data-eq]', el => { c[tab] = el.dataset.eq || null; G.save(); G.sfx('place'); ui.tailor(tab); ui.topbar(); });
     on('[data-buy]', el => { const x = G.COSMETICS.find(q => q.id === el.dataset.buy); st.coin -= x.cost; c.owned[x.id] = true; c[tab] = x.id; G.save(); G.sfx('coin'); ui.tailor(tab); ui.topbar(); });
   };

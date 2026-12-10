@@ -5,10 +5,10 @@
   const wood = () => new T.MeshLambertMaterial({ color: 0x6a4428, map: gfx.tex('wood'), flatShading: true }), iron = () => L(0x26232a), gold = () => new T.MeshPhongMaterial({ color: 0xf0c95a, emissive: 0x4a3408, shininess: 90, flatShading: true });
   const em = (geo, c, x, y, z, g) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); g.add(m); return m; };
   const add = (d, build, use) => { G.DECOR.push(d); G.DECOR_BY[d.id] = d; B[d.id] = build; if (use) USE[d.id] = use; };
-  add({ id: 'wardrobe', name: 'Wardrobe', cost: 110, rank: 1, zone: 'house', w: 2, d: 1, max: 1, perk: 'Change your dyes, headgear and looks without walking to the Fence.' },
+  add({ id: 'wardrobe', name: 'Wardrobe', cost: 110, rank: 2, zone: 'house', w: 2, d: 1, max: 1, perk: 'Change your dyes, headgear and looks without walking to the Fence.' },
     g => { const w = wood(); box(1.8, 2.1, 0.7, w, 0, 1.05, 0, g); box(1.9, 0.12, 0.8, L(0x3a2616), 0, 2.16, 0, g); box(1.9, 0.14, 0.8, L(0x3a2616), 0, 0.07, 0, g); [-0.45, 0.45].forEach(x => { box(0.84, 1.8, 0.05, L(0x7a5230), x, 1.08, 0.36, g); mesh(new T.SphereGeometry(0.05, 6, 5), gold(), x * 0.16, 1.1, 0.41, g); }); box(0.5, 0.5, 0.04, L(0x8a1c44), 0.95, 1.5, 0.1, g).rotation.y = 0.3; },
     ['Open', () => ui.tailor()]);
-  add({ id: 'armourstand', name: 'Armour Stand', cost: 130, rank: 1, zone: 'house', w: 1, d: 1, max: 1, perk: 'Change kit and weapon at home.' },
+  add({ id: 'armourstand', name: 'Armour Stand', cost: 130, rank: 3, zone: 'house', w: 1, d: 1, max: 1, perk: 'Change your kit at home.' },
     g => { const ir = iron(); mesh(new T.CylinderGeometry(0.3, 0.34, 0.08, 8), ir, 0, 0.04, 0, g); mesh(new T.CylinderGeometry(0.04, 0.04, 1.5, 5), ir, 0, 0.8, 0, g); box(0.9, 0.06, 0.06, ir, 0, 1.35, 0, g); box(0.62, 0.7, 0.34, L(0x4a4650), 0, 1.05, 0, g); box(0.66, 0.1, 0.38, gold(), 0, 1.36, 0, g); box(0.5, 0.1, 0.36, gold(), 0, 0.74, 0, g); const hm = mesh(new T.SphereGeometry(0.2, 8, 6, 0, 6.28, 0, 1.7), L(0x5a5660), 0, 1.72, 0, g); box(0.06, 0.26, 0.3, L(0x7a1c22), 0, 1.92, -0.02, g); [-0.42, 0.42].forEach(x => mesh(new T.SphereGeometry(0.15, 6, 5), L(0x4a4650), x, 1.36, 0, g)); },
     ['Change kit', () => ui.outfitter()]);
   add({ id: 'strongbox', name: 'Strongbox', cost: 150, rank: 1, zone: 'house', w: 1, d: 1, max: 1, perk: 'Just by standing in your home it saves most of your purse when you die: you lose 15% instead of half. Coin you lock inside it is never touched.' },

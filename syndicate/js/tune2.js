@@ -30,7 +30,7 @@
     G.homeIncome = INCOME;
     const res0 = ui.results;
     ui.results = function (r) { const st = G.state; let inc = null; if (r && r.opp && !r.opp.spar && !r._home) { r._home = 1; inc = INCOME(st); if (inc.coin) st.coin += inc.coin; if (inc.chits) st.chits = (st.chits || 0) + inc.chits; if (inc.coin || inc.chits) G.save(); }
-      const out = res0.apply(this, arguments); if (inc && (inc.coin || inc.chits) && r.win) { const end = document.querySelector('#panel .card.res .row.end'); if (end) { const p = document.createElement('p'); p.className = 'dim'; p.innerHTML = 'Your home earned <b>' + [inc.coin ? inc.coin + ' coin' : '', inc.chits ? inc.chits + ' chits' : ''].filter(Boolean).join(' and ') + '</b> while you fought.'; end.parentNode.insertBefore(p, end); } }
+      const out = res0.apply(this, arguments); if (inc && (inc.coin || inc.chits)) { const end = document.querySelector('#panel .card.res .row.end'); if (end) { const p = document.createElement('p'); p.className = 'dim'; p.innerHTML = 'Your home earned <b>' + [inc.coin ? inc.coin + ' coin' : '', inc.chits ? inc.chits + ' chits' : ''].filter(Boolean).join(' and ') + '</b> while you fought.'; end.parentNode.insertBefore(p, end); } }
       return out; };
     if (G.LORE) G.LORE.push({ sec: 'Home', title: 'A Home That Earns', unlock: st => (st.items || []).some(p => /still|lodger|ratcage/.test(p.id)), body: 'A still sells by the cup. A lodger pays by the bout. Marc pays in chits to keep his racing rats somewhere his creditors will not look. None of it is much. All of it arrives whether you win or lose, and none of it can be taken off your body in the pit.' });
   }

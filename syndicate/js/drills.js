@@ -22,7 +22,7 @@
   function corner(train) {
     const st = G.state, best = st.drills || {}, k = keys();
     let h = '<div class="card small drills"><small class="over">The practice corner</small><h2>Training Dummy</h2><p class="dim">Straw, sacking and one opinion: that you can do better.</p>';
-    h += '<div class="ab-row"><div class="ab-tx"><b>Train</b><p>Work the weapon you carry: +10 mastery, once between bouts.</p></div><button class="big" id="dtrain">Train</button></div>';
+    { const rdy = !G.homeReadyFor || G.homeReadyFor(st, 'dummy'); h += '<div class="ab-row' + (rdy ? '' : ' deeddone') + '"><div class="ab-tx"><b>Train</b><p>Work the weapon you carry: +10 mastery, once between bouts.</p>' + (rdy ? '' : '<small>Done for now: fight a bout, then train again.</small>') + '</div>' + (rdy ? '<button class="big" id="dtrain">Train</button>' : '<span class="lock">Done</span>') + '</div>'; }
     Object.keys(DRILLS).forEach(id => { const d = DRILLS[id]; h += '<div class="ab-row"><div class="ab-tx"><b>' + d.name + ' drill</b><p>' + d.how + '</p><small>' + (best[id] ? 'Best: ' + best[id] + ' ' + d.unit : 'Not tried yet') + '</small></div><button data-drill="' + id + '">Start</button></div>'; });
     h += '<p class="dim">Thirty seconds in the empty pit. Nothing you take here is real. Controls: strike ' + k.strike + ', parry ' + k.parry + ', dodge ' + k.dodge + '.</p><div class="row end"><button id="x">Leave it</button></div></div>';
     ui._show(h);

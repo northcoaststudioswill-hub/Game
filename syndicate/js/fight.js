@@ -1755,7 +1755,7 @@
     if (win && G.deeds) { G.deeds.bump('win'); G.deeds.bump('mortal'); if (P.hp >= P.maxHp) G.deeds.bump('flawless'); if (hy >= 100) G.deeds.bump('hype100'); } gfx.cine = null; G.afterFight = true;
     if (G.crew) r.crew = G.crew.tick();
     if (G.mark) G.mark.resolve(win);
-    if (G.comfort) st.roomTips = (st.roomTips || 0) + Math.floor(G.comfort(st) / 14);
+    if (G.comfort && G.comfort(st) >= 70) st.roomTips = (st.roomTips || 0) + Math.floor(G.comfort(st) / 14);       /* tips come from visitors, and visitors only call on a home of 70 comfort or more */
     st.potions = Math.max(0, Math.min(P.startPotions, P.potions));
     if (win) st.wins[opp.id] = (st.wins[opp.id] || 0) + 1; else st.losses++;
     const rank0 = G.rankOf(st.respect);

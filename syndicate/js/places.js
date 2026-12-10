@@ -299,7 +299,7 @@
       ['A neighbour', () => ({ cls: 'cleric', race: 'dwarf', tint: { cloth: '#5a3a2a', armor: '#4a4038' } }), ['It is ever so cosy.', 'The glow carries right down the tunnel.', 'We never had a room like this on the eighth.']],
       ['A pit fan', () => ({ cls: 'fighter', race: 'halforc', tint: { cloth: '#2a4a5a', armor: '#3a4048' } }), ['I saw the last bout! I SAW it!', 'This is where the champion-to-be sleeps. Wow.', 'Can I touch the trophies? I will not touch the trophies.']]];
     const H = {
-      scene: s, start: { x: 13.5, z: 1.4 }, zoom: [13.5, 23], bounds: [0, 0, GW - 1, GD - 1],
+      scene: s, start: { x: 13.5, z: 1.4 }, zoom: [13.5, 23], bounds: [0, 0, GW - 1, GD - 1], pathC: 0.15,       /* furniture fills whole tiles: the square beside a piece is still a fine place to walk */
       spots: [{ x: 13.5, z: 0.2, r: 1.6, y: 3.5, label: 'Undercity', act: 'Leave', go: () => G.ui.hub() }],
       itemAt: (x, z) => { const k = Math.round(x) + ',' + Math.round(z), v = occ[k] || rugs[k]; return v == null ? -1 : v.i; },
       wallPick: (x, z) => {                       // a tap on a wall lands on the ground behind it; work back to the slot
@@ -420,7 +420,7 @@
     if (!pl.bounds) return null;
     const B = pl.bounds, sx = Math.max(B[0], Math.min(B[2], Math.round(from.x))), sz = Math.max(B[1], Math.min(B[3], Math.round(from.z)));
     let gx = Math.max(B[0], Math.min(B[2], Math.round(to.x))), gz = Math.max(B[1], Math.min(B[3], Math.round(to.z)));
-    const key = (x, z) => x + ',' + z, C = 0.22, free = (x, z) => x >= B[0] && z >= B[1] && x <= B[2] && z <= B[3] && !pl.blocked(x, z) && !pl.blocked(x + C, z) && !pl.blocked(x - C, z) && !pl.blocked(x, z + C) && !pl.blocked(x, z - C);       // a step is only planned where there is a little room either side: a route that grazes a corner snags the walker on it
+    const key = (x, z) => x + ',' + z, C = pl.pathC != null ? pl.pathC : 0.22, free = (x, z) => x >= B[0] && z >= B[1] && x <= B[2] && z <= B[3] && !pl.blocked(x, z) && !pl.blocked(x + C, z) && !pl.blocked(x - C, z) && !pl.blocked(x, z + C) && !pl.blocked(x, z - C);       // a step is only planned where there is a little room either side: a route that grazes a corner snags the walker on it
     if (!free(gx, gz)) { let best = null, bd = 1e9; for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (free(gx + dx, gz + dz)) { const d = Math.hypot(gx + dx - to.x, gz + dz - to.z); if (d < bd) { bd = d; best = [gx + dx, gz + dz]; } } if (!best) return null; gx = best[0]; gz = best[1]; }
     const prev = {}, q = [[sx, sz]]; prev[key(sx, sz)] = 0; let found = false;
     for (let n = 0; n < q.length && n < 4000; n++) {       // the market is about 970 squares; at 900 a walk to the far side found no route and went straight into whatever was in the way

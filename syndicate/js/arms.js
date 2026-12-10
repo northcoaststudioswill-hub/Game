@@ -50,7 +50,7 @@
       '<div class="row end"><button id="b">Back to the Fence</button>' + (pick.id === cur ? '<span class="lock">Carried</span>' : own ? '<button class="big" id="eq">Carry it</button>' : pick.mast ? '<span class="lock">Needs mastery ' + pick.mast + ' with any weapon</span>' : pick.deed ? '<span class="lock">Deed: ' + (deed ? deed.name : '') + '</span>' : locked ? '<span class="lock">Needs ' + G.RANKS[pick.rank].name + '</span>' : '<button class="big" id="buy"' + (st.coin < pick.cost ? ' disabled' : '') + '>Buy · ' + pick.cost + ' coin</button>') + '</div></div>');
     list.forEach(w => { const el = document.getElementById('ap_' + w.id); if (el) el.appendChild(G.portrait(Object.assign({}, G.lookOf(h, st), { arm: w.id }), 84, 'full')); });
     const refresh = () => { G.save(); ui.topbar(); const wk = G.world.walker; wk.key = ''; if (G.scene === 'hub') G.world.enter('hub', { x: wk.x, z: wk.z }); };
-    on('#b', () => ui.shop()); on('[data-arm]', el => { G.sfx('ui'); ui.armory(el.dataset.arm); });
+    on('#b', () => { if (G.scene === 'hideout') { ui.close(); ui.topbar(); } else ui.shop(); }); { const bb = document.querySelector('#panel #b'); if (bb && G.scene === 'hideout') bb.textContent = 'Close'; } on('[data-arm]', el => { G.sfx('ui'); ui.armory(el.dataset.arm); });
     on('#eq', () => { h.arm = pick.id; G.sfx('place'); refresh(); ui.armory(pick.id); });
     on('#buy', () => { if (st.coin < pick.cost) return; st.coin -= pick.cost; st.arms[pick.id] = 1; h.arm = pick.id; G.sfx('coin'); refresh(); ui.armory(pick.id); });
   };

@@ -131,7 +131,7 @@
   ui.hideout = function () {
     ui.leaveHub(); ui.close(); G.hubPos = { x: -11.4, z: 19.3 };
     G.scene = 'hideout'; W().enter('hideout'); ui.topbar();
-    if (!G.state.seenHideout) { G.state.seenHideout = true; G.save(); ui.toast('This cave is yours. Press Decorate to buy furniture and plants. Tap anything you own to pick it up and move it.'); }
+    if (!G.state.seenHideout) { G.state.seenHideout = true; G.save(); ui.toast('This cave is yours. Press Decorate to buy furniture and plants. Click or tap anything you own (X on a controller) to use it, move it or turn it.'); }
   };
 
   // The catalog: buy a piece, then place it on the grid.

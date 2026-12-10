@@ -128,12 +128,10 @@
     if (st) {
       const dc = G.owned(st);
       if (dc.bed) d.maxHp *= 1.1;
-      if (dc.trophies) d.respectMul += 0.1;
       if (dc.banner) d.coinMul += 0.1;
       if (dc.glowcaps) d.regen *= 1.1;
       if (dc.bloom) d.xpMul += 0.1;
       if (dc.fountain) d.ward = 12 + L * 3;
-      if (dc.cauldron) d.freePotion = 1;
       if (dc.statues) d.dr += 0.05;
       if (dc.crystals) d.crit += 0.03;
       if (dc.desk) d.cdr += 0.06;

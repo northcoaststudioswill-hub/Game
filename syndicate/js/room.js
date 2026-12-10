@@ -77,7 +77,7 @@
     on('#us', () => { ui.close(); useItem(i); });
     on('#mv', () => { ui.close(); p.hidden = true; H().refresh(); ui.startPlace({ id: p.id, x: p.x, z: p.z, r: p.r, from: i }); });
     on('#tn', () => { for (let k = 1; k <= 3; k++) { const r = (p.r + k) % 4; if (H().canPlace(p.id, p.x, p.z, r, i)) { p.r = r; G.save(); G.sfx('place'); H().refresh(); return; } } ui.toast('No room to turn it here.'); });
-    on('#st', () => { st.items.splice(i, 1); st.coin += it.cost; G.save(); G.sfx('coin'); H().refresh(); ui.close(); ui.topbar(); });
+    on('#st', () => { st.items.splice(i, 1); st.coin += it.cost; if (p.id === 'strongbox' && st.bank > 0 && !st.items.some(q => q.id === 'strongbox')) { st.coin += st.bank; ui.toast('Stored. The ' + st.bank + ' coin inside comes back to your purse.'); st.bank = 0; } G.save(); G.sfx('coin'); H().refresh(); ui.close(); ui.topbar(); });
   };
   ui.pickUp = ui.itemMenu;
   ui.wallMenu = function (j) {
@@ -190,7 +190,7 @@
     G.sfx('place'); done();
   };
   $('plCancel').onclick = () => { const pl = G.placing; if (!pl) return; G.sfx('ui'); if (pl.from != null) delete (pl.wallItem ? G.state.wallItems : G.state.items)[pl.from].hidden; done(); };
-  $('plStore').onclick = () => { const pl = G.placing; if (!pl || pl.from == null) return; const it = pl.wallItem ? G.WALL_BY[pl.id] : G.DECOR_BY[pl.id]; (pl.wallItem ? G.state.wallItems : G.state.items).splice(pl.from, 1); G.state.coin += it.cost; G.sfx('coin'); ui.toast(it.name + ' stored. ' + it.cost + ' coin returned.'); done(); };
+  $('plStore').onclick = () => { const pl = G.placing; if (!pl || pl.from == null) return; const it = pl.wallItem ? G.WALL_BY[pl.id] : G.DECOR_BY[pl.id]; (pl.wallItem ? G.state.wallItems : G.state.items).splice(pl.from, 1); G.state.coin += it.cost; if (pl.id === 'strongbox' && G.state.bank > 0 && !G.state.items.some(q => q.id === 'strongbox')) { const amt = G.state.bank; G.state.coin += amt; G.state.bank = 0; setTimeout(() => ui.toast('The ' + amt + ' coin inside the strongbox comes back to your purse.'), 1800); }       /* nothing is locked in a box you no longer have */ G.sfx('coin'); ui.toast(it.name + ' stored. ' + it.cost + ' coin returned.'); done(); };
 
   // visitors' tips are collected when you come home
   const enter = ui.hideout;
