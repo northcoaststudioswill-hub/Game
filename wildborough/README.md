@@ -248,6 +248,20 @@ without pausing the other. One simulation runs the whole world.
   birdsong, a warm home theme indoors and near the cabin, a slow night theme with crickets, a low deep theme underground
   and a pulsing danger theme near hostile creatures, sentinels or when a heart is left. Changes wait a couple of seconds so
   the music doesn't flicker at borders (danger kicks in at once).
+* **Roads**: one connected network. The harbour and mountain roads now join the main street, and every building's
+  front door gets a narrower cobbled lane out to the nearest road (generated from `BUILDINGS` in `world/terrain.js`;
+  lanes walk round the side of a house when the road is behind it).
+* **Vehicles** (`gen/vehicle.js`): coupe with glazed cabin, pillars, fenders, running boards, dashboard and steering
+  wheel; van with a glazed cab and two-tone cargo box; scooter with mudguard and windscreen. Seated drivers sit inside
+  the roofline. Each vehicle has a body collider (three circles along its length), so cars no longer pass through
+  houses, trees or each other, and a head-on hit costs most of your speed.
+* **Pathing**: residents, travellers and pets steer round buildings with corner waypoints (`CollisionWorld.detour`)
+  instead of walking into walls.
+* **Opening letter**: a floating, glowing envelope marks Marguerite's letter on the back cabinet; the objective
+  waypoint leads to the front door and then, indoors, to the envelope.
+* **Enamel & Brass UI** (`ui/brand.js`, `ui/style.css`): crest-and-ribbon logo, brass-rimmed porcelain panels, navy
+  enamel plates for headers and notices, a nameplate tab on dialogue, enamel tabs in the device, heart-shaped health.
+  The title screen shows player cards and a short menu (developer tools are under Extras).
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map

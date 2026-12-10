@@ -40,7 +40,7 @@ export class Nav {
   /** Compass markers for a player: [{b: bearing, cls, label}] – bearings measured clockwise from north (−z). */
   marks(p) {
     const g = this.game, out = [], from = p.pos, add = (x, z, cls, label) => { const d = Math.hypot(x - from.x, z - from.z); if (d > 4) out.push({ b: Math.atan2(x - from.x, -(z - from.z)), cls, label, d }); };
-    const t = g.targetFor(p); if (t) add(t[0], t[1], 'obj', '◆');
+    const t = g.targetFor(p); if (t && !t[3]) add(t[0], t[1], 'obj', '◆');
     add(HOME.x, HOME.z, 'home', '⌂');
     const q = g.partnerOf(p); if (q && q.loc === 'world') add(q.pos.x, q.pos.z, 'mate', '●');
     if (p.rec.pin) add(p.rec.pin.x, p.rec.pin.z, 'pin', '📍');

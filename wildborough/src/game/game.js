@@ -187,7 +187,7 @@ class Game {
   killY(loc) { return loc === 'world' ? -30 : this.interiors.baseGround(loc) - 8; }
   respawn(p) { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z) + 0.5, z, 'world'); }
   objectiveFor(p) { const q = this.quests.tracked(p); return q ? `<span class="obj-dot q"></span>${q.text}` : this.story.objective(p); }
-  targetFor(p) { if (p.rec.pin) return [p.rec.pin.x, p.rec.pin.z]; const q = this.quests.tracked(p); return q ? q.at || null : this.story.target(p); }
+  targetFor(p) { if (p.loc === 'home' && !this.state.flags.readLetter) return this.story.target(p); if (p.rec.pin) return [p.rec.pin.x, p.rec.pin.z]; const q = this.quests.tracked(p); return q ? q.at || null : this.story.target(p); }
   partnerOf(p) { return this.players.find((q) => q && q !== p); }
   saveNow(silent) {
     for (const p of this.players) if (p) { p.rec.pos = [p.pos.x, p.pos.y, p.pos.z]; p.rec.loc = p.mode === 'vehicle' ? 'world' : p.loc; p.rec.yaw = p.yaw; }

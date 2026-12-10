@@ -2,6 +2,8 @@
 // It lives inside that player's viewport and never pauses the other player or the world.
 // LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
 import { SKILLS } from '../sim/skills.js';
+import { crest } from './brand.js';
+const CREST = crest(30);
 import { FISH } from '../data/fish.js';
 import { WAYPOSTS } from '../sim/wayposts.js';
 import { BUILD, BUSINESSES, RESEARCH, BLUEPRINTS } from '../data/progression.js';
@@ -314,7 +316,7 @@ export class Device {
     let body = '';
     if (u.tab === 'map') body += this.mapHTML(p);
     body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${r.html ? r.label : fmt(p.source, esc(r.label))}</div>${r.sub ? `<div class="dev-sub">${fmt(p.source, esc(r.sub))}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${r.html ? r.right : fmt(p.source, esc(r.right))}</span>` : ''}</div>` : ''}`).join('');
-    const html = `<div class="dev-top"><b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}${g.paused ? '<em class="paused">PAUSED</em>' : ''}</span><span class="dev-close">✕</span></div>
+    const html = `<div class="dev-top">${CREST}<b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}${g.paused ? '<em class="paused">PAUSED</em>' : ''}</span><span class="dev-close">✕</span></div>
       <div class="dev-tabs">${tabs}</div><div class="dev-body">${body}</div>
       <div class="dev-hint">${fmt(p.source, `${sel && sel.alt ? '[tool] give to partner · ' : ''}[swap] tabs · [jump] select · [back] close`)}</div>`;
     if (u._html !== html) { u._html = html; u.el.innerHTML = html; const s = u.el.querySelector('.dev-row.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
@@ -334,7 +336,7 @@ export class Device {
     if (p.scanPing) pins += pin(p.scanPing.x, p.scanPing.z, 'ping');
     if (p.rec.pin) pins += pin(p.rec.pin.x, p.rec.pin.z, 'mypin lbl', p.rec.pin.name);
     for (const [id, w] of Object.entries(WAYPOSTS)) pins += pin(w.x, w.z, g.wayposts.on(id) ? 'wp on' : 'wp', w.name);
-    { const t = g.targetFor(p); if (t) pins += pin(t[0], t[1], 'goal'); }
+    { const t = g.targetFor(p); if (t && !t[3]) pins += pin(t[0], t[1], 'goal'); }
     for (const q of g.players) if (q && q.loc === 'world') pins += `<i class="pin me" style="left:${toP(q.pos.x, q.pos.z)[0]}%;top:${toP(q.pos.x, q.pos.z)[1]}%;--pc:${q.def.color}"></i>`;
     return `<div class="dev-map" style="background-image:url(${this.mapURL})">${pins}</div>`;
   }

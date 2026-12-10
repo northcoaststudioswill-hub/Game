@@ -25,9 +25,18 @@ export class Story {
     game.bus.on('enterVehicle', ({ p, seat }) => { if (seat === 0 && this.st.story === 2) this.advance(3, p); });
     game.bus.on('vehicleBought', () => { this.st.flags.ownCar = true; });
     game.bus.on('researchDone', (id) => { if (id === 'calibrate') this.advance(4); if (id === 'cartography') this.game.banner(null, 'Network Cartography', 'Faint signals pulse beyond the mountains – more nodes are waking. (The story continues in future regions.)'); });
-    game.bus.on('enter', ({ p, id }) => { if (id === 'home' && !this.st.flags.seenHome) { this.st.flags.seenHome = true; this.game.toast(p, 'Aunt Marguerite\'s desk sits by the cabinet. There\'s a letter.', 'big'); } });
+    game.bus.on('enter', ({ p, id }) => { if (id === 'home' && !this.st.flags.seenHome) { this.st.flags.seenHome = true; this.game.toast(p, 'Aunt Marguerite left a letter – it\'s the glowing envelope on the cabinet at the back. Walk up and press [act].', 'big'); } });
     game.bus.on('contractDone', () => { if (this.st.contracts.completed >= 2) this.st.flags.raceUnlocked = this.st.flags.raceUnlocked || this.st.flags.metDash; });
     const home = game.interiors.get('home');
+    // a glowing envelope floats over Marguerite's cabinet until it's read, so it can't be missed
+    const env = this.envelope = group(home.root, { p: [0.5, 2.45, -4.55], s: 1.45 });
+    part(env, new THREE.BoxGeometry(0.7, 0.5, 0.03), M('porcelain', 'teal'), { p: [0, 0, -0.03] });
+    part(env, new THREE.BoxGeometry(0.62, 0.42, 0.04), M('emissive', 'ivory', 'letterPaper'));
+    const flap = new THREE.Shape(); flap.moveTo(-0.31, 0.21); flap.lineTo(0.31, 0.21); flap.lineTo(0, -0.04); flap.closePath();
+    part(env, new THREE.ShapeGeometry(flap), M('porcelain', 'mustard'), { p: [0, 0, 0.025] });
+    part(env, cyl(0.06, 0.06, 0.03, 14), M('metal', 'terracotta'), { p: [0, -0.02, 0.04], r: [Math.PI / 2, 0, 0] });
+    this.envHalo = part(env, torus(0.5, 0.025, 6, 40), glowM('mustard', 'letter'), { cast: false });
+    this.envHalo2 = part(env, torus(0.36, 0.018, 6, 32), glowM('butter', 'letter'), { cast: false, r: [0, Math.PI / 2, 0] });
     game.interactions.add({ id: 'letter', loc: 'home', pos: home.spot('desk'), r: 2.2, label: () => (this.st.flags.readLetter ? 'Re-read Marguerite\'s letter' : 'Read Aunt Marguerite\'s letter'), act: (p) => this.letter(p) });
     game.interactions.add({ id: 'ilse_finds', loc: 'museum', pos: () => game.interiors.get('museum').spot('desk'), r: 2.4, label: (p) => (this.showable(p).length ? 'Show your finds to the archive' : 'Archive desk'), act: (p) => this.showFinds(p) });
     this.landmarkT = 0;
@@ -165,13 +174,16 @@ export class Story {
   /** A short, personal next step for each player, based on where they are and what's open. */
   objective(p) { const s = this.pick(p); return s ? `<span class="obj-dot ${s[0]}"></span>${s[1]}` : ''; }
   /** World-space waypoint for the player's current objective (null when there's nothing to point at). */
-  target(p) { const s = this.pick(p); return s && s[2] ? s[2] : null; }
+  target(p) {
+    if (p.loc === 'home' && !this.st.flags.readLetter) { const d = this.game.interiors.get('home'); return [d.origin.x + 0.5, d.origin.z - 4.55, 4.15, 'home']; }
+    const s = this.pick(p); return s && s[2] ? s[2] : null;
+  }
   pick(p) {
     const st = this.st, f = st.flags, g = this.game;
-    const W = [140, 30], HOME = [124, 44], PLAZA = [6, 10];
+    const W = [140, 30], hd = g.world.buildings.home && g.world.buildings.home.door, HOME = hd ? [hd.x, hd.z] : [124, 44], PLAZA = [6, 10];
     const atHome = p.loc === 'home' || p.loc === 'workshop' || dist(p.pos.x, p.pos.z, 128, 44) < 40;
     const steps = [];
-    if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : 'Look around Brightwater House – read Marguerite\'s letter', f.readLetter ? PLAZA : HOME]);
+    if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : p.loc === 'home' ? 'Read Marguerite\'s letter – the glowing envelope on the back cabinet' : 'Go inside Brightwater House and read Marguerite\'s letter', f.readLetter ? PLAZA : HOME]);
     if (st.story === 1) { if (!f.metMayor) steps.push(['a', 'Meet Mayor Hollis at the Town Hall', [0, -34]]); if (!f.metIlse) steps.push(['a', 'Meet Professor Ilse at the Marrow Archive', [-40, 14]]); }
     if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)', this.scooterPos()]);
     if (st.story === 3) {
@@ -196,6 +208,11 @@ export class Story {
   scooterPos() { const v = this.game.vehicles && this.game.vehicles.list.find((x) => x.type === 'scooter'); return v ? [v.x, v.z] : null; }
   update(dt) {
     const g = this.game;
+    if (this.envelope) {
+      const unread = !this.st.flags.readLetter, t = performance.now() / 1000, e = this.envelope;
+      e.position.y = unread ? 2.45 + Math.sin(t * 2) * 0.08 : 1.98; e.rotation.set(unread ? 0 : -Math.PI / 2, unread ? Math.sin(t * 0.9) * 0.5 : 0.3, 0);
+      this.envHalo.visible = unread; this.envHalo.rotation.z = t; this.envHalo.scale.setScalar(1 + Math.sin(t * 3) * 0.08); this.envHalo2.visible = unread; this.envHalo2.rotation.x = t * 1.3;
+    }
     if (this.gateAnim) { const a = this.gateAnim; a.t += dt; a.door.position.y = -Math.min(6, a.t * 1.5); a.door.position.x = Math.sin(a.t * 30) * 0.03 * (a.t < 4 ? 1 : 0); if (a.t > 4) this.gateAnim = null; }
     // landmarks discovered by proximity
     this.landmarkT -= dt;

@@ -422,7 +422,11 @@ export class Pets {
   }
   /** Step toward a goal with simple collision; returns true while still travelling. */
   walk(a, goal, speed, dt, loc, stop = 0.5) {
-    const dx = goal.x - a.pos.x, dz = goal.z - a.pos.z, dist = Math.hypot(dx, dz);
+    const dist = Math.hypot(goal.x - a.pos.x, goal.z - a.pos.z);
+    a.navT = (a.navT || 0) - dt;
+    if (a.navT < 0 || !a.navGoal || Math.hypot(a.navGoal.x - goal.x, a.navGoal.z - goal.z) > 1.5) { a.navT = 0.6; a.navGoal = { x: goal.x, z: goal.z }; a.detour = loc === 'world' && dist > 2 ? this.game.world.col.detour(a.pos.x, a.pos.z, goal.x, goal.z, loc, 0.5) : null; }
+    if (a.detour && Math.hypot(a.detour.x - a.pos.x, a.detour.z - a.pos.z) < 0.6) a.navT = 0;
+    const aim = a.detour && dist > stop ? a.detour : goal, dx = aim.x - a.pos.x, dz = aim.z - a.pos.z;
     if (dist < stop) { a.speed = damp(a.speed, 0, 10, dt); return false; }
     a.speed = damp(a.speed, Math.min(speed, 1.2 + dist * 2), 5, dt);
     a.yaw = dampAngle(a.yaw, Math.atan2(dx, dz) + (a.stuck > 0.8 ? 1.3 : 0), 8, dt);

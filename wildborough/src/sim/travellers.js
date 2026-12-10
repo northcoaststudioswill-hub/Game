@@ -103,7 +103,10 @@ export class Travellers {
           else if (!t.leaving) { t.leaving = true; const P = this.places(); const s = P.reduce((a, b) => (Math.hypot(b.x - t.pos.x, b.z - t.pos.z) > Math.hypot(a.x - t.pos.x, a.z - t.pos.z) ? b : a)); t.dest = { x: s.x, z: s.z }; }
         }
         if (t.dest) {
-          const dx = t.dest.x - t.pos.x, dz = t.dest.z - t.pos.z, dist = Math.hypot(dx, dz);
+          const dist = Math.hypot(t.dest.x - t.pos.x, t.dest.z - t.pos.z);
+          t.navT = (t.navT || 0) - dt;
+          if (t.navT < 0 || (t.detour && Math.hypot(t.detour.x - t.pos.x, t.detour.z - t.pos.z) < 0.9)) { t.navT = 0.7; t.detour = g.world.col.detour(t.pos.x, t.pos.z, t.dest.x, t.dest.z, 'world'); }
+          const aim = t.detour || t.dest, dx = aim.x - t.pos.x, dz = aim.z - t.pos.z;
           if (dist > 0.7) {
             moving = true; t.speed = damp(t.speed, t.spd, 4, dt);
             t.yaw = dampAngle(t.yaw, Math.atan2(dx, dz) + (t.stuck > 1 ? 1.2 : 0), 5, dt);

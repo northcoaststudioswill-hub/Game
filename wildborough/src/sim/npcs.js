@@ -113,7 +113,12 @@ export class NPCs {
           if (!n.wpt || n.wanderT < 0) { n.wanderT = 6 + Math.random() * 8; const a = Math.random() * 6.28, rr = Math.random() * d.wander; n.wpt = { x: d.x + Math.cos(a) * rr, z: d.z + Math.sin(a) * rr }; }
           tx = n.wpt.x; tz = n.wpt.z;
         }
-        const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = Math.hypot(dx, dz);
+        // walk around buildings rather than into them
+        n.navT = (n.navT || 0) - dt;
+        if (n.navT < 0 || (n.detour && Math.hypot(n.detour.x - n.pos.x, n.detour.z - n.pos.z) < 0.9)) { n.navT = 0.6 + Math.random() * 0.3; n.detour = n.lod < 2 ? g.world.col.detour(n.pos.x, n.pos.z, tx, tz, n.loc) : null; }
+        const goalDist = Math.hypot(tx - n.pos.x, tz - n.pos.z);
+        if (n.detour && goalDist > 0.6) { tx = n.detour.x; tz = n.detour.z; }
+        const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = n.detour ? goalDist : Math.hypot(dx, dz);
         const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1);
         if (dist > 0.6) {
           moving = true;
@@ -126,7 +131,7 @@ export class NPCs {
           for (const p of players) if (p.loc === n.loc) { const ex = n.pos.x - p.pos.x, ez = n.pos.z - p.pos.z, ed = Math.hypot(ex, ez); if (ed < 0.75 && ed > 0.01) { n.pos.x += ex / ed * (0.75 - ed); n.pos.z += ez / ed * (0.75 - ed); } }
           const prog = Math.hypot(n.pos.x - ox, n.pos.z - oz) / Math.max(dt, 1e-4);
           n.stuck = prog < n.speed * 0.3 ? n.stuck + dt : Math.max(0, n.stuck - dt * 2);
-          if (n.stuck > 3) { n.stuck = 0; n.pos.x += (Math.random() - 0.5) * 2; n.pos.z += (Math.random() - 0.5) * 2; }
+          if (n.stuck > 3) { n.stuck = 0; n.pos.x += (Math.random() - 0.5) * 2; n.pos.z += (Math.random() - 0.5) * 2; g.world.col.resolve(n.pos, 0.35, n.pos.y, 1.7, n.loc); n.navT = 0; }
         } else {
           n.speed = damp(n.speed, 0, 8, dt);
           if (d.hide) { n.visible = false; n.ch.root.visible = false; continue; }

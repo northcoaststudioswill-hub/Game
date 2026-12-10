@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { M, col, seasonUniforms, SEASON_GLSL } from '../render/materials.js';
 import { fbm, noise2, smoothstep, clamp, lerp, segDist } from '../core/util.js';
-import { WORLD, ROADS, ROAD_WIDTH, PADS } from './layout.js';
+import { WORLD, ROADS, ROAD_WIDTH, LANE_WIDTH, PADS, BUILDINGS } from './layout.js';
 
 const S = WORLD.size, HALF = S / 2, RES = 2; // metres per grid cell
 const N = S / RES + 1;
@@ -31,9 +31,31 @@ function padded(x, z) {
   }
   return h;
 }
+// Lanes: every building's front door gets a cobbled lane out to the nearest road, so the network is one piece.
+function nearestOnRoads(x, z) {
+  let best = null;
+  for (const pts of Object.values(ROADS)) for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], r = segDist(x, z, ax, az, bx, bz);
+    if (!best || r.d < best.d) best = { d: r.d, x: lerp(ax, bx, r.t), z: lerp(az, bz, r.t) };
+  }
+  return best;
+}
+export const LANES = {};
+for (const b of BUILDINGS) {
+  const c = Math.cos(b.rot), s = Math.sin(b.rot), w = (lx, lz) => [b.x + lx * c + lz * s, b.z - lx * s + lz * c];
+  const dz = b.cfg.d / 2, step = w(0, dz + 1.2), out = w(0, dz + 6);
+  const q = nearestOnRoads(out[0], out[1]); if (!q || q.d > 90) continue;
+  const pts = [step, out];
+  // if the road lies behind the house, walk round the side first
+  const back = (q.x - b.x) * s + (q.z - b.z) * c < 0;
+  if (back) { const side = (q.x - b.x) * c - (q.z - b.z) * s > 0 ? 1 : -1; pts.push(w(side * (b.cfg.w / 2 + 4), dz + 4), w(side * (b.cfg.w / 2 + 4), -dz)); const q2 = nearestOnRoads(...pts[pts.length - 1]); pts.push([q2.x, q2.z]); }
+  else if (q.d > 0.5) pts.push([q.x, q.z]);
+  LANES['lane_' + b.id] = pts;
+}
 // Road centre heights are smoothed along the path so slopes stay drivable.
 const roadProfiles = {};
-for (const [name, pts] of Object.entries(ROADS)) {
+const ALL_ROADS = { ...ROADS, ...LANES };
+for (const [name, pts] of Object.entries(ALL_ROADS)) {
   const dense = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -43,7 +65,9 @@ for (const [name, pts] of Object.entries(ROADS)) {
   dense.push(pts[pts.length - 1]);
   let hs = dense.map(([x, z]) => Math.max(0.6, padded(x, z)));
   for (let it = 0; it < 30; it++) hs = hs.map((h, i) => (i === 0 || i === hs.length - 1 ? h : (hs[i - 1] + h * 2 + hs[i + 1]) / 4));
-  roadProfiles[name] = dense.map((p, i) => [p[0], p[1], hs[i]]);
+  const prof = dense.map((p, i) => [p[0], p[1], hs[i]]);
+  prof.width = name.startsWith('lane_') ? LANE_WIDTH : ROAD_WIDTH; prof.lane = name.startsWith('lane_');
+  roadProfiles[name] = prof;
 }
 export const ROAD_POINTS = roadProfiles;
 
@@ -55,7 +79,8 @@ function roadInfluence(x, z) {
       if (Math.abs(x - a[0]) > 30 && Math.abs(x - b[0]) > 30) continue;
       if (Math.abs(z - a[1]) > 30 && Math.abs(z - b[1]) > 30) continue;
       const { d, t } = segDist(x, z, a[0], a[1], b[0], b[1]);
-      if (!best || d < best.d) best = { d, h: lerp(a[2], b[2], t) };
+      const k = d * ROAD_WIDTH / pts.width; // distance in "road widths", so lanes are narrower
+      if (!best || k < best.k) best = { d: k, k, h: lerp(a[2], b[2], t), lane: pts.lane };
     }
   }
   return best;
@@ -185,6 +210,7 @@ export function createTerrain() {
   const roads = new THREE.Group();
   const lineM = M('ceramic', 'ivory');
   for (const pts of Object.values(roadProfiles)) {
+    if (pts.lane) continue; // lanes are plain cobbles, no painted edges
     for (const side of [-1, 1]) {
       const verts = [], idx = [];
       for (let i = 0; i < pts.length; i++) {

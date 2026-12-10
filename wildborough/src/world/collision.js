@@ -13,6 +13,16 @@ export class CollisionWorld {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = this.key(i, j); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); c.cells.push(k); }
     this.all.push(c); this.version = (this.version || 0) + 1; return c;
   }
+  /** Move a dynamic collider (vehicles) without bumping the static version counter. */
+  move(c, x, z, rot, y0, y1) {
+    c.x = x; c.z = z; if (rot !== undefined) { c.rot = rot; c.cos = Math.cos(rot); c.sin = Math.sin(rot); }
+    if (y0 !== undefined) { c.y0 = y0; c.y1 = y1; }
+    const i0 = Math.floor((x - c.br) / CELL), i1 = Math.floor((x + c.br) / CELL), j0 = Math.floor((z - c.br) / CELL), j1 = Math.floor((z + c.br) / CELL);
+    const id = i0 + ',' + i1 + ',' + j0 + ',' + j1; if (id === c.cellId) return; c.cellId = id;
+    for (const k of c.cells || []) { const a = this.grid.get(k); if (a) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } }
+    c.cells = [];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = this.key(i, j); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); c.cells.push(k); }
+  }
   remove(c) { for (const k of c.cells || []) { const a = this.grid.get(k); if (a) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } } const i = this.all.indexOf(c); if (i >= 0) this.all.splice(i, 1); this.version = (this.version || 0) + 1; }
   near(x, z, r, loc, out = []) {
     out.length = 0; const seen = new Set();
@@ -48,6 +58,41 @@ export class CollisionWorld {
       }
     }
     return hit;
+  }
+  /** If the straight line a→b runs through a building-sized solid, a corner waypoint to walk around it (else null). */
+  detour(ax, az, bx, bz, loc, pad = 0.9) {
+    const len = Math.hypot(bx - ax, bz - az); if (len < 0.5) return null;
+    let best = null, bt = 1;
+    for (const c of this.near((ax + bx) / 2, (az + bz) / 2, len / 2 + 12, loc, this._tmp4 || (this._tmp4 = []))) {
+      if (c.type !== 'box' || c.walkable || c.ghost || c.vehicle || c.br < 2.2 || c.y1 - c.y0 < 1.5) continue;
+      const t = this.segBox(ax, az, bx, bz, c, pad);
+      if (t !== null && t < bt) { bt = t; best = c; }
+    }
+    if (!best) return null;
+    const c = best, ex = c.hx + pad + 0.35, ez = c.hz + pad + 0.35;
+    let pick = null, pd = Infinity;
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const lx = sx * ex, lz = sz * ez, x = c.x + lx * c.cos + lz * c.sin, z = c.z - lx * c.sin + lz * c.cos;
+      if (this.segBox(ax, az, x, z, c, pad) !== null) continue; // can't see that corner directly
+      const d = Math.hypot(x - ax, z - az) + Math.hypot(bx - x, bz - z);
+      if (d < pd) { pd = d; pick = { x, z }; }
+    }
+    if (!pick) { // inside the padding: head straight out to the nearest corner
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const lx = sx * ex, lz = sz * ez, x = c.x + lx * c.cos + lz * c.sin, z = c.z - lx * c.sin + lz * c.cos, d = Math.hypot(x - ax, z - az); if (d < pd) { pd = d; pick = { x, z }; } }
+    }
+    return pick;
+  }
+  /** Entry fraction of segment a→b into box c grown by pad, or null. */
+  segBox(ax, az, bx, bz, c, pad) {
+    const tl = (x, z) => { const dx = x - c.x, dz = z - c.z; return [dx * c.cos - dz * c.sin, dx * c.sin + dz * c.cos]; };
+    const [x0, z0] = tl(ax, az), [x1, z1] = tl(bx, bz), hx = c.hx + pad, hz = c.hz + pad;
+    let t0 = 0, t1 = 1;
+    for (const [p, d, h] of [[x0, x1 - x0, hx], [z0, z1 - z0, hz]]) {
+      if (Math.abs(d) < 1e-9) { if (p < -h || p > h) return null; continue; }
+      let ta = (-h - p) / d, tb = (h - p) / d; if (ta > tb) [ta, tb] = [tb, ta];
+      t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return null;
+    }
+    return t0 < 1e-3 && (Math.abs(x0) < hx && Math.abs(z0) < hz) ? 0 : t0;
   }
   /** Highest walkable top under (x,z) that is not above y + step. */
   topAt(x, z, y, loc, step = 0.6) {

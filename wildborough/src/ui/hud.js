@@ -67,17 +67,19 @@ export class HUD {
     const cmpOn = p.loc === 'world' && !p.menuOpen && !p.photo && game.nav && game.state.settings.compass !== false;
     this.q('.hud-compass').classList.toggle('on', !!cmpOn);
     if (cmpOn) { view.cam.getWorldDirection(_v); this.set('cmp', '.cmp', game.nav.compass(p, Math.atan2(_v.x, -_v.z))); }
-    const t = p.loc === 'world' && !p.menuOpen && !p.dialog && game.state.settings.waypoints !== false ? game.targetFor(p) : null;
+    let t = !p.menuOpen && !p.dialog && game.state.settings.waypoints !== false ? game.targetFor(p) : null;
+    if (t && (t[3] || 'world') !== p.loc) t = null; // interior targets carry their location
     const d = t ? Math.hypot(t[0] - p.pos.x, t[1] - p.pos.z) : 0;
     const shareOther = t && view.players && p.slot === 1 && (() => { const o = view.players[0], t0 = o && game.targetFor(o); return t0 && t0[0] === t[0] && t0[1] === t[1]; })();
-    if (!t || d < 6 || shareOther) { el.classList.remove('on'); return; }
-    const v = _v.set(t[0], game.world.height(t[0], t[1]) + 3, t[1]);
+    if (!t || d < (t[3] ? 1.5 : 6) || shareOther) { el.classList.remove('on'); return; }
+    const v = _v.set(t[0], t[2] !== undefined ? t[2] : game.world.height(t[0], t[1]) + 3, t[1]);
     v.project(view.cam);
     const behind = v.z > 1, w = view.w, h = view.h, m = 34;
     let x = (v.x * 0.5 + 0.5) * w, y = (1 - (v.y * 0.5 + 0.5)) * h;
     if (behind) { x = w - x; y = h - 120; }
     const cx = Math.min(w - m, Math.max(m, x)), cy = Math.min(h - 120, Math.max(150, y));
     const off = behind || cx !== x || cy !== y;
+    if (t[3] && !behind && x > 0 && x < w && y > 0 && y < h) { el.classList.remove('on'); return; } // indoors the glowing thing itself is the marker
     el.style.transform = `translate(${cx.toFixed(0)}px, ${cy.toFixed(0)}px)`;
     el.classList.add('on'); el.classList.toggle('edge', off);
     if (off) el.querySelector('i').style.transform = `rotate(${Math.atan2(cy - h / 2, cx - w / 2) + Math.PI / 4}rad)`;

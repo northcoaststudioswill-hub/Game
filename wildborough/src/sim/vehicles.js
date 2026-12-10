@@ -11,7 +11,7 @@ let NEXT = 1;
 export class Vehicles {
   constructor(game) { this.game = game; this.list = []; }
   load() {
-    for (const v of this.list) this.game.scene.remove(v.root);
+    for (const v of this.list) { this.game.scene.remove(v.root); if (v.col) this.game.world.col.remove(v.col); }
     this.list = [];
     const saved = this.game.state.vehicles;
     const recs = saved && saved.length ? saved : SPAWN.vehicles.map((v) => ({ ...v, upgrades: {} }));
@@ -23,6 +23,8 @@ export class Vehicles {
     const v = { id: 'veh' + NEXT++, type: r.type, spec: VEHICLE_TYPES[r.type], x: r.x, z: r.z, y: g.world.height(r.x, r.z), yaw: r.rot || 0, vy: 0, speed: 0, side: 0, steer: 0,
       owned: !!r.owned, forSale: r.forSale || 0, paint: r.paint || 'teal', upgrades: r.upgrades || {}, company: !!r.company, seats: null, occ: [], pitch: 0, roll: 0, bodyP: 0, bodyR: 0, bodyPV: 0, bodyRV: 0, cargo: [], airborne: false, engine: 0 };
     this.build(v);
+    // a solid box so people (and other vehicles) bump into it; you can hop up onto the roof
+    v.col = g.world.col.add({ type: 'box', x: v.x, z: v.z, hx: v.spec.hw, hz: v.spec.hl, rot: v.yaw, y0: v.y - 0.2, y1: v.y + v.spec.h, loc: 'world', vehicle: v, noCam: true, walkable: v.type !== 'scooter' });
     this.list.push(v);
     g.interactions.add({ id: v.id, pos: () => ({ x: v.x, y: v.y, z: v.z }), r: v.spec.radius + 1.6, prio: -0.2,
       label: (p) => this.label(v, p), act: (p) => this.interact(v, p), acceptsCarry: true });
@@ -87,6 +89,7 @@ export class Vehicles {
     v.cargo.forEach((c, i) => { const b = this.game.contracts.cargoMesh(c); b.position.set((i % 2 - 0.5) * 0.6, Math.floor(i / 2) * 0.48, (i % 2) * 0.1); v.cargoNode.add(b); });
   }
   place(v) {
+    if (v.col) this.game.world.col.move(v.col, v.x, v.z, v.yaw, v.y - 0.2, v.y + v.spec.h);
     v.root.position.set(v.x, v.y, v.z);
     v.root.rotation.set(0, v.yaw, 0);
     v.root.rotateX(-v.pitch); v.root.rotateZ(v.roll);
@@ -117,13 +120,19 @@ export class Vehicles {
       const ox = v.x, oz = v.z;
       v.x += (fx * v.speed + fz * v.side) * dt; v.z += (fz * v.speed - fx * v.side) * dt;
       v.x = clamp(v.x, -244, 244); v.z = clamp(v.z, -244, 244);
-      // collisions
-      const pt = { x: v.x, z: v.z };
-      if (g.world.col.resolve(pt, spec.radius, v.y, 1.6, 'world')) {
-        if (sp > 4) { g.audio.sfx('bump', pt); if (driver) g.input.rumble(driver.source, clamp(sp / 20, 0.2, 0.9), 160); }
-        v.speed *= 0.55; v.x = pt.x; v.z = pt.z;
+      // collisions: three circles along the body (nose, middle, tail) so long vehicles don't poke into walls
+      const hw = spec.hw, off = Math.max(0, spec.hl - hw), cy = v.y, ch = spec.h;
+      let hitAny = false;
+      for (let pass = 0; pass < 2; pass++) for (const k of [off, 0, -off]) {
+        const pt = { x: v.x + fx * k, z: v.z + fz * k };
+        if (g.world.col.resolve(pt, hw, cy, ch, 'world', v.col)) { v.x += pt.x - (v.x + fx * k); v.z += pt.z - (v.z + fz * k); hitAny = true; }
       }
-      for (const o of this.list) if (o !== v) { const dx = v.x - o.x, dz = v.z - o.z, d = Math.hypot(dx, dz), m = spec.radius + o.spec.radius; if (d < m && d > 0.01) { v.x += dx / d * (m - d) * 0.5; v.z += dz / d * (m - d) * 0.5; v.speed *= 0.8; } }
+      if (hitAny) {
+        const movedK = Math.hypot(v.x - ox, v.z - oz) / Math.max(1e-4, Math.abs(v.speed) * dt);
+        if (sp > 4 && !v.bumpT) { g.audio.sfx('bump', { x: v.x, z: v.z }); if (driver) g.input.rumble(driver.source, clamp(sp / 20, 0.2, 0.9), 160); v.bumpT = 0.3; }
+        if (movedK < 0.5) v.speed *= 0.55; else v.speed *= 0.97; // glancing blows keep some speed
+      }
+      if (v.bumpT) v.bumpT = Math.max(0, v.bumpT - dt);
       // deep water blocks
       const gh = H(v.x, v.z);
       if (gh < -0.7) { v.x = ox; v.z = oz; v.speed *= -0.2; if (driver && !v.waterWarned) { g.toast(driver, 'Too deep to drive – a Tidewalker could carry you.'); v.waterWarned = true; setTimeout(() => (v.waterWarned = false), 4000); } }
