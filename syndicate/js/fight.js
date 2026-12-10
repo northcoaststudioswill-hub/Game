@@ -1502,7 +1502,7 @@
     { const over = !!(F.active && (phase === 'mortal' || phase === 'ko')); if (over !== !!F._over) { F._over = over; document.body.classList.toggle('fight-over', over); } }       // the buttons step aside for the finish and the victory
     if (!F.active) return;
     if (arena && arena.seeThrough && P && E) arena.seeThrough([[P.x / S, 1.1, P.y / S], [E.x / S, 1.1, E.y / S]], rdt);
-    if (F.paused) { dtFx = 0; sync(0); return; }
+    if (F.paused) { dtFx = 0; sync(0); if (G.input) { G.input.pressed.length = 0; G.input.tapAtk = false; } return; }
     let dt = rdt * F.speed;
     dtFx = dt;       // blade wakes fade in real time, even while a hit holds the frame
     if (hitstop > 0) { hitstop -= dt; dt *= 0.05; }

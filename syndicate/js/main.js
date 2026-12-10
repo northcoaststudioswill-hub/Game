@@ -47,7 +47,9 @@
     G.audioInit();
     if (G.scene === 'fight') {
       if (e.code === 'Escape' || e.code === 'KeyP') { if (G.fight.paused) { if (e.code === 'Escape' && G.ui.isOpen() && !document.querySelector('#panel #pset') && G._pad && G._pad.back()) return; G.ui.close(); G.fight.paused = false; } else G.ui.pause(); }       // Escape inside Settings or Controls steps back to the pause menu, like B
-      if (KEYMAP[e.code] && !e.repeat) In.pressed.push(KEYMAP[e.code]);
+      if (KEYMAP[e.code] && !e.repeat && !G.fight.paused && !G.ui.isOpen()) In.pressed.push(KEYMAP[e.code]);       // a key pressed on the pause card does nothing in the bout
+    } else if (G.scene === 'title') {
+      if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back())) G.ui.title(); }       // Esc steps back out of How to Play, Settings and the rest
     } else if (G.scene === 'hub' || G.scene === 'hideout') {
       if (e.code === 'Tab' && !G.ui.isOpen()) e.preventDefault();       // held, Tab shows every place's name
       if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back())) G.ui.close(); G.ui.topbar(); }       // a page's own Back first (the Finisher list back to the Guildmaster), then close
