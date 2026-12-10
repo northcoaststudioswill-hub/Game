@@ -1804,6 +1804,21 @@ kit.skills(c), kit.swing(c) (shoot or let go, for brains and tests). Button: Swi
 
 kit: `giveSkill`, `skillList`, `skills`, `swing`, `swinging`, `takeSkill`
 
+## splitview
+
+*kits · on · needs players, camera, render, hero, input, level*
+
+```
+SPLITVIEW: two players on one screen share a camera until they drift apart; past `at` m the picture slides into two
+views (side by side on a wide screen, stacked on a tall one) and slides back together when they meet again (`join`
+m, lower, so it does not flicker). While split, each player moves relative to their own view and turns it with
+their right stick, and nobody is pulled back to player one. With three or four players, or while a screen look
+(kits/post) draws the picture, the shared camera stays. Game file: "split": { "at": 16, "join": 10, "on": true }.
+Kit: splitView() -> { split, k }, splitNow(true | false) forces it (tests, menus). Events: split (on).
+```
+
+kit: `splitNow`, `splitView`
+
 ## story
 
 *kits · on · needs ui, input, hero, missions · uses editor*

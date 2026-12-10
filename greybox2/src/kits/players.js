@@ -12,6 +12,7 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   const TAG = ['', '#2ec4b6', '#ff6fb5', '#f4f1ea'];
   const slots = [null, null, null, null];   // the character of each joined player (slot 0 is the hero)
   const labels = [];
+  const TETHER = { far: 28, shared: true };   // kits/splitview widens this and takes the camera over while the screen is split
   const designs = () => {   // what a player can be: the cast's designs, then the hero's body
     const cast = (gb.config.cast) || {};
     return Object.keys(cast).map((id) => ({ id, cfg: cast[id] })).concat([{ id: null, cfg: gb.config.hero || {} }]);
@@ -99,7 +100,7 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
     for (let i = 1; i < MAX; i++) {
       const c = slots[i]; if (!c) continue;
       const P = c.state;
-      if (Math.hypot(P.pos.x - h.pos.x, P.pos.z - h.pos.z) > 28 || P.pos.y < -20) {
+      if (Math.hypot(P.pos.x - h.pos.x, P.pos.z - h.pos.z) > TETHER.far || P.pos.y < -20) {
         gb.motion.teleport(c, h.pos.x - Math.sin(h.yaw) * 1.5, h.pos.y + 0.5, h.pos.z - Math.cos(h.yaw) * 1.5);
         gb.ui.toast('Player ' + (i + 1) + ' caught up');
       }
@@ -107,7 +108,7 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   });
   // The shared camera: aimed at the middle of everyone, far enough back to see them all.
   gb.camera.focus('players', () => {
-    if (count() < 2) return null;
+    if (count() < 2 || !TETHER.shared) return null;
     const all = [gb.hero.hero].concat(slots.filter(Boolean));
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y = 0;
     for (const c of all) { const P = c.state; x0 = Math.min(x0, P.pos.x); x1 = Math.max(x1, P.pos.x); z0 = Math.min(z0, P.pos.z); z1 = Math.max(z1, P.pos.z); y += P.visY + 1.2 * c.K; }
@@ -118,11 +119,12 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   gb.phase('ui', () => {
     for (let i = 1; i < MAX; i++) {
       const c = slots[i], L = labels[i]; if (!c || !L) continue;
+      L.el.style.display = TETHER.shared ? '' : 'none';
       c.nodes.head.getWorldPosition(head); head.y += 0.4 * c.K;
       L.at(head, gb.render.camera);
       L.el.style.transform += ' translate(-50%,-100%)';
     }
   });
-  return { slots, join, leave, count, addPlayer,
+  return { slots, join, leave, count, addPlayer, TETHER,
     kit: { players: () => count(), addPlayer: (padIndex) => { const s = freeSlot(); return s > 0 ? join(s, padIndex === undefined ? -1 : padIndex) : null; }, removePlayer: (n) => leave(n - 1), playerChar: (n) => n === 1 ? gb.hero.hero : slots[n - 1] } };
 });

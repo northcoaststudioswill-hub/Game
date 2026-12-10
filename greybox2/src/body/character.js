@@ -72,7 +72,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   function wish(c) {
     const I = c.intent;
     if (I.world) { const mag = Math.min(1, Math.hypot(I.wx, I.wz)); return { wx: I.wx, wz: I.wz, mag }; }
-    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const yaw = c.camYaw != null ? c.camYaw : gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);   // camYaw: their own view (kits/splitview)
     const wx = fx * I.my + rx * I.mx, wz = fz * I.my + rz * I.mx;
     return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)) };
   }

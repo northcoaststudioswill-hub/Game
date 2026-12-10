@@ -742,7 +742,7 @@ GB.module('render', { needs: [] }, (gb) => {
     obj.removeFromParent();
     obj.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
   }
-  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f), setDraw: (f) => { drawer = f; },
+  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f), setDraw: (f) => { drawer = f; }, getDraw: () => drawer,
     kit: { THREE: T, scene, camera3d: camera, renderStats: () => Object.assign({}, stats) } };
 });
 
@@ -2364,7 +2364,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   function wish(c) {
     const I = c.intent;
     if (I.world) { const mag = Math.min(1, Math.hypot(I.wx, I.wz)); return { wx: I.wx, wz: I.wz, mag }; }
-    const yaw = gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const yaw = c.camYaw != null ? c.camYaw : gb.camera.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);   // camYaw: their own view (kits/splitview)
     const wx = fx * I.my + rx * I.mx, wz = fz * I.my + rz * I.mx;
     return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)) };
   }
@@ -18246,6 +18246,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Shrines, blessings and pacts', 'thing', 'A shrine offers two blessings (faster, higher jumps, more health, less harm, stronger auto weapons) and a pact: a curse now, two blessings once enough foes fall (kits/boons).', '{ "type": "shrine", "at": [x, z], "pact": true }  game file: "boons": { "pactKills": 8 }', 'shrine blessing boon pact curse altar buff perk upgrade roguelike run modifier devil deal offering'],
     ['Sketch look', 'post', 'Pencil hatching over the scene, like a drawing in a notebook (kits/post).', '"post": { "look": "sketch" }', 'sketch pencil hand drawn doodle notebook paper drawing crosshatch ink'],
     ['Falling off an edge (ring-out)', 'module', 'A long drop off a ledge into a pit, water or the void gets a puff at the edge, a beat of hit-stop, a shout and a camera that watches from the lip; the landing splashes, hisses or raises dust. Foes knocked off score Ring out (kits/ringout).', '"ringout": { "drop": 6, "camera": true, "shout": true }', 'ring out ringout fall off edge knocked off ledge void pit plunge tumble fell off the map knock off platform sumo'],
+    ['Split screen for two players', 'module', 'Two players share one camera; when they wander far apart the screen slides into two views (side by side, or stacked on a phone held upright) and slides back when they meet (kits/splitview).', '"split": { "at": 16, "join": 10 }', 'split screen splitscreen couch co-op two player local multiplayer second view divided screen'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -20502,6 +20503,7 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   const TAG = ['', '#2ec4b6', '#ff6fb5', '#f4f1ea'];
   const slots = [null, null, null, null];   // the character of each joined player (slot 0 is the hero)
   const labels = [];
+  const TETHER = { far: 28, shared: true };   // kits/splitview widens this and takes the camera over while the screen is split
   const designs = () => {   // what a player can be: the cast's designs, then the hero's body
     const cast = (gb.config.cast) || {};
     return Object.keys(cast).map((id) => ({ id, cfg: cast[id] })).concat([{ id: null, cfg: gb.config.hero || {} }]);
@@ -20589,7 +20591,7 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
     for (let i = 1; i < MAX; i++) {
       const c = slots[i]; if (!c) continue;
       const P = c.state;
-      if (Math.hypot(P.pos.x - h.pos.x, P.pos.z - h.pos.z) > 28 || P.pos.y < -20) {
+      if (Math.hypot(P.pos.x - h.pos.x, P.pos.z - h.pos.z) > TETHER.far || P.pos.y < -20) {
         gb.motion.teleport(c, h.pos.x - Math.sin(h.yaw) * 1.5, h.pos.y + 0.5, h.pos.z - Math.cos(h.yaw) * 1.5);
         gb.ui.toast('Player ' + (i + 1) + ' caught up');
       }
@@ -20597,7 +20599,7 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   });
   // The shared camera: aimed at the middle of everyone, far enough back to see them all.
   gb.camera.focus('players', () => {
-    if (count() < 2) return null;
+    if (count() < 2 || !TETHER.shared) return null;
     const all = [gb.hero.hero].concat(slots.filter(Boolean));
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y = 0;
     for (const c of all) { const P = c.state; x0 = Math.min(x0, P.pos.x); x1 = Math.max(x1, P.pos.x); z0 = Math.min(z0, P.pos.z); z1 = Math.max(z1, P.pos.z); y += P.visY + 1.2 * c.K; }
@@ -20608,12 +20610,13 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
   gb.phase('ui', () => {
     for (let i = 1; i < MAX; i++) {
       const c = slots[i], L = labels[i]; if (!c || !L) continue;
+      L.el.style.display = TETHER.shared ? '' : 'none';
       c.nodes.head.getWorldPosition(head); head.y += 0.4 * c.K;
       L.at(head, gb.render.camera);
       L.el.style.transform += ' translate(-50%,-100%)';
     }
   });
-  return { slots, join, leave, count, addPlayer,
+  return { slots, join, leave, count, addPlayer, TETHER,
     kit: { players: () => count(), addPlayer: (padIndex) => { const s = freeSlot(); return s > 0 ? join(s, padIndex === undefined ? -1 : padIndex) : null; }, removePlayer: (n) => leave(n - 1), playerChar: (n) => n === 1 ? gb.hero.hero : slots[n - 1] } };
 });
 
@@ -22663,6 +22666,68 @@ GB.module('skills', { needs: ['character', 'input', 'render', 'level', 'sound', 
       takeSkill: (c, s) => { c = c || gb.hero.hero; return setSkills(c, (c.bodyCfg.skills || []).filter((q) => q !== s)); },
       swing: (c) => shoot(c || gb.hero.hero), swinging: (c) => !!((c || gb.hero.hero).skill && (c || gb.hero.hero).skill.swing)
     } };
+});
+
+// ===== kits/splitview  (src/kits/splitview.js)
+GB.layer = 'kits';
+/* SPLITVIEW: two players on one screen share a camera until they drift apart; past `at` m the picture slides into two
+   views (side by side on a wide screen, stacked on a tall one) and slides back together when they meet again (`join`
+   m, lower, so it does not flicker). While split, each player moves relative to their own view and turns it with
+   their right stick, and nobody is pulled back to player one. With three or four players, or while a screen look
+   (kits/post) draws the picture, the shared camera stays. Game file: "split": { "at": 16, "join": 10, "on": true }.
+   Kit: splitView() -> { split, k }, splitNow(true | false) forces it (tests, menus). Events: split (on). */
+GB.module('splitview', { needs: ['players', 'camera', 'render', 'hero', 'input', 'level'], uses: [] }, (gb) => {
+  const cfg = Object.assign({ at: 16, join: 10, on: true }, gb.config.split || {});
+  const R = gb.render, PL = gb.players, L = gb.level, cam1 = R.camera;
+  const cam2 = new T.PerspectiveCamera(cam1.fov, 1, cam1.near, cam1.far);
+  const V = { split: false, k: 0, forced: null, yaw: 0, pitch: 0.35, tgt: new T.Vector3(), want: new T.Vector3(), ready: false };
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;background:#111;z-index:4;pointer-events:none;display:none';
+  document.body.appendChild(bar);
+  const two = () => (PL.count() === 2 ? PL.slots.find(Boolean) : null);
+  const wide = () => innerWidth >= innerHeight;
+  function draw() {
+    const r = R.renderer, W = innerWidth, H = innerHeight, k = V.k, w1 = wide() ? Math.round(W * (1 - 0.5 * k)) : W, h1 = wide() ? H : Math.round(H * (1 - 0.5 * k));
+    r.setScissorTest(true);
+    const view = (cam, x, y, w, h) => { if (w < 2 || h < 2) return; cam.aspect = w / h; cam.updateProjectionMatrix(); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.render(R.scene, cam); };
+    if (wide()) { view(cam1, 0, 0, w1, H); view(cam2, w1, 0, W - w1, H); }
+    else { view(cam1, 0, H - h1, W, h1); view(cam2, 0, 0, W, H - h1); }   // viewports count from the bottom: player one on top
+    r.setScissorTest(false); r.setViewport(0, 0, W, H); cam1.aspect = W / H; cam1.updateProjectionMatrix();
+  }
+  function setSplit(on) {
+    if (V.split === on) return; V.split = on; PL.TETHER.shared = !on; PL.TETHER.far = on ? 1e9 : 28;
+    const c = two();
+    if (on) { V.yaw = gb.camera.cam.yaw; V.pitch = gb.camera.cam.pitch; cam2.position.copy(cam1.position); cam2.quaternion.copy(cam1.quaternion); V.ready = false; R.setDraw(draw); }
+    else if (c) c.camYaw = null;
+    gb.emit('split', on);
+  }
+  gb.phase('camera', (dt) => {
+    const c = two();
+    if (!c || !cfg.on || (R.getDraw() && R.getDraw() !== draw)) { if (V.split) setSplit(false); V.k = 0; finish(); return; }
+    const h = gb.hero.hero.state.pos, P = c.state.pos, d = Math.hypot(P.x - h.x, P.z - h.z);
+    const want = V.forced != null ? V.forced : V.split ? d > cfg.join : d > cfg.at;
+    if (want !== V.split) setSplit(want);
+    V.k = Math.max(0, Math.min(1, V.k + (V.split ? dt : -dt) * 2.5));
+    if (!V.split && V.k === 0) { finish(); return; }
+    // player two's own camera: behind them, turned by their right stick, pulled in by hills
+    const p2 = gb.input.player(c.player);
+    if (p2) { V.yaw -= (p2.lookX || 0) * 2.4 * dt; V.pitch = Math.max(-0.2, Math.min(1.2, V.pitch + (p2.lookY || 0) * 1.6 * dt)); }
+    if (!(p2 && p2.lookX)) { const back = c.state.yaw + Math.PI, dd = Math.atan2(Math.sin(back - V.yaw), Math.cos(back - V.yaw)); if (Math.hypot(c.state.vel.x, c.state.vel.z) > 1) V.yaw += dd * (1 - Math.exp(-1.2 * dt)); }
+    c.camYaw = V.split ? V.yaw : null;
+    V.tgt.set(P.x, (c.state.visY != null ? c.state.visY : P.y) + 1.2 * (c.K || 1), P.z);
+    let dist = 5.5;
+    const cp = Math.cos(V.pitch), dx = Math.sin(V.yaw) * cp, dy = Math.sin(V.pitch), dz = Math.cos(V.yaw) * cp;
+    for (let s = 1; s <= 10; s++) { const u = dist * s / 10; if (V.tgt.y + dy * u < L.heightAt(V.tgt.x + dx * u, V.tgt.z + dz * u) + 0.3) { dist = Math.max(0.8, dist * (s - 1) / 10); break; } }
+    V.want.set(V.tgt.x + dx * dist, V.tgt.y + dy * dist, V.tgt.z + dz * dist);
+    if (!V.ready) { V.ready = true; cam2.position.lerp(V.want, 0.15); } else cam2.position.lerp(V.want, 1 - Math.exp(-8 * dt));
+    cam2.lookAt(V.tgt);
+    const W = innerWidth, H = innerHeight; bar.style.display = V.k > 0 ? 'block' : 'none';
+    const B = bar.style;
+    if (wide()) { B.left = Math.round(W * (1 - 0.5 * V.k) - 2) + 'px'; B.top = '0'; B.width = '4px'; B.height = '100%'; }
+    else { B.top = Math.round(H * (1 - 0.5 * V.k) - 2) + 'px'; B.left = '0'; B.height = '4px'; B.width = '100%'; }
+  });
+  function finish() { bar.style.display = 'none'; if (R.getDraw() === draw) R.setDraw(null); }
+  return { V, cam2, kit: { splitView: () => ({ split: V.split, k: +V.k.toFixed(2) }), splitNow: (on) => { V.forced = on == null ? null : !!on; } } };
 });
 
 // ===== kits/story  (src/kits/story.js)

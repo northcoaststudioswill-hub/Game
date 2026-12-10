@@ -47,6 +47,6 @@ GB.module('render', { needs: [] }, (gb) => {
     obj.removeFromParent();
     obj.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
   }
-  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f), setDraw: (f) => { drawer = f; },
+  return { canvas, renderer, scene, camera, sun, hemi, sky, sunAt, stats, dispose, SKY, beforeDraw: (f) => BEFORE.push(f), setDraw: (f) => { drawer = f; }, getDraw: () => drawer,
     kit: { THREE: T, scene, camera3d: camera, renderStats: () => Object.assign({}, stats) } };
 });
