@@ -48,8 +48,12 @@ body.clean #ui,body.clean #tp{display:none}body.clean #show{display:block;opacit
 input,select,textarea{font-size:16px}
 #recNote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tp,64px) + 12px);z-index:7;max-width:min(92vw,460px);background:rgba(10,11,9,.95);border:1px solid rgba(63,214,200,.5);border-radius:10px;padding:10px 14px;font-size:13px;opacity:1}
 textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
-#lyrList{max-height:220px;overflow:auto;margin-top:4px}.wl{display:grid;grid-template-columns:24px 56px 1fr 78px;gap:4px;align-items:center;margin:3px 0}.wl input,.wl select{min-height:26px;padding:2px 5px;font-size:11px}.wl button{min-height:26px;padding:0 4px;font-size:11px}.wl.cur input{border-color:#3fd6c8;color:#bff6ef}
+#lyrList{max-height:220px;overflow:auto;margin-top:4px}.wl{display:grid;grid-template-columns:24px 56px 1fr;gap:4px;align-items:center;margin:3px 0 7px}.wl2{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}.wl input,.wl select{min-height:26px;padding:2px 5px;font-size:11px}.wl button{min-height:26px;padding:0 4px;font-size:11px}.wl.cur input{border-color:#3fd6c8;color:#bff6ef}
 #cap{position:fixed;left:4%;right:4%;bottom:9%;text-align:center;font:600 clamp(17px,3.6vw,36px)/1.25 Georgia,serif;color:#e8fffb;text-shadow:0 0 14px rgba(63,214,200,.9),0 2px 5px #000;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s;letter-spacing:.03em}
+.holdB{display:block;width:100%;min-height:66px;font-size:18px;font-weight:800;letter-spacing:.08em;border-radius:14px;border:2px solid #3fd6c8;background:rgba(63,214,200,.1);color:#bff6ef;touch-action:none;-webkit-touch-callout:none}
+.holdB.holding,.holdT.holding{background:#c9a8ff;border-color:#c9a8ff;color:#140c1c;box-shadow:0 0 22px rgba(201,168,255,.6)}
+.holdT{min-width:64px;border-radius:20px;border:2px solid #3fd6c8;color:#bff6ef;font-weight:800;touch-action:none;-webkit-touch-callout:none}
+#acts,#faces,#grooves{grid-template-columns:repeat(4,1fr)}#acts button,#faces button,#grooves button{font-size:12px;padding:6px 2px;min-height:36px}
 #tapBig{position:fixed;right:14px;bottom:14px;z-index:6;display:none;width:120px;height:120px;border-radius:50%;font:700 15px system-ui;background:#3fd6c8;color:#0c0d0b;border:0;box-shadow:0 0 24px rgba(63,214,200,.6)}#tapBig.on{display:block}
 #card{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#e9e3d2 0%,#d6cfbb 70%,#a59d86 100%);color:#16140f;font:15px/1.55 'Courier New',Courier,monospace;padding:6vh 8vw;cursor:pointer}
 #card.on{display:flex}#card .in{max-width:620px;white-space:pre-wrap}#card h2{font:700 clamp(22px,5vw,44px)/1.1 'Courier New',monospace;letter-spacing:.3em;text-align:center;margin:0 0 18px}#card .from{opacity:.6;margin-top:14px;text-align:right}
@@ -60,9 +64,22 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
 <div id="load"><h1>UNQUIET · STAGE</h1><p>Getting the band on stage.</p><p id="msg">Starting</p><div id="bar"><i></i></div></div>
 <div id="ui">
   <div id="hd"><h1>STAGE</h1><a href="play.html" id="toGame">Back to the game</a><button id="fold" aria-label="Fold the panel">▾</button></div>
-  <div id="tabs"><button data-t="band" class="on">Band</button><button data-t="song">Song</button><button data-t="words">Words</button><button data-t="cam">Camera</button><button data-t="lights">Lights</button><button data-t="cards">Cards</button></div>
+  <div id="tabs"><button data-t="live" class="on">Live</button><button data-t="band">Band</button><button data-t="song">Song</button><button data-t="words">Words</button><button data-t="cam">Camera</button><button data-t="lights">Lights</button><button data-t="cards">Cards</button></div>
   <div id="panes">
-  <div class="pane on" data-p="band"><div class="sec"><div class="note" style="margin:0 0 8px">Who's on stage, what they play, and what they do. "Follow the song" picks moves from how loud each bar is.</div><div id="slots"></div></div></div>
+  <div class="pane on" data-p="live">
+    <div class="sec"><b>Sing</b>
+      <button id="singBig" class="holdB">Hold to sing</button>
+      <div class="row tg"><button id="singRec">Record holds</button><button id="singClear">Clear holds</button></div>
+      <div class="note" id="singNote"></div></div>
+    <div class="sec"><b>Moves</b><div class="row"><label>For</label><select id="liveWho" style="flex:1"></select></div>
+      <div class="grid" id="acts"></div>
+      <div class="row tg"><button id="liveBack" class="on">Back to auto after 2 bars</button></div></div>
+    <div class="sec"><b>Face</b><div class="grid" id="faces"></div></div>
+    <div class="sec"><b>Drums</b><div class="grid" id="grooves"></div><div class="row tg"><button id="dFill">Fill!</button><button id="dCrash">Crash!</button></div>
+      <div class="note">Auto follows the song: half-time when it's quiet, a build and a fill into the loud parts, a crash on the way in, toms when the words are about drums or hearts.</div></div>
+    <div class="note">Keys: hold S to sing. J jump, R run, D dance, K kneel, W windmill, M mic out, T twitch, B belt, A auto. F fill, C crash. 1 to 9 for shots, H hides the controls.</div>
+  </div>
+  <div class="pane" data-p="band"><div class="sec"><div class="note" style="margin:0 0 8px">Who's on stage, what they play, and what they do. "Follow the song" picks moves from how loud each bar is.</div><div id="slots"></div></div></div>
   <div class="pane" data-p="song">
     <div class="sec"><b>Song</b>
       <div class="row"><select id="gameSong" style="width:100%"></select></div>
@@ -80,13 +97,14 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
     <div class="sec"><div class="note" style="margin-top:0">Paste the lyrics, one line per row, or load a timed .lrc file. Tap through them while the song plays to set when each line starts. Each line can call its own shot.</div>
     <textarea id="lyrText" placeholder="Paste lyrics here"></textarea>
     <div class="row"><button id="lyrUse">Use these words</button><button id="lyrLoad">Load .lrc</button><input id="lyrFile" type="file" style="display:none"></div>
-    <div class="row tg"><button id="lyrTap">Tap timing</button><button id="lyrCap" class="on">Captions</button><button id="lyrShots" class="on">Words call shots</button><button id="lyrSave">Save .lrc</button></div>
+    <div class="row tg"><button id="lyrTap">Tap timing</button><button id="lyrCap" class="on">Captions</button><button id="lyrShots" class="on">Words call shots</button><button id="lyrActs" class="on">Words move the singer</button><button id="lyrSave">Save .lrc</button></div>
     <div class="note" id="lyrNote"></div>
     <div id="lyrList"></div></div>
   </div>
   <div class="pane" data-p="cam">
     <div class="sec"><b>Cuts</b>
       <div class="row"><label>Cut every</label><select id="cut"><option value="0">never</option><option value="1">bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select></div>
+      <div class="row tg"><button id="brollOn" class="on">B-roll in auto cuts</button></div>
       <div class="row"><label>Drift</label><input id="drift" type="range" min="0" max="1" step=".05" value=".5" style="flex:1"></div>
       <div class="note">Pick a shot from the strip at the bottom at any time, or press 1 to 9. The Mic cam rides the singer's mic.</div>
     </div>
@@ -110,7 +128,7 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
     <div id="tpTop"><span id="dot"></span><span id="beatN">1.1</span><span id="tpSong">No song: the band keeps time on its own</span></div>
     <div id="prog"><i></i></div>
   </div>
-  <div id="tpR"><button id="rec" title="Records the stage, and the song if one is playing, to a video file. Screen recording always works too.">● Rec</button><button id="clean" aria-label="Hide controls">Hide</button></div>
+  <div id="tpR"><button id="singT" class="holdT" aria-label="Hold to sing">Sing</button><button id="rec" title="Records the stage, and the song if one is playing, to a video file. Screen recording always works too.">● Rec</button><button id="clean" aria-label="Hide controls">Hide</button></div>
   <div id="shots"></div>
 </div>
 <div class="note" id="recNote" style="display:none"></div>

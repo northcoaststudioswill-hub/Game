@@ -9,6 +9,9 @@ import { SONG_WORDS } from './songwords.js';
 import { PAGES } from './lyrics.js';
 import { halcyon, torchbearers, watchers, sky } from './vista.js';
 import { CAST, VELL, MERETH, CORRA, ISMAY, AUREL, STILLED, HOLLIS } from './cast.js';
+import { drumKit, Drummer, GROOVES, GROOVE_KEYS } from './stage-drums.js';
+import { FACES, FACE_KEYS, addMouth, faceFrame, readLine } from './stage-face.js';
+import { visionScene, VISION_KEYS } from './visions.js';
 
 const $ = id => document.getElementById(id), cv = $('c');
 const PEOPLE = [['Ode', CAST[0]], ['Calder', CAST[1]], ['Pell', CAST[5]], ['Sable', CAST[6]], ['Citizen', CAST[4]], ['Orsolo', CAST[3]], ['Hollis', HOLLIS],
@@ -17,12 +20,16 @@ const WEAP = { torch: 'rattle', antlers: 'horns', bell: 'bass', pike: 'mic', hoo
 const PROPS = s => s.who === 'Ode' ? [['mic', 'Mic'], ['redmic', 'Lamp mic'], ['torch', 'The Torch'], ['antlers', "Kesh's antlers"], ['pike', 'The Wick Pike'], ['bell', 'The Bellbreaker'], ['hooks', 'The Wire Hooks'], ['none', 'Nothing']] : [['own', 'Their own'], ['mic', 'Mic'], ['redmic', 'Lamp mic'], ['none', 'Nothing']];
 const ROLES = { lead: 'Out front', groove: 'Beside', drums: 'Drums', keys: 'Keys', off: 'Off stage' };
 const movesFor = role => role === 'off' ? ['auto'] : ['auto'].concat(movesFor0(role));
-const movesFor0 = role => role === 'drums' ? PERFORM.filter(k => CLIPS[k].role === 'drums').concat(['seated'])
+const movesFor0 = role => role === 'drums' ? GROOVE_KEYS
   : role === 'keys' ? PERFORM.filter(k => CLIPS[k].role === 'keys' || CLIPS[k].role === 'groove')
     : PERFORM.filter(k => CLIPS[k].role === 'groove' || CLIPS[k].role === 'lead').concat(POSES.filter(k => CLIPS[k].role === 'pose'));
 const NAMES = { auto: 'Follow the song', nod: 'Nod', bounce: 'Bounce', sway: 'Sway', stomp: 'Stomp', march: 'March', headbang: 'Headbang', fistPump: 'Fist pump', armsUp: 'Arms up', clapUp: 'Clap overhead', wave: 'Wave',
   jump: 'Jump', spin: 'Spin', scream: 'Lean back', torchHigh: 'Torch high', torchMarch: 'Torch march', freefall: 'Freefall', sing: 'Sing', belt: 'Belt it out', build: 'Build and drop', keys: 'Play keys', drums: 'Play drums', drumFill: 'Drum fill', seated: 'Sit (still)',
-  pPoint: 'Pose: point', pKneel: 'Pose: kneel', pWide: 'Pose: arms wide', pHunch: 'Pose: hunched', pFist: 'Pose: fist up', pSit: 'Pose: sit', pBack: 'Pose: over the shoulder', pSky: 'Pose: look up', pWard: 'Pose: ward off', pAntlers: 'Pose: antlers low', pLetter: 'Pose: reading a letter' };
+  pPoint: 'Pose: point', pKneel: 'Pose: kneel', pWide: 'Pose: arms wide', pHunch: 'Pose: hunched', pFist: 'Pose: fist up', pSit: 'Pose: sit', pBack: 'Pose: over the shoulder', pSky: 'Pose: look up', pWard: 'Pose: ward off', pAntlers: 'Pose: antlers low', pLetter: 'Pose: reading a letter', runInPlace: 'Run in place', dance: 'Dance', kneelSing: 'Kneel and sing', windmill: 'Windmill arms', crowd: 'Mic to the crowd', twitch: 'Twitch', hop: 'Hop', bow: 'Bow' };
+for (const k of GROOVE_KEYS) NAMES[k] = 'Drums: ' + GROOVES[k].n;
+// the live pad: what a performer can be told to do, with short names for the buttons
+const ACTS_LIVE = ['auto', 'sing', 'belt', 'jump', 'hop', 'runInPlace', 'dance', 'kneelSing', 'windmill', 'crowd', 'spin', 'scream', 'headbang', 'fistPump', 'armsUp', 'twitch', 'stomp', 'sway', 'pKneel', 'bow'];
+const ACT_N = { auto: 'Auto', sing: 'Sing', belt: 'Belt', jump: 'Jump', hop: 'Hop', runInPlace: 'Run', dance: 'Dance', kneelSing: 'Kneel & sing', windmill: 'Windmill', crowd: 'Mic out', spin: 'Spin', scream: 'Lean back', headbang: 'Headbang', fistPump: 'Fist pump', armsUp: 'Arms up', twitch: 'Twitch', stomp: 'Stomp', sway: 'Sway', pKneel: 'Kneel', bow: 'Bow' };
 
 /* ---------- renderer, camera ---------- */
 const COARSE = matchMedia('(pointer: coarse)').matches; // a phone or tablet: fewer pixels, no multisampling, so the band keeps up
@@ -84,20 +91,6 @@ function setSetting(k) { setting = k; SET.visible = k === 'stage'; DARK.visible 
 
 /* ---------- props: what the band plays, kept simple so the bodies carry the performance ---------- */
 const PROP = { wood: 0x5a3a24, chrome: 0x9a9a9e, skin: 0xd8d0bc, shell: 0x3a2a4a, brass: 0xb08a40, dark: 0x1c1c20, key: 0xe8e4d8 };
-function drumKit() {
-  const g = new THREE.Group(); scene.add(g); const cyl = (r, h, s = 20) => new THREE.CylinderGeometry(r, r, h, s);
-  mk(cyl(.2, .06), PROP.dark, 0, .47, 0, g); mk(cyl(.03, .45, 8), PROP.chrome, 0, .22, 0, g);                       // stool
-  const bd = mk(cyl(.32, .36), PROP.shell, 0, .66, .82, g); bd.rotation.x = Math.PI / 2;                              // bass drum
-  mk(cyl(.31, .01), PROP.skin, 0, .66, 1.01, g).rotation.x = Math.PI / 2;
-  mk(cyl(.17, .14), PROP.shell, -.32, .7, .5, g); mk(cyl(.17, .01), PROP.skin, -.32, .775, .5, g);                  // snare
-  for (const [x, z] of [[-.16, .72], [.2, .72]]) { const t = mk(cyl(.13, .16), PROP.shell, x, 1.07, z, g); t.rotation.x = -.35; }   // rack toms
-  mk(cyl(.2, .3), PROP.shell, .52, .55, .52, g); mk(cyl(.2, .01), PROP.skin, .52, .705, .52, g);                    // floor tom
-  mk(cyl(.015, .95, 6), PROP.chrome, -.6, .48, .55, g); for (const y of [.93, .96]) mk(new THREE.CylinderGeometry(.18, .18, .01, 24), PROP.brass, -.6, y, .55, g); // hi-hat
-  mk(cyl(.015, 1.35, 6), PROP.chrome, .7, .67, .95, g); const cr = mk(new THREE.CylinderGeometry(.27, .27, .01, 28), PROP.brass, .7, 1.36, .95, g); cr.rotation.x = .3; // crash
-  mk(cyl(.015, 1.25, 6), PROP.chrome, -.75, .62, 1.0, g); const rd = mk(new THREE.CylinderGeometry(.24, .24, .01, 28), PROP.brass, -.75, 1.26, 1.0, g); rd.rotation.x = .25;
-  for (const [x, z] of [[-.45, .3], [.5, .45]]) { mk(new THREE.CylinderGeometry(.004, .004, 1.6, 4), PROP.dark, x, 2.95, z, g); mk(new THREE.ConeGeometry(.12, .1, 14, 1, true), PROP.dark, x, 2.13, z, g); g.add(add(new THREE.SphereGeometry(.045, 10, 8), glow(0xffd9a0, 1), x, 2.08, z, g)); }
-  return g;
-}
 function keyStand() {
   const g = new THREE.Group(); scene.add(g);
   for (const s of [-1, 1]) for (const r of [.5, -.5]) mk(new THREE.BoxGeometry(.04, 1.05, .04), PROP.chrome, s * .45, .45, .55, g).rotation.z = s * r;
@@ -106,7 +99,7 @@ function keyStand() {
   return g;
 }
 // a handheld mic, closed in the right fist (the hand swaps to a fist sculpt while it holds one), so any of the cast can take the song
-const handMesh = a => a.rig.by.handR.children.find(o => o.isMesh && (o.geometry === a.built.geo.hand || o.geometry === FISTG));
+const handMesh = (a, side = 'R') => a.rig.by['hand' + side].children.find(o => o.isMesh && (o.geometry === a.built.geo.hand || o.geometry === FISTG));
 let FISTG = null;
 function handMic(a, red) {
   if (a.handMic && a.handMic.red === red) return a.handMic; if (a.handMic) a.handMic.parent.remove(a.handMic);
@@ -116,7 +109,15 @@ function handMic(a, red) {
   mk(new THREE.CylinderGeometry(.03, .022, .03, 12), PROP.chrome, 0, .14, 0, g);
   const h = mk(new THREE.SphereGeometry(.04, 12, 10), PROP.chrome, 0, .18, 0, g); h.scale.y = 1.1; g.traverse(o => o.frustumCulled = false); a.handMic = g; return g;
 }
-function fist(a, on) { const hm = handMesh(a); if (!hm) return; if (on && !FISTG) FISTG = fistGeo(); hm.geometry = on ? FISTG : a.built.geo.hand; }
+function fist(a, on, side = 'R') { const hm = handMesh(a, side); if (!hm) return; if (on && !FISTG) FISTG = fistGeo(); hm.geometry = on ? FISTG : a.built.geo.hand; }
+// a drumstick closed in either fist, coming out of the thumb side; `len` is grip to tip
+function mkStick(a, side) {
+  const hm = handMesh(a, side); if (!hm) return null; fist(a, true, side); if (a['stick' + side]) { a['stick' + side].visible = true; return a['stick' + side]; }
+  const g = new THREE.Group(); g.position.set(-.022, -.09, 0); g.rotation.x = Math.PI / 2; hm.add(g);
+  mk(new THREE.CylinderGeometry(.0085, .0115, .44, 8), 0xc9a878, 0, .14, 0, g); mk(new THREE.SphereGeometry(.011, 8, 6), 0xd8bc90, 0, .36, 0, g);
+  g.userData.len = .36; g.traverse(o => o.frustumCulled = false); a['stick' + side] = g; return g;
+}
+function dropSticks(a) { if (!a) return; for (const sd of ['L', 'R']) if (a['stick' + sd]) { a['stick' + sd].visible = false; if (!(sd === 'R' && a.handMic && a.handMic.visible)) fist(a, false, sd); } }
 function holdProp(s) { const a = s.a; if (!a) return; const pr = s.prop;
   if (a.def.prop === 'rattle') a.setWeapon(WEAP[pr] || 'none'); else if (a.mesh.prop) a.mesh.prop.visible = pr === 'own';
   const mic = pr === 'mic' || pr === 'redmic'; if (mic) handMic(a, pr === 'redmic').visible = true; else if (a.handMic) a.handMic.visible = false; fist(a, mic); s.micW = 0; }
@@ -135,11 +136,15 @@ function reach(B, T) { // move the wrist to T: open or close the elbow to the ri
   if (Math.abs(wpos(B.handR, _c).distanceTo(S) - d) > .01) turnWorld(B.farmR, _q.setFromAxisAngle(_n, 2 * (want - cur)));
   wpos(B.handR, _c); turnWorld(B.uarmR, _q.setFromUnitVectors(_a.subVectors(_c, S).normalize(), _b.subVectors(T, S).normalize()));
 }
-function micGrip(s, dt) {
+const MIC_MOVES = new Set(['sing', 'belt', 'kneelSing']), MIC_HOLD = new Set(['sing', 'belt', 'kneelSing', 'nod', 'sway', 'bounce', 'stomp', 'march', 'headbang', 'build', 'scream', 'clapUp', 'pHunch', 'pSky']); // where a mic near the face goes to the mouth by itself
+function micGrip(s, dt, force = null) {
   const a = s.a, mic = a.handMic; if (!mic || !mic.visible) return; const B = a.rig.by; a.group.updateMatrixWorld(true);
+  // between lines the mic comes down off the face, held loose at the chest
+  const dn = force === 0 && MIC_MOVES.has(s.cur) ? 1 : 0; s.dnW = (s.dnW || 0) + (dn - (s.dnW || 0)) * Math.min(1, dt * 6);
+  if (s.dnW > .01) { const P = B.chest.localToWorld(new THREE.Vector3(-.1, -.2, .26)); reach(B, wpos(B.handR, new THREE.Vector3()).lerp(P, s.dnW)); }
   const hmw = B.head.matrixWorld, up = new THREE.Vector3().setFromMatrixColumn(hmw, 1).normalize(), fw = new THREE.Vector3().setFromMatrixColumn(hmw, 2).normalize();
   const lips = new THREE.Vector3(0, .012, .1).applyMatrix4(hmw), near = wpos(B.handR, new THREE.Vector3()).distanceTo(lips);
-  const goal = near < .5 ? 1 : near > .75 ? 0 : 1 - (near - .5) / .25; s.micW = (s.micW || 0) + (goal - (s.micW || 0)) * Math.min(1, dt * 8); const w = s.micW; if (w < .01) return;
+  const goal = force === 1 ? 1 : force === 0 || !MIC_HOLD.has(s.cur) ? 0 : near < .5 ? 1 : near > .75 ? 0 : 1 - (near - .5) / .25; s.micW = (s.micW || 0) + (goal - (s.micW || 0)) * Math.min(1, dt * 8); const w = s.micW; if (w < .01) return;
   const dir = up.clone().multiplyScalar(.78).addScaledVector(fw, -.62).normalize(); // grip to grille: up and back, into the mouth
   const grip = lips.clone().addScaledVector(fw, .045).addScaledVector(dir, -.17);
   for (let it = 0; it < 3; it++) { // the fist sits a hand's length past the wrist, so aim the wrist, turn the hand, and correct
@@ -159,9 +164,9 @@ const slots = [
   { seedI: 3, who: 'Sable', role: 'drums', move: 'auto', prop: 'own', mic: false },
   { seedI: 5, who: 'Pell', role: 'off', move: 'auto', prop: 'own', mic: false }
 ];
-async function built(who) { if (!BUILT[who]) BUILT[who] = await buildCharacter(PEOPLE.find(p => p[0] === who)[1], m => { const el = $('msg'); if (el) el.textContent = `${who}: ${m}`; }); return BUILT[who]; }
+async function built(who) { if (!BUILT[who]) BUILT[who] = await buildCharacter({ ...PEOPLE.find(p => p[0] === who)[1], seam: 1 }, m => { const el = $('msg'); if (el) el.textContent = `${who}: ${m}`; }); return BUILT[who]; }
 function dropActor(s) { const a = s.a; if (!a) return; scene.remove(a.group); a.echo.forEach(e => scene.remove(e.g)); if (a.trail && a.trail.m) scene.remove(a.trail.m); s.a = null; }
-function dropProps(s) { for (const k of ['kit', 'keys', 'mic']) if (s[k]) { scene.remove(s[k]); s[k] = null; } }
+function dropProps(s) { for (const k of ['kit', 'keys', 'mic']) if (s[k]) { scene.remove(s[k]); s[k] = null; } if (s.drummer) { dropSticks(s.a); s.drummer = null; } }
 function place() { // where everybody stands follows from who is doing what
   const leads = slots.filter(s => s.role === 'lead' && s.a), grooves = slots.filter(s => s.role === 'groove' && s.a);
   leads.forEach((s, i) => { s.x = (i - (leads.length - 1) / 2) * 2.2; s.z = 1.2; s.yaw = 0; });
@@ -169,12 +174,15 @@ function place() { // where everybody stands follows from who is doing what
   let dn = 0, kn = 0; for (const s of slots) if (s.a && s.role === 'drums') { s.x = -2.6 + dn++ * 5.2; s.z = -1.9; s.yaw = .3 * (s.x < 0 ? 1 : -1); } else if (s.a && s.role === 'keys') { s.x = 2.8 - kn++ * 5.6; s.z = -1.5; s.yaw = -.3 * (s.x > 0 ? 1 : -1); }
   for (const s of slots) { if (!s.a) continue; const a = s.a; a.x = s.x; a.z = s.z; a.yaw = s.yaw; a.sink = -.32; // standing on the riser
     dropProps(s);
-    if (s.role === 'drums') { s.kit = drumKit(); s.kit.position.set(s.x, .32, s.z); s.kit.rotation.y = s.yaw; }
+    if (s.role === 'drums') { s.kit = drumKit(mk, glow, PROP, add); scene.add(s.kit); s.kit.position.set(s.x, .32, s.z); s.kit.rotation.y = s.yaw;
+      s.drummer = new Drummer(a, s.kit, mkStick); s.drummer.choose = bar => chooseGroove(s, bar); } else { s.drummer = null; dropSticks(a); }
     if (s.role === 'keys') { s.keys = keyStand(); s.keys.position.set(s.x, .32, s.z); s.keys.rotation.y = s.yaw; }
     if (s.role === 'lead' && s.mic) { s.mic = micStand(); s.mic.position.set(s.x, 0, s.z); s.mic.rotation.y = s.yaw; } }
 }
 function startMove(s, fade = .25) {
-  const a = s.a; if (!a) return; const m = s.move === 'auto' ? autoMove(s, Math.floor(clock / (60 / bpm) / 4)) : s.move; s.cur = m;
+  const a = s.a; if (!a) return;
+  if (s.role === 'drums') { if (s.drummer) s.drummer.forget(Math.floor(clock / (60 / bpm) / 4)); if (s.cur !== 'seated') { a.stopMoves(fade); a.play('seated', { fade: .3 }); s.cur = 'seated'; } return; }
+  const bar = Math.floor(clock / (60 / bpm) / 4), m = s.once && bar < s.once.until ? s.once.m : s.move === 'auto' ? autoMove(s, bar) : s.move; s.cur = m;
   a.stopMoves(fade); const c = CLIPS[m]; if (!c) return;
   if (c.loop) a.perform(m, bpm, clock, fade); else a.play(m, { fade: .3 });
 }
@@ -183,22 +191,41 @@ const AUTO = {
   lead: [['sing', 'sway', 'sing', 'nod'], ['sing', 'belt', 'sing', 'bounce'], ['belt', 'fistPump', 'jump', 'sing', 'armsUp', 'headbang']],
   groove: [['nod', 'sway'], ['bounce', 'stomp', 'clapUp', 'march'], ['headbang', 'jump', 'armsUp', 'fistPump']],
   drums: [['drums'], ['drums'], ['drums']], keys: [['keys'], ['keys'], ['keys']] };
+// the drummer's groove for a bar: what you set (with a fill or a crash you asked for), or what the song's loudness and words call for
+const drumAsk = {}; // bar -> 'fill' | 'crash' | groove, from the live buttons
+function chooseGroove(s, bar) {
+  const prev = s.drummer && s.drummer.plan[bar - 1], wasFill = prev && (prev.g === 'fill' || prev.g === 'build'), ask = drumAsk[bar];
+  if (ask === 'fill' || ask === 'build' || ask === 'stop') return { g: ask, crash: wasFill };
+  const crash = wasFill || ask === 'crash';
+  if (s.move !== 'auto') return { g: s.move, crash: crash && s.move !== 'stop' };
+  if (bar < 0) return { g: 'stop', crash: false };
+  const L = barLevel(bar), nx = barLevel(bar + 1), n2 = barLevel(bar + 2), line = lineAt(bar), tribal = /\b(drum|beat|heart|pound|march)\w*/i.test(line || '');
+  if (!song) { const ph = bar % 16; return { g: ph === 15 || ph === 7 ? 'fill' : ph < 8 ? 'beat' : (Math.floor(bar / 16) % 2 ? 'toms' : 'ride'), crash: crash || ph === 0 || ph === 8 }; }
+  if (L < 2 && n2 === 2 && nx < 2) return { g: 'build', crash };
+  if (nx > L || (bar % 8 === 7 && L > 0)) return { g: 'fill', crash };
+  const up = prev && L > barLevel(bar - 1);
+  const g = L === 0 ? (bar % 16 < 8 ? 'half' : 'ride') : L === 1 ? (tribal ? 'toms' : 'beat') : (tribal || Math.floor(bar / 8) % 2 ? 'toms' : 'drive');
+  return { g, crash: crash || up };
+}
+// the words being sung during a bar, if they're timed
+function lineAt(bar) { if (!words.length) return ''; const t = bar * 4 * 60 / bpm + (+$('off').value || 0); let w = null; for (const x of words) if (isFinite(x.t) && x.t <= t + 1) w = x; return w ? w.text : ''; }
 function barLevel(bar) { if (!song || !song.bars.length) return 1; const e = song.bars[Math.max(0, Math.min(song.bars.length - 1, bar))]; return e < .3 ? 0 : e < .7 ? 1 : 2; }
 function autoMove(s, bar) {
+  if (s.role === 'drums') return 'seated';
+  if (s.once && bar < s.once.until) return s.once.m;
   const L = barLevel(bar), nx = barLevel(bar + 1), pool = (AUTO[s.role] || AUTO.groove)[L];
-  if (s.role === 'drums') return (nx > L || bar % 8 === 7) && bar >= 0 ? 'drumFill' : 'drums';
   if (s.role === 'lead' && nx === 2 && L < 2 && song) return 'build';
   let m = pool[((bar >> 1) * 7 + s.seedI) % pool.length]; if (m === 'armsUp' && s.prop === 'torch') m = 'torchHigh'; return m;
 }
 async function setWho(i, who) {
   const s = slots[i]; s.who = who; dropActor(s); dropProps(s); if (s.role === 'off') { place(); return; }
-  const b = await built(who); if (s.who !== who) return; const a = new Actor(b, scene); s.a = a; a.echoAmt = 0;
+  const b = await built(who); if (s.who !== who) return; const a = new Actor(b, scene); s.a = a; a.echoAmt = 0; addMouth(a); s.cur = null;
   holdProp(s);
   place(); startMove(s, .01);
 }
 function setRole(i, role) { const s = slots[i]; const was = s.role; s.role = role; if (role === 'lead') s.sings = true; const ok = movesFor(role); if (!ok.includes(s.move)) s.move = ok[0];
   if (role === 'off') { dropActor(s); dropProps(s); place(); } else if (was === 'off' || !s.a) setWho(i, s.who); else { place(); startMove(s); } renderSlots(); }
-function renderSlots() {
+function renderSlots() { if (ready) renderLive();
   $('slots').innerHTML = slots.map((s, i) => `<div class="slot"><div class="r"><select data-k="who" data-i="${i}">${PEOPLE.map(p => `<option${p[0] === s.who ? ' selected' : ''}>${p[0]}</option>`).join('')}</select>
     <select data-k="role" data-i="${i}">${Object.entries(ROLES).map(([k, n]) => `<option value="${k}"${k === s.role ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="r" style="grid-template-columns:1fr"><select data-k="move" data-i="${i}"${s.role === 'off' ? ' disabled' : ''}>${movesFor(s.role).map(k => `<option value="${k}"${k === s.move ? ' selected' : ''}>${NAMES[k] || k}</option>`).join('')}</select></div>
@@ -214,6 +241,38 @@ function renderSlots() {
     renderSlots(); });
 }
 
+/* ---------- singing: hold to sing, and the holds kept with the song ---------- */
+const h01 = x => { const v = Math.sin(x * 127.1) * 43758.5453; return v - Math.floor(v); };
+let singRec = false, recT = -1, spans = [], spansFor = '';
+function loadSpans() { if (spansFor === songName) return spans; spansFor = songName; try { spans = JSON.parse(localStorage.getItem('unquiet-stage-sing:' + songName) || '[]'); } catch (e) { spans = []; } return spans; }
+function keepSpans() { try { if (songName) localStorage.setItem('unquiet-stage-sing:' + songName, JSON.stringify(spans)); } catch (e) { } singNote(); }
+function singState(s, t) {
+  if (!s.sings || s.role === 'off') return { on: false, mo: 0, heat: 0, ctl: false };
+  const sp = songName ? loadSpans() : [], timed = words.some(w => isFinite(w.t)), live = song && playing(), voice = live ? (song.mouth[Math.floor(t * FPS)] || 0) : 0;
+  const bt = clock * bpm / 60, k = Math.floor(bt * 2), syl = (.35 + .65 * h01(k * 7.13 + s.seedI)) * Math.pow(Math.max(0, Math.sin(Math.PI * (bt * 2 - k))), .7); // a syllable to every eighth note
+  let on, src;
+  if (s.singHold) { on = true; src = 'hold'; } else if (sp.length && audio && !(singRec && live)) { on = sp.some(([a, b]) => t >= a && t < b); src = 'spans'; }
+  else if (timed && audio) { on = lineOn; src = 'words'; } else if (live) { on = voice > .08; src = 'voice'; } else { on = MIC_MOVES.has(s.cur); src = 'beat'; }
+  const mo = !on ? (src === 'voice' ? voice : 0) : live ? Math.max(voice, .14 + .36 * syl) : .16 + .6 * syl;
+  const heat = on ? (.3 + .35 * barLevel(Math.floor(bt / 4))) * (mo > .45 ? 1.2 : .85) : 0;
+  return { on, mo, heat: Math.min(1, heat), ctl: src !== 'voice' && src !== 'beat' };
+}
+function singer() { return slots.find(s => s.a && s.sings && s.role === 'lead') || slots.find(s => s.a && s.sings) || slots[liveI]; }
+function singDown() { const s = singer(); if (!s || s.singHold) return; s.singHold = true; s.holdFrom = audio ? audio.currentTime : 0; $('singBig').classList.add('holding'); $('singT').classList.add('holding'); }
+function singUp() { const s = slots.find(x => x.singHold); if (!s) return; s.singHold = false; $('singBig').classList.remove('holding'); $('singT').classList.remove('holding');
+  if (singRec && playing() && songName) { const a = s.holdFrom, b = audio.currentTime; if (b > a + .05) { loadSpans(); spans = spans.filter(([x, y]) => y <= a || x >= b); spans.push([a, b]); spans.sort((p, q) => p[0] - q[0]); keepSpans(); } } }
+// recording runs over the song like tape: holds already there are wiped as the playhead passes them, unless you're holding
+function singRecFrame(t) { if (!singRec || !playing() || !songName) { recT = -1; return; } loadSpans(); if (recT < 0 || t < recT || t - recT > 1) { recT = t; return; }
+  const n = spans.length; spans = spans.filter(([a]) => !(a >= recT && a < t)); if (spans.length !== n) keepSpans(); recT = t; }
+function singNote() { const n = songName ? loadSpans().length : 0; $('singNote').textContent = !songName ? 'Load a song first to keep your holds with it. Holding works any time.' : singRec ? `Recording: hold while the words are sung. Holds already there are replaced as the song passes them. ${n} kept.` : n ? `${n} holds kept for this song: they play back by themselves. Turn on Record to redo them.` : 'Hold while the words are sung: the mic comes up to the mouth and the mouth moves. Turn on Record to keep your holds with this song.'; }
+// the face, when it's left to the song: the words' mood while a line is sung, how hard it's being sung, how loud the bar is
+let lineMood = null, lineAct = null;
+function autoFace(s, L, sg) {
+  if (s.role === 'drums') { const p = s.drummer && s.drummer.plan[Math.floor(clock * bpm / 240)]; return p && (p.g === 'fill' || p.g === 'build') ? 'mad' : L === 2 ? 'fierce' : L === 0 ? 'shut' : 'calm'; }
+  if (sg.on) { const w = words[lineI]; if (w && w.face && w.face !== 'auto') return w.face; if (lineMood && lineOn) return lineMood;
+    if (s.cur === 'belt' || s.cur === 'scream') return sg.heat > .75 ? 'scream' : 'fierce'; return L === 2 ? 'fierce' : L === 0 ? ((lineI >> 1) % 2 ? 'shut' : 'sad') : 'calm'; }
+  return L === 2 ? 'lift' : 'calm';
+}
 /* ---------- tempo and the song ---------- */
 const taps = [];
 $('bpm').onchange = () => { bpm = Math.max(50, Math.min(220, +$('bpm').value || 120)); $('bpm').value = bpm; for (const s of slots) if (s.a) s.a.setTempo(bpm); };
@@ -259,9 +318,10 @@ function loadSong(blob, name) { if (audio) { audio.pause(); URL.revokeObjectURL(
   song = null; songName = name; $('tpSong').textContent = String(name || 'Song').replace(/\.[a-z0-9]{2,4}$/i, ''); $('songNote').textContent = 'Listening for the beat…';
   let had = false; try { const kept = JSON.parse(localStorage.getItem('unquiet-stage-words:' + songName) || 'null'); if (kept && kept.length) { had = true; words = kept.map(w => ({ ...w, t: w.t === null ? NaN : w.t })); renderWords(); $('lyrText').value = toLRC(); } } catch (e) { }
   const sw = SONG_WORDS[wordsKey(name)]; if (!had && sw) { $('lyrText').value = sw.lines.join('\n'); useWords($('lyrText').value); $('lyrNote').textContent = `The words of ${sw.title} are in. Press Tap timing and tap as each line starts.`; }
-  blob.arrayBuffer().then(analyse).then(r => { song = r; bpm = r.bpm; $('bpm').value = Math.round(bpm * 10) / 10; $('off').value = r.off.toFixed(2); for (const s of slots) if (s.a) { s.a.setTempo(bpm); startMove(s, .1); }
+  blob.arrayBuffer().then(analyse).then(r => { song = r; bpm = r.bpm; $('bpm').value = Math.round(bpm * 10) / 10; $('off').value = r.off.toFixed(2); for (const s of slots) if (s.a) { s.a.setTempo(bpm); if (s.drummer) s.drummer.forget(-1e6); startMove(s, .1); } singNote();
     $('songNote').textContent = `Found ${Math.round(bpm)} BPM, beat one at ${r.off.toFixed(2)} s. Mouths follow the singing. If the beat feels off, tap along or nudge the numbers.`; })
     .catch(err => { console.warn(err); $('songNote').textContent = 'Could not read that song to find the beat. It will still play: tap the tempo in.'; });
+  spansFor = ''; singNote(); for (const k in drumAsk) delete drumAsk[k];
   audio = new Audio(URL.createObjectURL(blob)); audio.loop = false; $('playS').disabled = false; $('playS').textContent = 'Play';
   try { actx = actx || new AudioContext(); const src = actx.createMediaElementSource(audio); src.connect(actx.destination); dest = dest || actx.createMediaStreamDestination(); src.connect(dest); } catch (err) { console.warn(err); }
   audio.onended = () => { $('playS').textContent = 'Play'; }; }
@@ -289,12 +349,16 @@ const toLRC = () => words.map(w => { const t = isFinite(w.t) ? w.t : 0, m = Math
 function keepWords() { try { if (songName) localStorage.setItem('unquiet-stage-words:' + songName, JSON.stringify(words)); } catch (e) { } }
 function renderWords() {
   const opts = k => `<option value="auto"${k === 'auto' ? ' selected' : ''}>Auto</option>` + Object.entries(SHOTS).map(([s, n]) => `<option value="${s}"${s === k ? ' selected' : ''}>${n}</option>`).join('');
-  $('lyrList').innerHTML = words.map((w, i) => `<div class="wl" data-i="${i}"><button data-k="go" title="Play from here">▶</button><input data-k="t" inputmode="decimal" value="${fmtT(w.t)}" placeholder="–"><input data-k="text" value="${w.text.replace(/"/g, '&quot;')}"><select data-k="shot">${opts(w.shot)}</select></div>`).join('');
+  const sel = (k, cur, list) => `<select data-k="${k}"><option value="auto"${!cur || cur === 'auto' ? ' selected' : ''}>${k === 'act' ? 'Move: auto' : 'Face: auto'}</option>${k === 'act' ? `<option value="none"${cur === 'none' ? ' selected' : ''}>Move: none</option>` : ''}${list.map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+  $('lyrList').innerHTML = words.map((w, i) => `<div class="wl" data-i="${i}"><button data-k="go" title="Play from here">▶</button><input data-k="t" inputmode="decimal" value="${fmtT(w.t)}" placeholder="–"><input data-k="text" value="${w.text.replace(/"/g, '&quot;')}">
+    <div class="wl2"><select data-k="shot">${opts(w.shot)}</select>${sel('act', w.act, ACTS_LIVE.filter(k => k !== 'auto').map(k => [k, ACT_N[k] || NAMES[k] || k]))}${sel('face', w.face, FACE_KEYS.map(k => [k, FACES[k].n]))}</div></div>`).join('');
   $('lyrList').querySelectorAll('.wl').forEach(row => { const i = +row.dataset.i;
     row.querySelector('[data-k=go]').onclick = () => { if (!audio) return; audio.currentTime = Math.max(0, (isFinite(words[i].t) ? words[i].t : 0) - 1); if (audio.paused) $('playS').click(); };
     row.querySelector('[data-k=t]').onchange = e => { words[i].t = e.target.value === '' ? NaN : +e.target.value; if (words.every(w => isFinite(w.t))) words.sort((a, b) => a.t - b.t); keepWords(); renderWords(); };
     row.querySelector('[data-k=text]').onchange = e => { words[i].text = e.target.value; keepWords(); };
-    row.querySelector('[data-k=shot]').onchange = e => { words[i].shot = e.target.value; keepWords(); }; });
+    row.querySelector('[data-k=shot]').onchange = e => { words[i].shot = e.target.value; keepWords(); };
+    row.querySelector('[data-k=act]').onchange = e => { words[i].act = e.target.value; keepWords(); };
+    row.querySelector('[data-k=face]').onchange = e => { words[i].face = e.target.value; keepWords(); }; });
   const n = words.filter(w => isFinite(w.t)).length; $('lyrNote').textContent = words.length ? `${words.length} lines, ${n} timed.${n < words.length ? ' Tap timing sets the rest.' : ''}` : ''; lineI = -2;
 }
 function useWords(txt) { words = parseWords(txt); keepWords(); renderWords(); }
@@ -302,7 +366,7 @@ $('lyrUse').onclick = () => useWords($('lyrText').value);
 $('lyrLoad').onclick = () => $('lyrFile').click();
 $('lyrFile').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('lyrText').value = t; useWords(t); }); };
 $('lyrSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toLRC()], { type: 'text/plain' })); a.download = (songName.replace(/\.[^.]+$/, '') || 'song') + '.lrc'; try { a.click(); } catch (e) { } $('lyrText').value = toLRC(); $('lyrNote').textContent = 'Saved. The timed words are also in the box above, to copy.'; };
-for (const id of ['lyrCap', 'lyrShots']) $(id).onclick = () => $(id).classList.toggle('on');
+for (const id of ['lyrCap', 'lyrShots', 'lyrActs']) $(id).onclick = () => $(id).classList.toggle('on');
 function tapLine() { if (tapping < 0 || !audio) return; words[tapping].t = Math.max(0, audio.currentTime - .08); tapping++; if (tapping >= words.length) stopTap(); else $('tapBig').innerHTML = `TAP<br>${words[tapping].text.slice(0, 18)}`; }
 function stopTap() { tapping = -1; $('tapBig').classList.remove('on'); $('lyrTap').textContent = 'Tap timing'; $('lyrTap').classList.remove('on'); keepWords(); renderWords(); }
 $('lyrTap').onclick = () => { if (tapping >= 0) { stopTap(); return; } if (!audio) { $('lyrNote').textContent = 'Load the song first, then tap timing.'; return; } if (!words.length) useWords($('lyrText').value); if (!words.length) { $('lyrNote').textContent = 'Paste the words first.'; return; }
@@ -315,8 +379,11 @@ function wordsFrame() {
   const w = words[i], nx = words.slice(i + 1).find(x => isFinite(x.t)), hold = w ? Math.max(2.2, w.text.split(/\s+/).length * .5 + .8) : 0;
   lineOn = !!w && w.text && t < Math.min(nx ? nx.t : 1e9, w.t + hold);
   if (i !== lineI) { lineI = i; document.querySelectorAll('#lyrList .wl').forEach(r => r.classList.toggle('cur', +r.dataset.i === i));
+    const rd = readLine(w && w.text); lineMood = rd.face; lineAct = w && w.act && w.act !== 'auto' ? (w.act === 'none' ? null : w.act) : rd.act;
+    // a line can move the singer: "fall" to the knees, "run", "up" ... for a couple of bars, then back to following the song
+    if (w && playing() && lineAct && $('lyrActs').classList.contains('on')) { const bar = Math.floor(clock * bpm / 240); for (const s of slots) if (s.a && s.sings && s.move === 'auto' && s.role !== 'drums') { s.once = { m: lineAct, until: bar + 2 }; startMove(s, .25); } }
     if (w && playing() && $('lyrShots').classList.contains('on')) { const si = slots.findIndex(s => s.a && s.sings); if (si >= 0) focus = si;
-      let k = w.shot; if (k === 'auto') { const pool = ['close', 'miccam', 'front', 'low', 'side', 'miccam', 'wide'].filter(x => x !== shot); k = pool[(i * 5 + 3) % pool.length]; } setShot(k); lastCutBar = Math.floor(clock / (60 / bpm) / 4); } }
+      let k = w.shot; if (k === 'auto') { const pool = ['close', 'miccam', 'face', 'push', 'front', 'handheld', 'low', 'zoom', 'miccam', 'whip'].filter(x => x !== shot); k = pool[(i * 5 + 3) % pool.length]; } setShot(k); lastCutBar = Math.floor(clock / (60 / bpm) / 4); } }
   $('cap').textContent = w ? w.text : ''; $('cap').style.opacity = lineOn && $('lyrCap').classList.contains('on') ? 1 : 0;
 }
 
@@ -330,21 +397,52 @@ function showCard() { const k = $('cardLetter').value, el = $('card'), inn = el.
 $('cardShow').onclick = showCard; $('card').onclick = () => { clearInterval(cardT); $('card').classList.remove('on'); };
 
 /* ---------- shots ---------- */
-const SHOTS = { wide: 'Wide', front: 'Front', close: 'Close-up', low: 'Low', side: 'Side', top: 'Above', iso: 'Game view', orbit: 'Orbit', drums: 'On drums', miccam: 'Mic cam' };
-let shot = 'wide', shotT = 0, focus = 0, lastCutBar = -1;
-function setShot(k) { shot = k; shotT = 0; document.querySelectorAll('#shots button').forEach(b => b.classList.toggle('on', b.dataset.s === k)); }
+const SHOTS = { wide: 'Wide', front: 'Front', close: 'Close-up', face: 'Face', miccam: 'Mic cam', push: 'Push in', pull: 'Pull out', crane: 'Crane down', truck: 'Slide past', whip: 'Whip pan', zoom: 'Zoom hits', handheld: 'Handheld',
+  low: 'Low', side: 'Side', behind: 'Behind the band', orbit: 'Orbit', drums: 'On drums', overkit: 'Over the kit', kick: 'Kick cam', sticks: 'Sticks', iso: 'Game view', broll: 'B-roll' };
+const CLOSE_SHOTS = new Set(['close', 'face', 'miccam', 'push', 'handheld', 'zoom']), DRUM_SHOTS = new Set(['drums', 'overkit', 'kick', 'sticks']);
+let shot = 'wide', shotT = 0, focus = 0, lastCutBar = -1, brollBack = 'wide';
+function setShot(k) { if (k === 'top') k = 'crane'; if (!SHOTS[k]) k = 'wide'; if (k === 'broll') { if (!startBroll()) k = 'wide'; else if (shot !== 'broll') brollBack = shot; } else broll = null;
+  shot = k; shotT = 0; document.querySelectorAll('#shots button').forEach(b => b.classList.toggle('on', b.dataset.s === k)); }
+// what to cut to: close on the singer while they sing, the kit when the drummer goes round it, the wide and moving shots (and B-roll) in between
+function pickShot(bar) {
+  const dr = drumSlot(), fill = dr && dr.drummer && /fill|build/.test((dr.drummer.plan[bar] || {}).g || ''), sing = slots.some(s => s.a && s.singing);
+  let pool = fill ? ['sticks', 'overkit', 'kick', 'drums'] : sing ? ['close', 'face', 'miccam', 'push', 'handheld', 'zoom', 'front', 'low', 'whip']
+    : ['wide', 'crane', 'truck', 'behind', 'side', 'orbit', 'pull', 'low', 'front', ...(dr ? ['drums', 'overkit', 'kick', 'sticks'] : []), ...($('brollOn').classList.contains('on') && BUILT.Ode ? ['broll', 'broll'] : [])];
+  if (!dr) pool = pool.filter(k => !DRUM_SHOTS.has(k)); pool = pool.filter(k => k !== shot); return pool[Math.floor(Math.random() * pool.length)] || 'wide';
+}
+const drumSlot = () => slots.find(s => s.a && s.role === 'drums' && s.drummer);
+/* ---------- B-roll: the game's own scenes (the Lighting, the city from the tower, the Stilled, the glaze, the fall), cut in for a bar or two ---------- */
+const BROLL = {}; let broll = null, brollI = Math.floor(Math.random() * 5);
+function startBroll() {
+  const O = BUILT.Ode; if (!O) return false; const k = VISION_KEYS[brollI++ % VISION_KEYS.length];
+  let v = BROLL[k]; if (!v || k === 'lighting') { if (v) v.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v = BROLL[k] = visionScene(k, { built: O, weapon: 'rattle' }); v.t = 0; }
+  const start = k === 'lighting' ? 2 + Math.random() * 3 : Math.random() * 6; for (; v.t < start; v.t += 1 / 15) { v.upd(v.t, 1 / 15); v.ode.update(1 / 15, v.t); } // into the scene a little way
+  broll = { k, v, t: 0, len: Math.max(3.5, 8 * 60 / bpm) }; return true;
+}
+function brollFrame(dt) {
+  const v = broll.v; broll.t += dt; v.t += dt; v.upd(v.t, dt); v.ode.vx = v.ode.vx || 0; v.ode.update(dt, v.t); G.uTime.value = v.t;
+  if (v.cam.aspect !== cam.aspect) { v.cam.aspect = cam.aspect; v.cam.updateProjectionMatrix(); }
+  if (cam.__ox || cam.__oy) v.cam.setViewOffset(innerWidth, innerHeight, cam.__ox, cam.__oy, innerWidth, innerHeight); else v.cam.clearViewOffset();
+  G.uView && G.uView.value.copy(v.cam.position).sub(v3.set(v.ode.x, 1.5, v.ode.z)).normalize();
+  if (broll.t > broll.len) setShot(brollBack === 'broll' ? 'wide' : brollBack);
+}
+function warmBroll() { if (!BUILT.Ode) return; const k = VISION_KEYS.find(x => x !== 'lighting' && !BROLL[x]); if (!k) return; BROLL[k] = visionScene(k, { built: BUILT.Ode, weapon: 'rattle' }); BROLL[k].t = 0; setTimeout(warmBroll, 1500); }
 $('shots').innerHTML = Object.entries(SHOTS).map(([k, n]) => `<button data-s="${k}">${n}</button>`).join(''); document.querySelectorAll('#shots button').forEach(b => b.onclick = () => { lastCutBar = Math.floor(clock / (60 / bpm) / 4); setShot(b.dataset.s); });
 const v3 = new THREE.Vector3(), look = new THREE.Vector3(), camP = new THREE.Vector3(0, 3, 11), camL = new THREE.Vector3(0, 1.3, 0);
 function headOf(s) { const a = s && s.a; if (!a) return v3.set(0, 1.6, 0); const b = a.rig.by ? a.rig.by.head : null; if (b && b.getWorldPosition) return b.getWorldPosition(v3); return v3.set(a.x, 1.55 + .32, a.z); }
+const ez = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, ez3 = u => { u = Math.max(0, Math.min(1, u)); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+// the middle of a face, which way it looks, and its right: for shots that find it
+function faceOf(s) { const a = s && s.a; if (!a) return null; a.group.updateMatrixWorld(true); const hb = a.rig.by.head, c = hb.getWorldPosition(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0).transformDirection(hb.matrixWorld);
+  c.addScaledVector(up, .085 * a.K.hs); const f = new THREE.Vector3(0, 0, 1).transformDirection(hb.matrixWorld); f.y *= .3; f.normalize(); const r = new THREE.Vector3().crossVectors(up, f).normalize(); return { c, f, r }; }
+const hn = (t, k) => Math.sin(t * 1.3 + k) * .6 + Math.sin(t * 2.9 + k * 2) * .3 + Math.sin(t * 7.1 + k * 3) * .1; // a hand's unsteadiness
 function shotFrame(dt) {
-  shotT += dt; const dr = +$('drift').value, t = shotT, live = slots.filter(s => s.a); let fov = 32, rigid = false;
+  shotT += dt; const dr = +$('drift').value, t = shotT, live = slots.filter(s => s.a), bars2 = 8 * 60 / bpm; let fov = 32, rigid = false, direct = false;
   const fs = slots[focus] && slots[focus].a ? slots[focus] : live[0];
   if (shot === 'wide') { camP.set(Math.sin(t * .1) * 1.2 * dr, 3.1, 11.5 - t * .12 * dr); camL.set(0, 1.4, -.5); }
   else if (shot === 'front') { camP.set(Math.sin(t * .15) * .8 * dr, 1.7, 7 - t * .1 * dr); camL.set(0, 1.45, 0); fov = 30; }
   else if (shot === 'close') { const h = headOf(fs).clone(), a = fs ? fs.a : null, yw = a ? a.yaw : 0; camP.set(h.x + Math.sin(yw + .35 + Math.sin(t * .3) * .1 * dr) * 2.4, h.y - .05, h.z + Math.cos(yw + .35) * 2.4); camL.copy(h).y -= .12; fov = 24; }
   else if (shot === 'low') { camP.set(1.6 + Math.sin(t * .2) * .5 * dr, .55, 5.2); camL.set(0, 1.9, 0); fov = 44; }
   else if (shot === 'side') { camP.set(8.5, 2.1 + Math.sin(t * .2) * .3 * dr, 1.5 - t * .15 * dr); camL.set(0, 1.3, -.2); }
-  else if (shot === 'top') { camP.set(0, 10.5, 3.5); camL.set(0, 0, -.2); fov = 38; }
   else if (shot === 'iso') { camP.set(14, 15.5, 14); camL.set(0, .9, -.3); fov = 14; }
   else if (shot === 'orbit') { const an = t * .18 + .4; camP.set(Math.sin(an) * 8.5, 2.4, Math.cos(an) * 8.5); camL.set(0, 1.3, -.4); }
   else if (shot === 'miccam') { // an action cam clamped to the mic, a hand's length from the singer's mouth, looking straight back at them: it rides every move of the head, and the hand shakes it
@@ -357,12 +455,33 @@ function shotFrame(dt) {
       if (shotT < .05 || !sg.mcP) sg.mcP = want.clone(); else sg.mcP.lerp(want, Math.min(1, dt * 16));
       cam.position.copy(sg.mcP); look.copy(hd).addScaledVector(sd, -.03).addScaledVector(hu, -.03); cam.up.set(Math.sin(clock * 1.3) * .08 + sg.mcShake.x * 2, 1, 0).normalize(); cam.lookAt(look); cam.up.set(0, 1, 0); fov = 88; rigid = true; } }
   else if (shot === 'drums') { const d = live.find(s => s.role === 'drums') || fs, h = headOf(d).clone(); camP.set(h.x + 1.3, h.y + 1.25, h.z + 2.1); camL.set(h.x, h.y - .5, h.z + .25); fov = 34; }
+  else if (shot === 'face') { const F = faceOf(fs); if (F) { camP.copy(F.c).addScaledVector(F.f, .74 + Math.sin(t * .4) * .05 * dr).addScaledVector(F.r, .36 + Math.sin(t * .23) * .05 * dr); camP.y += .02; camL.copy(F.c); camL.y -= .015; } fov = 20; direct = shotT > .05; }
+  else if (shot === 'push' || shot === 'pull') { // a slow dolly straight in to the face over two bars (or back out of it to the whole stage)
+    const F = faceOf(fs); if (F) { const D = Math.max(3, bars2), u = ez(shot === 'push' ? t / D : 1 - t / D), dist = 9.5 - 8.3 * u;
+      camP.copy(F.c).addScaledVector(F.f, dist).addScaledVector(F.r, .3 * u + .8 * (1 - u)); camP.y = F.c.y + .02 + (1 - u) * 1.6; camL.lerpVectors(v3.set(0, 1.35, -.4), F.c, u); fov = 30 - 6 * u; } direct = true; }
+  else if (shot === 'crane') { // starts high over the stage looking straight down, comes down and round, and pushes in to the front
+    const u = ez(t / Math.max(3.5, bars2)), an = -.75 * (1 - u), rad = 1.2 + 5.2 * u; camP.set(Math.sin(an) * rad, 13.5 - 11.7 * ez3(u), Math.cos(an) * rad + .3); camL.set(0, .25 + 1.2 * u, -.6 + .5 * u); fov = 42 - 12 * u; direct = true; }
+  else if (shot === 'truck') { const D = Math.max(5, bars2 * 2), u = t / D, x = -6.5 + 13 * ez(u); camP.set(x, 1.45 + Math.sin(u * 3) * .1, 5.4); camL.set(x * .3, 1.4, -.5); fov = 30; direct = true; }
+  else if (shot === 'whip') { // locked off and long, snapping from one of the band to the next on each bar
+    const order = live.slice().sort((p, q) => p.x - q.x), bar = Math.floor(clock / (60 / bpm) / 4), i = ((bar % order.length) + order.length) % order.length, j = (i + order.length - 1) % order.length;
+    const into = (clock / (60 / bpm) / 4) % 1, w = ez3(Math.min(1, into * (60 / bpm) * 4 / .24)), A = headOf(order[j]).clone(), Bh = headOf(order[i]).clone(); A.y -= .25; Bh.y -= .25;
+    camP.set(0, 1.75, 7.5); camL.lerpVectors(A, Bh, shotT < .05 ? 1 : w); fov = 16; direct = true; }
+  else if (shot === 'zoom') { // the lens punches in on the one and kicks on the backbeat
+    const F = faceOf(fs), c = F ? F.c : v3.set(0, 1.5, 1); camP.set(c.x + .5, c.y - .15, c.z + 4.6); camL.set(c.x, c.y - .18, c.z); fov = 27 - downbeat * 11 - pulse * 2.5; camP.x += (h01(clock * 60) - .5) * .05 * downbeat; camP.y += (h01(clock * 61) - .5) * .05 * downbeat; direct = true; }
+  else if (shot === 'handheld') { const F = faceOf(fs), c = F ? F.c : v3.set(0, 1.5, 1);
+    camP.set(c.x + 1.1 + hn(t, 1) * .25, c.y - .1 + hn(t, 2) * .1, c.z + 3.1 + hn(t, 3) * .2); camL.set(c.x + hn(t, 4) * .08, c.y - .25 + hn(t, 5) * .05, c.z); fov = 30; }
+  else if (shot === 'behind') { camP.set(.7 + Math.sin(t * .15) * .8 * dr, 2.1, -4.3); camL.set(0, 1.3, 7); fov = 44; }
+  else if (shot === 'overkit' || shot === 'kick' || shot === 'sticks') { const d = live.find(s => s.role === 'drums' && s.kit); if (d) { const K = d.kit; K.updateMatrixWorld(true);
+      if (shot === 'overkit') { const an = t * .18; K.localToWorld(camP.set(Math.sin(an) * .5, 2.35, .7 + Math.cos(an) * .3)); K.localToWorld(camL.set(0, .7, .35)); fov = 44; }
+      else if (shot === 'kick') { K.localToWorld(camP.set(.34 + Math.sin(t * .3) * .05, .5, 1.7)); camL.copy(headOf(d)); camL.y -= .25; fov = 52; }
+      else { K.localToWorld(camP.set(1.05 + Math.sin(t * .25) * .08, 1.38, .12 + Math.sin(t * .2) * .1)); K.localToWorld(camL.set(.02, .82, .4)); fov = 34; } } else { camP.set(0, 3, 10); camL.set(0, 1.3, 0); } }
+  else if (shot === 'broll') { if (broll) { brollFrame(dt); return; } }
   if (cam.aspect < 1.5 && !rigid) { const wide = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.5 / cam.aspect) * 180 / Math.PI; fov = Math.min(70, fov + (wide - fov) * .8); } // tall screens and vertical video see the same width of stage
   // keep the band clear of the panel: on a phone it sits at the bottom, on a wider screen down the left
   const W = innerWidth, H = innerHeight, ox = -Math.round(cover.l / 2), oy = Math.round(cover.b / 2);
   if (ox !== cam.__ox || oy !== cam.__oy) { cam.__ox = ox; cam.__oy = oy; if (ox || oy) cam.setViewOffset(W, H, ox, oy, W, H); else cam.clearViewOffset(); }
   const near = rigid ? .02 : .1; if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
-  if (!rigid) { const k = shotT < .05 ? 1 : Math.min(1, dt * 6); cam.position.lerp(camP, k); look.lerp(camL, k); cam.lookAt(look); } if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  if (!rigid) { const k = shotT < .05 || direct ? 1 : Math.min(1, dt * 6); cam.position.lerp(camP, k); look.lerp(camL, k); cam.lookAt(look); } if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   G.uView && G.uView.value.copy(cam.position).sub(look).normalize();
 }
 
@@ -410,18 +529,23 @@ function tick(dt) {
   wordsFrame(); const bl = 60 / bpm, beat = Math.floor(clock / bl);
   if (beat !== lastBeat) { lastBeat = beat; pulse = 1; const one = ((beat % 4) + 4) % 4 === 0; downbeat = one ? 1 : 0; $('dot').className = one ? 'one' : 'hit'; setTimeout(() => $('dot').className = '', 90);
     const bar = Math.floor(beat / 4), every = +$('cut').value;
-    if (one) for (const s of slots) if (s.a && s.move === 'auto') { const m = autoMove(s, bar); if (m !== s.cur && (bar % 2 === 0 || s.role === 'drums' || m === 'build' || s.cur === 'build' || s.cur === 'drumFill')) startMove(s, .3); } if (one && every && bar - lastCutBar >= every && bar >= 0 && !(lineOn && $('lyrShots').classList.contains('on'))) { lastCutBar = bar; const ks = Object.keys(SHOTS).filter(k => k !== shot && k !== 'orbit' && (k !== 'drums' || slots.some(s => s.a && s.role === 'drums'))); const live = slots.map((s, i) => s.a ? i : -1).filter(i => i >= 0); focus = live[Math.floor(Math.random() * live.length)] ?? 0; setShot(ks[Math.floor(Math.random() * ks.length)]); } }
+    if (one) for (const s of slots) if (s.a && s.move === 'auto') { const m = autoMove(s, bar); const ended = s.once && bar >= s.once.until; if (ended) s.once = null; if (s.role !== 'drums' && m !== s.cur && (bar % 2 === 0 || ended || m === 'build' || s.cur === 'build')) startMove(s, .3); } if (one && every && bar - lastCutBar >= every && bar >= 0 && !(lineOn && $('lyrShots').classList.contains('on'))) { lastCutBar = bar; const k = pickShot(bar), si = slots.findIndex(s => s.a && s.singing), live = slots.map((s, i) => s.a ? i : -1).filter(i => i >= 0); focus = CLOSE_SHOTS.has(k) && si >= 0 ? si : live[Math.floor(Math.random() * live.length)] ?? 0; setShot(k); }
+    else if (one && every && bar >= 0 && shot !== 'broll' && !DRUM_SHOTS.has(shot)) { const d = drumSlot(); if (d && d.drummer.bar(bar).g === 'fill' && !lineOn) { lastCutBar = bar; setShot(['sticks', 'overkit', 'kick'][bar % 3]); } } }
   pulse = Math.max(0, pulse - dt * 5); downbeat = Math.max(0, downbeat - dt * 3);
   $('beatN').textContent = `${Math.floor(Math.max(0, beat) / 4) + 1}.${((Math.max(0, beat) % 4) + 1)}`;
-  G.uTime.value = clock;
+  G.uTime.value = clock; const tNow = audio ? audio.currentTime : clock, lvl = barLevel(Math.floor(beat / 4));
   for (const s of slots) { const a = s.a; if (!a) continue; a.vx = a.vz = 0;
     for (const sl of a.slots) if (sl.c.loop && !sl.out) { const len = sl.c.dur / sl.sp; sl.t = (((clock % len) + len) % len) * sl.sp - dt * sl.sp; } // locked to the clock, not to the frame rate
     a.update(dt, clock); a.yaw = s.yaw;
-    // singing: the jaw follows the voice in the song, for whoever is singing
-    let mo = 0; if (s.sings && song && playing()) { const i = Math.floor(audio.currentTime * FPS); mo = (song.mouth[i] || 0) * (words.some(w => isFinite(w.t)) ? (lineOn ? 1 : .12) : 1); }
-    else if (s.sings && !song && (s.cur === 'sing' || s.cur === 'belt')) mo = Math.max(0, Math.sin(clock * Math.PI * 2 * bpm / 120)) * .5; // no song: mouth the beat
-    s.mo = (s.mo || 0) + (mo - (s.mo || 0)) * Math.min(1, dt * (mo > (s.mo || 0) ? 28 : 12)); a.rig.by.jaw.rotation.x += s.mo * .34 * (+$('mouthAmt').value);
-    if (s.mo > .05) a.rig.by.head.rotation.x -= s.mo * .05; micGrip(s, dt); }
+    if (s.drummer) s.drummer.frame(clock, bpm, dt);
+    // singing: when, and how wide the mouth is, from your holds, the timed words, or the voice in the song
+    const sg = singState(s, tNow); s.singing = sg.on;
+    s.mo = (s.mo || 0) + (sg.mo - (s.mo || 0)) * Math.min(1, dt * (sg.mo > (s.mo || 0) ? 28 : 12));
+    if (s.mo > .05) a.rig.by.head.rotation.x -= s.mo * .05;
+    const fk = s.face && s.face !== 'auto' ? s.face : autoFace(s, lvl, sg);
+    faceFrame(s, a, { face: fk, sing: s.mo * (+$('mouthAmt').value), heat: sg.heat, cam: CLOSE_SHOTS.has(shot) && slots[focus] === s ? cam.position : null }, dt, clock);
+    s.faceNow = fk; micGrip(s, dt, sg.ctl ? (sg.on ? 1 : 0) : null); }
+  singRecFrame(tNow);
   lightFrame(dt); shotFrame(dt); uiFrame();
 }
 /* ---------- the panel and the transport ---------- */
@@ -467,10 +591,10 @@ const fish = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, as
       gl_FragColor = vec4(c, 1.); }` });
 fsScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fish));
 function render() {
-  const mode = +$('filter').value; if (shot !== 'miccam' && !mode) { renderer.render(scene, cam); return; }
+  const mode = +$('filter').value, S = broll && shot === 'broll' ? broll.v.scene : scene, C = broll && shot === 'broll' ? broll.v.cam : cam; if (shot !== 'miccam' && !mode) { renderer.render(S, C); return; }
   const w = renderer.domElement.width, h = renderer.domElement.height; if (rt.width !== w || rt.height !== h) rt.setSize(w, h); fish.uniforms.asp.value = w / h;
   fish.uniforms.k.value = shot === 'miccam' ? .55 : 0; fish.uniforms.mode.value = mode; fish.uniforms.tm.value = clock; fish.uniforms.res.value.set(w, h);
-  renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(fsScene, fsCam);
+  renderer.setRenderTarget(rt); renderer.render(S, C); renderer.setRenderTarget(null); renderer.render(fsScene, fsCam);
 }
 let slowT = 0, fastT = 0;
 function frame(now) { const raw = (now - t0) / 1000, dt = Math.min(.05, raw); t0 = now;
@@ -481,10 +605,40 @@ function frame(now) { const raw = (now - t0) / 1000, dt = Math.min(.05, raw); t0
   else if (fastT > 6 && PR < Math.min(devicePixelRatio || 1, COARSE ? 1.5 : 2)) { PR = Math.min(PR + .1, devicePixelRatio || 1); fastT = 0; resize(); }
   tick(dt); render(); }
 
+/* ---------- the live pad ---------- */
+let liveI = 0;
+function liveSlots() { return slots.map((s, i) => [s, i]).filter(([s]) => s.a && s.role !== 'drums'); }
+function renderLive() {
+  const ls = liveSlots(); if (!ls.some(([, i]) => i === liveI) && ls.length) liveI = ls[0][1];
+  $('liveWho').innerHTML = ls.map(([s, i]) => `<option value="${i}"${i === liveI ? ' selected' : ''}>${s.who}</option>`).join('') || '<option>Nobody out front</option>';
+  const s = slots[liveI], cur = s && (s.once ? s.once.m : s.move);
+  $('acts').innerHTML = ACTS_LIVE.map(k => `<button data-m="${k}" class="${cur === k ? 'on' : ''}">${ACT_N[k]}</button>`).join('');
+  $('faces').innerHTML = ['auto', ...FACE_KEYS].map(k => `<button data-f="${k}" class="${((s && s.face) || 'auto') === k ? 'on' : ''}">${k === 'auto' ? 'Auto' : FACES[k].n}</button>`).join('');
+  const d = drumSlot(); $('grooves').innerHTML = d ? ['auto', ...GROOVE_KEYS.filter(k => k !== 'fill')].map(k => `<button data-g="${k}" class="${d.move === k ? 'on' : ''}">${k === 'auto' ? 'Auto' : GROOVES[k].n}</button>`).join('') : '<div class="note">Put someone on Drums in the Band tab.</div>';
+  $('acts').querySelectorAll('button').forEach(b => b.onclick = () => act(liveI, b.dataset.m));
+  $('faces').querySelectorAll('button').forEach(b => b.onclick = () => { const s = slots[liveI]; if (s) { s.face = b.dataset.f; renderLive(); } });
+  $('grooves').querySelectorAll('button').forEach(b => b.onclick = () => groove(b.dataset.g));
+}
+$('liveWho').onchange = e => { liveI = +e.target.value; renderLive(); };
+// a move from the pad: for two bars and then back to following the song (or kept, with that turned off)
+function act(i, m) { const s = slots[i]; if (!s || !s.a) return; const bar = Math.floor(clock * bpm / 240);
+  if (m === 'auto') { s.move = 'auto'; s.once = null; } else if ($('liveBack').classList.contains('on') && s.move === 'auto') s.once = { m, until: bar + 2 + ((clock * bpm / 60) % 4 > 2.5 ? 1 : 0) }; else { s.move = m; s.once = null; }
+  startMove(s, .2); renderLive(); renderSlots(); }
+function groove(k) { const d = drumSlot(); if (!d) return; d.move = k; d.drummer.forget(Math.floor(clock * bpm / 240)); renderLive(); renderSlots(); }
+// a fill or a crash, now: this bar if it's early enough, or the next
+function drumNow(what) { const d = drumSlot(); if (!d) return; const b = clock * bpm / 240, bar = Math.floor(b) + ((b % 1) > .4 ? 1 : 0); drumAsk[bar] = what; if (what === 'fill') delete drumAsk[bar + 1]; d.drummer.forget(bar); }
+$('dFill').onclick = () => drumNow('fill'); $('dCrash').onclick = () => drumNow('crash');
+for (const id of ['singBig', 'singT']) { const el = $(id); el.onpointerdown = e => { e.preventDefault(); singDown(); try { el.setPointerCapture(e.pointerId); } catch (err) { } }; el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => singUp(); el.oncontextmenu = e => e.preventDefault(); }
+$('singRec').onclick = () => { singRec = !singRec; $('singRec').classList.toggle('on', singRec); $('singRec').textContent = singRec ? '● Recording holds' : 'Record holds'; recT = -1; singNote(); };
+$('singClear').onclick = () => { if (!songName) return; spans = []; spansFor = songName; keepSpans(); };
+$('liveBack').onclick = () => $('liveBack').classList.toggle('on'); $('brollOn').onclick = () => $('brollOn').classList.toggle('on');
+const KEYS = { j: 'jump', r: 'runInPlace', d: 'dance', k: 'kneelSing', w: 'windmill', m: 'crowd', t: 'twitch', b: 'belt', a: 'auto' };
+addEventListener('keyup', e => { if (e.key.toLowerCase() === 's') singUp(); });
+
 /* ---------- frame and record ---------- */
 $('clean').onclick = () => document.body.classList.add('clean'); $('show').onclick = () => document.body.classList.remove('clean');
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; const k = e.key.toLowerCase();
-  if (k === 'h') document.body.classList.toggle('clean'); if (k === ' ') { if (tapping >= 0) tapLine(); else $('tap').click(); e.preventDefault(); } const i = Object.keys(SHOTS).indexOf(shot); if (k >= '1' && k <= '9') { const ks = Object.keys(SHOTS); if (ks[+k - 1]) setShot(ks[+k - 1]); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase();
+  if (k === 'h') document.body.classList.toggle('clean'); if (k === 's' && !e.repeat) singDown(); if (KEYS[k] && !e.repeat) act(liveI, KEYS[k]); if (k === 'f') drumNow('fill'); if (k === 'c') drumNow('crash'); if (k === ' ') { if (tapping >= 0) tapLine(); else $('tap').click(); e.preventDefault(); } const i = Object.keys(SHOTS).indexOf(shot); if (k >= '1' && k <= '9') { const ks = Object.keys(SHOTS); if (ks[+k - 1]) setShot(ks[+k - 1]); } });
 let rec = null, chunks = [];
 const toast = () => { const n = $('recNote'); n.style.display = 'block'; clearTimeout(n.tm); n.tm = setTimeout(() => n.style.display = 'none', 12000); }; $('recNote').onclick = e => { if (e.target.tagName !== 'A') e.currentTarget.style.display = 'none'; };
 $('rec').onclick = () => {
@@ -505,8 +659,8 @@ $('rec').onclick = () => {
   const want = [...new Set(slots.filter(s => s.role !== 'off').map(s => s.who))];
   for (let i = 0; i < want.length; i++) { await built(want[i]); $('bar').firstChild.style.width = (i + 1) / want.length * 100 + '%'; }
   for (let i = 0; i < slots.length; i++) if (slots[i].role !== 'off') await setWho(i, slots[i].who);
-  renderSlots(); setShot('wide'); $('load').remove(); ready = true;
-  window.__stage = { CL: CLIPS, slots, setWho, setRole, setShot, setLook, tick: dt => { tick(dt); render(); }, setSetting, showCard, get song() { return song; }, analyse, set bpm(v) { bpm = v; for (const s of slots) if (s.a) s.a.setTempo(v); }, get clock() { return clock; }, setMove: (i, m) => { slots[i].move = m; startMove(slots[i], .01); renderSlots(); }, stopRAF: () => { stop = true; }, ready: true };
+  ready = true; renderSlots(); renderLive(); singNote(); setShot('wide'); $('load').remove(); setTimeout(warmBroll, 4000);
+  window.__stage = { CL: CLIPS, slots, setWho, setRole, setShot, setLook, tick: dt => { tick(dt); render(); }, setSetting, showCard, get song() { return song; }, analyse, set bpm(v) { bpm = v; for (const s of slots) if (s.a) s.a.setTempo(v); }, get clock() { return clock; }, setMove: (i, m) => { slots[i].move = m; startMove(slots[i], .01); renderSlots(); }, stopRAF: () => { stop = true; }, act, groove, drumNow, singDown, singUp, setFace: (i, f) => { slots[i].face = f; }, setProp: (i, k) => { slots[i].prop = k; holdProp(slots[i]); }, get shot() { return shot; }, get broll() { return broll; }, get audio() { return audio; }, set focus(i) { focus = i; }, pickShot, render, get words() { return words; }, useWords, ready: true };
   requestAnimationFrame(function loop(n) { if (stop) return; frame(n); requestAnimationFrame(loop); });
 })().catch(e => { $('msg').textContent = 'Could not set up the stage: ' + e.message; console.error(e); });
 let stop = false;

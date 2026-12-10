@@ -270,6 +270,8 @@ function buildHead(d, K) {
     if (isHair || dom.tag === 2) { c = hcol.slice(); o.kind = 4; }
     else {
       if (dom.tag === 1) c = [sk[0] * .78, sk[1] * .55, sk[2] * .52];
+      // the Stage's singers: the seam between the lips is the inside of the mouth, so when the jaw drops it opens dark
+      if (d.seam) { const yy = (y + .0522) / .0054, hw = .0195 * F.mw * Math.sqrt(Math.max(0, 1 - yy * yy)); if (Math.abs(yy) < 1 && Math.abs(x) < hw && z > .07) { const e = sst(1, .55, Math.abs(yy)) * sst(hw, hw * .7, Math.abs(x)); c = c.map((v, k) => v + ([.08, .025, .03][k] - v) * e); } }
       const de = Math.min(Math.hypot(x - .033 * F.es, y - .008, z - .08), Math.hypot(x + .033 * F.es, y - .008, z - .08)), e = 1 - .22 * sst(.03, .012, de);
       const ch = sst(.04, .0, Math.hypot(Math.abs(x) - .05, y + .02, z - .06)) * .08; c = [c[0] * e * (1 + ch), c[1] * e * (1 - ch * .5), c[2] * e * (1 - ch * .5)];
       if (st) { const a = st * sst(-.022, -.045, y) * sst(-.01, .03, z) * (dom.tag === 1 ? 0 : 1); c = c.map((v, k) => v + (hcol[k] * 1.3 - v) * a); }

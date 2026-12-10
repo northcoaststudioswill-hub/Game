@@ -841,6 +841,12 @@ const MARCH = { thighL: [-1.0, 0, 0], shinL: [1.2, 0, 0], footL: [.3, 0, 0], uar
 const WAVE = { uarmR: [-2.7, 0, -.6], farmR: [-.3, 0, 0], chest: [0, 0, .06], head: [-.15, 0, 0], uarmL: [.2, 0, .5], farmL: [-1.6, 0, 0] };
 const LOW = { py: -.42, thighL: [-1.2, 0, .2], thighR: [-1.2, 0, -.2], shinL: [1.9, 0, 0], shinR: [1.9, 0, 0], footL: [-.6, 0, 0], footR: [-.6, 0, 0], spine1: [.5, 0, 0], chest: [.3, 0, 0], head: [.4, 0, 0], uarmL: [-.6, 0, .1], uarmR: [-.6, 0, -.1], farmL: [-1.8, 0, 0], farmR: [-1.8, 0, 0] };
 const TALL = { uarmL: [-2.8, 0, .5], uarmR: [-2.8, 0, -.5], farmL: [-.2, 0, 0], farmR: [-.2, 0, 0], chest: [-.2, 0, 0], head: [-.35, 0, 0], py: .02 };
+const RUN_L = { thighL: [-1.25, 0, 0], shinL: [1.5, 0, 0], footL: [.35, 0, 0], thighR: [.25, 0, 0], shinR: [.7, 0, 0], footR: [-.3, 0, 0], uarmL: [.55, 0, .15], farmL: [-1.4, 0, 0], uarmR: [-.9, 0, -.15], farmR: [-1.5, 0, 0], chest: [.18, .1, 0], head: [.05, -.08, 0], py: -.02 };
+const RUN_M = { thighL: [-.5, 0, 0], shinL: [.9, 0, 0], thighR: [-.5, 0, 0], shinR: [.9, 0, 0], uarmL: [-.2, 0, .15], farmL: [-1.45, 0, 0], uarmR: [-.2, 0, -.15], farmR: [-1.45, 0, 0], chest: [.16, 0, 0] };
+const DANCE = { pelvis: [0, .3, .06], spine1: [0, 0, -.1], chest: [0, -.25, .1], head: [-.05, .15, -.12], thighL: [-.35, 0, .18], shinL: [.55, 0, 0], footL: [.25, 0, 0], thighR: [.05, 0, -.05], shinR: [.15, 0, 0], uarmL: [-.75, .2, .7], farmL: [-1.4, 0, 0], uarmR: [-.15, 0, -.45], farmR: [-1.5, 0, 0], py: -.04 };
+const DIP = { py: -.11, thighL: [-.3, 0, .05], thighR: [-.3, 0, -.05], shinL: [.6, 0, 0], shinR: [.6, 0, 0], footL: [-.25, 0, 0], footR: [-.25, 0, 0], uarmL: [-.4, 0, .5], farmL: [-1.6, 0, 0], uarmR: [-.4, 0, -.5], farmR: [-1.6, 0, 0] };
+const KNEEL = { py: -.5, thighL: [-1.45, 0, .05], shinL: [1.45, 0, 0], thighR: [.15, 0, -.05], shinR: [1.7, 0, 0], footR: [.7, 0, 0], footL: [.1, 0, 0] };
+const CROWD = { uarmR: [-1.75, -.2, -.15], farmR: [-.15, 0, 0], handR: [.5, 0, 0], uarmL: [-.25, .3, 1.35], farmL: [-2.1, 0, 0], handL: [.2, 0, 0], chest: [-.08, -.2, -.06], head: [-.2, -.1, -.18], spine1: [0, 0, -.05], py: -.02 };
 const MOVES = {
   nod: lp(2, 'groove', [[0, NOD_D], [.5, NOD_U, 'io'], [1, NOD_D, 'in'], [1.5, NOD_U, 'io'], [2, NOD_D, 'in']]),
   bounce: lp(2, 'groove', [[0, BNC_D], [.5, BNC_U, 'io'], [1, MIR(BNC_D), 'in'], [1.5, BNC_U, 'io'], [2, BNC_D, 'in']]),
@@ -873,6 +879,21 @@ const MOVES = {
   drumFill: lp(4, 'drums', [[0, HIT1], [.5, HIT2, 'in'], [1, HIT1, 'in'], [1.5, HIT2, 'in'], [2, HIT1, 'in'], [2.25, HIT2, 'in'], [2.5, HIT1, 'in'], [2.75, HIT2, 'in'],
     [3, { ...SEAT, uarmL: [-1.1, 0, .5], farmL: [-.5, 0, 0], uarmR: [-1.1, 0, -.4], farmR: [-.5, 0, 0], chest: [.05, .3, 0], head: [.1, .2, 0] }, 'in'], [3.5, { ...SEAT, uarmL: [-1.4, 0, .6], uarmR: [-1.4, 0, -.6], farmL: [-1.4, 0, 0], farmR: [-1.4, 0, 0], chest: [-.1, 0, 0], head: [-.2, 0, 0] }, 'io'], [4, HIT1, 'in']]),
   seated: pose({ ...SEAT, uarmL: [-.4, 0, .1], uarmR: [-.4, 0, -.1], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0] }, 'drums'),
+  // stage presence: Ode's live moves
+  runInPlace: lp(1, 'lead', [[0, RUN_L], [.25, { ...RUN_M, py: .05 }, 'out'], [.5, MIR(RUN_L), 'in'], [.75, { ...MIR(RUN_M), py: .05 }, 'out'], [1, RUN_L, 'in']]),
+  dance: lp(4, 'lead', [[0, DANCE], [1, { ...DIP, chest: [.1, -.15, .08], head: [.08, .2, 0] }, 'io'], [2, MIR(DANCE), 'io'], [3, { ...DIP, chest: [.1, .15, -.08], head: [.08, -.2, 0] }, 'io'], [4, DANCE, 'io']]),
+  kneelSing: lp(4, 'lead', [[0, { ...KNEEL, ...MIC, uarmL: [-1.7, 0, .7], farmL: [-.25, 0, 0], chest: [-.18, 0, 0], head: [-.35, 0, 0] }],
+    [2, { ...KNEEL, ...MIC, uarmL: [-.6, 0, .35], farmL: [-1.5, 0, 0], chest: [.25, .1, 0], head: [.2, .1, 0], py: -.52 }, 'io'],
+    [4, { ...KNEEL, ...MIC, uarmL: [-1.7, 0, .7], farmL: [-.25, 0, 0], chest: [-.18, 0, 0], head: [-.35, 0, 0] }, 'io']]),
+  windmill: lp(2, 'lead', [[0, { uarmR: [0, 0, -.35], uarmL: [-3.1416, 0, .35], farmR: [-.15, 0, 0], farmL: [-.15, 0, 0], chest: [.1, .2, 0], head: [.15, .1, 0], py: -.06, shinL: [.25, 0, 0], shinR: [.25, 0, 0], thighL: [-.12, 0, 0], thighR: [-.12, 0, 0] }],
+    [1, { uarmR: [-3.1416, 0, -.35], uarmL: [-6.2832, 0, .35], farmR: [-.15, 0, 0], farmL: [-.15, 0, 0], chest: [-.05, -.2, 0], head: [-.1, -.1, 0], py: .0 }, 'io'],
+    [2, { uarmR: [-6.2832, 0, -.35], uarmL: [-9.4248, 0, .35], farmR: [-.15, 0, 0], farmL: [-.15, 0, 0], chest: [.1, .2, 0], head: [.15, .1, 0], py: -.06, shinL: [.25, 0, 0], shinR: [.25, 0, 0], thighL: [-.12, 0, 0], thighR: [-.12, 0, 0] }, 'io']]),
+  crowd: lp(4, 'lead', [[0, CROWD], [1, { ...CROWD, chest: [-.1, -.25, -.08], head: [-.25, -.15, -.15], py: -.06, shinL: [.3, 0, 0], shinR: [.3, 0, 0], thighL: [-.15, 0, 0], thighR: [-.15, 0, 0] }, 'io'], [2, CROWD, 'io'],
+    [3, { ...CROWD, uarmR: [-1.9, -.3, -.3], chest: [-.12, -.3, -.1], head: [-.3, -.2, -.15], py: -.06 }, 'io'], [4, CROWD, 'io']]),
+  twitch: lp(2, 'lead', [[0, { head: [.1, 0, 0] }], [.12, { head: [-.15, .5, .3], neck: [0, .2, .1], chest: [0, -.15, 0], clavR: [0, 0, -.25], uarmR: [.1, 0, -.4], farmR: [-.8, 0, 0] }, 'out'], [.7, { head: [.2, .1, -.05], chest: [.05, 0, 0] }, 'io'],
+    [1, { head: [.1, 0, 0] }, 'io'], [1.1, { head: [.3, -.55, -.3], neck: [.1, -.2, -.1], chest: [.08, .2, .05], clavL: [0, 0, .3], uarmL: [.1, 0, .5], farmL: [-.9, 0, 0], py: -.04 }, 'out'], [1.6, { head: [.15, -.1, 0] }, 'io'], [2, { head: [.1, 0, 0] }, 'io']]),
+  hop: lp(1, 'lead', [[0, { ...JMP_L, py: -.08 }], [.35, { ...JMP_T, py: .16, uarmL: [-1.2, 0, .3], uarmR: [-1.2, 0, -.3], footL: [.3, 0, 0], footR: [.3, 0, 0] }, 'out'], [.65, JMP_T, 'in'], [1, { ...JMP_L, py: -.08 }, 'out']]),
+  bow: pose({ spine1: [.45, 0, 0], spine2: [.35, 0, 0], chest: [.3, 0, 0], neck: [.15, 0, 0], head: [.35, 0, 0], uarmL: [.15, 0, .1], uarmR: [-.4, 0, -.15], farmR: [-1.4, 0, 0], farmL: [-.2, 0, 0], py: -.04 }),
   // held shots
   pPoint: pose({ uarmR: [-1.55, 0, -.1], farmR: [-.1, 0, 0], chest: [0, .25, 0], head: [0, -.1, 0], uarmL: [.1, 0, .2], farmL: [-.4, 0, 0], thighR: [-.2, 0, 0], shinR: [.1, 0, 0] }),
   pKneel: pose({ py: -.48, thighL: [-1.4, 0, 0], shinL: [1.4, 0, 0], thighR: [.1, 0, 0], shinR: [1.6, 0, 0], footR: [.6, 0, 0], uarmR: [-2.9, 0, -.1], farmR: [-.15, 0, 0], uarmL: [-.3, 0, .2], farmL: [-1, 0, 0], head: [-.3, 0, 0], chest: [-.05, 0, 0] }),
