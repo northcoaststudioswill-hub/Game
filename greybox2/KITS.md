@@ -817,6 +817,22 @@ Sizes are metres. People and creatures both take them. kit.extras(c) lists a cha
 
 kit: `extras`, `setExtras`
 
+## faces
+
+*kits · on · needs character, render · uses health, enemies, hero*
+
+```
+FACES: everyone with the block skull gets a live face: eyes that blink, brows, a mouth, and cartoon marks (sweat,
+dizzy stars, a cross vein, a !). Twenty named faces are set by brow tilt and lift, how open the eyes are, the eye
+shape and the mouth. Which face shows comes from what is happening (hurt, knocked about, swinging, chasing, low on
+health, talking, cheering, down) and from a temperament that colours the quiet moments (cheery, calm, hype, stoic,
+regal, tired, cocky, grump, nervous, kid, eerie). Faces ease between each other rather than snap.
+Game file: "faces": false turns them off; a design may say "temper": "grump". Kit: setFace(c, name, secs),
+faceOf(c) -> name, faceNames(), temperOf(c). (Smooth-skin looks keep the face their look was made with.)
+```
+
+kit: `faceNames`, `faceOf`, `setFace`, `setTemper`, `temperOf`
+
 ## find
 
 *kits · on · uses catalogue, materials, levelgen*
@@ -1098,13 +1114,13 @@ few of the crew; only the next turf's crew is out. Every boss has one signature 
 gets close (stiff arm, spin, sand toss, ground slam, bull charge). Beat the boss and the turf is hers: her colour
 on the banner, a reward, and his move is hers too (the quick wheel, the . key or the Move button; it recharges).
 Take every turf and the bosses come back together for one last fight at the first turf.
-{ "type": "ladder", "at": [x, z], "rungs": 5, "radius": 22, "seed": 1 }   turfs round a point, or
-{ "type": "ladder", "turfs": [{ "at": [x, z], "crew": "Rust Hounds", "move": "slam", "color": "#c05030", "foes": 3 }] }
-Saved with the game. Kit: ladder() -> { next, taken, moves, final }, ladderTake(i) (tests), useMove(name), ladderMoves().
+{ "type": "turfs", "at": [x, z], "rungs": 5, "radius": 22, "seed": 1 }   turfs round a point, or
+{ "type": "turfs", "turfs": [{ "at": [x, z], "crew": "Rust Hounds", "move": "slam", "color": "#c05030", "foes": 3 }] }
+Saved with the game. Kit: turfs() -> { next, taken, moves, final }, ladderTake(i) (tests), useMove(name), ladderMoves().
 Events: turfTaken (i, crew), moveTaken (name), ladderDone.
 ```
 
-kit: `bossMove`, `ladder`, `ladderMoves`, `ladderTake`, `useMove`
+kit: `bossMove`, `ladderMoves`, `ladderTake`, `turfs`, `useMove`
 
 ## lanes
 

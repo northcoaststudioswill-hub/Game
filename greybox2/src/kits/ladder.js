@@ -3,9 +3,9 @@
    gets close (stiff arm, spin, sand toss, ground slam, bull charge). Beat the boss and the turf is hers: her colour
    on the banner, a reward, and his move is hers too (the quick wheel, the . key or the Move button; it recharges).
    Take every turf and the bosses come back together for one last fight at the first turf.
-     { "type": "ladder", "at": [x, z], "rungs": 5, "radius": 22, "seed": 1 }   turfs round a point, or
-     { "type": "ladder", "turfs": [{ "at": [x, z], "crew": "Rust Hounds", "move": "slam", "color": "#c05030", "foes": 3 }] }
-   Saved with the game. Kit: ladder() -> { next, taken, moves, final }, ladderTake(i) (tests), useMove(name), ladderMoves().
+     { "type": "turfs", "at": [x, z], "rungs": 5, "radius": 22, "seed": 1 }   turfs round a point, or
+     { "type": "turfs", "turfs": [{ "at": [x, z], "crew": "Rust Hounds", "move": "slam", "color": "#c05030", "foes": 3 }] }
+   Saved with the game. Kit: turfs() -> { next, taken, moves, final }, ladderTake(i) (tests), useMove(name), ladderMoves().
    Events: turfTaken (i, crew), moveTaken (name), ladderDone. */
 GB.module('ladder', { needs: ['character', 'motion', 'render', 'hero', 'ui', 'input', 'level'], uses: ['enemies', 'health', 'missions', 'wheel', 'particles', 'sound', 'camera', 'economy', 'post'] }, (gb) => {
   const M = gb.motion, { scene } = gb.render;
@@ -109,7 +109,7 @@ GB.module('ladder', { needs: ['character', 'motion', 'render', 'hero', 'ui', 'in
   gb.phase('input', () => { const p = gb.input.player(0); if (p && p.consume && p.consume('bossMove')) useMove(); });
   if (gb.kit.wheelAdd) for (const k of Object.keys(MOVES)) gb.kit.wheelAdd(MOVES[k].label, () => useMove(k), { icon: MOVES[k].icon, when: () => LD.moves.includes(k) });
   // ---- the thing
-  gb.thing('ladder', { label: 'Turf ladder', place: (s) => {
+  gb.thing('turfs', { label: 'Turf ladder', place: (s) => {
     let seed = s.seed || 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const at = s.at || [0, 0], cx = at[0], cz = at[at.length - 1], n = s.turfs ? s.turfs.length : (s.rungs || 5), R = s.radius || 22, keys = Object.keys(MOVES);
     for (let i = 0; i < n; i++) {
@@ -128,6 +128,6 @@ GB.module('ladder', { needs: ['character', 'motion', 'render', 'hero', 'ui', 'in
     for (const F of LD.turfs) paint(F);
     if (!d.final) activate();
   });
-  return { LD, MOVES, doMove, kit: { ladder: () => ({ next: LD.next, taken: LD.taken.slice(), moves: LD.moves.slice(), turfs: LD.turfs.map((F) => ({ crew: F.crew, move: F.move, crewOut: (F.crewChars || []).filter((c) => !c.off).length })), final: LD.final }),
+  return { LD, MOVES, doMove, kit: { turfs: () => ({ next: LD.next, taken: LD.taken.slice(), moves: LD.moves.slice(), turfs: LD.turfs.map((F) => ({ crew: F.crew, move: F.move, crewOut: (F.crewChars || []).filter((c) => !c.off).length })), final: LD.final }),
     ladderTake: (i) => take(i), useMove: (k) => useMove(k), ladderMoves: () => Object.keys(MOVES), bossMove: (c, k, v) => doMove(k, c, v || gb.hero.hero) } };
 });
