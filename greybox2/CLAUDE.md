@@ -41,7 +41,7 @@ source files:
 - `node tests/bot.js [minutes] [seed]` plays and reports problems.
 - `node tests/check_game.js <game folder or file>` checks a game before anyone plays it (exit 1 on problems).
 - `node tests/play_game.js <game> [minutes] [seed]` plays the game by its quests (fights, collects, buys, crafts,
-  walks with path-finding) and reports what it could not finish and why, deaths and stuck places. It writes
+  walks with path-finding, hops platforms, fetches keys for locked doors) and reports what it could not finish and why, deaths and stuck places. It writes
   `play_report.json`, `play_end.png` and `play_heatmap.png`.
 - `node tools/critique.js <game> [minutes] [seed]` plays the game (play_game) and writes CRITIQUE.md beside it: quiet
   stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, stuck places, each with the

@@ -250,8 +250,9 @@ Best next steps for the generator, from the scans:
 - Map kinds (kits/mapkinds.js, spec 59): maze, island, tower, skycourse, rooftops, obstacle (45 courses from the
   course kit, catalogue/data/courses.json), keep (lock-and-key dungeon from 18 room templates with a solver,
   catalogue/data/dungeons.json). The prompter picks them from words (maze, castle/keys/boss, island, tower, rooftops,
-  sky, obstacle/race). Bot results: obstacle course finished; tower and keep not finished (the bot cannot plan
-  platform jumps or use keys yet); maze got stuck on enemies.
+  sky, obstacle/race). Bot results: obstacle course finished; maze got stuck on enemies. FIXED 2026-12-10: the bot now plans
+  platform hops (Dijkstra over block tops, run-ups, trampolines) and fetches keys or pulls switches for locked doors.
+  Tower, sky course and keep (3 keys, 14 foes) all finished. Debug with BOTDBG=1 or BOTTRACE=1 (falls[].trace).
 - Props (kits/pieces.js, spec 60): 212 box-built props and 20 sets as 'piece' and 'pieceset' things, in the catalogue.
 - Characters: 34 body presets, 22 creature stand-ins on our six species (with enemy versions), 86 people poses and 12
   dog poses (kit.strikePose). Not yet: the witch .glb model with 11 clips, real new creature rigs (wolf, bear, bat ...),
