@@ -599,7 +599,9 @@ rows with a path through the middle (and a fence with a gate, kits/links); an or
 and lamps round it.
 Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
 health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
-honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
+honey, pick herbs in a herb garden (goods: vegetable, apple, honey, herb; they grow back), cook at a campfire (soup:
+2 vegetables; stew: 2 vegetables + herb; jam: 3 apples; apple pie: 2 apples + honey; better food heals more and
+sells for more), buy at a market stall (a shop with
 its own wares, open 7:00 to 21:00 unless "hours" says; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
 piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
 kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house).
@@ -616,7 +618,7 @@ ECONOMY: money, a pouch of goods, pickups, shops, crafting and loot. On by defau
 "economy": {
 "currency": "Coins", "start": 0, "magnet": 2.5,
 "goods":   { "potion": { "label": "Potion", "price": 10, "heal": 40, "color": "#ff5a7a" }, "herb": { "price": 2 } },
-"recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],
+"recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],   ("at": "fire" for food cooked at a campfire)
 "loot":    { "grunt": [ { "what": "coin", "n": [2, 5] }, { "what": "potion", "chance": 0.2 } ] }
 }
 Goods are stackable things in the pouch (materials, potions, gems); items (bat, bow...) are the items kit's weapons

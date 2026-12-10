@@ -14,7 +14,9 @@
    and lamps round it.
    Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
    health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
-   honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
+   honey, pick herbs in a herb garden (goods: vegetable, apple, honey, herb; they grow back), cook at a campfire (soup:
+   2 vegetables; stew: 2 vegetables + herb; jam: 3 apples; apple pie: 2 apples + honey; better food heals more and
+   sells for more), buy at a market stall (a shop with
    its own wares, open 7:00 to 21:00 unless "hours" says; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
    piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
    kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house). */
@@ -112,7 +114,14 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
   // ---- what decor does when she uses it (E / USE): rest, sleep, drink, harvest, buy, craft, read the mail
   const GOODS = { vegetable: { label: 'Vegetable', price: 3, heal: 10, color: '#7ac050' }, apple: { label: 'Apple', price: 3, heal: 10, color: '#e04a3a' }, honey: { label: 'Honey', price: 8, heal: 25, color: '#f4b030' } };
   let goodsMade = false;
-  const goodsReady = () => { if (goodsMade || !gb.kit.defineGood) return; goodsMade = true; for (const k of Object.keys(GOODS)) if (!(gb.economy && gb.economy.GOODS && gb.economy.GOODS[k])) gb.kit.defineGood(k, GOODS[k]); };
+  // food cooked at a campfire from what grows: the recipes are the economy kit's, marked "at": "fire"
+  const COOK = [{ make: 'pie', from: { apple: 2, honey: 1 }, n: 1, at: 'fire' }, { make: 'stew', from: { vegetable: 2, herb: 1 }, n: 1, at: 'fire' },
+    { make: 'soup', from: { vegetable: 2 }, n: 1, at: 'fire' }, { make: 'jam', from: { apple: 3 }, n: 1, at: 'fire' }];
+  Object.assign(GOODS, { soup: { label: 'Soup', price: 10, heal: 35, color: '#d08a40' }, stew: { label: 'Stew', price: 16, heal: 60, color: '#a0602a' },
+    jam: { label: 'Jam', price: 13, heal: 35, color: '#c02a4a' }, pie: { label: 'Apple pie', price: 24, heal: 80, color: '#e0a050' } });
+  const goodsReady = () => { if (goodsMade || !gb.kit.defineGood) return; goodsMade = true; for (const k of Object.keys(GOODS)) if (!(gb.economy && gb.economy.GOODS && gb.economy.GOODS[k])) gb.kit.defineGood(k, GOODS[k]);
+    if (gb.kit.addRecipe && gb.economy) for (const r of COOK) if (!gb.economy.RECIPES.some((q) => q.make === r.make)) gb.kit.addRecipe(Object.assign({}, r)); };
+  const cookable = () => (gb.economy ? gb.economy.RECIPES.filter((r) => r.at === 'fire' && gb.kit.canCraft(r.make)) : []);
   const hero = () => gb.hero && gb.hero.hero;
   const say = (t) => gb.ui && gb.ui.toast(t);
   const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } };
@@ -125,13 +134,19 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
     const crop = g.getObjectByName('crop'), state = { ready: 0 };
     const regrow = (sec) => { state.ready = performance.now() + sec * 1000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1); if (crop) crop.visible = false; setTimeout(() => { if (crop) crop.visible = true; }, sec * 1000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1)); };
     const ready = () => performance.now() >= state.ready;
-    if (k === 'campfire') it({ name: 'Campfire', pos: at(0), prompt: () => 'Rest by the fire', use: (c) => { healAll(c); if (c.player === 0) { keepHere(x + 1.2, y, z + 1.2); say('Rested. You will wake here if you fall.'); } } });
+    if (k === 'campfire') {
+      it({ name: 'Campfire', pos: at(0), prompt: () => 'Rest by the fire', use: (c) => { healAll(c); if (c.player === 0) { keepHere(x + 1.2, y, z + 1.2); say('Rested. You will wake here if you fall.'); } } });
+      goodsReady();   // the cooking recipes exist from the start, so the crafting list and errands know them
+      it({ name: 'Cook', pos: () => ({ x: x - 0.6, y: y + 0.8, z: z - 0.6 }), radius: 2, priority: 3, when: () => cookable().length > 0, prompt: () => { const r = cookable()[0]; return r ? 'Cook ' + GOODS[r.make].label.toLowerCase() : 'Cook'; },
+        use: (c) => { const r = cookable()[0]; if (!r || !gb.kit.craft(r.make)) return; gb.sound && gb.sound.sfx && gb.sound.sfx('click', 0.6); say('Cooked: ' + GOODS[r.make].label + ' (' + Object.entries(r.from).map((q) => q[1] + ' ' + (GOODS[q[0]] ? GOODS[q[0]].label.toLowerCase() : q[0])).join(' + ') + ')'); } });
+    }
     else if (k === 'tent') it({ name: 'Tent', pos: at(1.3), prompt: () => 'Sleep till morning', use: (c) => { healAll(c); if (c.player !== 0) return; if (gb.kit.setHour) gb.kit.setHour(7); keepHere(x + fx * 2, y, z + fz * 2); if (gb.kit.save) gb.kit.save('auto'); say('Slept till morning. Saved.'); } });
     else if (k === 'well' || k === 'fountain') it({ name: 'Water', pos: at(0), radius: k === 'fountain' ? 2.4 : 1.8, prompt: () => (ready() ? 'Drink' : 'Drink (not thirsty)'), use: (c) => { if (!ready()) return; if (gb.kit.heal) gb.kit.heal(c, 20); state.ready = performance.now() + 8000; if (c.player === 0) say('Fresh water: +20'); } });
     else if (k === 'vegpatch') it({ name: 'Vegetables', pos: at(0), radius: 1.9, when: () => ready(), prompt: () => 'Harvest', use: (c) => { give(c, 'vegetable', 3); regrow(60); } });
+    else if (s.herbs && (k === 'planter' || k === 'flowerbed')) it({ name: 'Herbs', pos: at(0), radius: 1.6, when: () => ready(), prompt: () => 'Pick herbs', use: (c) => { give(c, 'herb', 2); regrow(45); } });
     else if (k === 'beehive') it({ name: 'Beehive', pos: at(0), when: () => ready(), prompt: () => 'Collect honey', use: (c) => { give(c, 'honey', 1); regrow(90); } });
     else if (k === 'mailbox') { let read = false; it({ name: 'Mailbox', pos: at(0), when: () => !read, prompt: () => 'Check the mail', use: (c) => { read = true; if (gb.kit.earn) gb.kit.earn(5, c); say('A letter with a few coins inside: "For the neighbour who helps out."'); } }); }
-    else if (k === 'stall' && s.shop !== false && gb.things('shop')) { const r2 = rngOf((s.seed || 1) * 31 + 5), wares = [['vegetable', 'apple', 'honey', 'potion'], ['potion', 'herb', 'honey'], ['bat', 'potion', 'gem']][Math.floor(r2() * 3)];
+    else if (k === 'stall' && s.shop !== false && gb.things('shop')) { const r2 = rngOf((s.seed || 1) * 31 + 5), wares = [['vegetable', 'apple', 'honey', 'potion'], ['potion', 'herb', 'honey'], ['bat', 'potion', 'gem'], ['soup', 'jam', 'pie', 'honey']][Math.floor(r2() * 4)];
       sub(h, { type: 'shop', bare: true, at: [x + fx * 0.2, y, z + fz * 0.2], yaw, name: s.name || pick(r2, ['Fruit stall', 'Market stall', 'Trader', 'Grocer']), sells: s.sells || wares, hours: s.hours === undefined ? [7, 21] : s.hours || undefined }); goodsReady(); }
     else if (k === 'anvil' && gb.things('workbench')) sub(h, { type: 'workbench', bare: true, at: [x, y, z], yaw });
     h.useState = state;
@@ -151,15 +166,15 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
     const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongX = W >= D;
     // a path through the middle, the long way
     if (gb.things('floor')) sub(h, alongX ? { type: 'floor', area: [x0, cz - 0.6, x1, cz + 0.6], material: 'dirt', layer: 3 } : { type: 'floor', area: [cx - 0.6, z0, cx + 0.6, z1], material: 'dirt', layer: 3 });
-    const beds = (kindOf, step, w, d) => {
+    const beds = (kindOf, step, extra) => {
       for (const side of [-1, 1]) for (let t = (alongX ? x0 : z0) + step / 2 + 0.3; t < (alongX ? x1 : z1) - step / 2; t += step) {
         const off = side * ((alongX ? D : W) / 4 + 0.3);
         const px = alongX ? t : cx + off, pz = alongX ? cz + off : t;
-        decor({ kind: kindOf(), at: [px, pz], yaw: alongX ? 0 : Math.PI / 2, seed: Math.floor(r() * 9999) }, h);
+        decor(Object.assign({ kind: kindOf(), at: [px, pz], yaw: alongX ? 0 : Math.PI / 2, seed: Math.floor(r() * 9999) }, extra || {}), h);
       }
     };
     if (kind === 'vegetables') { beds(() => 'vegpatch', 2.9); decor({ kind: 'scarecrow', at: [x0 + 0.8, z0 + 0.8], yaw: r() * 6, seed: 3 }, h); if (W * D > 50) decor({ kind: 'trough', at: [x1 - 1.3, z1 - 0.7], seed: 5 }, h); }
-    else if (kind === 'herbs') beds(() => (r() < 0.5 ? 'planter' : 'flowerbed'), 2.2);
+    else if (kind === 'herbs') beds(() => (r() < 0.5 ? 'planter' : 'flowerbed'), 2.2, { herbs: true });
     else if (kind === 'orchard') {
       const fruit = ['round', 'oak', 'birch'];
       for (let px = x0 + 2; px < x1 - 1; px += 4) for (let pz = z0 + 2; pz < z1 - 1; pz += 4) if (Math.abs(alongX ? pz - cz : px - cx) > 1.4) {

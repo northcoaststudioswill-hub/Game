@@ -3,7 +3,7 @@
      "economy": {
        "currency": "Coins", "start": 0, "magnet": 2.5,
        "goods":   { "potion": { "label": "Potion", "price": 10, "heal": 40, "color": "#ff5a7a" }, "herb": { "price": 2 } },
-       "recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],
+       "recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],   ("at": "fire" for food cooked at a campfire)
        "loot":    { "grunt": [ { "what": "coin", "n": [2, 5] }, { "what": "potion", "chance": 0.2 } ] }
      }
 
@@ -199,7 +199,7 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
       const own = Object.keys(W.goods).filter((n) => GOODS[n]);
       if (cur.buys && own.length) out.push('<p class="note">Sell</p><div class="row">' + own.map((n) => '<button type="button" data-a="sell" data-n="' + esc(n) + '">' + esc(label(n)) + ' · ' + Math.max(1, Math.floor(price(n, cur) / 2)) + '</button>').join('') + '</div>');
     } else {
-      out.push('<div class="row">' + RECIPES.map((r) => '<button type="button" data-a="craft" data-n="' + esc(r.make) + '"' + (canCraft(h, r.make) ? '' : ' disabled') + '>' + esc(label(r.make)) + ' ← ' + Object.entries(r.from).map((q) => q[1] + ' ' + esc(label(q[0]))).join(' + ') + '</button>').join('') + '</div>');
+      out.push('<div class="row">' + RECIPES.filter((r) => !r.at || r.at === 'bench').map((r) => '<button type="button" data-a="craft" data-n="' + esc(r.make) + '"' + (canCraft(h, r.make) ? '' : ' disabled') + '>' + esc(label(r.make)) + ' ← ' + Object.entries(r.from).map((q) => q[1] + ' ' + esc(label(q[0]))).join(' + ') + '</button>').join('') + '</div>');
     }
     const usable = Object.keys(W.goods).filter((n) => GOODS[n] && (GOODS[n].heal || GOODS[n].use));
     if (usable.length) out.push('<p class="note">Use</p><div class="row">' + usable.map((n) => '<button type="button" data-a="use" data-n="' + esc(n) + '">' + esc(label(n)) + '</button>').join('') + '</div>');

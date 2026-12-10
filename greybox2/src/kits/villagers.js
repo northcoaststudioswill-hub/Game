@@ -26,7 +26,9 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
   function sources() {
     const out = new Set();
     for (const q of gb.placed()) { const s = q.spec; if (s.type === 'decor' && s.kind === 'vegpatch') out.add('vegetable'); if (s.type === 'decor' && s.kind === 'beehive') out.add('honey');
-      if (s.type === 'garden' && s.kind === 'vegetables') out.add('vegetable'); if (s.type === 'garden' && s.kind === 'orchard') out.add('apple'); }
+      if (s.type === 'garden' && s.kind === 'vegetables') out.add('vegetable'); if (s.type === 'garden' && s.kind === 'orchard') { out.add('apple'); out.add('honey'); }
+      if (s.type === 'garden' && s.kind === 'herbs') out.add('herb'); if (s.type === 'decor' && s.kind === 'campfire') out.add('fire'); }
+    if (out.delete('fire') && gb.economy) for (const r of gb.economy.RECIPES) if (r.at === 'fire' && Object.keys(r.from).every((g) => out.has(g))) out.add(r.make);   // food she can cook
     return [...out].filter((g) => !gb.economy || gb.economy.GOODS[g] || gb.dressing);
   }
   function makeErrand(v) {
@@ -34,7 +36,9 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     const kinds = []; if (goods.length && gb.economy) kinds.push('bring'); if (others.length) kinds.push('letter');
     if (!kinds.length) return null;
     const kind = pick(kinds, v.id + seq), qid = 'errand-' + v.id;
-    if (kind === 'bring') { const good = pick(goods, v.id), n = 1 + (v.id % 3); return { kind, qid, good, n, pay: Math.round((6 + n * 4) * cfg.pay), state: 'offered', title: v.role + ' needs ' + good + (n > 1 ? 's' : ''), text: 'Bring ' + n + ' ' + good + (n > 1 ? 's' : '') + ' to the ' + v.role + '.' }; }
+    if (kind === 'bring') { const good = pick(goods, Math.floor(v.id / 2) + v.id), G = gb.economy.GOODS[good] || {}, cooked = gb.economy.RECIPES.some((r) => r.at === 'fire' && r.make === good), n = cooked ? 1 : 1 + (v.id % 3);
+      const nm = (G.label || good).toLowerCase(), nms = n > 1 ? nm + 's' : (cooked ? 'some ' : 'a ') + nm;
+      return { kind, qid, good, n, cooked, pay: Math.round((6 + n * (G.price || 3) * 1.3) * cfg.pay), state: 'offered', name: nm, title: v.role + ' wants ' + nm, text: 'Bring ' + (n > 1 ? n + ' ' + nms : nms) + ' to the ' + v.role + (cooked ? ' (cook it at a campfire)' : '') + '.' }; }
     const to = pick(others, v.id * 7 + 3);
     return { kind, qid, to: to.id, pay: Math.round(8 * cfg.pay), state: 'offered', title: 'A letter for the ' + to.role, text: 'Take the ' + v.role + "'s letter to the " + to.role + '.' };
   }
@@ -57,7 +61,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
   function hint(v) {
     const at = v.p.pos, facts = [];
     if (gb.economy) for (const S of gb.economy.SHOPS) { const g = S.g.position; facts.push((S.spec.bare ? 'A stall' : 'The ' + S.name) + ' ' + dirTo(at, g.x, g.z) + (S.craft ? ' has a bench for making things.' : ' sells ' + S.sells.slice(0, 3).join(', ') + '.')); }
-    const SAY = { campfire: ['Rest by the campfire ', ". If you come to grief, that's where you'll wake."], tent: ['There is a tent ', '. Sleep there and you wake at dawn.'], well: ['Thirsty? The well is ', '.'],
+    const SAY = { campfire: ['Rest by the campfire ', ". You can cook there too, and if you come to grief, that's where you'll wake."], tent: ['There is a tent ', '. Sleep there and you wake at dawn.'], well: ['Thirsty? The well is ', '.'],
       fountain: ['The fountain is ', '. The water is good.'], vegpatch: ['The vegetable patch ', ' is ready for picking.'], beehive: ['The hives are ', '. Take a little honey, not too much.'], mailbox: ['Check the mailbox ', '. People leave things.'] };
     for (const q of gb.placed()) { const s = q.spec, a = s.at || [0, 0]; if (s.type === 'decor' && SAY[s.kind]) facts.push(SAY[s.kind][0] + dirTo(at, a[0], a.length === 2 ? a[1] : a[2]) + SAY[s.kind][1]);
       if (s.type === 'garden' && s.kind === 'orchard' && s.area) facts.push('The orchard ' + dirTo(at, (s.area[0] + s.area[2]) / 2, (s.area[1] + s.area[3]) / 2) + ' has apples, if you can reach them.'); }
@@ -75,7 +79,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     const letters = V.filter((o) => o.errand && o.errand.kind === 'letter' && o.errand.to === v.id && o.errand.state === 'active');
     for (const o of letters) ch.push({ text: 'A letter for you, from the ' + o.role + '.', goto: 'letter:' + o.id });
     for (const o of letters) nodes['letter:' + o.id] = { text: 'From the ' + o.role + '? Thank you! I had been waiting for this.', choices: [{ text: 'Glad to help.' }] };
-    if (e && e.kind === 'bring' && e.state === 'active' && gb.kit.hasGood && gb.kit.hasGood(e.good, e.n)) ch.push({ text: 'Here are your ' + e.good + 's.', goto: 'thanks' });
+    if (e && e.kind === 'bring' && e.state === 'active' && gb.kit.hasGood && gb.kit.hasGood(e.good, e.n)) ch.push({ text: e.cooked ? 'Here is your ' + e.name + '.' : 'Here are your ' + e.name + 's.', goto: 'thanks' });
     ch.push({ text: "What's around here?", goto: 'hint' });
     if (cfg.errands) {
       if (!e || e.state === 'offered') ch.push({ text: 'Need a hand with anything?', goto: 'ask' });
@@ -86,10 +90,10 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     nodes.hello = { who: v.role, text: (gb.kit.isNight && gb.kit.isNight() ? (v.role === 'Lamplighter' ? 'Evening! Every lamp lit, as promised. ' : 'Late, isn\'t it? I should be getting home. ') : '') + (done ? 'Thank you again for the help!' : pick(HI, v.id + (v.talks || 0)) + ' ' + OWN[v.role]), choices: ch };
     nodes.hint = { text: hint(v), choices: [{ text: 'Anything else?', goto: 'hello' }, { text: 'Thanks. Bye.' }] };
     const E = v.errand || (cfg.errands ? (v.errand = makeErrand(v)) : null);
-    if (E && E.kind === 'bring') nodes.ask = { text: 'Could you bring me ' + E.n + ' ' + E.good + (E.n > 1 ? 's' : '') + "? I'll pay " + E.pay + ' coins.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] };
+    if (E && E.kind === 'bring') nodes.ask = { text: (E.cooked ? "I'd love " + (E.name === 'apple pie' ? 'an apple pie' : 'some ' + E.name) + ', but I have no time to cook. Could you make me one at the campfire?' : 'Could you bring me ' + E.n + ' ' + E.name + (E.n > 1 ? 's' : '') + '?') + " I'll pay " + E.pay + ' coins.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] };
     else if (E) { const to = V.find((o) => o.id === E.to); nodes.ask = { text: 'Would you take this letter to the ' + (to ? to.role : 'other side of the village') + '? ' + E.pay + ' coins for your trouble.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] }; }
     else nodes.ask = { text: "Kind of you. Nothing just now, but ask again another time." };
-    nodes.yes = { text: E && E.kind === 'letter' ? "Thank you! They're usually out walking the paths." : 'Thank you! They grow round here, if you look.' };
+    nodes.yes = { text: E && E.kind === 'letter' ? "Thank you! They're usually out walking the paths." : E && E.cooked ? 'Thank you! Everything you need grows round here.' : 'Thank you! They grow round here, if you look.' };
     nodes.remind = { text: E ? E.text.replace('to the ' + v.role, 'to me') : '' };
     nodes.thanks = { text: 'Just what I needed. Here, for your trouble.' };
     return { start: 'hello', nodes };

@@ -705,15 +705,15 @@ The prompter (kits/pitch) dresses towns, arenas and open areas this way.
 | **Market stall** | A counter with fruit under a striped awning. | market, town, square, shop, decor | 2.2 x 0.8 m | `decor-stall` |
 | **Planter** | A wooden box of flowers. | garden, cottage, town, cozy, decor | 1 x 0.5 m | `decor-planter` |
 | **Flower bed** | A low bed of mixed flowers. | garden, park, cozy, cottage, decor | 2 x 1 m | `decor-flowerbed` |
-| **Vegetable patch** | Rows of cabbages, carrots or leeks. | garden, farm, cozy, field, decor | 2.4 x 1.4 m | `decor-vegpatch` |
+| **Vegetable patch** | Rows of cabbages, carrots or leeks. Harvest them; they grow back. | garden, farm, cozy, field, harvest, decor | 2.4 x 1.4 m | `decor-vegpatch` |
 | **Scarecrow** | A straw figure on a post. | farm, field, spooky, decor | 0.5 x 0.5 m | `decor-scarecrow` |
-| **Campfire** | A ring of stones round a fire. | camp, forest, night, cozy, decor | 1.2 x 1.2 m | `decor-campfire` |
+| **Campfire** | A ring of stones round a fire. Rest here (checkpoint) and cook food from what grows. | camp, forest, night, cozy, cooking, checkpoint, decor | 1.2 x 1.2 m | `decor-campfire` |
 | **Tent** | A cloth tent. | camp, forest, festival, decor | 1.9 x 2.4 m | `decor-tent` |
 | **Picnic table** | A table with benches on both sides. | park, camp, garden, decor | 1.8 x 1.6 m | `decor-picnic` |
 | **Fountain** | A stone basin with water and a spout. | square, town, park, plaza, decor | 3.4 x 3.4 m | `decor-fountain` |
 | **Statue** | A figure on a stone plinth. | square, town, park, plaza, old, decor | 1.1 x 1.1 m | `decor-statue` |
 | **Trough** | A long wooden trough of water. | farm, barn, stable, decor | 1.8 x 0.6 m | `decor-trough` |
-| **Beehive** | A stacked wooden hive. | farm, garden, orchard, decor | 0.6 x 0.6 m | `decor-beehive` |
+| **Beehive** | A stacked wooden hive. Collect honey. | farm, garden, orchard, harvest, decor | 0.6 x 0.6 m | `decor-beehive` |
 | **Mailbox** | A box on a post by the door. | home, town, village, decor | 0.4 x 0.5 m | `decor-mailbox` |
 | **Birdbath** | A stone bowl of water on a stem. | garden, park, cozy, decor | 0.6 x 0.6 m | `decor-birdbath` |
 | **Garden pond** | A small pond ringed with stones, a lily pad on it. | garden, park, cozy, decor | 3 x 2.4 m | `decor-pond` |

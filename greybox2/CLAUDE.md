@@ -183,6 +183,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   Those walkers talk (kits/villagers, `opts.talk`): a trade each, they stop for her, say what is nearby, and give
   errands (bring goods that grow nearby, carry a letter to another villager) that go in the journal and pay coins.
   At night (kits/evenings, with the weather clock) windows light, lamps glow, villagers go home, stalls close.
+  Cooking: the campfire cooks what grows (soup, stew, jam, apple pie; economy recipes with `"at": "fire"`), herb
+  gardens give herbs, villagers ask for cooked food, a food stall sells it.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

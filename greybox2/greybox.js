@@ -9154,7 +9154,7 @@ GB.layer = 'kits';
      "economy": {
        "currency": "Coins", "start": 0, "magnet": 2.5,
        "goods":   { "potion": { "label": "Potion", "price": 10, "heal": 40, "color": "#ff5a7a" }, "herb": { "price": 2 } },
-       "recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],
+       "recipes": [ { "make": "potion", "from": { "herb": 2 }, "n": 1 } ],   ("at": "fire" for food cooked at a campfire)
        "loot":    { "grunt": [ { "what": "coin", "n": [2, 5] }, { "what": "potion", "chance": 0.2 } ] }
      }
 
@@ -9350,7 +9350,7 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
       const own = Object.keys(W.goods).filter((n) => GOODS[n]);
       if (cur.buys && own.length) out.push('<p class="note">Sell</p><div class="row">' + own.map((n) => '<button type="button" data-a="sell" data-n="' + esc(n) + '">' + esc(label(n)) + ' · ' + Math.max(1, Math.floor(price(n, cur) / 2)) + '</button>').join('') + '</div>');
     } else {
-      out.push('<div class="row">' + RECIPES.map((r) => '<button type="button" data-a="craft" data-n="' + esc(r.make) + '"' + (canCraft(h, r.make) ? '' : ' disabled') + '>' + esc(label(r.make)) + ' ← ' + Object.entries(r.from).map((q) => q[1] + ' ' + esc(label(q[0]))).join(' + ') + '</button>').join('') + '</div>');
+      out.push('<div class="row">' + RECIPES.filter((r) => !r.at || r.at === 'bench').map((r) => '<button type="button" data-a="craft" data-n="' + esc(r.make) + '"' + (canCraft(h, r.make) ? '' : ' disabled') + '>' + esc(label(r.make)) + ' ← ' + Object.entries(r.from).map((q) => q[1] + ' ' + esc(label(q[0]))).join(' + ') + '</button>').join('') + '</div>');
     }
     const usable = Object.keys(W.goods).filter((n) => GOODS[n] && (GOODS[n].heal || GOODS[n].use));
     if (usable.length) out.push('<p class="note">Use</p><div class="row">' + usable.map((n) => '<button type="button" data-a="use" data-n="' + esc(n) + '">' + esc(label(n)) + '</button>').join('') + '</div>');
@@ -13138,15 +13138,15 @@ GB.module('catalogue', { needs: ['level'], uses: ['materials', 'setpieces', 'lib
     stall: ['Market stall', 'A counter with fruit under a striped awning.', ['market', 'town', 'square', 'shop'], [2.2, 0.8]],
     planter: ['Planter', 'A wooden box of flowers.', ['garden', 'cottage', 'town', 'cozy'], [1, 0.5]],
     flowerbed: ['Flower bed', 'A low bed of mixed flowers.', ['garden', 'park', 'cozy', 'cottage'], [2, 1]],
-    vegpatch: ['Vegetable patch', 'Rows of cabbages, carrots or leeks.', ['garden', 'farm', 'cozy', 'field'], [2.4, 1.4]],
+    vegpatch: ['Vegetable patch', 'Rows of cabbages, carrots or leeks. Harvest them; they grow back.', ['garden', 'farm', 'cozy', 'field', 'harvest'], [2.4, 1.4]],
     scarecrow: ['Scarecrow', 'A straw figure on a post.', ['farm', 'field', 'spooky'], [0.5, 0.5]],
-    campfire: ['Campfire', 'A ring of stones round a fire.', ['camp', 'forest', 'night', 'cozy'], [1.2, 1.2]],
+    campfire: ['Campfire', 'A ring of stones round a fire. Rest here (checkpoint) and cook food from what grows.', ['camp', 'forest', 'night', 'cozy', 'cooking', 'checkpoint'], [1.2, 1.2]],
     tent: ['Tent', 'A cloth tent.', ['camp', 'forest', 'festival'], [1.9, 2.4]],
     picnic: ['Picnic table', 'A table with benches on both sides.', ['park', 'camp', 'garden'], [1.8, 1.6]],
     fountain: ['Fountain', 'A stone basin with water and a spout.', ['square', 'town', 'park', 'plaza'], [3.4, 3.4]],
     statue: ['Statue', 'A figure on a stone plinth.', ['square', 'town', 'park', 'plaza', 'old'], [1.1, 1.1]],
     trough: ['Trough', 'A long wooden trough of water.', ['farm', 'barn', 'stable'], [1.8, 0.6]],
-    beehive: ['Beehive', 'A stacked wooden hive.', ['farm', 'garden', 'orchard'], [0.6, 0.6]],
+    beehive: ['Beehive', 'A stacked wooden hive. Collect honey.', ['farm', 'garden', 'orchard', 'harvest'], [0.6, 0.6]],
     mailbox: ['Mailbox', 'A box on a post by the door.', ['home', 'town', 'village'], [0.4, 0.5]],
     birdbath: ['Birdbath', 'A stone bowl of water on a stem.', ['garden', 'park', 'cozy'], [0.6, 0.6]],
     pond: ['Garden pond', 'A small pond ringed with stones, a lily pad on it.', ['garden', 'park', 'cozy'], [3, 2.4]],
@@ -15574,7 +15574,9 @@ GB.layer = 'kits';
    and lamps round it.
    Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
    health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
-   honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
+   honey, pick herbs in a herb garden (goods: vegetable, apple, honey, herb; they grow back), cook at a campfire (soup:
+   2 vegetables; stew: 2 vegetables + herb; jam: 3 apples; apple pie: 2 apples + honey; better food heals more and
+   sells for more), buy at a market stall (a shop with
    its own wares, open 7:00 to 21:00 unless "hours" says; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
    piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
    kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house). */
@@ -15672,7 +15674,14 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
   // ---- what decor does when she uses it (E / USE): rest, sleep, drink, harvest, buy, craft, read the mail
   const GOODS = { vegetable: { label: 'Vegetable', price: 3, heal: 10, color: '#7ac050' }, apple: { label: 'Apple', price: 3, heal: 10, color: '#e04a3a' }, honey: { label: 'Honey', price: 8, heal: 25, color: '#f4b030' } };
   let goodsMade = false;
-  const goodsReady = () => { if (goodsMade || !gb.kit.defineGood) return; goodsMade = true; for (const k of Object.keys(GOODS)) if (!(gb.economy && gb.economy.GOODS && gb.economy.GOODS[k])) gb.kit.defineGood(k, GOODS[k]); };
+  // food cooked at a campfire from what grows: the recipes are the economy kit's, marked "at": "fire"
+  const COOK = [{ make: 'pie', from: { apple: 2, honey: 1 }, n: 1, at: 'fire' }, { make: 'stew', from: { vegetable: 2, herb: 1 }, n: 1, at: 'fire' },
+    { make: 'soup', from: { vegetable: 2 }, n: 1, at: 'fire' }, { make: 'jam', from: { apple: 3 }, n: 1, at: 'fire' }];
+  Object.assign(GOODS, { soup: { label: 'Soup', price: 10, heal: 35, color: '#d08a40' }, stew: { label: 'Stew', price: 16, heal: 60, color: '#a0602a' },
+    jam: { label: 'Jam', price: 13, heal: 35, color: '#c02a4a' }, pie: { label: 'Apple pie', price: 24, heal: 80, color: '#e0a050' } });
+  const goodsReady = () => { if (goodsMade || !gb.kit.defineGood) return; goodsMade = true; for (const k of Object.keys(GOODS)) if (!(gb.economy && gb.economy.GOODS && gb.economy.GOODS[k])) gb.kit.defineGood(k, GOODS[k]);
+    if (gb.kit.addRecipe && gb.economy) for (const r of COOK) if (!gb.economy.RECIPES.some((q) => q.make === r.make)) gb.kit.addRecipe(Object.assign({}, r)); };
+  const cookable = () => (gb.economy ? gb.economy.RECIPES.filter((r) => r.at === 'fire' && gb.kit.canCraft(r.make)) : []);
   const hero = () => gb.hero && gb.hero.hero;
   const say = (t) => gb.ui && gb.ui.toast(t);
   const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } };
@@ -15685,13 +15694,19 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
     const crop = g.getObjectByName('crop'), state = { ready: 0 };
     const regrow = (sec) => { state.ready = performance.now() + sec * 1000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1); if (crop) crop.visible = false; setTimeout(() => { if (crop) crop.visible = true; }, sec * 1000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1)); };
     const ready = () => performance.now() >= state.ready;
-    if (k === 'campfire') it({ name: 'Campfire', pos: at(0), prompt: () => 'Rest by the fire', use: (c) => { healAll(c); if (c.player === 0) { keepHere(x + 1.2, y, z + 1.2); say('Rested. You will wake here if you fall.'); } } });
+    if (k === 'campfire') {
+      it({ name: 'Campfire', pos: at(0), prompt: () => 'Rest by the fire', use: (c) => { healAll(c); if (c.player === 0) { keepHere(x + 1.2, y, z + 1.2); say('Rested. You will wake here if you fall.'); } } });
+      goodsReady();   // the cooking recipes exist from the start, so the crafting list and errands know them
+      it({ name: 'Cook', pos: () => ({ x: x - 0.6, y: y + 0.8, z: z - 0.6 }), radius: 2, priority: 3, when: () => cookable().length > 0, prompt: () => { const r = cookable()[0]; return r ? 'Cook ' + GOODS[r.make].label.toLowerCase() : 'Cook'; },
+        use: (c) => { const r = cookable()[0]; if (!r || !gb.kit.craft(r.make)) return; gb.sound && gb.sound.sfx && gb.sound.sfx('click', 0.6); say('Cooked: ' + GOODS[r.make].label + ' (' + Object.entries(r.from).map((q) => q[1] + ' ' + (GOODS[q[0]] ? GOODS[q[0]].label.toLowerCase() : q[0])).join(' + ') + ')'); } });
+    }
     else if (k === 'tent') it({ name: 'Tent', pos: at(1.3), prompt: () => 'Sleep till morning', use: (c) => { healAll(c); if (c.player !== 0) return; if (gb.kit.setHour) gb.kit.setHour(7); keepHere(x + fx * 2, y, z + fz * 2); if (gb.kit.save) gb.kit.save('auto'); say('Slept till morning. Saved.'); } });
     else if (k === 'well' || k === 'fountain') it({ name: 'Water', pos: at(0), radius: k === 'fountain' ? 2.4 : 1.8, prompt: () => (ready() ? 'Drink' : 'Drink (not thirsty)'), use: (c) => { if (!ready()) return; if (gb.kit.heal) gb.kit.heal(c, 20); state.ready = performance.now() + 8000; if (c.player === 0) say('Fresh water: +20'); } });
     else if (k === 'vegpatch') it({ name: 'Vegetables', pos: at(0), radius: 1.9, when: () => ready(), prompt: () => 'Harvest', use: (c) => { give(c, 'vegetable', 3); regrow(60); } });
+    else if (s.herbs && (k === 'planter' || k === 'flowerbed')) it({ name: 'Herbs', pos: at(0), radius: 1.6, when: () => ready(), prompt: () => 'Pick herbs', use: (c) => { give(c, 'herb', 2); regrow(45); } });
     else if (k === 'beehive') it({ name: 'Beehive', pos: at(0), when: () => ready(), prompt: () => 'Collect honey', use: (c) => { give(c, 'honey', 1); regrow(90); } });
     else if (k === 'mailbox') { let read = false; it({ name: 'Mailbox', pos: at(0), when: () => !read, prompt: () => 'Check the mail', use: (c) => { read = true; if (gb.kit.earn) gb.kit.earn(5, c); say('A letter with a few coins inside: "For the neighbour who helps out."'); } }); }
-    else if (k === 'stall' && s.shop !== false && gb.things('shop')) { const r2 = rngOf((s.seed || 1) * 31 + 5), wares = [['vegetable', 'apple', 'honey', 'potion'], ['potion', 'herb', 'honey'], ['bat', 'potion', 'gem']][Math.floor(r2() * 3)];
+    else if (k === 'stall' && s.shop !== false && gb.things('shop')) { const r2 = rngOf((s.seed || 1) * 31 + 5), wares = [['vegetable', 'apple', 'honey', 'potion'], ['potion', 'herb', 'honey'], ['bat', 'potion', 'gem'], ['soup', 'jam', 'pie', 'honey']][Math.floor(r2() * 4)];
       sub(h, { type: 'shop', bare: true, at: [x + fx * 0.2, y, z + fz * 0.2], yaw, name: s.name || pick(r2, ['Fruit stall', 'Market stall', 'Trader', 'Grocer']), sells: s.sells || wares, hours: s.hours === undefined ? [7, 21] : s.hours || undefined }); goodsReady(); }
     else if (k === 'anvil' && gb.things('workbench')) sub(h, { type: 'workbench', bare: true, at: [x, y, z], yaw });
     h.useState = state;
@@ -15711,15 +15726,15 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
     const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongX = W >= D;
     // a path through the middle, the long way
     if (gb.things('floor')) sub(h, alongX ? { type: 'floor', area: [x0, cz - 0.6, x1, cz + 0.6], material: 'dirt', layer: 3 } : { type: 'floor', area: [cx - 0.6, z0, cx + 0.6, z1], material: 'dirt', layer: 3 });
-    const beds = (kindOf, step, w, d) => {
+    const beds = (kindOf, step, extra) => {
       for (const side of [-1, 1]) for (let t = (alongX ? x0 : z0) + step / 2 + 0.3; t < (alongX ? x1 : z1) - step / 2; t += step) {
         const off = side * ((alongX ? D : W) / 4 + 0.3);
         const px = alongX ? t : cx + off, pz = alongX ? cz + off : t;
-        decor({ kind: kindOf(), at: [px, pz], yaw: alongX ? 0 : Math.PI / 2, seed: Math.floor(r() * 9999) }, h);
+        decor(Object.assign({ kind: kindOf(), at: [px, pz], yaw: alongX ? 0 : Math.PI / 2, seed: Math.floor(r() * 9999) }, extra || {}), h);
       }
     };
     if (kind === 'vegetables') { beds(() => 'vegpatch', 2.9); decor({ kind: 'scarecrow', at: [x0 + 0.8, z0 + 0.8], yaw: r() * 6, seed: 3 }, h); if (W * D > 50) decor({ kind: 'trough', at: [x1 - 1.3, z1 - 0.7], seed: 5 }, h); }
-    else if (kind === 'herbs') beds(() => (r() < 0.5 ? 'planter' : 'flowerbed'), 2.2);
+    else if (kind === 'herbs') beds(() => (r() < 0.5 ? 'planter' : 'flowerbed'), 2.2, { herbs: true });
     else if (kind === 'orchard') {
       const fruit = ['round', 'oak', 'birch'];
       for (let px = x0 + 2; px < x1 - 1; px += 4) for (let pz = z0 + 2; pz < z1 - 1; pz += 4) if (Math.abs(alongX ? pz - cz : px - cx) > 1.4) {
@@ -16872,7 +16887,9 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
   function sources() {
     const out = new Set();
     for (const q of gb.placed()) { const s = q.spec; if (s.type === 'decor' && s.kind === 'vegpatch') out.add('vegetable'); if (s.type === 'decor' && s.kind === 'beehive') out.add('honey');
-      if (s.type === 'garden' && s.kind === 'vegetables') out.add('vegetable'); if (s.type === 'garden' && s.kind === 'orchard') out.add('apple'); }
+      if (s.type === 'garden' && s.kind === 'vegetables') out.add('vegetable'); if (s.type === 'garden' && s.kind === 'orchard') { out.add('apple'); out.add('honey'); }
+      if (s.type === 'garden' && s.kind === 'herbs') out.add('herb'); if (s.type === 'decor' && s.kind === 'campfire') out.add('fire'); }
+    if (out.delete('fire') && gb.economy) for (const r of gb.economy.RECIPES) if (r.at === 'fire' && Object.keys(r.from).every((g) => out.has(g))) out.add(r.make);   // food she can cook
     return [...out].filter((g) => !gb.economy || gb.economy.GOODS[g] || gb.dressing);
   }
   function makeErrand(v) {
@@ -16880,7 +16897,9 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     const kinds = []; if (goods.length && gb.economy) kinds.push('bring'); if (others.length) kinds.push('letter');
     if (!kinds.length) return null;
     const kind = pick(kinds, v.id + seq), qid = 'errand-' + v.id;
-    if (kind === 'bring') { const good = pick(goods, v.id), n = 1 + (v.id % 3); return { kind, qid, good, n, pay: Math.round((6 + n * 4) * cfg.pay), state: 'offered', title: v.role + ' needs ' + good + (n > 1 ? 's' : ''), text: 'Bring ' + n + ' ' + good + (n > 1 ? 's' : '') + ' to the ' + v.role + '.' }; }
+    if (kind === 'bring') { const good = pick(goods, Math.floor(v.id / 2) + v.id), G = gb.economy.GOODS[good] || {}, cooked = gb.economy.RECIPES.some((r) => r.at === 'fire' && r.make === good), n = cooked ? 1 : 1 + (v.id % 3);
+      const nm = (G.label || good).toLowerCase(), nms = n > 1 ? nm + 's' : (cooked ? 'some ' : 'a ') + nm;
+      return { kind, qid, good, n, cooked, pay: Math.round((6 + n * (G.price || 3) * 1.3) * cfg.pay), state: 'offered', name: nm, title: v.role + ' wants ' + nm, text: 'Bring ' + (n > 1 ? n + ' ' + nms : nms) + ' to the ' + v.role + (cooked ? ' (cook it at a campfire)' : '') + '.' }; }
     const to = pick(others, v.id * 7 + 3);
     return { kind, qid, to: to.id, pay: Math.round(8 * cfg.pay), state: 'offered', title: 'A letter for the ' + to.role, text: 'Take the ' + v.role + "'s letter to the " + to.role + '.' };
   }
@@ -16903,7 +16922,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
   function hint(v) {
     const at = v.p.pos, facts = [];
     if (gb.economy) for (const S of gb.economy.SHOPS) { const g = S.g.position; facts.push((S.spec.bare ? 'A stall' : 'The ' + S.name) + ' ' + dirTo(at, g.x, g.z) + (S.craft ? ' has a bench for making things.' : ' sells ' + S.sells.slice(0, 3).join(', ') + '.')); }
-    const SAY = { campfire: ['Rest by the campfire ', ". If you come to grief, that's where you'll wake."], tent: ['There is a tent ', '. Sleep there and you wake at dawn.'], well: ['Thirsty? The well is ', '.'],
+    const SAY = { campfire: ['Rest by the campfire ', ". You can cook there too, and if you come to grief, that's where you'll wake."], tent: ['There is a tent ', '. Sleep there and you wake at dawn.'], well: ['Thirsty? The well is ', '.'],
       fountain: ['The fountain is ', '. The water is good.'], vegpatch: ['The vegetable patch ', ' is ready for picking.'], beehive: ['The hives are ', '. Take a little honey, not too much.'], mailbox: ['Check the mailbox ', '. People leave things.'] };
     for (const q of gb.placed()) { const s = q.spec, a = s.at || [0, 0]; if (s.type === 'decor' && SAY[s.kind]) facts.push(SAY[s.kind][0] + dirTo(at, a[0], a.length === 2 ? a[1] : a[2]) + SAY[s.kind][1]);
       if (s.type === 'garden' && s.kind === 'orchard' && s.area) facts.push('The orchard ' + dirTo(at, (s.area[0] + s.area[2]) / 2, (s.area[1] + s.area[3]) / 2) + ' has apples, if you can reach them.'); }
@@ -16921,7 +16940,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     const letters = V.filter((o) => o.errand && o.errand.kind === 'letter' && o.errand.to === v.id && o.errand.state === 'active');
     for (const o of letters) ch.push({ text: 'A letter for you, from the ' + o.role + '.', goto: 'letter:' + o.id });
     for (const o of letters) nodes['letter:' + o.id] = { text: 'From the ' + o.role + '? Thank you! I had been waiting for this.', choices: [{ text: 'Glad to help.' }] };
-    if (e && e.kind === 'bring' && e.state === 'active' && gb.kit.hasGood && gb.kit.hasGood(e.good, e.n)) ch.push({ text: 'Here are your ' + e.good + 's.', goto: 'thanks' });
+    if (e && e.kind === 'bring' && e.state === 'active' && gb.kit.hasGood && gb.kit.hasGood(e.good, e.n)) ch.push({ text: e.cooked ? 'Here is your ' + e.name + '.' : 'Here are your ' + e.name + 's.', goto: 'thanks' });
     ch.push({ text: "What's around here?", goto: 'hint' });
     if (cfg.errands) {
       if (!e || e.state === 'offered') ch.push({ text: 'Need a hand with anything?', goto: 'ask' });
@@ -16932,10 +16951,10 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     nodes.hello = { who: v.role, text: (gb.kit.isNight && gb.kit.isNight() ? (v.role === 'Lamplighter' ? 'Evening! Every lamp lit, as promised. ' : 'Late, isn\'t it? I should be getting home. ') : '') + (done ? 'Thank you again for the help!' : pick(HI, v.id + (v.talks || 0)) + ' ' + OWN[v.role]), choices: ch };
     nodes.hint = { text: hint(v), choices: [{ text: 'Anything else?', goto: 'hello' }, { text: 'Thanks. Bye.' }] };
     const E = v.errand || (cfg.errands ? (v.errand = makeErrand(v)) : null);
-    if (E && E.kind === 'bring') nodes.ask = { text: 'Could you bring me ' + E.n + ' ' + E.good + (E.n > 1 ? 's' : '') + "? I'll pay " + E.pay + ' coins.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] };
+    if (E && E.kind === 'bring') nodes.ask = { text: (E.cooked ? "I'd love " + (E.name === 'apple pie' ? 'an apple pie' : 'some ' + E.name) + ', but I have no time to cook. Could you make me one at the campfire?' : 'Could you bring me ' + E.n + ' ' + E.name + (E.n > 1 ? 's' : '') + '?') + " I'll pay " + E.pay + ' coins.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] };
     else if (E) { const to = V.find((o) => o.id === E.to); nodes.ask = { text: 'Would you take this letter to the ' + (to ? to.role : 'other side of the village') + '? ' + E.pay + ' coins for your trouble.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] }; }
     else nodes.ask = { text: "Kind of you. Nothing just now, but ask again another time." };
-    nodes.yes = { text: E && E.kind === 'letter' ? "Thank you! They're usually out walking the paths." : 'Thank you! They grow round here, if you look.' };
+    nodes.yes = { text: E && E.kind === 'letter' ? "Thank you! They're usually out walking the paths." : E && E.cooked ? 'Thank you! Everything you need grows round here.' : 'Thank you! They grow round here, if you look.' };
     nodes.remind = { text: E ? E.text.replace('to the ' + v.role, 'to me') : '' };
     nodes.thanks = { text: 'Just what I needed. Here, for your trouble.' };
     return { start: 'hello', nodes };
@@ -17265,6 +17284,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Villagers', 'thing', 'People walking the village paths (area generator, kits/walkers).', '"generate": { "kind": "area", "style": "village", "people": 1 }; { "type": "walkers", "route": [[x, z], ...], "count": 4 }', 'villagers townsfolk people walking crowd pedestrians locals bustling busy lively abandoned empty village life npcs'],
     ['Talking villagers', 'thing', 'Village walkers with trades who stop, chat, say what is nearby and give errands (bring goods, carry a letter) that pay coins (kits/villagers).', '{ "type": "walkers", "route": [...], "count": 4, "opts": { "talk": true } }; "villagers": { "errands": true, "pay": 1 }', 'talk villagers chat townsfolk errands favours side quests fetch deliver letter npc conversation directions hints locals'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
+    ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
     ['House yards', 'thing', 'Things round a house that suit its style (planters, woodpile, hay, crates ...), off the door side.', '{ "type": "house", ..., "yard": true }', 'yard house props around house dress houses lived in'],
     ['Houses', 'thing', 'Village and town houses with walkable roofs, doors toward the path, windows and shutters: cottage, house, shop, cabin, barn, townhouse, tower, hut.', '{ "type": "house", "area": [x0, z0, x1, z1], "style": "cottage" }; area generator "style": "village"', 'house houses home cottage cabin shop barn tower hut village building'],
     ['Critique a game', 'tool', 'Plays the game and writes CRITIQUE.md: quiet stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, each with the lines to add.', 'node tools/critique.js <game> [minutes]', 'critique feedback better improve boring pacing review'],

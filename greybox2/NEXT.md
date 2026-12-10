@@ -550,3 +550,7 @@ The owner asked for tools that join a game together. Three kits:
   (walkers' new 'goto' state and `p.away`); the lamplighter stays out; they come back out from 6:18. Market stalls
   keep hours 7-21. `kit.houseLights(on)`, `kit.houseDoors()`, `kit.evening()`. Spec 82. Not checked: a real phone at
   night (three moving lights cost the same everywhere; the shaders compile once at load).
+- Cooking (kits/dressing): a campfire gets a Cook action that makes the best food she has the makings of (apple pie
+  2 apples + honey; stew 2 vegetables + herb; soup 2 vegetables; jam 3 apples), as economy recipes with
+  `"at": "fire"` (the workbench list leaves those out). Herb gardens give herbs. Villagers ask for cooked food when
+  there is a fire and the makings; a stall can be a food stall. Spec 83.

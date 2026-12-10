@@ -26,7 +26,7 @@ module.exports = { query: '?', tests: [
         const before = k.money(); k.villagerTalk(i); k.talkNext();
         say('villager-' + i, /hand/); say('villager-' + i, /Happy/); k.endTalk();
         const e = k.villagers()[i].errand;
-        if (e.kind === 'bring') { k.giveGood(e.good, e.n); k.villagerTalk(i); say('villager-' + i, /Here are/); k.endTalk(); }
+        if (e.kind === 'bring') { k.giveGood(e.good, e.n); k.villagerTalk(i); say('villager-' + i, /Here (are|is)/); k.endTalk(); }
         else { k.villagerTalk(e.to); say('villager-' + e.to, /letter for you/); k.endTalk(); }
         out.push({ kind: e.kind, state: k.villagers()[i].errand.state, paid: k.money() - before, quest: (k.quests().find((q) => q.id === e.qid) || {}).state, left: e.kind === 'bring' ? (k.goods()[e.good] || 0) : 0 });
       }
