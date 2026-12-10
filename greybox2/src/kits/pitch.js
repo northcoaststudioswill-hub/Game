@@ -61,6 +61,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (has(lower, ['many', 'lots', 'hordes', 'horde', 'swarm', 'swarms', 'endless'])) P.many = 1.6;
     if (has(lower, ['few', 'a couple', 'one or two'])) P.many = 0.6;
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
+    // how it ends: lives, a time limit, surviving
+    m = lower.match(/\b(\d|one|two|three|four|five)\s+(lives|life|tries|chances)\b/);
+    if (m) P.lives = { one: 1, two: 2, three: 3, four: 4, five: 5 }[m[1]] || +m[1];
+    else if (/\blives\b|\bone[- ]hit\b|\bpermadeath\b/.test(lower)) P.lives = /\bone[- ]hit\b|\bpermadeath\b/.test(lower) ? 1 : 3;
+    m = lower.match(/\b(\d+)\s*(minutes?|mins?|seconds?|secs?)\b/);
+    if (m && /\b(timed|timer|clock|time limit|before time|in under|within|survive|countdown|race against|minutes? to|seconds? to)\b/.test(lower)) P.timer = +m[1] * (/^s/.test(m[2]) ? 1 : 60);
+    else if (/\b(timed|against the clock|time limit|countdown|race against time)\b/.test(lower)) P.timer = 180;
+    if (/\bsurviv(e|al)\b/.test(lower) && P.timer) P.survive = true;
     // money and a shop
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
@@ -254,6 +262,32 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       quests.push({ id: 'herbs', title: 'Herbs for the merchant', auto: false, goals: [{ collect: 'herb', n: 3 }], reward: { money: 20, goods: { potion: 1 } } });
     }
     add('Quests', quests.map((q) => q.title).join(' · '));
+    // how it ends (kits/flow): the main line of quests done wins; lives and a clock when the words ask
+    const flow = {};
+    if (quests.length) { let end = mainId; for (let k = 0; k < 6; k++) { const nx = quests.find((q) => q.after === end && q.auto !== false); if (!nx) break; end = nx.id; } flow.win = 'quest:' + end; }
+    if (P.lives) flow.lives = P.lives;
+    if (P.timer) { flow.timer = P.timer; if (P.survive) { flow.survive = true; flow.win = 'none'; } }
+    const useFlow = quests.length > 0 || P.timer;
+    if (useFlow) add('How it ends', [flow.win && flow.win !== 'none' ? 'a win card when "' + (quests.find((q) => 'quest:' + q.id === flow.win) || quests[0]).title + '" is done' : null, P.lives ? P.lives + (P.lives === 1 ? ' life' : ' lives') : null, P.timer ? (P.survive ? 'survive ' : 'a time limit of ') + (P.timer >= 60 ? Math.round(P.timer / 60) + ' min' : P.timer + ' s') : null].filter(Boolean).join(', '));
+    // joining the places together (kits/links, kits/travel): a road to the second area, signposts at the places
+    const NAMES = { town: 'Village', explore: 'Wilds', dungeon: 'Dungeon', arena: 'Arena', course: 'Course' };
+    const signs = [];
+    const freeSign = (x, z) => { for (let k = 0; k < 20; k++) { const q = spotNear(x, z, 2 + k * 0.3); if (!things.some((o) => o.type === 'house' && o.area && q[0] > o.area[0] - 1.5 && q[0] < o.area[2] + 1.5 && q[2] > o.area[1] - 1.5 && q[2] < o.area[3] + 1.5)) return q; } return spotNear(x, z, 3); };
+    if (second && gb.kit.road) {
+      const a = main.start, b = second.out.start;
+      signs.push({ type: 'signpost', at: freeSign(a[0] + 3, a[2] + 2), name: NAMES[P.genre] || 'Start' }, { type: 'signpost', at: freeSign(b[0] - 3, b[2] + 2), name: NAMES[second.genre] || 'Beyond' });
+      things.push({ type: 'road', from: [a[0], a[2]], to: [b[0], b[2]], material: second.genre === 'dungeon' ? 'dirt' : 'cobble', width: 3 });
+      add('Links', 'a road from the ' + (NAMES[P.genre] || 'start').toLowerCase() + ' to the ' + (NAMES[second.genre] || 'next place').toLowerCase() + ', signposts at both');
+    }
+    if (P.genre === 'explore' && gb.kit.places && main.extent) {
+      const e = main.extent, LAND = ['Old Mill', 'Lookout', 'Stone Circle', 'Crossroads', 'Hollow', 'Far Meadow', 'Ruins', 'Spring'];
+      const used = new Set(), corners = [[e[0] + 8, e[1] + 8], [e[2] - 8, e[1] + 8], [e[2] - 8, e[3] - 8], [e[0] + 8, e[3] - 8]];
+      if (!signs.length) signs.push({ type: 'signpost', at: freeSign(main.start[0] + 3, main.start[2] + 2), name: 'Camp' });
+      for (const c of corners.slice(0, 3)) { let nm; do nm = pick(LAND); while (used.has(nm)); used.add(nm); signs.push({ type: 'signpost', at: freeSign(c[0], c[1]), name: nm }); }
+      add('Travel', signs.length + ' signposts (' + signs.map((q) => q.name).join(', ') + '); found places can be travelled to from the map');
+    }
+    things.push(...signs);
+
     // talkers: dialogue that fits their role and the quests
     const dialogues = {}, cast = {};
     const mainQ = quests[0];
@@ -326,6 +360,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
     if (P.companion) modules.dog = true;   // the companion's content pack
+    if (useFlow) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
@@ -336,7 +371,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things,
+      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };

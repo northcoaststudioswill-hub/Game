@@ -88,19 +88,24 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'gbCompass'; document.body.appendChild(bar);
   let compassOn = CFG.compass;
-  function marks() {
-    const h = hero(), M = [];
-    for (const [n, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['W', -Math.PI / 2]]) M.push({ text: n, yaw: a, cls: 'd' });
-    for (const P of PLACES) if (P.found) M.push({ text: '◆ ' + P.name, at: [P.x, P.z], cls: 'p' });
-    if (gb.flow) for (const P of gb.flow.PORTALS) M.push({ text: '◯', at: [P.x, P.z], cls: 'p' });
+  // where she is meant to go now: the HUD objective, the mission step, or the tracked quest's place to reach
+  function goalAt() {
     let goal = gb.hud && gb.hud.objective && gb.hud.objective();
-    goal = goal ? goal.at : null;
+    goal = goal ? goal.at || null : null;
     if (!goal && gb.missions && gb.missions.MISSIONS.active) { const m = gb.missions.MISSIONS.active, g2 = m.steps[m.step] && m.steps[m.step].goal; goal = g2 && (g2.reach || g2.at) || null; }
     if (!goal && gb.kit.quests && gb.config.quests) {
       const tid = gb.kit.trackedQuest && gb.kit.trackedQuest(), q = gb.kit.quests().find((x) => x.id === tid && x.state === 'active'), spec = q && gb.config.quests.find((x) => x.id === q.id);
       const gi = q ? q.goals.findIndex((g2) => !g2.done) : -1, g3 = spec && spec.goals[gi];
       if (g3 && g3.reach) goal = g3.reach;
     }
+    return goal;
+  }
+  function marks() {
+    const h = hero(), M = [];
+    for (const [n, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['W', -Math.PI / 2]]) M.push({ text: n, yaw: a, cls: 'd' });
+    for (const P of PLACES) if (P.found) M.push({ text: '◆ ' + P.name, at: [P.x, P.z], cls: 'p' });
+    if (gb.flow) for (const P of gb.flow.PORTALS) M.push({ text: '◯', at: [P.x, P.z], cls: 'p' });
+    const goal = goalAt();
     if (goal) M.push({ text: '▼ ' + Math.round(Math.hypot(h.state.pos.x - goal[0], h.state.pos.z - goal[goal.length === 2 ? 1 : 2])) + ' m', at: [goal[0], goal[goal.length === 2 ? 1 : 2]], cls: 'g' });
     return M;
   }
@@ -117,7 +122,7 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
     }
     bar.innerHTML = html.join('');
   });
-  return { PLACES, travelTo,
+  return { PLACES, travelTo, goalAt,
     kit: {
       places: () => PLACES.map((P) => ({ name: P.name, found: P.found, at: [P.x, P.y, P.z] })),
       travelTo: (name) => travelTo(name), findPlace: (name) => { const P = PLACES.find((q) => q.name === name); if (P) find(P); return !!P; },

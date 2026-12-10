@@ -4,6 +4,7 @@
      { "type": "road", "pts": [[x, z], [x, z], ...], "material": "dirt", "straight": true }
      { "type": "bridge", "from": [x, z], "to": [x, z], "width": 3 }
      { "type": "fence", "area": [x0, z0, x1, z1] | "pts": [[x, z], ...], "gate": [x, z] | true, "style": "wood" }
+     { "type": "launchpad", "at": [x, z], "to": [x, y, z] | [x, z], "height": 4 }
 
    A road with from/to finds its way round walls, cliffs and steep hills (kits/nav); with pts (or straight) it goes
    where it is told. It is a strip of its material laid over the ground, eased round corners, with its sound
@@ -12,7 +13,8 @@
    stone (a low wall) or hedge. An area fence goes all the way round; a gate (a point, or true for the side
    nearest a road) leaves a gap with a gate that swings open when someone comes near. She can vault a low
    fence; foes, pets and path-finding go round by the gate.
-   kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z). */
+   A launch pad throws whoever steps on it (players) in an arc to `to` (over a gap, up a cliff, onto a roof);
+   event 'launched' (c, to). kit.launchpad(at, to, opts), kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z). */
 GB.module('links', { needs: ['render', 'level'], uses: ['nav', 'materials', 'sound', 'hero', 'character'] }, (gb) => {
   const T = THREE, L = gb.level, R = gb.render;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -91,7 +93,7 @@ GB.module('links', { needs: ['render', 'level'], uses: ['nav', 'materials', 'sou
   }
   function dropAll(h) {
     for (const s of h.solids || []) { const i = L.solids.indexOf(s); if (i >= 0) L.solids.splice(i, 1); }
-    for (const m of h.meshes || []) { const j = L.levelMeshes.indexOf(m); if (j >= 0) L.levelMeshes.splice(j, 1); R.dispose(m); }
+    for (const m of h.meshes || []) { const j = L.levelMeshes.indexOf(m); if (j >= 0) L.levelMeshes.splice(j, 1); if (m.parent) m.parent.remove(m); R.dispose(m); }
     for (const r of h.regions || []) { const q = gb.sound ? gb.sound.SURF_REGIONS.indexOf(r) : -1; if (q >= 0) gb.sound.SURF_REGIONS.splice(q, 1); }
     if (h.road) { const i = ROADS.indexOf(h.road); if (i >= 0) ROADS.splice(i, 1); }
     for (const g of h.gates || []) { const i = GATES.indexOf(g); if (i >= 0) GATES.splice(i, 1); }
@@ -278,17 +280,68 @@ GB.module('links', { needs: ['render', 'level'], uses: ['nav', 'materials', 'sou
     }
   });
 
+
+  // ---- launch pads: step on one and fly in an arc to where it points (over gaps, up cliffs, onto roofs)
+  const PADS = [], FLYING = new Map();
+  function launchpad(s) {
+    const a = s.at.length === 2 ? [s.at[0], null, s.at[1]] : s.at.slice(), b = s.to.length === 2 ? [s.to[0], null, s.to[1]] : s.to.slice();
+    if (a[1] === null || a[1] === 0) a[1] = groundY(a[0], a[2]);
+    if (b[1] === null) b[1] = L.groundAt(b[0], b[2], 200, 0.3, 400).y;
+    const h = { solids: [], meshes: [], regions: [], pad: null };
+    const g = new T.Group(), ring = new T.Mesh(new T.CylinderGeometry(0.9, 1, 0.18, 24), mat('metal', 0x5d6670)),
+      top = new T.Mesh(new T.CylinderGeometry(0.7, 0.7, 0.04, 24), new T.MeshBasicMaterial({ color: s.color || 0x37d0ff }));
+    ring.position.y = 0.09; top.position.y = 0.2; g.add(ring, top);
+    const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), arrow = new T.Mesh(new T.ConeGeometry(0.3, 0.5, 3), new T.MeshBasicMaterial({ color: 0xffffff }));
+    arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.24, 0.25); const turn = new T.Group(); turn.rotation.y = yaw; turn.add(arrow); g.add(turn);
+    g.position.set(a[0], a[1], a[2]); R.scene.add(g); h.meshes.push(g);
+    const dist = Math.hypot(b[0] - a[0], b[2] - a[2]), peak = Math.max(a[1], b[1]) + (s.height || Math.max(2.5, dist * 0.35));
+    h.pad = { a, b, peak, top, cool: 0, time: 0 };
+    PADS.push(h.pad);
+    return h;
+  }
+  function flight(P) {
+    // up to the peak and down to the target: time up and time down under gravity
+    const g = 18, up = Math.sqrt(2 * (P.peak - P.a[1]) / g), down = Math.sqrt(2 * (P.peak - P.b[1]) / g);
+    return { g, up, down, T: up + down, vy: g * up };
+  }
+  gb.phase('react', (dt) => {
+    if (!PADS.length && !FLYING.size) return;
+    const who = [];
+    if (gb.hero && gb.hero.hero) who.push(gb.hero.hero);
+    if (gb.character && gb.character.ALL) for (const c of gb.character.ALL) if (c !== (gb.hero && gb.hero.hero) && c.player >= 0) who.push(c);
+    for (const P of PADS) {
+      P.cool = Math.max(0, P.cool - dt);
+      P.top.material.color.setHSL(0.53, 0.8, 0.5 + 0.15 * Math.sin(performance.now() / 160));
+      if (P.cool > 0) continue;
+      for (const c of who) {
+        const p = c.state && c.state.pos; if (!p || FLYING.has(c)) continue;
+        if (Math.hypot(p.x - P.a[0], p.z - P.a[2]) < 0.95 && Math.abs(p.y - P.a[1]) < 0.6) { FLYING.set(c, { P, t: 0, f: flight(P) }); P.cool = 0.6; if (gb.sound && gb.sound.sfx) gb.sound.sfx('boing', 1, p); gb.emit('launched', c, P.b); }
+      }
+    }
+    for (const [c, F] of FLYING) {
+      F.t += dt; const st = c.state, P = F.P, k = Math.min(1, F.t / F.f.T);
+      const x = lerp(P.a[0], P.b[0], k), z = lerp(P.a[2], P.b[2], k), y = P.a[1] + F.f.vy * F.t - 0.5 * F.f.g * F.t * F.t;
+      st.pos.x = x; st.pos.z = z; st.pos.y = Math.max(y, F.t > F.f.up ? P.b[1] : -1e9);
+      st.vel.x = (P.b[0] - P.a[0]) / F.f.T; st.vel.z = (P.b[2] - P.a[2]) / F.f.T; st.vel.y = F.f.vy - F.f.g * F.t;
+      st.grounded = false; if (st.vel.x || st.vel.z) st.yaw = Math.atan2(st.vel.x, st.vel.z);
+      if (k >= 1) { st.pos.y = P.b[1] + 0.02; st.vel.x *= 0.3; st.vel.z *= 0.3; st.vel.y = -1; FLYING.delete(c); }
+    }
+  });
+
   gb.thing('road', { label: 'Road', fields: { material: ['cobble', 'dirt', 'stone', 'planks', 'sand', 'concrete'] }, place: road, remove: dropAll });
   gb.thing('bridge', { label: 'Bridge', place: bridge, remove: dropAll });
   gb.thing('fence', { label: 'Fence', fields: { style: Object.keys(STYLE) }, place: fence, remove: dropAll });
+  gb.thing('launchpad', { label: 'Launch pad', place: launchpad, remove: (h) => { const i = PADS.indexOf(h.pad); if (i >= 0) PADS.splice(i, 1); dropAll(h); } });
 
   return {
-    onRoad, ROADS, GATES,
+    onRoad, ROADS, GATES, PADS,
     kit: {
       road: (from, to, o) => gb.place(Object.assign({ type: 'road', from, to }, o || {})),
       bridge: (from, to, o) => gb.place(Object.assign({ type: 'bridge', from, to }, o || {})),
       fence: (where, o) => gb.place(Object.assign({ type: 'fence' }, Array.isArray(where[0]) ? { pts: where } : { area: where }, o || {})),
       onRoad: (x, z) => onRoad(x, z),
+      launchpad: (at, to, o) => gb.place(Object.assign({ type: 'launchpad', at, to }, o || {})),
+      flying: () => FLYING.size,
       fenceStyles: () => Object.keys(STYLE)
     }
   };
