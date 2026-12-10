@@ -16,7 +16,7 @@
     alone: ['The white throne is cold, and there is pit sand on it now. No patron stands behind it. No contract. No cellar full of clocks.', ['', 'You came up the Long Stair because it was there and nobody had said you could not. Somewhere under the sewers a man in a gold room is screaming at a wall.']] };
 
   function lines(st, k) {
-    const h = st.hero, fallen = (st.fallen || []).length, owedM = st.loanM || 0, gardens = st.gardens || 0, deaths = st.deaths || 0, out = [];
+    const h = st.hero, fallen = (st.fallen || []).length, owedM = G.loans ? G.loans.owedM(st) : 0, gardens = st.gardens || 0, deaths = st.deaths || 0, out = [];
     out.push({ shot: 'wide', t: 'Nine hundred steps of white stone. At the top, a hall with nobody left in it to tell you no.' });
     out.push({ shot: 'seat', t: SEAT[k][0] });
     out.push({ shot: k, n: SEAT[k][1][0], t: SEAT[k][1][1] });

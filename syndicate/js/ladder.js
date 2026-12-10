@@ -103,7 +103,7 @@
     actor = G.makeChar({ id: o.id && !o.gen ? 'fighter:' + o.id : undefined, cls: o.cls, race: o.race, tint: o.tint }); actor.root.position.set(nx, 0, nz); actor.root.rotation.y = Math.atan2(w.x - nx, w.z - nz); actor.pose({ t: 1, act: 'idle' }); hub.scene.add(actor.root);
     const gone = () => { if (actor) { hub.scene.remove(actor.root); actor = null; } };
     G.playScene({ place: 'hub', npc: [nx, nz], you: [w.x, w.z], lines: [S('', '', 'Somebody has been waiting for you by the lamp. ' + K.t + '.', 'wide'), S('npc', o.name, L[0], 'npc'), S('npc', o.name, L[1], 'npc'), S('you', st.hero.name, 'To the yield. What is in it?', 'you'), S('npc', o.name, (p.coin ? p.coin + ' coin if you win. ' : 'No coin. ') + 'And the stands will talk about it either way.', 'ots')],
-      choices: [{ label: 'Take the bout (nobody dies)', go: () => { gone(); fightExh(); } }, { label: 'Not tonight (it stays on the Ledger)', go: () => { gone(); ui.toast(o.name + ' will be at the Blood Pit if you change your mind.'); } }], done: gone });
+      choices: [{ label: 'Take the bout (nobody dies)', go: () => { gone(); fightExh(); } }, { label: 'Not tonight (it stays on the Ledger)', safe: true, go: () => { gone(); ui.toast(o.name + ' will be at the Blood Pit if you change your mind.'); } }], done: gone });
   }
   const hub0 = ui.hub;
   ui.hub = function () { const r = hub0.apply(this, arguments); if (G.state && G.state.exh && !G.state.exh.told) setTimeout(approach, 2600); return r; };

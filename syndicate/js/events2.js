@@ -71,8 +71,8 @@
     E('Clockwork Sparrow', st => !!(st.signed || st.bound), () => 'A tiny golden bird lands on your shoulder, ticking, and says in a very familiar voice: “I can see you, you know. Spend wisely, vessel.”', [
       C('Let it ride', null, 0, { coin: 25, text: 'It drops a coin down your collar and flies off cackling in clockwork.' }),
       C('Swat it', 'dex', 12, { respect: 6, text: 'It shatters into very expensive pieces. Somewhere under the market somebody is shrieking.' }, { coin: -20, text: 'It dodges, and returns with a bill for the attempted damage.' })]),
-    E('Marc’s Associate', st => (st.loanM || 0) > 0, () => 'A large man in a small hat introduces himself as “an associate of Marc’s”. He is holding a note. The note has your name on it and a smiley face.', [
-      C('Pay something on account', null, 0, { coin: -30, text: '“Marc said you were good for it.” He tips the small hat.' }),
+    E('Marc’s Associate', st => !!(st.loanM && st.loanM.owed > 0), () => 'A large man in a small hat introduces himself as “an associate of Marc’s”. He is holding a note. The note has your name on it and a smiley face.', [
+      C('Pay something on account', null, 0, { coin: -30, payM: 1, text: '“Marc said you were good for it.” He tips the small hat.' }),
       C('Explain you are in a dangerous profession', 'cha', 12, { respect: 3, text: 'He nods slowly. He has a mother. He leaves.' }, { coin: -45, text: 'He also has a dangerous profession.' })]),
     E('Unsigned', st => !(st.signed || st.bound) && (st.deaths || 0) >= 1, () => 'A woman in grey stops you outside the Lamp Tavern. She knows. You can see that she knows. “I walked out of the garden too, once,” she says. “Do you want to know how?”', [
       C('Listen', 'wis', 11, { xp: 40, bless: 1, text: '“They fight each other. Let them.” She goes before you can ask her name. You go into your next bout with it in your head.' }, { text: 'She tells you, but it does not make sense. You think she might not have walked out at all.' }),
@@ -96,7 +96,7 @@
   function applyMore(o, failed) {
     const st = G.state, bits = [];
     // a failed roll costs at most a third of the purse, as with the older street events
-    if (o.coin) { const c = o.coin < 0 && failed ? -Math.min(-o.coin, Math.max(5, Math.round(st.coin * 0.3)), st.coin) : Math.max(-st.coin, o.coin); st.coin += c; bits.push((c > 0 ? '+' : '') + c + ' coin'); }
+    if (o.coin) { const c = o.coin < 0 && failed ? -Math.min(-o.coin, Math.max(5, Math.round(st.coin * 0.3)), st.coin) : Math.max(-st.coin, o.coin); st.coin += c; bits.push((c > 0 ? '+' : '') + c + ' coin'); if (o.payM && st.loanM && c < 0) { st.loanM.owed = Math.max(0, st.loanM.owed + c); bits.push('Marc is owed ' + st.loanM.owed); if (st.loanM.owed <= 0) st.loanM = null; } }
     if (o.respect) { st.respect = Math.max(0, st.respect + o.respect); bits.push((o.respect > 0 ? '+' : '') + o.respect + ' respect'); }
     if (o.xp) { st.hero.xp = (st.hero.xp || 0) + o.xp; bits.push('+' + o.xp + ' XP'); }
     if (o.potion && st.potions < G.POTION_MAX) { st.potions++; bits.push('+1 potion'); }

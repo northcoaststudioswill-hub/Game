@@ -133,7 +133,7 @@
   // after a card redraws itself (picking a class, a weapon, an art), focus goes back to the same choice instead of jumping to the big button.
   // A different card starts on its big button: never on a close button left over from the last menu
   const isClose = b => b.id === 'x' || b.id === 'gmback' || b.classList.contains('card-x');
-  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (lastSig && lastCard === cardOf() && G.ui.isOpen() && (list.find(isClose) || list.find(b => /^(back|done|close|leave)/i.test((b.textContent || '').replace(/^[^a-z]*/i, ''))))) ||       /* the choice you were on is gone (bought out, now Full): rest on the way out, never on the next thing to buy */
+  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (lastSig && lastCard === cardOf() && G.ui.isOpen() && (list.find(b => b.id === 'x') || list.find(isClose) || list.find(b => /^(back|done|close|leave)/i.test((b.textContent || '').replace(/^[^a-z]*/i, ''))))) ||       /* the choice you were on is gone (bought out, now Full): rest on the way out, never on the next thing to buy */
     (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
   function navigate(dx, dy) {
     const list = menuButtons(); if (!list.length) return;

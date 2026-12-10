@@ -46,7 +46,7 @@
     D.choosing = true; D.chooseAt = performance.now(); const box = D.el.querySelector('.tk-choices'); D.el.querySelector('.tk-hint').textContent = 'Choose:';       // a tap that was meant to finish the line must not pick an answer: choices take no input for a moment
     box.innerHTML = D.o.choices.map((c, i) => '<button class="' + (i === 0 ? 'big' : '') + '" data-i="' + i + '">' + c.label + '</button>').join('');
     box.querySelectorAll('button').forEach(b => b.onclick = () => { if (performance.now() - (D.chooseAt || 0) < 450) return; G.sfx('ui'); const c = D.o.choices[+b.dataset.i]; finish(false, c.go); });
-    D.pick = 0; mark();
+    D.pick = Math.max(0, D.o.choices.findIndex(c => c.safe)); mark();       /* a choice you cannot take back starts on the safe answer, so mashing through a scene never signs anything */
   }
   // anyone standing between the lens and the two people talking steps out of the shot (hidden while the scene plays)
   function clearShot(pos, look, n, y) {
