@@ -236,7 +236,7 @@
   }
 
   // ------------------------------------------------------------------ helpers
-  function text(e, s, col, big) { if (G.deeds && phase === 'fight' && !F.ex && !opp.spar) { if (s === 'PARRIED!' && !e.isPlayer) G.deeds.bump('parry'); else if (s === 'PERFECT DODGE' && e.isPlayer) G.deeds.bump('perfect'); else if (!e.isPlayer && String(s).indexOf('WALL ') === 0) G.deeds.bump('wall'); } gfx.floatText(e.x / S, 2.3 + rand(0, 0.3), e.y / S, s, col || '#fff', big); }
+  function text(e, s, col, big) { if (G.deeds && phase === 'fight' && !F.ex && !opp.spar) { if (s === 'PERFECT DODGE' && e.isPlayer) G.deeds.bump('perfect'); else if (!e.isPlayer && String(s).indexOf('WALL ') === 0) G.deeds.bump('wall'); } gfx.floatText(e.x / S, 2.3 + rand(0, 0.3), e.y / S, s, col || '#fff', big); }
   function spark(x, y, z, col, n, sp) { gfx.burst(x / S, (z || 30) / S, y / S, col, n, (sp || 160) / S, 3); }
   function addHype(v) { const h0 = hype; hype = clamp(hype + v, 0, 100); if (h0 < 80 && hype >= 80) G.sfx('cheer'); if (h0 < 100 && hype >= 100 && phase === 'fight' && P && !P.buffs.frenzy && !F.ex) frenzy(); }
   // the whole pit on its feet: for a few seconds everything you do is bigger
@@ -309,12 +309,13 @@
   // ------------------------------------------------------------------ blood, parries, mortal blows, the Second
   const gore = () => !G.state || G.state.gore !== false;
   function blood(x, y, n, dir) { if (!gore()) return spark(x, y, 30, '#c01818', Math.ceil(n / 3), 120); gfx.blood(x / S, 1.0, y / S, n, 4.6, dir); }
-  const PARRY = { fighter: [0.30, 'SHIELD BLOCK'], rogue: [0.20, 'RIPOSTE'], sorcerer: [0.27, 'SHIELD'], cleric: [0.26, 'WARDING FLARE'], druid: [0.26, 'WARDING FLARE'], warlock: [0.27, 'SHIELD'] };
+  const PARRY = { fighter: [0.30, 'SHIELD BLOCK'], rogue: [0.20, 'RIPOSTE'], sorcerer: [0.27, 'SHIELD'], cleric: [0.26, 'WARDING FLARE'], druid: [0.26, 'BARK WARD'], warlock: [0.27, 'DARK WARD'] };
   function parryWindow(e) { return PARRY[e.cls][0] + (e.d.parry || 0) + Math.max(0, G.mod(e.stats.dex)) * 0.008; }
   // Each class answers a parried blow its own way.
   function parried(att, tgt, ab, o) { wear(att, 16);
     poiseHit(att, 40, tgt); tgt.ripT = time + 1.3;       // the opening a parry buys: the next blow is a riposte
     const cls = tgt.cls, resist = att.boss ? 0.6 : 1, pa = Math.atan2(att.y - tgt.y, att.x - tgt.x), near = Math.hypot(att.x - tgt.x, att.y - tgt.y) < 170;
+    if (tgt.isPlayer && G.deeds && phase === 'fight' && !F.ex && !opp.spar) G.deeds.bump('parry');
     text(tgt, PARRY[cls][1] + '!', '#ffe9a0', true); G.sfx('clang'); G.sfx('perfect'); hitstop = Math.max(hitstop, 0.13); shake = Math.max(shake, 7);
     spark(tgt.x, tgt.y, 36, '#ffe9a0', 16, 240); flashLight(tgt.x, tgt.y, '#ffe9a0', 45);
     fx.push({ k: 'ring', x: tgt.x, y: tgt.y, r: 70, col: '#ffe9a0', t: 0, life: 0.3 });

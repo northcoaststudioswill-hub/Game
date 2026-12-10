@@ -19,7 +19,7 @@
         tint: { cloth: '#cfe0ee', armor: '#9fb4c8', armor2: '#7f94a8', trim: '#f4f8ff', hair: '#eef4ff', legs: '#aebccb' }, mine: !!q }; });
   }
   const arena = () => W.get('arena');
-  function leave() { const a = arena(); if (a.garden) a.garden(false); G.garden.run = null; }
+  function leave() { const a = arena(); if (a.garden) a.garden(false); G.garden.run = null; if (G.state) delete G.state.gardenOpen; }
 
   // ------------------------------------------------------------ the brawl: all ten at once, everybody against everybody
   const S = 32, RAD = (W.AR || 8.2) * S; let mobs = [], chunks = [], hudEl = null, tPrev = 'idle', clock = 0, youT = 0;
@@ -156,9 +156,12 @@
       '<p class="note"><b>' + WORD[cnt] + ' souls, all at once' + (mine ? ': ' + Math.min(mine, cnt) + ' of them fighters you killed' : '') + '.</b> Everybody against everybody: they will cut each other down as gladly as you. Be the last one standing and you wake in the pit. <b>Fall in the garden and he offers the contract one last time. Refuse that, and this fighter is erased.</b></p>' +
       '<div class="row end"><button id="sg">Sign the contract</button><button class="big danger" id="gd">Walk into the garden</button></div></div>');
     on('#sg', () => { st.signed = true; G.save(); G.sfx('level'); show('<div class="card small letter event"><h2>The Contract</h2><p>The pen is warm. The ink is gold. “There. Was that so hard? All that pride, and it folds like a wet hat.” He shuts the garden door with his foot.</p><p class="got">Signed · he will bring you back from now on · every death is a soul on your account</p><div class="row end"><button class="big" id="x">Carry on</button></div></div>'); on('#x', () => { ui.close(); then(); }); });
-    on('#gd', () => { G.garden.run = { list: souls(st), then }; G.save(); intro(bout); });
+    on('#gd', () => { G.garden.run = { list: souls(st), then }; st.gardenOpen = { total: G.garden.run.list.length }; G.save(); intro(bout); });
   }
   const rev0 = O.revive;
+  // a save that comes back with the garden still open: the fighter left mid-brawl, which is the same as falling in it
+  { const ld = G.load; G.load = function () { const ok = ld.apply(this, arguments); const st = G.state; if (ok && st && st.gardenOpen && st.hero) G.garden.pending = st.gardenOpen; return ok; }; }
+  { const hub0 = ui.hub; ui.hub = function () { const r = hub0.apply(this, arguments), p = G.garden.pending; if (p && G.state && G.state.gardenOpen) { G.garden.pending = null; const n = p.total || SOULS; G.garden.run = { list: [], then: () => {}, total: n, left: n }; setTimeout(() => lastOffer({ name: 'The garden' }), 300); } else G.garden.pending = null; return r; }; }
   O.revive = function (then) { const st = G.state; if (!(st.deaths > 0)) return rev0.call(this, then); return rev0.call(this, function () { if (tied(G.state)) return then(); gate(then); }); };
 
   if (G.LORE) G.LORE.push({ sec: 'The World', title: 'The Hour Garden', unlock: st => !!st.gardens || (st.deaths > 0 && !tied(st)), body: 'Under the cellar there is a door that opens on daylight. Nobody has explained the daylight. David Roseinbeirg keeps a garden there, walled and in blossom all year, and in it he keeps the ones who died owing him and would not sign. When somebody unsigned dies again he puts them in with ten of the others and shuts the door. The last one standing is turned back and wakes on the sand. The rest are not turned back. He calls it a fair offer, and by his lights it is: he has never once pretended it was anything but for his own amusement.' });

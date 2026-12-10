@@ -45,7 +45,7 @@
   }
   // count what the pit calls out: COMBO on a clean third blow, PARRIED! over the dummy, PERFECT DODGE over you
   const ft0 = G.gfx.floatText;
-  G.gfx.floatText = function (x, y, z, str) { if (D && G.fight.active) { const P = G.fight.P, want = { rhythm: ['COMBO'], parry: ['PARRIED!', G.fight.parryWord && P ? G.fight.parryWord(P.cls) : ''], dodge: ['PERFECT DODGE'] }[D.id]; if (want.includes(str)) { D.score++; G.sfx('perfect'); hud(); } } return ft0.apply(this, arguments); };
+  G.gfx.floatText = function (x, y, z, str) { if (D && G.fight.active) { const P = G.fight.P, want = { rhythm: ['COMBO'], parry: [G.fight.parryWord && P ? G.fight.parryWord(P.cls) : 'PARRIED!'], dodge: ['PERFECT DODGE'] }[D.id]; if (want.includes(str)) { D.score++; G.sfx('perfect'); hud(); } } return ft0.apply(this, arguments); };
   // the dummy's half of the drill, and the clock
   const up0 = G.fight.update;
   G.fight.update = function (dt) {

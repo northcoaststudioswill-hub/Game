@@ -258,7 +258,7 @@
     h += '<div><small>RESPECT</small><b>+' + r.respect + '</b>' + (r.win ? '<i>crowd hype ' + r.hype + '%</i>' : '') + '</div></div>';
     if (r.rankUp != null) h += '<p class="rankup">Rank up: <b style="color:' + G.RANKS[r.rankUp].color + '">' + G.RANKS[r.rankUp].name + '</b>. New hideout pieces are available.</p>';
     if (!r.win && r.cause) h += '<div class="cause"><small>What did it</small><p><b>' + r.cause.name + '</b>: ' + r.cause.share + '% of what you took, in ' + r.cause.hits + ' hit' + (r.cause.hits === 1 ? '' : 's') + '.</p><p class="tip">' + r.cause.tip + '</p></div>';
-    if (!r.win) h += '<p class="dim">Losing costs you a fifth of your purse and nothing else.' + (r.cause ? '' : ' ' + G.pick(G.TIPS)) + '</p>';
+    if (!r.win) h += '<p class="dim">Losing costs you half of your purse (less with a strongbox) and nothing else.' + (r.cause ? '' : ' ' + G.pick(G.TIPS)) + '</p>';
     h += '<div class="row end"><button class="big" id="ok">Continue</button></div></div>';
     show(h);
     // the takings count up instead of simply appearing, a tick of coin as they climb (after every other file has added its lines)
@@ -324,7 +324,7 @@
     s += withRes(h.known.map(id => abCard(id, '<div class="slots">' + ['Q', 'E', 'R'].map((k, i) => '<button class="slot' + (h.slots[i] === id ? ' sel' : '') + '" data-slot="' + i + '" data-id="' + id + '">' + k + '</button>').join('') + '</div>')).join(''), h.cls);
     if (h.ult) s += withRes(abCard(h.ult, '<div class="slots"><span class="slot sel">F</span></div>'), h.cls);
     s += '<h3>Always available</h3>' + withRes(abCard(C.basic), h.cls) +
-      '<div class="ab-row"><div class="ab-ic">' + G.icon({ icon: 'shield', color: '#ffe9a0' }) + '</div><div class="ab-tx"><b>' + G.PARRY_INFO[h.cls][0] + '</b><span class="tagk">Parry</span><span class="tagr r-Defense">Defense</span><small>8 ' + C.res + ' · ' + Math.round((({ fighter: 0.30, rogue: 0.20, sorcerer: 0.24, cleric: 0.26 })[h.cls] + (d.parry || 0) + Math.max(0, G.mod(h.stats.dex)) * 0.008) * 1000) + ' ms window</small><p>' + G.PARRY_INFO[h.cls][1] + ' Better weapons and armour widen the window. Miss it and you are open.</p></div></div>' +
+      '<div class="ab-row"><div class="ab-ic">' + G.icon({ icon: 'shield', color: '#ffe9a0' }) + '</div><div class="ab-tx"><b>' + G.PARRY_INFO[h.cls][0] + '</b><span class="tagk">Parry</span><span class="tagr r-Defense">Defense</span><small>8 ' + C.res + ' · ' + Math.round(((({ fighter: 0.30, rogue: 0.20, sorcerer: 0.27, cleric: 0.26, druid: 0.26, warlock: 0.27 })[h.cls] || 0.26) + (d.parry || 0) + Math.max(0, G.mod(h.stats.dex)) * 0.008) * 1000) + ' ms window</small><p>' + G.PARRY_INFO[h.cls][1] + ' Better weapons and armour widen the window. Miss it and you are open.</p></div></div>' +
       '<div class="ab-row"><div class="ab-ic pas">☠</div><div class="ab-tx"><b>' + G.MORTAL[h.cls].name + '</b><span class="tagk">Mortal Blow</span><span class="tagr r-Finisher">Finisher</span><p>' + G.MORTAL[h.cls].desc + ' Delivered automatically when your opponent has nothing left.</p></div></div>';
     if (sub) s += '<div class="ab-row"><div class="ab-ic pas">★</div><div class="ab-tx"><b>' + sub.passive[0] + '</b><small>' + sub.name + '</small><p>' + sub.passive[1] + '</p></div></div>';
     h.feats.forEach(f => s += '<div class="ab-row"><div class="ab-ic pas">✦</div><div class="ab-tx"><b>' + G.FEATS[f].name + '</b><small>Feat</small><p>' + G.FEATS[f].desc + '</p></div></div>');

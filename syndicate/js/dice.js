@@ -70,7 +70,7 @@
   const say = (k, extra) => { const ln = typeof k === 'string' && LINES[k] ? pick(LINES[k]) : k; const el = document.getElementById('dsay'); if (el) el.textContent = ln + (extra ? ' ' + extra : ''); };
 
   // ---------------------------------------------------------------- the bar
-  let G0 = null, stake = 10, phase = 'pick', you = [], his = [], holds = [], pressed = false, rolled = 0;
+  let G0 = null, stake = 10, phase = 'pick', you = [], his = [], holds = [], pressed = false, rolled = 0, baseStake = 10;
   const funds = () => (G.mark && G.mark.funds ? G.mark.funds() : G.state.coin), take = v => { if (G.mark && G.mark.take) G.mark.take(v); else G.state.coin -= v; };
   const STAKES = [10, 25, 50, 100, 250];
   function bar() {
@@ -88,8 +88,8 @@
       else h += '<div class="drow"><span class="dwait">…</span></div>'; }
     el.innerHTML = h; el.className = 'on';
     const on = (q, f) => el.querySelectorAll(q).forEach(b => b.onclick = () => { G.audioInit && G.audioInit(); G.sfx('ui'); f(b); });
-    on('[data-g]', b => { G0 = b.dataset.g; phase = 'stake'; stake = Math.min(stake, funds()) >= 10 ? stake : 10; bar(); say(G0 === 'poker' ? 'Five each. Tap to hold, as many as you like.' : G0 === 'bones' ? 'Two each. Press if you dare.' : 'Closer than me without going over.'); });
-    on('[data-s]', b => { stake = +b.dataset.s; bar(); }); on('#dback', () => { clearDice(); phase = 'pick'; bar(); say('hello'); }); on('#dleave', () => D.leave()); on('#dgo', start); on('#dagain', () => { clearDice(); phase = 'stake'; bar(); start(); });
+    on('[data-g]', b => { G0 = b.dataset.g; phase = 'stake'; stake = baseStake; stake = Math.min(stake, funds()) >= 10 ? stake : 10; bar(); say(G0 === 'poker' ? 'Five each. Tap to hold, as many as you like.' : G0 === 'bones' ? 'Two each. Press if you dare.' : 'Closer than me without going over.'); });
+    on('[data-s]', b => { stake = baseStake = +b.dataset.s; bar(); }); on('#dback', () => { clearDice(); phase = 'pick'; bar(); say('hello'); }); on('#dleave', () => D.leave()); on('#dgo', start); on('#dagain', () => { clearDice(); stake = baseStake; phase = 'stake'; bar(); start(); });
     on('#droll', () => { phase = 'wait'; bar(); const v = d6(); you.push(v); toss(you.length - 1, v, true, () => { const s = tot(you); if (s > GAMES[G0].target) { settle(-1, 'bust'); } else if (s === GAMES[G0].target || you.length >= 8) { dealer(); } else { phase = 'yours'; bar(); say('roll'); } }); });
     on('#dstand', () => { phase = 'wait'; bar(); dealer(); });
     on('[data-h]', b => { const i = +b.dataset.h; holds[i] = !holds[i]; built.slots[i].glow(holds[i] ? 1.4 : 0.85); if (built.dice[i]) { built.dice[i].userData.m.children[0].material.opacity = holds[i] ? 0.75 : 0.34; built.dice[i].scale.setScalar(holds[i] ? 1.12 : 1); } bar(); });

@@ -61,6 +61,7 @@
     else st.streak = 0;
     st.bestStreak = Math.max(st.bestStreak || 0, st.streak || 0);
     const snap = G._snap || {}, acct = KEYS.map(k => [stat(st, k[0]) - (snap[k[0]] || 0), k]).filter(q => q[0] > 0).map(q => '<span><b>' + q[0] + '</b> ' + (q[0] === 1 ? q[1][1] : q[1][2]) + '</span>');
+    if (!r.win && st.contract && G.contract.active(st) && !G.guest && !G.versus) { const c0 = G.contract.active(st); st.contract = null; st.offers = null; extra.push('Contract voided: <b>' + c0.name + '</b>. A lost bout ends it.'); }
     const done = G.contract.settle(); if (done) extra.push('Contract honoured: <b>' + done.c.name + '</b>. +' + done.p.coin + ' coin, +' + done.p.respect + ' respect.');
     G.save(); res0.apply(this, arguments);
     const end = document.querySelector('#panel .card.res .row.end'); if (end) extra.forEach(t => { const p = document.createElement('p'); p.className = 'rankup'; p.innerHTML = t; end.parentNode.insertBefore(p, end); });

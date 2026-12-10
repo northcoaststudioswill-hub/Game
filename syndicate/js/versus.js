@@ -58,7 +58,7 @@
   }
   function over(win) {
     const v = V; G.fight.p2 = null; G.padReserved = null; $('hud').className = 'hidden';
-    show('<div class="card small res win"><small class="over">Couch versus</small><h1>' + (win ? 'Player One' : 'Player Two') + '</h1><p class="quote">' + esc(win ? v.a.name : v.b.name) + ' takes it. ' + esc(win ? v.b.name : v.a.name) + ' yields, and will want a rematch.</p><div class="row end"><button id="vt">Back to the title</button><button id="vp">New fighters</button><button class="big" id="vr">Rematch</button></div></div>');
+    show('<div class="card small res win"><small class="over">Couch versus</small><h1>' + (win ? 'Player One' : 'Player Two') + '</h1><p class="quote">' + esc((win ? v.a.name : v.b.name) + (v.a.name === v.b.name ? (win ? ' (P1)' : ' (P2)') : '')) + ' takes it. ' + esc((win ? v.b.name : v.a.name) + (v.a.name === v.b.name ? (win ? ' (P2)' : ' (P1)') : '')) + ' yields, and will want a rematch.</p><div class="row end"><button id="vt">Back to the title</button><button id="vp">New fighters</button><button class="big" id="vr">Rematch</button></div></div>');
     on('#vr', () => { G.sfx('ui'); start(v.a, v.b, v); }); on('#vp', () => { G.sfx('ui'); restore(v); pick(1, null); }); on('#vt', () => { G.sfx('ui'); restore(v); ui.title(); });
   }
   function restore(v) { if (!v) return; G.state = v.prev; G.guest = v.prevGuest; G.versus = false; G.scene = 'title'; V = null; }

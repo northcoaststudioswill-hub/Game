@@ -102,7 +102,7 @@
   ui.strongbox = function (line) {
     const st = G.state; st.bank = st.bank || 0;
     const btn = (k, v, label) => '<button class="' + (k === 'in' ? 'big' : '') + '" data-' + k + '="' + v + '"' + ((k === 'in' ? st.coin : st.bank) < v || !v ? ' disabled' : '') + '>' + label + '</button>';
-    show('<div class="card small"><h2>The Strongbox</h2><p class="dim">Iron, bolted to the floor. Whatever is in here is not in your purse when you lose, so the Guild cannot take a fifth of it.</p>' + (line ? '<p class="rankup">' + line + '</p>' : '') +
+    show('<div class="card small"><h2>The Strongbox</h2><p class="dim">Iron, bolted to the floor. Whatever is in here is not in your purse when you lose, so the Guild cannot take its half of it.</p>' + (line ? '<p class="rankup">' + line + '</p>' : '') +
       '<div class="rewards"><div><small>IN YOUR PURSE</small><b>' + st.coin + '</b></div><div><small>IN THE BOX</small><b>' + st.bank + '</b></div></div>' +
       '<div class="row">' + btn('in', 50, 'Put in 50') + btn('in', st.coin, 'Put in all') + btn('out', 50, 'Take out 50') + btn('out', st.bank, 'Take out all') + '</div><div class="row end"><button class="big" id="x">Lock it</button></div></div>');
     on('#x', () => { ui.close(); ui.topbar(); });
