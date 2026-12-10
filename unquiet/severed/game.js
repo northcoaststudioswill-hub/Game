@@ -1825,7 +1825,7 @@ function flairFrame(dt) {
   if (pl.flairT > 0) { pl.flairT -= dt; if (live || pl.flairT <= 0) pl.flairT = 0; else if (pl.flairT < 1.4 && free) { pl.flairT = 0; pa.play(pl.hp < pl.maxhp * .35 ? 'winded' : 'proud', {}); } } // waits out a stagger, gives up after a moment
   // the first sight of a room that is waiting for him
   if (pl.readyT > 0 && live && free && ents.some(e => !e.dying && !e.hidden && e.st !== 'intro')) { pl.readyT = 0; pa.play('ready', {}); }
-  if (live && pa.idleT > 0) pa.idleT = 0; // no fidgeting while anything in the room still wants him
+  if ((live || (waves && waveI < waves.length)) && pa.idleT > 0) pa.idleT = 0; // no fidgeting while anything in the room still wants him
   pa.mood = !live && pl.hp < pl.maxhp * .3 ? 'winded' : null; // standing idle while badly hurt, he catches his breath instead of fidgeting
 }
 // held strike: mouse, the strike keys or the controller's strike buttons
@@ -3237,7 +3237,7 @@ function hollisFall(e) {
 // each Cantor casts with their own hands. Same beats as `cast` and `point`; a state can name its own, otherwise they take turns
 const SIG = { k: { cast: ['intone', 'decree'], point: ['usher'] }, e: { cast: ['haul', 'weigh'], point: ['tug', 'flick'], st: { toll: 'tug', peal: 'haul', drop: 'haul', stomp: 'weigh' } },
   m: { cast: ['lanternUp', 'lanternSwing'], point: ['beckon'] }, h: { cast: ['puppeteer', 'conduct'], point: ['pluck'], st: { star: 'puppeteer', reel: 'pluck' } } };
-function sig(e, base) { const S0 = SIG[e.t]; if (!S0) return base; const by = S0.st && S0.st[e.st]; if (by && S0[base].includes(by)) return by; const L0 = S0[base]; e.sigN = (e.sigN || 0) + 1; return L0[e.sigN % L0.length]; }
+function sig(e, base) { const S0 = SIG[e.t]; if (!S0) return base; const by = S0.st && S0.st[e.st]; if (by && S0[base].includes(by)) return by; const L0 = S0[base]; e.sigN = e.sigN || 0; return L0[e.sigN++ % L0.length]; }
 function updHollis(e, dt, d, ax, az) {
   const a = e.a, ph = e.hp / e.maxhp, sp = ph < .33 ? 1.45 : ph < .66 ? 1.2 : 1; let vx = 0, vz = 0;
   if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play(sig(e, 'cast'), { speed: 1.2 }); } e.moveX = e.moveZ = 0; return; }
