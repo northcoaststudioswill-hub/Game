@@ -11,9 +11,9 @@ export class CollisionWorld {
     const i0 = Math.floor((c.x - c.br) / CELL), i1 = Math.floor((c.x + c.br) / CELL), j0 = Math.floor((c.z - c.br) / CELL), j1 = Math.floor((c.z + c.br) / CELL);
     c.cells = [];
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = this.key(i, j); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); c.cells.push(k); }
-    this.all.push(c); return c;
+    this.all.push(c); this.version = (this.version || 0) + 1; return c;
   }
-  remove(c) { for (const k of c.cells || []) { const a = this.grid.get(k); if (a) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } } const i = this.all.indexOf(c); if (i >= 0) this.all.splice(i, 1); }
+  remove(c) { for (const k of c.cells || []) { const a = this.grid.get(k); if (a) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } } const i = this.all.indexOf(c); if (i >= 0) this.all.splice(i, 1); this.version = (this.version || 0) + 1; }
   near(x, z, r, loc, out = []) {
     out.length = 0; const seen = new Set();
     const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL);

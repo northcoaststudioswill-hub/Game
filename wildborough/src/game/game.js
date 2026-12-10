@@ -33,6 +33,7 @@ import { Emotes } from '../sim/emotes.js';
 import { Chapter2 } from '../sim/chapter2.js';
 import { Wardrobe } from '../sim/wardrobe.js';
 import { createRain } from '../render/rain.js';
+import { Life } from '../world/ambient.js';
 import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
 import { Dungeon } from '../world/dungeon.js';
@@ -83,7 +84,7 @@ class Game {
     this.wardrobe = new Wardrobe(this);
     this.photo = new Photo(this);
     this.treasure = new Treasure(this);
-    this.weather = new Weather(this); this.rain = createRain(this.scene);
+    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
     this.dialogue = new Dialogue(this);
@@ -223,7 +224,7 @@ class Game {
   }
   render(dt) {
     const ps = this.players.filter(Boolean);
-    { const pts = ps.filter((p) => p.loc === 'world').map((p) => p.pos); if (pts.length) this.world.vegCull.update(pts); }
+    { const pts = ps.filter((p) => p.loc === 'world').map((p) => p.pos); if (pts.length) this.world.vegCull.update(pts); this.life.update(this.paused ? 0 : dt, pts); }
     const views = this.views.update(dt, ps, this.world, this.W, this.H);
     const r = this.renderer;
     const pr = r.getPixelRatio();
@@ -258,6 +259,7 @@ class Game {
     this.world.terrain.waterU.time.value = this.time;
     this.npcs.update(dt); this.wildlife.update(dt);
     this.world.vegCull.update([{ x: 10, z: 10 }]);
+    this.life.update(dt, [{ x: cam.position.x, z: cam.position.z }]);
     r.render(this.scene, cam);
   }
 }

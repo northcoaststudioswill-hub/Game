@@ -69,6 +69,8 @@ export class Audio {
       case 'discover': [0, 4, 7, 12].forEach((s, i) => this.tone(523 * 2 ** (s / 12), 0.9, { type: 'triangle', vol: v(0.14), delay: i * 0.1 })); break;
       case 'fanfare': [0, 4, 7, 12, 7, 12].forEach((s, i) => this.tone(392 * 2 ** (s / 12), i === 5 ? 1.2 : 0.25, { type: 'square', vol: 0.06, delay: i * 0.12 })); [0, 7, 12].forEach((s) => this.tone(196 * 2 ** (s / 12), 1.6, { type: 'triangle', vol: 0.08, delay: 0.6 })); break;
       case 'door': this.burst(0.25, { vol: v(0.2), freq: 500, slide: 0.5 }); this.tone(140, 0.2, { type: 'triangle', vol: v(0.1) }); break;
+      case 'flutter': for (let i = 0; i < 6; i++) this.burst(0.05, { vol: v(0.1), freq: 2200 + Math.random() * 900, q: 1.8, delay: i * 0.045 + Math.random() * 0.02 }); break;
+      case 'plip': this.burst(0.18, { vol: v(0.12), freq: 1400, slide: 0.4, q: 1.2 }); this.tone(520, 0.08, { type: 'sine', vol: v(0.05), slide: 1.8 }); break;
       case 'splash': this.burst(0.5, { vol: v(0.35), freq: 1600, slide: 0.3, q: 0.5 }); break;
       case 'whoosh': this.burst(0.5, { vol: v(0.2), freq: 400, slide: 4, q: 2 }); break;
       case 'hurt': this.tone(220, 0.25, { type: 'square', vol: v(0.12), slide: 0.5 }); break;

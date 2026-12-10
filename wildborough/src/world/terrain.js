@@ -93,7 +93,8 @@ export function createTerrain() {
   // ---- mesh with painted vertex colours (grass / sand / rock / road / snowless peaks)
   const geo = new THREE.PlaneGeometry(S, S, N - 1, N - 1);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), masks = new Float32Array(pos.count * 3);
+  const gcol = new Float32Array(N * N * 3), grassW = new Float32Array(N * N);
   const cGrass = col('#6E9A58'), cGrass2 = col('#8AAE5E'), cForest = col('#4E7A48'), cSand = col('#E8D6A8'), cWet = col('#C9B98F'), cRock = col('#B8ADA3'), cRock2 = col('#9C93A2'), cRoad = col('#4A5468'), cLine = col('#E9DFC8'), cMeadow = col('#9DB466'), tmp = new THREE.Color();
   for (let k = 0; k < pos.count; k++) {
     const x = pos.getX(k), z = pos.getZ(k);
@@ -113,12 +114,58 @@ export function createTerrain() {
     // beach
     tmp.lerp(cSand, smoothstep(2.2, 0.8, h)); tmp.lerp(cWet, smoothstep(0.4, -0.6, h));
     const rm = roadMask[j * N + i];
+    // grass-only colour before the road is painted (ground cover takes its tint from this)
+    const sandW = smoothstep(2.2, 0.8, h), rockW = Math.max(smoothstep(0.45, 0.85, slope), smoothstep(30, 55, h) * 0.6);
+    const gw = clamp((1 - sandW) * (1 - rockW * 1.3) * (1 - rm * 1.6), 0, 1);
+    const gi = j * N + i; gcol[gi * 3] = tmp.r; gcol[gi * 3 + 1] = tmp.g; gcol[gi * 3 + 2] = tmp.b; grassW[gi] = gw;
     if (rm > 0) tmp.lerp(cRoad, rm * 0.92);
     colors[k * 3] = tmp.r; colors[k * 3 + 1] = tmp.g; colors[k * 3 + 2] = tmp.b;
+    masks[k * 3] = gw; masks[k * 3 + 1] = rm; masks[k * 3 + 2] = sandW;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('wbm', new THREE.BufferAttribute(masks, 3));
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  // Painted detail up close: lush/dry patches, brush-stroke grain, clover and daisy speckles on grass,
+  // enamel cobbles on roads, ripples on sand. All procedural, all in world space.
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wbm; varying vec3 vWm; varying vec3 vWp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWm = wbm; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWm; varying vec3 vWp;
+      float wbH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float wbN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(wbH(i), wbH(i+vec2(1.0,0.0)), f.x), mix(wbH(i+vec2(0.0,1.0)), wbH(i+vec2(1.0,1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec2 P = vWp.xz; float g = vWm.x, rd = vWm.y, sd = vWm.z;
+        float camD = length(vWp - cameraPosition), near = 1.0 - smoothstep(22.0, 70.0, camD);
+        vec3 c = diffuseColor.rgb;
+        float big = wbN(P * 0.03 + 3.7), mid = wbN(P * 0.16), fine = wbN(vec2(P.x * 2.4, P.y * 0.8) + wbN(P * 0.45) * 2.5);
+        vec3 dry = c * vec3(1.13, 1.07, 0.80), lush = c * vec3(0.84, 1.0, 0.86);
+        c = mix(c, mix(lush, dry, smoothstep(0.32, 0.78, big)), 0.6 * g);
+        c *= 1.0 + ((mid - 0.5) * 0.18 + (fine - 0.5) * 0.14 * near) * g;
+        // clover + daisy speckles in drifts
+        vec2 q = P * 1.5, cell = floor(q), lc = fract(q) - 0.5; float hh = wbH(cell);
+        vec2 jit = vec2(wbH(cell + 3.1), wbH(cell + 7.7)) - 0.5;
+        float dotS = smoothstep(0.15, 0.09, length(lc - jit * 0.6));
+        float drift = smoothstep(0.45, 0.7, wbN(P * 0.07 + 11.0));
+        float show = step(0.90, hh) * g * (1.0 - smoothstep(16.0, 42.0, camD)) * drift;
+        vec3 fc = hh > 0.985 ? vec3(0.93, 0.58, 0.47) : hh > 0.96 ? vec3(0.97, 0.86, 0.55) : vec3(0.97, 0.95, 0.89);
+        c = mix(c, fc, dotS * show);
+        // roads: staggered enamel cobbles with soft mortar
+        if (rd > 0.01) {
+          vec2 r = P * 1.3; r.x += floor(r.y) * 0.5; vec2 f = fract(r) - 0.5;
+          float mortar = smoothstep(0.38, 0.47, max(abs(f.x), abs(f.y)));
+          vec3 rc = c * (0.9 + wbH(floor(r)) * 0.2) * (1.0 + 0.06 * (0.5 - length(f))); rc = mix(rc, c * 0.74, mortar);
+          c = mix(c, rc, rd * (1.0 - smoothstep(30.0, 90.0, camD)));
+        }
+        // sand: wind ripples and grain
+        c *= 1.0 + sd * (sin(P.x * 1.4 + P.y * 0.3 + wbN(P * 0.3) * 4.0) * 0.035 + (wbH(floor(P * 7.0)) - 0.5) * 0.06 * near);
+        diffuseColor.rgb = c;
+      }`);
+  };
+  mat.customProgramCacheKey = () => 'wbTerrain';
   const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.name = 'terrain';
 
   // ---- road edge lines (ivory enamel stripes) as thin ribbons
@@ -161,11 +208,18 @@ export function createTerrain() {
         vec3 wc = mix(shallow, deep, smoothstep(0.2, 4.5, depth));
         float band = sin(depth*5.0 - time*1.6)*0.5+0.5;
         float f = smoothstep(0.9, 0.0, depth) * (0.55 + 0.45*band);
-        f += step(0.92, fract(sin(dot(floor(vW.xz*0.6), vec2(12.9,78.2)))*437.5 + time*0.05)) * 0.15 * smoothstep(1.5,4.0,depth);
+        vec2 gq = vW.xz * vec2(0.55, 1.4) + vec2(time * 0.25, 0.0); vec2 gc = floor(gq); vec2 gl = fract(gq) - 0.5;
+        float gk = fract(sin(dot(gc, vec2(12.9, 78.2))) * 437.5);
+        float tw = smoothstep(0.75, 1.0, sin(time * (1.2 + gk * 1.5) + gk * 40.0));
+        f += smoothstep(0.22, 0.05, length(gl * vec2(1.0, 2.6))) * tw * step(0.55, gk) * 0.55 * smoothstep(1.2, 3.5, depth);
         diffuseColor.rgb = mix(wc, foam, clamp(f,0.0,1.0)) * mix(1.0, 0.55, night);`);
   };
   const water = new THREE.Mesh(new THREE.PlaneGeometry(S * 2.4, S * 2.4, 120, 120), wmat);
   water.rotation.x = -Math.PI / 2; water.position.y = WORLD.seaLevel; water.receiveShadow = true; water.name = 'water';
   // distant sea floor colour so the horizon reads as ocean
-  return { mesh, roads, water, waterU, height, normal, isRoad, heights, N, RES, HALF };
+  /** Ground tint (before roads) and grass weight at a point, for ground cover. */
+  const gidx = (x, z) => clamp(Math.round((z + HALF) / RES), 0, N - 1) * N + clamp(Math.round((x + HALF) / RES), 0, N - 1);
+  const grassAt = (x, z) => grassW[gidx(x, z)];
+  const tintAt = (x, z, out) => { const i = gidx(x, z) * 3; return out.setRGB(gcol[i], gcol[i + 1], gcol[i + 2]); };
+  return { mesh, roads, water, waterU, height, normal, isRoad, heights, N, RES, HALF, grassAt, tintAt };
 }

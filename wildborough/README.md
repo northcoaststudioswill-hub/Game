@@ -117,6 +117,22 @@ without pausing the other. One simulation runs the whole world.
 * Hidden location: the Burrowling Grotto, opened only by a befriended Burrowling after research.
 * Objective waypoints: an on-screen pin with distance (edge arrow when off-screen) for each player's current goal.
 * Adaptive graphics: resolution and shadow refresh step down automatically to hold the frame rate on phones (Settings → Graphics: auto / high / low).
+* **A living valley** (`src/world/groundcover.js`, `src/world/ambient.js`):
+  * A dense carpet of grass tufts and wildflowers grows around every player. It takes its tint from the ground beneath,
+    sways in the wind (harder in rain) and parts around players, vehicles, residents and creatures. Tall-grass drifts
+    grow out in the wilds; town lawns stay short.
+  * The ground is painted up close: lush and dry patches, brush-stroke grain, drifts of clover and daisies, enamel
+    cobbles on the roads, ripples on the sand. The sea glints.
+  * Puffy enamel clouds drift across the sky; they grey over in bad weather and blush at dusk.
+  * Bird flocks wheel overhead. Sparrows, pigeons and gulls peck about the plaza, the park, the meadows, the beach
+    and the pier, and scatter in a flurry when you run, drive or barge through them. They come back once you leave.
+  * Butterflies flutter over the grass by day and dart away from your feet. Seeds drift in the sunlight; fireflies
+    blink at night.
+  * Chimneys smoke, and fish leap offshore with a splash.
+* **Town life**: market stalls ring the plaza under pennant and lamp strings that glow at night, and the fountain is
+  full of water. The café and bakery have terraces with parasols. The Town Hall has hedges and flowerbeds; the cottages
+  have picket front gardens and washing out to dry. Street trees in terracotta pots line the main street and the
+  harbour road, and the pier is stacked with barrels and crates.
 * Vegetation culling: trees, rocks, shrubs, flowers and grass are distance-culled per kind around every player and
   sorted nearest-first, so only the nearby ones cast shadows (town view: about 30% fewer draw calls, 40% fewer triangles,
   45% fewer shadow triangles).
@@ -133,7 +149,7 @@ src/core      state + save, event bus, math utils
 src/render    material library (enamel/ceramic/brass/glass/…), lighting + sky + day/night
 src/gen       procedural generators: character, creature, building, vehicle, nature, props, geo kit, registry
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
-src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
+src/world     data layout of the region, terrain, collision, world assembly, ground cover, ambient life, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
               kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions

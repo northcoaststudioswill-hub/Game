@@ -66,6 +66,46 @@ export const PROPS = [
   ['gate', -132, -198, 0, { lit: false }], ['column', -144, -184, 0, { h: 5 }], ['column', -120, -184, 0, { h: 5 }], ['column', -150, -172, 0, { h: 3, broken: true }], ['obelisk', -114, -170, 0.4, {}], ['ruinArch', -132, -170, 0, {}],
   ['obelisk', 40, 220, 0, { color: 'lilac' }], ['column', 46, 214, 0, { h: 3 }], ['bench', -100, -156, 0.6, {}],
 ];
+// Town life: terraces, gardens, market, bunting and street trees, placed relative to the buildings they belong to.
+{
+  const B = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
+  const at = (id, lx, lz) => { const b = B[id], c = Math.cos(b.rot), s = Math.sin(b.rot); return [b.x + lx * c + lz * s, b.z - lx * s + lz * c]; };
+  const near = (id, lx, lz, type, cfg = {}, dr = 0) => { const [x, z] = at(id, lx, lz); PROPS.push([type, x, z, B[id].rot + dr, cfg]); };
+  const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+  // plaza: water in the fountain, a ring of market stalls, masts, pennants and lamp strings
+  PROPS.push(['fountainWater', 6, 10, 0, {}]);
+  for (const [x, z, color] of [[16, 17, 'teal'], [12, 21.5, 'mustard'], [-6, 16.5, 'terracotta'], [-2, 21, 'lilac']]) PROPS.push(['stall', x, z, face(x, z, 6, 10), { color }]);
+  const masts = [[-8.4, 13, 'teal'], [20.4, 13, 'mustard'], [-5.4, 21.8, 'coral'], [17.4, 21.8, 'teal']];
+  for (const [x, z, color] of masts) {
+    PROPS.push(['mast', x, z, 0, { color }]);
+    PROPS.push(['bunting', 6, 10, 0, { y0: 3.3, to: [x - 6, 1.75, z - 10], sag: 0.7 }]);
+  }
+  const ring = [[-8.4, 13], [-5.4, 21.8], [17.4, 21.8], [20.4, 13]];
+  for (let i = 0; i < ring.length - 1; i++) { const [ax, az] = ring[i], [bx, bz] = ring[i + 1]; PROPS.push(['bunting', ax, az, 0, { y0: 4.9, to: [bx - ax, 0, bz - az], sag: 0.8, bulbs: true, flags: false }]); }
+  for (const [x, z] of [[-14, 4], [26, 4], [6, -12]]) PROPS.push(['bunting', 6, 10, 0, { y0: 3.3, to: [x - 6, 0.3, z - 10], sag: 0.9, bulbs: true, colors: ['cream', 'butter'] }]);
+  for (const [x, z] of [[-9.5, 7], [21.5, 7], [-4, 0.5]]) PROPS.push(['flowerbed', x, z, face(x, z, 6, 10) + Math.PI / 2, { len: 2.4, colors: ['coral', 'butter', 'white'] }]);
+  // Town Hall: flowerbeds by the steps, clipped hedges along the lawn
+  near('hall', -4.6, 6.4, 'flowerbed', { len: 3, colors: ['coral', 'butter', 'lilac'] }); near('hall', 4.6, 6.4, 'flowerbed', { len: 3, colors: ['sky', 'white', 'lilac'] });
+  near('hall', -8.2, 2, 'hedge', { len: 6, flower: 'white' }, Math.PI / 2); near('hall', 8.2, 2, 'hedge', { len: 6, flower: 'white' }, Math.PI / 2);
+  // café + bakery terraces
+  near('cafe', -3.6, 6.6, 'cafeTable', { shade: 'teal', chair: 'teal', cup: true }); near('cafe', 3.8, 6.4, 'cafeTable', { shade: 'teal', chair: 'cream' }); near('cafe', -6.6, 3.6, 'cafeTable', { shade: 'terracotta', chair: 'teal', cup: true });
+  near('cafe', 5.6, 3.2, 'flowerbed', { len: 2, colors: ['butter', 'white'] }, Math.PI / 2);
+  near('bakery', -3.1, 5.8, 'cafeTable', { shade: 'terracotta', chair: 'cream', cup: true }); near('bakery', 3.1, 5.8, 'cafeTable', { shade: 'mustard', chair: 'terracotta' });
+  near('bakery', 4.6, 1.2, 'barrel', {}); near('bakery', -4.6, 2.2, 'crate', { label: 'mustard' });
+  near('inn', -3.8, 5.6, 'flowerbed', { len: 2.4 }); near('inn', 3.8, 5.6, 'flowerbed', { len: 2.4, colors: ['sky', 'white'] }); near('inn', 0, -7.4, 'washline', { len: 4.4 });
+  near('store', -3.4, 5.4, 'crate', { label: 'moss' }); near('store', -4.2, 6.2, 'crate', {}); near('store', 3.6, 5.6, 'barrel', { color: 'moss' });
+  // cottages: picket front gardens, flowerbeds, washing out to dry
+  for (const [id, cols, side] of [['res1', ['coral', 'butter'], 1], ['res2', ['lilac', 'white'], -1], ['res3', ['sky', 'butter', 'coral'], 1]]) {
+    near(id, -2.65, 6.2, 'fence', {}); near(id, 2.65, 6.2, 'fence', {});
+    near(id, -2.6, 4.7, 'flowerbed', { len: 2.2, wid: 0.9, colors: cols }); near(id, 2.6, 4.7, 'flowerbed', { len: 2.2, wid: 0.9, colors: cols.slice().reverse() });
+    near(id, side * 6, 0, 'washline', { len: 3.6, colors: side > 0 ? ['white', 'sky', 'coral'] : ['butter', 'cream', 'teal'] }, Math.PI / 2);
+  }
+  // street trees in terracotta pots along the main street and the harbour road
+  for (const [x, z, kind, seed] of [[-30, -7.5, 'round', 7], [-30, 7.5, 'blossom', 3], [34, -7.5, 'blossom', 9], [36, 8, 'round', 5], [46, -8, 'round', 11], [-5, 44, 'blossom', 13], [8, 46, 'round', 2], [-3, 58, 'round', 4], [10, 58, 'blossom', 6]]) PROPS.push(['streetTree', x, z, x * 0.7, { kind, seed, size: 0.7 }]);
+  // the park and the pier
+  PROPS.push(['flowerbed', -25, 48, 0.4, { len: 3, colors: ['coral', 'lilac', 'butter'] }], ['flowerbed', -14, 57, 0.4, { len: 3, colors: ['sky', 'white', 'butter'] }], ['hedge', -27, 56, 1.9, { len: 5, flower: 'coral' }]);
+  PROPS.push(['barrel', 26.6, 108.5, 0, {}], ['barrel', 27.3, 107.6, 0, { color: 'clay' }], ['crate', 33.5, 108, 0.4, { label: 'teal' }], ['bench', 23.5, 106, 0.2, { color: 'teal' }]);
+}
 // Points of interest (discoveries). kind drives sim/discoveries.js.
 export const DISCOVERIES = [
   { id: 'glowstone', kind: 'mineral', name: 'Glowstone Vein', x: -66, z: -118, item: 'glowstone', text: 'A seam of luminous crystal hums faintly against your palm.' },

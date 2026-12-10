@@ -1,5 +1,6 @@
 // Builds the region from layout data: terrain, buildings, props, vegetation (instanced) and colliders.
 import * as THREE from 'three';
+import { GroundCover } from './groundcover.js';
 import { createTerrain, ROAD_POINTS } from './terrain.js';
 import { CollisionWorld } from './collision.js';
 import { BUILDINGS, PROPS, PLACES, ZONES, WORLD, PADS, DISCOVERIES } from './layout.js';
@@ -10,7 +11,7 @@ import { bakeStatic, group } from '../gen/geo.js';
 import { rng, dist, segDist, smoothstep } from '../core/util.js';
 import { M } from '../render/materials.js';
 
-const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], board: ['box', 1.1, 0.3, 2.5], bench: ['box', 1.0, 0.35, 0.9], lamppost: ['circle', 0.25, 4], planter: ['box', 1.0, 0.5, 0.7], mailbox: ['circle', 0.3, 1.3], stall: ['box', 1.2, 0.6, 1.0], signpost: ['circle', 0.15, 2.5], crate: ['box', 0.42, 0.42, 0.72], barrel: ['circle', 0.42, 0.9], fence: ['box', 1.55, 0.1, 1.1], tablet: ['box', 0.8, 0.25, 2.3], column: ['circle', 0.55, 5], ruinArch: null, obelisk: ['box', 1.2, 1.2, 8], gate: ['box', 5.5, 1.0, 9], lighthouse: ['circle', 3.2, 20], raceFlag: ['circle', 0.1, 3], pier: null };
+const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], board: ['box', 1.1, 0.3, 2.5], bench: ['box', 1.0, 0.35, 0.9], lamppost: ['circle', 0.25, 4], planter: ['box', 1.0, 0.5, 0.7], mailbox: ['circle', 0.3, 1.3], stall: ['box', 1.2, 0.6, 1.0], signpost: ['circle', 0.15, 2.5], crate: ['box', 0.42, 0.42, 0.72], barrel: ['circle', 0.42, 0.9], fence: ['box', 1.55, 0.1, 1.1], tablet: ['box', 0.8, 0.25, 2.3], column: ['circle', 0.55, 5], ruinArch: null, obelisk: ['box', 1.2, 1.2, 8], gate: ['box', 5.5, 1.0, 9], lighthouse: ['circle', 3.2, 20], raceFlag: ['circle', 0.1, 3], pier: null, cafeTable: ['circle', 1.0, 0.95], hedge: ['box', 1.5, 0.45, 1.0], flowerbed: ['box', 1.25, 0.55, 0.32], mast: ['circle', 0.14, 5.3], streetTree: ['circle', 0.8, 0.5], washline: null, bunting: null, fountainWater: null };
 
 /** Turn a prototype Group into InstancedMeshes for many transforms. */
 export function instanceProto(proto, transforms, parent) {
@@ -105,8 +106,9 @@ export function createWorld(scene) {
     const keep = ['fountain', 'gate'].includes(type);
     (keep ? root : staticG).add(p);
     if (keep) dynamicProps[type] = p;
-    const pc = PROP_COLLIDE[type];
-    if (pc) col.add(pc[0] === 'circle' ? { type: 'circle', x, z, r: pc[1], y0: y - 1, y1: y + pc[2], walkable: type === 'fountain' } : { type: 'box', x, z, hx: pc[1], hz: pc[2], rot, y0: y - 1, y1: y + pc[3], walkable: ['crate', 'bench', 'planter', 'stall'].includes(type) });
+    const pc0 = PROP_COLLIDE[type];
+    const pc = pc0 && cfg.len && (type === 'hedge' || type === 'flowerbed') ? [pc0[0], cfg.len / 2, type === 'flowerbed' ? (cfg.wid || 1.1) / 2 : pc0[2], pc0[3]] : pc0;
+    if (pc) col.add(pc[0] === 'circle' ? { type: 'circle', x, z, r: pc[1], y0: y - 1, y1: y + pc[2], walkable: type === 'fountain' } : { type: 'box', x, z, hx: pc[1], hz: pc[2], rot, y0: y - 1, y1: y + pc[3], walkable: ['crate', 'bench', 'planter', 'stall', 'flowerbed', 'streetTree', 'cafeTable'].includes(type) });
     if (type === 'pier') col.add({ type: 'box', x, z: z + (cfg.length || 16) / 2, hx: 1.5, hz: (cfg.length || 16) / 2 + 0.5, rot: 0, y0: -5, y1: y + 0.08, walkable: true, ghost: true });
     occupied.push([x, z, type === 'lighthouse' ? 6 : type === 'gate' ? 8 : 2]);
   }
@@ -168,11 +170,26 @@ export function createWorld(scene) {
   const RANGE = { tree: 330, rock: 230, shrub: 170, flowers: 95, grass: 85 };
   for (const [key, k] of Object.entries(kinds)) cull.add(instanceProto(k.make(), k.list, veg), k.list, RANGE[Object.keys(RANGE).find((r) => key.startsWith(r))] || 200);
 
+  // ---- ground cover: dense grass + wildflowers near players, kept off buildings, props, plaza and paving
+  const blocked = (x, z) => {
+    if (dist(x, z, 6, 10) < 15.8 || dist(x, z, -132, -184) < 21.2) return true;
+    const list = col.grid.get(col.key(Math.floor(x / 16), Math.floor(z / 16))); if (!list) return false;
+    let gy = null;
+    for (const c of list) {
+      if (!c.enabled || c.loc !== 'world') continue;
+      if (c.y0 > (gy ?? (gy = H(x, z))) + 1.2) continue; // floating things (the Aerie) don't shade out the grass
+      if (c.type === 'circle') { if (dist(x, z, c.x, c.z) < c.r + 0.15) return true; }
+      else { const dx = x - c.x, dz = z - c.z, lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos; if (Math.abs(lx) < c.hx + 0.15 && Math.abs(lz) < c.hz + 0.15) return true; }
+    }
+    return false;
+  };
+  const ground = new GroundCover(root, terrain, blocked, () => col.version);
+
   // ---- places resolve
   const places = {};
   for (const [k, v] of Object.entries(PLACES)) places[k] = { x: v[0], z: v[1] };
   for (const [id, b] of Object.entries(buildings)) places[id] = { x: b.work.x, z: b.work.z, door: b.door, building: id };
 
   console.log('[WB] world built in', Math.round(performance.now() - t0), 'ms');
-  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES, vegCull: cull };
+  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES, vegCull: cull, ground };
 }
