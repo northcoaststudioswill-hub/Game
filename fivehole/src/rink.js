@@ -4,7 +4,7 @@
 /* v0.28 the sheet grew (150 x 86 to 185 x 98): more room to skate, less of a scramble. Lines and dots scale with it */
 const RX=185,RZ=98,CR=46,GX=RX-26,GW=13,GD=9,GH=10,BLX=Math.round(RX*.307),EFX=Math.round(RX*.573);
 /* skaters are drawn at SKS on the ice, so the same sheet plays a quarter bigger; menus and line-ups stay full size */
-const SKS=.8;let SKALE=1;
+const SKS=.9;let SKALE=1; /* v0.55: .8 -> .9, they read bigger on the sheet */
 /* ranks and tiers are GOT NEXT's (same names, same Respect thresholds, same payout multipliers) */
 const RANKS=[['NOBODY',0],['LOCAL',150],['REGULAR',450],['PROBLEM',1000],['CERTIFIED',2000],['BIG NAME',3600],['CITY LEGEND',6000],['IMMORTAL',10000]];
 const rankOf=rep=>{let r=0;for(let i=0;i<RANKS.length;i++)if(rep>=RANKS[i][1])r=i;return r};
@@ -213,7 +213,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
     const a=ss(0,.5,u),b=ss(.45,1,u);ov(P,k,{[ld+'hy']:.95*(1-b),[ld+'hz']:.36,[ld+'hx']:.6,[ld+'k']:1.6,[tr+'hx']:.9+.3*b,[tr+'k']:2.1,[tr+'hz']:.2-.6*b,[tr+'hy']:.3*a,rp:.3+.15*b,cx:.45,rr:d*.15,hx:-.4,rsx:.35+.8*b,pt:0})}}}
  if(f.lean)P.rr+=clamp(f.lean,-.4,.4);
  if(f.goalie){goaliePose(P,f,Sx,st,T); return P}
- if(f.fo&&st==='skate')ov(P,1,{lhx:1.05,rhx:1.05,lk:2,rk:2,lhz:.45,rhz:.45,rp:.48,cx:.6,hx:-.65,ry:0});
+ if(f.fo&&st==='skate')ov(P,1,{lhx:1.05,rhx:1.05,lk:2,rk:2,lhz:.45,rhz:.45,rp:.3,cx:.42,hx:-.5,ry:0});
  switch(st){
   case'draw':{const k=Math.sin(clamp(T/.3,0,1)*3.14);ov(P,1,{lhx:1,rhx:1,lk:1.9,rk:1.9,lhz:.4,rhz:.4,rp:.45,cx:.55,hx:-.5});ov(P,k,{cy:.75,tw:.3});break}
   case'wind':{const k=clamp(f.chg||0,0,1),sl=ss(.3,1,k);ov(P,.5+.5*k,{tw:.25+.2*sl,cy:.55+.35*sl,cx:.3+.12*sl,rp:.18,lhz:.32,rhz:.32,lhx:.55+.2*sl,rhx:.35,lk:1.25+.4*sl,rk:1,rr:.1*sl,hy:-.5-.3*sl});break}
@@ -353,7 +353,7 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
     if(st==='skate'&&f.callA<.8){one=false;B=[CL+.8,Math.max(0,Math.sin(f.callA*25))*2.4,8];snap=true}
     /* a pass on the way: the blade goes out to meet it. A faceoff: the blade on the dot */
     if((f.rcv||f.fo)&&st==='skate'&&f.qx!==undefined){const dx=f.qx-f.x,dz=f.qz-f.z,lx=c*dx-s*dz,lz=s*dx+c*dz;one=false;
-     B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,10.5)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}
+     B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,15)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}
  return{B,t:v3.norm(t),one,snap}}
 /* where the top hand's knob aims, in the chest's frame: left of centre, at the belt, a fist and a half in front */
 const GRIP=[-1.4,-1.2,4.9];
@@ -368,7 +368,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  if(dt>0&&!f.goalie){Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));Sx.bu=lerp(Sx.bu||0,f.burst&&(Sx.ac||0)>30?1:0,clamp(dt*6,0,1));if(Sx.bu>.15)Sx.ph+=dt*5.5*Sx.bu}
  const fast=f.goalie||f.st&&f.st!=='skate'&&f.st!=='stand'&&f.st!=='box',P=hockeyPose(f,Sx);
  aSpring(Sx,P,dt,fast?900:420,fast?40:28);
- const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE*1.12):SKALE);
+ const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE):SKALE);
  if(!o.noshadow)shadow(f.x,f.z,6.4*sc);
  /* the stick: plan the blade, ease it there (or lock it to the puck), hang the shaft off it toward the hands */
  let stk=null;const wm=WM[f.ch.wpn];

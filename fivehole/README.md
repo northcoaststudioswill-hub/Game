@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.55 — taller skaters, real faceoffs, lifted shots
+
+- **Taller, slimmer skaters.** Longer legs and arms, a narrower and longer body, thinner limbs and a smaller head, and everyone is drawn about 12% bigger on the ice. You can see the legs stride and the arms move instead of a round blob with a hat. Goalies stay the size they were.
+- **Faceoffs you can win by watching.** The puck now hangs over the dot and you see it drop. A gold ring on the dot closes in and lands with the puck: pull back (down arrow, right stick down, or J / X on buttons) as it hits the ice. Before, only a pull made *before* the drop counted, so reacting to it did nothing. Now anything from a moment before to a moment after works, and dead on is a PERFECT DRAW. You're told if you lost it, and whether you were early or late.
+- The two centres stand further apart, so they square up instead of standing in each other. If you win the draw, the left stick picks which teammate gets it; otherwise it goes back to your defender.
+- **Lifted shots.** Every shot aims for a height on the net. Skate at the net as you shoot (move stick toward their goal) and it goes **top shelf**, up under the bar. Skate away and it stays on the ice. Otherwise snapshots go low to mid, and wrist shots rise with how long you held. High shots trail, and a top-shelf goal says so. The computer players lift it too.
+- In computer-vs-computer games, scoring went up a little (shooting 21% before, about 25% now). Worth feeling out in a real game.
+
 ## v0.54 — the first five minutes
 
 A brand-new save, walked through the way a stranger would play it: title, WHO ARE YOU, the roster or BUILD YOUR OWN, FIRST TIME ON THE ICE, Stick School, and a first game. Fixes from that:

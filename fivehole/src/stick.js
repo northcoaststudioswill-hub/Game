@@ -71,7 +71,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
- if(G.phase==='faceoff'){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
+ if(G.phase==='faceoff'||G.foW){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
  if(!has){moveGestureReset();p.sh=0;R.w=0;
   const ours=pk.own?pk.own.team===p.team:!!(pk.to&&pk.to.team===p.team);
   if(ours){if(up||down)I.bHeld=true}
@@ -109,7 +109,7 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  I.strafe=!has&&!p.land&&(sh&&(two||OTD.hold>=.2)||IN.touch&&!IN.cur.dash&&autoStrafe(p));if(!sh)OTD.hold=0;
  const visT=IN.touch&&two&&has&&sh&&OTD.hold>=.25&&hyp(I.mx,I.mz)>.4&&I.mx*tdir(p.team)<-.3*hyp(I.mx,I.mz);
  if(has&&(two||IN.touch)&&GM.phase==='live'&&!visT&&!p.vis&&GM.t-(p.visE||-9)>.4)oneTouch(p,I,w);else OTD.c=GM.t;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
- playInput();if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
+ playInput();if((GM.phase==='faceoff'||GM.foW)&&IN.pr.b)p.drawAt=GM.t;
  const pad=IN.px&&IN.px.on&&twoStick();I.vision=I.protect=false;I.passK=1;
  if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup&&!pad)I.bDown=true;stickGesture(p,I,DT)}
  if(pad)nhlPad(p,I);if(phone())phoneBtns(p,I);
@@ -152,13 +152,16 @@ function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG
 function padDump(p){const pk=GM.puck,d=tdir(p.team),a=Math.atan2(d*GX-p.x,(p.z>0?-1:1)*30-p.z),sp=165;loose(Math.sin(a)*sp,Math.cos(a)*sp,p,p);pk.vy=34;pk.y=2;pk.last=p;pk.lastTeam=p.team;pk.rel=GM.t;pk.relK='pass';p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DUMP';p.mvShowT=.7}}
 /* the draw: pull back just as it drops and it goes to your line */
 function faceoffDraw(){if(GM.half)return;const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===t&&p.slot===0&&p.box<=0)),q=[0,0];
- C.forEach((c,t)=>{if(!c)return;if(c.human){const d=G.t-(c.drawAt===undefined?-9:c.drawAt);q[t]=d>=0&&d<.45?1.25-d:d<1.4?-1:0}else q[t]=rnd(0,.5+G.ai*.5)*(t===0&&!G.cfg.vs?.8:1);if(c)c.drawAt=undefined});
+ /* v0.55: timed against the landing (G.foD). Within 0.3 s either side is good, dead on is best; earlier than that is TOO EARLY. The AI draws a little better than it did */
+ const dts=[null,null];C.forEach((c,t)=>{if(!c)return;if(c.human){const at=c.drawAt;if(at===undefined||G.foD-at>1.4)q[t]=0;else{const d=at-(G.foD||G.t);dts[t]=d;q[t]=d<-.3?-1:1.25-Math.abs(d)*1.6}}else q[t]=rnd(.2,.6+G.ai*.6)*(t===0&&!G.cfg.vs?.8:1);if(c)c.drawAt=undefined});
  let w=-1;if(C[0]&&C[1]){if(q[0]>q[1]&&q[0]>.25)w=0;else if(q[1]>q[0]&&q[1]>.25)w=1}
- for(let t=0;t<2;t++)if(C[t]&&C[t].human==='local'){if(w===t){call('WON THE DRAW','','#58d078');life('draws')}else if(q[t]<0)call('TOO EARLY','','#e84a5f')}
+ for(let t=0;t<2;t++)if(C[t]&&C[t].human==='local'){const d=dts[t];if(w===t){call(d!==null&&Math.abs(d)<.08?'PERFECT DRAW':'WON THE DRAW','','#58d078');life('draws')}else if(q[t]<0)call('TOO EARLY','WAIT FOR IT TO HIT THE ICE','#e84a5f');else if(d===null)call('LOST THE DRAW','PULL BACK AS IT LANDS','#e84a5f');else call('LOST THE DRAW',d>0?'A HAIR LATE':'A HAIR EARLY','#e84a5f')}
  if(w<0){pk.vx=rnd(-14,14);pk.vz=rnd(-10,10);return}
- const c=C[w],m=mates(c)[0];c.st='draw';c.t=0;pk.last=c;pk.lastTeam=w;pk.noPick=C[1-w];pk.noT=G.t+.6;
+ /* a human winner aims it: the mate nearest the way the left stick points, else the one furthest back */
+ const c=C[w],ms=mates(c).filter(q=>q.box<=0),ax=c.human&&c.in?c.in.mx||0:0,az=c.human&&c.in?c.in.mz||0:0,aim=hyp(ax,az)>.4;
+ const m=ms.length?ms.reduce((a,q)=>{const sc=q2=>aim?((q2.x-pk.x)*ax+(q2.z-pk.z)*az)/(hyp(q2.x-pk.x,q2.z-pk.z)||1):-(q2.x-pk.x)*tdir(c.team);return sc(q)>sc(a)?q:a}):null;c.st='draw';c.t=0;pk.last=c;pk.lastTeam=w;pk.noPick=C[1-w];pk.noT=G.t+.6;
  if(m){const dx=m.x-pk.x,dz=m.z-pk.z,l=hyp(dx,dz)||1;pk.vx=dx/l*105;pk.vz=dz/l*105;pk.to=m;pk.toT=G.t+1.3}else{pk.vx=-tdir(w)*70;pk.vz=rnd(-20,20)}fxs('pass')}
 /* what the right stick does right now, for the label under your thumb */
 function stickHint(){const G=GM,y=G&&G.P[G.you];if(!y||SCR==='hub')return'';const F=G.fight;if(F&&(y.i===F.a||y.i===F.b))return'▲ BIG ONE  ▼ JAB  ◀▶ DUCK';
- if(G.phase==='faceoff')return'▼ AS IT DROPS';const pk=G.puck;if(pk.own===y)return y.lax>0?'▲ THROW IT IN':dekeMod()?(IN.touch?'DEKE ON: ◀▶ LEGS  ◀▲▶ LACROSSE  ▲ CHIP  ▼ PULL':'DEKE: ◀ ▶  ◀▼  ◀▶◀  ◀▼▶  ◀▲▶'):(IN.touch?'FLICK ◀ DEKE  ◀▼ TOE DRAG (x2)  ◀▶◀ DANGLE  ▲ SNAP  ▼▲ SLAP':'◀▶ STICKHANDLE  ▲ SNAP  ▼↻▲ WRIST  ▼▲ SLAP');
+ if(G.phase==='faceoff')return'▼ AS IT LANDS';const pk=G.puck;if(pk.own===y)return y.lax>0?'▲ THROW IT IN':dekeMod()?(IN.touch?'DEKE ON: ◀▶ LEGS  ◀▲▶ LACROSSE  ▲ CHIP  ▼ PULL':'DEKE: ◀ ▶  ◀▼  ◀▶◀  ◀▼▶  ◀▲▶'):(IN.touch?'FLICK ◀ DEKE  ◀▼ TOE DRAG (x2)  ◀▶◀ DANGLE  ▲ SNAP  ▼▲ SLAP':'◀▶ STICKHANDLE  ▲ SNAP  ▼↻▲ WRIST  ▼▲ SLAP');
  if(pk.own&&pk.own.team===y.team)return'HOLD ▼ OR ▲: ONE-TIMER';return IN.touch?'FLICK AT THEM: CHECK · HOLD STANCE: SQUARE UP':'FLICK AT THEM: CHECK'}

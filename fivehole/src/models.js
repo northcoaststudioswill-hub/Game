@@ -290,8 +290,10 @@ const ANIM=new Map();
    is drawn this much longer than its mesh, and the hips sit higher to match. 1 = the fighter's proportions */
 /* v0.36: a touch slimmer. The torso is 10% narrower and 6% shallower, the shoulders and hips come in with it,
    arms and legs are 8% thinner. TORSO is the box (chest frame, before w) the arms are kept out of */
-const SLIM=.9,SLIMZ=.94,LIMBT=.92,SHX=5.25,HIPX=1.95,TORSO={x:4.2*SLIM,z:2.7*SLIMZ,y0:-2.6,y1:5.6};
-const LEGK=1.38,ARMK=1.28,THIGH=3*LEGK,SHIN=3.35*LEGK,HIP=6.3+6.35*(LEGK-1),HIPUP=6.35*(LEGK-1),SITUP=HIPUP-.93*(THIGH-3);   /* how much higher a seated body sits with the longer legs */
+/* v0.55: taller and slimmer again, so you can see them skate: longer legs and arms, a narrower, longer torso, thinner limbs, a smaller head.
+   TY stretches the chest upward (shoulders SHY, neck NECK move with it); HEADK shrinks the head and face together */
+const SLIM=.8,SLIMZ=.86,LIMBT=.8,SHX=5.1,HIPX=1.8,TY=1.2,SHY=4.2*TY,NECK=5*TY,HEADK=.8,TORSO={x:4.2*SLIM,z:2.7*SLIMZ,y0:-2.6,y1:5.6*TY};
+const LEGK=1.72,ARMK=1.5,THIGH=3*LEGK,SHIN=3.35*LEGK,HIP=6.3+6.35*(LEGK-1),HIPUP=6.35*(LEGK-1),SITUP=HIPUP-.93*(THIGH-3);   /* how much higher a seated body sits with the longer legs */
 const PK=['ry','rp','rr','sq','tw','pt','cx','cy','cz','hx','hy','hz','lsx','lsy','lsz','le','rsx','rsy','rsz','re','lhx','lhz','lk','rhx','rhz','rk','wx','lhy','rhy'];
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const eOut=t=>1-(1-t)*(1-t)*(1-t);
@@ -436,7 +438,7 @@ function segIn(A,B,w,r){let s=0;for(let i=1;i<=5;i++){const t=i/5;s+=inTorso([A[
 let CLIP=null;
 /* really through it: some part of either bone deeper than half a limb past the surface */
 function deepIn(S,E,T,w){for(const[A,B]of[[S,E],[E,T]])for(let i=1;i<=6;i++){const t=i/6;if(inTorso([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t],w,-.6)>0)return true}return false} /* probes: set to {n,ik,fk,fixed} to count arms that hit the body */
-function armIK(s,w,T,a,b){const S0=[s*SHX*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
+function armIK(s,w,T,a,b){const S0=[s*SHX*w,SHY,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
  const sl=clamp((L-R*.82)*.6,0,1.5),S=v3.add(S0,v3.mul(v3.norm([d[0],d[1]*.5,d[2]]),sl));d=v3.sub(T,S);L=v3.len(d)||1e-4;
  const k=clamp(L/(R*.97),1,1.25),reach=L<=R*.97*1.25;if(!reach){T=v3.add(S,v3.mul(d,R*.97*1.25/L));L=R*.97*1.25}a*=k;b*=k;
  const u=v3.mul(v3.sub(T,S),1/L),ca=clamp((a*a+L*L-b*b)/(2*a*L),-1,1),sa=Math.sqrt(1-ca*ca);let pole=[s*.9,-.55,-.7];
@@ -455,7 +457,7 @@ function chestToRoot(c,g,kit){let v=_rz(g,c.cz);v=_rx(v,c.cx);v=_ry(v,c.cy-c.pt)
 /* the same for an arm posed by angles: work out where elbow and hand land, and if they're in the body, raise the arm
    out to the side (abduct) until they aren't. Returns the extra abduction */
 const _rx=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]]},_ry=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]]},_rz=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};
-function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,4.2,0],A=3*ARMK,B=2.9*ARMK;
+function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,SHY,0],A=3*ARMK,B=2.9*ARMK;
  const at=dz=>{const R=v=>_rz(_ry(_rx(v,-ax),ay),s*(az+dz)),E=v3.add(S0,R([0,-A,0])),H=v3.add(E,R(_rx([0,-B,0],-Math.max(0,el))));return segIn(S0,E,w,1.1)+segIn(E,H,w,1.05)};
  const deep=dz=>{const R=v=>_rz(_ry(_rx(v,-ax),ay),s*(az+dz)),E=v3.add(S0,R([0,-A,0])),H=v3.add(E,R(_rx([0,-B,0],-Math.max(0,el))));return deepIn(S0,E,H,w)};
  let p=at(0);if(CLIP){CLIP.n++;if(p>0)CLIP.fk++;if(deep(0))CLIP.deep0++}if(p<=0)return 0;for(let dz=.12;dz<=1.2;dz+=.12){p=at(dz);if(p<=0){if(CLIP)CLIP.fixed++;return dz}}if(CLIP&&deep(1.2))CLIP.deep1++;return 1.2}
@@ -520,18 +522,18 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
  mT(0,HIP,0);mRY(c.pt);mPush();mS(SLIM,1,SLIMZ);draw(M.pelvis,dr);mPop();
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk,hy2=s<0?c.lhy:c.rhy;
   mPush();mT(s*HIPX*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(LIMBT,LEGK,LIMBT);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(LIMBT,LEGK,LIMBT);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,1,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitF(f);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,TY,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitF(f);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
  const KS=f.kit&&!f.goalie?kitF(f):null,UA=KS&&KS.ua||M.uarm,FA=KS&&KS.fa||M.farm;
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
   if(tg){const r=armIK(s,w,xf4(_mq,tg),3*ARMK,2.9*ARMK);if(r.reach||L){limbSeg(r.S,r.E,3,UA,dr,r.pole);limbSeg(r.E,r.T,2.9,FA,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
   const az2=az+(f.goalie?0:armClear(s,w,az,ay,ax,el));
-  mPush();mT(s*SHX*w,4.2,0);mRZ(s*az2);mRY(ay);mRX(-ax);mPush();mS(LIMBT,ARMK,LIMBT);draw(UA,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(LIMBT,ARMK,LIMBT);draw(FA,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
+  mPush();mT(s*SHX*w,SHY,0);mRZ(s*az2);mRY(ay);mRX(-ax);mPush();mS(LIMBT,ARMK,LIMBT);draw(UA,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(LIMBT,ARMK,LIMBT);draw(FA,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
- mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);{const K=f.kit&&!f.goalie?kitF(f):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr)}
+ mT(0,NECK,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);mS((M.hs||1)*HEADK);{const K=f.kit&&!f.goalie?kitF(f):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr)}
 /* one entry point. f: {id,ch,x,y,z,yaw,st,t,...}; o: {c,add,scale,frozen} */
 function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id];
  aStep(S,f.x,f.z,dt);S.yaw=f.yaw;
