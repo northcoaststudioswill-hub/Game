@@ -194,7 +194,7 @@ function startGame(o){const md=MODES[o.mode],T=TIERS[o.tier||0],me=myCh(),os=S.s
   if(md.size>=3&&A.length>=3&&o.mode!=='hub'){const sa=shuffle(pool(S.side,A.map(s=>s.ch.id).concat([gl[0]]))).pop(),sb=P.filter(c=>c.id!==gl[1]).pop();
    o.spares=[sa?{ch:sa,attr:tAttr(sa,T.ovr*.5+hmLv(sa.id)*2),stick:aiStick(sa)}:null,sb?{ch:sb,attr:tAttr(sb,ov),stick:aiStick(sb),celly:hashS(sb.id)%5}:null]}}
  closeAll();SCR='match';scrT=0;CALLS.length=0;BOOTHQ=null;LASTCFG=o;
- startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,spares:o.spares,bet:o.bet||0,lad:o.lad,cup:o.cup,pc:o.pc,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes)GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
+ startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,spares:o.spares,bet:o.bet||0,lad:o.lad,cup:o.cup,pc:o.pc,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes||md.size===1)GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
 let LASTCFG=null;
 function ladderMenu(){const L=LADDER[S.side],i=Math.min(S.ladder,5),done=S.ladder>=6;
  openMenu({title:'THE LADDER',sub:'One on one, and the goalies. First to 3, win by 2.',rows:L.map((id,k)=>({t:(k+1)+'. '+CHX[id].n,r:k<S.ladder?'BEATEN':k===i&&!done?'NEXT':'',dis:k>i,rc:k<S.ladder?'#58d078':'#ffd94d',d:CHX[id].tag,why:'BEAT THE RUNG BELOW FIRST',on:()=>{closeAll();startGame({mode:'l1',tier:Math.min(3,(k/2)|0),lad:k})}})),sel:i})}
@@ -259,6 +259,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
   ctext(G.score[0]+' - '+G.score[1],7,3,'#fff');{const pp=G.phase!=='over'&&(ppOf(0)||ppOf(1)),pt=ppOf(0)?0:1;if(pp){const c=pt?c1:c0;panel(x+18,25,w-36,10,'rgba(29,21,48,.85)');ctext('POWER PLAY '+(G.names?G.names[pt]:pt?(s1&&s1.ch.side==='PL'?'LANTERN':'BAY'):(s0&&s0.ch.side==='MB'?'BAY':'LANTERN'))+' · 0:'+String(Math.ceil(pp.t)).padStart(2,'0'),27,1,(GM.t*3|0)%2?c:'#fff')}else ctext(md.n+' · FIRST TO '+G.to,27,1,'rgba(232,228,245,.7)')}}
  else if(G.dr)drillHud();else if(G.so){ctext('SHOT '+Math.min(5,G.so.n+1)+' OF 5 · '+G.so.goals+' IN',7,2,'#fff');if(G.phase==='live')ctext(Math.max(0,G.so.t).toFixed(1),22,3,G.so.t<2?'#e84a5f':'#ffd94d')}
  else ctext('FREE SKATE',7,2,'#fff');
+ if(G.half&&G.phase==='live'&&y){const o=pk.own,mine=o===y,need=o&&!o.goalie&&o.team!==G.hoff;if(need)ctext(mine?'TAKE IT BACK ◂ PAST THE BLUE LINE':'HE HAS TO TAKE IT BACK',portrait?62:40,1,mine?'#ffd94d':'#a8c8ff');else if(G.hoff===y.team&&mine)ctext('CLEARED · GO',portrait?62:40,1,'#58d078')}
  /* your meters */
  if(y&&!G.fight&&!(G.dr&&G.dr.D.id==='school')){const bx=6,by=VH-(IN.touch&&!portrait?0:0)-22;if(!portrait||true){const my=VW<420?36:6;text('LEGS',bx,my,1,'#d8d4e6');bar(bx+30,my+2,56,5,y.stam/100,y.lock?'#e84a5f':'#e8e4f5');text('SUPER',bx,my+10,1,y.juice>=100?'#ffd94d':'#d8d4e6');bar(bx+30,my+12,56,5,y.juice/100,y.juice>=100?(Math.sin(time*14)>0?'#fff':'#ffd94d'):'#e88020')}
   if(y.st==='wind'){const p=project(y.x,26,y.z);if(p){bar(p.x-14,p.y-4,28,4,y.chg,y.chg>.9?'#e84a5f':'#58d078')}}

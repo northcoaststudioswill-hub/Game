@@ -10,6 +10,16 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.47 — 1 on 1 is half ice
+
+1 ON 1 (the regulars on the Pond) and THE LADDER now play on half the sheet, the way it's played on an outdoor rink.
+
+- **One net.** One goalie, cones across the red line, and the boards stop you at the cones.
+- **Take it back.** Whoever doesn't have possession has to carry the puck back past the blue line before they can score. The HUD shows TAKE IT BACK ◂ PAST THE BLUE LINE, then CLEARED · GO.
+- **No cheap goals.** A goal from the side that hasn't cleared gets whistled down: NO GOAL / TAKE IT BACK FIRST, and the other side checks it at the top.
+- **After a goal** the side that gave it up gets the puck at the top of the zone. The goalie switches sides with possession.
+- Fixed: 1 on 1 no longer shows the same name for both sides on the scoreboard.
+
 ## v0.46.3 — the wrist shot is the quarter circle, like NHL 14
 
 The right stick, checked against the NHL 14 manual, stroke by stroke:

@@ -42,8 +42,8 @@ Tiles: *HIT THE POND · QUICK GAME · MORE.*
 ERIN, LOUIE, ZEKE and SAPHHY, out skating laps on the Pond whenever you're there. Nobody asked them to. Nobody
 has asked them to leave.
 
-Skate up to one and they stop for you: **1 ON 1 · THE POND**, first to 3, win by 2. They keep score against you
-forever.
+Skate up to one and they stop for you: **1 ON 1 · THE POND**, first to 3, win by 2, on half the ice: one net, cones at the red line, and you take it back past
+the blue line before you can score. They keep score against you forever.
 
 | Regular | What they say |
 |---|---|
@@ -170,7 +170,7 @@ Out in the cold, you can see their breath.
 |---|---|---|
 | PICK-UP 3 ON 3 | June | Pond rules. First to 5, win by 2. Cheap shots sit 15 seconds and put the other side on a power play. |
 | RUCKUS 3 ON 3 | Beef | No whistle. Power-ups on the ice. First to 7. |
-| THE LADDER | Mayor Glenn | One on one, and the goalies. Six rungs. |
+| THE LADDER | Mayor Glenn | One on one on half the ice, one goalie, take it back past the blue line. Six rungs. |
 | SHOOTOUT | Merv | Five breakaways. 20 HC a goal. |
 | MERV'S DRILLS | Merv | Six drills with bronze, silver and gold, P-U-C-K among them. |
 | FREE SKATE | Pond MENU | An empty sheet and a bucket of pucks. |
