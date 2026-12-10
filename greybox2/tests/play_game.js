@@ -233,6 +233,18 @@ function install(seed) {
     const I = c.intent; I.world = true; I.wx = I.wz = 0; I.jump = false; I.kick = false; I.sprint = false;
     B.t += dt; mark();
     if (k.health && k.health().dead) return;
+    // a run track in runner mode (kits/lanes): she runs by herself; pick the lane with nothing solid ahead, jump hurdles and gaps, slide under beams
+    const RN = gb.lanes && gb.lanes.RUN;
+    if (RN && RN.on && RN.track && RN.row >= 0) {
+      const rows = RN.track.rows, bad = (ch) => 'HhWM'.includes(ch), cost = (ln) => { let c = 0; for (let r = RN.row; r < Math.min(rows.length, RN.row + 4); r++) { const ch = rows[r].cells[ln] || ' '; c += (bad(ch) ? 10 : ch === '_' ? 3 : ch === 'X' || ch === 'V' ? 2 : 0) * (1 - (r - RN.row) * 0.15); if ('o*'.includes(ch)) c -= 0.5; } return c + Math.abs(ln - RN.lane) * 0.2; };
+      let best = RN.lane; for (const ln of [0, 1, 2]) if (cost(ln) < cost(best) - 0.01) best = ln;
+      if (best !== RN.lane) RN.lane = best + Math.sign(RN.lane - best) * Math.max(0, Math.abs(RN.lane - best) - 1);   // one lane at a time
+      const nxt = rows[RN.row + 1], z = P().z, near = nxt && nxt.z0 - z < 1.6;
+      const ch = nxt ? nxt.cells[RN.lane] || ' ' : ' ';
+      if (near && ('L_X'.includes(ch) || nxt.y > rows[RN.row].y + 0.3)) I.jump = true;
+      I.crouch = !!(near && ch === 'D');
+      return;
+    }
     if (!B.target || (B.pathT -= dt) <= 0) {
       const t = plan(); B.pathT = 1;
       const changed = !B.target || !t || t.label !== B.target.label || Math.hypot(t.x - B.target.x, t.z - B.target.z) > 2;

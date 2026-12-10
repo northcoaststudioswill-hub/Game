@@ -118,6 +118,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       : has(lower, ['fog', 'foggy', 'mist', 'misty']) ? 'fog' : has(lower, ['cloudy', 'overcast']) ? 'cloudy' : 'clear';
     P.hour = has(lower, ['midnight', 'night', 'nighttime', 'moonlit', 'moon']) ? 22 : has(lower, ['evening', 'sunset', 'dusk', 'twilight']) ? 19 : has(lower, ['dawn', 'sunrise', 'morning']) ? 7 : 12;
     P.dayCycle = /day\s*(and|\/|-|&)\s*night|time of day|day cycle/.test(lower);
+    if (P.mood === 'dark' && P.hour === 12 && !P.dayCycle) P.hour = 20;   // a dark pitch with no time words: dusk light, not noon
     const MAT = { wooden: 'planks', wood: 'planks', plank: 'planks', planks: 'planks', stone: 'stone', brick: 'brick', cobble: 'cobble', cobblestone: 'cobble', grass: 'grass', grassy: 'grass', sand: 'sand', sandy: 'sand',
       snowy: 'snow', ice: 'ice', icy: 'ice', metal: 'metal', steel: 'metal', tiled: 'tiles', tile: 'tiles', carpet: 'carpet', carpeted: 'carpet', hedge: 'hedge', dirt: 'dirt', muddy: 'dirt', concrete: 'concrete', asphalt: 'asphalt', lava: 'lava', marble: 'tiles' };
     const firstMat = (re) => { for (const m of lower.matchAll(re)) if (MAT[m[1]]) return MAT[m[1]]; return null; };
@@ -257,6 +258,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         const at = fl ? [fl.at[0] + 2.5, fl.at[1] || 0, (fl.at.length === 2 ? fl.at[1] : fl.at[2]) + 1.5] : far ? [far.at[0], far.at[1], far.at[2]] : [st[0], 0, st[2] + 14];
         if (fl && fl.at.length === 2) at[1] = 0;
         const b = { type: 'enemy', kind: 'brute', boss: true, name: 'Boss', at, override: { health: { easy: 120, normal: 160, hard: 220 }[P.difficulty], height: 2.5, build: 1.7, damage: 28, speed: 0.75 } };
+        for (let k = Math.round(foes.length * 0.3); k > 0 && foes.length > 6; k--) things.splice(things.indexOf(foes.pop()), 1);   // the boss is the big fight: fewer of the rest
         things.push(b); foes.push(b);
         add('Boss', 'a big one guards the end: heavy, swaying, glowing fists before it strikes');
       }
@@ -301,7 +303,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       }
       if (foes.length) quests.push({ id: 'pests', title: qn.second || 'Trouble at the edge of town', after: mainId, goals: [{ defeat: 'any', n: Math.min(foes.length, 4) }], reward: { money: 30 } });
     } else if (P.genre === 'course') {
-      quests.push({ id: mainId, title: qn.main || 'Reach the top', goals: [{ reach: flag ? flag.at : main.start, radius: 2.5 }], reward: { money: 20 } });
+      quests.push({ id: mainId, title: qn.main || (P.layout === 'lanes' ? 'Reach the finish' : 'Reach the top'), goals: [{ reach: flag ? flag.at : main.start, radius: 2.5 }], reward: { money: 20 } });
       const c = coinsHere(); if (c >= 5) quests.push({ id: 'coins', title: 'Shiny things', goals: [{ collect: 'coin', n: Math.min(c, 10) }] });
     } else if (P.genre === 'arena') {
       quests.push({ id: mainId, title: qn.main || 'Last one standing', goals: [{ defeat: 'any', n: foes.length || 1 }], reward: { money: 40 } });
