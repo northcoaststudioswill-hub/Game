@@ -9,7 +9,7 @@ module.exports = { query: '?', config: CFG, tests: [
     t.ok(a.audio === 'running' && a.playing === 'town', JSON.stringify(a));
     await t.ev(() => greybox.kit.teleport(25, 0, 0)); await t.step(0.5);
     t.ok((await t.ev(() => greybox.kit.musicState())).playing === 'cave', 'the cave area');
-    await t.ev(() => { greybox.kit.teleport(0, 0, -36); const e = greybox.kit.enemies()[0].c; e.enemy.mode = 'chase'; });
+    await t.ev(() => { greybox.kit.teleport(0, 0, -36); const e = greybox.kit.enemies()[0].c; e.enemy.mode = 'chase'; e.enemy.target = greybox.kit.hero; });
     await t.step(0.3);
     t.ok((await t.ev(() => greybox.kit.musicState())).playing === 'battle', 'fight music');
     await t.ev(() => { greybox.kit.teleport(0, 0, 0); greybox.kit.kill(greybox.kit.enemies()[0].c); });   // the fight is over
