@@ -1022,3 +1022,4 @@ body.drilling .hud-mid > :not(#pauseBtn) { visibility: hidden; }
   .hud-mid { top: calc(6.7rem + var(--st)); }
 }
 @media (orientation: portrait) { #drillHud { top: calc(env(safe-area-inset-top, 0px) + 7.6rem); } }
+@media (pointer: coarse) { #panel .lock, #panel .ab-row small, #panel .row.end button { font-size: max(11px, 0.72rem); } }

@@ -46,6 +46,7 @@
     if (e.code !== 'Escape' && e.code !== 'KeyP') return; if (!inWorld()) return; const wasOpen = ui.isOpen(), onPause = !!document.querySelector('#panel .pausecard');
     if (onPause) { e.stopPropagation(); return resume(); }
     if (e.code === 'KeyP' && wasOpen) return;
+    if (G.dicing && !wasOpen) { const bk = document.querySelector('#dicebar #dback, #dicebar #dleave'); if (bk && e.code === 'Escape') bk.click(); return; }       /* at the dice table Esc steps back or leaves; mid-throw it waits */
     setTimeout(() => { if (!wasOpen && !ui.isOpen() && !G.talk && !G.placing && inWorld()) ui.pauseMenu(); }, 0);
   }, true);
   // the Menu button on a controller, outside a fight (in a fight main.js already calls ui.pause)

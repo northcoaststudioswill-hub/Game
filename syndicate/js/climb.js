@@ -166,7 +166,7 @@
       const st = G.state, k = keyOf.apply(null, arguments), self = this, args = arguments; if (!k || !st || !st.hero) return f0.apply(this, arguments);
       if (!open(k, st)) return lockCard(k);
       const seen = st.seen || (st.seen = {});
-      if (!seen[k]) { seen[k] = 1; G.save(); if (UN[k].intro) { G.sfx('page'); show('<div class="card small"><small class="over">New to you</small><h2>' + UN[k].name.charAt(0).toUpperCase() + UN[k].name.slice(1) + '</h2><p>' + UN[k].intro + '</p><p class="dim">Written into your Codex.</p><div class="row end"><button class="big" id="ok">Go on</button></div></div>'); on('#ok', () => ui[fn].apply(self, args)); return; } }
+      if (!seen[k]) { seen[k] = 1; G.save(); if (UN[k].intro) { G.sfx('page'); show('<div class="card small"><small class="over">New to you</small><h2>' + UN[k].name.charAt(0).toUpperCase() + UN[k].name.slice(1) + '</h2><p>' + UN[k].intro + '</p><p class="dim">Written into your Codex.</p><div class="row end"><button id="x">Not now</button><button class="big" id="ok">Go on</button></div></div>'); on('#ok', () => ui[fn].apply(self, args)); on('#x', () => { ui.close(); ui.topbar(); }); return; } }
       return f0.apply(this, arguments);
     };
   };

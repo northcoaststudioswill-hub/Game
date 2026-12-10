@@ -10,9 +10,9 @@
   mk.chits = () => G.state.chits || 0;
   mk.funds = () => G.state.coin + mk.chits();
   mk.take = v => { const st = G.state, c = Math.min(mk.chits(), v); st.chits = mk.chits() - c; st.coin -= v - c; };
-  const purse = () => 'You have <b>' + G.state.coin + '</b> coin' + (mk.chits() ? ' and <b class="chit">' + mk.chits() + '</b> chits' : '') + '.';
+  const purse = rack => rack ? 'You have <b class="chit">' + mk.chits() + '</b> chits.' : 'You have <b>' + G.state.coin + '</b> coin' + (mk.chits() ? ' and <b class="chit">' + mk.chits() + '</b> chits' : '') + '.';
   mk.purse = purse;
-  const head = (line) => '<div class="mk-top"><span id="mkp"></span><div><p class="quote">“' + line + '”</p><p class="dim">' + purse() + '</p></div></div>';
+  const head = (line, rack) => '<div class="mk-top"><span id="mkp"></span><div><p class="quote">“' + line + '”</p><p class="dim">' + purse(rack) + '</p></div></div>';
   const port = () => { const el = $('mkp'); if (el) el.appendChild(G.portrait(mk.look, 92)); };
   const stakes = () => [10, 25, 50, 100, 250].filter(v => v <= mk.funds());
   const stakeRow = () => '<div class="row">' + stakes().map(v => '<button class="big" data-s="' + v + '">Stake ' + v + '</button>').join('') + '</div>';
@@ -83,7 +83,7 @@
   // ------------------------------------------------------------ the chit rack
   ui.chitRack = function (line) {
     const st = G.state, c = st.cos, items = G.COSMETICS.filter(x => x.chit);
-    show('<div class="card small"><h2>The Chit Rack</h2>' + head(line || 'House merchandise, bro. You cannot buy this with coin. You can only buy it by losing money to me first. That is called a business model.') +
+    show('<div class="card small"><h2>The Chit Rack</h2>' + head(line || 'House merchandise, bro. You cannot buy this with coin. You can only buy it by losing money to me first. That is called a business model.', 1) +
       items.map(x => '<div class="ab-row"><div class="ab-tx"><b>' + x.name + '</b><p>' + x.desc + '</p></div>' + (c.owned[x.id] ? '<button disabled>Owned</button>' : '<button class="big" data-buy="' + x.id + '"' + (mk.chits() < x.chit ? ' disabled' : '') + '>' + x.chit + ' chits</button>') + '</div>').join('') +
       '<p class="dim">Wear what you own at the Tailor, round the side of the Fence.</p><div class="row end"><button class="big" id="b">Back</button></div></div>');
     port(); on('#b', () => ui.mark());

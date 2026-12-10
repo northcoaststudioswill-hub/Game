@@ -88,7 +88,7 @@
       else h += '<div class="drow"><span class="dwait">…</span></div>'; }
     el.innerHTML = h; el.className = 'on';
     const on = (q, f) => el.querySelectorAll(q).forEach(b => b.onclick = () => { G.audioInit && G.audioInit(); G.sfx('ui'); f(b); });
-    on('[data-g]', b => { G0 = b.dataset.g; phase = 'stake'; stake = baseStake; stake = Math.min(stake, funds()) >= 10 ? stake : 10; bar(); say(G0 === 'poker' ? 'Five each. Tap to hold, as many as you like.' : G0 === 'bones' ? 'Two each. Press if you dare.' : 'Closer than me without going over.'); });
+    on('[data-g]', b => { G0 = b.dataset.g; phase = 'stake'; stake = STAKES.filter(v => v <= Math.min(baseStake, funds())).pop() || 10;       /* the remembered stake, or the biggest one you can still cover */ bar(); say(G0 === 'poker' ? 'Five each. Tap to hold, as many as you like.' : G0 === 'bones' ? 'Two each. Press if you dare.' : 'Closer than me without going over.'); });
     on('[data-s]', b => { stake = baseStake = +b.dataset.s; bar(); }); on('#dback', () => { clearDice(); phase = 'pick'; bar(); say('hello'); }); on('#dleave', () => D.leave()); on('#dgo', start); on('#dagain', () => { clearDice(); stake = baseStake; phase = 'stake'; bar(); start(); });
     on('#droll', () => { phase = 'wait'; bar(); const v = d6(); you.push(v); toss(you.length - 1, v, true, () => { const s = tot(you); if (s > GAMES[G0].target) { settle(-1, 'bust'); } else if (s === GAMES[G0].target || you.length >= 8) { dealer(); } else { phase = 'yours'; bar(); say('roll'); } }); });
     on('#dstand', () => { phase = 'wait'; bar(); dealer(); });

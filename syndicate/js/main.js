@@ -52,7 +52,7 @@
       if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back())) G.ui.title(); }       // Esc steps back out of How to Play, Settings and the rest
     } else if (G.scene === 'hub' || G.scene === 'hideout') {
       if (e.code === 'Tab' && !G.ui.isOpen()) e.preventDefault();       // held, Tab shows every place's name
-      if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back())) G.ui.close(); G.ui.topbar(); }       // a page's own Back first (the Finisher list back to the Guildmaster), then close
+      if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back()) && document.querySelector('#panel .card-x, #panel #x')) G.ui.close(); G.ui.topbar(); }       /* a card with no way out (a round already staked) is not dropped by Esc */ // a page's own Back first (the Finisher list back to the Guildmaster), then close
       else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && !G.ui.isOpen() && !G.placing && !G.talk && !e.repeat) { if (G.near) G.near.go(); else if (G.scene === 'hideout' && G.itemFront() >= 0) G.ui.pickUp(G.itemFront()); else G.reachNear(); }
     }
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -133,9 +133,11 @@
   let lastSig = '', lastCard = '', openCard = '', openAt = 0; let titleSig = ''; document.addEventListener('focusin', e => { if (e.target && /^(BUTTON|SUMMARY|INPUT)$/.test(e.target.tagName)) { lastSig = sigOf(e.target); lastCard = cardOf(); if (G.scene === 'title' && !lastCard) titleSig = lastSig; } });
   // after a card redraws itself (picking a class, a weapon, an art), focus goes back to the same choice instead of jumping to the big button.
   // A different card starts on its big button: never on a close button left over from the last menu
+  /* a button that spends, stakes or signs is never where a card starts: one stray A must not buy anything */
+  const commits = b => !b.dataset.pick && (['sg', 'sign', 'ti', 'pot', 'sc', 'buy', 'hone', 'pay', 'eq', 'cpGo', 'dgo', 'dagain'].includes(b.id) || ['boon', 'gear', 'charm', 'buy', 'learn', 'st', 's', 'in', 'take', 'hire', 'job', 'stake', 'bet', 'kit', 'arm'].some(k => k in b.dataset) || /\b\d+\s*(coin|chits?)\b|^\s*(\([A-Z]+\)\s*)?(pay|stake|buy|sign|take it|throw|hone|learn|hire|bet|wager|play for)\b/i.test(b.textContent || ''));
   const isClose = b => b.id === 'x' || b.id === 'gmback' || b.classList.contains('card-x');
   const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (lastSig && lastCard === cardOf() && G.ui.isOpen() && (list.find(b => b.id === 'x') || list.find(isClose) || list.find(b => /^(back|done|close|leave)/i.test((b.textContent || '').replace(/^[^a-z]*/i, ''))))) ||       /* the choice you were on is gone (bought out, now Full): rest on the way out, never on the next thing to buy */
-    (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
+    (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps') && !commits(b)) || list.find(b => b.classList.contains('big') && !isClose(b) && !commits(b)) || list.find(b => !isClose(b) && !commits(b)) || list.find(b => b.id === 'x' || b.id === 'b') || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
   function navigate(dx, dy) {
     const list = menuButtons(); if (!list.length) return;
     const cur = list.includes(document.activeElement) ? document.activeElement : null;
@@ -192,7 +194,7 @@
         W.get('hideout').setGhost(pl); G.ui.placeBar(); }
       if (hit(0)) $('plOk').click(); if (hit(2)) $('plRot').click(); if (hit(1)) $('plCancel').click(); if (hit(3)) { const so = $('plStore'); if (so && so.style.display !== 'none') so.click(); }
     } else if (G.dicing && !open) {
-      if (nx || ny) navigate(nx, ny); const list = menuButtons(); if (list.length && !list.includes(document.activeElement)) (list.find(b => b.classList.contains('big')) || list[0]).focus({ preventScroll: true });
+      if (nx || ny) navigate(nx, ny); const list = menuButtons(); if (list.length && !list.includes(document.activeElement)) (list.find(b => b.classList.contains('big') && !commits(b)) || list.find(b => !commits(b)) || list[0]).focus({ preventScroll: true });
       if (hit(0) && list.includes(document.activeElement)) document.activeElement.click(); if (hit(1)) { const bk = document.querySelector('#dicebar #dback, #dicebar #dleave'); if (bk) bk.click(); }
     } else if (open || sc === 'title' || sc === 'create') {
       if (nx || ny) navigate(nx, ny);

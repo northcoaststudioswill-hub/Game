@@ -46,7 +46,7 @@
   ui.vendor = function (id, line) {
     const st = G.state, v = VEND[id], b = boons(st);
     show('<div class="card small"><h2>' + v.name + '</h2><div class="mk-top"><span id="vp"></span><div><p class="quote">“' + (line || v.say) + '”</p><p class="dim">' + purse(st) + ' ' + v.note + '</p></div></div>' +
-      v.stock.map(k => { const x = BOONS[k], have = b[v.slot] === k; return '<div class="ab-row' + (have ? ' deeddone' : '') + '"><div class="ab-ic pas">' + (v.slot === 'tonic' ? '⚗' : '♨') + '</div><div class="ab-tx"><b>' + x.name + '</b><p>' + x.desc + '</p></div>' + (have ? '<span class="lock">Ready</span>' : '<button class="big" data-boon="' + k + '"' + (st.coin < x.cost ? ' disabled' : '') + '>' + x.cost + ' coin</button>') + '</div>'; }).join('') +
+      v.stock.map(k => { const x = BOONS[k], have = b[v.slot] === k; return '<div class="ab-row' + (have ? ' deeddone' : '') + '"><div class="ab-ic pas">' + (v.slot === 'tonic' ? '⚗' : '♨') + '</div><div class="ab-tx"><b>' + x.name + '</b><p>' + x.desc + '</p></div>' + (have ? '<span class="lock">Ready</span>' : (b[v.slot] && b[v.slot] !== 'homemeal' ? '<span class="lock">' + (v.slot === 'tonic' ? 'One at a time' : 'You are full') + '</span>' : '<button class="big" data-boon="' + k + '"' + (st.coin < x.cost ? ' disabled' : '') + '>' + x.cost + ' coin</button>')) + '</div>'; }).join('') +
       '<div class="row end"><button class="big" id="x">Step away</button></div></div>');
     document.getElementById('vp').appendChild(G.portrait(v.look, 92));
     on('#x', () => { ui.close(); ui.topbar(); });
