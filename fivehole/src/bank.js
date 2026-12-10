@@ -312,7 +312,8 @@ function xbHud(y){if(!XB.on)return;const w=176,x=(VW-w)/2,yy=portrait?58:30;pane
 const MRC={ph:'walk',t:0,x:226,z:160,y:0,vx:0,vz:0,vy:0,yaw:0,air:0};
 function mrcStep(dt){const M=MRC,sp=22,go=(tx,tz,nx)=>{const dx=tx-M.x,dz=tz-M.z,d=hyp(dx,dz);if(d<1.5){M.ph=nx;M.t=0;return}M.x+=dx/d*Math.min(d,sp*dt);M.z+=dz/d*Math.min(d,sp*dt);M.yaw=Math.atan2(dx,dz)};
  M.t+=dt;const SX=HILL.x-HILL.w-3;
- if(M.ph==='walk'){go(SX-4,194,'climb');M.y=0}
+ if(M.ph==='walk'){go(228,186,'walk2');M.y=0}
+ else if(M.ph==='walk2'){go(SX-4,194,'climb');M.y=0}
  else if(M.ph==='climb'){go(SX,HILL.z1-2,'cross');M.y=hillY(M.z)}
  else if(M.ph==='cross'){go(HILL.x,HILL.z1-3,'wait');M.y=hillY(M.z)}
  else if(M.ph==='wait'){M.yaw=Math.PI;M.y=hillY(M.z);if(M.t>2.5&&!SLED.on){M.ph='ride';M.t=0;M.vx=0;M.vz=-8;M.vy=0}}

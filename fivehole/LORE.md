@@ -115,6 +115,8 @@ your shoulder, and you walk. Footprints stay in the snow.
 | The boardside bench | NEXX, filming | "STAY THERE. NO, THERE. OK, NOW DO SOMETHING." |
 | THE SHACK (v0.35) | GAS GUY, behind the counter | "AIR IS FREE. THE COCOA IS NOT." / "CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD." One snack in your pocket for the next game |
 | THE HILL (v0.46) | DEREK, at the foot, east of the store | "YEP. ONE SLED. NO BRAKES. GARY PARKS AT THE BOTTOM." / "STEER RIGHT AT THE BOTTOM. OR DON'T. GARY LIKES COMPANY." One sled run: the score is how far down the bank you get |
+| The flood (v0.46.1) | MORT THE ORACLE, with a barrel on a sled | Every two and a half minutes on the dot. Never once late. The cuts behind him are gone. |
+| The hill, again (v0.46.1) | MARCUS | Rides it on his own, round and round. Waits at the top while you go. |
 | The gates (v0.35) | Two wide gates under lit arches | TO THE BANK from the ice, TO THE ICE from the bank |
 
 **Hank's stories (one a day):**

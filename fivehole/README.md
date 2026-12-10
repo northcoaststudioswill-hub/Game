@@ -10,6 +10,11 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.46.1 — the bank comes alive
+
+- **Marcus rides the hill.** He walks round the van, climbs the steps, sits at the top for a moment and rides it out (he steers right at the bottom). Then he does it again. While you are on the sled he waits at the top.
+- **Mort floods the pond.** Every two and a half minutes on the pond (never once late) Mort walks out of the east gate pulling a barrel on a sled, goes up and down the sheet with the hose, and the ice behind him comes up new: the skate cuts and footprints are gone. MORT · FLOODING shows over him. He skips it while you are doing Brick's crossbar.
+
 ## v0.46.0 — the hill and the crossbar
 
 - **The Hill.** Derek's sled run, east of the corner store. Walk up and press A: one sled from the top, two bumps to catch air off, and a long coast out onto the bank. Steer with the stick. Gary's van is parked right at the bottom of the line, so go straight and you meet it; steer right and you run on past. The score is how far down you get (in feet). The first run of the day pays 20 HC, a new best 40 HC.
