@@ -2,3 +2,6 @@
 tests/*.png
 # built pages (tools/build_artifact.py)
 dist/
+
+# screenshots the stances test leaves behind
+stn_*.png
