@@ -14182,6 +14182,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       : has(lower, ['fog', 'foggy', 'mist', 'misty']) ? 'fog' : has(lower, ['cloudy', 'overcast']) ? 'cloudy' : 'clear';
     P.hour = has(lower, ['midnight', 'night', 'nighttime', 'moonlit', 'moon']) ? 22 : has(lower, ['evening', 'sunset', 'dusk', 'twilight']) ? 19 : has(lower, ['dawn', 'sunrise', 'morning']) ? 7 : 12;
     P.dayCycle = /day\s*(and|\/|-|&)\s*night|time of day|day cycle/.test(lower);
+    if (P.mood === 'dark' && P.hour === 12 && !P.dayCycle) P.hour = 20;   // a dark pitch with no time words: dusk light, not noon
     const MAT = { wooden: 'planks', wood: 'planks', plank: 'planks', planks: 'planks', stone: 'stone', brick: 'brick', cobble: 'cobble', cobblestone: 'cobble', grass: 'grass', grassy: 'grass', sand: 'sand', sandy: 'sand',
       snowy: 'snow', ice: 'ice', icy: 'ice', metal: 'metal', steel: 'metal', tiled: 'tiles', tile: 'tiles', carpet: 'carpet', carpeted: 'carpet', hedge: 'hedge', dirt: 'dirt', muddy: 'dirt', concrete: 'concrete', asphalt: 'asphalt', lava: 'lava', marble: 'tiles' };
     const firstMat = (re) => { for (const m of lower.matchAll(re)) if (MAT[m[1]]) return MAT[m[1]]; return null; };
@@ -14196,6 +14197,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
     P.post = postWord(lower);
     P.haze = /\b(mist|misty|haze|hazy|marsh(es|land)?|swamps?|bogs?|moors?|valley|misty valley|morning fog|fen)\b/.test(lower);   // kits/haze
+    if (!P.haze && /\b(clouds?|cloudy heights|above the clouds|sky ?high)\b/.test(lower) && P.genre === 'course') P.haze = { color: '#f2f5fa', density: 3.2, height: 2.2, base: 0 };   // a sea of cloud under the course
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
@@ -14275,6 +14277,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const things = [];
     // a free spot on open ground: not inside a building, a block or a wall the generator made
     const blocked = (x, z) => things.some((q) => {
+      if ((q.type === 'house' || q.type === 'fence' || q.type === 'garden' || q.type === 'square' || q.type === 'pool') && q.area) return x > q.area[0] - 1 && x < q.area[2] + 1 && z > q.area[1] - 1 && z < q.area[3] + 1;   // yards, gardens and houses: nothing inside a fence
       if (q.type === 'building' && q.area) return x > q.area[0] - 1.2 && x < q.area[2] + 1.2 && z > q.area[1] - 1.2 && z < q.area[3] + 1.2;
       if ((q.type === 'box' || q.type === 'shop' || q.type === 'workbench') && q.at) { const sz = q.size || [2.5, 1, 2.5]; return Math.abs(x - q.at[0]) < sz[0] / 2 + 1 && Math.abs(z - q.at[2]) < sz[2] / 2 + 1 && (q.at[1] || 0) < 1.5; }
       return false;
@@ -14321,6 +14324,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         const at = fl ? [fl.at[0] + 2.5, fl.at[1] || 0, (fl.at.length === 2 ? fl.at[1] : fl.at[2]) + 1.5] : far ? [far.at[0], far.at[1], far.at[2]] : [st[0], 0, st[2] + 14];
         if (fl && fl.at.length === 2) at[1] = 0;
         const b = { type: 'enemy', kind: 'brute', boss: true, name: 'Boss', at, override: { health: { easy: 120, normal: 160, hard: 220 }[P.difficulty], height: 2.5, build: 1.7, damage: 28, speed: 0.75 } };
+        for (let k = Math.round(foes.length * 0.3); k > 0 && foes.length > 6; k--) things.splice(things.indexOf(foes.pop()), 1);   // the boss is the big fight: fewer of the rest
         things.push(b); foes.push(b);
         add('Boss', 'a big one guards the end: heavy, swaying, glowing fists before it strikes');
       }
@@ -14363,12 +14367,16 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
         for (let i = 0; i < 6; i++) things.push({ type: 'pickup', what: 'coin', at: spotNear(main.start[0], main.start[2], 20), n: 3 });
         quests.push({ id: mainId, title: qn.main || 'Settling in', goals: [{ collect: 'coin', n: 12 }].concat(shop ? [{ buy: 'potion' }] : []), reward: { money: 15 } });
       }
-      if (foes.length) quests.push({ id: 'pests', title: qn.second || 'Trouble at the edge of town', after: mainId, goals: [{ defeat: 'any', n: Math.min(foes.length, 4) }], reward: { money: 30 } });
+      if (foes.length) quests.push({ id: 'pests', title: qn.second || (P.genre === 'explore' ? 'Trouble in the wilds' : 'Trouble at the edge of town'), after: mainId, goals: [{ defeat: 'any', n: Math.min(foes.length, 4) }], reward: { money: 30 } });
     } else if (P.genre === 'course') {
-      quests.push({ id: mainId, title: qn.main || 'Reach the top', goals: [{ reach: flag ? flag.at : main.start, radius: 2.5 }], reward: { money: 20 } });
+      quests.push({ id: mainId, title: qn.main || (P.layout === 'lanes' ? 'Reach the finish' : 'Reach the top'), goals: [{ reach: flag ? flag.at : main.start, radius: 2.5 }], reward: { money: 20 } });
       const c = coinsHere(); if (c >= 5) quests.push({ id: 'coins', title: 'Shiny things', goals: [{ collect: 'coin', n: Math.min(c, 10) }] });
     } else if (P.genre === 'arena') {
       quests.push({ id: mainId, title: qn.main || 'Last one standing', goals: [{ defeat: 'any', n: foes.length || 1 }], reward: { money: 40 } });
+    }
+    if (P.turf && quests.length) {   // a turf war is about the turfs (kits/ladder): its quest comes straight after the first
+      const rungs = P.difficulty === 'hard' ? 6 : 4;
+      quests.splice(1, 0, { id: 'turfs', title: qn.second || 'Take the city', after: mainId, goals: [{ event: 'turfTaken', n: rungs, text: 'Take the turfs' }, { event: 'ladderDone', text: 'Beat every boss at once' }], reward: { money: 60 } });
     }
     if (second) {
       const tgt = second.out.start;
@@ -14534,7 +14542,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
-    if (P.haze) add('Air', 'low mist that pools in the hollows and over water');
+    if (P.haze) add('Air', P.haze === true ? 'low mist that pools in the hollows and over water' : 'a sea of cloud below');
     if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
@@ -14556,7 +14564,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, haze: P.haze || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };

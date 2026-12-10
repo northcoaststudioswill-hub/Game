@@ -321,7 +321,7 @@ function install(seed) {
     const g = gb.game, kinds = {};
     for (const s of specs) if (s.type === 'enemy') kinds[s.kind || 'grunt'] = (kinds[s.kind || 'grunt'] || 0) + 1;
     return { types, kinds, extent: [x0, z0, x1, z1].map((v) => Math.round(v)), walkCells: walk, cells, look: g.look || null, floor: g.floor || null,
-      music: !!g.music, terrain: !!(L.terrain && L.terrain.on), weather: !!(g.weather || g.daynight), modules: g.modules || {}, director: !!gb.director,
+      music: !!g.music, terrain: !!(L.terrain && L.terrain.on), floating: L.solids.filter((q) => q.y0 > 1.5).length, weather: !!(g.weather || g.daynight), modules: g.modules || {}, director: !!gb.director,
       quests: (g.quests || []).length, achievements: (g.achievements || []).length, missions: (g.missions || []).length, shops: gb.economy ? gb.economy.SHOPS.length : 0,
       title: g.title || '', hero: !!g.hero, cast: (g.cast || []).length, tutorial: !!g.tutorial, story: !!(g.story || g.scenes || g.dialogue) };
   });
