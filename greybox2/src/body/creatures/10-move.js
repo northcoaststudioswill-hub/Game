@@ -5,6 +5,7 @@
     shiba: { bone: 0xe7b47c, pose: 'quad', walk: 2.5, run: 8.5, jumpV: 5.6, radius: 0.28, height: 0.55, step: 0.3, pivot: 0.4, swim: 2.4, floatDepth: 0.3, mass: 0.4, turn: 9, camH: 0.6, camDist: 3, tailWag: 0.4, ...quadPlant(0.015) },
     spider: { bone: 0x6b5a4c, pose: 'spider', walk: 2.2, run: 5.5, jumpV: 7.5, radius: 0.6, height: 1.1, step: 0.45, pivot: 0.9, climbAny: true, wallSpeed: 2.0, swim: 1.5, floatDepth: 0.6, mass: 3, turn: 7, camH: 1.0, camDist: 6,
       plant: [1, 2, 3, 4].flatMap((i) => ['leg' + i + 'TipL', 'leg' + i + 'TipR']) },
+    beetle: { bone: 0x4a5a3c, pose: 'beetle', walk: 2.0, run: 4.6, jumpV: 5.5, radius: 0.55, height: 0.6, step: 0.4, pivot: 0.34, swim: 1.2, floatDepth: 0.45, mass: 2.5, turn: 6, camH: 0.9, camDist: 5 },
     rat: { bone: 0x9a8f86, pose: 'quad', walk: 2.0, run: 6.0, jumpV: 4.5, radius: 0.12, height: 0.2, step: 0.17, pivot: 0.14, swim: 1.5, floatDepth: 0.08, mass: 0.15, turn: 12, camH: 0.25, camDist: 2.2, stride: 1.8, tailWag: 0.1, ...quadPlant(0.006) },
     snake: { bone: 0x8a9a5b, pose: 'snake', walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09, swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5 },
     eagle: { bone: 0xd9c7a3, pose: 'eagle', walk: 1.0, run: 2.2, jumpV: 5, radius: 0.35, height: 1.3, step: 0.3, pivot: 0.672, flier: true, flySpeed: 11, flyFast: 20, lift: 6, dive: 10, swim: 1.2, floatDepth: 0.25, mass: 1, turn: 6,
@@ -143,6 +144,7 @@
   // A press of the special key (Q / RB / ROLL) while playing one of them.
   function critterSpecial(cr) {
     const kind = cr.c.id;
+    if (kind === 'beetle' && cr.state === 'land') { cr.act = { name: 'rear', t: 0, dur: 1.1, lock: true }; sfx('hiss', 0.7, cr.pos); }
     if (kind === 'spider' && cr.state === 'land') { cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; sfx('hiss', 1, cr.pos); }
     if (kind === 'eagle') { cr.act = { name: 'screech', t: 0, dur: 0.8 }; sfx('screech', 1, cr.pos); }
     if (kind === 'shiba') { cr.act = { name: 'bark', t: 0, dur: 0.6 }; sfx('bark', 1, cr.pos); gb.character.say(cr.char, 'Woof!'); }

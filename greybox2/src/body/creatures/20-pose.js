@@ -43,6 +43,101 @@
     }
     plantCritter(cr, dt, -0.35 * A.w);
   }
+  // Beetle (from the hollowkin crawler): every foot is planted on the real ground and stays there until the body has moved
+  // far enough past it, then steps (in two tripods, never both at once, with a little jitter so it never marches in
+  // lockstep); the body's height, pitch and roll fit the planted feet; two-bone IK reaches each leg to its foot.
+  const BEETLE_TILT = 0.25, BEETLE_ANG = [0.7, 0, -0.7];
+  function setupBeetle(cr) {
+    const k = (cr.char.bodyCfg && cr.char.bodyCfg.size) || 1, defs = cr.c.defs, P = (n) => defs.find((q) => q.name === n).p;
+    cr.k = k; cr.legs = [];
+    for (const [S, s] of SIDES) for (let i = 0; i < 3; i++) {
+      const n = (x) => 'leg' + (i + 1) + x + S, hip = P(n('Coxa'));
+      const lc = Math.abs(P(n('Femur'))[0]), l1 = Math.abs(P(n('Tibia'))[0]), l2 = Math.abs(P(n('Tip'))[0]), R = (lc + l1 + l2) * 0.48;
+      cr.legs.push({ S, s, i, group: (i + (s > 0 ? 0 : 1)) % 2, coxa: cr.N[n('Coxa')], femur: cr.N[n('Femur')], tibia: cr.N[n('Tibia')], lc, l1, l2,
+        rest: new T.Vector3(hip[0] + s * R * Math.cos(BEETLE_ANG[i]), 0, hip[2] + R * Math.sin(BEETLE_ANG[i])),
+        foot: new T.Vector3(), from: new T.Vector3(), to: new T.Vector3(), swing: 0, swinging: false, dur: 0.25, thresh: 0.24 + Math.random() * 0.08, lift: 0.1, init: false });
+    }
+    cr.A.lift = 0; cr.A.bp = 0; cr.A.br = 0; cr.A.strike = 0; cr.A.dead = 0;
+  }
+  const bTmp = new T.Vector3(), bTmp2 = new T.Vector3(), bM = new T.Matrix4();
+  function beetleRest(cr, l, out, inset) {   // a leg's rest foot in the world, turned with the body (not tilted)
+    const k = cr.k, cy = Math.cos(cr.yaw), sy = Math.sin(cr.yaw), x = l.rest.x * k * (1 - (inset || 0)), z = l.rest.z * k;
+    return out.set(cr.pos.x + x * cy + z * sy, cr.pos.y, cr.pos.z - x * sy + z * cy);
+  }
+  function beetleSolve(cr, l, target) {
+    bM.copy(cr.N.thorax.matrixWorld).invert();
+    const t = bTmp2.copy(target).applyMatrix4(bM).sub(l.coxa.position), s = l.s;
+    const tx = s * t.x, yaw = Math.atan2(-t.z, tx);
+    l.coxa.rotation.set(0, s * yaw, -s * BEETLE_TILT);
+    const r = Math.hypot(tx, t.z), d = r - Math.cos(-BEETLE_TILT) * l.lc, h = t.y - Math.sin(-BEETLE_TILT) * l.lc;
+    const L1 = l.l1, L2 = l.l2, D = clamp(Math.hypot(d, h), Math.abs(L1 - L2) + 0.01, L1 + L2 - 0.001);
+    const a = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), knee = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
+    l.femur.rotation.set(0, 0, s * (Math.atan2(h, d) + a + BEETLE_TILT));
+    l.tibia.rotation.set(0, 0, -s * (Math.PI - knee));
+  }
+  function beetlePose(cr, dt, t) {
+    const N = cr.N, A = cr.A, c = cr.cfg, k = cr.k || 1, ch = cr.char;
+    const hs = Math.hypot(cr.vel.x, cr.vel.z);
+    A.offT = cr.grounded && cr.state === 'land' ? 0 : (A.offT || 0) + dt;
+    const onGround = A.offT < 0.15;   // a frame or two off the ground (a bump) keeps the feet planted
+    const E = ch.enemy, atk = E && E.atk, dead = !!(ch.hp && ch.hp.dead);
+    A.dead = damp(A.dead, dead ? 1 : 0, 4, dt);
+    A.air = damp(A.air, onGround ? 0 : 1, 8, dt);
+    const rear = (cr.act && cr.act.name === 'rear') || (atk && !atk.done) ? 1 : 0, striking = (cr.act && cr.act.name === 'rear') || (atk && atk.done && atk.t < 1.2);
+    A.w = damp(A.w, rear, 7, dt);
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    // the legs: plant, step when left behind
+    const swingDur = clamp(0.3 - hs * 0.035, 0.13, 0.3), busy = [false, false];
+    for (const l of cr.legs) if (l.swinging) busy[l.group] = true;
+    for (const l of cr.legs) {
+      const tgt = beetleRest(cr, l, bTmp, A.dead * 0.45);
+      tgt.x += cr.vel.x * swingDur * 1.2; tgt.z += cr.vel.z * swingDur * 1.2;   // a step lands ahead, so the body walks into it
+      tgt.y = onGround ? L.groundAt(tgt.x, tgt.z, cr.visY + 0.6 * k, 0, 1.2 * k).y : cr.visY - 0.25 * k;
+      if (!l.init || !onGround) { l.foot.copy(tgt); l.init = onGround; l.swinging = false; continue; }
+      if (!l.swinging) {
+        const d = Math.hypot(l.foot.x - tgt.x, l.foot.z - tgt.z) + Math.abs(l.foot.y - tgt.y) * 0.5, th = l.thresh * k * (hs < 0.2 ? 0.55 : 1);
+        if (d > th && !busy[1 - l.group]) { l.swinging = true; l.swing = 0; l.dur = swingDur * (0.9 + Math.random() * 0.2); l.from.copy(l.foot); l.lift = (0.1 + hs * 0.025) * k; busy[l.group] = true; }
+        else if (d > Math.max(th * 6, 1.6 * k)) l.foot.copy(tgt);   // left far behind (a teleport): catch up
+      }
+      if (l.swinging) {
+        l.swing += dt / l.dur; l.to.copy(tgt);
+        const e = clamp(l.swing, 0, 1), sm = e * e * (3 - 2 * e);
+        l.foot.lerpVectors(l.from, l.to, sm); l.foot.y += Math.sin(Math.PI * e) * l.lift;
+        if (l.swing >= 1) { l.swinging = false; l.foot.copy(l.to); }
+      }
+    }
+    // the body: height, pitch and roll from the planted feet
+    let avg = 0, fy = 0, by = 0, ly = 0, ry = 0;
+    for (const l of cr.legs) { avg += l.foot.y / 6; if (l.i === 0) fy += l.foot.y / 2; if (l.i === 2) by += l.foot.y / 2; if (l.s > 0) ly += l.foot.y / 3; else ry += l.foot.y / 3; }
+    const breathe = Math.sin(t * 1.6) * 0.008 * k, bob = hs > 0.2 ? Math.sin(t * 14) * 0.01 * k * Math.min(1, hs / 2) : 0;
+    A.lift = damp(A.lift, (onGround ? (avg - cr.visY) * 0.7 : 0) - A.dead * 0.3 * k + A.w * 0.12 * k + breathe + bob, 12, dt);
+    A.bp = damp(A.bp, onGround ? clamp(-Math.atan2(fy - by, 0.6 * k), -0.6, 0.6) - A.w * 0.4 : 0, 9, dt);
+    A.br = damp(A.br, onGround ? clamp(Math.atan2(ly - ry, 1.1 * k), -0.5, 0.5) + A.dead * 0.4 : 0, 9, dt);
+    cr.root.position.set(cr.pos.x, cr.visY + c.pivot, cr.pos.z);
+    cr.root.rotation.set(A.bp, cr.yaw, A.br);
+    cr.body.position.y = -c.pivot + A.lift;
+    cr.root.updateMatrixWorld(true);
+    // front legs: raised in the wind-up, striking alternately once it goes
+    A.strike += dt * (striking ? 6 : 0);
+    for (const l of cr.legs) {
+      let target = l.foot;
+      if (l.i === 0 && A.w > 0.02) {
+        const ph = (A.strike / (Math.PI * 2) + (l.s > 0 ? 0 : 0.5)) % 1, reach = striking ? (ph < 0.5 ? -0.2 + 1.2 * Math.sin(ph * Math.PI * 2) : -0.2) : -0.25;
+        N.thorax.localToWorld(bTmp.set(l.s * 0.22, 0.18 - reach * 0.12, 0.4 + reach * 0.25));
+        target = bTmp.lerp(l.foot, 1 - A.w);
+      }
+      if (A.dead > 0.01) { N.thorax.localToWorld(bTmp2.set(l.s * 0.22, -0.02 + Math.sin(t * 0.7 + l.i) * 0.01, l.rest.z * 0.4)); target = (target === l.foot ? bTmp.copy(l.foot) : target).lerp(bTmp2, Math.min(1, A.dead * 0.9)); }
+      beetleSolve(cr, l, target);
+    }
+    // the head: mandibles snap on a strike, antennae feel about
+    for (const [S, s] of SIDES) {
+      if (N['mandible' + S]) N['mandible' + S].rotation.y = s * (0.15 + (striking ? 0.35 * Math.max(0, Math.sin(A.strike * 2)) : 0.08 * Math.sin(t * 3 + s)));
+      if (N['antenna1' + S]) N['antenna1' + S].rotation.set(0.15 * Math.sin(t * 2.3 + s * 1.7) - A.w * 0.4, s * 0.2 * Math.sin(t * 1.4 + s), 0);
+      if (N['antenna2' + S]) N['antenna2' + S].rotation.x = 0.25 * Math.sin(t * 3.1 + s) + A.dead * 0.8;
+    }
+    if (N.abdomen) N.abdomen.rotation.x = 0.04 * Math.sin(t * 1.6) + A.w * 0.15;
+    if (N.head) N.head.rotation.x = A.w * 0.25;
+  }
   const EPITCH = { sit: -0.45, pet: -0.45, paw: -0.45, groom: -0.42, beg: -1.15, rear: -0.8, roar: -0.12, bow: 0.3, stretch: 0.3 };
   function plantCritter(cr, dt, extraPitch, rollZ) {
     const A = cr.A, c = cr.cfg;

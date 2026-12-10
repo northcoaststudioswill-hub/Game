@@ -779,7 +779,8 @@ ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enem
 "speed": 1, "health": 40, "flee": 0.25, "group": "camp", "item": "baton" } }
 { "type": "enemy", "kind": "grunt", "at": [x, y, z], "route": [[x, z], ...], "area": [x0, z0, x1, z1], "post": true }
 route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
-A kind can be a creature: "species": "spider" (its bite lunges and knocks).
+A kind can be a creature: "species": "spider" (its bite lunges and knocks). Built in: grunt, archer, brute, biter (spider), beetle.
+"boss": true on an enemy marks it a boss (kits/springs gives bosses weight).
 Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
 being hit. Seen, it is not sure at once: a meter over its head fills (fast close up, slower far off, twice as slow
 when you crouch, slower still when you keep still; `notice` seconds in a kind, 0 = at once). Part full it stops and

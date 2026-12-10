@@ -6,7 +6,7 @@ const make = (t, species, at, brain) => t.ev(([species, at, brain]) => {
 module.exports = { query: '?boot=blank', tests: [
   { name: 'every species builds as a character', run: async (t) => {
     const r = await t.ev(() => greybox.kit.species().map((sp, i) => { const c = greybox.kit.makeCharacter({ body: { species: sp }, at: [i * 4 - 10, 0, 10] }); return [sp, c.jointList.length, !!c.creature]; }));
-    t.ok(r.length === 6 && r.every((q) => q[1] > 15 && q[2]), 'six species: ' + JSON.stringify(r));
+    t.ok(r.length === 7 && r.every((q) => q[1] > 15 && q[2]), 'seven species: ' + JSON.stringify(r));
     await t.step(1);
     t.ok(await t.ev(() => greybox.kit.characters().filter((c) => c.creature).every((c) => c.state.grounded)), 'all standing');
   } },

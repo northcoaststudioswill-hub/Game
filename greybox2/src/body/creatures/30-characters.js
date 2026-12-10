@@ -1,7 +1,7 @@
 
   /* ---------------------------------------------------------------- CREATURES AS CHARACTERS */
   const RIG_BY_ID = Object.fromEntries(RIGS.map((r) => [r.id, r]));
-  const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t) };
+  const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t), beetle: (cr, dt, t) => beetlePose(cr, dt, t) };
   const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
   ball.userData.shared = boneGeo.userData.shared = true;
   // The skeleton: joints in the side colours, bones in the species' (or the design's) bone colour, block skull shapes.
@@ -46,6 +46,7 @@
     Object.defineProperty(cr, 'swim', { get: () => cr.state === 'swim' });
     cr.plant = (cfg.plant || []).map((n) => [b.N[n], cfg.plantMargin || 0.02]).filter((q) => q[0]);
     if (cfgD.species === 'spider') setupSpider(cr);
+    if (cfgD.species === 'beetle') setupBeetle(cr);
     if (b.rig.membrane) { addFormMembrane(cr); cr.membrane.visible = true; }
     c.state = cr; c.creature = cr; c.selfMoving = false;
     c.K = cfg.height / 1.68; c.weight = cfg.mass;

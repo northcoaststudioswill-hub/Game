@@ -190,6 +190,32 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     }
   });
 
+  /* ------------------------------------------------------------ Giant beetle: six legs that step onto the real ground
+     Thorax, abdomen, head with mandibles and two-joint antennae; each leg is coxa, femur, tibia and foot, laid straight out
+     to the side at rest (the pose reaches each foot to the ground with two-bone IK, so the rest pose is only a start). */
+  const BEETLE_LEG = [[0.16, 0.1, 0.34, 0.42], [0.0, 0.1, 0.4, 0.5], [-0.15, 0.1, 0.44, 0.56]];   // hip z, coxa, femur, tibia
+  const beetle = make(1, (J, E) => {
+    const B = 'Body', H = 'Head', G = 'Legs';
+    J(B, 'thorax', null, 0, 0.34, 0, 0.1);
+    J(B, 'abdomen', 'thorax', 0, 0.03, -0.24, 0.1);
+    E(B, 'abdomenTip', 'abdomen', 0, -0.04, -0.5);
+    J(H, 'head', 'thorax', 0, 0.02, 0.26, 0.07);
+    for (const [S, s] of SIDES) {
+      J(H, 'mandible' + S, 'head', s * 0.06, -0.04, 0.1, 0.025, s);
+      E(H, 'mandibleTip' + S, 'mandible' + S, -s * 0.04, 0, 0.1, s);
+      J(H, 'antenna1' + S, 'head', s * 0.05, 0.05, 0.08, 0.02, s);
+      J(H, 'antenna2' + S, 'antenna1' + S, s * 0.08, 0.14, 0.16, 0.015, s);
+      E(H, 'antennaTip' + S, 'antenna2' + S, s * 0.06, 0.02, 0.2, s);
+      BEETLE_LEG.forEach((q, i) => {
+        const L = (n) => 'leg' + (i + 1) + n + S;
+        J(G, L('Coxa'), 'thorax', s * 0.12, -0.04, q[0], 0.04, s);
+        J(G, L('Femur'), L('Coxa'), s * q[1], 0, 0, 0.035, s);
+        J(G, L('Tibia'), L('Femur'), s * q[2], 0, 0, 0.028, s);
+        E(G, L('Tip'), L('Tibia'), s * q[3], 0, 0, s);
+      });
+    }
+  });
+
   /* ------------------------------------------------------------ Eagle: 76 joints, built at 1.6x a golden eagle (about 3 m wingspan)
      Five neck joints, a fanned tail, wings with an alula, five primary and four secondary feathers, and taloned feet. */
   const eagle = make(1.6, (J, E) => {
@@ -374,6 +400,20 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
         'Body': 'Cephalothorax (head and chest in one), the narrow pedicel waist, a two-joint abdomen and the spinnerets.',
         'Fangs and palps': 'Two chelicerae with fangs, and two four-joint pedipalps it feels around with.',
         'Legs': 'Four legs a side: coxa, femur, patella (the knee, the highest point), tibia, metatarsus and tarsus.'
+      }
+    },
+    {
+      id: 'beetle', name: 'Giant beetle', defs: beetle,
+      blurb: 'A beetle about 1.3 m long with six legs that step onto the real ground, one tripod at a time.',
+      ruler: 1.8, grid: 0.5, gridLabel: '50 cm',
+      headNode: 'head', skull: [0.2, 0.13, 0.18], skullAt: [0, 0.01, 0.04],
+      blobs: [{ node: 'thorax', size: [0.36, 0.2, 0.36], at: [0, 0.02, 0.02] }, { node: 'abdomen', size: [0.5, 0.3, 0.62], at: [0, 0.02, -0.24] }],
+      minor: '(Femur|Tibia|antenna2|mandible)',
+      groups: ['Body', 'Head', 'Legs'],
+      notes: {
+        'Body': 'A thorax that carries the legs and a long shelled abdomen.',
+        'Head': 'A head with two mandibles and two-joint antennae that twitch.',
+        'Legs': 'Three legs a side: coxa, femur and tibia. Each foot stays planted until the body has moved past it, then steps; legs 1 and 3 on one side step with leg 2 on the other.'
       }
     },
     {

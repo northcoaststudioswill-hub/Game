@@ -5,7 +5,8 @@
                              "speed": 1, "health": 40, "flee": 0.25, "group": "camp", "item": "baton" } }
      { "type": "enemy", "kind": "grunt", "at": [x, y, z], "route": [[x, z], ...], "area": [x0, z0, x1, z1], "post": true }
        route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
-     A kind can be a creature: "species": "spider" (its bite lunges and knocks).
+     A kind can be a creature: "species": "spider" (its bite lunges and knocks). Built in: grunt, archer, brute, biter (spider), beetle.
+     "boss": true on an enemy marks it a boss (kits/springs gives bosses weight).
 
    Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
    being hit. Seen, it is not sure at once: a meter over its head fills (fast close up, slower far off, twice as slow
@@ -23,7 +24,8 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
     archer: { body: 'woman', colors: { spine: 0x7a5ac0 }, sight: 24, fov: 110, hearing: 10, attack: 'ranged', damage: 10, reach: 14, windup: 0.6, speed: 0.9, health: 30, flee: 0.3 },
     brute: { body: 'man', height: 2.1, build: 1.4, colors: { spine: 0x5d646c }, sight: 14, fov: 100, hearing: 10, attack: 'charge', damage: 25, reach: 2, windup: 0.7, speed: 0.8, health: 90, flee: 0 },
-    biter: { species: 'spider', sight: 12, fov: 200, hearing: 14, attack: 'bite', damage: 10, reach: 1.6, windup: 0.35, speed: 1, health: 25, flee: 0.4 }
+    biter: { species: 'spider', sight: 12, fov: 200, hearing: 14, attack: 'bite', damage: 10, reach: 1.6, windup: 0.35, speed: 1, health: 25, flee: 0.4 },
+    beetle: { species: 'beetle', sight: 12, fov: 160, hearing: 12, attack: 'bite', damage: 12, reach: 1.5, windup: 0.5, speed: 0.9, health: 45, flee: 0.2 }
   }, gb.config.enemies || {});
   const ENEMIES = [], STONES = [], NOISES = [];
   const healthOn = () => !!(gb.modules.health && gb.health);

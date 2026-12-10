@@ -254,6 +254,10 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   design) in a motion afterPose, legs left exact. Each joint keeps the last target the pose wrote (poses do not rewrite
   every joint every frame). Flinch on `hurt` (hit-stop makes dt tiny for a moment), squash on `landed`, wrist glow during
   enemy wind-up, chains on spine3. `kit.springify(c)`, `kit.springTell(c, k)`, `kit.springState(c)`.
+- Beetle (body/creatures: rig `beetle`, pose `beetlePose`): six legs (coxa, femur, tibia, tip laid out along +-x) solved
+  by two-bone IK in the thorax frame onto `level.groundAt`; feet step when left behind (tripods, landing ahead by the
+  velocity), body lift/pitch/roll from the feet, front legs strike on `rear` or an enemy bite, curl when dead. Enemy kind
+  `beetle`; prompter words ant, beetle, mantis, roach.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

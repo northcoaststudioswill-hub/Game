@@ -4988,6 +4988,32 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     }
   });
 
+  /* ------------------------------------------------------------ Giant beetle: six legs that step onto the real ground
+     Thorax, abdomen, head with mandibles and two-joint antennae; each leg is coxa, femur, tibia and foot, laid straight out
+     to the side at rest (the pose reaches each foot to the ground with two-bone IK, so the rest pose is only a start). */
+  const BEETLE_LEG = [[0.16, 0.1, 0.34, 0.42], [0.0, 0.1, 0.4, 0.5], [-0.15, 0.1, 0.44, 0.56]];   // hip z, coxa, femur, tibia
+  const beetle = make(1, (J, E) => {
+    const B = 'Body', H = 'Head', G = 'Legs';
+    J(B, 'thorax', null, 0, 0.34, 0, 0.1);
+    J(B, 'abdomen', 'thorax', 0, 0.03, -0.24, 0.1);
+    E(B, 'abdomenTip', 'abdomen', 0, -0.04, -0.5);
+    J(H, 'head', 'thorax', 0, 0.02, 0.26, 0.07);
+    for (const [S, s] of SIDES) {
+      J(H, 'mandible' + S, 'head', s * 0.06, -0.04, 0.1, 0.025, s);
+      E(H, 'mandibleTip' + S, 'mandible' + S, -s * 0.04, 0, 0.1, s);
+      J(H, 'antenna1' + S, 'head', s * 0.05, 0.05, 0.08, 0.02, s);
+      J(H, 'antenna2' + S, 'antenna1' + S, s * 0.08, 0.14, 0.16, 0.015, s);
+      E(H, 'antennaTip' + S, 'antenna2' + S, s * 0.06, 0.02, 0.2, s);
+      BEETLE_LEG.forEach((q, i) => {
+        const L = (n) => 'leg' + (i + 1) + n + S;
+        J(G, L('Coxa'), 'thorax', s * 0.12, -0.04, q[0], 0.04, s);
+        J(G, L('Femur'), L('Coxa'), s * q[1], 0, 0, 0.035, s);
+        J(G, L('Tibia'), L('Femur'), s * q[2], 0, 0, 0.028, s);
+        E(G, L('Tip'), L('Tibia'), s * q[3], 0, 0, s);
+      });
+    }
+  });
+
   /* ------------------------------------------------------------ Eagle: 76 joints, built at 1.6x a golden eagle (about 3 m wingspan)
      Five neck joints, a fanned tail, wings with an alula, five primary and four secondary feathers, and taloned feet. */
   const eagle = make(1.6, (J, E) => {
@@ -5175,6 +5201,20 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
       }
     },
     {
+      id: 'beetle', name: 'Giant beetle', defs: beetle,
+      blurb: 'A beetle about 1.3 m long with six legs that step onto the real ground, one tripod at a time.',
+      ruler: 1.8, grid: 0.5, gridLabel: '50 cm',
+      headNode: 'head', skull: [0.2, 0.13, 0.18], skullAt: [0, 0.01, 0.04],
+      blobs: [{ node: 'thorax', size: [0.36, 0.2, 0.36], at: [0, 0.02, 0.02] }, { node: 'abdomen', size: [0.5, 0.3, 0.62], at: [0, 0.02, -0.24] }],
+      minor: '(Femur|Tibia|antenna2|mandible)',
+      groups: ['Body', 'Head', 'Legs'],
+      notes: {
+        'Body': 'A thorax that carries the legs and a long shelled abdomen.',
+        'Head': 'A head with two mandibles and two-joint antennae that twitch.',
+        'Legs': 'Three legs a side: coxa, femur and tibia. Each foot stays planted until the body has moved past it, then steps; legs 1 and 3 on one side step with leg 2 on the other.'
+      }
+    },
+    {
       id: 'eagle', name: 'Eagle', defs: eagle,
       blurb: 'A golden eagle at 1.6 times life size: about 1.3 m tall and 3 m across the wings.',
       ruler: 1.8, grid: 0.5, gridLabel: '50 cm', scale: 1.6,
@@ -5223,6 +5263,7 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     shiba: { bone: 0xe7b47c, pose: 'quad', walk: 2.5, run: 8.5, jumpV: 5.6, radius: 0.28, height: 0.55, step: 0.3, pivot: 0.4, swim: 2.4, floatDepth: 0.3, mass: 0.4, turn: 9, camH: 0.6, camDist: 3, tailWag: 0.4, ...quadPlant(0.015) },
     spider: { bone: 0x6b5a4c, pose: 'spider', walk: 2.2, run: 5.5, jumpV: 7.5, radius: 0.6, height: 1.1, step: 0.45, pivot: 0.9, climbAny: true, wallSpeed: 2.0, swim: 1.5, floatDepth: 0.6, mass: 3, turn: 7, camH: 1.0, camDist: 6,
       plant: [1, 2, 3, 4].flatMap((i) => ['leg' + i + 'TipL', 'leg' + i + 'TipR']) },
+    beetle: { bone: 0x4a5a3c, pose: 'beetle', walk: 2.0, run: 4.6, jumpV: 5.5, radius: 0.55, height: 0.6, step: 0.4, pivot: 0.34, swim: 1.2, floatDepth: 0.45, mass: 2.5, turn: 6, camH: 0.9, camDist: 5 },
     rat: { bone: 0x9a8f86, pose: 'quad', walk: 2.0, run: 6.0, jumpV: 4.5, radius: 0.12, height: 0.2, step: 0.17, pivot: 0.14, swim: 1.5, floatDepth: 0.08, mass: 0.15, turn: 12, camH: 0.25, camDist: 2.2, stride: 1.8, tailWag: 0.1, ...quadPlant(0.006) },
     snake: { bone: 0x8a9a5b, pose: 'snake', walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09, swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5 },
     eagle: { bone: 0xd9c7a3, pose: 'eagle', walk: 1.0, run: 2.2, jumpV: 5, radius: 0.35, height: 1.3, step: 0.3, pivot: 0.672, flier: true, flySpeed: 11, flyFast: 20, lift: 6, dive: 10, swim: 1.2, floatDepth: 0.25, mass: 1, turn: 6,
@@ -5361,6 +5402,7 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
   // A press of the special key (Q / RB / ROLL) while playing one of them.
   function critterSpecial(cr) {
     const kind = cr.c.id;
+    if (kind === 'beetle' && cr.state === 'land') { cr.act = { name: 'rear', t: 0, dur: 1.1, lock: true }; sfx('hiss', 0.7, cr.pos); }
     if (kind === 'spider' && cr.state === 'land') { cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; sfx('hiss', 1, cr.pos); }
     if (kind === 'eagle') { cr.act = { name: 'screech', t: 0, dur: 0.8 }; sfx('screech', 1, cr.pos); }
     if (kind === 'shiba') { cr.act = { name: 'bark', t: 0, dur: 0.6 }; sfx('bark', 1, cr.pos); gb.character.say(cr.char, 'Woof!'); }
@@ -5422,6 +5464,101 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
       return;
     }
     plantCritter(cr, dt, -0.35 * A.w);
+  }
+  // Beetle (from the hollowkin crawler): every foot is planted on the real ground and stays there until the body has moved
+  // far enough past it, then steps (in two tripods, never both at once, with a little jitter so it never marches in
+  // lockstep); the body's height, pitch and roll fit the planted feet; two-bone IK reaches each leg to its foot.
+  const BEETLE_TILT = 0.25, BEETLE_ANG = [0.7, 0, -0.7];
+  function setupBeetle(cr) {
+    const k = (cr.char.bodyCfg && cr.char.bodyCfg.size) || 1, defs = cr.c.defs, P = (n) => defs.find((q) => q.name === n).p;
+    cr.k = k; cr.legs = [];
+    for (const [S, s] of SIDES) for (let i = 0; i < 3; i++) {
+      const n = (x) => 'leg' + (i + 1) + x + S, hip = P(n('Coxa'));
+      const lc = Math.abs(P(n('Femur'))[0]), l1 = Math.abs(P(n('Tibia'))[0]), l2 = Math.abs(P(n('Tip'))[0]), R = (lc + l1 + l2) * 0.48;
+      cr.legs.push({ S, s, i, group: (i + (s > 0 ? 0 : 1)) % 2, coxa: cr.N[n('Coxa')], femur: cr.N[n('Femur')], tibia: cr.N[n('Tibia')], lc, l1, l2,
+        rest: new T.Vector3(hip[0] + s * R * Math.cos(BEETLE_ANG[i]), 0, hip[2] + R * Math.sin(BEETLE_ANG[i])),
+        foot: new T.Vector3(), from: new T.Vector3(), to: new T.Vector3(), swing: 0, swinging: false, dur: 0.25, thresh: 0.24 + Math.random() * 0.08, lift: 0.1, init: false });
+    }
+    cr.A.lift = 0; cr.A.bp = 0; cr.A.br = 0; cr.A.strike = 0; cr.A.dead = 0;
+  }
+  const bTmp = new T.Vector3(), bTmp2 = new T.Vector3(), bM = new T.Matrix4();
+  function beetleRest(cr, l, out, inset) {   // a leg's rest foot in the world, turned with the body (not tilted)
+    const k = cr.k, cy = Math.cos(cr.yaw), sy = Math.sin(cr.yaw), x = l.rest.x * k * (1 - (inset || 0)), z = l.rest.z * k;
+    return out.set(cr.pos.x + x * cy + z * sy, cr.pos.y, cr.pos.z - x * sy + z * cy);
+  }
+  function beetleSolve(cr, l, target) {
+    bM.copy(cr.N.thorax.matrixWorld).invert();
+    const t = bTmp2.copy(target).applyMatrix4(bM).sub(l.coxa.position), s = l.s;
+    const tx = s * t.x, yaw = Math.atan2(-t.z, tx);
+    l.coxa.rotation.set(0, s * yaw, -s * BEETLE_TILT);
+    const r = Math.hypot(tx, t.z), d = r - Math.cos(-BEETLE_TILT) * l.lc, h = t.y - Math.sin(-BEETLE_TILT) * l.lc;
+    const L1 = l.l1, L2 = l.l2, D = clamp(Math.hypot(d, h), Math.abs(L1 - L2) + 0.01, L1 + L2 - 0.001);
+    const a = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), knee = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
+    l.femur.rotation.set(0, 0, s * (Math.atan2(h, d) + a + BEETLE_TILT));
+    l.tibia.rotation.set(0, 0, -s * (Math.PI - knee));
+  }
+  function beetlePose(cr, dt, t) {
+    const N = cr.N, A = cr.A, c = cr.cfg, k = cr.k || 1, ch = cr.char;
+    const hs = Math.hypot(cr.vel.x, cr.vel.z);
+    A.offT = cr.grounded && cr.state === 'land' ? 0 : (A.offT || 0) + dt;
+    const onGround = A.offT < 0.15;   // a frame or two off the ground (a bump) keeps the feet planted
+    const E = ch.enemy, atk = E && E.atk, dead = !!(ch.hp && ch.hp.dead);
+    A.dead = damp(A.dead, dead ? 1 : 0, 4, dt);
+    A.air = damp(A.air, onGround ? 0 : 1, 8, dt);
+    const rear = (cr.act && cr.act.name === 'rear') || (atk && !atk.done) ? 1 : 0, striking = (cr.act && cr.act.name === 'rear') || (atk && atk.done && atk.t < 1.2);
+    A.w = damp(A.w, rear, 7, dt);
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    // the legs: plant, step when left behind
+    const swingDur = clamp(0.3 - hs * 0.035, 0.13, 0.3), busy = [false, false];
+    for (const l of cr.legs) if (l.swinging) busy[l.group] = true;
+    for (const l of cr.legs) {
+      const tgt = beetleRest(cr, l, bTmp, A.dead * 0.45);
+      tgt.x += cr.vel.x * swingDur * 1.2; tgt.z += cr.vel.z * swingDur * 1.2;   // a step lands ahead, so the body walks into it
+      tgt.y = onGround ? L.groundAt(tgt.x, tgt.z, cr.visY + 0.6 * k, 0, 1.2 * k).y : cr.visY - 0.25 * k;
+      if (!l.init || !onGround) { l.foot.copy(tgt); l.init = onGround; l.swinging = false; continue; }
+      if (!l.swinging) {
+        const d = Math.hypot(l.foot.x - tgt.x, l.foot.z - tgt.z) + Math.abs(l.foot.y - tgt.y) * 0.5, th = l.thresh * k * (hs < 0.2 ? 0.55 : 1);
+        if (d > th && !busy[1 - l.group]) { l.swinging = true; l.swing = 0; l.dur = swingDur * (0.9 + Math.random() * 0.2); l.from.copy(l.foot); l.lift = (0.1 + hs * 0.025) * k; busy[l.group] = true; }
+        else if (d > Math.max(th * 6, 1.6 * k)) l.foot.copy(tgt);   // left far behind (a teleport): catch up
+      }
+      if (l.swinging) {
+        l.swing += dt / l.dur; l.to.copy(tgt);
+        const e = clamp(l.swing, 0, 1), sm = e * e * (3 - 2 * e);
+        l.foot.lerpVectors(l.from, l.to, sm); l.foot.y += Math.sin(Math.PI * e) * l.lift;
+        if (l.swing >= 1) { l.swinging = false; l.foot.copy(l.to); }
+      }
+    }
+    // the body: height, pitch and roll from the planted feet
+    let avg = 0, fy = 0, by = 0, ly = 0, ry = 0;
+    for (const l of cr.legs) { avg += l.foot.y / 6; if (l.i === 0) fy += l.foot.y / 2; if (l.i === 2) by += l.foot.y / 2; if (l.s > 0) ly += l.foot.y / 3; else ry += l.foot.y / 3; }
+    const breathe = Math.sin(t * 1.6) * 0.008 * k, bob = hs > 0.2 ? Math.sin(t * 14) * 0.01 * k * Math.min(1, hs / 2) : 0;
+    A.lift = damp(A.lift, (onGround ? (avg - cr.visY) * 0.7 : 0) - A.dead * 0.3 * k + A.w * 0.12 * k + breathe + bob, 12, dt);
+    A.bp = damp(A.bp, onGround ? clamp(-Math.atan2(fy - by, 0.6 * k), -0.6, 0.6) - A.w * 0.4 : 0, 9, dt);
+    A.br = damp(A.br, onGround ? clamp(Math.atan2(ly - ry, 1.1 * k), -0.5, 0.5) + A.dead * 0.4 : 0, 9, dt);
+    cr.root.position.set(cr.pos.x, cr.visY + c.pivot, cr.pos.z);
+    cr.root.rotation.set(A.bp, cr.yaw, A.br);
+    cr.body.position.y = -c.pivot + A.lift;
+    cr.root.updateMatrixWorld(true);
+    // front legs: raised in the wind-up, striking alternately once it goes
+    A.strike += dt * (striking ? 6 : 0);
+    for (const l of cr.legs) {
+      let target = l.foot;
+      if (l.i === 0 && A.w > 0.02) {
+        const ph = (A.strike / (Math.PI * 2) + (l.s > 0 ? 0 : 0.5)) % 1, reach = striking ? (ph < 0.5 ? -0.2 + 1.2 * Math.sin(ph * Math.PI * 2) : -0.2) : -0.25;
+        N.thorax.localToWorld(bTmp.set(l.s * 0.22, 0.18 - reach * 0.12, 0.4 + reach * 0.25));
+        target = bTmp.lerp(l.foot, 1 - A.w);
+      }
+      if (A.dead > 0.01) { N.thorax.localToWorld(bTmp2.set(l.s * 0.22, -0.02 + Math.sin(t * 0.7 + l.i) * 0.01, l.rest.z * 0.4)); target = (target === l.foot ? bTmp.copy(l.foot) : target).lerp(bTmp2, Math.min(1, A.dead * 0.9)); }
+      beetleSolve(cr, l, target);
+    }
+    // the head: mandibles snap on a strike, antennae feel about
+    for (const [S, s] of SIDES) {
+      if (N['mandible' + S]) N['mandible' + S].rotation.y = s * (0.15 + (striking ? 0.35 * Math.max(0, Math.sin(A.strike * 2)) : 0.08 * Math.sin(t * 3 + s)));
+      if (N['antenna1' + S]) N['antenna1' + S].rotation.set(0.15 * Math.sin(t * 2.3 + s * 1.7) - A.w * 0.4, s * 0.2 * Math.sin(t * 1.4 + s), 0);
+      if (N['antenna2' + S]) N['antenna2' + S].rotation.x = 0.25 * Math.sin(t * 3.1 + s) + A.dead * 0.8;
+    }
+    if (N.abdomen) N.abdomen.rotation.x = 0.04 * Math.sin(t * 1.6) + A.w * 0.15;
+    if (N.head) N.head.rotation.x = A.w * 0.25;
   }
   const EPITCH = { sit: -0.45, pet: -0.45, paw: -0.45, groom: -0.42, beg: -1.15, rear: -0.8, roar: -0.12, bow: 0.3, stretch: 0.3 };
   function plantCritter(cr, dt, extraPitch, rollZ) {
@@ -5670,7 +5807,7 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
 
   /* ---------------------------------------------------------------- CREATURES AS CHARACTERS */
   const RIG_BY_ID = Object.fromEntries(RIGS.map((r) => [r.id, r]));
-  const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t) };
+  const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t), beetle: (cr, dt, t) => beetlePose(cr, dt, t) };
   const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
   ball.userData.shared = boneGeo.userData.shared = true;
   // The skeleton: joints in the side colours, bones in the species' (or the design's) bone colour, block skull shapes.
@@ -5715,6 +5852,7 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
     Object.defineProperty(cr, 'swim', { get: () => cr.state === 'swim' });
     cr.plant = (cfg.plant || []).map((n) => [b.N[n], cfg.plantMargin || 0.02]).filter((q) => q[0]);
     if (cfgD.species === 'spider') setupSpider(cr);
+    if (cfgD.species === 'beetle') setupBeetle(cr);
     if (b.rig.membrane) { addFormMembrane(cr); cr.membrane.visible = true; }
     c.state = cr; c.creature = cr; c.selfMoving = false;
     c.K = cfg.height / 1.68; c.weight = cfg.mass;
@@ -8662,7 +8800,8 @@ GB.layer = 'kits';
                              "speed": 1, "health": 40, "flee": 0.25, "group": "camp", "item": "baton" } }
      { "type": "enemy", "kind": "grunt", "at": [x, y, z], "route": [[x, z], ...], "area": [x0, z0, x1, z1], "post": true }
        route: patrols it · area: wanders in it · post: stands guard where it is (and turns to look round)
-     A kind can be a creature: "species": "spider" (its bite lunges and knocks).
+     A kind can be a creature: "species": "spider" (its bite lunges and knocks). Built in: grunt, archer, brute, biter (spider), beetle.
+     "boss": true on an enemy marks it a boss (kits/springs gives bosses weight).
 
    Senses: sight (range, a cone, a clear line), hearing (noise: running, hard landings, fights, kit.noise(at, loud)), and
    being hit. Seen, it is not sure at once: a meter over its head fills (fast close up, slower far off, twice as slow
@@ -8680,7 +8819,8 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
     grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
     archer: { body: 'woman', colors: { spine: 0x7a5ac0 }, sight: 24, fov: 110, hearing: 10, attack: 'ranged', damage: 10, reach: 14, windup: 0.6, speed: 0.9, health: 30, flee: 0.3 },
     brute: { body: 'man', height: 2.1, build: 1.4, colors: { spine: 0x5d646c }, sight: 14, fov: 100, hearing: 10, attack: 'charge', damage: 25, reach: 2, windup: 0.7, speed: 0.8, health: 90, flee: 0 },
-    biter: { species: 'spider', sight: 12, fov: 200, hearing: 14, attack: 'bite', damage: 10, reach: 1.6, windup: 0.35, speed: 1, health: 25, flee: 0.4 }
+    biter: { species: 'spider', sight: 12, fov: 200, hearing: 14, attack: 'bite', damage: 10, reach: 1.6, windup: 0.35, speed: 1, health: 25, flee: 0.4 },
+    beetle: { species: 'beetle', sight: 12, fov: 160, hearing: 12, attack: 'bite', damage: 12, reach: 1.5, windup: 0.5, speed: 0.9, health: 45, flee: 0.2 }
   }, gb.config.enemies || {});
   const ENEMIES = [], STONES = [], NOISES = [];
   const healthOn = () => !!(gb.modules.health && gb.health);
@@ -13952,7 +14092,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     explore: ['explore', 'exploring', 'exploration', 'collect', 'collecting', 'treasure', 'hunt', 'scavenger', 'wander', 'open world', 'island']
   };
   const FOES = [
-    ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'beetle', 'beetles', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
+    ['beetle', ['beetle', 'beetles', 'ant', 'ants', 'mantis', 'mantises', 'roach', 'roaches', 'cockroach', 'cockroaches', 'termite', 'termites', 'hive', 'insectoid', 'insectoids']],
+    ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
     ['archer', ['archer', 'archers', 'bandit', 'bandits', 'sniper', 'snipers', 'hunter', 'hunters', 'shooter', 'shooters', 'ranger', 'rangers']],
     ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'boss', 'bosses', 'knight', 'knights', 'bear', 'bears']],
     ['statue', ['statue', 'statues', 'weeping', 'mannequin', 'mannequins', 'gargoyle', 'gargoyles']],   // kits/oddfoes: frozen while watched
@@ -14969,7 +15110,7 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
     const h = gb.hero.hero;
     if (h && h.state) { const p = [h.state.pos.x, Math.max(0, h.state.pos.y), h.state.pos.z], sp = game.spawn ? xyz(game.spawn) : p; if (inSolid(sp)) add('warn', 'The hero starts inside a block ' + fmt(sp) + '.', sp); }
     // ---- cast designs
-    for (const s of byType('character')) if (typeof s.design === 'string' && !(game.cast || {})[s.design] && !['spider', 'shiba', 'rat', 'snake', 'eagle', 'ocelot'].includes(s.design)) add('error', 'A character uses the design "' + s.design + '", which is not in the cast.', xyz(s.at), s);
+    for (const s of byType('character')) if (typeof s.design === 'string' && !(game.cast || {})[s.design] && !['spider', 'shiba', 'rat', 'snake', 'eagle', 'ocelot', 'beetle'].includes(s.design)) add('error', 'A character uses the design "' + s.design + '", which is not in the cast.', xyz(s.at), s);
     // ---- doors, keys, switches
     const keys = byType('key').map((k) => k.name || 'gold'), switches = byType('switch').map((q) => q.id).filter(Boolean);
     const keyGiven = (name) => JSON.stringify(game.triggers || []).includes('"' + name + '"') || JSON.stringify(game.missions || []).includes('"key":"' + name + '"');
@@ -18557,6 +18698,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Glazed toy look: porcelain, enamel, brass', 'module', 'The whole level as glazed figurines: porcelain walls in a warm palette, ceramic floors, enamel bright marks, wood, leaf glaze and brass, each with a soft rim of light. Five palettes: town, coast, forest, ruins, home (kits/glaze).', '"look": "glazed", "glaze": { "palette": "coast" }', 'toy toys figurine porcelain ceramic glazed enamel diorama tabletop dollhouse cute look palette rim light clay pastel shiny'],
     ['Low mist in the hollows (haze)', 'module', 'Mist that pools in low ground and over water and thins with height, glowing warm toward the sun; hilltops stand clear. Inside the material shaders, so it is cheap on phones (kits/haze).', '"haze": { "density": 1.5, "height": 4 }', 'mist misty haze hazy fog in the valley low fog ground fog marsh swamp moor atmosphere atmospheric morning mist valley fog height fog'],
     ['Spring boss bodies: weight, flinch, chains, glowing tells', 'module', 'Bosses move with weight: every upper-body joint chases its pose on a spring (swings overshoot, big bodies lag), they flinch the way a hit came, squash and stretch on jumps and landings, hands glow through the wind-up, and chains hanging off the back swing (kits/springs).', '"springs": { "who": "bosses", "chains": 3 }', 'boss bosses heavy weight springy overshoot secondary motion follow through flinch squash stretch telegraph glow wind up chains hanging cloak sway juicy animation'],
+    ['Giant beetle: six legs on the real ground', 'creature', 'A six-legged beetle whose feet plant on the actual ground (two-bone IK) and step in tripods; the body tilts to fit its feet, front legs strike, it curls up when beaten. A species for characters, pets and enemies (enemy kind beetle).', '{ "type": "enemy", "kind": "beetle", "at": [0, 0, 8] }', 'beetle beetles insect insects bug ant ants mantis roach six legs hexapod crawler giant bug creature legs ik feet planted'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],

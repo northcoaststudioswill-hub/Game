@@ -49,7 +49,7 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
     const h = gb.hero.hero;
     if (h && h.state) { const p = [h.state.pos.x, Math.max(0, h.state.pos.y), h.state.pos.z], sp = game.spawn ? xyz(game.spawn) : p; if (inSolid(sp)) add('warn', 'The hero starts inside a block ' + fmt(sp) + '.', sp); }
     // ---- cast designs
-    for (const s of byType('character')) if (typeof s.design === 'string' && !(game.cast || {})[s.design] && !['spider', 'shiba', 'rat', 'snake', 'eagle', 'ocelot'].includes(s.design)) add('error', 'A character uses the design "' + s.design + '", which is not in the cast.', xyz(s.at), s);
+    for (const s of byType('character')) if (typeof s.design === 'string' && !(game.cast || {})[s.design] && !['spider', 'shiba', 'rat', 'snake', 'eagle', 'ocelot', 'beetle'].includes(s.design)) add('error', 'A character uses the design "' + s.design + '", which is not in the cast.', xyz(s.at), s);
     // ---- doors, keys, switches
     const keys = byType('key').map((k) => k.name || 'gold'), switches = byType('switch').map((q) => q.id).filter(Boolean);
     const keyGiven = (name) => JSON.stringify(game.triggers || []).includes('"' + name + '"') || JSON.stringify(game.missions || []).includes('"key":"' + name + '"');
