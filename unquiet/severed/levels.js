@@ -407,10 +407,42 @@ export function buildRoom(c, spec) {
     const piv = new THREE.Group(); piv.position.set(x, 3.3 * s, z); g.add(piv); const b = new THREE.Mesh(c.attrs(new THREE.LatheGeometry(BELL, 24), 11), m.bronze); b.scale.setScalar(s * 1.2); piv.add(b);
     room.pillars.push({ x, z, r: .7 }); room.bossBells.push({ x, z, piv, sw: 0 });
   };
+  /* ---------- floor plans: the chamber's outline. The arena's square stays underneath; wall mass fills what the plan leaves out.
+     Walls stand tall to the north and west, and break down to a parapet on the open south and east, so nothing hides the floor. ---------- */
+  const massH = (cx, cz) => (cx <= 1 && cz <= 1) || (cx > 0 && cz < -5) || (cx < -5 && cz > 0) ? 3.3 : 1.05;
+  const WM = c.wallMat || m.stone;
+  const coping = (x0, z0, x1, z1, h) => { const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0);
+    c.mesh(c.attrs(bevBox(len + .12, .2, .34), 9), m.pale, (x0 + x1) / 2, h + .06, (z0 + z1) / 2, g).rotation.y = ry; c.mesh(c.attrs(bevBox(len + .06, .3, .3), 9), WM, (x0 + x1) / 2, .15, (z0 + z1) / 2, g).rotation.y = ry;
+    if (h > 2) for (let u = 1.6; u < len - 1; u += 3.1) { const k = u / len, o = c.mesh(c.attrs(bevBox(.4, h, .24), 9), WM, x0 + (x1 - x0) * k, h / 2, z0 + (z1 - z0) * k, g); o.rotation.y = ry; } };
+  const planPoly = pts => { // a convex outline, corners in order; the origin is always inside it
+    room.plan = { poly: pts.map(([x, z], i) => { const [x1, z1] = pts[(i + 1) % pts.length]; let nx = z1 - z, nz = -(x1 - x), l = Math.hypot(nx, nz); nx /= l; nz /= l; if (nx * x + nz * z < 0) { nx = -nx; nz = -nz; } return { x, z, nx, nz }; }) };
+    const onEdge = (a, b) => (Math.abs(a[0]) === H && a[0] === b[0]) || (Math.abs(a[1]) === H && a[1] === b[1]), n = pts.length;
+    let s = 0; while (s < n && !onEdge(pts[s], pts[(s + 1) % n])) s++;
+    for (let i = 0; i < n;) { const a = (s + i) % n; if (onEdge(pts[a], pts[(a + 1) % n])) { i++; continue; }
+      const chain = [pts[a]]; while (i < n && !onEdge(pts[(s + i) % n], pts[(s + i + 1) % n])) { chain.push(pts[(s + i + 1) % n]); i++; }
+      const A = chain[0], B = chain[chain.length - 1], cx0 = Math.abs(A[0]) === H ? A[0] : B[0], cz0 = Math.abs(A[1]) === H ? A[1] : B[1], all = [...chain, [cx0, cz0]];
+      const mx = all.reduce((t, p) => t + p[0], 0) / all.length, mz = all.reduce((t, p) => t + p[1], 0) / all.length, h = massH(mx, mz);
+      const sh = new THREE.Shape(); all.forEach(([x, z], k) => k ? sh.lineTo(x, -z) : sh.moveTo(x, -z)); sh.closePath();
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); c.mesh(c.attrs(geo, 9), WM, 0, 0, 0, g);
+      for (let k = 0; k < chain.length - 1; k++) coping(chain[k][0], chain[k][1], chain[k + 1][0], chain[k + 1][1], h); } };
+  const planBlock = (x, z, w, d) => { const h = massH(x, z); box(x, z, w, d, h, WM, true, h / 2, 9); box(x, z, w + .14, d + .14, .2, m.pale, false, h + .06); box(x, z, w + .1, d + .1, .3, WM, false, .15); room.boxes[room.boxes.length - 1].plan = 1; (room.planBoxes = room.planBoxes || []).push({ x, z, w, d, plan: 1 });
+    if (h > 2) for (const [px, pz, pw, pd] of [[x, z + d / 2 * Math.sign(-z || 1), w * .5, .2], [x + w / 2 * Math.sign(-x || 1), z, .2, d * .5]]) box(px, pz, pw, pd, h * .82, WM, false, h * .41); };
+  const PLANS = {
+    octagon: () => planPoly([[-7, -H], [7, -H], [H, -7], [H, 7], [7, H], [-7, H], [-H, 7], [-H, -7]]),
+    round: () => { const R = 6.5, p = [], sn = v => Math.abs(Math.abs(v) - H) < 1e-6 ? Math.sign(v) * H : v; for (const [sx, sz, a0] of [[1, -1, -Math.PI / 2], [1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI]]) for (let k = 0; k <= 5; k++) { const a = a0 + k / 5 * Math.PI / 2; p.push([sn(sx * (H - R) + Math.cos(a) * R), sn(sz * (H - R) + Math.sin(a) * R)]); } planPoly(p); },
+    funnel: () => planPoly([[-H, -H], [H, -H], [H, -2], [4.5, H], [-4.5, H], [-H, -2]]),
+    taper: () => planPoly([[-7, -H], [7, -H], [H, 2], [H, H], [-H, H], [-H, 2]]),
+    cross: () => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) planBlock(sx * 9.7, sz * 9.7, 4.6, 4.6); },
+    hall: () => { for (const sx of [-1, 1]) planBlock(sx * 9.9, 0, 4.2, 9); },
+    steps: () => { const s = rand() < .5 ? -1 : 1; planBlock(s * 9, 9, 6, 6); planBlock(-s * 9.5, -9, 5, 6); }
+  };
+  const planFree = (x, z, r = .9) => (!room.plan || planIn(room.plan, x, z, r)) && !(room.planBoxes || []).some(b => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
   switch (spec.lay) {
 
     case 'street': { // a street chamber on the way through a district: one of five shapes, built from that district's own pieces
       const d = spec.d, v = spec.v % 5, sx = rand() < .5 ? -1 : 1, J = () => (rand() - .5) * 1.1;
+      // the chamber's outline: never the same as the last one, and only sometimes the plain square
+      { const names = ['octagon', 'round', 'cross', 'funnel', 'taper', 'hall', 'steps', 'square'].filter(n => n !== spec.lastPlan), pick = spec.plan || names[Math.floor(rand() * names.length)]; room.planName = pick; if (PLANS[pick]) PLANS[pick](); }
       // one piece of a long barrier at (x, z), running along z if az; returns how long it is
       const seg = {
         1: (x, z, az) => { if (rand() < .65) stall(x, z, 2.2, 1.1, Math.floor(rand() * 3), az ? Math.PI / 2 : 0); else shutterScreen(x, z, az); return 2.5; },
@@ -421,9 +453,9 @@ export function buildRoom(c, spec) {
         7: (x, z, az) => { for (let i = 0; i < 3; i++) stele(x + (az ? 0 : -.8 + i * .8), z + (az ? -.8 + i * .8 : 0), (az ? Math.PI / 2 : 0) + (rand() - .5) * .3, rand() < .25); return 2.5; },
         8: (x, z, az) => { if (az) wall(x, z, .4, 2.4, 1.6, m.indigo); else pew(x, z, 2.3); return 2.5; }
       }[d] || ((x, z, az) => { wall(x, z, az ? .4 : 2.5, az ? 2.5 : .4); return 2.5; });
-      const barrier = (x0, z0, len, az) => { let u = -len / 2; while (u < len / 2 - .8) { const L = seg(az ? x0 : x0 + u + 1.25, az ? z0 + u + 1.25 : z0, az); u += L; } };
+      const barrier = (x0, z0, len, az) => { let u = -len / 2; while (u < len / 2 - .8) { const bx = az ? x0 : x0 + u + 1.25, bz = az ? z0 + u + 1.25 : z0; u += planFree(bx, bz, 1.3) ? seg(bx, bz, az) : 2.5; } };
       // a single round obstacle to hide behind
-      const post = {
+      const post0 = {
         1: (x, z) => { const r = rand(); if (r < .28) crates(x, z); else if (r < .48) cart(x, z, rand() * 3, rand() < .5); else if (r < .68) { lamppost(x, z); sack(x + .5, z + .3); } else if (r < .85) leftStall(x, z); else noticeBoard(x, z); },
         2: (x, z) => { const r = rand(); if (r < .45) brokenCol(x, z, .4, 1 + rand() * 1.6); else if (r < .75) urn(x, z, 1.2); else stairNiche(x, z); },
         3: (x, z) => { const r = rand(); if (r < .4) shardBell(x, z, .85, rand() * 6); else if (r < .75) pulley(x, z, rand() < .5 ? -1 : 1); else castPit(x, z); },
@@ -433,7 +465,7 @@ export function buildRoom(c, spec) {
         8: (x, z) => { if (rand() < .35) { petition(x, z); return; } brazier(x, z); solidAt(x, z, .4); }
       }[d] || ((x, z) => pillar(x, z));
       // the big piece a chamber is built round
-      const big = {
+      const big0 = {
         1: (x, z) => { monument(x, z, rand() * 6, 1.2); obelisk(x, z - 1.75); lamppost(x - 1.4, z + 1); lamppost(x + 1.4, z + 1); },
         2: (x, z) => stump(x, z, 1.3, 1.8 + rand()),
         3: (x, z) => bell(x, z, rand() * 3, 1.15, 3.6),
@@ -443,10 +475,12 @@ export function buildRoom(c, spec) {
         8: (x, z) => { dais(x, z, 3.6, 3, 3); const o = grp(x, z - .4, 0, .21); P(o, new THREE.BoxGeometry(.9, .5, .8), m.stone, 9, 0, .25, 0); P(o, new THREE.BoxGeometry(.9, 2, .14), m.indigo, 14, 0, 1.5, -.35); solidAt(x, z - .4, .6); }
       }[d] || ((x, z) => stump(x, z, 1.2, 2));
       // the district's hazard, or nothing in the market
-      const haz = {
+      const haz0 = {
         2: (x, z) => pool(x, z, 1 + rand() * .3), 3: (x, z) => vent(x, z, rand() * 4), 4: (x, z) => rand() < .5 ? vent(x, z, rand() * 4) : pool(x, z, 1),
         6: (x, z) => rand() < .55 ? pool(x, z, 1.1) : vent(x, z, rand() * 4), 7: (x, z) => stele(x, z, rand() * 6, true), 8: (x, z) => vent(x, z, rand() * 4)
       }[d] || (() => {});
+      // nothing is built inside the walls: pieces the outline has no room for are left out
+      const post = (x, z) => { if (planFree(x, z, 1)) post0(x, z); }, big = (x, z) => { if (planFree(x, z, 2)) big0(x, z); else if (planFree(x * .55, z * .55, 2)) big0(x * .55, z * .55); }, haz = (x, z) => { if (planFree(x, z, 1.3)) haz0(x, z); };
       const X = x => x * sx;
       if (v === 0) { // lanes: two long barriers run north-south, staggered, three lanes between them
         barrier(X(-2.8 + J() * .4), -3 + J(), 8, true); barrier(X(3 + J() * .4), 2.6 + J(), 8, true);
@@ -758,7 +792,10 @@ function aoMat() { if (AO_M) return AO_M; const t = canvasTex('ao', 64, 64, (x, 
   return AO_M = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .55 }); }
 
 // is (x, z) clear of this room's solids, with margin r?
+// inside a convex floor plan, with r to spare
+export function planIn(plan, x, z, r) { for (const e of plan.poly) if ((x - e.x) * e.nx + (z - e.z) * e.nz > -r) return false; return true; }
 export function clearAt(room, x, z, r) {
+  if (room.plan && !planIn(room.plan, x, z, Math.max(0, r))) return false;
   for (const p of room.pillars) if (Math.hypot(p.x - x, p.z - z) < p.r + r) return false;
   for (const b of room.boxes) if (Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r) return false;
   for (const p of room.pools) if (Math.hypot(p.x - x, p.z - z) < p.r) return false;
@@ -766,10 +803,12 @@ export function clearAt(room, x, z, r) {
 }
 // push a circle out of the room's pillars and boxes
 export function pushOut(room, o, r) {
+  if (room.plan) for (let k = 0; k < 2; k++) for (const e of room.plan.poly) { const d = (o.x - e.x) * e.nx + (o.z - e.z) * e.nz + r; if (d > 0) { o.x -= e.nx * d; o.z -= e.nz * d; } }
   for (const p of room.pillars) { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), m = r + p.r; if (d < m && d > 1e-4) { o.x = p.x + dx / d * m; o.z = p.z + dz / d * m; } }
   for (const b of room.boxes) {
     const cx = Math.max(b.x - b.w / 2, Math.min(o.x, b.x + b.w / 2)), cz = Math.max(b.z - b.d / 2, Math.min(o.z, b.z + b.d / 2)), dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz);
-    if (d < r) { if (d > 1e-4) { o.x = cx + dx / d * r; o.z = cz + dz / d * r; } else { const px = b.w / 2 - Math.abs(o.x - b.x), pz = b.d / 2 - Math.abs(o.z - b.z); if (px < pz) o.x += Math.sign(o.x - b.x || 1) * (px + r); else o.z += Math.sign(o.z - b.z || 1) * (pz + r); } }
+    if (d < r) { if (d > 1e-4) { o.x = cx + dx / d * r; o.z = cz + dz / d * r; } else if (b.plan) { if (Math.abs(b.x) > Math.abs(b.z) || (b.x && b.z && b.w / 2 - Math.abs(o.x - b.x) < b.d / 2 - Math.abs(o.z - b.z))) o.x = b.x - Math.sign(b.x) * (b.w / 2 + r); else o.z = b.z - Math.sign(b.z) * (b.d / 2 + r); } // a wall mass: always back toward the room
+      else { const px = b.w / 2 - Math.abs(o.x - b.x), pz = b.d / 2 - Math.abs(o.z - b.z); if (px < pz) o.x += Math.sign(o.x - b.x || 1) * (px + r); else o.z += Math.sign(o.z - b.z || 1) * (pz + r); } }
   }
 }
 

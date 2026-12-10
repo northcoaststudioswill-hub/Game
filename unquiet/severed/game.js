@@ -6,6 +6,7 @@ import { makePost } from './post.js';
 import { Actor, FX } from './si-anim.js';
 import { CAST, STILLED, BELLWARDEN, HOLLIS, VELL, MERETH, COATS, ODE_LOOK } from './cast.js';
 import { regalia } from './regalia.js';
+import { sealMark, slamMark, slamMarkSet, chopMark, chopMarkSet, humMark, soundRing, soundRingSet, shotModel, shotSpin } from './fx.js';
 import { ROUTE, ROOMS, DISTRICTS as DIST, GATE, SPIRE, HALF, DOORX, buildRoom, clearAt, pushOut } from './levels.js';
 import { createAudio } from './audio.js';
 import { pad, BTN, focusables, moveFocus } from './pad.js';
@@ -324,7 +325,7 @@ function flashUpd(a, dt) {
   if (!a.fm) return; a.flash = Math.max(0, a.flash - dt * 6); const k = a.flash, c = a.flashCol;
   for (const f of a.fm) f.m.uniforms.uTint.value.setRGB(f.base.r * (1 + k * (c[0] * 3 - 1)), f.base.g * (1 + k * (c[1] * 3 - 1)), f.base.b * (1 + k * (c[2] * 3 - 1)));
 }
-function dropTm(e) { if (e.tm) { scene.remove(e.tm); e.tm.material.dispose(); e.tm = null; } }
+function dropTm(e) { if (e.tm) { scene.remove(e.tm); e.tm.material.dispose(); if (e.tm.userData.own) e.tm.userData.own.dispose(); e.tm = null; } }
 // a string anchor: when Hollis rises out of reach he hangs from three of these. Break them and he falls.
 class Anchor {
   constructor() {
@@ -490,7 +491,8 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
+  window.__game = { ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -1044,7 +1046,8 @@ function enterRoom(k, reward, ch) {
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = [];
   const sp = spec(), D = dist0();
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = dk();
-  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? sp : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6) });
+  room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? sp : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
+  if (room.planName) run.lastPlan = room.planName;
   roomG = room.g; scene.add(roomG);
   if (!sp.boss) { jUnlock('d' + sp.d); if (run.ch === 'hall') { maybePage(sp.d); maybeTape(sp.d); } lore('lo_d' + sp.d); } else lore(sp.final ? 'lo_spire' : 'lo_gate'); if (sp.d >= 6 && !sp.boss && ROUTE[k - 1] && ROUTE[k - 1].boss) lore('lo_inner');
   if (pl) { pl.skinUp = pl.skin; pl.vg = Math.max(pl.vg, pl.vstart); } run.pullT = 7;
@@ -1213,9 +1216,9 @@ function makeWarden(e, W) {
 function wardenFrame(e, dt) {
   const a = e.a, W = e.warden; e.cd -= dt * (e.enr ? .9 : .55);
   if (e.halo) { e.halo.position.set(a.x, .03, a.z); e.halo.material.opacity = .35 + .2 * Math.sin(time * 4); }
-  e.wT -= dt; if (e.wT <= 0) { e.wT = e.enr ? 6.5 : 8.5; const n = e.enr ? 3 : 2; for (let i = 0; i < n; i++) { const an = Math.random() * 6.283, x = clamp(a.x + Math.sin(an) * 3, -HN + 1.5, HN - 1.5), z = clamp(a.z + Math.cos(an) * 3, -HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1.2, type: W.esc, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); } }
+  e.wT -= dt; if (e.wT <= 0) { e.wT = e.enr ? 6.5 : 8.5; const n = e.enr ? 3 : 2; for (let i = 0; i < n; i++) { const an = Math.random() * 6.283, x = clamp(a.x + Math.sin(an) * 3, -HN + 1.5, HN - 1.5), z = clamp(a.z + Math.cos(an) * 3, -HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1.2, type: W.esc, m: sealMark(scene, x, z, .2, 0xa24cff) }); } }
   if (!e.enr && e.hp < e.maxhp * .5) { e.enr = 1; e.spd *= 1.25; stamp(W.n.replace(/^THE /, '') + ' rages'); addRing(a.x, a.z, .2, 5, 9, e.dmg * .7); S.ring(); addShake(.2); a.echoAmt = 1.4; }
-  if (e.enr) { e.wR -= dt; if (e.wR <= 0 && !e.wRing) { e.wRing = .75; S.windup('k', .75); e.tmR = flat(discGeo, basic(0xa24cff, .15), a.x, a.z, 2.4); }
+  if (e.enr) { e.wR -= dt; if (e.wR <= 0 && !e.wRing) { e.wRing = .75; S.windup('k', .75); e.tmR = humMark(scene, a.x, a.z, 2.4); }
     if (e.wRing) { e.wRing -= dt; a.seize = Math.max(a.seize, .5); if (e.tmR) { e.tmR.position.set(a.x, .03, a.z); e.tmR.material.opacity = .1 + (1 - e.wRing / .75) * .35; } if (e.wRing <= 0) { e.wRing = 0; e.wR = 4.5; if (e.tmR) { scene.remove(e.tmR); e.tmR = null; } addRing(a.x, a.z, .3, 5.2, 8.5, e.dmg * .8); S.ring(); addShake(.12); } } }
 }
 function wardenFall(e) {
@@ -1945,7 +1948,7 @@ function discFrame(dt) {
   if (!discs.length) return;
   for (const d of discs) {
     d.t += dt; d.m.rotation.y += dt * 28;
-    if (!d.back) { d.x += d.vx * dt; d.z += d.vz * dt; if (d.t > .42 || Math.abs(d.x) > HN - .3 || Math.abs(d.z) > HN - .3 || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [] }, d.x, d.z, 0)) { d.back = true; d.hit.clear(); S.crash(.3); } }
+    if (!d.back) { d.x += d.vx * dt; d.z += d.vz * dt; if (d.t > .42 || Math.abs(d.x) > HN - .3 || Math.abs(d.z) > HN - .3 || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [], plan: room.plan }, d.x, d.z, 0)) { d.back = true; d.hit.clear(); S.crash(.3); } }
     else { const dx = pa.x - d.x, dz = pa.z - d.z, l = Math.hypot(dx, dz) || 1, sp = 17 + d.t * 6; d.x += dx / l * sp * dt; d.z += dz / l * sp * dt; if (l < .55 || d.t > 2.5) d.done = true; }
     d.m.position.set(d.x, 1, d.z);
     for (const e of ents) if (!e.dying && !e.hidden && e.st !== 'intro' && !d.hit.has(e) && Math.hypot(e.a.x - d.x, e.a.z - d.z) < e.r + .35) {
@@ -2081,7 +2084,7 @@ function sparkFrame(dt) {
       if (e) {
         hurtEnemy(e, pl.dmg * 1.1 * pl.spDmg, s.vx * .12, s.vz * .12); s.st = 'buzz'; s.on = e; s.buzz = 2.4; s.tick = .35; S.zap(1);
         starFx(s.x, 1.15, s.z, true, 0x9ffcf2); hitstop = Math.max(hitstop, .03);
-      } else if (s.t <= 0 || Math.abs(s.x) > HN - .3 || Math.abs(s.z) > HN - .3 || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [] }, s.x, s.z, 0)) {
+      } else if (s.t <= 0 || Math.abs(s.x) > HN - .3 || Math.abs(s.z) > HN - .3 || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [], plan: room.plan }, s.x, s.z, 0)) {
         s.st = 'buzz'; s.on = null; s.buzz = 1.6; s.tick = .2; s.g.position.y = .25; burst(s.x, .3, s.z, 8, C_TEAL, 2, 1, .3); S.zap(.6);
       }
       continue;
@@ -2570,14 +2573,16 @@ const solidAt = (x, z, r) => room.pillars.some(p => Math.hypot(p.x - x, p.z - z)
 function collide(o, r, isPl) {
   const dz = isPl && door && DOORS.some(d => !d.shut && Math.abs(o.x - d.x) < .9);
   o.x = clamp(o.x, -HN + r + .05, HN - r - .05); o.z = clamp(o.z, dz ? -HN - 1.2 : -HN + r + .05, HN - r - .05);
-  if (room && !(isPl && pa.dashT > 0)) pushOut(room, o, r);
+  if (room && !(isPl && pa.dashT > 0)) pushOut(room, o, r); else if (room && (room.plan || room.planBoxes)) pushOut({ pillars: [], boxes: room.planBoxes || [], plan: room.plan }, o, r); // a dash goes through props, never through walls
 }
 function addRing(x, z, r, sp, max, dmg, yel, src, all) {
-  const m = flat(ringGeo, basic(yel ? 0x3fd6c8 : 0xa24cff, .9, yel), x, z, Math.max(.01, r)); rings.push({ x, z, r, sp, max, dmg, yel, m, hit: 0, src, all, hitE: new Set() });
+  // Ode's own rings stay Static teal. Everything else is drawn as the sound it is: a bell's ripple, lantern flame, grit off a slam, or the Cantors' hum
+  const kind = yel ? null : src === 'a tolling bell' ? 'bell' : src === 'Cantor Mereth' ? 'lamp' : !dmg ? 'dust' : boss && boss.t === 'e' ? 'bell' : boss && boss.t === 'm' ? 'lamp' : 'hum';
+  const m = kind ? soundRing(scene, kind, x, z) : flat(ringGeo, basic(0x3fd6c8, .9, true), x, z, Math.max(.01, r)); rings.push({ x, z, r, sp, max, dmg, yel, m, hit: 0, src, all, hitE: new Set() });
 }
 function fireShot(x, z, a, sp, dmg, src = 'a Lantern Moth') {
-  const m = mesh(orbGeo, basic(0xd9a8ff, 1), x, 1.1, z, scene, 2), h = mesh(haloGeo, basic(0x7a3cff, .4, true), x, 1.1, z, scene, 2);
-  shots.push({ x, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, t: 4, dmg, m, h, src });
+  const { m, h, core, fx } = shotModel(scene, src, x, z, a); // each thrower throws its own thing: see fx.js
+  shots.push({ x, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, t: 4, dmg, m, h, core, fx, src });
 }
 
 /* ---------- hazards ---------- */
@@ -2651,7 +2656,7 @@ function hazards(dt) {
     const near = Math.hypot(pa.x - gv.x, pa.z - gv.z) < 3.6, alive = ents.filter(e => !e.dying).length + tele.length;
     if (live && near && alive < 10) gv.cd -= dt; const w = live && near && gv.cd < 1.2 ? 1 - Math.max(0, gv.cd) / 1.2 : 0;
     gv.mat.opacity = .6 + w * .4 + Math.sin(time * (3 + w * 20)) * .15; gv.pool.material.opacity = .12 + w * .4;
-    if (live && gv.cd <= 0) { gv.cd = 8 + rnd(0, 5); hint('grave'); tele.push({ x: gv.x, z: gv.z, t: .9, type: Math.random() < .25 ? 'r' : 'f', honoured: 1, m: flat(ringGeo, basic(0xa24cff, .9), gv.x, gv.z, .2) }); burst(gv.x, .8, gv.z, 18, [.7, .48, 1], 1.5, 2, .7); A.tone(70, .8, 'sawtooth', .04, 20); }
+    if (live && gv.cd <= 0) { gv.cd = 8 + rnd(0, 5); hint('grave'); tele.push({ x: gv.x, z: gv.z, t: .9, type: Math.random() < .25 ? 'r' : 'f', honoured: 1, m: sealMark(scene, gv.x, gv.z, .2, 0xa24cff) }); burst(gv.x, .8, gv.z, 18, [.7, .48, 1], 1.5, 2, .7); A.tone(70, .8, 'sawtooth', .04, 20); }
   }
   // the Listening Halls' ears: strike near one and it hears you, glows, and spits hush back
   for (const e of room.ears) {
@@ -2737,17 +2742,17 @@ function update(dt) {
   if (playing && run.room < ROOMS && waveI < waves.length && !ents.length && !tele.length) {
     if (!(tut && tut.step === 0)) waveT -= dt;
     if (waveT <= 0) {
-      if (waves[waveI][0] === 'W') { const Wd = WARDENS[spec().d] || WARDENS[1]; const [wx, wz] = [[0, -3.5], [0, -6.5], [-4, -3], [4, -3], [0, 2], [-6, 0], [6, 0]].find(([x, z]) => clearAt(room, x, z, 1.1)) || [0, -3.5]; tele.push({ x: wx, z: wz, t: 1.6, type: Wd.t, warden: Wd, m: flat(ringGeo, basic(0xe6e0c8, .9), wx, wz, .2) }); waveI++; waveT = .8; S.toll(1); }
+      if (waves[waveI][0] === 'W') { const Wd = WARDENS[spec().d] || WARDENS[1]; const [wx, wz] = [[0, -3.5], [0, -6.5], [-4, -3], [4, -3], [0, 2], [-6, 0], [6, 0]].find(([x, z]) => clearAt(room, x, z, 1.1)) || [0, -3.5]; tele.push({ x: wx, z: wz, t: 1.6, type: Wd.t, warden: Wd, m: sealMark(scene, wx, wz, .2, 0xe6e0c8) }); waveI++; waveT = .8; S.toll(1); }
       else for (let t of waves[waveI]) { const dd = spec().d || 4, rr = Math.random(); if (t === 'f' && rr < .14 + dd * .03) t = 'r'; else if (t === 'f' && dd >= 2 && rr < .3 + dd * .04) t = 'g';
         let x, z, k = 0; do { x = rnd(-HN + 1.2, HN - 1.2); z = rnd(-HN + 1.2, HN - 2.6); k++; } while (k < 30 && ((k < 24 && (Math.hypot(x - pa.x, z - pa.z) < 4 || Math.hypot(x - pa.x, z - pa.z) > 10)) || !clearAt(room, x, z, .6)));
-        tele.push({ x, z, t: 1, type: t, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) });
+        tele.push({ x, z, t: 1, type: t, m: sealMark(scene, x, z, .2, 0xa24cff) });
       }
       waveI++; waveT = .8; S.spawn();
     }
   }
   stonesFrame(dt);
   for (const t of tele) {
-    t.t -= dt; t.m.scale.setScalar(.25 + (1 - t.t) * .5); t.m.material.opacity = .4 + .5 * Math.sin(time * 20) ** 2;
+    t.t -= dt; t.m.scale.setScalar(.45 + (1 - Math.max(0, t.t)) * .55); t.m.rotation.z += dt * 2.4; t.m.material.opacity = .55 + .4 * Math.sin(time * 20) ** 2;
     if (t.t <= 0) { scene.remove(t.m); const ne = mkEnemy(t.type, t.x, t.z); if (t.warden) makeWarden(ne, t.warden); if (t.stone || t.honoured) { ne.stone = t.stone; ne.honoured = 1; if (ne.a.fm) ne.a.fm.forEach(f => { f.base.multiply(new THREE.Color(.86, .8, 1.12)); f.m.uniforms.uTint.value.copy(f.base); }); } if (ne.a.play) { ne.a.play('rise', { snap: true }); ne.cd += .8; } ents.push(ne); burst(t.x, .5, t.z, 16, C_INK, 2, 3, .6); }
   }
   tele = tele.filter(t => t.t > 0);
@@ -2769,14 +2774,14 @@ function update(dt) {
 
   /* shots and rings */
   for (const s of shots) {
-    s.x += s.vx * dt; s.z += s.vz * dt; s.t -= dt; s.m.position.set(s.x, 1.1, s.z); s.h.position.copy(s.m.position); s.h.scale.setScalar(1 + Math.sin(time * 30) * .15);
+    s.x += s.vx * dt; s.z += s.vz * dt; s.t -= dt; s.m.position.set(s.x, 1.1, s.z); s.h.position.copy(s.m.position); s.h.scale.setScalar(1 + Math.sin(time * 30) * .15); shotSpin(s, dt, time);
     if (s.mine) { for (const e of ents) if (!e.dying && !e.hidden && e.st !== 'intro' && Math.hypot(s.x - e.a.x, s.z - e.a.z) < e.r + .25) { hurtEnemy(e, s.dmg, s.vx * .4, s.vz * .4, false); s.t = 0; break; } }
     else if (playing && Math.hypot(s.x - pa.x, s.z - pa.z) < pl.r + .16) { hurtPlayer(s.dmg, s.src); if (s.glaze && pl.inv > .5) pl.glz = 1.6; s.t = 0; }
-    if (Math.abs(s.x) > HN || Math.abs(s.z) > HN || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [] }, s.x, s.z, 0)) s.t = 0;
+    if (Math.abs(s.x) > HN || Math.abs(s.z) > HN || !clearAt({ pillars: room.pillars, boxes: room.boxes, pools: [], plan: room.plan }, s.x, s.z, 0)) s.t = 0;
   }
-  shots = shots.filter(s => { if (s.t <= 0) { scene.remove(s.m); scene.remove(s.h); burst(s.x, 1.1, s.z, 5, C_RED, 1.5, 1, .3); return false; } return true; });
+  shots = shots.filter(s => { if (s.t <= 0) { scene.remove(s.m); scene.remove(s.h); burst(s.x, 1.1, s.z, 5, (s.fx && s.fx.burst) || C_RED, 1.5, 1, .3); return false; } return true; });
   for (const r of rings) {
-    r.r += r.sp * dt; r.m.scale.setScalar(Math.max(.01, r.r)); r.m.material.opacity = r.yel ? Math.max(0, 1 - r.r / r.max) : .9;
+    r.r += r.sp * dt; if (r.m.userData.snd) soundRingSet(r.m, r.r, time, Math.min(1, Math.max(0, (r.max - r.r) * 1.6))); else { r.m.scale.setScalar(Math.max(.01, r.r)); r.m.material.opacity = r.yel ? Math.max(0, 1 - r.r / r.max) : .9; }
     if (playing && !r.yel && !r.hit && r.dmg > 0 && r.r > 0 && Math.abs(Math.hypot(pa.x - r.x, pa.z - r.z) - r.r) < .38) { r.hit = 1; hurtPlayer(r.dmg, r.src || (boss && ED[boss.t] ? ED[boss.t].name : 'Cantor Orsolo')); }
     if (r.all) for (const e of ents) if (!e.dying && !r.hitE.has(e) && !e.cant && Math.abs(Math.hypot(e.a.x - r.x, e.a.z - r.z) - r.r) < .45) { r.hitE.add(e); const an = Math.atan2(e.a.x - r.x, e.a.z - r.z); hurtEnemy(e, r.all, Math.sin(an) * 5, Math.cos(an) * 5); }
   }
@@ -2872,10 +2877,10 @@ function updEnemy(e, dt, playing) {
   else if (playing) {
     e.cd -= dt; e.stT -= dt;
     if (e.t === 'f') {
-      if (e.st === 'chase') { if (d > 1.05) { vx = ax * e.spd; vz = az * e.spd; } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); } }
+      if (e.st === 'chase') { if (d > 1.05) { vx = ax * e.spd; vz = az * e.spd; } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); } }
       else if (e.st === 'wind') {
-        faceTo(a, pa.x, pa.z, dt, 5); a.seize = Math.min(.45, a.seize + dt * 2); // the Cantors take the arm
-        if (e.stT <= 0) { if (dist(a, pa) < 1.45) hurtPlayer(e.dmg, 'a Stilled'); e.st = 'rec'; e.stT = .5; e.cd = 1.3; S.land('f'); }
+        faceTo(a, pa.x, pa.z, dt, 5); a.seize = Math.min(.45, a.seize + dt * 2); if (e.tm) chopMarkSet(e.tm, a.x, a.z, a.yaw, 1 - Math.max(0, e.stT) / .5); // the Cantors take the arm, and the floor crazes where it will come down
+        if (e.stT <= 0) { if (dist(a, pa) < 1.45) hurtPlayer(e.dmg, 'a Stilled'); burst(a.x + Math.sin(a.yaw) * .9, .08, a.z + Math.cos(a.yaw) * .9, 7, C_DUST, 2, 1, .4); e.st = 'rec'; e.stT = .5; e.cd = 1.3; S.land('f'); }
       } else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
       if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
     } else if (e.t === 'v') {
@@ -2895,9 +2900,9 @@ function updEnemy(e, dt, playing) {
     } else if (e.t === 'n') { [vx, vz] = snufferAI(e, dt, d, ax, az);
     } else if (e.t === 'g' || e.t === 'r') { [vx, vz] = (e.t === 'g' ? glazerAI : penitentAI)(e, dt, d, ax, az);
     } else if (e.t === 'b') {
-      if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 2 && e.cd <= 0) { e.st = 'wind'; e.stT = .9; a.play('bellslam'); S.windup('b', .9); e.tm = flat(discGeo, basic(0xa24cff, .2), a.x, a.z, 2.1); } }
+      if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 2 && e.cd <= 0) { e.st = 'wind'; e.stT = .9; a.play('bellslam'); S.windup('b', .9); e.tm = slamMark(scene, a.x, a.z, 2.1); } }
       else if (e.st === 'wind') {
-        faceTo(a, pa.x, pa.z, dt, 3); a.seize = Math.min(.6, a.seize + dt * 1.5); e.tm.material.opacity = .15 + (1 - e.stT / .9) * .4; e.tm.position.set(a.x, .03, a.z);
+        faceTo(a, pa.x, pa.z, dt, 3); a.seize = Math.min(.6, a.seize + dt * 1.5); slamMarkSet(e.tm, 1 - Math.max(0, e.stT) / .9); e.tm.position.set(a.x, .035, a.z);
         if (e.stT <= 0) {
           dropTm(e); crackFx(a.x, a.z, 2); shards(a.x, .3, a.z, 10, 3); if (dist(a, pa) < 2.1) hurtPlayer(e.dmg, 'a Bellwarden'); addShake(.18); S.land('b'); rum(180, .7 * Math.max(.2, 1 - dist(a, pa) / 7), .3);
           burst(a.x, .05, a.z, 30, C_DUST, 5, 1.5, .6); addRing(a.x, a.z, .3, 9, 2.2, 0, false); e.st = 'rec'; e.stT = .7; e.cd = 2.4;
@@ -2946,7 +2951,7 @@ function kiteAI(e, dt, playing) {
       if (e.watch >= 1.4) { // seen
         e.watch = 0; hint('kite'); A.tone(1500, .35, 'sawtooth', .04, 2600); A.tone(1100, .4, 'square', .02, 1900); texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.3, s: 'SEEN', c: '#c9a8ff', big: true });
         if (run) run.hold = Math.min(.95, (run.hold || 0) + .1);
-        if (ents.filter(o => !o.dying).length + tele.length < 11) tele.push({ x: clamp(e.gzx, -HN + 1, HN - 1), z: clamp(e.gzz, -HN + 1, HN - 1), t: 1, type: 'f', m: flat(ringGeo, basic(0xa24cff, .9), e.gzx, e.gzz, .2) });
+        if (ents.filter(o => !o.dying).length + tele.length < 11) tele.push({ x: clamp(e.gzx, -HN + 1, HN - 1), z: clamp(e.gzz, -HN + 1, HN - 1), t: 1, type: 'f', m: sealMark(scene, e.gzx, e.gzz, .2, 0xa24cff) });
         e.cd = 0;
       }
       if (e.cd <= 0) { const dx2 = pa.x - a.x, dz2 = pa.z - a.z, m2 = Math.hypot(dx2, dz2) || 1; e.st = 'dive'; e.dx = dx2 / m2; e.dz = dz2 / m2; e.stT = (m2 + 2.6) / 8; e.hitP = 0; S.windup('v', .35); A.tone(700, .5, 'sawtooth', .03, -400); }
@@ -3043,10 +3048,10 @@ function bossFxFrame(dt) {
       addShake(.14); S.slam(); }
     if (T.t < -1) bfx.star = null; }
 }
-function summonHonoured(n, moths) { for (let i = 0; i < n; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); const ty = moths && i % 2 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); } lore('lo_honoured'); }
+function summonHonoured(n, moths) { for (let i = 0; i < n; i++) { const x = rnd(-HN + 1.5, HN - 1.5), z = rnd(-HN + 1.5, HN - 1.5); const ty = moths && i % 2 ? 'v' : 'f'; tele.push({ x, z, t: 1.2, type: ty, stone: ty === 'f' ? raiseStone(x, z) : null, m: sealMark(scene, x, z, .2, 0xa24cff) }); } lore('lo_honoured'); }
 function dropPuppets(n) { // Hollis lets go of the strings, and the Stilled hung round the edge of the Spire drop and come for Ode
   const left = (room.puppets || []).filter(p => !p.dropped); for (let i = 0; i < n && left.length; i++) { const p = left.splice(ri(left.length), 1)[0]; p.dropped = 1; p.o.visible = false; const x = p.x * .84, z = p.z * .84;
-    burst(p.x, 1.6, p.z, 16, C_INK, 1.5, 1, .6); tele.push({ x, z, t: .9, type: 'f', honoured: true, m: flat(ringGeo, basic(0xb27bff, .9), x, z, .2) }); }
+    burst(p.x, 1.6, p.z, 16, C_INK, 1.5, 1, .6); tele.push({ x, z, t: .9, type: 'f', honoured: true, m: sealMark(scene, x, z, .2, 0xb27bff) }); }
 }
 function hollisRise(e) { // up out of reach on his strings; three anchors hold him; the stillness closes in from the edges
   e.st = 'rise'; e.inv = 999; e.hidden = true; e.vuln = 0; e.riseT = 0; e.shootT = 1.6; e.a.slots = []; e.a.play('strung', { snap: true });
@@ -3066,7 +3071,7 @@ function updHollis(e, dt, d, ax, az) {
   if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play('cast', { speed: 1.2 }); } e.moveX = e.moveZ = 0; return; }
   if (e.inv > 0 && e.st !== 'rise') e.inv -= dt; if (e.vuln > 0) e.vuln -= dt;
   a.control = .95; a.echoAmt = Math.max(.4, (a.echoAmt || 0) - dt * .5);
-  const call = (n, type, stone) => { for (let i = 0; i < n; i++) { const an = i / n * 6.283 + Math.random(), x = clamp(pa.x + Math.sin(an) * 4.5, -HN + 1.5, HN - 1.5), z = clamp(pa.z + Math.cos(an) * 4.5, -HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1.2, type, stone: stone ? raiseStone(x, z) : null, m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); } };
+  const call = (n, type, stone) => { for (let i = 0; i < n; i++) { const an = i / n * 6.283 + Math.random(), x = clamp(pa.x + Math.sin(an) * 4.5, -HN + 1.5, HN - 1.5), z = clamp(pa.z + Math.cos(an) * 4.5, -HN + 1.5, HN - 1.5); tele.push({ x, z, t: 1.2, type, stone: stone ? raiseStone(x, z) : null, m: sealMark(scene, x, z, .2, 0xa24cff) }); } };
   if (!e.ph2 && ph < .66) { e.ph2 = 1; e.phase = 2; e.inv = 2; e.st = 'idle'; e.cd = 2; clearLines(e); dropPuppets(3); call(2, 'w'); call(1, 'f', true); a.echoAmt = 1.6; showBanner('', '"Kites. Show me where the light is."  · Hollis'); A.tone(55, 2, 'sawtooth', .08, -10); addShake(.2); lore('lo_kite'); }
   if (!e.ph3 && ph < .33) {
     e.ph3 = 1; e.phase = 3; clearLines(e); dropPuppets(3); call(1, 'w'); if (run) run.hold = Math.min(.95, (run.hold || 0) + .15);
@@ -3177,7 +3182,7 @@ function updVell(e, dt, d, ax, az) {
   if ((e.phase || 1) === 1 && ph < .66) { // he tears the ropes loose: bells start falling out of the rafters, and the Bellwardens come up the stairs
     e.phase = 2; e.st = 'trans'; e.stT = 2; e.inv = 2; a.slots = []; a.play('cast', { snap: true, speed: .5 }); clearShots(); a.echoAmt = 1.3; bells.forEach(B => B.amp = .7); a.regPhase && a.regPhase(2);
     showBanner('', '"Louder, then. Let the whole yard come down on you."  · Vell'); S.toll(1.4); addShake(.22); rum(400, .6, .3);
-    setTimeout(() => { if (boss === e && state === 'play') for (const [x, z] of [[-5.5, 3], [5.5, 3]]) tele.push({ x, z, t: 1.2, type: 'b', m: flat(ringGeo, basic(0xa24cff, .9), x, z, .2) }); }, 900);
+    setTimeout(() => { if (boss === e && state === 'play') for (const [x, z] of [[-5.5, 3], [5.5, 3]]) tele.push({ x, z, t: 1.2, type: 'b', m: sealMark(scene, x, z, .2, 0xa24cff) }); }, 900);
   }
   if (e.phase === 2 && ph < .33) { // all four bells at once, and the clapper swung round the deck
     e.phase = 3; e.st = 'trans'; e.stT = 2.2; e.inv = 2.2; a.slots = []; a.play('cast', { snap: true, speed: .45 }); clearShots(); a.echoAmt = 1.5; bells.forEach(B => B.amp = .9); a.regPhase && a.regPhase(3);

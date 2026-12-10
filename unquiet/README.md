@@ -231,6 +231,14 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 - Breaking the gate still counts as a gate broken (and still pays scrap, the tape and the robe); silencing Hollis counts as an ending.
 - New letters (6), tapes (3) and lost things (4) for the inner districts, new lore entries, and new camp conversations with Calder and Pell.
 
+**Floor plans.** Street chambers, Warden rooms and quiet rooms are no longer always square. Each takes one of eight outlines, never the same twice running: an octagon, a round court, a cross, a funnel that opens out from the door, a taper that closes toward the far doors, a hall pinched in the middle, a stepped dog-leg, or the plain square. Wall mass fills what the outline leaves out: tall to the north and west, broken down to a parapet on the open south and east. Nothing is built inside the walls, a dash goes through props but never through a wall, and shots stop at them (`PLANS` in `levels.js`).
+
+**Attacks look like what makes them** (`fx.js`):
+- A **Stilled**'s chop crazes the floor in a fan where the arm will land. A **Bellwarden**'s slam crazes a full circle and a bronze bell-mouth closes over the cracks.
+- **Rings** are drawn as the sound they are, in a band that stays the same width however far it travels: the Cantors' hum is a trembling five-line stave, bells send a bright lip with ripples behind it, Mereth's rings are small flames, a slam throws porcelain grit. Ode's own rings stay Static teal.
+- **Thrown things** are what the thrower carries: a Lantern Moth spits a violet drop with wing dust, a Glazer lobs a turning porcelain shard, a Listening Ear sends arcs of whisper, Mereth throws lantern flame, Orsolo throws brass keys, Hollis throws pins trailing string.
+- Whatever the Cantors **call up** comes through their seal: a ring, seven lights and a seven-pointed star, turning on the floor.
+
 **Regions, not rooms.** Each district is now walked through like a Hades region: a **street chamber** first, then (if you take the skull door) a **Warden**, then the district's own **hall**. Street chambers are built fresh every run from one of five shapes (lanes, crossroads, a ring round one great piece, a wall with gaps lined up on the doors, narrows that make a switchback), using that district's own pieces and hazards, mirrored and jittered at random, never the same shape twice running.
 
 **Wardens** (skull doors): one per district, a Stilled the Cantors watched so long it grew to fill the attention: the Porter, the Stair-Keeper, the Great Bellwarden, the First Penitent, the Kiln Mother, the Sexton, the Usher. Huge, with a health bar; calls for help every few seconds; at half health it rages and breathes rings of hush off a violet warning disc. Pays glints and a gift.

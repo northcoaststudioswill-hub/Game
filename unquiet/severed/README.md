@@ -18,6 +18,7 @@ Open either through a web server (it uses JavaScript modules, so opening the fil
 | `cast.js` | Ode, Calder, Hollis, Orsolo, a Citizen, one of the Static and Sable, plus the Stilled and the Bellwarden: body, face, wardrobe and movement |
 | `main.js` | The lab scene, camera and controls |
 | `game.js` | The game: the camp and its people, Halcyon's districts, the Stilled (with Glazers and Penitents), Lantern Moths, Bellwardens, Cantor Orsolo, gifts from five givers, friends met on the road, Vesper, Kesh, Hollis's hold, deflect, double dash, embers, save slots, music hook |
+| `fx.js` | What attacks look like: floor telegraphs (craze, bell-mouth, the Cantors' seal), rings of sound drawn by one shader, and a model for each thing thrown at Ode |
 | `hub.js` | The camp on the Saltreach: layout, Pell's bench, Sable's post, Kesh's den, Vesper's rock |
 | `levels.js` | The four districts and Orsolo's gate: room layouts, waves, hazards |
 | `dialogue.js` | Everything the camp says, and what they say when they meet Ode out in Halcyon |
