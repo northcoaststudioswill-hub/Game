@@ -25,3 +25,9 @@ Each time you come back to camp, and each time you reach a new district, there i
 Loop points, and the `peak` each fight jumps to at half health (under a filter sweep), are in `SONGS` in `game.js`. Which song plays where is decided in `musicKey()`. The old organ drone at Orsolo's gate now only plays if his track fails to load.
 
 The words of the five songs are in the music bible, `unquiet/LYRICS.md`.
+
+## In the claude.ai copy of the game
+
+The published game can't load `music/*.mp3` from beside the page, so each song is uploaded to it as an
+AAC `.mp4` with the tags and cover art stripped. `artifact-assets.json` maps each song to its upload;
+when publishing, `game.js` and `stage.js` point `music/<song>.mp3` at `/_blob/<id>` from that list.
