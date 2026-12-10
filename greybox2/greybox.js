@@ -14039,6 +14039,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const firstMat = (re) => { for (const m of lower.matchAll(re)) if (MAT[m[1]]) return MAT[m[1]]; return null; };
     P.wallMat = firstMat(/\b([a-z]+)\s+(?:walls?|castle|tower|maze|buildings?|blocks?)\b/g); P.floorMat = firstMat(/\b([a-z]+)\s+(?:floors?|ground|paths?|streets?)\b/g);
     P.look = /\b(grey ?box style|greybox look|plain grey|untextured|no textures|blockout|whitebox)\b/.test(lower) ? 'grey' : 'textured';
+    if (P.look !== 'grey' && /\b(toys?|toybox|figurines?|porcelain|ceramic|glazed|enamel|diorama|tabletop|ornaments?|dollhouse)\b/.test(lower)) {   // kits/glaze
+      P.look = 'glazed'; P.glaze = /\b(beach|coast|seaside|island|harbou?r)\b/.test(lower) ? 'coast' : /\b(forest|woods|jungle)\b/.test(lower) ? 'forest' : /\b(ruins?|ancient|temple)\b/.test(lower) ? 'ruins' : /\b(home|house|dollhouse|cozy|cosy)\b/.test(lower) ? 'home' : 'town';
+    }
     P.area = areaWords(lower, P.genre);
     if (P.world.errands && P.area) P.area.people = Math.max(P.area.people === undefined ? 0.5 : P.area.people, 0.8);   // more villagers to help
     // villages keep time: a day and night clock unless the words say otherwise
@@ -14373,6 +14376,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
@@ -14391,7 +14395,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       if (P.wallMat || P.floorMat) add('Materials', [P.wallMat && P.wallMat + ' walls', P.floorMat && P.floorMat + ' floor'].filter(Boolean).join(', '));
     }
     const game = {
-      format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
+      format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
       economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
@@ -18548,6 +18552,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Live faces: eyes, brows, mouth and marks', 'module', 'Every block head gets a face that changes with what is happening (hurt, knocked out, dizzy, talking, swinging, scared, smug, sleepy ...) and a temperament for the rest of the time; faces ease into each other (kits/faces).', 'kit.setFace(c, "smug", 2)', 'faces face expressions emotions eyes brows mouth mood angry happy sad scared talking face cartoon expressive characters temperament'],
     ['Glowing stage edges', 'module', 'Block tops that drop away get a thin glowing strip along the open sides, brighter as she nears them, so on a phone she always sees the drop. On by itself for sky courses, obstacle courses, rooftops, towers and runner tracks (kits/edges).', '"edges": { "drop": 2.5, "color": "#ffcf3a" }', 'edge glow glowing edges ledge drop platform edge outline where the drop is fall off warning stage edge highlight rim lip'],
     ['PS1 wobble: polygons that jitter', 'module', 'Every vertex snaps to a coarse screen grid like an old 32-bit console, so shapes swim and jitter as they move. Pair with the post retro look (kits/psx).', '"psx": { "res": 240 }, "post": { "look": "retro" }', 'ps1 psx n64 wobble jitter vertex snap retro console 32-bit polygons swim old game look lo-fi horror'],
+    ['Glazed toy look: porcelain, enamel, brass', 'module', 'The whole level as glazed figurines: porcelain walls in a warm palette, ceramic floors, enamel bright marks, wood, leaf glaze and brass, each with a soft rim of light. Five palettes: town, coast, forest, ruins, home (kits/glaze).', '"look": "glazed", "glaze": { "palette": "coast" }', 'toy toys figurine porcelain ceramic glazed enamel diorama tabletop dollhouse cute look palette rim light clay pastel shiny'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
@@ -18921,6 +18926,121 @@ GB.module('gaps', { needs: ['character', 'hero', 'ui'], uses: ['juice', 'sound',
   gb.thing('gap', { label: 'Named gap', place: (s) => { const g = { name: s.name || 'Gap', from: s.from, to: s.to, points: s.points || 250 }; GAPS.push(g); return g; },
     remove: (g) => { const i = GAPS.indexOf(g); if (i >= 0) GAPS.splice(i, 1); } });
   return { GAPS, kit: { gaps: () => GAPS.map((g) => ({ name: g.name, found: FOUND.has(g.name) })), gapScore: () => score } };
+});
+
+// ===== kits/glaze  (src/kits/glaze.js)
+GB.layer = 'kits';
+/* GLAZE: a glazed-toy look. Every level piece becomes porcelain, glazed ceramic, enamel, brass, wood or leafy glaze in a
+   warm named palette, each with a soft rim of light round its silhouette (a fresnel rim added to the standard
+   material), so the world reads like painted figurines on a shelf. Picked from each piece's colour and shape: grey
+   walls take the palette's wall colours (varied by place), floors and flat tops the pale glazes, browns turn to wood,
+   greens to leaf glaze, steel greys to brass, bright marks (start, finish, keys, movers) keep their colour as enamel.
+   Game file: "look": "glazed", or "glaze": { "palette": "town" | "coast" | "forest" | "ruins" | "home", "rim": 1 }.
+   Kit: glazeMat(kind, colour) -> a shared material (porcelain, ceramic, enamel, brass, metal, wood, leaf, stone, glow);
+   glazeLook(on, palette); glazeState(). Colours may be palette names (terracotta, teal, mustard ...) or CSS colours. */
+GB.module('glaze', { needs: ['render', 'level'], uses: ['materials'] }, (gb) => {
+  const L = gb.level;
+  const PAL = { ivory: '#E9DFC8', terracotta: '#D46A4C', mustard: '#E8B84B', teal: '#387D78', moss: '#789C65', midnight: '#344B68',
+    cream: '#F4EBD6', bone: '#D8CBB0', blush: '#E6A592', coral: '#E07F5F', rust: '#A9503A', clay: '#B9785A', honey: '#D99A3B',
+    butter: '#F1D486', sage: '#A8BC93', fern: '#5E8450', pine: '#3F6447', mint: '#9CCDB8', sky: '#8FB8C9', lagoon: '#4E9AA0',
+    ink: '#22313F', slate: '#5B6878', lilac: '#A592B5', plum: '#6E4A63', rose: '#C8707A', sand: '#E3CFA3', stone: '#B4ADA0',
+    charcoal: '#3A3A40', white: '#FAF6EE', brass: '#C9A45A', copper: '#B8754A', ember: '#F2A65A', glow: '#9FF3E4' };
+  // each region: wall colours, then [floor, flat tops, wood, leaf]
+  const REGIONS = {
+    town: { walls: ['terracotta', 'mustard', 'teal', 'ivory', 'coral', 'sage'], floor: 'sand', top: 'cream', wood: 'honey', leaf: 'moss' },
+    coast: { walls: ['sky', 'ivory', 'lagoon', 'coral', 'white'], floor: 'sand', top: 'white', wood: 'clay', leaf: 'mint' },
+    forest: { walls: ['moss', 'fern', 'clay', 'butter', 'pine'], floor: 'sage', top: 'bone', wood: 'rust', leaf: 'fern' },
+    ruins: { walls: ['stone', 'lilac', 'slate', 'bone'], floor: 'stone', top: 'bone', wood: 'clay', leaf: 'sage' },
+    home: { walls: ['teal', 'cream', 'mustard', 'terracotta', 'rose'], floor: 'clay', top: 'cream', wood: 'honey', leaf: 'moss' }
+  };
+  const gcfg = gb.config.glaze || {};
+  const ST = { on: gb.config.look === 'glazed' || !!gb.config.glaze, palette: REGIONS[gcfg.palette] ? gcfg.palette : 'town', rim: gcfg.rim === undefined ? 1 : gcfg.rim, swapped: [] };
+  const RIM = { value: ST.rim };
+  const col = (c) => new T.Color(PAL[c] || c);
+  function addRim(m, k, tint) {
+    const rc = { value: new T.Color(tint || '#FFF4E0') };
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.gzRim = RIM; sh.uniforms.gzRimK = { value: k }; sh.uniforms.gzRimCol = rc;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gzRim, gzRimK; uniform vec3 gzRimCol;')
+        .replace('#include <opaque_fragment>', `float gzFr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+          outgoingLight += gzRimCol * gzFr * gzRim * gzRimK * (0.35 + 0.65 * diffuseColor.rgb);
+          #include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'glaze-rim';
+    return m;
+  }
+  const KINDS = {
+    porcelain: (c) => addRim(new T.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.32),
+    ceramic: (c) => addRim(new T.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0 }), 0.28),
+    enamel: (c) => addRim(new T.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.05 }), 0.24),
+    brass: (c) => new T.MeshStandardMaterial({ color: c || col('brass'), roughness: 0.38, metalness: 0.85 }),
+    metal: (c) => new T.MeshStandardMaterial({ color: c || col('charcoal'), roughness: 0.48, metalness: 0.7 }),
+    wood: (c) => addRim(new T.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0 }), 0.2),
+    leaf: (c) => addRim(new T.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8'),
+    stone: (c) => addRim(new T.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18),
+    glow: (c) => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2, roughness: 0.4 })
+  };
+  const cache = new Map();
+  function glazeMat(kind, c) {
+    const key = kind + '|' + c;
+    let m = cache.get(key);
+    if (!m) { m = (KINDS[kind] || KINDS.porcelain)(c === undefined || c === null ? undefined : col(c)); m.name = 'glaze:' + key; cache.set(key, m); }
+    return m;
+  }
+  // what a level mesh becomes, from its colour and shape
+  const hsl = { h: 0, s: 0, l: 0 };
+  function pick(mesh) {
+    const m = mesh.material; if (!m || Array.isArray(m) || !m.color || m.transparent || m.isShaderMaterial) return null;
+    if (L.mat(m.color.getHex()) !== m && !mesh.userData.look) return null;   // its own material already (water, glass, a texture)
+    const R = REGIONS[ST.palette], c = m.color; c.getHSL(hsl);
+    const p = mesh.geometry && mesh.geometry.parameters, P = mesh.position;
+    const tall = p && p.height >= 2.2, flat = p && p.height <= 0.4;
+    const h = Math.abs(Math.round(P.x * 7.3 + P.z * 3.1 + (p ? p.width * 1.7 + p.depth : 0)));
+    if (mesh.userData.floor || (flat && p && Math.max(p.width, p.depth) > 30)) return ['ceramic', R.floor];
+    if (hsl.s > 0.35 && hsl.l > 0.2) return ['enamel', '#' + c.getHexString()];                  // a bright mark keeps its colour
+    if (hsl.s > 0.12 && hsl.h > 0.2 && hsl.h < 0.45) return ['leaf', R.leaf];                    // greens
+    if (hsl.s > 0.12 && hsl.h > 0.04 && hsl.h < 0.14) return ['wood', R.wood];                   // browns
+    if (hsl.l < 0.45 && hsl.s < 0.12 && !tall) return ['brass', 'brass'];                        // dark steel: trims, rails
+    if (tall) return ['porcelain', R.walls[h % R.walls.length]];
+    if (flat) return ['ceramic', R.top];
+    return ['porcelain', R.walls[(h + 2) % R.walls.length]];
+  }
+  let REV = null;   // texture material -> its name (kits/materials), to glaze painted blocks by what they were painted
+  const texName = (m) => { if (!gb.materials) return null; if (!REV) { REV = new Map(); for (const n of gb.materials.names()) { const q = gb.materials.material(n); if (q) REV.set(q, n); } } return REV.get(m) || null; };
+  function dress(mesh) {
+    if (!ST.on || !mesh) return;
+    if (mesh.userData.glaze) { if (String(mesh.material && mesh.material.name).startsWith('glaze:')) return; delete mesh.userData.glaze; }   // painted again since
+    const tn = texName(mesh.material); if (tn && BY_NAME[tn]) { byName(mesh, tn); return; }
+    const k = pick(mesh); if (!k) return;
+    mesh.userData.glaze = { was: mesh.material }; mesh.material = glazeMat(k[0], k[1]); ST.swapped.push(mesh);
+  }
+  function undress() { for (const mesh of ST.swapped) if (mesh.userData.glaze) { mesh.material = mesh.userData.glaze.was; delete mesh.userData.glaze; } ST.swapped.length = 0; }
+  function apply() {
+    undress(); if (!ST.on) return;
+    for (const r of gb.placed()) if (r.spec && r.spec.material && r.handle) byName(r.handle.mesh, r.spec.material);
+    for (const mesh of L.levelMeshes) dress(mesh);
+  }
+  // blocks, ramps and floors the game file (or the generator) gave a texture: the glaze that matches it
+  const BY_NAME = { brick: ['porcelain', 'terracotta'], planks: ['wood', 0], wood: ['wood', 0], hedge: ['leaf', 0], grass: ['leaf', 0], meadow: ['leaf', 0], flowers: ['leaf', 0],
+    metal: ['brass', 'brass'], stone: ['stone', 'stone'], cobble: ['stone', 'bone'], concrete: ['porcelain', 1], asphalt: ['stone', 'slate'], tiles: ['ceramic', 'cream'],
+    carpet: ['porcelain', 'rose'], sand: ['ceramic', 'sand'], dirt: ['ceramic', 'clay'], soil: ['ceramic', 'clay'], snow: ['ceramic', 'white'], ice: ['enamel', 'sky'] };
+  function byName(mesh, name) {
+    const q = BY_NAME[name]; if (!q || !mesh || !mesh.isMesh || mesh.userData.glaze) return;
+    const R = REGIONS[ST.palette], P = mesh.position;
+    const c = q[1] === 0 ? (q[0] === 'wood' ? R.wood : R.leaf) : q[1] === 1 ? R.walls[Math.abs(Math.round(P.x * 7.3 + P.z * 3.1)) % R.walls.length] : q[1];
+    mesh.userData.glaze = { was: mesh.material }; mesh.material = glazeMat(q[0], c); ST.swapped.push(mesh);
+  }
+  gb.placeHooks.post.push((spec, handle, built) => {
+    if (!ST.on || !built || !built.material || !handle) return;
+    byName(handle.mesh, built.material);
+  });
+  gb.on('levelMesh', (mesh) => { if (ST.on) dress(mesh); });
+  gb.on('floor', (mesh) => { if (ST.on) dress(mesh); });   // the room floor is rebuilt when pools or pits change
+  gb.on('started', () => { if (!ST.on) return; apply(); const sun = gb.render.sun; if (sun) sun.color.lerp(new T.Color('#fff1dc'), 0.5); });
+  return { ST, glazeMat, kit: {
+    glazeMat: (kind, c) => glazeMat(kind, c),
+    glazeLook: (on, palette) => { ST.on = on !== false; if (palette && REGIONS[palette]) ST.palette = palette; apply(); return ST.on; },
+    glazeState: () => ({ on: ST.on, palette: ST.palette, swapped: ST.swapped.length, kinds: Object.keys(KINDS), palettes: Object.keys(REGIONS) })
+  } };
 });
 
 // ===== kits/goals  (src/kits/goals.js)

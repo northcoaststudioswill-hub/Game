@@ -245,6 +245,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   rooftops, tower and lanes; `"edges": true|false` decides. `kit.edgeGlow(on)`, `kit.edgeRuns()`.
 - PS1 wobble (kits/psx): `"psx": { "res": 240 }` snaps every vertex to a grid (chained onto onBeforeCompile like
   seethru); the prompter sets it with the retro look for ps1/psx/n64 words. `kit.psx(on, res)`, `kit.psxState()`.
+- Glaze (kits/glaze): `"look": "glazed"` (+ `"glaze": { "palette" }`) swaps level meshes for cached glaze materials with a
+  fresnel rim, picked by colour and shape; painted blocks map by texture name. Houses and props keep their own materials.
+  `kit.glazeMat(kind, colour)` for game code. Prompt words: toy, figurine, porcelain, diorama, dollhouse.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

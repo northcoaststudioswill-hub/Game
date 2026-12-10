@@ -121,6 +121,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const firstMat = (re) => { for (const m of lower.matchAll(re)) if (MAT[m[1]]) return MAT[m[1]]; return null; };
     P.wallMat = firstMat(/\b([a-z]+)\s+(?:walls?|castle|tower|maze|buildings?|blocks?)\b/g); P.floorMat = firstMat(/\b([a-z]+)\s+(?:floors?|ground|paths?|streets?)\b/g);
     P.look = /\b(grey ?box style|greybox look|plain grey|untextured|no textures|blockout|whitebox)\b/.test(lower) ? 'grey' : 'textured';
+    if (P.look !== 'grey' && /\b(toys?|toybox|figurines?|porcelain|ceramic|glazed|enamel|diorama|tabletop|ornaments?|dollhouse)\b/.test(lower)) {   // kits/glaze
+      P.look = 'glazed'; P.glaze = /\b(beach|coast|seaside|island|harbou?r)\b/.test(lower) ? 'coast' : /\b(forest|woods|jungle)\b/.test(lower) ? 'forest' : /\b(ruins?|ancient|temple)\b/.test(lower) ? 'ruins' : /\b(home|house|dollhouse|cozy|cosy)\b/.test(lower) ? 'home' : 'town';
+    }
     P.area = areaWords(lower, P.genre);
     if (P.world.errands && P.area) P.area.people = Math.max(P.area.people === undefined ? 0.5 : P.area.people, 0.8);   // more villagers to help
     // villages keep time: a day and night clock unless the words say otherwise
@@ -455,6 +458,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
     // the game file
     const room = { x0: -40, z0: -40, x1: 40, z1: 40 };
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
@@ -473,7 +477,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       if (P.wallMat || P.floorMat) add('Materials', [P.wallMat && P.wallMat + ' walls', P.floorMat && P.floorMat + ' floor'].filter(Boolean).join(', '));
     }
     const game = {
-      format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
+      format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
       economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),

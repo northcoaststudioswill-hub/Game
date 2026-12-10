@@ -921,6 +921,23 @@ Event: gap (name, points).
 
 kit: `gaps`, `gapScore`
 
+## glaze
+
+*kits · on · needs render, level · uses materials*
+
+```
+GLAZE: a glazed-toy look. Every level piece becomes porcelain, glazed ceramic, enamel, brass, wood or leafy glaze in a
+warm named palette, each with a soft rim of light round its silhouette (a fresnel rim added to the standard
+material), so the world reads like painted figurines on a shelf. Picked from each piece's colour and shape: grey
+walls take the palette's wall colours (varied by place), floors and flat tops the pale glazes, browns turn to wood,
+greens to leaf glaze, steel greys to brass, bright marks (start, finish, keys, movers) keep their colour as enamel.
+Game file: "look": "glazed", or "glaze": { "palette": "town" | "coast" | "forest" | "ruins" | "home", "rim": 1 }.
+Kit: glazeMat(kind, colour) -> a shared material (porcelain, ceramic, enamel, brass, metal, wood, leaf, stone, glow);
+glazeLook(on, palette); glazeState(). Colours may be palette names (terracotta, teal, mustard ...) or CSS colours.
+```
+
+kit: `glazeLook`, `glazeMat`, `glazeState`
+
 ## goals
 
 *kits · on · needs render, character, sound, ui*
