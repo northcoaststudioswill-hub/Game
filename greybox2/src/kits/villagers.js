@@ -117,7 +117,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     const id = 'villager-' + v.id; v.talks = (v.talks || 0) + 1;
     game.dialogues[id] = build(v);
     const fake = { state: { pos: v.p.pos, yaw: v.p.yaw } };
-    return gb.kit.talk(id, { c: fake, name: v.role, color: v.color });
+    return gb.kit.talk(id, { c: fake, name: v.role, color: v.color, seed: 'villager-' + v.id });
   }
   gb.on('talkLine', (id, node) => {
     if (!id || id.indexOf('villager-') !== 0) return;

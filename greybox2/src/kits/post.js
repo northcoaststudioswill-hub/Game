@@ -1,17 +1,17 @@
 /* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
    Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
    "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0 }.
+   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
    "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
    Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-   night (city grade), sepia, clean (off). Values ease toward their targets, so changes are smooth.
+   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), clean (off). Values ease toward their targets, so changes are smooth.
    Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
-   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl', secs, then) plays a short wipe and calls then in the middle;
-   postOff(); postState(). Events: postLook (name). */
+   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
+   postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -24,7 +24,8 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
     sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
     cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
-    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 }
+    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
+    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 }
   };
   const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
   const ST = { on: false, look: null, lines: 0 };
@@ -37,7 +38,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -54,7 +55,10 @@ GB.module('post', { needs: ['render'] }, (gb) => {
           a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
         if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
         if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
-        vec2 dir = (uv - 0.5) * uChroma * 4.0;
+        float tb = 0.0;   // tear: torn bands slide sideways, colour splits, blocks drop out (a broken signal)
+        if (uTear > 0.0) { float tk = floor(uTime * 14.0), band = floor(uv.y * 22.0 + h21(vec2(tk, 1.0)) * 9.0);
+          if (h21(vec2(band, tk)) < uTear * 0.55) { tb = 1.0; uv.x = fract(uv.x + (h21(vec2(band, tk + 3.0)) - 0.5) * uTear * 0.3); } }
+        vec2 dir = (uv - 0.5) * uChroma * 4.0 + vec2(tb * uTear * 0.012, 0.0);
         vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
         if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
           for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
@@ -73,6 +77,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
         c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
         float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
+        if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
         if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
         c = mix(c, uFlashCol, uFlash);
         gl_FragColor = vec4(c, 1.0);
@@ -149,7 +154,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     secs = secs || 0.8; on();
     const half = secs / 2, keep = {};
     const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
-      swirl: { swirl: 6, bright: 0 }, flash: null }[kind] || { bright: 0 };
+      swirl: { swirl: 6, bright: 0 }, glitch: { tear: 1, chroma: 0.02, bright: 0.3 }, flash: null }[kind] || { bright: 0 };
     if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
     for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
     apply(OUT, half);
@@ -160,6 +165,10 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     });
     return step;
   }
+  // a short burst of broken signal (a hard hit, a teleport, a lie found out), then back to the look
+  const GL = { t: 0, d: 1, k: 0 };
+  function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
+  gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
   function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
 
   const cfg = gb.config.post;
@@ -169,6 +178,6 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
     return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
   return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
-    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postTransition: transition, postOff: off,
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off,
       postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });

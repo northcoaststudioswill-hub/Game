@@ -8234,11 +8234,26 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
   function saveGame(slot) {
     gb.emit('saving', slot || 'auto');   // last chance to put things in SAVE.data before it is written
     const s = snapshot();
-    try { localStorage.setItem(SAVE.key(slot), JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
+    const k = SAVE.key(slot);
+    try {   // save safety: the save before this one, and the first save of each day, are kept as fallbacks
+      const was = localStorage.getItem(k);
+      if (was && good(was)) { localStorage.setItem(k + '~prev', was); const day = new Date().toDateString(), dk = k + '~day', d = localStorage.getItem(dk); if (!d || (JSON.parse(d).day !== day)) localStorage.setItem(dk, JSON.stringify({ day, save: JSON.parse(was) })); }
+    } catch (err) { /* a fallback is nice to have, never worth a failed save */ }
+    try { localStorage.setItem(k, JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
     gb.emit('save', slot || 'auto', s);
     return s;
   }
-  function readSave(slot) { try { return JSON.parse(localStorage.getItem(SAVE.key(slot)) || 'null'); } catch (err) { return null; } }
+  const good = (txt) => { try { const o = typeof txt === 'string' ? JSON.parse(txt) : txt; return !!(o && Array.isArray(o.pos) && o.pos.length === 3 && o.pos.every(Number.isFinite)); } catch (err) { return false; } };
+  function readSave(slot, quiet) {   // the save, else the one before it, else this morning's
+    const k = SAVE.key(slot); let raw = null;
+    try { raw = localStorage.getItem(k); } catch (err) { return null; }
+    if (raw && good(raw)) return JSON.parse(raw);
+    try {
+      const prev = localStorage.getItem(k + '~prev'); if (prev && good(prev)) { if (raw && !quiet) gb.ui.toast('That save was damaged: loaded the one before it'); return JSON.parse(prev); }
+      const day = localStorage.getItem(k + '~day'), d = day && JSON.parse(day); if (d && good(d.save)) { if (raw && !quiet) gb.ui.toast('That save was damaged: loaded this morning\'s'); return d.save; }
+    } catch (err) { /* nothing to fall back on */ }
+    return null;
+  }
   function loadGame(slot) {
     const s = typeof slot === 'object' && slot ? slot : readSave(slot);
     if (!s) return false;
@@ -8515,7 +8530,8 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
   return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger, reload, runTrigger: (t, why) => run(t, why), action: (name, fn) => { ACTIONS[name] = fn; },
     kit: {
       save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
-      clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
+      clearSave: (slot) => { try { for (const x of ['', '~prev', '~day']) localStorage.removeItem(SAVE.key(slot) + x); } catch (err) { /* storage blocked */ } },
+      saveBackups: (slot) => { const k = SAVE.key(slot), r = (x) => { try { return localStorage.getItem(k + x); } catch (err) { return null; } }; const d = r('~day'); return { now: good(r('')), prev: good(r('~prev')), day: d ? JSON.parse(d).day : null }; },
       get data() { return SAVE.data; }, set data(v) { SAVE.data = v || {}; },
       checkpoint: (x, y, z, opts) => checkpoint(x, y, z, opts),
       mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
@@ -13816,7 +13832,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   const POST_WORDS = [['vhs', /\b(vhs|found footage|camcorder|analog horror|old tv|crt|tape)\b/], ['retro', /\b(ps1|psx|ps one|n64|32-bit|retro|lo-?fi|pixelated|old console)\b/],
     ['noir', /\b(noir|black and white|black-and-white|monochrome|b&w)\b/], ['sepia', /\b(sepia|old photo|vintage)\b/], ['trippy', /\b(trippy|psychedelic|kaleidoscope|acid)\b/],
     ['dream', /\b(dreamy|dreamlike|dream ?world|dreamscape|hazy|ethereal|surreal)\b/], ['comic', /\b(comic|comic book|cel[- ]?shaded|toon|cartoon look|ink(ed)?|graphic novel)\b/],
-    ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
+    ['glitch', /\b(glitch(y|ed|core)?|corrupted|datamosh|broken signal|simulation|hacked)\b/], ['film', /\b(cinematic|film grain|filmic|movie look|old film)\b/], ['sunset', /\bgolden hour\b/], ['night', /\b(neon|synthwave|cyberpunk|vaporwave)\b/]];
   const POST_RE = new RegExp(POST_WORDS.map((q) => q[1].source).join('|'));
   const postWord = (lower) => { for (const [k, re] of POST_WORDS) if (re.test(lower)) return k; return null; };
   const has = (t, words) => words.some((w) => new RegExp('\\b' + w + '\\b', 'i').test(t));
@@ -15653,6 +15669,79 @@ GB.module('decals', { needs: ['render', 'level', 'character'], uses: ['weather']
   return { LIST, decal, softAt, kit: { decal: (x, z, o) => decal(x, z, o), decalCount: () => ({ prints: LIST.print.length, round: LIST.round.length }) } };
 });
 
+// ===== kits/portraits  (src/kits/portraits.js)
+GB.layer = 'kits';
+/* PORTRAITS: a made-up pixel face for anyone, from a name or id (the same name always gives the same face). Skin tone,
+   head shape, ten hair styles, beards, brows, eyes, a mouth with a mood, freckles or face paint, a headband, greying hair,
+   and a shirt in the person's colour, shaded, 32 x 32. The talk box shows them beside each line (kits/dialogue), so
+   villagers, shopkeepers and the cast each have a face.
+   Kit: portrait(seed, opts) -> a data: URL (opts { skin, hair, shirt, mood: 'smile' | 'flat' | 'frown', size }),
+   portraitCanvas(seed, opts). */
+GB.module('portraits', { needs: [] }, (gb) => {
+  const CACHE = new Map();
+  const hash = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const SKIN = ['#f6d7c3', '#eac0a0', '#d9a07a', '#c48a62', '#a8714c', '#8a5a3a', '#6a4228', '#4e3020'];
+  const HAIR = ['#1d1a18', '#3a2516', '#5a3a1e', '#8a5a2a', '#b88a4a', '#d8b878', '#a03a1e', '#6a6a70', '#c8c8cc', '#2a3a6a'];
+  const SHIRT = ['#3d6fb0', '#b04a3a', '#3a8a5a', '#8a5ab0', '#c89a3a', '#3a8a9a', '#6a6a7a', '#a05a7a'];
+  const hex = (c) => { const n = parseInt(String(c).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const shade = (c, k) => { const a = hex(c); return 'rgb(' + a.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join(',') + ')'; };
+  function draw(seed, o) {
+    o = o || {}; let r = hash(seed) || 1; const R = () => { r ^= r << 13; r >>>= 0; r ^= r >>> 17; r ^= r << 5; r >>>= 0; return r / 4294967296; };
+    const pick = (a) => a[Math.floor(R() * a.length)];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d');
+    const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    const skin = o.skin || pick(SKIN), hair = o.hair || (R() < 0.15 ? HAIR[7 + Math.floor(R() * 2)] : pick(HAIR)), shirt = o.shirt || pick(SHIRT);
+    const wide = R() < 0.5 ? 0 : 1, jaw = Math.floor(R() * 3), style = Math.floor(R() * 10), beard = R() < 0.25, mood = o.mood || (R() < 0.6 ? 'smile' : R() < 0.5 ? 'flat' : 'frown');
+    // background: a soft two-tone wash
+    const bg = SHIRT[Math.floor(R() * SHIRT.length)]; px(0, 0, 32, 32, shade(bg, 0.45)); px(0, 16, 32, 16, shade(bg, 0.38));
+    // long hair behind the head
+    if (style === 3 || style === 7) px(8 - wide, 8, 16 + wide * 2, 17, shade(hair, 0.75));
+    // shoulders and shirt
+    px(5, 26, 22, 6, shirt); px(5, 26, 22, 1, shade(shirt, 1.2)); px(13, 25, 6, 2, shade(skin, 0.85)); px(14, 27, 4, 2, shade(shirt, 0.7));
+    // neck, head
+    px(13, 21, 6, 5, shade(skin, 0.82));
+    const hx = 9 - wide, hw = 14 + wide * 2; px(hx, 7, hw, 15 - jaw, skin); px(hx + 1, 22 - jaw, hw - 2, 1 + jaw, skin); px(hx + 2, 23 - jaw + jaw, hw - 4, jaw ? 1 : 0, skin);
+    px(hx + hw - 2, 8, 2, 13 - jaw, shade(skin, 0.88));   // the shaded side
+    px(hx - 1, 13, 1, 4, shade(skin, 0.9)); px(hx + hw, 13, 1, 4, shade(skin, 0.85));   // ears
+    // eyes, brows
+    const ey = 13, el = hx + 3, er = hx + hw - 6, eye = pick(['#2a2a2a', '#3a5a8a', '#3a6a3a', '#5a3a1e']);
+    px(el, ey, 3, 2, '#fff'); px(er, ey, 3, 2, '#fff'); px(el + 1, ey, 2, 2, eye); px(er + 1, ey, 2, 2, eye);
+    const bt = mood === 'frown' ? 1 : 0; px(el, ey - 2 + bt, 3, 1, shade(hair, 0.8)); px(er, ey - 2, 3, 1, shade(hair, 0.8));
+    // nose and mouth
+    px(15, 15, 2, 3, shade(skin, 0.8));
+    if (mood === 'smile') { px(13, 19, 6, 1, '#7a3a3a'); px(12, 18, 1, 1, '#7a3a3a'); px(19, 18, 1, 1, '#7a3a3a'); }
+    else if (mood === 'frown') { px(13, 19, 6, 1, '#6a3a3a'); px(12, 20, 1, 1, '#6a3a3a'); px(19, 20, 1, 1, '#6a3a3a'); }
+    else px(13, 19, 6, 1, '#6a3a3a');
+    // marks: freckles, face paint
+    const mark = R(); if (mark < 0.15) for (let i = 0; i < 5; i++) px(el + Math.floor(R() * 10), 16 + Math.floor(R() * 2), 1, 1, shade(skin, 0.7));
+    else if (mark < 0.22) { px(el - 1, 16, 4, 1, pick(['#c83a3a', '#3a6ac8', '#e8e8e8'])); px(er, 16, 4, 1, pick(['#c83a3a', '#3a6ac8', '#e8e8e8'])); }
+    // beard
+    if (beard && style !== 3) { px(hx + 1, 18, hw - 2, 4 - jaw, shade(hair, 0.9)); px(13, 19, 6, 1, '#6a3a3a'); }
+    // hair on top (ten styles)
+    const H = hair, Hd = shade(hair, 0.75);
+    switch (style) {
+      case 0: px(hx, 5, hw, 4, H); px(hx, 9, 2, 3, H); px(hx + hw - 2, 9, 2, 3, H); break;   // short
+      case 1: px(hx + 1, 6, hw - 2, 2, Hd); break;   // buzz
+      case 2: px(hx - 1, 4, hw + 2, 5, H); px(hx - 1, 9, 3, 8, H); px(hx + hw - 2, 9, 3, 8, H); break;   // bob
+      case 3: px(hx - 1, 4, hw + 2, 5, H); px(hx - 1, 9, 3, 15, H); px(hx + hw - 2, 9, 3, 15, H); break;   // long
+      case 4: px(hx + 2, 2, hw - 4, 6, H); px(hx, 6, hw, 3, H); break;   // tall
+      case 5: for (let i = 0; i < hw; i += 2) px(hx + i, 4 + (i % 4 ? 1 : 0), 2, 5, H); break;   // spiky
+      case 6: px(hx, 5, hw, 3, H); px(hx + hw - 4, 4, 5, 5, H); break;   // side part
+      case 7: px(hx - 2, 3, hw + 4, 7, H); px(hx - 2, 10, 3, 12, H); px(hx + hw - 1, 10, 3, 12, H); break;   // curly, big
+      case 8: break;   // bald
+      default: px(hx, 5, hw, 3, H); px(hx + hw / 2 - 2, 1, 4, 5, H); break;   // a bun
+    }
+    if (R() < 0.12) px(hx - 1, 9, hw + 2, 2, pick(['#c83a3a', '#e8e8e8', '#3a3a3a']));   // a headband
+    return cv;
+  }
+  function portrait(seed, o) {
+    const key = String(seed) + '|' + JSON.stringify(o || {});
+    if (!CACHE.has(key)) { try { CACHE.set(key, draw(seed, o).toDataURL()); } catch (err) { CACHE.set(key, ''); } }
+    return CACHE.get(key);
+  }
+  return { portrait, draw, kit: { portrait: (seed, o) => portrait(seed, o), portraitCanvas: (seed, o) => draw(seed, o) } };
+});
+
 // ===== kits/dialogue  (src/kits/dialogue.js)
 GB.layer = 'kits';
 /* DIALOGUE: characters to talk to, with branching choices, conditions and memory.
@@ -15679,7 +15768,7 @@ GB.layer = 'kits';
    in the save. Menu > Dialogue (F11 on keyboards) edits dialogues on the phone and tests them.
    kit.talk(id, speaker), kit.dialogueFlag(name, on), kit.dialogueSeen(id, node), kit.npc(spec). Events: 'talkStart' (id),
    'talkLine' (id, node), 'talkEnd' (id). */
-GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'interact', 'sound', 'camera'], uses: ['missions', 'quests', 'economy', 'items', 'cast', 'looks', 'health'] }, (gb) => {
+GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'interact', 'sound', 'camera'], uses: ['missions', 'quests', 'economy', 'items', 'cast', 'looks', 'health', 'portraits'] }, (gb) => {
   const game = gb.game, I = gb.input, { sfx } = gb.sound;
   game.dialogues = game.dialogues || {};
   const mem = () => { if (!gb.missions) return MEM; const D = gb.missions.SAVE.data; return D.dialogue || (D.dialogue = { flags: {}, seen: {} }); };
@@ -15762,6 +15851,12 @@ GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'i
     const who = n.who || (TALK.speaker && TALK.speaker.name) || '';
     box.hidden = false;
     const pf = box.querySelector('.pf'); pf.style.background = who === 'me' || who === 'hero' ? '#3d6fb0' : colorOf(TALK.speaker); pf.textContent = (who === 'me' || who === 'hero' ? 'You' : who).slice(0, who.length > 3 ? 1 : 3).toUpperCase();
+    if (gb.portraits) {   // a pixel face for whoever speaks (kits/portraits), coloured from their look where there is one
+      const me_ = who === 'me' || who === 'hero', sp = TALK.speaker, c = me_ ? gb.hero.hero : sp && sp.c, L = c && c.look && c.look.colors ? c.look.colors : (c && c.bodyCfg && c.bodyCfg.look && c.bodyCfg.look.colors) || null;
+      const o = {}; if (L && typeof L.skin === 'string' && L.skin[0] === '#') o.skin = L.skin; if (L && typeof L.top === 'string' && L.top[0] === '#') o.shirt = L.top; else if (!me_ && sp && sp.color) o.shirt = sp.color;
+      const url = gb.portraits.portrait(me_ ? 'hero' : (n.who ? n.who : (sp && (sp.seed || sp.name)) || who), o);
+      if (url) { pf.style.background = 'center / cover no-repeat url(' + url + ')'; pf.style.imageRendering = 'pixelated'; pf.textContent = ''; }
+    }
     box.querySelector('b').textContent = who === 'me' || who === 'hero' ? 'You' : who;
     TALK.full = String(n.text || ''); TALK.shown = 0; TALK.choices = (n.choices || []).filter((c) => ok(c.if)); TALK.sel = 0; TALK.cooldown = 0.15;
     box.querySelector('.tx').textContent = ''; box.querySelector('.ch').innerHTML = '';
@@ -17706,7 +17801,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     const id = 'villager-' + v.id; v.talks = (v.talks || 0) + 1;
     game.dialogues[id] = build(v);
     const fake = { state: { pos: v.p.pos, yaw: v.p.yaw } };
-    return gb.kit.talk(id, { c: fake, name: v.role, color: v.color });
+    return gb.kit.talk(id, { c: fake, name: v.role, color: v.color, seed: 'villager-' + v.id });
   }
   gb.on('talkLine', (id, node) => {
     if (!id || id.indexOf('villager-') !== 0) return;
@@ -18040,6 +18135,9 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Barks (things she says)', 'module', 'Short lines over her head when she is hurt, low, healed, after a fall, a combo, the last foe, a level up, a new place, a long wait; foes shout when they spot or lose her. One at a time, no repeats until the pool runs out (kits/barks).', '"barks": { "hurt": ["Ow!"], "foeSpots": ["There!"], "gap": 4, "chance": 0.6 } or false; kit.bark(pool); kit.barkSaid()', 'barks bark voice lines self talk quips one liners shouts callouts reactions chatter speech bubble enemies shout'],
     ['Winter: aurora and breath', 'module', 'Northern lights over cold nights and breath clouds in front of faces in the cold (kits/winter).', '"cold": true or snow or a snowy biome; "winter": { "aurora": "auto", "breath": "auto", "colors": ["#3dffa8", "#7a5cff"] }; kit.aurora(on)', 'aurora northern lights borealis night sky winter cold breath frosty breath steam snow arctic tundra'],
     ['Traps', 'thing', 'Spikes, flame vents, a swinging blade, a crusher, dart walls and shock floors. Each glows and clicks before it strikes, runs on a timer, a step plate or a chain from another trap, can be disarmable during its warning, and hurts foes too (kits/traps). A line of traps along the route: traplines.', '{ "type": "trap", "kind": "spikes", "area": [x0, z0, x1, z1], "every": 3, "tell": 0.8, "step": false, "after": "id", "disarm": true }; { "type": "traplines", "n": 4 }; kit.traps(); kit.trapFire(id)', 'trap traps booby trap spikes spike pit flame jet fire vent blade pendulum swinging axe crusher press darts arrows dart wall shock electric floor hazard timing gauntlet temple dungeon pressure plate disarm'],
+    ['Pixel face portraits', 'module', 'A made-up 32x32 face for any name (the same name, the same face): skin, ten hair styles, beards, moods, marks, a shirt. The talk box shows them for every speaker (kits/portraits).', 'kit.portrait(name, { skin, hair, shirt, mood }) -> data URL; kit.portraitCanvas(name)', 'portrait portraits face faces avatar pixel face profile picture talking head dialogue picture npc face mugshot'],
+    ['Save safety', 'module', 'Each save keeps the one before it and the first save of the day; a damaged save loads the one before instead (kits/missions).', 'kit.saveBackups(slot) -> { now, prev, day }; kit.load() falls back by itself', 'save backup backups corrupted save damaged save previous save restore fallback load'],
+    ['Glitch look', 'module', 'A broken-signal screen: torn bands slide sideways, colour splits, blocks drop out. A look, a short burst, or a wipe (kits/post).', '"post": { "look": "glitch" } or { "tear": 0.3 }; kit.postGlitch(secs, strength); kit.postTransition("glitch")', 'glitch glitchy screen tear corrupted datamosh broken signal static simulation hacked digital distortion'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -20504,17 +20602,17 @@ GB.layer = 'kits';
 /* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
    Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
    "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0 }.
+   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
    "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
    Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-   night (city grade), sepia, clean (off). Values ease toward their targets, so changes are smooth.
+   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), clean (off). Values ease toward their targets, so changes are smooth.
    Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
-   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl', secs, then) plays a short wipe and calls then in the middle;
-   postOff(); postState(). Events: postLook (name). */
+   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
+   postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -20527,7 +20625,8 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
     sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
     cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
-    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 }
+    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
+    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 }
   };
   const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
   const ST = { on: false, look: null, lines: 0 };
@@ -20540,7 +20639,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -20557,7 +20656,10 @@ GB.module('post', { needs: ['render'] }, (gb) => {
           a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
         if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
         if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
-        vec2 dir = (uv - 0.5) * uChroma * 4.0;
+        float tb = 0.0;   // tear: torn bands slide sideways, colour splits, blocks drop out (a broken signal)
+        if (uTear > 0.0) { float tk = floor(uTime * 14.0), band = floor(uv.y * 22.0 + h21(vec2(tk, 1.0)) * 9.0);
+          if (h21(vec2(band, tk)) < uTear * 0.55) { tb = 1.0; uv.x = fract(uv.x + (h21(vec2(band, tk + 3.0)) - 0.5) * uTear * 0.3); } }
+        vec2 dir = (uv - 0.5) * uChroma * 4.0 + vec2(tb * uTear * 0.012, 0.0);
         vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
         if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
           for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
@@ -20576,6 +20678,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
         c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
         float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
+        if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
         if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
         c = mix(c, uFlashCol, uFlash);
         gl_FragColor = vec4(c, 1.0);
@@ -20652,7 +20755,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     secs = secs || 0.8; on();
     const half = secs / 2, keep = {};
     const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
-      swirl: { swirl: 6, bright: 0 }, flash: null }[kind] || { bright: 0 };
+      swirl: { swirl: 6, bright: 0 }, glitch: { tear: 1, chroma: 0.02, bright: 0.3 }, flash: null }[kind] || { bright: 0 };
     if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
     for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
     apply(OUT, half);
@@ -20663,6 +20766,10 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     });
     return step;
   }
+  // a short burst of broken signal (a hard hit, a teleport, a lie found out), then back to the look
+  const GL = { t: 0, d: 1, k: 0 };
+  function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
+  gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
   function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
 
   const cfg = gb.config.post;
@@ -20672,7 +20779,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
     return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
   return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
-    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postTransition: transition, postOff: off,
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off,
       postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
 

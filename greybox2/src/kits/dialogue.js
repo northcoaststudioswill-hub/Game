@@ -22,7 +22,7 @@
    in the save. Menu > Dialogue (F11 on keyboards) edits dialogues on the phone and tests them.
    kit.talk(id, speaker), kit.dialogueFlag(name, on), kit.dialogueSeen(id, node), kit.npc(spec). Events: 'talkStart' (id),
    'talkLine' (id, node), 'talkEnd' (id). */
-GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'interact', 'sound', 'camera'], uses: ['missions', 'quests', 'economy', 'items', 'cast', 'looks', 'health'] }, (gb) => {
+GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'interact', 'sound', 'camera'], uses: ['missions', 'quests', 'economy', 'items', 'cast', 'looks', 'health', 'portraits'] }, (gb) => {
   const game = gb.game, I = gb.input, { sfx } = gb.sound;
   game.dialogues = game.dialogues || {};
   const mem = () => { if (!gb.missions) return MEM; const D = gb.missions.SAVE.data; return D.dialogue || (D.dialogue = { flags: {}, seen: {} }); };
@@ -105,6 +105,12 @@ GB.module('dialogue', { needs: ['ui', 'input', 'character', 'hero', 'motion', 'i
     const who = n.who || (TALK.speaker && TALK.speaker.name) || '';
     box.hidden = false;
     const pf = box.querySelector('.pf'); pf.style.background = who === 'me' || who === 'hero' ? '#3d6fb0' : colorOf(TALK.speaker); pf.textContent = (who === 'me' || who === 'hero' ? 'You' : who).slice(0, who.length > 3 ? 1 : 3).toUpperCase();
+    if (gb.portraits) {   // a pixel face for whoever speaks (kits/portraits), coloured from their look where there is one
+      const me_ = who === 'me' || who === 'hero', sp = TALK.speaker, c = me_ ? gb.hero.hero : sp && sp.c, L = c && c.look && c.look.colors ? c.look.colors : (c && c.bodyCfg && c.bodyCfg.look && c.bodyCfg.look.colors) || null;
+      const o = {}; if (L && typeof L.skin === 'string' && L.skin[0] === '#') o.skin = L.skin; if (L && typeof L.top === 'string' && L.top[0] === '#') o.shirt = L.top; else if (!me_ && sp && sp.color) o.shirt = sp.color;
+      const url = gb.portraits.portrait(me_ ? 'hero' : (n.who ? n.who : (sp && (sp.seed || sp.name)) || who), o);
+      if (url) { pf.style.background = 'center / cover no-repeat url(' + url + ')'; pf.style.imageRendering = 'pixelated'; pf.textContent = ''; }
+    }
     box.querySelector('b').textContent = who === 'me' || who === 'hero' ? 'You' : who;
     TALK.full = String(n.text || ''); TALK.shown = 0; TALK.choices = (n.choices || []).filter((c) => ok(c.if)); TALK.sel = 0; TALK.cooldown = 0.15;
     box.querySelector('.tx').textContent = ''; box.querySelector('.ch').innerHTML = '';

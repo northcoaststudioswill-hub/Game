@@ -38,11 +38,26 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
   function saveGame(slot) {
     gb.emit('saving', slot || 'auto');   // last chance to put things in SAVE.data before it is written
     const s = snapshot();
-    try { localStorage.setItem(SAVE.key(slot), JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
+    const k = SAVE.key(slot);
+    try {   // save safety: the save before this one, and the first save of each day, are kept as fallbacks
+      const was = localStorage.getItem(k);
+      if (was && good(was)) { localStorage.setItem(k + '~prev', was); const day = new Date().toDateString(), dk = k + '~day', d = localStorage.getItem(dk); if (!d || (JSON.parse(d).day !== day)) localStorage.setItem(dk, JSON.stringify({ day, save: JSON.parse(was) })); }
+    } catch (err) { /* a fallback is nice to have, never worth a failed save */ }
+    try { localStorage.setItem(k, JSON.stringify(s)); } catch (err) { gb.ui.toast('Could not save (storage blocked)'); return null; }
     gb.emit('save', slot || 'auto', s);
     return s;
   }
-  function readSave(slot) { try { return JSON.parse(localStorage.getItem(SAVE.key(slot)) || 'null'); } catch (err) { return null; } }
+  const good = (txt) => { try { const o = typeof txt === 'string' ? JSON.parse(txt) : txt; return !!(o && Array.isArray(o.pos) && o.pos.length === 3 && o.pos.every(Number.isFinite)); } catch (err) { return false; } };
+  function readSave(slot, quiet) {   // the save, else the one before it, else this morning's
+    const k = SAVE.key(slot); let raw = null;
+    try { raw = localStorage.getItem(k); } catch (err) { return null; }
+    if (raw && good(raw)) return JSON.parse(raw);
+    try {
+      const prev = localStorage.getItem(k + '~prev'); if (prev && good(prev)) { if (raw && !quiet) gb.ui.toast('That save was damaged: loaded the one before it'); return JSON.parse(prev); }
+      const day = localStorage.getItem(k + '~day'), d = day && JSON.parse(day); if (d && good(d.save)) { if (raw && !quiet) gb.ui.toast('That save was damaged: loaded this morning\'s'); return d.save; }
+    } catch (err) { /* nothing to fall back on */ }
+    return null;
+  }
   function loadGame(slot) {
     const s = typeof slot === 'object' && slot ? slot : readSave(slot);
     if (!s) return false;
@@ -319,7 +334,8 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
   return { SAVE, MISSIONS, TRIG, saveGame, loadGame, readSave, checkpoint, defineMission, startMission, failMission, playDialogue, trigger, reload, runTrigger: (t, why) => run(t, why), action: (name, fn) => { ACTIONS[name] = fn; },
     kit: {
       save: (slot) => saveGame(slot), load: (slot) => loadGame(slot), hasSave: (slot) => !!readSave(slot),
-      clearSave: (slot) => { try { localStorage.removeItem(SAVE.key(slot)); } catch (err) { /* storage blocked */ } },
+      clearSave: (slot) => { try { for (const x of ['', '~prev', '~day']) localStorage.removeItem(SAVE.key(slot) + x); } catch (err) { /* storage blocked */ } },
+      saveBackups: (slot) => { const k = SAVE.key(slot), r = (x) => { try { return localStorage.getItem(k + x); } catch (err) { return null; } }; const d = r('~day'); return { now: good(r('')), prev: good(r('~prev')), day: d ? JSON.parse(d).day : null }; },
       get data() { return SAVE.data; }, set data(v) { SAVE.data = v || {}; },
       checkpoint: (x, y, z, opts) => checkpoint(x, y, z, opts),
       mission: (spec) => defineMission(spec), startMission: (id) => startMission(id), failMission: (reason) => failMission(reason),
