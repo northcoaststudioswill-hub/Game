@@ -1,7 +1,7 @@
 const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
-const file=process.argv[2]||__P.resolve(__dirname,OUT+'/../index.html'),only=process.argv[3];
+const file=process.argv[2]||__P.resolve(__dirname,'../../index.html'),only=process.argv[3];
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage();p.on('pageerror',e=>errs.push('PE '+e.message+' '+(e.stack||'').split('\n')[1]));
 await p.goto('file://'+file);await p.waitForTimeout(600);await p.keyboard.press('Enter');await p.waitForTimeout(300);
 const out=await p.evaluate((only)=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.life.games=3;const K=__fh.KEYS,R={};
