@@ -45,13 +45,18 @@ let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
 // three save slots; the slot in use is remembered, and switching reloads the page
 const SLOT_KEY = 'unquiet-slot', slotKey = i => i ? `unquiet-v1-s${i}` : 'unquiet-v1';
 let slot = 0; try { slot = Math.max(0, Math.min(2, +localStorage.getItem(SLOT_KEY) || 0)); } catch (e) { }
-const SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
-save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0, relics: [], verses: [] }, save || {});
-save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false, txt: 0, spd: 1, flash: 0, hc: 0, hold: 0, inst: 0, tbs: 1, left: 0 }, save.opts || {});
-if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
+let SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
 const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], layer: ['f'], call: ['c'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3], spark: [1, 6], layer: [5], call: [12, 11], use: [0], map: [8] } });
-{ const d = DEF_BINDS(), b = save.opts.binds; if (b && b.pad && !b.pad.layer && Array.isArray(b.pad.noise) && b.pad.noise.includes(5) && b.pad.noise.length > 1) b.pad.noise = b.pad.noise.filter(x => x !== 5); if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
+// a save as the game expects it: every field present, old settings carried forward
+function normSave(save) {
+  save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0, relics: [], verses: [] }, save || {});
+  save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false, txt: 0, spd: 1, flash: 0, hc: 0, hold: 0, inst: 0, tbs: 1, left: 0 }, save.opts || {});
+  if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
+  { const d = DEF_BINDS(), b = save.opts.binds; if (b && b.pad && !b.pad.layer && Array.isArray(b.pad.noise) && b.pad.noise.includes(5) && b.pad.noise.length > 1) b.pad.noise = b.pad.noise.filter(x => x !== 5); if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
+  return save;
+}
+save = normSave(save);
 const store = () => { if (wiping) return; try { localStorage.setItem(SK, JSON.stringify(save)); } catch (e) { } };
 const O = save.opts;
 // accessibility: text size, contrast, touch layout and button size live on the page itself
@@ -531,8 +536,20 @@ function showTitle() {
 $('tPlay').onclick = () => { unlock(); S.ui('ok'); let seen = false; try { seen = localStorage.getItem('unq_guide') === VERSION; } catch (e) { } if (seen && save.runs) { showHub(); return; } openGuide('hubGo'); }; // the guide once per version; after that, straight to the fire
 $('tSaves').onclick = () => { back = 'title'; show('saves'); renderSaves(); S.ui('ok'); };
 $('svBack').onclick = () => { S.ui('back'); show('title'); };
+// switch save slot without reloading the page (a page in a frame can't always reload itself): the save object and its
+// settings are refilled in place, so everything holding them sees the new slot
+function useSlot(n) {
+  slot = n; SK = slotKey(n); try { localStorage.setItem(SLOT_KEY, n); } catch (e) { }
+  let d = null; try { d = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
+  const f = normSave(d || {}), opts = f.opts; delete f.opts;
+  for (const k of Object.keys(save)) if (k !== 'opts') delete save[k]; Object.assign(save, f);
+  for (const k of Object.keys(O)) delete O[k]; Object.assign(O, opts); save.opts = O;
+  applyA11y(); pad.strength = O.rumV; pad.dz = O.dz; dprCap = qCap(); resize();
+  try { hubStats(); campProj(); if (pa) pa.setWeapon(save.weapon || 'rattle'); dressOde(); } catch (e) { }
+  showTitle(); show('saves');
+}
 function renderSaves(msg) {
-  $('svLine').textContent = msg || `You are playing in slot ${slot + 1}. Loading another slot restarts the page.`;
+  $('svLine').textContent = msg || `You are playing in slot ${slot + 1}.`;
   $('svList').innerHTML = [0, 1, 2].map(i => {
     let d = null; try { d = JSON.parse(localStorage.getItem(slotKey(i))); } catch (e) { }
     const sum = d ? `${d.runs || 0} runs · ${d.wins || 0} gates broken · ${d.embers || 0} glints · ${(d.pages || []).length} letters` : 'Empty. A fresh start.';
@@ -540,10 +557,10 @@ function renderSaves(msg) {
   }).join('');
   $('svList').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
     const [t, i] = b.dataset.s.split(':'), n = +i;
-    if (t === 'l') { if (n === slot) { S.ui('no'); return; } try { localStorage.setItem(SLOT_KEY, n); } catch (e) { } wiping = true; location.reload(); return; }
+    if (t === 'l') { if (n === slot) { S.ui('no'); return; } useSlot(n); S.ui('ok'); renderSaves(`Now playing in slot ${n + 1}.`); return; }
     if (!twice(b, 'Tap again to delete')) return;
     try { localStorage.removeItem(slotKey(n)); } catch (e) { } S.ui('back');
-    if (n === slot) { wiping = true; location.reload(); return; } renderSaves(`Slot ${n + 1} deleted.`);
+    if (n === slot) useSlot(n); renderSaves(n === slot ? `Slot ${n + 1} deleted. It starts fresh.` : `Slot ${n + 1} deleted.`);
   });
 }
 $('tSet').onclick = () => openSettings('title'); $('tCred').onclick = () => { back = 'title'; show('credits'); };
@@ -695,6 +712,9 @@ function relicLook() {
   if (G.e) L.push(save.proj.rehang ? "Vell's hand bell, hung on a cord over the table. The apprentices ring it when you leave." : "Vell's hand bell. Nobody wants to be the first to ring it.");
   if (save.wins >= 1) L.push("Three bars from Orsolo's gate, bent where they broke.");
   if (G.m) L.push(save.proj.relight ? "Mereth's lantern, burning teal now." : "Mereth's lantern, cold. The gardeners keep looking at it.");
+  if (G.a) L.push("Aurel's brass ear-horn. Kesh won't go near it. Sable says it still listens.");
+  if (G.c) L.push("A shard of Corra's glass. It shows the camp a little wrong, and a little kinder.");
+  if (G.i) L.push("One of Ismay's slips, torn in half. Nobody has read what it said. Nobody wants to.");
   if ((save.ends || 0) >= 1) L.push("A length of Hollis's string, cut. It still hums if you hold it too long.");
   showBanner('What the Cantors left', L[(relicLook.i = ((relicLook.i ?? -1) + 1)) % L.length]);
 }
@@ -941,7 +961,7 @@ $('shBack').onclick = () => { S.ui('back'); show('hub'); };
 function campProj() { const P = CAMPW.proj; if (save.wins >= 1) save.proj.rules = true; if (P.ruleLines) P.ruleLines.forEach((m, i) => { const on = save.rules.includes(RULES[i].k); m.material.color.setHex(on ? 0xc9a8ff : 0x3a3640); m.scale.y = on ? 1.6 : 1; });
   const G = save.guards || {}, tiers = [save.runs >= 2, !!G.e, save.wins >= 1, !!G.m, (save.ends || 0) >= 1];
   tiers.forEach((on, i) => { P['set' + (i + 1)].visible = on; }); save.proj.settlers = tiers.some(Boolean); save.proj.tally = (save.woken || 0) > 0 || save.runs > 0;
-  const rel = { e: !!G.e, k: save.wins >= 1, m: !!G.m, h: (save.ends || 0) >= 1 }; save.proj.relics = Object.values(rel).some(Boolean); for (const k in rel) P.relic[k].visible = rel[k];
+  const rel = { e: !!G.e, k: save.wins >= 1, m: !!G.m, h: (save.ends || 0) >= 1, a: !!G.a, c: !!G.c, i: !!G.i }; save.proj.relics = Object.values(rel).some(Boolean); for (const k in rel) P.relic[k].visible = rel[k];
   P.relic.m.children[1].material.color.setHex(save.proj.relight ? 0x9ffcf2 : 0x2a2622); P.relic.e.position.y = save.proj.rehang ? 1.1 : .5;
   P.tallyM.forEach((t, i) => t.visible = i < Math.floor((save.woken || 0) / 5));
   { const far = save.furthest || 0; P.chartT.forEach((t, i) => t.material.color.setHex(i + 1 <= far ? (i === 4 || i === 8 ? 0xa24cff : 0x3fd6c8) : 0x3a3640)); }
@@ -1587,30 +1607,31 @@ function renderHowto() { }
 // ---- the playtest guide: what this is, how a run goes, how to fight, the controls, the camp, and what we already know is broken ----
 // KNOWN: keep this list honest. It is shown to every playtester.
 const KNOWN = [
-  'Balance is a first pass, the new Cantors Vell and Mereth most of all. If a fight feels unfair or too easy, tell us where.',
-  'Big fights and heavy effects can drop the frame rate on slower machines. Settings → Effects lowers the particles and glow.',
+  'Balance is a first pass, the newest Cantors (Aurel, Corra and Ismay) most of all. If a fight feels unfair or too easy, tell us where.',
+  'Big fights and heavy effects can drop the frame rate on slower machines and phones. Settings → Detail (Low) and Combat effects lower the cost.',
   'Music only starts after your first click or key press. Browsers require that.',
   'Notes and lore cards sometimes pop up while you are busy. Everything they say is kept in the ledger\'s journal.',
   'The camp\'s newer areas (the tents, the tally wall, the lookout) are early art and will be detailed further.',
-  'Touch controls work but are basic. Keyboard and mouse or a controller is the intended way to play this build.',
+  'Touch controls are newer than keyboard and controller. Settings → Accessibility can make the buttons larger or move them to the left.',
+  'In the shared web version the songs are not included; the game\'s own sound still plays.',
   'Progress is saved in this browser only. Clearing site data, or a private window, starts you over.',
-  'For a few seconds after loading, the camp can stutter while the last characters (Vell and Mereth) are built in the background.'
+  'For a few seconds after loading, the camp can stutter while the last characters (the Cantors) are built in the background.'
 ];
 const GUIDE = [
   ['Welcome', 'Thank you for playing', () => `<p class="lead">Unquiet is an isometric action roguelite. You are <b>Ode</b>, a lampbearer, fighting up through <b>Halcyon</b>, a city the seven Cantors hold still with a hum. You will fall. You wake at camp, a little stronger, and go again.</p>
-    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li>All seven Cantors, each with a fight of their own, seven Wardens behind skull doors, and street layouts that change every run.</li><li>Phones: an Accessibility section in Settings (text size, game speed, fewer flashes, high contrast, hold to strike, touch button size and side).</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls.</li></ul>
+    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li><b>All seven Cantors</b>, each with a fight of their own: Aurel who hunts by sound, Vell and his bells, Corra and her glaze, Mereth in the garden, Ismay and her Seven Rules, Orsolo at the gate and Hollis at the top.</li><li>Seven Wardens behind skull doors, street layouts that change every run, and <b>troubles</b> and <b>happenings</b>: rooms that go wrong, and moments that come from what you did on earlier runs.</li><li><b>Verses</b>: every line of the two lamp songs is something Ode can live in Halcyon. The journal's Songs page shows which.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls, and each Cantor you silence leaves a burn on Ode's coat and a charm to wear.</li><li><b>Accessibility</b> in Settings: text size, game speed, fewer flashes, high contrast, hold to keep striking, instant dialogue, and touch button size and side.</li></ul>
     <h5>What helps us most</h5><ul><li>Play at least <b>three runs</b>. Most first runs end in the first districts. That is expected.</li><li>Play the way you normally would. Do not read ahead unless you want to.</li><li>Tell us where you were <b>confused, stuck, bored, or delighted</b>. Exact moments help most.</li><li>After a run, the end screen asks how it felt. Pick a number, add a note, press <b>Copy playtest report</b> and send us what it copies. It holds run stats and your note, nothing personal.</li></ul>
     <p class="note">You can open this guide again from the title screen or the pause menu.</p>`],
   ['How a run works', 'The road up', () => `<p>Leave camp through the arch and you are in Halcyon. Each <b>district</b> is a short region: a <b>street</b> (its layout is new every run), then the district's <b>hall</b>. Clear every wave and two doors open. The sign over each door says what waits behind it:</p>
     <ul><li><span class="ico" style="color:#3fd6c8">GIFT</span>a power from one of the Static's friends. Gifts last until the run ends.</li><li><span class="ico" style="color:#e6e0c8">GLINTS</span>light from the Stilled. It comes home with you, win or lose.</li><li><span class="ico" style="color:#ff9a7a">MEND</span>heals you.</li><li><span class="ico" style="color:#ffb347">SCRAP</span>for building at camp.</li><li><span class="ico" style="color:#c9a8ff">A FRIEND</span>someone to meet, with a gift and a story.</li><li><span class="ico" style="color:#e6e0c8">A WARDEN</span>the skull door: a huge foe and a big payout. Optional.</li></ul>
-    <h5>The Cantors</h5><p><b>Cantor Vell</b> waits at the end of the Bellyard, <b>Orsolo</b> at the north gate, <b>Cantor Mereth</b> at the end of the Honoured Garden, and <b>Hollis</b> at the top of the Spire. A boss's health bar has notches: each notch starts a new phase, and the boss can't be hurt while the fight changes.</p>
+    <h5>The Cantors</h5><p>Some districts end in a Cantor: <b>Vell</b> in the Bellyard, <b>Aurel</b> in the Listening Halls, <b>Orsolo</b> at the north gate, <b>Corra</b> in the Glazeworks, <b>Mereth</b> in the Honoured Garden, <b>Ismay</b> in the Seven Seats, and <b>Hollis</b> at the top of the Spire. A Cantor's health bar has notches: each notch starts a new phase, and they can't be hurt while the fight changes. Every fight has its own trick; the journal fills in after you meet them.</p>
     <h5>When you fall</h5><p>The Static carry you home. <b>Glints and scrap stay</b>; gifts are gone. Spend what you brought back, then go again.</p>`],
-  ['Fighting', 'Keep it lit', () => `<ul><li><b>Strike</b> (${gk('strike')}): chains into a combo. Hold to keep swinging.</li><li><b>Dash</b> (${gk('dash')}): nothing touches you mid-dash. Two charges.</li><li><b>Flare</b> (${gk('noise')}): a burst of light that stuns everything near you and burns shots out of the air. Hold and release for a bigger Blaze.</li>
+  ['Fighting', 'Keep it lit', () => `<ul><li><b>Strike</b> (${gk('strike')}): chains into a combo. Hold it to Gather a heavier blow (or, with Settings → Hold to keep striking, to keep swinging).</li><li><b>Dash</b> (${gk('dash')}): nothing touches you mid-dash. Two charges.</li><li><b>Flare</b> (${gk('noise')}): a burst of light that stuns everything near you and burns shots out of the air. Hold and release for a bigger Blaze.</li>
       <li><b>Sparkwire</b> (${gk('spark')}): throw a crackling coil. <b>Layer</b> (${gk('layer')}): your gear case power. <b>Vesper</b> (${gk('call')}): the dragon wakes as you deal damage; call it when the ring is full.</li></ul>
     <h5>Read the floor</h5><ul><li><b>Violet</b> on the ground is something about to land. Get out before the count ends.</li><li>A ring of hush with a <b style="color:#3fd6c8">teal gap</b>: stand in the gap.</li><li>Every big attack has a sound that rises to the moment it lands. Dash on the peak.</li></ul>
     <h5>Wake them, don't break them</h5><p>The Stilled are people under glaze. When one is nearly broken and stunned, a <b>warm ring</b> shows. Strike next to it and Ode reaches out instead: it wakes and goes home, leaving more glints and a mark on camp's tally wall.</p>
     <h5>Health</h5><p>The glaze creeps up your hands as you are hurt. At zero you go quiet. <b>Unbroken mode</b> in Settings makes the road gentler if you want to see more of it.</p>`],
-  ['Controls', 'Your hands', () => `<table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody>${howRows()}</tbody></table>
+  ['Controls', 'Your hands', () => `${touch ? '<p><b>On a touchscreen:</b> drag anywhere on the left half to walk (the right half with buttons on the left). The round buttons are Strike, Dash, Flare, Sparkwire, your Layer power and Vesper. Tap a prompt to use it; tap to move dialogue on. Settings → Accessibility makes the buttons bigger or moves them.</p>' : ''}<table class="ctl"><thead><tr><th></th><th>Keyboard and mouse</th><th>Controller</th></tr></thead><tbody>${howRows()}</tbody></table>
     <p class="note" style="margin-top:10px">Xbox-layout controllers work as soon as you plug one in. Every action can be rebound in Controls. Menus: d-pad or stick to move, ${padG(0)} to choose, ${padG(1)} to go back.</p>`],
   ['Camp and progress', 'Between runs', () => `<ul><li><b>Pell's workbench</b>: spend glints on lasting upgrades (health, damage, flare, dash).</li><li><b>The Static's board</b>: build camp projects with scrap. More of them appear as you go further.</li><li><b>The gear case</b>: weapons, layer powers and coats.</li><li><b>The Seven Rules</b> (after the gate): run under Halcyon's own laws for a harder run that pays more.</li>
       <li><b>The tape deck and the shelf</b>: recordings and lost things you carry home.</li><li><b>The ledger</b> (${gk('map')}): the map, your gifts this run, and a journal of everything you have found.</li></ul>
@@ -2426,7 +2447,7 @@ function win() {
 }
 
 /* ---------- playtest: rating, notes, a report to copy ---------- */
-const VERSION = 'v0.6 playtest';
+const VERSION = 'v0.7 playtest';
 let fpsN = 0, fpsT = 0, fpsNow = 0;
 function playtestBlock(where) {
   const pt = $('pt'); $(where === 'dead' ? 'deadPT' : 'winPT').appendChild(pt); pt.dataset.rating = ''; $('ptNote').value = ''; $('ptOk').textContent = '';
@@ -4424,7 +4445,7 @@ function hud() {
     const pin = inputMode === 'touch'; pr.classList.toggle('pin', pin); if (!pin) { pr.style.left = clamp(x, 90, W - 90) + 'px'; pr.style.top = clamp(y, 110, H - 12) + 'px'; } pr.classList.remove('hidden');
   } else { pr.classList.add('hidden'); pr.dataset.k = ''; }
   if (!pl || atCamp() || state === 'boon') return;
-  const tt = $('tut'); if (tut && state === 'play') { const i = Math.min(tut.step, TUT.length - 1), txt = inputMode === 'touch' ? TUTT[i] : TUT[i](); if (tt.dataset.s !== txt) { tt.dataset.s = txt; tt.innerHTML = txt; tt.classList.remove('go'); void tt.offsetWidth; tt.classList.add('go'); } tt.classList.remove('hidden'); } else tt.classList.add('hidden');
+  const tt = $('tut'); if (tut && state === 'play') { const i = Math.min(tut.step, TUT.length - 1), txt = inputMode === 'touch' ? (O.left ? TUTT[i].replace('on the left', 'on the right') : TUTT[i]) : TUT[i](); if (tt.dataset.s !== txt) { tt.dataset.s = txt; tt.innerHTML = txt; tt.classList.remove('go'); void tt.offsetWidth; tt.classList.add('go'); } tt.classList.remove('hidden'); } else tt.classList.add('hidden');
   const f = Math.max(0, pl.hp / pl.maxhp);
   $('hpFill').style.width = f * 100 + '%'; $('hpLag').style.width = hpLagV * 100 + '%'; $('hpCrack').style.opacity = Math.max(0, .75 - f) * 1.3;
   $('hpT').textContent = `${Math.ceil(pl.hp)} / ${pl.maxhp}`; $('emb').firstChild.textContent = run.embers;
