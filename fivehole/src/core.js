@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.52.0';
+const VERSION='0.53.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}

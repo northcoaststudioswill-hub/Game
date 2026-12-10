@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.52.0';
+const VERSION='0.53.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -1577,7 +1577,9 @@ const BOOTH={gas:[["THE KEEPER IS GASSED, HAL.","HE'S BLOWING LIKE MY NAN ON THE
  riv:[["{n} AND {m} ON THE SAME SHEET. THIS IS PERSONAL.","THEY DON'T EXCHANGE CHRISTMAS CARDS, HAL. THEY EXCHANGE ELBOWS."],["BAD BLOOD TONIGHT: {n}, {m}.","I'VE SEEN THE GROUP CHAT, HAL. YOU DON'T WANT TO."]],
  rivg:[["{n} SCORES ON {m}'S SHIFT!","THAT'S GOING IN THE GROUP CHAT, HAL."],["{n}! AND {m} HAS TO WATCH!","THERE'LL BE WORDS ABOUT THAT AT CHRISTMAS."]],
  rivh:[["{n} LEVELS {m}!","THAT'S NOT HOCKEY, HAL. THAT'S HISTORY."]],
- pen:[["{n} TO THE BOX. FIFTEEN SECONDS.","THE NAUGHTY STEP, HAL. PROPER."]],post:[["OFF THE IRON!","WOODWORK! WELL. METALWORK."]],
+ pen:[["{n} TO THE BOX. FIFTEEN SECONDS.","THE NAUGHTY STEP, HAL. PROPER."]],
+ ps:[["{n} TAKES HIM DOWN FROM BEHIND. PENALTY SHOT.","ALONE WITH THE KEEPER, HAL. LIKE A FIRST DATE."],["FROM BEHIND ON A BREAKAWAY. {m} GETS A FREE ONE.","CENTRE ICE. NOBODY HOME. NO PRESSURE. ALL THE PRESSURE."],["THAT'S A PENALTY SHOT. {n} WILL HEAR ABOUT THAT ONE.","IN THE GROUP CHAT, HAL. THE GROUP CHAT NEVER FORGETS."]],
+ psin:[["{m} SCORES ON THE PENALTY SHOT!","COLD. COLD AS THE POND."]],pssave:[["STOPPED! THE PENALTY SHOT IS SAVED.","THE KEEPER READ IT LIKE A MENU, HAL."]],post:[["OFF THE IRON!","WOODWORK! WELL. METALWORK."]],
  scrap:[["{n} AND {m} HAVE DROPPED THE GLOVES!","IS THIS LEGAL, HAL? ... IT'S ENCOURAGED?"],["HERE WE GO! {n} AND {m}!","SIX-MATCH BAN WHERE I'M FROM. CARRY ON."]],
  scrapw:[["{n} TAKES THE DECISION!","HE'S CHINNED HIM, HAL."],["{n} WINS IT!","AND THE OTHER LAD JUST SITS DOWN FOR A BIT? MARVELLOUS SPORT."]],
  open:[["LIVE FROM {v}. I'M HAL.","AND I'M NIGEL. NOBODY'S EXPLAINED THE RULES TO ME, HAL."]],win:[["THAT'S THE GAME!","A DIVORCE IN ANY LEAGUE, HAL."]]};
@@ -2228,7 +2230,7 @@ function benchSwap(p){const B=GM.bench[p.team],now=GM.t;if(!B)return;
  p.fat=Math.max(0,B.fat-(now-B.off)/35);p.stam=100;p.lock=false;p.ai.chg=0;p.played=1;GM.bench[p.team]=out;GM.chgT[p.team]=now;
  if(p.team===GM.P[GM.you].team)call('LINE CHANGE',p.name+' ON · '+out.name+' OFF','#9ff5e8')}
 function benchStop(){for(const t of[0,1]){if(!benchOK(t))continue;const c=GM.P.filter(q=>q.team===t&&q.human===null&&q.box<=0&&(q.fat||0)>.4).sort((a,b)=>b.fat-a.fat)[0];if(c)benchSwap(c)}}
-function faceoffSpots(first){const pk=GM.puck;if(!first){for(const p of GM.P)p.fat=(p.fat||0)*.7;benchStop()}Object.assign(pk,{x:0,z:0,y:first?0:26,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false,last:null,lastTeam:-1});
+function faceoffSpots(first){const pk=GM.puck;GM.ps=null;if(!first){for(const p of GM.P)p.fat=(p.fat||0)*.7;benchStop()}Object.assign(pk,{x:0,z:0,y:first?0:26,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false,last:null,lastTeam:-1});
  for(const p of GM.P){if(p.box>0)continue;const s=SPOTS[p.slot%3],d=tdir(p.team);p.x=s[0]*d;p.z=s[1]*d;p.vx=p.vz=0;p.yaw=d*1.5708;p.st='skate';p.t=0;p.chg=0;p.fx.frozen=0}
  for(const g of GM.G)if(g){g.z=0;g.tz=0;g.hold=0;g.st='skate';g.t=9}
  if(GM.so){const y=GM.P[0];y.x=-30;y.z=0;pk.x=-22;pk.y=0;pk.own=y;GM.so.t=8}
@@ -2467,10 +2469,10 @@ function doPoke(p){const pk=GM.puck,c=pk.own;if(!c||c.team===p.team||c.goalie)re
  const ch=pokeMod(p,c,.5+.04*bl(p,'pick')-.04*bl(c,'velcro')+(p.attr.hnd-c.attr.hnd)*.007+(GM.ruckus?.1:0)-(p.human?0:.22*(1-GM.ai)));if(ch<0){fxs2('tick');return}
  if(Math.random()<ch){loose(f[0]*55+rnd(-25,25),f[1]*55+rnd(-25,25),p,c);p.stats.stl++;p.juice=Math.min(100,p.juice+12);fxs('poke');if(Math.random()<.5)c.frT=GM.t+.15;else react(c,'slump',.6)}else fxs2('tick')}
 function doCheck(p){const pk=GM.puck;for(const t of GM.P){if(t.team===p.team||t.st==='down'||t.box>0)continue;if(dist(p,t)>10.5)continue;p.hitDone=true;
-  const legal=GM.ruckus||pk.own===t||GM.t-t.hadT<.7||hyp(t.x-pk.x,t.z-pk.z)<17;
+  const legal=GM.ruckus||pk.own===t||GM.t-t.hadT<.7||hyp(t.x-pk.x,t.z-pk.z)<17,fromBehind=psCan()&&pk.own===t&&GM.brk&&GM.brk.p===t&&(p.x-t.x)*tdir(t.team)<-1.5;
   if(Math.random()<evadeOf(t)){p.vx*=.4;p.vz*=.4;if(t.i===GM.you&&t.st!=='deke'){t.mvName='MISSED YOU';t.mvShowT=.7}return}
   const pw=p.attr.chk+6*bl(p,'wall')+hyp(p.vx,p.vz)*.22+(p.fx.giant>0?60:0)+(GM.ruckus?12:0),df=t.attr.chk*.62+rnd(0,22)+(t.fx.giant>0?60:0);
-  if(pw>df&&pw-df<12&&pk.own!==t){if(isMe(t))feel('hitme',.45);else if(isMe(p))feel('ihit',.45);stagger(t,p,40+pw-df);p.stats.h++;fxs('hit');GM.shake=Math.max(GM.shake,.15);pop('OOF!',t.x,13,t.z,'#ffc080')}
+  if(fromBehind&&pw>df){psStart(t,p);return}if(pw>df&&pw-df<12&&pk.own!==t){if(isMe(t))feel('hitme',.45);else if(isMe(p))feel('ihit',.45);stagger(t,p,40+pw-df);p.stats.h++;fxs('hit');GM.shake=Math.max(GM.shake,.15);pop('OOF!',t.x,13,t.z,'#ffc080')}
   else if(pw>df){if(isMe(t))feel('hitme',.6+(pw-df)/80);else if(isMe(p))feel('ihit',.6+(pw-df)/80);knock(t,p,pw-df);hitStop(clamp(.04+(pw-df)*.0012,.04,.09));pop(pick(POPW),t.x,14,t.z);p.stats.h++;beefUp(p,t);p.juice=Math.min(100,p.juice+15);fxs('hit');GM.shake=Math.max(GM.shake,.3);if(isRiv(p,t)){p.stats.rh=(p.stats.rh|0)+1;callB('rivh',{n:p.name,m:t.name});burn(p,t)}else{if(pw-df>26)callB('hit',{n:t.name});if(Math.random()<.2)burn(p,t)}
    if(!legal){p.box=15;p.st='box';p.stats.pen++;p.vx=p.vz=0;if(pk.own===p)loose(0,0);p.x=tdir(p.team)*-24;p.z=RZ+9;fxs('whistle');callB('pen',{n:p.name});ppStart(p)}}
   else{const dx=t.x-p.x,dz=t.z-p.z,l=hyp(dx,dz)||1;t.vx+=dx/l*40;t.vz+=dz/l*40;p.vx*=-.3;p.vz*=-.3;fxs('board')}
@@ -2527,6 +2529,19 @@ const tName=t=>{const G=GM;if(G.names)return G.names[t];const s=G.P.find(p=>p.te
 /* t is a man up when more of the other side are sitting than of its own. The clock shown is the shortest sentence that would even it */
 function ppOf(t){let a=[],b=0;for(const p of GM.P){if(p.box>0&&p.st==='box'){if(p.team!==t)a.push(p.box);else b++}}if(a.length<=b)return null;a.sort((x,y)=>y-x);return{n:a.length-b,t:a[b]}}
 function ppStart(p){const t=1-p.team;if(!ppOf(t)||GM.so||GM.dr)return;call('POWER PLAY',tName(t)+' · 15 SECONDS',tCol(t))}
+/* v0.53 penalty shots: checked from behind on a breakaway (not in RUCKUS, the drills, the shootout, half ice or online).
+   The whistle goes, the fouler's side and yours go to the boards, and the shooter gets it at centre, alone with the keeper. It
+   replaces the penalty. Saved, missed, the puck dies, or eight seconds: whistle, faceoff. A goal is a goal */
+function psCan(){const G=GM;return G&&!G.ruckus&&!G.so&&!G.dr&&!G.half&&!G.net&&!G.ps&&G.md&&G.md.size>1&&G.cfg.mode!=='hub'&&G.phase==='live'}
+function psStart(sh,fo){const G=GM,pk=G.puck,d=tdir(sh.team);fxs('whistle');G.ps={p:sh,t:8,fo};G.shake=Math.max(G.shake,.3);
+ const mine=G.P[G.you]&&G.P[G.you].team===sh.team;try{CALLS.length=0}catch(e){}call('PENALTY SHOT!',sh.name+' · '+fo.name+' FROM BEHIND',mine?'#58d078':'#e84a5f',1);try{callB('ps',{n:fo.name,m:sh.name})}catch(e){}fo.stats.pen++;
+ let i=0;for(const q of G.P){if(q.goalie||q===sh)continue;q.x=-d*30+(i%3)*-d*14;q.z=RZ-10-((i/3)|0)*8;q.vx=q.vz=0;q.st='skate';q.t=0;q.yaw=d>0?1.5708:-1.5708;i++}
+ sh.x=-d*4;sh.z=0;sh.vx=d*18;sh.vz=0;sh.yaw=d>0?1.5708:-1.5708;sh.st='skate';sh.t=0;sh.chg=0;
+ Object.assign(pk,{x:sh.x+d*4,z:0,y:0,vx:0,vz:0,vy:0,own:sh,gown:null,hot:false,shooter:null});G.brk={p:sh,t:G.t};
+ for(const g of G.G)if(g){g.x=-tdir(g.team)*(GX-5);g.z=0;g.vx=g.vz=0}if(isMe(sh)&&!G.net)G.slow=Math.max(G.slow,.35)}
+function psStep(dt){const G=GM,P=G.ps,pk=G.puck,sh=P.p;P.t-=dt;const d=tdir(sh.team);
+ if(P.t<=0||(!pk.own&&!pk.gown&&!pk.hot&&hyp(pk.vx,pk.vz)<25)||(pk.own&&pk.own!==sh)||pk.gown||(!pk.own&&(pk.x-sh.x)*d<-14)){
+  const saved=!!pk.gown;fxs('whistle');try{if(saved)callB('pssave',{m:sh.name})}catch(e){}call(saved?'SAVED!':'NO GOAL',saved?'THE KEEPER WINS IT':'PENALTY SHOT',saved?'#ffd94d':'#a8a0c0');G.ps=null;G.brk=null;G.phase='faceoff';G.pt=0;faceoffSpots()}}
 /* breakaways: the carrier is past centre with nobody back but the keeper. The keeper comes out to cut the angle */
 function brkStep(dt){const G=GM,pk=G.puck,c=pk.own;
  for(const g of G.G)if(g){const b=G.brk,w=b&&b.p===c&&c&&c.team!==g.team&&dist(c,g)>46?13:0;g.out=(g.out||0)+(w-(g.out||0))*Math.min(1,dt*2.4);g.x=-tdir(g.team)*(GX-5)+tdir(g.team)*g.out}
@@ -2548,7 +2563,7 @@ function take(p){const pk=GM.puck,pass_=pk.to===p&&pk.last&&pk.last!==p;
   else if(!p.human&&p.ai&&GM.phase==='live'&&!GM.dr&&!GM.so)aiOneTimer(p)}}
 /* NHL 25's skill one-timer: the ring closes on you as the pass comes; be on it as it lands */
 function otPop(p,g){p.otShow=.9;p.otG=g;pop(g,p.x,15,p.z,g==='PERFECT'?'#ffd94d':g==='GOOD'?'#58d078':'#e88020');if(g==='PERFECT'){fxs('ooh');GM.shake=Math.max(GM.shake,.12)}}
-function goal(team){if(GM.dr){drillGoal(team);return}if(GM.half){const sh=GM.puck.shooter;if(sh&&!sh.goalie&&sh.team!==GM.hoff){halfNoGoal();return}team=GM.hoff;GM.hck=1-team}if(GM.cfg.mode==='hub'&&XB.on){xbRes('in');return}if(VEN===VENUE.pond)fireworks(GM.cfg.mode==='hub'?3:2);if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
+function goal(team){if(GM.dr){drillGoal(team);return}if(GM.ps){const n=GM.ps.p.name;GM.ps=null;GM.brk=null;try{callB('psin',{m:n})}catch(e){}}if(GM.half){const sh=GM.puck.shooter;if(sh&&!sh.goalie&&sh.team!==GM.hoff){halfNoGoal();return}team=GM.hoff;GM.hck=1-team}if(GM.cfg.mode==='hub'&&XB.on){xbRes('in');return}if(VEN===VENUE.pond)fireworks(GM.cfg.mode==='hub'?3:2);if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
   pk.x=0;pk.z=GM.cfg.mode==='hub'?10:0;pk.y=0;pk.vx=pk.vz=pk.vy=0;pk.hot=false;pk.sup=false;pk.own=null;pk.gown=null;return}
  const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;if(GM.you>=0&&GM.P[GM.you])feel(team===GM.P[GM.you].team?'goal':'goalvs');GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;GM.hl=sc||null;GM.gEnd=tdir(team);GM.scorer=sc;for(const q of GM.P)q.hug=0;if(GM.rec)GM.rpBuf=GM.rec;
  pk.vx*=.1;pk.vz*=.1;pk.hot=false;fxs('horn');fxs('crowd');
@@ -2726,7 +2741,8 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  halfStep();
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
  lineStep();
- for(const p of G.P){if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
+ if(G.ps&&G.phase==='live')psStep(dt);
+ for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
  const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<8.2&&l>.01){
   const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(8.2-l)/(ma+mb);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;

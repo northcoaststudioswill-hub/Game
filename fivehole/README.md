@@ -10,6 +10,12 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.53 — penalty shots
+
+- **Penalty shots.** If you're on a breakaway and someone checks you from behind, the whistle goes. Everybody else waits at the boards, and you get the puck at centre ice, alone with the keeper. It works the other way too: catch somebody from behind on their breakaway and they get one on your goalie. It replaces the penalty. A goal counts; a save, a miss, a dead puck or eight seconds and it's a faceoff. Not in RUCKUS (no whistle), the drills, the shootout, half-ice 1 on 1 or online games.
+- Hal and Nigel have lines for the call, the goal and the save.
+- In six minutes of computer-vs-computer 3 on 3 it came up once in about 13 to 20 breakaways, so it should stay a rare moment.
+
 ## v0.52 — team sweaters
 
 - **Team sweaters.** In team games (3 on 3, RUCKUS, the Cup, the Pond Classic), if you're wearing a sweater from the closet, your whole line wears it too, and the other side wears theirs: the other side's home sweater, or whichever of POCKET LANTERN HOME / MISTAKE BAY AWAY you're not in. Two teams, two uniforms. Turn it off in OPTIONS · TEAM SWEATERS. Nobody changes if you wear no sweater.
