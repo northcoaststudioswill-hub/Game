@@ -211,6 +211,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   forearm across the body, `+s` out.
 - Wheel (kits/wheel, Quote key / hold X / Wheel button; `kit.wheelAdd` for game entries), barks (kits/barks: pools
   of lines on events, no repeats; juice emits `lastFoe`), winter (kits/winter: aurora on cold nights, breath; `"cold": true`).
+- Traps (kits/traps): `{ type: 'trap', kind, area, every, tell, on, step, after, disarm, comic }` run idle -> tell ->
+  strike -> rest; `{ type: 'traplines', n }` waits two frames, then lays traps on the nav route from the start
+  checkpoint to the farthest flag/key/door/pickup. Prompt words: traps, booby traps, gauntlet, temple run.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

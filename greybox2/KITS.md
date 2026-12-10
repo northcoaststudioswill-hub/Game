@@ -1871,6 +1871,27 @@ the mount she rides), so a jump, a run cycle or a dance reads as one picture. Sk
 
 kit: `trail`, `trailCopies`, `trailOn`
 
+## traps
+
+*kits · on · needs render, character, level · uses nav, ui, health, sound, particles, interact, motion, enemies, camera*
+
+```
+TRAPS: hazards that warn before they strike, so they can be read, timed, dodged and disarmed. Every trap runs the
+same cycle: idle -> tell (it glows, shakes and clicks for `tell` s) -> strike (harms anyone in its zone for `on` s)
+-> rest. It starts by a timer (`every` s, `offset`), when someone steps into its zone (`step`: true), or when another
+trap strikes (`after`: that trap's id), so traps chain. During the tell she can disarm one she stands by (E / USE)
+if it says `disarm`: true. Foes are hurt too, and the ones that see a tell step out of its zone.
+{ "type": "trap", "kind": "spikes" | "flame" | "blade" | "crusher" | "darts" | "shock", "area": [x0, z0, x1, z1],
+"every": 3, "offset": 0, "tell": 0.8, "on": 0.6, "damage": 20, "step": false, "after": "id", "id": "t1",
+"disarm": false, "dir": "+x" (darts fly this way), "comic": false (harmless knock and a boing instead) }
+A line of traps along the way: { "type": "traplines", "n": 4, "from": [x, z], "to": [x, z], "seed": 1 } waits for
+the level, finds the walking route (kits/nav) from the start to `to` (or the farthest flag, key, door or pickup)
+and lays mixed traps across it, staggered so there is always a gap to time; one of them can be disarmed.
+Kit: traps() -> states, trapFire(id), trapDisarm(id). Events: trapTell (id), trapStrike (id), trapDisarmed (id).
+```
+
+kit: `trapDisarm`, `trapFire`, `traps`
+
 ## travel
 
 *kits · on · needs ui, input, hero, render, level, motion, camera · uses missions, hud, flow, quests*

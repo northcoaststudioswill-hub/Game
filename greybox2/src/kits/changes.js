@@ -49,6 +49,8 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [gb.pitch.POST_RE, (P, m) => { const k = gb.pitch && gb.pitch.postWord ? gb.pitch.postWord(m.input) : null; if (!k || k === P.post) return false; P.post = k; return k + ' look'; }, 'make it look like old film / noir / vhs / retro / comic / dreamy'],
     [/\b(auto[- ]?(fire|firing|weapons?|attacks?)|survivors?[- ]?(like|style)|bullet heaven|weapons that fire by themselves)\b/, (P) => { if (P.arsenal) return false; P.arsenal = true; P.many = Math.max(P.many || 1, 1.8); return 'auto weapons'; }, 'add auto weapons'],
     [/\b(no|without|remove) (the )?(auto[- ]?weapons?|auto[- ]?fire|arsenal)\b/, (P) => { if (!P.arsenal) return false; P.arsenal = false; return 'no auto weapons'; }, 'remove the auto weapons'],
+    [/\b(no|without|remove) (the )?(booby[- ]?)?traps?\b/, (P) => { if (!P.traps) return false; P.traps = false; return 'no traps'; }, 'remove the traps'],
+    [/\b(traps?|booby[- ]?traps?|spike traps?)\b/, (P) => { if (P.traps) return false; P.traps = true; return 'traps along the way'; }, 'add traps'],
     [/\b(always day|no night|never night|stop the clock)\b/, (P) => { if (!P.dayCycle && P.alwaysDay) return false; P.dayCycle = false; P.alwaysDay = true; return 'always day'; }, 'always day'],
     [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
     [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
