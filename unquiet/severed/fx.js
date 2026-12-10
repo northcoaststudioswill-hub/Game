@@ -128,7 +128,7 @@ const streakTex = () => tex('streak', 256, (g, R) => {
 });
 const QUAD = new THREE.PlaneGeometry(1, 1);
 export function lungeMark(scene, len = 3.8, w = 1) { const m = new THREE.Mesh(QUAD, flatMat(streakTex(), 0xe8e0d8, .1)); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.scale.set(w, len, 1); m.renderOrder = 1; m.userData.len = len; scene.add(m); return m; }
-export function lungeMarkSet(m, x, z, dx, dz, k) { const L = m.userData.len; m.position.set(x + dx * L / 2, .035, z + dz * L / 2); m.rotation.y = Math.atan2(dx, dz) + Math.PI; m.material.opacity = .15 + k * .6; }
+export function lungeMarkSet(m, x, z, dx, dz, k) { const L = m.userData.len; m.position.set(x + dx * L / 2, .035, z + dz * L / 2); m.rotation.y = Math.atan2(dx, dz) + Math.PI; m.material.opacity = .3 + k * .7; m.material.color.setRGB(1, .93 - k * .3, .85 - k * .45); }
 // where a Snuffer means to put the light out: the cup coming down, seen from underneath, and the smoke curling under it
 const snuffTex = () => tex('snuff', 256, (g, R) => {
   const gr = g.createRadialGradient(0, 0, R * .1, 0, 0, R * .95); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.7, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .95, 0, 6.3); g.fill();

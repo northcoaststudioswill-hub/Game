@@ -233,6 +233,21 @@ Breaking Orsolo's gate no longer ends the run. The gate opens inward, into the i
 
 **Floor plans.** Street chambers, Warden rooms and quiet rooms are no longer always square. Each takes one of eight outlines, never the same twice running: an octagon, a round court, a cross, a funnel that opens out from the door, a taper that closes toward the far doors, a hall pinched in the middle, a stepped dog-leg, or the plain square. Wall mass fills what the outline leaves out: tall to the north and west, broken down to a parapet on the open south and east. Nothing is built inside the walls, a dash goes through props but never through a wall, and shots stop at them (`PLANS` in `levels.js`).
 
+**Troubles.** After your first run, about six chambers in ten have one thing about them that is different this time, chosen fresh every run and never the same twice running. It is named when you walk in, and seeing it off pays 8 glints (`TROUBLES` in `game.js`):
+- **The Bell Hour**: a bell over the room tolls every seven seconds or so. Its ring hurts the Stilled too. Commonest in the Bellyard.
+- **Lamps Out**: the room is dark but for Ode's torch and two drifting pools of light. Not in the Quiet Market; commonest in the Halls, the Glazeworks and the Seats.
+- **The Hush Rises**: hush closes in from the walls while the fight lasts, and stings outside its edge. It draws back when the room is clear.
+- **Watched**: an extra kite in each wave.
+- **A Kept Lamp**: a Static lamp stands in the room. Inside its ring of light Ode's strikes do 30% more.
+- **The Drill**: the Stilled move on one count, all together, in hard surges.
+
+**How they move.**
+- The **Stilled** no longer queue. Each holds its own angle and comes round the side, and they walk on the Cantors' count: held a beat, then forward, so a crowd surges and stops.
+- **Penitents** come in weaving side to side, and skid and stumble when a lunge misses.
+- **Glazers** spring away sideways after every throw.
+- **Lantern Moths** flick off to one side when Ode swings near them (once every couple of seconds).
+- **Bellwardens charge.** From mid range one sets its shoulder and follows Ode with it, a streak on the floor showing the line; then it stops following, and goes. It knocks its own Stilled aside on the way. If it runs into a wall it is stunned and open.
+
 **Attacks look like what makes them** (`fx.js`):
 - A **Stilled**'s chop crazes the floor in a fan where the arm will land. A **Bellwarden**'s slam crazes a full circle and a bronze bell-mouth closes over the cracks.
 - **Rings** are drawn as the sound they are, in a band that stays the same width however far it travels: the Cantors' hum is a trembling five-line stave, bells send a bright lip with ripples behind it, Mereth's rings are small flames, a slam throws porcelain grit. Ode's own rings stay Static teal.

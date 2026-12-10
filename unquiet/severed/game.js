@@ -492,7 +492,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
-  window.__game = { ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -1006,7 +1006,7 @@ function newRun() {
   if (save.proj.rack) { const P = BOONS.filter(x => x.n !== 'Calder\'s Fire' && x.n !== 'Kindled Heart'), b = P[ri(P.length)]; b.f(1); run.boons.push(b.n); setTimeout(() => stamp(`Pell's spare gift: ${b.n}`), 900); }
 }
 function clearRoom() {
-  clearSmoke(); clearBossFx(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
+  clearSmoke(); clearBossFx(); clearTrouble(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
   drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
@@ -1059,6 +1059,7 @@ function enterRoom(k, reward, ch) {
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
     if (run.reward === 'rest') { waves = []; clearT = 1.1; room.calm = 1; room.rest = 1; }
+    setTrouble();
     const first = run.ch === 'street'; if (run.reward === 'rest') { showBanner('', 'A quiet room. Somebody kept a lamp lit here.'); } else if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
@@ -1911,7 +1912,7 @@ function strikeLands() {
     chain(hit);
   } else if (mv === 'slam') crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, .8);
 }
-const wMul = () => (1 + .12 * ((save.wlv || {})[weapon()] || 0)) * (save.whet && weapon() === 'horns' ? 1.25 : 1);
+const wMul = () => (1 + .12 * ((save.wlv || {})[weapon()] || 0)) * (save.whet && weapon() === 'horns' ? 1.25 : 1) * (pl && pl.lampOn ? 1.3 : 1);
 // the Bass's smash: the floor cracks and a ring of force rolls out, hitting whoever the blow itself missed
 function shockwave(x, z) {
   crackFx(x, z, 1.6); addRing(x, z, .3, 11, 3.8, 0, true); addShake(.25); rum(200, .6, .6); S.slam(); burst(x, .1, z, 30, C_DUST, 5, 1.5, .6);
@@ -2450,13 +2451,14 @@ function clearVesper() { if (vesper) { scene.remove(vesper.g); vesper = null; } 
 // the newer Stilled: Glazers lob porcelain from a distance, Penitents run and throw themselves at Ode
 function glazerAI(e, dt, d, ax, az) {
   const a = e.a; let vx = 0, vz = 0;
+  if (e.hopT > 0) { e.hopT -= dt; return [e.hx * 7.5, e.hz * 7.5]; } // it never throws twice from the same place
   if (e.st === 'chase') {
     if (d < 3.6) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 7) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .5; vz = ax * e.strafe * e.spd * .5; }
     if (Math.abs(a.x) > HN - 1.2 || Math.abs(a.z) > HN - 1.2) e.strafe *= -1;
     if (e.cd <= 0 && d < 10) { e.st = 'wind'; e.stT = .75; a.play('lob', { speed: 1.07 }); S.windup('v', .7); }
   } else if (e.st === 'wind') {
     faceTo(a, pa.x, pa.z, dt, 8); a.seize = Math.min(.5, a.seize + dt * 2);
-    if (e.stT <= 0) { const an = Math.atan2(pa.x - a.x, pa.z - a.z); for (const o of [0, -.18, .18]) { fireShot(a.x, a.z, an + o, 4.2, e.dmg, 'a Glazer'); shots[shots.length - 1].glaze = 1; } e.st = 'chase'; e.cd = 2.8 + Math.random(); S.shot(); }
+    if (e.stT <= 0) { const an = Math.atan2(pa.x - a.x, pa.z - a.z); for (const o of [0, -.18, .18]) { fireShot(a.x, a.z, an + o, 4.2, e.dmg, 'a Glazer'); shots[shots.length - 1].glaze = 1; } e.st = 'chase'; e.cd = 2.8 + Math.random(); S.shot(); e.hopT = .3; e.hx = -az * e.strafe * .85 - ax * .5; e.hz = ax * e.strafe * .85 - az * .5; a.play('hop', { snap: true }); burst(a.x, .05, a.z, 6, C_DUST, 2, .6, .4); }
   }
   if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
   return [vx, vz];
@@ -2501,9 +2503,10 @@ function smokeFrame(dt) {
 function clearSmoke() { smokes.forEach(s => scene.remove(s.g)); smokes = []; if (pl) pl.smoke = false; }
 function penitentAI(e, dt, d, ax, az) {
   const a = e.a; let vx = 0, vz = 0;
-  if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); e.tm = lungeMark(scene); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
+  if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d > 2.4) { const w = Math.sin(time * 7 + (e.kph ?? (e.kph = rnd(0, 6)))) * .75; vx += -az * w * e.spd; vz += ax * w * e.spd; } // it comes on its knees, side to side, never straight
+    if (d < 4.8 && d > 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .42; e.ldx = ax; e.ldz = az; S.windup('f', .4); a.play('rise', { speed: 1.6 }); e.tm = lungeMark(scene); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } else if (d <= 1.4 && e.cd <= 0) { e.st = 'wind'; e.stT = .3; e.ldx = ax; e.ldz = az; } }
   else if (e.st === 'wind') { faceTo(a, pa.x, pa.z, dt, 12); e.ldx = ax; e.ldz = az; a.seize = Math.min(.7, a.seize + dt * 3); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, ax, az, 1 - Math.max(0, e.stT) / .42); if (e.stT <= 0) { e.st = 'lunge'; e.stT = .36; e.hitP = 0; a.play('chop', { speed: 1.5 }); } }
-  else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; if (!pl.cling && pl.inv <= 0 && pa.dashT <= 0 && Math.random() < .5) startCling(e); else hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); } }
+  else if (e.st === 'lunge') { vx = e.ldx * 10; vz = e.ldz * 10; if (Math.random() < .6) burst(a.x, .1, a.z, 1, C_DUST, 1, .5, .3); if (!e.hitP && d < .95) { e.hitP = 1; if (!pl.cling && pl.inv <= 0 && pa.dashT <= 0 && Math.random() < .5) startCling(e); else hurtPlayer(e.dmg, 'a Penitent'); } if (e.stT <= 0) { e.st = 'rec'; e.stT = .75; e.cd = 2 + Math.random(); if (!e.hitP) { a.slots = []; a.play('stagger', { snap: true, speed: 1.15 }); burst(a.x, .05, a.z, 8, C_DUST, 2.5, .6, .4); } } }
   else if (e.st === 'cling') { e.clT += dt; e.clAll += dt; if (e.clT > .8) { e.clT = 0; hurtPlayer(4, 'a Penitent', true); a.seize = .9; } if (e.clAll > 6) throwOff(true); return [0, 0]; }
   else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
   if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
@@ -2737,7 +2740,7 @@ function update(dt) {
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
   if (playing && door && !nd.shut && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
-  if (playing) hazards(dt);
+  if (playing) hazards(dt); troubleFrame(dt, playing);
 
   /* waves */
   if (playing && run.room < ROOMS && waveI < waves.length && !ents.length && !tele.length) {
@@ -2758,7 +2761,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; room.calm = 1; gainXp(3); stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; room.calm = 1; gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
@@ -2873,20 +2876,22 @@ function updEnemy(e, dt, playing) {
   const d = dist(a, pa), ax = (pa.x - a.x) / (d || 1), az = (pa.z - a.z) / (d || 1);
   let vx = 0, vz = 0;
   e.kx *= Math.pow(.002, dt); e.kz *= Math.pow(.002, dt); burnFrame(e, dt); if (e.chill > 0) e.chill -= dt;
-  if (e.tm && (e.st !== 'wind' || e.dying)) dropTm(e);
+  if (e.tm && ((e.st !== 'wind' && e.st !== 'aim') || e.dying)) dropTm(e);
   if (e.stun > 0) { e.stun -= dt; a.seize = 0; if (e.held > 0) { e.held -= dt; a.seize = 1; a.control = 1.5; if (Math.random() < dt * 6) burst(a.x, 1.2, a.z, 1, C_INK, .6, .5, .4); } }
   else if (playing) {
     e.cd -= dt; e.stT -= dt;
     if (e.t === 'f') {
-      if (e.st === 'chase') { if (d > 1.05) { vx = ax * e.spd; vz = az * e.spd; } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); } }
+      if (e.st === 'chase') { if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); } }
       else if (e.st === 'wind') {
         faceTo(a, pa.x, pa.z, dt, 5); a.seize = Math.min(.45, a.seize + dt * 2); if (e.tm) chopMarkSet(e.tm, a.x, a.z, a.yaw, 1 - Math.max(0, e.stT) / .5); // the Cantors take the arm, and the floor crazes where it will come down
         if (e.stT <= 0) { if (dist(a, pa) < 1.45) hurtPlayer(e.dmg, 'a Stilled'); burst(a.x + Math.sin(a.yaw) * .9, .08, a.z + Math.cos(a.yaw) * .9, 7, C_DUST, 2, 1, .4); e.st = 'rec'; e.stT = .5; e.cd = 1.3; S.land('f'); }
       } else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
       if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
     } else if (e.t === 'v') {
-      a.wind = e.st === 'wind';
-      if (e.st === 'chase') {
+      a.wind = e.st === 'wind'; e.evCd = (e.evCd || 0) - dt;
+      if (e.evT > 0) { e.evT -= dt; vx = e.evx * 9 - ax * 3; vz = e.evz * 9 - az * 3; if (Math.random() < dt * 40) burst(a.x, 1.2, a.z, 1, [.85, .82, .75], .6, .4, .4); } // off the swing in a puff of wing dust
+      else if (e.st === 'chase' && pl.atkT > 0 && d < 2.9 && e.evCd <= 0) { e.evCd = 2.4; e.evT = .22; e.evx = -az * e.strafe; e.evz = ax * e.strafe; e.strafe *= -1; }
+      else if (e.st === 'chase') {
         if (d < 3.4) { vx = -ax * e.spd; vz = -az * e.spd; } else if (d > 6) { vx = ax * e.spd; vz = az * e.spd; } else { vx = -az * e.strafe * e.spd * .6; vz = ax * e.strafe * e.spd * .6; }
         if (Math.abs(a.x) > HN - 1 || Math.abs(a.z) > HN - 1) e.strafe *= -1;
         if (e.cd <= 0 && d < 9) { e.st = 'wind'; e.stT = .6; S.windup('v', .6); }
@@ -2901,13 +2906,25 @@ function updEnemy(e, dt, playing) {
     } else if (e.t === 'n') { [vx, vz] = snufferAI(e, dt, d, ax, az);
     } else if (e.t === 'g' || e.t === 'r') { [vx, vz] = (e.t === 'g' ? glazerAI : penitentAI)(e, dt, d, ax, az);
     } else if (e.t === 'b') {
-      if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; if (d < 2 && e.cd <= 0) { e.st = 'wind'; e.stT = .9; a.play('bellslam'); S.windup('b', .9); e.tm = slamMark(scene, a.x, a.z, 2.1); } }
+      if (e.st === 'chase') { vx = ax * e.spd; vz = az * e.spd; e.chCd = (e.chCd ?? rnd(1.5, 4.5)) - dt;
+        if (d > 4.6 && d < 9.5 && e.chCd <= 0 && e.cd <= 0) { e.st = 'aim'; e.stT = .85; e.ldx = ax; e.ldz = az; a.slots = []; a.play('brace', { snap: true }); S.windup('b', .85); e.tm = lungeMark(scene, 8, 1.7); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); vx = vz = 0; }
+        else if (d < 2 && e.cd <= 0) { e.st = 'wind'; e.stT = .9; a.play('bellslam'); S.windup('b', .9); e.tm = slamMark(scene, a.x, a.z, 2.1); } }
       else if (e.st === 'wind') {
         faceTo(a, pa.x, pa.z, dt, 3); a.seize = Math.min(.6, a.seize + dt * 1.5); slamMarkSet(e.tm, 1 - Math.max(0, e.stT) / .9); e.tm.position.set(a.x, .035, a.z);
         if (e.stT <= 0) {
           dropTm(e); crackFx(a.x, a.z, 2); shards(a.x, .3, a.z, 10, 3); if (dist(a, pa) < 2.1) hurtPlayer(e.dmg, 'a Bellwarden'); addShake(.18); S.land('b'); rum(180, .7 * Math.max(.2, 1 - dist(a, pa) / 7), .3);
           burst(a.x, .05, a.z, 30, C_DUST, 5, 1.5, .6); addRing(a.x, a.z, .3, 9, 2.2, 0, false); e.st = 'rec'; e.stT = .7; e.cd = 2.4;
         }
+      } else if (e.st === 'aim') { // the charge: it sets its shoulder and follows you with it, then stops following. That is when to move
+        if (e.stT > .28) { e.ldx = ax; e.ldz = az; faceTo(a, pa.x, pa.z, dt, 6); } a.seize = Math.min(.5, a.seize + dt * 1.5); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, e.ldx, e.ldz, 1 - Math.max(0, e.stT) / .85);
+        if (e.stT <= 0) { e.st = 'charge'; e.stT = .84; e.hitP = 0; e.lx = a.x; e.lz = a.z; e.stuck = 0; e.ran = new Set(); a.slots = []; a.play('shoulder', { snap: true }); S.land('f'); }
+      } else if (e.st === 'charge') {
+        vx = e.ldx * 9.5; vz = e.ldz * 9.5; a.seize = 0; if (Math.random() < dt * 50) burst(a.x, .05, a.z, 1, C_DUST, 1.5, .6, .4);
+        if (!e.hitP && d < 1.3 && pa.dashT <= 0) { e.hitP = 1; hurtPlayer(e.dmg * 1.1, 'a Bellwarden'); addShake(.2); }
+        for (const o of ents) if (o !== e && !o.dying && !o.cant && !e.ran.has(o) && dist(o.a, a) < 1.2) { e.ran.add(o); hurtEnemy(o, 10, e.ldx * 7, e.ldz * 7); o.stun = Math.max(o.stun, .7); } // it does not go round its own
+        const moved = Math.hypot(a.x - e.lx, a.z - e.lz); e.lx = a.x; e.lz = a.z; if (dt > 0 && moved < 9.5 * dt * .35) e.stuck += dt; else e.stuck = 0;
+        if (e.stuck > .08) { e.st = 'rec'; e.stT = 1.1; e.stun = 1.5; e.cd = 1.5; e.chCd = 6 + Math.random() * 3; crackFx(a.x + e.ldx * .8, a.z + e.ldz * .8, 1.2); shards(a.x, .8, a.z, 8, 3); S.land('b'); addShake(.22); a.slots = []; a.play('stagger', { snap: true, speed: .7 }); texts.push({ x: a.x, y: 2.9, z: a.z, t: 1, s: 'stunned', c: '#e8e4d8', big: false }); } // into a wall: open for a moment
+        else if (e.stT <= 0) { e.st = 'rec'; e.stT = .8; e.cd = 1.2; e.chCd = 5.5 + Math.random() * 3; a.slots = []; a.play('stagger', { snap: true, speed: 1.1 }); }
       } else { a.seize = Math.max(0, a.seize - dt * 2); if (e.st === 'rec' && e.stT <= 0) e.st = 'chase'; }
     } else { e.moveX = e.moveZ = 0; updBoss(e, dt, d, ax, az); vx = e.moveX; vz = e.moveZ; }
   }
@@ -2917,6 +2934,55 @@ function updEnemy(e, dt, playing) {
   a.update(dt, time); flashUpd(a, dt); react(e, dt);
   collide(a, e.r, false);
   if (a.group && a.group.position) { if (e.t !== 'v' && e.t !== 'w') a.group.position.set(a.x, -(a.sink || 0), a.z); }
+}
+// How the Stilled walk. They do not queue: each holds its own angle off the straight line and comes round the side.
+// And they move on the Cantors' count: held a moment, then walked forward, so a crowd of them surges and stops together.
+function stilledStep(e, d, ax, az) {
+  if (e.slot == null) { e.slot = rnd(-1, 1); e.beat = rnd(0, .7); }
+  let dx = ax, dz = az; if (d > 2) { const k = e.slot * Math.min(.95, (d - 2) * .28); dx = ax * Math.cos(k) - az * Math.sin(k); dz = az * Math.cos(k) + ax * Math.sin(k); }
+  const drill = trouble && trouble.k === 'drill', u = Math.max(0, Math.sin(time * (drill ? 2.7 : 2.2) + (drill ? 0 : e.beat))), pulse = drill ? .2 + 3 * u * u : .5 + 1.1 * u;
+  if (u < .06 && e.a.seize < .3) e.a.seize = drill ? .5 : .3; // the held beat
+  return [dx * e.spd * pulse, dz * e.spd * pulse];
+}
+/* ---------- troubles: the one thing about a chamber that is different this time. Chosen fresh every run, never the same twice running ---------- */
+const TROUBLES = {
+  bell: ['THE BELL HOUR', 'A bell over this room tolls on the count. Its note hurts the Stilled too.'],
+  dark: ['LAMPS OUT', 'The Snuffers have been through here. You see what your torch reaches, and no further.'],
+  tide: ['THE HUSH RISES', 'It is coming in from the walls. Finish this before it closes.'],
+  kites: ['WATCHED', 'Kites over this room. Hollis is looking through them.'],
+  lamp: ['A KEPT LAMP', 'Somebody kept a lamp lit here. In its light your strikes land harder.'],
+  drill: ['THE DRILL', 'The Stilled here move on the count, all at once, and faster for it.']
+};
+let trouble = null;
+function clearTrouble() { if (trouble) for (const o of trouble.objs) scene.remove(o); trouble = null; if (pl) pl.lampOn = false; }
+function setTrouble() {
+  clearTrouble(); const d = spec().d || 1, force = window.__trouble;
+  if (!force && (save.runs < 1 || run.reward === 'rest' || run.ch === 'warden' || (run.room === 1 && run.ch === 'street') || Math.random() > .62)) return;
+  const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2 }; delete W[run.lastTrouble];
+  let k = force, r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); if (!k) for (const [n, w] of Object.entries(W)) { r -= w; if (r <= 0) { k = n; break; } } if (!TROUBLES[k]) return;
+  const T = trouble = { k, objs: [], ann: .5, t: 0 }; run.lastTrouble = k; const add = o => { scene.add(o); T.objs.push(o); return o; };
+  if (k === 'bell') { const [x, z] = freeSpot(rnd(-2, 2), rnd(-3, 1), 1.2); T.x = x; T.z = z; T.cd = 5; T.mark = slamMark(scene, x, z, 1.3); T.objs.push(T.mark); T.mark.material.opacity = 0; T.mark.userData.lip.material.opacity = .18; }
+  else if (k === 'dark') { startDark(3); bfx.dark.torch = 1; bfx.dark.ta = .88; bfx.dark.P[0].rim.visible = false; }
+  else if (k === 'tide') { T.R = 17; const m = new THREE.Mesh(new THREE.RingGeometry(1, 4, 72, 1), basic(0x4a1c8a, .5)); m.rotation.x = -Math.PI / 2; m.position.y = .045; m.renderOrder = 1; add(m); T.m = m; T.rim = add(soundRing(scene, 'hum', 0, 0)); T.tick = 0; }
+  else if (k === 'kites') { if (waves[0]) waves[0].push('w'); if (waves[1]) waves[1].push('w'); }
+  else if (k === 'lamp') { const [x, z] = freeSpot(rnd(-3, 3), rnd(-2, 3), 1.3), g = new THREE.Group(); g.position.set(x, 0, z); T.x = x; T.z = z; T.r = 3.3;
+    const part = (geo, mat, y) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; g.add(o); return o; }, iron = surfMat(envU(), [.2, .2, .22]);
+    part(attrs(new THREE.CylinderGeometry(.05, .08, 1.9, 8), 11), iron, .95); part(attrs(new THREE.CylinderGeometry(.2, .14, .08, 8), 11), iron, 1.93); part(attrs(new THREE.ConeGeometry(.22, .16, 8), 11), iron, 2.4);
+    for (let i = 0; i < 4; i++) { const b = part(attrs(new THREE.CylinderGeometry(.012, .012, .4, 4), 11), iron, 2.16); b.position.x = Math.cos(i * 1.571) * .16; b.position.z = Math.sin(i * 1.571) * .16; }
+    T.fl = part(new THREE.SphereGeometry(.09, 8, 6), basic(0x9ff5ea, 1, true), 2.14); part(new THREE.SphereGeometry(.5, 10, 8), basic(0x3fd6c8, .16, true), 2.14); add(g);
+    T.pool = add(flat(discGeo, basic(0x3fd6c8, .07, true), x, z, T.r)); T.ring = add(flat(ringGeo, basic(0x3fd6c8, .55, true), x, z, T.r)); room.pillars.push({ x, z, r: .22 }); if (room.lights) room.lights.push({ x, y: 2.1, z, r: 6, c: new THREE.Color(0x3fd6c8).multiplyScalar(1.3), fl: 1, ph: 0 }); }
+}
+function troubleFrame(dt, playing) {
+  const T = trouble; if (!T || !playing) return; const fight = !door && (ents.some(e => !e.dying) || tele.length > 0 || waveI < waves.length);
+  if (T.ann > 0 && !arrive && !sceneT && !talk) { T.ann -= dt; if (T.ann <= 0) { showBanner(TROUBLES[T.k][0], TROUBLES[T.k][1]); S.tollWarn(.6); } }
+  if (T.k === 'bell') { const sc = 1 + (run.room - 1) * .16; if (fight) T.cd -= dt; const w = fight && T.cd < 1.2 ? 1 - Math.max(0, T.cd) / 1.2 : 0; if (fight && T.cd < 1.2 && T.cd + dt >= 1.2) S.tollWarn(1.1);
+    slamMarkSet(T.mark, w); T.mark.material.opacity = w * .3; T.mark.userData.lip.material.opacity = .18 + w * .7;
+    if (T.cd <= 0) { T.cd = 7.5; addRing(T.x, T.z, .5, 6.5, 15, 9 * sc, false, 'a tolling bell', 20); S.toll(1.1); addShake(.14); rum(240, .5, .3); burst(T.x, .2, T.z, 16, [.9, .65, .35], 3, 2, .5); } }
+  else if (T.k === 'dark') { const D = bfx.dark; if (D && D.torch) { const p = D.P[0]; p.x = p.tx = pa.x; p.z = p.tz = pa.z; p.r = 3.1 + Math.sin(time * 9) * .08; if (!fight && !D.dying) stopDark(); } }
+  else if (T.k === 'tide') { T.R = fight ? Math.max(5.2, T.R - dt * .2) : Math.min(19, T.R + dt * 6); T.m.scale.setScalar(T.R); T.m.material.opacity = .42 + .08 * Math.sin(time * 3); soundRingSet(T.rim, T.R, time, fight ? 1 : .3);
+    if (fight && Math.hypot(pa.x, pa.z) > T.R + .1) { T.tick -= dt; if (T.tick <= 0) { T.tick = .7; hurtPlayer(3, 'the rising hush', true); pa.seize = Math.max(pa.seize, .4); } } else T.tick = .25; }
+  else if (T.k === 'lamp') { const on = Math.hypot(pa.x - T.x, pa.z - T.z) < T.r; if (on !== pl.lampOn) { pl.lampOn = on; if (on) { S.pickup('scrap'); burst(pa.x, 1, pa.z, 10, C_TEAL, 2, 1.5, .5); } }
+    const k = .85 + .2 * Math.sin(time * 14) * Math.sin(time * 5); T.fl.scale.set(k, 1.5 * k, k); T.ring.material.opacity = on ? .85 : .4; T.pool.material.opacity = on ? .13 : .06; }
 }
 // Hollis's strings: violet lines from Orsolo's wrists and the back of his neck up into the dark
 let strings = [];
@@ -3029,7 +3095,7 @@ function bossFxFrame(dt) {
     D.a += (D.ta - D.a) * Math.min(1, dt * 1.5); D.mat.uniforms.uA.value = D.a;
     if (D.still) { const S0 = D.P[0]; S0.r = D.still.R; }
     else { D.t -= dt; if (D.t <= 0) { D.t = 6.5; for (const p of D.P) { p.tx = rnd(-HN + 3, HN - 3); p.tz = rnd(-HN + 3, HN - 3); } } }
-    D.P.forEach((p, i) => { if (!D.still) { const k = Math.hypot(p.tx - p.x, p.tz - p.z); if (k > .05) { const st = Math.min(k, 1.7 * dt); p.x += (p.tx - p.x) / k * st; p.z += (p.tz - p.z) / k * st; } }
+    D.P.forEach((p, i) => { if (!D.still && !(D.torch && i === 0)) { const k = Math.hypot(p.tx - p.x, p.tz - p.z); if (k > .05) { const st = Math.min(k, 1.7 * dt); p.x += (p.tx - p.x) / k * st; p.z += (p.tz - p.z) / k * st; } }
       p.rim.position.set(p.x, .06, p.z); p.rim.scale.setScalar(p.r); p.rim.material.opacity = .5 * D.a; D.mat.uniforms.uL.value[i].set(p.x, p.z, p.r, 0); });
     const inLight = D.P.some(p => Math.hypot(pa.x - p.x, pa.z - p.z) < p.r - .2);
     if (!inLight && D.a > .5) { D.out += dt; pl.dark = D.out > .5; if (D.out > (D.still ? .3 : 1)) { D.tick -= dt; if (D.tick <= 0) { D.tick = .7; hurtPlayer(D.still ? 6 : 4, D.still ? 'the stillness' : 'the dark', true); pa.seize = Math.max(pa.seize, .5); } } } else { D.out = 0; D.tick = 0; }

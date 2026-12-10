@@ -213,6 +213,32 @@ export const CLIPS = {
     ]
   },
   // a heavy blow: knocked off balance, two steps back, arms thrown wide to catch it
+  // a Glazer springs off sideways after it throws: down into the knees, then gone
+  hop: {
+    dur: .42, keys: [
+      [0, {}],
+      [.1, { spine1: [.3, 0, 0], thighL: [-.5, 0, 0], shinL: [.9, 0, 0], thighR: [-.4, 0, 0], shinR: [.85, 0, 0], uarmL: [.3, 0, .3], uarmR: [.3, 0, -.3], head: [.15, 0, 0], py: -.2 }, 'out'],
+      [.24, { spine1: [-.12, 0, 0], thighL: [.2, 0, 0], shinL: [.25, 0, 0], thighR: [-.35, 0, 0], shinR: [.5, 0, 0], uarmL: [-.5, 0, .7], uarmR: [-.4, 0, -.7], head: [-.1, 0, 0], py: .1 }, 'out'],
+      [.42, {}, 'io']
+    ]
+  },
+  // a Bellwarden sets itself to charge: one foot back, the shoulder dropped, the head down behind it
+  brace: {
+    dur: .8, keys: [
+      [0, {}],
+      [.5, { spine1: [.45, 0, 0], chest: [.25, -.5, 0], head: [.4, .3, 0], uarmL: [.2, 0, .5], farmL: [-1.5, 0, 0], uarmR: [.5, 0, -.3], farmR: [-.6, 0, 0], thighR: [.45, 0, 0], shinR: [.35, 0, 0], thighL: [-.55, 0, 0], shinL: [.85, 0, 0], py: -.22, f: -.12 }, 'io'],
+      [.8, { spine1: [.55, 0, 0], chest: [.3, -.6, 0], head: [.45, .35, 0], uarmL: [.2, 0, .5], farmL: [-1.6, 0, 0], uarmR: [.6, 0, -.3], farmR: [-.7, 0, 0], thighR: [.5, 0, 0], shinR: [.4, 0, 0], thighL: [-.6, 0, 0], shinL: [.95, 0, 0], py: -.26, f: -.16 }, 'in']
+    ]
+  },
+  // and goes: shoulder first, held low the whole way
+  shoulder: {
+    dur: .95, keys: [
+      [0, { spine1: [.55, 0, 0], chest: [.3, -.6, 0], head: [.45, .35, 0], uarmL: [.2, 0, .5], farmL: [-1.6, 0, 0], py: -.26 }],
+      [.1, { spine1: [.7, 0, 0], chest: [.35, -.75, 0], head: [.5, .4, 0], uarmL: [0, 0, .35], farmL: [-1.9, 0, 0], uarmR: [.9, 0, -.4], farmR: [-.3, 0, 0], py: -.2 }, 'out'],
+      [.8, { spine1: [.7, 0, 0], chest: [.35, -.75, 0], head: [.5, .4, 0], uarmL: [0, 0, .35], farmL: [-1.9, 0, 0], uarmR: [.9, 0, -.4], farmR: [-.3, 0, 0], py: -.2 }, 'lin'],
+      [.95, {}, 'io']
+    ]
+  },
   stagger: {
     dur: .8, keys: [
       [0, {}],
