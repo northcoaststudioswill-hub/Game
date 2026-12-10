@@ -1,0 +1,47 @@
+// Hover deck: Moxie's second board style. Locked in Style until you beat Fig at S.K.A.T.E. (then a toast says
+// so); picking it hides the trucks and wheels and shows the glowing thruster pads; a pool of light follows
+// on the ground while riding and fades in the air; the rolling sound turns into a hum; Kip's soles stay on
+// the deck through the bob; handling is unchanged; the choice saves, and a save without the win loads wheels.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,K=g.kip,M=P.mox,S=g.skate,V=P.pos.constructor,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { T.run(8/60,{},{0:['A'],6:['-A']}); await sleep(0); } T.run(0.1); };
+S.s={wins:0,losses:0,seen:false}; g.setDeck('wheels');
+// 1. locked
+g.pause(true); g.panel('style'); const hb=()=>document.querySelector('#decks .deck[data-d="hover"]');
+ok(hb() && hb().disabled && /Beat Fig/.test(hb().textContent), `the hover deck is locked in Style (${hb()?.textContent})`);
+g.setDeck('hover'); ok(g.deck==='wheels', 'it cannot be picked before the win'); g.pause(false);
+// 2. win at S.K.A.T.E. unlocks it, with a toast
+S.start(); S.rng=()=>0.999; S.active.fig=4; T.run(3.0,{});
+T.place(8,0.05,-20,0,'board',[0,0,8]); P.state='ground'; T.run(0.3,{ly:-1}); T.run(8/60,{},{0:['A'],6:['-A']}); T.run(0.04,{}); T.run(0.1,{ly:1},{0:['X'],3:['-X']}); for(let i=0;i<90;i++) T.frame({}); T.run(2.2,{});
+await finish(); T.run(3.0,{}); S.rng=Math.random;
+ok(S.s.wins===1 && g.hoverUnlocked, `beating Fig unlocks it (wins ${S.s.wins})`);
+ok(/hover deck/i.test(document.querySelector('#toasts')?.textContent||''), 'a toast says Moxie learned the hover deck');
+// 3. pick it in Style
+g.pause(true); g.panel('style'); ok(!hb().disabled, 'now it can be picked'); hb().click(); ok(g.deck==='hover' && M.deckStyle==='hover' && hb().classList.contains('on'), 'clicking it switches Moxie to the hover deck'); g.pause(false);
+// 4. riding: pads not wheels, pool under the board, hum not wheels
+T.place(-66,-3.95,-72.5,Math.PI/2,'board',[7,0,0]); P.state='ground'; T.run(1.0,{});
+ok(M.trucks.scale.x<0.02 && M.hoverPads.scale.x>0.95 && M.hoverPads.visible, `trucks hidden, thruster pads shown (${M.trucks.scale.x.toFixed(3)}, ${M.hoverPads.scale.x.toFixed(2)})`);
+ok(M.pool.visible && M.pool.material.opacity>0.25 && Math.abs(M.pool.position.y-P.pos.y)<0.05, `a pool of light on the ground under the board (opacity ${M.pool.material.opacity.toFixed(2)})`);
+const au=g.audio; ok(!au.ctx || (au.loops.hover && au.loops.hover.g.gain.value>=0), 'the hover hum loop exists');
+// 5. soles stay on the deck through the bob
+const meshes=(o)=>{ const a=[]; o.traverse(m=>{ if(m.isMesh&&m.geometry.attributes.position&&!m.material.side) a.push(m);}); return a; };
+const shoes=[...meshes(K.bones.footL),...meshes(K.bones.footR)], v=new V();
+let lo=9,hi=-9; for(let f=0;f<90;f++){ T.frame({}); K.root.updateMatrixWorld(true); M.group.updateMatrixWorld(true);
+  const up=new V(0,1,0).applyQuaternion(M.spin.getWorldQuaternion(new M.spin.quaternion.constructor())), deck=new V(0,0.026,0).applyMatrix4(M.spin.matrixWorld);
+  for (const set of [meshes(K.bones.footL),meshes(K.bones.footR)]) { let mn=9; for(const m of set){ const pa=m.geometry.attributes.position; for(let i=0;i<pa.count;i+=3){ v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld); mn=Math.min(mn,v.sub(deck).dot(up)); } } lo=Math.min(lo,mn); hi=Math.max(hi,mn); } }
+ok(lo>-0.03 && hi<0.03, `soles stay on the deck through the bob (${(lo*100).toFixed(1)} to ${(hi*100).toFixed(1)} cm)`);
+// 6. in the air the pool fades
+T.run(8/60,{},{0:['A'],6:['-A']}); T.run(0.3,{}); ok(P.state==='air' && M.pool.material.opacity<0.15, `the pool fades in the air (${M.pool.material.opacity.toFixed(2)})`);
+T.run(1.5,{});
+// 7. same handling: top push speed matches wheels
+const top=(d)=>{ g.setDeck(d); T.place(-66,-3.95,-72.5,Math.PI/2,'board',[0,0,0]); P.state='ground'; T.run(3.0,{ly:-1}); return P.speedH; };
+const sw=top('wheels'), sh=top('hover'); ok(Math.abs(sw-sh)<0.05, `handling unchanged: 3 s of pushing reaches ${sh.toFixed(2)} m/s on hover, ${sw.toFixed(2)} on wheels`);
+// 8. save / load
+g.setDeck('hover'); g.save(); const key=Object.keys(localStorage).find(k=>/rebound/i.test(k)&&!/settings/.test(k)); const sv=JSON.parse(localStorage.getItem(key));
+ok(sv.deck==='hover', 'the choice is in the save');
+S.s.wins=0; g.setDeck(sv.deck); ok(g.deck==='wheels', 'a save without the win loads wheels');
+S.s.wins=1; g.setDeck('hover'); g.save();
+return out;
+})();

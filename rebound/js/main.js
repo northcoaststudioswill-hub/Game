@@ -23,7 +23,36 @@ import { Sessions } from './sessions.js';
 import { CityLife } from './life.js';
 import { Districts } from './districts.js';
 import { School } from './school.js';
-import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
+import { Lightworks } from './lightworks.js';
+import { Grimlamp } from './boss.js';
+import { Docks } from './docks.js';
+import { HalfPipe } from './halfpipe.js';
+import { TrickBook } from './trickbook.js';
+import { Runs } from './runs.js';
+import { Deliveries } from './deliveries.js';
+import { Crown } from './crown.js';
+import { Locals } from './locals.js';
+import { Post } from './post.js';
+import { makeSky, TimeOfDay } from './sky.js';
+import { Opening } from './opening.js';
+import { FirstDay } from './firstday.js';
+import { Townsfolk } from './townsfolk.js';
+import { Reservoir } from './reservoir.js';
+import { Photos } from './photos.js';
+import { Tags } from './tags.js';
+import { Diy } from './diy.js';
+import { Places } from './places.js';
+import { Cine } from './cine.js';
+import { Voice } from './voice.js';
+import { Gilt } from './gilt.js';
+import { Ambient } from './ambient.js';
+import { Lore } from './lore.js';
+import { Spots } from './spots.js';
+import { Letters } from './letters.js';
+import { Traffic } from './traffic.js';
+import { Skate } from './skate.js';
+import { NeonBench } from './neon.js';
+import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
 import { rimUniform } from './materials.js';
@@ -40,7 +69,9 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false, ctrls: true, travelAll: false }, readSettings());
+    // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
+    if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -54,7 +85,7 @@ class Game {
     this.low = this.settings.quality === 'low';
     this.setupAtmosphere();
     const w = buildWorld(this.scene, this.world, { low: this.low });
-    this.worldMats = w.mats;
+    this.worldMats = w.mats; this.worldLights = w.lights;
     this.fx = new FX(this.scene, this.low);
     // every screen-shake also thumps the controller
     this.kip = new Kip(); this.scene.add(this.kip.root);
@@ -70,15 +101,42 @@ class Game {
     this.life = new CityLife(this); this.life.build();
     this.districts = new Districts(this);
     this.school = new School(this);
+    this.lux = new Lightworks(this); this.lux.build();
+    this.boss = new Grimlamp(this); this.boss.build();
+    this.docks = new Docks(this); this.docks.build();
+    this.halfpipe = new HalfPipe(this); this.halfpipe.build();
+    this.tricks = new TrickBook(this);
+    this.runs = new Runs(this);
+    this.skate = new Skate(this); this.skate.build();
+    this.crown = new Crown(this); this.crown.build();
+    this.locals = new Locals(this); this.locals.build();
+    this.deliveries = new Deliveries(this); this.deliveries.build();
+    this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
+    this.voice = new Voice(this); this.cine = new Cine(this);
+    this.opening = new Opening(this);
+    this.firstday = new FirstDay(this);
+    this.gilt = new Gilt(this);
+    this.ambient = new Ambient(this);
+    this.townsfolk = new Townsfolk(this);
+    this.reservoir = new Reservoir(this);
+    this.photos = new Photos(this);
+    this.tags = new Tags(this);
+    this.diy = new Diy(this);
+    this.places = new Places(this);
+    this.lore = new Lore(this);
+    this.spots = new Spots(this);
+    this.letters = new Letters(this);
+    this.traffic = new Traffic(this);
+    this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
     this.fx.onShake = (a) => this.input.rumble(Math.min(1, a * 0.7), Math.min(1, a * 1.2), 140 + a * 260);
-    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0;
+    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0; this.deck = 'wheels';
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.school?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -108,47 +166,36 @@ class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
     $('#game').appendChild(this.renderer.domElement);
+    this.post = new Post(this.renderer, this.settings.quality);
+  }
+  // one frame to the screen, through the post pass (bloom, grade) where it's on
+  draw() { this.post.render(this.scene, this.camera); if (this.photos?.pending) this.photos.capture(); }
+  sizeRenderer() {
+    const pr = this.pixelRatio();
+    this.renderer.setPixelRatio(pr); this.renderer.setSize(innerWidth, innerHeight);
+    this.post?.setSize(innerWidth * pr, innerHeight * pr);
   }
 
   setupAtmosphere() {
     const s = this.scene;
-    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xd99a8a);
-    s.fog = new THREE.Fog(fogC, 60, 260);
+    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xc89ab4);
+    s.fog = new THREE.Fog(fogC, 85, 300);
     s.background = fogC;
-    // sky dome: late-afternoon gradient with a hazy sun and drifting cloud bands
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { t: { value: 0 }, sunDir: { value: new THREE.Vector3(-0.6, 0.28, -0.5).normalize() } },
-      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform float t; uniform vec3 sunDir; varying vec3 vP;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1)))*43758.5); }
-        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-        void main(){
-          float y = vP.y;
-          vec3 zen = vec3(0.24,0.22,0.5), mid = vec3(0.55,0.45,0.72), hor = vec3(0.98,0.66,0.48), low = vec3(0.85,0.6,0.55);
-          vec3 c = y > 0.0 ? mix(hor, mix(mid, zen, smoothstep(0.25,0.8,y)), smoothstep(0.0,0.3,y)) : low;
-          float sd = max(dot(vP, sunDir), 0.0);
-          c += vec3(1.0,0.75,0.45) * pow(sd, 16.0) * 0.6 + vec3(1.0,0.9,0.7) * pow(sd, 400.0) * 2.0;
-          vec2 uv = vP.xz / max(0.12, y + 0.18) * 1.6 + vec2(t*0.01, 0.0);
-          float cl = smoothstep(0.55, 0.85, n(uv) * 0.6 + n(uv*2.3) * 0.3 + n(uv*5.0)*0.1) * smoothstep(0.02, 0.25, y);
-          c = mix(c, mix(vec3(1.0,0.82,0.75), vec3(0.95,0.6,0.6), 1.0 - sd), cl * 0.75);
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }`,
-    }));
+    // sky dome: dusk or night (js/sky.js blends them)
+    const sky = makeSky();
     sky.renderOrder = -1; s.add(sky); this.sky = sky;
-    const hemi = new THREE.HemisphereLight(0xffd9c4, 0x5a4a78, 1.25); s.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffd2a0, 2.4);
+    const hemi = new THREE.HemisphereLight(0xffe2cc, 0x40509a, 0.95); s.add(hemi); this.hemi = hemi;
+    const sun = new THREE.DirectionalLight(0xffcf9e, 3.0);
     sun.position.set(-60, 50, -50); sun.castShadow = this.settings.quality !== 'low';
     const sz = this.settings.quality === 'high' ? 2048 : 1024;
     sun.shadow.mapSize.set(sz, sz);
     const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 200;
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     s.add(sun); s.add(sun.target); this.sun = sun; this.sunOff = new THREE.Vector3(-60, 50, -50);
-    const fill = new THREE.DirectionalLight(0x8ab0ff, 0.45); fill.position.set(50, 30, 60); s.add(fill);
+    const fill = new THREE.DirectionalLight(0x7aa4ff, 0.55); fill.position.set(50, 30, 60); s.add(fill); this.fill = fill;
     rimUniform.value.set(0xffc89a);
     // mall interior + basement glow
-    const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight);
+    const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight); this.mallLight = mallLight;
     const baseLight = new THREE.PointLight(0x3ff2d6, 25, 18, 1.6); baseLight.position.set(-80, -3, 3); s.add(baseLight);
   }
 
@@ -163,8 +210,7 @@ class Game {
   }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(this.pixelRatio());
-    this.renderer.setSize(innerWidth, innerHeight);
+    this.sizeRenderer();
     if (this.settings) this.applyDisplay();
   }
   // TV mode: overscan-safe margins and a HUD sized for a couch 3 m away.
@@ -228,8 +274,8 @@ class Game {
     }
     const el = $('#kbmNag');
     $('#kbmText').textContent = kind === 'mouse'
-      ? 'Clicking does nothing in REBOUND. Pick up a controller (or tap, on a touch screen).'
-      : 'Put the keyboard down — REBOUND is made for a controller or a touch screen.';
+      ? 'Clicking does nothing in Kip & Moxie. Pick up a controller (or tap, on a touch screen).'
+      : 'Put the keyboard down — Kip & Moxie is made for a controller or a touch screen.';
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); document.body.classList.add('kbm-nag');
     clearTimeout(this._nagT); this._nagT = setTimeout(() => { el.classList.remove('go'); document.body.classList.remove('kbm-nag'); }, 4200);
   }
@@ -253,28 +299,45 @@ class Game {
 
   // ---------------------------------------------------------------- game services
   prompt(cond, label, fn) { if (cond) this.prompts.push({ label, fn }); }
-  dialog(lines, onDone, lastLabel) {
-    this.dlg = { lines, i: 0, onDone, lastLabel };
+  dialog(lines, onDone, lastLabel, opts = {}) {
+    this.dlg = { lines, i: 0, onDone, lastLabel, ...opts };
     this.talking = true; this.player.locked = true;
     this.showLine();
   }
   showLine() {
-    const d = this.dlg; const [who, text] = d.lines[d.i];
+    const d = this.dlg; const [who, text, meta] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
-    this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
-    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Vex: 0.9, Penny: 1.6 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
+    // timed scenes (js/cine.js): an empty line is an action beat with no caption
+    if (d.timed && !text) this.hud.dialogue(null);
+    else this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue', d.skipLabel);
+    document.body.classList.toggle('dlg-skip', !!d.skip);
+    // a recorded line plays instead of the babble (js/voice.js; the files are listed in VOICE.md)
+    d.t0 = performance.now();
+    const vd = this.voice.play(meta?.v);
+    if (d.timed) { d.t = 0; d.dur = this.cine.lineTime(d.lines[d.i], vd); }
+    if (vd || !text) return;
+    // Moxie doesn't talk: its lines in cutscenes are sounds
+    if (meta?.sfx) { this.moxie.setMood?.({ chirp: 'wow', ask: 'wow', boing: 'wow', sad: 'effort', grr: 'effort' }[meta.sfx] || 'happy', 1.4); const A = this.audio; ({ chirp: () => A.chirp?.(1.2), sad: () => { A.chirp?.(0.75); A.tone?.(500, 300, 0.4, 'sine', 0.05, 0.18); }, ask: () => { A.chirp?.(1); A.tone?.(800, 1300, 0.15, 'sine', 0.07, 0.17); }, grr: () => A.tone?.(90, 70, 0.9, 'sawtooth', 0.06), boing: () => A.bounce?.('rubber', 9) })[meta.sfx]?.(); return; }
+    if (who === '~') { this.audio.tone?.(330, 330, 0.5, 'sine', 0.04); return; } // the narrator doesn't babble
+    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8, Marquee: 1.1, Nana: 0.75, Puddle: 0.8, Glint: 2.1, Shelly: 1.9, Pinch: 1.3, Chip: 1.0, Bramble: 1.0, Fig: 1.5 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
   }
   advanceDialog() {
     const d = this.dlg; if (!d) return;
     d.i++;
     if (d.i >= d.lines.length) {
-      this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null);
-      this.input.consume('jump'); this.input.consume('grab');
-      d.onDone?.();
+      this.endDialog();
       return;
     }
     this.showLine();
+  }
+  // close the open dialogue now (its last line, or a skip) and run what comes after it
+  endDialog() {
+    const d = this.dlg; if (!d) return;
+    this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null); this.voice.stop();
+    document.body.classList.remove('dlg-skip');
+    this.input.consume('jump'); this.input.consume('grab'); this.input.consume('pause');
+    d.onDone?.();
   }
   addBolts(n, p) { this.boltCount += n; this.fx.burst(p.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd23f, 6, 4); this.audio.collect(this.boltCount); }
   collectBolt(p) { this.input.rumble(0.12, 0, 40); this.boltCount++; this.fx.burst(p, 0xffd23f, 8, 3); this.audio.collect(this.boltCount); this.combo.flow('Bolt', 30, 1); }
@@ -282,7 +345,8 @@ class Game {
     this.tapeCount = this.entities.counts().tapes;
     this.fx.burst(t.p, [0xff4fa3, 0xfff3c4, 0x3ff2d6], 30, 5); this.audio.bigCollect(); this.celebrate();
     const hoodieIdx = Math.min(5, this.tapeCount);
-    this.hud.toast(`Secret tape: "${t.name}" — new hoodie color unlocked!`, 'good');
+    const newHoodie = hoodieIdx + 1 > (this.unlockedHoodies || 1);
+    this.hud.toast(newHoodie ? `Secret tape: "${t.name}" — new hoodie color unlocked!` : `Secret tape: "${t.name}" (${this.tapeCount}/${this.entities.tapes.length})`, 'good');
     this.unlockedHoodies = Math.max(this.unlockedHoodies || 1, hoodieIdx + 1);
     this.save();
   }
@@ -292,17 +356,27 @@ class Game {
     this.dialog([
       ['Kip', `The ${name}! Still glowing!`],
       ['Moxie', '*chirp!* (Moxie swallows it whole. It\'ll be waiting at The Playground.)'],
-    ], () => { this.missions.s.galleria = 'done'; this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); this.save(); });
+      ['Moxie', '*hic!* (Moxie goes green and gloopy. It sticks to Kip\'s hand... then to the wall... then to the ceiling.)'],
+      ['Kip', 'Gross. Amazing. Gross-amazing. Hey, that sign gantry over the canal has hooks on it...'],
+    ], () => { this.missions.s.galleria = 'done'; this.player.unlocked.sticky = true; this.hud.forms(this.player.mode, this.player.unlocked); this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); setTimeout(() => this.unlock('sticky'), 2500); this.save(); });
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = form === 'rubber' ? '{form2}' : '{form3}';
-    this.hud.toast(`${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
+    const key = { rubber: '{form2}', heavy: '{form3}', sticky: '{form4}', crystal: '{form5}' }[form];
+    this.hud.toast(form === 'sticky' ? `STICKY FORM unlocked! On foot press ${key}: grab walls and ceilings, {grind} in the air to swing.`
+      : form === 'crystal' ? `CRYSTAL FORM unlocked! Press ${key} to ride the gem: hold {jump} to glide, {manual} to stand and aim. Land soft!`
+      : `${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
   }
   celebrate() { this.celebrateT = 1.6; this.moxie.setMood('wow', 1.5); }
-  districtTrack() { const d = this.districts?.current.id; return d === 'pier' ? 'pier' : d === 'canyon' ? 'desert' : d === 'hill' ? 'park' : d === 'yard' ? 'yard' : this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
+  // the title theme carries the opening (the intro, the Opening Line and the title card), then the city (or the district you're in) takes over
+  districtTrack() {
+    const o = this.opening; if (o && (o.cine || o.line || o.callT > 0 || this.missions.s.intro < 1)) return 'menu';
+    const d = this.districts?.current.id;
+    if (d === 'pier') return 'pier'; if (d === 'canyon') return 'desert'; if (d === 'hill') return 'park'; if (d === 'yard') return 'yard'; if (d === 'flats') return 'yard';
+    return this.playground.inLot(this.player.pos) ? 'park' : this.tod?.mode === 'night' ? 'night' : 'city';
+  }
 
   // ---------------------------------------------------------------- save
   save() {
@@ -310,8 +384,8 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), districts: this.districts.serialize(),
-      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
@@ -320,11 +394,14 @@ class Game {
     if (s.cp) { p.checkpoint.set(s.cp[0], s.cp[1], s.cp[2]); p.checkYaw = s.cp[3]; }
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
+    if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
+    this.setDeck(s.deck || 'wheels');
+    this.tod.set(s.sky || (this.boss.s.beaten ? 'night' : 'dusk'), true);
     p.pos.copy(p.checkpoint); p.yaw = p.checkYaw; this.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0));
     this.camRig.snap(p);
   }
@@ -361,11 +438,11 @@ class Game {
   }
   pause(on, why) {
     if (on && this.state === 'play') {
-      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save();
+      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save(); this.voice.hold(true);
       $('#pause h2').textContent = why || 'Paused';
       this.nav.refresh('#pResume');
     } else if (!on && this.state === 'pause') {
-      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack();
+      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack(); this.voice.hold(false);
       this.input.clearPresses(); this.nav.set(null);
     }
     this.updateTouchUI();
@@ -374,9 +451,11 @@ class Game {
     const s = this.settings;
     this.audio.setVolumes(s.music, s.sfx);
     this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
-    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap);
+    this.hud.ctrlsOn = s.ctrls !== false;
+    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap); setFeel(this.input.feel);
     this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
+    if (this.input.sprintToggle !== !!s.sprintToggle) { this.input.sprintToggle = !!s.sprintToggle; this.input._release('sprint', true); }
     this.applyDisplay();
     writeSettings(s);
   }
@@ -393,10 +472,14 @@ class Game {
     click('#pStyle', () => this.panel('style'));
     click('#pMap', () => this.panel('map'));
     click('#pGoals', () => this.panel('goals'));
+    click('#pTricks', () => this.panel('tricks'));
+    click('#pRuns', () => this.panel('runs'));
+    click('#pDeliver', () => this.panel('deliver'));
     click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
     click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
     $('#dialog').addEventListener('click', () => this.advanceDialog());
+    $('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); if (!this.cine.skip()) this.opening.skip(); });
     $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
     $('#helpClose')?.addEventListener('click', () => this.hud.showHelp(false));
     // settings
@@ -413,7 +496,13 @@ class Game {
         else document.documentElement.requestFullscreen?.().catch(() => this.hud.toast('Fullscreen was refused — use the browser\'s own fullscreen (F11)'));
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
+    const ta = $('#setTravelAll'); ta.checked = !!this.settings.travelAll; ta.addEventListener('change', () => { this.settings.travelAll = ta.checked; this.applySettings(); });
+    $('#travelList').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) this.places.travel(b.dataset.go); });
+    const sc = $('#setCtrls'); sc.checked = this.settings.ctrls !== false; sc.addEventListener('change', () => { this.settings.ctrls = sc.checked; this.applySettings(); });
     const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
+    const spd = $('#setSpeed'); spd.value = String(this.settings.speed); spd.addEventListener('change', () => { this.settings.speed = +spd.value; this.applySettings(); });
+    bindRange('#setShake', 'shake');
+    const st = $('#setSprintToggle'); st.checked = !!this.settings.sprintToggle; st.addEventListener('change', () => { this.settings.sprintToggle = st.checked; this.applySettings(); });
     const inv = $('#setInvert'); inv.checked = this.settings.invertY; inv.addEventListener('change', () => { this.settings.invertY = inv.checked; this.applySettings(); });
     const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
     this.input.bindTouch($('#touch'));
@@ -439,6 +528,7 @@ class Game {
     this.input.onPress((a) => {
       this.audio.init();
       if (this.state === 'menu') return;
+      if (this.dlg?.skip && a === 'pause') { setTimeout(() => { if (!this.cine.skip()) this.opening.skip(); }, 0); return; }
       if (this.dlg && (a === 'jump' || a === 'grab' || a === 'confirm')) { setTimeout(() => this.advanceDialog(), 0); return; }
       if (a === 'pause') {
         if (this.playground.building) return;
@@ -459,8 +549,11 @@ class Game {
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
-    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); }
-    if (name === 'map') requestAnimationFrame(() => this.map.open());
+    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); this.spots.render(); this.letters.render(); this.photos.render(); this.tags.render(); this.diy.render(); this.places.render(); }
+    if (name === 'tricks') this.tricks.render();
+    if (name === 'runs') this.runs.render();
+    if (name === 'deliver') this.deliveries.render();
+    if (name === 'map') { this.places.renderTravel(); requestAnimationFrame(() => this.map.open()); }
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();
     $('#sub-' + name).scrollTop = 0;
@@ -470,13 +563,25 @@ class Game {
     const odd = this.input.padConnected && this.input.padMapping !== 'standard';
     el.textContent = this.input.padConnected ? `Controller detected: ${this.input.padName.replace(/\(.*?\)/g, '').trim() || 'gamepad'}${odd ? ' — this browser reports a non-standard button layout, so buttons may be mixed up. Chrome or Edge read Xbox controllers correctly.' : ''}` : 'No controller detected — connect an Xbox controller (USB or Bluetooth) and press any button.';
   }
+  // Moxie's board style: the hover deck unlocks with the first win over Fig at S.K.A.T.E.
+  get hoverUnlocked() { return (this.skate?.s?.wins || 0) > 0; }
+  setDeck(d) { this.deck = d === 'hover' && this.hoverUnlocked ? 'hover' : 'wheels'; this.moxie.deckStyle = this.deck; }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
     const locked = (i) => (i === 6 ? this.goals.count < GOALS.length : i >= n);
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
+    const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
+    $('#decks').innerHTML = decks.map(([k, label, lock]) => `<button class="sw deck ${k === this.deck ? 'on' : ''}" ${lock ? 'disabled' : ''} data-d="${k}" aria-label="${label} board${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
+    $('#decks').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.setDeck(b.dataset.d); this.renderStyle(); this.nav.refresh(`.deck[data-d="${this.deck}"]`); this.save(); }));
+    const skies = [['dusk', 'Dusk', ''], ['night', 'Night', this.tod.unlocked ? '' : 'Beat Grimlamp']];
+    $('#skies').innerHTML = skies.map(([k, label, lock]) => `<button class="sw deck skysw ${k === this.tod.mode ? 'on' : ''}" ${lock ? 'disabled' : ''} data-s="${k}" aria-label="${label} sky${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
+    $('#skies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.tod.set(b.dataset.s); this.renderStyle(); this.nav.refresh(`.skysw[data-s="${this.tod.mode}"]`); this.save(); }));
+    const cr = this.crown.s, co = $('#crownOpt');
+    co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
+    co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -486,6 +591,7 @@ class Game {
     this.input.update(dt);
     this.audio.tick();
     this.sky.material.uniforms.t.value += dt; this.sky.position.copy(this.camera.position); // the dome travels with you (districts sit far apart)
+    this.tod?.update(dt);
     if (this.state === 'menu') {
       if (this.audio.ctx && this.audio.track !== 'menu') this.audio.playTrack('menu');
       // attract mode: slow orbit over the plaza
@@ -500,28 +606,33 @@ class Game {
       this.entities.update(dt * 0.5);
       this.fx.update(dt, (p) => this.world.baseGround(p.x, p.z));
       this.prompts.length = 0;
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
       return;
     }
-    if (this.state === 'replay') { this.replay.update(dt); this.renderer.render(this.scene, this.camera); return; }
+    if (this.state === 'replay') { this.replay.update(dt); this.draw(); return; }
     if (this.state === 'pause') {
       if ($('#sub-map').classList.contains('on')) this.map.update(dt);
-      this.renderer.render(this.scene, this.camera); return;
+      this.draw(); return;
     }
-    if (this.state === 'play' && document.body.classList.contains('gated')) { this.renderer.render(this.scene, this.camera); return; }
+    if (this.state === 'play' && document.body.classList.contains('gated')) { this.draw(); return; }
     this.playTime += dt;
     // fixed-ish substeps keep collisions honest on slow devices
-    const steps = Math.ceil(dt / (1 / 70));
-    const h = dt / steps;
+    // Assist: game speed slows the world (and every timer in it) for players who need more time
+    const gdt = dt * (this.settings.speed || 1);
+    const steps = Math.ceil(gdt / (1 / 70));
+    const h = gdt / steps;
     for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
     this.kip.setDetail(this.camera.position.distanceTo(this.kip.root.position));
-    if (!this.playground.building) this.replay.record(dt);
-    this.renderer.render(this.scene, this.camera);
+    if (!this.playground.building) this.replay.record(gdt);
+    this.draw();
     this.perf(dt);
   }
 
   step(dt, last) {
     const p = this.player;
+    // FOCUS: the world runs at half speed while Kip burns HYPE (js/player.js)
+    if (p.slowmo && this.state === 'play') dt *= 0.5;
+    document.body.classList.toggle('focus', !!p.slowmo);
     this.celebrateT = Math.max(0, this.celebrateT - dt);
     if (this.playground.building) {
       this.playground.updateBuild(dt);
@@ -541,15 +652,39 @@ class Game {
     this.moxie.update(dt, p, this.camera);
     this.entities.update(dt);
     this.playground.update(dt);
+    this.lux.update(dt);
+    this.boss.update(dt);
+    this.docks.update(dt);
+    this.neon.update(dt);
+    this.runs.update(dt);
+    this.skate.update(dt);
+    this.crown.update(dt);
+    this.locals.update(dt);
+    this.deliveries.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.life.update(dt);
     this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
-    this.camRig.update(dt, p, this.input, this.fx.shake);
+    this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
+    this.opening.update(dt);
+    this.firstday.update(dt);
+    this.gilt.update(dt);
+    this.cine.update(dt);
+    this.ambient.update(dt);
+    this.townsfolk.update(dt);
+    this.reservoir.update(dt);
+    this.photos.update(dt);
+    this.tags.update(dt);
+    this.diy.update(dt);
+    this.places.update(dt);
+    this.lore.update(dt);
+    this.spots.update(dt);
+    this.letters.update(dt);
+    this.traffic.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();
   }
@@ -557,8 +692,10 @@ class Game {
   updateHUD() {
     const p = this.player, c = this.combo;
     this.hud.combo(c);
-    this.hud.balance(p.state === 'grind' || p.state === 'manual', p.balance, p.state === 'manual');
-    this.hud.hype(p.hype || 0, p.mode === 'board');
+    this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip' || p.state === 'perch' || p.state === 'skitch', p.balance, p.state === 'manual');
+    this.hud.run?.(p.runT > 0 ? p.runT / 3.2 : 0);
+    this.hud.ctrls?.(p, !this.dlg && !this.opening?.cine && !this.playground?.building);
+    this.hud.hype(p.lit ? Math.max(1, p.hype || 0) : (p.hype || 0), p.mode === 'board', p.lit ? p.hype : null);
     if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();
     this.hud.stats(this.boltCount, counts.tapes, counts.tapesTotal, c.total + (c.active ? 0 : 0));
@@ -573,7 +710,7 @@ class Game {
     this.hud.objective(o.text, ang);
     this.audio.setIntensity(c.active ? clamp(c.mult / 8, 0.2, 1) : 0);
     // district music
-    if (!this.missions.challenge && !this.sessions.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
+    if (!this.missions.challenge && !this.sessions.active && !this.runs.active && !this.skate.active && !this.crown.active && !this.deliveries.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
     this.hud.hearts(p.hearts, p.maxHearts);
     const lot = this.playground.inLot(p.pos);
     if (lot !== this._inLot) { this._inLot = lot; document.body.classList.toggle('in-lot', lot); }
@@ -585,7 +722,7 @@ class Game {
       const avg = this.frames.reduce((a, b) => a + b, 0) / 120;
       if (avg > 1 / 28 && !this._perfDropped) {
         this._perfDropped = true;
-        this._perfScale = 0.7; this.renderer.setPixelRatio(this.pixelRatio());
+        this._perfScale = 0.7; this.sizeRenderer();
         this.renderer.shadowMap.enabled = this.settings.quality === 'high';
         this.hud.toast('Lowered resolution for smoother play');
       }

@@ -1,6 +1,7 @@
 // City Goals: skate-and-platform objectives for replay value. Each pays out
 // bolts; finishing all of them unlocks the "Goal Getter" gold hoodie.
 // Progress lives in the save. Shown in Pause → City Goals.
+const LIPS = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaster', 'Handplant'];
 const GRIND_NAMES = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
 
 export const GOALS = [
@@ -15,12 +16,22 @@ export const GOALS = [
   { id: 'manual5', name: 'Hold a manual for 5 seconds', reward: 60 },
   { id: 'boing3', name: 'Super Boing 3 times in one combo', reward: 70 },
   { id: 'crates8', name: 'Smash 8 crates', reward: 50, count: 8 },
+  { id: 'crane', name: 'Goo-swing from the dock crane\'s hook while it moves', reward: 60, at: [0, 114] },
+  { id: 'lip3', name: 'Pull 3 different lip tricks in one combo', reward: 80 },
+  { id: 'plant2', name: 'Wallplant twice in one combo', reward: 60 },
+  { id: 'runGold', name: 'Get gold in a Two-Minute Run (Pause → Two-Minute Runs)', reward: 100 },
+  { id: 'skateWin', name: 'Beat Fig at S.K.A.T.E. (by the skatepark)', reward: 100, at: [12, -12] },
+  { id: 'spotAll', name: 'Clear all 12 spot goals in Two-Minute Runs', reward: 150 },
+  { id: 'book', name: 'Land every trick in the Trick Book (Pause → Trick Book)', reward: 200 },
+  { id: 'nestLap', name: "Grind the Crow's Nest railing all the way round", reward: 80 },
+  { id: 'boardRails', name: 'Grind all three Billboard Row catwalks in one combo', reward: 100 },
+  { id: 'lockLip', name: 'Pull a lip trick on the mini ramp inside the Lockup', reward: 60 },
   { id: 'secret', name: 'Find the secret spot behind a cracked wall', reward: 80 },
-  { id: 'garage', name: 'Gap from the Gutter Garage roof onto the Rustway', reward: 100 },
-  { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
-  { id: 'screen', name: 'Wallride the Starlite Drive-In screen', reward: 60, at: [-114, -50] },
-  { id: 'guard', name: 'Grind a Freeway Guard Rail for 3 seconds', reward: 70, at: [-73, 108] },
-  { id: 'pier', name: 'Skate the tunnel through to Saltwater Pier', reward: 100, at: [122, 115] },
+  { id: 'garage', name: 'Gap from the Gutter Garage roof onto the Rustway (Rust Flats)', reward: 100, at: [-2594, 98] },
+  { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-2712, 164] },
+  { id: 'screen', name: 'Wallride the Skyview Drive-In screen (Rust Flats)', reward: 60, at: [-2802, 1] },
+  { id: 'guard', name: 'Grind a Freeway Guard Rail for 3 seconds', reward: 70, at: [-2761, 159] },
+  { id: 'pier', name: 'Skate the tunnel through to Saltwater Pier', reward: 100, at: [122, 75] },
   { id: 'canyon', name: 'Find the north tunnel out to Coyote Dam', reward: 100, at: [122, -115] },
   { id: 'pipeline', name: 'Grind the Pipeline over the reservoir for 3 seconds', reward: 70, at: [1784, -180] },
   { id: 'balcony', name: 'Dive off the Sundown Motel balcony into the pool', reward: 90, at: [1800, -74] },
@@ -29,7 +40,8 @@ export const GOALS = [
   { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
   { id: 'cistern', name: 'Break into the secret under Mission Hill', reward: 120 },
   { id: 'shed', name: 'Break into the old engine shed at Junction Yard', reward: 120 },
-  { id: 'yard', name: 'Take the tunnel under the Freeway\'s dead end to Junction Yard', reward: 100, at: [-122, 115] },
+  { id: 'yard', name: 'Take the south-west tunnel to Junction Yard', reward: 100, at: [-122, 115] },
+  { id: 'flats', name: 'Find the west tunnel out to Rust Flats', reward: 100, at: [-122, -19] },
   { id: 'humprail', name: 'Grind the Hump Rail over the crest', reward: 70, at: [-1791, 92] },
   { id: 'boxhop', name: 'Boxcar Hop down the parked train at Junction Yard', reward: 90, at: [-1837, 99] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
@@ -80,6 +92,8 @@ export class Goals {
     if (GRIND_NAMES.filter((n) => c[n]).length >= 4) this.complete('grinds4');
     if ((c.Wallride || 0) >= 3) this.complete('wall3');
     if ((c['Super Boing'] || 0) >= 3) this.complete('boing3');
+    if (LIPS.filter((n) => c[n]).length >= 3) this.complete('lip3');
+    if ((c.Wallplant || 0) >= 2) this.complete('plant2');
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Guard Rail') { this.guardT += dt; if (this.guardT >= 3) this.complete('guard'); } else this.guardT = 0;
@@ -90,6 +104,7 @@ export class Goals {
     if (this.g.districts?.visited.canyon) this.complete('canyon');
     if (this.g.districts?.visited.hill) this.complete('hill');
     if (this.g.districts?.visited.yard) this.complete('yard');
+    if (this.g.districts?.visited.flats) this.complete('flats');
     if (p.state === 'grind' && p.rail?.name === 'Hump Rail' && p.pos.y > 1.8) this.complete('humprail');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
@@ -97,9 +112,12 @@ export class Goals {
     if (this.g.entities.crackWalls?.find((w) => w.id === 'shed')?.broken) this.complete('shed');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
+    if (p.state === 'swing' && p.anchorSrc && p.anchorSrc === this.g.docks?.hook) this.complete('crane');
   }
   progress(q) {
     if (q.id === 'crates8') return `${Math.min(8, this.prog.crates8 || 0)}/8`;
+    if (q.id === 'spotAll' && this.g.runs) return `${this.g.runs.spotGoals}/${this.g.runs.spotGoalTotal}`;
+    if (q.id === 'book' && this.g.tricks) return `${this.g.tricks.count}/${this.g.tricks.total}`;
     if (q.id === 'gaps10') return `${Math.min(10, this.g.gaps?.count || 0)}/10`;
     if (q.id === 'bolts60') return `${Math.min(60, this.g.entities.counts().bolts)}/60`;
     return '';

@@ -115,6 +115,7 @@ export class CollisionWorld {
     this.colliders = [];
     this.rails = [];
     this.pits = []; // {x0,x1,z0,z1,y}
+    this.anchors = []; // goo hooks: points Sticky Moxie can swing from
     this.groundY = 0;
   }
   add(o) { const c = o instanceof Collider ? o : new Collider(o); this.colliders.push(c); return c; }
@@ -144,7 +145,7 @@ export class CollisionWorld {
 
   // Push a vertical capsule (feet at p) out of walls. Returns number of contacts and fills info.
   collide(p, vel, radius, height, stepH, info) {
-    info.hits = 0; info.normal.set(0, 0, 0); info.col = null; info.ceiling = false; info.top = 0; info.ramp = null;
+    info.hits = 0; info.normal.set(0, 0, 0); info.col = null; info.ceiling = false; info.ceilCol = null; info.top = 0; info.ramp = null;
     for (let iter = 0; iter < 2; iter++) {
       for (const c of this.colliders) {
         if (!c.enabled || c.tags.ghost) continue;
@@ -159,6 +160,8 @@ export class CollisionWorld {
           const d = Math.hypot(lx, lz);
           if (d > c.r) { cx = lx / d * c.r; cz = lz / d * c.r; } else { cx = lx; cz = lz; }
         } else { cx = clamp(lx, -c.hx, c.hx); cz = clamp(lz, -c.hz, c.hz); }
+        // back-to-back ramps (a spine): the backs meet, so neither back face is a wall
+        if (c.type === 'ramp' && c.tags.openBack && lz > c.hz) continue;
         const top = c.hLocal(cz);
         if (top <= p.y + stepH) continue;
         let ddx = lx - cx, ddz = lz - cz;
@@ -168,7 +171,7 @@ export class CollisionWorld {
         if (c.y0 > p.y + stepH && d2 < 1e-6 && !c.tags.noCeil) {
           if (vel.y > 0) vel.y = 0;
           p.y = Math.min(p.y, c.y0 - height);
-          info.ceiling = true;
+          info.ceiling = true; info.ceilCol = c;
           continue;
         }
         // inside a ramp's footprint and under its surface: ride up onto it (fast entries
@@ -281,4 +284,4 @@ export class CollisionWorld {
 }
 
 export function makeGroundInfo() { return { y: 0, col: null, normal: new THREE.Vector3(0, 1, 0) }; }
-export function makeHitInfo() { return { hits: 0, normal: new THREE.Vector3(), col: null, ceiling: false, top: 0, impact: 0 }; }
+export function makeHitInfo() { return { hits: 0, normal: new THREE.Vector3(), col: null, ceiling: false, ceilCol: null, top: 0, impact: 0 }; }

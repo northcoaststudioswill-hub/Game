@@ -49,7 +49,7 @@ ok(!!G.found.fbcanopy && !a.bail && P.pos.y>4.3, `Bridge to Canopy (${g.combo.li
 // 6. the hump: air off the crest, then the Hump Rail over the top
 T.place(-1764,0.05,92,-Math.PI/2,'board',[-13,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
 a=path(240,jumpAt(()=>P.pos.x<-1792.5),()=>P.state==='ground' && P.pos.x<-1800); T.set('A',false); run(20,{});
-ok(!!G.found.hump && !a.bail, `Over the Hump (${g.combo.list.join(',')}, high ${a.maxY.toFixed(2)}) ${a.t.join(' ')}`);
+ok(!!G.found.yardhump && !a.bail, `Over the Hump (${g.combo.list.join(',')}, high ${a.maxY.toFixed(2)}) ${a.t.join(' ')}`);
 r=grindAt(-1766,0.75,91.28,[-11,0,0],300,-1); const hr=r.gr, hy=r.hy;
 ok(hr==='Hump Rail' && hy>1.9 && !!g.goals.done.humprail, `grinds the Hump Rail up and over the crest (high ${hy.toFixed(2)}, goal ${!!g.goals.done.humprail})`);
 // 7. the turntable: carve the pit, transfer over the bridge

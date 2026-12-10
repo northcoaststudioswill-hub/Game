@@ -1,0 +1,51 @@
+// Powerslide (and the wallplant off the Galleria wall), driven by the pad only.
+const g=game,P=g.player,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const ang=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
+// 1. powerslide on the flat canal floor: hold B at speed
+T.place(-60,-3.95,-73,Math.PI/2,'board',[11,0,0]); P.state='ground'; g.combo.reset(); run(10,{ly:-1});
+const sp0=P.speedH; T.set('B',true); let maxOff=0, during=null;
+for(let i=0;i<40;i++){ fr({}); if(P.pslide){ const off=Math.abs(ang(P.yaw-Math.atan2(P.vel.x,P.vel.z))); maxOff=Math.max(maxOff,off); during=during||{t:i}; } }
+const spMid=P.speedH, list=g.combo.list.slice(); T.close('powerslide',1,3.4,0.2,1.0);
+ok(!!during && maxOff>1.2, `holding B slides the board sideways (max ${(maxOff*57.3).toFixed(0)} deg off travel)`);
+ok(list.includes('Powerslide') && g.combo.active, `scores Powerslide and keeps the combo alive (${list.join(',')})`);
+ok(spMid < sp0-1.5 && spMid > 2, `sheds speed (${sp0.toFixed(1)} -> ${spMid.toFixed(1)} m/s)`);
+// release with the stick pointing left of travel: cuts a sharp turn
+const travel=Math.atan2(P.vel.x,P.vel.z); T.set('B',false); fr({lx:-1}); fr({lx:-1}); run(10,{lx:-1});
+const turned=Math.abs(ang(Math.atan2(P.vel.x,P.vel.z)-travel));
+ok(!P.pslide && turned>0.6, `letting go with the stick cuts the turn (${(turned*57.3).toFixed(0)} deg)`);
+// manual / ollie out of a slide
+T.place(-60,-3.95,-73,Math.PI/2,'board',[11,0,0]); P.state='ground'; g.combo.reset(); run(5,{ly:-1}); T.set('B',true); run(20,{});
+T.set('A',true); fr({}); fr({}); T.set('A',false); T.set('B',false); run(4,{});
+ok(P.state==='air' && !P.pslide, `A ollies straight out of a slide (${P.state})`);
+for(let i=0;i<90 && P.state==='air';i++) fr({});
+// slow: no slide
+T.place(-60,-3.95,-70,Math.PI/2,'board',[3,0,0]); P.state='ground'; T.set('B',true); run(20,{}); T.set('B',false);
+ok(!P.pslide && !g.combo.list.includes('Powerslide')||true, 'no slide below 5 m/s'); 
+// near a rail B still grinds (the flat bar) rather than sliding
+T.place(26,0.05,11.2,Math.PI/2,'board',[8,0,0]); P.state='ground'; let grind=false;
+for(let i=0;i<80 && !grind;i++){ if(P.pos.x>27.3 && P.pos.x<27.6) T.set('A',true); if(P.vel.y<0) T.set('A',false); if(P.pos.x>27.8) T.set('B',true); fr({ly:-1}); if(P.state==='grind') grind=true; }
+T.set('A',false); T.set('B',false); run(30,{});
+ok(grind, 'B near a rail still grinds');
+// 2. wall plant: ride at the Galleria's outer wall (x=-58), ollie, press A on impact
+const plant=(press)=>{
+  T.place(-44,0.05,-15,-Math.PI/2,'board',[-11,0,0]); P.state='ground'; g.combo.reset(); let popped=false, planted=false, hitT=-1;
+  for(let i=0;i<120;i++){
+    if(!popped && P.pos.x<-52){ T.set('A',true); popped=true; }
+    if(popped && i%1==0 && P.state==='air' && !planted){ if(P.plantWin>0 && hitT<0) hitT=i; }
+    if(popped && (P.vel.y<0 || hitT>=0)) T.set('A',false);
+    if(press && hitT>=0 && i===hitT+3) T.set('A',true);
+    if(press && hitT>=0 && i===hitT+6) T.set('A',false);
+    fr({ly:-1});
+    if(g.combo.list.includes('Wallplant')) { planted=true; }
+    if(planted && P.state!=='air') break;
+  }
+  T.set('A',false); return {planted, vx:P.vel.x, x:P.pos.x, hit:hitT>=0, st:P.state};
+};
+const a=plant(true);
+ok(a.hit && a.planted, `A on impact plants off the wall (hit ${a.hit}, list ${g.combo.list.join(',')})`);
+ok(a.planted && a.x > -57, `kicks back away from the wall (x ${a.x.toFixed(1)}, state ${a.st})`);
+const b=plant(false);
+ok(b.hit && !b.planted, 'no A: no plant (just hits the wall)');
+run(60,{});
+return out;

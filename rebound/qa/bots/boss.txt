@@ -1,0 +1,116 @@
+// Grimlamp, the second boss, played with the pad. It sleeps in the dirt lot until LUX Lightworks is
+// running; round 1 needs Heavy (jump its shockwaves, meteor-slam its feet), round 2 Sticky (climb its
+// back while it kneels, yank the fuse), round 3 Crystal (face its eye beam to bounce it back).
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,B=g.boss,M=g.moxie,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { press('A',8); await sleep(0); } T.run(0.2); };
+const ms=JSON.parse(JSON.stringify(g.missions.s)); Object.assign(g.missions.s,{moe:'done',tower:'done',galleria:'done',cal:'done',playgroundHint:2});
+Object.assign(P.unlocked,{rubber:true,heavy:true,sticky:true,crystal:true});
+const luxGot=g.lux.s.got; B.load({beaten:false,met:false,reached3:false});
+const A=B.pos.clone(); const d2=(p)=>Math.hypot(p.x-B.pos.x,p.z-B.pos.z);
+// 1. asleep until the Lightworks runs
+g.lux.s.got=false;
+T.place(A.x,0.05,A.z-12,0,'foot'); P.state='ground'; T.run(1);
+ok(B.phase==='dormant' && !g.dlg, `asleep while the Lightworks is dark (${B.phase})`);
+g.lux.s.got=true;
+ok(g.missions.objective().text.includes('draining the lights'), `then the objective points at it (${g.missions.objective().text})`);
+T.run(0.3); ok(B.phase==='rising' && !!g.dlg, `walking into its lot wakes it (${B.phase})`);
+await finish(); T.run(1.6);
+ok(B.phase==='walk' && B.bodyY>4, `it stands up and starts walking (${B.phase}, hips at ${B.bodyY.toFixed(1)} m)`);
+ok(g.camRig.boss>0.5, `the camera pulls back to frame it (${g.camRig.boss.toFixed(2)})`);
+// 2. its stomp: the raised foot comes down where Kip stood, then a shockwave rolls out. Step away and jump it.
+P.hearts=3; P.invuln=0; B.stompCD=0;
+let st=null; for(let i=0;i<120 && !B.stomp;i++) T.frame({});
+st=B.stomp; ok(!!st, 'it lifts a foot to stomp');
+const away=()=>{ const f=g.camRig.forward(), r=g.camRig.right(); const dx=P.pos.x-st.to.x, dz=P.pos.z-st.to.z, L=Math.hypot(dx,dz)||1; return {lx:(dx*r.x+dz*r.z)/L, ly:-(dx*f.x+dz*f.z)/L}; };
+const h0=P.hearts; let jumped=false;
+for(let i=0;i<60*2.5;i++){
+  const rg=B.ring, d=rg?Math.hypot(P.pos.x-rg.c.x,P.pos.z-rg.c.z):99;
+  const jump=!jumped && rg && d-rg.r<1.6 && d-rg.r>0; if(jump) jumped=true;
+  T.set('A', jump); T.frame(B.stomp||(rg&&d>rg.r)?away():{});
+}
+T.set('A',false); T.run(0.5);
+ok(jumped && P.hearts===h0, `stepping out from under the foot and jumping the shockwave: no damage (hearts ${h0} → ${P.hearts})`);
+// standing still: the shockwave hurts
+T.run(2.6); const bk=B.fwd(); T.place(B.pos.x+bk.x*7,0.05,B.pos.z+bk.z*7,0,'foot'); P.state='ground'; T.run(0.2);
+P.invuln=0; B.stompCD=0; const h1=P.hearts; for(let i=0;i<60*6 && P.hearts===h1;i++) T.frame({});
+ok(P.hearts<h1, `standing still, the stomp hurts (hearts ${h1} → ${P.hearts})`);
+P.hearts=9; // the rest checks the fight's steps, not survival: spare hearts so a stray hit doesn't respawn Kip and reset it
+// 3. a plain ground pound only clangs off a foot cap; Heavy's meteor slam cracks it
+// the opening: right after a big stomp the foot is stuck in the dirt, glowing
+const slam=async(mode)=>{
+  B.stuck=null; B.stompCD=0; for(let k=0;k<300 && !B.stuck;k++) T.frame({});
+  if(!B.stuck){ out.push('FAIL no stomp opening came'); return; }
+  const i=B.stuck.i, f=B.feet[i], out2=f.p.clone().sub(B.pos).setY(0).normalize();
+  T.place(f.p.x+out2.x*1.5,0.05,f.p.z+out2.z*1.5,Math.atan2(-out2.x,-out2.z),mode); P.state='ground'; T.run(0.2);
+  T.run(0.8,{},{0:['A'],4:['-A'],18:['B'],22:['-B']});
+};
+await slam('foot');
+ok(!B.feet.some(f=>f.cracked), 'a plain ground pound on a foot cap just clangs');
+await slam('heavy');
+ok(B.feet.filter(f=>f.cracked).length===1, `Heavy's meteor slam cracks the stuck foot (${B.feet.map(f=>f.cracked)})`);
+await slam('heavy');
+ok(B.phase==='kneel', `both feet cracked: it drops to its knees (${B.phase})`);
+// 4. Sticky: walk into its back, climb it, yank the fuse
+T.run(1.2);
+const back=B.fwd().negate(); T.place(B.pos.x+back.x*3.2,0.05,B.pos.z+back.z*3.2,B.yaw,'sticky'); P.state='ground'; T.run(0.2);
+let clung=false, maxY=0; for(let i=0;i<60*5 && !(g.prompts[0]&&g.prompts[0].label.includes('fuse'));i++){ T.frame({ly:-1}); if(P.state==='cling') clung=true; maxY=Math.max(maxY,P.pos.y); }
+ok(clung && maxY>B.bodyCol.y1-0.5, `Sticky clings to its back and climbs on top (max y ${maxY.toFixed(1)} of ${B.bodyCol.y1.toFixed(1)})`);
+const fusePrompt=g.prompts.some(p=>p.label.includes('fuse'));
+ok(fusePrompt, 'up top, the prompt says to yank the fuse');
+press('Y'); T.run(0.2);
+ok(B.s.reached3 && !B.md.fuse.visible, `Y yanks the fuse: round 3 (${B.phase})`);
+T.run(2.2); ok(B.phase==='beam', `it stands back up with its eye open (${B.phase})`);
+// 5. kneeling ends on a timer if you don't climb (checked on a fresh copy of round 1 later via reset)
+// 6. Crystal: face the eye while the beam is on the gem, three times
+P.hearts=3; P.invuln=0;
+T.place(B.pos.x+B.fwd().x*10,0.05,B.pos.z+B.fwd().z*10,0,'crystal'); P.state='ground'; T.run(0.3);
+let maxOut=0, reflectedFrames=0, overloads=0, hp0=B.hp, hurt=0, lastH=P.hearts, prevHp=B.hp;
+for(let i=0;i<60*40 && B.phase!=='dying' && B.phase!=='gone';i++){
+  const eye=B.eyePos(), want=Math.atan2(eye.x-M.pos.x, eye.z-M.pos.z);
+  const rg=B.ring, d=rg?Math.hypot(P.pos.x-rg.c.x,P.pos.z-rg.c.z):99;
+  const far=d2(P.pos);
+  let st={};
+  if (B.volley) { st={lt:1}; P.yaw=P.yaw+Math.max(-0.02,Math.min(0.02,((want-P.yaw+Math.PI*3)%(Math.PI*2))-Math.PI)); }
+  else if (far<8.5 || B.stomp) { const f=g.camRig.forward(), r=g.camRig.right(); let dx=P.pos.x-B.pos.x, dz=P.pos.z-B.pos.z, L=Math.hypot(dx,dz)||1; dx/=L; dz/=L; const cx=A.x-P.pos.x, cz=A.z-P.pos.z, cl=Math.hypot(cx,cz); if(cl>14){ dx+=cx/cl*1.2; dz+=cz/cl*1.2; L=Math.hypot(dx,dz); dx/=L; dz/=L; } st={lx:(dx*r.x+dz*r.z), ly:-(dx*f.x+dz*f.z)}; }
+  T.set('A', !!(rg && d-rg.r<1.4 && d-rg.r>0 && P.state==='ground'));
+  T.frame(st);
+  maxOut=Math.max(maxOut,Math.hypot(P.pos.x-A.x,P.pos.z-A.z));
+  if (B.beams[1][0].visible) reflectedFrames++;
+  if (P.hearts<lastH) hurt++; lastH=P.hearts; if(P.hearts<3){P.hearts=9;}
+  if (B.hp<prevHp) overloads++; prevHp=B.hp;
+  if (i===60*12) T.snap('grim-reflect-12s');
+  if (reflectedFrames===20) { T.snap('grim-reflect'); reflectedFrames++; }
+}
+T.set('A',false);
+ok(reflectedFrames>40, `facing the eye on the gem bounces the beam back (${reflectedFrames} frames)`);
+ok(overloads===3 && (B.phase==='dying' || B.phase==='gone'), `three overloads finish it (${overloads}, ${B.phase}, ${hurt} hits taken, furthest from the lot ${maxOut.toFixed(0)} m)`);
+for(let i=0;i<60*4 && !g.dlg;i++) T.frame({});
+ok(B.s.beaten && B.phase==='gone' && !B.md.root.visible && !B.bodyCol.enabled, 'Grimlamp falls apart and its colliders go');
+ok((g.playground.inv.lamp||0)>=1, `the reward: a Lamp Arch for The Playground (${g.playground.inv.lamp})`);
+await finish(); T.run(2);
+{ const r0=g.world.rails.length, pc=g.playground.place('lamp',-93,104,0); T.place(-93,3.2,100.2,0,'board',[0,0,4]); let ground=false; for(let i=0;i<90 && !ground;i++){ T.set('B', i>5 && i<12); T.frame({}); if(P.state==='grind') ground=true; }
+  T.set('B',false); ok(g.world.rails.length>r0 && ground, `the Lamp Arch places at The Playground and grinds (${P.state})`); T.run(1);
+  g.playground.destroyPiece(pc); g.playground.placed.splice(g.playground.placed.indexOf(pc),1); g.playground.inv.lamp++; }
+ok(g.camRig.boss<0.3, `the camera settles back in (${g.camRig.boss.toFixed(2)})`);
+ok(!g.missions.objective().text.includes('Grimlamp') && !g.missions.objective().text.includes('draining'), `the objective moves on (${g.missions.objective().text})`);
+// 7. resets: walking away mid-fight resets round 1; once round 3 is reached, it resumes there
+B.load({beaten:false,met:true,reached3:false});
+T.place(A.x,0.05,A.z-12,0,'foot'); P.state='ground'; T.run(0.3); await finish(); T.run(1.6);
+B.feet[0].cracked=true; T.place(A.x,0.05,A.z-40,0,'foot'); T.run(0.3);
+ok(B.phase==='dormant' && !B.feet[0].cracked, `leaving the lot mid-fight resets it (${B.phase})`);
+B.load({beaten:false,met:true,reached3:true});
+T.place(A.x,0.05,A.z-12,0,'foot'); P.state='ground'; T.run(0.3); await finish(); T.run(1.6);
+ok(B.phase==='beam', `a save past the fuse picks up at round 3 (${B.phase})`);
+// 8. kneeling runs out if nobody climbs
+B.load({beaten:false,met:true,reached3:false});
+T.place(A.x,0.05,A.z-12,0,'foot'); P.state='ground'; T.run(0.3); await finish(); T.run(1.6);
+B.kneel(); T.place(A.x,0.05,A.z-15,0,'foot'); T.run(16.5);
+ok(B.phase==='walk' && !B.feet[0].cracked, `left alone, it gets back up after 15 s and its feet are whole again (${B.phase})`);
+// put things back
+B.load({beaten:false,met:false,reached3:false}); g.lux.s.got=luxGot; Object.assign(g.missions.s,ms); P.setMode('foot',true); P.hearts=3;
+return out;
+})();

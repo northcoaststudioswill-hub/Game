@@ -1,8 +1,10 @@
 // Story beats, NPC dialogue, objectives and the canal trick challenge.
+import { MOUTHS } from './districts.js';
 import * as THREE from 'three';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const POOL_GAPS = ['spine', 'dive', 'poolrail'];
+const DOCK_GAPS = ['boxgap', 'stackdive'];
 
 export class Missions {
   constructor(game) {
@@ -15,6 +17,10 @@ export class Missions {
   // current main objective for the tracker + compass marker
   objective() {
     const s = this.s, e = this.g.entities;
+    { const op = this.g.opening?.objective(); if (op) return op; }
+    { const fd = this.g.firstday?.objective(); if (fd) return fd; }
+    { const dv = this.g.deliveries?.objective(); if (dv) return dv; }
+    { const dy = this.g.diy?.objective(); if (dy) return dy; }
     if (s.moe === 'unseen') return { text: 'Find Moe at the Doorbell Emporium (west plaza)', at: V3(-28, 2, -15) };
     if (s.moe === 'active') {
       const left = e.enemies.filter((x) => x.alive).length;
@@ -29,7 +35,10 @@ export class Missions {
       return { text: 'Recover the glowing thing in the basement', at: V3(-80, -5, 5) };
     }
     if (e.recover.got && s.playgroundHint < 2) return { text: 'Build with your recovered piece at The Playground (south-west)', at: V3(-70, 2, 72) };
+    if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
+    { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
+    { const cr = this.g.crown?.objective(); if (cr) return cr; }
     const ss = this.g.sessions;
     if (ss) {
       const r = ss.nextRival();
@@ -40,18 +49,23 @@ export class Missions {
     if (gp) {
       const n = POOL_GAPS.filter((id) => gp.found[id]).length;
       if (n < POOL_GAPS.length) return { text: `Optional: skate The Deep End pool (east lot) and find its gaps (${n}/${POOL_GAPS.length})`, at: V3(92, 2, 82) };
+      const d = DOCK_GAPS.filter((id) => gp.found[id]).length;
+      if (d < DOCK_GAPS.length) return { text: `Optional: skate the Container Docks (south edge) and find its gaps (${d}/${DOCK_GAPS.length})`, at: V3(-51, 2, 114) };
     }
     // then the districts, through their tunnels
     const dv = this.g.districts?.visited || {};
-    if (!dv.pier) return { text: 'Optional: follow the arrows east past the Spillway: a tunnel runs to Saltwater Pier', at: V3(116, 2, 115) };
-    if (!dv.canyon) return { text: 'Optional: take the lane north of the canal\'s east end: a tunnel runs out to Coyote Dam', at: V3(116, 2, -115) };
-    if (!dv.hill) return { text: 'Optional: up the lane past the drive-in to the city\'s north-west corner: a tunnel climbs to Mission Hill', at: V3(-116, 2, -115) };
-    if (!dv.yard) return { text: 'Optional: ride under the Freeway to Nowhere to its dead end: a tunnel runs out to Junction Yard', at: V3(-116, 2, 115) };
+    const tun = {}; for (const m of MOUTHS) tun[m.id] = V3(m.sx * 116, 2, m.z);
+    if (!dv.pier) return { text: 'Optional: up the lane east of the Deep End: a tunnel runs to Saltwater Pier', at: tun.pier };
+    if (!dv.canyon) return { text: 'Optional: ride the strip behind the warehouses to the north-east corner: a tunnel runs out to Coyote Dam', at: tun.canyon };
+    if (!dv.hill) return { text: 'Optional: up the west lane to the city\'s north-west corner: a tunnel climbs to Mission Hill', at: tun.hill };
+    if (!dv.yard) return { text: 'Optional: behind the Starlite Drive-In, the south-west corner: a tunnel runs out to Junction Yard', at: tun.yard };
+    if (!dv.flats) return { text: 'Optional: halfway up the west edge, a tunnel runs out to Rust Flats (the Rustway, the Garage, the Spillway)', at: tun.flats };
     const dr = ss?.nextRival(true);
     if (dr) {
       // from another district, point at the tunnel that leads there (the straight line would cut through the city)
-      const here = this.g.districts?.current.id || 'city', tun = { pier: V3(116, 2, 115), canyon: V3(116, 2, -115), hill: V3(-116, 2, -115), yard: V3(-116, 2, 115) };
-      const at = here === dr.district ? ss.rivals[dr.id].p.clone().setY(ss.rivals[dr.id].p.y + 2) : here === 'city' ? tun[dr.district] : tun[here].clone().setX(tun[here].x + this.g.districts.current.ox); // the way back out
+      const here = this.g.districts?.current.id || 'city', D = this.g.districts?.current;
+      const back = D && D.id !== 'city' ? V3(D.ox + (D.sx || 1) * 116, 2, D.sz * 115) : null; // the district's own end of its tunnel
+      const at = here === dr.district ? ss.rivals[dr.id].p.clone().setY(ss.rivals[dr.id].p.y + 2) : here === 'city' ? tun[dr.district] : back; // the way back out
       return { text: `Optional: beat ${dr.who}'s ${dr.name} (${dr.area}${here === dr.district ? '' : ', through its tunnel'})`, at };
     }
     const c = e.counts();
@@ -61,7 +75,13 @@ export class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.firstday?.talk(id)) return;
+    if (g.crown?.talk(id)) return;
+    if (g.locals?.talk(id)) return;
+    if (g.deliveries?.talk(id)) return;
+    if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
+    if (g.lux?.talk(id)) return;
     if (id === 'moe') {
       if (s.moe === 'unseen') {
         g.dialog([
@@ -96,7 +116,7 @@ export class Missions {
       }
     }
     if (id === 'cal') {
-      if (g.sessions?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
+      if (g.sessions?.active || g.skate?.active || g.crown?.active || g.runs?.active || g.deliveries?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
@@ -108,6 +128,7 @@ export class Missions {
 
   startChallenge() {
     const g = this.g;
+    if (g.runs?.active || g.sessions?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     this.challenge = { t: 60, score: 0, goal: 15000 };
     g.audio.playTrack('challenge');
     g.hud.challenge(true, 60, 0, 15000);
@@ -124,17 +145,10 @@ export class Missions {
       if (c.t <= -8) { g.combo.bank(); this.endChallenge(); }
     }
     const s = this.s;
-    if (s.intro === 0 && g.state === 'play') {
-      s.intro = 1;
-      g.dialog([
-        ['???', '*boing* ... *boing* ... *BOING*'],
-        ['Kip', '...huh? Who\'s bouncing on my dumpster.'],
-        ['Moxie', '*chirp!* (A living ball with a face stares at you. It has clearly chosen you.)'],
-        ['Kip', 'Okay. Fine. You can come. Don\'t be weird.'],
-        ['Moxie', '*morphs into a skateboard and slides under your feet*'],
-        ['Kip', '...okay that\'s a little weird. Let\'s roll.'],
-        ['Moxie', '(Ride: {form1} board · {foot} hop off. {jump} ollie · {trick} flip · {grab} grab · {grind} grind · {manual} manual.)'],
-      ], () => { if (g.settings.school === false || g.school?.s.done) g.hud.showHelp(true); g.save(); });
+    // act cards: each act's title shows once, when the story reaches it (an old save sees only its current act)
+    const act = s.giltMet ? 3 : s.galleria === 'done' ? 2 : s.intro === 1 && s.moe !== 'unseen' ? 1 : 0;
+    if (act > (s.act || 0) && g.state === 'play' && !g.dlg && !g.cine.on && !c && !g.opening.line && !(g.opening.callT > 0)) {
+      (this._actWait = (this._actWait || 0) + dt) > 1.2 && (this._actWait = 0, s.act = act, g.cine.act(act), g.save());
     }
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {
@@ -170,7 +184,7 @@ export class Missions {
   event(name) {
     const s = this.s, g = this.g;
     if (name === 'doorbell') {
-      if (s.moe === 'active' || s.moe === 'unseen') { s.moe = 'return'; g.audio.bigCollect(); g.hud.toast('Got the GOLDEN DOORBELL! Bring it to Moe.'); g.celebrate(); g.save(); }
+      if (s.moe === 'active' || s.moe === 'unseen') { s.moe = 'return'; g.audio.bigCollect(); g.celebrate(); g.save(); g.gilt.workOrder(() => g.hud.toast('Got the GOLDEN DOORBELL! Bring it to Moe.')); }
     }
     if (name === 'enemyDown') {
       if (g.entities.enemies.every((e) => !e.alive)) { g.hud.toast('Clank gang SCRAPPED!'); }

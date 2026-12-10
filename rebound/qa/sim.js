@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
    const g=window.game, pad=window.__pad;
    const set=(n,on)=>{ const b=pad.buttons[BTN[n]]; b.pressed=on; b.value=on?1:0; };
    set('UP',true); g.input.update(1/60); set('UP',false); g.input.update(1/60); // wake the pad
-   g.start(false); g.missions.s.intro=1; g.dlg=null; g.player.locked=false; g.talking=false; g.hud.dialogue(null);
+   g.start(false); if(!window.SKATER){ g.settings.padLayout='standard'; g.applySettings(); } g.missions.s.intro=1; g.dlg=null; g.player.locked=false; g.talking=false; g.hud.dialogue(null);
    g.renderer.setAnimationLoop(null);
    window.T = {
      set, BTN, shots: [],
@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
      close(name, side=1, dist=3.2, fwd=0.6, up=1.2){ const P=g.player, c=g.camera, s=Math.sin(P.yaw), co=Math.cos(P.yaw); const o=c.position.clone(), q=c.quaternion.clone();
        c.position.set(P.pos.x + co*dist*side + s*dist*fwd, P.pos.y + up, P.pos.z - s*dist*side + co*dist*fwd); c.lookAt(P.pos.x, P.pos.y+0.7, P.pos.z); c.updateMatrixWorld();
        this.snap(name); c.position.copy(o); c.quaternion.copy(q); },
-     snap(name){ g.renderer.render(g.scene, g.camera); this.shots.push([name, g.renderer.domElement.toDataURL('image/jpeg', 0.85)]); },
+     snap(name){ if (g.draw) g.draw(); else g.renderer.render(g.scene, g.camera); this.shots.push([name, g.renderer.domElement.toDataURL('image/jpeg', 0.85)]); },
      // one simulated frame with the given stick
      frame(st={}){ pad.axes[0]=st.lx||0; pad.axes[1]=st.ly||0; pad.axes[2]=st.rx||0; pad.axes[3]=st.ry||0; pad.buttons[6].value=st.lt||0; pad.buttons[7].value=st.rt||0; pad.buttons[7].pressed=(st.rt||0)>0.5; g.input.update(1/60); g.step(1/60,true); },
      run(sec, st={}, presses={}) {
@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
        return log;
      },
      // camera looks along yaw, so stick-up (ly=-1) moves along yaw
-     place(x,y,z,yaw,mode='foot',vel=[0,0,0]) { const P=g.player; P.setMode(mode, true); P.pos.set(x,y,z); P.yaw=yaw; P.vel.set(...vel); P.state='air'; P.normal.set(0,1,0); P.groundCol=null; P.vertAir=false; P.special=null; g.camRig.yaw=yaw; g.camRig.snap(P); g.camRig.yaw=yaw; },
+     place(x,y,z,yaw,mode='foot',vel=[0,0,0]) { const P=g.player; P.setMode(mode, true); P.pos.set(x,y,z); P.yaw=yaw; P.vel.set(...vel); P.state='air'; P.normal.set(0,1,0); P.groundCol=null; P.vertAir=false; P.special=null; P.pumpT=0; g.camRig.yaw=yaw; g.camRig.snap(P); g.camRig.yaw=yaw; },
    };
  });
  const tests = JSON.parse(process.argv[2]);
@@ -50,6 +50,6 @@ const { chromium } = require('playwright');
  }
  const shots = await p.evaluate(()=>{ const s=window.T.shots; window.T.shots=[]; return s; });
  if (shots.length) { const fs=require('fs'), dir=process.env.SHOTS||'.'; fs.mkdirSync(dir,{recursive:true}); for (const [n,d] of shots) fs.writeFileSync(require('path').join(dir,n+'.jpg'), Buffer.from(d.split(',')[1],'base64')); console.log(shots.length+' shots in '+dir); }
- if (process.argv[3]) { await p.evaluate(()=>window.game.renderer.render(window.game.scene, window.game.camera)); await p.screenshot({path:process.argv[3]}); }
+ if (process.argv[3]) { await p.evaluate(()=>{ const g=window.game; if (g.draw) g.draw(); else g.renderer.render(g.scene, g.camera); }); await p.screenshot({path:process.argv[3]}); }
  await b.close();
 })();

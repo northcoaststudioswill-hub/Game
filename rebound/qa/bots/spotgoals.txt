@@ -1,0 +1,57 @@
+// Spot goals: every run spot has two goals listed in the Runs panel; they only count during a run at that
+// spot; gap goals hear real gap awards (per run, or per combo when the goal says so); grind goals need one
+// unbroken grind on the named rail; air goals measure height over the coping you launched from; lip goals
+// need lips on two different copings in one combo; each pays 25 bolts once, shows in the HUD and the panel,
+// survives the save, and clearing all twelve completes the City Goal.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,R=g.runs,C=g.combo,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+for (const k in R.s) R.s[k]={best:0,medal:-1,got:[false,false]}; delete g.goals.done.spotAll;
+const {GAPS}=await import('./js/gaps.js'); const gap=(id)=>g.gaps.award(GAPS.find(q=>q.id===id));
+// fake a moment of player state, let the run tracker see it, then put things back
+const look=(fields,secs=0.02)=>{ const keep={}; for(const k in fields){ keep[k]=P[k]; P[k]=fields[k]; } let t=0; while(t<secs){ R.track(1/60); t+=1/60; } for(const k in keep) P[k]=keep[k]; };
+// 1. panel
+g.pause(true); g.panel('runs');
+const lists=[...document.querySelectorAll('#runList .sg')];
+ok(lists.length===6 && lists.every(l=>l.querySelectorAll('li').length===2), `six spots, two goals each (${lists.length})`);
+g.pause(false);
+// 2. nothing counts outside a run
+R.active=null; gap('plunge'); ok(!R.s.canal.got[0], 'a gap outside a run counts for nothing');
+// 3. canal: two gaps in one run (separate combos are fine)
+R.active=null; R.pick('canal');
+let b0=g.boltCount; gap('plunge'); C.reset(); look({}); gap('kicker');
+ok(R.s.canal.got[0] && g.boltCount-b0>=25, `Canal Plunge + Drain Kicker in one run: goal, +${g.boltCount-b0} bolts`);
+// 4. grind goal: 3 s unbroken on the Canal Lip; a short one or another rail doesn't
+look({state:'grind',rail:{name:'Fence Rail'}},3.2); ok(!R.s.canal.got[1], 'the wrong rail does not count');
+look({state:'grind',rail:{name:'Canal Lip'}},1.5); look({state:'ground',rail:null}); look({state:'grind',rail:{name:'Canal Lip'}},1.6);
+ok(!R.s.canal.got[1], 'two short grinds do not add up');
+look({state:'grind',rail:{name:'Canal Lip'}},3.1); ok(R.s.canal.got[1], 'one 3-second Canal Lip grind clears it');
+ok(/goals 2\/2/.test(document.body.textContent), 'the HUD shows goals 2/2');
+R.active=null; g.hud.challenge(false);
+// 5. docks: the combo goal resets when the combo ends
+R.pick('docks'); C.add('Ollie',100,0); look({}); gap('boxgap'); C.reset(); look({}); gap('stackdive');
+ok(!R.s.docks.got[0], 'Container Gap and Stack Dive in separate combos: not yet');
+C.add('Ollie',100,0); look({}); gap('boxgap'); look({}); gap('stackdive');
+ok(R.s.docks.got[0], 'both in one combo: cleared'); R.active=null; C.reset();
+// 6. Big Half: air height over the coping, lips on both walls
+R.pick('bighalf'); const cop={y1:3.6}, cop2={y1:3.6};
+look({state:'air',lipSrc:cop,pos:P.pos.clone().setY(5.3)}); ok(!R.s.bighalf.got[0], '1.7 m over the coping: not enough');
+look({state:'air',lipSrc:cop,pos:P.pos.clone().setY(5.7)}); ok(R.s.bighalf.got[0], '2.1 m over the coping: cleared');
+C.add('Ollie',100,0); look({}); look({state:'lip',lipCol:cop}); look({state:'lip',lipCol:cop}); ok(!R.s.bighalf.got[1], 'two lips on the same wall: not yet');
+look({state:'lip',lipCol:cop2}); ok(R.s.bighalf.got[1], 'a lip on the other wall in the same combo: cleared');
+R.active=null; C.reset(); g.hud.challenge(false);
+// 7. a goal pays only once
+R.pick('canal'); b0=g.boltCount; gap('plunge'); gap('kicker'); ok(R.s.canal.got[0] && g.boltCount===b0, `repeat clears pay nothing (+${g.boltCount-b0})`); R.active=null; g.hud.challenge(false);
+// 8. panel ticks and save
+g.pause(true); g.panel('runs'); const ticks=document.querySelectorAll('#runList .sg li.done').length; g.pause(false);
+ok(ticks===5, `panel ticks the 5 cleared goals (${ticks})`);
+g.save(); const sv=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/rebound/i.test(k)&&!/settings/.test(k)))||'{}');
+ok(sv.runs && sv.runs.bighalf.got[1]===true, 'spot goals are in the save');
+// 9. all twelve completes the City Goal
+const want=R.spotGoalTotal; for (const k in R.s) { R.s[k].got=[true,true]; } R.s.pool.got=[true,false];
+R.pick('pool'); b0=g.boltCount; look({state:'grind',rail:{name:'Coping'}},2.1);
+ok(R.spotGoals===want && g.goals.done.spotAll && g.boltCount-b0>=175, `12/12 spot goals: City Goal done (+${g.boltCount-b0})`);
+R.active=null; g.hud.challenge(false); C.reset();
+return out;
+})();

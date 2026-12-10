@@ -1,0 +1,66 @@
+// Transfers and the series' feel (RESEARCH.md, "the feel"), with the pad. RT just after leaving a ramp face
+// carries Kip over the lip: off the Deep End's spine he lands in the far face as a Spine Transfer; in vert air
+// out of the pool wall he lands on the deck as a Transfer. Without RT the spine is just air and the vert lock
+// still brings him back into the same wall. RT in the air over the pool wall from the deck is an Acid Drop:
+// Kip drops into the face and keeps his speed. Ramps pull about half as hard as the air does, so a ride at
+// cruise speed reaches the coping of the 3.2 m pool wall. Landings are graded: square is Perfect, past 45° is
+// Sloppy (speed lost, combo kept, no clean bonus), past ~66° is a bail. The HYPE meter lights up when full,
+// stays lit for about 25 seconds and makes specials free while it lasts. A full ollie charge takes 0.37 s.
+// The grind clock carries through a combo: the same rail again is harder, a new rail eases it.
+return (()=>{
+const g=game,P=g.player,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+// ride at a ramp face; press RT just after leaving it (or never). Every trick seen on the way is kept,
+// since the combo banks a moment after landing
+const seen=new Set(), has=(n)=>seen.has(n);
+const vert=(x,z,yaw,v,rt)=>{ g.combo.reset(); seen.clear(); T.place(x,-3.15,z,yaw,'board',[Math.sin(yaw)*v,0,Math.cos(yaw)*v]); P.state='ground'; g.combo.add('Kickflip',300);
+  let launched=false,vertAir=false,landedOn=null,air=0,k=0; for(let i=0;i<260;i++){ if(P.state==='air' && !launched) launched=true; if(P.vertAir) vertAir=true; const on=launched&&rt&&k++<4; T.frame({rt:on?1:0}); g.combo.list.forEach(n=>seen.add(n)); if(P.state==='air') air++; if(air>5 && P.state!=='air'){ landedOn=P.state; break; } }
+  fr(10); return {launched,vertAir,landedOn}; };
+// the spine across the middle of the Deep End: z 82, faces at 80.9 (from the south) and 83.1
+let r=vert(92,74,0,10,true);
+ok(r.launched && P.pos.z>82.2 && P.pos.z<84.6 && has('Spine Transfer') && P.state!=='bail', `RT off the Deep End spine lands in the far face: ${[...seen].slice(-3).join(', ')} (z ${P.pos.z.toFixed(1)})`);
+r=vert(92,74,0,10,false);
+ok(r.launched && !has('Spine Transfer') && !has('Transfer'), `without RT it's just air over the spine (z ${P.pos.z.toFixed(1)})`);
+// the east wall (x 102), well away from the spine: vert, then out onto the deck with RT
+r=vert(95,76,Math.PI/2,12.5,false);
+ok(r.vertAir && P.pos.x<101.9 && !has('Transfer'), `without RT the vert lock brings Kip back into the pool wall (x ${P.pos.x.toFixed(1)})`);
+r=vert(95,76,Math.PI/2,12.5,true);
+ok(r.vertAir && P.pos.x>102.2 && P.pos.y>-0.3 && has('Transfer') && P.state!=='bail', `RT out of the pool wall lands on the deck (x ${P.pos.x.toFixed(1)}, ${[...seen].slice(-2).join(', ')})`);
+// acid drop: from the deck, ollie toward the pool, RT over the wall
+g.combo.reset(); T.place(106,0.05,82.5,-Math.PI/2,'board',[-8,0,0]); P.state='ground'; fr(18,{});
+T.set('A',true); fr(4); T.set('A',false); let acid=false, v0=0; for(let i=0;i<80;i++){ T.frame({rt:(i>=8&&i<12)?1:0}); if(g.combo.list.includes('Acid Drop')&&!acid){acid=true;} if(acid && P.state==='ground'){ v0=P.speedH; break; } }
+ok(acid && P.pos.x<101.5 && P.state!=='bail' && Math.hypot(P.vel.x,P.vel.y,P.vel.z)>6, `RT over the pool wall from the deck: an Acid Drop into the face, still rolling (${Math.hypot(P.vel.x,P.vel.y,P.vel.z).toFixed(1)} m/s at x ${P.pos.x.toFixed(1)})`);
+// ramps carry you: cruise speed reaches the coping
+T.place(92,-3.15,82.5-0.001,Math.PI/2,'board',[9.5,0,0]); P.state='ground'; let top=-9; for(let i=0;i<200;i++){ T.frame({}); top=Math.max(top,P.pos.y); }
+ok(top>-0.35, `rolling at cruise speed (9.5 m/s) carries Kip to the 3.2 m wall's coping (top ${top.toFixed(2)})`);
+// landing grades: square, 30° off, 55° off, 80° off
+const landAt=(off)=>{ g.combo.reset(); g.combo.add('Kickflip',300); g.combo.add('Indy',200); T.place(-122,2.4,-60,0,'board',[0,0,9]); P.state='air'; P.yaw=off*Math.PI/180; P.spinAcc=0; const v=9; let st=''; for(let i=0;i<60;i++){ T.frame({}); if(P.state!=='air'){ st=P.state; break; } } return {st,list:g.combo.list.slice(), sp:P.speedH}; };
+const l0=landAt(3), l30=landAt(30), l55=landAt(55), l80=landAt(80);
+ok(l0.list.includes('Perfect Landing') && l0.st==='ground', `square: Perfect Landing (${l0.list.slice(-1)})`);
+ok(l30.list.includes('Clean Landing') && !l30.list.includes('Sloppy Landing'), `30° off: a clean landing (${l30.list.slice(-1)})`);
+ok(l55.list.includes('Sloppy Landing') && l55.st!=='bail' && l55.sp<l30.sp-1.5, `55° off: Sloppy, speed down to ${l55.sp.toFixed(1)} from ${l30.sp.toFixed(1)}, combo kept`);
+ok(l80.st==='bail' || P.state==='bail', `80° off: a bail (${l80.st})`);
+// HYPE: lights up, lasts ~25 s, specials don't spend it
+P.hype=1; P.lit=false; fr(2); ok(P.lit, 'a full HYPE meter lights up');
+const h0=P.hype; g.combo.reset(); T.place(-122,0.05,-60,0,'foot'); fr(60*5); const burn=(h0-P.hype)/5;
+ok(burn>0.03 && burn<0.05, `it burns down at about 1/25 a second when nothing is scored (${(1/burn).toFixed(1)} s for a full meter)`);
+P.hype=1; P.lit=true; T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-18]); P.state='ground'; g.combo.reset();
+let sp=0; for(let i=0;i<200;i++){ T.frame({ly:-1}); if(P.vertAir && !sp){ T.set('X',true); T.set('Y',true); sp=1; } else if(sp===1){ T.set('X',false); T.set('Y',false); sp=2; } }
+ok(P.lit && P.hype>0.8, `a special while lit doesn't spend the meter (still ${P.hype.toFixed(2)}, lit)`);
+P.doBail('test'); fr(2); ok(!P.lit, 'a bail puts it out'); fr(120);
+// ollie charge
+const oll=(hold)=>{ T.place(-122,0.05,-70,0,'board',[0,0,9]); P.state='ground'; fr(5); const y0=P.pos.y; g.input.feel=true; T.set('A',true); fr(hold); T.set('A',false); let top=y0; for(let i=0;i<90;i++){ T.frame({}); top=Math.max(top,P.pos.y); } g.input.feel=false; return top-y0; };
+const h22=oll(22), h40=oll(40);
+ok(Math.abs(h22-h40)<0.06, `with the skater layout a 0.37 s charge is already a full ollie (${h22.toFixed(2)} vs ${h40.toFixed(2)} m)`);
+// grind clock through a combo
+g.combo.reset(); g.combo.add('Kickflip',300); P.grindHeat=0; P.heatRail=null;
+const rail=g.world.rails.find(r=>r.name==='Fence Rail'), other=g.world.rails.find(r=>r.name==='Bumper Rail');
+const startOn=(r)=>{ const near={point:P.pos.clone(),dist:0,s:2,seg:r.segAt(2),dy:0,rail:r}; P.startGrind(r,near); };
+P.grindHeat=4; P.heatRail=rail; startOn(rail); const same=P.grindHeat; P.state='air';
+P.grindHeat=4; P.heatRail=rail; startOn(other); const fresh=P.grindHeat; P.state='air';
+ok(same>fresh+2, `the grind clock carries on: the same rail again starts at ${same.toFixed(2)} s, a new rail at ${fresh.toFixed(2)} s`);
+g.combo.reset(); startOn(other); ok(P.grindHeat===0, 'and a fresh combo starts it at zero'); P.state='air'; fr(30);
+return out.join('\n');
+})()

@@ -1,0 +1,39 @@
+// Sky: Scrap City starts at dusk and night is locked; Grimlamp's drain dims the street lamps and browns them
+// out now and then; beating Grimlamp fades the sky to night over a few seconds and brings the lamps back to
+// full; Style & Records then offers Night and Dusk; the choice saves and comes back on load; night draws
+// with no WebGL errors and the night skyline has lit windows.
+return (()=>{
+const g=game,R=g.renderer,tod=g.tod,W=g.worldLights,out=[]; const gl=R.getContext();
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+while(gl.getError()!==gl.NO_ERROR){}
+const lampI=()=>W.lamp.color.r;
+ok(!g.boss.s.beaten && tod.mode==='dusk' && tod.k===0, 'a fresh city is at dusk');
+tod.set('night',true); ok(tod.mode==='dusk' && tod.k===0, 'night is locked before Grimlamp falls');
+g.renderStyle(); const nb=document.querySelector('.skysw[data-s="night"]');
+ok(nb && nb.disabled && /Beat Grimlamp/.test(nb.textContent), `the Style panel shows Night locked ("${nb&&nb.textContent}")`);
+// drain: sample the lamps for a while; they sit dim and dip in brownouts
+let lo=9,hi=0; for(let i=0;i<600;i++){ tod.update(1/60); const v=lampI(); lo=Math.min(lo,v); hi=Math.max(hi,v); }
+ok(hi<3.2*0.5, `drained lamps run dim (peak ${hi.toFixed(2)} of 3.2 at full)`);
+ok(lo<hi-0.15, `and brown out now and then (dip to ${lo.toFixed(2)})`);
+// Grimlamp falls
+g.boss.defeat(); tod.update(0.2);
+ok(tod.mode==='night' && tod.target===1 && tod.k>0 && tod.k<0.2, `beating Grimlamp starts the fade to night (k ${tod.k.toFixed(2)})`);
+let t=0; while(tod.k<1 && t<20){ tod.update(0.1); t+=0.1; }
+ok(t>3 && t<10, `the fade takes a few seconds (${t.toFixed(1)} s)`);
+for(let i=0;i<120;i++) tod.update(1/60);
+ok(lampI()>4, `the lamps come back on at full strength (${lampI().toFixed(2)})`);
+ok(g.sky.material.uniforms.night.value===1 && g.scene.fog.color.r<0.1, 'the sky and fog are night');
+ok(W.far.every(m=>m.map===tod.farNight), 'the skyline switches to its night windows');
+g.draw(); ok(gl.getError()===gl.NO_ERROR, 'night draws with no WebGL error');
+// style panel and save
+g.renderStyle(); const nb2=document.querySelector('.skysw[data-s="night"]'), db=document.querySelector('.skysw[data-s="dusk"]');
+ok(nb2 && !nb2.disabled && nb2.classList.contains('on'), 'Night is unlocked and picked in the Style panel');
+db.click(); for(let i=0;i<300;i++) tod.update(1/60);
+ok(tod.mode==='dusk' && tod.k===0, 'picking Dusk fades back to dusk');
+ok(lampI()>3, `and the lamps stay on at full (${lampI().toFixed(2)})`);
+const key=Object.keys(localStorage).find(k=>/rebound/i.test(k)); const sv=JSON.parse(localStorage.getItem(key)||'{}');
+ok(sv.sky==='dusk', `the choice is saved (${sv.sky})`);
+document.querySelector('.skysw[data-s="night"]').click();
+const sv2=JSON.parse(localStorage.getItem(key)||'{}'); ok(sv2.sky==='night', 'switching back to Night saves too');
+tod.set('dusk',true); g.load(sv2); ok(tod.mode==='night' && tod.k===1, 'loading the save brings night back');
+return out; })();

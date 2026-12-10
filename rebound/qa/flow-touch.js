@@ -4,7 +4,9 @@ module.exports = async ({p,tapSel,hold,drag,shot,st,vp})=>{
   await tapSel('#btnSettings'); await p.waitForTimeout(300); await shot(P+'_settings.png'); await tapSel('#sub-settings .close');
   await tapSel('#btnNew'); await p.waitForTimeout(3500); await st('started');
   await shot(P+'_dialog.png');
-  for (let i=0;i<10;i++) { const v = await p.evaluate(()=>document.body.classList.contains('dlg-open')); if(!v) break; await tapSel('#dialog'); }
+  // the intro is timed: tap the caption when it's up; the silent action beats move on by themselves
+  for (let i=0;i<40;i++) { const v = await p.evaluate(()=>({dlg:!!game.dlg, open:document.body.classList.contains('dlg-open')})); if(!v.dlg) break; if(v.open) await tapSel('#dialog'); else await p.waitForTimeout(500); }
+  console.log('intro tapped through', JSON.stringify(await p.evaluate(()=>({line:game.opening.line, intro:game.missions.s.intro, dlg:!!game.dlg}))));
   await p.waitForTimeout(400); await shot(P+'_play.png');
   // walk forward with left thumb
   const W=vp.width,H=vp.height;
@@ -17,6 +19,8 @@ module.exports = async ({p,tapSel,hold,drag,shot,st,vp})=>{
   await tapSel('.tb.pause'); await st('paused'); await shot(P+'_pause.png');
   await tapSel('#pMap'); await p.waitForTimeout(400); await shot(P+'_map.png'); await tapSel('#sub-map .close');
   await tapSel('#pGoals'); await p.waitForTimeout(300); await shot(P+'_goals.png'); await tapSel('#sub-goals .close');
+  await tapSel('#pTricks'); await p.waitForTimeout(300); await shot(P+'_tricks.png'); await tapSel('#sub-tricks .close');
+  await tapSel('#pRuns'); await p.waitForTimeout(300); await shot(P+'_runs.png'); await tapSel('#sub-runs .close');
   await tapSel('#pReplay'); await p.waitForTimeout(800); await st('replay'); await shot(P+'_replay.png');
   { const W=vp.width,H=vp.height; await drag(W*0.5,H*0.4,W*0.75,H*0.45,500); }
   console.log('replay after drag:', await p.evaluate(()=>(game.replay.playing?'playing':'photo mode')+' '+document.querySelector('#replay .what').textContent));

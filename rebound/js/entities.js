@@ -127,24 +127,27 @@ export class Entities {
     line(V3(0, 1, 55), V3(16, 1, 55), 4); line(V3(-2, 1.8, 66), V3(12, 1.8, 66), 4); // junkyard
     line(V3(-110, 1, 60), V3(-80, 1, 60), 4); // playground
     line(V3(87.5, -1.1, 82), V3(96.5, -1.1, 82), 4); line(V3(92, 1.6, 95.5), V3(92, 0.2, 88.5), 3); line(V3(84, 1.1, 70.6), V3(100, 1.1, 70.6), 4); // the Deep End
-    line(V3(34, 4.5, 36), V3(54, 4.5, 36), 5); line(V3(58, 5.6, 55.6), V3(58, 5.6, 58), 2); line(V3(63, 4.0, 82), V3(73, 1.4, 82), 3); // the Rustway
-    line(V3(112.8, 2.0, -31), V3(112.8, 2.3, -19), 4); line(V3(109.5, 0.9, -47), V3(117.5, 0.9, -47), 4); line(V3(124.6, 2.6, -29), V3(124.6, 2.6, -19), 4); // the Substation (secret)
-    line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
-    line(V3(114, 1.6, 55.25), V3(102, 4.6, 55.25), 4); line(V3(96, 7.9, 47), V3(104, 7.9, 47), 3); line(V3(64, 8.2, 47), V3(61, 6.6, 47), 2); line(V3(74, 0.9, 38), V3(86, 0.9, 38), 3); // Gutter Garage
-    line(V3(-114, 4.7, 14), V3(-114, 2.4, -6), 4); line(V3(-118, 1.4, -24), V3(-110, 1.4, -24), 3); line(V3(-114, 4.2, 20), V3(-114, 4.2, 28), 3); // Starlite Drive-In
-    line(V3(-60, 1.6, 112), V3(-86, 5.4, 112), 5); line(V3(-95, 5.8, 112), V3(-112, 5.8, 112), 4); line(V3(-101.5, 1.7, 112), V3(-104.5, 1.7, 112), 2); // Freeway to Nowhere
-    line(V3(101, 3.4, 24), V3(110, 3.4, 24), 3); line(V3(118.7, 6.0, -2), V3(118.7, 6.0, 22), 5); line(V3(112, 4.3, 10), V3(103, 2.0, 10), 3); // Box Yard
-    line(V3(124, 1, 115), V3(134, 1, 117), 3); line(V3(966, 1, 131), V3(1000, 1, 131), 5); line(V3(1045, 2.2, 128), V3(1062, 2.2, 128), 4); line(V3(1066.5, 3.6, 128), V3(1069.5, 3.6, 128), 2); line(V3(970, 2.4, 74), V3(996, 2.4, 74), 4); line(V3(1009, 4.2, 100), V3(1009, 4.2, 116), 3); // tunnel + Saltwater Pier
+    line(V3(-45, 3.4, 114), V3(-31, 3.4, 114), 4); line(V3(-21, 6, 114), V3(-13, 6, 114), 3); line(V3(-4, 6, 114), V3(4, 6, 114), 3); line(V3(13, 6, 114), V3(21, 6, 114), 3); line(V3(31, 3.4, 114), V3(45, 3.4, 114), 4); // the docks
+    line(V3(108.6, 0.6, -25), V3(108.6, 0.6, -9), 5); line(V3(102.5, 4.6, -24), V3(102.5, 4.6, -10), 4); line(V3(114.7, 4.6, -24), V3(114.7, 4.6, -10), 4); // the Big Half: flat bottom, then airs over both copings
+    line(V3(-2654, 4.5, 87), V3(-2634, 4.5, 87), 5); line(V3(-2630, 5.6, 106.6), V3(-2630, 5.6, 109), 2); line(V3(-2625, 4.0, 133), V3(-2615, 1.4, 133), 3); // the Rustway (Rust Flats)
+    line(V3(-2575.2, 2.0, 20), V3(-2575.2, 2.3, 32), 4); line(V3(-2578.5, 0.9, 4), V3(-2570.5, 0.9, 4), 4); line(V3(-2563.4, 2.6, 22), V3(-2563.4, 2.6, 32), 4); // the Substation (secret) (Rust Flats)
+    line(V3(-2722, -1.2, 164), V3(-2702, -1.2, 164), 5); line(V3(-2688.5, -0.9, 164), V3(-2684.7, -0.9, 164), 2); line(V3(-2648, 1.9, 158.5), V3(-2648, 1.9, 169.5), 3); // the Spillway (Rust Flats)
+    line(V3(-2574, 1.6, 106.25), V3(-2586, 4.6, 106.25), 4); line(V3(-2592, 7.9, 98), V3(-2584, 7.9, 98), 3); line(V3(-2624, 8.2, 98), V3(-2627, 6.6, 98), 2); line(V3(-2614, 0.9, 89), V3(-2602, 0.9, 89), 3); // Gutter Garage (Rust Flats)
+    line(V3(-2802, 4.7, 65), V3(-2802, 2.4, 45), 4); line(V3(-2806, 1.4, 27), V3(-2798, 1.4, 27), 3); line(V3(-2802, 4.2, 71), V3(-2802, 4.2, 79), 3); // Skyview Drive-In
+    line(V3(-2748, 1.6, 163), V3(-2774, 5.4, 163), 5); line(V3(-2783, 5.8, 163), V3(-2800, 5.8, 163), 4); line(V3(-2789.5, 1.7, 163), V3(-2792.5, 1.7, 163), 2); // Freeway to Nowhere (Rust Flats)
+    line(V3(-2587, 3.4, 75), V3(-2578, 3.4, 75), 3); line(V3(-2569.3, 6.0, 49), V3(-2569.3, 6.0, 73), 5); line(V3(-2576, 4.3, 61), V3(-2585, 2.0, 61), 3); // Box Yard (Rust Flats)
+    line(V3(124, 1, 75), V3(134, 1, 77), 3); line(V3(966, 1, 131), V3(1000, 1, 131), 5); line(V3(1045, 2.2, 128), V3(1062, 2.2, 128), 4); line(V3(1066.5, 3.6, 128), V3(1069.5, 3.6, 128), 2); line(V3(970, 2.4, 74), V3(996, 2.4, 74), 4); line(V3(1009, 4.2, 100), V3(1009, 4.2, 116), 3); // tunnel + Saltwater Pier
     line(V3(124, 1, -115), V3(134, 1, -117), 3); line(V3(1800, 1.9, -180), V3(1870, 1.9, -180), 6); line(V3(1885, 4, -188), V3(1885, 4, -154), 4); line(V3(1800, 1.8, -162), V3(1824, 1.8, -162), 3); line(V3(1776, 4.4, -172), V3(1776, 4.4, -166), 2); line(V3(1810, 3.8, -74), V3(1880, 3.8, -74), 5); line(V3(1834, -2, -92), V3(1852, -2, -92), 3); line(V3(1815, -3.2, -170), V3(1865, -3.2, -170), 4); // north tunnel + Coyote Dam
     line(V3(-124, 1, -115), V3(-134, 1, -117), 3); line(V3(-975, 0.6, -131), V3(-1050, -7.5, -131), 7); line(V3(-1077, -8.5, -158), V3(-1077, -8.5, -194), 4); line(V3(-1040, -13.2, -117), V3(-990, -13.2, -117), 4); line(V3(-1078, -7.8, -104), V3(-1078, -12.6, -96), 2); line(V3(-1030, -13.2, -82), V3(-1000, -13.2, -82), 3); line(V3(-1030, -11.5, -153), V3(-978, -1.6, -153), 4); line(V3(-1088, -12.8, -75.8), V3(-1088, -12.8, -75.8), 1); // north-west tunnel + Mission Hill
     line(V3(-1145, -16.2, -190), V3(-1111, -16.2, -190), 6); line(V3(-1128, -19.5, -183), V3(-1128, -19.5, -177), 3); line(V3(-1148, -15.9, -170), V3(-1148, -15.9, -186), 3); // the Cistern (secret)
     line(V3(-124, 1, 115), V3(-134, 1, 117), 3); line(V3(-1828, 1.9, 123.6), V3(-1806, 1.9, 123.6), 3); line(V3(-1876, 1.9, 123.6), V3(-1856, 1.9, 123.6), 3); line(V3(-1871, 5.2, 99), V3(-1838, 5.2, 99), 5); line(V3(-1832, 8.3, 88), V3(-1832, 8.3, 116), 5); line(V3(-1810, 1.2, 92), V3(-1794, 3.0, 92), 3); line(V3(-1788, 3.0, 92), V3(-1772, 1.2, 92), 3); line(V3(-1875, 0.9, 72), V3(-1861, 0.9, 72), 3); line(V3(-1870, 4.8, 104), V3(-1860, 4.8, 104), 3); line(V3(-1880, 2.0, 171), V3(-1810, 2.0, 171), 5); // Junction Yard
     line(V3(-1930, -1.2, 80), V3(-1910, -1.2, 80), 5); line(V3(-1917, 3.7, 72), V3(-1907, 3.7, 72), 3); line(V3(-1933, 3.4, 72), V3(-1927, 3.4, 72), 2); // the Engine Shed (secret)
+    line(V3(-124, 1, -19), V3(-134, 1, -17), 3); // the Rust Flats tunnel
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
     // ------------------------------------------- tapes (secrets)
-    const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top']];
+    const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top'], [-17, 18.95, -96, 'Warehouse Roof'], [0, 8.45, 119.5, 'Crane Stack'], [114.7, 5.5, -17, 'Big Half Air']];
     this.tapes = tapePos.map(([x, y, z, name], i) => {
       const m = cassette(); m.position.set(x, y, z); S.add(m);
       return { id: 't' + i, name, m, got: false, p: V3(x, y, z) };
@@ -206,15 +209,15 @@ export class Entities {
     slab.position.set(-80, -0.19, 0); slab.receiveShadow = true; S.add(slab);
     const slabCol = this.cw.add({ type: 'box', x: -80, z: 0, y0: -0.4, y1: 0.02, hx: 3, hz: 3, tags: { weak: true } });
     this.slab = { m: slab, col: slabCol, broken: false };
-    // ------------------------------------------- the Substation's cracked wall (secret spot, east edge)
+    // ------------------------------------------- the Substation's cracked wall (secret spot, Rust Flats: city coords x 103.3, z -37)
     const cw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 6), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xc8a090 }));
-    cw.position.set(103.3, 2.25, -37); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
-    const cwCol = this.cw.add({ type: 'box', x: 103.3, z: -37, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
-    this.crackWall = { id: 'substation', m: cw, col: cwCol, broken: false, at: V3(103.3, 1.5, -37), color: 0xb07a68, msg: 'You broke through! Secret spot found: THE SUBSTATION.' };
+    cw.position.set(-2584.7, 2.25, 14); cw.castShadow = true; cw.receiveShadow = true; S.add(cw);
+    const cwCol = this.cw.add({ type: 'box', x: -2584.7, z: 14, y0: 0, y1: 4.5, hx: 0.3, hz: 3, tags: { noWallride: true } });
+    this.crackWall = { id: 'substation', m: cw, col: cwCol, broken: false, at: V3(-2584.7, 1.5, 14), color: 0xb07a68, msg: 'You broke through! Secret spot found: THE SUBSTATION.' };
     this.crackWalls = [this.crackWall];
     // a stencil over the cracks on the street side
     const kn = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
-    kn.position.set(102.98, 3.4, -37); kn.rotation.y = -Math.PI / 2; cw.userData.sign = kn; S.add(kn);
+    kn.position.set(-2585.02, 3.4, 14); kn.rotation.y = -Math.PI / 2; cw.userData.sign = kn; S.add(kn);
     // ------------------------------------------- Mission Hill's cracked wall: the courtyard's west wall hides the Cistern
     {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.5, 8), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xe8d4b8 }));
@@ -254,7 +257,7 @@ export class Entities {
     sp.forEach(([x, z], i) => this.addScrapper('e' + i, V3(x, 0, z)));
     this.addBulwark('boss', V3(8, 0, 78));
     // ------------------------------------------- checkpoints
-    this.checkpoints = [[V3(0, 0, 14), Math.PI], [V3(82, 13.5, -21), -Math.PI / 2], [V3(-70, 0, 0), Math.PI / 2], [V3(-75, 0, 72), -Math.PI / 2], [V3(10, 0, 40), Math.PI], [V3(0, 0, -56), Math.PI]];
+    this.checkpoints = [[V3(0, 0, 14), Math.PI], [V3(82, 13.5, -21), -Math.PI / 2], [V3(-70, 0, 0), Math.PI / 2], [V3(-75, 0, 72), -Math.PI / 2], [V3(10, 0, 40), Math.PI], [V3(0, 0, -56), Math.PI], [V3(-58, 0, 112), Math.PI / 2]];
     this.updateBoltInstances();
   }
 
@@ -287,6 +290,9 @@ export class Entities {
   // ---------------------------------------------------------------- impacts
   impact(pos, kind, radius, power) {
     const heavy = kind === 'meteor';
+    this.g.boss?.impact(pos, kind, radius);
+    this.g.spots?.impact(pos, kind);
+    this.g.reservoir?.impact(pos, kind);
     // crates
     for (const c of this.crates) if (c.alive && c.p.distanceTo(pos) < radius + 0.8) this.breakCrate(c);
     // weak slab
@@ -471,7 +477,7 @@ export class Entities {
     // checkpoints
     for (const [p, yaw] of this.checkpoints) if (p.distanceTo(pp) < 4 && pl.grounded && pl.checkpoint.distanceTo(p) > 0.1) { pl.checkpoint.copy(p); pl.checkYaw = yaw; }
     // enemies
-    for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt);
+    if (!this.g.cine?.on && !this.g.talking) for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt); // everyone holds still for a cutscene
   }
 
   updatePuzzle(dt) {

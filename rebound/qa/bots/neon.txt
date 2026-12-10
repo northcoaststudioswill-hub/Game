@@ -1,0 +1,50 @@
+// The Neon Test Bench inside LUX Lightworks, played with the pad: dark until the shutter is up; Y at
+// the wheel cycles the beam colour; a tube ignores the wrong colour; red is a straight shot, green is
+// behind the partition (ride up the beam, turn east), blue is behind crates and needs the sliding mirror.
+const g=game,P=g.player,N=g.neon,L=g.lux,M=g.moxie,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+P.unlocked.crystal=true;
+const lux0=JSON.parse(JSON.stringify(L.s));
+N.load({color:0,lit:[false,false,false],done:false}); N.charge=[0,0,0];
+// 1. dark while the shutter is shut
+L.load({...lux0,open:false,got:false});
+T.place(111,0.05,-50,0,'crystal'); P.state='ground'; T.run(0.5);
+ok(!N.segs[0][0].visible, 'the bench is dark until the Lightworks shutter opens');
+L.load({...lux0,met:true,lit:[true,true,true],open:true,got:true});
+// 2. the wheel: Y beside it cycles clear → red → green → blue → clear
+P.setMode('foot',true); T.place(112.3,0.05,-54.2,Math.PI,'foot'); P.state='ground'; T.run(0.3);
+ok(g.prompts.some(p=>p.label.includes('filter')), `"Turn the filter" prompt by the wheel (${g.prompts.map(p=>p.label)})`);
+const seq=[]; for(let i=0;i<4;i++){ press('Y'); T.run(0.2); seq.push(N.s.color); }
+ok(seq.join('')==='1230', `Y cycles the filter red, green, blue, clear (${seq})`);
+// helper: ride the gem at (111,z), face a point (or yaw), hold LT for a while
+const ride=(z,yaw,sec)=>{ T.place(111,0.05,z,yaw,'crystal'); P.state='ground'; T.run(0.2,{lt:1}); P.yaw=yaw; let hit=false; for(let i=0;i<60*sec;i++){ T.frame({lt:1}); P.yaw=yaw; } return hit; };
+const face=(x,z,from)=>Math.atan2(x-111, z-from);
+// 3. wrong colour: green on the red tube does nothing
+N.s.color=2; ride(-48, face(104,-37.4,-48), 1.2);
+ok(!N.s.lit[0], 'the red tube ignores a green beam');
+// 4. red: straight shot
+N.s.color=1; ride(-48, face(104,-37.4,-48), 1.2); T.snap('neon-red');
+ok(N.s.lit[0], `a red beam lights the red tube (lit ${N.s.lit})`);
+// 5. green: ride up the beam past the partition and turn east into the pocket
+N.s.color=2; ride(-39.5, Math.PI/2, 1.2);
+ok(N.s.lit[1], `turning east at the top of the beam lights the green tube behind the partition (lit ${N.s.lit})`);
+// 6. blue: crates block the direct line; aim west at the sliding mirror and let it come round
+N.s.color=3; T.place(111,0.05,-50,face(104,-56.6,-50),'crystal'); P.state='ground'; T.run(0.3,{lt:1}); P.yaw=face(104,-56.6,-50);
+T.run(0.1,{lt:1}); const direct=N.trace().hits.includes(2);
+ok(!direct, 'the crate stack blocks a direct shot at the blue tube');
+T.place(111,0.05,-46,-Math.PI/2,'crystal'); P.state='ground'; T.run(0.2,{lt:1});
+let t=0; for(let i=0;i<60*9 && !N.s.lit[2];i++){ T.frame({lt:1}); P.yaw=-Math.PI/2; t++; if(i===60*2) T.snap('neon-mirror'); }
+ok(N.s.lit[2], `aiming west at the sliding mirror lights the blue tube once it lines up (${(t/60).toFixed(1)} s)`);
+ok(N.s.done && N.letters.every(l=>l.material.color.getHex()!==0x302838), 'all three: the LUX sign lights');
+ok((g.playground.inv.neon||0)>=1, `the reward: a Neon Rail for The Playground (${g.playground.inv.neon})`);
+// 7. the Neon Rail places and grinds
+const pc=g.playground.place('neon',-93,80,0);
+T.place(-93,1.4,75.5,0,'board',[0,0,7]); let gr=false; for(let i=0;i<60;i++){ T.set('B',i>3&&i<9); T.frame({ly:-1}); if(P.state==='grind') gr=true; }
+T.set('B',false); ok(gr, `the Neon Rail grinds (${P.state})`);
+g.playground.destroyPiece(pc); g.playground.placed.splice(g.playground.placed.indexOf(pc),1); g.playground.inv.neon++;
+// 8. save round trip
+const sv=JSON.parse(JSON.stringify(N.serialize())); N.load({color:0,lit:[false,false,false],done:false}); N.load(sv);
+ok(N.s.done && N.s.lit.every(Boolean) && N.tubes[2].glass.material.color.getHex()!==0x3a3440, 'progress survives a save and load');
+L.load(lux0); P.setMode('foot',true);
+return out;

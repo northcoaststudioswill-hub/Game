@@ -1,0 +1,51 @@
+// The First Day (js/firstday.js), played with the pad. After the Opening Line, Nana Rivet calls Kip over and
+// the objective points at her; Skate School waits. Talking to her (the grab button) plays a timed, voiced
+// tour: every line has a voice id, the camera visits the Galleria, the tower, the junkyard and the canal,
+// and the words stay few. Then: grind the fountain rim (the objective says so, and so does the hint);
+// read Clanky's plaque; ride the trail of bolts west across the plaza. The trail ends at Moe, who shouts
+// for Kip, and the story starts. Nana is counted as met; the whole day pays bolts; the step survives a
+// save; old saves skip it.
+return (async()=>{
+const g=game,P=g.player,M=g.missions,F=g.firstday,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const press=async(b,n=6)=>{ T.set(b,true); fr(n); T.set(b,false); fr(); await tick(); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+M.s.intro=1; M.s.moe='unseen'; F.load({}); g.locals.s.met={}; g.lore.s.read={}; g.school.s={i:0,done:false};
+const b0=g.boltCount;
+g.opening.call(); fr(5);
+ok(F.on && F.step==='nana' && /Nana/.test(M.objective().text) && /Nana/.test(document.getElementById('toasts').textContent), `Nana calls Kip over and the objective is her ("${M.objective().text}")`);
+fr(10); ok(!g.school.live, 'Skate School waits until the First Day is over');
+// talk to her with the pad
+const n=F.nana, f=n.q.face; T.place(n.p.x+Math.sin(f)*1.8,n.p.y+0.05,n.p.z+Math.cos(f)*1.8,f+Math.PI,'foot'); fr(20);
+const pr=document.querySelector('#prompt')?.textContent||'';
+await press('Y');
+ok(g.cine.on && g.dlg?.lines[0][0]==='Nana Rivet', `the grab button talks to her and starts the tour (prompt "${pr.trim()}")`);
+const ids=g.dlg.lines.map(l=>l[2]?.v).filter(Boolean), words=g.dlg.lines.map(l=>l[1]).join(' ').split(/\s+/).length;
+ok(ids.length===g.dlg.lines.length && words<130, `every tour line is voiced (${ids.length}/${g.dlg.lines.length}) and it stays short (${words} words)`);
+const cams=[]; let li=-1; for(let k=0;k<60*80 && g.dlg;k++){ fr(); if(g.dlg && g.dlg.i!==li){ li=g.dlg.i; fr(30); cams.push(g.camera.position.clone()); } }
+const near=(x,z,r)=>cams.some(c=>Math.hypot(c.x-x,c.z-z)<r);
+ok(near(-38,4,8) && near(48,17,8) && near(3,28,8) && near(-26,-60,8), `the camera visits the Galleria, the tower, the junkyard and the canal (${cams.length} shots)`);
+ok(!g.dlg && !g.cine.on && F.step==='grind' && g.locals.s.met.nana && /fountain rim/.test(M.objective().text), `then the step is the fountain rim, and Nana counts as met ("${M.objective().text}")`);
+// grind the rim
+T.place(5.85,1.4,4,0,'board',[0,0,6]); T.set('B',true); let gr=false; for(let k=0;k<50;k++){ fr(); if(P.state==='grind'&&P.rail?.name==='Fountain Rim') gr=true; } T.set('B',false); fr(40);
+ok(gr && F.step==='read' && /Clanky/.test(M.objective().text), `a grind on the fountain rim does it; next is Clanky's plaque ("${M.objective().text}")`);
+// read Clanky
+const s0=g.lore.list.find(s=>s.id==='clanky'), st=g.lore.stand(s0); T.place(st.x,0.6,st.z,s0.yaw+Math.PI,'foot'); fr(30);
+await press('Y'); while(g.dlg) await press('A'); fr(10);
+ok(g.lore.s.read.clanky && F.step==='trail' && F.group.visible, 'reading the plaque with the pad does it, and the bolt trail lights up');
+// save and reload mid-day
+const sv=JSON.parse(JSON.stringify(F.serialize())); F.load({step:0,done:false}); F.load(sv); ok(F.step==='trail' && F.on, 'the step survives a save and reload');
+// ride the trail west
+T.place(8,0.1,-9,0,'board'); const end=F.bolts[F.bolts.length-1].position; const yaw=Math.atan2(end.x-8,end.z+9); P.yaw=yaw; g.camRig.yaw=yaw; P.vel.set(Math.sin(yaw)*7,0,Math.cos(yaw)*7);
+let moe=false; for(let k=0;k<400 && !moe;k++){ fr(1,{ly:-0.5}); if(g.dlg?.lines[0][0]==='Moe Grubbins') moe=true; }
+ok(F.s.got.length>=6, `riding west picks the bolts up (${F.s.got.length}/${F.bolts.length})`);
+ok(moe && F.s.done && !F.on, 'the trail ends at Moe, who shouts for Kip: the story starts');
+while(g.dlg) await press('A');
+ok(/Moe/.test(M.objective().text) && !F.group.visible, `the objective is Moe now ("${M.objective().text}")`);
+ok(g.boltCount-b0>=30, `the First Day pays its way (+${g.boltCount-b0} bolts)`);
+fr(10); ok(g.school.live || g.settings.school===false, 'and Skate School can start');
+// an old save skips it
+F.load(undefined, true); ok(F.s.done && !F.on && !F.objective(), 'a save from before the First Day skips it');
+return out.join('\n'); })();

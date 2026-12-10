@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build REBOUND into one self-contained file: rebound.html.
+"""Build Kip & Moxie: Concrete Kingdom into one self-contained file: rebound.html.
 
     cd rebound && python3 build.py
 
@@ -12,6 +12,10 @@ into one classic <script>. That only works for the plain module style the game u
 build refuses (with the reason) anything else: default exports, export lists, `export let`,
 dynamic import(), import.meta, or an import cycle. Fonts still come from Google Fonts when
 online; offline the page falls back to system fonts.
+
+Recorded songs (music/*.mp3) and voice lines (voice/*.mp3) are NOT inlined: they stay files next to
+rebound.html and must be shipped with it. The build writes which ones exist into the page, so it only
+asks for files that are there; with none, the game uses its synthesized music and babble.
 """
 import json
 import os
@@ -143,12 +147,31 @@ def main():
     swap(r'[ \t]*<script async data-optional src="[^"]*es-module-shims[^"]*"></script>\n', '', 'es-module-shims tag')
     swap(r'[ \t]*<script type="importmap">.*?</script>\n', '', 'import map')
     swap(r'<script type="module" src="js/main.js"></script>',
-         '<script>\n// REBOUND: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.\n'
+         '<script>\n// Kip & Moxie: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.\n'
          + script + '\n</script>', 'main.js module tag')
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="generator" content="rebound/build.py">', 1)
+    # recorded voice lines (VOICE.md): the page only asks for files that exist, so a build with none makes no
+    # requests at all. voice/list.json is written too, for the unbuilt page (index.html) to read.
+    vdir = os.path.join(HERE, 'voice')
+    vids = sorted(f[:-4] for f in os.listdir(vdir) if f.endswith('.mp3')) if os.path.isdir(vdir) else []
+    if os.path.isdir(vdir):
+        with open(os.path.join(vdir, 'list.json'), 'w', encoding='utf-8') as f:
+            json.dump(vids, f)
+    if '/*@VOICE_FILES*/null' not in html:
+        fail('voice.js lost its /*@VOICE_FILES*/null marker')
+    html = html.replace('/*@VOICE_FILES*/null', json.dumps(vids))
+    # recorded songs (MUSIC.md), the same way: music/*.mp3 -> the page's list and music/list.json
+    mdir = os.path.join(HERE, 'music')
+    mids = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp3')) if os.path.isdir(mdir) else []
+    if os.path.isdir(mdir):
+        with open(os.path.join(mdir, 'list.json'), 'w', encoding='utf-8') as f:
+            json.dump(mids, f)
+    if '/*@MUSIC_FILES*/null' not in html:
+        fail('audio.js lost its /*@MUSIC_FILES*/null marker')
+    html = html.replace('/*@MUSIC_FILES*/null', json.dumps(mids))
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(html)
-    print(json.dumps({'out': os.path.relpath(OUT, HERE), 'bytes': len(html.encode()), 'modules': len(order),
+    print(json.dumps({'out': os.path.relpath(OUT, HERE), 'bytes': len(html.encode()), 'modules': len(order), 'voice_files': len(vids), 'songs': len(mids),
                       'unused_modules': unused}))
 
 

@@ -6,6 +6,7 @@ const any = (...fs) => (p) => fs.some((f) => f(p));
 const ROOF1 = box(-50.3, -25.7, 8.9, 10.5, -50.3, -35.6), ROOF2 = box(-22.3, -2.7, 6.4, 8, -50.3, -35.6);
 const ROOF3 = box(2.7, 22.3, 7.9, 9.5, -50.3, -35.6), ROOF4 = box(25.7, 50.3, 6.9, 8.5, -50.3, -35.6);
 const CANAL_FLOOR = box(-90, 90, -4.3, -2.6, -78, -62);
+const fb = (x0, x1, y0, y1, z0, z1) => box(x0 - 2688, x1 - 2688, y0, y1, z0 + 51, z1 + 51); // FLATS offset, see flats.js
 const either = (a, b) => [(t, l) => (a(t) && b(l)) || (b(t) && a(l))];
 
 export const GAPS = [
@@ -29,18 +30,36 @@ export const GAPS = [
   { id: 'spine', name: 'Spine Transfer', pts: 500, area: 'the Deep End', pair: either(box(82.5, 101.5, -3.3, -0.1, 70.2, 81.0), box(82.5, 101.5, -3.3, -0.1, 83.0, 93.8)) }, // spine faces, floor and walls on each side
   { id: 'dive', name: 'Diving Board', pts: 400, area: 'the Deep End', from: box(91.2, 92.8, 0.3, 1.3, 90.9, 96.3), to: box(82, 102, -3.4, 0.2, 70, 93.5) },
   { id: 'poolrail', name: 'Coping to Spine', pts: 350, area: 'the Deep End', rails: ['Coping', 'Spine'], near: [92, 82], nearR: 14 },
-  { id: 'rustgap', name: 'Rustway Gap', pts: 600, area: 'the Rustway', pair: either(box(55.5, 60.5, 3.2, 4.6, 40, 55.2), box(54.5, 62, 3.2, 4.6, 58.3, 86.5)) },
-  { id: 'express', name: 'Express Drop', pts: 700, area: 'the Rustway', from: box(61, 79, -0.1, 3.7, 78.3, 86.7), to: box(82, 102, -3.4, 0.2, 70, 94) },
-  { id: 'xformer', name: 'Transformer Hop', pts: 400, area: 'the Substation (secret)', pair: either(box(106.9, 110.6, 0.9, 1.7, -30.1, -26.9), box(114.9, 118.6, 0.9, 1.7, -22.1, -18.9)) },
-  { id: 'busbar', name: 'Ledge to Bus Bar', pts: 300, area: 'the Substation (secret)', rails: ['Transformer Ledge', 'Bus Bar'], near: [113, -25], nearR: 12 },
-  { id: 'hump', name: 'Hump Hop', pts: 250, area: 'the Spillway', from: box(-1.5, 4.3, -2.25, -1.6, 108, 118), to: box(-50, 70, -2.5, -0.5, 106, 120), minDist: 4 },
-  { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway', from: box(38.1, 41.9, 0.9, 1.5, 105, 121), to: box(-50, 70, -2.5, -0.5, 106, 120) },
-  { id: 'garage', name: 'Garage to Rustway', pts: 900, area: 'Gutter Garage roof', from: box(66, 122, 6.9, 8.5, 36, 58), to: box(54.5, 64.8, 3.2, 4.6, 33.5, 86.5) },
-  { id: 'leveldrop', name: 'Level Drop', pts: 300, area: 'Gutter Garage', from: box(66, 100, 3.3, 4.2, 36, 58), to: box(40, 66, -0.1, 0.3, 31, 62) },
-  { id: 'humps', name: 'Hump Skipper', pts: 350, area: 'the Starlite Drive-In', from: box(-124, -104, 0.2, 0.8, -46, 8), to: box(-124, -104, 0.15, 0.8, -46, 8), minDist: 7 },
-  { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Starlite Drive-In', from: box(-120, -108, 3.0, 3.9, 16, 30), to: box(-125, -103, -0.1, 0.8, -46, 14) },
-  { id: 'fwdrop', name: 'Freeway Drop', pts: 400, area: 'Freeway to Nowhere', from: box(-118, -90, 4.8, 6.2, 107.5, 116.5), to: box(-126, -50, -0.1, 0.6, 96, 126) },
-  { id: 'stack', name: 'Stack Drop', pts: 450, area: 'the Box Yard', from: box(116, 121.4, 5.0, 5.9, -5, 25.5), to: box(97, 126, -0.1, 0.5, -12, 32) },
+  { id: 'boxgap', name: 'Container Gap', pts: 450, area: 'the docks', pair: either(box(-6.2, 6.2, 5.1, 6.3, 112.6, 115.4), any(box(-23.2, -10.8, 5.1, 6.3, 112.6, 115.4), box(10.8, 23.2, 5.1, 6.3, 112.6, 115.4))) },
+  { id: 'stackdive', name: 'Stack Dive', pts: 350, area: 'the docks', from: any(box(-23.2, -10.8, 5.1, 6.3, 112.6, 115.4), box(-6.2, 6.2, 5.1, 8.9, 112.6, 120.9), box(10.8, 23.2, 5.1, 6.3, 112.6, 115.4)), to: box(-60, 60, -0.3, 0.3, 106, 126) },
+  { id: 'overpass', name: 'Overpass Gap', pts: 750, area: 'Rivet Road Overpass', from: box(50, 58, 4.8, 7, 72, 88), to: any(box(50, 58, 4.8, 7, 61.5, 67.2), box(52, 66, 4.3, 6, 50.6, 61.4)) },
+  { id: 'overdrop', name: 'Flyover Drop', pts: 300, area: 'Rivet Road Overpass', from: box(50, 58, 4.8, 7, 61.5, 88), to: box(40, 74, -0.3, 0.6, 56, 104), minDist: 3 },
+  { id: 'nest', name: 'Into the Nest', pts: 900, area: 'the Lockup roof', from: box(-34, -18, 6.3, 7, 12, 26), to: box(-25.5, -18.1, 10.5, 12, 12.3, 19.7) },
+  { id: 'catwalk', name: 'Catwalk Leap', pts: 500, area: 'Billboard Row', pair: either(box(121.8, 124.2, 3.5, 5, 50, 58), box(121.8, 124.2, 6.7, 8.2, 39, 48)) },
+  { id: 'perch', name: 'Pigeon Flight', pts: 1200, area: 'the Perch', from: box(121.8, 124.2, 8.3, 11, 27.5, 34), to: box(105.5, 108.5, 5.6, 7.5, 20.5, 23.5) },
+  { id: 'boxcar', name: 'Boxcar Hop', pts: 350, area: 'the Rail Yard', pair: [(t, l) => { const car = (p) => p.y > 3.9 && p.y < 5 && Math.abs(p.z - 118.5) < 1.7 && [[64, 76], [79, 91], [94, 106]].findIndex(([a, b]) => p.x >= a && p.x <= b); const a = car(t), b = car(l); return a >= 0 && b >= 0 && a !== b && a !== false && b !== false; }] },
+  { id: 'laststop', name: 'Last Stop', pts: 600, area: 'the Rail Yard', from: box(94, 106, 3.9, 5, 116.8, 120.2), to: box(109, 123, 3.7, 5.2, 116.6, 120.4) },
+  { id: 'gondola', name: 'Into the Gondola', pts: 300, area: 'the Rail Yard', from: (p) => !(p.x > 82 && p.x < 96 && Math.abs(p.z - 111) < 1.5), to: box(82.2, 95.8, 0.9, 2.2, 109.7, 112.3) },
+  { id: 'feature', name: 'Feature Presentation', pts: 800, area: 'the Starlite Drive-In', from: box(-100, -72, 12.6, 14, 123.3, 124.7), to: box(-106, -62, -0.3, 1, 98, 123.3) },
+  { id: 'rowhop', name: 'Row Hopper', pts: 250, area: 'the Starlite Drive-In', pair: [(t, l) => { const row = (p) => p.x > -98 && p.x < -74 && p.y > 0.2 && p.y < 0.9 ? [105.5, 112, 118.5].findIndex((z) => Math.abs(p.z - z) < 1.2) : -1; const a = row(t), b = row(l); return a >= 0 && b >= 0 && Math.abs(a - b) >= 1; }] },
+  { id: 'whhop', name: 'Warehouse Hop', pts: 450, area: 'the warehouse roofs', pair: [(t, l) => { const roof = (p) => p.z < -89.4 && p.z > -112.6 && p.y > 9.5 ? [[-110.3, -75.7, 10.4], [-72.3, -37.7, 14.4], [-34.3, 0.3, 18.4], [3.7, 38.3, 10.4], [41.7, 76.3, 14.4], [79.7, 114.3, 18.4]].findIndex(([a, b, y]) => p.x >= a && p.x <= b && Math.abs(p.y - y) < 1.4) : -1; const a = roof(t), b = roof(l); return a >= 0 && b >= 0 && Math.abs(a - b) === 1; }] },
+  { id: 'resspine', name: 'Spillway Spine', pts: 500, area: 'the Old Reservoir', pair: either(box(108, 116, -4.3, -2.2, -79, -75.0), box(108, 116, -4.3, -2.2, -75.0, -71)) },
+  { id: 'valvedrop', name: 'Valve Drop', pts: 450, area: 'the Old Reservoir', from: box(115.5, 120.5, 2.9, 4.5, -80.5, -75.5), to: box(95, 125, -4.3, -1, -88, -62) },
+  { id: 'mainhop', name: 'Water Main Hop', pts: 400, area: 'the Old Reservoir', rails: ['Water Main', 'Spillway Spine'] },
+  { id: 'whplunge', name: 'Rooftop Plunge', pts: 700, area: 'the warehouse roofs', from: box(-34.3, 0.3, 18, 20, -112.3, -89.7), to: box(3.7, 38.3, 10, 11.6, -112.3, -89.7) },
+  // Rust Flats (the west tunnel): these spots were built for Scrap City, then moved out whole, so their boxes keep city coords and fb() shifts them by FLATS.DX/DZ.
+  { id: 'rustgap', name: 'Rustway Gap', pts: 600, area: 'the Rustway (Rust Flats)', pair: either(fb(55.5, 60.5, 3.2, 4.6, 40, 55.2), fb(54.5, 62, 3.2, 4.6, 58.3, 86.5)) },
+  { id: 'express', name: 'Express Drop', pts: 700, area: 'the Rustway (Rust Flats)', from: fb(61, 79, -0.1, 3.7, 78.3, 86.7), to: fb(82, 102, -3.4, 0.2, 70, 94) },
+  { id: 'xformer', name: 'Transformer Hop', pts: 400, area: 'the Substation (Rust Flats secret)', pair: either(fb(106.9, 110.6, 0.9, 1.7, -30.1, -26.9), fb(114.9, 118.6, 0.9, 1.7, -22.1, -18.9)) },
+  { id: 'busbar', name: 'Ledge to Bus Bar', pts: 300, area: 'the Substation (Rust Flats secret)', rails: ['Transformer Ledge', 'Bus Bar'], near: [-2575, 26], nearR: 12 },
+  { id: 'hump', name: 'Hump Hop', pts: 250, area: 'the Spillway (Rust Flats)', from: fb(-1.5, 4.3, -2.25, -1.6, 108, 118), to: fb(-50, 70, -2.5, -0.5, 106, 120), minDist: 4 },
+  { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway (Rust Flats)', from: fb(38.1, 41.9, 0.9, 1.5, 105, 121), to: fb(-50, 70, -2.5, -0.5, 106, 120) },
+  { id: 'garage', name: 'Garage to Rustway', pts: 900, area: 'Gutter Garage roof (Rust Flats)', from: fb(66, 122, 6.9, 8.5, 36, 58), to: fb(54.5, 64.8, 3.2, 4.6, 33.5, 86.5) },
+  { id: 'leveldrop', name: 'Level Drop', pts: 300, area: 'Gutter Garage (Rust Flats)', from: fb(66, 100, 3.3, 4.2, 36, 58), to: fb(40, 66, -0.1, 0.3, 31, 62) },
+  { id: 'humps', name: 'Hump Skipper', pts: 350, area: 'the Skyview Drive-In (Rust Flats)', from: fb(-124, -104, 0.2, 0.8, -46, 8), to: fb(-124, -104, 0.15, 0.8, -46, 8), minDist: 7 },
+  { id: 'snack', name: 'Snack Bar Drop', pts: 300, area: 'the Skyview Drive-In (Rust Flats)', from: fb(-120, -108, 3.0, 3.9, 16, 30), to: fb(-125, -103, -0.1, 0.8, -46, 14) },
+  { id: 'fwdrop', name: 'Freeway Drop', pts: 400, area: 'Freeway to Nowhere (Rust Flats)', from: fb(-118, -90, 4.8, 6.2, 107.5, 116.5), to: fb(-126, -50, -0.1, 0.6, 96, 126) },
+  { id: 'stack', name: 'Stack Drop', pts: 450, area: 'the Box Yard (Rust Flats)', from: fb(116, 121.4, 5.0, 5.9, -5, 25.5), to: fb(97, 126, -0.1, 0.5, -12, 32) },
   { id: 'brokenpier', name: 'Broken Pier', pts: 600, area: 'Saltwater Pier', from: box(1040, 1066, 1.2, 2.2, 123.5, 132.5), to: box(1070, 1098, 1.2, 2.2, 113.5, 142.5) },
   { id: 'clam', name: 'Clam Shack Drop', pts: 300, area: 'Saltwater Pier', from: box(980, 988, 2.8, 3.6, 96, 102), to: box(958, 1010, -0.1, 0.5, 58, 148) },
   { id: 'seawall', name: 'Sea Wall Drop', pts: 300, area: 'Saltwater Pier', from: box(1008, 1012, 2.8, 3.6, 88, 172), to: box(1012, 1060, -0.1, 0.6, 58, 202) },
@@ -59,7 +78,7 @@ export const GAPS = [
   { id: 'boxhop', name: 'Boxcar Hop', pts: 400, area: 'Junction Yard', pair: either(any(box(-1874, -1862, 4.1, 4.9, 97.5, 100.5), box(-1845, -1835, 4.1, 4.9, 97.5, 100.5)), box(-1859.5, -1847.5, 4.1, 4.9, 97.5, 100.5)) },
   { id: 'fbdrop', name: 'Footbridge Drop', pts: 450, area: 'Junction Yard', from: box(-1834.2, -1829.8, 7.4, 8.3, 86, 119.5), to: box(-1880, -1806, 1.0, 1.6, 108, 114) },
   { id: 'fbcanopy', name: 'Bridge to Canopy', pts: 350, area: 'Junction Yard', from: box(-1834.2, -1829.8, 7.4, 8.3, 82, 126.5), to: any(box(-1878, -1850, 4.4, 5.1, 120.5, 126.8), box(-1828, -1802, 4.4, 5.1, 120.5, 126.8)) },
-  { id: 'hump', name: 'Over the Hump', pts: 350, area: 'Junction Yard', from: box(-1794, -1788, 1.9, 2.7, 89.8, 94.2), to: any(box(-1830, -1794, -0.1, 2.1, 86, 97), box(-1788, -1758, -0.1, 2.1, 86, 97)), minDist: 7 },
+  { id: 'yardhump', name: 'Over the Hump', pts: 350, area: 'Junction Yard', from: box(-1794, -1788, 1.9, 2.7, 89.8, 94.2), to: any(box(-1830, -1794, -0.1, 2.1, 86, 97), box(-1788, -1758, -0.1, 2.1, 86, 97)), minDist: 7 },
   { id: 'platforms', name: 'Platform to Platform', pts: 400, area: 'Junction Yard', pair: either(box(-1880, -1800, 1.0, 1.9, 121, 126.5), box(-1880, -1806, 1.0, 1.9, 108, 114)) },
   { id: 'turntable', name: 'Turntable Transfer', pts: 300, area: 'Junction Yard', pair: either(box(-1877, -1859, -1.1, 0.6, 63, 71), box(-1877, -1859, -1.1, 0.6, 73, 81)), minDist: 2.5 },
   { id: 'tankflat', name: 'Tanker to Flatcar', pts: 350, area: 'Junction Yard', rails: ['Tanker Top', 'Steel Beam'], near: [-1856, 104], nearR: 18 },
@@ -122,6 +141,8 @@ export class Gaps {
     g.combo.add(q.name, q.pts, 0.5);
     g.hud.gap?.(q.name);
     g.sessions?.onGap(q.id, q.name); g.goals?.onGap?.(q.id);
+    g.diy?.onGap(q.id);
+    g.runs?.onGap(q.id);
     if (!this.found[q.id]) {
       this.found[q.id] = true;
       const bolts = Math.round(q.pts / 20);

@@ -1,0 +1,78 @@
+// Game of S.K.A.T.E. with Fig: Fig stands on flat plaza by the skatepark; talking starts a game; Fig sets
+// first and the HUD names the trick; a real pad kickflip matches it; the wrong trick or a bail is a letter;
+// plain ollies are only practice; when Fig bails a set it's your set; repeats can't be set; Fig can miss your
+// set and take a letter; your set bailed passes the turn; the last letter gets two tries; losing and
+// winning end the game with the right result, bolts once, the City Goal and Records; skating away calls it
+// off; other runs and rivals wait; it saves. Also: a bail mid-double-flip no longer makes the next
+// kickflip a "Double".
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,S=g.skate,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { press('A',8); await sleep(0); } T.run(0.1); };
+const hud=()=>document.querySelector('#challenge')?.textContent.replace(/\s+/g,' ')||document.body.textContent;
+S.s={wins:0,losses:0,seen:false}; delete g.goals.done.skateWin;
+// a real trick on the plaza flat next to Fig: roll, ollie, then the move
+const roll=()=>{ T.place(8,0.05,-20,0,'board',[0,0,8]); P.state='ground'; T.run(0.3,{ly:-1}); press('A',8); };
+const land=()=>{ for(let i=0;i<90;i++) T.frame({}); };
+const kickflip=()=>{ roll(); T.run(0.04,{}); T.run(0.1,{},{0:['X'],3:['-X']}); land(); };
+const shove=()=>{ roll(); T.run(0.04,{}); T.run(0.1,{ly:1},{0:['X'],3:['-X']}); land(); };
+const varial=()=>{ roll(); T.run(0.04,{}); T.run(0.1,{lx:1},{0:['X'],3:['-X']}); land(); };
+const ollie=()=>{ roll(); land(); };
+const bailflip=()=>{ roll(); T.run(0.02,{}); T.run(0.1,{},{0:['X'],3:['-X']}); T.run(0.36,{}); T.run(0.1,{},{0:['X'],3:['-X']}); land(); T.run(1.5); };
+// 1. Fig stands on the plaza flat
+ok(Math.abs(S.npc.p.y-g.world.baseGround(12,-12))<0.1 && g.entities.npcs.includes(S.npc), `Fig stands on the ground by the skatepark (y ${S.npc.p.y.toFixed(2)})`);
+// 2. talk → start; Fig sets first (dice fixed: Fig always lands, picks the first trick)
+S.rng=()=>0;
+g.missions.talk('fig'); ok(!!g.dlg && /S\.K\.A\.T\.E/.test(JSON.stringify(g.dlg.lines)), 'Fig explains the game'); await finish();
+ok(!!S.active, 'confirming starts a game');
+T.run(3.0,{});
+ok(S.active.phase==='match' && S.active.trick.name==='Kickflip' && /MATCH: KICKFLIP/.test(hud()), `Fig sets a Kickflip; HUD says match it (${S.active.phase}, ${S.active.trick?.name})`);
+// 3. plain ollies are practice
+ollie(); ok(S.active.phase==='match' && S.active.you===0, 'a plain ollie is only practice');
+// 4. a real kickflip matches
+kickflip(); ok(S.active.you===0 && ['pause','figSet'].includes(S.active.phase), `the kickflip matches (${S.active.phase}, letters ${S.active.you})`);
+// 5. the wrong trick is a letter
+T.run(3.0,{}); const set2=S.active.trick?.name;
+shove(); ok(S.active.you===1 && /YOU S · · · ·/.test(hud()), `a Pop Shove-It on Fig's ${set2}: you get S (${hud().slice(0,60)})`);
+// 6. Fig bails a set: your set
+S.rng=()=>0.999; T.run(3.0,{});
+ok(S.active.phase==='youSet', `Fig bails the set; your turn to set (${S.active.phase})`);
+// 7. a trick already done this game can't be set
+kickflip(); ok(S.active.phase==='youSet', 'a Kickflip (already done) can\'t be set');
+// 8. you set a varial; Fig misses it and takes a letter; you keep setting
+varial(); ok(S.active.phase==='figTry' && S.active.trick.name==='Varial Flip', `you set a Varial Flip (${S.active.phase}, ${S.active.trick?.name})`);
+T.run(2.0,{}); ok(S.active.fig===1 && /FIG S/.test(hud()), `Fig misses: Fig gets S (${S.active.fig})`);
+T.run(1.0,{}); ok(S.active.phase==='youSet', 'you keep the set');
+// 9. a bailed set passes the turn
+S.rng=()=>0; bailflip(); ok(['pause','figSet','match'].includes(S.active.phase) && S.active.fig===1 && S.active.you===1, `a bailed set passes the turn to Fig (${S.active.phase})`);
+// 10. the last letter gets two tries; then the game is lost
+S.active.you=4; S.then('figSet'); T.run(3.0,{});
+ok(S.active.phase==='match' && S.active.tries===2 && /2 TRIES/.test(hud()), `on S-K-A-T you get two tries (${S.active.phase} ${S.active.tries} you ${S.active.you} ${hud()})`);
+const losses=S.s.losses; shove(); ok(S.active && S.active.you===4 && S.active.tries===1, 'first miss: one more try');
+shove(); ok(!S.active && S.s.losses===losses+1 && !!g.dlg, 'second miss: S-K-A-T-E, game over');
+await finish();
+// 11. a win pays 100 bolts and the City Goal; the next win pays 15
+const win=async()=>{ S.start(); S.rng=()=>0.999; S.active.fig=4; T.run(3.0,{}); /* Fig bails the set */ shove(); T.run(2.2,{}); };
+let b0=g.boltCount; await win();
+ok(!S.active && S.s.wins===1 && g.goals.done.skateWin && g.boltCount-b0>=200, `win: S-K-A-T-E for Fig, +${g.boltCount-b0} bolts incl. the City Goal`); await finish();
+b0=g.boltCount; await win(); ok(S.s.wins===2 && g.boltCount-b0===15, `a rematch win pays 15 (${g.boltCount-b0})`); await finish();
+// 12. skating away calls it off
+S.start(); T.place(60,0.05,-12,0,'foot'); T.run(0.2); ok(!S.active && !document.querySelector('#challenge.on'), 'skating 45 m away calls the game off');
+// 13. other runs and rivals wait during a game
+S.start(); T.place(8,0.05,-20,0,'foot'); T.run(0.1);
+g.runs.pick('park'); ok(!g.runs.active, 'Two-Minute Runs wait');
+g.sessions.talk('dot'); ok(!g.sessions.active && /Finish the run/.test(JSON.stringify(g.dlg?.lines||'')), 'Dot waits'); await finish();
+S.end('left');
+// 14. Records and the save
+g.pause(true); g.panel('style'); ok(/S\.K\.A\.T\.E\. with Fig/.test(document.querySelector('#records').textContent) && /2–1/.test(document.querySelector('#records').textContent), 'Records shows the S.K.A.T.E. win–loss'); g.pause(false);
+g.save(); const sv=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/rebound/i.test(k)&&!/settings/.test(k)))||'{}');
+ok(sv.skate && sv.skate.wins===2 && sv.skate.losses===1, 'wins and losses are in the save');
+// 15. bail mid-double-flip, then a kickflip is called a Kickflip
+let names=[]; const prev=g.combo.onAdd; g.combo.onAdd=(n,v)=>{prev?.(n,v); names.push(n);};
+bailflip(); names=[]; kickflip(); g.combo.onAdd=prev;
+ok(names.includes('Kickflip') && !names.some(n=>/Double|Triple/.test(n)), `after a bail the next flip is a plain Kickflip (${names.join(', ')})`);
+S.rng=Math.random;
+return out;
+})();

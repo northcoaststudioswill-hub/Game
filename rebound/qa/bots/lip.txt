@@ -1,0 +1,44 @@
+// Lip tricks + wallplant. Ride up the plaza quarter pipe, press LT on the vert air near the coping:
+// Kip stalls on the lip (trick picked by the stick), A drops back in. Then a wallplant off a flat wall.
+const g=game, P=g.player, C=P.combo, out=[];
+const go=(stick)=>{
+  T.place(30,0.05,6,Math.PI/2,'board',[14.5,0,0]); P.state="ground"; C.fail?.();
+  let lip=null, vert=false, i=0;
+  for (;i<160;i++){ T.frame({}); if(P.vertAir) vert=true; if(P.state==="air" && P.pos.y>2.3) break; }
+  T.set('LT',true); T.frame(stick); T.set('LT',false);
+  for (let k=0;k<12;k++){ T.frame(stick); if(P.state==='lip'){ lip=P.lip.name; break; } }
+  return {vert, lip, y:+P.pos.y.toFixed(2), x:+P.pos.x.toFixed(2)};
+};
+// 1: neutral = axle stall, stalls on the coping, A drops back in and rolls away
+let r=go({});
+out.push(`axle: vert=${r.vert} lip=${r.lip} at x=${r.x} y=${r.y}`);
+out.push(`  ${r.lip==='Axle Stall' && Math.abs(r.y-2.8)<0.05 ? 'PASS' : 'FAIL'} stalled on the coping`);
+const scored=C.counts['Axle Stall']>0, s0=C.base;
+for (let k=0;k<8;k++) T.frame({lx:-P.balance*1.5}); T.snap('lip-axle');
+for (let k=0;k<30;k++) T.frame({lx:-P.balance*1.5});
+out.push(`  ${C.base>s0 ? 'PASS' : 'FAIL'} the stall keeps scoring while held (${s0} -> ${C.base})`);
+out.push(`  ${P.state==='lip' ? 'PASS' : 'FAIL'} still stalled after 0.5 s (state=${P.state})`);
+T.set('A',true); T.frame({}); T.set('A',false);
+let land=false, bail=false, minX=99; for (let k=0;k<120;k++){ T.frame({}); if(P.state==='ground') land=true; if(P.state==='bail') bail=true; minX=Math.min(minX,P.pos.x); }
+out.push(`  ${land && !bail && minX<40 ? 'PASS' : 'FAIL'} dropped back in and rolled down (minX=${minX.toFixed(1)} bail=${bail})`);
+out.push(`  ${scored ? 'PASS' : 'FAIL'} scored Axle Stall (combo base ${s0})`);
+// 2: stick picks the trick
+const want={fwd:['Rock to Fakie',{ly:-1}], back:['Blunt Stall',{ly:1}], right:['Handplant',{lx:1}], left:['Disaster',{lx:-1}]};
+for (const [k,[name,st]] of Object.entries(want)) { r=go(st); for (let q=0;q<10;q++) T.frame({lx:-P.balance*1.5}); T.snap('lip-'+k); out.push(`  ${r.lip===name?'PASS':'FAIL'} ${k} stick -> ${r.lip}`); }
+// 3: losing balance bails
+r=go({}); let bailed=false; for (let k=0;k<240;k++){ T.frame({lx:1}); if(P.state==='bail'){bailed=true;break;} }
+out.push(`  ${bailed ? 'PASS' : 'FAIL'} shoving the balance off bails`);
+// 4: LT on a flat-ground ollie does nothing odd
+T.place(-6,0.05,24,0,'board',[0,0,8]); P.state='ground';
+T.set('A',true); T.frame({}); T.set('A',false); for (let k=0;k<6;k++) T.frame({});
+T.set('LT',true); T.frame({}); T.set('LT',false); for (let k=0;k<10;k++) T.frame({});
+out.push(`  ${P.state!=='lip' ? 'PASS' : 'FAIL'} no lip trick away from a quarter pipe`);
+// 5: wallplant: fly into the funbox wall... use the skatepark deck block side (x 20.5..22.9 wall at x=22.9? ) -> use a plain wall
+const W=g.world; const wall=W.colliders.find(c=>c.enabled&&c.type==='box'&&c.y1-c.y0>3.5&&c.hx>3&&Math.abs(c.yaw)<0.01&&c.y0<0.2);
+out.push(`  wall box at ${wall.x.toFixed(1)},${wall.z.toFixed(1)} hx=${wall.hx.toFixed(1)} hz=${wall.hz.toFixed(1)}`);
+const wx=wall.x-wall.hx-2.5, wz=wall.z;
+T.place(wx,W.ground(wx,wz,30,{y:0,col:null,normal:new P.pos.constructor()}).y+1.2,wz,Math.PI/2,'board',[9,2,0]); P.state='air';
+let planted=false, vxAfter=0;
+for (let k=0;k<40;k++){ if(P.hit?.hits && !planted){ T.set('A',true); } T.frame({}); T.set('A',false); if(C.counts['Wallplant']){ planted=true; vxAfter=P.vel.x; break; } }
+out.push(`  ${planted && vxAfter<0 ? 'PASS' : 'FAIL'} wallplant kicked off the wall (vx=${vxAfter.toFixed(1)} vy=${P.vel.y.toFixed(1)})`);
+return out;

@@ -6,12 +6,16 @@
 // and drives rumble.
 import { clamp } from './util.js';
 
-const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special'];
+const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'form5', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special', 'focus'];
 
 // Xbox standard mapping (W3C "standard" gamepad layout)
-const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
+const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'focus' };
 // Face-button layouts. "classic" follows old-school skate games: grab on B, grind on Y.
+// "skater" is the default: a full old-school skate-game feel on top of the classic face buttons. Hold A to
+// crouch and let go to ollie (longer hold, higher pop), flick the stick up-down for a manual (down-up for a
+// nose manual), LB/RB spin in the air, RT reverts a vert landing. The others keep press-to-ollie.
 export const PAD_LAYOUTS = {
+  skater: { name: 'Skater (default: hold A and let go to ollie, flick manuals, bumper spins)', face: { 0: 'jump', 2: 'trick', 1: 'grab', 3: 'grind' }, swap: false, feel: true },
   standard: { name: 'Standard', face: { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind' }, swap: false },
   classic: { name: 'Classic skate (B grab · Y grind)', face: { 0: 'jump', 2: 'trick', 1: 'grab', 3: 'grind' }, swap: false },
   southpaw: { name: 'Southpaw (sticks swapped)', face: { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind' }, swap: true },
@@ -33,7 +37,7 @@ function radial(x, y, dz) {
 export class Input {
   constructor(dom) {
     this.dom = dom;
-    this.held = {}; this.pressT = {}; this.releaseT = {}; this.consumed = {};
+    this.held = {}; this.pressT = {}; this.releaseT = {}; this.consumed = {}; this.holdLen = {}; this.relUsed = {};
     for (const a of ACTIONS) { this.held[a] = false; this.pressT[a] = -99; this.releaseT[a] = -99; }
     this.move = { x: 0, y: 0 }; this.look = { x: 0, y: 0 };
     this.trigL = 0; this.trigR = 0; // analog triggers 0..1
@@ -50,7 +54,7 @@ export class Input {
     this.padIndex = -1; this.padName = '';
     this.listeners = []; this.uiListeners = []; this.deviceListeners = []; this.padListeners = [];
     // tunables (from settings)
-    this.deadzone = 0.16; this.lookSpeed = 1; this.rumbleScale = 1; this.lookAccel = true;
+    this.deadzone = 0.16; this.lookSpeed = 1; this.sprintToggle = false; this.rumbleScale = 1; this.lookAccel = true;
     this._lookHeld = 0; this._navHeld = { dir: null, t: 0, next: 0 };
     this._rumbleEnd = 0; this._rumbleStrength = 0;
 
@@ -91,12 +95,16 @@ export class Input {
     addEventListener('gamepaddisconnected', (e) => {
       if (e.gamepad.index !== this.padIndex) return;
       this.padIndex = -1; this.padPrev = {};
-      for (const a of ACTIONS) if (this.held[a]) this._release(a);
+      for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
       for (const l of this.padListeners) l(false, e.gamepad);
     });
   }
-  _press(a) { if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
-  _release(a) { if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
+  // Accessibility: with sprintToggle on, a press of RT latches push/sprint on and the next press turns
+  // it off; letting go of the trigger does nothing. Resets (pause, layout change, unplug) force it off.
+  _press(a) { if (a === 'sprint' && this.sprintToggle && this.held.sprint) { this._release(a, true); return; } if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
+  _release(a, force = false) { if (a === 'sprint' && this.sprintToggle && !force) return; if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; this.holdLen[a] = this.time - this.pressT[a]; this.relUsed[a] = force; } }
+  // Buffered release (the skater ollie fires on letting go): true once per release within the window.
+  takeRelease(a, window = 0.12) { if (this.relUsed[a] || this.held[a] || this.time - this.releaseT[a] > window + this.lastDt + 1e-6) return false; this.relUsed[a] = true; return true; }
   _ui(u, repeat = false) { for (const l of this.uiListeners) l(u, repeat); }
   _kbm(kind) { const now = performance.now(); if (now - (this._kbmT || 0) < 400) return; this._kbmT = now; for (const l of this.kbmListeners) l(kind); }
   onKbm(fn) { this.kbmListeners.push(fn); }
@@ -109,8 +117,8 @@ export class Input {
   get padMapping() { const g = this.padIndex >= 0 && navigator.getGamepads ? navigator.getGamepads()[this.padIndex] : null; return g ? g.mapping : ''; }
   setLayout(name) {
     const L = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard;
-    for (const a of ACTIONS) if (this.held[a]) this._release(a);
-    PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name;
+    for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
+    PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name; this.feel = !!L.feel;
     return Object.fromEntries(Object.entries(L.face).map(([i, a]) => [a, +i]));
   }
 

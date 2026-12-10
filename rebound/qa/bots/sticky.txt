@@ -1,0 +1,87 @@
+// Sticky form, played with the pad: locked until the Galleria is done; D-pad down on foot
+// reaches for it; climb a warehouse to the roof tape; run out of goo and slide down; swing the
+// canal gantry hooks; crawl under the bridge deck; leap off walls; forms switch out cleanly.
+const g=game,P=g.player,M=g.moxie,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+// 1. locked: D-pad down on foot stays on foot
+P.unlocked.sticky=false;
+T.place(-10,0.05,-80,Math.PI,'foot'); P.state='ground'; T.run(0.3);
+T.run(0.2,{},{0:['DOWN'],3:['-DOWN']});
+ok(P.mode==='foot', `locked: D-pad down on foot stays on foot (${P.mode})`);
+// 2. unlocked: D-pad down on foot = Sticky, again = back on foot
+P.unlocked.sticky=true;
+T.run(0.2,{},{0:['DOWN'],3:['-DOWN']});
+ok(P.mode==='sticky' && M.form==='sticky' && M.state==='stuck', `D-pad down on foot: Sticky (${P.mode}/${M.form}/${M.state})`);
+T.run(0.2,{},{0:['DOWN'],3:['-DOWN']});
+ok(P.mode==='foot' && M.state==='follow', `D-pad down again: back on foot (${P.mode}/${M.state})`);
+// 3. climb the tallest warehouse (18 m) from the north bank and get the roof tape
+const tapeId='t'+g.entities.tapes.findIndex(t=>t.name==='Warehouse Roof'); const tape=g.entities.tapes.find(t=>t.name==='Warehouse Roof');
+tape.got=false; tape.m.visible=true;
+T.place(-17,0.05,-85,Math.PI,'sticky'); P.state='ground'; T.run(0.2);
+let maxY=0, clung=false; for (let i=0;i<60*7;i++){ T.frame({ly:-1}); maxY=Math.max(maxY,P.pos.y); if(P.state==='cling') clung=true; }
+ok(clung && maxY>18.3, `walks into the wall and climbs onto the 18 m roof (max y ${maxY.toFixed(1)})`);
+ok(tape.got, 'the Warehouse Roof tape is collected up there');
+// 4. goo runs out: holding still on a wall ends in a slide to the ground, and it refills on the ground
+T.place(-17,0.05,-86,Math.PI,'sticky'); P.state='ground'; T.run(0.2); T.run(1.2,{ly:-1});
+const yC=P.pos.y; T.run(6.5,{});
+ok(yC>2 && P.state==='ground' && P.pos.y<0.1, `out of goo: slides back down (from y ${yC.toFixed(1)} to ${P.pos.y.toFixed(1)}, ${P.state})`);
+T.run(1,{}); ok(P.goo>0.95, `goo refills on the ground (${P.goo.toFixed(2)})`);
+// 5. swing: from the street bank edge, jump at the first hook, swing, fling to the next, cross the canal
+g.combo.reset();
+T.place(-18.8,0.05,-58,Math.PI,'sticky'); P.state='ground'; T.run(0.2);
+let swings=0, prev=''; const seq=[]; let minZ=0;
+for (let i=0;i<60*6;i++){
+  // A: the opening jump, then a fresh press at the far end of each swing (heading north and rising)
+  const relA = P.state==='swing' && P.vel.z<-2 && P.vel.y>0.5 && P.swingT>0.25 && P.pos.z<P.anchor.z-2;
+  T.set('A', (i>=14 && i<26) || relA);
+  // B: tap (fresh presses) while falling in the air, to throw the goo at the next hook
+  T.set('B', i===26 || (P.state==='air' && P.vel.y<0.5 && P.swingCD<=0 && i>40 && i%2===0));
+  T.frame({ly:-0.7});
+  if (P.state==='swing' && prev!=='swing') swings++;
+  if (P.state!==prev) seq.push(P.state[0]); prev=P.state; minZ=Math.min(minZ,P.pos.z);
+  if (P.pos.z<-79 && P.pos.y>-0.5) break;
+}
+T.set('A',false); T.set('B',false);
+ok(swings>=2, `chains goo swings from hook to hook (${swings} swings: ${seq.join('')})`);
+ok(minZ<-77, `crosses the canal by the hooks (reached z ${minZ.toFixed(1)})`);
+ok(g.combo.list.includes('Goo Swing') && g.combo.list.includes('Goo Fling'), `swing and fling score (${g.combo.list.join(', ')})`);
+// 5b. the Galleria atrium hooks: from the south mezzanine, swing out over the atrium
+g.combo.reset();
+g.entities.shutter && (g.entities.shutter.open=1); T.place(-81.2,5.05,-21,0,'sticky'); P.state='ground'; T.run(0.2);
+swings=0; prev=''; seq.length=0; minZ=0;
+for (let i=0;i<60*6;i++){
+  // A: the opening jump, then a fresh press at the far end of each swing (heading north and rising)
+  const relA = P.state==='swing' && P.vel.z>1 && P.swingT>0.25 && P.pos.z>P.anchor.z+1.5 && (P.vel.y<1.5 || P.pos.y+1.5>P.anchor.y-0.5*P.ropeL);
+  T.set('A', (i>=14 && i<26) || relA);
+  // B: tap (fresh presses) while falling in the air, to throw the goo at the next hook
+  T.set('B', (P.state==='air' && P.pos.z>-17.5 && swings===0 && i%2===0) || (P.state==='air' && P.vel.y<0.5 && P.swingCD<=0 && i>40 && i%2===0));
+  T.frame({ly:-0.7});
+  if (P.state==='swing' && prev!=='swing') swings++;
+  if (P.state!==prev) seq.push(P.state[0]); prev=P.state; minZ=Math.max(minZ,P.pos.z);
+  if (P.pos.z>19.5 && P.pos.y>4.5) break;
+}
+T.set('A',false); T.set('B',false);
+ok(swings>=2, `atrium: chains goo swings (${swings} swings: ${seq.join('')})`);
+ok(minZ>5, `atrium: gets past the middle hook (reached z ${minZ.toFixed(1)})`);
+// 6. ceiling: under the bridge deck, jump up, stick, crawl, then crawl into the abutment wall and grab it
+T.place(0,-3.95,-71,0,'sticky'); P.state='ground'; T.run(0.3);
+T.run(0.9,{},{0:['A']});
+ok(P.state==='ceil', `jumps up and sticks to the bridge deck underside (${P.state}, y ${P.pos.y.toFixed(2)})`);
+const z0=P.pos.z; T.run(0.6,{ly:-1}); // camera looks north (+z for yaw 0)
+ok(P.state==='ceil' && Math.abs(P.pos.z-z0)>1.5, `crawls along the ceiling (${Math.abs(P.pos.z-z0).toFixed(1)} m)`);
+let toWall=false; for (let i=0;i<60*3;i++){ T.frame({ly:-1}); if(P.state==='cling') { toWall=true; break; } }
+ok(toWall, `crawling into the abutment hands over to a wall cling (${P.state})`);
+// 7. wall leap: jump off a wall gives height and pushes away
+T.place(-17,0.05,-86,Math.PI,'sticky'); P.state='ground'; T.run(0.2); T.run(0.8,{ly:-1});
+const zBefore=P.pos.z; T.run(0.4,{},{0:['A'],3:['-A']});
+ok(P.state==='air' && P.pos.z>zBefore+1 && g.combo.list.includes('Goo Leap'), `Goo Leap off the wall (pushed ${(P.pos.z-zBefore).toFixed(1)} m out)`);
+// 8. switching forms mid-cling drops Kip safely onto the board
+T.place(-17,0.05,-86,Math.PI,'sticky'); P.state='ground'; T.run(0.2); T.run(0.8,{ly:-1});
+T.run(0.2,{},{0:['UP'],3:['-UP']});
+ok(P.mode==='board' && P.state!=='cling' && M.state==='ridden', `D-pad up on the wall: lets go, onto the board (${P.mode}/${P.state})`);
+T.run(2,{}); ok(P.grounded || P.state==='ground', `lands fine (${P.state})`);
+// 9. the city edge can't be climbed
+T.place(-125,0.05,0,-Math.PI/2,'sticky'); P.state='ground'; T.run(0.2); T.run(2,{ly:-1});
+ok(P.state!=='cling' && P.pos.y<1, `the city-edge wall is not sticky (${P.state}, y ${P.pos.y.toFixed(1)})`);
+P.setMode('foot', true);
+return out;

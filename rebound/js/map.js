@@ -7,7 +7,7 @@ import { glyph, glyphDevice } from './glyphs.js';
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['RUSTWAY', 50, 44], ['SPILLWAY', 10, 113], ['GARAGE', 94, 47], ['DRIVE-IN', -114, -10], ['FREEWAY', -90, 120], ['BOX YARD', 112, 14],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['RAIL YARD', 94, 115], ['DRIVE-IN', -86, 112], ['OVERPASS', 54, 96],
 ];
 
 export class CityMap {
@@ -44,7 +44,7 @@ export class CityMap {
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144], yard: [-1902, 58, 144] }[this.builtFor] || [-128, -128, 256];
+    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144], yard: [-1902, 58, 144], flats: [-2816, -77, 256] }[this.builtFor] || [-128, -128, 256];
     g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
       if (p.noMap) continue;
@@ -77,7 +77,7 @@ export class CityMap {
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const walls = this.g.entities?.crackWalls || [], secret = walls.map((w) => (w.broken ? 1 : 0)).join('');
     const hidden = { SUBSTATION: 'substation', CISTERN: 'cistern', 'ENGINE SHED': 'shed' };
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170], ['TUNNEL', -122, 104], ['PLATFORM 1', -1840, 128], ['PLATFORM 2', -1858, 111], ['BOXCARS', -1855, 96], ['THE HUMP', -1791, 87], ['TURNTABLE', -1868, 72], ['ROUNDHOUSE', -1893, 84], ['ENGINE SHED', -1918, 66], ['FOOTBRIDGE', -1824, 90], ['STATION', -1846, 150], ['LOADING DOCK', -1845, 165], ['COALING TOWER', -1784, 66], ['TANKER', -1865, 107], ['TO CITY', -1750, 142]]) {
+    for (const [n0, x, z] of [...DISTRICTS, ['TUNNEL', 122, 75], ['TUNNEL', -122, -19], ['RUSTWAY', -2638, 95], ['SPILLWAY', -2678, 164], ['GARAGE', -2594, 98], ['SKYVIEW DRIVE-IN', -2802, 41], ['FREEWAY', -2778, 171], ['BOX YARD', -2576, 65], ['SETTLING TANK', -2596, 133], ['SUBSTATION', -2574, 18], ['TO CITY', -2550, 142], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170], ['TUNNEL', -122, 104], ['PLATFORM 1', -1840, 128], ['PLATFORM 2', -1858, 111], ['BOXCARS', -1855, 96], ['THE HUMP', -1791, 87], ['TURNTABLE', -1868, 72], ['ROUNDHOUSE', -1893, 84], ['ENGINE SHED', -1918, 66], ['FOOTBRIDGE', -1824, 90], ['STATION', -1846, 150], ['LOADING DOCK', -1845, 165], ['COALING TOWER', -1784, 66], ['TANKER', -1865, 107], ['TO CITY', -1750, 142]]) {
       const n = hidden[n0] && !walls.find((w) => w.id === hidden[n0])?.broken ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
@@ -91,13 +91,18 @@ export class CityMap {
     this.cx = p.x - this.ox; this.cz = p.z - this.oz; this.zoom = 1;
     this.draw();
     document.querySelector('#mapHint').innerHTML = glyphDevice() === 'touch'
-      ? '<span>Drag to pan</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
-      : `<span>${glyph('move')} pan</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
+      ? '<span>Drag to pan · tap a place to travel</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
+      : `<span>${glyph('look')} pan</span><span>${glyph('ok')} travel</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
   }
   // called each frame while the map is open (pause loop)
   update(dt) {
     const inp = this.g.input;
-    const m = inp.move, sp = 90 / this.zoom * dt;
+    // the right stick pans (the left stick and D-pad pick a place to travel to)
+    // (look is a per-frame camera turn, about 2.5 × dt at full tilt: turn it back into a stick position)
+    // (the game clock is stopped in the pause menu, so use the input's own frame time)
+    const rdt = inp.lastDt || dt, k = rdt > 0 ? 1 / (2.5 * rdt) : 0, cl = (v) => Math.max(-1, Math.min(1, v * k));
+    const m = { x: cl(inp.look.x), y: cl(inp.look.y) }, sp = 90 / this.zoom * rdt;
+    if (Math.abs(m.x) < 0.15) m.x = 0; if (Math.abs(m.y) < 0.15) m.y = 0;
     if (m.x || m.y) { this.cx += m.x * sp; this.cz += m.y * sp; this.clampView(); this.draw(); }
     const zin = inp.take('formNext', 0) || inp.take('rotR', 0), zout = inp.take('formPrev', 0) || inp.take('rotL', 0);
     if (zin || zout) this.setZoom(zin);
@@ -136,6 +141,7 @@ export class CityMap {
       g.beginPath(); g.arc(a, b, (14 + Math.sin(t) * 3) * k, 0, Math.PI * 2); g.lineWidth = 4 * k; g.strokeStyle = '#ff4fa3'; g.stroke();
       dot(o.at.x, o.at.z, '#ff4fa3', 6);
     }
+    for (const sp of this.g.spots?.list || []) if (this.g.spots.s.found[sp.id]) dot(sp.at[0], sp.at[2], '#ffb020', 5, sp.name.replace(/^The /, ''));
     const m = this.g.moxie.pos; dot(m.x, m.z, '#35d6e8', 5);
     // Kip: arrow pointing along his heading
     const pl = this.g.player, [px, pz] = toS(pl.pos.x, pl.pos.z);

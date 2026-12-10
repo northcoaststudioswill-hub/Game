@@ -1,0 +1,41 @@
+// Tags (js/tags.js): ten chalk outlines, each on a real wall (a ray along the outline's facing hits a surface
+// within a few centimetres of it). Rolling past on foot with no combo leaves it alone; a kickflip in front of
+// it sprays Kip's tag there for good (bolts, a bump to the combo). The far side of the wall doesn't count. All
+// ten pay a bonus. City Goals, Records and saves.
+return (()=>{
+const g=game,P=g.player,TG=g.tags,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+TG.load({});
+const pr=TG.list.map((q,k)=>[q.id,TG.probe(k)]);
+const bad=pr.filter(([,h])=>!h||Math.abs(h.d)>0.15);
+ok(TG.total===10 && !bad.length, `10 outlines, each flat on a wall${bad.length?` (off: ${bad.map(([id,h])=>`${id} ${h?h.d:'none'}`).join(', ')})`:''}`);
+// beside one with no combo: nothing
+const q0=TG.list[0]; P.vel?.set(0,0,0); g.combo.reset();
+T.place(q0.p[0]+q0.n[0]*1.6,q0.p[1]-1.2,q0.p[2]+q0.n[1]*1.6,0,'foot'); fr(30);
+ok(!TG.s.done[q0.id], 'standing by an outline with no combo going leaves it blank');
+// a kickflip in front of each one
+let b0=g.boltCount; const miss=[];
+TG.list.forEach((q,k)=>{
+  g.combo.reset();
+  const x=q.p[0]+q.n[0]*1.8, z=q.p[2]+q.n[1]*1.8, y=q.p[1]-0.9;
+  T.place(x,y,z,Math.atan2(-q.n[0],-q.n[1]),'board',[0,4,0]);
+  for(let i=0;i<40 && !TG.s.done[q.id];i++){ if(i===2) T.set('X',true); if(i===6) T.set('X',false); T.frame(); }
+  T.set('X',false); if(!TG.s.done[q.id]) miss.push(q.id); fr(20);
+});
+ok(!miss.length && TG.count===10, `a kickflip in front of each outline sprays the tag (${TG.count}/10${miss.length?`, missed ${miss.join(', ')}`:''})`);
+ok(g.boltCount-b0>=250 && TG.spots.every(s=>s.m.material===s.mat), `every wall wears KIP now, and the set paid ${g.boltCount-b0} bolts (with the all-ten bonus)`);
+// behind the wall doesn't count
+TG.load({}); const q=TG.list.find(q=>q.id==='galleria');
+g.combo.reset(); T.place(q.p[0]-q.n[0]*1.2,q.p[1]-0.9,q.p[2],0,'board',[0,4,0]); g.combo.add('Kickflip',300); fr(4);
+ok(!TG.s.done.galleria, 'a trick on the far side of the wall does not tag it');
+// lists and saves
+TG.s.done={lockup:1,diner:1}; TG.render();
+ok(document.querySelector('#tagCount')?.textContent==='2/10' && document.querySelectorAll('#tagList li.done').length===2, 'City Goals lists the ten walls and which are tagged');
+const sv=JSON.parse(JSON.stringify(TG.serialize())); TG.load({}); TG.load(sv);
+ok(TG.count===2 && TG.spots[0].m.material===TG.spots[0].mat && TG.spots[1].m.material===TG.chalk, 'tags survive a save and reload (the rest stay chalk)');
+g.renderStyle(); ok(/Tags/.test(document.querySelector('#records')?.textContent||''), 'Records counts the tags');
+TG.load({});
+return out.join('\n');
+})()

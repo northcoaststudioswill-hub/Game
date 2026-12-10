@@ -1,0 +1,53 @@
+// Photo shoots (js/photos.js): three of Pinch's tripods stand on the ground. Walking up to one shows the
+// prompt, and {grab} starts a 40-second shoot with the pink frame up. Kip launches into the frame and kickflips
+// with X; the shutter fires and the picture is rendered from the tripod's own camera at the next drawn frame:
+// a real JPEG, shown as a polaroid and listed in City Goals. The first shot pays bolts; a retake replaces the
+// picture without paying again. Missing the frame lets the film run out. A bail ends the shoot. Saves keep
+// the pictures.
+return (()=>{
+const g=game,P=g.player,F=g.photos,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+F.load({});
+const ys=F.tripods.map(t=>t.m.position.y);
+ok(F.total===3 && Math.abs(ys[0])<0.6 && ys[1]<-3 && ys[2]>3.5 && ys[2]<4.5, `3 tripods, standing on the plaza, the canal floor and the first boxcar roof (y ${ys.map(y=>y.toFixed(2)).join(', ')})`);
+// shoot one shot at tripod i: walk up, Y, then launch into the frame and kickflip
+const shoot=(i,launch)=>{
+  const tp=F.tripods[i].m.position; T.place(tp.x+1.2,tp.y+0.05,tp.z+1.2,0,'foot'); fr(30);
+  const label=document.querySelector('#prompt')?.textContent||'';
+  T.set('Y',true); fr(2); T.set('Y',false); fr(2);
+  const started=F.cur===i && F.tripods[i].frame.visible && document.body.classList.contains('chal-on');
+  launch(); let got=false;
+  for(let k=0;k<120 && !got;k++){ if(k===4) T.set('X',true); if(k===8) T.set('X',false); T.frame(); if(F.pending){ g.draw(); got=true; } }
+  T.set('X',false); fr(5); return {label,started,got};
+};
+let b0=g.boltCount;
+let r=shoot(0,()=>T.place(0,2.6,8.5,Math.PI,'board',[0,7,-3]));
+const pic=F.s.pics.fountain||'';
+ok(/Photo shoot: Over the Fountain/.test(r.label) && r.started, `walking up to the plaza tripod shows "${r.label}", and Y starts the shoot with the frame up`);
+ok(r.got && F.s.done.fountain && /^data:image\/jpeg/.test(pic) && pic.length>4000 && g.boltCount-b0>=40, `a kickflip over the fountain fires the shutter: a ${Math.round(pic.length/1024)} KB picture and +${g.boltCount-b0} bolts`);
+ok(document.getElementById('polaroid')?.classList.contains('on') && F.cur===null && !F.tripods[0].frame.visible, 'the polaroid pops up and the frame comes down');
+// the picture is from the tripod, not the player's camera: it differs from a screen grab
+// retake: replaces the picture, no bolts
+b0=g.boltCount; fr(260); r=shoot(0,()=>T.place(1,2.8,6,Math.PI,'board',[0,6,-2]));
+ok(r.got && /retake/.test(r.label) && g.boltCount-b0<40, `a retake replaces the picture and pays no bolts (${r.label}, +${g.boltCount-b0})`);
+// the canal: drop off the bridge deck into the frame
+r=shoot(1,()=>T.place(0,1.2,-70,Math.PI/2,'board',[1,4,0]));
+ok(r.got && F.s.done.bridge, `a kickflip off the canal bridge (${r.label}; started ${r.started})`);
+// the boxcars
+r=shoot(2,()=>T.place(77.5,5,118.5,0,'board',[0,5,0.5]));
+ok(r.got && F.s.done.boxcar, `a kickflip over the boxcars (${r.label}; started ${r.started}, shot ${r.got})`);
+// out of film: start, do nothing
+F.load({}); const tp=F.tripods[0].m.position; T.place(tp.x+1.2,tp.y+0.05,tp.z+1.2,0,'foot'); fr(30); T.set('Y',true); fr(2); T.set('Y',false);
+fr(60*41); ok(F.cur===null && !F.s.done.fountain && !document.body.classList.contains('chal-on'), 'standing about lets the 40 seconds run out with no picture');
+// in the frame on foot, no trick: no picture
+F.start(0); T.place(0,3,4,0,'foot',[0,3,0]); fr(40); ok(!F.s.done.fountain && !F.pending, 'in the frame with no trick going: no click'); F.stop(false);
+// album and records
+F.s.done={fountain:1,bridge:1,boxcar:1}; F.s.pics={fountain:pic}; F.render();
+ok(document.querySelector('#photoCount')?.textContent==='3/3' && document.querySelectorAll('#photoList img.snap').length===1, 'City Goals lists the shoots, with the picture in the album');
+const sv=JSON.parse(JSON.stringify(F.serialize())); F.load({}); F.load(sv); ok(F.count===3 && F.s.pics.fountain===pic, 'the shoots and their pictures survive a save and reload');
+g.renderStyle(); ok(/Photo shoots/.test(document.querySelector('#records')?.textContent||''), 'Records counts the photo shoots');
+F.load({});
+return out.join('\n');
+})()

@@ -1,0 +1,54 @@
+// Gully's Gate Run at the docks, played with the pad: talk, ride the container line on the board
+// through all seven gates in order inside the time; missing a gate doesn't count it; the reward is a
+// Container Kicker for The Playground, which places and can be kicked up onto and grinded.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,S=g.sessions,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { press('A',8); await sleep(0); } T.run(0.1); };
+g.docks.t=35; g.docks.update(0);
+S.s.gully={done:false,best:null};
+const gq=S.list.find(q=>q.id==='gully');
+ok(!!S.rivals.gully, 'Gully stands by the docks sign');
+// 1. walk up and talk: Y opens the dialogue and its last button starts the run
+T.place(-56,0.05,111,Math.PI,'foot'); P.state='ground'; T.run(0.3);
+ok(g.prompts.some(p=>p.label.includes('Gully')), `"Talk to Gully" prompt (${g.prompts.map(p=>p.label)})`);
+press('Y'); ok(!!g.dlg, 'Y talks to Gully'); await finish();
+ok(S.active && S.active.q.id==='gully' && S.gates.every(gt=>gt.grp.visible), `the Gate Run starts and the gates appear (${S.active?.q.id})`);
+// 2. a lost run: stand still until the clock runs out
+for(let i=0;i<60*22 && S.active;i++) T.frame({});
+ok(!S.active && !S.s.gully.done && S.gates.every(gt=>!gt.grp.visible), 'standing still, the clock runs out and the gates go away');
+await finish();
+// 3. a real run on the board from the start line: push, hold the line, ollie both gaps
+T.place(-60,0.05,114,Math.PI/2,'board'); P.state='ground'; T.run(0.2);
+S.start(gq);
+let maxGot=0; const passed=[];
+for(let i=0;i<60*21 && S.active;i++){
+  const gap = P.state==='ground' && P.pos.y>5 && ((P.pos.x>-12.6 && P.pos.x<-11.4) || (P.pos.x>5.4 && P.pos.x<6.6));
+  T.set('A', gap);
+  // steer back onto the row's centre line
+  const dz=114-P.pos.z; T.frame({ly:-1, lx:Math.max(-0.4,Math.min(0.4,-dz*0.5)), rt:i%40<20?1:0});
+  if(S.active && S.active.got>maxGot){ maxGot=S.active.got; passed.push(`${maxGot}@${P.pos.x.toFixed(0)}`); if(maxGot===4) T.snap('gully-gates'); }
+}
+T.set('A',false);
+ok(S.s.gully.done, `all seven gates in order inside ${gq.time} s (${passed.join(' ')}, best ${S.s.gully.best?.toFixed(1)} s left)`);
+await finish();
+ok((g.playground.inv.container||0)>=1, `the reward: a Container Kicker (${g.playground.inv.container})`);
+// 4. order matters: riding through gate 3's spot before 1 and 2 doesn't count it
+S.start(gq); P.state='ground';
+T.place(-20,5.25,114,Math.PI/2,'board',[8,0,0]); P.state='ground'; S.prevX=P.pos.x; T.run(0.6,{ly:-1});
+ok(S.active && S.active.got===0, `skipping ahead doesn't count a gate (${S.active?.got} passed)`);
+S.end(false); await finish();
+// 5. the Container Kicker at The Playground: ride the kicker onto its roof and grind an edge
+const pc=g.playground.place('container',-93,80,0);
+T.place(-93,0.05,70,0,'board',[0,0,9]); P.state='ground';
+let onTop=false, grind=false; for(let i=0;i<60*2.5;i++){ T.set('B', onTop && i%10<3); T.frame({ly:-1, rt:i<40?1:0}); if(P.pos.y>2.5) onTop=true; if(P.state==='grind') grind=true; }
+T.set('B',false);
+ok(onTop, 'the kicker carries the board up onto the container roof');
+T.place(-93+1.0,2.7,77.8,0,'board',[0,0,6]); T.run(0.05); grind=false; for(let i=0;i<40;i++){ T.set('B', i>2&&i<8); T.frame({ly:-1}); if(P.state==='grind') grind=true; }
+ok(grind, `its top edge grinds (${P.rail?.name||P.state})`);
+g.playground.destroyPiece(pc); g.playground.placed.splice(g.playground.placed.indexOf(pc),1); g.playground.inv.container++;
+P.setMode('foot',true);
+return out;
+})();

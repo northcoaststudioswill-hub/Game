@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>REBOUND: Concrete Kingdom</title>
+<title>Kip &amp; Moxie: Concrete Kingdom</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
   window.__reboundFail = show;
   try {
     var c = document.createElement('canvas');
-    if (!c.getContext('webgl2')) show('This browser can\'t run REBOUND', 'It needs WebGL 2 (iOS 15+, a recent Chrome, Edge, Firefox or Samsung Internet). Try updating the browser, or turn off battery saver / "reduce GPU" settings.');
+    if (!c.getContext('webgl2')) show('This browser can\'t run Kip &amp; Moxie', 'It needs WebGL 2 (iOS 15+, a recent Chrome, Edge, Firefox or Samsung Internet). Try updating the browser, or turn off battery saver / "reduce GPU" settings.');
   } catch (e) { /* checked again when the renderer starts */ }
   window.addEventListener('error', function (e) {
     var t = e.target;
@@ -58,13 +58,13 @@
     </svg>
     <h1>Grab a controller</h1>
     <p class="gate-big" id="gateStatus">Connect an Xbox controller (USB or Bluetooth), then press any button.</p>
-    <p>REBOUND is built for <b>controllers</b> and <b>touch screens</b>. Keyboard and mouse aren't supported — skating with WASD just isn't it.</p>
+    <p>Kip &amp; Moxie is built for <b>controllers</b> and <b>touch screens</b>. Keyboard and mouse aren't supported — skating with WASD just isn't it.</p>
     <p class="gate-touch" id="gateTouch">Got a touch screen? <b>Tap here</b> to play with touch controls.</p>
   </div>
 </div>
 
 <!-- keyboard / mouse warning -->
-<div id="kbmNag" role="status"><b>Keyboard &amp; mouse don't work here.</b> <span id="kbmText">Pick up a controller — REBOUND is made for a pad or a touch screen.</span></div>
+<div id="kbmNag" role="status"><b>Keyboard &amp; mouse don't work here.</b> <span id="kbmText">Pick up a controller — Kip &amp; Moxie is made for a pad or a touch screen.</span></div>
 
 
 <div id="soundHint">🔇 Your browser is holding the sound back — tap or click once anywhere to turn it on.</div>
@@ -84,9 +84,12 @@
   <div id="bank" class="pop"></div>
   <div id="balance"><div class="bar"><div id="balNeedle"></div></div></div>
   <div id="forms"></div>
+  <div id="ctrls" aria-label="Controls"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
-  <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small></div>
+  <div id="placeCard"><i></i><b></b><span></span></div>
+  <div id="polaroid" aria-live="polite"><img alt="Photo"><span></span></div>
+  <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small><em id="chalHow"></em></div>
   <div id="buildPanel">
     <h3>BUILD MODE</h3>
     <div class="piece"></div>
@@ -102,7 +105,10 @@
   <div id="saveIcon">SAVED</div>
 </div>
 
-<div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue</button></div>
+<div id="giltCard"><b>GILT HOLDINGS</b><i>Work order</i><p>Find the thing that fell from the sky.</p><p class="big">BIG REWARD.</p><span>Everything shines when it's mine.</span></div>
+<div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue</button><button id="dSkip">Skip intro</button></div>
+<div id="actCard" aria-live="polite"></div>
+<div id="titleCard" aria-hidden="true"><div class="logo"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox">MOXIE</span></div><p>CONCRETE KINGDOM</p></div>
 
 <!-- ======================= TOUCH ======================= -->
 <div id="touch">
@@ -110,7 +116,7 @@
   <div class="tb pause" data-act="pause">II</div>
   <div class="tb build" data-act="build">BUILD</div>
   <div class="forms">
-    <div class="tb f" data-act="foot">F</div><div class="tb f" data-act="form1">1</div><div class="tb f" data-act="form2">2</div><div class="tb f" data-act="form3">3</div>
+    <div class="tb f" data-act="foot">F</div><div class="tb f" data-act="form1">1</div><div class="tb f" data-act="form2">2</div><div class="tb f" data-act="form3">3</div><div class="tb f" data-act="form4">S</div><div class="tb f" data-act="form5">C</div>
   </div>
   <div class="pad">
     <div class="tb a" data-act="jump">JUMP</div>
@@ -120,13 +126,14 @@
     <div class="tb m" data-act="manual">MANUAL</div>
     <div class="tb s" data-act="sprint">PUSH</div>
     <div class="tb sp" data-act="special">SPECIAL</div>
+    <div class="tb fo" data-act="focus">FOCUS</div>
   </div>
 </div>
 
 <!-- ======================= MENU ======================= -->
 <div id="menu">
   <div class="title">
-    <div class="logo"><span class="re">RE</span><span class="bound">BOUND</span></div>
+    <div class="logo"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox">MOXIE</span></div>
     <div class="sub-title">CONCRETE KINGDOM</div>
     <p class="tag">A gangly alley imp. A living ball with opinions. A city made of scrap and rails.</p>
   </div>
@@ -155,6 +162,9 @@
     <button id="pReplay">Replay &amp; photo</button>
     <button id="pMap">City Map</button>
     <button id="pGoals">City Goals</button>
+    <button id="pTricks">Trick Book</button>
+    <button id="pRuns">Two-Minute Runs</button>
+    <button id="pDeliver">Rush Deliveries</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
     <button id="pSettings">Settings</button>
@@ -190,6 +200,13 @@
   <label>Stick deadzone <input id="setDead" type="range" min="0.05" max="0.35" step="0.01"></label>
   <label class="row"><input id="setAccel" type="checkbox"> Camera stick acceleration</label>
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
+  <label class="row"><input id="setCtrls" type="checkbox"> Show the controls on the left</label>
+  <label class="row"><input id="setTravelAll" type="checkbox"> Playtest: travel to every place from the City Map, found or not</label>
+  <h3>Assist &amp; accessibility</h3>
+  <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
+  <p class="note">Slows the whole world, timed challenges included.</p>
+  <label>Screen shake <input id="setShake" type="range" min="0" max="1" step="0.1"></label>
+  <label class="row"><input id="setSprintToggle" type="checkbox"> Push / sprint: press to toggle (no holding)</label>
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
   <button id="btnFull" class="wide">Toggle fullscreen</button>
@@ -201,6 +218,7 @@
   <h2>Scrap City</h2>
   <div class="mapwrap"><canvas id="mapCanvas" aria-label="City map"></canvas></div>
   <p class="maplegend"><i style="--c:#ffd23f"></i>Kip <i style="--c:#35d6e8"></i>Moxie <i style="--c:#ff4fa3"></i><span id="mapObj"></span> <i style="--c:#5a8af2"></i>People <i style="--c:#8be08b"></i>Checkpoint <i class="rail"></i>Rails</p>
+  <div class="travel"><h3>Travel <span id="travelCount"></span></h3><div id="travelList"></div></div>
 </div>
 
 <div class="sub" id="sub-goals">
@@ -210,11 +228,53 @@
   <p class="note">Finish them all to unlock the gold “Goal Getter” hoodie.</p>
   <ul id="goalList"></ul>
   <h3 class="gapHead">Rival sessions <small id="sessCount"></small></h3>
-  <p class="note">Three skaters around the city run timed challenges. Talk to them to start a run.</p>
+  <p class="note">Five skaters around the city run timed challenges. Talk to them to start a run.</p>
   <ul id="sessList" class="goalish"></ul>
   <h3 class="gapHead">Gaps <small id="gapCount"></small></h3>
   <p class="note">Named jumps and transfers around the city. Land one on the board to add it to your combo; the first time pays bolts.</p>
   <ul id="gapList" class="goalish"></ul>
+  <h3 class="gapHead">Hidden spots <small id="spotCount"></small></h3>
+  <p class="note">Places nobody points you to, each one built for a different way of moving. Stand in one to find it.</p>
+  <ul id="spotList" class="goalish"></ul>
+  <h3 class="gapHead">C-O-M-B-O letters <small id="letterCount"></small></h3>
+  <p class="note">Five floating letters strung along a line. Touch the first and you have 12 seconds to get the rest.</p>
+  <ul id="letterList" class="goalish"></ul>
+  <h3 class="gapHead">Photo shoots <small id="photoCount"></small></h3>
+  <p class="note">Pinch's old tripods. Walk up to one and press grab, then get a trick in the air inside the pink frame before the film runs out. The picture lands here.</p>
+  <ul id="photoList" class="goalish"></ul>
+  <h3 class="gapHead">Tags <small id="tagCount"></small></h3>
+  <p class="note">Chalk outlines on walls round the city. Do a trick in front of one and Kip sprays his tag there.</p>
+  <ul id="tagList" class="goalish"></ul>
+  <h3 class="gapHead">Grout's DIY <small id="diyCount"></small></h3>
+  <p class="note">Grout's crew pours concrete east of the Rivet Road Flyover at night. Help them and the spot grows.</p>
+  <ul id="diyList" class="goalish"></ul>
+  <h3 class="gapHead">Places <small id="placeCount"></small></h3>
+  <p class="note">Every named corner of Scrap City. Ride into one to find it.</p>
+  <ul id="placeList" class="goalish"></ul>
+</div>
+
+<div class="sub" id="sub-tricks">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Trick Book <small id="trickCount"></small></h2>
+  <p class="note">Every board trick and how to pull it. A trick is ticked the first time it scores in a combo. Land them all for a City Goal.</p>
+  <div id="trickBody"></div>
+</div>
+
+<div class="sub" id="sub-runs">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Two-Minute Runs</h2>
+  <p class="note">Pick a spot. Kip starts there on the board with two minutes on the clock, and every combo you bank counts. A combo still rolling at the buzzer gets to land. Medals pay bolts the first time at each spot, and so do its two spot goals. <b id="runTiers"></b></p>
+  <div id="runList"></div>
+</div>
+
+<div class="sub" id="sub-deliver">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Rush Deliveries</h2>
+  <p class="note">Ladle at the Spoke &amp; Spatula diner has orders. Pick one and Kip starts at the diner with a parcel and a clock. Follow the beam to the customer. Roof drops mean climbing a drainpipe, and the hot soup spills if you bail. Gold is within 60% of the time, silver within 80%. Medals pay bolts the first time on each job. <b id="deliverSum"></b></p>
+  <div id="deliverList"></div>
 </div>
 
 <div class="sub" id="sub-style">
@@ -223,6 +283,8 @@
   <h2>Style &amp; Records</h2>
   <p class="note">Each secret tape unlocks a hoodie color.</p>
   <div id="hoodies"></div>
+  <p class="note">Moxie's board</p>
+  <div id="decks"></div><div id="crownOpt"></div><p class="note">Sky</p><div id="skies"></div>
   <div id="records"></div>
 </div>
 

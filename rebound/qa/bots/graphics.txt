@@ -1,0 +1,43 @@
+// Graphics: the post pass (bloom, vignette, grade) is on at High, its targets match the canvas in device
+// pixels and follow a resize; a frame draws through it without WebGL errors; a street lamp gets a halo with
+// the pass on that isn't there with it off; the corners are darker than the centre (vignette); the shop
+// facades have a glow map for their lit windows; lights are brighter than white; with the pass off (Low
+// quality, or no float targets) the frame still draws; pause, replay and the title screen draw through it.
+return (()=>{
+const g=game,R=g.renderer,Po=g.post,out=[]; const gl=R.getContext();
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const grab=()=>{ g.draw(); const c=document.createElement('canvas'); c.width=R.domElement.width; c.height=R.domElement.height; const x=c.getContext('2d'); x.drawImage(R.domElement,0,0); return x; };
+const lum=(x,px,py,r)=>{ const d=x.getImageData(Math.round(px-r),Math.round(py-r),2*r,2*r).data; let s=0; for(let i=0;i<d.length;i+=4) s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; return s/(d.length/4); };
+ok(Po.enabled && g.settings.quality==='high', 'the post pass is on at High quality');
+const W=R.domElement.width,H=R.domElement.height;
+ok(Po.scene.width===W && Po.scene.height===H && Po.down[0].width===W>>1, `its targets match the canvas (${Po.scene.width}×${Po.scene.height}, bloom from ${Po.down[0].width}×${Po.down[0].height})`);
+ok(Po.scene.samples>=2 && Po.scene.texture.type===1016, 'the scene target is multisampled half-float');
+while(gl.getError()!==gl.NO_ERROR){}
+T.place(-14,0.05,7,Math.PI,'foot'); T.run(0.5,{});
+// look at the plaza lamp at (-14,-8): project the bulb and a point beside it
+const C=g.camera; C.position.set(-14,3.2,4); C.lookAt(-14,5.1,-8); C.updateMatrixWorld(); C.matrixWorldInverse.copy(C.matrixWorld).invert();
+const proj=(x,y,z)=>{ const v=new g.player.pos.constructor(x,y,z).project(C); return [(v.x*0.5+0.5)*W,(1-(v.y*0.5+0.5))*H]; };
+const [bx,by]=proj(-14,5.1,-8), [hx,hy]=proj(-13.1,5.1,-8);
+const on=grab(); const e1=gl.getError();
+ok(e1===gl.NO_ERROR, `a frame draws through the pass with no WebGL error (${e1})`);
+const haloOn=lum(on,hx,hy,3), bulb=lum(on,bx,by,3);
+Po.enabled=false; const off=grab(); const haloOff=lum(off,hx,hy,3); Po.enabled=true;
+ok(bulb>200, `the lamp bulb is bright (${bulb.toFixed(0)}/255)`);
+ok(haloOn>haloOff+12, `the lamp has a halo with the pass on (beside the bulb: ${haloOn.toFixed(0)} vs ${haloOff.toFixed(0)} off)`);
+ok(gl.getError()===gl.NO_ERROR, 'with the pass off the frame still draws');
+// vignette: a flat view of the ground
+C.position.set(0,30,60); C.lookAt(0,0,59.9); C.updateMatrixWorld();
+const flat=grab(); const mid=lum(flat,W/2,H/2,12), cor=(lum(flat,14,14,12)+lum(flat,W-14,H-14,12))/2;
+Po.enabled=false; const f2=grab(); const mid2=lum(f2,W/2,H/2,12), cor2=(lum(f2,14,14,12)+lum(f2,W-14,H-14,12))/2; Po.enabled=true;
+ok(cor/mid < cor2/mid2-0.05, `corners are darker than the centre with the pass on (${(cor/mid).toFixed(2)} vs ${(cor2/mid2).toFixed(2)} off)`);
+// materials
+let fac=0, hdr=0; g.scene.traverse(o=>{ const m=o.material; if(!m||Array.isArray(m)) return; if(m.emissiveMap&&m.emissiveIntensity>1) fac++; if(m.isMeshBasicMaterial&&m.color&&Math.max(m.color.r,m.color.g,m.color.b)>1.2) hdr++; });
+ok(fac>=4, `shop facades carry a glow map for their lit windows (${fac} meshes)`);
+ok(hdr>=4, `neon and lamps are brighter than white, so they bloom (${hdr} meshes)`);
+// resize follows
+const w0=innerWidth; Po.setSize(640,360); ok(Po.scene.width===640 && Po.down[3].width===40, 'the targets resize'); g.sizeRenderer();
+ok(Po.scene.width===R.domElement.width, 'and return to the canvas size');
+// other screens
+let threw=''; try { g.pause(true); g.frame(); g.pause(false); g.frame(); } catch(e){ threw=e.message; }
+ok(!threw && gl.getError()===gl.NO_ERROR, `pause and play frames draw through it (${threw||'no errors'})`);
+return out; })();

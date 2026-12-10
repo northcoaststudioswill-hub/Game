@@ -1,0 +1,31 @@
+// The story's spine, step by step: sets each story state in turn and checks the tracker says the right thing,
+// the act number moves on (and its card shows once), and nothing on the main path is marked optional before
+// Grimlamp falls. Catches a broken hand-off between missions without playing them all.
+return (async()=>{
+const g=game,M=g.missions,s=M.s,E=g.entities,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1)=>{ for(let i=0;i<n;i++) T.frame(); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+const obj=()=>M.objective().text;
+const actOf=()=>s.giltMet?3:s.galleria==='done'?2:s.intro===1&&s.moe!=='unseen'?1:0;
+const step=(name, set, re, act)=>{ set(); fr(100); if(g.dlg) g.endDialog(); const t=obj();
+  ok(re.test(t) && actOf()===act && s.act===act, `${name}: "${t}" (act ${s.act})`); };
+s.intro=1; s.act=0; s.moe='unseen'; s.tower='locked'; s.galleria='locked'; s.giltCard=false; s.giltMet=false; g.lux.s.got=false; g.boss.s.beaten=false; g.boss.s.met=false;
+step('the plaza', ()=>{}, /Find Moe/, 0);
+step('Moe asks', ()=>{ s.moe='active'; }, /Clank gang|Doorbell/, 1);
+ok(document.getElementById('actCard').classList.contains('on') && /ONE/.test(document.getElementById('actCard').textContent), 'the Act One card shows');
+step('doorbell got', ()=>{ s.moe='return'; }, /Return the Golden Doorbell/, 1);
+step('the tower', ()=>{ s.moe='done'; s.tower='active'; }, /construction tower/, 1);
+step('the Galleria', ()=>{ s.tower='done'; s.galleria='active'; }, /Galleria|atrium|basement/, 1);
+step('the Lightworks', ()=>{ s.galleria='done'; E.recover.got=true; s.playgroundHint=2; }, /Lightworks|LUX|Flicker|light/i, 2);
+ok(/TWO/.test(document.getElementById('actCard').textContent), 'the Act Two card shows');
+step('Grimlamp', ()=>{ g.lux.s.got=true; }, /draining the lights/, 2);
+ok(!/Optional/.test(obj()), 'Grimlamp is the main path, not optional');
+step('Grimlamp met', ()=>{ g.boss.s.met=true; }, /Beat Grimlamp/, 2);
+step('after Gilt', ()=>{ g.boss.s.beaten=true; s.giltMet=true; }, /Canal|Optional|Crown|beat/i, 3);
+ok(/THREE/.test(document.getElementById('actCard').textContent), 'the Act Three card shows');
+const a=s.act; fr(200); ok(s.act===a, 'no act card repeats');
+// an old save in the middle of Act 2 sees one card, for Act 2 only
+s.act=undefined; s.giltMet=false; fr(100); ok(s.act===2, `an old save mid-story sees its current act only (${s.act})`);
+return out.join('\n');
+})()

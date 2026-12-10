@@ -14,7 +14,7 @@ run "single-file build"        python3 "$ROOT/build.py"
 run "floating geometry"        node "$HERE/env-floating.js"
 run "solids & collectibles"    node "$HERE/env-solids.js"
 run "camera inside walls"      env STEP=8 node "$HERE/camera.js"
-for b in story school combo-goals specials replay gaps sessions pool rustway substation spillway garage drivein life freeway pier canyon hill cistern rivals yard shed moves grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops perf-budget; do
+for b in story school combo-goals specials replay gaps sessions pool grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops sticky crystal boss docks gully neon lip bighalf trickbook runs spotgoals skate push grab skate-clip hover assist crown locals graphics ground sky opening controls rooftops streets ambient lore moves detail jump-climb deliveries gilt cine-clip story-path music spots areas letters firstday townsfolk reservoir photos tags diy places transfers travel rustway substation spillway garage drivein life freeway pier canyon hill cistern rivals yard shed powerslide perf-budget; do
   run "bot: $b" node "$HERE/run-bot.js" "$HERE/bots/$b.txt"
 done
 run "desktop + Xbox start-up"  node "$HERE/desktop-gate.js"
@@ -25,6 +25,9 @@ run "touch tablet"             env DEV="iPad Pro 11 landscape" PFX=tab node "$HE
 run "touch phone portrait"     env DEV="iPhone 13" PFX=phoneP node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
 run "touch small phone portrait" env DEV="iPhone SE" PFX=se node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
 run "touch tablet portrait"    env DEV="iPad Pro 11" PFX=tabP node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
+run "HUD overlays: TV (pad)"   env W=1920 H=1080 PFX=hudtv node "$HERE/pad-ui.js" "$HERE/flow-hud.js"
+run "HUD overlays: SE portrait" env DEV="iPhone SE" PFX=hudse node "$HERE/touch-ui.js" "$HERE/flow-hud.js"
+run "HUD overlays: SE landscape" env DEV="iPhone SE landscape" PFX=hudsel node "$HERE/touch-ui.js" "$HERE/flow-hud.js"
 # rebound.html opened straight from disk (file://), no server: a physics bot and a phone touch flow
 run "single file from disk: bot specials" env REBOUND_URL="file://$ROOT/rebound.html" node "$HERE/run-bot.js" "$HERE/bots/specials.txt"
 run "single file from disk: touch phone portrait" env REBOUND_URL="file://$ROOT/rebound.html" DEV="iPhone 13" PFX=fileP node "$HERE/touch-ui.js" "$HERE/flow-touch.js"

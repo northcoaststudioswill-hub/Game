@@ -11,13 +11,23 @@ export const FORMS = {
   board:  { name: 'Board',  r: 0.42, rest: 0.3,  roll: 1.6, grav: 1.0,  mass: 1, color: 0xff7a2f, accent: 0x2b1d33, rough: 0.5,  metal: 0.0 },
   rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
   heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x4a4e58, accent: 0xd0702a, rough: 0.4,  metal: 0.8 },
+  // goo: barely bounces, grips the ground, sticks to walls, ceilings and hooks
+  // glass: light and floaty, precise, refracts the Lightworks beam; shatters on a hard landing
+  crystal: { name: 'Crystal', r: 0.5,  rest: 0.25, roll: 2.5, grav: 0.75, mass: 1, color: 0xc4f1ff, accent: 0x7fd8ff, rough: 0.03, metal: 0.25 },
+  sticky: { name: 'Sticky', r: 0.4,  rest: 0.04, roll: 4.5, grav: 1.0,  mass: 1, color: 0x9be22d, accent: 0x2f6a12, rough: 0.08, metal: 0.0 },
 };
 
 function buildGeometry() {
   const g = new THREE.SphereGeometry(1, 40, 28);
   g.rotateX(Math.PI / 2); // poles on the z axis so the deck runs along z
   const p = g.attributes.position;
-  const base = [], board = [], heavy = [], col = [];
+  const base = [], board = [], heavy = [], gem = [], col = [];
+  // crystal: the sphere pressed onto an icosahedron's faces, so it reads as a cut gem
+  const ico = new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), ip = ico.attributes.position, faces = [];
+  for (let i = 0; i < ip.count; i += 3) {
+    const a = new THREE.Vector3().fromBufferAttribute(ip, i), b = new THREE.Vector3().fromBufferAttribute(ip, i + 1), c = new THREE.Vector3().fromBufferAttribute(ip, i + 2);
+    faces.push(a.add(b).add(c).normalize());
+  }
   const accent = new THREE.Color(), main = new THREE.Color(1, 1, 1);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -35,11 +45,14 @@ function buildGeometry() {
     const rivet = Math.abs(Math.sin(lat * 3)) < 0.18 && Math.abs(Math.sin(lon * 6)) > 0.93 ? 0.05 : 0;
     const hr = 0.58 * (1 + band + rivet);
     heavy.push(x * hr, y * hr, z * hr);
+    let best = 0; for (const f of faces) best = Math.max(best, x * f.x + y * f.y + z * f.z);
+    const gr = 0.43 / Math.max(0.5, best);
+    gem.push(x * gr, y * gr, z * gr);
     const stripe = Math.abs(cy) < 0.22 || (rr < 0.2);
     if (stripe) col.push(0.15, 0.12, 0.18); else col.push(1, 1, 1);
   }
   p.array.set(base); p.needsUpdate = true;
-  g.morphAttributes.position = [new THREE.Float32BufferAttribute(board, 3), new THREE.Float32BufferAttribute(heavy, 3)];
+  g.morphAttributes.position = [new THREE.Float32BufferAttribute(board, 3), new THREE.Float32BufferAttribute(heavy, 3), new THREE.Float32BufferAttribute(gem, 3)];
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   // morph normals so lighting follows the shape
@@ -47,7 +60,7 @@ function buildGeometry() {
     const t = g.clone(); t.morphAttributes = {}; t.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); t.computeVertexNormals();
     return t.attributes.normal;
   };
-  g.morphAttributes.normal = [nrm(board), nrm(heavy)];
+  g.morphAttributes.normal = [nrm(board), nrm(heavy), nrm(gem)];
   g.morphTargetsRelative = false;
   return g;
 }
@@ -58,7 +71,7 @@ export class Moxie {
     this.group = new THREE.Group(); // positioned at sphere center (or board centre)
     this.spin = new THREE.Group(); this.group.add(this.spin);
     this.geo = buildGeometry();
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true });
     this.mat.onBeforeCompile = (sh) => {
       sh.uniforms.rimColor = rimUniform;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimColor;')
@@ -66,9 +79,9 @@ export class Moxie {
     };
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.castShadow = true;
-    this.mesh.morphTargetInfluences = [0, 0];
+    this.mesh.morphTargetInfluences = [0, 0, 0];
     this.spin.add(this.mesh);
-    const ol = new THREE.Mesh(this.geo, outline(0.02)); ol.morphTargetInfluences = this.mesh.morphTargetInfluences; this.mesh.add(ol);
+    const ol = new THREE.Mesh(this.geo, outline(0.02)); ol.morphTargetInfluences = this.mesh.morphTargetInfluences; this.mesh.add(ol); this.ol = ol;
     // trucks & wheels for board form
     this.trucks = new THREE.Group(); this.spin.add(this.trucks);
     const tm = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.8, roughness: 0.3 });
@@ -84,6 +97,45 @@ export class Moxie {
       }
     }
     this.trucks.scale.setScalar(0.001);
+    // Moxie's grin on the underside of the deck: every flip trick shows that the board is alive
+    {
+      const W = 128, H = 400, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      const ink = '#1a1220', cream = '#fff3e0';
+      x.translate(0, H); x.scale(1, -1); // drawn with the nose at the bottom of the canvas = the board's nose
+      const rr = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
+      x.fillStyle = ink; rr(4, 4, W - 8, H - 8, 56); x.fill();
+      x.fillStyle = '#ff7a2f'; rr(12, 12, W - 24, H - 24, 50); x.fill();
+      x.fillStyle = '#ffa860'; rr(22, 22, W - 44, 70, 34); x.fill(); // a highlight toward the nose
+      for (const ex of [40, 88]) {
+        x.fillStyle = ink; x.beginPath(); x.ellipse(ex, 150, 25, 34, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = cream; x.beginPath(); x.ellipse(ex, 150, 19, 28, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = ink; x.beginPath(); x.ellipse(ex + 2, 157, 10, 14, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = cream; x.beginPath(); x.arc(ex + 6, 150, 4, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = ink; x.beginPath(); x.moveTo(22, 212); x.quadraticCurveTo(64, 300, 106, 212); x.quadraticCurveTo(64, 250, 22, 212); x.fill();
+      x.fillStyle = '#ff4fa3'; x.beginPath(); x.ellipse(64, 258, 16, 9, 0, 0, Math.PI * 2); x.fill();
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.94), new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
+      m.renderOrder = 3; // after Moxie, whose material is transparent (crystal form)
+      m.rotation.x = Math.PI / 2; m.position.y = -0.036; m.scale.setScalar(0.001); this.spin.add(m); this.underFace = m;
+    }
+    // hover deck (unlocked by beating Fig at S.K.A.T.E.): no trucks; four glowing thruster pads where the
+    // wheels were, a soft glow under the deck and a pool of light on the ground beneath it (placed by Player)
+    this.deckStyle = 'wheels'; this.hoverT = 0;
+    const glowTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+    const add = (color, op) => new THREE.MeshBasicMaterial({ color, map: glowTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.hoverPads = new THREE.Group(); this.spin.add(this.hoverPads);
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x1b2430, emissive: 0x5ff0ff, emissiveIntensity: 1.4, roughness: 0.4 });
+    this.padGlow = add(0x7ff6ff, 0.9);
+    for (const z of [0.3, -0.3]) for (const x of [0.1, -0.1]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.025, 14), padMat); pad.position.set(x, -0.04, z); this.hoverPads.add(pad);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), this.padGlow); g.rotation.x = -Math.PI / 2; g.position.set(x, -0.06, z); this.hoverPads.add(g);
+    }
+    this.underGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.3), add(0x5ff0ff, 0.5)); this.underGlow.rotation.x = -Math.PI / 2; this.underGlow.position.y = -0.065; this.hoverPads.add(this.underGlow);
+    this.hoverPads.scale.setScalar(0.001);
+    this.pool = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), add(0x4fe6ff, 0)); this.pool.renderOrder = 2; scene.add(this.pool); this.pool.visible = false;
     // face
     this.face = new THREE.Group(); this.group.add(this.face);
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x15101c });
@@ -99,8 +151,8 @@ export class Moxie {
 
     this.pos = new THREE.Vector3(2, 1, 4);
     this.vel = new THREE.Vector3();
-    this.form = 'ball'; this.formT = { board: 0, heavy: 0, rubber: 0 };
-    this.state = 'follow'; // follow | ridden | carried | thrown | rest
+    this.form = 'ball'; this.formT = { board: 0, heavy: 0, rubber: 0, crystal: 0 };
+    this.state = 'follow'; // follow | ridden | carried | thrown | rest | stuck (Sticky: placed by the player)
     this.grounded = false; this.gInfo = makeGroundInfo(); this.hInfo = makeHitInfo();
     this.squash = new Spring(260, 10, 1);
     this.rollQ = new THREE.Quaternion();
@@ -201,25 +253,38 @@ export class Moxie {
   }
 
   update(dt, player, camera) {
-    const target = { board: this.form === 'board' ? 1 : 0, heavy: this.form === 'heavy' ? 1 : 0, rubber: this.form === 'rubber' ? 1 : 0 };
+    const target = { board: this.form === 'board' ? 1 : 0, heavy: this.form === 'heavy' ? 1 : 0, rubber: this.form === 'rubber' ? 1 : 0, crystal: this.form === 'crystal' ? 1 : 0 };
     for (const k in this.formT) this.formT[k] = damp(this.formT[k], target[k], 14, dt);
     const tb = this.formT.board, th = this.formT.heavy, tr = this.formT.rubber;
     this.mesh.morphTargetInfluences[0] = tb;
     this.mesh.morphTargetInfluences[1] = th;
+    const tc = this.formT.crystal;
+    this.mesh.morphTargetInfluences[2] = tc;
+    // glass: see-through, no ink outline (it would show through), a cold glint that drifts over it
+    this.mat.opacity = 1 - tc * 0.45; this.ol.visible = tc < 0.5; this.mat.depthWrite = tc < 0.5;
     const P = this.props;
-    this.mat.color.lerp(new THREE.Color(P.color), 1 - Math.exp(-10 * dt));
+    const want = new THREE.Color(P.color);
+    if (this.form === 'sticky' && (this.goo ?? 1) < 0.3 && Math.floor(performance.now() / 160) % 2) want.set(0xe8d84a);
+    this.mat.color.lerp(want, 1 - Math.exp(-10 * dt));
     this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);
     this.mat.metalness = damp(this.mat.metalness, P.metal, 10, dt);
     // HYPE full: Moxie pulses with a warm glow
     const glow = this.state === 'ridden' && this.hype ? 0.35 + 0.25 * Math.sin(performance.now() / 120) : 0;
     this.glow = damp(this.glow || 0, glow, 8, dt);
     this.mat.emissive.setRGB(this.glow, this.glow * 0.75, this.glow * 0.15);
-    this.trucks.scale.setScalar(Math.max(0.001, tb));
+    this.hoverT = damp(this.hoverT, this.deckStyle === 'hover' ? 1 : 0, 10, dt);
+    const hv = this.hoverT, pulse = 0.8 + 0.2 * Math.sin(performance.now() / 110);
+    this.trucks.scale.setScalar(Math.max(0.001, tb * (1 - hv)));
+    this.underFace.scale.setScalar(Math.max(0.001, tb)); this.underFace.visible = tb > 0.05;
+    this.hoverPads.scale.setScalar(Math.max(0.001, tb * hv));
+    this.hoverPads.visible = tb * hv > 0.01; this.padGlow.opacity = 0.9 * pulse;
     if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }
-    const sc = 1 + tr * 0.24;
+    this.stickyT = damp(this.stickyT || 0, this.form === 'sticky' ? 1 : 0, 14, dt);
+    const ts = this.stickyT, goo = this.goo ?? 1;
+    const sc = (1 + tr * 0.24) * (1 - ts * (1 - goo) * 0.3);
     const sq = this.squash.update(dt);
     const k = clamp(sq, 0.55, 1.6);
-    if (this.state !== 'ridden' && this.state !== 'carried') {
+    if (this.state !== 'ridden' && this.state !== 'carried' && this.state !== 'stuck') {
       this.simulate(dt, player);
       // rolling rotation
       const v = this.vel; const sp = Math.hypot(v.x, v.z);
@@ -233,7 +298,8 @@ export class Moxie {
     } else {
       this.group.position.copy(this.pos);
     }
-    this.spin.scale.set(sc / Math.sqrt(k), sc * k, sc / Math.sqrt(k));
+    const wob = ts * Math.sin(performance.now() / 90) * 0.06;
+    this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
     if (player) look.copy(this.state === 'ridden' ? camera.position : player.pos).sub(this.pos); look.y = 0;
@@ -264,6 +330,7 @@ export class Moxie {
     this.mouth.rotation.z = m === 'dizzy' || m === 'effort' ? 0 : Math.PI;
     this.mouth.scale.set(m === 'wow' ? 0.7 : 1, m === 'wow' ? 1.6 : 1, 1);
     // heavy form glows faintly at the seams
-    this.mat.emissive.setRGB(th * 0.25, th * 0.08, 0);
+    const glint = tc * (0.12 + 0.1 * Math.sin(performance.now() / 260));
+    this.mat.emissive.setRGB(th * 0.25 + glint * 0.6, th * 0.08 + glint * 0.9, glint);
   }
 }

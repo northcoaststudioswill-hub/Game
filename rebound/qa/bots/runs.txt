@@ -1,0 +1,53 @@
+// Two-Minute Runs: the pause panel lists six spots; picking one starts Kip on the board there with the
+// clock running; banked combos add up; a combo rolling at the buzzer gets to land; the result pays medal
+// bolts once per tier and saves the best; gold completes the City Goal; rivals and Cal wait until the run
+// is over; every start spot is safe to roll away from.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,R=g.runs,C=g.combo,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { press('A',8); await sleep(0); } T.run(0.1); };
+for (const k in R.s) R.s[k]={best:0,medal:-1}; delete g.goals.done.runGold;
+// 1. the panel
+g.pause(true); g.panel('runs');
+const btns=[...document.querySelectorAll('#runList button')];
+ok(btns.length===6 && /Bronze 15,000/.test(document.querySelector('#runTiers').textContent), `six spots and the medal scores listed (${btns.length})`);
+// 2. picking the skatepark starts the run there, on the board
+btns.find(b=>b.dataset.run==='park').click();
+ok(g.state==='play' && R.active?.q.id==='park' && P.mode==='board' && Math.hypot(P.pos.x-26.5,P.pos.z+7)<1, `run starts at the skatepark on the board (${g.state}, ${P.mode})`);
+T.run(1.0,{ly:-1});
+ok(R.active.t<119.2 && R.active.t>118.7 && /TWO-MINUTE RUN/.test(document.body.textContent), `clock running (${R.active.t.toFixed(1)} s) with its HUD label`);
+// 3. a banked combo counts
+T.place(-6,0.05,24,0,'board',[0,0,8]); P.state='ground'; T.run(0.2,{ly:-1});
+press('A',8); T.run(0.1,{ly:-1}); press('X',4); T.run(4,{});
+ok(R.active.score>0, `a banked flip counts (${Math.round(R.active.score)})`);
+// 4. rivals and Cal wait
+g.sessions.talk('dot'); ok(!g.sessions.active && /Finish the run/.test(JSON.stringify(g.dlg?.lines||'')), 'Dot asks you to finish the run first'); await finish();
+// 5. a combo still rolling at the buzzer lands before the run ends
+T.place(-6,0.05,24,0,'board',[0,0,8]); P.state='ground'; T.run(0.2,{ly:-1});
+press('A',8); T.run(0.1,{}); R.active.t=0.05; T.set('Y',true); T.run(0.3,{});
+ok(!!R.active && C.active, `combo rolling at the buzzer: the run waits (t ${R.active?.t.toFixed(2)})`);
+T.set('Y',false); T.run(4,{});
+ok(!R.active && !!g.dlg && /Run over/.test(JSON.stringify(g.dlg.lines)), 'then it lands, banks, and the run ends with a result');
+await finish();
+// 6. medals: silver pays bronze + silver once; gold pays the rest and completes the City Goal
+R.start(R.constructor===Object?null:{id:'park',name:'Plaza Skatepark',at:[30,0.05,6],yaw:Math.PI/2}); R.active.q=R.active.q;
+let b0=g.boltCount; R.active.score=55000; R.active.t=0; T.run(0.1);
+ok(R.s.park.medal===1 && R.s.park.best===55000 && g.boltCount-b0===60, `55,000: silver, best saved, +${g.boltCount-b0} bolts`); await finish();
+R.start({id:'park',name:'Plaza Skatepark',at:[30,0.05,6],yaw:Math.PI/2}); b0=g.boltCount; R.active.score=20000; R.active.t=0; T.run(0.1);
+ok(R.s.park.medal===1 && R.s.park.best===55000 && g.boltCount===b0, 'a worse run keeps the best and pays nothing'); await finish();
+R.start({id:'park',name:'Plaza Skatepark',at:[30,0.05,6],yaw:Math.PI/2}); b0=g.boltCount; R.active.score=130000; R.active.t=0; T.run(0.1);
+ok(R.s.park.medal===2 && g.goals.done.runGold && g.boltCount-b0>=180, `130,000: gold, City Goal done (+${g.boltCount-b0} bolts incl. goal)`); await finish();
+// 7. the panel shows it; the save keeps it
+g.pause(true); g.panel('runs'); const row=document.querySelector('#runList button[data-run=park]').textContent; g.pause(false);
+ok(/Gold/.test(row) && /130,000/.test(row), `panel shows gold and the best (${row.replace(/\s+/g,' ').slice(0,60)})`);
+g.save(); const sv=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/rebound/i.test(k)&&!/settings/.test(k)))||'{}');
+ok(sv.runs && sv.runs.park.best===130000, 'best and medal are in the save');
+// 8. every start spot is safe: two seconds pushing away from it, no bail, not under the world
+const spots=['park','canal','bighalf','pool','docks','rooftops'], bad=[];
+for (const id of spots){ R.active=null; R.pick(id); let bail=false, low=false; for(let i=0;i<120;i++){ T.frame({ly:-1}); if(P.state==='bail') bail=true; if(P.pos.y<g.world.baseGround(P.pos.x,P.pos.z)-1) low=true; } if(bail||low) bad.push(id); T.snap('run-'+id); }
+R.active=null; g.hud.challenge(false);
+ok(bad.length===0, `all six starts roll away clean (${bad.join(', ')||'none bad'})`);
+return out;
+})();

@@ -41,15 +41,15 @@ function localModel(fur, belly, ears, deck, hat) {
 // loops: points on the ground (x, z), speed, and indices where they pop
 const LOCALS = [
   { name: 'Moss', look: [0x6f8f5a, 0xd8e6b0, 'round', 0xffd23f, 0xb8433a], speed: 8, pops: [2, 6], kick: true,
-    path: [[-40, 111], [-12, 111], [1.4, 111], [30, 111], [60, 111], [64, 115], [30, 115], [1.4, 115], [-12, 115], [-40, 115], [-45, 113]] }, // the Spillway floor
+    path: [[-2728, 162], [-2700, 162], [-2686.6, 162], [-2658, 162], [-2628, 162], [-2624, 166], [-2658, 166], [-2686.6, 166], [-2700, 166], [-2728, 166], [-2733, 164]] }, // Rust Flats: the Spillway floor
   { name: 'Pip', look: [0xd9a066, 0xfff0d8, 'long', 0x3ff2d6, 0x2f8a8a], speed: 7, pops: [3],
     path: Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [92 + Math.cos(a) * 6.5, 82 + Math.sin(a) * 8.5]; }) }, // carving the Deep End
   { name: 'Rook', look: [0x4a4458, 0xa8a0b8, 'round', 0xff4fa3, 0xf2c230], speed: 7.5, pops: [1, 5],
     path: Array.from({ length: 10 }, (_, i) => { const a = -i / 10 * Math.PI * 2; return [Math.cos(a) * 9.5, 4 + Math.sin(a) * 9.5]; }) }, // round the plaza fountain
   { name: 'Juniper', look: [0xc87a4a, 0xf4d8b8, 'long', 0x9fdcef, 0x1d1b22], speed: 7, pops: [1, 2, 3, 4], kick: true,
-    path: [[-117, 11], [-117, 1], [-117, -9], [-117, -19], [-117, -29], [-117, -39], [-117, -50], [-110, -50], [-110, 11]] }, // the drive-in humps
+    path: [[-2805, 62], [-2805, 52], [-2805, 42], [-2805, 32], [-2805, 22], [-2805, 12], [-2805, 1], [-2798, 1], [-2798, 62]] }, // Rust Flats: the drive-in humps
   { name: 'Sable', look: [0x2a2530, 0xe8d8b0, 'round', 0xf2c230, 0x3ad1a0], speed: 8, pops: [2],
-    path: [[72, 44], [112, 44], [112, 52], [72, 52]], y: 7 }, // Gutter Garage roof
+    path: [[-2616, 95], [-2576, 95], [-2576, 103], [-2616, 103]], y: 7 }, // Rust Flats: Gutter Garage roof
   { name: 'Clove', look: [0xb8b0c8, 0xf3ece4, 'long', 0xff8a2f, 0x6fb8d8], speed: 7, pops: [0, 3],
     path: [[24, -10], [24, 10], [42, 10], [42, -10]] }, // the skatepark floor
   { name: 'Marlo', look: [0x3a8ab8, 0xe8f4f8, 'round', 0xf2c230, 0xff4fa3], speed: 7.5, pops: [2, 7],
@@ -70,7 +70,7 @@ const LOCALS = [
     path: [[-1876, 109], [-1810, 109], [-1810, 113], [-1876, 113]], y: 1.1 }, // Junction Yard: the island platform
 ];
 
-const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4], [1784, -140, 0], [1848, -110, 0], [1885, -170, 3], [-1030, -70, -14], [-1077, -175, -9.5], [-1060, -176, -14], [-1846, 133, 0], [-1852, 99, 4.2], [-1850, 172, 1.2]];
+const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-2800, 31, 0], [-2678, 154, 0], [-2574, 9, 0], [-80, 70, 0], [-2632, 97, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4], [1784, -140, 0], [1848, -110, 0], [1885, -170, 3], [-1030, -70, -14], [-1077, -175, -9.5], [-1060, -176, -14], [-1846, 133, 0], [-1852, 99, 4.2], [-1850, 172, 1.2]];
 
 export class CityLife {
   constructor(game) {

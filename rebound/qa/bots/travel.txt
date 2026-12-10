@@ -1,0 +1,48 @@
+// Fast travel (js/places.js) from the City Map, with the pad. The map lists the places Kip has found
+// beside it; the left stick or D-pad picks one and A takes him there: on his feet, on open ground in that
+// place, the checkpoint moved with him. A fresh game has nothing to travel to yet. The right stick still pans
+// the map. Every place's arrival point is checked: Kip lands, stays put and is in the right place. The
+// playtest setting lists all 22. Travel is refused mid-run.
+return (()=>{
+const g=game,P=g.player,L=g.places,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+const tap=(b,n=3)=>{ T.set(b,true); fr(n); T.set(b,false); fr(3); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+const keep=L.serialize(), keepAll=g.settings.travelAll;
+g.settings.travelAll=false; L.load({});
+T.place(-14,0.05,3,0,'foot'); fr(10);
+g.pause(true); g.panel('map'); fr(3);
+const btns=()=>[...document.querySelectorAll('#travelList [data-go]')];
+ok(btns().length===1 && btns()[0].dataset.go==='plaza' && btns()[0].classList.contains('here'), `a fresh game lists only the place Kip is in (${btns().map(b=>b.dataset.go).join(', ')||document.querySelector('#travelList').textContent})`);
+g.pause(false); fr(2);
+// find two more by riding there
+for(const id of ['skatepark','deepend']){ const q=L.list.find(p=>p.id===id); T.place(q.go[0],q.go[1],q.go[2],0,'foot'); fr(10); }
+T.place(-14,0.05,3,0,'foot'); fr(10);
+g.pause(true); g.panel('map'); fr(3);
+const ids=btns().map(b=>b.dataset.go);
+ok(ids.length===3 && ids.includes('deepend') && ids.includes('skatepark'), `found places are listed (${ids.join(', ')})`);
+// pan with the right stick while the list keeps focus (the pause loop calls map.update; T.frame steps only the game)
+const cx0=g.map.cx; g.map.setZoom(true); const cx1=g.map.cx; for(let i=0;i<20;i++){ T.frame({rx:1}); g.map.update(1/60); } const panned=g.map.cx-cx1;
+ok(panned>3 && document.querySelector('#travelList .nav-focus'), `the right stick pans the map (${panned.toFixed(1)} m) and the list keeps the focus`);
+// pick The Deep End with the D-pad and A
+let guard=0; while(!document.querySelector('#travelList .nav-focus[data-go=deepend]') && guard++<8) tap('DOWN');
+tap('A');
+const dq=L.list.find(p=>p.id==='deepend');
+fr(40);
+ok(g.state==='play' && L.at(P.pos)===dq && Math.hypot(P.pos.x-dq.go[0],P.pos.z-dq.go[2])<1 && P.checkpoint.distanceTo(new P.pos.constructor(dq.go[0],dq.go[1],dq.go[2]))<0.2, `D-pad to "The Deep End", A: Kip is there, play resumed, checkpoint moved (${P.pos.x.toFixed(1)}, ${P.pos.y.toFixed(1)}, ${P.pos.z.toFixed(1)})`);
+// every arrival point
+g.settings.travelAll=true; g.pause(true); g.panel('map'); fr(2);
+ok(btns().length===L.total, `the playtest setting lists every place (${btns().length}/${L.total})`); g.pause(false); fr(2);
+const bad=[];
+for(const q of L.list){ L.travel(q.id); fr(60); const d=Math.hypot(P.pos.x-q.go[0],P.pos.z-q.go[2]), dy=P.pos.y-q.go[1];
+  if(!(L.at(P.pos)===q && d<0.5 && Math.abs(dy)<0.3 && P.state!=='bail' && P.grounded)) bad.push(`${q.id} (${d.toFixed(1)} m off, dy ${dy.toFixed(2)}, ${P.state}, in ${L.at(P.pos)?.id})`); }
+ok(!bad.length, `all ${L.total} arrival points: Kip lands on open ground in the right place and stays put${bad.length?' — '+bad.join('; '):''}`);
+// refused mid-run
+g.runs.active={q:{},t:60}; const before=P.pos.clone(); g.pause(true); g.panel('map');
+const txt=document.querySelector('#travelList').textContent; const moved=L.travel('plaza');
+ok(!moved && btns().length===0 && /Finish/.test(txt) && P.pos.distanceTo(before)<0.5, `mid-run the list says "${txt.trim()}" and travel is refused`);
+g.runs.active=null; g.pause(false); fr(2); // (no frames while the stand-in run is set: it isn't a real one)
+g.settings.travelAll=keepAll; L.load(keep);
+return out.join('\n');
+})()

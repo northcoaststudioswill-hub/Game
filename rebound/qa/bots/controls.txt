@@ -1,0 +1,64 @@
+// Skater controls (the default layout): holding A on the board only crouches and letting go pops the ollie,
+// higher the longer it was held; a quick stick flick up-down starts a manual and down-up a nose manual, but
+// pushing forward and then braking does not; LB/RB spin in the air without changing form; RT on a vert
+// landing reverts; B grabs, Y grinds; the help and Skate School explain it; the Opening Line can be skated
+// with it; switching to Standard brings back press-to-ollie.
+return (async()=>{
+const g=game,P=g.player,inp=g.input,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(st={})=>T.frame(st);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+ok(g.settings.ctl===2, 'the skater controls are the default (settings migrated once)');
+g.settings.padLayout='skater'; g.applySettings();
+ok(inp.feel && inp.layout==='skater', 'the skater layout is on');
+const roll=()=>{ T.place(-6,0.1,12,0,'board',[0,0,6]); for(let i=0;i<30;i++) fr(); };
+// 1. hold and release
+const ollie=(holdF)=>{ roll(); const y0=P.pos.y; let pk=y0, early=false; T.set('A',true); for(let i=0;i<holdF;i++){ fr(); if(P.state==='air') early=true; } T.set('A',false); for(let i=0;i<90;i++){ fr(); pk=Math.max(pk,P.pos.y); if(P.state!=='air'&&i>5) break; } return {early, h:pk-y0}; };
+const tap=ollie(3), long=ollie(30);
+ok(!long.early, 'holding A on the board crouches and does not pop');
+ok(tap.h>1.3 && tap.h<1.8, `a tap pops a small ollie (${tap.h.toFixed(2)} m)`);
+ok(long.h>2.3 && long.h<2.7, `a half-second hold pops a big one (${long.h.toFixed(2)} m)`);
+roll(); fr(); ok(document.body.classList && P.state==='ground', 'Kip lands and rolls on');
+// 2. flick manuals
+const flick=(a,b)=>{ roll(); const tr=[]; for(const ly of [a,a,0,b,b,0,0,0]){ fr({ly}); tr.push(P.state[0]+(P.flk?P.flk.dir:'')); } const r=[P.state, P.manualNose, tr.join('')]; if(P.state==='manual'){ P.state='ground'; } return r; };
+let r=flick(-1,1); ok(r[0]==='manual' && !r[1], `a quick flick up then down starts a manual (${r})`);
+r=flick(1,-1); ok(r[0]==='manual' && r[1], `down then up starts a nose manual (${r})`);
+roll(); for(let i=0;i<60;i++) fr({ly:-1}); for(let i=0;i<20;i++) fr({ly:1});
+ok(P.state!=='manual', `pushing forward and then braking does not (${P.state})`);
+// 3. bumper spins
+const seen=[]; const prevAdd=g.combo.onAdd; g.combo.onAdd=(n,v)=>{ seen.push(n); prevAdd?.(n,v); };
+roll(); P.state='ground'; T.set('A',true); for(let i=0;i<20;i++) fr(); T.set('A',false); fr(); const y0=P.yaw;
+let acc=0; T.set('LB',true); for(let i=0;i<25 && P.state==='air';i++){ fr(); } T.set('LB',false);
+acc=Math.abs(P.spinAcc||0); for(let i=0;i<90 && P.state==='air';i++) fr();
+const spun=seen.some(n=>/Spin/.test(n)); g.combo.onAdd=prevAdd;
+ok(P.mode==='board' && spun, `LB spins in the air (${seen.join(', ')}; ${(acc*180/Math.PI).toFixed(0)}°) and Moxie stays a board`);
+g.combo.bank?.(); for(let i=0;i<60;i++) fr();
+// 4. revert on RT
+roll(); P.state='ground'; g.combo.add('Vert Air',100); P.revertWin=0.4; fr({rt:1}); fr({rt:1}); fr();
+ok(g.combo.list.includes('Revert'), 'RT right after a vert landing reverts');
+g.combo.bank?.(); for(let i=0;i<60;i++) fr();
+// 5. faces
+ok(inp.setLayout && document.getElementById('helpList').textContent.includes('let go'), 'the help card explains hold-and-let-go');
+g.school.s.i=1; g.school._key=''; g.school.render(); ok(/let go/.test(g.school.el.textContent) || !g.school.live, 'Skate School explains it too');
+roll(); T.set('A',true); for(let i=0;i<10;i++) fr(); T.set('A',false); for(let i=0;i<8;i++) fr();
+let gb=false; T.set('B',true); for(let i=0;i<20;i++){ fr(); if(P.grabbing) gb=true; } T.set('B',false); for(let i=0;i<60;i++) fr();
+ok(gb, 'B grabs');
+// 6. the Opening Line with skater controls
+const O=g.opening, M=g.missions; M.s.intro=0; fr(); O.skip(); for(let i=0;i<20;i++) fr();
+const stickTo=(x,z)=>{ const f=g.camRig.forward(), rr=g.camRig.right(); const dx=x-P.pos.x, dz=z-P.pos.z, L=Math.hypot(dx,dz)||1; return {lx:(dx*rr.x+dz*rr.z)/L, ly:-(dx*f.x+dz*f.z)/L}; };
+const G=[[11,-48.8],[0,-48.6],[-11,-43.5],[-6.5,-39],[-6.3,-31.6],[-6.5,-18]]; let crouched=false, popped=false, i;
+for(i=0;i<60*12 && O.line;i++){
+  const n=Math.min(O.next,G.length-1);
+  const st=P.state==='air' ? {} : {...stickTo(G[n][0],G[n][1]), rt: O.next<=1?1:0};
+  if(!crouched && P.pos.x<8){ crouched=true; T.set('A',true); }
+  if(crouched && !popped && P.pos.x<4.4){ popped=true; T.set('Y',false); T.set('A',false); }
+  T.set('Y', P.pos.z>-35 && P.pos.z<-28.5 && P.pos.y>2.2 && P.state!=='grind');
+  fr(st);
+}
+T.set('Y',false);
+ok(!O.line && O.passed===6 && O.grinded, `the Opening Line skates with hold-and-let-go and Y to grind (${O.passed}/6 gates, grind ${O.grinded})`);
+while(g.dlg){ T.set('A',true); fr(); T.set('A',false); fr(); await tick(); }
+// 7. standard still pops on press
+g.settings.padLayout='standard'; g.applySettings(); roll(); T.set('A',true); let air=false; for(let i=0;i<4;i++){ fr(); if(P.state==='air') air=true; } T.set('A',false);
+ok(air && !inp.feel, 'the Standard layout still ollies on the press');
+return out; })();

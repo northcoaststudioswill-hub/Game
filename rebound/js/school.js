@@ -2,15 +2,15 @@
 // small card (where the help card sits). Each step completes from what the player actually does,
 // never from a menu press. It pauses during dialogue, timed runs and off the board, can be turned
 // off in Settings, and pays a few bolts at the end.
-import { rich, glyphDevice } from './glyphs.js';
+import { rich, glyphDevice, feel } from './glyphs.js';
 
 export const STEPS = [
   { id: 'push', text: 'Hold {sprint} to push. Get rolling!' },
-  { id: 'ollie', text: 'Press {jump} to ollie. Hold it longer to pop higher.' },
+  { id: 'ollie', text: 'Press {jump} to ollie. Hold it longer to pop higher.', feel: 'Hold {jump} to crouch, let go to ollie. Hold it longer to pop higher.' },
   { id: 'flip', text: 'In the air, press {trick} for a flip trick. Tilt {move} with it for different flips.' },
   { id: 'grab', text: 'In the air, hold {grab} for a grab trick. Hold it longer for more points.' },
   { id: 'grind', text: 'Ollie onto a rail or ledge and press {grind} to grind. The fountain rim works!' },
-  { id: 'manual', text: 'Right after landing, press {manual} to manual. Keep your balance with {move}.' },
+  { id: 'manual', text: 'Right after landing, press {manual} to manual. Keep your balance with {move}.', feel: 'Rolling along, flick {move} up then down to manual (or press {manual}). Keep your balance with {move}.' },
   { id: 'link', text: 'Link it all: ollie, trick, land in a manual, ollie again. Bank a 1,000-point combo.' },
 ];
 
@@ -53,7 +53,7 @@ export class School {
     const g = this.g, P = g.player, on = g.settings.school !== false;
     // live = the card is up and steps can complete
     this.live = on && !this.s.done && g.state === 'play' && !g.talking && !g.dlg && !g.missions.challenge && !g.sessions?.active
-      && g.missions.s.intro >= 1 && !document.querySelector('#help.on') && !g.playground.building;
+      && g.missions.s.intro >= 1 && !g.firstday?.on && !document.querySelector('#help.on') && !g.playground.building;
     const st = this.step;
     if (this.live && st) {
       const board = P.mode === 'board';
@@ -73,8 +73,8 @@ export class School {
     el.classList.toggle('on', !!(this.live && st));
     if (!this.live || !st) return;
     const dev = glyphDevice();
-    const text = P.mode !== 'board' ? 'Press {form1} to hop on Moxie as a skateboard.' : st.text;
-    const key = `${this.s.i}|${text}|${dev}`;
+    const text = P.mode !== 'board' ? 'Press {form1} to hop on Moxie as a skateboard.' : (feel() && st.feel) || st.text;
+    const key = `${this.s.i}|${text}|${dev}|${feel()}`;
     if (key === this._key) return;
     this._key = key;
     el.innerHTML = `<h3>SKATE SCHOOL <small>${this.s.i + 1}/${STEPS.length}</small></h3><p>${rich(text)}</p>`

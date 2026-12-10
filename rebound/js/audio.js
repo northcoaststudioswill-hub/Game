@@ -8,9 +8,11 @@ export class Audio {
   constructor() {
     this.ctx = null; this.enabled = true; this.musicVol = 0.5; this.sfxVol = 0.8;
     this.loops = {}; this.intensity = 0; this.track = null; this.step = 0; this.nextT = 0;
+    this.songs = new Set(Array.isArray(SONGS_BUILT) ? SONGS_BUILT : []); this.songEls = {}; this.song = null; this._lastTick = 0;
+    if (!Array.isArray(SONGS_BUILT)) { try { fetch('music/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { this.songs = new Set(l || []); const t = this.track; this.track = null; if (t) this.playTrack(t); }).catch(() => {}); } catch (_) { /* no fetch */ } }
   }
   init() {
-    if (this.ctx) { this.ctx.resume?.(); return; }
+    if (this.ctx) { this.ctx.resume?.(); for (const k in this.songEls) { const e = this.songEls[k]; if (e.want && e.el.paused) e.el.play()?.catch?.(() => {}); } return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { this.enabled = false; return; }
     const c = this.ctx;
     this.master = c.createGain(); this.master.gain.value = 0.8;
@@ -36,12 +38,22 @@ export class Audio {
     this.loops.grind = this._noiseLoop('bandpass', 2400, 6);
     this.loops.wind = this._noiseLoop('lowpass', 500, 0.5);
     this.loops.rollHeavy = this._noiseLoop('lowpass', 160, 1);
+    this.loops.hover = this._toneLoop(90);
   }
   _noiseLoop(type, freq, q) {
     const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
     const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = c.createGain(); g.gain.value = 0;
     s.connect(f); f.connect(g); g.connect(this.sfx); s.start();
+    return { g, f };
+  }
+  // a hum: two detuned saws through a soft lowpass; setLoop's freq moves the pitch (both oscillators)
+  _toneLoop(freq) {
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2;
+    const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = freq; o2.frequency.value = freq; o2.detune.value = 14;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.sfx); o1.start(); o2.start();
+    const f = { frequency: { setTargetAtTime: (v, t, k) => { o1.frequency.setTargetAtTime(v, t, k); o2.frequency.setTargetAtTime(v, t, k); } } };
     return { g, f };
   }
   setLoop(name, vol, freq) {
@@ -83,6 +95,12 @@ export class Audio {
     this.tone(base, base * 2.6, 0.22, 'sine', clamp(v * 0.03, 0.08, 0.3));
     this.tone(base * 1.5, base * 3.4, 0.18, 'triangle', 0.06, 0.02);
   }
+  // Sticky: a wet splat when the goo grabs something, a stretchy twang for the swing rope
+  flutter() { const t = performance.now(); if (t - (this._flut || 0) < 1500) return; this._flut = t; for (let i = 0; i < 7; i++) this.noise(0.05, 1300 + Math.random() * 900, 0.05, 'bandpass', i * 0.045 + Math.random() * 0.02, 1.5); }
+  squelch(v = 1) { this.noise(0.12, 700 * v, 0.22, 'lowpass', 0, 2); this.tone(160 * v, 70 * v, 0.14, 'sine', 0.16); }
+  shatter() { for (let i = 0; i < 6; i++) this.tone(2200 + Math.random() * 2400, 1400 + Math.random() * 800, 0.18, 'triangle', 0.06, i * 0.025); this.noise(0.4, 5000, 0.25, 'highpass'); }
+  beam(on) { this.tone(on ? 330 : 660, on ? 660 : 330, 0.3, 'sine', 0.12); this.tone(on ? 495 : 990, on ? 990 : 495, 0.25, 'triangle', 0.06, 0.05); }
+  stretch() { this.tone(140, 260, 0.25, 'triangle', 0.1); this.noise(0.15, 900, 0.08, 'bandpass', 0.02, 4); }
   smash() { this.noise(0.5, 300, 0.6, 'lowpass'); this.noise(0.3, 2400, 0.25, 'bandpass', 0.02, 1); this.tone(80, 30, 0.4, 'sine', 0.5); }
   clank() { this.tone(900, 700, 0.15, 'square', 0.08); this.tone(1340, 1200, 0.2, 'triangle', 0.1); this.noise(0.1, 4000, 0.15, 'highpass'); }
   hurt() { this.tone(420, 120, 0.3, 'sawtooth', 0.15); }
@@ -99,7 +117,7 @@ export class Audio {
   plate(on) { this.tone(on ? 300 : 200, on ? 450 : 150, 0.12, 'square', 0.08); }
   chirp(p = 1) { this.tone(700 * p, 1100 * p, 0.08, 'sine', 0.1); this.tone(1100 * p, 800 * p, 0.08, 'sine', 0.08, 0.08); }
   transform(form) {
-    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], ball: [800, 600] };
+    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], sticky: [220, 520], crystal: [1500, 2600], ball: [800, 600] };
     const [a, b] = map[form] || map.ball;
     this.tone(a, b, 0.22, 'sine', 0.2); this.tone(a * 1.5, b * 1.5, 0.18, 'triangle', 0.08, 0.04);
     this.noise(0.18, 3000, 0.08, 'highpass');
@@ -112,15 +130,44 @@ export class Audio {
   }
 
   // ---------- music ----------
+  // A track with a recorded song (MUSIC.md, music/*.mp3) plays the song; the rest use the synth below.
   playTrack(name) {
     if (!this.ctx || this.track === name) return;
     this.track = name; this.step = 0; this.nextT = this.ctx.currentTime + 0.1;
+    this._song(SONG_FOR[name]);
   }
+  _song(id) {
+    if (!this.songs.has(id)) id = null;
+    for (const k in this.songEls) { const e = this.songEls[k]; e.want = k === id ? 1 : 0; }
+    if (!id) { this.song = null; return; }
+    let e = this.songEls[id];
+    if (!e) {
+      const el = new window.Audio(`music/${id}.mp3`); el.loop = true; el.preload = 'auto'; el.volume = 0;
+      e = this.songEls[id] = { el, vol: 0, want: 1 };
+    }
+    this.song = id;
+    if (e.el.paused) { if (e.vol < 0.01 && !SONG_KEEP[id]) e.el.currentTime = 0; e.el.play()?.catch?.(() => { e.blocked = true; }); }
+  }
+  // fades between songs, follows the Music volume and ducks under voice lines
+  _songsTick(dt) {
+    const duck = this.songDuck ?? 1;
+    for (const k in this.songEls) {
+      const e = this.songEls[k];
+      e.vol += Math.max(-dt / 1.2, Math.min(dt / 0.8, e.want - e.vol));
+      e.el.volume = Math.max(0, Math.min(1, e.vol * this.musicVol * 0.9 * duck));
+      if (e.want === 0 && e.vol <= 0.001 && !e.el.paused) e.el.pause();
+      if (e.want === 1 && e.blocked && this.ctx?.state === 'running') { e.blocked = false; e.el.play()?.catch?.(() => { e.blocked = true; }); }
+    }
+  }
+  duckSongs(on) { this.songDuck = on ? 0.35 : 1; }
   setIntensity(x) { this.intensity = clamp(x, 0, 1); }
   tick() {
     if (!this.ctx || !this.track) return;
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - (this._lastTick || now)); this._lastTick = now;
+    this._songsTick(dt);
+    if (this.song) return; // a recorded song is playing: the synth rests
     const c = this.ctx;
-    const T = TRACKS[this.track];
+    const T = TRACKS[this.track] || TRACKS[SYNTH_FALLBACK[this.track]] || TRACKS.city;
     const spb = 60 / T.bpm / 4; // 16th notes
     const gtrTarget = T.gtrAlways ? 0.5 : this.intensity * 0.55;
     this.bus.gtr.gain.setTargetAtTime(gtrTarget, c.currentTime, 0.3);
@@ -180,6 +227,16 @@ export class Audio {
 }
 
 // patterns: 16 steps. bass digits are semitone offsets from root.
+// recorded songs: which track plays which file (music/<id>.mp3). build.py writes the list of files that exist
+// into the single-file build; the unbuilt page reads music/list.json. Tracks without a file use the synth.
+const SONGS_BUILT = /*@MUSIC_FILES*/null;
+const SONG_FOR = {
+  menu: '01-it-bounces-back', city: '02-scrap-city', night: '03-neon-nights', park: '04-the-playground',
+  challenge: '05-on-the-clock', crown: '06-who-wears-the-crown', boss: '07-lights-out', gilt: '08-everything-shines',
+  gilded: '09-gilded', credits: '10-keep-skating',
+};
+const SONG_KEEP = { '02-scrap-city': true, '03-neon-nights': true }; // free-roam loops pick up where they left off
+const SYNTH_FALLBACK = { night: 'city', crown: 'challenge', boss: 'challenge', gilt: 'menu', gilded: 'city', credits: 'menu' };
 const TRACKS = {
   city: { // skate punk with a funky bass
     bpm: 168, key: 52, prog: [0, 0, 5, 3, 0, 0, 7, 5],

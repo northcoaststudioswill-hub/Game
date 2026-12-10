@@ -1,0 +1,33 @@
+// The detail pass (js/detail.js), checked with the pad. Both car bodies build every part (paint, glass,
+// chrome, trim, lamps, plates, tyres, hubs) within a triangle budget; the hatchback's long roof is solid
+// all the way back (Kip stands on its rear end); the window trim lines up with the painted windows (a sill
+// just under each window bottom, none floating in a blank wall); signs have bodies and lit ones a neon
+// tube; small trim stays out of the shadow map; the van keeps its moving wheels; the plaza stays under
+// 350k triangles a frame (330k before the Rail Yard and Rooftop Run, which add about 9k in view and are
+// split into one mesh set per area and per roof so the ones off screen are culled; the plaza furniture and
+// the townsfolk add about 6k more; the frame-time check is perf-budget.txt).
+return (async()=>{
+const g=game,P=g.player,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); const fr=(st={})=>T.frame(st);
+g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+const D=await import('/js/detail.js');
+const tc=x=>(x.index?x.index.count:x.attributes.position.count)/3;
+for(const s of ['sedan','hatch']){ const G=D.carGeos(s); const parts=Object.entries(G); const tot=parts.reduce((a,[k,x])=>a+tc(x),0);
+  ok(parts.length===9 && parts.every(([k,x])=>tc(x)>0) && tot>1500 && tot<3500, `${s}: ${parts.length} parts, ${Math.round(tot)} triangles`); }
+// the hatchback's rear roof: parked cars k%3===1 are hatchbacks; the 2nd car on Rust Ave is one, at (-115.6,-31) yaw 0
+T.place(-115.6,2.6,-31-1.7,0,'foot'); for(let i=0;i<60;i++) fr();
+ok(Math.abs(P.pos.y-1.64)<0.08 && P.state!=='air', `Kip stands on a hatchback's back end (y ${P.pos.y.toFixed(2)})`);
+// trim: the north row's sills sit 0.05 under each painted window bottom (0.875 m + 4 m a floor)
+const sills=[]; g.scene.traverse(o=>{ if(o.isMesh && o.material?.color?.getHex?.()===0xd9cfc0 && o.material.userData?.noShadow) sills.push(o); });
+let n=0, bad=0; for(const m of sills){ const p=m.geometry.attributes.position; for(let i=0;i<p.count;i++){ const y=p.getY(i), z=p.getZ(i); if(Math.abs(z+35.79)<0.02 || Math.abs(z+35.78)<0.03){ n++; const f=((y-0.665)%4+4)%4; if(Math.min(f,4-f)>0.12) bad++; } } }
+ok(n>0 && bad===0, `north-row sills line up with the painted windows (${n} vertices on the sill front, ${bad} off the grid)`);
+ok(sills.length>0 && sills.every(m=>!m.castShadow), 'trim stays out of the shadow map');
+// signs: framed bodies behind the faces, neon on lit ones
+let frames=0, neon=0; g.scene.traverse(o=>{ if(o.isMesh && o.material?.userData?.noShadow){ const c=o.material.color; if(c && c.getHex()===0x2a2530) frames+=tc(o.geometry); if(o.material.isMeshBasicMaterial && c.r>1.2) neon++; } });
+ok(frames>500 && neon>=3, `signs have bodies (${Math.round(frames)} triangles of frame) and neon tubes in ${neon} colours`);
+// the van's wheels turn
+const V=g.traffic, w0=V.wheels[0].rotation.x; for(let i=0;i<30;i++) fr(); ok(V.wheels.length===4 && V.wheels[0].rotation.x!==w0, 'the van has four wheels and they turn');
+// the plaza's frame cost
+T.place(0,0.1,10,Math.PI,'foot'); for(let i=0;i<20;i++) fr(); g.renderer.info.autoReset=false; g.renderer.info.reset(); g.renderer.render(g.scene,g.camera.cam||g.camera); fr();
+const tris=g.renderer.info.render.triangles; g.renderer.info.autoReset=true;
+ok(tris>0 && tris<350000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 350k)`);
+return out;})();

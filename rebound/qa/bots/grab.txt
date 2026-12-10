@@ -1,0 +1,26 @@
+// Grabs hold the board: in each of the five grabs Kip sinks, both feet stay planted on the lifted deck, and
+// the grabbing hand (back hand for Indy / Stalefish / Tailgrab, front hand for Melon / Nosegrab) closes on
+// its spot on the board's edge, nose or tail. Getting into the grab, holding it and bailing out of it stay
+// smooth: no bone turns more than 35° in a frame.
+return (()=>{ const g=game,P=g.player,K=g.kip,V=P.pos.constructor,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const HAND={Indy:['R',-0.13,-0.03,-0.02],Melon:['L',0.13,-0.03,0.04],Stalefish:['R',0.13,-0.03,-0.12],Nosegrab:['L',0,0,0.34],Tailgrab:['R',0,0,-0.35]};
+const dirs={Indy:{},Melon:{lx:-1},Stalefish:{lx:1},Nosegrab:{ly:-1},Tailgrab:{ly:1}};
+const names=Object.keys(K.bones).filter(n=>!/ear|tail|tuft/.test(n));
+for (const [n,st] of Object.entries(dirs)) {
+  // drop in from 6 m over the canal floor so the grab has time to settle
+  T.place(-30,2.5,-66,Math.PI/2,'board',[6,0,0]); P.state='air'; T.run(0.1,{});
+  const prev={}; for(const b of names) prev[b]=K.bones[b].quaternion.clone(); let worst=0, wb='';
+  let bailF=0; const ik=new RegExp(`thigh|shin|foot|(arm|fore|hand)${HAND[n][0]}`); /* in the bail hand-off: the limbs the grab moved (the free arm is the bail's own animation) */ const step=(s)=>{ T.frame(s); if(P.state==='bail') bailF++; const look=bailF<=12; /* the grab and the first 12 frames of the hand-off; after that it's the bail's own flailing */ for(const b of names){ const a=K.bones[b].quaternion.angleTo(prev[b])*57.3; if((P.state!=='bail'||(look&&ik.test(b)))&&a>worst){worst=a; wb=b;} prev[b].copy(K.bones[b].quaternion);} };
+  T.set('Y',true); for(let i=0;i<4;i++) step(st); for(let i=0;i<22;i++) step({});
+  const H=HAND[n], top=0.004-(K.ctx.lift||0)+(K.ctx.boardRaise||0), by=top+0.12, L=(p)=>K.root.worldToLocal(p.clone()); // deck top and ankles, Kip's frame
+  const hand=L(K.bones['hand'+H[0]].getWorldPosition(new V())), want=new V(H[1],top+0.03+H[2],H[3]);
+  const fl=L(K.bones.footL.getWorldPosition(new V())), fr=L(K.bones.footR.getWorldPosition(new V()));
+  ok(P.grabbing===n && P.state==='air', `${n}: grabbing in the air (${P.grabbing}, ${P.state})`);
+  ok(hand.distanceTo(want)<0.06, `${n}: ${H[0]==='R'?'back':'front'} hand on the board (${(hand.distanceTo(want)*100).toFixed(1)} cm off)`);
+  ok(Math.abs(fl.y-by)<0.05 && Math.abs(fr.y-by)<0.05, `${n}: both feet on the deck (${fl.y.toFixed(2)}, ${fr.y.toFixed(2)} vs ${by.toFixed(2)})`);
+  for(let i=0;i<90 && P.state==='air';i++) step({}); for(let i=0;i<40;i++) step({});
+  T.set('Y',false); T.run(1.5,{});
+  ok(worst<35, `${n}: in, hold and out with no snaps (max ${worst.toFixed(0)}° ${wb} in a frame)`);
+}
+return out; })();

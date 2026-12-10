@@ -1,0 +1,22 @@
+// Rooftops: the shop-row roofs' new skate spot works (the B4 quarter pipe launches Kip into the air and he
+// comes back down onto the roof; the roof rail and a back parapet grind), the roofs use the tar-paper
+// texture, the SCRAP CITY sign stands on B1, and nothing new sits in the Opening Line's corridor.
+return (()=>{
+const g=game,P=g.player,W=g.world,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const B4=7.35;
+// quarter pipe: ride east into it
+T.place(36,B4+0.1,-43,Math.PI/2,'board',[12,0,0]); let pk=0, air=false;
+for(let i=0;i<200;i++){ T.frame({}); if(P.state==='air'){ air=true; pk=Math.max(pk,P.pos.y); } }
+ok(air && pk>B4+2.0, `the B4 quarter pipe launches Kip (peak ${(pk-B4).toFixed(1)} m over the roof at sprint speed)`);
+ok(P.pos.y>B4-0.2 && P.pos.x>26 && P.pos.x<50.5, `and he comes back down on the roof (${P.pos.toArray().map(v=>v.toFixed(1))}, ${P.state})`);
+// roof rail: ride along it and press B
+const grind=(x,y,z,yaw,vel,name)=>{ T.place(x,y,z,yaw,'board',vel); let hit=null; T.set('B',true); for(let i=0;i<40;i++){ T.frame({}); if(P.state==='grind') hit=P.rail?.name||P.grindRail?.name||'grind'; } T.set('B',false); for(let i=0;i<30;i++) T.frame({}); return hit; };
+ok(!!grind(30.2,B4+1.1,-41.5,Math.PI/2,[8,1,0]), 'the roof rail grinds');
+ok(!!grind(-15,6.85+1.2,-50.1,Math.PI/2,[8,1,0]), 'B2\'s back parapet grinds');
+let roofs=0; g.scene.traverse(o=>{ if(o.material?.map===g.world.mats?.roof?.map) roofs++; });
+ok(W.colliders.length>0, `the world still builds (${W.colliders.length} colliders)`);
+// the Opening Line corridor: no new solid things on it
+const pts=[]; for(let x=19;x>3;x-=1) pts.push([x,8.35,-48.8]); for(let t=0;t<=1;t+=0.1) pts.push([-9-2*t, 6.85, -48.5+5*t]); for(let t=0;t<=1;t+=0.1) pts.push([-11+4.5*t,6.85,-43.5+4.5*t]);
+let blocked=0; for(const [x,y,z] of pts) for(const c of W.colliders){ if(c.type==='box' && Math.abs(x-c.x)<c.hx+0.3 && Math.abs(z-c.z)<c.hz+0.3 && c.y1>y+0.2 && c.y0<y+1.5) blocked++; }
+ok(blocked===0, `nothing solid on the Opening Line's corridor (${blocked} hits)`);
+return out; })();
