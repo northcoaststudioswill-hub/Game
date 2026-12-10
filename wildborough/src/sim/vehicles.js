@@ -17,7 +17,7 @@ export class Vehicles {
     const recs = saved && saved.length ? saved : SPAWN.vehicles.map((v) => ({ ...v, upgrades: {} }));
     for (const r of recs) this.spawn(r);
   }
-  save() { this.game.state.vehicles = this.list.map((v) => ({ type: v.type, x: v.x, z: v.z, rot: v.yaw, owned: v.owned, paint: v.paint, forSale: v.forSale, upgrades: v.upgrades, company: v.company })); }
+  save() { this.game.state.vehicles = this.list.filter((v) => !v.traffic).map((v) => ({ type: v.type, x: v.x, z: v.z, rot: v.yaw, owned: v.owned, paint: v.paint, forSale: v.forSale, upgrades: v.upgrades, company: v.company })); }
   spawn(r) {
     const g = this.game;
     const v = { id: 'veh' + NEXT++, type: r.type, spec: VEHICLE_TYPES[r.type], x: r.x, z: r.z, y: g.world.height(r.x, r.z), yaw: r.rot || 0, vy: 0, speed: 0, side: 0, steer: 0,
@@ -40,7 +40,7 @@ export class Vehicles {
     this.refreshCargo(v);
   }
   label(v, p) {
-    if (p.mode === 'vehicle') return null;
+    if (p.mode === 'vehicle' || v.traffic) return null;
     if (p.carry) return v.owned && v.spec.cargo > v.cargo.length ? `Load cargo into ${v.spec.name}` : null;
     if (!v.owned) return v.forSale ? `Buy ${v.spec.name} – ◈${v.forSale}` : null;
     if (v.auto) return `${v.spec.name} – out on a route`;
@@ -51,6 +51,7 @@ export class Vehicles {
   }
   interact(v, p) {
     const g = this.game;
+    if (v.traffic) return;
     if (p.carry) { if (v.owned && v.spec.cargo > v.cargo.length) { v.cargo.push(p.carry); p.carry = null; p.anim.stopAction('carry'); this.refreshCargo(v); g.audio.sfx('thunk', p.pos); } return; }
     if (!v.owned) {
       if (g.state.funds < v.forSale) { g.toast(p, `Not enough glints (◈${v.forSale}). Try the contract board.`); return; }
@@ -100,7 +101,7 @@ export class Vehicles {
       const driver = v.occ[0];
       let gas = 0, brake = 0, steerIn = 0, hand = false;
       if (driver && driver.mode === 'vehicle' && !driver.menuOpen && !driver.dialog) { const s = driver.input; gas = s.gas; brake = s.brake; steerIn = -s.mx; hand = s.held.jump; }
-      else if (v.auto) ({ gas, brake, steerIn } = this.autopilot(v, dt));
+      else if (v.auto) ({ gas, brake, steerIn } = v.auto.drive ? v.auto.drive(v, dt) : this.autopilot(v, dt));
       const spec = v.spec, onRoad = g.world.terrain.isRoad(v.x, v.z);
       const maxS = spec.maxSpeed * (v.upgrades.turbo ? 1.22 : 1) * (onRoad ? 1 : lerp(spec.offroad, 0.9, v.upgrades.offroad ? 1 : 0));
       // throttle / brake / reverse

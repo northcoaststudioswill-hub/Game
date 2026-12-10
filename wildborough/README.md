@@ -255,13 +255,17 @@ without pausing the other. One simulation runs the whole world.
   wheel; van with a glazed cab and two-tone cargo box; scooter with mudguard and windscreen. Seated drivers sit inside
   the roofline. Each vehicle has a body collider (three circles along its length), so cars no longer pass through
   houses, trees or each other, and a head-on hit costs most of your speed.
+* **Town traffic** (`sim/traffic.js`): a coupe runs the main street end to end and the Valley Post van shuttles
+  between the plaza, the harbour and the lighthouse. They keep right, slow for bends, stop for anyone in front, back
+  out if they get wedged, and turn round at the end of the road. They aren't saved and can't be boarded.
+* **Building details are solid**: porch posts, shop counters, front planters and corner towers now have colliders.
 * **Pathing**: residents, travellers and pets steer round buildings with corner waypoints (`CollisionWorld.detour`)
   instead of walking into walls.
-* **Opening letter**: a floating, glowing envelope marks Marguerite's letter on the back cabinet; the objective
+* **Opening letter**: stray cats and dogs wait until it's read (or day 2), so the first minutes stay on the house. A floating, glowing envelope marks Marguerite's letter on the back cabinet; the objective
   waypoint leads to the front door and then, indoors, to the envelope.
 * **Enamel & Brass UI** (`ui/brand.js`, `ui/style.css`): crest-and-ribbon logo, brass-rimmed porcelain panels, navy
   enamel plates for headers and notices, a nameplate tab on dialogue, enamel tabs in the device, heart-shaped health.
-  The title screen shows player cards and a short menu (developer tools are under Extras).
+  A boot screen shows the crest while the valley is generated. The title screen shows player cards and a short menu (developer tools are under Extras).
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map

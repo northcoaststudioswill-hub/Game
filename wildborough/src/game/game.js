@@ -20,6 +20,7 @@ import { Audio } from '../audio/audio.js';
 import { Vehicles } from '../sim/vehicles.js';
 import { NPCs } from '../sim/npcs.js';
 import { Travellers } from '../sim/travellers.js';
+import { Traffic } from '../sim/traffic.js';
 import { HomeDecor } from '../sim/homedecor.js';
 import { Pets } from '../sim/pets.js';
 import { Wildlife } from '../sim/wildlife.js';
@@ -85,6 +86,7 @@ class Game {
     this.vehicles = new Vehicles(this);
     this.npcs = new NPCs(this);
     this.travellers = new Travellers(this);
+    this.traffic = new Traffic(this);
     this.wildlife = new Wildlife(this);
     this.economy = new Economy(this);
     this.contracts = new Contracts(this);
@@ -126,7 +128,7 @@ class Game {
   continueGame() { const s = save.read(); if (!s) return this.newGame(); this.state = s; this.begin(false); }
   begin(fresh) {
     this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
-    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load(); this.builder.load(); this.homeDecor.load(); this.pets.load();
+    this.vehicles.load(); this.traffic.start(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load(); this.builder.load(); this.homeDecor.load(); this.pets.load();
     for (const p of this.players) { this.spawnPlayer(p, fresh); if (!fresh && this.state.story >= 2) this.playtest.learn(p).done = 1; }
     if (fresh) this.story.intro();
     this.autosaveT = 0; this.applyUiScale(); this.audio.setVolume(this.state.settings.sfx ?? 0.8); this.audio.setMusic(this.state.settings.music ?? 0.6); applyKb1(this.state.settings.keys);
@@ -231,7 +233,7 @@ class Game {
     // menus first (they consume their player's input)
     this.device.update(dt); this.dialogue.update(dt); this.photo.update(dt);
     for (const p of this.players) if (p) p.update(dt);
-    this.vehicles.update(dt); this.npcs.update(dt); this.travellers.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
+    this.vehicles.update(dt); this.traffic.update(dt); this.npcs.update(dt); this.travellers.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
     this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.treasure.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this); this.sounds.update(dt); this.chatter.update(dt); this.builder.update(dt); this.homeDecor.update(dt); this.pets.update(dt); this.forage.update(dt); this.skills.update(dt); this.mail.update(dt); this.nav.update(dt);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }

@@ -325,3 +325,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .cb-card { background: var(--paper) padding-box, var(--rim) border-box; }
 .cb-row button { background: var(--enamel); box-shadow: 0 0 0 1.5px var(--brass); color: var(--cream); }
 .hud-way i { background: linear-gradient(135deg, #F2C35B, #D69A2A); border-color: #FFF6E2; }
+
+/* boot screen */
+.boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; transition: opacity .6s;
+  background: radial-gradient(ellipse at 50% 40%, #2E4266, #141C30 70%); color: var(--cream); font-family: var(--sans); }
+.boot.out { opacity: 0; pointer-events: none; }
+.boot .crest { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); animation: bootBob 2.4s ease-in-out infinite; }
+.boot b { font: 700 30px var(--serif); letter-spacing: .22em; color: #F2D27E; text-shadow: 0 2px 0 #5A3D14; margin-top: 8px; }
+.boot span { font: italic 600 14px var(--serif); opacity: .8; min-height: 1.2em; }
+.boot i { width: 180px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent, #E9CF8E, transparent) -180px 0/180px 100% no-repeat, rgba(233, 207, 142, .2); animation: bootBar 1.2s linear infinite; }
+@keyframes bootBar { to { background-position: 180px 0, 0 0; } }
+@keyframes bootBob { 50% { transform: translateY(-6px) rotate(-2deg); } }

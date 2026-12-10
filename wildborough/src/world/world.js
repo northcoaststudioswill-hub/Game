@@ -81,7 +81,7 @@ export function createWorld(scene) {
   const staticG = group(root, { name: 'static' });
   function placeBuilding(def, overrides = {}) {
     const old = buildings[def.id];
-    if (old) { old.obj.parent && old.obj.parent.remove(old.obj); col.remove(old.collider); }
+    if (old) { old.obj.parent && old.obj.parent.remove(old.obj); col.remove(old.collider); for (const k of old.extra || []) col.remove(k); }
     const b = createBuilding({ seed: def.id.length * 13, ...def.cfg, ...overrides });
     const gy = Math.min(H(def.x, def.z), H(def.x + 3, def.z + 3), H(def.x - 3, def.z - 3)) - 0.1;
     b.root.position.set(def.x, gy, def.z); b.root.rotation.y = def.rot;
@@ -91,6 +91,13 @@ export function createWorld(scene) {
     const toWorld = (lx, lz) => ({ x: def.x + lx * c + lz * s, z: def.z - lx * s + lz * c });
     const entry = { def, obj: b.root, door: toWorld(b.door.x, b.door.z), doorFace: def.rot, work: toWorld(b.work.x, b.work.z), y: gy, height: b.height };
     entry.collider = col.add({ type: 'box', x: def.x, z: def.z, hx: def.cfg.w / 2 + 0.35, hz: def.cfg.d / 2 + 0.35, rot: def.rot, y0: gy - 1, y1: gy + b.height + 4, id: def.id });
+    // parts that stand proud of the walls: porch posts, shop counters, front planters, corner towers
+    const bc = b.cfg, W = bc.w, D = bc.d, dz = D / 2, y0 = gy - 1, ex = entry.extra = [];
+    const circ = (lx, lz, r, h) => { const q = toWorld(lx, lz); ex.push(col.add({ type: 'circle', x: q.x, z: q.z, r, y0, y1: gy + h })); };
+    if (bc.porch) for (const sd of [-1, 1]) circ(sd * W * 0.32, dz + 2.3, 0.2, 3.4);
+    if (bc.planters) for (const sd of [-1, 1]) circ(sd * (W / 2 - 0.7), dz + 0.65, 0.5, 1.1);
+    if (bc.counter) { const q = toWorld(W * 0.25 + 0.5, dz + 1.7); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx: 1.35, hz: 0.45, rot: def.rot, y0, y1: gy + 1.35 })); }
+    if (bc.tower) circ(-W / 2 + 0.8, -D / 2 + 0.8, 1.35, b.height + 4);
     buildings[def.id] = entry;
     occupied.push([def.x, def.z, Math.max(def.cfg.w, def.cfg.d) * 0.75 + 3]);
     return entry;

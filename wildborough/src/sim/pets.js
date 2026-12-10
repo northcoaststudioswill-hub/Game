@@ -136,7 +136,7 @@ export class Pets {
   // ------------------------------------------------------------ strays and adoption
   ensureStray(kind) {
     const g = this.game, d = this.data, h = g.state.hour, st = d.strays[kind];
-    const want = d.owned.length < MAX_PETS && h >= 7 && h < 20 && g.state.day >= 1 && (st.after === undefined || g.state.day >= st.after);
+    const want = d.owned.length < MAX_PETS && h >= 7 && h < 20 && g.state.day >= 1 && (g.state.day >= 2 || g.state.story >= 1) && (st.after === undefined || g.state.day >= st.after);
     if (want && !this.strays[kind]) {
       const n = d.owned.filter((r) => r.look.kind === kind).length;
       const look = st.look || (st.look = petLook(kind, 1000 + g.state.day * 17 + (kind === 'cat' ? 5 : 0) + n * 101));

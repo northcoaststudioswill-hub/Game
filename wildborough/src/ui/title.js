@@ -19,6 +19,7 @@ export class Title {
     });
     this.hasSave = save.any(); this.page = 'main'; favicon();
     this.render();
+    setTimeout(() => window.WB_BOOT_DONE && window.WB_BOOT_DONE(), 400);
   }
   get items() {
     if (this.page === 'slots') {
