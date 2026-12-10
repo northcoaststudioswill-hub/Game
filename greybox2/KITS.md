@@ -548,6 +548,19 @@ then calm down and go back to their route.
 
 kit: `crewMembers`, `drones`, `jammed`, `securityTech`, `suspicious`
 
+## decals
+
+*kits · on · needs render, level, character · uses weather*
+
+```
+DECALS: flat marks on the ground in one ring buffer (one draw call, the oldest fade and give way): footprints in
+snow, sand and mud (anyone walking leaves them: on snow floors, sand, mud and dirt, and everywhere while it snows),
+scorch marks where bombs and blasts land, splats. Game file: "decals": { "prints": "auto" | "always" | "never", "max": 600 }.
+Kit: decal(x, z, opts) with opts { size, color, yaw, life, shape: 'print' | 'round' }, decalCount().
+```
+
+kit: `decal`, `decalCount`
+
 ## dialogue
 
 *kits · on · needs ui, input, character, hero, motion, interact, sound, camera · uses missions, quests, economy, items, cast, looks, health*
@@ -1234,6 +1247,21 @@ Kit: kit.navPath(x0, z0, x1, z1), kit.navWalkable(x, z), kit.navInfo(). Event: '
 ```
 
 kit: `navInfo`, `navPath`, `navWalkable`
+
+## oddfoes
+
+*kits · on · needs enemies, render, hero · uses nav, particles, sound*
+
+```
+ODDFOES: foes that break the rules of sight. Any enemy kind can take these fields:
+watched: 'freeze'   it cannot move while it is on screen (look away and it comes closer)
+blink: 5            every few seconds it vanishes and turns up behind her, out of view
+Two kinds come ready: statue (freezes when watched, fast otherwise, heavy) and phantom (blinks behind her).
+Prompt words: weeping statues, don't look away, statues that move, phantoms, blinks, teleporting ghosts.
+Kit: watched(c) says whether a character is on screen now.
+```
+
+kit: `watched`
 
 ## online
 

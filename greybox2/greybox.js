@@ -1845,6 +1845,7 @@ GB.module('sound', { needs: ['render', 'level', 'ui', 'input'] }, (gb) => {
   }
   // A footfall at pos: weight in hero units, pace 0 (walk) .. 1 (sprint), paw for animals.
   function footstep(pos, weight, pace, paw) {
+    gb.emit('footfall', pos, weight || 1, paw);   // kits/decals leaves prints in snow, mud and sand
     if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), w = weight || 1, k = (0.55 + 0.6 * (pace || 0)) * wVol(w), pf = wPitch(w);
     const bus = spatial(pos);
@@ -11224,11 +11225,11 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
         w.q = Q.filter((q) => !q.done); break;
       case 'lob': if (fire) { const v = foes(c, P, D.rng); for (let i = 0; i < n; i++) { const e = v.length ? v[Math.floor(Math.random() * v.length)] : null; Q.push({ sx: P.x, sz: P.z, sy: y, tx: e ? e.state.pos.x : P.x + R(-5, 5), tz: e ? e.state.pos.z : P.z + R(-5, 5), u: -i * 0.12, ty: P.y }); } }
         for (const q of Q) { q.u += dt; const u = Math.min(1, Math.max(0, q.u)); const x = q.sx + (q.tx - q.sx) * u, z = q.sz + (q.tz - q.sz) * u, yy = q.sy + (q.ty - q.sy) * u + Math.sin(u * Math.PI) * 4; if (q.u >= 0) ball(x, yy, z, D.c, 1.5);
-          if (q.u >= 1 && !q.done) { q.done = true; fx('flash', x, q.ty + 0.5, z, 1); fx('smoke', x, q.ty + 0.3, z, 6, { scale: 0.6 }); fx('spark', x, q.ty + 0.3, z, 10); if (gb.camera) gb.camera.shake(0.08); for (const e of foes(c, { x, z }, D.rad)) hit(c, e, K, e.state.pos.x - x, e.state.pos.z - z); } }
+          if (q.u >= 1 && !q.done) { q.done = true; gb.emit('blast', x, z, D.rad); fx('flash', x, q.ty + 0.5, z, 1); fx('smoke', x, q.ty + 0.3, z, 6, { scale: 0.6 }); fx('spark', x, q.ty + 0.3, z, 10); if (gb.camera) gb.camera.shake(0.08); for (const e of foes(c, { x, z }, D.rad)) hit(c, e, K, e.state.pos.x - x, e.state.pos.z - z); } }
         w.q = Q.filter((q) => !q.done); break;
       case 'mines': if (fire && Q.length < 8 + extra * 2) Q.push({ x: P.x, z: P.z, y: P.y, t: 0 });
         for (const q of Q) { q.t += dt; ball(q.x, q.y + 0.15, q.z, D.c, 1); if (q.t > 0.4) shape('ring', q.x, q.y + 0.04, q.z, 0.7 + Math.sin(q.t * 8) * 0.12, D.c, 0.5);
-          if ((q.t > 0.4 && foes(c, q, 1.2).length) || q.t > 12) { q.done = true; fx('flash', q.x, q.y + 0.5, q.z, 1); fx('smoke', q.x, q.y + 0.3, q.z, 6, { scale: 0.6 }); for (const e of foes(c, q, D.rad)) hit(c, e, K * 1.5, e.state.pos.x - q.x, e.state.pos.z - q.z); } }
+          if ((q.t > 0.4 && foes(c, q, 1.2).length) || q.t > 12) { q.done = true; gb.emit('blast', q.x, q.z, D.rad); fx('flash', q.x, q.y + 0.5, q.z, 1); fx('smoke', q.x, q.y + 0.3, q.z, 6, { scale: 0.6 }); for (const e of foes(c, q, D.rad)) hit(c, e, K * 1.5, e.state.pos.x - q.x, e.state.pos.z - q.z); } }
         w.q = Q.filter((q) => !q.done); break;
       case 'beam': if (fire) { const e = foes(c, P, D.rng)[0], a = e ? Math.atan2(e.state.pos.z - P.z, e.state.pos.x - P.x) : c.state.yaw; Q.push({ t: 0, a0: a - 0.9 }); }
         for (const q of Q) { q.t += dt; const ang = q.a0 + q.t / D.dur * 1.8, dx = Math.cos(ang), dz = Math.sin(ang); shape('beam', P.x, y, P.z, D.rng, D.c, 0.85, ang);
@@ -13738,6 +13739,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'beetle', 'beetles', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
     ['archer', ['archer', 'archers', 'bandit', 'bandits', 'sniper', 'snipers', 'hunter', 'hunters', 'shooter', 'shooters', 'ranger', 'rangers']],
     ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'boss', 'bosses', 'knight', 'knights', 'bear', 'bears']],
+    ['statue', ['statue', 'statues', 'weeping', 'mannequin', 'mannequins', 'gargoyle', 'gargoyles']],   // kits/oddfoes: frozen while watched
+    ['phantom', ['phantom', 'phantoms', 'ghosts', 'spirit', 'spirits', 'wraith', 'wraiths', 'specter', 'specters', 'spectre', 'spectres', 'poltergeist', 'poltergeists']],   // blink behind her
     ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
   ];
   const ROLES = { elder: ['elder', 'mayor', 'chief', 'king', 'queen', 'grandma', 'grandpa'], merchant: ['merchant', 'shopkeeper', 'trader', 'baker', 'smith', 'blacksmith', 'vendor'],
@@ -15338,6 +15341,75 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       jammed: (c) => !!(c || gb.hero.hero).jammed,
       suspicious: (c) => suspicious(c || gb.hero.hero)
     } };
+});
+
+// ===== kits/decals  (src/kits/decals.js)
+GB.layer = 'kits';
+/* DECALS: flat marks on the ground in one ring buffer (one draw call, the oldest fade and give way): footprints in
+   snow, sand and mud (anyone walking leaves them: on snow floors, sand, mud and dirt, and everywhere while it snows),
+   scorch marks where bombs and blasts land, splats. Game file: "decals": { "prints": "auto" | "always" | "never", "max": 600 }.
+   Kit: decal(x, z, opts) with opts { size, color, yaw, life, shape: 'print' | 'round' }, decalCount(). */
+GB.module('decals', { needs: ['render', 'level', 'character'], uses: ['weather'] }, (gb) => {
+  const cfg = Object.assign({ prints: 'auto', max: 600 }, gb.config.decals || {});
+  const N = cfg.max, L = gb.level;
+  // a footprint shape (an oval with a heel) and a round splat, both flat
+  const printGeo = new T.CircleGeometry(0.5, 12); printGeo.scale(0.55, 1, 1); printGeo.rotateX(-Math.PI / 2);
+  const roundGeo = new T.CircleGeometry(0.5, 16); roundGeo.rotateX(-Math.PI / 2);
+  const mk = (geo) => { const m = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), N);
+    m.count = 0; m.frustumCulled = false; m.renderOrder = 1; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * 3), 3); m.userData.noCut = true; gb.render.scene.add(m); return m; };
+  const MESH = { print: mk(printGeo), round: mk(roundGeo) };
+  const LIST = { print: [], round: [] };
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), vP = new T.Vector3(), vS = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
+  let dirty = true;
+  function decal(x, z, o) {
+    o = o || {};
+    const shape = o.shape === 'round' ? 'round' : 'print', Lst = LIST[shape];
+    const y = (o.y != null ? o.y : L.base ? L.base(x, z) : 0) + 0.015;
+    const d = { x, y, z, yaw: o.yaw || 0, size: o.size || 0.28, color: new T.Color(o.color || '#3a3530'), life: o.life || 40, t: 0 };
+    Lst.push(d); if (Lst.length > N) Lst.shift();
+    dirty = true; return d;
+  }
+  // footprints: on floors made of something soft, or anywhere while it snows
+  const SOFT = { snow: '#9fb0c8', sand: '#a08460', mud: '#3a2a1c', dirt: '#4a3a2a' };
+  let floors = [], floorT = 0;
+  function softAt(x, z) {
+    if (cfg.prints === 'never' || cfg.prints === false) return null;
+    if (cfg.prints === 'always') return '#2a2520';
+    const W = gb.weather && gb.weather.W; if (W && W.kind === 'snow' && W.mix > 0.5) return SOFT.snow;
+    for (const f of floors) if (x >= f.a[0] && x <= f.a[2] && z >= f.a[1] && z <= f.a[3]) return SOFT[f.m];
+    const tr = gb.config.terrain, biome = (gb.config.generate && gb.config.generate.biome) || (tr && tr.biome);
+    if (biome === 'snowy' || biome === 'tundra') return SOFT.snow;
+    if (biome === 'desert' || biome === 'beach') return SOFT.sand;
+    return null;
+  }
+  let side = 0;
+  gb.on('footfall', (pos, w) => {
+    const c = softAt(pos.x, pos.z); if (!c) return;
+    let yaw = 0, best = 1.4;   // the walker's heading, from whoever is standing there
+    for (const ch of gb.character.ALL) { if (!ch.state) continue; const d = Math.hypot(ch.state.pos.x - pos.x, ch.state.pos.z - pos.z); if (d < best) { best = d; yaw = ch.state.yaw; } }
+    side = 1 - side;
+    decal(pos.x, pos.z, { yaw, size: 0.22 * Math.cbrt(w || 1), color: c, life: 30, y: pos.y - 0.02 });
+  });
+  // scorch marks where blasts land
+  gb.on('blast', (x, z, r) => decal(x, z, { shape: 'round', size: (r || 1.5) * 1.2, color: '#1a1614', life: 60 }));
+
+  gb.phase('react', (dt) => {
+    floorT -= dt; if (floorT <= 0) { floorT = 2; floors = gb.placed().map((r) => r.spec).filter((s) => s.type === 'floor' && SOFT[s.material] && s.area).map((s) => ({ a: s.area, m: s.material })); }
+    for (const k of Object.keys(LIST)) { const Lst = LIST[k]; let cut = 0; for (const d of Lst) { d.t += dt; if (d.t > d.life) cut++; } if (cut) { Lst.splice(0, cut); dirty = true; } }
+  });
+  gb.render.beforeDraw(() => {
+    for (const k of Object.keys(LIST)) {
+      const m = MESH[k], Lst = LIST[k];
+      for (let i = 0; i < Lst.length; i++) {
+        const d = Lst[i], fade = Math.min(1, (d.life - d.t) / 6);
+        q.setFromAxisAngle(up, d.yaw); vP.set(d.x, d.y, d.z); vS.set(d.size * 2 * fade, 1, d.size * 2 * fade);
+        m4.compose(vP, q, vS); m.setMatrixAt(i, m4); m.setColorAt(i, col.copy(d.color));
+      }
+      m.count = Lst.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    dirty = false;
+  });
+  return { LIST, decal, softAt, kit: { decal: (x, z, o) => decal(x, z, o), decalCount: () => ({ prints: LIST.print.length, round: LIST.round.length }) } };
 });
 
 // ===== kits/dialogue  (src/kits/dialogue.js)
@@ -17718,6 +17790,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Particles', 'module', 'Soft round points in two draw calls: fire, embers, sparks, flash, sparkle, magic, heal, smoke, steam, gas, dust, puff, leaves, snow, splash, blood. Campfires burn, chimneys and fountains go by themselves; hits spark, falls kick up dust, foes vanish in a puff, pickups sparkle (kits/particles).', '{ "type": "emitter", "kind": "smoke", "at": [x, y, z], "rate": 6, "area": [w, d] }; kit.emit(kind, x, y, z, n, opts); kit.burst(kind, [x, y, z], n); "particles": { "auto": false }', 'particles particle effects vfx fire flames smoke chimney steam sparks embers dust puff poof magic sparkle glitter heal glow snowflakes leaves falling splash water spray fountain gas cloud emitter hit effect impact'],
     ['Hit feel (juice)', 'module', 'Hit-stop when a blow lands, a glowing smear behind swung weapons, a combo counter that rewards different moves, slow motion when the last foe in sight goes down (kits/juice). On by default; less motion turns the time effects off.', '"juice": { "hitstop": true, "trails": true, "combo": true, "slowmo": true, "trail": "#ffe2a0" }; kit.hitStop(secs, scale); kit.slowMo(secs, scale); kit.combo(); event combo', 'hit stop hitstop freeze frame impact feel juice game feel weapon trail smear swoosh slash combo counter chain multiplier variety style points slow motion slowmo bullet time last enemy kill cam'],
     ['Auto weapons (survivors)', 'module', 'Weapons that fire by themselves and level up: orbiting stones, shields, aura, shock ring, seeker sparks, boomerang, bouncing shots, chain lightning, spiral, falling stars, lobbed bombs, mines, sweeping beam, blast cone, burning steps, vortex. Foes drop sparks; a level up offers three cards (kits/arsenal).', '"arsenal": { "weapons": ["orbit"], "xp": true }; { "type": "weaponcrate", "kind": "nova", "at": [x, z] }; kit.addWeapon(kind, level); kit.weapons(); kit.levelUp()', 'auto fire weapons automatic attack survivors like vampire bullet heaven horde survival level up xp experience gems cards upgrade orbit orbiting aura nova homing boomerang bounce chain lightning spiral rain meteor bombs mines beam laser flamethrower cone trail vortex black hole weapon crate'],
+    ['Odd foes: statues and phantoms', 'thing', 'Statues that can only move while nobody looks at them (keep the camera on them), and phantoms that blink to just behind her with a puff (kits/oddfoes).', '{ "type": "enemy", "kind": "statue", "at": [x, z] }; { "type": "enemy", "kind": "phantom", "at": [x, z] }; kit.watched(c); event blink', 'statue statues weeping angel do not look away only move when unseen frozen when watched mannequin gargoyle phantom ghost wraith spirit specter teleport blink behind you creepy horror'],
+    ['Footprints and scorch marks', 'module', 'Prints in snow, sand and mud (and while it snows), scorch marks where blasts land; old ones fade (kits/decals).', '"decals": { "prints": "auto" | "always" | "never", "max": 600 }; kit.decal(x, z, { shape, size, color, yaw, life }); kit.decalCount()', 'footprints footprint prints tracks trail in snow sand mud decal decals scorch burn mark crater stain splat'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -19189,6 +19263,59 @@ GB.module('mapkinds', { needs: ['levelgen'], uses: ['library'] }, (gb) => {
   LG.addKind('keep', keep, 90);
   return { maze, island, tower, skycourse, rooftops, obstacle, keep,
     kit: { obstacleCourses: () => (gb.library && gb.library.courses ? gb.library.courses.list.map((q) => ({ id: q.id, label: q.label, world: q.world, difficulty: q.difficulty })) : []) } };
+});
+
+// ===== kits/oddfoes  (src/kits/oddfoes.js)
+GB.layer = 'kits';
+/* ODDFOES: foes that break the rules of sight. Any enemy kind can take these fields:
+     watched: 'freeze'   it cannot move while it is on screen (look away and it comes closer)
+     blink: 5            every few seconds it vanishes and turns up behind her, out of view
+   Two kinds come ready: statue (freezes when watched, fast otherwise, heavy) and phantom (blinks behind her).
+   Prompt words: weeping statues, don't look away, statues that move, phantoms, blinks, teleporting ghosts.
+   Kit: watched(c) says whether a character is on screen now. */
+GB.module('oddfoes', { needs: ['enemies', 'render', 'hero'], uses: ['nav', 'particles', 'sound'] }, (gb) => {
+  const K = gb.enemies.KINDS, cam = gb.render.camera;
+  if (!K.statue) K.statue = Object.assign({}, K.grunt, { colors: { spine: 0x9a9a94, skin: 0xb8b8b0 }, watched: 'freeze', speed: 1.7, health: 120, damage: 20, sight: 40, fov: 360, hearing: 30, notice: 0 });
+  if (!K.phantom) K.phantom = Object.assign({}, K.grunt, { colors: { spine: 0x6a5aa0, skin: 0xc8c0e8 }, blink: 5, speed: 0.9, health: 25, damage: 10, notice: 0 });
+  const v = new T.Vector3(), fwd = new T.Vector3();
+  function watched(c) {
+    const p = c.state.pos; v.set(p.x, p.y + 1, p.z);
+    if (v.distanceTo(cam.position) > 45) return false;
+    cam.updateMatrixWorld(); v.project(cam);
+    return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.98;
+  }
+  const HELD = new Map();
+  // before anyone moves: who is being looked at
+  gb.phase('think', () => {
+    HELD.clear();
+    for (const c of gb.enemies.ENEMIES) {
+      const k = c.enemy && c.enemy.K; if (!k || c.off || c.enemy.dead) continue;
+      if (k.watched === 'freeze' && watched(c)) { HELD.set(c, c.state.pos.clone()); c.intent.world = true; c.intent.wx = c.intent.wz = 0; c.intent.mx = c.intent.my = 0; c.intent.jump = c.intent.sprint = false; c.enemy.stuckT = 0; }
+    }
+  });
+  // after moving: the watched ones are put back where they stood, perfectly still
+  gb.phase('react', (dt) => {
+    for (const [c, p] of HELD) { c.state.pos.x = p.x; c.state.pos.z = p.z; c.state.vel.x = c.state.vel.z = 0; if (c.enemy) c.enemy.atk = null; }
+    const h = gb.hero.hero; if (!h) return;
+    for (const c of gb.enemies.ENEMIES) {
+      const k = c.enemy && c.enemy.K; if (!k || !k.blink || c.off || c.enemy.dead) continue;
+      if (c.state.pos.distanceTo(h.state.pos) > 32) continue;
+      c.enemy.blinkT = (c.enemy.blinkT == null ? k.blink * (0.5 + Math.random()) : c.enemy.blinkT) - dt;
+      if (c.enemy.blinkT > 0) continue;
+      c.enemy.blinkT = k.blink * (0.8 + Math.random() * 0.5);
+      cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      for (let i = 0; i < 8; i++) {   // a spot behind her that can be walked on
+        const d = 3.5 + Math.random() * 2, a = (Math.random() - 0.5) * 1.2, x = h.state.pos.x - (fwd.x * Math.cos(a) - fwd.z * Math.sin(a)) * d, z = h.state.pos.z - (fwd.z * Math.cos(a) + fwd.x * Math.sin(a)) * d;
+        if (gb.nav && gb.nav.walkable && !gb.nav.walkable(x, z)) continue;
+        const o = c.state.pos;
+        if (gb.particles) { gb.particles.emit('puff', o.x, o.y + 1, o.z, 10, { c0: [0.5, 0.45, 0.8], jitter: 0.5 }); gb.particles.emit('puff', x, o.y + 1, z, 10, { c0: [0.5, 0.45, 0.8], jitter: 0.5 }); }
+        o.x = x; o.z = z; c.state.vel.set(0, 0, 0);
+        if (gb.sound) gb.sound.sfx('hiss', 0.4, o);
+        gb.emit('blink', c); break;
+      }
+    }
+  });
+  return { watched, kit: { watched: (c) => watched(c) } };
 });
 
 // ===== kits/online  (src/kits/online.js)

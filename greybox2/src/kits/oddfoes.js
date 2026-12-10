@@ -21,7 +21,7 @@ GB.module('oddfoes', { needs: ['enemies', 'render', 'hero'], uses: ['nav', 'part
     HELD.clear();
     for (const c of gb.enemies.ENEMIES) {
       const k = c.enemy && c.enemy.K; if (!k || c.off || c.enemy.dead) continue;
-      if (k.watched === 'freeze' && watched(c)) { HELD.set(c, c.state.pos.clone()); c.intent.world = true; c.intent.wx = c.intent.wz = 0; c.intent.mx = c.intent.my = 0; }
+      if (k.watched === 'freeze' && watched(c)) { HELD.set(c, c.state.pos.clone()); c.intent.world = true; c.intent.wx = c.intent.wz = 0; c.intent.mx = c.intent.my = 0; c.intent.jump = c.intent.sprint = false; c.enemy.stuckT = 0; }
     }
   });
   // after moving: the watched ones are put back where they stood, perfectly still
