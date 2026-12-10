@@ -11,7 +11,7 @@ module.exports = { query: '?', config: { things: [], missions: [], triggers: [] 
     });
     t.ok(r.same && r.differs, 'seeded ' + JSON.stringify(r));
     t.ok(r.highB > r.lowB * 2 && r.trees > r.noTrees + 10 && r.wide > r.thin * 2, 'sliders work ' + JSON.stringify(r));
-    t.ok(r.opts === 11 && r.big[2] - r.big[0] >= 158, 'options and size ' + JSON.stringify(r));
+    t.ok(r.opts === 14 && r.big[2] - r.big[0] >= 158, 'options and size ' + JSON.stringify(r));
   } },
   { name: 'the sheet previews live, moving a slider rebuilds, Cancel removes it, Keep records it', run: async (t) => {
     await t.ev(() => greybox.kit.areaOpen());
@@ -26,7 +26,7 @@ module.exports = { query: '?', config: { things: [], missions: [], triggers: [] 
     await t.ev(() => greybox.kit.areaOpen());
     await t.ev(() => document.querySelector('#areaSheet [data-a="keep"]').click());
     const d = await t.ev(() => { const kept = greybox.gb.placed().filter((r) => r.spec.gen && r.spec.gen.startsWith('area:') && r.spec.gen !== 'area:preview'); return { n: kept.length, open: !document.getElementById('areaSheet').hidden, frozen: greybox.gb.frozen }; });
-    t.ok(a.n > 20 && a.frozen && a.sliders === 10, 'preview ' + JSON.stringify(a));
+    t.ok(a.n > 20 && a.frozen && a.sliders === 13, 'preview ' + JSON.stringify(a));
     t.ok(b.n > a.n && b.label === '100%', 'slider rebuilt ' + JSON.stringify(b));
     t.ok(c.n === 0 && !c.frozen, 'cancel clears ' + JSON.stringify(c));
     t.ok(d.n > 20 && !d.open && !d.frozen, 'keep records ' + JSON.stringify(d));

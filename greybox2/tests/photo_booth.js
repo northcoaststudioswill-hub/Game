@@ -55,7 +55,7 @@ async function shot(p, name, setup) {
   await p.evaluate((a) => {
     const gb = greybox.gb, cam = gb.camera.cam, s = a.setup;
     window.SHOT = s;
-    if (!window.SHOTFOCUS) { window.SHOTFOCUS = true; gb.camera.focus('booth', () => window.SHOT && window.SHOT.target ? { x: window.SHOT.target[0], y: window.SHOT.target[1], z: window.SHOT.target[2], dist: window.SHOT.dist, follow: 1000, followY: 1000 } : null, 999); }
+    if (!window.SHOTFOCUS) { window.SHOTFOCUS = true; gb.camera.focus('booth', () => window.SHOT && window.SHOT.target ? { x: window.SHOT.target[0], y: Math.max(window.SHOT.target[1], gb.level.heightAt(window.SHOT.target[0], window.SHOT.target[2]) + 1), z: window.SHOT.target[2], dist: window.SHOT.dist, follow: 1000, followY: 1000 } : null, 999); }
     cam.yaw = s.yaw; cam.pitch = s.pitch; greybox.test.step(4);
     document.querySelectorAll(a.hide).forEach((e) => { e.dataset.shown = e.style.visibility; e.style.visibility = 'hidden'; });
   }, { setup, hide: HIDE });

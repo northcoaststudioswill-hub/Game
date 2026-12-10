@@ -1030,7 +1030,8 @@ GB.module('batch', { needs: ['render', 'ui'] }, (gb) => {
 
 // ===== core/level  (src/core/level.js)
 GB.layer = 'core';
-/* LEVEL: the world everything stands on. Everything is a box or a ramp; one grid tile is 1 metre.
+/* LEVEL: the world everything stands on. Everything is a box or a ramp; one grid tile is 1 metre. Under them, the
+   ground: flat at 0, or a height map (terrain, filled by kits/terrain: gb.level.setTerrain, heightAt, gradAt, base).
    Each piece registers a collider in `solids`. Water and pits cut holes in the floor. No gameplay.
 
    Things it can place (game file or kit.place):
@@ -1048,7 +1049,45 @@ GB.module('level', { needs: ['render'] }, (gb) => {
   const POOLS = [];        // { x0, x1, z0, z1, bed }
   const PITS = [];         // holes in the floor for anything below street level
   const inPit = (x, z) => PITS.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
-  const inWater = (x, z) => POOLS.find((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) || null;
+  const poolAt = (x, z) => POOLS.find((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) || null;
+  // Terrain: an optional height map under everything (kits/terrain fills it). Off, the ground is flat at 0.
+  // h holds (nx + 1) * (nz + 1) corner heights, `cell` metres apart, from (x0, z0).
+  const terrain = { on: false, x0: 0, z0: 0, cell: 1, nx: 0, nz: 0, h: null, maxSlope: 1.1, water: false, tint: true };
+  function heightAt(x, z) {
+    if (!terrain.on) return 0;
+    const fx = clamp((x - terrain.x0) / terrain.cell, 0, terrain.nx), fz = clamp((z - terrain.z0) / terrain.cell, 0, terrain.nz);
+    const i = Math.min(terrain.nx - 1, Math.floor(fx)), j = Math.min(terrain.nz - 1, Math.floor(fz)), u = fx - i, v = fz - j, W = terrain.nx + 1, h = terrain.h;
+    const a = h[j * W + i], b = h[j * W + i + 1], c = h[(j + 1) * W + i], d = h[(j + 1) * W + i + 1];
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);   // the same two triangles the floor draws
+  }
+  // The uphill direction and steepness at (x, z): [dh/dx, dh/dz].
+  function gradAt(x, z) {
+    if (!terrain.on) return [0, 0];
+    const e = terrain.cell * 0.5;
+    return [(heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)];
+  }
+  function setTerrain(t) {
+    if (!t) { terrain.on = false; terrain.h = null; }
+    else Object.assign(terrain, { on: true, maxSlope: 1.1, tint: true }, t);
+    if (terrain.on) { let lo = Infinity; for (let k = 0; k < terrain.h.length; k++) if (terrain.h[k] < lo) lo = terrain.h[k]; terrain.water = lo < WATER_Y - 0.05; }
+    else terrain.water = false;
+    floorDirty = true; buildLake();
+    gb.emit('terrain', terrain.on ? terrain : null);
+  }
+  // Water: a pool, or terrain below the water line (its bed is the terrain itself).
+  const inWater = (x, z) => poolAt(x, z) || (terrain.water && heightAt(x, z) < WATER_Y - 0.05 ? { bed: heightAt(x, z), terrain: true } : null);
+  // The open ground under (x, z) before any solid: the terrain (or 0), far below in a pit or a pool (the pool's bed is a solid).
+  const base = (x, z) => (inPit(x, z) || poolAt(x, z) ? -100 : heightAt(x, z));
+  let lakeMesh = null;
+  function buildLake() {
+    if (lakeMesh) { gb.render.dispose(lakeMesh); lakeMesh = null; }
+    if (!terrain.on || !terrain.water) return;
+    const w = terrain.nx * terrain.cell, d = terrain.nz * terrain.cell;
+    lakeMesh = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ color: 0x3f8fb5, roughness: 0.15, transparent: true, opacity: 0.6, depthWrite: false }));
+    lakeMesh.rotation.x = -Math.PI / 2; lakeMesh.position.set(terrain.x0 + w / 2, WATER_Y, terrain.z0 + d / 2);
+    lakeMesh.userData.water = true;
+    scene.add(lakeMesh);
+  }
   const flags = { skipThin: false };   // collision ignores thin things (fences, rails) while something squeezes through
 
   const gridTex = (function () {
@@ -1144,16 +1183,20 @@ GB.module('level', { needs: ['render'] }, (gb) => {
   function buildFloor() {
     floorDirty = false;
     if (floorMesh) { gb.render.dispose(floorMesh); levelMeshes.splice(levelMeshes.indexOf(floorMesh), 1); }
-    const pos = [], uv = [];
+    const pos = [], uv = [], idx = [];
     const hole = (x, z) => POOLS.some((q) => x >= q.x0 - 1 && x < q.x1 + 1 && z >= q.z0 - 1 && z < q.z1 + 1) || PITS.some((q) => x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1);
-    for (let x = room.x0; x < room.x1; x++) for (let z = room.z0; z < room.z1; z++) {
+    // one vertex per metre corner (shared, so a hilly floor gets smooth shading), two triangles per cell
+    const W = room.x1 - room.x0 + 1;
+    for (let z = room.z0; z <= room.z1; z++) for (let x = room.x0; x <= room.x1; x++) { pos.push(x, heightAt(x, z), z); uv.push(x, -z); }
+    for (let z = room.z0; z < room.z1; z++) for (let x = room.x0; x < room.x1; x++) {
       if (hole(x, z)) continue;
-      const c = [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]];
-      for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(c[i][0], 0, c[i][1]); uv.push(c[i][0], -c[i][1]); }
+      const a = (z - room.z0) * W + (x - room.x0), b = a + 1, c = a + W, d = c + 1;
+      idx.push(a, c, b, b, c, d);
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
     geo.computeVertexNormals();
     floorMesh = new T.Mesh(geo, mat(C.FLOOR));
     floorMesh.receiveShadow = true; floorMesh.userData.floor = true;
@@ -1225,7 +1268,8 @@ GB.module('level', { needs: ['render'] }, (gb) => {
   // The highest walkable top under (x, z) at or below `y + step`, from the floor (0, unless water or a pit) up.
   function groundAt(x, z, y, r, step) {
     r = r || 0; step = step === undefined ? 0.45 : step;
-    let best = inWater(x, z) ? inWater(x, z).bed : inPit(x, z) ? -50 : 0, under = null;
+    const pw = poolAt(x, z);
+    let best = pw ? pw.bed : inPit(x, z) ? -50 : heightAt(x, z), under = null;
     for (const s of solids) {
       if (x + r <= s.x0 || x - r >= s.x1 || z + r <= s.z0 || z - r >= s.z1) continue;
       const top = topAt(s, clamp(x, s.x0, s.x1), clamp(z, s.z0, s.z1));
@@ -1268,14 +1312,16 @@ GB.module('level', { needs: ['render'] }, (gb) => {
     remove: (m) => { MOVERS.splice(MOVERS.indexOf(m), 1); removePiece(m); } });
 
   return {
-    solids, levelMeshes, room, inRoomX, inRoomZ, setRoom, WATER_Y, POOLS, PITS, inPit, inWater, flags, mat, colors: C, build,
+    solids, levelMeshes, room, inRoomX, inRoomZ, setRoom, WATER_Y, POOLS, PITS, inPit, inWater, poolAt, flags, mat, colors: C, build,
+    terrain, heightAt, gradAt, setTerrain, base,
     withSurface: (surface, fn) => { const was = build.surface; build.surface = surface; try { return fn(); } finally { build.surface = was; } },
     addMesh, topAt, box, climbBox, ramp, removePiece, pool, removePool, pit, mover, shuttle, MOVERS, moverUnder, groundAt, lineClear, probeDown,
     rebuildFloor: () => { floorDirty = true; },
     kit: {
       solids, box: (x, y, z, w, h, d, col, climb) => box(x, y, z, w, h, d, col, climb), climbBox, ramp: (x, y, z, w, h, run, dir, col) => ramp(x, y, z, w, h, run, dir, col),
       mover: (w, h, d, col, path) => mover(w, h, d, color(col), Array.isArray(path) ? shuttle(path[0], path[1], path[2], path[3]) : path),
-      pool: (x0, z0, x1, z1, depth) => pool(x0, z0, x1, z1, depth), room: () => Object.assign({}, room)
+      pool: (x0, z0, x1, z1, depth) => pool(x0, z0, x1, z1, depth), room: () => Object.assign({}, room),
+      heightAt: (x, z) => heightAt(x, z), slopeAt: (x, z) => Math.hypot(...gradAt(x, z))
     }
   };
 });
@@ -1588,7 +1634,11 @@ GB.module('camera', { needs: ['render', 'level', 'input'] }, (gb, me) => {
     const L = gb.level;
     ray.set(cam.target, camDir); ray.far = d + 0.3;
     if (camMeshes.n !== L.levelMeshes.length) { camMeshes.list = L.levelMeshes.filter((m) => !m.userData.floor); camMeshes.n = L.levelMeshes.length; }
-    if (camDir.y < -0.01 && !L.inWater(cam.target.x, cam.target.z) && !L.inPit(cam.target.x, cam.target.z)) d = Math.min(d, Math.max(0.5, cam.target.y / -camDir.y - 0.3));
+    if (camDir.y < -0.01 && !L.inWater(cam.target.x, cam.target.z) && !L.inPit(cam.target.x, cam.target.z)) d = Math.min(d, Math.max(0.5, (cam.target.y - L.heightAt(cam.target.x, cam.target.z)) / -camDir.y - 0.3));
+    if (L.terrain.on) for (let k = 1; k <= 12; k++) {   // hills between the camera and its target: come in front of them
+      const u = d * k / 12, px = cam.target.x + camDir.x * u, py = cam.target.y + camDir.y * u, pz = cam.target.z + camDir.z * u;
+      if (py < L.heightAt(px, pz) + 0.35) { d = Math.max(0.5, d * (k - 1) / 12); break; }
+    }
     const hit = ray.intersectObjects(camMeshes.list, false).find((q) => !q.object.userData.cut && q.object.visible);
     if (hit) d = Math.min(d, Math.max(0.5, hit.distance - 0.3));
     camera.position.copy(cam.target).addScaledVector(camDir, d);
@@ -1946,12 +1996,54 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
     def.place = (s) => { const h = place(s); if (s.material) paint(h, s.material); return h; };
     def.fields = Object.assign({}, def.fields, { material: Object.keys(DRAW) });
   }
+  // On hills a floor area is a skin laid over the land, a vertex every metre. Ground-level skins are tinted by the
+  // land: sandy near the water, bare rock where it is steep.
+  function drape(x0, z0, x1, z1, lift, tint) {
+    const nx = Math.max(1, Math.ceil(x1 - x0)), nz = Math.max(1, Math.ceil(z1 - z0)), pos = [], uv = [], col = [], idx = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = Math.min(x1, x0 + i), z = Math.min(z1, z0 + j), h = L.heightAt(x, z);
+      pos.push(x, h + lift, z); uv.push(x, -z);
+      if (tint) {
+        const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]), rock = smooth(clamp((sl - 0.55) / 0.5, 0, 1)), sand = 1 - smooth(clamp((h - L.WATER_Y - 0.1) / 0.9, 0, 1));
+        let r = 1, gg = 1, b = 1;
+        r = lerp(r, 1.25, sand); gg = lerp(gg, 1.12, sand); b = lerp(b, 0.62, sand);
+        r = lerp(r, 0.78, rock); gg = lerp(gg, 0.7, rock); b = lerp(b, 0.66, rock);
+        col.push(r, gg, b);
+      }
+    }
+    const W = nx + 1;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    if (tint) geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return geo;
+  }
+  const TINTED = {};
+  function tinted(name) {
+    if (TINTED[name]) return TINTED[name];
+    const m = (material(name) || material('grass')).clone(); m.vertexColors = true;
+    return (TINTED[name] = m);
+  }
+  // when the land changes, floor areas already down are laid over it again
+  gb.on('terrain', () => {
+    for (const r of gb.placed()) if (r.spec.type === 'floor' && r.handle && r.handle.mesh) {
+      const def = gb.things('floor'), h = r.handle;
+      def.remove(h, r.spec); Object.assign(h, def.place(r.spec));   // the same handle, a new skin
+    }
+  });
   // a floor area: a flat skin just above the ground, and its sound underfoot
   function floor(s) {
     const [x0, z0, x1, z1] = s.area || [-5, -5, 5, 5], m = material(s.material || 'grass'), y = (s.y || 0) + 0.004 + (s.layer || 0) * 0.002;
-    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
-    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
-    const mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); mesh.receiveShadow = true;
+    let geo, mesh;
+    if (L.terrain && L.terrain.on && !s.y) { geo = drape(x0, z0, x1, z1, y + 0.02, (s.layer || 0) <= 0); mesh = new T.Mesh(geo, geo.attributes.color ? tinted(s.material || 'grass') : (m || material('grass'))); }
+    else {
+      geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
+      const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
+      mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    }
+    mesh.receiveShadow = true; mesh.userData.floorArea = { x0, z0, x1, z1, material: s.material || 'grass', y: s.y || 0, layer: s.layer || 0 };
     gb.render.scene.add(mesh); L.levelMeshes.push(mesh);
     let region = null;
     if (gb.sound && gb.sound.SURF_REGIONS) { region = { x0, z0, x1, z1, surface: SURFACE[s.material] || 'concrete' }; gb.sound.SURF_REGIONS.push(region); }
@@ -2452,10 +2544,19 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         }
       }
     }
+    // Hills: ground steeper than the terrain's limit that rises above the feet is a wall (a cliff), pushed back downhill.
+    if (L.terrain.on) for (let k = 0; k < 3; k++) {
+      const gh = L.heightAt(b.pos.x, b.pos.z);
+      if (gh <= b.pos.y + 0.04 || L.inWater(b.pos.x, b.pos.z)) break;
+      const g = L.gradAt(b.pos.x, b.pos.z), sl = Math.hypot(g[0], g[1]);
+      if (sl < L.terrain.maxSlope) break;
+      const push = Math.min(0.5, (gh - b.pos.y) / sl + 0.01);
+      b.pos.x -= g[0] / sl * push; b.pos.z -= g[1] / sl * push;
+    }
   }
 
   function groundBelow(b, R, step) {
-    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
+    let g = L.base(b.pos.x, b.pos.z);   // the ground (terrain or 0); a pool's bed is a solid, so the open floor stops at its rim
     const e = R * 0.5;   // lets the body overhang a ledge a little before falling
     for (const s of solids) {
       if (b.pos.x < s.x0 - e || b.pos.x > s.x1 + e || b.pos.z < s.z0 - e || b.pos.z > s.z1 + e) continue;
@@ -7000,7 +7101,7 @@ GB.module('props', { needs: ['level', 'motion', 'character', 'hero', 'sound', 'r
     const lim = Math.max(p.hx, p.hz);
     p.pos.x = L.inRoomX(p.pos.x, lim); p.pos.z = L.inRoomZ(p.pos.z, lim);
     p.pos.y += p.vel.y * dt;
-    let g = L.inWater(p.pos.x, p.pos.z) || L.inPit(p.pos.x, p.pos.z) ? -100 : 0;
+    let g = L.base(p.pos.x, p.pos.z);
     const reach = Math.max(0.15, -p.vel.y * dt + 0.05);
     for (const o of L.solids) {
       if (o === s || p.pos.x - p.hx >= o.x1 || p.pos.x + p.hx <= o.x0 || p.pos.z - p.hz >= o.z1 || p.pos.z + p.hz <= o.z0) continue;
@@ -9925,6 +10026,171 @@ GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses:
     } };
 });
 
+// ===== kits/terrain  (src/kits/terrain.js)
+GB.layer = 'kits';
+/* TERRAIN: hills, valleys, lakes and cliffs under the level, from a few numbers (the same numbers always give the
+   same land). Flat spots for towns and smooth paths that follow the land are cut in; things placed at ground level
+   (y 0, or [x, z]) are lifted onto the hills, blocks and buildings onto the lowest ground under them.
+   Game file: "terrain": { "seed": 3, "area": [x0, z0, x1, z1], "hills": 0.6, "rough": 0.5, "water": 0.3, "cliffs": 0.2,
+     "flats": [[x0, z0, x1, z1], ...], "paths": [{ "pts": [[x, z], ...], "width": 4 }] }   (or a { type: 'terrain', ... } thing)
+     hills   0..1  how high the land goes (up to 16 m)      rough  0..1  big rolling shapes .. many small bumps
+     water   0..1  how much of the low land is lake         cliffs 0..1  the land in steps with steep sides (walls)
+   Walking: slopes steeper than about 48 degrees are walls (gb.level.terrain.maxSlope).
+   kit.terrain(opts) sets it (null takes it away), kit.terrainOptions(), kit.heightAt(x, z), kit.slopeAt(x, z).
+   Event: terrain (the height map, or null). */
+GB.module('terrain', { needs: ['level'] }, (gb) => {
+  const L = gb.level;
+  const DEF = { seed: 1, hills: 0.5, rough: 0.5, water: 0, cliffs: 0, cell: 1 };
+  const MAXH = 16;
+
+  // seeded value noise: smooth, repeatable, no tables to ship
+  function hash(i, j, s) { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function vnoise(x, z, s) {
+    const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+    const a = hash(i, j, s), b = hash(i + 1, j, s), c = hash(i, j + 1, s), d = hash(i + 1, j + 1, s);
+    return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv;
+  }
+  function fbm(x, z, s, oct, gain) { let f = 0, amp = 1, sum = 0, fr = 1; for (let k = 0; k < oct; k++) { f += vnoise(x * fr, z * fr, s + k * 31) * amp; sum += amp; amp *= gain; fr *= 2.03; } return f / sum; }
+
+  // The height map for some options over an area: { x0, z0, cell, nx, nz, h }.
+  function heights(o0) {
+    const o = Object.assign({}, DEF, o0), rm = L.room, a = o.area || [rm.x0, rm.z0, rm.x1, rm.z1];
+    const cell = o.cell || 1, x0 = Math.floor(a[0]), z0 = Math.floor(a[1]);
+    const nx = Math.max(2, Math.ceil((a[2] - x0) / cell)), nz = Math.max(2, Math.ceil((a[3] - z0) / cell)), W = nx + 1;
+    const h = new Float32Array(W * (nz + 1)), H = MAXH * clamp(o.hills, 0, 1);
+    const scale = lerp(1 / 70, 1 / 22, clamp(o.rough, 0, 1)), oct = 3 + Math.round(o.rough * 2), gain = lerp(0.42, 0.58, o.rough);
+    const steps = o.cliffs > 0 ? Math.max(2, Math.round(lerp(3, 6, o.cliffs))) : 0;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = x0 + i * cell, z = z0 + j * cell;
+      let f = fbm(x * scale + 17.3, z * scale - 9.1, o.seed, oct, gain);
+      f = (f - 0.3) / 0.5; f = f < 0 ? f * 0.7 : Math.min(f, 1);   // spread the middle out: real valleys (a little below 0) and real tops
+      if (steps) {   // terraces: flat shelves joined by steep risers (cliffs), sharper as the slider goes up
+        const t = f * steps, k = Math.floor(t), r = t - k, edge = lerp(0.5, 0.12, o.cliffs);
+        f = (k + smooth(clamp((r - (1 - edge)) / edge, 0, 1))) / steps;
+      }
+      h[j * W + i] = f * H;
+    }
+    // water: drop the land so that part of the low ground is under the water line
+    if (o.water > 0 && H > 0) {
+      const sorted = Array.from(h).sort((p, q) => p - q), lvl = sorted[Math.floor(clamp(o.water, 0, 1) * 0.45 * (sorted.length - 1))];
+      for (let k = 0; k < h.length; k++) { h[k] -= lvl - L.WATER_Y + 0.02; if (h[k] < L.WATER_Y) h[k] = L.WATER_Y - (L.WATER_Y - h[k]) * 2.6; }   // lake beds sink away from the shore
+    }
+    // the edges ease back to the ground the walls stand on
+    const fade = Math.min(10, Math.min(nx, nz) * cell / 6);
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const e = Math.min(i, nx - i, j, nz - j) * cell, k = smooth(clamp(e / fade, 0, 1));
+      h[j * W + i] *= k;
+    }
+    const G = { x0, z0, cell, nx, nz, h };
+    const at = (x, z) => sample(G, x, z);
+    // paths: a smooth line along the land, kept out of the water, the ground eased into it on both sides
+    for (const p of o.paths || []) {
+      const pts = densify(p.pts || p, cell), wd = (p.width || 4) / 2;
+      if (pts.length < 2) continue;
+      const raw = pts.map((q) => at(q[0], q[1])), prof = raw.map((_, k) => {
+        let s = 0, n = 0; for (let m = Math.max(0, k - 8); m <= Math.min(raw.length - 1, k + 8); m++) { s += raw[m]; n++; }
+        return Math.max(s / n, L.WATER_Y + 0.35);
+      });
+      blendTo(G, (x, z) => { const q = nearestOn(pts, x, z); return q.d < wd + 3 ? { y: prof[q.k], w: 1 - smooth(clamp((q.d - wd) / 3, 0, 1)) } : null; }, pts, wd + 3);
+    }
+    // flats: each spot levelled to the ground's average there (never under the water), eased in over 4 m. Where the
+    // easing of two spots overlaps, the one a cell is more inside wins, so every spot stays flat.
+    const FL = (o.flats || []).map((f) => {
+      const [fx0, fz0, fx1, fz1] = f; let s = 0, n = 0;
+      for (let z = fz0; z <= fz1; z += cell) for (let x = fx0; x <= fx1; x += cell) { s += at(x, z); n++; }
+      return { r: f, y: f[4] !== undefined ? f[4] : Math.max(n ? s / n : 0, L.WATER_Y + 0.6) };
+    });
+    if (FL.length) {
+      const m = 4, best = new Float32Array(h.length), tgt = new Float32Array(h.length);
+      for (const q of FL) {
+        const [fx0, fz0, fx1, fz1] = q.r;
+        forArea(G, fx0 - m, fz0 - m, fx1 + m, fz1 + m, (k, x, z) => {
+          const dx = Math.max(fx0 - x, 0, x - fx1), dz = Math.max(fz0 - z, 0, z - fz1), w = 1 - smooth(clamp(Math.hypot(dx, dz) / m, 0, 1));
+          if (w > best[k]) { best[k] = w; tgt[k] = q.y; }
+        });
+      }
+      for (let k = 0; k < h.length; k++) if (best[k] > 0) h[k] = lerp(h[k], tgt[k], best[k]);
+    }
+    return G;
+  }
+  function sample(G, x, z) {
+    const fx = clamp((x - G.x0) / G.cell, 0, G.nx), fz = clamp((z - G.z0) / G.cell, 0, G.nz), W = G.nx + 1;
+    const i = Math.min(G.nx - 1, Math.floor(fx)), j = Math.min(G.nz - 1, Math.floor(fz)), u = fx - i, v = fz - j, h = G.h;
+    const a = h[j * W + i], b = h[j * W + i + 1], c = h[(j + 1) * W + i], d = h[(j + 1) * W + i + 1];
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  }
+  function forArea(G, ax0, az0, ax1, az1, fn) {
+    const W = G.nx + 1, i0 = Math.max(0, Math.floor((ax0 - G.x0) / G.cell)), i1 = Math.min(G.nx, Math.ceil((ax1 - G.x0) / G.cell));
+    const j0 = Math.max(0, Math.floor((az0 - G.z0) / G.cell)), j1 = Math.min(G.nz, Math.ceil((az1 - G.z0) / G.cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * W + i, G.x0 + i * G.cell, G.z0 + j * G.cell);
+  }
+  function densify(pts, step) {
+    const out = [];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const p = pts[k], q = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+      for (let s = 0; s < n; s++) out.push([p[0] + (q[0] - p[0]) * s / n, p[1] + (q[1] - p[1]) * s / n]);
+    }
+    if (pts.length) out.push(pts[pts.length - 1]);
+    return out;
+  }
+  function nearestOn(pts, x, z) { let best = { d: Infinity, k: 0 }; for (let k = 0; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - x, pts[k][1] - z); if (d < best.d) best = { d, k }; } return best; }
+  function blendTo(G, f, pts, reach) {
+    let ax0 = Infinity, az0 = Infinity, ax1 = -Infinity, az1 = -Infinity;
+    for (const p of pts) { ax0 = Math.min(ax0, p[0]); az0 = Math.min(az0, p[1]); ax1 = Math.max(ax1, p[0]); az1 = Math.max(az1, p[1]); }
+    forArea(G, ax0 - reach, az0 - reach, ax1 + reach, az1 + reach, (k, x, z) => { const q = f(x, z); if (q) G.h[k] = lerp(G.h[k], q.y, q.w); });
+  }
+
+  // ---- the live terrain
+  let current = null;
+  function setTerrain(o) {
+    if (!o) { current = null; L.setTerrain(null); return null; }
+    const G = heights(o);
+    current = Object.assign({}, o);
+    L.setTerrain(G);
+    if (o.area) { const rm = L.room, e = o.area; if (e[0] < rm.x0 || e[1] < rm.z0 || e[2] > rm.x1 || e[3] > rm.z1) L.setRoom({ x0: Math.min(rm.x0, Math.floor(e[0])), z0: Math.min(rm.z0, Math.floor(e[1])), x1: Math.max(rm.x1, Math.ceil(e[2])), z1: Math.max(rm.z1, Math.ceil(e[3])) }); }
+    return G;
+  }
+  // the game file's terrain goes in before anything is placed, so everything lands on it
+  const fileT = gb.config.terrain || (gb.config.things || []).find((s) => s && s.type === 'terrain');
+  if (fileT) setTerrain(fileT);
+  gb.thing('terrain', { label: 'Terrain (hills)', place: (s) => { if (!current || JSON.stringify(current) !== JSON.stringify(s)) setTerrain(s); return { spec: s }; },
+    remove: (h) => { if (current && h.spec && JSON.stringify(current) === JSON.stringify(h.spec)) setTerrain(null); } });
+
+  // ---- things at ground level are lifted onto the land
+  const H = (x, z) => L.heightAt(x, z);
+  function lowest(x0, z0, x1, z1) { let m = Infinity; for (let z = z0; z <= z1 + 1e-6; z += Math.max(0.5, (z1 - z0) / 6)) for (let x = x0; x <= x1 + 1e-6; x += Math.max(0.5, (x1 - x0) / 6)) m = Math.min(m, H(x, z)); return m === Infinity ? H(x0, z0) : m; }
+  const FOOTPRINT = { box: true, ramp: true };
+  gb.placeHooks.pre.push((s) => {
+    if (!L.terrain.on || !s || s.type === 'terrain' || s.type === 'floor' || !Array.isArray(s.at) || s.at.length < 3 || s.at[1] !== 0) return null;
+    const [x, , z] = s.at;
+    let y;
+    if (FOOTPRINT[s.type] && Array.isArray(s.size)) {
+      const alongX = s.type === 'ramp' && (s.dir || '+z')[1] === 'x', ex = (alongX ? s.size[2] : s.size[0]) / 2, ez = (s.type === 'ramp' ? (alongX ? s.size[0] : s.size[2]) : s.size[2]) / 2;
+      y = lowest(x - ex, z - ez, x + ex, z + ez);
+    }
+    else y = H(x, z);
+    if (Math.abs(y) < 1e-3) return null;
+    return Object.assign({}, s, { at: [s.at[0], y, s.at[2]] });
+  });
+  gb.placeHooks.post.push((s, h, built) => {   // city pieces placed by [x, z] or an area: move what they built
+    if (!L.terrain.on || !h || !Array.isArray(h.groups) || !Array.isArray(h.solids)) return;
+    let y = 0;
+    if (Array.isArray(s.area)) y = lowest(s.area[0], s.area[1], s.area[2], s.area[3]);
+    else if (Array.isArray(s.at) && s.at.length === 2) y = H(s.at[0], s.at[1]);
+    else return;
+    if (Math.abs(y) < 1e-3) return;
+    for (const g of h.groups) g.position.y += y;
+    for (const q of h.solids) { q.y0 += y; q.y1 += y; }
+  });
+
+  return { heights, setTerrain, sample, fbm,
+    kit: {
+      terrain: (o) => { const G = setTerrain(o); return G ? { cells: G.nx * G.nz, water: L.terrain.water } : null; },
+      terrainNow: () => (current ? Object.assign({}, current) : null),
+      terrainOptions: () => [{ name: 'hills', min: 0, max: 1 }, { name: 'rough', min: 0, max: 1 }, { name: 'water', min: 0, max: 1 }, { name: 'cliffs', min: 0, max: 1 }, { name: 'seed', min: 1, max: 9999 }]
+    } };
+});
+
 // ===== kits/areagen  (src/kits/areagen.js)
 GB.layer = 'kits';
 /* AREAGEN: quick levels from sliders, watched as they change. Paths wind out from a start, open areas (plazas and
@@ -9938,13 +10204,16 @@ GB.layer = 'kits';
    without Keep and the preview goes away.
    Game file: "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7, ... } (any slider by its name).
    kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
-   Plans for later: hills under it all (terrain), the owner's trees and buildings in biome sets. */
-GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'camera', 'motion', 'render'], uses: ['editor'] }, (gb) => {
+   Hills, Water and Cliffs put terrain under it all (kits/terrain): plots, open areas and the start are levelled, paths
+   follow the land, trees and lamps stay out of the water and off steep ground.
+   Plans for later: the owner's trees and buildings in biome sets. */
+GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'camera', 'motion', 'render'], uses: ['editor', 'terrain'] }, (gb) => {
   const LG = gb.levelgen, L = gb.level, r1 = LG.r1;
   const SLIDERS = [
     ['seed', 'Seed', 1, 9999, 1, 1], ['size', 'Size', 40, 160, 4, 80], ['paths', 'Paths', 1, 8, 1, 3], ['width', 'Path width', 2, 10, 0.5, 4],
     ['wiggle', 'Wiggle', 0, 1, 0.05, 0.4], ['density', 'Buildings', 0, 1, 0.05, 0.6], ['plot', 'Plot size', 6, 22, 1, 10], ['floors', 'Floors', 1, 10, 1, 4],
-    ['trees', 'Trees', 0, 1, 0.05, 0.4], ['open', 'Open areas', 0, 5, 1, 2]
+    ['trees', 'Trees', 0, 1, 0.05, 0.4], ['open', 'Open areas', 0, 5, 1, 2],
+    ['hills', 'Hills', 0, 1, 0.05, 0], ['water', 'Water', 0, 1, 0.05, 0], ['cliffs', 'Cliffs', 0, 1, 0.05, 0]
   ];
   const PATH_MATS = ['cobble', 'dirt', 'asphalt', 'planks', 'sand', 'stone'];
   const DEF = { pathMat: 'cobble', ground: 'grass' };
@@ -10014,6 +10283,18 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     // ---- the pieces
     const specs = [], tag = (s) => specs.push(s), has = LG.has;
     const ext = [r1(ox), r1(oz), r1(ox + N * C), r1(oz + N * C)];
+    // hills under it all: towns on flattened spots, paths along the land, nothing growing in the water
+    let land = null;
+    if (o.hills > 0 && gb.terrain) {
+      const flats = plots.map((p) => [r1(X(p[0]) - 1), r1(Z(p[1]) - 1), r1(X(p[2] + 1) + 1), r1(Z(p[3] + 1) + 1)])
+        .concat(opens.map((op) => [r1(X(op.r[0])), r1(Z(op.r[1])), r1(X(op.r[2] + 1)), r1(Z(op.r[3] + 1))]))
+        .concat([[r1(X(start[0] - 3)), r1(Z(start[1] - 3)), r1(X(start[0] + 4)), r1(Z(start[1] + 4))]]);
+      const ts = { type: 'terrain', seed: o.seed, area: ext, hills: o.hills, rough: 0.5, water: o.water, cliffs: o.cliffs, flats,
+        paths: lines.map((pl) => ({ pts: pl.map((q) => [r1(X(q[0]) + 0.5), r1(Z(q[1]) + 0.5)]), width: o.width })) };
+      tag(ts);
+      land = gb.terrain.heights(ts);
+    }
+    const dry = (x, z) => { if (!land) return true; const h = gb.terrain.sample(land, x, z), e = 0.6, sl = Math.hypot(gb.terrain.sample(land, x + e, z) - gb.terrain.sample(land, x - e, z), gb.terrain.sample(land, x, z + e) - gb.terrain.sample(land, x, z - e)) / (2 * e); return h > L.WATER_Y + 0.3 && sl < 0.9; };
     tag({ type: 'floor', area: ext, material: o.ground });
     // paths and open areas as floor patches, merged into rectangles
     function merge(v, fn) {
@@ -10043,15 +10324,15 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     if (has('tree')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       if (G[j * N + i] !== 0 || R() > o.trees * 0.022) continue;
       let ok = true; for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2; di++) if (at(i + di, j + dj) !== 0) { ok = false; break; }
-      if (ok) { set(i, j, 4); tag({ type: 'tree', at: [r1(X(i) + 0.5 + R()), 0, r1(Z(j) + 0.5 + R())] }); }
+      if (ok) { const tx = r1(X(i) + 0.5 + R()), tz = r1(Z(j) + 0.5 + R()); if (!dry(tx, tz)) continue; set(i, j, 4); tag({ type: 'tree', at: [tx, 0, tz] }); }
     }
     if (has('lamp')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       if (G[j * N + i] !== 0 || at(i + 1, j) !== 1 && at(i - 1, j) !== 1 && at(i, j + 1) !== 1 && at(i, j - 1) !== 1) continue;
-      if (R() < 0.012) tag({ type: 'lamp', at: [r1(X(i) + 0.5), r1(Z(j) + 0.5)] });
+      if (R() < 0.012 && dry(X(i) + 0.5, Z(j) + 0.5)) tag({ type: 'lamp', at: [r1(X(i) + 0.5), r1(Z(j) + 0.5)] });
     }
     const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
     if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });
-    return { specs, start: [sx, 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree').length } };
+    return { specs, start: [sx, land ? r1(gb.terrain.sample(land, sx, sz)) : 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree').length, hills: !!land } };
   }
   LG.addKind('area', area, 80);
 
@@ -10098,7 +10379,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     '#areaSheet .stats { font-size: 12px; color: #9aa4ae; }';
   document.head.appendChild(css);
   const sheet = gb.ui.sheet('areaSheet', 'Area', () => openSheet(), { top: true });
-  const fmt = (k, v) => (k === 'size' || k === 'width' || k === 'plot' ? v + ' m' : k === 'wiggle' || k === 'density' || k === 'trees' ? Math.round(v * 100) + '%' : String(v));
+  const fmt = (k, v) => (k === 'size' || k === 'width' || k === 'plot' ? v + ' m' : k === 'wiggle' || k === 'density' || k === 'trees' || k === 'hills' || k === 'water' || k === 'cliffs' ? Math.round(v * 100) + '%' : String(v));
   function render(stats) {
     const o = P.o, btn = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
     sheet.body.innerHTML = '<div class="row">' + btn('dice', 'Dice') + btn('view', P.view === 'top' ? 'View: above' : 'View: around') + btn('keep', 'Keep') + btn('cancel', 'Cancel') + '</div>' +
@@ -12540,7 +12821,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
   ];
   const ROLES = { elder: ['elder', 'mayor', 'chief', 'king', 'queen', 'grandma', 'grandpa'], merchant: ['merchant', 'shopkeeper', 'trader', 'baker', 'smith', 'blacksmith', 'vendor'],
-    guard: ['guard', 'captain', 'sheriff', 'knight'], friend: ['friend', 'buddy', 'sidekick', 'companion', 'dog'], stranger: ['stranger', 'wizard', 'witch', 'hermit', 'ghost', 'spirit', 'oracle'] };
+    guard: ['guard', 'captain', 'sheriff', 'knight'], friend: ['friend', 'buddy', 'sidekick'], stranger: ['stranger', 'wizard', 'witch', 'hermit', 'ghost', 'spirit', 'oracle'] };
   const NAMES = { elder: ['Old Marta', 'Elder Bram', 'Granny Oak', 'Mayor Pell'], merchant: ['Tilly', 'Hob the Trader', 'Mags', 'Corin'], guard: ['Captain Vey', 'Sergeant Ruck', 'Ada'],
     friend: ['Pip', 'Juno', 'Moss'], stranger: ['The Hermit', 'A Pale Stranger', 'Wren'] };
   function planFromText(text) {
@@ -12572,8 +12853,16 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
     P.shop = P.genre === 'town' || has(lower, ['shop', 'buy', 'merchant', 'store', 'upgrade', 'upgrades', 'trade', 'trader']);
+    // a creature that follows the hero (content/dog: follows, swims, fetches, tricks, can be petted)
+    const pet = lower.match(/\b(dog|puppy|pup|doggo|hound|wolf|fox|cat|kitten|rat|mouse|snake|spider|bird|eagle|hawk|owl|falcon|pet|companion|critter|creature (?:friend|buddy|companion|pal)|animal (?:friend|companion))\b/);
+    if (pet && (/\b(pet|companion|sidekick|buddy|friend|pal|follows?|following|tags? along|loyal|my|your|with a|has a|have a)\b/.test(lower) || /\b(pet|companion)\b/.test(pet[1]))) {
+      const w = pet[1], SP = { dog: 'shiba', puppy: 'shiba', pup: 'shiba', doggo: 'shiba', hound: 'shiba', wolf: 'shiba', fox: 'shiba', cat: 'shiba', kitten: 'shiba', rat: 'rat', mouse: 'rat', snake: 'snake', spider: 'spider', bird: 'eagle', eagle: 'eagle', hawk: 'eagle', owl: 'eagle', falcon: 'eagle' };
+      const kind = SP[w] || 'shiba', size = { wolf: 1.4, fox: 0.9, cat: 0.7, kitten: 0.55, puppy: 0.7, pup: 0.7, mouse: 0.7, owl: 0.7, spider: 0.6 }[w] || 1;
+      P.companion = { species: kind, size, word: /\b(pet|companion|critter|creature|animal)\b/.test(w) ? 'companion' : w };
+    }
     // people to talk to
     for (const [role, words] of Object.entries(ROLES)) if (has(scan, words)) P.talkers.push({ role });
+    if (P.companion) P.talkers = P.talkers.filter((q) => q.role !== 'friend' || /\b(friend|sidekick)\b/.test(lower.replace(/\b(creature|animal) (friend|companion|buddy|pal)\b/g, '')));
     if (P.genre === 'town' && !P.talkers.length) P.talkers.push({ role: 'elder' }, { role: 'merchant' });
     if (P.genre === 'town' && P.talkers.length === 1) P.talkers.push({ role: P.talkers[0].role === 'merchant' ? 'elder' : 'merchant' });
     // the mood: music, weather, the hour
@@ -12598,7 +12887,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   }
   // the area generator's sliders from the words (towns and open places are built by kits/areagen)
   function areaWords(lower, genre) {
-    const A = genre === 'explore' ? { density: 0.2, trees: 0.7, pathMat: 'dirt', open: 3 } : {};
+    const A = genre === 'explore' ? { density: 0.2, trees: 0.7, pathMat: 'dirt', open: 3, hills: 0.6, water: 0.3 } : {};
     const w = (re) => re.test(lower);
     if (w(/\b(city|downtown|urban|metropolis|cityscape)\b/)) Object.assign(A, { floors: 8, density: 0.85, pathMat: 'asphalt', width: 7, trees: 0.15 });
     if (w(/\b(suburbs?|suburban|neighbou?rhood|cul-de-sac)\b/)) Object.assign(A, { floors: 2, density: 0.7, pathMat: 'asphalt', trees: 0.45 });
@@ -12615,6 +12904,12 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(narrow)\s+(roads|streets|paths)\b|\balleys?\b|\blanes?\b/)) A.width = 2.5;
     if (w(/\b(skyscrapers?|high-?rises?|tall buildings|tower blocks)\b/)) A.floors = 10;
     if (w(/\b(parks?|plazas?|squares?|gardens?|courtyards?)\b/)) A.open = 4;
+    // the land under it (kits/terrain)
+    if (w(/\b(hills?|hilly|rolling|valleys?|highlands?|slopes?)\b/)) A.hills = Math.max(A.hills || 0, 0.7);
+    if (w(/\b(mountains?|mountainous|peaks?|alpine)\b/)) Object.assign(A, { hills: 1, cliffs: Math.max(A.cliffs || 0, 0.3) });
+    if (w(/\b(cliffs?|canyons?|mesas?|gorges?|ravines?|ledges)\b/)) Object.assign(A, { hills: Math.max(A.hills || 0, 0.65), cliffs: 0.7 });
+    if (w(/\b(lakes?|ponds?|rivers?|streams?|coast|coastal|shore|lagoon|swim|swimming|islands?)\b/)) Object.assign(A, { water: 0.5, hills: Math.max(A.hills || 0, 0.4) });
+    if (w(/\b(flat|plains?|prairie|steppe)\b/) && !w(/\b(hills?|hilly|mountains?)\b/)) Object.assign(A, { hills: 0, cliffs: 0 });
     const pm = lower.match(/\b(cobble|cobbled|cobblestone|dirt|muddy|asphalt|tarmac|wooden|plank|sand|sandy|stone)\s+(roads?|streets?|paths?|lanes?|trails?)\b/);
     if (pm) A.pathMat = { cobbled: 'cobble', cobblestone: 'cobble', muddy: 'dirt', tarmac: 'asphalt', wooden: 'planks', plank: 'planks', sandy: 'sand' }[pm[1]] || pm[1];
     return A;
@@ -12769,6 +13064,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       things.push({ type: 'npc', name, design: id, dialogue: id, at: [Math.round((st[0] + Math.cos(a) * 4) * 10) / 10, st[1], Math.round((st[2] + Math.sin(a) * 4) * 10) / 10], color: cast[id].look ? cast[id].look.colors.top : '#5d6b7a' });
     });
     if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name).join(', ') + ')');
+    if (P.companion) {   // the creature friend starts beside the hero
+      const st = main.start, cn = pick(['Biscuit', 'Pebble', 'Clover', 'Sprout', 'Mochi', 'Pip', 'Nutmeg', 'Fern']);
+      things.push({ type: 'dog', name: cn, species: P.companion.species, size: P.companion.size, at: [Math.round((st[0] + 1.5) * 10) / 10, st[1], Math.round((st[2] + 1) * 10) / 10] });
+      add('Companion', cn + ', a ' + P.companion.word + ' that follows you (pet it, throw it a ball, ask for tricks)');
+    }
     // the hero
     let hero = { body: 'woman' };
     if (P.hero && gb.kit.readBrief && gb.kit.lookDesign) {
@@ -12792,6 +13092,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
+    if (P.companion) modules.dog = true;   // the companion's content pack
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
       if (P.wallMat) for (const q of things) if ((q.type === 'box' || q.type === 'ramp') && q.material) q.material = P.wallMat;
@@ -12897,14 +13198,22 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(taller|higher|bigger) (buildings|houses)\b|\bskyscrapers?\b/, (P) => area(P, 'floors', 3, 'taller buildings'), 'taller buildings'],
     [/\b(shorter|lower|smaller) (buildings|houses)\b/, (P) => area(P, 'floors', -2, 'lower buildings'), 'lower buildings'],
     [/\b(more|add|with|add a|add some) (parks?|plazas?|squares?|open areas?|gardens?)\b/, (P) => area(P, 'open', 2, 'more parks'), 'more parks'],
+    // the land under it (terrain)
+    [/\b(hillier|more hills|bigger hills|taller hills|add hills|mountains|mountainous)\b/, (P) => area(P, 'hills', 0.3, 'more hills'), 'more hills'],
+    [/\b(flatter|flat|no hills|smaller hills|less hilly|lower hills)\b/, (P, m) => area(P, 'hills', /flat\b|no hills/.test(m[0]) ? -1 : -0.3, /flat\b|no hills/.test(m[0]) ? 'flat ground' : 'lower hills'), 'flatter'],
+    [/\b(more water|bigger lakes?|a lake|add a lake|lakes|a river|add a river|wetter|ponds?)\b/, (P) => area(P, 'water', 0.3, 'more water'), 'add a lake'],
+    [/\b(less water|no lakes?|no water|drier|dry land|smaller lakes?)\b/, (P, m) => area(P, 'water', /\bno\b/.test(m[0]) ? -1 : -0.3, /\bno\b/.test(m[0]) ? 'no water' : 'less water'), 'less water'],
+    [/\b(more cliffs|add cliffs|cliffs|steeper|craggy|rocky)\b/, (P) => area(P, 'cliffs', 0.4, 'cliffs'), 'add cliffs'],
+    [/\b(no cliffs|fewer cliffs|gentler|smoother)\b/, (P, m) => area(P, 'cliffs', /\bno\b/.test(m[0]) ? -1 : -0.4, 'gentler land'), 'no cliffs'],
   ];
   // one slider of the area generator, nudged and kept in its range (only where the place is built by it)
-  const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5] };
-  const AREA_BASE = { density: 0.6, trees: 0.4, paths: 3, width: 4, wiggle: 0.4, floors: 4, open: 2 };
+  const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5], hills: [0, 1], water: [0, 1], cliffs: [0, 1] };
+  const AREA_BASE = { density: 0.6, trees: 0.4, paths: 3, width: 4, wiggle: 0.4, floors: 4, open: 2, hills: 0, water: 0, cliffs: 0 };
+  const EXPLORE_BASE = { density: 0.2, trees: 0.7, open: 3, hills: 0.6, water: 0.3 };
   function area(P, k, by, said) {
     if (!['town', 'explore'].includes(P.genre) || (P.layout && P.layout !== 'area')) return false;
     P.area = Object.assign({}, P.area);
-    const was = P.area[k] !== undefined ? P.area[k] : (P.genre === 'explore' && { density: 0.2, trees: 0.7, open: 3 }[k] !== undefined ? { density: 0.2, trees: 0.7, open: 3 }[k] : AREA_BASE[k]);
+    const was = P.area[k] !== undefined ? P.area[k] : (P.genre === 'explore' && EXPLORE_BASE[k] !== undefined ? EXPLORE_BASE[k] : AREA_BASE[k]);
     const v = Math.round(Math.max(RANGE[k][0], Math.min(RANGE[k][1], was + by)) * 100) / 100;
     if (v === was) return false;
     P.area[k] = v; return said;
@@ -19478,7 +19787,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
     }
   }
   function groundBelow(b, R, step) {
-    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;
+    let g = L.base(b.pos.x, b.pos.z);
     for (const s of L.solids) {
       if (b.pos.x < s.x0 - R * 0.5 || b.pos.x > s.x1 + R * 0.5 || b.pos.z < s.z0 - R * 0.5 || b.pos.z > s.z1 + R * 0.5) continue;
       const top = L.topAt(s, b.pos.x, b.pos.z);
@@ -20427,13 +20736,13 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   });
   gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
     pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
-    prompt: (c) => 'Pet the ' + dogNear(c, 2.4).dog.label,
+    prompt: (c) => { const d = dogNear(c, 2.4).dog; return d.named ? 'Pet ' + d.label : 'Pet the ' + d.label; },
     use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'pet', 1.6); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
 
   function makeDog(s) {
     const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });
     const label = s.name || ((s.species || 'shiba')[0].toUpperCase() + (s.species || 'shiba').slice(1));
-    c.dog = { owner: s.owner || 0, label, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
+    c.dog = { owner: s.owner || 0, label, named: !!s.name, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
     DOGS.push(c);
     return c;
   }
@@ -20586,10 +20895,16 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   // game file; things a game's code places are not (the code places them again each time it runs).
   const THINGS = {}, PLACED = [];
   const thing = (type, def) => { THINGS[type] = Object.assign({ type }, def); return THINGS[type]; };
+  // Place hooks: `pre(spec)` may return a changed copy to build from (the game file keeps the spec as written);
+  // `post(spec, handle, built)` runs after (terrain lifts things placed at ground level onto the hills).
+  const PLACE_HOOKS = { pre: [], post: [] };
   function place(spec, opts) {
     const def = THINGS[spec && spec.type];
     if (!def) { console.warn('greybox: cannot place a ' + (spec && spec.type) + ' (no module defines it, or its module is off)'); return null; }
-    const handle = def.place(spec) || {};
+    let built = spec;
+    for (const f of PLACE_HOOKS.pre) built = f(built) || built;
+    const handle = def.place(built) || {};
+    for (const f of PLACE_HOOKS.post) f(spec, handle, built);
     const rec = { spec, handle };
     PLACED.push(rec);
     if (opts && opts.record && game.things.indexOf(spec) < 0) game.things.push(spec);
@@ -20649,7 +20964,7 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
-    config: game, game, modules: ON, on, off, emit, phase, thing, things: (type) => THINGS[type] || null, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
+    config: game, game, modules: ON, on, off, emit, phase, thing, things: (type) => THINGS[type] || null, place, unplace, replace, placed: () => PLACED.slice(), placeHooks: PLACE_HOOKS, time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
     freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE

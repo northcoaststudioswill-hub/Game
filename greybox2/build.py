@@ -43,7 +43,7 @@ fetch URL URLSearchParams Blob File FileReader Image ImageData HTMLCanvasElement
 Event KeyboardEvent PointerEvent MouseEvent CustomEvent AudioContext webkitAudioContext OfflineAudioContext AudioBuffer
 TextEncoder TextDecoder atob btoa queueMicrotask alert confirm prompt addEventListener removeEventListener postMessage parent
 self top globalThis crypto screen GLTFLoader NCNet'''.split())
-RESERVED = {'config', 'game', 'on', 'off', 'emit', 'phase', 'thing', 'things', 'place', 'unplace', 'modules', 'kit', 'test', 'time', 'hold', 'settings', 'layer', 'booted', 'freeze', 'frozen', 'engine', 'placed', 'replace'}
+RESERVED = {'config', 'game', 'on', 'off', 'emit', 'phase', 'thing', 'things', 'place', 'unplace', 'modules', 'kit', 'test', 'time', 'hold', 'settings', 'layer', 'booted', 'freeze', 'frozen', 'engine', 'placed', 'replace', 'placeHooks'}
 
 
 def strip(code):

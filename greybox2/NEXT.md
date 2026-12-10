@@ -413,3 +413,16 @@ to be sure starting a game does not count edits nobody made; the full suite afte
   outdoorcat, rootdeep64, Patch & Plate, new-horizon.
 - Kits on top (2026-12-03): net/ncnet-kits.js with clock, shared, judge, smooth, then ball (sports), party, race, coop.
   Spec 68 (5 tests, 2-3 tabs) passes. Same caveat: real room/PeerJS not tried yet.
+
+## Terrain, Part B (2026-12-10)
+- `kits/terrain.js` + a height map in `core/level.js` (heightAt, gradAt, base, setTerrain). Walking, feet, creatures,
+  walkers, props, items, the camera (it comes in front of hills) and swimming in lakes all follow it. Steep ground is a
+  wall. Floor areas drape over the land, tinted sandy by the water and rocky where steep.
+- Area sheet: Hills, Water, Cliffs sliders. Plots, open areas and the start are levelled; paths follow the land and stay
+  out of the water; trees and lamps stay dry and off steep ground.
+- Prompter: nature words set the land; explore prompts get gentle hills and a lake. "pet", "companion", "my dog",
+  "loyal wolf" add a following creature (content/dog, switched on). Change it: hillier, flat, a lake, no water, cliffs.
+- `gb.placeHooks` (boot): pre/post hooks around building a thing; terrain lifts ground-level things onto the land.
+- Spec 69 (6 tests). Pictures of the creature-companion nature prompt checked in the photo booth.
+- Not done: climbing cliffs, rivers as their own shape, path-finding that avoids cliffs, the editor's cursor on hills
+  (it may place at the hill's height already via groundAt; not checked), a real phone check of the bigger floor mesh.

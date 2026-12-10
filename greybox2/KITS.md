@@ -77,7 +77,8 @@ kit: `actionHeld`, `bind`, `pressed`
 *core · on · needs render*
 
 ```
-LEVEL: the world everything stands on. Everything is a box or a ramp; one grid tile is 1 metre.
+LEVEL: the world everything stands on. Everything is a box or a ramp; one grid tile is 1 metre. Under them, the
+ground: flat at 0, or a height map (terrain, filled by kits/terrain: gb.level.setTerrain, heightAt, gradAt, base).
 Each piece registers a collider in `solids`. Water and pits cut holes in the floor. No gameplay.
 Things it can place (game file or kit.place):
 { type: 'box',   at: [x, y, z], size: [w, h, d], color, climb, surface }   x, z = centre, y = underside
@@ -86,7 +87,7 @@ Things it can place (game file or kit.place):
 { type: 'mover', size: [w, h, d], from: [x, y, z], to: [x, y, z], period, wait, color }   a platform that goes and comes back
 ```
 
-kit: `box`, `climbBox`, `mover`, `pool`, `ramp`, `room`, `solids`
+kit: `box`, `climbBox`, `heightAt`, `mover`, `pool`, `ramp`, `room`, `slopeAt`, `solids`
 
 ## materials
 
@@ -279,7 +280,7 @@ kit: `access`, `accessSheet`, `resetAccess`, `setAccess`
 
 ## areagen
 
-*kits · on · needs levelgen, level, ui, input, hero, camera, motion, render · uses editor*
+*kits · on · needs levelgen, level, ui, input, hero, camera, motion, render · uses editor, terrain*
 
 ```
 AREAGEN: quick levels from sliders, watched as they change. Paths wind out from a start, open areas (plazas and
@@ -292,7 +293,9 @@ Keep puts the pieces into the game file like anything placed by hand (change the
 without Keep and the preview goes away.
 Game file: "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7, ... } (any slider by its name).
 kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
-Plans for later: hills under it all (terrain), the owner's trees and buildings in biome sets.
+Hills, Water and Cliffs put terrain under it all (kits/terrain): plots, open areas and the start are levelled, paths
+follow the land, trees and lamps stay out of the water and off steep ground.
+Plans for later: the owner's trees and buildings in biome sets.
 ```
 
 kit: `areaClear`, `areaKeep`, `areaOpen`, `areaOptions`, `areaPreview`, `areaSpecs`
@@ -1466,6 +1469,25 @@ you down while you hold them. Drawn as skeleton: joints and bones from the base 
 ```
 
 kit: `bigTail`, `tail`, `tailState`
+
+## terrain
+
+*kits · on · needs level*
+
+```
+TERRAIN: hills, valleys, lakes and cliffs under the level, from a few numbers (the same numbers always give the
+same land). Flat spots for towns and smooth paths that follow the land are cut in; things placed at ground level
+(y 0, or [x, z]) are lifted onto the hills, blocks and buildings onto the lowest ground under them.
+Game file: "terrain": { "seed": 3, "area": [x0, z0, x1, z1], "hills": 0.6, "rough": 0.5, "water": 0.3, "cliffs": 0.2,
+"flats": [[x0, z0, x1, z1], ...], "paths": [{ "pts": [[x, z], ...], "width": 4 }] }   (or a { type: 'terrain', ... } thing)
+hills   0..1  how high the land goes (up to 16 m)      rough  0..1  big rolling shapes .. many small bumps
+water   0..1  how much of the low land is lake         cliffs 0..1  the land in steps with steep sides (walls)
+Walking: slopes steeper than about 48 degrees are walls (gb.level.terrain.maxSlope).
+kit.terrain(opts) sets it (null takes it away), kit.terrainOptions(), kit.heightAt(x, z), kit.slopeAt(x, z).
+Event: terrain (the height map, or null).
+```
+
+kit: `terrain`, `terrainNow`, `terrainOptions`
 
 ## trail
 

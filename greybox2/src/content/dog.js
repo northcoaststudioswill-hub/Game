@@ -130,13 +130,13 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
   });
   gb.interact.add({ name: 'pet', radius: 99, facing: false, priority: 1,
     pos: (c) => { if (c.creature || c.attached || DOGS.includes(c)) return null; const d = dogNear(c, 2.4); return d ? d.creature.pos : null; },
-    prompt: (c) => 'Pet the ' + dogNear(c, 2.4).dog.label,
+    prompt: (c) => { const d = dogNear(c, 2.4).dog; return d.named ? 'Pet ' + d.label : 'Pet the ' + d.label; },
     use: (c) => { const d = dogNear(c, 2.4); if (!d) return; act(d.creature, 'pet', 1.6); d.dog.restT = 0; d.dog.pets++; gb.sound.sfx('bark', 0.4, d.creature.pos); gb.ui.toast('Good ' + d.dog.label.toLowerCase() + '!'); gb.emit('petted', c, d); } });
 
   function makeDog(s) {
     const c = gb.character.make({ name: s.name || 'dog', body: { species: s.species || 'shiba', size: s.size || 1 }, at: s.at || [2, 0, 3], yaw: s.yaw || Math.PI, brain: dogBrain });
     const label = s.name || ((s.species || 'shiba')[0].toUpperCase() + (s.species || 'shiba').slice(1));
-    c.dog = { owner: s.owner || 0, label, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
+    c.dog = { owner: s.owner || 0, label, named: !!s.name, mode: 'follow', ball: null, trick: null, nextTrick: 0, restT: 0, barkT: rnd(6, 12), near: s.near || 1.8, pets: 0 };
     DOGS.push(c);
     return c;
   }

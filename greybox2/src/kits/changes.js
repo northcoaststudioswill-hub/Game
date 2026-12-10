@@ -78,14 +78,22 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     [/\b(taller|higher|bigger) (buildings|houses)\b|\bskyscrapers?\b/, (P) => area(P, 'floors', 3, 'taller buildings'), 'taller buildings'],
     [/\b(shorter|lower|smaller) (buildings|houses)\b/, (P) => area(P, 'floors', -2, 'lower buildings'), 'lower buildings'],
     [/\b(more|add|with|add a|add some) (parks?|plazas?|squares?|open areas?|gardens?)\b/, (P) => area(P, 'open', 2, 'more parks'), 'more parks'],
+    // the land under it (terrain)
+    [/\b(hillier|more hills|bigger hills|taller hills|add hills|mountains|mountainous)\b/, (P) => area(P, 'hills', 0.3, 'more hills'), 'more hills'],
+    [/\b(flatter|flat|no hills|smaller hills|less hilly|lower hills)\b/, (P, m) => area(P, 'hills', /flat\b|no hills/.test(m[0]) ? -1 : -0.3, /flat\b|no hills/.test(m[0]) ? 'flat ground' : 'lower hills'), 'flatter'],
+    [/\b(more water|bigger lakes?|a lake|add a lake|lakes|a river|add a river|wetter|ponds?)\b/, (P) => area(P, 'water', 0.3, 'more water'), 'add a lake'],
+    [/\b(less water|no lakes?|no water|drier|dry land|smaller lakes?)\b/, (P, m) => area(P, 'water', /\bno\b/.test(m[0]) ? -1 : -0.3, /\bno\b/.test(m[0]) ? 'no water' : 'less water'), 'less water'],
+    [/\b(more cliffs|add cliffs|cliffs|steeper|craggy|rocky)\b/, (P) => area(P, 'cliffs', 0.4, 'cliffs'), 'add cliffs'],
+    [/\b(no cliffs|fewer cliffs|gentler|smoother)\b/, (P, m) => area(P, 'cliffs', /\bno\b/.test(m[0]) ? -1 : -0.4, 'gentler land'), 'no cliffs'],
   ];
   // one slider of the area generator, nudged and kept in its range (only where the place is built by it)
-  const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5] };
-  const AREA_BASE = { density: 0.6, trees: 0.4, paths: 3, width: 4, wiggle: 0.4, floors: 4, open: 2 };
+  const RANGE = { density: [0, 1], trees: [0, 1], paths: [1, 8], width: [2, 10], wiggle: [0, 1], floors: [1, 10], open: [0, 5], hills: [0, 1], water: [0, 1], cliffs: [0, 1] };
+  const AREA_BASE = { density: 0.6, trees: 0.4, paths: 3, width: 4, wiggle: 0.4, floors: 4, open: 2, hills: 0, water: 0, cliffs: 0 };
+  const EXPLORE_BASE = { density: 0.2, trees: 0.7, open: 3, hills: 0.6, water: 0.3 };
   function area(P, k, by, said) {
     if (!['town', 'explore'].includes(P.genre) || (P.layout && P.layout !== 'area')) return false;
     P.area = Object.assign({}, P.area);
-    const was = P.area[k] !== undefined ? P.area[k] : (P.genre === 'explore' && { density: 0.2, trees: 0.7, open: 3 }[k] !== undefined ? { density: 0.2, trees: 0.7, open: 3 }[k] : AREA_BASE[k]);
+    const was = P.area[k] !== undefined ? P.area[k] : (P.genre === 'explore' && EXPLORE_BASE[k] !== undefined ? EXPLORE_BASE[k] : AREA_BASE[k]);
     const v = Math.round(Math.max(RANGE[k][0], Math.min(RANGE[k][1], was + by)) * 100) / 100;
     if (v === was) return false;
     P.area[k] = v; return said;

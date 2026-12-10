@@ -9,13 +9,16 @@
    without Keep and the preview goes away.
    Game file: "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7, ... } (any slider by its name).
    kit.areaSpecs(opts) -> the things, kit.areaPreview(opts), kit.areaKeep() -> count, kit.areaOptions() -> the sliders.
-   Plans for later: hills under it all (terrain), the owner's trees and buildings in biome sets. */
-GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'camera', 'motion', 'render'], uses: ['editor'] }, (gb) => {
+   Hills, Water and Cliffs put terrain under it all (kits/terrain): plots, open areas and the start are levelled, paths
+   follow the land, trees and lamps stay out of the water and off steep ground.
+   Plans for later: the owner's trees and buildings in biome sets. */
+GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'camera', 'motion', 'render'], uses: ['editor', 'terrain'] }, (gb) => {
   const LG = gb.levelgen, L = gb.level, r1 = LG.r1;
   const SLIDERS = [
     ['seed', 'Seed', 1, 9999, 1, 1], ['size', 'Size', 40, 160, 4, 80], ['paths', 'Paths', 1, 8, 1, 3], ['width', 'Path width', 2, 10, 0.5, 4],
     ['wiggle', 'Wiggle', 0, 1, 0.05, 0.4], ['density', 'Buildings', 0, 1, 0.05, 0.6], ['plot', 'Plot size', 6, 22, 1, 10], ['floors', 'Floors', 1, 10, 1, 4],
-    ['trees', 'Trees', 0, 1, 0.05, 0.4], ['open', 'Open areas', 0, 5, 1, 2]
+    ['trees', 'Trees', 0, 1, 0.05, 0.4], ['open', 'Open areas', 0, 5, 1, 2],
+    ['hills', 'Hills', 0, 1, 0.05, 0], ['water', 'Water', 0, 1, 0.05, 0], ['cliffs', 'Cliffs', 0, 1, 0.05, 0]
   ];
   const PATH_MATS = ['cobble', 'dirt', 'asphalt', 'planks', 'sand', 'stone'];
   const DEF = { pathMat: 'cobble', ground: 'grass' };
@@ -85,6 +88,18 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     // ---- the pieces
     const specs = [], tag = (s) => specs.push(s), has = LG.has;
     const ext = [r1(ox), r1(oz), r1(ox + N * C), r1(oz + N * C)];
+    // hills under it all: towns on flattened spots, paths along the land, nothing growing in the water
+    let land = null;
+    if (o.hills > 0 && gb.terrain) {
+      const flats = plots.map((p) => [r1(X(p[0]) - 1), r1(Z(p[1]) - 1), r1(X(p[2] + 1) + 1), r1(Z(p[3] + 1) + 1)])
+        .concat(opens.map((op) => [r1(X(op.r[0])), r1(Z(op.r[1])), r1(X(op.r[2] + 1)), r1(Z(op.r[3] + 1))]))
+        .concat([[r1(X(start[0] - 3)), r1(Z(start[1] - 3)), r1(X(start[0] + 4)), r1(Z(start[1] + 4))]]);
+      const ts = { type: 'terrain', seed: o.seed, area: ext, hills: o.hills, rough: 0.5, water: o.water, cliffs: o.cliffs, flats,
+        paths: lines.map((pl) => ({ pts: pl.map((q) => [r1(X(q[0]) + 0.5), r1(Z(q[1]) + 0.5)]), width: o.width })) };
+      tag(ts);
+      land = gb.terrain.heights(ts);
+    }
+    const dry = (x, z) => { if (!land) return true; const h = gb.terrain.sample(land, x, z), e = 0.6, sl = Math.hypot(gb.terrain.sample(land, x + e, z) - gb.terrain.sample(land, x - e, z), gb.terrain.sample(land, x, z + e) - gb.terrain.sample(land, x, z - e)) / (2 * e); return h > L.WATER_Y + 0.3 && sl < 0.9; };
     tag({ type: 'floor', area: ext, material: o.ground });
     // paths and open areas as floor patches, merged into rectangles
     function merge(v, fn) {
@@ -114,15 +129,15 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     if (has('tree')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       if (G[j * N + i] !== 0 || R() > o.trees * 0.022) continue;
       let ok = true; for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2; di++) if (at(i + di, j + dj) !== 0) { ok = false; break; }
-      if (ok) { set(i, j, 4); tag({ type: 'tree', at: [r1(X(i) + 0.5 + R()), 0, r1(Z(j) + 0.5 + R())] }); }
+      if (ok) { const tx = r1(X(i) + 0.5 + R()), tz = r1(Z(j) + 0.5 + R()); if (!dry(tx, tz)) continue; set(i, j, 4); tag({ type: 'tree', at: [tx, 0, tz] }); }
     }
     if (has('lamp')) for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       if (G[j * N + i] !== 0 || at(i + 1, j) !== 1 && at(i - 1, j) !== 1 && at(i, j + 1) !== 1 && at(i, j - 1) !== 1) continue;
-      if (R() < 0.012) tag({ type: 'lamp', at: [r1(X(i) + 0.5), r1(Z(j) + 0.5)] });
+      if (R() < 0.012 && dry(X(i) + 0.5, Z(j) + 0.5)) tag({ type: 'lamp', at: [r1(X(i) + 0.5), r1(Z(j) + 0.5)] });
     }
     const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
     if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });
-    return { specs, start: [sx, 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree').length } };
+    return { specs, start: [sx, land ? r1(gb.terrain.sample(land, sx, sz)) : 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree').length, hills: !!land } };
   }
   LG.addKind('area', area, 80);
 
@@ -169,7 +184,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     '#areaSheet .stats { font-size: 12px; color: #9aa4ae; }';
   document.head.appendChild(css);
   const sheet = gb.ui.sheet('areaSheet', 'Area', () => openSheet(), { top: true });
-  const fmt = (k, v) => (k === 'size' || k === 'width' || k === 'plot' ? v + ' m' : k === 'wiggle' || k === 'density' || k === 'trees' ? Math.round(v * 100) + '%' : String(v));
+  const fmt = (k, v) => (k === 'size' || k === 'width' || k === 'plot' ? v + ' m' : k === 'wiggle' || k === 'density' || k === 'trees' || k === 'hills' || k === 'water' || k === 'cliffs' ? Math.round(v * 100) + '%' : String(v));
   function render(stats) {
     const o = P.o, btn = (a, label, on) => '<button type="button" data-a="' + a + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
     sheet.body.innerHTML = '<div class="row">' + btn('dice', 'Dice') + btn('view', P.view === 'top' ? 'View: above' : 'View: around') + btn('keep', 'Keep') + btn('cancel', 'Cancel') + '</div>' +

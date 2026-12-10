@@ -31,9 +31,14 @@ function install(seed) {
   function build() {
     grid.fill(0);
     for (const q of L.solids) {
-      if (q.ramp || q.y1 < 0.45 || q.y0 > 1.6) continue;
+      const gy = L.heightAt ? L.heightAt((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2) : 0;   // on hills, heights count from the ground there
+      if (q.ramp || q.y1 - gy < 0.45 || q.y0 - gy > 1.6) continue;
       for (let x = Math.floor(q.x0 - rm.x0 - 0.3); x <= Math.floor(q.x1 - rm.x0 + 0.3); x++) for (let z = Math.floor(q.z0 - rm.z0 - 0.3); z <= Math.floor(q.z1 - rm.z0 + 0.3); z++)
         if (x >= 0 && z >= 0 && x < W && z < H) grid[z * W + x] = 1;
+    }
+    if (L.terrain && L.terrain.on) for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {   // cliffs are walls
+      const g = L.gradAt(rm.x0 + x + 0.5, rm.z0 + z + 0.5);
+      if (Math.hypot(g[0], g[1]) > L.terrain.maxSlope) grid[z * W + x] = 1;
     }
   }
   build(); B.rebuild = build;

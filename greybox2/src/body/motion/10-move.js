@@ -54,10 +54,19 @@
         }
       }
     }
+    // Hills: ground steeper than the terrain's limit that rises above the feet is a wall (a cliff), pushed back downhill.
+    if (L.terrain.on) for (let k = 0; k < 3; k++) {
+      const gh = L.heightAt(b.pos.x, b.pos.z);
+      if (gh <= b.pos.y + 0.04 || L.inWater(b.pos.x, b.pos.z)) break;
+      const g = L.gradAt(b.pos.x, b.pos.z), sl = Math.hypot(g[0], g[1]);
+      if (sl < L.terrain.maxSlope) break;
+      const push = Math.min(0.5, (gh - b.pos.y) / sl + 0.01);
+      b.pos.x -= g[0] / sl * push; b.pos.z -= g[1] / sl * push;
+    }
   }
 
   function groundBelow(b, R, step) {
-    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
+    let g = L.base(b.pos.x, b.pos.z);   // the ground (terrain or 0); a pool's bed is a solid, so the open floor stops at its rim
     const e = R * 0.5;   // lets the body overhang a ledge a little before falling
     for (const s of solids) {
       if (b.pos.x < s.x0 - e || b.pos.x > s.x1 + e || b.pos.z < s.z0 - e || b.pos.z > s.z1 + e) continue;

@@ -43,7 +43,11 @@ GB.module('camera', { needs: ['render', 'level', 'input'] }, (gb, me) => {
     const L = gb.level;
     ray.set(cam.target, camDir); ray.far = d + 0.3;
     if (camMeshes.n !== L.levelMeshes.length) { camMeshes.list = L.levelMeshes.filter((m) => !m.userData.floor); camMeshes.n = L.levelMeshes.length; }
-    if (camDir.y < -0.01 && !L.inWater(cam.target.x, cam.target.z) && !L.inPit(cam.target.x, cam.target.z)) d = Math.min(d, Math.max(0.5, cam.target.y / -camDir.y - 0.3));
+    if (camDir.y < -0.01 && !L.inWater(cam.target.x, cam.target.z) && !L.inPit(cam.target.x, cam.target.z)) d = Math.min(d, Math.max(0.5, (cam.target.y - L.heightAt(cam.target.x, cam.target.z)) / -camDir.y - 0.3));
+    if (L.terrain.on) for (let k = 1; k <= 12; k++) {   // hills between the camera and its target: come in front of them
+      const u = d * k / 12, px = cam.target.x + camDir.x * u, py = cam.target.y + camDir.y * u, pz = cam.target.z + camDir.z * u;
+      if (py < L.heightAt(px, pz) + 0.35) { d = Math.max(0.5, d * (k - 1) / 12); break; }
+    }
     const hit = ray.intersectObjects(camMeshes.list, false).find((q) => !q.object.userData.cut && q.object.visible);
     if (hit) d = Math.min(d, Math.max(0.5, hit.distance - 0.3));
     camera.position.copy(cam.target).addScaledVector(camDir, d);

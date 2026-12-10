@@ -33,7 +33,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
   ];
   const ROLES = { elder: ['elder', 'mayor', 'chief', 'king', 'queen', 'grandma', 'grandpa'], merchant: ['merchant', 'shopkeeper', 'trader', 'baker', 'smith', 'blacksmith', 'vendor'],
-    guard: ['guard', 'captain', 'sheriff', 'knight'], friend: ['friend', 'buddy', 'sidekick', 'companion', 'dog'], stranger: ['stranger', 'wizard', 'witch', 'hermit', 'ghost', 'spirit', 'oracle'] };
+    guard: ['guard', 'captain', 'sheriff', 'knight'], friend: ['friend', 'buddy', 'sidekick'], stranger: ['stranger', 'wizard', 'witch', 'hermit', 'ghost', 'spirit', 'oracle'] };
   const NAMES = { elder: ['Old Marta', 'Elder Bram', 'Granny Oak', 'Mayor Pell'], merchant: ['Tilly', 'Hob the Trader', 'Mags', 'Corin'], guard: ['Captain Vey', 'Sergeant Ruck', 'Ada'],
     friend: ['Pip', 'Juno', 'Moss'], stranger: ['The Hermit', 'A Pale Stranger', 'Wren'] };
   function planFromText(text) {
@@ -65,8 +65,16 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
     P.shop = P.genre === 'town' || has(lower, ['shop', 'buy', 'merchant', 'store', 'upgrade', 'upgrades', 'trade', 'trader']);
+    // a creature that follows the hero (content/dog: follows, swims, fetches, tricks, can be petted)
+    const pet = lower.match(/\b(dog|puppy|pup|doggo|hound|wolf|fox|cat|kitten|rat|mouse|snake|spider|bird|eagle|hawk|owl|falcon|pet|companion|critter|creature (?:friend|buddy|companion|pal)|animal (?:friend|companion))\b/);
+    if (pet && (/\b(pet|companion|sidekick|buddy|friend|pal|follows?|following|tags? along|loyal|my|your|with a|has a|have a)\b/.test(lower) || /\b(pet|companion)\b/.test(pet[1]))) {
+      const w = pet[1], SP = { dog: 'shiba', puppy: 'shiba', pup: 'shiba', doggo: 'shiba', hound: 'shiba', wolf: 'shiba', fox: 'shiba', cat: 'shiba', kitten: 'shiba', rat: 'rat', mouse: 'rat', snake: 'snake', spider: 'spider', bird: 'eagle', eagle: 'eagle', hawk: 'eagle', owl: 'eagle', falcon: 'eagle' };
+      const kind = SP[w] || 'shiba', size = { wolf: 1.4, fox: 0.9, cat: 0.7, kitten: 0.55, puppy: 0.7, pup: 0.7, mouse: 0.7, owl: 0.7, spider: 0.6 }[w] || 1;
+      P.companion = { species: kind, size, word: /\b(pet|companion|critter|creature|animal)\b/.test(w) ? 'companion' : w };
+    }
     // people to talk to
     for (const [role, words] of Object.entries(ROLES)) if (has(scan, words)) P.talkers.push({ role });
+    if (P.companion) P.talkers = P.talkers.filter((q) => q.role !== 'friend' || /\b(friend|sidekick)\b/.test(lower.replace(/\b(creature|animal) (friend|companion|buddy|pal)\b/g, '')));
     if (P.genre === 'town' && !P.talkers.length) P.talkers.push({ role: 'elder' }, { role: 'merchant' });
     if (P.genre === 'town' && P.talkers.length === 1) P.talkers.push({ role: P.talkers[0].role === 'merchant' ? 'elder' : 'merchant' });
     // the mood: music, weather, the hour
@@ -91,7 +99,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   }
   // the area generator's sliders from the words (towns and open places are built by kits/areagen)
   function areaWords(lower, genre) {
-    const A = genre === 'explore' ? { density: 0.2, trees: 0.7, pathMat: 'dirt', open: 3 } : {};
+    const A = genre === 'explore' ? { density: 0.2, trees: 0.7, pathMat: 'dirt', open: 3, hills: 0.6, water: 0.3 } : {};
     const w = (re) => re.test(lower);
     if (w(/\b(city|downtown|urban|metropolis|cityscape)\b/)) Object.assign(A, { floors: 8, density: 0.85, pathMat: 'asphalt', width: 7, trees: 0.15 });
     if (w(/\b(suburbs?|suburban|neighbou?rhood|cul-de-sac)\b/)) Object.assign(A, { floors: 2, density: 0.7, pathMat: 'asphalt', trees: 0.45 });
@@ -108,6 +116,12 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(narrow)\s+(roads|streets|paths)\b|\balleys?\b|\blanes?\b/)) A.width = 2.5;
     if (w(/\b(skyscrapers?|high-?rises?|tall buildings|tower blocks)\b/)) A.floors = 10;
     if (w(/\b(parks?|plazas?|squares?|gardens?|courtyards?)\b/)) A.open = 4;
+    // the land under it (kits/terrain)
+    if (w(/\b(hills?|hilly|rolling|valleys?|highlands?|slopes?)\b/)) A.hills = Math.max(A.hills || 0, 0.7);
+    if (w(/\b(mountains?|mountainous|peaks?|alpine)\b/)) Object.assign(A, { hills: 1, cliffs: Math.max(A.cliffs || 0, 0.3) });
+    if (w(/\b(cliffs?|canyons?|mesas?|gorges?|ravines?|ledges)\b/)) Object.assign(A, { hills: Math.max(A.hills || 0, 0.65), cliffs: 0.7 });
+    if (w(/\b(lakes?|ponds?|rivers?|streams?|coast|coastal|shore|lagoon|swim|swimming|islands?)\b/)) Object.assign(A, { water: 0.5, hills: Math.max(A.hills || 0, 0.4) });
+    if (w(/\b(flat|plains?|prairie|steppe)\b/) && !w(/\b(hills?|hilly|mountains?)\b/)) Object.assign(A, { hills: 0, cliffs: 0 });
     const pm = lower.match(/\b(cobble|cobbled|cobblestone|dirt|muddy|asphalt|tarmac|wooden|plank|sand|sandy|stone)\s+(roads?|streets?|paths?|lanes?|trails?)\b/);
     if (pm) A.pathMat = { cobbled: 'cobble', cobblestone: 'cobble', muddy: 'dirt', tarmac: 'asphalt', wooden: 'planks', plank: 'planks', sandy: 'sand' }[pm[1]] || pm[1];
     return A;
@@ -262,6 +276,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       things.push({ type: 'npc', name, design: id, dialogue: id, at: [Math.round((st[0] + Math.cos(a) * 4) * 10) / 10, st[1], Math.round((st[2] + Math.sin(a) * 4) * 10) / 10], color: cast[id].look ? cast[id].look.colors.top : '#5d6b7a' });
     });
     if (talkers.length) add('Dialogue', talkers.length + ' to talk to (' + Object.values(cast).map((c) => c.name).join(', ') + ')');
+    if (P.companion) {   // the creature friend starts beside the hero
+      const st = main.start, cn = pick(['Biscuit', 'Pebble', 'Clover', 'Sprout', 'Mochi', 'Pip', 'Nutmeg', 'Fern']);
+      things.push({ type: 'dog', name: cn, species: P.companion.species, size: P.companion.size, at: [Math.round((st[0] + 1.5) * 10) / 10, st[1], Math.round((st[2] + 1) * 10) / 10] });
+      add('Companion', cn + ', a ' + P.companion.word + ' that follows you (pet it, throw it a ball, ask for tricks)');
+    }
     // the hero
     let hero = { body: 'woman' };
     if (P.hero && gb.kit.readBrief && gb.kit.lookDesign) {
@@ -285,6 +304,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
+    if (P.companion) modules.dog = true;   // the companion's content pack
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
       if (P.wallMat) for (const q of things) if ((q.type === 'box' || q.type === 'ramp') && q.material) q.material = P.wallMat;

@@ -42,10 +42,16 @@
   // game file; things a game's code places are not (the code places them again each time it runs).
   const THINGS = {}, PLACED = [];
   const thing = (type, def) => { THINGS[type] = Object.assign({ type }, def); return THINGS[type]; };
+  // Place hooks: `pre(spec)` may return a changed copy to build from (the game file keeps the spec as written);
+  // `post(spec, handle, built)` runs after (terrain lifts things placed at ground level onto the hills).
+  const PLACE_HOOKS = { pre: [], post: [] };
   function place(spec, opts) {
     const def = THINGS[spec && spec.type];
     if (!def) { console.warn('greybox: cannot place a ' + (spec && spec.type) + ' (no module defines it, or its module is off)'); return null; }
-    const handle = def.place(spec) || {};
+    let built = spec;
+    for (const f of PLACE_HOOKS.pre) built = f(built) || built;
+    const handle = def.place(built) || {};
+    for (const f of PLACE_HOOKS.post) f(spec, handle, built);
     const rec = { spec, handle };
     PLACED.push(rec);
     if (opts && opts.record && game.things.indexOf(spec) < 0) game.things.push(spec);
@@ -105,7 +111,7 @@
   const FROZEN = new Set();  // reasons the world is frozen: controls, camera and drawing go on, nothing else moves (pose mode)
   const LIVE_WHEN_FROZEN = new Set(['input', 'camera', 'render', 'ui']);
   const gb = {
-    config: game, game, modules: ON, on, off, emit, phase, thing, things: (type) => THINGS[type] || null, place, unplace, replace, placed: () => PLACED.slice(), time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
+    config: game, game, modules: ON, on, off, emit, phase, thing, things: (type) => THINGS[type] || null, place, unplace, replace, placed: () => PLACED.slice(), placeHooks: PLACE_HOOKS, time: TIME, layer: (n) => DEFS[n] && DEFS[n].layer,
     hold: (why, v) => { if (v === false) HOLDS.delete(why); else HOLDS.add(why); return HOLDS.size > 0; },
     freeze: (why, v) => { if (v === false) FROZEN.delete(why); else FROZEN.add(why); return FROZEN.size > 0; }, get frozen() { return FROZEN.size > 0; },
     settings: SETTINGS, booted: BOOT, engine: ENGINE

@@ -33,7 +33,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
     }
   }
   function groundBelow(b, R, step) {
-    let g = L.inWater(b.pos.x, b.pos.z) || L.inPit(b.pos.x, b.pos.z) ? -100 : 0;
+    let g = L.base(b.pos.x, b.pos.z);
     for (const s of L.solids) {
       if (b.pos.x < s.x0 - R * 0.5 || b.pos.x > s.x1 + R * 0.5 || b.pos.z < s.z0 - R * 0.5 || b.pos.z > s.z1 + R * 0.5) continue;
       const top = L.topAt(s, b.pos.x, b.pos.z);

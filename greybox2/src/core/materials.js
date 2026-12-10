@@ -72,12 +72,54 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
     def.place = (s) => { const h = place(s); if (s.material) paint(h, s.material); return h; };
     def.fields = Object.assign({}, def.fields, { material: Object.keys(DRAW) });
   }
+  // On hills a floor area is a skin laid over the land, a vertex every metre. Ground-level skins are tinted by the
+  // land: sandy near the water, bare rock where it is steep.
+  function drape(x0, z0, x1, z1, lift, tint) {
+    const nx = Math.max(1, Math.ceil(x1 - x0)), nz = Math.max(1, Math.ceil(z1 - z0)), pos = [], uv = [], col = [], idx = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = Math.min(x1, x0 + i), z = Math.min(z1, z0 + j), h = L.heightAt(x, z);
+      pos.push(x, h + lift, z); uv.push(x, -z);
+      if (tint) {
+        const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]), rock = smooth(clamp((sl - 0.55) / 0.5, 0, 1)), sand = 1 - smooth(clamp((h - L.WATER_Y - 0.1) / 0.9, 0, 1));
+        let r = 1, gg = 1, b = 1;
+        r = lerp(r, 1.25, sand); gg = lerp(gg, 1.12, sand); b = lerp(b, 0.62, sand);
+        r = lerp(r, 0.78, rock); gg = lerp(gg, 0.7, rock); b = lerp(b, 0.66, rock);
+        col.push(r, gg, b);
+      }
+    }
+    const W = nx + 1;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    if (tint) geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return geo;
+  }
+  const TINTED = {};
+  function tinted(name) {
+    if (TINTED[name]) return TINTED[name];
+    const m = (material(name) || material('grass')).clone(); m.vertexColors = true;
+    return (TINTED[name] = m);
+  }
+  // when the land changes, floor areas already down are laid over it again
+  gb.on('terrain', () => {
+    for (const r of gb.placed()) if (r.spec.type === 'floor' && r.handle && r.handle.mesh) {
+      const def = gb.things('floor'), h = r.handle;
+      def.remove(h, r.spec); Object.assign(h, def.place(r.spec));   // the same handle, a new skin
+    }
+  });
   // a floor area: a flat skin just above the ground, and its sound underfoot
   function floor(s) {
     const [x0, z0, x1, z1] = s.area || [-5, -5, 5, 5], m = material(s.material || 'grass'), y = (s.y || 0) + 0.004 + (s.layer || 0) * 0.002;
-    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
-    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
-    const mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); mesh.receiveShadow = true;
+    let geo, mesh;
+    if (L.terrain && L.terrain.on && !s.y) { geo = drape(x0, z0, x1, z1, y + 0.02, (s.layer || 0) <= 0); mesh = new T.Mesh(geo, geo.attributes.color ? tinted(s.material || 'grass') : (m || material('grass'))); }
+    else {
+      geo = new T.PlaneGeometry(x1 - x0, z1 - z0); geo.rotateX(-Math.PI / 2);
+      const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
+      mesh = new T.Mesh(geo, m || material('grass')); mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    }
+    mesh.receiveShadow = true; mesh.userData.floorArea = { x0, z0, x1, z1, material: s.material || 'grass', y: s.y || 0, layer: s.layer || 0 };
     gb.render.scene.add(mesh); L.levelMeshes.push(mesh);
     let region = null;
     if (gb.sound && gb.sound.SURF_REGIONS) { region = { x0, z0, x1, z1, surface: SURFACE[s.material] || 'concrete' }; gb.sound.SURF_REGIONS.push(region); }
