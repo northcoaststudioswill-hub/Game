@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.53.0';
+const VERSION='0.54.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -83,8 +83,11 @@ const PAD=()=>IN.dev==='pad'&&!IN.touch;
 const KP=(k,p)=>PAD()?p:k;
 for(const b of BTN){IN.cur[b]=false;IN.prev[b]=false;IN.pr[b]=false;IN.rl[b]=false}
 const KEYS={};
-window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.code]=true;IN.any=true;IN.dev='key';if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(e.code))e.preventDefault();audioWake()});
-window.addEventListener('keyup',e=>{KEYS[e.code]=false});
+window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.code]=true;KNEW[e.code]=1;IN.any=true;IN.dev='key';if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(e.code))e.preventDefault();audioWake()});
+/* a tap shorter than a frame: keep the key down until the next frame has seen it, or it never happened (v0.54) */
+const KNEW={},KLATE=[];
+window.addEventListener('keyup',e=>{if(KNEW[e.code])KLATE.push(e.code);else KEYS[e.code]=false});
+function keysSeen(){for(const k in KNEW)delete KNEW[k];while(KLATE.length)KEYS[KLATE.pop()]=false}
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 const TS={id:-1,ox:0,oy:0,x:0,y:0,rid:-1,rx:0,ry:0,btn:{},latch:{},rq:[],rk:'',sw:null,bid:-1,bsw:false};
 /* the skill stick's flight recorder. A phone flick can land, move and lift between two frames; read once a frame, the game would

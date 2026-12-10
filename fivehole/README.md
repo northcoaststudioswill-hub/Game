@@ -10,6 +10,15 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.54 — the first five minutes
+
+A brand-new save, walked through the way a stranger would play it: title, WHO ARE YOU, the roster or BUILD YOUR OWN, FIRST TIME ON THE ICE, Stick School, and a first game. Fixes from that:
+
+- **Quick key taps always count.** A key pressed and released inside one frame used to be lost, so a fast tap on Enter or Space sometimes did nothing. The key now stays down until the game has seen it. (Touch already worked this way.)
+- **The name box no longer covers YOUR NAME.** When you type your name it sits inside the panel, under OK, on a phone or a computer.
+- **Your first game tells you how to skate.** The first hint is now W A S D (or the left stick, or drag on the left on a phone) and turbo. Once you've skated for about two seconds it moves on to the shooting and checking hints.
+- Not changed: on the BUILD YOUR OWN screen the face is lit from behind, so light skin can look grey and darker skin very dark. It's the lighting on that screen, not the skin colours. Worth a look on a real phone.
+
 ## v0.53 — penalty shots
 
 - **Penalty shots.** If you're on a breakaway and someone checks you from behind, the whistle goes. Everybody else waits at the boards, and you get the puck at centre ice, alone with the keeper. It works the other way too: catch somebody from behind on their breakaway and they get one on your goalie. It replaces the penalty. A goal counts; a save, a miss, a dead puck or eight seconds and it's a faceoff. Not in RUCKUS (no whistle), the drills, the shootout, half-ice 1 on 1 or online games.

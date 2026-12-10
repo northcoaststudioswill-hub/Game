@@ -44,6 +44,8 @@ function drawMenu(m,top){if(m.kind==='pick'){drawPick(m,top);return}const R=rows
  const maxH=(low?VH*.56:VH-16)-head-(m.foot?30:8)-22,vis=Math.max(3,Math.min(n,Math.floor(maxH/rh)));
  if(m.sel<m.top)m.top=m.sel;if(m.sel>=m.top+vis)m.top=m.sel-vis+1;m.top=clamp(m.top,0,Math.max(0,n-vis));
  const H=head+vis*rh+26+(m.foot?26:0),y=low?VH-H-6:Math.max(6,(VH-H)/2);
+ if(m.nameMenu&&top){const el=document.getElementById('nameIn'),sr=stage.getBoundingClientRect(),k=sr.width/VW; /* the name box sits in the panel, under OK, not over the title (v0.54) */
+  el.style.left=(sr.left+window.scrollX+(x+W/2)*k)+'px';el.style.top=(sr.top+window.scrollY+(y+head+rh+(H-head-rh)/2)*k)+'px';el.style.width=Math.min(320,(W-16)*k)+'px'}
  if(!m.low){hx.fillStyle='rgba(7,5,14,.55)';hx.fillRect(0,0,VW,VH)}
  panel(x,y,W,H,'#1d1530','#ffd94d');r('#2a1e48',x,y,W,head-4);
  fitText(m.title,x+8,y+5,3,W-(m.back===null?16:70),'#ffd94d');if(m.sub)fitText(typeof m.sub==='function'?m.sub():m.sub,x+8,y+23,1,W-16,'#a8a0c0');
@@ -109,7 +111,7 @@ function creator(){if(!S.look)S.look=newLook();const L=S.look,re=()=>{buildCusto
   {t:'HEIGHT',r:nm('s'),adj:1,on:cyc('s',11)},{t:'BUILD',r:nm('w'),adj:1,on:cyc('w',7)},{t:'FACE',r:nm('face'),adj:1,on:cyc('face',MOUTHS.length*BROWS.length)},
   {t:'DONE. LACE UP.',col:'#58d078',on:()=>{S.ch='custom';if(!S.name)S.name='ROOKIE';re();save();SHOW=null;closeAll();firstStop()}}]})}
 function askName(then){const el=document.getElementById('nameIn');el.value=S.name||'';el.style.display='block';el.placeholder='TAP TO TYPE';
- const done=()=>{S.name=el.value.toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').trim().slice(0,10)||'ROOKIE';el.style.display='none';el.onkeydown=null;if(MENUS.length&&MENUS[MENUS.length-1].nameMenu)MENUS.pop();save();if(then)then()};
+ const done=()=>{S.name=el.value.toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').trim().slice(0,10)||'ROOKIE';el.style.display='none';el.onkeydown=null;el.style.left=el.style.top=el.style.width='';if(MENUS.length&&MENUS[MENUS.length-1].nameMenu)MENUS.pop();save();if(then)then()};
  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done()}};try{el.focus()}catch(e){}
  openMenu({title:'YOUR NAME',sub:'Up to ten letters.',low:true,nameMenu:1,back:done,rows:[{t:'OK',on:done}]})}
 let SHOW=null; /* a character standing for the camera behind a menu */
