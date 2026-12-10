@@ -10,6 +10,28 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.42.0 — the Pond Classic
+
+A weekly tournament on the bank. Pappy's bracket board stands by the path
+(a chalk bracket on a slate, a blue sign), and it is on the hub menu under
+ON THE BANK.
+
+- 60 HC to enter. Pick two linemates for the week; Pappy draws an
+  eight-team bracket: yours and seven local teams made from the cast
+  (the Drain Daddies, the Gas-N-Go Night Shift, the Dome Committee, the
+  Van, the Good Boys, the Seers, the Algorithm and Friends, the Lantern
+  Hill Kids, the Other Side of the Bay).
+- Quarters, semis, the final, all on the Pond, first to 5. Your game is
+  against that team's three. The other games play themselves (the better
+  side usually wins) and the bracket fills in with the scores.
+- 80 HC for the quarters, 140 for the semis, 500 to win it. Lose and you
+  are out; the rest of the bracket plays out so you see who won. Walk out
+  of a Classic game and you are out. A new bracket after the week turns.
+- POND CLASSICS counts in your numbers. LORE.md has the teams.
+
+Checked on the test rig (`pc1.js`: entering, the bracket, the real game
+against the right team, the run to the title, a loss, walking out, pictures).
+
 ## v0.41.0 — line changes and shift fatigue
 
 - **Shift fatigue:** time on the ice wears your legs down. Turbo wears them

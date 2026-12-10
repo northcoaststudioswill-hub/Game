@@ -98,6 +98,11 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  b.sph(-45,5,212,7,6,7,10,6,'#e8eef8','#ffffff');b.sph(-45,13,212,5,4.5,5,10,6,'#e8eef8','#ffffff');b.sph(-45,19.5,212,3.6,3.4,3.6,8,5,'#e8eef8','#ffffff');
  b.xf(-45,19.5,208.6,1.5708,0,0).cyl(0,0,0,.6,0,3,5,'#e88020').rst();b.box(-45,13.5,207.2,.8,.8,.6,dk);b.box(-45,11,207.4,.8,.8,.6,dk);b.box(-46.4,20.4,209,.7,.7,.5,dk);b.box(-43.6,20.4,209,.7,.7,.5,dk);
  b.cyl(-45,22.6,212,3,3,.5,8,dk);b.cyl(-45,22.8,212,2.1,2.1,3.8,8,dk);b.xf(-51,13,212,0,0,.9).box(0,0,0,.6,9,.6,'#4a3020').rst();b.xf(-39,13,212,0,0,-.9).box(0,0,0,.6,9,.6,'#4a3020').rst();
+ /* v0.42 Pappy's bracket board for the Pond Classic: two posts, a slate, the bracket in chalk */
+ {const x=-62,z=194;for(const sx of[-12,12])b.box(x+sx,8,z,1.2,16,1.2,'#4a3020');b.box(x,11,z,24,10,.8,'#1a2030','#243048');
+  for(let i=0;i<4;i++){const y=7.2+i*2.5;b.box(x-9.6,y,z-.5,3.6,.3,.2,'#e4e8f4');}for(let i=0;i<2;i++){const y=8.45+i*5;b.box(x-7.7,y,z-.5,.3,2.8,.2,'#e4e8f4');b.box(x-5.9,y,z-.5,3.4,.3,.2,'#e4e8f4')}
+  for(let i=0;i<4;i++){const y=7.2+i*2.5;b.box(x+9.6,y,z-.5,3.6,.3,.2,'#e4e8f4')}for(let i=0;i<2;i++){const y=8.45+i*5;b.box(x+7.7,y,z-.5,.3,2.8,.2,'#e4e8f4');b.box(x+5.9,y,z-.5,3.4,.3,.2,'#e4e8f4')}
+  for(const sx of[-1,1]){b.box(x+sx*4.2,10.95,z-.5,.3,5.3,.2,'#e4e8f4');b.box(x+sx*2.6,10.95,z-.5,3.2,.3,.2,'#e4e8f4')}b.box(x,10.95,z-.5,2,1.6,.2,'#ffd94d')}
  /* the Shack: Gas Guy's. A booth with an open front, a counter, a slanted roof, the menu board */
  {const B=SHACKB,xm=(B.x0+B.x1)/2;b.box(xm,B.h/2,B.z1,B.x1-B.x0,B.h,1.4,'#7a3a2a','#9a5038');for(const x of[B.x0,B.x1])b.box(x,B.h/2,(B.z0+B.z1)/2,1.4,B.h,B.z1-B.z0,'#7a3a2a','#9a5038');
   for(let y=1.6;y<B.h;y+=2.6){b.box(xm,y,B.z1-.8,B.x1-B.x0-1,.3,.3,'#5a2a20');}
@@ -114,6 +119,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  SH.bank=b.done();
  /* lit glass and the store sign: drawn unlit, so they glow */
  b=new MB();const wg='#ffd890';{const B=STOREB;glass(b,113,8,B.z0-.6,15,8,-1,'#ffe0a0');glass(b,147,8,B.z0-.6,15,8,-1,'#ffe0a0');b.box(130,B.h+5,B.z0-.2,36,5.5,.6,'#58d8b0','#9ff5e8')}
+ b.box(-62,17.6,193.4,22,2.6,.5,'#7de3ff','#c8f4ff');
  {const B=SHACKB,xm=(B.x0+B.x1)/2;b.box(xm,B.h+6.2,B.z0-1.6,26,4.6,.6,'#ff8a3a','#ffc080');for(let i=0;i<4;i++)b.box(xm-6+i*4,12.6-i%2*1.4,B.z1-2,2.6,.6,.3,'#ffe0a0')}
  for(const x of[-150,-75,75,150])b.box(x,31.5,140,3.6,4,3.6,'#ffe8b0','#fff4d0');
  for(const g of GATES){for(const zf of[-.6,1.6])for(let i=0;i<=10;i++){const x=g-GHW-1.5+i*(GHW*2+3)/10;b.box(x,20.2,RZ+zf,1,1,.4,['#ff6a6a','#ffd94d','#7de3ff','#58d078'][i%4])}
@@ -214,6 +220,7 @@ const BANK=[
  {id:'desmond',x:-94,z:RZ+13,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
  {id:'nexx',x:78,z:RZ+13,yaw:3.1416,st:'film',say:'STAY THERE. NO, THERE. OK, NOW DO SOMETHING.'},
  {id:'gasguy',x:55,z:203,yaw:3.1416,st:'stand',say:'AIR IS FREE. THE COCOA IS NOT.'},
+ {id:'pappy',x:-50,z:190,yaw:3.1416,st:'stand',say:'I HAVE RUN THE CLASSIC SINCE BEFORE THE DOME. THE BRACKET IS IN PENCIL. I HAVE A RUBBER.'},
  {id:'trish',x:0,z:146,yaw:1.5708,st:'shovel',walk:1,say:'UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF.'}];
 function bankPos(B){if(typeof SBF!=='undefined'&&SBF.on&&SBF.B===B){const y=GM&&GM.P[0];return{x:SBF.pos[0],z:SBF.pos[1],yaw:y?Math.atan2(y.x-SBF.pos[0],y.z-SBF.pos[1]):B.yaw,spd:0}}if(!B.walk)return B;const t=time*.09,x=Math.sin(t)*140,vx=Math.cos(t);return{x,z:146,yaw:vx>0?1.5708:-1.5708,spd:Math.abs(vx)*12}}
 function bankNear(y){let best=null,bd=17;for(const B of BANK){if(!CHX[B.id])continue;const q=bankPos(B),d=hyp(q.x-y.x,q.z-y.z);if(d<bd){bd=d;best=B}}return best}
@@ -226,14 +233,15 @@ const BANKSPOT=[
  {id:'couch',n:'THE COUCH',x:-130,z:195,c:'#58a8f8',r:10,say:'THE HIGHLIGHTS ARE ON. THEY ARE ALWAYS ON.',crib:1,need:'cr_couch'},
  {id:'fish',n:'ICE FISHING',x:-212,z:203,c:'#7de3ff',r:11,say:'A HOLE, A LINE, A BUCKET. MOSTLY PATIENCE.'},
  {id:'shack',n:'THE SHACK',host:'gasguy',x:55,z:186,c:'#ff8a3a',r:14},
+ {id:'classic',n:'THE POND CLASSIC',host:'pappy',x:-62,z:176,c:'#7de3ff',r:13},
  {id:'mirror',n:'MY CRIB',x:-130,z:178,c:'#ffd94d',r:9,say:'HOME. WHAT YOU HAVE, AND WHAT IT DOES.',crib:1}];
 function spotNear(y){let best=null,bd=1e9;for(const s of BANKSPOT){if(s.need&&!cribHas(s.need))continue;const d=hyp(y.x-s.x,y.z-s.z);if(d<s.r&&d<bd){bd=d;best=s}}return best}
 function spotSay(s){if(s.say)return s.say;const c=CHX[s.host];return c?c.n+': '+HOSTSAY[s.host]:''}
-Object.assign(HOSTSAY,{gasguy:'CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD.',edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
+Object.assign(HOSTSAY,{pappy:'EIGHT TEAMS. ONE WEEK. NO REMATCHES. I KEEP THE PENCIL.',gasguy:'CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD.',edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
 
 /* ---------------- the menus ---------------- */
 function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
- if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu()}
+ if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu()}
 /* Gas Guy's shack: one thing in your pocket for the next game. Eat it at the puck drop */
 const SNACK=[{id:'sn0',n:'HOT COCOA',d:'+6 PASSING next game. Warm hands, soft passes.',cost:30,k:'pas',v:6},
  {id:'sn1',n:'HAND WARMERS',d:'+6 HANDS next game. Two in each glove.',cost:45,k:'hnd',v:6},

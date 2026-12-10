@@ -172,6 +172,7 @@ Out in the cold, you can see their breath.
 | MERV'S DRILLS | Merv | Six drills with bronze, silver and gold, P-U-C-K among them. |
 | FREE SKATE | Pond MENU | An empty sheet and a bucket of pucks. |
 | THE NORTH COAST CUP | The Elder | 150 HC to enter (free on Open Cup day). Quarter-final at the Gas-N-Go Lot, semi in the Cage, the final under the Dome. Draft a new line every round. Lose once and you are out. 2000 HC to the winner. |
+| THE POND CLASSIC | Pappy's board, on the bank | 60 HC. A weekly eight-team bracket on the Pond: you, two linemates picked for the week, and seven local teams. First to 5, lose once and you are out; the other games play themselves. 80 HC for the quarters, 140 for the semis, 500 to win it. Walk out and you are out. |
 | THE LINK | Lil Cache | Online: see who else has the page open, then VERSUS or SAME TEAM. |
 
 **How hard** (from ON TWO): ROOKIE (*Slower, softer, pays 70%.*), PRO (*The standard.*), LEGEND (*Faster, meaner, pays 150%.*).
@@ -213,6 +214,28 @@ Merv, during P-U-C-K:
 **Play calls** (GOT NEXT's 1/2/3, ON TWO's huddle): **SPREAD**: Your line plays it straight. · **CRASH**: Both of them go to the net when you have it. · **HOME**: They stay back and keep it safe.
 
 ---
+
+### The Pond Classic (v0.42)
+
+Pappy has run it *"since before the Dome"*. The bracket is on a slate board on two posts by the bank path, drawn
+in chalk, with a blue sign over it. *"The bracket is in pencil. I have a rubber."* At the board: *"EIGHT TEAMS. ONE
+WEEK. NO REMATCHES. I KEEP THE PENCIL."*
+
+The teams (made up for the Classic, all out of the cast; Pappy fills a short team from the same side):
+
+| Team | Short | Who |
+|---|---|---|
+| THE DRAIN DADDIES | DRAIN DADS | Brick, Bobby Ratchet, Kyron Strains |
+| GAS-N-GO NIGHT SHIFT | NIGHT SHIFT | Vern, Trish, Edric Sorrel |
+| THE DOME COMMITTEE | COMMITTEE | Mayor Glenn, Officer Todd, Desmond |
+| THE VAN | THE VAN | Gary, Marcus, Derek |
+| THE GOOD BOYS | GOOD BOYS | Louie, Beef, Lil Cache |
+| THE SEERS | SEERS | The Elder, The Oracle, Mort the Oracle |
+| THE ALGORITHM AND FRIENDS | ALGORITHM | The Algorithm, The Feed, Volt |
+| LANTERN HILL KIDS | HILL KIDS | Lil Bottie, Ruby, Nexx |
+| THE OTHER SIDE OF THE BAY | OTHER SIDE | Zeke, June, Saphhy |
+
+Seven of them make each week's bracket, with yours ("YOUR NAME'S LOT").
 
 ## 4. The booth: Hal and Nigel
 

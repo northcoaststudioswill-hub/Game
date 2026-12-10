@@ -170,3 +170,41 @@ function cupResult(cfg,win,L){let hc=0;if(win){if(cfg.cup>=2){hc=CUPPRIZE;life('
 function pctParts(){const items=STICKS.length+CELLYS.length;return[['TROPHIES',ACH.filter(a=>S.ach[a.id]).length,ACH.length,40],['THE LADDER',Math.min(6,S.ladder),6,15],['RANK',rankOf(S.rep),RANKS.length-1,15],
  ['STICKS AND CELLYS',Math.min(items,S.owned.length),items,20],['THE CUP',(S.life.cups||0)>0?1:0,1,10]]}
 function pct(){let v=0;for(const p of pctParts())v+=p[1]/p[2]*p[3];return Math.floor(v+1e-6)}
+/* ---------------- v0.42 THE POND CLASSIC: a weekly eight-team bracket on the Pond, run off Pappy's board on the bank ----------------
+   Seven local teams and yours. First to 5, lose once and you are out; the other games play themselves between your rounds. */
+const PCT=[{n:'THE DRAIN DADDIES',s:'DRAIN DADS',ids:['brick','ratchet','kyron']},{n:'GAS-N-GO NIGHT SHIFT',s:'NIGHT SHIFT',ids:['vern','trish','edric']},
+ {n:'THE DOME COMMITTEE',s:'COMMITTEE',ids:['glenn','todd','desmond']},{n:'THE VAN',s:'THE VAN',ids:['gary','marcus','derek']},{n:'THE GOOD BOYS',s:'GOOD BOYS',ids:['louie','beef','cache']},
+ {n:'THE SEERS',s:'SEERS',ids:['elder','oracle','mort']},{n:'THE ALGORITHM AND FRIENDS',s:'ALGORITHM',ids:['algo','feed','volt']},{n:'LANTERN HILL KIDS',s:'HILL KIDS',ids:['bottie','ruby','nexx']},
+ {n:'THE OTHER SIDE OF THE BAY',s:'OTHER SIDE',ids:['zeke','june','saphhy']}];
+const PCR=['QUARTERS','SEMIS','THE FINAL'],PCFEE=60,PCWIN=[80,140],PCPRIZE=500;
+const pcWeek=()=>Math.floor((Date.now()/864e5+3)/7);
+function pcStr(T){let s=0,n=0;for(const id of T.ids){const c=CHX[id];if(c){s+=ovrOf(chAttr(c));n++}}return n?s/n:60}
+function pcNew(mates){const me=myCh(),used=[me.id].concat(mates),T=[{n:((S.name||me.n)+"'S LOT").toUpperCase(),s:(S.name||me.n).slice(0,10).toUpperCase(),ids:[me.id].concat(mates),you:1}];
+ for(const t of shuffle(PCT.slice())){if(T.length>=8)break;const ids=t.ids.filter(id=>CHX[id]&&!CHX[id].cut&&!used.includes(id));if(ids.length<3){const extra=shuffle(pool(t.ids.length&&CHX[t.ids[0]]?CHX[t.ids[0]].side:'MB',used.concat(ids)));while(ids.length<3&&extra.length)ids.push(extra.pop().id)}if(ids.length<3)continue;used.push(...ids);T.push({n:t.n,s:t.s,ids})}
+ const ord=[0].concat(shuffle([1,2,3,4,5,6,7]));return{wk:pcWeek(),T,R:[ord],res:[],r:0,out:0,done:0,live:0,mates}}
+/* a game nobody watched: the better side usually, first to 5 */
+function pcSim(P,a,b){const k=1/(1+Math.exp(-(pcStr(P.T[a])-pcStr(P.T[b]))/5)),w=Math.random()<k?a:b,l=w===a?b:a,ls=Math.floor(Math.random()*5);return{a,b,w,sa:w===a?5:ls,sb:w===b?5:ls}}
+/* finish a round: ours is already in res (if we were in it), the rest simulated; the winners go through */
+function pcRound(P){const R=P.R[P.r],done=P.res[P.r]=P.res[P.r]||[];for(let i=0;i<R.length;i+=2){if(done.some(m=>m.a===R[i]||m.b===R[i]))continue;done.push(pcSim(P,R[i],R[i+1]))}
+ done.sort((x,y)=>R.indexOf(x.a)-R.indexOf(y.a));if(R.length>2){P.R[P.r+1]=done.map(m=>m.w);P.r++}else P.done=1}
+function pcOpp(P){const R=P.R[P.r],i=R.indexOf(0);return i<0?-1:R[i^1]}
+function pcPlay(){const P=S.pc,o=pcOpp(P);if(o<0)return;const T=P.T[o];P.live=1;save();closeAll();
+ startGame({mode:'s3',tier:0,pc:P.r,mates:P.mates,cap:T.ids[0],foes:T.ids.slice(1),bet:0,boost:-1});if(GM)GM.names=[P.T[0].s,T.s]}
+function pcResult(cfg,win,G,L){const P=S.pc;if(!P||!P.live)return 0;P.live=0;const o=pcOpp(P),ys=G.score[0],ts=G.score[1];let hc=0;
+ (P.res[P.r]=P.res[P.r]||[]).push({a:0,b:o,w:win?0:o,sa:ys,sb:ts});const r=P.r;
+ if(win){if(r>=2){hc=PCPRIZE;life('classics');L.push(['POND CLASSIC CHAMPIONS','+'+PCPRIZE,'#ffd94d']);sfx('rank')}else{hc=PCWIN[r];L.push(['POND CLASSIC · '+PCR[r]+' WON','+'+hc,'#58d078'])}}
+ else{P.out=1;L.push(['OUT OF THE POND CLASSIC',P.T[o].n+' GO THROUGH','#e84a5f'])}
+ pcRound(P);if(P.out)while(!P.done)pcRound(P);save();return hc}
+function pcLine(P,m){const A=P.T[m.a],B=P.T[m.b];return{t:(m.w===m.a?'▸ ':'  ')+A.s+'  '+m.sa+' – '+m.sb+'  '+B.s+(m.w===m.b?' ◂':''),col:m.a===0||m.b===0?'#9ff5e8':'#d8d4e6',on:()=>{}}}
+function classicMenu(){if(S.pc&&S.pc.wk!==pcWeek()&&!S.pc.live&&(S.pc.done||S.pc.out))S.pc=null;
+ openMenu({title:'THE POND CLASSIC',sub:'Eight teams, one week, the Pond. First to 5. Lose once and you are out.',rows:()=>{const P=S.pc,R=[];
+  if(!P){R.push({t:'ENTER',r:PCFEE+' HC',dis:S.hc<PCFEE,why:'NOT ENOUGH HC',col:'#58d078',d:'Pick two to skate with all week. Pappy draws the bracket.',on:()=>{const me=myCh(),cand=shuffle(pool(S.side,[me.id])).slice(0,8).map(c=>c.id);
+    pickMenu({title:'THE POND CLASSIC · YOUR LOT',sub:'Two to skate with all week.',list:cand,count:2,go:'DRAW THE BRACKET',attr:c=>tAttr(c,TIERS[0].ovr*.5+hmLv(c.id)*2),on:ids=>{S.hc-=PCFEE;S.pc=pcNew(ids);sfx('buy');save();closeAll();classicMenu()}})}});
+   R.push({sep:1},{t:'WIN IT',r:PCPRIZE+' HC',on:()=>{}},{t:'A ROUND',r:PCWIN.join(' · ')+' HC',on:()=>{}},{t:'CLASSICS WON',r:String(S.life.classics||0),on:()=>{}});return R}
+  const o=pcOpp(P);
+  if(P.done){const ch=P.res[2]&&P.res[2][0]?P.T[P.res[2][0].w]:null;R.push({t:ch?(ch.you?'YOU WON THE CLASSIC':'WON BY '+ch.n):'DONE',col:'#ffd94d',r:'',d:'A new bracket goes up next week.',on:()=>{}})}
+  else if(P.out)R.push({t:'YOU ARE OUT',col:'#e84a5f',on:()=>{}});
+  else if(o>=0)R.push({t:'PLAY '+PCR[P.r],r:'vs '+P.T[o].s,col:'#58d078',d:P.T[o].n+': '+P.T[o].ids.map(id=>CHX[id]?CHX[id].n:id).join(', ')+'. Walk out and you are out.',on:pcPlay});
+  for(let r=0;r<3;r++){const rs=P.res[r],RR=P.R[r];if(!RR)break;R.push({sep:1,t:PCR[r]});
+   if(rs&&rs.length)for(const m of rs)R.push(pcLine(P,m));else for(let i=0;i<RR.length;i+=2)R.push({t:'  '+P.T[RR[i]].s+'  vs  '+P.T[RR[i+1]].s,col:RR[i]===0||RR[i+1]===0?'#9ff5e8':'#a8a0c0',on:()=>{}})}
+  return R}})}

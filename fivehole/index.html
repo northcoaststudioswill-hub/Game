@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.41.0';
+const VERSION='0.42.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -3200,7 +3200,7 @@ const STN=[
  {id:'locker',n:'LOCKER ROOM',host:'mama',x:-70,z:52,c:'#f078a8'},{id:'cup',n:'THE CUP',host:'elder',x:0,z:56,c:'#ffd94d'},{id:'shop',n:'PRO SHOP',host:'vern',x:70,z:52,c:'#e88020'}];
 const HOSTSAY={elder:'I REMEMBER THE FIRST CUP. IT WAS A BUCKET.',june:'NOBODY TOUCH MY SEEDS. OR MY PUCKS.',beef:'WOOF. (NO WHISTLE.)',glenn:'SIX RUNGS. I AM THE LAST ONE. TEMPORARILY.',merv:'HELLO, SMALL ONE. FIVE TRIES.',cache:'IT IS NOT STEALING. IT IS MATCHMAKING.',pappy:'THIS WAS THREE TENTS AND A POND.',mama:'I HAVE BEEN UP SINCE 4. LACE UP.',vern:'TWO STARS. CASH ONLY.'};
 let HUBN=null; /* the station you are standing at */
-function enterHub(){SCR='hub';scrT=0;closeAll();if(S.cup&&S.cup.live){S.cup=null;save();toast('YOU WALKED OUT OF THE CUP','#e84a5f')}ensureDaily();const me=myCh();
+function enterHub(){SCR='hub';scrT=0;closeAll();if(S.cup&&S.cup.live){S.cup=null;save();toast('YOU WALKED OUT OF THE CUP','#e84a5f')}if(S.pc&&S.pc.live){const P=S.pc;P.live=0;P.out=1;const o=pcOpp(P);(P.res[P.r]=P.res[P.r]||[]).push({a:0,b:o,w:o,sa:0,sb:5});while(!P.done)pcRound(P);save();toast('YOU WALKED OUT OF THE CLASSIC','#e84a5f')}ensureDaily();const me=myCh();
  startMatch({mode:'hub',tier:0,teams:[[{ch:me,attr:myAttr(),human:'local',stick:S.stick,celly:CELLYS.findIndex(c=>c.id===S.celly),name:S.name||me.n,juice:100}],[]],goalies:[null,null]});
  GM.phase='live';GM.ev.length=0;CALLS.length=0;BOOTHQ=null;music('menu');const y=GM.P[0];y.x=0;y.z=30;GM.puck.x=10;GM.puck.z=20;y.land=0;SHORE.ic=0;{const d=STN.find(s=>s.id===HUBD),e=BANKSPOT.find(s=>s.id===HUBD);if(d){y.x=d.x*.8;y.z=d.z*.62;y.yaw=Math.atan2(-y.x,-y.z);GM.cam.x=y.x;GM.cam.z=y.z;GM.cam.yaw=y.yaw;GM.cam.init=0}
   else if(e){y.land=1;y.x=e.x;y.z=e.z-(e.crib?4:10);y.yaw=3.1416;SHORE.ic=e.crib?1:0;GM.cam.yaw=y.yaw;GM.cam.init=0}}
@@ -3212,7 +3212,7 @@ function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let
  netHub(dt)}
 function openStation(id){if(BANKSPOT.some(s=>s.id===id)){openSpot(id);return}sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu()}
-function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
+function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
 function hubRefl(){const y=GM.P[0];SKALE=SKS;for(const s of STN){const hc=CHX[s.host];drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1},{noshadow:1})}
  if(!y.land)drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),em:y.em},{noshadow:1});SKALE=1}
 function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCrib;drawRink({plain:false,refl:hubRefl,cuts:1,gates:1,inCrib:inC});if(FOOTS)decalDraw(FOOTS,false);if(!y.land)iceFx(y,1);drawShorePeople(inC);drawBank(inC);SKALE=SKS;
@@ -3272,7 +3272,7 @@ function startGame(o){const md=MODES[o.mode],T=TIERS[o.tier||0],me=myCh(),os=S.s
   if(md.size>=3&&A.length>=3&&o.mode!=='hub'){const sa=shuffle(pool(S.side,A.map(s=>s.ch.id).concat([gl[0]]))).pop(),sb=P.filter(c=>c.id!==gl[1]).pop();
    o.spares=[sa?{ch:sa,attr:tAttr(sa,T.ovr*.5+hmLv(sa.id)*2),stick:aiStick(sa)}:null,sb?{ch:sb,attr:tAttr(sb,ov),stick:aiStick(sb),celly:hashS(sb.id)%5}:null]}}
  closeAll();SCR='match';scrT=0;CALLS.length=0;BOOTHQ=null;LASTCFG=o;
- startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,spares:o.spares,bet:o.bet||0,lad:o.lad,cup:o.cup,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes)GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
+ startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,spares:o.spares,bet:o.bet||0,lad:o.lad,cup:o.cup,pc:o.pc,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes)GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
 let LASTCFG=null;
 function ladderMenu(){const L=LADDER[S.side],i=Math.min(S.ladder,5),done=S.ladder>=6;
  openMenu({title:'THE LADDER',sub:'One on one, and the goalies. First to 3, win by 2.',rows:L.map((id,k)=>({t:(k+1)+'. '+CHX[id].n,r:k<S.ladder?'BEATEN':k===i&&!done?'NEXT':'',dis:k>i,rc:k<S.ladder?'#58d078':'#ffd94d',d:CHX[id].tag,why:'BEAT THE RUNG BELOW FIRST',on:()=>{closeAll();startGame({mode:'l1',tier:Math.min(3,(k/2)|0),lad:k})}})),sel:i})}
@@ -3296,7 +3296,7 @@ function boardMenu(){ensureDaily();openMenu({title:'THE BOARD',sub:()=>pct()+'% 
   S.daily.ids.forEach((ci,j)=>{const c=CONTRACTS[ci],v=Math.min(c[2],(S.life[c[1]]||0)-(S.daily.base[c[1]]||0));R.push({t:c[0],r:S.daily.done[j]?'PAID':v+'/'+c[2]+' · '+c[3]+' HC',rc:S.daily.done[j]?'#58d078':'#ffd94d'})});
   const n=ACH.filter(a=>S.ach[a.id]).length;R.push({sep:1,t:'TROPHIES '+n+' / '+ACH.length});
   for(const a of ACH)R.push({t:a.n,r:S.ach[a.id]?'DONE':Math.min(a.t,S.life[a.k]||0)+'/'+a.t,rc:S.ach[a.id]?'#58d078':'#8d84a8',d:a.d+' Pays '+a.hc+' HC.',col:S.ach[a.id]?'#ffd94d':undefined});
-  R.push({sep:1,t:'YOUR NUMBERS'});for(const k of[['games','GAMES'],['wins','WINS'],['goals','GOALS'],['ast','ASSISTS'],['hits','CHECKS'],['stl','TAKEAWAYS'],['scraps','SCRAPS WON'],['cups','CUPS'],['bestG','MOST GOALS, ONE GAME'],['soBest','SHOOTOUT BEST']])R.push({t:k[1],r:String(S.life[k[0]]||0)});
+  R.push({sep:1,t:'YOUR NUMBERS'});for(const k of[['games','GAMES'],['wins','WINS'],['goals','GOALS'],['ast','ASSISTS'],['hits','CHECKS'],['stl','TAKEAWAYS'],['scraps','SCRAPS WON'],['cups','CUPS'],['classics','POND CLASSICS'],['bestG','MOST GOALS, ONE GAME'],['soBest','SHOOTOUT BEST']])R.push({t:k[1],r:String(S.life[k[0]]||0)});
   R.push({t:'RESPECT',r:S.rep+' · '+RANKS[rankOf(S.rep)][0]});return R},sel:1})}
 function optionsMenu(){const CAMN=['FOLLOW YOU','TV (SIDE ON)','HIGH UP-ICE','CLOSE FOLLOW'];openMenu({title:'OPTIONS',rows:()=>[
  {t:'SOUND',r:String(S.set.sfx),adj:1,on:d=>{S.set.sfx=clamp(S.set.sfx+d,0,10);save()}},{t:'MUSIC',r:String(S.set.music),adj:1,on:d=>{S.set.music=clamp(S.set.music+d,0,10);save()}},
@@ -3385,13 +3385,13 @@ function matchDone(){const G=GM,y=G.P[G.me>=0&&G.me!==undefined?G.me:G.you];if(!
   L.push([win?'THE WIN':'SHOWING UP',Math.round((win?70:30)*T.mult)+' HC'],['GOALS '+st.g+' · ASSISTS '+st.a,'+'+(st.g*12+st.a*8)],['CHECKS '+st.h+' · TAKEAWAYS '+st.stl,'+'+(st.h*4+st.stl*5)]);
   if(cfg.bet){if(win){const w=Math.round(cfg.bet*BETX[cfg.bet]);hc+=w;life('betsWon');L.push(['BRICK PAYS UP x'+BETX[cfg.bet],'+'+w,'#58d078'])}else L.push(['BRICK KEEPS IT','-'+cfg.bet,'#e84a5f'])}
   if(cfg.lad!==undefined&&win){if(cfg.lad>=S.ladder){S.ladder=cfg.lad+1;hc+=100*(cfg.lad+1);L.push(['RUNG '+(cfg.lad+1)+' CLEARED','+'+100*(cfg.lad+1),'#58d078'])}lifeMax('ladderWins',S.ladder)}
-  hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);life('blk',st.blk|0);life('ppg',st.ppg|0);life('brkg',st.brkg|0);life('shg',st.shg|0);life('dirtyG',(st.rebg|0)+(st.tipg|0));if(st.blk>=3)L.push(['SHOTS BLOCKED '+st.blk,'THE SHINS WILL REMEMBER','#9ff5e8']);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);lifeMax('bestG',st.g);if(G.net)life('online')}
+  hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);life('blk',st.blk|0);life('ppg',st.ppg|0);life('brkg',st.brkg|0);life('shg',st.shg|0);life('dirtyG',(st.rebg|0)+(st.tipg|0));if(st.blk>=3)L.push(['SHOTS BLOCKED '+st.blk,'THE SHINS WILL REMEMBER','#9ff5e8']);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);if(cfg.pc!==undefined)hc+=pcResult(cfg,win,G,L);lifeMax('bestG',st.g);if(G.net)life('online')}
  if(!G.dr&&!G.so&&!G.net){if(cribHas('cr_flag')&&hc>0){const w=Math.round(hc*.1);hc+=w;L.push(['THE FLAG ON YOUR ROOF','+'+w,'#58d078'])}if(cribHas('cr_records')&&rep>0){const w=Math.round(rep*.1);rep+=w;L.push(['THE RECORD PLAYER','+'+w+' RESPECT','#7de3ff'])}}
  S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
  for(const a of checkAch())L.push(['TROPHY: '+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}
  const hasBox=!G.so&&!G.dr;if(hasBox)boxScore(G,L);save();netLeave();SCR='results';
- const again=LASTCFG&&!G.net&&LASTCFG.lad===undefined&&LASTCFG.cup===undefined;
+ const again=LASTCFG&&!G.net&&LASTCFG.lad===undefined&&LASTCFG.cup===undefined&&LASTCFG.pc===undefined;
  openMenu({title,sub:md.n+' · '+T.n,back:null,rows:L.map(l=>({t:l[0],r:l[1],col:l[2],rc:l[2]})).concat([{sep:1}],again?[{t:'RUN IT BACK',col:'#58d078',on:()=>{const o=Object.assign({},LASTCFG,{bet:0,boost:-1});closeAll();startGame(o)}}]:[],hasBox?[{t:'BOX SCORE',on:()=>infoMenu('BOX SCORE',BOX)}]:[],[{t:'BACK TO THE POND',on:()=>{closeAll();enterHub()}}]),sel:L.length+1,foot:null})}
 
 /* ---------------- title ---------------- */
@@ -3550,6 +3550,11 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  b.sph(-45,5,212,7,6,7,10,6,'#e8eef8','#ffffff');b.sph(-45,13,212,5,4.5,5,10,6,'#e8eef8','#ffffff');b.sph(-45,19.5,212,3.6,3.4,3.6,8,5,'#e8eef8','#ffffff');
  b.xf(-45,19.5,208.6,1.5708,0,0).cyl(0,0,0,.6,0,3,5,'#e88020').rst();b.box(-45,13.5,207.2,.8,.8,.6,dk);b.box(-45,11,207.4,.8,.8,.6,dk);b.box(-46.4,20.4,209,.7,.7,.5,dk);b.box(-43.6,20.4,209,.7,.7,.5,dk);
  b.cyl(-45,22.6,212,3,3,.5,8,dk);b.cyl(-45,22.8,212,2.1,2.1,3.8,8,dk);b.xf(-51,13,212,0,0,.9).box(0,0,0,.6,9,.6,'#4a3020').rst();b.xf(-39,13,212,0,0,-.9).box(0,0,0,.6,9,.6,'#4a3020').rst();
+ /* v0.42 Pappy's bracket board for the Pond Classic: two posts, a slate, the bracket in chalk */
+ {const x=-62,z=194;for(const sx of[-12,12])b.box(x+sx,8,z,1.2,16,1.2,'#4a3020');b.box(x,11,z,24,10,.8,'#1a2030','#243048');
+  for(let i=0;i<4;i++){const y=7.2+i*2.5;b.box(x-9.6,y,z-.5,3.6,.3,.2,'#e4e8f4');}for(let i=0;i<2;i++){const y=8.45+i*5;b.box(x-7.7,y,z-.5,.3,2.8,.2,'#e4e8f4');b.box(x-5.9,y,z-.5,3.4,.3,.2,'#e4e8f4')}
+  for(let i=0;i<4;i++){const y=7.2+i*2.5;b.box(x+9.6,y,z-.5,3.6,.3,.2,'#e4e8f4')}for(let i=0;i<2;i++){const y=8.45+i*5;b.box(x+7.7,y,z-.5,.3,2.8,.2,'#e4e8f4');b.box(x+5.9,y,z-.5,3.4,.3,.2,'#e4e8f4')}
+  for(const sx of[-1,1]){b.box(x+sx*4.2,10.95,z-.5,.3,5.3,.2,'#e4e8f4');b.box(x+sx*2.6,10.95,z-.5,3.2,.3,.2,'#e4e8f4')}b.box(x,10.95,z-.5,2,1.6,.2,'#ffd94d')}
  /* the Shack: Gas Guy's. A booth with an open front, a counter, a slanted roof, the menu board */
  {const B=SHACKB,xm=(B.x0+B.x1)/2;b.box(xm,B.h/2,B.z1,B.x1-B.x0,B.h,1.4,'#7a3a2a','#9a5038');for(const x of[B.x0,B.x1])b.box(x,B.h/2,(B.z0+B.z1)/2,1.4,B.h,B.z1-B.z0,'#7a3a2a','#9a5038');
   for(let y=1.6;y<B.h;y+=2.6){b.box(xm,y,B.z1-.8,B.x1-B.x0-1,.3,.3,'#5a2a20');}
@@ -3566,6 +3571,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  SH.bank=b.done();
  /* lit glass and the store sign: drawn unlit, so they glow */
  b=new MB();const wg='#ffd890';{const B=STOREB;glass(b,113,8,B.z0-.6,15,8,-1,'#ffe0a0');glass(b,147,8,B.z0-.6,15,8,-1,'#ffe0a0');b.box(130,B.h+5,B.z0-.2,36,5.5,.6,'#58d8b0','#9ff5e8')}
+ b.box(-62,17.6,193.4,22,2.6,.5,'#7de3ff','#c8f4ff');
  {const B=SHACKB,xm=(B.x0+B.x1)/2;b.box(xm,B.h+6.2,B.z0-1.6,26,4.6,.6,'#ff8a3a','#ffc080');for(let i=0;i<4;i++)b.box(xm-6+i*4,12.6-i%2*1.4,B.z1-2,2.6,.6,.3,'#ffe0a0')}
  for(const x of[-150,-75,75,150])b.box(x,31.5,140,3.6,4,3.6,'#ffe8b0','#fff4d0');
  for(const g of GATES){for(const zf of[-.6,1.6])for(let i=0;i<=10;i++){const x=g-GHW-1.5+i*(GHW*2+3)/10;b.box(x,20.2,RZ+zf,1,1,.4,['#ff6a6a','#ffd94d','#7de3ff','#58d078'][i%4])}
@@ -3666,6 +3672,7 @@ const BANK=[
  {id:'desmond',x:-94,z:RZ+13,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
  {id:'nexx',x:78,z:RZ+13,yaw:3.1416,st:'film',say:'STAY THERE. NO, THERE. OK, NOW DO SOMETHING.'},
  {id:'gasguy',x:55,z:203,yaw:3.1416,st:'stand',say:'AIR IS FREE. THE COCOA IS NOT.'},
+ {id:'pappy',x:-50,z:190,yaw:3.1416,st:'stand',say:'I HAVE RUN THE CLASSIC SINCE BEFORE THE DOME. THE BRACKET IS IN PENCIL. I HAVE A RUBBER.'},
  {id:'trish',x:0,z:146,yaw:1.5708,st:'shovel',walk:1,say:'UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF.'}];
 function bankPos(B){if(typeof SBF!=='undefined'&&SBF.on&&SBF.B===B){const y=GM&&GM.P[0];return{x:SBF.pos[0],z:SBF.pos[1],yaw:y?Math.atan2(y.x-SBF.pos[0],y.z-SBF.pos[1]):B.yaw,spd:0}}if(!B.walk)return B;const t=time*.09,x=Math.sin(t)*140,vx=Math.cos(t);return{x,z:146,yaw:vx>0?1.5708:-1.5708,spd:Math.abs(vx)*12}}
 function bankNear(y){let best=null,bd=17;for(const B of BANK){if(!CHX[B.id])continue;const q=bankPos(B),d=hyp(q.x-y.x,q.z-y.z);if(d<bd){bd=d;best=B}}return best}
@@ -3678,14 +3685,15 @@ const BANKSPOT=[
  {id:'couch',n:'THE COUCH',x:-130,z:195,c:'#58a8f8',r:10,say:'THE HIGHLIGHTS ARE ON. THEY ARE ALWAYS ON.',crib:1,need:'cr_couch'},
  {id:'fish',n:'ICE FISHING',x:-212,z:203,c:'#7de3ff',r:11,say:'A HOLE, A LINE, A BUCKET. MOSTLY PATIENCE.'},
  {id:'shack',n:'THE SHACK',host:'gasguy',x:55,z:186,c:'#ff8a3a',r:14},
+ {id:'classic',n:'THE POND CLASSIC',host:'pappy',x:-62,z:176,c:'#7de3ff',r:13},
  {id:'mirror',n:'MY CRIB',x:-130,z:178,c:'#ffd94d',r:9,say:'HOME. WHAT YOU HAVE, AND WHAT IT DOES.',crib:1}];
 function spotNear(y){let best=null,bd=1e9;for(const s of BANKSPOT){if(s.need&&!cribHas(s.need))continue;const d=hyp(y.x-s.x,y.z-s.z);if(d<s.r&&d<bd){bd=d;best=s}}return best}
 function spotSay(s){if(s.say)return s.say;const c=CHX[s.host];return c?c.n+': '+HOSTSAY[s.host]:''}
-Object.assign(HOSTSAY,{gasguy:'CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD.',edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
+Object.assign(HOSTSAY,{pappy:'EIGHT TEAMS. ONE WEEK. NO REMATCHES. I KEEP THE PENCIL.',gasguy:'CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD.',edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
 
 /* ---------------- the menus ---------------- */
 function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
- if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu()}
+ if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu()}
 /* Gas Guy's shack: one thing in your pocket for the next game. Eat it at the puck drop */
 const SNACK=[{id:'sn0',n:'HOT COCOA',d:'+6 PASSING next game. Warm hands, soft passes.',cost:30,k:'pas',v:6},
  {id:'sn1',n:'HAND WARMERS',d:'+6 HANDS next game. Two in each glove.',cost:45,k:'hnd',v:6},
@@ -4182,6 +4190,44 @@ function cupResult(cfg,win,L){let hc=0;if(win){if(cfg.cup>=2){hc=CUPPRIZE;life('
 function pctParts(){const items=STICKS.length+CELLYS.length;return[['TROPHIES',ACH.filter(a=>S.ach[a.id]).length,ACH.length,40],['THE LADDER',Math.min(6,S.ladder),6,15],['RANK',rankOf(S.rep),RANKS.length-1,15],
  ['STICKS AND CELLYS',Math.min(items,S.owned.length),items,20],['THE CUP',(S.life.cups||0)>0?1:0,1,10]]}
 function pct(){let v=0;for(const p of pctParts())v+=p[1]/p[2]*p[3];return Math.floor(v+1e-6)}
+/* ---------------- v0.42 THE POND CLASSIC: a weekly eight-team bracket on the Pond, run off Pappy's board on the bank ----------------
+   Seven local teams and yours. First to 5, lose once and you are out; the other games play themselves between your rounds. */
+const PCT=[{n:'THE DRAIN DADDIES',s:'DRAIN DADS',ids:['brick','ratchet','kyron']},{n:'GAS-N-GO NIGHT SHIFT',s:'NIGHT SHIFT',ids:['vern','trish','edric']},
+ {n:'THE DOME COMMITTEE',s:'COMMITTEE',ids:['glenn','todd','desmond']},{n:'THE VAN',s:'THE VAN',ids:['gary','marcus','derek']},{n:'THE GOOD BOYS',s:'GOOD BOYS',ids:['louie','beef','cache']},
+ {n:'THE SEERS',s:'SEERS',ids:['elder','oracle','mort']},{n:'THE ALGORITHM AND FRIENDS',s:'ALGORITHM',ids:['algo','feed','volt']},{n:'LANTERN HILL KIDS',s:'HILL KIDS',ids:['bottie','ruby','nexx']},
+ {n:'THE OTHER SIDE OF THE BAY',s:'OTHER SIDE',ids:['zeke','june','saphhy']}];
+const PCR=['QUARTERS','SEMIS','THE FINAL'],PCFEE=60,PCWIN=[80,140],PCPRIZE=500;
+const pcWeek=()=>Math.floor((Date.now()/864e5+3)/7);
+function pcStr(T){let s=0,n=0;for(const id of T.ids){const c=CHX[id];if(c){s+=ovrOf(chAttr(c));n++}}return n?s/n:60}
+function pcNew(mates){const me=myCh(),used=[me.id].concat(mates),T=[{n:((S.name||me.n)+"'S LOT").toUpperCase(),s:(S.name||me.n).slice(0,10).toUpperCase(),ids:[me.id].concat(mates),you:1}];
+ for(const t of shuffle(PCT.slice())){if(T.length>=8)break;const ids=t.ids.filter(id=>CHX[id]&&!CHX[id].cut&&!used.includes(id));if(ids.length<3){const extra=shuffle(pool(t.ids.length&&CHX[t.ids[0]]?CHX[t.ids[0]].side:'MB',used.concat(ids)));while(ids.length<3&&extra.length)ids.push(extra.pop().id)}if(ids.length<3)continue;used.push(...ids);T.push({n:t.n,s:t.s,ids})}
+ const ord=[0].concat(shuffle([1,2,3,4,5,6,7]));return{wk:pcWeek(),T,R:[ord],res:[],r:0,out:0,done:0,live:0,mates}}
+/* a game nobody watched: the better side usually, first to 5 */
+function pcSim(P,a,b){const k=1/(1+Math.exp(-(pcStr(P.T[a])-pcStr(P.T[b]))/5)),w=Math.random()<k?a:b,l=w===a?b:a,ls=Math.floor(Math.random()*5);return{a,b,w,sa:w===a?5:ls,sb:w===b?5:ls}}
+/* finish a round: ours is already in res (if we were in it), the rest simulated; the winners go through */
+function pcRound(P){const R=P.R[P.r],done=P.res[P.r]=P.res[P.r]||[];for(let i=0;i<R.length;i+=2){if(done.some(m=>m.a===R[i]||m.b===R[i]))continue;done.push(pcSim(P,R[i],R[i+1]))}
+ done.sort((x,y)=>R.indexOf(x.a)-R.indexOf(y.a));if(R.length>2){P.R[P.r+1]=done.map(m=>m.w);P.r++}else P.done=1}
+function pcOpp(P){const R=P.R[P.r],i=R.indexOf(0);return i<0?-1:R[i^1]}
+function pcPlay(){const P=S.pc,o=pcOpp(P);if(o<0)return;const T=P.T[o];P.live=1;save();closeAll();
+ startGame({mode:'s3',tier:0,pc:P.r,mates:P.mates,cap:T.ids[0],foes:T.ids.slice(1),bet:0,boost:-1});if(GM)GM.names=[P.T[0].s,T.s]}
+function pcResult(cfg,win,G,L){const P=S.pc;if(!P||!P.live)return 0;P.live=0;const o=pcOpp(P),ys=G.score[0],ts=G.score[1];let hc=0;
+ (P.res[P.r]=P.res[P.r]||[]).push({a:0,b:o,w:win?0:o,sa:ys,sb:ts});const r=P.r;
+ if(win){if(r>=2){hc=PCPRIZE;life('classics');L.push(['POND CLASSIC CHAMPIONS','+'+PCPRIZE,'#ffd94d']);sfx('rank')}else{hc=PCWIN[r];L.push(['POND CLASSIC · '+PCR[r]+' WON','+'+hc,'#58d078'])}}
+ else{P.out=1;L.push(['OUT OF THE POND CLASSIC',P.T[o].n+' GO THROUGH','#e84a5f'])}
+ pcRound(P);if(P.out)while(!P.done)pcRound(P);save();return hc}
+function pcLine(P,m){const A=P.T[m.a],B=P.T[m.b];return{t:(m.w===m.a?'▸ ':'  ')+A.s+'  '+m.sa+' – '+m.sb+'  '+B.s+(m.w===m.b?' ◂':''),col:m.a===0||m.b===0?'#9ff5e8':'#d8d4e6',on:()=>{}}}
+function classicMenu(){if(S.pc&&S.pc.wk!==pcWeek()&&!S.pc.live&&(S.pc.done||S.pc.out))S.pc=null;
+ openMenu({title:'THE POND CLASSIC',sub:'Eight teams, one week, the Pond. First to 5. Lose once and you are out.',rows:()=>{const P=S.pc,R=[];
+  if(!P){R.push({t:'ENTER',r:PCFEE+' HC',dis:S.hc<PCFEE,why:'NOT ENOUGH HC',col:'#58d078',d:'Pick two to skate with all week. Pappy draws the bracket.',on:()=>{const me=myCh(),cand=shuffle(pool(S.side,[me.id])).slice(0,8).map(c=>c.id);
+    pickMenu({title:'THE POND CLASSIC · YOUR LOT',sub:'Two to skate with all week.',list:cand,count:2,go:'DRAW THE BRACKET',attr:c=>tAttr(c,TIERS[0].ovr*.5+hmLv(c.id)*2),on:ids=>{S.hc-=PCFEE;S.pc=pcNew(ids);sfx('buy');save();closeAll();classicMenu()}})}});
+   R.push({sep:1},{t:'WIN IT',r:PCPRIZE+' HC',on:()=>{}},{t:'A ROUND',r:PCWIN.join(' · ')+' HC',on:()=>{}},{t:'CLASSICS WON',r:String(S.life.classics||0),on:()=>{}});return R}
+  const o=pcOpp(P);
+  if(P.done){const ch=P.res[2]&&P.res[2][0]?P.T[P.res[2][0].w]:null;R.push({t:ch?(ch.you?'YOU WON THE CLASSIC':'WON BY '+ch.n):'DONE',col:'#ffd94d',r:'',d:'A new bracket goes up next week.',on:()=>{}})}
+  else if(P.out)R.push({t:'YOU ARE OUT',col:'#e84a5f',on:()=>{}});
+  else if(o>=0)R.push({t:'PLAY '+PCR[P.r],r:'vs '+P.T[o].s,col:'#58d078',d:P.T[o].n+': '+P.T[o].ids.map(id=>CHX[id]?CHX[id].n:id).join(', ')+'. Walk out and you are out.',on:pcPlay});
+  for(let r=0;r<3;r++){const rs=P.res[r],RR=P.R[r];if(!RR)break;R.push({sep:1,t:PCR[r]});
+   if(rs&&rs.length)for(const m of rs)R.push(pcLine(P,m));else for(let i=0;i<RR.length;i+=2)R.push({t:'  '+P.T[RR[i]].s+'  vs  '+P.T[RR[i+1]].s,col:RR[i]===0||RR[i+1]===0?'#9ff5e8':'#a8a0c0',on:()=>{}})}
+  return R}})}
 
 /* =====================================================================
    FIVE HOLE — the loop, as ON TWO and GOT NEXT run it:
