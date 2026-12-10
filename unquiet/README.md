@@ -9,7 +9,7 @@ Everything lives in `severed/`: `play.html` is the game, `index.html` is the cha
 
 - **Halcyon** is a pale walled city that runs on silence. Its creed, **the Stillness**, teaches that to stop making sound is to find peace. The Cantors call death *the long hush*.
 - **The Cantors** are seven robed rulers in deep indigo and brass who hum the city still. **Hollis**, the First Cantor, leads them; the deeper Ode goes, the harder Hollis pulls on their hands to walk them back. **Orsolo** keeps the north gate.
-- **The Stilled** are citizens who gave up their voices. The Stillness glazes their hands and throats to cracked porcelain. Some are **Glazers**, who lob porcelain that slows you, and some are **Penitents**, who throw themselves at you.
+- **The Stilled** are citizens who gave up their voices. The Stillness glazes their hands and throats to cracked porcelain. From the second room they also reach for you with both hands from a few steps off (a long pale streak marks the lunge; if it closes, they hold on and Ode is slowed for a moment; if it misses, they stumble), and from the third room some follow a chop with a wider backhand rake. Some are **Glazers**, who lob porcelain that slows you, and some are **Penitents**, who throw themselves at you.
 - **Bellwardens** are the Cantors' giant enforcers, and **Lantern Moths** are pale creatures drawn to light that spit violet hush.
 - **The Static** are rebels out on **the Saltreach**, a salt-flat desert beyond the walls. They are **lampbearers**: their colour is signal teal, and every night they light the lamp on the old signal tower so anyone still awake in Halcyon knows which way is out.
 - **Ode** keeps waking up inside Halcyon and keeps trying to get out. Every time, they write a letter for the next Ode to find.
@@ -102,6 +102,7 @@ The gear case holds the Static's old lampbearer kit. Buy with glints; refit each
 
 - **Letters** (8): Ode's own letters to the next Ode, and a few from other lampbearers, two to a district. They fill the journal and the death screen.
 - **Signal tapes** (6) play on the tape deck; **lost things** (8) fill the shelf.
+- **Relics** (8, `severed/relics.js`): in some rooms a cairn of three stones, a candle and a relic sits under a violet seal. When the room goes quiet the seal lifts. Walk to it and Ode picks it up, holds it over his head, and it goes to light. A relic lasts one run like a gift, but each one costs something: the Cracked Lamp Glass (wider Flare, slower recharge), a Spool of Teal Wire, the White Envelope, the Bell-ringer's Mallet (every fourth strike rings and shoves), a Kiln Shard, a Coat Button (an echo takes the killing blow once), a Salt Reach Shell and a Porcelain Hand. Each comes out of a song. They show under This run in the ledger, and once carried they go on the shelf at camp.
 - **Lore** (19 entries): each place, foe and person names itself once and fills the journal under Lore.
 
 ### Camp projects

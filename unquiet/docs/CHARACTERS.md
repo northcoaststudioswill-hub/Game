@@ -174,6 +174,12 @@ the tower. Under about a third health it is two breaths with a hand on his knee 
 Clips: `torchSpin rollNeck lookBack warmHand tapBeat settle shoulderUp ready proud winded backhand hammer`
 in `si-clips.js`; the wiring is `flairFrame` in `game.js`; a cast entry's `fidget` may now be a list.
 
+## How the Stilled fight
+
+- **Chop** (all rooms): one arm taken up by the Cantors and brought down; the floor crazes in an arc where it will land.
+- **Chop and rake** (room 3 on): after the chop, the arms swing back across wider (clip `rake`, slowed), with a wider arc on the floor. Step out after the first blow, not into it.
+- **Grasp** (room 2 on, one at a time): from two or three steps away, both arms come up wide and open (clip `grasp`), a long pale streak shows the line, and the whole body pitches in. If it closes, Ode is held: slowed and glazed for a second and pulled a little toward it. If it grabs at nothing it stumbles and is open.
+
 ## How the Cantors cast
 
 Every Cantor used to throw everything with the same two gestures. Each now has their own hands. The new clips
@@ -209,6 +215,10 @@ which troubles he walked into. At the fire the Static answer to it, once each, t
 **Another echo** is a set piece in the pool from the fourth run: once a room is quiet, a teal ghost of Ode
 (coat, unlit torch) stands a few steps behind him. Reaching it pays 10 glints, shows a line from his letters,
 and Ode asks "Which one of us is real?" Calder answers it at the fire.
+
+**Lamplight** is a set piece from the second run (from "Lamplight Carry Me"): once a room is quiet, somebody lets seven paper lanterns go from the floor. A warm ring sits under each one while it is still low enough to reach. Walk under one and it carries 3 glints up with it. Catch all seven for 15 HP. Calder knows the song.
+
+**Cairns and relics.** Ode stoops, takes the relic in his left hand and lifts it over his head (clip `lift`), and it turns to light. Calder and Pell talk about the cairns, the bedroll letter remembers the last relic, and a relic is never offered in the same room as a quiet-room set piece.
 
 Fields: `save.lastHappen`, `save.lastOuts`, `save.lastTrb`, passed to the talk context in `tctx()`.
 

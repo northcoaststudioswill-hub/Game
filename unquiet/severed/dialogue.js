@@ -154,6 +154,16 @@ export const TALK = {
       [C, "You talk in your sleep. Different voices."],
       [O, "Echoes. Friend or foe, I can never tell. Some of them have my memories on."],
       [C, "Then they're friends. Nobody else would want them."]] },
+    { id: 'c_lanterns', pri: 72, when: c => c.lastHappen.includes('lanterns'), lines: [
+      [C, "We saw lights go up over the wall. Little ones. Paper."],
+      [O, "Somebody let them go from the floor. I walked under as many as I could."],
+      [C, "Lamplight, carry me. My mother used to sing that. I didn't know anyone in there still knew it."]] },
+    { id: 'c_relic', pri: 70, when: c => c.lastRelics.length > 0, lines: [
+      [C, "You came back smelling of candle wax."],
+      [O, "A cairn. Three stones and a candle, and something left on top under a seal."],
+      [C, "The ones before you. When they couldn't carry a thing any further, they set it down where the next one would look."],
+      [O, "It cost me something to carry it."],
+      [C, "It cost them more to put it down."]] },
     { id: 'c_win', pri: 95, when: c => c.last && c.last.won && c.wins === 1, lines: [
       [C, "You broke Orsolo's gate. We heard it from out here, the whole Saltreach did."],
       [O, 'It closed again behind me. I felt it.'],
@@ -228,6 +238,10 @@ export const TALK = {
       [P, "The drill, huh. All of them stepping on the count?"],
       [O, "Faster, all together, like one machine."],
       [P, "Machines have a beat. Beats have gaps. Swing between the counts and you'll be fine. Probably."]] },
+    { id: 'p_relic', pri: 62, when: c => c.relics >= 3, lines: [
+      [P, "Those things off the cairns. A mallet, a shell, a spool of my wire. That's my wire, Ode."],
+      [O, "Somebody carried it in before I was born."],
+      [P, "Then somebody had good taste. Bring the spool back one day. I want to see who wound it."]] },
     { id: 'p_tunnel', pri: 85, when: c => c.wins >= 1, lines: [
       [P, "So. You broke a gate, and now everyone wants to go through it."],
       [P, "I can get you under the wall. Six scrap of timber and a lot of my patience. Pin it on the board."],

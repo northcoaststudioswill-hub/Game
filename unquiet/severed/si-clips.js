@@ -612,6 +612,26 @@ export const CLIPS = {
       [1.4, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.05, 0, 0], chest: [-.15, 0, 0], head: [-.5, 0, 0], uarmL: [-.7, 0, .2], uarmR: [-.7, 0, -.2], farmL: [-1.1, 0, 0], farmR: [-1.1, 0, 0], handL: [.6, .9, 0], handR: [.6, -.9, 0], py: -.48 }, 'io']
     ]
   },
+  // the Stilled reach with both hands for Ode: arms come up wide and open, then the whole body pitches in to close them
+  grasp: {
+    dur: 1.0, hit: .58, keys: [
+      [0, {}],
+      [.48, { uarmL: [-1.55, 0, .55], uarmR: [-1.55, 0, -.55], farmL: [-.25, 0, 0], farmR: [-.25, 0, 0], handL: [-.4, 0, 0], handR: [-.4, 0, 0], spine1: [-.12, 0, 0], chest: [-.1, 0, 0], head: [-.15, 0, 0], thighR: [.2, 0, 0], py: .02, f: -.1 }, 'in'],
+      [.58, { uarmL: [-1.45, 0, -.1], uarmR: [-1.45, 0, .1], farmL: [-.55, 0, 0], farmR: [-.55, 0, 0], handL: [.5, 0, 0], handR: [.5, 0, 0], spine1: [.4, 0, 0], chest: [.12, 0, 0], head: [.1, 0, 0], thighL: [-.6, 0, 0], shinL: [.65, 0, 0], thighR: [.3, 0, 0], py: -.14, f: .55 }, 'out'],
+      [.78, { uarmL: [-1.2, 0, -.15], uarmR: [-1.2, 0, .15], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0], handL: [.6, 0, 0], handR: [.6, 0, 0], spine1: [.32, 0, 0], thighL: [-.5, 0, 0], shinL: [.55, 0, 0], py: -.12, f: .55 }, 'io'],
+      [1.0, { f: .55 }, 'io']
+    ]
+  },
+  // Ode takes a relic off a cairn: stoops, takes it in his left hand, lifts it over his head and looks up at it
+  lift: {
+    dur: 1.75, keys: [
+      [0, { ...CARRY }],
+      [.36, { ...CARRY, spine1: [.5, 0, 0], chest: [.18, 0, 0], head: [.35, 0, 0], thighL: [-.55, 0, 0], shinL: [1.0, 0, 0], thighR: [-.25, 0, 0], shinR: [.85, 0, 0], footL: [-.2, 0, 0], uarmL: [-.95, 0, .1], farmL: [-.35, 0, 0], handL: [.3, 0, 0], py: -.3 }, 'io'],
+      [.82, { uarmL: [-2.95, 0, -.05], farmL: [-.25, 0, 0], handL: [-.3, 0, 0], uarmR: [-.35, 0, .55], farmR: [-1.0, 0, 0], chest: [-.18, 0, 0], spine1: [-.12, 0, 0], head: [-.6, 0, 0], py: .02 }, 'out'],
+      [1.4, { uarmL: [-3.0, 0, -.05], farmL: [-.3, 0, 0], handL: [-.4, 0, 0], uarmR: [-.4, 0, .6], farmR: [-1.0, 0, 0], chest: [-.22, 0, 0], spine1: [-.14, 0, 0], head: [-.65, 0, 0], py: .03 }, 'io'],
+      [1.75, { ...CARRY }, 'io']
+    ]
+  },
   // ---- Ode's flair. CARRY is the torch arm as he holds it at rest, so these begin and end where his hand already is ----
   // an idle habit: the torch tossed up a hand's width, turned once over in the air, caught
   torchSpin: {

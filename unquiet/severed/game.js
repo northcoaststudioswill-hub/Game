@@ -14,6 +14,7 @@ import { pickTalk, hasNew } from './dialogue.js';
 import { HUB, buildCamp } from './hub.js';
 import { PAGES, SONGS_L } from './lyrics.js';
 import { TAPES, LOST } from './collect.js';
+import { RELICS, relicMesh, cairnMesh } from './relics.js';
 
 const $ = id => document.getElementById(id);
 const RULES = [
@@ -45,7 +46,7 @@ let W = 0, H = 0, DPR = 1, zoom = 4.2, zoomT = 4.2, shake = 0;
 const SLOT_KEY = 'unquiet-slot', slotKey = i => i ? `unquiet-v1-s${i}` : 'unquiet-v1';
 let slot = 0; try { slot = Math.max(0, Math.min(2, +localStorage.getItem(SLOT_KEY) || 0)); } catch (e) { }
 const SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
-save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0 }, save || {});
+save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0, relics: [] }, save || {});
 save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
 if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
@@ -491,10 +492,11 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
+  window.__dbgCairn = () => cairn;
   window.__star = () => { bfx.star = { L: [0, 2, 4], t: .6, T: 1.15, dmg: 0 }; };
   window.__fxTest2 = () => { addGapRing(0, 0, .01, 99, 1, 0, .5); bfx.gaps[bfx.gaps.length - 1].r = 5; addSweep(0, 2); const w = bfx.sweeps[bfx.sweeps.length - 1]; w.tele = 0; w.sp = .01; w.z = -3; };
   window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
-  window.__game = { die: q => die(q), attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { shelf: () => openShelf(), die: q => die(q), attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -559,7 +561,7 @@ const UPG = [
   { k: 'vesLv', who: 'sable', n: 'Salt for Vesper', d: 'Vesper\'s gauge fills 8% faster each run', max: 5, say: "I leave salt licks out on the flats. Vesper knows my scent now. It'll come quicker for you." },
   { k: 'forkLv', n: 'Mirror Glass', d: 'Flare recharges 8% faster each run', max: 5, say: 'A sliver of mirror behind your flame. It throws the light further, and it comes back quicker.' }
 ];
-const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, lastHappen: save.lastHappen || [], lastOuts: save.lastOuts || [], lastTrb: save.lastTrb || [], deaths: save.deaths || 0, freed: save.freed || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost, guards: save.guards || {}, woken: save.woken || 0 });
+const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, seen: save.seen, here: state === 'play' && run ? dk() : 0, robe: save.charm === 'robe', ends: save.ends || 0, lastHappen: save.lastHappen || [], lastOuts: save.lastOuts || [], lastTrb: save.lastTrb || [], lastRelics: save.lastRelics || [], relics: save.relics.length, deaths: save.deaths || 0, freed: save.freed || 0, furthestRoom: save.furthest, rooms: ROOMS, horns: save.gear.includes('horns'), vesper: !!save.vesperSeen, runs: save.runs, wins: save.wins, last: save.last, furthest: save.furthest, hpLv: save.hpLv, dmgLv: save.dmgLv, forkLv: save.forkLv, embers: save.embers, scrap: save.scrap, pages: save.pages.length, proj: save.proj, tapes: save.tapes, lost: save.lost, guards: save.guards || {}, woken: save.woken || 0 });
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); campProj(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
@@ -632,6 +634,8 @@ function bedLetter() {
   if (h.includes('hollis')) lines.push('He looked in. Everything turned its face to me. I heard him. I am still not going.');
   if (h.includes('kite')) lines.push('A kite I let go came back with warm eyes.');
   if (h.includes('echo')) lines.push('Another echo, wearing my coat. It gave me back something I wrote.');
+  if (h.includes('lanterns')) lines.push((save.lastOuts || []).includes('lanterns_all') ? 'Somebody let lanterns go and I carried every one of them up.' : 'Somebody let lanterns go. I carried what I could.');
+  if ((save.lastRelics || []).length) { const R = RELICS.find(x => x.id === save.lastRelics[0]); if (R) lines.push(`Took ${R.n.toLowerCase().replace(/^the |^a /, 'a ')} off a cairn. Somebody carried it further than I did.`); }
   if (h.includes('woken')) lines.push('Someone I woke rang a bell backwards from a window.' + (save.woken ? ` ${save.woken} awake now.` : ''));
   if (t.includes('dark')) lines.push('The lamps were out. Just me and the torch.');
   if (t.includes('lamp')) lines.push('Someone in there is still keeping lamps lit.');
@@ -905,7 +909,8 @@ $('tBack').onclick = () => { S.ui('back'); show('hub'); };
 function openShelf() { back = 'hub'; show('shelf'); renderShelf(); }
 function renderShelf() {
   $('shelfCount').textContent = `${save.lost.length} of ${LOST.length}`;
-  $('shelfList').innerHTML = LOST.map(L => { const own = save.lost.includes(L.id); return `<div class="up${own ? '' : ' lk'}"><h4>${own ? L.n : '? ? ?'}</h4><small>${own ? L.s : 'still in Halcyon'}</small>${own ? `<p class="wd">${L.t}</p>` : ''}</div>`; }).join('');
+  $('shelfList').innerHTML = LOST.map(L => { const own = save.lost.includes(L.id); return `<div class="up${own ? '' : ' lk'}"><h4>${own ? L.n : '? ? ?'}</h4><small>${own ? L.s : 'still in Halcyon'}</small>${own ? `<p class="wd">${L.t}</p>` : ''}</div>`; }).join('')
+    + `<div class="sh" style="grid-column:1/-1">Relics carried once · ${save.relics.length} of ${RELICS.length}</div>` + RELICS.map(R => { const own = save.relics.includes(R.id); return `<div class="up${own ? '' : ' lk'}"><h4>${own ? R.n : '? ? ?'}</h4><small>${own ? R.song : 'on a cairn, somewhere'}</small>${own ? `<p class="wd">${R.t}</p>` : ''}</div>`; }).join('');
 }
 $('shBack').onclick = () => { S.ui('back'); show('hub'); };
 function campProj() { const P = CAMPW.proj; if (save.wins >= 1) save.proj.rules = true; if (P.ruleLines) P.ruleLines.forEach((m, i) => { const on = save.rules.includes(RULES[i].k); m.material.color.setHex(on ? 0xc9a8ff : 0x3a3640); m.scale.y = on ? 1.6 : 1; });
@@ -1017,7 +1022,7 @@ function newRun() {
     dashCh: 2, dashMax: 2, dashCd: 0, dashCdMax: .6 * (1 - .06 * (save.dashLv || 0)), inv: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, swing: 0, buf: 0,
     flareCd: 0, flareMax: 7 * (1 - .08 * save.forkLv), dsT: 0, nch: null, nchSrc: null, obCd: 0, nextCrit: 0, critNow: false, move: 'slash', lyCd: 0, lyMax: 1, encore: 0, slip: 0, shade: 0, glazeT: 0, spCh: 2, spMax: 2, spCd: 0, spCdMax: 3.2, spDmg: 1, loud: 0, dr: 0, aimPad: null, crit: 0, leech: 0, hurt: 0,
     ward: 1, kindle: 0, brand: 0, flareR: 1, arc: 0, wind: 0, emb: 1 + .08 * (save.embLv || 0), skin: false, skinUp: false, lungeM: 1, dashHit: 0, chill: false, vg: 0, vgain: 1, vdur: 10, vdmg: 1, vburn: false, vstart: 0, pull: null, glz: 0, comet: 0, lastDash: -9 };
-  pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
+  pl.relic = {}; run.relics = []; pl.hp = pl.maxhp; state = 'play'; run.t0 = time; run.log = []; run.boons = []; run.dmgBy = {}; run.fps = []; run.cause = ''; run.best = 0; comboN = 0; hpLagV = 1;
   $('hud').classList.remove('hidden'); if (touch) $('tb').classList.remove('hidden');
   $('dashP').innerHTML = ''; $('sparkP').innerHTML = ''; clearSparks();
   if (save.proj.relight) { pl.maxhp += 15; pl.hp = pl.maxhp; } for (let q = 2; q <= rank(); q++) rankPerk(q); pl.hp = pl.maxhp; pl.dashCh = pl.dashMax; if (save.proj.rehang) pl.vstart = Math.max(pl.vstart || 0, .25);
@@ -1030,7 +1035,7 @@ function newRun() {
 }
 function clearRoom() {
   clearSmoke(); clearBossFx(); clearTrouble(); clearHappen(); ents.forEach(e => { dropTm(e); clearLines(e); if (e.tl) { scene.remove(e.tl); e.tl = null; } if (e.halo) scene.remove(e.halo); if (e.tmR) scene.remove(e.tmR); if (e.wm) { scene.remove(e.wm); e.wm = null; } removeActor(e.a); }); ents = []; shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = [];
-  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
+  drips.forEach(d => { scene.remove(d.m); scene.remove(d.blob); }); drips = []; clearPicks(); clearSparks(); clearDiscs(); clearFires(); clearGhosts(); clearStones(); clearMeet(); clearStrings(); clearCairn(); if (pl) { pl.pull = null; pl.cling = null; if (tether) tether.visible = false; } obSlow = 0; if (pl) pl.nch = null; encQ = []; if (pl) { pl.encore = 0; pl.slip = 0; pl.shade = 0; } if (pa) { pa.spread = 0; pa.sink = 0; pa.layers.identity = true; }
   tele.forEach(t => scene.remove(t.m)); tele = []; rings.forEach(r => scene.remove(r.m)); rings = []; parts = []; texts = [];
   if (roomG) scene.remove(roomG); roomG = null; sceneT = null; room = { pillars: [], boxes: [], pools: [], bells: [] }; boss = null; door = false;
 }
@@ -1082,7 +1087,7 @@ function enterRoom(k, reward, ch) {
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
     if (run.reward === 'rest') { waves = []; clearT = 1.1; room.calm = 1; room.rest = 1; }
-    setTrouble(); setHappen();
+    setTrouble(); setHappen(); maybeCairn();
     const first = run.ch === 'street'; if (run.reward === 'rest') { showBanner('', 'A quiet room. Somebody kept a lamp lit here.'); } else if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', worldLine(sp.d) || ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
@@ -1160,6 +1165,70 @@ function takeTape(T) { save.tapes.push(T.id); store(); S.pickup('page'); S.tape(
 function maybeLost(x, z) {
   const left = LOST.filter(L => !save.lost.includes(L.id)); if (!left.length || Math.random() > .06) return; const L = left[ri(left.length)];
   spawnPick('lost', x, z, { tex: lostTex, sx: .45, sy: .45, col: '#e6e0c8', small: true, on: () => { save.lost.push(L.id); store(); S.pickup('scrap'); stamp(`Lost thing · ${L.n}`); HINTS['lt' + L.id] = [L.n, () => `${L.s}. ${L.t} It goes on the shelf at camp.`]; hint('lt' + L.id, true); } });
+}
+// a cairn: three stones somebody stacked, a stub of candle, and a relic under a violet seal. The seal lifts when the room is
+// quiet, and Ode lifts what is on it over his head until it goes to light. One run each; each one costs something
+let cairn = null;
+const C3 = { surfMat, envU, attrs, basic };
+function maybeCairn() {
+  if (!run || !pl || run.ch === 'warden' || run.ch === 'guardian' || spec().boss || run.reward === 'rest' || (run.cairns || 0) >= 2 || (happen && ['echo', 'lanterns'].includes(happen.k))) return; // one quiet-room moment at a time
+  const left = RELICS.filter(R => !run.relics.includes(R.id)), force = window.__cairn; if (!left.length) return;
+  if (!force && Math.random() > (run.ch === 'hall' ? .35 : .18)) return;
+  const unseen = left.filter(R => !save.relics.includes(R.id)), from = unseen.length && Math.random() < .65 ? unseen : left;
+  const R = force ? (RELICS.find(x => x.id === force) || left[0]) : from[ri(from.length)];
+  let x = 0, z = 0; for (let k = 0; k < 14; k++) { [x, z] = floorPt(2.2, k < 10 ? 1.6 : 1); if (Math.hypot(x, z - (HN - 1.3)) > 3.5 && z > -HN + 2.5) break; } // room round it, so nothing tall stands in front of it
+  const g = cairnMesh(C3); g.scale.setScalar(1.35); g.userData.top *= 1.35; g.position.set(x, 0, z); g.rotation.y = rnd(0, 6); scene.add(g);
+  const r = relicMesh(R.id, C3); r.scale.setScalar(1.5); r.position.set(x, g.userData.top + .3, z); scene.add(r);
+  cairn = { R, g, r, ring: flat(ringGeo, basic(0xa24cff, .4, true), x, z, 1.1), x, z, st: 0, t: 0 }; run.cairns = (run.cairns || 0) + 1;
+  HINTS.cairn = HINTS.cairn || ['A cairn', () => 'Somebody who came before you set a relic down here, under a seal. Quiet the room and the seal lifts. A relic lasts one run, and every one of them costs you something.'];
+  hint('cairn');
+}
+function clearCairn() { if (!cairn) return; scene.remove(cairn.g); scene.remove(cairn.r); scene.remove(cairn.ring); cairn = null; }
+function cairnFrame(dt, playing) {
+  const C = cairn; if (!C) return; C.t += dt; const u = C.g.userData, top = u.top;
+  u.flame.scale.set(1, 1.7 + .35 * Math.sin(time * 11) * Math.sin(time * 3.7), 1);
+  if (C.st === 0) { // sealed while anything in the room still moves
+    C.r.position.y = top + .3 + Math.sin(time * 2) * .04; C.r.rotation.y += dt * .8; u.seal.material.opacity = .18 + .07 * Math.sin(time * 3); u.seal.rotation.y += dt * .4;
+    if (room.calm && clearT < 0) { C.st = 1; C.T = 0; A.tone(990, .9, 'sine', .03, 660); burst(C.x, 1, C.z, 18, [.75, .55, 1], 1.5, 2, .6); C.ring.material.color.setHex(0x3fd6c8); showBanner('', `The seal on the cairn lifts. Something is waiting on it.`); }
+    else if (playing && !C.told && Math.hypot(pa.x - C.x, pa.z - C.z) < 1) { C.told = 1; texts.push({ x: C.x, y: 1.6, z: C.z, t: 1.6, s: 'sealed until the room is quiet', c: '#c9a8ff', big: false }); }
+  } else if (C.st === 1) { // the seal goes up like smoke; the relic turns, waiting
+    C.T += dt; u.seal.material.opacity = Math.max(0, .22 - C.T * .25); u.seal.position.y += dt * .9; C.r.position.y = top + .38 + Math.sin(time * 2) * .05; C.r.rotation.y += dt * 1.3;
+    if (playing && C.T > .5 && Math.hypot(pa.x - C.x, pa.z - C.z) < 1.05 && pa.dashT <= 0 && !talk) takeRelic(C);
+  } else if (C.st === 2) { // Ode stoops, takes it in the left hand, holds it up over his head, and it goes to light
+    C.T += dt; if (C.T < .3) { const k = Math.min(1, dt * 12); pa.x += (C.sx - pa.x) * k; pa.z += (C.sz - pa.z) * k; }
+    const T = C.T, P = C.r.position, fx = Math.sin(pa.yaw), fz = Math.cos(pa.yaw), io = k => k * k * (3 - 2 * k);
+    if (T < .4) { const k = io(T / .4); P.set(C.x + (pa.x + fx * .45 - C.x) * k, top + .38 + (.75 - top - .38) * k, C.z + (pa.z + fz * .45 - C.z) * k); }
+    else if (T < .82) { const k = io((T - .4) / .42); P.set(pa.x + fx * (.45 - .3 * k), .75 + 1.65 * k, pa.z + fz * (.45 - .3 * k)); }
+    else if (T < 1.4) { P.set(pa.x + fx * .15, 2.4 + Math.sin((T - .82) * 9) * .03, pa.z + fz * .15); C.r.rotation.y += dt * (3 + (T - .82) * 14); C.r.scale.setScalar(1.5 + (T - .82) * .8); if (Math.random() < dt * 30) burst(P.x, P.y, P.z, 1, C_TEAL, .6, .4, .5); }
+    else if (!C.lit) { C.lit = 1; C.r.visible = false; litRelic(C); }
+    if (T > 1.9) { C.st = 3; scene.remove(C.ring); }
+  } else if (C.st === 3) u.flame.visible = Math.random() < .97; // the candle stays lit. Somebody else will come
+}
+function takeRelic(C) {
+  { const dx = pa.x - C.x, dz = pa.z - C.z, d = Math.hypot(dx, dz) || 1; C.sx = C.x + dx / d * .9; C.sz = C.z + dz / d * .9; } // where he stands: arm's length from the stones
+  C.st = 2; C.T = 0; pa.slots = []; pa.play('lift', { snap: true }); pl.face = Math.atan2(C.x - pa.x, C.z - pa.z); pa.yaw = pl.face; pl.atkT = 1.6; pl.atkCd = 1.6; pl.step = null; pa.vx = pa.vz = 0; pl.buf = 0;
+  S.pickup('page'); rum(120, .2, .4); C.g.userData.seal.visible = false;
+}
+function litRelic(C) {
+  const R = C.R; R.f(pl); run.relics.push(R.id); if (!save.relics.includes(R.id)) { save.relics.push(R.id); store(); }
+  burst(pa.x, 2.4, pa.z, 40, C_TEAL, 3, 2, .9); burst(pa.x, 2.4, pa.z, 20, C_YEL, 2, 3, .7); starFx(pa.x, 2.4, pa.z, true, 0x9ffcf2); addRing(pa.x, pa.z, .3, 8, 2.6, 0, true);
+  S.reward('mend'); A.music.stinger(1.2); hitstop = .06; stamp(`Relic · ${R.n}`); showBanner(R.n.toUpperCase(), `${R.t}  ${R.d}`); pl.flairT = 1.2; bark('relic', .8);
+  HINTS['rl' + R.id] = [R.n, () => `${R.t}<br><b>${R.d}</b> It lasts this run. From a cairn; the song is ${R.song}.`];
+}
+// the Bell-ringer's Mallet: every fourth strike that lands rings, and the ring shoves everything near away
+function malletRing(x, z) {
+  addRing(x, z, .3, 10, 2.6, 0, true); S.toll(.55); addShake(.08); burst(x, 1.1, z, 14, [1, .85, .6], 2.5, 1.5, .5);
+  for (const e of ents) { if (e.dying || e.hidden || e.st === 'intro') continue; const d = Math.hypot(e.a.x - x, e.a.z - z); if (d < 2.6) { const an = Math.atan2(e.a.x - x, e.a.z - z); hurtEnemy(e, pl.dmg * .35, Math.sin(an) * 6, Math.cos(an) * 6, false, true); if (!e.cant) e.stun = Math.max(e.stun, .35); } }
+  texts.push({ x, y: 2.2, z, t: .8, s: 'ring', c: '#ffd48a', big: false });
+}
+// the Coat Button: once a run, the blow that would have put Ode down is taken by somebody in his coat
+function echoTakes() {
+  const g = new THREE.Group(), m = ghostMat(); m.uniforms.uCol.value.setRGB(.25, .9, .82); m.opacity = .5; const b = new THREE.Mesh(ghostBody, m), hd = new THREE.Mesh(ghostHead, m); b.position.y = .55; hd.position.y = 1.25; g.add(b, hd);
+  const f = nearestFoe(pa.x, pa.z, null, 8), an = f ? Math.atan2(f.a.x - pa.x, f.a.z - pa.z) : pa.yaw; g.position.set(pa.x + Math.sin(an) * .6, 0, pa.z + Math.cos(an) * .6);
+  addFx(g, 1.4, (o, k) => { m.opacity = .5 * (1 - k); o.position.y = k * .5; o.scale.set(1 + k * .4, 1 - k * .3, 1 + k * .4); });
+  shards(g.position.x, 1, g.position.z, 18, 3.5); burst(g.position.x, 1, g.position.z, 40, C_TEAL, 3, 2.5, .9); S.shatter(); hitstop = .12; addShake(.2); obSlow = Math.max(obSlow, .9);
+  for (const e of ents) if (!e.dying && !e.cant && dist(e.a, pa) < 3.5) e.stun = Math.max(e.stun, 1.2);
+  showBanner('AN ECHO TAKES IT', 'Somebody in your coat steps in front of the blow and breaks instead of you. The button is gone.'); bark('button');
 }
 const tapeTex = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#1b1b1e'; g.fillRect(2, 4, 92, 56); g.fillStyle = '#d9d0b8'; g.fillRect(10, 10, 76, 22); g.fillStyle = '#e0473c'; g.fillRect(10, 26, 76, 6);
   g.fillStyle = '#333'; g.fillRect(24, 38, 48, 16); for (const x of [34, 62]) { g.fillStyle = '#d9d0b8'; g.beginPath(); g.arc(x, 46, 6, 0, 6.3); g.fill(); g.fillStyle = '#1b1b1e'; g.beginPath(); g.arc(x, 46, 2.5, 0, 6.3); g.fill(); } return new THREE.CanvasTexture(c); })();
@@ -1266,7 +1335,7 @@ function mkEnemy(t, x, z) {
   if (t === 'v') hint('moth'); else if (t === 'w') hint('kite'); else if (t === 'b') hint('warden'); else if (cant && t !== 'h') hint('boss'); else if (t === 'g') hint('glazer'); else if (t === 'n') hint('snuffer'); else if (t === 'r') hint('penitent'); else jUnlock('stilled');
   return { t, cant, a, r: d.r, hp: d.hp * s * hm, maxhp: d.hp * s * hm, spd: d.spd * sm * rnd(.9, 1.1), dmg: d.dmg * s * dm, st: 'chase', stT: 0, cd: .7 + Math.random(), stun: 0, kx: 0, kz: 0, strafe: Math.random() < .5 ? 1 : -1, pat: 0, summ: 0, struck: 0, dying: 0, sc: t === 'g' ? 1.06 : t === 'r' ? .86 : 1 };
 }
-function showBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : 2.6; banner = { a, b, t: T, T }; }
+function showBanner(a, b) { const T = atCamp() ? clamp(2.4 + ((a || '').length + (b || '').length) / 26, 3.5, 9) : clamp(2.6 + ((b || '').length - 60) / 28, 2.6, 7.5); banner = { a, b, t: T, T }; } // in a room, long lines stay up long enough to read
 // move names that used to stamp across the screen. The effect itself shows what happened, so they say nothing now
 const QUIET = /^(Blaze|Flicker|Short circuit|Two Echoes|Salt Skin|Turned back|Torn free|Vesper|.* rages)/;
 function stamp(txt) { if (QUIET.test(txt) && txt !== 'Vesper is listening') return; const el = $('stamp'); el.textContent = txt; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); }
@@ -1718,7 +1787,8 @@ function renderGifts() {
   const cnt = {}; if (inRun) for (const n of run.boons) cnt[n] = (cnt[n] || 0) + 1;
   const gifts = Object.entries(cnt).map(([n, c]) => { const b = BOONS.find(x => x.n === n); return `<div class="gi"><svg viewBox="0 0 24 24">${icon(n)}</svg><div><b>${n}${c > 1 ? ' ×' + c : ''}</b><small>${b ? `${b.d} From ${GIVERS[b.g][0]}.` : ''}</small></div></div>`; }).join('');
   const ups = UPG.map((u, i) => `<div class="gi up"><svg viewBox="0 0 24 24">${[ICON['Signal Wire'], ICON['Lamp Oil'], FORK][i] || GICON[u.who || 'pell']}</svg><div><b>${u.n} · ${save[u.k] || 0}/${u.max}</b><small>${u.d}. From ${GIVERS[u.who || 'pell'][0]}, kept for every run.</small></div></div>`).join('');
-  $('giftList').innerHTML = `<div class="sh" style="grid-column:1/-1">This run</div>` + (gifts || `<div class="gempty" style="grid-column:1/-1">${inRun ? 'No gifts yet. Doors marked with a star lead to one.' : 'Gifts are found inside Halcyon, behind doors marked with a star. They last one run.'}</div>`)
+  const rel = inRun ? (run.relics || []).map(id => { const R = RELICS.find(x => x.id === id); return `<div class="gi"><svg viewBox="0 0 24 24"><path d="M6 20h12M8 20l1-5h6l1 5M10 15l-1-4h6l-1 4M12 11V6"/><circle cx="12" cy="4.5" r="1.5"/></svg><div><b>${R.n}</b><small>${R.d} A relic, from a cairn.</small></div></div>`; }).join('') : '';
+  $('giftList').innerHTML = `<div class="sh" style="grid-column:1/-1">This run</div>` + rel + ((gifts || rel) ? gifts : `<div class="gempty" style="grid-column:1/-1">${inRun ? 'No gifts yet. Doors marked with a star lead to one.' : 'Gifts are found inside Halcyon, behind doors marked with a star. They last one run.'}</div>`)
     + `<div class="sh" style="grid-column:1/-1">From the camp</div>` + ups;
 }
 // the button legend along the bottom of every menu, in whatever you're holding
@@ -1950,6 +2020,7 @@ function strikeLands() {
     if (big) { if (mv === 'comet') impactT = .06; abT = Math.max(abT, .012); /* the inverted impact frame is kept for the rare huge moments */ burst(pa.x + fx * 1.2, .05, pa.z + fz * 1.2, 22, C_DUST, 4, 1.2, .5); if (mv === 'slam' || mv === 'lunge' || mv === 'sweep') { addRing(pa.x + fx * 1.2, pa.z + fz * 1.2, .2, 9, 1.6, 0, true); crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, 1.1); } }
     if (big && rank() >= 6 && mv !== 'comet') addRing(pa.x + (mv === 'cleave' ? 0 : fx * 1.1), pa.z + (mv === 'cleave' ? 0 : fz * 1.1), .25, 7, 3.4, 0, true, null, pl.dmg * .5); // Afterglow
     chain(hit);
+    if (pl.relic.mallet && ++pl.relic.mallet > 4) { pl.relic.mallet = 1; malletRing(pa.x + fx * .9, pa.z + fz * .9); }
   } else if (mv === 'slam') crackFx(pa.x + fx * 1.2, pa.z + fz * 1.2, .8);
 }
 const wMul = () => (1 + .12 * ((save.wlv || {})[weapon()] || 0)) * (save.whet && weapon() === 'horns' ? 1.25 : 1) * (pl && pl.lampOn ? 1.3 : 1);
@@ -2182,7 +2253,7 @@ const ODE_SAYS = {
   low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
   clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
   hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
-  t_dark: ['Just me and the torch, then.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
+  t_dark: ['Just me and the torch, then.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
 };
 function bark(k, ch = 1) {
   if (!run || state !== 'play' || (run.barkT || 0) > time || Math.random() > ch || !ODE_SAYS[k]) return; const L = ODE_SAYS[k].filter(s => !(run.barked || []).includes(s)); if (!L.length) return;
@@ -2256,6 +2327,7 @@ function hurtPlayer(d, src = 'the Stillness', noInv) {
   texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '-' + d, c: RED, big: true }); if (!noInv) { shards(pa.x, 1.1, pa.z, 4, 2); starFx(pa.x, 1.2, pa.z, false, 0xff8a8a); } S.hurt(); rum(noInv ? 70 : 220, noInv ? .2 : .9, noInv ? .2 : .6);
   if (pl.wind > 0 && pl.hp > 0 && pl.hp < pl.maxhp * .3) { pl.hp = Math.min(pl.maxhp, pl.hp + pl.wind); texts.push({ x: pa.x, y: 2.5, z: pa.z, t: 1.2, s: 'Second wind +' + pl.wind, c: '#c9a8ff', big: true }); pl.wind = 0; S.reward('mend'); }
   if (pl.hp > 0 && pl.hp < pl.maxhp * .35) hint('lowhp');
+  if (pl.hp <= 0 && pl.relic && pl.relic.button === 1) { pl.relic.button = 2; pl.hp = Math.round(pl.maxhp * .3); pl.inv = 1.6; echoTakes(); return; }
   if (pl.hp <= 0) { pl.hp = 0; pa.slots = []; pa.play('die', { snap: true }); rum(700, 1, .4); die(); }
 }
 function rankLine() { const r = rank(), nx = RANK_XP[r], R = RANKS[r]; return `<p style="grid-column:1/-1;margin:8px 0 0;font:12px/1.4 var(--mono,monospace);letter-spacing:.08em;opacity:.75;text-align:center">RANK ${r}${nx != null ? ` · ${nx - (save.xp || 0)} to rank ${r + 1}: ${R.n}` : ' · the last rank'}</p>`; }
@@ -2269,13 +2341,13 @@ function endStats(el, won) {
 function logRoom() { const L = run.log[run.log.length - 1]; if (L && !L.t) { L.t = +(time - run.roomT0).toFixed(1); L.dmg = run.roomDmg; } }
 function die(quit) {
   logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
-  save.last = { cause: quit ? '' : run.cause, room: run.room, ch: run.ch, where: dname(), won: false, quit: !!quit }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
+  save.last = { cause: quit ? '' : run.cause, room: run.room, ch: run.ch, where: dname(), won: false, quit: !!quit }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.lastRelics = run.relics || []; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
   { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>${P.from} · ${P.n}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
   endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced by ${run.cause} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
   playtestBlock('dead'); setTimeout(() => { if (state === 'dead') show('dead'); }, quit ? 0 : 1900);
 }
 function win() {
-  logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
+  logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.lastRelics = run.relics || []; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
   const robed = save.charm === 'robe'; $('winH').textContent = robed ? 'The robe fits' : 'Halcyon is loud';
   $('winQ').textContent = robed ? 'Hollis falls silent, and the Spire goes quiet around you. The robe is warm. The seat is warm. Somewhere far below, somebody lights a lamp on the old signal tower, and it isn\'t you. The robe was white. The wire was teal. You can\'t tell any more which voice was yours.' : 'Hollis falls silent, and for the first time in nine years the note breaks. All over the city the glaze cracks at once, and people who forgot their own voices start, very quietly, to use them.';
   if (run.rules.length) $('winQ').textContent += ` Under ${run.rules.length} of the Seven Rules: +${run.ruleExtra} glints, +${run.rules.length} scrap.`;
@@ -2347,6 +2419,7 @@ function deflect(R, A) {
 }
 // burning ground: teal fire left by the Torch's slam, the Comet, Brand and Vesper's breath
 // woken: when the glaze breaks, the person it held rises out of it for a moment, warm instead of white, and is gone
+const lanternGeo = new THREE.CylinderGeometry(.17, .13, .36, 10, 1, true), lanternCore = new THREE.SphereGeometry(.07, 8, 6), lanternRim = new THREE.TorusGeometry(.13, .012, 4, 14).rotateX(Math.PI / 2);
 const ghostBody = new THREE.CylinderGeometry(.13, .24, 1.05, 18, 6, true), ghostHead = new THREE.SphereGeometry(.15, 16, 12);
 // a woken soul: warm light gathered at its edges and fading toward its feet, never a flat disc
 function ghostMat() {
@@ -2793,7 +2866,7 @@ function update(dt) {
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
   if (playing && door && !nd.shut && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
-  if (playing) hazards(dt); troubleFrame(dt, playing); happenFrame(dt, playing);
+  if (playing) hazards(dt); troubleFrame(dt, playing); happenFrame(dt, playing); cairnFrame(dt, playing);
 
   /* waves */
   if (playing && run.room < ROOMS && waveI < waves.length && !ents.length && !tele.length) {
@@ -2814,7 +2887,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; room.calm = 1; pl.flairT = 1.8; bark('clear', .25); gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; room.calm = 1; pl.flairT = 1.8; bark('clear', .25); if (pl.relic.hand) { const h = Math.min(pl.relic.hand, pl.maxhp - pl.hp); if (h > 0) { pl.hp += h; texts.push({ x: pa.x, y: 2.8, z: pa.z, t: 1.2, s: '+' + h + ' · porcelain hand', c: '#e6e0c8', big: false }); } } gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
@@ -2935,10 +3008,20 @@ function updEnemy(e, dt, playing) {
     e.cd -= dt; e.stT -= dt;
     if (e.t === 'f') {
       if (e.st === 'march') { vx = e.mx * 1.5; vz = 0; a.seize = .25; } // in procession: eyes down, one pace, whatever is in the room
-      else if (e.st === 'chase') { if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = .5; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); } }
+      else if (e.st === 'chase') { if (d > 1.05) { [vx, vz] = stilledStep(e, d, ax, az); } else faceTo(a, pa.x, pa.z, dt); e.gCd = (e.gCd ?? rnd(2, 6)) - dt;
+        if (d < 1.25 && e.cd <= 0) { e.st = 'wind'; e.stT = e.wT = .5; e.atk = run.room >= 3 && Math.random() < .35 ? 'two' : 'one'; e.second = 0; a.play('chop'); S.windup('f', .5); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.45); }
+        else if (d > 1.7 && d < 3 && e.cd <= 0 && e.gCd <= 0 && run.room >= 2 && !ents.some(o => o.atk === 'grasp' && (o.st === 'wind' || o.st === 'grab'))) { // both hands, from further off: if they close on Ode, they hold on
+          e.st = 'wind'; e.stT = e.wT = .55; e.atk = 'grasp'; e.gCd = rnd(5, 8); e.ldx = ax; e.ldz = az; a.slots = []; a.play('grasp', { snap: true }); S.windup('f', .55); e.tm = lungeMark(scene, 3.2, 1.1); lungeMarkSet(e.tm, a.x, a.z, ax, az, 0); } }
+      else if (e.st === 'wind' && e.atk === 'grasp') { if (e.stT > .15) { e.ldx = ax; e.ldz = az; faceTo(a, pa.x, pa.z, dt, 6); } a.seize = Math.min(.4, a.seize + dt * 2); if (e.tm) lungeMarkSet(e.tm, a.x, a.z, e.ldx, e.ldz, 1 - Math.max(0, e.stT) / e.wT);
+        if (e.stT <= 0) { e.st = 'grab'; e.stT = .3; e.hitP = 0; } }
+      else if (e.st === 'grab') { vx = e.ldx * 8.5; vz = e.ldz * 8.5; if (Math.random() < .5) burst(a.x, .08, a.z, 1, C_DUST, 1, .5, .3);
+        if (!e.hitP && d < 1.1 && pa.dashT <= 0 && pl.inv <= 0) { e.hitP = 1; const hp0 = pl.hp; hurtPlayer(e.dmg * .7, 'a Stilled'); if (pl.hp < hp0) { pl.glz = Math.max(pl.glz, 1.1); pa.x -= ax * .45; pa.z -= az * .45; texts.push({ x: pa.x, y: 2.7, z: pa.z, t: 1, s: 'held', c: '#e8e4d8', big: false }); burst(pa.x, 1.2, pa.z, 10, C_INK, 1.5, 1, .5); } }
+        if (e.stT <= 0) { e.st = 'rec'; e.atk = null; e.cd = 1.5; if (e.hitP) e.stT = .6; else { e.stT = 1.1; a.slots = []; a.play('stagger', { snap: true, speed: 1.2 }); burst(a.x, .05, a.z, 8, C_DUST, 2.5, .6, .4); } } } // grabbed at nothing: open for a moment
       else if (e.st === 'wind') {
-        faceTo(a, pa.x, pa.z, dt, 5); a.seize = Math.min(.45, a.seize + dt * 2); if (e.tm) chopMarkSet(e.tm, a.x, a.z, a.yaw, 1 - Math.max(0, e.stT) / .5); // the Cantors take the arm, and the floor crazes where it will come down
-        if (e.stT <= 0) { if (dist(a, pa) < 1.45) hurtPlayer(e.dmg, 'a Stilled'); burst(a.x + Math.sin(a.yaw) * .9, .08, a.z + Math.cos(a.yaw) * .9, 7, C_DUST, 2, 1, .4); e.st = 'rec'; e.stT = .5; e.cd = 1.3; S.land('f'); }
+        faceTo(a, pa.x, pa.z, dt, 5); a.seize = Math.min(.45, a.seize + dt * 2); if (e.tm) chopMarkSet(e.tm, a.x, a.z, a.yaw, 1 - Math.max(0, e.stT) / (e.wT || .5)); // the Cantors take the arm, and the floor crazes where it will come down
+        if (e.stT <= 0) { if (dist(a, pa) < (e.second ? 1.6 : 1.45) && (!e.second || Math.abs(wrapA(Math.atan2(pa.x - a.x, pa.z - a.z) - a.yaw)) < 1.5)) hurtPlayer(e.dmg * (e.second ? .8 : 1), 'a Stilled'); burst(a.x + Math.sin(a.yaw) * .9, .08, a.z + Math.cos(a.yaw) * .9, 7, C_DUST, 2, 1, .4); S.land('f');
+          if (e.atk === 'two' && !e.second) { e.second = 1; e.st = 'wind'; e.stT = e.wT = .32; dropTm(e); a.slots = []; a.play('rake', { snap: true, speed: .4 }); S.windup('f', .3); e.tm = chopMark(scene, a.x, a.z, a.yaw, 1.6, 2.9); } // and back across, wider, before you have stepped in
+          else { e.st = 'rec'; e.stT = e.second ? .8 : .5; e.cd = e.second ? 1.8 : 1.3; e.atk = null; e.second = 0; } }
       } else if (e.st === 'rec' && e.stT <= 0) e.st = 'chase';
       if (e.st !== 'wind') a.seize = Math.max(0, a.seize - dt * 2);
     } else if (e.t === 'v') {
@@ -3065,7 +3148,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo');
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns');
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3126,6 +3209,20 @@ function happenFrame(dt, playing) {
     else if (H.st === 1) { H.T += dt; H.g.position.y = .06 + Math.sin(time * 1.4) * .05; H.g.rotation.y = Math.atan2(pa.x - H.x, pa.z - H.z); H.m.opacity = .32 + .1 * Math.sin(time * 3);
       if (Math.hypot(pa.x - H.x, pa.z - H.z) < 1.3) { const got = PAGES.filter(P => save.pages.includes(P.id)), P = got.length ? got[ri(got.length)] : null, line = P ? P.lines[ri(P.lines.length)] : 'Keep my lamp lit.';
         burst(H.x, 1, H.z, 26, C_TEAL, 2, 2.4, .9); H.st = 2; H.T = 0; bark('echo'); happenDone(10, 'ANOTHER ECHO', `Wearing your coat, and memories of you. It hands you a page in your own writing: "${line}" Then it goes out like a wick. +10 glints`); H.st = 9; H.fade = 1.2; } } }
+  else if (H.k === 'lanterns') { // once the room is quiet, somebody lets paper lanterns go from the floor. Walk under one before it rises out of reach and it carries a little up with it
+    if (H.st === 0 && room.calm && clearT < 0 && pl) { H.st = 1; H.L = []; H.got = 0;
+      for (let i = 0; i < 7; i++) { const [x, z] = floorPt(2, .5), g = new THREE.Group(), body = new THREE.Mesh(lanternGeo, basic(0xffa860, .55, true)), core = new THREE.Mesh(lanternCore, basic(0xfff0c8, .95, true)), rim = new THREE.Mesh(lanternRim, basic(0x5a3a22, .9, false));
+        core.position.y = -.08; rim.position.y = -.2; g.add(body, core, rim); g.scale.setScalar(1.45); g.position.set(x, .2, z); g.visible = false; scene.add(g); const ring = flat(ringGeo, basic(0xffb060, 0, true), x, z, .7); H.objs.push(g, ring); H.L.push({ g, body, ring, x, z, y: .2, d: .3 + i * .45, got: 0, out: 0, ph: rnd(0, 6) }); }
+      showBanner('LAMPLIGHT', 'Somebody is letting lanterns go. Walk under them before they rise out of reach.'); A.tone(523, 1.4, 'sine', .025, 784); }
+    else if (H.st === 1) { let left = 0;
+      for (const l of H.L) { if (l.out) continue; left++;
+        if (l.d > 0) { l.d -= dt; if (l.d <= 0) { l.g.visible = true; burst(l.x, .3, l.z, 8, [1, .75, .4], 1, 1.5, .5); } continue; }
+        if (l.got) { l.y += dt * (2 + l.y); l.body.material.opacity = Math.min(1, l.body.material.opacity + dt); if (l.y > 9) { l.out = 1; l.g.visible = false; } l.ring.material.opacity = 0; }
+        else { l.y += dt * .3; l.x += Math.sin(time * .6 + l.ph) * dt * .25; l.z += Math.cos(time * .5 + l.ph) * dt * .12;
+          if (l.y > 3.6) { l.out = 1; l.g.visible = false; l.ring.material.opacity = 0; burst(l.x, l.y, l.z, 6, [1, .7, .4], .5, .5, .5); continue; }
+          if (l.y < 2.5 && Math.hypot(pa.x - l.x, pa.z - l.z) < .95) { l.got = 1; H.got++; run.embers += 3; burst(l.x, l.y, l.z, 16, [1, .8, .45], 1.5, 2, .7); texts.push({ x: l.x, y: l.y + .6, z: l.z, t: .9, s: '+3', c: '#ffc47a', big: false }); A.tone(523 * Math.pow(1.122, H.got), .6, 'sine', .03, 0); if (H.got === 1) bark('lanterns', .7); } }
+        l.g.position.set(l.x, l.y + Math.sin(time * 2 + l.ph) * .05, l.z); l.g.rotation.y += dt * .4; l.ring.position.set(l.x, .04, l.z); l.ring.material.opacity = l.got || l.out || l.d > 0 ? 0 : .5 * clamp((2.5 - l.y) / .6, 0, 1); } // the warm ring under one says: still in reach
+      if (!left) { const all = H.got === H.L.length; if (all) { pl.hp = Math.min(pl.maxhp, pl.hp + 15); S.reward('mend'); } happenDone(0, 'LAMPLIGHT, CARRY ME', H.got ? `You carried ${H.got} of ${H.L.length} up past the hum.${all ? ' Every one. +15 HP.' : ''} Somebody in Halcyon is looking up.` : 'They went up without you. Somebody in Halcyon is looking up anyway.'); (run.outs = run.outs || []).push(all ? 'lanterns_all' : 'lanterns'); } } }
   else if (H.k === 'woken') { // somebody Ode woke, at a window: a shout, a hand bell rung the wrong way, and something thrown down
     if (H.st === 0 && fight && (pl.hp < pl.maxhp * .55 || H.t > 14) && live.length >= 2) { const x = clamp(pa.x + rnd(-2, 2), -HN + 2, HN - 2), z = -HN + 1.2; wakeGhost(x, z, false); const [bx, bz] = freeSpot(pa.x + rnd(-1.5, 1.5), pa.z - 1.5, .5);
       spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const hh = 25; pl.hp = Math.min(pl.maxhp, pl.hp + hh); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + hh, c: '#ff9a7a', big: false }); } });
@@ -3678,16 +3775,20 @@ function drawOverlay() {
     og.textBaseline = 'alphabetic'; og.textAlign = 'center'; og.globalAlpha = 1;
   }
   if (banner && !atCamp()) {
-    // district title card: a bar of static that resolves into the name
-    const age = 2.6 - banner.t, a = Math.min(1, banner.t * 1.6, age * 5), boss = banner.a.includes('ORSOLO') || banner.a.includes('HOLLIS'), y = H * (W < H ? .32 : .24), fs = banner.a ? Math.min(62, W / 9) : 18;
-    og.globalAlpha = a * .75; const bw = Math.min(W, 760) * Math.min(1, age * 4);
-    og.fillStyle = 'rgba(7,8,6,.7)'; og.fillRect(W / 2 - bw / 2, y - fs * .95, bw, fs * 1.75);
-    og.globalAlpha = a; og.fillStyle = boss ? RED : YEL; og.fillRect(W / 2 - bw / 2, y - fs * .95, bw, 2); og.fillRect(W / 2 - bw / 2, y + fs * .8 - 2, bw, 2);
+    // district title card: a bar of static that resolves into the name. Long lines wrap; a long name shrinks to fit
+    const age = (banner.T || 2.6) - banner.t, a = Math.min(1, banner.t * 1.6, age * 5), boss = banner.a.includes('ORSOLO') || banner.a.includes('HOLLIS'), y = H * (W < H ? .32 : .24), bwMax = Math.min(W, 760), fb = Math.min(15, W / 28);
+    let fs = banner.a ? Math.min(62, W / 9) : 18; og.font = `900 ${fs}px ${FD}`; if (og.letterSpacing !== undefined) og.letterSpacing = '4px';
+    if (banner.a) { const mw = og.measureText(banner.a).width; if (mw > bwMax - 36) { fs *= (bwMax - 36) / mw; og.font = `900 ${fs}px ${FD}`; } }
+    og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; if (og.letterSpacing !== undefined) og.letterSpacing = '0px'; const lines = []; { let cur = ''; for (const w of (banner.b || '').split(' ')) { const t = cur ? cur + ' ' + w : w; if (og.measureText(t).width > bwMax - 40 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); }
+    const lh = fb * 1.45, extra = Math.max(0, lines.length - 1) * lh;
+    og.globalAlpha = a * .75; const bw = bwMax * Math.min(1, age * 4);
+    og.fillStyle = 'rgba(7,8,6,.7)'; og.fillRect(W / 2 - bw / 2, y - fs * .95, bw, fs * 1.75 + extra);
+    og.globalAlpha = a; og.fillStyle = boss ? RED : YEL; og.fillRect(W / 2 - bw / 2, y - fs * .95, bw, 2); og.fillRect(W / 2 - bw / 2, y + fs * .8 - 2 + extra, bw, 2);
     const jit = age < .35 ? (Math.random() - .5) * 14 * (1 - age / .35) : 0;
     og.font = `900 ${fs}px ${FD}`; if (og.letterSpacing !== undefined) og.letterSpacing = '4px';
     if (age < .35) { og.fillStyle = 'rgba(162,76,255,.8)'; og.fillText(banner.a, W / 2 + jit + 3, y); og.fillStyle = 'rgba(63,214,200,.8)'; og.fillText(banner.a, W / 2 - jit - 3, y); }
     og.fillStyle = boss ? '#dcd8cf' : '#efe9d2'; og.fillText(banner.a, W / 2 + jit * .3, y); if (og.letterSpacing !== undefined) og.letterSpacing = '0px';
-    og.fillStyle = 'rgba(230,224,200,.8)'; og.font = `italic 500 ${Math.min(15, W / 28)}px "IBM Plex Mono", monospace`; og.fillText(banner.b, W / 2, y + fs * .55); og.globalAlpha = 1;
+    og.fillStyle = 'rgba(230,224,200,.8)'; og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; lines.forEach((L, i) => og.fillText(L, W / 2, y + fs * .55 + i * lh)); og.globalAlpha = 1;
   }
   if (wipeT > 0) { // static wipe between districts
     const n = noiseTex(), k = Math.min(1, wipeT / .45), bands = 14;
