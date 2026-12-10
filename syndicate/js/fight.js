@@ -993,7 +993,8 @@
     { const bd = o.from != null ? o.from : Math.atan2(tgt.y - att.y, tgt.x - att.x); blood(tgt.x, tgt.y, crit ? 18 : 9, bd); if (gore() && gfx.paint) gfx.paint(tgt.x / S, tgt.y / S, bd, G.woundOf ? G.woundOf(att, ab) : 'slash', (crit ? 1.7 : 1) * (0.7 + wt * 0.6)); }
     flashLight(tgt.x, tgt.y, ab.color || '#ffffff', crit ? 40 : 18);
     (G.hitSound ? G.hitSound(att, tgt, ab, crit) : G.sfx(crit ? 'crit' : tgt.isPlayer ? 'hurt' : 'hit'));
-    if (G.rumble) G.rumble(tgt.isPlayer ? 160 : crit ? 110 : 50, tgt.isPlayer ? 0.8 : crit ? 0.6 : 0.25);
+    if (G.rumble) { const two = G.versus && G.padReserved != null;       /* on the couch each player feels their own blows: a hit taken rumbles hard, a hit landed lightly */
+      if (two && !tgt.isPlayer) { G.rumble(crit ? 110 : 50, crit ? 0.6 : 0.25); G.rumble(160, 0.8, G.padReserved); } else { G.rumble(tgt.isPlayer ? 160 : crit ? 110 : 50, tgt.isPlayer ? 0.8 : crit ? 0.6 : 0.25); if (two) G.rumble(crit ? 110 : 50, crit ? 0.6 : 0.25, G.padReserved); } }
     if (att.isPlayer) { addHype(crit ? 10 : 5); if (ab.gain) att.res = Math.min(100, att.res + ab.gain); if (att.hp < att.maxHp * 0.2 && time - (att.lbT || -9) > 3) { att.lbT = time; addHype(8); text(att, 'LAST BREATH', '#ff8a6a', true); } }
     else addHype(-7);
     const resist = tgt.boss ? 0.6 : 1;

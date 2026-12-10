@@ -37,7 +37,7 @@
       '<div class="ab-row"><div class="ab-ic pas">♛</div><div class="ab-tx"><b>Win streak: ' + (st.streak || 0) + '</b><p>Every win in a row adds 5% to the purse, up to 25%. One loss and the crowd forgets.</p></div></div>' +
       '<div class="row end"><button class="big" id="x">Step away</button></div></div>';
     show(h);
-    on('#x', () => { ui.close(); ui.topbar(); }); on('#cx', () => ui.codex()); on('#pg', () => ui.ledgerPage());
+    on('#x', () => { ui.close(); ui.topbar(); }); on('#cx', () => ui.codex(() => ui.board())); on('#pg', () => ui.ledgerPage());
     on('[data-take]', el => { const c = BY[el.dataset.take]; st.contract = { id: c.id, base: stat(st, c.stat) }; G.save(); G.sfx('page'); ui.board('You pull it off the nail. ' + c.by + ' will know.'); });
     on('#drop', () => { st.contract = null; G.save(); G.sfx('page'); ui.board('Torn up. No hard feelings, the paper says, in smaller writing.'); });
   };

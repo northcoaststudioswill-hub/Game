@@ -118,22 +118,23 @@
   let prevB = {}, navT = 0, usedPad = false;
   const setPad = on => { if (In.usingPad !== on) { In.usingPad = on; document.body.classList.toggle('pad', on); G.ui.refreshKeys(); } };
   window.addEventListener('mousemove', () => setPad(false)); window.addEventListener('keydown', () => setPad(false)); window.addEventListener('touchstart', () => setPad(false), { passive: true });
-  G.rumble = (ms, strong) => { try { const gp = In.gp != null && navigator.getGamepads()[In.gp]; if (In.usingPad && gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }); } catch (e) { } };
+  G.rumble = (ms, strong, idx) => { try { const two = idx != null, gp = two ? navigator.getGamepads()[idx] : In.gp != null && navigator.getGamepads()[In.gp]; if ((two || In.usingPad) && gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }); } catch (e) { } };
   // E or A with nothing quite in reach: the closest stall within a few steps is walked to and opened, rather than nothing happening
   G.reachNear = () => { const pl = W.walker.place; if (!pl || !pl.spots || G.ui.isOpen() || G.placing || G.talk) return false; let b = null, bd = 4.4; pl.spots.forEach(sp => { if (sp.x < -50 || (sp.isLocked && sp.isLocked())) return; const d = Math.hypot(sp.x - W.walker.x, sp.z - W.walker.z); if (d < bd) { bd = d; b = sp; } }); if (!b) return false; G.sfx('ui'); W.walkTo(b); return true; };
   function menuButtons() {
     const roots = G.ui.isOpen() ? [$('panel')] : G.dicing ? [document.getElementById('dicebar')] : [$('placebar'), $('prompt'), $('decorBtn'), $('topbar')];
     const out = [];
-    roots.forEach(r => { if (!r || r.classList.contains('hidden')) return; (r.tagName === 'BUTTON' ? [r] : r.querySelectorAll('button')).forEach(el => { if (!el.disabled && el.offsetParent !== null) out.push(el); }); });
+    roots.forEach(r => { if (!r || r.classList.contains('hidden')) return; (r.tagName === 'BUTTON' ? [r] : r.querySelectorAll('button, summary, input[type=text], input:not([type])')).forEach(el => { if (!el.disabled && el.offsetParent !== null) out.push(el); });       /* folded sections and the name box are reachable by pad too */ });
     return out;
   }
   const sigOf = el => !el ? '' : el.id ? '#' + el.id : [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value).join('&') || 't:' + (el.textContent || '').trim().slice(0, 40);
   const cardOf = () => { const h = document.querySelector('#panel h2'), st = document.querySelector('#panel .bsteps .sel'); return (h ? (h.firstChild && h.firstChild.textContent || h.textContent).trim() : '') + (st ? '|' + st.textContent : ''); };
-  let lastSig = '', lastCard = '', openCard = '', openAt = 0; let titleSig = ''; document.addEventListener('focusin', e => { if (e.target && e.target.tagName === 'BUTTON') { lastSig = sigOf(e.target); lastCard = cardOf(); if (G.scene === 'title' && !lastCard) titleSig = lastSig; } });
+  let lastSig = '', lastCard = '', openCard = '', openAt = 0; let titleSig = ''; document.addEventListener('focusin', e => { if (e.target && /^(BUTTON|SUMMARY|INPUT)$/.test(e.target.tagName)) { lastSig = sigOf(e.target); lastCard = cardOf(); if (G.scene === 'title' && !lastCard) titleSig = lastSig; } });
   // after a card redraws itself (picking a class, a weapon, an art), focus goes back to the same choice instead of jumping to the big button.
   // A different card starts on its big button: never on a close button left over from the last menu
-  const isClose = b => b.id === 'x' || b.classList.contains('card-x');
-  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
+  const isClose = b => b.id === 'x' || b.id === 'gmback' || b.classList.contains('card-x');
+  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (lastSig && lastCard === cardOf() && G.ui.isOpen() && (list.find(isClose) || list.find(b => /^(back|done|close|leave)/i.test((b.textContent || '').replace(/^[^a-z]*/i, ''))))) ||       /* the choice you were on is gone (bought out, now Full): rest on the way out, never on the next thing to buy */
+    (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || list.find(b => b.classList.contains('big') && !isClose(b)) || list.find(b => !isClose(b)) || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
   function navigate(dx, dy) {
     const list = menuButtons(); if (!list.length) return;
     const cur = list.includes(document.activeElement) ? document.activeElement : null;
@@ -141,10 +142,10 @@
     const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let best = null, bs = 1e9;
     const inFoot = el => !!el.closest('.foot'), curFoot = inFoot(cur);       // the sticky footer is reached after the last row, not before rows scrolled under it
-    for (const pass of [0, 1]) { if (best) break; list.forEach(el => {
+    for (const pass of [0, 1, 2]) { if (best) break; list.forEach(el => {       /* a third pass for left and right: the nearest thing that way, even a row off */
       if (el === cur || (!pass && !curFoot && inFoot(el))) return; const q = el.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy;
       const along = ex * dx + ey * dy, perp = Math.abs(ex * dy) + Math.abs(ey * dx);
-      if (dx && Math.abs(ey) > Math.max(r.height, q.height) * 0.75) return;
+      if (dx && pass < 2 && Math.abs(ey) > Math.max(r.height, q.height) * 0.75) return;
       if (along > 4) { const sc = along + perp * 2.5; if (sc < bs) { bs = sc; best = el; } }
     }); }
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); clearFoot(best); G.sfx('ui'); }
@@ -183,8 +184,12 @@
       if (hit(4)) In.pressed.push('a0'); if (hit(5)) In.pressed.push('a1'); if (hit(3)) In.pressed.push('a2');
       if (hit(1)) In.pressed.push('ult'); if (hit(12)) In.pressed.push('potion'); if (hit(9)) G.ui.pause();
     } else if (G.placing && !open) {
-      if (nx || ny) { const pl = G.placing; pl.x += nx; pl.z += ny; W.get('hideout').setGhost(pl); G.ui.placeBar(); }
-      if (hit(0)) $('plOk').click(); if (hit(2)) $('plRot').click(); if (hit(1)) $('plCancel').click();
+      if (nx || ny) { const pl = G.placing;
+        if (pl.wallItem) { const d = nx || ny, s2 = pl.s + d;       /* along the two house walls as one line: past the corner it carries on along the other wall */
+          if (s2 < 0) { pl.wall = pl.wall === 'n' ? 'w' : 'n'; pl.s = 0; } else pl.s = Math.min(pl.wall === 'n' ? 9 : 6, s2); }
+        else { pl.x += nx; pl.z += ny; }
+        W.get('hideout').setGhost(pl); G.ui.placeBar(); }
+      if (hit(0)) $('plOk').click(); if (hit(2)) $('plRot').click(); if (hit(1)) $('plCancel').click(); if (hit(3)) { const so = $('plStore'); if (so && so.style.display !== 'none') so.click(); }
     } else if (G.dicing && !open) {
       if (nx || ny) navigate(nx, ny); const list = menuButtons(); if (list.length && !list.includes(document.activeElement)) (list.find(b => b.classList.contains('big')) || list[0]).focus({ preventScroll: true });
       if (hit(0) && list.includes(document.activeElement)) document.activeElement.click(); if (hit(1)) { const bk = document.querySelector('#dicebar #dback, #dicebar #dleave'); if (bk) bk.click(); }

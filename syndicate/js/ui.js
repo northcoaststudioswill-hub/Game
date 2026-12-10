@@ -280,7 +280,8 @@
     const h = G.state.hero;
     if (h.level < G.MAX_LEVEL && h.xp >= G.XP_FOR[h.level + 1]) { h.level++; G.save(); return ui.levelUp(); }
     ui.hub();
-    if (h.known.some(id => !h.slots.includes(id)) && h._newAb) { delete h._newAb; G.save(); ui.sheet('You know more abilities than you have slots. Choose your loadout.'); }
+    if (h.known.some(id => !h.slots.includes(id)) && h._newAb) { delete h._newAb; G.save(); ui.sheet('You know more abilities than you have slots. Choose your loadout.');
+      { const nw = h.known.find(id => !h.slots.includes(id)), b = nw && document.querySelector('#panel [data-slot][data-id="' + nw + '"]'); if (b && G.input && G.input.usingPad) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); } } }       /* a pad lands on the new move's slot buttons, not on the way out */
   };
   ui.levelUp = function () {
     const st = G.state, h = st.hero, C = G.CLASSES[h.cls], L = h.level;
@@ -333,7 +334,7 @@
     if (perks.length) s += '<h3>Hideout comforts</h3><ul class="perks">' + perks.map(x => '<li><b>' + x.name + '</b> ' + x.perk + '</li>').join('') + '</ul>';
     s += '<div class="row end"><button id="cx">Guild Codex</button><button class="big" id="x">Done</button></div></div>';
     show(s);
-    on('#cx', () => ui.codex());
+    on('#cx', () => ui.codex(() => ui.sheet()));
     $('#sp').appendChild(G.portrait(G.lookOf(h, st), 84, 1.2));
     on('#x', () => { ui.close(); ui.topbar(); });
     on('[data-slot]', el => {
@@ -345,7 +346,7 @@
   };
 
   // ------------------------------------------------------------ the Guild Codex (lore, unlocked by climbing)
-  ui.codex = function () {
+  ui.codex = function (back) {
     const st = G.state, open = G.LORE.filter(e => e.unlock(st)).length;
     let h = '<div class="card codex"><h2>The Guild Codex</h2><p class="dim">' + open + ' of ' + G.LORE.length + ' entries unsealed. Win bouts and rise in rank to unseal the rest.</p>', sec = '';
     G.LORE.forEach(e => {
@@ -355,7 +356,8 @@
     h += '<div class="row end"><button class="big" id="x">Close</button></div></div>';
     show(h);
     panel().querySelectorAll('summary').forEach(el => el.addEventListener('click', () => G.sfx('page')));
-    on('#x', () => { ui.close(); ui.topbar(); });
+    on('#x', () => { if (back) { G.sfx('ui'); back(); return; } ui.close(); ui.topbar(); });
+    if (back) { const cd = panel().querySelector('.card'); if (cd) cd._back = () => { back(); return true; }; }       /* opened from the Guildmaster: B and Close go back there */
   };
 
   // ------------------------------------------------------------ shop
@@ -365,7 +367,7 @@
     s += '<div class="ab-row"><div class="ab-ic pas">✂</div><div class="ab-tx"><b>The Tailor’s Rack</b><small>Cosmetic</small><p>Dyes, headgear, cloaks, weapon finishes and auras. ' + Object.keys((st.cos || {}).owned || {}).length + ' of ' + G.COSMETICS.length + ' owned.</p></div><button class="big" id="tl">Browse</button></div>';
     ['weapon', 'armor'].forEach(k => {
       const g = G.GEAR[k], t = st.gear[k], nx = g.tiers[t + 1];
-      s += '<div class="ab-row"><div class="ab-ic pas">' + (k === 'weapon' ? '⚔' : '⛨') + '</div><div class="ab-tx"><b>' + (nx ? nx.name : g.tiers[t].name) + '</b><small>' + g.name + ' tier ' + (nx ? t + 1 : t) + ' of 2</small><p>' + (nx ? nx.desc : 'Fully upgraded.') + '</p></div>' +
+      s += '<div class="ab-row"><div class="ab-ic pas">' + (k === 'weapon' ? '⚔' : '⛨') + '</div><div class="ab-tx"><b>' + (nx ? nx.name : g.tiers[t].name) + '</b><small>' + g.name + ' tier ' + (nx ? t + 1 : t) + ' of ' + (g.tiers.length - 1) + '</small><p>' + (nx ? nx.desc : 'Fully upgraded.') + '</p></div>' +
         (nx ? '<button class="big" data-gear="' + k + '"' + (st.coin < nx.cost ? ' disabled' : '') + '>' + nx.cost + ' coin</button>' : '<span class="lock">Owned</span>') + '</div>';
     });
     s += '<div class="ab-row"><div class="ab-ic">' + G.icon('potion') + '</div><div class="ab-tx"><b>Healing Potion</b><small>Carrying ' + st.potions + ' of ' + G.POTION_MAX + '</small><p>Restores 35% of your health mid-fight.</p></div>' +

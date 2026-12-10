@@ -275,15 +275,16 @@
   C.skip = finish; C.where = () => ({ idx, t, n: shots ? shots.length : 0, dur: shots && shots[idx] ? shots[idx].dur : 0 });
   // ------------------------------------------------------------ tap for the next scene, hold to skip the whole film
   C.holdSkip = true; C.nextShot = () => { if (C.active) { G.sfx('page'); next(); } };
-  { let held = 0, t = 0, last = 0, downFor = 0, wasOn = false, fired = false, downAt = 0, padWas = false, padFor = 0; const NEED = 0.9, TAP = 0.32, keys = {};
+  { let held = 0, t = 0, last = 0, downFor = 0, wasOn = false, fired = false, downAt = 0, padWas = false, padFor = 0, padBlock = 1; const NEED = 0.9, TAP = 0.32, keys = {};
     const btn = () => document.querySelector('#cine .c-skip');
     window.addEventListener('keydown', e => { if (G.scene === 'cine' && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { if (!keys[e.code]) downAt = performance.now(); keys[e.code] = 1; e.preventDefault(); } });
     const tapUp = () => { if (G.scene === 'cine' && downAt && performance.now() - downAt < 350 && !fired && !navigator.webdriver) C.nextShot(); downAt = 0; };
     window.addEventListener('keyup', e => { if (keys[e.code]) tapUp(); delete keys[e.code]; });
     const down = e => { if (G.scene === 'cine') { if (!held) downAt = performance.now(); held = 1; if (e.cancelable && e.target && e.target.closest && e.target.closest('.c-skip')) e.preventDefault(); } }, up = () => { if (held) tapUp(); held = 0; };
     document.addEventListener('pointerdown', down); document.addEventListener('touchstart', down, { passive: false }); ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, up));
-    setInterval(() => { const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000); last = now; if (G.scene !== 'cine') { t = 0; held = 0; wasOn = false; downFor = 0; return; }
+    setInterval(() => { const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000); last = now; if (G.scene !== 'cine') { t = 0; held = 0; wasOn = false; downFor = 0; padBlock = 1; padWas = false; padFor = 0; return; }
       let padA = false; try { const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of pads) if (p && p.buttons && ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[9] && p.buttons[9].pressed))) padA = true; } catch (er) { }
+      if (padBlock) { if (padA) padA = false; else padBlock = 0; }       /* the A press that started the film is not a tap on its first shot */
       const on = !!(held || padA || Object.keys(keys).length > 0);
       if (on) { downFor += dt; t = downFor > TAP ? t + dt : t; } else { downFor = 0; if (!padA) fired = false; t = Math.max(0, t - dt * 3); }
       if (padA) padFor += dt; else { if (padWas && padFor <= TAP + 0.08 && !fired) C.nextShot(); padFor = 0; } padWas = padA;

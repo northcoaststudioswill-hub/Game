@@ -55,6 +55,7 @@
     if (hit(0)) I.queue.push('dodge'); if (hit(6)) I.queue.push('parry'); if (btn(6) && E.state === 'idle' && !E.st.stun && E.res > 0) E.guard = 0.12;
     const kit = (E.kit || []).filter(id => !G.ABILITIES[id].basic); [[4, 0], [5, 1], [3, 2]].forEach(([b, k]) => { if (hit(b) && kit[k]) I.queue.push(kit[k]); });
     if (hit(1) && F.tauntOf) F.tauntOf(E);
+    if (hit(9) && !F.paused && G.ui.pause) G.ui.pause();       /* either player can stop the bout */
   }
   function over(win) {
     const v = V; G.fight.p2 = null; G.padReserved = null; $('hud').className = 'hidden';

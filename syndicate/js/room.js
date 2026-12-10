@@ -161,9 +161,11 @@
     if (!pl || G.scene !== 'hideout') { bar.className = 'hidden'; return; }
     const it = pl.wallItem ? G.WALL_BY[pl.id] : G.DECOR_BY[pl.id];
     bar.className = '';
-    bar.querySelector('span').innerHTML = '<b>' + it.name + '</b> ' + (pl.ok ? (pl.wallItem ? 'Tap along either house wall to hang it.' : 'Drag it, or tap a tile. Rugs can go under other pieces.') : '<i class="bad">' + (pl.wallItem ? 'That stretch of wall is taken.' : it.zone === 'house' ? 'Needs a free spot inside the house.' : it.zone === 'garden' ? 'Needs a free spot in the garden.' : 'That spot is taken.') + '</i>');
-    $('plOk').disabled = !pl.ok; $('plRot').style.display = pl.wallItem ? 'none' : ''; $('plRot').textContent = 'Turn';
-    $('plCancel').textContent = pl.from == null ? 'Cancel' : 'Put back'; $('plStore').style.display = pl.from == null ? 'none' : ''; $('plStore').textContent = 'Store (+' + it.cost + ')';
+    bar.querySelector('span').innerHTML = '<b>' + it.name + '</b> ' + (pl.ok ? (G.input && G.input.usingPad ? (pl.wallItem ? 'D-pad slides it along the house walls.' : 'D-pad moves it. Rugs can go under other pieces.') : pl.wallItem ? 'Tap along either house wall to hang it.' : 'Drag it, or tap a tile. Rugs can go under other pieces.') : '<i class="bad">' + (pl.wallItem ? 'That stretch of wall is taken.' : it.zone === 'house' ? 'Needs a free spot inside the house.' : it.zone === 'garden' ? 'Needs a free spot in the garden.' : 'That spot is taken.') + '</i>');
+    const pd = G.input && G.input.usingPad, lb = (k, t) => (pd ? '(' + k + ') ' : '') + t;       /* with a pad in hand each button names its button */
+    $('plOk').disabled = !pl.ok; $('plRot').style.display = pl.wallItem ? 'none' : ''; $('plRot').textContent = lb('X', 'Turn');
+    $('plCancel').textContent = lb('B', pl.from == null ? 'Cancel' : 'Put back'); $('plStore').style.display = pl.from == null ? 'none' : ''; $('plStore').textContent = lb('Y', 'Store (+' + it.cost + ')');
+    { const t = lb('A', 'Place here'); if ($('plOk').textContent !== t) $('plOk').textContent = t; }
   };
   ui.placeMove = function (x, z) {
     const pl = G.placing; if (!pl) return;
