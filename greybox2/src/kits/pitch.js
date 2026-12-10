@@ -232,6 +232,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const economy = { currency: P.currency, start: { easy: 20, normal: 0, hard: 0 }[P.difficulty] };
     let shop = things.find((s) => s.type === 'shop');
     if (P.shop && !shop) { const st = main.start; shop = { type: 'shop', at: [st[0] + 6, st[1], st[2] + 2], yaw: -1.5708, name: 'Trader', sells: ['potion', 'bat'] }; things.push(shop); }
+    if (shop) {   // nothing to pick up under the counter: move pickups and hearts out from the booth (it is put down after them)
+      const sx = shop.at[0], sz = shop.at[shop.at.length === 2 ? 1 : 2];
+      for (const q of things) if ((q.type === 'pickup' || q.type === 'heart') && q.at) { const zi = q.at.length === 2 ? 1 : 2, dx = q.at[0] - sx, dz = q.at[zi] - sz, d = Math.hypot(dx, dz);
+        if (d < 1.8) { const ux = d > 0.05 ? dx / d : 1, uz = d > 0.05 ? dz / d : 0; q.at[0] = Math.round((sx + ux * 2.4) * 10) / 10; q.at[zi] = Math.round((sz + uz * 2.4) * 10) / 10; } }
+    }
     if (shop) { shop.sells = shop.sells || ['potion', 'bat', 'gem']; add('Economy', 'a shop (' + shop.sells.join(', ') + '), ' + P.currency.toLowerCase() + ' as money'); }
     // dressing from the catalogue: pieces that suit the place, at free spots, kept off the start
     const DRESS = { town: ['park', 'square', 'seat', 'street'], explore: ['nature', 'forest'], arena: ['cover'] }[P.genre];

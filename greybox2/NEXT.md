@@ -228,8 +228,8 @@ tags, ground size, needed kits, and spec(x, z). The city's 15 set pieces and 12 
 Repo scan results are in catalogue/*.jsonl (Pocket Lantern 2D games, greybox v22; greybox-classic adds nothing;
 muse not opened). Best next imports: the fighter pose library and frame-data moves (knockout.js), the Sprouts tile
 overworld as a map, the critter table, the two chiptune songs, the hydrant and road paint.
-Found while testing, from levelgen itself (not the catalogue): an arena grunt can start inside cover, and on an explore
-map a gem can sit under the trader's stall (the stall is placed after the gems).
+Found while testing, from levelgen itself (not the catalogue), both FIXED 2026-12-10 (spec 44): an arena grunt could start inside cover, and on an explore
+map a gem could sit under the trader's stall (the stall is placed after the gems).
 
 ## Whole-repo scan (2026-12-01)
 Six scans across every repo and branch (Game's 39 branches, itsforfun, oz, renderit, kira, and the North Coast Kit

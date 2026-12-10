@@ -48,3 +48,12 @@ module.exports = { query: '?', config: CFG, tests: [
     t.ok(r.n > 15 && r.file === 0, JSON.stringify(r));
   } }
 ] };
+module.exports.tests.push({ name: 'arena foes and hearts start clear of cover; nothing to pick up under the trader', config: { missions: [], triggers: [], things: [] }, run: async (t) => {
+  const r = await t.ev(() => { const k = greybox.kit, bad = [], under = [];
+    for (let seed = 1; seed <= 40; seed++) { const s = k.levelSpecs('arena', { seed }), boxes = s.filter((q) => q.type === 'box');
+      for (const e of s.filter((q) => q.type === 'enemy' || q.type === 'heart')) if (boxes.some((q) => Math.abs(e.at[0] - q.at[0]) < q.size[0] / 2 + 0.3 && Math.abs(e.at[2] - q.at[2]) < q.size[2] / 2 + 0.3)) bad.push(seed + ':' + e.type); }
+    for (const seed of [9, 19]) { const g = k.pitchToGame('explore the wilds and collect gems, buy from a trader', seed), G = g.game || g, sh = (G.things || []).find((q) => q.type === 'shop');
+      if (sh) for (const q of G.things) if (q.type === 'pickup' && Math.hypot(q.at[0] - sh.at[0], q.at[q.at.length === 2 ? 1 : 2] - sh.at[2]) < 1.5) under.push(seed); }
+    return { bad, under }; });
+  t.ok(!r.bad.length && !r.under.length, JSON.stringify(r));
+} });

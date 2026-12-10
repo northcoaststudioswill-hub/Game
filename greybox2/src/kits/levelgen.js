@@ -176,10 +176,13 @@ GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses:
       const a = R() * 6.28, d = R() * (rad - 4) + 2.5, tall = R.chance(0.35);
       tag({ type: 'box', at: [r1(ax + Math.sin(a) * d), 0, r1(az + Math.cos(a) * d)], size: tall ? [1.2, 4, 1.2] : [r1(R.int(2, 4)), 1.1, 1], color: tall ? '#c4ccd4' : '#8b6f4e', climb: tall });
     }
-    if (has('heart')) for (let k = 0; k < 2; k++) { const a = R() * 6.28; tag({ type: 'heart', at: [r1(ax + Math.sin(a) * rad * 0.5), 0, r1(az + Math.cos(a) * rad * 0.5)], amount: 30, respawn: 20 }); }
+    // nothing starts inside the cover: step round the ring (then inwards) until clear of every box
+    const inBox = (x, z, pad) => specs.some((q) => q.type === 'box' && Math.abs(x - q.at[0]) < q.size[0] / 2 + pad && Math.abs(z - q.at[2]) < q.size[2] / 2 + pad);
+    const clear = (a, d, pad) => { for (let i = 0; i < 24; i++) { const aa = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12, dd = d - Math.floor(i / 8) * 1.2, x = ax + Math.sin(aa) * dd, z = az + Math.cos(aa) * dd; if (!inBox(x, z, pad)) return [r1(x), r1(z), aa]; } return [r1(ax + Math.sin(a) * d), r1(az + Math.cos(a) * d), a]; };
+    if (has('heart')) for (let k = 0; k < 2; k++) { const p = clear(R() * 6.28, rad * 0.5, 0.5); tag({ type: 'heart', at: [p[0], 0, p[1]], amount: 30, respawn: 20 }); }
     if (has('enemy')) for (let k = 0, n = R.int(3, 5); k < n; k++) {
-      const a = k / n * Math.PI * 2 + R() * 0.5;
-      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [r1(ax + Math.sin(a) * (rad - 3)), 0, r1(az + Math.cos(a) * (rad - 3))], yaw: r1(a + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
+      const p = clear(k / n * Math.PI * 2 + R() * 0.5, rad - 3, 0.7);
+      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [p[0], 0, p[1]], yaw: r1(p[2] + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
     }
     const start = [ax, 0, az];
     if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-arena' });

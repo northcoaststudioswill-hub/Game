@@ -10394,10 +10394,13 @@ GB.module('levelgen', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses:
       const a = R() * 6.28, d = R() * (rad - 4) + 2.5, tall = R.chance(0.35);
       tag({ type: 'box', at: [r1(ax + Math.sin(a) * d), 0, r1(az + Math.cos(a) * d)], size: tall ? [1.2, 4, 1.2] : [r1(R.int(2, 4)), 1.1, 1], color: tall ? '#c4ccd4' : '#8b6f4e', climb: tall });
     }
-    if (has('heart')) for (let k = 0; k < 2; k++) { const a = R() * 6.28; tag({ type: 'heart', at: [r1(ax + Math.sin(a) * rad * 0.5), 0, r1(az + Math.cos(a) * rad * 0.5)], amount: 30, respawn: 20 }); }
+    // nothing starts inside the cover: step round the ring (then inwards) until clear of every box
+    const inBox = (x, z, pad) => specs.some((q) => q.type === 'box' && Math.abs(x - q.at[0]) < q.size[0] / 2 + pad && Math.abs(z - q.at[2]) < q.size[2] / 2 + pad);
+    const clear = (a, d, pad) => { for (let i = 0; i < 24; i++) { const aa = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12, dd = d - Math.floor(i / 8) * 1.2, x = ax + Math.sin(aa) * dd, z = az + Math.cos(aa) * dd; if (!inBox(x, z, pad)) return [r1(x), r1(z), aa]; } return [r1(ax + Math.sin(a) * d), r1(az + Math.cos(a) * d), a]; };
+    if (has('heart')) for (let k = 0; k < 2; k++) { const p = clear(R() * 6.28, rad * 0.5, 0.5); tag({ type: 'heart', at: [p[0], 0, p[1]], amount: 30, respawn: 20 }); }
     if (has('enemy')) for (let k = 0, n = R.int(3, 5); k < n; k++) {
-      const a = k / n * Math.PI * 2 + R() * 0.5;
-      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [r1(ax + Math.sin(a) * (rad - 3)), 0, r1(az + Math.cos(a) * (rad - 3))], yaw: r1(a + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
+      const p = clear(k / n * Math.PI * 2 + R() * 0.5, rad - 3, 0.7);
+      tag({ type: 'enemy', kind: R.pick(['grunt', 'grunt', 'archer', 'brute']), at: [p[0], 0, p[1]], yaw: r1(p[2] + Math.PI), area: [r1(ax - rad + 2), r1(az - rad + 2), r1(ax + rad - 2), r1(az + rad - 2)] });
     }
     const start = [ax, 0, az];
     if (has('checkpoint')) tag({ type: 'checkpoint', at: start, id: 'gen-arena' });
@@ -13561,6 +13564,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const economy = { currency: P.currency, start: { easy: 20, normal: 0, hard: 0 }[P.difficulty] };
     let shop = things.find((s) => s.type === 'shop');
     if (P.shop && !shop) { const st = main.start; shop = { type: 'shop', at: [st[0] + 6, st[1], st[2] + 2], yaw: -1.5708, name: 'Trader', sells: ['potion', 'bat'] }; things.push(shop); }
+    if (shop) {   // nothing to pick up under the counter: move pickups and hearts out from the booth (it is put down after them)
+      const sx = shop.at[0], sz = shop.at[shop.at.length === 2 ? 1 : 2];
+      for (const q of things) if ((q.type === 'pickup' || q.type === 'heart') && q.at) { const zi = q.at.length === 2 ? 1 : 2, dx = q.at[0] - sx, dz = q.at[zi] - sz, d = Math.hypot(dx, dz);
+        if (d < 1.8) { const ux = d > 0.05 ? dx / d : 1, uz = d > 0.05 ? dz / d : 0; q.at[0] = Math.round((sx + ux * 2.4) * 10) / 10; q.at[zi] = Math.round((sz + uz * 2.4) * 10) / 10; } }
+    }
     if (shop) { shop.sells = shop.sells || ['potion', 'bat', 'gem']; add('Economy', 'a shop (' + shop.sells.join(', ') + '), ' + P.currency.toLowerCase() + ' as money'); }
     // dressing from the catalogue: pieces that suit the place, at free spots, kept off the start
     const DRESS = { town: ['park', 'square', 'seat', 'street'], explore: ['nature', 'forest'], arena: ['cover'] }[P.genre];
