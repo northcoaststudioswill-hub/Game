@@ -75,3 +75,6 @@
   }
   G.drills = { start, corner, get: () => D };
 })();
+// the drill pit is empty: no crowd noise, no bell (a starting bell or a gasp from nobody gives it away)
+(function () { const G = window.G; if (!G || !G.fight || !G.fight.start) return; let quiet = false; const s0 = G.fight.start; G.fight.start = function (o) { quiet = !!(o && o.drill); return s0.apply(this, arguments); };
+  const sf = G.sfx; G.sfx = function (n) { if (quiet && G.scene === 'fight' && /^(crowd|gasp|bell|cheer|roar|boo|ooh|chant|hush)$/.test(n)) return; return sf.apply(this, arguments); }; })();

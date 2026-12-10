@@ -148,7 +148,7 @@
     $('#plCancel').onclick = () => { const pl = G.placing; if (!pl) return; G.sfx('ui'); if (pl.from != null) delete G.state.items[pl.from].hidden; done(); };
     $('#plStore').onclick = () => { const pl = G.placing; if (!pl || pl.from == null) return; const it = G.DECOR_BY[pl.id]; G.state.items.splice(pl.from, 1); G.state.coin += it.cost; G.sfx('coin'); ui.toast(it.name + ' stored. ' + it.cost + ' coin returned.'); done(); };
     $('#decorBtn').onclick = () => { G.audioInit(); G.sfx('ui'); ui.catalog(); };
-    $('#prompt').onclick = () => { G.audioInit(); G.sfx('ui'); if (G.near) G.near.go(); else if (G.itemFront && G.itemFront() >= 0) ui.pickUp(G.itemFront()); };
+    $('#prompt').onclick = () => { G.audioInit(); G.sfx('ui'); if (G.near) G.near.go(); else if (G.itemFront && G.itemFront() >= 0) { const i = G.itemFront(); if (!(ui.useItem && ui.useItem(i))) ui.pickUp(i); } };
   };
   ui.pickUp = function (i) { const p = G.state.items[i]; if (!p) return; G.sfx('ui'); p.hidden = true; W().get('hideout').refresh(); ui.startPlace({ id: p.id, x: p.x, z: p.z, r: p.r, from: i }); };
   ui.banner = function (a, b, cls) {

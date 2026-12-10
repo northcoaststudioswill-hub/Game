@@ -53,7 +53,7 @@
     } else if (G.scene === 'hub' || G.scene === 'hideout') {
       if (e.code === 'Tab' && !G.ui.isOpen()) e.preventDefault();       // held, Tab shows every place's name
       if (e.code === 'Escape' && G.ui.isOpen()) { if (!(G._pad && G._pad.back()) && document.querySelector('#panel .card-x, #panel #x')) G.ui.close(); G.ui.topbar(); }       /* a card with no way out (a round already staked) is not dropped by Esc */ // a page's own Back first (the Finisher list back to the Guildmaster), then close
-      else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && !G.ui.isOpen() && !G.placing && !G.talk && !e.repeat) { if (G.near) G.near.go(); else if (G.scene === 'hideout' && G.itemFront() >= 0) G.ui.pickUp(G.itemFront()); else G.reachNear(); }
+      else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && !G.ui.isOpen() && !G.placing && !G.talk && !e.repeat) { if (G.near) G.near.go(); else if (G.scene === 'hideout' && G.itemFront() >= 0) { const i = G.itemFront(); if (!(G.ui.useItem && G.ui.useItem(i))) G.ui.pickUp(i); } else G.reachNear(); }
     }
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     In.keys[e.code] = true;
@@ -130,13 +130,14 @@
   }
   const sigOf = el => !el ? '' : el.id ? '#' + el.id : [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value).join('&') || 't:' + (el.textContent || '').trim().slice(0, 40);
   const cardOf = () => { const h = document.querySelector('#panel h2'), st = document.querySelector('#panel .bsteps .sel'); return (h ? (h.firstChild && h.firstChild.textContent || h.textContent).trim() : '') + (st ? '|' + st.textContent : ''); };
-  let lastSig = '', lastCard = '', openCard = '', openAt = 0; let titleSig = ''; document.addEventListener('focusin', e => { if (e.target && /^(BUTTON|SUMMARY|INPUT)$/.test(e.target.tagName)) { lastSig = sigOf(e.target); lastCard = cardOf(); if (G.scene === 'title' && !lastCard) titleSig = lastSig; } });
+  let lastSig = '', lastSet = [], lastCard = '', openCard = '', openAt = 0; let titleSig = ''; document.addEventListener('focusin', e => { if (e.target && /^(BUTTON|SUMMARY|INPUT)$/.test(e.target.tagName)) { lastSig = sigOf(e.target); lastCard = cardOf(); try { lastSet = menuButtons().map(sigOf); } catch (_) { lastSet = []; } if (G.scene === 'title' && !lastCard) titleSig = lastSig; } });
   // after a card redraws itself (picking a class, a weapon, an art), focus goes back to the same choice instead of jumping to the big button.
   // A different card starts on its big button: never on a close button left over from the last menu
   /* a button that spends, stakes or signs is never where a card starts: one stray A must not buy anything */
   const commits = b => !b.dataset.pick && (['sg', 'sign', 'ti', 'pot', 'sc', 'buy', 'hone', 'pay', 'eq', 'cpGo', 'dgo', 'dagain'].includes(b.id) || ['boon', 'gear', 'charm', 'buy', 'learn', 'st', 's', 'in', 'take', 'hire', 'job', 'stake', 'bet', 'kit', 'arm'].some(k => k in b.dataset) || /\b\d+\s*(coin|chits?)\b|^\s*(\([A-Z]+\)\s*)?(pay|stake|buy|sign|take it|throw|hone|learn|hire|bet|wager|play for)\b/i.test(b.textContent || ''));
   const isClose = b => b.id === 'x' || b.id === 'gmback' || b.classList.contains('card-x');
-  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (lastSig && lastCard === cardOf() && G.ui.isOpen() && (list.find(b => b.id === 'x') || list.find(isClose) || list.find(b => /^(back|done|close|leave)/i.test((b.textContent || '').replace(/^[^a-z]*/i, ''))))) ||       /* the choice you were on is gone (bought out, now Full): rest on the way out, never on the next thing to buy */
+  const sameCard = list => { const now = new Set(list.map(sigOf)), k = lastSet.filter(x => now.has(x)).length; return lastSet.length >= 3 && k >= Math.ceil(lastSet.length * 0.6); };       /* the same card redrawn (a shop with one thing bought out), not a new card that happens to share its title (an intro, then the place) */
+  const refocus = list => (lastSig && lastCard === cardOf() && list.find(b => sigOf(b) === lastSig && !isClose(b))) || (lastSig && lastCard === cardOf() && G.ui.isOpen() && sameCard(list) && (list.find(b => b.id === 'x') || list.find(isClose) || list.find(b => /^(back|done|close|leave)/i.test((b.textContent || '').replace(/^[^a-z]*/i, ''))))) ||       /* the choice you were on is gone (bought out, now Full): rest on the way out, never on the next thing to buy */
     (G.scene === 'title' && !cardOf() && titleSig && list.find(b => sigOf(b) === titleSig)) || list.find(b => b.classList.contains('sel') && !b.closest('.bsteps') && !commits(b)) || list.find(b => b.classList.contains('big') && !isClose(b) && !commits(b)) || list.find(b => !isClose(b) && !commits(b)) || list.find(b => b.id === 'x' || b.id === 'b') || list.find(b => b.classList.contains('big')) || list.find(b => !b.classList.contains('card-x')) || list[0];
   function navigate(dx, dy) {
     const list = menuButtons(); if (!list.length) return;
@@ -204,7 +205,7 @@
       if (hit(4) || hit(5)) { const tabs = [...document.querySelectorAll('#panel .bsteps button')]; if (tabs.length) { const i = tabs.findIndex(b => b.classList.contains('sel')), j = Math.max(0, Math.min(tabs.length - 1, i + (hit(5) ? 1 : -1))); if (j !== i) { tabs[j].click(); G.sfx('ui'); const l2 = menuButtons(), f = l2.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || l2.find(b => !b.closest('.bsteps') && !isClose(b)); if (f) f.focus({ preventScroll: true }); } } }       // LB / RB step through the builder's tabs
       if (hit(1) || (paused && hit(9))) padBack();
     } else if (sc === 'hub' || sc === 'hideout') {
-      if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else if (sc === 'hideout' && G.itemFront() >= 0) G.ui.pickUp(G.itemFront()); else G.reachNear(); }       /* A on a piece of furniture uses it, rather than walking you to the door */
+      if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else if (sc === 'hideout' && G.itemFront() >= 0) { const i = G.itemFront(); if (!(G.ui.useItem && G.ui.useItem(i))) G.ui.pickUp(i); } else G.reachNear(); }       /* A on a piece of furniture uses it, rather than walking you to the door */
       if (hit(3)) { G.sfx('ui'); if (sc === 'hideout') G.ui.catalog(); else G.ui.sheet(); }
       if (hit(8)) { const tp = $('tbPlaces'); if (tp) tp.click(); else if (sc === 'hideout' && G.ui.homePerks) { G.sfx('ui'); G.ui.homePerks(); } }       // View / Back shows every name in the market, as the Places button does
       if (hit(2) && sc === 'hideout') { const i = G.itemFront(); if (i >= 0) G.ui.pickUp(i); }

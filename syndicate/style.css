@@ -1023,3 +1023,4 @@ body.drilling .hud-mid > :not(#pauseBtn) { visibility: hidden; }
 }
 @media (orientation: portrait) { #drillHud { top: calc(env(safe-area-inset-top, 0px) + 7.6rem); } }
 @media (pointer: coarse) { #panel .lock, #panel .ab-row small, #panel .row.end button { font-size: max(11px, 0.72rem); } }
+@media (pointer: coarse) { .hud-top .hud-side .edge > b, .pausecard small.over, .pausecard .choices button > small, #objective, .tag.badge, button.mini { font-size: max(11px, 0.72rem) !important; } }

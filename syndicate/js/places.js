@@ -381,6 +381,7 @@
         ghostPad.rotation.x = -Math.PI / 2; ghostPad.position.set(ghost.position.x, 0.05, ghost.position.z); s.add(ghostPad);
         pl.ok = ok;
       },
+      wallAt: (x, z) => low.some(q => x > Math.min(q[0], q[2]) - 0.15 && x < Math.max(q[0], q[2]) + 0.15 && z > Math.min(q[1], q[3]) - 0.15 && z < Math.max(q[1], q[3]) + 0.15),       // a wall or partition line only, not furniture
       blocked: (x, z) => {
         if (x < -0.4 || z < -0.4 || x > GW - 0.6 || z > GD - 0.6) return true;
         if (low.some(q => x > Math.min(q[0], q[2]) - 0.4 && x < Math.max(q[0], q[2]) + 0.4 && z > Math.min(q[1], q[3]) - 0.4 && z < Math.max(q[1], q[3]) + 0.4)) return true;

@@ -64,11 +64,12 @@
   function useItem(i) {
     const st = G.state, p = st.items[i], u = USE[p.id]; if (!u) return;
     const c = centre(p), w = W.walker; let best = null, bd = 1e9;
-    for (let x = p.x - 1; x <= p.x + c.f[0]; x++) for (let z = p.z - 1; z <= p.z + c.f[1]; z++) { if (H().blocked(x, z)) continue; const d = Math.hypot(x - w.x, z - w.z); if (d < bd) { bd = d; best = { x, z }; } }
+    for (let x = p.x - 1; x <= p.x + c.f[0]; x++) for (let z = p.z - 1; z <= p.z + c.f[1]; z++) { if (H().blocked(x, z)) continue; { const fx = Math.max(p.x, Math.min(p.x + c.f[0] - 1, x)), fz = Math.max(p.z, Math.min(p.z + c.f[1] - 1, z)); const wa = H().wallAt; if (wa && (wa((x + fx) / 2, (z + fz) / 2) || wa((x + fx) / 2, z) && wa(x, (z + fz) / 2))) continue; }       /* not from the far side of a wall */ const d = Math.hypot(x - w.x, z - w.z); if (d < bd) { bd = d; best = { x, z }; } }
     if (!best || !W.findPath(H(), w, best)) return u[1](p, c);       // boxed in: no walk, just do it
     W.walkTo({ x: best.x, z: best.z, r: 0.5, go: () => u[1](p, c) });
   }
 
+  ui.useItem = i => { const p = G.state.items[i]; if (p && USE[p.id]) { G.sfx('ui'); useItem(i); return true; } return false; };       /* A or E on a piece you face uses it; X or a tap opens its menu */
   // ------------------------------------------------------------ menus for a piece you tapped
   ui.itemMenu = function (i) {
     const st = G.state, p = st.items[i]; if (!p) return; const it = G.DECOR_BY[p.id], u = USE[p.id];

@@ -240,5 +240,5 @@
 (function () { const G = window.G, ui = G.ui;
   ui.lvlLock = () => { const cd = document.querySelector('#panel .card.lvl'); if (cd) cd._back = () => true; };
   let again = false; const ld = G.load; G.load = function () { const ok = ld.apply(this, arguments), h = G.state && G.state.hero; again = !!(ok && h && h.lvlPend && h.lvlPend === h.level); return ok; };
-  const hub0 = ui.hub; ui.hub = function () { const r = hub0.apply(this, arguments); if (again) { again = false; setTimeout(() => { if (G.scene === 'hub' && !ui.isOpen()) { ui.levelUp(); ui.lvlLock(); } }, 900); } return r; };
+  const hub0 = ui.hub; ui.hub = function () { const r = hub0.apply(this, arguments); if (again) { again = false; let n = 0; const tryL = () => { const h = G.state && G.state.hero; if (!h || h.lvlPend !== h.level) return; if ((G.scene === 'hub' || G.scene === 'hideout') && !ui.isOpen() && !G.talk && !(G.cine && G.cine.active)) { ui.levelUp(); ui.lvlLock(); return; } if (++n < 90) setTimeout(tryL, 800); }; setTimeout(tryL, 900); } return r; };       /* another card or talk up after a reload (the garden gate) only delays the level card */
 })();
