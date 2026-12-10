@@ -129,8 +129,12 @@
     if (dev) { SC.story = SC.story2; SC.act = 'weekend'; own(SC.story2, () => SC.story2.init()); SC.story2.inited = true; }
     else SC.world.capture(() => own(SC.storyOne, () => SC.storyOne.init()));
     window.addEventListener('resize', () => { G.resize(); SC.ui.resize(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); });
-    const st = SC.settings; SC.input.sens = st.sens || 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
+    document.addEventListener('visibilitychange', () => {
+      const ctx = SC.audio && SC.audio.ctx;   // a hidden tab goes quiet, and comes back with its sound
+      if (document.hidden) { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); }
+      else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    });
+    const st = SC.settings; SC.input.sens = [0.65, 1, 1.5].indexOf(+st.sens) >= 0 ? +st.sens : 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
     SC.story.title();
     requestAnimationFrame(frame);
   }

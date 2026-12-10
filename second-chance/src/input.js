@@ -69,7 +69,8 @@
         if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
         if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); SC.ui.backOrResume(); return; }
         if (/^Digit/.test(e.code)) return;
-        if (KEY[e.code]) e.preventDefault(); SC.ui.key('any'); return;
+        if (KEY[e.code]) e.preventDefault(); if (/^(board|map|lock)$/.test(KEY[e.code])) return;   // the case board, map and lock keys don't turn a page of talk
+        SC.ui.key('any'); return;
       }
       if (e.repeat) return; keys[e.code] = true;
       if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else SC.ui.key('any');

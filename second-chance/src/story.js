@@ -233,10 +233,32 @@
     else if (!F.sky) { t = 'THE SKYLIGHT OVER THE OFFICE. GO THROUGH IT.'; g = { x: -26, y: 8.4, z: 3.3 }; }
     else if (!F.ledger && !F.bossIntro) { t = 'THE DESK LAMP. THE BOOK UNDER IT.'; g = { x: -27.4, y: 4, z: -8.7 }; }
     else if (!F.boss) { t = 'VOSS IS ON THE FLOOR BELOW. TAKE THE STAIRS.'; g = { x: -13.6, y: 0, z: 3.7 }; }
+    S.baseGoal = g; if (g && F.e_street && !S.enc && !F.chase) g = friRoute(g);
     if (t !== S.lastObj) { S.lastObj = t; S.objT = 0; }
     U.objective(t); S.goal = g;
   }
   S.objective = objective;
+  /* After a fall or a CONTINUE, Dez can be a long way round from where he's going: the marker leads the way there instead
+     of through a wall. Out of the alley by the Lethe; up to the roofs by the Meridian's ladder, Josie's room and the
+     hatch, the scaffold, the plank; into the cold store by the skylight. */
+  function friRoute(g) {
+    const P = pl.pos, inCS = (x, z) => x > -31.4 && x < 5.4 && z > -19.4 && z < 5.4;
+    const alley = (x, z) => Math.abs(x) < 3.8 && z > 23;
+    if ((alley(P.x, P.z) && P.y < 2.5 || W.inLethe(P.x, P.y, P.z)) && !alley(g.x, g.z) && !W.inLethe(g.x, g.y, g.z))
+      return alley(P.x, P.z) && P.x > -2.6 && Math.abs(P.z - 26.95) > 0.9 ? { x: -2.2, y: 0, z: 26.95 } : letheGoal();   // along the alley to Otis's side door, then through
+    const yard = (x, z) => x < 30 && z < -5.6, gIn = inCS(g.x, g.z) && g.y < 8, meIn = inCS(P.x, P.z) && P.y < 8.1, climb = g.y > 3 || gIn && !meIn;
+    if (P.y < 3 && !meIn && !yard(P.x, P.z) && (climb || yard(g.x, g.z) && !gIn)) return quayGoal();   // the street to the wharf is by the quay and Salt Lane
+    if (!climb) return g;   // nothing to climb
+    if (meIn) return g;   // inside already: the stairs are in plain sight
+    const csRoof = inCS(P.x, P.z) && P.y >= 8.1, merRoof = P.y > 10.4 && P.x > -2 && P.x < 32 && P.z > -46 && P.z < -22,
+      room = P.y > 6.8 && P.y <= 10.4 && P.x > 22 && P.x < 31.6 && P.z > -40 && P.z < -22.2, pigeon = P.y > 8.5 && !merRoof && P.x < -1.6 && P.z < -19.8 && !csRoof;
+    if (csRoof) return gIn ? { x: -26, y: 8.4, z: -0.5 } : g;                  // the skylight over the office
+    if (pigeon) return g.z > -20 || gIn ? { x: -26, y: 9, z: -23 } : g;      // the plank across to the cold store roof
+    if (merRoof) return g.x < -1.6 || gIn ? { x: -1.2, y: 11, z: -34.2 } : g;  // the scaffold bridge, west
+    if (room) return { x: 22.6, y: 7.6, z: -31 };                               // the hatch ladder, up to the roof
+    if (P.y < 3) return { x: 28, y: 0, z: -21.4 };                              // the ladder on the Meridian
+    return g;
+  }
   // out through the Lethe: the marker leads in at the side door, across the bar and out the front, not through the wall
   function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -5.4, y: 0, z: 26 }; }   // just inside the side door, so following it takes you through
   function quayGoal() { if (pl.pos.z > 6.4 && pl.pos.x > 51) return { x: 49.4, y: 0, z: 9.6 };   // out on the pier: back along it first
@@ -1004,7 +1026,7 @@
       { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
       { who: 'cap', text: '*Long Night Holdings.* Sixty crates, marked "perishable". Landed here by tug, held in the cold store on Gantry Wharf, then the Long Night Chapel on Canal Street. *Sunday.*' },
       { who: 'hero', face: 'angry', text: 'Sixty crates in a cold store. They\'re not shipping masks. They\'re shipping *people*.' },
-      { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); objective(); }) });
+      { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; save(); U.toast('*+40 SCRIP*', 2); objective(); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : id === 'streetE' ? () => F.intro || !!(SC.prologue && SC.prologue.on) : () => F.intro;   // the prologue's pigeon roof
@@ -1089,6 +1111,9 @@
       W.hallDark(false); SC.audio.sfx('door'); SC.emit('flash', '#ffffff'); cam.shake(0.3); const e = S.bossE;
       if (e && !e.gone && e.state !== 'dead' && e.state !== 'leap' && e.state !== 'blink' && e.state !== 'dazed') { e.release(); e.state = 'hurt'; e.st = 0; e.armorT = 2.6; }
       U.toast('LIGHT. HE DOESN\'T LIKE BEING *SEEN*.', 2.6); } });
+    // the night's people and clues wait for the night: none of them can be used in the afternoon prologue
+    const NIGHT = /^(casings|bike|photo|masks|ledger|loft|gate|sky|hatch|otis2?|mags2?|juke|photowall|safe|ruthshop|hideout|radio|chair|strongbox|ruth2?|docket|breaker)$/;
+    W.interacts.forEach(it => { if (!NIGHT.test(it.id)) return; const w0 = it.when; it.when = () => !(SC.prologue && SC.prologue.on) && (!w0 || w0()); });
   };
 
   /* ---------- flow ---------- */
@@ -1277,13 +1302,15 @@
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; S.wager = null; if (U.boss) U.boss(null); U.dropCivBarks(); timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
-    Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
+    Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); W.reset();
     SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; coach(null); SC.combat.passive = false; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
+    if (d.path && !SC.PATHS[d.path]) d.path = 'ember';   // a save from something else, or damaged
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }
     ['gate', 'hatch'].forEach(k => { if (F[k]) W.openDoor(k, true); }); if (F.sky) W.breakSkylight(true); W.setVan(!!F.intro);
     if (!F.intro) { intro(); return; }
+    if (F.boss && SC.toAct) { SC.toAct('weekend', 'new'); return; }   // Friday was won: whatever closed the game after that, the night leads on to Saturday
     const c = CROSS[S.cp] || CROSS.alley; pl.place(c.x, c.y, c.z + 0.01, c.yaw); pl.setState('idle'); pl.control = true; pl.model.group.visible = true;
     cam.mode = 'follow'; cam.snapBehind(c.yaw); SC.emit('letterbox', false); U.showHud(true); objective();
     if (F.path && !F.e_alley) SC.after(0.8, () => startEnc('alley'));
@@ -1303,7 +1330,7 @@
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name);
         if (d.id === 'landing' && F.e_street) S.chapter(2, 0.8); if (d.id === 'hideout') S.chapter(3, 0.8); objective(); }
-      if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); if (F.clue_otis && !F.e_street && !S.enc) S.goal = letheGoal(); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
+      if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); if (F.clue_otis && !F.e_street && !S.enc) S.goal = letheGoal(); else if (F.e_street && !S.enc && !F.chase && S.baseGoal && !(F.clue_manifest && !F.e_yard)) S.goal = friRoute(S.baseGoal); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
     updateEnc(dt); wagerTick(rdt); S.stt = (S.stt || 0) + rdt; if (S.stt > 0.25) { S.stt = 0; streetTick(); } collTick();
     if (!pl.control || S.enc || pl.state === 'dead') return;
     const x = pl.pos.x, y = pl.pos.y, z = pl.pos.z;

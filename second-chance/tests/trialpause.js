@@ -1,8 +1,9 @@
 // The trial's testimony card has a way to the pause menu: ESC (or the pad's MENU), and a MENU button for touch.
-// RESUME, or ESC again, brings the same card back; the pause menu leaves out the case board there.   node tests/trialpause.js
+// RESUME, or ESC again, brings the same card back; the pause menu leaves out the case board there.   node tests/trialpause.js [shotsDir]
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
-  const idx = 'file://' + path.resolve(__dirname, '../index.html'), shot = process.argv[2];
+  const idx = 'file://' + path.resolve(__dirname, '../index.html'), dir = process.argv[2], shot = dir && path.join(dir, 'trial-card.png');
+  if (dir) require('fs').mkdirSync(dir, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   let ok = true; const check = (c, m) => { if (!c) ok = false; console.log((c ? 'ok   ' : 'FAIL ') + m); };
   const p = await b.newPage({ viewport: { width: 960, height: 540 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));

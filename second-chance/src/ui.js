@@ -39,13 +39,26 @@
   U.init = function () {
     $('dlgCh').addEventListener('pointerdown', e => { const b = e.target.closest('.ch'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); U.pick(+b.dataset.k); });
     window.addEventListener('keydown', e => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (m && U.dlg && U.dlg.choosing && document.querySelector('#dlgCh .ch[data-k="' + (+m[1] - 1) + '"]')) U.pick(+m[1] - 1); });
-    $('caseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking() && SC.state === 'play') SC.story.openBoard(); });
+    $('caseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking() && SC.state === 'play' && SC.player.control && !SC.combat.active) SC.story.openBoard(); });
     $('whoPic').src = U.pic('hero', 'neutral');
     $('pause').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking()) U.pause(); });
     $('rotate').addEventListener('pointerdown', e => { e.stopPropagation(); $('rotate').classList.remove('want'); U.noRotate = true; });
+    /* a mouse acts on the press; a finger acts on lifting, and only if it didn't move, so a swipe that scrolls a menu
+       never presses the button it started on */
+    const actOn = b => { SC.audio.unlock(); SC.audio.sfx('ui'); const fn = U.menuFns && U.menuFns[b.dataset.go]; if (fn) fn(b); };
+    let tp = null;
     $('menu').addEventListener('pointerdown', e => {
-      const b = e.target.closest('[data-go]'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); SC.audio.sfx('ui');
-      const fn = U.menuFns && U.menuFns[b.dataset.go]; if (fn) fn(b);
+      const b = e.target.closest('[data-go]'); if (!b) return; e.stopPropagation();
+      if (e.pointerType === 'mouse') { actOn(b); return; }
+      SC.audio.unlock(); tp = { b, x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    $('menu').addEventListener('pointermove', e => { if (tp && e.pointerId === tp.id && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 12) tp = null; });
+    $('menu').addEventListener('pointercancel', () => { tp = null; });
+    $('menu').addEventListener('scroll', () => { tp = null; }, true);
+    window.addEventListener('pointerup', e => {
+      const t = tp; tp = null; if (!t || e.pointerId !== t.id || !t.b.isConnected) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY), b = under && under.closest('[data-go]'); if (b !== t.b) return;
+      e.stopPropagation(); actOn(b);
     });
     SC.on('flash', col => { const f = $('flash'); f.style.transition = 'none'; f.style.background = col; f.style.opacity = 0.5; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); });
     SC.on('speedlines', t => { $('lines').style.opacity = 0.8; clearTimeout(U._sl); U._sl = setTimeout(() => { $('lines').style.opacity = 0; }, t * 1000); });
@@ -129,6 +142,7 @@
   };
   /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
   U.back = function () {
+    if (U.menuOpen && U.paused && !U._pauseBack && U.menuFns && U.menuFns.tt && document.querySelector('#menu [data-go="r"]')) { SC.audio.sfx('ui'); U.unpause(); return; }   // B on the pause page resumes (its 'b' is the notebook)
     if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } else if (!k && U.menuFns.pm) { SC.audio.sfx('ui'); U.menuFns.pm(); } return; }
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
@@ -273,8 +287,9 @@
       g.font = 'italic 900 ' + (t.roof ? 24 : 30) + 'px Impact, "Arial Black", sans-serif'; g.lineWidth = 7; g.strokeStyle = '#07070d';
       const label = t.seen ? t.name : '???', sub = t.ious[1] ? 'IOUS ' + t.ious[0] + '/' + t.ious[1] : '';
       g.fillStyle = t.seen ? (t.roof ? '#ffe14a' : '#f4f1e6') : '#8d94ac';
-      const y2 = t.roof ? cy + 34 : cy; g.strokeText(label, cx, y2); g.fillText(label, cx, y2);
-      if (sub && t.seen) { g.font = '700 18px sans-serif'; g.lineWidth = 5; g.strokeText(sub, cx, y2 + 24); g.fillStyle = '#ffffff'; g.fillText(sub, cx, y2 + 24); }
+      const hw = g.measureText(label).width / 2 + 6, lx = Math.max(hw, Math.min(W - hw, cx));   // kept inside the canvas
+      const y2 = t.roof ? cy + 34 : cy; g.strokeText(label, lx, y2); g.fillText(label, lx, y2);
+      if (sub && t.seen) { g.font = '700 18px sans-serif'; g.lineWidth = 5; g.strokeText(sub, lx, y2 + 24); g.fillStyle = '#ffffff'; g.fillText(sub, lx, y2 + 24); }
     });
     d.found.forEach(p => { const x = mx(p[0]), y = mz(p[2]); g.fillStyle = '#c22a2a'; g.strokeStyle = '#07070d'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 8, 6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x, y + 4); g.stroke(); });
     if (d.goal) { const x = mx(d.goal.x), y = mz(d.goal.z); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#ffe14a'; g.strokeStyle = '#07070d'; g.lineWidth = 3; g.fillRect(-8, -8, 16, 16); g.strokeRect(-8, -8, 16, 16); g.restore(); }
@@ -389,10 +404,11 @@
   };
   /* before a new game: how hard, and whether to be coached */
   U.newRun = function (go, back) {
-    const st = SC.settings, row = (id, name, text) => '<div class="mbtn s choice' + (st.diff === id ? ' y' : '') + '" data-go="d_' + id + '"><b>' + name + '</b><small>' + text + '</small></div>';
+    const saved = [SC.storyOne || SC.story, SC.story2].some(q => q && q.hasSave && q.hasSave()), st = SC.settings, row = (id, name, text) => '<div class="mbtn s choice' + (st.diff === id ? ' y' : '') + '" data-go="d_' + id + '"><b>' + name + '</b><small>' + text + '</small></div>';
     const draw = () => { openMenu('<div class="card newrun"><h2>HOW DO YOU PLAY?</h2>' +
       row('story', 'STORY', 'For the mystery. Hits hurt about half as much.') + row('normal', 'NORMAL', 'The fight as it was meant. Dodge, and use your power.') + row('hard', 'HARD', 'Hollows hit harder, take more, and come at you three at once.') +
       '<div class="mbtn s tips' + (st.tips !== false ? ' on' : '') + '" data-go="t">TIPS AND COACHING: ' + (st.tips !== false ? 'ON' : 'OFF') + '</div>' +
+      (saved ? '<p class="sub warn">STARTING OVER REPLACES THE GAME SAVED ON THIS DEVICE.</p>' : '') +
       '<div class="row"><div class="mbtn s" data-go="b">BACK</div><div class="mbtn y" data-go="g">BEGIN</div></div></div>', {
       d_story: () => { st.diff = 'story'; SC.saveSettings(); draw(); }, d_normal: () => { st.diff = 'normal'; SC.saveSettings(); draw(); }, d_hard: () => { st.diff = 'hard'; SC.saveSettings(); draw(); },
       t: () => { st.tips = st.tips === false; SC.saveSettings(); draw(); }, g: () => { closeMenu(); go(); }, b: () => { closeMenu(); back(); } }); U.freeze = true; };
@@ -447,7 +463,7 @@
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };
   /* the controls, for whatever is in the player's hands */
-  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
+  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + (/^(attack|dodge|power|interact|lock)$/.test(a) ? ' BUTTON:' : '') + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
     return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
       r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
       r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };
@@ -456,15 +472,18 @@
   U.backOrResume = function () { const h = document.querySelector('#menu .card.split h2'); if (U.paused && (!U.menuOpen || h && h.textContent === 'PAUSED')) U.key('pause'); else U.back(); };
   U.unpause = function () { const back = U._pauseBack; U._pauseBack = null; closeMenu(); U.paused = false; if (back) back(); };
   U.pause = function (back) {
-    U.paused = true; U.freeze = true; U._pauseBack = typeof back === 'function' ? back : null;
+    U.paused = true; U.freeze = true; U._quit = 0; U._pauseBack = typeof back === 'function' ? back : null;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
     const side = S.pauseNote ? S.pauseNote() : F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
-    const nx = S.nextNight ? S.nextNight() : null;
+    const nx = S.nextNight ? S.nextNight() : null, pro = !!(SC.prologue && SC.prologue.on);
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
       '<div><div class="mbtn y wide" data-go="r">RESUME</div>' + (nx ? '<div class="mbtn y wide" data-go="nx">' + nx.label + '</div>' : '') + '<div class="opts"><div class="mbtn s" data-go="m">MAP</div>' + (U._pauseBack ? '' : '<div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div>') + '<div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : pro ? '<div class="mbtn s wide" data-go="sp" style="margin-top:8px">SKIP THE AFTERNOON</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') +
+      '<div class="mbtn s wide" data-go="tt" style="margin-top:6px">' + (U._quit ? (pro ? 'SURE? THE AFTERNOON ISN\'T SAVED' : 'SURE? BACK TO THE LAST SAVE') : 'QUIT TO TITLE') + '</div></div></div>', {
+      sp: () => { closeMenu(); U.paused = false; SC.prologue.skip(); },
+      tt: () => { if (!U._quit) { U._quit = 1; draw(); U.freeze = true; return; } SC.toTitle(); },
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
       iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false ? 0.5 : SC.settings.rumble === 0.5 ? true : false; keep(); if (SC.settings.rumble !== false) { SC.input.rumble(0.6, 0.8, 180); SC.input.triggers(0.5, 0.5, 120); } },
       r: () => U.unpause(), nx: () => { closeMenu(); U.paused = false; U.freeze = false; nx.go(); }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); }, fg: () => { SC.settings.film = SC.settings.film === false; keep(); },
@@ -502,7 +521,7 @@
     U.freeze = true;
   };
   U.end = function (st, onAgain) {
-    openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is coming up over the Meridian.</p>' +
+    openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is a long way off.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       (st.smart || st.straight ? '<tr><td>HIS MOUTH</td><td>' + (st.smart || 0) + ' smart, ' + (st.straight || 0) + ' straight</td></tr>' : '') + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +

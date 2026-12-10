@@ -76,7 +76,7 @@ const path = require('path');
   check(s.area === 'hill' && /PAGE NINE/i.test(s.obj) && s.w.indexOf('w_out') >= 0, 'Teddy drives him to the foot of the Rise: ' + JSON.stringify(s)); await shot('06-rise');
   const tab = await page.evaluate(() => SC.flags.td_tab || 0); check(tab >= 1, 'the ride went on Teddy\'s tab: ' + tab);
   // up the Rise and in: the marker points the way, then the house
-  await page.evaluate(() => { SC.story.go('house', 'hall'); T.ST(2); }); s = await st(); check(s.area === 'house' && s.goal && s.goal[1] > 3, 'the house; the marker on the study: ' + JSON.stringify(s));
+  await page.evaluate(() => { SC.story.go('house', 'hall'); T.ST(2); }); s = await st(); check(s.area === 'house' && s.goal && (s.goal[1] > 3 || Math.hypot(s.goal[0], s.goal[2] + 1.2) < 0.3), 'the house; the marker on the study (or the foot of its stair): ' + JSON.stringify(s));
   await step('wcalder', /LIFT BRIDGE/i, [1]); await shot('07-calder');
   s = await st(); check(s.w.indexOf('w_terms') >= 0, 'page nine: the terms');
   await page.evaluate(() => { SC.story.go('canal', 'rise'); T.ST(2); }); s = await st(); check(s.area === 'canal' && s.goal, 'Canal Street, the marker on the bridge: ' + JSON.stringify(s));
@@ -88,7 +88,7 @@ const path = require('path');
   check(end.menu && /END OF WEDNESDAY/.test(end.text) && end.josie && end.hand && end.terms && end.plea && end.docket, 'the end card, and the case: ' + JSON.stringify(end)); await shot('09-end');
   const page9 = await page.evaluate(() => { const c = SC.bigCase(); return { found: c.found.length, know: c.know.map(d => d.title) }; });
   check(page9.know.some(t => /POISON/.test(t)) && page9.know.some(t => /CLERK/.test(t)) && page9.know.some(t => /STOOD BEHIND/.test(t)), 'the case adds up: ' + JSON.stringify(page9));
-  await page.evaluate(() => { SC.ui.menuFns.k(); T.ST(1); }); s = await st(); check(s.control && /TO BE CONTINUED/i.test(s.obj), 'KEEP WALKING: ' + JSON.stringify(s));
+  await page.evaluate(() => { SC.ui.menuFns.k(); T.ST(1); }); s = await st(); check(s.control && /TO BE CONTINUED|done/i.test(s.obj), 'KEEP WALKING: ' + JSON.stringify(s));
   // the notebook and the map on Wednesday
   const nb = await page.evaluate(() => { SC.story.openBoard('jobs'); T.ST(0.2); const j = Array.from(document.querySelectorAll('.nb .job h4')).map(h => h.textContent).join(' | '); SC.ui.closeMenu(); SC.story.openMap(() => {}); T.ST(0.2); const m = !!document.getElementById('amapCv'); SC.ui.closeMenu(); return { j, m }; });
   check(/PAGE NINE/i.test(nb.j) && nb.m, 'notebook and map: ' + JSON.stringify(nb));

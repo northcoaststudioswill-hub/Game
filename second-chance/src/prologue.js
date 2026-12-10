@@ -117,7 +117,7 @@
     const s = S();
     PR.on = true; PR.step = 'cold'; PR.t = 0; timers.length = 0; people.forEach(p => { p.m.group.removeFromParent(); }); people.length = 0; thugs = [];
     board = { cardG: false, ticket: false, done: false };
-    savedBoard = s.openBoard; s.openBoard = proBoard;
+    if (s.openBoard !== proBoard) savedBoard = s.openBoard; s.openBoard = proBoard;   // (a restart must not keep the prologue's board as the real one)
     SC.state = 'play'; U.showHud(false); pl.control = false;
     viv = person('viv', -26.2, 0, 13.4, 0.2); pruss = person('pruss', 6.4, 9, 24.2, PI); sal = person('sal', 48.2, 0, 10.4, -PI / 2); viv.mark = true;
     SC.cine('pro.cold', begin, { keep: true });
@@ -280,6 +280,7 @@
     if (PR.step === 'landing') { const up = pl.pos.y > 5; if (up !== PR.upLand) { PR.upLand = up; objective(PR.obj, up ? { x: 6.6, y: 9, z: 19.6 } : { x: 34.6, y: 0, z: 11.6 }); } }
     if (PR.step === 'landing' && pl.pos.x > 33 && pl.pos.y < 1) { mugging(); return; }
     if (PR.step === 'fight' && thugs.length) fightTick();
+    else if (thugs.length) thugs.forEach(e => { if (e.state === 'dead') e.st = Math.min(e.st, 0.55); });   // after the fight too: still down, not melted
   };
   PR.objective = () => ({ t: PR.obj, g: PR.goal });
   PR.boardReady = () => board.cardG && board.ticket;

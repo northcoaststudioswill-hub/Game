@@ -2835,11 +2835,11 @@
   };
   S.load = function () {
     const d = read(SAVE); if (!d || d.v !== 1 || !d.flags || !d.flags.arrived) { S.newGame(); return; }
-    reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
+    reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp && typeof d.cp === 'object' && W.AREAS[d.cp.area] ? d.cp : { area: 'canal', at: 'cross' }; S.time = +d.time || 0;
     if (!F.monday) Object.keys(F).forEach(k => { if (/^m_/.test(k)) { F['spk_' + k.slice(2)] = 1; delete F[k]; } });   // saves from before v1.0: m_ meant 'has spoken with'
     F.bc_card = F.bc_card || 1; F.bc_ticket = F.bc_ticket || 1;   // the afternoon's two leads open the big case, whatever saved this game
-    Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
-    pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
+    Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); if (d.stats) Object.assign(pl.stats, d.stats);
+    pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(SC.PATHS[d.path] ? d.path : 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
     G.setTime(F.f_end ? 'dawn' : F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;

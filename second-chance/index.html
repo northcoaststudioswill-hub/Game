@@ -72,6 +72,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 #callout.up::before{top:auto;bottom:-12px;border-bottom:0;border-top:11px solid var(--ink)}
 #callout.on{opacity:1}
 .card.newrun{max-width:min(94vw,560px)}
+.newrun .warn{margin:10px 0 0;font:700 12px var(--ui);letter-spacing:.1em;color:#e0a060}
 .newrun .choice{display:block;text-align:left;min-width:0;width:100%;margin-top:7px;padding:5px 14px}
 .newrun .choice b{display:block;font:italic 900 clamp(14px,4vh,20px) var(--sfx);letter-spacing:1px}
 .newrun .choice small{display:block;font:700 clamp(9px,2.5vh,12px)/1.2 var(--hand);text-transform:uppercase;letter-spacing:0;font-style:normal}
@@ -108,7 +109,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 #dlgCh kbd{font:italic 900 12px var(--sfx);background:var(--ink);color:var(--yel);padding:0 5px;margin-right:8px}
 #dlg{pointer-events:auto}
 #dlg.cap #dlgCh,#dlg .box{pointer-events:auto}
-.board{display:grid;grid-template-columns:1fr minmax(200px,32%);gap:12px;width:min(97vw,1000px);max-height:96vh}
+.board{display:grid;grid-template-columns:1fr minmax(200px,32%);gap:12px;width:min(97vw,1000px);max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain}
 .board .cork{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.6vh,12px);padding:clamp(8px,2vh,14px);background:#a87a4a radial-gradient(circle,rgba(60,35,15,.35) 1.4px,transparent 2px) 0 0/9px 9px;
   border:5px solid #5c3c1e;box-shadow:6px 6px 0 var(--ink);align-content:center}
 .board .cork.shake{animation:shake .3s}
@@ -142,7 +143,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 .castpg .none{font:700 14px var(--hand)}
 @media (max-height:430px){.castpg .who img{width:46px;height:46px}.castpg .ppl{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
 .board .mbtn{margin:4px 0 0;min-width:0}
-@media (orientation:portrait){.board{grid-template-columns:1fr;max-height:none}.board .cork{grid-template-columns:repeat(2,1fr)}#radio{top:calc(96px + var(--st));max-width:86vw}#caseBtn{top:calc(52px + var(--st))}}
+@media (orientation:portrait){.board{grid-template-columns:1fr}.board .cork{grid-template-columns:repeat(2,1fr)}#radio{top:calc(96px + var(--st));max-width:86vw}#caseBtn{top:calc(52px + var(--st))}}
 #echoCap{position:absolute;left:calc(14px + var(--sl));top:calc(11vh + 10px);background:#bfe9ff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:4px 12px;
   font:italic 900 clamp(12px,3.4vh,17px) var(--sfx);letter-spacing:1px;transform:rotate(-1.5deg);opacity:0;transition:opacity .4s;pointer-events:none}
 #echoCap.on{opacity:1}
@@ -713,6 +714,7 @@ SC.UPGRADES = [
   { id: 'due', name: 'PAST DUE', max: 1, cost: [35], text: ['A fourth hit: leap and slam the combo home'] }
 ];
 SC.up = { hp: 0, dmg: 0, well: 0, word: 0, due: 0 };
+SC.upLevel = (k, v) => { const u = SC.UPGRADES.find(q => q.id === k); return Math.max(0, Math.min(u ? u.max : 0, Math.floor(+v || 0))); };   // a level from a save, kept within what Tally sells
 
 /* challenge: what hurts you, and how much the Hollows can take */
 SC.DIFF = {
@@ -4953,7 +4955,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
         if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); SC.ui.backOrResume(); return; }
         if (/^Digit/.test(e.code)) return;
-        if (KEY[e.code]) e.preventDefault(); SC.ui.key('any'); return;
+        if (KEY[e.code]) e.preventDefault(); if (/^(board|map|lock)$/.test(KEY[e.code])) return;   // the case board, map and lock keys don't turn a page of talk
+        SC.ui.key('any'); return;
       }
       if (e.repeat) return; keys[e.code] = true;
       if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else SC.ui.key('any');
@@ -6398,13 +6401,26 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.init = function () {
     $('dlgCh').addEventListener('pointerdown', e => { const b = e.target.closest('.ch'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); U.pick(+b.dataset.k); });
     window.addEventListener('keydown', e => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (m && U.dlg && U.dlg.choosing && document.querySelector('#dlgCh .ch[data-k="' + (+m[1] - 1) + '"]')) U.pick(+m[1] - 1); });
-    $('caseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking() && SC.state === 'play') SC.story.openBoard(); });
+    $('caseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking() && SC.state === 'play' && SC.player.control && !SC.combat.active) SC.story.openBoard(); });
     $('whoPic').src = U.pic('hero', 'neutral');
     $('pause').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking()) U.pause(); });
     $('rotate').addEventListener('pointerdown', e => { e.stopPropagation(); $('rotate').classList.remove('want'); U.noRotate = true; });
+    /* a mouse acts on the press; a finger acts on lifting, and only if it didn't move, so a swipe that scrolls a menu
+       never presses the button it started on */
+    const actOn = b => { SC.audio.unlock(); SC.audio.sfx('ui'); const fn = U.menuFns && U.menuFns[b.dataset.go]; if (fn) fn(b); };
+    let tp = null;
     $('menu').addEventListener('pointerdown', e => {
-      const b = e.target.closest('[data-go]'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); SC.audio.sfx('ui');
-      const fn = U.menuFns && U.menuFns[b.dataset.go]; if (fn) fn(b);
+      const b = e.target.closest('[data-go]'); if (!b) return; e.stopPropagation();
+      if (e.pointerType === 'mouse') { actOn(b); return; }
+      SC.audio.unlock(); tp = { b, x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    $('menu').addEventListener('pointermove', e => { if (tp && e.pointerId === tp.id && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 12) tp = null; });
+    $('menu').addEventListener('pointercancel', () => { tp = null; });
+    $('menu').addEventListener('scroll', () => { tp = null; }, true);
+    window.addEventListener('pointerup', e => {
+      const t = tp; tp = null; if (!t || e.pointerId !== t.id || !t.b.isConnected) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY), b = under && under.closest('[data-go]'); if (b !== t.b) return;
+      e.stopPropagation(); actOn(b);
     });
     SC.on('flash', col => { const f = $('flash'); f.style.transition = 'none'; f.style.background = col; f.style.opacity = 0.5; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); });
     SC.on('speedlines', t => { $('lines').style.opacity = 0.8; clearTimeout(U._sl); U._sl = setTimeout(() => { $('lines').style.opacity = 0; }, t * 1000); });
@@ -6488,6 +6504,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
   U.back = function () {
+    if (U.menuOpen && U.paused && !U._pauseBack && U.menuFns && U.menuFns.tt && document.querySelector('#menu [data-go="r"]')) { SC.audio.sfx('ui'); U.unpause(); return; }   // B on the pause page resumes (its 'b' is the notebook)
     if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } else if (!k && U.menuFns.pm) { SC.audio.sfx('ui'); U.menuFns.pm(); } return; }
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
@@ -6632,8 +6649,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       g.font = 'italic 900 ' + (t.roof ? 24 : 30) + 'px Impact, "Arial Black", sans-serif'; g.lineWidth = 7; g.strokeStyle = '#07070d';
       const label = t.seen ? t.name : '???', sub = t.ious[1] ? 'IOUS ' + t.ious[0] + '/' + t.ious[1] : '';
       g.fillStyle = t.seen ? (t.roof ? '#ffe14a' : '#f4f1e6') : '#8d94ac';
-      const y2 = t.roof ? cy + 34 : cy; g.strokeText(label, cx, y2); g.fillText(label, cx, y2);
-      if (sub && t.seen) { g.font = '700 18px sans-serif'; g.lineWidth = 5; g.strokeText(sub, cx, y2 + 24); g.fillStyle = '#ffffff'; g.fillText(sub, cx, y2 + 24); }
+      const hw = g.measureText(label).width / 2 + 6, lx = Math.max(hw, Math.min(W - hw, cx));   // kept inside the canvas
+      const y2 = t.roof ? cy + 34 : cy; g.strokeText(label, lx, y2); g.fillText(label, lx, y2);
+      if (sub && t.seen) { g.font = '700 18px sans-serif'; g.lineWidth = 5; g.strokeText(sub, lx, y2 + 24); g.fillStyle = '#ffffff'; g.fillText(sub, lx, y2 + 24); }
     });
     d.found.forEach(p => { const x = mx(p[0]), y = mz(p[2]); g.fillStyle = '#c22a2a'; g.strokeStyle = '#07070d'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 8, 6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x, y + 4); g.stroke(); });
     if (d.goal) { const x = mx(d.goal.x), y = mz(d.goal.z); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#ffe14a'; g.strokeStyle = '#07070d'; g.lineWidth = 3; g.fillRect(-8, -8, 16, 16); g.strokeRect(-8, -8, 16, 16); g.restore(); }
@@ -6748,10 +6766,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   /* before a new game: how hard, and whether to be coached */
   U.newRun = function (go, back) {
-    const st = SC.settings, row = (id, name, text) => '<div class="mbtn s choice' + (st.diff === id ? ' y' : '') + '" data-go="d_' + id + '"><b>' + name + '</b><small>' + text + '</small></div>';
+    const saved = [SC.storyOne || SC.story, SC.story2].some(q => q && q.hasSave && q.hasSave()), st = SC.settings, row = (id, name, text) => '<div class="mbtn s choice' + (st.diff === id ? ' y' : '') + '" data-go="d_' + id + '"><b>' + name + '</b><small>' + text + '</small></div>';
     const draw = () => { openMenu('<div class="card newrun"><h2>HOW DO YOU PLAY?</h2>' +
       row('story', 'STORY', 'For the mystery. Hits hurt about half as much.') + row('normal', 'NORMAL', 'The fight as it was meant. Dodge, and use your power.') + row('hard', 'HARD', 'Hollows hit harder, take more, and come at you three at once.') +
       '<div class="mbtn s tips' + (st.tips !== false ? ' on' : '') + '" data-go="t">TIPS AND COACHING: ' + (st.tips !== false ? 'ON' : 'OFF') + '</div>' +
+      (saved ? '<p class="sub warn">STARTING OVER REPLACES THE GAME SAVED ON THIS DEVICE.</p>' : '') +
       '<div class="row"><div class="mbtn s" data-go="b">BACK</div><div class="mbtn y" data-go="g">BEGIN</div></div></div>', {
       d_story: () => { st.diff = 'story'; SC.saveSettings(); draw(); }, d_normal: () => { st.diff = 'normal'; SC.saveSettings(); draw(); }, d_hard: () => { st.diff = 'hard'; SC.saveSettings(); draw(); },
       t: () => { st.tips = st.tips === false; SC.saveSettings(); draw(); }, g: () => { closeMenu(); go(); }, b: () => { closeMenu(); back(); } }); U.freeze = true; };
@@ -6806,7 +6825,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };
   /* the controls, for whatever is in the player's hands */
-  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
+  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + (/^(attack|dodge|power|interact|lock)$/.test(a) ? ' BUTTON:' : '') + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
     return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
       r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
       r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };
@@ -6815,15 +6834,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.backOrResume = function () { const h = document.querySelector('#menu .card.split h2'); if (U.paused && (!U.menuOpen || h && h.textContent === 'PAUSED')) U.key('pause'); else U.back(); };
   U.unpause = function () { const back = U._pauseBack; U._pauseBack = null; closeMenu(); U.paused = false; if (back) back(); };
   U.pause = function (back) {
-    U.paused = true; U.freeze = true; U._pauseBack = typeof back === 'function' ? back : null;
+    U.paused = true; U.freeze = true; U._quit = 0; U._pauseBack = typeof back === 'function' ? back : null;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
     const side = S.pauseNote ? S.pauseNote() : F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
-    const nx = S.nextNight ? S.nextNight() : null;
+    const nx = S.nextNight ? S.nextNight() : null, pro = !!(SC.prologue && SC.prologue.on);
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
       '<div><div class="mbtn y wide" data-go="r">RESUME</div>' + (nx ? '<div class="mbtn y wide" data-go="nx">' + nx.label + '</div>' : '') + '<div class="opts"><div class="mbtn s" data-go="m">MAP</div>' + (U._pauseBack ? '' : '<div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div>') + '<div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : pro ? '<div class="mbtn s wide" data-go="sp" style="margin-top:8px">SKIP THE AFTERNOON</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') +
+      '<div class="mbtn s wide" data-go="tt" style="margin-top:6px">' + (U._quit ? (pro ? 'SURE? THE AFTERNOON ISN\'T SAVED' : 'SURE? BACK TO THE LAST SAVE') : 'QUIT TO TITLE') + '</div></div></div>', {
+      sp: () => { closeMenu(); U.paused = false; SC.prologue.skip(); },
+      tt: () => { if (!U._quit) { U._quit = 1; draw(); U.freeze = true; return; } SC.toTitle(); },
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
       iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false ? 0.5 : SC.settings.rumble === 0.5 ? true : false; keep(); if (SC.settings.rumble !== false) { SC.input.rumble(0.6, 0.8, 180); SC.input.triggers(0.5, 0.5, 120); } },
       r: () => U.unpause(), nx: () => { closeMenu(); U.paused = false; U.freeze = false; nx.go(); }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); }, fg: () => { SC.settings.film = SC.settings.film === false; keep(); },
@@ -6861,7 +6883,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.freeze = true;
   };
   U.end = function (st, onAgain) {
-    openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is coming up over the Meridian.</p>' +
+    openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is a long way off.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       (st.smart || st.straight ? '<tr><td>HIS MOUTH</td><td>' + (st.smart || 0) + ' smart, ' + (st.straight || 0) + ' straight</td></tr>' : '') + '<tr><td>PUT AWAY FOR GOOD</td><td>' + st.finishers + '</td></tr><tr><td>CLOSE SHAVES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
@@ -7374,10 +7396,32 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     else if (!F.sky) { t = 'THE SKYLIGHT OVER THE OFFICE. GO THROUGH IT.'; g = { x: -26, y: 8.4, z: 3.3 }; }
     else if (!F.ledger && !F.bossIntro) { t = 'THE DESK LAMP. THE BOOK UNDER IT.'; g = { x: -27.4, y: 4, z: -8.7 }; }
     else if (!F.boss) { t = 'VOSS IS ON THE FLOOR BELOW. TAKE THE STAIRS.'; g = { x: -13.6, y: 0, z: 3.7 }; }
+    S.baseGoal = g; if (g && F.e_street && !S.enc && !F.chase) g = friRoute(g);
     if (t !== S.lastObj) { S.lastObj = t; S.objT = 0; }
     U.objective(t); S.goal = g;
   }
   S.objective = objective;
+  /* After a fall or a CONTINUE, Dez can be a long way round from where he's going: the marker leads the way there instead
+     of through a wall. Out of the alley by the Lethe; up to the roofs by the Meridian's ladder, Josie's room and the
+     hatch, the scaffold, the plank; into the cold store by the skylight. */
+  function friRoute(g) {
+    const P = pl.pos, inCS = (x, z) => x > -31.4 && x < 5.4 && z > -19.4 && z < 5.4;
+    const alley = (x, z) => Math.abs(x) < 3.8 && z > 23;
+    if ((alley(P.x, P.z) && P.y < 2.5 || W.inLethe(P.x, P.y, P.z)) && !alley(g.x, g.z) && !W.inLethe(g.x, g.y, g.z))
+      return alley(P.x, P.z) && P.x > -2.6 && Math.abs(P.z - 26.95) > 0.9 ? { x: -2.2, y: 0, z: 26.95 } : letheGoal();   // along the alley to Otis's side door, then through
+    const yard = (x, z) => x < 30 && z < -5.6, gIn = inCS(g.x, g.z) && g.y < 8, meIn = inCS(P.x, P.z) && P.y < 8.1, climb = g.y > 3 || gIn && !meIn;
+    if (P.y < 3 && !meIn && !yard(P.x, P.z) && (climb || yard(g.x, g.z) && !gIn)) return quayGoal();   // the street to the wharf is by the quay and Salt Lane
+    if (!climb) return g;   // nothing to climb
+    if (meIn) return g;   // inside already: the stairs are in plain sight
+    const csRoof = inCS(P.x, P.z) && P.y >= 8.1, merRoof = P.y > 10.4 && P.x > -2 && P.x < 32 && P.z > -46 && P.z < -22,
+      room = P.y > 6.8 && P.y <= 10.4 && P.x > 22 && P.x < 31.6 && P.z > -40 && P.z < -22.2, pigeon = P.y > 8.5 && !merRoof && P.x < -1.6 && P.z < -19.8 && !csRoof;
+    if (csRoof) return gIn ? { x: -26, y: 8.4, z: -0.5 } : g;                  // the skylight over the office
+    if (pigeon) return g.z > -20 || gIn ? { x: -26, y: 9, z: -23 } : g;      // the plank across to the cold store roof
+    if (merRoof) return g.x < -1.6 || gIn ? { x: -1.2, y: 11, z: -34.2 } : g;  // the scaffold bridge, west
+    if (room) return { x: 22.6, y: 7.6, z: -31 };                               // the hatch ladder, up to the roof
+    if (P.y < 3) return { x: 28, y: 0, z: -21.4 };                              // the ladder on the Meridian
+    return g;
+  }
   // out through the Lethe: the marker leads in at the side door, across the bar and out the front, not through the wall
   function letheGoal() { return W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) || pl.pos.z < 18.6 || pl.pos.x < -3.6 ? { x: -6, y: 0, z: 17 } : { x: -5.4, y: 0, z: 26 }; }   // just inside the side door, so following it takes you through
   function quayGoal() { if (pl.pos.z > 6.4 && pl.pos.x > 51) return { x: 49.4, y: 0, z: 9.6 };   // out on the pier: back along it first
@@ -8145,7 +8189,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
       { who: 'cap', text: '*Long Night Holdings.* Sixty crates, marked "perishable". Landed here by tug, held in the cold store on Gantry Wharf, then the Long Night Chapel on Canal Street. *Sunday.*' },
       { who: 'hero', face: 'angry', text: 'Sixty crates in a cold store. They\'re not shipping masks. They\'re shipping *people*.' },
-      { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); objective(); }) });
+      { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; save(); U.toast('*+40 SCRIP*', 2); objective(); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : id === 'streetE' ? () => F.intro || !!(SC.prologue && SC.prologue.on) : () => F.intro;   // the prologue's pigeon roof
@@ -8230,6 +8274,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       W.hallDark(false); SC.audio.sfx('door'); SC.emit('flash', '#ffffff'); cam.shake(0.3); const e = S.bossE;
       if (e && !e.gone && e.state !== 'dead' && e.state !== 'leap' && e.state !== 'blink' && e.state !== 'dazed') { e.release(); e.state = 'hurt'; e.st = 0; e.armorT = 2.6; }
       U.toast('LIGHT. HE DOESN\'T LIKE BEING *SEEN*.', 2.6); } });
+    // the night's people and clues wait for the night: none of them can be used in the afternoon prologue
+    const NIGHT = /^(casings|bike|photo|masks|ledger|loft|gate|sky|hatch|otis2?|mags2?|juke|photowall|safe|ruthshop|hideout|radio|chair|strongbox|ruth2?|docket|breaker)$/;
+    W.interacts.forEach(it => { if (!NIGHT.test(it.id)) return; const w0 = it.when; it.when = () => !(SC.prologue && SC.prologue.on) && (!w0 || w0()); });
   };
 
   /* ---------- flow ---------- */
@@ -8418,13 +8465,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; S.wager = null; if (U.boss) U.boss(null); U.dropCivBarks(); timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
-    Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
+    Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); W.reset();
     SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; coach(null); SC.combat.passive = false; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
+    if (d.path && !SC.PATHS[d.path]) d.path = 'ember';   // a save from something else, or damaged
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }
     ['gate', 'hatch'].forEach(k => { if (F[k]) W.openDoor(k, true); }); if (F.sky) W.breakSkylight(true); W.setVan(!!F.intro);
     if (!F.intro) { intro(); return; }
+    if (F.boss && SC.toAct) { SC.toAct('weekend', 'new'); return; }   // Friday was won: whatever closed the game after that, the night leads on to Saturday
     const c = CROSS[S.cp] || CROSS.alley; pl.place(c.x, c.y, c.z + 0.01, c.yaw); pl.setState('idle'); pl.control = true; pl.model.group.visible = true;
     cam.mode = 'follow'; cam.snapBehind(c.yaw); SC.emit('letterbox', false); U.showHud(true); objective();
     if (F.path && !F.e_alley) SC.after(0.8, () => startEnc('alley'));
@@ -8444,7 +8493,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name);
         if (d.id === 'landing' && F.e_street) S.chapter(2, 0.8); if (d.id === 'hideout') S.chapter(3, 0.8); objective(); }
-      if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); if (F.clue_otis && !F.e_street && !S.enc) S.goal = letheGoal(); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
+      if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); if (F.clue_otis && !F.e_street && !S.enc) S.goal = letheGoal(); else if (F.e_street && !S.enc && !F.chase && S.baseGoal && !(F.clue_manifest && !F.e_yard)) S.goal = friRoute(S.baseGoal); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
     updateEnc(dt); wagerTick(rdt); S.stt = (S.stt || 0) + rdt; if (S.stt > 0.25) { S.stt = 0; streetTick(); } collTick();
     if (!pl.control || S.enc || pl.state === 'dead') return;
     const x = pl.pos.x, y = pl.pos.y, z = pl.pos.z;
@@ -11296,11 +11345,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   S.load = function () {
     const d = read(SAVE); if (!d || d.v !== 1 || !d.flags || !d.flags.arrived) { S.newGame(); return; }
-    reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
+    reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp && typeof d.cp === 'object' && W.AREAS[d.cp.area] ? d.cp : { area: 'canal', at: 'cross' }; S.time = +d.time || 0;
     if (!F.monday) Object.keys(F).forEach(k => { if (/^m_/.test(k)) { F['spk_' + k.slice(2)] = 1; delete F[k]; } });   // saves from before v1.0: m_ meant 'has spoken with'
     F.bc_card = F.bc_card || 1; F.bc_ticket = F.bc_ticket || 1;   // the afternoon's two leads open the big case, whatever saved this game
-    Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
-    pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
+    Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); if (d.stats) Object.assign(pl.stats, d.stats);
+    pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(SC.PATHS[d.path] ? d.path : 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
     G.setTime(F.f_end ? 'dawn' : F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
@@ -12360,7 +12409,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const s = S();
     PR.on = true; PR.step = 'cold'; PR.t = 0; timers.length = 0; people.forEach(p => { p.m.group.removeFromParent(); }); people.length = 0; thugs = [];
     board = { cardG: false, ticket: false, done: false };
-    savedBoard = s.openBoard; s.openBoard = proBoard;
+    if (s.openBoard !== proBoard) savedBoard = s.openBoard; s.openBoard = proBoard;   // (a restart must not keep the prologue's board as the real one)
     SC.state = 'play'; U.showHud(false); pl.control = false;
     viv = person('viv', -26.2, 0, 13.4, 0.2); pruss = person('pruss', 6.4, 9, 24.2, PI); sal = person('sal', 48.2, 0, 10.4, -PI / 2); viv.mark = true;
     SC.cine('pro.cold', begin, { keep: true });
@@ -12523,6 +12572,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (PR.step === 'landing') { const up = pl.pos.y > 5; if (up !== PR.upLand) { PR.upLand = up; objective(PR.obj, up ? { x: 6.6, y: 9, z: 19.6 } : { x: 34.6, y: 0, z: 11.6 }); } }
     if (PR.step === 'landing' && pl.pos.x > 33 && pl.pos.y < 1) { mugging(); return; }
     if (PR.step === 'fight' && thugs.length) fightTick();
+    else if (thugs.length) thugs.forEach(e => { if (e.state === 'dead') e.st = Math.min(e.st, 0.55); });   // after the fight too: still down, not melted
   };
   PR.objective = () => ({ t: PR.obj, g: PR.goal });
   PR.boardReady = () => board.cardG && board.ticket;
@@ -13123,8 +13173,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (dev) { SC.story = SC.story2; SC.act = 'weekend'; own(SC.story2, () => SC.story2.init()); SC.story2.inited = true; }
     else SC.world.capture(() => own(SC.storyOne, () => SC.storyOne.init()));
     window.addEventListener('resize', () => { G.resize(); SC.ui.resize(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); });
-    const st = SC.settings; SC.input.sens = st.sens || 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
+    document.addEventListener('visibilitychange', () => {
+      const ctx = SC.audio && SC.audio.ctx;   // a hidden tab goes quiet, and comes back with its sound
+      if (document.hidden) { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); }
+      else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    });
+    const st = SC.settings; SC.input.sens = [0.65, 1, 1.5].indexOf(+st.sens) >= 0 ? +st.sens : 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
     SC.story.title();
     requestAnimationFrame(frame);
   }

@@ -66,7 +66,7 @@ const path = require('path');
   w = await page.evaluate(() => { const w = T.run(); T.ST(3); return w === 'menu' ? w : T.run(); });
   const end = await page.evaluate(() => ({ text: (document.querySelector('.card h2') || {}).textContent || '', verdict: !!SC.flags.u_verdict, struck: !!SC.flags.bc_struck, obj: SC.player.stats.objections, over: SC.player.stats.overruled }));
   check(w === 'menu' && /END OF THURSDAY/.test(end.text) && end.verdict && end.struck && end.obj === 5 && end.over === 5, 'the verdict and the end card: ' + w + ' ' + JSON.stringify(end)); await shot('05-end');
-  await page.evaluate(() => { SC.ui.menuFns.k(); T.ST(2); }); s = await st(); check(s.control && s.area === 'canal' && /to be continued/i.test(s.obj), 'KEEP WALKING: ' + JSON.stringify(s));
+  await page.evaluate(() => { SC.ui.menuFns.k(); T.ST(2); }); s = await st(); check(s.control && s.area === 'canal' && /to be continued|done/i.test(s.obj), 'KEEP WALKING: ' + JSON.stringify(s));
   const nb = await page.evaluate(() => { SC.story.openBoard('jobs'); T.ST(0.2); const j = Array.from(document.querySelectorAll('.nb .job h4')).map(h => h.textContent).join(' | '); SC.ui.closeMenu(); return j; });
   check(/HER COURT/.test(nb), 'notebook: ' + nb);
   check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' / ') : ''));

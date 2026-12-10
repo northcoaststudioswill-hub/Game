@@ -58,6 +58,7 @@ SC.UPGRADES = [
   { id: 'due', name: 'PAST DUE', max: 1, cost: [35], text: ['A fourth hit: leap and slam the combo home'] }
 ];
 SC.up = { hp: 0, dmg: 0, well: 0, word: 0, due: 0 };
+SC.upLevel = (k, v) => { const u = SC.UPGRADES.find(q => q.id === k); return Math.max(0, Math.min(u ? u.max : 0, Math.floor(+v || 0))); };   // a level from a save, kept within what Tally sells
 
 /* challenge: what hurts you, and how much the Hollows can take */
 SC.DIFF = {

@@ -41,6 +41,7 @@ const path = require('path');
       }
       if (R.amb && a === R.areas[0]) {
         const am = await page.evaluate(([id, fl]) => { FLUSH(); CALM(); delete SC.story.flags()['am_' + id]; Object.assign(SC.story.flags(), fl || {}); const A = SC.AMBUSHES.find(x => x.id === id), z = A.zone, pl = SC.player, s0 = pl.scrip;
+          pl.pos.set(z[0] - 1.5, 0, (z[1] + z[3]) / 2); pl.vel.set(0, 0, 0); ST(0.3);   // walk in from outside it: an ambush never fires on arrival
           pl.pos.set((z[0] + z[2]) / 2, 0, (z[1] + z[3]) / 2); pl.vel.set(0, 0, 0); ST(1); const on = SC.extras.active().amb, n = SC.enemies.length;
           for (let w = 0; w < 4; w++) { SC.enemies.slice().forEach(e => { e.hp = 0; e.state = 'dead'; }); ST(3); SC.enemies.slice().forEach(e => { if (e.state === 'dead') e.remove(); }); ST(1); }
           return { on, n, done: !!SC.story.flags()['am_' + id], paid: pl.scrip - s0, after: SC.extras.active().amb }; }, [R.amb, R.ambFlags]);
