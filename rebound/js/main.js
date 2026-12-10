@@ -336,7 +336,7 @@ class Game {
   }
   start(fresh) {
     this.audio.init();
-    if (fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* ignore */ } this.rememberPad(); location.hash = 'new'; location.reload(); return; }
+    if (fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* ignore */ } this.rememberPad(); this.freshReload(); return; }
     const s = readSave();
     if (s) this.load(s);
     $('#menu').classList.remove('on'); this.hud.show(true);
@@ -347,6 +347,13 @@ class Game {
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.camRig.snap(this.player);
     this.input.clearPresses(); this.nav.set(null);
+  }
+  // New Game reloads the page for a clean world. Some embedded viewers and in-app browsers ignore or block
+  // a reload; the title screen never touches the world, so if the page is still here 4 s later, start in place.
+  freshReload() {
+    try { location.hash = 'new'; } catch (_) { /* sandboxed */ }
+    try { (this._reload || (() => location.reload()))(); } catch (_) { /* blocked */ }
+    setTimeout(() => { if (this.state === 'menu') { this._confirmNew = false; this.start(false); } }, 4000);
   }
   pause(on, why) {
     if (on && this.state === 'play') {
@@ -589,7 +596,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const report = (msg) => { msg = String(msg || 'unknown error'); if (seen.has(msg) || seen.size > 4) return; seen.add(msg); window.game?.hud?.toast('Something broke: ' + msg.slice(0, 120), 'bad'); };
     addEventListener('error', (e) => { if (e.message) report(e.message); });
     addEventListener('unhandledrejection', (e) => report(e.reason?.message || e.reason));
-    if (location.hash === '#new') { history.replaceState(null, '', location.pathname); window.game.start(false); }
+    if (location.hash === '#new') {
+      // tidy the address, but never let a sandboxed frame's refusal stop the game from starting
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* opaque-origin frames refuse */ }
+      window.game.start(false);
+    }
   } catch (e) {
     console.error(e);
     const webgl = /webgl|context/i.test(e.message);

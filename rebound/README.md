@@ -4,14 +4,38 @@ A third-person action-platformer about **Kip**, a gangly alley imp, and **Moxie*
 morphs into whatever Kip needs: a skateboard, a rubber bounce-ball or an iron wrecking ball.
 Skate lines, platforming and physical object play share one movement system and one world.
 
-Open `index.html` through any static web server (ES modules need http, not `file://`):
+**To play or share it: open `rebound.html`.** It's one self-contained file (about 1.1 MB) with the game,
+three.js and the styles inlined, so it opens straight from disk, from a phone's Files app, inside another page
+or from any host. It needs no server and no CDN. Only the two web fonts are fetched when online; offline the
+page falls back to system fonts.
+
+**To work on it:** edit `js/`, `css/` or `index.html`, then rebuild the single file and commit it next to the source:
 
 ```
-cd rebound && python3 -m http.server 8000   # then open http://localhost:8000
+cd rebound && python3 build.py               # writes rebound.html
+python3 -m http.server 8000                   # the source version: http://localhost:8000 (ES modules need http)
 ```
 
-There is no build step. Three.js r170 is vendored in `vendor/` (MIT, see `vendor/THREE_LICENSE`).
-All art, textures, animation and audio are generated procedurally at runtime, so there are no asset files.
+`build.py` has no dependencies. It wraps each module in its own scope and emits them in import order. It
+only understands the plain module style the game already uses (`import { a } from './x.js'`,
+`export const|function|class`), and it stops with the reason if it meets anything else (default exports,
+export lists, `export let`, dynamic `import()`, cycles). Three.js r170 is vendored in `vendor/` (MIT, see
+`vendor/THREE_LICENSE`). All art, textures, animation and audio are generated procedurally at runtime, so
+there are no asset files.
+
+## Status (Dec 4 2026)
+
+- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus three rival sessions,
+  21 gaps, the Deep End pool, Skate School, the Playground and replay/photo mode.
+- **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
+  touch devices. Nothing has been confirmed on a real phone, TV or controller.
+- **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
+  are still unknown, and it hasn't been reproduced on any emulated phone or tablet. Two likely causes are
+  covered now: the shared copy no longer depends on a CDN or a server (`rebound.html`), and New Game starts in
+  place if a viewer or in-app browser ignores the page reload it uses. If it still fails, the loading screen
+  now shows the reason and the browser's name; that text is what's needed to fix it.
+- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
+  (manual balance). They were set by bots; a person needs to try them.
 
 ## Playtest guide (desktop + Xbox controller first)
 
@@ -230,7 +254,8 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
 - **Penny** (Galleria floor) · **One-Combo Clinic**, 60 s: bank a single 6,000-point combo. A combo still
   rolling at the buzzer is allowed to finish. Reward: Quarter Pipe.
 
-Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival.
+Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
+then at The Deep End until its three gaps are found.
 Pause → City Goals lists all three with best results, and Records counts rivals beaten.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
@@ -261,6 +286,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 
 | File | Role |
 | --- | --- |
+| `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `player.js` | Unified movement state machine: foot, board, rubber, heavy, grinds, wallride, hang, combos and animation |
 | `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash |
@@ -342,7 +368,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment and a tower bolt hanging under a platform lip; the check now counts a platform beside a bolt as reachable) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
 | `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
-| `desktop-gate.js` | Desktop + Xbox start-up: the gate without a controller, the first press only waking the pad, New Game's reload asking for "any button" with the world frozen, and the waking press not leaking into the game. | All 6 checks pass. Found that after New Game a player holding a controller was told to "Grab a controller" while the intro ran behind the gate, and that the waking press also made Kip jump. Both are fixed. |
+| `desktop-gate.js` | Desktop + Xbox start-up: the gate without a controller, the first press only waking the pad, New Game's reload asking for "any button" with the world frozen, and the waking press not leaking into the game. Also New Game when the page reload is ignored (some embedded viewers and in-app browsers): the game starts in place after 4 s instead of sitting on the title. | All 7 checks pass. Found that after New Game a player holding a controller was told to "Grab a controller" while the intro ran behind the gate, and that the waking press also made Kip jump. Both are fixed. |
 | `bots/gaps.txt` | Rides real pad approaches for ten jump gaps (stairs, bridge, plunge, drain kicker, funbox, funbox to deck, deck drop, two rooftop alleys, mezzanine) and checks the rail-transfer pairing: matching rails count, the same rail or name matches far apart don't. | All pass. Tuning from the bot: landing on the canal's bank slope now counts as a Canal Plunge (it's the skilful landing), and a held ollie off the funbox kicker reaches the park deck, so that became its own gap, Funbox to Deck. |
 | `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
@@ -360,14 +386,17 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
 | `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
 | `bots/perf-budget.txt` | Draw calls, triangles, sim and render time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.3 ms. |
-| `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright) | Pass |
+| `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
+| `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
 
 ## Known limitations
 
 - Controller support is tested with a simulated pad. Real-hardware feel, especially rumble strength, may
   need tuning. Browsers block audio until a tap or click, and some don't count a controller press as one,
   so a hint asks for one tap or click.
-- Touch is tested with emulated devices, not real phones yet.
+- Touch is tested with emulated devices, not real phones yet. A real phone failed to start the game once
+  (details unknown, see Status).
+- The rival and Skate School numbers above are first guesses tuned by bots.
 - Keyboard and mouse are deliberately unsupported. A desktop without a controller cannot play.
 - Collision is analytic: yawed boxes, cylinders and ramps. Curved or arbitrary meshes are approximated
   with those primitives.
