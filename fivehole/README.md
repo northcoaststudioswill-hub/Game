@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.46.0 — the hill and the crossbar
+
+- **The Hill.** Derek's sled run, east of the corner store. Walk up and press A: one sled from the top, two bumps to catch air off, and a long coast out onto the bank. Steer with the stick. Gary's van is parked right at the bottom of the line, so go straight and you meet it; steer right and you run on past. The score is how far down you get (in feet). The first run of the day pays 20 HC, a new best 40 HC.
+- **Crossbar.** Brick's challenge at the east net, on the pond. Five pucks from behind the orange line: bar down is 3, a post is 1, in the net is nothing. In this one the wind-up is the height, so a longer wind-up lifts it higher; a meter on the right shows the net and the gold bar, and where this shot is headed. The regulars stop skating and watch from the boards. First go of the day pays 6 HC a point, a new best 30 HC.
+- **The crossbar is real now**, in every game: a puck just over the top of the net rings off the bar and drops back out (BAR!), with the same ping, goalie and shooter reactions as a post.
+- The hub menu's ON THE BANK list has THE HILL; CROSSBAR is a station on the pond with the others.
+- Fixes: Trish's shovel was being drawn at the Shack (it followed the wrong person after the Shack and the Classic were added); the tin-can fence moved a little west to make room for the hill.
+
 ## v0.45.0 — hit variety, board pins, goalie reactions
 
 - **Hits land different ways.** A hit from the side knocks the skater over sideways, away from the hitter; a lighter hit can drop them to their knees. Staggers lean the same way.

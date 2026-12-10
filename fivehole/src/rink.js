@@ -377,7 +377,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
   const K=v3.add(heel,v3.mul(v3.norm(v3.sub(H0,heel)),Ls)),Z=v3.norm(v3.sub(heel,K));let X=v3.sub(tt,v3.mul(Z,v3.dot(tt,Z)));X=v3.norm(v3.mul(X,-1));const Y=v3.cross(Z,X);
   stk={K,X,Y,Z,ks};f.ik={T:v3.mul(v3.add(K,v3.mul(Z,1.1*ks)),1/sc),B:pl.one?null:v3.mul(v3.add(K,v3.mul(Z,5.6*ks)),1/sc)}}
  else f.ik=null;
- mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);
+ mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);if(f.pitch)mRX(f.pitch);
  if(stk){mPush();mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks));draw(wm,dr);mPop()}
  mS(sc);
  drawRig(M,Sx,f,dr);mPop();

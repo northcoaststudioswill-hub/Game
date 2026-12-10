@@ -177,7 +177,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  o.push([C.x0-w,C.z0-w,C.d0,C.z0+w],[C.d1,C.z0-w,C.x1+w,C.z0+w],[C.x0-w,C.z1-w,C.x1+w,C.z1+w],[C.x0-w,C.z0-w,C.x0+w,C.z1+w],[C.x1-w,C.z0-w,C.x1+w,C.z1+w]);
  o.push([STOREB.x0,STOREB.z0,STOREB.x1,STOREB.z1],[194,128,216,172],[-17,183,17,189],[-105,94,-67,105],[67,94,105,105],[-162.5,174,-153.5,182],[-104,176,-94,200],[-166.5,209.5,-153.5,218.5]);
  for(const g of GATES)for(const sd of[-1,1])o.push([g+sd*GHW-.6,RZ,g+sd*GHW+.6,RZ+GHW*.8]);o.push([SHACKB.x0-1,SHACKB.z0-.5,SHACKB.x1+1,SHACKB.z1+1],[SHACKB.x1+2.4,SHACKB.z0+.4,SHACKB.x1+7.6,SHACKB.z0+5.6],[SHACKB.x0-7.5,SHACKB.z0-.5,SHACKB.x0-2.5,SHACKB.z0+4.5]);
- o.push([-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-150,140,2],[150,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
+ o.push([HILL.x-HILL.w-8,198,HILL.x+HILL.w+8,HILL.z1+40],[HILL.x+HILL.w+11,196,HILL.x+HILL.w+13,208],[HILL.x-HILL.w-13,200,HILL.x-HILL.w-7,212],[-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-150,140,2],[150,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
 /* the things you bought that stand on the floor are in the way too */
 function cribObs(){const o=[];if(cribHas('cr_couch'))o.push([-144,200,-116,209.5],[-139,215,-121,221]);if(cribHas('cr_tape'))o.push([-115,210,-101,218]);if(cribHas('cr_sharp'))o.push([-148,212,-140,218]);
  if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return o}
@@ -215,6 +215,7 @@ function gateFunnel(p,side){const d=side<0?RZ-p.z:p.z-RZ;if(d>34||d<-2)return;co
 const BANK=[
  {id:'edric',x:130,z:167,yaw:3.1416,st:'stand',say:'I OPENED EARLY. YOU CAN TELL BECAUSE I AM HERE.'},
  {id:'hank',x:7,z:184,yaw:3.1416,st:'sit',say:'SIT DOWN. THE BOULDERS CAN WAIT.'},
+ {id:'derek',x:194,z:186,yaw:3.1416,st:'stand',say:'YEP.'},
  {id:'gary',x:191,z:150,yaw:-1.5708,st:'lean',say:'I DRIVE THE VAN. TODAY THE VAN IS PARKED. SO.'},
  {id:'ruby',x:-35,z:206,yaw:-2.2,st:'build',say:'HIS NAME IS ALSO RUBY.'},
  {id:'desmond',x:-94,z:RZ+13,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
@@ -234,6 +235,7 @@ const BANKSPOT=[
  {id:'fish',n:'ICE FISHING',x:-212,z:203,c:'#7de3ff',r:11,say:'A HOLE, A LINE, A BUCKET. MOSTLY PATIENCE.'},
  {id:'shack',n:'THE SHACK',host:'gasguy',x:55,z:186,c:'#ff8a3a',r:14},
  {id:'classic',n:'THE POND CLASSIC',host:'pappy',x:-62,z:176,c:'#7de3ff',r:13},
+ {id:'hill',n:'THE HILL',host:'derek',x:210,z:180,c:'#9ff5e8',r:13},
  {id:'mirror',n:'MY CRIB',x:-130,z:178,c:'#ffd94d',r:9,say:'HOME. WHAT YOU HAVE, AND WHAT IT DOES.',crib:1}];
 function spotNear(y){let best=null,bd=1e9;for(const s of BANKSPOT){if(s.need&&!cribHas(s.need))continue;const d=hyp(y.x-s.x,y.z-s.z);if(d<s.r&&d<bd){bd=d;best=s}}return best}
 function spotSay(s){if(s.say)return s.say;const c=CHX[s.host];return c?c.n+': '+HOSTSAY[s.host]:''}
@@ -241,7 +243,7 @@ Object.assign(HOSTSAY,{pappy:'EIGHT TEAMS. ONE WEEK. NO REMATCHES. I KEEP THE PE
 
 /* ---------------- the menus ---------------- */
 function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
- if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu()}
+ if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu();else if(id==='hill')sledStart()}
 /* Gas Guy's shack: one thing in your pocket for the next game. Eat it at the puck drop */
 const SNACK=[{id:'sn0',n:'HOT COCOA',d:'+6 PASSING next game. Warm hands, soft passes.',cost:30,k:'pas',v:6},
  {id:'sn1',n:'HAND WARMERS',d:'+6 HANDS next game. Two in each glove.',cost:45,k:'hnd',v:6},
@@ -297,7 +299,7 @@ function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
 /* ---------------- the hub's half of it: called from hubStep / drawHub ---------------- */
 function shoreStep(dt,y){shoreBuild();if(!FOOTS)FOOTS=decalNew(600,140);
  y.land=y.land||0;const ic=inCribAt(y.x,y.z);SHORE.inCrib=ic;SHORE.ic+=((ic?1:0)-SHORE.ic)*Math.min(1,dt*4);
- if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if(!(typeof FSH!=='undefined'&&FSH.on)&&((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur)){y.st='skate';y.t=0;y.seat=0}}
+ if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if(!(typeof FSH!=='undefined'&&FSH.on)&&!y.sled&&((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur)){y.st='skate';y.t=0;y.seat=0}}
  if(!MENUS.length){for(let i=0;i<EMOTEM.length;i++)if(KEYS['Digit'+(i+1)]){KEYS['Digit'+(i+1)]=false;emote(y,EMOTEM[i].id)}}
  /* the pup: trots after you on the bank, sits at the gate while you skate */
  if(cribHas('cr_pup')){const P=SHORE.pup||(SHORE.pup={x:-130,z:160,yaw:0,vx:0,vz:0,sit:0,t:0});let tx=y.x,tz=y.z;
@@ -324,7 +326,7 @@ function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);
  /* the bank's people */
  SKALE=SKS;const e=RN.eye,fw=RN.fwd;for(const Bq of BANK){const c=CHX[Bq.id];if(!c)continue;const q=bankPos(Bq),dx=q.x-e[0],dz=q.z-e[2];if(dx*fw[0]+dz*fw[2]<-15||dx*dx+dz*dz>520*520)continue;drawSkater({id:'bk'+Bq.id,ch:skCh(c,'st0'),x:q.x,z:q.z,yaw:q.yaw,st:Bq.walk?'skate':'bank',bk:Bq.st,t:time,spd:q.spd||0,land:1,nowpn:1},{nokit:Bq.id!=='desmond'})}
  /* Trish's shovel */
- {const q=bankPos(BANK[6]);mPush();mT(q.x+Math.sin(q.yaw)*9,1,q.z);mRY(q.yaw);mS(6,.6,4);draw(MESH.cube,{c:[.75,.78,.85]});mPop()}
+ {const q=bankPos(BANK.find(b=>b.id==='trish'));mPush();mT(q.x+Math.sin(q.yaw)*9,1,q.z);mRY(q.yaw);mS(6,.6,4);draw(MESH.cube,{c:[.75,.78,.85]});mPop()}
  drawPup();SKALE=1}
 function drawCrib(inC){const B=CRIBB;draw(SH.cribIn,{c:[1.06,.97,.88]});for(const it of CRIB)if(cribHas(it.id)&&SH.item[it.id]&&it.id!=='cr_flag'&&it.id!=='cr_lights')draw(SH.item[it.id],{c:[1.06,.97,.88]});
  /* the stove's fire, the lamp, the tube */

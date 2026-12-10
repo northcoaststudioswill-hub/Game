@@ -114,6 +114,7 @@ your shoulder, and you walk. Footprints stay in the snow.
 | The boardside bench | DESMOND, lacing up | "QUICK QUESTION. WHICH ONE IS THE LEFT SKATE." |
 | The boardside bench | NEXX, filming | "STAY THERE. NO, THERE. OK, NOW DO SOMETHING." |
 | THE SHACK (v0.35) | GAS GUY, behind the counter | "AIR IS FREE. THE COCOA IS NOT." / "CUT FROM KNOCKOUT. NOW I DO COCOA. STILL MAD." One snack in your pocket for the next game |
+| THE HILL (v0.46) | DEREK, at the foot, east of the store | "YEP. ONE SLED. NO BRAKES. GARY PARKS AT THE BOTTOM." / "STEER RIGHT AT THE BOTTOM. OR DON'T. GARY LIKES COMPANY." One sled run: the score is how far down the bank you get |
 | The gates (v0.35) | Two wide gates under lit arches | TO THE BANK from the ice, TO THE ICE from the bank |
 
 **Hank's stories (one a day):**
@@ -173,6 +174,7 @@ Out in the cold, you can see their breath.
 | FREE SKATE | Pond MENU | An empty sheet and a bucket of pucks. |
 | THE NORTH COAST CUP | The Elder | 150 HC to enter (free on Open Cup day). Quarter-final at the Gas-N-Go Lot, semi in the Cage, the final under the Dome. Draft a new line every round. Lose once and you are out. 2000 HC to the winner. |
 | THE POND CLASSIC | Pappy's board, on the bank | 60 HC. A weekly eight-team bracket on the Pond: you, two linemates picked for the week, and seven local teams. First to 5, lose once and you are out; the other games play themselves. 80 HC for the quarters, 140 for the semis, 500 to win it. Walk out and you are out. |
+| CROSSBAR (v0.46) | Brick, at the east net | "BRO. FIVE PUCKS. HIT THE BAR. THAT IS THE WHOLE THING, BRO." Bar down 3, a post 1, in the net nothing. The regulars stop and watch. |
 | THE LINK | Lil Cache | Online: see who else has the page open, then VERSUS or SAME TEAM. |
 
 **How hard** (from ON TWO): ROOKIE (*Slower, softer, pays 70%.*), PRO (*The standard.*), LEGEND (*Faster, meaner, pays 150%.*).

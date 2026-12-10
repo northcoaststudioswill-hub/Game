@@ -106,6 +106,8 @@ function regTick(){const dt=Math.min(.1,Math.max(0,time-REGT));REGT=time;for(con
 function lapsOf(i){const L=LAPS[i],th=L.th===undefined?L.p:L.th,x=Math.cos(th)*L.a,z=Math.sin(th)*L.b,s=sgn(L.w),tx=-Math.sin(th)*L.a*s,tz=Math.cos(th)*L.b*s;
  return{x,z,yaw:Math.atan2(tx,tz),spd:L.hold?0:Math.abs(L.w)*hyp(tx,tz)}}
 function drawRegulars(you){regTick();for(let i=0;i<LAPS.length;i++){const L=LAPS[i],R=regOf(i),c=CHX[R.id];if(!c)continue;const q=lapsOf(i);
+ /* v0.46 while you take Brick's five pucks they stop and watch from the boards */
+ if(typeof XB!=='undefined'&&XB.on){const d=tdir(0),x=d*(96+i*13),z=-(RZ-12);drawSkater({id:'reg'+i,ch:skCh(c,'st'+(i%6)),x,z,yaw:Math.atan2(d*GX-x,-z),st:'stand',t:time,spd:0,nowpn:1});continue}
  if(L.hold&&you){mPush();mT(q.x,.3,q.z);mS(8,1,8);draw(MESH.ring,{c:[.6,1,.7],unlit:true});mPop()}
  drawSkater({id:'reg'+i,ch:skCh(c,'st'+(i%6)),x:q.x,z:q.z,yaw:L.hold&&you?Math.atan2(you.x-q.x,you.z-q.z):q.yaw,st:L.hold?'stand':'skate',t:time,spd:q.spd,nowpn:L.hold?1:0})}}
 /* the hub: the nearest regular within reach stops and talks; the others keep going */

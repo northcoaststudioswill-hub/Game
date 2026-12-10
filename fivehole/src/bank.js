@@ -18,7 +18,7 @@ const JOBX={};for(const j of JOBS)JOBX[j.id]=j;
 const JOBDAY=4,JOBBONUS=100;
 /* the bank's fixtures for the jobs */
 const DRIFTS=[[-160,146],[-100,146],[-40,146],[30,146],[95,146],[160,146]];
-const WOODPILE=[-84,184],BARREL=[-22,172],FILMSPOT=[52,128],FENCE={x0:150,x1:204,z:236};
+const WOODPILE=[-84,184],BARREL=[-22,172],FILMSPOT=[52,128],FENCE={x0:128,x1:176,z:236};
 const FINDSPOTS=[[-205,128],[-196,236],[-62,122],[-74,232],[-14,222],[38,118],[58,234],[86,166],[176,226],[224,196],[-226,150],[18,162],[-56,166],[148,126],[100,232],[-180,120],[226,120],[-118,236]];
 const BANKSAY={trish:['UP SINCE FOUR.','SNOW IS JUST WATER THAT GOT AMBITIOUS.'],ruby:['HIS NAME IS ALSO RUBY.','WE ARE BOTH RUBY. IT IS FINE.'],gary:['THE VAN IS RUNNING. THE VAN IS ALWAYS RUNNING.','I HAVE A GOOD FEELING ABOUT TODAY. I HAD ONE YESTERDAY TOO.'],
  desmond:['WHICH ONE IS THE LEFT SKATE.','I HAVE BEEN LACING UP SINCE TUESDAY.'],nexx:['STAY THERE. NO, THERE.','THIS IS GOING VIRAL. IN MY HOUSE.'],hank:['THE BOULDERS ARE MOVING.'],edric:['I AM THE CLERK.']};
@@ -56,7 +56,7 @@ function jobRows(who){const R=[];const j=jobFor(who),J=jobsToday();
 
 /* ---------------- step ---------------- */
 function bankInit(){if(BJ.ok)return;BJ.ok=1;SHOREOB.push([FENCE.x0-2,FENCE.z-2,FENCE.x1+2,FENCE.z+2],[WOODPILE[0]-5,WOODPILE[1]-7,WOODPILE[0]+5,WOODPILE[1]+7]);
- for(let i=0;i<5;i++)BJ.cans.push({x:FENCE.x0+5+i*11,z:FENCE.z,up:1,y:7.5,vy:0,vx:0,ry:0,t:0})}
+ for(let i=0;i<5;i++)BJ.cans.push({x:FENCE.x0+5+i*9,z:FENCE.z,up:1,y:7.5,vy:0,vx:0,ry:0,t:0})}
 function flt(s,x,y,z,c){BJ.flt.push({s,x,y,z,c:c||'#ffd94d',t:0});if(BJ.flt.length>4)BJ.flt.shift()}
 function bankStep(dt,y){bankInit();const J=jobsToday();BJ.cd-=dt;bankStep2(dt,y);
  for(const f of BJ.flt)f.t+=dt;BJ.flt=BJ.flt.filter(f=>f.t<2.6);
@@ -75,7 +75,7 @@ function bankStep(dt,y){bankInit();const J=jobsToday();BJ.cd-=dt;bankStep2(dt,y)
  BJ.sb=BJ.sb.filter(b=>!b.dead);
  for(const p of BJ.puff){p.t+=dt;p.vy-=40*dt;p.x+=p.vx*dt;p.y=Math.max(.5,p.y+p.vy*dt);p.z+=p.vz*dt}BJ.puff=BJ.puff.filter(p=>p.t<.6);
  for(const c of BJ.cans)if(!c.up){c.t+=dt;if(c.y>.8||c.vy>0){c.vy-=80*dt;c.y=Math.max(.8,c.y+c.vy*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;c.ry+=dt*9}
-  if(c.t>9&&!(jobOn('cans'))){c.up=1;c.y=7.5;c.x=FENCE.x0+5+BJ.cans.indexOf(c)*11;c.z=FENCE.z;c.ry=0}}
+  if(c.t>9&&!(jobOn('cans'))){c.up=1;c.y=7.5;c.x=FENCE.x0+5+BJ.cans.indexOf(c)*9;c.z=FENCE.z;c.ry=0}}
  if(!y.land)return;
  /* the jobs that happen where you walk */
  if(jobOn('shovel')){J.dr=J.dr||[];for(let i=0;i<DRIFTS.length;i++){if(J.dr.includes(i))continue;const d=DRIFTS[i];if(hyp(y.x-d[0],y.z-d[1])<8){J.dr.push(i);jobProg('shovel');flt('DUG OUT',d[0],12,d[1],'#e8f0fb');sfx2('stop');for(let k=0;k<12;k++)BJ.puff.push({x:d[0]+rnd(-4,4),y:3,z:d[1]+rnd(-4,4),vx:rnd(-30,30),vy:rnd(12,30),vz:rnd(-30,30),t:0})}}}
@@ -187,7 +187,7 @@ function bucketMenu(){shoreSave();const c=(S.fish&&S.fish.c)||{},n=FISH.filter(f
 
 /* ---------------- step, draw ---------------- */
 function bankStep2(dt,y){sfStep(dt,y);fishStep(dt,y);if(BJ.splat>0)BJ.splat=Math.max(0,BJ.splat-dt*1.4)}
-function drawBank2(inC){if(inC){drawGifts(1);return}drawGifts(0);
+function drawBank2(inC){if(inC){drawGifts(1);return}drawGifts(0);drawHill();
  /* the open ice out west, the hole, the stool, the bucket */
  mPush();mT(FISHAT[0],.25,FISHAT[1]);mS(16,1,13);draw(MESH.disc,{c:[.62,.8,.95]});mPop();mPush();mT(FISHAT[0],.32,FISHAT[1]);mS(3.4,1,3.4);draw(MESH.disc,{c:[.05,.08,.16],unlit:true});mPop();
  mPush();mT(FISHSEAT[0],1.6,FISHSEAT[1]-2);mS(3.4,3.2,3.4);draw(MESH.cyl,{c:hex('#7a5038')});mPop();mPush();mT(FISHSEAT[0]+6,1.4,FISHSEAT[1]+1);mS(2,2.8,2);draw(MESH.cyl,{c:hex('#5a8ac8')});mPop();
@@ -208,3 +208,101 @@ function drawBankHud2(y){if(BJ.splat>0){hx.globalAlpha=BJ.splat*.7;hx.fillStyle=
    ctext('REEL '+FSH.hit+'/'+FSH.f.hard,cy-6,2,'#fff');ctext('ON THE RING',cy+8,1,'#a8c8ff')}
   else if(FSH.ph==='got')ctext(FSH.f.n,cy,3,'#58d078');
   hit(0,VH*.3,VW,VH*.55,()=>{TS.latch.a=true});ctext(IN.touch?'MOVE TO GET UP':KP('MOVE TO GET UP · K TO REEL','LEFT STICK TO GET UP · A TO REEL'),VH-22,1,'#e8e4f5')}}
+
+/* ---------------- v0.46 THE HILL: Derek's sled run, east of the store ----------------
+   One sled. You ride from the top, steer with the stick, catch air off the two bumps,
+   and coast out onto the bank. How far down you get is the score. Gary's van is at the bottom. */
+const HILL={x:210,z0:192,z1:300,w:15,h:44};
+let SLEDG=175;const SLED={on:0,t:0,air:0,big:0,dt:1/60,gP:0,dist:0};
+function hillY(z){if(z<=HILL.z0)return 0;const u=Math.min(1,(z-HILL.z0)/(HILL.z1-HILL.z0));return HILL.h*Math.pow(u,1.7)+3.2*Math.exp(-(((z-226)/5)**2))+3.6*Math.exp(-(((z-258)/5.5)**2))}
+function hillAt(x,z){/* the mesh: the run in the middle, falling away at the sides and behind the top */
+ const dx=Math.abs(x-HILL.x),e=dx<HILL.w?1:Math.max(0,1-(dx-HILL.w)/14),es=e*e*(3-2*e);let y=hillY(Math.min(z,HILL.z1));
+ if(z>HILL.z1+12)y*=Math.max(0,1-(z-HILL.z1-12)/18);return y*es}
+function hillBuild(){if(SH.hill)return;const b=new MB(),x0=HILL.x-HILL.w-14,x1=HILL.x+HILL.w+14,z0=HILL.z0-2,z1=HILL.z1+30,nx=18,nz=44;
+ const col=(y,dx)=>{const k=clamp(y/HILL.h,0,1),r=Math.round(214+30*k),g=Math.round(224+24*k),bb=Math.round(240+15*k);return'#'+[r,g,Math.min(255,bb)].map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('')};
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const xa=x0+(x1-x0)*i/nx,xb=x0+(x1-x0)*(i+1)/nx,za=z0+(z1-z0)*j/nz,zb=z0+(z1-z0)*(j+1)/nz;
+  const A=[xa,hillAt(xa,za)+.05,za],B=[xb,hillAt(xb,za)+.05,za],C=[xb,hillAt(xb,zb)+.05,zb],D=[xa,hillAt(xa,zb)+.05,zb];
+  const run=Math.abs((xa+xb)/2-HILL.x)<HILL.w-2&&(za+zb)/2<HILL.z1;b.quad(B,A,D,C,run?col(A[1])+'':col(A[1]),col(B[1]),col(C[1]),col(D[1]))}
+ /* the groove the sleds have worn down the middle */
+ for(let j=0;j<36;j++){const za=HILL.z0+(HILL.z1-HILL.z0)*j/36,zb=HILL.z0+(HILL.z1-HILL.z0)*(j+1)/36;for(const sx of[-2.4,2.4]){const x=HILL.x+sx;b.quad([x+.5,hillY(za)+.1,za],[x-.5,hillY(za)+.1,za],[x-.5,hillY(zb)+.1,zb],[x+.5,hillY(zb)+.1,zb],'#c8d4ea')}}
+ /* steps up the west side, a rail, a flag at the top, a rack of sleds and Derek's sign at the foot */
+ for(let z=198;z<HILL.z1;z+=6){const y=hillY(z);b.box(HILL.x-HILL.w-3,y+.4,z,6,.8,3.4,'#6a4a38','#8a6448')}
+ for(let z=200;z<HILL.z1;z+=16){const y=hillY(z);b.box(HILL.x-HILL.w-6.2,y+3.5,z,.7,7,.7,'#4a3020')}
+ for(let z=200;z<HILL.z1-16;z+=16){const y0=hillY(z),y1=hillY(z+16),m=(y0+y1)/2,a=Math.atan2(y1-y0,16);b.xf(HILL.x-HILL.w-6.2,m+6.6,z+8,-a,0,0).box(0,0,0,.5,.5,16.4,'#6a4a38').rst()}
+ b.cyl(HILL.x,HILL.h,HILL.z1+6,.4,.4,16,5,'#c8c8d0');b.box(HILL.x,HILL.h+14,HILL.z1+6+3.2,.3,4,6,'#e88020','#ffb050');
+ b.box(HILL.x-HILL.w-10,.6,206,5,1.2,10,'#5a3a28');for(let i=0;i<3;i++)b.xf(HILL.x-HILL.w-10,2.6,203+i*3,.2,0,0).box(0,0,0,10,4,.6,['#c83030','#2850c0','#30a898'][i]).rst();
+ for(const sz of[-5,5])b.box(HILL.x+HILL.w+12,5,202+sz,.8,10,.8,'#4a3020');b.box(HILL.x+HILL.w+12,10.5,202,.6,5,14,'#2a2440');
+ SH.hill=b.done();
+ const g=new MB();g.box(HILL.x+HILL.w+11.6,10.5,202,.3,3.4,12,'#9ff5e8','#d8fff8');SH.hillGlow=g.done();
+ const s=new MB();s.box(0,.5,0,5,.5,12,'#c83030','#e85050');for(const sx of[-2.2,2.2])s.box(sx,.25,0,.5,.6,12.4,'#8a2020');
+ for(let i=0;i<4;i++){const a=i*.42;s.xf(0,.5+Math.sin(a)*2.2,6+(1-Math.cos(a))*.2+i*.55,-a,0,0).box(0,0,0,5,.5,1.4,'#c83030','#e85050').rst()}s.box(0,2.6,7.6,4,.3,.3,'#e8e4d8');SH.sled=s.done()}
+function sledStart(){const y=GM&&GM.P[0];if(!y||SLED.on)return;const pk=GM.puck;if(pk.own===y)pk.own=null;closeAll();shoreSave();
+ SLED.on=1;SLED.t=0;SLED.air=0;SLED.big=0;SLED.maxAir=0;SLED.hit=null;y.sled=1;y.land=1;y.x=HILL.x;y.z=HILL.z1-3;y.y=hillY(y.z);SLED.gP=y.y;y.vx=0;y.vz=-8;y.vy=0;y.yaw=Math.PI;
+ y.st='emote';y.em='sit';y.seat=0;y.t=0;GM.cam.yaw=Math.PI;GM.cam.init=0;sfx('ok');flt('GO!',y.x,y.y+20,y.z-6,'#58d078')}
+function sledPhys(p,I,dt){SLED.dt=dt;SLED.t+=dt;const g=hillY(p.z),sl=(hillY(p.z+.8)-hillY(p.z-.8))/1.6,ground=p.y<=g+.15;
+ if(ground&&p.z>HILL.z0)p.vz+=-SLEDG*sl/Math.sqrt(1+sl*sl)*dt;
+ const sp0=hyp(p.vx,p.vz);p.vx+=(I.mx||0)*70*dt*Math.min(1,sp0/30);p.vx*=1-1.6*dt;
+ const sp=hyp(p.vx,p.vz),fr=(p.z<HILL.z0?55:4)*dt*(ground?1:.1);if(sp>0){const k=Math.max(0,sp-fr)/sp;p.vx*=k;p.vz*=k}
+ if(sp>3)p.yaw+=wrapA(Math.atan2(p.vx,p.vz)-p.yaw)*Math.min(1,dt*6);
+ p.st='emote';p.em='sit';p.seat=0;p.t=Math.min(p.t,1)}
+/* after the move: the height, the air, the sides of the run, and what you hit at the bottom */
+function sledClamp(p){const dt=SLED.dt,g=hillY(p.z);p.vy-=150*dt;p.y+=p.vy*dt;
+ if(p.y<=g){if(SLED.air>.32){const big=SLED.air>.42;flt(big?'BIG AIR!':'AIR',p.x,p.y+18,p.z,big?'#ffd94d':'#ffffff');if(big)SLED.big++;sfx2('stop');const s=1-(big?.06:.03);p.vx*=s;p.vz*=s;if(typeof feel==='function')feel('hit',.4)}
+  SLED.maxAir=Math.max(SLED.maxAir,SLED.air);SLED.air=0;p.vy=(g-SLED.gP)/Math.max(dt,1e-3);p.y=g}else SLED.air+=dt;SLED.gP=g;
+ let n=null;if(p.z>HILL.z0-4){const lim=HILL.w-3;if(Math.abs(p.x-HILL.x)>lim){p.x=HILL.x+sgn(p.x-HILL.x)*lim;p.vx*=-.3}}
+ if(p.z<RZ+6){p.z=RZ+6;n=[0,1];SLED.hit='boards'}if(Math.abs(p.x)>LANDX){p.x=sgn(p.x)*LANDX;n=[-sgn(p.x),0]}
+ const vx0=p.vx,vz0=p.vz,o=p.z<HILL.z0?pushOut(p,4,SHOREOB):null;if(o){n=o;if(!SLED.hit)SLED.hit=p.x>188&&p.x<222&&p.z>124&&p.z<178?'van':'thing'}
+ if(n){const d=Math.min(p.vx*n[0]+p.vz*n[1],vx0*n[0]+vz0*n[1]);if(p.vx*n[0]+p.vz*n[1]<0){const e=p.vx*n[0]+p.vz*n[1];p.vx-=e*n[0];p.vz-=e*n[1]}if(-d>34){sledEnd(p,1);return n}SLED.hit=null}
+ if(p.z<HILL.z0&&hyp(p.vx,p.vz)<4)sledEnd(p,0);return n}
+function sledEnd(p,crash){if(!SLED.on)return;SLED.on=0;p.sled=0;p.y=0;p.vy=0;const dist=Math.max(0,Math.round((HILL.z1-p.z)*.55));SLED.dist=dist;shoreSave();
+ const k=dayKey();if(!S.sled||typeof S.sled!=='object')S.sled={best:0,k:'',n:0};const R=S.sled;if(R.k!==k){R.k=k;R.n=0}R.n++;life('sleds');
+ let pay=0,msg=dist+' FT';if(R.n===1){pay+=20;msg+=' · FIRST RUN TODAY +20 HC'}if(dist>R.best){if(R.best>0){pay+=40;msg+=' · NEW BEST +40 HC'}else msg+=' · YOUR FIRST RUN';R.best=dist}
+ S.hc+=pay;save();toast(msg,dist>=R.best?'#ffd94d':'#58d078');
+ if(crash){p.st='down';p.t=0;p.dur=1.1;p.fall=1;p.vx*=.3;p.vz*=.3;sfx2('hit');const who=SLED.hit==='van'?'gary':null;flt(who?'INTO THE VAN':'WIPEOUT',p.x,22,p.z,'#e84a5f');
+  if(who){const L=HITSAY.gary;setTimeout(()=>{const B=BANK.find(b=>b.id==='gary');if(B)flt(L[0],B.x,26,B.z,'#a8c8ff')},500)}}
+ else{p.st='skate';p.t=0;if(dist>=R.best)emote(p,'flex')}}
+function drawHill(){hillBuild();draw(SH.hill);draw(SH.hillGlow,{unlit:true});sprite(HILL.x+HILL.w+10,10,202,30,[.6,1,.9],.25,true);
+ const y=GM&&GM.P[0];
+ /* the spare sleds at the foot, and yours under you */
+ for(let i=0;i<(SLED.on?1:2);i++){mPush();mT(HILL.x-HILL.w-16-i*7,0,198+i*3);mRY(1.3+i*.3);draw(SH.sled);mPop()}
+ if(y&&SLED.on){const sl=(hillY(y.z+.8)-hillY(y.z-.8))/1.6,cz=Math.cos(y.yaw),pt=SLED.air>0?-.15*Math.min(1,SLED.air*3):Math.atan(sl)*-cz;mPush();mT(y.x,y.y,y.z);mRY(y.yaw);mRX(pt);draw(SH.sled);mPop()}}
+function sledPitch(y){if(!SLED.on)return 0;const sl=(hillY(y.z+.8)-hillY(y.z-.8))/1.6;return SLED.air>0?0:Math.atan(sl)*-Math.cos(y.yaw)}
+Object.assign(HOSTSAY,{derek:'YEP. ONE SLED. NO BRAKES. GARY PARKS AT THE BOTTOM.',brick:'BRO. FIVE PUCKS. HIT THE BAR. THAT IS THE WHOLE THING, BRO.'});
+Object.assign(BANKSAY,{derek:['YEP.','THE HILL WAS HERE FIRST. THEN THE VAN. THEN ME.','STEER RIGHT AT THE BOTTOM. OR DON\'T. GARY LIKES COMPANY.']});
+Object.assign(HITSAY,{derek:['YEP. FAIR.','THAT ONE WAS ALSO FAIR.']});
+
+/* ---------------- v0.46 CROSSBAR: Brick's challenge at the east net ----------------
+   Five pucks from behind the orange line. Bar down is 3, a post is 1, in the net is nothing.
+   On this one the charge is the height: hold it longer, the puck rises higher. The meter shows where the bar is. */
+const XB={on:0,n:0,pts:0,ph:'',t:0,res:[],H:0};
+const XBPLACE=[0,-9,9,-4,4];
+function xbLine(){return tdir(0)*(GX-50)}
+function xbStart(){const y=GM&&GM.P[0];if(!y||y.land)return;closeAll();regRelease();XB.on=1;XB.n=0;XB.pts=0;XB.res=[];XB.H=0;xbNext(y);sfx('ok')}
+function xbNext(y){const d=tdir(0),pk=GM.puck;XB.ph='aim';XB.t=0;y.x=d*(GX-64);y.z=XBPLACE[XB.n%5];y.vx=y.vz=0;y.yaw=d>0?Math.PI/2:-Math.PI/2;y.st='skate';y.t=0;
+ pk.x=y.x+d*6;pk.z=y.z;pk.vx=pk.vz=0;pk.y=0;pk.vy=0;pk.last=null;pk.shooter=null;take(y);GM.cam.yaw=y.yaw;GM.cam.init=0}
+function xbStop(s){if(!XB.on)return;XB.on=0;if(s)toast(s,'#a8a0c0')}
+function xbLift(p,chg){if(!XB.on||XB.ph!=='aim'||p!==GM.P[0])return;const pk=GM.puck,d=tdir(0),D=Math.max(8,Math.abs(d*GX-pk.x)),sp=Math.max(60,hyp(pk.vx,pk.vz)),t=D/sp,H=1.2+chg*12.5+rnd(-.45,.45);
+ pk.vy=(H-pk.y+75*t*t)/t;XB.H=H;XB.ph='fly';XB.t=0}
+function xbRes(k){if(!XB.on||XB.ph!=='fly')return;XB.ph='res';XB.t=0;const v={bar:3,post:1,in:0,miss:0}[k];XB.pts+=v;XB.res.push(k);const d=tdir(0),x=d*GX-d*6;
+ const T={bar:['BAR DOWN! +3','#ffd94d'],post:['POST. +1','#7de3ff'],in:['IN. DOESN\'T COUNT, BRO.','#a8a0c0'],miss:['MISSED THE NET','#e84a5f']}[k];flt(T[0],x,20,0,T[1]);
+ if(k==='bar'){GM.cheer=1;sfx('rank')}else if(k==='post')sfx('ok')}
+function xbStep(dt,y){if(!XB.on)return;XB.t+=dt;const pk=GM.puck,d=tdir(0);
+ if(y.land){xbStop('YOU WALKED OFF. BRICK KEPT THE PUCKS.');return}
+ if(XB.ph==='aim'){if(pk.own===y&&(y.x-xbLine())*d>0){flt('BEHIND THE LINE, BRO',y.x,20,y.z,'#e84a5f');xbNext(y)}else if(pk.own!==y&&XB.t>1.2)xbNext(y)}
+ else if(XB.ph==='fly'){if(XB.t>2.4||(pk.x-d*GX)*d>3||(XB.t>.5&&hyp(pk.vx,pk.vz)<20)||pk.own)xbRes('miss')}
+ else if(XB.ph==='res'&&XB.t>1){XB.n++;if(XB.n>=5)xbEnd(y);else xbNext(y)}}
+function xbEnd(y){XB.on=0;shoreSave();const k=dayKey();if(!S.xb||typeof S.xb!=='object')S.xb={best:0,k:'',n:0};const R=S.xb;if(R.k!==k){R.k=k;R.n=0}R.n++;life('xbars');
+ let pay=0,msg='CROSSBAR: '+XB.pts+' OF 15';if(R.n===1&&XB.pts>0){pay+=XB.pts*6;msg+=' · +'+pay+' HC'}if(XB.pts>R.best){if(R.best>0){pay+=30;msg+=' · NEW BEST +30 HC'}R.best=XB.pts}
+ S.hc+=pay;save();toast(msg,XB.pts>=10?'#ffd94d':'#58d078');const c=CHX.brick;if(c)flt(XB.pts>=10?'BRO. BRO!':XB.pts>=5?'NOT BAD, BRO.':'BRO...',tdir(0)*84,24,-14,'#ff8a3a');if(XB.pts>=10)emote(y,'flex')}
+function xbMenu(){shoreSave();const R=S.xb&&typeof S.xb==='object'?S.xb:{best:0};openMenu({title:'CROSSBAR',sub:'BRICK · YOUR BEST '+(R.best||0)+' OF 15',rows:[
+ {t:'TAKE FIVE PUCKS',d:'From behind the orange line. Bar down 3, a post 1, in the net 0. The longer you hold the shot, the higher it goes. First go of the day pays 6 HC a point.',on:xbStart},
+ {t:'NOT NOW',on:()=>closeAll()}]})}
+function drawXB(){const d=tdir(0),x=xbLine();if(XB.on){for(let i=-6;i<=6;i++){mPush();mT(x,.32,i*7);mS(.9,.05,4.2);draw(MESH.cube,{c:[1,.55,.2],unlit:true});mPop()}
+  /* the bar itself, lit while you are at it */
+  mPush();mT(d*GX,GH+.5,0);mS(.6,.6,GW*2);draw(MESH.cube,{c:[1,.85,.3],unlit:true});mPop()}}
+function xbHud(y){if(!XB.on)return;const w=176,x=(VW-w)/2,yy=portrait?58:30;panel(x,yy,w,30,'rgba(29,21,48,.9)','#ff8a3a');fitText('CROSSBAR · PUCK '+Math.min(5,XB.n+1)+' OF 5',x+6,yy+4,1,w-60,'#fff');rtext(XB.pts+' PTS',x+w-6,yy+4,1,'#ffd94d');
+ for(let i=0;i<5;i++){const r=XB.res[i],c=r==='bar'?'#ffd94d':r==='post'?'#7de3ff':r?'#5a5470':'#2a2440';panel(x+6+i*16,yy+17,12,9,c,i===XB.n?'#ffffff':'#3a3458')}
+ /* the height meter: the net, the bar, and where this shot is going */
+ const mx=VW-28,my=portrait?110:70,mh=110,sc=mh/14,Y=h=>my+mh-h*sc;panel(mx,my,14,mh,'rgba(10,6,24,.85)','#3a3458');panel(mx+1,Y(GH),12,GH*sc-1,'rgba(88,168,248,.25)');panel(mx-2,Y(GH+1.4),18,1.4*sc,'#ffd94d');
+ const cur=y.st==='wind'?1.2+(y.chg||0)*12.5:XB.H;if(cur>0){const cy=Y(Math.min(14,cur));panel(mx-5,cy-1,24,3,y.st==='wind'?'#ffffff':'#ff8a3a')}
+ text('BAR',mx-18,Y(GH+1.4),1,'#ffd94d');text('NET',mx-18,Y(GH/2),1,'#7de3ff')}
