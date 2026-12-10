@@ -1631,6 +1631,25 @@ the mount she rides), so a jump, a run cycle or a dance reads as one picture. Sk
 
 kit: `trail`, `trailCopies`, `trailOn`
 
+## travel
+
+*kits · on · needs ui, input, hero, render, level, motion, camera · uses missions, hud, flow, quests*
+
+```
+TRAVEL: finding the way. Signposts name places and point at the others, places she has found can be travelled to
+from the menu, and a compass along the top shows which way things are.
+{ "type": "signpost", "at": [x, z], "name": "Old mill" }
+"travel": { "fast": true, "compass": true }
+A signpost is a post with its name on a board and an arm pointing at each of the two nearest other places, named.
+Walking up to one finds it ("Found: Old mill"); found places are kept in saves. Menu > Travel lists
+the found places: tap one to go there (fast travel; off with "fast": false). The compass bar turns with the camera:
+N, E, S, W, found places, portals, and the tracked goal (gold) with its distance. It shows when there are
+signposts, or with "compass": true; kit.compass(false) hides it.
+kit.places() -> [{ name, found, at }], kit.travelTo(name), kit.findPlace(name), kit.compass(on). Event: 'placeFound' (name).
+```
+
+kit: `compass`, `findPlace`, `places`, `travelTo`
+
 ## tutorial
 
 *kits · on · needs ui, input, hero, camera · uses interact, health, quests, items, economy, hud*

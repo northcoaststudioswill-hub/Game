@@ -135,7 +135,7 @@ GB.module('hud', { needs: ['ui', 'render', 'character', 'level', 'camera', 'hero
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(S / 2, S / 2 - 9); g.lineTo(S / 2 - 6, S / 2 + 6); g.lineTo(S / 2 + 6, S / 2 + 6); g.closePath(); g.fill();   // you, facing up
   }
   gb.phase('ui', (dt) => { place(); updateBars(); updateFloaters(dt); updateArrow(); updateMinimap(); });
-  return { KEEPOUT, counter, number,
+  return { KEEPOUT, counter, number, objective: () => objective,
     kit: {
       hudCounter: (id, label, value) => counter(id, label, value), hudObjective: (at, label) => { objective = at ? { at, label } : null; },
       hudMinimap: (on, range) => { map.on = on === undefined ? !map.on : !!on; if (range) map.range = range; return map.on; }, hudNumber: (c, text) => number(c || gb.hero.hero, text)
