@@ -30,6 +30,9 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
 #lyrList{max-height:220px;overflow:auto;margin-top:4px}.wl{display:grid;grid-template-columns:24px 56px 1fr 78px;gap:4px;align-items:center;margin:3px 0}.wl input,.wl select{min-height:26px;padding:2px 5px;font-size:11px}.wl button{min-height:26px;padding:0 4px;font-size:11px}.wl.cur input{border-color:#3fd6c8;color:#bff6ef}
 #cap{position:fixed;left:4%;right:4%;bottom:9%;text-align:center;font:600 clamp(17px,3.6vw,36px)/1.25 Georgia,serif;color:#e8fffb;text-shadow:0 0 14px rgba(63,214,200,.9),0 2px 5px #000;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s;letter-spacing:.03em}
 #tapBig{position:fixed;right:14px;bottom:14px;z-index:6;display:none;width:120px;height:120px;border-radius:50%;font:700 15px system-ui;background:#3fd6c8;color:#0c0d0b;border:0;box-shadow:0 0 24px rgba(63,214,200,.6)}#tapBig.on{display:block}
+#card{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#e9e3d2 0%,#d6cfbb 70%,#a59d86 100%);color:#16140f;font:15px/1.55 'Courier New',Courier,monospace;padding:6vh 8vw;cursor:pointer}
+#card.on{display:flex}#card .in{max-width:620px;white-space:pre-wrap}#card h2{font:700 clamp(22px,5vw,44px)/1.1 'Courier New',monospace;letter-spacing:.3em;text-align:center;margin:0 0 18px}#card .from{opacity:.6;margin-top:14px;text-align:right}
+#card:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px)}
 </style>
 </head>
 <body>
@@ -42,7 +45,8 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
     <div class="row"><span id="beatN">1.1</span><label>bar.beat</label></div>
   </div>
   <div class="sec"><b>Song</b>
-    <div class="row"><input id="file" type="file" accept="audio/*" style="max-width:100%"></div>
+    <div class="row"><select id="gameSong" style="width:100%"></select></div>
+    <div class="row"><input id="file" type="file" style="max-width:100%"></div>
     <div class="row"><button id="playS" disabled>Play</button><label>First beat at</label><input id="off" type="number" step=".01" value="0" style="width:64px"><label>s</label></div>
     <div class="note" id="songNote">Drop in any song file (mp3, m4a, wav). The beat is found for you, and the singer's mouth follows the voice.</div>
     <div class="row"><label>Mouth</label><input id="mouthAmt" type="range" min="0" max="1.6" step=".05" value="1" style="width:120px"></div>
@@ -56,14 +60,20 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
     <div class="note" id="lyrNote"></div>
     <div id="lyrList"></div>
   </div>
+  <div class="sec"><b>Cards</b>
+    <div class="note" style="opacity:.7">A typed card over the picture: the song's name, or one of the letters Ode finds in Halcyon.</div>
+    <div class="row"><input id="cardTitle" placeholder="Title (the song's name if empty)" style="flex:1"></div>
+    <div class="row"><select id="cardLetter" style="flex:1"></select><button id="cardShow">Show card</button></div>
+  </div>
   <div class="sec"><b>Shot</b>
     <div class="grid" id="shots"></div>
     <div class="row"><label>Cut every</label><select id="cut"><option value="0">never</option><option value="1">bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select><label>Drift</label><input id="drift" type="range" min="0" max="1" step=".05" value=".5" style="width:70px"></div>
   </div>
   <div class="sec"><b>Lights</b>
-    <div class="grid" id="sets"><button data-k="stage" class="on">Stage</button><button data-k="dark">Open dark</button></div>
+    <div class="grid" id="sets"><button data-k="stage" class="on">Stage</button><button data-k="dark">Open dark</button><button data-k="roof">Tower roof</button></div>
     <div class="grid" id="looks" style="margin-top:5px"></div>
-    <div class="row"><button id="pulse" class="on">Pulse on beat</button><button id="beams" class="on">Beams</button><button id="haze" class="on">Haze</button><button id="dust">Dust</button><button id="smear">Echo trails</button></div>
+    <div class="row"><button id="pulse" class="on">Pulse on beat</button><button id="beams" class="on">Beams</button><button id="haze" class="on">Haze</button><button id="dust">Dust</button><button id="smear">Echo trails</button><button id="static">The Static</button></div>
+    <div class="row"><label>Film</label><select id="filter"><option value="0">Clean</option><option value="1">Film</option><option value="2">Letter (paper and ink)</option></select></div>
   </div>
   <div class="sec"><b>Frame</b>
     <div class="row"><button id="clean">Hide controls (H)</button><button id="rec">Record</button></div>
@@ -71,7 +81,7 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
   </div>
 </div>
 <button id="show">Controls</button>
-<div id="cap"></div><button id="tapBig">TAP<br>next line</button>
+<div id="cap"></div><div id="card"><div class="in"></div></div><button id="tapBig">TAP<br>next line</button>
 <canvas id="c"></canvas>
 <script type="module" src="./stage.js"></script>
 </body>

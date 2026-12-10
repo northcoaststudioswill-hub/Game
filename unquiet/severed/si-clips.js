@@ -881,6 +881,19 @@ const MOVES = {
   pFist: pose({ uarmL: [-2.8, 0, .2], farmL: [-.4, 0, 0], handL: [.2, 0, 0], head: [-.15, -.1, 0], chest: [-.05, -.1, 0], uarmR: [.1, 0, -.2], farmR: [-.4, 0, 0] }),
   pSit: pose({ py: -.82, thighL: [-1.5, 0, .1], thighR: [-1.5, 0, -.1], shinL: [1.2, 0, 0], shinR: [1.2, 0, 0], spine1: [.2, 0, 0], chest: [.1, 0, 0], head: [.15, 0, 0], uarmL: [-.8, 0, .1], uarmR: [-.8, 0, -.1], farmL: [-.6, 0, 0], farmR: [-.6, 0, 0] }),
   pBack: pose({ spine2: [0, .35, 0], chest: [0, .5, 0], neck: [0, .3, 0], head: [-.05, .7, 0], uarmL: [.05, 0, .1], uarmR: [.05, 0, -.1] }),
+  // the Lighting: the Static walking in with their torches held out ahead, one step to a beat
+  torchMarch: lp(2, 'groove', [[0, { thighL: [-.7, 0, 0], shinL: [.9, 0, 0], footL: [.2, 0, 0], uarmR: [-2.2, 0, -.15], farmR: [-.35, 0, 0], handR: [-.2, 0, 0], uarmL: [.3, 0, .15], farmL: [-.4, 0, 0], chest: [-.04, -.06, 0], head: [-.08, 0, 0], py: .02 }],
+    [.5, { uarmR: [-2.1, 0, -.15], farmR: [-.4, 0, 0], uarmL: [.15, 0, .15], farmL: [-.4, 0, 0], py: -.03 }, 'io'],
+    [1, { thighR: [-.7, 0, 0], shinR: [.9, 0, 0], footR: [.2, 0, 0], uarmR: [-2.25, 0, -.15], farmR: [-.3, 0, 0], handR: [-.2, 0, 0], uarmL: [-.2, 0, .15], farmL: [-.5, 0, 0], chest: [-.04, .06, 0], head: [-.08, 0, 0], py: .02 }, 'io'],
+    [1.5, { uarmR: [-2.1, 0, -.15], farmR: [-.4, 0, 0], uarmL: [.15, 0, .15], farmL: [-.4, 0, 0], py: -.03 }, 'io'],
+    [2, { thighL: [-.7, 0, 0], shinL: [.9, 0, 0], footL: [.2, 0, 0], uarmR: [-2.2, 0, -.15], farmR: [-.35, 0, 0], handR: [-.2, 0, 0], uarmL: [.3, 0, .15], farmL: [-.4, 0, 0], chest: [-.04, -.06, 0], head: [-.08, 0, 0], py: .02 }, 'io']]),
+  // falling off the roof and not minding: the body hangs in the air, turning slowly, still singing
+  freefall: lp(8, 'lead', [[0, { py: 1.1, pelvis: [.35, 0, .15], chest: [-.2, 0, 0], head: [-.35, .2, 0], uarmL: [-.5, 0, 1.5], uarmR: [-.3, 0, -1.6], farmL: [-.6, 0, 0], farmR: [-.9, 0, 0], thighL: [-1.1, 0, .2], shinL: [1.6, 0, 0], thighR: [.25, 0, -.15], shinR: [.7, 0, 0] }],
+    [4, { py: 1.3, pelvis: [-.3, .5, -.2], chest: [.15, 0, 0], head: [.1, -.25, 0], uarmL: [-1.4, 0, 1.0], uarmR: [-2.4, 0, -.6], farmL: [-.3, 0, 0], farmR: [-.4, 0, 0], thighL: [.3, 0, .1], shinL: [.6, 0, 0], thighR: [-1.2, 0, -.2], shinR: [1.5, 0, 0] }, 'io'],
+    [8, { py: 1.1, pelvis: [.35, 0, .15], chest: [-.2, 0, 0], head: [-.35, .2, 0], uarmL: [-.5, 0, 1.5], uarmR: [-.3, 0, -1.6], farmL: [-.6, 0, 0], farmR: [-.9, 0, 0], thighL: [-1.1, 0, .2], shinL: [1.6, 0, 0], thighR: [.25, 0, -.15], shinR: [.7, 0, 0] }, 'io']]),
+  pWard: pose({ uarmL: [-1.55, 0, .15], farmL: [-.08, 0, 0], handL: [-1.0, 0, 0], uarmR: [-2.7, 0, -.25], farmR: [-.5, 0, 0], chest: [-.1, -.25, 0], spine2: [-.05, -.1, 0], head: [-.12, -.15, 0], thighR: [.2, 0, 0], thighL: [-.25, 0, 0], shinL: [.25, 0, 0], py: -.03 }),
+  pAntlers: pose({ uarmL: [.15, 0, .55], uarmR: [.15, 0, -.55], farmL: [-.25, 0, 0], farmR: [-.25, 0, 0], thighL: [0, 0, .14], thighR: [0, 0, -.14], chest: [-.05, 0, 0], head: [-.08, 0, 0], py: -.02 }),
+  pLetter: pose({ uarmL: [-.7, 0, -.15], uarmR: [-.7, 0, .15], farmL: [-1.3, 0, 0], farmR: [-1.3, 0, 0], handL: [.3, 0, 0], handR: [.3, 0, 0], head: [.45, 0, 0], neck: [.1, 0, 0], chest: [.1, 0, 0], py: -.01 }),
   pSky: pose({ chest: [-.25, 0, 0], neck: [-.2, 0, 0], head: [-.55, 0, 0], uarmL: [-.3, 0, .6], uarmR: [-.3, 0, -.6], farmL: [-.1, 0, 0], farmR: [-.1, 0, 0], py: -.02 })
 };
 Object.assign(CLIPS, MOVES);

@@ -5,27 +5,31 @@ import { buildCharacter, ARM_A } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
 import { Actor } from './si-anim.js';
 import { CLIPS, PERFORM, POSES } from './si-clips.js';
+import { SONG_WORDS } from './songwords.js';
+import { PAGES } from './lyrics.js';
+import { halcyon, torchbearers, watchers, sky } from './vista.js';
 import { CAST, VELL, MERETH, CORRA, ISMAY, AUREL, STILLED, HOLLIS } from './cast.js';
 
 const $ = id => document.getElementById(id), cv = $('c');
 const PEOPLE = [['Ode', CAST[0]], ['Calder', CAST[1]], ['Pell', CAST[5]], ['Sable', CAST[6]], ['Citizen', CAST[4]], ['Orsolo', CAST[3]], ['Hollis', HOLLIS],
   ['Vell', VELL], ['Mereth', MERETH], ['Corra', CORRA], ['Aurel', AUREL], ['Ismay', ISMAY], ['A Stilled', STILLED]];
-const PROPS = s => s.who === 'Ode' ? [['mic', 'Mic'], ['redmic', 'Lamp mic'], ['torch', 'The Torch'], ['none', 'Nothing']] : [['own', 'Their own'], ['mic', 'Mic'], ['redmic', 'Lamp mic'], ['none', 'Nothing']];
+const WEAP = { torch: 'rattle', antlers: 'horns', bell: 'bass', pike: 'mic', hooks: 'cym' };
+const PROPS = s => s.who === 'Ode' ? [['mic', 'Mic'], ['redmic', 'Lamp mic'], ['torch', 'The Torch'], ['antlers', "Kesh's antlers"], ['pike', 'The Wick Pike'], ['bell', 'The Bellbreaker'], ['hooks', 'The Wire Hooks'], ['none', 'Nothing']] : [['own', 'Their own'], ['mic', 'Mic'], ['redmic', 'Lamp mic'], ['none', 'Nothing']];
 const ROLES = { lead: 'Out front', groove: 'Beside', drums: 'Drums', keys: 'Keys', off: 'Off stage' };
 const movesFor = role => role === 'off' ? ['auto'] : ['auto'].concat(movesFor0(role));
 const movesFor0 = role => role === 'drums' ? PERFORM.filter(k => CLIPS[k].role === 'drums').concat(['seated'])
   : role === 'keys' ? PERFORM.filter(k => CLIPS[k].role === 'keys' || CLIPS[k].role === 'groove')
     : PERFORM.filter(k => CLIPS[k].role === 'groove' || CLIPS[k].role === 'lead').concat(POSES.filter(k => CLIPS[k].role === 'pose'));
 const NAMES = { auto: 'Follow the song', nod: 'Nod', bounce: 'Bounce', sway: 'Sway', stomp: 'Stomp', march: 'March', headbang: 'Headbang', fistPump: 'Fist pump', armsUp: 'Arms up', clapUp: 'Clap overhead', wave: 'Wave',
-  jump: 'Jump', spin: 'Spin', scream: 'Lean back', torchHigh: 'Torch high', sing: 'Sing', belt: 'Belt it out', build: 'Build and drop', keys: 'Play keys', drums: 'Play drums', drumFill: 'Drum fill', seated: 'Sit (still)',
-  pPoint: 'Pose: point', pKneel: 'Pose: kneel', pWide: 'Pose: arms wide', pHunch: 'Pose: hunched', pFist: 'Pose: fist up', pSit: 'Pose: sit', pBack: 'Pose: over the shoulder', pSky: 'Pose: look up' };
+  jump: 'Jump', spin: 'Spin', scream: 'Lean back', torchHigh: 'Torch high', torchMarch: 'Torch march', freefall: 'Freefall', sing: 'Sing', belt: 'Belt it out', build: 'Build and drop', keys: 'Play keys', drums: 'Play drums', drumFill: 'Drum fill', seated: 'Sit (still)',
+  pPoint: 'Pose: point', pKneel: 'Pose: kneel', pWide: 'Pose: arms wide', pHunch: 'Pose: hunched', pFist: 'Pose: fist up', pSit: 'Pose: sit', pBack: 'Pose: over the shoulder', pSky: 'Pose: look up', pWard: 'Pose: ward off', pAntlers: 'Pose: antlers low', pLetter: 'Pose: reading a letter' };
 
 /* ---------- renderer, camera ---------- */
 const COARSE = matchMedia('(pointer: coarse)').matches; // a phone or tablet: fewer pixels, no multisampling, so the band keeps up
 let PR = Math.min(devicePixelRatio || 1, COARSE ? 1.5 : 2);
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !COARSE, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0x050608);
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 200);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 900);
 function resize() { renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.__ox = null; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -40,7 +44,7 @@ function mk(geo, col, x, y, z, parent = scene) {
 }
 const add = (geo, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
 const glow = (col, op = .5) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
-mk(new THREE.PlaneGeometry(80, 80), 0x1a1b1d, 0, 0, 0).rotation.x = -Math.PI / 2;
+const FLOOR = mk(new THREE.PlaneGeometry(80, 80), 0x1a1b1d, 0, 0, 0); FLOOR.rotation.x = -Math.PI / 2;
 mk(new THREE.BoxGeometry(12, .32, 6.4), 0x2a2a2c, 0, .16, -.6);           // the riser
 const SET = new THREE.Group(); scene.add(SET); // the built stage: wall, truss, lip; hidden out in the open dark
 mk(new THREE.BoxGeometry(12.4, .06, .12), 0x8a7a5a, 0, .33, 2.62, SET);       // its brass lip
@@ -64,17 +68,19 @@ const hazes = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THR
 
 /* ---------- the open dark: no walls, a blue haze, and out in it, as far as you can see, pairs of red eyes watching ---------- */
 const DARK = new THREE.Group(); DARK.visible = false; scene.add(DARK);
-const eyeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
-const eyes = (() => { const r = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7), P = [], ph = [];
-  for (let i = 0; i < 300; i++) { const an = (r() - .5) * Math.PI * 1.7 + Math.PI, d = 9 + r() * r() * 40, x = Math.sin(an) * d, z = Math.cos(an) * d - 2; if (z > 4 && Math.abs(x) < 9) continue;
-    const y = .9 + r() * .7 + d * .012, gap = .09 + r() * .03 + d * .002, yaw = Math.atan2(-x, -z); for (const sd of [-1, 1]) P.push(x + Math.cos(yaw) * gap * sd, y, z - Math.sin(yaw) * gap * sd); ph.push(r() * 40); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
-  const m = new THREE.Points(g, new THREE.PointsMaterial({ map: eyeTex, color: 0xff2a1a, size: .22, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })); DARK.add(m); m.ph = ph; return m; })();
+const watch = watchers({ seed: 7, n: 280, eye: .34, keepClear: (x, z) => z > 4 && Math.abs(x) < 9 }); DARK.add(watch); const eyes = watch.userData.eyes;
+// the signal tower roof: the band up where the Static keep their lamp, all of Halcyon below, and the Spire
+const ROOF = new THREE.Group(); ROOF.visible = false; scene.add(ROOF);
+const city = halcyon({ seed: 11 }); city.position.set(10, -48, -165); city.rotation.y = .4; ROOF.add(city); ROOF.add(sky([.006, .01, .025], [.13, .16, .24]));
+{ const pm = [[0, .45, -3.9, 12.4, .9, .25], [-6.1, .45, -.6, .25, .9, 6.6], [6.1, .45, -.6, .25, .9, 6.6]]; for (const [x, y, z, w, h, d] of pm) mk(new THREE.BoxGeometry(w, h, d), 0x2c2d30, x, y, z, ROOF);
+  mk(new THREE.BoxGeometry(.18, 7, .18), 0x34363a, -5.2, 3.8, -3.4, ROOF); mk(new THREE.BoxGeometry(.7, .55, .7), 0x26282b, -5.2, 7.5, -3.4, ROOF); // the mast, and the lamp's cage
+  ROOF.add(add(new THREE.SphereGeometry(.32, 14, 10), glow(0x3fe6d4, .95), -5.2, 7.55, -3.4, ROOF)); }
+const STATIC = torchbearers([...[0, 1, 2, 3, 4, 5].map(i => [-6.8 - (i % 2) * 1.1, 1.8 - i * 1.05, .5 + i * .05]), ...[0, 1, 2, 3, 4, 5].map(i => [6.8 + (i % 2) * 1.1, 1.8 - i * 1.05, -.5 - i * .05])]); STATIC.visible = false; scene.add(STATIC);
 const dust = (() => { const n = 900, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - .5) * 16; p[i * 3 + 1] = Math.random() * 6; p[i * 3 + 2] = (Math.random() - .5) * 12; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe0ff, size: .035, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(m); return m; })();
 let setting = 'stage';
-function setSetting(k) { setting = k; SET.visible = k === 'stage'; DARK.visible = k === 'dark'; document.querySelectorAll('#sets button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); if (k === 'dark') setLook('deep'); }
+function setSetting(k) { setting = k; SET.visible = k === 'stage'; DARK.visible = k === 'dark'; ROOF.visible = k === 'roof'; FLOOR.scale.set(k === 'roof' ? 12.6 / 80 : 1, k === 'roof' ? 7.6 / 80 : 1, 1); FLOOR.position.z = k === 'roof' ? -.6 : 0; scene.fog = k === 'roof' ? new THREE.Fog(0x1c2538, 80, 520) : null; if (k === 'roof') setLook('static'); document.querySelectorAll('#sets button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); if (k === 'dark') setLook('deep'); }
 
 /* ---------- props: what the band plays, kept simple so the bodies carry the performance ---------- */
 const PROP = { wood: 0x5a3a24, chrome: 0x9a9a9e, skin: 0xd8d0bc, shell: 0x3a2a4a, brass: 0xb08a40, dark: 0x1c1c20, key: 0xe8e4d8 };
@@ -107,7 +113,7 @@ function handMic(a, red) {
   const h = mk(new THREE.SphereGeometry(.04, 12, 10), PROP.chrome, 0, .19, 0, g); h.scale.y = 1.1; g.traverse(o => o.frustumCulled = false); a.handMic = g; return g;
 }
 function holdProp(s) { const a = s.a; if (!a) return; const pr = s.prop;
-  if (a.def.prop === 'rattle') a.setWeapon(pr === 'torch' ? 'rattle' : 'none'); else if (a.mesh.prop) a.mesh.prop.visible = pr === 'own';
+  if (a.def.prop === 'rattle') a.setWeapon(WEAP[pr] || 'none'); else if (a.mesh.prop) a.mesh.prop.visible = pr === 'own';
   if (pr === 'mic' || pr === 'redmic') handMic(a, pr === 'redmic').visible = true; else if (a.handMic) a.handMic.visible = false; }
 function micStand() { const g = new THREE.Group(); scene.add(g); mk(new THREE.CylinderGeometry(.16, .18, .03, 16), PROP.dark, 0, .35, .55, g); mk(new THREE.CylinderGeometry(.013, .013, 1.25, 6), PROP.chrome, 0, .95, .55, g);
   const h = mk(new THREE.CylinderGeometry(.022, .016, .16, 10), PROP.dark, 0, 1.6, .48, g); h.rotation.x = .9; mk(new THREE.SphereGeometry(.034, 10, 8), PROP.chrome, 0, 1.65, .42, g); return g; }
@@ -214,15 +220,26 @@ async function analyse(buf) {
     mouth[i] = Math.max(0, Math.min(1, (voc[i] - mn * .9) / (top * .45))) * Math.min(1, share * 1.6) * (voc[i] > top * .12 ? 1 : 0); }
   return { bpm: bp, off, bars, mouth, dur: data.duration };
 }
-$('file').onchange = e => { const f = e.target.files[0]; if (!f) return; if (audio) { audio.pause(); URL.revokeObjectURL(audio.src); }
-  song = null; songName = f.name; $('songNote').textContent = 'Listening for the beat…';
-  try { const kept = JSON.parse(localStorage.getItem('unquiet-stage-words:' + songName) || 'null'); if (kept && kept.length) { words = kept.map(w => ({ ...w, t: w.t === null ? NaN : w.t })); renderWords(); $('lyrText').value = toLRC(); } } catch (e) { }
-  f.arrayBuffer().then(analyse).then(r => { song = r; bpm = r.bpm; $('bpm').value = Math.round(bpm * 10) / 10; $('off').value = r.off.toFixed(2); for (const s of slots) if (s.a) { s.a.setTempo(bpm); startMove(s, .1); }
+function wordsKey(n) { return n.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function loadSong(blob, name) { if (audio) { audio.pause(); URL.revokeObjectURL(audio.src); }
+  song = null; songName = name; $('songNote').textContent = 'Listening for the beat…';
+  let had = false; try { const kept = JSON.parse(localStorage.getItem('unquiet-stage-words:' + songName) || 'null'); if (kept && kept.length) { had = true; words = kept.map(w => ({ ...w, t: w.t === null ? NaN : w.t })); renderWords(); $('lyrText').value = toLRC(); } } catch (e) { }
+  const sw = SONG_WORDS[wordsKey(name)]; if (!had && sw) { $('lyrText').value = sw.lines.join('\n'); useWords($('lyrText').value); $('lyrNote').textContent = `The words of ${sw.title} are in. Press Tap timing and tap as each line starts.`; }
+  blob.arrayBuffer().then(analyse).then(r => { song = r; bpm = r.bpm; $('bpm').value = Math.round(bpm * 10) / 10; $('off').value = r.off.toFixed(2); for (const s of slots) if (s.a) { s.a.setTempo(bpm); startMove(s, .1); }
     $('songNote').textContent = `Found ${Math.round(bpm)} BPM, beat one at ${r.off.toFixed(2)} s. Mouths follow the singing. If the beat feels off, tap along or nudge the numbers.`; })
     .catch(err => { console.warn(err); $('songNote').textContent = 'Could not read that song to find the beat. It will still play: tap the tempo in.'; });
-  audio = new Audio(URL.createObjectURL(f)); audio.loop = false; $('playS').disabled = false; $('playS').textContent = 'Play';
+  audio = new Audio(URL.createObjectURL(blob)); audio.loop = false; $('playS').disabled = false; $('playS').textContent = 'Play';
   try { actx = actx || new AudioContext(); const src = actx.createMediaElementSource(audio); src.connect(actx.destination); dest = dest || actx.createMediaStreamDestination(); src.connect(dest); } catch (err) { console.warn(err); }
-  audio.onended = () => { $('playS').textContent = 'Play'; }; };
+  audio.onended = () => { $('playS').textContent = 'Play'; }; }
+$('file').onchange = e => { const f = e.target.files[0]; if (f) loadSong(f, f.name); };
+// the game's own songs: the five with words first
+const GAME_SONGS = [['salt-reach', 'Salt Reach'], ['porcelain', 'Porcelain'], ['everybody-hums', 'Everybody Hums'], ['keep-my-lamp-lit', 'Keep My Lamp Lit'], ['lamplight-carry-me', 'Lamplight Carry Me'],
+  ['stalking-silence', 'Stalking Silence'], ['submerged-minor-key', 'Submerged Minor Key'], ['concrete-labyrinth', 'Concrete Labyrinth'], ['danger-just-outside', 'Danger Just Outside'], ['machine-combat', 'Machine Combat'], ['fragments-of-a-broken-loop', 'Fragments of a Broken Loop'], ['final-dungeon-loop', 'Final Dungeon Loop']];
+$('gameSong').innerHTML = '<option value="">Pick one of the game\'s songs</option><optgroup label="With words">' + GAME_SONGS.slice(0, 5).map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + '</optgroup><optgroup label="Instrumental">' + GAME_SONGS.slice(5).map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + '</optgroup>';
+$('gameSong').onchange = e => { const k = e.target.value; if (!k) return; $('songNote').textContent = 'Fetching the song…';
+  fetch(`music/${k}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => loadSong(b, k + '.mp3'))
+    .catch(() => { const sw = SONG_WORDS[k]; if (sw) { songName = k + '.mp3'; $('lyrText').value = sw.lines.join('\n'); useWords($('lyrText').value); }
+      $('songNote').textContent = `This copy of the game doesn't carry its music files, so choose the song from your phone with the button above.${sw ? ` The words of ${sw.title} are already in; name the file ${k}.mp3 and they stay with it.` : ''}`; }); };
 $('playS').onclick = () => { if (!audio) return; if (actx && actx.state === 'suspended') actx.resume(); if (audio.paused) { audio.play(); $('playS').textContent = 'Pause'; } else { audio.pause(); $('playS').textContent = 'Play'; } };
 
 /* ---------- words: lyrics with times, each line able to call a shot ---------- */
@@ -269,6 +286,15 @@ function wordsFrame() {
   $('cap').textContent = w ? w.text : ''; $('cap').style.opacity = lineOn && $('lyrCap').classList.contains('on') ? 1 : 0;
 }
 
+/* ---------- cards: typed out over the picture ---------- */
+$('cardLetter').innerHTML = '<option value="">Just the title</option>' + PAGES.map((p, i) => `<option value="${i}">Letter: ${p.n}</option>`).join('');
+let cardT = null;
+function showCard() { const k = $('cardLetter').value, el = $('card'), inn = el.querySelector('.in'), title = $('cardTitle').value || (SONG_WORDS[wordsKey(songName)] || {}).title || songName.replace(/\.[^.]+$/, '') || 'UNQUIET';
+  const P = k === '' ? null : PAGES[+k], full = P ? P.lines.join('\n\n') : ''; clearInterval(cardT); el.classList.add('on'); inn.innerHTML = `<h2></h2><div class="b"></div>${P ? `<div class="from">from ${P.from}</div>` : ''}`;
+  const h2 = inn.querySelector('h2'), b = inn.querySelector('.b'), T = P ? P.n : title.toUpperCase(); let i = 0;
+  cardT = setInterval(() => { i++; h2.textContent = T.slice(0, i); if (i > T.length) b.textContent = full.slice(0, (i - T.length) * 2); if (i > T.length + full.length / 2 + 40) { clearInterval(cardT); setTimeout(() => el.classList.remove('on'), P ? 2500 : 1200); } }, 45); }
+$('cardShow').onclick = showCard; $('card').onclick = () => { clearInterval(cardT); $('card').classList.remove('on'); };
+
 /* ---------- shots ---------- */
 const SHOTS = { wide: 'Wide', front: 'Front', close: 'Close-up', low: 'Low', side: 'Side', top: 'Above', iso: 'Game view', orbit: 'Orbit', drums: 'On drums', miccam: 'Mic cam' };
 let shot = 'wide', shotT = 0, focus = 0, lastCutBar = -1;
@@ -308,18 +334,20 @@ function shotFrame(dt) {
 
 /* ---------- lights ---------- */
 const LOOKS = { static: ['Static', 0x3fd6c8, 0xa24cff], ember: ['Ember', 0xff8a3a, 0xc23a2a], white: ['White', 0xf0ece0, 0x8aa0c0], hush: ['Hush', 0xd8d4e8, 0x5a5480], kiln: ['Kiln', 0xff5a2a, 0x3fd6c8], night: ['Night', 0x3a5aff, 0x1a1a3a], deep: ['Deep', 0x3d6fc4, 0x22355e] };
-let lookK = 'static';
+let lookK = 'static', lift = 0;
 $('looks').innerHTML = Object.entries(LOOKS).map(([k, L]) => `<button data-l="${k}">${L[0]}</button>`).join('');
 const setLook = k => { lookK = k; document.querySelectorAll('#looks button').forEach(b => b.classList.toggle('on', b.dataset.l === k)); };
 document.querySelectorAll('#looks button').forEach(b => b.onclick = () => setLook(b.dataset.l)); setLook('static');
 document.querySelectorAll('#sets button').forEach(b => b.onclick = () => setSetting(b.dataset.k));
-for (const id of ['pulse', 'beams', 'haze', 'dust', 'smear']) $(id).onclick = () => $(id).classList.toggle('on');
+for (const id of ['pulse', 'beams', 'haze', 'dust', 'smear', 'static']) $(id).onclick = () => $(id).classList.toggle('on');
 const cA = new THREE.Color(), cB = new THREE.Color(), cT = new THREE.Color();
 function lightFrame(dt) {
   const L = LOOKS[lookK]; cA.setHex(L[1]); cB.setHex(L[2]); const pu = $('pulse').classList.contains('on') ? pulse : 0, bl = 60 / bpm, ph = clock / bl;
   G.uSunCol.value.setRGB(.16, .16, .19); G.uSky.value.setRGB(.035, .035, .05); G.uGnd.value.setRGB(.02, .02, .025);
   const dk = setting === 'dark'; G.uFogK.value = dk ? 1 : 0; G.uHalf.value = dk ? 3.5 : 6; G.uFog.value.setRGB(.012, .03, .06); if (dk) { G.uSunCol.value.setRGB(.07, .1, .17); G.uSky.value.setRGB(.02, .04, .08); }
   if (dk) eyes.material.opacity = .8 + pu * .2;
+  if (setting === 'roof') { city.userData.update(clock); G.uSunCol.value.setRGB(.1, .12, .18); G.uSky.value.setRGB(.03, .04, .07); }
+  STATIC.visible = $('static').classList.contains('on'); if (STATIC.visible) { const want = song ? (barLevel(Math.floor(clock / bl / 4)) === 2 ? 1 : 0) : (Math.floor(ph / 16) % 2); lift += (want - lift) * Math.min(1, dt * 3); STATIC.userData.update(clock, lift); }
   dust.visible = $('dust').classList.contains('on'); if (dust.visible) { const P = dust.geometry.attributes.position, A = P.array; for (let i = 0; i < A.length; i += 3) { A[i + 1] -= dt * (.05 + (i % 7) * .01); A[i] += Math.sin(clock * .3 + i) * dt * .03; if (A[i + 1] < 0) A[i + 1] = 6; } P.needsUpdate = true; dust.material.opacity = .35 + pu * .25; }
   const smear = $('smear').classList.contains('on');
   for (const s of slots) if (s.a) { const on = smear && s.sings; s.a.echoAmt = on ? .55 + pu * .45 : 0; s.a.spread = on ? .25 + pu * .25 : 0; if (on && downbeat > .95) s.a.afterimage(.45); }
@@ -328,7 +356,8 @@ function lightFrame(dt) {
   const put = (x, y, z, r, col, k) => { if (n >= 8) return; P[n].set(x, y, z, r); C[n].set(col.r * k, col.g * k, col.b * k); n++; };
   live.forEach((s, i) => put(s.x, 3.6, s.z - 1.6, 6, i % 2 ? cB : cA, 2.6 + pu * 2.2 + downbeat * 1.5));
   put(0, 3.4, 6.5, 12, cT.setRGB(.95, .9, .82), 1.25);
-  put(-6, 2.5, 1, 9, cB, 1.2 + pu * .8); put(6, 2.5, 1, 9, cA, 1.2 + pu * .8);
+  if (STATIC.visible) { cT.setRGB(.25, .9, .82); put(-7.3, 2.4, -1, 7, cT, 1.5 + lift); put(7.3, 2.4, -1, 7, cT, 1.5 + lift); }
+  else { put(-6, 2.5, 1, 9, cB, 1.2 + pu * .8); put(6, 2.5, 1, 9, cA, 1.2 + pu * .8); }
   const torch = live.find(s => s.who === 'Ode' && s.prop === 'torch'); if (torch) { const tip = torch.a.mesh.tip; if (tip && tip.getWorldPosition) tip.getWorldPosition(v3); else v3.set(torch.a.x, 1.6, torch.a.z); put(v3.x, v3.y, v3.z, 3.2, cT.setRGB(.3, 1, .9), 1.6 + Math.sin(clock * 23) * .15); }
   for (const s of live) if (s.prop === 'redmic' && s.a.handMic) { s.a.handMic.getWorldPosition(v3); put(v3.x, v3.y + .1, v3.z, .9, cT.setRGB(.25, .85, .78), .9 + pu * .6); } // the lamp mic lights the face from below
   for (; n < 8; n++) P[n].w = 0;
@@ -364,16 +393,23 @@ function tick(dt) {
 let t0 = performance.now();
 // the mic cam's lens: a wide action-cam bend, the edges bowed and a little split, darker at the rim
 const rt = new THREE.WebGLRenderTarget(4, 4, { samples: COARSE ? 0 : 4 }), fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsScene = new THREE.Scene();
-const fish = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, asp: { value: 1 }, k: { value: .55 } }, depthTest: false, depthWrite: false,
+const fish = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, asp: { value: 1 }, k: { value: .55 }, mode: { value: 0 }, tm: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } }, depthTest: false, depthWrite: false,
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D t; uniform float asp, k; varying vec2 v;
+  fragmentShader: `uniform sampler2D t; uniform float asp, k, mode, tm; uniform vec2 res; varying vec2 v; float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec2 bend(vec2 p, float s){ vec2 q = p; q.x *= asp; float r2 = dot(q, q), m2 = asp * asp + 1.; q *= (1. + k * s * r2) / (1. + k * s * m2); q.x /= asp; return q * .5 + .5; }
     void main(){ vec2 p = v * 2. - 1.; vec3 c = vec3(texture2D(t, bend(p, 1.04)).r, texture2D(t, bend(p, 1.)).g, texture2D(t, bend(p, .96)).b);
-      vec2 q = p; q.x *= asp; float r = length(q) / length(vec2(asp, 1.)); c *= 1. - smoothstep(.55, 1.05, r) * .75; gl_FragColor = vec4(c, 1.); }` });
+      vec2 q = p; q.x *= asp; float r = length(q) / length(vec2(asp, 1.)); c *= 1. - smoothstep(.55, 1.05, r) * (k > 0. ? .75 : .3);
+      float l = dot(c, vec3(.3, .55, .15)), gr = hs(floor(v * res) + fract(tm * 7.13)) - .5;
+      if (mode > .5 && mode < 1.5) { c = mix(vec3(l), c, .72) * vec3(1.07, 1., .9) + vec3(.012, .008, 0.); c += gr * .05; } // film: warm, a little drained, grain
+      else if (mode > 1.5) { vec2 cell = gl_FragCoord.xy / 3.5; float d = length(fract(cell) - .5); float ink = step(d * 1.25, (1. - smoothstep(.0, .45, l)) * .8); // a letter: paper and halftone ink, like something typed and photocopied
+        ink = max(ink, step(.92, hs(vec2(floor(v.x * res.x * .5), floor(tm * 3.))) ) * step(.5, hs(vec2(v.y * 40., tm))) * .4);
+        c = mix(vec3(.9, .87, .8), vec3(.07, .065, .06), ink) + gr * .09; c *= 1. - smoothstep(.6, 1.1, r) * .35; }
+      gl_FragColor = vec4(c, 1.); }` });
 fsScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fish));
 function render() {
-  if (shot !== 'miccam') { renderer.render(scene, cam); return; }
+  const mode = +$('filter').value; if (shot !== 'miccam' && !mode) { renderer.render(scene, cam); return; }
   const w = renderer.domElement.width, h = renderer.domElement.height; if (rt.width !== w || rt.height !== h) rt.setSize(w, h); fish.uniforms.asp.value = w / h;
+  fish.uniforms.k.value = shot === 'miccam' ? .55 : 0; fish.uniforms.mode.value = mode; fish.uniforms.tm.value = clock; fish.uniforms.res.value.set(w, h);
   renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(fsScene, fsCam);
 }
 let slowT = 0, fastT = 0;
@@ -409,7 +445,7 @@ $('rec').onclick = () => {
   for (let i = 0; i < want.length; i++) { await built(want[i]); $('bar').firstChild.style.width = (i + 1) / want.length * 100 + '%'; }
   for (let i = 0; i < slots.length; i++) if (slots[i].role !== 'off') await setWho(i, slots[i].who);
   renderSlots(); setShot('wide'); $('load').remove(); ready = true;
-  window.__stage = { CL: CLIPS, slots, setWho, setRole, setShot, setLook, tick: dt => { tick(dt); render(); }, setSetting, get song() { return song; }, analyse, set bpm(v) { bpm = v; for (const s of slots) if (s.a) s.a.setTempo(v); }, get clock() { return clock; }, setMove: (i, m) => { slots[i].move = m; startMove(slots[i], .01); renderSlots(); }, stopRAF: () => { stop = true; }, ready: true };
+  window.__stage = { CL: CLIPS, slots, setWho, setRole, setShot, setLook, tick: dt => { tick(dt); render(); }, setSetting, showCard, get song() { return song; }, analyse, set bpm(v) { bpm = v; for (const s of slots) if (s.a) s.a.setTempo(v); }, get clock() { return clock; }, setMove: (i, m) => { slots[i].move = m; startMove(slots[i], .01); renderSlots(); }, stopRAF: () => { stop = true; }, ready: true };
   requestAnimationFrame(function loop(n) { if (stop) return; frame(n); requestAnimationFrame(loop); });
 })().catch(e => { $('msg').textContent = 'Could not set up the stage: ' + e.message; console.error(e); });
 let stop = false;
