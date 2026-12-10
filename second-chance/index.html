@@ -2735,10 +2735,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   W.surface = (x, y, z) => W.inLethe(x, y, z) || W.inLoft(x, y, z) || (x > 46 && y < 2) ? 'wood' : (y > 2 && y < 6.2 && x > 6 && z < 6) || (W.inside(x, z) && y > 3 && y < 7) ? 'metal'
     : W.inside(x, z) && y < 3 ? 'conc' : y > 6 ? 'gravel' : 'wet';
   /* is this point inside something the camera cannot see through (or within m of it)? */
-  W.inSolid = function (x, y, z, m) {
+  W.inSolid = function (x, y, z, m, all) {   // all: count the solids the camera sees through too (grilles, rails)
     const L = W.solids; m = m || 0;
     for (let i = 0; i < L.length; i++) {
-      const s = L[i]; if (!s.on || !s.cam || x <= s.x0 - m || x >= s.x1 + m || z <= s.z0 - m || z >= s.z1 + m || y <= s.y0 - m) continue;
+      const s = L[i]; if (!s.on || !s.cam && !all || x <= s.x0 - m || x >= s.x1 + m || z <= s.z0 - m || z >= s.z1 + m || y <= s.y0 - m) continue;
       if (y < (s.ramp ? W.topAt(s, x, z) : s.y1) + m) return true;
     }
     return false;
@@ -5530,7 +5530,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       for (const far of [0.65, 0.95, 1.3]) { const lx = ex + dx * (depth + far), lz = ez + dz * (depth + far), g = W.ground(lx, lz, feet + 0.65);
         if (Math.abs(g - feet) > 0.65 || !W.dry(lx, lz, g) || !inside(lx, lz) || !clear(lx, g, lz)) continue;
         const mx = ex + dx * depth * 0.5, mz = ez + dz * depth * 0.5;
-        if (W.inSolid(mx, top + 0.45, mz, 0.25) || W.inSolid(mx, top + 1.1, mz, 0.25)) return null;
+        if (W.inSolid(mx, top + 0.45, mz, 0.25, true) || W.inSolid(mx, top + 1.1, mz, 0.25, true)) return null;
         return { kind: 'vault', top, tx: lx, ty: g, tz: lz }; }
       if (h > 0.95) return null;   // nothing to land on past a low wall: he stops, as he would at a parapet
     }
@@ -6384,7 +6384,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Halloran Alley', 'Halloran', 'Hall of Justice', 'Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
-    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'gi'), n]);
+    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames', 'Rourke', 'Brother Cole', 'Cole', 'Feld', 'Bloom', 'Petrakis', 'Amos', 'Varga', 'Hollis', 'Ashgrove', 'Castellano', 'Teddy', 'Holloway', 'Abernethy', 'Iggy Marsh', 'Iggy', 'Nicky Lark', 'Lark', 'Davey'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'gi'), n]);
   const voice = U.voice = t => {
     if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
     let s = t.toLowerCase().replace(/(^[\s"'*(]*|[.!?]["')*]*\s+["'*(]*)([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -7173,8 +7173,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   // for cases.js: the night's flags and its save
   S.flags = () => F; S.saveNow = () => save();
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
-  S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
-  S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
+  S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
+  S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_' || f.slice(0, 4) === 'spk_') k[f.slice(f[0] === 's' ? 4 : 2)] = 1; }); return k; };
   function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
@@ -8491,8 +8491,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     return F.debrief ? { label: 'ON TO SUNDAY', go: () => sunday() } : null;
   };
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
-  S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
-  S.known = () => { const k = {}; ['nell', 'clerk', 'otis', 'josie', 'voss', 'mags'].forEach(w => { k[w] = 1; }); if (F.word) k.ida = 1; if (F.inside) k.cole = 1; if (F.opened) k.almoner = 1; if (F.rosa_met) k.rosa = 1; if (F.monday || F.tuesday) ['mercy', 'almoner', 'ida', 'cole'].forEach(w => { k[w] = 1; }); if (F.tuesday) k.holloway = 1; if (F.wednesday) k.abernethy = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
+  S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
+  S.known = () => { const k = {}; ['nell', 'clerk', 'otis', 'josie', 'voss', 'mags'].forEach(w => { k[w] = 1; }); if (F.word) k.ida = 1; if (F.inside) k.cole = 1; if (F.opened) k.almoner = 1; if (F.rosa_met) k.rosa = 1; if (F.monday || F.tuesday) ['mercy', 'almoner', 'ida', 'cole'].forEach(w => { k[w] = 1; }); if (F.tuesday) k.holloway = 1; if (F.wednesday) k.abernethy = 1; Object.keys(F).forEach(f => { if (f.slice(0, 4) === 'spk_') k[f.slice(4)] = 1; }); return k; };
   function save() { if (S.noSave || SC.state !== 'play') return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff })); } catch (e) { /* no storage */ } }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   S.save = save;
@@ -8693,7 +8693,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     Object.keys(MAPA).forEach(k => { if (k === 'diner' && (!F.sunday || F.monday)) return; if (k === 'hill' && !F.midnight) return; if (k === 'block' && ((!F.tuesday && F.monday) || F.wednesday)) return; if (k === 'court' && !F.wednesday) return; const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
       g.fillStyle = k === here ? '#2c2a26' : seen ? '#56524a' : '#9a958a'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeStyle = '#15161a'; g.lineWidth = 3; g.strokeRect(r[0], r[1], r[2], r[3]);
       if (k === 'canal') { g.fillStyle = '#3e4a56'; g.fillRect(r[0] + 3, r[1] + 92, r[2] - 6, 26); g.fillStyle = '#9aa8b6'; g.font = '600 13px sans-serif'; g.fillText('THE CANAL · LOCK 4 · LIFT BRIDGE', r[0] + r[2] / 2, r[1] + 110); }
-      g.fillStyle = '#efe9da'; g.font = '700 ' + Math.min(24, Math.floor(r[2] / r[4].length * 1.6)) + 'px Georgia, serif'; g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8)));
+      g.fillStyle = '#efe9da'; let fs = 24; do { g.font = '700 ' + fs + 'px Georgia, serif'; } while (g.measureText(seen ? r[4] : '?').width > r[2] - 18 && --fs > 11); g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8)));
       if (k === 'canal' && F.sunday) { g.font = '600 13px sans-serif'; g.fillText(F.hask_done ? 'THE POUND RUN DOWN' : 'LOCK 4 →', r[0] + r[2] * 0.82, r[1] + 82); }
       if (r[5] && seen) { g.font = '600 14px sans-serif'; g.fillText(r[5], r[0] + r[2] / 2, r[1] + r[3] / 2 + 20); }
       const ious = S.IOUS.filter(q => (q[0] === k || (k === 'lane' && q[0] === 'market' && q[3] < -58.4)) && !(k === 'market' && q[3] < -58.4)), got = ious.filter(q => F['iou_' + S.IOUS.indexOf(q)]).length;
@@ -8732,6 +8732,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       const onStair = P.x > 7.1 && P.x < 11.6 && P.z < -1.4 && P.z > -10.6;
       if (y > 3 && P.y < 3) return onStair ? { x: 9.4, y: 4.2, z: -10.8 } : { x: 9.4, y: 0, z: -1.0 };
       if (y < 1 && P.y > 0.6) return onStair || Math.hypot(P.x - 9.4, P.z + 10.8) < 1.4 ? { x: 9.4, y: 0, z: -1.0 } : { x: 9.4, y: 4.2, z: -10.8 };
+    } else if (a === 'chapel' || a === 'house') {   // one stair between two floors: to its foot, or its head, then along it
+      const H = a === 'chapel' ? { x0: 14.8, x1: 18.2, z0: -13.2, z1: -3.8, foot: { x: 16.5, y: 0, z: -14.2 }, head: { x: 16.5, y: 6, z: -3.2 }, up: 3 }
+        : { x0: -2.1, x1: 2.1, z0: -10.2, z1: -1.8, foot: { x: 0, y: 0, z: -1.2 }, head: { x: 0, y: 3.6, z: -11 }, up: 1.8 };
+      const onStair = P.x > H.x0 && P.x < H.x1 && P.z > H.z0 && P.z < H.z1;
+      if (y > H.up && P.y < H.up - 0.6) return onStair ? H.head : H.foot;
+      if (y < H.up - 0.6 && P.y > H.up) return onStair ? H.foot : H.head;
     } else if (a === 'hill') {
       if (y > P.y + 2) { if (P.y < 2.9) return { x: 0, y: 3.2, z: 5.6 }; if (P.y < 6.0) return { x: 29, y: 6.4, z: 4.6 }; if (y > 9 && P.y < 9) return P.x > 27.0 && P.z > -5.8 ? { x: 28.6, y: 6.4, z: -9 } : { x: 6.4, y: 9.6, z: -9 }; }
       else if (y < P.y - 2) { if (P.y > 9) return { x: 27.6, y: 6.4, z: -9 }; if (P.y > 6.0) return P.z < -5.6 ? (P.x > 26.6 ? { x: 30.4, y: 6.4, z: -2 } : { x: 27.6, y: 6.4, z: -9 }) : { x: 9.6, y: 3.2, z: 5.0 }; if (P.y > 2.8) return { x: 0, y: 0, z: 24.5 }; }
@@ -9241,7 +9247,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       p.pose = t => P.talk(t * 0.7); p.yaw = -PI / 2; p.x = -3.6; p.z = -8; p.moving = false; marker.visible = false;
       if (T.cool > 0) { T.cool -= dt; return; }
       if (F.lead && !F.word && !F.inside && d < 11 && pl.control && !U.blocking()) { T.wait = (T.wait || 0) + dt;
-        if (T.wait > 2.2) { T.wait = 0; T.state = 'walk'; T.on = true; T.wi = 1; T.sus = 0; U.toast('TOMMY\'S PICKED UP THE BREAD. *FOLLOW HIM. DON\'T LET HIM SEE YOU.*', 4.5); S.call('tail', 3); objective(); } }
+        if (T.wait > 2.2) { T.wait = 0; T.state = 'walk'; T.on = true; T.wi = 1; T.sus = 0; T.grace = 4.5; U.toast('TOMMY\'S PICKED UP THE BREAD. *FOLLOW HIM. KEEP BACK, AND DON\'T LET HIM SEE YOU.*', 4.5); S.call('tail', 3); objective(); } }
       return;
     }
     if (T.state === 'walk' || T.state === 'look' || T.state === 'back') {
@@ -9265,7 +9271,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
           const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), tx = (pl.pos.x - p.x) / (d || 1), tz = (pl.pos.z - p.z) / (d || 1);
           if (fx * tx + fz * tz > 0.55) { const ray = W.ray(p.x, 1.55, p.z, tx, (pl.pos.y + 1.3 - 1.55) / (d || 1), tz, d, true); if (ray >= d - 0.5) seen = d < 5 ? 1.6 : 0.9; }
         }
-        if (d < 2.4) seen = Math.max(seen, 1.2);
+        if (T.grace > 0) T.grace -= dt;   // a moment to read the toast and step back before standing close counts
+        else if (d < 2.4) seen = Math.max(seen, 1.2);
         T.sus = SC.clamp(T.sus + (seen ? seen * dt : -0.3 * dt), 0, 1.2);
         if (d > 25) { lost(T, 'I LOST HIM IN THE CROWD.'); return; }
         if (T.sus >= 1) { spooked(T); return; }
@@ -9452,7 +9459,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function sunday() {
     if (F.sunday || S.moving) return;
     scene(true); fade(true); SC.clearEnemies(); S.enc = null; if (S.tail) S.tail.on = false;
-    run([0.6, n => { F.sunday = 1; if (F.c_bridge) F.proof = 1; G.setTime('sunday'); S.cp = { area: 'canal', at: 'cross' }; enter('canal', 'start'); scene(true); pl.model.setSatchel(false); n(); }, 0.4,
+    run([0.6, n => { F.sunday = 1; if (F.c_bridge) F.proof = 1; pl.hp = pl.maxHp(); pl.chance = 1; G.setTime('sunday'); S.cp = { area: 'canal', at: 'cross' }; enter('canal', 'start'); scene(true); pl.model.setSatchel(false); n(); }, 0.4,
       n => { fade(false); SC.cine('sun.open', n); },
       n => { scene(false); chapter(3); save(); after(2.6, () => U.radio([
         { who: 'nell', text: 'Two things. Walt Hask is in the Owl Diner on the south bank, and he hasn\'t been off his stool since six.' },
@@ -9845,7 +9852,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   function mondayGoal() {
     if (!F.m_nell) return ['NELL\'S STALL. SHE\'LL HAVE HEARD THINGS.', aim('canal', -15.6, 0, 7.6)];
-    if (!F.m_grey) return ['THE MEN IN GREY', null];
+    if (!F.m_grey) return S.enc ? ['THE MEN IN GREY', null] : ['THE MEN IN GREY. NELL\'S STALL.', aim('canal', -15.6, 0, 7.6)];
     if (!F.c_card) return ['ONE OF THEM DROPPED SOMETHING', S.cardAt ? aim('canal', S.cardAt[0], 0, S.cardAt[1]) : null];
     if (!F.midnight) return ['WAIT FOR MIDNIGHT', null];
     if (!F.v_hill) return ['THE WEST END OF CANAL STREET. THERE WAS ONLY BRICK THERE.', aim('canal', -40.2, 0, 12)];
@@ -9859,13 +9866,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     mark('cross', -9.2, 0, 9.4);
     nell = person('nell', -15.4, 0, 7.7, 0.63, t => P.idle(t), { face: 'hurt' });
     W.addInteract({ id: 'mnell', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !F.m_nell, act: mondayNell });
-    W.addInteract({ id: 'mnell2', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: F.m_notices && !F.m_notices_done ? 'clue' : null, mh: 2.2, when: () => F.m_nell && !S.enc, act: () => F.m_notices && !F.m_notices_done ? noticesToNell() : U.say([{ who: 'nell', face: 'hurt', text: F.c_card && !F.m_notices ? SC.pick(['Three doors, Dez. Hask\'s, Pruitt\'s, and the Owl\'s.', F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : 'There\'s no Rise in this city.']) : F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : F.c_card ? 'There\'s no Rise in this city. I\'ve lived here forty years.' : 'Still here. Somebody has to keep the coffee hot.' }]) });
+    W.addInteract({ id: 'mnell2', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: F.m_notices && !F.m_notices_done ? 'clue' : null, mh: 2.2, when: () => F.m_nell && F.m_grey && !S.enc, act: () => F.m_notices && !F.m_notices_done ? noticesToNell() : U.say([{ who: 'nell', face: 'hurt', text: F.c_card && !F.m_notices ? SC.pick(['Three doors, Dez. Hask\'s, Pruitt\'s, and the Owl\'s.', F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : 'There\'s no Rise in this city.']) : F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : F.c_card ? 'There\'s no Rise in this city. I\'ve lived here forty years.' : 'Still here. Somebody has to keep the coffee hot.' }]) });
+    W.addInteract({ id: 'mgrey', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.2, when: () => F.m_nell && !F.m_grey && !S.enc, act: greyAgain });
     if (F.m_grey && !F.c_card) dropCard();
     NOTICES.forEach(n => W.addInteract({ id: 'mn_' + n.id, x: n.at[0], y: 0, z: n.at[1], r: 1.7, label: 'LOOK', marker: 'clue', mh: 2.0, when: () => F.c_card && !F['mn_' + n.id], act: () => readNotice(n) }));
   }
   function mondayNell() {
     flag('m_nell'); pl.control = false;
-    talkers.forEach(tk => tk.ps.forEach(p => { p.on = false; })); talkers = [];   // the street goes indoors when the grey men come if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
+    talkers.forEach(tk => tk.ps.forEach(p => { p.on = false; })); talkers = [];   // the street goes indoors when the grey men come
+    if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
     U.say([{ who: 'nell', face: 'smirk', text: 'You look worse on a Monday.' }, { who: 'hero', text: 'Everybody does.' },
       { who: 'nell', text: 'Josie?' }, { who: 'hero', face: 'smirk', text: 'Asleep in my chair with her shoes on. Eleven years and she still does that.' },
       { who: 'nell', face: 'hurt', text: F.burned ? 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who burns other people\'s property.' : 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who keeps his word, and whether he\'d care to keep it again.' },
@@ -9874,6 +9883,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (nell) nell.pose = t => P.idle(t); pl.control = true; startEnc('grey1');
       after(0.8, () => U.barks([{ text: 'MR. CALLOWAY. YOUR ACCOUNT.', who: SC.enemies.find(e => e.kind === 'grey') || null, dur: 2.4 }, { text: 'IT\'S CLOSED.', dur: 1.8 }]));
       after(2.4, () => { if (!F.tip_grey && S.enc) { F.tip_grey = 1; U.toast('THEY GUARD A PLAIN BLOW FROM THE FRONT. *GET ROUND THEM, THROW THEM, COUNTER THEM,* OR HIT HARD.', 5); } });
+    });
+  }
+  /* lost to the grey men: back at Nell's stall, they come out of the fog again */
+  function greyAgain() {
+    pl.control = false; if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
+    U.say([{ who: 'nell', face: 'shock', text: 'They\'re still out there, Dez. Behind you.' }], () => {
+      if (nell) nell.pose = t => P.idle(t); pl.control = true; startEnc('grey1');
+      after(0.8, () => U.barks([{ text: 'MR. CALLOWAY. YOUR ACCOUNT.', who: SC.enemies.find(e => e.kind === 'grey') || null, dur: 2.4 }]));
     });
   }
   function dropCard() {
@@ -9927,7 +9944,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (pl.pos.y < 6 || pl.pos.x < 25.5) return;
     U.barks([{ text: 'THE HOUSE IS NOT RECEIVING, MR. CALLOWAY.', who: { pos: v3(patrolP[0].x, 6.4, patrolP[0].z), h: 1.9 }, dur: 2.6 }, { text: 'I\'M NOT VISITING.', dur: 1.8 }]);
     patrolP.forEach(p => { FX.ink(v3(p.x, 6.4, p.z), 3, 0.9); p.on = false; }); patrolP = [];
-    F.m_patrol_seen = 1; startEnc('patrol');
+    F.m_patrol_seen = 1; S.cp = { area: 'hill', at: 'stair' }; save(); startEnc('patrol');   // a fall here starts again at the foot of the Rise, not back on Canal Street
   }
   function theDoor() {
     flag('m_door'); scene(true); cam.orbit(v3(-3, 10.8, -18.4), 4.6, 0.12, 0.7, PI + 0.4, 42);
@@ -11270,7 +11287,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     // Part One, finished on this device, comes with you: the path, what Tally sold you, the scrip, how it went with Nell
     const one = read(ONE), done = one && one.flags && one.flags.boss;
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
-      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|m_|bc_|mb_|rj_|am_)/.test(k)) F[k] = one.flags[k]; }); F.carried = 1; }
+      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); Object.keys(one.flags).forEach(k => { if (/^(td_|cs_|spk_|bc_|mb_|rj_|am_)/.test(k)) F[k] = one.flags[k]; else if (/^m_/.test(k)) F['spk_' + k.slice(2)] = 1; }); F.carried = 1; }
     // what the street said about Tally on Friday is still in Dez's head on Saturday, finished Friday or not
     if (one && one.flags) Object.keys(one.flags).forEach(k => { if (k.startsWith('rum_')) F[k] = 1; });
     pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';
@@ -11280,6 +11297,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   S.load = function () {
     const d = read(SAVE); if (!d || d.v !== 1 || !d.flags || !d.flags.arrived) { S.newGame(); return; }
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
+    if (!F.monday) Object.keys(F).forEach(k => { if (/^m_/.test(k)) { F['spk_' + k.slice(2)] = 1; delete F[k]; } });   // saves from before v1.0: m_ meant 'has spoken with'
     F.bc_card = F.bc_card || 1; F.bc_ticket = F.bc_ticket || 1;   // the afternoon's two leads open the big case, whatever saved this game
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
@@ -11293,7 +11311,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     else if (F.thursday) after(0.8, () => U.chapter(F.u_court ? 18 : 17, F.u_court ? 'HER COURT' : 'THE WITNESSES', 'THURSDAY'));
     else if (F.wednesday) after(0.8, () => U.chapter(F.w_terms ? 16 : F.w_out ? 15 : 14, F.w_terms ? 'THE TRUTH' : F.w_out ? 'THE TERMS' : 'THE RECORDS ROOM', 'WEDNESDAY'));
     else if (F.tuesday) after(0.8, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY'));
-    else if (F.monday) after(0.8, () => U.chapter(F.m_door ? 12 : F.v_hill ? 11 : 10, F.m_door ? 'THE PEN' : F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
+    else if (F.monday && !(F.m_door && !F.ch_m12 && S.cp.area === 'house'))   // (the house puts up its own card the first time)
+      after(0.8, () => U.chapter(F.m_door ? 12 : F.midnight || F.v_hill ? 11 : 10, F.m_door ? 'THE PEN' : F.midnight || F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
     else if (!F.ending) after(0.8, () => chapterCard(!F.sunday ? (F.inside ? 2 : 1) : F.josie_done ? 4 : 3)); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective(); if (S.resumeTrial) S.resumeTrial();
@@ -12926,6 +12945,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   ];
   let amb = null;
   function buildAmbush(a) {
+    let armed = false;   // only by walking into the zone: never on arriving or coming back to life in it
     W.dyn.push(() => {
       if (amb && amb.a === a) {
         const alive = SC.enemies.filter(x => x.enc === amb.e && x.state !== 'dead' && !x.gone).length;
@@ -12934,7 +12954,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         return;
       }
       if (amb || has('am_' + a.id) || busy() || (a.when && !a.when()) || W.areaId !== a.area) return;
-      const z = a.zone; if (pl.pos.x < z[0] || pl.pos.x > z[2] || pl.pos.z < z[1] || pl.pos.z > z[3] || pl.pos.y > 1) return;
+      const z = a.zone; if (pl.pos.x < z[0] || pl.pos.x > z[2] || pl.pos.z < z[1] || pl.pos.z > z[3] || pl.pos.y > 1) { armed = true; return; }
+      if (!armed) return;
       const e = { id: 'amb_' + a.id, arena: a.arena, floor: 0, late: true }; amb = { a, e };
       const made = a.wave.map(w => SC.spawnEnemy(w[0], w[1], 0, w[2], e)); SC.audio.sfx('alert');
       setTimeout(() => { U.barks([{ text: a.bark, who: made[0], dur: 2.8 }]); U.toast('*' + a.name + '*', 2.4); }, 600);
@@ -13006,7 +13027,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   const fri = { intro: 1, co_intro: 1, co_fight: 1, tip_scrip: 1, tip_climb: 1, tip_board: 1 };
   const friMid = Object.assign({}, fri, { e_alley: 1, clue_casings: 1, clue_otis: 1, e_street: 1, clue_runner: 1, clue_bike: 1, ch_1: 1, ch_2: 1 });
   const sat = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1 };
-  const satDone = Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1 });
+  const satDone = Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, c_parcel: 1, c_tally: 1, c_word: 1, c_crates: 1, c_order: 1, c_list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1 });
   const sunEnd = Object.assign({}, satDone, { sunday: 1, josie_note: 1, josie_done: 1, hask_ok: 1, key: 1, hask_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1 });
   const mon = Object.assign({}, sunEnd, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, tip_grey: 1 });
   const tue = Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, ch_m7: 1, ch_m12: 1, tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'saved' });

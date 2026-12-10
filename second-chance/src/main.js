@@ -33,7 +33,7 @@
   const fri = { intro: 1, co_intro: 1, co_fight: 1, tip_scrip: 1, tip_climb: 1, tip_board: 1 };
   const friMid = Object.assign({}, fri, { e_alley: 1, clue_casings: 1, clue_otis: 1, e_street: 1, clue_runner: 1, clue_bike: 1, ch_1: 1, ch_2: 1 });
   const sat = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1 };
-  const satDone = Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1 });
+  const satDone = Object.assign({}, sat, { front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, c_parcel: 1, c_tally: 1, c_word: 1, c_crates: 1, c_order: 1, c_list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1 });
   const sunEnd = Object.assign({}, satDone, { sunday: 1, josie_note: 1, josie_done: 1, hask_ok: 1, key: 1, hask_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1 });
   const mon = Object.assign({}, sunEnd, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, tip_grey: 1 });
   const tue = Object.assign({}, mon, { midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, ch_m7: 1, ch_m12: 1, tuesday: 1, t_otis: 1, c_ghost: 1, c_tab: 1, t_confess: 1, t_close: 1, otis: 'saved' });

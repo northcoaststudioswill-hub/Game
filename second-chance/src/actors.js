@@ -274,7 +274,7 @@
       for (const far of [0.65, 0.95, 1.3]) { const lx = ex + dx * (depth + far), lz = ez + dz * (depth + far), g = W.ground(lx, lz, feet + 0.65);
         if (Math.abs(g - feet) > 0.65 || !W.dry(lx, lz, g) || !inside(lx, lz) || !clear(lx, g, lz)) continue;
         const mx = ex + dx * depth * 0.5, mz = ez + dz * depth * 0.5;
-        if (W.inSolid(mx, top + 0.45, mz, 0.25) || W.inSolid(mx, top + 1.1, mz, 0.25)) return null;
+        if (W.inSolid(mx, top + 0.45, mz, 0.25, true) || W.inSolid(mx, top + 1.1, mz, 0.25, true)) return null;
         return { kind: 'vault', top, tx: lx, ty: g, tz: lz }; }
       if (h > 0.95) return null;   // nothing to land on past a low wall: he stops, as he would at a parapet
     }

@@ -55,8 +55,7 @@
   and, now and then, a music box nobody wound plays the theme; chimes in the wind on the Rise; a squeezebox somewhere
   in the market.
 - **Crowds**: voices from all round, never words, in the market under the arches and in a full Lethe.
-- **The last night has its own music**: the whole theme at last, slow, on a piano in an empty room, over a low held
-  note.
+- **The last night has its own music.**
 
 ## v0.56.0 (Nov 30 2026): previously on, and what's waiting on the map
 
@@ -89,13 +88,9 @@
 
 The last night of the week. This entry is kept spoiler-free on purpose.
 - Thursday's end card now goes ON TO FRIDAY. Three chapters (19 to 21), a night of its own on Friday's block.
-- A last case, played with the cross-examination from Thursday (two testimonies, the week's leads as evidence), and
-  the biggest fight in the game, with bosses and help that depend on how the week went.
-- Three endings. What Dez did across the week colours each of them; one choice at the end decides which. Each is told
-  at dawn, with its own end card and the week's numbers.
+- A last case, a fight, and three endings, each with its own end card and the week's numbers.
 - The trial engine is now shared, so a hearing can be held anywhere.
-- New test: `tests/finale.js` (the whole night, reloads in the hearing and in the fight, and all three endings to their
-  end cards; it prints no story text). `tests/cine.js` gains the finale's five scenes.
+- New test: `tests/finale.js` (the whole night, two reloads, and every ending to its end card; it prints no story text). `tests/cine.js` gains the finale's five scenes.
 
 ## v0.53.0 (Nov 30 2026): more to do on Friday, Wednesday and Thursday
 

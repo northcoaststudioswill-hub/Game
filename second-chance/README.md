@@ -8,11 +8,11 @@ You are Dez Calloway, a courier shot dead in Halloran Alley at 11:47 PM. At 11:4
 your life back until dawn, on terms: find out who is stealing souls in this city. Friday night is the block around
 the Lethe and the wharf; Saturday and Sunday are Canal Street; Monday climbs the Rise; Tuesday is the Lethe; Wednesday
 is the Hall of Justice and page nine; Thursday is her court; and the week ends a week later, on Friday. The nights run straight on from one to the next, one
-save, Dez carrying everything he has learned and bought. More nights are planned: the game is meant to grow to seven
-hours or more.
+save, Dez carrying everything he has learned and bought. As of v1.0 the story is complete, start to finish.
 
 **Play:** open [`index.html`](index.html) in a browser, on a phone or a desktop. For playtesting, **CHAPTERS** on the
-title opens any chapter of any night. It is self-contained (Three.js r160
+title replays any chapter you have reached; finishing the story opens all of them (for testing, five quick taps on the
+CHAPTERS heading open every chapter at once). It is self-contained (Three.js r160
 is inlined), downloads nothing, and works offline. Progress saves to the browser on that device.
 
 This is its own game. Nothing outside the `second-chance/` folder is touched by it.
@@ -633,7 +633,10 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
 | `node tests/extras.js [shotsDir]` | Every matchbook in every area reachable and picked up, each rush job run fast (bonus) and late (nothing), three ambushes triggered and seen off, the CASES page lists them |
 | `node tests/pad.js [shotsDir]` | A simulated Xbox pad: LB/RB/X/Y/B in court, LB/RB through the notebook's pages, a tapped B against a held one in a scene, rumble and trigger kicks at each strength, the controller map |
-| `node tests/finale.js [shotsDir]` | The finale from the end of Thursday: the whole night, a reload in the hearing and one in the fight, and each of the three endings to its end card (prints no story text) |
+| `node tests/finale.js [shotsDir]` | The last night from the end of Thursday: the whole night, two reloads along the way, and each ending to its end card (prints no story text) |
+| `node tests/unlock.js` | Chapter select opens as you play: a new player sees only the first chapter, reaching a chapter opens it and those before, finishing opens them all, and the testers' switch opens everything |
+| `node tests/nextnight.js` | A finished night whose end card was closed still leads on: after a reload, the objective says the night is done and the pause menu's ON TO button starts the next night |
+| `node tests/trialpause.js` | The cross-examination card pauses (ESC, the pad's MENU, or its own MENU button) and RESUME comes back to the same card; pages opened from the pause go back to it |
 | `node tests/thursday.js [shotsDir]` (`VW=740 VH=360` for a phone) | Thursday end to end from the end of Wednesday: Nell and the log, Josie and her copy, the court, all five cross-examinations (each with a PRESS, one wrong PRESENT and the right lead), a reload in the middle of the trial, the verdict, the end card |
 | `node tests/wednesday.js [shotsDir]` | Wednesday end to end from a save at the end of Tuesday: the courthouse (the stair to the office, the cage, the plea deal and the docket, the fight, a reload after it, Teddy's ride), page nine, Josie, Tally and the end card; checks the objective and the big case at every step |
 | `node tests/leads.js` | The big case on Friday: the new questions for Tally and Mags, the three places, all seven leads and four conclusions, and the CASES page |
@@ -650,7 +653,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/edges.js` | Railings with water or a drop behind them: a heavy blow or a throw sends a man over; a wall or the Lethe's bar is a splat; a bruiser stays put |
 | `MTX=1 node tests/playthrough.js ember` | Monday's and Tuesday's side things: the street at dusk, the final notices and Nell, THE ADJUSTMENT, LAST ORDERS at the ferry landing, and Walter Ames's name |
 | `TUE=1 node tests/playthrough.js ember` (`HISWAY=1` to stand in the door) | Tuesday from the end of Monday: the Lethe, Otis, the man at the end of the bar, the tab book, the confession, closing time, END OF TUESDAY |
-| `node tests/nights.js [shotsDir]` | Twelve checkpoints across all five nights (Friday's four crossings, Saturday, Sunday's diner, Monday's and Tuesday's): each comes back through CONTINUE on the title into the right place with an objective, and the pause menu, map, notebook and board open there |
+| `node tests/nights.js [shotsDir]` | Twelve checkpoints from Friday to Tuesday (Friday's four crossings, Saturday, Sunday's diner, Monday's and Tuesday's): each comes back through CONTINUE on the title into the right place with an objective, and the pause menu, map, notebook and board open there |
 | `node tests/pathing.js` | Dez on one side of a parked car or a crate stack, a Hollow on the other: each must find a clear line to him within four seconds |
 | `WANDER=1 node tests/playthrough.js ember` | A Saturday walked twice round Canal Street, the market and Bell Lane, past every pair of townsfolk; reports how many conversations and rumours it heard |
 | `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
@@ -680,18 +683,7 @@ arcade update from the arcade's own records, so only this game changes there.
 
 ## Planned
 
-- **Who Dez was, and the second name** (played on Wednesday, v0.50). Eleven years ago Dez Calloway was the sharpest young prosecutor in the DA's
-  office, building a case against the people who trade in signatures (the Long Night among them). A deal turned up
-  with his forged signature on it; he was disbarred and facing prison, and the same week their father drank himself to
-  death on the Lethe's stool. Josie, sixteen, went to Mrs. Calder's house and signed her own name against her
-  brother's freedom; his charges vanished, and she left so he would never ask. That is the account the man in the grey
-  bowler says "falls due tonight". The forged signature was written in Mrs. Calder's book: so the second name in her
-  book, on Wednesday, is Dez's own. The thoughts (`src/thoughts.js`) plant it a piece at a time; the reveal belongs to
-  the main case, not a side story.
-- **An hour a night.** Each night's places get enough to do that a player can spend an hour in them. Started in
-  v0.47 with cases (`src/cases.js`), SMART or STRAIGHT answers and Teddy Ashgrove; Friday and the weekend have one
-  case each so far. Next: Monday's and Tuesday's, then more for every night, and the places widened where they need
-  room. Teddy's tab is meant to be collected later.
+The story is finished in v1.0. Anything after it is polish, and whatever the owner decides to add.
 
 ## What was and was not tested (Nov 30 2026, v0.51)
 

@@ -65,10 +65,10 @@
   W.surface = (x, y, z) => W.inLethe(x, y, z) || W.inLoft(x, y, z) || (x > 46 && y < 2) ? 'wood' : (y > 2 && y < 6.2 && x > 6 && z < 6) || (W.inside(x, z) && y > 3 && y < 7) ? 'metal'
     : W.inside(x, z) && y < 3 ? 'conc' : y > 6 ? 'gravel' : 'wet';
   /* is this point inside something the camera cannot see through (or within m of it)? */
-  W.inSolid = function (x, y, z, m) {
+  W.inSolid = function (x, y, z, m, all) {   // all: count the solids the camera sees through too (grilles, rails)
     const L = W.solids; m = m || 0;
     for (let i = 0; i < L.length; i++) {
-      const s = L[i]; if (!s.on || !s.cam || x <= s.x0 - m || x >= s.x1 + m || z <= s.z0 - m || z >= s.z1 + m || y <= s.y0 - m) continue;
+      const s = L[i]; if (!s.on || !s.cam && !all || x <= s.x0 - m || x >= s.x1 + m || z <= s.z0 - m || z >= s.z1 + m || y <= s.y0 - m) continue;
       if (y < (s.ramp ? W.topAt(s, x, z) : s.y1) + m) return true;
     }
     return false;

@@ -143,6 +143,7 @@
   ];
   let amb = null;
   function buildAmbush(a) {
+    let armed = false;   // only by walking into the zone: never on arriving or coming back to life in it
     W.dyn.push(() => {
       if (amb && amb.a === a) {
         const alive = SC.enemies.filter(x => x.enc === amb.e && x.state !== 'dead' && !x.gone).length;
@@ -151,7 +152,8 @@
         return;
       }
       if (amb || has('am_' + a.id) || busy() || (a.when && !a.when()) || W.areaId !== a.area) return;
-      const z = a.zone; if (pl.pos.x < z[0] || pl.pos.x > z[2] || pl.pos.z < z[1] || pl.pos.z > z[3] || pl.pos.y > 1) return;
+      const z = a.zone; if (pl.pos.x < z[0] || pl.pos.x > z[2] || pl.pos.z < z[1] || pl.pos.z > z[3] || pl.pos.y > 1) { armed = true; return; }
+      if (!armed) return;
       const e = { id: 'amb_' + a.id, arena: a.arena, floor: 0, late: true }; amb = { a, e };
       const made = a.wave.map(w => SC.spawnEnemy(w[0], w[1], 0, w[2], e)); SC.audio.sfx('alert');
       setTimeout(() => { U.barks([{ text: a.bark, who: made[0], dur: 2.8 }]); U.toast('*' + a.name + '*', 2.4); }, 600);

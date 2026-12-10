@@ -32,8 +32,8 @@
   // for cases.js: the night's flags and its save
   S.flags = () => F; S.saveNow = () => save();
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
-  S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
-  S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
+  S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
+  S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_' || f.slice(0, 4) === 'spk_') k[f.slice(f[0] === 's' ? 4 : 2)] = 1; }); return k; };
   function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
