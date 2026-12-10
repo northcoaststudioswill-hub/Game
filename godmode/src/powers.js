@@ -746,8 +746,10 @@ GOD_FN.swap = (S, t, def) => {
   a.rel = rb; b.rel = ra;
   delete a.rel[a.id]; delete b.rel[b.id];
   a.rel[b.id] = bOfA; b.rel[a.id] = aOfB;
-  if (fa && fa.leader === a.id) fa.leader = b.id;
-  if (fb && fb.leader === b.id) fb.leader = a.id;
+  // decide both before changing either: they may lead the same faction
+  const aLed = fa && fa.leader === a.id, bLed = fb && fb.leader === b.id;
+  if (aLed) fa.leader = b.id;
+  if (bLed) fb.leader = a.id;
   for (const sh of S.buildings) if (sh.type === 'shop') { if (sh.owner === a.id) sh.owner = b.id; else if (sh.owner === b.id) sh.owner = a.id; }
   for (const o of S.citizens) if (o.boss === a.id && o !== b) o.boss = b.id; else if (o.boss === b.id && o !== a) o.boss = a.id;
   for (const c of [a, b]) {

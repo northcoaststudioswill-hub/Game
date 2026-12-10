@@ -35,6 +35,7 @@ const TUT = [
   { t: 'INSPIRE', h: 'Pick <b>INSPIRE</b>, choose an idea, tap a citizen. They will preach it, and ideas spread whenever citizens talk. Watch the hats.', done: S => S.stats.inspire > 0 },
   { t: 'SMITE', h: '<b>SMITE</b> is lightning. It kills, flattens, and shatters rocks into instant stone. Witnesses learn Dread. Entirely optional.', done: S => S.stats.smite > 0, soft: true },
   { t: 'EVERY POWER', h: 'Each power is a whole family of tools. Choose one and its tools open above the dock: <b>FEAST</b>, <b>PLAGUE</b>, <b>WILDFIRE</b>, <b>JOY</b>, <b>SUMMON</b>... <b>FATE</b> pairs people up (love, feuds, mentors, swapped souls), moves whole groups, and sends omens. Everything is yours from the start.', done: S => Object.keys(S.stats.tools || {}).some(k => NEW_TOOLS.has(k)), soft: true },
+  { t: 'PRAYERS', h: 'They will pray to you. The <b>hands</b> in the amber bar count the prayers waiting. Tap it to read them: <b>grant</b>, <b>twist</b>, or leave them be. Silence is never punished; they make their own sense of it.', done: () => !!UI.prayUsed, soft: true },
   { t: 'YOUR JOB', h: S => 'Powers cost <b>CYCLES</b> (the bar above the powers). The coloured strip up top shows what people believe. When they take to boats, <b>&#9678;</b> jumps around the world. ' +
       (S.goal ? 'Follow the <b>amber objective</b>.' : 'There is <b>no goal</b>: take them wherever you like.') + ' Good luck, GODMODE.', done: () => false, last: true }
 ];
@@ -356,13 +357,23 @@ function refreshSub(S) {
   const sub = $('sub');
   const fam = APP.power, list = TOOLS[fam];
   if (!list) { if (!sub.hidden) sub.hidden = true; UI.lastSub = ''; return; }
-  const key = fam + '|' + curToolKey() + '|' + APP.idolK;
+  const key = fam + '|' + curToolKey() + '|' + APP.idolK + '|' + (UI.subMin ? 1 : 0);
   if (key === UI.lastSub) return;
   UI.lastSub = key;
   sub.hidden = false;
   sub.textContent = '';
   sub.classList.toggle('many', list.length > 8);
   const cur = curToolKey();
+  sub.classList.toggle('mini', !!UI.subMin);
+  if (UI.subMin) {
+    // folded away after use: one line that says what is in your hand, tap it for the rest
+    const t = toolDef(fam, cur), b = document.createElement('button');
+    b.className = 'chip'; b.dataset.k = 'expand';
+    b.innerHTML = '<b>' + (t ? (t.bel !== undefined ? BELIEFS[t.bel].name : t.name) : '') + '</b><small>' + (t && t.cost ? t.cost : 'free') + '</small><span>other tools &#9650;</span>';
+    b.onclick = () => { sfx('click'); UI.subMin = false; UI.lastSub = ''; refreshSub(APP.S); };
+    sub.appendChild(b);
+    return;
+  }
   for (const t of list) {
     const b = document.createElement('button');
     b.dataset.k = t.k;
@@ -420,6 +431,7 @@ function flashHint(text) {
 }
 function setPower(p) {
   APP.power = p;
+  UI.subMin = false;
   APP.pick = 0; R.pickId = 0;
   // a story asks for the plain version of each power
   if (APP.S && APP.S.story) { APP.tool.bless = 'light'; APP.tool.smite = 'bolt'; APP.tool.intervene = 'carry'; APP.tool.inspire = ''; }

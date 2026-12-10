@@ -956,6 +956,7 @@ function assignHomes(S) {
   const occ = {};
   for (const c of S.citizens) {
     if (c.home) { const h = getB(S, c.home); if (!h || (h.set || 1) !== (c.set || 1)) c.home = 0; }
+    if (c.job && !getB(S, c.job)) { c.job = 0; c.boss = 0; c.unpaid = 0; }     // the shop is gone
     if (c.home) occ[c.home] = (occ[c.home] || 0) + 1;
   }
   for (const c of S.citizens) {

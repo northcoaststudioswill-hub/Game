@@ -155,7 +155,11 @@ function worldTap(sx, sy, touch) {
   }
   const fam = APP.power, t = curTool();
   if (!t) return;
-  const use = args => { const r = useTool(S, fam, t.k, args); UI.tickT = 0; return r; };
+  const use = args => {
+    const r = useTool(S, fam, t.k, args); UI.tickT = 0;
+    if (r && r.ok && !S.story && !UI.subMin) { UI.subMin = true; UI.lastSub = ''; refreshSub(S); }   // fold the palette away once used
+    return r;
+  };
   switch (t.mode) {
     case 'drag':
       flashHint(c ? 'Drag them, do not tap' : 'Drag a person');

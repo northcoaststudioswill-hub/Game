@@ -54,6 +54,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
   const twoApart = ppl => { const L = ppl.filter(p => alone(p, ppl)); for (const a of L) for (const b of L) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) > 70) return [a, b]; return null; };
 
   const results = [];
+  let folded = false;
   for (const fam of fams) {
     await page.tap('#pw [data-p=' + fam + ']'); await sleep(250);
     const list = await page.evaluate(f => TOOLS[f].map(t => ({ k: t.k, mode: t.mode })), fam);
@@ -62,6 +63,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
     for (const t of list) {
       if (t.k === 'meteor' || t.k === 'spire') { results.push(t.k + ' (skipped here)'); continue; }
       await look(0, 0, 24); await sleep(250);
+      if (await page.$('#sub [data-k=expand]')) { await page.tap('#sub [data-k=expand]'); await sleep(150); }
       await page.tap('#sub [data-k=' + t.k + ']'); await sleep(150);
       const before = await counts(), statsBefore = await page.evaluate(() => JSON.stringify(APP.S.stats));
       await page.evaluate(() => { const h = document.getElementById('hint'); h.classList.remove('err'); });
@@ -99,6 +101,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
       const acted = after !== before || statsAfter !== statsBefore;
       results.push(t.k + ': ' + (acted ? 'used' : deny ? 'refused: ' + deny : 'NOTHING HAPPENED'));
       if (!acted && !deny) console.log('  debug', t.k, JSON.stringify(await page.evaluate(() => ({ p: APP.power, k: curToolKey(), dlg: APP.dlgOpen, menu: APP.menuOpen, life: APP.lifeOpen, mode: APP.mode, hint: document.getElementById('hint').textContent, story: !!APP.S.story, dlgT: document.getElementById('dlgTitle').textContent }))));
+      if (acted && t.mode !== 'drag' && !folded) { folded = true; check(await page.evaluate(() => !!document.querySelector('#sub [data-k=expand]') && document.getElementById('sub').getBoundingClientRect().height < 60), 'after a tool is used the palette folds to one line'); }
       check(acted || !!deny, fam + ' > ' + t.k + (acted ? '' : deny ? ' (refused: ' + deny + ')' : ' did nothing'));
       if (['plague', 'fire', 'summon', 'feast', 'eclipse', 'swap', 'quake', 'idol', 'mad', 'madness'].includes(t.k)) { await sleep(900); await page.screenshot({ path: path.join(out, 'use-' + t.k + '.png') }); }
       await page.evaluate(() => { APP.pick = 0; R.pickId = 0; });
@@ -107,6 +110,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
   }
 
   // a meteor and a comet, watched
+  await page.tap('#pw [data-p=observe]'); await sleep(100);
   await page.tap('#pw [data-p=smite]'); await sleep(200); await page.tap('#sub [data-k=meteor]'); await sleep(150);
   const spot = await page.evaluate(() => { for (let i = 0; i < 200; i++) { const a = i * 2.39, r = 7 + (i % 6); const x = Math.sin(a) * r, z = Math.cos(a) * r; if (walkable(APP.S.world, x, z, 0.5) && !APP.S.citizens.some(c => Math.hypot(c.x - x, c.z - z) < 4) && !APP.S.buildings.some(b => Math.hypot(b.x - x, b.z - z) < 5)) return { x, z }; } return { x: 9, z: 4 }; });
   await look(spot.x, spot.z, 26); await sleep(500);
@@ -117,7 +121,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
   const landed = await page.waitForFunction(i => APP.S.res.insight > i && APP.S.meteors.length === 0, ins0, { timeout: 8000 }).then(() => true, () => false);
   await page.screenshot({ path: path.join(out, 'use-meteor-impact.png') });
   check(landed, 'meteor falls through the browser and lands' + (landed ? '' : ' ' + JSON.stringify(await page.evaluate(() => ({ m: APP.S.meteors, hint: document.getElementById('hint').textContent, tool: curToolKey(), p: APP.power, dlg: APP.dlgOpen, life: APP.lifeOpen, menu: APP.menuOpen })))));
-  await page.tap('#pw [data-p=fate]'); await sleep(200); await page.tap('#sub [data-k=comet]'); await sleep(150);
+  await page.tap('#pw [data-p=fate]'); await sleep(200); if (await page.$('#sub [data-k=expand]')) await page.tap('#sub [data-k=expand]'); await sleep(100); await page.tap('#sub [data-k=comet]'); await sleep(150);
   await page.evaluate(() => { APP.S.cometT = 0; });
   const c0 = await center(); await page.touchscreen.tap(c0.x, c0.y); await sleep(200);
   await page.evaluate(() => { R.cam.pitch = 0.3; R.cam.dist = 40; R.cam.yaw = 0.2; });

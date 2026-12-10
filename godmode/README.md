@@ -318,9 +318,60 @@ node godmode/tests/play_tools.js    # every tool through real taps at 390x844; p
 node godmode/tests/play_story.js    # the four story chapters through real taps
 node godmode/tests/prayers_test.js [seed]  # sim only: prayers arrive, every kind granted and twisted, silence, titles, defiance
 node godmode/tests/play_prayers.js  # the prayers panel by real taps: count, pause, GRANT, TWIST, SHOW, reputation
+
+# the bots (release checks)
+node godmode/tests/bot_chaos.js [chaosSeeds] [chaosMin] [idleSeeds] [idleMin]   # rule checker: random play, reloads, long idle worlds
+node godmode/tests/bot_ui.js [minutes] [seed]        # monkey: random taps over the whole interface
+node godmode/tests/bot_render.js [index.html]        # draw calls, frame cost, GPU memory leak check
+node godmode/tests/bot_saves.js <old src dir>...     # saves from older builds load and keep running
 ```
 
 ## Changelog
+
+### 0.11, Dec 10 2026: bug hunt, optimisation, polish (toward 1.0, not 1.0)
+
+Will asked for bug testers and bots to be run at every part of the game, then optimisation and refinement toward 1.0
+(the build is not to be called 1.0 until he says so).
+
+**The bots** (new, in `tests/`):
+- `bot_chaos.js`: plays worlds headless with random tools, random prayer answers and random save-and-reloads, and
+  checks about 40 rules every few seconds (nobody in the sea, couples partnered both ways and not family, homes, jobs,
+  factions, boats and leaders all real, numbers in range, cycles and stockpiles never negative, lists bounded, nobody
+  stuck in one activity for five minutes). Some worlds start crowded (35+). It also runs two-hour idle worlds and
+  watches the save size, resource nodes and relationship tables for anything that grows without limit.
+- `bot_ui.js`: a monkey that taps at random across the whole interface (dock, palettes, inspector, LIFE, prayers,
+  menu, dialogs, world taps, drags, pinches) and flags page errors, scrolling, a stopped simulation or a stuck screen.
+- `bot_render.js`: draw calls, triangles, frame cost by part, and a GPU memory leak check (fresh world, chaos, fresh
+  world, chaos, fresh world).
+- `bot_saves.js`: saves made by builds 0.8, 0.9 and 0.10 load in this one and keep running.
+
+**Bugs they found, fixed:**
+- Swap souls between two members of the same faction, one of them its leader, left the crown on the wrong head
+  (13 times in 6 chaos worlds).
+- When a shop was destroyed (lightning, fire, a meteor, a defiant villager), its staff kept working for a building
+  that no longer existed (256 times in 12 chaos worlds). Jobs are now cleared with homes.
+- **A GPU memory leak**, also in 0.10: starting a new world or a story chapter left the old world's buildings,
+  citizens and boats on the GPU (about 100 geometries each time), and boats that left play were never freed either.
+  Now a fresh world after two rounds of chaos sits at a plateau (shared caches only).
+
+**Optimisation:** each person is drawn with fewer meshes: head and hair are one mesh (cached per skin and hair colour),
+all ground shadows are one instanced draw, and faces and arms are skipped for people too far away to see them
+(nearer when light effects are on). Draw calls in like-for-like views dropped by about 16 to 35% (207 to 173 in the
+village, 215 to 141 zoomed out, 38 people). The simulation was profiled too: 0.07 ms per step for 38 people, nothing
+worth changing.
+
+**Polish:** after you use a tool the palette folds to one line ("FEAST 16 ... other tools"), giving the island its
+screen back; tap it, or another power, to open it again (not in story chapters, which point at palette buttons). The
+tutorial has a PRAYERS step and How to Play covers prayers and titles. Build label 0.11.
+
+**Tested:** `bot_chaos.js`: 12 worlds x 30 minutes of chaos plus a two-hour idle world, no rule broken (earlier runs:
+16 x 30 and 2 x 120, also clean after the fixes). `bot_ui.js`: four monkey runs, about 2,300 random actions, no
+problems. `bot_saves.js`: six old saves load. `bot_render.js`: no leak. All earlier suites ALL OK: `powers_test.js`,
+`prayers_test.js`, `sim_balance.js`, `play_tools.js`, `play_phone.js`, `play_prayers.js`, `play_story.js`.
+
+**Before 1.0 (open):** play it on a real phone (touch feel, frame rate on an older iPhone, audio unlock, the folded
+palette); tune prayer frequency and the cost and deadliness of Plague, Wildfire and Meteor from that playtest; decide
+whether GODMODE.EXE goes into `main` (it lives on `claude/gallant-mccarthy-trwcbc`).
 
 ### 0.10, Dec 10 2026: prayers and reputation
 

@@ -432,9 +432,12 @@ function disposeTree(o) {
 function resetRender(S) {
   const W = S.world;
   if (R.world) { R.root.remove(R.world); disposeTree(R.world); }
-  for (const k of ['cit', 'bld', 'grv']) if (R[k]) R[k].forEach(o => { R.root.remove(o.g); if (o.icon) R.root.remove(o.icon); });
+  // free everything the old world put on the GPU (a new world or story chapter used to leak it all)
+  if (R.bld) R.bld.forEach(o => { R.root.remove(o.g); disposeTree(o.g); });
+  if (R.cit) R.cit.forEach(o => { R.root.remove(o.g); R.root.remove(o.icon); o.faceGeo.dispose(); o.iconGeo.dispose(); o.aura.material.dispose(); });
+  if (R.grv) R.grv.forEach(o => R.root.remove(o.g));
   if (R.flags) R.flags.forEach(o => { R.root.remove(o.g); o.cloth.material.dispose(); });
-  if (R.boats) R.boats.forEach(g => R.root.remove(g));
+  if (R.boats) R.boats.forEach(g => { R.root.remove(g); disposeBoat(g); });
   R.flags = new Map();
   R.cit = new Map(); R.bld = new Map(); R.grv = new Map();
   R.world = new THREE.Group(); R.root.add(R.world);
@@ -604,6 +607,7 @@ function updateStoryMark(S) {
 }
 
 /* boats: a hull, a mast and a sail in the colour of the settlement's creed */
+function disposeBoat(g) { g.traverse(n => { if (n.geometry) n.geometry.dispose(); }); if (g.userData.sail) g.userData.sail.material.dispose(); }
 function makeBoatMesh() {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge([P(box(1.2, 0.36, 2.6), '#8a5a35', 0, 0.12, 0), P(box(1.0, 0.1, 2.3), '#b98a52', 0, 0.32, 0), P(cone(0.6, 0.9, 4), '#7a4a2a', 0, 0.12, 1.6, 1, 0.4, 1, Math.PI / 2, Math.PI / 4, 0),
@@ -627,7 +631,7 @@ function syncBoats(S, alpha, dt) {
     const rows = Math.ceil((b.crew ? b.crew.length : 0) / 2);
     g.scale.set(1, 1, Math.max(1, rows * 0.62 / 2.0 + 0.35));
   }
-  R.boats.forEach((g, id) => { if (!seen.has(id)) { R.root.remove(g); R.boats.delete(id); } });
+  R.boats.forEach((g, id) => { if (!seen.has(id)) { R.root.remove(g); disposeBoat(g); R.boats.delete(id); } });
 }
 
 function terrainColor(W, x, y, z, rnd, out) {
@@ -843,14 +847,13 @@ function makeCitizen(c) {
   const skin = R.matSkin[c.skin % SKINS.length];
   o.armL = mk(G.arm, skin, -0.31, 0.66, 0); o.armR = mk(G.arm, skin, 0.31, 0.66, 0); o.rig.add(o.armL, o.armR);
   o.head = new THREE.Group(); o.head.position.y = 1.0; o.rig.add(o.head);
-  o.head.add(mk(G.head, skin, 0, 0, 0));
-  o.hairM = mk(G.hair, R.matHair[(c.id * 7 + c.skin) % HAIRS.length], 0, 0, 0); o.head.add(o.hairM); o.elder = false;
+  // head and hair are one mesh (one draw), cached per skin and hair colour
+  o.hairM = mk(headGeo(c.skin % SKINS.length, (c.id * 7 + c.skin) % HAIRS.length), R.mat, 0, 0, 0); o.head.add(o.hairM); o.elder = false;
   o.faceGeo = new THREE.PlaneGeometry(0.5, 0.5);
   o.faceM = new THREE.Mesh(o.faceGeo, R.matFace); o.faceM.position.set(0, -0.02, 0.325); o.head.add(o.faceM);
   o.hatM = mk(G.hat[0], R.matGlow, 0, 0, 0); o.hatM.visible = false; o.head.add(o.hatM);
   o.carry = mk(G.carry, R.matCarry.wood, 0, 1.58, 0); o.carry.visible = false; o.rig.add(o.carry);
   o.crown = mk(G.crown, R.matGlow, 0, 0.5, 0); o.crown.visible = false; o.head.add(o.crown);
-  o.shadow = mk(G.shadow, R.matShadow, 0, 0.04, 0); g.add(o.shadow);
   o.iconGeo = new THREE.PlaneGeometry(1, 1);
   o.icon = new THREE.Mesh(o.iconGeo, R.matIcon); o.icon.visible = false; o.icon.renderOrder = 20;
   o.aura = mk(G.ring, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }), 0, 0.06, 0);
@@ -858,8 +861,21 @@ function makeCitizen(c) {
   return o;
 }
 
+const SHADOW_MAX = 64;
+function headGeo(skin, hair) {
+  const key = skin + ':' + hair;
+  R.headCache = R.headCache || {};
+  if (!R.headCache[key]) {
+    const hex = hair < 0 ? '#c9c4bc' : HAIRS[hair];
+    const g = merge([P(R.geo.head, SKINS[skin]), P(R.geo.hair, hex)]);
+    R.headCache[key] = g;
+  }
+  return R.headCache[key];
+}
 function syncCitizens(S, alpha, dt) {
   const W = S.world, seen = new Set(), t = R.time, camDist = R.cam.dist;
+  if (!R.shadowInst) { R.shadowInst = new THREE.InstancedMesh(R.geo.shadow, R.matShadow, SHADOW_MAX); R.shadowInst.frustumCulled = false; R.shadowInst.renderOrder = 1; R.scene.add(R.shadowInst); }
+  let nSh = 0;
   for (const c of S.citizens) {
     seen.add(c.id);
     let o = R.cit.get(c.id);
@@ -947,7 +963,10 @@ function syncCitizens(S, alpha, dt) {
     o.legL.rotation.x = legL; o.legR.rotation.x = legR;
     o.armL.rotation.set(aL, 0, -az); o.armR.rotation.set(aR, 0, az);
     o.head.rotation.set(hx, hy, hz);
-    o.shadow.scale.setScalar(held ? 0.6 : 1 - Math.min(0.4, yOff));
+    // one instanced draw for every shadow; faces and arms are skipped when too far away to see
+    if (nSh < SHADOW_MAX) { _dummy.position.set(x, gy + 0.04, z); _dummy.rotation.set(0, 0, 0); _dummy.scale.setScalar(sc * (held ? 0.6 : 1 - Math.min(0.4, yOff))); _dummy.updateMatrix(); R.shadowInst.setMatrixAt(nSh++, _dummy.matrix); }
+    const far = hyp(R.camera.position.x - x, R.camera.position.y - gy, R.camera.position.z - z) > (R.lowFx ? 32 : 42);
+    if (far !== o.far) { o.far = far; o.faceM.visible = !far; o.armL.visible = o.armR.visible = !far; }
     if (expr !== o.expr) { o.expr = expr; setCellUV(o.faceGeo, expr, 4, 2); }
     if (c.dom !== o.hat) {
       o.hat = c.dom; o.hatM.visible = c.dom >= 0;
@@ -956,7 +975,7 @@ function syncCitizens(S, alpha, dt) {
     if (c.dom === DEV) o.hatM.position.y = Math.sin(t * 3 + p) * 0.03;
     // a faith leader wears a crown above the creed's hat
     o.crown.visible = c.title === 'leader';
-    if (!!c.elder !== o.elder) { o.elder = !!c.elder; o.hairM.material = o.elder ? R.matHairGrey : R.matHair[(c.id * 7 + c.skin) % HAIRS.length]; }
+    if (!!c.elder !== o.elder) { o.elder = !!c.elder; o.hairM.geometry = headGeo(c.skin % SKINS.length, o.elder ? -1 : (c.id * 7 + c.skin) % HAIRS.length); }
     if (o.elder && !lie) o.rig.rotation.x += 0.16;
     if (o.crown.visible) { o.crown.position.y = (c.dom >= 0 ? 0.78 : 0.42) + Math.sin(t * 2.5 + p) * 0.04; o.crown.rotation.y = t * 0.8; }
     o.carry.visible = !!c.carry;
@@ -976,6 +995,7 @@ function syncCitizens(S, alpha, dt) {
       o.icon.quaternion.copy(R.camera.quaternion);
     } else o.icon.visible = false;
   }
+  R.shadowInst.count = nSh; R.shadowInst.instanceMatrix.needsUpdate = true;
   R.cit.forEach((o, id) => {
     if (!seen.has(id)) { R.root.remove(o.g); R.root.remove(o.icon); o.faceGeo.dispose(); o.iconGeo.dispose(); o.aura.material.dispose(); R.cit.delete(id); }
   });
