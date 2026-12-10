@@ -206,6 +206,10 @@ which troubles he walked into. At the fire the Static answer to it, once each, t
 - **Sable**: Snuffers and dark rooms; the rising hush; kites.
 - **Kesh**: watches the sky after the kite you let go came back for you.
 
+**Another echo** is a set piece in the pool from the fourth run: once a room is quiet, a teal ghost of Ode
+(coat, unlit torch) stands a few steps behind him. Reaching it pays 10 glints, shows a line from his letters,
+and Ode asks "Which one of us is real?" Calder answers it at the fire.
+
 Fields: `save.lastHappen`, `save.lastOuts`, `save.lastTrb`, passed to the talk context in `tctx()`.
 
 ## Ode under his breath

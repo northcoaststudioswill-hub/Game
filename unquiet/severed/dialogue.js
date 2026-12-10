@@ -150,7 +150,7 @@ export const TALK = {
       [C, "All seven rules. You're carrying every one of them in there."],
       [O, "They taught them to me in my sleep. I can say them without thinking."],
       [C, "Then think. Every time you break a rule they taught you asleep, you're a little more awake."]] },
-    { id: 'c_echo', pri: 58, when: c => c.runs >= 4, lines: [
+    { id: 'c_echo', pri: 76, when: c => c.runs >= 4 || c.lastHappen.includes('echo'), lines: [
       [C, "You talk in your sleep. Different voices."],
       [O, "Echoes. Friend or foe, I can never tell. Some of them have my memories on."],
       [C, "Then they're friends. Nobody else would want them."]] },

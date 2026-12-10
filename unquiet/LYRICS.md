@@ -395,6 +395,9 @@ The songs are not sung inside Halcyon, but their words turn up there:
   kiln worker's "glaze my throat and steal the sound from the air" (Lamplight Carry Me); another echo in the
   garden; "the robe was white, the wire was teal" in the Seven Seats; the Static's "check, check, anybody out
   there?" radio log (Salt Reach).
+- **Another echo** (a set piece from the fourth run on): after a room goes quiet, a teal figure in Ode's coat
+  stands behind him with an unlit torch. "Somebody behind you. Turn around." Walk to it and it hands back a line
+  from one of his own letters, then goes out like a wick. Calder has a word about it at the fire.
 - **The signal tower** ("there's a fire out there, burning signal bright"): new lines from the lookout, and
   Calder once it is built.
 - **The robe ending** closes on "The robe was white. The wire was teal. You can't tell any more which voice was

@@ -631,6 +631,7 @@ function bedLetter() {
   if ((save.lastOuts || []).includes('seen')) lines.push('A procession saw me. All of them at once. Give them the whole room next time.');
   if (h.includes('hollis')) lines.push('He looked in. Everything turned its face to me. I heard him. I am still not going.');
   if (h.includes('kite')) lines.push('A kite I let go came back with warm eyes.');
+  if (h.includes('echo')) lines.push('Another echo, wearing my coat. It gave me back something I wrote.');
   if (h.includes('woken')) lines.push('Someone I woke rang a bell backwards from a window.' + (save.woken ? ` ${save.woken} awake now.` : ''));
   if (t.includes('dark')) lines.push('The lamps were out. Just me and the torch.');
   if (t.includes('lamp')) lines.push('Someone in there is still keeping lamps lit.');
@@ -2180,7 +2181,7 @@ const ODE_SAYS = {
   wake: ['Morning.', 'There you are.', 'Take your time. Breathe.', 'Loud is allowed. Go on.'],
   low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
   clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
-  hollis: ['I heard you. Still not coming.', 'Look all you want.'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
+  hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
   t_dark: ['Just me and the torch, then.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
 };
 function bark(k, ch = 1) {
@@ -3064,7 +3065,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken');
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo');
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3087,7 +3088,8 @@ function setHappen() {
 }
 function happenDone(pay, a, b) { const H = happen; H.h.done = 1; H.st = 9; (run.happened = run.happened || []).push(H.k); if (pay) run.embers += pay; if (a || b) showBanner(a, b); }
 function happenFrame(dt, playing) {
-  const H = happen; if (!H || !playing || H.st === 9 && !H.kite) return; H.t += dt;
+  const H = happen; if (H && H.k === 'echo' && H.fade > 0 && H.g) { H.fade -= dt; H.m.opacity = Math.max(0, H.fade / 1.2 * .4); H.g.position.y += dt * .6; }
+  if (!H || !playing || H.st === 9 && !H.kite) return; H.t += dt;
   const live = ents.filter(e => !e.dying && !e.march && e.st !== 'intro'), fight = !door && (live.length > 0 || tele.length > 0 || waveI < waves.length), sc = 1 + (run.room - 1) * .16;
   if (H.k === 'fell') { const k = .8 + .3 * Math.sin(time * 13) * Math.sin(time * 4.3); H.fl.scale.set(k, 1.6 * k, k);
     if (Math.hypot(pa.x - H.x, pa.z - H.z) < 1) { const n = 6 + 2 * run.room, c = H.h.cause; pl.hp = Math.min(pl.maxhp, pl.hp + 12); S.pickup('balm'); burst(H.x, .5, H.z, 24, C_TEAL, 2.5, 2.5, .8); scene.remove(H.objs[1]); H.fl.visible = false;
@@ -3115,6 +3117,15 @@ function happenFrame(dt, playing) {
         if (dd < .9 || !ents.includes(tg)) { if (ents.includes(tg) && !tg.dying) { hurtEnemy(tg, 55 * sc, k.vx * .5, k.vz * .5, true); tg.stun = Math.max(tg.stun, 2); } burst(tx, 1, tz, 30, C_TEAL, 4, 3, .8); addShake(.18); S.land('b'); k.mode = 'freed'; k.ty = 12; happenDone(0); H.fly = 2.5; } }
       else { H.fly -= dt; if (H.fly <= 0) { scene.remove(k.group); if (k.shadowMesh) scene.remove(k.shadowMesh); H.kite = null; return; } }
       k.update(dt); } }
+  else if (H.k === 'echo') { // once the room is quiet: somebody behind Ode, in his coat, with an unlit torch. Turn around and go to it
+    if (H.st === 0 && room.calm && clearT < 0 && pl) { const bx = pa.x - Math.sin(pa.yaw) * 3.6, bz = pa.z - Math.cos(pa.yaw) * 3.6, [x, z] = freeSpot(clamp(bx, -HN + 2, HN - 2), clamp(bz, -HN + 2, HN - 2.5), .8);
+      const g = new THREE.Group(), m = ghostMat(); m.uniforms.uCol.value.setRGB(.25, .9, .82); m.opacity = .35; const b = new THREE.Mesh(ghostBody, m), hd = new THREE.Mesh(ghostHead, m); b.position.y = .55; hd.position.y = 1.25; g.add(b, hd);
+      const tq = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .9, 6), m); tq.position.set(.28, .7, .1); tq.rotation.z = -.25; g.add(tq); g.position.set(x, 0, z); scene.add(g);
+      H.objs.push(g, flat(ringGeo, basic(0x3fd6c8, .35, true), x, z, .9)); H.g = g; H.m = m; H.x = x; H.z = z; H.st = 1; H.T = 0;
+      showBanner('', 'Somebody behind you. Turn around.'); A.tone(330, 1.2, 'sine', .03, 220); }
+    else if (H.st === 1) { H.T += dt; H.g.position.y = .06 + Math.sin(time * 1.4) * .05; H.g.rotation.y = Math.atan2(pa.x - H.x, pa.z - H.z); H.m.opacity = .32 + .1 * Math.sin(time * 3);
+      if (Math.hypot(pa.x - H.x, pa.z - H.z) < 1.3) { const got = PAGES.filter(P => save.pages.includes(P.id)), P = got.length ? got[ri(got.length)] : null, line = P ? P.lines[ri(P.lines.length)] : 'Keep my lamp lit.';
+        burst(H.x, 1, H.z, 26, C_TEAL, 2, 2.4, .9); H.st = 2; H.T = 0; bark('echo'); happenDone(10, 'ANOTHER ECHO', `Wearing your coat, and memories of you. It hands you a page in your own writing: "${line}" Then it goes out like a wick. +10 glints`); H.st = 9; H.fade = 1.2; } } }
   else if (H.k === 'woken') { // somebody Ode woke, at a window: a shout, a hand bell rung the wrong way, and something thrown down
     if (H.st === 0 && fight && (pl.hp < pl.maxhp * .55 || H.t > 14) && live.length >= 2) { const x = clamp(pa.x + rnd(-2, 2), -HN + 2, HN - 2), z = -HN + 1.2; wakeGhost(x, z, false); const [bx, bz] = freeSpot(pa.x + rnd(-1.5, 1.5), pa.z - 1.5, .5);
       spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const hh = 25; pl.hp = Math.min(pl.maxhp, pl.hp + hh); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + hh, c: '#ff9a7a', big: false }); } });
