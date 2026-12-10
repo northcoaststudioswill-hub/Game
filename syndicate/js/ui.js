@@ -174,7 +174,7 @@
       '<p class="quote">“' + o.taunt + '”</p><p class="dim">' + G.BIOS[o.id].split('. ')[0] + '.</p><p class="note"><b>Pit wisdom:</b> ' + G.pick(G.TIPS) + '</p>' +
       '<div class="row end"><button id="x">Back</button><button class="big" id="go">Enter the pit</button></div></div>');
     $('#vp').appendChild(G.portrait(G.lookOf(h, st), 96, 1.2)); $('#ve').appendChild(G.portrait({ cls: o.cls, race: o.race, tint: o.tint }, 96, 1.2));
-    on('#x', () => ui.pit());
+    on('#x', () => (o.ascent != null && ui.stair) ? ui.stair() : ui.pit());
     on('#go', () => { const go = () => { ui.leaveHub(); ui.close(); G.scene = 'fight'; ui.topbar(); G.fight.start(o); }; if (o.boss) { ui.close(); G.meet('vexa', go); } else go(); });
   };
 
@@ -267,7 +267,7 @@
       let n = 0; const N = 18; items.forEach(q => { q.el.textContent = q.sign + '0'; }); const iv = setInterval(() => { n++; const k = 1 - Math.pow(1 - n / N, 3); items.forEach(q => { q.el.textContent = q.sign + Math.round(q.v * k); }); if (n % 3 === 0 && r.win) G.sfx('coin'); if (n >= N) clearInterval(iv); }, 40); }, 0);
     if (r.rankUp != null) G.sfx('level');
     on('#ok', () => {
-      if (r.win && r.first && r.opp.boss) return ui.champion();
+      if (r.win && r.first && r.opp.boss && r.opp.ascent == null) return ui.champion();
       ui.levelCheck();
     });
   };

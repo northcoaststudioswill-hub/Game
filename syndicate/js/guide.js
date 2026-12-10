@@ -86,7 +86,7 @@
   const seenAll = (st, list) => { st.shownPlaces = st.shownPlaces || {}; list.forEach(sp => { st.shownPlaces[placeOf(sp)[1]] = 1; }); G.save(); };
   function usher(list) { const st = G.state, sp = list[0], pl = placeOf(sp), w = W.walker, me = st.hero.name;
     const px = pip.root.position.x, pz = pip.root.position.z;
-    G.playScene({ place: 'hub', npc: [px, pz], you: [w.x, w.z], npcH: 1.24, lines: [S('npc', PIP, 'There you are. ' + (list.length > 1 ? list.length + ' doors have opened for you since I last looked. ' : '') + 'You have earned your way into ' + pl[1] + '. Want showing?', 'npc')],
+    G.playScene({ place: 'hub', npc: [px, pz], you: [w.x, w.z], npcH: 1.24, lines: [S('npc', PIP, 'There you are. ' + (list.length > 1 ? 'New doors have opened for you since I last looked. ' : '') + 'You have earned your way into ' + pl[1] + '. Want showing?', 'npc')],
       choices: [{ label: 'Show me', go: () => { leading = { sp, list, t0: lastT, walk: 0 }; W.walkTo({ x: sp.x, z: sp.z }); } }, { label: 'Not now', go: () => { seenAll(st, list); if (pip) pip.root.visible = false; ui.toast('Pip is by the pit gate. Ask him about any place, any time.'); } }],
       done: () => { seenAll(st, list); if (pip) pip.root.visible = false; } }); }
   function explain(L) { const st = G.state, sp = L.sp, pl = placeOf(sp), rest = L.list.slice(1).map(q => placeOf(q)[1]), w = W.walker;

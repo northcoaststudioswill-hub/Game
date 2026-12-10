@@ -61,7 +61,7 @@
     E('A Knife in the Crowd', lv(6), () => 'Crossing the market at the busy hour, you feel somebody too close, moving with you. Somebody paid for this.', [
       C('Turn first', 'dex', 14, { respect: 12, coin: 40, text: 'You have their wrist before the blade is clear. The purse they were paid with is now yours.' }, { coin: -20, text: 'A long scratch along your ribs and a lot of people suddenly looking elsewhere. You pay a stitcher.' }),
       C('Feel for it', 'wis', 13, { respect: 8, text: 'You step left at the right moment. They stab a barrel. You leave them to explain it.' }, { coin: -20, text: 'You feel it too late. A stitcher, twenty coin.' })]),
-    E('Your Name on a Wall', st => G.rankOf(st.respect) >= 3, () => 'Somebody has painted your name on the wall of the Ember Rows, very large, with a crown over it. The crown is a little premature.', [
+    E('Your Name on a Wall', st => G.rankOf(st.respect) >= 3, st => 'Somebody has painted your name on the wall of the Ember Rows, very large, with a crown over it.' + (st && st.wins && st.wins.vexa ? ' For once the painter got it right.' : ' The crown is a little premature.'), [
       C('Leave it', null, 0, { respect: 6, text: 'By the next morning there are three more. One of them is spelled right.' }),
       C('Paint it out yourself', null, 0, { respect: 3, text: 'People see you do it. That gets talked about too, and better.' })]),
     // ---- situations
@@ -115,7 +115,7 @@
     const title = pick[0] ? pick[0].title : pick[2]; recent.push(title); while (recent.length > 8) recent.shift(); G.save();
     if (!pick[0]) { const all = G.EVENTS, keep = all.slice(); G.EVENTS = all.filter(e => e.title === title); try { return ev0.apply(this, arguments); } finally { G.EVENTS = keep; } }
     const ev = pick[0], mod = s => G.mod(st.hero.stats[s]); G.afterFight = false;
-    const text = typeof ev.text === 'function' ? ev.text() : ev.text;
+    const text = typeof ev.text === 'function' ? ev.text(G.state) : ev.text;
     show('<div class="card small letter event"><h2>' + ev.title + '</h2><p>' + text + '</p><div class="choices">' +
       ev.choices.map((c, i) => '<button data-c="' + i + '"><b>' + c.label + '</b><small>' + (c.stat ? c.stat.toUpperCase() + ' check · d20 ' + G.fmtMod(mod(c.stat)) + ' vs DC ' + c.dc : c.dc ? 'Luck · d20 vs DC ' + c.dc : 'No roll') + '</small></button>').join('') + '</div></div>');
     on('[data-c]', el => {

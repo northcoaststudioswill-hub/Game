@@ -21,7 +21,7 @@
     deaths: st => st.deaths || 0, debt: st => st.soulDebt || 0, bound: st => !!st.bound, signed: st => !!st.signed,
     // his cut of every purse while you owe him
     cut: st => { const d = st.soulDebt || 0; return d >= 8 ? 0.1 : d >= 4 ? 0.05 : 0; },
-    price: st => 70 + 15 * Math.max(0, (st.soulsPaid || 0))
+    price: st => Math.min(st.loanSouls || 0, st.soulDebt || 0) > 0 ? Math.max(300, 70 + 15 * Math.max(0, (st.soulsPaid || 0))) : 70 + 15 * Math.max(0, (st.soulsPaid || 0))       /* a soul he took for an unpaid loan is priced at the coin it cleared, or letting the loan run would be cheaper than paying it */
   };
   const O = G.oracle;
   O.known = st => (st.deaths || 0) >= 1 || !!st.davidCall;      // he can also send for you, if you insist on staying alive
@@ -56,11 +56,11 @@
     if (n === 0) { st.davidMet = 1; return G.playScene(scene(st, [
       S('', '', 'The hatch opens on gold. A great deal of gold, and a man in the middle of it, looking at you the way a butcher looks at a calf.', 'wide'),
       S('npc', NAME, 'Still alive. How tedious. David Roseinbeirg, Oracle of Time. I turn clocks back for a living. Yours too, if you are sensible.', 'npc'),
-      S('npc', NAME, 'One of the ' + kin + ', at least. The only breed I can bear in the room.', 'low')].concat(CONTRACT), OFFER)); }
+      S('npc', NAME, 'One of the ' + kin + ', at least. The only breed I can bear in the room.', 'low')].concat(st.signed || st.bound ? [S('npc', NAME, 'And you have already signed. Good dog. That is a soul in my book. Gold ink. Up you get.', 'npc')] : CONTRACT), st.signed || st.bound ? { done: fin } : OFFER)); }
     if (n === 1 && !st.davidMet) { st.davidMet = 1; return G.playScene(scene(st, [
       S('', '', 'You are dead. You are fairly sure of it. And yet somebody is swearing at you, and everything is gold.', 'wide'),
       S('npc', NAME, 'Up. UP. I did not drag you back across the clock so you could leak on my floor. David Roseinbeirg, Oracle of Time. That was one for free.', 'npc'),
-      S('npc', NAME, 'One of the ' + kin + ', at least. The only breed I can bear in the room.', 'low')].concat(CONTRACT), OFFER)); }
+      S('npc', NAME, 'One of the ' + kin + ', at least. The only breed I can bear in the room.', 'low')].concat(st.signed || st.bound ? [S('npc', NAME, 'And you have already signed. Good dog. That is a soul in my book. Gold ink. Up you get.', 'npc')] : CONTRACT), st.signed || st.bound ? { done: fin } : OFFER)); }
 
     if (n === BIND && !G.garden) { st.bound = true; return G.playScene(scene(st, [
       S('npc', NAME, 'Three! Three times dead in the dirt, you clumsy bastard. Up. Oh, I do love a three.', 'npc'),
@@ -145,7 +145,7 @@
     document.getElementById('op').appendChild(G.portrait(O.look(), 92));
     on('#x', () => { ui.close(); ui.topbar(); });
     on('#sign', () => { st.signed = true; G.save(); G.sfx('level'); ui.oracle('HA! Mine. No, keep the pen. No, give it back, it is gold, you thieving little shit.'); });
-    on('#pay', () => { if (d < 1 || st.coin < price) return; st.coin -= price; st.soulDebt = d - 1; st.soulsPaid = (st.soulsPaid || 0) + 1; G.save(); G.sfx('coin'); ui.topbar(); ui.oracle(pick(['He counts it. Twice. Bites one. “Lovely. Now piss off and earn more.”', 'One soul, struck off. Do not look so pleased. I have the rest, and I like the rest.'])); });
+    on('#pay', () => { if (d < 1 || st.coin < price) return; st.coin -= price; st.soulDebt = d - 1; if (Math.min(st.loanSouls || 0, d) > 0) st.loanSouls--; else st.soulsPaid = (st.soulsPaid || 0) + 1; st.loanSouls = Math.min(st.loanSouls || 0, st.soulDebt); G.save(); G.sfx('coin'); ui.topbar(); ui.oracle(pick(['He counts it. Twice. Bites one. “Lovely. Now piss off and earn more.”', 'One soul, struck off. Do not look so pleased. I have the rest, and I like the rest.'])); });
     on('[data-fav]', el => { st.favours = st.favours || {}; st.favours[el.dataset.fav] = !st.favours[el.dataset.fav]; G.save(); G.sfx('place'); ui.oracle(st.favours[el.dataset.fav] ? 'Clever. On account, naturally. Everything is on account.' : 'Then die properly. See if I care. I will, slightly. It is expensive.'); });
   };
   // Borrowed Time rides into the bout

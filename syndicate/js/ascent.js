@@ -36,7 +36,7 @@
     if (i >= 3 && !st.usurper) { e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The throne is empty</b><p>The Queen is gone. Nobody has sat down yet.</p></div><button class="big" id="sitdown">Sit down</button>'; setTimeout(() => { const b = document.getElementById('sitdown'); if (b) b.onclick = () => { G.sfx('ui'); ui.ending(); }; }, 0); }       /* a reload on the Queen's results card still leaves the throne to take */
     else if (i >= 3) e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The gate stands open</b><p>' + ENDINGS[st.usurper || 'alone'].line + '</p></div><span class="lock">Yours</span>';
     else if (open(st)) { e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>Climb the Long Stair</b><small>' + ['First: the Captain of the Seal-Wardens', 'Second: ' + KING, 'Last: the Queen'][i] + '</small><p>There is no undercard up there, and nobody will fetch a stretcher. ' + (tied(st) ? 'This is what he brought you back for.' : 'Nobody sent you. That makes it yours.') + '</p></div><button class="big">Climb</button>'; e.querySelector('button').onclick = () => { G.sfx('bell'); begin(); }; }
-    else if (st.wins.vexa) e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The gate is sealed</b><p>Two seals: a faerie wing and a gauntlet. ' + (tied(st) ? 'Turn away ' + Math.max(0, 2 - G.defended(st)) + ' more challenger' + (2 - G.defended(st) === 1 ? '' : 's') + ' and the Oracle says he can break one.' : 'Hold the crown against ' + Math.max(0, 5 - G.defended(st)) + ' more challengers and even the Wardens will have to step aside. A certain cellar would get you there sooner.') + '</p></div><span class="lock">Sealed</span>';
+    else if (st.wins.vexa) e.innerHTML = '<div class="ab-ic pas">♛</div><div class="ab-tx"><b>The gate is sealed</b><p>Two seals: a faerie wing and a gauntlet. ' + (tied(st) ? 'Turn away ' + Math.max(0, 2 - G.defended(st)) + ' more challenger' + (2 - G.defended(st) === 1 ? '' : 's') + ' and the Oracle says he can break one.' : 'Hold the crown against ' + Math.max(0, 5 - G.defended(st)) + ' more challenger' + (5 - G.defended(st) === 1 ? '' : 's') + ' and even the Wardens will have to step aside. A certain cellar would get you there sooner.') + '</p></div><span class="lock">Sealed</span>';
     else return r;
     end.parentNode.insertBefore(e, end); return r;
   };
@@ -49,8 +49,8 @@
   function ending() {
     const st = G.state, k = !tied(st) ? 'alone' : (st.soulDebt || 0) > 0 ? 'vessel' : (st.terror || 0) >= 2 ? 'ash' : 'free', E = ENDINGS[k];
     st.usurper = k; st.respect += 500; G.save(); G.sfx('level');
-    show('<div class="card small res win"><small class="over">The realm, from the bottom to the top</small><h1>' + E.title + '</h1><p>' + E.text + '</p><p class="dim">+500 respect. The pit, the market and the Ledger are still there below you, and so is everything you left undone. Your fighter is saved.</p><div class="row end"><button class="big" id="ok">Go back down</button></div></div>');
-    on('#ok', () => ui.levelCheck());
+    show('<div class="card small res win"><small class="over">The realm, from the bottom to the top</small><h1>' + E.title + '</h1><p>' + E.text + (k === 'alone' && (st.soulDebt || 0) > 0 ? ' The next morning a second line comes up the stair, in gold ink: “Not all of it. — D.R.” You still owe him ' + st.soulDebt + ' soul' + (st.soulDebt === 1 ? '' : 's') + '.' : '') + '</p><p class="dim">+500 respect. The pit, the market and the Ledger are still there below you, and so is everything you left undone. Your fighter is saved.</p><div class="row end"><button class="big" id="ok">Go back down</button></div></div>');
+    on('#ok', () => ui.levelCheck()); setTimeout(() => { const b = document.getElementById('ok'); if (b) b.focus({ preventScroll: true }); }, 60);
   }
   ui.ending = ending;
   const res0 = ui.results;

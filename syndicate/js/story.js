@@ -49,9 +49,9 @@
         { label: 'Not for me', go: () => { flags(st).partner = 0; flags(st).partnerAsk = bouts(st) + 4; G.save(); done(); card('Offer Open', '“Think about it. Think about it while I spend the money I would have given you.”', ''); } }], done: () => { done(); } }) },
     { id: 'rival2', when: st => flags(st).rivalWon != null && G.rankOf(st.respect) >= 3 && bouts(st) >= (flags(st).rivalAsk || 0), scene: (st, done) => ({ place: 'arena', npc: [-1.7, -1.5], you: [1.8, 1.8], spawn: { look: RIVAL }, lines: [
         S('npc', 'Ferren Voss', flags(st).rivalWon ? 'You put me on the sand last time. I have thought about very little else.' : 'I put you on the sand last time. You have been thinking about it. I can tell.', 'npc'),
-        S('npc', 'Ferren Voss', 'They say Vilhelm van Koheneim IV watches the champion’s bout from the Guild box. I mean to be the one he watches. So do you. One of us is wrong.', 'low'),
+        S('npc', 'Ferren Voss', st.wins && st.wins.vexa ? 'You took the crown off Vexa. Fine. A crown is a thing that gets taken. I mean to be the one who takes it.' : 'They say Vilhelm van Koheneim IV watches the champion’s bout from the Guild box. I mean to be the one he watches. So do you. One of us is wrong.', 'low'),
         S('you', st.hero.name, 'Same terms?', 'you'),
-        S('npc', 'Ferren Voss', 'Same terms. And the loser carries the winner’s bag to the gate, the night they fight Vexa.', 'npc')],
+        S('npc', 'Ferren Voss', 'Same terms. And the loser carries the winner’s bag to the gate' + (st.wins && st.wins.vexa ? ', the night somebody comes for your crown.' : ', the night they fight Vexa.'), 'npc')],
       choices: [{ label: 'Again, then', go: () => { done(); rivalDuel(st, 2); } }, { label: 'Another night', go: () => { flags(st).rival2 = 0; flags(st).rivalAsk = bouts(st) + 2; G.save(); back(); } }], done: () => { flags(st).rival2 = 0; flags(st).rivalAsk = bouts(st) + 2; G.save(); back(); } }) },
     { id: 'cloak', when: st => !!st.wins.brakk, scene: (st, done) => ({ place: 'arena', npc: [-1.6, -1.6], you: [1.9, 1.9], spawn: { look: CLOAK }, lines: [
         S('', '', 'A man in a plain grey cloak is standing where your last opponent fell. The sawdust has not been swept.', 'wide'),
