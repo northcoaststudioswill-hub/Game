@@ -5,7 +5,7 @@ const ORI=process.argv[2]||'portrait';
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
 const ctx=await b.newContext({...devices[ORI==='portrait'?'iPhone 13':'iPhone 13 landscape']});const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PE '+e.message));
 await p.goto(GAME+'');await p.waitForTimeout(900);
-await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.set.ctl=0;__fh.S.set.line=0;__fh.S.set.gfx=1;RS=1;closeAll();startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1});layout()});
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.set.ctl=0;__fh.S.set.tctl=1;__fh.S.set.line=0;__fh.S.set.gfx=1;RS=1;closeAll();startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1});layout()});
 await p.waitForFunction(()=>GM.phase==='live',null,{timeout:20000});
 const cdp=await ctx.newCDPSession(p);const T=(t,pts)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:pts});const sl=ms=>p.waitForTimeout(ms);
 const rect=s=>p.evaluate(s=>{const e=document.querySelector(s);if(!e||getComputedStyle(e).display==='none')return null;const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width}},s);
