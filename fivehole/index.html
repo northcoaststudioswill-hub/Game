@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.46.1';
+const VERSION='0.46.2';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -2280,7 +2280,7 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
     else if(I.mv&&startMove(p,I.mv,I.mvSide)){}
     else if(p.passTo){const m=p.passTo;p.passTo=null;if(m.box<=0&&m.team===p.team&&p.st!=='wind')pass(p,m)}
     else if(I.a)pass(p);
-    else if(I.sp&&p.cdD<=0){p.st='deke';p.t=0;p.cdD=.9;p.stam=Math.max(0,p.stam-7);const f=fwd(p),cr=I.mx*f[1]-I.mz*f[0];p.dk=I.dkDir?I.dkDir:Math.abs(cr)>.2?sgn(cr):-p.dk;p.vx+=f[1]*p.dk*62;p.vz+=-f[0]*p.dk*62;fxs2('stop');if(p.human==='local'&&!(p.mvShowT>0)){p.mvName='DEKE';p.mvShowT=.6}}}
+    else if(I.sp&&p.cdD<=0){p.st='deke';p.t=0;p.cdD=.9;p.stam=Math.max(0,p.stam-7);const f=fwd(p),cr=I.mx*f[1]-I.mz*f[0];p.dk=I.dkDir?I.dkDir:Math.abs(cr)>.2?sgn(cr):-p.dk;p.vx+=f[1]*p.dk*62;p.vz+=-f[0]*p.dk*62;fxs2('stop');if(I.dkName)beatGuess(p,p.dk,.08);if(p.human==='local'&&(!(p.mvShowT>0)||I.dkName)){p.mvName=I.dkName||'DEKE';p.mvShowT=.6}}}
    else{if(p.st==='wind'){p.st='skate';p.chg=0}
     if(I.sup&&p.human&&canScrap(p)){GM.fq={a:p.i,b:p.hitBy.i,t:GM.t+.05};I.sup=false;I.bDown=false;call('DROPS THE GLOVES',p.name+' WANTS '+p.hitBy.name,'#e84a5f')}
     if(I.bDown&&p.cdP<=0&&p.st==='skate'){p.st='poke';p.t=0;p.cdP=.55;p.pk=false}
@@ -2682,7 +2682,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.phase==='fight'){stepFight(dt);return}
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
  lineStep();
- for(const p of G.P){if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
+ for(const p of G.P){if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
  const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<8.2&&l>.01){
   const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(8.2-l)/(ma+mb);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;
@@ -2812,7 +2812,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
                      pull down, roll round a side, then up = WRIST SHOT (truer)
                      pull down, then straight up = SLAP SHOT (hold down longer, harder)
                      pull down and let go = FAKE
-     no modifier     a quick flick to a side and back = DEKE; to a side, then pull back = TOE DRAG; on round the bottom
+     no modifier     a quick flick to a side and back = DEKE; held out there (OUT WIDE), letting go = PULL ACROSS, a deke the other way; to a side, then pull back = TOE DRAG; on round the bottom
                      to the other side = SPIN-O-RAMA (NHL: the stick alone)
      DEKE (hold it on a pad or keys; phones have no DEKE button) turns the next motion into a move: side = deke, side
      then back = toe drag, side to side = between the legs, round the bottom
@@ -2870,7 +2870,9 @@ function autoStrafe(p){const c=GM.puck.own;if(!c||c.team===p.team||GM.phase!=='l
 function dekeMod(){return IN.cur.sp||GM.t<RSG.dkArm}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2;
- if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){if(has&&!R.fired&&!R.toe&&!R.w&&R.path.length===1&&(R.path[0]==='L'||R.path[0]==='R')&&(R.pk||0)>.7&&G.t-R.p0<.4&&!dekeMod()){I.sp=true;I.dkDir=R.path[0]==='L'?1:-1}R.path.length=0;R.fired=false;R.toe=0;R.pk=0}}else R.nz=0;
+ if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){if(has&&!R.fired&&!R.toe&&!R.w&&R.path.length===1&&(R.path[0]==='L'||R.path[0]==='R')&&(R.pk||0)>.7&&!dekeMod()){const sd=R.path[0]==='L'?1:-1;
+   /* v0.46.2 a quick push to a side and back is the deke that way; held out there first, letting go pulls it back across and you cut the other way */
+   if((R.hs||0)<.35){I.sp=true;I.dkDir=sd}else if(R.hs<3){I.sp=true;I.dkDir=-sd;I.dkName='PULL ACROSS'}}R.path.length=0;R.fired=false;R.toe=0;R.pk=0;R.hs=0;R.wide=0}}else R.nz=0;
  /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
@@ -2887,6 +2889,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  /* the stick itself */
  const z=zoneOf(rx,ry),P=R.path;if(z&&P[P.length-1]!==z){P.push(z);if(P.length===1)R.p0=G.t}if(P.length)R.pk=Math.max(R.pk||0,m);
  if(!R.w&&!R.fired&&P[0]!=='D'){const sd=P[0]==='L'?1:P[0]==='R'?-1:0,el=G.t-R.p0;
+  if(sd&&P.length===1&&m>=.3){R.hs=(R.hs||0)+dt;if(R.hs>=.35&&!R.wide&&p.human==='local'){R.wide=1;if(!(p.mvShowT>0)){p.mvName='OUT WIDE';p.mvShowT=.5}}}
   /* the stick alone, NHL style: to a side then back is the toe drag; carry on round to the other side for the spin */
   if(sd&&P[1]==='D'&&!R.toe&&el<.45){R.toe=1;I.mv='toe';I.mvSide=sd}
   else if(sd&&R.toe===1&&P[2]===(sd>0?'R':'L')&&el<.8){R.toe=2;I.mv='spin';I.mvSide=sd}stickhandle(p,z==='U'?p.sh||0:sideOf(p,rx,ry),dt);if(z==='U'){I.wrist=true;R.fired=true}return}
@@ -3385,7 +3388,7 @@ function codeMenu(){const c=saveCode();openMenu({title:'SAVE CODE',sub:c.length+
  {t:'LOAD A CODE',d:'Paste it in the box, then press Enter.',on:()=>{const el=document.getElementById('nameIn');el.value='';el.maxLength=99999;el.placeholder='PASTE CODE';el.style.display='block';el.style.textTransform='none';try{el.focus()}catch(e){}
    const fin=()=>{el.style.display='none';el.maxLength=10;el.style.textTransform='';el.onkeydown=null};el.onkeydown=e=>{if(e.key==='Enter'){const ok=loadCode(el.value);fin();toast(ok?'SAVE LOADED':'THAT CODE IS NO GOOD',ok?'#58d078':'#e84a5f');if(ok){closeAll();enterHub()}}else if(e.key==='Escape')fin()}}}]})}
 function howMenu(){if(PAD()&&twoStick()){movesMenu();return}const B=[['MOVE','LEFT STICK · WASD'],['TURBO (HOLD)','TURBO · SHIFT'],['PASS / CALL FOR IT','PASS · K'],['SUPER, WHEN IT GLOWS','SUPER · I'],['CALL A PLAY FOR YOUR LINE','TAP PLAY · 1 2 3']];
- if(twoStick()&&IN.touch)infoMenu('HOW TO PLAY · SKILL STICK',B.slice(0,1).concat([['TURBO / PASS / SUPER','THE BUTTONS'],['THE RIGHT STICK IS YOUR STICK','WHEREVER YOUR THUMB LANDS'],['  STICKHANDLE','HOLD IT LEFT / RIGHT'],['  DEKE','FLICK TO A SIDE'],['  DANGLE','SIDE TO SIDE, FAST'],['  TOE DRAG','SIDE, THEN DOWN'],['  DOUBLE TOE DRAG','DO IT AGAIN STRAIGHT AWAY'],['  SPIN-O-RAMA','SIDE, DOWN, ROUND'],['  SNAP · WRIST · SLAP','▲ · ▼ ROUND ▲ · ▼ THEN ▲'],['  FAKE','▼, THEN LET GO'],['DEKE BUTTON, TAPPED','ARMS THE MOVES'],['  BETWEEN THE LEGS · LACROSSE','◀▶ · ◀▲▶'],['  CHIP · PULL BACK','▲ · ▼'],['  CUT','FLICK THE LEFT STICK SIDEWAYS'],['DEKE HELD','PROTECT THE PUCK'],['DEKE HELD + PULL BACK','SKATE BACKWARDS WITH IT'],['  LET GO AT SPEED','OPEN UP AND DRIVE'],['NO PUCK','RIGHT STICK FLICK: CHECK'],['  POKE','POKE BUTTON'],['  STANCE (HOLD)','SQUARE UP, PIVOT, SHUFFLE'],['ONE-TIMER','HOLD ▼ OR ▲ BEFORE THE PASS'],['BIG BUTTONS INSTEAD','OPTIONS > CONTROLS']]));
+ if(twoStick()&&IN.touch)infoMenu('HOW TO PLAY · SKILL STICK',B.slice(0,1).concat([['TURBO / PASS / SUPER','THE BUTTONS'],['THE RIGHT STICK IS YOUR STICK','WHEREVER YOUR THUMB LANDS'],['  STICKHANDLE','HOLD IT LEFT / RIGHT'],['  DEKE','FLICK TO A SIDE'],['  OUT WIDE · PULL ACROSS','HOLD IT TO A SIDE · LET GO'],['  DANGLE','SIDE TO SIDE, FAST'],['  TOE DRAG','SIDE, THEN DOWN'],['  DOUBLE TOE DRAG','DO IT AGAIN STRAIGHT AWAY'],['  SPIN-O-RAMA','SIDE, DOWN, ROUND'],['  SNAP · WRIST · SLAP','▲ · ▼ ROUND ▲ · ▼ THEN ▲'],['  FAKE','▼, THEN LET GO'],['DEKE BUTTON, TAPPED','ARMS THE MOVES'],['  BETWEEN THE LEGS · LACROSSE','◀▶ · ◀▲▶'],['  CHIP · PULL BACK','▲ · ▼'],['  CUT','FLICK THE LEFT STICK SIDEWAYS'],['DEKE HELD','PROTECT THE PUCK'],['DEKE HELD + PULL BACK','SKATE BACKWARDS WITH IT'],['  LET GO AT SPEED','OPEN UP AND DRIVE'],['NO PUCK','RIGHT STICK FLICK: CHECK'],['  POKE','POKE BUTTON'],['  STANCE (HOLD)','SQUARE UP, PIVOT, SHUFFLE'],['ONE-TIMER','HOLD ▼ OR ▲ BEFORE THE PASS'],['BIG BUTTONS INSTEAD','OPTIONS > CONTROLS']]));
  else if(twoStick())infoMenu('HOW TO PLAY · TWO STICKS',B.concat([['THE RIGHT STICK IS YOUR STICK','ARROW KEYS'],['  STICKHANDLE','HOLD IT LEFT / RIGHT'],['  SNAP SHOT','FLICK UP'],['  WRIST SHOT','DOWN, ROUND A SIDE, UP'],['  SLAP SHOT','DOWN, THEN STRAIGHT UP'],['  FAKE IT','DOWN, LET GO'],['DEKE MOVES','HOLD DEKE (L / LB) OR TAP IT'],['  DEKE / TOE DRAG','SIDE / SIDE THEN DOWN'],['  BETWEEN THE LEGS','SIDE TO SIDE'],['  SPIN / LACROSSE','ROUND THE BOTTOM / TOP'],['  ALL OF THEM','DRILLS > THE MOVES'],['  ONE-TIMER','HOLD DOWN OR UP BEFORE THE PASS'],
    ['  BODY CHECK','FLICK AT THEM'],['  POKE CHECK','POKE BUTTON · J'],['  WIN THE DRAW','PULL BACK AS IT DROPS'],['AIM','LEFT STICK AT A CORNER'],['BUTTONS INSTEAD','OPTIONS > CONTROLS']]));
  else if(phone())infoMenu('HOW TO PLAY · PHONE',B.concat([['SNAP SHOT','TAP SHOOT'],['WRIST / SLAP SHOT','HOLD SHOOT, LET GO'],['DEKE','SWIPE SHOOT ◀ OR ▶'],['TOE DRAG','SWIPE SHOOT ▼'],['FAKE SHOT','HOLD SHOOT, SWIPE ▼'],['SPIN-O-RAMA','TURBO + SWIPE ◀▶'],['PASS TO ANYONE','TAP THEM'],['SAUCER PASS','HOLD PASS'],['BODY CHECK (NO PUCK)','CHECK'],['POKE CHECK (NO PUCK)','POKE'],['ONE-TIMER','HOLD SHOOT BEFORE THE PASS'],['WIN THE DRAW','SHOOT AS IT DROPS'],['AIM','PUSH THE STICK AT A CORNER'],['ALL THE MOVES','DRILLS > THE MOVES']]));

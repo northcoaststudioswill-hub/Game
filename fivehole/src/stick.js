@@ -7,7 +7,7 @@
                      pull down, roll round a side, then up = WRIST SHOT (truer)
                      pull down, then straight up = SLAP SHOT (hold down longer, harder)
                      pull down and let go = FAKE
-     no modifier     a quick flick to a side and back = DEKE; to a side, then pull back = TOE DRAG; on round the bottom
+     no modifier     a quick flick to a side and back = DEKE; held out there (OUT WIDE), letting go = PULL ACROSS, a deke the other way; to a side, then pull back = TOE DRAG; on round the bottom
                      to the other side = SPIN-O-RAMA (NHL: the stick alone)
      DEKE (hold it on a pad or keys; phones have no DEKE button) turns the next motion into a move: side = deke, side
      then back = toe drag, side to side = between the legs, round the bottom
@@ -65,7 +65,9 @@ function autoStrafe(p){const c=GM.puck.own;if(!c||c.team===p.team||GM.phase!=='l
 function dekeMod(){return IN.cur.sp||GM.t<RSG.dkArm}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2;
- if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){if(has&&!R.fired&&!R.toe&&!R.w&&R.path.length===1&&(R.path[0]==='L'||R.path[0]==='R')&&(R.pk||0)>.7&&G.t-R.p0<.4&&!dekeMod()){I.sp=true;I.dkDir=R.path[0]==='L'?1:-1}R.path.length=0;R.fired=false;R.toe=0;R.pk=0}}else R.nz=0;
+ if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){if(has&&!R.fired&&!R.toe&&!R.w&&R.path.length===1&&(R.path[0]==='L'||R.path[0]==='R')&&(R.pk||0)>.7&&!dekeMod()){const sd=R.path[0]==='L'?1:-1;
+   /* v0.46.2 a quick push to a side and back is the deke that way; held out there first, letting go pulls it back across and you cut the other way */
+   if((R.hs||0)<.35){I.sp=true;I.dkDir=sd}else if(R.hs<3){I.sp=true;I.dkDir=-sd;I.dkName='PULL ACROSS'}}R.path.length=0;R.fired=false;R.toe=0;R.pk=0;R.hs=0;R.wide=0}}else R.nz=0;
  /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
@@ -82,6 +84,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  /* the stick itself */
  const z=zoneOf(rx,ry),P=R.path;if(z&&P[P.length-1]!==z){P.push(z);if(P.length===1)R.p0=G.t}if(P.length)R.pk=Math.max(R.pk||0,m);
  if(!R.w&&!R.fired&&P[0]!=='D'){const sd=P[0]==='L'?1:P[0]==='R'?-1:0,el=G.t-R.p0;
+  if(sd&&P.length===1&&m>=.3){R.hs=(R.hs||0)+dt;if(R.hs>=.35&&!R.wide&&p.human==='local'){R.wide=1;if(!(p.mvShowT>0)){p.mvName='OUT WIDE';p.mvShowT=.5}}}
   /* the stick alone, NHL style: to a side then back is the toe drag; carry on round to the other side for the spin */
   if(sd&&P[1]==='D'&&!R.toe&&el<.45){R.toe=1;I.mv='toe';I.mvSide=sd}
   else if(sd&&R.toe===1&&P[2]===(sd>0?'R':'L')&&el<.8){R.toe=2;I.mv='spin';I.mvSide=sd}stickhandle(p,z==='U'?p.sh||0:sideOf(p,rx,ry),dt);if(z==='U'){I.wrist=true;R.fired=true}return}

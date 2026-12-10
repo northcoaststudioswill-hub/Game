@@ -10,6 +10,15 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.46.2 — hold the stick, then let go
+
+- **Holding the right stick to a side now does something when you let go.** Before, only a quick flick to a side and back was a deke; hold it there and let go and the puck just came back to the middle. Now:
+  - **Flick** to a side and back: DEKE that way, as before. The window is measured on the time the stick is actually out at the side (under 0.35 s), so a slightly slow thumb no longer misses it.
+  - **Hold** it to a side: OUT WIDE. The puck stays out on that side, away from a checker's stick on the other side (pokes from there were already cut to a third).
+  - **Let go** after holding: PULL ACROSS. The puck comes back across and you cut the other way, wrong-footing a defender who leaned to the wide side.
+- Same on the phone and on a pad's right stick. The SKILL STICK page in HOW TO PLAY lists it.
+- Fix: a deke from the DEKE button after a stick deke could go the old stick deke's way instead of where you were steering.
+
 ## v0.46.1 — the bank comes alive
 
 - **Marcus rides the hill.** He walks round the van, climbs the steps, sits at the top for a moment and rides it out (he steers right at the bottom). Then he does it again. While you are on the sled he waits at the top.
