@@ -51,6 +51,13 @@ function godFx(S, e, y) {
     case 'unite': fxRing(e.x, y, e.z, P0[e.k].hex, 5, 1.1); fxBeam(e.x, y, e.z, P0[e.k].hex); sfx('age'); break;
     case 'eclipse': banner('ECLIPSE', 'The sun has gone out.', '#ff8ae6'); sfx('omen'); buzz(60); break;
     case 'comet': banner('A COMET', 'Everyone is looking up.', '#3fe8ff'); R.cometT0 = R.time; sfx('omen'); break;
+    case 'prayer': fxSpark(e.x, y + 1.8, e.z, '#ffc857', 10, 0.3, 3.5, 0.5, 1.4); sfx('observe'); break;
+    case 'answered': fxBeam(e.x, y, e.z, '#ffd447'); fxRing(e.x, y, e.z, '#ffd447', 2.5, 0.9); fxSpark(e.x, y + 1.4, e.z, '#ffe98a', 24, 1.4, 3, -1, 1.3); sfx('bless'); break;
+    case 'twisted': fxRing(e.x, y, e.z, '#ff5fd2', 2.5, 0.9); fxSpark(e.x, y + 1.4, e.z, '#ff5fd2', 20, 1.4, 2.6, -1, 1.2); break;
+    case 'offering': fxSpark(e.x, y + 1, e.z, '#ffd447', 14, 0.8, 3, -2, 1); sfx('coin'); break;
+    case 'smash': R.shake = 0.4; fxSpark(e.x, y + 1.2, e.z, '#c9ccdc', 40, 2.4, 4, -9, 1); sfx('punch'); break;
+    case 'defiant': fxRing(e.x, y, e.z, '#ff4f6e', 2.2, 0.8); sfx('argue'); break;
+    case 'godtitle': banner(GOD_TITLES[e.title].name, 'That is what they call you now.', GOD_TITLES[e.title].hex); sfx('age'); break;
     case 'stranger': fxBeam(e.x, y, e.z, P0[e.k].hex); fxRing(e.x, y, e.z, P0[e.k].hex, 3, 1); break;
   }
 }

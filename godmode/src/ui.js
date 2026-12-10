@@ -48,6 +48,8 @@ function initUI() {
   $('btnGo').onclick = () => { sfx('click'); goNext(); };
   $('inLife').onclick = () => { sfx('click'); if (APP.S.selected) openLife(APP.S.selected); };
   $('lfClose').onclick = () => { sfx('click'); closeLife(); };
+  $('btnPray').onclick = () => { sfx('click'); openPrayers(); };
+  $('prClose').onclick = () => { sfx('click'); closePrayers(); };
   $('lfTabs').querySelectorAll('button').forEach(b => { b.onclick = () => { sfx('click'); UI.lifeTab = b.dataset.t; UI.lifePick = ''; renderLife(); }; });
   $('mGoal').onclick = () => {
     const S = APP.S; if (!S || S.sandbox) return;
@@ -137,6 +139,10 @@ function updateUI(S, dt) {
     const sm = b.querySelector('small'), txt = t ? (cost ? '' + cost : 'free') : 'free';
     if (sm && sm.textContent !== txt) sm.textContent = txt;
   });
+  const pn = S.prayers ? S.prayers.length : 0, pb = $('btnPray');
+  if ($('prayN').textContent !== '' + pn) $('prayN').textContent = pn;
+  pb.classList.toggle('has', pn > 0);
+  if (APP.prayOpen && (UI.prayKey !== prayKey(S))) renderPrayers();
   refreshSub(S);
   updateInspect(S);
   updateTutorial(S);
@@ -323,6 +329,10 @@ function citizenFoot(S, c) {
   if (c.state === 'hermit') parts.push('<b style="color:var(--bad)">LIVING ALONE</b>');
   if (c.sick > 0) parts.push('<b style="color:#9be05a">FEVER ' + Math.ceil(c.sick) + 's</b>');
   if (c.madT > 0) parts.push('<b style="color:var(--sys)">MAD ' + Math.ceil(c.madT) + 's</b>');
+  const pr = S.prayers && S.prayers.find(q => q.by === c.id);
+  if (pr) parts.push('<b style="color:var(--amber)">PRAYING: &ldquo;' + pr.text.replace(/</g, '&lt;') + '&rdquo;</b>');
+  if (c.defy) parts.push('<b style="color:var(--bad)">DEFIES THE SKY</b>');
+  else parts.push('<span>' + gvWord(c) + '</span>');
   if (c.state === 'learn') parts.push('<b style="color:var(--b2)">APPRENTICE TO ' + ((getC(S, c.partner) || {}).name || '?').toUpperCase() + '</b>');
   if (c.inspired) parts.push('<b style="color:' + BELIEFS[c.inspired.k].hex + '">PREACHING ' + Math.ceil(c.inspired.t) + 's</b>');
   // people: the closest bonds first, then the strongest opinions
@@ -572,4 +582,62 @@ function bootText() {
     el.textContent += lines[li][ci++];
     if (ci >= lines[li].length) { el.textContent += '\n'; li++; ci = 0; }
   }, 22);
+}
+
+/* ------------------------------------------------------------- prayers */
+
+const GV_WORDS = [[0.55, 'adores you'], [0.25, 'trusts you'], [-0.1, 'is not sure about you'], [-0.45, 'is wary of you'], [-2, 'hates the sky']];
+function gvWord(c) { const v = c.gv || 0; for (const [t, w] of GV_WORDS) if (v >= t) return w; return ''; }
+function prayKey(S) { return (S.prayers || []).map(p => p.id).join(',') + '|' + (S.god && S.god.title) + '|' + (S.prayLog || []).length; }
+function openPrayers() {
+  APP.prayOpen = true; UI.prayUsed = true;
+  $('prayers').hidden = false; $('app').classList.add('modal');
+  renderPrayers();
+}
+function closePrayers() { APP.prayOpen = false; $('prayers').hidden = true; $('app').classList.remove('modal'); }
+function renderPrayers() {
+  const S = APP.S, G = S.god, T = godTitle(S);
+  UI.prayKey = prayKey(S);
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const tot = Math.max(0.001, G.kind + G.cruel), kindF = G.kind / tot, pres = clamp(G.act / 8, 0, 1);
+  let gvAvg = 0; for (const c of S.citizens) gvAvg += c.gv || 0; gvAvg /= Math.max(1, S.citizens.length);
+  let h = '<div class="rep"><h4>HOW THEY SEE YOU</h4><div class="ttl" style="color:' + T.hex + '">' + T.name + '</div><p>' + T.text + '</p>' +
+    '<div class="meter">CRUEL<div class="tr"><span style="left:0;width:' + (G.kind + G.cruel > 0.05 ? ((1 - kindF) * 100).toFixed(0) : 0) + '%;background:var(--bad)"></span><span style="right:0;width:' + (G.kind + G.cruel > 0.05 ? (kindF * 100).toFixed(0) : 0) + '%;background:var(--b0)"></span></div>KIND</div>' +
+    '<div class="meter">SILENT<div class="tr"><span style="left:0;width:' + (pres * 100).toFixed(0) + '%;background:var(--line)"></span></div>PRESENT</div>' +
+    '<p>On average they ' + (gvAvg > 0.25 ? 'trust you' : gvAvg > -0.1 ? 'are not sure about you' : 'are wary of you') + '. ' +
+    (S.citizens.some(c => c.defy) ? '<b style="color:var(--bad)">' + S.citizens.filter(c => c.defy).map(c => c.name).join(', ') + ' will not kneel.</b> ' : '') +
+    'They judge only what they can see: miracles, lightning, answered prayers. Quiet edits leave no trace.</p></div>';
+  h += '<h4>' + (S.prayers.length ? S.prayers.length + ' PRAYING NOW' : 'NOBODY IS PRAYING RIGHT NOW') + '</h4>';
+  if (!S.prayers.length) h += '<div class="plog">When someone prays, it shows up here. You can grant it, twist it, or leave it: unanswered prayers simply run out, and they make their own sense of the silence.</div>';
+  for (const p of S.prayers) {
+    const c = getC(S, p.by); if (!c) continue;
+    const K = PRAYER_KINDS[p.kind], hex = c.dom >= 0 ? BELIEFS[c.dom].hex : 'var(--fg)';
+    h += '<div class="pcard"><div class="who" style="color:' + hex + '">' + esc(c.name) + ', ' + ageYears(c) + (c.dom >= 0 ? ' / ' + BELIEFS[c.dom].who : '') + '</div>' +
+      '<q>' + esc(p.text) + '</q><div class="meta">' + Math.max(0, Math.ceil(p.t)) + 's left &middot; ' + esc(c.name) + ' ' + gvWord(c) + '</div>' +
+      '<div class="tw-d">Twist: ' + esc(K.twist) + '.</div>' +
+      '<div class="acts"><button data-g="' + p.id + '">GRANT ' + (K.cost || 'FREE') + '</button><button class="tw" data-t="' + p.id + '">TWIST ' + (K.tcost || 'FREE') + '</button><button class="sh" data-s="' + p.id + '">SHOW</button></div></div>';
+  }
+  if (S.prayLog.length) {
+    h += '<h4>RECENTLY</h4>';
+    const words = { answered: 'came true', twisted: 'twisted', unanswered: 'no answer', lost: 'too late' };
+    for (const l of S.prayLog.slice().reverse().slice(0, 8)) h += '<div class="plog ' + l.out + '"><b>' + esc(l.name) + '</b>: "' + esc(l.text) + '" &middot; ' + words[l.out] + '</div>';
+  }
+  const body = $('prBody'), top = body.scrollTop;
+  body.innerHTML = h; body.scrollTop = top;
+  body.querySelectorAll('[data-g],[data-t]').forEach(b => {
+    b.onclick = () => {
+      const tw = !!b.dataset.t, id = +(b.dataset.g || b.dataset.t);
+      const r = answerPrayer(S, id, tw);
+      sfx(r.ok ? (tw ? 'inspire' : 'bless') : 'deny');
+      if (r.ok) { closePrayers(); ticker(r.msg, tw ? 'sys' : 'good'); handleEvents(S); }
+      else renderPrayers();
+    };
+  });
+  body.querySelectorAll('[data-s]').forEach(b => {
+    b.onclick = () => {
+      const p = S.prayers.find(q => q.id === +b.dataset.s), c = p && getC(S, p.by);
+      sfx('click'); closePrayers();
+      if (c) { setPower('observe'); UI.inspectB = 0; selectCitizen(c.id); R.cam.tx = c.x; R.cam.tz = c.z; R.cam.dist = Math.min(R.cam.dist, 18); }
+    };
+  });
 }

@@ -93,7 +93,8 @@ const ICON_ART = [
   /* sick  */ ['..gggg..', '.gggggg.', 'gkggggkg', 'gggggggg', 'gggkkggg', '.gkggkg.', '..gggg..', '........'],
   /* book  */ ['........', '.bbbbbb.', '.bwwwwb.', '.bwkkwb.', '.bwwwwb.', '.bwkkwb.', '.bbbbbb.', '........'],
   /* flame */ ['....o...', '...oo...', '...ooy..', '..oyyo..', '..oyyyo.', '..oyyyo.', '...ooo..', '........'],
-  /* link  */ ['........', '.pp..pp.', 'p..pp..p', 'p..pp..p', '.pp..pp.', '........', '........', '........']
+  /* link  */ ['........', '.pp..pp.', 'p..pp..p', 'p..pp..p', '.pp..pp.', '........', '........', '........'],
+  /* pray  */ ['...yy...', '...yy...', '..yooy..', '..yooy..', '.yooooy.', '.yooooy.', 'yyyyyyyy', '........']
 ];
 
 function makeFaceAtlas() {
@@ -920,6 +921,8 @@ function syncCitizens(S, alpha, dt) {
       }
       else if (st === 'douse' && working) { aL = aR = -2.4 + Math.sin(t * 9 + p) * 0.6; az = 0.1; lean = 0.25; expr = 3; }
       else if (st === 'awe') { hx = -0.85; aL = aR = -0.7; az = 0.4; expr = 7; }
+      else if (st === 'pray') { yOff = -0.22; legL = legR = -1.4; aL = aR = -2.5 + Math.sin(t * 2 + p) * 0.1; az = 0.02; hx = -0.35; expr = c.fear > 0.4 ? 3 : 4; }
+      else if (st === 'defy' && working) { hx = -0.7; aR = -2.9 + Math.sin(t * 14 + p) * 0.35; aL = -0.4; az = 0.2; expr = 6; yOff = Math.abs(Math.sin(t * 7 + p)) * 0.06; }
     }
     if (st === 'play' && c.moving) { aL = aR = -2.6; az = 0.4; expr = 1; }
     if (st === 'flee') { aL = -2.8 + Math.sin(t * 20) * 0.4; aR = -2.8 - Math.sin(t * 20) * 0.4; az = 0.4; expr = 3; }

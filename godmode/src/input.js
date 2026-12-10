@@ -6,7 +6,7 @@ function initControls(canvas) {
   const pts = new Map();
   let tap = null, pinch = null, grabbing = false;
   const local = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const playing = () => APP.mode === 'play' && !APP.menuOpen && !APP.dlgOpen && !APP.lifeOpen;
+  const playing = () => APP.mode === 'play' && !APP.menuOpen && !APP.dlgOpen && !APP.lifeOpen && !APP.prayOpen;
 
   function panBy(dx, dy) {
     const C = R.cam, k = C.dist * 0.0021;
@@ -100,7 +100,7 @@ function initControls(canvas) {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   // the page itself must never scroll, zoom or rubber-band during play
-  const scrollable = t => t && t.closest && t.closest('#menu .body, #dlg .body');
+  const scrollable = t => t && t.closest && t.closest('#prBody, #menu .body, #dlg .body');
   document.addEventListener('touchmove', e => { if (!scrollable(e.target)) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('gesturechange', e => e.preventDefault());
@@ -117,6 +117,7 @@ function initControls(canvas) {
     if (e.repeat) return;
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
       if (APP.dlgOpen) return;
+      if (APP.prayOpen) { closePrayers(); return; }
       if (APP.lifeOpen) { closeLife(); return; }
       if (APP.menuOpen) closeMenu(); else if (APP.mode === 'play') openMenu();
       return;

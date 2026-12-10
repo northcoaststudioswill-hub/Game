@@ -2,7 +2,7 @@
    then a long soak fires random tools and checks the world stays sane.
    node godmode/tests/powers_test.js [seed]                                                            */
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = ['core.js', 'world.js', 'sim.js', 'society.js', 'life.js', 'voyage.js', 'powers.js'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
+const src = ['core.js', 'world.js', 'sim.js', 'society.js', 'life.js', 'voyage.js', 'powers.js', 'prayers.js'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
 const ctx = { console, Math, JSON };
 vm.createContext(ctx);
 vm.runInContext(src + '\nthis.API={newSim,simStep,serialize,deserialize,useTool,TOOLS,getC,getB,firstB,adult,kin,SIM_DT,BELIEFS,setAt,popCap,POP_MAX,setPop};', ctx);
@@ -231,9 +231,11 @@ check(sane(S), 'state is sane after the tour');
 use('smite', 'plague', { id: adults()[0].id });
 const t2 = S.world.nodes.find(n => n.type === 'tree' && !n.dead && n.amount > 0 && n.isle === 0);
 use('smite', 'fire', { x: t2.x, z: t2.z });
+const idols = S.buildings.filter(b => b.type === 'idol').length;
 const S2 = A.deserialize(A.serialize(S));
+const idols2 = S2.buildings.filter(b => b.type === 'idol').length;
 run(S2, 30);
-check(sane(S2) && S2.buildings.some(b => b.type === 'idol'), 'save and reload mid-plague and mid-fire');
+check(sane(S2) && idols2 === idols && S2.god && S2.prayers, 'save and reload mid-plague and mid-fire (idols kept: ' + idols2 + '/' + idols + ')');
 
 // soak: random tools for 20 minutes of island time
 const fams = Object.keys(A.TOOLS);

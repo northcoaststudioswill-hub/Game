@@ -28,6 +28,12 @@ The arsenal (0.9): every power is a family of tools, and FATE moves pairs, group
 |---|---|---|
 | ![Eclipse](playtest/09-eclipse.png) | ![Idols](playtest/09-idols.png) | ![Comet](playtest/09-comet.png) |
 
+Prayers (0.10): grant them, twist them, or let them be.
+
+| The prayers panel | Someone praying |
+|---|---|
+| ![Prayers](playtest/10-prayers.png) | ![Praying](playtest/10-praying.png) |
+
 Landscape, at night:
 
 ![Landscape](playtest/16-landscape.png)
@@ -53,6 +59,41 @@ further after Writing, and the Spire costs the people 150 Insight to build, so i
 | Inspire | ideas 15, Joy 6, Rage 8, Terror 8, Wonder 8, Ambition 12, Genius 18, Doubt 12, Mercy 10 | **Devotion / Dread / Acceleration / Kinship**: they become a prophet for 42 s and preach it. **Joy**: they dance and lift everyone nearby. **Rage**: they go for the nearest person. **Terror**: they run, and the panic spreads. **Wonder**: they explore, study, stargaze, or take a boat into the fog. **Ambition**: they take over their faith or open a business. **Genius**: Insight and a discovery (boats, then better tools, then a cure for the fever). **Doubt**: their faith turns toward a rival. **Mercy**: they forgive every grudge and give half their coin to the poorest. |
 | Intervene | Carry 3, Send 2, Summon 8, Scatter 6, Exile 12 | **Carry**: drag someone through the air; where they land decides what they do (work, building site, shrine, terminal, shop, dock, idol, neighbour). **Send**: tap someone, then a place: they walk there and do whatever they find. **Summon**: everyone nearby (even sleepers) walks to one spot and meets: they talk, bond and trade ideas. **Scatter**: a gust drives everyone away from a spot, breaking up fights, crowds and battles. **Exile**: they lose job, title and faction, everyone turns on them, and they go to live alone at the edge. |
 | Fate | Matchmake 15, Befriend 8, Feud 10, Duel 6, Mentor 10, Swap souls 20, Unite 25, Bond 12, Divide 12, Festival 10, War 15, Eclipse 20, Comet 15, Stranger 25 | **Pairs** (tap one person, then another; tap the first again to cancel): **Matchmake** makes a couple, even breaking up an old one; **Befriend**; **Feud** (families take sides); **Duel** (a fistfight now); **Mentor** (the second follows the first for 45 s, comes to think like them and joins their work); **Swap souls** (beliefs, memories, money, jobs and titles change bodies; partners notice). **Groups** (tap the middle of a crowd; everyone within 5): **Unite** under the idea most of them lean to, with one leader; **Bond**; **Divide** into two camps that resent each other; **Festival**; **War** between the two biggest factions there. **Omens**: **Eclipse** (the sun goes out for 24 s; everyone stares), **Comet** (wonder, Acceleration, Insight), **Stranger** (someone walks out of the sea preaching the idea that place holds least). |
+
+### Prayers, and what they think of you
+
+People pray out of what is really happening to them: a fever in the family, hunger, a fire, a crush, wanting a child,
+a grudge, a war, no home, no coin, wanting to lead, grief, fear of you, or just wanting a sign. A praying person kneels,
+the prayer goes in the log, and the hands button in the objective bar counts how many are open. Tap it to read them
+(time stops while you do). Each prayer is a card:
+
+- **GRANT** does what they asked, for the cost of the matching tool (Rain for a fire, Heal for a fever, a Feast for
+  hunger, Matchmake for love, and so on).
+- **TWIST** answers it in a way they did not mean: the fever leaves their child and finds their enemy; the one they
+  love falls for someone else; they asked for revenge and got a friend; they asked for a sign and the sun goes out;
+  they asked for their dead back, and the dead walk back in, remembering nobody. The card says what the twist will be.
+- **SHOW** takes you to them. **Ignoring it is always fine.** After about 90 seconds it runs out, and they make their own
+  sense of the silence: the devout decide you have reasons (their faith even deepens a little), the fearful decide they
+  were not worthy, the curious decide they asked wrong, and the Kin decide to sort it out themselves. Nobody is punished
+  for your silence, and nobody turns against you over it.
+- A prayer that **comes true on its own** (the fever breaks, someone brings in food, the crush says yes) is credited to
+  you anyway, the way people do. So is anything you answer with your own tools without opening the card.
+
+**Reputation.** They only judge what they can see: miracles, lightning, a quake, a feast, a comet, an answered prayer.
+The quiet edits (a doubt, a feud, a love, a swapped soul) leave no trace. Recent deeds count most and old ones are
+forgiven. The prayers panel shows what they call you:
+
+| Title | When | What it does |
+|---|---|---|
+| The Loving Watcher | mostly kindness | more prayers, shrine prayer gives 20% more cycles, everyone a little happier |
+| The Wrathful One | mostly cruelty | they work 10% harder, beg for mercy, leave offerings (cycles), and are a little less happy |
+| The Capricious One | both | they study your moods (a trickle of Insight) |
+| The Silent One | little that they can see | a few fewer prayers; the faithful keep believing, the rest lean on each other a little more |
+
+Everyone also has their own view of you, shown in the inspector (from "adores you" to "hates the sky"). It drifts back
+toward their faith over a few minutes. Strike down someone's family and they will hate the sky; the bravest of them
+turn **defiant**: they will not kneel, they curse the sky to anyone nearby, and they go and smash idols or crack shrines
+(the devout may fight them for it). Most of them make peace with the sky again in time.
 
 ### The four ideas
 
@@ -239,6 +280,7 @@ godmode/
                       plague, fires and idols each second, meteors each step (no DOM, no THREE)
     godfx.js          what each new tool's events look and sound like
     godrender.js      fires, falling meteors, the comet, the eclipse, the pair marker, fever and madness sparks
+    prayers.js        prayers (13 kinds, grant / twist / silence), reputation and titles, each person's view of you, defiance
     render.js         Three.js scene: terrain, instanced nodes, buildings, citizens, effects, camera
     audio.js          WebAudio effects and a sparse generative tune (no audio files)
     ui.js             HUD, inspector, palettes, tutorial, menus, dialogs
@@ -274,9 +316,42 @@ node godmode/tests/play_phone.js    # needs Playwright + Chromium; screenshots g
 node godmode/tests/powers_test.js [seed]   # sim only: every tool's effect checked, save/reload mid-fire, 20-minute random-tool soak
 node godmode/tests/play_tools.js    # every tool through real taps at 390x844; palette and effect screenshots
 node godmode/tests/play_story.js    # the four story chapters through real taps
+node godmode/tests/prayers_test.js [seed]  # sim only: prayers arrive, every kind granted and twisted, silence, titles, defiance
+node godmode/tests/play_prayers.js  # the prayers panel by real taps: count, pause, GRANT, TWIST, SHOW, reputation
 ```
 
 ## Changelog
+
+### 0.10, Dec 10 2026: prayers and reputation
+
+Will asked for the people to ask for things, and for the god's reputation to matter, with one rule: you can play
+without answering them, and like real life it is forgiving.
+
+- **Prayers** (new `src/prayers.js`): 13 kinds, each from a real situation: fire, fever (theirs or family's), hunger,
+  war or a broken friendship, fear of you ("spare us"), grief, a child, love, revenge, a home, coin, leadership, a sign.
+  Prayers come from the faithful most (Devotion, then Dread, then the curious; the Kin rarely), every 25 to 45 seconds,
+  at most 4 open (5 for a loving god). Each can be granted or twisted from its card, or ignored. Grants cost what the
+  matching tool costs; each twist is written on its card. Prayers that come true by themselves, or that you answer with
+  your own tools, count as answered. Unanswered prayers run out after about 90 seconds (45 for a fire) with a gentle,
+  creed-shaped reaction and no penalty. No prayers during the story chapters.
+- **Reputation**: built only from deeds people can see (a table in `DEEDS`), fading over a few minutes. Titles: the
+  Loving Watcher, the Wrathful One, the Capricious One, the Silent One, with the effects in the table above. A new title
+  gets a banner. Coincidences count, but lightly, so a god who does nothing is still the Silent One.
+- **Each person's view of you** (`c.gv`): moved by what they see happen near them and by what happens to their family,
+  drifting back toward their faith. Shown in the inspector and on each prayer card.
+- **Defiance**: the deeply hurt and brave turn against the sky, curse it in public (Devotion and Dread fade around
+  them, Kinship grows) and smash idols or crack shrines; the devout may fight them. It ends when their view of you
+  recovers.
+- UI: the hands button with a count in the objective bar, the prayers panel (pauses time; Esc closes it), kneeling and
+  fist-shaking poses, a praying emote, effects for answered, twisted, offerings and smashing. Build label 0.10.
+- Tests: new `tests/prayers_test.js` and `tests/play_prayers.js`; `powers_test.js` and `sim_balance.js` load the module.
+
+**Tested:** `prayers_test.js` ALL OK on seeds 2, 5 and 9: in 25 silent minutes about 35 to 45 prayers of 8 to 10 kinds
+arrived, 5 to 12 came true by themselves, the rest ran out; the title settled on the Silent One; the average view of you
+never went below 0; nobody turned defiant over silence. Every kind was granted and twisted. Faith drifts about the same
+with or without ignored prayers (three seeds compared). `play_prayers.js`, `play_tools.js`, `play_phone.js`,
+`play_story.js` ALL OK; `powers_test.js` ALL OK on seeds 1, 3, 7, 11; `sim_balance.js` OK.
+**Not tested:** on a phone. How often prayers arrive, and how fast reputation fades, are first guesses.
 
 ### 0.9, Nov 28 2026: the full arsenal
 

@@ -178,7 +178,7 @@ function frame(now) {
   APP.last = now;
   if (!(dt > 0) || dt > 0.25) dt = 0.016;        // tab was asleep: do not fast-forward
   const S = APP.S;
-  const running = APP.mode === 'play' && !APP.menuOpen && !APP.dlgOpen && !APP.lifeOpen && !APP.hidden;
+  const running = APP.mode === 'play' && !APP.menuOpen && !APP.dlgOpen && !APP.lifeOpen && !APP.prayOpen && !APP.hidden;
   if (running) {
     APP.acc += dt * APP.speed;
     let n = 0;

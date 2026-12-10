@@ -130,6 +130,7 @@ function workSpeed(S, c) {
   if (S.age === DREAD) w *= 1.25;
   w *= 1 + Math.min(0.2, (S.tools || 0) * 0.02);
   if ((S.rev || 0) >= 4) w *= 1.1;                       // engines
+  w *= S.godWork || 1;                                   // a feared god gets more work out of them
   return w;
 }
 function rebuildObstacles(S) {
@@ -614,7 +615,7 @@ function updateCitizen(S, c, dt) {
       } else {
         faceTo(c, b.x, b.z, dt);
         const g = dt * (0.55 * B[DEV] + 0.4 * B[DREAD]) * (S.age === DEV ? 1.5 : 1);
-        S.cycles = Math.min(S.cyclesMax, S.cycles + g);
+        S.cycles = Math.min(S.cyclesMax, S.cycles + g * (S.godWorship || 1));
         if (B[DREAD] > B[DEV]) { B[DREAD] = Math.min(1, B[DREAD] + dt * 0.003); }
         else { B[DEV] = Math.min(1, B[DEV] + dt * 0.006); c.happy = Math.min(1, c.happy + dt * 0.01); c.fear = Math.max(0, c.fear - dt * 0.03); }
         c.t -= dt;
@@ -851,6 +852,7 @@ function kill(S, c, cause) {
   if (c.state === 'talk') { const p = getC(S, c.partner); if (p) finish(S, p); }
   S.graves.push({ x: c.x, z: c.z, t: cause === 'age' || cause === 'peace' ? 160 : 110, name: c.name });
   S.stats.deaths++;
+  if (S.prayers) prayerDeath(S, c, cause);
   S.stats['died_' + cause] = (S.stats['died_' + cause] || 0) + 1;
   if (cause === 'age' || cause === 'peace') S.stats.oldAge = (S.stats.oldAge || 0) + 1;
   if (!S.dead) S.dead = {};
@@ -1424,6 +1426,7 @@ function powerDrop(S) {
   else if (c.b[KIN] > 0.5) { c.happy = Math.max(0, c.happy - 0.1); c.fear = Math.min(0.7, c.fear + 0.1); }
   else { c.fear = Math.min(0.7, c.fear + 0.18); addBelief(S, c, c.fear > 0.4 ? DREAD : DEV, 0.03); }
   const did = contextAct(S, c);
+  deed(S, 'carry', c.x, c.z);
   ev(S, 'drop', { id: c.id, x: c.x, z: c.z, did });
   whisper(S, 'grab1', 'It will describe a great hand. The others will not believe it. Yet.');
   return { ok: true, did };

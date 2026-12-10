@@ -65,6 +65,32 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #quest b{color:var(--amber);letter-spacing:.06em;white-space:nowrap}
 #quest span{flex:1;min-width:0}
 #quest em{font-style:normal;color:var(--amber);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#btnPray{display:flex;align-items:center;gap:3px;margin:-4px -6px -4px 2px;padding:0 8px;min-height:30px;min-width:44px;border-left:2px solid var(--amber);color:var(--amber)}
+#btnPray svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges}
+#btnPray b{color:inherit;font-size:13px}
+#btnPray.has{background:var(--amber);color:#2a1a00;animation:prayPulse 1.6s ease-in-out infinite}
+@keyframes prayPulse{50%{filter:brightness(1.25)}}
+#prayers .win{width:100%;max-width:420px;max-height:100%;display:flex;flex-direction:column}
+#prBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+#prBody h4{margin:4px 0 0;font-size:11px;letter-spacing:.14em;color:var(--amber)}
+.rep .ttl{font-size:16px;font-weight:900;letter-spacing:.1em}
+.rep p{margin:3px 0 0;color:var(--dim)}
+.meter{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.06em;color:var(--dim);margin-top:4px}
+.meter .tr{flex:1;height:8px;background:#1c2340;position:relative}
+.meter .tr span{position:absolute;top:0;bottom:0}
+.pcard{border:2px solid var(--amber);background:var(--panel2);padding:7px 8px;display:flex;flex-direction:column;gap:5px}
+.pcard .who{font-weight:700;letter-spacing:.04em}
+.pcard q{font-size:13px;color:var(--fg)}
+.pcard .meta{font-size:10.5px;color:var(--dim)}
+.pcard .acts{display:flex;gap:5px}
+.pcard .acts button{flex:1;min-height:40px;border:2px solid var(--line);font-weight:700;font-size:11px;letter-spacing:.06em}
+.pcard .acts button.tw{border-color:var(--sys);color:var(--sys)}
+.pcard .acts button.sh{flex:0 0 58px;border-color:rgba(125,255,196,.45)}
+.pcard .tw-d{font-size:10.5px;color:var(--sys)}
+.plog{font-size:11.5px;color:var(--dim);border-left:3px solid var(--dim);padding-left:6px}
+.plog.answered{border-color:var(--b0)}.plog.twisted{border-color:var(--sys)}.plog.lost{border-color:var(--bad)}
+#ticker.pray{border-color:var(--amber);color:var(--amber)}
+#logList div.pray{border-color:var(--amber)}
 #tut{max-width:420px;align-self:flex-start}
 #story{max-width:440px;align-self:flex-start;border-color:#ff8ae6;box-shadow:4px 4px 0 rgba(0,0,0,.55)}
 #story>.bar{background:#ff8ae6;color:#2a0024}
@@ -150,7 +176,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #titleBox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:8px;margin-bottom:3vh}
 #boot{font-size:11.5px;color:var(--line);min-height:4.2em;white-space:pre-wrap;text-shadow:1px 1px 0 #000;margin:0}
 #ver{font-size:10px;color:var(--dim);text-align:center;letter-spacing:.1em}
-#menu,#dlg,#life{background:rgba(4,6,16,.72)}
+#menu,#dlg,#life,#prayers{background:rgba(4,6,16,.72)}
 #life .win{width:100%;max-width:420px;height:100%;max-height:720px;display:flex;flex-direction:column}
 #lfTabs{display:flex;border-bottom:2px solid var(--line)}
 #lfTabs button{flex:1;min-height:44px;font-weight:700;font-size:12px;letter-spacing:.1em;color:var(--dim);border-right:1px solid rgba(125,255,196,.25)}
@@ -240,7 +266,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
         <div id="zbar"><span id="z0" style="background:var(--b0)"></span><span id="z1" style="background:var(--b1)"></span><span id="z2" style="background:var(--b2)"></span><span id="z3" style="background:var(--b3)"></span></div>
         <div id="zlabel">NO CREED</div>
       </div>
-      <div id="quest"><b id="qTitle">WAKE</b><span id="qText"></span><em id="qProg"></em></div>
+      <div id="quest"><b id="qTitle">WAKE</b><span id="qText"></span><em id="qProg"></em><button id="btnPray" aria-label="Prayers"><svg viewBox="0 0 16 16"><path d="M7 1h2v1h1v3h1v4h1v3h1v3H3v-3h1V9h1V5h1V2h1z"/><rect x="7.5" y="3" width="1" height="9" fill="#0a0f1e"/></svg><b id="prayN">0</b></button></div>
       <div id="story" class="win" hidden>
         <div class="bar"><span class="grow" id="storyStep">STORY</span><button id="storyShow">SHOW ME</button><button id="storyQuit" aria-label="Leave the story">X</button></div>
         <div class="body"><div id="storyText"></div><button class="btn sm" id="storyGo">Continue</button></div>
@@ -299,7 +325,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
       <button class="btn" id="btnStory">Story: four guided chapters</button>
       <button class="btn" id="btnNew">New world</button>
       <button class="btn sm" id="btnHow">How to play</button>
-      <div id="ver">BUILD 0.9 &middot; SAVES ON THIS DEVICE</div>
+      <div id="ver">BUILD 0.10 &middot; SAVES ON THIS DEVICE</div>
     </div>
   </div>
 
@@ -370,6 +396,13 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
     </div>
   </div>
 
+  <div id="prayers" class="screen" hidden>
+    <div class="win">
+      <div class="bar"><span class="grow">PRAYERS</span><button id="prClose" aria-label="Close">X</button></div>
+      <div id="prBody"></div>
+    </div>
+  </div>
+
   <div id="dlg" class="screen" hidden>
     <div class="win">
       <div class="bar"><span class="grow" id="dlgTitle">SYSTEM</span></div>
@@ -386,6 +419,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 /*@include life.js*/
 /*@include voyage.js*/
 /*@include powers.js*/
+/*@include prayers.js*/
 /*@include render.js*/
 /*@include godrender.js*/
 /*@include audio.js*/

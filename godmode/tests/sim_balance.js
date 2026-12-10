@@ -1,7 +1,7 @@
 /* Headless balance run of the simulation core (no browser).
    node godmode/tests/sim_balance.js [seeds]                                  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = ['core.js', 'world.js', 'sim.js', 'society.js', 'life.js', 'voyage.js', 'powers.js'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
+const src = ['core.js', 'world.js', 'sim.js', 'society.js', 'life.js', 'voyage.js', 'powers.js', 'prayers.js'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
 const ctx = { console, Math, JSON };
 vm.createContext(ctx);
 vm.runInContext(src + '\nthis.API={newSim,simStep,serialize,deserialize,powerObserve,powerBless,powerSmite,powerCreate,powerInspire,powerGrab,powerDrag,powerDrop,popCap,countB,firstB,STAGES,BELIEFS,SIM_DT};', ctx);

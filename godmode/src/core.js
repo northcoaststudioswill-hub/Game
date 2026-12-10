@@ -92,5 +92,5 @@ const NAMES = ['Bip', 'Momo', 'Tavi', 'Zuzu', 'Pem', 'Kiko', 'Olo', 'Nim', 'Rue'
 const EM = { heart: 0, bang: 1, what: 2, zzz: 3, food: 4, bolt: 5, eye: 6, spark: 7,
   note: 8, skull: 9, dots: 10, bulb: 11, anger: 12, halo: 13, chip: 14, leaf: 15,
   coin: 16, fist: 17, baby: 18, crown: 19, fish: 20, dizzy: 21, cup: 22, flag: 23,
-  sick: 24, book: 25, flame: 26, link: 27 };
+  sick: 24, book: 25, flame: 26, link: 27, pray: 28 };
 const BELIEF_EMOTE = [EM.halo, EM.bolt, EM.chip, EM.leaf];

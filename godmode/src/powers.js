@@ -76,7 +76,7 @@ const TOOLS = {
     { k: 'stranger', name: 'Stranger', cost: 25, mode: 'ground', desc: 'Someone walks out of the sea where you tap, carrying the idea this place holds least, and starts preaching it.' }
   ]
 };
-const GOD_STATES = { crowd: 1, sent: 1, douse: 1, mad: 1, learn: 1, awe: 1 };
+const GOD_STATES = { crowd: 1, sent: 1, douse: 1, mad: 1, learn: 1, awe: 1, pray: 1, defy: 1 };
 const FIRE_MAX = 16;
 
 function toolDef(fam, k) { const L = TOOLS[fam]; if (!L) return null; for (const t of L) if (t.k === k) return t; return null; }
@@ -88,6 +88,7 @@ function fillGod(S) {
   if (S.fireId === undefined) S.fireId = 1;
   if (S.crowdId === undefined) S.crowdId = 1;
   if (!S.stats.tools) S.stats.tools = {};
+  fillPray(S);
 }
 /* everyone who can be touched by an area effect: on land, not in the hand */
 function reachable(c) { return !c.boat && c.state !== 'held'; }
@@ -136,6 +137,7 @@ function useTool(S, fam, k, t) {
       r = GOD_FN[k](S, t, def);
       if (r && !r.ok && r.msg) ev(S, 'deny', { text: r.msg });
   }
+  if (r && r.ok) deedFromTool(S, fam, k, t);
   if (r && r.ok && (fam === 'bless' && k === 'light' || fam === 'smite' && k === 'bolt' || fam === 'create' || fam === 'inspire' && def.bel !== undefined)) counted(S, k);
   return r || { ok: false };
 }
@@ -982,6 +984,8 @@ function updateGod(S, c, dt, sp) {
       c.t -= dt;
       if (c.t <= 0) { c.thought = 'What does it mean?'; finish(S, c); }
       break;
+    default:
+      updatePray(S, c, dt, sp);
   }
 }
 
@@ -1150,4 +1154,6 @@ function godTick(S) {
       if (S.rng() < 0.12) emote(a, a.tk === 'feast' ? EM.food : EM.note, 1.6);
     }
   }
+
+  prayTick(S);
 }
