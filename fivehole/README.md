@@ -10,6 +10,23 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.41.0 — line changes and shift fatigue
+
+- **Shift fatigue:** time on the ice wears your legs down. Turbo wears them
+  fastest, gliding or standing gives some back. The more worn you are, the
+  slower LEGS refills and the less of it comes back (down to about 62% at
+  the worst). Better stamina wears slower. Every stoppage is a breather.
+- **A spare each side:** in 3-on-3 games each team has one skater waiting
+  over the boards by its own gate. You can see them standing there.
+- **Line changes:** a tired AI skater changes at a stoppage, or on the fly
+  when the puck is up in the other half: he skates to the gate and the
+  fresh one steps on there. LINE CHANGE shows when it is your side. You
+  are never changed; your linemates are. The box score lists everyone who
+  played. Not in online games, drills, shootouts or one-on-ones.
+
+Checked on the test rig (`ln1.js` over a game: about 5 changes in a minute
+and a half; `ln2.js` pictures of a change at the gate).
+
 ## v0.40.0 — the AI uses the new moves
 
 - **Vision skating:** an AI carrier in its own half with a forechecker

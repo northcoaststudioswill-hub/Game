@@ -18,6 +18,7 @@ function startMatch(cfg){const md=MODES[cfg.mode],T=TIERS[cfg.tier||0];
   puck:{x:0,z:0,y:0,vx:0,vz:0,vy:0,own:null,gown:null,last:null,lastTeam:-1,to:null,toT:0,hot:false,sup:false,low:false,onet:false,noPick:null,noT:0,tested:false,shooter:null,px:0,pz:0,trail:[]},
   so:cfg.mode==='so'?{n:0,goals:0,t:0,done:false}:null,dr:cfg.mode==='dr'?drillNew(cfg):null,playc:0,cam:{x:0,z:0,k:0,ldx:0,ldz:0,drv:0,hz:0,hq:null,init:0,fs:0,rear:0},gkq:[clamp(T.ai,.6,1),T.ai],over:null,goalT:0,net:cfg.net||null,ai:T.ai,cheer:0};
  let i=0;for(let t=0;t<2;t++)cfg.teams[t].forEach((sp,s)=>{const p=mkSkater(i++,t,sp,s);GM.P.push(p);if(sp.human==='local')GM.you=p.i});GM.me=GM.you;
+ GM.bench=[0,1].map(t=>cfg.spares&&cfg.spares[t]&&!cfg.net?{ch:cfg.spares[t].ch,name:cfg.spares[t].name||cfg.spares[t].ch.n,attr:Object.assign({},cfg.spares[t].attr),stick:cfg.spares[t].stick||'st0',celly:cfg.spares[t].celly||0,stats:null,fat:0,off:0,team:t}:null);GM.chgT=[0,0];
  for(let t=0;t<2;t++)GM.G.push(cfg.goalies[t]?mkGoalie(t,CHX[cfg.goalies[t]]||CHX.merv):null);
  if(cfg.lad!==undefined)GM.ai=clamp(.4+cfg.lad*.11,.3,1.05),GM.gkq=[.9,clamp(.6+cfg.lad*.07,.5,1)];
  useVenue(T.id);ANIM.clear();faceoffSpots(true);
@@ -25,7 +26,17 @@ function startMatch(cfg){const md=MODES[cfg.mode],T=TIERS[cfg.tier||0];
  GM.rv=[];for(const p of GM.P)if(p.team===0){const r=rivOf(p);if(r)GM.rv.push([p,r])}
  if(cfg.mode!=='hub'){if(GM.rv.length&&cfg.mode!=='dr'&&cfg.mode!=='so'&&cfg.mode!=='fs'){const[a,b]=pick(GM.rv);callB('riv',{n:a.name,m:b.name});burn(b,a)}else callB('open',{v:T.n});music('game')}return GM}
 const SPOTS=[[-9,0],[-34,30],[-58,-12]];
-function faceoffSpots(first){const pk=GM.puck;Object.assign(pk,{x:0,z:0,y:first?0:26,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false,last:null,lastTeam:-1});
+/* v0.41 line changes. Each side has one skater over the boards by its own gate. A tired AI skater changes at a stoppage, or on the
+   fly with the puck in the other half: he skates to the gate and the fresh one steps on there. You are never changed. */
+const benchOK=t=>GM.bench&&GM.bench[t]&&!GM.net&&GM.phase!=='over';
+const benchSpot=t=>[-tdir(t)*GATES[1],RZ-5];
+function benchSwap(p){const B=GM.bench[p.team],now=GM.t;if(!B)return;
+ const out={ch:p.ch,name:p.name,attr:p.attr,stick:p.stick,celly:p.celly,stats:p.stats,fat:p.fat||0,off:now,team:p.team};
+ p.ch=B.ch;p.name=B.name;p.attr=Object.assign({},B.attr);p.stick=B.stick;p.celly=B.celly;p.stats=B.stats||{g:0,a:0,h:0,stl:0,sog:0,sup:0,onet:0,pen:0,mv:0,mvg:0,ps:0,blk:0,tip:0,tipg:0,ppg:0,shg:0,brkg:0,rebg:0};
+ p.fat=Math.max(0,B.fat-(now-B.off)/35);p.stam=100;p.lock=false;p.ai.chg=0;p.played=1;GM.bench[p.team]=out;GM.chgT[p.team]=now;
+ if(p.team===GM.P[GM.you].team)call('LINE CHANGE',p.name+' ON · '+out.name+' OFF','#9ff5e8')}
+function benchStop(){for(const t of[0,1]){if(!benchOK(t))continue;const c=GM.P.filter(q=>q.team===t&&q.human===null&&q.box<=0&&(q.fat||0)>.4).sort((a,b)=>b.fat-a.fat)[0];if(c)benchSwap(c)}}
+function faceoffSpots(first){const pk=GM.puck;if(!first){for(const p of GM.P)p.fat=(p.fat||0)*.7;benchStop()}Object.assign(pk,{x:0,z:0,y:first?0:26,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false,last:null,lastTeam:-1});
  for(const p of GM.P){if(p.box>0)continue;const s=SPOTS[p.slot%3],d=tdir(p.team);p.x=s[0]*d;p.z=s[1]*d;p.vx=p.vz=0;p.yaw=d*1.5708;p.st='skate';p.t=0;p.chg=0;p.fx.frozen=0}
  for(const g of GM.G)if(g){g.z=0;g.tz=0;g.hold=0;g.st='skate';g.t=9}
  if(GM.so){const y=GM.P[0];y.x=-30;y.z=0;pk.x=-22;pk.y=0;pk.own=y;GM.so.t=8}}
@@ -54,7 +65,10 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   else{p.vx*=1-2*dt;p.vz*=1-2*dt}}
  else{
   let turbo=I.turbo&&!p.lock&&(I.mx||I.mz);if(p.stam<=0)p.lock=true;if(p.lock&&p.stam>26)p.lock=false;
-  p.stam=clamp(p.stam+(turbo?-19*(1-.08*bl(p,'motor')):9+p.attr.sta*.07)*dt,0,100);
+  /* v0.41 shift fatigue: time on the ice wears the legs down. LEGS comes back slower and not all the way; a stoppage is a breather, the bench is a rest */
+  if(GM.phase==='live'&&!p.goalie&&GM.cfg.mode!=='hub'){const sp0=hyp(p.vx,p.vz);p.fat=clamp((p.fat||0)+dt*(turbo?1/40:sp0>30?1/120:sp0<8?-1/45:1/200)*(1-.004*(p.attr.sta-50)),0,1)}
+  const fat=p.fat||0,cap=100-38*fat;
+  p.stam=clamp(p.stam+(turbo?-19*(1-.08*bl(p,'motor')):p.stam<cap?(9+p.attr.sta*.07)*(1-.45*fat):0)*dt,0,100);
   let mv=maxSpd(p)*(turbo?1.3:1)*(p.st==='wind'?.6:1)*(p.lax>0||p.reach?.86:1)*(p.st==='toe'?.8:1)*(I.protect&&has?.84:1);
   if(p.st==='check'){const f=fwd(p);p.vx=f[0]*mv*1.55;p.vz=f[1]*mv*1.55;if(p.t>.28){p.st='skate';p.t=0}}
   else if(p.land)walkPhys(p,I,turbo,dt);
@@ -394,6 +408,10 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  /* a chaser on the back shoulder: shield it (the pad's A held). Better hands read it sooner; it holds for a beat so it doesn't flicker */
  if(own===p&&p.st==='skate'){if((A.prT||0)<=0){for(const q of GM.P){if(q.team===p.team||q.goalie||q.box>0)continue;const dx=q.x-p.x,dz=q.z-p.z,nd=hyp(dx,dz);if(nd>17||nd<1)continue;const f=fwd(p);if((dx*f[0]+dz*f[1])/nd<-.1&&Math.random()<dt*(1.5+p.attr.hnd*.04)*ai){A.prT=.6+Math.random()*.6;break}}}
   if(A.prT>0){A.prT-=dt;I.protect=true}}
+ /* v0.41 on the fly: tired, not carrying, the puck in their half, nobody else going: head for our gate */
+ if(benchOK(p.team)&&GM.phase==='live'&&p.box<=0){const d=tdir(p.team),bs=benchSpot(p.team);
+  if(!p.ai.chg&&(p.fat||0)>.7&&own!==p&&pk.x*d>BLX*.5&&GM.t-GM.chgT[p.team]>8&&!GM.P.some(q=>q.team===p.team&&q.ai&&q.ai.chg))p.ai.chg=1;
+  if(p.ai.chg){if(own===p||pk.x*d<-BLX)p.ai.chg=0;else{A.tx=bs[0];A.tz=bs[1];A.turbo=false;if(hyp(p.x-bs[0],p.z-bs[1])<9)benchSwap(p)}}}
  if(I.a&&own===p){pass(p,p.passTo);p.passTo=null;I.a=false}
  if(own!==p)p.autoAim=false;
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}
@@ -580,5 +598,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
   drawSkater(f,o);if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
  for(const g of G.G)if(g){sheen(g.x,g.z,[.9,.9,1]);drawSkater(gkF(g),{scale:1.08})}
+ /* v0.41 the spare, over the boards by his gate, watching */
+ if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}
  for(const w of G.pw){mPush();mT(w.x,3+Math.sin(w.t*4)*1.2,w.z);mRY(w.t*2.4);draw(RK.crate,{c:hex(PWR[w.k][1]),add:.12});mPop();sprite(w.x,5,w.z,16,hex(PWR[w.k][1]),.4,true);shadow(w.x,w.z,4,.3)}
  if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();drawPuck();SKALE=1;frameEnd()}

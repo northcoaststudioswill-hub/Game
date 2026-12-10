@@ -37,9 +37,9 @@ function gradeLine(G,y,win,L){const st=y.stats,v=st.g*3+st.a*2+st.h+st.stl*1.5+(
  if(G.P.filter(p=>p.team===y.team).length>1)L.push(['YOUR LINE GRADES YOU: '+g,b?'+'+b:'',g==='A'?'#58d078':g==='F'?'#e84a5f':'#d8d4e6']);
  if(st.g>(S.life.bestG||0)&&(S.life.bestG||0)>0)L.push(['NEW RECORD: '+st.g+' GOALS IN A GAME','','#7de3ff']);return b}
 let BOX=[];
-function boxScore(G,L0){const L=BOX=[];let best=null,bv=0;for(const p of G.P){const v=p.stats.g*3+p.stats.a*2+p.stats.h+p.stats.stl*1.5+(G.over&&G.over.win===p.team?1.5:0);if(v>bv){bv=v;best=p}}
+function boxScore(G,L0){const L=BOX=[];let best=null,bv=0;const ALL=G.P.concat((G.bench||[]).filter(b=>b&&b.stats).map(b=>Object.assign({i:-1},b)));for(const p of ALL){const v=p.stats.g*3+p.stats.a*2+p.stats.h+p.stats.stl*1.5+(G.over&&G.over.win===p.team?1.5:0);if(v>bv){bv=v;best=p}}
  if(best)L0.push(['PUCK OF THE GAME',best.name,'#ffd94d']);L.push(['','G · A · HIT · TAKE','#8d84a8']);
- for(const p of G.P)L.push([(p.i===(G.me!==undefined?G.me:G.you)?'▸ ':'  ')+p.name,p.stats.g+' · '+p.stats.a+' · '+p.stats.h+' · '+p.stats.stl,p.team===G.P[G.you].team?'#9ff5e8':'#ffc080']);
+ for(const p of ALL)L.push([(p.i===(G.me!==undefined?G.me:G.you)?'▸ ':'  ')+p.name,p.stats.g+' · '+p.stats.a+' · '+p.stats.h+' · '+p.stats.stl,p.team===G.P[G.you].team?'#9ff5e8':'#ffc080']);
  for(const g of G.G)if(g)L.push(['  '+g.ch.n+' (G)',g.saves+' SAVES',g.team===G.P[G.you].team?'#9ff5e8':'#ffc080'])}
 /* first time through: GOT NEXT's RUN ONE NOW */
 function firstStop(){enterHub();if(S.life.games||S.seenFirst)return;S.seenFirst=1;save();
