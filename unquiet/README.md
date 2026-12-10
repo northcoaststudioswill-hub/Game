@@ -176,6 +176,10 @@ Every menu works with the d-pad or stick, plus A and B. A legend in the bottom c
 
 The first room of each district opens with a short letterboxed shot: the camera starts wide over the room and comes down onto Ode while the district's name comes up and Calder says a line over the radio. The first visit runs about four seconds, later visits about two and a half. Strike, use, Space or Esc skips it. The fight starts when it ends.
 
+## Things to break
+
+Every chamber outside the big fights has a few little clusters of breakable things by the walls and in the open: clay pots and crates in the Market and the Glazeworks, porcelain urns on the Stair, in the Halls and the Seven Seats, crates in the Bellyard, grave lamps in the Garden. A strike or a dash smashes them. About half drop a few glints, and now and then one holds a balm (more often when Ode is below half health).
+
 ## Ranks
 
 Ode keeps growing across runs. Everything earns experience, and it is never lost: waking a Stilled (+2), stilling any foe (+1), a Warden (+10), a Cantor (+25), clearing a room (+3). A rank-up shows a short card and takes effect at once.

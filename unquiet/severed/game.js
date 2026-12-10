@@ -1782,6 +1782,14 @@ function lighthouse(dt) {
   pl.move = 'cleave'; pl.clip = 'cleave'; pl.combo = 0; pl.comboT = 0; pl.atkT = .42; pl.atkCd = .5; pl.twT = -1; pl.atkAt = time; pl.loud = 1.6;
   autoAim(); pa.yaw = pl.face; stepIn(); pa.play('cleave', { onHit: () => { pa.burst = 1.6; strikeLands(); }, trail: true }); S.swing(2); jUnlock('m_light');
 }
+// a pot, crate or grave lamp broken: chips and dust, a few glints, sometimes a balm
+function smash(b) {
+  b.gone = true; if (b.o.parent) b.o.parent.remove(b.o); const i = room.pillars.indexOf(b.pil); if (i >= 0) room.pillars.splice(i, 1);
+  shards(b.x, .4, b.z, 6, 2.5); burst(b.x, .3, b.z, 10, C_DUST, 2.5, 1, .4); S.crack(); rum(60, .15, .15); hitstop = Math.max(hitstop, .02);
+  if (Math.random() < .55) dropOrbs(b.x, b.z, 1 + (Math.random() * 3 | 0));
+  if (Math.random() < (pl.hp < pl.maxhp * .5 ? .16 : .06)) balmAt(b.x, b.z);
+}
+function balmAt(bx, bz) { spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
 function strikeLands() {
   const M = (pl.move === 'flurry' && pl.fl === 2 ? MOVES.flurry3 : MOVES[pl.move]) || MOVES.slash, big = !!M.big, fx = Math.sin(pa.yaw), fz = Math.cos(pa.yaw), mv = pl.move;
   let hit = 0; pl.critNow = pl.nextCrit > 0;
@@ -1796,6 +1804,7 @@ function strikeLands() {
     if (big && pl.chill) e.chill = 2;
     if (pl.arc && (e.stun > 0 || e.held > 0)) { let o = e; for (let q = 0; q < 2; q++) { const n2 = nearestFoe(o.a.x, o.a.z, o, 4.5); if (!n2 || n2 === e) break; zapFx(o.a.x, 1.1, o.a.z, n2.a.x, 1.1, n2.a.z); hurtEnemy(n2, pl.arc, 0, 0, false, true); o = n2; } }
   }
+  if (room && room.breaks) for (const b of room.breaks) { if (b.gone) continue; const d = Math.hypot(b.x - pa.x, b.z - pa.z); if (d > M.R + b.r) continue; if (d > .5 && Math.abs(wrapA(Math.atan2(b.x - pa.x, b.z - pa.z) - pa.yaw)) > M.A) continue; smash(b); }
   pl.critNow = false; if (hit) pl.nextCrit = 0;
   if (hit && (big || mv === 'lunge')) pa.afterimage(mv === 'comet' ? .7 : .45);
   deflect(M.R, M.A);
@@ -2626,6 +2635,7 @@ function update(dt) {
   pa.update(dt, time); flashUpd(pa, dt);
   if (playing) holdFrame(dt, playing); if (pl.glz > 0) pa.U.uControl.value = Math.max(pa.U.uControl.value, .6);
   if (pa.dashT > 0 && pl.dashHit) for (const e of ents) if (!e.dying && !e.hidden && e.dashed !== pl.lastDash && dist(pa, e.a) < e.r + .5) { e.dashed = pl.lastDash; hurtEnemy(e, pl.dashHit, Math.sin(pa.yaw) * 3, Math.cos(pa.yaw) * 3, false); }
+  if (pa.dashT > 0 && room && room.breaks) for (const b of room.breaks) if (!b.gone && Math.hypot(b.x - pa.x, b.z - pa.z) < b.r + .45) smash(b);
   if (pa.dashT > 0) { pl.inv = Math.max(pl.inv, .06); if (Math.random() < .5) burst(pa.x, .05, pa.z, 1, C_DUST, .8, .6, .4); }
   // the dash goes through the room's props (stalls, carts, benches, bell frames, columns) the way Hades' does. Only the arena's
   // walls stop it. If the dash ends inside something, it carries on through (up to a third of a second) rather than popping back

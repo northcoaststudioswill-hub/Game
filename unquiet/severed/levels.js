@@ -45,7 +45,7 @@ function mats(c) {
 
 // Each builder fills room: pillars [{x,z,r}], boxes [{x,z,w,d}], pools [{x,z,r}], bells, vents, ears, and adds meshes to room.g.
 export function buildRoom(c, spec) {
-  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [], turrets: [], lights: [], sway: [] }, m = mats(c), H = HALF;
+  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [], turrets: [], lights: [], sway: [], breaks: [] }, m = mats(c), H = HALF;
   const light = (x, y, z, r, col, str, fl = 1) => room.lights.push({ x, y, z, r, c: new THREE.Color(col).multiplyScalar(str), fl, ph: x * 3.1 + z * 1.7 });
   const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(bevBox(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
   const pillar = (x, z, r = .46, h = 2.6, mat = m.porc) => { c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r, h, 24), 13), mat, x, h / 2, z, g); for (const [y, hh] of [[.12, .24], [h, .16]]) c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, hh, r * 2.3), 9), m.stone, x, y, z, g); room.pillars.push({ x, z, r }); };
@@ -723,6 +723,21 @@ export function buildRoom(c, spec) {
     }
   }
   dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);
+  // things to break, in little clusters by the walls and in the open: a strike or a dash smashes them for a few glints, now and then a balm
+  if (!['gate', 'spire', 'belfry', 'tombs'].includes(spec.lay)) {
+    const d = spec.d || 1, kind = { 1: 'pot', 2: 'urn', 3: 'crate', 4: 'urn', 6: 'pot', 7: 'lamp', 8: 'urn' }[d] || 'pot';
+    const one = (x, z) => { let o;
+      const k = kind === 'pot' && rand() < .4 ? 'crate' : kind;
+      if (k === 'crate') { o = c.mesh(c.attrs(bevBox(.5, .5, .5), 10), m.wood, x, .25, z, g); o.rotation.y = rand(); }
+      else if (k === 'lamp') { o = new THREE.Group(); o.position.set(x, 0, z); g.add(o); const b = new THREE.Mesh(c.attrs(new THREE.CylinderGeometry(.13, .16, .42, 6), 11), m.iron); b.position.y = .21; o.add(b); const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 5), c.basic(0xffc070, .9, true)); f.position.y = .3; o.add(f); }
+      else o = jar(x, z, k === 'urn' ? 1.15 : .95 + rand() * .2, 0, k === 'urn' ? m.porc : m.clay);
+      const pil = { x, z, r: .3 }; room.pillars.push(pil); room.breaks.push({ x, z, r: .38, o, pil }); };
+    for (let c0 = 0, tries = 0; c0 < 3 + Math.floor(rand() * 2) && tries < 40; tries++) {
+      let x = (rand() * 2 - 1) * (H - 1.2), z = (rand() * 2 - 1) * (H - 1.2); if (rand() < .6) { if (rand() < .5) x = -H + .9; else z = -H + .9; }
+      if (!ok(x, z, .9)) continue; c0++;
+      const k = 1 + Math.floor(rand() * 3); for (let i = 0; i < k; i++) { const a = rand() * 6.28, px = x + (i ? Math.cos(a) * .62 : 0), pz = z + (i ? Math.sin(a) * .62 : 0); if (i === 0 || clearAt(room, px, pz, .3)) one(px, pz); }
+    }
+  }
   // soft contact shade where each solid thing meets the floor: one instanced draw
   { const F = [...room.boxes.filter(b => b.w < 7 && b.d < 7).map(b => [b.x, b.z, b.w + .55, b.d + .55]), ...room.pillars.map(p => [p.x, p.z, p.r * 2.6 + .4, p.r * 2.6 + .4])];
     if (F.length) { const im = new THREE.InstancedMesh(AO_GEO, aoMat(), F.length), M = new THREE.Matrix4();
