@@ -83,7 +83,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
         const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]), rock = smooth(clamp((sl - 0.55) / 0.5, 0, 1)), sand = 1 - smooth(clamp((h - L.WATER_Y - 0.1) / 0.9, 0, 1));
         let r = 1, gg = 1, b = 1;
         r = lerp(r, 1.25, sand); gg = lerp(gg, 1.12, sand); b = lerp(b, 0.62, sand);
-        r = lerp(r, 0.78, rock); gg = lerp(gg, 0.7, rock); b = lerp(b, 0.66, rock);
+        r = lerp(r, 1.2, rock); gg = lerp(gg, 0.7, rock); b = lerp(b, 0.85, rock);   // grass times this reads as bare earth and rock
         col.push(r, gg, b);
       }
     }

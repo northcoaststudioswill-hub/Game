@@ -555,6 +555,27 @@ kit.talk(id, speaker), kit.dialogueFlag(name, on), kit.dialogueSeen(id, node), k
 
 kit: `dialogueFlag`, `dialogueSeen`, `endTalk`, `npc`, `npcs`, `talk`, `talkChoose`, `talking`, `talkNext`
 
+## director
+
+*kits · off (switch on) · needs character, hero, level · uses enemies, health, economy, nav, hiding*
+
+```
+DIRECTOR: keeps the pace of play. It watches how intense things are for player one (hurt, foes chasing, low health)
+and runs a gentle cycle: build up, a peak, then a rest.
+"director": { "quiet": 40, "rest": 20, "max": 4, "enemies": ["grunt", "archer"], "rewards": ["gem", "coin"],
+"hearts": true, "treats": true }
+- Too quiet for `quiet` seconds (nothing chasing her, nothing hurt her): a small group of foes comes from out of
+sight (18-28 m off, on ground she can walk to) and searches for her. Groups grow a little each time (up to `max`).
+- After a hard stretch (intensity high) it holds off for `rest` seconds; if she is low on health a heart turns up
+near her (with kits/health).
+- While she explores, now and then a reward (`rewards`) is put somewhere ahead of her worth walking to.
+Off unless the game file has "modules": { "director": true } (the section is optional). Without "enemies" it uses
+the kinds already in the level. kit.director() -> { intensity, phase, quiet, waves, spawned }, kit.directorNow()
+starts a wave at once. Events: 'directorWave' (group), 'directorRest', 'directorReward' (spec).
+```
+
+kit: `director`, `directorNow`
+
 ## economy
 
 *kits · on · needs character, level, render, sound, ui, hero, interact · uses missions, items, health, hud*
