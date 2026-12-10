@@ -17,7 +17,7 @@
   function make(n) {
     const r = rng(n * 7919 + 13), pick = a => a[Math.floor(r() * a.length)], cls = pick(G.FOE_CLASSES || ['fighter', 'rogue', 'sorcerer', 'cleric']), C = G.CLASSES[cls], elite = n % 5 === 0;
     const sub = pick(Object.keys(C.subs)), pool = C.start.concat(C.l2, [C.subs[sub].ability], (G.EXTRA || {})[cls] || []).filter(id => G.ABILITIES[id]).sort(() => r() - 0.5);
-    const arms = (G.ARMS || []).filter(w => w.cls === cls), pal = pick(PAL), name = pick(FIRST) + ' ' + (elite ? pick(ELITE) : pick(LAST));
+    const arms = (G.ARMS || []).filter(w => w.cls === cls), pal = pick(PAL), name = FIRST[(n * 11 + 3) % FIRST.length] + ' ' + (elite ? pick(ELITE) : pick(LAST));       /* first names walk the whole list before one comes round again */
     const o = { id: 'ch' + n, name, title: elite ? 'a name the whole level knows' : pick(TITLE[cls] || TITLE.fighter), cls, race: pick(Object.keys(G.RACES)), level: 5, sub, known: pool.slice(0, n > 4 ? 4 : 3), ult: n >= 2 ? C.ult : null, arm: arms.length ? pick(arms).id : null,
       hpMul: +((1 + 0.1 * n) * (elite ? 1.25 : 1)).toFixed(2), dmgMul: +Math.min(1.7, 0.8 + 0.04 * n).toFixed(2),
       ai: { react: Math.max(0.22, 0.42 - 0.012 * n), aggro: Math.min(0.85, 0.55 + 0.02 * n), dodge: Math.min(0.4, 0.18 + 0.015 * n), guard: Math.min(0.6, 0.3 + 0.02 * n), parry: Math.min(0.3, 0.12 + 0.012 * n) },

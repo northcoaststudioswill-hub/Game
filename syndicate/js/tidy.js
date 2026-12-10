@@ -10,7 +10,7 @@
     if (names.length) { const d = document.createElement('div'); d.className = 'ruled'; d.innerHTML = '<small>RULED THROUGH</small> ' + names.map(n => '<s>' + n + '</s>').join(' · '); lad.insertBefore(d, lad.querySelector('.tier') || lad.firstChild); }
     const why = lad.querySelector('.uc-why'); if (why) why.remove();       // the Ledger's own first line already says this; it was printed twice
     const sealed = [...lad.querySelectorAll('.opp.locked')]; if (sealed.length > 2) { sealed.slice(2).forEach(el => el.remove()); const m = document.createElement('p'); m.className = 'dim more'; m.textContent = (sealed.length - 2) + ' more name' + (sealed.length - 2 === 1 ? '' : 's') + ' above these, and the Pale Queen at the top.'; lad.appendChild(m); }
-    const intro = document.querySelector('#panel .card > p.dim'); if (intro && (st.boutN || 0) >= 1) intro.remove(); });
+    const intro = document.querySelector('#panel .card > p.dim'); if (intro && (st.boutN || 0) >= 1 && !/Guttercrown/.test(intro.textContent)) intro.remove(); });
 
   // before a bout: the controls belong to the pause menu once you have fought twice
   wrap('prefight', st => { const card = document.querySelector('#panel .card'); if (!card) return;
