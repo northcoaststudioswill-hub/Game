@@ -47,13 +47,17 @@ const SLOT_KEY = 'unquiet-slot', slotKey = i => i ? `unquiet-v1-s${i}` : 'unquie
 let slot = 0; try { slot = Math.max(0, Math.min(2, +localStorage.getItem(SLOT_KEY) || 0)); } catch (e) { }
 const SK = slotKey(slot); let wiping = false; let save; try { save = JSON.parse(localStorage.getItem(SK)); } catch (e) { }
 save = Object.assign({ embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], coat: 'rust', wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], rules: [], rulesBest: 0, relics: [], verses: [] }, save || {});
-save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false }, save.opts || {});
+save.opts = Object.assign({ sfx: .8, mus: .75, shk: 1, fx: 1, q: touch ? 1 : 2, rumV: 1, dz: .2, aim: 1, hints: true, assist: false, fps: false, txt: 0, spd: 1, flash: 0, hc: 0, hold: 0, inst: 0, tbs: 1, left: 0 }, save.opts || {});
 if (save.opts.rum === false) { save.opts.rumV = 0; delete save.opts.rum; }
 // what each button does: rebindable on the Controls screen. Movement, aiming, Esc/Enter and the A/B menu buttons stay fixed
 const DEF_BINDS = () => ({ kb: { strike: ['j'], dash: [' ', 'shift'], noise: ['q'], spark: ['r'], layer: ['f'], call: ['c'], use: ['e'], map: ['tab'] }, pad: { strike: [2, 7], dash: [0, 4], noise: [3], spark: [1, 6], layer: [5], call: [12, 11], use: [0], map: [8] } });
 { const d = DEF_BINDS(), b = save.opts.binds; if (b && b.pad && !b.pad.layer && Array.isArray(b.pad.noise) && b.pad.noise.includes(5) && b.pad.noise.length > 1) b.pad.noise = b.pad.noise.filter(x => x !== 5); if (!b || !b.kb || !b.pad) save.opts.binds = d; else for (const dev of ['kb', 'pad']) for (const a in d[dev]) if (!Array.isArray(b[dev][a]) || !b[dev][a].length) b[dev][a] = d[dev][a]; }
 const store = () => { if (wiping) return; try { localStorage.setItem(SK, JSON.stringify(save)); } catch (e) { } };
-const O = save.opts; pad.strength = O.rumV; pad.dz = O.dz; const qCap = () => Math.min(devicePixelRatio || 1, [1, 1.5, 2][O.q]);
+const O = save.opts;
+// accessibility: text size, contrast, touch layout and button size live on the page itself
+function applyA11y() { const b = document.body.classList; b.toggle('tx1', O.txt === 1); b.toggle('tx2', O.txt === 2); b.toggle('hc', !!O.hc); b.toggle('lefty', !!O.left); document.documentElement.style.setProperty('--tbs', O.tbs || 1); }
+const TS = () => [1, 1.15, 1.3][O.txt || 0];
+applyA11y(); pad.strength = O.rumV; pad.dz = O.dz; const qCap = () => Math.min(devicePixelRatio || 1, [1, 1.5, 2][O.q]);
 let dprCap = qCap();
 const addShake = v => { shake = Math.max(shake, v * O.shk); };
 function resize() {
@@ -501,7 +505,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
   window.__star = () => { bfx.star = { L: [0, 2, 4], t: .6, T: 1.15, dmg: 0 }; };
   window.__fxTest2 = () => { addGapRing(0, 0, .01, 99, 1, 0, .5); bfx.gaps[bfx.gaps.length - 1].r = 5; addSweep(0, 2); const w = bfx.sweeps[bfx.sweeps.length - 1]; w.tele = 0; w.sp = .01; w.z = -3; };
   window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
-  window.__game = { get scene() { return scene; }, dash: () => dash(), spark: () => spark(false), get GUARD() { return GUARD; }, shelf: () => openShelf(), die: q => die(q), attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get scene() { return scene; }, dash: () => dash(), spark: () => spark(false), get GUARD() { return GUARD; }, shelf: () => openShelf(), die: q => die(q), attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length, waveT: +waveT.toFixed(2), tut: tut && tut.step, tmv: tut && tut.mv, sceneT: !!sceneT, arrive: !!arrive }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -537,7 +541,7 @@ function renderSaves(msg) {
   $('svList').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
     const [t, i] = b.dataset.s.split(':'), n = +i;
     if (t === 'l') { if (n === slot) { S.ui('no'); return; } try { localStorage.setItem(SLOT_KEY, n); } catch (e) { } wiping = true; location.reload(); return; }
-    if (!confirm(`Delete slot ${n + 1}? Everything in it is gone for good.`)) return;
+    if (!twice(b, 'Tap again to delete')) return;
     try { localStorage.removeItem(slotKey(n)); } catch (e) { } S.ui('back');
     if (n === slot) { wiping = true; location.reload(); return; } renderSaves(`Slot ${n + 1} deleted.`);
   });
@@ -998,6 +1002,9 @@ function renderMap() {
     + `<p>${L ? L.won ? 'Last time: you broke the gate.' : L.quit ? `Last time: you walked out in ${L.where.toLowerCase()}.` : `Last time: silenced by ${L.cause} in ${L.where.toLowerCase()}.` : 'No escapes tried yet.'} Furthest: ${fd}.</p>`;
 }
 // settings
+// a destructive button asks twice, on the button itself (pages in a frame can't open confirm dialogs)
+function twice(el, ask) { if (el.dataset.arm && Date.now() - +el.dataset.arm < 3500) { delete el.dataset.arm; if (el.dataset.lbl) el.textContent = el.dataset.lbl; return true; }
+  el.dataset.lbl = el.dataset.lbl || el.textContent; el.dataset.arm = Date.now(); el.textContent = ask; S.ui('no'); setTimeout(() => { if (el.dataset.arm) { delete el.dataset.arm; el.textContent = el.dataset.lbl; } }, 3500); return false; }
 function openSettings(from) {
   back = from; show('settings'); renderSettings();
 }
@@ -1013,13 +1020,16 @@ function renderSettings() {
     const num = k === 'aim'; b.classList.toggle('on', +b.dataset.v === (num ? O[k] : O[k] ? 1 : 0));
     b.onclick = () => { O[k] = num ? +b.dataset.v : !!+b.dataset.v; if (k === 'hints' && O.hints) save.hints = []; store(); S.ui('move'); renderSettings(); };
   });
+  for (const [id, k] of [['oTxt', 'txt'], ['oSpd', 'spd'], ['oFlash', 'flash'], ['oHc', 'hc'], ['oHold', 'hold'], ['oInst', 'inst'], ['oTbs', 'tbs'], ['oLeft', 'left']]) $(id).querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', +b.dataset.v === +O[k]); b.onclick = () => { O[k] = +b.dataset.v; store(); applyA11y(); S.ui('move'); renderSettings(); };
+  });
   $('oAssistN').textContent = O.assist ? `On: you take ${pct(unb())}% less damage. It grows a little every time you fall, up to 80%.` : `For when Halcyon is too much. You take ${pct(Math.min(.8, .2 + .02 * save.deaths))}% less damage, more each time you fall. Turn it off any time.`;
   $('oCtl').onclick = () => openControls('settings');
   $('oReports').onclick = () => { let all = []; try { all = JSON.parse(localStorage.getItem('unquiet-reports')) || []; } catch (e) { } copyText(all.length ? all.join('\n\n----\n\n') : 'No playtest reports yet.', $('oRepOk')); };
   $('oQ').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.q === O.q); b.onclick = () => { O.q = +b.dataset.q; store(); dprCap = qCap(); resize(); S.ui('move'); renderSettings(); }; });
 }
 $('oBack').onclick = () => { S.ui('back'); show(back); };
-$('oReset').onclick = () => { if (confirm('Erase all glints, upgrades and records in this save?')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], robe: 0, whet: 0 }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
+$('oReset').onclick = () => { if (twice($('oReset'), 'Tap again: erase everything')) { Object.assign(save, { vesperSeen: false, dashLv: 0, embLv: 0, vesLv: 0, embers: 0, runs: 0, wins: 0, hpLv: 0, dmgLv: 0, forkLv: 0, best: 0, furthest: 0, deaths: 0, seen: [], last: null, hints: [], journal: [], jNew: [], scrap: 0, pages: [], proj: {}, gear: ['rattle'], weapon: 'rattle', coats: ['rust'], wlv: {}, charm: null, layers: ['encore'], layer: 'encore', tapes: [], lost: [], robe: 0, whet: 0 }); const recoat = save.coat !== 'rust'; save.coat = 'rust'; store(); hubStats(); campProj(); if (pa) pa.setWeapon('rattle'); if (recoat) dressOde(); } };
 // pause
 function setPause(v) {
   if (state !== 'play' && state !== 'boon') return; if (state === 'boon' && v) return;
@@ -1381,7 +1391,7 @@ const keyName = k => k == null ? '–' : k === ' ' ? 'Space' : k.length === 1 ? 
 const keyG = k => `<kbd>${keyName(k)}</kbd>`;
 const KB = { strike: '<kbd>LMB</kbd>', noise: '<kbd>RMB</kbd>', move: '<kbd>WASD</kbd>', pause: '<kbd>Esc</kbd>', back: '<kbd>Esc</kbd>', aim: '<kbd>Mouse</kbd>', skip: '<kbd>Esc</kbd>', sel: '<kbd>Enter</kbd>', tabL: '<kbd>1</kbd>', tabR: '<kbd>3</kbd>' };
 const PD = { move: '<b class="g gS">L</b>', pause: '<b class="g gV">≡</b>', back: '<b class="g gB">B</b>', aim: '<b class="g gS">R</b>', skip: '<b class="g gY">Y</b>', sel: '<b class="g gA">A</b>', next: '<b class="g gA">A</b>', tabL: '<b class="g gT">LB</b>', tabR: '<b class="g gT">RB</b>' };
-const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>FLARE</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>', skip: '', sel: '<kbd>TAP</kbd>' };
+const TC = { strike: '<kbd>STRIKE</kbd>', dash: '<kbd>DASH</kbd>', noise: '<kbd>FLARE</kbd>', spark: '<kbd>SPARK</kbd>', call: '<kbd>VESPER</kbd>', layer: '<kbd>ECHO</kbd>', map: '<kbd>MAP</kbd>', move: '<kbd>DRAG</kbd>', use: '<kbd>TAP</kbd>', next: '<kbd>TAP</kbd>', skip: '', sel: '<kbd>TAP</kbd>' };
 const BIND = ['strike', 'dash', 'noise', 'spark', 'layer', 'call', 'use', 'map'];
 function gl(a) {
   if (inputMode === 'touch') return TC[a] || '';
@@ -1394,7 +1404,7 @@ let hintCur = null;
 function glyphs() {
   if (hintCur) $('hintP').innerHTML = HINTS[hintCur][1]();
   $('kDash').innerHTML = 'DASH ' + gl('dash'); $('kNoise').innerHTML = 'FLARE ' + gl('noise'); $('kSpark').innerHTML = 'SPARK ' + gl('spark'); $('kCall').innerHTML = 'VESPER ' + gl('call'); $('kLayer').innerHTML = (LAYERS[curLayer()] || LAYERS.encore).n.toUpperCase() + ' ' + gl('layer');
-  $('hubHelp').innerHTML = inputMode === 'touch' ? 'Drag on the left to walk. Tap a prompt to use it.' : `${gl('move')} walk &nbsp; ${gl('use')} talk / use &nbsp; ${gl('map')} ledger &nbsp; ${gl('pause')} settings`;
+  $('hubHelp').innerHTML = inputMode === 'touch' ? (O.left ? 'Drag on the right to walk.' : 'Drag on the left to walk.') + ' Tap a prompt to use it. The salt arch to the north leads into Halcyon.' : `${gl('move')} walk &nbsp; ${gl('use')} talk / use &nbsp; ${gl('map')} ledger &nbsp; ${gl('pause')} settings`;
   $('dlgNx').innerHTML = inputMode === 'touch' ? gl('next') : `${gl('next')} next<span class="sk">${gl('skip')} skip</span>`; $('tut').dataset.s = ''; $('legend').dataset.k = '';
   document.querySelectorAll('[data-gl]').forEach(e => e.innerHTML = gl(e.dataset.gl));
 }
@@ -1434,8 +1444,8 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); // no autoscroll on a middle click
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') {
-    setMode('touch'); if (talk) { nextLine(); return; }
-    if (((state === 'play' && !paused) || (state === 'hub' && curScreen() === 'hub')) && e.clientX < W * .6 && !joy) joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
+    setMode('touch'); if (talk) { nextLine(); return; } if (arrive && state === 'play' && !paused) skipArrive();
+    if (((state === 'play' && !paused) || (state === 'hub' && curScreen() === 'hub')) && (O.left ? e.clientX > W * .4 : e.clientX < W * .6) && !joy) joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
     return;
   }
   setMode('kb'); mouse.x = e.clientX; mouse.y = e.clientY;
@@ -1454,6 +1464,7 @@ cv.addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (joy && e.pointerId === joy.id) { joy = null; jx = jy = 0; } });
 for (const [id, fn] of [['bA', () => attack()], ['bD', () => dash()], ['bF', () => noiseDown('touch')], ['bS', () => spark()], ['bL', () => layerAct()], ['bV', () => callVesper()]]) { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('press'); if (state === 'play' && !paused) fn(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, () => el.classList.remove('press')); }
+$('bA').addEventListener('pointerdown', () => { bAheld = true; }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('bA').addEventListener(n, () => { bAheld = false; });
 for (const n of ['pointerup', 'pointercancel']) $('bF').addEventListener(n, () => { if (pl && pl.nchSrc === 'touch') noiseUp(); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 function moveInput() {
@@ -1587,7 +1598,7 @@ const KNOWN = [
 ];
 const GUIDE = [
   ['Welcome', 'Thank you for playing', () => `<p class="lead">Unquiet is an isometric action roguelite. You are <b>Ode</b>, a lampbearer, fighting up through <b>Halcyon</b>, a city the seven Cantors hold still with a hum. You will fall. You wake at camp, a little stronger, and go again.</p>
-    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li>Four bosses, seven Wardens behind skull doors, and street layouts that change every run.</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls.</li></ul>
+    <h5>In this build (${VERSION})</h5><ul><li>The whole road, from the Quiet Market to the Spire: eight districts and the gate between them.</li><li>All seven Cantors, each with a fight of their own, seven Wardens behind skull doors, and street layouts that change every run.</li><li>Phones: an Accessibility section in Settings (text size, game speed, fewer flashes, high contrast, hold to strike, touch button size and side).</li><li>A camp that grows as you go: people walk out of Halcyon when a Cantor falls.</li></ul>
     <h5>What helps us most</h5><ul><li>Play at least <b>three runs</b>. Most first runs end in the first districts. That is expected.</li><li>Play the way you normally would. Do not read ahead unless you want to.</li><li>Tell us where you were <b>confused, stuck, bored, or delighted</b>. Exact moments help most.</li><li>After a run, the end screen asks how it felt. Pick a number, add a note, press <b>Copy playtest report</b> and send us what it copies. It holds run stats and your note, nothing personal.</li></ul>
     <p class="note">You can open this guide again from the title screen or the pause menu.</p>`],
   ['How a run works', 'The road up', () => `<p>Leave camp through the arch and you are in Halcyon. Each <b>district</b> is a short region: a <b>street</b> (its layout is new every run), then the district's <b>hall</b>. Clear every wave and two doors open. The sign over each door says what waits behind it:</p>
@@ -1745,7 +1756,7 @@ function hintFrame(dt) {
   // themselves (the full text waits in the journal), tips keep one short line. Only the camp gets the full card.
   const id = hintCur = hintQ.shift(), h = HINTS[id], story = /^(pg|lo)/.test(id), mini = !atCamp() || story;
   el.classList.toggle('lyr', id.startsWith('pg')); el.classList.toggle('lore', id.startsWith('lo')); el.classList.toggle('mini', mini);
-  $('hintT').textContent = h[0]; $('hintP').innerHTML = mini && story ? `In the journal (${gl('map')})` : h[1]();
+  $('hintT').textContent = h[0]; $('hintP').innerHTML = mini && story ? (gl('map') ? `In the journal (${gl('map')})` : 'In the journal: tap Map') : h[1]();
   el.classList.remove('hidden'); hintT = mini ? (story ? 3 : 5) : (story ? 11 : 7); if (!mini) S.blip(1.6);
 }
 const JOURNAL = [
@@ -1971,11 +1982,13 @@ function flairFrame(dt) {
   pa.mood = !live && pl.hp < pl.maxhp * .3 ? 'winded' : null; // standing idle while badly hurt, he catches his breath instead of fidgeting
 }
 // held strike: mouse, the strike keys or the controller's strike buttons
-const strikeHeld = () => mouse.down || O.binds.kb.strike.some(k => keys[k]) || (pad.on && O.binds.pad.strike.some(b => pad.down(b)));
+let bAheld = false;
+const strikeHeld = () => bAheld || mouse.down || O.binds.kb.strike.some(k => keys[k]) || (pad.on && O.binds.pad.strike.some(b => pad.down(b)));
 // the Lighthouse (rank 4): keep strike held after a swing and Ode gathers light; let go and it all goes out in a cleave
 function lighthouse(dt) {
   const held = strikeHeld();
-  if (pl.gath == null) {
+  if (O.hold && held && pl.gath == null && state === 'play' && !talk) { if (pl.atkCd <= 0 && pa.dashT <= 0) attack(); }
+  else if (pl.gath == null) {
     if (held && pl.atkCd <= 0 && pa.dashT <= 0 && !(pl.shade > 0) && !pl.cling && !wakeTarget()) { pl.hold = (pl.hold || 0) + dt; if (pl.hold > .26) { pl.gath = 0; pl.gFull = false; pa.play('gather', {}); S.ui('move'); } }
     else if (!held) pl.hold = 0;
     return;
@@ -2861,7 +2874,7 @@ function tutNext() { if (!tut) return; tut.step++; tut.t = 0; S.ui('ok'); }
 /* ---------- update ---------- */
 let sceneT = null; // a scene waiting to start: {t, who, then}
 function typeFrame(dt) {
-  if (talk && talk.n < talk.s.length) { const n0 = Math.floor(talk.n); talk.n = Math.min(talk.s.length, talk.n + dt * 55); const n = Math.floor(talk.n); if (n !== n0) { $('dlgT').textContent = talk.s.slice(0, n); if (n % 3 === 0 && talk.s[n - 1] !== ' ') S.blip(WHO[talk.sp][3]); } }
+  if (talk && talk.n < talk.s.length) { const n0 = Math.floor(talk.n); talk.n = Math.min(talk.s.length, O.inst ? talk.s.length : talk.n + dt * 55); const n = Math.floor(talk.n); if (n !== n0) { $('dlgT').textContent = talk.s.slice(0, n); if (n % 3 === 0 && talk.s[n - 1] !== ' ') S.blip(WHO[talk.sp][3]); } }
 }
 function update(dt) {
   if (pa) { pa.atCamp = state === 'hub' || state === 'title'; pa.fray = pa.atCamp || !run ? 0 : Math.min(1, Math.max(0, (run.room - 1) / (ROOMS - 1)) + (run.ch === 'hall' || run.ch === 'guardian' ? .06 : 0)); }
@@ -2928,7 +2941,7 @@ function update(dt) {
 
   /* waves */
   if (playing && run.room < ROOMS && waveI < waves.length && !ents.length && !tele.length) {
-    if (!(tut && tut.step === 0)) waveT -= dt;
+    if (!(tut && tut.step === 0 && (tut.wait = (tut.wait || 0) + dt) < 6)) waveT -= dt; // the first room waits for Ode to walk, but never forever
     if (waveT <= 0) {
       if (waves[waveI][0] === 'W') { const Wd = WARDENS[spec().d] || WARDENS[1]; const [wx, wz] = [[0, -3.5], [0, -6.5], [-4, -3], [4, -3], [0, 2], [-6, 0], [6, 0]].find(([x, z]) => clearAt(room, x, z, 1.1)) || [0, -3.5]; tele.push({ x: wx, z: wz, t: 1.6, type: Wd.t, warden: Wd, m: sealMark(scene, wx, wz, .2, 0xe6e0c8) }); waveI++; waveT = .8; S.toll(1); }
       else for (let t of waves[waveI]) { const dd = spec().d || 4, rr = Math.random(); if (t === 'f' && rr < .14 + dd * .03) t = 'r'; else if (t === 'f' && dd >= 2 && rr < .3 + dd * .04) t = 'g'; else if (t === 'f' && dd >= 6 && rr > .8 && ents.filter(o => o.t === 'y' && !o.dying).length + tele.filter(o => o.type === 'y').length < 2) t = 'y';
@@ -4340,11 +4353,16 @@ function noiseTex() { // a small tile of static for the screen wipes
 }
 function drawOverlay() {
   og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, W, H);
+  if (state === 'hub' && !talk && curScreen() === 'hub' && !(near && near.id === 'gate')) { // which way the arch is, when it's off the screen
+    const [gx, gy] = proj(CAMP.x, 1.6, CAMP.z - 6.6), m = 46, off = gx < m || gx > W - m || gy < 70 || gy > H - m;
+    if (off) { const cx = W / 2, cy = H / 2, an = Math.atan2(gy - cy, gx - cx), k = Math.min(Math.abs((W / 2 - m) / (Math.cos(an) || 1e-6)), Math.abs((H / 2 - 74) / (Math.sin(an) || 1e-6))), ax = cx + Math.cos(an) * k, ay = cy + Math.sin(an) * k;
+      og.save(); og.globalAlpha = .75 + .25 * Math.sin(time * 4); og.translate(ax, ay); og.rotate(an); og.fillStyle = YEL; og.beginPath(); og.moveTo(16, 0); og.lineTo(-8, -11); og.lineTo(-3, 0); og.lineTo(-8, 11); og.closePath(); og.fill(); og.restore();
+      og.font = `800 ${Math.round(12 * TS())}px ${FD}`; og.fillStyle = YEL; og.textAlign = 'center'; og.fillText('HALCYON', ax - Math.cos(an) * 30, ay - Math.sin(an) * 30 + 4); } }
   og.textAlign = 'center'; og.textBaseline = 'alphabetic';
   const placed = []; // numbers that land together stack instead of printing over one another
   for (const t of texts) {
     if (/^[A-Z][A-Z' ]+$/.test(t.s) || t.s.startsWith('Second wind')) continue; // no words shouted over the fight
-    let [x, y] = proj(t.x, t.y, t.z); const age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .35 : 1, sz = (t.big ? 22 : t.s[0] === '"' ? 16 : 17) * sc;
+    let [x, y] = proj(t.x, t.y, t.z); const age = t.age || 0, sc = age < .08 ? 1 + (1 - age / .08) * .35 : 1, sz = (t.big ? 22 : t.s[0] === '"' ? 16 : 17) * sc * TS();
     og.font = `900 ${sz}px ${FD}`; { const w = og.measureText(t.s).width * .5 + 3, h = sz * .82; for (let k = 0; k < 8 && placed.some(r => Math.abs(r[0] - x) < r[2] + w && Math.abs(r[1] - y) < (r[3] + h) * .5); k++) y -= h * .8; placed.push([x, y, w, h]); }
     og.globalAlpha = Math.min(1, t.t * 3); og.lineWidth = 4; og.strokeStyle = 'rgba(0,0,0,.85)'; og.strokeText(t.s, x, y); og.fillStyle = t.c; og.fillText(t.s, x, y);
   }
@@ -4360,11 +4378,11 @@ function drawOverlay() {
   }
   if (barkS && state === 'hub' && curScreen() === 'hub' && !talk) {
     const [x, y] = proj(barkS.a.x, barkS.head + .3, barkS.a.z), al = Math.min(1, barkS.t * 2, (3.4 - barkS.t) * 4);
-    og.globalAlpha = al * .92; og.font = `italic 13px "IBM Plex Mono", monospace`; const w = og.measureText(barkS.text).width + 16;
+    og.globalAlpha = al * .92; og.font = `italic ${Math.round(13 * TS())}px "IBM Plex Mono", monospace`; const w = og.measureText(barkS.text).width + 16;
     og.fillStyle = 'rgba(7,8,6,.72)'; og.fillRect(x - w / 2, y - 22, w, 22); og.fillStyle = '#e6e0c8'; og.textAlign = 'center'; og.fillText(barkS.text, x, y - 7); og.textAlign = 'left'; og.globalAlpha = 1;
   }
   if (banner && atCamp() && state === 'hub' && !talk && curScreen() === 'hub') { // at camp: a reading card low on the screen, above the prompt
-    const age = banner.T - banner.t, al = Math.min(1, banner.t * 2, age * 5), cw = Math.min(W - 40, 560), fb = Math.min(14, W / 30), lines = [];
+    const age = banner.T - banner.t, al = Math.min(1, banner.t * 2, age * 5), cw = Math.min(W - 40, 560), fb = Math.min(14, W / 30) * TS(), lines = [];
     og.font = `italic 500 ${fb}px "IBM Plex Mono", monospace`; let cur = ''; for (const w of (banner.b || '').split(' ')) { const t = cur ? cur + ' ' + w : w; if (og.measureText(t).width > cw - 32 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
     const lh = fb * 1.45, ch = (banner.a ? 24 : 0) + lines.length * lh + 18, x0 = W / 2 - cw / 2, y0 = H - (W < H ? 230 : 150) - ch;
     og.globalAlpha = al * .9; og.fillStyle = 'rgba(7,8,6,.86)'; og.fillRect(x0, y0, cw, ch); og.fillStyle = YEL; og.fillRect(x0, y0, 3, ch); og.globalAlpha = al;
@@ -4403,7 +4421,7 @@ function hud() {
   if (state === 'hub' && near && !talk && curScreen() === 'hub') {
     const [x, y] = proj(CAMP.x + near.at[0], near.head, CAMP.z + near.at[1]), verb = near.id === 'gate' && !ready ? 'Preparing...' : near.verb;
     const key = near.id + verb + inputMode; if (pr.dataset.k !== key) { pr.dataset.k = key; pr.innerHTML = `${gl('use')}<span><b>${verb}</b><small>${near.name}</small></span>`; pr.classList.remove('go'); void pr.offsetWidth; pr.classList.add('go'); }
-    pr.style.left = x + 'px'; pr.style.top = y + 'px'; pr.classList.remove('hidden');
+    const pin = inputMode === 'touch'; pr.classList.toggle('pin', pin); if (!pin) { pr.style.left = clamp(x, 90, W - 90) + 'px'; pr.style.top = clamp(y, 110, H - 12) + 'px'; } pr.classList.remove('hidden');
   } else { pr.classList.add('hidden'); pr.dataset.k = ''; }
   if (!pl || atCamp() || state === 'boon') return;
   const tt = $('tut'); if (tut && state === 'play') { const i = Math.min(tut.step, TUT.length - 1), txt = inputMode === 'touch' ? TUTT[i] : TUT[i](); if (tt.dataset.s !== txt) { tt.dataset.s = txt; tt.innerHTML = txt; tt.classList.remove('go'); void tt.offsetWidth; tt.classList.add('go'); } tt.classList.remove('hidden'); } else tt.classList.add('hidden');
@@ -4412,7 +4430,7 @@ function hud() {
   $('hpT').textContent = `${Math.ceil(pl.hp)} / ${pl.maxhp}`; $('emb').firstChild.textContent = run.embers;
   $('kills').textContent = run.kills ? `${run.kills} woken` : '';
   $('dist').textContent = dname();
-  $('vig').style.opacity = f < .4 ? (.55 + Math.sin(time * 5) * .2) * (1 - f / .4) + .25 : 0; $('hurtF').style.opacity = Math.max(0, hurtT * 2);
+  $('vig').style.opacity = f < .4 ? (.55 + Math.sin(time * 5) * .2) * (1 - f / .4) + .25 : 0; $('hurtF').style.opacity = Math.max(0, hurtT * 2) * (O.flash ? .35 : 1);
   const cb = $('combo'); cb.style.opacity = comboN > 1 && comboT > 0 ? 1 : 0; if (comboN > 1) { cb.firstChild.textContent = comboN; cb.lastChild.style.width = Math.max(0, comboT / 2.2) * 80 + 'px'; }
   if (boss) { const bf = Math.max(0, boss.hp / boss.maxhp) * 100 + '%'; $('boss').querySelector('i').style.width = bf; $('boss').querySelector('u').style.width = bf; }
   const nf = pl.flareCd > 0 ? 1 - pl.flareCd / pl.flareMax : 1, df = pl.dashCh >= pl.dashMax ? 1 : pl.dashCh > 0 ? 1 : pl.dashCd / pl.dashCdMax;
@@ -4468,10 +4486,11 @@ function frame(now) {
   const rdt = raw > 0 && raw < .2 ? raw : .016; padFrame(rdt); typeFrame(rdt);
   const frz = state === 'play' && !!talk;
   if (paused || frz) dt = 0;
+  if (state === 'play' && O.spd && O.spd < 1) dt *= O.spd;
   if (frz && !paused) { pa.vx = pa.vz = 0; pa.update(rdt, time); for (const e of ents) { e.a.vx = e.a.vz = 0; e.a.update(rdt, time); } }
   if (obSlow > 0 && !paused) { obSlow -= rdt; dt *= .35; }
   if (hitstop > 0) { hitstop -= dt; dt *= .1; }
-  impactT -= dt; G.uImpact.value = impactT > 0 ? 1 : 0; renderer.setClearColor(impactT > 0 ? 0xe8e4d8 : abyss);
+  impactT -= dt; const flashOn = impactT > 0 && !O.flash; G.uImpact.value = flashOn ? 1 : 0; renderer.setClearColor(flashOn ? 0xe8e4d8 : abyss);
   lighting(); update(dt); sceneFx(); updCamera(frz ? rdt : dt); A.music.update(raw > 0 && raw < .2 ? raw : .016, mood()); { const np = A.music.takeNowPlaying(); if (np) nowPlaying(np); }
   if (O.q > 0) { gradeFrame(rdt); post.render(scene, cam); } else renderer.render(scene, cam); portraitFrame(); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
   requestAnimationFrame(frame);

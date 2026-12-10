@@ -239,6 +239,27 @@ body.touch #np.go{animation-name:npR}@keyframes npR{0%{opacity:0;transform:trans
 #vesAb.full .in>svg{stroke:#9ffcf2;filter:drop-shadow(0 0 8px rgba(63,214,200,.9));animation:vpulse .8s ease-in-out infinite alternate}@keyframes vpulse{to{transform:scale(1.15)}}
 #layerAb.live .in>svg{stroke:#ffb347;filter:drop-shadow(0 0 6px rgba(255,179,71,.8))}
 
+/* ---------- accessibility and small screens ---------- */
+#tb{zoom:var(--tbs,1)}
+#boon:not(.hidden)~#hint{display:none}
+body.lefty #bA{right:auto;left:calc(22px + var(--sl))}body.lefty #bD{right:auto;left:calc(132px + var(--sl))}body.lefty #bF{right:auto;left:calc(40px + var(--sl))}body.lefty #bV{right:auto;left:calc(210px + var(--sl))}body.lefty #bS{right:auto;left:calc(150px + var(--sl))}body.lefty #bL{right:auto;left:calc(122px + var(--sl))}
+body.tx1 .panel,body.tx1 #dlg,body.tx1 #tut,body.tx1 #prompt,body.tx1 #hint,body.tx1 #hubHelp{zoom:1.15}
+body.tx2 .panel,body.tx2 #dlg,body.tx2 #tut,body.tx2 #prompt,body.tx2 #hint,body.tx2 #hubHelp{zoom:1.3}
+body.hc .panel,body.hc #dlg,body.hc #hint,body.hc #prompt,body.hc .chip{background:#000!important;border-color:var(--teal)!important}
+body.hc .note,body.hc .tag,body.hc small,body.hc #hubHelp{opacity:1!important;color:var(--bone)}
+body.hc .btn.ghost{box-shadow:inset 0 0 0 2px var(--bone)}
+body.hc .tb{background:rgba(0,0,0,.8);border-width:3px;border-color:var(--teal)}
+body.touch #prompt.pin{left:auto!important;top:auto!important;right:calc(18px + var(--sr));bottom:calc(18px + var(--sb));transform:none;padding:12px 20px 12px 14px;min-height:56px;border-width:2px}
+body.touch #prompt.pin b{font-size:20px}
+@media (max-height:520px){
+  #title{justify-content:center;gap:14px;padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}
+  #title .top{margin-top:0}#title .logo{font-size:min(13vw,72px)}#title .tag{display:none}#title .foot{display:none}
+  #title .menu{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:min(460px,80vw)}
+  #title .menu .btn{font-size:15px;padding:10px 14px;min-height:44px}#title .menu #tPlay{grid-column:1/-1}
+  #dlg{bottom:calc(8px + var(--sb));padding-left:118px;padding-top:10px;padding-bottom:10px}#dlgP{width:110px;height:136px}
+  .panel{padding-top:14px;padding-bottom:14px}
+}
+@media (max-height:520px) and (max-width:640px){#dlg{padding-left:16px}#dlgP{display:none}}
 /* ---------- camp: prompt, dialogue, bench, map, controller glyphs ---------- */
 #hub{pointer-events:none;background:none}#hub button{pointer-events:auto}
 #hubHelp{position:fixed;left:calc(18px + var(--sl));bottom:calc(16px + var(--sb));font-size:12px;opacity:.7;letter-spacing:.04em}
@@ -525,6 +546,16 @@ body.touch #legend{display:none!important}
   <label class="set">Screen shake<input type="range" min="0" max="1.5" step=".05" id="oShk"><output id="oShkV"></output></label>
   <label class="set">Combat effects<input type="range" min=".3" max="1.3" step=".05" id="oFx"><output id="oFxV"></output></label>
   <div class="set">Detail<div class="seg" id="oQ"><button data-q="0">Low</button><button data-q="1">Medium</button><button data-q="2">High</button></div></div>
+  <div class="sh">Accessibility</div>
+  <div class="set">Text size<div class="seg" id="oTxt"><button data-v="0">Normal</button><button data-v="1">Large</button><button data-v="2">Larger</button></div></div>
+  <div class="set">Game speed<div class="seg" id="oSpd"><button data-v="1">100%</button><button data-v="0.85">85%</button><button data-v="0.7">70%</button></div></div><div class="note">Slows the whole fight down: enemies, attacks and you. Menus are not affected.</div>
+  <div class="set">Flashes<div class="seg" id="oFlash"><button data-v="0">Normal</button><button data-v="1">Reduced</button></div></div><div class="note">Reduced: no white impact frames and a softer hurt glow. Turn Screen shake down below too if motion bothers you.</div>
+  <div class="set">High contrast<div class="seg" id="oHc"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="set">Hold to keep striking<div class="seg" id="oHold"><button data-v="0">Off</button><button data-v="1">On</button></div></div><div class="note">Hold Strike and Ode keeps swinging, so you don't have to tap. Holding no longer Gathers.</div>
+  <div class="set">Dialogue text<div class="seg" id="oInst"><button data-v="0">Typed</button><button data-v="1">Instant</button></div></div>
+  <div class="set">Touch buttons<div class="seg" id="oTbs"><button data-v="0.85">Small</button><button data-v="1">Normal</button><button data-v="1.2">Large</button></div></div>
+  <div class="set">Touch layout<div class="seg" id="oLeft"><button data-v="0">Buttons right</button><button data-v="1">Buttons left</button></div></div>
+  <div class="sh">Other</div>
   <div class="set">FPS counter<div class="seg" id="oFps"><button data-v="0">Hide</button><button data-v="1">Show</button></div></div>
   <div class="set">Playtest<div class="seg"><button id="oReports">Copy all reports</button></div></div><div style="font-size:11px;opacity:.6;text-align:right" id="oRepOk"></div>
   <div class="row"><button class="danger" id="oReset">Erase progress</button><button class="btn" id="oBack">Done</button></div>

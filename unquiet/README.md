@@ -176,6 +176,25 @@ Every menu works with the d-pad or stick, plus A and B. A legend in the bottom c
 - **Controller settings.** Vibration strength and stick deadzone sliders.
 - A Flare while Orsolo winds up his hum breaks it, as Calder says.
 
+## Accessibility and phones
+
+Settings has an **Accessibility** section:
+- **Text size** (Normal, Large, Larger) scales menus, dialogue, hints and the words that float over the fight.
+- **Game speed** (100%, 85%, 70%) slows the whole fight down. Menus are not affected.
+- **Flashes: Reduced** removes the white impact frames and softens the hurt glow.
+- **High contrast** makes panels solid black with bright borders and full-strength text.
+- **Hold to keep striking** lets you hold Strike to keep swinging instead of tapping. Holding no longer Gathers while it's on.
+- **Dialogue text: Instant** shows each line at once instead of typing it out.
+- **Touch buttons** (Small, Normal, Large) and **Touch layout** (buttons on the right or the left; the joystick side swaps with them).
+
+On phones:
+- In camp the use prompt is a large button pinned to the bottom right instead of floating over the thing you're near, which could be off the top of a landscape screen.
+- An arrow at the edge of the screen points to the salt arch when it is out of view.
+- Tapping skips a district's arrival card.
+- Short landscape screens get a compact title menu and dialogue box.
+- The first room's enemies come after six seconds even if Ode hasn't walked yet.
+- Erasing a save asks for a second tap instead of a browser dialog, which pages in a frame can't show.
+
 ## Arriving in a district
 
 The first room of each district opens with a short letterboxed shot: the camera starts wide over the room and comes down onto Ode while the district's name comes up and Calder says a line over the radio. The first visit runs about four seconds, later visits about two and a half. Strike, use, Space or Esc skips it. The fight starts when it ends.
