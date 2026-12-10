@@ -207,3 +207,11 @@ which troubles he walked into. At the fire the Static answer to it, once each, t
 - **Kesh**: watches the sky after the kite you let go came back for you.
 
 Fields: `save.lastHappen`, `save.lastOuts`, `save.lastTrb`, passed to the talk context in `tctx()`.
+
+## Ode under his breath
+
+He says a short line over his own head now and then: waking someone ("Take your time. Breathe."), low on
+health ("Still here. Still lit."), a room gone quiet, a dark room ("Just me and the torch, then."), a kept lamp,
+kites, the procession (passed or broken), Hollis looking in ("I heard you. Still not coming."), finding where he
+fell ("Hello, me."), tearing free of the pull ("I don't come home on a string."). Never more than one every
+25 seconds, most only by chance, and no line twice in a run. `ODE_SAYS` and `bark()` in `game.js`.

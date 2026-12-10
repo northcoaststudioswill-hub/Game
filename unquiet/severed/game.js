@@ -2153,6 +2153,18 @@ function punch(x, z, t = .45, w = .35) { camPunch.t = Math.max(camPunch.t, t); c
 // Strike next to it and Ode puts a hand to the glaze. It kneels, the white goes out of it, and it goes home.
 const wakeable = e => 'fgr'.includes(e.t) && !e.dying && !e.waking && e.st !== 'cling' && e.hp <= e.maxhp * .25 && e.stun > 0;
 function wakeTarget() { let b = null, bd = 1.9; for (const e of ents) { if (!wakeable(e)) continue; const d = dist(pa, e.a); if (d < bd) { bd = d; b = e; } } return b; }
+// Ode talks to himself, rarely: one line at a time, never more than one every 25 s, and no line twice in a run
+const ODE_SAYS = {
+  wake: ['Morning.', 'There you are.', 'Take your time. Breathe.', 'Loud is allowed. Go on.'],
+  low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
+  clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
+  hollis: ['I heard you. Still not coming.', 'Look all you want.'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
+  t_dark: ['Just me and the torch, then.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
+};
+function bark(k, ch = 1) {
+  if (!run || state !== 'play' || (run.barkT || 0) > time || Math.random() > ch || !ODE_SAYS[k]) return; const L = ODE_SAYS[k].filter(s => !(run.barked || []).includes(s)); if (!L.length) return;
+  const s = L[ri(L.length)]; (run.barked = run.barked || []).push(s); run.barkT = time + 25; texts.push({ x: pa.x, y: 2.5, z: pa.z, t: 2.2, s: '"' + s + '"', c: '#bfeee6', big: false });
+}
 function doWake(e) {
   pl.atkCd = 1.05; pl.atkT = .9; pl.combo = 0; pl.comboT = 0; pa.yaw = pl.face = Math.atan2(e.a.x - pa.x, e.a.z - pa.z); pl.inv = Math.max(pl.inv, 1);
   e.waking = true; e.stun = Math.max(e.stun, 2); e.a.yaw = Math.atan2(pa.x - e.a.x, pa.z - e.a.z);
@@ -2162,7 +2174,7 @@ function finishWake(e) {
   if (e.dying || !ents.includes(e)) return; const a = e.a;
   e.dying = 2.4; e.woke = 1; e.hp = 0; run.kills++; gainXp(2); run.woken = (run.woken || 0) + 1; save.woken = (save.woken || 0) + 1; if (save.proj.shrine) run.embers += 2;
   a.slots = []; a.play('kneel', { snap: true }); a.wakeK = 0; dropOrbs(a.x, a.z, ED[e.t].ember * 2 + 2);
-  pl.hp = Math.min(pl.maxhp, pl.hp + 6); texts.push({ x: a.x, y: 2.6, z: a.z, t: 1.6, s: 'WOKEN', c: '#ffd9a0', big: true }); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: 1, s: '+6', c: '#ff9a7a' });
+  bark('wake', .35); pl.hp = Math.min(pl.maxhp, pl.hp + 6); texts.push({ x: a.x, y: 2.6, z: a.z, t: 1.6, s: 'WOKEN', c: '#ffd9a0', big: true }); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: 1, s: '+6', c: '#ff9a7a' });
   burst(a.x, 1, a.z, 40, [1, .85, .6], 1.6, 2.2, 1.2); S.reward('gift'); pa.afterimage(.6); lore('lo_wake'); jUnlock('m_wake'); chain(2);
 }
 function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
@@ -2215,7 +2227,7 @@ function takeRobe() {
 function hurtPlayer(d, src = 'the Stillness', noInv) {
   if (!noInv && pa.dashT > 0 && pl.obCd <= 0 && state === 'play' && winT <= 0) offBeat();
   if ((pl.inv > 0 && !noInv) || state !== 'play' || winT > 0) return;
-  if (pl.skinUp && !noInv) { pl.skinUp = false; pl.inv = .6; stamp('Salt Skin'); shards(pa.x, 1.1, pa.z, 8, 2.5); S.crack(); return; } d = Math.max(1, Math.round(d * (1 - pl.dr) * (1 - unb()))); pl.hp -= d; if (!noInv) pl.inv = .7;
+  if (pl.skinUp && !noInv) { pl.skinUp = false; pl.inv = .6; stamp('Salt Skin'); shards(pa.x, 1.1, pa.z, 8, 2.5); S.crack(); return; } d = Math.max(1, Math.round(d * (1 - pl.dr) * (1 - unb()))); pl.hp -= d; if (pl.hp > 0 && pl.hp < pl.maxhp * .3) bark('low', .5); if (!noInv) pl.inv = .7;
   run.cause = src; run.roomDmg += d; run.dmgBy[src] = (run.dmgBy[src] || 0) + d;
   pa.flash = 1; pa.flashCol = [1, .25, .2]; if (!noInv) { addShake(.14); hitstop = .06; pa.burst = 1.2; pa.seize = Math.max(pa.seize, .5); hurtT = .45; { const f = nearestFoe(pa.x, pa.z, null, 6), rel = f ? wrapA(Math.atan2(f.a.x - pa.x, f.a.z - pa.z) - pa.yaw) : 0; pa.play(!f ? 'hurt' : Math.abs(rel) > 2.2 ? 'hurtB' : rel > .7 ? 'hurtL' : rel < -.7 ? 'hurtR' : 'hurt', { react: true, snap: true }); } comboN = 0; } else hurtT = Math.max(hurtT, .15);
   texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '-' + d, c: RED, big: true }); if (!noInv) { shards(pa.x, 1.1, pa.z, 4, 2); starFx(pa.x, 1.2, pa.z, false, 0xff8a8a); } S.hurt(); rum(noInv ? 70 : 220, noInv ? .2 : .9, noInv ? .2 : .6);
@@ -2419,7 +2431,7 @@ function startPull(H) {
   texts.push({ x: pa.x, y: 2.9, z: pa.z, t: 1.8, s: `"${WHISPER[ri(WHISPER.length)]}"`, c: '#c9a8ff', big: false });
   S.windup('b', .5); rum(260, .5, .2); addShake(.08); lore('lo_hold'); hint('pull');
 }
-function endPull(torn) { pl.pull = null; if (tether) tether.visible = false; if (torn) { pa.play('wrench', { snap: true }); pa.afterimage(.4); stamp('Torn free'); run.holdOff = Math.min(.5, (run.holdOff || 0) + .05); burst(pa.x, 1.1, pa.z, 24, C_TEAL, 3, 2, .5); S.crack(); hitstop = .05; } }
+function endPull(torn) { pl.pull = null; if (tether) tether.visible = false; if (torn) { bark('torn', .5); pa.play('wrench', { snap: true }); pa.afterimage(.4); stamp('Torn free'); run.holdOff = Math.min(.5, (run.holdOff || 0) + .05); burst(pa.x, 1.1, pa.z, 24, C_TEAL, 3, 2, .5); S.crack(); hitstop = .05; } }
 
 // Vesper: the dragon that carried Ode out the first time. Fight hard enough and it comes back for a while.
 let vesper = null;
@@ -2779,7 +2791,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; room.calm = 1; pl.flairT = 1.8; gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; room.calm = 1; pl.flairT = 1.8; bark('clear', .25); gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }
@@ -2979,7 +2991,7 @@ function setTrouble() {
   if (!force && (save.runs < 1 || run.reward === 'rest' || run.ch === 'warden' || (run.room === 1 && run.ch === 'street') || Math.random() > .62)) return;
   const W = { bell: d === 3 ? 3 : 1, dark: d === 1 ? 0 : [4, 6, 8].includes(d) ? 2 : 1, tide: d >= 2 ? 1.2 : 0, kites: d >= 2 ? 1 : 0, lamp: 1.2, drill: 1.2 }; delete W[run.lastTrouble]; if (d === 3 && save.guards && save.guards.e) delete W.bell; // Vell is silent: nobody rings the hour
   let k = force, r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); if (!k) for (const [n, w] of Object.entries(W)) { r -= w; if (r <= 0) { k = n; break; } } if (!TROUBLES[k]) return;
-  const T = trouble = { k, objs: [], ann: .5, t: 0 }; run.lastTrouble = k; (run.trbSeen = run.trbSeen || []).push(k); const add = o => { scene.add(o); T.objs.push(o); return o; };
+  const T = trouble = { k, objs: [], ann: .5, t: 0 }; run.lastTrouble = k; (run.trbSeen = run.trbSeen || []).push(k); bark('t_' + k, .6); const add = o => { scene.add(o); T.objs.push(o); return o; };
   if (k === 'bell') { const [x, z] = freeSpot(rnd(-2, 2), rnd(-3, 1), 1.2); T.x = x; T.z = z; T.cd = 5; T.mark = slamMark(scene, x, z, 1.3); T.objs.push(T.mark); T.mark.material.opacity = 0; T.mark.userData.lip.material.opacity = .18; }
   else if (k === 'dark') { startDark(3); bfx.dark.torch = 1; bfx.dark.ta = .88; bfx.dark.P[0].rim.visible = false; }
   else if (k === 'tide') { T.R = 17; const m = new THREE.Mesh(new THREE.RingGeometry(1, 4, 72, 1), basic(0x4a1c8a, .5)); m.rotation.x = -Math.PI / 2; m.position.y = .045; m.renderOrder = 1; add(m); T.m = m; T.rim = add(soundRing(scene, 'hum', 0, 0)); T.tick = 0; }
@@ -3056,21 +3068,21 @@ function happenFrame(dt, playing) {
   const live = ents.filter(e => !e.dying && !e.march && e.st !== 'intro'), fight = !door && (live.length > 0 || tele.length > 0 || waveI < waves.length), sc = 1 + (run.room - 1) * .16;
   if (H.k === 'fell') { const k = .8 + .3 * Math.sin(time * 13) * Math.sin(time * 4.3); H.fl.scale.set(k, 1.6 * k, k);
     if (Math.hypot(pa.x - H.x, pa.z - H.z) < 1) { const n = 6 + 2 * run.room, c = H.h.cause; pl.hp = Math.min(pl.maxhp, pl.hp + 12); S.pickup('balm'); burst(H.x, .5, H.z, 24, C_TEAL, 2.5, 2.5, .8); scene.remove(H.objs[1]); H.fl.visible = false;
-      happenDone(n, 'WHERE YOU FELL', `The last Ode got this far${c ? ', and ' + c + ' stopped them' : ''}. They left ${n} glints, a letter, and a wick still lit.`); lore('lo_fell'); } }
+      bark('fell'); happenDone(n, 'WHERE YOU FELL', `The last Ode got this far${c ? ', and ' + c + ' stopped them' : ''}. They left ${n} glints, a letter, and a wick still lit.`); lore('lo_fell'); } }
   else if (H.k === 'procession') {
     // in the lull after the first wave: a file of the Stilled crosses the room behind a bell. Let them pass and they never look up
     if (H.st === 0 && waveI >= 1 && waveI < waves.length && !live.length && !tele.length) { H.st = 1; H.T = 0; H.m = []; const z0 = clamp(pa.z > 0 ? -4 : 4, -HN + 3, HN - 3), dir = Math.random() < .5 ? 1 : -1; H.dir = dir;
       for (let i = 0; i < 6; i++) { const e = mkEnemy('f', -dir * (HN - 1.2 + i * 1.5), z0 + (i % 2 ? .35 : -.35)); e.march = 1; e.st = 'march'; e.cd = 99; e.mx = dir; e.a.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2; ents.push(e); H.m.push(e); }
       showBanner('A PROCESSION', 'Make way for the Honoured. Keep back and keep your hands down, and they will never look up.'); S.toll(.8); waveT = Math.max(waveT, 1); }
     else if (H.st === 1) { H.T += dt; const M = H.m.filter(e => ents.includes(e) && !e.dying);
-      if (M.some(e => e.hp < e.maxhp || dist(e.a, pa) < 1.15)) { for (const e of M) { e.march = 0; e.st = 'chase'; e.cd = .4 + Math.random() * .6; } S.toll(1.2); addShake(.15); run.outs = [...(run.outs || []), 'seen']; happenDone(0, '', 'They have seen you. All of them.'); }
+      if (M.some(e => e.hp < e.maxhp || dist(e.a, pa) < 1.15)) { for (const e of M) { e.march = 0; e.st = 'chase'; e.cd = .4 + Math.random() * .6; } S.toll(1.2); addShake(.15); run.outs = [...(run.outs || []), 'seen']; bark('seen'); happenDone(0, '', 'They have seen you. All of them.'); }
       else { if (H.T > 3 && Math.floor(H.T / 3) !== Math.floor((H.T - dt) / 3)) S.toll(.45);
         for (const e of M) if (Math.abs(e.a.x) > HN - .5 && e.a.x * H.dir > 0 || H.T > 22) { removeActor(e.a); ents.splice(ents.indexOf(e), 1); }
-        if (!H.m.some(e => ents.includes(e))) { run.outs = [...(run.outs || []), 'slipped']; happenDone(12, '', 'They did not see you. +12 glints, taken from the last one\'s pocket.'); } } } }
+        if (!H.m.some(e => ents.includes(e))) { run.outs = [...(run.outs || []), 'slipped']; bark('slipped'); happenDone(12, '', 'They did not see you. +12 glints, taken from the last one\'s pocket.'); } } } }
   else if (H.k === 'hollis') { // Hollis looks in: every one of them stops and turns its face to Ode, he says what he has to say, and then they come on harder
     if (H.st === 0 && H.t > 3.5 && live.filter(e => !e.cant).length >= 3) { H.st = 1; H.T = 2.1; for (const e of live) if (!e.cant) { e.held = 2.1; e.stun = Math.max(e.stun, 2.1); faceTo(e.a, pa.x, pa.z, 1, 99); }
       pa.seize = Math.max(pa.seize, .7); showBanner('HOLLIS LOOKS IN', HOLLIS_LOOKS() + '  · Hollis'); S.toll(1.4); A.tone(52, 2.2, 'sawtooth', .07, -8); addShake(.2); rum(400, .6, .3); obSlow = Math.max(obSlow, 1.2); }
-    else if (H.st === 1) { H.T -= dt; if (H.T <= 0) { for (const e of live) if (!e.cant) { e.spd *= 1.22; e.cd = Math.min(e.cd, .3); e.a.echoAmt = 1.3; } if (run) run.hold = Math.min(.95, (run.hold || 0) + .08); S.ring(); addShake(.15); happenDone(0); H.h.pay = 1; } } }
+    else if (H.st === 1) { H.T -= dt; if (H.T <= 0) { for (const e of live) if (!e.cant) { e.spd *= 1.22; e.cd = Math.min(e.cd, .3); e.a.echoAmt = 1.3; } if (run) run.hold = Math.min(.95, (run.hold || 0) + .08); S.ring(); addShake(.15); happenDone(0); H.h.pay = 1; bark('hollis'); } } }
   else if (H.k === 'kite') { // a kite Ode let go comes back over the wall, once, for the biggest thing in the room
     if (H.st === 0 && H.t > 3 && live.length >= 2) { const tg = live.filter(e => !e.cant && e.t !== 'w' && !e.hidden).sort((a, b) => b.hp - a.hp)[0]; if (tg) { H.st = 1; H.tg = tg; const k = H.kite = new Kite(); if (!k.group.parent) scene.add(k.group);
         try { if (k.fm) for (const f of k.fm) { f.base.setRGB(.55, 1.15, 1.05); f.m.uniforms.uTint.value.copy(f.base); } else k.mat.uniforms.uTint.value.setRGB(.55, 1.15, 1.05); } catch (err) { }
