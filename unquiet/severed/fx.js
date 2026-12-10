@@ -170,3 +170,15 @@ export function veilTex(rep = 1) {
     VEIL = c; }
   const t = new THREE.CanvasTexture(VEIL); t.wrapS = THREE.RepeatWrapping; t.repeat.x = Math.max(1, Math.round(rep)); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+/* ---------- the Spire's star: each line a stave of five, the middle string pulled taut, beads of hum strung along it ---------- */
+let STAVE = null;
+export function staveTex(rep = 1) {
+  if (!STAVE) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+    for (const [x, w, a] of [[10, 1.5, .35], [21, 1.5, .5], [32, 3, 1], [43, 1.5, .5], [54, 1.5, .35]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x - w / 2, 0, w, 128); } // the stave
+    const gr = g.createLinearGradient(20, 0, 44, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(20, 0, 24, 128); // glow round the string
+    g.fillStyle = '#fff'; for (const y of [18, 70]) { g.beginPath(); g.ellipse(32, y, 6, 9, 0, 0, 6.3); g.fill(); } // two beads of hum per repeat
+    g.fillStyle = 'rgba(255,255,255,.7)'; for (const [x, y] of [[21, 44], [43, 100], [10, 6], [54, 58]]) { g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } // notes on the outer lines
+    STAVE = c; }
+  const t = new THREE.CanvasTexture(STAVE); t.wrapT = THREE.RepeatWrapping; t.repeat.y = Math.max(1, Math.round(rep)); t.colorSpace = THREE.SRGBColorSpace; return t;
+}

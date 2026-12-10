@@ -2,6 +2,7 @@
 // The arena is 24 m square (x and z from -HALF to HALF). Ode walks in from the south (0, HALF - 1.3);
 // the north wall has two doors, at x = -DOORX and x = DOORX. Keep those approaches clear.
 import * as THREE from './three.module.min.js';
+import { staveTex } from './fx.js';
 import { TAGS } from './lyrics.js';
 import { ROCKS } from './rocks.js';
 export const HALF = 12, DOORX = 4.6;
@@ -669,7 +670,7 @@ export function buildRoom(c, spec) {
       const pts = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + Math.PI; pts.push([Math.sin(a) * 8, CZ + Math.cos(a) * 8]); }
       for (let i = 0; i < 7; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 3) % 7], L = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, an = Math.atan2(x1 - x0, z1 - z0);
         const base = box(mx, mz, .12, L, .015, m.brass, false, .012, 11); base.rotation.y = an; base.renderOrder = -1;
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(.7, L), c.basic(0xb27bff, .07, true)); glow.rotation.set(-Math.PI / 2, 0, an); glow.position.set(mx, .03, mz); glow.renderOrder = 1; g.add(glow);
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(.9, L), c.basic(0xb27bff, .07, true)); glow.material.map = staveTex(L / 1.6); glow.material.needsUpdate = true; glow.rotation.set(-Math.PI / 2, 0, an); glow.position.set(mx, .03, mz); glow.renderOrder = 1; g.add(glow);
         room.hepta.push({ x0, z0, x1, z1, m: glow }); }
       for (const [x, z] of pts) { c.mesh(new THREE.CircleGeometry(.35, 20), m.indigo, x, .016, z, g).rotation.x = -Math.PI / 2; }
       // strings from the dark: most hang loose; some still hold a Stilled up like a puppet, toes off the floor

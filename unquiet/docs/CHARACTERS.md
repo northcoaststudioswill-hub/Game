@@ -192,3 +192,5 @@ star is the puppeteer). Otherwise a Cantor's gestures take turns. Table: `SIG` a
 **Their floor art.** The ring with a gap is now a bell's note with a piece broken out of it (the `toll` ring in
 `fx.js`; the gap is still marked teal). The wall of hush that marches down the court is a veil with a row of
 hooded figures in it, one every 1.15 m (`veilTex`).
+The seven lines of the Spire's star are staves now: five lines, the middle string taut, beads of hum strung
+along it. When Hollis lights a line the beads run along it, faster as the hum comes (`staveTex`).
