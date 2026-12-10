@@ -182,6 +182,7 @@ GB.module('sound', { needs: ['render', 'level', 'ui', 'input'] }, (gb) => {
   }
   // A footfall at pos: weight in hero units, pace 0 (walk) .. 1 (sprint), paw for animals.
   function footstep(pos, weight, pace, paw) {
+    gb.emit('footfall', pos, weight || 1, paw);   // kits/decals leaves prints in snow, mud and sand
     if (!SFX.on || !SFX.ctx || SFX.ctx.state !== 'running') return;
     const surface = surfaceAt(pos.x, pos.y + 0.05, pos.z), w = weight || 1, k = (0.55 + 0.6 * (pace || 0)) * wVol(w), pf = wPitch(w);
     const bus = spatial(pos);

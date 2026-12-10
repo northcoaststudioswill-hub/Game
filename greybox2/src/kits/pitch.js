@@ -37,6 +37,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     ['biter', ['spider', 'spiders', 'bug', 'bugs', 'insect', 'insects', 'rat', 'rats', 'beetle', 'beetles', 'critter', 'critters', 'pest', 'pests', 'grub', 'grubs', 'bat', 'bats', 'slime', 'slimes']],
     ['archer', ['archer', 'archers', 'bandit', 'bandits', 'sniper', 'snipers', 'hunter', 'hunters', 'shooter', 'shooters', 'ranger', 'rangers']],
     ['brute', ['brute', 'brutes', 'ogre', 'ogres', 'troll', 'trolls', 'giants', 'golem', 'golems', 'boss', 'bosses', 'knight', 'knights', 'bear', 'bears']],
+    ['statue', ['statue', 'statues', 'weeping', 'mannequin', 'mannequins', 'gargoyle', 'gargoyles']],   // kits/oddfoes: frozen while watched
+    ['phantom', ['phantom', 'phantoms', 'ghosts', 'spirit', 'spirits', 'wraith', 'wraiths', 'specter', 'specters', 'spectre', 'spectres', 'poltergeist', 'poltergeists']],   // blink behind her
     ['grunt', ['goblin', 'goblins', 'zombie', 'zombies', 'skeleton', 'skeletons', 'robot', 'robots', 'guard', 'guards', 'soldier', 'soldiers', 'thug', 'thugs', 'monster', 'monsters', 'enemies', 'enemy', 'orc', 'orcs', 'ghoul', 'ghouls', 'drone', 'drones']]
   ];
   const ROLES = { elder: ['elder', 'mayor', 'chief', 'king', 'queen', 'grandma', 'grandpa'], merchant: ['merchant', 'shopkeeper', 'trader', 'baker', 'smith', 'blacksmith', 'vendor'],

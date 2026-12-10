@@ -200,6 +200,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   the start are not placed at all, so test rings sit 3 m or more out.
 - See-through (kits/seethru): a dithered window cut in the material shaders around her, on by default
   (`"seeThrough": false`). It reads `gb.post.size()` when the post kit draws into its own target.
+- Odd foes (kits/oddfoes): enemy kinds `statue` (still while on screen, fast when not) and `phantom` (blinks to behind
+  her). Decals (kits/decals): footprints on snow/sand/mud floors, snowy or desert biomes and in snow; scorches on `blast`.
+  The sound kit emits `footfall` (pos, weight, paw) on every step.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

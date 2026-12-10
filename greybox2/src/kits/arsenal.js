@@ -116,11 +116,11 @@ GB.module('arsenal', { needs: ['render', 'character', 'ui', 'hero'], uses: ['hea
         w.q = Q.filter((q) => !q.done); break;
       case 'lob': if (fire) { const v = foes(c, P, D.rng); for (let i = 0; i < n; i++) { const e = v.length ? v[Math.floor(Math.random() * v.length)] : null; Q.push({ sx: P.x, sz: P.z, sy: y, tx: e ? e.state.pos.x : P.x + R(-5, 5), tz: e ? e.state.pos.z : P.z + R(-5, 5), u: -i * 0.12, ty: P.y }); } }
         for (const q of Q) { q.u += dt; const u = Math.min(1, Math.max(0, q.u)); const x = q.sx + (q.tx - q.sx) * u, z = q.sz + (q.tz - q.sz) * u, yy = q.sy + (q.ty - q.sy) * u + Math.sin(u * Math.PI) * 4; if (q.u >= 0) ball(x, yy, z, D.c, 1.5);
-          if (q.u >= 1 && !q.done) { q.done = true; fx('flash', x, q.ty + 0.5, z, 1); fx('smoke', x, q.ty + 0.3, z, 6, { scale: 0.6 }); fx('spark', x, q.ty + 0.3, z, 10); if (gb.camera) gb.camera.shake(0.08); for (const e of foes(c, { x, z }, D.rad)) hit(c, e, K, e.state.pos.x - x, e.state.pos.z - z); } }
+          if (q.u >= 1 && !q.done) { q.done = true; gb.emit('blast', x, z, D.rad); fx('flash', x, q.ty + 0.5, z, 1); fx('smoke', x, q.ty + 0.3, z, 6, { scale: 0.6 }); fx('spark', x, q.ty + 0.3, z, 10); if (gb.camera) gb.camera.shake(0.08); for (const e of foes(c, { x, z }, D.rad)) hit(c, e, K, e.state.pos.x - x, e.state.pos.z - z); } }
         w.q = Q.filter((q) => !q.done); break;
       case 'mines': if (fire && Q.length < 8 + extra * 2) Q.push({ x: P.x, z: P.z, y: P.y, t: 0 });
         for (const q of Q) { q.t += dt; ball(q.x, q.y + 0.15, q.z, D.c, 1); if (q.t > 0.4) shape('ring', q.x, q.y + 0.04, q.z, 0.7 + Math.sin(q.t * 8) * 0.12, D.c, 0.5);
-          if ((q.t > 0.4 && foes(c, q, 1.2).length) || q.t > 12) { q.done = true; fx('flash', q.x, q.y + 0.5, q.z, 1); fx('smoke', q.x, q.y + 0.3, q.z, 6, { scale: 0.6 }); for (const e of foes(c, q, D.rad)) hit(c, e, K * 1.5, e.state.pos.x - q.x, e.state.pos.z - q.z); } }
+          if ((q.t > 0.4 && foes(c, q, 1.2).length) || q.t > 12) { q.done = true; gb.emit('blast', q.x, q.z, D.rad); fx('flash', q.x, q.y + 0.5, q.z, 1); fx('smoke', q.x, q.y + 0.3, q.z, 6, { scale: 0.6 }); for (const e of foes(c, q, D.rad)) hit(c, e, K * 1.5, e.state.pos.x - q.x, e.state.pos.z - q.z); } }
         w.q = Q.filter((q) => !q.done); break;
       case 'beam': if (fire) { const e = foes(c, P, D.rng)[0], a = e ? Math.atan2(e.state.pos.z - P.z, e.state.pos.x - P.x) : c.state.yaw; Q.push({ t: 0, a0: a - 0.9 }); }
         for (const q of Q) { q.t += dt; const ang = q.a0 + q.t / D.dur * 1.8, dx = Math.cos(ang), dz = Math.sin(ang); shape('beam', P.x, y, P.z, D.rng, D.c, 0.85, ang);
