@@ -98,6 +98,8 @@ export function createAudio(O) {
     ui(k) { if (k === 'move') tone(1250, .03, 'square', .018); else if (k === 'ok') { tone(660, .07, 'triangle', .06); tone(990, .1, 'triangle', .05, 0, .05); } else if (k === 'back') tone(520, .1, 'triangle', .05, -200); else if (k === 'buy') { tone(660, .12, 'triangle', .06); tone(880, .16, 'triangle', .05, 0, .07); } else if (k === 'no') tone(140, .14, 'square', .05, -30); },
     blip(p = 1) { tone(700 * p + Math.random() * 60, .03, 'square', .012); },
     pause(on) { tone(on ? 440 : 330, .12, 'sine', .07, on ? -200 : 200); },
+    // Vell's one sound: a cracked, breathy human note under the last of the bronze, rising a little and breaking off
+    vellVoice() { noise(.12, .12, 5000, 2500, 1.2, 'bandpass'); for (const [f, v] of [[147, .11], [294, .05], [640, .035], [1100, .02]]) tone(f, 1.1, 'sawtooth', v, f * .12, .12); noise(1.1, .035, 900, 1400, 3, 'bandpass', 0, .12); tone(1318, .25, 'sine', .03, -300); },
     bossFall() { bell(110, .2, 4); noise(1.5, .2, 3000, 200, .7, 'lowpass'); },
     gone() { swell(110, 1.2, 'sine', .08); tone(55, 2.5, 'sine', .2, -25, 1.2); }
   };

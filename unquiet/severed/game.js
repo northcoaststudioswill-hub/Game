@@ -478,7 +478,7 @@ const spec = () => ROUTE[run.room] || {}, dk = () => { const s = spec(); return 
 async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m => $('msg').textContent = m); $('bar').firstChild.style.width = frac * 100 + '%'; }
 (async () => {
   try {
-    Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); await build('ode', CAST[0], .2); await build('calder', CAST[1], .4);
+    Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN(); await build('ode', CAST[0], .2); await build('calder', CAST[1], .4);
     pa = spawnActor('ode'); pa.setWeapon(weapon()); const tb = spawnActor('calder'); camp = [tb];
     calder = tb; tb.x = CAMP.x + HUB.calder[0]; tb.z = CAMP.z + HUB.calder[1]; tb.yaw = tb.baseYaw = HUB.calder[2]; pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI;
     $('load').classList.add('hidden'); showTitle(); requestAnimationFrame(frame);
@@ -490,7 +490,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -560,6 +560,7 @@ function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); campProj(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
   G.uDist.value = 0; pa.U.uControl.value = .12; pa.U.uDesat.value = 0; $('vig').style.opacity = 0; $('hurtF').style.opacity = 0; $('tut').classList.add('hidden'); talk = null; near = null; $('dlg').classList.add('hidden'); hubStats();
+  if ((ODE_LOOK.burns || 0) !== burnsN()) dressOde(true); // a Cantor fell on the last run: the coat shows it
   // the important news is told as soon as Ode wakes; the rest waits for Ode to walk over
   hint('camp'); if (save.deaths >= 3 && !O.assist) hint('unbroken');
   if (save.runs >= 1) lore('lo_hands'); if (save.runs >= 2) lore('lo_salt'); if (save.wins >= 1) lore('lo_seven');
@@ -850,14 +851,16 @@ function gearPick(id) {
   store(); hubStats(); renderGear(`${COATS[k].n}. It suits you.`);
 }
 // a new coat means building Ode again: swap the body in place, keep where they stand
+// the coat carries a burn for each Cantor silenced: Orsolo, Vell, Mereth, Hollis
+function burnsN() { return (save.wins ? 1 : 0) + (save.guards && save.guards.e ? 1 : 0) + (save.guards && save.guards.m ? 1 : 0) + (save.ends ? 1 : 0); }
 let dressing = false;
-async function dressOde() {
+async function dressOde(quiet) {
   if (dressing || !BUILT.ode) return; dressing = true;
-  Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust);
+  Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN();
   try {
     const b = await buildCharacter(CAST[0], () => { }); BUILT.ode = b;
     const old = pa, n = spawnActor('ode'); n.x = old.x; n.z = old.z; n.yaw = old.yaw; removeActor(old); pa = n; pa.setWeapon(weapon());
-    burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); S.pickup('scrap');
+    if (!quiet) { burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); S.pickup('scrap'); }
   } catch (e) { console.error(e); }
   dressing = false;
 }
@@ -1196,7 +1199,8 @@ function guardFall(e) {
   stamp('+2 scrap'); jUnlock(e.t === 'e' ? 'vell' : 'mereth'); lore(e.t === 'e' ? 'lo_vell' : 'lo_mereth');
   showBanner(G.n.replace('CANTOR ', '') + ' FALLS SILENT', e.t === 'e' ? `+${n} glints. Every bell in the yard stops at once.` : `+${n} glints. The lanterns go out, and the stones stay dark.`);
   for (const B of (room && room.bossBells) || []) B.amp = .9;
-  if (e.shM) { scene.remove(e.shM); e.shM = null; } if (e.mark) { scene.remove(e.mark); e.mark = null; } e.a.sink = 0; e.a.group.visible = true;
+  if (e.shM) { scene.remove(e.shM); e.shM = null; } if (e.mark) { scene.remove(e.mark); e.mark = null; } burrowLampOff(e); e.a.sink = 0; e.a.group.visible = true;
+  if (e.t === 'm' && save.guards.m >= 2) lore('lo_she');
 }
 function makeWarden(e, W) {
   e.warden = W; e.maxhp *= 6.5; e.hp = e.maxhp; e.dmg *= 1.3; e.r *= 1.3; e.spd *= .92; e.wT = 5; e.wR = 4; e.enr = 0;
@@ -1545,6 +1549,7 @@ const LORE = [
   { id: 'lo_d4', n: 'The Listening Halls', s: 'district four', t: 'The porcelain ears are older than the Cantors. Someone built them to hear the whole city at once. Now they only listen for a strike, and Hollis listens through them.', tip: 'When an ear glows, it answers. Fight out of its line.' },
   { id: 'lo_gate', n: "Orsolo's gate", s: 'the north wall', t: 'Before he was a Cantor, Orsolo led the Halcyon Youth Choir: forty voices on one note. He still beats time with one finger when he sings the ring.', tip: 'When his finger lifts, the ring is coming. Flare.' },
   { id: 'lo_vell', n: 'Vell', s: 'the Bellyard', t: 'Vell was the apprentice who hung the bell that rang the night of the Hush. The Cantors gave him every bell in the yard for it. He has never once let one go quiet.', tip: 'His swings are marked on the deck before they land. Stand behind him.' },
+  { id: 'lo_she', n: '"She is cold"', s: 'the Honoured Garden', t: 'The great tomb in the oldest ring has a figure lying on it and no name cut in it. It was the first stone in the garden, lit before the Hush, before there was a Stillness to go to. Mereth was a gardener then, and whoever lies there was the reason she started lighting stones. She has lit one for everyone since, so the first would not be alone in the dark. When she says "she is cold", that is who she means.', tip: 'Break her lantern stones and the garden goes dark. That is when she comes for you herself.' },
   { id: 'lo_mereth', n: 'Mereth', s: 'the Honoured Garden', t: 'Mereth tended the garden before it had a single grave in it. She lights a stone for everyone who goes still, and talks to them in the evenings. She thinks of it as company.', tip: 'Her lanterns follow you slowly. Lead them away and let them burn out.' },
   { id: 'lo_tally', n: 'The tally wall', s: 'camp', t: 'The Static never counted the ones they lost. Calder decided to count the ones Ode brings back instead, a mark for each, five to a group, in salt that will outlast the camp.', tip: 'Wake a Stilled instead of breaking it: strike next to one that is stunned and nearly woken.' },
   { id: 'lo_settlers', n: 'The newcomers', s: 'camp', t: 'Every time a Cantor falls, the hum thins in that part of the city, and a few people wake up enough to walk. Most walk toward the only light on the Saltreach: the Static\'s fire.', tip: 'More come when another Cantor falls. Listen to them.' },
@@ -2667,6 +2672,7 @@ function typeFrame(dt) {
   if (talk && talk.n < talk.s.length) { const n0 = Math.floor(talk.n); talk.n = Math.min(talk.s.length, talk.n + dt * 55); const n = Math.floor(talk.n); if (n !== n0) { $('dlgT').textContent = talk.s.slice(0, n); if (n % 3 === 0 && talk.s[n - 1] !== ' ') S.blip(WHO[talk.sp][3]); } }
 }
 function update(dt) {
+  if (pa) { pa.atCamp = state === 'hub' || state === 'title'; pa.fray = pa.atCamp || !run ? 0 : Math.min(1, Math.max(0, (run.room - 1) / (ROOMS - 1)) + (run.ch === 'hall' || run.ch === 'guardian' ? .06 : 0)); }
   if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
   hurtT -= dt; wipeT -= dt; comboT -= dt; if (comboT <= 0) comboN = 0;
   if (tut && tut.step >= TUT.length - 1) { tut.t += dt; if (tut.t > 4.5) tut = null; }
@@ -2851,6 +2857,7 @@ function updEnemy(e, dt, playing) {
     else {
       // the Stillness takes the whole body to porcelain, then it breaks
       a.seize = e.dying < .5 ? 1 : .25; a.control = 1 + (1.3 - e.dying) * 3; a.sink = Math.max(0, (.45 - e.dying) * 2.2);
+      if (e.t === 'e' && e.dying < 1 && !e.gagX) { e.gagX = 1; if (a.regGag) a.regGag(); S.vellVoice(); burst(a.x, 1.75, a.z, 10, [.9, .7, .4], 1.6, 1.5, .5); } // the gag cracks, and he makes one sound
       if (e.dying < .45 && !e.shat) { e.shat = 1; burst(a.x, .8, a.z, 34, C_INK, 3.2, 3.5, .9); burst(a.x, .1, a.z, 12, C_DUST, 2, .6, .6); S.shatter(); shards(a.x, .9, a.z, e.t === 'b' ? 26 : 16, 3.5); crackFx(a.x, a.z, e.t === 'b' ? 1.2 : .8); }
     }
     a.update(dt, time); flashUpd(a, dt); return;
@@ -2958,6 +2965,21 @@ function kiteAI(e, dt, playing) {
 }
 // Hollis: rings and volleys like Orsolo, plus the hum drawn as lines across the floor; kites and the Honoured when hurt,
 // and at the last, Vesper comes on its own.
+// Mereth's lantern stays above ground while she is under it, swinging over the mark that hunts Ode
+function burrowLamp(e) {
+  if (e.lan) return; const g = new THREE.Group(), ch = new THREE.Group(); g.add(ch); ch.position.y = 2.1;
+  const add = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; ch.add(m); return m; };
+  add(new THREE.CylinderGeometry(.008, .008, .5, 4), basic(0x8a6a30, .9), -.25); add(new THREE.CylinderGeometry(.05, .09, .05, 8), basic(0x6a5020, 1), -.5); add(new THREE.CylinderGeometry(.075, .075, .2, 8, 1, true), basic(0xffb060, .28, true), -.63); add(new THREE.CylinderGeometry(.09, .06, .04, 8), basic(0x6a5020, 1), -.75);
+  const fl = add(new THREE.SphereGeometry(.045, 8, 6), basic(0xff5a30, 1, true), -.63), halo = add(new THREE.SphereGeometry(.42, 10, 8), basic(0xff4020, .1, true), -.63);
+  g.position.set(e.cx, 0, e.cz); scene.add(g); e.lan = { g, ch, fl, halo, sw: 0, sv: 0, px: e.cx, pz: e.cz, t: 0 };
+}
+function burrowLampUpd(e, dt, lock) {
+  const L = e.lan; if (!L) return; L.t += dt; const vx = (e.cx - L.px) / Math.max(dt, 1e-3), vz = (e.cz - L.pz) / Math.max(dt, 1e-3); L.px = e.cx; L.pz = e.cz;
+  L.g.position.set(e.cx, 0, e.cz); L.g.rotation.y = Math.atan2(vx, vz) || L.g.rotation.y; const tgt = -Math.min(.6, Math.hypot(vx, vz) * .09) + Math.sin(L.t * 2.1) * .1;
+  L.sv += (tgt - L.sw) * dt * 22; L.sv *= 1 - Math.min(1, dt * 2.5); L.sw += L.sv * dt; L.ch.rotation.x = L.sw; L.ch.rotation.z = Math.sin(L.t * 1.6) * .07;
+  L.ch.position.y = 2.1 - (lock ? Math.min(.5, (L.lk = (L.lk || 0) + dt * 2)) : (L.lk = 0)); const k = (lock ? 1.3 + .5 * Math.sin(time * 40) : .85) + .15 * Math.sin(L.t * 17); L.fl.scale.set(k, 1.6 * k, k); L.halo.material.opacity = .06 + .05 * k;
+}
+function burrowLampOff(e) { if (e.lan) { scene.remove(e.lan.g); e.lan = null; } }
 function clearLines(e) { if (e && e.lines) { e.lines.forEach(l => scene.remove(l.m)); e.lines = null; } }
 // ---- boss arena effects: rings with a gap, the dark and its pools of light, walls of hush, the star, the stillness closing in ----
 let bfx = { gaps: [], dark: null, sweeps: [], star: null, zones: [], orbs: [], beam: null, lines: [] };
@@ -3246,13 +3268,13 @@ function updMereth(e, dt, d, ax, az) {
   else if (e.st === 'orbs') { faceTo(a, pa.x, pa.z, dt, 3); if (e.stT <= 0) { const k = e.phase === 3 ? 4 : 3, base = Math.atan2(pa.x - a.x, pa.z - a.z) + Math.PI; for (let i = 0; i < k; i++) addOrb(a.x, a.z, base + (i - (k - 1) / 2) * .9, e.dmg); S.ring(); e.st = 'idle'; e.cd = 1.6 / sp; } }
   else if (e.st === 'raise') { a.seize = .5; if (e.stT <= 0) { e.st = 'idle'; e.cd = 1.2 / sp; } }
   else if (e.st === 'burrow') { // down, and a mark on the ground hunts Ode; when it stops, she comes up through it. Three times, then she stays up
-    if (!e.hidden) { a.sink = Math.min(2.4, (a.sink || 0) + dt * 4.5); if (e.stT <= 0) { e.hidden = true; a.group.visible = false; e.stT = 1.25; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); } }
-    else { const lock = e.stT < .42;
+    if (!e.hidden) { a.sink = Math.min(2.4, (a.sink || 0) + dt * 4.5); if (e.stT <= 0) { e.hidden = true; a.group.visible = false; e.stT = 1.25; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); burrowLamp(e); } }
+    else { const lock = e.stT < .42; burrowLampUpd(e, dt, lock);
       if (!lock) { const k = Math.hypot(pa.x - e.cx, pa.z - e.cz), st = Math.min(k, 5.2 * dt); if (k > .01) { e.cx += (pa.x - e.cx) / k * st; e.cz += (pa.z - e.cz) / k * st; } }
       if (e.mark) { e.mark.position.set(e.cx, .05, e.cz); e.mark.material.opacity = lock ? .3 + .3 * Math.sin(time * 40) ** 2 : .22; } if (Math.random() < dt * 25) burst(e.cx + rnd(-.8, .8), .05, e.cz + rnd(-.8, .8), 1, C_DUST, 1, 1, .4);
       if (e.stT <= 0) { if (e.mark) { scene.remove(e.mark); e.mark = null; } e.n++;
         if (Math.hypot(pa.x - e.cx, pa.z - e.cz) < 1.6 && pa.dashT <= 0) hurtPlayer(e.dmg * 1.5, 'Cantor Mereth'); burst(e.cx, .3, e.cz, 34, C_DUST, 4, 3, .6); burst(e.cx, .5, e.cz, 14, [1, .75, .4], 3, 2, .5); crackFx(e.cx, e.cz, 1.4); S.slam(); addShake(.2); rum(220, .7, .3);
-        if (e.n >= 3) { a.x = e.cx; a.z = e.cz; collide(a, e.r, false); a.sink = 0; a.group.visible = true; e.hidden = false; e.inv = 0; e.vuln = 2; e.st = 'fallen'; e.stT = 1.6; a.slots = []; a.play('stagger', { snap: true, speed: .7 }); addRing(a.x, a.z, .3, 5, 8, e.dmg); S.ring(); }
+        if (e.n >= 3) { burrowLampOff(e); a.x = e.cx; a.z = e.cz; collide(a, e.r, false); a.sink = 0; a.group.visible = true; e.hidden = false; e.inv = 0; e.vuln = 2; e.st = 'fallen'; e.stT = 1.6; a.slots = []; a.play('stagger', { snap: true, speed: .7 }); addRing(a.x, a.z, .3, 5, 8, e.dmg); S.ring(); }
         else { e.stT = 1.05; e.mark = flat(discGeo, basic(0xffa060, .25, true), e.cx, e.cz, 1.5); bfx.lines.push(e.mark); } } }
   }
   e.moveX = vx; e.moveZ = vz;

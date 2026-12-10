@@ -73,6 +73,12 @@ export function buildCamp(c, C) {
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; put(new THREE.BoxGeometry(.7, .09, .09), m.wood, Math.cos(a) * .18, .2, Math.sin(a) * .18, 10, a); }
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; put(rock(i), m.stone, Math.cos(a) * .62, .07, Math.sin(a) * .62, 7, a).scale.set(.3, .22, .26); }
   const rug = put(new THREE.CylinderGeometry(1.1, 1.1, .02, 24), m.rug, -1.9, .02, 1.4, 3); rug.scale.set(1, 1, .7);
+  { // Ode's bedroll, unrolled on the rug by the fire, with the blanket thrown back and the strap ends loose
+    const bed = c.surfMat(c.envU(), [.32, .2, .12]), bx = -1.95, bz = 1.75, ry = .35;
+    put(new THREE.BoxGeometry(1.75, .05, .62), bed, bx, .055, bz, 3, ry);
+    const head = put(new THREE.CylinderGeometry(.09, .09, .6, 10), bed, bx - Math.cos(ry) * .8, .12, bz + Math.sin(ry) * .8, 3, ry + Math.PI / 2); head.rotation.z = Math.PI / 2;
+    const bl = put(new THREE.BoxGeometry(.8, .04, .58), m.cloth, bx + Math.cos(ry) * .42, .1, bz - Math.sin(ry) * .42, 1, ry + .12); bl.rotation.z = .05;
+    for (const s of [-1, 1]) put(new THREE.BoxGeometry(.03, .012, .3), m.dark, bx - Math.cos(ry) * .55 + s * .12, .09, bz + Math.sin(ry) * .55 + .33, 5, ry + s * .5); }
   const fire = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), c.basic(0xffa030, .9, true)); fire.position.set(C.x, .32, C.z); fire.renderOrder = 1; g.add(fire);
   // logs to sit on
   for (const [x, z, ry] of [[-1.9, .9, .5], [1.2, -1.7, 2.3], [1.4, 1.9, -.9]]) { put(new THREE.CylinderGeometry(.17, .17, 1.3, 10), m.wood, x, .17, z, 10, ry).rotation.z = Math.PI / 2; solid(x, z, .5); }

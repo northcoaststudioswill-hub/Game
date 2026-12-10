@@ -41,6 +41,9 @@ const STRAP = [.2, .12, .07], BRASS = [.7, .52, .2];
 // Ode's kit, painted onto the cloth: a satchel strap from the left shoulder to the right hip, a belt, wraps at the knees
 const odeStrap = (c, x, y) => { const d = (y - .8 * c.H) - (x - .09 * c.H) * 1.55; return Math.abs(d) < .028 * c.H && y > .5 * c.H && y < .84 * c.H; };
 const odeBelt = (c, y) => Math.abs(y - .535 * c.H) < .013 * c.H;
+// a burn on the coat for each Cantor silenced (ODE_LOOK.burns, 0 to 4): a scorched patch with a ragged, ember-brown edge
+const BURNS = [[-.058, .7, 1], [.05, .66, -1], [-.05, .585, -1], [.062, .655, 1]], SCORCH = [.035, .03, .03], SINGE = [.3, .13, .04];
+const odeBurn = (c, x, y, z) => { const n = ODE_LOOK.burns || 0; for (let i = 0; i < n && i < 4; i++) { const B = BURNS[i]; if (z * B[2] < 0) continue; const dx = x / c.H - B[0], dy = y / c.H - B[1], an = Math.atan2(dy, dx), r = Math.hypot(dx, dy * .85) / (1 + .22 * Math.sin(an * 3 + i * 2) + .12 * Math.sin(an * 7 + i)); if (r < .019) return SCORCH; if (r < .027) return SINGE; } return null; };
 const odeKnee = (c, x, y, z) => Math.abs(y - .3 * c.H) < .012 * c.H || Math.abs(y - .27 * c.H) < .006 * c.H;
 
 // Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
@@ -62,7 +65,7 @@ export const CAST = [
     pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : ODE_LOOK.legs },
     shirt(c, ODE_LOOK.shirt),
     jacket(c, ODE_LOOK.coat, {
-      open: .03, bot: .42, colFn: (x, y, z) => odeStrap(c, x, y) ? STRAP : odeBelt(c, y) && z > 0 ? STRAP : ODE_LOOK.coat, tape: maxOf(
+      open: .03, bot: .42, colFn: (x, y, z) => odeStrap(c, x, y) ? STRAP : odeBelt(c, y) && z > 0 ? STRAP : odeBurn(c, x, y, z) || ODE_LOOK.coat, tape: maxOf(
         armTape(c, 0, .07, .01), armTape(c, 0, .1, .008), armTape(c, 1, .2, .01),
         (x, y, z) => band(y, .62 * c.H, .009 * c.H) * (z > 0 && x < 0 ? 1 : 0))
     }), cowl(c, ODE_LOOK.cowl),

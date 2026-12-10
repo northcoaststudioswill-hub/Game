@@ -37,6 +37,7 @@ function kit(a) {
 
 /* ---------- Vell, the Ringer: a hand bell, a yoke of bells on the back, a belt of small ones, a bronze gag ---------- */
 function vell(a) {
+  let gagF = null;
   const { M, add, grp, at, bell } = kit(a), by = a.rig.by, K = a.K, H = a.def.H;
   // the yoke: a curved bronze beam over the shoulders, five bells hung from it, the middle one largest
   const yk = grp(by.chest, 0, .2 * H + .07, -.16);
@@ -56,7 +57,9 @@ function vell(a) {
   // a bronze gag over the mouth: a Cantor of bells does not speak, the bells do
   const hd = grp(by.head, K.hc.x - K.J.head.x, K.hc.y - K.J.head.y, K.hc.z - K.J.head.z);
   const gag = add(hd, new THREE.CylinderGeometry(.1 * K.hs, .105 * K.hs, .05 * K.hs, 14, 1, true, -1.3, 2.6), M.bronze, 11, 0, -.05 * K.hs, .002); gag.material.side = THREE.DoubleSide;
-  add(hd, new THREE.TorusGeometry(.012, .005, 4, 8), M.iron, 5, 0, -.05 * K.hs, .1 * K.hs);
+  const gring = add(hd, new THREE.TorusGeometry(.012, .005, 4, 8), M.iron, 5, 0, -.05 * K.hs, .1 * K.hs);
+  // when he falls the gag cracks down the middle and the two halves drop away
+  a.regGag = () => { if (gagF) return; gag.visible = false; gring.visible = false; gagF = [-1, 1].map(s => { const h = add(hd, new THREE.CylinderGeometry(.1 * K.hs, .105 * K.hs, .05 * K.hs, 7, 1, true, s < 0 ? -1.3 : 0, 1.3), M.bronze, 11, 0, -.05 * K.hs, .002); h.material.side = THREE.DoubleSide; return { h, s, vy: .9, t: 0 }; }); };
   // the hand bell: big, carried low, always swinging a little
   const hb = grp(a.group); const big = bell(hb, .22, .38); big.position.y = -.04; add(hb, new THREE.CylinderGeometry(.03, .035, .32, 8), M.wood, 10, 0, .14, 0); add(hb, new THREE.SphereGeometry(.05, 8, 6), M.bronze, 11, 0, .32, 0);
   const p = V3(); let t = 0, px = 0, pz = 0, swing = 0, sv = 0, lastB = 0;
@@ -65,6 +68,7 @@ function vell(a) {
   return (dt) => {
     t += dt; const vx = (a.x - px) / Math.max(dt, 1e-3), vz = (a.z - pz) / Math.max(dt, 1e-3); px = a.x; pz = a.z; const sp = Math.min(6, Math.hypot(vx, vz)), seize = a.seize || 0;
     if ((a.burst || 0) > 1 && lastB <= 1) sv += 9; lastB = a.burst || 0;
+    if (gagF) for (const F of gagF) { F.t += dt; F.vy -= 7 * dt; F.h.position.x += F.s * .5 * dt; F.h.position.y += F.vy * dt; F.h.position.z += .3 * dt; F.h.rotation.z += F.s * 5 * dt; F.h.rotation.x += 3 * dt; if (F.t > 1.1) F.h.visible = false; }
     for (const B of bells) if (B.fall) { const F = B.fall; if (!F.done) { F.t += dt; F.vy -= 14 * dt; B.g.position.y += F.vy * dt; B.g.rotation.x += dt * 6; if (F.t > .9) { B.g.visible = false; F.done = true; } } }
     for (const B of bells) { if (B.fall) continue; const tgt = Math.sin(t * 2.2 + B.ph) * (.08 + sp * .05) + seize * Math.sin(t * 30 + B.ph) * .3; B.v += (tgt - B.o) * dt * 40; B.v *= 1 - Math.min(1, dt * 5); B.o += B.v * dt; B.g.rotation.x = B.o; B.g.rotation.z = B.o * .5; B.b.clap.rotation.x = -B.o * 1.6; }
     for (const B of bb) B.g.rotation.x = Math.sin(t * 3 + B.ph) * (.1 + sp * .08);
@@ -177,8 +181,18 @@ function ode(a) {
   const roll = grp(by.chest, 0, .02, -.17); const r = add(roll, new THREE.CylinderGeometry(.075, .075, .42, 10), M.cord, 3); r.rotation.z = Math.PI / 2;
   for (const s of [-1, 1]) add(roll, new THREE.TorusGeometry(.078, .01, 4, 10), M.dark, 5, s * .13, 0, 0).rotation.y = Math.PI / 2;
   const wk = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 5), glowM(0x3fd6c8, .95)); wk.position.set(.07, .17, .1); by.chest.add(wk); wk.scale.set(1, 1.6, 1);
+  // the wraps at the knees and wrists come loose as a run goes on: a.fray runs 0 (fresh, at camp) to 1 (the Spire)
+  const tails = [];
+  for (const [bone, x, y, z, len, ph] of [['shinL', .045, .02, .0, .2, 0], ['shinR', -.045, -.01, .0, .24, 1.9], ['shinL', -.03, .0, -.035, .15, 3.1], ['shinR', .03, .03, -.035, .17, 4.4], ['farmR', 0, -.2, -.03, .16, 5.2], ['farmL', 0, -.17, -.03, .13, 2.5]]) {
+    if (!by[bone]) continue; const g = grp(by[bone], x, y, z), geo = new THREE.PlaneGeometry(.022, len, 1, 3); geo.translate(0, -len / 2, 0);
+    const m = add(g, geo, M.cord, 2); m.material.side = THREE.DoubleSide; g.visible = false; tails.push({ g, ph, at: tails.length / 6 });
+  }
   let t = 0;
-  return (dt) => { t += dt; const k = .8 + .2 * Math.sin(t * 15) * Math.sin(t * 4.1); wk.scale.set(k, 1.6 * k, k); fl.rotation.x = Math.sin(t * 3) * .05 + Math.min(.4, Math.hypot(a.vx, a.vz) * .04) * Math.sin(a.phase || 0); };
+  return (dt) => { t += dt; const k = .8 + .2 * Math.sin(t * 15) * Math.sin(t * 4.1); wk.scale.set(k, 1.6 * k, k);
+    roll.visible = !a.atCamp; // at camp the bedroll lies by the fire
+    const fr = a.fray || 0, sp = Math.min(6, Math.hypot(a.vx || 0, a.vz || 0));
+    for (const T of tails) { const s = Math.min(1, Math.max(0, (fr - T.at * .8) * 4)); T.g.visible = s > .02; if (!T.g.visible) continue; T.g.scale.set(1, s, 1);
+      T.g.rotation.x = -.25 - sp * .14 + Math.sin(t * 5.3 + T.ph) * (.12 + sp * .06); T.g.rotation.z = Math.sin(t * 3.7 + T.ph * 2) * (.15 + sp * .04); } fl.rotation.x = Math.sin(t * 3) * .05 + Math.min(.4, Math.hypot(a.vx, a.vz) * .04) * Math.sin(a.phase || 0); };
 }
 
 const SETS = { vell, mereth, orsolo, hollis, ode };

@@ -52,10 +52,10 @@ The other coats (Signal, Night run, Lamplighter red, Broken grey, Dawn, Unglazed
 
 **Code.** `CAST[0]` in `cast.js` (body and painted kit), `ode()` in `regalia.js` (bedroll, flask, wick), weapons in `si-anim.js`.
 
-**Next (not built).**
-- The bedroll comes off and lies by the fire at camp.
-- Wraps that fray more the further a run goes, and are fresh again at camp.
-- A burn mark on the coat for each Cantor silenced.
+**Built from the old "next" list.**
+- The bedroll comes off at camp and lies unrolled on the rug by the fire (`a.atCamp` in `ode()`, the bed itself in `hub.js`).
+- The wraps fray the further a run goes: loose ends trail from the knees and wrists, one more every district or so, and are fresh again at camp (`a.fray`, set in `update()` in `game.js`).
+- The coat carries a burn for each Cantor silenced, up to four: Orsolo, Vell, Mereth, Hollis (`odeBurn` in `cast.js`, counted by `burnsN()` in `game.js`). A new burn shows the next time Ode wakes at camp.
 
 ---
 
@@ -87,7 +87,7 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 
 **Next (not built).**
 - ~~The torn-off bells stay on the deck as obstacles that ring when struck.~~ **Built:** each torn bell drops onto the deck near him and stays there, solid. Strike one and it tolls, rocking and stunning any Stilled within reach (`deckBell`, `ringDeck` in `game.js`).
-- His death: the gag cracks and he makes one sound.
+- ~~His death: the gag cracks and he makes one sound.~~ **Built:** as he falls the gag splits down the middle, the halves drop, and there is one cracked human note (`regGag` in `regalia.js`, `vellVoice` in `audio.js`).
 
 ### Cantor Mereth, keeper of the Honoured Garden (sixth of seven)
 
@@ -111,8 +111,8 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 **Voice.** Phase 2: "Light the stones. All of them. She is cold." Phase 3: "Then I will come up and fetch you myself."
 
 **Next (not built).**
-- While she is under the ground, her lantern stays on the surface, swinging above the hunting mark.
-- Who "she" is in "she is cold" (the garden, or someone in it) is a lore thread for the journal.
+- ~~While she is under the ground, her lantern stays on the surface, swinging above the hunting mark.~~ **Built:** the lantern hangs over the mark, trails behind as it hunts, and dips and flares when the mark stops (`burrowLamp` in `game.js`).
+- ~~Who "she" is in "she is cold" is a lore thread for the journal.~~ **Built:** silence Mereth a second time and the journal gains *"She is cold"*: the nameless first tomb in the garden (`lo_she`).
 
 ### Cantor Orsolo, keeper of the north gate (second of seven)
 
