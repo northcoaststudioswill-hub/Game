@@ -1698,10 +1698,10 @@ Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (in
 night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
 Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
 postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
-postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name).
+postGlitch(secs, strength) a short burst of broken signal; postImpact(secs) an inverted two-tone ink frame for a big hit; postOff(); postState(). Events: postLook (name).
 ```
 
-kit: `post`, `postFlash`, `postGlitch`, `postLook`, `postLooks`, `postNow`, `postOff`, `postState`, `postTransition`
+kit: `post`, `postFlash`, `postGlitch`, `postImpact`, `postLook`, `postLooks`, `postNow`, `postOff`, `postState`, `postTransition`
 
 ## powers
 
@@ -2119,6 +2119,23 @@ Event: terrain (the height map, or null).
 ```
 
 kit: `terrain`, `terrainNow`, `terrainOptions`
+
+## toon
+
+*kits · on · needs render · uses post, hero*
+
+```
+TOON: a cel-shaded cartoon look. Every lit material's light is cut into a few flat bands (with a bright rim on the
+lit edge), the screen gets ink lines on the edges (the post kit), and big hits flash an impact frame: a couple of
+frames of inverted two-tone ink (post kit postImpact). Works with the textured and glazed looks and the other kits that
+patch materials (seethru, haze, psx, glaze): the bands go in just before tone mapping, after everyone else.
+Game file: "toon": true | { "bands": 3, "ink": 0.32, "rim": 0.35, "impact": true, "sat": 1.15 }. Off unless a game asks
+(the prompter turns it on for anime, cartoon, cel-shaded, manga, comic book).
+Impact frames come on a hit of `impact.hit` (20) or more, a boss hit, a boss down, the last foe and her own heavy falls.
+Kit: toon(on | values), toonState(), impactFrame(secs). Event: impactFrame.
+```
+
+kit: `impactFrame`, `toon`, `toonState`
 
 ## trail
 

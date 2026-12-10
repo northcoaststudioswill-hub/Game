@@ -261,6 +261,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Persona (kits/persona): a motion afterPose layer + a `speed` hook from a design's `persona`/`gait` (preset or numbers)
   or its face temper; values are relative to plain, so plain changes nothing. Joint signs: spine x+ leans forward,
   shoulder x- lifts the arm forward, elbow x- bends, clavicle z is up on L and down on R. `kit.gesture(c, name)`.
+- Toon (kits/toon): `"toon": true` cuts lit materials' light into bands before tone mapping (after seethru, haze, psx,
+  glaze), adds post edge ink unless the game has its own post look, and fires `postImpact` (an inverted two-tone frame) on
+  hits of 20+, boss hits, boss deaths, `lastFoe` and hard landings (0.5 s apart). Prompt words: anime, cartoon, cel, manga.
 - Connected by the prompter: boss words (boss, final boss, warlord ...) or a dungeon with 4+ foes add one sprung brute
   boss at the far end; talkers get a persona by role (elder, brisk merchant, proud guard, swagger friend) and gesture
   on each talk line from its words (welcome -> beckon, ? -> think, ! -> fist, no -> no). The quality tiers also set

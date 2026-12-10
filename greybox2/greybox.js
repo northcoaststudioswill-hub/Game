@@ -14198,6 +14198,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.post = postWord(lower);
     P.haze = /\b(mist|misty|haze|hazy|marsh(es|land)?|swamps?|bogs?|moors?|valley|misty valley|morning fog|fen)\b/.test(lower);   // kits/haze
     if (!P.haze && /\b(clouds?|cloudy heights|above the clouds|sky ?high)\b/.test(lower) && P.genre === 'course') P.haze = { color: '#f2f5fa', density: 14, height: 1.6, base: 0 };   // a sea of cloud under the course
+    P.toon = /\b(anime|cartoon(y|ish)?|cel[- ]?shaded|toon|toony|manga|comic[- ]book|saturday morning)\b/.test(lower);   // kits/toon
     P.psx = /\b(ps1|psx|ps one|n64|32-bit|old console)\b/.test(lower);   // kits/psx: the vertex wobble too
     if (P.alwaysDay) P.dayCycle = false;
     else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
@@ -14542,6 +14543,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (P.weather !== 'clear' || P.hour !== 12 || P.dayCycle) add('Weather', P.weather + (P.hour !== 12 ? ', at ' + P.hour + ':00' : '') + (P.dayCycle ? ', with a day and night cycle' : ''));
     if (P.arsenal) add('Weapons', 'orbiting stones that fire by themselves; foes drop sparks, level ups offer new weapons (16 kinds)');
     if (P.post) add('Look', 'a ' + P.post + ' screen look over the picture' + (P.psx ? ', with wobbling polygons' : ''));
+    if (P.toon) add('Look', 'cel-shaded cartoon: flat light bands, ink lines, impact frames on big hits');
     if (P.haze) add('Air', P.haze === true ? 'low mist that pools in the hollows and over water' : 'a sea of cloud below');
     if (P.look === 'glazed') add('Look', 'glazed toy materials (' + P.glaze + ' colours)');
     // the game file
@@ -14564,7 +14566,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : P.look === 'glazed' ? 'glazed' : 'textured', glaze: P.glaze ? { palette: P.glaze } : undefined, spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
+      economy, music, weather, daynight, post: P.post ? { look: P.post } : undefined, psx: P.psx || undefined, toon: P.toon || undefined, haze: P.haze ? (P.haze === true ? true : P.haze) : undefined, arsenal: P.arsenal ? { weapons: ['orbit'], xp: true } : undefined, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined, map: mapOpts,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -18740,6 +18742,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Spring boss bodies: weight, flinch, chains, glowing tells', 'module', 'Bosses move with weight: every upper-body joint chases its pose on a spring (swings overshoot, big bodies lag), they flinch the way a hit came, squash and stretch on jumps and landings, hands glow through the wind-up, and chains hanging off the back swing (kits/springs).', '"springs": { "who": "bosses", "chains": 3 }', 'boss bosses heavy weight springy overshoot secondary motion follow through flinch squash stretch telegraph glow wind up chains hanging cloak sway juicy animation'],
     ['Giant beetle: six legs on the real ground', 'creature', 'A six-legged beetle whose feet plant on the actual ground (two-bone IK) and step in tripods; the body tilts to fit its feet, front legs strike, it curls up when beaten. A species for characters, pets and enemies (enemy kind beetle).', '{ "type": "enemy", "kind": "beetle", "at": [0, 0, 8] }', 'beetle beetles insect insects bug ant ants mantis roach six legs hexapod crawler giant bug creature legs ik feet planted'],
     ['Personality walks and acted gestures (persona)', 'module', 'Everyone walks like themself: a persona (proud, timid, weary, swagger, brisk, graceful, elder, sneaky, hulking) sets lean, head, shoulders, arm swing, hip sway and pace; talkers beat their hands with the words; gestures shrug, nod, no, think, sigh, scoff, beckon, fist (kits/persona).', '"design": { "persona": "proud" }  ·  kit.gesture(c, "shrug")', 'persona personality walk style gait swagger proud timid weary old elder posture gesture gestures shrug nod shake head think beckon fist pump talking hands body language acting cutscene'],
+    ['Cartoon / anime cel shading and impact frames (toon)', 'module', 'A cel-shaded look: every lit material gets flat light bands and a bright rim, the screen gets ink lines, and big hits flash an inverted two-tone impact frame for a few frames.', '"toon": true (or { "bands": 3, "ink": 0.32, "rim": 0.35, "impact": true }); kit.toon(on), kit.impactFrame(secs), kit.postImpact(secs)', 'cartoon anime cel shaded toon manga comic book flat shading outline ink impact frame big hit flash inverted'],
     ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "turfs", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
@@ -19801,11 +19804,11 @@ GB.layer = 'kits';
    night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
    Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
    postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
-   postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
+   postGlitch(secs, strength) a short burst of broken signal; postImpact(secs) an inverted two-tone ink frame for a big hit; postOff(); postState(). Events: postLook (name). */
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -19833,7 +19836,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -19884,6 +19887,11 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
         float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
         if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
+        if (uImpact > 0.0) {   // an impact frame: the picture as two inked tones, inverted, with warm colours kept as orange (a big hit)
+          float L = dot(c, vec3(0.299, 0.587, 0.114)), ink = 1.0 - step(0.5, L);
+          float warm = smoothstep(0.18, 0.35, c.r - c.b) * step(0.45, c.r);
+          vec3 two = mix(vec3(0.075, 0.065, 0.07), vec3(0.93, 0.9, 0.84), ink); two = mix(two, vec3(1.0, 0.45, 0.22), warm * 0.9);
+          c = mix(c, two, uImpact); }
         if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
         c = mix(c, uFlashCol, uFlash);
         gl_FragColor = vec4(c, 1.0);
@@ -19975,6 +19983,10 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   const GL = { t: 0, d: 1, k: 0 };
   function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
   gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
+  // an impact frame: a few frames of inverted two-tone ink; the post pass turns itself on for it and off again after
+  const IM = { t: 0, wasOn: true };
+  function impact(secs) { IM.wasOn = IM.t > 0 ? IM.wasOn : ST.on; on(); IM.t = Math.max(IM.t, secs || 0.07); F.impact = 1; }
+  gb.phase('ui', (dt) => { if (IM.t <= 0) return; IM.t -= gb.time && gb.time.raw != null ? gb.time.raw : dt; if (IM.t <= 0) { F.impact = 0; if (!IM.wasOn && !ST.look && !Object.keys(FT).length) off(); } });
   function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
 
   const cfg = gb.config.post;
@@ -19984,7 +19996,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
     return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
   return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
-    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off,
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off, postImpact: (secs) => impact(secs),
       postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
 
@@ -25492,6 +25504,92 @@ GB.module('tail', { needs: ['character', 'creatures', 'motion', 'input', 'camera
       tail: (c) => { c = c || gb.hero.hero; if (isShiba(c)) { const S = st(c); if (S.state === 'idle') shoot(c, S); else if (S.held) throwHeld(c, S); } },
       bigTail: (on, c) => { c = c || gb.hero.hero; st(c).huge = on === undefined ? !st(c).huge : !!on; return st(c).huge; }
     } };
+});
+
+// ===== kits/toon  (src/kits/toon.js)
+GB.layer = 'kits';
+/* TOON: a cel-shaded cartoon look. Every lit material's light is cut into a few flat bands (with a bright rim on the
+   lit edge), the screen gets ink lines on the edges (the post kit), and big hits flash an impact frame: a couple of
+   frames of inverted two-tone ink (post kit postImpact). Works with the textured and glazed looks and the other kits that
+   patch materials (seethru, haze, psx, glaze): the bands go in just before tone mapping, after everyone else.
+   Game file: "toon": true | { "bands": 3, "ink": 0.32, "rim": 0.35, "impact": true, "sat": 1.15 }. Off unless a game asks
+   (the prompter turns it on for anime, cartoon, cel-shaded, manga, comic book).
+   Impact frames come on a hit of `impact.hit` (20) or more, a boss hit, a boss down, the last foe and her own heavy falls.
+   Kit: toon(on | values), toonState(), impactFrame(secs). Event: impactFrame. */
+GB.module('toon', { needs: ['render'], uses: ['post', 'hero'] }, (gb) => {
+  const cfg = gb.config.toon;
+  const O = Object.assign({ bands: 3, ink: 0.32, rim: 0.35, impact: true, sat: 1.15, hit: 20 }, typeof cfg === 'object' && cfg ? cfg : {});
+  const ST = { on: !!cfg, patched: 0, t: 0, frames: 0, last: -9, clock: 0 };
+  const U = { uToon: { value: 0 }, uToonBands: { value: O.bands }, uToonRim: { value: O.rim } };
+  const done = new WeakSet();
+  // the light this pixel got = its colour over its own albedo; cut into bands; a thin rim where the lit side turns away
+  const BAND = `
+    if (uToon > 0.0) {
+      vec3 tAlb = max(diffuseColor.rgb, vec3(0.02));
+      float tL = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)) / max(dot(tAlb, vec3(0.299, 0.587, 0.114)), 0.02);
+      float tq = tL < 0.12 ? 0.3 : (uToonBands > 2.5 ? (tL < 0.45 ? 0.55 : (tL < 0.85 ? 0.82 : 1.05)) : (tL < 0.5 ? 0.55 : 1.0));
+      if (tL > 1.6) tq = tL;   // glows and lamps stay bright
+      vec3 tC = gl_FragColor.rgb * (tq / max(tL, 0.02));
+      vec3 tV = normalize(vViewPosition), tN = normalize(normal);
+      float tR = pow(1.0 - abs(dot(tN, -tV)), 3.0);
+      tC += tAlb * step(0.55, tR) * uToonRim * step(0.4, tL);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, tC, uToon);
+    }
+    #include <tonemapping_fragment>`;
+  function patchMat(m) {
+    if (!m || done.has(m) || m.isShaderMaterial || m.isSpriteMaterial || m.isPointsMaterial || m.isLineBasicMaterial || m.isMeshBasicMaterial) return;
+    if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial)) return;
+    done.add(m); ST.patched++;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      Object.assign(sh.uniforms, U);
+      if (sh.fragmentShader.includes('#include <tonemapping_fragment>') && sh.fragmentShader.includes('vViewPosition'))
+        sh.fragmentShader = 'uniform float uToon, uToonBands, uToonRim;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', BAND);
+    };
+    const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+    m.customProgramCacheKey = () => (pk ? pk() : '') + (prev ? prev.toString().length : '') + '|toon';
+    m.needsUpdate = true;
+  }
+  const walk = (o) => { if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) for (const m of [].concat(o.material)) patchMat(m); for (const ch of o.children) walk(ch); };
+  // ink on the edges and a little more colour: only when the game has not asked for its own screen look
+  let inked = false;
+  function ink(on) {
+    const P = gb.post; if (!P || !gb.kit.post) return;
+    if (on && !gb.config.post) { gb.kit.postNow({ edge: O.ink, sat: O.sat, contrast: 1.05 }); inked = true; }
+    else if (!on && inked) { gb.kit.postNow({ edge: 0, sat: 1, contrast: 1 }); inked = false; }
+  }
+  gb.phase('ui', (dt) => {
+    ST.clock += dt;
+    U.uToon.value = ST.on ? 1 : 0;
+    if (!ST.on) return;
+    if ((ST.t -= dt) <= 0) { ST.t = 2; walk(gb.render.scene); }
+  });
+  gb.on('started', () => { if (ST.on) { walk(gb.render.scene); ink(true); } });
+  if (ST.on) setTimeout(() => { if (ST.on && !inked) ink(true); }, 0);
+  // impact frames
+  function impactFrame(secs) {
+    const t = ST.clock;
+    if (t - ST.last < 0.5) return false;   // not every hit in a flurry
+    ST.last = t; ST.frames++;
+    if (gb.kit.postImpact) gb.kit.postImpact(secs || 0.07);
+    gb.emit('impactFrame');
+    return true;
+  }
+  const isHero = (c) => gb.hero && c === gb.hero.hero;
+  const isBoss = (c) => !!(c && (c.turfBoss || (c.enemy && (c.enemy.boss || (c.enemy.K && c.enemy.K.health >= 80)))));
+  gb.on('hurt', (c, amount, from) => {
+    if (!ST.on || !O.impact) return;
+    if ((amount || 0) >= O.hit || (isBoss(c) && isHero(from)) || (isHero(c) && isBoss(from))) impactFrame();
+  });
+  gb.on('died', (c) => { if (ST.on && O.impact && isBoss(c)) impactFrame(0.12); });
+  gb.on('lastFoe', () => { if (ST.on && O.impact) impactFrame(0.1); });
+  gb.on('landed', (c, impact) => { if (ST.on && O.impact && isHero(c) && impact > 14) impactFrame(); });
+  return { U, ST, kit: {
+    toon: (v) => { if (v && typeof v === 'object') Object.assign(O, v); ST.on = v !== false; U.uToonBands.value = O.bands; U.uToonRim.value = O.rim; ST.t = 0; if (ST.on) walk(gb.render.scene); ink(ST.on); return ST.on; },
+    toonState: () => ({ on: ST.on, patched: ST.patched, impacts: ST.frames, bands: O.bands, inked }),
+    impactFrame: (secs) => impactFrame(secs)
+  } };
 });
 
 // ===== kits/trail  (src/kits/trail.js)

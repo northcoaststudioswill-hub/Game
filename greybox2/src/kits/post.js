@@ -7,11 +7,11 @@
    night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
    Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
    postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
-   postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
+   postGlitch(secs, strength) a short burst of broken signal; postImpact(secs) an inverted two-tone ink frame for a big hit; postOff(); postState(). Events: postLook (name). */
 GB.module('post', { needs: ['render'] }, (gb) => {
   const { renderer, scene, camera } = gb.render;
   const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0 };
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0, impact: 0 };
   const LOOKS = {
     clean: {},
     film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
@@ -39,7 +39,7 @@ GB.module('post', { needs: ['render'] }, (gb) => {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch, uImpact; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
       vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
       float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -90,6 +90,11 @@ GB.module('post', { needs: ['render'] }, (gb) => {
         c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
         float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
         if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
+        if (uImpact > 0.0) {   // an impact frame: the picture as two inked tones, inverted, with warm colours kept as orange (a big hit)
+          float L = dot(c, vec3(0.299, 0.587, 0.114)), ink = 1.0 - step(0.5, L);
+          float warm = smoothstep(0.18, 0.35, c.r - c.b) * step(0.45, c.r);
+          vec3 two = mix(vec3(0.075, 0.065, 0.07), vec3(0.93, 0.9, 0.84), ink); two = mix(two, vec3(1.0, 0.45, 0.22), warm * 0.9);
+          c = mix(c, two, uImpact); }
         if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
         c = mix(c, uFlashCol, uFlash);
         gl_FragColor = vec4(c, 1.0);
@@ -181,6 +186,10 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   const GL = { t: 0, d: 1, k: 0 };
   function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
   gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
+  // an impact frame: a few frames of inverted two-tone ink; the post pass turns itself on for it and off again after
+  const IM = { t: 0, wasOn: true };
+  function impact(secs) { IM.wasOn = IM.t > 0 ? IM.wasOn : ST.on; on(); IM.t = Math.max(IM.t, secs || 0.07); F.impact = 1; }
+  gb.phase('ui', (dt) => { if (IM.t <= 0) return; IM.t -= gb.time && gb.time.raw != null ? gb.time.raw : dt; if (IM.t <= 0) { F.impact = 0; if (!IM.wasOn && !ST.look && !Object.keys(FT).length) off(); } });
   function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
 
   const cfg = gb.config.post;
@@ -190,6 +199,6 @@ GB.module('post', { needs: ['render'] }, (gb) => {
   function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
     return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
   return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
-    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off,
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off, postImpact: (secs) => impact(secs),
       postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
