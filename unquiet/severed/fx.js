@@ -55,7 +55,7 @@ export function humMark(scene, x, z, r) { return lay(DISC, flatMat(sealTex(), 0x
 
 /* ---------- rings of sound: one shader, drawn in metres so the band stays the same width however far it has travelled ---------- */
 const RING_FS = `
-varying vec2 vP; uniform float uR, uT, uA; uniform int uK; uniform vec3 uC;
+varying vec2 vP; uniform float uR, uT, uA, uG, uW; uniform int uK; uniform vec3 uC;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float d = length(vP), b = d - uR, an = atan(vP.y, vP.x), a = 0.; vec3 col = uC;
@@ -70,13 +70,14 @@ void main() {
   } else { // porcelain grit thrown out along the floor
     float n = h(floor(vP * 11.)), m = h(floor(vP * 23.)); a = smoothstep(.34, 0., abs(b)) * (step(.6, n) * .8 + step(.8, m) * .6) + smoothstep(.05, 0., abs(b)) * .5;
   }
+  if (uW > 0.) { float dg = abs(mod(an - uG + 3.14159265, 6.2831853) - 3.14159265); a *= smoothstep(uW * .85, uW * 1.1, dg); } // a piece broken out of the ring
   gl_FragColor = vec4(col, clamp(a, 0., 1.) * uA);
 }`;
 const RING_VS = 'varying vec2 vP; uniform float uS; void main() { vP = position.xy * uS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 const PLANE = new THREE.PlaneGeometry(2, 2);
-export const RINGS = { hum: [0, 0xa24cff], bell: [1, 0xd08a3a], lamp: [2, 0xffa850], dust: [3, 0xe8e4d8] };
+export const RINGS = { hum: [0, 0xa24cff], bell: [1, 0xd08a3a], toll: [1, 0xa24cff], lamp: [2, 0xffa850], dust: [3, 0xe8e4d8] };
 export function soundRing(scene, kind, x, z) {
-  const [k, c] = RINGS[kind] || RINGS.hum, mat = new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uT: { value: 0 }, uA: { value: 1 }, uS: { value: 1 }, uK: { value: k }, uC: { value: new THREE.Color(c) } }, vertexShader: RING_VS, fragmentShader: RING_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: k === 3 ? THREE.NormalBlending : THREE.AdditiveBlending });
+  const [k, c] = RINGS[kind] || RINGS.hum, mat = new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uT: { value: 0 }, uA: { value: 1 }, uS: { value: 1 }, uK: { value: k }, uG: { value: 0 }, uW: { value: 0 }, uC: { value: new THREE.Color(c) } }, vertexShader: RING_VS, fragmentShader: RING_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: k === 3 ? THREE.NormalBlending : THREE.AdditiveBlending });
   const m = new THREE.Mesh(PLANE, mat); m.position.set(x, .04, z); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; m.frustumCulled = false; m.userData.snd = 1; scene.add(m); return m;
 }
 export function soundRingSet(m, r, time, alpha) { const s = Math.max(.01, r + 1.3), u = m.material.uniforms; m.scale.setScalar(s); u.uS.value = s; u.uR.value = r; u.uT.value = time; u.uA.value = alpha; }
@@ -157,3 +158,15 @@ const sweepTex = () => tex('sweep', 256, (g, R) => {
   g.strokeStyle = '#fff'; for (const [k, w] of [[.97, 6], [.86, 3], [.72, 2], [.55, 2], [.36, 1.5]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, R * k, 0, 6.3); g.stroke(); }
 });
 export const zoneTex = (kind, src) => kind === 'cone' ? sweepTex() : src === 'a falling bell' ? bellMouthTex() : null;
+
+/* ---------- the procession's veil: a row of hooded shapes seen through gauze, walking in step. One figure per 1.15 m ---------- */
+let VEIL = null;
+export function veilTex(rep = 1) {
+  if (!VEIL) { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.18, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let x = 3; x < 128; x += 7) { g.beginPath(); g.moveTo(x, 30 + (x * 13 % 20)); g.lineTo(x + (x % 3 - 1), 256); g.stroke(); } // the gauze's threads
+    g.fillStyle = 'rgba(255,255,255,1)'; g.beginPath(); g.moveTo(64, 62); g.bezierCurveTo(88, 64, 92, 96, 86, 112); g.bezierCurveTo(108, 130, 110, 200, 112, 256); g.lineTo(16, 256); g.bezierCurveTo(18, 200, 20, 130, 42, 112); g.bezierCurveTo(36, 96, 40, 64, 64, 62); g.fill(); // hood and robe
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.85)'; g.beginPath(); g.ellipse(64, 92, 13, 17, 0, 0, 6.3); g.fill(); // nothing under the hood
+    VEIL = c; }
+  const t = new THREE.CanvasTexture(VEIL); t.wrapS = THREE.RepeatWrapping; t.repeat.x = Math.max(1, Math.round(rep)); t.colorSpace = THREE.SRGBColorSpace; return t;
+}

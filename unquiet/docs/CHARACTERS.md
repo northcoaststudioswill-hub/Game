@@ -173,3 +173,22 @@ the tower. Under about a third health it is two breaths with a hand on his knee 
 
 Clips: `torchSpin rollNeck lookBack warmHand tapBeat settle shoulderUp ready proud winded backhand hammer`
 in `si-clips.js`; the wiring is `flairFrame` in `game.js`; a cast entry's `fidget` may now be a list.
+
+## How the Cantors cast
+
+Every Cantor used to throw everything with the same two gestures. Each now has their own hands. The new clips
+keep the timing of the old ones (`cast`: .95 s, lands at .7; `point`: .5 s, lands at .22), so no fight's beat moved.
+
+| Cantor | Long casts | Short casts |
+|---|---|---|
+| **Orsolo** | *intone*: a hand flat on the chest, the other rising palm-up as the note leaves him. *decree*: both arms lifted wide and brought down on the court. | *usher*: both palms pushed out, sending the procession on. |
+| **Vell** | *haul*: both hands up to a rope that is not there, all her weight hung on it. *weigh*: the flat of both hands pressed down on the air like a lid. | *tug*: one sharp pull on one rope. *flick*: a finger to the gag, then the back of the hand flung out. |
+| **Mereth** | *lanternUp*: the crook lifted as high as it goes, her free hand shading her eyes. *lanternSwing*: the lantern swept across like light across a floor. | *beckon*: two fingers crooked toward herself. |
+| **Hollis** | *puppeteer*: both hands high, wrists hanging, then every string drawn tight. *conduct*: a conductor's downbeat across the Spire. | *pluck*: one string taken and plucked back. |
+
+A state can name its gesture (Vell's toll is always the tug, her peal the haul, her stomp the weigh; Hollis's
+star is the puppeteer). Otherwise a Cantor's gestures take turns. Table: `SIG` and `sig()` in `game.js`.
+
+**Their floor art.** The ring with a gap is now a bell's note with a piece broken out of it (the `toll` ring in
+`fx.js`; the gap is still marked teal). The wall of hush that marches down the court is a veil with a row of
+hooded figures in it, one every 1.15 m (`veilTex`).

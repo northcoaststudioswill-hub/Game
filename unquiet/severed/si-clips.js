@@ -172,6 +172,129 @@ export const CLIPS = {
       [.5, {}, 'io']
     ]
   },
+  // ---- the Cantors' own hands. Each has the timing of `cast` (.95, lands at .7) or of `point` (.5, lands at .22), so the fights keep their beats ----
+  // Orsolo: one hand flat on the chest, the other rising palm-up as the note comes out of him
+  intone: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.3, { uarmL: [-.55, 0, -.5], farmL: [-1.9, 0, 0], uarmR: [-.3, 0, -.3], farmR: [-.9, 0, 0], handR: [0, -1.2, 0], chest: [.1, 0, 0], head: [.15, 0, 0], py: -.03 }, 'io'],
+      [.6, { uarmL: [-.55, 0, -.5], farmL: [-1.9, 0, 0], uarmR: [-1.1, 0, -.6], farmR: [-.6, 0, 0], handR: [.3, -1.3, 0], chest: [-.2, 0, 0], spine1: [-.08, 0, 0], head: [-.5, 0, 0], jaw: [.4, 0, 0], py: .03 }, 'io'],
+      [.7, { uarmL: [-.5, 0, -.45], farmL: [-1.8, 0, 0], uarmR: [-1.7, 0, -.75], farmR: [-.25, 0, 0], handR: [.5, -1.3, 0], chest: [-.28, 0, 0], spine1: [-.1, 0, 0], head: [-.6, 0, 0], jaw: [.55, 0, 0], py: .06 }, 'out'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Orsolo: both arms lifted wide and brought down together, a ruling handed to the whole court
+  decree: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.5, { uarmL: [-2.3, 0, .6], uarmR: [-2.3, 0, -.6], farmL: [-.5, 0, 0], farmR: [-.5, 0, 0], chest: [-.22, 0, 0], spine1: [-.1, 0, 0], head: [-.3, 0, 0], jaw: [.2, 0, 0], py: .05 }, 'io'],
+      [.62, { uarmL: [-2.45, 0, .55], uarmR: [-2.45, 0, -.55], farmL: [-.6, 0, 0], farmR: [-.6, 0, 0], chest: [-.26, 0, 0], spine1: [-.12, 0, 0], head: [-.35, 0, 0], jaw: [.3, 0, 0], py: .07 }, 'io'],
+      [.7, { uarmL: [-1.0, 0, .25], uarmR: [-1.0, 0, -.25], farmL: [-.15, 0, 0], farmR: [-.15, 0, 0], handL: [-.7, 0, 0], handR: [-.7, 0, 0], chest: [.25, 0, 0], spine1: [.22, 0, 0], head: [.2, 0, 0], jaw: [.5, 0, 0], py: -.08 }, 'in'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Orsolo: both palms pushed out from the chest, sending the procession on its way
+  usher: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.16, { uarmL: [-.7, 0, -.2], uarmR: [-.7, 0, .2], farmL: [-1.9, 0, 0], farmR: [-1.9, 0, 0], chest: [-.1, 0, 0], head: [.1, 0, 0], py: -.02 }, 'io'],
+      [.24, { uarmL: [-1.45, 0, .15], uarmR: [-1.45, 0, -.15], farmL: [-.1, 0, 0], farmR: [-.1, 0, 0], handL: [-1.0, 0, 0], handR: [-1.0, 0, 0], chest: [.12, 0, 0], spine1: [.1, 0, 0], head: [-.05, 0, 0], f: .04 }, 'out'],
+      [.5, {}, 'io']
+    ]
+  },
+  // Vell: both hands up to a rope that is not there, and the whole weight of her hung on it
+  haul: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.45, { uarmL: [-2.7, 0, .12], uarmR: [-2.5, 0, -.12], farmL: [-.35, 0, 0], farmR: [-.55, 0, 0], chest: [-.15, 0, 0], head: [-.4, 0, 0], footL: [-.25, 0, 0], footR: [-.25, 0, 0], py: .07 }, 'io'],
+      [.6, { uarmL: [-2.8, 0, .1], uarmR: [-2.6, 0, -.1], farmL: [-.3, 0, 0], farmR: [-.5, 0, 0], chest: [-.18, 0, 0], head: [-.45, 0, 0], footL: [-.3, 0, 0], footR: [-.3, 0, 0], py: .09 }, 'io'],
+      [.7, { uarmL: [-1.0, 0, .1], uarmR: [-.8, 0, -.1], farmL: [-1.5, 0, 0], farmR: [-1.7, 0, 0], chest: [.25, 0, 0], spine1: [.3, 0, 0], head: [.25, 0, 0], thighL: [-.6, 0, 0], shinL: [.95, 0, 0], thighR: [-.55, 0, 0], shinR: [.9, 0, 0], py: -.2 }, 'in'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Vell: the flat of both hands pressed slowly down on the air, as if on a lid
+  weigh: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.35, { uarmL: [-1.3, 0, .3], uarmR: [-1.3, 0, -.3], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0], handL: [-.9, 0, 0], handR: [-.9, 0, 0], head: [.1, 0, 0], py: .03 }, 'io'],
+      [.7, { uarmL: [-.6, 0, .35], uarmR: [-.6, 0, -.35], farmL: [-.6, 0, 0], farmR: [-.6, 0, 0], handL: [-1.2, 0, 0], handR: [-1.2, 0, 0], spine1: [.25, 0, 0], chest: [.12, 0, 0], head: [.3, 0, 0], thighL: [-.3, 0, 0], shinL: [.5, 0, 0], thighR: [-.3, 0, 0], shinR: [.5, 0, 0], py: -.1 }, 'in'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Vell: one sharp pull down on a single rope
+  tug: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.15, { uarmR: [-2.6, 0, -.15], farmR: [-.4, 0, 0], chest: [-.1, .15, 0], head: [-.3, .1, 0], py: .04 }, 'io'],
+      [.24, { uarmR: [-.7, 0, -.1], farmR: [-1.8, 0, 0], chest: [.15, -.2, 0], spine1: [.15, 0, 0], head: [.15, -.1, 0], thighR: [-.25, 0, 0], shinR: [.4, 0, 0], py: -.09 }, 'in'],
+      [.5, {}, 'io']
+    ]
+  },
+  // Vell: a finger to the gag, then the back of the hand flung out. Be quiet.
+  flick: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.15, { uarmL: [-1.1, 0, -.55], farmL: [-2.2, 0, 0], chest: [0, .25, 0], head: [.12, .1, 0] }, 'io'],
+      [.24, { uarmL: [-1.4, 0, .7], farmL: [-.1, 0, 0], handL: [.6, 0, 0], chest: [0, -.3, 0], head: [0, -.15, 0] }, 'out'],
+      [.5, {}, 'io']
+    ]
+  },
+  // Mereth: the crook lifted as high as it goes, her free hand shading her eyes from her own lantern
+  lanternUp: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.55, { uarmR: [-2.2, 0, -.3], farmR: [-.5, 0, 0], uarmL: [-1.3, 0, -.6], farmL: [-1.9, 0, 0], chest: [-.12, 0, 0], head: [.2, 0, 0], py: .04 }, 'io'],
+      [.7, { uarmR: [-2.6, 0, -.25], farmR: [-.2, 0, 0], uarmL: [-1.35, 0, -.6], farmL: [-1.9, 0, 0], chest: [-.18, 0, 0], head: [.25, 0, 0], footL: [-.2, 0, 0], footR: [-.2, 0, 0], py: .07 }, 'out'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Mereth: the lantern swung out wide on its chain and brought across, the way you would sweep a floor with light
+  lanternSwing: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.45, { uarmR: [-.9, 0, -1.2], farmR: [-.4, 0, 0], chest: [0, -.5, 0], spine2: [0, -.2, 0], head: [.1, .3, 0], uarmL: [-.2, 0, .3], py: -.03 }, 'io'],
+      [.7, { uarmR: [-1.2, 0, .7], farmR: [-.3, 0, 0], chest: [.08, .55, 0], spine2: [0, .2, 0], spine1: [.1, 0, 0], head: [.1, -.3, 0], uarmL: [.3, 0, .4], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], py: -.07, f: .06 }, 'in'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Mereth: two fingers crooked toward herself. Come into the light.
+  beckon: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.16, { uarmL: [-1.5, 0, .1], farmL: [-.1, 0, 0], handL: [.5, 0, 0], chest: [0, .2, 0], head: [.1, .1, 0] }, 'io'],
+      [.24, { uarmL: [-1.3, 0, .1], farmL: [-1.2, 0, 0], handL: [-.9, 0, 0], chest: [-.05, .1, 0], head: [.15, .05, 0], f: -.03 }, 'out'],
+      [.5, {}, 'io']
+    ]
+  },
+  // Hollis: both hands high with the wrists hanging, then all the strings drawn tight at once
+  puppeteer: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.5, { uarmL: [-2.0, 0, .75], uarmR: [-2.0, 0, -.75], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0], handL: [1.1, 0, 0], handR: [1.1, 0, 0], chest: [.1, 0, 0], head: [.3, 0, 0], py: -.02 }, 'io'],
+      [.62, { uarmL: [-1.9, 0, .8], uarmR: [-1.9, 0, -.8], farmL: [-.8, 0, 0], farmR: [-.8, 0, 0], handL: [1.2, 0, 0], handR: [1.2, 0, 0], chest: [.14, 0, 0], head: [.35, 0, 0], py: -.04 }, 'io'],
+      [.7, { uarmL: [-2.5, 0, .5], uarmR: [-2.5, 0, -.5], farmL: [-1.5, 0, 0], farmR: [-1.5, 0, 0], handL: [-.8, 0, 0], handR: [-.8, 0, 0], chest: [-.25, 0, 0], spine1: [-.1, 0, 0], head: [-.3, 0, 0], py: .08 }, 'in'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Hollis: a conductor's downbeat, one long arm cut across the whole of the Spire
+  conduct: {
+    dur: .95, hit: .7, keys: [
+      [0, {}],
+      [.5, { uarmR: [-2.4, 0, -.7], farmR: [-.3, 0, 0], handR: [.5, 0, 0], uarmL: [-.4, 0, -.3], farmL: [-1.6, 0, 0], chest: [-.1, -.35, 0], head: [-.2, -.2, 0], py: .05 }, 'io'],
+      [.62, { uarmR: [-2.5, 0, -.75], farmR: [-.25, 0, 0], handR: [.6, 0, 0], uarmL: [-.4, 0, -.3], farmL: [-1.6, 0, 0], chest: [-.12, -.4, 0], head: [-.22, -.22, 0], py: .06 }, 'io'],
+      [.7, { uarmR: [-.9, 0, .7], farmR: [-.1, 0, 0], handR: [-.6, 0, 0], uarmL: [-.4, 0, -.3], farmL: [-1.6, 0, 0], chest: [.15, .45, 0], spine1: [.12, 0, 0], head: [.15, .2, 0], py: -.05 }, 'in'],
+      [.95, {}, 'io']
+    ]
+  },
+  // Hollis: one string taken between finger and thumb and plucked back toward himself
+  pluck: {
+    dur: .5, hit: .22, keys: [
+      [0, {}],
+      [.16, { uarmR: [-1.7, 0, -.15], farmR: [-.2, 0, 0], handR: [.9, 0, 0], chest: [0, -.2, 0], head: [.1, -.1, 0] }, 'io'],
+      [.24, { uarmR: [-1.0, 0, -.35], farmR: [-1.9, 0, 0], handR: [-.4, 0, 0], chest: [-.08, .15, 0], head: [-.1, .05, 0], f: -.04 }, 'out'],
+      [.5, {}, 'io']
+    ]
+  },
   // falling quiet: knees go, then the spine, then the head
   die: {
     dur: 1.0, hold: true, keys: [
