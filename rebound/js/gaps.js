@@ -56,6 +56,13 @@ export const GAPS = [
   { id: 'planters', name: 'Planter Gap', pts: 250, area: 'Mission Plaza', pair: either(box(-978, -972, -13.1, -12.3, -80, -70), box(-968, -959, -13.1, -12.3, -80, -70)) },
   { id: 'hubba', name: 'Curb to Hubba', pts: 450, area: 'Mission Hill', rails: ['Hill Curb', 'Switchback Ledge'], near: [-1016, -110], nearR: 45 },
   { id: 'sump', name: 'Pipe to Sump', pts: 450, area: 'the Cistern (secret)', rails: ['Cistern Pipe', 'Coping'], near: [-1128, -184], nearR: 16 },
+  { id: 'boxhop', name: 'Boxcar Hop', pts: 400, area: 'Junction Yard', pair: either(any(box(-1874, -1862, 4.1, 4.9, 97.5, 100.5), box(-1845, -1835, 4.1, 4.9, 97.5, 100.5)), box(-1859.5, -1847.5, 4.1, 4.9, 97.5, 100.5)) },
+  { id: 'fbdrop', name: 'Footbridge Drop', pts: 450, area: 'Junction Yard', from: box(-1834.2, -1829.8, 7.4, 8.3, 86, 119.5), to: box(-1880, -1806, 1.0, 1.6, 108, 114) },
+  { id: 'fbcanopy', name: 'Bridge to Canopy', pts: 350, area: 'Junction Yard', from: box(-1834.2, -1829.8, 7.4, 8.3, 82, 126.5), to: any(box(-1878, -1850, 4.4, 5.1, 120.5, 126.8), box(-1828, -1802, 4.4, 5.1, 120.5, 126.8)) },
+  { id: 'hump', name: 'Over the Hump', pts: 350, area: 'Junction Yard', from: box(-1794, -1788, 1.9, 2.7, 89.8, 94.2), to: any(box(-1830, -1794, -0.1, 2.1, 86, 97), box(-1788, -1758, -0.1, 2.1, 86, 97)), minDist: 7 },
+  { id: 'platforms', name: 'Platform to Platform', pts: 400, area: 'Junction Yard', pair: either(box(-1880, -1800, 1.0, 1.9, 121, 126.5), box(-1880, -1806, 1.0, 1.9, 108, 114)) },
+  { id: 'turntable', name: 'Turntable Transfer', pts: 300, area: 'Junction Yard', pair: either(box(-1877, -1859, -1.1, 0.6, 63, 71), box(-1877, -1859, -1.1, 0.6, 73, 81)), minDist: 2.5 },
+  { id: 'tankflat', name: 'Tanker to Flatcar', pts: 350, area: 'Junction Yard', rails: ['Tanker Top', 'Steel Beam'], near: [-1856, 104], nearR: 18 },
   { id: 'oculus', name: 'Under the Oculus', pts: 400, area: 'the Cistern (secret)', pair: either(box(-1136, -1128.5, -21.1, -17, -186, -174), box(-1127.5, -1120, -21.1, -17, -186, -174)), minDist: 5 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];

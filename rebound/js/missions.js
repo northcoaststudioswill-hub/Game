@@ -46,10 +46,11 @@ export class Missions {
     if (!dv.pier) return { text: 'Optional: follow the arrows east past the Spillway: a tunnel runs to Saltwater Pier', at: V3(116, 2, 115) };
     if (!dv.canyon) return { text: 'Optional: take the lane north of the canal\'s east end: a tunnel runs out to Coyote Dam', at: V3(116, 2, -115) };
     if (!dv.hill) return { text: 'Optional: up the lane past the drive-in to the city\'s north-west corner: a tunnel climbs to Mission Hill', at: V3(-116, 2, -115) };
+    if (!dv.yard) return { text: 'Optional: ride under the Freeway to Nowhere to its dead end: a tunnel runs out to Junction Yard', at: V3(-116, 2, 115) };
     const dr = ss?.nextRival(true);
     if (dr) {
       // from another district, point at the tunnel that leads there (the straight line would cut through the city)
-      const here = this.g.districts?.current.id || 'city', tun = { pier: V3(116, 2, 115), canyon: V3(116, 2, -115), hill: V3(-116, 2, -115) };
+      const here = this.g.districts?.current.id || 'city', tun = { pier: V3(116, 2, 115), canyon: V3(116, 2, -115), hill: V3(-116, 2, -115), yard: V3(-116, 2, 115) };
       const at = here === dr.district ? ss.rivals[dr.id].p.clone().setY(ss.rivals[dr.id].p.y + 2) : here === 'city' ? tun[dr.district] : tun[here].clone().setX(tun[here].x + this.g.districts.current.ox); // the way back out
       return { text: `Optional: beat ${dr.who}'s ${dr.name} (${dr.area}${here === dr.district ? '' : ', through its tunnel'})`, at };
     }

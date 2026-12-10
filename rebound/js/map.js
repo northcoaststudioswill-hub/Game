@@ -44,7 +44,7 @@ export class CityMap {
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144] }[this.builtFor] || [-128, -128, 256];
+    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144], yard: [-1902, 58, 144] }[this.builtFor] || [-128, -128, 256];
     g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
       if (p.noMap) continue;
@@ -77,7 +77,7 @@ export class CityMap {
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const walls = this.g.entities?.crackWalls || [], secret = walls.map((w) => (w.broken ? 1 : 0)).join('');
     const hidden = { SUBSTATION: 'substation', CISTERN: 'cistern' };
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170]]) {
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170], ['TUNNEL', -122, 104], ['PLATFORM 1', -1840, 128], ['PLATFORM 2', -1858, 111], ['BOXCARS', -1855, 96], ['THE HUMP', -1791, 87], ['TURNTABLE', -1868, 72], ['ROUNDHOUSE', -1893, 84], ['FOOTBRIDGE', -1824, 90], ['STATION', -1846, 150], ['LOADING DOCK', -1845, 165], ['COALING TOWER', -1784, 66], ['TANKER', -1865, 107], ['TO CITY', -1750, 142]]) {
       const n = hidden[n0] && !walls.find((w) => w.id === hidden[n0])?.broken ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);

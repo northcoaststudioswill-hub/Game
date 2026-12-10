@@ -5,8 +5,10 @@ const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 const by=(n)=>Lf.locals.find((l)=>l.name===n);
 ok(Lf.locals.length>=6 && Lf.birds.length>=40, `${Lf.locals.length} locals, ${Lf.birds.length} pigeons`);
 T.place(0,0.05,-15,0,'board',[0,0,0]); P.state='ground';
-const p0=Lf.locals.map((l)=>l.md.g.position.clone()); run(90,{});
-ok(Lf.locals.every((l,i)=>l.md.g.position.distanceTo(p0[i])>3), 'every local is moving');
+const near=Lf.locals.filter((l)=>Math.abs(l.pts[0].x)<300), s0=Lf.locals.map((l)=>l.s);
+const p0=near.map((l)=>l.md.g.position.clone()); run(90,{});
+ok(near.every((l,i)=>l.md.g.position.distanceTo(p0[i])>3), `every city local is moving (${near.length})`);
+ok(Lf.locals.every((l,i)=>l.s!==s0[i]) && Lf.locals.filter((l)=>!near.includes(l)).every((l)=>!l.md.g.visible), 'district locals keep rolling their loops, hidden while you are in the city');
 by('Juniper').s=0; let minS=9,minP=9,maxR=0,pops=0; for(let i=0;i<400;i++){ fr({}); minS=Math.min(minS,by('Moss').md.g.position.y); minP=Math.min(minP,by('Pip').md.g.position.y); maxR=Math.max(maxR,by('Sable').md.g.position.y); if(by('Juniper').hopT>=0) pops++; }
 ok(minS<-2.2, `Moss rides the Spillway floor (low y ${minS.toFixed(2)})`);
 ok(minP<-2.8, `Pip carves the Deep End bowl (low y ${minP.toFixed(2)})`);

@@ -10,6 +10,7 @@ import { rng } from './util.js';
 import { buildPier } from './pier.js';
 import { buildCanyon } from './canyon.js';
 import { buildHill } from './hill.js';
+import { buildYard } from './yard.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -64,7 +65,7 @@ export function buildWorld(scene, cw, opts = {}) {
   for (let x = -120; x < 120; x += 8) B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.white, x, 0.015, -56);
   cw.pits.push({ x0: -90, x1: 90, z0: -78, z1: -62, y: -4 });
   // world bounds
-  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 12.5, 4, 247], [-128, -124.5, 4, 11]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } }); // west bound has a gap at z -119..-111 for the Mission Hill tunnel
+  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 222], [-128, 127.5, 4, 17], [-128, -124.5, 4, 11]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } }); // west bound has gaps at z -119..-111 (Mission Hill tunnel) and z 111..119 (Junction Yard tunnel)
   for (const [z0, z1] of [[-130, -119], [-111, 111], [119, 130]]) B.aabb(126, 130, -5, 35, z0, z1, null, { tags: { noCam: true } }); // east bound, open for the two tunnels
 
   // ------------------------------------------------------------ plaza
@@ -570,7 +571,7 @@ export function buildWorld(scene, cw, opts = {}) {
     const z0 = 108, z1 = 116, FH = 5, T = 0.6;
     B.ramp(-73, 112, 4, 17, 0, FH, -Math.PI / 2, M.concreteDark, { uv: 4 }); // on-ramp, x -56 → -90
     B.aabb(-118, -90, FH - T, FH, z0, z1, M.concreteDark, { uv: 4 });
-    for (const x of [-94, -102, -110, -116.5]) for (const z of [109, 115]) B.cyl(x, 0, z, 0.5, FH - T, M.concrete, { seg: 12 });
+    for (const x of [-94, -102, -110, -114.5]) for (const z of [109, 115]) B.cyl(x, 0, z, 0.5, FH - T, M.concrete, { seg: 12 });
     for (const z of [z0 + 0.3, z1 - 0.3]) {
       B.aabb(-117.9, -90, FH, FH + 0.8, z - 0.2, z + 0.2, M.concrete, { uv: 2 }); // jersey barrier on the deck
       B.rail([V3(-56.6, 0.85, z), V3(-90, FH + 0.85, z), V3(-117.7, FH + 0.85, z)], { posts: false, r: 0.06, name: 'Guard Rail' }); // one rail, ramp to road's end
@@ -644,12 +645,18 @@ export function buildWorld(scene, cw, opts = {}) {
   tunnel(0, true); tunnel(800, false);
   tunnel(0, true, -1); tunnel(1600, false, -1);
   tunnel(0, true, -1, -1); tunnel(-800, false, -1, -1);
+  tunnel(0, true, 1, -1); tunnel(-1600, false, 1, -1);
   sign('TUNNEL  →  SALTWATER PIER', '#1d1b22', '#3ff2d6', 117.9, 7.2, 115, 8, 1.2, -Math.PI / 2, true);
   sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 957.5, 7.2, 131, 8, 1.2, Math.PI / 2, true);
   sign('TUNNEL  →  COYOTE DAM', '#1d1b22', '#ff8a2f', 117.9, 7.2, -115, 8, 1.2, -Math.PI / 2, true);
   sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 1757.5, 7.2, -131, 8, 1.2, Math.PI / 2, true);
   sign('MISSION HILL  ←  TUNNEL', '#1d1b22', '#ff4fa3', -117.9, 7.2, -115, 8, 1.2, Math.PI / 2, true);
   sign('TUNNEL TO SCRAP CITY  →', '#1d1b22', '#ffd23f', -957.5, 7.2, -131, 8, 1.2, -Math.PI / 2, true);
+  sign('TUNNEL TO SCRAP CITY  →', '#1d1b22', '#ffd23f', -1757.5, 7.2, 131, 8, 1.2, -Math.PI / 2, true);
+  // the south-west mouth is under the Freeway to Nowhere's dead end: its sign hangs off the deck's south face
+  sign('JUNCTION YARD  ←  TUNNEL', '#1d1b22', '#ff8a2f', -108, 3.55, 116.06, 7, 1.0, 0, false);
+  for (let i = 0; i < 5; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, -66 - i * 7, 0.02, 117.6, Math.PI / 2); // along the freeway's south side to the south-west tunnel
+  buildYard(scene, cw, B, M, { ground, sign, addDecal });
   for (let i = 0; i < 5; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, -114, 0.02, -80 - i * 6, 0); // up the lane to the north-west tunnel
   buildHill(scene, cw, B, M, { ground, sign, addDecal });
   for (let i = 0; i < 6; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, 92 + i * 4, 0.02, 110 + i * 0.8, -1.2); // road arrows to the mouth
@@ -743,7 +750,7 @@ export function buildWorld(scene, cw, opts = {}) {
   neonGeos.forEach((l, i) => { if (l.length) farGroup.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshBasicMaterial({ color: neonCols[i], fog: false }))); });
   farGroup.traverse((o) => { o.matrixAutoUpdate = false; });
   // edge buildings so the bounds read as city blocks
-  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -109, 109], [-138, -130, -109, 130]]; // gaps round the tunnels
+  const edges = [[-128, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -109, 109], [-138, -130, -109, 109]]; // gaps round the tunnels
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
 
   const meshes = B.finish(!opts.low);

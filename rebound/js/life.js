@@ -64,9 +64,13 @@ const LOCALS = [
     path: [[-972, -127], [-1050, -127], [-1050, -135], [-972, -135]] }, // Mission Hill: bombing the hill
   { name: 'Ines', look: [0xb85a6a, 0xfff0e8, 'round', 0x3ff2d6, 0xf2c230], speed: 7, pops: [0, 2],
     path: [[-1052, -82], [-982, -82], [-982, -94], [-1052, -94]] }, // Mission Plaza
+  { name: 'Cass', look: [0x4a4a5a, 0xe8e0d8, 'long', 0xff8a2f, 0x3ad1a0], speed: 9, pops: [0, 2], kick: true,
+    path: [[-1800, 129], [-1880, 129], [-1880, 134], [-1800, 134]] }, // Junction Yard: the yard road
+  { name: 'Brakes', look: [0x8a3a2a, 0xf4e8dc, 'round', 0x2f8a8a, 0xffd23f], speed: 7, pops: [1],
+    path: [[-1876, 109], [-1810, 109], [-1810, 113], [-1876, 113]], y: 1.1 }, // Junction Yard: the island platform
 ];
 
-const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4], [1784, -140, 0], [1848, -110, 0], [1885, -170, 3], [-1030, -70, -14], [-1077, -175, -9.5], [-1060, -176, -14]];
+const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4], [1784, -140, 0], [1848, -110, 0], [1885, -170, 3], [-1030, -70, -14], [-1077, -175, -9.5], [-1060, -176, -14], [-1846, 133, 0], [-1852, 99, 4.2], [-1850, 172, 1.2]];
 
 export class CityLife {
   constructor(game) {
@@ -108,6 +112,9 @@ export class CityLife {
     // ---- locals
     for (const L of this.locals) {
       L.s = (L.s + L.speed * dt * (L.duck > 0 ? 0.6 : 1)) % L.total;
+      // locals in another district (or far across this one) keep rolling their loop but aren't posed or drawn
+      const far = Math.abs(L.pts[0].x - pp.x) > 260;
+      L.md.g.visible = !far; if (far) { L.gy = undefined; continue; }
       let s = L.s, i = 0; while (s > L.segs[i]) { s -= L.segs[i]; i++; }
       const a = L.pts[i], b = L.pts[(i + 1) % L.pts.length], u = s / L.segs[i];
       const x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u;
@@ -133,6 +140,8 @@ export class CityLife {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V3(1, 1, 1), pos = V3(0, 0, 0);
     let k = 0;
     for (const B of this.birds) {
+      // an idle flock in another district doesn't need its matrices rewritten every frame
+      if (B.posed && B.st === 'idle' && Math.abs(B.home.x - pp.x) > 260) { k++; continue; }
       B.t += dt;
       const dx = B.p.x - pp.x, dz = B.p.z - pp.z, d = Math.hypot(dx, dz);
       if (B.st === 'idle' && d < 4.5 && hs > 1.5 && Math.abs(pp.y - B.p.y) < 3) {
@@ -160,7 +169,7 @@ export class CityLife {
       e.set(0, B.yaw, 0); q.setFromEuler(e); m4.compose(pos, q, sc); this.bodyM.setMatrixAt(k, m4);
       e.set(0, B.yaw, B.st === 'idle' ? -1.2 : flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingL.setMatrixAt(k, m4);
       e.set(0, B.yaw, B.st === 'idle' ? 1.2 : -flap); q.setFromEuler(e); m4.compose(pos, q, sc); this.wingR.setMatrixAt(k, m4);
-      k++;
+      B.posed = true; k++;
     }
     for (const m of [this.bodyM, this.wingL, this.wingR]) m.instanceMatrix.needsUpdate = true;
   }

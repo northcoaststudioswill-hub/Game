@@ -202,15 +202,24 @@ export class Builder {
     }
     return this.cw.addRail(points, { loop: o.loop, name: o.name, tags: o.tags });
   }
+  // Merge per material AND per district: the districts sit 800 m apart, past the camera's 600 m far
+  // plane, so a mesh that only holds one district's pieces is culled (camera and shadow pass) everywhere
+  // else. One mesh spanning all four (radius 1.5 km) was drawn, and shadow-cast, from anywhere.
   finish(shadows = true) {
     const meshes = [];
-    for (const [mat, list] of this.buckets) {
-      const geo = mergeGeos(list);
-      const m = new THREE.Mesh(geo, mat);
-      m.castShadow = shadows && !mat.transparent; m.receiveShadow = true;
-      m.matrixAutoUpdate = false; m.updateMatrix();
-      this.root.add(m); meshes.push(m);
-      for (const g of list) g.dispose();
+    const region = (g) => { g.computeBoundingBox(); const x = (g.boundingBox.min.x + g.boundingBox.max.x) / 2; return x > 1300 ? 2 : x > 500 ? 1 : x < -1300 ? 4 : x < -500 ? 3 : 0; };
+    for (const [mat, all] of this.buckets) {
+      const parts = [[], [], [], [], []];
+      for (const g of all) parts[region(g)].push(g);
+      for (const list of parts) {
+        if (!list.length) continue;
+        const geo = mergeGeos(list); geo.computeBoundingSphere();
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = shadows && !mat.transparent; m.receiveShadow = true;
+        m.matrixAutoUpdate = false; m.updateMatrix();
+        this.root.add(m); meshes.push(m);
+      }
+      for (const g of all) g.dispose();
     }
     this.buckets.clear();
     return meshes;

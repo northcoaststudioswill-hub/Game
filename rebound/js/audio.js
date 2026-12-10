@@ -201,6 +201,11 @@ const TRACKS = {
     drums: { k: 'x.......x..x....', s: '........x.......', h: 'o...x...o...x.x.' },
     bass: 'x...x.3.x...5.3.', gtr: 'x.......x.......', lead: [7, null, null, 5, 3, null, 0, null, 3, null, 5, null, 7, null, 10, null], leadType: 'sawtooth',
   },
+  yard: { // freight shuffle: a train-beat snare on every eighth, a walking bass, a bluesy sawtooth lead
+    bpm: 132, key: 47, swing: 0.16, prog: [0, 0, 5, 0, 7, 5, 0, 7], bassLen: 1.1,
+    drums: { k: 'x.......x.x.....', s: '..x.x.x.x.x.x.xx', h: 'x.x.x.x.x.x.x.x.' },
+    bass: 'x.4.7.9.x.9.7.4.', gtr: 'x.....x.....x...', lead: [3, null, 5, null, 7, null, 10, 7, null, null, 5, 3, null, 0, null, null], leadType: 'sawtooth',
+  },
   menu: {
     bpm: 84, key: 48, prog: [0, 8, 5, 7], swing: 0.1, bassLen: 2.5,
     drums: { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xo' },

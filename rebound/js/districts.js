@@ -1,4 +1,4 @@
-// DISTRICTS: Scrap City is one district; three more (Saltwater Pier, Coyote Dam, Mission Hill) live far off in the same scene, each joined to the city
+// DISTRICTS: Scrap City is one district; four more (Saltwater Pier, Coyote Dam, Mission Hill, Junction Yard) live far off in the same scene, each joined to the city
 // by a skateable tunnel (the American Wasteland approach: no loading screen, the combo carries
 // through). The tunnel is Z-shaped and built identically at both ends; its middle leg is a portal.
 // Crossing the midpoint moves Kip, Moxie and the camera by the district's offset, and the turns at
@@ -12,11 +12,12 @@ export const DISTRICTS = [
   { id: 'pier', name: 'SALTWATER PIER', ox: 800, sz: 1, centre: [1030, 130], home: [1000, 0.1, 131, Math.PI / 2] },
   { id: 'canyon', name: 'COYOTE DAM', ox: 1600, sz: -1, centre: [1830, -130], home: [1790, 0.1, -131, Math.PI / 2] },
   { id: 'hill', name: 'MISSION HILL', ox: -800, sz: -1, sx: -1, centre: [-1030, -130], home: [-966, 0.1, -131, -Math.PI / 2] },
+  { id: 'yard', name: 'JUNCTION YARD', ox: -1600, sz: 1, sx: -1, centre: [-1830, 130], home: [-1790, 0.1, 131, -Math.PI / 2] },
 ];
 
 export class Districts {
   constructor(game) { this.g = game; this.cur = 'city'; this.prevZ = null; this.visited = {}; }
-  at(x) { return x > 1300 ? DISTRICTS[2] : x > 500 ? DISTRICTS[1] : x < -500 ? DISTRICTS[3] : DISTRICTS[0]; }
+  at(x) { return x > 1300 ? DISTRICTS[2] : x > 500 ? DISTRICTS[1] : x < -1300 ? DISTRICTS[4] : x < -500 ? DISTRICTS[3] : DISTRICTS[0]; }
   get current() { return this.at(this.g.player.pos.x); }
   shift(dx) {
     const g = this.g, off = new THREE.Vector3(dx, 0, 0);

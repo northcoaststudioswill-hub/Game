@@ -1,0 +1,85 @@
+// Junction Yard, the fifth district: the south-west tunnel (its city mouth under the Freeway to Nowhere's
+// dead end) there and back with a live combo, then the yard by real rides: Platform Edge, Platform to
+// Platform ollie over the open track, up the loading ramp and the Boxcar Hop, the footbridge stairs and
+// rail, the Footbridge Drop, Over the Hump and the Hump Rail, the Turntable Transfer, the tanker pile and
+// Tanker to Flatcar, the Dock Edge, and the map and music following. Pad only.
+const g=game,P=g.player,G=g.gaps,Dz=g.districts,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-99, minY=99, maxS=0; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); minY=Math.min(minY,P.pos.y); maxS=Math.max(maxS,Math.hypot(P.vel.x,P.vel.z)); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY,minY,maxS}; };
+const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
+const bal=()=>({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))});
+const jumpAt=(cond)=>(i)=>{ if(cond() && P.state==='ground') T.set('A',true); if(P.state==='air' && P.vel.y<0) T.set('A',false); return {ly:-1}; };
+// start a grind the way a player does: drop onto the rail with grind (B) held
+const grindAt=(x,y,z,v,n,ly=0)=>{ T.place(x,y,z,Math.atan2(v[0],v[2]),'board',[v[0],-1,v[2]]); P.state='air'; g.combo.reset(); T.set('B',true); let gr=null, gt=0, hy=-99; for(let i=0;i<n;i++){ fr({...bal(),ly}); if(P.state==='grind'){ gr=P.rail?.name; gt++; hy=Math.max(hy,P.pos.y); } else if(gr) break; } T.set('B',false); run(20,{}); return {gr,gt,hy}; };
+G.found={};
+// 1. under the freeway and through the south-west tunnel: west, south, west
+T.place(-96,0.05,117.5,-Math.PI/2,'board',[-10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
+let a=path(700,()=>steer((P.pos.x>-133.5 && P.pos.z<119)? -Math.PI/2 : (P.pos.z<130.5 ? 0 : -Math.PI/2)),()=>P.pos.x<-1780);
+ok(P.pos.x<-1780 && !a.bail, `rides the south-west tunnel to Junction Yard (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+ok(Dz.current.id==='yard' && Dz.visited.yard && !!g.goals.done.yard, 'district is Junction Yard, first visit logged, City Goal done');
+T.place(-134,1.2,121.5,0,'board',[0,4,6]); P.state='air'; g.combo.reset(); g.combo.add('Ollie',10);
+run(30,{}); ok(P.pos.x<-1700 && g.combo.active && g.combo.list[0]==='Ollie', `a combo in the air carries through the south-west swap (x ${P.pos.x.toFixed(0)}, ${g.combo.list.join(',')})`);
+run(40,{}); T.snap('yard_arrive');
+// 2. Platform Edge: a long ledge grind along Platform 1
+let r=grindAt(-1806,1.75,121.1,[-9,0,0],140); ok(r.gr==='Platform Edge' && r.gt>60, `grinds the Platform Edge (${r.gr}, ${r.gt} frames)`);
+// 3. Platform to Platform: an ollie off Platform 1's edge over the open track onto Platform 2
+T.place(-1818,1.15,126,Math.PI,'board',[0,0,-12]); P.state='ground'; g.combo.reset(); run(2,{});
+let tapF=0; a=path(220,()=>{ if(P.pos.z<121.6 && P.state==='ground' && tapF===0) tapF=1; T.set('A',tapF>0 && tapF<4); if(tapF>0) tapF++; return {ly:-1}; },()=>P.state==='ground' && P.pos.z<110); T.set('A',false); run(10,{});
+ok(!!G.found.platforms, `Platform to Platform (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 4. the boxcars: up the loading ramp onto the east car's roof, then hop the train westward
+T.place(-1800,0.05,99,-Math.PI/2,'board',[-12,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(320,{ly:-1},()=>P.pos.x<-1836 && P.state==='ground');
+ok(P.pos.y>4.0 && !a.bail, `rides the loading ramp up onto the boxcar roof (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+a=path(200,jumpAt(()=>P.pos.x<-1843.6),()=>P.state==='ground' && P.pos.x<-1849); T.set('A',false); run(10,{ly:-1});
+ok(!!G.found.boxhop && !!g.goals.done.boxhop && P.pos.y>4.0, `Boxcar Hop (${g.combo.list.join(',')}, y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 5. the footbridge: up the stairs from Platform 1 to the deck
+T.place(-1854,1.15,124,Math.PI/2,'board',[11,0,0]); P.state='ground'; run(2,{});
+a=path(200,()=>steer(Math.PI/2),()=>P.pos.x>-1834.5);
+ok(P.pos.y>7.3 && !a.bail, `rides the stairs up to the footbridge (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// Footbridge Rail over the tracks
+r=grindAt(-1830.15,9.0,118,[0,0,-8],260); ok(r.gr==='Footbridge Rail' && r.gt>90, `grinds the Footbridge Rail over the tracks (${r.gr}, ${r.gt} frames)`);
+// Footbridge Drop: off the deck's west side down onto the island platform
+T.place(-1832,7.55,113,-Math.PI/2,'board',[-6,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,{ly:-1},()=>P.state==='ground' && P.pos.y<2); run(20,{});
+ok(!!G.found.fbdrop && !a.bail, `Footbridge Drop to Platform 2 (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// Bridge to Canopy: off the south landing onto the east canopy roof
+T.place(-1830.5,7.55,122,Math.PI/2,'board',[7,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,{ly:-1},()=>P.state==='ground' && P.pos.y<5.2); run(20,{});
+ok(!!G.found.fbcanopy && !a.bail && P.pos.y>4.3, `Bridge to Canopy (${g.combo.list.join(',')}, y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 6. the hump: air off the crest, then the Hump Rail over the top
+T.place(-1764,0.05,92,-Math.PI/2,'board',[-13,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(240,jumpAt(()=>P.pos.x<-1792.5),()=>P.state==='ground' && P.pos.x<-1800); T.set('A',false); run(20,{});
+ok(!!G.found.hump && !a.bail, `Over the Hump (${g.combo.list.join(',')}, high ${a.maxY.toFixed(2)}) ${a.t.join(' ')}`);
+r=grindAt(-1766,0.75,91.28,[-11,0,0],300,-1); const hr=r.gr, hy=r.hy;
+ok(hr==='Hump Rail' && hy>1.9 && !!g.goals.done.humprail, `grinds the Hump Rail up and over the crest (high ${hy.toFixed(2)}, goal ${!!g.goals.done.humprail})`);
+// 7. the turntable: carve the pit, transfer over the bridge
+T.place(-1868,-0.95,65,0,'board',[0,0,9]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(160,jumpAt(()=>P.pos.z>69.6),()=>P.state==='ground' && P.pos.z>74); T.set('A',false); run(20,{});
+ok(!!G.found.turntable && !a.bail, `Turntable Transfer over the bridge (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+T.place(-1868,-0.95,75,0,'board',[0,0,8]); P.state='ground'; run(2,{});
+a=path(140,{ly:-1},()=>P.state==='air'&&P.vel.y<0); ok(a.maxY>-0.4 && !a.bail, `carves up the turntable's bank (high ${a.maxY.toFixed(2)})`); run(80,{});
+// 8. the tanker: up the ballast pile, grind its top, gap down to the flatcar
+T.place(-1888,0.05,104,Math.PI/2,'board',[11,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+let tg=null, tt=0, ttr=[]; for(let i=0;i<260;i++){ T.set('B',P.pos.y>3.4); fr(P.state==='grind'?{...bal(),ly:-1}:{ly:-1}); if(i%15==0) ttr.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)); if(P.state==='grind'){ tg=P.rail?.name; tt++; } if(P.pos.x>-1855) break; } T.set('B',false);
+ok(tg==='Tanker Top' && tt>20, `rides the ballast pile onto the tanker and grinds its top (${tg}, ${tt} frames) ${ttr.join(' ')}`);
+let fe=null;
+for (const side of [0.6,-0.6]) { if (G.found.tankflat) break;
+  T.place(-1866,4.55,104,Math.PI/2,'board',[8,-1,0]); P.state='air'; g.combo.reset(); T.set('B',true);
+  for(let i=0;i<200;i++){ fr(P.state==='grind'?bal():{lx: P.pos.x>-1857.5 ? side : 0}); if(P.state==='grind' && P.rail?.name==='Steel Beam') fe=true; }
+  T.set('B',false); run(20,{});
+}
+ok(!!G.found.tankflat, `Tanker to Flatcar (${g.combo.list.join(',')}, beam ${fe})`);
+// 9. the dock: up the end ramp, grind the Dock Edge
+r=grindAt(-1801,1.85,168.08,[-9,0,0],140); ok(r.gr==='Dock Edge' && r.gt>60, `grinds the Dock Edge (${r.gr}, ${r.gt} frames)`);
+// 10. map and music follow; home again through the tunnel
+g.map.buildBase(); ok(g.map.builtFor==='yard', 'the pause map shows Junction Yard while you are there');
+ok(g.districtTrack()==='yard', `Junction Yard plays its own track (${g.districtTrack()})`);
+T.place(-1790,0.05,131,Math.PI/2,'board',[10,0,0]); P.state='ground';
+const lxh=()=>P.pos.x-(P.pos.x<-1300?-1600:0);
+a=path(800,()=>steer((lxh()<-134.5 && P.pos.z>120)? Math.PI/2 : (P.pos.z>115.5 ? Math.PI : Math.PI/2)),()=>P.pos.x>-110);
+ok(P.pos.x>-110 && Dz.current.id==='city', `rides home through the tunnel to the city (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+// 11. the other tunnels still go where they should
+T.place(-104,0.05,-115,-Math.PI/2,'board',[-10,0,0]); P.state='ground';
+a=path(600,()=>steer((-P.pos.x<133.5 && P.pos.z>-119)? -Math.PI/2 : (P.pos.z>-130.5 ? Math.PI : -Math.PI/2)),()=>P.pos.x<-966);
+ok(Dz.current.id==='hill', `the north-west tunnel still leads to Mission Hill (${Dz.current.id})`);
+return out;

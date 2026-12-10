@@ -1,19 +1,24 @@
 // Per-district render and CPU budget: draw calls, triangles, ms per simulation
 // step and ms to submit a frame. Driven by the pad harness (stick forward).
-const g=game, P=g.player, R=g.renderer, out=[];
-const spots=[['plaza',0,0,14,Math.PI],['shop row',0,0,-20,Math.PI],['canal',-30,-4,-70,Math.PI/2],['skatepark',30,0,0,Math.PI/2],['tower',70,0,10,Math.PI],['galleria',-75,0,0,-Math.PI/2],['junkyard',10,0,60,0],['playground',-90,0,72,0]];
+return (async()=>{
+const g=game, P=g.player, R=g.renderer, out=[], gl=R.getContext();
+// each render waits for the GPU (gl.finish) and the page yields between spots: rendering hundreds of
+// frames without either backs up headless Chromium's GPU queue and the later spots read 50-200 ms
+const spots=[['plaza',0,0,14,Math.PI],['shop row',0,0,-20,Math.PI],['canal',-30,-4,-70,Math.PI/2],['skatepark',30,0,0,Math.PI/2],['tower',70,0,10,Math.PI],['galleria',-75,0,0,-Math.PI/2],['junkyard',10,0,60,0],['playground',-90,0,72,0],['pier',1000,0,131,Math.PI/2],['bowl',985,0,150,0],['dam',1790,0,-131,Math.PI/2],['motel',1843,0,-70,Math.PI],['hill top',-966,0,-131,-Math.PI/2],['plaza (hill)',-1030,-14,-75,-Math.PI/2],['cistern',-1112,-18,-180,-Math.PI/2]];
 R.info.autoReset=false;
 for (const [n,x,y,z,yaw] of spots) {
+  await new Promise(r=>setTimeout(r,50));
   T.place(x,y+0.05,z,yaw,'board',[Math.sin(yaw)*6,0,Math.cos(yaw)*6]); P.state='ground';
   for (let i=0;i<30;i++) T.frame({ly:-0.4});
   let simMs=0, renMs=0; R.info.reset();
   const N=120;
   for (let i=0;i<N;i++) {
     const t0=performance.now(); T.frame({ly:-0.4, rx: Math.sin(i*0.05)*0.4}); const t1=performance.now();
-    g.kip.setDetail(g.camera.position.distanceTo(g.kip.root.position)); R.render(g.scene,g.camera); const t2=performance.now();
+    g.kip.setDetail(g.camera.position.distanceTo(g.kip.root.position)); R.render(g.scene,g.camera); gl.finish(); const t2=performance.now();
     simMs+=t1-t0; renMs+=t2-t1;
   }
   out.push(JSON.stringify({spot:n, calls:Math.round(R.info.render.calls/N), tris:Math.round(R.info.render.triangles/N), sim_ms:+(simMs/N).toFixed(2), render_ms:+(renMs/N).toFixed(2)}));
 }
 out.push(JSON.stringify({geometries:R.info.memory.geometries, textures:R.info.memory.textures, programs:R.info.programs.length, colliders:g.world.colliders.length, rails:g.world.rails.length}));
 return out;
+})();

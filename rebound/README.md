@@ -26,7 +26,7 @@ there are no asset files.
 ## Status (Dec 4 2026)
 
 - **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus six rival sessions,
-  49 gaps, four districts, the Deep End pool, Skate School, the Playground and replay/photo mode.
+  56 gaps, five districts, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
 - **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
@@ -347,12 +347,34 @@ quarters and coping) under a hole in the roof with a shaft of light, and a rusty
 Gaps: Pipe to Sump and Under the Oculus. The map shows it as ??? until it's open. The crack-wall code is now a
 list (`entities.crackWalls`), so more secret walls are one entry each.
 
-All three tunnels are now skate lines too: a bank on the outside of each bend and a rusty wall pipe to grind in
+**Junction Yard** (`js/yard.js`) is the fifth district, through a tunnel at the city's south-west corner. That
+tunnel's city mouth sits right under the Freeway to Nowhere's dead end (the road was meant to go somewhere after
+all); a sign hangs off the deck's south face and arrows run along the freeway's south side. The yard is laid
+out for lines, in bands from the road north:
+- **Platform 1** along the yard road: a long Platform Edge ledge, benches, ramps at both ends, and a split
+  canopy whose roofs are skateable (Canopy Edge ledges on the track side).
+- **the open track** between the platforms (its rails grind end to end), then **Platform 2**, an island with
+  edges on both sides and a shelter. Ollie across: **Platform to Platform**.
+- **the tanker and flatcar**: ride the ballast pile onto the tanker, grind its top walk, drop onto the steel
+  beam load on the flatcar: **Tanker to Flatcar**.
+- **the boxcars**: a loading ramp up onto the east car, then hop the train west: **Boxcar Hop** (a City Goal).
+- **the hump**: the north track climbs a 2 m hump, as in a real hump yard. Air off the crest is **Over the
+  Hump**; grinding the Hump Rail up and over the crest is a City Goal.
+- **the footbridge**: 7.5 m stairs up from Platform 1 (stair rails to grind), a 33 m deck over all four tracks
+  with Footbridge Rails, signal heads hung under it, stairs down to the turntable. **Footbridge Drop** to
+  Platform 2 and **Bridge to Canopy**.
+- **the turntable**: a 1 m pit with banks all round and the bridge across it flush with the yard; transfer over
+  the bridge for **Turntable Transfer**. The roundhouse fans round it, and a coaling tower stands as the landmark.
+- South of the road, **the station** (a bank along its brick front for wallrides, ledges by the doors, a clock)
+  and **the loading dock** (Dock Edge, kickers in front).
+Two locals skate it (Cass on the yard road, Brakes on Platform 2), three pigeon flocks, and eight bolt lines.
+
+All four tunnels are now skate lines too: a bank on the outside of each bend and a rusty wall pipe to grind in
 each straight. The tunnel builder mirrors in x and z, so one Z-shape serves all four corners.
 
-Each district has its own music: surf rock at the pier and a half-time desert twang at the dam (`js/audio.js`).
-Once the story, rivals and Deep End are done, the objective tracker points at the pier tunnel, then the
-north tunnel, until both districts have been visited.
+Each district has its own music: surf rock at the pier, a half-time desert twang at the dam, breakbeat on the
+hill and a swung freight shuffle in the yard (`js/audio.js`). Once the story, rivals and Deep End are done, the
+objective tracker points at each tunnel in turn until every district has been visited.
 
 **City life:** six locals skate the spots on their own loops: Moss in the Spillway, Pip carving the Deep End,
 Rook circling the plaza fountain, Juniper popping the drive-in humps (with kickflips), Sable on the Gutter
@@ -364,9 +386,9 @@ mid-combo scores a Scatter (+50). It's all cosmetic: no collision, nothing saved
 instanced draw calls. This is the THUG idea of a city that skates back at you.
 
 **Spot goals:** five new City Goals point players at the new spots. They are: find the secret spot behind a
-cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, find the north tunnel to Coyote Dam, a 3-second Pipeline grind, the Balcony Dive, find the north-west tunnel to Mission Hill, the Switchback Gap, a 3-second Aqueduct Rail grind, break into the secret under Mission Hill, and find 10 different gaps (26 goals in all).
+cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, find the north tunnel to Coyote Dam, a 3-second Pipeline grind, the Balcony Dive, find the north-west tunnel to Mission Hill, the Switchback Gap, a 3-second Aqueduct Rail grind, break into the secret under Mission Hill, take the tunnel under the Freeway's dead end to Junction Yard, grind the Hump Rail over the crest, the Boxcar Hop, and find 10 different gaps (29 goals in all).
 
-**Gaps:** 49 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 56 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -435,7 +457,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods |
 | `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, camera raycasts |
 | `world.js` · `builder.js` | Scrap City layout; geometry builder that merges meshes per material |
-| `districts.js` · `pier.js` · `canyon.js` · `hill.js` | Tunnel portals between districts; the Saltwater Pier, Coyote Dam and Mission Hill districts |
+| `districts.js` · `pier.js` · `canyon.js` · `hill.js` · `yard.js` | Tunnel portals between districts; the Saltwater Pier, Coyote Dam, Mission Hill and Junction Yard districts |
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
 | `school.js` | Skate School first-time guide (steps, detection, card) |
@@ -527,6 +549,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |
 | `bots/school.txt` | Skate School from a fresh start with the pad only: the on-foot hint, D-pad up to board, then push, ollie, flip, grab, grind on the flat bar, a balanced manual and a banked 1,000+ link line, in order; the payout; the card hiding in dialogue, timed runs and when switched off; old saves skipping it. | All pass. Layout fix from screenshots: the card moved below the score and toast area so toasts never cover its title, and into the safe area on TV. |
+| `bots/yard.txt` | Junction Yard by real rides: the south-west tunnel there (under the freeway's end) and back, a combo carried through the swap, the Platform Edge grind, Platform to Platform, up the loading ramp and the Boxcar Hop (gap and goal), the footbridge stairs, a long Footbridge Rail grind, the Footbridge Drop and Bridge to Canopy, Over the Hump and the Hump Rail over the crest (goal), the Turntable Transfer and carving its bank, the ballast pile onto the tanker's top walk, Tanker to Flatcar, the Dock Edge, the map and music following, and the north-west tunnel still going to Mission Hill. | All pass. Fixes from the bot: the footbridge was 1.3 m over the boxcar roofs, so hopping cars under it hit the deck; it went up to 7.5 m and the train moved west. The ollie between platforms was 11 m (a flat ollie at 12 m/s carries about 9), so the tracks were reordered to leave one between them. A luggage-cart kicker on the platform turned out to cost speed rather than add it and was taken out. The turntable bridge stood 1.4 m above the pit floor, too tall to ollie, so the pit went to 1 m. |
 | `bots/rivals.txt` | District rivals: the tracker holds them back until the districts are visited, Gus, Shelly and Bea stand on open ground, Y then A starts each run, a timeout ends it, Bea's D-O-W-N is won by one real ride down Bomb Hill, the hairpin, the run-out and the Switchback, Shelly ignores city gaps and counts dam gaps once, Gus's combo wins, the tracker points through the right tunnel from the city, the district and another district, and City Goals lists 6/6. | All pass. Fix from the bot: the hairpin only met the Switchback at one corner, so riding the hill as one line was impossible. Mission Steps gave up 8 m to a flat run-out. |
 | `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists the three city rivals done. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |
 | `bots/replay.txt` | Records a special-trick combo, opens Replay from the pause menu, checks Kip moves in playback, cycles the four camera shots, pauses into photo mode and orbits the frozen frame, hides the UI, exits with B, and checks the live pose and play state come back. The pad and touch UI flows also open Replay from the pause menu and screenshot it. | All 8 checks pass. Found that the A press which opened the replay also paused it; the replay now clears input on entry. |
@@ -539,7 +562,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/clip-fuzz.txt` | 80 random runs × 150 frames of random buttons at 8–26 m/s per seed | 0 clips, NaNs or fall-throughs over 36,000 frames (fixed fast entries tunnelling through quarter pipes) |
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
 | `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
-| `bots/perf-budget.txt` | Draw calls, triangles, sim and render time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.3 ms. |
+| `bots/perf-budget.txt` | Draw calls, triangles, sim and render time at 15 spots: 8 in the city, 7 across the districts and the Cistern. Each render now waits for the GPU (`gl.finish`) and the page yields between spots; before that, hundreds of back-to-back renders queued up in headless Chromium and the later spots read 50–200 ms whichever they were. | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Static meshes are now merged per district as well as per material: one merged mesh had spanned all four districts (1.5 km across) and was drawn and shadow-cast from everywhere. Triangles per frame fell 15–45% (Cistern 136k → 82k, pier 164k → 88k, plaza 212k → 171k). Locals and idle pigeon flocks in other districts are no longer posed or drawn. Sim step ≈ 0.6 ms. In the software renderer the shadow pass is about half of a frame's GPU time and outlines most of the rest. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
 | `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
 

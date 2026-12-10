@@ -28,6 +28,9 @@ export const GOALS = [
   { id: 'switchback', name: 'Gap the ravine: Switchback Gap on Mission Hill', reward: 100, at: [-1012, -122] },
   { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
   { id: 'cistern', name: 'Break into the secret under Mission Hill', reward: 120 },
+  { id: 'yard', name: 'Take the tunnel under the Freeway\'s dead end to Junction Yard', reward: 100, at: [-122, 115] },
+  { id: 'humprail', name: 'Grind the Hump Rail over the crest', reward: 70, at: [-1791, 92] },
+  { id: 'boxhop', name: 'Boxcar Hop down the parked train at Junction Yard', reward: 90, at: [-1837, 99] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -64,7 +67,7 @@ export class Goals {
     if (name === 'Big Air' && v >= 240) this.complete('air2');
     if (name === 'Crate Smash') { this.prog.crates8 = (this.prog.crates8 || 0) + 1; if (this.prog.crates8 >= 8) this.complete('crates8'); }
   }
-  onGap(id) { if (id === 'garage' || id === 'balcony' || id === 'switchback') this.complete(id); }
+  onGap(id) { if (id === 'garage' || id === 'balcony' || id === 'switchback' || id === 'boxhop') this.complete(id); }
   onBank(score, combo) {
     if (score >= 2500) this.complete('combo2k');
     if (score >= 10000) this.complete('combo10k');
@@ -85,6 +88,8 @@ export class Goals {
     if (this.g.districts?.visited.pier) this.complete('pier');
     if (this.g.districts?.visited.canyon) this.complete('canyon');
     if (this.g.districts?.visited.hill) this.complete('hill');
+    if (this.g.districts?.visited.yard) this.complete('yard');
+    if (p.state === 'grind' && p.rail?.name === 'Hump Rail' && p.pos.y > 1.8) this.complete('humprail');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');
