@@ -477,6 +477,7 @@
     const faces = {}, faceCv = {};
     const faceMat = G.toon({ rim: 1 });
     const model = { kind, spec: sp, group, inner, bones, mesh, ol, bodyMat, faceMat, mats: [bodyMat, faceMat], glow: '#ff5a1f', extra: [] };
+    group.userData.textures = () => Object.values(faces);   // every face drawn so far, for G.dispose
     const showFace = function () {
       const key = model.expr + (model.blink ? '~' : '') + (model.talk ? '^' : '');
       let t = faces[key];
@@ -558,9 +559,9 @@
     };
     model.fade = function (k) { model.mats.forEach(m => { m.opacity = k * 0.6; }); if (model.ghostInk) model.ghostInk.opacity = Math.min(1, k * 0.85); };
     /* a soft dark patch under the feet: it puts a body on the ground where no lamp casts its shadow */
-    if (!BLOB.mat) { BLOB.geo = new THREE.PlaneGeometry(1, 1); BLOB.geo.rotateX(-Math.PI / 2);
+    if (!BLOB.mat) { BLOB.geo = new THREE.PlaneGeometry(1, 1); BLOB.geo.rotateX(-Math.PI / 2); BLOB.geo.userData.keep = true;
       BLOB.mat = new THREE.MeshBasicMaterial({ map: G.canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(0.55, 'rgba(0,0,0,0.42)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }),
-        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); BLOB.mat.userData.keep = true; BLOB.mat.map.userData.keep = true; }
     const blob = new THREE.Mesh(BLOB.geo, BLOB.mat); blob.position.y = 0.03; blob.scale.set(1.05 * b, 1, 0.85 * b); blob.renderOrder = 2; blob.castShadow = false; blob.receiveShadow = false; group.add(blob); model.blob = blob;
     const ghost0 = model.setGhost; model.setGhost = function (c, o) { blob.visible = false; ghost0(c, o); };
     model.anim = new Anim(model);

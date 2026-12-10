@@ -805,6 +805,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   G.uLampP = { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) };
   G.uLampC = { value: Array.from({ length: NL }, () => new THREE.Vector3()) };
   G.uWet = { value: 1 };
+  /* free what a removed group holds on the GPU: its geometry, materials and their textures, all but the shared ones
+     (the toon ramp, the named textures, anything marked userData.keep). Something freed and used again is simply sent again. */
+  G.dispose = function (root) {
+    const keep = new Set([G.gradient].concat(Object.values(G.tex || {}))), mats = new Set();
+    const skels = new Set(), more = new Set();
+    root.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); [].concat(o.material || []).forEach(m => mats.add(m));
+      if (o.isSkinnedMesh && o.skeleton) skels.add(o.skeleton); if (o.userData.textures) o.userData.textures().forEach(t => more.add(t)); });
+    skels.forEach(s => s.dispose()); more.forEach(t => { if (!keep.has(t)) t.dispose(); });
+    mats.forEach(m => { if (m.userData && m.userData.keep) return; for (const k in m) { const v = m[k]; if (v && v.isTexture && !keep.has(v) && !v.userData.keep) v.dispose(); } m.dispose(); });
+  };
   G.toon = function (opts) {
     const rim = opts && opts.rim, wet = opts && opts.wet; if (opts && ('rim' in opts || 'wet' in opts)) { opts = Object.assign({}, opts); delete opts.rim; delete opts.wet; }
     const m = new THREE.MeshToonMaterial(Object.assign({ gradientMap: G.gradient }, opts));
@@ -2026,6 +2036,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const faces = {}, faceCv = {};
     const faceMat = G.toon({ rim: 1 });
     const model = { kind, spec: sp, group, inner, bones, mesh, ol, bodyMat, faceMat, mats: [bodyMat, faceMat], glow: '#ff5a1f', extra: [] };
+    group.userData.textures = () => Object.values(faces);   // every face drawn so far, for G.dispose
     const showFace = function () {
       const key = model.expr + (model.blink ? '~' : '') + (model.talk ? '^' : '');
       let t = faces[key];
@@ -2107,9 +2118,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     };
     model.fade = function (k) { model.mats.forEach(m => { m.opacity = k * 0.6; }); if (model.ghostInk) model.ghostInk.opacity = Math.min(1, k * 0.85); };
     /* a soft dark patch under the feet: it puts a body on the ground where no lamp casts its shadow */
-    if (!BLOB.mat) { BLOB.geo = new THREE.PlaneGeometry(1, 1); BLOB.geo.rotateX(-Math.PI / 2);
+    if (!BLOB.mat) { BLOB.geo = new THREE.PlaneGeometry(1, 1); BLOB.geo.rotateX(-Math.PI / 2); BLOB.geo.userData.keep = true;
       BLOB.mat = new THREE.MeshBasicMaterial({ map: G.canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(0.55, 'rgba(0,0,0,0.42)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }),
-        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); BLOB.mat.userData.keep = true; BLOB.mat.map.userData.keep = true; }
     const blob = new THREE.Mesh(BLOB.geo, BLOB.mat); blob.position.y = 0.03; blob.scale.set(1.05 * b, 1, 0.85 * b); blob.renderOrder = 2; blob.castShadow = false; blob.receiveShadow = false; group.add(blob); model.blob = blob;
     const ghost0 = model.setGhost; model.setGhost = function (c, o) { blob.visible = false; ghost0(c, o); };
     model.anim = new Anim(model);
@@ -3585,7 +3596,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   W.loadArea = function (id, populate) {
     const def = W.AREAS[id]; if (!def) throw new Error('no area ' + id);
     if (SC.clearEnemies) SC.clearEnemies();
-    if (W.areaRoot) { G.scene.remove(W.areaRoot); W.areaRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    if (W.areaRoot) { G.scene.remove(W.areaRoot); G.dispose(W.areaRoot); }
+    if (SC.humanoids) { const live = h => { let o = h.group; while (o.parent) o = o.parent; return o === G.scene; }; SC.humanoids = SC.humanoids.filter(live); }   // let the last place's people go
     for (const p of W.pickups) p.o.removeFromParent();
     [W.solids, W.dyn, W.interacts, W.pickups, W.crates, W.lamps, W.hallLights, W.barrels, W.collect, G.lamps].forEach(a => { a.length = 0; });
     for (const k in W.ladders) delete W.ladders[k];
@@ -6069,7 +6081,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     for (let z = A[1]; z <= A[3]; z += 1) if (test(A[0], z, -1, 0) || test(A[2], z, 1, 0)) return true;
     return false;
   };
-  Ep.remove = function () { this.gone = true; this.release(); G.scene.remove(this.model.group); const i = E.indexOf(this); if (i >= 0) E.splice(i, 1); if (SC.cam.lock === this) SC.cam.lock = null; };
+  Ep.remove = function () { if (this.gone && this._freed) return; this.gone = true; this.release(); G.scene.remove(this.model.group); this._freed = true; G.dispose(this.model.group); const i = E.indexOf(this); if (i >= 0) E.splice(i, 1); if (SC.cam.lock === this) SC.cam.lock = null; };
 
   function steer(e, tx, tz, speed, dt) {
     let dx = tx - e.pos.x, dz = tz - e.pos.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;

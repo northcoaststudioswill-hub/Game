@@ -63,6 +63,16 @@
   G.uLampP = { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) };
   G.uLampC = { value: Array.from({ length: NL }, () => new THREE.Vector3()) };
   G.uWet = { value: 1 };
+  /* free what a removed group holds on the GPU: its geometry, materials and their textures, all but the shared ones
+     (the toon ramp, the named textures, anything marked userData.keep). Something freed and used again is simply sent again. */
+  G.dispose = function (root) {
+    const keep = new Set([G.gradient].concat(Object.values(G.tex || {}))), mats = new Set();
+    const skels = new Set(), more = new Set();
+    root.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); [].concat(o.material || []).forEach(m => mats.add(m));
+      if (o.isSkinnedMesh && o.skeleton) skels.add(o.skeleton); if (o.userData.textures) o.userData.textures().forEach(t => more.add(t)); });
+    skels.forEach(s => s.dispose()); more.forEach(t => { if (!keep.has(t)) t.dispose(); });
+    mats.forEach(m => { if (m.userData && m.userData.keep) return; for (const k in m) { const v = m[k]; if (v && v.isTexture && !keep.has(v) && !v.userData.keep) v.dispose(); } m.dispose(); });
+  };
   G.toon = function (opts) {
     const rim = opts && opts.rim, wet = opts && opts.wet; if (opts && ('rim' in opts || 'wet' in opts)) { opts = Object.assign({}, opts); delete opts.rim; delete opts.wet; }
     const m = new THREE.MeshToonMaterial(Object.assign({ gradientMap: G.gradient }, opts));

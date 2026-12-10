@@ -913,7 +913,8 @@
   W.loadArea = function (id, populate) {
     const def = W.AREAS[id]; if (!def) throw new Error('no area ' + id);
     if (SC.clearEnemies) SC.clearEnemies();
-    if (W.areaRoot) { G.scene.remove(W.areaRoot); W.areaRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    if (W.areaRoot) { G.scene.remove(W.areaRoot); G.dispose(W.areaRoot); }
+    if (SC.humanoids) { const live = h => { let o = h.group; while (o.parent) o = o.parent; return o === G.scene; }; SC.humanoids = SC.humanoids.filter(live); }   // let the last place's people go
     for (const p of W.pickups) p.o.removeFromParent();
     [W.solids, W.dyn, W.interacts, W.pickups, W.crates, W.lamps, W.hallLights, W.barrels, W.collect, G.lamps].forEach(a => { a.length = 0; });
     for (const k in W.ladders) delete W.ladders[k];

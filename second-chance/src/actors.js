@@ -810,7 +810,7 @@
     for (let z = A[1]; z <= A[3]; z += 1) if (test(A[0], z, -1, 0) || test(A[2], z, 1, 0)) return true;
     return false;
   };
-  Ep.remove = function () { this.gone = true; this.release(); G.scene.remove(this.model.group); const i = E.indexOf(this); if (i >= 0) E.splice(i, 1); if (SC.cam.lock === this) SC.cam.lock = null; };
+  Ep.remove = function () { if (this.gone && this._freed) return; this.gone = true; this.release(); G.scene.remove(this.model.group); this._freed = true; G.dispose(this.model.group); const i = E.indexOf(this); if (i >= 0) E.splice(i, 1); if (SC.cam.lock === this) SC.cam.lock = null; };
 
   function steer(e, tx, tz, speed, dt) {
     let dx = tx - e.pos.x, dz = tz - e.pos.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
