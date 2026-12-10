@@ -5519,7 +5519,7 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
       if (!l.swinging) {
         const d = Math.hypot(l.foot.x - tgt.x, l.foot.z - tgt.z) + Math.abs(l.foot.y - tgt.y) * 0.5, th = l.thresh * k * (hs < 0.2 ? 0.55 : 1);
         if (d > th && !busy[1 - l.group]) { l.swinging = true; l.swing = 0; l.dur = swingDur * (0.9 + Math.random() * 0.2); l.from.copy(l.foot); l.lift = (0.1 + hs * 0.025) * k; busy[l.group] = true; }
-        else if (d > Math.max(th * 6, 1.6 * k)) l.foot.copy(tgt);   // left far behind (a teleport): catch up
+        else if (d > 3 * k) l.foot.copy(tgt);   // left far behind (a teleport): catch up
       }
       if (l.swinging) {
         l.swing += dt / l.dur; l.to.copy(tgt);

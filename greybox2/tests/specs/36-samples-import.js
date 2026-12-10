@@ -35,6 +35,6 @@ module.exports = { query: '?', tests: [
     await t.page.goto('file://' + path.join(KIT, 'sheet.html'));
     await t.page.waitForFunction(() => document.querySelectorAll('section.creature .group').length > 20, null, { timeout: 20000 });
     const r = await t.page.evaluate(() => [...document.querySelectorAll('section.creature')].map((s) => s.id + ':' + s.querySelectorAll('.joint').length));
-    t.ok(r.length === 7 && r[0].startsWith('human') && r.every((x) => +x.split(':')[1] > 10), 'sheets: ' + r.join(', '));
+    t.ok(r.length === 8 && r[0].startsWith('human') && r.every((x) => +x.split(':')[1] > 10), 'sheets: ' + r.join(', '));
   } }
 ] };
