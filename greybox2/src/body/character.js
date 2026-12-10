@@ -89,7 +89,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   function say(c, text, seconds) {
     let b = bubbles.find((q) => q.c === c);
     if (!b) { b = { c, label: gb.ui.label('', 'background:#fff;color:#14181d;font:700 12px system-ui,sans-serif;padding:3px 7px;border-radius:10px'), t: 0 }; bubbles.push(b); }
-    b.label.el.textContent = text; b.t = seconds || 1.4;
+    b.label.el.textContent = text; b.t = seconds || 1.4; c.sayT = Math.min(b.t, 0.35 + text.length * 0.06);   // kits/faces moves the mouth while this lasts
   }
   const headPos = new T.Vector3();
   gb.phase('ui', (dt) => {
