@@ -1,4 +1,5 @@
 <title>Graveyard Shift</title>
+<meta charset="utf-8">
 <style>
 /* Full-bleed 3D view; the HUD sits in the corners, touch controls along the bottom. Buttons are made by the modules. */
 :root {
@@ -5097,7 +5098,8 @@ THREE.GLTFLoader = GLTFLoader;
   "sidepanel": true,
   "health": false,
   "dog": true,
-  "flow": true
+  "flow": true,
+  "playmode": true
  },
  "menus": {
   "subtitle": "Odd jobs by day. Odder ones after dark.",
@@ -6208,164 +6210,204 @@ THREE.GLTFLoader = GLTFLoader;
    "style": "stone"
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -22.54,
-    0,
     -37.16
-   ]
+   ],
+   "seed": 51,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     -18.5,
-    0,
     -37.26
-   ]
+   ],
+   "seed": 52,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -24.39,
-    0,
     -29.16
-   ]
+   ],
+   "seed": 53,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -21.17,
-    0,
     -20
-   ]
+   ],
+   "seed": 54,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     37.68,
-    0,
     -13.6
-   ]
+   ],
+   "seed": 55,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "birch",
    "at": [
     -16.52,
-    0,
     -11.34
-   ]
+   ],
+   "seed": 56,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -9.09,
-    0,
     4.03
-   ]
+   ],
+   "seed": 57,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     -19.02,
-    0,
     4.91
-   ]
+   ],
+   "seed": 58,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -25.32,
-    0,
     6.74
-   ]
+   ],
+   "seed": 59,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -8.61,
-    0,
     6.96
-   ]
+   ],
+   "seed": 60,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -20.74,
-    0,
     7.88
-   ]
+   ],
+   "seed": 61,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "birch",
    "at": [
     1.14,
-    0,
     15.5
-   ]
+   ],
+   "seed": 62,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     5.16,
-    0,
     21.43
-   ]
+   ],
+   "seed": 63,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     9.03,
-    0,
     31.84
-   ]
+   ],
+   "seed": 64,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     32.56,
-    0,
     34.59
-   ]
+   ],
+   "seed": 65,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     27.54,
-    0,
     37.26
-   ]
+   ],
+   "seed": 66,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -32.13,
-    0,
     38.11
-   ]
+   ],
+   "seed": 67,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "birch",
    "at": [
     -29.44,
-    0,
     37.66
-   ]
+   ],
+   "seed": 68,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -15.91,
-    0,
     37.93
-   ]
+   ],
+   "seed": 69,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     12.99,
-    0,
     38.2
-   ]
+   ],
+   "seed": 70,
+   "size": 1.25
   },
   {
    "type": "lamp",
@@ -6658,6 +6700,227 @@ THREE.GLTFLoader = GLTFLoader;
    "kind": "vegetables",
    "fence": true,
    "seed": 8
+  },
+  {
+   "type": "scatter",
+   "biome": "meadow",
+   "area": [
+    -40,
+    -40,
+    40,
+    40
+   ],
+   "density": 0.5,
+   "seed": 4,
+   "keep": [
+    [
+     -6,
+     -6,
+     8,
+     8
+    ],
+    [
+     14,
+     13,
+     39,
+     31
+    ],
+    [
+     -15,
+     -39,
+     5,
+     -24
+    ],
+    [
+     30,
+     -8,
+     38,
+     2
+    ],
+    [
+     18,
+     -42,
+     32,
+     -30
+    ]
+   ]
+  },
+  {
+   "type": "square",
+   "area": [
+    -6,
+    -17,
+    4,
+    -9
+   ],
+   "middle": "fountain",
+   "stalls": 2,
+   "material": "cobble"
+  },
+  {
+   "type": "decor",
+   "kind": "barrels",
+   "at": [
+    -7.2,
+    -10
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "crates",
+   "at": [
+    5.2,
+    -16
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "cart",
+   "at": [
+    5.5,
+    -9.5
+   ],
+   "yaw": 1.2
+  },
+  {
+   "type": "decor",
+   "kind": "flowerbed",
+   "at": [
+    4,
+    6
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "well",
+   "at": [
+    -8,
+    2
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "beehive",
+   "at": [
+    -20,
+    29
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "scarecrow",
+   "at": [
+    22,
+    1
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "campfire",
+   "at": [
+    14,
+    -24
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "tent",
+   "at": [
+    11,
+    -26
+   ],
+   "yaw": 0.6
+  },
+  {
+   "type": "decor",
+   "kind": "mailbox",
+   "at": [
+    3,
+    -2
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "haybale",
+   "at": [
+    20,
+    8
+   ]
+  },
+  {
+   "type": "box",
+   "at": [
+    -1.0,
+    0,
+    -7.4
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post0"
+  },
+  {
+   "type": "box",
+   "at": [
+    5.47,
+    0,
+    -11.27
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post1"
+  },
+  {
+   "type": "box",
+   "at": [
+    3.0,
+    0,
+    -17.53
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post2"
+  },
+  {
+   "type": "box",
+   "at": [
+    -5.0,
+    0,
+    -17.53
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post3"
+  },
+  {
+   "type": "box",
+   "at": [
+    -7.47,
+    0,
+    -11.27
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post4"
   },
   {
    "type": "box",
@@ -7254,6 +7517,26 @@ THREE.GLTFLoader = GLTFLoader;
  ],
  "missions": [],
  "triggers": [],
+ "walkers": {
+  "dressed": true
+ },
+ "creatures": {
+  "fur": true
+ },
+ "playmode": {
+  "hide": [
+   "power",
+   "lock",
+   "bossMove",
+   "aim",
+   "throw",
+   "itemNext",
+   "skill",
+   "callMount",
+   "wheel",
+   "report"
+  ]
+ },
  "travel": {
   "fast": true,
   "compass": true
@@ -7262,6 +7545,75 @@ THREE.GLTFLoader = GLTFLoader;
   "shifts": [],
   "forms": [],
   "powers": []
+ },
+ "festival": {
+  "square": [
+   -1,
+   -13
+  ]
+ },
+ "scenes": {
+  "intro": {
+   "shots": [
+    {
+     "cam": [
+      26,
+      22,
+      30
+     ],
+     "look": [
+      0,
+      2,
+      0
+     ],
+     "time": 4,
+     "lines": [
+      {
+       "who": "Granny Oak",
+       "text": "Lantern Hollow. Festival in a week, and not one lantern left."
+      }
+     ]
+    },
+    {
+     "cam": [
+      33,
+      9,
+      10
+     ],
+     "look": [
+      30,
+      2,
+      22
+     ],
+     "time": 4,
+     "lines": [
+      {
+       "who": "Granny Oak",
+       "text": "The Watch locked them away. Said no person could reach them."
+      }
+     ]
+    },
+    {
+     "cam": [
+      6,
+      4,
+      8
+     ],
+     "look": [
+      1,
+      1.4,
+      1
+     ],
+     "time": 4,
+     "lines": [
+      {
+       "who": "Granny Oak",
+       "text": "So I hired someone who is not always a person. Come and see me."
+      }
+     ]
+    }
+   ]
+  }
  }
 };
 </script>
@@ -13081,8 +13433,58 @@ GB.module('creatures', { needs: ['character', 'motion', 'rig', 'level', 'sound',
   const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t), beetle: (cr, dt, t) => beetlePose(cr, dt, t) };
   const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
   ball.userData.shared = boneGeo.userData.shared = true;
+  // Fur ("creatures": { "fur": true } in the game file, or "fur": true on a design): the same skeleton drawn as an animal,
+  // each joint a rounded mass of its own size and every bone a limb as thick as the joints it joins, in the species'
+  // coat colours (main, light underside and paws, dark, accent for beaks and feet). Toes fold into the paws.
+  const FUR = {
+    shiba: { main: 0xc9783a, light: 0xf2e2c8, dark: 0x6b3a1e, accent: 0x2a1d16, k: 1 },
+    rat: { main: 0x8c8079, light: 0xd8a9a4, dark: 0x5c524c, accent: 0xd8a9a4, k: 0.78 },
+    eagle: { main: 0x5a3c24, light: 0xc79a55, dark: 0x3a2716, accent: 0xe8b63a, k: 0.95 },
+    ocelot: { main: 0xd6a457, light: 0xf2e6cc, dark: 0x4a3420, accent: 0x2a1d16, k: 1 },
+    snake: { main: 0x5f7a3a, light: 0xc8c48a, dark: 0x3a4a22, accent: 0xb0403a, k: 1 },
+    spider: { main: 0x3a3030, light: 0x6a5a50, dark: 0x1a1414, accent: 0xb0403a, k: 1 },
+    beetle: { main: 0x2c3a4a, light: 0x4a6070, dark: 0x141c24, accent: 0xb08a3a, k: 1 }
+  };
+  const furGroup = (n) => /Toe|toe|Tip|dew|Talon/.test(n) ? 'toe' : /whisker/.test(n) ? 'whisker' : /feather|primary|second/i.test(n) ? 'feather'
+    : /pelvis$|spine|abdomen|thorax/.test(n) ? 'body' : /neck/.test(n) ? 'neck' : /^head|jaw|beak|nose|chin/.test(n) ? 'head' : /^ear/.test(n) ? 'ear'
+    : /tail/.test(n) ? 'tail' : /scapula|pelvisSide|hip|shoulder|wingShoulder/.test(n) ? 'upper' : /elbow|knee|wingElbow/.test(n) ? 'mid'
+    : /wrist|hock|ankle|wingWrist|wingHand|alula/.test(n) ? 'low' : /Paw|foot|hallux/.test(n) ? 'paw' : 'mid';
+  const FUR_K = { body: 4.6, neck: 3.6, head: 2.6, ear: 2, tail: 2.4, upper: 3, mid: 2.3, low: 1.9, paw: 2.2, toe: 0, whisker: 0.6, feather: 1.4 };
+  const FUR_COL = { body: 'main', neck: 'main', head: 'main', ear: 'dark', tail: 'main', upper: 'main', mid: 'main', low: 'light', paw: 'light', toe: 'light', whisker: 'dark', feather: 'dark' };
+  const furOn = (cfg) => cfg.fur !== undefined ? !!cfg.fur : !!(gb.config.creatures && gb.config.creatures.fur);
+  const furBone = new T.CylinderGeometry(1, 1, 1, 10); furBone.userData.shared = true;
+  function buildFur(cfg, colors) {
+    const rig = RIG_BY_ID[cfg.species], sp = SPECIES[cfg.species], k = cfg.size || 1, F = Object.assign({ k: 1 }, FUR[cfg.species] || { main: sp.bone, light: sp.bone, dark: 0x3a3030, accent: 0x3a3030 }, cfg.coat || {});
+    const col = Object.assign({}, gb.rig.COLORS, { bone: F.main }, cfg.colors || {}, colors || {});
+    const root = new T.Group(); root.rotation.order = 'YXZ';
+    const body = new T.Group(); root.add(body); scene.add(root);
+    if (k !== 1) body.scale.setScalar(k);
+    const M = {}; for (const key of ['main', 'light', 'dark', 'accent']) M[key] = new T.MeshStandardMaterial({ color: F[key], roughness: 0.92 });
+    const colOf = (n) => cfg.species === 'eagle' && /beak|foot|hallux|ankle/.test(n) ? M.accent : cfg.species === 'eagle' && /neck|^head/.test(n) ? M.light : M[FUR_COL[furGroup(n)]];
+    const rOf = (d) => d.end ? 0 : (d.r || 0) * FUR_K[furGroup(d.name)] * (furGroup(d.name) === 'body' || furGroup(d.name) === 'neck' ? F.k : 1);
+    const N = {}, joints = [], byName = {};
+    for (const d of rig.defs) {
+      byName[d.name] = d;
+      const g = new T.Group(); g.name = d.name; g.position.fromArray(d.p);
+      (d.parent ? N[d.parent] : body).add(g); N[d.name] = g;
+      if (!d.end) { const r = rOf(d); if (r > 0) { const m = new T.Mesh(ball, colOf(d.name)); m.scale.setScalar(r); m.castShadow = true; g.add(m); } joints.push(g); }
+      if (d.parent) {
+        const pd = byName[d.parent], grp = furGroup(d.name);
+        const rp = rOf(pd), rc = d.end ? rp * 0.6 : rOf(d), r = grp === 'toe' ? 0 : Math.min(rp, rc || rp) * 0.97;
+        if (r <= 0) continue;
+        const v = new T.Vector3().fromArray(d.p), len = v.length();
+        const b = new T.Mesh(furBone, colOf(grp === 'feather' ? d.name : d.parent)); b.position.copy(v).multiplyScalar(0.5);
+        b.quaternion.setFromUnitVectors(UP, v.normalize());
+        if (grp === 'feather') b.scale.set(r * 3.2, len, r * 0.5); else b.scale.set(r, len, r);
+        b.castShadow = true; N[d.parent].add(b);
+      }
+    }
+    for (const m of addCreatureShapes(rig, N, M.main)) { m.castShadow = true; m.scale.multiplyScalar(1.15); }
+    return { root, body, N, joints, rig, colors: col, fur: true };
+  }
   // The skeleton: joints in the side colours, bones in the species' (or the design's) bone colour, block skull shapes.
   function buildRig(cfg, colors) {
+    if (furOn(cfg)) return buildFur(cfg, colors);
     const rig = RIG_BY_ID[cfg.species], sp = SPECIES[cfg.species], k = cfg.size || 1;
     const col = Object.assign({}, gb.rig.COLORS, { bone: sp.bone }, cfg.colors || {}, colors || {});
     const root = new T.Group(); root.rotation.order = 'YXZ';
@@ -25003,9 +25405,23 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
   for (const S of ['L', 'R']) PED_BONES.push(['shoulder' + S, 'chest'], ['elbow' + S, 'shoulder' + S], ['wrist' + S, 'elbow' + S], ['hand' + S, 'wrist' + S], ['hip' + S, 'pelvis'], ['knee' + S, 'hip' + S], ['ankle' + S, 'knee' + S], ['toe' + S, 'ankle' + S]);
   const PED_R = PED_J.map((n) => n === 'head' ? 0.1 : n === 'pelvis' ? 0.05 : /chest|spine/.test(n) ? 0.042 : /hand|toe/.test(n) ? 0.022 : 0.032);
   const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
+  // Dressed people ("walkers": { "dressed": true }): the same skeleton drawn as a clothed body, each in their own colours.
+  const DRESSED = !!(gb.config.walkers && gb.config.walkers.dressed);
+  const PART = (n) => n === 'head' || n === 'neck' || /wrist|hand/.test(n) ? 'skin' : /toe/.test(n) ? 'shoes' : /pelvis|hip|knee|ankle/.test(n) ? 'bottom' : /elbow/.test(n) ? 'sleeve' : 'top';
+  const DR = { head: 0.105, neck: 0.055, chest: 0.155, spine: 0.135, pelvis: 0.13, shoulder: 0.07, elbow: 0.052, wrist: 0.036, hand: 0.045, hip: 0.085, knee: 0.064, ankle: 0.05, toe: 0.05 };
+  const PED_RD = PED_J.map((n) => DR[n.replace(/[LR]$/, '')]);
+  const SKINS = ['#f1c9a5', '#e0ac85', '#c68863', '#a26a48', '#7a4b31', '#5a3825'], HAIRS = ['#2a1d16', '#4a3020', '#7a5230', '#b48a4a', '#d8c08a', '#8a8a8a', '#a8432a', '#1a1a1a'];
+  const TOPS = ['#3d6fb0', '#b0443d', '#5f8f4a', '#c9a23a', '#7a4f9a', '#d9d2c2', '#3a7f86', '#c06c3a', '#8a3d5a', '#556070'];
+  const BOTS = ['#2f3540', '#4a3a2c', '#3c4a5c', '#6a5a44', '#2a2a2a', '#5c4636', '#40503a'], SHOES = ['#2a211c', '#3a2a20', '#1d1d1f', '#5a4030'];
+  const pick = (a, r) => new T.Color(a[Math.floor(r * a.length) % a.length]);
+  function dressFor(seed) { let x = seed * 9301 + 49297; const r = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+    const d = { skin: pick(SKINS, r()), hair: pick(HAIRS, r()), top: pick(TOPS, r()), bottom: pick(BOTS, r()), shoes: pick(SHOES, r()), long: r() < 0.55, hairUp: 0.4 + r() * 0.9 };
+    d.sleeve = d.long ? d.top : d.skin; return d; }
   const PED_CAP = 72;   // everyone who can be drawn: the crowd and people a game adds
   const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);
-  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, DRESSED ? 10 : 6), new T.MeshStandardMaterial({ color: DRESSED ? 0xffffff : 0xf2f3f5, roughness: DRESSED ? 0.8 : 0.55 }), PED_CAP * PED_BONES.length);
+  const pedHair = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), PED_CAP);
+  pedHair.castShadow = true; pedHair.frustumCulled = false; pedHair.count = 0; if (DRESSED) scene.add(pedHair);
   pedJoints.castShadow = pedBones.castShadow = true; pedJoints.frustumCulled = pedBones.frustumCulled = false;
   pedJoints.count = pedBones.count = 0;
   scene.add(pedJoints, pedBones);
@@ -25022,7 +25438,14 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
     const idx = PEDS.length;
     PEDS.push(p);
-    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
+    if (DRESSED) {
+      const d = p.dress = p.dress || dressFor(idx * 7 + 3 + Math.floor(Math.random() * 1000));
+      PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, d[PART(n)]));
+      PED_BONES.forEach((q, k) => pedBones.setColorAt(idx * PED_BONES.length + k, d[PART(q[0])]));
+      pedHair.setColorAt(idx, d.hair);
+      if (pedBones.instanceColor) pedBones.instanceColor.needsUpdate = true;
+      if (pedHair.instanceColor) pedHair.instanceColor.needsUpdate = true;
+    } else PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
     if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
     return p;
   }
@@ -25210,18 +25633,30 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       if (p.off) {   // not out walking: draw nothing
         for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
         for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
+        if (DRESSED) pedHair.setMatrixAt(i, pM.makeScale(0, 0, 0));
         return;
       }
       posePed(p);
-      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
+      const RR = DRESSED ? PED_RD : PED_R;
+      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(RR[j] * p.scale))));
       PED_BONES.forEach(([c, par], k) => {
         const a = p.pts[PJ[c]], b = p.pts[PJ[par]];
         pD.subVectors(a, b);
-        const len = pD.length(), r = Math.min(PED_R[PJ[c]], PED_R[PJ[par]]) * 0.62 * p.scale;
+        const len = pD.length(), r = Math.min(RR[PJ[c]], RR[PJ[par]]) * (DRESSED ? 0.96 : 0.62) * p.scale;
         pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
         pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
       });
     });
+    if (DRESSED) {
+      PEDS.forEach((p, i) => {
+        if (p.off) return;
+        const hd = p.pts[PJ.head], nk = p.pts[PJ.neck], r = DR.head * p.scale;
+        pD.subVectors(hd, nk); const len = pD.length();
+        pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
+        pedHair.setMatrixAt(i, pM.compose(pMid.copy(hd).addScaledVector(pD, r * 0.12), pq, pS.set(r * 1.08, r * (0.8 + 0.35 * p.dress.hairUp), r * 1.08)));
+      });
+      pedHair.count = PEDS.length; pedHair.instanceMatrix.needsUpdate = true;
+    }
     pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;
     pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
   }
@@ -25723,7 +26158,7 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
     const g = cv.getContext('2d'); g.fillStyle = col || '#9a6a40'; g.fillRect(0, 0, 256, 64); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 15; y < 64; y += 16) g.fillRect(0, y, 256, 2);
     g.fillStyle = '#fff6e0'; g.font = '600 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let s = String(text); while (g.measureText(s).width > 236 && s.length > 3) s = s.slice(0, -2) + '…';
+    const full = String(text); let s = full, n = full.length; while (g.measureText(s).width > 236 && n > 2) s = full.slice(0, --n) + '\u2026';   // never grows, whatever the page's charset
     g.fillText(s, 128, 34);
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.BoxGeometry(w, w / 4, 0.06), [0, 1, 2, 3].map(() => new T.MeshLambertMaterial({ color: 0x7a5232 })).concat([new T.MeshLambertMaterial({ map: tex }), new T.MeshLambertMaterial({ map: tex })]));
@@ -29603,6 +30038,68 @@ GB.module('players', { needs: ['character', 'input', 'camera', 'ui', 'hero', 'mo
     kit: { players: () => count(), addPlayer: (padIndex) => { const s = freeSlot(); return s > 0 ? join(s, padIndex === undefined ? -1 : padIndex) : null; }, removePlayer: (n) => leave(n - 1), playerChar: (n) => n === 1 ? gb.hero.hero : slots[n - 1] } };
 });
 
+// ===== kits/playmode  (src/kits/playmode.js)
+GB.layer = 'kits';
+/* PLAYMODE: the game as players get it, not as it is built. Opt-in: "modules": { "playmode": true }.
+   Hides the engine's building tools (Edit, Story, Scenes, Replay, Generate, Area, Character, Tune, Check game, Play
+   data, Studio, Dialogue editor, Pose mode, Play as ...) from the menu, the keyboard and the controller, hides the frame
+   counter, and shows a round touch button only while its action can be used right now (Transform only when there is a
+   shape to take, Tail only with a tail); pinned top buttons likewise (Shift once a shift is earned). A game can hide more of its own and keep any tool it wants:
+   "playmode": { "hide": ["power", "lock"], "keep": ["reset"], "stats": false }
+   Names are action names (kit.bindings() lists them) or menu button ids (bTune, bBuilder ...).
+   kit.playmode() -> { hidden: [names], pad: [round buttons showing now] }, kit.playmode(false) brings the tools back
+   (until the page is opened again). */
+GB.module('playmode', { needs: ['ui', 'input'], on: false }, (gb) => {
+  const CFG = Object.assign({ hide: [], keep: [], stats: false }, gb.config.playmode || {});
+  const TOOLS = ['edit', 'story', 'scenes', 'record', 'ghost', 'watch', 'generate', 'areagen', 'builder', 'checkGame', 'talkEditor',
+    'studioHome', 'playData', 'perfCheck', 'jointNames', 'playAs', 'trail', 'stilts', 'pose', 'poseZm', 'poseZp', 'poseFine',
+    'sideStyle', 'modelView', 'skinView', 'bigTail', 'online', 'flop', 'editDelete', 'editUndo', 'editUp', 'editDown',
+    'bTune', 'bImport', 'bView', 'bPose', 'bBuilder', 'bPlayers', 'bQuality'];
+  const keep = new Set(CFG.keep);
+  if (gb.config.modules && gb.config.modules.online) keep.add('online');
+  const HIDE = new Set(TOOLS.concat(CFG.hide).filter((n) => !keep.has(n)));
+  const savedKeys = {};
+  let on = true, silenced = false;
+  function silence() {   // no key, controller button or hold reaches a hidden action
+    for (const b of gb.input.bindings()) if (HIDE.has(b.name) && !savedKeys[b.name]) {
+      savedKeys[b.name] = { keys: b.keys, pad: b.pad, padHold: b.padHold };
+      gb.input.rebind(b.name, { keys: [], pad: null, padHold: null });
+    }
+  }
+  function restore() { for (const n in savedKeys) gb.input.rebind(n, savedKeys[n]); for (const n in savedKeys) delete savedKeys[n]; }
+  const el = (id) => document.getElementById(id);
+  const padShown = [];
+  gb.phase('ui', () => {
+    if (!on) return;
+    if (!silenced) { silence(); silenced = true; }
+    for (const n of HIDE) { const b = el(n.startsWith('b') && el(n) ? n : 'b-' + n); if (b && b.style.display !== 'none') b.style.display = 'none'; }
+    const st = el('stats'); if (st && !CFG.stats) st.style.display = 'none';
+    padShown.length = 0;
+    for (const name of gb.input.actions()) {
+      const info = gb.input.actionInfo(name); if (!info || !info.touch) continue;
+      const b = el('b-' + name); if (!b) continue;
+      if (info.touch.menu) {   // pinned top buttons (Transform, Shift ...) only once they do something; Pause always
+        if (info.touch.pin && name !== 'pause') { const off = HIDE.has(name) || !info.live; if (b.hidden !== off) b.hidden = off; }
+        continue;
+      }
+      const show = !HIDE.has(name) && info.live;
+      if (b.hidden === show) b.hidden = !show;
+      if (show) padShown.push(name);
+    }
+  });
+  setTimeout(silence, 0);
+  function switchTools(v) {
+    on = v !== false;
+    if (on) silence();
+    else {
+      restore();
+      for (const n of HIDE) { const b = el(n) || el('b-' + n); if (b) { b.style.display = ''; b.hidden = false; } }
+      const st = el('stats'); if (st) st.style.display = '';
+    }
+  }
+  return { kit: { playmode: (v) => { if (v !== undefined) switchTools(v); return { on, hidden: [...HIDE], pad: padShown.slice() }; } } };
+});
+
 // ===== kits/posemode  (src/kits/posemode.js)
 GB.layer = 'kits';
 /* POSE MODE (from greybox v22): P (or hold View) freezes the world. Pick any joint of any character, people and
@@ -30811,7 +31308,7 @@ GB.layer = 'kits';
                        and swing (stick pumps, jump lets go with a flip, crouch drops).
    Controller: hold Y to step through them. Touch: the Shift button. A design's moves.shifts lists which it may use
    (all, if it doesn't say). */
-GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'camera', 'ui', 'input'] }, (gb, me) => {
+GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'camera', 'ui', 'input'], uses: ['hero'] }, (gb, me) => {
   const S = me.settings({ hangPump: { value: 2.4, min: 0.5, max: 5, step: 0.1, label: 'Tail hang: pump strength' } });
   const { SIDES } = gb.rig, L = gb.level, M = gb.motion, { sfx } = gb.sound;
   let C = null, P = null, nodes = null, rig = null, jointList = null, solePoints = null, anim = null, input = null, SHIFT = null, RIG_SCALE = 1;
@@ -31068,7 +31565,7 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   I.action('shiftWings', { keys: ['KeyO'], hint: 'glide wings (hold jump to glide)' });
   I.action('shiftGrip', { keys: ['KeyI'], hint: 'gecko grip' });
   I.action('shiftTail', { keys: ['KeyY'], hint: 'balance tail' });
-  I.action('shiftCycle', { padHold: 3, hint: 'next shift', touch: { label: 'Shift', menu: true, pin: true } });
+  I.action('shiftCycle', { padHold: 3, when: () => { const h = gb.hero && gb.hero.hero; return !!h && as(h, () => SHIFTS.some(can)); }, hint: 'next shift', touch: { label: 'Shift', menu: true, pin: true } });
   gb.phase('think', () => { for (const c of gb.character.ALL) if (c.shift && !c.off) as(c, () => shiftInput()); });
   gb.phase('react', (dt) => { for (const c of gb.character.ALL) if (c.shift && !c.off) as(c, () => updateShift(dt)); });
   M.afterPose((c, dt) => { if (c.shift) as(c, () => { poseShift(dt); poseBalanceTail(); }); });
@@ -35187,6 +35684,8 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
   // The hero is made before the looks kit listens, so her skin is not drawn at the start. Put it on.
   function dress() { try { if (kit.look && kit.applyLook && kit.look() && !(kit.skinStats && kit.skinStats())) kit.applyLook(null, kit.look()); } catch (e) {} }
   dress(); gb.on('load', dress);
+  // Granny's opening, once New game is pressed (not behind the title card).
+  gb.on('newGame', () => setTimeout(() => { try { kit.playScene('intro'); } catch (e) {} }, 250));
   try { kit.skinView('skin'); } catch (e) {}   // no joint balls over her face
   // Going over the Watch wall in a shape is the point of the job: say so the first time a scout sees it.
   let warned = false;
@@ -35201,5 +35700,26 @@ GB.module('yard', { needs: ['level'], uses: ['blocks', 'props', 'physics'] }, (g
       if (Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z) < SNATCH) { p.x = b.x; p.y = b.y; p.z = b.z; }
     }
   });
+  // Each lantern brought home is hung on the next post round the festival square, lit, and shown.
+  const SQ = (kit.config.festival && kit.config.festival.square) || [0, 0];
+  let hung = 0;
+  function hang(i, show) {
+    const post = kit.placed().find((r) => r.spec.id === 'post' + i); if (!post) return;
+    const [x, , z] = post.spec.at, y = gb.level.base ? gb.level.base(x, z) : 0;
+    gb.place({ type: 'decor', kind: 'lantern', at: [x, y + 2.6, z], use: false });
+    gb.place({ type: 'glow', at: [x, y + 2.9, z], color: '#ffcf6a', radius: 9 });
+    if (kit.emit) kit.emit('spark', x, y + 2.9, z, 24);
+    if (show && kit.playScene) {
+      const cfg = kit.config; cfg.scenes = cfg.scenes || {};
+      cfg.scenes['lantern' + i] = { shots: [{ cam: [SQ[0] + 9, y + 6, SQ[1] + 9], look: [x, y + 2.4, z], time: 3,
+        lines: [{ who: 'Granny Oak', text: ['One lantern home. Four to go.', 'Two lit. The square is starting to look like a festival.', 'Three. The Watch has noticed. Good.', 'Four. One more and we celebrate.', 'All five. Lantern Hollow is lit.'][i] }] }] };
+      try { kit.playScene('lantern' + i); } catch (e) {}
+    }
+  }
+  gb.on('goods', (c, name, count) => {
+    if (name !== 'lantern' || c !== kit.hero) return;
+    while (hung < Math.min(count, 5)) hang(hung++, true);
+  });
+  gb.on('load', () => { const n = (kit.goods() || {}).lantern || 0; while (hung < Math.min(n, 5)) hang(hung++, false); });
 })();
 </script>

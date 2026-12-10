@@ -13,12 +13,15 @@ g['title'] = 'Graveyard Shift'
 g.pop('pitch', None)
 g['menus'] = {'subtitle': 'Odd jobs by day. Odder ones after dark.',
               'credits': ['A North Coast game', 'Built on Greybox 2', 'Village laid out by the Greybox prompter', 'Every shape is earned']}
-g['modules'].update({'health': False, 'dog': True, 'flow': True, 'menus': True, 'sidepanel': True})
+g['modules'].update({'playmode': True, 'health': False, 'dog': True, 'flow': True, 'menus': True, 'sidepanel': True})
 g['daynight'] = {'hour': 16.5, 'run': True, 'dayMinutes': 18}
 g['weather'] = {'now': 'clear', 'change': True, 'kinds': ['clear', 'cloudy', 'fog'], 'every': [150, 320]}
 g['music'] = {'play': 'lantern', 'ambience': [{'kind': 'birds', 'volume': 0.5}, {'kind': 'wind', 'volume': 0.3}]}
 g.pop('post', None)                       # the comic screen look made dusk too dark to read; toon bands stay
 g['toon'] = True
+g['walkers'] = {'dressed': True}                 # villagers in clothes, not skeletons
+g['creatures'] = {'fur': True}                   # Mochi and every shape she takes, in fur and feathers
+g['playmode'] = {'hide': ['power', 'lock', 'bossMove', 'aim', 'throw', 'itemNext', 'skill', 'callMount', 'wheel', 'report']}
 g['haze'] = {'density': 0.35}
 g['travel'] = {'fast': True, 'compass': True}
 g['abilities'] = {'shifts': [], 'forms': [], 'powers': []}      # nothing is given: every shape is earned
@@ -42,6 +45,29 @@ T[:] = [t for t in T if t['type'] != 'npc' and t['type'] != 'dog' and t['type'] 
 
 for t in T:
     if t['type'] == 'checkpoint': t['at'] = [-2.5, 0, -2.5]      # not on the spot she starts on: its beacon sat on her head
+
+# Real trees instead of the old grey ones, and flowers, rocks and bushes round the edges
+KINDS = ['oak', 'round', 'birch', 'oak', 'pine', 'round']
+for i, t in enumerate(T):
+    if t['type'] == 'tree':
+        a = t['at']; T[i] = {'type': 'plant', 'kind': KINDS[i % len(KINDS)], 'at': [a[0], a[-1]], 'seed': i, 'size': 1.1 + (i % 3) * 0.15}
+T += [{'type': 'scatter', 'biome': 'meadow', 'area': [-40, -40, 40, 40], 'density': 0.5, 'seed': 4,
+       'keep': [[-6, -6, 8, 8], [YARD[0] - 10, YARD[1] - 3, YARD[2] + 3, YARD[3] + 3], [-15, -39, 5, -24], [30, -8, 38, 2], [18, -42, 32, -30]]}]
+
+# The festival square at the crossroads: a fountain, stalls, benches, and five empty lantern posts that light up
+# one by one as the lanterns come home (game.js hangs them)
+SQ = (-1, -13)
+T += [{'type': 'square', 'area': [SQ[0] - 5, SQ[1] - 4, SQ[0] + 5, SQ[1] + 4], 'middle': 'fountain', 'stalls': 2, 'material': 'cobble'},
+      {'type': 'decor', 'kind': 'barrels', 'at': [SQ[0] - 6.2, SQ[1] + 3]}, {'type': 'decor', 'kind': 'crates', 'at': [SQ[0] + 6.2, SQ[1] - 3]},
+      {'type': 'decor', 'kind': 'cart', 'at': [SQ[0] + 6.5, SQ[1] + 3.5], 'yaw': 1.2},
+      {'type': 'decor', 'kind': 'flowerbed', 'at': [4, 6]}, {'type': 'decor', 'kind': 'well', 'at': [-8, 2]},
+      {'type': 'decor', 'kind': 'beehive', 'at': [-20, 29]}, {'type': 'decor', 'kind': 'scarecrow', 'at': [22, 1]},
+      {'type': 'decor', 'kind': 'campfire', 'at': [14, -24]}, {'type': 'decor', 'kind': 'tent', 'at': [11, -26], 'yaw': 0.6},
+      {'type': 'decor', 'kind': 'mailbox', 'at': [3, -2]}, {'type': 'decor', 'kind': 'haybale', 'at': [20, 8]}]
+for i, ang in enumerate([0, 1.257, 2.513, 3.770, 5.027]):
+    import math
+    T.append({'type': 'box', 'at': [round(SQ[0] + 6.8 * math.sin(ang), 2), 0, round(SQ[1] + 5.6 * math.cos(ang), 2)], 'size': [0.18, 2.6, 0.18], 'color': '#3c3a38', 'id': 'post%d' % i})
+g['festival'] = {'square': list(SQ)}
 
 x0, z0, x1, z1 = YARD
 yg = h('yard')                            # the yard's ground
@@ -164,6 +190,11 @@ g['dialogues'] = {
   'wall': {'text': 'Three and a half metres, no handholds. The only gap is the drain and nothing bigger than a rat fits. Why do you ask?'},
   'animals': {'text': 'A dog. A suspicious dog. If you see anyone turn into anything, you tell my scouts. They love running.'}}},
 }
+g['scenes'] = {'intro': {'shots': [
+  {'cam': [26, 22, 30], 'look': [0, 2, 0], 'time': 4, 'lines': [{'who': 'Granny Oak', 'text': 'Lantern Hollow. Festival in a week, and not one lantern left.'}]},
+  {'cam': [33, 9, 10], 'look': [30, 2, 22], 'time': 4, 'lines': [{'who': 'Granny Oak', 'text': 'The Watch locked them away. Said no person could reach them.'}]},
+  {'cam': [6, 4, 8], 'look': [1, 1.4, 1], 'time': 4, 'lines': [{'who': 'Granny Oak', 'text': 'So I hired someone who is not always a person. Come and see me.'}]}]}}
+g['triggers'] = []   # the intro plays from game.js on New game, not behind the title card
 g['tutorial'] = {'tips': [
   {'id': 'granny', 'text': 'Talk to Granny Oak by the stall. She is the one paying you.', 'button': 'interact', 'when': {'start': True}, 'until': {'event': 'talkStart'}},
   {'id': 'shapes', 'text': 'New shapes are under Transform. The Watch chase anything they see change.', 'when': {'event': 'questDone'}}]}

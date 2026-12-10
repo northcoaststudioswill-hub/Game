@@ -97,7 +97,7 @@ head = re.search(r'<head>(.*?)</head>', page, re.S).group(1)
 body = page[page.index('<body>') + 6:page.rindex('</body>')]   # the last one: the engine's own code holds these words too
 head = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|<title>.*?</title>\s*', '', head, flags=re.S)
 esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;')
-out_text = '<title>' + esc(title) + '</title>\n' + head.strip() + '\n' + body.strip() + '\n'
+out_text = '<title>' + esc(title) + '</title>\n<meta charset="utf-8">\n' + head.strip() + '\n' + body.strip() + '\n'
 out = pathlib.Path(out_arg) if out_arg else folder / 'artifact.html'
 out.write_text(out_text)
 

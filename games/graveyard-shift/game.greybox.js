@@ -256,7 +256,8 @@ window.GREYBOX_GAME = {
   "sidepanel": true,
   "health": false,
   "dog": true,
-  "flow": true
+  "flow": true,
+  "playmode": true
  },
  "menus": {
   "subtitle": "Odd jobs by day. Odder ones after dark.",
@@ -1367,164 +1368,204 @@ window.GREYBOX_GAME = {
    "style": "stone"
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -22.54,
-    0,
     -37.16
-   ]
+   ],
+   "seed": 51,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     -18.5,
-    0,
     -37.26
-   ]
+   ],
+   "seed": 52,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -24.39,
-    0,
     -29.16
-   ]
+   ],
+   "seed": 53,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -21.17,
-    0,
     -20
-   ]
+   ],
+   "seed": 54,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     37.68,
-    0,
     -13.6
-   ]
+   ],
+   "seed": 55,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "birch",
    "at": [
     -16.52,
-    0,
     -11.34
-   ]
+   ],
+   "seed": 56,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -9.09,
-    0,
     4.03
-   ]
+   ],
+   "seed": 57,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     -19.02,
-    0,
     4.91
-   ]
+   ],
+   "seed": 58,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -25.32,
-    0,
     6.74
-   ]
+   ],
+   "seed": 59,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -8.61,
-    0,
     6.96
-   ]
+   ],
+   "seed": 60,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -20.74,
-    0,
     7.88
-   ]
+   ],
+   "seed": 61,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "birch",
    "at": [
     1.14,
-    0,
     15.5
-   ]
+   ],
+   "seed": 62,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     5.16,
-    0,
     21.43
-   ]
+   ],
+   "seed": 63,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     9.03,
-    0,
     31.84
-   ]
+   ],
+   "seed": 64,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     32.56,
-    0,
     34.59
-   ]
+   ],
+   "seed": 65,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     27.54,
-    0,
     37.26
-   ]
+   ],
+   "seed": 66,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "round",
    "at": [
     -32.13,
-    0,
     38.11
-   ]
+   ],
+   "seed": 67,
+   "size": 1.25
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "birch",
    "at": [
     -29.44,
-    0,
     37.66
-   ]
+   ],
+   "seed": 68,
+   "size": 1.4000000000000001
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "oak",
    "at": [
     -15.91,
-    0,
     37.93
-   ]
+   ],
+   "seed": 69,
+   "size": 1.1
   },
   {
-   "type": "tree",
+   "type": "plant",
+   "kind": "pine",
    "at": [
     12.99,
-    0,
     38.2
-   ]
+   ],
+   "seed": 70,
+   "size": 1.25
   },
   {
    "type": "lamp",
@@ -1817,6 +1858,227 @@ window.GREYBOX_GAME = {
    "kind": "vegetables",
    "fence": true,
    "seed": 8
+  },
+  {
+   "type": "scatter",
+   "biome": "meadow",
+   "area": [
+    -40,
+    -40,
+    40,
+    40
+   ],
+   "density": 0.5,
+   "seed": 4,
+   "keep": [
+    [
+     -6,
+     -6,
+     8,
+     8
+    ],
+    [
+     14,
+     13,
+     39,
+     31
+    ],
+    [
+     -15,
+     -39,
+     5,
+     -24
+    ],
+    [
+     30,
+     -8,
+     38,
+     2
+    ],
+    [
+     18,
+     -42,
+     32,
+     -30
+    ]
+   ]
+  },
+  {
+   "type": "square",
+   "area": [
+    -6,
+    -17,
+    4,
+    -9
+   ],
+   "middle": "fountain",
+   "stalls": 2,
+   "material": "cobble"
+  },
+  {
+   "type": "decor",
+   "kind": "barrels",
+   "at": [
+    -7.2,
+    -10
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "crates",
+   "at": [
+    5.2,
+    -16
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "cart",
+   "at": [
+    5.5,
+    -9.5
+   ],
+   "yaw": 1.2
+  },
+  {
+   "type": "decor",
+   "kind": "flowerbed",
+   "at": [
+    4,
+    6
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "well",
+   "at": [
+    -8,
+    2
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "beehive",
+   "at": [
+    -20,
+    29
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "scarecrow",
+   "at": [
+    22,
+    1
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "campfire",
+   "at": [
+    14,
+    -24
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "tent",
+   "at": [
+    11,
+    -26
+   ],
+   "yaw": 0.6
+  },
+  {
+   "type": "decor",
+   "kind": "mailbox",
+   "at": [
+    3,
+    -2
+   ]
+  },
+  {
+   "type": "decor",
+   "kind": "haybale",
+   "at": [
+    20,
+    8
+   ]
+  },
+  {
+   "type": "box",
+   "at": [
+    -1.0,
+    0,
+    -7.4
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post0"
+  },
+  {
+   "type": "box",
+   "at": [
+    5.47,
+    0,
+    -11.27
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post1"
+  },
+  {
+   "type": "box",
+   "at": [
+    3.0,
+    0,
+    -17.53
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post2"
+  },
+  {
+   "type": "box",
+   "at": [
+    -5.0,
+    0,
+    -17.53
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post3"
+  },
+  {
+   "type": "box",
+   "at": [
+    -7.47,
+    0,
+    -11.27
+   ],
+   "size": [
+    0.18,
+    2.6,
+    0.18
+   ],
+   "color": "#3c3a38",
+   "id": "post4"
   },
   {
    "type": "box",
@@ -2413,6 +2675,26 @@ window.GREYBOX_GAME = {
  ],
  "missions": [],
  "triggers": [],
+ "walkers": {
+  "dressed": true
+ },
+ "creatures": {
+  "fur": true
+ },
+ "playmode": {
+  "hide": [
+   "power",
+   "lock",
+   "bossMove",
+   "aim",
+   "throw",
+   "itemNext",
+   "skill",
+   "callMount",
+   "wheel",
+   "report"
+  ]
+ },
  "travel": {
   "fast": true,
   "compass": true
@@ -2421,5 +2703,74 @@ window.GREYBOX_GAME = {
   "shifts": [],
   "forms": [],
   "powers": []
+ },
+ "festival": {
+  "square": [
+   -1,
+   -13
+  ]
+ },
+ "scenes": {
+  "intro": {
+   "shots": [
+    {
+     "cam": [
+      26,
+      22,
+      30
+     ],
+     "look": [
+      0,
+      2,
+      0
+     ],
+     "time": 4,
+     "lines": [
+      {
+       "who": "Granny Oak",
+       "text": "Lantern Hollow. Festival in a week, and not one lantern left."
+      }
+     ]
+    },
+    {
+     "cam": [
+      33,
+      9,
+      10
+     ],
+     "look": [
+      30,
+      2,
+      22
+     ],
+     "time": 4,
+     "lines": [
+      {
+       "who": "Granny Oak",
+       "text": "The Watch locked them away. Said no person could reach them."
+      }
+     ]
+    },
+    {
+     "cam": [
+      6,
+      4,
+      8
+     ],
+     "look": [
+      1,
+      1.4,
+      1
+     ],
+     "time": 4,
+     "lines": [
+      {
+       "who": "Granny Oak",
+       "text": "So I hired someone who is not always a person. Come and see me."
+      }
+     ]
+    }
+   ]
+  }
  }
 };

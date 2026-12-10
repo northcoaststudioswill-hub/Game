@@ -4,8 +4,58 @@
   const POSES = { quad: (cr, dt, t) => quadPose(cr, dt, t), spider: (cr, dt, t) => spiderPose(cr, dt, t), eagle: (cr, dt, t) => eaglePose(cr, dt, t), snake: (cr, dt, t) => snakePose(cr, dt, t), beetle: (cr, dt, t) => beetlePose(cr, dt, t) };
   const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), UP = new T.Vector3(0, 1, 0);
   ball.userData.shared = boneGeo.userData.shared = true;
+  // Fur ("creatures": { "fur": true } in the game file, or "fur": true on a design): the same skeleton drawn as an animal,
+  // each joint a rounded mass of its own size and every bone a limb as thick as the joints it joins, in the species'
+  // coat colours (main, light underside and paws, dark, accent for beaks and feet). Toes fold into the paws.
+  const FUR = {
+    shiba: { main: 0xc9783a, light: 0xf2e2c8, dark: 0x6b3a1e, accent: 0x2a1d16, k: 1 },
+    rat: { main: 0x8c8079, light: 0xd8a9a4, dark: 0x5c524c, accent: 0xd8a9a4, k: 0.78 },
+    eagle: { main: 0x5a3c24, light: 0xc79a55, dark: 0x3a2716, accent: 0xe8b63a, k: 0.95 },
+    ocelot: { main: 0xd6a457, light: 0xf2e6cc, dark: 0x4a3420, accent: 0x2a1d16, k: 1 },
+    snake: { main: 0x5f7a3a, light: 0xc8c48a, dark: 0x3a4a22, accent: 0xb0403a, k: 1 },
+    spider: { main: 0x3a3030, light: 0x6a5a50, dark: 0x1a1414, accent: 0xb0403a, k: 1 },
+    beetle: { main: 0x2c3a4a, light: 0x4a6070, dark: 0x141c24, accent: 0xb08a3a, k: 1 }
+  };
+  const furGroup = (n) => /Toe|toe|Tip|dew|Talon/.test(n) ? 'toe' : /whisker/.test(n) ? 'whisker' : /feather|primary|second/i.test(n) ? 'feather'
+    : /pelvis$|spine|abdomen|thorax/.test(n) ? 'body' : /neck/.test(n) ? 'neck' : /^head|jaw|beak|nose|chin/.test(n) ? 'head' : /^ear/.test(n) ? 'ear'
+    : /tail/.test(n) ? 'tail' : /scapula|pelvisSide|hip|shoulder|wingShoulder/.test(n) ? 'upper' : /elbow|knee|wingElbow/.test(n) ? 'mid'
+    : /wrist|hock|ankle|wingWrist|wingHand|alula/.test(n) ? 'low' : /Paw|foot|hallux/.test(n) ? 'paw' : 'mid';
+  const FUR_K = { body: 4.6, neck: 3.6, head: 2.6, ear: 2, tail: 2.4, upper: 3, mid: 2.3, low: 1.9, paw: 2.2, toe: 0, whisker: 0.6, feather: 1.4 };
+  const FUR_COL = { body: 'main', neck: 'main', head: 'main', ear: 'dark', tail: 'main', upper: 'main', mid: 'main', low: 'light', paw: 'light', toe: 'light', whisker: 'dark', feather: 'dark' };
+  const furOn = (cfg) => cfg.fur !== undefined ? !!cfg.fur : !!(gb.config.creatures && gb.config.creatures.fur);
+  const furBone = new T.CylinderGeometry(1, 1, 1, 10); furBone.userData.shared = true;
+  function buildFur(cfg, colors) {
+    const rig = RIG_BY_ID[cfg.species], sp = SPECIES[cfg.species], k = cfg.size || 1, F = Object.assign({ k: 1 }, FUR[cfg.species] || { main: sp.bone, light: sp.bone, dark: 0x3a3030, accent: 0x3a3030 }, cfg.coat || {});
+    const col = Object.assign({}, gb.rig.COLORS, { bone: F.main }, cfg.colors || {}, colors || {});
+    const root = new T.Group(); root.rotation.order = 'YXZ';
+    const body = new T.Group(); root.add(body); scene.add(root);
+    if (k !== 1) body.scale.setScalar(k);
+    const M = {}; for (const key of ['main', 'light', 'dark', 'accent']) M[key] = new T.MeshStandardMaterial({ color: F[key], roughness: 0.92 });
+    const colOf = (n) => cfg.species === 'eagle' && /beak|foot|hallux|ankle/.test(n) ? M.accent : cfg.species === 'eagle' && /neck|^head/.test(n) ? M.light : M[FUR_COL[furGroup(n)]];
+    const rOf = (d) => d.end ? 0 : (d.r || 0) * FUR_K[furGroup(d.name)] * (furGroup(d.name) === 'body' || furGroup(d.name) === 'neck' ? F.k : 1);
+    const N = {}, joints = [], byName = {};
+    for (const d of rig.defs) {
+      byName[d.name] = d;
+      const g = new T.Group(); g.name = d.name; g.position.fromArray(d.p);
+      (d.parent ? N[d.parent] : body).add(g); N[d.name] = g;
+      if (!d.end) { const r = rOf(d); if (r > 0) { const m = new T.Mesh(ball, colOf(d.name)); m.scale.setScalar(r); m.castShadow = true; g.add(m); } joints.push(g); }
+      if (d.parent) {
+        const pd = byName[d.parent], grp = furGroup(d.name);
+        const rp = rOf(pd), rc = d.end ? rp * 0.6 : rOf(d), r = grp === 'toe' ? 0 : Math.min(rp, rc || rp) * 0.97;
+        if (r <= 0) continue;
+        const v = new T.Vector3().fromArray(d.p), len = v.length();
+        const b = new T.Mesh(furBone, colOf(grp === 'feather' ? d.name : d.parent)); b.position.copy(v).multiplyScalar(0.5);
+        b.quaternion.setFromUnitVectors(UP, v.normalize());
+        if (grp === 'feather') b.scale.set(r * 3.2, len, r * 0.5); else b.scale.set(r, len, r);
+        b.castShadow = true; N[d.parent].add(b);
+      }
+    }
+    for (const m of addCreatureShapes(rig, N, M.main)) { m.castShadow = true; m.scale.multiplyScalar(1.15); }
+    return { root, body, N, joints, rig, colors: col, fur: true };
+  }
   // The skeleton: joints in the side colours, bones in the species' (or the design's) bone colour, block skull shapes.
   function buildRig(cfg, colors) {
+    if (furOn(cfg)) return buildFur(cfg, colors);
     const rig = RIG_BY_ID[cfg.species], sp = SPECIES[cfg.species], k = cfg.size || 1;
     const col = Object.assign({}, gb.rig.COLORS, { bone: sp.bone }, cfg.colors || {}, colors || {});
     const root = new T.Group(); root.rotation.order = 'YXZ';

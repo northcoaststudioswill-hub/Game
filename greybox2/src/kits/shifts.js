@@ -8,7 +8,7 @@
                        and swing (stick pumps, jump lets go with a flip, crouch drops).
    Controller: hold Y to step through them. Touch: the Shift button. A design's moves.shifts lists which it may use
    (all, if it doesn't say). */
-GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'camera', 'ui', 'input'] }, (gb, me) => {
+GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'camera', 'ui', 'input'], uses: ['hero'] }, (gb, me) => {
   const S = me.settings({ hangPump: { value: 2.4, min: 0.5, max: 5, step: 0.1, label: 'Tail hang: pump strength' } });
   const { SIDES } = gb.rig, L = gb.level, M = gb.motion, { sfx } = gb.sound;
   let C = null, P = null, nodes = null, rig = null, jointList = null, solePoints = null, anim = null, input = null, SHIFT = null, RIG_SCALE = 1;
@@ -265,7 +265,7 @@ GB.module('shifts', { needs: ['character', 'motion', 'rig', 'level', 'sound', 'c
   I.action('shiftWings', { keys: ['KeyO'], hint: 'glide wings (hold jump to glide)' });
   I.action('shiftGrip', { keys: ['KeyI'], hint: 'gecko grip' });
   I.action('shiftTail', { keys: ['KeyY'], hint: 'balance tail' });
-  I.action('shiftCycle', { padHold: 3, hint: 'next shift', touch: { label: 'Shift', menu: true, pin: true } });
+  I.action('shiftCycle', { padHold: 3, when: () => { const h = gb.hero && gb.hero.hero; return !!h && as(h, () => SHIFTS.some(can)); }, hint: 'next shift', touch: { label: 'Shift', menu: true, pin: true } });
   gb.phase('think', () => { for (const c of gb.character.ALL) if (c.shift && !c.off) as(c, () => shiftInput()); });
   gb.phase('react', (dt) => { for (const c of gb.character.ALL) if (c.shift && !c.off) as(c, () => updateShift(dt)); });
   M.afterPose((c, dt) => { if (c.shift) as(c, () => { poseShift(dt); poseBalanceTail(); }); });

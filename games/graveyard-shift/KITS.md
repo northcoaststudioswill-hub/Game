@@ -1679,6 +1679,24 @@ someone too far away is brought back beside player one.
 
 kit: `addPlayer`, `playerChar`, `players`, `removePlayer`
 
+## playmode
+
+*kits · off (switch on) · needs ui, input*
+
+```
+PLAYMODE: the game as players get it, not as it is built. Opt-in: "modules": { "playmode": true }.
+Hides the engine's building tools (Edit, Story, Scenes, Replay, Generate, Area, Character, Tune, Check game, Play
+data, Studio, Dialogue editor, Pose mode, Play as ...) from the menu, the keyboard and the controller, hides the frame
+counter, and shows a round touch button only while its action can be used right now (Transform only when there is a
+shape to take, Tail only with a tail); pinned top buttons likewise (Shift once a shift is earned). A game can hide more of its own and keep any tool it wants:
+"playmode": { "hide": ["power", "lock"], "keep": ["reset"], "stats": false }
+Names are action names (kit.bindings() lists them) or menu button ids (bTune, bBuilder ...).
+kit.playmode() -> { hidden: [names], pad: [round buttons showing now] }, kit.playmode(false) brings the tools back
+(until the page is opened again).
+```
+
+kit: `playmode`
+
 ## portraits
 
 *kits · on*
@@ -1929,7 +1947,7 @@ types (size, height, climbing pipes, balconies, roof props, fire escape). The ca
 
 ## shifts
 
-*kits · on · needs character, motion, rig, level, sound, camera, ui, input*
+*kits · on · needs character, motion, rig, level, sound, camera, ui, input · uses hero*
 
 ```
 SHIFTS: partial shifts (from greybox v22). Part of a body changes without a full transformation, and it looks

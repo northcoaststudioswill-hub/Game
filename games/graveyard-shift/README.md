@@ -43,5 +43,15 @@ Not tested: a real iPhone (feel of the touch buttons, frame rate), villager erra
 mid-game, and a full start-to-finish run in one sitting. The engine's play bot cannot change shape, so it only
 gets the garden lantern.
 
-Known: villagers on the paths are bare skeletons (that is the engine's walkers). Dialogue's first choice is picked
+Second pass (same day), so it plays as a game, not a greybox:
+- Player build (engine `playmode`): building tools, the frame counter and dev keys are gone; round buttons only show
+  when they do something (Transform after the first shape, Shift after grip).
+- Villagers wear clothes and hair; Mochi, the rat and the eagle have fur and feathers.
+- Real trees, meadow, a festival square with a fountain, stalls and props.
+- Granny's opening scene after New game; each lantern brought home hangs on a square post with a short scene.
+- Fixed: the one-file build froze after New game (a sign-label loop and a missing charset line).
+
+Not tested in the second pass: a real iPhone, save/load with hung lanterns, and a full run.
+
+Known: Dialogue's first choice is picked
 by the Use button, so Corin's tonic offer is listed first.

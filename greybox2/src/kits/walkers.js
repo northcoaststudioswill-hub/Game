@@ -51,9 +51,23 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
   for (const S of ['L', 'R']) PED_BONES.push(['shoulder' + S, 'chest'], ['elbow' + S, 'shoulder' + S], ['wrist' + S, 'elbow' + S], ['hand' + S, 'wrist' + S], ['hip' + S, 'pelvis'], ['knee' + S, 'hip' + S], ['ankle' + S, 'knee' + S], ['toe' + S, 'ankle' + S]);
   const PED_R = PED_J.map((n) => n === 'head' ? 0.1 : n === 'pelvis' ? 0.05 : /chest|spine/.test(n) ? 0.042 : /hand|toe/.test(n) ? 0.022 : 0.032);
   const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
+  // Dressed people ("walkers": { "dressed": true }): the same skeleton drawn as a clothed body, each in their own colours.
+  const DRESSED = !!(gb.config.walkers && gb.config.walkers.dressed);
+  const PART = (n) => n === 'head' || n === 'neck' || /wrist|hand/.test(n) ? 'skin' : /toe/.test(n) ? 'shoes' : /pelvis|hip|knee|ankle/.test(n) ? 'bottom' : /elbow/.test(n) ? 'sleeve' : 'top';
+  const DR = { head: 0.105, neck: 0.055, chest: 0.155, spine: 0.135, pelvis: 0.13, shoulder: 0.07, elbow: 0.052, wrist: 0.036, hand: 0.045, hip: 0.085, knee: 0.064, ankle: 0.05, toe: 0.05 };
+  const PED_RD = PED_J.map((n) => DR[n.replace(/[LR]$/, '')]);
+  const SKINS = ['#f1c9a5', '#e0ac85', '#c68863', '#a26a48', '#7a4b31', '#5a3825'], HAIRS = ['#2a1d16', '#4a3020', '#7a5230', '#b48a4a', '#d8c08a', '#8a8a8a', '#a8432a', '#1a1a1a'];
+  const TOPS = ['#3d6fb0', '#b0443d', '#5f8f4a', '#c9a23a', '#7a4f9a', '#d9d2c2', '#3a7f86', '#c06c3a', '#8a3d5a', '#556070'];
+  const BOTS = ['#2f3540', '#4a3a2c', '#3c4a5c', '#6a5a44', '#2a2a2a', '#5c4636', '#40503a'], SHOES = ['#2a211c', '#3a2a20', '#1d1d1f', '#5a4030'];
+  const pick = (a, r) => new T.Color(a[Math.floor(r * a.length) % a.length]);
+  function dressFor(seed) { let x = seed * 9301 + 49297; const r = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+    const d = { skin: pick(SKINS, r()), hair: pick(HAIRS, r()), top: pick(TOPS, r()), bottom: pick(BOTS, r()), shoes: pick(SHOES, r()), long: r() < 0.55, hairUp: 0.4 + r() * 0.9 };
+    d.sleeve = d.long ? d.top : d.skin; return d; }
   const PED_CAP = 72;   // everyone who can be drawn: the crowd and people a game adds
   const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);
-  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, DRESSED ? 10 : 6), new T.MeshStandardMaterial({ color: DRESSED ? 0xffffff : 0xf2f3f5, roughness: DRESSED ? 0.8 : 0.55 }), PED_CAP * PED_BONES.length);
+  const pedHair = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), PED_CAP);
+  pedHair.castShadow = true; pedHair.frustumCulled = false; pedHair.count = 0; if (DRESSED) scene.add(pedHair);
   pedJoints.castShadow = pedBones.castShadow = true; pedJoints.frustumCulled = pedBones.frustumCulled = false;
   pedJoints.count = pedBones.count = 0;
   scene.add(pedJoints, pedBones);
@@ -70,7 +84,14 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
     const idx = PEDS.length;
     PEDS.push(p);
-    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
+    if (DRESSED) {
+      const d = p.dress = p.dress || dressFor(idx * 7 + 3 + Math.floor(Math.random() * 1000));
+      PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, d[PART(n)]));
+      PED_BONES.forEach((q, k) => pedBones.setColorAt(idx * PED_BONES.length + k, d[PART(q[0])]));
+      pedHair.setColorAt(idx, d.hair);
+      if (pedBones.instanceColor) pedBones.instanceColor.needsUpdate = true;
+      if (pedHair.instanceColor) pedHair.instanceColor.needsUpdate = true;
+    } else PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
     if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
     return p;
   }
@@ -258,18 +279,30 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       if (p.off) {   // not out walking: draw nothing
         for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
         for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
+        if (DRESSED) pedHair.setMatrixAt(i, pM.makeScale(0, 0, 0));
         return;
       }
       posePed(p);
-      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
+      const RR = DRESSED ? PED_RD : PED_R;
+      p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(RR[j] * p.scale))));
       PED_BONES.forEach(([c, par], k) => {
         const a = p.pts[PJ[c]], b = p.pts[PJ[par]];
         pD.subVectors(a, b);
-        const len = pD.length(), r = Math.min(PED_R[PJ[c]], PED_R[PJ[par]]) * 0.62 * p.scale;
+        const len = pD.length(), r = Math.min(RR[PJ[c]], RR[PJ[par]]) * (DRESSED ? 0.96 : 0.62) * p.scale;
         pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
         pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
       });
     });
+    if (DRESSED) {
+      PEDS.forEach((p, i) => {
+        if (p.off) return;
+        const hd = p.pts[PJ.head], nk = p.pts[PJ.neck], r = DR.head * p.scale;
+        pD.subVectors(hd, nk); const len = pD.length();
+        pq.setFromUnitVectors(pUp, len > 1e-6 ? pD.multiplyScalar(1 / len) : pUp);
+        pedHair.setMatrixAt(i, pM.compose(pMid.copy(hd).addScaledVector(pD, r * 0.12), pq, pS.set(r * 1.08, r * (0.8 + 0.35 * p.dress.hairUp), r * 1.08)));
+      });
+      pedHair.count = PEDS.length; pedHair.instanceMatrix.needsUpdate = true;
+    }
     pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;
     pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
   }

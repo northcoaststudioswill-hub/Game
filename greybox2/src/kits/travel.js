@@ -19,7 +19,7 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
     const g = cv.getContext('2d'); g.fillStyle = col || '#9a6a40'; g.fillRect(0, 0, 256, 64); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 15; y < 64; y += 16) g.fillRect(0, y, 256, 2);
     g.fillStyle = '#fff6e0'; g.font = '600 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let s = String(text); while (g.measureText(s).width > 236 && s.length > 3) s = s.slice(0, -2) + '…';
+    const full = String(text); let s = full, n = full.length; while (g.measureText(s).width > 236 && n > 2) s = full.slice(0, --n) + '\u2026';   // never grows, whatever the page's charset
     g.fillText(s, 128, 34);
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.BoxGeometry(w, w / 4, 0.06), [0, 1, 2, 3].map(() => new T.MeshLambertMaterial({ color: 0x7a5232 })).concat([new T.MeshLambertMaterial({ map: tex }), new T.MeshLambertMaterial({ map: tex })]));
