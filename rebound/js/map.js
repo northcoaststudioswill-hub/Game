@@ -44,9 +44,10 @@ export class CityMap {
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144] }[this.builtFor] || [-128, -128, 256];
+    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144] }[this.builtFor] || [-128, -128, 256];
     g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
+      if (p.noMap) continue;
       const [x0, z0] = this.px(p.x0, p.z0, S), [x1, z1] = this.px(p.x1, p.z1, S);
       g.fillStyle = p.y < -5 ? '#2a3a4a' : '#304a5a'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
     }
@@ -75,7 +76,7 @@ export class CityMap {
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const secret = this.g.entities?.crackWall?.broken;
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142]]) {
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142]]) {
       const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);

@@ -1,0 +1,72 @@
+// Mission Hill, the fourth district: the north-west tunnel there and back, then the descent: Bomb Hill,
+// the hairpin, the Switchback Gap over the ravine, Mission Steps, the aqueduct (ride, grind, drop), the
+// mule track back up, the Switchback down to the plaza, the Planter Gap and the hubba ledge. Pad only.
+const g=game,P=g.player,G=g.gaps,Dz=g.districts,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-99, minY=99, maxS=0; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); minY=Math.min(minY,P.pos.y); maxS=Math.max(maxS,Math.hypot(P.vel.x,P.vel.z)); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY,minY,maxS}; };
+const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
+const bal=()=>({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))});
+const lx=()=>P.pos.x-(P.pos.x<-500?-800:0);
+const jumpAt=(cond)=>(i)=>{ if(cond() && P.state==='ground') T.set('A',true); if(P.state==='air' && P.vel.y<0) T.set('A',false); return {ly:-1}; };
+G.found={};
+// 1. up the lane and through the north-west tunnel: west, north, west
+T.place(-104,0.05,-115,-Math.PI/2,'board',[-10,0,0]); P.state='ground'; g.combo.reset(); g.combo.add('Ollie',10);
+let a=path(600,()=>steer((-lx()<133.5 && P.pos.z>-119)? -Math.PI/2 : (P.pos.z>-130.5 ? Math.PI : -Math.PI/2)),()=>P.pos.x<-966);
+ok(P.pos.x<-966 && !a.bail, `rides the north-west tunnel to Mission Hill (now ${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+ok(Dz.current.id==='hill' && Dz.visited.hill && !!g.goals.done.hill, 'district is Mission Hill, first visit logged, City Goal done');
+T.place(-134,1.2,-121.5,Math.PI,'board',[0,4,-6]); P.state='air'; g.combo.reset(); g.combo.add('Ollie',10);
+run(30,{}); ok(P.pos.x<-900 && g.combo.active && g.combo.list[0]==='Ollie', `a combo in the air carries through the north-west swap (x ${P.pos.x.toFixed(0)}, ${g.combo.list.join(',')})`);
+run(40,{}); T.snap('hill_arrive');
+// 2. bomb the hill down to the hairpin, picking up speed
+T.place(-970,0.05,-131,-Math.PI/2,'board',[-7,0,0]); P.state='ground';
+a=path(500,{ly:-1},()=>P.pos.x<-1058);
+ok(!a.bail && Math.abs(P.pos.y+9.5)<0.2 && a.maxS>12, `bombs Bomb Hill down to the hairpin (y ${P.pos.y.toFixed(2)}, top speed ${a.maxS.toFixed(1)}) ${a.t.join(' ')}`);
+a=path(400,{ly:-1},()=>P.state==='air'); ok(!a.bail && a.maxY>-9.1, `carves up the hairpin bank (high ${a.maxY.toFixed(2)})`); run(60,{});
+// 3. the Switchback Gap: off Bomb Hill's south curb, over the ravine, onto the Switchback
+T.place(-1000,-3.4,-125,0,'board',[0,0,12]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,jumpAt(()=>P.pos.z>-122.8),()=>P.state==='ground' && P.pos.z>-112.5); T.set('A',false); run(20,{ly:-1});
+ok(!!G.found.switchback && !!g.goals.done.switchback, `Switchback Gap (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 4. Mission Steps off the hairpin into the plaza
+T.place(-1078,-9.45,-121,0,'board',[0,0,11]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,jumpAt(()=>P.pos.z>-112.8),()=>P.state==='ground' && P.pos.y<-13); T.set('A',false); run(20,{});
+ok(!!G.found.msteps && !a.bail, `Mission Steps (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 5. the aqueduct: ride out along it, grind its rail, drop off the side
+T.place(-1077,-9.45,-140,Math.PI,'board',[0,0,-9]); P.state='ground';
+a=path(300,{ly:-1},()=>P.pos.z<-180);
+ok(!a.bail && Math.abs(P.pos.y+9.5)<0.15, `rides out along the aqueduct (y ${P.pos.y.toFixed(2)})`);
+T.place(-1074.15,-8.8,-152,Math.PI,'board',[0,-1,-9]); P.state='air'; T.set('B',true); let gr=null,gt=0;
+for(let i=0;i<300;i++){ fr(bal()); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+T.set('B',false); run(30,{});
+ok(gr==='Aqueduct Rail' && !!g.goals.done.aqueduct, `grinds the Aqueduct Rail (${gr}, ${gt} frames, goal ${!!g.goals.done.aqueduct})`);
+T.place(-1076,-9.45,-175,-Math.PI/2,'board',[-7,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,jumpAt(()=>P.pos.x<-1078.5),()=>P.state==='ground' && P.pos.y<-13); T.set('A',false); run(20,{});
+ok(!!G.found.aqueduct, `Aqueduct Drop (${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+T.snap('hill_court');
+// 6. the mule track from the courtyard back up to the top
+T.place(-1038,-13.95,-153,Math.PI/2,'board',[11,0,0]); P.state='ground';
+a=path(500,{ly:-1},()=>P.pos.x>-966 && P.state==='ground');
+ok(!a.bail && P.pos.y>-0.2, `climbs the mule track back to the top (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 7. down the Switchback to the plaza
+T.place(-1052,-9.6,-105,Math.PI/2,'board',[7,0,0]); P.state='ground';
+a=path(800,{ly:-1},()=>P.pos.x>-968 && P.state==='ground');
+ok(!a.bail && P.pos.y<-13.7, `rolls down the Switchback to the plaza (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 8. Planter Gap
+T.place(-977.5,-12.85,-75,Math.PI/2,'board',[6.5,0,0]); P.state='ground'; g.combo.reset(); run(2,{});
+a=path(200,(i)=>{ T.set('A', P.state==='ground' && P.pos.x>-973.2 && P.pos.x<-972.6); return {ly:-1}; },()=>P.state==='ground' && P.pos.x>-967); T.set('A',false); run(10,{});
+ok(!!G.found.planters && P.pos.y>-13.2, `Planter Gap (y ${P.pos.y.toFixed(2)}, ${g.combo.list.join(',')}) ${a.t.join(' ')}`);
+// 9. the hubba: the long ledge down the Switchback's plaza side
+T.place(-1040,-9.7,-98.12,Math.PI/2,'board',[8,-1,0]); P.state='air'; T.set('B',true); gr=null; gt=0;
+for(let i=0;i<200;i++){ fr(bal()); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+T.set('B',false); run(30,{});
+ok(gr==='Switchback Ledge' && gt>40, `grinds the Switchback Ledge down the hill (${gr}, ${gt} frames)`);
+// 10. the map and music follow; home again through the tunnel
+g.map.buildBase(); ok(g.map.builtFor==='hill', 'the pause map shows Mission Hill while you are there');
+ok(g.districtTrack()==='park', `Mission Hill plays the breakbeat track (${g.districtTrack()})`);
+T.place(-966,0.05,-131,Math.PI/2,'board',[10,0,0]); P.state='ground';
+a=path(600,()=>steer((P.pos.z<-130.5 && -lx()>134.5) ? Math.PI/2 : (P.pos.z<-115.5 ? 0 : Math.PI/2)),()=>P.pos.x>-112);
+ok(P.pos.x>-112 && P.pos.x<-100 && !a.bail && Dz.current.id==='city', `rides home to Scrap City (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)}) ${a.t.join(' ')}`);
+// the other three tunnels still lead where they should
+T.place(134,1.2,121.5,0,'board',[0,4,6]); P.state='air'; run(30,{}); ok(Dz.current.id==='pier', `south-east tunnel → pier (${Dz.current.id})`);
+T.place(134,1.2,-121.5,Math.PI,'board',[0,4,-6]); P.state='air'; run(30,{}); ok(Dz.current.id==='canyon', `north-east tunnel → dam (${Dz.current.id})`);
+T.place(-1030,-13.95,-70,0,'board',[0,0,1]); P.state='ground'; run(5,{}); T.snap('hill_plaza');
+return out;

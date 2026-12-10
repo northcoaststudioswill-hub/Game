@@ -50,6 +50,11 @@ export const GAPS = [
   { id: 'tower', name: 'Catwalk to Tower', pts: 350, area: 'Coyote Dam reservoir', rails: ['Catwalk Rail', 'Valve Tower'], near: [1822, -162], nearR: 14 },
   { id: 'balcony', name: 'Balcony Dive', pts: 500, area: 'the Sundown Motel', from: box(1802, 1894, 2.7, 3.9, -76, -72), to: box(1830, 1856, -2.9, 0.1, -100, -84) },
   { id: 'mesa', name: 'Mesa Spine Transfer', pts: 300, area: 'Coyote Dam', pair: either(box(1773, 1787, -0.1, 1.7, -101.5, -94.6), box(1773, 1787, -0.1, 1.7, -95.4, -88.5)), minDist: 2.5 },
+  { id: 'switchback', name: 'Switchback Gap', pts: 700, area: 'Mission Hill', from: box(-1056, -968, -9.7, 0.6, -140, -121.5), to: box(-1056, -976, -14.2, -9.3, -112.5, -98) },
+  { id: 'msteps', name: 'Mission Steps', pts: 400, area: 'Mission Hill', from: box(-1100, -1056, -9.8, -8.9, -150, -111), to: box(-1100, -1030, -14.2, -13.5, -97.5, -60) },
+  { id: 'aqueduct', name: 'Aqueduct Drop', pts: 350, area: 'Mission Hill', from: box(-1080, -1074, -9.8, -8.9, -198, -150.5), to: box(-1100, -968, -14.2, -13.5, -200, -150) },
+  { id: 'planters', name: 'Planter Gap', pts: 250, area: 'Mission Plaza', pair: either(box(-978, -972, -13.1, -12.3, -80, -70), box(-968, -959, -13.1, -12.3, -80, -70)) },
+  { id: 'hubba', name: 'Curb to Hubba', pts: 450, area: 'Mission Hill', rails: ['Hill Curb', 'Switchback Ledge'], near: [-1016, -110], nearR: 45 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

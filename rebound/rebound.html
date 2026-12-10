@@ -1927,6 +1927,143 @@ function buildCanyon(scene, cw, B, M, h) {
 return { CANYON, buildCanyon };
 })();
 
+// ---- js/hill.js
+const __m_hill = (function () {
+"use strict";
+// MISSION HILL: the fourth district, out through a tunnel at Scrap City's north-west corner. Built as a
+// descent: the tunnel comes out at the top of the hill (y 0) and the corridor down IS the skate line.
+// Bomb Hill runs west down to a hairpin with a bank to carve the turn, the Switchback runs back east
+// down to the plaza, and the ravine between them is the Switchback Gap. From the hairpin a grand
+// stair set drops south to Mission Plaza and its bell tower, and an aqueduct runs north over the
+// courtyard. A mule track climbs back to the top. Built at x -1102..-958, z -202..-58, floor y -14.
+const THREE = __three;
+const { mergeGeos } = __m_builder;
+const TX = __m_textures;
+const { world: wmat, toon } = __m_materials;
+const { rng } = __m_util;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const HILL = {
+  X0: -1102, X1: -958, Z0: -202, Z1: -58, F: -14,
+  ST1: { x0: -1056, x1: -968, z0: -140, z1: -122, lo: -9.5, hi: 0 }, // 6°: steep enough that gravity pulls
+  PIN: { x0: -1100, x1: -1056, z0: -150, z1: -112, y: -9.5 },
+  ST2: { x0: -1056, x1: -976, z0: -112, z1: -98, lo: -14, hi: -9.5 },
+  AQ: { x0: -1080, x1: -1074, z0: -198, z1: -150, y: -9.5 },
+};
+
+function buildHill(scene, cw, B, M, h) {
+  const { ground, sign, addDecal } = h;
+  const { X0, X1, Z0, Z1, F, ST1, PIN, ST2, AQ } = HILL;
+  const stucco = wmat(TX.get('concrete'), 0xf6e8d4), terra = wmat(TX.get('concrete'), 0xf2b48c), stone = wmat(TX.get('concrete'), 0xd8c8b0);
+  const roofTile = toon(0xc0583a), olive = toon(0x7a8a4a), trunk = toon(0x6a5040);
+  // ---- the ground: the whole district sits 14 m down; the streets are embankments built up from it
+  cw.pits.push({ x0: X0, x1: X1, z0: Z0, z1: Z1, y: F, noMap: true });
+  ground(X0, X1, -98, Z1, terra, F, 4);           // Mission Plaza
+  ground(X0, X1, Z0, -98, stone, F, 6);           // courtyard, ravine
+  // bounds (the east wall has the tunnel mouth at z -135..-127)
+  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, -135], [X1, X1 + 4, -127, Z1 + 4]]) B.aabb(x0, x1, -15, 35, z0, z1, null, { tags: { noCam: true } });
+  // white hillside houses round the rim, so the bounds read as a town on a slope
+  const r = rng(61), houseGeos = [], roofGeos = [];
+  const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const w = 7 + r() * 5, d = 7 + r() * 5, hh = 12 + r() * 10, x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n; houseGeos.push(new THREE.BoxGeometry(w, hh, d).translate(x, F + hh / 2, z)); roofGeos.push(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 3, 4).rotateY(Math.PI / 4).translate(x, F + hh + 1.5, z)); } };
+  rim(X0 - 10, X0 - 10, Z0, Z1, 12); rim(X0, X1, Z0 - 10, Z0 - 10, 12); rim(X0, X1 - 20, Z1 + 10, Z1 + 10, 11);
+  rim(X1 + 10, X1 + 10, Z0, -142, 5); rim(X1 + 10, X1 + 10, -120, Z1, 5);
+  const hm = new THREE.Mesh(mergeGeos(houseGeos), new THREE.MeshLambertMaterial({ color: 0xf4ece0 })); hm.matrixAutoUpdate = false; hm.updateMatrix(); scene.add(hm);
+  const rm = new THREE.Mesh(mergeGeos(roofGeos), roofTile); rm.matrixAutoUpdate = false; rm.updateMatrix(); scene.add(rm);
+
+  // ---- the top: a landing at tunnel level, and Bomb Hill heading west
+  B.aabb(X1 - 10, X1, F, 0, -160, -120, stucco, { uv: 6 });
+  sign('MISSION HILL', '#c0583a', '#fff3dc', X1 - 5, 6.6, -131, 10, 1.8, Math.PI / 2, true); // a gantry over the top of the hill
+  for (const z of [-140.5, -121.5]) B.box(X1 - 5, 0, z, 0.3, 7.5, 0.3, M.dark, {});
+  {
+    const S = ST1, cz = (S.z0 + S.z1) / 2;
+    B.ramp((S.x0 + S.x1) / 2, cz, (S.z1 - S.z0) / 2, (S.x1 - S.x0) / 2, S.lo, S.hi, Math.PI / 2, M.asphalt, { base: F, uv: 8 });
+    for (let x = S.x0 + 6; x < S.x1; x += 10) { const y = S.lo + (S.hi - S.lo) * (x - S.x0) / (S.x1 - S.x0); B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.yellow, x, y + 0.03, cz, 0, 0, Math.atan2(S.hi - S.lo, S.x1 - S.x0)); }
+    // north edge: a guard railing over the courtyard drop; south edge: a low curb you can grind or gap off
+    B.rail([V3(S.x1 - 0.3, S.hi + 0.9, S.z0 + 0.25), V3(S.x0 + 0.3, S.lo + 0.9, S.z0 + 0.25)], { name: 'Hill Railing', postStep: 4 });
+    B.rail([V3(S.x1 - 0.3, S.hi + 0.06, S.z1 - 0.15), V3(S.x0 + 0.3, S.lo + 0.06, S.z1 - 0.15)], { posts: false, r: 0.06, name: 'Hill Curb' });
+    for (let x = S.x0 + 12; x < S.x1; x += 18) { const y = S.lo + (S.hi - S.lo) * (x - S.x0) / (S.x1 - S.x0); B.cyl(x, y, S.z0 + 0.8, 0.12, 4.5, M.dark, { seg: 6, collide: false }); B.add(new THREE.SphereGeometry(0.3, 8, 6), M.lamp, x, y + 4.6, S.z0 + 0.8); }
+    sign('BOMB HILL', '#1d1b22', '#ffd23f', S.x1 - 4, 3.2, S.z0 + 0.2, 5, 0.9, 0, true);
+    B.add(new THREE.BoxGeometry(0.15, 3.2, 0.15), M.dark, S.x1 - 4, 1.6, S.z0 + 0.2);
+  }
+  // ---- the hairpin: a flat turn with a bank on the outside to carve it
+  {
+    const P = PIN;
+    B.aabb(P.x0, P.x1, F, P.y, P.z0, P.z1, stone, { uv: 6 });
+    B.ramp(P.x0 + 2.4, (P.z0 + P.z1) / 2, (P.z1 - P.z0) / 2, 2.4, P.y, P.y + 2.4, -Math.PI / 2, stucco, { uv: 4 });
+    addDecal(TX.graffiti(10), P.x0 + 0.1, P.y + 3.6, (P.z0 + P.z1) / 2, 12, 2.2, Math.PI / 2);
+  }
+  // ---- the Switchback: back east and down to the plaza, a long descending ledge on its plaza side
+  {
+    const S = ST2, cz = (S.z0 + S.z1) / 2;
+    B.ramp((S.x0 + S.x1) / 2, cz, (S.z1 - S.z0) / 2, (S.x1 - S.x0) / 2, S.lo, S.hi, -Math.PI / 2, M.asphalt, { base: F, uv: 8 });
+    B.rail([V3(S.x0 + 0.3, S.hi + 0.06, S.z1 - 0.12), V3(S.x1 - 0.3, S.lo + 0.06, S.z1 - 0.12)], { posts: false, r: 0.07, name: 'Switchback Ledge' });
+    B.rail([V3(S.x0 + 0.3, S.hi + 0.06, S.z0 + 0.12), V3(S.x1 - 0.3, S.lo + 0.06, S.z0 + 0.12)], { posts: false, r: 0.06, name: 'Hill Curb' });
+  }
+  // ---- Mission Steps: a 5 m stair set from the hairpin down to the plaza, handrails down the middle
+  {
+    const x0 = PIN.x0, x1 = ST2.x0, cx = (x0 + x1) / 2;
+    B.ramp(cx, (ST2.z0 + ST2.z1) / 2, (x1 - x0) / 2, (ST2.z1 - ST2.z0) / 2, F, PIN.y, Math.PI, stone, { uv: 2 });
+    for (let i = 0; i < 20; i++) B.add(new THREE.BoxGeometry(x1 - x0, 0.05, 0.1), M.dark, cx, PIN.y - 0.25 * i - 0.2, ST2.z0 + 0.35 + i * 0.7);
+    for (const x of [cx - 8, cx + 8]) B.rail([V3(x, PIN.y + 0.9, ST2.z0 - 1.5), V3(x, PIN.y + 0.9, ST2.z0 + 0.2), V3(x, F + 0.9, ST2.z1 - 0.2), V3(x, F + 0.9, ST2.z1 + 1.2)], { name: 'Mission Handrail', postStep: 3 });
+    B.rail([V3(x0 + 0.4, PIN.y + 0.06, ST2.z0 + 0.1), V3(x0 + 0.4, F + 0.06, ST2.z1 - 0.1)], { posts: false, r: 0.06, name: 'Stair Ledge' });
+  }
+  // ---- Mission Plaza: bell tower on a plinth, ledges, a planter gap, a colonnade along the south
+  {
+    const tx = -1088, tz = -71;
+    B.aabb(tx - 6, tx + 6, F, F + 0.55, tz - 6, tz + 6, stone, { uv: 2 });
+    for (const [a, b] of [[[tx - 5.9, tz - 5.95], [tx + 5.9, tz - 5.95]], [[tx + 5.95, tz - 5.9], [tx + 5.95, tz + 5.9]]]) B.rail([V3(a[0], F + 0.6, a[1]), V3(b[0], F + 0.6, b[1])], { posts: false, r: 0.05, name: 'Plinth Ledge' });
+    B.aabb(tx - 3.5, tx + 3.5, F + 0.55, F + 16, tz - 3.5, tz + 3.5, stucco, { uv: 4 });
+    B.aabb(tx - 4, tx + 4, F + 16, F + 16.5, tz - 4, tz + 4, M.trimCream, { collide: false });
+    B.aabb(tx - 3, tx + 3, F + 16.5, F + 21, tz - 3, tz + 3, stucco, { collide: false, uv: 2 });
+    B.add(new THREE.ConeGeometry(4.2, 4, 4).rotateY(Math.PI / 4), roofTile, tx, F + 23, tz);
+    for (const [ox, oz, yaw] of [[0, 3.02, 0], [3.02, 0, Math.PI / 2], [0, -3.02, Math.PI], [-3.02, 0, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(2.2, 3), M.dark, tx + ox, F + 18.6, tz + oz, yaw);
+    B.add(new THREE.SphereGeometry(1.1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), M.yellow, tx, F + 18.9, tz);
+    sign('MISSION PLAZA', '#c0583a', '#fff3dc', tx, F + 13, tz + 3.55, 6.4, 1.1, 0, true);
+    // ledges
+    for (const [x0, x1, z] of [[-1046, -1022, -88], [-1012, -988, -88], [-1046, -1022, -76], [-1012, -988, -76]]) {
+      B.aabb(x0, x1, F, F + 0.5, z - 0.6, z + 0.6, stone, { uv: 2 });
+      for (const zz of [z - 0.55, z + 0.55]) B.rail([V3(x0 + 0.1, F + 0.55, zz), V3(x1 - 0.1, F + 0.55, zz)], { posts: false, r: 0.05, name: 'Plaza Ledge' });
+    }
+    // two raised planters with a gap between
+    for (const [x0, w] of [[-978, 6], [-968, 9]]) {
+      B.aabb(x0, x0 + w, F, F + 1.1, -80, -70, stone, { uv: 2 });
+      B.add(new THREE.BoxGeometry(w - 0.4, 0.05, 9.6), M.grass, x0 + w / 2, F + 1.13, -75);
+      B.rail([V3(x0 + 0.1, F + 1.15, -79.9), V3(x0 + w - 0.1, F + 1.15, -79.9)], { posts: false, r: 0.05, name: 'Planter' });
+    }
+    B.ramp(-979.4, -75, 5, 1.4, F, F + 1.1, Math.PI / 2, stone, { uv: 1 }); // a bank up onto the first planter
+    // the colonnade (south wall), columns you weave through
+    B.aabb(X0, X1 - 20, F + 4.5, F + 5.2, Z1 - 4, Z1, roofTile, { collide: false, uv: 6 });
+    B.aabb(X0, X1 - 20, F, F + 4.5, Z1 - 0.6, Z1, stucco, { uv: 6 });
+    for (let x = X0 + 4; x < X1 - 20; x += 7) B.cyl(x, F, Z1 - 3.4, 0.35, 4.5, stucco, { seg: 10 });
+    for (let x = X0 + 7.5; x < X1 - 22; x += 14) addDecal(TX.graffiti(Math.abs(Math.floor(x)) % 12), x, F + 2.2, Z1 - 0.65, 5, 2.4, Math.PI);
+  }
+  // ---- the courtyard and aqueduct: a deck at hairpin height running north on arches
+  {
+    const A = AQ;
+    B.aabb(A.x0, A.x1, A.y - 1, A.y, A.z0, A.z1, stucco, { uv: 4 });
+    for (let z = A.z0 + 1; z < A.z1 - 2; z += 8) B.aabb(A.x0, A.x1, F, A.y - 1, z - 0.6, z + 0.6, stucco, { uv: 2 });
+    for (const x of [A.x0 + 0.15, A.x1 - 0.15]) B.rail([V3(x, A.y + 0.06, A.z1 - 0.2), V3(x, A.y + 0.06, A.z0 + 0.2)], { posts: false, r: 0.06, name: 'Aqueduct Rail' });
+    B.add(new THREE.PlaneGeometry(2, A.z1 - A.z0).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x4a8aa0, emissive: 0x0a2a34 }), (A.x0 + A.x1) / 2, A.y + 0.01, (A.z0 + A.z1) / 2);
+    // the mule track: a long dirt ramp from the courtyard back up to the landing at the top
+    B.ramp(-1004, -153, 7, 36, F, 0, Math.PI / 2, M.dirt, { base: F, uv: 6 });
+    B.rail([V3(-1039.7, F + 0.9, -159.8), V3(-968.3, 0.9, -159.8)], { name: 'Mule Track Rail', postStep: 4 });
+    // a wallride bank along the north wall
+    B.ramp(-1030, Z0 + 2.5, 30, 2.5, F, F + 2.6, Math.PI, stucco, { uv: 4 });
+    addDecal(TX.graffiti(11), -1030, F + 4.4, Z0 + 0.1, 14, 3, 0);
+    // the old well, with a grindable rim
+    B.cyl(-1040, F, -176, 1.6, 0.8, stone, { seg: 16 });
+    B.rail(Array.from({ length: 16 }, (_, i) => V3(-1040 + Math.cos(i / 16 * Math.PI * 2) * 1.5, F + 0.84, -176 + Math.sin(i / 16 * Math.PI * 2) * 1.5)), { loop: true, posts: false, r: 0.06, name: 'Well Rim' });
+    // olive trees
+    for (const [x, z] of [[-1094, -190], [-1094, -165], [-1060, -190], [-1010, -185], [-985, -190], [-1060, -162]]) {
+      B.cyl(x, F, z, 0.3, 2.4, trunk, { seg: 6 });
+      B.add(new THREE.SphereGeometry(2, 8, 6), olive, x, F + 3.4, z);
+    }
+  }
+}
+return { HILL, buildHill };
+})();
+
 // ---- js/world.js
 const __m_world = (function () {
 "use strict";
@@ -1941,6 +2078,7 @@ const { world: wmat, toon } = __m_materials;
 const { rng } = __m_util;
 const { buildPier } = __m_pier;
 const { buildCanyon } = __m_canyon;
+const { buildHill } = __m_hill;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -1995,7 +2133,7 @@ function buildWorld(scene, cw, opts = {}) {
   for (let x = -120; x < 120; x += 8) B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.white, x, 0.015, -56);
   cw.pits.push({ x0: -90, x1: 90, z0: -78, z1: -62, y: -4 });
   // world bounds
-  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 260]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } });
+  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 12.5, 4, 247], [-128, -124.5, 4, 11]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } }); // west bound has a gap at z -119..-111 for the Mission Hill tunnel
   for (const [z0, z1] of [[-130, -119], [-111, 111], [119, 130]]) B.aabb(126, 130, -5, 35, z0, z1, null, { tags: { noCam: true } }); // east bound, open for the two tunnels
 
   // ------------------------------------------------------------ plaza
@@ -2146,7 +2284,7 @@ function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(10, 0.9, -61.4), V3(88, 0.9, -61.4)], { name: 'Fence Rail', postStep: 3 });
   // north of the canal: warehouses form the skyline wall
   for (let i = 0; i < 6; i++) {
-    const x0 = -110 + i * 38, wd = i === 5 ? 26 : 34; const h = 10 + (i % 3) * 4; // the last one stops short: the lane to the Coyote Dam tunnel
+    const x0 = -110 + i * 38 + (i === 0 ? 8 : 0), wd = i === 5 || i === 0 ? 26 : 34; const h = 10 + (i % 3) * 4; // the last one stops short: the lane to the Coyote Dam tunnel
     B.aabb(x0, x0 + wd, 0, h, -112, -90, [M.f1, M.f2, M.f4][i % 3], { uv: 8 });
     B.aabb(x0 - 0.3, x0 + wd + 0.3, h, h + 0.4, -112.3, -89.7, M.roof);
   }
@@ -2553,25 +2691,36 @@ function buildWorld(scene, cw, opts = {}) {
   // (x 130..156, z 127..135). One copy sits here, one at the district's offset; crossing z 123 in leg B
   // swaps copies (js/districts.js). Here leg C is a dead end; over there leg A is. sz = -1 mirrors the
   // tunnel north of the city (z -135..-111) for Coyote Dam.
-  const tunnel = (ox, here, sz = 1) => {
-    const H = 6, zz = (a, b) => (sz > 0 ? [a, b] : [-b, -a]);
-    const W = (a, b, c, d) => B.aabb(ox + a, ox + b, 0, H, ...zz(c, d), M.concreteDark, { uv: 3 });
+  const tunnel = (ox, here, sz = 1, sx = 1) => {
+    const H = 6, X = (x) => ox + sx * x, Z = (z) => sz * z, lo = (a, b) => Math.min(a, b), hi = (a, b) => Math.max(a, b);
+    const box = (a, b, y0, y1, c, d, mat, o) => B.aabb(lo(X(a), X(b)), hi(X(a), X(b)), y0, y1, lo(Z(c), Z(d)), hi(Z(c), Z(d)), mat, o);
+    const W = (a, b, c, d) => box(a, b, 0, H, c, d, M.concreteDark, { uv: 3 });
     W(118, 138.6, 110.4, 111); W(118, 130, 119, 119.6); W(129.4, 130, 119.6, 135.6); W(138, 138.6, 111, 127);
     W(138, 156.6, 126.4, 127); W(130, 156.6, 135, 135.6);
     if (here) W(156, 156.6, 127, 135); else W(117.4, 118, 111, 119);
-    const [r0, r1] = zz(110.4, 135.6), [g0, g1] = zz(109, 137);
-    B.aabb(ox + 118, ox + 156.6, H, H + 0.6, r0, r1, M.concreteDark, { uv: 4, collide: false });
-    ground(ox + 117, ox + 158, g0, g1, M.asphalt, 0.012, 6);
-    for (const [x, z] of [[122, 115], [128, 115], [134, 115], [134, 121], [134, 125], [134, 131], [140, 131], [146, 131], [152, 131]]) B.add(new THREE.BoxGeometry(1.8, 0.06, 0.3), M.lamp, ox + x, H - 0.05, sz * z);
-    for (const [x, yaw] of [[129.9, Math.PI / 2], [138.1, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(6, 0.5), M.yellow, ox + x, 1.2, sz * 123, yaw); // a painted band at the midpoint
-    addDecal(TX.graffiti(sz > 0 ? 6 : 8), ox + 138.05, 2.6, sz * 117, 6, 2.4, -Math.PI / 2);
+    box(118, 156.6, H, H + 0.6, 110.4, 135.6, M.concreteDark, { uv: 4, collide: false });
+    ground(lo(X(117), X(158)), hi(X(117), X(158)), lo(Z(109), Z(137)), hi(Z(109), Z(137)), M.asphalt, 0.012, 6);
+    for (const [x, z] of [[122, 115], [128, 115], [134, 115], [134, 121], [134, 125], [134, 131], [140, 131], [146, 131], [152, 131]]) B.add(new THREE.BoxGeometry(1.8, 0.06, 0.3), M.lamp, X(x), H - 0.05, Z(z));
+    for (const [x, yaw] of [[129.9, Math.PI / 2], [138.1, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(6, 0.5), M.yellow, X(x), 1.2, Z(123), yaw * sx); // a painted band at the midpoint
+    addDecal(TX.graffiti(sz > 0 ? 6 : sx > 0 ? 8 : 2), X(138.05), 2.6, Z(117), 6, 2.4, -Math.PI / 2 * sx);
+    // skateable insides (identical in both copies): banks on the outside of both bends, wall pipes to grind
+    B.ramp(X(137.3), Z(115), 4, 0.7, 0, 1.0, sx * Math.PI / 2, M.concrete, { uv: 1 });
+    B.ramp(X(134), Z(134.3), 4, 0.7, 0, 1.0, sz > 0 ? 0 : Math.PI, M.concrete, { uv: 1 });
+    B.rail([V3(X(119), 0.9, Z(111.4)), V3(X(129), 0.9, Z(111.4))], { posts: false, r: 0.08, name: 'Tunnel Pipe', mat: M.pipeRust });
+    B.rail([V3(X(139), 0.9, Z(127.4)), V3(X(155), 0.9, Z(127.4))], { posts: false, r: 0.08, name: 'Tunnel Pipe', mat: M.pipeRust });
+    for (const x of [121, 127, 141, 147, 153]) B.add(new THREE.BoxGeometry(0.12, 0.5, 0.25), M.dark, X(x), 0.65, Z(x < 130 ? 111.2 : 127.2)); // pipe brackets
   };
   tunnel(0, true); tunnel(800, false);
   tunnel(0, true, -1); tunnel(1600, false, -1);
+  tunnel(0, true, -1, -1); tunnel(-800, false, -1, -1);
   sign('TUNNEL  →  SALTWATER PIER', '#1d1b22', '#3ff2d6', 117.9, 7.2, 115, 8, 1.2, -Math.PI / 2, true);
   sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 957.5, 7.2, 131, 8, 1.2, Math.PI / 2, true);
   sign('TUNNEL  →  COYOTE DAM', '#1d1b22', '#ff8a2f', 117.9, 7.2, -115, 8, 1.2, -Math.PI / 2, true);
   sign('←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', 1757.5, 7.2, -131, 8, 1.2, Math.PI / 2, true);
+  sign('MISSION HILL  ←  TUNNEL', '#1d1b22', '#ff4fa3', -117.9, 7.2, -115, 8, 1.2, Math.PI / 2, true);
+  sign('TUNNEL TO SCRAP CITY  →', '#1d1b22', '#ffd23f', -957.5, 7.2, -131, 8, 1.2, -Math.PI / 2, true);
+  for (let i = 0; i < 5; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, -114, 0.02, -80 - i * 6, 0); // up the lane to the north-west tunnel
+  buildHill(scene, cw, B, M, { ground, sign, addDecal });
   for (let i = 0; i < 6; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, 92 + i * 4, 0.02, 110 + i * 0.8, -1.2); // road arrows to the mouth
   for (let i = 0; i < 5; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, 120, 0.02, -80 - i * 6, 0); // up the lane to the north tunnel
   buildPier(scene, cw, B, M, { ground, sign, addDecal });
@@ -2638,7 +2787,7 @@ function buildWorld(scene, cw, opts = {}) {
   for (let i = 0; i < 52; i++) {
     const a = i / 52 * Math.PI * 2 + r() * 0.05, d = 160 + r() * 45, w = 12 + Math.floor(r() * 3) * 6, h = 24 + Math.floor(r() * 7) * 8;
     const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = r() * Math.PI;
-    if (Math.hypot(x - 140, Math.abs(z) - 123) < 40) continue; // keep the tunnels' surroundings clear
+    if (Math.hypot(Math.abs(x) - 140, Math.abs(z) - 123) < 40) continue; // keep the tunnels' surroundings clear
     const geo = new THREE.BoxGeometry(w, h, w); boxUV(geo, w, h, w);
     geo.rotateY(rot).translate(x, h / 2 - 2, z); farGeos[i % 3].push(geo);
     const top = h - 2;
@@ -2663,7 +2812,7 @@ function buildWorld(scene, cw, opts = {}) {
   neonGeos.forEach((l, i) => { if (l.length) farGroup.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshBasicMaterial({ color: neonCols[i], fog: false }))); });
   farGroup.traverse((o) => { o.matrixAutoUpdate = false; });
   // edge buildings so the bounds read as city blocks
-  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -109, 109], [-138, -130, -130, 130]]; // gaps round the tunnel
+  const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 128, 130, 138], [130, 138, -109, 109], [-138, -130, -109, 130]]; // gaps round the tunnels
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
 
   const meshes = B.finish(!opts.low);
@@ -5671,6 +5820,7 @@ class Entities {
     line(V3(101, 3.4, 24), V3(110, 3.4, 24), 3); line(V3(118.7, 6.0, -2), V3(118.7, 6.0, 22), 5); line(V3(112, 4.3, 10), V3(103, 2.0, 10), 3); // Box Yard
     line(V3(124, 1, 115), V3(134, 1, 117), 3); line(V3(966, 1, 131), V3(1000, 1, 131), 5); line(V3(1045, 2.2, 128), V3(1062, 2.2, 128), 4); line(V3(1066.5, 3.6, 128), V3(1069.5, 3.6, 128), 2); line(V3(970, 2.4, 74), V3(996, 2.4, 74), 4); line(V3(1009, 4.2, 100), V3(1009, 4.2, 116), 3); // tunnel + Saltwater Pier
     line(V3(124, 1, -115), V3(134, 1, -117), 3); line(V3(1800, 1.9, -180), V3(1870, 1.9, -180), 6); line(V3(1885, 4, -188), V3(1885, 4, -154), 4); line(V3(1800, 1.8, -162), V3(1824, 1.8, -162), 3); line(V3(1776, 4.4, -172), V3(1776, 4.4, -166), 2); line(V3(1810, 3.8, -74), V3(1880, 3.8, -74), 5); line(V3(1834, -2, -92), V3(1852, -2, -92), 3); line(V3(1815, -3.2, -170), V3(1865, -3.2, -170), 4); // north tunnel + Coyote Dam
+    line(V3(-124, 1, -115), V3(-134, 1, -117), 3); line(V3(-975, 0.6, -131), V3(-1050, -7.5, -131), 7); line(V3(-1077, -8.5, -158), V3(-1077, -8.5, -194), 4); line(V3(-1040, -13.2, -117), V3(-990, -13.2, -117), 4); line(V3(-1078, -7.8, -104), V3(-1078, -12.6, -96), 2); line(V3(-1030, -13.2, -82), V3(-1000, -13.2, -82), 3); line(V3(-1030, -11.5, -153), V3(-978, -1.6, -153), 4); line(V3(-1088, -12.8, -75.8), V3(-1088, -12.8, -75.8), 1); // north-west tunnel + Mission Hill
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -6199,6 +6349,7 @@ class Missions {
     const dv = this.g.districts?.visited || {};
     if (!dv.pier) return { text: 'Optional: follow the arrows east past the Spillway: a tunnel runs to Saltwater Pier', at: V3(116, 2, 115) };
     if (!dv.canyon) return { text: 'Optional: take the lane north of the canal\'s east end: a tunnel runs out to Coyote Dam', at: V3(116, 2, -115) };
+    if (!dv.hill) return { text: 'Optional: up the lane past the drive-in to the city\'s north-west corner: a tunnel climbs to Mission Hill', at: V3(-116, 2, -115) };
     const c = e.counts();
     if (c.tapes < c.tapesTotal) return { text: `Free roam! Hunt secret tapes (${c.tapes}/${c.tapesTotal}) and bolts`, at: null };
     return { text: 'Scrap City is yours. Chase a bigger combo!', at: null };
@@ -7026,9 +7177,10 @@ class CityMap {
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144] }[this.builtFor] || [-128, -128, 256];
+    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144] }[this.builtFor] || [-128, -128, 256];
     g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
+      if (p.noMap) continue;
       const [x0, z0] = this.px(p.x0, p.z0, S), [x1, z1] = this.px(p.x1, p.z1, S);
       g.fillStyle = p.y < -5 ? '#2a3a4a' : '#304a5a'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
     }
@@ -7057,7 +7209,7 @@ class CityMap {
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const secret = this.g.entities?.crackWall?.broken;
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142]]) {
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142]]) {
       const n = n0 === 'SUBSTATION' && !secret ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
@@ -7157,6 +7309,9 @@ const GOALS = [
   { id: 'canyon', name: 'Find the north tunnel out to Coyote Dam', reward: 100, at: [122, -115] },
   { id: 'pipeline', name: 'Grind the Pipeline over the reservoir for 3 seconds', reward: 70, at: [1784, -180] },
   { id: 'balcony', name: 'Dive off the Sundown Motel balcony into the pool', reward: 90, at: [1800, -74] },
+  { id: 'hill', name: 'Find the north-west tunnel up to Mission Hill', reward: 100, at: [-122, -115] },
+  { id: 'switchback', name: 'Gap the ravine: Switchback Gap on Mission Hill', reward: 100, at: [-1012, -122] },
+  { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
@@ -7165,7 +7320,7 @@ class Goals {
   constructor(game) {
     this.g = game;
     this.done = {}; this.prog = {};
-    this.rimT = 0; this.manT = 0; this.ditchT = 0; this.guardT = 0; this.pipeT = 0;
+    this.rimT = 0; this.manT = 0; this.ditchT = 0; this.guardT = 0; this.pipeT = 0; this.aqT = 0;
     const prev = game.combo.onAdd;
     game.combo.onAdd = (name, v) => { prev?.(name, v); this.onAdd(name, v); };
   }
@@ -7193,7 +7348,7 @@ class Goals {
     if (name === 'Big Air' && v >= 240) this.complete('air2');
     if (name === 'Crate Smash') { this.prog.crates8 = (this.prog.crates8 || 0) + 1; if (this.prog.crates8 >= 8) this.complete('crates8'); }
   }
-  onGap(id) { if (id === 'garage' || id === 'balcony') this.complete(id); }
+  onGap(id) { if (id === 'garage' || id === 'balcony' || id === 'switchback') this.complete(id); }
   onBank(score, combo) {
     if (score >= 2500) this.complete('combo2k');
     if (score >= 10000) this.complete('combo10k');
@@ -7208,10 +7363,12 @@ class Goals {
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Guard Rail') { this.guardT += dt; if (this.guardT >= 3) this.complete('guard'); } else this.guardT = 0;
+    if (p.state === 'grind' && p.rail?.name === 'Aqueduct Rail') { this.aqT += dt; if (this.aqT >= 3) this.complete('aqueduct'); } else this.aqT = 0;
     if (p.state === 'grind' && p.rail?.name === 'Pipeline') { this.pipeT += dt; if (this.pipeT >= 3) this.complete('pipeline'); } else this.pipeT = 0;
     if (p.state === 'wallride' && p.lastWallCol?.tags?.screen) this.complete('screen');
     if (this.g.districts?.visited.pier) this.complete('pier');
     if (this.g.districts?.visited.canyon) this.complete('canyon');
+    if (this.g.districts?.visited.hill) this.complete('hill');
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
@@ -7510,6 +7667,11 @@ const GAPS = [
   { id: 'tower', name: 'Catwalk to Tower', pts: 350, area: 'Coyote Dam reservoir', rails: ['Catwalk Rail', 'Valve Tower'], near: [1822, -162], nearR: 14 },
   { id: 'balcony', name: 'Balcony Dive', pts: 500, area: 'the Sundown Motel', from: box(1802, 1894, 2.7, 3.9, -76, -72), to: box(1830, 1856, -2.9, 0.1, -100, -84) },
   { id: 'mesa', name: 'Mesa Spine Transfer', pts: 300, area: 'Coyote Dam', pair: either(box(1773, 1787, -0.1, 1.7, -101.5, -94.6), box(1773, 1787, -0.1, 1.7, -95.4, -88.5)), minDist: 2.5 },
+  { id: 'switchback', name: 'Switchback Gap', pts: 700, area: 'Mission Hill', from: box(-1056, -968, -9.7, 0.6, -140, -121.5), to: box(-1056, -976, -14.2, -9.3, -112.5, -98) },
+  { id: 'msteps', name: 'Mission Steps', pts: 400, area: 'Mission Hill', from: box(-1100, -1056, -9.8, -8.9, -150, -111), to: box(-1100, -1030, -14.2, -13.5, -97.5, -60) },
+  { id: 'aqueduct', name: 'Aqueduct Drop', pts: 350, area: 'Mission Hill', from: box(-1080, -1074, -9.8, -8.9, -198, -150.5), to: box(-1100, -968, -14.2, -13.5, -200, -150) },
+  { id: 'planters', name: 'Planter Gap', pts: 250, area: 'Mission Plaza', pair: either(box(-978, -972, -13.1, -12.3, -80, -70), box(-968, -959, -13.1, -12.3, -80, -70)) },
+  { id: 'hubba', name: 'Curb to Hubba', pts: 450, area: 'Mission Hill', rails: ['Hill Curb', 'Switchback Ledge'], near: [-1016, -110], nearR: 45 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -7938,9 +8100,13 @@ const LOCALS = [
     path: [[1812, -184], [1860, -184], [1866, -171], [1860, -158], [1812, -158], [1808, -171]] }, // Coyote Dam: the reservoir floor
   { name: 'Teddy', look: [0x8a6a4a, 0xf0dcc0, 'long', 0x3ff2d6, 0xb8433a], speed: 7, pops: [0, 2], kick: true,
     path: [[1762, -150], [1796, -150], [1796, -142], [1762, -142]] }, // Coyote Dam: the gas station forecourt
+  { name: 'Bodhi', look: [0x5a7a3a, 0xf0e8d0, 'long', 0xff4fa3, 0x1d1b22], speed: 9, pops: [1],
+    path: [[-972, -127], [-1050, -127], [-1050, -135], [-972, -135]] }, // Mission Hill: bombing the hill
+  { name: 'Ines', look: [0xb85a6a, 0xfff0e8, 'round', 0x3ff2d6, 0xf2c230], speed: 7, pops: [0, 2],
+    path: [[-1052, -82], [-982, -82], [-982, -94], [-1052, -94]] }, // Mission Plaza
 ];
 
-const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4], [1784, -140, 0], [1848, -110, 0], [1885, -170, 3]];
+const FLOCKS = [[6, 14, 0], [-16, -28, 0], [-112, -20, 0], [10, 103, 0], [114, -42, 0], [-80, 70, 0], [56, 46, 3.5], [990, 74, 1.2], [1030, 112, 0], [1092, 120, 1.4], [1784, -140, 0], [1848, -110, 0], [1885, -170, 3], [-1030, -70, -14], [-1077, -175, -9.5], [-1060, -176, -14]];
 
 class CityLife {
   constructor(game) {
@@ -8045,7 +8211,7 @@ return { CityLife };
 // ---- js/districts.js
 const __m_districts = (function () {
 "use strict";
-// DISTRICTS: Scrap City is one district; two more (Saltwater Pier, Coyote Dam) live far off in the same scene, each joined to the city
+// DISTRICTS: Scrap City is one district; three more (Saltwater Pier, Coyote Dam, Mission Hill) live far off in the same scene, each joined to the city
 // by a skateable tunnel (the American Wasteland approach: no loading screen, the combo carries
 // through). The tunnel is Z-shaped and built identically at both ends; its middle leg is a portal.
 // Crossing the midpoint moves Kip, Moxie and the camera by the district's offset, and the turns at
@@ -8058,11 +8224,12 @@ const DISTRICTS = [
   { id: 'city', name: 'SCRAP CITY', ox: 0, centre: [0, 0] },
   { id: 'pier', name: 'SALTWATER PIER', ox: 800, sz: 1, centre: [1030, 130], home: [1000, 0.1, 131, Math.PI / 2] },
   { id: 'canyon', name: 'COYOTE DAM', ox: 1600, sz: -1, centre: [1830, -130], home: [1790, 0.1, -131, Math.PI / 2] },
+  { id: 'hill', name: 'MISSION HILL', ox: -800, sz: -1, sx: -1, centre: [-1030, -130], home: [-966, 0.1, -131, -Math.PI / 2] },
 ];
 
 class Districts {
   constructor(game) { this.g = game; this.cur = 'city'; this.prevZ = null; this.visited = {}; }
-  at(x) { return x > 1300 ? DISTRICTS[2] : x > 500 ? DISTRICTS[1] : DISTRICTS[0]; }
+  at(x) { return x > 1300 ? DISTRICTS[2] : x > 500 ? DISTRICTS[1] : x < -500 ? DISTRICTS[3] : DISTRICTS[0]; }
   get current() { return this.at(this.g.player.pos.x); }
   shift(dx) {
     const g = this.g, off = new THREE.Vector3(dx, 0, 0);
@@ -8072,12 +8239,12 @@ class Districts {
   }
   update(dt) {
     const g = this.g, P = g.player.pos, D = this.at(P.x), lx = P.x - D.ox;
-    if (this.prevZ !== null && lx >= TUNNEL.x0 && lx <= TUNNEL.x1 && P.y < 6) {
+    if (this.prevZ !== null && Math.abs(lx) >= TUNNEL.x0 && Math.abs(lx) <= TUNNEL.x1 && P.y < 6) {
       // s is the distance along leg B from the city end: crossing the midpoint outward goes to the
       // district, crossing it back comes home
       for (const T of D.id === 'city' ? DISTRICTS.slice(1) : [D]) {
         const s0 = this.prevZ * T.sz, s1 = P.z * T.sz;
-        if (s0 < 100) continue;
+        if (s0 < 100 || lx * (T.sx || 1) < 0) continue; // wrong corner of the city for this tunnel
         if (D.id === 'city' && s0 < TUNNEL.zMid && s1 >= TUNNEL.zMid) { this.shift(T.ox); break; }
         if (D.id !== 'city' && s0 >= TUNNEL.zMid && s1 < TUNNEL.zMid) { this.shift(-T.ox); break; }
       }
@@ -8504,7 +8671,7 @@ class Game {
     this.save();
   }
   celebrate() { this.celebrateT = 1.6; this.moxie.setMood('wow', 1.5); }
-  districtTrack() { const d = this.districts?.current.id; return d === 'pier' ? 'pier' : d === 'canyon' ? 'desert' : this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
+  districtTrack() { const d = this.districts?.current.id; return d === 'pier' ? 'pier' : d === 'canyon' ? 'desert' : d === 'hill' ? 'park' : this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
 
   // ---------------------------------------------------------------- save
   save() {
