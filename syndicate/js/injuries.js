@@ -13,16 +13,16 @@
   const BY_ZONE = {}; Object.keys(INJ).forEach(k => BY_ZONE[INJ[k].zone] = k);
   G.INJURIES = INJ;
   const list = st => (st && st.injuries) || [];
-  const live = () => !G.versus && !G.guest && !G.spectating;
+  const live = () => !G.versus && !G.guest && !G.spectating && !G.fight.noInj;
   G.injuries = { list, name: id => (INJ[id] || {}).name || id };
 
   // what an injury does: folded into the fighter's numbers, so the sheet shows it too
   const d0 = G.derive;
-  G.derive = function (h, st) { const d = d0.apply(this, arguments); if (st && st.hero === h && live()) list(st).forEach(q => { const x = INJ[q.id]; if (x) x.fx(d); }); return d; };
+  G.derive = function (h, st) { const d = d0.apply(this, arguments); if (st && h && st.hero && (st.hero === h || (h.name === st.hero.name && h.race === st.hero.race && h.cls === st.hero.cls)) && live()) list(st).forEach(q => { const x = INJ[q.id]; if (x) x.fx(d); }); return d; };
 
   // the pit keeps count of where the big ones landed (fight.js fills F.wounds)
   const fs0 = G.fight.start;
-  G.fight.start = function (o) { G.fight.wounds = {}; G.fight.injOk = !!(o && !o.spar && !o.garden && !o.ex && !(G.fight.firstFight && G.fight.firstFight(o))); const r = fs0.apply(this, arguments);
+  G.fight.start = function (o) { G.fight.wounds = {}; G.fight.noInj = !!(o && (o.spar || o.garden || o.ex));       // practice, the garden and shows are fought whole G.fight.injOk = !!(o && !o.spar && !o.garden && !o.ex && !(G.fight.firstFight && G.fight.firstFight(o))); const r = fs0.apply(this, arguments);
     const st = G.state, l = list(st); if (l.length && live() && o && !o.spar && !o.garden && G.ui.toast) setTimeout(() => { if (G.fight.active) G.ui.toast('Fighting hurt: ' + l.map(q => INJ[q.id] ? INJ[q.id].name : q.id).join(', ') + '.'); }, 2400);
     return r; };
 
@@ -37,7 +37,7 @@
     if (Math.random() < p) {
       const z = zones[0] || ['low', 'gut', 'high', 'side'][Math.floor(Math.random() * 4)], id = BY_ZONE[z] || 'rib', have = st.injuries.find(q => q.id === id);
       if (have) { have.left = LAST; lines.push('Your <b>' + INJ[id].name + '</b> took it again. It will be ' + LAST + ' bouts mending now.'); }
-      else if (st.injuries.length < 2) { st.injuries.push({ id, left: LAST }); lines.push('<b>Injury: ' + INJ[id].name + '</b> · ' + INJ[id].what + ' for ' + LAST + ' bouts. The Apothecary can set it sooner.'); }
+      else if (st.injuries.length < 2) { st.injuries.push({ id, left: LAST }); lines.push('<b>Injury: ' + INJ[id].name + '</b> · ' + INJ[id].what + ' for ' + LAST + ' bouts.' + (G.unlocked && G.unlocked('apoth') ? ' The Apothecary can set it sooner.' : '')); }
     }
     G.save(); return lines;
   }
@@ -55,11 +55,11 @@
   // the Apothecary sets bones as well as selling tonics
   const cost = st => 30 + 20 * G.rankOf(st.respect);
   const v0 = ui.vendor;
-  ui.vendor = function (id) { const out = v0.apply(this, arguments); if (id !== 'apoth') return out; const st = G.state, l = list(st), end = document.querySelector('#panel .card .row.end'); if (!end || !l.length) return out;
+  ui.vendor = function (id) { const out = v0.apply(this, arguments); if (id !== 'apoth') return out; const st = G.state, l = list(st), end = document.querySelector('#panel .card .row.end'); if (!end || !l.length || !document.querySelector('#panel [data-boon]') || (G.unlocked && !G.unlocked('apoth'))) return out;       // only on her real stall, not the locked sign or the first-visit card
     const c = cost(st), box = document.createElement('div');
     box.innerHTML = l.map(q => '<div class="ab-row"><div class="ab-ic pas">✚</div><div class="ab-tx"><b>Set your ' + INJ[q.id].name + '</b><p>' + INJ[q.id].what[0].toUpperCase() + INJ[q.id].what.slice(1) + ' for ' + q.left + ' more bout' + (q.left === 1 ? '' : 's') + '. She can have it right tonight.</p></div><button class="big" data-heal="' + q.id + '"' + (st.coin < c ? ' disabled' : '') + '>' + c + ' coin</button></div>').join('');
     while (box.firstChild) end.parentNode.insertBefore(box.firstChild, end);
-    document.querySelectorAll('#panel [data-heal]').forEach(b => b.onclick = () => { const k = b.dataset.heal; if (st.coin < c) return; st.coin -= c; st.injuries = list(st).filter(q => q.id !== k); G.save(); G.sfx('coin'); ui.topbar(); ui.vendor('apoth', 'Hold still. There. Do not do whatever you did again.'); });
+    document.querySelectorAll('#panel [data-heal]').forEach(b => b.onclick = () => { const k = b.dataset.heal; if (st.coin < c || (G.unlocked && !G.unlocked('apoth'))) return; st.coin -= c; st.injuries = list(st).filter(q => q.id !== k); G.save(); G.sfx('coin'); ui.topbar(); ui.vendor('apoth', 'Hold still. There. Do not do whatever you did again.'); });
     return out; };
 
   if (G.LORE) G.LORE.push({ sec: 'How Things Work', title: 'Injuries', unlock: st => !!(st.injuries && st.injuries.length) || (st.losses || 0) > 0, body: 'A bad bout leaves something behind: a wrenched knee from blows to the legs, a cracked rib from the gut, a split brow from the head, a torn shoulder from the side. Each one costs you something in the pit for ' + LAST + ' bouts, mending a little after every bout, and you can carry two at most. The Apothecary sets them sooner, for coin.' });
