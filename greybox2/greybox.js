@@ -13990,6 +13990,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     // weapons that fire by themselves (kits/arsenal): the survivors-style loop
     P.arsenal = /\b(survivors?[- ]?(like|style|game)?|bullet heaven|auto[- ]?(fire|firing|weapons?|attacks?|shooter)|horde survival|vampire survivors)\b/.test(lower);
     if (P.arsenal) P.many = Math.max(P.many || 1, 1.8);
+    P.turf = /\b(turf( war)?s?|gangs?|crews|take over the (city|town|streets)|run the (city|town|streets)|street bosses|ladder of bosses)\b/.test(lower);
     P.traps = /\b(traps?|trapped|booby[- ]?traps?|spike (pits?|traps?)|deathtraps?|gauntlet|tomb|temple run)\b/.test(lower);
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
     // how it ends: lives, a time limit, surviving
@@ -14376,8 +14377,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     for (const q of things) { const a = q.type === 'scatter' || q.type === 'floor' ? null : q.area; if (a) { room.x0 = Math.min(room.x0, Math.floor(a[0] - 4)); room.z0 = Math.min(room.z0, Math.floor(a[1] - 4)); room.x1 = Math.max(room.x1, Math.ceil(a[2] + 4)); room.z1 = Math.max(room.z1, Math.ceil(a[3] + 4)); } }
     for (const a of areas) { const e = a.out.extent; room.x0 = Math.min(room.x0, Math.floor(e[0] - 6)); room.z0 = Math.min(room.z0, Math.floor(e[1] - 6)); room.x1 = Math.max(room.x1, Math.ceil(e[2] + 6)); room.z1 = Math.max(room.z1, Math.ceil(e[3] + 6)); }
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
+    if (P.turf) { const e = main.extent || [-20, -20, 20, 20], R = Math.max(10, Math.min(28, Math.min(e[2] - e[0], e[3] - e[1]) / 2 - 4)); things.push({ type: 'ladder', at: [Math.round((e[0] + e[2]) / 2), Math.round((e[1] + e[3]) / 2)], rungs: P.difficulty === 'hard' ? 6 : 4, radius: Math.round(R), seed }); add('Turf ladder', 'crews hold turfs and she takes them in order; every boss has a move, and beating him makes it hers'); }
     if (P.traps) { things.push({ type: 'traplines', n: P.difficulty === 'hard' ? 6 : P.difficulty === 'easy' ? 3 : 4, seed }); add('Traps', 'spikes, flame vents, blades, crushers, darts and shock floors along the way: each warns before it strikes; one can be disarmed'); }
-    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || P.arsenal || things.some((s) => s.type === 'hazard' || s.type === 'traplines') };
+    const modules = { menus: true, sidepanel: true, health: foes.length > 0 || P.arsenal || things.some((s) => s.type === 'hazard' || s.type === 'traplines' || s.type === 'ladder') };
     if (P.companion) modules.dog = true;   // the companion's content pack
     if (useFlow || things.some((q) => q.type === 'portal')) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
@@ -18334,6 +18336,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Chunks, debris and paint splats', 'module', 'Bursts of tumbling cubes that bounce, settle and fade (thousands in one draw call); wet bursts leave splats on the ground. Blasts and breakables throw chunks; foes can pop into cubes (kits/debris).', 'kit.debrisBurst(x, y, z, 40, { colors: ["#a33"], wet: false })  { "type": "splatter", "at": [x, z], "color": "#c03" }  "debris": { "foes": true }', 'debris chunks rubble voxel cubes shatter explode into pieces splat paint splatter stain mess gibs pop toy break apart crumbs'],
     ['Melee lunge and shock cone', 'module', 'Every swing or kick steps toward the foe in front (less when close, never through walls); a heavy swing throws an inked shock cone that knocks everyone in it back (kits/lunge).', '"lunge": { "step": 0.9, "heavy": 1.6, "reach": 3.5, "cone": true }', 'lunge step in melee feel attack step heavy attack shockwave shock cone ground slam knockback punchy combat'],
     ['Three-lane runner track', 'map', 'A raised three-lane track made of themed set pieces (farm, station, sewer, hall, dome, pipes, data): holes, planks, boost strips, crates, barriers, hurdles, beams to slide under, vents, foes and coins. With runner on she runs by herself and left/right change lanes (kits/lanes).', '"generate": { "kind": "lanes", "theme": "farm", "pieces": 6, "runner": true }', 'runner endless runner lanes lane switch subway auto run chase track dash temple run three lanes'],
+    ['Turf ladder: take over from crews, steal boss moves', 'thing', 'Crews hold turfs round the map and she takes them one by one; each boss has a signature move (stiff arm, spin, sand toss, ground slam, bull charge) and beating him makes it hers. All turfs taken: a final fight with every boss (kits/ladder).', '{ "type": "ladder", "at": [0, 0], "rungs": 5, "radius": 22 }', 'turf war gangs crews take over the city boss ladder steal moves signature move progression bosses in order street gangs territory'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -19121,6 +19124,422 @@ GB.module('injuries', { needs: ['character', 'motion', 'ui', 'hero'], uses: ['he
   });
   return { KINDS, injure, treat,
     kit: { injuries: (c) => Object.keys(list(c || gb.hero.hero)), injure: (c, k) => injure(c || gb.hero.hero, k), treat: (c, k) => treat(c || gb.hero.hero, k) } };
+});
+
+// ===== kits/wheel  (src/kits/wheel.js)
+GB.layer = 'kits';
+/* WHEEL: a radial wheel for quick choices. Open it and time slows right down; pick a slice and it closes.
+   It holds what she carries (draw it, or empty hands), a row of emotes, and anything another kit or the game adds
+   with kit.wheelAdd(label, fn, { icon, group, when }). Open: ' (quote key), hold X on a controller, or the Wheel
+   button on a phone. Pick: tap or click a slice, a number key, or aim the left stick and press A; tap the middle to
+   close. Game file: "wheel": { "emotes": ["wave", "cheer", "dance", "point", "bow", "sit"], "slow": 0.15 } or false.
+   Kit: wheel(open), wheelAdd(label, fn, opts), wheelItems(), wheelPick(i). Events: wheel (open|closed), wheelPick (label). */
+GB.module('wheel', { needs: ['ui', 'input', 'hero'], uses: ['items', 'character'] }, (gb) => {
+  if (gb.config.wheel === false) return { kit: {} };
+  const CFG = Object.assign({ emotes: ['wave', 'cheer', 'dance', 'point', 'bow', 'sit'], slow: 0.15 }, gb.config.wheel || {});
+  const EXTRA = [];
+  const W = { open: false, list: [], sel: -1, keep: 1 };
+  const LABEL = (gb.character && gb.character.EMOTE_LABEL) || {};
+  function entries() {
+    const out = [], h = gb.hero.hero;
+    if (gb.kit.inventory) {
+      const inv = gb.kit.inventory(), held = gb.kit.held && gb.kit.held();
+      for (const it of inv) out.push({ label: it.replace(/(^|[_-])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase()), icon: '✋', group: 'item', on: it === held, fn: () => gb.kit.draw(it) });
+      if (held) out.push({ label: 'Empty hands', icon: '🖐', group: 'item', fn: () => gb.kit.draw(null) });
+    }
+    for (const e of EXTRA) if (!e.when || e.when()) out.push(e);
+    for (const n of CFG.emotes) out.push({ label: LABEL[n] || n[0].toUpperCase() + n.slice(1), icon: '☺', group: 'emote', fn: () => { if (h && h.state && !h.state.act) h.state.act = { type: 'emote', name: n, t: 0 }; } });
+    return out.slice(0, 12);
+  }
+  // ---- the picture: a ring of slices round the middle of the screen
+  const css = document.createElement('style');
+  css.textContent = `.gb-wheel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(10,14,20,.35),rgba(10,14,20,.6));touch-action:none}
+.gb-wheel[hidden]{display:none}.gb-wheel .ring{position:relative;width:min(84vw,340px);height:min(84vw,340px)}
+.gb-wheel button{position:absolute;width:84px;min-height:54px;margin:-27px 0 0 -42px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(28,34,44,.92);color:#fff;font:600 12px system-ui,sans-serif;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.gb-wheel button .i{font-size:18px;line-height:1}.gb-wheel button.on{border-color:#ffd36a}.gb-wheel button.sel{background:#ffd36a;color:#14181d;transform:scale(1.08)}
+.gb-wheel .mid{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);color:#fff;font:600 11px system-ui,sans-serif}
+.gb-wheel .mid.sel{background:rgba(255,255,255,.12);color:#fff;transform:none}`;
+  document.head.appendChild(css);
+  const el = document.createElement('div'); el.className = 'gb-wheel'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Quick wheel');
+  const ring = document.createElement('div'); ring.className = 'ring'; el.appendChild(ring); document.body.appendChild(el);
+  el.addEventListener('pointerdown', (e) => { if (e.target === el) close(); });
+  function draw() {
+    ring.textContent = '';
+    const n = W.list.length;
+    W.list.forEach((e, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2, r = 40;   // percent of the ring
+      const b = document.createElement('button'); b.style.left = 50 + Math.cos(a) * r + '%'; b.style.top = 50 + Math.sin(a) * r + '%';
+      b.className = (e.on ? 'on ' : '') + (i === W.sel ? 'sel' : '');
+      const ic = document.createElement('span'); ic.className = 'i'; ic.textContent = e.icon || '•';
+      const tx = document.createElement('span'); tx.textContent = (i < 9 ? i + 1 + ' ' : '') + e.label;
+      b.append(ic, tx); b.addEventListener('click', (ev) => { ev.stopPropagation(); pick(i); }); ring.appendChild(b);
+    });
+    const mid = document.createElement('button'); mid.className = 'mid'; mid.textContent = 'Close'; mid.addEventListener('click', (ev) => { ev.stopPropagation(); close(); }); ring.appendChild(mid);
+  }
+  function open() {
+    if (W.open || gb.frozen) return false;
+    W.list = entries(); if (!W.list.length) return false;
+    W.open = true; W.sel = -1; W.keep = gb.time.scale; gb.time.scale = CFG.slow;
+    if (document.pointerLockElement) document.exitPointerLock();
+    draw(); el.hidden = false; gb.emit('wheel', 'open'); return true;
+  }
+  function close() {
+    if (!W.open) return; W.open = false; el.hidden = true; gb.time.scale = W.keep || 1; gb.emit('wheel', 'closed');
+  }
+  function pick(i) {
+    const e = W.list[i]; if (!e) return false;
+    close(); try { e.fn(); } catch (err) { console.warn('greybox wheel:', err); }
+    gb.emit('wheelPick', e.label); return true;
+  }
+  gb.input.action('wheel', { keys: ['Quote'], padHold: 2, players: 'one', hint: 'quick wheel', touch: { label: 'Wheel', menu: true, pin: true } });
+  gb.input.action('wheelOk', { pad: 0, players: 'one', priority: 9, when: () => W.open });
+  document.addEventListener('keydown', (e) => { if (!W.open) return; const d = /^Digit([1-9])$/.exec(e.code); if (d) { e.preventDefault(); e.stopPropagation(); pick(+d[1] - 1); } else if (e.code === 'Escape') { e.stopPropagation(); close(); } }, true);
+  gb.phase('input', () => {
+    const p = gb.input.player(0);
+    if (p.consume ? p.consume('wheel') : p.pressed('wheel')) { if (W.open) close(); else open(); }
+    if (!W.open) return;
+    gb.time.scale = CFG.slow;   // hold it slow while the wheel is up (juice may have changed it)
+    const m = Math.hypot(p.mx, p.my);
+    if (m > 0.5) { const a = Math.atan2(-p.my, p.mx), n = W.list.length; let i = Math.round(((a + Math.PI / 2) / (Math.PI * 2)) * n); i = ((i % n) + n) % n; if (i !== W.sel) { W.sel = i; draw(); } }
+    if (p.pressed('wheelOk') && W.sel >= 0) pick(W.sel);
+  });
+  return { W, open, close, pick,
+    kit: { wheel: (on) => (on === false ? (close(), false) : open()), wheelAdd: (label, fn, o) => { EXTRA.push(Object.assign({ label, fn }, o || {})); return EXTRA.length; },
+      wheelItems: () => entries().map((e) => e.label), wheelPick: (i) => pick(i) } };
+});
+
+// ===== kits/post  (src/kits/post.js)
+GB.layer = 'kits';
+/* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
+   Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
+   "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
+   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
+   "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
+   Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
+   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
+   Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
+   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
+   postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
+GB.module('post', { needs: ['render'] }, (gb) => {
+  const { renderer, scene, camera } = gb.render;
+  const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
+    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0 };
+  const LOOKS = {
+    clean: {},
+    film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
+    noir: { grain: 0.09, vignette: 0.7, sat: 0, contrast: 1.35, bloom: 0.2 },
+    sepia: { grain: 0.06, vignette: 0.6, sat: 0, tint: '#d9b380', tintK: 0.85, contrast: 1.05 },
+    retro: { lines: 240, dither: 31, vignette: 0.25, sat: 1.1 },
+    vhs: { lines: 300, chroma: 0.006, scan: 0.25, grain: 0.1, warp: 0.002, sat: 1.25, vignette: 0.4, bloom: 0.3 },
+    dream: { bloom: 0.8, feedback: 0.55, chroma: 0.003, sat: 1.2, vignette: 0.5, warp: 0.004, tint: '#ffd0ff', tintK: 0.15 },
+    trippy: { feedback: 0.8, chroma: 0.008, warp: 0.012, hue: 0.6, sat: 1.6, swirl: 0.4, bloom: 0.5 },
+    comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
+    sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
+    cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
+    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
+    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 },
+    sketch: { sketch: 1, vignette: 0.25 }
+  };
+  const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
+  const ST = { on: false, look: null, lines: 0 };
+  const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
+  let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
+  const U = { tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
+  for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
+  const postMat = new T.ShaderMaterial({
+    uniforms: U, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `precision highp float;
+      uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
+        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
+      vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x + q.y * 4.0);
+        float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+        for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
+      vec3 hueRot(vec3 c, float a) { float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
+        float h = atan(Q, I + 1e-6) + a, ch = sqrt(I * I + Q * Q) * uSat; I = ch * cos(h); Q = ch * sin(h);
+        return vec3(Y + .956 * I + .621 * Q, Y - .272 * I - .647 * Q, Y - 1.106 * I + 1.703 * Q); }
+      void main() {
+        vec2 uv = vUv;
+        if (uMirror > 0.5) uv.x = uv.x < 0.5 ? uv.x : 1.0 - uv.x;
+        if (uKaleido > 0.5) { vec2 p = uv - 0.5; p.x *= uRes.x / uRes.y; float a = atan(p.y, p.x), r = length(p), seg = 6.2832 / uKaleido;
+          a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
+        if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
+        if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
+        float tb = 0.0;   // tear: torn bands slide sideways, colour splits, blocks drop out (a broken signal)
+        if (uTear > 0.0) { float tk = floor(uTime * 14.0), band = floor(uv.y * 22.0 + h21(vec2(tk, 1.0)) * 9.0);
+          if (h21(vec2(band, tk)) < uTear * 0.55) { tb = 1.0; uv.x = fract(uv.x + (h21(vec2(band, tk + 3.0)) - 0.5) * uTear * 0.3); } }
+        vec2 dir = (uv - 0.5) * uChroma * 4.0 + vec2(tb * uTear * 0.012, 0.0);
+        vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
+        if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
+          for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
+          c += b * uBloom * 0.5; }
+        if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
+          u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
+        c = hueRot(c, uHue);
+        c = (c - 0.5) * uContrast + 0.5;
+        c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
+        if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
+        if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
+        if (uSketch > 0.0) {   // pencil on paper: hatching by tone, darker crossings in shadow, ink on the edges
+          vec2 px = 1.0 / uRes, f = gl_FragCoord.xy; float L = dot(c, vec3(0.3, 0.59, 0.11));
+          float wob = n2(f * 0.05 + floor(uTime * 4.0)) * 2.0;
+          float h1 = step(0.4, fract((f.x + f.y + wob) / 7.0)), h2 = step(0.4, fract((f.x - f.y + wob) / 7.0)), h3 = step(0.5, fract((f.x + wob) / 5.0));
+          float ink = 0.0; ink += (1.0 - h1) * smoothstep(0.62, 0.45, L); ink += (1.0 - h2) * smoothstep(0.4, 0.25, L); ink += (1.0 - h3) * smoothstep(0.2, 0.08, L);
+          vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)), u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
+          float e = smoothstep(0.08, 0.3, length(r - l) + length(u - d));
+          vec3 paper = vec3(0.96, 0.94, 0.88) - n2(f * 0.3) * 0.04, lead = vec3(0.22, 0.22, 0.26);
+          vec3 sk = mix(paper, lead, clamp(ink * 0.45 + e * 0.9, 0.0, 1.0));
+          sk = mix(sk, sk * mix(vec3(1.0), c / max(L, 0.05), 0.25), 0.6);   // a light wash of the real colour
+          c = mix(c, sk, uSketch); }
+        c *= uBright;
+        if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
+        if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;
+        if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
+        c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
+        float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
+        if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
+        if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
+        c = mix(c, uFlashCol, uFlash);
+        gl_FragColor = vec4(c, 1.0);
+      }`
+  });
+  const blitMat = new T.ShaderMaterial({ uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }' });
+  const quad = new T.PlaneGeometry(2, 2), ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postScene = new T.Scene(), blitScene = new T.Scene();
+  for (const [sc, m] of [[postScene, postMat], [blitScene, blitMat]]) { const q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q); }
+
+  function size() {
+    const v = new T.Vector2(); renderer.getDrawingBufferSize(v);
+    const lines = Math.round(F.lines || 0);
+    const k = lines > 0 ? Math.min(1, lines / v.y) : 1;
+    const w = Math.max(64, Math.round(v.x * k)), h = Math.max(48, Math.round(v.y * k));
+    if (rtScene && w === W && h === H) return;
+    W = w; H = h; ST.lines = lines;
+    for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose();
+    rtScene = mkRT(W, H); rtA = mkRT(W, H); rtB = mkRT(W, H);
+    const hard = lines > 0 ? T.NearestFilter : T.LinearFilter;
+    for (const rt of [rtA, rtB, rtScene]) { rt.texture.magFilter = hard; }
+    U.uRes.value.set(W, H);
+  }
+  gb.on('resize', () => { if (ST.on) size(); });
+
+  function draw(dt, t) {
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+    for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
+    U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
+    U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
+    U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
+    renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
+    blitMat.uniforms.tSrc.value = rtA.texture;
+    renderer.setRenderTarget(null); renderer.render(blitScene, ortho);
+    const s = rtA; rtA = rtB; rtB = s;
+  }
+  // values ease in the ui phase (it runs when the world is frozen, and in tests that step without drawing)
+  gb.phase('ui', (dt) => {
+    if (!ST.on) return;
+    if (Math.round(F.lines || 0) !== ST.lines) size();
+    for (const k of Object.keys(FT)) { F[k] = damp(F[k], FT[k], FT._rate || 2.2, dt); if (Math.abs(F[k] - FT[k]) < 1e-4) { F[k] = FT[k]; delete FT[k]; } }
+    if (FL.t > 0) { FL.t -= dt; F.flash = Math.max(0, FL.t / FL.d); }
+  });
+  function on() { if (ST.on) return; ST.on = true; size(); gb.render.setDraw(draw); }
+  const FL = { t: 0, d: 1 };
+  const colour = (v) => (v && v.isColor ? v : new T.Color(v));
+  // the values a look or a values object asks for, with everything it leaves out going back to plain
+  function targets(o, full) {
+    const out = full ? Object.assign({}, BASE, { lines: 0 }) : {};
+    for (const [k, v] of Object.entries(o || {})) if (k in BASE || k === 'lines') out[k] = +v; else if (k === 'tint') out.tint = colour(v);
+    return out;
+  }
+  function apply(o, secs, full) {
+    on();
+    const tg = targets(o, full);
+    if (tg.tint) { F.tint.copy(tg.tint); delete tg.tint; }
+    if ('lines' in tg) { F.lines = tg.lines; delete tg.lines; }   // resolution changes at once (it is a new picture size)
+    if (!secs) { for (const [k, v] of Object.entries(tg)) { F[k] = v; delete FT[k]; } return; }
+    for (const [k, v] of Object.entries(tg)) FT[k] = v;
+    Object.defineProperty(FT, '_rate', { value: 4.6 / Math.max(0.05, secs), enumerable: false, configurable: true, writable: true });
+  }
+  function look(name, secs) {
+    const L = LOOKS[String(name || '').toLowerCase()]; if (!L) return false;
+    ST.look = name; apply(L, secs, true);
+    if (name === 'clean' && !secs) off();
+    gb.emit('postLook', name); return true;
+  }
+  function flash(col, secs) { on(); F.flashCol.copy(colour(col || '#ffffff')); F.flash = 1; FL.t = FL.d = Math.max(0.05, secs || 0.3); }
+  // a short wipe: goes out, calls then() at the middle, comes back
+  function transition(kind, secs, then) {
+    secs = secs || 0.8; on();
+    const half = secs / 2, keep = {};
+    const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
+      swirl: { swirl: 6, bright: 0 }, glitch: { tear: 1, chroma: 0.02, bright: 0.3 }, flash: null }[kind] || { bright: 0 };
+    if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
+    for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
+    apply(OUT, half);
+    let tt = 0, mid = false;
+    const step = gb.phase('ui', (dt) => {
+      if (tt > secs * 1.6) return; tt += dt;
+      if (!mid && tt >= half) { mid = true; if (then) then(); apply(keep, half); }
+    });
+    return step;
+  }
+  // a short burst of broken signal (a hard hit, a teleport, a lie found out), then back to the look
+  const GL = { t: 0, d: 1, k: 0 };
+  function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
+  gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
+  function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
+
+  const cfg = gb.config.post;
+  if (cfg) { if (typeof cfg === 'string') look(cfg); else { if (cfg.look) look(cfg.look); const rest = Object.assign({}, cfg); delete rest.look; if (Object.keys(rest).length) apply(rest, 0); } }
+
+  // the last finished picture's colour at (u, v) 0..1, for tests and tools
+  function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
+    return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
+  return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
+    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off,
+      postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
+});
+
+// ===== kits/ladder  (src/kits/ladder.js)
+GB.layer = 'kits';
+/* LADDER: crews hold turfs, and she takes them in order. Each turf has a banner in its crew's colour, a boss and a
+   few of the crew; only the next turf's crew is out. Every boss has one signature move he uses once a fight when she
+   gets close (stiff arm, spin, sand toss, ground slam, bull charge). Beat the boss and the turf is hers: her colour
+   on the banner, a reward, and his move is hers too (the quick wheel, the . key or the Move button; it recharges).
+   Take every turf and the bosses come back together for one last fight at the first turf.
+     { "type": "ladder", "at": [x, z], "rungs": 5, "radius": 22, "seed": 1 }   turfs round a point, or
+     { "type": "ladder", "turfs": [{ "at": [x, z], "crew": "Rust Hounds", "move": "slam", "color": "#c05030", "foes": 3 }] }
+   Saved with the game. Kit: ladder() -> { next, taken, moves, final }, ladderTake(i) (tests), useMove(name), ladderMoves().
+   Events: turfTaken (i, crew), moveTaken (name), ladderDone. */
+GB.module('ladder', { needs: ['character', 'motion', 'render', 'hero', 'ui', 'input', 'level'], uses: ['enemies', 'health', 'missions', 'wheel', 'particles', 'sound', 'camera', 'economy', 'post'] }, (gb) => {
+  const M = gb.motion, { scene } = gb.render;
+  const MOVES = {
+    stiffarm: { label: 'Stiff arm', icon: '✋', says: 'shoves one foe flying' }, spin: { label: 'Spin move', icon: '🌀', says: 'spins round a foe and leaves them stumbling' },
+    sand: { label: 'Sand toss', icon: '✨', says: 'blinds and slows a foe' }, slam: { label: 'Ground slam', icon: '💥', says: 'knocks back everyone close' },
+    charge: { label: 'Bull charge', icon: '🐂', says: 'dashes into a foe' }
+  };
+  const ADJ = ['Rust', 'Night', 'Iron', 'Salt', 'Ash', 'Neon', 'Stone', 'Gutter', 'High', 'Red'], NOUN = ['Hounds', 'Owls', 'Kings', 'Line', 'Tide', 'Yard', 'Wolves', 'Crows', 'Saints', 'Rats'];
+  const COLORS = ['#ffc938', '#5ad1ff', '#c8d0d8', '#2fd07a', '#ff6a1a', '#5aa8ff', '#d0705a', '#b36bff'], MINE = '#ff3b6b';
+  const LD = { turfs: [], next: 0, taken: [], moves: [], final: null, cool: 0, slow: new Map(), fight: new Map() };
+  const sfx = (n, k, p) => { if (gb.sound) gb.sound.sfx(n, k, p); };
+  const fx = (k, x, y, z, n, o) => { if (gb.particles) gb.particles.emit(k, x, y, z, n, o); };
+  // ---- banners
+  function bannerTex(text, col) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d');
+    g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = '#111'; g.fillRect(0, 100, 256, 28);
+    g.font = 'bold 30px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#111'; g.fillText(text.toUpperCase().slice(0, 14), 128, 52);
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+  }
+  function banner(F) {
+    const g = new T.Group(), y = gb.level.base ? gb.level.base(F.x, F.z) : 0; g.position.set(F.x, y, F.z);
+    const pole = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 4, 8), new T.MeshStandardMaterial({ color: 0x333333 })); pole.position.y = 2; g.add(pole);
+    const flag = new T.Mesh(new T.PlaneGeometry(1.8, 0.9), new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.8 })); flag.position.set(0.95, 3.4, 0); g.add(flag);
+    g.traverse((o) => { o.userData.noBatch = true; }); scene.add(g); F.g = g; F.flag = flag; paint(F);
+  }
+  function paint(F) { const mine = LD.taken.includes(F.i); if (F.flag.material.map) F.flag.material.map.dispose(); F.flag.material.map = bannerTex(mine ? 'Yours' : F.crew, mine ? MINE : F.color); F.flag.material.needsUpdate = true; }
+  // ---- the crews
+  function spawnCrew(F, final) {
+    const out = [], at = (dx, dz) => [F.x + dx, 0, F.z + dz];
+    const bosses = final ? LD.turfs : [F];
+    bosses.forEach((B, k) => {
+      const a = final ? (k / bosses.length) * Math.PI * 2 : 0, r = final ? 2.5 : 0;
+      const sp = { type: 'enemy', kind: 'brute', name: 'boss', at: at(Math.cos(a) * r, Math.sin(a) * r + 1), group: 'turf' + F.i, override: { health: final ? 180 : 140, height: 2.3, build: 1.5, colors: { spine: parseInt(B.color.slice(1), 16) } } }, c = gb.place(sp, { record: false });
+      if (c && c.state) { c.turfBoss = { move: B.move, turf: B.i, final: !!final }; c.turfSpec = sp; out.push(c); }
+    });
+    if (!final) for (let k = 0; k < F.foes; k++) { const a = (k / F.foes) * Math.PI * 2 + 0.5, sp = { type: 'enemy', kind: 'grunt', at: at(Math.cos(a) * 3.5, Math.sin(a) * 3.5), group: 'turf' + F.i }, c = gb.place(sp, { record: false }); if (c && c.state) { c.turfSpec = sp; out.push(c); } }
+    F.crewChars = out;
+  }
+  function clearCrew(F) { for (const c of F.crewChars || []) if (c.turfSpec) gb.unplace(c.turfSpec); F.crewChars = []; }
+  function activate() {
+    for (const F of LD.turfs) if (F.crewChars && F.crewChars.length && !LD.taken.includes(F.i)) clearCrew(F);
+    const nx = LD.turfs.find((F) => !LD.taken.includes(F.i));
+    LD.next = nx ? nx.i : LD.turfs.length;
+    if (nx) { spawnCrew(nx, false); return; }
+    if (LD.turfs.length && !LD.final) { LD.final = { done: false }; spawnCrew(LD.turfs[0], true); gb.ui.toast('Every boss is waiting at the first turf'); }
+  }
+  function take(i) {
+    const F = LD.turfs[i]; if (!F || LD.taken.includes(i)) return false;
+    LD.taken.push(i); paint(F); F.clearT = 2;   // the rest of the crew scatter
+    if (!LD.moves.includes(F.move)) { LD.moves.push(F.move); gb.emit('moveTaken', F.move); }
+    gb.ui.toast('The ' + F.crew + ' turf is yours. You took their move: ' + MOVES[F.move].label);
+    if (gb.economy && gb.kit.earn) gb.kit.earn(50 + 25 * LD.taken.length);
+    fx('sparkle', F.x, 3.4, F.z, 30); sfx('ring', 1, { x: F.x, y: 2, z: F.z });
+    gb.emit('turfTaken', i, F.crew);
+    activate(); return true;
+  }
+  gb.on('died', (c) => {
+    if (!c || !c.turfBoss) return;
+    const B = c.turfBoss;
+    if (B.final) { const left = LD.turfs[0].crewChars.filter((q) => q.turfBoss && !q.off && !(q.hp && q.hp.dead)); if (!left.length && !LD.final.done) { LD.final.done = true; gb.ui.toast('Every turf is yours'); gb.emit('ladderDone'); } return; }
+    take(B.turf);
+  });
+  // ---- the moves (a: the one doing it, v: the one it is done to)
+  function doMove(k, a, v) {
+    const P = a.state.pos, Q = v ? v.state.pos : null, dx = Q ? Q.x - P.x : Math.sin(a.state.yaw), dz = Q ? Q.z - P.z : Math.cos(a.state.yaw), L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+    a.state.yaw = Math.atan2(ux, uz);
+    if (k === 'stiffarm' && v) { M.knock(v, ux, uz, true); sfx('thunk', 1, Q); }
+    else if (k === 'spin' && v) { const sd = Math.random() < 0.5 ? -1 : 1; a.state.pos.x += -uz * 1.1 * sd; a.state.pos.z += ux * 1.1 * sd; M.collideWalls(a.state, 0.3, M.bodyH(a), M.tuneFor(a).step); M.stumble(v, 'push', -uz * sd, ux * sd, 1.5); sfx('whoosh', 1, P); fx('dust', P.x, P.y + 0.1, P.z, 8); }
+    else if (k === 'sand' && v) { LD.slow.set(v, 1.6); fx('dust', P.x + ux * 0.5, P.y + 1.2, P.z + uz * 0.5, 16, { vx: ux * 4, vz: uz * 4, c0: [0.9, 0.8, 0.5] }); sfx('whoosh', 0.8, P); if (v === gb.hero.hero && gb.post && gb.kit.postFlash) gb.kit.postFlash('#d8c890', 0.6); }
+    else if (k === 'slam') { for (const o of gb.character.ALL) { if (o === a || o.off || !o.state || (a.player >= 0 ? o.player >= 0 : o.player < 0)) continue; const ox = o.state.pos.x - P.x, oz = o.state.pos.z - P.z, d = Math.hypot(ox, oz); if (d < 3 && d > 0.01) M.knock(o, ox / d, oz / d, d < 1.8); } fx('dust', P.x, P.y + 0.1, P.z, 24, { spread: 1.5 }); if (gb.camera) gb.camera.shake(0.3); sfx('thunk', 1.2, P); }
+    else if (k === 'charge' && v) { const d = Math.max(0, L - 1); a.state.pos.x += ux * d; a.state.pos.z += uz * d; M.collideWalls(a.state, 0.3, M.bodyH(a), M.tuneFor(a).step); M.knock(v, ux, uz, true); fx('dust', P.x, P.y + 0.1, P.z, 12); sfx('thunk', 1, Q); }
+    else return false;
+    if (v && gb.health && v.hp !== undefined) gb.health.damage(v, k === 'slam' ? 0 : 8, a);
+    gb.character.say(a, MOVES[k].label + '!', 1.2);
+    return true;
+  }
+  M.hook('speed', (c, v) => (LD.slow.has(c) ? v * 0.4 : v));
+  gb.phase('think', (dt) => {
+    for (const [c, t] of LD.slow) { if (t - dt <= 0) LD.slow.delete(c); else LD.slow.set(c, t - dt); }
+    LD.cool = Math.max(0, LD.cool - dt);
+    for (const F of LD.turfs) if (F.clearT > 0 && (F.clearT -= dt) <= 0) { for (const c of F.crewChars || []) if (!c.off && c.state) fx('puff', c.state.pos.x, c.state.pos.y + 1, c.state.pos.z, 6); clearCrew(F); }
+    const h = gb.hero.hero; if (!h || !h.state) return;
+    for (const c of gb.character.ALL) {   // a boss uses his move once a fight
+      if (!c.turfBoss || c.off || (c.hp && c.hp.dead)) continue;
+      const d = c.state.pos.distanceTo(h.state.pos), F = LD.fight.get(c) || { used: false };
+      if (d > 15) F.used = false;
+      if (!F.used && d < 1.9 && c.enemy && c.enemy.mode === 'alert') { F.used = true; if (Math.random() < 0.7) doMove(c.turfBoss.move, c, h); }
+      LD.fight.set(c, F);
+    }
+  });
+  function useMove(k) {
+    const h = gb.hero.hero; k = k || LD.moves[LD.moves.length - 1];
+    if (!h || !LD.moves.includes(k) || LD.cool > 0) return false;
+    let best = null, bd = k === 'charge' ? 6 : 2.2;
+    for (const o of gb.character.ALL) { if (o === h || o.off || !o.state || o.player >= 0 || o.villager || (o.hp && o.hp.dead)) continue; const d = o.state.pos.distanceTo(h.state.pos); if (d < bd) { bd = d; best = o; } }
+    if (!best && k !== 'slam') { gb.ui.toast('Nobody close enough'); return false; }
+    doMove(k, h, best); LD.cool = 6; return true;
+  }
+  gb.input.action('bossMove', { keys: ['Period'], when: () => LD.moves.length > 0, touch: { label: 'Move', when: () => LD.moves.length > 0 } });
+  gb.phase('input', () => { const p = gb.input.player(0); if (p && p.consume && p.consume('bossMove')) useMove(); });
+  if (gb.kit.wheelAdd) for (const k of Object.keys(MOVES)) gb.kit.wheelAdd(MOVES[k].label, () => useMove(k), { icon: MOVES[k].icon, when: () => LD.moves.includes(k) });
+  // ---- the thing
+  gb.thing('ladder', { label: 'Turf ladder', place: (s) => {
+    let seed = s.seed || 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const at = s.at || [0, 0], cx = at[0], cz = at[at.length - 1], n = s.turfs ? s.turfs.length : (s.rungs || 5), R = s.radius || 22, keys = Object.keys(MOVES);
+    for (let i = 0; i < n; i++) {
+      const q = (s.turfs && s.turfs[i]) || {}, a = (i / n) * Math.PI * 2 + rnd() * 0.4, p = q.at || [cx + Math.cos(a) * R, cz + Math.sin(a) * R];
+      const F = { i: LD.turfs.length, x: p[0], z: p[p.length - 1], crew: q.crew || ADJ[Math.floor(rnd() * ADJ.length)] + ' ' + NOUN[Math.floor(rnd() * NOUN.length)], move: q.move && MOVES[q.move] ? q.move : keys[i % keys.length], color: q.color || COLORS[i % COLORS.length], foes: q.foes != null ? q.foes : Math.min(5, 1 + i) };
+      LD.turfs.push(F); banner(F);
+    }
+    setTimeout(() => activate(), 0); return { s };
+  }, remove: () => { for (const F of LD.turfs) { clearCrew(F); scene.remove(F.g); } LD.turfs.length = 0; LD.taken.length = 0; } });
+  // ---- saved with the game
+  gb.on('saving', () => { if (gb.missions && LD.turfs.length) gb.missions.SAVE.data.ladder = { taken: LD.taken.slice(), moves: LD.moves.slice(), final: !!(LD.final && LD.final.done) }; });
+  gb.on('load', () => {
+    const d = gb.missions && gb.missions.SAVE.data.ladder; if (!d || !LD.turfs.length) return;
+    for (const F of LD.turfs) clearCrew(F);
+    LD.taken = d.taken.slice(); LD.moves = d.moves.slice(); LD.final = d.final ? { done: true } : null;
+    for (const F of LD.turfs) paint(F);
+    if (!d.final) activate();
+  });
+  return { LD, MOVES, doMove, kit: { ladder: () => ({ next: LD.next, taken: LD.taken.slice(), moves: LD.moves.slice(), turfs: LD.turfs.map((F) => ({ crew: F.crew, move: F.move, crewOut: (F.crewChars || []).filter((c) => !c.off).length })), final: LD.final }),
+    ladderTake: (i) => take(i), useMove: (k) => useMove(k), ladderMoves: () => Object.keys(MOVES), bossMove: (c, k, v) => doMove(k, c, v || gb.hero.hero) } };
 });
 
 // ===== kits/lanes  (src/kits/lanes.js)
@@ -21076,204 +21495,6 @@ GB.module('posemode', { needs: ['character', 'input', 'ui', 'camera', 'render'] 
   });
   gb.ui.button('bPose', 'Pose mode', () => toggle());
   return { PM, toggle, select, poseData, kit: { poseMode: (v) => toggle(v), posing: () => PM.on } };
-});
-
-// ===== kits/post  (src/kits/post.js)
-GB.layer = 'kits';
-/* POST: screen looks drawn over the whole picture with one shader (no cost until a game asks for one).
-   Game file: "post": { "look": "film" } or any values: { "grain": 0.06, "vignette": 0.5, "chroma": 0.002, "bloom": 0.3,
-   "poster": 0, "dither": 0, "scan": 0, "edge": 0, "hue": 0, "sat": 1, "contrast": 1, "bright": 1, "tint": "#ffd8a0",
-   "tintK": 0, "warp": 0, "swirl": 0, "kaleido": 0, "mirror": 0, "feedback": 0, "ghost": 0, "invert": 0, "lines": 0, "tear": 0 }. "tear" tears the picture into sliding bands (a broken signal).
-   "lines" draws the scene that many pixels tall with hard pixels (240 = old console, 0 = full sharpness).
-   Looks: film, noir, retro (low-res, 15-bit dither), vhs, dream, trippy, comic (ink edges, flat colour), sunset, cold,
-   night (city grade), sepia, glitch (torn bands, split colour, dropped blocks), sketch (pencil hatching on paper), clean (off). Values ease toward their targets, so changes are smooth.
-   Kit: post(values, secs) eases to values; postLook(name, secs); postNow(values); postFlash(colour, secs);
-   postTransition('flash' | 'fade' | 'static' | 'melt' | 'swirl' | 'glitch', secs, then) plays a short wipe and calls then in the middle;
-   postGlitch(secs, strength) a short burst of broken signal; postOff(); postState(). Events: postLook (name). */
-GB.module('post', { needs: ['render'] }, (gb) => {
-  const { renderer, scene, camera } = gb.render;
-  const BASE = { feedback: 0, chroma: 0, kaleido: 0, warp: 0, grain: 0, vignette: 0, scan: 0, poster: 0, dither: 0, hue: 0, sat: 1, mirror: 0, invert: 0,
-    flash: 0, bloom: 0, edge: 0, swirl: 0, ghost: 0, contrast: 1, bright: 1, tintK: 0, tear: 0, sketch: 0 };
-  const LOOKS = {
-    clean: {},
-    film: { grain: 0.07, vignette: 0.55, chroma: 0.0015, bloom: 0.25, contrast: 1.06, sat: 0.92, tint: '#ffe6c4', tintK: 0.12 },
-    noir: { grain: 0.09, vignette: 0.7, sat: 0, contrast: 1.35, bloom: 0.2 },
-    sepia: { grain: 0.06, vignette: 0.6, sat: 0, tint: '#d9b380', tintK: 0.85, contrast: 1.05 },
-    retro: { lines: 240, dither: 31, vignette: 0.25, sat: 1.1 },
-    vhs: { lines: 300, chroma: 0.006, scan: 0.25, grain: 0.1, warp: 0.002, sat: 1.25, vignette: 0.4, bloom: 0.3 },
-    dream: { bloom: 0.8, feedback: 0.55, chroma: 0.003, sat: 1.2, vignette: 0.5, warp: 0.004, tint: '#ffd0ff', tintK: 0.15 },
-    trippy: { feedback: 0.8, chroma: 0.008, warp: 0.012, hue: 0.6, sat: 1.6, swirl: 0.4, bloom: 0.5 },
-    comic: { edge: 0.55, poster: 5, sat: 1.35, contrast: 1.1 },
-    sunset: { tint: '#ff9a5a', tintK: 0.28, bloom: 0.45, vignette: 0.45, sat: 1.15 },
-    cold: { tint: '#9ec8ff', tintK: 0.25, sat: 0.8, contrast: 1.08, vignette: 0.4 },
-    night: { tint: '#7fa8ff', tintK: 0.2, bloom: 0.6, chroma: 0.002, contrast: 1.15, sat: 1.25, vignette: 0.5, grain: 0.04 },
-    glitch: { tear: 0.35, chroma: 0.004, scan: 0.12, grain: 0.06, contrast: 1.1 },
-    sketch: { sketch: 1, vignette: 0.25 }
-  };
-  const F = Object.assign({ tint: new T.Color(1, 1, 1), flashCol: new T.Color(1, 1, 1), lines: 0 }, BASE), FT = {};
-  const ST = { on: false, look: null, lines: 0 };
-  const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType });
-  let rtScene = null, rtA = null, rtB = null, W = 2, H = 2;
-  const U = { tScene: { value: null }, tPrev: { value: null }, uRes: { value: new T.Vector2(2, 2) }, uTime: { value: 0 }, uFlashCol: { value: new T.Color() }, uTint: { value: new T.Color() } };
-  for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: 0 };
-  const postMat = new T.ShaderMaterial({
-    uniforms: U, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `precision highp float;
-      uniform sampler2D tScene, tPrev; uniform vec2 uRes; uniform float uTime, uFeedback, uChroma, uKaleido, uWarp, uGrain, uVignette, uScan, uPoster, uDither,
-        uHue, uSat, uMirror, uInvert, uFlash, uBloom, uEdge, uSwirl, uGhost, uContrast, uBright, uTintK, uTear, uSketch; uniform vec3 uFlashCol, uTint; varying vec2 vUv;
-      vec3 tx(vec2 p) { return pow(max(texture2D(tScene, p).rgb, 0.0), vec3(0.4545)); }   // the scene target holds linear colour: to screen colour
-      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-      float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x + q.y * 4.0);
-        float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
-        for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
-      vec3 hueRot(vec3 c, float a) { float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
-        float h = atan(Q, I + 1e-6) + a, ch = sqrt(I * I + Q * Q) * uSat; I = ch * cos(h); Q = ch * sin(h);
-        return vec3(Y + .956 * I + .621 * Q, Y - .272 * I - .647 * Q, Y - 1.106 * I + 1.703 * Q); }
-      void main() {
-        vec2 uv = vUv;
-        if (uMirror > 0.5) uv.x = uv.x < 0.5 ? uv.x : 1.0 - uv.x;
-        if (uKaleido > 0.5) { vec2 p = uv - 0.5; p.x *= uRes.x / uRes.y; float a = atan(p.y, p.x), r = length(p), seg = 6.2832 / uKaleido;
-          a = mod(a, seg); a = abs(a - seg * 0.5); p = vec2(cos(a), sin(a)) * r; p.x /= uRes.x / uRes.y; uv = p + 0.5; }
-        if (uSwirl != 0.0) { vec2 p = uv - 0.5; float r = length(p), a = uSwirl * smoothstep(0.6, 0.0, r); p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; uv = p + 0.5; }
-        if (uWarp > 0.0) uv += (vec2(n2(uv * 6.0 + uTime * 0.3), n2(uv * 6.0 - uTime * 0.27 + 7.0)) - 0.5) * uWarp;
-        float tb = 0.0;   // tear: torn bands slide sideways, colour splits, blocks drop out (a broken signal)
-        if (uTear > 0.0) { float tk = floor(uTime * 14.0), band = floor(uv.y * 22.0 + h21(vec2(tk, 1.0)) * 9.0);
-          if (h21(vec2(band, tk)) < uTear * 0.55) { tb = 1.0; uv.x = fract(uv.x + (h21(vec2(band, tk + 3.0)) - 0.5) * uTear * 0.3); } }
-        vec2 dir = (uv - 0.5) * uChroma * 4.0 + vec2(tb * uTear * 0.012, 0.0);
-        vec3 c = vec3(tx(uv + dir).r, tx(uv).g, tx(uv - dir).b);
-        if (uBloom > 0.0) { vec3 b = vec3(0.0); vec2 px = 1.0 / uRes;
-          for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(tx(uv + vec2(cos(a), sin(a)) * px * 3.0) - 0.6, 0.0); }
-          c += b * uBloom * 0.5; }
-        if (uEdge > 0.0) { vec2 px = 1.0 / uRes; vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)),
-          u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
-          float e = smoothstep(0.12, 0.35, length(r - l) + length(u - d)); c = mix(c, vec3(0.06, 0.05, 0.08), e * uEdge * 1.6); }
-        c = hueRot(c, uHue);
-        c = (c - 0.5) * uContrast + 0.5;
-        c = mix(c, uTint * dot(c, vec3(.299, .587, .114)) * 1.4, uTintK);
-        if (uFeedback > 0.0) { vec2 q = (vUv - 0.5) * 0.992 + 0.5; vec3 prev = texture2D(tPrev, q).rgb; c = max(c, prev * uFeedback); }
-        if (uGhost > 0.0) { vec3 g = texture2D(tPrev, vUv + vec2(sin(uTime) * 0.01, 0.0)).rgb; c = mix(c, g, uGhost); }
-        if (uSketch > 0.0) {   // pencil on paper: hatching by tone, darker crossings in shadow, ink on the edges
-          vec2 px = 1.0 / uRes, f = gl_FragCoord.xy; float L = dot(c, vec3(0.3, 0.59, 0.11));
-          float wob = n2(f * 0.05 + floor(uTime * 4.0)) * 2.0;
-          float h1 = step(0.4, fract((f.x + f.y + wob) / 7.0)), h2 = step(0.4, fract((f.x - f.y + wob) / 7.0)), h3 = step(0.5, fract((f.x + wob) / 5.0));
-          float ink = 0.0; ink += (1.0 - h1) * smoothstep(0.62, 0.45, L); ink += (1.0 - h2) * smoothstep(0.4, 0.25, L); ink += (1.0 - h3) * smoothstep(0.2, 0.08, L);
-          vec3 l = tx(uv - vec2(px.x, 0)), r = tx(uv + vec2(px.x, 0)), u = tx(uv + vec2(0, px.y)), d = tx(uv - vec2(0, px.y));
-          float e = smoothstep(0.08, 0.3, length(r - l) + length(u - d));
-          vec3 paper = vec3(0.96, 0.94, 0.88) - n2(f * 0.3) * 0.04, lead = vec3(0.22, 0.22, 0.26);
-          vec3 sk = mix(paper, lead, clamp(ink * 0.45 + e * 0.9, 0.0, 1.0));
-          sk = mix(sk, sk * mix(vec3(1.0), c / max(L, 0.05), 0.25), 0.6);   // a light wash of the real colour
-          c = mix(c, sk, uSketch); }
-        c *= uBright;
-        if (uPoster > 0.0) c = floor(c * uPoster + 0.5) / uPoster;
-        if (uDither > 0.0) c = floor(c * uDither + 0.5 + bayer(gl_FragCoord.xy)) / uDither;
-        if (uScan > 0.0) c *= 1.0 - uScan * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.1416));
-        c += (h21(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * uGrain;
-        float v = length(vUv - 0.5); c *= 1.0 - uVignette * smoothstep(0.35, 0.85, v);
-        if (uTear > 0.0) { vec2 blk = floor(vUv * vec2(18.0, 10.0)); float r = h21(blk + floor(uTime * 9.0)); if (r < uTear * 0.06) c = r < uTear * 0.03 ? vec3(c.g, c.b, c.r) : vec3(dot(c, vec3(0.33)) > 0.5 ? 1.0 : 0.0); }
-        if (uInvert > 0.0) c = mix(c, 1.0 - c, uInvert);
-        c = mix(c, uFlashCol, uFlash);
-        gl_FragColor = vec4(c, 1.0);
-      }`
-  });
-  const blitMat = new T.ShaderMaterial({ uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }' });
-  const quad = new T.PlaneGeometry(2, 2), ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const postScene = new T.Scene(), blitScene = new T.Scene();
-  for (const [sc, m] of [[postScene, postMat], [blitScene, blitMat]]) { const q = new T.Mesh(quad, m); q.frustumCulled = false; sc.add(q); }
-
-  function size() {
-    const v = new T.Vector2(); renderer.getDrawingBufferSize(v);
-    const lines = Math.round(F.lines || 0);
-    const k = lines > 0 ? Math.min(1, lines / v.y) : 1;
-    const w = Math.max(64, Math.round(v.x * k)), h = Math.max(48, Math.round(v.y * k));
-    if (rtScene && w === W && h === H) return;
-    W = w; H = h; ST.lines = lines;
-    for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose();
-    rtScene = mkRT(W, H); rtA = mkRT(W, H); rtB = mkRT(W, H);
-    const hard = lines > 0 ? T.NearestFilter : T.LinearFilter;
-    for (const rt of [rtA, rtB, rtScene]) { rt.texture.magFilter = hard; }
-    U.uRes.value.set(W, H);
-  }
-  gb.on('resize', () => { if (ST.on) size(); });
-
-  function draw(dt, t) {
-    if (Math.round(F.lines || 0) !== ST.lines) size();
-    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
-    for (const k of Object.keys(BASE)) U['u' + k[0].toUpperCase() + k.slice(1)].value = F[k];
-    U.uKaleido.value = Math.round(F.kaleido); U.uDither.value = F.dither > 0.5 ? Math.round(F.dither) : 0; U.uPoster.value = F.poster > 0.5 ? F.poster : 0;
-    U.uTint.value.copy(F.tint); U.uFlashCol.value.copy(F.flashCol); U.uTime.value = t;
-    U.tScene.value = rtScene.texture; U.tPrev.value = rtB.texture;
-    renderer.setRenderTarget(rtA); renderer.render(postScene, ortho);
-    blitMat.uniforms.tSrc.value = rtA.texture;
-    renderer.setRenderTarget(null); renderer.render(blitScene, ortho);
-    const s = rtA; rtA = rtB; rtB = s;
-  }
-  // values ease in the ui phase (it runs when the world is frozen, and in tests that step without drawing)
-  gb.phase('ui', (dt) => {
-    if (!ST.on) return;
-    if (Math.round(F.lines || 0) !== ST.lines) size();
-    for (const k of Object.keys(FT)) { F[k] = damp(F[k], FT[k], FT._rate || 2.2, dt); if (Math.abs(F[k] - FT[k]) < 1e-4) { F[k] = FT[k]; delete FT[k]; } }
-    if (FL.t > 0) { FL.t -= dt; F.flash = Math.max(0, FL.t / FL.d); }
-  });
-  function on() { if (ST.on) return; ST.on = true; size(); gb.render.setDraw(draw); }
-  const FL = { t: 0, d: 1 };
-  const colour = (v) => (v && v.isColor ? v : new T.Color(v));
-  // the values a look or a values object asks for, with everything it leaves out going back to plain
-  function targets(o, full) {
-    const out = full ? Object.assign({}, BASE, { lines: 0 }) : {};
-    for (const [k, v] of Object.entries(o || {})) if (k in BASE || k === 'lines') out[k] = +v; else if (k === 'tint') out.tint = colour(v);
-    return out;
-  }
-  function apply(o, secs, full) {
-    on();
-    const tg = targets(o, full);
-    if (tg.tint) { F.tint.copy(tg.tint); delete tg.tint; }
-    if ('lines' in tg) { F.lines = tg.lines; delete tg.lines; }   // resolution changes at once (it is a new picture size)
-    if (!secs) { for (const [k, v] of Object.entries(tg)) { F[k] = v; delete FT[k]; } return; }
-    for (const [k, v] of Object.entries(tg)) FT[k] = v;
-    Object.defineProperty(FT, '_rate', { value: 4.6 / Math.max(0.05, secs), enumerable: false, configurable: true, writable: true });
-  }
-  function look(name, secs) {
-    const L = LOOKS[String(name || '').toLowerCase()]; if (!L) return false;
-    ST.look = name; apply(L, secs, true);
-    if (name === 'clean' && !secs) off();
-    gb.emit('postLook', name); return true;
-  }
-  function flash(col, secs) { on(); F.flashCol.copy(colour(col || '#ffffff')); F.flash = 1; FL.t = FL.d = Math.max(0.05, secs || 0.3); }
-  // a short wipe: goes out, calls then() at the middle, comes back
-  function transition(kind, secs, then) {
-    secs = secs || 0.8; on();
-    const half = secs / 2, keep = {};
-    const OUT = { fade: { bright: 0 }, static: { grain: 0.9, scan: 0.6, chroma: 0.02, sat: 0 }, melt: { warp: 0.08, feedback: 0.9, bright: 0.2 },
-      swirl: { swirl: 6, bright: 0 }, glitch: { tear: 1, chroma: 0.02, bright: 0.3 }, flash: null }[kind] || { bright: 0 };
-    if (!OUT) { flash('#ffffff', secs); if (then) setTimeout(then, 1); return; }
-    for (const k of Object.keys(OUT)) keep[k] = k in FT ? FT[k] : F[k];
-    apply(OUT, half);
-    let tt = 0, mid = false;
-    const step = gb.phase('ui', (dt) => {
-      if (tt > secs * 1.6) return; tt += dt;
-      if (!mid && tt >= half) { mid = true; if (then) then(); apply(keep, half); }
-    });
-    return step;
-  }
-  // a short burst of broken signal (a hard hit, a teleport, a lie found out), then back to the look
-  const GL = { t: 0, d: 1, k: 0 };
-  function glitch(secs, k) { on(); GL.d = GL.t = Math.max(0.05, secs || 0.4); GL.k = k == null ? 0.8 : k; }
-  gb.phase('ui', (dt) => { if (GL.t > 0) { GL.t -= dt; const base = 'tear' in FT ? FT.tear : (ST.look && LOOKS[ST.look] && LOOKS[ST.look].tear) || 0; F.tear = Math.max(base, GL.k * Math.max(0, GL.t / GL.d)); } });
-  function off() { if (!ST.on) return; ST.on = false; gb.render.setDraw(null); for (const rt of [rtScene, rtA, rtB]) if (rt) rt.dispose(); rtScene = rtA = rtB = null; ST.look = null; }
-
-  const cfg = gb.config.post;
-  if (cfg) { if (typeof cfg === 'string') look(cfg); else { if (cfg.look) look(cfg.look); const rest = Object.assign({}, cfg); delete rest.look; if (Object.keys(rest).length) apply(rest, 0); } }
-
-  // the last finished picture's colour at (u, v) 0..1, for tests and tools
-  function sample(u, v) { if (!rtB) return null; const px = new Uint16Array(4); renderer.readRenderTargetPixels(rtB, Math.floor(u * (W - 1)), Math.floor(v * (H - 1)), 1, 1, px);
-    return Array.from(px.slice(0, 3), (h) => +T.DataUtils.fromHalfFloat(h).toFixed(3)); }
-  return { LOOKS, F, look, off, sample, size: () => (ST.on ? [W, H] : null),
-    kit: { post: (o, secs) => apply(o, secs == null ? 1 : secs), postNow: (o) => apply(o, 0), postLook: look, postFlash: flash, postGlitch: (secs, k) => glitch(secs, k), postTransition: transition, postOff: off,
-      postLooks: () => Object.keys(LOOKS), postState: () => ({ on: ST.on, look: ST.look, lines: ST.lines, size: [W, H], values: Object.fromEntries(Object.keys(BASE).map((k) => [k, +F[k].toFixed(3)])) }) } };
 });
 
 // ===== kits/powers  (src/kits/powers.js)
@@ -24716,88 +24937,6 @@ GB.module('tutorial', { needs: ['ui', 'input', 'hero', 'camera'], uses: ['intera
       tipShowing: () => (T.cur && !el.hidden ? { id: T.cur.id || 'step', text: T.cur.text } : null),
       resetTips: () => { SEEN = {}; remember(); }, tips: (on) => { if (on !== undefined) { T.on = !!on; if (!on) { T.queue = []; if (T.cur && !T.cur.step) hide(); } } return T.on; }
     } };
-});
-
-// ===== kits/wheel  (src/kits/wheel.js)
-GB.layer = 'kits';
-/* WHEEL: a radial wheel for quick choices. Open it and time slows right down; pick a slice and it closes.
-   It holds what she carries (draw it, or empty hands), a row of emotes, and anything another kit or the game adds
-   with kit.wheelAdd(label, fn, { icon, group, when }). Open: ' (quote key), hold X on a controller, or the Wheel
-   button on a phone. Pick: tap or click a slice, a number key, or aim the left stick and press A; tap the middle to
-   close. Game file: "wheel": { "emotes": ["wave", "cheer", "dance", "point", "bow", "sit"], "slow": 0.15 } or false.
-   Kit: wheel(open), wheelAdd(label, fn, opts), wheelItems(), wheelPick(i). Events: wheel (open|closed), wheelPick (label). */
-GB.module('wheel', { needs: ['ui', 'input', 'hero'], uses: ['items', 'character'] }, (gb) => {
-  if (gb.config.wheel === false) return { kit: {} };
-  const CFG = Object.assign({ emotes: ['wave', 'cheer', 'dance', 'point', 'bow', 'sit'], slow: 0.15 }, gb.config.wheel || {});
-  const EXTRA = [];
-  const W = { open: false, list: [], sel: -1, keep: 1 };
-  const LABEL = (gb.character && gb.character.EMOTE_LABEL) || {};
-  function entries() {
-    const out = [], h = gb.hero.hero;
-    if (gb.kit.inventory) {
-      const inv = gb.kit.inventory(), held = gb.kit.held && gb.kit.held();
-      for (const it of inv) out.push({ label: it.replace(/(^|[_-])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase()), icon: '✋', group: 'item', on: it === held, fn: () => gb.kit.draw(it) });
-      if (held) out.push({ label: 'Empty hands', icon: '🖐', group: 'item', fn: () => gb.kit.draw(null) });
-    }
-    for (const e of EXTRA) if (!e.when || e.when()) out.push(e);
-    for (const n of CFG.emotes) out.push({ label: LABEL[n] || n[0].toUpperCase() + n.slice(1), icon: '☺', group: 'emote', fn: () => { if (h && h.state && !h.state.act) h.state.act = { type: 'emote', name: n, t: 0 }; } });
-    return out.slice(0, 12);
-  }
-  // ---- the picture: a ring of slices round the middle of the screen
-  const css = document.createElement('style');
-  css.textContent = `.gb-wheel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(10,14,20,.35),rgba(10,14,20,.6));touch-action:none}
-.gb-wheel[hidden]{display:none}.gb-wheel .ring{position:relative;width:min(84vw,340px);height:min(84vw,340px)}
-.gb-wheel button{position:absolute;width:84px;min-height:54px;margin:-27px 0 0 -42px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(28,34,44,.92);color:#fff;font:600 12px system-ui,sans-serif;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
-.gb-wheel button .i{font-size:18px;line-height:1}.gb-wheel button.on{border-color:#ffd36a}.gb-wheel button.sel{background:#ffd36a;color:#14181d;transform:scale(1.08)}
-.gb-wheel .mid{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);color:#fff;font:600 11px system-ui,sans-serif}
-.gb-wheel .mid.sel{background:rgba(255,255,255,.12);color:#fff;transform:none}`;
-  document.head.appendChild(css);
-  const el = document.createElement('div'); el.className = 'gb-wheel'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Quick wheel');
-  const ring = document.createElement('div'); ring.className = 'ring'; el.appendChild(ring); document.body.appendChild(el);
-  el.addEventListener('pointerdown', (e) => { if (e.target === el) close(); });
-  function draw() {
-    ring.textContent = '';
-    const n = W.list.length;
-    W.list.forEach((e, i) => {
-      const a = (i / n) * Math.PI * 2 - Math.PI / 2, r = 40;   // percent of the ring
-      const b = document.createElement('button'); b.style.left = 50 + Math.cos(a) * r + '%'; b.style.top = 50 + Math.sin(a) * r + '%';
-      b.className = (e.on ? 'on ' : '') + (i === W.sel ? 'sel' : '');
-      const ic = document.createElement('span'); ic.className = 'i'; ic.textContent = e.icon || '•';
-      const tx = document.createElement('span'); tx.textContent = (i < 9 ? i + 1 + ' ' : '') + e.label;
-      b.append(ic, tx); b.addEventListener('click', (ev) => { ev.stopPropagation(); pick(i); }); ring.appendChild(b);
-    });
-    const mid = document.createElement('button'); mid.className = 'mid'; mid.textContent = 'Close'; mid.addEventListener('click', (ev) => { ev.stopPropagation(); close(); }); ring.appendChild(mid);
-  }
-  function open() {
-    if (W.open || gb.frozen) return false;
-    W.list = entries(); if (!W.list.length) return false;
-    W.open = true; W.sel = -1; W.keep = gb.time.scale; gb.time.scale = CFG.slow;
-    if (document.pointerLockElement) document.exitPointerLock();
-    draw(); el.hidden = false; gb.emit('wheel', 'open'); return true;
-  }
-  function close() {
-    if (!W.open) return; W.open = false; el.hidden = true; gb.time.scale = W.keep || 1; gb.emit('wheel', 'closed');
-  }
-  function pick(i) {
-    const e = W.list[i]; if (!e) return false;
-    close(); try { e.fn(); } catch (err) { console.warn('greybox wheel:', err); }
-    gb.emit('wheelPick', e.label); return true;
-  }
-  gb.input.action('wheel', { keys: ['Quote'], padHold: 2, players: 'one', hint: 'quick wheel', touch: { label: 'Wheel', menu: true, pin: true } });
-  gb.input.action('wheelOk', { pad: 0, players: 'one', priority: 9, when: () => W.open });
-  document.addEventListener('keydown', (e) => { if (!W.open) return; const d = /^Digit([1-9])$/.exec(e.code); if (d) { e.preventDefault(); e.stopPropagation(); pick(+d[1] - 1); } else if (e.code === 'Escape') { e.stopPropagation(); close(); } }, true);
-  gb.phase('input', () => {
-    const p = gb.input.player(0);
-    if (p.consume ? p.consume('wheel') : p.pressed('wheel')) { if (W.open) close(); else open(); }
-    if (!W.open) return;
-    gb.time.scale = CFG.slow;   // hold it slow while the wheel is up (juice may have changed it)
-    const m = Math.hypot(p.mx, p.my);
-    if (m > 0.5) { const a = Math.atan2(-p.my, p.mx), n = W.list.length; let i = Math.round(((a + Math.PI / 2) / (Math.PI * 2)) * n); i = ((i % n) + n) % n; if (i !== W.sel) { W.sel = i; draw(); } }
-    if (p.pressed('wheelOk') && W.sel >= 0) pick(W.sel);
-  });
-  return { W, open, close, pick,
-    kit: { wheel: (on) => (on === false ? (close(), false) : open()), wheelAdd: (label, fn, o) => { EXTRA.push(Object.assign({ label, fn }, o || {})); return EXTRA.length; },
-      wheelItems: () => entries().map((e) => e.label), wheelPick: (i) => pick(i) } };
 });
 
 // ===== kits/winter  (src/kits/winter.js)

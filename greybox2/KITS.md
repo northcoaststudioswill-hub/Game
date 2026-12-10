@@ -1088,6 +1088,24 @@ Events: combo (score, names, mult) when a chain banks.
 
 kit: `combo`, `comboAdd`, `hitStop`, `slowMo`
 
+## ladder
+
+*kits · on · needs character, motion, render, hero, ui, input, level · uses enemies, health, missions, wheel, particles, sound, camera, economy, post*
+
+```
+LADDER: crews hold turfs, and she takes them in order. Each turf has a banner in its crew's colour, a boss and a
+few of the crew; only the next turf's crew is out. Every boss has one signature move he uses once a fight when she
+gets close (stiff arm, spin, sand toss, ground slam, bull charge). Beat the boss and the turf is hers: her colour
+on the banner, a reward, and his move is hers too (the quick wheel, the . key or the Move button; it recharges).
+Take every turf and the bosses come back together for one last fight at the first turf.
+{ "type": "ladder", "at": [x, z], "rungs": 5, "radius": 22, "seed": 1 }   turfs round a point, or
+{ "type": "ladder", "turfs": [{ "at": [x, z], "crew": "Rust Hounds", "move": "slam", "color": "#c05030", "foes": 3 }] }
+Saved with the game. Kit: ladder() -> { next, taken, moves, final }, ladderTake(i) (tests), useMove(name), ladderMoves().
+Events: turfTaken (i, crew), moveTaken (name), ladderDone.
+```
+
+kit: `bossMove`, `ladder`, `ladderMoves`, `ladderTake`, `useMove`
+
 ## lanes
 
 *kits · on · needs levelgen, hero, motion, input, camera, level · uses missions, sound, particles, ui*

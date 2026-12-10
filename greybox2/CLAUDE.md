@@ -234,6 +234,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Lanes (kits/lanes): map kind `lanes` builds a raised three-lane track from text set pieces (7 themes; cells for
   holes, planks, boosts, crates, barriers, hurdles, beams, vents, foes, coins) plus a `runtrack` thing; `runner: true`
   makes her run by herself (left/right change lanes; off the track = back to the checkpoint). Prompt words: runner, endless.
+- Ladder (kits/ladder): `{ type: 'ladder', at, rungs, radius }` or `turfs: [...]`: crews hold turfs taken in order (only
+  the next crew is placed, with `record: false`); each boss uses his move once a fight; beating him gives her the move
+  (quick wheel, . key, Move button; 6 s recharge). Then a final with every boss. Saved in SAVE.data.ladder.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.
