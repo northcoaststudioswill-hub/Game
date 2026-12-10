@@ -166,6 +166,11 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Joining a game together: kits/flow (opt-in) gives win/lose cards, lives, a timer, portals and levels; kits/travel
   gives signposts, Menu > Travel (fast travel to found places) and a compass bar; kits/links gives roads (`from`/`to`
   finds its way round walls; bridges appear over water), bridges and fences with gates (wood, picket, stone, hedge).
+  Also: launch pads (`{ type: 'launchpad', at, to }`), the world map (Menu > Map; `"map": { "explore": true }` for fog;
+  `kit.mapImage()`; the photo booth saves `booth_map.png`), houses she can walk into (`"inside": true`; the area
+  generator makes about a third of village houses enterable), and Check game says what cannot be walked to from the
+  start. The prompter turns flow on when a game has quests or a clock ("3 lives", "survive 2 minutes", "timed"), joins
+  a second area with a road and signposts, and puts signposts round explore games.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

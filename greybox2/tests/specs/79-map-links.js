@@ -22,7 +22,7 @@ module.exports = { query: '?', tests: [
   } },
   { name: 'the prompter joins areas with a road and signposts, and ends the game with a win card', config: base([]), run: async (t) => {
     const r = await t.ev(() => {
-      const g = greybox.kit.pitchToGame('explore the wilds and find a dungeon, you have 3 lives', 4), G = g.game || g;
+      const g = greybox.kit.pitchToGame('explore and collect treasure in the wilds, then find the dungeon of monsters; you have 3 lives', 4), G = g.game || g;
       const ty = (x) => G.things.filter((q) => q.type === x);
       const g2 = greybox.kit.pitchToGame('a timed arena: survive 2 minutes against zombies', 5), G2 = g2.game || g2;
       return { roads: ty('road').length, signs: ty('signpost').map((q) => q.name), flow: G.flow, mod: G.modules.flow, flow2: G2.flow, log: g.log.map((q) => q.tool).join('|') };
@@ -31,3 +31,19 @@ module.exports = { query: '?', tests: [
     t.ok(r.flow2 && r.flow2.timer === 120 && r.flow2.survive, 'survive 2 minutes: ' + JSON.stringify(r.flow2));
   } }
 ] };
+module.exports.tests.push(
+  { name: 'a house she can walk into: in through the door, the roof hides while she is inside', config: base([{ type: 'house', area: [-4, 2, 4, 8], style: 'cottage', face: 's', inside: true, seed: 3 }]), run: async (t) => {
+    const r0 = await t.ev(() => { const h = greybox.gb.placed().find((q) => q.spec.type === 'house').handle; return { inner: !!h.inner, door: h.inner && h.inner.walls.s.filter((b) => b.solid).length }; });
+    t.ok(r0.inner && r0.door === 3, JSON.stringify(r0));
+    const door = await t.ev(() => { const I = greybox.gb.placed().find((q) => q.spec.type === 'house').handle.inner, s = I.walls.s.filter((b) => b.solid); return [(s[0].solid.x1 + s[1].solid.x0) / 2]; });
+    await t.ev((x) => greybox.kit.teleport(x, 0.3, -1), door[0]); await t.step(0.3);
+    await t.hold('KeyW', 2.2);
+    const r = await t.ev(() => { const h = greybox.gb.placed().find((q) => q.spec.type === 'house').handle, p = greybox.kit.hero.state.pos; return { z: p.z, roof: h.inner.roofParts.some((b) => b.mesh.visible), deco: h.deco.visible }; });
+    t.ok(r.z > 2.6 && !r.roof && !r.deco, 'inside with the roof hidden: ' + JSON.stringify(r));
+  } },
+  { name: 'Check game says what she cannot walk to', config: base([{ type: 'box', at: [10, 0, 6], size: [8, 3, 0.4] }, { type: 'box', at: [10, 0, 14], size: [8, 3, 0.4] }, { type: 'box', at: [6, 0, 10], size: [0.4, 3, 8] }, { type: 'box', at: [14, 0, 10], size: [0.4, 3, 8] }, { type: 'pickup', what: 'coin', at: [10, 0, 10] }, { type: 'pickup', what: 'coin', at: [-8, 0, 0] }]), run: async (t) => {
+    await t.step(0.3);
+    const r = await t.ev(() => greybox.kit.checkGame().items.filter((i) => /walked to/.test(i.text)).map((i) => i.at));
+    t.ok(r.length === 1 && Math.abs(r[0][0] - 10) < 0.1, JSON.stringify(r));
+  } }
+);

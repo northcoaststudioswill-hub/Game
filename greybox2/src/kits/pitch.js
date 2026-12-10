@@ -270,14 +270,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const useFlow = quests.length > 0 || P.timer;
     if (useFlow) add('How it ends', [flow.win && flow.win !== 'none' ? 'a win card when "' + (quests.find((q) => 'quest:' + q.id === flow.win) || quests[0]).title + '" is done' : null, P.lives ? P.lives + (P.lives === 1 ? ' life' : ' lives') : null, P.timer ? (P.survive ? 'survive ' : 'a time limit of ') + (P.timer >= 60 ? Math.round(P.timer / 60) + ' min' : P.timer + ' s') : null].filter(Boolean).join(', '));
     // joining the places together (kits/links, kits/travel): a road to the second area, signposts at the places
-    const NAMES = { town: 'Village', explore: 'Wilds', dungeon: 'Dungeon', arena: 'Arena', course: 'Course' };
+    const AREA_NAMES = { town: 'Village', explore: 'Wilds', dungeon: 'Dungeon', arena: 'Arena', course: 'Course' };
     const signs = [];
     const freeSign = (x, z) => { for (let k = 0; k < 20; k++) { const q = spotNear(x, z, 2 + k * 0.3); if (!things.some((o) => o.type === 'house' && o.area && q[0] > o.area[0] - 1.5 && q[0] < o.area[2] + 1.5 && q[2] > o.area[1] - 1.5 && q[2] < o.area[3] + 1.5)) return q; } return spotNear(x, z, 3); };
     if (second && gb.kit.road) {
       const a = main.start, b = second.out.start;
-      signs.push({ type: 'signpost', at: freeSign(a[0] + 3, a[2] + 2), name: NAMES[P.genre] || 'Start' }, { type: 'signpost', at: freeSign(b[0] - 3, b[2] + 2), name: NAMES[second.genre] || 'Beyond' });
+      signs.push({ type: 'signpost', at: freeSign(a[0] + 3, a[2] + 2), name: AREA_NAMES[P.genre] || 'Start' }, { type: 'signpost', at: freeSign(b[0] - 3, b[2] + 2), name: AREA_NAMES[second.genre] || 'Beyond' });
       things.push({ type: 'road', from: [a[0], a[2]], to: [b[0], b[2]], material: second.genre === 'dungeon' ? 'dirt' : 'cobble', width: 3 });
-      add('Links', 'a road from the ' + (NAMES[P.genre] || 'start').toLowerCase() + ' to the ' + (NAMES[second.genre] || 'next place').toLowerCase() + ', signposts at both');
+      add('Links', 'a road from the ' + (AREA_NAMES[P.genre] || 'start').toLowerCase() + ' to the ' + (AREA_NAMES[second.genre] || 'next place').toLowerCase() + ', signposts at both');
     }
     if (P.genre === 'explore' && gb.kit.places && main.extent) {
       const e = main.extent, LAND = ['Old Mill', 'Lookout', 'Stone Circle', 'Crossroads', 'Hollow', 'Far Meadow', 'Ruins', 'Spring'];

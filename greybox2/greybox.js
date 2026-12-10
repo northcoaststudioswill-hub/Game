@@ -10787,7 +10787,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     for (const p of plots) {
       const x0 = r1(X(p[0]) + 0.2), z0 = r1(Z(p[1]) + 0.2), x1 = r1(X(p[2] + 1) - 0.2), z1 = r1(Z(p[3] + 1) - 0.2), h = R.int(1, Math.max(1, o.floors)) * 3;
       if (village) {
-        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))) });
+        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))), inside: R() < 0.35 || undefined });
         // some gardens get a fence, its gate on the side toward the nearest path (where the door is)
         if (has('fence') && R() < 0.4 && x1 - x0 > 6 && z1 - z0 > 6) {
           const cx = (p[0] + p[2]) / 2, cz = (p[1] + p[3]) / 2; let g = null, bd = 1e9;
@@ -13333,6 +13333,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (has(lower, ['many', 'lots', 'hordes', 'horde', 'swarm', 'swarms', 'endless'])) P.many = 1.6;
     if (has(lower, ['few', 'a couple', 'one or two'])) P.many = 0.6;
     P.difficulty = has(lower, ['easy', 'kids', 'gentle', 'relaxed', 'chill']) ? 'easy' : has(lower, ['hard', 'brutal', 'difficult', 'challenging', 'punishing']) ? 'hard' : 'normal';
+    // how it ends: lives, a time limit, surviving
+    m = lower.match(/\b(\d|one|two|three|four|five)\s+(lives|life|tries|chances)\b/);
+    if (m) P.lives = { one: 1, two: 2, three: 3, four: 4, five: 5 }[m[1]] || +m[1];
+    else if (/\blives\b|\bone[- ]hit\b|\bpermadeath\b/.test(lower)) P.lives = /\bone[- ]hit\b|\bpermadeath\b/.test(lower) ? 1 : 3;
+    m = lower.match(/\b(\d+)\s*(minutes?|mins?|seconds?|secs?)\b/);
+    if (m && /\b(timed|timer|clock|time limit|before time|in under|within|survive|countdown|race against|minutes? to|seconds? to)\b/.test(lower)) P.timer = +m[1] * (/^s/.test(m[2]) ? 1 : 60);
+    else if (/\b(timed|against the clock|time limit|countdown|race against time)\b/.test(lower)) P.timer = 180;
+    if (/\bsurviv(e|al)\b/.test(lower) && P.timer) P.survive = true;
     // money and a shop
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
@@ -13526,6 +13534,32 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       quests.push({ id: 'herbs', title: 'Herbs for the merchant', auto: false, goals: [{ collect: 'herb', n: 3 }], reward: { money: 20, goods: { potion: 1 } } });
     }
     add('Quests', quests.map((q) => q.title).join(' · '));
+    // how it ends (kits/flow): the main line of quests done wins; lives and a clock when the words ask
+    const flow = {};
+    if (quests.length) { let end = mainId; for (let k = 0; k < 6; k++) { const nx = quests.find((q) => q.after === end && q.auto !== false); if (!nx) break; end = nx.id; } flow.win = 'quest:' + end; }
+    if (P.lives) flow.lives = P.lives;
+    if (P.timer) { flow.timer = P.timer; if (P.survive) { flow.survive = true; flow.win = 'none'; } }
+    const useFlow = quests.length > 0 || P.timer;
+    if (useFlow) add('How it ends', [flow.win && flow.win !== 'none' ? 'a win card when "' + (quests.find((q) => 'quest:' + q.id === flow.win) || quests[0]).title + '" is done' : null, P.lives ? P.lives + (P.lives === 1 ? ' life' : ' lives') : null, P.timer ? (P.survive ? 'survive ' : 'a time limit of ') + (P.timer >= 60 ? Math.round(P.timer / 60) + ' min' : P.timer + ' s') : null].filter(Boolean).join(', '));
+    // joining the places together (kits/links, kits/travel): a road to the second area, signposts at the places
+    const AREA_NAMES = { town: 'Village', explore: 'Wilds', dungeon: 'Dungeon', arena: 'Arena', course: 'Course' };
+    const signs = [];
+    const freeSign = (x, z) => { for (let k = 0; k < 20; k++) { const q = spotNear(x, z, 2 + k * 0.3); if (!things.some((o) => o.type === 'house' && o.area && q[0] > o.area[0] - 1.5 && q[0] < o.area[2] + 1.5 && q[2] > o.area[1] - 1.5 && q[2] < o.area[3] + 1.5)) return q; } return spotNear(x, z, 3); };
+    if (second && gb.kit.road) {
+      const a = main.start, b = second.out.start;
+      signs.push({ type: 'signpost', at: freeSign(a[0] + 3, a[2] + 2), name: AREA_NAMES[P.genre] || 'Start' }, { type: 'signpost', at: freeSign(b[0] - 3, b[2] + 2), name: AREA_NAMES[second.genre] || 'Beyond' });
+      things.push({ type: 'road', from: [a[0], a[2]], to: [b[0], b[2]], material: second.genre === 'dungeon' ? 'dirt' : 'cobble', width: 3 });
+      add('Links', 'a road from the ' + (AREA_NAMES[P.genre] || 'start').toLowerCase() + ' to the ' + (AREA_NAMES[second.genre] || 'next place').toLowerCase() + ', signposts at both');
+    }
+    if (P.genre === 'explore' && gb.kit.places && main.extent) {
+      const e = main.extent, LAND = ['Old Mill', 'Lookout', 'Stone Circle', 'Crossroads', 'Hollow', 'Far Meadow', 'Ruins', 'Spring'];
+      const used = new Set(), corners = [[e[0] + 8, e[1] + 8], [e[2] - 8, e[1] + 8], [e[2] - 8, e[3] - 8], [e[0] + 8, e[3] - 8]];
+      if (!signs.length) signs.push({ type: 'signpost', at: freeSign(main.start[0] + 3, main.start[2] + 2), name: 'Camp' });
+      for (const c of corners.slice(0, 3)) { let nm; do nm = pick(LAND); while (used.has(nm)); used.add(nm); signs.push({ type: 'signpost', at: freeSign(c[0], c[1]), name: nm }); }
+      add('Travel', signs.length + ' signposts (' + signs.map((q) => q.name).join(', ') + '); found places can be travelled to from the map');
+    }
+    things.push(...signs);
+
     // talkers: dialogue that fits their role and the quests
     const dialogues = {}, cast = {};
     const mainQ = quests[0];
@@ -13598,6 +13632,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (!things.some((s) => s.type === 'checkpoint')) things.push({ type: 'checkpoint', at: main.start, id: 'start' });
     const modules = { menus: true, sidepanel: true, health: foes.length > 0 || things.some((s) => s.type === 'hazard') };
     if (P.companion) modules.dog = true;   // the companion's content pack
+    if (useFlow) modules.flow = true;
     if (foes.length && ['explore', 'town', 'dungeon'].includes(P.genre) && !/\b(peaceful|cozy|relaxing)\b/.test(String(P.text || '').toLowerCase())) { modules.director = true; add('Pacing', 'The director keeps the pace: quiet spells bring a few foes from out of sight, hard fights are followed by a rest, and small rewards turn up ahead'); }
     // the materials the words asked for: walls and floors (on top of what the level generator chose)
     if (P.look !== 'grey') {
@@ -13608,7 +13643,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const game = {
       format: 1, title: P.title, pitch: P.text || undefined, look: P.look === 'grey' ? undefined : 'textured', spawn: main.start, room, hero, cast, modules,
       menus: { subtitle: P.subtitle || '', credits: ['Made with Greybox'] }, health: { players: { easy: 140, normal: 100, hard: 70 }[P.difficulty], respawn: 2 },
-      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things,
+      economy, music, weather, daynight, tutorial: {}, quests, dialogues, things, flow: useFlow ? flow : undefined,
       achievements: [{ id: 'first', title: 'First steps', when: { stat: 'collected', n: 1 } }].concat(foes.length ? [{ id: 'fighter', title: 'Handy in a scrap', when: { stat: 'defeated', n: 5 } }] : []),
       missions: [], triggers: []
     };
@@ -13755,6 +13790,357 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     kit: { changePlan: (plan, text) => changePlan(plan, text), changeOptions: (text) => options(text) } };
 });
 
+// ===== kits/links  (src/kits/links.js)
+GB.layer = 'kits';
+/* LINKS: what joins places together: roads that follow the land, bridges over water, fences with gates.
+
+     { "type": "road", "from": [x, z], "to": [x, z], "width": 3, "material": "cobble" }
+     { "type": "road", "pts": [[x, z], [x, z], ...], "material": "dirt", "straight": true }
+     { "type": "bridge", "from": [x, z], "to": [x, z], "width": 3 }
+     { "type": "fence", "area": [x0, z0, x1, z1] | "pts": [[x, z], ...], "gate": [x, z] | true, "style": "wood" }
+     { "type": "launchpad", "at": [x, z], "to": [x, y, z] | [x, z], "height": 4 }
+
+   A road with from/to finds its way round walls, cliffs and steep hills (kits/nav); with pts (or straight) it goes
+   where it is told. It is a strip of its material laid over the ground, eased round corners, with its sound
+   underfoot. Where it crosses water it becomes a bridge by itself (a plank deck with rails, a small arch, solid to
+   walk on). Trees and rocks (kits/nature) keep off roads. Fences: wood (posts and two rails), picket (white),
+   stone (a low wall) or hedge. An area fence goes all the way round; a gate (a point, or true for the side
+   nearest a road) leaves a gap with a gate that swings open when someone comes near. She can vault a low
+   fence; foes, pets and path-finding go round by the gate.
+   A launch pad throws whoever steps on it (players) in an arc to `to` (over a gap, up a cliff, onto a roof);
+   event 'launched' (c, to). kit.launchpad(at, to, opts), kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z). */
+GB.module('links', { needs: ['render', 'level'], uses: ['nav', 'materials', 'sound', 'hero', 'character'] }, (gb) => {
+  const T = THREE, L = gb.level, R = gb.render;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+  const ROADS = [];   // { pts, hw } for onRoad
+  const GATES = [];
+  const mat = (name, tint) => {
+    const m = gb.materials && gb.materials.material ? gb.materials.material(name) : null;
+    if (m && !tint) return m;
+    const c = m ? m.clone() : new T.MeshLambertMaterial();
+    if (tint !== undefined) c.color = new T.Color(tint);
+    return c;
+  };
+  const groundY = (x, z) => (L.base ? L.base(x, z) : 0);
+  const wet = (x, z) => !!L.inWater(x, z);
+
+  // ---- a line: corners eased (Chaikin), then a point every half metre
+  function smoothLine(pts, n) {
+    let p = pts.map((q) => [q[0], q[1]]);
+    for (let k = 0; k < (n === undefined ? 2 : n) && p.length > 2; k++) {
+      const o = [p[0]];
+      for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; o.push([lerp(a[0], b[0], 0.25), lerp(a[1], b[1], 0.25)], [lerp(a[0], b[0], 0.75), lerp(a[1], b[1], 0.75)]); }
+      o.push(p[p.length - 1]); p = o;
+    }
+    return p;
+  }
+  function densify(pts, step) {
+    const o = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / step));
+      for (let k = 1; k <= n; k++) o.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]);
+    }
+    return o;
+  }
+  // the side direction (left normal) at each point
+  function sides(p) {
+    return p.map((_, i) => {
+      const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      return [-dz / l, dx / l];
+    });
+  }
+
+  // ---- boxes merged into one mesh (posts, rails, planks), each turned by its own yaw
+  function boxes(list, material) {
+    const pos = [], nor = [], uv = [];
+    const v = new T.Vector3(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), nm = new T.Matrix3();
+    for (const b of list) {
+      const g = new T.BoxGeometry(b.w, b.h, b.d).toNonIndexed();
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+      e.set(0, b.yaw || 0, 0); q.setFromEuler(e); m4.compose(v.set(b.x, b.y + b.h / 2, b.z), q, new T.Vector3(1, 1, 1)); nm.getNormalMatrix(m4);
+      const big = Math.max(b.w, b.d), p = new T.Vector3(), n = new T.Vector3();
+      for (let i = 0; i < P.count; i++) {
+        p.fromBufferAttribute(P, i).applyMatrix4(m4); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+        pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(U.getX(i) * big, U.getY(i) * Math.max(b.h, 0.3));
+      }
+      g.dispose();
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    const mesh = new T.Mesh(geo, material); mesh.castShadow = true; mesh.receiveShadow = true;
+    R.scene.add(mesh); L.levelMeshes.push(mesh);
+    return mesh;
+  }
+  // solids along a line from a to b: one box when it runs along x or z, else small squares
+  function lineSolids(a, b, hw, y0, y1, out, extra) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+    if (len < 1e-3) return;
+    const push = (s) => { Object.assign(s, extra || {}); L.solids.push(s); out.push(s); };
+    if (Math.abs(dx) < 1e-3 || Math.abs(dz) < 1e-3) {
+      push({ x0: Math.min(a[0], b[0]) - hw, x1: Math.max(a[0], b[0]) + hw, z0: Math.min(a[1], b[1]) - hw, z1: Math.max(a[1], b[1]) + hw, y0: typeof y0 === 'function' ? y0(0.5) : y0, y1: typeof y1 === 'function' ? y1(0.5) : y1, ramp: null });
+      return;
+    }
+    const step = Math.max(0.3, hw * 1.4), n = Math.ceil(len / step), r = Math.max(hw, step * 0.55);
+    for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + dx * t, z = a[1] + dz * t; push({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: typeof y0 === 'function' ? y0(t) : y0, y1: typeof y1 === 'function' ? y1(t) : y1, ramp: null }); }
+  }
+  function dropAll(h) {
+    for (const s of h.solids || []) { const i = L.solids.indexOf(s); if (i >= 0) L.solids.splice(i, 1); }
+    for (const m of h.meshes || []) { const j = L.levelMeshes.indexOf(m); if (j >= 0) L.levelMeshes.splice(j, 1); if (m.parent) m.parent.remove(m); R.dispose(m); }
+    for (const r of h.regions || []) { const q = gb.sound ? gb.sound.SURF_REGIONS.indexOf(r) : -1; if (q >= 0) gb.sound.SURF_REGIONS.splice(q, 1); }
+    if (h.road) { const i = ROADS.indexOf(h.road); if (i >= 0) ROADS.splice(i, 1); }
+    for (const g of h.gates || []) { const i = GATES.indexOf(g); if (i >= 0) GATES.splice(i, 1); }
+  }
+
+  // ---- bridges: a plank deck from bank to bank, a small arch, rails both sides
+  function bridgeOver(p, i0, i1, width, h) {
+    const a = p[i0], b = p[i1], ya = groundY(a[0], a[1]), yb = groundY(b[0], b[1]);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = Math.min(1.2, len * 0.04), hw = width / 2;
+    const deckAt = (t) => Math.max(lerp(ya, yb, t) + 0.1 + arch * Math.sin(Math.PI * t), t > 0.15 && t < 0.85 ? L.WATER_Y + 0.45 : -1e9);
+    const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.ceil(len / 0.6)), planks = [], rails = [];
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t), y = deckAt(t);
+      planks.push({ x, y: y - 0.12, z, w: width, h: 0.12, d: len / n * 0.94, yaw });
+    }
+    const side = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len], posts = Math.max(2, Math.round(len / 2));
+    for (const sgn of [-1, 1]) for (let k = 0; k <= posts; k++) {
+      const t = k / posts, x = lerp(a[0], b[0], t) + side[0] * sgn * (hw - 0.08), z = lerp(a[1], b[1], t) + side[1] * sgn * (hw - 0.08);
+      rails.push({ x, y: deckAt(t) - 0.1, z, w: 0.12, h: 1.1, d: 0.12, yaw });
+      if (k < posts) {
+        const t2 = (k + 0.5) / posts, x2 = lerp(a[0], b[0], t2) + side[0] * sgn * (hw - 0.08), z2 = lerp(a[1], b[1], t2) + side[1] * sgn * (hw - 0.08);
+        rails.push({ x: x2, y: deckAt(t2) + 0.85, z: z2, w: 0.1, h: 0.1, d: len / posts + 0.05, yaw });
+      }
+    }
+    // piles down into the water under the middle
+    for (const t of [0.33, 0.66]) if (len > 6) for (const sgn of [-1, 1]) {
+      const x = lerp(a[0], b[0], t) + side[0] * sgn * (hw - 0.3), z = lerp(a[1], b[1], t) + side[1] * sgn * (hw - 0.3), y = deckAt(t);
+      const bed = L.heightAt ? Math.min(L.heightAt(x, z), L.WATER_Y - 1) : L.WATER_Y - 1;
+      rails.push({ x, y: bed, z, w: 0.25, h: y - 0.12 - bed, d: 0.25, yaw });
+    }
+    h.meshes.push(boxes(planks, mat('planks')), boxes(rails, mat('planks', 0x9a7a55)));
+    lineSolids(a, b, hw * 0.92, (t) => deckAt(t) - 0.35, (t) => deckAt(t), h.solids, { surface: 'wood', bridge: true });
+    return { a, b, deckAt };
+  }
+  function bridge(s) {
+    const h = { solids: [], meshes: [], regions: [] };
+    bridgeOver([s.from, s.to], 0, 1, s.width || 3, h);
+    return h;
+  }
+
+  // ---- roads: the line, the strip over the ground, bridges where it is wet
+  function roadLine(s) {
+    if (s.pts && s.pts.length > 1) return s.pts;
+    if (!s.from || !s.to) return null;
+    if (!s.straight && gb.nav && gb.nav.path) { const p = gb.nav.path(s.from, s.to); if (p && p.length > 1) return p; }
+    return [s.from, s.to];
+  }
+  function road(s) {
+    const h = { solids: [], meshes: [], regions: [] }, line = roadLine(s);
+    if (!line) return h;
+    const width = s.width || 3, hw = width / 2, p = densify(smoothLine(line, s.corners === false ? 0 : 2), 0.5), sd = sides(p);
+    const isWet = p.map((q) => wet(q[0], q[1]) || wet(q[0] + sd[0][0] * 0, q[1]));
+    // spans of water: a bridge each, a point onto the bank at both ends
+    const spans = [];
+    for (let i = 0; i < p.length; i++) if (isWet[i]) { let j = i; while (j + 1 < p.length && isWet[j + 1]) j++; spans.push([Math.max(0, i - 2), Math.min(p.length - 1, j + 2)]); i = j; }
+    const onBridge = new Uint8Array(p.length);
+    for (const sp of spans) { bridgeOver(p, sp[0], sp[1], s.bridgeWidth || Math.max(2.4, width), h); for (let k = sp[0] + 1; k < sp[1]; k++) onBridge[k] = 1; }
+    // the strip: two vertices per point, draped on the ground under each edge
+    const pos = [], uv = [], idx = [];
+    let run = 0, vi = 0, prev = -1;
+    for (let i = 0; i < p.length; i++) {
+      if (i) run += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      if (onBridge[i]) { prev = -1; continue; }
+      for (const sgn of [-1, 1]) {
+        const x = p[i][0] + sd[i][0] * hw * sgn, z = p[i][1] + sd[i][1] * hw * sgn;
+        pos.push(x, Math.max(groundY(x, z), groundY(p[i][0], p[i][1]) - 0.4) + 0.035, z); uv.push(sgn < 0 ? 0 : width, run);
+      }
+      if (prev >= 0) idx.push(prev, prev + 1, vi, prev + 1, vi + 1, vi);
+      prev = vi; vi += 2;
+    }
+    if (idx.length) {
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new T.Mesh(geo, mat(s.material || 'cobble')); m.receiveShadow = true; m.renderOrder = 1;
+      if (m.material.polygonOffset !== undefined) { m.material = m.material.clone(); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -2; }
+      R.scene.add(m); L.levelMeshes.push(m); h.meshes.push(m);
+    }
+    // its sound underfoot: a small square every 2 m
+    if (gb.sound && gb.sound.SURF_REGIONS) {
+      const surf = { cobble: 'gravel', dirt: 'gravel', gravel: 'gravel', planks: 'wood', stone: 'concrete', concrete: 'concrete', sand: 'gravel' }[s.material || 'cobble'] || 'gravel';
+      for (let i = 0; i < p.length; i += 4) if (!onBridge[i]) { const r = { x0: p[i][0] - hw * 0.8, x1: p[i][0] + hw * 0.8, z0: p[i][1] - hw * 0.8, z1: p[i][1] + hw * 0.8, surface: surf }; gb.sound.SURF_REGIONS.push(r); h.regions.push(r); }
+    }
+    h.road = { pts: p, hw, x0: Math.min(...p.map((q) => q[0])) - hw, x1: Math.max(...p.map((q) => q[0])) + hw, z0: Math.min(...p.map((q) => q[1])) - hw, z1: Math.max(...p.map((q) => q[1])) + hw };
+    ROADS.push(h.road);
+    h.length = run; h.bridges = spans.length;
+        return h;
+  }
+  function onRoad(x, z, pad) {
+    const m = pad || 0;
+    for (const r of ROADS) {
+      if (x < r.x0 - m || x > r.x1 + m || z < r.z0 - m || z > r.z1 + m) continue;
+      for (let i = 0; i < r.pts.length; i += 1) if (Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z) < r.hw + m) return true;
+    }
+    return false;
+  }
+
+  // ---- fences
+  const STYLE = {
+    wood: { post: 0x8b6a48, rail: 0x9c7b55, h: 1.1, gap: 2.2, mat: 'planks' },
+    picket: { post: 0xf4f1ea, rail: 0xf4f1ea, h: 0.9, gap: 2, mat: 'plaster', pickets: true },
+    stone: { post: 0x9a958c, rail: 0x9a958c, h: 0.8, gap: 3, mat: 'stone', wall: true },
+    hedge: { post: 0x4f7a3a, rail: 0x4f7a3a, h: 1.3, gap: 3, mat: 'hedge', wall: true, thick: 0.7 }
+  };
+  function nearestRoadPoint(x, z) {
+    let best = null, bd = 1e9;
+    for (const r of ROADS) for (const q of r.pts) { const d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; best = q; } }
+    return best;
+  }
+  function fence(s) {
+    const st = STYLE[s.style] || STYLE.wood, H = s.height || st.h, h = { solids: [], meshes: [], regions: [], gates: [] };
+    let pts = s.pts, closed = false;
+    if (s.area) { const [x0, z0, x1, z1] = s.area; pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; closed = true; }
+    if (!pts || pts.length < 2) return h;
+    const segs = [];
+    for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) segs.push([pts[i], pts[(i + 1) % pts.length]]);
+    // the gate: on the segment nearest the point asked for (or the nearest road, or the middle of the first side)
+    let gate = null;
+    if (s.gate) {
+      let g = Array.isArray(s.gate) ? s.gate : null;
+      if (!g) { const c = pts.reduce((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length], [0, 0]); g = nearestRoadPoint(c[0], c[1]) || [segs[0][0][0] * 0.5 + segs[0][1][0] * 0.5, segs[0][0][1] * 0.5 + segs[0][1][1] * 0.5]; }
+      let best = 1e9;
+      segs.forEach((sg, k) => {
+        const [a, b] = sg, dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = clamp(((g[0] - a[0]) * dx + (g[1] - a[1]) * dz) / l2, 0, 1);
+        const d = Math.hypot(a[0] + dx * t - g[0], a[1] + dz * t - g[1]), len = Math.sqrt(l2);
+        if (d < best && len > 2.6) { best = d; gate = { k, t: clamp(t, 1.3 / len, 1 - 1.3 / len), len }; }
+      });
+    }
+    const parts = [], thick = st.thick || 0.12;
+    for (let k = 0; k < segs.length; k++) {
+      const [a, b] = segs[k], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const pieces = gate && gate.k === k ? [[0, gate.t - 1.1 / len], [gate.t + 1.1 / len, 1]] : [[0, 1]];
+      for (const pc of pieces) {
+        const A = [lerp(a[0], b[0], pc[0]), lerp(a[1], b[1], pc[0])], B = [lerp(a[0], b[0], pc[1]), lerp(a[1], b[1], pc[1])];
+        const l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < 0.05) continue;
+        const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.round(l / st.gap));
+        if (st.wall) {
+          for (let i = 0; i < Math.max(1, Math.round(l / 1)); i++) {
+            const m = Math.max(1, Math.round(l / 1)), t = (i + 0.5) / m, x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t);
+            parts.push({ x, y: groundY(x, z) - 0.2, z, w: thick, h: H + 0.2, d: l / m + 0.02, yaw });
+          }
+        } else {
+          for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t); parts.push({ x, y: groundY(x, z) - 0.15, z, w: 0.14, h: H + 0.15, d: 0.14, yaw }); }
+          for (let i = 0; i < n; i++) {
+            const t = (i + 0.5) / n, x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t), gy = groundY(x, z);
+            for (const ry of st.pickets ? [0.3, 0.65] : [0.4, 0.85]) parts.push({ x, y: gy + ry * H, z, w: 0.06, h: 0.09, d: l / n + 0.06, yaw });
+            if (st.pickets) for (let j = 1; j < Math.round(l / n / 0.25); j++) {
+              const tt = (i + j / Math.round(l / n / 0.25)) / n, px = lerp(A[0], B[0], tt), pz = lerp(A[1], B[1], tt);
+              parts.push({ x: px + Math.cos(yaw) * 0.05, y: groundY(px, pz), z: pz - Math.sin(yaw) * 0.05, w: 0.03, h: H * 0.95, d: 0.09, yaw });
+            }
+          }
+        }
+        lineSolids(A, B, Math.max(0.08, thick / 2), (t) => groundY(lerp(A[0], B[0], typeof t === 'number' ? t : 0.5), lerp(A[1], B[1], typeof t === 'number' ? t : 0.5)) - 0.1,
+          (t) => groundY(lerp(A[0], B[0], t), lerp(A[1], B[1], t)) + H, h.solids, { fence: true });
+      }
+    }
+    h.meshes.push(boxes(parts, mat(st.mat, st.wall ? undefined : st.rail)));
+    // the gate leaf: hinged at one side of the gap, swings open when someone comes near (no solid: it never blocks)
+    if (gate) {
+      const [a, b] = segs[gate.k], len = gate.len, t0 = gate.t - 1.1 / len, hx = lerp(a[0], b[0], t0), hz = lerp(a[1], b[1], t0), gy = groundY(hx, hz);
+      const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), pivot = new T.Group(); pivot.position.set(hx, gy, hz); pivot.rotation.y = yaw;
+      const leafH = st.wall ? Math.min(H, 1.1) : H * 0.95, leafMat = mat(st.pickets ? 'plaster' : 'planks', st.wall ? 0x8b6a48 : st.rail);
+      for (const ry of [0.25, 0.7]) { const r = new T.Mesh(new T.BoxGeometry(0.05, 0.1, 2.1), leafMat); r.position.set(0, ry * leafH, 1.05); pivot.add(r); }
+      for (let j = 0; j < 6; j++) { const r = new T.Mesh(new T.BoxGeometry(0.04, leafH * 0.9, 0.12), leafMat); r.position.set(0.04, leafH * 0.45 + 0.05, 0.15 + j * 0.36); pivot.add(r); }
+      pivot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      R.scene.add(pivot); h.meshes.push(pivot);
+      const mid = [lerp(a[0], b[0], gate.t), lerp(a[1], b[1], gate.t)], g = { pivot, yaw, mid, open: 0 };
+      GATES.push(g); h.gates.push(g); h.gate = g;
+    }
+    return h;
+  }
+  // gates swing open (away from whoever comes) and close again behind them
+  gb.phase('camera', (dt) => {
+    if (!GATES.length) return;
+    const who = [];
+    if (gb.hero && gb.hero.hero) who.push(gb.hero.hero);
+    if (gb.character && gb.character.ALL) for (const c of gb.character.ALL) if (c !== (gb.hero && gb.hero.hero)) who.push(c);
+    for (const g of GATES) {
+      let near = false;
+      for (const c of who) { const p = c.state && c.state.pos; if (p && Math.hypot(p.x - g.mid[0], p.z - g.mid[1]) < 2.6) { near = true; break; } }
+      g.open = clamp(g.open + (near ? 2.5 : -1.2) * dt, 0, 1);
+      g.pivot.rotation.y = g.yaw + g.open * 1.75;
+    }
+  });
+
+
+  // ---- launch pads: step on one and fly in an arc to where it points (over gaps, up cliffs, onto roofs)
+  const PADS = [], FLYING = new Map();
+  function launchpad(s) {
+    const a = s.at.length === 2 ? [s.at[0], null, s.at[1]] : s.at.slice(), b = s.to.length === 2 ? [s.to[0], null, s.to[1]] : s.to.slice();
+    if (a[1] === null || a[1] === 0) a[1] = groundY(a[0], a[2]);
+    if (b[1] === null) b[1] = L.groundAt(b[0], b[2], 200, 0.3, 400).y;
+    const h = { solids: [], meshes: [], regions: [], pad: null };
+    const g = new T.Group(), ring = new T.Mesh(new T.CylinderGeometry(0.9, 1, 0.18, 24), mat('metal', 0x5d6670)),
+      top = new T.Mesh(new T.CylinderGeometry(0.7, 0.7, 0.04, 24), new T.MeshBasicMaterial({ color: s.color || 0x37d0ff }));
+    ring.position.y = 0.09; top.position.y = 0.2; g.add(ring, top);
+    const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), arrow = new T.Mesh(new T.ConeGeometry(0.3, 0.5, 3), new T.MeshBasicMaterial({ color: 0xffffff }));
+    arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.24, 0.25); const turn = new T.Group(); turn.rotation.y = yaw; turn.add(arrow); g.add(turn);
+    g.position.set(a[0], a[1], a[2]); R.scene.add(g); h.meshes.push(g);
+    const dist = Math.hypot(b[0] - a[0], b[2] - a[2]), peak = Math.max(a[1], b[1]) + (s.height || Math.max(2.5, dist * 0.35));
+    h.pad = { a, b, peak, top, cool: 0, time: 0 };
+    PADS.push(h.pad);
+    return h;
+  }
+  function flight(P) {
+    // up to the peak and down to the target: time up and time down under gravity
+    const g = 18, up = Math.sqrt(2 * (P.peak - P.a[1]) / g), down = Math.sqrt(2 * (P.peak - P.b[1]) / g);
+    return { g, up, down, T: up + down, vy: g * up };
+  }
+  gb.phase('react', (dt) => {
+    if (!PADS.length && !FLYING.size) return;
+    const who = [];
+    if (gb.hero && gb.hero.hero) who.push(gb.hero.hero);
+    if (gb.character && gb.character.ALL) for (const c of gb.character.ALL) if (c !== (gb.hero && gb.hero.hero) && c.player >= 0) who.push(c);
+    for (const P of PADS) {
+      P.cool = Math.max(0, P.cool - dt);
+      P.top.material.color.setHSL(0.53, 0.8, 0.5 + 0.15 * Math.sin(performance.now() / 160));
+      if (P.cool > 0) continue;
+      for (const c of who) {
+        const p = c.state && c.state.pos; if (!p || FLYING.has(c)) continue;
+        if (Math.hypot(p.x - P.a[0], p.z - P.a[2]) < 0.95 && Math.abs(p.y - P.a[1]) < 0.6) { FLYING.set(c, { P, t: 0, f: flight(P) }); P.cool = 0.6; if (gb.sound && gb.sound.sfx) gb.sound.sfx('boing', 1, p); gb.emit('launched', c, P.b); }
+      }
+    }
+    for (const [c, F] of FLYING) {
+      F.t += dt; const st = c.state, P = F.P, k = Math.min(1, F.t / F.f.T);
+      const x = lerp(P.a[0], P.b[0], k), z = lerp(P.a[2], P.b[2], k), y = P.a[1] + F.f.vy * F.t - 0.5 * F.f.g * F.t * F.t;
+      st.pos.x = x; st.pos.z = z; st.pos.y = Math.max(y, F.t > F.f.up ? P.b[1] : -1e9);
+      st.vel.x = (P.b[0] - P.a[0]) / F.f.T; st.vel.z = (P.b[2] - P.a[2]) / F.f.T; st.vel.y = F.f.vy - F.f.g * F.t;
+      st.grounded = false; if (st.vel.x || st.vel.z) st.yaw = Math.atan2(st.vel.x, st.vel.z);
+      if (k >= 1) { st.pos.y = P.b[1] + 0.02; st.vel.x *= 0.3; st.vel.z *= 0.3; st.vel.y = -1; FLYING.delete(c); }
+    }
+  });
+
+  gb.thing('road', { label: 'Road', fields: { material: ['cobble', 'dirt', 'stone', 'planks', 'sand', 'concrete'] }, place: road, remove: dropAll });
+  gb.thing('bridge', { label: 'Bridge', place: bridge, remove: dropAll });
+  gb.thing('fence', { label: 'Fence', fields: { style: Object.keys(STYLE) }, place: fence, remove: dropAll });
+  gb.thing('launchpad', { label: 'Launch pad', place: launchpad, remove: (h) => { const i = PADS.indexOf(h.pad); if (i >= 0) PADS.splice(i, 1); dropAll(h); } });
+
+  return {
+    onRoad, ROADS, GATES, PADS,
+    kit: {
+      road: (from, to, o) => gb.place(Object.assign({ type: 'road', from, to }, o || {})),
+      bridge: (from, to, o) => gb.place(Object.assign({ type: 'bridge', from, to }, o || {})),
+      fence: (where, o) => gb.place(Object.assign({ type: 'fence' }, Array.isArray(where[0]) ? { pts: where } : { area: where }, o || {})),
+      onRoad: (x, z) => onRoad(x, z),
+      launchpad: (at, to, o) => gb.place(Object.assign({ type: 'launchpad', at, to }, o || {})),
+      flying: () => FLYING.size,
+      fenceStyles: () => Object.keys(STYLE)
+    }
+  };
+});
+
 // ===== kits/checker  (src/kits/checker.js)
 GB.layer = 'kits';
 /* CHECKER: reads a game and says, in plain words, what will go wrong before anyone plays it.
@@ -13766,13 +14152,15 @@ GB.layer = 'kits';
      warnings   things that will probably go wrong: something placed inside a wall or below the floor, the hero starting
                 inside something, defeat goals or enemies without the health kit (nothing can die), a shop selling what
                 is not for sale anywhere
+     reach      places that matter (pickups, shops, signposts, portals, quest places) she cannot walk to from the start
+                (path-finding; launch pads count; places up high are only tips, a jump or a climb may get there)
      tips       things worth a look: no checkpoint in a game that has health, a key with no door, flags only code can set,
                 a very large number of pieces
 
    Menu > Check game (F10) lists them; tap one to go there (in the editor, it is picked). kit.checkGame() -> { errors,
    warnings, tips, items: [{ level, text, at, spec }] }. tests/check_game.js runs it on a game file from the command
    line and prints the report. */
-GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['economy', 'enemies', 'quests', 'missions', 'levelkit', 'items', 'cast', 'editor', 'health'] }, (gb) => {
+GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: ['economy', 'enemies', 'quests', 'missions', 'levelkit', 'items', 'cast', 'editor', 'health', 'nav', 'links'] }, (gb) => {
   const L = gb.level, game = gb.game;
   const xyz = (a) => (Array.isArray(a) ? (a.length === 2 ? [a[0], 0, a[1]] : [a[0], a[1] || 0, a[2]]) : null);
   const fmt = (p) => (p ? '(' + p.map((v) => Math.round(v * 10) / 10).join(', ') + ')' : '');
@@ -13858,6 +14246,31 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
     if (E) for (const s of byType('shop')) for (const g of s.sells || []) if (!E.GOODS[g] && !(gb.kit.itemTypes && gb.kit.itemTypes().includes(g))) add('error', 'The shop "' + (s.name || 'Shop') + '" sells "' + g + '", which is not a good or an item.', xyz(s.at), s);
     if (enemies.length && !health) add('warn', 'There are ' + enemies.length + ' enemies but the health kit is off: they can be knocked about but never beaten. Add "health": true to modules.');
     if (health && !byType('checkpoint').length) add('tip', 'Health is on but there is no checkpoint: players come back at the start.');
+    // ---- can she get there: a walk from the start to every place that matters (path-finding), launch pads as
+    // shortcuts. Things up high may need a jump or a climb the path-finder does not know: those are only tips.
+    if (gb.nav && gb.nav.path && gb.hero.hero && gb.hero.hero.state) {
+      const st = gb.hero.hero.state.pos, from = [st.x, st.z], memo = new Map();
+      const walk = (a, b) => { const G = gb.nav.grid, p = gb.nav.path(a, b, { limit: (G && G.nx * G.nz) || 40000 }); return !!(p && p.length); };
+      const pads = gb.links ? gb.links.PADS : [];
+      const reach = (b) => {
+        const k = Math.round(b[0]) + ',' + Math.round(b[1]); if (memo.has(k)) return memo.get(k);
+        let ok = walk(from, b);
+        if (!ok) for (const P of pads) if (walk(from, [P.a[0], P.a[2]]) && walk([P.b[0], P.b[2]], b)) { ok = true; break; }
+        memo.set(k, ok); return ok;
+      };
+      const goals = [];
+      for (const s of all) if (s && ['pickup', 'shop', 'signpost', 'portal', 'checkpoint', 'chest', 'workbench', 'flag', 'key'].includes(s.type) && s.at) goals.push({ at: xyz(s.at), what: label(s), spec: s });
+      for (const q of game.quests || []) for (const g of q.goals || []) if (g.reach) goals.push({ at: xyz(g.reach), what: 'The place quest "' + (q.title || q.id) + '" sends her to' });
+      let n = 0, stuck = 0;
+      for (const g of goals.slice(0, 80)) {
+        if (!g.at) continue; n++;
+        if (reach([g.at[0], g.at[2]])) continue;
+        stuck++;
+        const ground = L.base ? L.base(g.at[0], g.at[2]) : 0, high = g.at[1] > ground + 1.2;
+        if (stuck <= 12) add(high ? 'tip' : 'warn', g.what + ' at ' + fmt(g.at) + (high ? ' is up high: walking cannot get there. Make sure a jump, climb, ladder or launch pad does.' : ' cannot be walked to from the start: walls, water or cliffs are in the way. Add a gap, a road, a bridge or a launch pad.'), g.at, g.spec);
+      }
+      if (stuck > 12) add('warn', (stuck - 12) + ' more places cannot be walked to.');
+    }
     if (all.length > 1500) add('tip', 'The game has ' + all.length + ' pieces. Phones may slow down; the performance check can help.');
     return { errors: items.filter((i) => i.level === 'error').length, warnings: items.filter((i) => i.level === 'warn').length, tips: items.filter((i) => i.level === 'tip').length, items };
   }
@@ -14897,6 +15310,10 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Win and lose', 'thing', 'Win and game-over cards, lives, a timer, portals between places and levels (kits/flow).', '"modules": { "flow": true }, "flow": { "lives": 3, "timer": 120 }; { "type": "portal", "at": [x, z], "to": "next" }', 'win lose game over victory lives timer countdown survive portal level next level teleporter door to another level stages'],
     ['Signposts and fast travel', 'thing', 'Signposts found by walking up, pointing at other places; Menu > Travel to found places; a compass bar with the goal (kits/travel).', '{ "type": "signpost", "at": [x, z], "name": "Mill" }; "travel": { "compass": true }', 'signpost sign waypoint fast travel teleport compass map marker discover places landmark direction'],
     ['Roads, bridges, fences', 'thing', 'Roads that follow the ground and find their way, bridges over water, fences with swinging gates (kits/links).', '{ "type": "road", "from": [x, z], "to": [x, z], "material": "cobble" }; { "type": "bridge", "from", "to" }; { "type": "fence", "area": [...], "gate": true, "style": "picket" }', 'road street path track lane bridge river crossing fence wall hedge gate picket yard garden enclosure pen'],
+    ['World map', 'thing', 'The whole level from above on a card: roads, houses, water, found places, portals, the goal and her; tap a place to travel (kits/worldmap). Fog until explored with "map": { "explore": true }.', 'Menu > Map (comma key); "map": { "explore": true }; kit.mapImage()', 'map world map overview minimap fog of war explored atlas where am i layout'],
+    ['Launch pad', 'thing', 'Step on it and fly in an arc to a set spot: over gaps, up cliffs, onto roofs (kits/links).', '{ "type": "launchpad", "at": [x, z], "to": [x, y, z] }', 'launch pad jump pad bounce pad catapult cannon boost fling geyser spring launcher'],
+    ['Houses you can enter', 'thing', 'A house with an open door, hollow walls, a wooden floor, a bed, a shelf, a table and stools; the roof hides while she is inside (kits/houses).', '{ "type": "house", "area": [...], "inside": true }', 'enter house go inside indoors interior walk into house room home furniture bed table cottage inside'],
+    ['Can she get there (reach check)', 'tool', 'Check game (F10) says which pickups, shops, signposts, portals and quest places cannot be walked to from the start.', 'Menu > Check game; node tests/check_game.js <game>', 'reachable unreachable cannot reach stuck walled off blocked path check level connected'],
     ['Houses', 'thing', 'Village and town houses with walkable roofs, doors toward the path, windows and shutters: cottage, house, shop, cabin, barn, townhouse, tower, hut.', '{ "type": "house", "area": [x0, z0, x1, z1], "style": "cottage" }; area generator "style": "village"', 'house houses home cottage cabin shop barn tower hut village building'],
     ['Critique a game', 'tool', 'Plays the game and writes CRITIQUE.md: quiet stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, each with the lines to add.', 'node tools/critique.js <game> [minutes]', 'critique feedback better improve boring pacing review'],
     ['Pacing director', 'setting', 'Keeps the pace: after a quiet spell a few foes come from out of sight, a rest (and a heart) after a hard fight, small rewards ahead.', '"modules": { "director": true }, "director": { "quiet": 40, "rest": 20, "max": 4 }', 'pacing director waves ambush boring action rest'],
@@ -15392,7 +15809,11 @@ GB.layer = 'kits';
 /* HOUSES: village and town buildings with walkable roofs, seeded so a street of them is a street of different houses.
 
      { "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
-       "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a" }
+       "floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a", "inside": true }
+
+   "inside": true makes it a house she can walk into: the door stands open, the walls are hollow, there is a wooden
+   floor, a bed, a shelf, a table and stools, and while she is inside the roof and the walls in the camera's way are
+   hidden. (Not for the barn.)
 
    Styles: cottage (one floor, shutters, flower boxes, chimney), house (two floors), shop (awning, big window, sign),
    cabin (logs, porch), barn (red, big doors), townhouse (narrow, three floors, flat roof), tower (stone, pointed roof),
@@ -15401,7 +15822,7 @@ GB.layer = 'kits';
    she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
    house. Plastered walls and roof shingles take the house's own colours with the textured look.
    kit.house(x0, z0, x1, z1, opts), kit.houseStyles(). */
-GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) => {
+GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero'] }, (gb) => {
   const L = gb.level, T = THREE;
   const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pickOf = (r, list) => list[Math.floor(r() * list.length)];
@@ -15452,6 +15873,60 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     }
     return best;
   }
+  // ---- houses she can walk into: hollow walls with the door open, a ceiling, a wooden floor and a few pieces of furniture.
+  // While she is inside, the roof, the ceiling and the walls between the camera and her are hidden.
+  const INSIDE = [], TH = 0.2;
+  function hollow(o) {
+    const { x0, z0, x1, z1, y, wallH, sides, DOOR, D, add, r } = o, walls = { s: [], n: [], e: [], w: [] }, hideAlways = [];
+    const piece = (f, t0, t1, ya, yb) => {
+      if (t1 - t0 < 0.02 || yb - ya < 0.02) return;
+      const [ax, az, bx, bz, nx, nz] = sides[f], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+      const pa = [ax + ux * t0 - nx * TH / 2, az + uz * t0 - nz * TH / 2], pb = [ax + ux * t1 - nx * TH / 2, az + uz * t1 - nz * TH / 2];
+      const w = Math.abs(pb[0] - pa[0]) || TH, d = Math.abs(pb[1] - pa[1]) || TH;
+      const b = add(L.box((pa[0] + pb[0]) / 2, ya, (pa[1] + pb[1]) / 2, w, yb - ya, d, o.wallC), o.wallMat); b.solid.surface = o.wallSurf; walls[f].push(b);
+    };
+    for (const f of Object.keys(sides)) {
+      const [ax, az, bx, bz] = sides[f], len = Math.hypot(bx - ax, bz - az);
+      if (DOOR && DOOR.f === f) { piece(f, 0, DOOR.t - DOOR.dw / 2, y, y + wallH); piece(f, DOOR.t + DOOR.dw / 2, len, y, y + wallH); piece(f, DOOR.t - DOOR.dw / 2, DOOR.t + DOOR.dw / 2, y + DOOR.dh, y + wallH); }
+      else piece(f, 0, len, y, y + wallH);
+    }
+    const ceilY = y + Math.min(wallH, FLOOR_H);
+    const ceil = add(L.box((x0 + x1) / 2, ceilY - 0.15, (z0 + z1) / 2, x1 - x0 - TH * 2, 0.15, z1 - z0 - TH * 2, 0xe8e0d0), skin('plaster', '#efe8da'));
+    if (ceilY < y + wallH - 0.1) hideAlways.push(ceil);
+    // the floor: planks just above the footing
+    const floorMat = skin('planks', '#b48a5a'), fl = new T.Mesh(new T.PlaneGeometry(x1 - x0 - TH * 2, z1 - z0 - TH * 2), floorMat || new T.MeshLambertMaterial({ color: 0xb48a5a }));
+    fl.rotation.x = -Math.PI / 2; fl.position.set((x0 + x1) / 2, y + 0.01, (z0 + z1) / 2); fl.receiveShadow = true;
+    { const uv = fl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0)); }
+    gb.render.scene.add(fl);
+    // furniture: against the walls away from the door; solid, low enough to climb onto
+    const ix0 = x0 + TH + 0.1, iz0 = z0 + TH + 0.1, ix1 = x1 - TH - 0.1, iz1 = z1 - TH - 0.1, back = { s: 'n', n: 's', e: 'w', w: 'e' }[DOOR ? DOOR.f : 's'];
+    const wood = ['#8a5a3a', '#a0704a', '#6a4a30'][Math.floor(r() * 3)], cloth = ['#c85a5a', '#5a7ac8', '#6aa060', '#d8b048'][Math.floor(r() * 4)];
+    const block = (cx2, cz2, w, h2, d, hex, top) => { const b = add(L.box(cx2, y, cz2, w, h2, d, parseInt(hex.slice(1), 16))); b.solid.surface = 'wood'; if (top) D.cube(cx2 - w / 2 + 0.02, y + h2, cz2 - d / 2 + 0.02, cx2 + w / 2 - 0.02, y + h2 + 0.06, cz2 + d / 2 - 0.02, top); return b; };
+    const along = (f, t, off) => (f === 'n' ? [ix0 + (ix1 - ix0) * t, iz1 - off] : f === 's' ? [ix0 + (ix1 - ix0) * t, iz0 + off] : f === 'e' ? [ix1 - off, iz0 + (iz1 - iz0) * t] : [ix0 + off, iz0 + (iz1 - iz0) * t]);
+    const turn = (f, w, d) => (f === 'n' || f === 's' ? [w, d] : [d, w]);
+    { const p = along(back, 0.25, 1.05), sz = turn(back, 1.1, 2); block(p[0], p[1], sz[0], 0.5, sz[1], wood, cloth); }          // a bed
+    { const p = along(back, 0.75, 0.3), sz = turn(back, 1.4, 0.4); block(p[0], p[1], sz[0], 1.8, sz[1], wood); }                 // a shelf
+    { const c = [(ix0 + ix1) / 2 + (r() - 0.5) * 0.6, (iz0 + iz1) / 2 + (r() - 0.5) * 0.6]; block(c[0], c[1], 1.1, 0.75, 0.8, wood, '#c8a070');   // a table and stools
+      for (const q of [[-0.85, 0], [0.85, 0]]) block(c[0] + q[0], c[1] + q[1], 0.4, 0.45, 0.4, wood); }
+    D.quad([ix0 + 0.6, y + 0.02, iz0 + 0.6], [ix1 - 0.6, y + 0.02, iz0 + 0.6], [ix1 - 0.6, y + 0.02, iz1 - 0.6], [ix0 + 0.6, y + 0.02, iz1 - 0.6], cloth);   // a rug
+    return { walls, ceil, floor: fl, hideAlways, x0, z0, x1, z1, y, roofParts: o.roofParts, shown: true };
+  }
+  function cutaway() {
+    if (!INSIDE.length) return;
+    const hh = gb.hero && gb.hero.hero, p = hh && hh.state && hh.state.pos, cam = gb.render.camera.position;
+    for (const h of INSIDE) {
+      const I = h.inner, inn = p && p.x > I.x0 && p.x < I.x1 && p.z > I.z0 && p.z < I.z1 && p.y > I.y - 0.5 && p.y < I.y + 2.6;
+      const vis = (b, v) => { const m = b.mesh || b; if (m.visible !== v) m.visible = v; };
+      for (const b of I.roofParts) vis(b, !inn);
+      vis(I.ceil, !inn); vis(h.deco, !inn);
+      for (const b of I.hideAlways) vis(b, !inn);
+      for (const f of Object.keys(I.walls)) {
+        const facing = inn && ((f === 's' && cam.z < I.z0 + 0.5) || (f === 'n' && cam.z > I.z1 - 0.5) || (f === 'w' && cam.x < I.x0 + 0.5) || (f === 'e' && cam.x > I.x1 - 0.5));
+        for (const b of I.walls[f]) vis(b, !facing);
+      }
+    }
+  }
+  gb.phase('camera', () => cutaway());
   function house(s) {
     const r = rngOf((s.seed || 1) * 7919 + 13);
     let [x0, z0, x1, z1] = s.area || (() => { const st = STYLE[s.style] || STYLE.cottage, a = s.at || [0, 0], w = st.size[0], d = st.size[1]; return [a[0] - w / 2, a[a.length - 1] - d / 2, a[0] + w / 2, a[a.length - 1] + d / 2]; })();
@@ -15466,8 +15941,9 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     const parts = [], D = deco(), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = W0, Dd = D0;
     const add = (b, mat) => { if (mat) b.mesh.material = mat; parts.push(b); gb.emit('levelMesh', b.mesh); return b; };
     add(L.box(cx, lo - 0.3, cz, W + 0.3, y - lo + 0.3, Dd + 0.3, 0x8d949c), skin('stone', '#c8c2b8'));   // footing
-    const walls = add(L.box(cx, y, cz, W, wallH, Dd, wallC), skin(St.walls, wallC));
-    walls.solid.surface = St.walls === 'logs' || St.walls === 'planks' ? 'wood' : 'concrete';
+    const inside = !!s.inside && !St.big, wallMat = skin(St.walls, wallC), wallSurf = St.walls === 'logs' || St.walls === 'planks' ? 'wood' : 'concrete';
+    const nParts0 = parts.length;
+    if (!inside) { const walls = add(L.box(cx, y, cz, W, wallH, Dd, wallC), wallMat); walls.solid.surface = wallSurf; }
     const top = y + wallH;
     // the roof
     const ridgeX = W >= Dd, ov = 0.35;
@@ -15493,6 +15969,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     }
     // the facades: door on the face side, windows every couple of metres on each floor
     const sides = { s: [x0, z0, x1, z0, 0, -1], n: [x1, z1, x0, z1, 0, 1], e: [x1, z0, x1, z1, 1, 0], w: [x0, z1, x0, z0, -1, 0] };
+    let DOOR = null; const DIs = inside ? { s: deco(), n: deco(), e: deco(), w: deco() } : null;
     const glass = '#3a4a5a', lit = '#6a7a8a';
     for (const f of Object.keys(sides)) {
       const [ax, az, bx, bz, nx, nz] = sides[f], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, o = 0.04;
@@ -15501,11 +15978,18 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
       const box2 = (t0, t1, y0, y1, depth, hex) => { const a = at(t0, y0, 0), b = at(t1, y1, depth); D.cube(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), hex); };
       const door = f === face ? len / 2 + (St.wide ? -len * 0.18 : (r() - 0.5) * Math.max(0, len - 3)) : null;
       if (door !== null) {
-        const dw = St.big ? Math.min(3.2, len * 0.45) : 1.1, dh = St.big ? 3.4 : 2.15;
-        box2(door - dw / 2 - 0.12, door + dw / 2 + 0.12, y, y + dh + 0.12, 0.06, trim);
-        panel(door - dw / 2, door + dw / 2, y, y + dh, St.big ? wallC : pickOf(r, ['#6a4a2a', '#4a5a6a', '#7a3a2a', '#3a5a3a']), 0.07);
+        const dw = St.big ? Math.min(3.2, len * 0.45) : inside ? 1.4 : 1.1, dh = St.big ? 3.4 : 2.15;
+        const doorCol = St.big ? wallC : pickOf(r, ['#6a4a2a', '#4a5a6a', '#7a3a2a', '#3a5a3a']);
+        if (inside) {   // a frame round the opening, on the outside and the inside
+          DOOR = { f, t: door, dw, dh, col: doorCol };
+          for (const q of [[door - dw / 2 - 0.12, door - dw / 2], [door + dw / 2, door + dw / 2 + 0.12]]) { const a = at(q[0], y, -0.3), b = at(q[1], y + dh + 0.12, 0.06); D.cube(Math.min(a[0], b[0]), y, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y + dh + 0.12, Math.max(a[2], b[2]), trim); }
+          { const a = at(door - dw / 2 - 0.12, y, -0.3), b = at(door + dw / 2 + 0.12, y, 0.06); D.cube(Math.min(a[0], b[0]), y + dh, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y + dh + 0.12, Math.max(a[2], b[2]), trim); }
+        } else {
+          box2(door - dw / 2 - 0.12, door + dw / 2 + 0.12, y, y + dh + 0.12, 0.06, trim);
+          panel(door - dw / 2, door + dw / 2, y, y + dh, doorCol, 0.07);
+        }
         if (St.big) { const a = at(door - dw / 2, y, 0.08), b = at(door + dw / 2, y + dh, 0.08); D.quad(a, at(door - dw / 2 + 0.15, y, 0.08), b, at(door + dw / 2 - 0.15, y + dh, 0.08), '#f0ece4'); D.quad(at(door + dw / 2, y, 0.08), at(door + dw / 2 - 0.15, y, 0.08), at(door - dw / 2, y + dh, 0.08), at(door - dw / 2 + 0.15, y + dh, 0.08), '#f0ece4'); }
-        else D.cube(...(() => { const k = at(door + dw / 2 - 0.2, y + 1, 0.12); return [k[0] - 0.04, k[1], k[2] - 0.04, k[0] + 0.04, k[1] + 0.08, k[2] + 0.04]; })(), '#d8b048');
+        else if (!inside) D.cube(...(() => { const k = at(door + dw / 2 - 0.2, y + 1, 0.12); return [k[0] - 0.04, k[1], k[2] - 0.04, k[0] + 0.04, k[1] + 0.08, k[2] + 0.04]; })(), '#d8b048');
         if (St.awning) {   // a striped awning over the door and the shop window: solid, she can stand on it
           const t0 = Math.max(0.3, door - dw / 2 - 2.6), t1 = Math.min(len - 0.3, door + dw / 2 + 0.5), ay = y + 2.6, c1 = pickOf(r, ['#c84a3a', '#3a7a5a', '#3a5a9a', '#c89a3a']);
           for (let t = t0, k = 0; t < t1; t += 0.5, k++) { const a = at(t, ay + 0.5, 0), b = at(Math.min(t1, t + 0.5), ay + 0.5, 0), c2 = at(Math.min(t1, t + 0.5), ay, 1.3), d2 = at(t, ay, 1.3); D.quad(a, b, c2, d2, k % 2 ? '#f4f0e6' : c1); }
@@ -15522,6 +16006,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
           if (fl === 0 && St.awning && f === face) continue;
           const ww = style === 'tower' ? 0.5 : 0.9, wh = style === 'tower' ? 1 : 1.2;
           box2(t - ww / 2 - 0.1, t + ww / 2 + 0.1, wy - 0.1, wy + wh + 0.1, 0.05, trim);
+          if (inside && fl === 0) { const DI = DIs[f], a = at(t - ww / 2 - 0.08, wy - 0.08, -TH - 0.06), b = at(t + ww / 2 + 0.08, wy + wh + 0.08, -TH - 0.02); DI.cube(Math.min(a[0], b[0]), wy - 0.08, Math.min(a[2], b[2]), Math.max(a[0], b[0]), wy + wh + 0.08, Math.max(a[2], b[2]), trim); const c = at(t - ww / 2, wy, -TH - 0.07), d = at(t + ww / 2, wy, -TH - 0.07), e2 = at(t + ww / 2, wy + wh, -TH - 0.07), f2 = at(t - ww / 2, wy + wh, -TH - 0.07); DI.quad(c, d, e2, f2, '#9fc4dc'); }
           panel(t - ww / 2, t + ww / 2, wy, wy + wh, r() < 0.3 ? lit : glass, 0.06);
           panel(t - 0.03, t + 0.03, wy, wy + wh, trim, 0.07); panel(t - ww / 2, t + ww / 2, wy + wh / 2 - 0.03, wy + wh / 2 + 0.03, trim, 0.07);
           if (St.shutters === true || (St.shutters && r() < St.shutters)) { panel(t - ww / 2 - 0.45, t - ww / 2 - 0.08, wy, wy + wh, shutC, 0.07); panel(t + ww / 2 + 0.08, t + ww / 2 + 0.45, wy, wy + wh, shutC, 0.07); }
@@ -15531,12 +16016,18 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
       // corner boards and a band between floors
       if (St.walls === 'plaster') { panel(-0.02, 0.14, y, top, trim, 0.05); panel(len - 0.14, len + 0.02, y, top, trim, 0.05); for (let fl = 1; fl < floors; fl++) panel(0, len, y + fl * FLOOR_H - 0.08, y + fl * FLOOR_H + 0.08, trim, 0.05); }
     }
+    let inner = null;
+    if (inside) inner = hollow({ x0, z0, x1, z1, y, wallH, wallC, wallMat, wallSurf, sides, DOOR, D, add, r, St, roofParts: parts.slice(nParts0) });
     const dm = D.mesh(); gb.render.scene.add(dm);
-    return { parts, deco: dm, style, face, area: [x0, z0, x1, z1] };
+    if (inner) { inner.innerDeco = []; for (const f of Object.keys(DIs)) { const m = DIs[f].mesh(); gb.render.scene.add(m); inner.innerDeco.push(m); inner.walls[f].push(m); } }
+    const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner };
+    if (inner) { inner.deco = dm; INSIDE.push(h); }
+    return h;
   }
   function unhouse(h) {
     for (const p of h.parts) L.removePiece ? L.removePiece(p) : null;
     gb.render.scene.remove(h.deco); h.deco.geometry.dispose();
+    if (h.inner) { gb.render.dispose(h.inner.floor); for (const m of h.inner.innerDeco || []) { gb.render.scene.remove(m); m.geometry.dispose(); } const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
   }
   gb.thing('house', { label: 'House', fields: { style: Object.keys(STYLE), face: ['s', 'n', 'e', 'w'] }, place: (s) => house(s), remove: (h) => unhouse(h) });
   return { STYLE, house,
@@ -15776,304 +16267,6 @@ GB.module('importer', { needs: ['level', 'ui', 'hero', 'motion'] }, (gb) => {
       bootImport, bootImportImage, closeImport,
       importedWorld: () => STATE.last && STATE.last.info
     } };
-});
-
-// ===== kits/links  (src/kits/links.js)
-GB.layer = 'kits';
-/* LINKS: what joins places together: roads that follow the land, bridges over water, fences with gates.
-
-     { "type": "road", "from": [x, z], "to": [x, z], "width": 3, "material": "cobble" }
-     { "type": "road", "pts": [[x, z], [x, z], ...], "material": "dirt", "straight": true }
-     { "type": "bridge", "from": [x, z], "to": [x, z], "width": 3 }
-     { "type": "fence", "area": [x0, z0, x1, z1] | "pts": [[x, z], ...], "gate": [x, z] | true, "style": "wood" }
-
-   A road with from/to finds its way round walls, cliffs and steep hills (kits/nav); with pts (or straight) it goes
-   where it is told. It is a strip of its material laid over the ground, eased round corners, with its sound
-   underfoot. Where it crosses water it becomes a bridge by itself (a plank deck with rails, a small arch, solid to
-   walk on). Trees and rocks (kits/nature) keep off roads. Fences: wood (posts and two rails), picket (white),
-   stone (a low wall) or hedge. An area fence goes all the way round; a gate (a point, or true for the side
-   nearest a road) leaves a gap with a gate that swings open when someone comes near. She can vault a low
-   fence; foes, pets and path-finding go round by the gate.
-   kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z). */
-GB.module('links', { needs: ['render', 'level'], uses: ['nav', 'materials', 'sound', 'hero', 'character'] }, (gb) => {
-  const T = THREE, L = gb.level, R = gb.render;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
-  const ROADS = [];   // { pts, hw } for onRoad
-  const GATES = [];
-  const mat = (name, tint) => {
-    const m = gb.materials && gb.materials.material ? gb.materials.material(name) : null;
-    if (m && !tint) return m;
-    const c = m ? m.clone() : new T.MeshLambertMaterial();
-    if (tint !== undefined) c.color = new T.Color(tint);
-    return c;
-  };
-  const groundY = (x, z) => (L.base ? L.base(x, z) : 0);
-  const wet = (x, z) => !!L.inWater(x, z);
-
-  // ---- a line: corners eased (Chaikin), then a point every half metre
-  function smoothLine(pts, n) {
-    let p = pts.map((q) => [q[0], q[1]]);
-    for (let k = 0; k < (n === undefined ? 2 : n) && p.length > 2; k++) {
-      const o = [p[0]];
-      for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; o.push([lerp(a[0], b[0], 0.25), lerp(a[1], b[1], 0.25)], [lerp(a[0], b[0], 0.75), lerp(a[1], b[1], 0.75)]); }
-      o.push(p[p.length - 1]); p = o;
-    }
-    return p;
-  }
-  function densify(pts, step) {
-    const o = [pts[0]];
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / step));
-      for (let k = 1; k <= n; k++) o.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]);
-    }
-    return o;
-  }
-  // the side direction (left normal) at each point
-  function sides(p) {
-    return p.map((_, i) => {
-      const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      return [-dz / l, dx / l];
-    });
-  }
-
-  // ---- boxes merged into one mesh (posts, rails, planks), each turned by its own yaw
-  function boxes(list, material) {
-    const pos = [], nor = [], uv = [];
-    const v = new T.Vector3(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), nm = new T.Matrix3();
-    for (const b of list) {
-      const g = new T.BoxGeometry(b.w, b.h, b.d).toNonIndexed();
-      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
-      e.set(0, b.yaw || 0, 0); q.setFromEuler(e); m4.compose(v.set(b.x, b.y + b.h / 2, b.z), q, new T.Vector3(1, 1, 1)); nm.getNormalMatrix(m4);
-      const big = Math.max(b.w, b.d), p = new T.Vector3(), n = new T.Vector3();
-      for (let i = 0; i < P.count; i++) {
-        p.fromBufferAttribute(P, i).applyMatrix4(m4); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-        pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(U.getX(i) * big, U.getY(i) * Math.max(b.h, 0.3));
-      }
-      g.dispose();
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    const mesh = new T.Mesh(geo, material); mesh.castShadow = true; mesh.receiveShadow = true;
-    R.scene.add(mesh); L.levelMeshes.push(mesh);
-    return mesh;
-  }
-  // solids along a line from a to b: one box when it runs along x or z, else small squares
-  function lineSolids(a, b, hw, y0, y1, out, extra) {
-    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-    if (len < 1e-3) return;
-    const push = (s) => { Object.assign(s, extra || {}); L.solids.push(s); out.push(s); };
-    if (Math.abs(dx) < 1e-3 || Math.abs(dz) < 1e-3) {
-      push({ x0: Math.min(a[0], b[0]) - hw, x1: Math.max(a[0], b[0]) + hw, z0: Math.min(a[1], b[1]) - hw, z1: Math.max(a[1], b[1]) + hw, y0: typeof y0 === 'function' ? y0(0.5) : y0, y1: typeof y1 === 'function' ? y1(0.5) : y1, ramp: null });
-      return;
-    }
-    const step = Math.max(0.3, hw * 1.4), n = Math.ceil(len / step), r = Math.max(hw, step * 0.55);
-    for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + dx * t, z = a[1] + dz * t; push({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: typeof y0 === 'function' ? y0(t) : y0, y1: typeof y1 === 'function' ? y1(t) : y1, ramp: null }); }
-  }
-  function dropAll(h) {
-    for (const s of h.solids || []) { const i = L.solids.indexOf(s); if (i >= 0) L.solids.splice(i, 1); }
-    for (const m of h.meshes || []) { const j = L.levelMeshes.indexOf(m); if (j >= 0) L.levelMeshes.splice(j, 1); R.dispose(m); }
-    for (const r of h.regions || []) { const q = gb.sound ? gb.sound.SURF_REGIONS.indexOf(r) : -1; if (q >= 0) gb.sound.SURF_REGIONS.splice(q, 1); }
-    if (h.road) { const i = ROADS.indexOf(h.road); if (i >= 0) ROADS.splice(i, 1); }
-    for (const g of h.gates || []) { const i = GATES.indexOf(g); if (i >= 0) GATES.splice(i, 1); }
-  }
-
-  // ---- bridges: a plank deck from bank to bank, a small arch, rails both sides
-  function bridgeOver(p, i0, i1, width, h) {
-    const a = p[i0], b = p[i1], ya = groundY(a[0], a[1]), yb = groundY(b[0], b[1]);
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = Math.min(1.2, len * 0.04), hw = width / 2;
-    const deckAt = (t) => Math.max(lerp(ya, yb, t) + 0.1 + arch * Math.sin(Math.PI * t), t > 0.15 && t < 0.85 ? L.WATER_Y + 0.45 : -1e9);
-    const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.ceil(len / 0.6)), planks = [], rails = [];
-    for (let k = 0; k < n; k++) {
-      const t = (k + 0.5) / n, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t), y = deckAt(t);
-      planks.push({ x, y: y - 0.12, z, w: width, h: 0.12, d: len / n * 0.94, yaw });
-    }
-    const side = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len], posts = Math.max(2, Math.round(len / 2));
-    for (const sgn of [-1, 1]) for (let k = 0; k <= posts; k++) {
-      const t = k / posts, x = lerp(a[0], b[0], t) + side[0] * sgn * (hw - 0.08), z = lerp(a[1], b[1], t) + side[1] * sgn * (hw - 0.08);
-      rails.push({ x, y: deckAt(t) - 0.1, z, w: 0.12, h: 1.1, d: 0.12, yaw });
-      if (k < posts) {
-        const t2 = (k + 0.5) / posts, x2 = lerp(a[0], b[0], t2) + side[0] * sgn * (hw - 0.08), z2 = lerp(a[1], b[1], t2) + side[1] * sgn * (hw - 0.08);
-        rails.push({ x: x2, y: deckAt(t2) + 0.85, z: z2, w: 0.1, h: 0.1, d: len / posts + 0.05, yaw });
-      }
-    }
-    // piles down into the water under the middle
-    for (const t of [0.33, 0.66]) if (len > 6) for (const sgn of [-1, 1]) {
-      const x = lerp(a[0], b[0], t) + side[0] * sgn * (hw - 0.3), z = lerp(a[1], b[1], t) + side[1] * sgn * (hw - 0.3), y = deckAt(t);
-      const bed = L.heightAt ? Math.min(L.heightAt(x, z), L.WATER_Y - 1) : L.WATER_Y - 1;
-      rails.push({ x, y: bed, z, w: 0.25, h: y - 0.12 - bed, d: 0.25, yaw });
-    }
-    h.meshes.push(boxes(planks, mat('planks')), boxes(rails, mat('planks', 0x9a7a55)));
-    lineSolids(a, b, hw * 0.92, (t) => deckAt(t) - 0.35, (t) => deckAt(t), h.solids, { surface: 'wood', bridge: true });
-    return { a, b, deckAt };
-  }
-  function bridge(s) {
-    const h = { solids: [], meshes: [], regions: [] };
-    bridgeOver([s.from, s.to], 0, 1, s.width || 3, h);
-    return h;
-  }
-
-  // ---- roads: the line, the strip over the ground, bridges where it is wet
-  function roadLine(s) {
-    if (s.pts && s.pts.length > 1) return s.pts;
-    if (!s.from || !s.to) return null;
-    if (!s.straight && gb.nav && gb.nav.path) { const p = gb.nav.path(s.from, s.to); if (p && p.length > 1) return p; }
-    return [s.from, s.to];
-  }
-  function road(s) {
-    const h = { solids: [], meshes: [], regions: [] }, line = roadLine(s);
-    if (!line) return h;
-    const width = s.width || 3, hw = width / 2, p = densify(smoothLine(line, s.corners === false ? 0 : 2), 0.5), sd = sides(p);
-    const isWet = p.map((q) => wet(q[0], q[1]) || wet(q[0] + sd[0][0] * 0, q[1]));
-    // spans of water: a bridge each, a point onto the bank at both ends
-    const spans = [];
-    for (let i = 0; i < p.length; i++) if (isWet[i]) { let j = i; while (j + 1 < p.length && isWet[j + 1]) j++; spans.push([Math.max(0, i - 2), Math.min(p.length - 1, j + 2)]); i = j; }
-    const onBridge = new Uint8Array(p.length);
-    for (const sp of spans) { bridgeOver(p, sp[0], sp[1], s.bridgeWidth || Math.max(2.4, width), h); for (let k = sp[0] + 1; k < sp[1]; k++) onBridge[k] = 1; }
-    // the strip: two vertices per point, draped on the ground under each edge
-    const pos = [], uv = [], idx = [];
-    let run = 0, vi = 0, prev = -1;
-    for (let i = 0; i < p.length; i++) {
-      if (i) run += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
-      if (onBridge[i]) { prev = -1; continue; }
-      for (const sgn of [-1, 1]) {
-        const x = p[i][0] + sd[i][0] * hw * sgn, z = p[i][1] + sd[i][1] * hw * sgn;
-        pos.push(x, Math.max(groundY(x, z), groundY(p[i][0], p[i][1]) - 0.4) + 0.035, z); uv.push(sgn < 0 ? 0 : width, run);
-      }
-      if (prev >= 0) idx.push(prev, prev + 1, vi, prev + 1, vi + 1, vi);
-      prev = vi; vi += 2;
-    }
-    if (idx.length) {
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      geo.setIndex(idx); geo.computeVertexNormals();
-      const m = new T.Mesh(geo, mat(s.material || 'cobble')); m.receiveShadow = true; m.renderOrder = 1;
-      if (m.material.polygonOffset !== undefined) { m.material = m.material.clone(); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -2; }
-      R.scene.add(m); L.levelMeshes.push(m); h.meshes.push(m);
-    }
-    // its sound underfoot: a small square every 2 m
-    if (gb.sound && gb.sound.SURF_REGIONS) {
-      const surf = { cobble: 'gravel', dirt: 'gravel', gravel: 'gravel', planks: 'wood', stone: 'concrete', concrete: 'concrete', sand: 'gravel' }[s.material || 'cobble'] || 'gravel';
-      for (let i = 0; i < p.length; i += 4) if (!onBridge[i]) { const r = { x0: p[i][0] - hw * 0.8, x1: p[i][0] + hw * 0.8, z0: p[i][1] - hw * 0.8, z1: p[i][1] + hw * 0.8, surface: surf }; gb.sound.SURF_REGIONS.push(r); h.regions.push(r); }
-    }
-    h.road = { pts: p, hw, x0: Math.min(...p.map((q) => q[0])) - hw, x1: Math.max(...p.map((q) => q[0])) + hw, z0: Math.min(...p.map((q) => q[1])) - hw, z1: Math.max(...p.map((q) => q[1])) + hw };
-    ROADS.push(h.road);
-    h.length = run; h.bridges = spans.length;
-        return h;
-  }
-  function onRoad(x, z, pad) {
-    const m = pad || 0;
-    for (const r of ROADS) {
-      if (x < r.x0 - m || x > r.x1 + m || z < r.z0 - m || z > r.z1 + m) continue;
-      for (let i = 0; i < r.pts.length; i += 1) if (Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z) < r.hw + m) return true;
-    }
-    return false;
-  }
-
-  // ---- fences
-  const STYLE = {
-    wood: { post: 0x8b6a48, rail: 0x9c7b55, h: 1.1, gap: 2.2, mat: 'planks' },
-    picket: { post: 0xf4f1ea, rail: 0xf4f1ea, h: 0.9, gap: 2, mat: 'plaster', pickets: true },
-    stone: { post: 0x9a958c, rail: 0x9a958c, h: 0.8, gap: 3, mat: 'stone', wall: true },
-    hedge: { post: 0x4f7a3a, rail: 0x4f7a3a, h: 1.3, gap: 3, mat: 'hedge', wall: true, thick: 0.7 }
-  };
-  function nearestRoadPoint(x, z) {
-    let best = null, bd = 1e9;
-    for (const r of ROADS) for (const q of r.pts) { const d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; best = q; } }
-    return best;
-  }
-  function fence(s) {
-    const st = STYLE[s.style] || STYLE.wood, H = s.height || st.h, h = { solids: [], meshes: [], regions: [], gates: [] };
-    let pts = s.pts, closed = false;
-    if (s.area) { const [x0, z0, x1, z1] = s.area; pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; closed = true; }
-    if (!pts || pts.length < 2) return h;
-    const segs = [];
-    for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) segs.push([pts[i], pts[(i + 1) % pts.length]]);
-    // the gate: on the segment nearest the point asked for (or the nearest road, or the middle of the first side)
-    let gate = null;
-    if (s.gate) {
-      let g = Array.isArray(s.gate) ? s.gate : null;
-      if (!g) { const c = pts.reduce((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length], [0, 0]); g = nearestRoadPoint(c[0], c[1]) || [segs[0][0][0] * 0.5 + segs[0][1][0] * 0.5, segs[0][0][1] * 0.5 + segs[0][1][1] * 0.5]; }
-      let best = 1e9;
-      segs.forEach((sg, k) => {
-        const [a, b] = sg, dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = clamp(((g[0] - a[0]) * dx + (g[1] - a[1]) * dz) / l2, 0, 1);
-        const d = Math.hypot(a[0] + dx * t - g[0], a[1] + dz * t - g[1]), len = Math.sqrt(l2);
-        if (d < best && len > 2.6) { best = d; gate = { k, t: clamp(t, 1.3 / len, 1 - 1.3 / len), len }; }
-      });
-    }
-    const parts = [], thick = st.thick || 0.12;
-    for (let k = 0; k < segs.length; k++) {
-      const [a, b] = segs[k], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const pieces = gate && gate.k === k ? [[0, gate.t - 1.1 / len], [gate.t + 1.1 / len, 1]] : [[0, 1]];
-      for (const pc of pieces) {
-        const A = [lerp(a[0], b[0], pc[0]), lerp(a[1], b[1], pc[0])], B = [lerp(a[0], b[0], pc[1]), lerp(a[1], b[1], pc[1])];
-        const l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < 0.05) continue;
-        const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.round(l / st.gap));
-        if (st.wall) {
-          for (let i = 0; i < Math.max(1, Math.round(l / 1)); i++) {
-            const m = Math.max(1, Math.round(l / 1)), t = (i + 0.5) / m, x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t);
-            parts.push({ x, y: groundY(x, z) - 0.2, z, w: thick, h: H + 0.2, d: l / m + 0.02, yaw });
-          }
-        } else {
-          for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t); parts.push({ x, y: groundY(x, z) - 0.15, z, w: 0.14, h: H + 0.15, d: 0.14, yaw }); }
-          for (let i = 0; i < n; i++) {
-            const t = (i + 0.5) / n, x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t), gy = groundY(x, z);
-            for (const ry of st.pickets ? [0.3, 0.65] : [0.4, 0.85]) parts.push({ x, y: gy + ry * H, z, w: 0.06, h: 0.09, d: l / n + 0.06, yaw });
-            if (st.pickets) for (let j = 1; j < Math.round(l / n / 0.25); j++) {
-              const tt = (i + j / Math.round(l / n / 0.25)) / n, px = lerp(A[0], B[0], tt), pz = lerp(A[1], B[1], tt);
-              parts.push({ x: px + Math.cos(yaw) * 0.05, y: groundY(px, pz), z: pz - Math.sin(yaw) * 0.05, w: 0.03, h: H * 0.95, d: 0.09, yaw });
-            }
-          }
-        }
-        lineSolids(A, B, Math.max(0.08, thick / 2), (t) => groundY(lerp(A[0], B[0], typeof t === 'number' ? t : 0.5), lerp(A[1], B[1], typeof t === 'number' ? t : 0.5)) - 0.1,
-          (t) => groundY(lerp(A[0], B[0], t), lerp(A[1], B[1], t)) + H, h.solids, { fence: true });
-      }
-    }
-    h.meshes.push(boxes(parts, mat(st.mat, st.wall ? undefined : st.rail)));
-    // the gate leaf: hinged at one side of the gap, swings open when someone comes near (no solid: it never blocks)
-    if (gate) {
-      const [a, b] = segs[gate.k], len = gate.len, t0 = gate.t - 1.1 / len, hx = lerp(a[0], b[0], t0), hz = lerp(a[1], b[1], t0), gy = groundY(hx, hz);
-      const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), pivot = new T.Group(); pivot.position.set(hx, gy, hz); pivot.rotation.y = yaw;
-      const leafH = st.wall ? Math.min(H, 1.1) : H * 0.95, leafMat = mat(st.pickets ? 'plaster' : 'planks', st.wall ? 0x8b6a48 : st.rail);
-      for (const ry of [0.25, 0.7]) { const r = new T.Mesh(new T.BoxGeometry(0.05, 0.1, 2.1), leafMat); r.position.set(0, ry * leafH, 1.05); pivot.add(r); }
-      for (let j = 0; j < 6; j++) { const r = new T.Mesh(new T.BoxGeometry(0.04, leafH * 0.9, 0.12), leafMat); r.position.set(0.04, leafH * 0.45 + 0.05, 0.15 + j * 0.36); pivot.add(r); }
-      pivot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-      R.scene.add(pivot); h.meshes.push(pivot);
-      const mid = [lerp(a[0], b[0], gate.t), lerp(a[1], b[1], gate.t)], g = { pivot, yaw, mid, open: 0 };
-      GATES.push(g); h.gates.push(g); h.gate = g;
-    }
-    return h;
-  }
-  // gates swing open (away from whoever comes) and close again behind them
-  gb.phase('camera', (dt) => {
-    if (!GATES.length) return;
-    const who = [];
-    if (gb.hero && gb.hero.hero) who.push(gb.hero.hero);
-    if (gb.character && gb.character.ALL) for (const c of gb.character.ALL) if (c !== (gb.hero && gb.hero.hero)) who.push(c);
-    for (const g of GATES) {
-      let near = false;
-      for (const c of who) { const p = c.state && c.state.pos; if (p && Math.hypot(p.x - g.mid[0], p.z - g.mid[1]) < 2.6) { near = true; break; } }
-      g.open = clamp(g.open + (near ? 2.5 : -1.2) * dt, 0, 1);
-      g.pivot.rotation.y = g.yaw + g.open * 1.75;
-    }
-  });
-
-  gb.thing('road', { label: 'Road', fields: { material: ['cobble', 'dirt', 'stone', 'planks', 'sand', 'concrete'] }, place: road, remove: dropAll });
-  gb.thing('bridge', { label: 'Bridge', place: bridge, remove: dropAll });
-  gb.thing('fence', { label: 'Fence', fields: { style: Object.keys(STYLE) }, place: fence, remove: dropAll });
-
-  return {
-    onRoad, ROADS, GATES,
-    kit: {
-      road: (from, to, o) => gb.place(Object.assign({ type: 'road', from, to }, o || {})),
-      bridge: (from, to, o) => gb.place(Object.assign({ type: 'bridge', from, to }, o || {})),
-      fence: (where, o) => gb.place(Object.assign({ type: 'fence' }, Array.isArray(where[0]) ? { pts: where } : { area: where }, o || {})),
-      onRoad: (x, z) => onRoad(x, z),
-      fenceStyles: () => Object.keys(STYLE)
-    }
-  };
 });
 
 // ===== kits/maker  (src/kits/maker.js)
@@ -21260,23 +21453,28 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
   // ---- the compass bar
   const css = document.createElement('style');
   css.textContent = '#gbCompass{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 200px));min-width:150px;height:30px;border-radius:15px;background:rgba(20,24,29,.55);overflow:hidden;pointer-events:none;z-index:20;display:none;font:600 12px system-ui,sans-serif;color:#eef1f4}' +
-    '#gbCompass span{position:absolute;top:0;line-height:30px;transform:translateX(-50%);white-space:nowrap}#gbCompass .d{color:#9fb0c0}#gbCompass .p{font-size:11px}#gbCompass .g{color:#ffb020}#gbCompass:after{content:"";position:absolute;left:50%;top:0;width:2px;height:6px;background:#ffb020}';
+    '#gbCompass span{position:absolute;top:0;line-height:30px;transform:translateX(-50%);white-space:nowrap}#gbCompass .d{color:#9fb0c0}#gbCompass .p{font-size:11px}#gbCompass .g{color:#ffb020}@media (max-width:700px){#gbCompass{top:calc(max(8px,env(safe-area-inset-top)) + 84px);width:min(300px,calc(100vw - 150px))}}#gbCompass:after{content:"";position:absolute;left:50%;top:0;width:2px;height:6px;background:#ffb020}';
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'gbCompass'; document.body.appendChild(bar);
   let compassOn = CFG.compass;
-  function marks() {
-    const h = hero(), M = [];
-    for (const [n, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['W', -Math.PI / 2]]) M.push({ text: n, yaw: a, cls: 'd' });
-    for (const P of PLACES) if (P.found) M.push({ text: '◆ ' + P.name, at: [P.x, P.z], cls: 'p' });
-    if (gb.flow) for (const P of gb.flow.PORTALS) M.push({ text: '◯', at: [P.x, P.z], cls: 'p' });
+  // where she is meant to go now: the HUD objective, the mission step, or the tracked quest's place to reach
+  function goalAt() {
     let goal = gb.hud && gb.hud.objective && gb.hud.objective();
-    goal = goal ? goal.at : null;
+    goal = goal ? goal.at || null : null;
     if (!goal && gb.missions && gb.missions.MISSIONS.active) { const m = gb.missions.MISSIONS.active, g2 = m.steps[m.step] && m.steps[m.step].goal; goal = g2 && (g2.reach || g2.at) || null; }
     if (!goal && gb.kit.quests && gb.config.quests) {
       const tid = gb.kit.trackedQuest && gb.kit.trackedQuest(), q = gb.kit.quests().find((x) => x.id === tid && x.state === 'active'), spec = q && gb.config.quests.find((x) => x.id === q.id);
       const gi = q ? q.goals.findIndex((g2) => !g2.done) : -1, g3 = spec && spec.goals[gi];
       if (g3 && g3.reach) goal = g3.reach;
     }
+    return goal;
+  }
+  function marks() {
+    const h = hero(), M = [];
+    for (const [n, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['W', -Math.PI / 2]]) M.push({ text: n, yaw: a, cls: 'd' });
+    for (const P of PLACES) if (P.found) M.push({ text: '◆ ' + P.name, at: [P.x, P.z], cls: 'p' });
+    if (gb.flow) for (const P of gb.flow.PORTALS) M.push({ text: '◯', at: [P.x, P.z], cls: 'p' });
+    const goal = goalAt();
     if (goal) M.push({ text: '▼ ' + Math.round(Math.hypot(h.state.pos.x - goal[0], h.state.pos.z - goal[goal.length === 2 ? 1 : 2])) + ' m', at: [goal[0], goal[goal.length === 2 ? 1 : 2]], cls: 'g' });
     return M;
   }
@@ -21293,7 +21491,7 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
     }
     bar.innerHTML = html.join('');
   });
-  return { PLACES, travelTo,
+  return { PLACES, travelTo, goalAt,
     kit: {
       places: () => PLACES.map((P) => ({ name: P.name, found: P.found, at: [P.x, P.y, P.z] })),
       travelTo: (name) => travelTo(name), findPlace: (name) => { const P = PLACES.find((q) => q.name === name); if (P) find(P); return !!P; },
@@ -21746,6 +21944,164 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
       pedestrians: (route, count, opts) => (route ? pedestrians(route, count, opts) : PEDS.filter((p) => !p.off)),
       addPedestrian: (x, z, opts) => addPedestrian(x, z, opts),
       knockPedestrian: (p, vx, vy, vz) => knockPed(p, vx || 0, vy === undefined ? 3 : vy, vz || 0)
+    } };
+});
+
+// ===== kits/worldmap  (src/kits/worldmap.js)
+GB.layer = 'kits';
+/* WORLDMAP: the whole level seen from above, on a card: ground and its floors, hills shaded, water, roads, buildings,
+   trees, fences, found places, portals, where to go next and where she is (an arrow the way she faces).
+   Menu > Map (the comma key). Tap a found place on the map to travel there (kits/travel).
+
+     "map": { "explore": true }   only what she has been near is drawn (the rest stays as fog); saved with the game
+     "map": { "off": true }       no map
+
+   kit.mapOpen(), kit.mapImage() (a data: URL of the map, for tests and pictures), kit.mapExplored() (0..1). */
+GB.module('worldmap', { needs: ['ui', 'input', 'hero', 'level', 'render'], uses: ['travel', 'flow', 'links', 'missions', 'materials'] }, (gb) => {
+  const L = gb.level, CFG = Object.assign({ explore: false, off: false }, gb.config.map || {});
+  const hero = () => gb.hero.hero;
+  const FLOOR = { grass: '#7fae5a', meadow: '#93b866', flowers: '#93b866', dirt: '#a8916b', soil: '#8f7a5a', sand: '#d9c48f', snow: '#eef2f4', cobble: '#9c9488', stone: '#a29d94', concrete: '#b0b5bb',
+    planks: '#b08a5e', tiles: '#a9b8c6', brick: '#a8796a', water: '#4f8fc0', rock: '#8d8a84', hedge: '#4f7a3a', metal: '#8f949a', asphalt: '#6b6f74', carpet: '#9a6a6a', marble: '#d8d6d0' };
+  // the map's extent: the room, or the floors and things when they reach further
+  function extent() {
+    const r = L.room, e = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 };
+    if (L.terrain && L.terrain.on) { e.x0 = Math.max(e.x0, L.terrain.x0); e.z0 = Math.max(e.z0, L.terrain.z0); }
+    return e;
+  }
+  // ---- explored cells (4 m), kept in the save
+  const EXP = new Set(), CELL = 4;
+  const ek = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
+  gb.on('save', () => { if (CFG.explore && gb.missions) gb.missions.SAVE.data.mapSeen = Array.from(EXP); });
+  gb.on('load', (s) => { if (CFG.explore && s && s.data && s.data.mapSeen) { EXP.clear(); for (const k of s.data.mapSeen) EXP.add(k); dirty = true; } });
+  let lastCell = '';
+  gb.phase('react', () => {
+    if (!CFG.explore) return;
+    const h = hero(); if (!h || !h.state) return;
+    const k = ek(h.state.pos.x, h.state.pos.z); if (k === lastCell) return; lastCell = k;
+    const cx = Math.floor(h.state.pos.x / CELL), cz = Math.floor(h.state.pos.z / CELL);
+    let grew = false;
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j <= 10) { const kk = (cx + i) + ',' + (cz + j); if (!EXP.has(kk)) { EXP.add(kk); grew = true; } }
+    if (grew) dirty = true;
+  });
+
+  // ---- the still layer: drawn once, again when the level changes
+  let base = null, dirty = true, view = null;
+  gb.on('placed', () => { dirty = true; });
+  gb.on('terrain', () => { dirty = true; });
+  function drawBase(px) {
+    const e = extent(), W = e.x1 - e.x0, D = e.z1 - e.z0, s = px / Math.max(W, D), cw = Math.round(W * s), ch = Math.round(D * s);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), X = (x) => (x - e.x0) * s, Z = (z) => (z - e.z0) * s;
+    g.fillStyle = FLOOR[gb.config.floor] || '#c9cdd2'; g.fillRect(0, 0, cw, ch);
+    // floors, in the order they were laid
+    const placed = gb.placed();
+    for (const r of placed) { const sp = r.spec; if (sp.type !== 'floor' || !sp.area) continue; const a = sp.area; g.fillStyle = FLOOR[sp.material || 'grass'] || '#b9bdb3'; g.fillRect(X(a[0]), Z(a[1]), (a[2] - a[0]) * s, (a[3] - a[1]) * s); }
+    // hills shaded and water, a cell at a time
+    const terr = L.terrain && L.terrain.on, step = Math.max(0.5, W / 160);
+    if (terr || L.POOLS.length) {
+      const img = g.getImageData(0, 0, cw, ch), d = img.data;
+      for (let z = e.z0; z < e.z1; z += step) for (let x = e.x0; x < e.x1; x += step) {
+        const wet = L.inWater(x + step / 2, z + step / 2);
+        let col = null, k = 0;
+        if (wet) col = [79, 143, 192];
+        else if (terr) { const gr = L.gradAt ? L.gradAt(x, z) : null, hy = L.heightAt(x, z); k = clamp01(0.5 + (gr ? (gr[0] - gr[1]) * 0.35 : 0)) * 0.35 - 0.17 + hy * 0.012; }
+        for (let pz = Math.floor(Z(z)); pz < Math.min(ch, Math.ceil(Z(z + step))); pz++) for (let pxx = Math.floor(X(x)); pxx < Math.min(cw, Math.ceil(X(x + step))); pxx++) {
+          const o = (pz * cw + pxx) * 4;
+          if (col) { d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; } else if (k) { for (let q = 0; q < 3; q++) d[o + q] = Math.max(0, Math.min(255, d[o + q] * (1 + k))); }
+        }
+      }
+      g.putImageData(img, 0, 0);
+    }
+    // roads
+    if (gb.links) for (const rd of gb.links.ROADS) {
+      g.strokeStyle = '#8c8478'; g.lineWidth = Math.max(2, rd.hw * 2 * s); g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); rd.pts.forEach((q, i) => (i ? g.lineTo(X(q[0]), Z(q[1])) : g.moveTo(X(q[0]), Z(q[1])))); g.stroke();
+    }
+    // solids: trees as dots, bridges brown, fences thin, everything else by height
+    const plants = [];
+    for (const so of L.solids) {
+      if (so.plant) { plants.push(so); continue; }
+      const hgt = so.y1 - Math.max(so.y0, terr ? L.heightAt((so.x0 + so.x1) / 2, (so.z0 + so.z1) / 2) : 0);
+      if (!so.bridge && !so.fence && hgt < 0.4) continue;
+      g.fillStyle = so.bridge ? '#9c7b55' : so.fence ? '#6d5a46' : hgt > 2.5 ? '#5d6670' : '#7d858e';
+      g.fillRect(X(so.x0), Z(so.z0), Math.max(1, (so.x1 - so.x0) * s), Math.max(1, (so.z1 - so.z0) * s));
+    }
+    g.fillStyle = '#3f6e35';
+    for (const so of plants) { const r = Math.max(1.2, Math.min(4, (so.x1 - so.x0) * s * 1.6)); g.beginPath(); g.arc(X((so.x0 + so.x1) / 2), Z((so.z0 + so.z1) / 2), r, 0, 7); g.fill(); }
+    base = { c, e, s, cw, ch, X, Z };
+    dirty = false;
+    return base;
+  }
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+  // ---- the moving layer: fog, places, portals, the goal, her
+  function draw(canvas) {
+    const px = Math.min(1024, Math.max(320, Math.round(Math.min(window.innerWidth, window.innerHeight) * 1.6)));
+    if (dirty || !base) drawBase(px);
+    const B = base, g = canvas.getContext('2d');
+    canvas.width = B.cw; canvas.height = B.ch;
+    g.drawImage(B.c, 0, 0);
+    if (CFG.explore) {
+      g.fillStyle = 'rgba(30,34,40,.92)';
+      for (let z = Math.floor(B.e.z0 / CELL); z < Math.ceil(B.e.z1 / CELL); z++) for (let x = Math.floor(B.e.x0 / CELL); x < Math.ceil(B.e.x1 / CELL); x++) if (!EXP.has(x + ',' + z)) g.fillRect(Math.floor(B.X(x * CELL)), Math.floor(B.Z(z * CELL)), Math.ceil(CELL * B.s) + 1, Math.ceil(CELL * B.s) + 1);
+    }
+    const font = Math.max(11, Math.round(B.cw / 42));
+    g.font = '600 ' + font + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(20,24,29,.85)';
+    const label = (t, x, y, col) => { g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+    const hits = [];
+    if (gb.flow) for (const P of gb.flow.PORTALS) { const x = B.X(P.x), y = B.Z(P.z); g.fillStyle = '#9a6cff'; g.beginPath(); g.arc(x, y, font * 0.45, 0, 7); g.fill(); }
+    if (gb.travel) for (const P of gb.travel.PLACES) {
+      const x = B.X(P.x), y = B.Z(P.z), seen = !CFG.explore || EXP.has(ek(P.x, P.z));
+      if (!seen) continue;
+      g.fillStyle = P.found ? '#ffd27a' : '#c7ccd2'; g.beginPath(); g.moveTo(x, y - font * 0.5); g.lineTo(x + font * 0.4, y); g.lineTo(x, y + font * 0.5); g.lineTo(x - font * 0.4, y); g.closePath(); g.fill();
+      label(P.found ? P.name : '?', x, y - font * 0.75, P.found ? '#fff' : '#c7ccd2');
+      if (P.found) hits.push({ x, y, name: P.name });
+    }
+    const goal = gb.travel && gb.travel.goalAt ? gb.travel.goalAt() : null;
+    if (goal) { const gx = B.X(goal[0]), gz = B.Z(goal[goal.length === 2 ? 1 : 2]); g.fillStyle = '#ffb020'; g.beginPath(); g.moveTo(gx, gz); g.lineTo(gx - font * 0.45, gz - font * 0.8); g.lineTo(gx + font * 0.45, gz - font * 0.8); g.closePath(); g.fill(); g.strokeStyle = '#ffb020'; g.lineWidth = 2; g.beginPath(); g.arc(gx, gz, font * 0.6, 0, 7); g.stroke(); }
+    const h = hero();
+    if (h && h.state) {
+      const x = B.X(h.state.pos.x), y = B.Z(h.state.pos.z), yaw = h.state.yaw || 0, r = font * 0.75;
+      const dx = Math.sin(yaw), dz = Math.cos(yaw);
+      g.fillStyle = '#ffffff'; g.strokeStyle = '#e0483a'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x + dx * r, y + dz * r); g.lineTo(x - dz * r * 0.6 - dx * r * 0.5, y + dx * r * 0.6 - dz * r * 0.5); g.lineTo(x + dz * r * 0.6 - dx * r * 0.5, y - dx * r * 0.6 - dz * r * 0.5); g.closePath(); g.stroke(); g.fill();
+    }
+    view = { hits, B };
+    return canvas;
+  }
+
+  // ---- the card
+  const sheet = gb.ui.sheet('mapSheet', 'Map', () => render());
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px;touch-action:none;background:#2a2f36';
+  function render() {
+    sheet.body.innerHTML = '';
+    sheet.body.appendChild(cv); draw(cv);
+    const note = document.createElement('p'); note.className = 'note';
+    note.textContent = gb.travel && gb.travel.PLACES.some((P) => P.found) ? 'Tap a gold place to travel there. North is up.' : 'North is up. Signposts you find show here.';
+    sheet.body.appendChild(note);
+  }
+  gb.ui.tap(cv, (ev) => {
+    if (!view || !gb.travel) return;
+    const r = cv.getBoundingClientRect(), sx = cv.width / r.width, x = (ev.clientX - r.left) * sx, y = (ev.clientY - r.top) * sx;
+    let best = null, bd = Math.max(26, cv.width / 18);
+    for (const q of view.hits) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = q; } }
+    if (best) { sheet.close ? sheet.close() : sheet.toggle(); gb.travel.travelTo(best.name); }
+  });
+  if (!CFG.off) {
+    gb.input.action('worldMap', { keys: ['Comma'], hint: '', players: 'one', touch: { label: 'Map', menu: true } });
+    gb.phase('input', () => { if (gb.input.one.pressed('worldMap')) sheet.toggle(); });
+  }
+  // the open card follows her while it is up
+  let tick = 0;
+  gb.phase('ui', (dt) => { if (!sheet.el || !sheet.el.classList || !cv.isConnected) return; tick += dt || 0.016; if (tick > 0.25) { tick = 0; draw(cv); } });
+
+  return { draw, extent,
+    kit: {
+      mapOpen: () => { sheet.toggle(); return true; },
+      mapImage: () => { const c = document.createElement('canvas'); draw(c); return c.toDataURL('image/png'); },
+      mapExplored: () => { const e = extent(); let n = 0, k = 0; for (let z = Math.floor(e.z0 / CELL); z < Math.ceil(e.z1 / CELL); z++) for (let x = Math.floor(e.x0 / CELL); x < Math.ceil(e.x1 / CELL); x++) { n++; if (EXP.has(x + ',' + z)) k++; } return CFG.explore ? k / n : 1; },
+      mapHits: () => (view ? view.hits.map((q) => ({ name: q.name, x: q.x, y: q.y })) : [])
     } };
 });
 

@@ -14,7 +14,7 @@
    she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
    house. Plastered walls and roof shingles take the house's own colours with the textured look.
    kit.house(x0, z0, x1, z1, opts), kit.houseStyles(). */
-GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) => {
+GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero'] }, (gb) => {
   const L = gb.level, T = THREE;
   const rngOf = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pickOf = (r, list) => list[Math.floor(r() * list.length)];
@@ -161,7 +161,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     }
     // the facades: door on the face side, windows every couple of metres on each floor
     const sides = { s: [x0, z0, x1, z0, 0, -1], n: [x1, z1, x0, z1, 0, 1], e: [x1, z0, x1, z1, 1, 0], w: [x0, z1, x0, z0, -1, 0] };
-    let DOOR = null;
+    let DOOR = null; const DIs = inside ? { s: deco(), n: deco(), e: deco(), w: deco() } : null;
     const glass = '#3a4a5a', lit = '#6a7a8a';
     for (const f of Object.keys(sides)) {
       const [ax, az, bx, bz, nx, nz] = sides[f], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, o = 0.04;
@@ -198,6 +198,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
           if (fl === 0 && St.awning && f === face) continue;
           const ww = style === 'tower' ? 0.5 : 0.9, wh = style === 'tower' ? 1 : 1.2;
           box2(t - ww / 2 - 0.1, t + ww / 2 + 0.1, wy - 0.1, wy + wh + 0.1, 0.05, trim);
+          if (inside && fl === 0) { const DI = DIs[f], a = at(t - ww / 2 - 0.08, wy - 0.08, -TH - 0.06), b = at(t + ww / 2 + 0.08, wy + wh + 0.08, -TH - 0.02); DI.cube(Math.min(a[0], b[0]), wy - 0.08, Math.min(a[2], b[2]), Math.max(a[0], b[0]), wy + wh + 0.08, Math.max(a[2], b[2]), trim); const c = at(t - ww / 2, wy, -TH - 0.07), d = at(t + ww / 2, wy, -TH - 0.07), e2 = at(t + ww / 2, wy + wh, -TH - 0.07), f2 = at(t - ww / 2, wy + wh, -TH - 0.07); DI.quad(c, d, e2, f2, '#9fc4dc'); }
           panel(t - ww / 2, t + ww / 2, wy, wy + wh, r() < 0.3 ? lit : glass, 0.06);
           panel(t - 0.03, t + 0.03, wy, wy + wh, trim, 0.07); panel(t - ww / 2, t + ww / 2, wy + wh / 2 - 0.03, wy + wh / 2 + 0.03, trim, 0.07);
           if (St.shutters === true || (St.shutters && r() < St.shutters)) { panel(t - ww / 2 - 0.45, t - ww / 2 - 0.08, wy, wy + wh, shutC, 0.07); panel(t + ww / 2 + 0.08, t + ww / 2 + 0.45, wy, wy + wh, shutC, 0.07); }
@@ -210,6 +211,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
     let inner = null;
     if (inside) inner = hollow({ x0, z0, x1, z1, y, wallH, wallC, wallMat, wallSurf, sides, DOOR, D, add, r, St, roofParts: parts.slice(nParts0) });
     const dm = D.mesh(); gb.render.scene.add(dm);
+    if (inner) { inner.innerDeco = []; for (const f of Object.keys(DIs)) { const m = DIs[f].mesh(); gb.render.scene.add(m); inner.innerDeco.push(m); inner.walls[f].push(m); } }
     const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner };
     if (inner) { inner.deco = dm; INSIDE.push(h); }
     return h;
@@ -217,7 +219,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials'] }, (gb) =>
   function unhouse(h) {
     for (const p of h.parts) L.removePiece ? L.removePiece(p) : null;
     gb.render.scene.remove(h.deco); h.deco.geometry.dispose();
-    if (h.inner) { gb.render.dispose(h.inner.floor); const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
+    if (h.inner) { gb.render.dispose(h.inner.floor); for (const m of h.inner.innerDeco || []) { gb.render.scene.remove(m); m.geometry.dispose(); } const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
   }
   gb.thing('house', { label: 'House', fields: { style: Object.keys(STYLE), face: ['s', 'n', 'e', 'w'] }, place: (s) => house(s), remove: (h) => unhouse(h) });
   return { STYLE, house,

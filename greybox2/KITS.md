@@ -462,7 +462,7 @@ kit: `changeOptions`, `changePlan`
 
 ## checker
 
-*kits · on · needs level, ui, input, hero, motion · uses economy, enemies, quests, missions, levelkit, items, cast, editor, health*
+*kits · on · needs level, ui, input, hero, motion · uses economy, enemies, quests, missions, levelkit, items, cast, editor, health, nav, links*
 
 ```
 CHECKER: reads a game and says, in plain words, what will go wrong before anyone plays it.
@@ -473,6 +473,8 @@ a character design that is missing
 warnings   things that will probably go wrong: something placed inside a wall or below the floor, the hero starting
 inside something, defeat goals or enemies without the health kit (nothing can die), a shop selling what
 is not for sale anywhere
+reach      places that matter (pickups, shops, signposts, portals, quest places) she cannot walk to from the start
+(path-finding; launch pads count; places up high are only tips, a jump or a climb may get there)
 tips       things worth a look: no checkpoint in a game that has health, a key with no door, flags only code can set,
 a very large number of pieces
 Menu > Check game (F10) lists them; tap one to go there (in the editor, it is picked). kit.checkGame() -> { errors,
@@ -783,12 +785,15 @@ kit: `hidden`, `inGrass`, `tallGrass`
 
 ## houses
 
-*kits · on · needs render, level · uses materials*
+*kits · on · needs render, level · uses materials, hero*
 
 ```
 HOUSES: village and town buildings with walkable roofs, seeded so a street of them is a street of different houses.
 { "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
-"floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a" }
+"floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a", "inside": true }
+"inside": true makes it a house she can walk into: the door stands open, the walls are hollow, there is a wooden
+floor, a bed, a shelf, a table and stools, and while she is inside the roof and the walls in the camera's way are
+hidden. (Not for the barn.)
 Styles: cottage (one floor, shutters, flower boxes, chimney), house (two floors), shop (awning, big window, sign),
 cabin (logs, porch), barn (red, big doors), townhouse (narrow, three floors, flat roof), tower (stone, pointed roof),
 hut (small, straw roof). Without a style the size picks one. `face` is the door's side (s, n, e, w: towards -z,
@@ -953,6 +958,7 @@ LINKS: what joins places together: roads that follow the land, bridges over wate
 { "type": "road", "pts": [[x, z], [x, z], ...], "material": "dirt", "straight": true }
 { "type": "bridge", "from": [x, z], "to": [x, z], "width": 3 }
 { "type": "fence", "area": [x0, z0, x1, z1] | "pts": [[x, z], ...], "gate": [x, z] | true, "style": "wood" }
+{ "type": "launchpad", "at": [x, z], "to": [x, y, z] | [x, z], "height": 4 }
 A road with from/to finds its way round walls, cliffs and steep hills (kits/nav); with pts (or straight) it goes
 where it is told. It is a strip of its material laid over the ground, eased round corners, with its sound
 underfoot. Where it crosses water it becomes a bridge by itself (a plank deck with rails, a small arch, solid to
@@ -960,10 +966,11 @@ walk on). Trees and rocks (kits/nature) keep off roads. Fences: wood (posts and 
 stone (a low wall) or hedge. An area fence goes all the way round; a gate (a point, or true for the side
 nearest a road) leaves a gap with a gate that swings open when someone comes near. She can vault a low
 fence; foes, pets and path-finding go round by the gate.
-kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z).
+A launch pad throws whoever steps on it (players) in an arc to `to` (over a gap, up a cliff, onto a roof);
+event 'launched' (c, to). kit.launchpad(at, to, opts), kit.road(from, to, opts), kit.fence(area | pts, opts), kit.bridge(from, to, opts), kit.onRoad(x, z).
 ```
 
-kit: `bridge`, `fence`, `fenceStyles`, `onRoad`, `road`
+kit: `bridge`, `fence`, `fenceStyles`, `flying`, `launchpad`, `onRoad`, `road`
 
 ## looks
 
@@ -1733,6 +1740,21 @@ kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind
 ```
 
 kit: `hour`, `isNight`, `setHour`, `setWeather`, `timeSpeed`, `weather`
+
+## worldmap
+
+*kits · on · needs ui, input, hero, level, render · uses travel, flow, links, missions, materials*
+
+```
+WORLDMAP: the whole level seen from above, on a card: ground and its floors, hills shaded, water, roads, buildings,
+trees, fences, found places, portals, where to go next and where she is (an arrow the way she faces).
+Menu > Map (the comma key). Tap a found place on the map to travel there (kits/travel).
+"map": { "explore": true }   only what she has been near is drawn (the rest stays as fog); saved with the game
+"map": { "off": true }       no map
+kit.mapOpen(), kit.mapImage() (a data: URL of the map, for tests and pictures), kit.mapExplored() (0..1).
+```
+
+kit: `mapExplored`, `mapHits`, `mapImage`, `mapOpen`
 
 ## city
 

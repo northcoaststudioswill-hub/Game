@@ -128,7 +128,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     for (const p of plots) {
       const x0 = r1(X(p[0]) + 0.2), z0 = r1(Z(p[1]) + 0.2), x1 = r1(X(p[2] + 1) - 0.2), z1 = r1(Z(p[3] + 1) - 0.2), h = R.int(1, Math.max(1, o.floors)) * 3;
       if (village) {
-        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))) });
+        const yard = Math.min(1.2, (x1 - x0) * 0.12); tag({ type: 'house', area: [r1(x0 + yard), r1(z0 + yard), r1(x1 - yard), r1(z1 - yard)], seed: R.int(1, 9999), floors: Math.min(3, Math.max(1, Math.round(h / 3))), inside: R() < 0.35 || undefined });
         // some gardens get a fence, its gate on the side toward the nearest path (where the door is)
         if (has('fence') && R() < 0.4 && x1 - x0 > 6 && z1 - z0 > 6) {
           const cx = (p[0] + p[2]) / 2, cz = (p[1] + p[3]) / 2; let g = null, bd = 1e9;

@@ -499,3 +499,17 @@ The owner asked for tools that join a game together. Three kits:
   gardens. She can vault a low fence; walkers path through the gate. Spec 78.
 - Not checked: all three on a real phone. Not yet in the prompter: flow for games with a clear goal, signposts at
   the places, roads between villages.
+
+## More connective tissue (2026-12-10)
+
+- kits/worldmap.js: Menu > Map (comma key), the level from above (floors, hills shaded, water, roads, bridges, houses,
+  trees, fences, found places, portals, the goal, her arrow); tap a found place to travel. `"map": { "explore": true }`
+  keeps unvisited parts in fog (saved). The photo booth writes booth_map.png.
+- kits/links.js: launch pads (an exact arc to `to`, event 'launched').
+- kits/houses.js: `"inside": true` houses (open door, hollow walls, floor, bed, shelf, table, inside windows; roof,
+  ceiling and the walls in the camera's way hide while she is inside). Village plots get one about a third of the time.
+- Check game: places that matter that cannot be walked to from the start (nav; launch pads count; places up high are tips).
+- Prompter: flow on for games with quests or a clock (lives, timers, survive), win on the last quest of the main line;
+  a road and signposts between two areas; signposts round explore games.
+- The compass bar sits under the top buttons on phones (it overlapped Menu before).
+- Spec 79. Not checked: a real phone; how dark house insides look at night; launch pads for enemies (players only).

@@ -84,7 +84,7 @@ GB.module('travel', { needs: ['ui', 'input', 'hero', 'render', 'level', 'motion'
   // ---- the compass bar
   const css = document.createElement('style');
   css.textContent = '#gbCompass{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 200px));min-width:150px;height:30px;border-radius:15px;background:rgba(20,24,29,.55);overflow:hidden;pointer-events:none;z-index:20;display:none;font:600 12px system-ui,sans-serif;color:#eef1f4}' +
-    '#gbCompass span{position:absolute;top:0;line-height:30px;transform:translateX(-50%);white-space:nowrap}#gbCompass .d{color:#9fb0c0}#gbCompass .p{font-size:11px}#gbCompass .g{color:#ffb020}#gbCompass:after{content:"";position:absolute;left:50%;top:0;width:2px;height:6px;background:#ffb020}';
+    '#gbCompass span{position:absolute;top:0;line-height:30px;transform:translateX(-50%);white-space:nowrap}#gbCompass .d{color:#9fb0c0}#gbCompass .p{font-size:11px}#gbCompass .g{color:#ffb020}@media (max-width:700px){#gbCompass{top:calc(max(8px,env(safe-area-inset-top)) + 84px);width:min(300px,calc(100vw - 150px))}}#gbCompass:after{content:"";position:absolute;left:50%;top:0;width:2px;height:6px;background:#ffb020}';
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'gbCompass'; document.body.appendChild(bar);
   let compassOn = CFG.compass;
