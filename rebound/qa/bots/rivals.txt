@@ -14,7 +14,7 @@ const NEW=['gus','shelly','bea'];
 for (const id of ['dot','vex','penny']) S.s[id].done=true;
 g.districts.visited={};
 ok(!S.nextRival(true), 'no district rival offered before any district is visited');
-g.districts.visited={pier:true,canyon:true,hill:true};
+g.districts.visited={pier:true,canyon:true,hill:true,yard:true};
 const nr=S.nextRival(true); ok(nr && nr.id==='gus', `after the districts, the next rival is Gus (${nr?.id})`);
 // 1. rivals on the ground, out of walls
 for (const id of NEW) {
