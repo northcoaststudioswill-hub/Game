@@ -14,6 +14,7 @@
    +z, +x, -x); without it the door faces the nearest path, else south. Walls are solid; gable roofs are two ramps
    she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
    house. Plastered walls and roof shingles take the house's own colours with the textured look.
+   At night some windows light up (kits/evenings: kit.houseLights(on)); kit.houseDoors() -> where each door is.
    kit.house(x0, z0, x1, z1, opts), kit.houseStyles(). */
 GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'dressing'] }, (gb) => {
   const L = gb.level, T = THREE;
@@ -49,6 +50,9 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
     return { tri, quad, cube, mesh };
   }
   const DECO = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide });
+  const WINLIT = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });   // windows lit from inside at night (kits/evenings turns them on)
+  const NIGHT = { on: false, list: [] };
+  const lights = (on) => { NIGHT.on = !!on; for (const h of NIGHT.list) h.windows.visible = NIGHT.on; return NIGHT.on; };
   const TINT = {};
   function skin(name, hex) {   // a texture in the house's own colour (the look leaves it alone)
     const k = name + hex; if (TINT[k]) return TINT[k];
@@ -162,7 +166,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
     }
     // the facades: door on the face side, windows every couple of metres on each floor
     const sides = { s: [x0, z0, x1, z0, 0, -1], n: [x1, z1, x0, z1, 0, 1], e: [x1, z0, x1, z1, 1, 0], w: [x0, z1, x0, z0, -1, 0] };
-    let DOOR = null; const DIs = inside ? { s: deco(), n: deco(), e: deco(), w: deco() } : null;
+    let DOOR = null; const NW = deco(); const DIs = inside ? { s: deco(), n: deco(), e: deco(), w: deco() } : null;
     const glass = '#3a4a5a', lit = '#6a7a8a';
     for (const f of Object.keys(sides)) {
       const [ax, az, bx, bz, nx, nz] = sides[f], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, o = 0.04;
@@ -173,8 +177,8 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
       if (door !== null) {
         const dw = St.big ? Math.min(3.2, len * 0.45) : inside ? 1.4 : 1.1, dh = St.big ? 3.4 : 2.15;
         const doorCol = St.big ? wallC : pickOf(r, ['#6a4a2a', '#4a5a6a', '#7a3a2a', '#3a5a3a']);
+        DOOR = { f, t: door, dw, dh, col: doorCol };
         if (inside) {   // a frame round the opening, on the outside and the inside
-          DOOR = { f, t: door, dw, dh, col: doorCol };
           for (const q of [[door - dw / 2 - 0.12, door - dw / 2], [door + dw / 2, door + dw / 2 + 0.12]]) { const a = at(q[0], y, -0.3), b = at(q[1], y + dh + 0.12, 0.06); D.cube(Math.min(a[0], b[0]), y, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y + dh + 0.12, Math.max(a[2], b[2]), trim); }
           { const a = at(door - dw / 2 - 0.12, y, -0.3), b = at(door + dw / 2 + 0.12, y, 0.06); D.cube(Math.min(a[0], b[0]), y + dh, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y + dh + 0.12, Math.max(a[2], b[2]), trim); }
         } else {
@@ -201,6 +205,8 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
           box2(t - ww / 2 - 0.1, t + ww / 2 + 0.1, wy - 0.1, wy + wh + 0.1, 0.05, trim);
           if (inside && fl === 0) { const DI = DIs[f], a = at(t - ww / 2 - 0.08, wy - 0.08, -TH - 0.06), b = at(t + ww / 2 + 0.08, wy + wh + 0.08, -TH - 0.02); DI.cube(Math.min(a[0], b[0]), wy - 0.08, Math.min(a[2], b[2]), Math.max(a[0], b[0]), wy + wh + 0.08, Math.max(a[2], b[2]), trim); const c = at(t - ww / 2, wy, -TH - 0.07), d = at(t + ww / 2, wy, -TH - 0.07), e2 = at(t + ww / 2, wy + wh, -TH - 0.07), f2 = at(t - ww / 2, wy + wh, -TH - 0.07); DI.quad(c, d, e2, f2, '#9fc4dc'); }
           panel(t - ww / 2, t + ww / 2, wy, wy + wh, r() < 0.3 ? lit : glass, 0.06);
+          const hz = Math.abs(Math.sin(t * 12.9898 + wy * 78.233 + ax * 3.7 + az * 5.3) * 43758.5453) % 1;   // not r(): the house's own dice stay as they were
+          if (hz < 0.6) { const a = at(t - ww / 2, wy, 0.065), b = at(t + ww / 2, wy, 0.065), c2 = at(t + ww / 2, wy + wh, 0.065), d2 = at(t - ww / 2, wy + wh, 0.065); NW.quad(a, b, c2, d2, hz < 0.3 ? '#ffd890' : '#ffc070'); }
           panel(t - 0.03, t + 0.03, wy, wy + wh, trim, 0.07); panel(t - ww / 2, t + ww / 2, wy + wh / 2 - 0.03, wy + wh / 2 + 0.03, trim, 0.07);
           if (St.shutters === true || (St.shutters && r() < St.shutters)) { panel(t - ww / 2 - 0.45, t - ww / 2 - 0.08, wy, wy + wh, shutC, 0.07); panel(t + ww / 2 + 0.08, t + ww / 2 + 0.45, wy, wy + wh, shutC, 0.07); }
           if (St.boxes && fl === 0) { box2(t - ww / 2, t + ww / 2, wy - 0.3, wy - 0.05, 0.3, '#7a5038'); for (let k = 0; k < 4; k++) { const q = at(t - ww / 2 + 0.12 + k * (ww - 0.24) / 3, wy - 0.05, 0.18); D.cube(q[0] - 0.07, q[1], q[2] - 0.07, q[0] + 0.07, q[1] + 0.14, q[2] + 0.07, pickOf(r, ['#e05a6a', '#f4d040', '#f4f0f0', '#c070e0'])); } }
@@ -213,7 +219,11 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
     if (inside) inner = hollow({ x0, z0, x1, z1, y, wallH, wallC, wallMat, wallSurf, sides, DOOR, D, add, r, St, roofParts: parts.slice(nParts0) });
     const dm = D.mesh(); gb.render.scene.add(dm);
     if (inner) { inner.innerDeco = []; for (const f of Object.keys(DIs)) { const m = DIs[f].mesh(); gb.render.scene.add(m); inner.innerDeco.push(m); inner.walls[f].push(m); } }
-    const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner };
+    const nw = NW.mesh(); nw.material = WINLIT; nw.castShadow = false; nw.receiveShadow = false; nw.visible = NIGHT.on; nw.name = 'night windows'; gb.render.scene.add(nw);
+    let door = null;
+    if (DOOR) { const sd = sides[DOOR.f], len = Math.hypot(sd[2] - sd[0], sd[3] - sd[1]); door = [sd[0] + (sd[2] - sd[0]) / len * DOOR.t + sd[4] * 0.9, sd[1] + (sd[3] - sd[1]) / len * DOOR.t + sd[5] * 0.9]; }
+    const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner, windows: nw, door };
+    NIGHT.list.push(h);
     if (inner) { inner.deco = dm; INSIDE.push(h); }
     if (s.yard && gb.dressing) h.yard = gb.dressing.yard({ x0, z0, x1, z1, face, style, seed: s.seed || 1 });
     return h;
@@ -221,13 +231,15 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
   function unhouse(h) {
     for (const p of h.parts) L.removePiece ? L.removePiece(p) : null;
     gb.render.scene.remove(h.deco); h.deco.geometry.dispose();
+    gb.render.scene.remove(h.windows); h.windows.geometry.dispose(); const ni = NIGHT.list.indexOf(h); if (ni >= 0) NIGHT.list.splice(ni, 1);
     if (h.yard && gb.dressing) gb.dressing.drop(h.yard);
     if (h.inner) { gb.render.dispose(h.inner.floor); for (const m of h.inner.innerDeco || []) { gb.render.scene.remove(m); m.geometry.dispose(); } const i = INSIDE.indexOf(h); if (i >= 0) INSIDE.splice(i, 1); }
   }
   gb.thing('house', { label: 'House', fields: { style: Object.keys(STYLE), face: ['s', 'n', 'e', 'w'] }, place: (s) => house(s), remove: (h) => unhouse(h) });
-  return { STYLE, house,
+  return { STYLE, house, NIGHT, lights,
     kit: {
       house: (x0, z0, x1, z1, o) => gb.kit.place(Object.assign({ type: 'house', area: [x0, z0, x1, z1] }, o || {})),
-      houseStyles: () => Object.keys(STYLE)
+      houseStyles: () => Object.keys(STYLE), houseLights: (on) => (on === undefined ? NIGHT.on : lights(on)),
+      houseDoors: () => NIGHT.list.filter((h) => h.door).map((h) => h.door.map((v) => Math.round(v * 10) / 10))
     } };
 });

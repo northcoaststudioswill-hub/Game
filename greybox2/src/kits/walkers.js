@@ -6,7 +6,8 @@
 
      { "type": "walkers", "route": [[x, z], ...], "count": 6 }      people walking a route (a loop) on any level
      kit.pedestrians(route, count) adds them from code; kit.pedestrians() lists who is out walking;
-     kit.addPedestrian(x, z) one on the nearest route; kit.knockPedestrian(p, vx, vy, vz).
+     kit.addPedestrian(x, z) one on the nearest route; kit.knockPedestrian(p, vx, vy, vz). A walker with state 'goto' and
+     gotoAt [x, z] walks there and goes away (p.away: not drawn, not out) until something clears p.away.
    Content packs add routes, crossings and a walk signal (gb.walkers.addLoop, crossing, setSignal). Tune: how many of
    the crowd are out (people a game adds are always out) and how fast a body has to be going to knock one over. */
 GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'], uses: ['items', 'props', 'physics'] }, (gb, me) => {
@@ -110,7 +111,7 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
   function updatePeds(dt) {
     const show = spectacle(), them = movers();
     for (const p of PEDS) {
-      p.off = !p.kit && crowdIndex(p) >= TUNE.peds;
+      p.off = !!p.away || (!p.kit && crowdIndex(p) >= TUNE.peds);
       if (p.off) continue;
       p.t += dt; p.watchCool -= dt;
       let mvx = 0, mvz = 0, sp = 0;
@@ -143,6 +144,9 @@ GB.module('walkers', { needs: ['level', 'render', 'character', 'motion', 'sound'
           const h = p.watching.state.pos;
           p.yaw = Math.atan2(h.x - p.pos.x, h.z - p.pos.z);
           if (p.t > 3) p.state = 'walk';
+        } else if (p.state === 'goto') {   // off somewhere (home at night: kits/evenings); gone when there
+          const dx = p.gotoAt[0] - p.pos.x, dz = p.gotoAt[1] - p.pos.z, d = Math.hypot(dx, dz);
+          if (d < 0.5 || p.t > 40) { p.away = true; p.state = 'walk'; } else { mvx = dx / d; mvz = dz / d; sp = p.speed; }
         } else if (p.state === 'wait') {   // at the kerb, for the walk signal
           const c = p.cross, to = LOOPS[c.to[0]][c.to[1]];
           p.yaw = Math.atan2(to[0] - p.pos.x, to[1] - p.pos.z);

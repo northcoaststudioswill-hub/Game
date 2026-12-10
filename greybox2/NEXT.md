@@ -544,3 +544,9 @@ The owner asked for tools that join a game together. Three kits:
   give one errand each: bring goods that grow nearby or carry a letter to another villager (a journal quest that pays).
   Village areas make their walkers talk. Spec 81. Not checked: a real phone; errands are not kept in the save
   (villagers are made fresh on load).
+- Evenings (kits/evenings): from 19:30 some house windows light (one extra mesh per house, shown only at night),
+  street lamps get glowing bulbs (one instanced mesh), and 3 real lights move to the lamps and fires nearest her
+  (made only when the game's clock can reach night). From 20:24 villagers walk to the nearest house door and go in
+  (walkers' new 'goto' state and `p.away`); the lamplighter stays out; they come back out from 6:18. Market stalls
+  keep hours 7-21. `kit.houseLights(on)`, `kit.houseDoors()`, `kit.evening()`. Spec 82. Not checked: a real phone at
+  night (three moving lights cost the same everywhere; the shaders compile once at load).

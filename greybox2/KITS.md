@@ -600,7 +600,7 @@ and lamps round it.
 Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
 health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
 honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
-its own wares; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
+its own wares, open 7:00 to 21:00 unless "hours" says; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
 piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
 kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house).
 ```
@@ -680,6 +680,23 @@ Events: 'enemyAlert' (c), 'enemySuspect' (c), 'enemyAttack' (c, kind), 'enemyLos
 ```
 
 kit: `enemies`, `enemy`, `enemyKind`, `noise`
+
+## evenings
+
+*kits · on · needs render, level, weather, walkers · uses houses, villagers, hero*
+
+```
+EVENINGS: the village at night. From dusk some house windows light up, street lamps glow and the campfire throws
+light; villagers (kits/villagers) walk home to the nearest house door and go in, and come back out in the morning
+(the lamplighter stays out all night); market stalls close (kits/dressing gives them hours). It follows the clock of
+kits/weather ("daynight" in the game file, kit.setHour). A few real lights (3 by default) move to the lamps and fires
+nearest her, so the cost stays the same however many lamps a village has; they are only made when the game's clock
+can reach night.
+"evenings": { "home": true, "lights": 3 }    home: false keeps villagers out; lights: 0 for glowing bulbs only
+kit.evening() -> { lit, home: n gone in, lamps, lights }.
+```
+
+kit: `evening`
 
 ## extras
 
@@ -830,10 +847,11 @@ hut (small, straw roof). Without a style the size picks one. `face` is the door'
 +z, +x, -x); without it the door faces the nearest path, else south. Walls are solid; gable roofs are two ramps
 she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
 house. Plastered walls and roof shingles take the house's own colours with the textured look.
+At night some windows light up (kits/evenings: kit.houseLights(on)); kit.houseDoors() -> where each door is.
 kit.house(x0, z0, x1, z1, opts), kit.houseStyles().
 ```
 
-kit: `house`, `houseStyles`
+kit: `house`, `houseDoors`, `houseLights`, `houseStyles`
 
 ## hud
 
@@ -1761,7 +1779,8 @@ morph, a glide, a tail hang), and get knocked flat by cars, by anyone at a sprin
 wrecking ball, then get up. Items, lock-on and powers can hit and snare them.
 { "type": "walkers", "route": [[x, z], ...], "count": 6 }      people walking a route (a loop) on any level
 kit.pedestrians(route, count) adds them from code; kit.pedestrians() lists who is out walking;
-kit.addPedestrian(x, z) one on the nearest route; kit.knockPedestrian(p, vx, vy, vz).
+kit.addPedestrian(x, z) one on the nearest route; kit.knockPedestrian(p, vx, vy, vz). A walker with state 'goto' and
+gotoAt [x, z] walks there and goes away (p.away: not drawn, not out) until something clears p.away.
 Content packs add routes, crossings and a walk signal (gb.walkers.addLoop, crossing, setSignal). Tune: how many of
 the crowd are out (people a game adds are always out) and how fast a body has to be going to knock one over.
 ```

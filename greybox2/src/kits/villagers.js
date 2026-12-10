@@ -10,8 +10,8 @@
 GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], uses: ['economy', 'quests', 'travel', 'dressing', 'weather'] }, (gb) => {
   const game = gb.game, cfg = Object.assign({ errands: true, pay: 1 }, game.villagers || {});
   const hero = () => gb.hero.hero;
-  const ROLES = [['Baker', '#d9a45b'], ['Farmer', '#7aa34a'], ['Weaver', '#a678c9'], ['Fisher', '#4f8fc0'], ['Miller', '#bfae7a'], ['Potter', '#c0704a'],
-    ['Shepherd', '#b8b2a0'], ['Carpenter', '#9a6a3a'], ['Herbalist', '#5fae7c'], ['Lamplighter', '#d8b830'], ['Smith', '#6a7078'], ['Beekeeper', '#e0a820']];
+  const ROLES = [['Baker', '#d9a45b'], ['Farmer', '#7aa34a'], ['Weaver', '#a678c9'], ['Fisher', '#4f8fc0'], ['Miller', '#bfae7a'], ['Lamplighter', '#d8b830'],
+    ['Shepherd', '#b8b2a0'], ['Carpenter', '#9a6a3a'], ['Herbalist', '#5fae7c'], ['Potter', '#c0704a'], ['Smith', '#6a7078'], ['Beekeeper', '#e0a820']];
   const OWN = { Baker: 'The ovens have been going since dawn.', Farmer: 'Rain soon, I can smell it. Good for the beans.', Weaver: 'I have a cloak half done on the loom.',
     Fisher: 'Nothing biting today. Yesterday, three!', Miller: 'The wheel creaks, but she turns.', Potter: 'Mind the jugs drying by my door.', Shepherd: 'One of the lambs keeps wandering off.',
     Carpenter: 'Every gate in this place, I hung.', Herbalist: 'Mint for the stomach, sage for the head.', Lamplighter: 'I light every lamp here when it gets dark.',
@@ -83,7 +83,7 @@ GB.module('villagers', { needs: ['walkers', 'interact', 'dialogue', 'hero'], use
     }
     ch.push({ text: 'Bye.' });
     const done = e && e.state === 'done';
-    nodes.hello = { who: v.role, text: done ? 'Thank you again for the help!' : pick(HI, v.id + (v.talks || 0)) + ' ' + OWN[v.role], choices: ch };
+    nodes.hello = { who: v.role, text: (gb.kit.isNight && gb.kit.isNight() ? (v.role === 'Lamplighter' ? 'Evening! Every lamp lit, as promised. ' : 'Late, isn\'t it? I should be getting home. ') : '') + (done ? 'Thank you again for the help!' : pick(HI, v.id + (v.talks || 0)) + ' ' + OWN[v.role]), choices: ch };
     nodes.hint = { text: hint(v), choices: [{ text: 'Anything else?', goto: 'hello' }, { text: 'Thanks. Bye.' }] };
     const E = v.errand || (cfg.errands ? (v.errand = makeErrand(v)) : null);
     if (E && E.kind === 'bring') nodes.ask = { text: 'Could you bring me ' + E.n + ' ' + E.good + (E.n > 1 ? 's' : '') + "? I'll pay " + E.pay + ' coins.', choices: [{ text: 'Happy to.', goto: 'yes' }, { text: 'Maybe later.' }] };

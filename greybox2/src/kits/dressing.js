@@ -15,7 +15,7 @@
    Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
    health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
    honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
-   its own wares; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
+   its own wares, open 7:00 to 21:00 unless "hours" says; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
    piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
    kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house). */
 GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature', 'links', 'seats', 'streets', 'interact', 'economy', 'health', 'weather', 'missions', 'hero', 'sound', 'ui'] }, (gb) => {
@@ -132,7 +132,7 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
     else if (k === 'beehive') it({ name: 'Beehive', pos: at(0), when: () => ready(), prompt: () => 'Collect honey', use: (c) => { give(c, 'honey', 1); regrow(90); } });
     else if (k === 'mailbox') { let read = false; it({ name: 'Mailbox', pos: at(0), when: () => !read, prompt: () => 'Check the mail', use: (c) => { read = true; if (gb.kit.earn) gb.kit.earn(5, c); say('A letter with a few coins inside: "For the neighbour who helps out."'); } }); }
     else if (k === 'stall' && s.shop !== false && gb.things('shop')) { const r2 = rngOf((s.seed || 1) * 31 + 5), wares = [['vegetable', 'apple', 'honey', 'potion'], ['potion', 'herb', 'honey'], ['bat', 'potion', 'gem']][Math.floor(r2() * 3)];
-      sub(h, { type: 'shop', bare: true, at: [x + fx * 0.2, y, z + fz * 0.2], yaw, name: s.name || pick(r2, ['Fruit stall', 'Market stall', 'Trader', 'Grocer']), sells: s.sells || wares }); goodsReady(); }
+      sub(h, { type: 'shop', bare: true, at: [x + fx * 0.2, y, z + fz * 0.2], yaw, name: s.name || pick(r2, ['Fruit stall', 'Market stall', 'Trader', 'Grocer']), sells: s.sells || wares, hours: s.hours === undefined ? [7, 21] : s.hours || undefined }); goodsReady(); }
     else if (k === 'anvil' && gb.things('workbench')) sub(h, { type: 'workbench', bare: true, at: [x, y, z], yaw });
     h.useState = state;
   }
