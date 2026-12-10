@@ -7,7 +7,7 @@
 
   const KEYS = '<div class="keys"><span><kbd>WASD</kbd> move</span><span><kbd>Mouse</kbd> aim</span><span><kbd>Click</kbd> strike · hold and release for a heavy blow</span><span><kbd>Space</kbd> dodge</span><span><kbd>Shift</kbd> or <kbd>Right-click</kbd> parry · hold to block</span><span><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> abilities</span><span><kbd>F</kbd> ultimate</span><span><kbd>C</kbd> potion</span><span><kbd>G</kbd> taunt the crowd</span><span><kbd>T</kbd> call your Second</span><span><kbd>E</kbd> talk · use, in the market</span><span><kbd>Esc</kbd> pause</span></div>';
   const PAD = '<div class="keys"><span><kbd>Left stick</kbd> move</span><span><kbd>Right stick</kbd> aim</span><span><kbd>X</kbd> / <kbd>RT</kbd> strike · hold for heavy</span><span><kbd>A</kbd> dodge · talk · select</span><span><kbd>LT</kbd> parry · hold to block</span><span><kbd>LB</kbd> <kbd>RB</kbd> <kbd>Y</kbd> abilities</span><span><kbd>B</kbd> ultimate · back</span><span><kbd>D-pad up</kbd> potion</span><span><kbd>D-pad down</kbd> taunt</span><span><kbd>D-pad left</kbd> Second</span><span><kbd>Menu</kbd> pause</span></div>';
-  const TOUCH = '<div class="keys"><span>Left thumb: move</span><span>Right buttons: strike, dodge, parry, abilities</span><span>Tap a name in the market to walk there</span><span>The ☰ button pauses</span></div>';
+  const TOUCH = '<div class="keys"><span>Left thumb: move</span><span>Right buttons: strike, dodge, parry, abilities</span><span>Tap a name in the market to walk there</span><span>The Pause button pauses (☰ Menu in the market)</span></div>';
 
   const resume = () => { ui.close(); if (F().active) F().paused = false; if (ui.topbar && inWorld()) ui.topbar(); };
   ui.pauseMenu = function () {

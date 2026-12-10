@@ -231,14 +231,17 @@
       const off = p.x < -w / 2 || p.x > innerWidth + w / 2 || p.y < top0 || p.y > innerHeight - 8;
       let px = hw * 2 < innerWidth ? Math.max(hw, Math.min(innerWidth - hw, p.x)) : p.x, py = Math.max(top0 + h / 2, p.y), ok = !off || keep;
       if (ok && vis) { let tries = 0; const hits = () => placed.some(q => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < (q.h + h) / 2 + 1);
-        while (hits() && tries < 2) { py += h + 2; tries++; } if (hits() && !keep) ok = false; }
+        const x0 = px, y0 = py; while (hits() && tries < 2) { py += h + 2; tries++; }
+        if (hits()) { for (const dx of [w + 8, -(w + 8)]) { px = Math.max(hw, Math.min(innerWidth - hw, x0 + dx)); py = y0; if (!hits()) break; } }
+        if (hits()) { px = x0; py = y0 + (h + 2) * 2; if (keep) while (hits() && tries < 6) { py += h + 2; tries++; } }
+        if (hits() && !keep) ok = false; }
       el._lay = ok; if (ok) { if (vis) placed.push({ x: px, y: py, w, h }); el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,-50%)'; } });
     place.spots.forEach((sp, i) => {
       const el = tagEls[i];
       // a name only when you are close to it; a small marker from further off, and only where there is a reason to go
       const locked = sp.x < -50 || !!(sp.isLocked && sp.isLocked()), wk = W.walker, close = sp === near || Math.hypot(sp.x - wk.x, sp.z - wk.z) < 4.4, badge = !!(sp.badge && sp.badge()), goal = !!(G.goalSpot && G.goalSpot() === sp);
       el.classList.toggle('near', sp === near); el.classList.toggle('far', !close); el.classList.toggle('goal', goal); el.classList.toggle('badge', badge);
-      el.classList.toggle('shut', locked); el.style.zIndex = sp === near ? 3 : close ? 2 : goal || badge ? 1 : 0;
+      el.classList.toggle('shut', locked); el.style.zIndex = sp === near ? 4 : goal ? 3 : close ? 2 : badge ? 1 : 0;
       el.style.display = hide || sp.x < -50 || !el._lay ? 'none' : '';       // names stay on: small from a distance, full size up close
     });
   }
@@ -278,7 +281,11 @@
     tags((sc === 'hub' || sc === 'hideout') ? W.walker.place : null, G.near);
     const pr = $('prompt'); if (G.near) { pr.textContent = (In.usingPad ? '(A) ' : '') + G.near.act; pr.className = 'big'; } else pr.className = 'big hidden';
     { const rc = $('roomchip'), on = sc === 'hideout' && !G.placing && !G.ui.isOpen(); rc.className = on ? '' : 'hidden'; if (on) { const t2 = (In.usingPad ? '(View) ' : '') + 'Comfort ' + (G.roomComfort || 0) + ' · ' + G.comfortName(G.roomComfort || 0); if (rc.textContent !== t2) rc.textContent = t2; } }
-    { const ob = $('objective'), on = (sc === 'hub' || sc === 'hideout') && !G.ui.isOpen() && !G.placing && !G.talk; ob.className = on ? '' : 'hidden'; if (on && (T * 2 | 0) !== ob._t) { ob._t = T * 2 | 0; const tx = G.objective(); if (ob.textContent !== tx) ob.textContent = tx; } }
+    { const ob = $('objective'), on = (sc === 'hub' || sc === 'hideout') && !G.ui.isOpen() && !G.placing && !G.talk; ob.className = on ? '' : 'hidden'; if (on && (T * 2 | 0) !== ob._t) { ob._t = T * 2 | 0; const tx = G.objective(); if (ob.textContent !== tx) ob.textContent = tx; } 
+      /* the objective line and the comfort chip sit under the top bar wherever it ends: on a phone held upright it can wrap to three rows */
+      const tb = $('topbar'), rc = $('roomchip'), port = innerHeight > innerWidth; let y = tb && tb.offsetHeight ? tb.getBoundingClientRect().bottom + 6 : 0;
+      if (on && y) { const v = y.toFixed(0) + 'px'; if (ob.style.top !== v) ob.style.top = v; y = ob.getBoundingClientRect().bottom + 6; } else if (ob.style.top) ob.style.top = '';
+      if (rc && port && y && rc.className === '') { const v = y.toFixed(0) + 'px'; if (rc.style.top !== v) rc.style.top = v; } else if (rc && rc.style.top) rc.style.top = ''; }
     $('decorBtn').textContent = In.usingPad ? '(Y) Decorate' : 'Decorate'; $('decorBtn').className = sc === 'hideout' && !G.placing && !G.ui.isOpen() ? '' : 'hidden';
     $('touch').className = In.touch && (sc === 'fight' || ((sc === 'hub' || sc === 'hideout') && !G.placing && !G.ui.isOpen())) ? (sc === 'fight' ? 'fight' : '') : 'hidden';
     gfx.updateFires(T); gfx.updateParticles(dt); gfx.updateFloats(dt);

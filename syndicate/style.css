@@ -1006,3 +1006,18 @@ body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacit
 @media (orientation: portrait) { #roomchip { top: calc(9.4rem + var(--st)); } }
 /* in practice the crowd does not count, and the drill clock takes its place */
 body.drilling .hud-mid > :not(#pauseBtn) { visibility: hidden; }
+/* touch suite: no text under 11px on a touch screen, and the small buttons a thumb can find */
+@media (pointer: coarse) {
+  .hud-status, .hype-label, .hud-mid, #pauseBtn, #tTaunt, .c-skip, #talk .c-skip, .tk-hint, .acct small, .pagegrid .stat small, #tbPlaces, .tb-box small, .cat-comf, .cmore summary { font-size: 11px; letter-spacing: 0.04em; }
+  .builder .bsteps button { font-size: 11px; white-space: normal; line-height: 1.1; letter-spacing: 0; padding: 0.3em 0.1em; }
+  .t-foot { font-size: 11px; }
+  .hud-status *, .hype-label *, .bar.hp span, #touch .tbtn, .hype-lab { font-size: 11px !important; }
+  #dicebar button, #placebar button, .c-skip, #talk .c-skip, #cine .c-skip { min-height: 44px; }
+  #dicebar .dgames button { min-height: 48px; }
+  details > summary, .lore summary, .cmore summary { min-height: 44px; display: flex; align-items: center; }
+  .tag { min-height: 36px; }
+  #panel .card input[type=text], #panel .card input:not([type]) { min-height: 44px; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .hud-mid { top: calc(6.7rem + var(--st)); }
+}
