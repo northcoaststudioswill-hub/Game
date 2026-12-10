@@ -1,0 +1,12 @@
+{
+  "note": "Where the catalogue scans. path is relative to greybox2/ (the repos sit side by side). Paths matching skip are never read.",
+  "skip": ["muse/", "/muse/", "archive/studio/muse/", "greybox2/"],
+  "repos": [
+    { "name": "Game", "path": "../../Game", "github": "northcoaststudioswill-hub/Game" },
+    { "name": "north-coast-kit", "path": "../../north-coast-kit-", "github": "northcoaststudioswill-hub/north-coast-kit-" },
+    { "name": "itsforfun", "path": "../../itsforfun", "github": "northcoaststudioswill-hub/itsforfun" },
+    { "name": "oz", "path": "../../oz", "github": "northcoaststudioswill-hub/oz" },
+    { "name": "renderit", "path": "../../renderit", "github": "northcoaststudioswill-hub/renderit" },
+    { "name": "kira", "path": "../../kira", "github": "northcoaststudioswill-hub/kira" }
+  ]
+}

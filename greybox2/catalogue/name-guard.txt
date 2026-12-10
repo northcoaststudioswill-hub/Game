@@ -1,0 +1,17 @@
+# Names that must not appear in catalogue labels, descriptions or tags (the owner's characters, and anyone real).
+# One per line, case sensitive. tools/catalogue_check.js reads it. Add names as new games bring them.
+Will
+Erin
+Louie
+Kael
+Wren
+Bibi
+Bottie
+Corbin
+Ruby
+Marcus
+Bessie
+Tender
+Astra
+Kira
+Aaron

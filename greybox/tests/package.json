@@ -1,0 +1,7 @@
+{
+  "name": "greybox-tests",
+  "private": true,
+  "description": "Browser tests for the greybox kit",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": { "playwright": "^1.40.0" }
+}

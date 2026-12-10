@@ -1,0 +1,8824 @@
+{
+ "scale": 0.5,
+ "notes": "Source: the course kit (kitCourse + KIT_COURSES + KIT_MEDALS) is byte-identical in north-coast-kit@claude/master-library archive/games/lantern-league/index.html (lines 1183-1330) and itsforfun@claude/new-session-2knnjo index.html (lines 1192-1339); the itsforfun copy is ~11 h newer but differs only in UI/multiplayer code elsewhere. Extracted from itsforfun. Original units are already metres, but for a 1 m rolling ball (radius 0.5) with gravity 22 m/s^2, a 42 m/s speed cap and kickers launched at ~30 m/s, so jump gaps are 6-10 m with 6-12 m drops. Chosen scale 0.5 (original -> Greybox metres): gaps become 3-5 m and drops 3-6 m (a 4 m running jump clears 5 m easily when the landing is 3+ m lower), decks 5 -> 2.5 m wide, bridges 2.8 -> 1.4 m, the narrowest rail 2.4 -> 1.2 m, turn pads 7 -> 3.5 m, sweep pads 11 -> 5.5 m, seesaws 12 -> 6 m, run lengths 4-24 -> 2-12 m, slopes keep their angle. Side walls 0.9 -> 0.45 m (knee-high rails). Converter may clamp: if gap*0.5 > 4 and drop*0.5 < 1, shorten the gap to 4. Cursor model: start pad 8x8 at origin with walls l,r,b; cursor starts at [0,0,-4] heading -Z (heading h in degrees, forward = [-sin h, 0, -cos h]; 'L' turn adds +90). All move geometry above is in original units relative to that cursor; each deck's top surface runs a->b and the 0.8 m slab hangs below it. Suggested piece mapping: flat run/rest/turn/end/spur pads -> box (y = top - 0.8*scale); sloped run/bridge/ice/belt and the jump run-up/kicker/landing -> ramp (h = |dy|, run = L, dir from heading) on a box base; walls -> thin boxes; seesaw -> seesaw (length L, width w); sweep -> pad box + wreckingball at the pad centre (approximation: a swinging ball instead of a spinning bar); coins (cells, o.c) -> pickup coin; end -> box + flag; turn and rest pads are good checkpoint spots; prop -> skip or decorative box. Not directly mappable: ice (no low-friction surface; use a box with an ice color or skip), belt (no conveyor; approximate as a plain ramp, or a mover sliding along the deck), rock (a timed side-roll; nearest is a seesaw turned 90 deg, or a plain narrow box), pipe (no curved halfpipe; approximate with a floor box plus two inward ramps dir +-side, height ~0.74r), sweep's spinning bar (wreckingball), seesaw's 'next piece 1.3 lower' offset must be kept. The source has no pools or checkpoints; falling below the course (kill plane 14 under the lowest piece) is the failure. courses: all 45 kit courses (36 numbered 13-48 plus 9 'simulation' world courses without a number). id/label are new generic names; sourceId is the original id; par = original gold time in seconds for the pod (a runner will be slower). moves are copied exactly as data from the source, including scenery 'prop' moves. handBuilt: the 12 hand-built courses (01-12) plus the 'test-bench' sandbox, as plain piece data in original units. Each piece keeps its original fields (k, a/b/c, w, l, walls, wallH, motion, belt, chevron, surf, ext, skip, r, arc, seg...) and adds kind, at and size: deck/wall at = midpoint of a->b top line, size = [w, 0.8 thick, length]; pad at = c, size = [w, 0.8, l] (yaw in degrees, 0 = -Z); block at = centre, size = [w,h,l]; coin at = p. motion kinds: seesaw (weight tipping), rock (timed roll), slide (ferry: delta, period, dwell -> Greybox mover from=at, to=at+delta). chevron = a kicker ramp; ext = extra length at each end.",
+ "moves": {
+  "run": {
+   "what": "A straight (optionally sloped) deck with low side walls, continuing from the cursor in its current heading.",
+   "params": "['run', L, dy, o?]  L = length along heading; dy = height change over the length (negative = downhill); o.walls = wall sides string ('lr' default, '' none); o.w = width; o.c = number of coins spaced evenly along it (0.9 above deck); o.s/o.brake = bot route speed hints only.",
+   "geometry": "Deck from cursor a to b = a + heading*L + (0,dy,0); width o.w||5; slab 0.8 thick under the top line; side walls 0.4 thick x 0.9 high on each side named in walls (default both). Cursor moves to b."
+  },
+  "bridge": {
+   "what": "A narrow deck with no walls.",
+   "params": "['bridge', L, dy, o?]  as run; o.w width (default 2.8); o.c coins.",
+   "geometry": "Deck a->b, width o.w||2.8, 0.8 thick, no walls. Cursor moves to b."
+  },
+  "ice": {
+   "what": "A walled deck with almost no grip.",
+   "params": "['ice', L, dy, o?]  as run; o.c coins; o.w width.",
+   "geometry": "Deck a->b, width o.w||5, 0.8 thick, walls both sides (0.4x0.9), surface 'ice' (drag 0.1, friction 0.1, grip 0.2)."
+  },
+  "belt": {
+   "what": "A walled conveyor deck that carries you forward (often uphill).",
+   "params": "['belt', L, dy, o?]  o.speed = belt speed m/s (default 9); o.w width (default 4.4); o.c coins.",
+   "geometry": "Deck a->b, width o.w||4.4, 0.8 thick, walls both sides, surface drags you along the heading at o.speed||9 m/s."
+  },
+  "seesaw": {
+   "what": "A flat deck pivoting at its middle that tips under your weight; the next piece starts 1.3 lower so the tipped far end meets it.",
+   "params": "['seesaw', L, o?]  L = length; o.amp = max tilt degrees (default 10); o.w width (default 4.4); o.c coins.",
+   "geometry": "Flat deck a->b (dy 0), width o.w||4.4, 0.8 thick, no walls, pivot at centre, tips +-amp deg (weight 0.35, spring 1.5, damp 1.4). After it the cursor is b - (0,1.3,0)."
+  },
+  "rock": {
+   "what": "A flat deck that rolls side to side on a timer (about its long axis).",
+   "params": "['rock', L, o?]  o.amp = roll degrees (default 8); o.period seconds (default 4.5); o.w width (default 4.4); o.c coins.",
+   "geometry": "Flat deck a->b, width o.w||4.4, 0.8 thick, no walls, rolls +-amp deg sinusoidally about its centre line with the given period. Cursor moves to b."
+  },
+  "pipe": {
+   "what": "A halfpipe channel you can ride up the sides of.",
+   "params": "['pipe', L, dy, o?]  o.r = radius (default 5); o.c coins (1.1 above the floor line).",
+   "geometry": "Bottom line a->b; 11 flat strips 0.6 thick arranged round a circle of radius o.r||5 spanning +-75 deg from the bottom (total arc 150 deg, so walls reach about r*(1-cos75)=0.74r high, ~3.7 for r=5; total width about 2r*sin75=1.93r, ~9.7). Cursor moves to b."
+  },
+  "rest": {
+   "what": "A wide flat walled pad to stop on.",
+   "params": "['rest', L, o?]  L = length; o.w width (default 9); o.c coins.",
+   "geometry": "Flat pad centred L/2 ahead, w o.w||9 x l L, 0.8 thick, walls left and right. Cursor moves L ahead (no height change)."
+  },
+  "turn": {
+   "what": "A square corner pad; the heading turns 90 degrees.",
+   "params": "['turn', 'L'|'R', o?]  o.w = pad size (default 7); o.c truthy = one coin in the middle.",
+   "geometry": "Square pad W x W (W=o.w||7), 0.8 thick, centred W/2 ahead of the cursor; walls on the far side and the outer side ('R' turn: left+far walls; 'L' turn: right+far). Heading changes by 90 deg (R = clockwise seen from above), cursor goes to the pad edge W/2 from centre along the new heading."
+  },
+  "sweep": {
+   "what": "A square walled pad with a spinning horizontal bar in the middle that knocks you off.",
+   "params": "['sweep', o]  o.size = pad size (default 10; all courses use 11); o.rate = spin rad/s, sign = direction (default 1.0); o.c coins.",
+   "geometry": "Pad S x S (S=o.size||10), 0.8 thick, walls left and right; bar length S*0.5, 0.9 tall, 0.6 thick, bottom 0.05 above the pad (centre 0.5 up), spinning about the vertical axis at the pad centre; bounce 0.9, kick 4. Cursor moves S ahead."
+  },
+  "jump": {
+   "what": "A downhill run-up, a kicker ramp, an open gap with a drop, and a long landing deck.",
+   "params": "['jump', o]  o.gap = horizontal gap (default 8); o.drop = how far lower the landing is (default 8); o.app = run-up length (default 18); o.appDrop = run-up height change (default -4); o.land = landing length (default 22); o.landDrop = landing slope (default -0.6); o.w = landing width (default 6); o.c = coins on landing (default 1).",
+   "geometry": "1) walled run-up deck, length app, dy appDrop, width 5. 2) chevron kicker deck length 4 rising 0.8, width 5, no walls. 3) gap: cursor moves gap ahead and drop down. 4) walled landing deck length land, dy landDrop, width w. Cursor ends at the end of the landing."
+  },
+  "spur": {
+   "what": "A junction pad with a dead-end side branch holding a coin; the main route carries straight on.",
+   "params": "['spur', 'L'|'R', len]  side of the branch; len = branch deck length (default 7).",
+   "geometry": "Junction pad 6 wide x 6 long centred 3 ahead, wall only on the side away from the branch. Branch: deck starting 3 to that side of the pad centre, length len, width 4, walls both sides; end pad 5 wide x 4 long beyond it with walls left, right and far; one coin at the end of the branch deck (0.9 up). Cursor moves 6 ahead along the main heading."
+  },
+  "prop": {
+   "what": "Scenery only (no collision in course terms); placed beside or over the course at the cursor.",
+   "params": "['prop', kind, 'L'|'R', o]  kind = scenery model name; side; o.side = lateral offset (default 9); o.over = 1 puts it over the track centre (arch/gantry); o.fwd = forward offset; o.dy = height offset; other fields (text, r, n, span, s, ph, turn, len, h, from, teal) are passed through to the model.",
+   "geometry": "No pieces. Position = cursor + right*(side, negative for L) + heading*fwd + (0,dy,0); faces the course."
+  },
+  "end": {
+   "what": "The finish pad with the finish gate.",
+   "params": "['end', o?]  o.w = pad width (default 11).",
+   "geometry": "Pad o.w||11 wide x 14 long centred 7 ahead, 0.8 thick, walls left, right and far; finish gate (two posts 0.6x3.4, opening 7 wide) 8 ahead of the cursor."
+  }
+ },
+ "courses": [
+  {
+   "id": "gentle-steps",
+   "label": "Gentle Steps",
+   "world": "sky",
+   "difficulty": 1,
+   "sourceId": "pale-steps",
+   "par": 13.5,
+   "moves": [
+    [
+     "run",
+     18,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     16,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     16,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "ring-road",
+   "label": "Ring Road",
+   "world": "sky",
+   "difficulty": 1,
+   "sourceId": "ring-road",
+   "par": 17.5,
+   "moves": [
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     18,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     12,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     16,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "open-rail",
+   "label": "Open Rail",
+   "world": "sky",
+   "difficulty": 2,
+   "sourceId": "open-sky",
+   "par": 11.5,
+   "moves": [
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "bridge",
+     16,
+     0,
+     {
+      "c": 2
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "jump",
+     {
+      "gap": 6,
+      "drop": 6,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "downhill-jumps",
+   "label": "Downhill Jumps",
+   "world": "sky",
+   "difficulty": 2,
+   "sourceId": "long-glide",
+   "par": 14,
+   "moves": [
+    [
+     "run",
+     12,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 8,
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "zigzag-tiles",
+   "label": "Zigzag Tiles",
+   "world": "sky",
+   "difficulty": 2,
+   "sourceId": "tile-maze",
+   "par": 17.5,
+   "moves": [
+    [
+     "run",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "bridge",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "bridge",
+     12,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "wide-loop",
+   "label": "Wide Loop",
+   "world": "meadow",
+   "difficulty": 1,
+   "sourceId": "farm-stand",
+   "par": 12.5,
+   "moves": [
+    [
+     "run",
+     16,
+     -1,
+     {
+      "c": 2,
+      "w": 7
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 9
+     }
+    ],
+    [
+     "run",
+     16,
+     -1,
+     {
+      "c": 1,
+      "w": 7
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 9
+     }
+    ],
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 2,
+      "w": 7
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "field-sweeper",
+   "label": "Field Sweeper",
+   "world": "meadow",
+   "difficulty": 2,
+   "sourceId": "sprout-fields",
+   "par": 13.5,
+   "moves": [
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": 0.9
+     }
+    ],
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "narrow-paths",
+   "label": "Narrow Paths",
+   "world": "meadow",
+   "difficulty": 3,
+   "sourceId": "the-paths",
+   "par": 18,
+   "moves": [
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "bridge",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "bridge",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "twin-sweepers-hedge",
+   "label": "Twin Sweepers and Hedge Jump",
+   "world": "meadow",
+   "difficulty": 3,
+   "sourceId": "lawn-bowls",
+   "par": 18.5,
+   "moves": [
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": 0.8
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": -1.1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "seesaw-pair",
+   "label": "Seesaw Pair",
+   "world": "lake",
+   "difficulty": 2,
+   "sourceId": "tipping-point",
+   "par": 13.5,
+   "moves": [
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "seesaw",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "seesaw",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "rocking-pier",
+   "label": "Rocking Pier",
+   "world": "lake",
+   "difficulty": 2,
+   "sourceId": "rocking-pier",
+   "par": 14,
+   "moves": [
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rock",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "rock",
+     12,
+     {
+      "c": 1,
+      "amp": 10
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "long-lake",
+   "label": "Long Lake",
+   "world": "lake",
+   "difficulty": 3,
+   "sourceId": "no-far-side",
+   "par": 16.5,
+   "moves": [
+    [
+     "run",
+     16,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "seesaw",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "patience-run",
+   "label": "Patience Run",
+   "world": "lake",
+   "difficulty": 3,
+   "sourceId": "fond-of-a-light",
+   "par": 13.5,
+   "moves": [
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "seesaw",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "rock",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "seesaw",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "short-halfpipe",
+   "label": "Short Halfpipe",
+   "world": "cavern",
+   "difficulty": 1,
+   "sourceId": "burrow-run",
+   "par": 7,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "pipe",
+     24,
+     -3,
+     {
+      "c": 2
+     }
+    ],
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "two-pipes",
+   "label": "Two Pipes and a Corner",
+   "world": "cavern",
+   "difficulty": 2,
+   "sourceId": "spore-lamps",
+   "par": 12,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "pipe",
+     20,
+     -3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     6,
+     0
+    ],
+    [
+     "turn",
+     "R",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "run",
+     6,
+     0
+    ],
+    [
+     "pipe",
+     20,
+     -3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "slick-floor",
+   "label": "Slick Floor",
+   "world": "cavern",
+   "difficulty": 3,
+   "sourceId": "flooded-vault",
+   "par": 13,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "ice",
+     16,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "ice",
+     16,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "pipe-sweeper-jump",
+   "label": "Pipe, Sweeper, Jump",
+   "world": "cavern",
+   "difficulty": 3,
+   "sourceId": "ember-core",
+   "par": 16,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "pipe",
+     22,
+     -3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     6,
+     0
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "three-pipes",
+   "label": "Three Pipe Loop",
+   "world": "cavern",
+   "difficulty": 3,
+   "sourceId": "hearth-loop",
+   "par": 15.5,
+   "moves": [
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "pipe",
+     18,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     4,
+     0
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "run",
+     4,
+     0
+    ],
+    [
+     "pipe",
+     18,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     4,
+     0
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "run",
+     4,
+     0
+    ],
+    [
+     "pipe",
+     18,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     6,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "belt-row",
+   "label": "Belt Row",
+   "world": "server",
+   "difficulty": 1,
+   "sourceId": "rack-row",
+   "par": 12.5,
+   "moves": [
+    [
+     "run",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "belt",
+     16,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     16,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "cold-aisle",
+   "label": "Cold Aisle",
+   "world": "server",
+   "difficulty": 3,
+   "sourceId": "cold-aisle",
+   "par": 15,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "ice",
+     18,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "ice",
+     18,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "belt",
+     14,
+     2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "belts-up-and-drop",
+   "label": "Belts Up and Drop",
+   "world": "server",
+   "difficulty": 3,
+   "sourceId": "spawn-point",
+   "par": 16,
+   "moves": [
+    [
+     "belt",
+     14,
+     2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "belt",
+     14,
+     2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 8,
+      "appDrop": -3,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "four-belts",
+   "label": "Four Belts",
+   "world": "server",
+   "difficulty": 2,
+   "sourceId": "billboard-belt",
+   "par": 15,
+   "moves": [
+    [
+     "belt",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     14,
+     1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     14,
+     1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "belt",
+     18,
+     -2,
+     {
+      "c": 1,
+      "speed": 12
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "ledge-line",
+   "label": "Ledge Line",
+   "world": "rooftop",
+   "difficulty": 2,
+   "sourceId": "ledge-line",
+   "par": 13.5,
+   "moves": [
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "bridge",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "bridge",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "long-rail-jump",
+   "label": "Long Rail and Jump",
+   "world": "rooftop",
+   "difficulty": 3,
+   "sourceId": "tether-rail",
+   "par": 12,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "bridge",
+     20,
+     0,
+     {
+      "c": 2,
+      "w": 2.4
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "patrol-sweepers",
+   "label": "Patrol Sweepers",
+   "world": "rooftop",
+   "difficulty": 3,
+   "sourceId": "drone-patrol",
+   "par": 14,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": 1.1
+     }
+    ],
+    [
+     "bridge",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": -1.2
+     }
+    ],
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "triple-jump",
+   "label": "Triple Jump",
+   "world": "rooftop",
+   "difficulty": 3,
+   "sourceId": "lit-windows",
+   "par": 15,
+   "moves": [
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 6,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 6,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "long-stair",
+   "label": "Long Stair",
+   "world": "underground",
+   "difficulty": 2,
+   "sourceId": "long-stair",
+   "par": 16.5,
+   "moves": [
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     10,
+     -2
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     10,
+     -2
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "garden-bridges",
+   "label": "Garden Bridges",
+   "world": "underground",
+   "difficulty": 2,
+   "sourceId": "glow-gardens",
+   "par": 12.5,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "bridge",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6,
+     {
+      "w": 10
+     }
+    ],
+    [
+     "bridge",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6,
+     {
+      "w": 10
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "bridge",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "bottom-level",
+   "label": "Bottom Level",
+   "world": "underground",
+   "difficulty": 4,
+   "sourceId": "level-nine",
+   "par": 17,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": -1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 10,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "everything-falls",
+   "label": "Something to Fall Off",
+   "world": "underground",
+   "difficulty": 4,
+   "sourceId": "taking-bets",
+   "par": 19.5,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "bridge",
+     12,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "seesaw",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "pipe-and-corners",
+   "label": "Pipe and Corners",
+   "world": "underground",
+   "difficulty": 3,
+   "sourceId": "blue-light",
+   "par": 13,
+   "moves": [
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "pipe",
+     20,
+     -3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "run",
+     6,
+     0
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "bridge",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "belt-climb",
+   "label": "Belt Climb",
+   "world": "foundry",
+   "difficulty": 3,
+   "sourceId": "air-shafts",
+   "par": 14,
+   "moves": [
+    [
+     "prop",
+     "s_gantry",
+     "L",
+     {
+      "over": 1,
+      "span": 7,
+      "fwd": 1.2,
+      "text": "RISER 9"
+     }
+    ],
+    [
+     "prop",
+     "s_stack",
+     "R",
+     {
+      "side": 11.5,
+      "fwd": 9,
+      "dy": -8,
+      "s": 0.7
+     }
+    ],
+    [
+     "prop",
+     "s_barge",
+     "L",
+     {
+      "side": 17,
+      "fwd": 11,
+      "dy": -4,
+      "ph": 1,
+      "turn": 1.2
+     }
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_valves",
+     "L",
+     {
+      "side": 6.4,
+      "fwd": 3.5,
+      "n": 3,
+      "text": "BANK 7",
+      "r": 2.9
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_mooring",
+     "L",
+     {
+      "side": 5.4,
+      "fwd": 3.5,
+      "r": 1.5
+     }
+    ],
+    [
+     "prop",
+     "s_barge",
+     "L",
+     {
+      "side": 14,
+      "fwd": 6,
+      "dy": -1.5,
+      "ph": 2.2
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_gate",
+     "L",
+     {
+      "over": 1,
+      "span": 9.6,
+      "text": "THE COUNT IS KEPT"
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "prop",
+     "s_statue",
+     "L",
+     {
+      "side": 6.2,
+      "fwd": -1,
+      "r": 1.6,
+      "h": 3.6
+     }
+    ],
+    [
+     "prop",
+     "s_statue",
+     "R",
+     {
+      "side": 6.2,
+      "fwd": -1,
+      "r": 1.6,
+      "h": 3.6
+     }
+    ],
+    [
+     "run",
+     16,
+     -6,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_watcher",
+     "R",
+     {
+      "side": 6.6,
+      "r": 1.7
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "belt-ladder",
+   "label": "Belt Ladder and Long Jump",
+   "world": "foundry",
+   "difficulty": 3,
+   "sourceId": "soot-ladder",
+   "par": 13.5,
+   "moves": [
+    [
+     "prop",
+     "s_standards",
+     "L",
+     {
+      "side": 6.6,
+      "fwd": 7,
+      "n": 3,
+      "r": 3.3,
+      "from": 0
+     }
+    ],
+    [
+     "prop",
+     "s_standards",
+     "R",
+     {
+      "side": 6.6,
+      "fwd": 7,
+      "n": 3,
+      "r": 3.3,
+      "from": 3
+     }
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_gate",
+     "L",
+     {
+      "over": 1,
+      "span": 9.6,
+      "text": "DOCK STAIR"
+     }
+    ],
+    [
+     "prop",
+     "s_column",
+     "L",
+     {
+      "side": 5.8,
+      "fwd": 4,
+      "r": 0.9
+     }
+    ],
+    [
+     "prop",
+     "s_column",
+     "R",
+     {
+      "side": 5.8,
+      "fwd": 4,
+      "r": 0.9,
+      "teal": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_bell",
+     "L",
+     {
+      "side": 7,
+      "fwd": 2.5,
+      "r": 2.4
+     }
+    ],
+    [
+     "prop",
+     "s_meter",
+     "R",
+     {
+      "side": 6.2,
+      "fwd": 2.5,
+      "r": 1.4
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_gate",
+     "L",
+     {
+      "over": 1,
+      "span": 7,
+      "text": "MOORING ONE"
+     }
+    ],
+    [
+     "prop",
+     "s_barge",
+     "L",
+     {
+      "side": 12,
+      "fwd": 8,
+      "dy": -3,
+      "ph": 0.4
+     }
+    ],
+    [
+     "prop",
+     "s_barge",
+     "R",
+     {
+      "side": 12.5,
+      "fwd": 13,
+      "dy": -1,
+      "ph": 2
+     }
+    ],
+    [
+     "prop",
+     "s_crane",
+     "R",
+     {
+      "side": 11,
+      "fwd": 25,
+      "dy": -5,
+      "r": 3.2
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 12,
+      "appDrop": -2,
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_watcher",
+     "L",
+     {
+      "side": 6.6,
+      "r": 1.7
+     }
+    ],
+    [
+     "prop",
+     "s_sled",
+     "R",
+     {
+      "side": 5.6,
+      "fwd": -4,
+      "r": 3,
+      "turn": 1.57
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "hot-steps",
+   "label": "Hot Steps",
+   "world": "foundry",
+   "difficulty": 3,
+   "sourceId": "cinder-steps",
+   "par": 15,
+   "moves": [
+    [
+     "prop",
+     "s_laundry",
+     "L",
+     {
+      "over": 1,
+      "span": 7.4,
+      "fwd": 1.2
+     }
+    ],
+    [
+     "prop",
+     "s_posters",
+     "R",
+     {
+      "side": 6.4,
+      "fwd": 5,
+      "r": 3.3
+     }
+    ],
+    [
+     "prop",
+     "s_camp",
+     "L",
+     {
+      "side": 6.6,
+      "fwd": 5,
+      "r": 3
+     }
+    ],
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_barrel",
+     "R",
+     {
+      "side": 5.6,
+      "fwd": 3.5,
+      "r": 1.7
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "prop",
+     "s_laundry",
+     "L",
+     {
+      "over": 1,
+      "span": 7,
+      "fwd": 3
+     }
+    ],
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_bell",
+     "L",
+     {
+      "side": 6.6,
+      "fwd": 3.5,
+      "r": 2.4
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "prop",
+     "s_board",
+     "L",
+     {
+      "side": 7.8,
+      "fwd": 5.5,
+      "r": 2
+     }
+    ],
+    [
+     "prop",
+     "s_valves",
+     "R",
+     {
+      "side": 7.8,
+      "fwd": 5.5,
+      "n": 3,
+      "text": "BANK 7",
+      "r": 2.9
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_laundry",
+     "L",
+     {
+      "over": 1,
+      "span": 7,
+      "fwd": 4
+     }
+    ],
+    [
+     "run",
+     10,
+     -2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_pipes",
+     "L",
+     {
+      "side": 4.9,
+      "fwd": 3.5,
+      "len": 7
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "prop",
+     "s_sled",
+     "L",
+     {
+      "side": 5.2,
+      "fwd": 4,
+      "r": 3,
+      "turn": 1.57
+     }
+    ],
+    [
+     "prop",
+     "s_barrel",
+     "R",
+     {
+      "side": 5,
+      "fwd": 6,
+      "r": 1.7
+     }
+    ],
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "high-rails",
+   "label": "High Rails",
+   "world": "foundry",
+   "difficulty": 4,
+   "sourceId": "proctors-view",
+   "par": 13,
+   "moves": [
+    [
+     "prop",
+     "s_tree",
+     "L",
+     {
+      "side": 5.6,
+      "fwd": -2,
+      "r": 1
+     }
+    ],
+    [
+     "prop",
+     "s_tree",
+     "R",
+     {
+      "side": 5.6,
+      "fwd": -2,
+      "r": 1
+     }
+    ],
+    [
+     "belt",
+     12,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_gate",
+     "L",
+     {
+      "over": 1,
+      "span": 9.6,
+      "text": "SERVICE KEEP TO THE LINE"
+     }
+    ],
+    [
+     "prop",
+     "s_colonnade",
+     "L",
+     {
+      "side": 7.4,
+      "fwd": 2.5,
+      "n": 3,
+      "r": 5.4
+     }
+    ],
+    [
+     "prop",
+     "s_colonnade",
+     "R",
+     {
+      "side": 7.4,
+      "fwd": 2.5,
+      "n": 3,
+      "r": 5.4
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "prop",
+     "s_barge",
+     "L",
+     {
+      "side": 14,
+      "fwd": 9,
+      "dy": -6,
+      "ph": 1,
+      "turn": 0.25
+     }
+    ],
+    [
+     "prop",
+     "s_barge",
+     "R",
+     {
+      "side": 17,
+      "fwd": 11,
+      "dy": -3.5,
+      "ph": 2.6,
+      "turn": -0.3
+     }
+    ],
+    [
+     "bridge",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_statue",
+     "L",
+     {
+      "side": 6.4,
+      "fwd": 2.5,
+      "r": 1.7
+     }
+    ],
+    [
+     "prop",
+     "s_statue",
+     "R",
+     {
+      "side": 6.4,
+      "fwd": 2.5,
+      "r": 1.7
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "prop",
+     "s_standards",
+     "L",
+     {
+      "side": 5.6,
+      "fwd": 6,
+      "n": 4,
+      "r": 4.3,
+      "from": 6
+     }
+    ],
+    [
+     "prop",
+     "s_watcher",
+     "R",
+     {
+      "side": 6.6,
+      "fwd": 6,
+      "s": 1.5,
+      "r": 1.8
+     }
+    ],
+    [
+     "rock",
+     12,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_litter",
+     "L",
+     {
+      "side": 7,
+      "fwd": 2.5,
+      "r": 2.6,
+      "turn": 1.57
+     }
+    ],
+    [
+     "prop",
+     "s_column",
+     "R",
+     {
+      "side": 5.8,
+      "fwd": 2.5,
+      "r": 0.9
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "prop",
+     "s_barge",
+     "L",
+     {
+      "side": 12,
+      "fwd": 6,
+      "dy": -5,
+      "ph": 4
+     }
+    ],
+    [
+     "bridge",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_tree",
+     "L",
+     {
+      "side": 5.2,
+      "fwd": 1,
+      "r": 1
+     }
+    ],
+    [
+     "prop",
+     "s_tree",
+     "R",
+     {
+      "side": 5.2,
+      "fwd": 1,
+      "r": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "the-works",
+   "label": "The Works",
+   "world": "foundry",
+   "difficulty": 5,
+   "sourceId": "the-works",
+   "par": 22,
+   "moves": [
+    [
+     "prop",
+     "s_gantry",
+     "L",
+     {
+      "over": 1,
+      "span": 7,
+      "fwd": 1.2,
+      "text": "FREIGHT 3"
+     }
+    ],
+    [
+     "prop",
+     "s_heart",
+     "L",
+     {
+      "side": 10.5,
+      "fwd": 1,
+      "dy": -0.4,
+      "turn": -1.5708,
+      "r": 5.6
+     }
+    ],
+    [
+     "belt",
+     12,
+     2,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_fans",
+     "L",
+     {
+      "over": 1,
+      "fwd": 9,
+      "dy": -3.5,
+      "n": 2
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "prop",
+     "s_pipes",
+     "L",
+     {
+      "side": 3.5,
+      "fwd": 7,
+      "len": 12,
+      "dy": -0.8
+     }
+    ],
+    [
+     "ice",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_valves",
+     "R",
+     {
+      "side": 7,
+      "fwd": 4,
+      "n": 4,
+      "text": "BANK 7",
+      "r": 3.5
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "prop",
+     "s_barrel",
+     "L",
+     {
+      "side": 7.4,
+      "fwd": 5.5,
+      "r": 1.7
+     }
+    ],
+    [
+     "prop",
+     "s_posters",
+     "R",
+     {
+      "side": 8.2,
+      "fwd": 5.5,
+      "r": 3.3
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "pipe",
+     18,
+     -3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_gate",
+     "L",
+     {
+      "over": 1,
+      "span": 7,
+      "text": "HEART-FURNACE",
+      "fwd": 1
+     }
+    ],
+    [
+     "run",
+     6,
+     0
+    ],
+    [
+     "prop",
+     "s_stack",
+     "L",
+     {
+      "side": 17,
+      "fwd": 30,
+      "dy": -32,
+      "s": 0.8,
+      "turn": -0.9
+     }
+    ],
+    [
+     "prop",
+     "s_barge",
+     "R",
+     {
+      "side": 12,
+      "fwd": 22,
+      "dy": -7,
+      "ph": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 9,
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "s_watcher",
+     "L",
+     {
+      "side": 6.6,
+      "r": 1.7
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "rail-mountain",
+   "label": "Rail Mountain",
+   "world": "simulation",
+   "difficulty": 5,
+   "sourceId": "mount-skill-issue",
+   "par": 20.5,
+   "moves": [
+    [
+     "belt",
+     12,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "bridge",
+     8,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "belt",
+     12,
+     3
+    ],
+    [
+     "bridge",
+     8,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     12,
+     3
+    ],
+    [
+     "bridge",
+     10,
+     0,
+     {
+      "c": 1,
+      "w": 2.4
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 12,
+      "appDrop": -2,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "four-jumps",
+   "label": "Four Jumps",
+   "world": "simulation",
+   "difficulty": 4,
+   "sourceId": "swing-o-rama",
+   "par": 21,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 6,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 7,
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 6,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 8,
+      "drop": 8,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "dead-end-maze",
+   "label": "Dead-End Maze",
+   "world": "simulation",
+   "difficulty": 3,
+   "sourceId": "aura-maze",
+   "par": 20.5,
+   "moves": [
+    [
+     "run",
+     10,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "spur",
+     "L",
+     7
+    ],
+    [
+     "run",
+     8,
+     0
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "spur",
+     "R",
+     6
+    ],
+    [
+     "run",
+     10,
+     0
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "spur",
+     "L",
+     7
+    ],
+    [
+     "run",
+     8,
+     0
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "spur",
+     "R",
+     6
+    ],
+    [
+     "run",
+     10,
+     -1
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     8,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "belt-hall",
+   "label": "Belt Hall",
+   "world": "simulation",
+   "difficulty": 3,
+   "sourceId": "the-facility",
+   "par": 15.5,
+   "moves": [
+    [
+     "run",
+     8,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "wheels",
+     "L",
+     {
+      "side": 8
+     }
+    ],
+    [
+     "belt",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "wheels",
+     "R",
+     {
+      "side": 9
+     }
+    ],
+    [
+     "belt",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": -1.1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "ice-and-climb",
+   "label": "Ice and Climb",
+   "world": "simulation",
+   "difficulty": 3,
+   "sourceId": "data-center",
+   "par": 15,
+   "moves": [
+    [
+     "run",
+     8,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "ice",
+     16,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L",
+     {
+      "w": 8
+     }
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "belt",
+     14,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "run",
+     14,
+     -5,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "big-chair",
+   "label": "Round the Big Chair",
+   "world": "simulation",
+   "difficulty": 3,
+   "sourceId": "davids-throne",
+   "par": 16,
+   "moves": [
+    [
+     "run",
+     12,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "throne",
+     "L",
+     {
+      "side": 13,
+      "dy": 5
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "belt",
+     12,
+     3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "bridge",
+     12,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     5
+    ],
+    [
+     "jump",
+     {
+      "gap": 7,
+      "drop": 9,
+      "appDrop": -2,
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "distraction-wall",
+   "label": "Distraction Wall",
+   "world": "simulation",
+   "difficulty": 3,
+   "sourceId": "scroll-farm",
+   "par": 12.5,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "prop",
+     "phonewall",
+     "L",
+     {
+      "side": 8
+     }
+    ],
+    [
+     "bridge",
+     14,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "rest",
+     6
+    ],
+    [
+     "prop",
+     "phonewall",
+     "R",
+     {
+      "side": 8
+     }
+    ],
+    [
+     "bridge",
+     14,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "run",
+     12,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "three-sweepers",
+   "label": "Three Sweepers",
+   "world": "simulation",
+   "difficulty": 4,
+   "sourceId": "pile-on",
+   "par": 19.5,
+   "moves": [
+    [
+     "run",
+     10,
+     -1,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": 1
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": -1.2
+     }
+    ],
+    [
+     "prop",
+     "phonewall",
+     "L",
+     {
+      "side": 9,
+      "n": 10
+     }
+    ],
+    [
+     "sweep",
+     {
+      "size": 11,
+      "c": 1,
+      "rate": 1.4
+     }
+    ],
+    [
+     "run",
+     8,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  {
+   "id": "long-glide",
+   "label": "Long Glide",
+   "world": "simulation",
+   "difficulty": 4,
+   "sourceId": "shiba-plane",
+   "par": 17.5,
+   "moves": [
+    [
+     "run",
+     14,
+     -3,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 9,
+      "drop": 8,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 9,
+      "drop": 8,
+      "c": 1
+     }
+    ],
+    [
+     "jump",
+     {
+      "gap": 10,
+      "drop": 10,
+      "c": 1
+     }
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "run",
+     8,
+     0,
+     {
+      "c": 1
+     }
+    ],
+    [
+     "end"
+    ]
+   ]
+  }
+ ],
+ "handBuilt": [
+  {
+   "id": "first-slope",
+   "label": "First Slope",
+   "sourceId": "first-tilt",
+   "start": {
+    "p": [
+     0,
+     0,
+     3
+    ],
+    "yaw": 0
+   },
+   "par": 13,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      10,
+      0.8,
+      12
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 10,
+     "l": 12,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -2,
+      -21
+     ],
+     "size": [
+      7,
+      0.8,
+      30.27
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -6
+     ],
+     "b": [
+      0,
+      -4,
+      -36
+     ],
+     "w": 7,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -4,
+      -41.5
+     ],
+     "size": [
+      7,
+      0.8,
+      11
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -4,
+      -36
+     ],
+     "b": [
+      0,
+      -4,
+      -47
+     ],
+     "w": 7,
+     "walls": "l"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.5,
+      -4,
+      -51.5
+     ],
+     "size": [
+      8,
+      0.8,
+      11.4
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -4,
+      -47
+     ],
+     "b": [
+      7,
+      -4,
+      -56
+     ],
+     "w": 8,
+     "ext": [
+      2,
+      2
+     ],
+     "walls": "l"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      12.5,
+      -4,
+      -58
+     ],
+     "size": [
+      8,
+      0.8,
+      11.7
+     ],
+     "k": "deck",
+     "a": [
+      7,
+      -4,
+      -56
+     ],
+     "b": [
+      18,
+      -4,
+      -60
+     ],
+     "w": 8,
+     "ext": [
+      2,
+      2
+     ],
+     "walls": "l"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      22,
+      -4,
+      -60
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "deck",
+     "a": [
+      18,
+      -4,
+      -60
+     ],
+     "b": [
+      26,
+      -4,
+      -60
+     ],
+     "w": 8,
+     "ext": [
+      2,
+      0
+     ],
+     "walls": "l"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      38,
+      -4,
+      -60
+     ],
+     "size": [
+      2.6,
+      0.8,
+      24
+     ],
+     "k": "deck",
+     "a": [
+      26,
+      -4,
+      -60
+     ],
+     "b": [
+      50,
+      -4,
+      -60
+     ],
+     "w": 2.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      57,
+      -4,
+      -60
+     ],
+     "size": [
+      11,
+      0.8,
+      14
+     ],
+     "k": "pad",
+     "c": [
+      57,
+      -4,
+      -60
+     ],
+     "w": 11,
+     "l": 14,
+     "yaw": -90,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      58,
+      -4,
+      -60
+     ],
+     "k": "gate",
+     "c": [
+      58,
+      -4,
+      -60
+     ],
+     "yaw": -90,
+     "w": 7
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -1.2,
+      -20
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -1.2,
+      -20
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -1.5,
+      -3.1,
+      -41
+     ],
+     "k": "cell",
+     "p": [
+      -1.5,
+      -3.1,
+      -41
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      9.5,
+      -3.1,
+      -54.5
+     ],
+     "k": "cell",
+     "p": [
+      9.5,
+      -3.1,
+      -54.5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      33,
+      -3.1,
+      -60.6
+     ],
+     "k": "cell",
+     "p": [
+      33,
+      -3.1,
+      -60.6
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      43,
+      -3.1,
+      -59.4
+     ],
+     "k": "cell",
+     "p": [
+      43,
+      -3.1,
+      -59.4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "offset-landings",
+   "label": "Offset Landings",
+   "sourceId": "gap-vector",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 10.5,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -2.5,
+      -17
+     ],
+     "size": [
+      5,
+      0.8,
+      26.48
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      -5,
+      -30
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -5,
+      -32
+     ],
+     "size": [
+      5,
+      0.8,
+      4
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -5,
+      -30
+     ],
+     "b": [
+      0,
+      -5,
+      -34
+     ],
+     "w": 5
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -4.4,
+      -36.5
+     ],
+     "size": [
+      5,
+      0.8,
+      5.14
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -5,
+      -34
+     ],
+     "b": [
+      0,
+      -3.8,
+      -39
+     ],
+     "w": 5,
+     "chevron": 1
+    },
+    {
+     "kind": "deck",
+     "at": [
+      5.8,
+      -14.5,
+      -63
+     ],
+     "size": [
+      8,
+      0.8,
+      30.02
+     ],
+     "k": "deck",
+     "a": [
+      5.8,
+      -14,
+      -48
+     ],
+     "b": [
+      5.8,
+      -15,
+      -78
+     ],
+     "w": 8
+    },
+    {
+     "kind": "deck",
+     "at": [
+      5.8,
+      -14.6,
+      -80
+     ],
+     "size": [
+      6,
+      0.8,
+      4.08
+     ],
+     "k": "deck",
+     "a": [
+      5.8,
+      -15,
+      -78
+     ],
+     "b": [
+      5.8,
+      -14.2,
+      -82
+     ],
+     "w": 6,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -0.5,
+      -21,
+      -101
+     ],
+     "size": [
+      11,
+      0.8,
+      24
+     ],
+     "k": "pad",
+     "c": [
+      -0.5,
+      -21,
+      -101
+     ],
+     "w": 11,
+     "l": 24,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      -0.5,
+      -21,
+      -104
+     ],
+     "k": "gate",
+     "c": [
+      -0.5,
+      -21,
+      -104
+     ],
+     "yaw": 0,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -1.6,
+      -14
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -1.6,
+      -14
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      2.6,
+      -4.6,
+      -46
+     ],
+     "k": "cell",
+     "p": [
+      2.6,
+      -4.6,
+      -46
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      5.8,
+      -13.6,
+      -62
+     ],
+     "k": "cell",
+     "p": [
+      5.8,
+      -13.6,
+      -62
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      3.4,
+      -14.6,
+      -88
+     ],
+     "k": "cell",
+     "p": [
+      3.4,
+      -14.6,
+      -88
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -0.5,
+      -20.1,
+      -98
+     ],
+     "k": "cell",
+     "p": [
+      -0.5,
+      -20.1,
+      -98
+     ]
+    }
+   ]
+  },
+  {
+   "id": "switchback",
+   "label": "Switchback",
+   "sourceId": "switchback",
+   "start": {
+    "p": [
+     0,
+     0,
+     1
+    ],
+    "yaw": 0
+   },
+   "par": 17,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      7,
+      0.8,
+      7
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 7,
+     "l": 7,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -0.75,
+      -10.75
+     ],
+     "size": [
+      4,
+      0.8,
+      14.58
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -3.5
+     ],
+     "b": [
+      0,
+      -1.5,
+      -18
+     ],
+     "w": 4
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -1.5,
+      -20.5
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -1.5,
+      -20.5
+     ],
+     "w": 5,
+     "l": 5,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      12,
+      -2.25,
+      -20.5
+     ],
+     "size": [
+      3.6,
+      0.8,
+      19.06
+     ],
+     "k": "deck",
+     "a": [
+      2.5,
+      -1.5,
+      -20.5
+     ],
+     "b": [
+      21.5,
+      -3,
+      -20.5
+     ],
+     "w": 3.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      24,
+      -3,
+      -20.5
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      24,
+      -3,
+      -20.5
+     ],
+     "w": 5,
+     "l": 5,
+     "walls": "rb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      24,
+      -3.75,
+      -30
+     ],
+     "size": [
+      3.6,
+      0.8,
+      14.08
+     ],
+     "k": "deck",
+     "a": [
+      24,
+      -3,
+      -23
+     ],
+     "b": [
+      24,
+      -4.5,
+      -37
+     ],
+     "w": 3.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      24,
+      -4.5,
+      -39.5
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      24,
+      -4.5,
+      -39.5
+     ],
+     "w": 5,
+     "l": 5,
+     "walls": "r"
+    },
+    {
+     "kind": "wall",
+     "at": [
+      22,
+      -4.5,
+      -41.8
+     ],
+     "size": [
+      0.4,
+      0.9,
+      1
+     ],
+     "k": "wall",
+     "a": [
+      21.5,
+      -4.5,
+      -41.8
+     ],
+     "b": [
+      22.5,
+      -4.5,
+      -41.8
+     ]
+    },
+    {
+     "kind": "wall",
+     "at": [
+      26,
+      -4.5,
+      -41.8
+     ],
+     "size": [
+      0.4,
+      0.9,
+      1
+     ],
+     "k": "wall",
+     "a": [
+      25.5,
+      -4.5,
+      -41.8
+     ],
+     "b": [
+      26.5,
+      -4.5,
+      -41.8
+     ]
+    },
+    {
+     "kind": "deck",
+     "at": [
+      24,
+      -4.1,
+      -44.5
+     ],
+     "size": [
+      2.8,
+      0.8,
+      5.06
+     ],
+     "k": "deck",
+     "a": [
+      24,
+      -4.5,
+      -42
+     ],
+     "b": [
+      24,
+      -3.7,
+      -47
+     ],
+     "w": 2.8,
+     "chevron": 1
+    },
+    {
+     "kind": "deck",
+     "at": [
+      12,
+      -5.25,
+      -39.5
+     ],
+     "size": [
+      3.4,
+      0.8,
+      19.06
+     ],
+     "k": "deck",
+     "a": [
+      21.5,
+      -4.5,
+      -39.5
+     ],
+     "b": [
+      2.5,
+      -6,
+      -39.5
+     ],
+     "w": 3.4
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -6,
+      -39.5
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -6,
+      -39.5
+     ],
+     "w": 5,
+     "l": 5,
+     "walls": "lb"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -6,
+      -44.3
+     ],
+     "size": [
+      4.4,
+      0.8,
+      4.4
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -6,
+      -44.3
+     ],
+     "w": 4.4,
+     "l": 4.4,
+     "walls": "lr",
+     "wallH": 0.5,
+     "motion": {
+      "kind": "slide",
+      "delta": [
+       0,
+       0,
+       -14
+      ],
+      "period": 7,
+      "dwell": 0.18
+     }
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -6,
+      -63.6
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -6,
+      -63.6
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      9,
+      -6,
+      -63.6
+     ],
+     "size": [
+      3.6,
+      0.8,
+      12
+     ],
+     "k": "deck",
+     "a": [
+      3,
+      -6,
+      -63.6
+     ],
+     "b": [
+      15,
+      -6,
+      -63.6
+     ],
+     "w": 3.6,
+     "motion": {
+      "kind": "rock",
+      "axis": "z",
+      "amp": 9,
+      "period": 4.5
+     }
+    },
+    {
+     "kind": "deck",
+     "at": [
+      17.75,
+      -7.5,
+      -63.6
+     ],
+     "size": [
+      4,
+      0.8,
+      6.26
+     ],
+     "k": "deck",
+     "a": [
+      15,
+      -6,
+      -63.6
+     ],
+     "b": [
+      20.5,
+      -9,
+      -63.6
+     ],
+     "w": 4
+    },
+    {
+     "kind": "pad",
+     "at": [
+      26,
+      -9,
+      -65
+     ],
+     "size": [
+      12,
+      0.8,
+      11
+     ],
+     "k": "pad",
+     "c": [
+      26,
+      -9,
+      -65
+     ],
+     "w": 12,
+     "l": 11,
+     "yaw": -90,
+     "walls": "lf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      27.5,
+      -9,
+      -65
+     ],
+     "k": "gate",
+     "c": [
+      27.5,
+      -9,
+      -65
+     ],
+     "yaw": -90,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -0.1,
+      -11
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -0.1,
+      -11
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      12,
+      -1.4,
+      -20.5
+     ],
+     "k": "cell",
+     "p": [
+      12,
+      -1.4,
+      -20.5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      24,
+      -2.9,
+      -30
+     ],
+     "k": "cell",
+     "p": [
+      24,
+      -2.9,
+      -30
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      12,
+      -4.4,
+      -39.5
+     ],
+     "k": "cell",
+     "p": [
+      12,
+      -4.4,
+      -39.5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      9,
+      -5.1,
+      -63.6
+     ],
+     "k": "cell",
+     "p": [
+      9,
+      -5.1,
+      -63.6
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      24,
+      -3.4,
+      -53
+     ],
+     "k": "cell",
+     "p": [
+      24,
+      -3.4,
+      -53
+     ]
+    }
+   ]
+  },
+  {
+   "id": "belt-lanes",
+   "label": "Belt Lanes",
+   "sourceId": "belt-line",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 11.5,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -1,
+      -10
+     ],
+     "size": [
+      6,
+      0.8,
+      12.17
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      -2,
+      -16
+     ],
+     "w": 6,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -2,
+      -19
+     ],
+     "size": [
+      13,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -2,
+      -19
+     ],
+     "w": 13,
+     "l": 6,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -4,
+      -2,
+      -34
+     ],
+     "size": [
+      2.6,
+      0.8,
+      24
+     ],
+     "k": "deck",
+     "a": [
+      -4,
+      -2,
+      -22
+     ],
+     "b": [
+      -4,
+      -2,
+      -46
+     ],
+     "w": 2.6,
+     "belt": 11
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.2,
+      -2,
+      -24
+     ],
+     "size": [
+      4.02,
+      0.8,
+      5.6
+     ],
+     "k": "deck",
+     "a": [
+      6,
+      -2,
+      -24
+     ],
+     "b": [
+      0.4,
+      -2,
+      -24
+     ],
+     "w": 4.02,
+     "belt": 2.5
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.2,
+      -2,
+      -28
+     ],
+     "size": [
+      4.02,
+      0.8,
+      5.6
+     ],
+     "k": "deck",
+     "a": [
+      6,
+      -2,
+      -28
+     ],
+     "b": [
+      0.4,
+      -2,
+      -28
+     ],
+     "w": 4.02,
+     "belt": 1.6
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.2,
+      -2,
+      -32
+     ],
+     "size": [
+      4.02,
+      0.8,
+      5.6
+     ],
+     "k": "deck",
+     "a": [
+      6,
+      -2,
+      -32
+     ],
+     "b": [
+      0.4,
+      -2,
+      -32
+     ],
+     "w": 4.02,
+     "belt": 2.5
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.2,
+      -2,
+      -36
+     ],
+     "size": [
+      4.02,
+      0.8,
+      5.6
+     ],
+     "k": "deck",
+     "a": [
+      6,
+      -2,
+      -36
+     ],
+     "b": [
+      0.4,
+      -2,
+      -36
+     ],
+     "w": 4.02,
+     "belt": 1.6
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.2,
+      -2,
+      -40
+     ],
+     "size": [
+      4.02,
+      0.8,
+      5.6
+     ],
+     "k": "deck",
+     "a": [
+      6,
+      -2,
+      -40
+     ],
+     "b": [
+      0.4,
+      -2,
+      -40
+     ],
+     "w": 4.02,
+     "belt": 2.5
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.2,
+      -2,
+      -44
+     ],
+     "size": [
+      4.02,
+      0.8,
+      5.6
+     ],
+     "k": "deck",
+     "a": [
+      6,
+      -2,
+      -44
+     ],
+     "b": [
+      0.4,
+      -2,
+      -44
+     ],
+     "w": 4.02,
+     "belt": 1.6
+    },
+    {
+     "kind": "wall",
+     "at": [
+      6.2,
+      -2,
+      -34
+     ],
+     "size": [
+      0.4,
+      0.9,
+      24
+     ],
+     "k": "wall",
+     "a": [
+      6.2,
+      -2,
+      -22
+     ],
+     "b": [
+      6.2,
+      -2,
+      -46
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -2,
+      -49.5
+     ],
+     "size": [
+      13,
+      0.8,
+      7
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -2,
+      -49.5
+     ],
+     "w": 13,
+     "l": 7,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -2,
+      -59
+     ],
+     "size": [
+      4,
+      0.8,
+      12
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -2,
+      -53
+     ],
+     "b": [
+      0,
+      -2,
+      -65
+     ],
+     "w": 4,
+     "belt": 9
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -1.45,
+      -67
+     ],
+     "size": [
+      4,
+      0.8,
+      4.15
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -2,
+      -65
+     ],
+     "b": [
+      0,
+      -0.9,
+      -69
+     ],
+     "w": 4,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -6,
+      -85.5
+     ],
+     "size": [
+      10,
+      0.8,
+      14
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -6,
+      -85.5
+     ],
+     "w": 10,
+     "l": 14,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      0,
+      -6,
+      -89
+     ],
+     "k": "gate",
+     "c": [
+      0,
+      -6,
+      -89
+     ],
+     "yaw": 0,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -1.1,
+      -12
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -1.1,
+      -12
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -4,
+      -1.1,
+      -34
+     ],
+     "k": "cell",
+     "p": [
+      -4,
+      -1.1,
+      -34
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      3.2,
+      -1.1,
+      -30
+     ],
+     "k": "cell",
+     "p": [
+      3.2,
+      -1.1,
+      -30
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      3.2,
+      -1.1,
+      -42
+     ],
+     "k": "cell",
+     "p": [
+      3.2,
+      -1.1,
+      -42
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -0.2,
+      -72.5
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -0.2,
+      -72.5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -3,
+      -5.1,
+      -84
+     ],
+     "k": "cell",
+     "p": [
+      -3,
+      -5.1,
+      -84
+     ]
+    }
+   ]
+  },
+  {
+   "id": "three-seesaws",
+   "label": "Three Seesaws",
+   "sourceId": "seesaw-sea",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 17.5,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -0.5,
+      -9
+     ],
+     "size": [
+      5,
+      0.8,
+      10.05
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      -1,
+      -14
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -1,
+      -16.5
+     ],
+     "size": [
+      6,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -1,
+      -16.5
+     ],
+     "w": 6,
+     "l": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -1,
+      -25
+     ],
+     "size": [
+      4,
+      0.8,
+      11.8
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -1,
+      -19.1
+     ],
+     "b": [
+      0,
+      -1,
+      -30.9
+     ],
+     "w": 4,
+     "motion": {
+      "kind": "seesaw",
+      "amp": 11,
+      "weight": 0.35,
+      "spring": 1.5,
+      "damp": 1.4
+     }
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -2.3,
+      -33.6
+     ],
+     "size": [
+      6,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -2.3,
+      -33.6
+     ],
+     "w": 6,
+     "l": 5,
+     "walls": "l"
+    },
+    {
+     "kind": "wall",
+     "at": [
+      -0.85,
+      -2.3,
+      -35.9
+     ],
+     "size": [
+      0.4,
+      0.9,
+      4.3
+     ],
+     "k": "wall",
+     "a": [
+      -3,
+      -2.3,
+      -35.9
+     ],
+     "b": [
+      1.3,
+      -2.3,
+      -35.9
+     ]
+    },
+    {
+     "kind": "deck",
+     "at": [
+      10,
+      -2.3,
+      -33.6
+     ],
+     "size": [
+      4,
+      0.8,
+      13.8
+     ],
+     "k": "deck",
+     "a": [
+      3.1,
+      -2.3,
+      -33.6
+     ],
+     "b": [
+      16.9,
+      -2.3,
+      -33.6
+     ],
+     "w": 4,
+     "motion": {
+      "kind": "seesaw",
+      "amp": 11,
+      "weight": 0.35,
+      "spring": 1.5,
+      "damp": 1.4
+     }
+    },
+    {
+     "kind": "pad",
+     "at": [
+      20,
+      -3.6,
+      -33.6
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      20,
+      -3.6,
+      -33.6
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "rb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      20,
+      -3.6,
+      -43
+     ],
+     "size": [
+      3.6,
+      0.8,
+      12.6
+     ],
+     "k": "deck",
+     "a": [
+      20,
+      -3.6,
+      -36.7
+     ],
+     "b": [
+      20,
+      -3.6,
+      -49.3
+     ],
+     "w": 3.6,
+     "motion": {
+      "kind": "seesaw",
+      "amp": 11,
+      "weight": 0.35,
+      "spring": 1.5,
+      "damp": 1.4
+     }
+    },
+    {
+     "kind": "deck",
+     "at": [
+      9.35,
+      -3.6,
+      -44.4
+     ],
+     "size": [
+      1.4,
+      0.8,
+      22.06
+     ],
+     "k": "deck",
+     "a": [
+      2.2,
+      -2.3,
+      -36.1
+     ],
+     "b": [
+      16.5,
+      -4.9,
+      -52.7
+     ],
+     "w": 1.4
+    },
+    {
+     "kind": "pad",
+     "at": [
+      20,
+      -4.9,
+      -54.8
+     ],
+     "size": [
+      11,
+      0.8,
+      11
+     ],
+     "k": "pad",
+     "c": [
+      20,
+      -4.9,
+      -54.8
+     ],
+     "w": 11,
+     "l": 11,
+     "walls": "rf"
+    },
+    {
+     "kind": "wall",
+     "at": [
+      14.7,
+      -4.9,
+      -57.15
+     ],
+     "size": [
+      0.4,
+      0.9,
+      6.3
+     ],
+     "k": "wall",
+     "a": [
+      14.7,
+      -4.9,
+      -54
+     ],
+     "b": [
+      14.7,
+      -4.9,
+      -60.3
+     ]
+    },
+    {
+     "kind": "finish",
+     "at": [
+      20,
+      -4.9,
+      -57.8
+     ],
+     "k": "gate",
+     "c": [
+      20,
+      -4.9,
+      -57.8
+     ],
+     "yaw": 0,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -0.2,
+      -10
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -0.2,
+      -10
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -0.1,
+      -25
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -0.1,
+      -25
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      10,
+      -1.4,
+      -33.6
+     ],
+     "k": "cell",
+     "p": [
+      10,
+      -1.4,
+      -33.6
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      20,
+      -2.7,
+      -43
+     ],
+     "k": "cell",
+     "p": [
+      20,
+      -2.7,
+      -43
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      8.9,
+      -2.7,
+      -43.8
+     ],
+     "k": "cell",
+     "p": [
+      8.9,
+      -2.7,
+      -43.8
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      17,
+      -4,
+      -55
+     ],
+     "k": "cell",
+     "p": [
+      17,
+      -4,
+      -55
+     ]
+    }
+   ]
+  },
+  {
+   "id": "halfpipe-holes",
+   "label": "Halfpipe with Holes",
+   "sourceId": "bowl-run",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 13,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -1.5,
+      -9
+     ],
+     "size": [
+      6,
+      0.8,
+      10.44
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      -3,
+      -14
+     ],
+     "w": 6,
+     "walls": "lr"
+    },
+    {
+     "kind": "halfpipe",
+     "at": [
+      0,
+      -4.5,
+      -27
+     ],
+     "k": "pipe",
+     "a": [
+      0,
+      -3,
+      -14
+     ],
+     "b": [
+      0,
+      -6,
+      -40
+     ],
+     "r": 5,
+     "arc": 75,
+     "seg": 11
+    },
+    {
+     "kind": "halfpipe",
+     "at": [
+      0,
+      -6.7,
+      -49
+     ],
+     "k": "pipe",
+     "a": [
+      0,
+      -6,
+      -40
+     ],
+     "b": [
+      0,
+      -7.4,
+      -58
+     ],
+     "r": 5,
+     "arc": 75,
+     "seg": 11,
+     "skip": [
+      5
+     ]
+    },
+    {
+     "kind": "halfpipe",
+     "at": [
+      0,
+      -8.7,
+      -69
+     ],
+     "k": "pipe",
+     "a": [
+      0,
+      -7.4,
+      -58
+     ],
+     "b": [
+      0,
+      -10,
+      -80
+     ],
+     "r": 5,
+     "arc": 75,
+     "seg": 11
+    },
+    {
+     "kind": "halfpipe",
+     "at": [
+      0,
+      -10.6,
+      -88
+     ],
+     "k": "pipe",
+     "a": [
+      0,
+      -10,
+      -80
+     ],
+     "b": [
+      0,
+      -11.2,
+      -96
+     ],
+     "r": 5,
+     "arc": 75,
+     "seg": 11,
+     "skip": [
+      4,
+      5
+     ]
+    },
+    {
+     "kind": "halfpipe",
+     "at": [
+      0,
+      -12.1,
+      -102
+     ],
+     "k": "pipe",
+     "a": [
+      0,
+      -11.2,
+      -96
+     ],
+     "b": [
+      0,
+      -13,
+      -108
+     ],
+     "r": 5,
+     "arc": 75,
+     "seg": 11
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -12.5,
+      -110
+     ],
+     "size": [
+      6,
+      0.8,
+      4.12
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -13,
+      -108
+     ],
+     "b": [
+      0,
+      -12,
+      -112
+     ],
+     "w": 6,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -18,
+      -131
+     ],
+     "size": [
+      12,
+      0.8,
+      14
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -18,
+      -131
+     ],
+     "w": 12,
+     "l": 14,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      0,
+      -18,
+      -135
+     ],
+     "k": "gate",
+     "c": [
+      0,
+      -18,
+      -135
+     ],
+     "yaw": 0,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -2.86,
+      -2.56,
+      -24
+     ],
+     "k": "cell",
+     "p": [
+      -2.86,
+      -2.56,
+      -24
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      2.86,
+      -3.72,
+      -34
+     ],
+     "k": "cell",
+     "p": [
+      2.86,
+      -3.72,
+      -34
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -1.08,
+      -6.02,
+      -49
+     ],
+     "k": "cell",
+     "p": [
+      -1.08,
+      -6.02,
+      -49
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      2.86,
+      -7.11,
+      -69
+     ],
+     "k": "cell",
+     "p": [
+      2.86,
+      -7.11,
+      -69
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      1.08,
+      -9.92,
+      -88
+     ],
+     "k": "cell",
+     "p": [
+      1.08,
+      -9.92,
+      -88
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -11.55,
+      -102
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -11.55,
+      -102
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grand-tour",
+   "label": "Grand Tour",
+   "sourceId": "grand-tour",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 30,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -2,
+      -14
+     ],
+     "size": [
+      5,
+      0.8,
+      20.4
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      -4,
+      -24
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -4,
+      -27
+     ],
+     "size": [
+      7,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -4,
+      -27
+     ],
+     "w": 7,
+     "l": 6,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      11.75,
+      -4,
+      -27
+     ],
+     "size": [
+      3.6,
+      0.8,
+      16.5
+     ],
+     "k": "deck",
+     "a": [
+      3.5,
+      -4,
+      -27
+     ],
+     "b": [
+      20,
+      -4,
+      -27
+     ],
+     "w": 3.6,
+     "belt": 8
+    },
+    {
+     "kind": "deck",
+     "at": [
+      22,
+      -3.5,
+      -27
+     ],
+     "size": [
+      3.6,
+      0.8,
+      4.12
+     ],
+     "k": "deck",
+     "a": [
+      20,
+      -4,
+      -27
+     ],
+     "b": [
+      24,
+      -3,
+      -27
+     ],
+     "w": 3.6,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      33.5,
+      -7,
+      -27.5
+     ],
+     "size": [
+      9,
+      0.8,
+      14
+     ],
+     "k": "pad",
+     "c": [
+      33.5,
+      -7,
+      -27.5
+     ],
+     "w": 9,
+     "l": 14,
+     "yaw": -90,
+     "walls": "f"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      36,
+      -7,
+      -38
+     ],
+     "size": [
+      3.6,
+      0.8,
+      12
+     ],
+     "k": "deck",
+     "a": [
+      36,
+      -7,
+      -32
+     ],
+     "b": [
+      36,
+      -7,
+      -44
+     ],
+     "w": 3.6,
+     "motion": {
+      "kind": "seesaw",
+      "amp": 10,
+      "weight": 0.35,
+      "spring": 1.5,
+      "damp": 1.4
+     }
+    },
+    {
+     "kind": "pad",
+     "at": [
+      36,
+      -8.2,
+      -47
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      36,
+      -8.2,
+      -47
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "rf"
+    },
+    {
+     "kind": "halfpipe",
+     "at": [
+      23,
+      -9.35,
+      -47
+     ],
+     "k": "pipe",
+     "a": [
+      33,
+      -8.2,
+      -47
+     ],
+     "b": [
+      13,
+      -10.5,
+      -47
+     ],
+     "r": 4,
+     "arc": 70,
+     "seg": 9,
+     "skip": [
+      4
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": [
+      10,
+      -10.5,
+      -47
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      10,
+      -10.5,
+      -47
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      10,
+      -10.5,
+      -56
+     ],
+     "size": [
+      2.6,
+      0.8,
+      12
+     ],
+     "k": "deck",
+     "a": [
+      10,
+      -10.5,
+      -50
+     ],
+     "b": [
+      10,
+      -10.5,
+      -62
+     ],
+     "w": 2.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      10,
+      -10.5,
+      -64.3
+     ],
+     "size": [
+      4.4,
+      0.8,
+      4.4
+     ],
+     "k": "pad",
+     "c": [
+      10,
+      -10.5,
+      -64.3
+     ],
+     "w": 4.4,
+     "l": 4.4,
+     "walls": "lr",
+     "wallH": 0.5,
+     "motion": {
+      "kind": "slide",
+      "delta": [
+       0,
+       0,
+       -9.3
+      ],
+      "period": 6,
+      "dwell": 0.2
+     }
+    },
+    {
+     "kind": "pad",
+     "at": [
+      10,
+      -10.5,
+      -80.5
+     ],
+     "size": [
+      10,
+      0.8,
+      9
+     ],
+     "k": "pad",
+     "c": [
+      10,
+      -10.5,
+      -80.5
+     ],
+     "w": 10,
+     "l": 9,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      10,
+      -10.5,
+      -82.5
+     ],
+     "k": "gate",
+     "c": [
+      10,
+      -10.5,
+      -82.5
+     ],
+     "yaw": 0,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -1.9,
+      -14
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -1.9,
+      -14
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      12,
+      -3.1,
+      -27
+     ],
+     "k": "cell",
+     "p": [
+      12,
+      -3.1,
+      -27
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      29,
+      -0.6,
+      -27
+     ],
+     "k": "cell",
+     "p": [
+      29,
+      -0.6,
+      -27
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      36,
+      -6.1,
+      -38
+     ],
+     "k": "cell",
+     "p": [
+      36,
+      -6.1,
+      -38
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      23,
+      -9.5,
+      -49.6
+     ],
+     "k": "cell",
+     "p": [
+      23,
+      -9.5,
+      -49.6
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      10,
+      -9.6,
+      -57
+     ],
+     "k": "cell",
+     "p": [
+      10,
+      -9.6,
+      -57
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      7,
+      -9.6,
+      -79
+     ],
+     "k": "cell",
+     "p": [
+      7,
+      -9.6,
+      -79
+     ]
+    }
+   ]
+  },
+  {
+   "id": "belt-ladder-dive",
+   "label": "Belt Ladder and Dive",
+   "sourceId": "sky-ladder",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 15.5,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      2,
+      -12
+     ],
+     "size": [
+      4,
+      0.8,
+      16.49
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      4,
+      -20
+     ],
+     "w": 4,
+     "belt": 9,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      4,
+      -23
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      4,
+      -23
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "rf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -11,
+      6,
+      -23
+     ],
+     "size": [
+      4,
+      0.8,
+      16.49
+     ],
+     "k": "deck",
+     "a": [
+      -3,
+      4,
+      -23
+     ],
+     "b": [
+      -19,
+      8,
+      -23
+     ],
+     "w": 4,
+     "belt": 9
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -22,
+      8,
+      -23
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      -22,
+      8,
+      -23
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -22,
+      10,
+      -34
+     ],
+     "size": [
+      3.4,
+      0.8,
+      16.49
+     ],
+     "k": "deck",
+     "a": [
+      -22,
+      8,
+      -26
+     ],
+     "b": [
+      -22,
+      12,
+      -42
+     ],
+     "w": 3.4,
+     "belt": 9
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -22,
+      12,
+      -45
+     ],
+     "size": [
+      8,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      -22,
+      12,
+      -45
+     ],
+     "w": 8,
+     "l": 6,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -8,
+      8.5,
+      -45
+     ],
+     "size": [
+      5,
+      0.8,
+      21.19
+     ],
+     "k": "deck",
+     "a": [
+      -18,
+      12,
+      -45
+     ],
+     "b": [
+      2,
+      5,
+      -45
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      4,
+      5.5,
+      -45
+     ],
+     "size": [
+      5,
+      0.8,
+      4.12
+     ],
+     "k": "deck",
+     "a": [
+      2,
+      5,
+      -45
+     ],
+     "b": [
+      6,
+      6,
+      -45
+     ],
+     "w": 5,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      30,
+      -2,
+      -45
+     ],
+     "size": [
+      12,
+      0.8,
+      16
+     ],
+     "k": "pad",
+     "c": [
+      30,
+      -2,
+      -45
+     ],
+     "w": 12,
+     "l": 16,
+     "yaw": -90,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      34,
+      -2,
+      -45
+     ],
+     "k": "gate",
+     "c": [
+      34,
+      -2,
+      -45
+     ],
+     "yaw": -90,
+     "w": 7
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      2.9,
+      -13
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      2.9,
+      -13
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -11,
+      6.9,
+      -23
+     ],
+     "k": "cell",
+     "p": [
+      -11,
+      6.9,
+      -23
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -22,
+      10.9,
+      -34
+     ],
+     "k": "cell",
+     "p": [
+      -22,
+      10.9,
+      -34
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -25,
+      12.9,
+      -47
+     ],
+     "k": "cell",
+     "p": [
+      -25,
+      12.9,
+      -47
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -6,
+      9.7,
+      -45
+     ],
+     "k": "cell",
+     "p": [
+      -6,
+      9.7,
+      -45
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      14,
+      7,
+      -45
+     ],
+     "k": "cell",
+     "p": [
+      14,
+      7,
+      -45
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hot-racks",
+   "label": "Hot Racks",
+   "sourceId": "overclocked",
+   "start": {
+    "p": [
+     0,
+     0,
+     1
+    ],
+    "yaw": 0
+   },
+   "par": 27.5,
+   "vents": [
+    {
+     "c": [
+      0,
+      -1,
+      -33.6
+     ],
+     "w": 4.4,
+     "l": 4.8,
+     "lift": 46,
+     "top": 4.6
+    },
+    {
+     "c": [
+      29,
+      -3,
+      -64
+     ],
+     "w": 4,
+     "l": 4,
+     "lift": 0,
+     "top": 2
+    }
+   ],
+   "props": [
+    {
+     "kind": "racks"
+    }
+   ],
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      7,
+      0.8,
+      7
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 7,
+     "l": 7,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -0.5,
+      -16.75
+     ],
+     "size": [
+      2.6,
+      0.8,
+      26.52
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -3.5
+     ],
+     "b": [
+      0,
+      -1,
+      -30
+     ],
+     "w": 2.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -1,
+      -33
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -1,
+      -33
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lr"
+    },
+    {
+     "kind": "block",
+     "at": [
+      0,
+      0.35,
+      -39.5
+     ],
+     "size": [
+      6,
+      2.7,
+      7
+     ],
+     "k": "block",
+     "c": [
+      0,
+      0.35,
+      -39.5
+     ],
+     "w": 6,
+     "h": 2.7,
+     "l": 7,
+     "look": "rack"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      2.5,
+      -39.5
+     ],
+     "size": [
+      6,
+      0.8,
+      7
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      2.5,
+      -39.5
+     ],
+     "w": 6,
+     "l": 7,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      14.5,
+      2.5,
+      -39.5
+     ],
+     "size": [
+      2.6,
+      0.8,
+      23
+     ],
+     "k": "deck",
+     "a": [
+      3,
+      2.5,
+      -39.5
+     ],
+     "b": [
+      26,
+      2.5,
+      -39.5
+     ],
+     "w": 2.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      29,
+      2.5,
+      -39.5
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      29,
+      2.5,
+      -39.5
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "rb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      29,
+      -0.25,
+      -51.25
+     ],
+     "size": [
+      3.2,
+      0.8,
+      18.34
+     ],
+     "k": "deck",
+     "a": [
+      29,
+      2.5,
+      -42.5
+     ],
+     "b": [
+      29,
+      -3,
+      -60
+     ],
+     "w": 3.2,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      29,
+      -3,
+      -64
+     ],
+     "size": [
+      10,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      29,
+      -3,
+      -64
+     ],
+     "w": 10,
+     "l": 8,
+     "walls": "rf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      20.5,
+      -3,
+      -64
+     ],
+     "size": [
+      2.6,
+      0.8,
+      7
+     ],
+     "k": "deck",
+     "a": [
+      24,
+      -3,
+      -64
+     ],
+     "b": [
+      17,
+      -3,
+      -64
+     ],
+     "w": 2.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      14,
+      -3,
+      -64
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      14,
+      -3,
+      -64
+     ],
+     "w": 6,
+     "l": 6
+    },
+    {
+     "kind": "sweeper",
+     "at": [
+      14,
+      -3,
+      -64
+     ],
+     "k": "sweeper",
+     "c": [
+      14,
+      -3,
+      -64
+     ],
+     "len": 5,
+     "rate": 1.1
+    },
+    {
+     "kind": "deck",
+     "at": [
+      7.5,
+      -3,
+      -64
+     ],
+     "size": [
+      2.6,
+      0.8,
+      7
+     ],
+     "k": "deck",
+     "a": [
+      11,
+      -3,
+      -64
+     ],
+     "b": [
+      4,
+      -3,
+      -64
+     ],
+     "w": 2.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0.5,
+      -3,
+      -64
+     ],
+     "size": [
+      7,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0.5,
+      -3,
+      -64
+     ],
+     "w": 7,
+     "l": 8,
+     "walls": "lfb"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      -1,
+      -3,
+      -64
+     ],
+     "k": "gate",
+     "c": [
+      -1,
+      -3,
+      -64
+     ],
+     "yaw": 90,
+     "w": 5
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -0.3,
+      -16
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -0.3,
+      -16
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      4.6,
+      -33
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      4.6,
+      -33
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      15,
+      3.4,
+      -39.5
+     ],
+     "k": "cell",
+     "p": [
+      15,
+      3.4,
+      -39.5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      29,
+      0.3,
+      -51
+     ],
+     "k": "cell",
+     "p": [
+      29,
+      0.3,
+      -51
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      14,
+      -2.1,
+      -61.2
+     ],
+     "k": "cell",
+     "p": [
+      14,
+      -2.1,
+      -61.2
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      7.5,
+      -2.1,
+      -64
+     ],
+     "k": "cell",
+     "p": [
+      7.5,
+      -2.1,
+      -64
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shard-ring",
+   "label": "Ring of Shards",
+   "sourceId": "sunkeep",
+   "start": {
+    "p": [
+     0,
+     0,
+     23
+    ],
+    "yaw": 0
+   },
+   "par": 34,
+   "needCoins": 4,
+   "props": [
+    {
+     "kind": "lantern",
+     "p": [
+      0,
+      0,
+      -1.5
+     ]
+    }
+   ],
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      23.5
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      23.5
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lrb"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      18
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      18
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      12.73,
+      -0.5,
+      12.73
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      12.73,
+      -0.5,
+      12.73
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      18,
+      -1.6,
+      0
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      18,
+      -1.6,
+      0
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      12.73,
+      -2,
+      -12.73
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      12.73,
+      -2,
+      -12.73
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -2,
+      -18
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -2,
+      -18
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -12.73,
+      -1.5,
+      -12.73
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      -12.73,
+      -1.5,
+      -12.73
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -18,
+      -1,
+      0
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      -18,
+      -1,
+      0
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -12.73,
+      -0.5,
+      12.73
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      -12.73,
+      -0.5,
+      12.73
+     ],
+     "w": 5,
+     "l": 5
+    },
+    {
+     "kind": "deck",
+     "at": [
+      6.37,
+      -0.25,
+      15.36
+     ],
+     "size": [
+      4,
+      0.8,
+      8.78
+     ],
+     "k": "deck",
+     "a": [
+      2.31,
+      -0.09,
+      17.04
+     ],
+     "b": [
+      10.42,
+      -0.41,
+      13.69
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      15.36,
+      -0.5,
+      6.37
+     ],
+     "size": [
+      3.6,
+      0.8,
+      8.77
+     ],
+     "k": "deck",
+     "a": [
+      13.69,
+      -0.5,
+      10.42
+     ],
+     "b": [
+      17.04,
+      -0.5,
+      2.31
+     ],
+     "w": 3.6,
+     "motion": {
+      "kind": "seesaw",
+      "amp": 9,
+      "weight": 0.35,
+      "spring": 1.5,
+      "damp": 1.4
+     }
+    },
+    {
+     "kind": "deck",
+     "at": [
+      15.36,
+      -1.8,
+      -6.36
+     ],
+     "size": [
+      1.7,
+      0.8,
+      8.78
+     ],
+     "k": "deck",
+     "a": [
+      17.04,
+      -1.67,
+      -2.31
+     ],
+     "b": [
+      13.69,
+      -1.93,
+      -10.42
+     ],
+     "w": 1.7
+    },
+    {
+     "kind": "deck",
+     "at": [
+      8.96,
+      -1.65,
+      -14.29
+     ],
+     "size": [
+      4,
+      0.8,
+      3.24
+     ],
+     "k": "deck",
+     "a": [
+      10.42,
+      -2,
+      -13.69
+     ],
+     "b": [
+      7.5,
+      -1.3,
+      -14.9
+     ],
+     "w": 4,
+     "chevron": 1
+    },
+    {
+     "kind": "deck",
+     "at": [
+      3.81,
+      -2,
+      -16.42
+     ],
+     "size": [
+      4,
+      0.8,
+      3.25
+     ],
+     "k": "deck",
+     "a": [
+      5.31,
+      -2,
+      -15.8
+     ],
+     "b": [
+      2.31,
+      -2,
+      -17.04
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -6.36,
+      -1.75,
+      -15.36
+     ],
+     "size": [
+      4,
+      0.8,
+      8.78
+     ],
+     "k": "deck",
+     "a": [
+      -2.31,
+      -1.91,
+      -17.04
+     ],
+     "b": [
+      -10.42,
+      -1.59,
+      -13.69
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -15.36,
+      -1.25,
+      -6.36
+     ],
+     "size": [
+      4,
+      0.8,
+      8.78
+     ],
+     "k": "deck",
+     "a": [
+      -13.69,
+      -1.41,
+      -10.42
+     ],
+     "b": [
+      -17.04,
+      -1.09,
+      -2.31
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -15.36,
+      -0.75,
+      6.37
+     ],
+     "size": [
+      4,
+      0.8,
+      8.78
+     ],
+     "k": "deck",
+     "a": [
+      -17.04,
+      -0.91,
+      2.31
+     ],
+     "b": [
+      -13.69,
+      -0.59,
+      10.42
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -6.36,
+      -0.25,
+      15.36
+     ],
+     "size": [
+      4,
+      0.8,
+      8.78
+     ],
+     "k": "deck",
+     "a": [
+      -10.42,
+      -0.41,
+      13.69
+     ],
+     "b": [
+      -2.31,
+      -0.09,
+      17.04
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -17.68,
+      -0.6,
+      -17.68
+     ],
+     "size": [
+      3.4,
+      0.8,
+      9.17
+     ],
+     "k": "deck",
+     "a": [
+      -14.5,
+      -1.5,
+      -14.5
+     ],
+     "b": [
+      -20.86,
+      0.3,
+      -20.86
+     ],
+     "w": 3.4,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -22.63,
+      0.3,
+      -22.63
+     ],
+     "size": [
+      5,
+      0.8,
+      5
+     ],
+     "k": "pad",
+     "c": [
+      -22.63,
+      0.3,
+      -22.63
+     ],
+     "w": 5,
+     "l": 5,
+     "yaw": 45,
+     "walls": "lrf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      0,
+      11.25
+     ],
+     "size": [
+      4,
+      0.8,
+      8.5
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      15.5
+     ],
+     "b": [
+      0,
+      0,
+      7
+     ],
+     "w": 4,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      14,
+      0.8,
+      14
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 14,
+     "l": 14,
+     "walls": "lrf"
+    },
+    {
+     "kind": "block",
+     "at": [
+      0,
+      0.31,
+      -1.5
+     ],
+     "size": [
+      2.8,
+      0.62,
+      2.8
+     ],
+     "k": "block",
+     "c": [
+      0,
+      0.31,
+      -1.5
+     ],
+     "w": 2.8,
+     "h": 0.62,
+     "l": 2.8
+    },
+    {
+     "kind": "block",
+     "at": [
+      0,
+      1.6,
+      -1.5
+     ],
+     "size": [
+      0.5,
+      2,
+      0.5
+     ],
+     "k": "block",
+     "c": [
+      0,
+      1.6,
+      -1.5
+     ],
+     "w": 0.5,
+     "h": 2,
+     "l": 0.5
+    },
+    {
+     "kind": "finish",
+     "at": [
+      0,
+      0,
+      4
+     ],
+     "k": "gate",
+     "c": [
+      0,
+      0,
+      4
+     ],
+     "yaw": 0,
+     "w": 5
+    },
+    {
+     "kind": "coin",
+     "at": [
+      15.36,
+      0.45,
+      6.37
+     ],
+     "k": "cell",
+     "p": [
+      15.36,
+      0.45,
+      6.37
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      15.36,
+      -0.9,
+      -6.37
+     ],
+     "k": "cell",
+     "p": [
+      15.36,
+      -0.9,
+      -6.37
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      6.37,
+      0.4,
+      -15.36
+     ],
+     "k": "cell",
+     "p": [
+      6.37,
+      0.4,
+      -15.36
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -22.63,
+      1.25,
+      -22.63
+     ],
+     "k": "cell",
+     "p": [
+      -22.63,
+      1.25,
+      -22.63
+     ]
+    }
+   ]
+  },
+  {
+   "id": "roof-gaps",
+   "label": "Roof Gaps",
+   "sourceId": "rooftop-run",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 19.5,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      0,
+      -11
+     ],
+     "size": [
+      5,
+      0.8,
+      14
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      0,
+      -18
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -2,
+      -27
+     ],
+     "size": [
+      9,
+      0.8,
+      13.6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -2,
+      -27
+     ],
+     "w": 9,
+     "l": 13.6,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      11.25,
+      -2,
+      -29
+     ],
+     "size": [
+      4,
+      0.8,
+      13.5
+     ],
+     "k": "deck",
+     "a": [
+      4.5,
+      -2,
+      -29
+     ],
+     "b": [
+      18,
+      -2,
+      -29
+     ],
+     "w": 4
+    },
+    {
+     "kind": "deck",
+     "at": [
+      24,
+      -2,
+      -29
+     ],
+     "size": [
+      1.6,
+      0.8,
+      12
+     ],
+     "k": "deck",
+     "a": [
+      18,
+      -2,
+      -29
+     ],
+     "b": [
+      30,
+      -2,
+      -29
+     ],
+     "w": 1.6
+    },
+    {
+     "kind": "pad",
+     "at": [
+      35,
+      -2,
+      -29
+     ],
+     "size": [
+      10,
+      0.8,
+      10
+     ],
+     "k": "pad",
+     "c": [
+      35,
+      -2,
+      -29
+     ],
+     "w": 10,
+     "l": 10,
+     "walls": "rb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      35,
+      -3,
+      -42
+     ],
+     "size": [
+      5,
+      0.8,
+      16.12
+     ],
+     "k": "deck",
+     "a": [
+      35,
+      -2,
+      -34
+     ],
+     "b": [
+      35,
+      -4,
+      -50
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      35,
+      -4,
+      -52
+     ],
+     "size": [
+      5,
+      0.8,
+      4
+     ],
+     "k": "deck",
+     "a": [
+      35,
+      -4,
+      -50
+     ],
+     "b": [
+      35,
+      -4,
+      -54
+     ],
+     "w": 5
+    },
+    {
+     "kind": "deck",
+     "at": [
+      35,
+      -3.6,
+      -56
+     ],
+     "size": [
+      5,
+      0.8,
+      4.08
+     ],
+     "k": "deck",
+     "a": [
+      35,
+      -4,
+      -54
+     ],
+     "b": [
+      35,
+      -3.2,
+      -58
+     ],
+     "w": 5,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      35,
+      -9,
+      -73
+     ],
+     "size": [
+      12,
+      0.8,
+      24
+     ],
+     "k": "pad",
+     "c": [
+      35,
+      -9,
+      -73
+     ],
+     "w": 12,
+     "l": 24,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      35,
+      -9,
+      -81
+     ],
+     "k": "gate",
+     "c": [
+      35,
+      -9,
+      -81
+     ],
+     "yaw": 0,
+     "w": 6
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      0.9,
+      -11
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      0.9,
+      -11
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -1.1,
+      -27
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -1.1,
+      -27
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      24,
+      -1.1,
+      -29
+     ],
+     "k": "cell",
+     "p": [
+      24,
+      -1.1,
+      -29
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      35,
+      -1.1,
+      -29
+     ],
+     "k": "cell",
+     "p": [
+      35,
+      -1.1,
+      -29
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      35,
+      -2.1,
+      -42
+     ],
+     "k": "cell",
+     "p": [
+      35,
+      -2.1,
+      -42
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      35,
+      -5.5,
+      -62
+     ],
+     "k": "cell",
+     "p": [
+      35,
+      -5.5,
+      -62
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      35,
+      -8.1,
+      -72
+     ],
+     "k": "cell",
+     "p": [
+      35,
+      -8.1,
+      -72
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tower-spiral",
+   "label": "Tower Spiral",
+   "sourceId": "north-light",
+   "start": {
+    "p": [
+     0,
+     0,
+     1.5
+    ],
+    "yaw": 0
+   },
+   "par": 17.5,
+   "props": [
+    {
+     "kind": "lighthouse",
+     "p": [
+      -10,
+      0,
+      -11
+     ]
+    }
+   ],
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "lrb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      1.5,
+      -11
+     ],
+     "size": [
+      4,
+      0.8,
+      14.32
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -4
+     ],
+     "b": [
+      0,
+      3,
+      -18
+     ],
+     "w": 4,
+     "belt": 9,
+     "walls": "lr"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      3,
+      -21
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      3,
+      -21
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "rf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -10,
+      4.5,
+      -21
+     ],
+     "size": [
+      4,
+      0.8,
+      14.32
+     ],
+     "k": "deck",
+     "a": [
+      -3,
+      3,
+      -21
+     ],
+     "b": [
+      -17,
+      6,
+      -21
+     ],
+     "w": 4,
+     "belt": 9
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -20,
+      6,
+      -21
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      -20,
+      6,
+      -21
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lf"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -20,
+      7.5,
+      -11
+     ],
+     "size": [
+      4,
+      0.8,
+      14.32
+     ],
+     "k": "deck",
+     "a": [
+      -20,
+      6,
+      -18
+     ],
+     "b": [
+      -20,
+      9,
+      -4
+     ],
+     "w": 4,
+     "belt": 9
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -20,
+      9,
+      -1
+     ],
+     "size": [
+      6,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      -20,
+      9,
+      -1
+     ],
+     "w": 6,
+     "l": 6,
+     "walls": "lb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      -10,
+      10.5,
+      -1
+     ],
+     "size": [
+      4,
+      0.8,
+      14.32
+     ],
+     "k": "deck",
+     "a": [
+      -17,
+      9,
+      -1
+     ],
+     "b": [
+      -3,
+      12,
+      -1
+     ],
+     "w": 4,
+     "belt": 9
+    },
+    {
+     "kind": "pad",
+     "at": [
+      1,
+      12,
+      -1
+     ],
+     "size": [
+      8,
+      0.8,
+      6
+     ],
+     "k": "pad",
+     "c": [
+      1,
+      12,
+      -1
+     ],
+     "w": 8,
+     "l": 6,
+     "walls": "fb"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      15,
+      8.5,
+      -1
+     ],
+     "size": [
+      5,
+      0.8,
+      21.19
+     ],
+     "k": "deck",
+     "a": [
+      5,
+      12,
+      -1
+     ],
+     "b": [
+      25,
+      5,
+      -1
+     ],
+     "w": 5,
+     "walls": "lr"
+    },
+    {
+     "kind": "deck",
+     "at": [
+      27,
+      5.5,
+      -1
+     ],
+     "size": [
+      5,
+      0.8,
+      4.12
+     ],
+     "k": "deck",
+     "a": [
+      25,
+      5,
+      -1
+     ],
+     "b": [
+      29,
+      6,
+      -1
+     ],
+     "w": 5,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      53,
+      -2,
+      -1
+     ],
+     "size": [
+      12,
+      0.8,
+      16
+     ],
+     "k": "pad",
+     "c": [
+      53,
+      -2,
+      -1
+     ],
+     "w": 12,
+     "l": 16,
+     "yaw": -90,
+     "walls": "lrf"
+    },
+    {
+     "kind": "finish",
+     "at": [
+      57,
+      -2,
+      -1
+     ],
+     "k": "gate",
+     "c": [
+      57,
+      -2,
+      -1
+     ],
+     "yaw": -90,
+     "w": 7
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      2.4,
+      -11
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      2.4,
+      -11
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -10,
+      5.4,
+      -21
+     ],
+     "k": "cell",
+     "p": [
+      -10,
+      5.4,
+      -21
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -20,
+      8.4,
+      -11
+     ],
+     "k": "cell",
+     "p": [
+      -20,
+      8.4,
+      -11
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -10,
+      11.4,
+      -1
+     ],
+     "k": "cell",
+     "p": [
+      -10,
+      11.4,
+      -1
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      1,
+      12.9,
+      -1
+     ],
+     "k": "cell",
+     "p": [
+      1,
+      12.9,
+      -1
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      15,
+      9.6,
+      -1
+     ],
+     "k": "cell",
+     "p": [
+      15,
+      9.6,
+      -1
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      37,
+      7,
+      -1
+     ],
+     "k": "cell",
+     "p": [
+      37,
+      7,
+      -1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-bench",
+   "label": "Test Bench",
+   "sourceId": "test-bench",
+   "start": {
+    "p": [
+     0,
+     0,
+     7
+    ],
+    "yaw": 0
+   },
+   "par": null,
+   "sandbox": true,
+   "pieces": [
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      8,
+      0.8,
+      20
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      0,
+      0
+     ],
+     "w": 8,
+     "l": 20,
+     "walls": "b"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      -7,
+      0,
+      0
+     ],
+     "size": [
+      6,
+      0.8,
+      20
+     ],
+     "k": "pad",
+     "c": [
+      -7,
+      0,
+      0
+     ],
+     "w": 6,
+     "l": 20,
+     "walls": "bl",
+     "surf": "rough"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      7,
+      0,
+      0
+     ],
+     "size": [
+      6,
+      0.8,
+      20
+     ],
+     "k": "pad",
+     "c": [
+      7,
+      0,
+      0
+     ],
+     "w": 6,
+     "l": 20,
+     "walls": "b",
+     "surf": "ice"
+    },
+    {
+     "kind": "sweeper",
+     "at": [
+      0,
+      0,
+      -3
+     ],
+     "k": "sweeper",
+     "c": [
+      0,
+      0,
+      -3
+     ],
+     "len": 7,
+     "rate": 1.3
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -1.5,
+      -17
+     ],
+     "size": [
+      6,
+      0.8,
+      14.32
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      0,
+      -10
+     ],
+     "b": [
+      0,
+      -3,
+      -24
+     ],
+     "w": 6
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -3,
+      -25.5
+     ],
+     "size": [
+      6,
+      0.8,
+      3
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -3,
+      -24
+     ],
+     "b": [
+      0,
+      -3,
+      -27
+     ],
+     "w": 6
+    },
+    {
+     "kind": "deck",
+     "at": [
+      0,
+      -2.5,
+      -29
+     ],
+     "size": [
+      6,
+      0.8,
+      4.12
+     ],
+     "k": "deck",
+     "a": [
+      0,
+      -3,
+      -27
+     ],
+     "b": [
+      0,
+      -2,
+      -31
+     ],
+     "w": 6,
+     "chevron": 1
+    },
+    {
+     "kind": "pad",
+     "at": [
+      0,
+      -8,
+      -47
+     ],
+     "size": [
+      12,
+      0.8,
+      14
+     ],
+     "k": "pad",
+     "c": [
+      0,
+      -8,
+      -47
+     ],
+     "w": 12,
+     "l": 14,
+     "walls": "f"
+    },
+    {
+     "kind": "pad",
+     "at": [
+      12.3,
+      0,
+      -6
+     ],
+     "size": [
+      4.4,
+      0.8,
+      4.4
+     ],
+     "k": "pad",
+     "c": [
+      12.3,
+      0,
+      -6
+     ],
+     "w": 4.4,
+     "l": 4.4,
+     "motion": {
+      "kind": "slide",
+      "delta": [
+       10,
+       0,
+       0
+      ],
+      "period": 8,
+      "dwell": 0.15
+     }
+    },
+    {
+     "kind": "pad",
+     "at": [
+      28.6,
+      0,
+      -6
+     ],
+     "size": [
+      8,
+      0.8,
+      8
+     ],
+     "k": "pad",
+     "c": [
+      28.6,
+      0,
+      -6
+     ],
+     "w": 8,
+     "l": 8,
+     "walls": "rf"
+    },
+    {
+     "kind": "coin",
+     "at": [
+      -7,
+      0.9,
+      -5
+     ],
+     "k": "cell",
+     "p": [
+      -7,
+      0.9,
+      -5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      7,
+      0.9,
+      5
+     ],
+     "k": "cell",
+     "p": [
+      7,
+      0.9,
+      5
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -1.4,
+      -36
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -1.4,
+      -36
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      0,
+      -7.1,
+      -47
+     ],
+     "k": "cell",
+     "p": [
+      0,
+      -7.1,
+      -47
+     ]
+    },
+    {
+     "kind": "coin",
+     "at": [
+      28.6,
+      0.9,
+      -6
+     ],
+     "k": "cell",
+     "p": [
+      28.6,
+      0.9,
+      -6
+     ]
+    }
+   ]
+  }
+ ]
+}

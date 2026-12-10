@@ -1,0 +1,277 @@
+{
+ "scanned": "2026-12-01",
+ "branches": {
+  "Game@claude/2d-fighter-game-characters-r9oir7": {
+   "sha": "0b519369c553f43f4c0b27377e8b43f01152d201",
+   "date": "2026-11-17"
+  },
+  "Game@claude/adoring-shannon-825i25": {
+   "sha": "849c9d7729841607cc9418d3228d12c5282e9276",
+   "date": "2026-11-27"
+  },
+  "Game@claude/beautiful-heisenberg-98swtn": {
+   "sha": "9e7964f7a8e1c38cc2bffd8fda55aa36736f9b1e",
+   "date": "2026-11-30"
+  },
+  "Game@claude/bold-brahmagupta-tl7v7v": {
+   "sha": "024d531853d19db5863aca3223130d8ba1f8f766",
+   "date": "2026-11-28"
+  },
+  "Game@claude/bold-shannon-wjw7h3": {
+   "sha": "8709ce0bb43b1519f6012348b5f615c8d59de163",
+   "date": "2026-12-01"
+  },
+  "Game@claude/character-skeleton-joints-wxvufu": {
+   "sha": "987a302f3016f5b34669e563d29850d64ed2ba59",
+   "date": "2026-12-01"
+  },
+  "Game@claude/charming-knuth-ttnttj": {
+   "sha": "e41f2e576de4b677fa8bf6468bd2642f59395631",
+   "date": "2026-11-23"
+  },
+  "Game@claude/cool-davinci-c0m3nl": {
+   "sha": "a21eb7b34e9ed167be8408ac2897f4efc4e437dd",
+   "date": "2026-11-30"
+  },
+  "Game@claude/drawerbound-main": {
+   "sha": "b0c01e1a635b38e351c72df6f988172ce92b20cd",
+   "date": "2026-11-29"
+  },
+  "Game@claude/eager-carson-qio0kk": {
+   "sha": "dafcbe36195704b2f6f1fc3dea3f72dc95d03f8e",
+   "date": "2026-12-01"
+  },
+  "Game@claude/epic-pascal-f4jeq2": {
+   "sha": "77fe880bf346c8dbe9a50d48df7b34e165a5744b",
+   "date": "2026-11-17"
+  },
+  "Game@claude/extraction-shooter-pve-game-pxyjj8": {
+   "sha": "21cc1fa2476c13f318f9f6f621caa33baab6620c",
+   "date": "2026-11-30"
+  },
+  "Game@claude/festive-hawking-dorqg0": {
+   "sha": "8ef3de5d234643a89ab845e27153c088b9185f50",
+   "date": "2026-11-21"
+  },
+  "Game@claude/festive-knuth-f30w4u": {
+   "sha": "9aefba4322bd3242fb7d9d8872385959f2d75b07",
+   "date": "2026-11-17"
+  },
+  "Game@claude/gallant-mccarthy-trwcbc": {
+   "sha": "84282414349a01b798c02dba3876abb87229bded",
+   "date": "2026-11-28"
+  },
+  "Game@claude/gifted-pascal-7d963q": {
+   "sha": "86e2f2bb4c80318984621237e710867c54085c48",
+   "date": "2026-12-01"
+  },
+  "Game@claude/godmode-exe-handoff-syoiau": {
+   "sha": "1ebafd8a059d9a6e4657c007106ee8b78ffc6398",
+   "date": "2026-11-28"
+  },
+  "Game@claude/got-next-online-multiplayer-56ic7v": {
+   "sha": "81648dd3e8adb4ffb40bc42b51a398cb47366253",
+   "date": "2026-11-30"
+  },
+  "Game@claude/hopeful-ritchie-nnk6b4": {
+   "sha": "992c3731d992fe18169cb8d79df95b56c19d5b4b",
+   "date": "2026-12-01"
+  },
+  "Game@claude/keen-edison-s79i0t": {
+   "sha": "b610829167579d0fe074a51ea1856cce49f6d2cd",
+   "date": "2026-11-17"
+  },
+  "Game@claude/kind-shannon-46i7n2": {
+   "sha": "043c7e0b6ccef759e7f31a361ff5d2c45823d53b",
+   "date": "2026-11-18"
+  },
+  "Game@claude/live-sitcom-game-a4qpkn": {
+   "sha": "3f2eb6e4fa2a4d9993fc48c302374ecb67e727cb",
+   "date": "2026-11-29"
+  },
+  "Game@claude/magical-clarke-nulh3l": {
+   "sha": "e9eb261c58fddf742bc15b9088353d346bacb169",
+   "date": "2026-11-30"
+  },
+  "Game@claude/modest-ride-rgjg4r": {
+   "sha": "f889f05d77d26d5d58206de854d8a115524a0372",
+   "date": "2026-11-18"
+  },
+  "Game@claude/optimistic-brown-0pt8kf": {
+   "sha": "4d5c58603fa2fa7b625fb0e9a3f0e5a2c2ee9c85",
+   "date": "2026-11-17"
+  },
+  "Game@claude/peaceful-babbage-80elq5": {
+   "sha": "a6e0c7137f011df530e591d12788e2deb41641b6",
+   "date": "2026-11-18"
+  },
+  "Game@claude/pensive-hamilton-94kkwj": {
+   "sha": "e7b3927a132a0a6090ca6162bd5617f0b04fa6f7",
+   "date": "2026-11-17"
+  },
+  "Game@claude/rootdeep-n64-remake-3pel06": {
+   "sha": "ca6bf023a192c930ad04bd5963546b765a0748c0",
+   "date": "2026-11-28"
+  },
+  "Game@claude/sproutwild-v8.1": {
+   "sha": "5d31f4b6ca24067e28f98914778e355e58c8a0b8",
+   "date": "2026-11-17"
+  },
+  "Game@claude/sweet-bohr-htcdk5": {
+   "sha": "e489c849b9dc5e0757ea37cb7401fee8a8687543",
+   "date": "2026-11-28"
+  },
+  "Game@claude/tender-darwin-0r4toe": {
+   "sha": "b171099202919bceb589887c7aa9cf59d3f40892",
+   "date": "2026-11-18"
+  },
+  "Game@claude/wonderful-euler-4hchee": {
+   "sha": "7c279e9387c8d03537fd1935ed620393e4b7fbe7",
+   "date": "2026-11-30"
+  },
+  "Game@main": {
+   "sha": "51e081dff6540ab30aed641f52d87c64478afd90",
+   "date": "2026-11-18"
+  },
+  "Game@notes/first-pass-2026-11-15": {
+   "sha": "7eae02d1fa979a0e1874b01418d5f17b71a957f8",
+   "date": "2026-11-15"
+  },
+  "Game@patch-and-plate-v0.7": {
+   "sha": "e7b3927a132a0a6090ca6162bd5617f0b04fa6f7",
+   "date": "2026-11-17"
+  },
+  "Game@sootborn": {
+   "sha": "8f7e48f289fc84f69bf5e2616514a2efafcccf21",
+   "date": "2026-11-28"
+  },
+  "Game@sootborn-v0.64-before-reorder": {
+   "sha": "fdcb08ff5dfe4dd417e43522765d9de74b515bef",
+   "date": "2026-11-19"
+  },
+  "Game@sprouts-valley-merged": {
+   "sha": "a6e0c7137f011df530e591d12788e2deb41641b6",
+   "date": "2026-11-18"
+  },
+  "Game@sprouts-valley-update": {
+   "sha": "a6e0c7137f011df530e591d12788e2deb41641b6",
+   "date": "2026-11-18"
+  },
+  "Game@starhaven": {
+   "sha": "852d52db06f137e7e5f4d3577da52fe85952b2da",
+   "date": "2026-11-17"
+  },
+  "north-coast-kit@claude/bold-darwin-xvx5ig": {
+   "sha": "1606c4d39e875f5c4936de45f8dca4ec0562457d",
+   "date": "2026-11-25"
+  },
+  "north-coast-kit@claude/master-library": {
+   "sha": "445503ccc97ef766fb9bc38a2dceb123819f1f36",
+   "date": "2026-11-26"
+  },
+  "north-coast-kit@main": {
+   "sha": "1606c4d39e875f5c4936de45f8dca4ec0562457d",
+   "date": "2026-11-25"
+  },
+  "itsforfun@claude/amazing-johnson-y3y0qx": {
+   "sha": "d4cca19a4d4d66817cf6a728bd88a175a7e79af1",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/autonomous-civilization-game-v6yfy2": {
+   "sha": "5f92ab08dc90f5b3cce0bb905ab90806cd29ef73",
+   "date": "2026-11-30"
+  },
+  "itsforfun@claude/awesome-newton-1z92yp": {
+   "sha": "9e8cda9a77a3349ac2f5a48c56b2a683d40719a5",
+   "date": "2026-11-22"
+  },
+  "itsforfun@claude/dreamy-hypatia-jtk5fa": {
+   "sha": "d76e50e29d0a8cd6eb1fed1e3133ce3bc727d709",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/dreamy-hypatia-lots": {
+   "sha": "1d262ac638be69a4ee6315f914de12b5a11b29c0",
+   "date": "2026-11-25"
+  },
+  "itsforfun@claude/gracious-darwin-5i1c2o": {
+   "sha": "de65b841dad31c4ebbd6f10404a0fe92f87996a8",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/jolly-dijkstra-xkfpfo": {
+   "sha": "6b65ba07dabc3f2fe0731aaaffa025050d307b47",
+   "date": "2026-11-21"
+  },
+  "itsforfun@claude/last-thread-repo-3j1gk4": {
+   "sha": "9a69c7d51745ccfde64d0e10747211c58bae0d80",
+   "date": "2026-12-01"
+  },
+  "itsforfun@claude/modest-ritchie-1lfesz": {
+   "sha": "ce77da3df002a63240115797b05e3816e44226ce",
+   "date": "2026-11-25"
+  },
+  "itsforfun@claude/new-session-2knnjo": {
+   "sha": "29e0332df1f14d7e4a190ea31987016c35f1f241",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/nice-hawking-ofk2ob": {
+   "sha": "d2cc242f5b70433759b211e7d553316f7ac6a483",
+   "date": "2026-11-23"
+  },
+  "itsforfun@claude/quirky-babbage-yfr1j5": {
+   "sha": "ee9b547fa6b3a072976853ee8bae697d33c88651",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/quirky-lamport-64ydka": {
+   "sha": "a6fa88d6cd53847d1c385ac747ed4e32e6594d7a",
+   "date": "2026-12-01"
+  },
+  "itsforfun@claude/reasonable-doubt-vertical-slice-vnpk5e": {
+   "sha": "ac1b65209f68279a5fe2445e09bc1952679cb3af",
+   "date": "2026-11-29"
+  },
+  "itsforfun@claude/relaxed-clarke-xanvq0": {
+   "sha": "e39211b9c90b8e9a9425a6444a1c26353dc9c127",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/relaxed-einstein-auouce": {
+   "sha": "4924ffbd2063fbcc2dd854670ca46af9f537d6b0",
+   "date": "2026-11-28"
+  },
+  "itsforfun@claude/stoic-keller-rzplf3": {
+   "sha": "1fc18db737f82fe549e4190279f5a89c36b12efe",
+   "date": "2026-11-28"
+  },
+  "itsforfun@main": {
+   "sha": "3956191a9d532afb6d31cee5f8e39774066caac7",
+   "date": "2026-11-25"
+  },
+  "oz@claude/stoic-keller-m667px": {
+   "sha": "cefe90afbc722ad73e5ffb9472c55f3930a56b22",
+   "date": "2026-11-28"
+  },
+  "oz@main": {
+   "sha": "42fb900e01f49e973a0540988ba4b975a48727d5",
+   "date": "2026-11-21"
+  },
+  "renderit@claude/frog-vape-fractal-shaders-wsozcm": {
+   "sha": "33441db553b3ba8fe2ef628862e8e953c0198501",
+   "date": "2026-12-01"
+  },
+  "renderit@claude/serene-keller-brxxl5": {
+   "sha": "342c955bf1301bb1230b5146bfd65d5f31023d03",
+   "date": "2026-11-17"
+  },
+  "renderit@main": {
+   "sha": "4978c286f3797836ceef34f49590724ae2e6dcfc",
+   "date": "2026-11-17"
+  },
+  "kira@ghost-signal-v0.1": {
+   "sha": "76e454981d0e24d68c10a9b237decb49a7eda3fc",
+   "date": "2026-11-20"
+  },
+  "kira@main": {
+   "sha": "cb13879637d1a4fa3eb4e8be36fc0f4cdb1eb399",
+   "date": "2026-11-19"
+  }
+ }
+}

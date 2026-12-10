@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Sample top-down game</title>
+<canvas id="screen" width="320" height="240"></canvas>
+<script>
+// A tiny top-down world drawn on a canvas, the way many HTML games draw theirs: grass, a pond, a path, walls, trees.
+const c = document.getElementById('screen'), g = c.getContext('2d');
+g.fillStyle = '#5fa83a'; g.fillRect(0, 0, 320, 240);                 // grass
+g.fillStyle = '#2f6fd0'; g.fillRect(200, 30, 90, 70);                // pond
+g.fillStyle = '#c8a070'; g.fillRect(0, 150, 320, 26);                // path
+g.fillStyle = '#808080'; g.fillRect(30, 30, 120, 12); g.fillRect(30, 30, 12, 90);   // walls
+g.fillStyle = '#1f5a1a'; for (const [x, y] of [[60, 200], [120, 210], [250, 200]]) g.fillRect(x, y, 22, 22);   // trees
+</script>

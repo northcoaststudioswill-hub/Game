@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Greybox Studio</title>
+<style>
+/* Full-bleed 3D view; the HUD sits in the corners, touch controls along the bottom. Buttons are made by the modules. */
+:root {
+  --sky: #aab1b8; --ink: #14181d; --panel: rgba(20, 24, 29, .72); --panel-line: rgba(255, 255, 255, .16);
+  --text: #eef1f4; --text-dim: #b6bec7; --accent: #ffb020; --left: #3d95ff; --right: #ff5a52;
+  --ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--sky); color: var(--text); font: 13px/1.4 var(--ui); overflow: hidden; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }   /* iPhone: no typing in a box that cannot be selected */
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#labels span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 10px/1 var(--mono); color: var(--text);
+  background: var(--panel); padding: 2px 4px; border-radius: 3px; will-change: transform; }
+#info { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px));
+  max-width: min(360px, calc(100% - 150px)); background: var(--panel); border: 1px solid var(--panel-line); border-radius: 8px;
+  padding: 8px 10px; pointer-events: none; }
+#info h1 { margin: 0; font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+#info p { margin: 2px 0 0; color: var(--text-dim); font-size: 11.5px; }
+#info p:empty { display: none; }
+#stats { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.key { color: var(--accent); }
+#tools { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+button { font: 600 12px/1 var(--ui); color: var(--text); background: var(--panel); border: 1px solid var(--panel-line);
+  border-radius: 8px; padding: 10px 12px; touch-action: none; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.on { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+#bMenu { display: none; }
+body.touch #bMenu { display: block; }
+body.touch #tools { display: grid; grid-template-columns: repeat(3, auto); }
+body.touch #tools:not(.open) button:not(.pin) { display: none; }
+body.touch #tools.open { grid-template-columns: repeat(4, auto); }
+body.touch #tools button { padding: 8px 10px; font-size: 11px; }
+body.touch #info { max-width: min(360px, calc(100% - 370px)); }
+body.menu-open #pad { opacity: .15; }
+body.menu-open #pad button { pointer-events: none; }
+#touch { position: fixed; inset: 0; pointer-events: none; }
+#touch[hidden] { display: none; }
+#stick { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  left: calc(84px + env(safe-area-inset-left, 0px)); top: calc(100% - 96px - env(safe-area-inset-bottom, 0px));
+  background: rgba(20, 24, 29, .28); border: 2px solid var(--panel-line); }
+#knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(238, 241, 244, .8); }
+#pad { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: 230px; height: 200px; pointer-events: none; }
+#pad button { position: absolute; pointer-events: auto; border-radius: 50%; padding: 0; font-size: 11px; letter-spacing: .04em; width: 62px; height: 62px; }
+#pad .slot-jump { right: 0; bottom: 0; width: 84px; height: 84px; font-size: 13px; }
+#pad .slot-sprint { right: 96px; bottom: 6px; }
+#pad .slot-crouch { right: 62px; bottom: 82px; }
+#pad .slot-roll { right: 166px; bottom: 72px; width: 56px; height: 56px; }
+#pad .slot-extra { right: 168px; bottom: 136px; width: 60px; height: 60px; font-size: 9.5px; }
+#pad .slot-use2 { right: 234px; bottom: 6px; width: 62px; height: 62px; }
+#pad .slot-aim { right: 236px; bottom: 78px; width: 56px; height: 56px; font-size: 10.5px; }
+#pad .slot-item { right: 240px; bottom: 144px; width: 50px; height: 50px; font-size: 10px; }
+#pad .slot-extra2 { right: 100px; bottom: 150px; width: 56px; height: 56px; font-size: 9.5px; }
+#pad .slot-lock { right: 304px; bottom: 30px; width: 54px; height: 54px; font-size: 10px; }
+#pad .slot-power { right: 306px; bottom: 96px; width: 52px; height: 52px; font-size: 9px; }
+#pad .slot-skill { right: 10px; bottom: 152px; width: 58px; height: 58px; font-size: 10.5px; }
+/* A phone held upright: the buttons stack in the right half, so the left half stays free for the stick, and the
+   corner panel keeps to the title (the Controls sheet lists the controls). */
+@media (max-width: 600px) {
+  body.touch #info { max-width: calc(100% - 210px); }
+  body.touch #hints, body.touch #status { display: none; }
+  #pad button { width: 54px; height: 54px; font-size: 9.5px; }
+  #pad .slot-jump { right: 0; bottom: 0; width: 80px; height: 80px; font-size: 12px; }
+  #pad .slot-sprint { right: 88px; bottom: 4px; width: 58px; height: 58px; }
+  #pad .slot-crouch { right: 58px; bottom: 86px; }
+  #pad .slot-roll { right: 122px; bottom: 70px; }
+  #pad .slot-extra { right: 0; bottom: 100px; }
+  #pad .slot-extra2 { right: 124px; bottom: 134px; width: 50px; height: 50px; }
+  #pad .slot-use2 { right: 62px; bottom: 150px; }
+  #pad .slot-aim { right: 0; bottom: 164px; width: 50px; height: 50px; }
+  #pad .slot-item { right: 126px; bottom: 192px; width: 46px; height: 46px; }
+  #pad .slot-lock { right: 64px; bottom: 212px; width: 48px; height: 48px; }
+  #pad .slot-power { right: 0; bottom: 222px; width: 50px; height: 50px; }
+}
+body.editing #pad button { display: none; }
+body.editing #info { display: none; }
+#toast { position: fixed; left: 50%; top: max(34%, 150px); transform: translateX(-50%); background: var(--accent); color: var(--ink);
+  border-radius: 8px; padding: 8px 14px; font-weight: 700; pointer-events: none; z-index: 8; }
+#prompt { position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); text-align: center;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border: 1px solid var(--panel-line);
+  border-radius: 8px; padding: 10px 14px; font-weight: 600; pointer-events: none; }
+body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); font-size: 12px; }
+[hidden] { display: none !important; }
+.sheet { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; background: rgba(10, 12, 15, .55);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+.sheet.side { inset: 0 0 0 auto; width: min(400px, 100%); background: none; align-items: stretch; justify-content: flex-end; box-sizing: border-box; }
+.sheet.side .card { background: #1b2026; }
+.sheet.top { inset: 0 0 auto 0; background: none; align-items: flex-start; padding-bottom: 0; pointer-events: none; }
+.sheet.top .card { max-height: 34vh; max-width: 760px; pointer-events: auto; padding: 8px 12px 10px; background: rgba(27, 32, 38, .94); }
+.sheet.top .card h1 { font-size: 14px; }
+.sheet.top .card h2 { margin: 8px 0 4px; }
+.card .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.card .row button { padding: 8px 10px; font-size: 11.5px; }
+.card select, .card input[type=text] { font: 13px var(--ui); background: #11151a; color: var(--text); border: 1px solid var(--panel-line); border-radius: 6px; padding: 6px 8px; }
+.card input[type=color] { width: 44px; height: 30px; border: 1px solid var(--panel-line); border-radius: 6px; background: #11151a; padding: 2px; }
+.card .swatch { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; color: var(--text-dim); }
+.card textarea { width: 100%; box-sizing: border-box; height: 90px; font: 10px/1.3 var(--mono); background: #11151a; color: var(--text); border: 1px solid var(--panel-line); border-radius: 6px; }
+.card .note { color: var(--text-dim); font-size: 11.5px; margin: 4px 0; }
+.card { background: #1b2026; border: 1px solid var(--panel-line); border-radius: 10px; width: 100%; max-width: 820px; max-height: 100%;
+  overflow: auto; padding: 14px 18px 18px; -webkit-user-select: text; user-select: text; box-sizing: border-box; }
+.card header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card h1 { margin: 0; font-size: 17px; }
+.card h2 { margin: 16px 0 6px; font-size: 13px; color: var(--accent); letter-spacing: .03em; }
+.card table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.card th, .card td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--panel-line); vertical-align: top; color: var(--text-dim); }
+.card td:first-child { color: var(--text); white-space: nowrap; }
+.card .tslider { display: grid; grid-template-columns: 1fr 110px 70px; gap: 8px; align-items: center; padding: 3px 0; color: var(--text-dim); }
+.card input[type=range] { width: 100%; accent-color: var(--accent); }
+.card output { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text); text-align: right; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Greybox 3D view"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="info"><h1 id="title">Greybox</h1><p id="stats"></p><p id="status"></p><p id="hints"></p></div>
+<div id="tools"><button id="bMenu" class="pin" type="button">Menu</button></div>
+<div id="prompt" hidden></div>
+<div id="toast" hidden></div>
+<div id="touch" hidden><div id="stick"><div id="knob"></div></div><div id="pad"></div></div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script>(function(){var g=null;try{g=JSON.parse(localStorage.getItem("greybox2-studio-current")||"null");}catch(e){}if(!g||typeof g!=="object")g={"format": 1, "title": "Greybox Studio", "hero": {"body": "man"}, "things": [], "missions": [], "triggers": []};g.modules=Object.assign({},g.modules,{studio:true,pitch:true});window.GREYBOX_GAME=g;})();</script>
+<script src="greybox.js"></script>
+</body>
+</html>

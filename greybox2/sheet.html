@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rig Sheets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of rig sheets. Each sheet = drawing (fixed greybox stage) above a grid of body-part joint lists. */
+:root {
+  --bg: #eceef1;
+  --surface: #f8f9fa;
+  --ink: #171b20;
+  --muted: #58616b;
+  --line: #cfd4da;
+  --accent: #9a5a00;
+  --chip: #dfe3e8;
+  --stage: #aab1b8;
+  --stage-panel: rgba(20, 24, 29, .78);
+  --stage-text: #eef1f4;
+  --amber: #ffb020;
+  --left: #3d95ff;
+  --right: #ff5a52;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --body: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #14171b; --surface: #1c2026; --ink: #e9ecef; --muted: #9aa4af; --line: #313840; --accent: #ffb020; --chip: #2a3038; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #14171b; --surface: #1c2026; --ink: #e9ecef; --muted: #9aa4af; --line: #313840; --accent: #ffb020; --chip: #2a3038; color-scheme: dark; }
+
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+.page {
+  max-width: 1080px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 44px;
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+.intro p { margin: 8px 0 0; max-width: 65ch; color: var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+
+.creature { display: flex; flex-direction: column; gap: 12px; }
+.creature-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.creature-head h2 { font-size: 23px; font-weight: 600; }
+.creature-head p { margin: 0; }
+.count { font: 500 13px var(--mono); color: var(--accent); }
+.blurb { flex-basis: 100%; color: var(--muted); max-width: 65ch; }
+
+.stage { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: var(--stage); border-radius: 6px; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.labels span {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font: 10px/1 var(--mono);
+  color: var(--stage-text); background: var(--stage-panel); padding: 2px 4px; border-radius: 3px;
+}
+.labels span.hot { background: var(--amber); color: #14181d; font-weight: 500; z-index: 2; }
+.labels span.ruler { background: none; color: #14181d; font-weight: 500; }
+.views { position: absolute; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.views button {
+  font: 600 12px/1 var(--body); color: var(--stage-text); background: var(--stage-panel);
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 5px; padding: 8px 10px; cursor: pointer;
+}
+.views button.on { background: var(--amber); border-color: var(--amber); color: #14181d; }
+.views .names { margin-left: 8px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.caption { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px 28px; margin-top: 8px; }
+.group { min-width: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.group h3 { font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.group .n { font: 500 12px var(--mono); color: var(--accent); white-space: nowrap; }
+.note { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+.group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.joint {
+  font: 12px/1 var(--mono); color: var(--ink); background: var(--chip); border: 0; border-radius: 4px;
+  padding: 5px 6px; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline;
+}
+.joint:hover, .joint:focus-visible { background: var(--amber); color: #14181d; }
+.joint i { font-style: normal; font-size: 9px; opacity: .65; letter-spacing: .06em; }
+
+@media (max-width: 560px) {
+  h1 { font-size: 25px; }
+  .stage { aspect-ratio: 4 / 3; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <h1>Rig Sheets</h1>
+    <p>Every skeleton in greybox 2: the human and the six creatures, all in the same joint format. Use the names to map a 3D model's bones (kit.attachModel's boneMap). Every joint is listed by body part; point at a name to find it on the drawing.</p>
+    <div class="key">
+      <span style="--c: var(--amber)">centre line</span>
+      <span style="--c: var(--left)">left side</span>
+      <span style="--c: var(--right)">right side</span>
+    </div>
+  </header>
+</main>
+<!-- the engine, with no game and out of sight, for its skeletons -->
+<div hidden aria-hidden="true"><canvas id="view"></canvas><div id="labels"></div><div id="info"><h1 id="title"></h1><p id="stats"></p><p id="status"></p><p id="hints"></p></div>
+<div id="tools"><button id="bMenu" type="button">Menu</button></div><div id="prompt"></div><div id="toast"></div><div id="touch"><div id="stick"><div id="knob"></div></div><div id="pad"></div></div></div>
+<script src="vendor/three.min.js"></script>
+<script>window.GREYBOX_GAME = { format: 1, title: 'Rig sheets', modules: {}, things: [] };</script>
+<script src="greybox.js"></script>
+<script src="sheet.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Sample game with an exact world</title>
+<canvas width="64" height="64"></canvas>
+<script>
+// A game can hand greybox its exact tiles: window.greyboxWorld() returns them.
+window.greyboxWorld = () => ({
+  grid: ['##########', '#........#', '#..~~~...#', '#..~~~.T.#', '#........#', '####..####'],
+  legend: { '#': 'wall', '.': 'grass', '~': 'water', 'T': 'tree' }, cell: 2, spawn: [5, 4]
+});
+</script>
