@@ -31,6 +31,9 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
     water: () => tile((p) => { p('#3888e0', 0, 0, 16, 16); [[1, 3], [9, 7], [4, 12]].forEach((q) => { p('#78b8f8', q[0] % 13, q[1], 4, 1); p('#a8d8ff', (q[0] + 1) % 13, q[1], 1, 1); }); }),
     wood: () => tile((p) => { p('#c89860', 0, 0, 16, 16); p('#a87848', 0, 7, 16, 1); p('#a87848', 0, 15, 16, 1); p('#a87848', 5, 0, 1, 7); p('#a87848', 12, 8, 1, 7); p('#e0b880', 1, 1, 3, 1); p('#e0b880', 7, 9, 3, 1); }),
     planks: () => tile((p) => { p('#9a6a40', 0, 0, 16, 16); for (const y of [3, 7, 11, 15]) p('#6e4a2a', 0, y, 16, 1); [[4, 0], [11, 4], [2, 8], [9, 12]].forEach((q) => p('#6e4a2a', q[0], q[1], 1, 3)); speck(p, ['#b07a4c', '#86593a'], 8, 7); }),
+    plaster: () => tile((p) => { p('#f4f1ea', 0, 0, 16, 16); speck(p, ['#e6e2d8', '#ebe7de', '#fbf9f4'], 22, 9); }),
+    shingles: () => tile((p) => { p('#ececec', 0, 0, 16, 16); for (let y = 0; y < 16; y += 4) { p('#a8a8a8', 0, y + 3, 16, 1); p('#c8c8c8', 0, y + 2, 16, 1); for (let x = (y / 4) % 2 ? 2 : 6; x < 16; x += 8) p('#a8a8a8', x, y, 1, 3); } }),
+    logs: () => tile((p) => { p('#e4d6c4', 0, 0, 16, 16); for (let y = 0; y < 16; y += 4) { p('#b09a80', 0, y + 3, 16, 1); p('#f0e6d8', 0, y, 16, 1); } speck(p, ['#c8b8a0', '#d4c4ae'], 12, 4); }),
     rock: () => tile((p) => { p('#8c8478', 0, 0, 16, 16); [[0, 3, 7], [6, 9, 10], [2, 14, 6], [10, 5, 6]].forEach((q) => p('#6a6258', q[0], q[1], q[2], 1)); [[4, 0, 4], [12, 6, 4], [8, 10, 4]].forEach((q) => p('#6a6258', q[0], q[1], 1, q[2])); [[1, 1, 3], [9, 7, 3], [11, 12, 4]].forEach((q) => p('#a69e90', q[0], q[1], q[2], 1)); speck(p, ['#7a7268', '#9a9284', '#857d70'], 16, 5); }),
     stone: () => tile((p) => { p('#8f949a', 0, 0, 16, 16); p('#6c7177', 0, 7, 16, 1); p('#6c7177', 0, 15, 16, 1); p('#6c7177', 7, 0, 1, 7); p('#6c7177', 15, 8, 1, 7); p('#6c7177', 3, 8, 1, 7); p('#a9aeb4', 1, 1, 4, 1); p('#a9aeb4', 9, 9, 3, 1); speck(p, ['#7f848a', '#9ca1a7'], 10, 3); }),
     cobble: () => tile((p) => { p('#5d6268', 0, 0, 16, 16); [[1, 1, 5, 4], [7, 1, 7, 4], [1, 6, 4, 4], [6, 6, 5, 4], [12, 6, 3, 4], [1, 11, 6, 4], [8, 11, 7, 4]].forEach((q) => { p('#8a8f96', q[0], q[1], q[2], q[3]); p('#a2a7ad', q[0], q[1], q[2] - 1, 1); }); }),
@@ -46,7 +49,7 @@ GB.module('materials', { needs: ['render', 'level'], uses: ['sound'] }, (gb) => 
     hedge: () => tile((p) => { p('#2c7848', 0, 0, 16, 16); p('#1c5038', 0, 12, 16, 4); speck(p, ['#3c9858', '#60c070', '#1c5038'], 24, 21); }),
     lava: () => tile((p) => { p('#c8401c', 0, 0, 16, 16); speck(p, ['#f08030', '#f8d858', '#8a2810'], 20, 23); })
   };
-  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', rock: 'concrete', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
+  const SURFACE = { grass: 'grass', meadow: 'grass', flowers: 'grass', hedge: 'grass', dirt: 'gravel', soil: 'gravel', rock: 'concrete', plaster: 'concrete', shingles: 'wood', logs: 'wood', sand: 'gravel', snow: 'gravel', cobble: 'gravel',
     wood: 'wood', planks: 'wood', carpet: 'wood', metal: 'metal', water: 'water' };
   const MATS = {};
   function material(name) {

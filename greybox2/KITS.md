@@ -755,6 +755,25 @@ Kit: kit.tallGrass(x0, z0, x1, z1, height), kit.hidden(c) -> 0..1, kit.inGrass(x
 
 kit: `hidden`, `inGrass`, `tallGrass`
 
+## houses
+
+*kits · on · needs render, level · uses materials*
+
+```
+HOUSES: village and town buildings with walkable roofs, seeded so a street of them is a street of different houses.
+{ "type": "house", "area": [x0, z0, x1, z1] | "at": [x, z], "style": "cottage", "face": "s", "seed": 4,
+"floors": 2, "wall": "#e8d8b0", "roof": "#b85a3a" }
+Styles: cottage (one floor, shutters, flower boxes, chimney), house (two floors), shop (awning, big window, sign),
+cabin (logs, porch), barn (red, big doors), townhouse (narrow, three floors, flat roof), tower (stone, pointed roof),
+hut (small, straw roof). Without a style the size picks one. `face` is the door's side (s, n, e, w: towards -z,
++z, +x, -x); without it the door faces the nearest path, else south. Walls are solid; gable roofs are two ramps
+she can walk up; the chimney, porch and awning are solid too. On hills a stone footing fills the gap under the
+house. Plastered walls and roof shingles take the house's own colours with the textured look.
+kit.house(x0, z0, x1, z1, opts), kit.houseStyles().
+```
+
+kit: `house`, `houseStyles`
+
 ## hud
 
 *kits · on · needs ui, render, character, level, camera, hero · uses health, missions*
