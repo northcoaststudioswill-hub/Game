@@ -7,24 +7,24 @@
   const rand = (a, b) => a + Math.random() * (b - a), S = () => F.edgeApi.S, RAD = () => G.world.AR * S();
   const arena = () => G.world.get('arena'), sc = () => arena().scene;
   const inPit = (x, y) => { const A = RAD() - 36; return Math.abs(x) <= A && Math.abs(y) <= A && Math.abs(x) + Math.abs(y) <= A * 1.38; };
-  let opp = null, clock = 0, ev = null, evAt = 0, evDone = true, lastAtk = 0, stale = 0, hotT = 0, chantT = 0, booT = 0, foeChanted = false, tally = null, lanterns = null;
+  let opp = null, crowdOk = false, bottleOk = false, clock = 0, ev = null, evAt = 0, evDone = true, lastAtk = 0, stale = 0, hotT = 0, chantT = 0, booT = 0, foeChanted = false, tally = null, lanterns = null;
 
   // ------------------------------------------------------------ the stands
   const standsSay = (str, col, n) => { const a = arena(), sp = a.crowdSpots || []; if (!sp.length) return; for (let i = 0; i < (n || 2); i++) { const p = sp[Math.floor(Math.random() * sp.length)]; G.gfx.floatText(p[0], p[1] + 1.7, p[2], str, col || '#ffd36b', true); } };
   const kick = v => { const a = arena(); if (a.crowdKick) a.crowdKick(v); };
-  function chant(name, col, foe) { for (let i = 0; i < 3; i++) setTimeout(() => { if (!F.active || !F.inFight()) return; kick(0.8); G.sfx('stomp'); standsSay(name + '!', col, 2); }, i * 420);
+  function chant(name, col, foe) { for (let i = 0; i < 3; i++) setTimeout(() => { if (!F.active || F.paused || !F.inFight()) return; kick(0.8); G.sfx('stomp'); standsSay(name + '!', col, 2); }, i * 420);
     if (foe) F.edgeApi.text(F.P, 'THEY WANT YOU DEAD', '#ff8a6a', false); }
   function boo() { const a = arena(); if (a.crowdBoo) a.crowdBoo(1); standsSay('BOOO', '#a8a29a', 3); if (F.addHype) F.addHype(-12); tally.boos++;
     if (tally.boos === 1) F.edgeApi.text(F.P, 'THE CROWD IS BORED', '#c8c0b0', false);
-    if (Math.random() < 0.5 && F.hazard) F.hazard('bottle', F.P); }
+    if (bottleOk && Math.random() < 0.5 && F.hazard) F.hazard('bottle', F.P); }
   const shortName = e => String((e && e.name) || '').split(/[\s,]/)[0].toUpperCase();
 
-  F.onFire = (e, ab) => { if (e && e.isPlayer) lastAtk = clock; if (beast && beast.hp > 0 && e) hitBeast(e, ab); };
+  F.onFire = (e, ab, a) => { if (e && e.isPlayer) lastAtk = clock; if (beast && beast.hp > 0 && e && ab) hitBeast(e, ab, a == null ? e.aim : a); };
   F.onText = (e, s) => { if (/CRIT|SHATTER|SEVER|BREAK|PARRIED|PERFECT DODGE|WALL|RIPOSTE|BLOCK!|WARD!|FLARE!/.test(String(s))) kick(0.6); };
   if (G.hitSound) { const hs0 = G.hitSound; G.hitSound = function (att, tgt, ab, crit) { if (F.active && (crit || (ab && ab.heavy))) kick(0.9); return hs0.apply(this, arguments); }; }
 
   function crowd(dt) {
-    const P = F.P, E = F.E; if (!P || !E || G.garden && G.garden.run) return;
+    const P = F.P, E = F.E; if (!P || !E || !crowdOk || G.garden && G.garden.run) return;
     const d = Math.hypot(P.x - E.x, P.y - E.y), ER = 16;
     if (clock - lastAtk > 6 && d > ER * 6 && P.state !== 'ko') stale += dt; else stale = Math.max(0, stale - dt * 2);
     booT -= dt; chantT -= dt;
@@ -57,25 +57,25 @@
     const legs = [[-0.2, 0.38], [0.2, 0.38], [-0.2, -0.38], [0.2, -0.38]].map(q => box(0.14, 0.48, 0.14, dark, q[0], 0.24, q[1]));
     return { g, legs }; }
   function loose() { const m = boarMesh(), R = RAD(), x = -R * 0.72, y = -R * 0.72; m.g.position.set(x / S(), 0, y / S()); sc().add(m.g); G.sfx('clang'); G.sfx('wall');
-    beast = { m, x, y, hp: 40 + (opp && opp.level || 1) * 8, maxHp: 0, st: 'enter', t: 0, charges: 0, ux: 0, uy: 0, hit: null, flash: 0, gone: 0 }; beast.maxHp = beast.hp;
+    beast = { m, x, y, hp: 40 + (opp && opp.level || 1) * 8, maxHp: 0, st: 'enter', t: 0, charges: 0, ux: 0, uy: 0, hit: new Set(), flash: 0, gone: 0 }; beast.maxHp = beast.hp;
     return { k: 'beast', t: 0, T: 30, step(dt) { stepBeast(dt); if (!beast) this.t = this.T; }, end() { if (beast) { const g = beast.m.g; if (g.parent) g.parent.remove(g); drop(g); beast = null; } } }; }
   // the beast's materials are its own, and go with it
   const drop = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-  function hitBeast(e, ab) { const b = beast, dx = b.x - e.x, dy = b.y - e.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - e.aim), Math.cos(a - e.aim)));
-    let dmg = 0; if (ab.type === 'melee') { if (d < (ab.range || 60) + 34 && da < (ab.arc || 90) * Math.PI / 360 + 0.35) dmg = ab.heavy ? 14 : 6; } else if (d < 420 && da < 0.22) dmg = ab.heavy ? 10 : 5;
+  function hitBeast(e, ab, aim) { const b = beast, dx = b.x - e.x, dy = b.y - e.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - aim), Math.cos(a - aim)));
+    let dmg = 0; if (ab.type === 'melee') { if (d < (ab.range || 60) + 34 && da < (ab.arc || 90) * Math.PI / 360 + 0.35) dmg = ab.heavy ? 14 : 6; } else if ((ab.type === 'proj' || ab.type === 'line') && d < 420 && da < 0.22 && (!e.foe || Math.hypot(e.foe.x - e.x, e.foe.y - e.y) > d - 20)) dmg = ab.heavy ? 10 : 5;       // a bolt that would hit the foe first does not reach it
     if (!dmg) return; if (b.st === 'dazed') dmg *= 2; b.hp -= dmg; b.flash = 0.12; F.edgeApi.spark(b.x, b.y, 10, '#ff5a3a', 10, 140); F.edgeApi.text(b, String(dmg), '#ffb070', false); G.sfx('hit');
     if (b.hp <= 0) { b.hp = 0; b.st = 'dead'; b.t = 0; b.by = e; F.edgeApi.text(b, e.isPlayer ? 'BEAST DOWN' : 'THEY PUT IT DOWN', '#ffd36b', true); kick(1.4); G.sfx('bigcrit'); if (e.isPlayer) { tally.beast = 1; if (F.addHype) F.addHype(20); } for (let i = 0; i < 3; i++) G.gfx.splat(b.x / S() + rand(-0.3, 0.3), b.y / S() + rand(-0.3, 0.3), rand(0.4, 0.7)); } }
   function stepBeast(dt) { const b = beast; if (!b) return; b.t += dt; b.flash = Math.max(0, b.flash - dt); const P = F.P, E = F.E; let moving = false, sp = 0;
     const face = (ux, uy) => { b.m.g.rotation.y = Math.atan2(ux, uy); };
     if (b.st === 'enter') { const d = Math.hypot(b.x, b.y), u = Math.min(1, dt * 150 / Math.max(1, d)); b.x -= b.x * u; b.y -= b.y * u; face(-b.x, -b.y); moving = true; sp = 1; if (b.t > 1.4) { b.st = 'pick'; b.t = 0; F.edgeApi.text(b, 'IT IS LOOSE', '#ff8a6a', true); } }
     else if (b.st === 'pick') { const tg = [P, E].filter(e => e && e.hp > 0 && e.state !== 'ko').sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[b.charges % 3 === 2 ? 1 : 0] || P;
-      if (b.charges >= 5) { b.st = 'leave'; b.t = 0; } else { const dx = tg.x - b.x, dy = tg.y - b.y, d = Math.hypot(dx, dy) || 1; b.ux = dx / d; b.uy = dy / d; b.len = d + 150; face(b.ux, b.uy); b.st = 'aim'; b.t = 0; b.hit = null; G.sfx('vent');
+      if (b.charges >= 5) { b.st = 'leave'; b.t = 0; } else { const dx = tg.x - b.x, dy = tg.y - b.y, d = Math.hypot(dx, dy) || 1; b.ux = dx / d; b.uy = dy / d; b.len = d + 150; face(b.ux, b.uy); b.st = 'aim'; b.t = 0; b.hit = new Set(); G.sfx('vent');
         F.edgeApi.fx({ k: 'trail', x1: b.x, y1: b.y, x2: b.x + b.ux * b.len, y2: b.y + b.uy * b.len, col: '#ff5a3a', t: 0, life: 0.95 }); } }
     else if (b.st === 'aim') { b.m.g.position.y = Math.abs(Math.sin(b.t * 30)) * 0.03; if (b.t > 0.9) { b.st = 'charge'; b.t = 0; b.run = 0; G.sfx('heavyswing'); } }
     else if (b.st === 'charge') { const v = 9 * S() * dt, nx = b.x + b.ux * v, ny = b.y + b.uy * v; moving = true; sp = 2.4; b.run += v;
       if (!inPit(nx, ny)) { b.st = 'dazed'; b.t = 0; b.charges++; G.sfx('wall'); F.edgeApi.text(b, 'DAZED', '#ffe9a0', true); F.edgeApi.fx({ k: 'dust', x: b.x, y: b.y, r: 90, t: 0, life: 0.5 }); kick(0.5); }
       else { b.x = nx; b.y = ny; if (b.run > b.len) { b.st = 'pick'; b.t = 0; b.charges++; }
-        [P, E].forEach(e => { if (!e || e.hp <= 0 || e.state === 'ko' || b.hit === e || e.z > 20 || Math.hypot(e.x - b.x, e.y - b.y) > 38) return; b.hit = e;
+        [P, E].forEach(e => { if (!e || e.hp <= 0 || e.state === 'ko' || b.hit.has(e) || e.z > 20 || Math.hypot(e.x - b.x, e.y - b.y) > 38) return; b.hit.add(e);
           if (e.iframe > 0 || e.state === 'dodge') { F.edgeApi.text(e, 'DODGED', '#9fd0ff', false); if (e.isPlayer) kick(0.6); return; }
           const g = e.guard > 0, dmg = Math.max(1, Math.round(e.maxHp * (g ? 0.025 : 0.07))); e.hp = Math.max(1, e.hp - dmg); e.flash = 0.12; e.hurt = 0.4; e.kx = b.ux * 260; e.ky = b.uy * 260; e.kBy = null;
           if (!g) F.edgeApi.knockdown(e, 0.7); F.edgeApi.text(e, (g ? 'BRACED ' : 'GORED ') + dmg, g ? '#cfd8e0' : '#ff5a3a', true); G.sfx('hit'); if (G.state.gore !== false && !g) G.gfx.blood(e.x / S(), 1.0, e.y / S(), 14, 3); kick(e.isPlayer ? 0.5 : 1); if (G.rumble && e.isPlayer) G.rumble(200, 0.7); }); } }
@@ -92,10 +92,10 @@
     if (!lanterns) { lanterns = [new T.PointLight(0xffb070, 0, 7, 1.6), new T.PointLight(0xffb070, 0, 7, 1.6)]; lanterns.forEach(l => { l.userData.lantern = 1; s.add(l); }); }
     s.traverse(o => { if (!o.isLight || o === a.flash || o.userData.lantern || o.userData.pool) return; let p = o.parent, fighter = false; while (p) { if (F.P && F.P.vis && p === F.P.vis.g || F.E && F.E.vis && p === F.E.vis.g) fighter = true; p = p.parent; } if (!fighter) base.push([o, o.intensity]); });
     G.sfx('vent'); kick(0.3);
-    return { k: 'dark', t: 0, T: 11, step() { const t = this.t, k = t < 0.8 ? 1 - t / 0.8 * 0.9 : t > this.T - 0.5 ? 0.1 + (t - (this.T - 0.5)) / 0.5 * 0.9 : 0.1; base.forEach(q => q[0].intensity = q[1] * k);
+    return { k: 'dark', t: 0, T: 11, step() { const t = this.t, k = t < 0.8 ? 1 - t / 0.8 * 0.9 : t > this.T - 0.5 ? 0.1 + (t - (this.T - 0.5)) / 0.5 * 0.9 : 0.1; base.forEach(q => q[0].intensity = q[1] * k); G.gfx.fireDim = k;
       [F.P, F.E].forEach((e, i) => { const l = lanterns[i]; if (!e || !l) return; l.position.set(e.x / S(), 2.2, e.y / S()); l.intensity = (1 - k) * 7; });
       if (t > this.T - 0.5 && !this.lit) { this.lit = 1; G.sfx('fire'); G.sfx('boom'); kick(1.2); } },
-      end() { base.forEach(q => q[0].intensity = q[1]); lanterns.forEach(l => l.intensity = 0); } }; }
+      end() { base.forEach(q => q[0].intensity = q[1]); lanterns.forEach(l => l.intensity = 0); G.gfx.fireDim = 1; } }; }
 
   const EVENTS = [['flood', 'The Sluice Opens', 'Water in the pit: everyone wades'], ['beast', 'Something Is Loose', 'The handlers opened the wrong gate'], ['dark', 'The Torches Go Out', 'Fight by the brands in the stands']];
   function startEvent() { const pick = EVENTS[Math.floor(Math.random() * EVENTS.length)]; ev = pick[0] === 'flood' ? flood() : pick[0] === 'beast' ? loose() : dark(); evDone = true; tally.event = pick[1];
@@ -105,11 +105,12 @@
   const fs0 = F.start;
   F.start = function (o) { endEvent(); opp = o; clock = 0; lastAtk = 0; stale = 0; hotT = 0; chantT = 8; booT = 6; foeChanted = false; tally = { chants: 0, boos: 0, beast: 0, event: null };
     const ok = o && !o.spar && !o.garden && o.ascent == null && !(F.firstFight && F.firstFight(o)) && !o.boss;
+    crowdOk = !!(o && !o.spar && !o.garden && !(F.firstFight && F.firstFight(o))); bottleOk = crowdOk && o.ascent == null && o.id !== 'mark';
     evDone = !ok || Math.random() > 0.6; evAt = rand(22, 40);
     const r = fs0.apply(this, arguments); if (F.P) F.P.wade = 0; if (F.E) F.E.wade = 0; return r; };
   const up0 = F.update;
   F.update = function (dt) { const r = up0.apply(this, arguments);
-    try { if (!F.active || F.ex) { endEvent(); return r; } if (F.paused) return r; dt = Math.min(0.05, dt || 0) * (F.speed || 1);
+    try { if (!F.active || F.ex) { endEvent(); return r; } if (F.paused) return r; dt = F.simDt != null ? F.simDt : Math.min(0.05, dt || 0) * (F.speed || 1);       // the pit's own clock, so a hitstop or slow-mo holds the boar and the water too
       if (!F.inFight()) { endEvent(); return r; }
       clock += dt; crowd(dt);
       if (!evDone && clock > evAt) startEvent();
@@ -121,8 +122,9 @@
 
   // what the stands made of you, on the results card
   const res0 = G.ui.results;
-  G.ui.results = function (r) { const t = tally, st = G.state; let bonus = 0, coin = 0;
-    if (t && r && r.win && !G.versus && !G.guest && !G.spectating && st) { bonus = t.chants * 2; coin = t.beast ? 20 + G.rankOf(st.respect) * 10 : 0; st.respect += bonus; st.coin += coin; if (bonus || coin) G.save(); }
+  F.pitBonus = () => { endEvent(); const t = tally, st = G.state; if (!t || !st || !crowdOk || G.versus || G.guest || G.spectating) return { respect: 0, coin: 0 }; return { respect: t.chants * 2, coin: t.beast ? 20 + G.rankOf(st.respect) * 10 : 0 }; };
+  { const ff0 = F.forfeit; F.forfeit = function () { endEvent(); return ff0.apply(this, arguments); }; }
+  G.ui.results = function (r) { const t = tally, bonus = (r && r.pitRespect) || 0, coin = (r && r.pitCoin) || 0;
     const out = res0.apply(this, arguments), end = document.querySelector('#panel .card.res .row.end');
     if (t && end) { const bits = []; if (t.event) bits.push(t.event + '.'); if (t.chants) bits.push('They chanted your name' + (t.chants > 1 ? ' ' + t.chants + ' times' : '') + (bonus ? ': <b>+' + bonus + ' respect</b>.' : '.')); if (t.beast) bits.push('You put down the beast' + (coin ? ': <b>+' + coin + ' coin</b> from the handlers.' : '.')); if (t.boos) bits.push('They booed you ' + (t.boos === 1 ? 'once' : t.boos + ' times') + ' for hanging back.');
       if (bits.length) { const p = document.createElement('p'); p.className = 'dim'; p.innerHTML = bits.join(' '); end.parentNode.insertBefore(p, end); } }

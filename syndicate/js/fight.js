@@ -117,7 +117,7 @@
     const alive = e.state !== 'ko';
     if (alive && !F.ex && gore() && !v.c.beast) { const fr = e.hp / e.maxHp, want = fr < 0.25 ? 3 : fr < 0.45 ? 2 : fr < 0.7 ? 1 : 0; v.wounds = v.wounds || 0;
       while (v.wounds < want && v.c.body) { const w = new T.Mesh(new T.BoxGeometry(0.05 + Math.random() * 0.05, 0.22 + Math.random() * 0.22, 0.03), new T.MeshBasicMaterial({ color: 0x6a0808 })); w.position.set((Math.random() - 0.5) * 0.4, 1.0 + Math.random() * 0.45, 0.225 * (v.wounds === 1 ? -1 : 1)); w.rotation.z = (Math.random() - 0.5) * 1.6; v.c.body.add(w); v.wounds++; }
-      if (fr < 0.4 && Math.random() < 0.05) { gfx.splat(X + rand(-0.25, 0.25), Z + rand(-0.25, 0.25), rand(0.12, 0.3)); if (Math.random() < 0.5) gfx.emit(X, 1.1, Z, rand(-0.4, 0.4), 0, rand(-0.4, 0.4), 0.6, '#8a0c0c', 1); } }
+      if (fr < 0.4 && !dryKill() && Math.random() < 0.05) { gfx.splat(X + rand(-0.25, 0.25), Z + rand(-0.25, 0.25), rand(0.12, 0.3)); if (Math.random() < 0.5) gfx.emit(X, 1.1, Z, rand(-0.4, 0.4), 0, rand(-0.4, 0.4), 0.6, '#8a0c0c', 1); } }
     v.ring.visible = alive && alpha > 0.3 && !F.ex; v.ring.scale.setScalar(1 + Math.min(1, (e.charging || 0) / 0.28) * 0.45); v.ring.position.y = 0.03 - e.z / S;
     v.ward.visible = alive && e.shield > 0 && phase !== 'mortal' && phase !== 'ko'; if (v.ward.visible) v.ward.material.opacity = 0.18 + Math.sin(time * 6) * 0.06;
     v.mark.visible = alive && !!e.st.mark; v.guard.visible = alive && (!!e.buffs.counter || e.guard > 0 || (e.state === 'parry' && e.parryT > 0)); if (v.guard.visible) v.guard.rotation.y = v.c.root.rotation.y - Math.PI / 2;
@@ -355,6 +355,7 @@
       const a = rand(0, 6.28), v = rand(1.5, ash ? 4 : 7); gibs.push({ m, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(3, 9), rx: rand(-9, 9), rz: rand(-9, 9), ash });
     }
   }
+  function dryKill() { return phase === 'mortal' && M && M.def && (M.def.lead === 'frost' || M.def.lead === 'arc'); }
   function startMortal(e) { gfx.clearFloats(); if (!F.ex && !(G.garden && G.garden.run)) G.sfx('hush');
     e.st = { stun: { t: 99 } }; e.buffs = {}; interrupt(e); e.kx = e.ky = 0; e.guard = 0; e.state = 'idle'; e.hurt = 0; e.hurtZone = ''; P.hurt = 0; P.charging = P.chg = 0; P.chgUsed = 0; e.charging = e.chg = 0; [e, P].forEach(q => { if (q.vis && q.vis.c) q.vis.c.fl = null; });       // the finisher poses them from here: no flinch left over from the last blow
     P.st = {}; delete P.buffs.stealth; interrupt(P); P.state = 'idle'; P.kx = P.ky = 0; P.iframe = 9;
@@ -857,7 +858,7 @@
       fx.push({ k: 'ring', x: e.x, y: e.y, r: 240, col, t: 0, life: 0.7 }); fx.push({ k: 'dust', x: e.x, y: e.y, r: 200, t: 0, life: 0.8 });
       if (def.crack) mark(e.x, e.y, 3.4, 'crack'); if (def.fire || ash) mark(e.x, e.y, 3, 'scorch');
       spark(e.x, e.y, 30, col, 40, 420); flashLight(e.x, e.y, col, 95); shake = 22; hitstop = 0.22;
-      if (!ash && !def.swallow && !def.ice && !def.gone) { blood(e.x, e.y, 70); blood(e.x, e.y, 40, m.a); }
+      if (!ash && !def.swallow && !def.ice && !def.gone && def.lead !== 'frost' && def.lead !== 'arc') { blood(e.x, e.y, 70); blood(e.x, e.y, 40, m.a); }
       screenFx('crit');
       e.z = 0; e.vis.g.scale.setScalar(1); const behead = def.behead && gore() && !e.vis.c.beast && !(e.lost && e.lost.head); m.f.stand = behead && !e.crawl ? 1 : 0; if (behead && !P.form && !F.ex && !(G.garden && G.garden.run) && (F.forceParade || (hype > 45 && Math.random() < 0.5))) m.f.parade = 1;
       if (behead) { sever(e, 'head', null, m.a); for (let bi = 0; bi < 26; bi++) gfx.emit(e.x / S + rand(-0.1, 0.1), 1.5, e.y / S + rand(-0.1, 0.1), rand(-1.4, 1.4), rand(4, 8), rand(-1.4, 1.4), rand(0.5, 0.9), '#8a0c0c', 1); }
@@ -1177,7 +1178,7 @@
     e.parryCd = Math.max(0, (e.parryCd || 0) - dt);
     e.mash = Math.max(0, (e.mash || 0) - dt * 0.9); if (e.guard > 0) e.guard -= dt; e.hurt = Math.max(0, (e.hurt || 0) - dt); if (e.down > 0) e.down -= dt;
     if (e.crawl && e.state !== 'ko' && e.moving && Math.random() < dt * 5) gfx.splat(e.x / S + rand(-0.2, 0.2), e.y / S + rand(-0.2, 0.2), rand(0.25, 0.5));
-    if (e.lost && e.state !== 'ko' && gore()) { if (Math.random() < dt * 6) gfx.emit(e.x / S + rand(-0.2, 0.2), rand(0.6, 1.3), e.y / S + rand(-0.2, 0.2), rand(-0.6, 0.6), rand(-0.5, 1), rand(-0.6, 0.6), 0.5, 0xb01010, 9); if (Math.random() < dt * 2.2) gfx.splat(e.x / S + rand(-0.3, 0.3), e.y / S + rand(-0.3, 0.3), rand(0.2, 0.5)); }
+    if (e.lost && e.state !== 'ko' && gore() && !dryKill()) { if (Math.random() < dt * 6) gfx.emit(e.x / S + rand(-0.2, 0.2), rand(0.6, 1.3), e.y / S + rand(-0.2, 0.2), rand(-0.6, 0.6), rand(-0.5, 1), rand(-0.6, 0.6), 0.5, 0xb01010, 9); if (Math.random() < dt * 2.2) gfx.splat(e.x / S + rand(-0.3, 0.3), e.y / S + rand(-0.3, 0.3), rand(0.2, 0.5)); }
     for (const k in e.cds) if (e.cds[k] > 0) e.cds[k] -= dt * (1 + e.d.cdr);
     if (e.state === 'ko') { e.koT += dt; return; }
     e.res = Math.min(100, e.res + e.d.regen * dt * (e.buffs.frenzy ? 1.6 : 1) * (e.guard > 0 || e.charging > 0 ? 0.25 : e.st.winded ? 0.6 : 1));
@@ -1509,6 +1510,7 @@
     if (phase === 'ko') dt *= 0.45;
     if (skipEnd(rdt)) return;
     if (phase === 'mortal') dt *= 0.8;
+    F.simDt = dt;
     time += dt; shake = Math.max(0, shake - dt * 40);
     if (phase === 'intro') { phaseT -= dt; G.input.pressed.length = 0; G.input.tapAtk = false; if (phaseT <= 0.6 && !F.said) { F.said = 1; G.ui.banner('FIGHT!', '', 'win'); } if (phaseT <= 0) { phase = 'fight'; G.ui.banner(null); } }
     if (phase === 'fight' && F.ex) { exThink(P); exThink(E); }
@@ -1578,7 +1580,7 @@
     arena.flash.intensity *= Math.pow(0.00004, Math.max(dt, dtFx || 0)); if (arena.flash.intensity < 0.3) arena.flash.intensity = 0;
     if (F.ex) { gfx.cam.shake = shake / 45; return; }
     F.hypeNow = hype / 100; arena.setHype(hype / 100);
-    for (const g of gibs) { if (g.rest) continue; g.vy -= 20 * dt; g.m.position.x += g.vx * dt; g.m.position.y += g.vy * dt; g.m.position.z += g.vz * dt; g.m.rotation.x += g.rx * dt; g.m.rotation.z += g.rz * dt;
+    for (const g of gibs) { if (g.rest) continue; if (dryKill()) g.ash = 1; g.vy -= 20 * dt; g.m.position.x += g.vx * dt; g.m.position.y += g.vy * dt; g.m.position.z += g.vz * dt; g.m.rotation.x += g.rx * dt; g.m.rotation.z += g.rz * dt;
       if (g.m.position.y < 0.08) { g.m.position.y = 0.08; if (Math.abs(g.vy) < 2) { g.rest = 1; if (!g.ash && gore()) gfx.splat(g.m.position.x, g.m.position.z, rand(0.5, 1.1)); } else { g.vy *= -0.35; g.vx *= 0.6; g.vz *= 0.6; if (!g.ash && gore() && Math.random() < 0.5) gfx.splat(g.m.position.x, g.m.position.z, rand(0.3, 0.7)); } } }
     if (arena.cineWall) arena.cineWall(phase === 'mortal' && !!M);       // the kill is filmed from inside the pit, so the open side gets its wall for as long as it lasts
     if (phase === 'mortal' && M) {                         // close orbiting camera for the kill
@@ -1741,6 +1743,7 @@
       tips: win && hy >= 80, stolen, tossed: win ? tossed : 0, frenzies: F.frenzies || 0, cause: !win && !result.forfeit ? causeOf(P, opp) : null
     };
     if (win) r.coin += tossed;
+    if (win && !result.forfeit && F.pitBonus) { try { const pb = F.pitBonus(); r.respect += pb.respect; r.coin += pb.coin; r.pitRespect = pb.respect; r.pitCoin = pb.coin; } catch (er) { } }
     if (result.forfeit) { r.xp = 0; r.coin = 0; }
     if (!win) {                                  // a lost bout is a death: the purse goes, and some of the name with it
       r.lost = Math.round(st.coin * (G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= r.lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + 1;

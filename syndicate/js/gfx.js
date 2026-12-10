@@ -150,8 +150,8 @@
     for (const f of fires) {
       if (!f.g.parent) continue;
       const k = 0.85 + Math.sin(t * 11 + f.seed) * 0.08 + Math.sin(t * 27 + f.seed * 3) * 0.07;
-      f.b.scale.setScalar(f.size * 0.9 * k); f.c.scale.setScalar(f.size * 1.3 * (2 - k)); f.c.position.y = f.size * (0.6 + Math.sin(t * 9 + f.seed) * 0.12); f.a.material.opacity = 0.5 * k;
-      if (f.L) f.L.intensity = f.base * k;
+      f.b.scale.setScalar(f.size * 0.9 * k); f.c.scale.setScalar(f.size * 1.3 * (2 - k)); f.c.position.y = f.size * (0.6 + Math.sin(t * 9 + f.seed) * 0.12); const dim = gfx.fireDim == null ? 1 : gfx.fireDim; f.a.material.opacity = 0.5 * k * dim; if (dim < 1) { f.b.scale.multiplyScalar(0.3 + 0.7 * dim); f.c.scale.multiplyScalar(0.3 + 0.7 * dim); }
+      if (f.L) f.L.intensity = f.base * k * dim;
     }
   };
 
