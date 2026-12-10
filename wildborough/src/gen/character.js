@@ -79,7 +79,14 @@ export function createCharacter(cfg = {}) {
   const B = BODY_TYPES[c.bodyType] || BODY_TYPES.slender;
   const [thigh, shin, ankleH, hipW, shW, torsoL, uArm, fArm, headR0, limbR, chestR, belly] = B;
   const headR = headR0 * 1.14;
-  const O = OUTFITS[c.outfit] || OUTFITS.casual;
+  // per-garment colour overrides (wardrobe): jacket/top, trousers, boots, gloves, pack (backpack, scarf, belt pouches)
+  const O = Object.assign({}, OUTFITS[c.outfit] || OUTFITS.casual);
+  if (c.topColor) for (const k of ['chest', 'belly', 'uArm', 'fArm', 'hem']) if (O[k] && O[k] !== 'k' && O[k] !== 'white') O[k] = c.topColor;
+  if (c.legColor) { O.thigh = c.legColor; O.shin = c.legColor; }
+  if (c.bootColor) O.boot = c.bootColor;
+  if (c.gloveColor && O.glove !== 'k') O.glove = c.gloveColor;
+  if (c.trimColor) { if (O.cuff !== 'k') O.cuff = c.trimColor; O.collar = c.trimColor; }
+  const packC = c.packColor || null;
   const jointM = c.jointMaterial === 'brass' ? M('brass') : c.jointMaterial === 'darkMetal' ? M('darkMetal') : M('ceramic', c.jointMaterial);
   const skin = M('porcelain', c.skinTone);
   const hairM = M('ceramic', c.hairColor);
@@ -217,21 +224,21 @@ export function createCharacter(cfg = {}) {
   for (const acc of c.accessory) {
     if (acc === 'backpack') {
       const bp = group(J.chest, { p: [0, chestTop * 0.5, -chestR * 0.74 - 0.07] });
-      part(bp, roundedBox(chestR * 1.4, chestTop * 0.8, 0.16, 0.05), M('ceramic', c.accentColor === 'mustard' ? 'clay' : 'mustard'));
+      part(bp, roundedBox(chestR * 1.4, chestTop * 0.8, 0.16, 0.05), M('ceramic', packC || (c.accentColor === 'mustard' ? 'clay' : 'mustard')));
       part(bp, roundedBox(chestR * 1.0, chestTop * 0.32, 0.06, 0.025), M('ceramic', 'rust'), { p: [0, -chestTop * 0.12, -0.09] });
       part(bp, cyl(0.035, 0.035, chestR * 1.45, 10), M('ceramic', 'ivory'), { p: [0, chestTop * 0.45, -0.02], r: [0, 0, Math.PI / 2] });
       part(bp, sphere(0.025), M('brass'), { p: [0, chestTop * 0.08, -0.11] });
     }
     if (acc === 'scarf') {
-      part(J.chest, torus(0.085, 0.04, 8, 20), M('ceramic', c.accentColor), { p: [0, chestTop * 0.98, 0.0], r: [Math.PI / 2 - 0.15, 0, 0], s: [1.15, 1, 1] });
-      part(J.chest, roundedBox(0.07, 0.2, 0.035, 0.015), M('ceramic', c.accentColor), { p: [chestR * 0.35, chestTop * 0.82, chestR * 0.78], r: [-0.12, 0, 0.15] });
+      part(J.chest, torus(0.085, 0.04, 8, 20), M('ceramic', c.scarfColor || c.accentColor), { p: [0, chestTop * 0.98, 0.0], r: [Math.PI / 2 - 0.15, 0, 0], s: [1.15, 1, 1] });
+      part(J.chest, roundedBox(0.07, 0.2, 0.035, 0.015), M('ceramic', c.scarfColor || c.accentColor), { p: [chestR * 0.35, chestTop * 0.82, chestR * 0.78], r: [-0.12, 0, 0.15] });
     }
     if (acc === 'glasses') {
       for (const sx of [-1, 1]) part(J.head, torus(headR * 0.22, headR * 0.03, 6, 18), M('brass'), { p: onHead(sx * 0.36, 0.0, 0.99, -0.06), cast: false }).userData.keep = false;
       part(J.head, cyl(headR * 0.025, headR * 0.025, headR * 0.25, 6), M('brass'), { p: onHead(0, 0.02, 1, -0.07), r: [0, 0, Math.PI / 2], cast: false });
     }
     if (acc === 'toolbelt') {
-      for (const sx of [-1, 1]) part(J.hips, roundedBox(0.09, 0.11, 0.07, 0.025), M('ceramic', 'clay'), { p: [sx * pelvisW * 0.95, 0.0, 0.06] });
+      for (const sx of [-1, 1]) part(J.hips, roundedBox(0.09, 0.11, 0.07, 0.025), M('ceramic', packC || 'clay'), { p: [sx * pelvisW * 0.95, 0.0, 0.06] });
     }
     if (acc === 'satchel') part(J.hips, roundedBox(0.16, 0.13, 0.07, 0.03), M('ceramic', c.accentColor), { p: [-pelvisW * 1.05, -0.02, 0.0] });
     if (acc === 'pendant') part(J.chest, sphere(0.03, 10, 8), M('glowGlass', 'glow'), { p: [0, chestTop * 0.72, chestR * 0.78] });

@@ -105,7 +105,7 @@ without pausing the other. One simulation runs the whole world.
 * **Valley Almanac** (device tab): eleven chapters – discoveries, the mystery, the singing spires, field notes, fish, neighbours, requests, garden,
   restoration, recipes and wayposts – each paying out at half-way and complete. Overall completion at 25/50/75/100%
   awards keepsakes for the house (Rosette, Valley Globe, Explorer's Cup, Wildborough Crest).
-* **Wardrobe + home comfort**: restyle each player at the home cabinet (outfit, three colours, hair, hair colour, hat);
+* **Wardrobe + home comfort**: restyle each player at the home cabinet or anywhere from the emote menu (D-pad ↓ → 👕 Wardrobe): outfit, a colour per garment (jacket, trousers, boots, gloves, cuffs & collar, backpack or belt pouches, scarf) with swatches, five colour sets, hair, hair colour, hat — the camera swings round so you see the front;
   the look persists. Decor on the shelves and renovations raise comfort; a comfortable night's sleep makes you Well
   rested, mending a heart every in-game hour.
 * **World events**: travelling merchant, roadside breakdowns, Lantern Night festivals, wildlife sightings.

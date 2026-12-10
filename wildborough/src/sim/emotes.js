@@ -27,6 +27,7 @@ export class Emotes {
     if (q) o.unshift({ label: `✋ High five ${q.name}`, fn: () => { g.dialogue.close(p); this.highFive(p, q); } });
     else if (n) o.unshift({ label: `✋ High five ${n.def.name.split(' ')[0]}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
     if (g.wildlife.companions && g.wildlife.companions[p.slot]) o.push({ label: '🎶 Whistle for your companion', fn: () => { g.dialogue.close(p); g.wildlife.whistle(p); } });
+    o.push({ label: '👕 Wardrobe · recolour clothes', fn: () => { g.dialogue.close(p); g.wardrobe.open(p); }, disabled: p.mode !== 'foot' });
     o.push({ label: '🔨 Build mode', fn: () => { g.dialogue.close(p); g.builder.open(p); }, disabled: p.loc !== 'world' || p.mode !== 'foot' });
     o.push({ label: '📷 Photo mode', fn: () => { g.dialogue.close(p); g.photo.open(p); } });
     o.push({ label: 'Close', fn: () => g.dialogue.close(p) });

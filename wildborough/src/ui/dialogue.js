@@ -200,7 +200,9 @@ export class Dialogue {
       const el = this.panels[p.slot], s = el.style;
       const shared = !!v.players;
       const w = Math.min(560, v.w * (shared ? 0.46 : 0.92));
-      const left = shared ? (p.slot === 0 ? v.x + 16 : v.x + v.w - w - 16) : v.x + (v.w - w) / 2;
+      const side = p.dialog && p.dialog.side && !shared && v.w > 700;
+      const left = shared ? (p.slot === 0 ? v.x + 16 : v.x + v.w - w - 16) : side ? v.x + v.w - Math.min(w, 430) - 20 : v.x + (v.w - w) / 2;
+      if (side) { s.left = left + 'px'; s.width = Math.min(w, 430) + 'px'; s.bottom = (v.y + 18) + 'px'; el.style.setProperty('--pc', p.def.color); continue; }
       s.left = left + 'px'; s.width = w + 'px'; s.bottom = (v.y + 18) + 'px';
       el.style.setProperty('--pc', p.def.color);
     }
