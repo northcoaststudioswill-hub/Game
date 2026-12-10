@@ -8,6 +8,7 @@
    spots (purple), and the numbers: sessions, play time, deaths and what caused them, quest times, money in and out,
    and the economy check (coins in the level and its loot against the shop's prices).
    kit.playData() -> { sessions, summary, balance }, kit.heatmap() -> a picture (data URL), kit.clearPlayData(),
+   kit.playNow() -> this play's raw trail and events (picked, hurt, died, defeated, alert, wave, quests, stuck),
    kit.playEvent(kind, data) records a game's own event at player one's position. Off with "playdata": { "record": false }. */
 GB.module('playdata', { needs: ['character', 'hero', 'ui', 'input', 'level'], uses: ['economy', 'quests', 'health'] }, (gb) => {
   const L = gb.level, CFG = Object.assign({ record: true }, gb.config.playdata || {});
@@ -34,6 +35,9 @@ GB.module('playdata', { needs: ['character', 'hero', 'ui', 'input', 'level'], us
   gb.on('questStart', (id) => { NOW.quests[id] = { start: r1(NOW.time) }; ev('questStart', { id }); });
   gb.on('questDone', (id) => { const q = NOW.quests[id] || (NOW.quests[id] = { start: 0 }); q.done = r1(NOW.time); ev('questDone', { id }); });
   gb.on('money', (c, total, change) => { if (c.player !== 0) return; if (change > 0) NOW.earned += change; else NOW.spent -= change; });
+  gb.on('picked', (c, what, n) => { if (c && c.player === 0) ev('picked', { what: String(what), n: n || 1 }); });
+  gb.on('enemyAlert', (c) => ev('alert', { kind: c && c.enemy ? c.enemy.kind : '?' }));
+  gb.on('directorWave', (made) => ev('wave', { n: made ? made.length : 0 }));
   gb.on('bought', (c, name) => { if (c.player === 0) { NOW.bought.push(name); ev('bought', { name }); } });
   const stuck = { t: 0, at: null, reported: false };
   let trailT = 0;
@@ -144,6 +148,7 @@ GB.module('playdata', { needs: ['character', 'hero', 'ui', 'input', 'level'], us
     kit: {
       playData: () => ({ sessions: all(), summary: summary(all()), balance: balance() }), heatmap: (size) => heatmap(all(), size).toDataURL('image/png'),
       clearPlayData: () => { SESSIONS = []; NOW.trail = []; NOW.events = []; NOW.quests = {}; try { localStorage.removeItem(KEY); } catch (err) { /* blocked */ } },
-      playEvent: (kind, data) => ev(kind, data), savePlayData: () => keep()
+      playEvent: (kind, data) => ev(kind, data), savePlayData: () => keep(),
+      playNow: () => ({ time: r1(NOW.time), trail: NOW.trail.slice(), events: NOW.events.slice(), quests: Object.assign({}, NOW.quests), earned: NOW.earned, spent: NOW.spent, bought: NOW.bought.slice() })
     } };
 });

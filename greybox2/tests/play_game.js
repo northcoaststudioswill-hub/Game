@@ -77,7 +77,22 @@ function install(seed) {
     if (st && st.goal && st.goal.reach) return { kind: 'reach', x: st.goal.reach[0], z: st.goal.reach[2], r: st.goal.radius || 2, label: 'mission ' + M.id };
     const pick = near((gb.economy ? gb.economy.PICKUPS : []).filter((p) => !p.taken).map((p) => ({ x: p.x, z: p.z, p })));
     if (pick) return { kind: 'walk', x: pick.x, z: pick.z, r: 0.5, label: 'leftover pickup' };
-    return null;
+    return wander();
+  }
+  // nothing left to do: fight what is chasing her, else explore somewhere she has not been
+  const seen = new Set(), mark = () => seen.add(Math.floor(P().x / 4) + ',' + Math.floor(P().z / 4));
+  function wander() {
+    const foe = near((gb.enemies ? gb.enemies.ENEMIES : []).filter((c) => alive(c) && c.enemy.target === h && /chase|alert|attack/.test(c.enemy.mode)).map((c) => ({ x: c.state.pos.x, z: c.state.pos.z, c })));
+    if (foe && Math.hypot(foe.x - P().x, foe.z - P().z) < 10) return { kind: 'fight', x: foe.x, z: foe.z, c: foe.c, label: 'fight back' };
+    if (B.target && B.target.label === 'explore' && Math.hypot(B.target.x - P().x, B.target.z - P().z) > 1.5 && B.still < 3) return B.target;
+    let best = null, bs = -1;
+    for (let i = 0; i < 40; i++) {
+      const x = rm.x0 + 2 + rnd() * (W - 4), z = rm.z0 + 2 + rnd() * (H - 4), q = cell(x, z);
+      if (grid[q[1] * W + q[0]] || (L.inWater && L.inWater(x, z))) continue;
+      const d = Math.hypot(x - P().x, z - P().z), sc = (seen.has(Math.floor(x / 4) + ',' + Math.floor(z / 4)) ? 0 : 20) + Math.min(d, 30) - Math.max(0, d - 30) + rnd() * 5;
+      if (sc > bs) { bs = sc; best = { kind: 'walk', x, z, r: 1.5, label: 'explore' }; }
+    }
+    return best;
   }
   function goalTarget(g, q) {
     const E = gb.economy;
@@ -114,7 +129,7 @@ function install(seed) {
   // the brain
   h.brain = (c, dt) => {
     const I = c.intent; I.world = true; I.wx = I.wz = 0; I.jump = false; I.kick = false; I.sprint = false;
-    B.t += dt;
+    B.t += dt; mark();
     if (k.health && k.health().dead) return;
     if (!B.target || (B.pathT -= dt) <= 0) {
       const t = plan(); B.pathT = 1;
@@ -136,6 +151,7 @@ function install(seed) {
     if (d < B.best - 0.3) { B.best = d; B.still = 0; } else B.still += dt;
     if (B.still > 1 && B.still < 1.1) I.jump = true;
     if (B.still > 2.5 && B.still < 4) { I.wx = -dz / n; I.wz = dx / n; if (B.still < 2.6) I.jump = true; }
+    if (t.label === 'explore' && B.still > 4) { B.target = null; B.still = 0; return; }   // somewhere else then
     if (B.still > 6) {
       B.stuck.push({ at: [Math.round(P().x * 10) / 10, Math.round(P().y * 10) / 10, Math.round(P().z * 10) / 10], doing: t.label, t: Math.round(B.t) });
       if (k.playEvent) k.playEvent('stuck', { bot: true });
@@ -168,6 +184,25 @@ function install(seed) {
     const k = greybox.kit, q = k.quests ? k.quests() : [], B = BOT;
     return { time: Math.round(B.t), quests: q.map((x) => ({ id: x.id, title: x.title, state: x.state, took: B.done[x.id], goals: x.goals.map((g) => g.text + ' ' + g.have + '/' + g.n + (g.done ? ' done' : '')) })),
       blocked: B.blocked, stuck: B.stuck, skipped: B.skipped, play: k.playData ? k.playData().summary : null, balance: k.playData ? k.playData().balance : null, health: k.health ? k.health() : null, money: k.money ? k.money() : null };
+  });
+  R.session = await p.evaluate(() => (greybox.kit.playNow ? greybox.kit.playNow() : null));
+  R.facts = await p.evaluate(() => {   // what the level is made of (for tools/critique.js)
+    const gb = greybox.gb, L = gb.level, specs = gb.placed().map((r) => r.spec), types = {};
+    for (const s of specs) types[s.type] = (types[s.type] || 0) + 1;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const grow = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+    const R0 = L.room, edge = (q) => q.x0 <= R0.x0 + 1 || q.x1 >= R0.x1 - 1 || q.z0 <= R0.z0 + 1 || q.z1 >= R0.z1 - 1;
+    for (const q of L.solids) if (q.y1 - q.y0 > 0.4 && !edge(q)) { grow(q.x0, q.z0); grow(q.x1, q.z1); }
+    for (const s of specs) if (s.at) grow(s.at[0], s.at.length === 2 ? s.at[1] : s.at[2]); else if (s.area) { grow(s.area[0], s.area[1]); grow(s.area[2], s.area[3]); }
+    if (x0 > x1) { x0 = R0.x0; x1 = R0.x1; z0 = R0.z0; z1 = R0.z1; }
+    let walk = 0, cells = 0;
+    for (let x = Math.ceil(x0); x < x1; x += 2) for (let z = Math.ceil(z0); z < z1; z += 2) { cells++; if (!gb.nav || gb.nav.walkable(x + 1, z + 1)) walk++; }
+    const g = gb.game, kinds = {};
+    for (const s of specs) if (s.type === 'enemy') kinds[s.kind || 'grunt'] = (kinds[s.kind || 'grunt'] || 0) + 1;
+    return { types, kinds, extent: [x0, z0, x1, z1].map((v) => Math.round(v)), walkCells: walk, cells, look: g.look || null, floor: g.floor || null,
+      music: !!g.music, terrain: !!(L.terrain && L.terrain.on), weather: !!(g.weather || g.daynight), modules: g.modules || {}, director: !!gb.director,
+      quests: (g.quests || []).length, achievements: (g.achievements || []).length, missions: (g.missions || []).length, shops: gb.economy ? gb.economy.SHOPS.length : 0,
+      title: g.title || '', hero: !!g.hero, cast: (g.cast || []).length, tutorial: !!g.tutorial, story: !!(g.story || g.scenes || g.dialogue) };
   });
   await p.screenshot({ path: path.join(OUT, 'play_end.png') });
   const heat = await p.evaluate(() => (greybox.kit.heatmap ? greybox.kit.heatmap(480) : null));

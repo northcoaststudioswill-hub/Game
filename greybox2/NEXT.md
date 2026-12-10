@@ -454,3 +454,18 @@ to be sure starting a game does not count edits nobody made; the full suite afte
   skipped on very steep ground. Spec 72-cliffs (3 tests); spec 69's wall test now uses a body that cannot climb.
 - Not done: rock colour on steep faces of the plain room floor (only floor patches are tinted), enemies climbing,
   a stamina limit for long climbs.
+
+## Tools to make better games (2026-12-10)
+
+- Pacing director (`kits/director.js`, opt-in, spec 73): quiet spells bring a small group from out of sight that
+  searches for her, a hard stretch brings a rest (and a heart when she is low), rewards turn up ahead while she
+  explores. The prompter turns it on for explore, town and dungeon games with foes (not peaceful ones).
+- Game critic (`tools/critique.js`): plays the game with tests/play_game.js and writes CRITIQUE.md beside it, notes
+  sorted Fix first / Worth doing / Ideas, each with the game-file lines to add. play_game now records the raw play
+  (`R.session`) and what the level is made of (`R.facts`), and wanders to unvisited places when it has no goals.
+- Play data records picked, alert and wave events; `kit.playNow()`.
+- Rock colour on steep terrain is warmer (core/materials). Not looked at in a picture yet.
+- Not checked: the director on a real phone; whether the critic's thresholds (45 s quiet, 3 deaths, 15% visited)
+  match how the owner feels a game plays. The bot only kicks and never dodges, so its deaths overstate difficulty.
+- Ideas next: a Studio button "Critique" that runs the same notes in the page (needs a page-side bot); the critic
+  applying its own fixes through kits/changes ("Fix these").

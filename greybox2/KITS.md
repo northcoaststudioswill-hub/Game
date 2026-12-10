@@ -1176,10 +1176,11 @@ Menu > Play data shows the level from above with the trail (blue), hurt (orange)
 spots (purple), and the numbers: sessions, play time, deaths and what caused them, quest times, money in and out,
 and the economy check (coins in the level and its loot against the shop's prices).
 kit.playData() -> { sessions, summary, balance }, kit.heatmap() -> a picture (data URL), kit.clearPlayData(),
+kit.playNow() -> this play's raw trail and events (picked, hurt, died, defeated, alert, wave, quests, stuck),
 kit.playEvent(kind, data) records a game's own event at player one's position. Off with "playdata": { "record": false }.
 ```
 
-kit: `clearPlayData`, `heatmap`, `playData`, `playEvent`, `savePlayData`
+kit: `clearPlayData`, `heatmap`, `playData`, `playEvent`, `playNow`, `savePlayData`
 
 ## players
 

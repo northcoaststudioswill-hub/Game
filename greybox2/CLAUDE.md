@@ -43,6 +43,9 @@ source files:
 - `node tests/play_game.js <game> [minutes] [seed]` plays the game by its quests (fights, collects, buys, crafts,
   walks with path-finding) and reports what it could not finish and why, deaths and stuck places. It writes
   `play_report.json`, `play_end.png` and `play_heatmap.png`.
+- `node tools/critique.js <game> [minutes] [seed]` plays the game (play_game) and writes CRITIQUE.md beside it: quiet
+  stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, stuck places, each with the
+  game-file lines that would fix it (`--again` re-reads the last play). Pictures go in `<game>/critique/`.
 - `node tests/photo_booth.js <game>` takes pictures of a game: from above, the hero, the places that matter, and the
   screen on desktop and phones. It writes `booth_contact.png`. Look at it before judging how a game looks.
 - `python3 tools/open_report.py report.json` opens a report the owner saved with Report a problem. It writes the
@@ -154,6 +157,10 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   into greybox.js and usable in any web game. Ship online games with capabilities `{"downloads": true, "room": {}}`.
   Ready-made kits on top (net/ncnet-kits.js, also built in): `NCNet.ball` (sports), `NCNet.party` (lobby, votes,
   roles, scores), `NCNet.race` (laps, places, smooth karts, bumps), `NCNet.coop` (stash, revive, host-run things, waves).
+- Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
+  with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
+  searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.
+  `kit.director()`, `kit.directorNow()`. Play data (`kit.playNow()`) records picked, alert and wave events for the critic.
 - Toasts are `gb.ui.toast(text)`. The side panel turns them into its notification feed.
 - Sheets (cards over the game) are `gb.ui.sheet(id, title, onOpen, { side | top })`. Menu buttons come from
   `gb.input.action(name, { touch: { label, menu: true } })`.
@@ -178,7 +185,7 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
    the level generator (`generate`, 11 kinds), materials and the look, props and poses, enemy kinds, quests, shops and the menus.
    A character's look comes from a brief (`kit.readBrief`) or the Character Maker.
 4. Check it: `node tests/check_game.js ../games/name` lists the problems in plain words (unfinishable quests, keys
-   with no door, things inside walls ...). In the game, Menu > Check game (F10). Then run `tests/play_game.js` and `tests/photo_booth.js` on it and read the results.
+   with no door, things inside walls ...). In the game, Menu > Check game (F10). Then run `tests/play_game.js` and `tests/photo_booth.js` on it and read the results. `node tools/critique.js` on it says what would make it better.
 5. Take screenshots with Playwright (`require('playwright')`, `chromium.launch()`), at iPhone size too, and look at
    them before saying something looks right.
 

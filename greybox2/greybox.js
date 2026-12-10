@@ -14819,7 +14819,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     heal: 'heart potion health', health: 'health heart', life: 'health heart', potion: 'potion heal', weapon: 'item melee', sword: 'item melee', item: 'item',
     save: 'checkpoint save', checkpoint: 'checkpoint', goal: 'flag goal', finish: 'flag goal finish', win: 'flag goal quest', collect: 'pickup collect ring',
     hill: 'terrain hills', hills: 'terrain hills', hilly: 'terrain hills', mountain: 'terrain hills cliffs', mountains: 'terrain hills cliffs', valley: 'terrain hills', terrain: 'terrain hills',
-    pacing: 'director', pace: 'director', 'too easy': 'director difficulty', boring: 'director', waves: 'director enemy', ambush: 'director enemy', 'more action': 'director', reinforcements: 'director enemy', critic: 'critique', critique: 'critique', feedback: 'critique', stealth: 'enemy notice meter suspect crouch tallgrass hiding', grass: 'grass tallgrass', 'tall grass': 'tallgrass hiding', bushes: 'tallgrass hiding', reeds: 'tallgrass', darkness: 'night hiding weather', surround: 'enemy group', sneak: 'enemy notice crouch', sneaking: 'enemy notice crouch', hide: 'tallgrass hiding enemy notice crouch', spotted: 'enemy notice alert',
+    pacing: 'director', pace: 'director', 'too easy': 'director difficulty', boring: 'director', waves: 'director enemy', ambush: 'director enemy', 'more action': 'director', reinforcements: 'director enemy', critic: 'critique', critique: 'critique', feedback: 'critique', improve: 'critique', better: 'critique', stealth: 'enemy notice meter suspect crouch tallgrass hiding', grass: 'grass tallgrass', 'tall grass': 'tallgrass hiding', bushes: 'tallgrass hiding', reeds: 'tallgrass', darkness: 'night hiding weather', surround: 'enemy group', sneak: 'enemy notice crouch', sneaking: 'enemy notice crouch', hide: 'tallgrass hiding enemy notice crouch', spotted: 'enemy notice alert',
     pathfinding: 'nav path', 'path finding': 'nav path', navigation: 'nav path', navmesh: 'nav path', smart: 'nav path enemy', defend: 'dog companion help', protect: 'dog companion help',
     sled: 'slide hill slip', sledding: 'slide hill slip', slip: 'slip hill slide',
     cliff: 'terrain cliffs', cliffs: 'terrain cliffs', slopes: 'terrain hills ramp', land: 'terrain', landscape: 'terrain area',
@@ -14852,6 +14852,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Publish as an artifact', 'tool', 'One file ready to publish, and a check of the game code for what artifacts block.', 'python3 ship.py . (then publish artifact.html with downloads)', 'publish artifact ship share html export'],
     ['Check a game', 'tool', 'Problems in plain words: unfinishable quests, keys with no door, things inside walls.', 'node tests/check_game.js <game>; in game Menu > Check game', 'check bug test problems'],
     ['Play-test bot', 'tool', 'Plays the game by its quests and reports what it could not finish.', 'node tests/play_game.js <game>', 'test bot play finish'],
+    ['Critique a game', 'tool', 'Plays the game and writes CRITIQUE.md: quiet stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, each with the lines to add.', 'node tools/critique.js <game> [minutes]', 'critique feedback better improve boring pacing review'],
+    ['Pacing director', 'setting', 'Keeps the pace: after a quiet spell a few foes come from out of sight, a rest (and a heart) after a hard fight, small rewards ahead.', '"modules": { "director": true }, "director": { "quiet": 40, "rest": 20, "max": 4 }', 'pacing director waves ambush boring action rest'],
     ['Pictures of a game', 'tool', 'From above, the hero, the places that matter, phone screens.', 'node tests/photo_booth.js <game>', 'screenshot picture photo look'],
     ['Save a file', 'code', 'Offers a file to save, in an artifact or a browser.', 'gb.ui.saveFile(name, text, type)', 'save file download export'],
     ['Toast message', 'code', 'A short message on screen (also the side panel feed).', 'gb.ui.toast(text)', 'message popup notify alert toast'],
@@ -16810,6 +16812,7 @@ GB.layer = 'kits';
    spots (purple), and the numbers: sessions, play time, deaths and what caused them, quest times, money in and out,
    and the economy check (coins in the level and its loot against the shop's prices).
    kit.playData() -> { sessions, summary, balance }, kit.heatmap() -> a picture (data URL), kit.clearPlayData(),
+   kit.playNow() -> this play's raw trail and events (picked, hurt, died, defeated, alert, wave, quests, stuck),
    kit.playEvent(kind, data) records a game's own event at player one's position. Off with "playdata": { "record": false }. */
 GB.module('playdata', { needs: ['character', 'hero', 'ui', 'input', 'level'], uses: ['economy', 'quests', 'health'] }, (gb) => {
   const L = gb.level, CFG = Object.assign({ record: true }, gb.config.playdata || {});
@@ -16836,6 +16839,9 @@ GB.module('playdata', { needs: ['character', 'hero', 'ui', 'input', 'level'], us
   gb.on('questStart', (id) => { NOW.quests[id] = { start: r1(NOW.time) }; ev('questStart', { id }); });
   gb.on('questDone', (id) => { const q = NOW.quests[id] || (NOW.quests[id] = { start: 0 }); q.done = r1(NOW.time); ev('questDone', { id }); });
   gb.on('money', (c, total, change) => { if (c.player !== 0) return; if (change > 0) NOW.earned += change; else NOW.spent -= change; });
+  gb.on('picked', (c, what, n) => { if (c && c.player === 0) ev('picked', { what: String(what), n: n || 1 }); });
+  gb.on('enemyAlert', (c) => ev('alert', { kind: c && c.enemy ? c.enemy.kind : '?' }));
+  gb.on('directorWave', (made) => ev('wave', { n: made ? made.length : 0 }));
   gb.on('bought', (c, name) => { if (c.player === 0) { NOW.bought.push(name); ev('bought', { name }); } });
   const stuck = { t: 0, at: null, reported: false };
   let trailT = 0;
@@ -16946,7 +16952,8 @@ GB.module('playdata', { needs: ['character', 'hero', 'ui', 'input', 'level'], us
     kit: {
       playData: () => ({ sessions: all(), summary: summary(all()), balance: balance() }), heatmap: (size) => heatmap(all(), size).toDataURL('image/png'),
       clearPlayData: () => { SESSIONS = []; NOW.trail = []; NOW.events = []; NOW.quests = {}; try { localStorage.removeItem(KEY); } catch (err) { /* blocked */ } },
-      playEvent: (kind, data) => ev(kind, data), savePlayData: () => keep()
+      playEvent: (kind, data) => ev(kind, data), savePlayData: () => keep(),
+      playNow: () => ({ time: r1(NOW.time), trail: NOW.trail.slice(), events: NOW.events.slice(), quests: Object.assign({}, NOW.quests), earned: NOW.earned, spent: NOW.spent, bought: NOW.bought.slice() })
     } };
 });
 

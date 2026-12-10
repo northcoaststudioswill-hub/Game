@@ -32,5 +32,10 @@ module.exports = { query: '?', tests: [
     await t.step(2);
     got = await t.ev(() => window._rew);
     t.ok(got >= 1, 'reward placed (' + got + ')');
+  } },
+  { name: 'play data keeps pickups, alerts and waves for the critic', config: base({ things: [WALL, { type: 'pickup', what: 'coin', at: [0, 0.5, 1] }] }), run: async (t) => {
+    await t.ev(() => { greybox.kit.directorNow(); greybox.kit.teleport(0, 0.2, 1); }); await t.step(1);
+    const k = await t.ev(() => greybox.kit.playNow().events.map((e) => e.k));
+    t.ok(k.includes('picked') && k.includes('wave'), 'events: ' + k.join(' '));
   } }
 ] };
