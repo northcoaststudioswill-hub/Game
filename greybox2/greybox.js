@@ -9162,7 +9162,8 @@ GB.layer = 'kits';
    and tools, and a shop or a pickup can hand those out too. A good with "heal" can be used (kit.useGood) to heal.
    Things:
      { "type": "pickup", "what": "coin" | a good | an item, "at": [x, y, z], "n": 1, "respawn": 0 }   walk over it
-     { "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true }
+     { "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true, "bare": false }
+       (bare: no booth is drawn: the shop is another thing's counter, such as a market stall)
      { "type": "workbench", "at": [x, y, z], "yaw": 0 }                                                crafting
    Enemies drop their kind's loot when they die (loot[kind], or the enemy kind's own "loot").
    kit.money(c), kit.earn(n, c), kit.spend(n, c) -> bool, kit.giveGood(name, n, c), kit.goods(c), kit.hasGood(name, n, c),
@@ -9321,8 +9322,9 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
   const closed = (S) => { const h = S.spec.hours, now = gb.kit.hour ? gb.kit.hour() : null; if (!h || now === null) return false; return h[0] < h[1] ? now < h[0] || now >= h[1] : now < h[0] && now >= h[1]; };
   function booth(s, top) {
     const [x, y, z] = s.at || [0, 0, 0], g = new T.Group();
-    const desk = new T.Mesh(new T.BoxGeometry(2, 1, 0.8), wood); desk.position.y = 0.5; g.add(desk);
-    if (top) {
+    const bare = !!s.bare;   // a shop that is something else's counter (a market stall): no booth of its own
+    if (!bare) { const desk = new T.Mesh(new T.BoxGeometry(2, 1, 0.8), wood); desk.position.y = 0.5; g.add(desk); }
+    if (bare) { /* nothing to draw */ } else if (top) {
       const awn = new T.Mesh(new T.BoxGeometry(2.2, 0.1, 1.2), new T.MeshStandardMaterial({ color: new T.Color(s.color || '#e2603b'), roughness: 0.7 })); awn.position.set(0, 2.3, -0.1); g.add(awn);
       for (const sx of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(0.08, 2.3, 0.08), wood); post.position.set(sx * 0.95, 1.15, -0.3); g.add(post); }
     } else { const vice = new T.Mesh(new T.BoxGeometry(0.3, 0.25, 0.3), mat('#5d646c')); vice.position.set(0.6, 1.12, 0); g.add(vice); }
@@ -9330,7 +9332,7 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
     g.traverse((o) => { o.castShadow = o.receiveShadow = true; }); scene.add(g);
     const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), hw = Math.abs(fz) * 1 + Math.abs(fx) * 0.4, hd = Math.abs(fx) * 1 + Math.abs(fz) * 0.4;
     const solid = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y0: y, y1: y + 1, ramp: null, climb: false };
-    gb.level.solids.push(solid);
+    if (!bare) gb.level.solids.push(solid);
     const S = { spec: s, g, solid, name: s.name || (top ? 'Shop' : 'Workbench'), sells: s.sells || Object.keys(GOODS).filter((k) => k !== 'coin'), buys: s.buys !== false, prices: s.prices, craft: !top };
     S.it = gb.interact.add({ name: S.name, pos: () => ({ x: x + fx * 0.9, y: y + 0.9, z: z + fz * 0.9 }), radius: 1.8, facing: false, prompt: () => (closed(S) ? S.name + ': closed (opens ' + S.spec.hours[0] + ':00)' : top ? 'Shop: ' + S.name : 'Craft'), use: (c) => { if (c.player !== 0) return; if (closed(S)) gb.ui.toast('Closed. Opens at ' + S.spec.hours[0] + ':00'); else open(S); } });
     SHOPS.push(S);
@@ -10812,6 +10814,13 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     }
     // the biome's ground cover (bushes, rocks, flowers ...) over the open ground, kept out of the plots
     if (biome && has('scatter') && o.trees > 0) tag({ type: 'scatter', biome, area: ext, density: Math.min(1, o.trees * 0.6), seed: R.int(1, 9999), keep: plots.map((p) => [r1(X(p[0]) - 1), r1(Z(p[1]) - 1), r1(X(p[2] + 1) + 1), r1(Z(p[3] + 1) + 1)]) });
+    // villagers walking the longest paths there and back (kits/walkers); "people": 0 for an empty village
+    const people = o.people === undefined ? 0.5 : o.people;
+    if (village && people > 0 && has('walkers')) for (const pl of lines.slice().sort((a, b) => b.length - a.length).slice(0, 2)) {
+      if (pl.length < 3) continue;
+      const pts = pl.map((q) => [r1(X(q[0]) + 0.5), r1(Z(q[1]) + 0.5)]), route = pts.concat(pts.slice(1, -1).reverse().map((q) => [r1(q[0] + 0.8), r1(q[1] + 0.8)]));
+      tag({ type: 'walkers', route, count: Math.max(1, Math.round(1 + people * 4)) });
+    }
     const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
     if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });
     return { specs, start: [sx, land ? r1(gb.terrain.sample(land, sx, sz)) : 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree' || s.type === 'plant').length, hills: !!land } };
@@ -10820,7 +10829,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
 
   // ---- preview and keep
   const P = { o: Object.assign({}, DEF), on: false, view: 'top', at: [0, 0], kept: 0, last: null, timer: 0 };
-  const optsFor = (o) => { const q = {}; for (const k of Object.keys(DEF)) q[k] = o[k] !== undefined ? o[k] : DEF[k]; return q; };
+  const optsFor = (o) => { const q = {}; for (const k of Object.keys(DEF)) q[k] = o[k] !== undefined ? o[k] : DEF[k]; for (const k of ['inside', 'fences', 'people']) if (o[k] !== undefined) q[k] = o[k]; return q; };
   const specsFor = (o) => LG.levelSpecs('area', Object.assign(optsFor(o), { at: o.at || P.at, materials: false }));
   function grow(e) {
     const rm = L.room;
@@ -13449,6 +13458,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland|cottages?|houses|homes|town|cozy|cosy|suburbs?|suburban|neighbou?rhood)\b/) && !w(/\b(city|downtown|urban|metropolis|skyscrapers?|high-?rises?)\b/)) A.style = 'village';
     if (w(/\b(dense|crowded|busy|packed|bustling)\b/)) A.density = 0.95;
     if (w(/\b(sparse|empty|abandoned|deserted|spread out)\b/)) A.density = 0.3;
+    if (w(/\b(bustling|busy|lively|crowded|townsfolk|villagers|people|locals)\b/)) A.people = 1;
+    if (w(/\b(empty|abandoned|deserted|ghost town|lonely|quiet)\b/)) A.people = 0;
     if (w(/\b(winding|twisty|twisting|curvy|curving|meandering)\b/)) A.wiggle = 0.9;
     if (w(/\b(straight|grid)\s+(roads?|streets?|paths?)\b|\bgrid\b/)) A.wiggle = 0.05;
     if (w(/\b(many|lots of|maze of|network of)\s+(roads|streets|paths|alleys)\b/)) A.paths = 6;
@@ -15561,8 +15572,13 @@ GB.layer = 'kits';
    rows with a path through the middle (and a fence with a gate, kits/links); an orchard plants fruit trees
    (kits/nature). A square paves the ground and puts a fountain, well or statue in the middle, market stalls, benches
    and lamps round it.
+   Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
+   health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
+   honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
+   its own wares; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
+   piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
    kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house). */
-GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature', 'links', 'seats', 'streets'] }, (gb) => {
+GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature', 'links', 'seats', 'streets', 'interact', 'economy', 'health', 'weather', 'missions', 'hero', 'sound', 'ui'] }, (gb) => {
   const T = THREE, L = gb.level, R = gb.render;
   const MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const GLOW = new T.MeshBasicMaterial({ vertexColors: true });
@@ -15572,12 +15588,13 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
 
   // ---- a shape builder: geometries in their own colours, merged into one mesh
   function shapes() {
-    const pos = [], col = [], gpos = [], gcol = [], c = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3();
+    const pos = [], col = [], gpos = [], gcol = [], cpos = [], ccol = [], c = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3();
+    let cropOn = false;
     function put(geo, hex, at, rot, scale, glow) {
       const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position;
       e.set((rot && rot[0]) || 0, (rot && rot[1]) || 0, (rot && rot[2]) || 0); q.setFromEuler(e);
       m.compose(v.set(at[0], at[1], at[2]), q, new T.Vector3(...(scale || [1, 1, 1])));
-      c.set(hex); const p = new T.Vector3(), Po = glow ? gpos : pos, Co = glow ? gcol : col;
+      c.set(hex); const p = new T.Vector3(), Po = glow ? gpos : cropOn ? cpos : pos, Co = glow ? gcol : cropOn ? ccol : col;
       for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); Po.push(p.x, p.y, p.z); Co.push(c.r, c.g, c.b); }
       geo.dispose(); if (g !== geo) g.dispose();
     }
@@ -15588,12 +15605,13 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
       cone: (r, h, hex, at, seg, rot, glow) => put(new T.ConeGeometry(r, h, seg || 8), hex, [at[0], at[1] + h / 2, at[2]], rot, null, glow),
       log: (r, len, hex, at, yaw) => put(new T.CylinderGeometry(r, r, len, 7), hex, at, [Math.PI / 2, yaw || 0, 0], null),
       disc: (r, hex, at) => put(new T.CircleGeometry(r, 16), hex, at, [-Math.PI / 2, 0, 0]),
+      crop: (on) => { cropOn = on !== false; },   // what comes after this is what grows back (harvested: hidden)
       mesh() {
         const g = new T.Group();
-        for (const [P, C, M] of [[pos, col, MAT], [gpos, gcol, GLOW]]) {
+        for (const [P, C, M, nm] of [[pos, col, MAT], [gpos, gcol, GLOW], [cpos, ccol, MAT, 'crop']]) {
           if (!P.length) continue;
           const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.computeVertexNormals();
-          const me = new T.Mesh(geo, M); me.castShadow = M === MAT; me.receiveShadow = true; g.add(me);
+          const me = new T.Mesh(geo, M); me.castShadow = M === MAT; me.receiveShadow = true; if (nm) me.name = nm; g.add(me);
         }
         return g;
       }
@@ -15618,7 +15636,7 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
       for (let i = 0; i < 7; i++) S.ball(0.09 + r() * 0.05, pick(r, ['#e04a3a', '#f4a030', '#7ac050', '#f4d040', '#a05ac0']), [-0.8 + i * 0.27, 0.98, (r() - 0.5) * 0.4]); return [2.2, 0.9, 0.8]; },
     planter: (S, r) => { S.box(1, 0.4, 0.45, pick(r, WOOD), [0, 0, 0]); for (let i = 0; i < 5; i++) S.ball(0.12, pick(r, FLOW), [-0.38 + i * 0.19, 0.5, (r() - 0.5) * 0.15]); S.box(0.94, 0.06, 0.4, '#3a5a2a', [0, 0.38, 0]); return [1, 0.4, 0.45]; },
     flowerbed: (S, r) => { S.box(2, 0.15, 1, '#6a5038', [0, 0, 0]); S.box(1.9, 0.04, 0.9, '#4a3a2a', [0, 0.13, 0]); for (let i = 0; i < 16; i++) { const x = -0.85 + r() * 1.7, z = -0.38 + r() * 0.76, h = 0.15 + r() * 0.2; S.box(0.03, h, 0.03, '#4a7a3a', [x, 0.15, z]); S.ball(0.08, pick(r, FLOW), [x, 0.17 + h, z]); } return null; },
-    vegpatch: (S, r) => { S.box(2.4, 0.1, 1.4, '#5a4230', [0, 0, 0]); const kind = Math.floor(r() * 3); for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4, z = -0.45 + row * 0.45; if (kind === 0) S.ball(0.14, '#5aa040', [x, 0.2, z], [1, 0.7, 1]); else if (kind === 1) { S.cone(0.1, 0.3, '#6ab04a', [x, 0.1, z], 5); S.ball(0.06, '#f08030', [x, 0.12, z]); } else S.cone(0.14, 0.25, '#4a9a3a', [x, 0.1, z], 4); } return null; },
+    vegpatch: (S, r) => { S.box(2.4, 0.1, 1.4, '#5a4230', [0, 0, 0]); S.crop(); const kind = Math.floor(r() * 3); for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4, z = -0.45 + row * 0.45; if (kind === 0) S.ball(0.14, '#5aa040', [x, 0.2, z], [1, 0.7, 1]); else if (kind === 1) { S.cone(0.1, 0.3, '#6ab04a', [x, 0.1, z], 5); S.ball(0.06, '#f08030', [x, 0.12, z]); } else S.cone(0.14, 0.25, '#4a9a3a', [x, 0.1, z], 4); } return null; },
     scarecrow: (S, r) => { S.box(0.08, 1.9, 0.08, '#6a4a30', [0, 0, 0]); S.box(1.3, 0.07, 0.07, '#6a4a30', [0, 1.35, 0]); S.box(0.5, 0.6, 0.25, pick(r, CLOTH), [0, 0.95, 0]); S.ball(0.2, '#e8d8a0', [0, 1.75, 0]); S.cone(0.32, 0.35, '#8a6a3a', [0, 1.85, 0], 8); return [0.4, 1.9, 0.4]; },
     campfire: (S) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; S.ball(0.14, '#8a8580', [Math.cos(a) * 0.5, 0.06, Math.sin(a) * 0.5], [1, 0.6, 1]); } S.log(0.07, 0.8, '#5a4030', [0, 0.1, 0], 0.4); S.log(0.07, 0.8, '#5a4030', [0, 0.12, 0], -0.8); S.cone(0.22, 0.6, '#ff8a20', [0, 0.1, 0], 5, null, true); S.cone(0.12, 0.4, '#ffd040', [0, 0.12, 0], 5, null, true); return null; },
     tent: (S, r) => { const cl = pick(r, CLOTH); S.cyl(1.1, 1.1, 2.4, cl, [0, -0.65, 0], 3, [-Math.PI / 2, 0, 0]); S.box(0.05, 1.2, 0.05, '#5a4030', [0, 0, 1.2]); return [1.9, 1.3, 2.4]; },
@@ -15648,9 +15666,38 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
       const so = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y0: y, y1: y + box[1], ramp: null, decor: s.kind, surface: 'wood' };
       L.solids.push(so); h.solids.push(so);
     }
+    if (s.use !== false) useOf(s, h, g, x, y, z, yaw);
     return h;
   }
+  // ---- what decor does when she uses it (E / USE): rest, sleep, drink, harvest, buy, craft, read the mail
+  const GOODS = { vegetable: { label: 'Vegetable', price: 3, heal: 10, color: '#7ac050' }, apple: { label: 'Apple', price: 3, heal: 10, color: '#e04a3a' }, honey: { label: 'Honey', price: 8, heal: 25, color: '#f4b030' } };
+  let goodsMade = false;
+  const goodsReady = () => { if (goodsMade || !gb.kit.defineGood) return; goodsMade = true; for (const k of Object.keys(GOODS)) if (!(gb.economy && gb.economy.GOODS && gb.economy.GOODS[k])) gb.kit.defineGood(k, GOODS[k]); };
+  const hero = () => gb.hero && gb.hero.hero;
+  const say = (t) => gb.ui && gb.ui.toast(t);
+  const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } };
+  const keepHere = (x, y, z) => { if (gb.missions && gb.missions.SAVE) gb.missions.SAVE.respawn = [x, y + 0.1, z, 0]; gb.emit('checkpoint', 'rest'); };
+  function give(c, what, n) { goodsReady(); if (gb.kit.giveGood) { gb.kit.giveGood(what, n, c); gb.emit('picked', c, what, n); } say('+' + n + ' ' + (GOODS[what] ? GOODS[what].label.toLowerCase() : what) + (n > 1 ? 's' : '')); }
+  function useOf(s, h, g, x, y, z, yaw) {
+    if (!gb.interact) return;
+    const k = s.kind, fx = Math.sin(yaw), fz = Math.cos(yaw), at = (d) => () => ({ x: x + fx * d, y: y + 0.8, z: z + fz * d });
+    const it = (o) => { const q = gb.interact.add(Object.assign({ radius: 1.8, facing: false }, o)); (h.its = h.its || []).push(q); return q; };
+    const crop = g.getObjectByName('crop'), state = { ready: 0 };
+    const regrow = (sec) => { state.ready = performance.now() + sec * 1000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1); if (crop) crop.visible = false; setTimeout(() => { if (crop) crop.visible = true; }, sec * 1000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1)); };
+    const ready = () => performance.now() >= state.ready;
+    if (k === 'campfire') it({ name: 'Campfire', pos: at(0), prompt: () => 'Rest by the fire', use: (c) => { healAll(c); if (c.player === 0) { keepHere(x + 1.2, y, z + 1.2); say('Rested. You will wake here if you fall.'); } } });
+    else if (k === 'tent') it({ name: 'Tent', pos: at(1.3), prompt: () => 'Sleep till morning', use: (c) => { healAll(c); if (c.player !== 0) return; if (gb.kit.setHour) gb.kit.setHour(7); keepHere(x + fx * 2, y, z + fz * 2); if (gb.kit.save) gb.kit.save('auto'); say('Slept till morning. Saved.'); } });
+    else if (k === 'well' || k === 'fountain') it({ name: 'Water', pos: at(0), radius: k === 'fountain' ? 2.4 : 1.8, prompt: () => (ready() ? 'Drink' : 'Drink (not thirsty)'), use: (c) => { if (!ready()) return; if (gb.kit.heal) gb.kit.heal(c, 20); state.ready = performance.now() + 8000; if (c.player === 0) say('Fresh water: +20'); } });
+    else if (k === 'vegpatch') it({ name: 'Vegetables', pos: at(0), radius: 1.9, when: () => ready(), prompt: () => 'Harvest', use: (c) => { give(c, 'vegetable', 3); regrow(60); } });
+    else if (k === 'beehive') it({ name: 'Beehive', pos: at(0), when: () => ready(), prompt: () => 'Collect honey', use: (c) => { give(c, 'honey', 1); regrow(90); } });
+    else if (k === 'mailbox') { let read = false; it({ name: 'Mailbox', pos: at(0), when: () => !read, prompt: () => 'Check the mail', use: (c) => { read = true; if (gb.kit.earn) gb.kit.earn(5, c); say('A letter with a few coins inside: "For the neighbour who helps out."'); } }); }
+    else if (k === 'stall' && s.shop !== false && gb.things('shop')) { const r2 = rngOf((s.seed || 1) * 31 + 5), wares = [['vegetable', 'apple', 'honey', 'potion'], ['potion', 'herb', 'honey'], ['bat', 'potion', 'gem']][Math.floor(r2() * 3)];
+      sub(h, { type: 'shop', bare: true, at: [x + fx * 0.2, y, z + fz * 0.2], yaw, name: s.name || pick(r2, ['Fruit stall', 'Market stall', 'Trader', 'Grocer']), sells: s.sells || wares }); goodsReady(); }
+    else if (k === 'anvil' && gb.things('workbench')) sub(h, { type: 'workbench', bare: true, at: [x, y, z], yaw });
+    h.useState = state;
+  }
   function drop(h) {
+    for (const q of h.its || []) if (gb.interact) gb.interact.remove(q);
     for (const m of h.meshes || []) { if (m.parent) m.parent.remove(m); R.dispose(m); }
     for (const so of h.solids || []) { const i = L.solids.indexOf(so); if (i >= 0) L.solids.splice(i, 1); }
     for (const q of h.subs || []) { const def = gb.things(q.spec.type); if (def && def.remove) def.remove(q.handle, q.spec); }
@@ -15675,7 +15722,10 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
     else if (kind === 'herbs') beds(() => (r() < 0.5 ? 'planter' : 'flowerbed'), 2.2);
     else if (kind === 'orchard') {
       const fruit = ['round', 'oak', 'birch'];
-      for (let px = x0 + 2; px < x1 - 1; px += 4) for (let pz = z0 + 2; pz < z1 - 1; pz += 4) if (Math.abs(alongX ? pz - cz : px - cx) > 1.4) sub(h, { type: 'plant', kind: pick(r, fruit), at: [px + (r() - 0.5), pz + (r() - 0.5)], seed: Math.floor(r() * 99999) });
+      for (let px = x0 + 2; px < x1 - 1; px += 4) for (let pz = z0 + 2; pz < z1 - 1; pz += 4) if (Math.abs(alongX ? pz - cz : px - cx) > 1.4) {
+        const tx = px + (r() - 0.5), tz = pz + (r() - 0.5); sub(h, { type: 'plant', kind: pick(r, fruit), at: [tx, tz], seed: Math.floor(r() * 99999) });
+        if (gb.interact) { const st = { ready: 0 }; (h.its = h.its || []).push(gb.interact.add({ name: 'Fruit tree', pos: () => ({ x: tx, y: ground(tx, tz) + 1, z: tz }), radius: 1.9, facing: false, when: () => performance.now() >= st.ready, prompt: () => 'Pick apples', use: (c) => { give(c, 'apple', 2); st.ready = performance.now() + 60000 / ((gb.config.dressing && gb.config.dressing.growSpeed) || 1); } })); }
+      }
       decor({ kind: 'beehive', at: [x1 - 0.8, z0 + 0.8], seed: 2 }, h);
     } else { beds(() => 'flowerbed', 2.5); decor({ kind: r() < 0.5 ? 'birdbath' : 'pond', at: [cx + (alongX ? 0 : 0), cz + (alongX ? 0 : 0)], seed: 4 }, h); }
     if (s.fence && gb.things('fence')) sub(h, { type: 'fence', area: [x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3], gate: s.gate || (alongX ? [x0 - 0.3, cz] : [cx, z0 - 0.3]), style: s.fenceStyle || (kind === 'vegetables' ? 'wood' : 'picket') });
@@ -15927,6 +15977,8 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Decor props', 'thing', 'Small things that make a place lived in: well, barrels, crates, hay, woodpile, cart, market stall, planter, flower bed, vegetable patch, scarecrow, campfire, tent, picnic table, fountain, statue, trough, beehive, mailbox, birdbath, pond, sack, anvil, lantern, potted bush (kits/dressing).', '{ "type": "decor", "kind": "well", "at": [x, z] }; kit.decorKinds()', 'decor props clutter barrel barrels crate crates hay haybale woodpile cart stall market stall planter flower bed vegetable patch scarecrow campfire fire tent picnic table fountain statue trough beehive mailbox birdbath pond sack anvil lantern pot'],
     ['Gardens and farms', 'thing', 'A garden laid out with beds and a path: flowers, vegetables (with a scarecrow), an orchard of fruit trees, herbs; fenced if asked (kits/dressing).', '{ "type": "garden", "area": [...], "kind": "vegetables", "fence": true }; prompt words: gardens, farm, orchard', 'garden gardens farm farmland orchard allotment vegetables crops flower garden herb garden field'],
     ['Village square and market', 'thing', 'Paving with a fountain, well or statue in the middle, market stalls, benches and lamps (kits/dressing).', '{ "type": "square", "area": [...], "middle": "fountain", "stalls": 4 }; prompt word: market', 'square plaza market marketplace bazaar town square village green fountain stalls'],
+    ['Props you can use', 'thing', 'Decor that does something: rest by a campfire (heal, checkpoint), sleep in a tent, drink at a well, harvest vegetables, honey, apples, a stall that sells, an anvil to craft.', '{ "type": "decor", "kind": "campfire" } (use: false to turn off); "dressing": { "growSpeed": 2 }', 'campfire rest checkpoint sleep tent well drink harvest crops farm vegetables apples fruit honey stall shop sell anvil craft interact props that do things'],
+    ['Villagers', 'thing', 'People walking the village paths (area generator, kits/walkers).', '"generate": { "kind": "area", "style": "village", "people": 1 }; { "type": "walkers", "route": [[x, z], ...], "count": 4 }', 'villagers townsfolk people walking crowd pedestrians locals bustling busy lively abandoned empty village life npcs'],
     ['House yards', 'thing', 'Things round a house that suit its style (planters, woodpile, hay, crates ...), off the door side.', '{ "type": "house", ..., "yard": true }', 'yard house props around house dress houses lived in'],
     ['Houses', 'thing', 'Village and town houses with walkable roofs, doors toward the path, windows and shutters: cottage, house, shop, cabin, barn, townhouse, tower, hut.', '{ "type": "house", "area": [x0, z0, x1, z1], "style": "cottage" }; area generator "style": "village"', 'house houses home cottage cabin shop barn tower hut village building'],
     ['Critique a game', 'tool', 'Plays the game and writes CRITIQUE.md: quiet stretches, too hard or easy, rare rewards, unvisited parts, plain look, no music, each with the lines to add.', 'node tools/critique.js <game> [minutes]', 'critique feedback better improve boring pacing review'],

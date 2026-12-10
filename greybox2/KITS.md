@@ -582,7 +582,7 @@ kit: `director`, `directorNow`
 
 ## dressing
 
-*kits · on · needs render, level · uses materials, nature, links, seats, streets*
+*kits · on · needs render, level · uses materials, nature, links, seats, streets, interact, economy, health, weather, missions, hero, sound, ui*
 
 ```
 DRESSING: the small things that make a place lived in: props, gardens, village squares and house yards.
@@ -597,6 +597,11 @@ sack, anvil, lantern, bush-pot. Each is one small mesh in its own colours (seede
 rows with a path through the middle (and a fence with a gate, kits/links); an orchard plants fruit trees
 (kits/nature). A square paves the ground and puts a fountain, well or statue in the middle, market stalls, benches
 and lamps round it.
+Using them (E / USE): rest by a campfire (full health, she comes back there), sleep in a tent (till morning, full
+health, saved), drink at a well or fountain (+20), harvest a vegetable patch, pick apples in an orchard, collect
+honey (goods: vegetable, apple, honey, each heals when used; they grow back), buy at a market stall (a shop with
+its own wares; "shop": false for a plain stall), craft at an anvil, read the mail (a few coins). "use": false on a
+piece turns this off; "dressing": { "growSpeed": 2 } in the game file makes crops grow back faster.
 kit.decor(kind, x, z, opts), kit.garden(area, kind), kit.square(area, opts), kit.decorKinds(), kit.dressYard(house).
 ```
 
@@ -618,7 +623,8 @@ Goods are stackable things in the pouch (materials, potions, gems); items (bat, 
 and tools, and a shop or a pickup can hand those out too. A good with "heal" can be used (kit.useGood) to heal.
 Things:
 { "type": "pickup", "what": "coin" | a good | an item, "at": [x, y, z], "n": 1, "respawn": 0 }   walk over it
-{ "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true }
+{ "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true, "bare": false }
+(bare: no booth is drawn: the shop is another thing's counter, such as a market stall)
 { "type": "workbench", "at": [x, y, z], "yaw": 0 }                                                crafting
 Enemies drop their kind's loot when they die (loot[kind], or the enemy kind's own "loot").
 kit.money(c), kit.earn(n, c), kit.spend(n, c) -> bool, kit.giveGood(name, n, c), kit.goods(c), kit.hasGood(name, n, c),

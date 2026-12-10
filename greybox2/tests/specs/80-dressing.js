@@ -36,3 +36,28 @@ module.exports.tests.push({ name: 'Change it adds and removes the new things in 
     return { did: a.did, w: a.plan.world, inside: a.plan.area && a.plan.area.inside, did2: b.did, m2: b.plan.world.market }; });
   t.ok(r.w.farm && r.w.market && r.inside && r.m2 === false, JSON.stringify(r));
 } });
+module.exports.tests.push({ name: 'using decor: harvest grows back, the stall is a shop, the campfire heals and keeps her there', config: base([{ type: 'decor', kind: 'vegpatch', at: [0, 3] }, { type: 'decor', kind: 'stall', at: [6, 3], yaw: Math.PI }, { type: 'decor', kind: 'campfire', at: [-6, 3] }], { modules: { health: true }, dressing: { growSpeed: 50 } }), run: async (t) => {
+  const r = await t.ev(async () => {
+    const k = greybox.kit, h = k.hero, I = greybox.gb.interact, find = (nm) => I.LIST ? I.LIST.find((q) => q.name === nm) : null;
+    const veg = greybox.gb.placed().find((q) => q.spec.kind === 'vegpatch').handle, its = (hd) => hd.its || [];
+    const harvest = its(veg)[0]; harvest.use(h);
+    const got = k.goods ? (k.goods(h).vegetable || 0) : -1, hidden = !veg.meshes[0].getObjectByName('crop').visible, offered = harvest.when(h);
+    await new Promise((res) => setTimeout(res, 1400));
+    const back = veg.meshes[0].getObjectByName('crop').visible && harvest.when(h);
+    const shops = greybox.gb.economy.SHOPS.filter((q) => q.spec.bare).map((q) => q.sells.length);
+    k.damage(h, 50); const before = k.health(h).hp; its(greybox.gb.placed().find((q) => q.spec.kind === 'campfire').handle)[0].use(h);
+    return { got, hidden, offered, back, shops, before, after: k.health(h).hp, respawn: greybox.gb.missions.SAVE.respawn };
+  });
+  t.ok(r.got === 3 && r.hidden && !r.offered && r.back, 'harvest: ' + JSON.stringify(r));
+  t.ok(r.shops.length === 1 && r.shops[0] >= 3, 'stall shop: ' + JSON.stringify(r.shops));
+  t.ok(r.after > r.before && r.respawn && Math.abs(r.respawn[0] + 4.8) < 0.5, 'campfire: ' + JSON.stringify(r));
+} });
+module.exports.tests.push({ name: 'villages have villagers walking their paths; "abandoned" has none', config: base([]), run: async (t) => {
+  const r = await t.ev(() => { const k = greybox.kit, w = (o) => k.areaSpecs(Object.assign({ style: 'village', seed: 4 }, o)).filter((q) => q.type === 'walkers');
+    const P1 = greybox.gb.pitch.planFromText('a bustling village market'), P2 = greybox.gb.pitch.planFromText('an abandoned village');
+    const def = w({}), busy = w({ people: 1 }), none = w({ people: 0 });
+    return { def: def.length, n: def.map((q) => q.count), busy: busy.map((q) => q.count), none: none.length, len: def[0] && def[0].route.length, p1: P1.area && P1.area.people, p2: P2.area && P2.area.people };
+  });
+  t.ok(r.def >= 1 && r.len >= 4 && r.none === 0 && r.busy[0] > r.n[0], JSON.stringify(r));
+  t.ok(r.p1 === 1 && r.p2 === 0, 'words: ' + JSON.stringify(r));
+} });

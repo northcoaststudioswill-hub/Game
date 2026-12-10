@@ -528,3 +528,14 @@ The owner asked for tools that join a game together. Three kits:
 - Change it: add/remove each of those; Studio suggests them after the enemies step.
 - The map draws gardens (soil) and squares (paving).
 - Not checked: a real phone with a big village (decor is one mesh each, about 100 draw calls in a busy village).
+
+## Props that do things, and villagers (2026-12-10)
+
+- Decor you can use (kits/dressing): rest by the campfire (heals, sets the respawn), sleep in a tent (till morning,
+  saves), drink at a well or fountain, harvest a vegetable patch (grows back; `"dressing": { "growSpeed" }`), honey
+  from a beehive, apples from orchard trees, coins once from a mailbox; a stall is a shop and an anvil a workbench
+  (`use: false` on a decor spec turns it off; `shop: false` keeps a stall plain). Shops take `bare: true` (no booth).
+- Villagers: village areas put walkers on the two longest paths. Area option `people` 0..1 (0 = empty); prompt words
+  bustling/busy/lively/townsfolk give more, abandoned/deserted/quiet give none.
+- Spec 80. Not checked: a real phone with walkers and decor together (draw calls); villagers use the city's simple
+  walker figures, not full characters.

@@ -130,6 +130,8 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     if (w(/\b(village|hamlet|countryside|rural|farm|farms|farmland|cottages?|houses|homes|town|cozy|cosy|suburbs?|suburban|neighbou?rhood)\b/) && !w(/\b(city|downtown|urban|metropolis|skyscrapers?|high-?rises?)\b/)) A.style = 'village';
     if (w(/\b(dense|crowded|busy|packed|bustling)\b/)) A.density = 0.95;
     if (w(/\b(sparse|empty|abandoned|deserted|spread out)\b/)) A.density = 0.3;
+    if (w(/\b(bustling|busy|lively|crowded|townsfolk|villagers|people|locals)\b/)) A.people = 1;
+    if (w(/\b(empty|abandoned|deserted|ghost town|lonely|quiet)\b/)) A.people = 0;
     if (w(/\b(winding|twisty|twisting|curvy|curving|meandering)\b/)) A.wiggle = 0.9;
     if (w(/\b(straight|grid)\s+(roads?|streets?|paths?)\b|\bgrid\b/)) A.wiggle = 0.05;
     if (w(/\b(many|lots of|maze of|network of)\s+(roads|streets|paths|alleys)\b/)) A.paths = 6;

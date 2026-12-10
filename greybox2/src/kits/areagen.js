@@ -153,6 +153,13 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
     }
     // the biome's ground cover (bushes, rocks, flowers ...) over the open ground, kept out of the plots
     if (biome && has('scatter') && o.trees > 0) tag({ type: 'scatter', biome, area: ext, density: Math.min(1, o.trees * 0.6), seed: R.int(1, 9999), keep: plots.map((p) => [r1(X(p[0]) - 1), r1(Z(p[1]) - 1), r1(X(p[2] + 1) + 1), r1(Z(p[3] + 1) + 1)]) });
+    // villagers walking the longest paths there and back (kits/walkers); "people": 0 for an empty village
+    const people = o.people === undefined ? 0.5 : o.people;
+    if (village && people > 0 && has('walkers')) for (const pl of lines.slice().sort((a, b) => b.length - a.length).slice(0, 2)) {
+      if (pl.length < 3) continue;
+      const pts = pl.map((q) => [r1(X(q[0]) + 0.5), r1(Z(q[1]) + 0.5)]), route = pts.concat(pts.slice(1, -1).reverse().map((q) => [r1(q[0] + 0.8), r1(q[1] + 0.8)]));
+      tag({ type: 'walkers', route, count: Math.max(1, Math.round(1 + people * 4)) });
+    }
     const sx = r1(X(start[0]) + 0.5), sz = r1(Z(start[1]) + 0.5);
     if (has('checkpoint')) tag({ type: 'checkpoint', at: [sx, 0, sz], id: 'gen-start' });
     return { specs, start: [sx, land ? r1(gb.terrain.sample(land, sx, sz)) : 0, sz], extent: ext, stats: { paths: lines.length, buildings: plots.length, open: opens.length, trees: specs.filter((s) => s.type === 'tree' || s.type === 'plant').length, hills: !!land } };
@@ -161,7 +168,7 @@ GB.module('areagen', { needs: ['levelgen', 'level', 'ui', 'input', 'hero', 'came
 
   // ---- preview and keep
   const P = { o: Object.assign({}, DEF), on: false, view: 'top', at: [0, 0], kept: 0, last: null, timer: 0 };
-  const optsFor = (o) => { const q = {}; for (const k of Object.keys(DEF)) q[k] = o[k] !== undefined ? o[k] : DEF[k]; return q; };
+  const optsFor = (o) => { const q = {}; for (const k of Object.keys(DEF)) q[k] = o[k] !== undefined ? o[k] : DEF[k]; for (const k of ['inside', 'fences', 'people']) if (o[k] !== undefined) q[k] = o[k]; return q; };
   const specsFor = (o) => LG.levelSpecs('area', Object.assign(optsFor(o), { at: o.at || P.at, materials: false }));
   function grow(e) {
     const rm = L.room;

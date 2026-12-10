@@ -11,7 +11,8 @@
    and tools, and a shop or a pickup can hand those out too. A good with "heal" can be used (kit.useGood) to heal.
    Things:
      { "type": "pickup", "what": "coin" | a good | an item, "at": [x, y, z], "n": 1, "respawn": 0 }   walk over it
-     { "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true }
+     { "type": "shop", "at": [x, y, z], "yaw": 0, "name": "Market", "sells": ["potion", "bat"], "buys": true, "bare": false }
+       (bare: no booth is drawn: the shop is another thing's counter, such as a market stall)
      { "type": "workbench", "at": [x, y, z], "yaw": 0 }                                                crafting
    Enemies drop their kind's loot when they die (loot[kind], or the enemy kind's own "loot").
    kit.money(c), kit.earn(n, c), kit.spend(n, c) -> bool, kit.giveGood(name, n, c), kit.goods(c), kit.hasGood(name, n, c),
@@ -170,8 +171,9 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
   const closed = (S) => { const h = S.spec.hours, now = gb.kit.hour ? gb.kit.hour() : null; if (!h || now === null) return false; return h[0] < h[1] ? now < h[0] || now >= h[1] : now < h[0] && now >= h[1]; };
   function booth(s, top) {
     const [x, y, z] = s.at || [0, 0, 0], g = new T.Group();
-    const desk = new T.Mesh(new T.BoxGeometry(2, 1, 0.8), wood); desk.position.y = 0.5; g.add(desk);
-    if (top) {
+    const bare = !!s.bare;   // a shop that is something else's counter (a market stall): no booth of its own
+    if (!bare) { const desk = new T.Mesh(new T.BoxGeometry(2, 1, 0.8), wood); desk.position.y = 0.5; g.add(desk); }
+    if (bare) { /* nothing to draw */ } else if (top) {
       const awn = new T.Mesh(new T.BoxGeometry(2.2, 0.1, 1.2), new T.MeshStandardMaterial({ color: new T.Color(s.color || '#e2603b'), roughness: 0.7 })); awn.position.set(0, 2.3, -0.1); g.add(awn);
       for (const sx of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(0.08, 2.3, 0.08), wood); post.position.set(sx * 0.95, 1.15, -0.3); g.add(post); }
     } else { const vice = new T.Mesh(new T.BoxGeometry(0.3, 0.25, 0.3), mat('#5d646c')); vice.position.set(0.6, 1.12, 0); g.add(vice); }
@@ -179,7 +181,7 @@ GB.module('economy', { needs: ['character', 'level', 'render', 'sound', 'ui', 'h
     g.traverse((o) => { o.castShadow = o.receiveShadow = true; }); scene.add(g);
     const fx = Math.sin(s.yaw || 0), fz = Math.cos(s.yaw || 0), hw = Math.abs(fz) * 1 + Math.abs(fx) * 0.4, hd = Math.abs(fx) * 1 + Math.abs(fz) * 0.4;
     const solid = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y0: y, y1: y + 1, ramp: null, climb: false };
-    gb.level.solids.push(solid);
+    if (!bare) gb.level.solids.push(solid);
     const S = { spec: s, g, solid, name: s.name || (top ? 'Shop' : 'Workbench'), sells: s.sells || Object.keys(GOODS).filter((k) => k !== 'coin'), buys: s.buys !== false, prices: s.prices, craft: !top };
     S.it = gb.interact.add({ name: S.name, pos: () => ({ x: x + fx * 0.9, y: y + 0.9, z: z + fz * 0.9 }), radius: 1.8, facing: false, prompt: () => (closed(S) ? S.name + ': closed (opens ' + S.spec.hours[0] + ':00)' : top ? 'Shop: ' + S.name : 'Craft'), use: (c) => { if (c.player !== 0) return; if (closed(S)) gb.ui.toast('Closed. Opens at ' + S.spec.hours[0] + ':00'); else open(S); } });
     SHOPS.push(S);
