@@ -190,6 +190,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   night) or raw values (grain, vignette, bloom, chroma, lines, dither, edge, poster, tint ...). Off and free unless a game
   asks. The render module hands drawing over with `gb.render.setDraw(fn)`. Values ease in the ui phase, so tests see
   them without drawing. Prompt words (cinematic, noir, vhs, ps1, dreamy, comic, neon ...) and Change it pick one.
+- Particles (kits/particles): `kit.emit(kind, x, y, z, n)` and `{ type: 'emitter', kind, at, rate }`. Campfires,
+  chimneys and fountains puff by themselves, and so do hits, falls, deaths, pickups and healing. A place post-hook gets
+  `(spec, handle, built)`: use `built`, because pre-hooks may have moved it.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

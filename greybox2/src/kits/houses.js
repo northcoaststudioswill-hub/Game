@@ -130,6 +130,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
     const W0 = x1 - x0, D0 = z1 - z0, small = Math.min(W0, D0);
     const style = STYLE[s.style] ? s.style : small < 4.5 ? 'hut' : small < 5.5 && Math.max(W0, D0) > 7 ? 'townhouse' : W0 * D0 > 70 ? (r() < 0.5 ? 'barn' : 'house') : pickOf(r, ['cottage', 'cottage', 'house', 'shop', 'cabin']);
     const St = STYLE[style], face = s.face || nearestPathSide(x0, z0, x1, z1) || 's';
+    let chim = null;   // the top of the chimney (kits/particles smokes it)
     const floors = s.floors || St.floors, wallH = St.tall || floors * FLOOR_H, wallC = s.wall || pickOf(r, St.wall || PASTEL), roofC = s.roof || pickOf(r, St.roofs || ROOFS);
     const trim = pickOf(r, ['#f4f0e6', '#5a4030', '#3a4a5a', '#6a3a2a']), shutC = pickOf(r, ['#3a6a8a', '#5a8a4a', '#8a3a3a', '#2f4a3a', '#c8a040']);
     // the ground under it: sit on the highest corner, fill below with a stone footing
@@ -153,7 +154,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
       const e = 0.02, hr = rh * (1 - ov / span);
       if (ridgeX) for (const xe of [x0 - e, x1 + e]) D.tri([xe, top, z0], [xe, top, z1], [xe, top + hr, cz], wallC);
       else for (const ze of [z0 - e, z1 + e]) D.tri([x0, top, ze], [x1, top, ze], [cx, top + hr, ze], wallC);
-      if (St.chimney) { const ccx = ridgeX ? x0 + W * (0.2 + r() * 0.6) : cx + (r() < 0.5 ? -1 : 1) * W * 0.22, ccz = ridgeX ? cz + (r() < 0.5 ? -1 : 1) * Dd * 0.22 : z0 + Dd * (0.2 + r() * 0.6); add(L.box(ccx, top, ccz, 0.7, rh + 0.6, 0.7, 0x9a6a5a), skin('brick', '#c89a8a')); }
+      if (St.chimney) { const ccx = ridgeX ? x0 + W * (0.2 + r() * 0.6) : cx + (r() < 0.5 ? -1 : 1) * W * 0.22, ccz = ridgeX ? cz + (r() < 0.5 ? -1 : 1) * Dd * 0.22 : z0 + Dd * (0.2 + r() * 0.6); add(L.box(ccx, top, ccz, 0.7, rh + 0.6, 0.7, 0x9a6a5a), skin('brick', '#c89a8a')); chim = { x: ccx, y: top + rh + 0.65, z: ccz }; }
     } else if (St.roof === 'flat') {
       add(L.box(cx, top, cz, W, 0.15, Dd, 0x8a8f96));
       for (const q of [[cx, z0 + 0.12, W, 0.24], [cx, z1 - 0.12, W, 0.24]]) add(L.box(q[0], top, q[1], q[2], 0.5, q[3], 0x8d949c));
@@ -222,7 +223,7 @@ GB.module('houses', { needs: ['render', 'level'], uses: ['materials', 'hero', 'd
     const nw = NW.mesh(); nw.material = WINLIT; nw.castShadow = false; nw.receiveShadow = false; nw.visible = NIGHT.on; nw.name = 'night windows'; gb.render.scene.add(nw);
     let door = null;
     if (DOOR) { const sd = sides[DOOR.f], len = Math.hypot(sd[2] - sd[0], sd[3] - sd[1]); door = [sd[0] + (sd[2] - sd[0]) / len * DOOR.t + sd[4] * 0.9, sd[1] + (sd[3] - sd[1]) / len * DOOR.t + sd[5] * 0.9]; }
-    const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner, windows: nw, door };
+    const h = { parts, deco: dm, style, face, area: [x0, z0, x1, z1], inner, windows: nw, door, chimney: chim };
     NIGHT.list.push(h);
     if (inner) { inner.deco = dm; INSIDE.push(h); }
     if (s.yard && gb.dressing) h.yard = gb.dressing.yard({ x0, z0, x1, z1, face, style, seed: s.seed || 1 });

@@ -1223,6 +1223,22 @@ Events: 'online' (net), 'offline' (why), 'netJoined' (character, peer), 'netLeft
 
 kit: `online`, `onlineHost`, `onlineJoin`, `onlineLeave`, `onlineOpen`, `onlinePlayers`, `onlineTransport`
 
+## particles
+
+*kits · on · needs render · uses level*
+
+```
+PARTICLES: soft round points for fire, smoke, steam, sparks, dust, embers, magic, leaves, snow and splashes.
+Two batches (glowing ones add light, the rest blend), each particle with its own size, colour, fade, drag and
+gravity; two draw calls in all. Things: { type: 'emitter', kind: 'smoke', at: [x, y, z], rate: 6, area: [w, d] }
+keeps puffing. It joins itself up: campfires burn and smoke, chimneys smoke, hits throw sparks, falls kick up dust,
+foes go out in a puff, pickups sparkle, healing glows green ("particles": { "auto": false } turns that off).
+Kit: emit(kind, x, y, z, n, opts), burst(kind, at, n), emitter(spec), particleKinds(), particleCount().
+opts: spread, vy [a, b], vx, vz, life [a, b], scale, c0, c1 ([r, g, b] 0..1), alpha, jitter, jitterY.
+```
+
+kit: `addParticleKind`, `burst`, `emit`, `emitter`, `particleCount`, `particleKinds`
+
 ## perf
 
 *kits · on · needs render, character, ui, input, level, camera, hero · uses batch, looks, weather, enemies*
