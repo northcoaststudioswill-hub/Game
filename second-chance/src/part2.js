@@ -273,7 +273,7 @@
       if (y < 1 && P.y > 0.6) return onStair || Math.hypot(P.x - 9.4, P.z + 10.8) < 1.4 ? { x: 9.4, y: 0, z: -1.0 } : { x: 9.4, y: 4.2, z: -10.8 };
     } else if (a === 'hill') {
       if (y > P.y + 2) { if (P.y < 2.9) return { x: 0, y: 3.2, z: 5.6 }; if (P.y < 6.0) return { x: 29, y: 6.4, z: 4.6 }; if (y > 9 && P.y < 9) return P.x > 27.0 && P.z > -5.8 ? { x: 28.6, y: 6.4, z: -9 } : { x: 6.4, y: 9.6, z: -9 }; }
-      else if (y < P.y - 2) { if (P.y > 9) return { x: 27.6, y: 6.4, z: -9 }; if (P.y > 6.0) return P.x > 26.6 && P.z < -5.6 ? { x: 30.4, y: 6.4, z: -2 } : { x: 9.6, y: 3.2, z: 5.0 }; if (P.y > 2.8) return { x: 0, y: 0, z: 24.5 }; }
+      else if (y < P.y - 2) { if (P.y > 9) return { x: 27.6, y: 6.4, z: -9 }; if (P.y > 6.0) return P.z < -5.6 ? (P.x > 26.6 ? { x: 30.4, y: 6.4, z: -2 } : { x: 27.6, y: 6.4, z: -9 }) : { x: 9.6, y: 3.2, z: 5.0 }; if (P.y > 2.8) return { x: 0, y: 0, z: 24.5 }; }
     }
     return null;
   }
@@ -1574,7 +1574,7 @@
     if (!F.t_otis) return ['THE LETHE. OTIS IS BEHIND THE BAR.', aim('block', -11, 0, 28.6)];
     if (!F.c_ghost || !F.c_tab) return ['WHAT DOES OTIS OWE? IT\'S A BAR: SOMEBODY ALWAYS TALKS.', !F.c_ghost ? aim('block', -14.6, 0, 28.2) : aim('block', -6.9, 0, 30.4)];
     if (!F.t_confess) return ['PUT IT TO OTIS', aim('block', -11, 0, 28.6)];
-    if (!F.t_close) return ['CLOSING TIME', null];
+    if (!F.t_close) return ['CLOSING TIME. OTIS IS AT THE BAR.', aim('block', -11, 0, 28.6)];
     return ['TUESDAY\'S DONE. ON TO WEDNESDAY FROM THE PAUSE MENU.', null];
   }
   let otisP = null, ghostP = null, doorGrey = [];
@@ -1591,8 +1591,8 @@
     mark('landing', 47.3, 0, 9.2);
     if (F.otis !== 'taken' && !F.t_ames) { ghostP = person('civ2', -14.8, 0, 28.3, 0, t => P.idle(t * 0.5), { look: false, solid: false }); ghostP.m.setGhost(0x9fd7ff, 0.42); }
     ['civ0', 'civ4', 'civ5'].forEach((k, i) => person(k, [-9.4, -12.1, -8.05][i], 0, 28.3, 0.1 * (i - 1), t => P.idle(t + i), { look: i === 1 }));
-    W.addInteract({ id: 'otisT', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.t_otis || (F.c_ghost && F.c_tab && !F.t_confess), act: () => F.t_otis ? otisConfess() : otisFirst() });
-    W.addInteract({ id: 'otisIdle', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', when: () => F.t_otis && !(F.c_ghost && F.c_tab && !F.t_confess) && F.otis !== 'taken', act: () => U.say([{ who: 'otis', face: 'smirk', text: F.t_close ? 'Still open. Still on the house. You\'re paying, mind.' : SC.pick(['Look around, Dez. I\'m not going anywhere. Not till closing.', 'You want a drink? No. Nobody ever does.']) }]) });
+    W.addInteract({ id: 'otisT', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.t_otis || (F.c_ghost && F.c_tab && !F.t_confess) || (F.t_confess && !F.t_close && !S.enc), act: () => F.t_confess ? closingTime() : F.t_otis ? otisConfess() : otisFirst() });
+    W.addInteract({ id: 'otisIdle', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', when: () => F.t_otis && !(F.c_ghost && F.c_tab && !F.t_confess) && !(F.t_confess && !F.t_close) && F.otis !== 'taken', act: () => U.say([{ who: 'otis', face: 'smirk', text: F.t_close ? 'Still open. Still on the house. You\'re paying, mind.' : SC.pick(['Look around, Dez. I\'m not going anywhere. Not till closing.', 'You want a drink? No. Nobody ever does.']) }]) });
     W.addInteract({ id: 'ghost', x: -14.6, y: 0, z: 27.9, fx: -14.8, fz: 28.3, r: 1.6, label: 'TALK', marker: 'clue', mh: 2.1, when: () => F.t_otis && !F.c_ghost && F.otis !== 'taken', act: talkGhost });
     W.addInteract({ id: 'ghost2', x: -14.6, y: 0, z: 27.9, fx: -14.8, fz: 28.3, r: 1.6, label: 'TALK', marker: F.t_name ? 'clue' : null, mh: 2.1, when: () => F.c_ghost && !F.t_ames && F.otis !== 'taken' && !S.enc, act: () => F.t_name ? tellAmes() : U.say([{ who: 'cap', text: SC.pick(['"It\'s on the board at the end of the landing. With the rest of us. I\'d go and look myself, but I never seem to get past the door."', '"Forty-one of us on that board. You\'d think I\'d remember which one I am."']) }]) });
     W.addInteract({ id: 'flood', x: 64.0, y: 0, z: 12.0, r: 1.7, label: 'LOOK', marker: 'clue', mh: 1.8, when: () => F.c_ghost && !F.t_name && F.otis !== 'taken', act: readFloodBoard });
@@ -2144,10 +2144,10 @@
   function card() {
     const T = tr.set[tr.i], s = T.st[tr.k];
     const fns = { p: () => { tr.k = (tr.k + T.st.length - 1) % T.st.length; SC.audio.sfx('ui'); card(); }, n: () => { tr.k = (tr.k + 1) % T.st.length; SC.audio.sfx('ui'); card(); },
-      q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record() };
+      q: () => { U.closeMenu(); U.say(s.press, card); }, e: () => record(), pm: () => U.pause(card) };
     // on a controller the shoulders step through the testimony, X presses, Y presents: the cursor can stay where it is
     Object.assign(fns, { padLB: fns.p, padRB: fns.n, padX: fns.q, padY: fns.e });
-    U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '\u25cf'.repeat(tr.cred) + '</b>' + '\u25cb'.repeat(CRED - tr.cred) + '</span></div>' +
+    U.openMenu('<div class="card trial"><div class="who"><span>' + T.title + '</span><span class="cred">CREDIBILITY ' + '<b>' + '\u25cf'.repeat(tr.cred) + '</b>' + '\u25cb'.repeat(CRED - tr.cred) + '</span><span class="mbtn s tpause" data-go="pm">MENU' + U.gp('pause') + '</span></div>' +
       '<div class="topic">TESTIMONY: ' + T.topic + ' \u00b7 ' + (tr.k + 1) + ' / ' + T.st.length + '</div><div class="stmt">\u201c' + s.t + '\u201d</div>' +
       '<div class="row"><div class="mbtn s" data-go="p">' + U.gp('lb') + ' \u25c0</div><div class="mbtn s" data-go="q">PRESS' + U.gp('padX') + '</div><div class="mbtn y" data-go="e">PRESENT' + U.gp('padY') + '</div><div class="mbtn s" data-go="n">\u25b6 ' + U.gp('rb') + '</div></div></div>', fns, true);
   }
@@ -2405,11 +2405,12 @@
       ['vo', 'Tally comes by sometimes, to watch me write. He says my hand is improving. He says it as if it\'s a warning.'],
       ['vo', 'I died in Halloran Alley at eleven forty-seven. A week later I found out I was still owed. In this city, that makes me the most dangerous man alive. I intend to collect.']] }] }));
   function theEndCard(end) {
+    U.showHud(false); U.objective(''); pl.control = false; if (U.coach) U.coach(null);
     const st = pl.stats, closed = (SC.CASES || []).filter(c => F['cs_' + (c.id === 'partner' ? 'part' : c.id) + '_done']).length;
     const name = { live: 'THE MORNING', others: 'LAST ORDERS', pen: 'THE PEN' }[end] || '';
     U.openMenu('<div class="card"><div class="tag">ONE WEEK</div><h2 style="margin-top:8px">THE END</h2><p class="sub" style="letter-spacing:.2em">' + name + '</p>' +
-      stats('<tr><td>THE CASE: CALLOWAY, J.</td><td>' + (SC.bigCase ? SC.bigCase().found.length + ' leads, ' + SC.bigCase().know.length + ' conclusions' : '') + '</td></tr>' +
-      '<tr><td>SIDE CASES CLOSED</td><td>' + closed + ' of ' + (SC.CASES ? SC.CASES.length : 0) + '</td></tr><tr><td>TEDDY\'S TAB</td><td>' + (F.td_tab || 0) + '</td></tr>' +
+      stats((SC.bigCase ? '<tr><td>LEADS FOUND</td><td>' + SC.bigCase().found.length + '</td></tr><tr><td>CONCLUSIONS</td><td>' + SC.bigCase().know.length + '</td></tr>' : '') +
+      '<tr><td>SIDE CASES</td><td>' + closed + ' of ' + (SC.CASES ? SC.CASES.length : 0) + '</td></tr><tr><td>TEDDY\'S TAB</td><td>' + (F.td_tab || 0) + '</td></tr>' +
       '<tr><td>OBJECTIONS SUSTAINED</td><td>' + (st.objections || 0) + '</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">There are three ways this week can end. Thank you for playing.</p>' +
       '<div class="row"><div class="mbtn y" data-go="t">TITLE</div></div></div>', { t: () => { U.closeMenu(); SC.toTitle(); } });
@@ -2804,7 +2805,7 @@
   }
   S.newGame = function () {
     reset(); Object.keys(SC.up).forEach(k => { SC.up[k] = 0; });
-    F = SC.flags = {}; S.time = 0; S.cp = { area: 'canal', at: 'cross' }; pl.rank = 1; pl.echoes = 0; pl.chance = 1; pl.scrip = 40;
+    F = SC.flags = { bc_card: 1, bc_ticket: 1 }; S.time = 0; S.cp = { area: 'canal', at: 'cross' }; pl.rank = 1; pl.echoes = 0; pl.chance = 1; pl.scrip = 40;
     // Part One, finished on this device, comes with you: the path, what Tally sold you, the scrip, how it went with Nell
     const one = read(ONE), done = one && one.flags && one.flags.boss;
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
@@ -2818,11 +2819,15 @@
   S.load = function () {
     const d = read(SAVE); if (!d || d.v !== 1 || !d.flags || !d.flags.arrived) { S.newGame(); return; }
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
+    F.bc_card = F.bc_card || 1; F.bc_ticket = F.bc_ticket || 1;   // the afternoon's two leads open the big case, whatever saved this game
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
     G.setTime(F.f_end ? 'dawn' : F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
+    // the story's end: a game shut during the ending plays it again; a finished game shows its end card, not an empty street
+    if (F.f_end) { document.getElementById('toast').classList.remove('on'); pl.control = false; U.showHud(false);
+      if (F.f_done) theEndCard(F.f_end); else after(0.3, () => playEnding(F.f_end)); return; }
     if (F.finale) after(0.8, () => U.chapter(F.f_fight || F.f_ruled ? 21 : F.f_hearing ? 20 : 19, F.f_fight || F.f_ruled ? 'THE ARITHMETIC' : F.f_hearing ? 'ELEVEN FORTY-SEVEN' : 'ONE WEEK', 'FRIDAY'));
     else if (F.thursday) after(0.8, () => U.chapter(F.u_court ? 18 : 17, F.u_court ? 'HER COURT' : 'THE WITNESSES', 'THURSDAY'));
     else if (F.wednesday) after(0.8, () => U.chapter(F.w_terms ? 16 : F.w_out ? 15 : 14, F.w_terms ? 'THE TRUTH' : F.w_out ? 'THE TERMS' : 'THE RECORDS ROOM', 'WEDNESDAY'));

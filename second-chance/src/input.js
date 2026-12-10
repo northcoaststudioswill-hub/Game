@@ -67,7 +67,7 @@
         if (NAVKEY[e.code]) { e.preventDefault(); SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
         if (e.repeat) return;
         if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
-        if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); if (SC.ui.paused) SC.ui.key('pause'); else SC.ui.back(); return; }
+        if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); SC.ui.backOrResume(); return; }
         if (/^Digit/.test(e.code)) return;
         if (KEY[e.code]) e.preventDefault(); SC.ui.key('any'); return;
       }
@@ -150,7 +150,7 @@
           if (edge(0)) SC.ui.confirm(); else if (edge(1)) { if (!sceneOnly) SC.ui.back(); }
           else if (edge(2)) { if (!hot('padX')) SC.ui.key('any'); } else if (edge(3)) { if (!hot('padY')) SC.ui.key('any'); }
           else if (edge(4)) { if (!hot('padLB')) SC.ui.tab(-1); } else if (edge(5)) { if (!hot('padRB')) SC.ui.tab(1); }
-          if (edge(9)) { if (SC.ui.paused) SC.ui.key('pause'); else SC.ui.back(); }
+          if (edge(9)) { SC.ui.backOrResume(); }
           if (edge(8)) SC.ui.back();
         } else {
           navX = navY = 0; navArm = false;

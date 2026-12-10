@@ -25,7 +25,7 @@
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Halloran Alley', 'Halloran', 'Hall of Justice', 'Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
-    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
+    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Calder', 'Rise', 'Owl Diner', 'Lock 4', 'Shepherd', 'Almoner', 'Ida Krupa', 'Krupa', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask', 'Walter Ames', 'Ames'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'gi'), n]);
   const voice = U.voice = t => {
     if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
     let s = t.toLowerCase().replace(/(^[\s"'*(]*|[.!?]["')*]*\s+["'*(]*)([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -129,7 +129,7 @@
   };
   /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
   U.back = function () {
-    if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } return; }
+    if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } else if (!k && U.menuFns.pm) { SC.audio.sfx('ui'); U.menuFns.pm(); } return; }
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
   };
@@ -176,7 +176,7 @@
     U.freeze = true;
   };
   U.key = function (a) {
-    if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
+    if (a === 'pause') { if (U.paused) U.unpause(); else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
     if (a === 'board') { if (SC.state === 'play' && SC.player.control && !SC.combat.active && $('caseBtn').getBoundingClientRect().width) SC.story.openBoard(); return true; }
     if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { if (SC.story.openMap) SC.story.openMap(() => {}); else { U.map(SC.story.mapData(), () => {}); U.freeze = true; } } return true; }
@@ -451,19 +451,23 @@
     return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
       r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
       r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };
-  U.pause = function () {
-    U.paused = true; U.freeze = true;
+  /* back: what RESUME returns to when the pause was opened over a card that has no way out of its own (the trial) */
+  /* ESC, P or the pad's MENU over a menu: on the pause page itself, resume; on a page opened from it (the map, how to play), go back a page */
+  U.backOrResume = function () { const h = document.querySelector('#menu .card.split h2'); if (U.paused && (!U.menuOpen || h && h.textContent === 'PAUSED')) U.key('pause'); else U.back(); };
+  U.unpause = function () { const back = U._pauseBack; U._pauseBack = null; closeMenu(); U.paused = false; if (back) back(); };
+  U.pause = function (back) {
+    U.paused = true; U.freeze = true; U._pauseBack = typeof back === 'function' ? back : null;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
     const side = S.pauseNote ? S.pauseNote() : F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
     const nx = S.nextNight ? S.nextNight() : null;
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y wide" data-go="r">RESUME</div>' + (nx ? '<div class="mbtn y wide" data-go="nx">' + nx.label + '</div>' : '') + '<div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div>' + (nx ? '<div class="mbtn y wide" data-go="nx">' + nx.label + '</div>' : '') + '<div class="opts"><div class="mbtn s" data-go="m">MAP</div>' + (U._pauseBack ? '' : '<div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div>') + '<div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
       iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false ? 0.5 : SC.settings.rumble === 0.5 ? true : false; keep(); if (SC.settings.rumble !== false) { SC.input.rumble(0.6, 0.8, 180); SC.input.triggers(0.5, 0.5, 120); } },
-      r: () => { closeMenu(); U.paused = false; }, nx: () => { closeMenu(); U.paused = false; U.freeze = false; nx.go(); }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); }, fg: () => { SC.settings.film = SC.settings.film === false; keep(); },
+      r: () => U.unpause(), nx: () => { closeMenu(); U.paused = false; U.freeze = false; nx.go(); }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); }, fg: () => { SC.settings.film = SC.settings.film === false; keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { if (S.openMap) S.openMap(() => { draw(); U.freeze = true; }); else U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       h: () => U.howto(() => { draw(); U.freeze = true; }),
