@@ -2154,11 +2154,15 @@ const YARD = {
   HUMP: { x0: -1812, xa: -1794, xb: -1788, x1: -1770, y: 2.0 }, // up, crest, down (on the north track)
   TT: { x: -1868, z: 72, h: 9, y: -1.0 },                        // turntable pit (half size h)
   DOCK: { x0: -1890, x1: -1800, z0: 168, z1: 176, h: 1.2 },
+  // the Engine Shed (secret): behind the roundhouse's cracked middle stall door, out through the west wall
+  SHED: { x0: -1940, x1: -1894, z0: 60, z1: 88, door: -1883.5, dz0: 68.3, dz1: 75.7, roof: 10 },
+  PIT: { x0: -1934, x1: -1906, z0: 77, z1: 83, y: -1.5 },        // the inspection trench, banked like a mini halfpipe
+  LOCO: { z: 72, nose: -1906, cab: -1919, tender: -1923, tail: -1934 },
 };
 
 function buildYard(scene, cw, B, M, h) {
   const { ground, sign, addDecal } = h;
-  const { X0, X1, Z0, Z1, PLAT, ISLE, TRACKS, CARS, CAR, TANK, FLAT, FB, CAN, CANY, HUMP, TT, DOCK } = YARD;
+  const { X0, X1, Z0, Z1, PLAT, ISLE, TRACKS, CARS, CAR, TANK, FLAT, FB, CAN, CANY, HUMP, TT, DOCK, SHED } = YARD;
   const ballast = wmat(TX.get('concrete'), 0xb4a898), slab = wmat(TX.get('concrete'), 0xd8d0c8), steel = toon(0x5a6068), sleeper = toon(0x5a4030);
   const paint = [wmat(TX.get('metal'), 0xb8433a), wmat(TX.get('metal'), 0x3a6a8a), wmat(TX.get('metal'), 0xc89a3a)];
   const tankM = toon(0x2a2a32), red = toon(0xb8433a);
@@ -2171,12 +2175,14 @@ function buildYard(scene, cw, B, M, h) {
   ground(TT.x - TT.h, TT.x + TT.h, Z0, TT.z - TT.h, ballast, 0, 6); ground(TT.x - TT.h, TT.x + TT.h, TT.z + TT.h, 84, ballast, 0, 6);
   for (let x = X1 - 4; x > X0; x -= 8) B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.yellow, x, 0.015, 131);
   // bounds, with the tunnel mouth in the east wall at z 127..135
-  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, 127], [X1, X1 + 4, 135, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
+  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, SHED.z0], [X0 - 4, X0, SHED.z1, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, 127], [X1, X1 + 4, 135, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
   // brick sheds and grain silos round the edge, so the bounds read as the yard's walls
   {
     const r = rng(77), shed = [], silo = [];
     const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n, w = 9 + r() * 6, hh = 8 + r() * 10; if (r() < 0.35) for (let k = 0; k < 3; k++) silo.push(new THREE.CylinderGeometry(3, 3, hh + 6, 14).translate(x + (k - 1) * 6.2 * (x0 === x1 ? 0 : 1), (hh + 6) / 2, z + (k - 1) * 6.2 * (x0 === x1 ? 1 : 0))); else shed.push(new THREE.BoxGeometry(x0 === x1 ? 10 : w, hh, x0 === x1 ? w : 10).translate(x, hh / 2, z)); } };
-    rim(X0 - 10, X0 - 10, Z0, Z1, 9); rim(X0, X1, Z0 - 10, Z0 - 10, 9); rim(X0, X1, Z1 + 10, Z1 + 10, 9);
+    const rim0 = rim; // the west wall's first two sheds give way to the Engine Shed
+    const rimW = (x0, x1, z0, z1, n) => { const k = shed.length, j = silo.length; rim0(x0, x1, z0, z1, n); for (const arr of [[shed, k], [silo, j]]) for (let i = arr[0].length - 1; i >= arr[1]; i--) { arr[0][i].computeBoundingBox(); const bb = arr[0][i].boundingBox; if (bb.max.z > SHED.z0 - 1 && bb.min.z < SHED.z1 + 1) arr[0].splice(i, 1); } };
+    rimW(X0 - 10, X0 - 10, Z0, Z1, 9); rim(X0, X1, Z0 - 10, Z0 - 10, 9); rim(X0, X1, Z1 + 10, Z1 + 10, 9);
     rim(X1 + 10, X1 + 10, Z0, 118, 4); rim(X1 + 10, X1 + 10, 146, Z1, 4);
     const a = new THREE.Mesh(mergeGeos(shed), M.brick); const b = new THREE.Mesh(mergeGeos(silo), new THREE.MeshLambertMaterial({ color: 0xd8d0c4 }));
     for (const m of [a, b]) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
@@ -2301,7 +2307,7 @@ function buildYard(scene, cw, B, M, h) {
     B.cyl(x, 0, z, 0.8, 0.12, M.dark, { seg: 14, collide: false });
     B.add(new THREE.RingGeometry(hh * 1.42 + 0.1, hh * 1.42 + 0.9, 48).rotateX(-Math.PI / 2), M.concreteDark, x, 0.02, z); // stone ring, outside the pit's corners
     // roundhouse stalls fanned west and north of the pit, tracks running out to them
-    for (const deg of [140, 160, 180, 200, 220, 240]) {
+    for (const deg of [140, 160, 200, 220, 240]) { // 180 is the Engine Shed's corridor, built below
       const a = deg * Math.PI / 180, cxs = x + Math.cos(a) * 20, czs = z + Math.sin(a) * 20, yaw = Math.PI / 2 - a;
       B.box(cxs, 0, czs, 7.4, 7.5, 9, M.brick, { yaw, uv: 3 });
       B.add(new THREE.PlaneGeometry(4.4, 5.2), M.dark, x + Math.cos(a) * 15.47, 2.6, z + Math.sin(a) * 15.47, -Math.PI / 2 - a);
@@ -2345,6 +2351,59 @@ function buildYard(scene, cw, B, M, h) {
     for (let x = D.x0 + 8; x < D.x1; x += 14) B.add(new THREE.PlaneGeometry(4, 4.4), M.dark, x + 3, D.h + 2.4, D.z1 + 0.01, Math.PI); // roller doors
     for (const x of [-1868, -1836]) B.ramp(x, D.z0 - 6, 1.4, 1.4, 0, 0.8, 0, M.ply, { uv: 1 });
     addDecal(TX.graffiti(4), -1845, 6.5, D.z1 - 0.02, 12, 3, Math.PI);
+  }
+
+  // ---- the Engine Shed (secret): the roundhouse's middle stall is a corridor, its door cracked (entities.js
+  // holds the door). A kicker off the turntable bridge throws you into it. Inside: a long brick shed out
+  // through the yard's west wall, the inspection trench as a mini halfpipe, and an old locomotive: ride the
+  // plank up onto the Boiler, hop the cab to the Tender.
+  {
+    const S = SHED, P = YARD.PIT, L = YARD.LOCO, w = 1.6, brick = M.brick, H = S.roof;
+    // the corridor through the stall
+    for (const [z0, z1] of [[S.dz0, S.dz0 + 0.6], [S.dz1 - 0.6, S.dz1]]) B.aabb(S.x1, S.door, 0, 7.5, z0, z1, brick, { uv: 3 });
+    B.aabb(S.x1, S.door, 7.5, 7.9, S.dz0 - 0.2, S.dz1 + 0.2, M.roof, { uv: 3 });
+    B.aabb(S.door - 0.8, S.door, 5, 7.5, S.dz0, S.dz1, brick, { uv: 2 }); // the lintel over the door
+    for (const s of [-0.72, 0.72]) B.add(new THREE.BoxGeometry(S.door - L.tail, 0.12, 0.09), steel, (S.door + L.tail) / 2, 0.06, L.z + s); // track in from the turntable
+    B.ramp(S.door + 4.5, (S.dz0 + S.dz1) / 2, 2, 1.2, 0, 0.8, -Math.PI / 2, M.ply, { uv: 1 }); // the kicker at the door...
+    B.ramp(S.door + 1.7, (S.dz0 + S.dz1) / 2, 2, 1.6, 0, 0.8, Math.PI / 2, M.ply, { uv: 1 });  // ...with a back slope, so the way out rolls over it
+    // the shed: brick walls (an opening onto the corridor), a roof with two skylight strips; the roof box is invisible but solid
+    B.aabb(S.x0 - 0.6, S.x1, 0, H, S.z0 - 0.6, S.z0, brick, { uv: 8 }); B.aabb(S.x0 - 0.6, S.x1, 0, H, S.z1, S.z1 + 0.6, brick, { uv: 8 });
+    B.aabb(S.x0 - 0.6, S.x0, 0, H, S.z0, S.z1, brick, { uv: 8 });
+    B.aabb(S.x1 - 0.6, S.x1, 0, H, S.z0, S.dz0 + 0.6, brick, { uv: 4 }); B.aabb(S.x1 - 0.6, S.x1, 0, H, S.dz1 - 0.6, S.z1, brick, { uv: 4 });
+    B.aabb(S.x1 - 0.6, S.x1, 7.5, H, S.dz0 + 0.6, S.dz1 - 0.6, brick, { uv: 2 });
+    B.aabb(S.x0 - 0.6, S.x1, H, H + 0.5, S.z0 - 0.6, S.z1 + 0.6, null, { tags: { noCam: true } });
+    for (const [z0, z1] of [[S.z0 - 0.6, 63], [69, 75], [83, S.z1 + 0.6]]) B.aabb(S.x0 - 0.6, S.x1, H, H + 0.4, z0, z1, M.roof, { uv: 4, collide: false });
+    for (let x = S.x0 + 3; x < S.x1; x += 4) for (const [z, d] of [[66, 6.4], [79, 8.4]]) B.add(new THREE.BoxGeometry(0.12, 0.12, d), steel, x, H + 0.2, z); // glazing bars, resting on the roof strips
+    ground(S.x0, X0, S.z0, P.z0, M.concrete, 0, 4); ground(S.x0, X0, P.z1, S.z1, M.concrete, 0, 4);
+    ground(S.x0, P.x0, P.z0, P.z1, M.concrete, 0, 4); ground(P.x1, X0, P.z0, P.z1, M.concrete, 0, 4);
+    // the inspection trench: four quarter banks round a narrow floor, lips to grind
+    cw.pits.push({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, y: P.y });
+    const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, hx = (P.x1 - P.x0) / 2, hz = (P.z1 - P.z0) / 2;
+    ground(P.x0, P.x1, P.z0, P.z1, slab, P.y, 4);
+    B.ramp(cx, P.z0 + w, hx, w, P.y, 0, Math.PI, slab, { profile: 'quarter', uv: 2 });
+    B.ramp(cx, P.z1 - w, hx, w, P.y, 0, 0, slab, { profile: 'quarter', uv: 2 });
+    B.ramp(P.x0 + w, cz, hz, w, P.y, 0, -Math.PI / 2, slab, { profile: 'quarter', uv: 2 });
+    B.ramp(P.x1 - w, cz, hz, w, P.y, 0, Math.PI / 2, slab, { profile: 'quarter', uv: 2 });
+    for (const z of [P.z0 + 0.08, P.z1 - 0.08]) B.rail([V3(P.x0 + 0.5, 0.03, z), V3(P.x1 - 0.5, 0.03, z)], { posts: false, r: 0.05, name: 'Trench Lip', mat: M.yellow });
+    // the locomotive: frame, boiler (rail along its top), cab, tender (rails along both edges), plank up to the nose
+    const z = L.z, red2 = toon(0x7a2a24), gold = toon(0xc89a3a);
+    B.aabb(L.tail, L.nose, 0, 0.95, z - 1.4, z + 1.4, tankM, { uv: 2 });
+    for (let x = L.tail + 1.4; x < L.nose; x += 2.4) for (const s of [-1.45, 1.45]) B.add(new THREE.CylinderGeometry(0.62, 0.62, 0.18, 16).rotateX(Math.PI / 2), red, x, 0.62, z + s);
+    B.add(new THREE.CylinderGeometry(1.05, 1.05, L.nose - L.cab, 20).rotateZ(Math.PI / 2), tankM, (L.cab + L.nose) / 2, 2.0, z);
+    B.aabb(L.cab, L.nose, 0.95, 2.6, z - 0.9, z + 0.9, null); // kept under the rail, so you leave the plank into the air and catch the Boiler
+    B.add(new THREE.CylinderGeometry(1.08, 1.08, 0.25, 20).rotateZ(Math.PI / 2), gold, L.nose + 0.1, 2.0, z);
+    B.add(new THREE.CircleGeometry(0.35, 16), toon(0xfff0b0, { emissive: 0x8a7a30 }), L.nose + 0.24, 2.2, z, Math.PI / 2);
+    B.rail([V3(L.cab + 2.5, 3.08, z), V3(L.nose - 0.3, 3.08, z)], { posts: false, r: 0.06, name: 'Boiler', mat: gold }); // ends short of the cab: room to pop
+    B.aabb(L.tender, L.cab, 0.95, 3.3, z - 1.4, z + 1.4, red2, { uv: 2 });
+    B.aabb(L.tender - 0.2, L.cab + 0.3, 3.3, 3.5, z - 1.6, z + 1.6, tankM, { uv: 2 });
+    for (const s of [-1.41, 1.41]) B.add(new THREE.PlaneGeometry(1.4, 1.2), M.dark, (L.tender + L.cab) / 2, 2.7, z + s, s > 0 ? 0 : Math.PI);
+    B.aabb(L.tail, L.tender - 0.4, 0.95, 2.8, z - 1.4, z + 1.4, tankM, { uv: 3 });
+    B.rail([V3(L.tail + 0.3, 2.83, z), V3(L.tender - 0.7, 2.83, z)], { posts: false, r: 0.06, name: 'Tender Rail', mat: steel }); // the coal rail along the tender's spine
+    B.ramp(L.nose + 3.5, z, 1.0, 3.5, 0, 3.0, -Math.PI / 2, M.ply, { uv: 1 });
+    B.aabb(-1930, -1920, 0, 0.9, S.z0 + 0.6, S.z0 + 1.8, M.dark, { uv: 2 }); // the workbench along the north wall
+    B.rail([V3(-1929.7, 0.92, S.z0 + 1.7), V3(-1920.3, 0.92, S.z0 + 1.7)], { posts: false, r: 0.05, name: 'Workbench', mat: steel });
+    sign('ENGINE SHED', '#2a2530', '#ffd23f', S.x0 + 0.08, 7.2, 72, 8, 1.3, Math.PI / 2, false);
+    addDecal(TX.graffiti(5), S.x1 - 26, 5.5, S.z0 + 0.02, 12, 3.5, 0);
   }
 }
 return { YARD, buildYard };
@@ -6121,6 +6180,7 @@ class Entities {
     line(V3(-124, 1, -115), V3(-134, 1, -117), 3); line(V3(-975, 0.6, -131), V3(-1050, -7.5, -131), 7); line(V3(-1077, -8.5, -158), V3(-1077, -8.5, -194), 4); line(V3(-1040, -13.2, -117), V3(-990, -13.2, -117), 4); line(V3(-1078, -7.8, -104), V3(-1078, -12.6, -96), 2); line(V3(-1030, -13.2, -82), V3(-1000, -13.2, -82), 3); line(V3(-1030, -11.5, -153), V3(-978, -1.6, -153), 4); line(V3(-1088, -12.8, -75.8), V3(-1088, -12.8, -75.8), 1); // north-west tunnel + Mission Hill
     line(V3(-1145, -16.2, -190), V3(-1111, -16.2, -190), 6); line(V3(-1128, -19.5, -183), V3(-1128, -19.5, -177), 3); line(V3(-1148, -15.9, -170), V3(-1148, -15.9, -186), 3); // the Cistern (secret)
     line(V3(-124, 1, 115), V3(-134, 1, 117), 3); line(V3(-1828, 1.9, 123.6), V3(-1806, 1.9, 123.6), 3); line(V3(-1876, 1.9, 123.6), V3(-1856, 1.9, 123.6), 3); line(V3(-1871, 5.2, 99), V3(-1838, 5.2, 99), 5); line(V3(-1832, 8.3, 88), V3(-1832, 8.3, 116), 5); line(V3(-1810, 1.2, 92), V3(-1794, 3.0, 92), 3); line(V3(-1788, 3.0, 92), V3(-1772, 1.2, 92), 3); line(V3(-1875, 0.9, 72), V3(-1861, 0.9, 72), 3); line(V3(-1870, 4.8, 104), V3(-1860, 4.8, 104), 3); line(V3(-1880, 2.0, 171), V3(-1810, 2.0, 171), 5); // Junction Yard
+    line(V3(-1930, -1.2, 80), V3(-1910, -1.2, 80), 5); line(V3(-1917, 3.7, 72), V3(-1907, 3.7, 72), 3); line(V3(-1933, 3.4, 72), V3(-1927, 3.4, 72), 2); // the Engine Shed (secret)
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -6204,6 +6264,15 @@ class Entities {
       const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
       k.position.set(-1101.58, -10.6, -180); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
       this.crackWalls.push({ id: 'cistern', m, col, broken: false, at: V3(-1102, -12.5, -180), color: 0xd8c4a8, msg: 'You broke through! Secret spot found: THE CISTERN.' });
+    }
+    // ------------------------------------------- Junction Yard's cracked wall: the roundhouse's middle stall door hides the Engine Shed
+    {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 7.4), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xb88a70 }));
+      m.position.set(-1883.9, 2.5, 72); m.castShadow = true; m.receiveShadow = true; S.add(m);
+      const col = this.cw.add({ type: 'box', x: -1883.9, z: 72, y0: 0, y1: 5, hx: 0.4, hz: 3.7, tags: { noWallride: true } });
+      const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
+      k.position.set(-1883.48, 3.6, 72); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
+      this.crackWalls.push({ id: 'shed', m, col, broken: false, at: V3(-1884, 1.5, 72), color: 0xb88a70, msg: 'You broke through! Secret spot found: THE ENGINE SHED.' });
     }
     // ------------------------------------------- recoverable: the Gutterglow half-pipe (in the basement)
     const rec = new THREE.Group(); rec.position.set(-80, -6, 5.2); S.add(rec);
@@ -6799,7 +6868,7 @@ class Missions {
       ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
     }
     if (name === 'slab') g.save();
-    if (name === 'substation' || name === 'cistern') { g.celebrate(); g.save(); }
+    if (name === 'substation' || name === 'cistern' || name === 'shed') { g.celebrate(); g.save(); }
     if (name === 'plateLatched') g.save();
   }
 }
@@ -7528,8 +7597,8 @@ class CityMap {
     // district names
     g.font = '900 26px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const walls = this.g.entities?.crackWalls || [], secret = walls.map((w) => (w.broken ? 1 : 0)).join('');
-    const hidden = { SUBSTATION: 'substation', CISTERN: 'cistern' };
-    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170], ['TUNNEL', -122, 104], ['PLATFORM 1', -1840, 128], ['PLATFORM 2', -1858, 111], ['BOXCARS', -1855, 96], ['THE HUMP', -1791, 87], ['TURNTABLE', -1868, 72], ['ROUNDHOUSE', -1893, 84], ['FOOTBRIDGE', -1824, 90], ['STATION', -1846, 150], ['LOADING DOCK', -1845, 165], ['COALING TOWER', -1784, 66], ['TANKER', -1865, 107], ['TO CITY', -1750, 142]]) {
+    const hidden = { SUBSTATION: 'substation', CISTERN: 'cistern', 'ENGINE SHED': 'shed' };
+    for (const [n0, x, z] of [...DISTRICTS, ['SUBSTATION', 114, -33], ['TUNNEL', 122, 104], ['SEA BOWL', 980, 146], ['BOARDWALK', 983, 66], ['SEA WALL', 1009, 182], ['PIER', 1068, 120], ['CLAM SHACK', 984, 90], ['TO CITY', 950, 142], ['TUNNEL', 122, -104], ['RESERVOIR', 1840, -172], ['DAM', 1885, -205], ['LAST CHANCE', 1776, -150], ['MOTEL POOL', 1843, -108], ['SUNDOWN MOTEL', 1848, -66], ['SPINE', 1780, -104], ['TO CITY', 1750, -142], ['TUNNEL', -122, -104], ['BOMB HILL', -1012, -131], ['SWITCHBACK', -1016, -105], ['STEPS', -1078, -100], ['AQUEDUCT', -1077, -184], ['BELL TOWER', -1088, -82], ['PLAZA', -1030, -66], ['COURTYARD', -1030, -170], ['MULE TRACK', -993, -153], ['TO CITY', -950, -142], ['CISTERN', -1126, -170], ['TUNNEL', -122, 104], ['PLATFORM 1', -1840, 128], ['PLATFORM 2', -1858, 111], ['BOXCARS', -1855, 96], ['THE HUMP', -1791, 87], ['TURNTABLE', -1868, 72], ['ROUNDHOUSE', -1893, 84], ['ENGINE SHED', -1918, 66], ['FOOTBRIDGE', -1824, 90], ['STATION', -1846, 150], ['LOADING DOCK', -1845, 165], ['COALING TOWER', -1784, 66], ['TANKER', -1865, 107], ['TO CITY', -1750, 142]]) {
       const n = hidden[n0] && !walls.find((w) => w.id === hidden[n0])?.broken ? '???' : n0;
       const [px, pz] = this.px(x, z, S);
       g.lineWidth = 6; g.strokeStyle = 'rgba(26,18,32,.85)'; g.strokeText(n, px, pz);
@@ -7633,6 +7702,7 @@ const GOALS = [
   { id: 'switchback', name: 'Gap the ravine: Switchback Gap on Mission Hill', reward: 100, at: [-1012, -122] },
   { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
   { id: 'cistern', name: 'Break into the secret under Mission Hill', reward: 120 },
+  { id: 'shed', name: 'Break into the old engine shed at Junction Yard', reward: 120 },
   { id: 'yard', name: 'Take the tunnel under the Freeway\'s dead end to Junction Yard', reward: 100, at: [-122, 115] },
   { id: 'humprail', name: 'Grind the Hump Rail over the crest', reward: 70, at: [-1791, 92] },
   { id: 'boxhop', name: 'Boxcar Hop down the parked train at Junction Yard', reward: 90, at: [-1837, 99] },
@@ -7698,6 +7768,7 @@ class Goals {
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');
+    if (this.g.entities.crackWalls?.find((w) => w.id === 'shed')?.broken) this.complete('shed');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
   }
@@ -8008,6 +8079,8 @@ const GAPS = [
   { id: 'turntable', name: 'Turntable Transfer', pts: 300, area: 'Junction Yard', pair: either(box(-1877, -1859, -1.1, 0.6, 63, 71), box(-1877, -1859, -1.1, 0.6, 73, 81)), minDist: 2.5 },
   { id: 'tankflat', name: 'Tanker to Flatcar', pts: 350, area: 'Junction Yard', rails: ['Tanker Top', 'Steel Beam'], near: [-1856, 104], nearR: 18 },
   { id: 'oculus', name: 'Under the Oculus', pts: 400, area: 'the Cistern (secret)', pair: either(box(-1136, -1128.5, -21.1, -17, -186, -174), box(-1127.5, -1120, -21.1, -17, -186, -174)), minDist: 5 },
+  { id: 'trench', name: 'Trench Hop', pts: 300, area: 'the Engine Shed (secret)', pair: either(box(-1938, -1902, -0.1, 0.5, 73.4, 77), box(-1938, -1902, -0.1, 0.5, 83, 88)), minDist: 6 },
+  { id: 'cabhop', name: 'Boiler to Tender', pts: 450, area: 'the Engine Shed (secret)', rails: ['Boiler', 'Tender Rail'], near: [-1920, 72], nearR: 16 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -8095,6 +8168,7 @@ const __m_sessions = (function () {
 //   Gus (Saltwater Pier) · Tide Line: one big combo, pier-sized.
 //   Shelly (Coyote Dam)   · Dam Gaps: three different Coyote Dam gaps.
 //   Bea (Mission Hill)    · Bomb Run: D-O-W-N, four letters down Bomb Hill and the Switchback, against the clock.
+//   Rivet (Junction Yard) · Rail Tour: grind four different named yard rails before the whistle.
 // District rivals only show on the tracker once their district has been visited.
 // They share the Canal Session's HUD timer. Only one timed run is live at a time.
 const THREE = __three;
@@ -8226,6 +8300,36 @@ function beaModel() { // mountain goat in a knee-pad and a helmet covered in sti
   return { g, head, tail };
 }
 
+function rivetModel() { // raccoon conductor: peaked cap, waistcoat, a swinging lantern
+  const g = new THREE.Group();
+  const fur = toon(0x8a8a94), pale = toon(0xe8e4dc), mask = toon(0x2a2530), navy = toon(0x2a3a6a), gold = toon(0xffd23f), red = toon(0xb8433a);
+  const body = ol(M(new THREE.SphereGeometry(0.48, 16, 12), navy, 0, 1.0, 0)); body.scale.set(1, 1.25, 0.9); g.add(body);
+  for (const y of [0.85, 1.05, 1.25]) g.add(M(new THREE.SphereGeometry(0.05, 6, 4), gold, 0, y, 0.43));
+  const head = new THREE.Group(); head.position.set(0, 1.78, 0.04); g.add(head);
+  head.add(ol(M(new THREE.SphereGeometry(0.38, 16, 12), fur, 0, 0, 0)));
+  const band = M(new THREE.SphereGeometry(0.385, 16, 6, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.16), mask, 0, 0, 0); band.rotation.x = -0.15; head.add(band);
+  const snout = M(new THREE.SphereGeometry(0.15, 10, 8), pale, 0, -0.08, 0.34); snout.scale.set(1, 0.8, 1.2); head.add(snout);
+  head.add(M(new THREE.SphereGeometry(0.05, 8, 6), mask, 0, -0.04, 0.5));
+  for (const sx of [-1, 1]) {
+    head.add(M(new THREE.SphereGeometry(0.06, 8, 6), pale, 0.15 * sx, 0.04, 0.33));
+    const ear = ol(M(new THREE.ConeGeometry(0.12, 0.22, 8), fur, 0.25 * sx, 0.33, -0.02), 0.02); ear.rotation.z = -0.4 * sx; head.add(ear);
+    const arm = ol(M(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), fur, 0.52 * sx, 1.05, 0.05), 0.02); arm.rotation.z = 0.3 * sx; g.add(arm);
+    g.add(M(new THREE.CapsuleGeometry(0.11, 0.3, 4, 8), mask, 0.2 * sx, 0.3, 0));
+  }
+  head.add(ol(M(new THREE.CylinderGeometry(0.3, 0.33, 0.22, 16), navy, 0, 0.3, -0.02), 0.02));
+  const peak = M(new THREE.BoxGeometry(0.42, 0.04, 0.2), mask, 0, 0.2, 0.3); head.add(peak);
+  head.add(M(new THREE.BoxGeometry(0.14, 0.08, 0.02), gold, 0, 0.33, 0.31));
+  const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.4); g.add(tail);
+  for (let i = 0; i < 5; i++) tail.add(M(new THREE.SphereGeometry(0.15 - i * 0.012, 8, 6), i % 2 ? mask : fur, 0, -i * 0.04, -i * 0.15));
+  const lamp = new THREE.Group(); lamp.position.set(0.68, 0.72, 0.12); g.add(lamp);
+  lamp.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 4), mask, 0, -0.1, 0));
+  lamp.add(M(new THREE.BoxGeometry(0.16, 0.22, 0.16), red, 0, -0.3, 0));
+  const glow = M(new THREE.SphereGeometry(0.07, 8, 6), toon(0xffd23f, { emissive: 0xaa7a10 }), 0, -0.3, 0.06); lamp.add(glow);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [head, tail, lamp]);
+  return { g, head, tail, lamp };
+}
+
 function letterSprite(ch) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d');
@@ -8271,6 +8375,11 @@ const SESSIONS = [
       ['D', -1000, -2.55, -131], ['O', -1040, -6.85, -127], ['W', -1016, -10.85, -105], ['N', -971, -13.1, -105],
     ],
     reward: { bolts: 180, piece: 'spring', pieceName: 'Spring Pad' },
+  },
+  {
+    id: 'rivet', who: 'Rivet', name: 'Rail Tour', area: 'Junction Yard', district: 'yard', at: [-1800, 138.5], probe: 3, face: Math.PI, r: 3, time: 90, rails: 4,
+    railNames: ['Platform Edge', 'Canopy Edge', 'Stair Rail', 'Footbridge Rail', 'Track Rail', 'Hump Rail', 'Tanker Top', 'Steel Beam', 'Turntable Bridge', 'Dock Edge', 'Station Ledge', 'Ramp Edge', 'Bench'],
+    reward: { bolts: 200, piece: 'rail', pieceName: 'Flat Rail' },
   },
 ];
 
@@ -8341,6 +8450,17 @@ const TALK = {
     first: [['Bea', 'A SPRING PAD, for jumping up hills the lazy way. Don\'t tell the other goats.']],
     lose: (s) => [['Bea', `${s.got} of 4. Carve the hairpin wide on the bank, then tuck the Switchback. Gravity is free.`]],
   },
+  rivet: {
+    hi: [
+      ['Rivet', 'Tickets, please! ...You don\'t have one. Nobody has one. The last train left before you were born.'],
+      ['Rivet', 'So I run tours now. Rail tours. Every rail in this yard has a name: the platform edges, the footbridge, the hump, the tanker...'],
+      ['Rivet', 'Grind FOUR different ones in {t} seconds. Same rail twice doesn\'t count. All aboard!'],
+    ],
+    again: [['Rivet', 'Four rails, {t} seconds. *FWEEEE* All aboard!']],
+    win: (s) => [['Rivet', `${s.list.join(', ')}! Right on schedule. First time this yard has been, honestly.`]],
+    first: [['Rivet', 'Here, from the lost property office: a FLAT RAIL. Somebody lost a whole rail. I don\'t ask.']],
+    lose: (s) => [['Rivet', `${s.got} of 4: ${s.list.join(', ') || 'none'}. Try the Platform Edge, ollie to the island, then up the footbridge stairs.`]],
+  },
 };
 
 class Sessions {
@@ -8360,7 +8480,7 @@ class Sessions {
 
   build() {
     const g = this.g, S = g.scene, W = g.world, E = g.entities;
-    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gus: gusModel, shelly: shellyModel, bea: beaModel };
+    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gus: gusModel, shelly: shellyModel, bea: beaModel, rivet: rivetModel };
     for (const q of SESSIONS) {
       const y = W.ground(q.at[0], q.at[1], q.probe, { normal: new THREE.Vector3() }).y;
       const m = models[q.id]();
@@ -8394,7 +8514,7 @@ class Sessions {
     this.active = { q, t: q.time, got: 0, list: [], best: 0 };
     if (q.letters) for (const l of this.lsets[q.id]) { l.got = false; l.s.visible = true; }
     g.audio.playTrack('challenge');
-    g.hud.toast(`GO! ${q.name}: ${q.letters ? `grab ${q.letters.map((l) => l[0]).join('-')}` : q.gaps ? `land ${q.gaps} different ${q.only ? q.area + ' ' : ''}gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
+    g.hud.toast(`GO! ${q.name}: ${q.letters ? `grab ${q.letters.map((l) => l[0]).join('-')}` : q.gaps ? `land ${q.gaps} different ${q.only ? q.area + ' ' : ''}gaps` : q.rails ? `grind ${q.rails} different ${q.area} rails` : `bank one ${q.goal.toLocaleString()} combo`}`);
     if (g.player.mode === 'foot') g.player.tryForm('board');
     this.hud();
   }
@@ -8404,6 +8524,7 @@ class Sessions {
     let text, won;
     if (q.letters) { const ls = this.lsets[q.id]; text = ls.map((l) => l.got ? l.ch : '·').join(' '); won = a.got >= ls.length; }
     else if (q.gaps) { text = `${a.got} / ${q.gaps} gaps`; won = a.got >= q.gaps; }
+    else if (q.rails) { text = `${a.got} / ${q.rails} rails`; won = a.got >= q.rails; }
     else { const live = Math.max(a.best, g.combo.active ? g.combo.score : 0); text = `${Math.round(live).toLocaleString()} / ${q.goal.toLocaleString()}`; won = a.best >= q.goal; }
     g.hud.challengeText(true, Math.max(0, a.t), text, won, this.label(q));
   }
@@ -8427,11 +8548,20 @@ class Sessions {
     if (r.vex) { r.vex.m.head.rotation.z = Math.sin(t * 1.3) > 0.7 ? 0.35 : 0; r.vex.m.tail.rotation.y = Math.sin(t * 2) * 0.2; }
     if (r.gus) r.gus.m.head.rotation.y = Math.sin(t * 0.9) > 0.5 ? 0.6 : Math.sin(t * 0.9) < -0.6 ? -0.5 : 0;
     if (r.shelly) r.shelly.m.head.position.y = 0.7 + Math.sin(t * 1.1) * 0.06;
+    if (r.rivet) r.rivet.m.lamp.rotation.z = Math.sin(t * 2.4) * 0.35;
     if (r.bea) r.bea.m.head.rotation.x = Math.max(0, Math.sin(t * 2.3)) * 0.35;
     if (r.penny) { r.penny.m.lamp.material.emissiveIntensity = Math.sin(t * 6) > 0 ? 1.6 : 0.3; r.penny.g.position.y = r.penny.p.y + Math.sin(t * 2.2) * 0.04; }
     const a = this.active;
     if (a) {
       if (!g.talking) a.t -= dt;
+      if (a.q.rails) { // Rail Tour: each different named rail counts once, as soon as you're on it
+        const P = g.player, n = P.state === 'grind' ? P.rail?.name : null;
+        if (n && a.q.railNames.includes(n) && !a.list.includes(n)) {
+          a.list.push(n); a.got = a.list.length;
+          g.hud.toast(`${a.got}/${a.q.rails}: ${n}`, 'good'); g.audio.bigCollect?.();
+          if (a.got >= a.q.rails) { this.end(true); return; }
+        }
+      }
       if (a.q.letters) {
         const P = g.player, c = P.pos.clone(); c.y += 0.8 + (P.rideHeight || 0);
         const ls = this.lsets[a.q.id];

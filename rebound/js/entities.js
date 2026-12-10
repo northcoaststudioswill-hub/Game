@@ -139,6 +139,7 @@ export class Entities {
     line(V3(-124, 1, -115), V3(-134, 1, -117), 3); line(V3(-975, 0.6, -131), V3(-1050, -7.5, -131), 7); line(V3(-1077, -8.5, -158), V3(-1077, -8.5, -194), 4); line(V3(-1040, -13.2, -117), V3(-990, -13.2, -117), 4); line(V3(-1078, -7.8, -104), V3(-1078, -12.6, -96), 2); line(V3(-1030, -13.2, -82), V3(-1000, -13.2, -82), 3); line(V3(-1030, -11.5, -153), V3(-978, -1.6, -153), 4); line(V3(-1088, -12.8, -75.8), V3(-1088, -12.8, -75.8), 1); // north-west tunnel + Mission Hill
     line(V3(-1145, -16.2, -190), V3(-1111, -16.2, -190), 6); line(V3(-1128, -19.5, -183), V3(-1128, -19.5, -177), 3); line(V3(-1148, -15.9, -170), V3(-1148, -15.9, -186), 3); // the Cistern (secret)
     line(V3(-124, 1, 115), V3(-134, 1, 117), 3); line(V3(-1828, 1.9, 123.6), V3(-1806, 1.9, 123.6), 3); line(V3(-1876, 1.9, 123.6), V3(-1856, 1.9, 123.6), 3); line(V3(-1871, 5.2, 99), V3(-1838, 5.2, 99), 5); line(V3(-1832, 8.3, 88), V3(-1832, 8.3, 116), 5); line(V3(-1810, 1.2, 92), V3(-1794, 3.0, 92), 3); line(V3(-1788, 3.0, 92), V3(-1772, 1.2, 92), 3); line(V3(-1875, 0.9, 72), V3(-1861, 0.9, 72), 3); line(V3(-1870, 4.8, 104), V3(-1860, 4.8, 104), 3); line(V3(-1880, 2.0, 171), V3(-1810, 2.0, 171), 5); // Junction Yard
+    line(V3(-1930, -1.2, 80), V3(-1910, -1.2, 80), 5); line(V3(-1917, 3.7, 72), V3(-1907, 3.7, 72), 3); line(V3(-1933, 3.4, 72), V3(-1927, 3.4, 72), 2); // the Engine Shed (secret)
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
@@ -222,6 +223,15 @@ export class Entities {
       const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
       k.position.set(-1101.58, -10.6, -180); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
       this.crackWalls.push({ id: 'cistern', m, col, broken: false, at: V3(-1102, -12.5, -180), color: 0xd8c4a8, msg: 'You broke through! Secret spot found: THE CISTERN.' });
+    }
+    // ------------------------------------------- Junction Yard's cracked wall: the roundhouse's middle stall door hides the Engine Shed
+    {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 7.4), new THREE.MeshLambertMaterial({ map: TX.get('cracked'), color: 0xb88a70 }));
+      m.position.set(-1883.9, 2.5, 72); m.castShadow = true; m.receiveShadow = true; S.add(m);
+      const col = this.cw.add({ type: 'box', x: -1883.9, z: 72, y0: 0, y1: 5, hx: 0.4, hz: 3.7, tags: { noWallride: true } });
+      const k = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('KNOCK HARD', '#1d1b22', '#ffd23f', 512, 128) }));
+      k.position.set(-1883.48, 3.6, 72); k.rotation.y = Math.PI / 2; m.userData.sign = k; S.add(k);
+      this.crackWalls.push({ id: 'shed', m, col, broken: false, at: V3(-1884, 1.5, 72), color: 0xb88a70, msg: 'You broke through! Secret spot found: THE ENGINE SHED.' });
     }
     // ------------------------------------------- recoverable: the Gutterglow half-pipe (in the basement)
     const rec = new THREE.Group(); rec.position.set(-80, -6, 5.2); S.add(rec);

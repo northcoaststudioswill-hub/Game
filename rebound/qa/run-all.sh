@@ -14,7 +14,7 @@ run "single-file build"        python3 "$ROOT/build.py"
 run "floating geometry"        node "$HERE/env-floating.js"
 run "solids & collectibles"    node "$HERE/env-solids.js"
 run "camera inside walls"      env STEP=8 node "$HERE/camera.js"
-for b in story school combo-goals specials replay gaps sessions pool rustway substation spillway garage drivein life freeway pier canyon hill cistern rivals yard moves grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops perf-budget; do
+for b in story school combo-goals specials replay gaps sessions pool rustway substation spillway garage drivein life freeway pier canyon hill cistern rivals yard shed moves grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops perf-budget; do
   run "bot: $b" node "$HERE/run-bot.js" "$HERE/bots/$b.txt"
 done
 run "desktop + Xbox start-up"  node "$HERE/desktop-gate.js"

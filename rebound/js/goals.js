@@ -28,6 +28,7 @@ export const GOALS = [
   { id: 'switchback', name: 'Gap the ravine: Switchback Gap on Mission Hill', reward: 100, at: [-1012, -122] },
   { id: 'aqueduct', name: 'Grind the Aqueduct Rail for 3 seconds', reward: 70, at: [-1077, -150] },
   { id: 'cistern', name: 'Break into the secret under Mission Hill', reward: 120 },
+  { id: 'shed', name: 'Break into the old engine shed at Junction Yard', reward: 120 },
   { id: 'yard', name: 'Take the tunnel under the Freeway\'s dead end to Junction Yard', reward: 100, at: [-122, 115] },
   { id: 'humprail', name: 'Grind the Hump Rail over the crest', reward: 70, at: [-1791, 92] },
   { id: 'boxhop', name: 'Boxcar Hop down the parked train at Junction Yard', reward: 90, at: [-1837, 99] },
@@ -93,6 +94,7 @@ export class Goals {
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');
+    if (this.g.entities.crackWalls?.find((w) => w.id === 'shed')?.broken) this.complete('shed');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
   }

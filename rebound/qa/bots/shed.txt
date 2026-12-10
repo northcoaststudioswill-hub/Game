@@ -1,0 +1,66 @@
+// The Engine Shed: Junction Yard's secret. Off the turntable bridge onto the kicker, wall plant the cracked
+// roundhouse door, ride the corridor into the shed: the inspection trench (a mini halfpipe), its lips, the
+// plank up the locomotive's nose onto the Boiler, the cab hop to the Tender. Pad only.
+const g=game,P=g.player,E=g.entities,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-99, minY=99; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); minY=Math.min(minY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY,minY}; };
+const bal=()=>({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))});
+const grindAt=(x,y,z,v,n,tap)=>{ T.place(x,y,z,Math.atan2(v[0],v[2]),'board',[v[0],-1,v[2]]); P.state='air'; g.combo.reset(); T.set('B',true); const names=[]; let gt=0, end=-1; for(let i=0;i<n;i++){ if(tap&&end<0&&tap()){ end=i; T.set('A',true); } if(end>=0&&i===end+3) T.set('A',false); fr(bal()); if(P.state==='grind'){ const nm=P.rail?.name; if(names[names.length-1]!==nm) names.push(nm); gt++; } else if(names.length && P.state!=='air') break; } T.set('B',false); T.set('A',false); run(20,{}); return {names,gt}; };
+G.found={}; const W=E.crackWalls.find((w)=>w.id==='shed');
+ok(!!W && !W.broken, 'the roundhouse has a cracked door, still intact');
+// 1. the door holds against a plain ride-in
+T.place(-1872,0.05,72,-Math.PI/2,'board',[-9,0,0]); P.state='ground'; run(90,{ly:-1});
+g.map.buildBase(); ok(g.districts.current.id==='yard', `the yard is the current district (${g.districts.current.id})`);
+ok(!W.broken && P.pos.x>-1884, `the cracked door blocks a plain ride-in (x ${P.pos.x.toFixed(1)})`);
+// 2. off the bridge onto the kicker, A on impact: wall plant breaks through
+T.place(-1866,0.05,72,-Math.PI/2,'board',[-12,0,0]); P.state='ground'; g.combo.reset();
+let hit=-1, air=false;
+for(let i=0;i<150;i++){
+  if(P.state==='air') air=true;
+  if(air && P.plantWin>0 && hit<0) hit=i;
+  if(hit>=0 && i===hit+2) T.set('A',true);
+  if(hit>=0 && i===hit+5) T.set('A',false);
+  fr({ly:-1});
+  if(W.broken && P.state!=='air') break;
+}
+T.set('A',false);
+ok(air && hit>=0, `the kicker throws you square into the door (air ${air}, hit ${hit})`);
+ok(W.broken && !W.col.enabled && g.combo.list.includes('Wall Breaker'), `wall plant breaks through (${g.combo.list.join(',')})`);
+ok(E.saveState.broken.shed===true, 'the break is saved');
+run(2,{}); ok(!!g.goals.done.shed, 'the Engine Shed City Goal completes');
+// 3. over the kicker, down the corridor into the shed
+T.place(-1874,0.05,72,-Math.PI/2,'board',[-10,0,0]); P.state='ground';
+let a=path(240,{ly:-1},()=>P.pos.x<-1897);
+ok(!a.bail && P.pos.x<-1897 && Math.abs(P.pos.y)<0.2, `rides the corridor into the shed (x ${P.pos.x.toFixed(1)}, y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+T.snap('shed_in');
+// 4. the trench: drop in off the north lip, ride it out on the far bank, back in
+T.place(-1920,0.05,75,0,'board',[0,0,7]); P.state='ground'; G.found={}; g.combo.reset();
+a=path(240,{},()=>P.state==='air' && P.vel.y<0 && P.pos.z>81);
+ok(!a.bail && a.minY<-1.3 && a.maxY>-0.2, `drops into the trench and carves up the far bank (low ${a.minY.toFixed(2)}, high ${a.maxY.toFixed(2)})`);
+a=path(200,{},()=>P.state==='bail'); ok(!a.bail, `carves out over the far lip and lands clean (${a.t.join(' ')})`);
+// 5. Trench Hop: ollie clean over it
+T.place(-1914,0.05,74.2,0.35,'board',[3.8,0,10.5]); P.state='ground'; G.found={}; let tp=false;
+a=path(120,(i)=>{ if(!tp && P.pos.z>75.6){ tp=i; T.set('A',true);} if(tp && i===tp+3) T.set('A',false); return {}; },()=>P.state==='ground' && P.pos.z>83); run(20,{});
+ok(!!G.found.trench && !a.bail, `Trench Hop (found ${Object.keys(G.found).join(',')}) ${a.t.join(' ')}`);
+// 6. the trench lip and the workbench
+let r=grindAt(-1930,0.7,77.08,[8,-1,0],240);
+ok(r.names[0]==='Trench Lip' && r.gt>60, `grinds the Trench Lip (${r.names.join('>')}, ${r.gt} frames)`);
+r=grindAt(-1929,1.55,61.7,[7,-1,0],200);
+ok(r.names[0]==='Workbench' && r.gt>30, `grinds the Workbench (${r.names.join('>')}, ${r.gt} frames)`);
+// 7. straight in from the corridor, up the plank onto the Boiler
+T.place(-1890,0.05,72,-Math.PI/2,'board',[-11,0,0]); P.state='ground'; T.set('B',false); let gr=null, gt=0, held=false;
+for(let i=0;i<200;i++){ if(!held && P.state==='air' && P.pos.x<-1904){ T.set('B',true); held=true; } fr(held?bal():{ly:-1}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr && P.state!=='air') break; }
+T.set('B',false); run(30,{});
+ok(gr==='Boiler' && gt>15, `rides the plank up onto the Boiler (${gr}, ${gt} frames)`);
+// 8. Boiler → hop the cab → Tender Rail
+G.found={};
+r=grindAt(-1907,3.7,72,[-12,-1,0],300,()=>P.state==='grind' && P.pos.x<-1915.8);
+ok(r.names.includes('Boiler') && r.names.includes('Tender Rail') && !!G.found.cabhop, `Boiler to Tender over the cab (${r.names.join('>')}, gap ${!!G.found.cabhop})`);
+// 9. the map names it now
+g.map.buildBase(); ok(g.map.builtSecret.split('').filter((c)=>c==='1').length>=1, `the map reveals the Engine Shed (${g.map.builtSecret})`);
+// 10. back out through the corridor
+T.place(-1897,0.05,72,Math.PI/2,'board',[11,0,0]); P.state='ground';
+a=path(240,{ly:-1},()=>P.pos.x>-1878);
+ok(!a.bail && P.pos.x>-1878, `rides back out to the turntable (x ${P.pos.x.toFixed(1)}) ${a.t.join(' ')}`);
+T.place(-1898,0.05,86,-Math.PI*0.75,'board',[0,0,1]); P.state='ground'; run(5,{}); T.snap('shed_view');
+return out;

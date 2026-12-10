@@ -27,11 +27,15 @@ export const YARD = {
   HUMP: { x0: -1812, xa: -1794, xb: -1788, x1: -1770, y: 2.0 }, // up, crest, down (on the north track)
   TT: { x: -1868, z: 72, h: 9, y: -1.0 },                        // turntable pit (half size h)
   DOCK: { x0: -1890, x1: -1800, z0: 168, z1: 176, h: 1.2 },
+  // the Engine Shed (secret): behind the roundhouse's cracked middle stall door, out through the west wall
+  SHED: { x0: -1940, x1: -1894, z0: 60, z1: 88, door: -1883.5, dz0: 68.3, dz1: 75.7, roof: 10 },
+  PIT: { x0: -1934, x1: -1906, z0: 77, z1: 83, y: -1.5 },        // the inspection trench, banked like a mini halfpipe
+  LOCO: { z: 72, nose: -1906, cab: -1919, tender: -1923, tail: -1934 },
 };
 
 export function buildYard(scene, cw, B, M, h) {
   const { ground, sign, addDecal } = h;
-  const { X0, X1, Z0, Z1, PLAT, ISLE, TRACKS, CARS, CAR, TANK, FLAT, FB, CAN, CANY, HUMP, TT, DOCK } = YARD;
+  const { X0, X1, Z0, Z1, PLAT, ISLE, TRACKS, CARS, CAR, TANK, FLAT, FB, CAN, CANY, HUMP, TT, DOCK, SHED } = YARD;
   const ballast = wmat(TX.get('concrete'), 0xb4a898), slab = wmat(TX.get('concrete'), 0xd8d0c8), steel = toon(0x5a6068), sleeper = toon(0x5a4030);
   const paint = [wmat(TX.get('metal'), 0xb8433a), wmat(TX.get('metal'), 0x3a6a8a), wmat(TX.get('metal'), 0xc89a3a)];
   const tankM = toon(0x2a2a32), red = toon(0xb8433a);
@@ -44,12 +48,14 @@ export function buildYard(scene, cw, B, M, h) {
   ground(TT.x - TT.h, TT.x + TT.h, Z0, TT.z - TT.h, ballast, 0, 6); ground(TT.x - TT.h, TT.x + TT.h, TT.z + TT.h, 84, ballast, 0, 6);
   for (let x = X1 - 4; x > X0; x -= 8) B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.yellow, x, 0.015, 131);
   // bounds, with the tunnel mouth in the east wall at z 127..135
-  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, 127], [X1, X1 + 4, 135, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
+  for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, SHED.z0], [X0 - 4, X0, SHED.z1, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, 127], [X1, X1 + 4, 135, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
   // brick sheds and grain silos round the edge, so the bounds read as the yard's walls
   {
     const r = rng(77), shed = [], silo = [];
     const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n, w = 9 + r() * 6, hh = 8 + r() * 10; if (r() < 0.35) for (let k = 0; k < 3; k++) silo.push(new THREE.CylinderGeometry(3, 3, hh + 6, 14).translate(x + (k - 1) * 6.2 * (x0 === x1 ? 0 : 1), (hh + 6) / 2, z + (k - 1) * 6.2 * (x0 === x1 ? 1 : 0))); else shed.push(new THREE.BoxGeometry(x0 === x1 ? 10 : w, hh, x0 === x1 ? w : 10).translate(x, hh / 2, z)); } };
-    rim(X0 - 10, X0 - 10, Z0, Z1, 9); rim(X0, X1, Z0 - 10, Z0 - 10, 9); rim(X0, X1, Z1 + 10, Z1 + 10, 9);
+    const rim0 = rim; // the west wall's first two sheds give way to the Engine Shed
+    const rimW = (x0, x1, z0, z1, n) => { const k = shed.length, j = silo.length; rim0(x0, x1, z0, z1, n); for (const arr of [[shed, k], [silo, j]]) for (let i = arr[0].length - 1; i >= arr[1]; i--) { arr[0][i].computeBoundingBox(); const bb = arr[0][i].boundingBox; if (bb.max.z > SHED.z0 - 1 && bb.min.z < SHED.z1 + 1) arr[0].splice(i, 1); } };
+    rimW(X0 - 10, X0 - 10, Z0, Z1, 9); rim(X0, X1, Z0 - 10, Z0 - 10, 9); rim(X0, X1, Z1 + 10, Z1 + 10, 9);
     rim(X1 + 10, X1 + 10, Z0, 118, 4); rim(X1 + 10, X1 + 10, 146, Z1, 4);
     const a = new THREE.Mesh(mergeGeos(shed), M.brick); const b = new THREE.Mesh(mergeGeos(silo), new THREE.MeshLambertMaterial({ color: 0xd8d0c4 }));
     for (const m of [a, b]) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
@@ -174,7 +180,7 @@ export function buildYard(scene, cw, B, M, h) {
     B.cyl(x, 0, z, 0.8, 0.12, M.dark, { seg: 14, collide: false });
     B.add(new THREE.RingGeometry(hh * 1.42 + 0.1, hh * 1.42 + 0.9, 48).rotateX(-Math.PI / 2), M.concreteDark, x, 0.02, z); // stone ring, outside the pit's corners
     // roundhouse stalls fanned west and north of the pit, tracks running out to them
-    for (const deg of [140, 160, 180, 200, 220, 240]) {
+    for (const deg of [140, 160, 200, 220, 240]) { // 180 is the Engine Shed's corridor, built below
       const a = deg * Math.PI / 180, cxs = x + Math.cos(a) * 20, czs = z + Math.sin(a) * 20, yaw = Math.PI / 2 - a;
       B.box(cxs, 0, czs, 7.4, 7.5, 9, M.brick, { yaw, uv: 3 });
       B.add(new THREE.PlaneGeometry(4.4, 5.2), M.dark, x + Math.cos(a) * 15.47, 2.6, z + Math.sin(a) * 15.47, -Math.PI / 2 - a);
@@ -218,5 +224,58 @@ export function buildYard(scene, cw, B, M, h) {
     for (let x = D.x0 + 8; x < D.x1; x += 14) B.add(new THREE.PlaneGeometry(4, 4.4), M.dark, x + 3, D.h + 2.4, D.z1 + 0.01, Math.PI); // roller doors
     for (const x of [-1868, -1836]) B.ramp(x, D.z0 - 6, 1.4, 1.4, 0, 0.8, 0, M.ply, { uv: 1 });
     addDecal(TX.graffiti(4), -1845, 6.5, D.z1 - 0.02, 12, 3, Math.PI);
+  }
+
+  // ---- the Engine Shed (secret): the roundhouse's middle stall is a corridor, its door cracked (entities.js
+  // holds the door). A kicker off the turntable bridge throws you into it. Inside: a long brick shed out
+  // through the yard's west wall, the inspection trench as a mini halfpipe, and an old locomotive: ride the
+  // plank up onto the Boiler, hop the cab to the Tender.
+  {
+    const S = SHED, P = YARD.PIT, L = YARD.LOCO, w = 1.6, brick = M.brick, H = S.roof;
+    // the corridor through the stall
+    for (const [z0, z1] of [[S.dz0, S.dz0 + 0.6], [S.dz1 - 0.6, S.dz1]]) B.aabb(S.x1, S.door, 0, 7.5, z0, z1, brick, { uv: 3 });
+    B.aabb(S.x1, S.door, 7.5, 7.9, S.dz0 - 0.2, S.dz1 + 0.2, M.roof, { uv: 3 });
+    B.aabb(S.door - 0.8, S.door, 5, 7.5, S.dz0, S.dz1, brick, { uv: 2 }); // the lintel over the door
+    for (const s of [-0.72, 0.72]) B.add(new THREE.BoxGeometry(S.door - L.tail, 0.12, 0.09), steel, (S.door + L.tail) / 2, 0.06, L.z + s); // track in from the turntable
+    B.ramp(S.door + 4.5, (S.dz0 + S.dz1) / 2, 2, 1.2, 0, 0.8, -Math.PI / 2, M.ply, { uv: 1 }); // the kicker at the door...
+    B.ramp(S.door + 1.7, (S.dz0 + S.dz1) / 2, 2, 1.6, 0, 0.8, Math.PI / 2, M.ply, { uv: 1 });  // ...with a back slope, so the way out rolls over it
+    // the shed: brick walls (an opening onto the corridor), a roof with two skylight strips; the roof box is invisible but solid
+    B.aabb(S.x0 - 0.6, S.x1, 0, H, S.z0 - 0.6, S.z0, brick, { uv: 8 }); B.aabb(S.x0 - 0.6, S.x1, 0, H, S.z1, S.z1 + 0.6, brick, { uv: 8 });
+    B.aabb(S.x0 - 0.6, S.x0, 0, H, S.z0, S.z1, brick, { uv: 8 });
+    B.aabb(S.x1 - 0.6, S.x1, 0, H, S.z0, S.dz0 + 0.6, brick, { uv: 4 }); B.aabb(S.x1 - 0.6, S.x1, 0, H, S.dz1 - 0.6, S.z1, brick, { uv: 4 });
+    B.aabb(S.x1 - 0.6, S.x1, 7.5, H, S.dz0 + 0.6, S.dz1 - 0.6, brick, { uv: 2 });
+    B.aabb(S.x0 - 0.6, S.x1, H, H + 0.5, S.z0 - 0.6, S.z1 + 0.6, null, { tags: { noCam: true } });
+    for (const [z0, z1] of [[S.z0 - 0.6, 63], [69, 75], [83, S.z1 + 0.6]]) B.aabb(S.x0 - 0.6, S.x1, H, H + 0.4, z0, z1, M.roof, { uv: 4, collide: false });
+    for (let x = S.x0 + 3; x < S.x1; x += 4) for (const [z, d] of [[66, 6.4], [79, 8.4]]) B.add(new THREE.BoxGeometry(0.12, 0.12, d), steel, x, H + 0.2, z); // glazing bars, resting on the roof strips
+    ground(S.x0, X0, S.z0, P.z0, M.concrete, 0, 4); ground(S.x0, X0, P.z1, S.z1, M.concrete, 0, 4);
+    ground(S.x0, P.x0, P.z0, P.z1, M.concrete, 0, 4); ground(P.x1, X0, P.z0, P.z1, M.concrete, 0, 4);
+    // the inspection trench: four quarter banks round a narrow floor, lips to grind
+    cw.pits.push({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, y: P.y });
+    const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, hx = (P.x1 - P.x0) / 2, hz = (P.z1 - P.z0) / 2;
+    ground(P.x0, P.x1, P.z0, P.z1, slab, P.y, 4);
+    B.ramp(cx, P.z0 + w, hx, w, P.y, 0, Math.PI, slab, { profile: 'quarter', uv: 2 });
+    B.ramp(cx, P.z1 - w, hx, w, P.y, 0, 0, slab, { profile: 'quarter', uv: 2 });
+    B.ramp(P.x0 + w, cz, hz, w, P.y, 0, -Math.PI / 2, slab, { profile: 'quarter', uv: 2 });
+    B.ramp(P.x1 - w, cz, hz, w, P.y, 0, Math.PI / 2, slab, { profile: 'quarter', uv: 2 });
+    for (const z of [P.z0 + 0.08, P.z1 - 0.08]) B.rail([V3(P.x0 + 0.5, 0.03, z), V3(P.x1 - 0.5, 0.03, z)], { posts: false, r: 0.05, name: 'Trench Lip', mat: M.yellow });
+    // the locomotive: frame, boiler (rail along its top), cab, tender (rails along both edges), plank up to the nose
+    const z = L.z, red2 = toon(0x7a2a24), gold = toon(0xc89a3a);
+    B.aabb(L.tail, L.nose, 0, 0.95, z - 1.4, z + 1.4, tankM, { uv: 2 });
+    for (let x = L.tail + 1.4; x < L.nose; x += 2.4) for (const s of [-1.45, 1.45]) B.add(new THREE.CylinderGeometry(0.62, 0.62, 0.18, 16).rotateX(Math.PI / 2), red, x, 0.62, z + s);
+    B.add(new THREE.CylinderGeometry(1.05, 1.05, L.nose - L.cab, 20).rotateZ(Math.PI / 2), tankM, (L.cab + L.nose) / 2, 2.0, z);
+    B.aabb(L.cab, L.nose, 0.95, 2.6, z - 0.9, z + 0.9, null); // kept under the rail, so you leave the plank into the air and catch the Boiler
+    B.add(new THREE.CylinderGeometry(1.08, 1.08, 0.25, 20).rotateZ(Math.PI / 2), gold, L.nose + 0.1, 2.0, z);
+    B.add(new THREE.CircleGeometry(0.35, 16), toon(0xfff0b0, { emissive: 0x8a7a30 }), L.nose + 0.24, 2.2, z, Math.PI / 2);
+    B.rail([V3(L.cab + 2.5, 3.08, z), V3(L.nose - 0.3, 3.08, z)], { posts: false, r: 0.06, name: 'Boiler', mat: gold }); // ends short of the cab: room to pop
+    B.aabb(L.tender, L.cab, 0.95, 3.3, z - 1.4, z + 1.4, red2, { uv: 2 });
+    B.aabb(L.tender - 0.2, L.cab + 0.3, 3.3, 3.5, z - 1.6, z + 1.6, tankM, { uv: 2 });
+    for (const s of [-1.41, 1.41]) B.add(new THREE.PlaneGeometry(1.4, 1.2), M.dark, (L.tender + L.cab) / 2, 2.7, z + s, s > 0 ? 0 : Math.PI);
+    B.aabb(L.tail, L.tender - 0.4, 0.95, 2.8, z - 1.4, z + 1.4, tankM, { uv: 3 });
+    B.rail([V3(L.tail + 0.3, 2.83, z), V3(L.tender - 0.7, 2.83, z)], { posts: false, r: 0.06, name: 'Tender Rail', mat: steel }); // the coal rail along the tender's spine
+    B.ramp(L.nose + 3.5, z, 1.0, 3.5, 0, 3.0, -Math.PI / 2, M.ply, { uv: 1 });
+    B.aabb(-1930, -1920, 0, 0.9, S.z0 + 0.6, S.z0 + 1.8, M.dark, { uv: 2 }); // the workbench along the north wall
+    B.rail([V3(-1929.7, 0.92, S.z0 + 1.7), V3(-1920.3, 0.92, S.z0 + 1.7)], { posts: false, r: 0.05, name: 'Workbench', mat: steel });
+    sign('ENGINE SHED', '#2a2530', '#ffd23f', S.x0 + 0.08, 7.2, 72, 8, 1.3, Math.PI / 2, false);
+    addDecal(TX.graffiti(5), S.x1 - 26, 5.5, S.z0 + 0.02, 12, 3.5, 0);
   }
 }

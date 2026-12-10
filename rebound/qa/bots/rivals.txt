@@ -9,7 +9,7 @@ const tap=(b,st={})=>{T.set(b,true);fr(st);fr(st);T.set(b,false);fr(st);fr(st);}
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const clearDlg=async()=>{ for(let i=0;i<30 && g.dlg;i++){ tap('A'); await sleep(0); run(4,{}); } };
 const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
-const NEW=['gus','shelly','bea'];
+const NEW=['gus','shelly','bea','rivet'];
 // 0. tracker: district rivals stay off it until their district is visited
 for (const id of ['dot','vex','penny']) S.s[id].done=true;
 g.districts.visited={};
@@ -77,8 +77,17 @@ o=g.missions.objective(); ok(o.at && Math.hypot(o.at.x-S.rivals.shelly.p.x,o.at.
 T.place(1000,0.1,131,0,'board'); run(3,{});
 o=g.missions.objective(); ok(o.at && o.at.x>900 && o.at.x<930, `from the pier it points back out through the pier tunnel (${o.at?.x.toFixed(0)},${o.at?.z.toFixed(0)})`);
 S.s.shelly.done=true;
+// 6b. Rivet's Rail Tour: four different yard rails by real grinds; a repeat doesn't count
+const grindAt=(x,y,z,v,n)=>{ T.place(x,y,z,Math.atan2(v[0],v[2]),'board',[v[0],-1,v[2]]); P.state='air'; T.set('B',true); let gr=null; for(let i=0;i<n;i++){ fr({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))}); if(P.state==='grind') gr=P.rail?.name; else if(gr) break; } T.set('B',false); run(10,{}); return gr; };
+const rv=S.list.find(q=>q.id==='rivet'); S.start(rv);
+const rg=[grindAt(-1806,1.75,121.1,[-9,0,0],60), grindAt(-1806,1.75,121.1,[-9,0,0],60)];
+ok(S.active && S.active.got===1, `the same rail twice counts once (${S.active?.list.join(',')})`);
+rg.push(grindAt(-1830.15,9.0,118,[0,0,-8],60), grindAt(-1801,1.85,168.08,[-9,0,0],60));
+ok(S.active && S.active.got===3, `three different rails (${S.active?.list.join(',')})`);
+rg.push(grindAt(-1866,4.55,104,[8,0,0],60));
+ok(!S.active && S.s.rivet.done, `a fourth different rail wins the Rail Tour (${rg.join(', ')})`); await clearDlg();
 // 7. records and goals panel count all six
 g.panel?.('goals'); S.render();
-ok(document.querySelectorAll('#sessList li').length===6 && document.querySelector('#sessCount').textContent==='6/6', `City Goals lists ${document.querySelector('#sessCount').textContent} rivals`);
+ok(document.querySelectorAll('#sessList li').length===S.list.length && document.querySelector('#sessCount').textContent===S.list.length+'/'+S.list.length, `City Goals lists ${document.querySelector('#sessCount').textContent} rivals`);
 return out;
 })();

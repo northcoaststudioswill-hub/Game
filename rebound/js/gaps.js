@@ -64,6 +64,8 @@ export const GAPS = [
   { id: 'turntable', name: 'Turntable Transfer', pts: 300, area: 'Junction Yard', pair: either(box(-1877, -1859, -1.1, 0.6, 63, 71), box(-1877, -1859, -1.1, 0.6, 73, 81)), minDist: 2.5 },
   { id: 'tankflat', name: 'Tanker to Flatcar', pts: 350, area: 'Junction Yard', rails: ['Tanker Top', 'Steel Beam'], near: [-1856, 104], nearR: 18 },
   { id: 'oculus', name: 'Under the Oculus', pts: 400, area: 'the Cistern (secret)', pair: either(box(-1136, -1128.5, -21.1, -17, -186, -174), box(-1127.5, -1120, -21.1, -17, -186, -174)), minDist: 5 },
+  { id: 'trench', name: 'Trench Hop', pts: 300, area: 'the Engine Shed (secret)', pair: either(box(-1938, -1902, -0.1, 0.5, 73.4, 77), box(-1938, -1902, -0.1, 0.5, 83, 88)), minDist: 6 },
+  { id: 'cabhop', name: 'Boiler to Tender', pts: 450, area: 'the Engine Shed (secret)', rails: ['Boiler', 'Tender Rail'], near: [-1920, 72], nearR: 16 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

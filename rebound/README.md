@@ -25,8 +25,8 @@ there are no asset files.
 
 ## Status (Dec 4 2026)
 
-- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus six rival sessions,
-  56 gaps, five districts, the Deep End pool, Skate School, the Playground and replay/photo mode.
+- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus seven rival sessions,
+  58 gaps, five districts, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
 - **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
@@ -369,6 +369,17 @@ out for lines, in bands from the road north:
   and **the loading dock** (Dock Edge, kickers in front).
 Two locals skate it (Cass on the yard road, Brakes on Platform 2), three pigeon flocks, and eight bolt lines.
 
+**The Engine Shed** (secret) is the yard's hidden room. The roundhouse's middle stall has a cracked door
+stencilled KNOCK HARD, with a kicker in front of it. Cross the turntable bridge, hit the kicker and wall plant
+the door (or hit it in heavy form) to break through: 600 points, 25 bolts and a City Goal. A short corridor through
+the stall opens into a long brick shed out past the yard's west wall, lit through two skylight strips:
+- **the locomotive** sits on the corridor's line. A plank runs up its nose: ride it and catch the **Boiler**
+  rail along the top, pop before the cab and land on the **Tender Rail** behind it for **Boiler to Tender**.
+- **the inspection trench** along the south side is a narrow mini halfpipe, 1.5 m deep with quarter banks all
+  round and Trench Lips to grind. Ollie clean across it for **Trench Hop**.
+- a **Workbench** ledge along the north wall, three bolt lines, and an ENGINE SHED sign on the end wall.
+The map shows it as ??? until the door is open.
+
 All four tunnels are now skate lines too: a bank on the outside of each bend and a rusty wall pipe to grind in
 each straight. The tunnel builder mirrors in x and z, so one Z-shape serves all four corners.
 
@@ -386,9 +397,9 @@ mid-combo scores a Scatter (+50). It's all cosmetic: no collision, nothing saved
 instanced draw calls. This is the THUG idea of a city that skates back at you.
 
 **Spot goals:** five new City Goals point players at the new spots. They are: find the secret spot behind a
-cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, find the north tunnel to Coyote Dam, a 3-second Pipeline grind, the Balcony Dive, find the north-west tunnel to Mission Hill, the Switchback Gap, a 3-second Aqueduct Rail grind, break into the secret under Mission Hill, take the tunnel under the Freeway's dead end to Junction Yard, grind the Hump Rail over the crest, the Boxcar Hop, and find 10 different gaps (29 goals in all).
+cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, wallride the drive-in screen, a 3-second Freeway Guard Rail grind, skate the tunnel through to Saltwater Pier, find the north tunnel to Coyote Dam, a 3-second Pipeline grind, the Balcony Dive, find the north-west tunnel to Mission Hill, the Switchback Gap, a 3-second Aqueduct Rail grind, break into the secret under Mission Hill, take the tunnel under the Freeway's dead end to Junction Yard, grind the Hump Rail over the crest, the Boxcar Hop, break into the old engine shed at Junction Yard, and find 10 different gaps (30 goals in all).
 
-**Gaps:** 56 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 58 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -399,7 +410,7 @@ from what you actually do on the board, and the button glyphs follow your device
 during dialogue, timed runs and build mode, says "hop on Moxie" when you're on foot, and pays 40 bolts
 at the end. Settings → "Skate School tips" turns it off. Saves from before it existed skip it.
 
-**Rival sessions:** six skaters run timed challenges, three in the city and one in each district. Talk to one (Y) to start a run; the canal
+**Rival sessions:** seven skaters run timed challenges, three in the city and one in each district. Talk to one (Y) to start a run; the canal
 timer box shows the clock and progress, and the first win pays bolts plus a Playground piece.
 - **Dot** (skatepark, by the funbox) · **Letter Hunt**, 75 s: grab the floating S-C-R-A-P letters on the
   flat bar, over the funbox, above the east quarter-pipe, on the west deck and over the kinked bar.
@@ -415,12 +426,15 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
 - **Bea** (top of Mission Hill), a goat in a stickered helmet · **Bomb Run**, 34 s: the letters D-O-W-N, two on
   Bomb Hill, one on the Switchback and one in the plaza at its foot. One clean line down the hill makes it
   (the bot does it with about 14 s to spare). Reward: Spring Pad.
+- **Rivet** (Junction Yard, on Platform 1), a raccoon conductor with a cap and a swinging lantern · **Rail
+  Tour**, 90 s: grind four different Junction Yard rails (any of the yard's named rails, ledges and edges).
+  Reward: Flat Rail.
 
 Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
 then at The Deep End until its three gaps are found.
-District rivals join the tracker only after all three districts have been visited. From the city it
+District rivals join the tracker only once their district has been visited. From the city it
 points at the right tunnel, and from inside another district it points back out through that district's tunnel.
-Pause → City Goals lists all six with best results, and Records counts rivals beaten.
+Pause → City Goals lists all seven with best results, and Records counts rivals beaten.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
 funboxes, wallride walls, the Moxie Monument, the recovered half-pipe, the mega rail and springs on a
@@ -550,7 +564,8 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |
 | `bots/school.txt` | Skate School from a fresh start with the pad only: the on-foot hint, D-pad up to board, then push, ollie, flip, grab, grind on the flat bar, a balanced manual and a banked 1,000+ link line, in order; the payout; the card hiding in dialogue, timed runs and when switched off; old saves skipping it. | All pass. Layout fix from screenshots: the card moved below the score and toast area so toasts never cover its title, and into the safe area on TV. |
 | `bots/yard.txt` | Junction Yard by real rides: the south-west tunnel there (under the freeway's end) and back, a combo carried through the swap, the Platform Edge grind, Platform to Platform, up the loading ramp and the Boxcar Hop (gap and goal), the footbridge stairs, a long Footbridge Rail grind, the Footbridge Drop and Bridge to Canopy, Over the Hump and the Hump Rail over the crest (goal), the Turntable Transfer and carving its bank, the ballast pile onto the tanker's top walk, Tanker to Flatcar, the Dock Edge, the map and music following, and the north-west tunnel still going to Mission Hill. | All pass. Fixes from the bot: the footbridge was 1.3 m over the boxcar roofs, so hopping cars under it hit the deck; it went up to 7.5 m and the train moved west. The ollie between platforms was 11 m (a flat ollie at 12 m/s carries about 9), so the tracks were reordered to leave one between them. A luggage-cart kicker on the platform turned out to cost speed rather than add it and was taken out. The turntable bridge stood 1.4 m above the pit floor, too tall to ollie, so the pit went to 1 m. |
-| `bots/rivals.txt` | District rivals: the tracker holds them back until the districts are visited, Gus, Shelly and Bea stand on open ground, Y then A starts each run, a timeout ends it, Bea's D-O-W-N is won by one real ride down Bomb Hill, the hairpin, the run-out and the Switchback, Shelly ignores city gaps and counts dam gaps once, Gus's combo wins, the tracker points through the right tunnel from the city, the district and another district, and City Goals lists 6/6. | All pass. Fix from the bot: the hairpin only met the Switchback at one corner, so riding the hill as one line was impossible. Mission Steps gave up 8 m to a flat run-out. |
+| `bots/shed.txt` | The Engine Shed by real rides: the cracked roundhouse door holds against a plain ride-in, the kicker off the turntable bridge and a wall plant break it (combo, save, City Goal), the corridor in, dropping into the trench and carving out, Trench Hop, the Trench Lip and Workbench grinds, the plank up onto the Boiler, Boiler to Tender over the cab, the map naming it, and back out over the kicker's back slope. | All pass. Fixes from the bot: the plank sat off the corridor's line (the locomotive now sits on it); the kicker's back face stopped you on the way out (it has a back slope now); the cab was too tall and long to hop from the Boiler (lower, 4 m, and the Boiler rail ends 2.5 m short of it); the glazing bars floated over the skylights. |
+| `bots/rivals.txt` | District rivals: the tracker holds them back until the districts are visited, Gus, Shelly and Bea stand on open ground, Y then A starts each run, a timeout ends it, Bea's D-O-W-N is won by one real ride down Bomb Hill, the hairpin, the run-out and the Switchback, Shelly ignores city gaps and counts dam gaps once, Gus's combo wins, Rivet's Rail Tour counts four different yard rails (the same rail twice counts once), the tracker points through the right tunnel from the city, the district and another district, and City Goals lists all seven. | All pass. Fix from the bot: the hairpin only met the Switchback at one corner, so riding the hill as one line was impossible. Mission Steps gave up 8 m to a flat run-out. |
 | `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists the three city rivals done. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |
 | `bots/replay.txt` | Records a special-trick combo, opens Replay from the pause menu, checks Kip moves in playback, cycles the four camera shots, pauses into photo mode and orbits the frozen frame, hides the UI, exits with B, and checks the live pose and play state come back. The pad and touch UI flows also open Replay from the pause menu and screenshot it. | All 8 checks pass. Found that the A press which opened the replay also paused it; the replay now clears input on entry. |
 | `bots/specials.txt` | Skate feel: the deck's nose lifts on the ollie pop and levels out, B after a vert landing scores a Revert, a 3-jump line partly fills HYPE, and each of the three specials fires from vert air with X+Y and lands clean. A special fired late in a flat ollie bails, and without a full meter X+Y is just a flip. | All 9 checks pass. The touch flow also checks that the SPECIAL button appears in every layout and fires a special that lands. |
