@@ -13,13 +13,14 @@ const EASE = {
   lin: u => u
 };
 
+const CARRY = { uarmR: [-.38, 0, .42], farmR: [-1.2, 0, 0] }; // how Ode's torch arm sits when nothing is happening
 export const CLIPS = {
   // Ode's three-strike combo with the Rattle: forehand, backhand, overhead slam.
   slash1: {
     dur: .4, hit: .13, keys: [
       [0, {}],
       [.08, { chest: [0, -.6, 0], spine2: [0, -.25, 0], uarmR: [.5, 0, -.95], farmR: [-1.1, 0, 0], uarmL: [-.4, 0, .25], farmL: [-.8, 0, 0], thighL: [-.25, 0, 0], shinL: [.3, 0, 0], head: [0, .35, 0], py: -.03 }, 'in'],
-      [.14, { chest: [0, .55, 0], spine2: [0, .25, 0], spine1: [.15, 0, 0], uarmR: [-1.35, 0, -.35], farmR: [-.15, 0, 0], uarmL: [.25, 0, .4], thighL: [-.4, 0, 0], shinL: [.4, 0, 0], thighR: [.2, 0, 0], head: [0, -.2, 0], py: -.06, f: .22 }, 'out'],
+      [.14, { chest: [0, .55, 0], spine2: [0, .25, 0], spine1: [.15, 0, 0], uarmR: [-1.35, 0, -.35], farmR: [-.15, 0, 0], handR: [.3, 0, 0], uarmL: [.25, 0, .4], thighL: [-.4, 0, 0], shinL: [.4, 0, 0], thighR: [.2, 0, 0], head: [0, -.2, 0], py: -.06, f: .22 }, 'out'],
       [.26, { chest: [0, .8, 0], spine2: [0, .3, 0], spine1: [.12, 0, 0], uarmR: [-1.0, 0, .45], farmR: [-.55, 0, 0], uarmL: [.35, 0, .45], thighL: [-.35, 0, 0], shinL: [.35, 0, 0], thighR: [.15, 0, 0], head: [0, -.3, 0], py: -.05, f: .26 }, 'io'],
       [.4, {}, 'io']
     ]
@@ -28,7 +29,7 @@ export const CLIPS = {
     dur: .4, hit: .13, keys: [
       [0, { chest: [0, .5, 0], uarmR: [-.9, 0, .5], farmR: [-.6, 0, 0] }],
       [.07, { chest: [0, .7, 0], spine2: [0, .25, 0], uarmR: [-.7, 0, .85], farmR: [-1.5, 0, 0], uarmL: [.2, 0, .3], thighR: [-.2, 0, 0], shinR: [.25, 0, 0], head: [0, -.3, 0], py: -.03 }, 'in'],
-      [.13, { chest: [0, -.5, 0], spine2: [0, -.2, 0], spine1: [.12, 0, 0], uarmR: [-1.35, 0, -.8], farmR: [-.15, 0, 0], uarmL: [.4, 0, .5], thighR: [-.4, 0, 0], shinR: [.4, 0, 0], thighL: [.2, 0, 0], head: [0, .2, 0], py: -.06, f: .22 }, 'out'],
+      [.13, { chest: [0, -.5, 0], spine2: [0, -.2, 0], spine1: [.12, 0, 0], uarmR: [-1.35, 0, -.8], farmR: [-.15, 0, 0], handR: [.3, 0, 0], uarmL: [.4, 0, .5], thighR: [-.4, 0, 0], shinR: [.4, 0, 0], thighL: [.2, 0, 0], head: [0, .2, 0], py: -.06, f: .22 }, 'out'],
       [.26, { chest: [0, -.75, 0], spine2: [0, -.25, 0], spine1: [.1, 0, 0], uarmR: [-.7, 0, -1.25], farmR: [-.35, 0, 0], uarmL: [.35, 0, .5], thighR: [-.3, 0, 0], shinR: [.3, 0, 0], head: [0, .3, 0], py: -.05, f: .26 }, 'io'],
       [.4, {}, 'io']
     ]
@@ -486,6 +487,138 @@ export const CLIPS = {
       [0, {}],
       [.5, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.35, 0, 0], head: [.5, 0, 0], uarmL: [-.5, 0, .15], uarmR: [-.5, 0, -.15], farmL: [-.9, 0, 0], farmR: [-.9, 0, 0], handL: [.5, .8, 0], handR: [.5, -.8, 0], py: -.48 }, 'io'],
       [1.4, { thighL: [-.75, 0, 0], thighR: [-.7, 0, 0], shinL: [1.6, 0, 0], shinR: [1.55, 0, 0], footL: [.5, 0, 0], footR: [.5, 0, 0], spine1: [.05, 0, 0], chest: [-.15, 0, 0], head: [-.5, 0, 0], uarmL: [-.7, 0, .2], uarmR: [-.7, 0, -.2], farmL: [-1.1, 0, 0], farmR: [-1.1, 0, 0], handL: [.6, .9, 0], handR: [.6, -.9, 0], py: -.48 }, 'io']
+    ]
+  },
+  // ---- Ode's flair. CARRY is the torch arm as he holds it at rest, so these begin and end where his hand already is ----
+  // an idle habit: the torch tossed up a hand's width, turned once over in the air, caught
+  torchSpin: {
+    dur: 1.5, keys: [
+      [0, { ...CARRY }],
+      [.3, { uarmR: [-.3, 0, .38], farmR: [-1.0, 0, 0], handR: [-.5, 0, 0], head: [.22, -.2, 0], chest: [0, -.08, 0], py: -.03 }, 'io'],
+      [.48, { uarmR: [-.62, 0, .34], farmR: [-1.4, 0, 0], handR: [1.4, 0, 0], head: [.05, -.2, 0], chest: [0, -.08, 0], py: .02 }, 'out'],
+      [.86, { uarmR: [-.5, 0, .36], farmR: [-1.3, 0, 0], handR: [6.0, 0, 0], head: [.12, -.2, 0], chest: [0, -.06, 0] }, 'lin'],
+      [1.0, { uarmR: [-.3, 0, .4], farmR: [-1.1, 0, 0], handR: [6.2832, 0, 0], head: [.2, -.15, 0], py: -.04 }, 'out'],
+      [1.5, { ...CARRY, handR: [6.2832, 0, 0] }, 'io']
+    ]
+  },
+  // an idle habit: the neck rolled out, one shoulder then the other. He has slept on stone for a long time
+  rollNeck: {
+    dur: 2.6, keys: [
+      [0, { ...CARRY }],
+      [.5, { ...CARRY, head: [.3, .25, .3], clavL: [0, 0, .16], chest: [.04, .1, .04], spine1: [.04, 0, 0] }, 'io'],
+      [1.1, { ...CARRY, head: [-.32, 0, .05], clavL: [0, 0, .05], clavR: [0, 0, -.08], chest: [-.1, 0, 0], spine1: [-.06, 0, 0], py: .01 }, 'io'],
+      [1.7, { ...CARRY, head: [.28, -.25, -.3], clavR: [0, 0, -.18], chest: [.04, -.1, -.04], spine1: [.04, 0, 0] }, 'io'],
+      [2.1, { ...CARRY, head: [.1, -.05, -.05], clavL: [0, 0, -.1], clavR: [0, 0, .1], chest: [.05, 0, 0], py: -.02 }, 'io'],
+      [2.6, { ...CARRY }, 'io']
+    ]
+  },
+  // an idle habit: a look back over the shoulder at the way he came, the torch lifted to see by
+  lookBack: {
+    dur: 3.0, keys: [
+      [0, { ...CARRY }],
+      [.7, { uarmR: [-.75, 0, .3], farmR: [-1.0, 0, 0], chest: [0, .45, 0], spine2: [0, .2, 0], spine1: [0, .1, 0], head: [-.05, .75, 0], thighL: [0, .2, 0], uarmL: [.15, 0, -.12], py: -.02 }, 'io'],
+      [1.9, { uarmR: [-.85, 0, .28], farmR: [-.9, 0, 0], chest: [0, .5, 0], spine2: [0, .22, 0], spine1: [0, .1, 0], head: [-.12, .85, .06], thighL: [0, .2, 0], uarmL: [.18, 0, -.12], py: -.02 }, 'io'],
+      [2.35, { uarmR: [-.5, 0, .38], farmR: [-1.15, 0, 0], chest: [0, .1, 0], head: [.2, .1, 0] }, 'io'],
+      [3.0, { ...CARRY }, 'io']
+    ]
+  },
+  // an idle habit: the bare hand held over the flame for a moment. It gives light, and almost no heat
+  warmHand: {
+    dur: 3.4, keys: [
+      [0, { ...CARRY }],
+      [.7, { uarmR: [-.6, 0, .08], farmR: [-1.05, 0, 0], uarmL: [-.95, 0, -.3], farmL: [-1.15, 0, 0], handL: [.55, 0, 0], head: [.42, 0, 0], chest: [.08, 0, 0], spine1: [.06, 0, 0] }, 'io'],
+      [1.5, { uarmR: [-.62, 0, .08], farmR: [-1.05, 0, 0], uarmL: [-1.0, 0, -.32], farmL: [-1.2, 0, 0], handL: [.7, .25, 0], head: [.46, .04, 0], chest: [.1, 0, 0], spine1: [.06, 0, 0] }, 'io'],
+      [2.2, { uarmR: [-.6, 0, .08], farmR: [-1.05, 0, 0], uarmL: [-.95, 0, -.3], farmL: [-1.1, 0, 0], handL: [.4, -.25, 0], head: [.44, -.04, 0], chest: [.08, 0, 0], spine1: [.06, 0, 0] }, 'io'],
+      [2.7, { uarmR: [-.45, 0, .3], farmR: [-1.15, 0, 0], uarmL: [-.3, 0, -.05], farmL: [-.9, 0, 0], handL: [-.5, 0, 0], head: [.15, 0, 0] }, 'io'],
+      [3.4, { ...CARRY }, 'io']
+    ]
+  },
+  // an idle habit: four bars kept with the heel and two fingers on the thigh. Halcyon has no music; he keeps some anyway
+  tapBeat: {
+    dur: 2.4, keys: [
+      [0, { ...CARRY }],
+      [.2, { ...CARRY, footR: [-.42, 0, 0], head: [-.08, 0, 0], handL: [-.4, 0, 0], thighR: [-.06, 0, 0] }, 'out'],
+      [.4, { ...CARRY, footR: [0, 0, 0], head: [.16, 0, 0], handL: [.25, 0, 0], py: -.012 }, 'in'],
+      [.7, { ...CARRY, footR: [-.42, 0, 0], head: [-.06, 0, .04], handL: [-.4, 0, 0], thighR: [-.06, 0, 0] }, 'out'],
+      [.9, { ...CARRY, footR: [0, 0, 0], head: [.14, 0, .04], handL: [.25, 0, 0], py: -.012 }, 'in'],
+      [1.2, { ...CARRY, footR: [-.42, 0, 0], head: [-.08, 0, 0], handL: [-.4, 0, 0], thighR: [-.06, 0, 0] }, 'out'],
+      [1.4, { ...CARRY, footR: [0, 0, 0], head: [.16, 0, 0], handL: [.25, 0, 0], py: -.012 }, 'in'],
+      [1.55, { ...CARRY, footR: [-.3, 0, 0], head: [-.04, 0, -.04], handL: [-.3, 0, 0] }, 'out'],
+      [1.7, { ...CARRY, footR: [0, 0, 0], head: [.12, 0, -.04], handL: [.25, 0, 0], py: -.01 }, 'in'],
+      [1.9, { ...CARRY, footR: [-.45, 0, 0], head: [-.1, 0, 0], handL: [-.45, 0, 0], thighR: [-.07, 0, 0] }, 'out'],
+      [2.1, { ...CARRY, footR: [0, 0, 0], head: [.2, 0, 0], handL: [.3, 0, 0], py: -.016 }, 'in'],
+      [2.4, { ...CARRY }, 'io']
+    ]
+  },
+  // the end of a string of blows: the weapon wheeled once through the fingers and snapped back to guard
+  settle: {
+    dur: .62, keys: [
+      [0, { uarmR: [-.7, 0, -.2], farmR: [-.5, 0, 0], chest: [0, -.2, 0] }],
+      [.14, { uarmR: [-.75, 0, .75], farmR: [-.55, 0, 0], handR: [-1.6, 0, 0], chest: [0, .22, 0], head: [0, -.12, 0], uarmL: [.15, 0, -.2], py: .02 }, 'out'],
+      [.36, { uarmR: [-.55, 0, .6], farmR: [-1.0, 0, 0], handR: [-5.6, 0, 0], chest: [0, .1, 0], head: [.06, -.06, 0], py: -.03 }, 'lin'],
+      [.46, { uarmR: [-.3, 0, .46], farmR: [-1.3, 0, 0], handR: [-6.2832, 0, 0], py: -.045 }, 'out'],
+      [.62, { ...CARRY, handR: [-6.2832, 0, 0] }, 'io']
+    ]
+  },
+  // the same, for the Bellbreaker: nothing wheels. It comes up onto the shoulder and he breathes out
+  shoulderUp: {
+    dur: .8, keys: [
+      [0, { uarmR: [-.5, 0, 0], farmR: [-.8, 0, 0] }],
+      [.25, { uarmR: [-1.0, 0, .2], farmR: [-2.0, 0, 0], handR: [-.4, 0, 0], chest: [-.1, .12, 0], spine1: [-.06, 0, 0], head: [-.1, 0, 0], py: .02 }, 'out'],
+      [.55, { uarmR: [-.9, 0, .25], farmR: [-2.1, 0, 0], handR: [-.5, 0, 0], chest: [.06, .1, 0], spine1: [.05, 0, 0], head: [.1, 0, 0], py: -.035 }, 'io'],
+      [.8, { uarmR: [-.15, 0, .42], farmR: [-1.45, 0, 0] }, 'io']
+    ]
+  },
+  // walking into a room that is waiting for him: the flame flicked out low and wide, the weight dropped
+  ready: {
+    dur: .8, keys: [
+      [0, {}],
+      [.12, { uarmR: [-.9, 0, .1], farmR: [-1.5, 0, 0], chest: [0, .3, 0], head: [.05, -.2, 0], py: .015 }, 'in'],
+      [.24, { uarmR: [-.35, 0, 1.0], farmR: [-.25, 0, 0], handR: [.45, 0, 0], chest: [.08, -.28, 0], spine1: [.1, 0, 0], head: [.1, .2, 0], uarmL: [-.25, 0, -.3], farmL: [-.7, 0, 0], thighL: [-.3, 0, 0], shinL: [.42, 0, 0], thighR: [.12, 0, 0], shinR: [.22, 0, 0], py: -.09 }, 'out'],
+      [.55, { uarmR: [-.32, 0, .9], farmR: [-.35, 0, 0], handR: [.35, 0, 0], chest: [.07, -.22, 0], spine1: [.09, 0, 0], head: [.1, .16, 0], uarmL: [-.25, 0, -.28], farmL: [-.7, 0, 0], thighL: [-.26, 0, 0], shinL: [.38, 0, 0], thighR: [.1, 0, 0], shinR: [.2, 0, 0], py: -.08 }, 'io'],
+      [.8, {}, 'io']
+    ]
+  },
+  // a room gone quiet: the torch wheeled up and held high a moment. So they can see it from the tower
+  proud: {
+    dur: 1.5, keys: [
+      [0, {}],
+      [.18, { uarmR: [-.5, 0, .7], farmR: [-.9, 0, 0], handR: [-1.2, 0, 0], chest: [0, .2, 0], py: -.04 }, 'in'],
+      [.5, { uarmR: [-2.5, 0, .3], farmR: [-.35, 0, 0], handR: [-3.9, -1, 0], chest: [-.14, 0, 0], spine1: [-.08, 0, 0], head: [-.34, 0, 0], uarmL: [.12, 0, -.2], footL: [-.12, 0, 0], footR: [-.12, 0, 0], py: .035 }, 'out'],
+      [1.05, { uarmR: [-2.58, 0, .26], farmR: [-.25, 0, 0], handR: [-3.9, -1, 0], chest: [-.16, 0, 0], spine1: [-.08, 0, 0], head: [-.4, 0, 0], uarmL: [.14, 0, -.22], py: .02 }, 'io'],
+      [1.5, { ...CARRY, handR: [-6.2832, 0, 0] }, 'io']
+    ]
+  },
+  // a room gone quiet and not much left of him: bent over, a hand on the knee, two breaths
+  winded: {
+    dur: 2.3, keys: [
+      [0, { ...CARRY }],
+      [.4, { uarmR: [-.5, 0, .3], farmR: [-.5, 0, 0], spine1: [.5, 0, 0], spine2: [.2, 0, 0], chest: [.16, 0, 0], head: [.3, 0, 0], uarmL: [-.75, 0, -.12], farmL: [-.2, 0, 0], handL: [-.5, 0, 0], thighL: [-.42, 0, 0], shinL: [.6, 0, 0], thighR: [-.3, 0, 0], shinR: [.5, 0, 0], py: -.12 }, 'io'],
+      [.85, { uarmR: [-.5, 0, .3], farmR: [-.5, 0, 0], spine1: [.42, 0, 0], spine2: [.16, 0, 0], chest: [.08, 0, 0], head: [.22, 0, 0], uarmL: [-.7, 0, -.12], farmL: [-.25, 0, 0], handL: [-.5, 0, 0], thighL: [-.4, 0, 0], shinL: [.58, 0, 0], thighR: [-.28, 0, 0], shinR: [.48, 0, 0], py: -.1 }, 'io'],
+      [1.3, { uarmR: [-.5, 0, .3], farmR: [-.5, 0, 0], spine1: [.52, 0, 0], spine2: [.2, 0, 0], chest: [.17, 0, 0], head: [.32, 0, 0], uarmL: [-.76, 0, -.12], farmL: [-.2, 0, 0], handL: [-.5, 0, 0], thighL: [-.42, 0, 0], shinL: [.6, 0, 0], thighR: [-.3, 0, 0], shinR: [.5, 0, 0], py: -.125 }, 'io'],
+      [1.7, { uarmR: [-.5, 0, .3], farmR: [-.6, 0, 0], spine1: [.38, 0, 0], spine2: [.12, 0, 0], head: [-.1, 0, 0], uarmL: [-.65, 0, -.12], farmL: [-.3, 0, 0], handL: [-.5, 0, 0], thighL: [-.36, 0, 0], shinL: [.52, 0, 0], thighR: [-.26, 0, 0], shinR: [.44, 0, 0], py: -.09 }, 'io'],
+      [2.3, { ...CARRY }, 'io']
+    ]
+  },
+  // the Torch's other second cut: a rising backhand off the back foot, the body opening up behind it
+  backhand: {
+    dur: .4, hit: .13, keys: [
+      [0, { chest: [0, .5, 0], uarmR: [-.9, 0, .5], farmR: [-.6, 0, 0] }],
+      [.07, { chest: [.12, .75, 0], spine2: [.06, .25, 0], spine1: [.14, 0, 0], uarmR: [-.15, 0, .7], farmR: [-1.2, 0, 0], handR: [-.3, 0, 0], uarmL: [-.3, 0, -.2], farmL: [-.8, 0, 0], thighR: [-.25, 0, 0], shinR: [.4, 0, 0], head: [.1, -.3, 0], py: -.08 }, 'in'],
+      [.13, { chest: [-.12, -.45, 0], spine2: [-.06, -.2, 0], spine1: [-.06, 0, 0], uarmR: [-1.6, 0, -.6], farmR: [-.12, 0, 0], handR: [.35, 0, 0], uarmL: [.45, 0, -.45], farmL: [-.3, 0, 0], thighR: [-.35, 0, 0], shinR: [.3, 0, 0], thighL: [.22, 0, 0], footL: [-.25, 0, 0], head: [-.12, .2, 0], py: .03, f: .22 }, 'out'],
+      [.26, { chest: [-.15, -.7, 0], spine2: [-.06, -.25, 0], uarmR: [-2.0, 0, -.95], farmR: [-.3, 0, 0], handR: [.5, 0, 0], uarmL: [.5, 0, -.5], farmL: [-.3, 0, 0], thighR: [-.28, 0, 0], shinR: [.25, 0, 0], thighL: [.18, 0, 0], head: [-.15, .3, 0], py: .01, f: .26 }, 'io'],
+      [.4, {}, 'io']
+    ]
+  },
+  // the Torch's other finisher: one-handed, off the ground, the free arm thrown back, all of him coming down behind the flame
+  hammer: {
+    dur: .62, hit: .3, keys: [
+      [0, {}],
+      [.1, { spine1: [.2, 0, 0], thighL: [-.4, 0, 0], shinL: [.7, 0, 0], thighR: [-.35, 0, 0], shinR: [.65, 0, 0], uarmR: [.3, 0, .3], farmR: [-.9, 0, 0], uarmL: [-.4, 0, -.2], farmL: [-.6, 0, 0], head: [.1, 0, 0], py: -.14 }, 'in'],
+      [.2, { spine1: [-.3, 0, 0], chest: [-.25, -.35, 0], uarmR: [-2.9, 0, .25], farmR: [-.9, 0, 0], handR: [-.4, 0, 0], uarmL: [-1.1, 0, -.5], farmL: [-.4, 0, 0], thighL: [-.9, 0, 0], shinL: [1.3, 0, 0], thighR: [.3, 0, 0], shinR: [.9, 0, 0], footR: [.5, 0, 0], head: [-.3, 0, 0], py: .2, f: .14 }, 'out'],
+      [.3, { spine1: [.62, 0, 0], spine2: [.2, 0, 0], chest: [.2, .4, 0], uarmR: [-.9, 0, .1], farmR: [-.08, 0, 0], handR: [.4, 0, 0], uarmL: [.9, 0, -.55], farmL: [-.25, 0, 0], thighL: [-.7, 0, 0], shinL: [.9, 0, 0], thighR: [.35, 0, 0], shinR: [.7, 0, 0], head: [.12, -.2, 0], py: -.24, f: .36 }, 'in'],
+      [.46, { spine1: [.56, 0, 0], spine2: [.18, 0, 0], chest: [.18, .34, 0], uarmR: [-.78, 0, .1], farmR: [-.14, 0, 0], handR: [.3, 0, 0], uarmL: [.8, 0, -.5], farmL: [-.3, 0, 0], thighL: [-.64, 0, 0], shinL: [.84, 0, 0], thighR: [.33, 0, 0], shinR: [.64, 0, 0], head: [.08, -.16, 0], py: -.21, f: .36 }, 'lin'],
+      [.62, {}, 'io']
     ]
   },
   // an idle habit of Ode's: checking the wire on the left wrist

@@ -149,3 +149,27 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 3. A body in `cast.js` (H, sw, mass, robe and mantle colours) and a set in `regalia.js` with `tick` and `regPhase`.
 4. Two phase lines, an intro line, and a visible change at each phase.
 5. A disc on Hollis's halo, a relic on the camp table, and a journal entry.
+
+## How Ode carries himself
+
+None of this changes a number. A strike or a dash cuts any of it short.
+
+**Idle habits.** Left alone for a few seconds he does one of six things, never the same one twice running:
+checks the wire on his wrist; tosses the torch and catches it after one turn; rolls his neck out (he has slept
+on stone a long time); looks back over his shoulder with the torch lifted; holds his bare hand over the flame
+(light, almost no heat); keeps four bars with his heel and two fingers. He does not fidget while anything in
+the room still wants him. Badly hurt and alone, he bends over and breathes instead.
+
+**In a fight.**
+- *Ready*: the first sight of a waiting room, the flame flicked out low and wide.
+- *Settle*: a string of two or more blows runs out and the weapon wheels once through his fingers back to
+  guard. The Bellbreaker does not wheel; it goes up on the shoulder.
+- *Backhand*: when the Torch combo opens with the jab, the second cut comes up as a rising backhand.
+- *Hammer*: every other Torch finisher is a one-handed leap, free arm thrown back. Same blow as the slam.
+- The two basic cuts snap the wrist through at contact.
+
+**After.** When a room goes quiet he wheels the torch up and holds it high a moment, so they can see it from
+the tower. Under about a third health it is two breaths with a hand on his knee instead.
+
+Clips: `torchSpin rollNeck lookBack warmHand tapBeat settle shoulderUp ready proud winded backhand hammer`
+in `si-clips.js`; the wiring is `flairFrame` in `game.js`; a cast entry's `fidget` may now be a list.

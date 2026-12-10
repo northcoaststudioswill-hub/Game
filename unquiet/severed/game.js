@@ -492,7 +492,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
-  window.__game = { ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -1043,7 +1043,7 @@ function enterRoom(k, reward, ch) {
   for (const h of hintQ) { const i = save.hints.indexOf(h); if (i >= 0) save.hints.splice(i, 1); } hintQ = hintQ.filter(h => h.startsWith('pg')); // hints about the last room are stale now
   clearRoom(); run.room = k; run.ch = ch || 'street'; clearT = -1; wipeT = .7; document.body.classList.remove('cine'); run.reward = reward || 'gift'; run.roomT0 = time; run.roomDmg = 0;
   $('rooms').innerHTML = Array.from({ length: ROOMS }, (_, i) => `<i class="${i + 1 < k ? 'done' : i + 1 === k ? 'now' : ''}${i + 1 === ROOMS ? ' boss' : ''}"></i>`).join('');
-  pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = [];
+  pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = []; pl.readyT = 1; pl.flairT = 0; pa.idleT = -4;
   const sp = spec(), D = dist0();
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = dk();
   room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9 } : sp.boss ? { lay: 'gate' } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d } : run.ch === 'hall' ? sp : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
@@ -1803,15 +1803,29 @@ function attack(aimed) {
     const c = pl.combo, crowd = ents.filter(e => !e.dying && !e.hidden && e.st !== 'intro' && dist(pa, e.a) < 2.3).length >= 2;
     if (c === 0) pl.opener = !pl.opener;
     const clip = c === 0 ? (pl.opener ? 'slash1' : 'jab') : c === 1 ? 'slash2' : c === 2 ? (crowd ? 'twirl' : 'upcut') : 'slam';
+    if (c === 3) pl.finAlt = !pl.finAlt; const vis = clip === 'slash2' && !pl.opener ? 'backhand' : clip === 'slam' && pl.finAlt ? 'hammer' : clip; // same blow, a different body: after a jab the second cut comes up backhand; every other finisher is the one-handed leap
     pl.move = clip === 'slash1' || clip === 'slash2' ? 'slash' : clip; pl.clip = clip;
     const T = { slash1: [.24, .24], slash2: [.24, .24], jab: [.17, .19], upcut: [.28, .3], twirl: [.34, .36], slam: [.44, .52] }[clip];
-    pl.atkT = T[0]; pl.atkCd = T[1]; pl.twT = clip === 'twirl' ? 0 : -1; go(clip); S.swing(clip === 'slam' ? 2 : clip === 'twirl' || clip === 'upcut' ? 2 : c % 2); }
+    pl.atkT = T[0]; pl.atkCd = T[1]; pl.twT = clip === 'twirl' ? 0 : -1; go(vis); S.swing(clip === 'slam' ? 2 : clip === 'twirl' || clip === 'upcut' ? 2 : c % 2); }
   else { // every other weapon: a chain of named swings, each with its own timing
     const CH = { mic: ['thrust', 'stab2', 'pikeSweep', 'spin'], cym: ['cutR', 'cutL', 'clap', 'fling'], bass: ['sweep', 'backsweep', 'smash'], horns: ['cutR', 'cutL', 'rake', 'gore'] }[w] || ['clap', 'clap', 'clap', 'fling'];
     const clip = CH[pl.combo % CH.length], T = { thrust: [.26, .3], stab2: [.3, .34], pikeSweep: [.34, .4], spin: [.5, .62], cutR: [.15, .18], cutL: [.15, .18], clap: [.16, .2], fling: [.3, .42], sweep: [.42, .55], backsweep: [.4, .52], smash: [.62, .85], rake: [.18, .22], gore: [.34, .46] }[clip];
     pl.move = clip; pl.clip = clip; pl.atkT = T[0]; pl.atkCd = T[1]; pl.twT = -1; pl.comboT = Math.max(.8, T[1] + .6); // a heavy weapon gets as long to follow up as it takes to recover
     pa.play(clip, { speed: clip === 'smash' ? .95 : clip === 'sweep' || clip === 'backsweep' ? 1.05 : 1, onHit: () => { pa.burst = 1; strikeLands(); }, trail: true });
     S.swing(fin ? 2 : w === 'bass' ? 2 : clip === 'cutL' || clip === 'stab2' ? 1 : 0); }
+}
+// flair: the things Ode does with his hands when nobody is making him. None of it changes a number, and a strike or a dash cuts any of it short
+function flairFrame(dt) {
+  if (state !== 'play') return;
+  const live = ents.some(e => !e.dying && !e.hidden), free = !pa.busy() && pa.dashT <= 0 && pl.gath == null && !pl.cling && !(pl.shade > 0) && !pl.pull;
+  // a string of two or more blows that has run out: the weapon is wheeled back to guard (the Bellbreaker goes up on the shoulder)
+  if (pl.comboT > 0 && pl.comboT - dt <= 0 && pl.combo >= 1 && free) pa.play(weapon() === 'bass' ? 'shoulderUp' : 'settle', {});
+  // the room has gone quiet: the torch held up for the tower to see, or, with little left of him, two breaths bent over
+  if (pl.flairT > 0) { pl.flairT -= dt; if (live || pl.flairT <= 0) pl.flairT = 0; else if (pl.flairT < 1.4 && free) { pl.flairT = 0; pa.play(pl.hp < pl.maxhp * .35 ? 'winded' : 'proud', {}); } } // waits out a stagger, gives up after a moment
+  // the first sight of a room that is waiting for him
+  if (pl.readyT > 0 && live && free && ents.some(e => !e.dying && !e.hidden && e.st !== 'intro')) { pl.readyT = 0; pa.play('ready', {}); }
+  if (live && pa.idleT > 0) pa.idleT = 0; // no fidgeting while anything in the room still wants him
+  pa.mood = !live && pl.hp < pl.maxhp * .3 ? 'winded' : null; // standing idle while badly hurt, he catches his breath instead of fidgeting
 }
 // held strike: mouse, the strike keys or the controller's strike buttons
 const strikeHeld = () => mouse.down || O.binds.kb.strike.some(k => keys[k]) || (pad.on && O.binds.pad.strike.some(b => pad.down(b)));
@@ -2701,6 +2715,7 @@ function update(dt) {
   const playing = state === 'play';
 
   /* player */
+  flairFrame(dt);
   pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; pl.comet -= dt; pl.glz -= dt; layerFrame(dt); chargeFrame(dt); pl.obCd -= dt;
   if (pl.spCh < pl.spMax) { pl.spCd += dt; if (pl.spCd >= pl.spCdMax) { pl.spCd = 0; pl.spCh++; } }
   if (pl.buf > 0) { pl.buf -= dt; if (pl.atkCd <= 0 && pa.dashT <= 0) { pl.buf = 0; attack(pl.aimPad != null || mouse.down); } }
@@ -2762,7 +2777,7 @@ function update(dt) {
   }
   tele = tele.filter(t => t.t > 0);
   if (playing && run.room < ROOMS && clearT === -1 && !door && waveI >= waves.length && !ents.length && !tele.length) {
-    clearT = 1.4; room.calm = 1; gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
+    clearT = 1.4; room.calm = 1; pl.flairT = 1.8; gainXp(3); if (trouble && !trouble.paid) { trouble.paid = 1; run.embers += 8; run.troubles = (run.troubles || 0) + 1; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.6, s: '+8 glints · ' + TROUBLES[trouble.k][0].toLowerCase(), c: '#3fd6c8', big: false }); } stamp(run.ch === 'warden' ? 'Warden fallen' : run.ch === 'guardian' ? 'The district is quiet' : run.ch === 'street' ? 'Room cleared' : GUARD[spec().d] && !spec().boss ? 'A Cantor is waiting' : ROUTE[run.room + 1].final ? 'The Spire is near' : ROUTE[run.room + 1].boss ? 'The gate is near' : ROUTE[run.room + 1].d !== spec().d ? 'District cleared' : 'Room cleared'); S.clear(); A.music.stinger(1.6); rum(150, .2, .4);
   }
   if (clearT > 0) { clearT -= dt; if (clearT <= 0) { clearT = -2; dropReward(); } }
   if (winT > 0) { winT -= dt; if (winT <= 0) win(); }

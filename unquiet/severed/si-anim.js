@@ -217,7 +217,7 @@ export class Actor {
     // footfalls
     const sg = sw > 0 ? 1 : -1; if (sg !== c.stepS && A > .6 && sp > .8) { c.stepS = sg; c.onStep && c.onStep(c.x + Math.cos(c.yaw) * .12 * sg, c.z - Math.sin(c.yaw) * .12 * sg, sp); }
     // idle habits
-    if (!moving && !c.slots.length && s < .05 && c.def.fidget && c.dashT <= 0) { c.idleT += dt; if (c.idleT > 7 + (c.seed % 5)) { c.play(c.def.fidget); c.idleT = -6 * Math.random(); } } else if (moving) c.idleT = 0;
+    if (!moving && !c.slots.length && s < .05 && c.def.fidget && c.dashT <= 0) { c.idleT += dt; const F = c.def.fidget, many = Array.isArray(F); if (c.idleT > (many ? 4.5 : 7 + (c.seed % 5))) { let f = F; if (many) { do f = F[Math.floor(Math.random() * F.length)]; while (f === c.lastFid); c.lastFid = f; } c.play(c.mood || f); c.idleT = -(many ? 3.5 : 6) * Math.random(); } } else if (moving) c.idleT = 0;
     // authored clips, layered additively
     let trailOn = 0;
     for (const sl of c.slots) {

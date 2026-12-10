@@ -75,7 +75,7 @@ export const CAST = [
     // a scarf tail in the cowl's colour, loose enough to fly
     { t: 0, noBody: true, col: ODE_LOOK.cowl, kind: 1, extra: [RC(B.scarf1, c.J.scarf1, c.J.scarf2, .026, .022, 1, .45), RC(B.scarf2, c.J.scarf2, c.J.scarf2.clone().add(V(.008, -.09 * c.H, .004)), .022, .016, 1, .4)], reg: () => -1, fold: (x, y, z) => wr(x, y, z, .006) }],
     pers: { cad: 1.95, stride: .56, arm: 1, head: 1, slouch: .07, asym: .16, breath: .3, armRest: .6, elbow: .28, turn: 10, walk: 2.7, tilt: .05, restless: 1 },
-    echo: { base: 0, cols: [[.1, .6, .55], [.75, .45, .12]], add: true }, prop: 'rattle', fidget: 'checkWrap'
+    echo: { base: 0, cols: [[.1, .6, .55], [.75, .45, .12]], add: true }, prop: 'rattle', fidget: ['checkWrap', 'torchSpin', 'rollNeck', 'lookBack', 'warmHand', 'tapBeat']
   },
   {
     name: 'Calder', H: 1.82, sw: 1.08, hw: 1.02, mass: 1.1, skin: [.42, .29, .22], iris: [.1, .08, .06], boots: [.09, .07, .05], tintFace: .85,
