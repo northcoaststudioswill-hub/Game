@@ -5,7 +5,7 @@ await p.route('**/three.module.js', r => r.fulfill({ contentType: 'application/j
 const sh = n => p.screenshot({ path: __dirname + '/../shots/R12-' + n + '-' + vw + '.png' });
 await p.goto('file://' + __dirname + '/../index.html'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('temporarily_tut', '1'); }); await p.reload(); await p.waitForFunction(() => window.__tm && __tm.S !== undefined); await p.click('#ng'); await p.click('[data-df="1"]'); await p.waitForTimeout(300); await p.click('#nx'); await p.waitForTimeout(400);
 const out = {};
-// the route from the south pipe to Town Hall, before and after coning the road it uses
+// the route from the south pipe to City Hall, before and after coning the road it uses
 out.route = await p.evaluate(() => { const T = __tm, S = T.S; S.jar = 500; const r0 = T.route('s1', 'c').slice(); const k = T.ckey('s2', 'c'); const ok = T.toggleCone(k); const r1 = T.route('s1', 'c').slice(); return { before: r0, after: r1, ok, cones: S.cones, max: T.coneMax(), jar: S.jar }; });
 // click mode: press 0, click a road on screen
 await p.evaluate(() => __tm.ui()); await p.keyboard.press('0'); await p.waitForTimeout(200); out.coach = await p.evaluate(() => document.getElementById('coach').innerText);

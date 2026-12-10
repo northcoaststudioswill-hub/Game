@@ -3,7 +3,7 @@
 Build: **PLAYTEST 1 · 10 DEC 2026** (shown on the title screen and in NOTES).
 
 ## The loop, in one breath
-**Day:** post cast at buildings (landmarks or anything you built) and give them bigger parts, build on empty lots, set the rules at Town Hall, spend spare money at Mort's and the Jar, check TONIGHT (numbers by each pipe = Reedkin coming up it). There's a town meeting card most mornings.
+**Day:** post cast at buildings (landmarks or anything you built) and give them bigger parts, build on empty lots, set the rules at City Hall, spend spare money at Mort's and the Jar, check TONIGHT (numbers by each pipe = Reedkin coming up it). There's a town meeting card most mornings.
 **Night:** START NIGHT. Reedkin come up the pipes and eat the noise out of buildings; the cast throw laughs until they're full and go home. Panic buttons: Beef, the Light, Mort's Buy Time, the Block Party. Mid-wave there may be one interruption card (Brick's wife calls, Mort sells you something, the lights flicker), 9 seconds to choose.
 **Morning:** the night report (who got through, which pipe, what it cost), money in, the town talks, next day.
 **Season:** somewhere between day 8 and day 12 the Dome comes down (clues tell you which day). Survive Dome Day for the finale and credits, then a new season, a bit harder.

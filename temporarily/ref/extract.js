@@ -44,6 +44,6 @@ D.reviews=LE.REVIEWS; D.zdog=LE.ZDOG.filter(ok);
  D.arcb={};for(const k of LE.ARC_IDS){const a=LE.ARCS[k];if(!a)continue;const beats=a.beats.map(b=>b.map(garyDir)),win=(a.win||[]).map(garyDir);if(beats.every(okScene)&&okScene(win))D.arcb[k]={name:a.name,goal:a.goal,who:a.who,beats,win,lose:(a.lose||[]).map(garyDir)};else dropped.push('ARC '+k)}}
 D.jmeans=LE.JMEANS.filter(ok);
 /* in the game the west end is THE CREEK; the show's 'Row K' is just the street, so call it the block */
-fs.writeFileSync(__dirname+'/data.json',JSON.stringify(D).replace(/THE CREEK BEHIND ROW K/g,'THE CREEK').replace(/\bRow K\b/g,'the block').replace(/\bROW K\b/g,'THE BLOCK'));fs.writeFileSync(__dirname+'/dropped.txt',dropped.join('\n'));
+fs.writeFileSync(__dirname+'/data.json',JSON.stringify(D).replace(/THE CREEK BEHIND ROW K/g,'THE CREEK').replace(/\bRow K\b/g,'the block').replace(/\bROW K\b/g,'THE BLOCK').replace(/\bTOWN HALL\b/g,'CITY HALL').replace(/\bTown Hall\b/g,'City Hall').replace(/\btown hall\b/g,'city hall'));fs.writeFileSync(__dirname+'/dropped.txt',dropped.join('\n'));
 console.log('bytes',JSON.stringify(D).length,'dropped',dropped.length,'pairs',Object.keys(D.pair).length,'to',Object.keys(D.to).length,'feuds',D.feuds.length,'sesh',D.sesh.length,'ft',D.facetime.length,'ideas',D.ideas.length,'patches',D.patches.length,'boothclose',D.booth.close.length);
 for(const id of ALL)console.log(id,POOLS.map(p=>p+':'+(D.cast[id][p]||[]).length).join(' '));
