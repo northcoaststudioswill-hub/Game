@@ -463,8 +463,13 @@ function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,4.2,0],A=3*ARMK,B=2.9*ARMK;
    light), rubber guards over the blades when you walk off the ice, real hockey gloves, and a number on the back.
    Drawn over each character's own clothes, so everybody still looks like themselves. ---- */
 const KIT={};
-function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,dw=mine?dripOn('sweater'):null,
-  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id):'');let K=KIT[key];if(K)return K;
+/* v0.52 team sweaters: in a team game, if you are wearing a sweater your line wears it too, and the other side wears
+   theirs (the other side's home sweater, or whichever of the two you are not in). Off in OPTIONS, and off if you wear none */
+function teamSw(f){try{if(!f||f.team===undefined||S.set.tsw===0||!GM||!GM.md||GM.md.size<2||GM.cfg.mode==='hub'||GM.so||GM.dr)return null;const me=GM.P[GM.you];if(!me)return null;
+ const w=dripOn('sweater');if(!w||!w.c)return null;if(f.team===me.team)return w;return w.id==='dw3'?DRIPX.dw2:w.id==='dw2'?DRIPX.dw3:DRIPX[S.side==='MB'?'dw2':'dw3']}catch(e){return null}}
+function kitF(f){return kitOf(f.ch,teamSw(f))}
+function kitOf(ch,tw){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,dw=mine?dripOn('sweater'):tw||null,
+  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id):tw?'|tw'+tw.id:'');let K=KIT[key];if(K)return K;
  const L=ch.look||{},col=ch.col||'#888888',gcol=dg&&dg.c||col,bk=L.k||'h',b0=new MB();
  const bc=db&&db.c||'#1c1a24';b0.box(0,-2.45,.45,3.7,2,4.8,bc,db&&db.c?shade(bc,1.2):'#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
  b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);b0.box(0,-3.72,.45,1.15,.8,4.7,'#e8ecf4','#ffffff');b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
@@ -475,14 +480,11 @@ function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'
  const hum=bk==='h'&&!L.dress&&!(L.acc||[]).includes('cape');if(hum){K.n=mine&&S.num?S.num:1+hashS(ch.id)%98;
   if(ds&&ds.c){const w=L.w||1,b2=new MB(),c2=ds.c2||shade(ds.c,1.3);b2.box(0,5.2,0,7.2*w,1.5,6,ds.c,c2);b2.box(1.9*w,3.1,2.9,1.7,3.8,.55,ds.c,c2);b2.box(1.9*w,1.1,2.9,1.8,.6,.6,c2);b2.box(-1.2*w,4.2,-3,1.6,3,.5,ds.c,c2);K.scarf=b2.done()}K.w=L.w||1;
   const lum=c=>{const h=hex(c);return h[0]*.3+h[1]*.59+h[2]*.11},sw=dw&&dw.c,tc=sw||L.top||'#888888',dk=lum(tc)>.62,nc=sw&&dw.nc||(dk?'#1c1a24':'#ffffff'),sh=dk?'#ffffff':shade(sw||L.top||col,.45);K.dig=numMesh(String(K.n),nc,sh);
-  /* a sweater from the closet: over the shirt, both sleeves, stripes at the hem and the elbows, a crest on the front */
-  if(sw){const w=L.w||1,c=dw.c,c2=shade(c,1.22),st=dw.s||'#ffffff',cr=dw.k||st,sk=L.skin||SKIN,b4=new MB();b4.box(0,2.55,0,8.9*w,5.4,5.75,c,c2);b4.box(0,4.95,0,9*w,.75,5.85,st);b4.box(0,1.05,0,9*w,.55,5.85,st);if(dw.s2)b4.box(0,1.7,0,9*w,.35,5.85,dw.s2);
-   b4.box(0,3.05,2.92,3.2,2.4,.3,cr,shade(cr,1.2));if(dw.k2)b4.box(0,3.05,3.1,1.6,1.2,.2,dw.k2);b4.box(0,5.2,2.8,2.4,.7,.5,st);K.sw=b4.done();
-   const b5=new MB();b5.box(0,-1.5,0,2.75,3.4,2.85,c,c2);b5.sph(0,.1,0,1.9,1.5,1.95,6,3,c,c2);b5.box(0,-1.7,0,2.85,.5,2.95,st);K.ua=b5.done();
-   const b6=new MB();b6.box(0,-1.2,0,2.55,2.7,2.65,c,c2);b6.box(0,-.4,0,2.65,.5,2.75,st);b6.box(0,-2.3,0,2.7,.6,2.8,shade(c,.75));b6.sph(0,-2.9,0,1.6,1.6,1.6,6,4,shade(sk,.9),sk);K.fa=b6.done()}}
+  if(sw)swBuild(K,dw,L)}
   /* a toque from the closet. It takes the place of whatever hat your head came with (drawSkater swaps in the hatless head) */
   if(dh&&dh.c&&bk==='h'){const b3=new MB(),c=dh.c,c2=dh.c2||shade(c,1.25),cf=shade(c,.75);b3.sph(0,6.9,-.2,5.5,4.3,5.45,8,5,c,c2);b3.cyl(0,5.7,-.2,5.75,5.75,1.6,10,cf,c);
    if(dh.c2)for(const y of[7.6,9.2])b3.cyl(0,y,-.2,y<8?5.3:4.3,y<8?5.3:4.3,.55,10,dh.c2);if(dh.p)b3.sph(0,11.4,-.2,1.5,1.5,1.5,6,4,dh.p,shade(dh.p,1.2));K.hat=b3.done()}
+ if(!hum&&bk==='h'&&L.dress&&dw&&dw.c){swBuild(K,dw,L);K.w=L.w||1;K.n=mine&&S.num?S.num:1+hashS(ch.id)%98;const dk=(h=>h[0]*.3+h[1]*.59+h[2]*.11)(hex(dw.c))>.62;K.dig=numMesh(String(K.n),dw.nc||(dk?'#1c1a24':'#ffffff'),dk?'#ffffff':shade(dw.c,.45))}
  KIT[key]=K;return K}
 /* blocky stencil digits, seven segments each, for the back of a sweater */
 const SEG7=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
@@ -490,10 +492,17 @@ function numMesh(str,c,sh){const b=new MB(),W=1.5,H=2.8,T=.42,gap=.45,n=str.leng
  for(let i=0;i<n;i++){const x0=-tot/2+i*(W+gap)+W/2,sg=SEG7[+str[i]]||'',P={a:[0,H/2,W,T],g:[0,0,W,T],d:[0,-H/2,W,T],f:[-W/2,H/4,T,H/2],b:[W/2,H/4,T,H/2],e:[-W/2,-H/4,T,H/2],c:[W/2,-H/4,T,H/2]};
   for(const k of sg){const q=P[k];b.box(x0+q[0],q[1],0,q[2]+.3,q[3]+.3,.12,sh);b.box(x0+q[0],q[1],.1,q[2],q[3],.12,c)}}return b.done()}
 let KITBL=null,KITGD=null;
-function kitSkate(f,dr){const K=kitOf(f.ch);draw(K.skate,dr);
+/* a sweater from the closet (or your team's): over the shirt, both sleeves, stripes at the hem and the elbows, a crest on the front */
+function swBuild(K,dw,L){const w=L.w||1,c=dw.c,c2=shade(c,1.22),st=dw.s||'#ffffff',cr=dw.k||st,sk=L.skin||SKIN,b4=new MB();if(L.dress){b4.cyl(0,-.4,0,4.62*w,4.15*w,5.6,8,c,c2);b4.cyl(0,4.6,0,4.2*w,4.2*w,.75,8,st,st);b4.cyl(0,.1,0,4.66*w,4.6*w,.55,8,st,st);if(dw.s2)b4.cyl(0,.75,0,4.6*w,4.5*w,.35,8,dw.s2,dw.s2);
+   b4.box(0,2.6,4.35*w,3.2,2.4,.3,cr,shade(cr,1.2));if(dw.k2)b4.box(0,2.6,4.55*w,1.6,1.2,.2,dw.k2)}else{
+   b4.box(0,2.55,0,8.9*w,5.4,5.75,c,c2);b4.box(0,4.95,0,9*w,.75,5.85,st);b4.box(0,1.05,0,9*w,.55,5.85,st);if(dw.s2)b4.box(0,1.7,0,9*w,.35,5.85,dw.s2);
+   b4.box(0,3.05,2.92,3.2,2.4,.3,cr,shade(cr,1.2));if(dw.k2)b4.box(0,3.05,3.1,1.6,1.2,.2,dw.k2);b4.box(0,5.2,2.8,2.4,.7,.5,st);}K.sw=b4.done();
+   const b5=new MB();b5.box(0,-1.5,0,2.75,3.4,2.85,c,c2);b5.sph(0,.1,0,1.9,1.5,1.95,6,3,c,c2);b5.box(0,-1.7,0,2.85,.5,2.95,st);K.ua=b5.done();
+   const b6=new MB();b6.box(0,-1.2,0,2.55,2.7,2.65,c,c2);b6.box(0,-.4,0,2.65,.5,2.75,st);b6.box(0,-2.3,0,2.7,.6,2.8,shade(c,.75));b6.sph(0,-2.9,0,1.6,1.6,1.6,6,4,shade(sk,.9),sk);K.fa=b6.done()}
+function kitSkate(f,dr){const K=kitF(f);draw(K.skate,dr);
  if(!KITBL){let b=new MB();b.box(0,-4.36,.45,.34,.52,5.5,'#9aa6b8','#ffffff');b.box(0,-4.36,3.1,.34,.35,.6,'#9aa6b8');KITBL=b.done();b=new MB();b.box(0,-4.25,.45,.8,1,5.9,'#ffffff','#ffffff');KITGD=b.done()}
  if(f.kit===2)draw(KITGD,dr||{c:K.gc});else draw(KITBL,dr||{spec:1.4,shin:120,rim:.3})}
-function kitGlove(f,dr){draw(kitOf(f.ch).glove,dr)}
+function kitGlove(f,dr){draw(kitF(f).glove,dr)}
 /* goalie gear, hung on the bones: leg pads on the shins, thigh guards, the catching glove and the blocker */
 const GKW=[.97,.97,1];
 function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};mPush();
@@ -511,9 +520,9 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
  mT(0,HIP,0);mRY(c.pt);mPush();mS(SLIM,1,SLIMZ);draw(M.pelvis,dr);mPop();
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk,hy2=s<0?c.lhy:c.rhy;
   mPush();mT(s*HIPX*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(LIMBT,LEGK,LIMBT);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(LIMBT,LEGK,LIMBT);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,1,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,1,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitF(f);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
- const KS=f.kit&&!f.goalie?kitOf(f.ch):null,UA=KS&&KS.ua||M.uarm,FA=KS&&KS.fa||M.farm;
+ const KS=f.kit&&!f.goalie?kitF(f):null,UA=KS&&KS.ua||M.uarm,FA=KS&&KS.fa||M.farm;
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
   if(tg){const r=armIK(s,w,xf4(_mq,tg),3*ARMK,2.9*ARMK);if(r.reach||L){limbSeg(r.S,r.E,3,UA,dr,r.pole);limbSeg(r.E,r.T,2.9,FA,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
@@ -522,7 +531,7 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
- mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);{const K=f.kit&&!f.goalie?kitOf(f.ch):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr)}
+ mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);{const K=f.kit&&!f.goalie?kitF(f):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr)}
 /* one entry point. f: {id,ch,x,y,z,yaw,st,t,...}; o: {c,add,scale,frozen} */
 function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id];
  aStep(S,f.x,f.z,dt);S.yaw=f.yaw;

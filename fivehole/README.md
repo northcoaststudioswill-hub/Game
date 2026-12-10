@@ -10,6 +10,12 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.52 — team sweaters
+
+- **Team sweaters.** In team games (3 on 3, RUCKUS, the Cup, the Pond Classic), if you're wearing a sweater from the closet, your whole line wears it too, and the other side wears theirs: the other side's home sweater, or whichever of POCKET LANTERN HOME / MISTAKE BAY AWAY you're not in. Two teams, two uniforms. Turn it off in OPTIONS · TEAM SWEATERS. Nobody changes if you wear no sweater.
+- Skaters in a dress (Erin, the Elder, the Oracle, Mort, and others) now get the sweater too, shaped to fit, with a number on the back.
+- **More bug hunting.** Two new fuzzers came back clean: one opens every station and bank spot and presses menu rows at random, with a rich save and a broke one; one throws hundreds of random one-, two- and three-finger touches at an emulated iPhone in the Pond, a 3 on 3 and a 1 on 1.
+
 ## v0.51 — no more freezes from a bad frame, and saved looks
 
 - **Freezes.** Before this, any one error in a frame stopped the game loop for good: the picture froze and nothing answered. Now the loop always carries on. The error is logged and toasted once (HICCUP), and if something keeps breaking during a game for two seconds, you're taken back to the Pond instead of being stuck.
