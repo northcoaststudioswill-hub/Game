@@ -70,6 +70,7 @@ export class Playground {
         b.position.set(x, y, z); g.add(b);
       }
       g.visible = false; this.lights.push(g);
+      g.userData.col = this.cw.add({ type: 'cyl', x: ax, z: az, y0: 0, y1: 6, r: 0.14, tags: { pole: true, noWallride: true } }); g.userData.col.enabled = false;
     }
     // toolbox kiosk
     const kiosk = new THREE.Group(); kiosk.position.set(-74, 0, 70); this.scene.add(kiosk);
@@ -89,7 +90,7 @@ export class Playground {
   refreshDecor() {
     const p = this.progress();
     this.junk.forEach((j, i) => { j.g.visible = i >= p * 2; });
-    this.lights.forEach((l, i) => { l.visible = p >= 2 + i * 2; });
+    this.lights.forEach((l, i) => { l.visible = p >= 2 + i * 2; if (l.userData.col) l.userData.col.enabled = l.visible; });
   }
 
   // ---------------------------------------------------------------- pieces

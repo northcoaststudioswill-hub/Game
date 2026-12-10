@@ -128,6 +128,8 @@ export function bakeGroup(root, keep = []) {
 }
 const INVISIBLE = new THREE.MeshBasicMaterial({ visible: false });
 const EMPTY = new THREE.BufferGeometry();
+// every upright thin part any Builder has made (see add)
+export const POLES = [];
 
 export class Builder {
   constructor(scene, cw) {
@@ -144,6 +146,11 @@ export class Builder {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     let b = this.buckets.get(mat); if (!b) { b = []; this.buckets.set(mat, b); }
     b.push(g);
+    // upright thin parts (posts, poles, masts): js/poles.js gives the free-standing ones a collider
+    if (geo.type === 'CylinderGeometry' || geo.type === 'BoxGeometry') {
+      g.computeBoundingBox(); const bb = g.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y;
+      if (h >= 1.3 && w <= 0.7 && d <= 0.7 && w >= 0.03 && d >= 0.03) POLES.push(bb.clone());
+    }
     if (globalThis.__qaParts) { g.computeBoundingBox(); globalThis.__qaParts.push({ box: g.boundingBox.clone(), mat: mat.name || mat.uuid.slice(0, 4), stack: new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/, '')).join(' < ') }); } // QA bots only
     return g;
   }

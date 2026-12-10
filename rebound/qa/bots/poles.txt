@@ -1,0 +1,24 @@
+// Poles are solid: ride straight at a plaza lamp post, a street-name sign post, a bus-stop sign and a
+// light mast in Lot 9 on the board, and on foot; Kip never ends up inside one (js/poles.js). The pole
+// colliders don't stop a grind on a rail with tall posts, and are thin enough to slip past.
+return (async()=>{
+const g=game,P=g.player,W=g.world,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+const poles=W.colliders.filter(c=>c.tags.pole&&c.enabled);
+ok(poles.length>80, `${poles.length} poles have a collider`);
+const at=(x,z)=>poles.find(c=>Math.hypot(c.x-x,c.z-z)<0.6)||W.colliders.find(c=>c.type==='cyl'&&c.enabled&&c.r<0.4&&c.y1-c.y0>2&&Math.hypot(c.x-x,c.z-z)<0.6);
+const targets=[['plaza lamp',14,-8],['street sign',-119.5,-60],['Rivet Rd sign',-60,44.5],['Lot 9 mast',-86,-45.5]];
+for(const [name,x,z] of targets){
+  const c=at(x,z); if(!c){ ok(false,`${name}: no pole collider at ${x},${z}`); continue; }
+  for(const mode of ['board','foot']){
+    const sp=mode==='board'?10:6, y=W.ground(c.x,c.z-6,c.y0+1,{y:0,col:null,normal:new P.pos.constructor()}).y;
+    T.place(c.x,y+0.05,c.z-6,0,mode,[0,0,sp]); P.state='ground';
+    let inside=0; for(let i=0;i<90;i++){ T.frame(mode==='foot'?{ly:-1}:{}); if(Math.hypot(P.pos.x-c.x,P.pos.z-c.z)<c.r+0.15) inside++; }
+    ok(inside===0, `${name}, ${mode}: Kip never rides through it (frames inside ${inside}, ends ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)})`);
+  }
+}
+// thin: a skater 0.6 m off the pole's centre line slides past it instead of stopping dead
+const c=at(14,-8); T.place(c.x+0.6,0.05,c.z-6,0,'board',[0,0,10]); P.state='ground'; for(let i=0;i<60;i++) T.frame({});
+ok(P.pos.z>c.z+2, `a glancing pass slides by (z ${P.pos.z.toFixed(1)})`);
+return out;
+})();

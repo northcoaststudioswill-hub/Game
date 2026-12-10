@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CollisionWorld } from './collision.js';
 import { buildWorld } from './world.js';
+import { addPoleColliders } from './poles.js';
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -128,6 +129,7 @@ class Game {
     this.letters = new Letters(this);
     this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
+    addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
