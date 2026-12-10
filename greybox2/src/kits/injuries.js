@@ -39,11 +39,11 @@ GB.module('injuries', { needs: ['character', 'motion', 'ui', 'hero'], uses: ['he
   const TAKEN = new Map();   // c -> { knee, rib, arm, t }
   if (CFG.on && H) {
     gb.on('hurt', (c, amount, from) => {
-      if (!isPlayer(c)) return;
+      if (!isPlayer(c) || !from || from === 'kill') return;   // scripted harm with no source never injures
       const h = H.hp(c), T = TAKEN.get(c) || { knee: 0, rib: 0, arm: 0, t: 0 }; T.t = 12; TAKEN.set(c, T);
       if (from === 'fell' || from === 'fall') T.knee += amount * 1.5;
       else if (from && from.state) { const guard = c.state.act && /guard|block|parry/.test(c.state.act.type || ''); if (guard) T.arm += amount * 1.4; else if (Math.random() < 0.6) T.rib += amount; else T.arm += amount * 0.8; }
-      else T.rib += amount * 0.5;
+      else if (typeof from === 'string') T.rib += amount * 0.5;   // hazards: fire, spikes ...
       const bad = (from === 'fell' || from === 'fall') ? amount >= CFG.falls : (amount >= CFG.hit * h.max || h.hp < 0.3 * h.max);
       if (bad && from !== 'kill') { const k = ['knee', 'rib', 'arm'].sort((a, b) => T[b] - T[a])[0]; if (T[k] > 0 && !list(c)[k]) injure(c, k); T.knee = T.rib = T.arm = 0; }
     });

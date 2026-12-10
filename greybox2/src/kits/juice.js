@@ -68,7 +68,7 @@ GB.module('juice', { needs: ['render', 'character', 'ui'], uses: ['access', 'ene
   gb.on('died', (c, from) => {
     if (!cfg.slowmo || !c || !c.enemy || !gb.enemies) return;
     const left = gb.enemies.ENEMIES.filter((q) => q !== c && !q.off && !(q.enemy && q.enemy.dead) && q.state && gb.hero && q.state.pos.distanceTo(gb.hero.hero.state.pos) < 30);
-    if (!left.length) { slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
+    if (!left.length) { gb.emit('lastFoe', c); slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
   });
 
   // ---- weapon trails: a ribbon between the tip and the middle of whatever is swung

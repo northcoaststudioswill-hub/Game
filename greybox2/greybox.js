@@ -11607,6 +11607,74 @@ GB.module('assets', { needs: ['render', 'character', 'hero', 'ui', 'input'], use
     } };
 });
 
+// ===== kits/barks  (src/kits/barks.js)
+GB.layer = 'kits';
+/* BARKS: short things she (and foes) say about what just happened, as a bubble over the head: hurt, low health, back on
+   her feet, a big fall, a combo, the last foe down, a level up, a new place, a long wait, foes spotting her or losing
+   her. Only one line at a time, a gap between lines, a chance per moment, and no line repeats until its pool runs out.
+   Game file: "barks": { "hurt": ["Ow!", ...], "low": [...], "foeSpots": [...], "gap": 4, "chance": 0.6 } (any pool
+   replaces the default one; [] silences it) or "barks": false. Pools: hurt, low, healed, fall, combo, lastFoe, levelUp,
+   place, idle, kill, foeSpots, foeLost, foeHurt. Kit: bark(pool, c), barkPools(), barkSaid(). Event: bark (c, line, pool). */
+GB.module('barks', { needs: ['character', 'hero'], uses: ['health'] }, (gb) => {
+  if (gb.config.barks === false) return { kit: {} };
+  const cfg = gb.config.barks || {};
+  const POOLS = {
+    hurt: ['Ow!', 'Hey!', 'Ugh!', 'That stung.', 'Watch it!', 'Oof.'],
+    low: ['I need a breather.', 'Not looking good...', 'Patch up, patch up.', 'One more hit and I am done.'],
+    healed: ['Much better.', 'Back in it.', 'That hit the spot.'],
+    fall: ['My knees!', 'Should have rolled.', 'Long way down.'],
+    combo: ['Again!', 'Keep it going!', 'Nice and clean.', 'Still got it.'],
+    lastFoe: ['That is the last of them.', 'Quiet again.', 'Done here.', 'Who is next?'],
+    levelUp: ['Stronger now.', 'I can feel that.', 'Getting the hang of this.'],
+    place: ['Never been here.', 'Huh. Look at this place.', 'New ground.'],
+    idle: ['Right. Where to?', 'Hmm.', 'Let us keep moving.', 'So quiet.'],
+    kill: ['Down you go.', 'Stay down.', 'Next.'],
+    foeSpots: ['There!', 'Over here!', 'Intruder!', 'Got you!', 'You there!'],
+    foeLost: ['Where did they go?', 'Must have been nothing.', 'Lost them.', 'Keep looking.'],
+    foeHurt: ['Argh!', 'Hey!', 'Gah!']
+  };
+  for (const k in cfg) if (Array.isArray(cfg[k])) POOLS[k] = cfg[k].slice();
+  const GAP = cfg.gap || 4, CHANCE = cfg.chance == null ? 0.6 : cfg.chance;
+  const LEFT = {}, SAID = [];
+  let quiet = 0, speaking = 0, idleT = 0;
+  function line(pool) {   // the next line from a shuffled pool; refilled only when it runs out
+    const P = POOLS[pool]; if (!P || !P.length) return null;
+    if (!LEFT[pool] || !LEFT[pool].length) { const a = P.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      if (SAID.length && a.length > 1 && a[a.length - 1] === SAID[SAID.length - 1].line) a.unshift(a.pop()); LEFT[pool] = a; }
+    return LEFT[pool].pop();
+  }
+  function bark(pool, c, force) {
+    c = c || gb.hero.hero; if (!c || c.off) return null;
+    if (!force && (quiet > 0 || speaking > 0 || Math.random() > CHANCE)) return null;
+    const L = line(pool); if (!L) return null;
+    gb.character.say(c, L, 1.2 + L.length * 0.045);
+    speaking = 1.2 + L.length * 0.045; quiet = GAP;
+    SAID.push({ pool, line: L }); if (SAID.length > 30) SAID.shift();
+    gb.emit('bark', c, L, pool); return L;
+  }
+  const isHer = (c) => c && c.player === 0;
+  gb.on('hurt', (c, n, from) => {
+    if (isHer(c)) { const h = c.hp; if (h && h.hp > 0 && h.hp < h.max * 0.3 && !c.saidLow) { c.saidLow = true; bark('low', c, quiet <= 0 && speaking <= 0); } else bark('hurt', c); }
+    else if (c.enemy && Math.random() < 0.3) bark('foeHurt', c);
+  });
+  gb.on('healed', (c) => { if (isHer(c) && c.saidLow && c.hp && c.hp.hp > c.hp.max * 0.6) { c.saidLow = false; bark('healed', c); } });
+  gb.on('landed', (c, impact) => { if (isHer(c) && impact > 11) bark('fall', c); });
+  gb.on('combo', () => bark('combo'));
+  gb.on('lastFoe', () => { quiet = 0; bark('lastFoe', null, speaking <= 0); });
+  gb.on('levelUp', () => bark('levelUp', null, true));
+  gb.on('placeFound', () => bark('place'));
+  gb.on('died', (c, from) => { if (c.enemy && from && isHer(from) && Math.random() < 0.3) bark('kill'); });
+  gb.on('enemyAlert', (c) => bark('foeSpots', c, quiet <= 0 && speaking <= 0));
+  gb.on('enemyLost', (c) => bark('foeLost', c));
+  gb.phase('react', (dt) => {
+    quiet -= dt; speaking -= dt;
+    const h = gb.hero.hero; if (!h || !h.state) return;
+    const still = Math.hypot(h.state.vel.x, h.state.vel.z) < 0.3; idleT = still ? idleT + dt : 0;
+    if (idleT > 25) { idleT = -20; bark('idle', h); }
+  });
+  return { POOLS, bark, kit: { bark: (pool, c) => bark(pool, c, true), barkPools: () => Object.keys(POOLS), barkSaid: () => SAID.map((s) => s.line) } };
+});
+
 // ===== kits/blocks  (src/kits/blocks.js)
 GB.layer = 'kits';
 /* BLOCKS: movement pieces for any level. The moves themselves live in body/motion (every character can use them);
@@ -17964,6 +18032,9 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Capes and skirts (cloth)', 'module', 'A cape that hangs from the shoulders and streams behind when she runs, and skirts, robes and dresses that swing round the legs: real cloth kept off the body (kits/cloth). Wind stirs them.', '"extras": { "cape": { "length": 1, "width": 0.55, "color": "#7a2a2a" }, "skirt": { "length": 0.5, "flare": 1.3, "color": "#335" } }; kit.cloth(c); kit.clothWind(x, z)', 'cape cloak cloth skirt dress robe gown kilt tunic coat tails fabric flowing swaying physics verlet wind'],
     ['Injuries that linger', 'module', 'A heavy blow or a hard fall leaves a hurt knee (slower, she limps), a cracked rib (less health) or a sore arm (softer hits) for a few minutes; a rest at a campfire or tent, a big heal or kit.treat() mends it. Badly hurt people guard their ribs (kits/injuries).', '"injuries": { "lasts": 180 } (with "modules": { "health": true }); kit.injuries(); kit.injure(c, "knee"); kit.treat(c); events injured, treated', 'injury injuries wound wounded limp limping hurt knee broken rib sore arm lasting damage consequence healer treat mend bandage hurt pose guard'],
     ['Idle fidgets', 'module', 'Standing still she stretches, looks at her hand, shrugs, rolls her shoulders, folds her arms, puts her hands on her hips or shifts her weight and looks round.', '{ "type": "emote", "name": "fold" | "hips" | "settle" } as an act; they come by themselves after 8 s still', 'fidget idle standing still bored arms folded crossed hands on hips weight shift look around alive'],
+    ['Quick wheel', 'module', 'A radial wheel: time slows, pick what to hold, an emote, or anything a game adds (kits/wheel). Quote key, hold X on a controller, Wheel button on a phone.', '"wheel": { "emotes": ["wave", "cheer"], "slow": 0.15 }; kit.wheelAdd(label, fn, { icon }); kit.wheel(); kit.wheelPick(i)', 'radial wheel menu weapon wheel item wheel quick select pie menu choose slow time emote wheel'],
+    ['Barks (things she says)', 'module', 'Short lines over her head when she is hurt, low, healed, after a fall, a combo, the last foe, a level up, a new place, a long wait; foes shout when they spot or lose her. One at a time, no repeats until the pool runs out (kits/barks).', '"barks": { "hurt": ["Ow!"], "foeSpots": ["There!"], "gap": 4, "chance": 0.6 } or false; kit.bark(pool); kit.barkSaid()', 'barks bark voice lines self talk quips one liners shouts callouts reactions chatter speech bubble enemies shout'],
+    ['Winter: aurora and breath', 'module', 'Northern lights over cold nights and breath clouds in front of faces in the cold (kits/winter).', '"cold": true or snow or a snowy biome; "winter": { "aurora": "auto", "breath": "auto", "colors": ["#3dffa8", "#7a5cff"] }; kit.aurora(on)', 'aurora northern lights borealis night sky winter cold breath frosty breath steam snow arctic tundra'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -18544,11 +18615,11 @@ GB.module('injuries', { needs: ['character', 'motion', 'ui', 'hero'], uses: ['he
   const TAKEN = new Map();   // c -> { knee, rib, arm, t }
   if (CFG.on && H) {
     gb.on('hurt', (c, amount, from) => {
-      if (!isPlayer(c)) return;
+      if (!isPlayer(c) || !from || from === 'kill') return;   // scripted harm with no source never injures
       const h = H.hp(c), T = TAKEN.get(c) || { knee: 0, rib: 0, arm: 0, t: 0 }; T.t = 12; TAKEN.set(c, T);
       if (from === 'fell' || from === 'fall') T.knee += amount * 1.5;
       else if (from && from.state) { const guard = c.state.act && /guard|block|parry/.test(c.state.act.type || ''); if (guard) T.arm += amount * 1.4; else if (Math.random() < 0.6) T.rib += amount; else T.arm += amount * 0.8; }
-      else T.rib += amount * 0.5;
+      else if (typeof from === 'string') T.rib += amount * 0.5;   // hazards: fire, spikes ...
       const bad = (from === 'fell' || from === 'fall') ? amount >= CFG.falls : (amount >= CFG.hit * h.max || h.hp < 0.3 * h.max);
       if (bad && from !== 'kill') { const k = ['knee', 'rib', 'arm'].sort((a, b) => T[b] - T[a])[0]; if (T[k] > 0 && !list(c)[k]) injure(c, k); T.knee = T.rib = T.arm = 0; }
     });
@@ -18660,7 +18731,7 @@ GB.module('juice', { needs: ['render', 'character', 'ui'], uses: ['access', 'ene
   gb.on('died', (c, from) => {
     if (!cfg.slowmo || !c || !c.enemy || !gb.enemies) return;
     const left = gb.enemies.ENEMIES.filter((q) => q !== c && !q.off && !(q.enemy && q.enemy.dead) && q.state && gb.hero && q.state.pos.distanceTo(gb.hero.hero.state.pos) < 30);
-    if (!left.length) { slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
+    if (!left.length) { gb.emit('lastFoe', c); slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
   });
 
   // ---- weapon trails: a ribbon between the tip and the middle of whatever is swung
@@ -23751,6 +23822,155 @@ GB.module('tutorial', { needs: ['ui', 'input', 'hero', 'camera'], uses: ['intera
       tipShowing: () => (T.cur && !el.hidden ? { id: T.cur.id || 'step', text: T.cur.text } : null),
       resetTips: () => { SEEN = {}; remember(); }, tips: (on) => { if (on !== undefined) { T.on = !!on; if (!on) { T.queue = []; if (T.cur && !T.cur.step) hide(); } } return T.on; }
     } };
+});
+
+// ===== kits/wheel  (src/kits/wheel.js)
+GB.layer = 'kits';
+/* WHEEL: a radial wheel for quick choices. Open it and time slows right down; pick a slice and it closes.
+   It holds what she carries (draw it, or empty hands), a row of emotes, and anything another kit or the game adds
+   with kit.wheelAdd(label, fn, { icon, group, when }). Open: ' (quote key), hold X on a controller, or the Wheel
+   button on a phone. Pick: tap or click a slice, a number key, or aim the left stick and press A; tap the middle to
+   close. Game file: "wheel": { "emotes": ["wave", "cheer", "dance", "point", "bow", "sit"], "slow": 0.15 } or false.
+   Kit: wheel(open), wheelAdd(label, fn, opts), wheelItems(), wheelPick(i). Events: wheel (open|closed), wheelPick (label). */
+GB.module('wheel', { needs: ['ui', 'input', 'hero'], uses: ['items', 'character'] }, (gb) => {
+  if (gb.config.wheel === false) return { kit: {} };
+  const CFG = Object.assign({ emotes: ['wave', 'cheer', 'dance', 'point', 'bow', 'sit'], slow: 0.15 }, gb.config.wheel || {});
+  const EXTRA = [];
+  const W = { open: false, list: [], sel: -1, keep: 1 };
+  const LABEL = (gb.character && gb.character.EMOTE_LABEL) || {};
+  function entries() {
+    const out = [], h = gb.hero.hero;
+    if (gb.kit.inventory) {
+      const inv = gb.kit.inventory(), held = gb.kit.held && gb.kit.held();
+      for (const it of inv) out.push({ label: it.replace(/(^|[_-])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase()), icon: '✋', group: 'item', on: it === held, fn: () => gb.kit.draw(it) });
+      if (held) out.push({ label: 'Empty hands', icon: '🖐', group: 'item', fn: () => gb.kit.draw(null) });
+    }
+    for (const e of EXTRA) if (!e.when || e.when()) out.push(e);
+    for (const n of CFG.emotes) out.push({ label: LABEL[n] || n[0].toUpperCase() + n.slice(1), icon: '☺', group: 'emote', fn: () => { if (h && h.state && !h.state.act) h.state.act = { type: 'emote', name: n, t: 0 }; } });
+    return out.slice(0, 12);
+  }
+  // ---- the picture: a ring of slices round the middle of the screen
+  const css = document.createElement('style');
+  css.textContent = `.gb-wheel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(10,14,20,.35),rgba(10,14,20,.6));touch-action:none}
+.gb-wheel[hidden]{display:none}.gb-wheel .ring{position:relative;width:min(84vw,340px);height:min(84vw,340px)}
+.gb-wheel button{position:absolute;width:84px;min-height:54px;margin:-27px 0 0 -42px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(28,34,44,.92);color:#fff;font:600 12px system-ui,sans-serif;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.gb-wheel button .i{font-size:18px;line-height:1}.gb-wheel button.on{border-color:#ffd36a}.gb-wheel button.sel{background:#ffd36a;color:#14181d;transform:scale(1.08)}
+.gb-wheel .mid{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);color:#fff;font:600 11px system-ui,sans-serif}
+.gb-wheel .mid.sel{background:rgba(255,255,255,.12);color:#fff;transform:none}`;
+  document.head.appendChild(css);
+  const el = document.createElement('div'); el.className = 'gb-wheel'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Quick wheel');
+  const ring = document.createElement('div'); ring.className = 'ring'; el.appendChild(ring); document.body.appendChild(el);
+  el.addEventListener('pointerdown', (e) => { if (e.target === el) close(); });
+  function draw() {
+    ring.textContent = '';
+    const n = W.list.length;
+    W.list.forEach((e, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2, r = 40;   // percent of the ring
+      const b = document.createElement('button'); b.style.left = 50 + Math.cos(a) * r + '%'; b.style.top = 50 + Math.sin(a) * r + '%';
+      b.className = (e.on ? 'on ' : '') + (i === W.sel ? 'sel' : '');
+      const ic = document.createElement('span'); ic.className = 'i'; ic.textContent = e.icon || '•';
+      const tx = document.createElement('span'); tx.textContent = (i < 9 ? i + 1 + ' ' : '') + e.label;
+      b.append(ic, tx); b.addEventListener('click', (ev) => { ev.stopPropagation(); pick(i); }); ring.appendChild(b);
+    });
+    const mid = document.createElement('button'); mid.className = 'mid'; mid.textContent = 'Close'; mid.addEventListener('click', (ev) => { ev.stopPropagation(); close(); }); ring.appendChild(mid);
+  }
+  function open() {
+    if (W.open || gb.frozen) return false;
+    W.list = entries(); if (!W.list.length) return false;
+    W.open = true; W.sel = -1; W.keep = gb.time.scale; gb.time.scale = CFG.slow;
+    if (document.pointerLockElement) document.exitPointerLock();
+    draw(); el.hidden = false; gb.emit('wheel', 'open'); return true;
+  }
+  function close() {
+    if (!W.open) return; W.open = false; el.hidden = true; gb.time.scale = W.keep || 1; gb.emit('wheel', 'closed');
+  }
+  function pick(i) {
+    const e = W.list[i]; if (!e) return false;
+    close(); try { e.fn(); } catch (err) { console.warn('greybox wheel:', err); }
+    gb.emit('wheelPick', e.label); return true;
+  }
+  gb.input.action('wheel', { keys: ['Quote'], padHold: 2, players: 'one', hint: 'quick wheel', touch: { label: 'Wheel', menu: true, pin: true } });
+  gb.input.action('wheelOk', { pad: 0, players: 'one', priority: 9, when: () => W.open });
+  document.addEventListener('keydown', (e) => { if (!W.open) return; const d = /^Digit([1-9])$/.exec(e.code); if (d) { e.preventDefault(); e.stopPropagation(); pick(+d[1] - 1); } else if (e.code === 'Escape') { e.stopPropagation(); close(); } }, true);
+  gb.phase('input', () => {
+    const p = gb.input.player(0);
+    if (p.consume ? p.consume('wheel') : p.pressed('wheel')) { if (W.open) close(); else open(); }
+    if (!W.open) return;
+    gb.time.scale = CFG.slow;   // hold it slow while the wheel is up (juice may have changed it)
+    const m = Math.hypot(p.mx, p.my);
+    if (m > 0.5) { const a = Math.atan2(-p.my, p.mx), n = W.list.length; let i = Math.round(((a + Math.PI / 2) / (Math.PI * 2)) * n); i = ((i % n) + n) % n; if (i !== W.sel) { W.sel = i; draw(); } }
+    if (p.pressed('wheelOk') && W.sel >= 0) pick(W.sel);
+  });
+  return { W, open, close, pick,
+    kit: { wheel: (on) => (on === false ? (close(), false) : open()), wheelAdd: (label, fn, o) => { EXTRA.push(Object.assign({ label, fn }, o || {})); return EXTRA.length; },
+      wheelItems: () => entries().map((e) => e.label), wheelPick: (i) => pick(i) } };
+});
+
+// ===== kits/winter  (src/kits/winter.js)
+GB.layer = 'kits';
+/* WINTER: cold-weather touches. Northern lights ripple across the night sky in cold places, and breath shows as a
+   little cloud in front of every face when it is cold (snow falling, a snowy or tundra biome, or "cold": true).
+   Game file: "winter": { "aurora": "auto" | true | false, "breath": "auto" | true | false, "colors": ["#3dffa8", "#7a5cff"] }.
+   The aurora is one sky ribbon drawn with a shader (no textures); breath goes through kits/particles.
+   Kit: aurora(on), cold() -> bool. */
+GB.module('winter', { needs: ['render', 'character'], uses: ['weather', 'particles', 'hero'] }, (gb) => {
+  const cfg = Object.assign({ aurora: 'auto', breath: 'auto', colors: ['#3dffa8', '#7a5cff'] }, gb.config.winter || {});
+  function cold() {
+    if (gb.config.cold) return true;
+    const W = gb.weather && gb.weather.W; if (W && W.kind === 'snow') return true;
+    const tr = gb.config.terrain, biome = (gb.config.generate && gb.config.generate.biome) || (tr && tr.biome);
+    return biome === 'snowy' || biome === 'tundra';
+  }
+  // ---- the aurora: a tall curtain bent round the sky, far away, drawn additively
+  const U = { uT: { value: 0 }, uA: { value: new T.Color(cfg.colors[0]) }, uB: { value: new T.Color(cfg.colors[1]) }, uK: { value: 0 } };
+  const geo = new T.CylinderGeometry(200, 200, 80, 128, 1, true, -1.8, 3.6);
+  const mat = new T.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec3 p = position; p.y += sin(uv.x * 9.0) * 6.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    fragmentShader: `uniform float uT, uK; uniform vec3 uA, uB; varying vec2 vUv;
+      float n(float x){ return sin(x) * 0.5 + sin(x * 2.3 + 1.7) * 0.3 + sin(x * 5.1 + 0.4) * 0.2; }
+      void main(){
+        float x = vUv.x * 18.0, y = vUv.y;
+        float wave = n(x + uT * 0.35) * 0.12 + n(x * 0.5 - uT * 0.2) * 0.1;
+        float band = smoothstep(0.0, 0.25, y + wave) * (1.0 - smoothstep(0.35, 1.0, y + wave));
+        float rays = 0.55 + 0.45 * sin(x * 7.0 + n(x * 3.0 + uT) * 3.0 + uT * 0.8);
+        float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        vec3 col = mix(uA, uB, smoothstep(0.25, 0.9, y + wave * 0.5));
+        float a = band * rays * edge * uK * 0.55;
+        gl_FragColor = vec4(col * a, a);
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh = new T.Mesh(geo, mat); mesh.position.y = 75; mesh.rotation.y = Math.PI;   // the northern half of the sky (-z) mesh.frustumCulled = false; mesh.renderOrder = -1; mesh.visible = false;
+  mesh.userData.noCut = true; gb.render.scene.add(mesh);
+  let forced = null;
+  // ---- breath
+  const BR = new Map();
+  const head = new T.Vector3(), fwd = new T.Vector3();
+  gb.phase('ui', (dt, t) => {   // the sky (runs while frozen too, so it keeps moving under menus)
+    const night = gb.weather && gb.weather.W ? !!gb.weather.W.night : false;
+    const want = forced != null ? forced : cfg.aurora === true ? 1 : cfg.aurora === false ? 0 : (night && cold()) ? 1 : 0;
+    U.uK.value += (want - U.uK.value) * Math.min(1, dt * 0.6); U.uT.value = t;
+    mesh.visible = U.uK.value > 0.01;
+    const cam = gb.render.camera.position; mesh.position.x = cam.x; mesh.position.z = cam.z;
+  });
+  gb.phase('react', (dt) => {
+    const on = cfg.breath === true || (cfg.breath === 'auto' && cold()); if (!on || !gb.particles) return;
+    const cam = gb.render.camera.position;
+    for (const c of gb.character.ALL) {
+      if (c.off || !c.nodes || !c.nodes.head || !c.state || c.creature && !c.creature.cfg) continue;
+      if (c.state.pos.distanceTo(cam) > 25) continue;
+      let k = BR.get(c); if (k == null) k = Math.random() * 3;
+      const run = c.state.vel ? Math.hypot(c.state.vel.x, c.state.vel.z) : 0;
+      k -= dt * (1 + Math.min(2, run / 3)); BR.set(c, k);   // faster breaths when running
+      if (k > 0) continue; BR.set(c, 2.4 + Math.random() * 0.8);
+      c.nodes.head.getWorldPosition(head); fwd.set(Math.sin(c.state.yaw), 0, Math.cos(c.state.yaw));
+      const sz = c.K || 1;
+      gb.particles.emit('steam', head.x + fwd.x * 0.16 * sz, head.y - 0.04 * sz, head.z + fwd.z * 0.16 * sz, 3, { scale: 0.35 * sz, vx: fwd.x * 0.5, vz: fwd.z * 0.5, alpha: 0.28 });
+    }
+  });
+  gb.on('characterGone', (c) => BR.delete(c));
+  return { cold, mesh, kit: { aurora: (on) => { forced = on == null ? null : on ? 1 : 0; return U.uK.value; }, cold: () => cold() } };
 });
 
 // ===== kits/worldmap  (src/kits/worldmap.js)

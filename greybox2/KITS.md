@@ -346,6 +346,21 @@ kit.onModelDrop if the game set one. A page opened from disk cannot load files b
 
 kit: `attachModel`, `boneMaps`, `detachModel`, `loadModel`, `models`, `modelView`, `onModelDrop`, `swapPiece`
 
+## barks
+
+*kits · on · needs character, hero · uses health*
+
+```
+BARKS: short things she (and foes) say about what just happened, as a bubble over the head: hurt, low health, back on
+her feet, a big fall, a combo, the last foe down, a level up, a new place, a long wait, foes spotting her or losing
+her. Only one line at a time, a gap between lines, a chance per moment, and no line repeats until its pool runs out.
+Game file: "barks": { "hurt": ["Ow!", ...], "low": [...], "foeSpots": [...], "gap": 4, "chance": 0.6 } (any pool
+replaces the default one; [] silences it) or "barks": false. Pools: hurt, low, healed, fall, combo, lastFoe, levelUp,
+place, idle, kill, foeSpots, foeLost, foeHurt. Kit: bark(pool, c), barkPools(), barkSaid(). Event: bark (c, line, pool).
+```
+
+kit: `bark`, `barkPools`, `barkSaid`
+
 ## blocks
 
 *kits · on · needs level, motion, character, sound, render*
@@ -1954,6 +1969,35 @@ kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind
 ```
 
 kit: `hour`, `isNight`, `setHour`, `setWeather`, `timeSpeed`, `weather`
+
+## wheel
+
+*kits · on · needs ui, input, hero · uses items, character*
+
+```
+WHEEL: a radial wheel for quick choices. Open it and time slows right down; pick a slice and it closes.
+It holds what she carries (draw it, or empty hands), a row of emotes, and anything another kit or the game adds
+with kit.wheelAdd(label, fn, { icon, group, when }). Open: ' (quote key), hold X on a controller, or the Wheel
+button on a phone. Pick: tap or click a slice, a number key, or aim the left stick and press A; tap the middle to
+close. Game file: "wheel": { "emotes": ["wave", "cheer", "dance", "point", "bow", "sit"], "slow": 0.15 } or false.
+Kit: wheel(open), wheelAdd(label, fn, opts), wheelItems(), wheelPick(i). Events: wheel (open|closed), wheelPick (label).
+```
+
+kit: `wheel`, `wheelAdd`, `wheelItems`, `wheelPick`
+
+## winter
+
+*kits · on · needs render, character · uses weather, particles, hero*
+
+```
+WINTER: cold-weather touches. Northern lights ripple across the night sky in cold places, and breath shows as a
+little cloud in front of every face when it is cold (snow falling, a snowy or tundra biome, or "cold": true).
+Game file: "winter": { "aurora": "auto" | true | false, "breath": "auto" | true | false, "colors": ["#3dffa8", "#7a5cff"] }.
+The aurora is one sky ribbon drawn with a shader (no textures); breath goes through kits/particles.
+Kit: aurora(on), cold() -> bool.
+```
+
+kit: `aurora`, `cold`
 
 ## worldmap
 
