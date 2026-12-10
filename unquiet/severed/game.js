@@ -126,6 +126,7 @@ const REWARD = {
   gate: { label: 'THE GATE', col: '#a24cff', path: 'M5 21V9a7 7 0 0 1 14 0v12M9 21v-8M12 21v-9M15 21v-8' },
   warden: { label: 'A WARDEN', col: '#e6e0c8', path: 'M6 10a6 6 0 0 1 12 0v4l-2 2v3H8v-3l-2-2zM9.5 11.5h.5M14 11.5h.5M10.5 19v-2M13.5 19v-2' },
   guard: { label: 'A CANTOR', col: '#a24cff', path: 'M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10.5 21.5h3M12 5V3' },
+  rest: { label: 'A LAMP', col: '#ffb060', path: 'M9 3h6M10 3v2h4V3M8 7h8l1 10H7zM12 10v4M6 20h12M10 17v3M14 17v3' },
   spire: { label: 'THE SPIRE', col: '#c9a8ff', path: 'M12 2l3 7v12H9V9zM6 21h12M12 13v4' }
 };
 const iconTex = {};
@@ -489,7 +490,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -1014,13 +1015,14 @@ function enterRoom(k, reward, ch) {
   if (!sp.boss) { jUnlock('d' + sp.d); if (run.ch === 'hall') { maybePage(sp.d); maybeTape(sp.d); } lore('lo_d' + sp.d); } else lore(sp.final ? 'lo_spire' : 'lo_gate'); if (sp.d >= 6 && !sp.boss && ROUTE[k - 1] && ROUTE[k - 1].boss) lore('lo_inner');
   if (pl) { pl.skinUp = pl.skin; pl.vg = Math.max(pl.vg, pl.vstart); } run.pullT = 7;
   if (k === 2) lore('lo_hum'); if (k === 3) lore('lo_tags'); if (save.runs > 0) lore('lo_echo'); if (room.pools.length) hint('pool'); if (room.bells.length) hint('bell');
-  for (const d of DOORS) { d.reward = null; d.icon.visible = false; }
+  for (const d of DOORS) { d.reward = null; d.icon.visible = false; d.shut = false; }
   if (!sp.boss && run.ch !== 'guardian') {
     const W0 = run.ch === 'hall' ? sp.waves.slice(2) : run.ch === 'warden' ? [['W']] : sp.waves.slice(0, 2);
     waves = W0.map(w => rule('gather') && w[0] !== 'W' ? [...w, 'f'] : w.slice()); waveI = 0; waveT = 1.2;
     if (k === 1) { const t = pickTalk('ode', tctx(), save.seen); if (t && t.id) sceneT = { t: .7, who: 'ode' }; }
     const firstEver = save.runs === 0 && k === 1; if (firstEver) tut = { step: 0, t: 0, mv: 0, hits: 0 }; else tut = null;
-    const first = run.ch === 'street'; if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
+    if (run.reward === 'rest') { waves = []; clearT = 1.1; room.calm = 1; room.rest = 1; }
+    const first = run.ch === 'street'; if (run.reward === 'rest') { showBanner('', 'A quiet room. Somebody kept a lamp lit here.'); } else if (run.ch === 'warden') { const Wd = WARDENS[sp.d] || WARDENS[1]; showBanner(Wd.n, Wd.line); } else if (first) startArrive(D, sp.d); else showBanner('', ['', 'Deeper into the market.', 'Further up the stair.', 'The bells are louder here.', 'Into the halls proper.', '', 'The heart of the Glazeworks.', 'The middle of the Garden.', 'The council floor.'][sp.d] || '');
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
     sceneT = Gd ? null : { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
@@ -1029,6 +1031,8 @@ function enterRoom(k, reward, ch) {
     $('bossIntro').innerHTML = Gd ? `<i>${Gd.i}</i><b>${Gd.n.replace('CANTOR ', '')}</b><em>${Gd.q}</em>` : fin ? '<i>the first of the seven cantors</i><b>HOLLIS</b><em>"Be still, Ode. I have been waiting such a long time."</em>' : '<i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em>';
     document.body.classList.add('cine'); const bi = $('bossIntro'); bi.classList.remove('go'); void bi.offsetWidth; bi.classList.add('go'); S.toll(1.3); S.ring(); rum(500, .5, .2);
   }
+  // like Asphodel's traps, the room wakes in stages: some hazards are live from the first wave, the rest stir as each wave falls
+  { const top = Math.min(2, Math.max(0, waves.length - 1)), HZ = [...room.bells, ...room.vents, ...room.ears, ...room.graves]; HZ.forEach((h, i) => { h.lv = top ? i % (top + 1) : 0; }); room.wake = 0; }
   run.log.push({ room: k, ch: run.ch, where: D.name, reward: run.reward, t: 0, dmg: 0 });
 }
 // after a room is cleared: pay out what its door promised, then offer the next two doors
@@ -1074,6 +1078,7 @@ function clearPicks() { for (const p of picks) scene.remove(p.g); picks = []; fo
 function dropReward() {
   const [x, z] = freeSpot(0, 0), r = run.reward;
   if (r === 'meet') { spawnMeet(x, z); hint('meet'); return; }
+  if (r === 'rest') { spawnPick('rest', x, z, { on: () => { payReward(); } }); return; }
   spawnPick(r, x, z, { on: () => { payReward(); } }); showBanner('', 'The Static left something. Take it.'); hint('reward');
 }
 // a letter: Ode's own words from an earlier waking, or a lampbearer's, hidden where the next Ode would find them
@@ -1102,6 +1107,7 @@ function takePage(P) {
 }
 function payReward() {
   const r = run.reward, depth = run.room;
+  if (r === 'rest') { const n = Math.round(pl.maxhp * .35 * (rule('lamp') ? .5 : 1)), g = 4 + depth; pl.hp = Math.min(pl.maxhp, pl.hp + n); run.embers += g; stamp(`Rested +${n} · +${g} glints`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); return; }
   if (r === 'scrap') { const n = 1 + Math.floor(depth / 3); save.scrap += n; store(); stamp(`+${n} scrap`); S.pickup('scrap'); A.music.stinger(1); hint('scrap'); openDoors(); return; }
   if (r === 'tones') { const n = Math.round((6 + depth * 2) * pl.emb * (ROOMS <= 6 ? 2 : 1)); run.embers += n; stamp(`+${n} glints`); S.reward('tones'); hint('tones'); A.music.stinger(1); openDoors(); }
   else if (r === 'mend') { const n = Math.round(pl.maxhp * .4 * (rule('lamp') ? .5 : 1)); pl.hp = Math.min(pl.maxhp, pl.hp + n); stamp(`Mended +${n}`); burst(pa.x, 1, pa.z, 30, C_YEL, 2, 3, .8); S.reward('mend'); A.music.stinger(1); openDoors(); }
@@ -1111,10 +1117,14 @@ function openDoors() {
   door = true; const inDist = !spec().boss && run.ch !== 'hall' && run.ch !== 'guardian', next = inDist ? null : ROUTE[run.room + 1], G0 = run.ch === 'hall' && !spec().boss ? GUARD[spec().d] : null;
   if (G0) { for (const d of DOORS) d.reward = 'guard'; }
   else if (next && next.boss) { for (const d of DOORS) d.reward = next.final ? 'spire' : 'gate'; }
-  else { const pool = ['gift', 'meet', 'meet', 'gift', 'tones', 'mend', 'scrap'], a = pool[ri(pool.length)]; let b = pool[ri(pool.length)]; if (b === a) b = a === 'gift' || a === 'meet' ? (Math.random() < .5 ? 'tones' : 'mend') : 'meet'; DOORS[0].reward = a; DOORS[1].reward = b; if (run.ch === 'street' && spec().d >= 1 && Math.random() < (spec().d === 1 ? .3 : .45)) DOORS[ri(2)].reward = 'warden'; }
+  else { const pool = ['gift', 'meet', 'meet', 'gift', 'tones', 'mend', 'scrap'], a = pool[ri(pool.length)]; let b = pool[ri(pool.length)]; if (b === a) b = a === 'gift' || a === 'meet' ? (Math.random() < .5 ? 'tones' : 'mend') : 'meet'; DOORS[0].reward = a; DOORS[1].reward = b; run.restD = run.restD || {};
+    if (run.ch === 'street' && !run.restD[spec().d] && Math.random() < .16) { DOORS[ri(2)].reward = 'rest'; run.restD[spec().d] = 1; }
+    const one = spec().d <= 2 && run.room > 1 && !DOORS.some(d => d.reward === 'rest') && Math.random() < .3;
+    if (one) DOORS[ri(2)].shut = true;
+    else if (run.ch === 'street' && spec().d >= 1 && Math.random() < (spec().d === 1 ? .3 : .45)) DOORS[ri(2)].reward = 'warden'; }
   for (const d of DOORS) { d.icon.material.map = rewardTex(d.reward); d.icon.material.needsUpdate = true; d.icon.visible = true; }
   hint('doors');
-  showBanner('', G0 ? `A Cantor keeps this district. Both doors lead to ${G0.n.replace('CANTOR ', '')}.` : next && next.final ? 'The top of the city. Both doors lead to Hollis.' : next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : DOORS.some(d => d.reward === 'warden') ? 'A skull on one door: a Warden waits behind it.' : 'Two doors. Choose what waits beyond.');
+  showBanner('', G0 ? `A Cantor keeps this district. Both doors lead to ${G0.n.replace('CANTOR ', '')}.` : next && next.final ? 'The top of the city. Both doors lead to Hollis.' : next && next.boss ? 'The gate is close. Both doors lead to Orsolo.' : DOORS.some(d => d.shut) ? 'One way on. The other door is sealed.' : DOORS.some(d => d.reward === 'rest') ? 'A lamp on one door: a quiet room, no fight.' : DOORS.some(d => d.reward === 'warden') ? 'A skull on one door: a Warden waits behind it.' : 'Two doors. Choose what waits beyond.');
 }
 // Wardens: one of a district's own, grown huge on the Cantors' attention. Behind a skull door, never on the main road.
 const WARDENS = {
@@ -2522,7 +2532,7 @@ function keshAnim(k, dt, look) {
 /* ---------- collision ---------- */
 const solidAt = (x, z, r) => room.pillars.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r) || room.boxes.some(b => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
 function collide(o, r, isPl) {
-  const dz = isPl && door && DOORS.some(d => Math.abs(o.x - d.x) < .9);
+  const dz = isPl && door && DOORS.some(d => !d.shut && Math.abs(o.x - d.x) < .9);
   o.x = clamp(o.x, -HN + r + .05, HN - r - .05); o.z = clamp(o.z, dz ? -HN - 1.2 : -HN + r + .05, HN - r - .05);
   if (room && !(isPl && pa.dashT > 0)) pushOut(room, o, r);
 }
@@ -2551,8 +2561,13 @@ function hazards(dt) {
     if (pl.hush > .45) { pl.hushT = (pl.hushT || 0) - dt; if (pl.hushT <= 0) { pl.hushT = .5; hurtPlayer(3, 'a hush pool', true); } }
   } else { pl.hush = 0; pl.hushT = 0; }
   // bells: telegraph, then toll a ring that hurts everyone, Stilled included
-  const live = !door && clearT === -1 && (waveI > 0 || ents.length);
+  const live0 = !door && clearT === -1 && (waveI > 0 || ents.length);
+  const wk = Math.max(0, waveI - 1); if (live0 && wk > (room.wake || 0)) { room.wake = wk; let n = 0;
+    for (const h of [...room.bells, ...room.vents, ...room.ears, ...room.graves]) if (h.lv === wk) { n++; burst(h.x, 1.2, h.z, 22, [.7, .48, 1], 1.8, 2.5, .8); }
+    if (n) { S.tollWarn(.6); texts.push({ x: pa.x, y: 2.6, z: pa.z, t: 1.4, s: 'The room stirs', c: '#c9a8ff' }); } }
+  const on = h => live0 && (h.lv || 0) <= (room.wake || 0);
   for (const b of room.bells) {
+    const live = on(b);
     if (live) { if (b.t > 1.1 && b.t - dt <= 1.1) S.tollWarn(1.1); b.t -= dt; } const w = live && b.t < 1.1 ? 1 - b.t / 1.1 : 0;
     b.piv.rotation.z = Math.sin(time * 14) * .28 * w + Math.sin(time * 1.3 + b.x) * .03;
     b.tel.material.opacity = w * (.3 + .35 * Math.sin(time * 20) ** 2);
@@ -2564,6 +2579,7 @@ function hazards(dt) {
   const sc = 1 + (run.room - 1) * .16;
   // hush vents: the grate glows, then breathes out a cloud of the Cantors' quiet. Stilled caught in it crack too
   for (const v of room.vents) {
+    const live = on(v);
     if (live) { if (v.t > .9 && v.t - dt <= .9) S.windup('b', .9); v.t -= dt; }
     const w = live && v.t < .9 ? 1 - v.t / .9 : 0; v.puff = Math.max(0, v.puff - dt * 1.6);
     v.glow.material.opacity = v.puff > 0 ? v.puff * .75 : w * (.2 + .35 * Math.sin(time * 24) ** 2); v.glow.scale.setScalar(v.r * (v.puff > 0 ? 1 : .55 + w * .45));
@@ -2575,8 +2591,8 @@ function hazards(dt) {
     }
   }
   // the Stair is open to the sky, and glaze falls from it: a pale circle, then a shatter
-  if (room.drip && live) {
-    room.dripT = (room.dripT == null ? 1.5 : room.dripT) - dt;
+  if (room.drip && live0) {
+    room.dripT = (room.dripT == null ? 1.5 : room.dripT) - dt * (1 + .35 * (room.wake || 0));
     if (room.dripT <= 0) {
       room.dripT = room.drip.rate * rnd(.7, 1.3); const near = Math.random() < .55;
       const x = clamp(near ? pa.x + rnd(-2.2, 2.2) : rnd(-HN + 1, HN - 1), -HN + .8, HN - .8), z = clamp(near ? pa.z + rnd(-2.2, 2.2) : rnd(-HN + 1, HN - 1), -HN + .8, HN - .8);
@@ -2595,6 +2611,7 @@ function hazards(dt) {
   drips = drips.filter(d => { if (d.t <= 0) { scene.remove(d.m); scene.remove(d.blob); return false; } return true; });
   // the Honoured Garden's lit stones: come near one and it brightens, then one of the Honoured gets up in front of it
   for (const gv of room.graves) {
+    const live = on(gv);
     const near = Math.hypot(pa.x - gv.x, pa.z - gv.z) < 3.6, alive = ents.filter(e => !e.dying).length + tele.length;
     if (live && near && alive < 10) gv.cd -= dt; const w = live && near && gv.cd < 1.2 ? 1 - Math.max(0, gv.cd) / 1.2 : 0;
     gv.mat.opacity = .6 + w * .4 + Math.sin(time * (3 + w * 20)) * .15; gv.pool.material.opacity = .12 + w * .4;
@@ -2602,7 +2619,7 @@ function hazards(dt) {
   }
   // the Listening Halls' ears: strike near one and it hears you, glows, and spits hush back
   for (const e of room.ears) {
-    e.cd -= dt; const heard = live && pl.loud > 0 && Math.hypot(pa.x - e.x, pa.z - e.z) < 8;
+    const live = on(e); e.cd -= dt; const heard = live && pl.loud > 0 && Math.hypot(pa.x - e.x, pa.z - e.z) < 8;
     e.charge = heard && e.cd <= 0 ? e.charge + dt : Math.max(0, e.charge - dt * .5);
     e.eye.material.color.setRGB(.1 + e.charge * 1.0, .06 + e.charge * .3, .19 + e.charge * 1.4);
     if (e.charge > .7) { e.charge = 0; e.cd = 3.2; hint('ear'); const an = Math.atan2(pa.x - e.x, pa.z - e.z); fireShot(e.x, e.z, an, 4.6, 9 * sc, 'a Listening Ear'); fireShot(e.x, e.z, an + .3, 4.6, 9 * sc, 'a Listening Ear'); fireShot(e.x, e.z, an - .3, 4.6, 9 * sc, 'a Listening Ear'); S.shot(); burst(e.x, 2.1, e.z, 12, C_RED, 2, 2, .5); }
@@ -2667,7 +2684,7 @@ function update(dt) {
   }
   collide(pa, pl.r, true);
   const nd = DOORS.reduce((a, d) => Math.abs(pa.x - d.x) < Math.abs(pa.x - a.x) ? d : a);
-  if (door && pa.z < -HN + 1.4 && Math.abs(pa.x - nd.x) < 1.6) { pa.x += (nd.x - pa.x) * Math.min(1, dt * 6); if (pa.z < -HN + .8) pa.z -= dt * 3; }
+  if (door && !nd.shut && pa.z < -HN + 1.4 && Math.abs(pa.x - nd.x) < 1.6) { pa.x += (nd.x - pa.x) * Math.min(1, dt * 6); if (pa.z < -HN + .8) pa.z -= dt * 3; }
   pa.group.position.x = pa.x; pa.group.position.z = pa.z;
   // the Stillness glazes Ode's hands to porcelain as they weaken
   { // hurt and holding on: below a third of HP Ode hunches, shortens the stride and lets the head hang a little
@@ -2676,7 +2693,7 @@ function update(dt) {
   pa.U.uControl.value = Math.max(pa.U.uControl.value, .12 + (1 - pl.hp / pl.maxhp) * .78, pl.glazeT > 0 ? .5 + pl.glazeT * .6 : 0, .12 + holdNow() * .85); pa.control = Math.max(pa.control || 0, holdNow() * .9);
   pa.U.uDesat.value = Math.max(pa.U.uDesat.value, (1 - pl.hp / pl.maxhp) * .35);
   G.uTorchPos.value.set(pa.x + Math.sin(pa.yaw) * .35, 1.55, pa.z + Math.cos(pa.yaw) * .35);
-  if (playing && door && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
+  if (playing && door && !nd.shut && pa.z < -HN - .5) { logRoom(); const nr = nd.reward; if (nr === 'guard') enterRoom(run.room, 'gift', 'guardian'); else if (!spec().boss && run.ch !== 'hall' && run.ch !== 'guardian') enterRoom(run.room, nr === 'warden' ? 'gift' : nr, nr === 'warden' ? 'warden' : 'hall'); else enterRoom(run.room + 1, nr === 'gate' || nr === 'spire' ? 'gift' : nr, 'street'); return; }
   if (playing) hazards(dt);
 
   /* waves */
@@ -3441,7 +3458,7 @@ function hud() {
 function sceneFx() {
   { const b = Math.sin(time * 2.2) > .2 ? 1 : .15; towerLight.material.opacity = b; towerHalo.material.opacity = .2 * b; skyline.visible = !atCamp(); CAMPW.g.visible = atCamp(); }
   const bossRoom = run && (spec().boss || run.ch === 'guardian');
-  for (const d of DOORS) { d.seal.visible = !door && !atCamp(); d.light.visible = door; d.seal.material.opacity = (bossRoom ? .8 : .45) + .2 * Math.sin(time * 6); d.icon.visible = door && !!d.reward && !atCamp(); d.icon.position.y = 3.9 + Math.sin(time * 2.5 + d.x) * .08; }
+  for (const d of DOORS) { d.seal.visible = (!door || d.shut) && !atCamp(); d.light.visible = door && !d.shut; d.seal.material.opacity = d.shut && door ? .85 : (bossRoom ? .8 : .45) + .2 * Math.sin(time * 6); d.icon.visible = door && !d.shut && !!d.reward && !atCamp(); d.icon.position.y = 3.9 + Math.sin(time * 2.5 + d.x) * .08; }
   PU.uPx.value = H * DPR / Math.max(.01, cam.top - cam.bottom);
   PL[0].n = PL[1].n = 0;
   for (const p of parts) {

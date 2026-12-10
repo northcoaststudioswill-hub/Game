@@ -184,6 +184,15 @@ Vell's torn-off bells land on the deck and stay there as cover; strike one and i
 
 Every chamber outside the big fights has a few little clusters of breakable things by the walls and in the open: clay pots and crates in the Market and the Glazeworks, porcelain urns on the Stair, in the Halls and the Seven Seats, crates in the Bellyard, grave lamps in the Garden. A strike or a dash smashes them. About half drop a few glints, and now and then one holds a balm (more often when Ode is below half health).
 
+## How rooms unfold
+
+A few rules borrowed from how Hades paces its chambers, rebuilt for Halcyon:
+
+- **The room wakes in stages.** When you walk in, only some of its bells, vents, ears and lit stones are live. Each time a wave falls, more of them stir (a violet flare and a soft toll: "The room stirs"). On the Stair the glaze falls faster as the room wakes.
+- **A lamp on a door means a quiet room.** At most once per district, one door may show a lamp. Behind it there's no fight, just a lamp someone kept lit. It mends about a third of your health and gives a few glints.
+- **Early on, sometimes only one way on.** In the Market and the Stair, one door is sometimes sealed. Choices widen as you climb.
+- **A skull on a door is a Warden** (as before): a harder fight off the main road.
+
 ## Ranks
 
 Ode keeps growing across runs. Everything earns experience, and it is never lost: waking a Stilled (+2), stilling any foe (+1), a Warden (+10), a Cantor (+25), clearing a room (+3). A rank-up shows a short card and takes effect at once.
