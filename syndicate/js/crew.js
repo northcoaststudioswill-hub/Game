@@ -267,22 +267,24 @@
     on('[data-job]', el => { const p = el.dataset.job.split(':'), t = st.tally[+p[0]], j = G.JOBS.find(q => q.id === p[1]); t.job = { id: j.id, left: j.fights }; if (st.second === +p[0]) st.second = null; G.save(); ui.tally(); if (G.world.cache.hideout) G.world.cache.hideout.refresh(); });
     on('[data-sec]', el => { const i = +el.dataset.sec; st.second = st.second === i ? null : i; G.save(); ui.tally(); });
   };
+  let trial = null;       // the piece you are trying on: the first tap shows it on you, the second buys it
   ui.tailor = function (tab) {
-    const st = G.state, c = cosOf(st), rk = G.rankOf(st.respect); tab = tab || 'dye';
+    const st = G.state, c = cosOf(st), rk = G.rankOf(st.respect); tab = tab || 'dye'; if (trial && (G.COSMETICS.find(q => q.id === trial) || {}).slot !== tab) trial = null;
     let h = '<div class="card"><h2>The Tailor’s Rack</h2><div class="tl-top"><span id="tlp"></span><div><p class="dim">Nothing here makes you hit harder. It makes them remember who hit them. You have <b>' + st.coin + '</b> coin.</p><div class="chips">' +
       SLOTS.map(s => '<button class="chip' + (s[0] === tab ? ' sel' : '') + '" data-tab="' + s[0] + '">' + s[1] + '</button>').join('') + '</div></div></div>';
     h += '<div class="ab-row"><div class="ab-ic pas">∅</div><div class="ab-tx"><b>Plain</b><p>As the Guild issued it.</p></div>' + (c[tab] ? '<button data-eq="">Wear</button>' : '<span class="lock">Worn</span>') + '</div>';
     G.COSMETICS.filter(x => x.slot === tab).forEach(x => {
       const own = c.owned[x.id], worn = c[tab] === x.id, locked = rk < x.rank; if (x.rank > 5 && !own) return;       // prizes only show once won
       h += '<div class="ab-row' + (locked && !own ? ' lockedrow' : '') + '"><div class="ab-ic pas" style="color:' + (tab === 'dye' ? '#' + G.DYES[x.id].cloth.toString(16).padStart(6, '0') : tab === 'weapon' ? '#' + G.WSKIN[x.id].glow.toString(16).padStart(6, '0') : x.color ? '#' + x.color.toString(16).padStart(6, '0') : 'var(--gold)') + '">' + ({ dye: '●', head: '♛', back: '❖', weapon: '⚔', aura: '✺' })[tab] + '</div><div class="ab-tx"><b>' + x.name + '</b><p>' + x.desc + '</p></div>' +
-        (worn ? '<span class="lock">Worn</span>' : own ? '<button class="big" data-eq="' + x.id + '">Wear</button>' : locked ? '<span class="lock">' + G.RANKS[x.rank].name + '</span>' : '<button class="big" data-buy="' + x.id + '"' + (st.coin < x.cost ? ' disabled' : '') + '>' + x.cost + ' coin</button>') + '</div>';
+        (worn ? '<span class="lock">Worn</span>' : own ? '<button class="big" data-eq="' + x.id + '">Wear</button>' : locked ? '<span class="lock">' + G.RANKS[x.rank].name + '</span>' : '<button class="' + (trial === x.id ? 'big' : '') + '" data-buy="' + x.id + '"' + (st.coin < x.cost && trial === x.id ? ' disabled' : '') + '>' + (trial === x.id ? 'Buy · ' + x.cost : 'Try on · ' + x.cost) + '</button>') + '</div>';
     });
     h += '<div class="row end"><button id="b">Back to the Fence</button><button class="big" id="x">Done</button></div></div>';
     show(h);
-    document.getElementById('tlp').appendChild(G.portrait(G.lookOf(st.hero, st), 120));
-    on('#x', () => { ui.close(); ui.topbar(); G.world.walker.key = ''; if (G.scene === 'hub') G.world.enter('hub', { x: G.world.walker.x, z: G.world.walker.z }); });
-    on('#b', () => { if (G.scene === 'hideout') { ui.close(); ui.topbar(); } else ui.shop(); }); { const bb = document.querySelector('#panel #b'); if (bb && G.scene === 'hideout') bb.textContent = 'Close'; } on('[data-tab]', el => ui.tailor(el.dataset.tab));
-    on('[data-eq]', el => { c[tab] = el.dataset.eq || null; G.save(); G.sfx('place'); ui.tailor(tab); ui.topbar(); });
-    on('[data-buy]', el => { const x = G.COSMETICS.find(q => q.id === el.dataset.buy); st.coin -= x.cost; c.owned[x.id] = true; c[tab] = x.id; G.save(); G.sfx('coin'); ui.tailor(tab); ui.topbar(); });
+    { const keep = c[tab]; if (trial) c[tab] = trial; try { document.getElementById('tlp').appendChild(G.portrait(G.lookOf(st.hero, st), 120)); } finally { c[tab] = keep; } }
+    if (trial) { const tx = G.COSMETICS.find(q => q.id === trial), d = document.querySelector('#panel .tl-top .dim'); if (tx && d) d.insertAdjacentHTML('afterend', '<p class="note">Trying on <b>' + tx.name + '</b>. ' + (st.coin < tx.cost ? 'You need ' + tx.cost + ' coin to keep it.' : 'Buy it to keep it.') + '</p>'); }
+    on('#x', () => { trial = null; ui.close(); ui.topbar(); G.world.walker.key = ''; if (G.scene === 'hub') G.world.enter('hub', { x: G.world.walker.x, z: G.world.walker.z }); });
+    on('#b', () => { trial = null; if (G.scene === 'hideout') { ui.close(); ui.topbar(); } else ui.shop(); }); { const bb = document.querySelector('#panel #b'); if (bb && G.scene === 'hideout') bb.textContent = 'Close'; } on('[data-tab]', el => ui.tailor(el.dataset.tab));
+    on('[data-eq]', el => { trial = null; c[tab] = el.dataset.eq || null; G.save(); G.sfx('place'); ui.tailor(tab); ui.topbar(); });
+    on('[data-buy]', el => { const x = G.COSMETICS.find(q => q.id === el.dataset.buy); if (trial !== x.id) { trial = x.id; G.sfx('ui'); return ui.tailor(tab); } if (st.coin < x.cost) return; trial = null; st.coin -= x.cost; c.owned[x.id] = true; c[tab] = x.id; G.save(); G.sfx('coin'); ui.tailor(tab); ui.topbar(); });
   };
 })();
