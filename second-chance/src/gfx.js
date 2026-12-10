@@ -635,18 +635,6 @@
   /* ---------- effects: pooled sprites and ground decals ---------- */
   const FX = G.fx = { live: [], pool: { s: [], g: [] } };
   const wordTex = {};
-  function wordTexture(text, fill) {
-    const key = text + fill; if (wordTex[key]) return wordTex[key];
-    return (wordTex[key] = canvasTex(512, 256, (g, w, h) => {
-      g.translate(w / 2, h / 2); g.rotate(-0.08);
-      g.font = 'italic 900 150px Impact, "Arial Black", "Helvetica Neue", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let tw = g.measureText(text).width; const sc = Math.min(1, 440 / tw); g.scale(sc, 1);
-      g.lineJoin = 'round'; g.lineWidth = 34; g.strokeStyle = '#07070d'; g.strokeText(text, 0, 8);
-      g.lineWidth = 16; g.strokeStyle = '#ffffff'; g.strokeText(text, 0, 8);
-      g.fillStyle = '#07070d'; g.fillText(text, 7, 15);
-      g.fillStyle = fill; g.fillText(text, 0, 8);
-    }));
-  }
   const groundGeo = new THREE.PlaneGeometry(1, 1); groundGeo.rotateX(-Math.PI / 2);
   FX.spawn = function (o) {
     const ground = !!o.ground, pool = FX.pool[ground ? 'g' : 's'];

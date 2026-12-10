@@ -61,8 +61,13 @@
     { n: 19, night: 'FRIDAY, ONE WEEK', title: 'ONE WEEK', where: 'Ferry Street, a week later', act: 'weekend', cp: { area: 'canal', at: 'bridge' }, flags: Object.assign({}, tue, wedOut, wedDone, thuDone), then: () => SC.story.startFinale() },
     { n: 20, night: 'FRIDAY, ONE WEEK', title: 'ELEVEN FORTY-SEVEN', where: 'Halloran Alley', act: 'weekend', cp: { area: 'block', at: 'ferry' }, flags: Object.assign({}, tue, wedOut, wedDone, thuDone, { finale: 1, f_lethe: 1 }) }];
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
-  function backup() { if (ls.get(BAK)) return; const b = {}; KEYS.forEach(k => { b[k] = ls.get(k); }); ls.set(BAK, JSON.stringify(b)); }
-  SC.restoreOwnGame = function () { const raw = ls.get(BAK); if (!raw) return; const b = JSON.parse(raw); KEYS.forEach(k => ls.set(k, b[k] === undefined ? null : b[k])); ls.set(BAK, null); SC.toTitle(); };
+  // the player's own game is copied aside when a chapter starts, unless a chapter session is already running (then the
+  // copy already holds their own game); NEW GAME ends the session and drops the copy, so a new game is never lost
+  const CHS = 'second-chance-chapter-session';
+  function backup() { if (ls.get(BAK) && ls.get(CHS)) return; const b = {}; KEYS.forEach(k => { b[k] = ls.get(k); }); ls.set(BAK, JSON.stringify(b)); ls.set(CHS, '1'); }
+  SC.ownNewGame = () => { ls.set(BAK, null); ls.set(CHS, null); };
+  SC.restoreOwnGame = function () { const raw = ls.get(BAK); if (!raw) return; let b; try { b = JSON.parse(raw); } catch (e) { b = null; }
+    if (b && typeof b === 'object') KEYS.forEach(k => ls.set(k, b[k] === undefined ? null : b[k])); ls.set(BAK, null); ls.set(CHS, null); SC.toTitle(); };
   SC.startChapter = function (c, path) {
     SC.chapterReady = false;
     backup();
@@ -114,11 +119,10 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a frame that will not take it */ }
     location.reload();
   };
-  SC.switchPart = n => SC.toTitle();   // older buttons
   function boot() {
     // #weekend (or the older #part2) starts on Saturday's script directly: a way in for tests and for working on it
     const dev = /part2|weekend/i.test(location.hash);
-    SC.storyOne = SC.story; SC.part = dev ? 2 : 1;
+    SC.storyOne = SC.story;
     G.init(document.getElementById('gl'));
     if (!dev) SC.world.loadArea('block', null);
     pl.init(); SC.cam.init(); SC.input.init(); SC.ui.init();

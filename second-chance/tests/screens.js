@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
-  const dir = process.argv[2] || '.', idx = 'file://' + path.resolve(__dirname, '../index.html');
+  const dir = process.argv[2] || require('os').tmpdir(), idx = 'file://' + path.resolve(__dirname, '../index.html');
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const sizes = process.env.VW ? [[+process.env.VW, +process.env.VH]] : [[390, 844], [1920, 1080]];
   let ok = true; const report = [];

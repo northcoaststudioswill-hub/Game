@@ -19,6 +19,16 @@
   /* ---------- saving ---------- */
   // for cases.js: the night's flags and its save
   S.flags = () => F; S.saveNow = () => save();
+  // a finished night, its end card closed (KEEP WALKING, TITLE, or the game shut on it): the pause menu offers the next one
+  S.nextNight = () => {
+    if (S.scene || S.enc || S.trial && S.trial.on || F.f_done) return null;
+    if (F.thursday) return F.u_verdict && !F.finale ? { label: 'ON TO FRIDAY', go: () => S.startFinale() } : null;
+    if (F.wednesday) return F.w_josie ? { label: 'ON TO THURSDAY', go: () => S.startThursday() } : null;
+    if (F.tuesday) return F.t_close ? { label: 'ON TO WEDNESDAY', go: () => S.startWednesday() } : null;
+    if (F.monday) return F.m_deal ? { label: 'ON TO TUESDAY', go: () => S.startTuesday() } : null;
+    if (F.sunday) return F.ending ? { label: 'ON TO MONDAY', go: () => S.startMonday() } : null;
+    return F.debrief ? { label: 'ON TO SUNDAY', go: () => sunday() } : null;
+  };
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
   S.met = who => { if (!F['m_' + who]) { F['m_' + who] = 1; save(); } };
   S.known = () => { const k = {}; ['nell', 'clerk', 'otis', 'josie', 'voss', 'mags'].forEach(w => { k[w] = 1; }); if (F.word) k.ida = 1; if (F.inside) k.cole = 1; if (F.opened) k.almoner = 1; if (F.rosa_met) k.rosa = 1; if (F.monday || F.tuesday) ['mercy', 'almoner', 'ida', 'cole'].forEach(w => { k[w] = 1; }); if (F.tuesday) k.holloway = 1; if (F.wednesday) k.abernethy = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_') k[f.slice(2)] = 1; }); return k; };
@@ -200,7 +210,7 @@
   // the notebook's four pages in a ring, for a controller's shoulder buttons: jobs, what I know, who's who, cases
   S.nbGo = function (name) { const back = S.nbBack; U.closeMenu();
     if (name === 'jobs') S.openBoard('jobs', back); else if (name === 'clues') openCase(back);
-    else if (name === 'cast') U.cast(() => S.openBoard('jobs', back)); else if (U.casesPage) U.casesPage(() => S.openBoard('jobs', back)); }; S.endCards = () => ({ sat: endCard, sun: endPartTwo });
+    else if (name === 'cast') U.cast(() => S.openBoard('jobs', back)); else if (U.casesPage) U.casesPage(() => S.openBoard('jobs', back)); };
   function boardTip() {
     if (F.tip_board || !F.notebook) return;
     if (DEDS.some(d => !d.bonus && F['c_' + d.a] && F['c_' + d.b] && !F['ded_' + d.id])) { F.tip_board = 1; after(3.2, () => U.toast('TWO THINGS IN THE NOTEBOOK BELONG TOGETHER. *NOTES, WHAT I KNOW*: PIN THEM.', 4.5)); }
@@ -274,10 +284,8 @@
     else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.clean ? ' · don\'t get hit' : ''); }
     else if (S.enc && S.enc.id === 'gang') t = 'THE BELL LANE GANG';
     else if (S.chase && S.chase.kind === 'pickpocket') { t = 'CATCH THE KID WITH YOUR SCRIP'; g = S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }; }
-    else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : S.enc.id === 'fin' ? 'THE ARITHMETIC' : 'PUT THEM DOWN';
-    else if (S.enc && S.enc.id === 'patrol') t = 'THE GREY MEN ON THE LANDING';
-    else if (S.enc && S.enc.id === 'grey1') t = 'THE MEN IN GREY. GET ROUND THEM.';
-    else if (S.enc && S.enc.id === 'lethe') t = 'THE GREY MEN, IN THE LETHE';
+    else if (S.enc) t = { crypt: 'PUT THE LANTERN MEN DOWN FIRST', mercy: 'MOTHER MERCY', lock: 'HOLD THE BANK. THE LANTERN MEN FIRST.', fin: 'THE ARITHMETIC',
+      patrol: 'THE GREY MEN ON THE LANDING', grey1: 'THE MEN IN GREY. GET ROUND THEM.', lethe: 'THE GREY MEN, IN THE LETHE' }[S.enc.id] || 'PUT THEM DOWN';
     else if (F.finale) { const o = finaleGoal(); t = o[0]; g = o[1]; }
     else if (F.thursday) { const o = thursdayGoal(); t = o[0]; g = o[1]; }
     else if (F.wednesday) { const o = wednesdayGoal(); t = o[0]; g = o[1]; }
@@ -994,7 +1002,7 @@
   S.sunday = sunday;
   function sundayGoal() {
     if (S.chase) return ['CATCH THE ALMONER. HE HAS THE BOOK.', S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }];
-    if (F.ending) return [F.nell_end ? 'SUNDAY\'S DONE. CANAL STREET IS YOURS.' : 'SUNDAY\'S DONE. NELL\'S AT THE STALL.', F.nell_end ? null : aim('canal', -15.6, 0, 7.6)];
+    if (F.ending) return [F.nell_end ? 'SUNDAY\'S DONE. ON TO MONDAY FROM THE PAUSE MENU.' : 'SUNDAY\'S DONE. NELL\'S AT THE STALL.', F.nell_end ? null : aim('canal', -15.6, 0, 7.6)];
     if (finaleReady()) return [F.book ? 'LOCK 4. FINISH IT.' : 'LOCK 4. TEN-FIFTY. THE LOADING.', aim('canal', 9.6, 0, -8.6)];
     if (F.josie_note && !F.josie_done) return ['THE OWL DINER. THE BACK BOOTH.', aim('diner', 4.3, 0, 2.8)];
     const hask = () => !F.hask_ok ? ['HASK. THE OWL DINER, AT THE COUNTER.', aim('diner', -4.0, 0, -0.6)] : !F.key ? ['THE PADDLE KEY: BEHIND THE LOCKHOUSE DOOR', aim('canal', 35, 0, -15.2)] : ['LOCK 4: WIND THE PADDLES', aim('canal', 26.5, 0, 6.4)];
@@ -1384,7 +1392,7 @@
     if (!F.m_door) return ['THE HOUSE AT THE TOP', aim('hill', -3, 9.6, -17.8)];
     if (!F.m_met) return ['UP THE STAIRS. SHE\'S WAITING.', aim('house', 0, 3.6, -15.2)];
     if (!F.m_deal) return ['MRS. CALDER', aim('house', 0, 3.6, -15.2)];
-    return ['TUESDAY NIGHT: THE LETHE. OTIS GREER OWES.', null];
+    return ['MONDAY\'S DONE. ON TO TUESDAY FROM THE PAUSE MENU.', null];
   }
   function popCanalMonday() {
     mark('cross', -9.2, 0, 9.4);
@@ -1567,7 +1575,7 @@
     if (!F.c_ghost || !F.c_tab) return ['WHAT DOES OTIS OWE? IT\'S A BAR: SOMEBODY ALWAYS TALKS.', !F.c_ghost ? aim('block', -14.6, 0, 28.2) : aim('block', -6.9, 0, 30.4)];
     if (!F.t_confess) return ['PUT IT TO OTIS', aim('block', -11, 0, 28.6)];
     if (!F.t_close) return ['CLOSING TIME', null];
-    return ['TUESDAY, TO BE CONTINUED', null];
+    return ['TUESDAY\'S DONE. ON TO WEDNESDAY FROM THE PAUSE MENU.', null];
   }
   let otisP = null, ghostP = null, doorGrey = [];
   /* the Lethe's sign, off: the one on Ferry Street and the one down the side, and the light they throw */
@@ -1702,7 +1710,7 @@
     if (!F.w_out) return ['MR. ABERNETHY', aim('court', -7.0, 0, 2.5)];
     if (!F.w_terms) return ['THE HOUSE ON THE RISE. SHE HAS PAGE NINE.', aim('house', 0, 3.6, -15.2)];
     if (!F.w_josie) return ['JOSIE. SHE\'S ON THE LIFT BRIDGE.', aim('canal', -28.4, 0, 0.6)];
-    return ['WEDNESDAY, TO BE CONTINUED', null];
+    return ['WEDNESDAY\'S DONE. ON TO THURSDAY FROM THE PAUSE MENU.', null];
   }
   SC.cineDef('wed.open', () => ({ title: 'Wednesday: the cold open', music: 'still', shots: [
     { card: 'WEDNESDAY  ·  11:10 PM  ·  THE HALL OF JUSTICE', at: [3.4, 2.3, -3.6], look: [0, 2.0, 8.6], to: [2.8, 2.2, -2.4], fov: 44,
@@ -1968,7 +1976,7 @@
     if (!F.u_josie) return ['JOSIE. ASK HER EXACTLY WHAT HAPPENED.', aim('canal', -28.4, 0, 0.6)];
     if (!F.u_court) return ['MIDNIGHT. WALK HER TO THE COURTHOUSE.', aim('canal', -28.4, 0, 0.6)];
     if (!F.u_verdict) return ['HER COURT', null];
-    return ['THURSDAY, TO BE CONTINUED', null];
+    return ['THURSDAY\'S DONE. ON TO FRIDAY FROM THE PAUSE MENU.', null];
   }
   SC.cineDef('thu.open', () => ({ title: 'Thursday: the cold open', music: 'still', shots: [
     { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38,
@@ -2453,18 +2461,6 @@
     const o = [pl.pos.x, pl.pos.y + 1.5, pl.pos.z, 4.2, 0.9, 0.05, pl.yaw + PI];
     SC.cine(id, () => { if (S.lastObj) U.toast('WHERE I\'D GOT TO: *' + S.lastObj + '*', 3.4); }, { cam: { orbit: o, fov: 42 } });
   };
-  function endMondayOne() {
-    fade(false);
-    const st = pl.stats;
-    U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>The house at the top of the Rise. Somebody up the stairs who holds the pen. Monday is not over.</p>' +
-      stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
-      '<tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
-      '<p class="sub">The next part of Monday is still being written. You can keep walking the Rise and Canal Street.</p>' +
-      '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
-      { k: () => { U.closeMenu(); fade(false); scene(false); S.go('hill', 'top'); }, t: () => { U.closeMenu(); SC.toTitle(); } });
-    U.freeze = true;
-  }
   function endPartTwo() {
     const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
     U.openMenu('<div class="card"><div class="tag">SUNDAY NIGHT</div><h2 style="margin-top:8px">END OF SUNDAY</h2><p>' +

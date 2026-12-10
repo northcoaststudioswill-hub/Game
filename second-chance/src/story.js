@@ -1263,7 +1263,7 @@
     cam.move(v3(-3.4, 0.7, 17), v3(-1.9, 1.45, 12.5), v3(-2.2, 1.0, 17.6), v3(-1.7, 1.5, 12.5), 40, 46);
     // one game: New Game starts Friday and clears the weekend; Continue goes to whichever night you were in
     const weekend = SC.savedAct() === 'weekend';
-    U.title(S.hasSave() || weekend, () => { try { localStorage.removeItem('second-chance-p2-v1'); } catch (e) { /* no storage */ } SC.setAct('friday'); S.newGame(); },
+    U.title(S.hasSave() || weekend, () => { try { localStorage.removeItem('second-chance-p2-v1'); } catch (e) { /* no storage */ } if (SC.ownNewGame) SC.ownNewGame(); SC.setAct('friday'); S.newGame(); },
       () => { if (weekend) SC.toAct('weekend', 'load'); else S.load(); }, { other: { label: 'CHAPTERS', go: () => SC.openChapters(S.title) } });
   };
   S.newGame = function () {
