@@ -1535,6 +1535,24 @@ prints the report. kit.perfCheck() -> { phoneFps, frameMs, parts, counts, findin
 
 kit: `perfCheck`, `perfFix`, `perfFixes`
 
+## persona
+
+*kits · on · needs character, motion · uses faces, hero*
+
+```
+PERSONA: everyone walks like themself. A persona (confidence, vigour, anxiety, discipline, grace, age, tiredness, each
+0..1) shapes a layer over the walk and the stand: how far she leans, where the head hangs, shoulders shrugged or
+proud, how big the arm swing is, the hip sway and twist, the pace, a tremble when worn out. While someone talks,
+their hands beat with the words and the head nods (big and open when confident, small and close when anxious).
+Acted gestures for talk and cutscenes: shrug, nod, no (head shake), think (hand to chin), sigh, scoff, beckon, fist.
+Persona comes from a design's "persona" (a preset name or numbers) or "gait"; else from its face temperament
+(kits/faces), else it is plain. Presets: proud, timid, weary, swagger, brisk, graceful, elder, sneaky, hulking, plain.
+Game file: "persona": false turns it off. Kit: setPersona(c, preset | {numbers}), personaOf(c), gesture(c, name, secs),
+gestures(), personas(). Event: gesture (c, name).
+```
+
+kit: `gesture`, `gestures`, `personaOf`, `personas`, `setPersona`
+
 ## physics
 
 *kits · on · needs level, motion, character, sound, render, camera · uses props*

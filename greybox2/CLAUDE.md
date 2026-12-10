@@ -258,6 +258,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   by two-bone IK in the thorax frame onto `level.groundAt`; feet step when left behind (tripods, landing ahead by the
   velocity), body lift/pitch/roll from the feet, front legs strike on `rear` or an enemy bite, curl when dead. Enemy kind
   `beetle`; prompter words ant, beetle, mantis, roach.
+- Persona (kits/persona): a motion afterPose layer + a `speed` hook from a design's `persona`/`gait` (preset or numbers)
+  or its face temper; values are relative to plain, so plain changes nothing. Joint signs: spine x+ leans forward,
+  shoulder x- lifts the arm forward, elbow x- bends, clavicle z is up on L and down on R. `kit.gesture(c, name)`.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.
