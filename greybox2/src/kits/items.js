@@ -369,12 +369,13 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
     }
     aimRay.point.copy(aimRay.o).addScaledVector(aimRay.d, hitD);
     let bestD = hitD;
+    const dev = gb.input.player(C.player >= 0 ? C.player : 0).device, assist = dev === 'touch' ? 0.045 : dev === 'pad' ? 0.03 : 0;   // aim assist: thumbs get a wider pull
     for (const t of itemTargets()) {   // something close to the line wins
       vJ.set(t.pos.x, t.pos.y + t.h * 0.55, t.pos.z);
       const along = vJ.clone().sub(aimRay.o).dot(aimRay.d);
       if (along < start || along > bestD) continue;
       const off = vK.copy(aimRay.o).addScaledVector(aimRay.d, along).distanceTo(vJ);
-      if (off < t.r + 0.35 + along * 0.015) { bestD = along; aimRay.target = t; aimRay.point.copy(vJ); }
+      if (off < t.r + 0.35 + along * (0.015 + assist)) { bestD = along; aimRay.target = t; aimRay.point.copy(vJ); }
     }
   }
   // Reach: turn shoulder and elbow so the hand lands on a point (a few rounds of cyclic coordinate descent).

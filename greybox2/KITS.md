@@ -842,6 +842,22 @@ the whole game.
 
 kit: `form`, `transform`
 
+## gaps
+
+*kits · on · needs character, hero, ui · uses juice, sound, particles*
+
+```
+GAPS: jumps worth a name. A gap is a take-off box and a landing box; leave one and land in the other in one jump and
+it scores with its name ("Fountain Gap!"). Big jumps score anyway: Big air (long hang time), Long jump (far), Step up
+(landing well above the take-off), Drop in (a long fall landed on her feet), Wall kick (off a wall jump).
+Scores feed the combo counter when kits/juice is on; a gap scores full the first time, half after that.
+{ "type": "gap", "name": "Fountain Gap", "from": [x0, z0, x1, z1], "to": [x0, z0, x1, z1], "points": 300 }
+Game file: "gaps": { "auto": true } ("auto": false keeps only named gaps). Kit: gaps() -> found list, gapScore().
+Event: gap (name, points).
+```
+
+kit: `gaps`, `gapScore`
+
 ## goals
 
 *kits · on · needs render, character, sound, ui*

@@ -6454,12 +6454,13 @@ GB.module('items', { needs: ['level', 'motion', 'character', 'sound', 'render', 
     }
     aimRay.point.copy(aimRay.o).addScaledVector(aimRay.d, hitD);
     let bestD = hitD;
+    const dev = gb.input.player(C.player >= 0 ? C.player : 0).device, assist = dev === 'touch' ? 0.045 : dev === 'pad' ? 0.03 : 0;   // aim assist: thumbs get a wider pull
     for (const t of itemTargets()) {   // something close to the line wins
       vJ.set(t.pos.x, t.pos.y + t.h * 0.55, t.pos.z);
       const along = vJ.clone().sub(aimRay.o).dot(aimRay.d);
       if (along < start || along > bestD) continue;
       const off = vK.copy(aimRay.o).addScaledVector(aimRay.d, along).distanceTo(vJ);
-      if (off < t.r + 0.35 + along * 0.015) { bestD = along; aimRay.target = t; aimRay.point.copy(vJ); }
+      if (off < t.r + 0.35 + along * (0.015 + assist)) { bestD = along; aimRay.target = t; aimRay.point.copy(vJ); }
     }
   }
   // Reach: turn shoulder and elbow so the hand lands on a point (a few rounds of cyclic coordinate descent).
@@ -18138,6 +18139,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Pixel face portraits', 'module', 'A made-up 32x32 face for any name (the same name, the same face): skin, ten hair styles, beards, moods, marks, a shirt. The talk box shows them for every speaker (kits/portraits).', 'kit.portrait(name, { skin, hair, shirt, mood }) -> data URL; kit.portraitCanvas(name)', 'portrait portraits face faces avatar pixel face profile picture talking head dialogue picture npc face mugshot'],
     ['Save safety', 'module', 'Each save keeps the one before it and the first save of the day; a damaged save loads the one before instead (kits/missions).', 'kit.saveBackups(slot) -> { now, prev, day }; kit.load() falls back by itself', 'save backup backups corrupted save damaged save previous save restore fallback load'],
     ['Glitch look', 'module', 'A broken-signal screen: torn bands slide sideways, colour splits, blocks drop out. A look, a short burst, or a wipe (kits/post).', '"post": { "look": "glitch" } or { "tear": 0.3 }; kit.postGlitch(secs, strength); kit.postTransition("glitch")', 'glitch glitchy screen tear corrupted datamosh broken signal static simulation hacked digital distortion'],
+    ['Named gaps and jump tricks', 'thing', 'A take-off box and a landing box make a named gap that scores when she jumps it; big jumps score anyway: Big air, Long jump, Step up, Drop in, Wall kick (kits/gaps). Points feed the combo counter.', '{ "type": "gap", "name": "Fountain Gap", "from": [x0, z0, x1, z1], "to": [x0, z0, x1, z1], "points": 300 }; "gaps": { "auto": false }; kit.gaps(); kit.gapScore(); event gap', 'gap gaps named gap trick tricks skate jump score big air long jump stunt parkour points secret jump'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -18345,6 +18347,171 @@ GB.module('forms', { needs: ['character', 'creatures', 'motion', 'sound', 'rende
   });
   return { ORDER, transform, formOf, allowed,
     kit: { transform: (form, c) => transform(c || gb.character.ALL[0], form), form: (c) => formOf(c || gb.character.ALL[0]) } };
+});
+
+// ===== kits/juice  (src/kits/juice.js)
+GB.layer = 'kits';
+/* JUICE: how hits feel. Hit-stop (the world catches for a few hundredths of a second when a blow lands), a glowing smear
+   behind a swung weapon, a combo counter that rewards variety (the same move again counts less; a new one grows the
+   multiplier; the chain banks after a quiet moment), and slow motion when the last foe in sight goes down.
+   Game file: "juice": { "hitstop": true, "trails": true, "combo": true, "slowmo": true, "trail": "#ffe2a0" } (all on).
+   Less motion (kits/access) turns off hit-stop and slow motion.
+   Kit: hitStop(secs, scale), slowMo(secs, scale), combo() -> { on, score, mult, names, best, total }, comboAdd(name, pts).
+   Events: combo (score, names, mult) when a chain banks. */
+GB.module('juice', { needs: ['render', 'character', 'ui'], uses: ['access', 'enemies', 'hero', 'camera'] }, (gb) => {
+  const cfg = Object.assign({ hitstop: true, trails: true, combo: true, slowmo: true, trail: '#ffe2a0' }, gb.config.juice || {});
+  const TIME = gb.time;
+  const calm = () => !!(gb.access && gb.access.A && gb.access.A.lessMotion);
+  // ---- time: the strongest slow-down asked for wins; each runs for real seconds
+  const SLOW = [];
+  function slow(secs, scale) { if (calm()) return; SLOW.push({ t: secs, scale: Math.max(0.01, scale) }); TIME.scale = Math.min(TIME.scale, Math.max(0.01, scale)); }
+  gb.phase('ui', () => {
+    const raw = TIME.raw || 0;
+    for (let i = SLOW.length - 1; i >= 0; i--) { SLOW[i].t -= raw; if (SLOW[i].t <= 0) SLOW.splice(i, 1); }
+    TIME.scale = SLOW.length ? Math.min(...SLOW.map((q) => q.scale)) : 1;
+  });
+  const hitStop = (secs, scale) => slow(secs == null ? 0.06 : secs, scale == null ? 0.04 : scale);
+  const slowMo = (secs, scale) => slow(secs == null ? 1.2 : secs, scale == null ? 0.3 : scale);
+
+  // ---- combo: every different move feeds one chain
+  const CB = { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0, best: 0, total: 0 };
+  const score = () => Math.round(CB.base * Math.max(1, CB.mult));
+  function comboAdd(name, pts) {
+    const prior = CB.counts[name] || 0;
+    CB.on = true; CB.counts[name] = prior + 1;
+    CB.base += Math.round((pts || 10) * Math.max(0.15, 1 - 0.28 * prior));
+    CB.mult += Math.max(0, 1 - 0.5 * prior);
+    CB.names.push(name); if (CB.names.length > 12) CB.names.shift();
+    CB.clock = 2.4; show();
+  }
+  function bank() {
+    const s = score(), names = CB.names.slice(), m = CB.mult;
+    CB.total += s; CB.best = Math.max(CB.best, s);
+    Object.assign(CB, { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0 });
+    if (names.length >= 3) { gb.emit('combo', s, names, m); gb.ui.toast(names.length + ' hit combo: ' + s); }
+    show();
+  }
+  let el = null;
+  function show() {
+    if (!cfg.combo) return;
+    if (!el) { el = document.createElement('div'); el.className = 'gb-combo'; el.style.cssText = 'position:fixed;right:14px;top:38%;font:800 22px system-ui;color:#fff;text-shadow:0 2px 6px #000a;pointer-events:none;text-align:right;transition:opacity .3s;opacity:0;z-index:5'; document.body.appendChild(el); }
+    const n = CB.names.length;
+    el.style.opacity = CB.on && n >= 2 ? 1 : 0;
+    if (CB.on) el.innerHTML = 'x' + n + ' <span style="font-size:15px;opacity:.85">combo</span><br><span style="font-size:15px">' + score() + (CB.mult > 1.5 ? ' · ×' + CB.mult.toFixed(1) : '') + '</span>';
+  }
+  gb.phase('react', (dt) => { if (CB.on) { CB.clock -= dt; if (CB.clock <= 0) bank(); } });
+  gb.on('died', (c) => { if (gb.hero && c === gb.hero.hero && CB.on) { Object.assign(CB, { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0 }); show(); } });
+
+  // what move landed this hit
+  function moveOf(from) {
+    if (!from || !from.state) return typeof from === 'string' ? from : 'hit';
+    const a = from.items && from.items.act;
+    if (a && a.type === 'swing') return a.kind === 'heavy' ? 'heavy swing' : a.kind === 'bash' ? 'bash' : 'swing ' + ((from.items.combo || 1) % 3 + 1);
+    if (a && a.type) return a.type;
+    if (!from.state.grounded) return 'air hit';
+    return 'kick';
+  }
+  const isPlayer = (c) => !!(c && c.state && c.player >= 0);
+  gb.on('hurt', (c, amount, from) => {
+    const mine = isPlayer(from) && c !== from, me = isPlayer(c) && !!(from && from.state);   // hazards and falls do not stop the world
+    if (cfg.hitstop && (mine || me)) hitStop(Math.min(0.14, 0.04 + (amount || 5) * 0.004), 0.04);
+    if (cfg.combo && mine) comboAdd(moveOf(from), Math.round(amount || 10));
+    if (me && CB.on) CB.clock = Math.min(CB.clock, 0.25);   // getting hit ends the chain soon
+  });
+  gb.on('died', (c, from) => {
+    if (!cfg.slowmo || !c || !c.enemy || !gb.enemies) return;
+    const left = gb.enemies.ENEMIES.filter((q) => q !== c && !q.off && !(q.enemy && q.enemy.dead) && q.state && gb.hero && q.state.pos.distanceTo(gb.hero.hero.state.pos) < 30);
+    if (!left.length) { gb.emit('lastFoe', c); slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
+  });
+
+  // ---- weapon trails: a ribbon between the tip and the middle of whatever is swung
+  const TN = 24, TRAILS = new Map();
+  const VS = 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const FS = 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor = vec4(uCol * vA * 1.1 + vec3(vA * vA * vA) * 0.55, 1.0); }';
+  function trailFor(c) {
+    let tr = TRAILS.get(c); if (tr) return tr;
+    const g = new T.BufferGeometry(), pos = new Float32Array(TN * 6), a = new Float32Array(TN * 2), idx = [];
+    for (let i = 0; i < TN - 1; i++) { const p = i * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aA', new T.BufferAttribute(a, 1)); g.setIndex(idx);
+    const mat = new T.ShaderMaterial({ uniforms: { uCol: { value: new T.Color(cfg.trail).multiplyScalar(1.2) } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: VS, fragmentShader: FS });
+    const m = new T.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; gb.render.scene.add(m);
+    tr = { m, g, pts: [], k: 0 }; TRAILS.set(c, tr); return tr;
+  }
+  const vA = new T.Vector3(), vB = new T.Vector3();
+  gb.phase('pose', (dt) => {
+    if (!cfg.trails) return;
+    for (const c of gb.character.ALL) {
+      const it = c.items && c.items.hand, a = c.items && c.items.act;
+      const swinging = !!(it && a && a.type === 'swing' && it.J && it.def && it.def.tip && it.J[it.def.tip]);
+      const tr = swinging || TRAILS.has(c) ? trailFor(c) : null; if (!tr) continue;
+      tr.k += ((swinging ? 1 : 0) - tr.k) * Math.min(1, dt * (swinging ? 40 : 9));
+      if (swinging) {
+        it.J[it.def.tip].getWorldPosition(vA); it.J.grip.getWorldPosition(vB); vB.lerp(vA, 0.45);
+        tr.pts.unshift([vA.clone(), vB.clone()]); if (tr.pts.length > TN) tr.pts.length = TN;
+      } else if (tr.k < 0.02) { tr.pts.length = 0; tr.m.visible = false; continue; }
+      if (!tr.pts.length) continue;
+      const P = tr.g.attributes.position.array, A = tr.g.attributes.aA.array;
+      for (let i = 0; i < TN; i++) {
+        const q = tr.pts[Math.min(i, tr.pts.length - 1)];
+        P[i * 6] = q[0].x; P[i * 6 + 1] = q[0].y; P[i * 6 + 2] = q[0].z; P[i * 6 + 3] = q[1].x; P[i * 6 + 4] = q[1].y; P[i * 6 + 5] = q[1].z;
+        A[i * 2] = Math.pow(1 - i / (TN - 1), 1.3) * tr.k * 0.75; A[i * 2 + 1] = 0;
+      }
+      tr.g.attributes.position.needsUpdate = true; tr.g.attributes.aA.needsUpdate = true; tr.m.visible = tr.k > 0.02;
+    }
+  });
+  gb.on('unplace', () => { for (const [c, tr] of TRAILS) if (!gb.character.ALL.includes(c)) { tr.m.removeFromParent(); tr.g.dispose(); TRAILS.delete(c); } });
+
+  return { CB, SLOW, TRAILS, hitStop, slowMo, comboAdd,
+    kit: { hitStop, slowMo, comboAdd, combo: () => ({ on: CB.on, score: score(), mult: +CB.mult.toFixed(2), names: CB.names.slice(), best: CB.best, total: CB.total }) } };
+});
+
+// ===== kits/gaps  (src/kits/gaps.js)
+GB.layer = 'kits';
+/* GAPS: jumps worth a name. A gap is a take-off box and a landing box; leave one and land in the other in one jump and
+   it scores with its name ("Fountain Gap!"). Big jumps score anyway: Big air (long hang time), Long jump (far), Step up
+   (landing well above the take-off), Drop in (a long fall landed on her feet), Wall kick (off a wall jump).
+   Scores feed the combo counter when kits/juice is on; a gap scores full the first time, half after that.
+     { "type": "gap", "name": "Fountain Gap", "from": [x0, z0, x1, z1], "to": [x0, z0, x1, z1], "points": 300 }
+   Game file: "gaps": { "auto": true } ("auto": false keeps only named gaps). Kit: gaps() -> found list, gapScore().
+   Event: gap (name, points). */
+GB.module('gaps', { needs: ['character', 'hero', 'ui'], uses: ['juice', 'sound', 'particles'] }, (gb) => {
+  const cfg = Object.assign({ auto: true }, gb.config.gaps || {});
+  const GAPS = [], FOUND = new Set();
+  let score = 0;
+  const J = { air: false, t: 0, from: null, top: 0, wall: false };
+  const inBox = (a, p) => a && p.x >= Math.min(a[0], a[2]) && p.x <= Math.max(a[0], a[2]) && p.z >= Math.min(a[1], a[3]) && p.z <= Math.max(a[1], a[3]);
+  function award(name, pts, at, loud) {
+    score += pts;
+    if (gb.juice && gb.juice.comboAdd) gb.juice.comboAdd(name, pts);
+    if (loud || !gb.juice) gb.ui.toast(name + '!  +' + pts);
+    if (gb.sound) gb.sound.sfx('ring', 0.6, at);
+    if (gb.particles && at) gb.particles.emit('sparkle', at.x, at.y + 0.5, at.z, 10);
+    gb.emit('gap', name, pts);
+  }
+  gb.phase('react', (dt) => {
+    const h = gb.hero.hero; if (!h || !h.state || h.off) return;
+    const P = h.state, air = !P.grounded && !P.swim && !P.climb && !(h.rd && h.rd.on);
+    if (air && !J.air) { J.air = true; J.t = 0; J.from = P.pos.clone(); J.top = P.pos.y; J.wall = false; }
+    if (air) { J.t += dt; J.top = Math.max(J.top, P.pos.y); if (P.act && /wall/.test(P.act.type || '')) J.wall = true; }
+    if (!air && J.air) {
+      J.air = false; const to = P.pos, from = J.from; if (!from || (h.rd && h.rd.on)) return;
+      const dist = Math.hypot(to.x - from.x, to.z - from.z), rise = to.y - from.y, at = to.clone();
+      let named = false;
+      for (const g of GAPS) if (inBox(g.from, from) && inBox(g.to, to) && J.t > 0.25) {
+        named = true; const first = !FOUND.has(g.name); FOUND.add(g.name);
+        award(g.name, first ? g.points : Math.round(g.points / 2), at, true);
+      }
+      if (named || !cfg.auto || J.t < 0.3) return;
+      if (J.wall && dist > 2) award('Wall kick', 150, at);
+      else if (rise > 2.2) award('Step up', 120 + Math.round(rise * 30), at);
+      else if (J.top - to.y > 4.5 && J.t > 0.8) award('Drop in', 100 + Math.round((J.top - to.y) * 10), at);
+      else if (dist > 7) award('Long jump', 100 + Math.round(dist * 15), at);
+      else if (J.t > 1.3) award('Big air', 100 + Math.round(J.t * 60), at);
+    }
+  });
+  gb.thing('gap', { label: 'Named gap', place: (s) => { const g = { name: s.name || 'Gap', from: s.from, to: s.to, points: s.points || 250 }; GAPS.push(g); return g; },
+    remove: (g) => { const i = GAPS.indexOf(g); if (i >= 0) GAPS.splice(i, 1); } });
+  return { GAPS, kit: { gaps: () => GAPS.map((g) => ({ name: g.name, found: FOUND.has(g.name) })), gapScore: () => score } };
 });
 
 // ===== kits/goals  (src/kits/goals.js)
@@ -18760,122 +18927,6 @@ GB.module('injuries', { needs: ['character', 'motion', 'ui', 'hero'], uses: ['he
   });
   return { KINDS, injure, treat,
     kit: { injuries: (c) => Object.keys(list(c || gb.hero.hero)), injure: (c, k) => injure(c || gb.hero.hero, k), treat: (c, k) => treat(c || gb.hero.hero, k) } };
-});
-
-// ===== kits/juice  (src/kits/juice.js)
-GB.layer = 'kits';
-/* JUICE: how hits feel. Hit-stop (the world catches for a few hundredths of a second when a blow lands), a glowing smear
-   behind a swung weapon, a combo counter that rewards variety (the same move again counts less; a new one grows the
-   multiplier; the chain banks after a quiet moment), and slow motion when the last foe in sight goes down.
-   Game file: "juice": { "hitstop": true, "trails": true, "combo": true, "slowmo": true, "trail": "#ffe2a0" } (all on).
-   Less motion (kits/access) turns off hit-stop and slow motion.
-   Kit: hitStop(secs, scale), slowMo(secs, scale), combo() -> { on, score, mult, names, best, total }, comboAdd(name, pts).
-   Events: combo (score, names, mult) when a chain banks. */
-GB.module('juice', { needs: ['render', 'character', 'ui'], uses: ['access', 'enemies', 'hero', 'camera'] }, (gb) => {
-  const cfg = Object.assign({ hitstop: true, trails: true, combo: true, slowmo: true, trail: '#ffe2a0' }, gb.config.juice || {});
-  const TIME = gb.time;
-  const calm = () => !!(gb.access && gb.access.A && gb.access.A.lessMotion);
-  // ---- time: the strongest slow-down asked for wins; each runs for real seconds
-  const SLOW = [];
-  function slow(secs, scale) { if (calm()) return; SLOW.push({ t: secs, scale: Math.max(0.01, scale) }); TIME.scale = Math.min(TIME.scale, Math.max(0.01, scale)); }
-  gb.phase('ui', () => {
-    const raw = TIME.raw || 0;
-    for (let i = SLOW.length - 1; i >= 0; i--) { SLOW[i].t -= raw; if (SLOW[i].t <= 0) SLOW.splice(i, 1); }
-    TIME.scale = SLOW.length ? Math.min(...SLOW.map((q) => q.scale)) : 1;
-  });
-  const hitStop = (secs, scale) => slow(secs == null ? 0.06 : secs, scale == null ? 0.04 : scale);
-  const slowMo = (secs, scale) => slow(secs == null ? 1.2 : secs, scale == null ? 0.3 : scale);
-
-  // ---- combo: every different move feeds one chain
-  const CB = { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0, best: 0, total: 0 };
-  const score = () => Math.round(CB.base * Math.max(1, CB.mult));
-  function comboAdd(name, pts) {
-    const prior = CB.counts[name] || 0;
-    CB.on = true; CB.counts[name] = prior + 1;
-    CB.base += Math.round((pts || 10) * Math.max(0.15, 1 - 0.28 * prior));
-    CB.mult += Math.max(0, 1 - 0.5 * prior);
-    CB.names.push(name); if (CB.names.length > 12) CB.names.shift();
-    CB.clock = 2.4; show();
-  }
-  function bank() {
-    const s = score(), names = CB.names.slice(), m = CB.mult;
-    CB.total += s; CB.best = Math.max(CB.best, s);
-    Object.assign(CB, { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0 });
-    if (names.length >= 3) { gb.emit('combo', s, names, m); gb.ui.toast(names.length + ' hit combo: ' + s); }
-    show();
-  }
-  let el = null;
-  function show() {
-    if (!cfg.combo) return;
-    if (!el) { el = document.createElement('div'); el.className = 'gb-combo'; el.style.cssText = 'position:fixed;right:14px;top:38%;font:800 22px system-ui;color:#fff;text-shadow:0 2px 6px #000a;pointer-events:none;text-align:right;transition:opacity .3s;opacity:0;z-index:5'; document.body.appendChild(el); }
-    const n = CB.names.length;
-    el.style.opacity = CB.on && n >= 2 ? 1 : 0;
-    if (CB.on) el.innerHTML = 'x' + n + ' <span style="font-size:15px;opacity:.85">combo</span><br><span style="font-size:15px">' + score() + (CB.mult > 1.5 ? ' · ×' + CB.mult.toFixed(1) : '') + '</span>';
-  }
-  gb.phase('react', (dt) => { if (CB.on) { CB.clock -= dt; if (CB.clock <= 0) bank(); } });
-  gb.on('died', (c) => { if (gb.hero && c === gb.hero.hero && CB.on) { Object.assign(CB, { on: false, base: 0, mult: 0, names: [], counts: {}, clock: 0 }); show(); } });
-
-  // what move landed this hit
-  function moveOf(from) {
-    if (!from || !from.state) return typeof from === 'string' ? from : 'hit';
-    const a = from.items && from.items.act;
-    if (a && a.type === 'swing') return a.kind === 'heavy' ? 'heavy swing' : a.kind === 'bash' ? 'bash' : 'swing ' + ((from.items.combo || 1) % 3 + 1);
-    if (a && a.type) return a.type;
-    if (!from.state.grounded) return 'air hit';
-    return 'kick';
-  }
-  const isPlayer = (c) => !!(c && c.state && c.player >= 0);
-  gb.on('hurt', (c, amount, from) => {
-    const mine = isPlayer(from) && c !== from, me = isPlayer(c) && !!(from && from.state);   // hazards and falls do not stop the world
-    if (cfg.hitstop && (mine || me)) hitStop(Math.min(0.14, 0.04 + (amount || 5) * 0.004), 0.04);
-    if (cfg.combo && mine) comboAdd(moveOf(from), Math.round(amount || 10));
-    if (me && CB.on) CB.clock = Math.min(CB.clock, 0.25);   // getting hit ends the chain soon
-  });
-  gb.on('died', (c, from) => {
-    if (!cfg.slowmo || !c || !c.enemy || !gb.enemies) return;
-    const left = gb.enemies.ENEMIES.filter((q) => q !== c && !q.off && !(q.enemy && q.enemy.dead) && q.state && gb.hero && q.state.pos.distanceTo(gb.hero.hero.state.pos) < 30);
-    if (!left.length) { gb.emit('lastFoe', c); slowMo(1.1, 0.25); if (gb.camera) gb.camera.shake(0.15); }
-  });
-
-  // ---- weapon trails: a ribbon between the tip and the middle of whatever is swung
-  const TN = 24, TRAILS = new Map();
-  const VS = 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-  const FS = 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor = vec4(uCol * vA * 1.1 + vec3(vA * vA * vA) * 0.55, 1.0); }';
-  function trailFor(c) {
-    let tr = TRAILS.get(c); if (tr) return tr;
-    const g = new T.BufferGeometry(), pos = new Float32Array(TN * 6), a = new Float32Array(TN * 2), idx = [];
-    for (let i = 0; i < TN - 1; i++) { const p = i * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
-    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aA', new T.BufferAttribute(a, 1)); g.setIndex(idx);
-    const mat = new T.ShaderMaterial({ uniforms: { uCol: { value: new T.Color(cfg.trail).multiplyScalar(1.2) } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: VS, fragmentShader: FS });
-    const m = new T.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; gb.render.scene.add(m);
-    tr = { m, g, pts: [], k: 0 }; TRAILS.set(c, tr); return tr;
-  }
-  const vA = new T.Vector3(), vB = new T.Vector3();
-  gb.phase('pose', (dt) => {
-    if (!cfg.trails) return;
-    for (const c of gb.character.ALL) {
-      const it = c.items && c.items.hand, a = c.items && c.items.act;
-      const swinging = !!(it && a && a.type === 'swing' && it.J && it.def && it.def.tip && it.J[it.def.tip]);
-      const tr = swinging || TRAILS.has(c) ? trailFor(c) : null; if (!tr) continue;
-      tr.k += ((swinging ? 1 : 0) - tr.k) * Math.min(1, dt * (swinging ? 40 : 9));
-      if (swinging) {
-        it.J[it.def.tip].getWorldPosition(vA); it.J.grip.getWorldPosition(vB); vB.lerp(vA, 0.45);
-        tr.pts.unshift([vA.clone(), vB.clone()]); if (tr.pts.length > TN) tr.pts.length = TN;
-      } else if (tr.k < 0.02) { tr.pts.length = 0; tr.m.visible = false; continue; }
-      if (!tr.pts.length) continue;
-      const P = tr.g.attributes.position.array, A = tr.g.attributes.aA.array;
-      for (let i = 0; i < TN; i++) {
-        const q = tr.pts[Math.min(i, tr.pts.length - 1)];
-        P[i * 6] = q[0].x; P[i * 6 + 1] = q[0].y; P[i * 6 + 2] = q[0].z; P[i * 6 + 3] = q[1].x; P[i * 6 + 4] = q[1].y; P[i * 6 + 5] = q[1].z;
-        A[i * 2] = Math.pow(1 - i / (TN - 1), 1.3) * tr.k * 0.75; A[i * 2 + 1] = 0;
-      }
-      tr.g.attributes.position.needsUpdate = true; tr.g.attributes.aA.needsUpdate = true; tr.m.visible = tr.k > 0.02;
-    }
-  });
-  gb.on('unplace', () => { for (const [c, tr] of TRAILS) if (!gb.character.ALL.includes(c)) { tr.m.removeFromParent(); tr.g.dispose(); TRAILS.delete(c); } });
-
-  return { CB, SLOW, TRAILS, hitStop, slowMo, comboAdd,
-    kit: { hitStop, slowMo, comboAdd, combo: () => ({ on: CB.on, score: score(), mult: +CB.mult.toFixed(2), names: CB.names.slice(), best: CB.best, total: CB.total }) } };
 });
 
 // ===== kits/maker  (src/kits/maker.js)

@@ -216,6 +216,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   checkpoint to the farthest flag/key/door/pickup. Prompt words: traps, booby traps, gauntlet, temple run.
 - Saves keep `<key>~prev` and `<key>~day` fallbacks (kits/missions readSave checks the position is sane). The talk box
   draws a seeded pixel portrait per speaker (kits/portraits; speakers may pass `seed`). Post has `tear` and a `glitch` look.
+- Gaps (kits/gaps): named take-off/landing boxes and auto jump tricks, scored through the juice combo. Items aim
+  assist: the snap-to-target cone widens on touch and controller (`device` from gb.input.player(i)).
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.
