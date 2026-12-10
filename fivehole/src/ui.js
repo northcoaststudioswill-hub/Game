@@ -156,7 +156,7 @@ function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,
 function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}const yy0=GM.P[0];drawBankHud(yy0);xbHud(yy0);if(!SHORE.inCrib)for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
  for(const s of BANKSPOT){if(s.id==='fish'&&FSH.on||!!s.crib!==SHORE.inCrib||s.need&&!cribHas(s.need)||s.id==='mirror'&&s!==HUBN)continue;tag(s.n,s.x,s.crib?18:25,s.z+(s.crib?4:0),s===HUBN?'#ffffff':s.c,s===HUBN?2:1)}
  if(!SHORE.inCrib){tag((S.name||myCh().n)+'\'S CRIB',-130,45,168,'#ffd94d',1);for(const g of GATES)tag(yy0.land?'TO THE ICE':'TO THE BANK',g,27,RZ,'#a8c8ff',1)}if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
- for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
+ for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);if(MORT.on&&CHX.mort)tag('MORT · FLOODING',MORT.x,25,MORT.z,'#9ff5e8',1);
  if(!MENUS.length){if(!IN.touch&&!document.body.classList.contains('touch')){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu)}
   if(HUBN&&!FSH.on){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(spotSay(HUBN),x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':KP('A / K','A'),yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}

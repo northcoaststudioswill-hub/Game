@@ -186,7 +186,7 @@ function bucketMenu(){shoreSave();const c=(S.fish&&S.fish.c)||{},n=FISH.filter(f
  openMenu({title:'THE BUCKET',sub:n+' OF '+FISH.length+' FOUND · EDRIC BUYS '+FISHDAY+' A DAY',rows:[{t:'FISH',col:'#58d078',d:'Sit by the hole. When it bites (!), press PASS. Then press again each time the ring closes on the line.',on:()=>{closeAll();fishStart()}}].concat(FISH.map(f=>c[f.id]?{t:f.n,r:'x'+c[f.id]+' · '+f.hc+' HC',rc:'#7de3ff',d:f.d}:{t:'? ? ?',r:'NOT YET',rc:'#8d84a8',dis:1,why:'',d:'Something is down there.'}))})}
 
 /* ---------------- step, draw ---------------- */
-function bankStep2(dt,y){sfStep(dt,y);fishStep(dt,y);if(BJ.splat>0)BJ.splat=Math.max(0,BJ.splat-dt*1.4)}
+function bankStep2(dt,y){sfStep(dt,y);fishStep(dt,y);mrcStep(dt);mortStep(dt);if(BJ.splat>0)BJ.splat=Math.max(0,BJ.splat-dt*1.4)}
 function drawBank2(inC){if(inC){drawGifts(1);return}drawGifts(0);drawHill();
  /* the open ice out west, the hole, the stool, the bucket */
  mPush();mT(FISHAT[0],.25,FISHAT[1]);mS(16,1,13);draw(MESH.disc,{c:[.62,.8,.95]});mPop();mPush();mT(FISHAT[0],.32,FISHAT[1]);mS(3.4,1,3.4);draw(MESH.disc,{c:[.05,.08,.16],unlit:true});mPop();
@@ -261,7 +261,7 @@ function sledEnd(p,crash){if(!SLED.on)return;SLED.on=0;p.sled=0;p.y=0;p.vy=0;con
  if(crash){p.st='down';p.t=0;p.dur=1.1;p.fall=1;p.vx*=.3;p.vz*=.3;sfx2('hit');const who=SLED.hit==='van'?'gary':null;flt(who?'INTO THE VAN':'WIPEOUT',p.x,22,p.z,'#e84a5f');
   if(who){const L=HITSAY.gary;setTimeout(()=>{const B=BANK.find(b=>b.id==='gary');if(B)flt(L[0],B.x,26,B.z,'#a8c8ff')},500)}}
  else{p.st='skate';p.t=0;if(dist>=R.best)emote(p,'flex')}}
-function drawHill(){hillBuild();draw(SH.hill);draw(SH.hillGlow,{unlit:true});sprite(HILL.x+HILL.w+10,10,202,30,[.6,1,.9],.25,true);
+function drawHill(){hillBuild();barrelBuild();drawMrc();drawMort();draw(SH.hill);draw(SH.hillGlow,{unlit:true});sprite(HILL.x+HILL.w+10,10,202,30,[.6,1,.9],.25,true);
  const y=GM&&GM.P[0];
  /* the spare sleds at the foot, and yours under you */
  for(let i=0;i<(SLED.on?1:2);i++){mPush();mT(HILL.x-HILL.w-16-i*7,0,198+i*3);mRY(1.3+i*.3);draw(SH.sled);mPop()}
@@ -306,3 +306,47 @@ function xbHud(y){if(!XB.on)return;const w=176,x=(VW-w)/2,yy=portrait?58:30;pane
  const mx=VW-28,my=portrait?110:70,mh=110,sc=mh/14,Y=h=>my+mh-h*sc;panel(mx,my,14,mh,'rgba(10,6,24,.85)','#3a3458');panel(mx+1,Y(GH),12,GH*sc-1,'rgba(88,168,248,.25)');panel(mx-2,Y(GH+1.4),18,1.4*sc,'#ffd94d');
  const cur=y.st==='wind'?1.2+(y.chg||0)*12.5:XB.H;if(cur>0){const cy=Y(Math.min(14,cur));panel(mx-5,cy-1,24,3,y.st==='wind'?'#ffffff':'#ff8a3a')}
  text('BAR',mx-18,Y(GH+1.4),1,'#ffd94d');text('NET',mx-18,Y(GH/2),1,'#7de3ff')}
+
+/* v0.46.1 Marcus rides the hill on his own: walks back from the bottom, climbs the steps, sits at the top,
+   rides it out past the van (he knows to steer right), and does it all again. He waits at the top while you ride. */
+const MRC={ph:'walk',t:0,x:226,z:160,y:0,vx:0,vz:0,vy:0,yaw:0,air:0};
+function mrcStep(dt){const M=MRC,sp=22,go=(tx,tz,nx)=>{const dx=tx-M.x,dz=tz-M.z,d=hyp(dx,dz);if(d<1.5){M.ph=nx;M.t=0;return}M.x+=dx/d*Math.min(d,sp*dt);M.z+=dz/d*Math.min(d,sp*dt);M.yaw=Math.atan2(dx,dz)};
+ M.t+=dt;const SX=HILL.x-HILL.w-3;
+ if(M.ph==='walk'){go(SX-4,194,'climb');M.y=0}
+ else if(M.ph==='climb'){go(SX,HILL.z1-2,'cross');M.y=hillY(M.z)}
+ else if(M.ph==='cross'){go(HILL.x,HILL.z1-3,'wait');M.y=hillY(M.z)}
+ else if(M.ph==='wait'){M.yaw=Math.PI;M.y=hillY(M.z);if(M.t>2.5&&!SLED.on){M.ph='ride';M.t=0;M.vx=0;M.vz=-8;M.vy=0}}
+ else if(M.ph==='ride'){const g=hillY(M.z),sl=(hillY(M.z+.8)-hillY(M.z-.8))/1.6,gr=M.y<=g+.15;if(gr&&M.z>HILL.z0)M.vz+=-SLEDG*sl/Math.sqrt(1+sl*sl)*dt;
+  if(M.z<232)M.vx+=(Math.min(1,(229-M.x)/6))*60*dt;M.vx*=1-1.6*dt;
+  const s=hyp(M.vx,M.vz),fr=(M.z<HILL.z0?55:4)*dt*(gr?1:.1);if(s>0){const k=Math.max(0,s-fr)/s;M.vx*=k;M.vz*=k}
+  M.x+=M.vx*dt;M.z+=M.vz*dt;if(M.z>HILL.z0-4)M.x=clamp(M.x,HILL.x-HILL.w+3,HILL.x+HILL.w-3);M.x=Math.min(M.x,LANDX-4);
+  M.vy-=150*dt;M.y+=M.vy*dt;const g2=hillY(M.z);if(M.y<=g2){M.vy=(g2-M.y0)/Math.max(dt,1e-3);M.y=g2;M.air=0}else M.air+=dt;M.y0=g2;
+  if(s>3)M.yaw+=wrapA(Math.atan2(M.vx,M.vz)-M.yaw)*Math.min(1,dt*6);if(M.z<HILL.z0&&s<4){M.ph='walk';M.t=0;M.y=0}}}
+function drawMrc(){const c=CHX.marcus;if(!c||S.ch==='marcus')return;const M=MRC,ride=M.ph==='ride'||M.ph==='wait',k0=SKALE;SKALE=SKS;
+ const sl=(hillY(M.z+.8)-hillY(M.z-.8))/1.6,pt=ride&&M.air<=0?Math.atan(sl)*-Math.cos(M.yaw):0;
+ drawSkater({id:'mrc',ch:skCh(c,'st0'),x:M.x,y:M.y+(ride?.9:0),z:M.z,yaw:M.yaw,pitch:pt,st:ride?'emote':'skate',em:'sit',seat:0,t:ride?1:time,spd:ride?0:22,land:1,nowpn:1},{nokit:1});
+ if(ride){mPush();mT(M.x,M.y,M.z);mRY(M.yaw);mRX(pt);draw(SH.sled);mPop()}
+ else{/* he carries it on his back */mPush();mT(M.x-Math.sin(M.yaw)*2.4,M.y+9,M.z-Math.cos(M.yaw)*2.4);mRY(M.yaw);mRX(1.35);mS(.8,.8,.8);draw(SH.sled);mPop()}SKALE=k0}
+
+/* v0.46.1 MORT floods the pond. Every two and a half minutes on the dot (he is never once late) he walks out of the
+   east gate with a barrel on a sled and a hose, goes up and down the sheet, and the ice behind him comes up new:
+   the cuts are gone. Then he walks off. */
+const MORT={on:0,next:150,t:0,i:0,x:0,z:0,yaw:0,P:null};
+function mortPath(){const P=[[GATES[1],RZ+16],[GATES[1],RZ-12]];const rows=[-78,-52,-26,0,26,52,78];rows.forEach((z,i)=>{const a=-(RX-34),b=RX-34;if(i%2)P.push([b,z],[a,z]);else P.push([a,z],[b,z])});P.push([GATES[1],RZ-12],[GATES[1],RZ+16],[GATES[1]+30,RZ+40]);return P}
+function decalWipe(D,x,z,r){if(!D||!D.cnt)return;const A=D.a,r2=r*r;for(let i=0;i<D.cnt;i++){const o=i*66;if(A[o+10]<=0)continue;const dx=A[o]-x,dz=A[o+2]-z;if(dx*dx+dz*dz<r2){for(let k=0;k<6;k++)A[o+k*11+10]=0;if(i<D.lo)D.lo=i;if(i>D.hi)D.hi=i}}}
+function mortStep(dt){const M=MORT;M.t+=dt;
+ if(!M.on){M.next-=dt;if(M.next<=0&&!XB.on){M.on=1;M.P=mortPath();M.i=1;M.x=M.P[0][0];M.z=M.P[0][1];M.t=0;toast('MORT IS FLOODING THE POND. NEVER ONCE LATE.','#9ff5e8')}return}
+ const q=M.P[M.i],dx=q[0]-M.x,dz=q[1]-M.z,d=hyp(dx,dz),sp=onIce(M.x,M.z)?34:24;
+ if(d<1){M.i++;if(M.i>=M.P.length){M.on=0;M.next=150;return}}else{M.x+=dx/d*Math.min(d,sp*dt);M.z+=dz/d*Math.min(d,sp*dt);M.yaw+=wrapA(Math.atan2(dx,dz)-M.yaw)*Math.min(1,dt*5)}
+ /* the barrel trails behind him; behind the barrel the ice is new */
+ if(onIce(M.x,M.z)){const bx=M.x-Math.sin(M.yaw)*12,bz=M.z-Math.cos(M.yaw)*12;if(typeof ICECUT!=='undefined')decalWipe(ICECUT,bx,bz,14);if(typeof ICESNOW!=='undefined')decalWipe(ICESNOW,bx,bz,14);if(FOOTS)decalWipe(FOOTS,bx,bz,8)}}
+function drawMort(){const M=MORT,c=CHX.mort;if(!M.on||!c||S.ch==='mort')return;const k0=SKALE;SKALE=SKS;
+ drawSkater({id:'mort',ch:skCh(c,'st0'),x:M.x,z:M.z,yaw:M.yaw,st:'skate',t:time,spd:24,land:1,nowpn:1},{nokit:1});SKALE=k0;
+ const bx=M.x-Math.sin(M.yaw)*12,bz=M.z-Math.cos(M.yaw)*12;mPush();mT(bx,0,bz);mRY(M.yaw);draw(SH.sled);mPop();
+ mPush();mT(bx,1,bz);mRY(M.yaw);draw(SH.barrel);mPop();
+ /* the rope, the hose and the water spreading out behind */
+ mPush();mT((M.x+bx)/2,4,(M.z+bz)/2);mRY(M.yaw);mS(.25,.25,10);draw(MESH.cube,{c:[.85,.75,.5]});mPop();
+ if(onIce(bx,bz)){for(let i=0;i<5;i++){const ph=(time*1.6+i/5)%1,ox=Math.sin(M.yaw)*(-5-ph*8)+Math.cos(M.yaw)*(i-2)*3,oz=Math.cos(M.yaw)*(-5-ph*8)-Math.sin(M.yaw)*(i-2)*3;sprite(bx+ox,.6,bz+oz,4+ph*6,[.75,.9,1],.35*(1-ph),true)}
+  sprite(bx-Math.sin(M.yaw)*9,2,bz-Math.cos(M.yaw)*9,22,[.85,.95,1],.12,true)}}
+function barrelBuild(){if(SH.barrel)return;const b=new MB();b.cyl(0,0,0,3.4,3.4,7,10,'#3a5a88','#5a7aa8');for(const y of[1.2,5.8])b.cyl(0,y,0,3.55,3.55,.5,10,'#2a2a34');b.cyl(0,7,0,3.4,3.4,.3,10,'#7de3ff','#c8f4ff');
+ b.xf(0,2,-3.4,1.2,0,0).cyl(0,0,0,.6,.6,5,6,'#2a2a34').rst();SH.barrel=b.done()}
