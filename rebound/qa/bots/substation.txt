@@ -47,7 +47,7 @@ ok(!!G.found.xformer, `Transformer Hop gap (landed at ${P.pos.x.toFixed(1)},${P.
 T.place(116,0.05,-24,Math.PI/2,'board',[11,0,0]); P.state='ground'; let topY=0; for(let i=0;i<60;i++){ fr({}); topY=Math.max(topY,P.pos.y); }
 ok(topY>1.5, `the bank carries you up toward the east wall (peak ${topY.toFixed(2)})`);
 // 8. the map names it now
-g.map.buildBase(); ok(g.map.builtSecret===true, 'the city map reveals SUBSTATION');
+g.map.buildBase(); ok(g.map.builtSecret[0]==='1', 'the city map reveals SUBSTATION');
 
 T.snap('sub_inside');
 return out;

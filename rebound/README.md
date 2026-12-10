@@ -25,8 +25,8 @@ there are no asset files.
 
 ## Status (Dec 4 2026)
 
-- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus three rival sessions,
-  21 gaps, the Deep End pool, Skate School, the Playground and replay/photo mode.
+- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus six rival sessions,
+  49 gaps, four districts, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
 - **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
@@ -34,7 +34,7 @@ there are no asset files.
   covered now: the shared copy no longer depends on a CDN or a server (`rebound.html`), and New Game starts in
   place if a viewer or in-app browser ignores the page reload it uses. If it still fails, the loading screen
   now shows the reason and the browser's name; that text is what's needed to fix it.
-- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
+- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Bea's 34 s Bomb Run, Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
 ## Playtest guide (desktop + Xbox controller first)
@@ -327,6 +327,9 @@ z -202..-58:
 - **the Switchback**: back east and down to the plaza, with a long descending hubba ledge on its plaza side.
   The ravine between the two streets is the **Switchback Gap** (a City Goal). Curb to Hubba is the rail
   transfer;
+- **the run-out**: a flat 8 m strip at hairpin level along the east side of the steps, so the hill rides as one
+  line: bomb the hill, carve the hairpin, roll south on the run-out, then turn east down the Switchback. Its
+  edges are the Run-out Ledge;
 - **Mission Steps**: a 4.5 m stair set from the hairpin to the plaza, two handrails down it and a side ledge;
 - **Mission Plaza**: a bell tower on a grindable plinth, four ledges, a Planter Gap, and a colonnade to weave
   through;
@@ -374,7 +377,7 @@ from what you actually do on the board, and the button glyphs follow your device
 during dialogue, timed runs and build mode, says "hop on Moxie" when you're on foot, and pays 40 bolts
 at the end. Settings → "Skate School tips" turns it off. Saves from before it existed skip it.
 
-**Rival sessions:** three skaters run timed challenges. Talk to one (Y) to start a run; the canal
+**Rival sessions:** six skaters run timed challenges, three in the city and one in each district. Talk to one (Y) to start a run; the canal
 timer box shows the clock and progress, and the first win pays bolts plus a Playground piece.
 - **Dot** (skatepark, by the funbox) · **Letter Hunt**, 75 s: grab the floating S-C-R-A-P letters on the
   flat bar, over the funbox, above the east quarter-pipe, on the west deck and over the kinked bar.
@@ -383,10 +386,19 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
   Reward: Spring Pad.
 - **Penny** (Galleria floor) · **One-Combo Clinic**, 60 s: bank a single 6,000-point combo. A combo still
   rolling at the buzzer is allowed to finish. Reward: Quarter Pipe.
+- **Gus** (Saltwater Pier, by the tunnel mouth), a gull in a bucket hat · **Tide Line**, 75 s: bank one
+  9,000-point combo. Reward: Funbox.
+- **Shelly** (Coyote Dam, by the gas station), a tortoise with a stopwatch · **Dam Gaps**, 150 s: land three
+  different Coyote Dam gaps (gaps elsewhere don't count). Reward: Moxie Monument.
+- **Bea** (top of Mission Hill), a goat in a stickered helmet · **Bomb Run**, 34 s: the letters D-O-W-N, two on
+  Bomb Hill, one on the Switchback and one in the plaza at its foot. One clean line down the hill makes it
+  (the bot does it with about 14 s to spare). Reward: Spring Pad.
 
 Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
 then at The Deep End until its three gaps are found.
-Pause → City Goals lists all three with best results, and Records counts rivals beaten.
+District rivals join the tracker only after all three districts have been visited. From the city it
+points at the right tunnel, and from inside another district it points back out through that district's tunnel.
+Pause → City Goals lists all six with best results, and Records counts rivals beaten.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
 funboxes, wallride walls, the Moxie Monument, the recovered half-pipe, the mega rail and springs on a
@@ -515,7 +527,8 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |
 | `bots/school.txt` | Skate School from a fresh start with the pad only: the on-foot hint, D-pad up to board, then push, ollie, flip, grab, grind on the flat bar, a balanced manual and a banked 1,000+ link line, in order; the payout; the card hiding in dialogue, timed runs and when switched off; old saves skipping it. | All pass. Layout fix from screenshots: the card moved below the score and toast area so toasts never cover its title, and into the safe area on TV. |
-| `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists 3/3. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |
+| `bots/rivals.txt` | District rivals: the tracker holds them back until the districts are visited, Gus, Shelly and Bea stand on open ground, Y then A starts each run, a timeout ends it, Bea's D-O-W-N is won by one real ride down Bomb Hill, the hairpin, the run-out and the Switchback, Shelly ignores city gaps and counts dam gaps once, Gus's combo wins, the tracker points through the right tunnel from the city, the district and another district, and City Goals lists 6/6. | All pass. Fix from the bot: the hairpin only met the Switchback at one corner, so riding the hill as one line was impossible. Mission Steps gave up 8 m to a flat run-out. |
+| `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists the three city rivals done. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |
 | `bots/replay.txt` | Records a special-trick combo, opens Replay from the pause menu, checks Kip moves in playback, cycles the four camera shots, pauses into photo mode and orbits the frozen frame, hides the UI, exits with B, and checks the live pose and play state come back. The pad and touch UI flows also open Replay from the pause menu and screenshot it. | All 8 checks pass. Found that the A press which opened the replay also paused it; the replay now clears input on entry. |
 | `bots/specials.txt` | Skate feel: the deck's nose lifts on the ollie pop and levels out, B after a vert landing scores a Revert, a 3-jump line partly fills HYPE, and each of the three specials fires from vert air with X+Y and lands clean. A special fired late in a flat ollie bails, and without a full meter X+Y is just a flip. | All 9 checks pass. The touch flow also checks that the SPECIAL button appears in every layout and fires a special that lands. |
 | `bots/combo-goals.txt` | Board lines down the dry canal: 3, 5 and 7 jumps, each with a different flip (stick direction), a mid-air shapeshift and a manual or nose manual linking to the next, then a press of LT to step off and bank. | 3 jumps bank about 16k, 5 jumps about 33k, 7 jumps about 44k, so the 2.5k / 10k / 25k City Goals are all reachable with taught moves and there's no runaway. Found a trap: the only ways out of a manual were jumping, stopping or bailing, so a long combo couldn't be banked on purpose. Pressing manual again now steps off cleanly. |

@@ -1,0 +1,84 @@
+// District rivals: Gus (Saltwater Pier), Shelly (Coyote Dam) and Bea (Mission Hill). Each stands on real
+// ground, talking starts their run (pad only), Bea's D-O-W-N letters are grabbed by a real ride down
+// Bomb Hill and the Switchback, Shelly only counts Coyote Dam gaps, Gus's combo wins, and the tracker
+// waits for the districts before pointing at them (through the right tunnel).
+return (async()=>{
+const g=game,P=g.player,S=g.sessions,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const tap=(b,st={})=>{T.set(b,true);fr(st);fr(st);T.set(b,false);fr(st);fr(st);};
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const clearDlg=async()=>{ for(let i=0;i<30 && g.dlg;i++){ tap('A'); await sleep(0); run(4,{}); } };
+const steer=(want)=>{ const h=Math.atan2(P.vel.x,P.vel.z); let d=Math.atan2(Math.sin(want-h),Math.cos(want-h)); return {lx: Math.max(-1,Math.min(1,-d*2)), ly:-1}; };
+const NEW=['gus','shelly','bea'];
+// 0. tracker: district rivals stay off it until their district is visited
+for (const id of ['dot','vex','penny']) S.s[id].done=true;
+g.districts.visited={};
+ok(!S.nextRival(true), 'no district rival offered before any district is visited');
+g.districts.visited={pier:true,canyon:true,hill:true};
+const nr=S.nextRival(true); ok(nr && nr.id==='gus', `after the districts, the next rival is Gus (${nr?.id})`);
+// 1. rivals on the ground, out of walls
+for (const id of NEW) {
+  const r=S.rivals[id], gy=g.world.ground(r.p.x, r.p.z, r.p.y+1, {normal:P.normal.clone()}).y;
+  let inWall=false; T.place(r.p.x, r.p.y+0.3, r.p.z, 0, 'foot'); run(20,{}); inWall=Math.hypot(P.pos.x-r.p.x,P.pos.z-r.p.z)>1.5;
+  ok(Math.abs(gy-r.p.y)<0.05 && !inWall, `${id} stands on open ground (${r.p.x.toFixed(0)},${r.p.y.toFixed(2)},${r.p.z.toFixed(0)})`);
+}
+// 2. talk to each with Y; the run starts with their label
+for (const id of NEW) {
+  const r=S.rivals[id], f=r.g.rotation.y; T.place(r.p.x+2*Math.sin(f), r.p.y+0.3, r.p.z+2*Math.cos(f), f+Math.PI, 'foot'); run(30,{});
+  tap('Y'); run(4,{}); const talked=!!g.dlg; await clearDlg();
+  const lab=document.querySelector('#challenge small').textContent;
+  ok(talked && S.active && S.active.q.id===id, `${id}: talk starts the run (label "${lab}")`);
+  const c=g.camera; c.position.set(r.p.x+3.2*Math.sin(f)+1.2, r.p.y+2.2, r.p.z+3.2*Math.cos(f)); c.lookAt(r.p.x, r.p.y+1.2, r.p.z); c.updateMatrixWorld(); T.snap('rival_'+id);
+  if(!S.active) return out; S.active.t=0.01; run(3,{}); await clearDlg();
+  ok(!S.active, `${id}: timeout ends the run`);
+}
+// 3. Bea's Bomb Run: a real ride. The whole run from the top on one timer, hairpin carve included.
+const bea=S.list.find(q=>q.id==='bea'); S.start(bea); const L=S.lsets.bea;
+T.place(-966,0.1,-131,-Math.PI/2,'board',[-6,0,0]); P.state='ground';
+let t0=S.active.t, bail=false, tr=[], ph=0;
+for (let i=0;i<2400 && S.active;i++){
+  const x=P.pos.x, z=P.pos.z; let st;
+  if (!L[0].got) st=steer(Math.atan2(-1000-x, -131-z));
+  else if (!L[1].got) st=steer(Math.atan2(-1040-x, -127-z));
+  else if (ph===0) { st=steer(Math.atan2(-1076-x, -124-z)); if (x<-1068) ph=1; }   // swing wide into the hairpin
+  else if (ph===1) { st=steer(Math.atan2(-1059-x, -115-z)); if (x>-1062) ph=2; }  // back east along its south edge
+  else if (ph===2) { st=steer(Math.atan2(-1059-x, -104-z)); if (z>-107) ph=3; }   // down the run-out
+  else if (x<-1050) st=steer(Math.atan2(-1040-x, -105-z));                        // onto the Switchback
+  else if (!L[2].got) st=steer(Math.atan2(-1016-x, -105-z));
+  else st=steer(Math.atan2(-971-x, -105-z));
+  if (Math.hypot(P.vel.x,P.vel.z)>14) st.ly=0;
+  fr(st); if(P.state==='bail') bail=true; if(i%30==0) tr.push(P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0));
+}
+const got=L.map(l=>l.got?l.ch:'·').join('');
+ok(!S.active && S.s.bea.done, `D-O-W-N grabbed on one ride, ${S.s.bea.best?.toFixed(1)}s of ${bea.time} left (got ${got}${bail?', bailed':''}) ${S.active?tr.join(' '):''}`);
+await clearDlg();
+ok(g.playground.inv.spring>=1, `Bea's reward piece given (spring x${g.playground.inv.spring})`);
+// 4. Shelly counts only Coyote Dam gaps
+const sh=S.list.find(q=>q.id==='shelly'); S.start(sh);
+g.gaps.award({id:'stairs',name:'Terrace Stair Set',pts:300});
+ok(S.active && S.active.got===0, `a city gap doesn't count for Dam Gaps (${S.active?.got})`);
+g.gaps.award({id:'damdrop',name:'Dam Drop',pts:500}); g.gaps.award({id:'damdrop',name:'Dam Drop',pts:500}); g.gaps.award({id:'canopy',name:'Canopy Gap',pts:450});
+ok(S.active && S.active.got===2, `dam gaps count once each (${S.active?.got})`);
+g.gaps.award({id:'mesa',name:'Mesa Spine Transfer',pts:300});
+ok(!S.active && S.s.shelly.done, 'three dam gaps win Dam Gaps'); await clearDlg();
+// 5. Gus's Tide Line
+const gus=S.list.find(q=>q.id==='gus'); S.start(gus);
+g.combo.reset(); g.combo.add('Kickflip',3000,1); g.combo.bank();
+ok(S.active && S.active.best<9000, `a 3,000 combo isn't enough (best ${S.active?.best})`);
+g.combo.add('Boardwalk',4000,1); g.combo.add('Sea Wall',5000,1); g.combo.bank(); run(2,{});
+ok(!S.active && S.s.gus.done, `a big combo wins Tide Line (best ${S.s.gus.best})`); await clearDlg();
+// 6. the tracker points (story done, so the tracker gets this far) through the right tunnel from the city, straight at the rival inside the district
+S.s.gus.done=true; S.s.shelly.done=false;
+Object.assign(g.missions.s,{moe:'done',tower:'done',galleria:'done',cal:'done',playgroundHint:2}); for(const id of ['spine','dive','poolrail']) g.gaps.found[id]=true;
+T.place(0,0.1,0,0,'board'); run(3,{});
+let o=g.missions.objective(); ok(/Shelly/.test(o.text) && o.at && o.at.x>100 && o.at.z<-100, `in the city, Shelly's objective points at the north-east tunnel (${o.text} @ ${o.at?.x.toFixed(0)},${o.at?.z.toFixed(0)})`);
+T.place(1790,0.1,-131,0,'board'); run(3,{});
+o=g.missions.objective(); ok(o.at && Math.hypot(o.at.x-S.rivals.shelly.p.x,o.at.z-S.rivals.shelly.p.z)<1, `at Coyote Dam it points at Shelly herself`);
+T.place(1000,0.1,131,0,'board'); run(3,{});
+o=g.missions.objective(); ok(o.at && o.at.x>900 && o.at.x<930, `from the pier it points back out through the pier tunnel (${o.at?.x.toFixed(0)},${o.at?.z.toFixed(0)})`);
+S.s.shelly.done=true;
+// 7. records and goals panel count all six
+g.panel?.('goals'); S.render();
+ok(document.querySelectorAll('#sessList li').length===6 && document.querySelector('#sessCount').textContent==='6/6', `City Goals lists ${document.querySelector('#sessCount').textContent} rivals`);
+return out;
+})();

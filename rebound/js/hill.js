@@ -108,9 +108,16 @@ export function buildHill(scene, cw, B, M, h) {
     B.rail([V3(S.x0 + 0.3, S.hi + 0.06, S.z1 - 0.12), V3(S.x1 - 0.3, S.lo + 0.06, S.z1 - 0.12)], { posts: false, r: 0.07, name: 'Switchback Ledge' });
     B.rail([V3(S.x0 + 0.3, S.hi + 0.06, S.z0 + 0.12), V3(S.x1 - 0.3, S.lo + 0.06, S.z0 + 0.12)], { posts: false, r: 0.06, name: 'Hill Curb' });
   }
+  // ---- the run-out: a flat strip at hairpin level from the hairpin's south edge onto the top of the
+  // Switchback, so the hill rides as one line (Bomb Hill, carve the hairpin, roll the Switchback)
+  {
+    B.aabb(ST2.x0 - 8, ST2.x0, F, PIN.y, ST2.z0, ST2.z1, stone, { uv: 3 });
+    B.rail([V3(ST2.x0 - 7.8, PIN.y + 0.06, ST2.z0 + 0.3), V3(ST2.x0 - 7.8, PIN.y + 0.06, ST2.z1 - 0.2)], { posts: false, r: 0.06, name: 'Run-out Ledge' });
+    B.rail([V3(ST2.x0 - 7.8, PIN.y + 0.06, ST2.z1 - 0.12), V3(ST2.x0 - 0.2, PIN.y + 0.06, ST2.z1 - 0.12)], { posts: false, r: 0.06, name: 'Run-out Ledge' });
+  }
   // ---- Mission Steps: a 5 m stair set from the hairpin down to the plaza, handrails down the middle
   {
-    const x0 = PIN.x0, x1 = ST2.x0, cx = (x0 + x1) / 2;
+    const x0 = PIN.x0, x1 = ST2.x0 - 8, cx = (x0 + x1) / 2;
     B.ramp(cx, (ST2.z0 + ST2.z1) / 2, (x1 - x0) / 2, (ST2.z1 - ST2.z0) / 2, F, PIN.y, Math.PI, stone, { uv: 2 });
     for (let i = 0; i < 20; i++) B.add(new THREE.BoxGeometry(x1 - x0, 0.05, 0.1), M.dark, cx, PIN.y - 0.25 * i - 0.2, ST2.z0 + 0.35 + i * 0.7);
     for (const x of [cx - 8, cx + 8]) B.rail([V3(x, PIN.y + 0.9, ST2.z0 - 1.5), V3(x, PIN.y + 0.9, ST2.z0 + 0.2), V3(x, F + 0.9, ST2.z1 - 0.2), V3(x, F + 0.9, ST2.z1 + 1.2)], { name: 'Mission Handrail', postStep: 3 });

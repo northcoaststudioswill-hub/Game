@@ -1,7 +1,11 @@
-// SKATE SESSIONS: three rival skaters, one per district, each with a different kind of timed run.
+// SKATE SESSIONS: rival skaters around the city and its districts, each with a timed run.
 //   Dot (skatepark)     · Letter Hunt: grab the five floating S-C-R-A-P letters before time runs out.
 //   Vex (shop rooftops) · Gap Run: land three different named gaps (js/gaps.js) anywhere in the city.
 //   Penny (Galleria)    · One-Combo Clinic: bank a single big combo before time runs out.
+//   Gus (Saltwater Pier) · Tide Line: one big combo, pier-sized.
+//   Shelly (Coyote Dam)   · Dam Gaps: three different Coyote Dam gaps.
+//   Bea (Mission Hill)    · Bomb Run: D-O-W-N, four letters down Bomb Hill and the Switchback, against the clock.
+// District rivals only show on the tracker once their district has been visited.
 // They share the Canal Session's HUD timer. Only one timed run is live at a time.
 import * as THREE from 'three';
 import { bakeGroup } from './builder.js';
@@ -69,6 +73,69 @@ function pennyModel() { // retired mall security bot on one wheel, with a whistl
   return { g, head, lamp, wheel };
 }
 
+function gusModel() { // gull in a bucket hat, standing on a crab trap
+  const g = new THREE.Group();
+  const white = toon(0xf4f1ea), grey = toon(0x9aa3b2), beakM = toon(0xffb030), hat = toon(0x3ab0d0), trap = toon(0x6a8a5a), dark = toon(0x1a1220), red = toon(0xe0404a);
+  g.add(ol(M(new THREE.BoxGeometry(0.9, 0.55, 0.9), trap, 0, 0.28, 0), 0.02));
+  const body = ol(M(new THREE.SphereGeometry(0.48, 16, 12), white, 0, 1.15, 0)); body.scale.set(0.9, 1.05, 1.25); g.add(body);
+  const head = new THREE.Group(); head.position.set(0, 1.8, 0.25); g.add(head);
+  head.add(ol(M(new THREE.SphereGeometry(0.3, 14, 10), white, 0, 0, 0)));
+  const beak = M(new THREE.ConeGeometry(0.09, 0.4, 8), beakM, 0, -0.04, 0.42); beak.rotation.x = Math.PI / 2; head.add(beak);
+  head.add(M(new THREE.SphereGeometry(0.04, 6, 4), red, 0, -0.09, 0.5));
+  head.add(ol(M(new THREE.CylinderGeometry(0.3, 0.36, 0.2, 14), hat, 0, 0.24, -0.02), 0.02));
+  head.add(M(new THREE.CylinderGeometry(0.46, 0.46, 0.03, 16), hat, 0, 0.15, -0.02));
+  for (const sx of [-1, 1]) {
+    head.add(M(new THREE.SphereGeometry(0.06, 8, 6), dark, 0.14 * sx, 0.05, 0.24));
+    const w = ol(M(new THREE.SphereGeometry(0.3, 12, 8), grey, 0.42 * sx, 1.2, -0.1), 0.02); w.scale.set(0.3, 0.9, 1.5); g.add(w);
+    g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 6), beakM, 0.15 * sx, 0.68, 0));
+  }
+  const tail = M(new THREE.BoxGeometry(0.3, 0.06, 0.5), grey, 0, 1.0, -0.65); tail.rotation.x = -0.3; g.add(tail);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [head, tail]);
+  return { g, head, tail };
+}
+function shellyModel() { // desert tortoise with a sun visor and a stopwatch on a lanyard (the slowest rival, the fastest stopwatch)
+  const g = new THREE.Group();
+  const skin = toon(0x9aa860), shellM = toon(0xa0703a), plate = toon(0xc89a5a), visor = toon(0xff4fa3), dark = toon(0x1a1220), deck = toon(0x3ad1a0);
+  const board = ol(M(new THREE.BoxGeometry(0.8, 0.07, 1.6), deck, 0, 0.18, 0), 0.02); g.add(board);
+  for (const z of [-0.55, 0.55]) for (const sx of [-1, 1]) g.add(M(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10), dark, 0.3 * sx, 0.08, z).rotateZ(Math.PI / 2));
+  const shell = ol(M(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), shellM, 0, 0.32, -0.05)); shell.scale.set(1, 0.85, 1.15); g.add(shell);
+  for (const [x, z] of [[0, -0.05], [0.3, 0.25], [-0.3, 0.25], [0.3, -0.35], [-0.3, -0.35]]) { const p = M(new THREE.CylinderGeometry(0.15, 0.17, 0.06, 6), plate, x, 0.32 + 0.48 - Math.hypot(x, z) * 0.3, z); p.lookAt(p.position.x * 2, p.position.y + 1, p.position.z * 2); g.add(p); }
+  const head = new THREE.Group(); head.position.set(0, 0.7, 0.7); g.add(head);
+  head.add(ol(M(new THREE.SphereGeometry(0.24, 14, 10), skin, 0, 0, 0)));
+  head.add(M(new THREE.CylinderGeometry(0.27, 0.27, 0.07, 14, 1, false, Math.PI * 0.75, Math.PI * 1.5), visor, 0, 0.14, 0));
+  const brim = M(new THREE.BoxGeometry(0.36, 0.03, 0.22), visor, 0, 0.13, 0.25); head.add(brim);
+  for (const sx of [-1, 1]) head.add(M(new THREE.SphereGeometry(0.045, 8, 6), dark, 0.11 * sx, 0.04, 0.2));
+  const neck = M(new THREE.CylinderGeometry(0.13, 0.15, 0.35, 10), skin, 0, 0.55, 0.52); neck.rotation.x = 0.7; g.add(neck);
+  for (const [x, z] of [[0.42, 0.4], [-0.42, 0.4], [0.42, -0.45], [-0.42, -0.45]]) g.add(M(new THREE.SphereGeometry(0.13, 8, 6), skin, x, 0.3, z));
+  const watch = M(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), toon(0xd9d9e8), 0, 0.42, 0.74); watch.rotation.x = Math.PI / 2; g.add(watch);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [head, watch]);
+  return { g, head, watch };
+}
+function beaModel() { // mountain goat in a knee-pad and a helmet covered in stickers, one hoof on a longboard
+  const g = new THREE.Group();
+  const coat = toon(0xf0e6d8), horn = toon(0x6a5a4a), helm = toon(0xffd23f), dark = toon(0x1a1220), pad = toon(0xe0404a), deck = toon(0x8a5a3a), pink = toon(0xf28aa8);
+  const body = ol(M(new THREE.CapsuleGeometry(0.38, 0.8, 6, 12), coat, 0, 1.0, 0)); body.rotation.x = Math.PI / 2; g.add(body);
+  for (const [x, z] of [[0.2, 0.42], [-0.2, 0.42], [0.2, -0.42], [-0.2, -0.42]]) g.add(ol(M(new THREE.CylinderGeometry(0.08, 0.07, 0.75, 8), coat, x, 0.42, z), 0.015));
+  g.add(M(new THREE.SphereGeometry(0.11, 8, 6), pad, 0.2, 0.45, 0.47));
+  const head = new THREE.Group(); head.position.set(0, 1.55, 0.6); g.add(head);
+  const skull = ol(M(new THREE.SphereGeometry(0.26, 14, 10), coat, 0, 0, 0)); skull.scale.set(0.9, 1, 1.2); head.add(skull);
+  head.add(M(new THREE.SphereGeometry(0.15, 10, 8), pink, 0, -0.1, 0.27));
+  head.add(ol(M(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), helm, 0, 0.08, -0.02), 0.02));
+  for (const sx of [-1, 1]) {
+    head.add(M(new THREE.SphereGeometry(0.045, 8, 6), dark, 0.13 * sx, 0.05, 0.2));
+    const h = M(new THREE.ConeGeometry(0.06, 0.4, 8), horn, 0.12 * sx, 0.38, -0.12); h.rotation.x = -0.6; head.add(h);
+    const ear = M(new THREE.SphereGeometry(0.09, 8, 6), coat, 0.28 * sx, 0.02, -0.05); ear.scale.set(1.4, 0.5, 0.7); head.add(ear);
+  }
+  const beard = M(new THREE.ConeGeometry(0.07, 0.25, 8), coat, 0, -0.3, 0.18); beard.rotation.x = Math.PI; head.add(beard);
+  const tail = M(new THREE.SphereGeometry(0.1, 8, 6), coat, 0, 1.15, -0.62); g.add(tail);
+  const board = ol(M(new THREE.BoxGeometry(0.3, 0.05, 1.5), deck, 0.62, 0.12, 0.1), 0.02); board.rotation.x = -0.08; g.add(board);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [head, tail]);
+  return { g, head, tail };
+}
+
 function letterSprite(ch) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d');
@@ -98,6 +165,22 @@ export const SESSIONS = [
   {
     id: 'penny', who: 'Penny', name: 'One-Combo Clinic', area: 'Galleria', at: [-66, 10], probe: 3, face: Math.PI / 2, r: 3, time: 60, goal: 6000,
     reward: { bolts: 120, piece: 'quarter', pieceName: 'Quarter Pipe' },
+  },
+  {
+    id: 'gus', who: 'Gus', name: 'Tide Line', area: 'Saltwater Pier', district: 'pier', at: [1004, 138], probe: 3, face: -Math.PI / 2, r: 3, time: 75, goal: 9000,
+    reward: { bolts: 140, piece: 'funbox', pieceName: 'Funbox' },
+  },
+  {
+    id: 'shelly', who: 'Shelly', name: 'Dam Gaps', area: 'Coyote Dam', district: 'canyon', at: [1796, -138], probe: 3, face: -Math.PI / 2, r: 3, time: 150, gaps: 3,
+    only: ['damdrop', 'damface', 'canopy', 'tower', 'balcony', 'mesa'],
+    reward: { bolts: 160, piece: 'statue', pieceName: 'Moxie Monument' },
+  },
+  {
+    id: 'bea', who: 'Bea', name: 'Bomb Run', area: 'Mission Hill', district: 'hill', at: [-962, -138], probe: 3, face: Math.PI / 2, r: 3, time: 34,
+    letters: [ // D-O-W-N: two on Bomb Hill, one on the Switchback, one off its foot in the plaza
+      ['D', -1000, -2.55, -131], ['O', -1040, -6.85, -127], ['W', -1016, -10.85, -105], ['N', -971, -13.1, -105],
+    ],
+    reward: { bolts: 180, piece: 'spring', pieceName: 'Spring Pad' },
   },
 ];
 
@@ -135,6 +218,39 @@ const TALK = {
     first: [['Penny', 'Confiscated property, unclaimed for nine years: a QUARTER PIPE. It\'s yours. Please sign nothing.']],
     lose: (s) => [['Penny', `Your biggest was ${s.best.toLocaleString()}. Need ${s.goal.toLocaleString()}. Tip: land in a manual to link the next line.`]],
   },
+  gus: {
+    hi: [
+      ['Gus', 'SKRAAA! Oh. Sorry. Thought you were a chip. You\'re a ball. On a board. Even better.'],
+      ['Gus', 'Out here we skate the tide line: boardwalk rails, the sea wall, the bowl, the broken pier. One line, start to finish.'],
+      ['Gus', 'Bank ONE combo worth {goal} inside {t} seconds. Manuals stitch it together. Don\'t fall in. Gulls don\'t do rescues.'],
+    ],
+    again: [['Gus', 'One combo, {goal}, {t} seconds. The tide\'s not waiting. SKRAAA.']],
+    win: (s) => [['Gus', `${s.best.toLocaleString()}! That line went further than my last chip. I respect it.`]],
+    first: [['Gus', 'Washed up last winter: a FUNBOX. Salt-cured. Take it home to your lot.']],
+    lose: (s) => [['Gus', `${s.best.toLocaleString()}. Need ${s.goal.toLocaleString()}. Try the boardwalk benches into the sea wall, then manual to the next thing.`]],
+  },
+  shelly: {
+    hi: [
+      ['Shelly', 'Well, hello. Don\'t rush. Nobody rushes out here. Except when the stopwatch is running.'],
+      ['Shelly', 'This dam is full of gaps. Off the dam deck, between the canopy and the shop, from the motel balconies into the pool...'],
+      ['Shelly', 'Land THREE different Coyote Dam gaps in {t} seconds. Slow and steady loses this one, dear.'],
+    ],
+    again: [['Shelly', 'Three dam gaps. {t} seconds. I\'ll hold the watch. Take your time. Not too much.']],
+    win: (s) => [['Shelly', `${s.list.join(', ')}. My, my. Faster than a roadrunner on rollerblades.`]],
+    first: [['Shelly', 'Here: a MOXIE MONUMENT. It sat in the motel lobby for forty years. It wants to see the city.']],
+    lose: (s) => [['Shelly', `${s.got} of 3. The dam drop and the canopy gap are close together, dear. Start there.`]],
+  },
+  bea: {
+    hi: [
+      ['Bea', 'MEHHH. You came up the tunnel. Good. Now go DOWN the hill. Fast.'],
+      ['Bea', 'Bomb Run: letters D-O-W-N, down Bomb Hill, round the hairpin, down the Switchback, out into the plaza.'],
+      ['Bea', 'Four letters, {t} seconds. Don\'t brake. Goats never brake. Best so far: {best}.'],
+    ],
+    again: [['Bea', 'D-O-W-N. {t} seconds. Best: {best}. MEHH!']],
+    win: (s) => [['Bea', `MEHHHH! ${s.left.toFixed(1)} seconds to spare. You bombed it like a goat.`]],
+    first: [['Bea', 'A SPRING PAD, for jumping up hills the lazy way. Don\'t tell the other goats.']],
+    lose: (s) => [['Bea', `${s.got} of 4. Carve the hairpin wide on the bank, then tuck the Switchback. Gravity is free.`]],
+  },
 };
 
 export class Sessions {
@@ -145,12 +261,16 @@ export class Sessions {
   }
   load(s) { if (s) for (const k in s) if (this.s[k]) Object.assign(this.s[k], s[k]); }
   serialize() { return this.s; }
-  nextRival() { return SESSIONS.find((q) => !this.s[q.id].done) || null; }
+  // city rivals first; a district rival only once its district has been visited
+  nextRival(district = false) {
+    const seen = this.g.districts?.visited || {};
+    return SESSIONS.find((q) => !this.s[q.id].done && !!q.district === district && (!q.district || seen[q.district])) || null;
+  }
   get cleared() { return SESSIONS.filter((q) => this.s[q.id].done).length; }
 
   build() {
     const g = this.g, S = g.scene, W = g.world, E = g.entities;
-    const models = { dot: dotModel, vex: vexModel, penny: pennyModel };
+    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gus: gusModel, shelly: shellyModel, bea: beaModel };
     for (const q of SESSIONS) {
       const y = W.ground(q.at[0], q.at[1], q.probe, { normal: new THREE.Vector3() }).y;
       const m = models[q.id]();
@@ -158,9 +278,10 @@ export class Sessions {
       const npc = { id: q.id, name: q.who, g: m.g, p: V3(q.at[0], y, q.at[1]), r: q.r, session: true, m };
       this.rivals[q.id] = npc; E.npcs.push(npc);
     }
-    // letters (hidden until a Letter Hunt is live)
-    const dot = SESSIONS[0];
-    this.letters = dot.letters.map(([ch, x, y, z]) => { const s = letterSprite(ch); s.position.set(x, y, z); s.visible = false; S.add(s); return { ch, s, p: V3(x, y, z), got: false }; });
+    // letters (hidden until that rival's Letter Hunt is live); this.letters is Dot's set
+    this.lsets = {};
+    for (const q of SESSIONS) if (q.letters) this.lsets[q.id] = q.letters.map(([ch, x, y, z]) => { const s = letterSprite(ch); s.position.set(x, y, z); s.visible = false; S.add(s); return { ch, s, p: V3(x, y, z), got: false }; });
+    this.letters = this.lsets.dot;
   }
 
   // HUD label of the shared challenge timer
@@ -181,9 +302,9 @@ export class Sessions {
   start(q) {
     const g = this.g;
     this.active = { q, t: q.time, got: 0, list: [], best: 0 };
-    if (q.letters) for (const l of this.letters) { l.got = false; l.s.visible = true; }
+    if (q.letters) for (const l of this.lsets[q.id]) { l.got = false; l.s.visible = true; }
     g.audio.playTrack('challenge');
-    g.hud.toast(`GO! ${q.name}: ${q.letters ? 'grab S-C-R-A-P' : q.gaps ? `land ${q.gaps} different gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
+    g.hud.toast(`GO! ${q.name}: ${q.letters ? `grab ${q.letters.map((l) => l[0]).join('-')}` : q.gaps ? `land ${q.gaps} different ${q.only ? q.area + ' ' : ''}gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
     if (g.player.mode === 'foot') g.player.tryForm('board');
     this.hud();
   }
@@ -191,13 +312,13 @@ export class Sessions {
     const a = this.active, g = this.g; if (!a) return;
     const q = a.q;
     let text, won;
-    if (q.letters) { text = this.letters.map((l) => l.got ? l.ch : '·').join(' '); won = a.got >= 5; }
+    if (q.letters) { const ls = this.lsets[q.id]; text = ls.map((l) => l.got ? l.ch : '·').join(' '); won = a.got >= ls.length; }
     else if (q.gaps) { text = `${a.got} / ${q.gaps} gaps`; won = a.got >= q.gaps; }
     else { const live = Math.max(a.best, g.combo.active ? g.combo.score : 0); text = `${Math.round(live).toLocaleString()} / ${q.goal.toLocaleString()}`; won = a.best >= q.goal; }
     g.hud.challengeText(true, Math.max(0, a.t), text, won, this.label(q));
   }
   onGap(id, name) {
-    const a = this.active; if (!a || !a.q.gaps || a.list.includes(name)) return;
+    const a = this.active; if (!a || !a.q.gaps || a.list.includes(name) || (a.q.only && !a.q.only.includes(id))) return;
     a.list.push(name); a.got = a.list.length;
     this.g.hud.toast(`${a.got}/${a.q.gaps}: ${name}`, 'good');
     if (a.got >= a.q.gaps) this.end(true);
@@ -214,20 +335,24 @@ export class Sessions {
     const r = this.rivals;
     if (r.dot) { r.dot.m.tail.rotation.y = Math.sin(t * 3) * 0.4; r.dot.m.head.position.y = 1.75 + Math.abs(Math.sin(t * 5)) * 0.04; }
     if (r.vex) { r.vex.m.head.rotation.z = Math.sin(t * 1.3) > 0.7 ? 0.35 : 0; r.vex.m.tail.rotation.y = Math.sin(t * 2) * 0.2; }
+    if (r.gus) r.gus.m.head.rotation.y = Math.sin(t * 0.9) > 0.5 ? 0.6 : Math.sin(t * 0.9) < -0.6 ? -0.5 : 0;
+    if (r.shelly) r.shelly.m.head.position.y = 0.7 + Math.sin(t * 1.1) * 0.06;
+    if (r.bea) r.bea.m.head.rotation.x = Math.max(0, Math.sin(t * 2.3)) * 0.35;
     if (r.penny) { r.penny.m.lamp.material.emissiveIntensity = Math.sin(t * 6) > 0 ? 1.6 : 0.3; r.penny.g.position.y = r.penny.p.y + Math.sin(t * 2.2) * 0.04; }
     const a = this.active;
     if (a) {
       if (!g.talking) a.t -= dt;
       if (a.q.letters) {
         const P = g.player, c = P.pos.clone(); c.y += 0.8 + (P.rideHeight || 0);
-        for (const l of this.letters) {
+        const ls = this.lsets[a.q.id];
+        for (const l of ls) {
           if (l.got) continue;
           l.s.position.y = l.p.y + Math.sin(t * 3 + l.p.x) * 0.15;
           if (l.p.distanceTo(c) < 1.35) {
             l.got = true; l.s.visible = false; a.got++;
             g.fx.burst(l.p, [0xffd23f, 0xff4fa3], 18, 4); g.audio.bigCollect?.(); g.input.rumble(0.2, 0.3, 90);
             g.combo.add(`Letter ${l.ch}`, 150, 0.5);
-            if (a.got >= 5) { this.end(true); return; }
+            if (a.got >= ls.length) { this.end(true); return; }
           }
         }
       }
@@ -245,7 +370,7 @@ export class Sessions {
     const a = this.active, g = this.g; if (!a) return;
     this.active = null;
     const q = a.q, st = this.s[q.id], T = TALK[q.id];
-    for (const l of this.letters || []) l.s.visible = false;
+    for (const id in this.lsets || {}) for (const l of this.lsets[id]) l.s.visible = false;
     g.hud.challenge(false);
     g.audio.playTrack(g.districtTrack());
     const info = { left: Math.max(0, a.t), got: a.got, list: a.list, best: a.best, goal: q.goal };
@@ -259,7 +384,8 @@ export class Sessions {
         if (first) {
           g.boltCount += q.reward.bolts; g.playground.give(q.reward.piece);
           g.hud.toast(`${q.name} cleared! +${q.reward.bolts} bolts and a ${q.reward.pieceName} for the Playground`, 'good');
-          if (this.cleared === SESSIONS.length) g.hud.toast('All three rivals beaten. Scrap City respects you.', 'good');
+          if (this.cleared === SESSIONS.length) g.hud.toast(`All ${SESSIONS.length} rivals beaten. The whole coast respects you.`, 'good');
+          else if (!q.district && SESSIONS.filter((x) => !x.district).every((x) => this.s[x.id].done)) g.hud.toast('All three city rivals beaten. Word is there are more out past the tunnels.', 'good');
         }
         g.save();
       });
