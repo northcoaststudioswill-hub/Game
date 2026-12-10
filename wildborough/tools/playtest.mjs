@@ -151,7 +151,7 @@ await step('cooking+wardrobe', async () => {
     const o = p.dialog.options.find((x) => /Lantern Supper/.test(x.label)); if (!o || o.disabled) return 'cannot cook'; o.fn(); g.dialogue.close(p);
     const ate = g.kitchen.eat(p, 'lantern_supper');
     const w = home.spot('wardrobe'); p.teleport(w.x + 0.5, w.y, w.z, 'home', -Math.PI / 2);
-    g.wardrobe.open(p); p.dialog.options[1].fn(); p.dialog.options[6].fn(); g.dialogue.close(p);
+    g.wardrobe.open(p); p.dialog.options.find((x) => /^Jacket/.test(x.label)).fn(); p.dialog.options.find((x) => /^Hat:/.test(x.label)).fn(); g.dialogue.close(p);
     g.state.property.decor.push('rosette', 'globe'); g.interiors.setDecor(g.state.property.decor);
     return JSON.stringify({ ate, glow: g.kitchen.has(p, 'nighteyes'), look: p.rec.look, comfort: g.comfort(), recipes: g.state.recipes });
   });

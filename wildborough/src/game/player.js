@@ -79,7 +79,7 @@ export class Player {
     let run = held.run;
     if (this.game.state.settings.runMode === 'toggle') { if (pressed.run) this.runLatch = !this.runLatch; if (mag < 0.2) this.runLatch = false; run = this.runLatch; }
     else if (this.game.state.settings.runMode === 'auto') run = !held.run;
-    if (run && mag > 0.3 && !this.carry) top = 7.2;
+    if (run && mag > 0.3 && !this.carry) top = 7.2 * (g.skills && g.skills.has(this, 'swift') ? 1.08 : 1);
     if (this.game.kitchen && this.game.kitchen.has(this, 'sealegs')) top *= 1.2;
     if (this.carry) top = Math.min(top, 3.4);
     if (indoor) top = Math.min(top, 4.0);
@@ -109,7 +109,7 @@ export class Player {
     if (this.windup > 0) { this.windup -= dt; if (this.windup <= 0) { this.vel.y = JUMP_V; this.grounded = false; this.coyote = 0; this.windup = -1; g.audio.sfx('jump', this.pos); } }
     const hasGlider = this.rec.equipment.includes('glider');
     if (this.mode === 'foot' && !this.grounded && hasGlider && pressed.jump && this.vel.y < 1.5 && this.airT > 0.2) { this.mode = 'glide'; g.audio.sfx('whoosh', this.pos); }
-    if (this.mode === 'glide') { if (!held.jump || this.grounded) this.mode = 'foot'; else this.vel.y = Math.max(this.vel.y - GRAV * 0.15 * dt, g.state.flags.windsong ? -1.15 : -1.7); }
+    if (this.mode === 'glide') { if (!held.jump || this.grounded) this.mode = 'foot'; else this.vel.y = Math.max(this.vel.y - GRAV * 0.15 * dt, (g.state.flags.windsong ? -1.15 : -1.7) * (g.skills && g.skills.has(this, 'floaty') ? 0.75 : 1)); }
     if (!this.grounded && g.chapter2) g.chapter2.lift(this, dt);
     if (this.mode !== 'swim' && this.mode !== 'glide') this.vel.y -= GRAV * dt;
     // ---- integrate & collide
@@ -179,7 +179,7 @@ export class Player {
     const g = this.game, p = this.pos, world = g.world;
     const L = Math.hypot(n.x, n.z) || 1, ux = -n.x / L, uz = -n.z / L;
     if (pressed.jump) { this.mode = 'foot'; this.vel.set(n.x * 5, 5.5, n.z * 5); this.grounded = false; this.yaw = Math.atan2(n.x, n.z); this.place(); this.updateCamera(dt); return; }
-    const sp = 1.8 * mag;
+    const sp = 1.8 * mag * (g.skills && g.skills.has(this, 'surefoot') ? 1.4 : 1);
     p.x += dir[0] * sp * dt; p.z += dir[1] * sp * dt;
     world.col.resolve(p, 0.36, p.y, 1.7, 'world');
     p.y = world.height(p.x, p.z);

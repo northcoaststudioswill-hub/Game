@@ -75,7 +75,7 @@ export class Toys {
       g.interactions.add({ id, pos: { x: it.rec.x, y, z: it.rec.z }, r: 2.6, label: (p) => (p.rec.health < p.rec.maxHealth ? 'Roast a snack (restores hearts)' : 'Roast a snack'), act: (p) => this.roast(it, p) });
     } else if (t === 'fireworks') {
       it.cool = 0; this.racks.push(it);
-      g.interactions.add({ id, pos: { x: it.rec.x, y, z: it.rec.z }, r: 2.2, label: () => (it.cool > 0 ? null : 'Light the fireworks · ◈5'), act: (p) => this.light(it, p) });
+      g.interactions.add({ id, pos: { x: it.rec.x, y, z: it.rec.z }, r: 2.2, label: () => (it.cool > 0 ? null : g.skills && g.skills.any('showman') ? 'Light the fireworks (free – Showman)' : 'Light the fireworks · ◈5'), act: (p) => this.light(it, p) });
     } else if (t === 'birdFeeder') {
       it.roost = [it.rec.x, it.rec.z, 2.8, 'sparrow']; this.feeders.push(it);
       if (g.life) (g.life.extraRoosts || (g.life.extraRoosts = [])).push(it.roost);
@@ -196,7 +196,7 @@ export class Toys {
     if (Math.abs(lx) > 1.85 || lz > -0.35 || lz < -1.5 || b.y > gl.y + 2.0) return;
     const g = this.game, st = this.data; st.score = st.score || [0, 0];
     const who = b.last >= 0 ? g.players[b.last] : null;
-    if (who) st.score[who.slot]++;
+    if (who) { st.score[who.slot]++; who.rec.xp.builder = (who.rec.xp.builder || 0) + 2; }
     gl.score++;
     b.reset = 2.2; b.vx *= 0.2; b.vz *= 0.2;
     const two = g.players.filter(Boolean).length > 1;
@@ -238,7 +238,7 @@ export class Toys {
       g.banner(p, rec ? '🏁 New best lap!' : '🏁 Lap complete', `${r.t.toFixed(2)} s${prev ? ` · best ${Math.min(prev, r.t).toFixed(2)} s` : ''} · ${n} rings`);
       g.audio.sfx('cheer', p.pos); if (rec) this.confetti(cx, cy, cz);
       r.on = false; r.next = 0;
-      g.state.stats.races = (g.state.stats.races || 0) + 1;
+      g.state.stats.races = (g.state.stats.races || 0) + 1; p.rec.xp.builder = (p.rec.xp.builder || 0) + 2;
     }
     // ring visuals: the next ring for anyone glows and pulses
     for (const it of rings) {
@@ -264,8 +264,9 @@ export class Toys {
   light(it, p) {
     const g = this.game;
     if (it.cool > 0) return;
-    if (g.state.funds < 5) { g.toast(p, 'You need ◈5 for powder.'); return; }
-    g.state.funds -= 5; it.cool = 9;
+    const free = g.skills && g.skills.any('showman');
+    if (!free && g.state.funds < 5) { g.toast(p, 'You need ◈5 for powder.'); return; }
+    if (!free) g.state.funds -= 5; it.cool = 9;
     p.anim.play('interact', 0.6); g.audio.sfx('fuse', it.obj.position);
     const night = g.light && g.light.state ? g.light.state.night : 0;
     const count = 7 + Math.floor(Math.random() * 4), queue = [];

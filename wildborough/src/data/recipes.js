@@ -7,6 +7,9 @@ export const RECIPES = {
   lantern_supper: { name: 'Lantern Supper', needs: { ray: 1, berries: 1 }, icon: ['orb', '#344B68', '#9FF3E4'], value: 70, heal: 2, buff: { id: 'nighteyes', hours: 5 }, desc: 'You glow softly – a light of your own for 5 hours.' },
   eel_broth: { name: 'Glass Eel Broth', needs: { eel: 1, glowmoss: 1 }, icon: ['cup', '#BFE3E0', '#387D78'], value: 80, heal: 4, buff: { id: 'steady', hours: 3 }, desc: 'Nothing can knock you down for 3 hours.' },
   bloom_tea: { name: 'Lanternbloom Tea', needs: { lanternbloom: 1, honey: 1 }, icon: ['cup', '#A592B5', '#9FF3E4'], value: 60, heal: 2, buff: { id: 'charm', hours: 4 }, desc: 'Everyone warms to you: friendship grows twice as fast for 4 hours.' },
+  mushroom_toast: { name: 'Puffcap Toast', needs: { mushroom: 2, herb: 1 }, icon: ['bun', '#C98A5A', '#789C65'], value: 30, heal: 3, desc: 'Forage on toast. Restores 3 hearts.' },
+  mint_tea: { name: 'Fresh Mint Tea', needs: { herb: 2, honey: 1 }, icon: ['cup', '#789C65', '#F4EBD6'], value: 26, heal: 1, buff: { id: 'sealegs', hours: 2 }, desc: 'Bright and zingy: run and swim 20% faster for 2 hours.' },
+  glowcap_risotto: { name: 'Glowcap Risotto', needs: { glowcap: 1, mushroom: 1, herb: 1 }, icon: ['cup', '#4E9AA0', '#9FF3E4'], value: 90, heal: 4, buff: { id: 'nighteyes', hours: 6 }, desc: 'You glow softly for 6 hours. Restores 4 hearts.' },
   moonscale_feast: { name: 'Moonscale Feast', needs: { moonscale: 1, honey: 1, berries: 2 }, icon: ['orb', '#E9DFC8', '#A592B5'], value: 300, heal: 9, maxHeart: true, desc: 'A legendary meal. Permanently +1 heart (once each).' },
 };
 export const BUFFS = {

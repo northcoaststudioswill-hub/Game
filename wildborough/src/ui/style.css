@@ -245,3 +245,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud-prompt .bm-item { font-weight: 700; margin-right: 8px; }
 .hud-prompt .bm-why { color: #FFB4A6; font-weight: 600; margin-right: 6px; }
 .dlg-opt .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin: 0 6px -2px 2px; box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 1px 3px rgba(0,0,0,.3); }
+.sk-bar { display: block; height: 6px; border-radius: 4px; background: rgba(56,125,120,.15); margin: 4px 0 6px; overflow: hidden; }
+.sk-bar i { display: block; height: 100%; background: var(--teal); border-radius: 4px; }

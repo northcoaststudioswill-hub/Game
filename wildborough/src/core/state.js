@@ -23,7 +23,7 @@ export function createState() {
   };
 }
 export function newPlayerRecord(def) {
-  return { id: def.id, inv: { berries: 2 }, equipment: ['lens'], equip: 0, health: 4, maxHealth: 4, journal: [], xp: { explorer: 0, steward: 0 }, pos: null, loc: 'world', yaw: 0, accepted: [] };
+  return { id: def.id, inv: { berries: 2 }, equipment: ['lens'], equip: 0, health: 4, maxHealth: 4, journal: [], xp: { explorer: 0, steward: 0, forager: 0, angler: 0, builder: 0 }, pos: null, loc: 'world', yaw: 0, accepted: [] };
 }
 const KEY = 'wildborough.save.v' + SAVE_VERSION;
 export const save = {

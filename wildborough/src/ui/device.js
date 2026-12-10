@@ -1,6 +1,7 @@
 // The Brightwater device: each player's own management/journal menu, opened with ☰ (Menu / Tab / P).
 // It lives inside that player's viewport and never pauses the other player or the world.
 // LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
+import { SKILLS } from '../sim/skills.js';
 import { FISH } from '../data/fish.js';
 import { WAYPOSTS } from '../sim/wayposts.js';
 import { BUILD, BUSINESSES, RESEARCH, BLUEPRINTS } from '../data/progression.js';
@@ -19,7 +20,7 @@ import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 
 const TABS = [
-  ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['pack', 'Pack'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
+  ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['pack', 'Pack'], ['skills', 'Skills'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
   ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['settings', 'Settings'],
 ];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -112,6 +113,16 @@ export class Device {
     return rows;
   }
   t_almanac() { return this.game.almanac.rows(); }
+  t_skills(p) {
+    const g = this.game, S = g.skills, rows = [];
+    rows.push({ head: `${p.name}'s skills · perks unlock at levels 2, 3 and 4` });
+    for (const [k, s] of Object.entries(SKILLS)) {
+      const pr = S.progress(p, k);
+      rows.push({ label: `${s.icon} ${s.name} · level ${pr.lv}${pr.hi ? '' : ' (master)'}`, right: pr.hi ? `${pr.xp}/${pr.hi} xp` : `${pr.xp} xp`, bar: pr.frac,
+        sub: s.perks.map(([lv, , name, text]) => `${pr.lv >= lv ? '✅' : '🔒'} ${name} (L${lv}): ${text}`).join('  ') + `  ·  Earn it by: ${s.how}.` });
+    }
+    return rows;
+  }
   t_pack(p) {
     const g = this.game, rows = [];
     rows.push({ head: `Equipment · health ${p.rec.health}/${p.rec.maxHealth}` });

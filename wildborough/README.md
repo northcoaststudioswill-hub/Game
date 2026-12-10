@@ -77,6 +77,17 @@ without pausing the other. One simulation runs the whole world.
     firework racks (◈5 a show of peonies, rings, willows and crackles, residents cheer), campfires (roast a snack,
     restore hearts, sparks) and bird feeders (sparrows settle around them).
   * **Decor**: benches, café tables, lampposts, potted trees, flowerbeds, hedges, planters, fences, flag masts, barrels, crates.
+* **Foraging**: wild finds restock every morning all over the valley, each with a soft glint – Wild Mint and Wildflowers in
+  the meadows, Puffcaps in the eastern forest (and Glowcaps after dark), Seashells and rare Sea Glass on the beaches,
+  Driftwing Feathers on the high cliffs. Gather with X. They cook into Puffcap Toast, Fresh Mint Tea and Glowcap Risotto,
+  sell at Fennel's, and many residents love them as gifts.
+* **Skills & perks**: Explorer, Steward, Forager, Angler and Builder level up from what you already do (device → Skills).
+  Levels 2–4 unlock perks: faster running, a floatier glider, faster climbing; better business income, faster
+  friendships, quicker construction; more and double finds, glowcaps any time; quicker bites, rarer fish, thrifty bait;
+  cheaper build pieces, free fireworks, a bigger build limit. Level-ups get a banner and a journal entry.
+* **Mail**: the Brightwater mailbox (red flag up = unread). Each morning residents who like you may write – lines that
+  remember what you've done lately, usually with a gift (buns, tea, bait, brass, money…). Keeping a letter adds a
+  little friendship.
 * **Emotes**: wave, cheer, dance, sit on the grass, and high five your partner (+♥ once a day) or any resident who likes
   you (a little friendship).
 * **Wildborough town** – 13 buildings (5 enterable interiors), 14 residents with daily schedules, memories,
@@ -168,7 +179,7 @@ src/anim      procedural animator (foot IK, personalities, action layers, joint 
 src/world     data layout of the region, terrain, collision, world assembly, ground cover, ambient life, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
               kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie),
-              builder (build mode + placed pieces), toys (bounce pads, ball + goals, race rings, fireworks, campfires)
+              builder (build mode + placed pieces), forage, skills (levels + perks), mail, toys (bounce pads, ball + goals, race rings, fireworks, campfires)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

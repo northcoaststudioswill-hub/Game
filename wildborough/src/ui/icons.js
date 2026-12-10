@@ -1,5 +1,11 @@
 // Illustrated enamel item icons as inline SVG. icon spec: [shape, colour, accent]
 const SH = {
+  mushroom: (c, a) => `<path d="M10 27 Q12 10 25 10 Q38 10 40 27 Z" fill="${c}"/><rect x="20" y="26" width="10" height="15" rx="4" fill="#F4EBD6"/><circle cx="19" cy="19" r="2.6" fill="${a}"/><circle cx="29" cy="15" r="2.2" fill="${a}"/><circle cx="33" cy="22" r="2" fill="${a}"/>`,
+  feather: (c, a) => `<path d="M14 40 Q16 16 38 10 Q36 30 14 40Z" fill="${c}"/><path d="M12 42 L36 13" stroke="${a}" stroke-width="2.2"/><path d="M22 30 l6 2 M26 24 l6 1" stroke="${a}" stroke-width="1.6"/>`,
+  flower: (c, a) => `<path d="M25 44 L25 26" stroke="#5E8450" stroke-width="3"/><path d="M25 36 q-8-2-9-8" stroke="#5E8450" stroke-width="2.5" fill="none"/><g fill="${c}"><circle cx="25" cy="14" r="5"/><circle cx="32" cy="19" r="5"/><circle cx="29" cy="27" r="5"/><circle cx="21" cy="27" r="5"/><circle cx="18" cy="19" r="5"/></g><circle cx="25" cy="21" r="4" fill="${a}"/>`,
+  herb: (c, a) => `<path d="M25 44 L25 14" stroke="${a}" stroke-width="2.5"/><g fill="${c}"><ellipse cx="18" cy="20" rx="7" ry="4" transform="rotate(-30 18 20)"/><ellipse cx="32" cy="22" rx="7" ry="4" transform="rotate(30 32 22)"/><ellipse cx="18" cy="31" rx="7" ry="4" transform="rotate(-30 18 31)"/><ellipse cx="32" cy="33" rx="7" ry="4" transform="rotate(30 32 33)"/><ellipse cx="25" cy="12" rx="4" ry="6"/></g>`,
+  glass: (c, a) => `<path d="M14 30 L20 16 L34 14 L38 28 L28 38 Z" fill="${c}" opacity=".85"/><path d="M21 19 L30 17" stroke="${a}" stroke-width="2.5" stroke-linecap="round"/>`,
+  letter: (c, a) => `<rect x="9" y="15" width="32" height="22" rx="3" fill="${c}"/><path d="M10 17 L25 28 L40 17" stroke="${a}" stroke-width="2.5" fill="none"/><circle cx="25" cy="30" r="3.5" fill="#D46A4C"/>`,
   star: (c, a) => `<circle cx="25" cy="22" r="11" fill="${c}"/><circle cx="25" cy="22" r="5" fill="${a}"/><path d="M20 31 L16 42 L22 39 L24 33 Z M30 31 L34 42 L28 39 L26 33 Z" fill="#387D78"/>`,
   berry: (c, a) => `<circle cx="22" cy="28" r="9" fill="${c}"/><circle cx="34" cy="26" r="8" fill="${c}"/><circle cx="28" cy="36" r="8" fill="${c}"/><path d="M28 18 q4-8 12-8" stroke="#5E8450" stroke-width="3" fill="none"/><circle cx="19" cy="25" r="2.5" fill="${a}"/>`,
   leaf: (c, a) => `<path d="M12 40 Q14 12 40 10 Q38 36 12 40Z" fill="${c}"/><path d="M14 38 L36 14" stroke="${a}" stroke-width="2.5"/>`,

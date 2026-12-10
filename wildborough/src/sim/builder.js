@@ -2,12 +2,13 @@
 // A translucent ghost shows the piece in front of you (green fits, red doesn't, with the reason).
 // Everything is saved in state.build.placed and rebuilt on load; picking a piece back up refunds it.
 import * as THREE from 'three';
-import { PLACEABLES, BUILD_LIMIT } from '../data/progression.js';
+import { PLACEABLES, BUILD_LIMIT as BASE_LIMIT } from '../data/progression.js';
 import { createProp } from '../gen/props.js';
 import { PROP_COLLIDE } from '../world/world.js';
 import { Toys } from './toys.js';
 import { clamp, fmtMoney } from '../core/util.js';
 
+const limit = (g) => BASE_LIMIT + (g.skills && g.skills.any('architect') ? 80 : 0);
 export const ORDER = Object.keys(PLACEABLES);
 const STEP = Math.PI / 4;
 const okMat = new THREE.MeshBasicMaterial({ color: '#7CE0A0', transparent: true, opacity: 0.45, depthWrite: false });
@@ -116,6 +117,8 @@ export class Builder {
     p.build = null; p.uiGrace = 0.25;
   }
   def(p) { return PLACEABLES[ORDER[p.build.idx]]; }
+  /** Price after perks (one Builder with Bulk buyer discounts for both). */
+  cost(def) { const g = this.game; return Math.round(def.cost * (g.skills && g.skills.any('bulk') ? 0.85 : 1)); }
   makeGhost(p) {
     const b = p.build, t = ORDER[b.idx], def = PLACEABLES[t];
     if (b.ghost) b.ghost.parent.remove(b.ghost);
@@ -151,15 +154,15 @@ export class Builder {
   }
   catalogue(p) {
     const g = this.game, b = p.build;
-    const opts = ORDER.map((t, i) => { const d = PLACEABLES[t]; return { label: `${d.icon} ${d.name} · ${fmtMoney(d.cost)}`, hint: d.desc || `${d.name} – decoration.`, fn: () => { g.dialogue.close(p); if (p.build) { b.idx = i; this.makeGhost(p); } } }; });
+    const opts = ORDER.map((t, i) => { const d = PLACEABLES[t]; return { label: `${d.icon} ${d.name} · ${fmtMoney(this.cost(d))}`, hint: d.desc || `${d.name} – decoration.`, fn: () => { g.dialogue.close(p); if (p.build) { b.idx = i; this.makeGhost(p); } } }; });
     opts.push({ label: 'Close', fn: () => g.dialogue.close(p) });
-    p.dialog = { kind: 'shop', title: 'Build', sub: `${this.data.placed.length}/${BUILD_LIMIT} placed · ${fmtMoney(g.state.funds)}`, text: 'Pick something to place. Toys come first.', sel: b.idx, options: opts };
+    p.dialog = { kind: 'shop', title: 'Build', sub: `${this.data.placed.length}/${limit(g)} placed · ${fmtMoney(g.state.funds)}`, text: 'Pick something to place. Toys come first.', sel: b.idx, options: opts };
   }
   /** Why a piece can't go here, or null if it fits. */
   check(t, x, z, rot) {
     const g = this.game, w = g.world, def = PLACEABLES[t];
-    if (this.data.placed.length >= BUILD_LIMIT) return 'Build limit reached – pick something up first';
-    if (g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
+    if (this.data.placed.length >= limit(g)) return 'Build limit reached – pick something up first';
+    if (g.state.funds < this.cost(def)) return `Needs ${fmtMoney(this.cost(def))}`;
     if (Math.abs(x) > 236 || Math.abs(z) > 236) return 'Too close to the edge of the valley';
     const h = w.height(x, z);
     if (h < 0.1) return 'Too wet here';
@@ -194,27 +197,28 @@ export class Builder {
     if (b.why) { g.toast(p, b.why); g.audio.sfx('bump', p.pos); return; }
     const data = this.data, rec = { id: data.next++, t, x: b.x, z: b.z, rot: (((b.rot + (def.flip ? Math.PI : 0)) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), by: p.slot };
     data.placed.push(rec);
-    g.state.funds -= def.cost;
+    const price = this.cost(def); rec.paid = price; g.state.funds -= price;
     const it = this.spawn(rec);
     it.obj.scale.setScalar(0.01); it.pop = 0;
     g.audio.sfx('build', it.obj.position); g.input.rumble(p.source, 0.2, 70);
     p.anim.play('interact', 0.4);
-    g.toast(p, `${def.icon} ${def.name} placed · −${fmtMoney(def.cost)}`, 'money');
+    g.toast(p, `${def.icon} ${def.name} placed · −${fmtMoney(price)}`, 'money');
+    const firsts = data.firsts || (data.firsts = {}); p.rec.xp.builder = (p.rec.xp.builder || 0) + (firsts[t] ? 1 : 3); firsts[t] = 1;
     g.bus.emit('placed', t);
   }
   pickUp(p, it) {
     const g = this.game, data = this.data;
     data.placed = data.placed.filter((r) => r !== it.rec);
     this.despawn(it.rec.id);
-    g.state.funds += it.def.cost;
+    const back = it.rec.paid ?? it.def.cost; g.state.funds += back;
     g.audio.sfx('pickup', it.obj.position); p.anim.play('interact', 0.4);
-    g.toast(p, `${it.def.icon} ${it.def.name} picked up · +${fmtMoney(it.def.cost)}`, 'money');
+    g.toast(p, `${it.def.icon} ${it.def.name} picked up · +${fmtMoney(back)}`, 'money');
   }
   /** HUD prompt for a player in build mode. */
   hint(p) {
     const b = p.build, def = this.def(p);
-    const head = b.target ? `<span class="bm-item">✋ ${b.target.def.name}</span> [tool] pick up (+${fmtMoney(b.target.def.cost)})`
-      : `<span class="bm-item">${def.icon} ${def.name} · ${fmtMoney(def.cost)}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
+    const head = b.target ? `<span class="bm-item">✋ ${b.target.def.name}</span> [tool] pick up (+${fmtMoney(b.target.rec.paid ?? b.target.def.cost)})`
+      : `<span class="bm-item">${def.icon} ${def.name} · ${fmtMoney(this.cost(def))}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
     return `${head}<small>[swap] change · [left][right] turn · [down] catalogue · [back] done</small>`;
   }
   update(dt) {

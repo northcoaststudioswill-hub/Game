@@ -109,7 +109,7 @@ export class Tools {
       line.frustumCulled = false; g.scene.add(line);
       const bait = p.hasItem('bait'), wx = g.weather, h = g.state.hour;
       const dawnDusk = (h > 5 && h < 8) || (h > 17.5 && h < 20.5);
-      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1);
+      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1) * (g.skills && g.skills.has(p, 'patience') ? 0.75 : 1);
       p.fishing = { phase: 'cast', t: 0, wait, bob, line, x: w.x, z: w.z, bait };
       p.anim.play('fish', Infinity); g.audio.sfx('swing', p.pos);
       p.toolCooldown = 0.35;
@@ -122,13 +122,14 @@ export class Tools {
     const g = this.game, f = p.fishing, h = g.state.hour, wx = g.weather;
     const inZone = (z) => z === 'any' || (FISH_ZONES[z] && dist(f.x, f.z, FISH_ZONES[z][0], FISH_ZONES[z][1]) < FISH_ZONES[z][2]);
     const ok = Object.entries(FISH).filter(([, d]) => inZone(d.zone) && (!d.hours || inHoursSafe(h, d.hours)) && (!d.weather || (wx && (wx.raining() || wx.foggy()))));
-    let tot = ok.reduce((a, [, d]) => a + d.weight, 0), r = Math.random() * tot;
-    for (const [id, d] of ok) { r -= d.weight; if (r <= 0) return id; }
+    const big = g.skills && g.skills.has(p, 'bigCatch'), wt = (id, d) => d.weight * (big && id !== 'fish' ? 2 : 1);
+    let tot = ok.reduce((a, [id, d]) => a + wt(id, d), 0), r = Math.random() * tot;
+    for (const [id, d] of ok) { r -= wt(id, d); if (r <= 0) return id; }
     return 'fish';
   }
   catchFish(p) {
     const g = this.game, f = p.fishing, id = f.fish;
-    if (f.bait) p.give('bait', -1);
+    if (f.bait && !(g.skills && g.skills.has(p, 'thrifty') && Math.random() < 0.5)) p.give('bait', -1);
     p.give(id, 1);
     const log = g.state.fishLog || (g.state.fishLog = {}); const first = !log[id]; log[id] = (log[id] || 0) + 1;
     g.state.stats.fish = (g.state.stats.fish || 0) + 1;

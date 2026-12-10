@@ -50,7 +50,7 @@ export class Economy {
     this.game.addFunds(-b.cost, b.name);
     for (const [m, n] of Object.entries(b.mats)) this.takeShared(m, n);
     const st = this.st; st.property.construction = st.property.construction || {};
-    st.property.construction[id] = { done: st.day * 24 + st.hour + (b.where === 'workshop' ? 1 : 2), by: p.slot };
+    st.property.construction[id] = { done: st.day * 24 + st.hour + (b.where === 'workshop' ? 1 : 2) * (this.game.skills && this.game.skills.any('foreman') ? 0.5 : 1), by: p.slot };
     this.scaffold(id, true);
     this.game.toast(null, `🏗 Construction started: ${b.name} (about ${b.where === 'workshop' ? 1 : 2} hours)`);
     this.game.log(`${p.name} commissioned the ${b.name}.`, p); p.rec.xp.steward += 4;
@@ -167,7 +167,7 @@ export class Economy {
       if (id === 'sanctuary') appeal *= Math.max(0.3, Object.keys(g.wildlife.residentsBySpecies()).length * 0.6);
       if (id === 'repair' && g.vehicles.list.some((v) => v.upgrades.turbo)) appeal *= 1.2;
       const customers = Math.max(0, Math.round((0.6 + staffSkill * 0.25 + (playerHere ? 0.8 : 0)) * appeal * PRICE.demand[b.price] + Math.random() - 0.4));
-      const income = customers * def.baseIncome * PRICE.margin[b.price];
+      const income = customers * def.baseIncome * PRICE.margin[b.price] * (this.game.skills && this.game.skills.any('tips') ? 1.1 : 1);
       if (customers > 0) {
         st.funds += income; b.earned += income; b.today += income; b.served += customers;
         b.reputation = clamp(b.reputation + PRICE.rep[b.price] * customers * 0.5 + (staffSkill > 3 ? 0.2 : 0), 0, 100);
