@@ -29,7 +29,7 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   const GENRES = {
     dungeon: ['dungeon', 'dungeons', 'crawl', 'crawler', 'cave', 'caves', 'crypt', 'catacombs', 'tomb', 'roguelike', 'roguelite', 'underground', 'maze', 'labyrinth', 'mine', 'mines', 'sewer', 'sewers', 'ruins', 'deep', 'castle', 'fortress', 'keep', 'temple', 'locked', 'keys'],
     town: ['town', 'village', 'city', 'shop', 'shops', 'merchant', 'villagers', 'townsfolk', 'market', 'rpg', 'cozy', 'farm', 'neighbours', 'neighbors', 'quest giver', 'quests'],
-    course: ['platformer', 'platforming', 'parkour', 'obstacle', 'obstacles', 'climb', 'climbing', 'jump', 'jumping', 'course', 'tower', 'speedrun', 'climber'],
+    course: ['platformer', 'platforming', 'parkour', 'obstacle', 'obstacles', 'climb', 'climbing', 'jump', 'jumping', 'course', 'tower', 'speedrun', 'climber', 'runner', 'lanes', 'subway', 'endless'],
     arena: ['arena', 'waves', 'wave', 'survive', 'survival', 'brawler', 'brawl', 'horde', 'colosseum', 'last stand', 'gauntlet'],
     explore: ['explore', 'exploring', 'exploration', 'collect', 'collecting', 'treasure', 'hunt', 'scavenger', 'wander', 'open world', 'island']
   };
@@ -184,11 +184,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
   // ---- building: the plan into a game file, with the tools
   const KIND = { dungeon: 'dungeon', town: 'area', course: 'course', arena: 'arena', explore: 'area' };
   const SIZE = { small: 0.7, medium: 1, large: 1.4 };
-  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30, maze: 50, keep: 90, island: 56, tower: 30, skycourse: 40, rooftops: 60, obstacle: 60, area: 80 };
+  const BASE = { dungeon: 48, town: 72, course: 40, arena: 30, maze: 50, keep: 90, island: 56, tower: 30, skycourse: 40, rooftops: 60, obstacle: 60, area: 80, lanes: 60 };
   // a layout within the genre, from the words (the map kinds in kits/mapkinds)
   const LAYOUTS = { dungeon: [['maze', ['maze', 'labyrinth']], ['keep', ['keys', 'key', 'locked', 'boss', 'castle', 'keep', 'fortress', 'temple', 'zelda']]],
-    course: [['tower', ['tower', 'spiral', 'beanstalk']], ['rooftops', ['rooftop', 'rooftops', 'roofs', 'roof']], ['skycourse', ['sky', 'clouds', 'floating', 'heaven']], ['obstacle', ['obstacle', 'obstacles', 'race', 'racing', 'gauntlet', 'ninja']]],
+    course: [['lanes', ['runner', 'lanes', 'lane', 'subway', 'dash', 'chase', 'endless']], ['tower', ['tower', 'spiral', 'beanstalk']], ['rooftops', ['rooftop', 'rooftops', 'roofs', 'roof']], ['skycourse', ['sky', 'clouds', 'floating', 'heaven']], ['obstacle', ['obstacle', 'obstacles', 'race', 'racing', 'gauntlet', 'ninja']]],
     explore: [['island', ['island', 'hills', 'hill', 'mountain', 'mountains', 'shore', 'beach']]] };
+  const LANE_THEMES = [['farm', /farm|barn|field|corn|country/], ['station', /gas|station|road|highway|city|street|car/], ['sewer', /sewer|tunnel|drain|underground/],
+    ['hall', /hall|parade|palace|party|festival/], ['dome', /dome|scaffold|construction|stadium/], ['pipes', /pipe|organ|music|concert/], ['data', /data|cyber|computer|neon|digital|server/]];
+  const laneTheme = (text) => { const q = LANE_THEMES.find((x) => x[1].test(text.toLowerCase())); return q ? q[0] : undefined; };
   function build(plan, seed) {
     const P = Object.assign(planFromText(''), plan || {});
     seed = seed || hashOf(JSON.stringify([P.text || '', P.title, P.genre]));
@@ -209,10 +212,10 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     const areas = [];
     const mk = (genre, at) => {
       const kind = (genre === P.genre && P.layout && gb.kit.levelKinds && gb.kit.levelKinds().includes(P.layout)) ? P.layout : KIND[genre], size = Math.round(BASE[kind] * SIZE[P.size] * (genre === 'explore' && kind === 'town' ? 0.8 : 1));
-      const out = LG.levelSpecs(kind, Object.assign(kind === 'area' ? Object.assign({}, genre === 'explore' && genre !== P.genre ? areaWords('', 'explore') : P.area || {}) : {}, { seed, at, size }));
+      const out = LG.levelSpecs(kind, Object.assign(kind === 'area' ? Object.assign({}, genre === 'explore' && genre !== P.genre ? areaWords('', 'explore') : P.area || {}) : {}, { seed, at, size }, kind === 'lanes' ? { runner: true, theme: laneTheme(P.text || '') } : {}));
       areas.push({ genre, out });
       things.push(...out.specs.map((s) => { const c = Object.assign({}, s); delete c.gen; return c; }));
-      const NICE = { keep: 'A lock-and-key dungeon', maze: 'A maze', island: 'A hilly island', tower: 'A spiral tower climb', skycourse: 'Stepping stones in the sky', rooftops: 'A rooftop run', obstacle: 'An obstacle course' + (out.label ? ' (' + out.label.toLowerCase() + ')' : '') };
+      const NICE = { keep: 'A lock-and-key dungeon', maze: 'A maze', island: 'A hilly island', tower: 'A spiral tower climb', skycourse: 'Stepping stones in the sky', rooftops: 'A rooftop run', lanes: 'A three-lane run (she runs by herself; left and right change lanes)', obstacle: 'An obstacle course' + (out.label ? ' (' + out.label.toLowerCase() + ')' : '') };
       if (kind === 'area' && out.stats) { const st = out.stats; add('Area generator', (genre === 'explore' ? 'Open country' : 'A town') + ' of ' + st.paths + ' paths, ' + st.buildings + ' buildings, ' + st.open + ' open areas, ' + st.trees + ' trees (seed ' + seed + ')'); return out; }
       add('Level generator', (NICE[kind] || (genre === 'explore' ? 'An open area' : (kind === 'arena' ? 'An ' : 'A ') + kind)) + ' (seed ' + seed + ')' + (out.rooms ? ', ' + out.rooms + ' rooms' : out.blocks ? ', ' + out.blocks + ' blocks' : ''));
       return out;

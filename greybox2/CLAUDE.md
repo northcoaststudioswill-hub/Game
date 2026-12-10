@@ -231,6 +231,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   pops beaten foes into cubes of their colours (hidden in the pose phase while dead).
 - Lunge (kits/lunge): items emit `swing` (c, 'light' | 'heavy' | 'bash') and the kick emits `swing` (c, 'kick'); each
   steps toward the foe in front (stopping ~1 m short, walls stop it). Heavy swings throw a shock cone that knocks back.
+- Lanes (kits/lanes): map kind `lanes` builds a raised three-lane track from text set pieces (7 themes; cells for
+  holes, planks, boosts, crates, barriers, hurdles, beams, vents, foes, coins) plus a `runtrack` thing; `runner: true`
+  makes her run by herself (left/right change lanes; off the track = back to the checkpoint). Prompt words: runner, endless.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

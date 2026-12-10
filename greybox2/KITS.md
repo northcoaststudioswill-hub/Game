@@ -1088,6 +1088,26 @@ Events: combo (score, names, mult) when a chain banks.
 
 kit: `combo`, `comboAdd`, `hitStop`, `slowMo`
 
+## lanes
+
+*kits · on · needs levelgen, hero, motion, input, camera, level · uses missions, sound, particles, ui*
+
+```
+LANES: three-lane run tracks made of themed set pieces, and a runner mode. A track is rows of three cells, raised
+over a drop; each piece is a few rows written as text, so new pieces are one line of data.
+' ' floor   '_' hole   '=' plank   '>' boost strip   'S' launch pad (over the next gap)   'H' crate   'h' two crates
+'B' bounce pad   'X' shock trap   'V' flame vent (on a timer)   'W' barrier (go round)   'L' hurdle (jump it)
+'D' beam overhead (slide under)   'e' a foe   'o' coin on the floor   '*' coin in the air   'M' a block sliding across
+Tags after '|': xN repeat the row, ^N / vN climb or drop (a step per row), void (nothing at the sides), a:arch,
+d:posts both sides, l: / r: one side. Themes: farm, station, sewer, hall, dome, pipes, data.
+"generate": { "kind": "lanes", "theme": "farm", "pieces": 6, "seed": 1, "runner": true }
+With runner on (also "runner": true in the game file) she runs by herself; left/right change lane, jump jumps,
+crouch slides, boost strips speed her up, and falling off the track puts her back at the last checkpoint.
+Kit: lanesNow() -> { lane, row, rows, runner }, lanePieces(theme) -> names, runnerOn(on). Events: lane (n), boost.
+```
+
+kit: `lanePieces`, `lanesNow`, `laneThemes`, `runnerOn`
+
 ## levelgen
 
 *kits · on · needs level, ui, input, hero, motion · uses editor*
