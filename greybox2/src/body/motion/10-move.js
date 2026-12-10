@@ -4,7 +4,7 @@
               act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
               jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
               brace: 0, pushT: 0, vault: null, form: 'human', formCr: null });
-  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders'];
+  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders', 'fold', 'hips', 'settle', 'settle'];
   const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
   const shake = (k) => { if (C.player === 0) gb.camera.shake(k); };
   const ptoast = (t) => { if (C.player >= 0) toast(t); };

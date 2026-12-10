@@ -759,6 +759,32 @@
         N.head.rotation.z = 0.15 * k; N.neck.rotation.x = -0.1;
         break;
       }
+      case 'fold': {   // arms folded, weight on one hip, a slow look about
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.set(s > 0 ? -0.35 : -0.5, -s * 1.1, s * 0.15);   // forearms cross, one over the other
+          N['elbow' + S].rotation.x = -2.0;
+          curlFingers(S, s, 0.6);
+        }
+        N.pelvis.rotation.z = 0.06; N.hipL.rotation.z = -0.04; N.kneeR.rotation.x = 0.18;
+        N.neck.rotation.y = 0.25 * Math.sin(tt * 0.6); N.head.rotation.x = 0.04;
+        break;
+      }
+      case 'hips': {   // hands on the hips, taking the place in
+        const a = Math.sin(Math.min(1, tt / d) * Math.PI * 2);
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.set(0.6, -s * 0.6, s * 0.6);   // elbows out, backs of the hands at the waist
+          N['elbow' + S].rotation.x = -1.25;
+          curlFingers(S, s, 0.9);
+        }
+        N.spine4.rotation.x = -0.05; N.neck.rotation.y = 0.45 * a; N.spine2.rotation.y = 0.1 * a;
+        break;
+      }
+      case 'settle': {   // weight onto the other leg and a look round
+        const k = Math.sin(Math.min(1, tt / d) * Math.PI), a = Math.sin(Math.min(1, tt / d) * Math.PI * 2);
+        N.pelvis.rotation.z = -0.08 * k; N.hipR.rotation.z = 0.06 * k; N.kneeL.rotation.x = 0.25 * k; N.spine3.rotation.z = 0.05 * k;
+        N.neck.rotation.y = -0.55 * a; N.spine2.rotation.y = -0.12 * a;
+        break;
+      }
     }
     if (w < 1) for (const j of jointList) { j.rotation.x *= w; j.rotation.y *= w; j.rotation.z *= w; }
     if (seated) {

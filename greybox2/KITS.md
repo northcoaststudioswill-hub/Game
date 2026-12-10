@@ -505,6 +505,22 @@ line and prints the report.
 
 kit: `checkGame`
 
+## cloth
+
+*kits · on · needs character, render · uses weather, hero*
+
+```
+CLOTH: capes and skirts that really hang, swing and drape (verlet cloth in world space, kept off the body by
+capsules that follow the skeleton: torso, thighs, shins). A design's extras take them:
+"extras": { "cape": { "length": 1, "width": 0.6, "color": "#7a2a2a" },
+"skirt": { "length": 0.5, "flare": 1.3, "color": "#335" } }   (a long skirt is a robe or a dress)
+The cape pins behind the shoulders; the skirt rings the hips. Wind from the weather kit stirs both. Each piece is
+one mesh with a few hundred points; characters far from the camera (over 40 m) rest instead of simulating.
+Kit: cloth(c) lists a character's cloth pieces; clothWind(x, z) sets a breeze.
+```
+
+kit: `cloth`, `clothWind`
+
 ## combat
 
 *kits · on · needs character, motion, input, camera, render, sound, rig, hero, ui · uses items*
@@ -735,7 +751,7 @@ kit: `evening`
 
 ## extras
 
-*kits · on · needs character, render · uses hero*
+*kits · on · needs character, render · uses hero, cloth*
 
 ```
 EXTRAS: the bones a character design has beyond Greybox's own skeletons (from the owner's other games): wings, a
@@ -927,6 +943,23 @@ node import_game.js other-game.html plays another HTML game, takes its world and
 ```
 
 kit: `bootImport`, `bootImportImage`, `classifyColor`, `closeImport`, `gridFromImage`, `gridFromPixels`, `importedWorld`, `worldFromGrid`, `worldFromImage`
+
+## injuries
+
+*kits · on · needs character, motion, ui, hero · uses health, sound, particles*
+
+```
+INJURIES: a bad fight or a hard fall leaves a mark that lasts a while, instead of only costing a life. Where the
+worst harm came from picks it: a fall hurts a knee (slower, and she limps), blows to the body crack a rib (less
+most health), a beaten guard hurts an arm (her hits land softer). It heals by itself after a few minutes, at once
+with a full rest (campfire, tent, bed) or a big heal, or with kit.treat() (a healer, a potion).
+Also the body language of being hurt (for every person): under a third of their health they guard their ribs
+with an arm and carry one shoulder low; an injured knee limps.
+Game file: "injuries": { "on": true, "lasts": 180, "falls": 25, "hit": 0.35 } (needs "modules": { "health": true }).
+Kit: injuries(c), injure(c, kind), treat(c, kind). Events: injured (c, kind), treated (c, kind).
+```
+
+kit: `injure`, `injuries`, `treat`
 
 ## interact
 

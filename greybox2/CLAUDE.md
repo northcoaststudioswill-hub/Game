@@ -203,6 +203,12 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Odd foes (kits/oddfoes): enemy kinds `statue` (still while on screen, fast when not) and `phantom` (blinks to behind
   her). Decals (kits/decals): footprints on snow/sand/mud floors, snowy or desert biomes and in snow; scorches on `blast`.
   The sound kit emits `footfall` (pos, weight, paw) on every step.
+- Cloth (kits/cloth): `"extras": { "cape": {...}, "skirt": { "length", "flare", "color" } }` are verlet cloth in world
+  space, kept off the body by capsules; extras skips its flat cape when cloth is on. Injuries (kits/injuries, with
+  health): heavy blows and falls leave knee/rib/arm injuries (speed hook, max health, `c.dealMul` on her hits) that mend
+  on `rested` (campfire, tent), a big heal or `kit.treat()`; under a third of health people guard their ribs. Fidgets
+  `fold`, `hips`, `settle` joined the idle emotes. Shoulder signs: L is +1; `shoulder.rotation.y = -s * 1.1` turns the
+  forearm across the body, `+s` out.
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.

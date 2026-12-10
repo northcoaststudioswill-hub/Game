@@ -2372,7 +2372,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders', 'fan', 'lounge', 'command'];
   const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
     mine: 'My pose', shoulders: 'Shoulder roll', fan: 'Fan dance', lounge: 'Lounge', command: 'Command', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
-  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fold: 5.5, hips: 4.5, settle: 3.6, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };
   const SAVED = { human: null };   // poses saved in pose mode, by character kind ('mine')
   try { SAVED.human = JSON.parse(localStorage.getItem('greybox-pose-human') || 'null'); } catch (err) { /* storage blocked */ }
 
@@ -2506,7 +2506,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
               act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
               jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
               brace: 0, pushT: 0, vault: null, form: 'human', formCr: null });
-  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders'];
+  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders', 'fold', 'hips', 'settle', 'settle'];
   const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
   const shake = (k) => { if (C.player === 0) gb.camera.shake(k); };
   const ptoast = (t) => { if (C.player >= 0) toast(t); };
@@ -4107,6 +4107,32 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
           curlFingers(S, s, 0.1);
         }
         N.head.rotation.z = 0.15 * k; N.neck.rotation.x = -0.1;
+        break;
+      }
+      case 'fold': {   // arms folded, weight on one hip, a slow look about
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.set(s > 0 ? -0.35 : -0.5, -s * 1.1, s * 0.15);   // forearms cross, one over the other
+          N['elbow' + S].rotation.x = -2.0;
+          curlFingers(S, s, 0.6);
+        }
+        N.pelvis.rotation.z = 0.06; N.hipL.rotation.z = -0.04; N.kneeR.rotation.x = 0.18;
+        N.neck.rotation.y = 0.25 * Math.sin(tt * 0.6); N.head.rotation.x = 0.04;
+        break;
+      }
+      case 'hips': {   // hands on the hips, taking the place in
+        const a = Math.sin(Math.min(1, tt / d) * Math.PI * 2);
+        for (const [S, s] of SIDES) {
+          N['shoulder' + S].rotation.set(0.6, -s * 0.6, s * 0.6);   // elbows out, backs of the hands at the waist
+          N['elbow' + S].rotation.x = -1.25;
+          curlFingers(S, s, 0.9);
+        }
+        N.spine4.rotation.x = -0.05; N.neck.rotation.y = 0.45 * a; N.spine2.rotation.y = 0.1 * a;
+        break;
+      }
+      case 'settle': {   // weight onto the other leg and a look round
+        const k = Math.sin(Math.min(1, tt / d) * Math.PI), a = Math.sin(Math.min(1, tt / d) * Math.PI * 2);
+        N.pelvis.rotation.z = -0.08 * k; N.hipR.rotation.z = 0.06 * k; N.kneeL.rotation.x = 0.25 * k; N.spine3.rotation.z = 0.05 * k;
+        N.neck.rotation.y = -0.55 * a; N.spine2.rotation.y = -0.12 * a;
         break;
       }
     }
@@ -5873,6 +5899,7 @@ GB.module('health', { needs: ['character', 'motion', 'level', 'render', 'sound',
   function damage(c, amount, from) {
     if (!c || c.off || c.ghost || !(amount > 0)) return 0;
     if (isPlayer(c)) amount *= MOD.taken;
+    if (from && from.dealMul) amount *= from.dealMul;   // kits/injuries: a hurt arm hits softer
     const H = hp(c);
     if (H.dead || H.inv > 0) return 0;
     H.hp = Math.max(0, H.hp - amount); H.last = from || null;
@@ -14846,6 +14873,148 @@ GB.module('checker', { needs: ['level', 'ui', 'input', 'hero', 'motion'], uses: 
   return { check, kit: { checkGame: () => { const r = check(); return { errors: r.errors, warnings: r.warnings, tips: r.tips, items: r.items.map((i) => ({ level: i.level, text: i.text, at: i.at })) }; } } };
 });
 
+// ===== kits/cloth  (src/kits/cloth.js)
+GB.layer = 'kits';
+/* CLOTH: capes and skirts that really hang, swing and drape (verlet cloth in world space, kept off the body by
+   capsules that follow the skeleton: torso, thighs, shins). A design's extras take them:
+     "extras": { "cape": { "length": 1, "width": 0.6, "color": "#7a2a2a" },
+                 "skirt": { "length": 0.5, "flare": 1.3, "color": "#335" } }   (a long skirt is a robe or a dress)
+   The cape pins behind the shoulders; the skirt rings the hips. Wind from the weather kit stirs both. Each piece is
+   one mesh with a few hundred points; characters far from the camera (over 40 m) rest instead of simulating.
+   Kit: cloth(c) lists a character's cloth pieces; clothWind(x, z) sets a breeze. */
+GB.module('cloth', { needs: ['character', 'render'], uses: ['weather', 'hero'] }, (gb) => {
+  const ON = new Map();   // character -> [piece]
+  const V = () => new T.Vector3();
+  const tmp = V(), tmp2 = V(), A = V(), B = V(), wind = { x: 0, z: 0, set: false };
+  const pick = (N, names) => { for (const n of names) if (N[n]) return N[n]; return null; };
+  const wp = (node, out) => node.getWorldPosition(out);
+
+  // ---- the solver: points with old positions, sticks between them, pinned points follow the body
+  function makeSim(cols, rows, loop) {
+    const n = cols * rows, S = { cols, rows, loop, p: new Float32Array(n * 3), o: new Float32Array(n * 3), rest: [], sticks: [] };
+    const id = (i, j) => j * cols + ((i + cols) % cols);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      if (i < cols - 1 || loop) S.sticks.push([id(i, j), id(i + 1, j), 0]);
+      if (j < rows - 1) S.sticks.push([id(i, j), id(i, j + 1), 0]);
+      if (j < rows - 2) S.sticks.push([id(i, j), id(i, j + 2), 0, 1]);   // bending
+    }
+    return S;
+  }
+  function solve(S, pins, caps, dt, drag) {
+    const P = S.p, O = S.o, g = -9.8 * dt * dt, wx = wind.x * dt * dt * 0.6, wz = wind.z * dt * dt * 0.6, n = S.cols * S.rows;
+    for (let k = S.cols; k < n; k++) {
+      const a = k * 3, flut = 0.6 + 0.4 * Math.sin(k * 1.7 + gb.time.t * 3);
+      for (let d = 0; d < 3; d++) { const v = (P[a + d] - O[a + d]) * drag; O[a + d] = P[a + d]; P[a + d] += v; }
+      P[a + 1] += g; P[a] += wx * flut; P[a + 2] += wz * flut;
+    }
+    for (let k = 0; k < S.cols; k++) { const a = k * 3; O[a] = P[a]; O[a + 1] = P[a + 1]; O[a + 2] = P[a + 2]; P[a] = pins[k].x; P[a + 1] = pins[k].y; P[a + 2] = pins[k].z; }
+    for (let it = 0; it < 4; it++) {
+      for (const s of S.sticks) {
+        const a = s[0] * 3, b = s[1] * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.hypot(dx, dy, dz) || 1e-6;
+        if (s[3] && d > s[2]) continue;   // bending sticks only push apart
+        const diff = (d - s[2]) / d, pa = s[0] < S.cols ? 0 : 1, pb = s[1] < S.cols ? 0 : 1, sum = pa + pb; if (!sum) continue;
+        const ka = diff * pa / sum, kb = diff * pb / sum;
+        P[a] += dx * ka; P[a + 1] += dy * ka; P[a + 2] += dz * ka; P[b] -= dx * kb; P[b + 1] -= dy * kb; P[b + 2] -= dz * kb;
+      }
+      for (let k = S.cols; k < n; k++) {   // out of the body
+        const a = k * 3; tmp.set(P[a], P[a + 1], P[a + 2]);
+        for (const c of caps) {
+          A.subVectors(c.b, c.a); const L2 = A.lengthSq() || 1e-6; let u = tmp2.subVectors(tmp, c.a).dot(A) / L2; u = Math.max(0, Math.min(1, u));
+          B.copy(c.a).addScaledVector(A, u); tmp2.subVectors(tmp, B); const d = tmp2.length();
+          if (d < c.r) { tmp2.multiplyScalar(d > 1e-5 ? (c.r - d) / d : 0); tmp.add(tmp2); if (d <= 1e-5) tmp.z -= c.r; }
+        }
+        P[a] = tmp.x; P[a + 1] = tmp.y; P[a + 2] = tmp.z;
+      }
+    }
+  }
+  function drawMesh(S, color) {
+    const g = new T.BufferGeometry(), idx = [], C = S.cols, R = S.rows, wrap = S.loop ? C : C - 1;
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(C * R * 3), 3));
+    const uv = new Float32Array(C * R * 2); for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { uv[(j * C + i) * 2] = i / (C - 1); uv[(j * C + i) * 2 + 1] = 1 - j / (R - 1); }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    for (let j = 0; j < R - 1; j++) for (let i = 0; i < wrap; i++) { const a = j * C + i, b = j * C + (i + 1) % C, c = a + C, d = b + C; idx.push(a, c, b, b, c, d); }
+    g.setIndex(idx);
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: new T.Color(color), roughness: 0.85, side: T.DoubleSide }));
+    m.castShadow = true; m.frustumCulled = false; m.userData.noCut = true; gb.render.scene.add(m); return m;
+  }
+  function upload(piece) {
+    const a = piece.mesh.geometry.attributes.position; a.array.set(piece.S.p); a.needsUpdate = true; piece.mesh.geometry.computeVertexNormals();
+  }
+
+  // ---- body capsules (world space), shared by every piece on one character
+  function capsules(c) {
+    const N = c.nodes, h = c.height || 1.75, k = h / 1.75, out = [];
+    const seg = (n1, n2, r) => { if (N[n1] && N[n2]) out.push({ a: wp(N[n1], V()), b: wp(N[n2], V()), r: r * k }); };
+    seg('pelvis', 'spine4', 0.15); seg('spine4', 'neck', 0.13);
+    for (const S of ['L', 'R']) { seg('hip' + S, 'knee' + S, 0.085); seg('knee' + S, 'ankle' + S, 0.065); }
+    return out;
+  }
+  function pinPoints(c, piece) {   // offsets are metres: x to her right, y up, z forward, from the joint, turned by her facing
+    const out = piece.pins, yaw = c.state.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw); wp(piece.node, tmp);
+    for (let i = 0; i < out.length; i++) { const l = piece.local[i]; out[i].set(tmp.x + l.x * cy + l.z * sy, tmp.y + l.y, tmp.z - l.x * sy + l.z * cy); }
+    return out;
+  }
+  function build(c) {
+    drop(c);
+    const X = c.bodyCfg && c.bodyCfg.extras, N = c.nodes; if (!X || !N || c.creature) return;
+    const list = [], h = (c.height || 1.75) / 1.75;
+    gb.render.scene.updateMatrixWorld();
+    const back = pick(N, ['spine4', 'spine3']), hip = pick(N, ['pelvis']);
+    if (X.cape && back) {
+      const Cp = X.cape, L = (Cp.length || 0.9) * h, W = (Cp.width || 0.55) * h, cols = 7, rows = 10, S = makeSim(cols, rows, false);
+      const local = []; for (let i = 0; i < cols; i++) local.push(V().set((i / (cols - 1) - 0.5) * W, 0.06 * h, -0.13 * h));
+      const piece = { kind: 'cape', node: back, local, pins: local.map(() => V()), S, segL: L / (rows - 1) };
+      pinPoints(c, piece);
+      const fwd = V().set(Math.sin(c.state.yaw), 0, Math.cos(c.state.yaw));
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = (j * cols + i) * 3, p = piece.pins[i], f = 1 + 0.12 * (j / (rows - 1)); S.p[a] = p.x + (p.x - piece.pins[3].x) * (f - 1); S.p[a + 1] = p.y - j * L / (rows - 1); S.p[a + 2] = p.z - fwd.z * 0.02 * j; S.p[a] -= fwd.x * 0.02 * j; }
+      S.o.set(S.p);
+      for (const s of S.sticks) { const a = s[0] * 3, b = s[1] * 3; s[2] = Math.hypot(S.p[b] - S.p[a], S.p[b + 1] - S.p[a + 1], S.p[b + 2] - S.p[a + 2]); }
+      piece.mesh = drawMesh(S, Cp.color || '#7a2a2a'); list.push(piece);
+    }
+    if (X.skirt && hip) {
+      const Sk = X.skirt, L = (Sk.length || 0.5) * h, r0 = 0.17 * h, flare = Sk.flare || 1.3, cols = 14, rows = 6, S = makeSim(cols, rows, true);
+      const local = []; for (let i = 0; i < cols; i++) { const a = i / cols * Math.PI * 2; local.push(V().set(Math.sin(a) * r0, 0.04 * h, Math.cos(a) * r0 * 0.85)); }
+      const piece = { kind: 'skirt', node: hip, local, pins: local.map(() => V()), S, segL: L / (rows - 1) };
+      pinPoints(c, piece); wp(hip, tmp);
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const a = (j * cols + i) * 3, p = piece.pins[i], f = 1 + (flare - 1) * j / (rows - 1);
+        S.p[a] = tmp.x + (p.x - tmp.x) * f; S.p[a + 1] = p.y - j * L / (rows - 1); S.p[a + 2] = tmp.z + (p.z - tmp.z) * f;
+      }
+      S.o.set(S.p);
+      for (const s of S.sticks) { const a = s[0] * 3, b = s[1] * 3; s[2] = Math.hypot(S.p[b] - S.p[a], S.p[b + 1] - S.p[a + 1], S.p[b + 2] - S.p[a + 2]); }
+      piece.mesh = drawMesh(S, Sk.color || '#3a3d5a'); list.push(piece);
+    }
+    if (list.length) ON.set(c, list);
+  }
+  function drop(c) { const L = ON.get(c); if (!L) return; for (const p of L) { gb.render.scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); } ON.delete(c); }
+  gb.on('rebuild', (c) => { c.clothSeen = false; });
+  gb.on('characterGone', (c) => drop(c));
+
+  // after the pose (and the extras): pins follow the body, the cloth catches up
+  gb.phase('camera', (dt) => {
+    if (!wind.set && gb.weather && gb.weather.W) { const W = gb.weather.W, s = W.kind === 'storm' ? 5 : W.kind === 'rain' || W.kind === 'snow' ? 1.6 : 0.6; wind.x = s; wind.z = s * 0.4; }
+    for (const c of gb.character.ALL) if (!c.clothSeen && c.nodes && c.state) { c.clothSeen = true; build(c); }
+    const cam = gb.render.camera.position, h = Math.min(dt, 1 / 30);
+    for (const [c, L] of ON) {
+      if (c.off || !c.state) { for (const p of L) p.mesh.visible = false; continue; }
+      const far = c.state.pos.distanceTo(cam) > 40;
+      c.rig && c.rig.updateMatrixWorld(true);
+      const caps = far ? null : capsules(c);
+      for (const p of L) {
+        p.mesh.visible = c.rig ? c.rig.visible !== false : true;
+        pinPoints(c, p);
+        if (far) { // rest: hang straight down from the pins
+          const S = p.S, C = S.cols; for (let j = 0; j < S.rows; j++) for (let i = 0; i < C; i++) { const a = (j * C + i) * 3, q = p.pins[i]; S.p[a] = q.x; S.p[a + 1] = q.y - j * p.segL; S.p[a + 2] = q.z; } S.o.set(S.p);
+        } else { const n = dt > 1 / 45 ? 2 : 1; for (let s = 0; s < n; s++) solve(p.S, p.pins, caps, h / n, 0.97); }
+        upload(p);
+      }
+    }
+  });
+  return { ON, build, drop,
+    kit: { cloth: (c) => (ON.get(c || (gb.hero && gb.hero.hero)) || []).map((p) => p.kind),
+      clothWind: (x, z) => { wind.x = x || 0; wind.z = z || 0; wind.set = true; } } };
+});
+
 // ===== kits/combat  (src/kits/combat.js)
 GB.layer = 'kits';
 /* COMBAT: lock-on fighting movement (from greybox v22's 24-combat.js), for every player.
@@ -16170,7 +16339,7 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
   const cookable = () => (gb.economy ? gb.economy.RECIPES.filter((r) => r.at === 'fire' && gb.kit.canCraft(r.make)) : []);
   const hero = () => gb.hero && gb.hero.hero;
   const say = (t) => gb.ui && gb.ui.toast(t);
-  const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } };
+  const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } gb.emit('rested', c); };   // kits/injuries mends on a rest
   const keepHere = (x, y, z) => { if (gb.missions && gb.missions.SAVE) gb.missions.SAVE.respawn = [x, y + 0.1, z, 0]; gb.emit('checkpoint', 'rest'); };
   function give(c, what, n) { goodsReady(); if (gb.kit.giveGood) { gb.kit.giveGood(what, n, c); gb.emit('picked', c, what, n); } say('+' + n + ' ' + (GOODS[what] ? GOODS[what].label.toLowerCase() : what) + (n > 1 ? 's' : '')); }
   function useOf(s, h, g, x, y, z, yaw) {
@@ -17603,7 +17772,7 @@ GB.layer = 'kits';
                  "cape": { "length": 1, "width": 0.6, "color": "#..." },
                  "horns": { "length": 0.2, "color": "#..." }, "antennae": { "length": 0.25, "color": "#..." } }
    Sizes are metres. People and creatures both take them. kit.extras(c) lists a character's, kit.setExtras(c, extras). */
-GB.module('extras', { needs: ['character', 'render'], uses: ['hero'] }, (gb) => {
+GB.module('extras', { needs: ['character', 'render'], uses: ['hero', 'cloth'] }, (gb) => {
   const T = THREE, ON = new Map();   // character -> { parts: [{ node, obj, kind, chain? }], cfg }
   const col = (c, d) => new T.Color(typeof c === 'string' ? c : d || '#8a7a6a');
   const matOf = (c, opts) => new T.MeshStandardMaterial(Object.assign({ color: col(c), roughness: 0.8, side: T.DoubleSide }, opts || {}));
@@ -17669,7 +17838,7 @@ GB.module('extras', { needs: ['character', 'render'], uses: ['hero'] }, (gb) => 
         p.chain = chain(root, 4, len / 4, (Hh.kind === 'long' ? 0.035 : 0.018) * u, m, new T.Vector3(Math.sin(a) * 0.3, -1, -0.5), true);
       }
     }
-    if (X.cape && back) {
+    if (X.cape && back && !gb.cloth) {   // kits/cloth draws real cloth when it is on
       const Cp = X.cape, L = (Cp.length || 0.9) * u, Wd = (Cp.width || 0.55) * u, g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(Wd, L, 1, 4), matOf(Cp.color || '#7a2a2a'));
       m.position.y = -L / 2; m.castShadow = true; g.add(m); g.position.set(0, 0.08 * u, -0.1 * u); add(back, g, 'cape');
     }
@@ -17792,6 +17961,9 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     ['Auto weapons (survivors)', 'module', 'Weapons that fire by themselves and level up: orbiting stones, shields, aura, shock ring, seeker sparks, boomerang, bouncing shots, chain lightning, spiral, falling stars, lobbed bombs, mines, sweeping beam, blast cone, burning steps, vortex. Foes drop sparks; a level up offers three cards (kits/arsenal).', '"arsenal": { "weapons": ["orbit"], "xp": true }; { "type": "weaponcrate", "kind": "nova", "at": [x, z] }; kit.addWeapon(kind, level); kit.weapons(); kit.levelUp()', 'auto fire weapons automatic attack survivors like vampire bullet heaven horde survival level up xp experience gems cards upgrade orbit orbiting aura nova homing boomerang bounce chain lightning spiral rain meteor bombs mines beam laser flamethrower cone trail vortex black hole weapon crate'],
     ['Odd foes: statues and phantoms', 'thing', 'Statues that can only move while nobody looks at them (keep the camera on them), and phantoms that blink to just behind her with a puff (kits/oddfoes).', '{ "type": "enemy", "kind": "statue", "at": [x, z] }; { "type": "enemy", "kind": "phantom", "at": [x, z] }; kit.watched(c); event blink', 'statue statues weeping angel do not look away only move when unseen frozen when watched mannequin gargoyle phantom ghost wraith spirit specter teleport blink behind you creepy horror'],
     ['Footprints and scorch marks', 'module', 'Prints in snow, sand and mud (and while it snows), scorch marks where blasts land; old ones fade (kits/decals).', '"decals": { "prints": "auto" | "always" | "never", "max": 600 }; kit.decal(x, z, { shape, size, color, yaw, life }); kit.decalCount()', 'footprints footprint prints tracks trail in snow sand mud decal decals scorch burn mark crater stain splat'],
+    ['Capes and skirts (cloth)', 'module', 'A cape that hangs from the shoulders and streams behind when she runs, and skirts, robes and dresses that swing round the legs: real cloth kept off the body (kits/cloth). Wind stirs them.', '"extras": { "cape": { "length": 1, "width": 0.55, "color": "#7a2a2a" }, "skirt": { "length": 0.5, "flare": 1.3, "color": "#335" } }; kit.cloth(c); kit.clothWind(x, z)', 'cape cloak cloth skirt dress robe gown kilt tunic coat tails fabric flowing swaying physics verlet wind'],
+    ['Injuries that linger', 'module', 'A heavy blow or a hard fall leaves a hurt knee (slower, she limps), a cracked rib (less health) or a sore arm (softer hits) for a few minutes; a rest at a campfire or tent, a big heal or kit.treat() mends it. Badly hurt people guard their ribs (kits/injuries).', '"injuries": { "lasts": 180 } (with "modules": { "health": true }); kit.injuries(); kit.injure(c, "knee"); kit.treat(c); events injured, treated', 'injury injuries wound wounded limp limping hurt knee broken rib sore arm lasting damage consequence healer treat mend bandage hurt pose guard'],
+    ['Idle fidgets', 'module', 'Standing still she stretches, looks at her hand, shrugs, rolls her shoulders, folds her arms, puts her hands on her hips or shifts her weight and looks round.', '{ "type": "emote", "name": "fold" | "hips" | "settle" } as an act; they come by themselves after 8 s still', 'fidget idle standing still bored arms folded crossed hands on hips weight shift look around alive'],
     ['See through walls to her', 'module', 'Walls, roofs and trees between the camera and her get a soft dithered window around her, so she is never hidden; floors at her feet and characters stay whole (kits/seethru). On by default.', '"seeThrough": false; kit.seeThrough(on); kit.seeThroughState()', 'see through walls x-ray cutout dither hole occlusion camera blocked hidden behind wall roof tree transparent fade obstruct'],
     ['Village at night', 'module', 'From dusk windows light up, lamps glow, fires throw light, villagers walk home (the lamplighter stays out) and stalls close; morning brings them back (kits/evenings).', '"daynight": { "hour": 18, "run": true }; "evenings": { "home": true, "lights": 3 }; kit.evening()', 'night evening dusk lamps lit windows village at night villagers go home bedtime stalls close lights glow lamplighter'],
     ['Cooking', 'thing', 'Cook at a campfire: soup (2 vegetables), stew (+ herb), jam (3 apples), apple pie (2 apples + honey). Better food heals more and sells for more; villagers ask for it.', '{ "type": "decor", "kind": "campfire" }; { "type": "garden", "kind": "herbs" } (pick herbs); recipes with "at": "fire"', 'cook cooking food recipe campfire soup stew pie jam meal kitchen crafting chain harvest herbs'],
@@ -18327,6 +18499,93 @@ GB.module('importer', { needs: ['level', 'ui', 'hero', 'motion'] }, (gb) => {
       bootImport, bootImportImage, closeImport,
       importedWorld: () => STATE.last && STATE.last.info
     } };
+});
+
+// ===== kits/injuries  (src/kits/injuries.js)
+GB.layer = 'kits';
+/* INJURIES: a bad fight or a hard fall leaves a mark that lasts a while, instead of only costing a life. Where the
+   worst harm came from picks it: a fall hurts a knee (slower, and she limps), blows to the body crack a rib (less
+   most health), a beaten guard hurts an arm (her hits land softer). It heals by itself after a few minutes, at once
+   with a full rest (campfire, tent, bed) or a big heal, or with kit.treat() (a healer, a potion).
+   Also the body language of being hurt (for every person): under a third of their health they guard their ribs
+   with an arm and carry one shoulder low; an injured knee limps.
+   Game file: "injuries": { "on": true, "lasts": 180, "falls": 25, "hit": 0.35 } (needs "modules": { "health": true }).
+   Kit: injuries(c), injure(c, kind), treat(c, kind). Events: injured (c, kind), treated (c, kind). */
+GB.module('injuries', { needs: ['character', 'motion', 'ui', 'hero'], uses: ['health', 'sound', 'particles'] }, (gb) => {
+  const M = gb.motion, H = gb.health;
+  const CFG = Object.assign({ on: true, lasts: 180, falls: 25, hit: 0.35 }, gb.config.injuries === false ? { on: false } : gb.config.injuries || {});
+  const KINDS = {
+    knee: { label: 'Hurt knee', says: 'Hurt knee: slower for a while', speed: 0.8 },
+    rib: { label: 'Cracked rib', says: 'Cracked rib: less health for a while', max: 0.8 },
+    arm: { label: 'Sore arm', says: 'Sore arm: your hits are softer for a while', deal: 0.7 }
+  };
+  const isPlayer = (c) => c && c.player >= 0;
+  const list = (c) => c.injuries || (c.injuries = {});
+  function apply(c) {   // the stat changes from what she carries
+    const I = list(c);
+    c.dealMul = I.arm ? KINDS.arm.deal : 1;
+    if (H) { const h = H.hp(c); if (!h.baseMax) h.baseMax = h.max; h.max = Math.round(h.baseMax * (I.rib ? KINDS.rib.max : 1)); h.hp = Math.min(h.hp, h.max); }
+  }
+  function injure(c, kind) {
+    if (!KINDS[kind] || !c) return false;
+    const I = list(c), had = !!I[kind]; I[kind] = { t: CFG.lasts }; apply(c);
+    if (!had) { if (c.player === 0) gb.ui.toast(KINDS[kind].says); gb.emit('injured', c, kind); }
+    return true;
+  }
+  function treat(c, kind) {
+    const I = list(c), ks = kind ? [kind] : Object.keys(I); let n = 0;
+    for (const k of ks) if (I[k]) { delete I[k]; n++; gb.emit('treated', c, k); }
+    if (n) { apply(c); if (c.player === 0) gb.ui.toast(n > 1 ? 'Your injuries have healed' : KINDS[ks[0]] ? KINDS[ks[0]].label + ' has healed' : 'Healed'); }
+    return n;
+  }
+  M.hook('speed', (c, v) => (c.injuries && c.injuries.knee ? v * KINDS.knee.speed : v));
+
+  // where the harm came from, over the last stretch of a fight
+  const TAKEN = new Map();   // c -> { knee, rib, arm, t }
+  if (CFG.on && H) {
+    gb.on('hurt', (c, amount, from) => {
+      if (!isPlayer(c)) return;
+      const h = H.hp(c), T = TAKEN.get(c) || { knee: 0, rib: 0, arm: 0, t: 0 }; T.t = 12; TAKEN.set(c, T);
+      if (from === 'fell' || from === 'fall') T.knee += amount * 1.5;
+      else if (from && from.state) { const guard = c.state.act && /guard|block|parry/.test(c.state.act.type || ''); if (guard) T.arm += amount * 1.4; else if (Math.random() < 0.6) T.rib += amount; else T.arm += amount * 0.8; }
+      else T.rib += amount * 0.5;
+      const bad = (from === 'fell' || from === 'fall') ? amount >= CFG.falls : (amount >= CFG.hit * h.max || h.hp < 0.3 * h.max);
+      if (bad && from !== 'kill') { const k = ['knee', 'rib', 'arm'].sort((a, b) => T[b] - T[a])[0]; if (T[k] > 0 && !list(c)[k]) injure(c, k); T.knee = T.rib = T.arm = 0; }
+    });
+    gb.on('landed', (c, impact) => { if (isPlayer(c) && impact > 14 && !(c.injuries && c.injuries.knee) && Math.random() < 0.5) injure(c, 'knee'); });
+    gb.on('healed', (c, got) => { if (!c.injuries || !H) return; const h = H.hp(c); if (got >= h.max * 0.5 || (h.hp >= h.max && got >= 20)) treat(c); });
+    gb.on('rested', (c) => treat(c || gb.hero.hero));
+  }
+  gb.phase('react', (dt) => {
+    for (const [c, T] of TAKEN) { T.t -= dt; if (T.t <= 0) TAKEN.delete(c); }
+    for (const c of gb.character.ALL) { const I = c.injuries; if (!I) continue; for (const k in I) { I[k].t -= dt; if (I[k].t <= 0) treat(c, k); } }
+  });
+
+  // body language: guarding the ribs when badly hurt, a limp on a hurt knee
+  const ease = (k) => k * k * (3 - 2 * k);
+  M.afterPose((c, dt) => {
+    if (c.creature || c.off || !c.nodes || !c.state || (c.rd && c.rd.on) || c.state.form && c.state.form !== 'human') return;
+    const N = c.nodes, P = c.state, busy = P.act && P.act.type !== 'emote';
+    let low = 0; if (H && c.hp) low = c.hp.dead ? 0 : c.hp.hp < c.hp.max / 3 ? 1 : 0;
+    c.guardW = (c.guardW || 0) + (low - (c.guardW || 0)) * Math.min(1, dt * 4);
+    const w = ease(c.guardW) * (busy ? 0.15 : 1);
+    if (w > 0.01 && N.shoulderL) {
+      const sh = N.shoulderL.rotation; sh.x += (-0.35 - sh.x) * w * 0.85; sh.y += (-0.9 - sh.y) * w * 0.85; sh.z += (0.12 - sh.z) * w * 0.85;   // a forearm across the ribs
+      N.elbowL.rotation.x += (-1.6 - N.elbowL.rotation.x) * w * 0.85;
+      if (N.spine3) N.spine3.rotation.x += 0.12 * w; if (N.spine2) N.spine2.rotation.z += 0.07 * w; if (N.neck) N.neck.rotation.x += 0.08 * w;
+      if (N.clavicleL) N.clavicleL.rotation.z -= 0.08 * w;
+    }
+    if (c.injuries && c.injuries.knee && c.anim && P.grounded && !busy && N.kneeR) {
+      const sp = Math.hypot(P.vel.x, P.vel.z), k = Math.min(1, sp / 2) * (P.crouch ? 0.3 : 1), ph = Math.sin(c.anim.phase || 0);
+      N.kneeR.rotation.x *= 1 - 0.55 * k;    // a stiff right leg
+      N.hipR.rotation.x *= 1 - 0.3 * k;      // a shorter step on it
+      N.pelvis.rotation.z += 0.09 * k * Math.max(0, ph);   // the hip drops as weight goes onto it
+      if (N.spine3) N.spine3.rotation.z -= 0.08 * k * Math.max(0, ph);   // and the body leans off it
+      if (N.head) N.head.rotation.z += 0.04 * k * Math.max(0, ph);
+    }
+  });
+  return { KINDS, injure, treat,
+    kit: { injuries: (c) => Object.keys(list(c || gb.hero.hero)), injure: (c, k) => injure(c || gb.hero.hero, k), treat: (c, k) => treat(c || gb.hero.hero, k) } };
 });
 
 // ===== kits/juice  (src/kits/juice.js)

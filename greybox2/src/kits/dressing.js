@@ -124,7 +124,7 @@ GB.module('dressing', { needs: ['render', 'level'], uses: ['materials', 'nature'
   const cookable = () => (gb.economy ? gb.economy.RECIPES.filter((r) => r.at === 'fire' && gb.kit.canCraft(r.make)) : []);
   const hero = () => gb.hero && gb.hero.hero;
   const say = (t) => gb.ui && gb.ui.toast(t);
-  const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } };
+  const healAll = (c) => { if (gb.kit.heal && gb.kit.health) { const st = gb.kit.health(c); if (st) gb.kit.heal(c, st.max); } gb.emit('rested', c); };   // kits/injuries mends on a rest
   const keepHere = (x, y, z) => { if (gb.missions && gb.missions.SAVE) gb.missions.SAVE.respawn = [x, y + 0.1, z, 0]; gb.emit('checkpoint', 'rest'); };
   function give(c, what, n) { goodsReady(); if (gb.kit.giveGood) { gb.kit.giveGood(what, n, c); gb.emit('picked', c, what, n); } say('+' + n + ' ' + (GOODS[what] ? GOODS[what].label.toLowerCase() : what) + (n > 1 ? 's' : '')); }
   function useOf(s, h, g, x, y, z, yaw) {

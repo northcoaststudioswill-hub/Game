@@ -11,7 +11,7 @@
                  "cape": { "length": 1, "width": 0.6, "color": "#..." },
                  "horns": { "length": 0.2, "color": "#..." }, "antennae": { "length": 0.25, "color": "#..." } }
    Sizes are metres. People and creatures both take them. kit.extras(c) lists a character's, kit.setExtras(c, extras). */
-GB.module('extras', { needs: ['character', 'render'], uses: ['hero'] }, (gb) => {
+GB.module('extras', { needs: ['character', 'render'], uses: ['hero', 'cloth'] }, (gb) => {
   const T = THREE, ON = new Map();   // character -> { parts: [{ node, obj, kind, chain? }], cfg }
   const col = (c, d) => new T.Color(typeof c === 'string' ? c : d || '#8a7a6a');
   const matOf = (c, opts) => new T.MeshStandardMaterial(Object.assign({ color: col(c), roughness: 0.8, side: T.DoubleSide }, opts || {}));
@@ -77,7 +77,7 @@ GB.module('extras', { needs: ['character', 'render'], uses: ['hero'] }, (gb) => 
         p.chain = chain(root, 4, len / 4, (Hh.kind === 'long' ? 0.035 : 0.018) * u, m, new T.Vector3(Math.sin(a) * 0.3, -1, -0.5), true);
       }
     }
-    if (X.cape && back) {
+    if (X.cape && back && !gb.cloth) {   // kits/cloth draws real cloth when it is on
       const Cp = X.cape, L = (Cp.length || 0.9) * u, Wd = (Cp.width || 0.55) * u, g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(Wd, L, 1, 4), matOf(Cp.color || '#7a2a2a'));
       m.position.y = -L / 2; m.castShadow = true; g.add(m); g.position.set(0, 0.08 * u, -0.1 * u); add(back, g, 'cape');
     }

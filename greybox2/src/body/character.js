@@ -80,7 +80,7 @@ GB.module('character', { needs: ['rig', 'render', 'input', 'camera', 'ui'] }, (g
   const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders', 'fan', 'lounge', 'command'];
   const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
     mine: 'My pose', shoulders: 'Shoulder roll', fan: 'Fan dance', lounge: 'Lounge', command: 'Command', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
-  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fold: 5.5, hips: 4.5, settle: 3.6, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };
   const SAVED = { human: null };   // poses saved in pose mode, by character kind ('mine')
   try { SAVED.human = JSON.parse(localStorage.getItem('greybox-pose-human') || 'null'); } catch (err) { /* storage blocked */ }
 

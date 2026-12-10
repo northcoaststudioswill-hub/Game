@@ -29,6 +29,7 @@ GB.module('health', { needs: ['character', 'motion', 'level', 'render', 'sound',
   function damage(c, amount, from) {
     if (!c || c.off || c.ghost || !(amount > 0)) return 0;
     if (isPlayer(c)) amount *= MOD.taken;
+    if (from && from.dealMul) amount *= from.dealMul;   // kits/injuries: a hurt arm hits softer
     const H = hp(c);
     if (H.dead || H.inv > 0) return 0;
     H.hp = Math.max(0, H.hp - amount); H.last = from || null;
