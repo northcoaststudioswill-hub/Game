@@ -1,31 +1,22 @@
-const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
-// new hockey animations, held at a moment and shot up close; one contact sheet out
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
-const p=await (await b.newContext({viewport:{width:420,height:420}})).newPage();p.on('pageerror',e=>errs.push('PE '+e.message));
-await p.addInitScript(()=>{const gp={connected:true,id:'Xbox Wireless Controller',index:0,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[gp];window.__gp=gp});
-await p.goto(GAME+'');await p.waitForTimeout(900);
-await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.set.ctl=0;__fh.S.set.line=0;__fh.S.set.gfx=1;RS=1;closeAll();startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1});layout()});
-await p.waitForFunction(()=>GM.phase==='live',null,{timeout:20000});
-await p.evaluate(()=>{window.__cam={who:'you',a:0.9,d:34,h:13};window.matchCam=function(){const G=GM,c=__cam,f=c.who==='gk'?G.G[0]:G.P[G.you];const a=f.yaw+c.a;setCam([f.x+Math.sin(a)*c.d,c.h,f.z+Math.cos(a)*c.d],[f.x,7,f.z],.7)};
- window.__hold=null;const loop=()=>{const H=window.__hold,G=GM,y=G.P[G.you];if(H){G.phase=H.phase||'live';for(const k in H.y)y[k]=typeof H.y[k]==='function'?H.y[k]():H.y[k];y.vx=y.vz=0;y.x=0;y.z=0;y.yaw=1.5708;const d=tdir(y.team);for(const q of G.P)if(q!==y){q.x=-d*140+q.i*9;q.z=q.team?80:-80;q.vx=q.vz=0}if(H.f)H.f()}requestAnimationFrame(loop)};loop();
- const G=GM,y=G.P[G.you],d=tdir(y.team);for(const q of G.P)if(q!==y){q.x=-d*140;q.z=q.team?80:-80}y.x=0;y.z=0;y.yaw=1.5708});
-const sl=ms=>p.waitForTimeout(ms);const shots=[];
-const shot=async(name,hold,ms=700,cam)=>{await p.evaluate(([h,c])=>{const H={y:{}};for(const k in h.y){const v=h.y[k];H.y[k]=typeof v==='string'&&v.startsWith('fn:')?new Function('return '+v.slice(3)):v}if(h.f)H.f=new Function(h.f);H.phase=h.phase;window.__hold=H;Object.assign(__cam,{who:'you',a:1.57,d:52,h:14},c||{})},[hold,cam]);
- await sl(ms);console.log(name,await p.evaluate(()=>skF(GM.P[GM.you]).prot));const f=OUT+'/an_'+shots.length+'.png';await p.screenshot({path:f});shots.push([name,f])};
-const pk="const G=GM,y=G.P[G.you];G.puck.own=y;";const nopk="GM.puck.own=null;GM.puck.x=300;";
-await shot('protect (pad A held)',{y:{st:'skate'},f:pk+"__gp.buttons[0].pressed=true;__gp.buttons[0].value=1"});
-console.log('prot',await p.evaluate(()=>{const y=GM.P[GM.you];return JSON.stringify({in:y.in&&y.in.protect,f:skF(y).prot,has:GM.puck.own===y,px:IN.px&&IN.px.on,two:twoStick()})}));await p.evaluate(()=>{__gp.buttons[0].pressed=false;__gp.buttons[0].value=0});
-await shot('skating, no protect',{y:{st:'skate'},f:pk+"__gp.buttons[0].pressed=false;__gp.buttons[0].value=0"});
-await shot('body check: load',{y:{st:'check',t:.03,hip:0},f:nopk});
-await shot('body check: drive',{y:{st:'check',t:.15,hip:0},f:nopk});
-await shot('hip check: drive',{y:{st:'check',t:.15,hip:1},f:nopk});
-await shot('calling for it (tap)',{y:{st:'skate',callT:'fn:GM.t-.06'},f:nopk});
-await shot('after a save: stick up',{y:{st:'skate',frT:'fn:GM.t-.38'},f:nopk});
-await shot('after a save: slam, head down',{y:{st:'skate',frT:'fn:GM.t-.7'},f:nopk});
-for(const v of[0,1,2]){await p.evaluate(v=>{ANIM.get(GM.P[GM.you].id).seed=v/100},v);await shot('scored on, way '+v,{y:{st:'sad',t:v===0?.25:1.2},f:nopk,phase:'goal'},800,{a:.6})}
-for(const [c,t,n] of[[5,.8,'salute'],[5,2,'salute: point up'],[6,.9,'bow: drawn'],[6,1.6,'bow: released'],[7,1,'air guitar']])await shot('celly '+n,{y:{st:'celeb',t,celly:c,hug:0},f:nopk,phase:'goal'},800,{a:.45});
-await p.evaluate(()=>{window.__hold={y:{},f:()=>{GM.puck.own=null;GM.puck.x=-Math.sign(GM.G[0].x)*160;GM.puck.z=0}}});
-await p.evaluate(()=>{__cam.who='gk';__cam.a=.6;__cam.d=75;__cam.h=22});
-for(let i=0;i<3;i++){await sl(i?1400:700);const f=OUT+'/an_'+shots.length+'.png';await p.screenshot({path:f});shots.push(['goalie, puck far '+i,f])}
-console.log(JSON.stringify(shots));console.log(errs.join('\n')||'no errors');await b.close()})();
+// v0.44 pictures: slow / medium / fast skating, the one-handed open-ice carry, and each reaction. Side-on camera following you.
+const {chromium}=require('playwright');const P=require('path');const GAME='file://'+P.resolve(__dirname,'../../index.html'),OUT=P.resolve(__dirname,'out');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:640,height:420}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.clock.install();await p.goto(GAME);await p.clock.runFor(900);
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.set.gfx=1;RS=1;closeAll();startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1})});
+for(let i=0;i<60&&!(await p.evaluate(()=>GM.phase==='live'));i++)await p.clock.runFor(250);
+await p.evaluate(()=>{window.matchCam=function(){const f=GM.P[GM.you],a=window.__ca===undefined?0.35:window.__ca;setCam([f.x+Math.sin(a)*(window.__cd||58),window.__ch||17,f.z+Math.cos(a)*(window.__cd||58)],[f.x,window.__cy||13,f.z],.42)};
+ window.__drive={v:0,puck:0};const G=GM,y=G.P[G.you];y.human=null;
+ const st0=stepSkater;stepSkater=function(q,dt){if(q.human==='__parked'){q.x=-170+q.i*4;q.z=-90;q.vx=q.vz=0;return}st0(q,dt);if(q===y&&__drive.v>=0){q.x=clamp(q.x,-150,150);if(Math.abs(q.x)>=149)q.x=-140;q.vx=__drive.v;q.vz=0;q.yaw=1.5708;q.z=0;q.in.mx=1;q.in.mz=0;q.in.turbo=__drive.v>70;
+   if(__drive.puck)G.puck.own=q;else if(G.puck.own===q)G.puck.own=null}};
+ for(const q of G.P)if(q!==y)q.human='__parked';netInput=function(){};
+ const ai0=aiStep;aiStep=function(q,dt){if(q===y){const I=q.in;I.a=I.sp=I.sup=I.bDown=I.bHeld=I.wrist=I.slap=I.protect=I.vision=I.strafe=false;return}if(q.human==='__parked'){q.x=-170+q.i*4;q.z=-90;q.vx=q.vz=0;return}ai0(q,dt)};
+ localInput=function(){};});
+const shot=async(name,o,t)=>{await p.evaluate(o=>{Object.assign(__drive,o);const y=GM.P[GM.you];y.x=-100;y.rx=null;y.st='skate'},o);await p.clock.runFor(t||1500);
+ if(o.rx)await p.evaluate(k=>{const y=GM.P[GM.you];y.rx=k;y.rxT=GM.t},o.rx),await p.clock.runFor(o.at||350);
+ await p.screenshot({path:OUT+'/an1_'+name+'.png'});return p.evaluate(()=>{const y=GM.P[GM.you];return{sp:Math.round(Math.hypot(y.vx,y.vz)),oh:+(y.ohK||0).toFixed(2),st:y.st}})};
+const R={};await p.evaluate(()=>{window.__ca=2.6;window.__cd=70;window.__ch=12;window.__cy=8});
+R.slow=await shot('slow',{v:20,puck:0});R.slowCoast=await shot('slow_coast',{v:20,puck:0},4300);
+R.medium=await shot('medium',{v:45,puck:0});R.fast=await shot('fast',{v:80,puck:0});
+R.carry=await shot('carry_fast',{v:75,puck:1},2200);R.carryMed=await shot('carry_med',{v:45,puck:1});
+await p.evaluate(()=>{window.__ca=1.75;window.__cd=75;window.__ch=17;window.__cy=13});for(const k of['rue','ping','shake','pump','slump','tap'])R[k]=await shot('rx_'+k,{v:30,puck:0,rx:k,at:k==='tap'?300:420});
+console.log(JSON.stringify(R));console.log(errs.join('\n')||'no errors');await b.close()})();

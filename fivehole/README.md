@@ -10,6 +10,37 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.44.0 — three gaits, the open-ice carry, and reactions
+
+**Skating at three speeds.**
+- *Cruising* (under about 30): upright, head up, short pushes. Now and
+  then a skater without the puck coasts on one skate with the other
+  trailing behind, the way people do on a pond.
+- *Skating* (the middle): the stride as it was.
+- *Flying* (over about 55, or on turbo): knees deeper, every push long
+  and full, the shoulders swinging more and the free arm driving.
+
+**The open-ice carry** (an NHL 14 look): at speed with nobody within 30
+feet, the carrier goes to the top hand only and pushes the puck out in
+front on the forehand, a touch quicker (3%). A man coming, a move, a
+stickhandle, protect or vision skating and both hands go back on. About
+one-seventh of carrying time in an all-AI game.
+
+**Reactions**, over the top of the skating (the legs keep going):
+- a save on a chance from the slot: head back, a glove to the helmet
+  (or, as before, the stick slammed);
+- off the post: bigger, the head rocking back;
+- getting up after being flattened: shaking it off, a hand to the lid;
+- landing a big hit: a fist pump, and mates nearby tap their sticks;
+- a shot blocked: mates tap their sticks;
+- getting the puck taken: the head drops (or the stick slams).
+Measured in an all-AI game: stick taps about 4 a minute across the ice,
+the rest one or two.
+
+Checked on the test rig with pictures (`an1.js`: each gait and each
+reaction, posed and photographed) and counts over a game (`an2.js`).
+Online, the other player's screen does not show reactions yet.
+
 ## v0.43.0 — feel it: hits, posts and goals
 
 What happens to you now comes through your hands, not just the camera:

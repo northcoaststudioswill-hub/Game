@@ -173,10 +173,16 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   P.rr=.06*k*Math.sin(ph)+turn*.35*w;P.cy=.12*k*Math.sin(ph);P.ry=Math.abs(Math.cos(ph))*.22*k}
  else if(w>.05){const ct=Math.abs(turn)>.35?(Math.abs(turn)-.35)/.65:0;
   const gl=Sx.gl||0,bu=Sx.bu||0,ws=w*(1-.8*gl)+.35*bu;
-  strideLeg(P,-1,ph,ws,h,turn,turn<0?ct:0);strideLeg(P,1,ph+3.1416,ws,h,turn,turn>0?ct:0);
-  const sn=Math.sin(ph);P.rr=-.1*ws*sn+turn*.45*w;P.pt=.14*ws*sn;P.cy=-.2*ws*sn;P.ry=Math.abs(Math.cos(ph))*.45*ws;
+  /* v0.44 three gaits. Cruising: upright, short pushes, head up. Flying: knees deep, every push long and full, the shoulders and the free arm driving it */
+  const fk=clamp((sp-55)/22,0,1)+.35*boost*(1-clamp((sp-55)/22,0,1)),sk=clamp((32-sp)/18,0,1)*(1-bu);const ws2=ws*(1+.2*fk)*(1-.32*sk);
+  strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:0);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:0);
+  const sn=Math.sin(ph);P.rr=-.1*ws2*sn+turn*.45*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk);P.ry=Math.abs(Math.cos(ph))*.45*ws2;
+  P.rp+=.1*fk-.1*sk;P.cx+=.07*fk-.07*sk;P.hx+=.13*sk-.05*fk;P.lk+=.22*fk;P.rk+=.22*fk;
   /* the free arm swings with the opposite leg, longer when you're flying, pumping on a start */
-  P.rsx=.35+(.75+.4*boost+.6*bu)*ws*sn;P.re=.5+.3*w;P.rsz=.22;P.lsx=.9-.25*ws*sn;
+  P.rsx=.35+(.75+.4*boost+.6*bu+.45*fk)*ws2*sn;P.re=.5+.3*w+.25*fk;P.rsz=.22+.12*fk;P.lsx=.9-.25*ws2*sn;
+  /* cruising, now and then: a coast on one skate, the other trailing off the ice behind */
+  if(sk>.35&&!f.has&&st==='skate'&&!(Sx.stopT>0)){const cyc=t*.8+sd*3,u=cyc%6;if(u<1.7){const k=Math.sin(u/1.7*3.1416)*sk,g=Math.floor(cyc/6)%2?'l':'r',o=g==='l'?'r':'l';
+   ov(P,k,{[g+'hx']:h,[g+'k']:h*1.85,[g+'hz']:.12,[g+'hy']:0,[o+'hx']:h-.75,[o+'k']:.55,[o+'hz']:.22,[o+'hy']:-.2,rr:(g==='l'?-1:1)*.1,pt:0,cy:0,ry:0})}}
   /* a hard start: up on the toes, leaning out over them. A glide: both blades down, legs together, a breather */
   if(bu>0){P.rp+=.24*bu;P.cx+=.14*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
   if(gl>0)ov(P,gl*.85,{lhz:.13,rhz:.13,lhx:h*.85,rhx:h*.85,lk:h*1.65,rk:h*1.65,pt:0,ry:0,cy:0})}
@@ -200,7 +206,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    else{/* opening up: hips swing open, step out on the lead skate, then the first crossover to get going */
     const a=ss(0,.5,u),b=ss(.45,1,u);ov(P,k,{[ld+'hy']:.95*(1-b),[ld+'hz']:.36,[ld+'hx']:.6,[ld+'k']:1.6,[tr+'hx']:.9+.3*b,[tr+'k']:2.1,[tr+'hz']:.2-.6*b,[tr+'hy']:.3*a,rp:.3+.15*b,cx:.45,rr:d*.15,hx:-.4,rsx:.35+.8*b,pt:0})}}}
  if(f.lean)P.rr+=clamp(f.lean,-.4,.4);
- if(f.goalie){goaliePose(P,f,Sx,st,T);return P}
+ if(f.goalie){goaliePose(P,f,Sx,st,T); return P}
  if(f.fo&&st==='skate')ov(P,1,{lhx:1.05,rhx:1.05,lk:2,rk:2,lhz:.45,rhz:.45,rp:.48,cx:.6,hx:-.65,ry:0});
  switch(st){
   case'draw':{const k=Math.sin(clamp(T/.3,0,1)*3.14);ov(P,1,{lhx:1,rhx:1,lk:1.9,rk:1.9,lhz:.4,rhz:.4,rp:.45,cx:.55,hx:-.5});ov(P,k,{cy:.75,tw:.3});break}
@@ -290,7 +296,16 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
  if(st==='emote')emotePose(P,f,T,t);else if(st==='bank')bankPose(P,f,Sx);else if(f.land&&(st==='skate'||st==='stand'))walkPose(P,f,Sx);
  /* eyes on the puck */
  if(f.look!==undefined&&LOOKS[st])P.hy=lerp(P.hy,clamp(wrapA(f.look-(Sx.yaw||0)),-1.2,1.2)*.85,f.has?0:1);
- return P}
+ /* v0.44 reactions, over the top of whatever the legs are doing */
+ if(f.rx&&f.rxA<(RXD[f.rx]||1)&&(st==='skate'||st==='reach')&&!f.goalie){const D=RXD[f.rx],a=f.rxA,k=ss(0,.16,a)*(1-ss(D-.3,D,a));
+  switch(f.rx){
+   case'rue':ov(P,k,{hx:-.6,rsx:2.6,rsz:.12,re:1.95});break;                                          /* so close: head back, a glove to the lid */
+   case'ping':ov(P,k,{hx:-.7,rsx:2.75,rsz:.12,re:1.85,cx:.2});P.hy+=Math.sin(a*9)*.25*k;break;              /* off the post: head back, rocking */
+   case'shake':ov(P,k,{hx:.25,rsx:2.55*ss(0,.2,a)*(1-ss(.6,.8,a)),rsz:.12,re:1.95});P.hy+=Math.sin(a*20)*.5*k*(1-ss(.3,.9,a));break;   /* back up: shake it off */
+   case'pump':{const u=Math.max(0,Math.sin(a*14))*(1-ss(.5,.8,a));ov(P,k,{rsx:2.95+.2*u,rsz:.2,re:.2+1.3*(1-u),hx:-.25,cx:.2,rp:.06})}break;   /* a fist pump */
+   case'slump':ov(P,k,{hx:.6,rp:.3,cx:.55});break;                                                 /* it got took: head down */
+  }}
+return P}
 /* ---- the stick: a prop with its own path; both hands hold it (models.js armIK) ----
    Everything here is in skater-local world units: x = the blade side, y = up, z = straight ahead.
    With the puck, the blade IS on the puck, so every stickhandle, dangle and move shows on the stick.
@@ -313,9 +328,12 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
   case'laxup':case'laxhold':B=P||[2,6,6];t=[-.15,1,.25];snap=true;break;
   default:if(P&&f.prot&&st==='skate'){B=P;snap=true;one=true;t=[-.3,0,1];break}
    if(!P&&st==='skate'&&!f.land&&f.frA>=0&&f.frA<.75){const a=f.frA;if(a<.42){const u=ss(.05,.42,a);B=v3.lerp([CL+.8,0,7.2],[4,10,3],u);t=[.2,.8,.6]}else{B=[CL+1.4,0,8.4];t=[.2,0,1];snap=true}break}
-   if(P){B=P;snap=true;if(st==='toe')t=[-1,0,.3];else if(st==='btl')t=[-.6,0,.8];else if(P[0]<-.4)t=[-.25,0,1]}
+   if(P){B=P;snap=true;if(st==='toe')t=[-1,0,.3];else if(st==='btl')t=[-.6,0,.8];else if(P[0]<-.4)t=[-.25,0,1];if(st==='skate'&&(f.oh||0)>.5){one=true;t=[.1,0,1]}}
    else if(f.land){B=[2.6,15,-7];t=[.2,.35,-1];one=true}
    else{one=Sx.sp>38&&st==='skate';B=one?[CL+.4,.7,8.6]:[CL+.8,0,7.2];
+    /* v0.44 a stick tap for a mate (the same rhythm as calling for it); a hand off the stick for the helmet or the fist */
+    if(st==='skate'&&f.rx==='tap'&&f.rxA<1){one=false;B=[CL+.8,Math.max(0,Math.sin(f.rxA*22))*2.6,7.8];snap=true}
+    else if(st==='skate'&&f.rx&&f.rx!=='slump'&&f.rxA<(RXD[f.rx]||1)*.85){one=true;B=[CL+.6,1.2,7.6]}
     /* calling for it: two hands on, tap tap tap on the ice */
     if(st==='skate'&&f.callA<.8){one=false;B=[CL+.8,Math.max(0,Math.sin(f.callA*25))*2.4,8];snap=true}
     /* a pass on the way: the blade goes out to meet it. A faceoff: the blade on the dot */
