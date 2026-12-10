@@ -4,7 +4,7 @@
 // Also drives the ground-cover carpet (wind + what pushes the grass aside).
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, dist, TAU } from '../core/util.js';
-import { col } from '../render/materials.js';
+import { col, M } from '../render/materials.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -105,7 +105,7 @@ export class Life {
     this.flies = critterMesh(butterflyGeo(), 40, this.root);
     this.fishM = critterMesh(fishGeo(), 4, this.root);
     this.flock = []; this.groups = []; this.butterflies = []; this.jumps = []; this.puffs = [];
-    this.initFlocks(); this.initClouds(); this.initMotes(); this.initSmoke(); this.initFountain();
+    this.initFlocks(); this.initClouds(); this.initMotes(); this.initSmoke(); this.initFountain(); this.initBoats();
     this.ringGeo = new THREE.TorusGeometry(1, 0.05, 4, 28); this.ringGeo.rotateX(Math.PI / 2);
     this.ringMat = new THREE.MeshBasicMaterial({ color: '#F4EBD6', transparent: true, opacity: 0.8, depthWrite: false });
     this.nextJump = 3;
@@ -409,6 +409,39 @@ export class Life {
     this.fountain = new THREE.Points(geo, mat); this.fountain.frustumCulled = false; this.root.add(this.fountain);
     this.fountain.position.set(6, this.g.world.height(6, 10) - 0.05, 10);
   }
+  // ---------------------------------------------------------------- boats: two moored by the pier, one sailing the bay
+  makeBoat(hullC, sailC, sail = true) {
+    const b = new THREE.Group(), add = (geo, mat, p, r, sc) => { const m = new THREE.Mesh(geo, mat); if (p) m.position.set(...p); if (r) m.rotation.set(...r); if (sc) m.scale.set(...sc); m.castShadow = true; b.add(m); return m; };
+    add(new THREE.SphereGeometry(1, 18, 8, 0, TAU, Math.PI / 2, Math.PI / 2), M('enamel', hullC), [0, 0.32, 0], null, [0.95, 0.7, 2.3]);
+    add(new THREE.CylinderGeometry(0.93, 0.93, 0.06, 18), M('wood', 'sand'), [0, 0.32, 0], null, [1, 1, 2.28]);
+    add(new THREE.TorusGeometry(1, 0.05, 6, 24), M('enamel', 'cream'), [0, 0.34, 0], [Math.PI / 2, 0, 0], [0.95, 2.3, 1]);
+    add(new THREE.BoxGeometry(0.9, 0.12, 0.35), M('wood', 'clay'), [0, 0.5, 0.5]);
+    if (sail) {
+      add(new THREE.CylinderGeometry(0.04, 0.05, 3.4, 8), M('wood', 'clay'), [0, 2.0, -0.35]);
+      const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 2.9, 0, 0, 0, 1.7], 3)); tri.computeVertexNormals();
+      const sm = M('enamel', sailC).clone(); sm.side = THREE.DoubleSide;
+      b.userData.sail = add(tri, sm, [0.02, 0.6, -0.3]);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 6), M('wood', 'clay'), [0, 0.62, 0.55], [Math.PI / 2, 0, 0]);
+    } else for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), M('wood', 'clay'), [s * 0.9, 0.55, 0.2], [0.3, 0, s * 1.2]);
+    this.root.add(b); return b;
+  }
+  initBoats() {
+    this.boats = [
+      { m: this.makeBoat('teal', 'cream'), x: 36.5, z: 124, yaw: 0.2, ph: 0 },
+      { m: this.makeBoat('terracotta', 'cream', false), x: 24, z: 121, yaw: -0.4, ph: 1.7 },
+      { m: this.makeBoat('mustard', 'terracotta'), sail: true, a: 0, ph: 3.1 },
+    ];
+  }
+  updateBoats(dt, viewers) {
+    const near = viewers.some((p) => p.z > 50);
+    for (const b of this.boats) {
+      b.m.visible = near; if (!near) continue;
+      let x = b.x, z = b.z, yaw = b.yaw, heel = 0;
+      if (b.sail) { b.a += dt * 0.035; x = 6 + Math.cos(b.a) * 42; z = 158 + Math.sin(b.a) * 17; yaw = Math.atan2(-Math.sin(b.a) * 42, Math.cos(b.a) * 17) + Math.PI; heel = 0.12; }
+      b.m.position.set(x, Math.sin(this.t * 1.1 + b.ph) * 0.09 + 0.2, z);
+      b.m.rotation.set(Math.sin(this.t * 0.8 + b.ph) * 0.04, yaw, Math.sin(this.t * 1.1 + b.ph) * 0.05 + heel);
+    }
+  }
   // ---------------------------------------------------------------- per frame
   /** viewers: [{x,z}] of players in the open world (empty when everyone is indoors). */
   update(dt, viewers) {
@@ -435,7 +468,7 @@ export class Life {
     this.updateButterflies(dt, viewers, night < 0.35 && wx.rain < 0.3);
     this.updateMotes(dt, viewers, night, wx.rain);
     this.updateSmoke(dt, viewers, wx);
-    this.updateFish(dt, viewers, night);
+    this.updateFish(dt, viewers, night); this.updateBoats(dt, viewers);
     this.fountU.time.value = this.t; this.fountU.px.value = g.H || 720; this.fountU.night.value = night;
     this.fountain.visible = viewers.some((p) => dist(p.x, p.z, 6, 10) < 90);
   }

@@ -129,6 +129,13 @@ without pausing the other. One simulation runs the whole world.
   * Butterflies flutter over the grass by day and dart away from your feet. Seeds drift in the sunlight; fireflies
     blink at night.
   * Chimneys smoke, fish leap offshore with a splash, and the plaza fountain spills water from its top bowl.
+* **Residents chat**: two residents who meet with nothing better to do stop, face each other and take turns
+  talking, with emoji speech bubbles over whoever is speaking. Stand close and you overhear a line of gossip about
+  the weather, the hour, the valley's mystery, the Aerie or the newcomers at Brightwater (`src/sim/chatter.js`).
+* **Soundscape** (`src/audio/soundscape.js`): footsteps that match the ground (grass, sand, cobbles, the pier's
+  boards, stone, shallow water); the sea swelling on the shore; the plaza fountain; wind gusting through the grass;
+  birdsong, pigeons and gulls by day; frogs by the water at night.
+* **Boats**: a rowing boat and a sailboat bob at the pier, and a little sailboat tacks around the bay.
 * **Town life**: market stalls ring the plaza under pennant and lamp strings that glow at night, and the fountain is
   full of water. The café and bakery have terraces with parasols. The Town Hall has hedges and flowerbeds; the cottages
   have picket front gardens and washing out to dry. Street trees in terracotta pots line the main street and the

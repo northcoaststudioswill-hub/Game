@@ -104,7 +104,8 @@ export class NPCs {
       if (!n.visible) continue;
       // movement
       const d = n.dest; let moving = false;
-      if (n.talkingTo) { n.speed = 0; const p = n.talkingTo; n.yaw = dampAngle(n.yaw, Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z), 6, dt); }
+      if (n.chatWith && !n.talkingTo) { n.speed = damp(n.speed, 0, 8, dt); }
+      else if (n.talkingTo) { n.speed = 0; const p = n.talkingTo; n.yaw = dampAngle(n.yaw, Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z), 6, dt); }
       else if (d) {
         let tx = d.x, tz = d.z;
         if (d.wander && Math.hypot(n.pos.x - d.x, n.pos.z - d.z) < d.wander + 2) {
@@ -153,7 +154,7 @@ export class NPCs {
         if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play('gesture', 2.5);
         let lookAt;
         if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
-        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: !!n.talkingTo && n.talkLine > 0, seatY: 0.42, umbrella: !!n.umb });
+        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
         n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
       }

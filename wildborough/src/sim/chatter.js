@@ -1,0 +1,96 @@
+// Chatter: residents who meet stop to talk to each other. Little emoji bubbles bob over whoever is speaking, and a
+// player standing close by overhears a line of town gossip – about the weather, the hour, the valley's mystery, and
+// the newcomers at Brightwater.
+import * as THREE from 'three';
+import { dist, dampAngle } from '../core/util.js';
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const TEX = new Map();
+function bubbleTex(emoji) {
+  if (TEX.has(emoji)) return TEX.get(emoji);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#FAF6EE'; x.strokeStyle = '#344B68'; x.lineWidth = 6;
+  x.beginPath(); x.roundRect ? x.roundRect(10, 10, 108, 84, 30) : x.rect(10, 10, 108, 84); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(48, 91); x.lineTo(60, 118); x.lineTo(74, 91); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = '#FAF6EE'; x.fillRect(50, 86, 22, 8);
+  x.font = '52px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#344B68';
+  x.fillText(emoji, 64, 54);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; TEX.set(emoji, t); return t;
+}
+
+/** Topics: [emoji list, line(game, a, b) → text]. Lines can lean on what's happening in the game. */
+function topics(g) {
+  const st = g.state, h = st.hour, wx = g.weather ? g.weather.now : {}, ps = g.players.filter(Boolean), you = ps.length ? ps[Math.floor(Math.random() * ps.length)].name : 'the newcomer';
+  const T = [
+    [['🌤️', '☀️'], () => pick(['Lovely day for it.', 'Not a cloud over the ridge this morning.', 'Warm enough for the pier, I reckon.'])],
+    [['🍞', '☕'], () => pick(['Bettina\'s buns are out – I could smell them from the hall.', 'The café ran out of honey cake again.', 'One more cup and I\'ll be fit for anything.'])],
+    [['🐟', '🎣'], () => pick(['Rosalind swears she saw a Moonscale off the pier.', 'Fish are biting out past the lighthouse.', 'Nothing bites at noon. Everyone knows that.'])],
+    [['🏡', '🔧'], () => pick([`Have you seen what ${you} has done with Brightwater?`, `${you} fixed up Marguerite's workshop. She'd be proud.`, `I hear ${you} keeps the lights on late up at Brightwater.`])],
+    [['🦌', '🐢', '🦋'], () => pick(['A herd of Glasshorns came right down to the road.', 'The Mossbacks are napping in the meadow again.', 'Driftwings were singing over the cliffs at dawn.'])],
+    [['😂', '🎵'], () => pick(['…and then the goat ate the whole map!', 'Ha! You didn\'t.', 'Hum it again – how does the rest go?'])],
+  ];
+  if (wx.rain > 0.3) T.push([['🌧️', '☂️'], () => pick(['Proper soaker, this.', 'The Mossbacks love it, at least.', 'My roses needed this.'])]);
+  if (h < 10) T.push([['🌅', '🥱'], () => pick(['Too early to be this awake.', 'Morning! Off to the market?'])]);
+  if (h > 18) T.push([['🌙', '🏮'], () => pick(['Lanterns are lit at the inn.', 'Mind the fireflies on the way home.', 'Late one tonight.'])]);
+  if (st.story < 5) T.push([['❓', '🗝️'], () => pick(['They say there\'s a sealed gate up past the ruins.', 'Old Marguerite always said the valley was humming.', 'Something under those hills, mark my words.'])]);
+  else T.push([['✨', '💡'], () => pick(['The forge woke up and the whole valley feels brighter.', 'Did you see the fountain glow last night?', 'Since the Heart Lens, my lamps don\'t even flicker.'])]);
+  if (st.flags && st.flags.aerie) T.push([['🪁', '🏝️'], () => pick(['An island in the sky! In our valley!', 'My nephew says there\'s an old Driftwing up on the Aerie.'])]);
+  return T;
+}
+
+export class Chatter {
+  constructor(game) {
+    this.g = game; this.t = 0; this.chats = []; this.scanT = 2; this.overT = 4;
+    this.mat = new Map();
+  }
+  sprite(emoji) {
+    let m = this.mat.get(emoji); if (!m) { m = new THREE.SpriteMaterial({ map: bubbleTex(emoji), depthWrite: false, transparent: true }); this.mat.set(emoji, m); }
+    const s = new THREE.Sprite(m); s.scale.set(0.62, 0.62, 1); s.renderOrder = 5; return s;
+  }
+  free(n) { return n.visible && n.loc === 'world' && !n.talkingTo && !n.chatWith && (n.chatCool || 0) <= 0 && n.activity !== 'work' && n.activity !== 'sleep'; }
+  start(a, b) {
+    const T = topics(this.g), topic = pick(T);
+    const c = { a, b, t: 0, dur: 8 + Math.random() * 6, speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
+    a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
+  }
+  end(c) {
+    for (const n of [c.a, c.b]) { n.chatWith = null; n.chatCool = 35 + Math.random() * 50; n.chatTalk = false; }
+    if (c.bub.parent) c.bub.parent.remove(c.bub); this.chats.splice(this.chats.indexOf(c), 1);
+  }
+  update(dt) {
+    const g = this.g; this.t += dt; this.overT -= dt;
+    for (const n of g.npcs.list) if (n.chatCool > 0) n.chatCool -= dt;
+    // look for two residents near each other with nothing better to do (only where a player might see)
+    this.scanT -= dt;
+    if (this.scanT <= 0 && this.chats.length < 4) {
+      this.scanT = 1.5;
+      const cand = g.npcs.list.filter((n) => this.free(n) && n.lod === 0);
+      outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
+        const a = cand[i], b = cand[j];
+        if (dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) < 4.5 && Math.random() < 0.5) { this.start(a, b); break outer; }
+      }
+    }
+    for (const c of this.chats.slice()) {
+      const { a, b } = c; c.t += dt;
+      if (c.t > c.dur || a.talkingTo || b.talkingTo || !a.visible || !b.visible || a.loc !== 'world' || b.loc !== 'world' || dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) > 7) { this.end(c); continue; }
+      // face each other; take turns talking
+      a.yaw = dampAngle(a.yaw, Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), 5, dt);
+      b.yaw = dampAngle(b.yaw, Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z), 5, dt);
+      c.turn -= dt;
+      if (c.turn <= 0) {
+        c.turn = 1.6 + Math.random() * 1.6; c.speaker = c.speaker === a ? b : a;
+        c.bub.material = this.sprite(pick(c.topic[0])).material;
+        if (Math.random() < 0.25) { c.speaker.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2); }
+        if (Math.random() < 0.2) { const o = c.speaker === a ? b : a; o.ch.face.expression = 'laugh'; o.exprT = 1.2; }
+      }
+      a.chatTalk = c.speaker === a; b.chatTalk = c.speaker === b;
+      const s = c.speaker; c.bub.position.set(s.pos.x, s.pos.y + 2.35 + Math.sin(this.t * 3) * 0.05, s.pos.z);
+      c.bub.visible = s.ch.root.visible && c.t > 0.4;
+      // overhearing: a player standing close catches one line (not too often)
+      if (!c.heard && c.t > 1.2 && this.overT <= 0) {
+        const p = g.players.find((q) => q && q.loc === 'world' && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
+        if (p) { c.heard = true; this.overT = 22; g.toast(p, `${s.def.name.split(' ')[0]}: “${c.topic[1]()}”`); }
+      }
+    }
+  }
+}
