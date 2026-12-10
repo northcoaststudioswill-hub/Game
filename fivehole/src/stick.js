@@ -4,7 +4,7 @@
      with the puck   hold it left / right = the puck goes there (stickhandling);
                      swing it fast side to side and you are hard to poke
                      flick up = SNAP SHOT (quick, from wherever the puck is)
-                     pull down, roll round a side, then up = WRIST SHOT (truer)
+                     a side, round to the top (the quarter circle) = WRIST SHOT, harder the longer it sat at the side; down, round a side, up = WRIST too (truer)
                      pull down, then straight up = SLAP SHOT (hold down longer, harder)
                      pull down and let go = FAKE
      no modifier     a quick flick to a side and back = DEKE; held out there (OUT WIDE), letting go = PULL ACROSS, a deke the other way; to a side, then pull back = TOE DRAG; on round the bottom
@@ -87,7 +87,9 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
   if(sd&&P.length===1&&m>=.3){R.hs=(R.hs||0)+dt;if(R.hs>=.35&&!R.wide&&p.human==='local'){R.wide=1;if(!(p.mvShowT>0)){p.mvName='OUT WIDE';p.mvShowT=.5}}}
   /* the stick alone, NHL style: to a side then back is the toe drag; carry on round to the other side for the spin */
   if(sd&&P[1]==='D'&&!R.toe&&el<.45){R.toe=1;I.mv='toe';I.mvSide=sd}
-  else if(sd&&R.toe===1&&P[2]===(sd>0?'R':'L')&&el<.8){R.toe=2;I.mv='spin';I.mvSide=sd}stickhandle(p,z==='U'?p.sh||0:sideOf(p,rx,ry),dt);if(z==='U'){I.wrist=true;R.fired=true}return}
+  else if(sd&&R.toe===1&&P[2]===(sd>0?'R':'L')&&el<.8){R.toe=2;I.mv='spin';I.mvSide=sd}stickhandle(p,z==='U'?p.sh||0:sideOf(p,rx,ry),dt);if(z==='U'){I.wrist=true;R.fired=true;
+   /* v0.46.3 NHL 14's wrist shot is the quarter circle: from a side round to the top. The longer the puck sat out at the side first, the harder it goes. Straight up from the middle stays the quick snap */
+   if(sd)I.qc=clamp(.42+(R.hs||0)*.75,.42,.85)}return}
  if(P[0]==='D'&&!R.fired){R.w=1;I.bHeld=true;stickhandle(p,0,dt);
   if(z==='U'){R.w=0;I.bHeld=false;R.fired=true;if(P.includes('L')||P.includes('R'))I.roll=true;else I.slap=true}
   return}

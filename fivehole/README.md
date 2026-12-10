@@ -10,6 +10,23 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.46.3 — the wrist shot is the quarter circle, like NHL 14
+
+The right stick, checked against the NHL 14 manual, stroke by stroke:
+
+| NHL 14 | FIVE HOLE |
+|---|---|
+| Stick down: wind-up | The same: hold it and the slap loads |
+| Down, then up: slap shot | The same, harder the longer the wind |
+| Wind-up, then let go: fake | The same |
+| A quarter circle from a side up to the top: wrist shot | **Fixed.** It was coming out as a weak snap. Now it is a WRIST, and it goes harder the longer the puck sat out at the side first (loading it) |
+| Straight up from the middle: the quick one | SNAP |
+| To a side, then pull back: toe drag | The same (again straight away: double) |
+| Side to side: stickhandle, dangle | The same |
+| Hold to a side, let go | OUT WIDE, then PULL ACROSS (v0.46.2) |
+
+Measured on a phone with real touches (puck speed off the stick): snap 238, quick wrister 251, loaded wrister 280, short slap 273, long slap 294.
+
 ## v0.46.2 — hold the stick, then let go
 
 - **Holding the right stick to a side now does something when you let go.** Before, only a quick flick to a side and back was a deke; hold it there and let go and the puck just came back to the middle. Now:
