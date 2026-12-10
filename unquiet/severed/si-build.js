@@ -310,6 +310,22 @@ function handGeo() {
   return HAND;
 }
 
+// the same hand closed round a grip (a mic, a lantern's bail): fingers folded to the palm, the thumb across them.
+// The grip runs through the fist along z, centred near (-.022, -.09, 0).
+let FIST = null;
+export function fistGeo() {
+  if (FIST) return FIST;
+  const P = [EL(0, V(-.002, -.05, 0), V(.014, .048, .04)), RC(0, V(0, .012, 0), V(0, -.02, 0), .021, .024, .85, 1)];
+  [[.028, .07], [.0095, .078], [-.009, .073], [-.027, .058]].forEach(([z, l]) => {
+    const k = V(0, -.088, z * .9), m = V(-.026, -.106 - l * .05, z * .88), t = V(-.044, -.082, z * .84);
+    P.push(RC(0, k, m, .0098, .0088), RC(0, m, t, .0088, .0075));
+  });
+  P.push(RC(0, V(-.004, -.028, .032), V(-.018, -.058, .05), .0125, .0108), RC(0, V(-.018, -.058, .05), V(-.044, -.07, .04), .0108, .0092));
+  const g = fillGrid((x, y, z) => fieldOf(P, .007, x, y, z, .05), mkGrid([-.06, -.2, -.062], [.032, .04, .088], .0032));
+  FIST = toGeo(Object.assign(meshGrid(g, (i, x, y, z, o) => { o.col = [1, 1, 1]; o.kind = 0; o.tape = 0; o.ord = clamp(.02 + (y + .18) / .2 * .07, 0, .1); o.jp = sst(-.05, .01, y) * .6; }, .01), { si: null }));
+  return FIST;
+}
+
 /* ---------- control layer: the wires under the surface ---------- */
 function buildWires(d, K, prims) {
   const J = K.J, H = d.H, lines = [], back = V(0, 0, -.025 * H);

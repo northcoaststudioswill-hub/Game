@@ -13,19 +13,40 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 button,select,input,textarea{font:inherit;color:#e6e0c8;background:rgba(22,24,20,.9);border:1px solid #474b3e;border-radius:7px;padding:6px 9px;min-height:32px}
 button{cursor:pointer}button.on{background:#3fd6c8;color:#0c0d0b;border-color:#3fd6c8;font-weight:700}
 select{max-width:100%}input[type=range]{accent-color:#3fd6c8;padding:0;border:0;background:none;width:100%}
-#ui{position:fixed;left:8px;top:8px;bottom:8px;width:282px;overflow:auto;background:rgba(10,11,9,.86);border:1px solid #2f332a;border-radius:10px;padding:10px 12px;z-index:3;scrollbar-width:thin}
-#ui h1{margin:0 0 2px;font-size:15px;letter-spacing:.24em;color:#3fd6c8}#ui .sub{opacity:.55;font-size:11px;margin-bottom:8px}
-.sec{border-top:1px solid #2a2e26;margin-top:10px;padding-top:8px}.sec>b{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;opacity:.6;margin-bottom:6px}
-.slot{background:rgba(255,255,255,.03);border:1px solid #2a2e26;border-radius:8px;padding:7px;margin-bottom:7px}
-.slot .r{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
-.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row label{opacity:.7;font-size:11px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.grid button{padding:5px 4px;font-size:12px}
-#dot{width:14px;height:14px;border-radius:50%;background:#2a2e26;display:inline-block;transition:background .06s}#dot.hit{background:#3fd6c8}#dot.one{background:#c9a8ff}
-#bpm{width:64px}#beatN{font:700 12px monospace;opacity:.8;min-width:54px}
-.note{font-size:11px;opacity:.5;margin-top:4px}
-#show{position:fixed;right:10px;top:10px;z-index:4;display:none}
-body.clean #ui{display:none}body.clean #show{display:block;opacity:.25}body.clean #show:hover{opacity:1}
-@media(max-width:640px){#ui{width:auto;right:8px;top:auto;height:46vh}}
+#ui{position:fixed;left:8px;top:8px;bottom:calc(var(--tp,64px) + 8px);width:344px;display:flex;flex-direction:column;background:rgba(10,11,9,.9);border:1px solid #2f332a;border-radius:12px;z-index:3;overflow:hidden;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#hd{display:flex;align-items:center;gap:8px;padding:9px 12px 0}#hd h1{margin:0;font-size:13px;letter-spacing:.24em;color:#3fd6c8;flex:1}#hd a{color:#9fd8d1;font-size:12px;text-decoration:none;opacity:.8}
+#fold{min-height:30px;padding:0 10px;display:none}
+#tabs{display:flex;gap:2px;padding:8px 10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #2a2e26;flex:none}#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:1 0 auto;min-height:36px;padding:0 8px;border-radius:18px;background:none;border:1px solid transparent;font-weight:600;font-size:13px;opacity:.7}#tabs button.on{opacity:1;background:rgba(63,214,200,.14);border-color:rgba(63,214,200,.5);color:#bff6ef}
+#panes{flex:1;overflow:auto;padding:4px 12px 14px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.pane{display:none}.pane.on{display:block}
+.sec{margin-top:10px}.sec>b{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:6px}
+.slot{background:rgba(255,255,255,.03);border:1px solid #2a2e26;border-radius:9px;padding:8px;margin-bottom:8px}
+.slot .r{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.row label{opacity:.7;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.grid button{padding:6px 4px;font-size:13px}
+.tg{display:flex;flex-wrap:wrap;gap:6px}.tg button{flex:1 0 auto}
+#dot{width:12px;height:12px;border-radius:50%;background:#2a2e26;display:inline-block;transition:background .06s;flex:none}#dot.hit{background:#3fd6c8}#dot.one{background:#c9a8ff}
+#bpm{width:72px}#beatN{font:700 12px ui-monospace,monospace;opacity:.8;min-width:38px}
+.note{font-size:12px;opacity:.55;margin-top:4px;line-height:1.45}
+/* the transport: always there, the things you reach for while the song runs */
+#tp{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(8,9,7,.94);border-top:1px solid #2a2e26;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#playS{width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;flex:none;background:#3fd6c8;color:#0c0d0b;border:0;font-size:0}#playS:before{content:'';display:block;margin:0 auto;width:0;height:0;border-left:15px solid #0c0d0b;border-top:9px solid transparent;border-bottom:9px solid transparent;transform:translateX(2px)}
+#playS.pz:before{width:14px;height:16px;border:0;background:linear-gradient(90deg,#0c0d0b 0 5px,transparent 5px 9px,#0c0d0b 9px);transform:none}#playS:disabled{background:#2a2e26;opacity:1}#playS:disabled:before{border-left-color:#5b6055}
+#tpMid{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+#tpTop{display:flex;align-items:center;gap:8px;min-width:0}#tpSong{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
+#prog{position:relative;height:16px;cursor:pointer;touch-action:none}#prog:before{content:'';position:absolute;left:0;right:0;top:7px;height:3px;border-radius:2px;background:#2a2e26}#prog i{position:absolute;left:0;top:7px;height:3px;border-radius:2px;background:#3fd6c8;width:0}
+#shots{flex:1 0 100%;order:9;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#shots::-webkit-scrollbar{display:none}#shots button{flex:none;min-height:30px;padding:0 10px;font-size:12px;border-radius:15px}
+#tpR{display:flex;gap:6px;flex:none}#tpR button{min-height:40px;padding:0 11px}#rec.on{background:#c43b3b;border-color:#c43b3b;color:#fff}
+#show{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:6;display:none;min-height:40px}
+body.clean #ui,body.clean #tp{display:none}body.clean #show{display:block;opacity:.3}body.clean #show:hover,body.clean #show:active{opacity:1}
+@media(max-width:700px){
+  #ui{left:0;right:0;top:auto;bottom:var(--tp,64px);width:auto;height:44vh;border-radius:14px 14px 0 0;border-bottom:0}
+  body.folded #ui{height:auto}body.folded #panes{display:none}#fold{display:block}
+  #tpR #clean{padding:0 9px}
+}
+input,select,textarea{font-size:16px}
+#recNote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tp,64px) + 12px);z-index:7;max-width:min(92vw,460px);background:rgba(10,11,9,.95);border:1px solid rgba(63,214,200,.5);border-radius:10px;padding:10px 14px;font-size:13px;opacity:1}
 textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
 #lyrList{max-height:220px;overflow:auto;margin-top:4px}.wl{display:grid;grid-template-columns:24px 56px 1fr 78px;gap:4px;align-items:center;margin:3px 0}.wl input,.wl select{min-height:26px;padding:2px 5px;font-size:11px}.wl button{min-height:26px;padding:0 4px;font-size:11px}.wl.cur input{border-color:#3fd6c8;color:#bff6ef}
 #cap{position:fixed;left:4%;right:4%;bottom:9%;text-align:center;font:600 clamp(17px,3.6vw,36px)/1.25 Georgia,serif;color:#e8fffb;text-shadow:0 0 14px rgba(63,214,200,.9),0 2px 5px #000;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s;letter-spacing:.03em}
@@ -38,49 +59,62 @@ textarea{width:100%;min-height:70px;resize:vertical;font-size:12px}
 <body>
 <div id="load"><h1>UNQUIET · STAGE</h1><p>Getting the band on stage.</p><p id="msg">Starting</p><div id="bar"><i></i></div></div>
 <div id="ui">
-  <h1>UNQUIET · STAGE</h1><div class="sub">Performers, moves, tempo, shots and lights for music videos. <a href="play.html" id="toGame" style="color:#3fd6c8">Back to the game</a></div>
-  <div class="sec"><b>Performers</b><div id="slots"></div></div>
-  <div class="sec"><b>Tempo</b>
-    <div class="row"><span id="dot"></span><input id="bpm" type="number" min="50" max="220" step="1" value="120"><label>BPM</label><button id="tap">Tap</button><button id="sync">From the top</button></div>
-    <div class="row"><span id="beatN">1.1</span><label>bar.beat</label></div>
+  <div id="hd"><h1>STAGE</h1><a href="play.html" id="toGame">Back to the game</a><button id="fold" aria-label="Fold the panel">▾</button></div>
+  <div id="tabs"><button data-t="band" class="on">Band</button><button data-t="song">Song</button><button data-t="words">Words</button><button data-t="cam">Camera</button><button data-t="lights">Lights</button><button data-t="cards">Cards</button></div>
+  <div id="panes">
+  <div class="pane on" data-p="band"><div class="sec"><div class="note" style="margin:0 0 8px">Who's on stage, what they play, and what they do. "Follow the song" picks moves from how loud each bar is.</div><div id="slots"></div></div></div>
+  <div class="pane" data-p="song">
+    <div class="sec"><b>Song</b>
+      <div class="row"><select id="gameSong" style="width:100%"></select></div>
+      <div class="row"><input id="file" type="file" style="max-width:100%;font-size:14px"></div>
+      <div class="note" id="songNote">Pick one of the game's songs, or any song file from your device. The beat is found for you, and the singer's mouth follows the voice.</div>
+    </div>
+    <div class="sec"><b>Tempo</b>
+      <div class="row"><input id="bpm" type="number" min="50" max="220" step="1" value="120"><label>BPM</label><button id="tap">Tap tempo</button><button id="sync">From the top</button></div>
+      <div class="row"><label>First beat at</label><input id="off" type="number" step=".01" value="0" style="width:80px"><label>s</label></div>
+      <div class="note">The moves follow the song's clock, so they stay on the beat once BPM and first beat are right.</div>
+    </div>
+    <div class="sec"><b>Singing</b><div class="row"><label>Mouth</label><input id="mouthAmt" type="range" min="0" max="1.6" step=".05" value="1" style="flex:1"></div></div>
   </div>
-  <div class="sec"><b>Song</b>
-    <div class="row"><select id="gameSong" style="width:100%"></select></div>
-    <div class="row"><input id="file" type="file" style="max-width:100%"></div>
-    <div class="row"><button id="playS" disabled>Play</button><label>First beat at</label><input id="off" type="number" step=".01" value="0" style="width:64px"><label>s</label></div>
-    <div class="note" id="songNote">Drop in any song file (mp3, m4a, wav). The beat is found for you, and the singer's mouth follows the voice.</div>
-    <div class="row"><label>Mouth</label><input id="mouthAmt" type="range" min="0" max="1.6" step=".05" value="1" style="width:120px"></div>
-    <div class="note">Pick a song file from your device. The moves follow the song's clock, so they stay on the beat once BPM and first beat are right.</div>
-  </div>
-  <div class="sec"><b>Words</b>
-    <div class="note" style="opacity:.7">Paste the lyrics, one line per row, or load a timed .lrc file. Tap through them while the song plays to set when each line starts. Each line can call its own shot.</div>
+  <div class="pane" data-p="words">
+    <div class="sec"><div class="note" style="margin-top:0">Paste the lyrics, one line per row, or load a timed .lrc file. Tap through them while the song plays to set when each line starts. Each line can call its own shot.</div>
     <textarea id="lyrText" placeholder="Paste lyrics here"></textarea>
-    <div class="row"><button id="lyrUse">Use these words</button><button id="lyrLoad">Load .lrc</button><input id="lyrFile" type="file" accept=".lrc,.txt,text/plain" style="display:none"></div>
-    <div class="row"><button id="lyrTap">Tap timing</button><button id="lyrCap" class="on">Captions</button><button id="lyrShots" class="on">Words call shots</button><button id="lyrSave">Save .lrc</button></div>
+    <div class="row"><button id="lyrUse">Use these words</button><button id="lyrLoad">Load .lrc</button><input id="lyrFile" type="file" style="display:none"></div>
+    <div class="row tg"><button id="lyrTap">Tap timing</button><button id="lyrCap" class="on">Captions</button><button id="lyrShots" class="on">Words call shots</button><button id="lyrSave">Save .lrc</button></div>
     <div class="note" id="lyrNote"></div>
-    <div id="lyrList"></div>
+    <div id="lyrList"></div></div>
   </div>
-  <div class="sec"><b>Cards</b>
-    <div class="note" style="opacity:.7">A typed card over the picture: the song's name, or one of the letters Ode finds in Halcyon.</div>
+  <div class="pane" data-p="cam">
+    <div class="sec"><b>Cuts</b>
+      <div class="row"><label>Cut every</label><select id="cut"><option value="0">never</option><option value="1">bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select></div>
+      <div class="row"><label>Drift</label><input id="drift" type="range" min="0" max="1" step=".05" value=".5" style="flex:1"></div>
+      <div class="note">Pick a shot from the strip at the bottom at any time, or press 1 to 9. The Mic cam rides the singer's mic.</div>
+    </div>
+    <div class="sec"><b>Look</b><div class="row"><select id="filter" style="width:100%"><option value="0">Clean</option><option value="1">Film</option><option value="2">Letter (paper and ink)</option></select></div></div>
+  </div>
+  <div class="pane" data-p="lights">
+    <div class="sec"><b>Setting</b><div class="grid" id="sets"><button data-k="stage" class="on">Stage</button><button data-k="dark">Open dark</button><button data-k="roof">Tower roof</button></div></div>
+    <div class="sec"><b>Colour</b><div class="grid" id="looks"></div></div>
+    <div class="sec"><b>Extras</b><div class="tg"><button id="pulse" class="on">Pulse on beat</button><button id="beams" class="on">Beams</button><button id="haze" class="on">Haze</button><button id="dust">Dust</button><button id="smear">Echo trails</button><button id="static">The Static</button></div></div>
+  </div>
+  <div class="pane" data-p="cards">
+    <div class="sec"><div class="note" style="margin-top:0">A typed card over the picture: the song's name, or one of the letters Ode finds in Halcyon. Tap the card to put it away.</div>
     <div class="row"><input id="cardTitle" placeholder="Title (the song's name if empty)" style="flex:1"></div>
-    <div class="row"><select id="cardLetter" style="flex:1"></select><button id="cardShow">Show card</button></div>
+    <div class="row"><select id="cardLetter" style="flex:1"></select></div><div class="row"><button id="cardShow">Show card</button></div></div>
   </div>
-  <div class="sec"><b>Shot</b>
-    <div class="grid" id="shots"></div>
-    <div class="row"><label>Cut every</label><select id="cut"><option value="0">never</option><option value="1">bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select><label>Drift</label><input id="drift" type="range" min="0" max="1" step=".05" value=".5" style="width:70px"></div>
-  </div>
-  <div class="sec"><b>Lights</b>
-    <div class="grid" id="sets"><button data-k="stage" class="on">Stage</button><button data-k="dark">Open dark</button><button data-k="roof">Tower roof</button></div>
-    <div class="grid" id="looks" style="margin-top:5px"></div>
-    <div class="row"><button id="pulse" class="on">Pulse on beat</button><button id="beams" class="on">Beams</button><button id="haze" class="on">Haze</button><button id="dust">Dust</button><button id="smear">Echo trails</button><button id="static">The Static</button></div>
-    <div class="row"><label>Film</label><select id="filter"><option value="0">Clean</option><option value="1">Film</option><option value="2">Letter (paper and ink)</option></select></div>
-  </div>
-  <div class="sec"><b>Frame</b>
-    <div class="row"><button id="clean">Hide controls (H)</button><button id="rec">Record</button></div>
-    <div class="note" id="recNote">Record captures the stage, and the song if one is playing, to a video file. Some browsers or embedded pages can't save files; screen recording always works.</div>
   </div>
 </div>
-<button id="show">Controls</button>
+<div id="tp">
+  <button id="playS" disabled aria-label="Play">Play</button>
+  <div id="tpMid">
+    <div id="tpTop"><span id="dot"></span><span id="beatN">1.1</span><span id="tpSong">No song: the band keeps time on its own</span></div>
+    <div id="prog"><i></i></div>
+  </div>
+  <div id="tpR"><button id="rec" title="Records the stage, and the song if one is playing, to a video file. Screen recording always works too.">● Rec</button><button id="clean" aria-label="Hide controls">Hide</button></div>
+  <div id="shots"></div>
+</div>
+<div class="note" id="recNote" style="display:none"></div>
+<button id="show">Show controls</button>
 <div id="cap"></div><div id="card"><div class="in"></div></div><button id="tapBig">TAP<br>next line</button>
 <canvas id="c"></canvas>
 <script type="module" src="./stage.js"></script>

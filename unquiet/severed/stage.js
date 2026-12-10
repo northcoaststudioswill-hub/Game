@@ -1,7 +1,7 @@
 // Unquiet · Stage: the cast as a band, for music videos. Pick who is up there and what they do, set the tempo (or load
 // a song and set where its first beat lands), and every loop stays on the beat. Shots cut on the bar; lights pulse with it.
 import * as THREE from './three.module.min.js';
-import { buildCharacter, ARM_A } from './si-build.js';
+import { buildCharacter, ARM_A, fistGeo } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
 import { Actor } from './si-anim.js';
 import { CLIPS, PERFORM, POSES } from './si-clips.js';
@@ -105,16 +105,50 @@ function keyStand() {
   for (let i = 0; i < 21; i++) if (i % 7 !== 2 && i % 7 !== 6) mk(new THREE.BoxGeometry(.035, .025, .09), PROP.dark, -.76 + i * .0724 + .036, .975, .47, g);
   return g;
 }
-// a handheld mic, gripped in the right fist like Ode grips the Torch, so any of the cast can take the song
+// a handheld mic, closed in the right fist (the hand swaps to a fist sculpt while it holds one), so any of the cast can take the song
+const handMesh = a => a.rig.by.handR.children.find(o => o.isMesh && (o.geometry === a.built.geo.hand || o.geometry === FISTG));
+let FISTG = null;
 function handMic(a, red) {
-  if (a.handMic && a.handMic.red === red) return a.handMic; if (a.handMic) a.handMic.parent.remove(a.handMic); const g = new THREE.Group(); g.position.set(-.01, -.06, .03); g.rotation.set(1.35, 0, -ARM_A); a.rig.by.handR.add(g);
-  mk(new THREE.CylinderGeometry(.021, .015, .2, 10), red ? 0x2fb8ac : PROP.dark, 0, .04, 0, g); g.red = red;
-  if (red) { const ring = add(new THREE.TorusGeometry(.024, .005, 6, 16), glow(0x3fd6c8, .95), 0, .125, 0, g); ring.rotation.x = Math.PI / 2; } // a band of the lamp's light under the grille mk(new THREE.CylinderGeometry(.03, .022, .03, 12), PROP.chrome, 0, .15, 0, g);
-  const h = mk(new THREE.SphereGeometry(.04, 12, 10), PROP.chrome, 0, .19, 0, g); h.scale.y = 1.1; g.traverse(o => o.frustumCulled = false); a.handMic = g; return g;
+  if (a.handMic && a.handMic.red === red) return a.handMic; if (a.handMic) a.handMic.parent.remove(a.handMic);
+  const hm = handMesh(a), g = new THREE.Group(); g.position.set(-.022, -.09, 0); g.rotation.x = Math.PI / 2; (hm || a.rig.by.handR).add(g); // +y of the group runs out of the fist on the thumb side
+  mk(new THREE.CylinderGeometry(.021, .015, .2, 10), red ? 0x2fb8ac : PROP.dark, 0, .03, 0, g); g.red = red;
+  if (red) { const ring = add(new THREE.TorusGeometry(.024, .005, 6, 16), glow(0x3fd6c8, .95), 0, .115, 0, g); ring.rotation.x = Math.PI / 2; } // a band of the lamp's light under the grille
+  mk(new THREE.CylinderGeometry(.03, .022, .03, 12), PROP.chrome, 0, .14, 0, g);
+  const h = mk(new THREE.SphereGeometry(.04, 12, 10), PROP.chrome, 0, .18, 0, g); h.scale.y = 1.1; g.traverse(o => o.frustumCulled = false); a.handMic = g; return g;
 }
+function fist(a, on) { const hm = handMesh(a); if (!hm) return; if (on && !FISTG) FISTG = fistGeo(); hm.geometry = on ? FISTG : a.built.geo.hand; }
 function holdProp(s) { const a = s.a; if (!a) return; const pr = s.prop;
   if (a.def.prop === 'rattle') a.setWeapon(WEAP[pr] || 'none'); else if (a.mesh.prop) a.mesh.prop.visible = pr === 'own';
-  if (pr === 'mic' || pr === 'redmic') handMic(a, pr === 'redmic').visible = true; else if (a.handMic) a.handMic.visible = false; }
+  const mic = pr === 'mic' || pr === 'redmic'; if (mic) handMic(a, pr === 'redmic').visible = true; else if (a.handMic) a.handMic.visible = false; fist(a, mic); s.micW = 0; }
+
+// The grip: whenever a move brings the mic hand up near the face, the arm is bent (two-bone IK, after the animation) to put the fist
+// just under the chin with the grille at the lips, angled up into the mouth the way a singer holds one. Further off, the move is left alone.
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion();
+const wpos = (o, v) => o.getWorldPosition(v);
+function turnWorld(bone, q) { bone.parent.getWorldQuaternion(_pq); bone.getWorldQuaternion(_wq); bone.quaternion.copy(_pq.invert().multiply(q).multiply(_wq)); bone.updateMatrixWorld(true); }
+function reach(B, T) { // move the wrist to T: open or close the elbow to the right span, then swing the upper arm onto the line
+  const S = wpos(B.uarmR, new THREE.Vector3()), E = wpos(B.farmR, new THREE.Vector3()), W = wpos(B.handR, new THREE.Vector3());
+  const a = S.distanceTo(E), b = E.distanceTo(W), d = Math.min(a + b - .002, Math.max(Math.abs(a - b) + .002, S.distanceTo(T)));
+  _n.crossVectors(_a.subVectors(E, S), _b.subVectors(W, E)); if (_n.lengthSq() < 1e-9) _n.set(1, 0, 0); _n.normalize();
+  const cur = _a.subVectors(S, E).angleTo(_b.subVectors(W, E)), want = Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))));
+  turnWorld(B.farmR, _q.setFromAxisAngle(_n, cur - want));
+  if (Math.abs(wpos(B.handR, _c).distanceTo(S) - d) > .01) turnWorld(B.farmR, _q.setFromAxisAngle(_n, 2 * (want - cur)));
+  wpos(B.handR, _c); turnWorld(B.uarmR, _q.setFromUnitVectors(_a.subVectors(_c, S).normalize(), _b.subVectors(T, S).normalize()));
+}
+function micGrip(s, dt) {
+  const a = s.a, mic = a.handMic; if (!mic || !mic.visible) return; const B = a.rig.by; a.group.updateMatrixWorld(true);
+  const hmw = B.head.matrixWorld, up = new THREE.Vector3().setFromMatrixColumn(hmw, 1).normalize(), fw = new THREE.Vector3().setFromMatrixColumn(hmw, 2).normalize();
+  const lips = new THREE.Vector3(0, .012, .1).applyMatrix4(hmw), near = wpos(B.handR, new THREE.Vector3()).distanceTo(lips);
+  const goal = near < .5 ? 1 : near > .75 ? 0 : 1 - (near - .5) / .25; s.micW = (s.micW || 0) + (goal - (s.micW || 0)) * Math.min(1, dt * 8); const w = s.micW; if (w < .01) return;
+  const dir = up.clone().multiplyScalar(.78).addScaledVector(fw, -.62).normalize(); // grip to grille: up and back, into the mouth
+  const grip = lips.clone().addScaledVector(fw, .045).addScaledVector(dir, -.17);
+  for (let it = 0; it < 3; it++) { // the fist sits a hand's length past the wrist, so aim the wrist, turn the hand, and correct
+    const F = wpos(mic, new THREE.Vector3()), W = wpos(B.handR, new THREE.Vector3()), T = W.clone().add(grip.clone().sub(F).multiplyScalar(w));
+    reach(B, T);
+    const ax = new THREE.Vector3(0, 1, 0).transformDirection(mic.matrixWorld), q = new THREE.Quaternion().setFromUnitVectors(ax, ax.clone().lerp(dir, w).normalize()); turnWorld(B.handR, q);
+  }
+}
+
 function micStand() { const g = new THREE.Group(); scene.add(g); mk(new THREE.CylinderGeometry(.16, .18, .03, 16), PROP.dark, 0, .35, .55, g); mk(new THREE.CylinderGeometry(.013, .013, 1.25, 6), PROP.chrome, 0, .95, .55, g);
   const h = mk(new THREE.CylinderGeometry(.022, .016, .16, 10), PROP.dark, 0, 1.6, .48, g); h.rotation.x = .9; mk(new THREE.SphereGeometry(.034, 10, 8), PROP.chrome, 0, 1.65, .42, g); return g; }
 
@@ -222,7 +256,7 @@ async function analyse(buf) {
 }
 function wordsKey(n) { return n.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function loadSong(blob, name) { if (audio) { audio.pause(); URL.revokeObjectURL(audio.src); }
-  song = null; songName = name; $('songNote').textContent = 'Listening for the beat…';
+  song = null; songName = name; $('tpSong').textContent = String(name || 'Song').replace(/\.[a-z0-9]{2,4}$/i, ''); $('songNote').textContent = 'Listening for the beat…';
   let had = false; try { const kept = JSON.parse(localStorage.getItem('unquiet-stage-words:' + songName) || 'null'); if (kept && kept.length) { had = true; words = kept.map(w => ({ ...w, t: w.t === null ? NaN : w.t })); renderWords(); $('lyrText').value = toLRC(); } } catch (e) { }
   const sw = SONG_WORDS[wordsKey(name)]; if (!had && sw) { $('lyrText').value = sw.lines.join('\n'); useWords($('lyrText').value); $('lyrNote').textContent = `The words of ${sw.title} are in. Press Tap timing and tap as each line starts.`; }
   blob.arrayBuffer().then(analyse).then(r => { song = r; bpm = r.bpm; $('bpm').value = Math.round(bpm * 10) / 10; $('off').value = r.off.toFixed(2); for (const s of slots) if (s.a) { s.a.setTempo(bpm); startMove(s, .1); }
@@ -325,7 +359,7 @@ function shotFrame(dt) {
   else if (shot === 'drums') { const d = live.find(s => s.role === 'drums') || fs, h = headOf(d).clone(); camP.set(h.x + 1.3, h.y + 1.25, h.z + 2.1); camL.set(h.x, h.y - .5, h.z + .25); fov = 34; }
   if (cam.aspect < 1.5 && !rigid) { const wide = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.5 / cam.aspect) * 180 / Math.PI; fov = Math.min(70, fov + (wide - fov) * .8); } // tall screens and vertical video see the same width of stage
   // keep the band clear of the panel: on a phone it sits at the bottom, on a wider screen down the left
-  const open = !document.body.classList.contains('clean'), W = innerWidth, H = innerHeight, ox = open && W > 640 ? -150 : 0, oy = open && W <= 640 ? H * .23 : 0;
+  const W = innerWidth, H = innerHeight, ox = -Math.round(cover.l / 2), oy = Math.round(cover.b / 2);
   if (ox !== cam.__ox || oy !== cam.__oy) { cam.__ox = ox; cam.__oy = oy; if (ox || oy) cam.setViewOffset(W, H, ox, oy, W, H); else cam.clearViewOffset(); }
   const near = rigid ? .02 : .1; if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
   if (!rigid) { const k = shotT < .05 ? 1 : Math.min(1, dt * 6); cam.position.lerp(camP, k); look.lerp(camL, k); cam.lookAt(look); } if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
@@ -387,9 +421,35 @@ function tick(dt) {
     let mo = 0; if (s.sings && song && playing()) { const i = Math.floor(audio.currentTime * FPS); mo = (song.mouth[i] || 0) * (words.some(w => isFinite(w.t)) ? (lineOn ? 1 : .12) : 1); }
     else if (s.sings && !song && (s.cur === 'sing' || s.cur === 'belt')) mo = Math.max(0, Math.sin(clock * Math.PI * 2 * bpm / 120)) * .5; // no song: mouth the beat
     s.mo = (s.mo || 0) + (mo - (s.mo || 0)) * Math.min(1, dt * (mo > (s.mo || 0) ? 28 : 12)); a.rig.by.jaw.rotation.x += s.mo * .34 * (+$('mouthAmt').value);
-    if (s.mo > .05) a.rig.by.head.rotation.x -= s.mo * .05; }
-  lightFrame(dt); shotFrame(dt);
+    if (s.mo > .05) a.rig.by.head.rotation.x -= s.mo * .05; micGrip(s, dt); }
+  lightFrame(dt); shotFrame(dt); uiFrame();
 }
+/* ---------- the panel and the transport ---------- */
+// how much of the screen the controls cover (left on a wide screen, bottom on a phone): the camera keeps the band in what's left
+const cover = { l: 0, b: 0 };
+function measure() {
+  const tp = $('tp'), ui = $('ui'), clean = document.body.classList.contains('clean'), th = clean ? 0 : tp.offsetHeight;
+  document.documentElement.style.setProperty('--tp', th + 'px');
+  if (clean) { cover.l = cover.b = 0; return; }
+  const r = ui.getBoundingClientRect(), phone = innerWidth <= 700;
+  cover.l = phone ? 0 : r.right; cover.b = phone ? innerHeight - r.top : th;
+}
+new ResizeObserver(measure).observe($('tp')); new ResizeObserver(measure).observe($('ui')); addEventListener('resize', measure);
+new MutationObserver(measure).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+function tab(k) { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === k)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === k)); $('panes').scrollTop = 0; }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  const phone = innerWidth <= 700, was = b.classList.contains('on');
+  if (phone && was) { document.body.classList.toggle('folded'); return; } tab(b.dataset.t); document.body.classList.remove('folded'); });
+$('fold').onclick = () => document.body.classList.toggle('folded');
+const prog = $('prog'); let seeking = false;
+const seekTo = e => { if (!audio || !isFinite(audio.duration)) return; const r = prog.getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration; };
+prog.onpointerdown = e => { seeking = true; prog.setPointerCapture(e.pointerId); seekTo(e); }; prog.onpointermove = e => { if (seeking) seekTo(e); }; prog.onpointerup = prog.onpointercancel = () => { seeking = false; };
+let uiPlay = null, uiW = -1;
+function uiFrame() {
+  const on = !!audio && !audio.paused; if (on !== uiPlay) { uiPlay = on; $('playS').classList.toggle('pz', on); $('playS').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+  const w = audio && isFinite(audio.duration) && audio.duration ? audio.currentTime / audio.duration : 0; if (Math.abs(w - uiW) > .001) { uiW = w; prog.firstChild.style.width = (w * 100).toFixed(2) + '%'; }
+}
+measure();
 let t0 = performance.now();
 // the mic cam's lens: a wide action-cam bend, the edges bowed and a little split, darker at the rim
 const rt = new THREE.WebGLRenderTarget(4, 4, { samples: COARSE ? 0 : 4 }), fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsScene = new THREE.Scene();
@@ -426,6 +486,7 @@ $('clean').onclick = () => document.body.classList.add('clean'); $('show').oncli
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; const k = e.key.toLowerCase();
   if (k === 'h') document.body.classList.toggle('clean'); if (k === ' ') { if (tapping >= 0) tapLine(); else $('tap').click(); e.preventDefault(); } const i = Object.keys(SHOTS).indexOf(shot); if (k >= '1' && k <= '9') { const ks = Object.keys(SHOTS); if (ks[+k - 1]) setShot(ks[+k - 1]); } });
 let rec = null, chunks = [];
+const toast = () => { const n = $('recNote'); n.style.display = 'block'; clearTimeout(n.tm); n.tm = setTimeout(() => n.style.display = 'none', 12000); }; $('recNote').onclick = e => { if (e.target.tagName !== 'A') e.currentTarget.style.display = 'none'; };
 $('rec').onclick = () => {
   if (rec) { rec.stop(); return; }
   try {
@@ -434,9 +495,9 @@ $('rec').onclick = () => {
     rec = new MediaRecorder(new MediaStream(tr), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined); chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `unquiet-stage-${Date.now()}.${(rec.mimeType || '').includes('mp4') ? 'mp4' : 'webm'}`;
-      $('recNote').innerHTML = `Recorded ${(blob.size / 1e6).toFixed(1)} MB. <a href="${url}" download="${a.download}" style="color:#3fd6c8">Save the video</a>`; try { a.click(); } catch (err) { } rec = null; $('rec').textContent = 'Record'; $('rec').classList.remove('on'); };
-    rec.start(500); $('rec').textContent = 'Stop recording'; $('rec').classList.add('on');
-  } catch (err) { $('recNote').textContent = 'Recording is not available here: ' + err.message + '. Use screen recording instead.'; rec = null; }
+      $('recNote').innerHTML = `Recorded ${(blob.size / 1e6).toFixed(1)} MB. <a href="${url}" download="${a.download}" style="color:#3fd6c8">Save the video</a>`; try { a.click(); } catch (err) { } rec = null; $('rec').textContent = '● Rec'; $('rec').classList.remove('on'); toast(); };
+    rec.start(500); $('rec').textContent = '■ Stop'; $('rec').classList.add('on');
+  } catch (err) { $('recNote').textContent = 'Recording is not available here: ' + err.message + '. Use screen recording instead.'; rec = null; toast(); }
 };
 
 /* ---------- start ---------- */
