@@ -984,7 +984,7 @@ let arrive = null;
 function startArrive(D, d) {
   save.seenD = save.seenD || []; const first = !save.seenD.includes(d); if (first) { save.seenD.push(d); store(); }
   const L = RADIO[d] || ['Keep the light up.']; arrive = { t: 0, T: first ? 4 : 2.6 };
-  const el = $('arrive'); el.querySelector('i').textContent = d >= 6 ? `The inner city · district ${d - 1} of seven` : `District ${d} of Halcyon`;
+  const el = $('arrive'); el.querySelector('i').textContent = d >= 6 ? 'Past the gate · the inner city' : `District ${d} of Halcyon`;
   el.querySelector('b').textContent = D.name.replace('THE ', ''); el.querySelector('em').textContent = D.line;
   el.querySelector('small').innerHTML = `<span>Calder, on the radio</span>"${first || L.length < 2 ? L[0] : L[1 + (save.runs || 0) % (L.length - 1)]}"`;
   el.style.opacity = 0; document.body.classList.add('cine'); banner = null;
