@@ -53,10 +53,12 @@ export class CollisionWorld {
   topAt(x, z, y, loc, step = 0.6) {
     let best = -Infinity; const list = this.near(x, z, 1, loc, this._tmp2 || (this._tmp2 = []));
     for (const c of list) {
-      if (!c.walkable || c.y1 > y + step) continue;
+      if (!c.walkable) continue;
+      let top = c.y1;
       if (c.type === 'circle') { if (Math.hypot(x - c.x, z - c.z) > c.r) continue; }
-      else { const dx = x - c.x, dz = z - c.z; const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos; if (Math.abs(lx) > c.hx || Math.abs(lz) > c.hz) continue; }
-      if (c.y1 > best) best = c.y1;
+      else { const dx = x - c.x, dz = z - c.z; const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos; if (Math.abs(lx) > c.hx || Math.abs(lz) > c.hz) continue; if (c.ramp) top = c.ramp.lo + Math.max(0, Math.min(1, (lz + c.hz) / c.ramp.len)) * (c.ramp.hi - c.ramp.lo); }
+      if (top > y + step) continue;
+      if (top > best) best = top;
     }
     return best;
   }

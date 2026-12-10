@@ -44,7 +44,8 @@ export class HUD {
     this.set('funds', '.hud-funds', fmtMoney(st.funds));
     const pr = p.prompt;
     let prompt = '';
-    if (p.mode === 'vehicle') prompt = `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake` : '');
+    if (p.build && game.builder) prompt = game.builder.hint(p);
+    else if (p.mode === 'vehicle') prompt = `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake` : '');
     else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `[act] ${pr.label}` : `[act] Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
     else if (p.fishHint) prompt = p.fishHint;
     else if (p.fishing) prompt = '[tool] Reel in · move to stop';
@@ -52,6 +53,7 @@ export class HUD {
     else if (p.mode === 'ko') prompt = 'Resting…';
     this.set('prompt', '.hud-prompt', fmt(p.source, prompt));
     this.q('.hud-prompt').classList.toggle('on', !!prompt && !p.menuOpen && !p.dialog);
+    this.q('.hud-prompt').classList.toggle('build', !!p.build);
     if (p.photo) this.set('photo', '.pf-hint', fmt(p.source, `📷 [jump] take photo${game.photo.album.length ? ' · [view] save last' : ''} · [move] move · [look] orbit · [up][down] raise · [lb][rb] zoom${game.players.filter(Boolean).length === 1 ? ' · [left][right] time of day' : ''} · [act] pose · [tool] ${p.photo.hidden ? 'show' : 'hide'} yourself · [back] done`));
     this.set('obj', '.hud-obj', fmt(p.source, game.objectiveFor(p) || ''));
     const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko';

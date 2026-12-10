@@ -17,7 +17,7 @@ export const REBIND = [
   ['moveF', 'Move forward · gas'], ['moveB', 'Move back · brake'], ['moveL', 'Move left'], ['moveR', 'Move right'],
   ['jump', 'Jump · glide'], ['act', 'Interact · talk'], ['tool', 'Use equipment'], ['lb', 'Previous equipment'], ['rb', 'Next equipment'],
   ['run', 'Run'], ['menu', 'Device'], ['lookL', 'Turn camera left'], ['lookR', 'Turn camera right'],
-  ['left', 'Wave'], ['right', 'Cheer'], ['up', 'Whistle'], ['down', 'Emotes · photo mode'], ['view', 'Split screen mode'],
+  ['left', 'Wave'], ['right', 'Cheer'], ['up', 'Whistle'], ['down', 'Emotes · photo · build mode'], ['view', 'Split screen mode'],
 ];
 const SLOT = { moveF: ['move', 0], moveB: ['move', 1], moveL: ['move', 2], moveR: ['move', 3], lookL: ['look', 0], lookR: ['look', 1] };
 /** The key code an action is on for keyboard player 1. */

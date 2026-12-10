@@ -68,6 +68,15 @@ without pausing the other. One simulation runs the whole world.
 * **Glow Garden**: three beds to plant (Glowberries, Glowmoss, Honeyclover → honey, slow Lanternblooms), water once a
   day – rain does it for you – and harvest. Crops visibly sprout, grow and ripen each morning; soil darkens when watered.
   Lanternblooms brew Lanternbloom Tea (Charm: friendship grows twice as fast) and are Juno's and Marlo's favourite gift.
+* **Build mode** (D-pad ↓ → 🔨 Build mode, or the device's Build tab): either player places things anywhere outdoors.
+  A ghost shows the piece in front of you, green if it fits and red with the reason if not (road, water, steep, in the
+  way). LB/RB change piece, D-pad ←→ turn, ↓ catalogue, X place, Y pick up (full refund), B done. Everything is saved.
+  * **Toys**: bounce pads (big jump, glide off the top; cars and the ball bounce too), stunt ramps (cars launch off
+    them), race rings (run, drive or glide through them in placement order for a timed lap with saved bests), a
+    kickabout ball (run into it, X for a big kick, cars knock it about) and goals (GOAL! banner, confetti, co-op score),
+    firework racks (◈5 a show of peonies, rings, willows and crackles, residents cheer), campfires (roast a snack,
+    restore hearts, sparks) and bird feeders (sparrows settle around them).
+  * **Decor**: benches, café tables, lampposts, potted trees, flowerbeds, hedges, planters, fences, flag masts, barrels, crates.
 * **Emotes**: wave, cheer, dance, sit on the grass, and high five your partner (+♥ once a day) or any resident who likes
   you (a little friendship).
 * **Wildborough town** – 13 buildings (5 enterable interiors), 14 residents with daily schedules, memories,
@@ -158,7 +167,8 @@ src/gen       procedural generators: character, creature, building, vehicle, nat
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
 src/world     data layout of the region, terrain, collision, world assembly, ground cover, ambient life, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
-              kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie)
+              kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie),
+              builder (build mode + placed pieces), toys (bounce pads, ball + goals, race rings, fireworks, campfires)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

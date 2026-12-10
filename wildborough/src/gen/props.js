@@ -129,6 +129,64 @@ P.glider = (g) => { part(g, cyl(0.02, 0.02, 1.0, 8), M('brass'), { r: [0, 0, Mat
 P.cargoBox = (g, c) => { part(g, roundedBox(0.55, 0.45, 0.45, 0.08), M('wood', 'sand')); part(g, roundedBox(0.57, 0.08, 0.47, 0.03), M('enamel', c.color || 'terracotta')); };
 
 export const PROP_TYPES = Object.keys(P);
+// ---------- toys (build mode) ----------
+P.bouncePad = (g, c) => {
+  part(g, cyl(0.95, 1.05, 0.22, 28), M('enamel', 'midnight'), { p: [0, 0.11, 0] });
+  part(g, torus(0.92, 0.07, 8, 32), M('brass'), { p: [0, 0.22, 0], r: [Math.PI / 2, 0, 0] });
+  part(g, cyl(0.84, 0.84, 0.06, 28), M('enamel', c.color || 'coral'), { p: [0, 0.24, 0], name: 'pad' });
+  for (let i = 0; i < 3; i++) part(g, torus(0.24 + i * 0.2, 0.025, 6, 24), M('enamel', 'cream'), { p: [0, 0.275, 0], r: [Math.PI / 2, 0, 0], cast: false });
+};
+P.ramp = (g, c) => {
+  const L = 4.2, W = 2.6, Hh = 1.25, sh = new THREE.Shape([new THREE.Vector2(-L / 2, 0), new THREE.Vector2(L / 2, 0), new THREE.Vector2(L / 2, Hh), new THREE.Vector2(L / 2 - 0.25, Hh)]);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false }); geo.translate(0, 0, -W / 2); geo.rotateY(-Math.PI / 2); geo.computeVertexNormals();
+  part(g, geo, M('wood', c.color || 'sand'));
+  for (let i = 0; i < 5; i++) { const t = (i + 0.5) / 5, z = -L / 2 + t * (L - 0.25); part(g, roundedBox(W + 0.06, 0.05, 0.12, 0.02), M('enamel', i % 2 ? 'mustard' : 'ink'), { p: [0, t * Hh + 0.03, z], r: [-Math.atan2(Hh, L - 0.25), 0, 0], cast: false }); }
+  for (const s of [-1, 1]) part(g, roundedBox(0.08, Hh + 0.1, 0.08, 0.02), M('enamel', 'terracotta'), { p: [s * (W / 2 + 0.02), Hh / 2, L / 2 - 0.12] });
+};
+P.campfire = (g) => {
+  for (let i = 0; i < 9; i++) { const a = i * TAU / 9; part(g, sphere(0.2, 8, 6), M('stone', i % 3 ? 'stone' : 'slate'), { p: [Math.cos(a) * 0.72, 0.1, Math.sin(a) * 0.72], s: [1.2, 0.7, 1] }); }
+  for (let i = 0; i < 4; i++) part(g, cyl(0.07, 0.08, 1.0, 8), M('wood', i % 2 ? 'rust' : 'clay'), { p: [0, 0.22, 0], r: [Math.PI / 2 - 0.35, i * Math.PI / 2, 0] });
+  part(g, cyl(0.42, 0.5, 0.05, 16), M('emissive', 'ember', 'coal'), { p: [0, 0.04, 0], cast: false });
+  const fl = group(g, { p: [0, 0.2, 0] }); fl.name = 'flames';
+  part(fl, cone(0.32, 0.9, 10), M('emissive', 'ember', 'fire'), { p: [0, 0.45, 0], cast: false });
+  part(fl, cone(0.2, 0.62, 8), M('emissive', 'butter', 'fire'), { p: [0.06, 0.34, 0.04], cast: false });
+  part(fl, cone(0.16, 0.5, 8), M('emissive', 'coral', 'fire'), { p: [-0.12, 0.28, -0.06], cast: false });
+  for (const s of [-1, 1]) part(g, roundedBox(1.3, 0.3, 0.38, 0.12), M('wood', 'clay'), { p: [s * 1.55, 0.2, 0], r: [0, Math.PI / 2, 0] });
+};
+P.birdFeeder = (g) => {
+  part(g, cyl(0.05, 0.06, 1.6, 8), M('wood', 'clay'), { p: [0, 0.8, 0] });
+  part(g, cyl(0.42, 0.38, 0.06, 16), M('wood', 'sand'), { p: [0, 1.6, 0] });
+  part(g, torus(0.4, 0.03, 6, 20), M('wood', 'clay'), { p: [0, 1.64, 0], r: [Math.PI / 2, 0, 0] });
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; part(g, cyl(0.02, 0.02, 0.5, 5), M('wood', 'clay'), { p: [Math.cos(a) * 0.32, 1.86, Math.sin(a) * 0.32] }); }
+  part(g, cone(0.6, 0.32, 4), M('enamel', 'teal'), { p: [0, 2.24, 0], r: [0, Math.PI / 4, 0] });
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.08 + (i % 5) * 0.05; part(g, sphere(0.035, 5, 4), M('ceramic', i % 2 ? 'butter' : 'honey'), { p: [Math.cos(a) * r, 1.66, Math.sin(a) * r], cast: false }); }
+};
+P.fireworks = (g) => {
+  part(g, roundedBox(1.1, 0.5, 0.8, 0.08), M('wood', 'sand'), { p: [0, 0.25, 0] });
+  part(g, roundedBox(1.14, 0.08, 0.84, 0.04), M('enamel', 'terracotta'), { p: [0, 0.4, 0] });
+  const cols = ['coral', 'teal', 'mustard', 'lilac', 'sky', 'rose'];
+  for (let i = 0; i < 6; i++) { const x = -0.33 + (i % 3) * 0.33, z = i < 3 ? -0.18 : 0.18; part(g, cyl(0.09, 0.09, 0.55, 10), M('enamel', cols[i]), { p: [x, 0.7, z] }); part(g, cone(0.1, 0.16, 10), M('enamel', 'cream'), { p: [x, 1.05, z] }); }
+  part(g, cyl(0.015, 0.015, 0.3, 4), M('darkMetal'), { p: [0.56, 0.35, 0.3], r: [0, 0, -0.6] });
+};
+P.ball = (g, c) => {
+  part(g, sphere(0.45, 20, 14), M('enamel', c.color || 'cream'));
+  for (let i = 0; i < 3; i++) part(g, torus(0.452, 0.028, 6, 32), M('enamel', i === 1 ? 'coral' : 'teal'), { r: [i === 0 ? Math.PI / 2 : 0, i === 2 ? Math.PI / 2 : 0, 0], cast: false });
+};
+P.goal = (g, c) => {
+  const W = 4.4, Hh = 2.2, D = 1.6, m = M('enamel', c.color || 'cream');
+  for (const s of [-1, 1]) { part(g, cyl(0.08, 0.08, Hh, 10), m, { p: [s * W / 2, Hh / 2, 0] }); part(g, cyl(0.05, 0.05, Math.hypot(Hh, D), 8), M('enamel', 'slate'), { p: [s * W / 2, Hh / 2, -D / 2], r: [Math.atan2(D, Hh), 0, 0] }); part(g, cyl(0.04, 0.04, D, 6), M('enamel', 'slate'), { p: [s * W / 2, 0.04, -D / 2], r: [Math.PI / 2, 0, 0] }); }
+  part(g, cyl(0.08, 0.08, W + 0.16, 10), m, { p: [0, Hh, 0], r: [0, 0, Math.PI / 2] });
+  part(g, cyl(0.04, 0.04, W, 6), M('enamel', 'slate'), { p: [0, 0.04, -D], r: [0, 0, Math.PI / 2] });
+  const net = twoSided(M('porcelain', c.net || 'white', 'net')); net.transparent = true; net.opacity = 0.5;
+  part(g, new THREE.PlaneGeometry(W, Math.hypot(Hh, D), 1, 1), net, { p: [0, Hh / 2, -D / 2], r: [-Math.atan2(D, Hh), 0, 0], cast: false });
+  for (const s of [-1, 1]) { const tri = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, Hh, 0), new THREE.Vector3(0, 0, -D)]); tri.computeVertexNormals(); part(g, tri, net, { p: [s * W / 2, 0, 0], cast: false }); }
+  part(g, roundedBox(W, 0.03, 0.1, 0.01), M('enamel', 'white'), { p: [0, 0.02, 0.3], cast: false });
+};
+P.raceRing = (g, c) => {
+  for (const s of [-1, 1]) part(g, cyl(0.07, 0.09, 2.3, 8), M('brass'), { p: [s * 2.25, 1.15, 0] });
+  part(g, torus(2.2, 0.16, 10, 40), M('enamel', c.color || 'teal'), { p: [0, 3.2, 0], name: 'ring' });
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12; part(g, sphere(0.1, 8, 6), glowM('butter', 'ring'), { p: [Math.cos(a) * 2.2, 3.2 + Math.sin(a) * 2.2, 0.16], cast: false }); }
+};
 export function createProp(type, cfg = {}) {
   const g = new THREE.Group(); g.name = type;
   (P[type] || P.crate)(g, cfg);

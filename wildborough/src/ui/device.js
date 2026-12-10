@@ -143,6 +143,8 @@ export class Device {
   }
   t_build(p) {
     const g = this.game, E = g.economy, st = g.state, rows = [];
+    rows.push({ head: 'Build anywhere' });
+    rows.push({ label: '🔨 Enter build mode', sub: `Bounce pads, ramps, race rings, a ball and goals, fireworks, campfires and decorations · ${(st.build ? st.build.placed.length : 0)} placed`, right: p.loc === 'world' ? '' : 'Outdoors only', disabled: p.loc !== 'world' ? 'Go outside first' : null, fn: () => { g.device.close(p); g.builder.open(p); } });
     rows.push({ head: `Brightwater projects · ${fmtMoney(st.funds)}` });
     for (const [id, b] of Object.entries(BUILD)) {
       const why = E.canBuild(id), cons = (st.property.construction || {})[id];

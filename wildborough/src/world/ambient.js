@@ -197,7 +197,7 @@ export class Life {
       }
     }
     // ground birds at roosts near the viewers
-    for (const roost of ROOSTS) {
+    for (const roost of this.extraRoosts ? ROOSTS.concat(this.extraRoosts) : ROOSTS) {
       const near = viewers.some((p) => dist(p.x, p.z, roost[0], roost[1]) < 70);
       let grp = this.groups.find((q) => q.roost === roost);
       if (!near || (night > 0.6 && roost[3] !== 'gull')) { if (grp) this.groups.splice(this.groups.indexOf(grp), 1); continue; }

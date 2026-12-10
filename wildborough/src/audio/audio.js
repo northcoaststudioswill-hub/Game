@@ -70,6 +70,16 @@ export class Audio {
       case 'fanfare': [0, 4, 7, 12, 7, 12].forEach((s, i) => this.tone(392 * 2 ** (s / 12), i === 5 ? 1.2 : 0.25, { type: 'square', vol: 0.06, delay: i * 0.12 })); [0, 7, 12].forEach((s) => this.tone(196 * 2 ** (s / 12), 1.6, { type: 'triangle', vol: 0.08, delay: 0.6 })); break;
       case 'door': this.burst(0.25, { vol: v(0.2), freq: 500, slide: 0.5 }); this.tone(140, 0.2, { type: 'triangle', vol: v(0.1) }); break;
       case 'flutter': for (let i = 0; i < 6; i++) this.burst(0.05, { vol: v(0.1), freq: 2200 + Math.random() * 900, q: 1.8, delay: i * 0.045 + Math.random() * 0.02 }); break;
+      case 'boing': this.tone(180, 0.32, { type: 'sine', vol: v(0.22), slide: 3.2 }); this.tone(360, 0.2, { type: 'triangle', vol: v(0.06), slide: 2.4, delay: 0.02 }); break;
+      case 'kick': this.burst(0.07, { vol: v(0.22), freq: 600, q: 0.8 }); this.tone(110, 0.1, { type: 'sine', vol: v(0.2), slide: 0.6 }); break;
+      case 'goal': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, { type: 'triangle', vol: v(0.1), delay: i * 0.09 })); break;
+      case 'ring': this.tone(880, 0.16, { type: 'sine', vol: v(0.12) }); this.tone(1320, 0.22, { type: 'sine', vol: v(0.1), delay: 0.07 }); break;
+      case 'sizzle': this.burst(0.6, { vol: v(0.08), freq: 5200, q: 0.6 }); break;
+      case 'fuse': this.burst(0.7, { vol: v(0.07), freq: 3800, q: 2.5, slide: 1.3 }); break;
+      case 'rocket': this.tone(700, 1.0, { type: 'sine', vol: v(0.05), slide: 2.2, attack: 0.05 }); this.burst(0.5, { vol: v(0.08), freq: 1800, q: 0.7 }); break;
+      case 'bang': this.burst(0.55, { vol: v(0.3), freq: 160, q: 0.5, slide: 0.5 }); for (let i = 0; i < 7; i++) this.burst(0.04, { vol: v(0.05), freq: 3000 + Math.random() * 2000, q: 2, delay: 0.25 + i * 0.07 + Math.random() * 0.05 }); break;
+      case 'build': this.burst(0.08, { vol: v(0.16), freq: 900, q: 1 }); this.tone(392, 0.12, { type: 'triangle', vol: v(0.08) }); this.tone(587, 0.16, { type: 'triangle', vol: v(0.08), delay: 0.07 }); break;
+      case 'pickup': this.tone(587, 0.1, { type: 'triangle', vol: v(0.08) }); this.tone(392, 0.14, { type: 'triangle', vol: v(0.07), delay: 0.06 }); break;
       case 'plip': this.burst(0.18, { vol: v(0.12), freq: 1400, slide: 0.4, q: 1.2 }); this.tone(520, 0.08, { type: 'sine', vol: v(0.05), slide: 1.8 }); break;
       case 'splash': this.burst(0.5, { vol: v(0.35), freq: 1600, slide: 0.3, q: 0.5 }); break;
       case 'whoosh': this.burst(0.5, { vol: v(0.2), freq: 400, slide: 4, q: 2 }); break;

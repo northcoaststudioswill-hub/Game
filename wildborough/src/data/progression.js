@@ -38,3 +38,28 @@ export const SHOP = {
   cafe: [['tea', 10], ['pastry', 8]],
   merchant: [['alloy', 120], ['glowmoss', 25], ['decor_lamp', 70], ['brass', 38]],
 };
+
+// Build mode: things either player can place anywhere outdoors. cost in ◈ (refunded when picked up).
+// r = footprint radius used for spacing; roads: may sit on a road; toy: has behaviour in sim/toys.js.
+export const PLACEABLES = {
+  bouncePad: { name: 'Bounce pad', icon: '🟠', cost: 60, prop: 'bouncePad', r: 1.05, roads: true, toy: true, desc: 'Step on for a big jump. Hold jump at the top to glide.' },
+  ramp: { name: 'Stunt ramp', icon: '📐', cost: 80, prop: 'ramp', r: 2.2, roads: true, toy: true, desc: 'Drive at it fast. Faces the way you face.' },
+  raceRing: { name: 'Race ring', icon: '⭕', cost: 35, prop: 'raceRing', r: 1.2, roads: true, toy: true, desc: 'Place two or more; fly, drive or run through them in order.' },
+  ball: { name: 'Kickabout ball', icon: '⚽', cost: 25, prop: 'ball', r: 0.6, toy: true, desc: 'Run into it, or press interact for a big kick.' },
+  goal: { name: 'Goal', icon: '🥅', cost: 70, prop: 'goal', r: 2.4, toy: true, flip: true, desc: 'Kick the ball in to score. Place two for a match.' },
+  fireworks: { name: 'Firework rack', icon: '🎆', cost: 120, prop: 'fireworks', r: 0.8, toy: true, desc: 'Light it for a show (◈5 a go). Best after dark.' },
+  campfire: { name: 'Campfire', icon: '🔥', cost: 40, prop: 'campfire', r: 1.6, toy: true, desc: 'Sit, roast a snack and get your hearts back.' },
+  birdFeeder: { name: 'Bird feeder', icon: '🐦', cost: 30, prop: 'birdFeeder', r: 0.7, toy: true, desc: 'Sparrows come and settle around it.' },
+  bench: { name: 'Bench', icon: '🪑', cost: 30, prop: 'bench', r: 1.0 },
+  cafeTable: { name: 'Café table', icon: '☂️', cost: 35, prop: 'cafeTable', cfg: { cup: true }, r: 1.1 },
+  lamppost: { name: 'Lamppost', icon: '💡', cost: 45, prop: 'lamppost', r: 0.5 },
+  streetTree: { name: 'Potted tree', icon: '🌳', cost: 40, prop: 'streetTree', r: 0.9 },
+  flowerbed: { name: 'Flowerbed', icon: '🌷', cost: 25, prop: 'flowerbed', cfg: { len: 2.4, wid: 1.0 }, r: 1.25 },
+  hedge: { name: 'Hedge', icon: '🌿', cost: 20, prop: 'hedge', cfg: { len: 3 }, r: 1.5 },
+  planter: { name: 'Planter', icon: '🪴', cost: 20, prop: 'planter', r: 1.0 },
+  fence: { name: 'Fence', icon: '🚧', cost: 15, prop: 'fence', r: 1.5 },
+  mast: { name: 'Flag mast', icon: '🚩', cost: 25, prop: 'mast', cfg: { color: 'teal' }, r: 0.4 },
+  barrel: { name: 'Barrel', icon: '🛢️', cost: 8, prop: 'barrel', r: 0.5 },
+  crate: { name: 'Crate', icon: '📦', cost: 8, prop: 'crate', r: 0.5 },
+};
+export const BUILD_LIMIT = 150;

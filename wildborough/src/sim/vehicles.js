@@ -129,9 +129,10 @@ export class Vehicles {
       if (gh < -0.7) { v.x = ox; v.z = oz; v.speed *= -0.2; if (driver && !v.waterWarned) { g.toast(driver, 'Too deep to drive – a Tidewalker could carry you.'); v.waterWarned = true; setTimeout(() => (v.waterWarned = false), 4000); } }
       // vertical & orientation
       const L = v.type === 'van' ? 1.6 : v.type === 'car' ? 1.25 : 0.65, Wd = v.type === 'scooter' ? 0.2 : 0.85;
-      const hf = H(v.x + fx * L, v.z + fz * L), hb = H(v.x - fx * L, v.z - fz * L);
-      const hl = H(v.x + fz * Wd, v.z - fx * Wd), hr = H(v.x - fz * Wd, v.z + fx * Wd);
-      const ground = Math.max((hf + hb + hl + hr) / 4, gh);
+      const B = g.builder, Hr = B && B.ramps.length ? (x, z) => Math.max(H(x, z), B.rampTop(x, z, v.y)) : H;
+      const hf = Hr(v.x + fx * L, v.z + fz * L), hb = Hr(v.x - fx * L, v.z - fz * L);
+      const hl = Hr(v.x + fz * Wd, v.z - fx * Wd), hr = Hr(v.x - fz * Wd, v.z + fx * Wd);
+      const ground = Math.max((hf + hb + hl + hr) / 4, Hr(v.x, v.z));
       if (v.y > ground + 0.25) { v.airborne = true; v.vy -= 22 * dt; v.y += v.vy * dt; if (v.y <= ground) { v.y = ground; if (v.vy < -5) { g.audio.sfx('thunk', v); v.bodyPV -= v.vy * 0.06; } v.vy = 0; v.airborne = false; } }
       else { const prevY = v.y; v.y = ground; v.vy = (v.y - prevY) / Math.max(dt, 1e-4); if (v.vy > 3 && sp > 10) { v.vy *= 0.8; v.airborne = true; v.y += 0.05; } v.airborne = v.airborne && v.y > ground + 0.05; }
       v.pitch = damp(v.pitch, Math.atan2(hf - hb, L * 2), 10, dt); v.roll = damp(v.roll, Math.atan2(hl - hr, Wd * 2) * (v.type === 'scooter' ? 0 : 1) + (v.type === 'scooter' ? -v.steer * clamp(sp / 10, 0, 1) * 0.35 : 0), 10, dt);

@@ -136,6 +136,15 @@ export class Player {
     this.speed = hs;
 
     // ---- interaction & tools
+    if (this.build && g.builder) { this.prompt = null; if (!frozen) g.builder.control(this, pressed); }
+    else this.updateActions(pressed, frozen, p);
+    if (this.exprT !== undefined) { this.exprT -= dt; if (this.exprT <= 0) { this.ch.face.expression = 'neutral'; this.exprT = undefined; } }
+    if (this.carry && !this.anim.action) this.anim.play('carry', Infinity);
+    this.showHeld();
+    this.finishFoot(dt, hs, turn, frozen);
+  }
+  updateActions(pressed, frozen, p) {
+    const g = this.game;
     this.prompt = frozen ? null : g.interactions.nearest(this);
     if (pressed.act) {
       if (this.carry && (!this.prompt || !this.prompt.it.acceptsCarry)) this.dropCarry();
@@ -148,9 +157,9 @@ export class Player {
     if (pressed.right) this.anim.play('celebrate', 1.8), this.ch.face.expression = 'laugh', this.exprT = 1.8, g.audio.sfx('cheer', p);
     if (pressed.up) g.wildlife && g.wildlife.whistle(this);
     if (pressed.down && g.emotes) g.emotes.open(this);
-    if (this.exprT !== undefined) { this.exprT -= dt; if (this.exprT <= 0) { this.ch.face.expression = 'neutral'; this.exprT = undefined; } }
-    if (this.carry && !this.anim.action) this.anim.play('carry', Infinity);
-    this.showHeld();
+  }
+  finishFoot(dt, hs, turn, frozen) {
+    const g = this.game, world = g.world, p = this.pos;
 
     // ---- animation context (foot IK samples)
     const ctx = { speed: this.mode === 'swim' ? hs : hs, grounded: this.grounded || this.mode === 'swim', vy: this.vel.y, turn, crouch: this.windup > 0 ? 1 : 0, carry: !!this.carry };
