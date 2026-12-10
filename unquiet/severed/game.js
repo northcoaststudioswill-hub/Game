@@ -4,7 +4,7 @@ import { buildCharacter } from './si-build.js';
 import { G, surfMat } from './si-mat.js';
 import { makePost } from './post.js';
 import { Actor, FX } from './si-anim.js';
-import { CAST, STILLED, BELLWARDEN, HOLLIS, VELL, MERETH, COATS, ODE_LOOK } from './cast.js';
+import { CAST, STILLED, BELLWARDEN, HOLLIS, VELL, MERETH, CORRA, COATS, ODE_LOOK } from './cast.js';
 import { regalia } from './regalia.js';
 import { sealMark, slamMark, slamMarkSet, chopMark, chopMarkSet, humMark, soundRing, soundRingSet, shotModel, shotSpin, lungeMark, lungeMarkSet, snuffMark, lampPool, gazeMark, zoneTex, veilTex } from './fx.js';
 import { ROUTE, ROOMS, DISTRICTS as DIST, GATE, SPIRE, HALF, DOORX, buildRoom, clearAt, pushOut } from './levels.js';
@@ -321,6 +321,7 @@ const ED = {
   b: { name: 'Bellwarden', hp: 100, spd: 1.5, r: .55, dmg: 18, ember: 4 },
   k: { name: 'Cantor Orsolo', hp: 760, spd: 2, r: .6, dmg: 14, ember: 60 },
   e: { name: 'Cantor Vell', hp: 560, spd: 2.2, r: .6, dmg: 13, ember: 40 },
+  c: { name: 'Cantor Corra', hp: 600, spd: 1.8, r: .62, dmg: 13, ember: 45 },
   m: { name: 'Cantor Mereth', hp: 540, spd: 2, r: .6, dmg: 12, ember: 50 }
 };
 function flashInit(a) { a.fm = [a.mesh.body.material, a.mesh.head.material].map(m => ({ m, base: m.uniforms.uTint.value.clone() })); a.flash = 0; a.flashCol = [1, 1, 1]; }
@@ -416,11 +417,11 @@ class Kite {
 }
 
 function spawnActor(key, def) {
-  if (!BUILT[key] && (key === 'vell' || key === 'mereth')) key = 'orsolo';
-  const a = new Actor(BUILT[key], scene), heavy = key === 'warden' || key === 'orsolo' || key === 'hollis' || key === 'vell' || key === 'mereth'; a.onHit = null; flashInit(a);
+  if (!BUILT[key] && (key === 'vell' || key === 'mereth' || key === 'corra')) key = 'orsolo';
+  const a = new Actor(BUILT[key], scene), heavy = key === 'warden' || key === 'orsolo' || key === 'hollis' || key === 'vell' || key === 'mereth' || key === 'corra'; a.onHit = null; flashInit(a);
   // what each one carries: Ode's kit, the Cantors' regalia. Hollis's halo shows a dark disc for each Cantor Ode has silenced
-  if (key === 'ode' || key === 'orsolo' || key === 'vell' || key === 'mereth') regalia(a, key);
-  if (key === 'hollis') { const g = save.guards || {}; regalia(a, 'hollis', { lit: [1, save.wins ? 0 : 1, 1, g.e ? 0 : 1, 1, g.m ? 0 : 1, 1] }); }
+  if (key === 'ode' || key === 'orsolo' || key === 'vell' || key === 'mereth' || key === 'corra') regalia(a, key);
+  if (key === 'hollis') { const g = save.guards || {}; regalia(a, 'hollis', { lit: [1, save.wins ? 0 : 1, 1, g.e ? 0 : 1, g.c ? 0 : 1, g.m ? 0 : 1, 1] }); }
   // footfalls kick up salt dust; heavy bodies more of it
   a.onStep = (x, z, sp) => { if (state === 'play' || atCamp()) { burst(x, .03, z, heavy ? 3 : key === 'ode' ? 1 : sp > 3 ? 2 : 1, C_DUST, heavy ? 1 : key === 'ode' ? .4 : .55, .35, key === 'ode' ? .3 : .4); if (key === 'ode' && state !== 'title') S.step(sp < 3); else if (heavy && state === 'play') S.step(false); } };
   return a;
@@ -492,7 +493,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     vesPerch = vesperMesh(1.5); scene.add(vesPerch.g); vesPerch.g.visible = !!save.vesperSeen;
     await build('sable', CAST[6], .96); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     ready = true;
-    await build('vell', VELL, .98); await build('mereth', MERETH, 1);
+    await build('vell', VELL, .98); await build('mereth', MERETH, 1); await build('corra', CORRA, .97);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__dbgCairn = () => cairn;
   window.__star = () => { bfx.star = { L: [0, 2, 4], t: .6, T: 1.15, dmg: 0 }; };
@@ -840,6 +841,7 @@ const CHARMS = {
   feather: { n: "A kite's feather", d: 'Kites take twice as long to see you, and you move 8% faster.', got: () => (save.freed || 0) >= 8, how: () => `Let 8 kites go (${save.freed || 0} so far)`, f: () => { pl.feather = true; pl.spd *= 1.08; } },
   candle: { n: 'A candle from row four', d: '+10 max HP. The Honoured take 40% more damage from you.', got: () => save.furthest >= 7, how: 'Reach the Honoured Garden', f: () => { pl.maxhp += 10; pl.candle = true; } },
   plate: { n: 'The sixth seat-plate', d: '+20% damage to Cantors.', got: () => save.furthest >= 8, how: 'Reach the Seven Seats', f: () => { pl.plate = true; } },
+  ladle: { n: "Corra's ladle-chip", d: 'Glaze wears off you 60% faster, and a glazed throat clears twice as fast.', got: () => !!(save.guards && save.guards.c), how: 'Silence Cantor Corra', f: () => { pl.glzRes = true; } },
   pick: { n: 'A sliver of the gate', d: '+12% chance to land a double-damage strike.', got: () => save.wins >= 1, how: "Break Orsolo's gate", f: () => { pl.crit += .12; } }
 };
 const RESTRING = 2; // scrap per weapon level
@@ -896,7 +898,7 @@ function gearPick(id) {
 }
 // a new coat means building Ode again: swap the body in place, keep where they stand
 // the coat carries a burn for each Cantor silenced: Orsolo, Vell, Mereth, Hollis
-function burnsN() { return (save.wins ? 1 : 0) + (save.guards && save.guards.e ? 1 : 0) + (save.guards && save.guards.m ? 1 : 0) + (save.ends ? 1 : 0); }
+function burnsN() { return (save.wins ? 1 : 0) + (save.guards && save.guards.e ? 1 : 0) + (save.guards && save.guards.m ? 1 : 0) + (save.guards && save.guards.c ? 1 : 0) + (save.ends ? 1 : 0); }
 let dressing = false;
 async function dressOde(quiet) {
   if (dressing || !BUILT.ode) return; dressing = true;
@@ -1107,7 +1109,7 @@ function enterRoom(k, reward, ch) {
   } else {
     const fin = !!sp.final, Gd = run.ch === 'guardian' ? GUARD[sp.d] || GUARD[3] : null; banner = null; tut = null;
     sceneT = Gd ? null : { t: 1.5, who: fin ? 'hollis' : 'orsolo', then: () => { if (boss && boss.st === 'intro') boss.stT = Math.min(boss.stT, .6); document.body.classList.remove('cine'); } };
-    waves = []; waveI = 0; const e = mkEnemy(Gd ? Gd.t : fin ? 'h' : 'k', 0, -3); e.st = 'intro'; e.stT = Gd ? 3.2 : 2.8; ents.push(e); boss = e; if (Gd) jUnlock(Gd.t === 'e' ? 'vell' : 'mereth');
+    waves = []; waveI = 0; const e = mkEnemy(Gd ? Gd.t : fin ? 'h' : 'k', 0, -3); e.st = 'intro'; e.stT = Gd ? 3.2 : 2.8; ents.push(e); boss = e; if (Gd) jUnlock(GNAME[Gd.t]);
     $('boss').classList.remove('one'); $('boss').querySelector('.nm').textContent = Gd ? Gd.n : fin ? 'HOLLIS' : 'CANTOR ORSOLO'; $('boss').querySelector('.tt').textContent = Gd ? Gd.tt : fin ? 'The First Cantor' : 'Keeper of the north gate';
     $('bossIntro').innerHTML = Gd ? `<i>${Gd.i}</i><b>${Gd.n.replace('CANTOR ', '')}</b><em>${Gd.q}</em>` : fin ? '<i>the first of the seven cantors</i><b>HOLLIS</b><em>"Be still, Ode. I have been waiting such a long time."</em>' : '<i>the second of the seven cantors</i><b>ORSOLO</b><em>"Hush now, Ode. You were always coming home."</em>';
     document.body.classList.add('cine'); const bi = $('bossIntro'); bi.classList.remove('go'); void bi.offsetWidth; bi.classList.add('go'); S.toll(1.3); S.ring(); rum(500, .5, .2);
@@ -1285,9 +1287,10 @@ const WARDENS = {
   8: { t: 'b', n: 'THE USHER', tt: 'Warden of the Seven Seats', line: 'He shows everyone to their seat. Yours has been ready for years.', esc: 'n' }
 };
 // the Cantors who keep a district each: at the end of the Bellyard, and at the end of the Honoured Garden. Both doors lead to them.
-const CANT = 'khem';
+const CANT = 'khemc', GNAME = { e: 'vell', m: 'mereth', c: 'corra' };
 const GUARD = {
   3: { t: 'e', n: 'CANTOR VELL', tt: 'The Ringer, keeper of the Bellyard', lay: 'belfry', i: 'the fourth of the seven cantors', q: '"Every bell in this yard is mine, Ode. Listen. They all know your name."' },
+  6: { t: 'c', n: 'CANTOR CORRA', tt: 'Keeper of the Glazeworks', lay: 'kilnyard', i: 'the fifth of the seven cantors', q: '"Hold still, little cup. One more coat and you will never crack again."' },
   7: { t: 'm', n: 'CANTOR MERETH', tt: 'Keeper of the Honoured Garden', lay: 'tombs', i: 'the sixth of the seven cantors', q: '"Lie down, child. The stones are warm, and nobody will ever wake you."' }
 };
 let cantM = null;
@@ -1310,8 +1313,8 @@ function propCantor(a, t) { // Vell carries a hand bell and wears a yoke of smal
 // a Cantor of a district falls: the way on opens, and the district is quiet for a while
 function guardFall(e) {
   const G = GUARD[spec().d] || GUARD[3], n = 30 + 5 * (spec().d || 1); run.embers += n; save.scrap += 2; save.guards = save.guards || {}; save.guards[e.t] = (save.guards[e.t] || 0) + 1; store();
-  stamp('+2 scrap'); jUnlock(e.t === 'e' ? 'vell' : 'mereth'); lore(e.t === 'e' ? 'lo_vell' : 'lo_mereth');
-  showBanner(G.n.replace('CANTOR ', '') + ' FALLS SILENT', e.t === 'e' ? `+${n} glints. Every bell in the yard stops at once.` : `+${n} glints. The lanterns go out, and the stones stay dark.`);
+  stamp('+2 scrap'); jUnlock(GNAME[e.t]); lore('lo_' + GNAME[e.t]); if (e.shell) { scene.remove(e.shell); e.shell = null; } for (const k of e.turrets || []) if (!k.dying) hurtEnemy(k, 999, 0, 0);
+  showBanner(G.n.replace('CANTOR ', '') + ' FALLS SILENT', e.t === 'e' ? `+${n} glints. Every bell in the yard stops at once.` : e.t === 'c' ? `+${n} glints. Every kiln in the Glazeworks goes cold at once, and somewhere a lot of people cough.` : `+${n} glints. The lanterns go out, and the stones stay dark.`);
   for (const B of (room && room.bossBells) || []) B.amp = .9;
   if (e.shM) { scene.remove(e.shM); e.shM = null; } if (e.mark) { scene.remove(e.mark); e.mark = null; } burrowLampOff(e); e.a.sink = 0; e.a.group.visible = true;
   if (e.t === 'm' && save.guards.m >= 2) lore('lo_she');
@@ -1341,7 +1344,7 @@ function wardenFall(e) {
 function mkEnemy(t, x, z) {
   const d = ED[t], s = 1 + (run.room - 1) * .16, cant = CANT.includes(t);
   const hm = (rule('soft') && !cant ? 1.25 : 1) * (rule('bow') && cant ? 1.33 : 1), dm = rule('grey') ? 1.2 : 1, sm = rule('eyes') ? 1.12 : 1;
-  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'o' ? 'ode' : t === 'f' || t === 'g' || t === 'r' || t === 'n' || t === 'y' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : t === 'e' ? 'vell' : t === 'm' ? 'mereth' : 'orsolo');
+  const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'o' ? 'ode' : t === 'f' || t === 'g' || t === 'r' || t === 'n' || t === 'y' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : t === 'e' ? 'vell' : t === 'm' ? 'mereth' : t === 'c' ? 'corra' : 'orsolo');
   if (t === 'n' && a.fm) a.fm.forEach(f => { f.base.multiply(new THREE.Color(.42, .4, .5)); f.m.uniforms.uTint.value.copy(f.base); });
   if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
   if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
@@ -1648,6 +1651,9 @@ const HINTS = {
   burrow: ['Under the garden', () => 'A mark on the ground hunts you, then stops for a breath before she comes up through it. Move when it stops. After the third, she is open.'],
   rise: ['Hollis rises', () => 'Out of reach, he hangs from three string anchors while the stillness closes in from the edges. Break all three and he falls, open to you.'],
   signal: ['The beacon', () => 'An old signal beacon, cold. Strike it to light it. The Static will see it, and send something over the wall into the next room.'],
+  kilns: ['Her kilns', () => 'While any of Corra\'s three kilns burns, she takes a third of the damage and the floor under you fires. Break the kilns first.'],
+  coats: ['Three coats', () => 'Corra glazes herself. Every coat takes three strikes to crack off, and very little gets through until the last one goes. Then she is open. She will coat herself again.'],
+  throat: ['A glazed throat', () => 'Caught in Corra\'s pale cone, your throat glazes: no Flare and no Spark for a few seconds. Dash out of the cone before it lands.'],
   binder: ['Wirebinders', () => 'White-robed Stilled with teal wire. When one draws its arm back, the wire comes along the line. Caught, Ode can go no further than the wire: strike the binder, or dash against the wire twice, to snap it.'],
   glazer: ['Glazers', () => 'Stilled who lob porcelain from a distance. Their shots glaze your legs and slow you. Strike the shots back, or close in.'],
   snuffer: ['Snuffers', () => 'Grey Stilled with long poles. A violet thread from one shields another Stilled: it takes half damage until the Snuffer goes down. Their smoke slows you. Kill them first.'],
@@ -1670,6 +1676,7 @@ const LORE = [
   { id: 'lo_vell', n: 'Vell', s: 'the Bellyard', t: 'Vell was the apprentice who hung the bell that rang the night of the Hush. The Cantors gave him every bell in the yard for it. He has never once let one go quiet.', tip: 'His swings are marked on the deck before they land. Stand behind him.' },
   { id: 'lo_she', n: '"She is cold"', s: 'the Honoured Garden', t: 'The great tomb in the oldest ring has a figure lying on it and no name cut in it. It was the first stone in the garden, lit before the Hush, before there was a Stillness to go to. Mereth was a gardener then, and whoever lies there was the reason she started lighting stones. She has lit one for everyone since, so the first would not be alone in the dark. When she says "she is cold", that is who she means.', tip: 'Break her lantern stones and the garden goes dark. That is when she comes for you herself.' },
   { id: 'lo_fell', n: 'Where you fell', s: 'Halcyon', t: 'The Static pull Ode out before the hush can keep them, but they cannot carry everything. Whatever Ode was holding stays where it dropped: the torch, a few glints, the letter half written. The Stilled walk round it. Nobody in Halcyon picks up a thing that is still lit.', tip: 'The place you last fell is marked on your next run. Go back for it.' },
+  { id: 'lo_corra', n: 'Corra', s: 'the Glazeworks', t: 'Corra fired the glass for every street lamp in the city, the night before the Hush. The next morning she was asked to fire the people instead. She said yes because she thought glaze was a kindness: nothing glazed ever cracks.', tip: 'With Corra silent, her ladle-chip can be worn from camp.' },
   { id: 'lo_mereth', n: 'Mereth', s: 'the Honoured Garden', t: 'Mereth tended the garden before it had a single grave in it. She lights a stone for everyone who goes still, and talks to them in the evenings. She thinks of it as company.', tip: 'Her lanterns follow you slowly. Lead them away and let them burn out.' },
   { id: 'lo_tally', n: 'The tally wall', s: 'camp', t: 'The Static never counted the ones they lost. Calder decided to count the ones Ode brings back instead, a mark for each, five to a group, in salt that will outlast the camp.', tip: 'Wake a Stilled instead of breaking it: strike next to one that is stunned and nearly woken.' },
   { id: 'lo_settlers', n: 'The newcomers', s: 'camp', t: 'Every time a Cantor falls, the hum thins in that part of the city, and a few people wake up enough to walk. Most walk toward the only light on the Saltreach: the Static\'s fire.', tip: 'More come when another Cantor falls. Listen to them.' },
@@ -1768,6 +1775,7 @@ const JOURNAL = [
   { id: 'warden', g: 'Foes', n: 'Bellwardens', s: 'carriers of the ring', t: 'They carry the whole weight of the ring, so they move slowly and hit like a bell.', tip: 'When they lift both arms the ground goes violet. Be anywhere else.' },
   { id: 'orsolo', g: 'Foes', n: 'Cantor Orsolo', s: 'keeper of the north gate', t: 'The second of the seven Cantors. Talks as if he is doing you a kindness, and believes it.', tip: 'Flare when he sings. It breaks the ring before it reaches you.' },
   { id: 'vell', g: 'Foes', n: 'Cantor Vell', s: 'the Ringer, keeper of the Bellyard', t: 'The fourth of the seven Cantors. Big, loud, cheerful, and deaf in one ear from the bells. Fights with a hand bell and rings the four great bells of the belfry from across the deck.', tip: 'Every swing is marked first. In the end he swings the clapper round the deck: move with it.' },
+  { id: 'corra', g: 'Foes', n: 'Cantor Corra', s: 'keeper of the Glazeworks', t: 'The fifth of the seven Cantors. A potter. She made the glass chimneys for every lamp in Halcyon, once, and then she was asked to make something that would never crack. She glazed her own hands first, to show them it didn\'t hurt.', tip: 'Dash out of the pale cone: it glazes your throat. Break her three kilns, then crack her coats off, three strikes each.' },
   { id: 'mereth', g: 'Foes', n: 'Cantor Mereth', s: 'keeper of the Honoured Garden', t: 'The sixth of the seven Cantors. Gentle, tired, and kind in the way a locked door is kind. Carries a lantern on a staff and keeps four stones lit round her.', tip: 'Break the lantern stones to open her up. When the ground starts to hunt you, move as soon as the mark stops.' },
   { id: 'd1', g: 'Places', n: DIST[1].name, s: 'district one', t: 'Stalls under canvas, shutters pulled down, and nobody selling. ' + DIST[1].line, tip: 'Crates and stalls block shots. Use them.' },
   { id: 'd2', g: 'Places', n: DIST[2].name, s: 'district two', t: 'Wet steps climbing toward the Cantors\' towers. ' + DIST[2].line, tip: 'Dash across the pools. Never stand in them.' },
@@ -2153,6 +2161,7 @@ function dash() {
   burst(pa.x, .1, pa.z, 10, C_DUST, 2, 1, .5); S.dash(); rum(60, 0, .35);
 }
 function flare(full) {
+  if (pl.mute > 0) { muted(); return; }
   if (pl.flareCd > 0) return; pl.flareCd = pl.flareMax * (full ? 1.3 : 1); pl.loud = 2; lore('lo_noise'); if (tut && tut.step === 3) tutNext();
   const R = (full ? 5.5 : 3.6) * pl.flareR; if (run) run.holdOff = Math.min(.5, (run.holdOff || 0) + (full ? .2 : .1)); if (pl.pull) endPull(true); if (pl.cling) throwOff();
   addRing(pa.x, pa.z, .2, 14, R, 0, true); S.flare(); rum(260, .45, .9); addShake(full ? .3 : .14); burst(pa.x, 1, pa.z, full ? 120 : 60, C_YEL, full ? 10 : 7, 4, .7); pa.play('cast', { react: true, speed: full ? 1.6 : 2.2 });
@@ -2198,6 +2207,7 @@ function shortCircuit() {
 let sparks = [];
 const coilGeo = new THREE.TorusGeometry(.13, .035, 6, 14), coreGeo = new THREE.IcosahedronGeometry(.08, 0);
 function spark(aimed) {
+  if (pl.mute > 0) { muted(); return; }
   if (pl.spCh <= 0) { shortCircuit(); return; }
   if (pa.dashT > 0) return; pl.spCh--;
   const [mx, mz, mm] = moveInput(); if (mm && !aimed) pl.face = Math.atan2(mx, mz); autoAim(); pa.yaw = pl.face;
@@ -2283,7 +2293,7 @@ const ODE_SAYS = {
   low: ['Not yet.', 'Still here. Still lit.', 'Hum it wrong, Ode.', 'Keep it lit.'],
   clear: ['Quiet. The good kind.', 'That\'s one.', 'Somebody tell Calder.', 'Still lit.'],
   hollis: ['I heard you. Still not coming.', 'Look all you want.'], echo: ['Friend or foe?', 'Which one of us is real?'], slipped: ['Sleep well. All of you.'], seen: ['Sorry. Sorry. Okay.'], fell: ['Hello, me.'],
-  t_dark: ['Just me and the torch, then.'], hear: ['I hear you. I hear you.'], signal: ['Burning signal bright.', 'See that, Calder?'], foe_see: ['Is that… me?', 'My hands. Its hands.'], foe_down: ['Not my hands.', 'Friend or foe. Foe.'], binder: ['Wire. Get it off.'], wire_snap: ['Snapped it.'], glaze_off: ['Breaking off the glaze.', 'Off. Get off.'], t_hands: ['Off the walls.', 'What will they take tonight.'], t_lullaby: ['Don\'t drift off.', 'Keep the lamp lit. Keep it lit.'], t_lullaby_nod: ['No. Up. Up.'], namestone: ['That\'s my name.', 'Not yet. Not ever.'], namestone_break: ['I\'m not kept.'], kilndoor: ['Breathe. Loud as you like.'], petition: ['I\'ll sign it.'], t_firing: ['It\'s warm in here. It shouldn\'t be.', 'They fired people in these.'], t_vigil: ['Sorry. I have to.'], t_vigil_out: ['Go home. They\'re not coming back.', 'Get up. The vigil\'s over.'], t_session: ['I don\'t recognise this court.', 'Objection.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
+  t_dark: ['Just me and the torch, then.'], hear: ['I hear you. I hear you.'], throat: ['…', '(Ode can\'t make a sound.)'], signal: ['Burning signal bright.', 'See that, Calder?'], foe_see: ['Is that… me?', 'My hands. Its hands.'], foe_down: ['Not my hands.', 'Friend or foe. Foe.'], binder: ['Wire. Get it off.'], wire_snap: ['Snapped it.'], glaze_off: ['Breaking off the glaze.', 'Off. Get off.'], t_hands: ['Off the walls.', 'What will they take tonight.'], t_lullaby: ['Don\'t drift off.', 'Keep the lamp lit. Keep it lit.'], t_lullaby_nod: ['No. Up. Up.'], namestone: ['That\'s my name.', 'Not yet. Not ever.'], namestone_break: ['I\'m not kept.'], kilndoor: ['Breathe. Loud as you like.'], petition: ['I\'ll sign it.'], t_firing: ['It\'s warm in here. It shouldn\'t be.', 'They fired people in these.'], t_vigil: ['Sorry. I have to.'], t_vigil_out: ['Go home. They\'re not coming back.', 'Get up. The vigil\'s over.'], t_session: ['I don\'t recognise this court.', 'Objection.'], relic: ['Somebody carried this a long way.', 'I\'ll keep it lit for you.', 'Thank you, whoever you were.'], button: ['That was me. That was me.'], lanterns: ['Lamplight, carry me.', 'Go on. Up you go.'], t_lamp: ['Somebody\'s still keeping lamps.'], t_kites: ['I see you too.'], torn: ['Not today.', 'I don\'t come home on a string.']
 };
 function bark(k, ch = 1) {
   if (!run || state !== 'play' || (run.barkT || 0) > time || Math.random() > ch || !ODE_SAYS[k]) return; const L = ODE_SAYS[k].filter(s => !(run.barked || []).includes(s)); if (!L.length) return;
@@ -2306,7 +2316,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
   if (e.inv > 0) { if (Math.random() < .4) burst(e.a.x, 1.4, e.a.z, 4, [.7, .5, 1], 1.5, 1, .3); return; }
   if (pl.candle && e.honoured) d *= 1.4; if (pl.plate && e.cant) d *= 1.2;
-  if (e.cant && !e.dying) { if (e.vuln > 0) d *= 1.5; if (e.shielded) d *= .3; }
+  if (e.cant && !e.dying) { if (e.vuln > 0) d *= 1.5; if (e.shielded) d *= .3; if (e.coats > 0 && d > 0) d = crackCoat(e, d); }
   if (e.held > 0) d *= 1.5;
   const crit = pl.critNow || Math.random() < pl.crit; if (crit) d *= 2;
   // Shatter: a finisher on something stunned or seized and already cracked breaks it outright
@@ -2738,7 +2748,7 @@ function collide(o, r, isPl) {
 }
 function addRing(x, z, r, sp, max, dmg, yel, src, all) {
   // Ode's own rings stay Static teal. Everything else is drawn as the sound it is: a bell's ripple, lantern flame, grit off a slam, or the Cantors' hum
-  const kind = yel ? null : src === 'a tolling bell' ? 'bell' : src === 'Cantor Mereth' ? 'lamp' : !dmg ? 'dust' : boss && boss.t === 'e' ? 'bell' : boss && boss.t === 'm' ? 'lamp' : 'hum';
+  const kind = yel ? null : src === 'a tolling bell' ? 'bell' : src === 'Cantor Mereth' ? 'lamp' : src === 'Cantor Corra' ? 'dust' : !dmg ? 'dust' : boss && boss.t === 'e' ? 'bell' : boss && boss.t === 'm' ? 'lamp' : 'hum';
   const m = kind ? soundRing(scene, kind, x, z) : flat(ringGeo, basic(0x3fd6c8, .9, true), x, z, Math.max(.01, r)); rings.push({ x, z, r, sp, max, dmg, yel, m, hit: 0, src, all, hitE: new Set() });
 }
 function fireShot(x, z, a, sp, dmg, src = 'a Lantern Moth') {
@@ -2858,7 +2868,7 @@ function update(dt) {
 
   /* player */
   flairFrame(dt);
-  pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; pl.comet -= dt; pl.glz -= dt; layerFrame(dt); chargeFrame(dt); pl.obCd -= dt;
+  pl.inv -= dt; pl.atkT -= dt; pl.atkCd -= dt; pl.comboT -= dt; pl.flareCd -= dt; pl.dsT -= dt; pl.comet -= dt; pl.glz -= dt * (pl.glzRes ? 1.6 : 1); if (pl.mute > 0) { pl.mute -= dt; if (Math.random() < dt * 6) burst(pa.x, 1.6, pa.z, 1, [.92, .9, .86], .3, .6, .4); } layerFrame(dt); chargeFrame(dt); pl.obCd -= dt;
   if (pl.spCh < pl.spMax) { pl.spCd += dt; if (pl.spCd >= pl.spCdMax) { pl.spCd = 0; pl.spCh++; } }
   if (pl.buf > 0) { pl.buf -= dt; if (pl.atkCd <= 0 && pa.dashT <= 0) { pl.buf = 0; attack(pl.aimPad != null || mouse.down); } }
   if (playing && rank() >= 4) lighthouse(dt); // from rank 4 a held strike gathers light instead of repeating
@@ -3395,6 +3405,8 @@ function worldLine(d) {
 const HOLLIS_LOOKS = () => Math.random() < .4 ? ['"Nothing wrong with you, Ode. Hum."', '"Seven little rules. You knew them all once. You will again."', '"Another echo wearing your coat. How many of you are there now?"', '"Keep your lamp lit, then. I like to know where you are."', '"If you hear anyone, little lamp, it is only me."'][ri(5)]
   : save.charm === 'robe' ? '"That robe was Orsolo\'s. Take it off and I will let you sleep."'
   : (save.ends || 0) >= 1 ? '"You silenced me once. I am still here. So is the hum."'
+  : save.guards && save.guards.e && save.guards.m && save.guards.c ? '"My Ringer. My Potter. My Gardener. Three empty seats, little lamp. Sit in one."'
+  : save.guards && save.guards.c && Math.random() < .5 ? '"Corra fired every lamp in this city. Then she fired the people. She was so proud of how they shone."'
   : save.guards && save.guards.e && save.guards.m ? '"My Ringer. My Gardener. You are emptying my table, little lamp."'
   : save.guards && save.guards.e ? '"Vell rang for me for forty years. You will not last forty rooms."'
   : save.guards && save.guards.m ? '"Mereth lit a stone for you already. It is waiting."'
@@ -3693,7 +3705,7 @@ function hollisFall(e) {
 }
 // each Cantor casts with their own hands. Same beats as `cast` and `point`; a state can name its own, otherwise they take turns
 const SIG = { k: { cast: ['intone', 'decree'], point: ['usher'] }, e: { cast: ['haul', 'weigh'], point: ['tug', 'flick'], st: { toll: 'tug', peal: 'haul', drop: 'haul', stomp: 'weigh' } },
-  m: { cast: ['lanternUp', 'lanternSwing'], point: ['beckon'] }, h: { cast: ['puppeteer', 'conduct'], point: ['pluck'], st: { star: 'puppeteer', reel: 'pluck' } } };
+  m: { cast: ['lanternUp', 'lanternSwing'], point: ['beckon'] }, c: { cast: ['weigh', 'haul'], point: ['flick', 'usher'], st: { pour: 'flick', coat: 'weigh' } }, h: { cast: ['puppeteer', 'conduct'], point: ['pluck'], st: { star: 'puppeteer', reel: 'pluck' } } };
 function sig(e, base) { const S0 = SIG[e.t]; if (!S0) return base; const by = S0.st && S0.st[e.st]; if (by && S0[base].includes(by)) return by; const L0 = S0[base]; e.sigN = e.sigN || 0; return L0[e.sigN++ % L0.length]; }
 function updHollis(e, dt, d, ax, az) {
   const a = e.a, ph = e.hp / e.maxhp, sp = ph < .33 ? 1.45 : ph < .66 ? 1.2 : 1; let vx = 0, vz = 0;
@@ -3796,9 +3808,9 @@ function fxExtra(dt) {
   }
 }
 function turretFrame(e, dt) { // one of Mereth's lantern stones: it shields her, and it throws light at Ode
-  const M = boss && boss.t === 'm' ? boss : null; if (!M || e.dying) { if (e.teth) { scene.remove(e.teth); e.teth = null; } return; }
+  const M = boss && (boss.t === 'm' || boss.t === 'c') ? boss : null; if (!M || e.dying) { if (e.teth) { scene.remove(e.teth); e.teth = null; } return; }
   if (e.teth) { const P = e.teth.geometry.attributes.position; P.setXYZ(0, e.a.x, 1.7, e.a.z); P.setXYZ(1, M.a.x, 1.4 - (M.a.sink || 0), M.a.z); P.needsUpdate = true; e.teth.visible = !!M.shielded; }
-  e.tcd = (e.tcd ?? 1.2 + Math.random() * 1.6) - dt; if (e.tcd <= 0 && M.st !== 'trans') { e.tcd = 2.8; const an = Math.atan2(pa.x - e.a.x, pa.z - e.a.z); for (let k = -1; k <= 1; k++) fireShot(e.a.x, e.a.z, an + k * .3, 3.4, M.dmg * .6, 'Cantor Mereth'); S.shot(); e.a.flash = .6; }
+  e.tcd = (e.tcd ?? 1.2 + Math.random() * 1.6) - dt; if (e.tcd <= 0 && M.st !== 'trans') { e.tcd = 2.8; const an = Math.atan2(pa.x - e.a.x, pa.z - e.a.z), src = M.t === 'c' ? 'Cantor Corra' : 'Cantor Mereth'; for (let k = -1; k <= 1; k++) { fireShot(e.a.x, e.a.z, an + k * .3, 3.4, M.dmg * .6, src); if (M.t === 'c') shots[shots.length - 1].glaze = 1; } S.shot(); e.a.flash = .6; }
 }
 const cantIntro = (e, dt) => { const a = e.a; faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play(sig(e, 'cast'), { speed: 1.2 }); } e.moveX = e.moveZ = 0; };
 const clearShots = () => { shots.forEach(s => { scene.remove(s.m); scene.remove(s.h); }); shots = []; rings.forEach(r => scene.remove(r.m)); rings = []; };
@@ -3913,8 +3925,83 @@ function updMereth(e, dt, d, ax, az) {
   }
   e.moveX = vx; e.moveZ = vz;
 }
+// Cantor Corra, the fifth: she pours, she lobs, and she glazes throats. Two thirds down she lights her kilns; one third
+// down she glazes herself, coat after coat, and the coats have to be cracked off before anything gets through
+function muted() { S.ui('no'); if (!pl.muteT || time - pl.muteT > .8) { pl.muteT = time; texts.push({ x: pa.x, y: 2.6, z: pa.z, t: .9, s: 'no sound · your throat is glazed', c: '#e6e0c8', big: false }); } }
+function crackCoat(e, d) {
+  e.coatHits = (e.coatHits || 0) + 1; const a = e.a; shards(a.x, 1.2, a.z, 6, 2.5); S.crack(); burst(a.x, 1.2, a.z, 10, [.95, .92, .86], 2, 1.5, .4);
+  if (e.coatHits >= 3) { e.coatHits = 0; e.coats--; S.shatter(); shards(a.x, 1.2, a.z, 22, 3.5); addShake(.12); hitstop = Math.max(hitstop, .06);
+    texts.push({ x: a.x, y: 3, z: a.z, t: 1.2, s: e.coats ? `a coat cracks off · ${e.coats} left` : 'THE GLAZE IS OFF', c: '#e6e0c8', big: !e.coats });
+    if (!e.coats) { e.vuln = 3.5; e.st = 'fallen'; e.stT = 2.4; a.slots = []; a.play('stagger', { snap: true, speed: .6 }); e.recoat = 10; showBanner('', 'The porcelain cracks off her. Strike now.'); S.slam(); } }
+  return d * (e.coats > 0 ? .12 : 1);
+}
+function corraShell(e) { if (!e.shell) { e.shell = new THREE.Mesh(new THREE.CylinderGeometry(.75, .9, 2.4, 18, 1, true), basic(0xf2ede0, .2, true)); e.shell.material.side = THREE.DoubleSide; scene.add(e.shell); bfx.lines.push(e.shell); } }
+function pourLine(e, an, n, dmg) {
+  for (let i = 0; i < n; i++) { const r = 1.4 + i * 1.35, x = e.a.x + Math.sin(an) * r, z = e.a.z + Math.cos(an) * r; if (Math.abs(x) > HN - .6 || Math.abs(z) > HN - .6) break;
+    addZone('disc', x, z, { r: .95, t: .65 + i * .13, dmg, src: 'Cantor Corra', col: 0xfff0d8, fx: Z => { burst(Z.x, .2, Z.z, 16, [.95, .92, .86], 2, 1.4, .5); S.crack(); if (Math.hypot(pa.x - Z.x, pa.z - Z.z) < Z.r + .2 && pa.dashT <= 0) pl.glz = Math.max(pl.glz, 1.3); for (const o of ents) if (!o.dying && !o.cant && o.t !== 'x' && Math.hypot(o.a.x - Z.x, o.a.z - Z.z) < Z.r) o.stun = Math.max(o.stun, 1); } }); }
+}
+// one of Corra's kilns: a clay beehive with a fire in its mouth. It stands in for the anchor's crystal, and the crystal becomes its flame
+let kilnM = null;
+function kilnBody(t) {
+  if (!kilnM) kilnM = { clay: surfMat(envU(), [.58, .34, .22]), iron: surfMat(envU(), [.2, .2, .22]) };
+  const A0 = t.a, g = A0.group; A0.group.children.forEach(c => { if (c !== A0.cr && c !== A0.gl) c.visible = false; });
+  const dome = new THREE.Mesh(attrs(new THREE.SphereGeometry(.75, 16, 10, 0, 6.283, 0, 1.57), 9), kilnM.clay); dome.scale.y = 1.25; g.add(dome);
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(.28, 14, 0, Math.PI), basic(0xff7a2a, .95, true)); mouth.position.set(0, .02, .74); g.add(mouth);
+  const stack = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.14, .18, .5, 10), 9), kilnM.iron); stack.position.y = 1.05; g.add(stack);
+  A0.cr.material = basic(0xff9a3a, .9, true); A0.cr.scale.set(.5, 1, .5); A0.gl.material.color.setHex(0xff7a2a);
+  A0.update = function (dt) { this.t += dt; this.cr.position.y = 1.6 + Math.sin(this.t * 9) * .05; this.cr.scale.set(.45 + .08 * Math.sin(this.t * 13), .9 + .2 * Math.sin(this.t * 7), .45); this.gl.position.y = 1.5; this.gl.material.opacity = .12 + .08 * Math.sin(this.t * 6); mouth.material.opacity = .7 + .25 * Math.sin(this.t * 11); this.group.position.set(this.x, 0, this.z); if (this.shadowMesh) this.shadowMesh.position.set(this.x, .02, this.z); };
+}
+function updCorra(e, dt, d, ax, az) {
+  const a = e.a, ph = e.hp / e.maxhp; let vx = 0, vz = 0;
+  if (e.st === 'intro') return cantIntro(e, dt);
+  if (e.inv > 0) e.inv -= dt; if (e.vuln > 0) e.vuln -= dt;
+  if (e.shM) { e.shM.position.set(a.x, .05, a.z); e.shM.material.opacity = .45 + .15 * Math.sin(time * 5); }
+  if (e.shell) { e.shell.position.set(a.x, 1.2, a.z); e.shell.material.opacity = e.coats > 0 ? .1 + e.coats * .07 + (e.coatHits || 0) * .04 * Math.sin(time * 30) : 0; e.shell.scale.setScalar(1 + (3 - (e.coats || 0)) * .04); }
+  const kilns = () => (e.turrets || []).filter(t => !t.dying && t.hp > 0);
+  for (const t of e.turrets || []) if ((t.dying || t.hp <= 0) && t.teth) { scene.remove(t.teth); t.teth = null; }
+  if ((e.phase || 1) === 1 && ph < .66) { // she lights her kilns. While one burns she is fired hard, and they spit glaze
+    e.phase = 2; e.st = 'trans'; e.stT = 2; e.inv = 2; a.slots = []; a.play(sig(e, 'cast'), { snap: true, speed: .5 }); clearShots(); a.echoAmt = 1.3;
+    showBanner('', '"Light the kilns. Every one. Nobody leaves the yard unfired."  · Corra'); S.toll(1.2); addShake(.2); rum(400, .5, .3); hint('kilns');
+    const spots = room.turrets && room.turrets.length ? room.turrets : [[-6, -5], [6, -5], [0, 6]];
+    e.turrets = spots.map(([x, z]) => { const t = mkEnemy('x', x, z); t.maxhp = t.hp = 30 + run.room * 3; t.turret = 1; t.a.fm.forEach(f => { f.base.multiply(new THREE.Color(1.6, .9, .5)); f.m.uniforms.uTint.value.copy(f.base); });
+      t.teth = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: .7 })); t.teth.frustumCulled = false; scene.add(t.teth);
+      kilnBody(t); ents.push(t); burst(x, 1.5, z, 24, [1, .6, .3], 2, 2, .6); return t; });
+    e.shielded = true; e.shM = flat(ringGeo, basic(0xff9a5a, .5, true), a.x, a.z, 1.1); bfx.lines.push(e.shM); e.fireT = 3;
+  }
+  if (e.shielded && !kilns().length) { e.shielded = false; if (e.shM) { scene.remove(e.shM); e.shM = null; } e.st = 'fallen'; e.stT = 3; e.vuln = 3; a.slots = []; a.play('stagger', { snap: true, speed: .6 });
+    texts.push({ x: a.x, y: 2.8, z: a.z, t: 1.6, s: 'OPEN', c: '#3fd6c8', big: true }); showBanner('', 'Her kilns are out. Strike now.'); hitstop = .1; addShake(.22); S.slam(); }
+  if (e.shielded && e.st !== 'trans') { e.fireT -= dt; if (e.fireT <= 0) { e.fireT = 3.6; for (const [ox, oz] of [[0, 0], [rnd(-2, 2), rnd(-2, 2)]]) addZone('disc', clamp(pa.x + ox, -HN + 1, HN - 1), clamp(pa.z + oz, -HN + 1, HN - 1), { r: 1.1, t: 1.1, dmg: e.dmg * .7, src: 'Cantor Corra', col: 0xff8a3a, fx: Z => { burst(Z.x, .3, Z.z, 20, [1, .6, .3], 3, 2.5, .5); if (Math.hypot(pa.x - Z.x, pa.z - Z.z) < Z.r + .2 && pa.dashT <= 0) pl.glz = Math.max(pl.glz, 1); } }); } }
+  if (e.phase === 2 && ph < .33) { // she glazes herself: three coats, and every one has to be cracked off
+    e.phase = 3; e.st = 'coat'; e.stT = 1.6; e.inv = 1.6; a.slots = []; a.play(sig(e, 'cast'), { snap: true, speed: .45 }); clearShots(); a.echoAmt = 1.5;
+    for (const t of kilns()) hurtEnemy(t, 999, 0, 0); e.shielded = false; if (e.shM) { scene.remove(e.shM); e.shM = null; }
+    showBanner('', '"Then one more coat. On me. See? It doesn\'t hurt at all."  · Corra'); A.tone(55, 2.2, 'sawtooth', .06, -8); addShake(.22); rum(500, .6, .3); hint('coats'); }
+  if (e.phase === 3 && !(e.coats > 0) && e.st !== 'fallen' && e.st !== 'coat') { e.recoat = (e.recoat ?? 0) - dt; if (e.recoat <= 0) { e.st = 'coat'; e.stT = 1.4; a.slots = []; a.play(sig(e, 'cast'), { snap: true, speed: .5 }); } }
+  if (e.st === 'coat') { a.seize = .5; corraShell(e); burst(a.x, rnd(.2, 2.2), a.z, 1, [.95, .92, .86], .8, .6, .5); if (e.stT <= 0) { e.coats = 3; e.coatHits = 0; e.st = 'idle'; e.cd = .5; S.crack(); texts.push({ x: a.x, y: 3, z: a.z, t: 1.2, s: 'three coats', c: '#e6e0c8', big: false }); } e.moveX = e.moveZ = 0; return; }
+  if (e.st === 'trans') { faceTo(a, pa.x, pa.z, dt, 1.5); a.seize = .6; if (e.stT <= 0) { e.st = 'idle'; e.cd = .6; } e.moveX = e.moveZ = 0; return; }
+  if (e.st === 'fallen') { a.seize = .8; if (e.stT <= 0) { e.st = 'idle'; e.cd = .8; } e.moveX = e.moveZ = 0; return; }
+  a.echoAmt = Math.max(0, (a.echoAmt || 0) - dt * .6);
+  const sp = e.phase === 3 ? 1.3 : e.phase === 2 ? 1.12 : 1;
+  if (e.st === 'idle') {
+    if (d > 5.5) { vx = ax * 1.9; vz = az * 1.9; } else if (d < 2.6) { vx = -ax * 1.6; vz = -az * 1.6; } else { faceTo(a, pa.x, pa.z, dt, 3); vx = az * e.strafe * 1.1; vz = -ax * e.strafe * 1.1; }
+    if (e.cd <= 0) { const pats = e.phase === 3 ? ['pour', 'throat', 'lob', 'pour', 'ring'] : e.phase === 2 ? ['pour', 'lob', 'throat', 'pour'] : ['pour', 'lob', 'pour', 'throat'];
+      e.st = pats[e.pat++ % pats.length]; e.ang = Math.atan2(pa.x - a.x, pa.z - a.z);
+      if (e.st === 'pour') { e.stT = .7 / sp; a.slots = []; a.play(sig(e, 'point'), { speed: .7 / e.stT }); S.windup('b', e.stT); e.tm = lungeMark(scene, 6.6, 1.6); lungeMarkSet(e.tm, a.x, a.z, Math.sin(e.ang), Math.cos(e.ang), 0); }
+      else if (e.st === 'lob') { e.stT = .7; a.play(sig(e, 'cast'), { speed: .9 }); S.windup('v', .7); }
+      else if (e.st === 'throat') { e.stT = 1.1; a.play(sig(e, 'point'), { speed: .6 }); S.windup('k', 1.1); const an = e.ang;
+        addZone('cone', a.x, a.z, { r: 6, an, w: .42, t: 1.1, dmg: e.dmg * .5, src: 'Cantor Corra', col: 0xe6e0c8, fx: Z => { const dx = pa.x - Z.x, dz = pa.z - Z.z; burst(Z.x + Math.sin(Z.an) * 2, 1.2, Z.z + Math.cos(Z.an) * 2, 24, [.95, .92, .86], 4, 1.5, .5);
+          if (Math.hypot(dx, dz) < Z.r + .2 && Math.abs(wrapA(Math.atan2(dx, dz) - Z.an)) < Z.w + .08 && pa.dashT <= 0) { pl.mute = pl.glzRes ? 1.8 : 3.5; texts.push({ x: pa.x, y: 2.7, z: pa.z, t: 1.4, s: 'throat glazed · no Flare, no Spark', c: '#e6e0c8', big: true }); bark('throat', 1); hint('throat'); } } }); }
+      else if (e.st === 'ring') { e.stT = .9; a.play(sig(e, 'cast'), { speed: .8 }); S.windup('k', .9); e.tmR = humMark(scene, a.x, a.z, 2.4); }
+    }
+  } else if (e.st === 'pour') { if (e.tm) lungeMarkSet(e.tm, a.x, a.z, Math.sin(e.ang), Math.cos(e.ang), 1 - Math.max(0, e.stT) / (.7 / sp)); faceTo(a, a.x + Math.sin(e.ang), a.z + Math.cos(e.ang), dt, 6);
+    if (e.stT <= 0) { dropTm(e); pourLine(e, e.ang, e.phase > 1 ? 5 : 4, e.dmg * .85); if (e.phase === 3) { pourLine(e, e.ang + .55, 3, e.dmg * .7); pourLine(e, e.ang - .55, 3, e.dmg * .7); } e.st = 'rec'; e.stT = .6; } }
+  else if (e.st === 'lob') { faceTo(a, pa.x, pa.z, dt, 6); if (e.stT <= 0) { const an = Math.atan2(pa.x - a.x, pa.z - a.z), k = e.phase > 1 ? 5 : 3; for (let i = 0; i < k; i++) { fireShot(a.x, a.z, an + (i - (k - 1) / 2) * .2, 4.4, e.dmg * .7, 'Cantor Corra'); shots[shots.length - 1].glaze = 1; } S.shot(); e.st = 'rec'; e.stT = .5; } }
+  else if (e.st === 'throat') { a.seize = .3; if (e.stT <= 0) { e.st = 'rec'; e.stT = .5; } }
+  else if (e.st === 'ring') { a.seize = .5; if (e.tmR) e.tmR.position.set(a.x, .03, a.z); if (e.stT <= 0) { if (e.tmR) { scene.remove(e.tmR); e.tmR = null; } addRing(a.x, a.z, .3, 5.5, 8, e.dmg * .8, false, 'Cantor Corra'); S.slam(); addShake(.15); e.st = 'rec'; e.stT = .6; } }
+  else if (e.st === 'rec') { if (e.stT <= 0) { e.st = 'idle'; e.cd = (e.phase === 3 ? .9 : 1.3) / sp; } }
+  e.moveX = vx; e.moveZ = vz;
+}
 function updBoss(e, dt, d, ax, az) {
-  if (e.t === 'h') return updHollis(e, dt, d, ax, az); if (e.t === 'e') return updVell(e, dt, d, ax, az); if (e.t === 'm') return updMereth(e, dt, d, ax, az);
+  if (e.t === 'h') return updHollis(e, dt, d, ax, az); if (e.t === 'e') return updVell(e, dt, d, ax, az); if (e.t === 'm') return updMereth(e, dt, d, ax, az); if (e.t === 'c') return updCorra(e, dt, d, ax, az);
   const a = e.a, ph = e.hp / e.maxhp; let vx = 0, vz = 0;
   if (e.st === 'intro') { faceTo(a, pa.x, pa.z, dt, 2); if (e.stT <= 0) { e.st = 'idle'; e.cd = 1; e.phase = 1; document.body.classList.remove('cine'); $('boss').classList.remove('hidden'); a.play(sig(e, 'cast'), { speed: 1.2 }); } return; }
   if (e.inv > 0) e.inv -= dt;

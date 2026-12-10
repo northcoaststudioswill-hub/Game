@@ -42,8 +42,8 @@ const STRAP = [.2, .12, .07], BRASS = [.7, .52, .2];
 const odeStrap = (c, x, y) => { const d = (y - .8 * c.H) - (x - .09 * c.H) * 1.55; return Math.abs(d) < .028 * c.H && y > .5 * c.H && y < .84 * c.H; };
 const odeBelt = (c, y) => Math.abs(y - .535 * c.H) < .013 * c.H;
 // a burn on the coat for each Cantor silenced (ODE_LOOK.burns, 0 to 4): a scorched patch with a ragged, ember-brown edge
-const BURNS = [[-.058, .7, 1], [.05, .66, -1], [-.05, .585, -1], [.062, .655, 1]], SCORCH = [.035, .03, .03], SINGE = [.3, .13, .04];
-const odeBurn = (c, x, y, z) => { const n = ODE_LOOK.burns || 0; for (let i = 0; i < n && i < 4; i++) { const B = BURNS[i]; if (z * B[2] < 0) continue; const dx = x / c.H - B[0], dy = y / c.H - B[1], an = Math.atan2(dy, dx), r = Math.hypot(dx, dy * .85) / (1 + .22 * Math.sin(an * 3 + i * 2) + .12 * Math.sin(an * 7 + i)); if (r < .019) return SCORCH; if (r < .027) return SINGE; } return null; };
+const BURNS = [[-.058, .7, 1], [.05, .66, -1], [-.05, .585, -1], [.062, .655, 1], [.03, .6, 1]], SCORCH = [.035, .03, .03], SINGE = [.3, .13, .04];
+const odeBurn = (c, x, y, z) => { const n = ODE_LOOK.burns || 0; for (let i = 0; i < n && i < 5; i++) { const B = BURNS[i]; if (z * B[2] < 0) continue; const dx = x / c.H - B[0], dy = y / c.H - B[1], an = Math.atan2(dy, dx), r = Math.hypot(dx, dy * .85) / (1 + .22 * Math.sin(an * 3 + i * 2) + .12 * Math.sin(an * 7 + i)); if (r < .019) return SCORCH; if (r < .027) return SINGE; } return null; };
 const odeKnee = (c, x, y, z) => Math.abs(y - .3 * c.H) < .012 * c.H || Math.abs(y - .27 * c.H) < .006 * c.H;
 
 // Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
@@ -174,6 +174,21 @@ export const MERETH = {
   hoodUp(c, [.74, .73, .66], { deep: .16, peak: .12, kind: 3 })],
   pers: { cad: .9, stride: .26, arm: .05, head: .14, slouch: .05, asym: 0, breath: .08, armRest: .55, elbow: .1, turn: 3, walk: 1.5, tilt: 0, restless: 0, still: 1, headDown: .12 },
   echo: { base: .32, cols: [[.42, .38, .28], [.07, .08, .07]], add: false, tall: 1.06 }
+};
+
+// Corra, the fifth Cantor, keeper of the Glazeworks: a potter's build, short and broad in the shoulder. A kiln-brown robe
+// scorched black toward the hem, a heavy leather apron run with old glaze, a low hood. Her face and hands are porcelain: she
+// glazed herself first, to show them it didn't hurt. The ladle is in regalia.js.
+export const CORRA = {
+  name: 'Corra', H: 1.9, sw: 1.24, hw: 1.1, mass: 1.25, arm: 1.08, neck: .9, skin: [.92, .9, .86], tintFace: .96, boots: [.05, .04, .03],
+  face: { w: 1.04, jw: 1.1, ck: 1.04, br: 1.04, ns: 1 }, hair: { style: 'none' }, control: .85, zext: .5, topExt: .14, cantor: true,
+  pieces: c => [robe(c, [.36, .22, .14], { w: 1.2, flare: 1.2, bell: 1.12, folds: 8, colFn: (x, y, z) => {
+    const k = sst(.02 * c.H, .45 * c.H, y), m = n3(x * 12, y * 12, z * 12) > .68 ? .05 : 0, ember = band(y, .07 * c.H, .01 * c.H) > .4 ? .25 : 0; return [.05 + .2 * k + m + ember, .035 + .1 * k + m * .5 + ember * .35, .03 + .05 * k]; } }),
+  { t: .045, col: [.15, .1, .07], kind: 3, reg: (x, y, z) => Math.max(.12 * c.H - y, y - .7 * c.H, .015 * c.H - z, Math.abs(x) - .19 * c.H * (y > .55 * c.H ? .7 : 1)), fold: (x, y, z) => wr(x, y, z, .005),
+    colFn: (x, y, z) => n3(x * 8, y * 18, z * 8) > .62 ? [.9, .88, .82] : band(y, .55 * c.H, .01 * c.H) > .3 ? [.55, .42, .22] : [.15, .1, .07] },
+  hoodUp(c, [.44, .28, .16], { deep: .09, peak: .02, kind: 3 })],
+  pers: { cad: .95, stride: .28, arm: .12, head: .1, slouch: .12, asym: 0, breath: .18, armRest: .5, elbow: .25, turn: 3.2, walk: 1.5, tilt: 0, restless: 0, still: 1 },
+  echo: { base: .3, cols: [[.5, .3, .14], [.08, .05, .03]], add: false, tall: 1.03 }
 };
 
 // Hollis, the First Cantor: taller than any of them, robed in pale porcelain-white, hood the violet of the hum, a brass collar

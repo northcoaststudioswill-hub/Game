@@ -746,6 +746,22 @@ export function buildRoom(c, spec) {
       for (const [x, z] of [[-H + 1.3, -H + 1.3], [H - 1.3, -H + 1.3]]) { crate(x, z, .8); crate(x + (x < 0 ? .9 : -.9), z, .6); }
       break;
     }
+    case 'kilnyard': { // Corra's floor: the firing yard at the heart of the Glazeworks. A round firing floor, three kiln mouths she lights, chimneys all round
+      const fl = c.mesh(new THREE.CircleGeometry(4.6, 56), c.basic(0x5a3424, .3), 0, .012, -.4, g); fl.rotation.x = -Math.PI / 2; fl.renderOrder = -1;
+      for (const r of [4.7, 8]) { const q = new THREE.Mesh(new THREE.RingGeometry(r - .07, r + .07, 96), c.basic(0xff9a5a, .35)); q.rotation.x = -Math.PI / 2; q.position.set(0, .014, -.4); q.renderOrder = -1; g.add(q); }
+      kiln(-9, -8.6, 1.9); kiln(9, -8.4, 1.8); kiln(-9.2, 7.6, 1.6); kiln(9.2, 7.4, 1.6);
+      for (const [x, z, h] of [[-10.6, -3.6, 5.8], [10.6, -3, 6.2], [-10.5, 2.6, 5], [10.5, 2.2, 5.4]]) { c.mesh(c.attrs(new THREE.CylinderGeometry(.4, .52, h, 12), 9), m.dark, x, h / 2, z, g); solidAt(x, z, .55); }
+      // where her own kilns will stand: three iron firing rings, cold for now
+      room.turrets = [[-6, -5.2], [6, -5.2], [0, 6.4]];
+      for (const [x, z] of room.turrets) { const q = c.mesh(new THREE.CircleGeometry(.8, 24), c.basic(0x1a1410, .55), x, .02, z, g); q.rotation.x = -Math.PI / 2; q.renderOrder = -1;
+        const rr = new THREE.Mesh(new THREE.RingGeometry(.8, .92, 32), c.basic(0xff8a3a, .7)); rr.rotation.x = -Math.PI / 2; rr.position.set(x, .025, z); g.add(rr); }
+      // the cooling rows: what she fired last, all facing the floor
+      for (const x of [-6.6, 6.6]) { box(x, 1.2, 1, 3.4, .12, m.timber, false, .06, 10); for (let i = 0; i < 4; i++) statue(x, -.1 + i * .85, x < 0 ? Math.PI / 2 : -Math.PI / 2, .12, .6); room.boxes.push({ x, z: 1.2, w: .9, d: 3.4 }); }
+      box(0, -H + 1.2, 4.4, .55, .22, m.porc, false, .11, 9); light(0, .6, -H + 1.3, 4, 0xff9a5a, .8);
+      for (const x of [-2.6, 2.6]) { brazier(x, 9.2); solidAt(x, 9.2, .4); }
+      light(0, 1.2, -.4, 7, 0xff8a4a, .5);
+      break;
+    }
     case 'tombs': { // Mereth's ground: the oldest part of the Honoured Garden, rings of blank stones round a great tomb, four lantern posts
       const CZ = -.6;
       const path = c.mesh(new THREE.CircleGeometry(3.2, 48), c.basic(0x8a8690, .22), 0, .012, CZ, g); path.rotation.x = -Math.PI / 2; path.renderOrder = -1;
@@ -809,7 +825,7 @@ export function buildRoom(c, spec) {
   }
   dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);
   // things to break, in little clusters by the walls and in the open: a strike or a dash smashes them for a few glints, now and then a balm
-  if (!['gate', 'spire', 'belfry', 'tombs'].includes(spec.lay)) {
+  if (!['gate', 'spire', 'belfry', 'tombs', 'kilnyard'].includes(spec.lay)) {
     const d = spec.d || 1, kind = { 1: 'pot', 2: 'urn', 3: 'crate', 4: 'urn', 6: 'pot', 7: 'lamp', 8: 'urn' }[d] || 'pot';
     const one = (x, z) => { let o;
       const k = kind === 'pot' && rand() < .4 ? 'crate' : kind;

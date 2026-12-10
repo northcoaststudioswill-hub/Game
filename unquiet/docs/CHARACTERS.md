@@ -61,7 +61,7 @@ The other coats (Signal, Night run, Lamplighter red, Broken grey, Dawn, Unglazed
 
 ## The Cantors
 
-Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), the third (unnamed), **Vell** (the fourth, the Bellyard), the fifth (unnamed), **Mereth** (the sixth, the Honoured Garden), the seventh (unnamed). Hollis's halo has a disc for each of them.
+Seven of them, each holding a part of Halcyon still with a hum. In order: **Hollis** (the First), **Orsolo** (the second, the north gate), the third (unnamed), **Vell** (the fourth, the Bellyard), **Corra** (the fifth, the Glazeworks), **Mereth** (the sixth, the Honoured Garden), the seventh (unnamed). Hollis's halo has a disc for each of them.
 
 ### Cantor Vell, the Ringer (fourth of seven)
 
@@ -88,6 +88,24 @@ Seven of them, each holding a part of Halcyon still with a hum. In order: **Holl
 **Next (not built).**
 - ~~The torn-off bells stay on the deck as obstacles that ring when struck.~~ **Built:** each torn bell drops onto the deck near him and stays there, solid. Strike one and it tolls, rocking and stunning any Stilled within reach (`deckBell`, `ringDeck` in `game.js`).
 - ~~His death: the gag cracks and he makes one sound.~~ **Built:** as he falls the gag splits down the middle, the halves drop, and there is one cracked human note (`regGag` in `regalia.js`, `vellVoice` in `audio.js`).
+
+### Cantor Corra, keeper of the Glazeworks (fifth of seven)
+
+**Where.** The Glazeworks, end of district six, behind the guardian door. The arena is the firing yard.
+
+**Who.** A potter. She made the glass chimneys for every street lamp in Halcyon, her mark (a little cup) pressed into each one. The morning after the Hush she was asked to fire people instead, and said yes, because nothing glazed ever cracks. She glazed her own hands first, to show the others it didn't hurt. It did. "Hold still, little cup. One more coat and you will never crack again."
+
+**Silhouette: a kiln with a ladle.** Short and broad in the shoulder (1.9 m). A low hood. A long iron ladle held upright, its bowl of glaze glowing white and steaming over her head.
+
+**Palette.** Robe kiln-brown, scorched near-black toward the hem, with an ember line. Leather apron `#26190f` run with pale glaze drips and a brass band. Hood fired clay. Face and hands porcelain `#ebe5db`. Light: kiln orange `#ff9a5a`; glaze white `#fff0d8`.
+
+**Regalia (`corra()` in `regalia.js`).** The ladle (steam pulses, the glaze glows), and five fired cups on a cord at her hips that swing and chink, harder when she seizes.
+
+**Fight.** Pour (a line of glaze discs along a streak), lob (glaze shots), throat (a pale cone; caught, Ode has no Flare or Spark for a few seconds). At two thirds she lights three kilns; while any burns she takes a third of the harm and the floor under Ode fires. At one third she glazes herself three coats deep; three strikes crack each coat; with all three off she is open, and she recoats ten seconds later.
+
+**Voice.** Phase 2: "Light the kilns. Every one. Nobody leaves the yard unfired." Phase 3: "Then one more coat. On me. See? It doesn't hurt at all."
+
+**At camp.** Calder: one of her firers walks out with her hands wrapped in rags ("She said it did. It hurt the whole time."). Pell: his mum's lamps had Corra's chimneys on them. Sable carried Corra's orders: so many cups, so many coats, by morning, never names. Hollis: "Corra fired every lamp in this city. Then she fired the people."
 
 ### Cantor Mereth, keeper of the Honoured Garden (sixth of seven)
 

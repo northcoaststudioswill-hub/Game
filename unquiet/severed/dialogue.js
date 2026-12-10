@@ -27,6 +27,16 @@ export const TALK = {
       [O, "He made them ring all day?"],
       [C, "All day and all night, for nine years. One of them asked me where the bells are out here. I told her there aren't any."],
       [C, "She sat by the fire and didn't say anything for an hour. Then she laughed."]] },
+    { id: 'c_corra', pri: 89, when: c => !!c.guards.c, lines: [
+      [C, "Somebody walked out of the Glazeworks this morning with her hands wrapped in rags. Wouldn't let anyone unwrap them."],
+      [O, "Corra's?"],
+      [C, "One of her firers. She said Corra glazed her own hands first, so the rest of them would see it didn't hurt. Then she said it did. It hurt the whole time."],
+      [C, "Corra made the glass for every lamp in Halcyon, Ode. The ones we light. Remember that when you look at them."]] },
+    { id: 'c_corra_lost', pri: 79, when: c => c.last && /Corra/.test(c.last.cause) && !c.guards.c, lines: [
+      [C, "Corra. The potter."],
+      [O, "She breathed on me and I couldn't make a sound. No flare. Nothing."],
+      [C, "Glaze my throat and steal the sound. She's good at it. Get out of the pale before it sets, and break her kilns before you try her."],
+      [C, "And when she coats herself, keep hitting. Glaze is hard but it isn't patient. Three cracks and it lets go."]] },
     { id: 'c_mereth', pri: 89, when: c => !!c.guards.m, lines: [
       [C, "The gardeners brought her lantern out. Mereth's."],
       [O, "Why would they want that?"],
@@ -264,6 +274,10 @@ export const TALK = {
       [P, "Calder was up the tower like a cat. We threw the whole kit over. Did it land?"],
       [O, "Right at my feet."],
       [P, "Ha! Burning signal bright. Light another one and I'll throw the good balm."]] },
+    { id: 'p_corra', pri: 70, when: c => !!c.guards.c, lines: [
+      [P, "Corra's silent? The Corra? The lamp-glass Corra?"],
+      [P, "My mum's lamps had her chimneys on them. Her mark on every one, a little cup pressed into the glass."],
+      [P, "...I'm going to go and look at our lamps for a bit. Don't follow me."]] },
     { id: 'p_firing', pri: 63, when: c => c.lastTrb.includes('firing'), lines: [
       [P, "Your coat's scorched in rings. They fired the kilns on you?"],
       [O, "The floor glowed before it went. Orange, then white."],
@@ -330,6 +344,9 @@ export const TALK = {
     { id: 's_hands', pri: 63, when: c => c.lastTrb.includes('hands'), lines: [
       [SB, "Hands out of the walls? Yeah. I used to bolt the doors and shade the windows and they'd still come through the plaster."],
       [SB, "They only take. They never keep hold long. Break the wrist and it gives it all back, and then some, out of shame."]] },
+    { id: 's_corra', pri: 66, when: c => !!c.guards.c, lines: [
+      [SB, "I used to carry her orders. Corra's. Little slips of paper: so many cups, so many coats, by morning."],
+      [SB, "Never names. Just cups. I didn't know they were people till I saw the cooling yard."]] },
     { id: 's_vigil', pri: 63, when: c => c.lastTrb.includes('vigil'), lines: [
       [SB, "Porcelain mourners with candles. In the Garden?"],
       [O, "While the candles burned, nothing I hit would break properly."],

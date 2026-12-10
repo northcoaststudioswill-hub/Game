@@ -251,6 +251,22 @@ function warden(a) {
   return dt => { t += dt; const sp = Math.hypot(a.vx || 0, a.vz || 0), tgt = -Math.min(.6, sp * .15) + Math.sin(t * 2.2) * .06 + (a.seize || 0) * Math.sin(t * 26) * .25; sv += (tgt - sw) * dt * 26; sv *= 1 - Math.min(1, dt * 3.5); sw += sv * dt; hang.rotation.x = sw; b.clap.rotation.x = -sw * 1.7; lead.rotation.x = sw * .7; lead.rotation.z = Math.sin(t * 1.7) * .08; };
 }
 
-const SETS = { vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
+// Corra's ladle: a long iron handle with a deep bowl of glaze that never cools, steaming
+function corra(a) {
+  const { M, add, grp, at } = kit(a), by = a.rig.by;
+  const ld = grp(a.group); add(ld, new THREE.CylinderGeometry(.026, .032, 1.8, 7), M.iron, 5, 0, .15, 0); add(ld, new THREE.CylinderGeometry(.04, .04, .34, 7), M.wood, 5, 0, -.45, 0);
+  const bowl = add(ld, new THREE.SphereGeometry(.18, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.iron, 5, 0, 1.08, 0); bowl.material.side = THREE.DoubleSide;
+  const gl = new THREE.Mesh(new THREE.CircleGeometry(.16, 14), glowM(0xfff0d8, .95)); gl.rotation.x = -Math.PI / 2; gl.position.y = 1.05; ld.add(gl);
+  const steam = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), glowM(0xffa060, .1)); steam.position.y = 1.12; ld.add(steam);
+  // fired cups on a cord round her hips, chinking as she walks
+  const belt = grp(by.pelvis, 0, -.02, 0), cups = [];
+  for (let i = 0; i < 5; i++) { const an = -1 + i * .5, c = grp(belt, Math.sin(an) * .24, -.06, Math.cos(an) * .2 + .02); add(c, new THREE.CylinderGeometry(.045, .032, .08, 8), M.bone, 13, 0, -.06, 0); cups.push(c); }
+  const p = new THREE.Vector3(); let t = 0;
+  return dt => { t += dt; at(by.handR, p); ld.position.set(p.x + .03, p.y - .25, p.z + .05); ld.rotation.z = -.12 + (a.seize || 0) * Math.sin(t * 24) * .1;
+    const k = .8 + .2 * Math.sin(t * 7) * Math.sin(t * 2.3); steam.scale.setScalar(k); steam.material.opacity = .06 + .05 * k; gl.material.opacity = .8 + .15 * k;
+    cups.forEach((c, i) => { c.rotation.x = Math.sin(t * 5 + i) * .12 * (1 + (a.seize || 0) * 3); }); };
+}
+
+const SETS = { corra, vell, mereth, orsolo, hollis, ode, stilled, glazer, penitent, snuffer, warden };
 // hang a set on an actor; the actor calls a.regTick each frame
 export function regalia(a, kind, opt) { const f = SETS[kind]; if (!f) return; const prev = a.regTick, tick = f(a, opt); a.regTick = prev ? dt => { prev(dt); tick(dt); } : tick; return a; }
