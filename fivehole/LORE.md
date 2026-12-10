@@ -195,6 +195,8 @@ Thirty-nine are still in his truck."*) and a SNOWMOBILE out front.
 | THE LADDER | Mayor Glenn | One on one on half the ice, one goalie, take it back past the blue line. Six rungs. |
 | SHOOTOUT | Merv | Five breakaways. 20 HC a goal. |
 | MERV'S DRILLS | Merv | Six drills with bronze, silver and gold, P-U-C-K among them. |
+| SKILLS NIGHT (v0.56) | Merv's board, on the Pond | HARDEST SHOT (30 s, your hardest goal from the hash marks, in KM/H), FOUR CORNERS (45 s, hit the lit corner: top two lifted, bottom two flat), FASTEST LAP (nine gates, behind both nets). The marks are the regulars': June's, Brick's, then Merv's (156 KM/H · 7 corners · 9.0 SEC). |
+| THE FLOOD (v0.56) | any game | Once the ice is about half worn, the next stoppage: Mort and the Flood Crew go down the sheet and the ice comes up new. |
 | FREE SKATE | Pond MENU | An empty sheet and a bucket of pucks. |
 | THE NORTH COAST CUP | The Elder | 150 HC to enter (free on Open Cup day). Quarter-final at the Gas-N-Go Lot, semi in the Cage, the final under the Dome. Draft a new line every round. Lose once and you are out. 2000 HC to the winner. |
 | THE POND CLASSIC | Pappy's board, on the bank | 60 HC. A weekly eight-team bracket on the Pond: you, two linemates picked for the week, and seven local teams. First to 5, lose once and you are out; the other games play themselves. 80 HC for the quarters, 140 for the semis, 500 to win it. Walk out and you are out. |
@@ -445,12 +447,27 @@ OPTIONS > HAL OUT LOUD reads the booth aloud in the device's own voice. `{n}` is
 |---|---|
 | THAT'S THE GAME! | A DIVORCE IN ANY LEAGUE, HAL. |
 
+**The highlight reel (v0.56)**, called over each clip after the final horn. Goals use the goal lines above.
+
+| Hal | Nigel |
+|---|---|
+| {n} SNAGS IT OUT OF THE AIR! | LIKE CATCHING A FLY, HAL. A VERY FAST, VERY HARD FLY. |
+| WHAT A GLOVE ON {n}! | HE'S HOLDING IT UP SO HIS MUM CAN SEE. |
+| {n} LIFTS THE STICK AND TAKES IT! | CAME FROM BEHIND LIKE THE TAX MAN. |
+| STICK LIFT, {n}! | CLEAN AS A WHISTLE. NOT A WHISTLE IN SIGHT. |
+| {n} SELLS THE SHOT! | HE WENT DOWN LIKE A DECKCHAIR, HAL. |
+| OH, THE FAKE FROM {n}! | THAT DEFENDER IS STILL LYING THERE THINKING ABOUT IT. |
+| {n} RINGS THE BOARDS! | THE KEEPER FELT THAT ONE AND HE WASN'T EVEN INVOLVED. |
+| BIG HIT FROM {n}! | SOMEBODY CHECK THE GLASS IS STILL IN. |
+| TOP SHELF, {n}! | WHERE MUM KEEPS THE BISCUITS, HAL. |
+| {n} PICKS THE CORNER! | OFF THE BAR AND DOWN. LOVELY. |
+
 Nigel's football talk: *top bins* (top corner), *squeaky bum time* (the tense end of a season, an Alex Ferguson
 line), *a yellow*, *the naughty step*, *woodwork*, *chinned him*, *six-match ban*, *shell of a keeper*.
 
 **Big calls on screen** (separate from the booth): GOAL! · THE MICHIGAN! (a lacrosse goal) · OFF THE DEKE (a goal right after a
 move) · TIP! · BLOCKED · BREAKAWAY! {n} · POWER PLAY {team} · POWER-PLAY GOAL — {n} IS OUT · GAME POINT {team} · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DROPS THE GLOVES — {A} WANTS {B} · DUCKED IT · FINISH IT! · the special, super and -ALITY names · INTO THE GLASS — {A} ON {B} · A DRAW — BOTH OF THEM SIT. ·
-{winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3 · in P-U-C-K: YOUR SHOT, MATCH IT,
+{winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · v0.56: SNAG! · BLOCKER · BAR! · TIE-UP — MASH PULL! · WON THE SCRUM / LOST THE SCRUM — PULL FASTER · WRAPAROUND · SKATE TO STICK · TRIPPED UP · BIT ON THE FAKE · DOWN TO BLOCK · TIP-IN {n} · BOBBLED · THE FLOOD — MORT AND THE FLOOD CREW · HIGHLIGHTS 1/3 · in skills night: {n} KM/H — NEW BEST, CORNER! +1, WRONG SIDE, LIFT IT, KEEP IT DOWN · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3 · in P-U-C-K: YOUR SHOT, MATCH IT,
 MADE IT, NO GOOD, WRONG SHOT, OFF THE SPOT, SHOT CLOCK, TOO CLOSE — MERV DOES NOT DO TAP-INS, and the letters themselves.
 
 ---
@@ -1619,6 +1636,7 @@ Beat your rival five times for the **BAD BLOOD** trophy.
 | ONE ON ONE | Bury 3 breakaways. | 250 HC | you and the keeper |
 | CHEEKY | Score shorthanded. | 300 HC | Nigel's word for it |
 | ON THE TAPE | Score 5 PERFECT one-timers. | 300 HC | a pass right on the stick's tape |
+| SKILLS NIGHT | Beat Merv's mark in all three skills. | 600 HC | the skills competition at an all-star weekend |
 
 **Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC) · Block 2 shots (140 HC) · Score a power-play goal (170 HC) · Bury a breakaway (170 HC) · Tip one in or bang home a rebound (160 HC) · Score a PERFECT one-timer (180 HC)
 

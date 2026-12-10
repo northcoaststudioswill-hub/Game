@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.55.0';
+const VERSION='0.56.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -148,7 +148,7 @@ function pollInput(dt){const K=KEYS;
  /* on the ice with two sticks, a pad is NHL 14's Skill Stick layout button for button (the manual's Complete Controls):
     RT pass/switch · RB saucer, drop pass (tap with the move stick let go), dump (hold + RS up), poke · LB deke modifier, one-touch
     dekes, block pass · LT tap spin, hold vision/skate backwards · A hold protect puck, stick lift · Y instigate (and our SUPER)
-    click LS hustle · click RS fake shot, hip check · D-pad quick plays · LB + RB dive/block · fights: LT grab, RT hold block, RT tap dodge */
+    click LS hustle · click RS fake shot, hip check · D-pad quick plays · LB + RB held: drop to block · fights: LT grab, RT hold block, RT tap dodge */
  const nhl=two&&SCR==='match',F=GM&&GM.fight,fme=!!(F&&GM.P&&(GM.you===F.a||GM.you===F.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
  for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected)continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
    if(p.buttons.some(b=>b&&(b.pressed||b.value>.5))||p.axes.some(a=>Math.abs(a)>.5))IN.dev='pad';

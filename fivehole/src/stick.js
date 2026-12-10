@@ -47,6 +47,8 @@ const phone=()=>IN.touch&&!twoStick();
 function phoneBtns(p,I){const pk=GM.puck,has=pk.own===p,sw=TS.sw;TS.sw=null;const F=GM.fight;if(F||GM.phase!=='live')return;
  /* a tap is a snap, whatever the frame rate: a short wind let go goes off quick and true */
  if(has&&p.st==='wind'&&!IN.cur.b&&!sw&&p.chg<.45&&!I.fake){I.wrist=true;p.chg=Math.max(p.chg,.4)}
+ /* v0.56 POKE held without the puck: drop to block */
+ if(!has){if(IN.cur.b){p.pkH=(p.pkH||0)+DT;if(p.pkH>.35){I.blkHold=true;dropBlock(p)}}else p.pkH=0}
  if(has){if(!sw)return;I.bHeld=false;
   if(sw.d==='D'&&p.st==='wind'&&p.chg>.5){I.fake=true;p.mvName='FAKE';p.mvShowT=.6;return}
   if(p.st==='wind'){p.st='skate';p.chg=0}
@@ -71,7 +73,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
- if(G.phase==='faceoff'||G.foW){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
+ if(G.phase==='faceoff'||G.foW||G.tie){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
  if(!has){moveGestureReset();p.sh=0;R.w=0;
   const ours=pk.own?pk.own.team===p.team:!!(pk.to&&pk.to.team===p.team);
   if(ours){if(up||down)I.bHeld=true}
@@ -109,8 +111,9 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  I.strafe=!has&&!p.land&&(sh&&(two||OTD.hold>=.2)||IN.touch&&!IN.cur.dash&&autoStrafe(p));if(!sh)OTD.hold=0;
  const visT=IN.touch&&two&&has&&sh&&OTD.hold>=.25&&hyp(I.mx,I.mz)>.4&&I.mx*tdir(p.team)<-.3*hyp(I.mx,I.mz);
  if(has&&(two||IN.touch)&&GM.phase==='live'&&!visT&&!p.vis&&GM.t-(p.visE||-9)>.4)oneTouch(p,I,w);else OTD.c=GM.t;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
- playInput();if((GM.phase==='faceoff'||GM.foW)&&IN.pr.b)p.drawAt=GM.t;
- const pad=IN.px&&IN.px.on&&twoStick();I.vision=I.protect=false;I.passK=1;
+ playInput();if((GM.phase==='faceoff'||GM.foW||GM.tie)&&IN.pr.b)p.drawAt=GM.t;
+ const pad=IN.px&&IN.px.on&&twoStick();I.vision=I.protect=false;I.blkHold=false;I.passK=1;
+ if(!has&&KEYS.KeyB&&GM.phase==='live'){I.blkHold=true;dropBlock(p)}
  if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup&&!pad)I.bDown=true;stickGesture(p,I,DT)}
  if(pad)nhlPad(p,I);if(phone())phoneBtns(p,I);
  /* phone skill stick: DEKE held with the puck and the move stick pulled back from their net is vision control, the pad's LT:
@@ -143,7 +146,7 @@ function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG
   if(X.r3Pr&&p.st!=='follow'){p.fakeAt=G.t+.16}
   if(p.fakeAt){if(G.t<p.fakeAt)I.bHeld=true;else{p.fakeAt=0;I.bHeld=false;I.fake=true;if(p.i===G.you){p.mvName='FAKE';p.mvShowT=.6}}}
  }else{p.fakeAt=0;
-  if(X.rb&&IN.cur.sp&&(X.rbPr||IN.pr.sp)){if(p.st==='skate'){const f=fwd(p);p.st='block';p.t=0;p.vx+=f[0]*30;p.vz+=f[1]*30;if(p.i===G.you){p.mvName='DIVE';p.mvShowT=.6}}}  /* LB + RB: dive to block */
+  if(X.rb&&IN.cur.sp){I.blkHold=true;dropBlock(p)}  /* LB + RB: drop to block, held keeps you down */
   else if(X.rbPr||X.aPr)I.bDown=true;                                      /* RB poke check · A stick lift */
   if(X.lt)I.strafe=true;                                                    /* LT held: skate backwards, face the play */
   if(X.r3Pr){const m=hyp(I.mx,I.mz),f=fwd(p);I.sp=true;p.hipNext=1;I.ckx=m>.3?I.mx/m:f[0];I.ckz=m>.3?I.mz/m:f[1]}   /* click RS: hip check */
@@ -156,7 +159,9 @@ function faceoffDraw(){if(GM.half)return;const G=GM,pk=G.puck,C=[0,1].map(t=>G.P
  const dts=[null,null];C.forEach((c,t)=>{if(!c)return;if(c.human){const at=c.drawAt;if(at===undefined||G.foD-at>1.4)q[t]=0;else{const d=at-(G.foD||G.t);dts[t]=d;q[t]=d<-.3?-1:1.25-Math.abs(d)*1.6}}else q[t]=rnd(.2,.6+G.ai*.6)*(t===0&&!G.cfg.vs?.8:1);if(c)c.drawAt=undefined});
  let w=-1;if(C[0]&&C[1]){if(q[0]>q[1]&&q[0]>.25)w=0;else if(q[1]>q[0]&&q[1]>.25)w=1}
  for(let t=0;t<2;t++)if(C[t]&&C[t].human==='local'){const d=dts[t];if(w===t){call(d!==null&&Math.abs(d)<.08?'PERFECT DRAW':'WON THE DRAW','','#58d078');life('draws')}else if(q[t]<0)call('TOO EARLY','WAIT FOR IT TO HIT THE ICE','#e84a5f');else if(d===null)call('LOST THE DRAW','PULL BACK AS IT LANDS','#e84a5f');else call('LOST THE DRAW',d>0?'A HAIR LATE':'A HAIR EARLY','#e84a5f')}
- if(w<0){pk.vx=rnd(-14,14);pk.vz=rnd(-10,10);return}
+ /* v0.56 nobody won it clean: a tie-up. The centres lock sticks over the puck for about a second; mash pull to win the scrum */
+ if(w<0){if(C[0]&&C[1]&&!G.half){G.tie={end:G.t+1.1,n:[0,0],C,at:C.map(c=>[c.x,c.z])};for(const c of C)c.drawAt=undefined;if(C.some(c=>c.human==='local'))call('TIE-UP','MASH PULL!','#ffd94d');fxs('hit');return}
+  pk.vx=rnd(-14,14);pk.vz=rnd(-10,10);return}
  /* a human winner aims it: the mate nearest the way the left stick points, else the one furthest back */
  const c=C[w],ms=mates(c).filter(q=>q.box<=0),ax=c.human&&c.in?c.in.mx||0:0,az=c.human&&c.in?c.in.mz||0:0,aim=hyp(ax,az)>.4;
  const m=ms.length?ms.reduce((a,q)=>{const sc=q2=>aim?((q2.x-pk.x)*ax+(q2.z-pk.z)*az)/(hyp(q2.x-pk.x,q2.z-pk.z)||1):-(q2.x-pk.x)*tdir(c.team);return sc(q)>sc(a)?q:a}):null;c.st='draw';c.t=0;pk.last=c;pk.lastTeam=w;pk.noPick=C[1-w];pk.noT=G.t+.6;
@@ -165,3 +170,14 @@ function faceoffDraw(){if(GM.half)return;const G=GM,pk=G.puck,C=[0,1].map(t=>G.P
 function stickHint(){const G=GM,y=G&&G.P[G.you];if(!y||SCR==='hub')return'';const F=G.fight;if(F&&(y.i===F.a||y.i===F.b))return'▲ BIG ONE  ▼ JAB  ◀▶ DUCK';
  if(G.phase==='faceoff')return'▼ AS IT LANDS';const pk=G.puck;if(pk.own===y)return y.lax>0?'▲ THROW IT IN':dekeMod()?(IN.touch?'DEKE ON: ◀▶ LEGS  ◀▲▶ LACROSSE  ▲ CHIP  ▼ PULL':'DEKE: ◀ ▶  ◀▼  ◀▶◀  ◀▼▶  ◀▲▶'):(IN.touch?'FLICK ◀ DEKE  ◀▼ TOE DRAG (x2)  ◀▶◀ DANGLE  ▲ SNAP  ▼▲ SLAP':'◀▶ STICKHANDLE  ▲ SNAP  ▼↻▲ WRIST  ▼▲ SLAP');
  if(pk.own&&pk.own.team===y.team)return'HOLD ▼ OR ▲: ONE-TIMER';return IN.touch?'FLICK AT THEM: CHECK · HOLD STANCE: SQUARE UP':'FLICK AT THEM: CHECK'}
+
+/* the tie-up, each tick: the two centres held on the dot, leaning in; every pull a human makes counts one, the computer pulls at its own rate. When it runs out the puck squirts back toward whoever won it */
+function tieStep(dt){const G=GM,T=G.tie,pk=G.puck;if(!T)return;pk.x=pk.z=0;pk.vx=pk.vz=0;pk.own=null;
+ T.C.forEach((c,t)=>{if(c.box>0)return;c.x=T.at[t][0];c.z=T.at[t][1];c.vx=c.vz=0;
+  if(c.human){if(c.drawAt!==undefined){T.n[t]++;c.drawAt=undefined;c.tieT=G.t}}else T.n[t]+=dt*rnd(2,5+G.ai*6)});
+ if(G.t<T.end||G.phase!=='live')return;G.tie=null;const w=T.n[0]===T.n[1]?(Math.random()<.5?0:1):T.n[0]>T.n[1]?0:1,c=T.C[w];
+ pk.vx=-tdir(w)*rnd(45,70);pk.vz=rnd(-28,28);pk.last=c;pk.lastTeam=w;pk.noPick=T.C[1-w];pk.noT=G.t+.4;c.st='draw';c.t=0;fxs('pass');
+ for(let t=0;t<2;t++)if(T.C[t].human==='local'){if(w===t){call('WON THE SCRUM','','#58d078');life('draws')}else call('LOST THE SCRUM','PULL FASTER','#e84a5f')}}
+
+/* v0.56 drop to block: go down in the lane. Held keeps you down (and costs legs); let go and you're back up */
+function dropBlock(p){if(p.st!=='skate'||GM.puck.own===p||p.stam<8)return;const f=fwd(p);p.st='block';p.t=0;p.blkH=1;p.blkBit=0;p.vx+=f[0]*22;p.vz+=f[1]*22;if(p.i===GM.you){p.mvName='DOWN TO BLOCK';p.mvShowT=.6}}

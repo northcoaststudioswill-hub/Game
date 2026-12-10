@@ -10,6 +10,34 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.56 — the idea cards
+
+Everything from the idea cards except bench life on line changes and pulling the goalie.
+
+**Animations**
+- **Goalies react.** A high shot to the glove side can get snagged: the glove goes straight up and holds it (SNAG!). A shot at the blocker gets punched out to the side, a live puck. Off the crossbar, the keeper looks up and shrugs.
+- **Faceoff tie-ups.** If neither centre wins the draw clean, they lock sticks over the puck for about a second. Mash pull (down arrow, right stick down, J / X) to win the scrum.
+- **Wraparounds.** Skate in behind their net and shoot coming out the other side: it goes in tight along the ice to the post, WRAPAROUND.
+- **Wind-ups and follow-through by shot.** Slappers and one-timers finish high and turned, wristers stay over the puck, the head comes up for a high shot.
+- **Skate-to-stick catches.** A pass that lands in your feet gets kicked up to the blade with a skate.
+- **Falls you get up from.** Big hits and trips slide you on your belly, then you scramble up on one knee. Good legs (speed and stamina) get you up sooner, and holding turbo gets you up quicker. Skate full speed into someone who's down and you can go over them (TRIPPED UP).
+
+**Mechanics**
+- **Stick lift from behind.** Poke from behind the carrier and it's a stick lift: hands up, the puck stays with you. No penalty shot, it's clean. The computer does it too.
+- **Rebounds you can crash.** High and hard shots leave more live rebounds in front, and they come out slower. The computer sends a man to the crease when there's a rebound in their end. The **CRASH** play now sends your line to the crease on every shot you take.
+- **Drop to block.** Without the puck, hold **B** (keys), **LB + RB** (pad) or hold **POKE** (phone) to go down in the shooting lane and stay down. It blocks a wider lane but uses legs. If the shooter fakes it you stay down a while longer (BIT ON THE FAKE). The computer drops when you wind up and it's in your lane.
+- **Tips on purpose.** Park on their crease while a teammate has it and hold shoot: you plant the blade on the ice. Shots off it change height, a TIP-IN gets called, and the keeper reads it worse than a lucky tip.
+
+**Feel**
+- **Goal camera.** A top-shelf goal or the winner gets a short slow-motion push-in on the puck in the net, then snaps back for the celly.
+- **Ice that wears in.** Snow builds up through a game from every stop and the minutes on it. Worn ice slows the puck, and at full turbo the puck jumps off your blade now and then (BOBBLED). The Pond starts roughest and the Dome smoothest. Once it's about halfway worn, the next stoppage gets **THE FLOOD**: Mort and the Flood Crew go down the sheet and the ice behind them comes up new.
+
+**Modes**
+- **Highlight reel.** After a game, the three best plays (goals, top-shelf goals, the winner, glove snags, stick lifts, fakes that put someone on the ice, big hits) replay in order, with Hal and Nigel calling them. Tap to skip each one.
+- **Skills night at the Pond.** Three new drills on Merv's board: HARDEST SHOT (your hardest goal from the hash marks; skating into it adds to the reading), FOUR CORNERS (hit the lit corner; the top two need lifting, the bottom two flat) and FASTEST LAP (nine gates round the sheet, behind both nets). The marks to beat are June's, Brick's and Merv's. Beat Merv in all three for a new trophy, SKILLS NIGHT.
+
+Marks were set on the test rig: a full-charge shot standing still reads 148 km/h, and a bot skating flat out does the lap in about 9.1 to 9.5 seconds. Merv's marks are 156 km/h and 9.0 seconds. Worth trying on a real phone and pad to see if they feel right.
+
 ## v0.55 — taller skaters, real faceoffs, lifted shots
 
 - **Taller, slimmer skaters.** Longer legs and arms, a narrower and longer body, thinner limbs and a smaller head, and everyone is drawn about 12% bigger on the ice. You can see the legs stride and the arms move instead of a round blob with a hat. Goalies stay the size they were.

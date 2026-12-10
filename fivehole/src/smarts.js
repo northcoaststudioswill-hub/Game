@@ -49,7 +49,8 @@ function rpStart(){const G=GM;const f=G.rpBuf;G.rpBuf=null;if(!f||f.length<20)re
  G.rp={i:Math.max(0,f.length-RPLEN),f,keep:G.P.map(rpSave),gk:G.G.map(g=>g?rpSave(g):0),sc:G.scorer};G.phase='replay';G.pt=0;G.cam.rp=0;return true}
 function rpApply(fr){const G=GM;fr.P.forEach((a,i)=>{const p=G.P[i];if(!p)return;p.x=a[0];p.z=a[1];p.yaw=a[2];p.st=a[3];p.t=a[4];p.dk=a[5];p.lax=a[6];p.reach=a[7];p.box=a[8];p.vx=a[9];p.vz=a[10]});
  fr.G.forEach((a,i)=>{const g=G.G[i];if(g&&a){g.x=a[0];g.z=a[1];g.st=a[2];g.t=a[3]}});const pk=G.puck;pk.x=fr.k[0];pk.y=fr.k[1];pk.z=fr.k[2];pk.sup=!!fr.k[3];pk.hot=!!fr.k[4]}
-function rpEnd(){const G=GM,R=G.rp;if(!R)return;G.P.forEach((p,i)=>Object.assign(p,R.keep[i]));G.G.forEach((g,i)=>{if(g&&R.gk[i])Object.assign(g,R.gk[i])});G.rp=null;G.puck.trail.length=0;afterGoal()}
+function rpEnd(){const G=GM,R=G.rp;if(!R)return;G.P.forEach((p,i)=>Object.assign(p,R.keep[i]));G.G.forEach((g,i)=>{if(g&&R.gk[i])Object.assign(g,R.gk[i])});G.rp=null;G.puck.trail.length=0;
+ if(R.reel){G.reelI++;if(G.reelI<G.reelQ.length)reelPlay();else{G.phase='over';G.pt=3.5}return}afterGoal()}
 function rpStep(dt){const G=GM,R=G.rp;if(!R)return;const sk=IN.pr.a||IN.pr.b||IN.pr.sp||IN.pr.sup;R.i+=dt*60*.6;const fi=Math.floor(R.i);
  if(sk||fi>=R.f.length){rpEnd();return}rpApply(R.f[fi]);const pk=G.puck;if(pk.hot||pk.sup){pk.trail.push([pk.x,pk.y+1,pk.z,G.t]);if(pk.trail.length>14)pk.trail.shift()}else if(pk.trail.length)pk.trail.shift()}
 /* low on the near boards, a little behind the play, looking at the puck */
@@ -58,4 +59,4 @@ function rpCam(dt){const G=GM,C=G.cam,pk=G.puck,gd=sgn(pk.x)||1,ke=1-Math.exp(-3
  if(!C.rp){C.rp=1;C.ex=ex;C.ey=ey;C.ez=ez;C.lx=lx;C.ly=ly;C.lz=lz}C.ex+=(ex-C.ex)*ke;C.ey+=(ey-C.ey)*ke;C.ez+=(ez-C.ez)*ke;C.lx+=(lx-C.lx)*kl;C.ly+=(ly-C.ly)*kl;C.lz+=(lz-C.lz)*kl;C.fov=portrait?1.0:.66;C.hz=0}
 function rpHud(){const G=GM;if(G.phase!=='replay')return;const bh=portrait?26:22;hx.fillStyle='rgba(0,0,0,.78)';hx.fillRect(0,0,VW,bh);hx.fillRect(0,VH-bh,VW,bh);
  if(Math.sin(time*6)>-.2){hx.fillStyle='#e84a5f';hx.beginPath();hx.arc(14,bh/2,4,0,6.3);hx.fill()}text('REPLAY',22,bh/2-4,2,'#fff');
- const s=G.rp&&G.rp.sc;if(s)rtext(s.name+' SCORES',VW-8,bh/2-4,2,'#ffd94d');ctext('TAP TO SKIP',VH-bh/2-4,1,'#a8a0c0');HIT.push({x:0,y:0,w:VW,h:VH,fn:()=>{if(GM&&GM.rp)rpEnd()}})}
+ const s=G.rp&&G.rp.sc,rl=G.rp&&G.rp.reel;if(rl){text('HIGHLIGHTS '+(G.reelI+1)+'/'+G.reelQ.length,90,bh/2-4,1,'#a8a0c0');rtext((RLN[rl.bk]||RLN[rl.kind]||'BIG PLAY')+(rl.n?' · '+rl.n:''),VW-8,bh/2-4,2,'#ffd94d')}else if(s)rtext(s.name+' SCORES',VW-8,bh/2-4,2,'#ffd94d');ctext('TAP TO SKIP',VH-bh/2-4,1,'#a8a0c0');HIT.push({x:0,y:0,w:VW,h:VH,fn:()=>{if(GM&&GM.rp)rpEnd()}})}
