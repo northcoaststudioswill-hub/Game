@@ -432,7 +432,9 @@ function limbSeg(A,C,len,mesh,dr,pole,ex){const d=v3.sub(C,A),L=v3.len(d)||1e-4,
 /* how deep a point is inside the torso (chest frame), 0 when it's clear. r: the limb's half thickness */
 function inTorso(p,w,r){const dx=TORSO.x*w+r-Math.abs(p[0]),dz=TORSO.z+r-Math.abs(p[2]),dy=Math.min(p[1]-TORSO.y0,TORSO.y1-p[1]);if(dx<=0||dz<=0||dy<=0)return 0;return Math.min(dx,dz,dy)}
 function segIn(A,B,w,r){let s=0;for(let i=1;i<=5;i++){const t=i/5;s+=inTorso([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t],w,r)}return s}
-let CLIP=null; /* probes: set to {n,ik,fk,fixed} to count arms that hit the body */
+let CLIP=null;
+/* really through it: some part of either bone deeper than half a limb past the surface */
+function deepIn(S,E,T,w){for(const[A,B]of[[S,E],[E,T]])for(let i=1;i<=6;i++){const t=i/6;if(inTorso([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t],w,-.6)>0)return true}return false} /* probes: set to {n,ik,fk,fixed} to count arms that hit the body */
 function armIK(s,w,T,a,b){const S0=[s*SHX*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
  const sl=clamp((L-R*.82)*.6,0,1.5),S=v3.add(S0,v3.mul(v3.norm([d[0],d[1]*.5,d[2]]),sl));d=v3.sub(T,S);L=v3.len(d)||1e-4;
  const k=clamp(L/(R*.97),1,1.25),reach=L<=R*.97*1.25;if(!reach){T=v3.add(S,v3.mul(d,R*.97*1.25/L));L=R*.97*1.25}a*=k;b*=k;
@@ -440,16 +442,18 @@ function armIK(s,w,T,a,b){const S0=[s*SHX*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d
  const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u)))),q=v3.cross(u,v),C=v3.add(S,v3.mul(u,a*ca)),el=ph=>v3.add(C,v3.add(v3.mul(v,a*sa*Math.cos(ph)),v3.mul(q,a*sa*Math.sin(ph))));
  /* the elbow can sit anywhere on a circle round the shoulder-hand line. Out and back is the habit; if that puts the
     upper arm or forearm through the chest, swing it round the circle to where it's clear (or least in) */
- let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++}
+ let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++;if(deepIn(S,E,T,w))CLIP.deep0++}
  if(pen>0){let best=pen,bp=0;for(const ph of[.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.4,-2.4,3.1416]){const e=el(ph),pp=segIn(S,e,w,1.1)+segIn(e,T,w,1.05)+Math.abs(ph)*.02;if(pp<best){best=pp;bp=ph;if(pp<.05)break}}
   if(bp){E=el(bp);const n=v3.sub(E,C);pole=v3.add(n,v3.mul(u,v3.dot(pole,u)));if(CLIP&&best-Math.abs(bp)*.02<=0)CLIP.fixed++}}
+ if(CLIP&&deepIn(S,E,T,w))CLIP.deep1++;
  return{S,E,T,reach,pole}}
 /* the same for an arm posed by angles: work out where elbow and hand land, and if they're in the body, raise the arm
    out to the side (abduct) until they aren't. Returns the extra abduction */
 const _rx=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]]},_ry=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]]},_rz=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};
 function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,4.2,0],A=3*ARMK,B=2.9*ARMK;
  const at=dz=>{const R=v=>_rz(_ry(_rx(v,-ax),ay),s*(az+dz)),E=v3.add(S0,R([0,-A,0])),H=v3.add(E,R(_rx([0,-B,0],-Math.max(0,el))));return segIn(S0,E,w,1.1)+segIn(E,H,w,1.05)};
- let p=at(0);if(CLIP){CLIP.n++;if(p>0)CLIP.fk++}if(p<=0)return 0;for(let dz=.12;dz<=1.2;dz+=.12){p=at(dz);if(p<=0){if(CLIP)CLIP.fixed++;return dz}}return 1.2}
+ const deep=dz=>{const R=v=>_rz(_ry(_rx(v,-ax),ay),s*(az+dz)),E=v3.add(S0,R([0,-A,0])),H=v3.add(E,R(_rx([0,-B,0],-Math.max(0,el))));return deepIn(S0,E,H,w)};
+ let p=at(0);if(CLIP){CLIP.n++;if(p>0)CLIP.fk++;if(deep(0))CLIP.deep0++}if(p<=0)return 0;for(let dz=.12;dz<=1.2;dz+=.12){p=at(dz);if(p<=0){if(CLIP)CLIP.fixed++;return dz}}if(CLIP&&deep(1.2))CLIP.deep1++;return 1.2}
 /* ---- the kit (v0.19): what a skater actually wears on the ice. Skates (boot, holder, a steel blade that catches the
    light), rubber guards over the blades when you walk off the ice, real hockey gloves, and a number on the back.
    Drawn over each character's own clothes, so everybody still looks like themselves. ---- */
