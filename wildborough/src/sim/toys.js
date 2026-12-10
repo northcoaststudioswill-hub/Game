@@ -256,8 +256,8 @@ export class Toys {
     p.anim.play('interact', 1.2);
     const heal = p.rec.health < p.rec.maxHealth;
     p.rec.health = p.rec.maxHealth; p.ch.face.expression = 'happy'; p.exprT = 2;
-    const snack = ['a marshmallow', 'a crumpet', 'chestnuts', 'a sausage', 'toast on a stick'][Math.floor(Math.random() * 5)];
-    g.toast(p, `🔥 You roast ${snack}. ${heal ? 'Hearts restored.' : 'Lovely.'}`);
+    if (p.hasItem('chestnut', 3)) { p.give('chestnut', -3); p.give('roast_chestnuts', 1); g.toast(p, `🔥 You roast a handful of chestnuts (+1 Roast Chestnuts). ${heal ? 'Hearts restored.' : ''}`); }
+    else { const snack = ['a marshmallow', 'a crumpet', 'chestnuts', 'a sausage', 'toast on a stick'][Math.floor(Math.random() * 5)]; g.toast(p, `🔥 You roast ${snack}. ${heal ? 'Hearts restored.' : 'Lovely.'}`); }
     g.audio.sfx('sizzle', p.pos);
     for (let i = 0; i < 30; i++) this.fx.emit(it.rec.x, it.y + 0.6, it.rec.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 3, (Math.random() - 0.5) * 2, 1 + Math.random(), 'ember', 1, 1);
   }

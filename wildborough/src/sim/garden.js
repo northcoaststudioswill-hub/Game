@@ -7,13 +7,22 @@ import { createShrub } from '../gen/nature.js';
 import { PLOTS } from '../world/layout.js';
 import { ITEMS } from '../data/items.js';
 import { icon } from '../ui/icons.js';
+import { dateOf } from './calendar.js';
+import { fmtMoney } from '../core/util.js';
 
 export const CROPS = {
   berries: { name: 'Glowberries', item: 'berries', days: 1, yield: 4, cost: { berries: 1 }, look: 'berry' },
   glowmoss: { name: 'Glowmoss', item: 'glowmoss', days: 1, yield: 3, cost: { glowmoss: 1 }, look: 'moss' },
   clover: { name: 'Honeyclover', item: 'honey', days: 2, yield: 2, cost: {}, look: 'clover', note: 'Bees do the rest: yields Clover Honey.' },
   bloom: { name: 'Lanternbloom', item: 'lanternbloom', days: 3, yield: 2, cost: { glowmoss: 1, berries: 1 }, look: 'bloom', note: 'Slow, rare, adored by Juno and Marlo.' },
+  // seasonal crops: seeds from the garden's seed tin (◈), grow only in their season and wilt when it ends
+  strawbell: { name: 'Strawbells', item: 'strawbell', days: 2, yield: 4, cost: {}, price: 30, season: 0, look: 'berry', fruit: 'coral', note: 'A Bloom crop.' },
+  sunmelon: { name: 'Sunmelon', item: 'sunmelon', days: 3, yield: 2, cost: {}, price: 40, season: 1, look: 'gourd', fruit: '#9CC069', note: 'A Sunhigh crop.' },
+  squash: { name: 'Ember Squash', item: 'squash', days: 3, yield: 2, cost: {}, price: 36, season: 2, look: 'gourd', fruit: '#E8873A', note: 'An Ember crop.' },
+  frostkale: { name: 'Frost Kale', item: 'frostkale', days: 2, yield: 3, cost: {}, price: 28, season: 3, look: 'kale', note: 'A Mist crop – it grows even under snow.' },
 };
+// Mist is cold: only Glowmoss (and Frost Kale) keep growing; the other glow crops rest until Bloom.
+export const COLD_HARDY = { glowmoss: 1, frostkale: 1 };
 const SOIL = { dry: '#7A5E48', wet: '#4A3428' };
 export class Garden {
   constructor(game) {
@@ -61,17 +70,19 @@ export class Garden {
   }
   menu(p, i) {
     const g = this.game;
-    const o = Object.entries(CROPS).map(([id, c]) => {
-      const ok = Object.entries(c.cost).every(([k, n]) => p.hasItem(k, n));
-      const cost = Object.entries(c.cost).map(([k, n]) => `${n}× ${ITEMS[k].name}`).join(', ') || 'free';
-      return { label: `${icon(ITEMS[c.item].icon, 18)} ${c.name} <em>${c.days} day${c.days > 1 ? 's' : ''} · ${cost}</em>`, disabled: !ok, fn: () => this.plant(p, i, id) };
+    const season = dateOf(g.state.day).month;
+    const o = Object.entries(CROPS).filter(([, c]) => c.season === undefined || c.season === season).map(([id, c]) => {
+      const ok = Object.entries(c.cost).every(([k, n]) => p.hasItem(k, n)) && (!c.price || g.state.funds >= c.price) && (season !== 3 || COLD_HARDY[id]);
+      const cost = c.price ? `seeds ${fmtMoney(c.price)}` : Object.entries(c.cost).map(([k, n]) => `${n}× ${ITEMS[k].name}`).join(', ') || 'free';
+      return { label: `${icon(ITEMS[c.item].icon, 18)} ${c.name} <em>${season === 3 && !COLD_HARDY[id] ? 'resting until Bloom' : `${c.days} day${c.days > 1 ? 's' : ''} · ${cost}`}</em>`, disabled: !ok, fn: () => this.plant(p, i, id) };
     });
     o.push({ label: 'Not now', fn: () => g.dialogue.close(p) });
-    p.dialog = { kind: 'shop', title: 'Glow Garden', sub: `Bed ${i + 1}`, text: 'What shall we plant? Water it each day – rain does it for you.', sel: 0, options: o };
+    p.dialog = { kind: 'shop', title: 'Glow Garden', sub: `Bed ${i + 1}`, text: `What shall we plant? Water it each day – rain does it for you.${season === 3 ? ' It\'s Mist: only cold-hardy crops will grow.' : ' Seasonal seeds only grow in their season.'}`, sel: 0, options: o };
   }
   plant(p, i, id) {
     const g = this.game, c = CROPS[id], b = this.beds[i];
     for (const [k, n] of Object.entries(c.cost)) p.give(k, -n);
+    if (c.price) g.state.funds -= c.price;
     Object.assign(b, { crop: id, grown: 0, water: g.weather.raining() });
     g.dialogue.close(p); p.anim.play('interact', 0.8); g.audio.sfx('thunk', p.pos);
     g.toast(p, `Planted ${c.name}.${c.note ? ' ' + c.note : ''}${b.water ? ' The rain waters it.' : ' Give it some water.'}`);
@@ -84,7 +95,13 @@ export class Garden {
     for (const b of this.beds) {
       if (!b.crop) continue;
       if (rain) b.water = true;
-      if (h === 6) { if (b.water && !this.ripe(b)) b.grown++; b.water = false; if (rain) b.water = true; }
+      if (h === 6) {
+        const season = dateOf(this.game.state.day).month, c = CROPS[b.crop];
+        // out of season: seasonal crops wilt, glow crops rest through Mist
+        if (c.season !== undefined && c.season !== season && !this.ripe(b)) { this.game.toast(null, `🥀 The ${c.name} wilted – its season is over.`); b.crop = null; b.grown = 0; b.water = false; continue; }
+        const resting = season === 3 && !COLD_HARDY[b.crop];
+        if (b.water && !this.ripe(b) && !resting) b.grown++; b.water = false; if (rain) b.water = true;
+      }
     }
     this.refresh();
   }
@@ -105,11 +122,16 @@ export class Garden {
       for (let k = 0; k < 4; k++) {
         const z = -1.4 + k * 0.95, seed = i * 7 + k;
         if (look === 'berry' || look === 'clover') {
-          const sh = createShrub({ seed, leaf: look === 'berry' ? 'fern' : 'sage', flowers: ripe ? (look === 'berry' ? 'coral' : 'butter') : null, size: 0.45 * s });
+          const sh = createShrub({ seed, leaf: look === 'berry' ? 'fern' : 'sage', flowers: ripe ? (look === 'berry' ? (CROPS[b.crop].fruit || 'coral') : 'butter') : null, size: 0.45 * s });
           sh.position.set(0, 0.55, z); cg.add(sh);
         } else if (look === 'moss') {
           for (let m = 0; m < 3; m++) part(cg, sphere(0.22 * s, 10, 8), M('vegetation', 'mint'), { p: [(m - 1) * 0.3, 0.57, z + (m % 2) * 0.2], s: [1, 0.5, 1] });
           if (ripe) part(cg, sphere(0.06, 8, 6), glowM('glow', 'moss'), { p: [0, 0.72, z] });
+        } else if (look === 'gourd') {
+          for (const sx of [-1, 1]) part(cg, sphere(0.16 * s + 0.04, 8, 6), M('vegetation', 'fern'), { p: [sx * 0.25, 0.6, z], s: [1.4, 0.35, 1] });
+          if (stage >= 2) part(cg, sphere(ripe ? 0.3 : 0.14, 14, 10), M('ceramic', CROPS[b.crop].fruit), { p: [0, 0.55 + (ripe ? 0.22 : 0.12), z + 0.1], s: [1.15, 0.9, 1] });
+        } else if (look === 'kale') {
+          for (let m = 0; m < 6; m++) { const a = m * 1.05; part(cg, sphere(0.14 * s + 0.02, 8, 6), M('ceramic', '#7FA8A8'), { p: [Math.cos(a) * 0.14 * s, 0.6 + 0.1 * s, z + Math.sin(a) * 0.14 * s], s: [0.7, 1.4, 0.4], r: [0, -a, 0.4] }); }
         } else if (look === 'bloom') {
           const h = 0.7 * s;
           part(cg, cyl(0.025, 0.03, h, 6), M('vegetation', 'fern'), { p: [0, 0.55 + h / 2, z] });

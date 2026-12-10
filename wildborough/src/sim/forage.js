@@ -4,6 +4,7 @@
 // same finds and a picked spot stays empty until tomorrow. A soft glint above each one makes them findable.
 import * as THREE from 'three';
 import { ITEMS } from '../data/items.js';
+import { dateOf } from './calendar.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, cyl, sphere, cone, roundedBox } from '../gen/geo.js';
 
@@ -30,6 +31,18 @@ function makeProto(kind) {
   } else if (kind === 'seaglass') {
     part(g, roundedBox(0.14, 0.05, 0.1, 0.03), M('glowGlass', 'mint', 'seaglass'), { p: [0, 0.03, 0], r: [0, 0.6, 0] });
     part(g, roundedBox(0.08, 0.04, 0.07, 0.02), M('glowGlass', 'sky', 'seaglass'), { p: [0.1, 0.025, 0.06], r: [0, -0.4, 0] });
+  } else if (kind === 'blossom') {
+    part(g, cyl(0.012, 0.016, 0.34, 5), M('wood', 'rust'), { p: [0, 0.17, 0], r: [0.2, 0, 0.1] });
+    for (let i = 0; i < 7; i++) { const a = i * 2.1, y = 0.12 + i * 0.035; part(g, sphere(0.05, 8, 6), M('ceramic', i % 3 ? 'blush' : 'white'), { p: [Math.cos(a) * 0.06, y, Math.sin(a) * 0.06] }); }
+  } else if (kind === 'pearl') {
+    part(g, cone(0.12, 0.08, 10), M('porcelain', 'sand'), { p: [0, 0.03, 0], r: [Math.PI, 0, 0] });
+    part(g, sphere(0.05, 12, 10), M('ceramic', 'white'), { p: [0, 0.07, 0] });
+  } else if (kind === 'chestnut') {
+    for (const [x, z] of [[0, 0], [0.1, 0.05], [-0.07, 0.08]]) { part(g, sphere(0.06, 10, 8), M('ceramic', '#6B4128'), { p: [x, 0.05, z], s: [1, 0.85, 1] }); part(g, sphere(0.03, 6, 4), M('porcelain', 'sand'), { p: [x, 0.1, z], cast: false }); }
+    part(g, sphere(0.09, 8, 6), M('vegetation', 'fern'), { p: [0.04, 0.04, -0.1], s: [1, 0.6, 1] });
+  } else if (kind === 'frostberry') {
+    for (let i = 0; i < 5; i++) part(g, cone(0.05, 0.22, 5), M('vegetation', 'pine'), { p: [Math.cos(i * 1.3) * 0.06, 0.1, Math.sin(i * 1.3) * 0.06], r: [Math.sin(i) * 0.4, 0, Math.cos(i) * 0.4] });
+    for (let i = 0; i < 6; i++) part(g, sphere(0.035, 8, 6), M('ceramic', '#B8D4E8'), { p: [Math.cos(i * 1.7) * 0.09, 0.16 + (i % 2) * 0.04, Math.sin(i * 1.7) * 0.09] });
   } else if (kind === 'feather') {
     part(g, sphere(0.16, 10, 6), M('porcelain', 'sky'), { p: [0, 0.03, 0], s: [0.35, 0.08, 1], r: [0, 0.5, 0] });
     part(g, cyl(0.008, 0.008, 0.36, 4), M('porcelain', 'white'), { p: [0, 0.045, 0], r: [Math.PI / 2, 0, 0.5] });
@@ -54,9 +67,13 @@ export class Forage {
     if (h < 0.15) return null;
     if (Math.hypot(x - 6, z - 10) < 28 || Math.hypot(x - 118, z - 50) < 12) return null; // keep the plaza and the porch tidy
     if (w.terrain.isRoad(x, z)) return null;
-    if (h < 1.7) return rare < (g.skills && g.skills.any('nightcap') ? 0.3 : 0.15) ? 'seaglass' : 'seashell';
-    if (x > 70 && z < 30 && x < 240 && h < 24) return (night || (g.skills && g.skills.any('nightcap'))) && rare < 0.3 ? 'glowcap' : 'mushroom';
+    const season = dateOf(g.state.day).month; // seasonal finds: blossom, pearls, chestnuts, frostberries
+    if (h < 1.7) { if (season === 1 && rare > 0.86) return 'pearl'; return rare < (g.skills && g.skills.any('nightcap') ? 0.3 : 0.15) ? 'seaglass' : 'seashell'; }
+    if (x > 70 && z < 30 && x < 240 && h < 24) { if (season === 2 && roll < 0.4) return 'chestnut'; return (night || (g.skills && g.skills.any('nightcap'))) && rare < 0.3 ? 'glowcap' : 'mushroom'; }
     if (h > 24) return 'feather';
+    if (season === 0 && roll > 0.7) return 'blossom';
+    if (season === 2 && roll > 0.75) return 'chestnut';
+    if (season === 3) return roll < 0.4 ? 'herb' : roll < 0.75 ? 'frostberry' : 'wildflower';
     return roll < 0.55 ? 'herb' : 'wildflower';
   }
   spawnAt(i, j, day) {
@@ -92,7 +109,7 @@ export class Forage {
   add(key, s) {
     const g = this.game, proto = this.protos[s.kind] || (this.protos[s.kind] = makeProto(s.kind));
     const obj = proto.clone(); const y = g.world.height(s.x, s.z) - 0.01;
-    obj.position.set(s.x, y, s.z); obj.scale.setScalar(s.kind === 'herb' || s.kind === 'wildflower' || s.kind === 'mushroom' || s.kind === 'glowcap' ? 1.6 : 1.3); obj.rotation.y = (s.x * 7 + s.z * 3) % 6.28; this.root.add(obj);
+    obj.position.set(s.x, y, s.z); obj.scale.setScalar(s.kind === 'herb' || s.kind === 'wildflower' || s.kind === 'mushroom' || s.kind === 'glowcap' || s.kind === 'blossom' || s.kind === 'chestnut' || s.kind === 'frostberry' ? 1.6 : 1.3); obj.rotation.y = (s.x * 7 + s.z * 3) % 6.28; this.root.add(obj);
     const glint = new THREE.Sprite(this.glintM.clone()); glint.scale.setScalar(0.6); glint.position.set(s.x, y + 0.75, s.z); this.root.add(glint);
     const it = { key, ...s, y, obj, glint };
     this.live.set(key, it);
@@ -107,8 +124,9 @@ export class Forage {
     const st = this.st; st.picked[key] = 1;
     this.drop(key, it); this.live.set(key, null);
     let n = 1; if (g.skills && g.skills.has(p, 'bounty') && Math.random() < 0.25) n = 2;
+    if (g.kitchen && g.kitchen.has(p, 'lucky') && Math.random() < 0.5) n++;
     p.give(it.kind, n);
-    const rare = it.kind === 'glowcap' || it.kind === 'seaglass' || it.kind === 'feather';
+    const rare = it.kind === 'glowcap' || it.kind === 'seaglass' || it.kind === 'feather' || it.kind === 'pearl';
     p.rec.xp.forager = (p.rec.xp.forager || 0) + (rare ? 3 : 1);
     st.total = (st.total || 0) + n;
     p.anim.play('interact', 0.6); g.audio.sfx('pickup', p.pos);

@@ -27,20 +27,42 @@ export const col = (c) => new THREE.Color(PALETTE[c] || c);
 
 // --- Shared rim / glaze shading injected into standard materials --------------------------
 // A soft fresnel rim makes forms read as glazed sculpture. Strength varies by material kind.
-function addRim(mat, strength, tint = '#FFF4E0') {
+// --- Seasons: one set of uniforms shared by foliage, stone, terrain and grass (driven by sim/seasons.js) -------
+export const SEASON = { autumn: { value: 0 }, snow: { value: 0 }, bloom: { value: 0 }, dry: { value: 0 } };
+export const SEASON_GLSL = 'uniform float seasonAutumn, seasonSnow, seasonBloom, seasonDry;';
+export function seasonUniforms(u) { u.seasonAutumn = SEASON.autumn; u.seasonSnow = SEASON.snow; u.seasonBloom = SEASON.bloom; u.seasonDry = SEASON.dry; }
+// leaves turn amber and rust, greens freshen in spring and bleach in high summer; snow settles on upward faces
+const SEASON_VEG = `{
+  vec3 c = diffuseColor.rgb; float L = dot(c, vec3(0.3, 0.59, 0.11));
+  float green = clamp((c.g - max(c.r, c.b)) * 5.0, 0.0, 1.0);
+  float hv = fract(c.r * 13.7 + c.b * 7.3 + c.g * 3.1);
+  vec3 au = mix(vec3(0.95, 0.42, 0.16), vec3(0.98, 0.70, 0.22), hv); au = mix(au, vec3(0.78, 0.22, 0.16), step(0.72, hv) * 0.8);
+  c = mix(c, au * L * 2.4, green * seasonAutumn);
+  c = mix(c, c * vec3(0.92, 1.12, 0.88), green * seasonBloom * 0.6);
+  c = mix(c, c * vec3(1.18, 1.06, 0.72), green * seasonDry * 0.45);
+  diffuseColor.rgb = c;
+}`;
+const SEASON_SNOW = `{
+  vec3 wbUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float s = smoothstep(0.25, 0.75, dot(normal, wbUp)) * seasonSnow;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.91, 0.96), s * 0.88);
+}`;
+function addRim(mat, strength, tint = '#FFF4E0', season = '') {
   mat.userData.rim = { value: strength };
   mat.userData.rimColor = { value: new THREE.Color(tint) };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.rimStrength = mat.userData.rim;
     sh.uniforms.rimColor = mat.userData.rimColor;
+    if (season) seasonUniforms(sh.uniforms);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float rimStrength; uniform vec3 rimColor;')
+      .replace('#include <common>', '#include <common>\nuniform float rimStrength; uniform vec3 rimColor;' + (season ? SEASON_GLSL : ''))
       .replace('#include <opaque_fragment>',
         `float wbFr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
          outgoingLight += rimColor * wbFr * rimStrength * (0.35 + 0.65 * diffuseColor.rgb);
          #include <opaque_fragment>`);
+    if (season) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (season === 'veg' ? SEASON_VEG : '') + SEASON_SNOW);
   };
-  mat.customProgramCacheKey = () => 'rim';
+  mat.customProgramCacheKey = () => 'rim' + season;
   return mat;
 }
 
@@ -48,12 +70,13 @@ const KINDS = {
   porcelain: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.32),
   ceramic: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0, envMapIntensity: 0.8 }), 0.28),
   enamel: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9 }), 0.22),
+  roof: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9 }), 0.22, '#FFF4E0', 'snow'),
   brass: (c) => new THREE.MeshStandardMaterial({ color: c || PALETTE.brass, roughness: 0.38, metalness: 0.85, envMapIntensity: 1.0 }),
   darkMetal: (c) => new THREE.MeshStandardMaterial({ color: c || '#2E3138', roughness: 0.48, metalness: 0.7, envMapIntensity: 0.7 }),
   frosted: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.78, envMapIntensity: 1.1 }),
   glass: (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.45, envMapIntensity: 1.4, clearcoat: 1 }),
-  vegetation: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8'),
-  stone: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18),
+  vegetation: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8', 'veg'),
+  stone: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18, '#FFF4E0', 'snow'),
   wood: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0 }), 0.2),
   emissive: (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2, roughness: 0.4 }),
   glowGlass: (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2, transparent: true, opacity: 0.85 }),

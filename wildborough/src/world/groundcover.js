@@ -3,7 +3,7 @@
 // vehicles. Patches of tall grass grow out in the wilds; town lawns get a short, tidy cut.
 import * as THREE from 'three';
 import { noise2, smoothstep } from '../core/util.js';
-import { col } from '../render/materials.js';
+import { col, seasonUniforms, SEASON_GLSL } from '../render/materials.js';
 
 const CELL = 0.95, MAX_TUFTS = 12000, MAX_FLOWERS = 900, PUSHERS = 6;
 const FLOWER_COLS = ['coral', 'butter', 'lilac', 'white', 'sky'];
@@ -67,10 +67,11 @@ export class GroundCover {
     this.u = { time: { value: 0 }, wind: { value: 1 }, push: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector3(0, 0, 0)) } };
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, this.u);
+      Object.assign(sh.uniforms, this.u); seasonUniforms(sh.uniforms);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-        uniform float time, wind; uniform vec3 push[${PUSHERS}];`)
+        uniform float time, wind; uniform vec3 push[${PUSHERS}]; ${SEASON_GLSL}`)
         .replace('#include <project_vertex>', `
+        transformed.y *= 1.0 - seasonSnow * 0.45;
         vec4 mvPosition = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           mvPosition = instanceMatrix * mvPosition;
@@ -92,7 +93,14 @@ export class GroundCover {
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;`);
       // lit like the ground: ignore which face of the blade is showing
-      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SEASON_GLSL)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 c = diffuseColor.rgb; float gr = clamp((c.g - max(c.r, c.b)) * 5.0, 0.0, 1.0);
+          { float lum = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(lum * 1.8, lum * 1.25, lum * 0.45), gr * seasonAutumn * 0.85); }
+          c = mix(c, c * vec3(1.15, 1.06, 0.78), gr * seasonDry * 0.5);
+          c = mix(c, mix(c, vec3(0.85, 0.9, 0.93), 0.55), seasonSnow);
+          diffuseColor.rgb = c; }`)
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     };
     mat.customProgramCacheKey = () => 'wbGrass';
     this.mat = mat;

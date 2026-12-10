@@ -1,5 +1,6 @@
 // Procedural audio: every sound is synthesised with WebAudio (no files, no paid services).
 // sfx(name, pos) · engine(on) · engineLevel(speed01, gas) · mood music that follows time of day and place.
+const WX_SNOW = { snow: 1, flurries: 1 }; // snowfall is near-silent
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16]; // major pentatonic-ish
 // Music moods: town (bright, plucky), wild (open, slow, birds), home (warm), night (sparse), deep (caves), danger (minor pulse).
 const MOODS = {
@@ -12,7 +13,7 @@ const MOODS = {
 };
 export class Audio {
   constructor() {
-    this.ctx = null; this.enabled = true; this.listeners = [];
+    this.ctx = null; this.enabled = true; this.listeners = []; this.vol = { master: 0.7, music: 0.22 };
     const unlock = () => this.init();
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, unlock, { once: false, passive: true });
     this.musicT = 0; this.mood = 'town'; this.wantMood = 'town'; this.moodHold = 0;
@@ -21,9 +22,9 @@ export class Audio {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC();
-    this.master = c.createGain(); this.master.gain.value = 0.7; this.master.connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = this.vol.master; this.master.connect(c.destination);
     this.sfxBus = c.createGain(); this.sfxBus.gain.value = 0.8; this.sfxBus.connect(this.master);
-    this.musicBus = c.createGain(); this.musicBus.gain.value = 0.22; this.musicBus.connect(this.master);
+    this.musicBus = c.createGain(); this.musicBus.gain.value = this.vol.music; this.musicBus.connect(this.master);
     // soft reverb-ish delay for music
     const d = c.createDelay(1); d.delayTime.value = 0.32; const fb = c.createGain(); fb.gain.value = 0.35; const lp = c.createBiquadFilter(); lp.frequency.value = 1800;
     this.musicBus.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(this.master);
@@ -40,7 +41,9 @@ export class Audio {
     this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.master);
     for (const [type, f, q, v] of [['highpass', 2400, 0.4, 0.6], ['bandpass', 900, 0.8, 0.5]]) { const s2 = c.createBufferSource(); s2.buffer = n; s2.loop = true; s2.playbackRate.value = type === 'highpass' ? 1 : 0.73; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gg = c.createGain(); gg.gain.value = v; s2.connect(fl); fl.connect(gg); gg.connect(this.rainG); s2.start(); }
   }
-  setVolume(v) { if (this.master) this.master.gain.value = v; }
+  /** Settings: sound 0..1 (0.8 is the default mix), music 0..1 (0.6 is the default). Kept until the context starts. */
+  setVolume(v) { this.vol.master = 0.875 * v; if (this.master) this.master.gain.value = this.vol.master; }
+  setMusic(v) { this.vol.music = 0.22 * (v / 0.6); if (this.musicBus) this.musicBus.gain.value = this.vol.music; }
   tone(freq, dur, { type = 'sine', vol = 0.3, attack = 0.005, slide = 0, bus, delay = 0 } = {}) {
     const c = this.ctx; if (!c) return; const t = c.currentTime + delay;
     const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
@@ -121,7 +124,7 @@ export class Audio {
     if (now >= (this.moodAt || 0) && this.mood !== this.wantMood) { this.mood = this.wantMood; this.step = 0; }
     const mood = this.mood;
     this.ambF.frequency.value = mood === 'deep' ? 160 : 420;
-    const rain = game.weather ? game.weather.now.rain : 0, indoors = loc !== 'world';
+    const rain = game.weather ? game.weather.now.rain * (game.weather.today && WX_SNOW[game.weather.today.kind] ? 0.12 : 1) : 0, indoors = loc !== 'world';
     this.rainG.gain.setTargetAtTime(rain * (indoors ? (mood === 'deep' ? 0 : 0.25) : 1) * 0.16, this.ctx.currentTime, 0.4);
     if (rain > 0.8 && !indoors && Math.random() < dt * 0.025) { this.burst(2.6, { vol: 0.22, freq: 90, q: 0.7, type: 'lowpass', slide: 0.6 }); this.burst(1.2, { vol: 0.1, freq: 240, q: 0.5, type: 'lowpass', delay: 0.15 }); }
     this.musicT -= dt; if (this.musicT > 0) return;

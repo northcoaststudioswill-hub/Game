@@ -99,7 +99,24 @@ without pausing the other. One simulation runs the whole world.
   Calendar lists today, the coming days' events and every resident's birthday (`src/sim/calendar.js`). On their
   birthday a resident greets you, you can wish them well once (+friendship), and gifts count triple.
 * **Friendship scenes**: at three hearts each resident offers "Spend some time with…" – a short personal scene per
-  player with a keepsake reward, a journal note and a memory (`src/data/scenes.js`).
+  player with a keepsake reward, a journal note and a memory (`src/data/scenes.js`). At four and a half hearts a
+  second, bigger **best-friend scene** follows ("💞 … wants to show you something").
+* **Seasons** (`src/sim/seasons.js`): the four months change the valley. Bloom has fresher greens and more meadow
+  flowers, Sunhigh sun-bleached grass, Ember amber and rust leaves and golden grass, Mist snow on the ground, roofs,
+  rocks and branches (shared shader uniforms in `render/materials.js`, eased over the last days of each month). Mist
+  turns rain into drifting snow; drifting motes become petals, leaves or flakes. A banner announces each new season.
+  Each season has its own forage (Blossom Sprigs, Tide Pearls, Chestnuts, Frostberries), fish (Petal Perch,
+  Sunfish, Amberjack, Icefin) and garden seeds bought from the seed tin (Strawbells, Sunmelon, Ember Squash, Frost
+  Kale). These wilt when their season ends, and in Mist only cold-hardy crops grow. Five seasonal recipes; roast
+  chestnuts on any campfire. Café and bakery buy produce too.
+* **Festivals** (`src/sim/festivals.js`): on the 14th of every month the plaza holds a fair from 9am to 6pm, with
+  bunting, balloons, a judge's booth (Mayor Hollis) and a crowd. Both players enter together as team Brightwater
+  against residents: the **Blossom Fair** (show three finds or produce), **Fishing Derby** (every fish landed after
+  registering counts), **Harvest Supper** (two dishes from the stove) and **Frostlight Hunt** (twelve frost lanterns
+  hidden around town). Results at 6pm: prize money for the top three, a keepsake decor piece for winning, and
+  friendship all round. An invitation arrives by mail two days before; the Calendar lists them all.
+* **Almanac** gains *Seasonal finds* and *Festivals* chapters. Settings gains a **Music** volume, and the sound
+  volume is now remembered between sessions.
 * **Selling produce**: Teddy (café) and Bettina (bakery) buy forage and meals at full price; Fennel buys curiosities,
   Rosalind buys fish.
 * **Emotes**: wave, cheer, dance, sit on the grass, and high five your partner (+♥ once a day) or any resident who likes

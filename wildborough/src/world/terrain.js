@@ -1,6 +1,6 @@
 // Terrain: designed heightfield (pads, coast, mountains, roads) + soft painted vertex colours + stylised water.
 import * as THREE from 'three';
-import { M, col } from '../render/materials.js';
+import { M, col, seasonUniforms, SEASON_GLSL } from '../render/materials.js';
 import { fbm, noise2, smoothstep, clamp, lerp, segDist } from '../core/util.js';
 import { WORLD, ROADS, ROAD_WIDTH, PADS } from './layout.js';
 
@@ -129,10 +129,11 @@ export function createTerrain() {
   // Painted detail up close: lush/dry patches, brush-stroke grain, clover and daisy speckles on grass,
   // enamel cobbles on roads, ripples on sand. All procedural, all in world space.
   mat.onBeforeCompile = (sh) => {
+    seasonUniforms(sh.uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wbm; varying vec3 vWm; varying vec3 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWm = wbm; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWm; varying vec3 vWp;
+      varying vec3 vWm; varying vec3 vWp; ${SEASON_GLSL}
       float wbH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wbN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(wbH(i), wbH(i+vec2(1.0,0.0)), f.x), mix(wbH(i+vec2(0.0,1.0)), wbH(i+vec2(1.0,1.0)), f.x), f.y); }`)
@@ -150,7 +151,11 @@ export function createTerrain() {
         vec2 jit = vec2(wbH(cell + 3.1), wbH(cell + 7.7)) - 0.5;
         float dotS = smoothstep(0.15, 0.09, length(lc - jit * 0.6));
         float drift = smoothstep(0.45, 0.7, wbN(P * 0.07 + 11.0));
-        float show = step(0.90, hh) * g * (1.0 - smoothstep(16.0, 42.0, camD)) * drift;
+        // seasons: amber-gold grass in Ember, bleached in high summer, fresher with more flowers in Bloom
+        { float lum = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(lum * 1.75, lum * 1.2, lum * 0.5), g * seasonAutumn * 0.8); }
+        c = mix(c, c * vec3(1.16, 1.07, 0.78), g * seasonDry * 0.5);
+        c = mix(c, c * vec3(0.94, 1.08, 0.9), g * seasonBloom * 0.5);
+        float show = step(0.90 - seasonBloom * 0.07, hh) * g * (1.0 - smoothstep(16.0, 42.0, camD)) * drift;
         vec3 fc = hh > 0.985 ? vec3(0.93, 0.58, 0.47) : hh > 0.96 ? vec3(0.97, 0.86, 0.55) : vec3(0.97, 0.95, 0.89);
         c = mix(c, fc, dotS * show);
         // roads: staggered enamel cobbles with soft mortar
@@ -162,6 +167,14 @@ export function createTerrain() {
         }
         // sand: wind ripples and grain
         c *= 1.0 + sd * (sin(P.x * 1.4 + P.y * 0.3 + wbN(P * 0.3) * 4.0) * 0.035 + (wbH(floor(P * 7.0)) - 0.5) * 0.06 * near);
+        // Mist: patchy snow on flat ground, thinner on roads and sand
+        if (seasonSnow > 0.001) {
+          vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          float flatW = smoothstep(0.55, 0.9, dot(normalize(vNormal), up));
+          float patchy = smoothstep(0.08, 0.35, wbN(P * 0.09 + 5.0) * 0.7 + wbN(P * 0.6) * 0.3 + seasonSnow * 0.55 - 0.3);
+          float sn = clamp(seasonSnow * flatW * patchy * (1.0 - rd * 0.75) * (1.0 - sd * 0.8), 0.0, 1.0);
+          c = mix(c, vec3(0.86, 0.9, 0.95) * (0.96 + wbH(floor(P * 9.0)) * 0.06), sn * 0.9);
+        }
         diffuseColor.rgb = c;
       }`);
   };

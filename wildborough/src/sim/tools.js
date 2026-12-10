@@ -8,6 +8,7 @@ import { torus } from '../gen/geo.js';
 import { dist, inHoursSafe } from '../core/util.js';
 import { createProp } from '../gen/props.js';
 import { FISH, FISH_ZONES } from '../data/fish.js';
+import { dateOf } from './calendar.js';
 import { ITEMS } from '../data/items.js';
 import { WORLD } from '../world/layout.js';
 
@@ -121,7 +122,8 @@ export class Tools {
   pickFish(p) {
     const g = this.game, f = p.fishing, h = g.state.hour, wx = g.weather;
     const inZone = (z) => z === 'any' || (FISH_ZONES[z] && dist(f.x, f.z, FISH_ZONES[z][0], FISH_ZONES[z][1]) < FISH_ZONES[z][2]);
-    const ok = Object.entries(FISH).filter(([, d]) => inZone(d.zone) && (!d.hours || inHoursSafe(h, d.hours)) && (!d.weather || (wx && (wx.raining() || wx.foggy()))));
+    const season = dateOf(g.state.day).month;
+    const ok = Object.entries(FISH).filter(([, d]) => inZone(d.zone) && (d.season === undefined || d.season === season) && (!d.hours || inHoursSafe(h, d.hours)) && (!d.weather || (wx && (wx.raining() || wx.foggy()))));
     const big = g.skills && g.skills.has(p, 'bigCatch'), wt = (id, d) => d.weight * (big && id !== 'fish' ? 2 : 1);
     let tot = ok.reduce((a, [id, d]) => a + wt(id, d), 0), r = Math.random() * tot;
     for (const [id, d] of ok) { r -= wt(id, d); if (r <= 0) return id; }

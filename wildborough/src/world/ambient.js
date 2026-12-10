@@ -288,19 +288,20 @@ export class Life {
     for (let i = 0; i < N; i++) seed[i] = Math.random();
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(base, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
-    this.moteU = { time: { value: 0 }, night: { value: 0 }, show: { value: 1 }, px: { value: 300 } };
+    this.moteU = { time: { value: 0 }, night: { value: 0 }, show: { value: 1 }, px: { value: 300 }, tint: { value: new THREE.Color(1, 0.97, 0.88) }, season: { value: 0 } };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.moteU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float time, night, px; attribute float seed; varying float vA; varying float vN;
+      vertexShader: `uniform float time, night, px, season; attribute float seed; varying float vA; varying float vN;
         void main(){ vec3 p = position; float t = time * (0.25 + seed * 0.3) + seed * 60.0;
           p += vec3(sin(t * 1.3) * 1.2 + time * 0.25 * (1.0 - night), sin(t * 0.9 + seed * 9.0) * 0.6, cos(t * 1.1) * 1.2);
+          p.y -= season * (1.0 - night) * mod(time * (0.35 + seed * 0.3) + seed * 7.0, 3.0); // petals, leaves and flakes drift down
           vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
           float blink = smoothstep(0.2, 0.9, sin(time * (1.2 + seed * 1.6) + seed * 40.0));
-          vN = night; vA = mix(0.28 * step(0.72, seed), blink, night);
-          gl_PointSize = mix(0.055, 0.13, night) * px / -mv.z; }`,
-      fragmentShader: `uniform float show; varying float vA; varying float vN;
+          vN = night; vA = mix(mix(0.28, 0.75, season) * step(0.72 - season * 0.3, seed), blink, night);
+          gl_PointSize = mix(mix(0.055, 0.1, season), 0.13, night) * px / -mv.z; }`,
+      fragmentShader: `uniform float show; uniform vec3 tint; varying float vA; varying float vN;
         void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); float a = smoothstep(0.5, 0.0, r);
-          vec3 c = mix(vec3(1.0, 0.97, 0.88), vec3(0.78, 1.0, 0.45), vN);
+          vec3 c = mix(tint, vec3(0.78, 1.0, 0.45), vN);
           gl_FragColor = vec4(c * a * vA * show, 1.0); }`,
     });
     this.motes = new THREE.Points(geo, mat); this.motes.frustumCulled = false; this.root.add(this.motes);
@@ -309,6 +310,7 @@ export class Life {
   updateMotes(dt, viewers, night, rain) {
     const U = this.moteU; U.time.value = this.t; U.night.value = night; U.px.value = this.g.H || 720;
     U.show.value = lerp(U.show.value, rain > 0.3 ? 0 : 1, Math.min(1, dt));
+    const S = this.g.seasons; if (S) { U.season.value = clamp(S.moteAmt, 0, 1); U.tint.value.setRGB(...(S.moteAmt > 0.3 ? S.mote : [1, 0.97, 0.88])); }
     const moved = viewers.length !== this.moteCentres.length || viewers.some((p, i) => dist(p.x, p.z, this.moteCentres[i].x, this.moteCentres[i].z) > 14);
     if (!moved) return;
     this.moteCentres = viewers.map((p) => ({ x: p.x, z: p.z }));
@@ -465,7 +467,7 @@ export class Life {
     if (!viewers.length) return;
     this.updateClouds(dt, wx, night, hour, viewers);
     this.updateBirds(dt, viewers, night);
-    this.updateButterflies(dt, viewers, night < 0.35 && wx.rain < 0.3);
+    this.updateButterflies(dt, viewers, night < 0.35 && wx.rain < 0.3 && !(g.seasons && g.seasons.month === 3));
     this.updateMotes(dt, viewers, night, wx.rain);
     this.updateSmoke(dt, viewers, wx);
     this.updateFish(dt, viewers, night); this.updateBoats(dt, viewers);

@@ -8,6 +8,7 @@ const SH = {
   letter: (c, a) => `<rect x="9" y="15" width="32" height="22" rx="3" fill="${c}"/><path d="M10 17 L25 28 L40 17" stroke="${a}" stroke-width="2.5" fill="none"/><circle cx="25" cy="30" r="3.5" fill="#D46A4C"/>`,
   star: (c, a) => `<circle cx="25" cy="22" r="11" fill="${c}"/><circle cx="25" cy="22" r="5" fill="${a}"/><path d="M20 31 L16 42 L22 39 L24 33 Z M30 31 L34 42 L28 39 L26 33 Z" fill="#387D78"/>`,
   berry: (c, a) => `<circle cx="22" cy="28" r="9" fill="${c}"/><circle cx="34" cy="26" r="8" fill="${c}"/><circle cx="28" cy="36" r="8" fill="${c}"/><path d="M28 18 q4-8 12-8" stroke="#5E8450" stroke-width="3" fill="none"/><circle cx="19" cy="25" r="2.5" fill="${a}"/>`,
+  gourd: (c, a) => `<ellipse cx="25" cy="29" rx="15" ry="12" fill="${c}"/><path d="M17 21 q-3 8 0 16 M25 17 v24 M33 21 q3 8 0 16" stroke="${a}" stroke-width="2" fill="none" opacity=".7"/><path d="M25 17 q2-7 8-8" stroke="#5E8450" stroke-width="3" fill="none"/>`,
   leaf: (c, a) => `<path d="M12 40 Q14 12 40 10 Q38 36 12 40Z" fill="${c}"/><path d="M14 38 L36 14" stroke="${a}" stroke-width="2.5"/>`,
   fish: (c, a) => `<ellipse cx="24" cy="26" rx="14" ry="8" fill="${c}"/><path d="M36 26 L46 18 L46 34Z" fill="${c}"/><circle cx="16" cy="24" r="2" fill="#23303E"/><path d="M20 30 q6 3 12 0" stroke="${a}" stroke-width="2" fill="none"/>`,
   jar: (c, a) => `<rect x="14" y="16" width="22" height="24" rx="7" fill="${c}"/><rect x="12" y="11" width="26" height="7" rx="3" fill="${a}"/>`,

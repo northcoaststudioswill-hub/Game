@@ -5,7 +5,7 @@ import { ITEMS } from '../data/items.js';
 import { SHOP } from '../data/progression.js';
 import { BUSINESSES } from '../data/progression.js';
 import { icon } from './icons.js';
-import { SCENES } from '../data/scenes.js';
+import { SCENES, SCENES2 } from '../data/scenes.js';
 import { fmt } from './glyphs.js';
 import { fmtMoney, pick } from '../core/util.js';
 
@@ -82,10 +82,12 @@ export class Dialogue {
     if (meal) o.push({ label: `Share a meal: ${ITEMS[meal].name} ${icon(ITEMS[meal].icon, 18)}`, fn: () => { this.gift(p, meal); g.npcs.befriend(n.id, p.slot, 0.5); } });
     const sc = SCENES[n.id], seen = rec.scenes || (rec.scenes = [false, false]);
     if (sc && !seen[p.slot] && (rec.friendship[p.slot] || 0) >= 6) o.unshift({ label: `💛 Spend some time with ${def.name.split(' ')[0].replace(/"/g, '')}`, fn: () => this.scene(p, n, sc) });
+    const sc2 = SCENES2[n.id], seen2 = rec.scenes2 || (rec.scenes2 = [false, false]);
+    if (sc2 && seen[p.slot] && !seen2[p.slot] && (rec.friendship[p.slot] || 0) >= 9) o.unshift({ label: `💞 ${def.name.split(' ')[0].replace(/"/g, '')} wants to show you something`, fn: () => this.scene(p, n, sc2, 2) });
     if (g.calendar && g.calendar.isBirthday(n.id) && rec['wished' + p.slot] !== st.day) o.unshift({ label: '🎂 Wish them a happy birthday', fn: () => { rec['wished' + p.slot] = st.day; g.npcs.befriend(n.id, p.slot, 0.75); p.dialog.text = pick(Math.random, ['You remembered! That makes my whole day.', 'Oh, stop it. …No, don\'t stop it.', 'Another year older and still the best in the valley!']); n.anim.play('celebrate', 1.2); g.audio.sfx('cheer', n.pos); this.npcOptions(p); } });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
-    if ((n.id === 'teddy' || n.id === 'bettina') && Object.keys(p.rec.inv).some((k) => ITEMS[k] && (ITEMS[k].forage || ITEMS[k].meal) && p.rec.inv[k] > 0)) o.push({ label: n.id === 'teddy' ? 'Sell forage & meals to the café (full price)' : 'Sell forage & meals to the bakery (full price)', fn: () => this.sell(p, (k) => !!(ITEMS[k].forage || ITEMS[k].meal), n.id === 'teddy' ? 'Teddy buys' : 'Bettina buys', 1) });
+    if ((n.id === 'teddy' || n.id === 'bettina') && Object.keys(p.rec.inv).some((k) => ITEMS[k] && (ITEMS[k].forage || ITEMS[k].meal || ITEMS[k].produce) && p.rec.inv[k] > 0)) o.push({ label: n.id === 'teddy' ? 'Sell forage, produce & meals to the café (full price)' : 'Sell forage, produce & meals to the bakery (full price)', fn: () => this.sell(p, (k) => !!(ITEMS[k].forage || ITEMS[k].meal || ITEMS[k].produce), n.id === 'teddy' ? 'Teddy buys' : 'Bettina buys', 1) });
     if (n.id === 'rosalind') {
       if (!p.rec.equipment.includes('rod')) o.push({ label: 'Ask about fishing', fn: () => { p.rec.equipment.push('rod'); p.give('bait', 3); g.npcs.befriend(n.id, p.slot, 1); p.dialog.text = 'Take my spare rod, and some glow bait. Face the water, [tool] to cast, [tool] again when the float dips. Bring me anything rare.'; g.toast(p, '🎣 Got a Fishing Rod and 3 Glow Bait. Swap to it with [swap].', 'big'); g.audio.sfx('chime'); this.npcOptions(p); } });
       else o.push({ label: 'Ask for fishing tips', fn: () => { p.dialog.text = this.fishTip(p); } });
@@ -126,17 +128,17 @@ export class Dialogue {
     this.npcOptions(p);
   }
   /** A friendship scene: a few lines, then a keepsake and a journal note. */
-  scene(p, n, sc) {
+  scene(p, n, sc, tier = 1) {
     const g = this.game, rec = g.npcs.rec(n.id), q = g.partnerOf(p);
     const lines = sc.lines.map((l) => l.replace(/\{p\}/g, p.name).replace(/\{q\}/g, q ? q.name : 'your partner'));
     n.ch.face.expression = 'happy'; n.exprT = 6;
     this.say(p, `${n.def.name} · ${sc.title}`, lines, () => {
-      rec.scenes[p.slot] = true;
+      (tier === 2 ? rec.scenes2 : rec.scenes)[p.slot] = true;
       const [it, k] = sc.reward;
       if (it === 'money') g.addFunds(k, `${n.def.name.split(' ')[0]}'s gift`); else { p.give(it, k); g.toast(p, `+${k} ${ITEMS[it].name}`); }
       g.npcs.befriend(n.id, p.slot, 1); g.npcs.remember(n.id, `${p.name} and I had a real talk`);
       p.rec.journal.unshift({ day: g.state.day, text: sc.note });
-      g.banner(p, `💛 ${sc.title}`, `You and ${n.def.name.split(' ')[0].replace(/"/g, '')} are closer now.`);
+      g.banner(p, `${tier === 2 ? '💞' : '💛'} ${sc.title}`, tier === 2 ? `You and ${n.def.name.split(' ')[0].replace(/"/g, '')} are best friends now.` : `You and ${n.def.name.split(' ')[0].replace(/"/g, '')} are closer now.`);
       g.audio.sfx('goal', p.pos);
     });
   }

@@ -43,6 +43,8 @@ import { Mail } from '../sim/mail.js';
 import { Pantry } from '../sim/pantry.js';
 import { Nav } from '../sim/nav.js';
 import { Calendar } from '../sim/calendar.js';
+import { Seasons } from '../sim/seasons.js';
+import { Festivals } from '../sim/festivals.js';
 import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
 import { Dungeon } from '../world/dungeon.js';
@@ -93,7 +95,7 @@ class Game {
     this.wardrobe = new Wardrobe(this);
     this.photo = new Photo(this);
     this.treasure = new Treasure(this);
-    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this);
+    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this); this.seasons = new Seasons(this); this.festivals = new Festivals(this);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
     this.dialogue = new Dialogue(this);
@@ -123,7 +125,7 @@ class Game {
     this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load(); this.builder.load();
     for (const p of this.players) { this.spawnPlayer(p, fresh); if (!fresh && this.state.story >= 2) this.playtest.learn(p).done = 1; }
     if (fresh) this.story.intro();
-    this.autosaveT = 0; this.applyUiScale(); applyKb1(this.state.settings.keys);
+    this.autosaveT = 0; this.applyUiScale(); this.audio.setVolume(this.state.settings.sfx ?? 0.8); this.audio.setMusic(this.state.settings.music ?? 0.6); applyKb1(this.state.settings.keys);
     bus.emit('started');
   }
   /** Title screen hands us source ids for each joined slot. */
@@ -219,7 +221,7 @@ class Game {
     // global time: 1 real second = 1 game minute
     st.hour += dt / 60 * (this.timeScale || 1);
     if (st.hour >= 24) { st.hour -= 24; st.day++; bus.emit('newDay', st.day); }
-    this.weather.update(dt); this.rain.update(dt);
+    this.weather.update(dt); this.seasons.update(dt); this.festivals.update(dt); this.rain.update(dt);
     this.light.setTime(st.hour);
     this.world.terrain.waterU.time.value = this.time; this.world.terrain.waterU.night.value = this.light.state.night;
     // menus first (they consume their player's input)
@@ -245,7 +247,7 @@ class Game {
       const loc = v.player ? v.player.loc : v.players[0].loc;
       this.light.focus(focus.x, focus.y, focus.z);
       this.light.setIndoor(loc === 'world' ? false : loc === 'dungeon' || loc === 'grotto' ? 'cave' : 'room');
-      this.rain.place(v.cam, this.weather.now.rain, loc === 'world', this.light.state.night);
+      this.rain.place(v.cam, this.weather.now.rain, loc === 'world', this.light.state.night, this.weather.snowing() ? 1 : 0);
       r.render(this.scene, v.cam);
     }
     this.photo.capture(views);

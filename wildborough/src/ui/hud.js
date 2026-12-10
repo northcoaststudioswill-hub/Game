@@ -42,7 +42,7 @@ export class HUD {
     const eq = p.equipped();
     this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>${fmt(p.source, '[tool] use · [swap] swap')}</small></span>` : '');
     const wk = game.weather ? game.weather.kindNow() : 'clear';
-    this.set('time', '.hud-time', `${wk !== 'clear' ? `<i class="wx" title="${WEATHER[wk].name}">${WEATHER[wk].icon}</i> ` : ''}${game.calendar && game.calendar.birthdayOn(st.day).length ? '🎂 ' : ''}${dateText(st.day)} · ${fmtTime(st.hour)}`);
+    this.set('time', '.hud-time', `${wk !== 'clear' ? `<i class="wx" title="${WEATHER[wk].name}">${WEATHER[wk].icon}</i> ` : ''}${game.calendar && game.calendar.birthdayOn(st.day).length ? '🎂 ' : ''}${game.seasons ? game.seasons.info.icon + ' ' : ''}${dateText(st.day)} · ${fmtTime(st.hour)}`);
     this.set('funds', '.hud-funds', fmtMoney(st.funds));
     const pr = p.prompt;
     let prompt = '';

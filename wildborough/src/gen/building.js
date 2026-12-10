@@ -55,7 +55,7 @@ export function createBuilding(cfg) {
   part(root, roundedBox(W + 0.16, 0.5, D + 0.16, 0.2), M('ceramic', trimC), { p: [0, 0.55, 0] }); // skirting
   // roof
   const top = 0.4 + H;
-  const roofM = M('enamel', roofC);
+  const roofM = M('roof', roofC);
   if (c.roof === 'gable') {
     const s = new THREE.Shape(); const hw = W / 2 + 0.55, rh = Math.min(W * 0.42, 3.4);
     s.moveTo(-hw, 0); s.quadraticCurveTo(-hw * 0.55, rh * 0.62, 0, rh); s.quadraticCurveTo(hw * 0.55, rh * 0.62, hw, 0); s.lineTo(-hw, 0);
@@ -77,7 +77,7 @@ export function createBuilding(cfg) {
     part(root, cone(Math.max(W, D) * 0.68, Math.max(W, D) * 0.75, 28), roofM, { p: [0, top + Math.max(W, D) * 0.37, 0] });
     part(root, sphere(0.22), M('brass'), { p: [0, top + Math.max(W, D) * 0.76, 0] });
   } else { // flat with parapet
-    part(root, roundedBox(W + 0.3, 0.6, D + 0.3, 0.2), M('enamel', roofC), { p: [0, top + 0.2, 0] });
+    part(root, roundedBox(W + 0.3, 0.6, D + 0.3, 0.2), M('roof', roofC), { p: [0, top + 0.2, 0] });
   }
   // windows
   const winM = windowM(c.glass), frameM = M(worn > 0.5 ? 'ceramic' : 'brass', worn > 0.5 ? 'bone' : undefined);

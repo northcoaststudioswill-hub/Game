@@ -114,7 +114,7 @@ export class Device {
     return rows;
   }
   t_almanac() { return this.game.almanac.rows(); }
-  t_calendar() { return this.game.calendar ? this.game.calendar.rows() : []; }
+  t_calendar() { const g = this.game; return [...(g.seasons ? g.seasons.rows() : []), ...(g.calendar ? g.calendar.rows() : [])]; }
   t_skills(p) {
     const g = this.game, S = g.skills, rows = [];
     rows.push({ head: `${p.name}'s skills · perks unlock at levels 2, 3 and 4` });
@@ -271,6 +271,7 @@ export class Device {
     rows.push({ label: `Objective waypoint: ${st.settings.waypoints === false ? 'off' : 'on'}`, fn: () => { st.settings.waypoints = st.settings.waypoints === false; } });
     rows.push({ label: `Compass: ${st.settings.compass === false ? 'off' : 'on'}`, fn: () => { st.settings.compass = st.settings.compass === false; } });
     rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });
+    rows.push({ label: `Music: ${Math.round((st.settings.music ?? 0.6) * 100)}%`, sub: 'The gentle score that follows the hour and the place.', fn: () => { st.settings.music = ((Math.round((st.settings.music ?? 0.6) * 5) + 1) % 6) / 5; g.audio.setMusic(st.settings.music); } });
     rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep or move to another device.', fn: () => { const t = save.exportText(st); this.codeBox(p, 'Your save code', 'Copy this text and keep it somewhere safe. Paste it into “Import save code” on any device.', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Save code copied to clipboard.'), () => {}); } catch (e) { /* clipboard unavailable: the dialog shows the code */ } } });
     rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => this.codeBox(p, 'Import a save code', 'Paste a Wildborough save code below. This replaces the current world.', '', (t) => { try { const s = save.importText(t.trim()); g.noSave = true; save.write(s); location.reload(); return true; } catch (e) { return 'That code didn\'t work – check it was copied completely.'; } }) });
     if (g.players.length > 1 && p.slot === 1) rows.push({ label: 'Leave the game (player 2)', sub: 'Your progress is kept. Join again from the title screen.', fn: () => { g.saveNow(true); this.close(p); g.removePlayer(1); } });

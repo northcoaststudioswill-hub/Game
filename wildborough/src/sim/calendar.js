@@ -47,11 +47,13 @@ export class Calendar {
     for (let i = 0; i < 14; i++) {
       const d = day + i, cd = dateOf(d), bits = [];
       for (const id of this.birthdayOn(d)) bits.push(`🎂 ${NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '')}'s birthday`);
+      const fe = g.festivals && g.festivals.on(d); if (fe) bits.push(`${fe.icon} ${fe.name} at the plaza (9am–6pm)`);
       if (d % 5 === 0) bits.push('🏮 Lantern Night at the plaza (from 7pm)');
       if (g.weather && i <= 1) bits.push(`${i ? 'Tomorrow' : 'Today'}: ${g.weather.forecastText(i ? undefined : g.weather.today)}`);
       if (!bits.length) continue;
       rows.push({ label: `${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${MONTHS[cd.month]} ${cd.date}`}`, sub: bits.join(' · ') });
     }
+    if (g.festivals) { rows.push({ head: 'Festivals' }); rows.push(...g.festivals.rows()); }
     rows.push({ head: 'Birthdays' });
     for (const [m, name] of MONTHS.entries()) {
       const list = Object.entries(BIRTHDAYS).filter(([, b]) => b[0] === m).sort((a, b) => a[1][1] - b[1][1]).map(([id, b]) => `${NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '')} (${b[1]})`);
