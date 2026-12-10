@@ -595,6 +595,22 @@ then calm down and go back to their route.
 
 kit: `crewMembers`, `drones`, `jammed`, `securityTech`, `suspicious`
 
+## debris
+
+*kits · on · needs render, level · uses health, enemies, levelkit*
+
+```
+DEBRIS: thousands of tumbling chunks for one draw call, and stains where wet ones land. Chunks fall, bounce, slide
+to a stop on the ground and on block tops, then fade. Blasts throw dirt; breakables throw their own chunks; with
+"debris": { "foes": true } a beaten foe pops into cubes of its colours (a toy-like finish, not gore). Wet bursts
+(paint, mud, slime, juice) leave flat splats in a ring buffer.
+Game file: "debris": { "max": 3000, "stains": 1500, "foes": false, "life": 6 }.
+Kit: debrisBurst(x, y, z, n, { color | colors, size, speed, up, wet, from: {x, z} }), debrisCount(), stainCount().
+Things: { "type": "splatter", "at": [x, z], "color": "#c03", "n": 30 } (a burst when placed, e.g. a painted wall).
+```
+
+kit: `debrisBurst`, `debrisClear`, `debrisCount`, `stainCount`
+
 ## decals
 
 *kits · on · needs render, level, character · uses weather*

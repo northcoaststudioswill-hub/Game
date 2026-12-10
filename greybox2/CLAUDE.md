@@ -226,6 +226,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
 - Split screen (kits/splitview): with exactly two players, past `split.at` (16 m) the screen slides into two views
   (stacked on tall screens) and joins under `split.join`; player two then moves by their own view (`c.camYaw`, read by
   character wish). Skipped while post draws (`gb.render.getDraw()`). players.TETHER holds the pull-back distance.
+- Debris (kits/debris): one instanced mesh of tumbling cubes (`kit.debrisBurst(x, y, z, n, { colors, wet })`) and
+  ring-buffer splats for wet ones (`{ type: 'splatter' }`). Blasts and breakables throw chunks; `"debris": { "foes": true }`
+  pops beaten foes into cubes of their colours (hidden in the pose phase while dead).
 - Pacing: `"modules": { "director": true }` (kits/director; the prompter turns it on for explore, town and dungeon games
   with foes). After `quiet` s with nothing chasing her, a small group comes from out of sight (18-28 m, reachable) and
   searches; after a hard stretch it rests and drops a heart if she is low; small rewards turn up ahead while she explores.
