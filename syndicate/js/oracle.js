@@ -123,7 +123,7 @@
     if (h1) h1.textContent = 'Death'; if (ov) ov.textContent = 'The pit keeps what it kills';
     if (q) q.textContent = r.forfeit ? 'There is no yielding in the Blood Pit. You lower your guard, and ' + r.opp.name + ' does what the crowd paid for.' : r.opp.name + ' does not stop when you fall. Nobody down here does. The last thing you hear is the crowd.';
     cardEl.querySelectorAll('.rewards i').forEach(i => { if (/stretcher/.test(i.textContent)) i.textContent = 'taken from your body'; });
-    cardEl.querySelectorAll('p.dim').forEach(p => { if (/Losing costs you/.test(p.textContent)) p.innerHTML = 'Death takes half your purse and a little of your name. A strongbox at home saves most of it. He turns the clock back one day, so nobody above the cellar remembers you fell. <b>Deaths: ' + O.deaths(st) + '</b>.'; });
+    cardEl.querySelectorAll('p.dim').forEach(p => { if (/Losing costs you/.test(p.textContent)) p.innerHTML = 'Death takes half your purse and a little of your name. A strongbox at home saves most of it. He turns the clock back one day, so nobody above the cellar remembers you fell. You remember. So does every debt you carry. <b>Deaths: ' + O.deaths(st) + '</b>.'; });
     const ok = cardEl.querySelector('#ok'); if (!ok) return;
     const nb = ok.cloneNode(true); nb.textContent = 'Go into the dark'; ok.parentNode.replaceChild(nb, ok);
     nb.addEventListener('click', () => { G.audioInit(); G.sfx('ui'); ui.close(); O.revive(() => ui.levelCheck()); });
