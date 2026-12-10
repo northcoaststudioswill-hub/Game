@@ -287,6 +287,9 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
 const ANIM=new Map();
 /* limb length (v0.33): the cast came from a fighter with stubby limbs. On skates they read better longer, so every leg and arm
    is drawn this much longer than its mesh, and the hips sit higher to match. 1 = the fighter's proportions */
+/* v0.36: a touch slimmer. The torso is 10% narrower and 6% shallower, the shoulders and hips come in with it,
+   arms and legs are 8% thinner. TORSO is the box (chest frame, before w) the arms are kept out of */
+const SLIM=.9,SLIMZ=.94,LIMBT=.92,SHX=5.25,HIPX=1.95,TORSO={x:4.2*SLIM,z:2.7*SLIMZ,y0:-2.6,y1:5.6};
 const LEGK=1.38,ARMK=1.28,THIGH=3*LEGK,SHIN=3.35*LEGK,HIP=6.3+6.35*(LEGK-1),HIPUP=6.35*(LEGK-1),SITUP=HIPUP-.93*(THIGH-3);   /* how much higher a seated body sits with the longer legs */
 const PK=['ry','rp','rr','sq','tw','pt','cx','cy','cz','hx','hy','hz','lsx','lsy','lsz','le','rsx','rsy','rsz','re','lhx','lhz','lk','rhx','rhz','rk','wx','lhy','rhy'];
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -422,15 +425,31 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
 /* a limb aimed from A to C: the mesh hangs down -Y for len units; it is stretched to fit and turned so its front faces the pole */
 const _mroot=m4(),_minv=m4(),_mq=m4();
 function limbSeg(A,C,len,mesh,dr,pole,ex){const d=v3.sub(C,A),L=v3.len(d)||1e-4,Yn=v3.mul(d,-1/L);let X=v3.cross(Yn,pole);if(v3.len(X)<1e-3)X=v3.cross(Yn,[0,0,1]);X=v3.norm(X);const Z=v3.cross(X,Yn);
- mPush();mFrame(A,X,v3.mul(Yn,L/len),Z);draw(mesh,dr);mPop();
+ mPush();mFrame(A,v3.mul(X,LIMBT),v3.mul(Yn,L/len),v3.mul(Z,LIMBT));draw(mesh,dr);mPop();
  /* whatever hangs off the end (a glove) keeps its own size: drawn unstretched, moved to the real end */
  if(ex){mPush();mFrame(A,X,Yn,Z);mT(0,-(L-len),0);ex();mPop()}}
 /* two-bone arm IK with a clavicle: the shoulder slides up to 1.5 toward a hand it can't reach, and the arm stretches up to 25% before it gives up */
-function armIK(s,w,T,a,b){const S0=[s*5.6*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
+/* how deep a point is inside the torso (chest frame), 0 when it's clear. r: the limb's half thickness */
+function inTorso(p,w,r){const dx=TORSO.x*w+r-Math.abs(p[0]),dz=TORSO.z+r-Math.abs(p[2]),dy=Math.min(p[1]-TORSO.y0,TORSO.y1-p[1]);if(dx<=0||dz<=0||dy<=0)return 0;return Math.min(dx,dz,dy)}
+function segIn(A,B,w,r){let s=0;for(let i=1;i<=5;i++){const t=i/5;s+=inTorso([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t],w,r)}return s}
+let CLIP=null; /* probes: set to {n,ik,fk,fixed} to count arms that hit the body */
+function armIK(s,w,T,a,b){const S0=[s*SHX*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
  const sl=clamp((L-R*.82)*.6,0,1.5),S=v3.add(S0,v3.mul(v3.norm([d[0],d[1]*.5,d[2]]),sl));d=v3.sub(T,S);L=v3.len(d)||1e-4;
  const k=clamp(L/(R*.97),1,1.25),reach=L<=R*.97*1.25;if(!reach){T=v3.add(S,v3.mul(d,R*.97*1.25/L));L=R*.97*1.25}a*=k;b*=k;
- const u=v3.mul(v3.sub(T,S),1/L),ca=clamp((a*a+L*L-b*b)/(2*a*L),-1,1),sa=Math.sqrt(1-ca*ca),pole=[s*.9,-.55,-.7];
- const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u))));return{S,E:v3.add(S,v3.add(v3.mul(u,a*ca),v3.mul(v,a*sa))),T,reach,pole}}
+ const u=v3.mul(v3.sub(T,S),1/L),ca=clamp((a*a+L*L-b*b)/(2*a*L),-1,1),sa=Math.sqrt(1-ca*ca);let pole=[s*.9,-.55,-.7];
+ const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u)))),q=v3.cross(u,v),C=v3.add(S,v3.mul(u,a*ca)),el=ph=>v3.add(C,v3.add(v3.mul(v,a*sa*Math.cos(ph)),v3.mul(q,a*sa*Math.sin(ph))));
+ /* the elbow can sit anywhere on a circle round the shoulder-hand line. Out and back is the habit; if that puts the
+    upper arm or forearm through the chest, swing it round the circle to where it's clear (or least in) */
+ let E=el(0),pen=segIn(S,E,w,1.1)+segIn(E,T,w,1.05);if(CLIP){CLIP.n++;if(pen>0)CLIP.ik++}
+ if(pen>0){let best=pen,bp=0;for(const ph of[.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.4,-2.4,3.1416]){const e=el(ph),pp=segIn(S,e,w,1.1)+segIn(e,T,w,1.05)+Math.abs(ph)*.02;if(pp<best){best=pp;bp=ph;if(pp<.05)break}}
+  if(bp){E=el(bp);const n=v3.sub(E,C);pole=v3.add(n,v3.mul(u,v3.dot(pole,u)));if(CLIP&&best-Math.abs(bp)*.02<=0)CLIP.fixed++}}
+ return{S,E,T,reach,pole}}
+/* the same for an arm posed by angles: work out where elbow and hand land, and if they're in the body, raise the arm
+   out to the side (abduct) until they aren't. Returns the extra abduction */
+const _rx=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]]},_ry=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]]},_rz=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};
+function armClear(s,w,az,ay,ax,el){const S0=[s*SHX*w,4.2,0],A=3*ARMK,B=2.9*ARMK;
+ const at=dz=>{const R=v=>_rz(_ry(_rx(v,-ax),ay),s*(az+dz)),E=v3.add(S0,R([0,-A,0])),H=v3.add(E,R(_rx([0,-B,0],-Math.max(0,el))));return segIn(S0,E,w,1.1)+segIn(E,H,w,1.05)};
+ let p=at(0);if(CLIP){CLIP.n++;if(p>0)CLIP.fk++}if(p<=0)return 0;for(let dz=.12;dz<=1.2;dz+=.12){p=at(dz);if(p<=0){if(CLIP)CLIP.fixed++;return dz}}return 1.2}
 /* ---- the kit (v0.19): what a skater actually wears on the ice. Skates (boot, holder, a steel blade that catches the
    light), rubber guards over the blades when you walk off the ice, real hockey gloves, and a number on the back.
    Drawn over each character's own clothes, so everybody still looks like themselves. ---- */
@@ -472,15 +491,16 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
  mT(0,c.ry*LEGK+gy+(f.kit?1.2:0),0);mRY(c.tw+(f._spin||0));
  if(f._flip){mT(0,9,0);mRX(f._flip);mT(0,-9,0)}
  mRX(c.rp);mRZ(c.rr);mS(sx,sy,sx);
- mT(0,HIP,0);mRY(c.pt);draw(M.pelvis,dr);
+ mT(0,HIP,0);mRY(c.pt);mPush();mS(SLIM,1,SLIMZ);draw(M.pelvis,dr);mPop();
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk,hy2=s<0?c.lhy:c.rhy;
-  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(1,LEGK,1);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(1,LEGK,1);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.scarf)draw(K.scarf,dr)}
+  mPush();mT(s*HIPX*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(LIMBT,LEGK,LIMBT);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(LIMBT,LEGK,LIMBT);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,1,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.scarf)draw(K.scarf,dr)}mPop();
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
   if(tg){const r=armIK(s,w,xf4(_mq,tg),3*ARMK,2.9*ARMK);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
-  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);mPush();mS(1,ARMK,1);draw(M.uarm,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(1,ARMK,1);draw(M.farm,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
+  const az2=az+(f.goalie?0:armClear(s,w,az,ay,ax,el));
+  mPush();mT(s*SHX*w,4.2,0);mRZ(s*az2);mRY(ay);mRX(-ax);mPush();mS(LIMBT,ARMK,LIMBT);draw(M.uarm,dr);mPop();mT(0,-3*ARMK,0);mRX(-Math.max(0,el));mPush();mS(LIMBT,ARMK,LIMBT);draw(M.farm,dr);mPop();mT(0,-2.9*(ARMK-1),0);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
