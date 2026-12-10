@@ -101,6 +101,11 @@ const skyline = new THREE.Group(); scene.add(skyline);
     const a = i < 15, t = (i % 15) / 15, along = -HN - 10 + t * (2 * HN + 14) + r() * 1.2, back = -HN - 1.6 - r() * 6, tier = back < -HN - 5 ? 2 : back < -HN - 3.3 ? 1 : 0, w = 1.6 + r() * 2.2, h = 4.5 + r() * 5 + (tier ? 2 : 0);
     if (a) house(along, back, w, 1.8 + r() * 2, h, tier); else house(back, along, 1.8 + r() * 2, w, h, tier);
   }
+  for (let i = 0; i < 26; i++) { // the rest of the city, below and beyond the open sides: rooftops falling away into the haze
+    const a = i < 13, t = (i % 13) / 13, along = -HN - 4 + t * (2 * HN + 18) + r() * 1.5, out = HN + 1.6 + r() * 7, w = 1.6 + r() * 2.6, h = 6 + r() * 4, top = -1.6 - r() * 2.2 - (out - HN) * .25;
+    const b = new THREE.Mesh(attrs(new THREE.BoxGeometry(a ? w : 2.6, h, a ? 2.6 : w), 16), cityMats[1 + (i % 2)]); b.position.set(a ? along : out, top - h / 2, a ? out : along); b.renderOrder = -3; skyline.add(b);
+    if (r() < .45) { const rf = new THREE.Mesh(attrs(new THREE.ConeGeometry(Math.min(w, 2.6) * .75, 1.4, 4), 9), roofMat); rf.position.set(b.position.x, top + .65, b.position.z); rf.rotation.y = Math.PI / 4; skyline.add(rf); }
+  }
   for (const [x, z, h] of [[-HN - 6, -HN - 3, 14], [-HN - 3, -HN - 9, 16], [3, -HN - 7, 12]]) { // the Cantors' towers
     const t = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.9, 1.1, h, 16), 16), cityMats[1]); t.position.set(x, h / 2, z); skyline.add(t);
     const sp = new THREE.Mesh(attrs(new THREE.ConeGeometry(1.2, 3, 16), 9), roofMat); sp.position.set(x, h + 1.5, z); skyline.add(sp);
@@ -3266,7 +3271,7 @@ function updCamera(dt) {
 // the grade: each place has its own shadows, its own highlights, its own dark around the edges
 const GRADE = {
   camp: { sh: [.56, .48, .42], hi: [1.07, 1, .9], ab: [0.084, 0.072, 0.0672], bloom: 0.88 },
-  1: { sh: [.52, .48, .44], hi: [1.06, 1.01, .93], ab: [0.12, 0.108, 0.096], bloom: 0.78 },   // the market: warm dust, lamp light
+  1: { sh: [.46, .48, .53], hi: [1.07, 1.01, .92], ab: [0.1, 0.106, 0.118], bloom: 0.86, env: [.74, .8] },   // the market: cool dusk stone, warm lamp pools
   2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: 0.78 },     // the Stair: cold blue, hush
   3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: 0.83 },     // the Bellyard: rust and brass
   4: { sh: [.48, .42, .58], hi: [1.02, .98, 1.05], ab: [0.096, 0.072, 0.144], bloom: 0.88 },      // the Halls: violet
@@ -3277,11 +3282,21 @@ const GRADE = {
   9: { sh: [.5, .42, .64], hi: [1.06, 1, 1.1], ab: [0.12, 0.08, 0.18], bloom: 1.08 }             // the Spire
 };
 let abT = 0;
+// the room's lamps, braziers and paint: the nearest few light the shader (four on the low setting), each flickering on its own
+function roomLights() {
+  const n = O.q >= 2 ? 8 : O.q === 1 ? 6 : 4, L = (!atCamp() && room && room.lights) || [], px = pa ? pa.x : 0, pz = pa ? pa.z : 0;
+  const S0 = L.length > n ? L.slice().sort((a, b) => ((a.x - px) ** 2 + (a.z - pz) ** 2) - ((b.x - px) ** 2 + (b.z - pz) ** 2)) : L;
+  for (let i = 0; i < 8; i++) { const l = i < n ? S0[i] : null, P = G.uLP.value[i], C = G.uLC.value[i]; if (!l) { P.w = 0; continue; }
+    const f = l.fl ? 1 + .09 * Math.sin(time * 11 + l.ph) + .05 * Math.sin(time * 27 + l.ph * 2.3) : 1 + .04 * Math.sin(time * 1.3 + l.ph); P.set(l.x, l.y, l.z, l.r); C.set(l.c.r * f, l.c.g * f, l.c.b * f); }
+  if (room && room.sway && !atCamp()) for (const w of room.sway) w.o.rotation.x = w.b + w.a * Math.sin(time * 1.4 + w.ph) + w.a * .4 * Math.sin(time * 3.1 + w.ph * 2);
+}
 function gradeFrame(dt) {
   const g = atCamp() || !run ? GRADE.camp : GRADE[dk()] || GRADE[1], U = post.U, k = Math.min(1, dt * 2);
   U.uShadow.value.lerp(new THREE.Color(...g.sh), k); U.uHigh.value.lerp(new THREE.Color(...g.hi), k); abyss.lerp(new THREE.Color(...g.ab), k);
   U.uBloom.value += (g.bloom * (.75 + .25 * O.fx) - U.uBloom.value) * k; FX.k = O.fx; U.uVig.value = .5 + (pl && state === 'play' ? (1 - pl.hp / pl.maxhp) * .3 : 0);
   // colour fringing when something big lands or Ode is hurt
+  { const inRoom = !atCamp() && !!run && !!room, ea = inRoom ? g.env || [.84, .88] : [1, 1];
+    G.uOrn.value = inRoom ? 1 : 0; G.uFogK.value = inRoom ? 1 : 0; G.uFog.value.setRGB(abyss.r ** 2.2, abyss.g ** 2.2, abyss.b ** 2.2).multiplyScalar(2.2); /* before the gamma: the dark around the room, a shade lighter */ G.uEnvAmb.value += (ea[0] - G.uEnvAmb.value) * k; G.uEnvSun.value += (ea[1] - G.uEnvSun.value) * k; roomLights(); }
   abT = Math.max(abT - dt * 2.5, impactT > 0 ? .02 : 0, hurtT > .3 ? .012 : 0, camPunch.t > .3 ? .008 : 0); U.uAb.value = abT;
 }
 function lighting() {

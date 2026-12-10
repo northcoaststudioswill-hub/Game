@@ -3,6 +3,10 @@
 import * as THREE from './three.module.min.js';
 import { makeRig, BN, ARM_A, clamp } from './si-build.js';
 import { surfMat, echoMat, shadowMat, G } from './si-mat.js';
+const BLOB_G = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); let BLOB_M = null;
+function blobMat() { if (BLOB_M) return BLOB_M; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(8,8,14,.62)'); gr.addColorStop(.45, 'rgba(8,8,14,.32)'); gr.addColorStop(1, 'rgba(8,8,14,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return BLOB_M = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }); }
 import { CLIPS, sampleClip } from './si-clips.js';
 
 const fr = x => x - Math.floor(x), h1 = x => fr(Math.sin(x * 91.7) * 43758.5);
@@ -85,7 +89,9 @@ export class Actor {
       this.mesh.prop.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).map((v, i) => i % 4 === 1 ? 5 : i % 4 === 2 ? 9 : 0), 4));
     }
     // physical shadow: the real anatomy, flattened along the light
-    const shm = shadowMat([0, 0, 0, .5]); this.shadow = this.clones(this.rig, this.group, shm, 1);
+    const shm = shadowMat([.03, .035, .07, .5]); this.shadow = this.clones(this.rig, this.group, shm, 1);
+    // contact shade: a soft dark pool right under the feet, so the body sits on the floor even where the long shadow is faint
+    this.blob = new THREE.Mesh(BLOB_G, blobMat()); this.blob.position.y = .014; this.blob.scale.setScalar(.95 * d.H / 1.8); this.blob.renderOrder = -1; this.group.add(this.blob);
     // echoes: complete second and third bodies driven from this body's own past
     this.echo = [];
     for (let i = 0; i < 2; i++) {
@@ -93,7 +99,7 @@ export class Actor {
       const mesh = dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: mat, prop: mat }, false);
       const e = { g, rig, mat, mesh, delay: i ? .34 : .16, off: new THREE.Vector3(), frozen: 0, snap: null, seed: 10 + i * 7.3 + d.H * 3 };
       Object.values(mesh).forEach(m => m.renderOrder = d.echo.add ? 3 : -1);
-      if (i === 0) { e.shMat = shadowMat(d.cantor ? [.07, .02, .12, .5] : [.02, .03, .08, .38], 1.5); e.sh = this.clones(rig, g, e.shMat, 2); }
+      if (i === 0) { e.shMat = shadowMat(d.cantor ? [.07, .02, .12, .5] : [.02, .03, .08, .38], 1.15); e.sh = this.clones(rig, g, e.shMat, 2); }
       this.echo.push(e);
     }
     this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.phase = Math.random() * 6; this.amp = 0; this.lean = 0; this.snapT = 0;

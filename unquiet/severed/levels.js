@@ -45,10 +45,17 @@ function mats(c) {
 
 // Each builder fills room: pillars [{x,z,r}], boxes [{x,z,w,d}], pools [{x,z,r}], bells, vents, ears, and adds meshes to room.g.
 export function buildRoom(c, spec) {
-  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [], turrets: [] }, m = mats(c), H = HALF;
-  const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(new THREE.BoxGeometry(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
+  const g = new THREE.Group(), room = { g, pillars: [], boxes: [], pools: [], bells: [], vents: [], ears: [], graves: [], drip: null, deco: [], bossBells: [], hepta: [], puppets: [], turrets: [], lights: [], sway: [] }, m = mats(c), H = HALF;
+  const light = (x, y, z, r, col, str, fl = 1) => room.lights.push({ x, y, z, r, c: new THREE.Color(col).multiplyScalar(str), fl, ph: x * 3.1 + z * 1.7 });
+  const box = (x, z, w, d, h, mat = m.stone, solid = true, y = h / 2, kind = 9) => { const o = c.mesh(c.attrs(bevBox(w, h, d), kind), mat, x, y, z, g); if (solid) room.boxes.push({ x, z, w, d }); return o; };
   const pillar = (x, z, r = .46, h = 2.6, mat = m.porc) => { c.mesh(c.attrs(new THREE.CylinderGeometry(r * .9, r, h, 24), 13), mat, x, h / 2, z, g); for (const [y, hh] of [[.12, .24], [h, .16]]) c.mesh(c.attrs(new THREE.BoxGeometry(r * 2.3, hh, r * 2.3), 9), m.stone, x, y, z, g); room.pillars.push({ x, z, r }); };
-  const crate = (x, z, s = .7) => { const o = box(x, z, s, s, s, m.wood, true, s / 2, 10); o.rotation.y = (x * 7 + z * 3) % .4; };
+  const crate = (x, z, s = .7) => { // planked box, corner posts, a band top and bottom, braced across the two faces you can see
+    const o = box(x, z, s, s, s, m.wood, true, s / 2, 10); o.rotation.y = (x * 7 + z * 3) % .4;
+    const e = s / 2 + .012, t = .065, fr = [];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) fr.push([UNIT, M4(a * (e - t / 2), 0, b * (e - t / 2), 0, 0, 0, t, s + .02, t)]);
+    for (const yy of [-1, 1]) { fr.push([UNIT, M4(0, yy * (s / 2 - .04), e - .01, 0, 0, 0, s, .07, .025)]); fr.push([UNIT, M4(e - .01, yy * (s / 2 - .04), 0, 0, 0, 0, .025, .07, s)]); }
+    fr.push([UNIT, M4(0, 0, e - .005, 0, 0, .78, .055, s * 1.18, .02)]); fr.push([UNIT, M4(e - .005, 0, 0, -.78, 0, 0, .02, s * 1.18, .055)]);
+    const q = new THREE.Mesh(c.attrs(merged(fr), 10), m.timber); q.renderOrder = -2; o.add(q); };
   // a group placed at (x, z) and turned ry; P adds one part to it
   const grp = (x, z, ry = 0, y = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
   const P = (o, geo, mat, kind, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(c.attrs(geo, kind), mat); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.renderOrder = -2; o.add(q); return q; };
@@ -56,9 +63,9 @@ export function buildRoom(c, spec) {
   const batch = (list, mat, kind) => list.length ? c.mesh(c.attrs(merged(list), kind), mat, 0, 0, 0, g) : null; // many small parts, one draw
   const stall = (x, z, w, d, ci, ry = 0) => { // a market stall; ry turns it (0 or a quarter turn), its counter stays solid
     const o = grp(x, z, ry), sw = Math.abs(Math.sin(ry)) > .5;
-    P(o, new THREE.BoxGeometry(w, .9, d), m.wood, 10, 0, .45, 0); room.boxes.push({ x, z, w: sw ? d : w, d: sw ? w : d });
+    P(o, bevBox(w, .9, d), m.wood, 10, 0, .45, 0); room.boxes.push({ x, z, w: sw ? d : w, d: sw ? w : d });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) P(o, new THREE.BoxGeometry(.08, 2, .08), m.wood, 10, sx * (w / 2 - .06), 1, sz * (d / 2 - .06));
-    P(o, new THREE.BoxGeometry(w + .3, .05, d + .5), m.cloth[ci], 14, 0, 2.05, 0, .18);
+    room.sway.push({ o: P(o, new THREE.BoxGeometry(w + .3, .05, d + .5), m.cloth[ci], 14, 0, 2.05, 0, .18), b: .18, a: .03, ph: x + z });
     for (let i = 0; i < 3; i++) P(o, new THREE.LatheGeometry(JAR, 16), m.clay, 5, -w / 2 + .35 + i * .32, .92, .1).scale.setScalar((.6 + (i % 2) * .25) * .5);
     for (let i = 0; i < 4; i++) P(o, new THREE.SphereGeometry(.07, 8, 6), m.cloth[(i + ci) % 3], 3, w / 2 - .3 - i * .14, .97, -.15 + (i % 2) * .1).scale.y = .8; // spoiled fruit nobody sold
   };
@@ -104,7 +111,7 @@ export function buildRoom(c, spec) {
     const lit = 2 + Math.floor(rand() * 4);
     for (let i = 1; i < 8; i++) { const p = pts[i * 2], on = i === lit;
       const l = c.mesh(c.attrs(new THREE.SphereGeometry(.16, 10, 8), 4), on ? m.wax : m.cloth[i % 3], p.x, p.y - .2, p.z, g); l.scale.y = 1.3;
-      if (on) c.mesh(new THREE.SphereGeometry(.4, 8, 6), c.basic(0xffb060, .18, true), p.x, p.y - .2, p.z, g); }
+      if (on) { c.mesh(new THREE.SphereGeometry(.4, 8, 6), c.basic(0xffb060, .18, true), p.x, p.y - .2, p.z, g); light(p.x, p.y - .3, p.z, 3.6, 0xffa850, .8); } }
   };
   const runner = (x, z, w, d, col) => { const r = c.mesh(c.attrs(new THREE.BoxGeometry(w, .02, d), 14), col, x, .012, z, g); r.renderOrder = -1; };
 
@@ -129,7 +136,7 @@ export function buildRoom(c, spec) {
     if (bits.length) c.mesh(c.attrs(merged(bits), 6), d === 1 ? m.stone : m.porc, 0, 0, 0, g);
     // the Static were here: a teal sound wave, and a line from one of Saltwire's songs
     const wz = WZ.slice().sort(() => rand() - .5);
-    if (d < 5) decal(tagTex(), 1.7, .85, 0, wz[0], .85 + rand() * .5, 'w', 0xffffff);
+    if (d < 5) { const ty = .85 + rand() * .5; decal(tagTex(), 1.7, .85, 0, wz[0], ty, 'w', 0xffffff); light(-H + .7, ty, wz[0], 2.6, 0x3fd6c8, .5, 0); } // the Static's paint still glows a little
     const T = TAGS[d]; decal(lyricTex(T[Math.floor(rand() * T.length)]), 2.4, .6, 0, wz[1], 1.1 + rand() * .7, 'w', 0xffffff);
     if (d < 4) decal(noticeTex(Math.floor(rand() * NOTICES.length)), .7, .95, 0, wz[2], 1.6, 'w'); // the Cantors' notices, pasted over everything
     if (d === 1) { // the Quiet Market: shuttered windows, sacks and jars stacked by the walls, lanterns strung overhead
@@ -196,7 +203,7 @@ export function buildRoom(c, spec) {
   }
   function brazier(x, z) {
     c.mesh(c.attrs(new THREE.CylinderGeometry(.06, .12, 1, 8), 11), m.brass, x, .5, z, g); c.mesh(c.attrs(new THREE.CylinderGeometry(.38, .16, .3, 14), 11), m.bronze, x, 1.1, z, g);
-    c.mesh(new THREE.SphereGeometry(.22, 10, 8), c.basic(0xb070ff, .9, true), x, 1.3, z, g); c.mesh(new THREE.SphereGeometry(.6, 10, 8), c.basic(0x7a3cff, .16, true), x, 1.35, z, g);
+    c.mesh(new THREE.SphereGeometry(.22, 10, 8), c.basic(0xb070ff, .9, true), x, 1.3, z, g); c.mesh(new THREE.SphereGeometry(.6, 10, 8), c.basic(0x7a3cff, .16, true), x, 1.35, z, g); light(x, 1.5, z, 4.4, 0x8a50ff, 1.1);
   }
 
   /* ---- architecture: the bigger pieces the rooms are built from ---- */
@@ -221,7 +228,7 @@ export function buildRoom(c, spec) {
   const monument = (x, z, ry = 0, s = 1.15) => { // a glazed Stilled on a plinth, candles guttering at its feet
     plinth(x, z, 1.1, .7); statue(x, z, ry, .8, s);
     for (const [dx, dz] of [[-.8, .75], [.75, .8], [.82, -.6], [-.7, -.82], [.15, .9]]) candle(x + dx, z + dz);
-    const wax = c.flat(c.discGeo, c.basic(0xe8dcb8, .25), x, z + .2, 1.05); wax.renderOrder = -1; g.add(wax);
+    const wax = c.flat(c.discGeo, c.basic(0xe8dcb8, .25), x, z + .2, 1.05); wax.renderOrder = -1; g.add(wax); light(x, .7, z + .8, 2.8, 0xffb060, .4);
   };
   const slab = (x, z, w, d, lvl) => { // a terrace tier: a low paving slab with a pale nosing along its south edge
     const h = .055 * lvl; box(x, z, w, d, h, m.step, false, h / 2, 8); box(x, z + d / 2 - .07, w, .14, h + .012, m.pale, false, (h + .012) / 2, 9);
@@ -272,8 +279,34 @@ export function buildRoom(c, spec) {
   const lamppost = (x, z) => { // an iron street lamp gone dark; one in three still holds a guttering wick
     c.mesh(c.attrs(new THREE.CylinderGeometry(.06, .09, 2.8, 8), 11), m.iron, x, 1.4, z, g); c.mesh(c.attrs(new THREE.BoxGeometry(.32, .12, .32), 11), m.iron, x, .06, z, g);
     c.mesh(c.attrs(new THREE.CylinderGeometry(.14, .2, .36, 6), 11), m.brass, x, 2.95, z, g); c.mesh(c.attrs(new THREE.ConeGeometry(.24, .2, 6), 11), m.iron, x, 3.22, z, g);
-    if (rand() < .4) c.mesh(new THREE.SphereGeometry(.32, 8, 6), c.basic(0xffb060, .2, true), x, 2.95, z, g);
+    if (rand() < .4) { c.mesh(new THREE.SphereGeometry(.32, 8, 6), c.basic(0xffb060, .2, true), x, 2.95, z, g); c.mesh(new THREE.SphereGeometry(.09, 8, 6), c.basic(0xffd8a0, .95, true), x, 2.95, z, g); light(x, 2.9, z, 4.8, 0xff9a48, .95); }
     solidAt(x, z, .16);
+  };
+  // where someone was selling when the hush came: the stool kicked over, the scale dropped, the fruit rolled away, a lamp still lit in the dust
+  const leftStall = (x, z) => {
+    const o = grp(x, z, rand() * 6.28);
+    P(o, bevBox(.42, .06, .42), m.timber, 10, .2, .21, 0, 0, 0, 1.45); for (const [lx, lz] of [[-.15, -.15], [.15, -.15], [0, .16]]) P(o, new THREE.CylinderGeometry(.025, .03, .4, 6), m.timber, 10, .02, .2 + lx * .4, lz, 0, 0, 1.45).position.x = -.02;
+    P(o, new THREE.CylinderGeometry(.02, .02, .9, 6), m.brass, 11, -.5, .04, .3, 0, 0, 1.5); for (const k of [-1, 1]) P(o, new THREE.CylinderGeometry(.16, .12, .04, 14), m.brass, 11, -.5 + k * .38, .03, .3 + k * .12, .25 * k);
+    for (let i = 0; i < 7; i++) P(o, new THREE.SphereGeometry(.07, 8, 6), m.cloth[i % 3], 3, -.9 + rand() * 1.9, .06, -.7 + rand() * 1.4).scale.y = .8;
+    P(o, new THREE.CylinderGeometry(.1, .12, .2, 8), m.iron, 11, .55, .1, -.45, 1.4, 0, .3); P(o, new THREE.SphereGeometry(.05, 6, 5), c.basic(0x9ffcf2, .95, true), 3, .62, .1, -.42);
+    const [lx, lz] = rot(x, z, o.rotation.y, .55, -.45); light(lx, .35, lz, 2.4, 0x3fd6c8, .7); solidAt(x, z, .55);
+  };
+  // the Cantors' notices, pasted one over another on a board at the corner; a bucket of paste and its brush left under it
+  const noticeBoard = (x, z) => {
+    const o = grp(x, z, Math.PI / 4 + (rand() - .5) * .3);
+    for (const k of [-1, 1]) P(o, bevBox(.12, 2.3, .12), m.timber, 10, k * .78, 1.15, 0);
+    P(o, bevBox(1.75, 1.05, .07), m.wood, 10, 0, 1.55, 0); P(o, bevBox(1.9, .1, .22), m.timber, 10, 0, 2.14, .02);
+    for (let i = 0; i < 4; i++) { const n = new THREE.Mesh(new THREE.PlaneGeometry(.42, .56), new THREE.MeshBasicMaterial({ map: noticeTex(Math.floor(rand() * NOTICES.length)), transparent: true, depthWrite: false, color: 0xb0aca2 })); n.position.set(-.6 + i * .4 + (rand() - .5) * .1, 1.55 + (rand() - .5) * .25, .045); n.rotation.z = (rand() - .5) * .2; n.renderOrder = -1; o.add(n); }
+    P(o, new THREE.CylinderGeometry(.17, .14, .3, 12), m.iron, 11, .3, .15, .35); P(o, new THREE.CylinderGeometry(.015, .015, .5, 5), m.timber, 10, .36, .35, .38, .35, 0, .3);
+    solidAt(x, z, .55);
+  };
+  // a tall Cantor stele: narrow, plain, a brass band and the seven-spoke seal in porcelain near the top. Every square has one
+  const obelisk = (x, z) => {
+    box(x, z, .62, .62, .3, m.stone, false, .15); box(x, z, .46, .46, 3.9, m.pale, false, 2.1); c.mesh(c.attrs(new THREE.ConeGeometry(.34, .55, 4), 9), m.pale, x, 4.32, z, g).rotation.y = Math.PI / 4;
+    box(x, z, .5, .5, .07, m.brass, false, 3.45, 11); box(x, z, .5, .5, .07, m.brass, false, .55, 11);
+    const seal = [], sg = new THREE.TorusGeometry(.17, .022, 6, 20), sp = new THREE.BoxGeometry(.018, .12, .02);
+    for (const [fx, fz, ry] of [[0, .235, 0], [.235, 0, Math.PI / 2]]) { seal.push([sg, M4(x + fx, 2.95, z + fz, 0, ry, 0)]); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; seal.push([sp, M4(x + fx + (ry ? 0 : Math.sin(a) * .1), 2.95 + Math.cos(a) * .1, z + fz + (ry ? Math.sin(a) * .1 : 0), ry ? -a : 0, ry, ry ? 0 : -a)]); } }
+    batch(seal, m.porc, 13); solidAt(x, z, .42);
   };
   const bench = (x, z, alongZ = false, len = 1.7) => { const w = alongZ ? .5 : len, d = alongZ ? len : .5; box(x, z, w, d, .1, m.stone, true, .45); for (const k of [-1, 1]) box(alongZ ? x : x + k * (len / 2 - .2), alongZ ? z + k * (len / 2 - .2) : z, .3, .3, .42, m.stone, false, .21); };
   const banner = (x, z, ry, w = .8, h = 2, top = 3.3) => { // a Cantor banner hung from a brass rod
@@ -356,7 +389,7 @@ export function buildRoom(c, spec) {
       const barrier = (x0, z0, len, az) => { let u = -len / 2; while (u < len / 2 - .8) { const L = seg(az ? x0 : x0 + u + 1.25, az ? z0 + u + 1.25 : z0, az); u += L; } };
       // a single round obstacle to hide behind
       const post = {
-        1: (x, z) => { const r = rand(); if (r < .4) crates(x, z); else if (r < .7) cart(x, z, rand() * 3, rand() < .5); else { lamppost(x, z); sack(x + .5, z + .3); } },
+        1: (x, z) => { const r = rand(); if (r < .28) crates(x, z); else if (r < .48) cart(x, z, rand() * 3, rand() < .5); else if (r < .68) { lamppost(x, z); sack(x + .5, z + .3); } else if (r < .85) leftStall(x, z); else noticeBoard(x, z); },
         2: (x, z) => rand() < .6 ? brokenCol(x, z, .4, 1 + rand() * 1.6) : urn(x, z, 1.2),
         3: (x, z) => rand() < .5 ? shardBell(x, z, .85, rand() * 6) : pulley(x, z, rand() < .5 ? -1 : 1),
         4: (x, z) => { pillar(x, z, .42, 3.1); if (rand() < .5) candle(x + .6, z); },
@@ -366,7 +399,7 @@ export function buildRoom(c, spec) {
       }[d] || ((x, z) => pillar(x, z));
       // the big piece a chamber is built round
       const big = {
-        1: (x, z) => { monument(x, z, rand() * 6, 1.2); lamppost(x - 1.4, z + 1); lamppost(x + 1.4, z + 1); },
+        1: (x, z) => { monument(x, z, rand() * 6, 1.2); obelisk(x, z - 1.75); lamppost(x - 1.4, z + 1); lamppost(x + 1.4, z + 1); },
         2: (x, z) => stump(x, z, 1.3, 1.8 + rand()),
         3: (x, z) => bell(x, z, rand() * 3, 1.15, 3.6),
         4: (x, z) => { dais(x, z, 3.4, 3.4, 2); brazier(x, z); solidAt(x, z, .5); for (const k of [-1, 1]) banner(x + k * 1.2, z - 1.4, 0, .6, 1.5, 2.6); },
@@ -655,8 +688,24 @@ export function buildRoom(c, spec) {
     }
   }
   dress(spec.lay === 'gate' ? 5 : spec.lay === 'spire' ? 9 : spec.d);
+  // soft contact shade where each solid thing meets the floor: one instanced draw
+  { const F = [...room.boxes.filter(b => b.w < 7 && b.d < 7).map(b => [b.x, b.z, b.w + .55, b.d + .55]), ...room.pillars.map(p => [p.x, p.z, p.r * 2.6 + .4, p.r * 2.6 + .4])];
+    if (F.length) { const im = new THREE.InstancedMesh(AO_GEO, aoMat(), F.length), M = new THREE.Matrix4();
+      F.forEach(([x, z, w, d], i) => { im.setMatrixAt(i, M.compose(new THREE.Vector3(x, .008, z), new THREE.Quaternion(), new THREE.Vector3(w, 1, d))); });
+      im.renderOrder = -1; im.frustumCulled = false; g.add(im); } }
   return room;
 }
+// a box with its edges taken off, so stone and timber catch the light along them
+const UNIT = new THREE.BoxGeometry(1, 1, 1);
+export function bevBox(w, h, d) {
+  const mn = Math.min(w, h, d); if (mn < .14) return new THREE.BoxGeometry(w, h, d);
+  const b = Math.min(.045, mn * .12), s = new THREE.Shape(), hw = w / 2 - b, hh = h / 2 - b;
+  s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.lineTo(-hw, -hh);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 1 }); geo.translate(0, 0, -(d - 2 * b) / 2); return geo;
+}
+const AO_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); let AO_M = null;
+function aoMat() { if (AO_M) return AO_M; const t = canvasTex('ao', 64, 64, (x, w, h) => { x.filter = 'blur(7px)'; x.fillStyle = 'rgba(0,0,0,.85)'; x.beginPath(); x.roundRect ? x.roundRect(15, 15, 34, 34, 8) : x.rect(15, 15, 34, 34); x.fill(); });
+  return AO_M = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .55 }); }
 
 // is (x, z) clear of this room's solids, with margin r?
 export function clearAt(room, x, z, r) {

@@ -6,7 +6,11 @@ export const G = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-.5, .78, .38).normalize() }, uSunCol: { value: new THREE.Color(.62, .64, .7) },
   uSky: { value: new THREE.Color(.13, .15, .18) }, uGnd: { value: new THREE.Color(.07, .06, .055) },
   uTorchPos: { value: new THREE.Vector3(0, -50, 0) }, uTorchCol: { value: new THREE.Color(1, .6, .22) },
-  uImpact: { value: 0 }, uDist: { value: 0 }, uHalf: { value: 6 }, uGrain: { value: .018 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
+  uImpact: { value: 0 }, uDist: { value: 0 },
+  // the room's own lights (lamps, braziers, tags): up to eight, nearest Ode first. xyz + reach, and colour * strength
+  uLP: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uLC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
+  // the city itself is lit cooler and lower than its people, so the lamps read as pools; the haze it falls away into
+  uEnvAmb: { value: 1 }, uEnvSun: { value: 1 }, uFog: { value: new THREE.Color(.1, .1, .1) }, uFogK: { value: 0 }, uOrn: { value: 0 }, uHalf: { value: 6 }, uGrain: { value: .018 }, uTapeCol: { value: new THREE.Color(.07, .62, .58) }, uView: { value: new THREE.Vector3(1, 1, 1).normalize() }
 };
 
 const NOISE = `
@@ -42,6 +46,7 @@ void main(){ vec3 n; vec3 p=siPos(n); vec4 wp=modelMatrix*vec4(p,1.);
 const SURF_F = `
 uniform float uTime,uImpact,uGrain,uControl,uSeize,uDesat,uDist,uHalf;
 uniform vec3 uSun,uSunCol,uSky,uGnd,uTorchPos,uTorchCol,uView,uTint,uTapeCol;
+uniform vec4 uLP[8]; uniform vec3 uLC[8]; uniform float uEnvAmb,uEnvSun,uFogK,uOrn; uniform vec3 uFog;
 varying vec3 vW,vN,vR; varying vec4 vCol,vFx;
 ${NOISE}
 void main(){
@@ -70,13 +75,31 @@ void main(){
   float mortar=1.-smoothstep(.014,.032,e), st=h21(cid*1.7+.3);
   alb*=.8+.24*st; alb*=.84+.26*fbm(vec3(g*1.6,st*9.)); alb*=.94+.09*n3(vec3(g*34.,2.));
   alb*=1.+.07*smoothstep(.1,.035,e)*(1.-mortar);
+  alb*=mix(vec3(1.),vec3(1.05,1.,.93),h21(cid+2.3))*mix(vec3(1.),vec3(.95,.99,1.04),h21(cid+8.1)); // each stone from a slightly different bed
+  vec2 cq=min(lp,vec2(L,.9)-lp); float chip=step(.78,h21(cid+4.4))*(1.-smoothstep(.05,.09+.05*h21(cid+1.),length(cq)+(n3(vec3(g*14.,4.))-.5)*.05)); // chipped corners
+  float stn=smoothstep(.6,.8,fbm(vec3(g*.32,11.)))*(.6+.4*n3(vec3(g*3.,2.))); alb=mix(alb,alb*vec3(.8,.76,.7),stn*.45); // old spills, worked into the stone
   float cr=1.-abs(n3(vec3(g*1.6,st*5.))*2.-1.); alb*=1.-.35*smoothstep(.985,.998,cr)*step(.82,st)*smoothstep(.02,.08,e);
   if(uDist>3.5&&uDist<4.5) alb*=mod(cid.x+cid.y,2.)<.5?.78:1.06; // the Halls: dark and pale marble, alternating
   if(uDist>3.5) { float v=abs(sin(g.x*2.+g.y*1.3+fbm(vec3(g*1.8,st))*7.)); alb*=1.-.22*smoothstep(.06,0.,v); spec=.25; }
   if(uDist>1.5&&uDist<2.5){ float wet=smoothstep(.55,.75,fbm(vec3(g*.6,4.))); alb*=1.-.28*wet; spec=mix(spec,.6,wet); alb=mix(alb,alb*vec3(.8,.9,1.05),wet); }
   if(uDist>2.5&&uDist<3.5){ float rs=smoothstep(.6,.85,fbm(vec3(g*.9,7.))); alb=mix(alb,alb*vec3(1.25,.85,.6),rs*.7); }
   float wd=min(uHalf-abs(g.x),uHalf-abs(g.y)); alb*=mix(.62,1.,smoothstep(0.,1.8,wd)); ao*=mix(.75,1.,smoothstep(0.,.7,wd));
-  alb=mix(alb,alb*.3,mortar); ao*=1.-mortar*.4;
+  alb=mix(alb,alb*.3,max(mortar,chip*.85)); ao*=1.-max(mortar,chip)*.4;
+  if(uOrn>.5){ // the border every Halcyon square is laid with: dark slate, a brass inlay each side, the seven-spoke rosette repeated
+   float bw=wd; vec2 bp=vec2(abs(g.x)>abs(g.y)?g.y:g.x,bw);
+   float band=smoothstep(.36,.4,bw)*smoothstep(1.24,1.2,bw);
+   if(band>0.){ vec3 sl=vec3(.24,.26,.27)*(.85+.25*fbm(vec3(g*2.,5.)))*(.9+.1*n3(vec3(g*30.,1.)));
+    float seg=fract(bp.x/1.4); float joint=smoothstep(.012,0.,abs(seg-.5)*1.4-.69);
+    vec2 q=vec2((seg-.5)*1.4,bw-.8); float r=length(q),a=atan(q.y,q.x);
+    float ros=smoothstep(.018,0.,abs(r-.25))+smoothstep(.02,0.,abs(fract(a/6.2832*7.)-.5)*r*.9)*step(.07,r)*step(r,.25)+smoothstep(.05,.03,r);
+    float wearB=.55+.45*n3(vec3(g*4.,9.));
+    sl=mix(sl,sl*.45,clamp(ros,0.,1.)*wearB); sl*=1.-joint*.5;
+    alb=mix(alb,sl,band); spec=mix(spec,.18,band); ao*=1.-band*.08; }
+   float inl=smoothstep(.022,.006,abs(bw-.4))+smoothstep(.022,.006,abs(bw-1.2));
+   alb=mix(alb,vec3(.6,.47,.24)*(.7+.4*n3(vec3(g*9.,3.))),inl*.85); spec=mix(spec,.7,inl);
+   // the drain channel inside the border, a grate every pace
+   float ch=smoothstep(1.34,1.37,bw)*smoothstep(1.58,1.55,bw); float bar=step(.62,abs(fract(bp.x/.2)-.5)*2.);
+   alb=mix(alb,mix(vec3(.035,.035,.04),vec3(.3,.27,.21)*(.8+.4*n3(vec3(g*20.,2.))),bar),ch*.92); spec=mix(spec,.4*bar,ch); ao*=1.-ch*.3*(1.-bar); }
   // the Cantors' sigil, worn into the floor at the heart of every square; brass at the gate
   float r=length(g),a=atan(g.y,g.x);
   float ring=smoothstep(.05,0.,abs(r-3.6))+smoothstep(.035,0.,abs(r-2.6));
@@ -129,7 +152,7 @@ void main(){
  }else { // the city beyond the walls: pale facades with dark windows, and now and then a lamp
   vec3 an=abs(n); vec2 uv=an.x>an.z?vec2(vW.z,vW.y):vec2(vW.x,vW.y);
   alb*=.85+.25*fbm(vec3(uv*.7,2.)); vec2 wc=floor(vec2(uv.x/1.3,uv.y/1.7)); vec2 wl=fract(vec2(uv.x/1.3,uv.y/1.7));
-  float win=step(.3,wl.x)*step(wl.x,.7)*step(.25,wl.y)*step(wl.y,.8)*step(an.y,.5)*step(2.,vW.y);
+  float win=step(.3,wl.x)*step(wl.x,.7)*step(.25,wl.y)*step(wl.y,.8)*step(an.y,.5)*max(step(2.,vW.y),step(vW.y,-1.6));
   float lit=step(.94,h21(wc+3.))*(.8+.2*sin(uTime*.7+h21(wc)*9.));
   alb=mix(alb,vec3(.03,.03,.05),win*(1.-lit)); alb=mix(alb,vec3(1.,.85,.6)*3.,win*lit);
   alb*=1.-.4*smoothstep(.04,0.,abs(fract(vW.y/5.1)-.5)-.48);
@@ -146,7 +169,12 @@ void main(){
   float edge=smoothstep(uControl+.22,uControl+.02,e)*step(.02,uControl)*(1.-mk);
   alb=mix(alb,vec3(.86,.85,.82)*(.92+.1*n3(R*60.)),mk); alb=mix(alb,vec3(.06,.05,.09),clamp(cr*(mk*.85+edge*.7),0.,1.)); spec=mix(spec,.5,mk); }
  float ndl=dot(n,uSun),w=ndl*.5+.5;
- vec3 lit=uSunCol*(w*w*.8+max(ndl,0.)*.4)+mix(uGnd,uSky,n.y*.5+.5);
+ float env=step(uControl,-.5);
+ vec3 amb=mix(uGnd,uSky,n.y*.5+.5); vec3 sunc=uSunCol;
+ if(env>.5){ float ag=dot(amb,vec3(.333)); amb=mix(vec3(ag),amb,.55)*vec3(.9,.97,1.12)*uEnvAmb; sunc*=uEnvSun; } // the city: cool, flat, lower
+ vec3 lit=sunc*(w*w*.8+max(ndl,0.)*.4)+amb;
+ for(int i=0;i<8;i++){ vec4 L=uLP[i]; if(L.w<=0.) continue; vec3 lv=L.xyz-vW; float d2=dot(lv,lv); float at=max(0.,1.-d2/(L.w*L.w)); at*=at;
+  lit+=uLC[i]*at*(max(dot(n,lv*inversesqrt(d2+.0001)),0.)*.8+.2); }
  vec3 tv=uTorchPos-vW; float td=dot(tv,tv); vec3 tl=normalize(tv);
  lit+=uTorchCol*(max(dot(n,tl),0.)*.85+.15)*(2.4/(1.+td*.8));
  float rim=pow(1.-max(dot(n,uView),0.),3.);
@@ -157,6 +185,9 @@ void main(){
   if(ign(gl_FragCoord.xy)<hole*1.5) discard; }
  col+=(h21(gl_FragCoord.xy*.71)-.5)*uGrain*(.35+lum); // a fine, still tooth to the surface; no crawling film grain
  col=mix(col,kind>6.5?vec3(.92,.9,.84):vec3(.008),uImpact);
+ if(env>.5&&uFogK>0.){ // the haze: whatever falls away below or beyond the square fades into the place's own air
+  float below=smoothstep(-.2,-3.4,vW.y), far=smoothstep(uHalf+1.5,uHalf+26.,length(vW.xz)), low=smoothstep(uHalf-2.5,uHalf+1.,max(abs(vW.x),abs(vW.z)))*smoothstep(1.2,0.,vW.y)*.18;
+  col=mix(col,uFog,clamp(max(below*.84,far*.7)+low,0.,1.)*uFogK); }
  col=col/(1.+col*.3);
  gl_FragColor=vec4(pow(max(col,0.),vec3(1./2.2)),1.);
 }`;
@@ -180,7 +211,7 @@ uniform vec3 uSun; uniform float uStretch; uniform vec2 uSkew;
 ${SKIN_V}
 void main(){ vec3 n; vec3 p=siPos(n); vec4 wp=modelMatrix*vec4(p,1.); float h=max(wp.y,0.);
  wp.xz-=uSun.xz/uSun.y*h*uStretch+uSkew*h; wp.y=.012; gl_Position=projectionMatrix*viewMatrix*wp; }`;
-const SHADOW_F = `uniform vec4 uShCol; void main(){ gl_FragColor=uShCol; }`;
+const SHADOW_F = `uniform vec4 uShCol; void main(){ gl_FragColor=vec4(uShCol.rgb,uShCol.a*.62); }`; // never pure black: the floor shows through
 
 export function surfMat(U, tint = [1, 1, 1]) {
   return new THREE.ShaderMaterial({ uniforms: { ...G, ...U, uTint: { value: new THREE.Color(...tint) } }, vertexShader: SURF_V, fragmentShader: SURF_F, side: THREE.DoubleSide });
