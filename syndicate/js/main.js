@@ -116,7 +116,7 @@
   let prevB = {}, navT = 0, usedPad = false;
   const setPad = on => { if (In.usingPad !== on) { In.usingPad = on; document.body.classList.toggle('pad', on); G.ui.refreshKeys(); } };
   window.addEventListener('mousemove', () => setPad(false)); window.addEventListener('keydown', () => setPad(false)); window.addEventListener('touchstart', () => setPad(false), { passive: true });
-  G.rumble = (ms, strong) => { try { const gp = In.gp && navigator.getGamepads()[In.gp]; if (In.usingPad && gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }); } catch (e) { } };
+  G.rumble = (ms, strong) => { try { const gp = In.gp != null && navigator.getGamepads()[In.gp]; if (In.usingPad && gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }); } catch (e) { } };
   // E or A with nothing quite in reach: the closest stall within a few steps is walked to and opened, rather than nothing happening
   G.reachNear = () => { const pl = W.walker.place; if (!pl || !pl.spots || G.ui.isOpen() || G.placing || G.talk) return false; let b = null, bd = 4.4; pl.spots.forEach(sp => { if (sp.x < -50 || (sp.isLocked && sp.isLocked())) return; const d = Math.hypot(sp.x - W.walker.x, sp.z - W.walker.z); if (d < bd) { bd = d; b = sp; } }); if (!b) return false; G.sfx('ui'); W.walkTo(b); return true; };
   function menuButtons() {
@@ -144,15 +144,18 @@
       if (dx && Math.abs(ey) > Math.max(r.height, q.height) * 0.75) return;
       if (along > 4) { const sc = along + perp * 2.5; if (sc < bs) { bs = sc; best = el; } }
     });
-    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); G.sfx('ui'); }
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); clearFoot(best); G.sfx('ui'); }
   }
+  // a sticky footer on a long card can sit over the row just focused: scroll the card until the row clears it
+  function clearFoot(el) { const cd = el.closest('.card'), ft = cd && cd.querySelector(':scope > .foot'); if (!ft || ft.contains(el)) return; const over = el.getBoundingClientRect().bottom - ft.getBoundingClientRect().top; if (over > 0) cd.scrollTop += over + 10; }
   let padT = 0;
   // B on a menu: the card's own way out, whatever it is called
   function padBack() { const pn = $('panel'); { const cd = pn.querySelector('.card'); if (cd && cd._back && cd._back()) return true; } let back = pn.querySelector('#x, #n, #rs'); if (!back || back.disabled || !back.offsetParent) back = [...pn.querySelectorAll('button')].filter(q => !q.disabled && q.offsetParent).find(q => /^(✕|×|back|done|close|step back|not now|not tonight|leave|leave (them|him|her) be|cancel|later|no|climb out|go back down|carry on|good|go on|keep fighting|back to [a-z ’']+)$/i.test(q.textContent.trim())); if (back) { back.click(); return true; } return false; }
   G._pad = { nav: (x, y) => navigate(x, y), back: padBack, list: () => menuButtons() };
   function pollPad(dt) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let gp = null; for (const p of pads) if (p && p.connected && p.mapping === 'standard' && p.index !== G.padReserved) { gp = p; break; }       // a pad lent to player two on the couch is not read for player one
+    let gp = null; if (G.versus && G.padReserved == null) for (const p of pads) if (p && p.connected && p.buttons.some(b => b && b.pressed)) { gp = p; break; }       // on the couch result card either player can answer
+    if (!gp) for (const p of pads) if (p && p.connected && p.mapping === 'standard' && p.index !== G.padReserved) { gp = p; break; }       // a pad lent to player two on the couch is not read for player one
     if (!gp) for (const p of pads) if (p && p.connected && p.index !== G.padReserved) { gp = p; break; }
     if (!gp) { In.pad = null; return; }
     In.gp = gp.index;
@@ -184,9 +187,9 @@
       if (hit(0) && list.includes(document.activeElement)) document.activeElement.click(); if (hit(1)) { const bk = document.querySelector('#dicebar #dback, #dicebar #dleave'); if (bk) bk.click(); }
     } else if (open || sc === 'title' || sc === 'create') {
       if (nx || ny) navigate(nx, ny);
-      const list = menuButtons(); if (list.length && !list.includes(document.activeElement)) refocus(list).focus({ preventScroll: true });
+      const list = menuButtons(), fresh = list.length && !list.includes(document.activeElement); if (fresh) refocus(list).focus({ preventScroll: true });
       { const ck = cardOf() + '#' + list.length; if (ck !== openCard) { if (cardOf() !== openCard.split('#')[0]) openAt = performance.now(); openCard = ck; } }
-      if (hit(0) && list.includes(document.activeElement) && performance.now() - openAt > (list.some(b => b.classList.contains('danger')) ? 1000 : 350)) document.activeElement.click();       // an A press carried over from the last screen does not buy, take or leave anything on a card that has just opened
+      if (hit(0) && !fresh && list.includes(document.activeElement) && performance.now() - openAt > (list.some(b => b.classList.contains('danger')) ? 1000 : 350)) document.activeElement.click();       // an A press carried over from the last screen does not buy, take or leave anything on a card that has just opened
       if (hit(4) || hit(5)) { const tabs = [...document.querySelectorAll('#panel .bsteps button')]; if (tabs.length) { const i = tabs.findIndex(b => b.classList.contains('sel')), j = Math.max(0, Math.min(tabs.length - 1, i + (hit(5) ? 1 : -1))); if (j !== i) { tabs[j].click(); G.sfx('ui'); const l2 = menuButtons(), f = l2.find(b => b.classList.contains('sel') && !b.closest('.bsteps')) || l2.find(b => !b.closest('.bsteps') && !isClose(b)); if (f) f.focus({ preventScroll: true }); } } }       // LB / RB step through the builder's tabs
       if (hit(1) || (paused && hit(9))) padBack();
     } else if (sc === 'hub' || sc === 'hideout') {

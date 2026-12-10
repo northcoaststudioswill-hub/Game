@@ -306,6 +306,7 @@
   };
 
   // ------------------------------------------------------------ character sheet
+  const slotKeys = () => G.input.usingPad ? ['LB', 'RB', 'Y'] : G.input.touch ? ['1', '2', '3'] : ['Q', 'E', 'R'];
   ui.sheet = function (msg) {
     const st = G.state, h = st.hero, C = G.CLASSES[h.cls], d = G.derive(h, st), sub = h.sub ? C.subs[h.sub] : null;
     let s = '<div class="card sheet"><div class="sh-top"><span id="sp"></span><div><h2>' + esc(h.name) + '</h2><p>Level ' + h.level + ' ' + G.RACES[h.race].name + ' ' + (sub ? sub.name + ' ' : '') + C.name + ' · ' + G.RANKS[G.rankOf(st.respect)].name + '</p>' +
@@ -320,8 +321,8 @@
       step(3, 'Subclass', sub ? sub.name : '', Object.values(C.subs).map(x => x.name).join(' or ')) +
       step(4, 'Feat', h.feats.length ? G.FEATS[h.feats[0]].name : 'Ability Improvement', 'Choose a feat') +
       step(5, 'Ultimate', A[C.ult].name, A[C.ult].name) + '</div><p class="dim"><b>How it plays:</b> ' + G.PLAY[h.cls] + '</p>';
-    s += '<h3>Loadout <span class="dim">· assign abilities to Q, E, R</span></h3>';
-    s += withRes(h.known.map(id => abCard(id, '<div class="slots">' + ['Q', 'E', 'R'].map((k, i) => '<button class="slot' + (h.slots[i] === id ? ' sel' : '') + '" data-slot="' + i + '" data-id="' + id + '">' + k + '</button>').join('') + '</div>')).join(''), h.cls);
+    s += '<h3>Loadout <span class="dim">· assign abilities to ' + slotKeys().join(', ') + '</span></h3>';
+    s += withRes(h.known.map(id => abCard(id, '<div class="slots">' + slotKeys().map((k, i) => '<button class="slot' + (h.slots[i] === id ? ' sel' : '') + '" data-slot="' + i + '" data-id="' + id + '">' + k + '</button>').join('') + '</div>')).join(''), h.cls);
     if (h.ult) s += withRes(abCard(h.ult, '<div class="slots"><span class="slot sel">F</span></div>'), h.cls);
     s += '<h3>Always available</h3>' + withRes(abCard(C.basic), h.cls) +
       '<div class="ab-row"><div class="ab-ic">' + G.icon({ icon: 'shield', color: '#ffe9a0' }) + '</div><div class="ab-tx"><b>' + G.PARRY_INFO[h.cls][0] + '</b><span class="tagk">Parry</span><span class="tagr r-Defense">Defense</span><small>8 ' + C.res + ' · ' + Math.round(((({ fighter: 0.30, rogue: 0.20, sorcerer: 0.27, cleric: 0.26, druid: 0.26, warlock: 0.27 })[h.cls] || 0.26) + (d.parry || 0) + Math.max(0, G.mod(h.stats.dex)) * 0.008) * 1000) + ' ms window</small><p>' + G.PARRY_INFO[h.cls][1] + ' Better weapons and armour widen the window. Miss it and you are open.</p></div></div>' +
