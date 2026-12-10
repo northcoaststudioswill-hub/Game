@@ -490,7 +490,7 @@ async function build(key, def, frac) { BUILT[key] = await buildCharacter(def, m 
     ready = true;
     await build('vell', VELL, .98); await build('mereth', MERETH, 1);
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
-  window.__game = { get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -650,6 +650,37 @@ const TOWER_LINES = ['From up here the hum is just a sound. You can hear where i
 function enterHalcyon() { radio = null; campPick = null; S.door(); rum(200, .3, .5); show(null); newRun(); }
 // dialogue: typed out, a line at a time
 const WHO = { SABLE: ['Sable', 'the static · courier', '#c9a8ff', 1.15], KESH: ['Kesh', 'a creature of the salt', '#e6e0c8', 1.6], VESPER: ['Vesper', 'the dragon', '#9ffcf2', .6], CALDER: ['Calder', 'the static · keeper of the fire', '#3fd6c8', 1], PELL: ['Pell', 'the static · wire and lamps', '#ffb347', 1.4], ODE: ['Ode', '', '#e6e0c8', 1.2], ORSOLO: ['Cantor Orsolo', 'the second of the seven · keeper of the north gate', '#a24cff', .7], HOLLIS: ['Hollis', 'the first of the seven', '#d2b4ff', .62] };
+// Hades-style portraits: the speaker's own model, rendered live as a bust beside the name, three-quarter on, cut out from the room
+const PRT = { W: 300, H: 375, rt: null, cam: new THREE.PerspectiveCamera(30, 300 / 375, .05, 40), buf: null, n: 0, box: new THREE.Box3(), cc: new THREE.Color() };
+function speakerObj(sp) {
+  const k = sp.toLowerCase(), m = run && run.meet && run.meet.who === k ? run.meet.a : null;
+  const a = m || (sp === 'ODE' ? pa : sp === 'CALDER' ? calder : sp === 'PELL' ? pell : sp === 'SABLE' ? sable : sp === 'KESH' ? keshC : sp === 'VESPER' ? (vesper || vesPerch) : (sp === 'ORSOLO' || sp === 'HOLLIS') && boss ? boss.a : null);
+  const o = a && (a.group || a.g); PRT.isA = !!(a && a.group); PRT.a = a; return o && o.parent && o.visible ? o : null;
+}
+function portraitSigil(W) {
+  const c = $('dlgP'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.strokeStyle = W[2]; g.fillStyle = W[2]; g.lineWidth = 6;
+  g.globalAlpha = .5; g.beginPath(); g.arc(c.width / 2, c.height * .55, c.width * .3, 0, 6.283); g.stroke(); g.globalAlpha = .9;
+  g.font = `900 ${c.width * .3 | 0}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(W[0].replace('Cantor ', '')[0], c.width / 2, c.height * .56); g.globalAlpha = 1;
+}
+function portraitFrame(force) {
+  if (!talk || !talk.sp || $('dlg').classList.contains('hidden')) return;
+  if (!force && (PRT.n++ % (O.q >= 2 ? 2 : 4))) return;
+  const o = speakerObj(talk.sp), W = WHO[talk.sp]; if (!o) { if (force) portraitSigil(W); return; }
+  if (!PRT.rt) { PRT.rt = new THREE.WebGLRenderTarget(PRT.W, PRT.H); PRT.buf = new Uint8Array(PRT.W * PRT.H * 4); PRT.img = new ImageData(PRT.W, PRT.H); }
+  // people: frame on the head itself. Kesh and Vesper: frame on the top of whatever they are
+  let h, y0, cx, cz, ty; const H = PRT.a.def && PRT.a.def.H;
+  if (H) { h = H * o.scale.y; cx = o.position.x; cz = o.position.z; y0 = o.position.y; ty = y0 + h * .84; }
+  else { const B = PRT.box.setFromObject(o); h = B.max.y - B.min.y; y0 = B.min.y; cx = (B.min.x + B.max.x) / 2; cz = (B.min.z + B.max.z) / 2; ty = y0 + h * .76; }
+  const yaw = PRT.isA ? o.rotation.y : Math.atan2(cam.position.x - cx, cam.position.z - cz);
+  const ang = yaw + (talk.sp === 'ODE' ? .55 : .45), vh = Math.max(.5, h * .5), dist = vh / 2 / Math.tan(15 * Math.PI / 180);
+  PRT.cam.position.set(cx + Math.sin(ang) * dist, ty + h * .04, cz + Math.cos(ang) * dist); PRT.cam.lookAt(cx, ty, cz); PRT.cam.updateMatrixWorld();
+  const prev = renderer.getRenderTarget(), ca = renderer.getClearAlpha(); renderer.getClearColor(PRT.cc);
+  renderer.setRenderTarget(PRT.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(o, PRT.cam);
+  renderer.readRenderTargetPixels(PRT.rt, 0, 0, PRT.W, PRT.H, PRT.buf); renderer.setRenderTarget(prev); renderer.setClearColor(PRT.cc, ca);
+  const d = PRT.img.data, row = PRT.W * 4; for (let y = 0; y < PRT.H; y++) d.set(PRT.buf.subarray((PRT.H - 1 - y) * row, (PRT.H - y) * row), y * row);
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 10 ? 255 : 0; // solid cutout: the surface shader writes soft alpha that lets the backdrop bleed through
+  $('dlgP').getContext('2d').putImageData(PRT.img, 0, 0);
+}
 function startTalk(who, then) {
   const t = pickTalk(who, tctx(), save.seen); if (!t) { if (then) then(); return; }
   if (t.id && !save.seen.includes(t.id)) { save.seen.push(t.id); store(); }
@@ -663,8 +694,8 @@ function nextLine() {
   talk.i++;
   if (talk.i >= talk.lines.length) { const f = talk.then; talk = null; $('dlg').classList.add('hidden'); S.ui('back'); if (state === 'play' && !boss) document.body.classList.remove('cine'); if (f) f(); return; }
   const [sp, line] = talk.lines[talk.i], W = WHO[sp]; talk.s = line; talk.n = 0; talk.sp = sp;
-  $('dlgWho').innerHTML = `${W[0]}<span>${W[1]}</span>`; $('dlgWho').style.color = W[2]; $('dlgT').textContent = ''; $('dlg').style.borderColor = W[2];
-  $('dlg').classList.remove('hidden');
+  $('dlgWho').innerHTML = `${W[0]}<span>${W[1]}</span>`; $('dlg').style.setProperty('--pc', W[2]); $('dlg').classList.toggle('odeP', sp === 'ODE'); $('dlgWho').style.color = W[2]; $('dlgT').textContent = ''; $('dlg').style.borderColor = W[2];
+  $('dlg').classList.remove('hidden'); portraitFrame(true);
   const a = sp === 'ODE' ? pa : talk.actor; if (a && a.play && !a.busy() && !a.slots.some(q => q.name === 'talk')) a.play('talk', { react: true, speed: .75 + Math.random() * .2 });
 }
 function keshGift() {
@@ -3496,6 +3527,6 @@ function frame(now) {
   if (hitstop > 0) { hitstop -= dt; dt *= .1; }
   impactT -= dt; G.uImpact.value = impactT > 0 ? 1 : 0; renderer.setClearColor(impactT > 0 ? 0xe8e4d8 : abyss);
   lighting(); update(dt); sceneFx(); updCamera(frz ? rdt : dt); A.music.update(raw > 0 && raw < .2 ? raw : .016, mood()); { const np = A.music.takeNowPlaying(); if (np) nowPlaying(np); }
-  if (O.q > 0) { gradeFrame(rdt); post.render(scene, cam); } else renderer.render(scene, cam); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
+  if (O.q > 0) { gradeFrame(rdt); post.render(scene, cam); } else renderer.render(scene, cam); portraitFrame(); drawOverlay(); hud(); hintFrame(raw > 0 && raw < .2 ? raw : .016); legend();
   requestAnimationFrame(frame);
 }

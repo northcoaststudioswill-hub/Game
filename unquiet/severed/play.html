@@ -247,6 +247,11 @@ body.touch #np.go{animation-name:npR}@keyframes npR{0%{opacity:0;transform:trans
 #prompt b{display:block;font:800 16px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase}#prompt small{font-size:10px;opacity:.6;letter-spacing:.06em}
 #dlg{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--sb));width:min(760px,92vw);box-sizing:border-box;background:rgba(10,12,10,.92);border:1px solid rgba(230,224,200,.12);border-left:4px solid var(--teal);padding:16px 20px 14px;cursor:pointer;animation:fin .25s ease both}
 #dlg .who{font:900 22px/1 var(--disp);letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px}#dlg .who span{font:500 10px var(--mono);letter-spacing:.14em;opacity:.5;color:var(--bone);margin-left:12px}
+#dlg{padding-left:208px;--pc:#3fd6c8;border-left-color:var(--pc)}
+#dlgP{position:absolute;inset:auto auto 0 6px;width:192px;height:240px;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 50% 58%,color-mix(in srgb,var(--pc) 32%,transparent),transparent 72%);-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);animation:pin2 .3s ease both}
+#dlg.odeP #dlgP{transform:scaleX(-1)}
+@keyframes pin2{from{opacity:0;translate:0 12px}}
+@media (max-width:640px){#dlg{padding-left:132px}#dlgP{width:124px;height:155px}}
 #dlg p{margin:0;font-size:15px;line-height:1.6;min-height:3.2em}
 #dlg .nx{position:absolute;right:14px;bottom:10px;opacity:.75;animation:blink 1.2s steps(1) infinite}
 kbd{font:700 11px var(--mono);border:1px solid #555;border-bottom-width:2px;padding:1px 6px;margin:0 1px;border-radius:3px;background:#161815;color:var(--bone)}
@@ -559,7 +564,7 @@ body.touch #legend{display:none!important}
 </div>
 <div id="tut" class="hidden"></div><div id="np"></div><div id="fps" class="hidden"></div><div id="padT"></div><div id="legend" class="hidden"></div><div id="hint" class="hidden"><b id="hintT"></b><p id="hintP"></p></div><div id="sndHint" class="hidden">♪ Click or press any key to start the music</div>
 <button id="prompt" class="hidden"></button>
-<div id="dlg" class="hidden"><div class="who" id="dlgWho"></div><p id="dlgT"></p><div class="nx"><span id="dlgNx"></span></div></div>
+<div id="dlg" class="hidden"><canvas id="dlgP" width="300" height="375"></canvas><div class="who" id="dlgWho"></div><p id="dlgT"></p><div class="nx"><span id="dlgNx"></span></div></div>
 
 <script type="module" src="./game.js"></script>
 </body>

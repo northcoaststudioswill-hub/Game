@@ -184,6 +184,10 @@ Vell's torn-off bells land on the deck and stay there as cover; strike one and i
 
 Every chamber outside the big fights has a few little clusters of breakable things by the walls and in the open: clay pots and crates in the Market and the Glazeworks, porcelain urns on the Stair, in the Halls and the Seven Seats, crates in the Bellyard, grave lamps in the Garden. A strike or a dash smashes them. About half drop a few glints, and now and then one holds a balm (more often when Ode is below half health).
 
+## Who's talking
+
+When someone speaks, the dialogue box shows their portrait beside their name and who they are, the way Hades does. The portrait is their own 3D model, rendered live as a three-quarter bust. It moves as they talk and reflects how they look right now: Ode's porcelain hands, outfits and gear. Each speaker's colour lights the backdrop and the box edge. Anyone who isn't in the scene gets a sigil with their initial instead.
+
 ## How rooms unfold
 
 A few rules borrowed from how Hades paces its chambers, rebuilt for Halcyon:
