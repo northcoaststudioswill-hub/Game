@@ -24,7 +24,8 @@ export class CameraRig {
     const cp = Math.cos(this.pitch);
     const want = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cp * this.dist);
     // collision: shorten the boom when something solid is in the way; never below terrain
-    if (world) {
+    if (world && opts.room) { if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4); } // rooms cut away the walls in front instead
+    else if (world) {
       let t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45);
       // boxed in (wall right behind): try swinging the boom higher over the obstacle before pulling it in
       if (t < 0.6 && loc === 'world') {
@@ -80,7 +81,7 @@ export class ViewManager {
       const sep = a.pos.distanceTo(b.pos);
       const lx = a.input.lx + b.input.lx, ly = (a.input.ly + b.input.ly);
       const lim = a.camLimits ? a.camLimits() : {};
-      this.shared.update(dt, { lx, ly }, mid, world, a.loc, { dist: lim.dist ? clamp(lim.dist + sep * 0.5, lim.dist, lim.dist + 5) : clamp(7 + sep * 0.75, 7, 22), ceiling: lim.ceiling, minPitch: lim.minPitch });
+      this.shared.update(dt, { lx, ly }, mid, world, a.loc, { dist: lim.dist ? clamp(lim.dist + sep * 0.5, lim.dist, lim.dist + 5) : clamp(7 + sep * 0.75, 7, 22), ceiling: lim.ceiling, minPitch: lim.minPitch, room: lim.room });
       if (!this.wasShared) { this.shared.yaw = a.rig.yaw; this.shared.first = true; }
       this.wasShared = true;
     } else this.wasShared = false;

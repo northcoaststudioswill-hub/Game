@@ -190,6 +190,24 @@ without pausing the other. One simulation runs the whole world.
   curled moustache, Kit's goggles and toolbelt…) and three idle habits of their own – checking a pocket watch,
   shading their eyes to look about, wiping their hands, stretching, tinkering – that they fall into when standing
   about. Players do too after a few seconds of stillness. The wardrobe adds beards, moustaches, bucket hats and top hats.
+* **Decorating Brightwater House**: open build mode indoors (or use "Decorate the house" by the door) to arrange
+  the living space. 22 pieces of glazed figurine furniture – sofas, armchairs, tables, chairs, lamps, plants and a potted
+  tree, three kinds of rug, floor cushions, a bookcase, dresser, grandfather clock, gramophone, valve radio, globe,
+  upright piano, fish tank, pet bed and bowls – each in several glazes ([up] cycles them, also on pieces already
+  placed). Pieces snap to a quarter-metre grid, keep the doorway and work spots clear, and go to storage when picked
+  up, ready to place again for free. The catalogue ([down]) also repaints the walls, floor and trim. Some pieces do
+  things: play the piano, wind the gramophone (it plays a soft waltz while you're home), listen to the valley
+  wireless (news and tomorrow's weather), check the clock, feed the fish, fill the pet bowls. A variety of furniture
+  and a room painted your way raise comfort. Interiors now use a dollhouse cutaway camera: walls between the camera
+  and the room fade out, so every room is easy to see and arrange (`src/sim/homedecor.js`, `src/gen/furniture.js`).
+* **Cats and dogs**: a stray cat and a stray dog hang about Brightwater House. Say hello once a day and offer treats
+  (fish for the cat; buns, chestnuts or fish for the dog) until they trust you, then take them home and pick a name.
+  Pets are porcelain figurines like everyone else – glossy eyes, blush cheeks, little brass joints, a collar with a tag
+  – generated from coat glazes, markings (socks, patches, tabby stripes, masks), ear and tail styles and size
+  (`src/gen/pet.js`). They follow whoever adopted them, come indoors with you, wait outside shops, catch up if you
+  drive off, and curl up in the pet bed at night. Dogs dig things up and bark at wildlife; cats groom, wander off and
+  come back with little gifts. Two pets who meet have a chase. Residents stop to say hello to them. Pet them daily,
+  share treats and fill the bowls to raise their hearts (Almanac → Pets). Up to two pets, one each in co-op.
 * **Travellers**: by day up to five generated visitors wander the valley – a fresh figurine each time (body, face,
   hair, outfit, glazes, hats, packs and trinkets all rolled by the character generator). They drift between the plaza,
   the park, the shore and the shopfronts, stop to take things in, wave back, nod as you pass, and tell you where

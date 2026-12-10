@@ -28,7 +28,7 @@ export class Emotes {
     else if (n) o.unshift({ label: `✋ High five ${n.def.name.split(' ')[0]}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
     if (g.wildlife.companions && g.wildlife.companions[p.slot]) o.push({ label: '🎶 Whistle for your companion', fn: () => { g.dialogue.close(p); g.wildlife.whistle(p); } });
     o.push({ label: '👕 Wardrobe · recolour clothes', fn: () => { g.dialogue.close(p); g.wardrobe.open(p); }, disabled: p.mode !== 'foot' });
-    o.push({ label: '🔨 Build mode', fn: () => { g.dialogue.close(p); g.builder.open(p); }, disabled: p.loc !== 'world' || p.mode !== 'foot' });
+    o.push({ label: '🔨 Build mode', fn: () => { g.dialogue.close(p); g.builder.open(p); }, disabled: (p.loc !== 'world' && p.loc !== 'home') || p.mode !== 'foot' });
     o.push({ label: '📷 Photo mode', fn: () => { g.dialogue.close(p); g.photo.open(p); } });
     o.push({ label: 'Close', fn: () => g.dialogue.close(p) });
     p.dialog = { kind: 'shop', title: 'Emote', sub: p.name, text: q ? `${q.name} is right here.` : 'Express yourself.', sel: 0, options: o };

@@ -80,7 +80,13 @@ export class Almanac {
       const marks = `${paid[c.id + ':half'] ? '◆' : '◇'}${paid[c.id + ':full'] ? '◆' : '◇'}`;
       rows.push({ label: `${c.icon} ${c.name}`, bar: w / 100, sub: c.have >= c.total ? 'Complete' : c.hint, right: `${c.have}/${c.total} ${marks}` });
     }
-    rows.push({ head: 'Home', label: `Comfort ${this.game.comfort()} · ${this.game.comfort() >= 2 ? 'sleep here to wake well rested' : 'display decor to make the house cosy'}`, sub: 'Decor on the shelves and a renovated house make for better sleep: you wake refreshed and heal as you go.' });
+    rows.push({ head: 'Home', label: `Comfort ${this.game.comfort()} · ${this.game.comfort() >= 2 ? 'sleep here to wake well rested' : 'display decor and furnish the house to make it cosy'}`, sub: 'Decor on the shelves, a renovated house, a variety of furniture and walls painted your way make for better sleep: you wake refreshed and heal as you go.' });
+    const P = this.game.pets;
+    if (P) {
+      const own = P.data.owned;
+      if (own.length) for (const r of own) rows.push({ head: own.indexOf(r) ? undefined : 'Pets', label: `${r.look.kind === 'cat' ? '🐈' : '🐕'} ${r.name}`, right: '♥'.repeat(Math.ceil(r.hearts / 2)) + '♡'.repeat(5 - Math.ceil(r.hearts / 2)), sub: `${this.game.players[r.owner] ? this.game.players[r.owner].name + '\'s' : 'Your'} ${r.look.kind} since day ${r.since}. Pet daily, share treats and fill the bowls at home.` });
+      else rows.push({ head: 'Pets', label: 'A stray cat and a stray dog hang about Brightwater House', sub: 'Say hello once a day and offer treats (fish for the cat; buns, chestnuts or fish for the dog) until they trust you.' });
+    }
     return rows;
   }
 }

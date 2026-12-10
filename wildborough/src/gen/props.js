@@ -5,6 +5,7 @@ import { M, glowM } from '../render/materials.js';
 import { part, group, roundedBox, sphere, cyl, torus, cone, capsule, lathe, arch, dome } from './geo.js';
 import { rng, TAU } from '../core/util.js';
 import { createTree } from './nature.js';
+import { F } from './furniture.js';
 
 const P = {};
 const TWO = new Map();
@@ -189,7 +190,7 @@ P.raceRing = (g, c) => {
 };
 export function createProp(type, cfg = {}) {
   const g = new THREE.Group(); g.name = type;
-  (P[type] || P.crate)(g, cfg);
+  (P[type] || F[type] || P.crate)(g, cfg);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; } });
   return g;
 }

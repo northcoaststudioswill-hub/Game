@@ -218,7 +218,7 @@ export class Player {
   /** Camera limits for the current location (interiors and caves have ceilings). */
   camLimits() {
     const it = this.game.interiors && this.game.interiors.get(this.loc);
-    if (it) return { dist: 5.0, ceiling: it.ceiling, minPitch: 0.45 };
+    if (it) return { dist: 6.4, ceiling: it.ceiling + 2.2, minPitch: 0.5, room: true };
     if (this.loc === 'dungeon') return { dist: 6.5, ceiling: 6.6, minPitch: 0.3 };
     if (this.loc === 'grotto') return { dist: 6, ceiling: 5, minPitch: 0.3 };
     return {};
@@ -230,7 +230,7 @@ export class Player {
     const lim = this.camLimits();
     const ph = this.photo, focus = this.focusPoint(); if (ph) focus.add(ph.off);
     this.rig.update(dt, shared ? null : this.input, focus, g.world, this.loc,
-      { behindYaw: this.yaw, moving: !ph && this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1 });
+      { behindYaw: this.yaw, moving: !ph && this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, room: lim.room, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1 });
   }
   cycleEquip(d) {
     const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive);

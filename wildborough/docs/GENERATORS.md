@@ -39,6 +39,22 @@ shoulders/elbows/wrists, hips/knees/ankles) with `gripL/gripR` sockets for held 
 Limb segments are sized from the body type so nothing interpenetrates at rest; the animator clamps joint ranges
 and computes a minimum arm abduction from chest width to prevent arm/torso clipping.
 
+## Pets – `createPet(cfg)` (`src/gen/pet.js`)
+
+```js
+createPet({ kind: 'cat'|'dog', coat, belly, accent, collar, pattern: 'solid'|'socks'|'patch'|'tabby'|'mask',
+  ears: 'pointy'|'tufted'|'floppy'|'perky'|'fold', tail: 'long'|'plume'|'wag'|'curl'|'stub', size, seed })
+petLook(kind, seed) // a random, pleasing combination
+```
+Returns `{ root, update(dt, ctx), parts }`; ctx `{ speed, state, look }` with states idle, walk, sit, lie, sleep,
+happy, beg, groom, dig, bark, eat.
+
+## Furniture – `createProp(type, { color })` (`src/gen/furniture.js`)
+
+armchair, bookcase, clock, gramophone, sideTable, pottedTree, roundRug, stripeRug, dresser, piano, fishTank, petBed,
+petBowl, floorCushions, globeStand, radio (plus sofa, table, chair, lamp, plant, rug from props.js). The catalogue,
+prices, colliders and glazes live in `FURNITURE` in `src/sim/homedecor.js`.
+
 ## Animation – `src/anim/animator.js`
 
 `new Animator(character).update(dt, ctx)` – ctx `{ state, speed, grounded, vy, turn, crouch, carry, groundL, groundR, lookAt, talking, steer, seatY }`.

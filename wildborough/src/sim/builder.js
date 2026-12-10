@@ -100,7 +100,8 @@ export class Builder {
   // ------------------------------------------------------------ build mode per player
   open(p) {
     const g = this.game;
-    if (p.loc !== 'world') { g.toast(p, 'Build mode works outdoors.'); return; }
+    if (p.loc === 'home' && g.homeDecor) return g.homeDecor.open(p);
+    if (p.loc !== 'world') { g.toast(p, 'Build mode works outdoors and at home.'); return; }
     if (p.mode !== 'foot') { g.toast(p, 'Hop out first.'); return; }
     if (p.dialog) g.dialogue.close(p); if (p.menuOpen) g.device.close(p);
     const last = this.data.last && this.data.last[p.slot];
@@ -131,6 +132,7 @@ export class Builder {
   }
   /** Called from Player.update while p.build is set (instead of the normal interact/tool/emote buttons). */
   control(p, pressed) {
+    if (p.build.home) return this.game.homeDecor.control(p, pressed);
     const g = this.game, b = p.build;
     if (p.loc !== 'world' || p.mode === 'vehicle' || p.mode === 'ko') return this.close(p);
     if (pressed.back || pressed.menu) { this.close(p); g.toast(p, 'Build mode off.'); return; }
@@ -216,6 +218,7 @@ export class Builder {
   }
   /** HUD prompt for a player in build mode. */
   hint(p) {
+    if (p.build.home) return this.game.homeDecor.hint(p);
     const b = p.build, def = this.def(p);
     const head = b.target ? `<span class="bm-item">✋ ${b.target.def.name}</span> [tool] pick up (+${fmtMoney(b.target.rec.paid ?? b.target.def.cost)})`
       : `<span class="bm-item">${def.icon} ${def.name} · ${fmtMoney(this.cost(def))}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
@@ -223,7 +226,7 @@ export class Builder {
   }
   update(dt) {
     for (const it of this.items.values()) if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
-    for (const p of this.game.players) if (p && p.build && (p.menuOpen || p.photo || p.loc !== 'world')) this.close(p);
+    for (const p of this.game.players) if (p && p.build && !p.build.home && (p.menuOpen || p.photo || p.loc !== 'world')) this.close(p);
     this.toys.update(dt);
   }
 }

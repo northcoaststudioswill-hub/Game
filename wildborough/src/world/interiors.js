@@ -51,23 +51,25 @@ export class Interiors {
     const ox = INTERIOR_ORIGIN[0] + index * 40, oz = INTERIOR_ORIGIN[2];
     const root = group(g.scene, { p: [ox, 0, oz], name: 'interior_' + id });
     const { w, d, h } = def;
-    part(root, roundedBox(w, 0.4, d, 0.1), M('wood', def.floor), { p: [0, -0.2, 0] });
+    const surf = { wall: [], floor: [], trim: [] };
+    surf.floor.push(part(root, roundedBox(w, 0.4, d, 0.1), M('wood', def.floor), { p: [0, -0.2, 0] }));
     for (let k = 0; k < 6; k++) part(root, roundedBox(w - 0.4, 0.02, 0.06, 0.01), M('wood', 'clay'), { p: [0, 0.005, -d / 2 + (k + 0.5) * d / 6], cast: false });
     const wallM = M('porcelain', def.wall), trimM = M('enamel', def.trim);
-    const wall = (x, z, ww, dd) => { const m = part(root, roundedBox(ww, h, dd, 0.12), wallM, { p: [x, h / 2, z] }); m.castShadow = false; };
-    wall(0, -d / 2 - 0.2, w + 0.8, 0.4); wall(-w / 2 - 0.2, 0, 0.4, d); wall(w / 2 + 0.2, 0, 0.4, d);
-    wall(-w / 4 - 0.6, d / 2 + 0.2, w / 2 - 1.2, 0.4); wall(w / 4 + 0.6, d / 2 + 0.2, w / 2 - 1.2, 0.4);
-    const lintel = part(root, roundedBox(2.6, h - 2.8, 0.4, 0.1), wallM, { p: [0, 2.8 + (h - 2.8) / 2, d / 2 + 0.2] }); lintel.castShadow = false;
-    const ceil = part(root, roundedBox(w + 0.8, 0.3, d + 0.8, 0.1), M('porcelain', 'cream'), { p: [0, h + 0.15, 0] }); ceil.castShadow = false;
-    for (const [x, z, ww, dd] of [[0, -d / 2 + 0.02, w, 0.1], [0, d / 2 - 0.02, w, 0.1]]) part(root, roundedBox(ww, 0.3, dd, 0.05), trimM, { p: [x, 0.15, z], cast: false });
+    const sides = { back: [], left: [], right: [], front: [], top: [] };
+    const wall = (x, z, ww, dd, side) => { const m = part(root, roundedBox(ww, h, dd, 0.12), wallM, { p: [x, h / 2, z] }); m.castShadow = false; surf.wall.push(m); sides[side].push(m); };
+    wall(0, -d / 2 - 0.2, w + 0.8, 0.4, 'back'); wall(-w / 2 - 0.2, 0, 0.4, d, 'left'); wall(w / 2 + 0.2, 0, 0.4, d, 'right');
+    wall(-w / 4 - 0.6, d / 2 + 0.2, w / 2 - 1.2, 0.4, 'front'); wall(w / 4 + 0.6, d / 2 + 0.2, w / 2 - 1.2, 0.4, 'front');
+    const lintel = part(root, roundedBox(2.6, h - 2.8, 0.4, 0.1), wallM, { p: [0, 2.8 + (h - 2.8) / 2, d / 2 + 0.2] }); lintel.castShadow = false; surf.wall.push(lintel); sides.front.push(lintel);
+    const ceil = part(root, roundedBox(w + 0.8, 0.3, d + 0.8, 0.1), M('porcelain', 'cream'), { p: [0, h + 0.15, 0] }); ceil.castShadow = false; sides.top.push(ceil);
+    for (const [x, z, ww, dd] of [[0, -d / 2 + 0.02, w, 0.1], [0, d / 2 - 0.02, w, 0.1], [-w / 2 + 0.02, 0, 0.1, d], [w / 2 - 0.02, 0, 0.1, d]]) surf.trim.push(part(root, roundedBox(ww, 0.3, dd, 0.05), trimM, { p: [x, 0.15, z], cast: false }));
     for (const s of [-1, 1]) for (const z of [-d / 4, d / 4]) { // glowing windows (sky/lamplight)
-      part(root, roundedBox(0.12, 1.6, 1.4, 0.1), glowM('#CFE6EC', 'window'), { p: [s * (w / 2 - 0.02), 2.0, z], cast: false });
-      part(root, roundedBox(0.16, 1.8, 1.6, 0.1), M('brass'), { p: [s * (w / 2 + 0.01), 2.0, z], cast: false });
+      sides[s < 0 ? 'left' : 'right'].push(part(root, roundedBox(0.12, 1.6, 1.4, 0.1), glowM('#CFE6EC', 'window'), { p: [s * (w / 2 - 0.02), 2.0, z], cast: false }));
+      sides[s < 0 ? 'left' : 'right'].push(part(root, roundedBox(0.16, 1.8, 1.6, 0.1), M('brass'), { p: [s * (w / 2 + 0.01), 2.0, z], cast: false }));
     }
     for (const x of [-w / 4, w / 4]) { part(root, sphere(0.35, 16, 12), glowM('butter', 'ilamp'), { p: [x, h - 0.5, 0], cast: false }); part(root, cyl(0.02, 0.02, 0.4, 6), M('brass'), { p: [x, h - 0.15, 0], cast: false }); }
     // door frame
-    part(root, roundedBox(2.6, 2.9, 0.2, 0.08), trimM, { p: [0, 1.45, d / 2 + 0.45], cast: false });
-    part(root, roundedBox(2.0, 2.6, 0.1, 0.08), M('glass', 'butter'), { p: [0, 1.3, d / 2 + 0.5], cast: false });
+    const frame = part(root, roundedBox(2.6, 2.9, 0.2, 0.08), trimM, { p: [0, 1.45, d / 2 + 0.45], cast: false }); surf.trim.push(frame); sides.front.push(frame);
+    sides.front.push(part(root, roundedBox(2.0, 2.6, 0.1, 0.08), M('glass', 'butter'), { p: [0, 1.3, d / 2 + 0.5], cast: false }));
     const col = g.world.col;
     const add = (c) => col.add({ ...c, x: c.x + ox, z: c.z + oz, loc: id });
     add({ type: 'box', x: 0, z: -d / 2 - 0.6, hx: w, hz: 0.6, y0: -2, y1: h + 1 });
@@ -78,12 +80,13 @@ export class Interiors {
     add({ type: 'box', x: 0, z: d / 2 + 1.4, hx: 1.6, hz: 0.6, y0: -2, y1: h + 1 });
     const fx = new THREE.Group(); root.add(fx);
     for (const [type, x, z, rot, cfg] of def.furniture) {
+      if (id === 'home' && ['sofa', 'rug', 'table', 'lamp', 'plant', 'chair'].includes(type)) continue; // arranged by HomeDecor
       const p = createProp(type, cfg); p.position.set(x, 0, z); p.rotation.y = rot; fx.add(p);
       const r = { bed: [0.85, 1.15, 0.7], sofa: [1.05, 0.5, 0.9], table: [0.75, 0.75, 0.85], shelf: [0.75, 0.25, 2], stove: [0.55, 0.4, 1], cabinet: [0.65, 0.35, 1.9], counter: [1.25, 0.4, 1.1], workbench: [1.15, 0.55, 1.1], board: [1.1, 0.3, 2.5], crate: [0.45, 0.45, 0.75], barrel: [0.45, 0.45, 0.95], researchDesk: [0.95, 0.5, 1.2], tablet: [0.8, 0.3, 2.3], column: [0.55, 0.55, 3] }[type];
       if (r) add({ type: 'box', x, z, hx: r[0], hz: r[1], rot, y0: -1, y1: r[2], walkable: type === 'crate' || type === 'bed' || type === 'table' });
     }
     bakeStatic(fx);
-    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop'].includes(id) };
+    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop'].includes(id), surf, sides };
     if (id === 'museum') it.open = [8, 21]; if (id === 'hall') it.open = [7, 18]; if (id === 'cafe') it.open = [6, 22]; if (id === 'store') it.open = [8, 20];
     this.list[id] = it;
     g.interactions.add({ id: 'exit_' + id, loc: id, pos: { x: ox, y: 0, z: oz + d / 2 - 0.2 }, r: 1.7, label: () => 'Go outside', act: (p) => this.exit(p) });
@@ -106,7 +109,8 @@ export class Interiors {
     if (it.decorG) it.root.remove(it.decorG);
     it.decorG = group(it.root);
     list.slice(0, it.def.decorSlots.length).forEach((d, i) => {
-      const [x, y, z] = it.def.decorSlots[i];
+      let [x, y, z] = it.def.decorSlots[i];
+      if (i === 6 || i === 7) { const tb = this.game.homeDecor && this.game.homeDecor.tableAt(); if (!tb) return; x = tb.x + (i === 6 ? -0.3 : 0.3); z = tb.z; }
       const type = { shell: 'shell', lamp: 'lamp', cog: 'cog', plant: 'plant', painting: 'painting' }[d];
       let o;
       if (type === 'shell') { o = new THREE.Group(); part(o, sphere(0.16, 14, 10), M('ceramic', 'cream'), { s: [1, 0.8, 1.3] }); part(o, torus(0.1, 0.04, 6, 14), M('ceramic', 'coral'), { p: [0, 0.08, 0] }); }
@@ -121,6 +125,13 @@ export class Interiors {
       else o = createProp(type, {}), o.scale.setScalar(type === 'painting' ? 0.7 : 0.6);
       o.position.set(x, y, z); it.decorG.add(o);
     });
+  }
+  /** Dollhouse cutaway: hide the walls (and ceiling) standing between this view's camera and the room. */
+  cutaway(loc, cp) {
+    const it = this.list[loc]; if (!it) return;
+    const { w, d, h } = it.def, lx = cp.x - it.origin.x, lz = cp.z - it.origin.z;
+    const vis = { back: lz > -d / 2, left: lx > -w / 2, right: lx < w / 2, front: lz < d / 2, top: cp.y < h };
+    for (const k in vis) for (const m of it.sides[k]) m.visible = vis[k];
   }
   enter(p, id) {
     const it = this.list[id];
