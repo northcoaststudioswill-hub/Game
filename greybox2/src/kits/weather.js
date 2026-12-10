@@ -10,7 +10,7 @@
    lightning and thunder), fog (the far fades out), snow (slow flakes). With "change" it moves between the kinds every
    few minutes, easing from one to the next. A trigger can do { "weather": "storm" } or { "hour": 21 }.
    kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind), kit.weather(). Events: 'night', 'day', 'weather' (kind). */
-GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 'enemies'] }, (gb) => {
+GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 'enemies', 'hiding'] }, (gb) => {
   const { scene, sun, hemi, sky, camera } = gb.render, SFX = gb.sound.SFX;
   const DN = gb.config.daynight || null, WC = gb.config.weather || null;
   const W = { hour: DN ? (DN.hour !== undefined ? DN.hour : 9) : 12, run: !!DN && DN.run !== false, perDay: ((DN && DN.dayMinutes) || 12) * 60, speed: 1,
@@ -73,6 +73,12 @@ GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 
   };
   const setWeather = (k) => { if (!KIND[k] || k === W.kind) return; W.from = W.kind; W.kind = k; W.mix = 0; gb.emit('weather', k); };
   const nightNow = () => W.hour < 6 || W.hour >= 20;
+  // The dark hides people (kits/hiding), unless they stand in the light of a glow; fog and storms hide a little too.
+  if (gb.hiding) gb.hiding.addFactor((c) => {
+    let k = W.kind === 'fog' ? 0.3 : W.kind === 'storm' ? 0.2 : 0;
+    if (nightNow() && !GLOWS.some((q) => q.light.intensity > 0.05 && q.light.position.distanceTo(c.state.pos) < (q.spec.radius || 10) * 0.6)) k = 1 - (1 - k) * 0.55;
+    return k;
+  });
   gb.phase('ui', (dt) => {
     if (!DN && !WC) return;
     if (W.run && !gb.frozen) W.hour = (W.hour + dt * 24 / W.perDay * W.speed) % 24;

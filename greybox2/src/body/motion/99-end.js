@@ -23,6 +23,11 @@
       if (c.off || !c.state || c.posedBy || c.creature) continue;   // posedBy: a kit draws it some other way (a beast form)
       as(c, () => {
         pose(dt, t); poseFlinch(); shoulderRhythm(); plantOnGround(dt);
+        if (c.state.slip && !c.creature && c.nodes.shoulderL) {   // slipping down a steep hillside: arms out, wheeling
+          const N = c.nodes;
+          for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(-0.4 + 0.9 * Math.sin(t * 11 + s), 0, s * 1.2); N['elbow' + S].rotation.x = -0.3; }
+          N.spine2.rotation.x -= 0.25;
+        }
         for (const f of AFTER) f(c, dt, t);
       });
     }

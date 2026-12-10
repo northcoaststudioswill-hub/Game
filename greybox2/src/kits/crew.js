@@ -16,7 +16,7 @@
    Hits on them: a Scout takes 3, a Tech 2 (a heavy hit counts twice); before that, a hit staggers them. Down for good,
      they stay down. Losing them: out of sight for 4 s (6 for a Tech), they search where she was last seen ("?"),
      then calm down and go back to their route. */
-GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast', 'levelkit'] }, (gb) => {
+GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast', 'levelkit', 'nav', 'hiding'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const ROLE = {
     scout: { hp: 3, run: 1, walk: 0.35, reach: 1.7, windup: 0.5, throwCD: 4, colors: { spine: 0x5a4fcf, bone: 0xd9dcef } },
@@ -61,6 +61,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       for (const h of players()) {
         const hp = new T.Vector3(h.state.pos.x, h.state.pos.y + 1, h.state.pos.z), d = eye.distanceTo(hp);
         const ang = Math.atan2(hp.x - eye.x, hp.z - eye.z) - c.state.yaw;
+        if (gb.hiding && d > Math.max(2.2, 25 * (1 - gb.hiding.hidden(h)))) continue;   // hidden in tall grass, or the dark
         if (d < bd && (S.mode !== 'patrol' || d < 5 || Math.cos(ang) > 0.35) && L.lineClear(eye, hp)) { bd = d; S.sees = h; }
       }
     }
@@ -74,7 +75,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     }
   }
   // ---- the brains
-  const go = (c, x, z, speed) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); c.intent.world = true; if (d < 0.3) { c.intent.wx = c.intent.wz = 0; return d; } c.intent.wx = dx / d * speed; c.intent.wz = dz / d * speed; return d; };
+  const go = (c, x, z, speed) => { if (gb.nav) return gb.nav.steer(c, x, z, speed, { target: c.crewMember && c.crewMember.target }); const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); c.intent.world = true; if (d < 0.3) { c.intent.wx = c.intent.wz = 0; return d; } c.intent.wx = dx / d * speed; c.intent.wz = dz / d * speed; return d; };
   function crewBrain(c, dt) {
     const S = c.crewMember, I = c.intent, P = c.state, R = ROLE[S.role];
     I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false;
@@ -111,7 +112,9 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       if (gb.time.t - S.bumpT > 0.85) S.side = -S.side;
       return;
     }
-    I.wx = fx * R.run; I.wz = fz * R.run; I.sprint = d > 4;
+    if (gb.nav && !gb.nav.clear(P.pos.x, P.pos.z, hp.x, hp.z)) go(c, hp.x, hp.z, R.run);   // something in the way: the path round it
+    else { I.wx = fx * R.run; I.wz = fz * R.run; }
+    I.sprint = d > 4;
     // The level: a gate between them with its lever nearby gets pulled; blocked, they head for a door or hop over.
     const LK = gb.levelkit && gb.levelkit.LK;
     if (LK && Math.floor(S.t * 2) !== Math.floor((S.t - dt) * 2)) findLeverInWay(c, h);

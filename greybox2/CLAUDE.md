@@ -21,7 +21,7 @@ source files:
 | `src/runtime/` | `prelude.js` (globals, `GB.module`), `boot.js` (things, events, settings, the loop, `window.greybox`) |
 | `src/core/` | render, input, level, materials (floors, textures, the look), camera, ui, sound, tune, batch |
 | `src/body/` | character, rig (humanoid skeletons), hero, motion/ (movement, ragdoll), creatures/ |
-| `src/kits/` | game systems, one file each: health, hud, enemies, economy, quests, menus, levelgen, mapkinds (maze, keep, island, tower, rooftops, skycourse, obstacle), areagen (the slider area generator), terrain (hills, lakes, cliffs), nav (path-finding), skills, online (room codes), looks, brief, maker, sidepanel, missions, items, levelkit, combat, powers, crew, editor, story, scenes, replay, catalogue, find, pieces (props, poses), library (data from other games), setpieces, pitch (the prompter), changes (plain-word edits), studio ... |
+| `src/kits/` | game systems, one file each: health, hud, enemies, economy, quests, menus, levelgen, mapkinds (maze, keep, island, tower, rooftops, skycourse, obstacle), areagen (the slider area generator), terrain (hills, lakes, cliffs), nav (path-finding), hiding (tall grass, the dark), skills, online (room codes), looks, brief, maker, sidepanel, missions, items, levelkit, combat, powers, crew, editor, story, scenes, replay, catalogue, find, pieces (props, poses), library (data from other games), setpieces, pitch (the prompter), changes (plain-word edits), studio ... |
 | `src/content/` | packs switched on per game: yard, city/, dog, mount |
 | `tests/specs/NN-name.js` | Playwright specs; `tests/run.js` runs them; `tests/bot.js` plays the game for minutes |
 | `examples/` | game files to start from or test with (training yard, v22 world) |
@@ -134,6 +134,10 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   dog and cast brains use it. `kit.navPath(x0, z0, x1, z1)`, `kit.navWalkable(x, z)`.
 - Enemies notice gradually: a meter over the head fills (faster close, slower when she crouches or keeps still; kind
   field `notice`, 0 = at once). Half full: mode 'suspect' ("?", stares), then searches if she hides. Full: alert.
+- Hiding: `{ "type": "tallgrass", "area": [x0, z0, x1, z1], "height" }` (kits/hiding). Crouched in it she is nearly
+  invisible beyond 2 m; night (away from glows), fog and storms hide too. `gb.hiding.hidden(c)` 0..1 shortens enemy and
+  guard sight; a "Hidden" eye shows on screen. Sneaking prompts put tall grass between the start and the foes.
+  Enemies waiting their turn spread round her; guards (kits/crew) path round walls too.
 - The dog bites foes chasing its owner (`help: false` stops it), growls at foes that have not seen her, and stays or
   comes (`kit.dogCommand('stay' | 'come' | 'help' | 'calm')`, Menu > Dog: stay / come).
 - Hillsides steeper than `motion.slipSlope` (0.8) slide her down; a slide (crouch while running) on a downhill keeps

@@ -17,7 +17,7 @@
    and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
    (with kits/health), it runs, then comes back. It walks round walls and cliffs (kits/nav).
    Events: 'enemyAlert' (c), 'enemySuspect' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
-GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast', 'nav'] }, (gb) => {
+GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast', 'nav', 'hiding'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const KINDS = Object.assign({
     grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
@@ -46,6 +46,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       for (const h of targets()) {
         const hp = posOf(h), tp = new T.Vector3(hp.x, hp.y + 1, hp.z), d = eye.distanceTo(tp);
         if (d > bd) continue;
+        if (gb.hiding && d > Math.max(2.2, K.sight * (1 - gb.hiding.hidden(h)))) continue;   // hidden in tall grass, or the dark
         const ang = Math.atan2(tp.x - eye.x, tp.z - eye.z) - P.yaw, cos = Math.cos(Math.atan2(Math.sin(ang), Math.cos(ang)));
         const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' && E.mode !== 'suspect' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
         if (inCone && L.lineClear(eye, tp)) { bd = d; E.sees = h; }
@@ -56,7 +57,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       if (isCalm(E)) {   // it takes a moment to be sure: faster close up, slower if she is crouched and still
         const h = E.sees, hp = posOf(h), d = Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z);
         const hid = h.state && h.state.crouch ? 2 : 1, still = h.state && Math.hypot(h.state.vel.x, h.state.vel.z) < 0.5 ? 1.4 : 1;
-        const time = (K.notice === undefined ? 0.5 : K.notice) * (0.4 + 1.6 * d / K.sight) * hid * still;
+        const time = (K.notice === undefined ? 0.5 : K.notice) * (0.4 + 1.6 * d / K.sight) * hid * still * (1 + 2 * (gb.hiding ? gb.hiding.hidden(h) : 0));
         E.sus = d < 2.5 || time <= 0 ? 1 : Math.min(1, E.sus + dt / time);
         if (E.sus >= 1) alert(c);
         else if (E.sus > 0.35 && E.mode !== 'suspect') { E.was = E.mode; E.mode = 'suspect'; E.t = 0; mark(c, '?'); gb.emit('enemySuspect', c); }
@@ -135,9 +136,16 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       return;
     }
     if (d < K.reach + (K.attack === 'charge' ? 5 : 0.2) && myTurn) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
-    if (!myTurn && d < 5) {   // not its turn: circle round at a distance
-      const tx = -dz / d * E.side, tz = dx / d * E.side, out = d < 3.2 ? -0.6 : d > 4.2 ? 0.6 : 0;
-      I.wx = (tx + dx / d * out) * 0.5 * sp; I.wz = (tz + dz / d * out) * 0.5 * sp; P.yaw = Math.atan2(dx, dz); return;
+    if (!myTurn && d < 7) {   // not its turn: take a place round her (the waiting ones spread out, so she is surrounded)
+      const wait = ENEMIES.filter((o) => !o.off && !o.enemy.dead && o.enemy.group === E.group && o.enemy.target === h && !o.enemy.atk && o.enemy.mode === 'chase' && o.enemy.K.attack !== 'ranged');
+      const busy = ENEMIES.find((o) => !o.off && o.enemy.atk && o.enemy.target === h), ref = busy || wait[0] || c;
+      const a0 = Math.atan2(ref.state.pos.x - hp.x, ref.state.pos.z - hp.z), i = wait.indexOf(c), n = wait.length + (busy ? 1 : 0);
+      const a = a0 + (i + (busy ? 1 : 0)) * Math.PI * 2 / Math.max(2, n) + (busy ? 0 : 0.0001), R = 3.7;
+      const sx = hp.x + Math.sin(a) * R, sz = hp.z + Math.cos(a) * R;
+      if (Math.hypot(sx - P.pos.x, sz - P.pos.z) > 0.6) go(sx, sz, 0.55 * sp, h);
+      else { const tx = -dz / d * E.side, tz = dx / d * E.side; I.wx = tx * 0.15 * sp; I.wz = tz * 0.15 * sp; }   // there: shuffle, watching her
+      E.slot = [sx, sz];
+      P.yaw = Math.atan2(dx, dz); return;
     }
     go(hp.x, hp.z, sp, h); I.sprint = d > 5;
     const moved = Math.hypot(P.vel.x, P.vel.z);

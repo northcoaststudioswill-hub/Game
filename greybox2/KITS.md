@@ -501,7 +501,7 @@ kit: `lockOn`, `lockTarget`
 
 ## crew
 
-*kits · on · needs character, motion, level, sound, render, ui, camera, rig, hero · uses items, cast, levelkit*
+*kits · on · needs character, motion, level, sound, render, ui, camera, rig, hero · uses items, cast, levelkit, nav, hiding*
 
 ```
 CREW: a security firm's field crew that hunts shapeshifters (from greybox v22's 25-crew.js and 25-security.js).
@@ -604,7 +604,7 @@ kit: `edit`, `editAdd`, `editCursor`, `editDelete`, `editDuplicate`, `editing`, 
 
 ## enemies
 
-*kits · on · needs character, motion, level, sound, render, ui, hero · uses health, items, cast, nav*
+*kits · on · needs character, motion, level, sound, render, ui, hero · uses health, items, cast, nav, hiding*
 
 ```
 ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enemies are things:
@@ -716,6 +716,23 @@ kit.kill(c), kit.revive(c). Events: 'hurt' (c, amount, from), 'healed' (c, amoun
 ```
 
 kit: `damage`, `heal`, `health`, `kill`, `revive`, `setMaxHealth`
+
+## hiding
+
+*kits · on · needs level, render, character, ui · uses hero*
+
+```
+HIDING: places to hide from enemies. Tall grass is a thing:
+{ "type": "tallgrass", "area": [x0, z0, x1, z1], "height": 1.1, "color": "#79a848" }
+Crouched in tall grass you are hard to see (an enemy has to be within about 2 m); standing still in it helps a
+little, walking through it less. At night (kits/weather) everyone is harder to see, unless they stand near a lit
+glow. Enemies (kits/enemies) and guards read gb.hiding.hidden(c): 0 = in plain sight, 0.9 = nearly invisible; it
+shortens how far they see you and slows their noticing meter. A small "Hidden" eye shows on screen while you are
+well hidden and there are enemies about. The grass sways and parts round anyone walking through it.
+Kit: kit.tallGrass(x0, z0, x1, z1, height), kit.hidden(c) -> 0..1, kit.inGrass(x, z).
+```
+
+kit: `hidden`, `inGrass`, `tallGrass`
 
 ## hud
 
@@ -1007,6 +1024,7 @@ clear. The grid rebuilds by itself when blocks, terrain or the room change.
 gb.nav.steer(c, x, z, speed)   walks c towards (x, z) by its intent, round walls and cliffs; returns the distance
 left in a straight line (enemies, the dog and cast brains use it)
 gb.nav.path([x, z], [x, z])     the way as [[x, z], ...] (null when there is none)
+gb.nav.clear(x0, z0, x1, z1)    is the straight line walkable?
 Characters near each other step apart a little (no walking through each other).
 Kit: kit.navPath(x0, z0, x1, z1), kit.navWalkable(x, z), kit.navInfo(). Event: 'navBuilt'.
 ```
@@ -1567,7 +1585,7 @@ kit: `addPedestrian`, `knockPedestrian`, `pedestrians`
 
 ## weather
 
-*kits · on · needs render, camera, sound · uses missions, enemies*
+*kits · on · needs render, camera, sound · uses missions, enemies, hiding*
 
 ```
 WEATHER: a sky that moves through the day, and rain, storms, fog and snow.

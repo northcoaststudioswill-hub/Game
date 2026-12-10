@@ -521,6 +521,13 @@
       N['elbow' + S].rotation.x = -0.3 * w;
       curlFingers(S, s, 0.3);
     }
+    if (P.act.hill) {   // sledding down a hill: sat back, both feet forward, arms out for balance, leaning into the turn
+      const v = Math.hypot(P.vel.x, P.vel.z) || 1, h = Math.atan2(P.vel.x, P.vel.z), dh = Math.atan2(Math.sin(h - (P.act.lastH === undefined ? h : P.act.lastH)), Math.cos(h - (P.act.lastH === undefined ? h : P.act.lastH)));
+      P.act.lastH = h; P.act.lean = damp(P.act.lean || 0, clamp(dh / Math.max(dt, 1e-3) * 0.25, -0.5, 0.5), 6, dt);
+      N.hipR.rotation.x = -0.8; N.kneeR.rotation.x = 0.25; N.ankleR.rotation.x = 0.3;
+      for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(0.2, 0, s * (1.1 + 0.25 * Math.sin(t * 9 + s) * Math.min(1, v / 10))); N['elbow' + S].rotation.x = -0.2; }
+      N.spine2.rotation.z = -P.act.lean; N.neck.rotation.z = P.act.lean * 0.5;
+    }
     rig.position.set(P.pos.x, P.visY, P.pos.z);
     rig.rotation.y = P.yaw;
     N.pelvis.position.y = lerp(1.0, 0.42, w);

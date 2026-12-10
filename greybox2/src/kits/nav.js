@@ -6,6 +6,7 @@
      gb.nav.steer(c, x, z, speed)   walks c towards (x, z) by its intent, round walls and cliffs; returns the distance
                                      left in a straight line (enemies, the dog and cast brains use it)
      gb.nav.path([x, z], [x, z])     the way as [[x, z], ...] (null when there is none)
+     gb.nav.clear(x0, z0, x1, z1)    is the straight line walkable?
 
    Characters near each other step apart a little (no walking through each other).
    Kit: kit.navPath(x0, z0, x1, z1), kit.navWalkable(x, z), kit.navInfo(). Event: 'navBuilt'. */
@@ -200,7 +201,8 @@ GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
     I.wx = dx * speed * slow; I.wz = dz * speed * slow;
     return dd;
   }
-  return { path, steer, walkable, grid: G,
+  const clear = (ax, az, bx, bz) => { ensure(); return lineOpen(ax, az, bx, bz, true); };
+  return { path, steer, walkable, clear, grid: G,
     kit: {
       navPath: (x0, z0, x1, z1) => path([x0, z0], [x1, z1]),
       navWalkable: (x, z) => walkable(x, z),

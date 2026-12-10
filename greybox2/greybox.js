@@ -3810,6 +3810,13 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       N['elbow' + S].rotation.x = -0.3 * w;
       curlFingers(S, s, 0.3);
     }
+    if (P.act.hill) {   // sledding down a hill: sat back, both feet forward, arms out for balance, leaning into the turn
+      const v = Math.hypot(P.vel.x, P.vel.z) || 1, h = Math.atan2(P.vel.x, P.vel.z), dh = Math.atan2(Math.sin(h - (P.act.lastH === undefined ? h : P.act.lastH)), Math.cos(h - (P.act.lastH === undefined ? h : P.act.lastH)));
+      P.act.lastH = h; P.act.lean = damp(P.act.lean || 0, clamp(dh / Math.max(dt, 1e-3) * 0.25, -0.5, 0.5), 6, dt);
+      N.hipR.rotation.x = -0.8; N.kneeR.rotation.x = 0.25; N.ankleR.rotation.x = 0.3;
+      for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(0.2, 0, s * (1.1 + 0.25 * Math.sin(t * 9 + s) * Math.min(1, v / 10))); N['elbow' + S].rotation.x = -0.2; }
+      N.spine2.rotation.z = -P.act.lean; N.neck.rotation.z = P.act.lean * 0.5;
+    }
     rig.position.set(P.pos.x, P.visY, P.pos.z);
     rig.rotation.y = P.yaw;
     N.pelvis.position.y = lerp(1.0, 0.42, w);
@@ -4666,6 +4673,11 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       if (c.off || !c.state || c.posedBy || c.creature) continue;   // posedBy: a kit draws it some other way (a beast form)
       as(c, () => {
         pose(dt, t); poseFlinch(); shoulderRhythm(); plantOnGround(dt);
+        if (c.state.slip && !c.creature && c.nodes.shoulderL) {   // slipping down a steep hillside: arms out, wheeling
+          const N = c.nodes;
+          for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(-0.4 + 0.9 * Math.sin(t * 11 + s), 0, s * 1.2); N['elbow' + S].rotation.x = -0.3; }
+          N.spine2.rotation.x -= 0.25;
+        }
         for (const f of AFTER) f(c, dt, t);
       });
     }
@@ -7745,6 +7757,7 @@ GB.layer = 'kits';
      gb.nav.steer(c, x, z, speed)   walks c towards (x, z) by its intent, round walls and cliffs; returns the distance
                                      left in a straight line (enemies, the dog and cast brains use it)
      gb.nav.path([x, z], [x, z])     the way as [[x, z], ...] (null when there is none)
+     gb.nav.clear(x0, z0, x1, z1)    is the straight line walkable?
 
    Characters near each other step apart a little (no walking through each other).
    Kit: kit.navPath(x0, z0, x1, z1), kit.navWalkable(x, z), kit.navInfo(). Event: 'navBuilt'. */
@@ -7939,7 +7952,8 @@ GB.module('nav', { needs: ['level', 'character'] }, (gb) => {
     I.wx = dx * speed * slow; I.wz = dz * speed * slow;
     return dd;
   }
-  return { path, steer, walkable, grid: G,
+  const clear = (ax, az, bx, bz) => { ensure(); return lineOpen(ax, az, bx, bz, true); };
+  return { path, steer, walkable, clear, grid: G,
     kit: {
       navPath: (x0, z0, x1, z1) => path([x0, z0], [x1, z1]),
       navWalkable: (x, z) => walkable(x, z),
@@ -8424,6 +8438,114 @@ GB.module('missions', { needs: ['character', 'motion', 'hero', 'ui', 'sound', 'r
     } };
 });
 
+// ===== kits/hiding  (src/kits/hiding.js)
+GB.layer = 'kits';
+/* HIDING: places to hide from enemies. Tall grass is a thing:
+
+     { "type": "tallgrass", "area": [x0, z0, x1, z1], "height": 1.1, "color": "#79a848" }
+
+   Crouched in tall grass you are hard to see (an enemy has to be within about 2 m); standing still in it helps a
+   little, walking through it less. At night (kits/weather) everyone is harder to see, unless they stand near a lit
+   glow. Enemies (kits/enemies) and guards read gb.hiding.hidden(c): 0 = in plain sight, 0.9 = nearly invisible; it
+   shortens how far they see you and slows their noticing meter. A small "Hidden" eye shows on screen while you are
+   well hidden and there are enemies about. The grass sways and parts round anyone walking through it.
+   Kit: kit.tallGrass(x0, z0, x1, z1, height), kit.hidden(c) -> 0..1, kit.inGrass(x, z). */
+GB.module('hiding', { needs: ['level', 'render', 'character', 'ui'], uses: ['hero'] }, (gb) => {
+  const L = gb.level, { scene } = gb.render;
+  const PATCHES = [], FACTORS = [];
+  const blade = new T.ConeGeometry(0.05, 1, 3, 1, true); blade.translate(0, 0.5, 0);
+  const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpP = new T.Vector3(), tmpE = new T.Euler();
+  let seed = 1;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  function makeGrass(s) {
+    const [x0, z0, x1, z1] = s.area || [-2, -2, 2, 2], h = s.height || 1.1;
+    const area = Math.max(0.5, (x1 - x0) * (z1 - z0)), n = Math.min(4000, Math.round(area * 14));
+    const mat = new T.MeshLambertMaterial({ color: new T.Color(s.color || '#79a848'), side: T.DoubleSide, emissive: new T.Color(s.color || '#79a848').multiplyScalar(0.18) });
+    const mesh = new T.InstancedMesh(blade, mat, n);
+    mesh.userData.noBatch = true; mesh.castShadow = false; mesh.receiveShadow = true;
+    seed = Math.abs(Math.round(x0 * 73 + z0 * 131 + x1 * 7)) % 2147483646 + 1;
+    const blades = [];
+    for (let i = 0; i < n; i++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0), y = L.base(x, z);
+      const bh = h * (0.6 + rnd() * 0.6), lean = (rnd() - 0.5) * 0.5, yaw = rnd() * Math.PI * 2;
+      blades.push({ x, y: y < -50 ? 0 : y, z, h: bh, lean, yaw, bend: 0, bx: 0, bz: 0, ph: rnd() * 6.28 });
+    }
+    const col = new T.Color();
+    for (let i = 0; i < n; i++) { col.set(s.color || '#79a848').offsetHSL((rnd() - 0.5) * 0.04, 0, (rnd() - 0.5) * 0.12); mesh.setColorAt(i, col); }
+    const P = { spec: s, x0, z0, x1, z1, h, mesh, blades, mat };
+    pose(P, 0);
+    scene.add(mesh);
+    PATCHES.push(P);
+    return P;
+  }
+  // Each blade: its own lean, a breeze, and bent away from anyone close.
+  function pose(P, t) {
+    const B = P.blades;
+    for (let i = 0; i < B.length; i++) {
+      const b = B[i], sway = 0.08 * Math.sin(t * 1.7 + b.ph + b.x * 0.3);
+      tmpE.set(b.lean + sway + b.bz, b.yaw, b.bx, 'YXZ'); tmpQ.setFromEuler(tmpE);
+      tmpS.set(1, b.h, 1); tmpP.set(b.x, b.y, b.z);
+      tmpM.compose(tmpP, tmpQ, tmpS); P.mesh.setMatrixAt(i, tmpM);
+    }
+    P.mesh.instanceMatrix.needsUpdate = true;
+  }
+  const inPatch = (P, x, z, pad) => x > P.x0 - (pad || 0) && x < P.x1 + (pad || 0) && z > P.z0 - (pad || 0) && z < P.z1 + (pad || 0);
+  const grassAt = (x, z) => PATCHES.find((P) => inPatch(P, x, z)) || null;
+  gb.phase('pose', (dt, t) => {
+    if (!PATCHES.length) return;
+    const near = gb.character.ALL.filter((c) => !c.off && c.state);
+    for (const P of PATCHES) {
+      const who = near.filter((c) => inPatch(P, c.state.pos.x, c.state.pos.z, 1));
+      P.settle = who.length ? 1 : Math.max(0, (P.settle || 0) - dt);
+      if (P.settle > 0) for (const b of P.blades) {
+        let bx = 0, bz = 0;
+        for (const c of who) {
+          const dx = b.x - c.state.pos.x, dz = b.z - c.state.pos.z, d = Math.hypot(dx, dz);
+          if (d < 0.7 && d > 0.001) { const k = (0.7 - d) / 0.7 * 1.1; bx -= dx / d * k; bz += dz / d * k; }
+        }
+        b.bx += (bx - b.bx) * Math.min(1, dt * 8); b.bz += (bz - b.bz) * Math.min(1, dt * 8);
+      }
+      // far off and nobody in it: only the breeze, a few times a second
+      if (P.settle > 0 || (P.tick = (P.tick || 0) + dt) > 0.12) { P.tick = 0; pose(P, t); }
+    }
+  });
+  // How well hidden a character is (0..1).
+  function hidden(c) {
+    if (!c || !c.state) return 0;
+    const P = c.state, g = grassAt(P.pos.x, P.pos.z);
+    let h = 0;
+    if (g) {
+      const moving = Math.hypot(P.vel.x, P.vel.z) > 0.6;
+      h = P.crouch || P.swim ? 0.85 : moving ? 0.3 : 0.5;
+      if (c.creature) h = c.creature.cfg.height < g.h * 0.9 ? 0.85 : 0.3;
+    }
+    for (const f of FACTORS) h = 1 - (1 - h) * (1 - clamp(f(c) || 0, 0, 1));   // the dark (kits/weather) and the like
+    return Math.min(0.9, h);
+  }
+  // The eye: shown while she is well hidden and there is anyone to hide from.
+  const eye = document.createElement('div');
+  eye.id = 'gbHidden';
+  eye.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(20,24,29,.65);color:#cfe8b0;font:700 12px system-ui,sans-serif;pointer-events:none;display:none;z-index:5';
+  eye.textContent = '◉ Hidden';
+  document.body.appendChild(eye);
+  gb.phase('ui', () => {
+    const h = gb.hero && gb.hero.hero, foes = gb.character.ALL.some((e) => !e.off && ((e.enemy && !e.enemy.dead) || e.crewMember));
+    const v = foes && h ? hidden(h) : 0;
+    eye.style.display = v >= 0.5 ? '' : 'none';
+    eye.style.opacity = v >= 0.8 ? '1' : '0.7';
+  });
+  gb.thing('tallgrass', { label: 'Tall grass', place: (s) => makeGrass(s),
+    remove: (P) => { const i = PATCHES.indexOf(P); if (i >= 0) PATCHES.splice(i, 1); gb.render.dispose(P.mesh); } });
+  // terrain came in later: the blades sit on it
+  gb.on('terrain', () => { for (const P of PATCHES) { for (const b of P.blades) { const y = L.base(b.x, b.z); b.y = y < -50 ? 0 : y; } pose(P, 0); } });
+  return { PATCHES, FACTORS, hidden, grassAt, addFactor: (fn) => FACTORS.push(fn),
+    kit: {
+      tallGrass: (x0, z0, x1, z1, height) => gb.kit.place({ type: 'tallgrass', area: [x0, z0, x1, z1], height }),
+      hidden: (c) => Math.round(hidden(c || (gb.hero && gb.hero.hero)) * 100) / 100,
+      inGrass: (x, z) => !!grassAt(x, z)
+    } };
+});
+
 // ===== kits/enemies  (src/kits/enemies.js)
 GB.layer = 'kits';
 /* ENEMIES: a general enemy kit for any game. Kinds are data in the game file; enemies are things:
@@ -8445,7 +8567,7 @@ GB.layer = 'kits';
    and keeps its distance · charge: a running ram that flings · bite: a lunge. Hurt below its flee share of health
    (with kits/health), it runs, then comes back. It walks round walls and cliffs (kits/nav).
    Events: 'enemyAlert' (c), 'enemySuspect' (c), 'enemyAttack' (c, kind), 'enemyLost' (c). */
-GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast', 'nav'] }, (gb) => {
+GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'hero'], uses: ['health', 'items', 'cast', 'nav', 'hiding'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const KINDS = Object.assign({
     grunt: { body: 'man', colors: { spine: 0xc0503a }, sight: 18, fov: 120, hearing: 12, attack: 'melee', damage: 12, reach: 1.6, windup: 0.45, speed: 1, health: 40, flee: 0 },
@@ -8474,6 +8596,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       for (const h of targets()) {
         const hp = posOf(h), tp = new T.Vector3(hp.x, hp.y + 1, hp.z), d = eye.distanceTo(tp);
         if (d > bd) continue;
+        if (gb.hiding && d > Math.max(2.2, K.sight * (1 - gb.hiding.hidden(h)))) continue;   // hidden in tall grass, or the dark
         const ang = Math.atan2(tp.x - eye.x, tp.z - eye.z) - P.yaw, cos = Math.cos(Math.atan2(Math.sin(ang), Math.cos(ang)));
         const inCone = E.mode !== 'patrol' && E.mode !== 'guard' && E.mode !== 'wander' && E.mode !== 'suspect' ? true : cos > Math.cos((K.fov || 120) * Math.PI / 360) || d < 3;
         if (inCone && L.lineClear(eye, tp)) { bd = d; E.sees = h; }
@@ -8484,7 +8607,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       if (isCalm(E)) {   // it takes a moment to be sure: faster close up, slower if she is crouched and still
         const h = E.sees, hp = posOf(h), d = Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z);
         const hid = h.state && h.state.crouch ? 2 : 1, still = h.state && Math.hypot(h.state.vel.x, h.state.vel.z) < 0.5 ? 1.4 : 1;
-        const time = (K.notice === undefined ? 0.5 : K.notice) * (0.4 + 1.6 * d / K.sight) * hid * still;
+        const time = (K.notice === undefined ? 0.5 : K.notice) * (0.4 + 1.6 * d / K.sight) * hid * still * (1 + 2 * (gb.hiding ? gb.hiding.hidden(h) : 0));
         E.sus = d < 2.5 || time <= 0 ? 1 : Math.min(1, E.sus + dt / time);
         if (E.sus >= 1) alert(c);
         else if (E.sus > 0.35 && E.mode !== 'suspect') { E.was = E.mode; E.mode = 'suspect'; E.t = 0; mark(c, '?'); gb.emit('enemySuspect', c); }
@@ -8563,9 +8686,16 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
       return;
     }
     if (d < K.reach + (K.attack === 'charge' ? 5 : 0.2) && myTurn) { E.atk = { t: 0 }; P.yaw = Math.atan2(dx, dz); return; }
-    if (!myTurn && d < 5) {   // not its turn: circle round at a distance
-      const tx = -dz / d * E.side, tz = dx / d * E.side, out = d < 3.2 ? -0.6 : d > 4.2 ? 0.6 : 0;
-      I.wx = (tx + dx / d * out) * 0.5 * sp; I.wz = (tz + dz / d * out) * 0.5 * sp; P.yaw = Math.atan2(dx, dz); return;
+    if (!myTurn && d < 7) {   // not its turn: take a place round her (the waiting ones spread out, so she is surrounded)
+      const wait = ENEMIES.filter((o) => !o.off && !o.enemy.dead && o.enemy.group === E.group && o.enemy.target === h && !o.enemy.atk && o.enemy.mode === 'chase' && o.enemy.K.attack !== 'ranged');
+      const busy = ENEMIES.find((o) => !o.off && o.enemy.atk && o.enemy.target === h), ref = busy || wait[0] || c;
+      const a0 = Math.atan2(ref.state.pos.x - hp.x, ref.state.pos.z - hp.z), i = wait.indexOf(c), n = wait.length + (busy ? 1 : 0);
+      const a = a0 + (i + (busy ? 1 : 0)) * Math.PI * 2 / Math.max(2, n) + (busy ? 0 : 0.0001), R = 3.7;
+      const sx = hp.x + Math.sin(a) * R, sz = hp.z + Math.cos(a) * R;
+      if (Math.hypot(sx - P.pos.x, sz - P.pos.z) > 0.6) go(sx, sz, 0.55 * sp, h);
+      else { const tx = -dz / d * E.side, tz = dx / d * E.side; I.wx = tx * 0.15 * sp; I.wz = tz * 0.15 * sp; }   // there: shuffle, watching her
+      E.slot = [sx, sz];
+      P.yaw = Math.atan2(dx, dz); return;
     }
     go(hp.x, hp.z, sp, h); I.sprint = d > 5;
     const moved = Math.hypot(P.vel.x, P.vel.z);
@@ -8681,7 +8811,7 @@ GB.layer = 'kits';
    lightning and thunder), fog (the far fades out), snow (slow flakes). With "change" it moves between the kinds every
    few minutes, easing from one to the next. A trigger can do { "weather": "storm" } or { "hour": 21 }.
    kit.hour(), kit.setHour(h), kit.isNight(), kit.timeSpeed(k), kit.setWeather(kind), kit.weather(). Events: 'night', 'day', 'weather' (kind). */
-GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 'enemies'] }, (gb) => {
+GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 'enemies', 'hiding'] }, (gb) => {
   const { scene, sun, hemi, sky, camera } = gb.render, SFX = gb.sound.SFX;
   const DN = gb.config.daynight || null, WC = gb.config.weather || null;
   const W = { hour: DN ? (DN.hour !== undefined ? DN.hour : 9) : 12, run: !!DN && DN.run !== false, perDay: ((DN && DN.dayMinutes) || 12) * 60, speed: 1,
@@ -8744,6 +8874,12 @@ GB.module('weather', { needs: ['render', 'camera', 'sound'], uses: ['missions', 
   };
   const setWeather = (k) => { if (!KIND[k] || k === W.kind) return; W.from = W.kind; W.kind = k; W.mix = 0; gb.emit('weather', k); };
   const nightNow = () => W.hour < 6 || W.hour >= 20;
+  // The dark hides people (kits/hiding), unless they stand in the light of a glow; fog and storms hide a little too.
+  if (gb.hiding) gb.hiding.addFactor((c) => {
+    let k = W.kind === 'fog' ? 0.3 : W.kind === 'storm' ? 0.2 : 0;
+    if (nightNow() && !GLOWS.some((q) => q.light.intensity > 0.05 && q.light.position.distanceTo(c.state.pos) < (q.spec.radius || 10) * 0.6)) k = 1 - (1 - k) * 0.55;
+    return k;
+  });
   gb.phase('ui', (dt) => {
     if (!DN && !WC) return;
     if (W.run && !gb.frozen) W.hour = (W.hour + dt * 24 / W.perDay * W.speed) % 24;
@@ -13338,6 +13474,16 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       things.push({ type: 'dog', name: cn, species: P.companion.species, size: P.companion.size, at: [Math.round((st[0] + 1.5) * 10) / 10, st[1], Math.round((st[2] + 1) * 10) / 10] });
       add('Companion', cn + ', a ' + P.companion.word + ' that follows you (pet it, throw it a ball, ask for tricks)');
     }
+    // tall grass to hide in: a stealth prompt puts it between her and the foes; open country gets some anyway
+    const sneaky = /\b(sneak|sneaky|sneaking|stealth|stealthy|hide|hiding|hidden|unseen|quietly|undetected|tall grass)\b/.test(String(P.text || '').toLowerCase()) || !!P.stealth;
+    if (sneaky || P.genre === 'explore') {
+      const st = main.start, foesAt = things.filter((q) => q.type === 'enemy').slice(0, 6), patches = [];
+      const patch = (x, z, w, d) => { patches.push({ type: 'tallgrass', area: [Math.round((x - w / 2) * 2) / 2, Math.round((z - d / 2) * 2) / 2, Math.round((x + w / 2) * 2) / 2, Math.round((z + d / 2) * 2) / 2] }); };
+      if (sneaky) for (const f of foesAt) { const t = 0.55 + rand() * 0.2; patch(lerp(st[0], f.at[0], t) + (rand() - 0.5) * 4, lerp(st[2], f.at[2], t) + (rand() - 0.5) * 4, 4 + rand() * 3, 4 + rand() * 3); }
+      if (P.genre === 'explore') for (let i = 0; i < 4; i++) { const a = rand() * 6.283, r = 8 + rand() * 16; patch(st[0] + Math.cos(a) * r, st[2] + Math.sin(a) * r, 3 + rand() * 4, 3 + rand() * 4); }
+      things.push(...patches);
+      if (patches.length) add('Hiding', patches.length + ' patches of tall grass' + (sneaky ? ' to sneak through (crouch in it and enemies struggle to see you)' : ''));
+    }
     // the hero
     let hero = { body: 'woman' };
     if (P.hero && gb.kit.readBrief && gb.kit.lookDesign) {
@@ -13826,7 +13972,7 @@ GB.layer = 'kits';
    Hits on them: a Scout takes 3, a Tech 2 (a heavy hit counts twice); before that, a hit staggers them. Down for good,
      they stay down. Losing them: out of sight for 4 s (6 for a Tech), they search where she was last seen ("?"),
      then calm down and go back to their route. */
-GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast', 'levelkit'] }, (gb) => {
+GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', 'ui', 'camera', 'rig', 'hero'], uses: ['items', 'cast', 'levelkit', 'nav', 'hiding'] }, (gb) => {
   const M = gb.motion, L = gb.level, { scene } = gb.render, { sfx } = gb.sound;
   const ROLE = {
     scout: { hp: 3, run: 1, walk: 0.35, reach: 1.7, windup: 0.5, throwCD: 4, colors: { spine: 0x5a4fcf, bone: 0xd9dcef } },
@@ -13871,6 +14017,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       for (const h of players()) {
         const hp = new T.Vector3(h.state.pos.x, h.state.pos.y + 1, h.state.pos.z), d = eye.distanceTo(hp);
         const ang = Math.atan2(hp.x - eye.x, hp.z - eye.z) - c.state.yaw;
+        if (gb.hiding && d > Math.max(2.2, 25 * (1 - gb.hiding.hidden(h)))) continue;   // hidden in tall grass, or the dark
         if (d < bd && (S.mode !== 'patrol' || d < 5 || Math.cos(ang) > 0.35) && L.lineClear(eye, hp)) { bd = d; S.sees = h; }
       }
     }
@@ -13884,7 +14031,7 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
     }
   }
   // ---- the brains
-  const go = (c, x, z, speed) => { const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); c.intent.world = true; if (d < 0.3) { c.intent.wx = c.intent.wz = 0; return d; } c.intent.wx = dx / d * speed; c.intent.wz = dz / d * speed; return d; };
+  const go = (c, x, z, speed) => { if (gb.nav) return gb.nav.steer(c, x, z, speed, { target: c.crewMember && c.crewMember.target }); const P = c.state, dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); c.intent.world = true; if (d < 0.3) { c.intent.wx = c.intent.wz = 0; return d; } c.intent.wx = dx / d * speed; c.intent.wz = dz / d * speed; return d; };
   function crewBrain(c, dt) {
     const S = c.crewMember, I = c.intent, P = c.state, R = ROLE[S.role];
     I.world = true; I.wx = I.wz = 0; I.jump = I.sprint = false;
@@ -13921,7 +14068,9 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       if (gb.time.t - S.bumpT > 0.85) S.side = -S.side;
       return;
     }
-    I.wx = fx * R.run; I.wz = fz * R.run; I.sprint = d > 4;
+    if (gb.nav && !gb.nav.clear(P.pos.x, P.pos.z, hp.x, hp.z)) go(c, hp.x, hp.z, R.run);   // something in the way: the path round it
+    else { I.wx = fx * R.run; I.wz = fz * R.run; }
+    I.sprint = d > 4;
     // The level: a gate between them with its lever nearby gets pulled; blocked, they head for a door or hop over.
     const LK = gb.levelkit && gb.levelkit.LK;
     if (LK && Math.floor(S.t * 2) !== Math.floor((S.t - dt) * 2)) findLeverInWay(c, h);
@@ -14530,7 +14679,7 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     heal: 'heart potion health', health: 'health heart', life: 'health heart', potion: 'potion heal', weapon: 'item melee', sword: 'item melee', item: 'item',
     save: 'checkpoint save', checkpoint: 'checkpoint', goal: 'flag goal', finish: 'flag goal finish', win: 'flag goal quest', collect: 'pickup collect ring',
     hill: 'terrain hills', hills: 'terrain hills', hilly: 'terrain hills', mountain: 'terrain hills cliffs', mountains: 'terrain hills cliffs', valley: 'terrain hills', terrain: 'terrain hills',
-    stealth: 'enemy notice meter suspect crouch', sneak: 'enemy notice crouch', sneaking: 'enemy notice crouch', hide: 'enemy notice crouch', spotted: 'enemy notice alert',
+    stealth: 'enemy notice meter suspect crouch tallgrass hiding', grass: 'grass tallgrass', 'tall grass': 'tallgrass hiding', bushes: 'tallgrass hiding', reeds: 'tallgrass', darkness: 'night hiding weather', surround: 'enemy group', sneak: 'enemy notice crouch', sneaking: 'enemy notice crouch', hide: 'tallgrass hiding enemy notice crouch', spotted: 'enemy notice alert',
     pathfinding: 'nav path', 'path finding': 'nav path', navigation: 'nav path', navmesh: 'nav path', smart: 'nav path enemy', defend: 'dog companion help', protect: 'dog companion help',
     sled: 'slide hill slip', sledding: 'slide hill slip', slip: 'slip hill slide',
     cliff: 'terrain cliffs', cliffs: 'terrain cliffs', slopes: 'terrain hills ramp', land: 'terrain', landscape: 'terrain area',

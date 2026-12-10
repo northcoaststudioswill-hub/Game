@@ -281,6 +281,16 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
       things.push({ type: 'dog', name: cn, species: P.companion.species, size: P.companion.size, at: [Math.round((st[0] + 1.5) * 10) / 10, st[1], Math.round((st[2] + 1) * 10) / 10] });
       add('Companion', cn + ', a ' + P.companion.word + ' that follows you (pet it, throw it a ball, ask for tricks)');
     }
+    // tall grass to hide in: a stealth prompt puts it between her and the foes; open country gets some anyway
+    const sneaky = /\b(sneak|sneaky|sneaking|stealth|stealthy|hide|hiding|hidden|unseen|quietly|undetected|tall grass)\b/.test(String(P.text || '').toLowerCase()) || !!P.stealth;
+    if (sneaky || P.genre === 'explore') {
+      const st = main.start, foesAt = things.filter((q) => q.type === 'enemy').slice(0, 6), patches = [];
+      const patch = (x, z, w, d) => { patches.push({ type: 'tallgrass', area: [Math.round((x - w / 2) * 2) / 2, Math.round((z - d / 2) * 2) / 2, Math.round((x + w / 2) * 2) / 2, Math.round((z + d / 2) * 2) / 2] }); };
+      if (sneaky) for (const f of foesAt) { const t = 0.55 + rand() * 0.2; patch(lerp(st[0], f.at[0], t) + (rand() - 0.5) * 4, lerp(st[2], f.at[2], t) + (rand() - 0.5) * 4, 4 + rand() * 3, 4 + rand() * 3); }
+      if (P.genre === 'explore') for (let i = 0; i < 4; i++) { const a = rand() * 6.283, r = 8 + rand() * 16; patch(st[0] + Math.cos(a) * r, st[2] + Math.sin(a) * r, 3 + rand() * 4, 3 + rand() * 4); }
+      things.push(...patches);
+      if (patches.length) add('Hiding', patches.length + ' patches of tall grass' + (sneaky ? ' to sneak through (crouch in it and enemies struggle to see you)' : ''));
+    }
     // the hero
     let hero = { body: 'woman' };
     if (P.hero && gb.kit.readBrief && gb.kit.lookDesign) {

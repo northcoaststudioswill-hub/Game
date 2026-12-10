@@ -438,3 +438,12 @@ to be sure starting a game does not count edits nobody made; the full suite afte
 - Not done / not checked: a slip or sled pose of its own (uses the slide pose / normal walk), nav on rooftops and
   platforms (the grid is ground level only), crew guards (kits/crew) still use their own chase, real-phone cost of the
   grid build on big terrain (about 10-30 ms once per change on desktop).
+
+## AI and movement, round 2 (2026-12-10)
+- `kits/hiding.js`: tall grass (instanced blades that sway and part round people), `hidden(c)`; weather adds night/fog/storm.
+  Enemies and guards see less of hidden players and notice them more slowly. "Hidden" eye on screen.
+- Enemies waiting their turn take spread-out places round the target. Guards (crew) use nav when the line is blocked.
+- Sled pose (sat back, arms out, leaning into turns) and a slip pose (arms wheeling).
+- Prompter: sneaking words add tall grass between start and foes; explore prompts add a few patches.
+- Spec 71-hiding (6 tests).
+- Not checked: grass cost on a phone (up to 4000 blades per patch), the sled pose looked only roughly right in one picture.
