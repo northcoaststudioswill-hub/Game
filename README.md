@@ -54,7 +54,8 @@ A pocket game console in one HTML file, by North Coast Studios. Seven game cartr
 
 ## Also in this repo: GODMODE.EXE
 
-A separate game, not a cartridge: a mobile-first 3D god game in one HTML file, in its own folder. Play
+A separate game, not a cartridge: a mobile-first 3D god game in one HTML file, in its own folder. **Version 1.0**
+(Dec 10 2026): send [`godmode/share/godmode-exe-1.0-share.zip`](godmode/share/godmode-exe-1.0-share.zip). Play
 [`godmode/index.html`](godmode/index.html); details and changelog in [`godmode/README.md`](godmode/README.md).
 
 ## Branches

@@ -8,6 +8,14 @@ sandbox.
 **Play:** open [`index.html`](index.html) in a browser (phone or desktop). It is self-contained: Three.js r160 is
 inlined, nothing is downloaded, and it works offline. Saves go to the browser's local storage on that device.
 
+## Release: GODMODE.EXE 1.0 (Dec 10 2026)
+
+- **Send this:** [`share/godmode-exe-1.0-share.zip`](share/godmode-exe-1.0-share.zip) (313 KB): the game in one file
+  (`godmode-exe.html`) and a `HOW-TO-PLAY.md` for players. Unzip and double-click on a computer; on a phone, use the
+  shared link (phones will not run a game from a downloaded file).
+- **Frozen copy, never edited:** [`backups/godmode-exe-1.0_2026-12-10.html`](backups/godmode-exe-1.0_2026-12-10.html).
+- Work after 1.0 goes in `src/` and `index.html` as usual; the zip and the backup stay as they are.
+
 This is a separate game from Pocket Lantern. Nothing outside the `godmode/` folder is touched by it.
 
 | Title | A citizen's mind | Planting an idea |
@@ -327,6 +335,18 @@ node godmode/tests/bot_saves.js <old src dir>...     # saves from older builds l
 ```
 
 ## Changelog
+
+### 1.0, Dec 10 2026: release
+
+Will called it: 0.11 becomes **1.0**. No gameplay changes from 0.11; the title screen reads VERSION 1.0.
+
+- Packaged as `share/godmode-exe-1.0-share.zip` (the game file and a player-facing HOW-TO-PLAY), with a frozen copy in
+  `backups/`, following the repo's release layout.
+- **Tested for the release:** `powers_test.js`, `prayers_test.js`, `play_tools.js`, `play_phone.js`, `play_prayers.js`
+  and `play_story.js` (all four chapters) ALL OK on the 1.0 build; the game file in the zip is byte-identical to the
+  tested `index.html` and was smoke-tested straight out of the unzipped folder (starts, runs, no console errors).
+  The bot runs of 0.11 (chaos, monkey, render and save bots) cover the same code.
+- **Still not tested:** on a real phone. That remains the first thing to do with 1.0.
 
 ### 0.11, Dec 10 2026: bug hunt, optimisation, polish (toward 1.0, not 1.0)
 
