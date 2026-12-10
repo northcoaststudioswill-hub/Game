@@ -19,11 +19,11 @@
   const bouts = st => Object.keys(st.wins).reduce((n, k) => n + st.wins[k], 0) + (st.losses || 0);
   ui.stair = function (line) {
     G.state.stairSeen = Object.keys(G.state.wins).length + (G.state.losses || 0);
-    const st = G.state, n = bouts(st), due = Math.max(15, Math.round(st.coin * 0.1)), paid = st.tithed === n, gain = Math.max(3, Math.round(due / 3));
-    show('<div class="card small"><h2>The Long Stair</h2><p>Nine hundred steps up to Highmarch, behind an iron gate with two seals on it: a faerie wing and a gauntlet. Two Seal-Wardens stand at the foot. Nobody has been let through in forty years.</p>' +
-      '<div class="proc"><small>Posted this day by order of the throne</small><p>' + PROCLAIM[n % PROCLAIM.length] + '</p><i>' + QUEEN + ' · ' + KING + '</i></div>' +
+    const st = G.state, crowned = !!st.usurper, esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), n = bouts(st), due = Math.max(15, Math.round(st.coin * 0.1)), paid = st.tithed === n, gain = Math.max(3, Math.round(due / 3));
+    show('<div class="card small"><h2>The Long Stair</h2><p>Nine hundred steps up to Highmarch, behind an iron gate with two seals on it: a faerie wing and a gauntlet. ' + (crowned ? 'The seals are broken now. The Seal-Wardens salute when you pass, and the gate stands open behind them.' : 'Two Seal-Wardens stand at the foot. Nobody has been let through in forty years.') + '</p>' +
+      '<div class="proc"><small>Posted this day by order of the throne</small><p>' + PROCLAIM[n % PROCLAIM.length] + '</p><i>' + (crowned ? esc(st.hero.name) : QUEEN + ' · ' + KING) + '</i></div>' +
       (line ? '<p class="rankup">' + line + '</p>' : '') +
-      '<div class="ab-row"><div class="ab-ic pas">♛</div><div class="ab-tx"><b>Pay the Crown’s tithe</b><small>' + due + ' coin · once after each bout</small><p>Nobody makes a fighter pay it in person. Those who do are noticed: +' + gain + ' respect.</p></div>' + (paid ? '<span class="lock">Paid</span>' : '<button class="big" id="ti"' + (st.coin < due ? ' disabled' : '') + '>Pay ' + due + '</button>') + '</div>' +
+      (crowned ? '' : '<div class="ab-row"><div class="ab-ic pas">♛</div><div class="ab-tx"><b>Pay the Crown’s tithe</b><small>' + due + ' coin · once after each bout</small><p>Nobody makes a fighter pay it in person. Those who do are noticed: +' + gain + ' respect.</p></div>' + (paid ? '<span class="lock">Paid</span>' : '<button class="big" id="ti"' + (st.coin < due ? ' disabled' : '') + '>Pay ' + due + '</button>') + '</div>') +
       '<div class="row end"><button class="big" id="x">Step back</button></div></div>');
     on('#x', () => { ui.close(); ui.topbar(); });
     on('#ti', () => { if (st.coin < due || paid) return; st.coin -= due; st.respect += gain; st.tithed = n; G.save(); G.sfx('coin'); ui.topbar(); ui.stair('The Warden counts it twice, stamps your hand with the gauntlet seal, and says nothing. Word gets round by evening.'); });

@@ -9,7 +9,7 @@
   const G = window.G, ui = G.ui, USE = G.ROOM_USE; if (!USE || !USE.dummy || !G.spar) return;
   const $ = id => document.getElementById(id);
   const DRILLS = {
-    rhythm: { name: 'Rhythm', how: 'Strike, strike, strike, each one as the last lands. Every clean third blow scores. Mash and the chain breaks.', unit: 'combos' },
+    rhythm: { name: 'Rhythm', how: 'Strike, strike, strike, each one as the last lands. Every clean third blow scores.', unit: 'combos' },
     parry: { name: 'Parry', how: 'The dummy swings on a beat. Parry as the blow comes in: too early and the guard drops, too late and it lands.', unit: 'parries' },
     dodge: { name: 'Dodge', how: 'The dummy throws heavy blows. Dodge through them at the last moment, as the red mark fills.', unit: 'perfect dodges' }
   };
@@ -67,9 +67,9 @@
     el.innerHTML = '<b>' + d.name + ' drill</b><span class="dscore">' + D.score + ' ' + d.unit + '</span>' + guide + '<span class="dtime">' + Math.ceil(D.t) + 's</span>';
   }
   function end() {
-    const d = D; D = null; hud(); if (!d) return; const st = G.state; st.drills = st.drills || {}; const prev = st.drills[d.id] || 0, best = d.score > prev; if (best) st.drills[d.id] = d.score; G.save();
+    const d = D; D = null; hud(); if (!d) return; const st = G.state, early = d.t > 0.05; st.drills = st.drills || {}; const prev = st.drills[d.id] || 0, best = !early && d.score > prev; if (best) st.drills[d.id] = d.score; G.save();       /* a drill stopped early is not a best */
     $('hud').className = 'hidden'; if (ui.hideout) ui.hideout(); else ui.hub(); ui.close();
-    const D2 = DRILLS[d.id], line = d.score === 0 ? 'The dummy is unimpressed. Watch the beat and try again.' : best ? 'A new best. The dummy says nothing, which is how you know.' : 'Not your best (' + prev + '). Again?';
+    const D2 = DRILLS[d.id], line = early ? 'Stopped with ' + Math.ceil(d.t) + 's on the clock. Only a full thirty seconds counts as a best.' : d.score === 0 ? 'The dummy is unimpressed. Watch the beat and try again.' : best ? 'A new best. The dummy says nothing, which is how you know.' : 'Not your best (' + prev + '). Again?';
     ui._show('<div class="card small drills"><small class="over">' + D2.name + ' drill</small><h2>' + d.score + ' ' + D2.unit + '</h2><p class="quote">' + line + '</p><div class="row end"><button id="x">Done</button><button class="big" id="again">Again</button></div></div>');
     ui._on('#again', () => start(d.id)); ui._on('#x', () => ui.close());
   }

@@ -53,7 +53,7 @@
   const up0 = G.fight.update;
   G.fight.update = function () { const r = up0.apply(this, arguments), F = G.fight; if (HM && F.active && !F.paused && F.inFight && F.inFight() && F.P && F.E) { if (F.E.hp > 0 && F.E.hp < F.E.maxHp * 0.66) F.koEntity(F.E); else if (F.P.hp > 0 && F.P.hp < F.P.maxHp * 0.66) F.koEntity(F.P); } return r; };
   function done(win) {
-    const st = G.state, hm = HM; HM = null; if (!hm) return; st.gore = hm.gore; courtyard(false); $('hud').className = 'hidden'; G._beatOK = false; ui.hub(); ui.close();
+    const st = G.state, hm = HM; HM = null; if (!hm) return; if (st.gore === false) st.gore = hm.gore;       /* put the blood back, unless you changed it yourself up there */ courtyard(false); $('hud').className = 'hidden'; G._beatOK = false; ui.hub(); ui.close();
     let title, text, got = '';
     if (hm.kind === 'duel') { if (win) { const pay = 70 + st.hero.level * 20, rp = 40; st.coin += pay + 30; st.respect += rp; got = '+' + (pay + 30) + ' coin (your stake back) · +' + rp + ' respect'; title = hm.name + ' Yields'; text = 'A thin line of red on a silk sleeve, and a round of polite applause from people who have never been hit. The purse is heavier than anything the pit pays for a whole night.'; }
       else { title = 'You Yield'; text = hm.name + ' wipes the blade on a handkerchief and drops it. “Charming. Do come again.” The stake stays up here. Your pride comes back down with you.'; } }
