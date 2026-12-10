@@ -454,7 +454,8 @@ add an elder (merchant, guard, friend, stranger)             call it <name>
 another layout / new map           a new seed, same plan
 add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
 stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
-add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war; fences; houses you can enter
+add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war, cooking, a herb garden,
+errands; fences; houses you can enter; always day
 kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
 kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box).
 ```

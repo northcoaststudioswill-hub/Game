@@ -74,7 +74,9 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.world = { gardens: ww(/\b(gardens?|flower ?beds?|allotments?|greenhouse)\b/), farm: ww(/\b(farms?|farmland|farmer|ranch|crops|harvest|orchards?|barns?|fields of)\b/),
       market: ww(/\b(markets?|marketplace|bazaar|stalls?|trading post|fair)\b/), camp: ww(/\b(camp|campsite|camping|campfires?|tents?|bonfire)\b/),
       map: ww(/\b(fog of war|uncharted|unexplored|unknown lands?|chart(ing)? the|map it|discover the map)\b/), pads: ww(/\b(launch|jump|bounce|boost)\s*-?pads?\b|\bcatapults?\b|\bgeysers?\b|\blaunchers?\b/),
-      portals: ww(/\b(portals?|teleporters?|warp ?gates?|gateways?)\b/), signs: ww(/\b(signposts?|fast travel|waypoints?|landmarks?)\b/) };
+      portals: ww(/\b(portals?|teleporters?|warp ?gates?|gateways?)\b/), signs: ww(/\b(signposts?|fast travel|waypoints?|landmarks?)\b/),
+      cook: ww(/\b(cook|cooks|cooking|recipes?|kitchen|meals?|bake|baking|stew|soup|pies?)\b/), herbs: ww(/\b(herbs?|herbal|herbalist|herb garden|apothecary)\b/),
+      errands: ww(/\b(errands?|favou?rs?|odd jobs|chores|side ?quests?|help(ing)? (the |out the )?(villagers|townsfolk|locals|people|neighbou?rs|folk))\b/) };
     // money and a shop
     const cur = lower.match(/\b(gold|gems|crystals|credits|coins|bottlecaps|caps|shells|scrap|bucks|petals)\b/);
     if (cur) P.currency = cap(cur[1]);
@@ -106,6 +108,11 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     P.wallMat = firstMat(/\b([a-z]+)\s+(?:walls?|castle|tower|maze|buildings?|blocks?)\b/g); P.floorMat = firstMat(/\b([a-z]+)\s+(?:floors?|ground|paths?|streets?)\b/g);
     P.look = /\b(grey ?box style|greybox look|plain grey|untextured|no textures|blockout|whitebox)\b/.test(lower) ? 'grey' : 'textured';
     P.area = areaWords(lower, P.genre);
+    if (P.world.errands && P.area) P.area.people = Math.max(P.area.people === undefined ? 0.5 : P.area.people, 0.8);   // more villagers to help
+    // villages keep time: a day and night clock unless the words say otherwise
+    P.alwaysDay = /\b(always day|no night|endless (day|summer)|never night)\b/.test(lower);
+    if (P.alwaysDay) P.dayCycle = false;
+    else if (!P.dayCycle && P.area && P.area.style === 'village' && P.area.people !== 0) P.dayCycle = true;
     P.size = has(lower, ['tiny', 'small', 'short', 'little', 'quick']) ? 'small' : has(lower, ['big', 'huge', 'large', 'long', 'vast', 'sprawling']) ? 'large' : 'medium';
     if (!P.title) P.title = autoTitle(P, lower);
     P.subtitle = ((t.match(/^[^.!?]*[.!?]?/) || [''])[0] || '').trim().slice(0, 90);   // the first sentence
@@ -331,6 +338,14 @@ GB.module('pitch', { needs: ['level'], uses: ['catalogue', 'levelgen', 'brief', 
     }
     if (gb.kit.square && W2.market && !things.some((q) => q.type === 'square')) { const b = freeRect(st0[0], st0[2], 16, 13, 18); if (b) { things.push({ type: 'square', area: b, middle: 'fountain', stalls: 4, seed }); made.push('a market square'); } }
     if (gb.kit.decor && W2.camp) { const b = freeRect(st0[0], st0[2], 9, 9, 20); if (b) { const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2; things.push({ type: 'decor', kind: 'campfire', at: [cx, cz] }, { type: 'decor', kind: 'tent', at: [cx - 3, cz + 1], yaw: 0.6, seed }, { type: 'decor', kind: 'tent', at: [cx + 3, cz + 1.5], yaw: -0.5, seed: seed + 1 }, { type: 'decor', kind: 'woodpile', at: [cx, cz - 3], seed }); made.push('a camp (fire, tents)'); } }
+    // cooking: a fire and the gardens it needs; herbs: a herb garden; errands: talkers when the place has none
+    if (gb.kit.decor && W2.cook && !W2.camp && !things.some((q) => q.type === 'decor' && q.kind === 'campfire')) { const b = freeRect(st0[0], st0[2], 7, 7, 18); if (b) { const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2; things.push({ type: 'decor', kind: 'campfire', at: [cx, cz] }, { type: 'decor', kind: 'woodpile', at: [cx, cz - 2.5], seed }, { type: 'decor', kind: 'picnic', at: [cx + 2.6, cz + 0.5], seed }); made.push('a cooking fire'); } }
+    if (gb.kit.garden && W2.cook && !W2.gardens && !W2.farm) { const b = freeRect(st0[0], st0[2], 10, 7, 22); if (b) { things.push({ type: 'garden', area: b, kind: 'vegetables', fence: true, seed: seed + 7 }); made.push('a vegetable garden'); } }
+    if (gb.kit.garden && (W2.herbs || W2.cook)) { const b = freeRect(st0[0], st0[2], 8, 6, 22); if (b) { things.push({ type: 'garden', area: b, kind: 'herbs', seed: seed + 8 }); made.push('a herb garden'); } }
+    if (W2.errands && gb.things('walkers') && !things.some((q) => q.type === 'walkers' && q.opts && q.opts.talk)) {
+      const s0 = st0, rt = [[s0[0] - 7, s0[2] + 4], [s0[0] + 7, s0[2] + 4], [s0[0] + 7, s0[2] + 12], [s0[0] - 7, s0[2] + 12]].map((q) => q.map((v) => Math.round(v * 10) / 10));
+      things.push({ type: 'walkers', route: rt, count: 4, opts: { talk: true } }); made.push('villagers with errands');
+    }
     if (gb.kit.launchpad && W2.pads) {
       const tall = things.filter((q) => q.type === 'box' && q.size && q.size[1] >= 2.5 && q.size[0] >= 2 && q.size[2] >= 2).slice(0, 3);
       for (const q of tall) { const dx = q.at[0] - st0[0], dz = q.at[2] - st0[2], l = Math.hypot(dx, dz) || 1, off = Math.max(q.size[0], q.size[2]) / 2 + 5; things.push({ type: 'launchpad', at: [Math.round((q.at[0] - dx / l * off) * 10) / 10, Math.round((q.at[2] - dz / l * off) * 10) / 10], to: [q.at[0], (q.at[1] || 0) + q.size[1], q.at[2]] }); }

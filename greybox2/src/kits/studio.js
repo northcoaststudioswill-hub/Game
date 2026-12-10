@@ -90,7 +90,7 @@ GB.module('studio', { needs: ['ui', 'input'], uses: ['pitch', 'changes', 'checke
     [['night', 'sunset', 'dawn', 'evening', 'morning', 'day'], ['at night', 'at sunset', 'at dawn']],
     [['walls', 'wall', 'floor', 'floors', 'ground', 'brick', 'wooden', 'marble'], ['with stone walls', 'with brick walls', 'with wooden floors', 'with grassy ground', 'with ice floors']],
     [['garden', 'gardens', 'farm', 'farms', 'market', 'camp', 'portal', 'portals', 'launch', 'signposts', 'fog', 'fenced', 'inside', 'enter', 'orchard'],
-      ['with gardens and a market', 'with a farm and an orchard', 'with houses you can enter', 'with launch pads', 'with a portal to a dungeon']],
+      ['with gardens and a market', 'with a farm and an orchard', 'with houses you can enter', 'with launch pads', 'with a portal to a dungeon', 'where you cook and run errands', 'with a herb garden']],
     [['easy', 'hard', 'normal'], ['Easy.', 'Hard.']]];
   const word = (t, w) => new RegExp('\\b' + w + '\\b', 'i').test(t);
   // the options for what is typed so far: { partial word, its length as typed, options }

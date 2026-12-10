@@ -176,7 +176,8 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   square), houses with `"yard": true`. Village areas turn plazas into squares and parks into gardens. All of these and
   the plants, houses, fences, signposts, portals and launch pads are in the catalogue with tags (`kit.catalogueDress`).
   Prompt words the prompter reads for them: gardens, farm/orchard, market, camp, fenced, houses you can enter,
-  signposts/fast travel, launch pads, portals, uncharted/fog of war, lives, timed, survive N minutes. Change it
+  signposts/fast travel, launch pads, portals, uncharted/fog of war, lives, timed, survive N minutes, cook/meals,
+  herbs, errands/favours/help the villagers, always day (villages otherwise get a running day and night clock). Change it
   understands "add a farm", "remove the market", "let me go inside the houses" and so on.
   Decor does things (campfire rest/checkpoint, tent sleep, well drink, harvest, honey, apples, stall shop, anvil
   workbench). Villages get walkers on their paths (`people` 0..1; "bustling" more, "abandoned" none).

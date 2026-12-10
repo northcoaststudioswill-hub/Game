@@ -61,3 +61,17 @@ module.exports.tests.push({ name: 'villages have villagers walking their paths; 
   t.ok(r.def >= 1 && r.len >= 4 && r.none === 0 && r.busy[0] > r.n[0], JSON.stringify(r));
   t.ok(r.p1 === 1 && r.p2 === 0, 'words: ' + JSON.stringify(r));
 } });
+module.exports.tests.push({ name: 'prompt words: cooking, herbs and errands; villages keep a day and night clock', config: base([]), run: async (t) => {
+  const r = await t.ev(() => { const k = greybox.kit, ty = (G, x) => (G.things || []).filter((q) => q.type === x);
+    const g1 = k.pitchToGame('a cozy village where you cook meals and run errands for the villagers', 5), G1 = g1.game || g1;
+    const g2 = k.pitchToGame('a dungeon crawl with an herbalist and errands to run', 5), G2 = g2.game || g2;
+    const g3 = k.pitchToGame('a cozy village, always day', 5), G3 = g3.game || g3;
+    const P = greybox.gb.pitch.planFromText('a cozy village'), c = k.changePlan(P, 'add cooking and errands, always day');
+    return { fire: ty(G1, 'decor').some((q) => q.kind === 'campfire'), herbs: ty(G1, 'garden').filter((q) => q.kind === 'herbs').length, veg: ty(G1, 'garden').some((q) => q.kind === 'vegetables'),
+      run1: G1.daynight && G1.daynight.run, talk2: ty(G2, 'walkers').some((q) => q.opts && q.opts.talk), herbs2: ty(G2, 'garden').some((q) => q.kind === 'herbs'), run3: G3.daynight && G3.daynight.run,
+      did: c.did, cw: c.plan.world, day: c.plan.dayCycle };
+  });
+  t.ok(r.fire && r.herbs === 1 && r.veg && r.run1 === true, 'cook village: ' + JSON.stringify(r));
+  t.ok(r.talk2 && r.herbs2 && r.run3 === false, 'errands, herbs, always day: ' + JSON.stringify(r));
+  t.ok(r.cw.cook && r.cw.errands && r.day === false, 'change it: ' + JSON.stringify(r));
+} });

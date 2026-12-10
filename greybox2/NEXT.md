@@ -556,3 +556,7 @@ The owner asked for tools that join a game together. Three kits:
   2 apples + honey; stew 2 vegetables + herb; soup 2 vegetables; jam 3 apples), as economy recipes with
   `"at": "fire"` (the workbench list leaves those out). Herb gardens give herbs. Villagers ask for cooked food when
   there is a fire and the makings; a stall can be a food stall. Spec 83.
+- Prompter: cook/meals/recipes (a cooking fire, a vegetable and a herb garden), herbs/herbalist (herb garden),
+  errands/favours/help the villagers (more talkers; talking walkers by the start when the place has none). Village
+  games now get a running day and night clock unless "always day". Change it: add cooking, a herb garden, errands,
+  always day. Studio suggests "where you cook and run errands" and "with a herb garden".

@@ -12,7 +12,8 @@
      another layout / new map           a new seed, same plan
      add textures / make it greybox style   the look: materials everywhere, or the plain grey grid
      stone walls / wooden floor (brick, metal, tiled, ice, grassy, sandy ...)   the materials
-     add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war; fences; houses you can enter
+     add (or remove) gardens, a farm, a market, a camp, launch pads, portals, signposts, fog of war, cooking, a herb garden,
+     errands; fences; houses you can enter; always day
 
    kit.changePlan(plan, text) -> { plan, did: [what changed], missed: [words it did not understand], reseed },
    kit.changeOptions(text) -> faded options for what is typed so far (nothing for an empty box). */
@@ -43,7 +44,8 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
       (P, m) => { const f = P0('a dungeon with ' + m[3]).foes[0]; if (!f) return false; if (P.foes.some((q) => q.kind === f.kind)) { P.many = Math.min(2.5, (P.many || 1) * 1.3); return 'more ' + m[3]; } P.foes.push(f); return 'added ' + m[3]; }, 'add spiders'],
     [/\b(bigger|larger|huge|longer|more of it)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = BIG[P.size]; return w !== P.size && 'bigger'; }, 'make it bigger'],
     [/\b(smaller|shorter|tiny|quicker)\b(?!\s+(roads?|paths?|streets?|buildings?|houses?|plots?|parks?))/, (P) => { const w = P.size; P.size = SMALL[P.size]; return w !== P.size && 'smaller'; }, 'make it smaller'],
-    [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; return 'day and night'; }, 'day and night'],
+    [/\bday and night|day\/night|time passes|day cycle\b/, (P) => { P.dayCycle = true; P.alwaysDay = false; return 'day and night'; }, 'day and night'],
+    [/\b(always day|no night|never night|stop the clock)\b/, (P) => { if (!P.dayCycle && P.alwaysDay) return false; P.dayCycle = false; P.alwaysDay = true; return 'always day'; }, 'always day'],
     [/\b(at )?(night|midnight|nighttime|dark out)\b/, (P, m) => { if (/day and night/.test(m.input)) return false; P.hour = 22; return 'night'; }, 'at night'],
     [/\b(at )?(sunset|evening|dusk)\b/, (P) => { P.hour = 19; return 'sunset'; }, 'at sunset'],
     [/\b(at )?(dawn|sunrise|morning)\b/, (P) => { P.hour = 7; return 'dawn'; }, 'at dawn'],
@@ -89,7 +91,9 @@ GB.module('changes', { needs: ['pitch'] }, (gb) => {
     // the world's dressing and joins (kits/dressing, links, travel, worldmap, flow): add or take away
     ...[['gardens', /gardens?|flower ?beds?|allotments?/, 'gardens', 'add gardens'], ['farm', /farms?|farmland|orchards?|barns?|crops/, 'a farm', 'add a farm'], ['market', /markets?|marketplace|bazaar|stalls?/, 'a market square', 'add a market'],
       ['camp', /camp|campsite|campfires?|tents?/, 'a camp', 'add a camp'], ['pads', /(launch|jump|bounce)\s*-?pads?|catapults?/, 'launch pads', 'add launch pads'], ['portals', /portals?|teleporters?/, 'portals', 'add portals'],
-      ['signs', /signposts?|fast travel|waypoints?/, 'signposts', 'add signposts'], ['map', /fog of war|a map that fills in|explored map|map fog/, 'a map that fills in', 'add fog of war']]
+      ['signs', /signposts?|fast travel|waypoints?/, 'signposts', 'add signposts'], ['map', /fog of war|a map that fills in|explored map|map fog/, 'a map that fills in', 'add fog of war'],
+      ['cook', /cook|cooking|kitchen|recipes?|meals?/, 'cooking', 'add cooking'], ['herbs', /herbs?|herb gardens?|herbalist/, 'a herb garden', 'add a herb garden'],
+      ['errands', /errands?|favou?rs?|side ?quests?|chores|odd jobs/, 'villagers with errands', 'add errands']]
       .map((q) => [new RegExp('\\b(' + q[1].source + ')\\b'),
         (P, m) => { P.world = Object.assign({}, P.world); const off = /\b(remove|no|without|get rid of|take away|less)\b/.test(m.input); if (!!P.world[q[0]] === !off) return false; P.world[q[0]] = !off; return (off ? 'no ' : '') + q[2]; }, q[3]]),
     [/\b(enter|go into|go inside|walk into|inside)\b.*\b(houses?|homes?|cottages?|buildings?)\b|\bindoors\b/, (P, m) => { if (/\b(no|not|can't|cannot|without)\b/.test(m.input)) { if (!P.area || !P.area.inside) return false; P.area = Object.assign({}, P.area, { inside: false }); return 'houses closed'; } if (P.area && P.area.inside) return false; P.area = Object.assign({}, P.area, { inside: true }); return 'houses to go into'; }, 'houses you can enter'],
