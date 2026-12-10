@@ -432,13 +432,12 @@ window.GREYBOX_GAME = {
   {
    "id": "valley",
    "title": "Know the valley",
-   "after": "pantry",
    "text": "Walk it before you fly it. Find the signposts.",
    "goals": [
     {
      "event": "placeFound",
      "n": 6,
-     "text": "Find signposts"
+     "text": "Find signposts around the valley"
     }
    ],
    "reward": {
@@ -523,14 +522,6 @@ window.GREYBOX_GAME = {
      "text": "Corin. I sell things. Some of them work.",
      "choices": [
       {
-       "text": "Show me what you sell.",
-       "do": [
-        {
-         "openShop": "Trader"
-        }
-       ]
-      },
-      {
        "text": "Granny says you make a tonic.",
        "goto": "herbs",
        "if": {
@@ -553,6 +544,14 @@ window.GREYBOX_GAME = {
         "quest": "herbs",
         "state": "done"
        }
+      },
+      {
+       "text": "Show me what you sell.",
+       "do": [
+        {
+         "openShop": "Trader"
+        }
+       ]
       },
       {
        "text": "Bye."
@@ -1627,9 +1626,9 @@ window.GREYBOX_GAME = {
   {
    "type": "checkpoint",
    "at": [
-    0.5,
+    -2.5,
     0,
-    0.5
+    -2.5
    ],
    "id": "gen-start"
   },

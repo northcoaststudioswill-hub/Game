@@ -5,6 +5,7 @@
   // The hero is made before the looks kit listens, so her skin is not drawn at the start. Put it on.
   function dress() { try { if (kit.look && kit.applyLook && kit.look() && !(kit.skinStats && kit.skinStats())) kit.applyLook(null, kit.look()); } catch (e) {} }
   dress(); gb.on('load', dress);
+  try { kit.skinView('skin'); } catch (e) {}   // no joint balls over her face
   // Going over the Watch wall in a shape is the point of the job: say so the first time a scout sees it.
   let warned = false;
   gb.on('transform', () => { if (!warned && kit.crewMembers && kit.crewMembers().length) { warned = true; kit.toast('The Watch chase anything they see change shape.'); } });

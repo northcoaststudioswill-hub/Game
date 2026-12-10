@@ -40,6 +40,9 @@ T[:] = [t for t in T if not (t['type'] in ('tree', 'piece', 'prop') and (near(t,
 T[:] = [t for t in T if not (t['type'] == 'pickup' and t['what'] == 'herb')]
 T[:] = [t for t in T if t['type'] != 'npc' and t['type'] != 'dog' and t['type'] != 'signpost']
 
+for t in T:
+    if t['type'] == 'checkpoint': t['at'] = [-2.5, 0, -2.5]      # not on the spot she starts on: its beacon sat on her head
+
 x0, z0, x1, z1 = YARD
 yg = h('yard')                            # the yard's ground
 W, TH = 3.6, 0.8                          # wall height, thickness
@@ -112,9 +115,9 @@ g['quests'] = [
   'text': 'Corin brews something sticky out of garden herbs.',
   'goals': [{'collect': 'herb', 'n': 3, 'text': 'Pick herbs in the herb garden'}],
   'reward': {'money': 10, 'unlock': ['shift:grip'], 'toast': 'Your fingers feel wrong, in a useful way. Earned: Gecko grip (Shift)'}},
- {'id': 'valley', 'title': 'Know the valley', 'after': 'pantry',
+ {'id': 'valley', 'title': 'Know the valley',
   'text': 'Walk it before you fly it. Find the signposts.',
-  'goals': [{'event': 'placeFound', 'n': 6, 'text': 'Find signposts'}],
+  'goals': [{'event': 'placeFound', 'n': 6, 'text': 'Find signposts around the valley'}],
   'reward': {'unlock': ['form:eagle'], 'toast': 'You know every roof from below. Shape earned: Eagle'}},
  {'id': 'errands', 'title': 'Actual job', 'after': 'gooddog',
   'text': 'You were hired to do odd jobs. Do two for the villagers on the paths.',
@@ -143,10 +146,10 @@ g['dialogues'] = {
   'where2': {'text': 'The Watch only chase what they see. Change shape where they cannot see you.'}}},
  'corin': {'start': 'hello', 'nodes': {
   'hello': {'text': 'Corin. I sell things. Some of them work.', 'choices': [
-    {'text': 'Show me what you sell.', 'do': [{'openShop': 'Trader'}]},
     {'text': 'Granny says you make a tonic.', 'goto': 'herbs', 'if': {'quest': 'herbs', 'state': 'hidden'}},
     {'text': 'About that tonic.', 'goto': 'wait', 'if': {'quest': 'herbs', 'state': 'active'}},
     {'text': 'My hands are sticky.', 'goto': 'thanks', 'if': {'quest': 'herbs', 'state': 'done'}},
+    {'text': 'Show me what you sell.', 'do': [{'openShop': 'Trader'}]},
     {'text': 'Bye.'}]},
   'herbs': {'text': 'Three herbs from the garden down the south-west path. You pick, I brew, you climb.', 'do': [{'startQuest': 'herbs'}]},
   'wait': {'text': 'Three herbs. The garden is past the signpost. I will be here, not climbing.'},
