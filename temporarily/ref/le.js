@@ -1,0 +1,6 @@
+const fs=require('fs'),vm=require('vm');const stub=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':stub,apply:()=>stub,construct:()=>stub});
+const g={};g.globalThis=g;g.window=g;g.console={log(){},warn(){},error(){}};g.Math=Math;g.JSON=JSON;g.Object=Object;g.Array=Array;g.document=stub;g.localStorage=stub;g.setTimeout=()=>0;g.performance={now:()=>0};g.navigator=stub;
+const ctx=vm.createContext(g);const errs=[];
+for(const f of 'cast.js guests.js layers.js plots.js more.js wild.js crew.js edge.js improv.js acts.js deep.js feed.js town.js extra.js cast2.js bz.js zjb.js arcs.js lore.js mm.js town2.js bz2.js moves.js more2.js june2.js anchors.js meta.js'.split(' ')){try{vm.runInContext(fs.readFileSync(__dirname+'/src/'+f,'utf8'),ctx,{timeout:8000})}catch(e){errs.push(f+': '+e.message)}}
+module.exports=g.LE;
+if(require.main===module){console.log(errs);const LE=g.LE;for(const k of Object.keys(LE)){const v=LE[k];const d=typeof v==='function'?'fn':Array.isArray(v)?'arr['+v.length+'] '+JSON.stringify(v[0]||'').slice(0,110):v&&typeof v==='object'?'obj{'+Object.keys(v).slice(0,10).join(',')+(Object.keys(v).length>10?',…'+Object.keys(v).length:'')+'}':typeof v;if(d!=='fn')console.log(k,d)}}

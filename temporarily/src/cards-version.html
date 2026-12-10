@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Temporarily</title>
+<meta name="claude:search" content="Temporarily is a turn-based comedy town game set in the sitcom town of Mistake Bay. You pair up the cast to stage scenes on six sets, keep each set loud with laughs, feed a swear jar, buy clues from an oracle about which day the Dome comes down, and overfeed sound-eating pipe creatures called Reedkin. Paper-cut cartoon look on a cream background; adult, crude humor. Also a strategy sim, management game, sitcom game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--paper:#f4ead6;--ink:#231a2e;--ink2:#4a3f5c;--red:#d8442e;--gold:#e8a820;--teal:#1f9c94;--pink:#e838a8;--mint:#58d8b0;--card:#fffaf0;--dark:#2a2233}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(120% 60% at 50% 0,#fff6e2 0,var(--paper) 60%)}
+h1,h2,h3,.disp{font-family:Impact,Haettenschweiler,"Arial Narrow Bold","Franklin Gothic Bold",sans-serif;letter-spacing:.03em;font-weight:400;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{max-width:980px;margin:0 auto;padding:8px 10px 150px}
+#top{position:sticky;top:0;z-index:20;background:var(--paper);padding:6px 0 6px;border-bottom:3px solid var(--ink)}
+#top .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#logo{font-size:22px;line-height:1;color:var(--red);text-shadow:2px 2px 0 var(--ink);margin-right:auto}
+#logo small{display:block;font:700 9px/1.2 ui-rounded,system-ui;letter-spacing:.14em;color:var(--ink2);text-shadow:none}
+.pill{border:2px solid var(--ink);border-radius:99px;background:var(--card);padding:2px 9px;font-weight:800;font-size:12px;white-space:nowrap}
+.pill b{font-family:Impact,sans-serif;font-weight:400;font-size:15px;letter-spacing:.03em}
+.pill.warn{background:#ffd9d0}.pill.good{background:#d6f5df}
+#mute{border:2px solid var(--ink);background:var(--card);border-radius:99px;font-size:11px;font-weight:800;padding:3px 8px}
+#dome{margin:8px 0 6px;border:3px solid var(--ink);border-radius:14px;background:linear-gradient(#cfeef0,#eaf7ee);padding:7px 10px;position:relative;overflow:hidden}
+#dome:before{content:"";position:absolute;inset:-60% -10% auto -10%;height:160%;border:3px solid rgba(35,26,46,.25);border-radius:50%;pointer-events:none}
+#dome .q{font-size:12px;font-weight:800;letter-spacing:.06em}
+#cal{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;position:relative}
+#cal span{min-width:34px;text-align:center;border:2px solid var(--ink);border-radius:8px;background:var(--card);padding:2px 4px;font:400 16px Impact,sans-serif}
+#cal span small{display:block;font:800 7px ui-rounded,system-ui;letter-spacing:.1em}
+#cal span.x{opacity:.35;text-decoration:line-through;background:#ddd}
+#cal span.today{outline:3px solid var(--red)}
+#cal span.sure{background:var(--gold)}
+#coach{margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--ink);color:#fff6e2;font-size:13px;font-weight:700}
+#board{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:760px){#board{grid-template-columns:repeat(3,1fr)}}
+.set{border:3px solid var(--ink);border-radius:14px;background:var(--card);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.set.sel{box-shadow:0 0 0 4px var(--gold)}
+.set.dark{background:var(--dark);color:#cfc6dc}
+.set.dark .art{filter:grayscale(1) brightness(.45)}
+.set.lit{box-shadow:0 0 0 4px #ffe9a0,0 0 26px #ffd35a}
+.set.domed:after{content:"SMALLER DOME";position:absolute;top:4px;right:4px;font:800 8px ui-rounded;background:var(--mint);border:2px solid var(--ink);border-radius:6px;padding:1px 4px}
+.art{display:block;width:100%;height:auto;border-bottom:3px solid var(--ink);background:#cfeef0}
+.reeds{position:absolute;left:4px;top:4px;display:flex;gap:2px;flex-wrap:wrap;max-width:75%}
+.reeds svg{width:30px;height:30px;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.35));animation:bob 1.2s ease-in-out infinite alternate}
+.reeds svg:nth-child(2n){animation-delay:.4s}
+@keyframes bob{to{transform:translateY(-3px) rotate(-3deg)}}
+.set .body{padding:5px 7px 7px;display:flex;flex-direction:column;gap:5px;flex:1}
+.set h3{font-size:15px;line-height:1.05}
+.meter{display:flex;gap:3px;align-items:center}
+.meter i{flex:1;height:9px;border:2px solid var(--ink);border-radius:4px;background:#fff}
+.meter i.on{background:var(--gold)}
+.meter i.on.low{background:var(--red)}
+.meter em{font:800 9px ui-rounded;font-style:normal;letter-spacing:.08em;margin-left:3px}
+.slots{display:flex;gap:5px}
+.slot{flex:1;min-height:44px;border:2px dashed var(--ink2);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:800;color:var(--ink2);padding:2px;background:rgba(0,0,0,.03)}
+.slot.full{border-style:solid;background:#fff;color:var(--ink)}
+.slot svg{width:34px;height:34px;flex:none}
+.set .go{display:flex;gap:5px}
+.btn{border:3px solid var(--ink);border-radius:10px;background:var(--gold);font:400 15px Impact,sans-serif;letter-spacing:.05em;padding:6px 10px;box-shadow:0 3px 0 var(--ink);flex:1}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn[disabled]{opacity:.4;box-shadow:none;cursor:default}
+.btn.red{background:var(--red);color:#fff}.btn.teal{background:var(--teal);color:#fff}.btn.ink{background:var(--ink);color:#fff6e2}.btn.pl{background:var(--card)}
+.blue{flex:none;border:3px solid var(--ink);border-radius:10px;background:#fff;font:800 10px ui-rounded;padding:0 7px;line-height:1.1}
+.blue.on{background:#3a56d8;color:#fff}
+#tray{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);padding:6px 8px calc(8px + env(safe-area-inset-bottom));border-top:3px solid var(--gold)}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:5px;scrollbar-width:none}
+.chip{flex:none;width:62px;border:3px solid #fff6e2;border-radius:12px;background:var(--card);text-align:center;padding:2px 1px 3px;font:800 9px/1.05 ui-rounded;color:var(--ink);position:relative}
+.chip svg{width:44px;height:44px;display:block;margin:0 auto}
+.chip.sel{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold);transform:translateY(-3px)}
+.chip.used{opacity:.35;filter:grayscale(1)}
+.chip.placed{border-style:dashed;opacity:.6}
+.chip.out{opacity:.25}
+.chip .home{position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--ink)}
+#acts{display:flex;gap:6px;max-width:980px;margin:0 auto}
+#acts .btn{font-size:14px;padding:7px 4px}
+#veil{position:fixed;inset:0;z-index:50;background:rgba(35,26,46,.72);display:none;align-items:flex-end;justify-content:center}
+#veil.on{display:flex}
+@media(min-width:700px){#veil{align-items:center}}
+#sheet{width:100%;max-width:620px;max-height:92vh;overflow:auto;background:var(--paper);border:3px solid var(--ink);border-radius:18px 18px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#sheet{border-radius:18px}}
+#sheet h2{font-size:26px;color:var(--red);text-shadow:2px 2px 0 var(--ink);line-height:1}
+#sheet h2 small{display:block;font:800 10px ui-rounded;letter-spacing:.14em;color:var(--ink2);text-shadow:none;margin-top:3px}
+.opt{display:flex;gap:8px;align-items:center;border:3px solid var(--ink);border-radius:12px;background:var(--card);padding:7px 9px;margin-top:7px;width:100%;text-align:left}
+.opt[disabled]{opacity:.4}
+.opt b{font:400 16px Impact,sans-serif;letter-spacing:.04em;display:block}
+.opt span{font-size:12px;display:block}
+.opt .cost{margin-left:auto;flex:none;font:400 15px Impact,sans-serif;background:var(--gold);border:2px solid var(--ink);border-radius:8px;padding:2px 7px;white-space:nowrap}
+.opt svg{width:40px;height:40px;flex:none}
+.line{display:flex;gap:8px;align-items:flex-start;margin-top:8px;animation:pop .25s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.line svg{width:42px;height:42px;flex:none}
+.line .bub{background:#fff;border:3px solid var(--ink);border-radius:4px 14px 14px 14px;padding:6px 9px;flex:1}
+.line .bub u{display:block;text-decoration:none;font:800 10px ui-rounded;letter-spacing:.1em}
+.line.r{flex-direction:row-reverse}.line.r .bub{border-radius:14px 4px 14px 14px}
+.dir{margin-top:8px;font-style:italic;color:var(--ink2);font-size:13px;padding:0 4px}
+.ha{display:inline-block;font:400 13px Impact,sans-serif;color:var(--red);margin-left:6px;animation:ha .5s ease-out}
+@keyframes ha{from{transform:scale(2.2) rotate(-8deg)}}
+.jar{display:inline-block;font:800 10px ui-rounded;background:#3a56d8;color:#fff;border-radius:6px;padding:0 5px;margin-left:5px}
+.card{border:3px solid var(--ink);border-radius:12px;background:var(--card);padding:8px 10px;margin-top:8px}
+.card.k{background:var(--ink);color:#fff6e2}
+.card.news{font:400 17px/1.15 Impact,sans-serif;letter-spacing:.03em;background:#fff}
+.card.rec{background:#fff;font-family:ui-monospace,Menlo,monospace;font-size:13px;border-style:dashed}
+.res{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.res span{border:2px solid var(--ink);border-radius:8px;padding:2px 8px;font-weight:800;font-size:12px;background:#fff}
+.res span.g{background:#d6f5df}.res span.b{background:#ffd9d0}
+.foot{display:flex;gap:8px;margin-top:12px}
+.tiny{font-size:11px;color:var(--ink2)}
+.rk{display:flex;gap:8px;align-items:center;margin-top:6px}.rk svg{width:38px;height:38px;flex:none}
+.muf{background:repeating-linear-gradient(135deg,#e6dcc6 0 3px,transparent 3px 6px);border-radius:3px;color:var(--ink2);padding:0 2px}
+#title{text-align:center;padding:18px 6px}
+#title h1{font-size:64px;line-height:.9;color:var(--red);text-shadow:4px 4px 0 var(--ink)}
+@media(max-width:480px){#title h1{font-size:13vw}}
+#title .sub{font-weight:800;letter-spacing:.14em;font-size:12px;margin-top:8px}
+.bar{height:16px;border:3px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--pink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><div class="row">
+    <div id="logo" class="disp">TEMPORARILY<small>A MISTAKE BAY TOWN GAME</small></div>
+    <span class="pill" id="p-day"></span><span class="pill" id="p-min"></span><span class="pill" id="p-jar"></span><span class="pill" id="p-app"></span><span class="pill" id="p-rat"></span>
+    <button id="mute">SOUND ON</button>
+  </div></div>
+  <div id="dome"><div class="q" id="domeq"></div><div id="cal"></div></div>
+  <div id="coach"></div>
+  <div id="board"></div>
+</div>
+<div id="tray"><div id="chips"></div><div id="acts">
+  <button class="btn pl" id="b-mort">MORT</button><button class="btn pl" id="b-jar">THE JAR</button><button class="btn pl" id="b-spec">SPECIALS</button><button class="btn red" id="b-wrap">THAT'S A WRAP</button>
+</div></div>
+<div id="veil"><div id="sheet"></div></div>
+<script>
+"use strict";
+const D = /*@DATA*/null;
+/* ============================================================
+   TEMPORARILY - a Mistake Bay town game.
+   The cast's lines are the sitcom's own (D, built from the show's source).
+   The rules, the Reedkin's part in town and the narration cards are this game's.
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const REG = ['zeke','june','brick','gary','cache','glenn','trish','vern','volt','rhett'];
+const SETS = [
+  { id:'stand',  name:"JUNE'S FARM STAND", home:['june'] },
+  { id:'gas',    name:'THE GAS-N-GO',      home:['vern','trish'] },
+  { id:'drain',  name:'DRAIN DADDIES',     home:['brick','gary'] },
+  { id:'hall',   name:'TOWN HALL',         home:['glenn','rhett'] },
+  { id:'data',   name:'THE DATA CENTER',   home:['cache','volt'] },
+  { id:'living', name:'THE LIVING ROOM',   home:['zeke'] } ];
+const SETCOL = { stand:'#e86a5a', gas:'#c83030', drain:'#20a0a8', hall:'#b8a8e8', data:'#58d8b0', living:'#e0a820' };
+const RK = { // the Reedkin, as guest stars. eat = laughs eaten a night; nerve = a scene this loud overfeeds it
+  pic:{ n:'PICCOLING',     tag:'SMALL. SHRILL. EATS THE LAST WORD.',          eat:1, nerve:2 },
+  str:{ n:'STRIDER',       tag:'MARCHES TO WHEREVER IT IS QUIET.',            eat:1, nerve:3 },
+  bel:{ n:'GREAT BELLOWS', tag:'INHALES A WHOLE SCENE.',                      eat:2, nerve:4 },
+  spr:{ n:'SPRINGREED',    tag:'BOUNCES TO THE LOUDEST ROOM IN TOWN.',        eat:1, nerve:3 },
+  kit:{ n:'KITEHORN',      tag:'SITS ON THE SWEAR JAR. TAKES $3 A NIGHT.',    eat:0, nerve:3 },
+  met:{ n:'METRONOME',     tag:'KEEPS TIME. YOURS. ONE MINUTE LESS A DAY.',   eat:1, nerve:4 },
+  cal:{ n:'THE CALLIOPE',  tag:'GUEST STAR. THREE BIG SCENES TO SEND IT HOME.', eat:2, nerve:3, boss:1 } };
+const MAXN = 6, ORGAN = 30, DAYMIN = 6, FIRST = 8, LAST = 14;
+const SWEAR = /\b(fuck\w*|shit\w*|ass(?:hole)?s?|bitch\w*|dick\w*|piss\w*|damn\w*|crap\w*|balls|turd\w*|bastard\w*)\b/gi;
+let S = null, FAST = false, sel = null, audio = null, muted = false;
+
+/* ---------- random (seeded, so a save resumes the same season) ---------- */
+function rnd() { let t = S.seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const pick = a => a[Math.floor(rnd() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function fresh(key, arr) { // a line this season hasn't used yet, if there is one
+  const seen = S.seen[key] || (S.seen[key] = []); let pool = arr.map((_, i) => i).filter(i => !seen.includes(i)); if (!pool.length) { seen.length = 0; pool = arr.map((_, i) => i); }
+  const i = pick(pool); seen.push(i); return arr[i]; }
+const nm = id => D.cast[id].name, ord = n => n + (n % 10 === 1 && n !== 11 ? 'ST' : n % 10 === 2 && n !== 12 ? 'ND' : n % 10 === 3 && n !== 13 ? 'RD' : 'TH');
+const setOf = id => S.sets.find(s => s.id === id), meta = id => SETS.find(s => s.id === id);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/* ---------- drawings ---------- */
+const FACE = {
+  zeke:{ skin:'#f2c9a0', hair:'#f0e0a0', st:'buzz', top:'#e0a820', glasses:1 }, june:{ skin:'#e8b088', hair:'#201820', st:'bob', top:'#4a78b8', sun:'#f0d890' },
+  brick:{ skin:'#f0c0a0', st:'bald', top:'#20a0a8', stache:'#a04020', visor:'#f06828' }, gary:{ skin:'#d8a880', hair:'#403020', st:'buzz', top:'#b08850', cap:'#c83838', shades:1 },
+  cache:{ robot:1, skin:'#58d8b0', top:'#7048b8', bucket:'#f4f0ea' }, glenn:{ skin:'#f4d0b8', hair:'#c8c8d0', st:'comb', top:'#b8a8e8', sash:'#ffc83d', tie:'#c83030' },
+  trish:{ skin:'#f0c8b0', hair:'#d85828', st:'curly', top:'#d84878' }, vern:{ skin:'#d8b090', hair:'#989898', st:'comb', top:'#c83030', vest:'#8898a8' },
+  volt:{ skin:'#c89068', hair:'#28e0e0', st:'spike', top:'#f06828' }, rhett:{ skin:'#e8b890', hair:'#e8c040', st:'spike', top:'#f0ece0', cape:'#7a3ab0' },
+  mort:{ skin:'#d8b8a0', st:'bald', top:'#4a3a78', beard:'#ffffff', hood:'#6a58a8' }, sav:{ skin:'#b88a60', hair:'#1a1410', st:'buzz', top:'#22344e', beard:'#1a1410' },
+  beef:{ dog:1 }, feed:{ feed:1 }, hal:{ skin:'#e8c8b0', hair:'#c8d0e0', st:'comb', top:'#56627a' }, nigel:{ skin:'#e0b898', hair:'#7a5a3a', st:'buzz', top:'#7a5a56' } };
+function face(id) {
+  const f = FACE[id] || FACE.hal, K = 'stroke="#231a2e" stroke-width="1.6"'; let s = '<svg viewBox="0 0 40 40" aria-hidden="true">';
+  if (f.feed) return s + '<rect x="4" y="6" width="32" height="28" rx="5" fill="#231a2e" ' + K + '/><circle cx="20" cy="20" r="9" fill="#e838a8"/><circle cx="20" cy="20" r="4" fill="#fff"/><circle cx="20" cy="20" r="1.6" fill="#231a2e"/></svg>';
+  if (f.dog) return s + '<ellipse cx="20" cy="24" rx="15" ry="12" fill="#f4ead8" ' + K + '/><path d="M6 14l5 8-8 2z M34 14l-5 8 8 2z" fill="#b87848" ' + K + '/><ellipse cx="20" cy="28" rx="8" ry="6" fill="#fff" ' + K + '/><ellipse cx="20" cy="25" rx="3" ry="2" fill="#231a2e"/><circle cx="14" cy="20" r="1.8" fill="#231a2e"/><circle cx="26" cy="20" r="1.8" fill="#231a2e"/><path d="M14 31q6 4 12 0" fill="none" ' + K + '/><rect x="9" y="34" width="22" height="4" rx="2" fill="#c83838" ' + K + '/></svg>';
+  if (f.cape) s += '<path d="M4 40V30q16-10 32 0v10z" fill="' + f.cape + '" ' + K + '/>';
+  s += '<path d="M7 40v-6q13-9 26 0v6z" fill="' + f.top + '" ' + K + '/>';
+  if (f.vest) s += '<path d="M11 40v-7l5-2v9zM29 40v-7l-5-2v9z" fill="' + f.vest + '" ' + K + '/>';
+  if (f.sash) s += '<path d="M10 33l18 7h-6l-14-5z" fill="' + f.sash + '" ' + K + '/>';
+  if (f.tie) s += '<path d="M19 31h2l1 8h-4z" fill="' + f.tie + '"/>';
+  if (f.hood) s += '<path d="M7 22q0-18 13-18t13 18v8H7z" fill="' + f.hood + '" ' + K + '/>';
+  if (f.robot) s += '<rect x="9" y="9" width="22" height="20" rx="3" fill="' + f.skin + '" ' + K + '/><rect x="13" y="15" width="5" height="5" fill="#ffc83d" ' + K + '/><rect x="22" y="15" width="5" height="5" fill="#ffc83d" ' + K + '/><path d="M14 24h12" ' + K + '/>';
+  else {
+    if (f.st === 'bob') s += '<path d="M8 28V16q0-11 12-11t12 11v12z" fill="' + f.hair + '" ' + K + '/>';
+    if (f.st === 'curly') s += '<g fill="' + f.hair + '" ' + K + '><circle cx="10" cy="15" r="6"/><circle cx="30" cy="15" r="6"/><circle cx="15" cy="8" r="6"/><circle cx="25" cy="8" r="6"/><circle cx="9" cy="23" r="5"/><circle cx="31" cy="23" r="5"/></g>';
+    s += '<ellipse cx="20" cy="19" rx="10" ry="11" fill="' + f.skin + '" ' + K + '/>';
+    if (f.st === 'buzz') s += '<path d="M10.5 15q9.500-12 19 0q-9.500-5-19 0z" fill="' + f.hair + '" ' + K + '/>';
+    if (f.st === 'comb') s += '<path d="M10 16q2-10 12-9q8 1 8 9q-8-6-20 0z" fill="' + f.hair + '" ' + K + '/>';
+    if (f.st === 'spike') s += '<path d="M9 16l2-9 4 5 2-8 4 7 4-7 2 8 4-4-1 9q-10-5-21-1z" fill="' + f.hair + '" ' + K + '/>';
+    if (f.st === 'bob') s += '<path d="M10 15q10-8 20 0v-3q-10-7-20 0z" fill="' + f.hair + '"/>';
+    s += '<circle cx="16" cy="19" r="1.5" fill="#231a2e"/><circle cx="24" cy="19" r="1.5" fill="#231a2e"/><path d="M16 25q4 2.500 8 0" fill="none" ' + K + '/>';
+    if (f.glasses) s += '<g fill="none" ' + K + '><circle cx="16" cy="19" r="3.600"/><circle cx="24" cy="19" r="3.600"/><path d="M19.600 19h.8"/></g>';
+    if (f.shades) s += '<rect x="11.500" y="17" width="17" height="4.500" rx="2" fill="#231a2e"/>';
+    if (f.stache) s += '<path d="M13 24q3.500-3 7 0q3.500-3 7 0q-3.500 3-7 1q-3.500 2-7-1z" fill="' + f.stache + '" ' + K + '/>';
+    if (f.beard) s += '<path d="M10.500 21q0 14 9.500 15q9.500-1 9.500-15q-2 6-9.500 6t-9.500-6z" fill="' + f.beard + '" ' + K + '/>';
+  }
+  if (f.sun) s += '<ellipse cx="20" cy="10" rx="17" ry="4" fill="' + f.sun + '" ' + K + '/><path d="M11 10q0-8 9-8t9 8z" fill="' + f.sun + '" ' + K + '/>';
+  if (f.cap) s += '<path d="M9.500 13q0-9 10.500-9t10.500 9z" fill="' + f.cap + '" ' + K + '/><path d="M9 13h16v2.500H7z" fill="' + f.cap + '" ' + K + '/>';
+  if (f.visor) s += '<path d="M9 12h22l4 3H9z" fill="' + f.visor + '" ' + K + '/>';
+  if (f.bucket) s += '<path d="M11 10l2-7h14l2 7z" fill="' + f.bucket + '" ' + K + '/><path d="M6 10h28v2.500H6z" fill="' + f.bucket + '" ' + K + '/>';
+  return s + '</svg>';
+}
+function reed(t) { // pipes with legs
+  const K = 'stroke="#231a2e" stroke-width="1.5"', pipe = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + w / 2.500 + '" fill="' + c + '" ' + K + '/><path d="M' + (x + w * .2) + ' ' + (y + h * .32) + 'h' + w * .6 + '" stroke="#231a2e" stroke-width="2.200"/>';
+  let s = '<svg viewBox="0 0 30 30" aria-hidden="true">';
+  if (t === 'pic') s += '<path d="M9 27l3-8M21 27l-3-8" ' + K + ' fill="none"/>' + pipe(11, 6, 8, 15, '#a8e038') + '<path d="M11 8l-5-4 3 7zM19 8l5-4-3 7z" fill="#a8e038" ' + K + '/>';
+  if (t === 'str') s += '<path d="M6 28l5-11M12 28l1-11M18 28l-1-11M24 28l-5-11" ' + K + ' fill="none"/>' + pipe(9, 6, 5, 13, '#7ad0ff') + pipe(15, 3, 6, 16, '#7ad0ff') + '<path d="M18 3q5-5 8 0q-4-1-8 0z" fill="#fff" ' + K + '/>';
+  if (t === 'bel') s += '<path d="M8 28v-6M22 28v-6" ' + K + '/><rect x="4" y="9" width="22" height="14" rx="4" fill="#8a2a30" ' + K + '/><path d="M4 13h22M4 19h22" stroke="#e8a820" stroke-width="2"/>' + pipe(8, 2, 5, 9, '#e8a820') + pipe(17, 3, 5, 8, '#e8a820');
+  if (t === 'spr') s += '<path d="M9 27h12l-12-4h12l-12-4h12l-10-4" fill="none" stroke="#9a6aff" stroke-width="2.600"/><path d="M9 27h12l-12-4h12l-12-4h12l-10-4" fill="none" ' + K + ' stroke-width=".6"/>' + pipe(11, 2, 8, 11, '#9a6aff');
+  if (t === 'kit') s += '<path d="M3 10l12 4 12-4-12 16z" fill="#7ad0ff" ' + K + '/><path d="M9 12l6 2 6-2-6 9z" fill="#fff"/>' + pipe(12, 2, 6, 11, '#f4f0ea');
+  if (t === 'met') s += '<path d="M8 27l4-22h6l4 22z" fill="#7a4a2a" ' + K + '/><path d="M15 24l5-15" stroke="#e8a820" stroke-width="2.200"/><circle cx="19" cy="12" r="2.200" fill="#e8a820" ' + K + '/>';
+  if (t === 'cal') s += '<path d="M7 28l2-7M23 28l-2-7" ' + K + '/><rect x="5" y="12" width="20" height="10" rx="5" fill="#1f9c94" ' + K + '/>' + pipe(6, 3, 5, 10, '#e8a820') + pipe(12.500, 1, 5, 12, '#e8a820') + pipe(19, 3, 5, 10, '#e8a820');
+  if (t === 'org') s += '<rect x="3" y="18" width="24" height="9" rx="2" fill="#5a2a3a" ' + K + '/>' + pipe(3, 8, 4, 11, '#e8a820') + pipe(8, 4, 4, 15, '#e8a820') + pipe(13, 1, 4, 18, '#e8a820') + pipe(18, 4, 4, 15, '#e8a820') + pipe(23, 8, 4, 11, '#e8a820');
+  return s + '</svg>';
+}
+function art(id) {
+  const K = 'stroke="#231a2e" stroke-width="2"', c = SETCOL[id]; let s = '<svg class="art" viewBox="0 0 160 62" aria-hidden="true"><rect width="160" height="62" fill="#cfeef0"/><path d="M-10 70Q80-40 170 70" fill="none" stroke="rgba(35,26,46,.18)" stroke-width="2"/><rect y="48" width="160" height="14" fill="#9ccf8a"/><path d="M0 48h160" ' + K + '/>';
+  if (id === 'stand') s += '<rect x="48" y="30" width="64" height="18" fill="#7a5a40" ' + K + '/><path d="M42 14h76l6 12H36z" fill="' + c + '" ' + K + '/><path d="M58 14l-4 12M78 14v12M98 14l4 12" stroke="#fff6e2" stroke-width="5"/><path d="M48 26v22M112 26v22" ' + K + '/><g ' + K + '><circle cx="60" cy="30" r="4" fill="#e8a820"/><circle cx="72" cy="30" r="4" fill="#a8e038"/><circle cx="84" cy="30" r="4" fill="#d8442e"/><circle cx="96" cy="30" r="4" fill="#9a6aff"/></g>';
+  if (id === 'gas') s += '<rect x="30" y="10" width="100" height="8" fill="' + c + '" ' + K + '/><path d="M40 18v30M120 18v30" ' + K + '/><rect x="56" y="28" width="14" height="20" rx="2" fill="#fff" ' + K + '/><rect x="90" y="28" width="14" height="20" rx="2" fill="#fff" ' + K + '/><rect x="59" y="31" width="8" height="5" fill="#231a2e"/><rect x="93" y="31" width="8" height="5" fill="#231a2e"/><text x="80" y="17" text-anchor="middle" font-family="Impact,sans-serif" font-size="7" fill="#fff">GAS-N-GO</text>';
+  if (id === 'drain') s += '<rect x="34" y="22" width="78" height="24" rx="4" fill="' + c + '" ' + K + '/><path d="M112 30h16l6 8v8h-22z" fill="' + c + '" ' + K + '/><rect x="116" y="32" width="10" height="7" fill="#cfeef0" ' + K + '/><circle cx="52" cy="48" r="6" fill="#231a2e"/><circle cx="118" cy="48" r="6" fill="#231a2e"/><text x="73" y="38" text-anchor="middle" font-family="Impact,sans-serif" font-size="8" fill="#fff">DRAIN DADDIES</text><path d="M8 56v-12h10v-6" fill="none" stroke="#8a8f96" stroke-width="6"/><path d="M8 56v-12h10v-6" fill="none" ' + K + ' stroke-width="1"/>';
+  if (id === 'hall') s += '<path d="M40 22l40-16 40 16z" fill="#fff6e2" ' + K + '/><rect x="44" y="22" width="72" height="26" fill="#fff6e2" ' + K + '/><g fill="' + c + '" ' + K + '><rect x="52" y="24" width="6" height="24"/><rect x="68" y="24" width="6" height="24"/><rect x="86" y="24" width="6" height="24"/><rect x="102" y="24" width="6" height="24"/></g><rect x="74" y="36" width="12" height="12" fill="#7a5a40" ' + K + '/>';
+  if (id === 'data') s += '<path d="M20 48q60-44 120 0z" fill="#7fbf6a" ' + K + '/><rect x="62" y="26" width="36" height="22" fill="#2a2733" ' + K + '/><g fill="' + c + '"><rect x="66" y="30" width="28" height="2"/><rect x="66" y="35" width="28" height="2"/><rect x="66" y="40" width="28" height="2"/></g><circle cx="112" cy="40" r="6" fill="#d8442e" ' + K + '/><path d="M112 46v2" ' + K + '/>';
+  if (id === 'living') s += '<rect x="20" y="8" width="120" height="40" fill="#fff0c8" ' + K + '/><rect x="48" y="30" width="54" height="16" rx="5" fill="' + c + '" ' + K + '/><rect x="42" y="34" width="10" height="13" rx="3" fill="' + c + '" ' + K + '/><rect x="98" y="34" width="10" height="13" rx="3" fill="' + c + '" ' + K + '/><rect x="112" y="16" width="20" height="14" rx="2" fill="#231a2e"/><rect x="28" y="14" width="12" height="10" fill="#cfeef0" ' + K + '/>';
+  return s + '</svg>';
+}
+
+/* ---------- sound: a laugh track, a jar, and pipes ---------- */
+function ac() { if (muted) return null; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; } return audio; }
+function laugh(n) { const a = ac(); if (!a || FAST) return; const len = .5 + n * .22, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) { const t = i / a.sampleRate; d[i] = (Math.random() * 2 - 1) * (.55 + .45 * Math.sin(t * (22 + n * 3))) * Math.min(1, t * 12) * Math.max(0, 1 - t / len); }
+  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 900 + n * 180; bp.Q.value = .8; g.gain.value = .1 + n * .035; src.connect(bp).connect(g).connect(a.destination); src.start(); }
+function tone(f0, f1, dur, type = 'square', vol = .06) { const a = ac(); if (!a || FAST) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, a.currentTime); o.frequency.exponentialRampToValueAtTime(f1, a.currentTime + dur); g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + dur); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur); }
+const ding = () => { tone(1320, 1760, .18, 'triangle', .08); }, gulp = () => tone(220, 60, .45, 'sawtooth', .07), toot = () => { tone(392, 392, .16); setTimeout(() => tone(523, 523, .22), 150); };
+
+/* ---------- a new season ---------- */
+function newGame(seed) {
+  S = { v:1, seed: seed >>> 0 || (Date.now() & 0x7fffffff), day:1, min:DAYMIN, jar:0, app:50, rat:0, domeDay:0, cand:[], clues:[], tape:0, party:0, partyUsed:false, bought:0,
+    sets: SETS.map(s => ({ id:s.id, noise:3, dark:false, domed:false, slots:[], blue:false, lit:false, reeds:[] })), used:{}, out:{}, beef:false, confessDay:-9, hush:false, lastPair:{}, seen:{}, organ:null, cal:false,
+    mandate:false, over:null, log:[], stats:{ bits:0, swears:0, fed:0, blue:0 }, tut:0 };
+  S.domeDay = FIRST + Math.floor(rnd() * (LAST - FIRST + 1)); for (let d = FIRST; d <= LAST; d++) S.cand.push(d);
+  spawn('pic', 'drain'); save(); }
+function save() { try { localStorage.setItem('temporarily_save', JSON.stringify(S)); } catch (e) {} }
+function load() { try { const s = JSON.parse(localStorage.getItem('temporarily_save') || 'null'); if (s && s.v === 1 && !s.over) { S = s; return true; } } catch (e) {} return false; }
+let rid = 1;
+function spawn(t, where) { const s = setOf(where); s.reeds.push({ t, id: (S.rid = (S.rid || 0) + 1), hp: RK[t].boss ? 3 : 1 }); }
+const reedCount = () => S.sets.reduce((n, s) => n + s.reeds.length, 0), darkCount = () => S.sets.filter(s => s.dark).length;
+const metCount = () => S.sets.reduce((n, s) => n + s.reeds.filter(r => r.t === 'met').length, 0);
+const free = id => !S.used[id] && !(S.out[id] > 0) && !S.sets.some(s => s.slots.includes(id));
+
+/* ---------- lines: turn the show's scripts into things to say ---------- */
+function muffle(text, n) { // the Reedkin eat words. n = how many are in the room
+  if (!n) return esc(text); const w = text.split(' '); const k = Math.min(w.length - 1, n); const at = new Set(); for (let i = 0; i < k; i++) at.add(w.length - 1 - i * 3);
+  return w.map((x, i) => at.has(i) ? '<span class="muf">' + esc(x) + '</span>' : esc(x)).join(' '); }
+function L(who, text) { let carets = (text.match(/\^/g) || []).length; text = text.replace(/\s*\^+/g, '').trim(); return { who, text, ha: carets }; }
+function script(lines, map) { // "brick: text ^^", "*stage direction", "!do", "+mort"
+  const out = []; for (const raw of lines) { if (/^[!+]/.test(raw)) continue; if (raw[0] === '*') { const l = L(null, raw.slice(1)); out.push(l); continue; }
+    const m = /^([a-z]+): (.*)$/.exec(raw); if (m) out.push(L(map && map[m[1]] || m[1], m[2])); else out.push(L(null, raw)); } return out; }
+function sceneFor(a, b, blue) {
+  const out = []; let base;
+  if (b) { const k1 = a + '>' + b, k2 = b + '>' + a, opts = []; if (D.pair[k1]) opts.push(k1); if (D.pair[k2]) opts.push(k2);
+    if (opts.length) { const k = pick(opts), [x, y] = k.split('>'), ex = fresh('p' + k, D.pair[k]); ex.forEach((t, i) => out.push(L(i % 2 ? y : x, t))); base = 3; }
+    else { const [x, y] = rnd() < .5 ? [a, b] : [b, a], to = D.to[x + '>' + y]; out.push(L(x, to ? fresh('t' + x + y, to) : fresh('b' + x, D.cast[x].burn).replace(/\{T\}/g, nm(y)))); out.push(L(y, fresh('h' + y, D.cast[y].huh))); out.push(L(x, fresh('x' + x, D.cast[x].exit))); base = 2; }
+    if (blue) { out.push(L(a, fresh('d' + a, D.cast[a].dirty))); out.push(L(b, fresh('d' + b, D.cast[b].dirty))); } }
+  else { out.push(L(a, fresh('g' + a, D.cast[a].brag))); out.push(L(a, fresh('a' + a, D.cast[a].aside))); base = 1; if (blue) out.push(L(a, fresh('d' + a, D.cast[a].dirty))); }
+  return { lines: out, base }; }
+
+/* ---------- playing a scene ---------- */
+function applyLaughs(set, n, res) { // laughs fill the room, and a big enough scene overfeeds what is eating it
+  if (S.party === S.day) n *= 2; const s = setOf(set); if (s.dark) { s.dark = false; res.push(['g', meta(set).name + ' IS BACK ON THE AIR']); }
+  s.noise = Math.min(MAXN, s.noise + n); S.rat += n; if (S.organ) S.organ.got += n;
+  let budget = n; const order = s.reeds.slice().sort((x, y) => RK[y.t].nerve - RK[x.t].nerve);
+  for (const r of order) { const k = RK[r.t]; if (k.nerve > budget) continue; budget -= k.nerve;
+    if (k.boss) { r.hp--; if (r.hp > 0) { res.push(['g', k.n + ' IS FILLING UP (' + r.hp + ' TO GO)']); continue; } }
+    s.reeds.splice(s.reeds.indexOf(r), 1); S.stats.fed++; res.push(['g', k.n + ' OVERFED. IT TOOTS AND GOES HOME.']); if (r.t === 'cal') { S.jar += 20; res.push(['g', 'THE CALLIOPE TIPS $20 INTO THE JAR']); } }
+  return n; }
+function countSwears(lines, res) { let n = 0; for (const l of lines) { const m = l.text.match(SWEAR); if (m) { l.sw = m.length; n += m.length; } } if (n) { S.jar += n * 2; S.stats.swears += n; res.push(['g', '+$' + n * 2 + ' SWEAR JAR']); } return n; }
+function roll(setId) {
+  const s = setOf(setId), cost = s.dark ? 2 : 1; if (!s.slots.length || S.min < cost || S.over) return false;
+  const [a, b] = s.slots, m = meta(setId), sc = sceneFor(a, b, s.blue), res = []; let n = sc.base, notes = [];
+  if (m.home.includes(a) || m.home.includes(b)) { n++; notes.push('HOME TURF +1'); }
+  const pk = b ? [a, b].sort().join('+') : a; if (S.lastPair[pk] >= S.day - 1) { n = Math.max(1, n - 1); notes.push('CLIP SHOW (SAME AS YESTERDAY) -1'); } S.lastPair[pk] = S.day;
+  if (s.blue) { n++; S.app = Math.max(0, S.app - 4); S.jar += 3; S.stats.blue++; notes.push('WORKING BLUE +1'); res.push(['b', 'MAYOR -4']); res.push(['g', '+$3 JAR (THE JAR HEARS EVERYTHING)']); }
+  if (!b) { // somebody alone: the warm light comes down, and Sav with it
+    s.lit = true; n++; notes.push('THE LIGHT +1'); sc.lines.unshift(L(null, pick(D.sav.alone).replace('{X}', nm(a)))); sc.lines.push(L('sav', fresh('sav', S.seen.savmet ? D.sav.again.concat(D.sav.fried) : D.sav.first))); S.seen.savmet = [1]; res.push(['g', 'NOTHING EATS IN HERE TONIGHT']); }
+  countSwears(sc.lines, res); const before = s.reeds.length; S.min -= cost; S.used[a] = 1; if (b) S.used[b] = 1; s.slots = []; s.blue = false; S.stats.bits++;
+  const got = applyLaughs(setId, n, res); res.unshift(['g', '+' + got + ' LAUGHS' + (S.party === S.day ? ' (BLOCK PARTY x2)' : '')]);
+  play({ title: m.name, sub: notes.join(' · ') || 'A SCENE', set: setId, lines: sc.lines, res, muf: before, laughs: got, booth: rnd() < .3 }); return true; }
+
+/* ---------- specials ---------- */
+const SPECIALS = [
+  { id:'idea', who:'brick', t:'BRICK HAS AN IDEA', d:'A gamble. Win: +$15 and 3 laughs at Drain Daddies. Lose: -$8 and 2 laughs, because losing is funnier.', min:1 },
+  { id:'patch', who:'zeke', t:'PATCH NOTES', d:'Zeke pushes a patch. 2 laughs in the Living Room, and something in town changes. Could be anything.', min:1 },
+  { id:'feud', who:'glenn', t:'THE FEUD', d:'Glenn argues with Mort at Town Hall. Loud. Sometimes Mort lets a date slip.', min:1 },
+  { id:'press', who:'glenn', t:'PRESS CONFERENCE', d:'The Mayor brags. +12 approval and 1 laugh at Town Hall.', min:1 },
+  { id:'confess', who:null, t:'SAY SOMETHING TRUE', d:'The hum stops when you say something true. No new Reedkin come up tonight. Once every three days.', min:1 },
+  { id:'party', who:null, t:'BLOCK PARTY', d:'Once a season. Every laugh today counts double. Save it for the day the Dome comes down.', min:0, jar:20 } ];
+function canSpecial(sp) {
+  if (S.over || S.min < sp.min || (sp.jar || 0) > S.jar) return false; if (sp.who && !free(sp.who)) return false;
+  if (sp.id === 'confess') return S.day - S.confessDay >= 3 && REG.some(free); if (sp.id === 'party') return !S.partyUsed; return true; }
+function special(id, whoPick) {
+  const sp = SPECIALS.find(x => x.id === id); if (!canSpecial(sp)) return false; const res = []; let lines = [], set = null, n = 0, title = sp.t, sub = '';
+  S.min -= sp.min; if (sp.who) S.used[sp.who] = 1;
+  if (id === 'idea') { const I = fresh('idea', D.ideas), win = rnd() < .5; set = 'drain'; sub = I[0].toUpperCase();
+    lines = [L('brick', I[1]), L(null, I[2].replace(/^\*/, '')), L(null, (win ? I[5] : I[3]).replace(/^\*/, '')), L('brick', win ? I[6] : I[4])]; n = win ? 3 : 2;
+    if (win) { S.jar += 15; res.push(['g', 'IT WORKED. +$15']); } else { S.jar = Math.max(0, S.jar - 8); res.push(['b', 'IT DID NOT WORK. -$8']); } }
+  if (id === 'patch') { const P = fresh('patch', D.patches), no = (S.seen.patch || []).length; set = 'living'; sub = 'PATCH 0.' + (40 + no) + ': ' + P[0].toUpperCase(); n = 2;
+    lines = [L('zeke', fresh('g' + 'zeke', D.cast.zeke.brag)), L(null, P[1].replace(/^\*/, '')), L(pick(REG.filter(x => x !== 'zeke')), null)]; const w = lines[2].who; lines[2] = L(w, fresh('pn' + w, D.cast[w].panic));
+    const all = S.sets.flatMap(s => s.reeds.filter(r => !RK[r.t].boss).map(r => [s, r])), e = Math.floor(rnd() * 5);
+    if (e === 0) { S.sets.forEach(s => { if (!s.dark) s.noise = Math.min(MAXN, s.noise + 1); }); res.push(['g', 'SIDE EFFECT: EVERY SET +1 LAUGH']); }
+    else if (e === 1 && all.length) { const [s, r] = pick(all); s.reeds.splice(s.reeds.indexOf(r), 1); res.push(['g', 'SIDE EFFECT: ONE ' + RK[r.t].n + ' PATCHED OUT OF EXISTENCE']); }
+    else if (e === 2 && all.length) { all.forEach(([s, r]) => { s.reeds.splice(s.reeds.indexOf(r), 1); pick(S.sets.filter(x => !x.dark)).reeds.push(r); }); res.push(['b', 'SIDE EFFECT: EVERY REEDKIN IS SOMEWHERE ELSE NOW']); }
+    else if (e === 3) { S.min++; res.push(['g', 'SIDE EFFECT: THE DAY IS ONE MINUTE LONGER']); }
+    else { const c = Math.min(S.jar, 5); S.jar -= c; res.push(['b', 'SIDE EFFECT: THE ECONOMY. -$' + c]); } }
+  if (id === 'feud') { set = 'hall'; lines = script(fresh('feud', D.feuds)); n = Math.max(2, Math.min(4, lines.reduce((a, l) => a + l.ha, 0)));
+    if (rnd() < .45 && S.cand.length > 1) { const c = makeClue(); res.push(['g', 'MORT LET ONE SLIP: ' + c]); } }
+  if (id === 'press') { set = 'hall'; lines = [L('glenn', fresh('g' + 'glenn', D.cast.glenn.brag)), L('glenn', fresh('g' + 'glenn', D.cast.glenn.brag))]; n = 1; S.app = Math.min(100, S.app + 12); res.push(['g', 'MAYOR +12']); }
+  if (id === 'confess') { const who = whoPick && free(whoPick) ? whoPick : pick(REG.filter(free)); S.used[who] = 1; S.confessDay = S.day; S.hush = true; lines = [L(who, fresh('c' + who, D.cast[who].conf)), L(null, 'The hum under the hill stops. Under the town, a lot of pipes turn around and look at each other.')]; res.push(['g', 'NO NEW REEDKIN TONIGHT']); }
+  if (id === 'party') { S.jar -= 20; S.party = S.day; S.partyUsed = true; lines = [L(null, 'Folding tables. A grill nobody owns. Every door in Mistake Bay is open and every one of them is yelling.')]; res.push(['g', 'EVERY LAUGH TODAY COUNTS DOUBLE']); }
+  countSwears(lines, res); let got = 0; const before = set ? setOf(set).reeds.length : 0; if (n && set) { got = applyLaughs(set, n, res); res.unshift(['g', '+' + got + ' LAUGHS AT ' + meta(set).name]); }
+  play({ title, sub, set, lines, res, muf: before, laughs: got }); return true; }
+function beef(setId) { const s = setOf(setId), r = s.reeds.find(x => x.t === 'pic') || s.reeds.find(x => x.t === 'str'); if (S.beef || !r || S.over) return false; S.beef = true; s.reeds.splice(s.reeds.indexOf(r), 1);
+  play({ title: 'BEEF', sub: 'BULLDOG. GOOD BOY. BAD NEWS.', set: setId, lines: [L('beef', fresh('bf', D.cast.beef.burn.concat(D.cast.beef.hi)).replace(/\{T\}/g, 'the ' + RK[r.t].n.toLowerCase()))], res: [['g', RK[r.t].n + ' CHASED BACK DOWN THE DRAIN']], muf: 0, laughs: 0 }); return true; }
+
+/* ---------- Mort: clues, and minutes at ten bucks each ---------- */
+function makeClue() { // a true thing that rules out at least one Tuesday
+  const c = S.cand, d = S.domeDay, opts = [];
+  if (c.some(x => x % 2 !== d % 2)) opts.push({ t: 'NOT AN ' + (d % 2 ? 'EVEN' : 'ODD') + ' TUESDAY.', f: x => x % 2 === d % 2 });
+  const lo = c.filter(x => x < d), hi = c.filter(x => x > d);
+  if (lo.length) { const n = pick(lo); opts.push({ t: 'NOT BEFORE THE ' + ord(n + 1) + '.', f: x => x > n }); }
+  if (hi.length) { const n = pick(hi); opts.push({ t: 'NOT AFTER THE ' + ord(n - 1) + '.', f: x => x < n }); }
+  const o = c.filter(x => x !== d); if (o.length) { const n = pick(o); opts.push({ t: 'NOT THE ' + ord(n) + '.', f: x => x !== n }); }
+  if (!opts.length) return 'YOU ALREADY KNOW.'; const k = pick(opts); S.cand = c.filter(k.f); S.clues.push(k.t); return k.t; }
+function buyClue() { if (S.min < 2 || S.cand.length < 2 || S.over) return false; S.min -= 2; const c = makeClue();
+  play({ title: 'MORT THE ORACLE', sub: 'ORACLE OF TIME. NEVER LATE. NEVER NICE.', set: null, lines: [L('mort', fresh('mh', D.cast.mort.hi)), L('mort', fresh('mb', D.cast.mort.brag))], res: [['g', 'RECEIPT: ' + c], ['g', S.cand.length === 1 ? 'THAT LEAVES THE ' + ord(S.cand[0]) : S.cand.length + ' TUESDAYS LEFT']], muf: 0, laughs: 0 }); return true; }
+function buyMinute() { if (S.jar < 10 || S.bought >= 3 || S.over) return false; S.jar -= 10; S.bought++; S.min++; ding(); render(); openMort(); return true; }
+const JAR = [
+  { id:'tape', t:'NEW TAPE FOR THE DOME', d:'The Dome holds one more day. Twice at most.', c:30, ok:() => S.tape < 2 && !S.organ },
+  { id:'small', t:'A SECOND, SMALLER DOME', d:'Goes over your quietest set. That set can never go dark.', c:50, ok:() => S.sets.some(s => !s.domed) },
+  { id:'river', t:'A LAZY RIVER (DENIED)', d:'Denied. Brick takes it badly, out loud: 3 laughs at Drain Daddies.', c:15, ok:() => true },
+  { id:'therapy', t:'THERAPY, FOR EVERYONE, AT ONCE', d:'Everybody who has done a scene today can do another.', c:35, ok:() => Object.keys(S.used).length > 0 },
+  { id:'sorry', t:'A SIGN THAT SAYS "SORRY"', d:'+12 approval for the Mayor.', c:10, ok:() => S.app < 100 } ];
+function buyJar(id) { const j = JAR.find(x => x.id === id); if (S.jar < j.c || !j.ok() || S.over) return false; S.jar -= j.c; const res = []; let lines = [], set = null, got = 0;
+  if (id === 'tape') { S.tape++; S.domeDay++; S.cand = S.cand.map(x => x + 1); res.push(['g', 'THE DOME HOLDS ONE MORE DAY. EVERY TUESDAY ON THE CALENDAR MOVES UP ONE.']); lines = [L('glenn', 'Temporarily.')]; }
+  if (id === 'small') { const s = S.sets.filter(x => !x.domed).sort((a, b) => a.noise - b.noise)[0]; s.domed = true; s.dark = false; res.push(['g', meta(s.id).name + ' CAN NEVER GO DARK']); lines = [L(null, 'It is a second, smaller Dome. It has the same crack in the same place.')]; }
+  if (id === 'river') { set = 'drain'; lines = [L(null, 'The town votes on the lazy river. It is denied. It is denied so hard the form catches fire.'), L('brick', fresh('pn' + 'brick', D.cast.brick.panic))]; got = applyLaughs('drain', 3, res); res.unshift(['g', '+' + got + ' LAUGHS AT DRAIN DADDIES']); }
+  if (id === 'therapy') { S.used = {}; lines = [L(null, 'One couch. Eleven people. The therapist takes a personal day in the first four minutes.')]; res.push(['g', 'THE WHOLE CAST CAN GO AGAIN']); }
+  if (id === 'sorry') { S.app = Math.min(100, S.app + 12); lines = [L(null, 'The sign says SORRY. It does not say for what. Everybody assumes it is about them.')]; res.push(['g', 'MAYOR +12']); }
+  countSwears(lines, res); play({ title: 'THE SWEAR JAR BUYS', sub: j.t, set, lines, res, muf: 0, laughs: got }); return true; }
+
+/* ---------- night: the pipes come up ---------- */
+function wrap() {
+  if (S.over) return; const ev = []; S.sets.forEach(s => s.slots = []);
+  if (S.organ) { const won = S.organ.got >= S.organ.need; return finish(won ? 'win' : 'chord'); }
+  for (const s of S.sets) for (const r of s.reeds.slice()) { // marchers and bouncers move first
+    if (r.t !== 'str' && r.t !== 'spr') continue; const open = S.sets.filter(x => !x.dark && x !== s); if (!open.length) continue;
+    const to = open.sort((a, b) => r.t === 'str' ? a.noise - b.noise : b.noise - a.noise)[0]; if (r.t === 'str' ? to.noise < s.noise : to.noise > s.noise) { s.reeds.splice(s.reeds.indexOf(r), 1); to.reeds.push(r); ev.push(['', RK[r.t].n + ' ' + (r.t === 'str' ? 'marches' : 'bounces') + ' over to ' + meta(to.id).name + '.']); } }
+  for (const s of S.sets) { if (s.dark) continue; let eat = 0; if (!s.lit) for (const r of s.reeds) eat += RK[r.t].eat; else if (s.reeds.length) ev.push(['g', 'The light stays on at ' + meta(s.id).name + '. Nothing eats.']);
+    const kites = s.reeds.filter(r => r.t === 'kit').length; if (kites && S.jar > 0) { const c = Math.min(S.jar, kites * 3); S.jar -= c; ev.push(['b', 'A Kitehorn takes $' + c + ' out of the swear jar.']); }
+    s.noise = Math.max(0, s.noise - eat - 1);
+    if (eat) ev.push(['', meta(s.id).name + ': the Reedkin eat ' + eat + '. ' + (s.noise ? s.noise + ' left.' : 'Nothing left.')]);
+    if (s.noise === 0 && s.reeds.length) { if (s.domed) { s.noise = 1; ev.push(['g', meta(s.id).name + ' would have gone dark. The smaller Dome holds.']); } else { s.dark = true; s.reeds = s.reeds.filter(r => RK[r.t].boss); S.app = Math.max(0, S.app - 10); ev.push(['b', meta(s.id).name + ' GOES DARK. Not a sound. Mayor -10.']); } }
+    s.lit = false; }
+  if (darkCount() >= 3) return finish('dark', ev);
+  const day = S.day; if (S.hush) { ev.push(['g', 'The hum is off. Nothing comes up the pipes tonight.']); S.hush = false; }
+  else { const pool = day < 3 ? ['pic'] : day < 5 ? ['pic', 'pic', 'str'] : day < 7 ? ['pic', 'str', 'bel', 'spr'] : ['pic', 'str', 'bel', 'spr', 'kit', 'met'], n = 1 + Math.floor(day / 3);
+    const open = shuffle(S.sets.filter(s => !s.dark)).sort((a, b) => a.noise - b.noise);
+    for (let i = 0; i < n && open.length; i++) { const s = open[i % open.length]; let t = pick(pool); if (t === 'met' && metCount() >= 1) t = 'bel'; spawn(t, s.id); ev.push(['', 'A ' + RK[t].n + ' comes up at ' + meta(s.id).name + '.']); } }
+  if (day + 1 === 6 && !S.cal) { S.cal = true; spawn('cal', 'drain'); ev.push(['b', 'GUEST STAR: THE CALLIOPE parks itself on Drain Daddies.']); }
+  if (S.app <= 0) { S.out.glenn = 2; S.app = 30; ev.push(['b', 'RECALL ELECTION. The Mayor is busy for two days. He will be back. He always comes back.']); }
+  S.mandate = S.app >= 70; S.day++; S.used = {}; S.beef = false; S.bought = 0; for (const k in S.out) if (S.out[k] > 0) S.out[k]--;
+  S.min = DAYMIN - metCount() + (S.mandate ? 1 : 0); if (S.mandate) ev.push(['g', 'The Mayor is polling over 70. He calls it a mandate. +1 minute tomorrow.']); if (metCount()) ev.push(['b', 'A Metronome is keeping time. -1 minute tomorrow.']);
+  if (S.day === S.domeDay) { S.organ = { need: ORGAN, got: 0 }; S.sets.forEach(s => { if (!s.dark) spawn('pic', s.id); }); }
+  save(); night(ev); }
+function morning() { // what the new day opens on
+  const cards = []; const news = pick(D.news.filter(n => /\{dome\}|\{approval\}|\{jar\}|\{hum\}|THERE IS NOTHING/.test(n))).replace('{dome}', 400 + S.day).replace('{approval}', S.app).replace('{jar}', S.jar).replace('{buy}', pick(D.jarbuys)).replace('{hum}', 24 * S.day);
+  cards.push('<div class="card news">' + esc(news) + '</div>');
+  if (S.organ) { toot();
+    cards.push('<div class="card k"><b class="disp" style="font-size:22px">IT IS TUESDAY. THIS TUESDAY.</b><br>The Dome comes down like a lid off a pot. Everything Mistake Bay has ever yelled goes up into the sky at once, and everything under the town hears it.</div>');
+    cards.push('<div class="rk">' + reed('org') + '<div><b>THE GRAND ORGAN</b> walks in over the hill, with a Piccoling for every set.<br><span class="tiny">Make ' + ORGAN + ' laughs today, across the whole town, and it finally gets full. Fall short and it plays the final chord.</span></div></div>'); }
+  else if (S.day === 4) cards.push('<div class="line">' + face('feed') + '<div class="bub"><u>THE FEED · GUEST STAR</u>' + esc(D.cast.feed.hi[0]) + '</div></div><div class="card">The Reedkin were the Feed\'s studio audience. They never learned to laugh, so they eat it. It lost track of them, and they followed the noise up the pipes into the loudest town in the zip code.</div>');
+  else if (S.day === 2) cards.push('<div class="card">A Reedkin that gets a big enough laugh in one go is <b>overfed</b>. It toots, once, and goes home happy. A small scene just keeps it comfortable.</div>');
+  else if (S.day === 6) cards.push('<div class="card">' + esc(pick(D.dome).replace(/^/, 'Around town they say the Dome ')) + '. Mort knows which Tuesday. He charges by the minute.</div>');
+  return cards.join(''); }
+function finish(kind, ev) { S.over = kind; try { localStorage.removeItem('temporarily_save'); const b = +localStorage.getItem('temporarily_best') || 0; if (S.rat > b) localStorage.setItem('temporarily_best', S.rat); } catch (e) {} render(); ending(kind, ev); }
+
+/* ---------- screens ---------- */
+function sheet(html) { $('sheet').innerHTML = html; $('veil').classList.add('on'); $('sheet').scrollTop = 0; }
+function shut() { $('veil').classList.remove('on'); render(); }
+function say(l, i, muf) { if (!l.who) return '<div class="dir">' + muffle(l.text, 0) + hah(l) + '</div>'; const c = D.cast[l.who]; return '<div class="line' + (i % 2 ? ' r' : '') + '">' + face(l.who) + '<div class="bub"><u style="color:' + (c ? c.col : '#231a2e') + ';filter:brightness(.7)">' + esc((c ? c.name : l.who).toUpperCase()) + '</u>' + muffle(l.text, muf) + (l.sw ? '<span class="jar">JAR +$' + l.sw * 2 + '</span>' : '') + hah(l) + '</div></div>'; }
+const hah = l => l.ha ? '<span class="ha">' + 'HA '.repeat(Math.min(3, l.ha + 1)).trim() + '</span>' : '';
+function play(p) { // the scene, a line at a time
+  render(); if (FAST) { S.log.push(p.title); checkOrgan(); return; }
+  let i = 0, sp = 0; const head = '<h2>' + esc(p.title) + '<small>' + esc(p.sub || '') + '</small></h2>' + (p.muf ? '<div class="tiny" style="margin-top:4px">' + p.muf + ' Reedkin in the room. They are chewing on the ends of sentences.</div>' : '');
+  const draw = () => { let h = head; for (let k = 0; k <= i && k < p.lines.length; k++) { h += say(p.lines[k], p.lines[k].who ? sp++ : 0, p.muf); } sp = 0;
+    const done = i >= p.lines.length - 1; if (done) { h += '<div class="res">' + p.res.map(r => '<span class="' + r[0] + '">' + esc(r[1]) + '</span>').join('') + '</div>';
+      if (p.booth) { const b = pick(D.booth.riff); h += '<div class="card" style="font-size:13px"><b>HAL:</b> ' + esc(b[0]) + '<br><b>NIGEL:</b> ' + esc(b[1]) + '</div>'; } }
+    h += '<div class="foot"><button class="btn' + (done ? ' red' : '') + '" id="nx">' + (done ? 'CUT' : 'NEXT LINE') + '</button>' + (done ? '' : '<button class="btn pl" id="sk" style="flex:none">SKIP</button>') + '</div>'; sheet(h); $('sheet').scrollTop = 1e6;
+    $('nx').onclick = () => { if (done) { shut(); checkOrgan(); } else { i++; step(); } }; if ($('sk')) $('sk').onclick = () => { i = p.lines.length - 1; step(true); }; };
+  const step = (all) => { const l = p.lines[i]; if (i >= p.lines.length - 1) { if (p.laughs) laugh(Math.min(6, p.laughs)); if (p.res.some(r => /JAR/.test(r[1]))) setTimeout(ding, 250); if (p.res.some(r => /OVERFED|CHASED/.test(r[1]))) setTimeout(toot, 500); } else if (l && l.ha && !all) laugh(l.ha); draw(); };
+  step(); }
+function checkOrgan() { if (S.organ && !S.over && S.organ.got >= S.organ.need) finish('win'); }
+function night(ev) { if (FAST) { S.log.push('night'); return; } gulp();
+  sheet('<h2>NIGHT<small>WHAT CAME UP THE PIPES</small></h2>' + (ev.length ? ev.map(e => '<div class="card' + (e[0] === 'b' ? '" style="background:#ffd9d0' : e[0] === 'g' ? '" style="background:#d6f5df' : '') + '">' + esc(e[1]) + '</div>').join('') : '<div class="card">A quiet night. Suspicious.</div>') + '<div class="foot"><button class="btn red" id="nx">MORNING</button></div>');
+  $('nx').onclick = () => { sheet('<h2>TUESDAY, THE ' + ord(S.day) + '<small>' + (S.day === S.domeDay ? 'THE DOME' : 'AGAIN') + '</small></h2>' + morning() + '<div class="foot"><button class="btn red" id="nx">ROLL CAMERAS</button></div>'); save(); $('nx').onclick = shut; }; }
+function ending(kind, ev) { if (FAST) return; const win = kind === 'win'; let best = 0; try { best = +localStorage.getItem('temporarily_best') || 0; } catch (e) {} if (win) { toot(); laugh(6); } else gulp();
+  const T = { win: ['A LIVE STUDIO AUDIENCE', 'The Grand Organ eats ' + S.organ.got + ' laughs, stops, and for the first time in its life makes a sound on purpose. It is the theme song. Every Reedkin in town joins in, a half-beat late.<br><br>They never go home. They get seats. <b>Mistake Bay is filmed in front of a live studio audience. The audience is pipes.</b> They laugh at everything now, a little too long.'],
+    chord: ['THE FINAL CHORD', 'The town made ' + (S.organ ? S.organ.got : 0) + ' of the ' + ORGAN + ' laughs the Grand Organ needed. It was still hungry. It plays one low chord and takes every sound in Mistake Bay with it, including this one.'],
+    dark: ['CANCELED', 'Three sets are dark. The network notices. A sitcom with nobody talking is a security camera, and the Reedkin already ate the hum off that too.'] }[kind];
+  sheet('<h2>' + T[0] + '<small>' + (win ? 'SEASON FINALE' : 'SERIES FINALE') + ' · TUESDAY THE ' + ord(S.day) + '</small></h2>' + (ev && ev.length ? ev.slice(-3).map(e => '<div class="card" style="background:#ffd9d0">' + esc(e[1]) + '</div>').join('') : '') + '<div class="card' + (win ? '' : ' k') + '">' + T[1] + '</div>' +
+    '<div class="res"><span>RATINGS ' + S.rat + '</span><span>BEST ' + Math.max(best, S.rat) + '</span><span>SCENES ' + S.stats.bits + '</span><span>SWEARS ' + S.stats.swears + '</span><span>REEDKIN OVERFED ' + S.stats.fed + '</span><span>JAR $' + S.jar + '</span></div>' +
+    '<div class="card" style="font-size:13px">' + esc(pick(D.noLesson)) + '</div><div class="foot"><button class="btn red" id="nx">NEW SEASON</button></div>'); $('nx').onclick = () => { newGame(); shut(); intro(); }; }
+function openMort() { sheet('<h2>MORT THE ORACLE<small>HE KNOWS WHICH TUESDAY. HE SELLS MINUTES.</small></h2><div class="line">' + face('mort') + '<div class="bub"><u>MORT</u>' + esc(D.cast.mort.dirty[4]) + '</div></div>' +
+  '<button class="opt" id="o1"' + (S.min < 2 || S.cand.length < 2 ? ' disabled' : '') + '><div><b>BUY A CLUE</b><span>A true thing about the day the Dome comes down. It rules out at least one Tuesday.</span></div><div class="cost">2 MIN</div></button>' +
+  '<button class="opt" id="o2"' + (S.jar < 10 || S.bought >= 3 ? ' disabled' : '') + '><div><b>BUY A MINUTE</b><span>Ten bucks a minute, out of the swear jar. Three a day. (' + (3 - S.bought) + ' left today.)</span></div><div class="cost">$10</div></button>' +
+  (S.clues.length ? '<div class="card rec"><b>RECEIPTS</b><br>' + S.clues.map(esc).join('<br>') + '</div>' : '') + '<div class="foot"><button class="btn pl" id="nx">BACK</button></div>');
+  $('o1').onclick = buyClue; $('o2').onclick = buyMinute; $('nx').onclick = shut; }
+function openJar() { sheet('<h2>THE SWEAR JAR<small>$' + S.jar + ' IN IT. EVERY SWEAR ON AIR IS TWO BUCKS.</small></h2>' + JAR.map(j => '<button class="opt" data-j="' + j.id + '"' + (S.jar < j.c || !j.ok() ? ' disabled' : '') + '><div><b>' + esc(j.t) + '</b><span>' + esc(j.d) + '</span></div><div class="cost">$' + j.c + '</div></button>').join('') + '<div class="foot"><button class="btn pl" id="nx">BACK</button></div>');
+  $('sheet').querySelectorAll('[data-j]').forEach(b => b.onclick = () => buyJar(b.dataset.j)); $('nx').onclick = shut; }
+function openSpec() { sheet('<h2>SPECIALS<small>ONE MINUTE EACH, AND THE PERSON IS DONE FOR THE DAY</small></h2>' + SPECIALS.map(sp => '<button class="opt" data-s="' + sp.id + '"' + (canSpecial(sp) ? '' : ' disabled') + '>' + (sp.who ? face(sp.who) : '') + '<div><b>' + sp.t + '</b><span>' + sp.d + '</span></div><div class="cost">' + (sp.jar ? '$' + sp.jar : sp.min + ' MIN') + '</div></button>').join('') +
+  '<button class="opt" id="ob"' + (S.beef || !S.sets.some(s => s.reeds.some(r => r.t === 'pic' || r.t === 'str')) ? ' disabled' : '') + '>' + face('beef') + '<div><b>SEND BEEF</b><span>Free, once a day. He runs one Piccoling or Strider back down the drain, at the quietest set that has one.</span></div><div class="cost">FREE</div></button><div class="foot"><button class="btn pl" id="nx">BACK</button></div>');
+  $('sheet').querySelectorAll('[data-s]').forEach(b => b.onclick = () => special(b.dataset.s, sel)); $('ob').onclick = () => { const s = S.sets.filter(x => x.reeds.some(r => r.t === 'pic' || r.t === 'str')).sort((a, b) => a.noise - b.noise)[0]; if (s) beef(s.id); }; $('nx').onclick = shut; }
+function guide() { sheet('<h2>WHO IS EATING THE SHOW<small>THE REEDKIN, AS BILLED</small></h2>' + Object.keys(RK).map(t => '<div class="rk">' + reed(t) + '<div><b>' + RK[t].n + '</b> <span class="tiny">' + RK[t].tag + '</span><br><span class="tiny">Eats ' + RK[t].eat + ' a night. A scene of ' + RK[t].nerve + '+ laughs overfeeds it.</span></div></div>').join('') + '<div class="rk">' + reed('org') + '<div><b>THE GRAND ORGAN</b> <span class="tiny">COMES WHEN THE DOME DOES.</span><br><span class="tiny">' + ORGAN + ' laughs in one day, town-wide.</span></div></div><div class="foot"><button class="btn pl" id="nx">BACK</button></div>'); $('nx').onclick = shut; }
+function intro() { if (FAST) return; const b = pick(D.booth.open);
+  sheet('<h2>PREVIOUSLY, ON MISTAKE BAY<small>TUESDAY THE 1ST</small></h2><div class="card" style="font-size:13px"><b>HAL:</b> ' + esc(b[0].replace('{ep}', '1')) + '<br><b>NIGEL:</b> ' + esc(b[1]) + '</div>' +
+    '<div class="card">It started at Drain Daddies. Something came up the pipe.</div><div class="rk">' + reed('pic') + '<div>They are called <b>Reedkin</b>. Walking organ pipes. They eat sound, and a sitcom is mostly sound.</div></div>' +
+    '<div class="card"><b>Keep every set loud.</b> Put two people on a set and roll a scene. Laughs fill the room. Each night the Reedkin eat some. A set that hits zero with a Reedkin in it goes <b>dark</b>. Three dark sets and the show is canceled.</div>' +
+    '<div class="card k">The Dome comes down on a Tuesday, somewhere from the ' + ord(FIRST) + ' to the ' + ord(LAST) + '. Every day here is Tuesday. Mort knows which one. When it falls, the big one comes.</div><div class="foot"><button class="btn red" id="nx">ROLL CAMERAS</button></div>'); $('nx').onclick = shut; }
+function title() { let best = 0; try { best = +localStorage.getItem('temporarily_best') || 0; } catch (e) {} const can = (() => { try { const s = JSON.parse(localStorage.getItem('temporarily_save') || 'null'); return s && s.v === 1 && !s.over ? s : null; } catch (e) { return null; } })();
+  sheet('<div id="title"><div style="display:flex;justify-content:center;gap:4px">' + ['pic', 'str', 'bel', 'spr', 'kit', 'met'].map(reed).join('').replace(/<svg/g, '<svg style="width:40px;height:40px"') + '</div><h1 class="disp">TEMPORARILY</h1><div class="sub">A MISTAKE BAY TOWN GAME · THE DOME COMES DOWN ON A TUESDAY</div>' +
+    '<div class="card" style="text-align:left">Run the loudest town in the zip code. Stage scenes, fill the swear jar, pay an oracle by the minute, and keep the pipes fed until the lid comes off.<br><span class="tiny">Adult humor and strong language, all of it the cast\'s own.</span></div>' + (best ? '<div class="tiny" style="margin-top:6px">BEST RATINGS ' + best + '</div>' : '') +
+    '<div class="foot">' + (can ? '<button class="btn teal" id="ct">CONTINUE · TUESDAY ' + can.day + '</button>' : '') + '<button class="btn red" id="ng">NEW SEASON</button></div></div>');
+  $('ng').onclick = () => { ac(); newGame(); shut(); intro(); }; if (can) $('ct').onclick = () => { ac(); load(); shut(); }; }
+
+/* ---------- the board ---------- */
+function render() {
+  if (!S) return; const o = S.organ;
+  $('p-day').innerHTML = 'TUESDAY <b>' + S.day + '</b>'; $('p-min').innerHTML = '<b>' + S.min + '</b> MIN'; $('p-min').className = 'pill' + (S.min ? '' : ' warn'); $('p-jar').innerHTML = 'JAR <b>$' + S.jar + '</b>';
+  $('p-app').innerHTML = 'MAYOR <b>' + S.app + '%</b>'; $('p-app').className = 'pill' + (S.app >= 70 ? ' good' : S.app <= 15 ? ' warn' : ''); $('p-rat').innerHTML = 'RATINGS <b>' + S.rat + '</b>';
+  $('domeq').innerHTML = o ? 'THE DOME IS DOWN. THE GRAND ORGAN WANTS ' + o.need + ' LAUGHS TODAY. <b>' + Math.min(o.got, o.need) + ' / ' + o.need + '</b><div class="bar"><i style="width:' + Math.min(100, o.got / o.need * 100) + '%"></i></div>' : S.cand.length === 1 ? 'THE DOME COMES DOWN ON TUESDAY THE ' + ord(S.cand[0]) + '. YOU PAID FOR THAT.' : 'THE DOME COMES DOWN ON A TUESDAY. WHICH TUESDAY?' + (S.party === S.day ? ' · BLOCK PARTY TODAY (x2)' : '');
+  let c = ''; if (!o) { const lo = Math.min(S.day, FIRST + S.tape), hi = LAST + S.tape; for (let d = lo; d <= hi; d++) { const inC = S.cand.includes(d); c += '<span class="' + (d === S.day ? 'today ' : '') + (d >= FIRST + S.tape && !inC ? 'x ' : '') + (inC && S.cand.length === 1 ? 'sure' : '') + '"><small>TUE</small>' + d + '</span>'; } } $('cal').innerHTML = c;
+  const tips = ['Tap a person below, then tap a set. Two people make a scene.', 'Now press ROLL IT. A scene costs one minute.', 'Pairs with history are funnier. People are funnier at home (the dot on their card matches the set). WORK BLUE is louder and the Mayor hates it.', 'Out of minutes? Press THAT\'S A WRAP. The Reedkin eat at night.'];
+  const placed = S.sets.some(s => s.slots.length); let tip = S.over ? 'Season over.' : o ? 'Everything you do today feeds the Grand Organ. Throw the Block Party if you still have it.' : S.day > 2 ? (S.min ? 'Quiet sets with Reedkin on them go dark tonight. Check the red meters.' : 'Out of minutes. Buy one from Mort, or wrap.') : S.min === 0 ? tips[3] : S.stats.bits === 0 ? (placed ? tips[1] : tips[0]) : tips[2];
+  $('coach').textContent = tip;
+  $('board').innerHTML = S.sets.map(s => { const m = meta(s.id), cost = s.dark ? 2 : 1, eat = s.reeds.reduce((n, r) => n + RK[r.t].eat, 0), risk = !s.dark && s.reeds.length && s.noise - eat - 1 <= 0 && !s.domed;
+    let pips = ''; for (let i = 0; i < MAXN; i++) pips += '<i class="' + (i < s.noise ? 'on' + (risk ? ' low' : '') : '') + '"></i>';
+    const slot = i => s.slots[i] ? '<div class="slot full" data-un="' + s.slots[i] + '">' + face(s.slots[i]) + nm(s.slots[i]).split(' ').pop().toUpperCase() + '</div>' : '<div class="slot">' + (i ? '+ PARTNER' : '+ CAST') + '</div>';
+    return '<div class="set' + (s.dark ? ' dark' : '') + (s.lit ? ' lit' : '') + (s.domed ? ' domed' : '') + (sel && free(sel) ? ' sel' : '') + '" data-set="' + s.id + '">' + art(s.id) + '<div class="reeds" data-g="1">' + s.reeds.map(r => reed(r.t)).join('') + '</div><div class="body"><h3 class="disp">' + m.name + (s.dark ? ' · DARK' : '') + '</h3>' +
+      '<div class="meter">' + pips + '<em>' + (s.dark ? 'OFF AIR' : risk ? 'DARK TONIGHT' : eat ? 'EATEN ' + eat + '/NIGHT' : 'LAUGHS') + '</em></div><div class="slots">' + slot(0) + slot(1) + '</div>' +
+      '<div class="go"><button class="btn" data-roll="' + s.id + '"' + (s.slots.length && S.min >= cost && !S.over ? '' : ' disabled') + '>' + (s.dark ? 'RELIGHT (2 MIN)' : s.slots.length === 1 ? 'ROLL IT (SOLO)' : 'ROLL IT') + '</button><button class="blue' + (s.blue ? ' on' : '') + '" data-blue="' + s.id + '">WORK<br>BLUE</button></div></div></div>'; }).join('');
+  $('chips').innerHTML = REG.map(id => { const home = SETS.find(s => s.home.includes(id)), placedOn = S.sets.some(s => s.slots.includes(id));
+    return '<button class="chip' + (sel === id ? ' sel' : '') + (S.used[id] ? ' used' : '') + (placedOn ? ' placed' : '') + (S.out[id] > 0 ? ' out' : '') + '" data-c="' + id + '">' + face(id) + '<i class="home" style="background:' + SETCOL[home.id] + '"></i>' + nm(id).split(' ').pop().toUpperCase() + (S.out[id] > 0 ? '<br>AWAY' : '') + '</button>'; }).join('') + '<button class="chip" id="c-guide">' + reed('bel') + 'REEDKIN</button>';
+  $('b-wrap').textContent = o ? 'FINALE' : "THAT'S A WRAP"; $('mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON'; }
+function place(id, setId) { if (!free(id) && !S.sets.some(s => s.slots.includes(id))) return false; S.sets.forEach(s => s.slots = s.slots.filter(x => x !== id)); const s = setOf(setId); if (s.slots.length >= 2) return false; if (S.used[id] || S.out[id] > 0) return false; s.slots.push(id); return true; }
+document.addEventListener('click', e => { if (!S) return; const t = e.target.closest('[data-c],[data-roll],[data-blue],[data-un],[data-set],#c-guide'); if (!t || $('veil').classList.contains('on')) return; ac();
+  if (t.id === 'c-guide') return guide();
+  if (t.dataset.c) { const id = t.dataset.c; if (S.used[id] || S.out[id] > 0) return; sel = sel === id ? null : id; return render(); }
+  if (t.dataset.roll) { sel = null; return void roll(t.dataset.roll); }
+  if (t.dataset.blue) { const s = setOf(t.dataset.blue); s.blue = !s.blue; return render(); }
+  if (t.dataset.un && !sel) { S.sets.forEach(s => s.slots = s.slots.filter(x => x !== t.dataset.un)); return render(); }
+  const sc = t.closest('[data-set]'); if (sc && sel) { if (place(sel, sc.dataset.set)) sel = null; render(); } });
+$('b-mort').onclick = () => { ac(); openMort(); }; $('b-jar').onclick = () => { ac(); openJar(); }; $('b-spec').onclick = () => { ac(); openSpec(); };
+$('b-wrap').onclick = () => { ac(); if (S.over) return title(); if (S.min > 0 && REG.some(free) && !FAST) { sheet('<h2>WRAP ALREADY?<small>' + S.min + ' MINUTES LEFT ON THE CLOCK</small></h2><div class="card">You still have time and people. The Reedkin do not waste theirs.</div><div class="foot"><button class="btn pl" id="no">KEEP SHOOTING</button><button class="btn red" id="ya">WRAP</button></div>'); $('no').onclick = shut; $('ya').onclick = () => { shut(); wrap(); }; } else wrap(); };
+$('mute').onclick = () => { muted = !muted; render(); };
+window.__tm = { get S() { return S; }, set FAST(v) { FAST = v; }, newGame, roll, place, special, beef, buyClue, buyMinute, buyJar, wrap, render, sceneFor, free, REG, SETS, RK, D, morning, JAR, SPECIALS, canSpecial };
+title();
+</script>
+</body>
+</html>

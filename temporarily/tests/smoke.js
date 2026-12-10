@@ -1,0 +1,16 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const W = +process.argv[2] || 1440, H = +process.argv[3] || 860, tag = process.argv[4] || '';
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: W, height: H } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await p.route('**/three.module.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(__dirname + '/../vendor/three.module.js') }));
+const sh = n => p.screenshot({ path: __dirname + '/../shots/' + tag + n + '.png' });
+await p.goto('file://' + __dirname + '/../index.html'); await p.waitForFunction(() => window.__tm && __tm.S); await p.waitForTimeout(1500); await sh('01-title'); await p.click('#ng'); await sh('02-intro'); await p.click('#nx'); await p.waitForTimeout(800); await sh('03-town');
+const tap = async i => { const r = await p.evaluate(i => __tm.screen(i), i); await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.mouse.up(); };
+await p.click('[data-c=june]'); await p.mouse.move(400, 300); await tap(10); await p.keyboard.press('2'); await tap(11); await p.waitForTimeout(600); await sh('05-placed');
+await p.keyboard.press(' '); await p.waitForTimeout(9000); await sh('06-night'); await p.keyboard.press(' '); await p.keyboard.press('b');
+await tap(10); await p.waitForTimeout(300); await sh('08-tower'); await p.click('#nx');
+await p.waitForFunction(() => __tm.S.phase === 'day', null, { timeout: 120000 }); await p.waitForTimeout(300); await sh('09-morning'); await p.click('#nx');
+const hb = await p.evaluate(() => __tm.screenB('hall')); await p.mouse.move(hb[0], hb[1]); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(200); const bs = await p.textContent('#sheet h2'); await sh('12-building'); await p.click('#nx');
+await p.evaluate(() => { const T = __tm, S = T.S; S.jar = 900; ['brick', 'zeke', 'cache', 'glenn', 'gary', 'volt', 'vern', 'rhett'].forEach((id, i) => T.placeTower(id, [8, 9, 2, 3, 0, 1, 6, 7][i])); S.day = 7; S.domeDay = 7; S.down = true; S.towers.forEach(t => t.lvl = 2); S.towers[0].blue = S.towers[2].blue = true; T.buyJar('river'); T.buyJar('small'); T.upBuild('hall'); S.b.gas.dark = true; T.ui(); });
+await p.waitForTimeout(500); await sh('12b-day7'); await p.keyboard.press(' '); await p.waitForTimeout(16000); await sh('13-dome-night');
+await p.mouse.move(700, 300); await p.mouse.down(); await p.mouse.move(520, 380, { steps: 5 }); await p.mouse.up(); await p.mouse.wheel(0, -500); await p.waitForTimeout(3000); await sh('14-closeup');
+console.log(JSON.stringify({ errs, bs, s: await p.evaluate(() => { const S = __tm.S; return { day: S.day, phase: S.phase, jar: S.jar, over: S.over, en: __tm.R.en.length, tw: S.towers.length }; }) })); await b.close(); })();
