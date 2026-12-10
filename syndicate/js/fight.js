@@ -236,7 +236,7 @@
   }
 
   // ------------------------------------------------------------------ helpers
-  function text(e, s, col, big) { if (G.deeds && phase === 'fight' && !F.ex && !opp.spar) { if (s === 'PERFECT DODGE' && e.isPlayer) G.deeds.bump('perfect'); else if (!e.isPlayer && String(s).indexOf('WALL ') === 0) G.deeds.bump('wall'); } gfx.floatText(e.x / S, 2.3 + rand(0, 0.3), e.y / S, s, col || '#fff', big); }
+  function text(e, s, col, big) { if (G.deeds && phase === 'fight' && !F.ex && !opp.spar) { if (s === 'PERFECT DODGE' && e.isPlayer) G.deeds.bump('perfect'); else if (!e.isPlayer && String(s).indexOf('WALL ') === 0) G.deeds.bump('wall'); } if (F.onText) { try { F.onText(e, s); } catch (er) { } } gfx.floatText(e.x / S, 2.3 + rand(0, 0.3), e.y / S, s, col || '#fff', big); }
   function spark(x, y, z, col, n, sp) { gfx.burst(x / S, (z || 30) / S, y / S, col, n, (sp || 160) / S, 3); }
   function addHype(v) { const h0 = hype; hype = clamp(hype + v, 0, 100); if (h0 < 80 && hype >= 80) G.sfx('cheer'); if (h0 < 100 && hype >= 100 && phase === 'fight' && P && !P.buffs.frenzy && !F.ex) frenzy(); }
   // the whole pit on its feet: for a few seconds everything you do is bigger
@@ -970,7 +970,7 @@
     if (tag && att.isPlayer) { text(tgt, tag, '#ffd23c', true); addHype(6); }
     if (tag === 'COUNTER' && tgt.act && !tgt.act.ab.armor) interrupt(tgt);
     tgt.hurt = 0.28; { const fa = Math.atan2(att.y - tgt.y, att.x - tgt.x), rel = Math.atan2(Math.sin(fa - tgt.aim), Math.cos(fa - tgt.aim)); tgt.hurtSide = rel >= 0 ? 1 : -1; tgt.hurtBack = Math.abs(rel) > 2.1 ? 1 : 0; tgt.hurtBig = (ab.pz || 1) >= 1.4 || ab.heavy || crit ? 1 : 0;
-      { const st0 = att.act && att.act.ab === ab ? att.act.step : null, mvv = ab.mv || '', fam = ((G.ARM_BY || {})[att.basic] || {}).model || ''; tgt.hurtZone = mvv === 'lowcut' ? 'low' : (ab.type === 'melee' && (ab.arc || 90) < 60) || mvv === 'drive' || mvv === 'backstab' || mvv === 'riposte' || mvv === 'bash' ? 'gut' : ab.heavy || mvv === 'smite' || mvv === 'chop' || st0 === 2 || (st0 === 0 && /^(hammer|mace|pick|axe|sword)$/.test(fam) && att.cls !== 'rogue') ? 'high' : 'side'; tgt.hurtCrit = crit ? 1 : 0; if (tgt.hurtBig) tgt.hurt = 0.42; } } { const c = tgt.vis && tgt.vis.c; if (c && c.limbs && !c.beast && tgt.hurtBig) { const sd = tgt.hurtSide, bk = tgt.hurtBack ? -1 : 1; c.fl = { t: 0.32, T: 0.32, j: { head: [-0.55 * bk, 0.35 * sd], foreL: [-0.9, 0], foreR: [-0.9, 0], handL: [0, 0.7 * sd], handR: [0, -0.7 * sd], shinL: [0.5, 0], shinR: [0.25, 0] } }; } }       // which way the blow came from, for the flinch
+      { const st0 = att.act && att.act.ab === ab ? att.act.step : null, mvv = ab.mv || '', fam = ((G.ARM_BY || {})[att.basic] || {}).model || ''; tgt.hurtZone = mvv === 'lowcut' ? 'low' : (ab.type === 'melee' && (ab.arc || 90) < 60) || mvv === 'drive' || mvv === 'backstab' || mvv === 'riposte' || mvv === 'bash' ? 'gut' : ab.heavy || mvv === 'smite' || mvv === 'chop' || st0 === 2 || (st0 === 0 && /^(hammer|mace|pick|axe|sword)$/.test(fam) && att.cls !== 'rogue') ? 'high' : 'side'; tgt.hurtCrit = crit ? 1 : 0; if (tgt.hurtBig) tgt.hurt = 0.42; if (tgt.isPlayer && real && (tgt.hurtBig || crit) && F.wounds) F.wounds[tgt.hurtZone] = (F.wounds[tgt.hurtZone] || 0) + dmg; } } { const c = tgt.vis && tgt.vis.c; if (c && c.limbs && !c.beast && tgt.hurtBig) { const sd = tgt.hurtSide, bk = tgt.hurtBack ? -1 : 1; c.fl = { t: 0.32, T: 0.32, j: { head: [-0.55 * bk, 0.35 * sd], foreL: [-0.9, 0], foreR: [-0.9, 0], handL: [0, 0.7 * sd], handR: [0, -0.7 * sd], shinL: [0.5, 0], shinR: [0.25, 0] } }; } }       // which way the blow came from, for the flinch
     if (real) { poiseHit(tgt, (ab.heavy ? 60 : ab.basic ? 9 : 28) * (ab.pz || 1) * (crit ? 1.3 : 1), att); if (ab.heavy && att.isPlayer && counted()) G.deeds.bump('heavy'); }
     const wt = Math.min(1, dmg / Math.max(1, tgt.maxHp) * 5), ha = o.from != null ? o.from : Math.atan2(tgt.y - att.y, tgt.x - att.x);       // weight: how much of them this blow took
     // the weight of what hit them: a warhammer stops the world a beat longer than a dagger, and a heavy blow or a combo's third hit longer still
@@ -1103,6 +1103,7 @@
   }
   function fire(e) {
     const act = e.act, ab = act.ab, foe = e.foe, a = act.aim;
+    if (F.onFire && phase === 'fight') { try { F.onFire(e, ab, a); } catch (er) { } }
     if (G.edge && (ab.spell || ab.type === 'proj' || ab.type === 'aoe' || ab.type === 'line')) G.edge.gain(e, 'cast');
     if (ab.eggFx && G.eggFx) { try { G.eggFx(ab.eggFx, e, foe, a, ab); } catch (err) { } }
     if (ab.type === 'melee') {
@@ -1261,7 +1262,7 @@
     let tvx = 0, tvy = 0;
     if (mv > 0 && (I.mx || I.my) && Math.abs(e.kx) + Math.abs(e.ky) < 60) {       // no walking while being thrown
       const l = Math.hypot(I.mx, I.my) || 1, m = Math.min(1, l);
-      let v = e.d.speed * mv * m * (e.st.slow ? 1 - e.st.slow.amt : 1) * (1 + (e.buffs.speed ? e.buffs.speed.amt : 0));
+      let v = e.d.speed * mv * m * (e.st.slow ? 1 - e.st.slow.amt : 1) * (1 - (e.wade || 0)) * (1 + (e.buffs.speed ? e.buffs.speed.amt : 0));
       { const fd = Math.hypot(e.foe.x - e.x, e.foe.y - e.y) || 1; if (fd < 430 && (I.mx * (e.foe.x - e.x) + I.my * (e.foe.y - e.y)) / (l * fd) < -0.5) v *= 0.8; }       // backpedalling is slow
       if (e.crawl) v *= 0.3; else if (e.lost && e.lost.legL) v *= 0.72;
       if (e.hurt > 0) v *= 0.55; if (e.st.winded) v *= 0.7; if (e.charging > 0) v *= 0.5; else if (e.guard > 0) v *= e.cls === 'fighter' ? 0.88 : 0.55;       // a fighter can walk a caster down behind the shield                                           // a hit takes the legs out of you for a moment
@@ -1665,7 +1666,7 @@
   F.hitTest = (a2, t2, ab2, o2) => hit(a2, t2, ab2, o2 || {});
   F.eggApi = { hit, text, spark, blood, mark, sever, S, fx: o => fx.push(o), shake: v => { shake = Math.max(shake, v); }, stop: v => { hitstop = Math.max(hitstop, v); }, alive: e => e && e.hp > 0 && phase === 'fight' };
   F.edgeApi = { text, heal, setBuff: (e, k, t, a) => setBuff(e, k, t, a), knockdown: (e, t) => knockdown(e, t), spark, S, fx: o => fx.push(o) };
-  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.tauntOf = e => taunt(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'floor') floorGives(tg); else if (k === 'hound') hound(tg); else if (k === 'oil') oil(tg); else if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
+  F.koEntity = e => ko(e); F.heavyOf = e => heavyId(e); F.tauntOf = e => taunt(e); F.hazard = (k, tg) => { tg = tg || P; if (k === 'bottle') { const x = tg.x + (tg.vx || 0) * 0.5 + rand(-16, 16), y = tg.y + (tg.vy || 0) * 0.5 + rand(-16, 16), a = rand(Math.PI, Math.PI * 1.5); haz.push({ k: 'bottle', x, y, r: 44, t: 0, delay: 1.0 }); fx.push({ k: 'lob', x1: Math.cos(a) * RAD * 1.5, y1: Math.sin(a) * RAD * 1.5, x2: x, y2: y, col: '#9ad0a0', t: 0, life: 1.0 }); } else if (k === 'floor') floorGives(tg); else if (k === 'hound') hound(tg); else if (k === 'oil') oil(tg); else if (k === 'chain') chainSwing(tg); else if (k === 'gift') gift(); else if (k === 'vent') { const g = GRATES[0]; haz.push({ k: 'vent', x: g[0], y: g[1], r: 62, t: 0, delay: 1.4, reps: 3 }); } return haz.length; }; F.chainLive = e => e.cStep != null && time - (e.cEnd || -9) < 0.42; F.parryWord = cls => (PARRY[cls] || PARRY.fighter)[1] + '!'; F.inFight = () => phase === 'fight';
   // a save that comes back with a bout still open means the fighter walked out of the pit mid-fight: the same as Forfeit
   function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won && b.pay && b.id) {       // a bout won before the page closed is paid as it would have been on the results card
       const q = b.pay, rank0 = G.rankOf(st.respect); st.wins = st.wins || {}; st.wins[b.id] = (st.wins[b.id] || 0) + 1; st.coin = (st.coin || 0) + (q.coin || 0); st.respect = (st.respect || 0) + (q.respect || 0); st.hero.xp = (st.hero.xp || 0) + (q.xp || 0);

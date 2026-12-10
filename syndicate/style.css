@@ -351,6 +351,7 @@ h3 .dim { color: var(--dim); }
 @media (orientation: portrait) { .path { grid-template-columns: repeat(5, 1fr); } .pstep small { font-size: 0.7rem; } .tm { flex-wrap: wrap; } #hud.touch #abar { right: calc(0.8rem + var(--sr)); max-width: 9rem; } }
 
 #banner.mortal { top: 17%; padding: 0.4rem 0.5rem; } #banner.mortal b { font-size: clamp(1.8rem, 7.5vw, 3.2rem); }
+#banner.event { top: 13%; padding: 0.3rem 0.5rem; } #banner.event b { font-size: clamp(1.4rem, 5.5vw, 2.4rem); color: #ffb070; } #banner.event small { font-size: 0.85rem; }
 
 
 /* Mark's table */

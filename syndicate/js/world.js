@@ -233,16 +233,18 @@
       gfx.glow(0xfff6d8, 13, -40, 36, -40, gardenG, 0.6); }
     const gardenSky = new T.Color(0x7fb6e8); const stash = v => pitSet.concat(lifeSet).forEach(o => { if (v) { if (o.userData._gv == null) o.userData._gv = o.visible; o.visible = false; } else if (o.userData._gv != null) { o.visible = o.userData._gv; o.userData._gv = null; } });
     let hypeNow = 0, life = null;
+    const crowd = { kick: 0, boo: 0, t: 0 };
     const update = (t) => {
       if (!gardenG.visible && Math.random() < 0.3) { const a = R(0, 6.28), r = R(0, 7.5); gfx.emit(Math.cos(a) * r, R(0.3, 4.5), Math.sin(a) * r, R(-0.15, 0.15), R(0.05, 0.3), R(-0.15, 0.15), 3.5, 0xffd9a0, 0); }       // dust hanging in the torchlight
       if (gardenG.visible && davidC) { const dt2 = performance.now() / 1000, ph = (dt2 * 0.16) % 1; davidC.pose({ t: dt2, act: ph > 0.72 ? 'cheer' : 'sit' }); if (Math.random() < 0.09) gfx.emit(-9.8 + R(-2.2, 2.2), R(7, 9.5), -9.8 + R(-2.2, 2.2), R(-0.2, 0.2), -R(1.2, 2), R(-0.2, 0.2), 2.6, 0xf6cf5a, 0); }       // one clock for him whoever is calling, or he twitches; and it rains coin on him, because of course it does
       if (gardenG.visible) { if (Math.random() < 0.7) { const a = R(0, 6.28), r = R(0, 11); gfx.emit(Math.cos(a) * r, R(3, 7), Math.sin(a) * r, R(-0.5, 0.2), -R(0.4, 1.0), R(-0.5, 0.2), 5, Math.random() < 0.5 ? 0xf7c6d8 : 0xffffff, 0); } if (Math.random() < 0.08) { const a = R(0, 6.28), r = R(2, 9); gfx.emit(Math.cos(a) * r, R(0.4, 1.6), Math.sin(a) * r, R(-0.8, 0.8), R(-0.1, 0.4), R(-0.8, 0.8), 2.5, [0xffe27a, 0x9fd0ff, 0xff9ac0][Math.floor(R(0, 3))], 0); } }       // blossom coming down, and now and then a butterfly
       if (!life && W.arenaLife) { const n0 = s.children.length; life = W.arenaLife(s, AR, crowdSpots); lifeSet = s.children.slice(n0); if (gardenG.visible) stash(true); }
       if (life) life(t, hypeNow);
-      const amp = 0.03 + hypeNow * 0.2;
+      const kdt = Math.min(0.05, Math.max(0, t - (crowd.t || t))); crowd.t = t; crowd.kick = Math.max(0, crowd.kick - kdt * 1.6); crowd.boo = Math.max(0, crowd.boo - kdt * 0.35);
+      const amp = 0.03 + hypeNow * 0.2 + crowd.kick * 0.32, sway = crowd.boo * 0.22;
       for (let i = 0; i < n; i++) {
         const p = crowdSpots[i], y = p[1] + Math.abs(Math.sin(t * (3 + (i % 5) * 0.6) + ph[i])) * amp;
-        dummy.position.set(p[0], y + 0.42, p[2]); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(p[0], y + 0.42, p[2]); dummy.rotation.set(0, 0, sway ? Math.sin(t * 7 + ph[i] * 3) * sway : 0);       // a booing crowd shakes its fists instead of jumping dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix);
         dummy.position.y = y + 0.95; dummy.updateMatrix(); heads.setMatrixAt(i, dummy.matrix);
       }
       bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
@@ -259,7 +261,7 @@
       pts.forEach(q => S6.forEach(o => { const wx = q[0] + rt.x * o[0], wy = o[1], wz = q[2] + rt.z * o[0]; pv.set(wx, wy, wz).project(cam); ndc.set(pv.x, pv.y); rc.setFromCamera(ndc, cam); pv.set(wx, wy, wz); const d0 = rc.ray.origin.distanceTo(pv);       // an orthographic ray starts on the near plane, not at the camera: measure from there
         pillars.forEach(p => { if (p.want < 1) return; const h = rc.intersectObjects(p.meshes, false)[0]; if (h && h.distance < d0 - 0.3) p.want = 0.22; }); }));
       pillars.forEach(p => { p.o += (p.want - p.o) * Math.min(1, (dt || 1 / 60) * 8); const o = p.o > 0.985 ? 1 : p.o; p.mats.forEach(m => { m.opacity = o; m.depthWrite = o >= 1; }); }); };
-    return { scene: s, update, seeThrough, pillars, remains: n => setRemains(n | 0), garden: v => { v = !!v; if (v === gardenG.visible) return; gardenG.visible = v; if (v && perch && !davidC && G.oracle && G.oracle.look) { davidC = G.makeChar(G.oracle.look()); perch.add(davidC.root); } stash(v); s.background = v ? gardenSky : bg0; s.fog = v ? new T.Fog(0xe4eef4, 96, 190) : fog0; }, inGarden: () => gardenG.visible, cineWall: v => { cineG.visible = !!v && !gardenG.visible; }, setHype: h => { hypeNow = h; }, flash: new T.PointLight(0xffffff, 0, 14, 1.4) };
+    return { scene: s, update, seeThrough, pillars, crowdSpots, crowdKick: v => { crowd.kick = Math.min(1.5, crowd.kick + v); }, crowdBoo: v => { crowd.boo = Math.max(crowd.boo, v); }, remains: n => setRemains(n | 0), garden: v => { v = !!v; if (v === gardenG.visible) return; gardenG.visible = v; if (v && perch && !davidC && G.oracle && G.oracle.look) { davidC = G.makeChar(G.oracle.look()); perch.add(davidC.root); } stash(v); s.background = v ? gardenSky : bg0; s.fog = v ? new T.Fog(0xe4eef4, 96, 190) : fog0; }, inGarden: () => gardenG.visible, cineWall: v => { cineG.visible = !!v && !gardenG.visible; }, setHype: h => { hypeNow = h; }, flash: new T.PointLight(0xffffff, 0, 14, 1.4) };
   }
 
   W.get = function (name) {
