@@ -13,7 +13,7 @@ ok(!a.bail && a.maxY>7.5 && P.vel.x>3, `the end quarter sends you back (peak ${a
 T.snap('fw_deck');
 // 3. guard rail grind down the on-ramp side, long enough for the City Goal
 T.place(-100,5.95,108.3,Math.PI/2,'board',[9,0,0]); P.state='air'; T.set('B',true); let gr=null,gt=0;
-for(let i=0;i<300;i++){ fr({}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+for(let i=0;i<300;i++){ fr({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
 const gEnd=P.pos.clone(), gSt=P.state; T.set('B',false); run(60,{});
 ok(gr==='Guard Rail' && !!g.goals.done.guard, `grinds the Guard Rail (${gr}, ${gt} frames, goal ${!!g.goals.done.guard}, left at ${gEnd.x.toFixed(1)},${gEnd.y.toFixed(1)} as ${gSt})`);
 // 4. Freeway Drop off the side
@@ -34,7 +34,7 @@ a=path(160,{ly:-1},()=>P.pos.x>117 && P.state==='ground');
 ok(!a.bail && Math.abs(P.pos.y-5.2)<0.15, `plank ramp up onto the stack (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
 // 7. crane cable from the stack top down to the street
 T.place(117.2,6.4,10,-Math.PI/2,'board',[-6,0,0]); P.state='air'; T.set('B',true); gr=null; gt=0;
-for(let i=0;i<300;i++){ fr({}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
+for(let i=0;i<300;i++){ fr({lx: Math.max(-1,Math.min(1,-P.balance*3-P.balVel))}); if(P.state==='grind'){ gr=P.rail?.name; gt++; } else if(gr) break; }
 T.set('B',false); a=path(90,{},()=>P.state==='ground');
 ok(gr==='Crane Cable' && gt>60 && !a.bail, `grinds the Crane Cable down (${gr}, ${gt} frames, ends ${P.state} x ${P.pos.x.toFixed(1)})`);
 // 8. stack drop

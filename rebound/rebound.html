@@ -1835,7 +1835,7 @@ function buildCanyon(scene, cw, B, M, h) {
     // the pipeline: straight across at rail height, on stilts from the floor
     const pz = -180, py = 1.1;
     B.rail([V3(1784, py, pz), V3(1877, py, pz)], { posts: false, r: 0.3, name: 'Pipeline', mat: M.pipeRust });
-    for (let x = 1788; x < 1876; x += 8) { const g = x > x0 + 1 && x < x1 - 1 ? y : 0; B.cyl(x, g, pz, 0.14, py - 0.3 - g, M.dark, { seg: 6, collide: false }); }
+    for (let x = 1784; x < 1876; x += 8) { const g = x > x0 + 1 && x < x1 - 1 ? y : 0; B.cyl(x, g, pz, 0.14, py - 0.3 - g, M.dark, { seg: 6, collide: false }); }
     B.add(new THREE.CylinderGeometry(0.36, 0.36, 0.5, 10).rotateZ(Math.PI / 2), M.dark, 1784, py, pz);
     // graffiti on the dam's outer face
     addDecal(TX.graffiti(5), DAM.x1 + 0.05, 1.5, cz, 14, 2.6, Math.PI / 2);
@@ -1908,8 +1908,8 @@ function buildCanyon(scene, cw, B, M, h) {
     for (const [x, z] of [[1764, -124], [1792, -64], [1762, -86], [1898, -120], [1898, -148], [1764, -194], [1794, -198], [1898, -196], [1830, -64], [1868, -64]]) {
       const hgt = 3 + r() * 2.5;
       B.cyl(x, 0, z, 0.35, hgt, M.grass, { seg: 8 });
-      B.cyl(x + 0.7, hgt * 0.45, z, 0.22, hgt * 0.35, M.grass, { seg: 6, collide: false });
-      B.cyl(x - 0.7, hgt * 0.55, z, 0.22, hgt * 0.3, M.grass, { seg: 6, collide: false });
+      B.cyl(x + 0.5, hgt * 0.45, z, 0.22, hgt * 0.35, M.grass, { seg: 6, collide: false });
+      B.cyl(x - 0.5, hgt * 0.55, z, 0.22, hgt * 0.3, M.grass, { seg: 6, collide: false });
     }
   }
   // ---- distant mesas (all round; the tunnel side stays clear)
@@ -2975,6 +2975,16 @@ const TRACKS = {
     bpm: 96, key: 50, swing: 0.12, prog: [0, 0, 5, 7], bassLen: 1.2,
     drums: { k: 'x.....x...x..x..', s: '....x..o.o..x..o', h: 'x.xox.x.x.xox.x.' },
     bass: 'x..x..x.3.x..5.7', gtr: '....x.......x...', lead: [12, null, 10, 7, null, 5, 7, null, 3, null, 5, null, 0, null, null, null], leadType: 'triangle',
+  },
+  pier: { // surf rock: driving toms, a twangy triangle lead, major chords
+    bpm: 152, key: 55, prog: [0, 0, 5, 5, 7, 7, 5, 0],
+    drums: { k: 'x.....x.x.......', s: '....x.......x.oo', h: 'x.x.x.x.x.x.x.x.' },
+    bass: 'x.x.4.x.7.x.4.x.', gtr: 'x..x..x.....x...', lead: [12, null, 11, 12, 9, null, 7, null, 9, null, 12, null, 14, 12, null, null], leadType: 'triangle',
+  },
+  desert: { // half-time desert twang: slow kick, open hats, a minor riff
+    bpm: 110, key: 45, swing: 0.08, prog: [0, 0, 3, 5, 0, 0, 7, 3], bassLen: 2.2,
+    drums: { k: 'x.......x..x....', s: '........x.......', h: 'o...x...o...x.x.' },
+    bass: 'x...x.3.x...5.3.', gtr: 'x.......x.......', lead: [7, null, null, 5, 3, null, 0, null, 3, null, 5, null, 7, null, 10, null], leadType: 'sawtooth',
   },
   menu: {
     bpm: 84, key: 48, prog: [0, 8, 5, 7], swing: 0.1, bassLen: 2.5,
@@ -6185,6 +6195,10 @@ class Missions {
       const n = POOL_GAPS.filter((id) => gp.found[id]).length;
       if (n < POOL_GAPS.length) return { text: `Optional: skate The Deep End pool (east lot) and find its gaps (${n}/${POOL_GAPS.length})`, at: V3(92, 2, 82) };
     }
+    // then the districts, through their tunnels
+    const dv = this.g.districts?.visited || {};
+    if (!dv.pier) return { text: 'Optional: follow the arrows east past the Spillway: a tunnel runs to Saltwater Pier', at: V3(116, 2, 115) };
+    if (!dv.canyon) return { text: 'Optional: take the lane north of the canal\'s east end: a tunnel runs out to Coyote Dam', at: V3(116, 2, -115) };
     const c = e.counts();
     if (c.tapes < c.tapesTotal) return { text: `Free roam! Hunt secret tapes (${c.tapes}/${c.tapesTotal}) and bolts`, at: null };
     return { text: 'Scrap City is yours. Chase a bigger combo!', at: null };
@@ -8490,7 +8504,7 @@ class Game {
     this.save();
   }
   celebrate() { this.celebrateT = 1.6; this.moxie.setMood('wow', 1.5); }
-  districtTrack() { return this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
+  districtTrack() { const d = this.districts?.current.id; return d === 'pier' ? 'pier' : d === 'canyon' ? 'desert' : this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
 
   // ---------------------------------------------------------------- save
   save() {

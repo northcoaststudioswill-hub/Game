@@ -61,7 +61,7 @@ export function buildCanyon(scene, cw, B, M, h) {
     // the pipeline: straight across at rail height, on stilts from the floor
     const pz = -180, py = 1.1;
     B.rail([V3(1784, py, pz), V3(1877, py, pz)], { posts: false, r: 0.3, name: 'Pipeline', mat: M.pipeRust });
-    for (let x = 1788; x < 1876; x += 8) { const g = x > x0 + 1 && x < x1 - 1 ? y : 0; B.cyl(x, g, pz, 0.14, py - 0.3 - g, M.dark, { seg: 6, collide: false }); }
+    for (let x = 1784; x < 1876; x += 8) { const g = x > x0 + 1 && x < x1 - 1 ? y : 0; B.cyl(x, g, pz, 0.14, py - 0.3 - g, M.dark, { seg: 6, collide: false }); }
     B.add(new THREE.CylinderGeometry(0.36, 0.36, 0.5, 10).rotateZ(Math.PI / 2), M.dark, 1784, py, pz);
     // graffiti on the dam's outer face
     addDecal(TX.graffiti(5), DAM.x1 + 0.05, 1.5, cz, 14, 2.6, Math.PI / 2);
@@ -134,8 +134,8 @@ export function buildCanyon(scene, cw, B, M, h) {
     for (const [x, z] of [[1764, -124], [1792, -64], [1762, -86], [1898, -120], [1898, -148], [1764, -194], [1794, -198], [1898, -196], [1830, -64], [1868, -64]]) {
       const hgt = 3 + r() * 2.5;
       B.cyl(x, 0, z, 0.35, hgt, M.grass, { seg: 8 });
-      B.cyl(x + 0.7, hgt * 0.45, z, 0.22, hgt * 0.35, M.grass, { seg: 6, collide: false });
-      B.cyl(x - 0.7, hgt * 0.55, z, 0.22, hgt * 0.3, M.grass, { seg: 6, collide: false });
+      B.cyl(x + 0.5, hgt * 0.45, z, 0.22, hgt * 0.35, M.grass, { seg: 6, collide: false });
+      B.cyl(x - 0.5, hgt * 0.55, z, 0.22, hgt * 0.3, M.grass, { seg: 6, collide: false });
     }
   }
   // ---- distant mesas (all round; the tunnel side stays clear)

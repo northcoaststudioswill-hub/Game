@@ -316,6 +316,10 @@ x 1758..1902, z -202..-58, walled by red cliffs with mesas on the skyline. It ha
   gap and a City Goal;
 - a water tower, saguaros, and two locals (Dusty on the reservoir floor, Teddy on the gas-station forecourt).
 
+Each district has its own music: surf rock at the pier and a half-time desert twang at the dam (`js/audio.js`).
+Once the story, rivals and Deep End are done, the objective tracker points at the pier tunnel, then the
+north tunnel, until both districts have been visited.
+
 **City life:** six locals skate the spots on their own loops: Moss in the Spillway, Pip carving the Deep End,
 Rook circling the plaza fountain, Juniper popping the drive-in humps (with kickflips), Sable on the Gutter
 Garage roof, and Clove at the skatepark. They follow the real ground (into bowls, over humps), pop ollies at set

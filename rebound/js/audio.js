@@ -191,6 +191,16 @@ const TRACKS = {
     drums: { k: 'x.....x...x..x..', s: '....x..o.o..x..o', h: 'x.xox.x.x.xox.x.' },
     bass: 'x..x..x.3.x..5.7', gtr: '....x.......x...', lead: [12, null, 10, 7, null, 5, 7, null, 3, null, 5, null, 0, null, null, null], leadType: 'triangle',
   },
+  pier: { // surf rock: driving toms, a twangy triangle lead, major chords
+    bpm: 152, key: 55, prog: [0, 0, 5, 5, 7, 7, 5, 0],
+    drums: { k: 'x.....x.x.......', s: '....x.......x.oo', h: 'x.x.x.x.x.x.x.x.' },
+    bass: 'x.x.4.x.7.x.4.x.', gtr: 'x..x..x.....x...', lead: [12, null, 11, 12, 9, null, 7, null, 9, null, 12, null, 14, 12, null, null], leadType: 'triangle',
+  },
+  desert: { // half-time desert twang: slow kick, open hats, a minor riff
+    bpm: 110, key: 45, swing: 0.08, prog: [0, 0, 3, 5, 0, 0, 7, 3], bassLen: 2.2,
+    drums: { k: 'x.......x..x....', s: '........x.......', h: 'o...x...o...x.x.' },
+    bass: 'x...x.3.x...5.3.', gtr: 'x.......x.......', lead: [7, null, null, 5, 3, null, 0, null, 3, null, 5, null, 7, null, 10, null], leadType: 'sawtooth',
+  },
   menu: {
     bpm: 84, key: 48, prog: [0, 8, 5, 7], swing: 0.1, bassLen: 2.5,
     drums: { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xo' },

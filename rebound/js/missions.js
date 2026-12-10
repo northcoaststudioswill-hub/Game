@@ -41,6 +41,10 @@ export class Missions {
       const n = POOL_GAPS.filter((id) => gp.found[id]).length;
       if (n < POOL_GAPS.length) return { text: `Optional: skate The Deep End pool (east lot) and find its gaps (${n}/${POOL_GAPS.length})`, at: V3(92, 2, 82) };
     }
+    // then the districts, through their tunnels
+    const dv = this.g.districts?.visited || {};
+    if (!dv.pier) return { text: 'Optional: follow the arrows east past the Spillway: a tunnel runs to Saltwater Pier', at: V3(116, 2, 115) };
+    if (!dv.canyon) return { text: 'Optional: take the lane north of the canal\'s east end: a tunnel runs out to Coyote Dam', at: V3(116, 2, -115) };
     const c = e.counts();
     if (c.tapes < c.tapesTotal) return { text: `Free roam! Hunt secret tapes (${c.tapes}/${c.tapesTotal}) and bolts`, at: null };
     return { text: 'Scrap City is yours. Chase a bigger combo!', at: null };

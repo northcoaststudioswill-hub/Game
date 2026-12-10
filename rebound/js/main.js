@@ -302,7 +302,7 @@ class Game {
     this.save();
   }
   celebrate() { this.celebrateT = 1.6; this.moxie.setMood('wow', 1.5); }
-  districtTrack() { return this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
+  districtTrack() { const d = this.districts?.current.id; return d === 'pier' ? 'pier' : d === 'canyon' ? 'desert' : this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
 
   // ---------------------------------------------------------------- save
   save() {
