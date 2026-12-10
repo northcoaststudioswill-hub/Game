@@ -23,3 +23,5 @@ Each time you come back to camp, and each time you reach a new district, there i
 - `final-dungeon-loop.mp3`: **Final Dungeon Loop**. The Spire, Hollis.
 
 Loop points, and the `peak` each fight jumps to at half health (under a filter sweep), are in `SONGS` in `game.js`. Which song plays where is decided in `musicKey()`. The old organ drone at Orsolo's gate now only plays if his track fails to load.
+
+The words of the five songs are in the music bible, `unquiet/LYRICS.md`.
