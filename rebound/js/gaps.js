@@ -35,6 +35,8 @@ export const GAPS = [
   { id: 'busbar', name: 'Ledge to Bus Bar', pts: 300, area: 'the Substation (secret)', rails: ['Transformer Ledge', 'Bus Bar'], near: [113, -25], nearR: 12 },
   { id: 'hump', name: 'Hump Hop', pts: 250, area: 'the Spillway', from: box(-1.5, 4.3, -2.25, -1.6, 108, 118), to: box(-50, 70, -2.5, -0.5, 106, 120), minDist: 4 },
   { id: 'footbridge', name: 'Footbridge Drop', pts: 350, area: 'the Spillway', from: box(38.1, 41.9, 0.9, 1.5, 105, 121), to: box(-50, 70, -2.5, -0.5, 106, 120) },
+  { id: 'garage', name: 'Garage to Rustway', pts: 900, area: 'Gutter Garage roof', from: box(66, 122, 6.9, 8.5, 36, 58), to: box(54.5, 64.8, 3.2, 4.6, 33.5, 86.5) },
+  { id: 'leveldrop', name: 'Level Drop', pts: 300, area: 'Gutter Garage', from: box(66, 100, 3.3, 4.2, 36, 58), to: box(40, 66, -0.1, 0.3, 31, 62) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -90,7 +92,7 @@ export class Gaps {
     const g = this.g;
     g.combo.add(q.name, q.pts, 0.5);
     g.hud.gap?.(q.name);
-    g.sessions?.onGap(q.id, q.name);
+    g.sessions?.onGap(q.id, q.name); g.goals?.onGap?.(q.id);
     if (!this.found[q.id]) {
       this.found[q.id] = true;
       const bolts = Math.round(q.pts / 20);

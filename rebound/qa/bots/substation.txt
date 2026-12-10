@@ -22,6 +22,7 @@ T.set('A',false);
 ok(air && hit>=0, `the kicker throws you square into the cracks (air ${air}, hit ${hit})`);
 ok(W.broken && !W.col.enabled && g.combo.list.includes('Wall Breaker'), `wall plant breaks the wall (${g.combo.list.join(',')})`);
 ok(E.saveState.broken.substation===true, 'the break is saved');
+run(2,{}); ok(!!g.goals.done.secret, 'the secret-spot City Goal completes');
 run(30,{}); T.snap('sub_broken');
 // 3. ride through the hole
 T.place(98,0.05,-37,Math.PI/2,'board',[9,0,0]); P.state='ground'; run(70,{ly:-1});

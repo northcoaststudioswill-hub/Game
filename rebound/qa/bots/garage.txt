@@ -1,0 +1,38 @@
+// Gutter Garage: the three-level car park. Pad only: up both ramps, the roof kicker gap onto the
+// Rustway, the Level Drop, the roof quarter, and an ollie under the low ceiling.
+const g=game,P=g.player,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const path=(n,st,cond)=>{ const t=[]; let bail=false, maxY=-9; for(let i=0;i<n;i++){ fr(typeof st==='function'?st(i):st); if(P.state==='bail') bail=true; maxY=Math.max(maxY,P.pos.y); if(i%20==0) t.push(P.state[0]+P.pos.x.toFixed(0)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(0)); if(cond&&cond()) break; } return {t,bail,maxY}; };
+G.found={};
+// 1. street → level 2 up the east ramp
+T.place(125,0.05,55.25,-Math.PI/2,'board',[-11,0,0]); P.state='ground';
+let a=path(200,{ly:-1},()=>P.pos.x<96);
+ok(!a.bail && Math.abs(P.pos.y-3.5)<0.2 && P.pos.x<96, `up ramp A onto level 2 (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+// 2. level 2 → roof up the west ramp
+T.place(68,3.55,38.75,Math.PI/2,'board',[11,0,0]); P.state='ground';
+a=path(200,{ly:-1},()=>P.pos.x>92);
+ok(!a.bail && Math.abs(P.pos.y-7)<0.2 && P.pos.x>92, `up ramp B onto the roof (y ${P.pos.y.toFixed(2)}) ${a.t.join(' ')}`);
+T.snap('garage_roof');
+// 3. roof kicker → Rustway deck, at a medium and a fast roll
+for(const sp of [11,14]){
+T.place(84,7.05,47,-Math.PI/2,'board',[-sp,0,0]); P.state='ground'; g.combo.reset(); G.found={};
+a=path(260,{},()=>P.state!=='air' && P.pos.x<64);
+run(20,{});
+ok(!!G.found.garage && !a.bail && P.pos.y>3, `Garage to Rustway at ${sp} m/s (${g.combo.list.join(',')}; at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)},${P.pos.z.toFixed(1)}) ${a.t.join(' ')}`);
+}
+ok(!!g.goals.done.garage, 'the Garage to Rustway City Goal completes');
+// 4. level drop off the open west edge of level 2
+T.place(76,3.55,44,-Math.PI/2,'board',[-9,0,0]); P.state='ground'; g.combo.reset();
+a=path(200,{},()=>P.state==='ground' && P.pos.y<0.5);
+run(20,{});
+ok(!!G.found.leveldrop && !a.bail, `Level Drop (${g.combo.list.join(',')}; at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)})`);
+// 5. roof quarter pipe
+T.place(106,7.05,47,Math.PI/2,'board',[12,0,0]); P.state='ground';
+a=path(200,{});
+ok(!a.bail && a.maxY>9 && P.pos.y<7.5, `roof quarter: up and back (peak ${a.maxY.toFixed(2)}, now ${P.state} ${P.pos.y.toFixed(2)})`);
+// 6. ollie under the low ceiling on the ground floor: no clipping through level 2
+T.place(94,0.05,47,-Math.PI/2,'board',[-8,0,0]); P.state='ground'; T.set('A',true); run(4,{}); T.set('A',false);
+a=path(90,{},()=>P.state==='ground');
+ok(!a.bail && a.maxY<3.1 && P.pos.y<0.3, `ollie under the deck stays below it (peak ${a.maxY.toFixed(2)}, lands y ${P.pos.y.toFixed(2)})`);
+T.place(118,0.05,47,-Math.PI/2,'board',[1,0,0]); P.state='ground'; run(4,{}); T.snap('garage_ground');
+return out;

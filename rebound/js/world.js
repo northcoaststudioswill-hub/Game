@@ -476,6 +476,52 @@ export function buildWorld(scene, cw, opts = {}) {
     B.ramp(99.4, -37, 2.2, 1.0, 0, 0.75, Math.PI / 2, M.ply, { uv: 1 });
   }
 
+  // ------------------------------------------------------------ Gutter Garage (three-level car park, north-east lot)
+  // Ground floor open on all sides; a ramp at the east end climbs to level 2, a ramp at the west end
+  // climbs to the roof. The roof has a quarter pipe, a curb, ledges, and a kicker at the west parapet
+  // that gaps onto the Rustway deck (Garage to Rustway). Level 2's west edge is open: drop off it.
+  {
+    const x0 = 66, x1 = 122, z0 = 36, z1 = 58, L2 = 3.5, L3 = 7, T = 0.4;
+    const slab = (a, b, y, c, d) => { B.aabb(a, b, y - T, y, c, d, M.concreteDark, { uv: 3 }); B.aabb(a, b, y - T - 0.05, y - T, c, d, M.dark, { uv: 2, collide: false }); };
+    slab(x0, x1, L2, z0, 52.5); slab(x0, 100, L2, 52.5, z1); // level 2, open above ramp A
+    slab(x0, x1, L3, 41.5, z1); slab(88, x1, L3, z0, 41.5); // roof, open above ramp B
+    B.ramp(108, 55.25, 2.75, 8, 0, L2, -Math.PI / 2, M.concreteDark, { uv: 3 }); // ramp A: street → level 2 (enter at the east end)
+    B.ramp(80, 38.75, 2.75, 8, L2, L3, Math.PI / 2, M.concreteDark, { uv: 3, base: L2 }); // ramp B: level 2 → roof
+    // columns (kept clear of the ramps)
+    for (const x of [70, 80, 90, 100, 110, 118]) for (const z of [40, 47, 54]) {
+      if (!(x >= 100 && x <= 116 && z > 52)) B.cyl(x, 0, z, 0.35, L2 - T, M.concrete, { seg: 10 });
+      if (!(x >= 72 && x <= 88 && z < 42) && !(x >= 100 && z > 52)) B.cyl(x, L2, z, 0.35, L3 - L2 - T, M.concrete, { seg: 10 });
+    }
+    // level 2 guard rails (grindable) on the north and south edges
+    B.rail([V3(88.5, L2 + 0.9, 36.25), V3(121.7, L2 + 0.9, 36.25)], { name: 'Garage Rail', postBase: L2, postStep: 3 });
+    B.rail([V3(66.3, L2 + 0.9, 57.75), V3(99.7, L2 + 0.9, 57.75)], { name: 'Garage Rail', postBase: L2, postStep: 3 });
+    // roof parapets with a grindable ledge on top; a gap in the west parapet for the kicker
+    const par = (a, b, c, d) => B.aabb(a, b, L3, L3 + 0.8, c, d, M.concrete, { uv: 2 });
+    par(88, x1, z0, z0 + 0.3); par(x0, x1, z1 - 0.3, z1); par(x1 - 0.3, x1, z0, z1); par(x0, x0 + 0.3, 41.5, 44); par(x0, x0 + 0.3, 50, z1);
+    B.rail([V3(88.2, L3 + 0.84, 36.15), V3(121.85, L3 + 0.84, 36.15)], { posts: false, r: 0.06, name: 'Garage Ledge' });
+    B.rail([V3(66.15, L3 + 0.84, 57.85), V3(121.85, L3 + 0.84, 57.85)], { posts: false, r: 0.06, name: 'Garage Ledge' });
+    // roof: a kicker aimed west at the Rustway, a curb, a quarter pipe against the east parapet
+    B.ramp(68.2, 47, 3, 1.2, L3, L3 + 0.4, -Math.PI / 2, M.ply, { uv: 1, base: L3 });
+    // a loading platform bolted to the Rustway's east side: the landing for the roof gap
+    B.aabb(60.2, 64.6, L2 - 0.4, L2, 41, 53, M.concreteDark, { uv: 3 });
+    for (const [x, z] of [[64, 41.6], [64, 52.4]]) B.cyl(x, 0, z, 0.3, L2 - 0.4, M.rust, { seg: 8 });
+    B.aabb(64.45, 64.6, L2, L2 + 0.2, 41, 53, M.hazard, { uv: 1, collide: false });
+    B.aabb(95, 105, L3, L3 + 0.45, 46, 48, M.concrete, { uv: 1 });
+    for (const z of [46.02, 47.98]) B.rail([V3(95.1, L3 + 0.47, z), V3(104.9, L3 + 0.47, z)], { posts: false, r: 0.05, name: 'Roof Curb' });
+    B.ramp(120.5, 47, 7, 1.2, L3, L3 + 2.4, Math.PI / 2, M.ply, { profile: 'quarter', uv: 2, base: L3 });
+    // parked cars (ollie them) and a curb on the ground floor, more cars on level 2
+    for (const [x, y, z] of [[75, 0, 44], [86, 0, 50.5], [96, 0, 41], [92, L2, 44], [111, L2, 40], [70, L2, 50]]) B.box(x, y, z, 1.8, 1.4, 3.6, M.car, { uv: 4 });
+    B.aabb(100, 112, 0, 0.35, 45.5, 46.5, M.concrete, { uv: 1 });
+    for (const z of [45.52, 46.48]) B.rail([V3(100.1, 0.37, z), V3(111.9, 0.37, z)], { posts: false, r: 0.05, name: 'Parking Curb' });
+    // bay lines on each deck, a neon sign on the south face, arrows on the ramps
+    for (const y of [0.02, L2 + 0.01, L3 + 0.01]) for (let x = 70; x < 120; x += 4) B.add(new THREE.PlaneGeometry(0.15, 3).rotateX(-Math.PI / 2), M.white, x, y, 42.5);
+    ground(x0, x1, z0, z1, M.concrete, 0.012, 4);
+    for (const y of [L2 - T - 0.1, L3 - T - 0.1]) for (let x = 73; x < 120; x += 8) for (const z of [43.5, 50.5]) B.add(new THREE.BoxGeometry(2.4, 0.06, 0.22), M.lamp, x, y, z); // strip lights
+    sign('GUTTER GARAGE', '#1d1b22', '#ff4fa3', 94, 5.25, 58.06, 9, 1.4, 0, true);
+    sign('UP', '#f2c230', '#1d1b22', 121.9, 1.6, 55.25, 1.6, 0.8, Math.PI / 2, false);
+    addDecal(TX.graffiti(6), 66.1, 1.7, 47, 6, 2.4, -Math.PI / 2);
+  }
+
   // ------------------------------------------------------------ The Spillway (storm ditch, south edge)
   // A 120 m sunken storm ditch: steep concrete banks both sides, a flat bottom, rounded ends. Drop in off
   // any lip. A hump in the middle, a low rail on the floor, a footbridge across with rails, and a culvert.

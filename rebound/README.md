@@ -249,7 +249,18 @@ hump mid-floor, a low flat bar (Ditch Rail), a culvert mouth, and a footbridge a
 ramps at both ends. Two gaps live here, Hump Hop and Footbridge Drop (ollie the bridge rail into the ditch),
 plus three bolt lines. The map labels it SPILLWAY.
 
-**Gaps:** 27 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gutter Garage:** a three-level parking structure in the north-east lot, between the Rustway and the
+east edge. The ground floor is open on every side, with columns, parked cars to ollie, a curb with
+rails, and strip lights. A ramp at the east end climbs to level 2, which has guard rails to grind,
+more cars, and an open west edge you can drop off (Level Drop). A ramp at the west end climbs to the roof.
+On the roof there's a quarter pipe against the east parapet, a curb, ledges along the parapets, and a kicker
+in the west parapet. That kicker gaps onto a loading platform on the Rustway (Garage to Rustway, 900),
+which ties the garage, the Rustway and the Deep End into one line. The map labels it GARAGE.
+
+**Spot goals:** four new City Goals point players at the new spots. They are: find the secret spot behind a
+cracked wall, the Garage to Rustway gap, a 2-second Ditch Rail grind, and find 10 different gaps (16 goals in all).
+
+**Gaps:** 29 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -388,6 +399,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/gaps.txt` | Rides real pad approaches for ten jump gaps (stairs, bridge, plunge, drain kicker, funbox, funbox to deck, deck drop, two rooftop alleys, mezzanine) and checks the rail-transfer pairing: matching rails count, the same rail or name matches far apart don't. | All pass. Tuning from the bot: landing on the canal's bank slope now counts as a Canal Plunge (it's the skilful landing), and a held ollie off the funbox kicker reaches the park deck, so that became its own gap, Funbox to Deck. |
 | `bots/substation.txt` | Breaks into the Substation with the pad only. A plain ride-in doesn't break the wall; the kicker plus a wall plant does, and the break is saved. The bot rides through the breach, goes up and back down the mini ramp, grinds the Bus Bar, lands the Transformer Hop, rides the bank, and checks the map reveal. | All pass. Fixes from the bot: the first kicker was too far from the wall (riders landed short), so it moved in; the transformer fins moved off the ledge tops. |
 | `bots/spillway.txt` | The Spillway by real rides: drop in off the lip, carve up the far bank and back, roll into the rounded end and get turned back, the Hump Hop, a Ditch Rail grind, up the footbridge from the street, and the Footbridge Drop. | All pass. Fixes from the bot: the hump and the footbridge ramps faced the wrong way (they were walls), and the footbridge was too narrow to stay on (now 3.6 m). |
+| `bots/garage.txt` | Gutter Garage by real rides: up the east ramp to level 2, up the west ramp to the roof, the roof gap onto the Rustway at 11 and 14 m/s (plus its City Goal), the Level Drop, the roof quarter, and an ollie under the low ceiling that must not clip through. | All pass. Fixes from the bot: the roof gap's landing was 4.4 m wide and too fussy, so a loading platform widens it to 8.8 m and the kicker was lowered. |
 | `bots/rustway.txt` | The Rustway by real rides: up the ramp and along the deck, underneath it, the Rustway Gap, falling through the hole to the street, carving the corner pad and bombing the hill through the gate, the Express Drop into the pool, and a freight-track grind. | All pass. Fixes from the bot: the corner was too tight to turn at speed (it became a wide pad and the hill widened to match), and the hill alone couldn't clear the pool deck, so a kicker sits in half of the gate. |
 | `bots/moves.txt` | Powerslide and Wall Plant: holding B slides the board sideways, scores, keeps the combo and sheds speed; letting go with the stick cuts a sharp turn; A ollies out of a slide; no slide when slow; B near a rail still grinds; A on a head-on wall hit kicks off it, and no A means no plant. | All pass. Fix from the bot: the board's own grip ran before the slide each frame and dragged the speed away; the slide now owns the velocity. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, and climbing out on foot. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |

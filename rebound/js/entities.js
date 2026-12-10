@@ -130,6 +130,7 @@ export class Entities {
     line(V3(34, 4.5, 36), V3(54, 4.5, 36), 5); line(V3(58, 5.6, 55.6), V3(58, 5.6, 58), 2); line(V3(63, 4.0, 82), V3(73, 1.4, 82), 3); // the Rustway
     line(V3(112.8, 2.0, -31), V3(112.8, 2.3, -19), 4); line(V3(109.5, 0.9, -47), V3(117.5, 0.9, -47), 4); line(V3(124.6, 2.6, -29), V3(124.6, 2.6, -19), 4); // the Substation (secret)
     line(V3(-34, -1.2, 113), V3(-14, -1.2, 113), 5); line(V3(-0.5, -0.9, 113), V3(3.3, -0.9, 113), 2); line(V3(40, 1.9, 107.5), V3(40, 1.9, 118.5), 3); // the Spillway
+    line(V3(114, 1.6, 55.25), V3(102, 4.6, 55.25), 4); line(V3(96, 7.9, 47), V3(104, 7.9, 47), 3); line(V3(64, 8.2, 47), V3(61, 6.6, 47), 2); line(V3(74, 0.9, 38), V3(86, 0.9, 38), 3); // Gutter Garage
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);

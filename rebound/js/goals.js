@@ -15,6 +15,10 @@ export const GOALS = [
   { id: 'manual5', name: 'Hold a manual for 5 seconds', reward: 60 },
   { id: 'boing3', name: 'Super Boing 3 times in one combo', reward: 70 },
   { id: 'crates8', name: 'Smash 8 crates', reward: 50, count: 8 },
+  { id: 'secret', name: 'Find the secret spot behind a cracked wall', reward: 80 },
+  { id: 'garage', name: 'Gap from the Gutter Garage roof onto the Rustway', reward: 100 },
+  { id: 'ditch', name: 'Grind the Spillway\'s Ditch Rail for 2 seconds', reward: 50, at: [-24, 113] },
+  { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
 
@@ -22,7 +26,7 @@ export class Goals {
   constructor(game) {
     this.g = game;
     this.done = {}; this.prog = {};
-    this.rimT = 0; this.manT = 0;
+    this.rimT = 0; this.manT = 0; this.ditchT = 0;
     const prev = game.combo.onAdd;
     game.combo.onAdd = (name, v) => { prev?.(name, v); this.onAdd(name, v); };
   }
@@ -50,6 +54,7 @@ export class Goals {
     if (name === 'Big Air' && v >= 240) this.complete('air2');
     if (name === 'Crate Smash') { this.prog.crates8 = (this.prog.crates8 || 0) + 1; if (this.prog.crates8 >= 8) this.complete('crates8'); }
   }
+  onGap(id) { if (id === 'garage') this.complete('garage'); }
   onBank(score, combo) {
     if (score >= 2500) this.complete('combo2k');
     if (score >= 10000) this.complete('combo10k');
@@ -62,11 +67,15 @@ export class Goals {
     if ((c.Wallride || 0) >= 3) this.complete('wall3');
     if ((c['Super Boing'] || 0) >= 3) this.complete('boing3');
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
+    if (p.state === 'grind' && p.rail?.name === 'Ditch Rail') { this.ditchT += dt; if (this.ditchT >= 2) this.complete('ditch'); } else this.ditchT = 0;
+    if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
+    if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
   }
   progress(q) {
     if (q.id === 'crates8') return `${Math.min(8, this.prog.crates8 || 0)}/8`;
+    if (q.id === 'gaps10') return `${Math.min(10, this.g.gaps?.count || 0)}/10`;
     if (q.id === 'bolts60') return `${Math.min(60, this.g.entities.counts().bolts)}/60`;
     return '';
   }
