@@ -356,7 +356,7 @@
     }
   }
   function startMortal(e) { gfx.clearFloats(); if (!F.ex && !(G.garden && G.garden.run)) G.sfx('hush');
-    e.st = { stun: { t: 99 } }; e.buffs = {}; interrupt(e); e.kx = e.ky = 0; e.guard = 0; e.state = 'idle'; e.hurt = 0; e.hurtZone = ''; P.hurt = 0;       // the finisher poses them from here: no flinch left over from the last blow
+    e.st = { stun: { t: 99 } }; e.buffs = {}; interrupt(e); e.kx = e.ky = 0; e.guard = 0; e.state = 'idle'; e.hurt = 0; e.hurtZone = ''; P.hurt = 0; P.charging = P.chg = 0; P.chgUsed = 0; e.charging = e.chg = 0; [e, P].forEach(q => { if (q.vis && q.vis.c) q.vis.c.fl = null; });       // the finisher poses them from here: no flinch left over from the last blow
     P.st = {}; delete P.buffs.stealth; interrupt(P); P.state = 'idle'; P.kx = P.ky = 0; P.iframe = 9;
     projs.forEach(p => p.m && sc.remove(p.m)); projs = []; zones.forEach(z => z.m && sc.remove(z.m)); zones = [];
     const a = Math.atan2(e.y - P.y, e.x - P.x), far = Math.hypot(e.x - P.x, e.y - P.y) > 66 + 24, goTo = { x: e.x - Math.cos(a) * 66, y: e.y - Math.sin(a) * 66 }; clampArena(goTo); P.aim = a;
@@ -644,8 +644,8 @@
       if (k === 'gibbet') { e.aim = m.a + Math.PI; if (m.t < IMP) e.poseOv = { act: 'stun', prog: 0 }; if (m.t < 0.45) { P.x += (e.x - dx * 150 - P.x) * 0.15; P.y += (e.y - dy * 150 - P.y) * 0.15; P.moving = true; P.walk = (P.walk || 0) + dt * 12; } else if (m.t < 0.55) P.moving = false; const junk = G._eggJunk = G._eggJunk || [];
         once('gb0', 0.45, () => { text(P, 'LOOK UP', '#ffd36b', true); P.poseOv = { act: 'cast', prog: 0.8 }; G.sfx('clang'); const g = new T.Group(), ir = new T.MeshLambertMaterial({ color: 0x2a2428, flatShading: true }); for (let i = 0; i < 10; i++) { const a = i * 0.628, b = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.9, 4), ir); b.position.set(Math.cos(a) * 0.5, 0.95, Math.sin(a) * 0.5); g.add(b); } [0.02, 0.95, 1.88].forEach(y => { const r = new T.Mesh(new T.TorusGeometry(0.5, 0.04, 5, 14), ir); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); }); const cn = new T.Mesh(new T.ConeGeometry(0.55, 0.4, 10), ir); cn.position.y = 2.08; g.add(cn); const ch = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 4, 4), ir); ch.position.y = 4.2; g.add(ch); g.position.set(e.x / S, 7.5, e.y / S); sc.add(g); junk.push(g); m.f.cg = g; });
         if (m.f.cg && m.t < IMP) { const u = Math.max(0, (m.t - 0.95) / (IMP - 0.95)); m.f.cg.position.y = 7.5 - u * u * 7.5; m.f.cg.rotation.y += dt * 2; if (m.t < 0.95) m.f.cg.rotation.z = Math.sin(m.t * 30) * 0.05; } once('gb1', 0.7, () => { text(e, 'the chain…', '#c8b8a0', false); G.sfx('clang'); });
-        once('gb2', IMP, () => { if (m.f.cg) { m.f.cg.position.y = 0; m.f.cg.rotation.z = 0.06; } G.sfx('wall'); G.sfx('clang'); G.sfx('bigcrit'); shake = Math.max(shake, 22); hitstop = Math.max(hitstop, 0.14); gush(46, 0.6); fx.push({ k: 'dust', x: e.x, y: e.y, r: 120, t: 0, life: 0.6 }); e.poseOv = { act: 'kneel', prog: 0 }; e.state = 'stun'; text(e, 'CAGED', '#ff3020', true); P.poseOv = null; });
-        once('gb3', IMP + 0.3, () => { down(); }); }
+        once('gb2', IMP, () => { if (m.f.cg) { m.f.cg.position.y = 0; m.f.cg.rotation.z = 0.06; } G.sfx('wall'); G.sfx('clang'); G.sfx('bigcrit'); shake = Math.max(shake, 22); hitstop = Math.max(hitstop, 0.14); gush(46, 0.6); fx.push({ k: 'dust', x: e.x, y: e.y, r: 120, t: 0, life: 0.6 }); e.poseOv = { act: 'kneel', prog: 0 }; e.state = 'stun'; P.poseOv = null; });
+        once('gb3', IMP + 0.3, () => { down(); e.poseOv = { act: 'kneel', prog: 1 }; }); }
       if (k === 'curb') { stepTo(24, 0, 0.5); if (m.t >= 0.5 && m.t < IMP) P.poseOv = { act: 'stomp', prog: 0.45 * (m.t - 0.5) / (IMP - 0.5) }; once('c1', IMP, () => { P.poseOv = { act: 'stomp', prog: 0.6 }; G.sfx('skull'); gush(34, 0.3); shake = Math.max(shake, 14); e.state = 'ko'; e.koT = 0; e.crawl = 0; });
         if (m.t > IMP + 0.25 && m.t < IMP + 0.7) P.poseOv = { act: 'stomp', prog: 0.45 * (m.t - IMP - 0.25) / 0.45 }; once('c2', IMP + 0.7, () => { P.poseOv = { act: 'stomp', prog: 0.6 }; G.sfx('skull'); gush(26, 0.25); shake = Math.max(shake, 12); text(e, 'AND AGAIN', '#ff3020', true); }); once('c3', IMP + 1.1, () => { P.poseOv = null; }); }
       if (k === 'ownarm') { e.aim = m.a + Math.PI; if (m.t > 0.45) { const ox = P.x - e.x, oy = P.y - e.y, od = Math.hypot(ox, oy) || 1; if (od < 66) { P.x = e.x + ox / od * 66; P.y = e.y + oy / od * 66; } } if (m.t > 0.1 && m.t < IMP + 1.2) e.poseOv = { act: 'kneel', prog: 0 }; stepTo(70, 0, 0.45);       // the arm is a long club: it lands from here without the two bodies meeting
@@ -877,10 +877,10 @@
     if (def.toss) { once('toss', IMP, () => { m.f.toss = 1; G.sfx('swing'); }); if (m.f.toss && m.t < IMP + 0.5) { const nx = e.x + Math.cos(m.a) * 620 * dt, ny = e.y + Math.sin(m.a) * 620 * dt; if (inArena(nx, ny, -30)) { e.x = nx; e.y = ny; if (Math.random() < 0.6) blood(e.x, e.y, 3, m.a); } else if (!m.f.tw) { m.f.tw = 1; G.sfx('wall'); shake = 14; mark(e.x, e.y, 1.8, 'crack'); blood(e.x, e.y, 30); } } }
     if (m.t > IMP + 2.2) P.poseOv = null;
     // the small things after: the body still has a twitch or two in it, the sand drinks what it lost, and the killer shakes the blade clean
-    if (gore() && def.keep && !m.f.stand && !def.swallow && !def.ash && !def.gone && e.vis && e.vis.c && e.vis.c.limbs && !e.vis.c.beast) { const tw = j => { if (e.vis.g.visible && e.state === 'ko') e.vis.c.fl = { t: 0.2, T: 0.2, ko: 1, j }; };
+    if (gore() && def.keep && !m.f.stand && !def.swallow && !def.ash && !def.gone && def.lead !== 'frost' && def.lead !== 'arc' && e.vis && e.vis.c && e.vis.c.limbs && !e.vis.c.beast) { const tw = j => { if (e.vis.g.visible && e.state === 'ko') e.vis.c.fl = { t: 0.2, T: 0.2, ko: 1, j }; };
       once('tw1', IMP + 1.05, () => tw({ handR: [0, 0.8], foreR: [-0.5, 0] })); once('tw2', IMP + 1.75, () => tw({ shinL: [0.7, 0], shinR: [0.3, 0] }));
       every('pool', IMP + 0.7, IMP + (def.tail || 2.3) - 0.2, 0.45, i => { if (e.vis.g.visible) gfx.splat(e.x / S + rand(-0.12, 0.12), e.y / S + rand(-0.12, 0.12), 0.45 + i * 0.12); }); }
-    if (gore() && !cast && !P.form && !F.ex) once('flick', IMP + Math.min(1.3, (def.tail || 2.3) * 0.45), () => { const sa = P.aim + Math.PI / 2, hx = P.x / S + Math.cos(P.aim) * 0.45, hz = P.y / S + Math.sin(P.aim) * 0.45; for (let i = 0; i < 10; i++) gfx.emit(hx, rand(0.8, 1.2), hz, Math.cos(sa) * rand(2, 4), rand(0.4, 1.4), Math.sin(sa) * rand(2, 4), rand(0.4, 0.7), '#8a0c0c', 1); G.sfx('swing'); });
+    if (gore() && !cast && !P.form && !F.ex && !(P.C && P.C.ranged) && !(P.broken && !P.improv)) once('flick', IMP + Math.min(1.3, (def.tail || 2.3) * 0.45), () => { const sa = P.aim + Math.PI / 2, hx = P.x / S + Math.cos(P.aim) * 0.45, hz = P.y / S + Math.sin(P.aim) * 0.45; for (let i = 0; i < 10; i++) gfx.emit(hx, rand(0.8, 1.2), hz, Math.cos(sa) * rand(2, 4), rand(0.4, 1.4), Math.sin(sa) * rand(2, 4), rand(0.4, 0.7), '#8a0c0c', 1); G.sfx('swing'); });
     once('roar', IMP + 0.55, () => { G.sfx('cheer'); G.sfx('win'); G.ui.banner('Victory', G.garden && G.garden.run ? 'The blossom keeps falling' : 'The pit erupts', 'win mortal'); });
     once('roar2', IMP + 1.3, () => G.sfx('cheer'));
     // the victory flourish: once the kill is done and the lead has let go, the winner shows off, the way their trade does
@@ -1021,7 +1021,7 @@
     return true;
   }
   function interrupt(e) { if (e.state === 'wind' || e.state === 'recover') { e.state = 'idle'; e.act = null; e.z = 0; } e.chain = null; }
-  function ko(e) {
+  function ko(e) { e.charging = e.chg = 0;
     if (!e.isPlayer && F.onFoeDown && phase === 'fight' && !F.ex && F.onFoeDown(e)) return;       // a brawl: somebody else steps into the space
     if (e.isPlayer && e.endure && phase === 'fight' && !F.ex) { e.endure = 0; e.hp = Math.max(1, Math.round(e.maxHp * 0.12)); e.st = {}; e.iframe = 0.9; text(e, 'RELENTLESS', '#ffb070', true); fx.push({ k: 'ring', x: e.x, y: e.y, r: 150, col: '#ffb070', t: 0, life: 0.5 }); G.sfx('cheer'); addHype(8); return; }       // half-orc blood: once a bout, the blow that should end it does not
     if (e.isPlayer && e.borrow && phase === 'fight' && !opp.spar && !F.ex) {       // Borrowed Time: the Oracle's clock skips back, on account
@@ -1386,7 +1386,7 @@
     const held = In.mouse.down || In.touchAtk || k.KeyJ || !!(pad && pad.atk); I.attack = false;
     if (held && !P.chgUsed) {
       P.chg = (P.chg || 0) + (rdt || 0.016);
-      if (P.state === 'idle' && !P.st.stun) { const was = P.charging || 0; P.charging = P.chg; if (was < 0.28 && P.chg >= 0.28) { G.sfx('ui'); spark(P.x, P.y, 40, '#ffe9a0', 10, 160); } } else P.charging = 0;
+      if (P.state === 'idle' && !P.st.stun && !(P.guard > 0)) { const was = P.charging || 0; P.charging = P.chg; if (was < 0.28 && P.chg >= 0.28) { G.sfx('ui'); spark(P.x, P.y, 40, '#ffe9a0', 10, 160); } } else P.charging = 0;
       if (P.chg > 1.3) { I.queue.push(heavyId(P)); P.chgUsed = 1; P.charging = 0; }
     } else if (!held) { if (P.chg > 0 && !P.chgUsed) I.queue.push(P.chg >= 0.28 && P.charging > 0 ? heavyId(P) : P.basic); else if (In.tapAtk && !(P.chg > 0)) I.queue.push(P.basic); P.chg = 0; P.charging = 0; P.chgUsed = 0; }       // a tap shorter than a frame still strikes
     In.tapAtk = false;
