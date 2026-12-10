@@ -113,7 +113,7 @@
     const alpha = e.buffs.stealth ? (e.isPlayer ? 0.4 : 0.1) : 1;
     if (act === 'cast' && e.state === 'wind' && glow && Math.random() < 0.6) { const ca = rand(0, 6.28), cr = rand(0.8, 1.5); gfx.emit(X + Math.cos(ca) * cr, 1.2 + rand(-0.4, 0.6), Z + Math.sin(ca) * cr, -Math.cos(ca) * cr * 3, 0, -Math.sin(ca) * cr * 3, 0.3, glow, 0); }
     let MF = 1, MS = 0; { const sp = Math.hypot(e.vx || 0, e.vy || 0), fx = e.foe ? e.foe.x - e.x : 0, fy = e.foe ? e.foe.y - e.y : 0, fd = Math.hypot(fx, fy); if (sp > 20 && fd > 1 && fd < 520) { MF = ((e.vx * fx + e.vy * fy) / (sp * fd)); MS = ((e.vx * fy - e.vy * fx) / (sp * fd)); } }
-    v.c.pose({ wt: e.act ? (e.act.total || e.act.ab.wind || 0) : 0, moving: e.moving, walk: e.walk, stride: e.stride || 1, rf: Math.max(0, Math.min(1, ((RAD - 6) - Math.max(Math.abs(e.x), Math.abs(e.y), (Math.abs(e.x) + Math.abs(e.y)) / 1.5)) / (1.25 * S))), act, prog, flash: e.flash, alpha, hurt: e.hurt || 0, step: e.act ? e.act.step : stepOv, guard: e.guard > 0, sty: e.act && e.act.ab.type === 'melee' && !e.act.ab.spell ? (e.act.ab.arc < 60 ? 1 : (e.act.ab.pz || 1) >= 1.4 ? 2 : e.act.ab.arc >= 120 ? 3 : 0) : 0, mf: MF, ms: MS, ready: 1, hop: !!(e.lost && (e.lost.legL || e.lost.shinL)), stn: e.stn || (e.stn = G.stanceOf ? G.stanceOf(e) : [0, 0]), mv: povMv ? povMv : e.act ? e.act.ab.mv : (e.charging > 0.1 && A[heavyId(e)] ? A[heavyId(e)].mv : null), chg: e.charging > 0.1 && !e.act ? 1 : 0, hs: e.hurtSide || 0, hb: e.hurtBack || 0, hbig: e.hurtBig || 0, dd: e.state === 'dodge' && e.da != null ? Math.atan2(Math.sin(e.da - e.aim), Math.cos(e.da - e.aim)) : 0, cs: (e.poseOv && e.poseOv.cs) || (e.act ? e.act.ab.cs : null), tired: e.hp < e.maxHp * 0.25, crawl: !!e.crawl, wounded: e.hp < e.maxHp * 0.4 && e.hp > 0, t: time + (e.isPlayer ? 0 : 1.7), glow });
+    v.c.pose({ wt: e.act ? (e.act.total || e.act.ab.wind || 0) : 0, moving: e.moving, walk: e.walk, stride: e.stride || 1, rf: Math.max(0, Math.min(1, ((RAD - 6) - Math.max(Math.abs(e.x), Math.abs(e.y), (Math.abs(e.x) + Math.abs(e.y)) / 1.5)) / (1.25 * S))), act, prog, flash: e.flash, alpha, hurt: e.hurt || 0, step: e.act ? e.act.step : stepOv, guard: e.guard > 0, sty: e.act && e.act.ab.type === 'melee' && !e.act.ab.spell ? (e.act.ab.arc < 60 ? 1 : (e.act.ab.pz || 1) >= 1.4 ? 2 : e.act.ab.arc >= 120 ? 3 : 0) : 0, mf: MF, ms: MS, ready: 1, hop: !!(e.lost && (e.lost.legL || e.lost.shinL)), stn: e.stn || (e.stn = G.stanceOf ? G.stanceOf(e) : [0, 0]), mv: povMv ? povMv : e.act ? e.act.ab.mv : (e.charging > 0.1 && A[heavyId(e)] ? A[heavyId(e)].mv : null), chg: e.charging > 0.1 && !e.act ? 1 : 0, hv: e.act && e.act.ab.heavy ? 1 : 0, hzn: e.hurtZone || '', hcr: e.hurtCrit || 0, hs: e.hurtSide || 0, hb: e.hurtBack || 0, hbig: e.hurtBig || 0, dd: e.state === 'dodge' && e.da != null ? Math.atan2(Math.sin(e.da - e.aim), Math.cos(e.da - e.aim)) : 0, cs: (e.poseOv && e.poseOv.cs) || (e.act ? e.act.ab.cs : null), tired: e.hp < e.maxHp * 0.25, crawl: !!e.crawl, wounded: e.hp < e.maxHp * 0.4 && e.hp > 0, t: time + (e.isPlayer ? 0 : 1.7), glow });
     const alive = e.state !== 'ko';
     if (alive && !F.ex && gore() && !v.c.beast) { const fr = e.hp / e.maxHp, want = fr < 0.25 ? 3 : fr < 0.45 ? 2 : fr < 0.7 ? 1 : 0; v.wounds = v.wounds || 0;
       while (v.wounds < want && v.c.body) { const w = new T.Mesh(new T.BoxGeometry(0.05 + Math.random() * 0.05, 0.22 + Math.random() * 0.22, 0.03), new T.MeshBasicMaterial({ color: 0x6a0808 })); w.position.set((Math.random() - 0.5) * 0.4, 1.0 + Math.random() * 0.45, 0.225 * (v.wounds === 1 ? -1 : 1)); w.rotation.z = (Math.random() - 0.5) * 1.6; v.c.body.add(w); v.wounds++; }
@@ -355,7 +355,7 @@
     }
   }
   function startMortal(e) { gfx.clearFloats(); if (!F.ex && !(G.garden && G.garden.run)) G.sfx('hush');
-    e.st = { stun: { t: 99 } }; e.buffs = {}; interrupt(e); e.kx = e.ky = 0; e.guard = 0; e.state = 'idle';
+    e.st = { stun: { t: 99 } }; e.buffs = {}; interrupt(e); e.kx = e.ky = 0; e.guard = 0; e.state = 'idle'; e.hurt = 0; e.hurtZone = ''; P.hurt = 0;       // the finisher poses them from here: no flinch left over from the last blow
     P.st = {}; delete P.buffs.stealth; interrupt(P); P.state = 'idle'; P.kx = P.ky = 0; P.iframe = 9;
     projs.forEach(p => p.m && sc.remove(p.m)); projs = []; zones.forEach(z => z.m && sc.remove(z.m)); zones = [];
     const a = Math.atan2(e.y - P.y, e.x - P.x), far = Math.hypot(e.x - P.x, e.y - P.y) > 66 + 24, goTo = { x: e.x - Math.cos(a) * 66, y: e.y - Math.sin(a) * 66 }; clampArena(goTo); P.aim = a;
@@ -875,6 +875,11 @@
       else once('topple', IMP + 0.6, () => { e.st = {}; e.state = 'ko'; e.koT = 0; G.sfx('wall'); fx.push({ k: 'dust', x: e.x, y: e.y, r: 70, t: 0, life: 0.5 }); }); }
     if (def.toss) { once('toss', IMP, () => { m.f.toss = 1; G.sfx('swing'); }); if (m.f.toss && m.t < IMP + 0.5) { const nx = e.x + Math.cos(m.a) * 620 * dt, ny = e.y + Math.sin(m.a) * 620 * dt; if (inArena(nx, ny, -30)) { e.x = nx; e.y = ny; if (Math.random() < 0.6) blood(e.x, e.y, 3, m.a); } else if (!m.f.tw) { m.f.tw = 1; G.sfx('wall'); shake = 14; mark(e.x, e.y, 1.8, 'crack'); blood(e.x, e.y, 30); } } }
     if (m.t > IMP + 2.2) P.poseOv = null;
+    // the small things after: the body still has a twitch or two in it, the sand drinks what it lost, and the killer shakes the blade clean
+    if (gore() && def.keep && !m.f.stand && !def.swallow && !def.ash && !def.gone && e.vis && e.vis.c && e.vis.c.limbs && !e.vis.c.beast) { const tw = j => { if (e.vis.g.visible && e.state === 'ko') e.vis.c.fl = { t: 0.2, T: 0.2, ko: 1, j }; };
+      once('tw1', IMP + 1.05, () => tw({ handR: [0, 0.8], foreR: [-0.5, 0] })); once('tw2', IMP + 1.75, () => tw({ shinL: [0.7, 0], shinR: [0.3, 0] }));
+      every('pool', IMP + 0.7, IMP + (def.tail || 2.3) - 0.2, 0.45, i => { if (e.vis.g.visible) gfx.splat(e.x / S + rand(-0.12, 0.12), e.y / S + rand(-0.12, 0.12), 0.45 + i * 0.12); }); }
+    if (gore() && !cast && !P.form && !F.ex) once('flick', IMP + Math.min(1.3, (def.tail || 2.3) * 0.45), () => { const sa = P.aim + Math.PI / 2, hx = P.x / S + Math.cos(P.aim) * 0.45, hz = P.y / S + Math.sin(P.aim) * 0.45; for (let i = 0; i < 10; i++) gfx.emit(hx, rand(0.8, 1.2), hz, Math.cos(sa) * rand(2, 4), rand(0.4, 1.4), Math.sin(sa) * rand(2, 4), rand(0.4, 0.7), '#8a0c0c', 1); G.sfx('swing'); });
     once('roar', IMP + 0.55, () => { G.sfx('cheer'); G.sfx('win'); G.ui.banner('Victory', G.garden && G.garden.run ? 'The blossom keeps falling' : 'The pit erupts', 'win mortal'); });
     once('roar2', IMP + 1.3, () => G.sfx('cheer'));
     // the victory flourish: once the kill is done and the lead has let go, the winner shows off, the way their trade does
@@ -963,7 +968,8 @@
     }
     if (tag && att.isPlayer) { text(tgt, tag, '#ffd23c', true); addHype(6); }
     if (tag === 'COUNTER' && tgt.act && !tgt.act.ab.armor) interrupt(tgt);
-    tgt.hurt = 0.28; { const fa = Math.atan2(att.y - tgt.y, att.x - tgt.x), rel = Math.atan2(Math.sin(fa - tgt.aim), Math.cos(fa - tgt.aim)); tgt.hurtSide = rel >= 0 ? 1 : -1; tgt.hurtBack = Math.abs(rel) > 2.1 ? 1 : 0; tgt.hurtBig = (ab.pz || 1) >= 1.4 || ab.heavy || crit ? 1 : 0; } { const c = tgt.vis && tgt.vis.c; if (c && c.limbs && !c.beast && tgt.hurtBig) { const sd = tgt.hurtSide, bk = tgt.hurtBack ? -1 : 1; c.fl = { t: 0.32, T: 0.32, j: { head: [-0.55 * bk, 0.35 * sd], foreL: [-0.9, 0], foreR: [-0.9, 0], handL: [0, 0.7 * sd], handR: [0, -0.7 * sd], shinL: [0.5, 0], shinR: [0.25, 0] } }; } }       // which way the blow came from, for the flinch
+    tgt.hurt = 0.28; { const fa = Math.atan2(att.y - tgt.y, att.x - tgt.x), rel = Math.atan2(Math.sin(fa - tgt.aim), Math.cos(fa - tgt.aim)); tgt.hurtSide = rel >= 0 ? 1 : -1; tgt.hurtBack = Math.abs(rel) > 2.1 ? 1 : 0; tgt.hurtBig = (ab.pz || 1) >= 1.4 || ab.heavy || crit ? 1 : 0;
+      { const st0 = att.act && att.act.ab === ab ? att.act.step : null, mvv = ab.mv || '', fam = ((G.ARM_BY || {})[att.basic] || {}).model || ''; tgt.hurtZone = mvv === 'lowcut' ? 'low' : (ab.type === 'melee' && (ab.arc || 90) < 60) || mvv === 'drive' || mvv === 'backstab' || mvv === 'riposte' || mvv === 'bash' ? 'gut' : ab.heavy || mvv === 'smite' || mvv === 'chop' || st0 === 2 || (st0 === 0 && /^(hammer|mace|pick|axe|sword)$/.test(fam) && att.cls !== 'rogue') ? 'high' : 'side'; tgt.hurtCrit = crit ? 1 : 0; if (tgt.hurtBig) tgt.hurt = 0.42; } } { const c = tgt.vis && tgt.vis.c; if (c && c.limbs && !c.beast && tgt.hurtBig) { const sd = tgt.hurtSide, bk = tgt.hurtBack ? -1 : 1; c.fl = { t: 0.32, T: 0.32, j: { head: [-0.55 * bk, 0.35 * sd], foreL: [-0.9, 0], foreR: [-0.9, 0], handL: [0, 0.7 * sd], handR: [0, -0.7 * sd], shinL: [0.5, 0], shinR: [0.25, 0] } }; } }       // which way the blow came from, for the flinch
     if (real) { poiseHit(tgt, (ab.heavy ? 60 : ab.basic ? 9 : 28) * (ab.pz || 1) * (crit ? 1.3 : 1), att); if (ab.heavy && att.isPlayer && counted()) G.deeds.bump('heavy'); }
     const wt = Math.min(1, dmg / Math.max(1, tgt.maxHp) * 5), ha = o.from != null ? o.from : Math.atan2(tgt.y - att.y, tgt.x - att.x);       // weight: how much of them this blow took
     // the weight of what hit them: a warhammer stops the world a beat longer than a dagger, and a heavy blow or a combo's third hit longer still
@@ -1221,7 +1227,7 @@
       const pr = 1 - Math.max(0, e.t) / (ab.wind || 0.01);
       if (ab.lunge) {
         const d = Math.hypot(e.foe.x - e.x, e.foe.y - e.y);
-        if (d > 46) { const v = ab.lunge / ab.wind * spd; e.x += Math.cos(e.act.aim) * v * dt; e.y += Math.sin(e.act.aim) * v * dt; }
+        if (d > ER * 3.4) { const v = ab.lunge / ab.wind * spd * Math.min(1, (d - ER * 3.4) / 24); e.x += Math.cos(e.act.aim) * v * dt; e.y += Math.sin(e.act.aim) * v * dt; }       // the lunge eases off a body's width short of them: the blade reaches, the chests do not meet
       } else if (ab.leap) {
         e.x = G.lerp(e.act.sx, e.act.pt.x, pr); e.y = G.lerp(e.act.sy, e.act.pt.y, pr); e.z = Math.sin(pr * Math.PI) * 70; e.iframe = Math.max(e.iframe, 0.05);
       } else mv = e.C.ranged ? 0.45 : 0.25;
@@ -1268,7 +1274,7 @@
     const f = e.foe;
     if (f.state !== 'ko' && e.state !== 'dodge' && e.z < 10) {
       const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy);
-      const MIN = ER * 2.8;       // room for two shields and two sword arms (this push was commented out by mistake on 19 Nov, so bodies walked through each other)
+      const MIN = phase === 'fight' ? ER * 3.1 : ER * 2.8;       // a little more room while they trade; finishers keep their own distances       // room for two shields and two sword arms (this push was commented out by mistake on 19 Nov, so bodies walked through each other)
       if (d < MIN) { let ux = dx / d, uy = dy / d; if (!(d > 0.01)) { ux = -Math.cos(e.aim); uy = -Math.sin(e.aim); }       // two bodies on the very same spot still part: back along the way this one faces
         const want = (MIN - d) / 2, push = d < ER * 1.2 ? want : Math.min(want, 300 * dt); e.x += ux * push; e.y += uy * push; }
     }
@@ -1302,6 +1308,7 @@
     e.strafeT -= dt; if (e.strafeT <= 0) { e.strafeT = rand(0.8, 2.4); e.strafe = Math.random() < 0.5 ? -1 : 1; }
     const ux = dx / d, uy = dy / d;
     if (d > pref + 16) { mx += ux; my += uy; }
+    else if (!e.C.ranged && d < ER * 3.5 && e.state === 'idle' && !e.combo) { mx -= ux * 0.55; my -= uy * 0.55; }       // chest to chest with nothing to throw: give back a half step and keep the room a weapon needs
     else if (e.C.ranged && d < pref - 110 && e.res > 30) { mx -= ux * 0.7; my -= uy * 0.7; }       // casters give ground, but not forever and not when they are spent
     const sf = e.C.ranged ? 0.8 : (d < pref + 40 ? 0.35 : 0.15);
     mx += -uy * e.strafe * sf; my += ux * e.strafe * sf;
