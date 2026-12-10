@@ -21183,7 +21183,8 @@ GB.module('dog', { needs: ['level', 'character', 'creatures', 'motion', 'interac
       if (dancing && cr.state === 'land' && (!cr.act || cr.act.name !== 'bow')) act(cr, 'bow', 1.5);   // she dances: it wants to play
       else if (D.restT > 10 && cr.state === 'land' && (!cr.act || cr.act.name === 'sit')) act(cr, 'lie', Infinity);
       else if (D.restT > 3 && !cr.act && cr.state === 'land') act(cr, 'sit', Infinity);
-      if (D.barkT < 0 && cr.state === 'land') { act(cr, 'bark', 0.6, false); gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
+      if (D.barkT < 0 && cr.state === 'land') { if (!cr.act || (cr.act.name !== 'sit' && cr.act.name !== 'lie')) act(cr, 'bark', 0.6, false);   // sitting, it barks where it sits
+         gb.sound.sfx('bark', 0.7, me); D.barkT = rnd(8, 20); }
     }
   }
   // Foes (kits/enemies): one after its owner, and one close by that has not noticed her.
