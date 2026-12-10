@@ -151,7 +151,9 @@ export class NPCs {
       if (n.lod === 0 || (n.lod === 1 && n.acc > 0.066)) {
         const adt = n.acc; n.acc = 0;
         const sitting = n.activity === 'sit' && !moving && !n.talkingTo;
-        if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play('gesture', 2.5);
+        if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play(n.def.quirks && Math.random() < 0.4 ? n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)] : 'gesture', 2.5);
+        // their own habits: the Mayor checks his watch, Sable scans the horizon, Kit tinkers…
+        else if (!moving && !sitting && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
         let lookAt;
         if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
         n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb });

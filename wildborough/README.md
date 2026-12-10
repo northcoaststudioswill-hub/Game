@@ -183,6 +183,17 @@ without pausing the other. One simulation runs the whole world.
 * **Residents chat**: two residents who meet with nothing better to do stop, face each other and take turns
   talking, with emoji speech bubbles over whoever is speaking. Stand close and you overhear a line of gossip about
   the weather, the hour, the valley's mystery, the Aerie or the newcomers at Brightwater (`src/sim/chatter.js`).
+* **Figurine characters**: everyone is a glazed porcelain-and-enamel figurine – pinched waists, belted jackets with
+  brass buttons, tapered limbs with brass elbow and knee rings, mitten hands, laced boots, big glossy eyes and hair
+  sculpted as solid glazed volumes (a rolled cap, fringes, buns, ponytails, a cloud of curls). Each resident has an
+  identity kit that reads at a distance (Hollis's top hat and sash, Oona's goggles and bandana, Teddy's apron and
+  curled moustache, Kit's goggles and toolbelt…) and three idle habits of their own – checking a pocket watch,
+  shading their eyes to look about, wiping their hands, stretching, tinkering – that they fall into when standing
+  about. Players do too after a few seconds of stillness. The wardrobe adds beards, moustaches, bucket hats and top hats.
+* **Travellers**: by day up to five generated visitors wander the valley – a fresh figurine each time (body, face,
+  hair, outfit, glazes, hats, packs and trinkets all rolled by the character generator). They drift between the plaza,
+  the park, the shore and the shopfronts, stop to take things in, wave back, nod as you pass, and tell you where
+  they're from and why they came if you greet them. They arrive and leave out of sight (`src/sim/travellers.js`).
 * **Soundscape** (`src/audio/soundscape.js`): footsteps that match the ground (grass, sand, cobbles, the pier's
   boards, stone, shallow water); the sea swelling on the shore; the plaza fountain; wind gusting through the grass;
   birdsong, pigeons and gulls by day; frogs by the water at night.

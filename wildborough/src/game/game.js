@@ -19,6 +19,7 @@ import { SPAWN } from '../world/layout.js';
 import { Audio } from '../audio/audio.js';
 import { Vehicles } from '../sim/vehicles.js';
 import { NPCs } from '../sim/npcs.js';
+import { Travellers } from '../sim/travellers.js';
 import { Wildlife } from '../sim/wildlife.js';
 import { Economy } from '../sim/economy.js';
 import { Contracts } from '../sim/contracts.js';
@@ -81,6 +82,7 @@ class Game {
     this.dungeon = new Dungeon(this);
     this.vehicles = new Vehicles(this);
     this.npcs = new NPCs(this);
+    this.travellers = new Travellers(this);
     this.wildlife = new Wildlife(this);
     this.economy = new Economy(this);
     this.contracts = new Contracts(this);
@@ -227,7 +229,7 @@ class Game {
     // menus first (they consume their player's input)
     this.device.update(dt); this.dialogue.update(dt); this.photo.update(dt);
     for (const p of this.players) if (p) p.update(dt);
-    this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
+    this.vehicles.update(dt); this.npcs.update(dt); this.travellers.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
     this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.treasure.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this); this.sounds.update(dt); this.chatter.update(dt); this.builder.update(dt); this.forage.update(dt); this.skills.update(dt); this.mail.update(dt); this.nav.update(dt);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }

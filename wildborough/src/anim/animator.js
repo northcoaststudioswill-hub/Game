@@ -7,7 +7,9 @@ export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', '
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
 export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench', 'groundsit'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
+/** Idle quirks: short personal gestures residents and players fall into when standing about. */
+export const QUIRKS = ['think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
 
 class Pose {
   constructor() { this.a = new Float32Array(N); }
@@ -338,6 +340,43 @@ export class Animator {
       const T = at / Math.max(0.4, this.actionDur), k = T < 0.45 ? smooth(T / 0.45) : 1, hit = T > 0.45 && T < 0.6 ? 1 : 0;
       p.set('shR', -1.2 - k * 1.25, 0, -ab - 0.25 - hit * 0.1); p.set('elR', -0.6 + k * 0.35, 0, 0); p.set('wrR', -0.3 * k, 0, 0);
       p.set('spine', 0.05 + hit * 0.08, -0.15 * k, 0); p.set('head', -0.15 * k, 0.1, 0);
+    } else if (a === 'think') { // hand to chin, head tilted
+      const k = smooth(Math.min(1, at / 0.4)) * (1 - smooth(clamp((at - this.actionDur + 0.4) / 0.4, 0, 1)));
+      p.set('shR', -1.1 * k, 0, -ab - 0.35 * k); p.set('elR', -2.2 * k, 0, 0); p.set('wrR', 0.3 * k, 0, 0);
+      p.set('shL', -0.35 * k, 0, ab + 0.15); p.set('elL', -1.3 * k, 0, 0);
+      p.add('head', 0.08 * k, 0.12 * k, 0.15 * k);
+    } else if (a === 'watch') { // check a pocket watch: left hand up in front, head down, a little tap
+      const k = smooth(Math.min(1, at / 0.35)) * (1 - smooth(clamp((at - this.actionDur + 0.35) / 0.35, 0, 1)));
+      p.set('shL', -0.9 * k, 0, ab + 0.2 * k); p.set('elL', -1.7 * k, 0, 0); p.set('wrL', -0.3 * k, 0, 0);
+      p.set('shR', -0.7 * k, 0, -ab - 0.15 * k); p.set('elR', -1.5 * k - Math.max(0, Math.sin(at * 9)) * 0.15 * k, 0, 0);
+      p.add('head', 0.35 * k, 0, 0); p.add('spine', 0.06 * k);
+    } else if (a === 'wipe') { // wipe hands together / on an apron
+      const k = smooth(Math.min(1, at / 0.3)) * (1 - smooth(clamp((at - this.actionDur + 0.3) / 0.3, 0, 1))), w = Math.sin(at * 12) * 0.18;
+      p.set('shL', (-0.55 + w) * k, 0, ab + 0.05); p.set('elL', -1.35 * k, 0, 0); p.set('shR', (-0.55 - w) * k, 0, -ab - 0.05); p.set('elR', -1.35 * k, 0, 0);
+      p.add('head', 0.2 * k, 0, 0);
+    } else if (a === 'scan') { // shade the eyes and look along the horizon
+      const k = smooth(Math.min(1, at / 0.4)) * (1 - smooth(clamp((at - this.actionDur + 0.4) / 0.4, 0, 1)));
+      p.set('shR', -2.1 * k, 0, -ab - 0.5 * k); p.set('elR', -1.6 * k, 0, 0); p.set('wrR', 0.4 * k, 0, 0);
+      p.add('head', -0.12 * k, Math.sin(at * 1.4) * 0.7 * k, 0); p.add('chest', 0, Math.sin(at * 1.4) * 0.2 * k);
+    } else if (a === 'stretch') { // arms up, rise onto the toes, sigh
+      const T = clamp(at / Math.max(0.5, this.actionDur), 0, 1), k = Math.sin(T * Math.PI);
+      p.set('shL', -0.3 * k, 0, ab + 2.4 * k); p.set('shR', -0.3 * k, 0, -ab - 2.4 * k); p.set('elL', -0.4 * k, 0, 0); p.set('elR', -0.4 * k, 0, 0);
+      p.add('spine', -0.15 * k); p.add('head', -0.3 * k); p.a[OFF + 1] += 0.03 * k;
+    } else if (a === 'shrug') {
+      const T = clamp(at / Math.max(0.4, this.actionDur), 0, 1), k = Math.sin(T * Math.PI);
+      p.set('shL', -0.2 * k, 0, ab + 0.5 * k); p.set('shR', -0.2 * k, 0, -ab - 0.5 * k); p.set('elL', -1.3 * k, 0, 0); p.set('elR', -1.3 * k, 0, 0);
+      p.set('wrL', 0, 0, 0.5 * k); p.set('wrR', 0, 0, -0.5 * k); p.add('head', 0, 0, 0.2 * k); p.a[OFF + 1] += 0.02 * k;
+    } else if (a === 'tinker') { // fiddle with something small in both hands
+      const k = smooth(Math.min(1, at / 0.3)) * (1 - smooth(clamp((at - this.actionDur + 0.3) / 0.3, 0, 1)));
+      p.set('shL', -0.8 * k, 0, ab + 0.1); p.set('elL', -1.4 * k + Math.sin(at * 7) * 0.1 * k, 0, 0); p.set('wrL', Math.sin(at * 5) * 0.3 * k, 0, 0);
+      p.set('shR', -0.8 * k, 0, -ab - 0.1); p.set('elR', -1.4 * k + Math.sin(at * 6 + 1) * 0.12 * k, 0, 0); p.set('wrR', Math.sin(at * 8) * 0.4 * k, 0, 0);
+      p.add('head', 0.4 * k, Math.sin(at * 1.5) * 0.1 * k, 0); p.add('spine', 0.08 * k);
+    } else if (a === 'nod') {
+      p.add('head', Math.max(0, Math.sin(at * 7)) * 0.25 * (1 - clamp(at / Math.max(0.3, this.actionDur), 0, 1)), 0, 0);
+    } else if (a === 'hips') { // hands on hips, weight on one leg, a look round
+      const k = smooth(Math.min(1, at / 0.35)) * (1 - smooth(clamp((at - this.actionDur + 0.35) / 0.35, 0, 1)));
+      p.set('shL', 0.15 * k, 0, ab + 0.75 * k); p.set('shR', 0.15 * k, 0, -ab - 0.75 * k); p.set('elL', -1.6 * k, 0, 0); p.set('elR', -1.6 * k, 0, 0);
+      p.set('wrL', 0, 0, -0.5 * k); p.set('wrR', 0, 0, 0.5 * k); p.add('head', 0, Math.sin(at * 0.9) * 0.4 * k, 0.05 * k); p.add('spine', 0, 0, 0.05 * k);
     } else if (a === 'gesture') {
       const k = Math.sin(at * 3.1) * 0.5 + 0.5, j = Math.sin(at * 2.3 + 1) * 0.5 + 0.5;
       p.set('shR', -0.5 - k * 0.5, 0, -ab - 0.15); p.set('elR', -1.0 - k * 0.4, 0, 0);

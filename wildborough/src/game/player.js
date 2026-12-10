@@ -171,6 +171,11 @@ export class Player {
       ctx.groundR = clamp(world.height(p.x - c * w, p.z + sn * w) - p.y, -0.3, 0.3);
     }
     if (this.prompt && !frozen) { const q = typeof this.prompt.it.pos === 'function' ? this.prompt.it.pos() : this.prompt.it.pos; const a = wrapAngle(Math.atan2(q.x - p.x, q.z - p.z) - this.yaw); if (Math.abs(a) < 1.3) ctx.lookAt = [a, 0]; }
+    // left standing for a while, each character falls into their own little habits
+    if (ctx.state === 'loco' && this.grounded && hs < 0.2 && !this.carry && !this.dialog && !this.emote && !this.anim.action) {
+      this.stillT = (this.stillT || 0) + dt;
+      if (this.stillT > 8) { const q = this.def.quirks || ['stretch', 'scan', 'hips']; this.anim.play(q[Math.floor(Math.random() * q.length)], 2.2 + Math.random()); this.stillT = -4 - Math.random() * 6; }
+    } else if (hs >= 0.2) this.stillT = 0;
     this.anim.update(dt, ctx);
     this.place();
     this.updateCamera(dt);

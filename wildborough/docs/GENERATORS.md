@@ -18,8 +18,22 @@ rarely needs new code. Preview any generator in `?mode=gallery`; inspect animati
 createCharacter({ bodyType: 'slender'|'sturdy'|'round'|'tall'|'small'|…, faceType: 'oval'|'round'|'heart'|'square'|'long',
   skinTone, hairStyle: 'crop'|'swept'|'bob'|'bun'|'ponytail'|'curly'|'spiky'|'long'|'bald'|'tuft', hairColor,
   outfit: 'explorer'|'worker'|'merchant'|'formal'|'mechanic'|…, primaryColor, secondaryColor, accentColor,
-  jointMaterial: 'brass', accessory: ['backpack','scarf','glasses','toolbelt',…], animationPersonality, seed })
+  jointMaterial: 'brass', accessory: ['backpack','scarf','glasses','toolbelt',…], animationPersonality, seed,
+  hat: null|'explorer'|'cap'|'beret'|'beanie'|'bucket'|'sunhat'|'tophat', hatColor, hatBand,
+  beard: null|'short'|'full'|'goatee', mustache: null|'walrus'|'curled'|'thin', beardColor,
+  eyeSize, eyeSpacing, lashes, freckles, nose: 'button'|'round'|'point', height,
+  // per-piece colours: topColor, legColor, bootColor, gloveColor, trimColor, packColor, scarfColor,
+  // sashColor, apronColor, bagColor, vestColor, bandColor, flowerColor, bandanaColor })
 ```
+Accessories: backpack, satchel, messenger, mapcase, toolbelt, scarf, sash, apron, vest, bandana, bowtie, pendant,
+earrings, flower, headband, glasses, monocle, goggles, binoculars.
+
+The figure is built like a glazed figurine: a lathed torso with a pinched waist and shoulder line, a belt band with a
+brass buckle, an integrated jacket hem, placket buttons and a folded collar; tapered lathed limbs with brass elbow
+and knee rings, flared cuffs, mitten hands with a thumb, and boots with a rounded toe cap, sole and laces. The head is
+a porcelain skull with a soft jaw volume, ears, big glossy eyes with two catch-lights, and hair sculpted as a
+thick cap with a rolled lip at the hairline plus the style's own volumes (fringe, bun, ponytail, a cloud of curls).
+Meshes are merged per joint, so a resident costs about one draw call per material per bone.
 Returns `{ root, rig, J (joints), face, dims, personality }`. Joints are a real hierarchy (hips → spine → chest → neck → head,
 shoulders/elbows/wrists, hips/knees/ankles) with `gripL/gripR` sockets for held props (`holdProp`).
 Limb segments are sized from the body type so nothing interpenetrates at rest; the animator clamps joint ranges
@@ -30,6 +44,8 @@ and computes a minimum arm abduction from chest width to prevent arm/torso clipp
 `new Animator(character).update(dt, ctx)` – ctx `{ state, speed, grounded, vy, turn, crouch, carry, groundL, groundR, lookAt, talking, steer, seatY }`.
 States: loco (idle/walk/run/sprint by speed), jump/fall/land, drive, ride, passenger, bench/sit, groundsit, swim, climb, glide, ko.
 Actions (`play(name, dur)`): interact, wave, celebrate, tool, attack, carry, lens, pulse, gesture, fish, dance, highfive (dance and celebrate drive the whole body).
+Idle quirks (`QUIRKS`): think, watch (check a pocket watch), wipe, scan (hand-shaded look around), stretch, shrug, tinker, nod, hips.
+Each resident lists three in `quirks` (data/npcs.js, data/characters.js) and falls into them when standing about.
 Feet are planted with 2-bone IK and follow terrain offsets. Personalities (`energetic`, `calm`, `shy`, `bold`, `elderly`, `sly`, `bouncy`)
 scale tempo, bounce, sway, arm swing, posture, stride and fidgets.
 

@@ -6,7 +6,7 @@ import { PALETTE } from '../render/materials.js';
 const CLOTH = ['teal', 'terracotta', 'mustard', 'midnight', 'coral', 'moss', 'lilac', 'plum', 'rose', 'sky', 'lagoon', 'ivory', 'charcoal', 'butter', 'pine', 'rust', 'cream', 'sage', 'clay', 'ink', 'honey', 'mint', 'blush', 'slate'];
 const BOOTS = ['clay', 'rust', 'charcoal', 'ink', 'white', 'bone', 'stone', 'midnight', 'teal', 'terracotta', 'mustard', 'plum', 'moss', 'cream'];
 const HAIR = ['rust', 'ink', 'charcoal', 'honey', 'butter', 'bone', 'plum', 'lilac', 'stone', 'coral', 'mint', 'clay'];
-const HATS = [null, 'explorer', 'cap', 'beret'];
+const HATS = [null, 'explorer', 'cap', 'beret', 'beanie', 'bucket', 'sunhat', 'tophat'];
 const NICE = (s) => (s ? s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()) : 'None');
 /** Rows: [key, label, choices, shown?(look)]. Garment rows recolour just that piece of clothing. */
 const ROWS = [
@@ -21,6 +21,8 @@ const ROWS = [
   ['scarfColor', 'Scarf', CLOTH, (c) => c.accessory.includes('scarf')],
   ['hairStyle', 'Hair', HAIR_STYLES],
   ['hairColor', 'Hair colour', HAIR],
+  ['beard', 'Beard', [null, 'short', 'full', 'goatee']],
+  ['mustache', 'Moustache', [null, 'walrus', 'curled', 'thin']],
   ['hat', 'Hat', HATS],
 ];
 // what each garment shows when it has no override yet (so cycling starts from the visible colour)

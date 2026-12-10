@@ -68,6 +68,18 @@ function mergeJoint(j) {
   for (const [m, gs] of byMat) { const mesh = new THREE.Mesh(mergeGeometries(gs), m); mesh.castShadow = true; mesh.receiveShadow = true; j.add(mesh); }
 }
 
+/** A tapered limb hanging down from its joint (0 → -len): radius r0 at the top, r1 at the bottom, an optional
+ * muscle/calf bulge at fraction bf, and rounded ends so joints never show a cut edge. Profile is lathed (smooth). */
+function limbGeo(r0, r1, len, bulge = 0, bf = 0.35) {
+  const key = `limb${r0.toFixed(4)},${r1.toFixed(4)},${len.toFixed(3)},${bulge.toFixed(4)},${bf}`;
+  const pts = [];
+  const c1 = r1 * 0.85, c0 = r0 * 0.85;
+  for (let i = 0; i <= 4; i++) { const a = (i / 4) * Math.PI / 2; pts.push([Math.sin(a) * r1, -len + c1 * (1 - Math.cos(a))]); }
+  for (let i = 1; i < 8; i++) { const t = 1 - i / 8, y = -len + c1 + (len - c1 - c0) * (1 - t); const u = 1 - t; pts.push([r1 + (r0 - r1) * u + bulge * Math.exp(-Math.pow((1 - u - bf) / 0.22, 2)), y]); }
+  for (let i = 0; i <= 4; i++) { const a = Math.PI / 2 - (i / 4) * Math.PI / 2; pts.push([Math.sin(a) * r0, -c0 * (1 - Math.cos(a))]); }
+  return lathe(pts.map(([x, y]) => [Math.max(x, 0.001), y]), 18, key);
+}
+
 export function createCharacter(cfg = {}) {
   const c = Object.assign({
     name: 'Resident', bodyType: 'slender', faceType: 'oval', skinTone: 'porcelain', hairStyle: 'crop', hairColor: 'ink',
@@ -78,7 +90,7 @@ export function createCharacter(cfg = {}) {
   const r = rng(c.seed);
   const B = BODY_TYPES[c.bodyType] || BODY_TYPES.slender;
   const [thigh, shin, ankleH, hipW, shW, torsoL, uArm, fArm, headR0, limbR, chestR, belly] = B;
-  const headR = headR0 * 1.14;
+  const headR = headR0 * 1.22;
   // per-garment colour overrides (wardrobe): jacket/top, trousers, boots, gloves, pack (backpack, scarf, belt pouches)
   const O = Object.assign({}, OUTFITS[c.outfit] || OUTFITS.casual);
   if (c.topColor) for (const k of ['chest', 'belly', 'uArm', 'fArm', 'hem']) if (O[k] && O[k] !== 'k' && O[k] !== 'white') O[k] = c.topColor;
@@ -104,120 +116,196 @@ export function createCharacter(cfg = {}) {
   J.neck = group(J.chest, { p: [0, chestTop, 0], name: 'neck' });
   J.head = group(J.neck, { p: [0, 0.05, 0], name: 'head' });
 
-  // --- Pelvis + abdomen + chest (three sculpted pieces with a visible waist band) -----
-  const pelvisW = hipW / 2 + limbR * 0.9;
-  part(J.hips, lathe([[0.001, 0.07], [0.78, 0.07], [0.98, 0.02], [1.0, -0.04], [0.82, -0.11], [0.35, -0.15], [0.001, -0.155]], 22, 'pelvis'),
-    mat(O.thigh, c, 'ceramic'), { s: [pelvisW, 1, pelvisW * 0.72] });
+  // --- Pelvis + abdomen + chest: one continuous sculpted figure with a pinched waist and a shoulder line ---------
+  const pelvisW = hipW / 2 + limbR * 1.0;
+  part(J.hips, lathe([[0.001, -0.165], [0.4, -0.16], [0.86, -0.115], [1.0, -0.045], [1.0, 0.02], [0.9, 0.075], [0.001, 0.08]], 24, 'pelvis2'),
+    mat(O.thigh, c, 'ceramic'), { s: [pelvisW, 1, pelvisW * 0.74] });
   const bellyR = chestR * 0.86 * belly;
-  part(J.spine, lathe([[0.001, -0.02], [0.86, -0.02], [1.0, 0.08], [0.98, torsoL * 0.3], [0.9, torsoL * 0.42], [0.001, torsoL * 0.44]], 22, 'belly' + torsoL),
+  part(J.spine, lathe([[0.001, -0.03], [0.92, -0.03], [1.0, 0.05], [0.93, torsoL * 0.2], [0.9, torsoL * 0.33], [0.96, torsoL * 0.43], [0.001, torsoL * 0.45]], 24, 'belly2' + torsoL),
     mat(O.belly, c), { s: [bellyR, 1, bellyR * 0.78] });
-  // waist band – intentional seam between moving torso pieces
-  part(J.chest, torus(1, 0.09, 8, 28), O.belt === 'brass' ? M('brass') : O.belt === 'darkMetal' ? M('darkMetal') : mat(O.collar || 'a', c, 'ceramic'),
-    { p: [0, 0, 0], r: [Math.PI / 2, 0, 0], s: [bellyR * 0.97, bellyR * 0.76, 0.35], name: 'band' });
-  const chestProfile = [[0.001, -0.02], [0.92, -0.02], [1.0, chestTop * 0.35], [1.02, chestTop * 0.7], [0.88, chestTop * 0.92], [0.5, chestTop * 1.02], [0.001, chestTop * 1.04]];
-  part(J.chest, lathe(chestProfile, 24, 'chest' + chestTop), mat(O.chest, c), { s: [chestR, 1, chestR * 0.74] });
-  if (O.bib) part(J.chest, roundedBox(chestR * 1.2, chestTop * 0.78, 0.04, 0.018, 2), mat(O.bib, c, 'ceramic'), { p: [0, chestTop * 0.42, chestR * 0.7] });
-  if (O.tie) part(J.chest, roundedBox(0.045, chestTop * 0.6, 0.02, 0.01, 2), mat(O.tie, c), { p: [0, chestTop * 0.55, chestR * 0.76], r: [-0.12, 0, 0] });
-  if (O.hem) { // short flared jacket hem: ends above the hip joints so thighs never cut through it
-    const len = O.longHem ? 0.22 : 0.11;
-    part(J.spine, lathe([[1.0, 0.06], [1.08, -0.02], [1.16, -len]], 22, 'hem' + len), mat(O.hem, c), { s: [bellyR * 1.0, 1, bellyR * 0.8] }).material = dsMat(O.hem, c);
+  // waist band – an intentional seam between moving torso pieces, with a buckle when there is a belt
+  const beltM = O.belt === 'brass' ? M('brass') : O.belt === 'darkMetal' ? M('darkMetal') : mat(O.collar || 'a', c, 'ceramic');
+  part(J.chest, torus(1, 0.1, 8, 32), O.belt ? mat(O.belt === 'brass' ? 'rust' : 'charcoal', c, 'ceramic') : beltM,
+    { r: [Math.PI / 2, 0, 0], s: [bellyR * 0.99, bellyR * 0.78, 0.4], name: 'band' });
+  if (O.belt) part(J.chest, roundedBox(0.075, 0.05, 0.02, 0.008), beltM, { p: [0, 0, bellyR * 0.78 + 0.004] });
+  const chestProfile = [[0.001, -0.02], [0.9, -0.02], [0.96, chestTop * 0.28], [1.03, chestTop * 0.6], [1.06, chestTop * 0.8], [0.97, chestTop * 0.93], [0.62, chestTop * 1.02], [0.001, chestTop * 1.05]];
+  part(J.chest, lathe(chestProfile, 28, 'chest2' + chestTop), mat(O.chest, c), { s: [chestR, 1, chestR * 0.74] });
+  const front = (y, f = 1) => chestR * 0.74 * f; // chest surface depth at the front
+  if (O.bib) part(J.chest, roundedBox(chestR * 1.15, chestTop * 0.72, 0.035, 0.016, 2), mat(O.bib, c, 'ceramic'), { p: [0, chestTop * 0.4, front() * 0.97] });
+  if (O.tie) part(J.chest, roundedBox(0.045, chestTop * 0.62, 0.02, 0.01, 2), mat(O.tie, c), { p: [0, chestTop * 0.55, front() * 1.02], r: [-0.14, 0, 0] });
+  if (O.hem) { // jacket: flared hem, a placket with brass buttons and a pair of patch pockets
+    const len = O.longHem ? 0.24 : 0.1;
+    const hr = Math.max(bellyR * 1.17, pelvisW * 1.1);
+    part(J.spine, lathe([[1.08, -len], [0.97, -0.03], [0.88, 0.06]], 24, 'hem4' + len), dsMat(O.hem, c), { s: [hr, 1, hr * 0.8] });
+    if (!O.bib && !O.tie) {
+      part(J.chest, roundedBox(0.03, chestTop * 0.86, 0.016, 0.008, 2), mat(O.collar || 's', c, 'ceramic'), { p: [0, chestTop * 0.46, front() * 0.985], r: [-0.06, 0, 0] });
+      for (let i = 0; i < 3; i++) part(J.chest, sphere(0.014, 8, 6), M('brass'), { p: [0, chestTop * (0.2 + i * 0.25), front() * (1.0 + i * 0.02) + 0.01], cast: false });
+    }
+    if (c.outfit === 'explorer' || c.outfit === 'ranger') for (const sx of [-1, 1]) {
+      part(J.chest, roundedBox(chestR * 0.34, chestTop * 0.2, 0.02, 0.01, 2), mat(O.collar || 's', c, 'ceramic'), { p: [sx * chestR * 0.45, chestTop * 0.52, front() * 0.93], r: [-0.08, sx * 0.32, 0] });
+      part(J.chest, sphere(0.01, 6, 4), M('brass'), { p: [sx * chestR * 0.45, chestTop * 0.62, front() * 0.93 + 0.016], cast: false });
+    }
   }
-  // collar
-  part(J.chest, torus(0.072, 0.024, 8, 20), mat(O.collar || 's', c, 'ceramic'), { p: [0, chestTop * 1.0, 0], r: [Math.PI / 2, 0, 0], s: [1.1, 0.95, 1] });
-  // neck
-  part(J.neck, capsule(0.042, 0.03), skin, { p: [0, 0.025, 0] });
+  // folded collar: a soft roll with two lapel points at the front
+  const colM = mat(O.collar || 's', c, 'ceramic');
+  part(J.chest, torus(0.078, 0.03, 10, 24), colM, { p: [0, chestTop * 1.0, -0.005], r: [Math.PI / 2 + 0.12, 0, 0], s: [1.15, 1.0, 1.1] });
+  for (const sx of [-1, 1]) part(J.chest, sphere(0.034, 10, 8), colM, { p: [sx * 0.038, chestTop * 0.94, front() * 0.82 + 0.02], s: [0.9, 1.2, 0.35], r: [-0.3, sx * 0.4, sx * 0.55] });
+  // neck: a visible porcelain column so the head sits on the body, not on the collar
+  part(J.neck, cyl(headR * 0.26, headR * 0.3, 0.1, 14), skin, { p: [0, 0.02, 0] });
 
   // --- Head ------------------------------------------------------------------------------
   const fs = FACE_TYPES[c.faceType] || FACE_TYPES.oval;
-  const hc = [0, headR * 0.98, 0.0];
-  const headMesh = part(J.head, sphere(headR, 28, 20), skin, { p: hc, s: fs, name: 'skull' });
-  if (c.faceType === 'square') part(J.head, roundedBox(headR * 1.5, headR * 0.6, headR * 1.3, headR * 0.28), skin, { p: [0, hc[1] - headR * 0.45, -0.005] });
-  if (c.faceType === 'heart') part(J.head, sphere(headR * 0.55), skin, { p: [0, hc[1] - headR * 0.55, headR * 0.28], s: [1, 0.9, 0.9] });
+  const hc = [0, headR * 0.96, 0.0];
+  part(J.head, sphere(headR, 32, 24), skin, { p: hc, s: fs, name: 'skull' });
+  // cheeks and jaw: soft volumes that give the face a sculpted, figurine shape
+  part(J.head, sphere(headR * 0.8, 24, 16), skin, { p: [0, hc[1] - headR * 0.2, headR * 0.1], s: [fs[0] * 1.04, 0.7, fs[2] * 0.95] });
+  if (c.faceType === 'square') part(J.head, roundedBox(headR * 1.55, headR * 0.6, headR * 1.3, headR * 0.28), skin, { p: [0, hc[1] - headR * 0.45, -0.005] });
+  if (c.faceType === 'heart') part(J.head, sphere(headR * 0.5), skin, { p: [0, hc[1] - headR * 0.62, headR * 0.32], s: [1, 0.85, 0.9] });
   const onHead = (x, y, z, inset = 0) => { const d = new THREE.Vector3(x, y, z).normalize(); return [d.x * headR * fs[0] * (1 - inset) + hc[0], d.y * headR * fs[1] * (1 - inset) + hc[1], d.z * headR * fs[2] * (1 - inset) + hc[2]]; };
   const faceAlong = (o, x, y, z) => { const n = new THREE.Vector3(x / fs[0], y / fs[1], z / fs[2]).normalize(); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); };
-  // ears
-  for (const sx of [-1, 1]) part(J.head, sphere(headR * 0.2), skin, { p: onHead(sx, -0.05, 0.02, 0.05), s: [0.55, 1, 0.8] });
-  // eyes (animated – kept separate)
+  // ears: small sculpted shells
+  for (const sx of [-1, 1]) { part(J.head, sphere(headR * 0.18, 12, 10), skin, { p: onHead(sx, -0.08, 0.0, 0.08), s: [0.5, 1, 0.78] }); part(J.head, sphere(headR * 0.09, 8, 6), M('porcelain', 'blush'), { p: onHead(sx, -0.08, 0.04, 0.0), s: [0.4, 0.9, 0.6], cast: false }); }
+  // eyes (animated – kept separate): big glossy enamel ovals with two catch-lights
   const face = { eyes: [], brows: [], mouth: null, mouthOpen: null, blink: 0, expression: 'neutral', look: new THREE.Vector2() };
   const eyeM = M('ink', c.eyeColor), hiM = M('unlit', '#FFFFFF');
+  const eyeS = c.eyeSize || 1, eyeX = 0.37 * (c.eyeSpacing || 1);
   for (const sx of [-1, 1]) {
-    const eg = group(J.head, { p: onHead(sx * 0.36, 0.0, 0.93, 0.03), name: 'eye' }); eg.userData.keep = true;
-    faceAlong(eg, sx * 0.36, 0, 0.93);
-    const e = part(eg, sphere(headR * 0.21, 16, 12), eyeM, { s: [0.82, 1.15, 0.42], cast: false });
-    part(e, sphere(headR * 0.055, 8, 6), hiM, { p: [headR * 0.07, headR * 0.09, headR * 0.17], cast: false });
+    const eg = group(J.head, { p: onHead(sx * eyeX, -0.02, 0.93, 0.03), name: 'eye' }); eg.userData.keep = true;
+    faceAlong(eg, sx * eyeX, -0.02, 0.93);
+    const e = part(eg, sphere(headR * 0.235 * eyeS, 18, 14), eyeM, { s: [0.8, 1.15, 0.42], cast: false });
+    part(e, sphere(headR * 0.065, 8, 6), hiM, { p: [headR * 0.075, headR * 0.1, headR * 0.18], cast: false });
+    part(e, sphere(headR * 0.03, 6, 4), hiM, { p: [-headR * 0.06, -headR * 0.09, headR * 0.17], cast: false });
     eg.userData.base = eg.position.clone();
     face.eyes.push(eg);
-    const brow = part(J.head, capsule(headR * 0.045, headR * 0.22, 3, 8), hairM, { p: onHead(sx * 0.37, 0.3, 0.9, -0.02), r: [0, 0, Math.PI / 2 + sx * 0.12], cast: false });
+    if (c.lashes) part(J.head, capsule(headR * 0.022, headR * 0.12, 2, 6), eyeM, { p: onHead(sx * (eyeX + 0.2), 0.12, 0.86, -0.02), r: [0, 0, sx * -0.9], cast: false });
+    const brow = part(J.head, capsule(headR * 0.05, headR * 0.24, 3, 8), hairM, { p: onHead(sx * 0.38, 0.33, 0.88, -0.02), r: [0, 0, Math.PI / 2 + sx * 0.12], cast: false });
     brow.userData.keep = true; brow.userData.base = brow.position.clone(); brow.userData.side = sx; face.brows.push(brow);
-    if (c.blush) part(J.head, sphere(headR * 0.13, 10, 8), M('ceramic', 'blush'), { p: onHead(sx * 0.58, -0.26, 0.78, 0.02), s: [1, 0.6, 0.3], cast: false });
+    if (c.blush) part(J.head, sphere(headR * 0.15, 12, 8), M('ceramic', 'blush'), { p: onHead(sx * 0.6, -0.3, 0.76, 0.0), s: [1, 0.62, 0.3], cast: false });
+    if (c.freckles) for (let k = 0; k < 3; k++) part(J.head, sphere(headR * 0.022, 6, 4), M('ceramic', 'clay'), { p: onHead(sx * (0.45 + k * 0.08), -0.2 - (k % 2) * 0.06, 0.86, -0.01), cast: false });
   }
-  // nose (tiny sculpted button)
-  part(J.head, sphere(headR * 0.085, 10, 8), skin, { p: onHead(0, -0.14, 1, 0.02), s: [1, 0.8, 0.8], cast: false });
+  // nose: a sculpted button whose shape follows the character's seed
+  const noseK = c.nose || ['button', 'round', 'point'][Math.floor(r() * 3)];
+  part(J.head, sphere(headR * (noseK === 'round' ? 0.11 : 0.085), 12, 10), skin, { p: onHead(0, -0.16, 1, -0.02), s: noseK === 'point' ? [0.8, 0.9, 1.25] : [1.1, 0.85, 0.85], cast: false });
   // mouth: smile arc + open mouth
-  const mg = group(J.head, { p: onHead(0, -0.4, 0.92, 0.01), name: 'mouth' }); mg.userData.keep = true;
-  faceAlong(mg, 0, -0.4, 0.92);
+  const mg = group(J.head, { p: onHead(0, -0.42, 0.9, 0.0), name: 'mouth' }); mg.userData.keep = true;
+  faceAlong(mg, 0, -0.42, 0.9);
   const arc = Math.PI * 0.62;
-  face.mouth = part(mg, torus(headR * 0.24, headR * 0.03, 6, 16, arc), M('ceramic', '#7A2E2E'), { r: [0, 0, -Math.PI / 2 - arc / 2], cast: false });
+  face.mouth = part(mg, torus(headR * 0.22, headR * 0.032, 6, 16, arc), M('ceramic', '#7A2E2E'), { r: [0, 0, -Math.PI / 2 - arc / 2], cast: false });
   face.mouthOpen = part(mg, sphere(headR * 0.14, 12, 8), M('ceramic', '#5A1E24'), { s: [1, 0.75, 0.35], cast: false });
   face.mouthOpen.visible = false; face.mouthGroup = mg;
 
-  // --- Hair --------------------------------------------------------------------------------
-  const hs = fs.map((v) => v * 1.07);
-  const capTilt = (thLen, tilt = -0.35) => part(J.head, dome(headR, 0, Math.PI * 2, 0, thLen), hairM, { p: hc, r: [tilt, 0, 0], s: hs });
+  // --- Hair: sculpted volumes – a cap that sits proud of the skull, a fringe that frames the face, then the style ---
+  const hs = fs.map((v) => v * 1.1);
+  // a hair cap with real thickness: the outer shell rolls over a rounded lip at the hairline, so it reads as sculpted
+  const capTilt = (thLen, tilt = -0.42, sc = fs.map((v) => v * 1.0)) => {
+    const R = headR * 1.1, Ri = headR * 0.97, pts = [];
+    pts.push([Ri * Math.sin(thLen), Ri * Math.cos(thLen)]);
+    for (let i = 1; i <= 3; i++) { const a = (i / 3) * Math.PI; const m = (R + Ri) / 2, w = (R - Ri) / 2; const rr = m - Math.cos(a) * w; const th = thLen + Math.sin(a) * 0.05; pts.push([rr * Math.sin(th), rr * Math.cos(th)]); }
+    for (let i = 1; i <= 10; i++) { const th = thLen * (1 - i / 10); pts.push([R * Math.sin(th), R * Math.cos(th)]); }
+    return part(J.head, lathe(pts, 32, 'hcap' + R.toFixed(4) + thLen.toFixed(3)), hairM, { p: hc, r: [tilt, 0, 0], s: sc });
+  };
+  const fringe = (side = 0, h = 1) => { // a soft sculpted fringe across the hairline; side sweeps it left/right
+    part(J.head, sphere(headR * 0.6, 18, 12), hairM, { p: [side * headR * 0.25, hc[1] + headR * 0.58 * fs[1], headR * 0.62 * fs[2]], r: [1.0, side * 0.3, -side * 0.45], s: [1.35, 0.5 * h, 0.62] });
+    part(J.head, sphere(headR * 0.34, 14, 10), hairM, { p: [side * headR * 0.62 + (side ? 0 : headR * 0.45), hc[1] + headR * 0.5 * fs[1], headR * 0.6 * fs[2]], r: [1.1, 0, -0.6 * (side || 1)], s: [1, 0.55 * h, 0.6] });
+  };
   const H = c.hairStyle;
-  if (H !== 'bald' && !(c.hat && H === 'crop')) {
-    if (['crop', 'swept', 'bun', 'ponytail', 'curly', 'spiky', 'tuft'].includes(H)) capTilt(Math.PI * 0.44);
-    if (H === 'swept') part(J.head, sphere(headR * 0.62, 18, 12), hairM, { p: [headR * 0.25, hc[1] + headR * 0.62, headR * 0.42], r: [0.5, 0.2, -0.5], s: [1.15, 0.42, 0.78] });
-    if (H === 'tuft') part(J.head, cone(headR * 0.28, headR * 0.5, 12), hairM, { p: [0, hc[1] + headR * 1.1, headR * 0.2], r: [0.5, 0, 0] });
-    if (H === 'bob' || H === 'long') {
-      capTilt(Math.PI * 0.4, -0.2);
-      const th = H === 'long' ? 0.8 : 0.62;
-      part(J.head, dome(headR, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0, Math.PI * th), dsHair, { p: hc, s: hs.map((v, i) => (i === 1 ? v * 1.02 : v * 1.04)) });
-      if (H === 'long') part(J.head, roundedBox(headR * 1.6, headR * 1.4, headR * 0.35, headR * 0.15), hairM, { p: [0, hc[1] - headR * 0.75, -headR * 0.72] });
+  if (H !== 'bald') {
+    if (H === 'crop') { capTilt(Math.PI * 0.45); fringe(0, 0.8); }
+    if (H === 'swept') {
+      capTilt(Math.PI * 0.45);
+      part(J.head, sphere(headR * 0.78, 20, 14), hairM, { p: [headR * 0.18, hc[1] + headR * 0.68, headR * 0.3], r: [0.5, 0.25, -0.45], s: [1.3, 0.48, 0.9] });
+      part(J.head, sphere(headR * 0.4, 14, 10), hairM, { p: [headR * 0.62, hc[1] + headR * 0.82, headR * 0.42], r: [0.3, 0, -0.9], s: [1, 0.55, 0.8] });
     }
-    if (H === 'bun') part(J.head, sphere(headR * 0.42, 16, 12), hairM, { p: [0, hc[1] + headR * 0.85, -headR * 0.55] });
-    if (H === 'curly') for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; part(J.head, sphere(headR * 0.3, 12, 10), hairM, { p: [Math.cos(a) * headR * 0.82 * fs[0], hc[1] + headR * (0.55 + 0.25 * Math.sin(a * 2)), Math.sin(a) * headR * 0.8 - headR * 0.12] }); }
-    if (H === 'spiky') for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; part(J.head, cone(headR * 0.22, headR * 0.55, 10), hairM, { p: [Math.cos(a) * headR * 0.45, hc[1] + headR * 0.95, Math.sin(a) * headR * 0.45 - headR * 0.1], r: [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6] }); }
+    if (H === 'tuft') { capTilt(Math.PI * 0.44); fringe(0.3, 0.8); part(J.head, torus(headR * 0.22, headR * 0.09, 8, 16, Math.PI * 1.4), hairM, { p: [0, hc[1] + headR * 1.08, headR * 0.15], r: [0, Math.PI / 2, 0.4] }); }
+    if (H === 'bob' || H === 'long') {
+      capTilt(Math.PI * 0.42, -0.25);
+      const th = H === 'long' ? 0.8 : 0.64;
+      part(J.head, dome(headR, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * th, 28, 14), dsHair, { p: hc, s: hs.map((v, i) => (i === 1 ? v * 1.02 : v * 1.06)) });
+      // blunt fringe
+      part(J.head, dome(headR, Math.PI / 2 - 1.05, 2.1, Math.PI * 0.16, Math.PI * 0.17, 20, 4), dsHair, { p: hc, s: hs.map((v) => v * 1.04) });
+      if (H === 'long') part(J.head, sphere(headR * 0.95, 20, 14), hairM, { p: [0, hc[1] - headR * 0.72, -headR * 0.55], s: [1.5, 1.6, 0.5] });
+    }
+    if (H === 'bun') { capTilt(Math.PI * 0.46); fringe(-0.25, 0.7); part(J.head, sphere(headR * 0.44, 18, 14), hairM, { p: [0, hc[1] + headR * 0.9, -headR * 0.5] }); part(J.head, torus(headR * 0.3, headR * 0.06, 6, 16), M('ceramic', c.accentColor), { p: [0, hc[1] + headR * 0.72, -headR * 0.42], r: [Math.PI / 2 - 0.6, 0, 0] }); }
+    if (H === 'curly') { // a full cloud of sculpted curls, kept clear of the face
+      capTilt(Math.PI * 0.47, -0.3, fs.map((v) => v * 0.97));
+      const n = 26;
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (i + 0.5) / n * 1.15, rad = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.399963;
+        const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+        if (y < -0.12 || (z > 0.45 && y < 0.62)) continue;
+        const s = 0.3 + ((i * 7) % 5) * 0.025;
+        part(J.head, sphere(headR * s, 12, 10), hairM, { p: [x * headR * 1.1 * fs[0], hc[1] + y * headR * 1.08 * fs[1] + headR * 0.06, z * headR * 1.06 * fs[2] - headR * 0.06] });
+      }
+      for (let k = 0; k < 9; k++) { const a = -1.25 + k * (2.5 / 8), yy = 0.5 + Math.cos(a * 1.3) * 0.12; part(J.head, sphere(headR * (0.21 + (k % 2) * 0.04), 10, 8), hairM, { p: [Math.sin(a) * headR * 1.0 * fs[0], hc[1] + yy * headR * fs[1], Math.cos(a) * headR * 0.9 * fs[2]] }); }
+    }
+    if (H === 'spiky') { capTilt(Math.PI * 0.45); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3, rr = i < 6 ? 0.45 : 0.15; part(J.head, cone(headR * 0.24, headR * 0.6, 10), hairM, { p: [Math.cos(a) * headR * rr, hc[1] + headR * 0.95, Math.sin(a) * headR * rr - headR * 0.05], r: [Math.sin(a) * 0.65, 0, -Math.cos(a) * 0.65] }); } }
     if (H === 'ponytail') {
-      const pt = group(J.head, { p: [0, hc[1] + headR * 0.45, -headR * 0.95], name: 'ponytail' }); pt.userData.keep = true;
-      part(pt, torus(headR * 0.12, headR * 0.05, 6, 12), M('ceramic', c.accentColor), { r: [0.4, 0, 0] });
-      part(pt, capsule(headR * 0.2, headR * 0.9, 6, 12), hairM, { p: [0, -headR * 0.55, -headR * 0.15], r: [0.35, 0, 0] });
+      capTilt(Math.PI * 0.46); fringe(0.35, 0.85);
+      // side-swept lock over one temple
+      part(J.head, sphere(headR * 0.38, 14, 10), hairM, { p: [headR * 0.78, hc[1] + headR * 0.28, headR * 0.38], s: [0.5, 1.1, 0.6], r: [0.2, 0, 0.15] });
+      const pt = group(J.head, { p: [0, hc[1] + headR * 0.62, -headR * 0.92], name: 'ponytail' }); pt.userData.keep = true;
+      part(pt, torus(headR * 0.15, headR * 0.06, 8, 16), M('ceramic', c.accentColor), { r: [0.5, 0, 0] });
+      // a tapered, swinging tail with a soft S-curve
+      part(pt, lathe([[0.001, -headR * 1.45], [headR * 0.1, -headR * 1.35], [headR * 0.24, -headR * 1.0], [headR * 0.27, -headR * 0.55], [headR * 0.2, -headR * 0.1], [headR * 0.14, 0.0], [0.001, headR * 0.05]], 16, 'pony' + headR.toFixed(3)), hairM, { p: [0, 0, -headR * 0.12], r: [0.42, 0, 0] });
       face.ponytail = pt;
+    }
+  }
+  // --- Facial hair: sculpted, never stranded. beard: 'short' | 'full' | 'goatee'; mustache: 'walrus' | 'curled' | 'thin'
+  const fhM = M('ceramic', c.beardColor || c.hairColor);
+  if (c.beard === 'short' || c.beard === 'full') { // a soft roll along the jaw from ear to ear, fuller at the chin
+    const full = c.beard === 'full';
+    part(J.head, torus(headR * 0.86, headR * (full ? 0.2 : 0.13), 10, 28, Math.PI), fhM, { p: [0, hc[1] - headR * 0.3, headR * 0.02], r: [Math.PI / 2 + 0.55, 0, 0], s: [fs[0] * 1.0, fs[2] * 0.98, fs[1]] });
+    part(J.head, sphere(headR * (full ? 0.34 : 0.22), 14, 10), fhM, { p: [0, hc[1] - headR * 0.8 * fs[1], headR * 0.62 * fs[2]], s: [1.3, full ? 1.0 : 0.7, 0.8] });
+  }
+  if (c.beard === 'goatee') part(J.head, sphere(headR * 0.13, 12, 10), fhM, { p: onHead(0, -0.68, 0.72, 0.02), s: [1, 1.25, 0.55] });
+  if (c.mustache) {
+    for (const sx of [-1, 1]) {
+      if (c.mustache === 'walrus') part(J.head, sphere(headR * 0.17, 12, 10), fhM, { p: onHead(sx * 0.13, -0.28, 0.95, -0.06), s: [1.35, 0.62, 0.6], r: [0, 0, sx * 0.35], cast: false });
+      if (c.mustache === 'curled') { part(J.head, capsule(headR * 0.05, headR * 0.16, 3, 8), fhM, { p: onHead(sx * 0.12, -0.29, 0.96, -0.05), r: [0, 0, sx * 1.25], cast: false }); part(J.head, torus(headR * 0.06, headR * 0.025, 6, 10, Math.PI * 1.3), fhM, { p: onHead(sx * 0.27, -0.24, 0.92, -0.04), r: [0, sx * 0.4, sx > 0 ? 2.2 : 0.9], cast: false }); }
+      if (c.mustache === 'thin') part(J.head, capsule(headR * 0.03, headR * 0.15, 3, 6), fhM, { p: onHead(sx * 0.11, -0.29, 0.97, -0.04), r: [0, 0, sx * 1.35], cast: false });
     }
   }
   if (c.hat) buildHat(J.head, c, hc, headR, fs);
 
-  // --- Arms -------------------------------------------------------------------------------
-  const shoulderX = chestR * 0.98 + limbR * 1.0 + 0.012; // clearance from torso surface
+  // --- Arms: sleeves taper from a rounded shoulder to the elbow; brass rings mark the joints ---------------
+  const shoulderX = chestR * 0.96 + limbR * 0.78;
+  const ringM = jointM;
   for (const side of ['L', 'R']) {
     const sx = side === 'L' ? 1 : -1;
-    const sh = J['sh' + side] = group(J.chest, { p: [sx * shoulderX, chestTop * 0.84, 0], name: 'shoulder' + side });
-    part(sh, sphere(limbR * 1.18, 14, 10), mat(O.uArm, c), { s: [1.05, 1, 1] }); // sculpted shoulder cap
-    part(sh, capsule(limbR, uArm - limbR * 1.4, 4, 12), mat(O.uArm, c), { p: [0, -uArm / 2, 0] });
+    const sh = J['sh' + side] = group(J.chest, { p: [sx * shoulderX, chestTop * 0.8, 0], name: 'shoulder' + side });
+    part(sh, sphere(limbR * 1.08, 16, 12), mat(O.uArm, c), { p: [sx * -limbR * 0.3, limbR * 0.02, 0], s: [1.2, 0.85, 1.0] }); // rounded shoulder that meets the chest
+    part(sh, limbGeo(limbR * 1.08, limbR * 0.86, uArm, limbR * 0.05), mat(O.uArm, c));
     const el = J['el' + side] = group(sh, { p: [0, -uArm, 0], name: 'elbow' + side });
-    part(el, sphere(limbR * 0.82, 12, 8), jointM);
-    part(el, capsule(limbR * 0.9, fArm - limbR * 1.6, 4, 12), mat(O.fArm, c), { p: [0, -fArm / 2, 0] });
-    part(el, cyl(limbR * 1.05, limbR * 1.05, 0.04, 14), mat(O.cuff, c, 'ceramic'), { p: [0, -fArm + 0.03, 0] });
+    part(el, sphere(limbR * 0.8, 12, 8), M('darkMetal'));
+    part(el, torus(limbR * 0.84, limbR * 0.16, 6, 18), ringM, { r: [Math.PI / 2, 0, 0], cast: false });
+    part(el, limbGeo(limbR * 0.9, limbR * 0.72, fArm - 0.02, limbR * 0.08, 0.3), mat(O.fArm, c));
+    part(el, lathe([[limbR * 0.82, -0.045], [limbR * 1.08, -0.01], [limbR * 0.98, 0.012]], 16, 'cuff2' + limbR.toFixed(3)), mat(O.cuff, c, 'ceramic'), { p: [0, -fArm + 0.03, 0] });
     const wr = J['wr' + side] = group(el, { p: [0, -fArm, 0], name: 'wrist' + side });
     const gM = mat(O.glove, c, 'ceramic');
-    part(wr, sphere(limbR * 1.25, 14, 10), gM, { p: [0, -limbR * 1.15, 0], s: [0.85, 1.15, 0.62] });
-    part(wr, capsule(limbR * 0.38, limbR * 0.6, 3, 8), gM, { p: [sx * -limbR * 0.15, -limbR * 0.75, limbR * 0.62], r: [0.6, 0, sx * 0.3] }); // thumb
+    // mitten hand: palm, a hint of knuckles and a separate thumb
+    part(wr, sphere(limbR * 1.22, 16, 12), gM, { p: [0, -limbR * 1.15, 0], s: [0.85, 1.12, 0.6] });
+    part(wr, sphere(limbR * 0.75, 12, 8), gM, { p: [0, -limbR * 2.0, limbR * 0.1], s: [1.05, 0.8, 0.7] });
+    part(wr, capsule(limbR * 0.36, limbR * 0.62, 3, 8), gM, { p: [sx * -limbR * 0.15, -limbR * 0.8, limbR * 0.6], r: [0.6, 0, sx * 0.3] }); // thumb
     const sock = group(wr, { p: [0, -limbR * 1.3, limbR * 0.1], name: 'grip' + side }); sock.userData.keep = true;
     J['grip' + side] = sock;
   }
-  // --- Legs -------------------------------------------------------------------------------
+  // --- Legs: full thighs, a calf curve, trouser cuffs breaking over chunky boots ------------------------------
   for (const side of ['L', 'R']) {
     const sx = side === 'L' ? 1 : -1;
     const hp = J['hip' + side] = group(J.hips, { p: [sx * hipW / 2, -0.07, 0], name: 'hip' + side });
-    part(hp, capsule(limbR * 1.15, thigh - limbR * 1.6, 4, 12), mat(O.thigh, c, 'ceramic'), { p: [0, -thigh / 2, 0] });
+    part(hp, limbGeo(limbR * 1.32, limbR * 1.0, thigh, limbR * 0.06, 0.3), mat(O.thigh, c, 'ceramic'));
     const kn = J['kn' + side] = group(hp, { p: [0, -thigh, 0], name: 'knee' + side });
-    part(kn, sphere(limbR * 0.95, 12, 8), jointM);
-    part(kn, capsule(limbR * 0.98, shin - limbR * 1.7, 4, 12), mat(O.shin, c, 'ceramic'), { p: [0, -shin / 2, 0] });
+    part(kn, sphere(limbR * 0.95, 12, 8), M('darkMetal'));
+    part(kn, torus(limbR * 0.98, limbR * 0.15, 6, 18), ringM, { r: [Math.PI / 2, 0, 0], cast: false });
+    part(kn, limbGeo(limbR * 1.04, limbR * 0.86, shin - ankleH * 0.2, limbR * 0.16, 0.32), mat(O.shin, c, 'ceramic'));
+    if (O.shin !== 'k') part(kn, lathe([[limbR * 0.98, -0.05], [limbR * 1.18, -0.005], [limbR * 1.04, 0.015]], 16, 'tcuff' + limbR.toFixed(3)), mat(O.shin, c, 'ceramic'), { p: [0, -shin + ankleH * 0.35, 0] });
     const an = J['an' + side] = group(kn, { p: [0, -shin, 0], name: 'ankle' + side });
-    const bootM = M('ceramic', O.boot);
-    part(an, cyl(limbR * 1.1, limbR * 1.2, ankleH * 1.1, 14), bootM, { p: [0, -ankleH * 0.35, 0] });
-    part(an, roundedBox(limbR * 2.3, ankleH * 1.05, limbR * 4.2, limbR * 0.6), bootM, { p: [0, -ankleH * 0.48, limbR * 1.05] });
-    part(an, roundedBox(limbR * 2.4, 0.022, limbR * 4.35, 0.01), M('darkMetal', '#3A302A'), { p: [0, -ankleH + 0.011, limbR * 1.05] });
+    const bootM = M('ceramic', O.boot), soleM = M('porcelain', O.boot === 'white' || O.boot === 'cream' ? 'clay' : 'cream');
+    part(an, lathe([[limbR * 1.16, -ankleH * 0.85], [limbR * 1.12, -ankleH * 0.2], [limbR * 1.0, ankleH * 0.35], [limbR * 0.9, ankleH * 0.4]], 16, 'bootshaft' + limbR.toFixed(3) + ankleH), bootM);
+    part(an, roundedBox(limbR * 2.25, ankleH * 0.9, limbR * 3.2, limbR * 0.7), bootM, { p: [0, -ankleH * 0.55, limbR * 0.55] });
+    part(an, sphere(limbR * 1.2, 14, 10), bootM, { p: [0, -ankleH * 0.6, limbR * 2.0], s: [0.98, 0.62, 1.05] }); // rounded toe cap
+    part(an, roundedBox(limbR * 2.4, 0.03, limbR * 4.5, 0.012), soleM, { p: [0, -ankleH + 0.015, limbR * 0.9] });
+    part(an, roundedBox(limbR * 0.6, 0.012, limbR * 0.9, 0.005), M('ceramic', 'cream'), { p: [0, -ankleH * 0.14, limbR * 1.2], r: [-0.5, 0, 0], cast: false }); // laces
   }
 
   // --- Accessories -------------------------------------------------------------------------
@@ -241,6 +329,27 @@ export function createCharacter(cfg = {}) {
       for (const sx of [-1, 1]) part(J.hips, roundedBox(0.09, 0.11, 0.07, 0.025), M('ceramic', packC || 'clay'), { p: [sx * pelvisW * 0.95, 0.0, 0.06] });
     }
     if (acc === 'satchel') part(J.hips, roundedBox(0.16, 0.13, 0.07, 0.03), M('ceramic', c.accentColor), { p: [-pelvisW * 1.05, -0.02, 0.0] });
+    if (acc === 'sash') part(J.chest, torus(1, 0.13, 8, 36), M('ceramic', c.sashColor || c.accentColor), { p: [0, chestTop * 0.5, 0.0], r: [Math.PI / 2, 0.0, 0.62], s: [chestR * 1.14, chestR * 0.86, 0.6] });
+    if (acc === 'apron') {
+      const am = M('ceramic', c.apronColor || 'cream');
+      part(J.chest, roundedBox(chestR * 1.1, chestTop * 0.62, 0.025, 0.012, 2), am, { p: [0, chestTop * 0.42, chestR * 0.74 + 0.005] });
+      part(J.spine, lathe([[1.12, -0.2], [1.06, -0.05], [1.0, torsoL * 0.4]], 18, 'apron' + torsoL), Object.assign(M('ceramic', c.apronColor || 'cream', 'apr'), { side: THREE.DoubleSide }), { s: [bellyR, 1, bellyR * 0.82], r: [0, 0, 0] });
+      part(J.chest, torus(0.03, 0.008, 6, 10), M('brass'), { p: [0, chestTop * 0.72, chestR * 0.77], cast: false });
+    }
+    if (acc === 'goggles') {
+      part(J.head, torus(headR, headR * 0.05, 8, 32), M('ceramic', 'charcoal'), { p: [0, hc[1] + headR * 0.5, -headR * 0.02], r: [Math.PI / 2 - 0.3, 0, 0], s: [fs[0] * 1.1, fs[2] * 1.12, 1] });
+      for (const sx of [-1, 1]) { const gp = onHead(sx * 0.32, 0.62, 0.72, -0.12); part(J.head, cyl(headR * 0.24, headR * 0.26, headR * 0.16, 16), M('brass'), { p: gp, r: [Math.PI / 2 - 0.75, 0, 0] }); part(J.head, sphere(headR * 0.2, 12, 8), M('glass', 'sky'), { p: onHead(sx * 0.32, 0.64, 0.76, -0.2), s: [1, 1, 0.4], r: [-0.75, 0, 0], cast: false }); }
+    }
+    if (acc === 'bowtie') for (const sx of [-1, 1]) part(J.chest, cone(0.035, 0.06, 10), M('ceramic', c.accentColor), { p: [sx * 0.03, chestTop * 0.96, chestR * 0.72], r: [0, 0, sx * Math.PI / 2] });
+    if (acc === 'earrings') for (const sx of [-1, 1]) part(J.head, sphere(headR * 0.06, 8, 6), M('brass'), { p: onHead(sx, -0.32, 0.05, -0.02), cast: false });
+    if (acc === 'monocle') { part(J.head, torus(headR * 0.25, headR * 0.035, 6, 18), M('brass'), { p: onHead(0.37, -0.02, 0.98, -0.08), cast: false }); part(J.head, sphere(headR * 0.22, 10, 8), M('glass', 'white'), { p: onHead(0.37, -0.02, 0.98, -0.07), s: [1, 1, 0.2], cast: false }); }
+    if (acc === 'flower') { const fp = c.hat ? [headR * 0.95, hc[1] + headR * 0.72, headR * 0.35] : onHead(0.75, 0.55, 0.35, -0.1); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; part(J.head, sphere(headR * 0.1, 8, 6), M('ceramic', c.flowerColor || 'butter'), { p: [fp[0], fp[1] + Math.sin(a) * headR * 0.1, fp[2] + Math.cos(a) * headR * 0.1], cast: false }); } part(J.head, sphere(headR * 0.07, 8, 6), M('ceramic', 'rust'), { p: [fp[0] + headR * 0.04, fp[1], fp[2]], cast: false }); }
+    if (acc === 'binoculars') { for (const sx of [-1, 1]) part(J.chest, cyl(0.026, 0.03, 0.09, 12), M('darkMetal'), { p: [sx * 0.032, chestTop * 0.42, chestR * 0.8 + 0.03], r: [Math.PI / 2, 0, 0] }); part(J.chest, torus(0.105, 0.006, 4, 24), M('ceramic', 'rust'), { p: [0, chestTop * 0.72, 0.02], r: [Math.PI / 2 + 0.6, 0, 0], s: [1.3, 1, 1] }); }
+    if (acc === 'headband') part(J.head, torus(headR * 1.01, headR * 0.075, 8, 32), M('ceramic', c.bandColor || 'white'), { p: [0, hc[1] + headR * 0.45, 0.0], r: [Math.PI / 2 + 0.18, 0, 0], s: [fs[0] * 1.05, fs[2] * 1.06, 1] });
+    if (acc === 'messenger') { part(J.chest, torus(1, 0.1, 6, 36), M('ceramic', c.bagColor || 'rust'), { p: [0, chestTop * 0.48, 0], r: [Math.PI / 2, 0, -0.62], s: [chestR * 1.14, chestR * 0.86, 0.5] }); part(J.hips, roundedBox(0.2, 0.15, 0.08, 0.035), M('ceramic', c.bagColor || 'rust'), { p: [pelvisW * 1.15, 0.03, 0.02] }); part(J.hips, roundedBox(0.2, 0.06, 0.084, 0.02), M('ceramic', c.accentColor), { p: [pelvisW * 1.15, 0.08, 0.02] }); }
+    if (acc === 'mapcase') { const mc = group(J.chest, { p: [0, chestTop * 0.48, -chestR * 0.8 - 0.05], r: [0, 0, 0.7] }); part(mc, cyl(0.045, 0.045, 0.5, 14), M('ceramic', c.accentColor), {}); for (const y of [-0.25, 0.25]) part(mc, cyl(0.05, 0.05, 0.04, 14), M('brass'), { p: [0, y, 0] }); }
+    if (acc === 'vest') for (const sx of [-1, 1]) for (const y of [0.3, 0.6]) part(J.chest, roundedBox(chestR * 0.36, chestTop * 0.2, 0.03, 0.012, 2), M('ceramic', c.vestColor || c.secondaryColor), { p: [sx * chestR * 0.45, chestTop * y, chestR * 0.72], r: [-0.06, sx * 0.3, 0] });
+    if (acc === 'bandana') { part(J.chest, cone(0.07, 0.1, 3), M('ceramic', c.bandanaColor || c.accentColor), { p: [0, chestTop * 0.88, chestR * 0.72], r: [Math.PI, 0, 0], s: [1.3, 1, 0.4] }); }
     if (acc === 'pendant') part(J.chest, sphere(0.03, 10, 8), M('glowGlass', 'glow'), { p: [0, chestTop * 0.72, chestR * 0.78] });
   }
 
@@ -279,6 +388,13 @@ function buildHat(head, c, hc, headR, fs) {
   } else if (c.hat === 'beanie') {
     part(hg, dome(headR * 1.1, 0, Math.PI * 2, 0, Math.PI * 0.52), hatM, { s: [fs[0], 1, fs[2]] });
     part(hg, sphere(headR * 0.22), M('ceramic', 'ivory'), { p: [0, headR * 1.1, 0] });
+  } else if (c.hat === 'tophat') {
+    part(hg, cyl(headR * 1.45, headR * 1.45, 0.025, 28), hatM);
+    part(hg, lathe([[0.001, 0], [headR * 0.92, 0], [headR * 0.86, headR * 0.7], [headR * 0.95, headR * 1.25], [0.001, headR * 1.25]], 24, 'tophat' + headR.toFixed(3)), hatM);
+    part(hg, cyl(headR * 0.9, headR * 0.89, 0.07, 24, true), M('ceramic', c.hatBand || c.accentColor), { p: [0, 0.05, 0] });
+  } else if (c.hat === 'bucket') {
+    part(hg, lathe([[headR * 1.55, -headR * 0.2], [headR * 1.15, 0.0], [headR * 1.0, headR * 0.35], [headR * 0.82, headR * 0.58], [0.001, headR * 0.62]], 24, 'bucket' + headR.toFixed(3)), Object.assign(M('ceramic', c.hatColor || c.accentColor, 'dsh'), { side: THREE.DoubleSide }));
+    for (let k = 0; k < 4; k++) part(hg, sphere(headR * 0.06, 8, 6), M('brass'), { p: [Math.cos(k * 1.57 + 0.6) * headR * 0.98, headR * 0.3, Math.sin(k * 1.57 + 0.6) * headR * 0.98], cast: false });
   } else if (c.hat === 'sunhat') {
     part(hg, cyl(headR * 2.2, headR * 2.0, 0.025, 30), hatM);
     part(hg, dome(headR * 1.0, 0, Math.PI * 2, 0, Math.PI * 0.5), hatM, { s: [fs[0], 0.75, fs[2]] });
