@@ -8,8 +8,8 @@ const state = () => greybox.kit.hero && (() => { const P = greybox.kit.hero.stat
 module.exports = { query: '?', config: cfg, tests: [
   { name: 'walk into a cliff: she grabs it, climbs it and pulls herself over the top', run: async (t) => {
     await t.ev(new Function(land(2))); await t.step(0.2);
-    await t.ev(() => { greybox.kit.teleport(0, 0, -1.5); greybox.kit.hero.state.yaw = 0; }); await t.step(0.3);
-    await t.hold('KeyW', 0.9);
+    await t.ev(() => { greybox.kit.teleport(0, 0, -1.5); greybox.kit.hero.state.yaw = 0; greybox.gb.camera.cam.yaw = Math.PI; }); await t.step(0.3);
+    await t.hold('KeyW', 1.4);
     const a = await t.ev(state);
     t.ok(a.climb, 'on the rock: ' + JSON.stringify(a));
     await t.hold('KeyW', 3);
@@ -21,7 +21,7 @@ module.exports = { query: '?', config: cfg, tests: [
   } },
   { name: 'crouch lets go; jump kicks off the rock', run: async (t) => {
     await t.ev(new Function(land(2))); await t.step(0.2);
-    await t.ev(() => { greybox.kit.teleport(0, 0, -1.5); greybox.kit.hero.state.yaw = 0; }); await t.step(0.3);
+    await t.ev(() => { greybox.kit.teleport(0, 0, -1.5); greybox.kit.hero.state.yaw = 0; greybox.gb.camera.cam.yaw = Math.PI; }); await t.step(0.3);
     await t.hold('KeyW', 2.5);
     t.ok((await t.ev(state)).climb, 'climbing');
     await t.key('KeyC'); await t.step(1.5);
@@ -34,7 +34,7 @@ module.exports = { query: '?', config: cfg, tests: [
   } },
   { name: 'a gentle hill is walked up, not climbed', run: async (t) => {
     await t.ev(new Function(land(0.5))); await t.step(0.2);
-    await t.ev(() => { greybox.kit.teleport(0, 0, -1.5); greybox.kit.hero.state.yaw = 0; }); await t.step(0.3);
+    await t.ev(() => { greybox.kit.teleport(0, 0, -1.5); greybox.kit.hero.state.yaw = 0; greybox.gb.camera.cam.yaw = Math.PI; }); await t.step(0.3);
     let climbed = false;
     for (let i = 0; i < 10; i++) { await t.hold('KeyW', 0.3); climbed = climbed || (await t.ev(state)).climb; }
     const a = await t.ev(state);

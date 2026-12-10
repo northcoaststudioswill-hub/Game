@@ -2548,10 +2548,10 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
     // Hills: ground steeper than the terrain's limit that rises above the feet is a wall (a cliff), pushed back downhill.
     if (L.terrain.on) for (let k = 0; k < 3; k++) {
       const gh = L.heightAt(b.pos.x, b.pos.z);
-      if (gh <= b.pos.y + 0.04 || L.inWater(b.pos.x, b.pos.z)) break;
+      if (gh <= b.pos.y + 0.005 || L.inWater(b.pos.x, b.pos.z)) break;
       const g = L.gradAt(b.pos.x, b.pos.z), sl = Math.hypot(g[0], g[1]);
       if (sl < L.terrain.maxSlope) break;
-      const push = Math.min(0.5, (gh - b.pos.y) / sl + 0.01);
+      const push = Math.min(0.5, (gh - b.pos.y) / sl + 0.02);   // back to just below her feet, so she cannot inch up it
       b.pos.x -= g[0] / sl * push; b.pos.z -= g[1] / sl * push;
     }
   }
@@ -2606,7 +2606,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         return true;
       }
     }
-    return false;
+    return tryCliff(dx, dz);
   }
   /* Parkour. Ledge hang: hanging by the fingertips from a ledge she jumped for (or lowered onto by crouch-walking off an
      edge). Stick sideways shimmies, up or jump pulls up, crouch drops, back + jump kicks away from the wall.
@@ -2803,7 +2803,55 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       if (m.over) { P.vel.set(m.over.fx * 3, 2.5, m.over.fz * 3); P.grounded = false; P.flingT = 0.5; }   // and down the far side
     }
   }
+  /* Cliffs: a terrain face too steep to walk up can be climbed. Walk into it (a moment) or jump at it; up and down
+     follow the rock, sideways goes along it, at the top she pulls herself over; jump kicks off, crouch lets go. */
+  const cliffAt = (x, z) => { const g = L.gradAt(x, z), sl = Math.hypot(g[0], g[1]); return sl > L.terrain.maxSlope ? [g[0] / sl, g[1] / sl, sl] : null; };
+  function tryCliff(dx, dz) {
+    if (!L.terrain.on || P.swim || C.creature || !can('climb') || P.carry) { P.cliffSince = 0; return false; }
+    const R = TUNE.radius, qx = P.pos.x + dx * (R + 0.2), qz = P.pos.z + dz * (R + 0.2), f = cliffAt(qx, qz);
+    if (!f || L.heightAt(qx, qz) < P.pos.y + 0.9 || dx * f[0] + dz * f[1] < 0.5) { P.cliffSince = 0; return false; }   // a real face, and she is pushing into it
+    if (P.grounded) { if (!P.cliffSince) P.cliffSince = gb.time.t; if (gb.time.t - P.cliffSince < 0.2) return false; }   // walking into it: a moment first
+    P.cliffSince = 0;
+    P.climb = { terrain: true, nx: -f[0], nz: -f[1], phase: 0 };
+    sfx('grab'); P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
+    return true;
+  }
+  function updateCliff(dt) {
+    const c = P.climb, R = TUNE.radius;
+    P.slip = false; P.slipX = P.slipZ = 0;
+    const fast = C.moves && C.moves.climb ? 1 : 0.85, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
+    let fx = -c.nx, fz = -c.nz;
+    const rx = -fz, rz = fx;
+    P.pos.y += up * dt; P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    // keep her against the rock: her feet just off it, facing into it
+    for (let k = 0; k < 3; k++) {
+      const err = L.heightAt(P.pos.x, P.pos.z) - (P.pos.y - 0.05), f = cliffAt(P.pos.x + fx * 0.3, P.pos.z + fz * 0.3);
+      const sl = f ? f[2] : Math.max(0.5, Math.hypot(...L.gradAt(P.pos.x, P.pos.z)));
+      const m = clamp(err / sl, -0.25, 0.25); P.pos.x -= fx * m; P.pos.z -= fz * m;
+      if (f) { c.nx = damp(c.nx, -f[0], 10, dt); c.nz = damp(c.nz, -f[1], 10, dt); const l = Math.hypot(c.nx, c.nz) || 1; c.nx /= l; c.nz /= l; fx = -c.nx; fz = -c.nz; }
+    }
+    P.vel.set(rx * side, up, rz * side);
+    P.yaw = Math.atan2(fx, fz);
+    c.phase += dt * (Math.abs(input.my) + Math.abs(input.mx)) * 5;
+    P.grounded = false;
+    // the top: walkable ground just ahead, near enough to reach
+    if (input.my > 0.3) for (let d = R + 0.3; d <= R + 1.2; d += 0.15) {   // the first spot ahead that is good to stand on (and the next bit too)
+      const ax = P.pos.x + fx * d, az = P.pos.z + fz * d, top = L.heightAt(ax, az);
+      if (top > P.pos.y + 1.7) break;
+      if (top > P.pos.y + 0.2 && !cliffAt(ax, az) && !cliffAt(ax + fx * 0.4, az + fz * 0.4) && Math.hypot(...L.gradAt(ax, az)) < TUNE.slipSlope) {
+        const bx = ax + fx * 0.25, bz = az + fz * 0.25; startMantle(bx, L.heightAt(bx, bz), bz, P.yaw); return;
+      }
+    }
+    // the bottom: back on her feet
+    const g = L.heightAt(P.pos.x, P.pos.z), foot = !cliffAt(P.pos.x, P.pos.z);
+    if (P.pos.y < g - 0.05 && foot) P.pos.y = g;
+    if (foot && P.pos.y <= g + 0.1 && (input.my < -0.3 || !cliffAt(P.pos.x + fx * (R + 0.2), P.pos.z + fz * (R + 0.2)))) { P.pos.y = g; P.climb = null; P.grounded = true; P.climbCool = 0.4; }   // back on her feet at the bottom
+    if (input.jump) { P.climb = null; P.vel.set(c.nx * 4.5, 5.5, c.nz * 4.5); P.yaw = Math.atan2(c.nx, c.nz); P.climbCool = 0.4; }
+    else if (input.crouch) { P.climb = null; P.vel.set(c.nx, 0, c.nz); P.climbCool = 0.5; }
+    P.visY = P.pos.y;
+  }
   function updateClimb(dt) {
+    if (P.climb.terrain) return updateCliff(dt);
     const c = P.climb, s = c.s, R = TUNE.radius;
     const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
     const fast = c.stretchy ? 1.7 : 1, up = input.my * TUNE.climbUp * fast, side = input.mx * TUNE.climbSide * fast;
@@ -3032,14 +3080,6 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         top *= clamp(1 - 1.2 * along, 0.55, 1.6);
         if (!lowAct()) { P.vel.x -= gx * 2.2 * dt; P.vel.z -= gz * 2.2 * dt; }
         const steep = Math.hypot(gx, gz);
-        // too steep to stand on (hillsides only, not the edge of a step): her feet go and she slides down it
-        const tg = L.terrain.on && !L.groundAt(P.pos.x, P.pos.z, P.pos.y + 0.1, 0.01, 0.3).solid ? L.gradAt(P.pos.x, P.pos.z) : null, ts = tg ? Math.hypot(tg[0], tg[1]) : 0;
-        P.slip = ts > TUNE.slipSlope && !P.act && !P.climb && !C.creature;
-        if (P.slip) {   // the slip builds its own speed down the fall line (steering still counts, uphill hardly at all)
-          const k = ((ts - TUNE.slipSlope) * 20 + 4) * dt; P.slipX = (P.slipX || 0) - tg[0] / ts * k; P.slipZ = (P.slipZ || 0) - tg[1] / ts * k;
-          const v = Math.hypot(P.slipX, P.slipZ); if (v > 8) { P.slipX *= 8 / v; P.slipZ *= 8 / v; }
-          if (along > 0) top *= 0.45;
-        }
         // a slide on a downhill keeps going (and gathers speed) as long as the hill does: crouch-run down a hill to sled it
         if (P.act && P.act.type === 'slide' && steep > 0.15 && sp0 > 1.5 && along < -0.1) {
           P.act.t = Math.min(P.act.t, 0.3); P.act.hill = true;
@@ -3050,6 +3090,16 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
       }
     }
 
+    // too steep to stand on (hillsides only, not the edge of a step): her feet go and she slides down it
+    if (P.grounded && !P.swim && !P.climb && L.terrain.on) {
+      const tg = !L.groundAt(P.pos.x, P.pos.z, P.pos.y + 0.1, 0.01, 0.3).solid ? L.gradAt(P.pos.x, P.pos.z) : null, ts = tg ? Math.hypot(tg[0], tg[1]) : 0;
+      P.slip = ts > TUNE.slipSlope && !P.act && !C.creature;
+      if (P.slip) {   // the slip builds its own speed down the fall line (steering still counts, uphill hardly at all)
+        const k = ((ts - TUNE.slipSlope) * 20 + 4) * dt; P.slipX = (P.slipX || 0) - tg[0] / ts * k; P.slipZ = (P.slipZ || 0) - tg[1] / ts * k;
+        const v = Math.hypot(P.slipX, P.slipZ); if (v > 8) { P.slipX *= 8 / v; P.slipZ *= 8 / v; }
+        if ((wx * tg[0] + wz * tg[1]) > 0) top *= 0.45;
+      }
+    }
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
     const kickNow = can('kick') && (input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded));
     if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
@@ -3115,7 +3165,7 @@ GB.module('motion', { needs: ['character', 'rig', 'render', 'level', 'sound', 'c
         P.vel.x = damp(P.vel.x, wx * top + (P.slipX || 0), steer, dt);
         P.vel.z = damp(P.vel.z, wz * top + (P.slipZ || 0), steer, dt);
       }
-      if (!P.slip && P.slipX) { const k = Math.exp(-6 * dt); P.slipX *= k; P.slipZ *= k; if (Math.abs(P.slipX) + Math.abs(P.slipZ) < 0.05) P.slipX = P.slipZ = 0; }
+      if (!P.slip && (P.slipX || P.slipZ)) { const k = Math.exp(-6 * dt); P.slipX *= k; P.slipZ *= k; if (Math.abs(P.slipX) + Math.abs(P.slipZ) < 0.05) P.slipX = P.slipZ = 0; }
       if (mag > 0.05) {
         const want = Math.atan2(wx, wz);
         let d = want - P.yaw;
@@ -14068,7 +14118,8 @@ GB.module('crew', { needs: ['character', 'motion', 'level', 'sound', 'render', '
       if (gb.time.t - S.bumpT > 0.85) S.side = -S.side;
       return;
     }
-    if (gb.nav && !gb.nav.clear(P.pos.x, P.pos.z, hp.x, hp.z)) go(c, hp.x, hp.z, R.run);   // something in the way: the path round it
+    const gateNear = gb.levelkit && gb.levelkit.LK && gb.levelkit.LK.doors.some((q) => q.open < 0.5 && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < 10);   // a gate: they work it (lever, door, hop) the old way
+    if (gb.nav && !gateNear && !gb.nav.clear(P.pos.x, P.pos.z, hp.x, hp.z)) go(c, hp.x, hp.z, R.run);   // something in the way: the path round it
     else { I.wx = fx * R.run; I.wz = fz * R.run; }
     I.sprint = d > 4;
     // The level: a gate between them with its lever nearby gets pulled; blocked, they head for a door or hop over.

@@ -447,3 +447,10 @@ to be sure starting a game does not count edits nobody made; the full suite afte
 - Prompter: sneaking words add tall grass between start and foes; explore prompts add a few patches.
 - Spec 71-hiding (6 tests).
 - Not checked: grass cost on a phone (up to 4000 blades per patch), the sled pose looked only roughly right in one picture.
+
+## Cliff climbing (2026-12-10)
+- Terrain cliffs are climbable (motion/10-move: tryCliff, updateCliff; P.climb.terrain). Uses the climb pose.
+- Fixed: the cliff wall push let her inch up steep faces; slipping kept its speed along z forever; slipping was
+  skipped on very steep ground. Spec 72-cliffs (3 tests); spec 69's wall test now uses a body that cannot climb.
+- Not done: rock colour on steep faces of the plain room floor (only floor patches are tinted), enemies climbing,
+  a stamina limit for long climbs.

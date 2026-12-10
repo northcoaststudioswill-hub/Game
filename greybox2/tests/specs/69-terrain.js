@@ -47,6 +47,7 @@ module.exports = { query: '?', config: { terrain: HILLS, things: [{ type: 'box',
       const L = greybox.gb.level, h = greybox.kit.hero, x = c.x - c.ux * 3, z = c.z - c.uz * 3;
       greybox.gb.motion.teleport(h, x, L.heightAt(x, z) + 0.5, z); h.state.yaw = Math.atan2(c.ux, c.uz);
       greybox.gb.camera.cam.yaw = h.state.yaw + Math.PI;
+      h.moves = Object.assign({}, h.moves, { can: Object.assign({}, h.moves && h.moves.can, { climb: false }) });   // a body that cannot climb (climbers go up cliffs: spec 72)
       return { x, z, y: L.heightAt(x, z), top: L.heightAt(c.x + c.ux * 1.5, c.z + c.uz * 1.5) };
     }, r);
     await t.step(0.6);

@@ -140,6 +140,9 @@ GB.module('name', { needs: ['ui', 'character'], uses: ['quests'], on: false }, (
   Enemies waiting their turn spread round her; guards (kits/crew) path round walls too.
 - The dog bites foes chasing its owner (`help: false` stops it), growls at foes that have not seen her, and stays or
   comes (`kit.dogCommand('stay' | 'come' | 'help' | 'calm')`, Menu > Dog: stay / come).
+- Cliffs (terrain steeper than `terrain.maxSlope`) can be climbed: walk into one for a moment or jump at it; up/down
+  follow the rock, sideways goes along it, at the top she pulls over onto flat ground; jump kicks off, crouch lets go.
+  A body with `moves.can.climb === false` cannot (the cliff stays a wall). Enemies do not climb; nav paths go round.
 - Hillsides steeper than `motion.slipSlope` (0.8) slide her down; a slide (crouch while running) on a downhill keeps
   going and speeds up while the hill lasts.
 - Moves for any body: `"skills": ["swing", "wallcrawl", "glide", "doublejump", "superjump", "dash"]` on a design
