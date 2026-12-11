@@ -27,6 +27,18 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **A full skeleton for Kip: finger joints and toes (Dec 11 2026).** Each hand now has three fingers and a
+  thumb with three real joints apiece (24 finger bones, skinned to one mesh with round knuckles), driven by
+  blendable hand-shape channels (curl, thumb, point, spread) and named shapes (`Pose.hand`: relaxed, open,
+  flat, fist, grip, point, thumbsUp, loose, claw). The clips use them: he points with his index finger,
+  balls his fists when wary, grips the card he reads and the board he grabs, splays his fingers when
+  startled, flailing or balancing on the gem, gestures with an open palm when he talks, and his idle
+  fingers flex. Each shoe is skinned to the ankle and a new ball-of-the-foot toe bone, so it creases: on the
+  ground the toes stay flat when the heel comes up (tiptoe on the gem, toe-off in the run), the hips lift
+  if a planted foot would go under, and the swinging foot comes through toes-up (it used to come through
+  toe first, 18 cm into the ground; now within a few cm of the standing sole). On the board the toes stay
+  straight. `qa/bots/skeleton.txt` checks all of it; the sole checks in skate-clip, push and hover now
+  measure the skinned shoe (`Kip.shoePoints`).
 - **Idle fidgets, cleaner arrivals, dev-menu fixes (Dec 11 2026).** Left standing still for a few seconds, Kip
   fidgets: he looks around, stretches, checks on Moxie, scratches behind an ear, straightens his headband, and
   after a long wait yawns (on the board only the upper-body ones play). Each eases in and out, and moving

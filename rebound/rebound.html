@@ -7135,10 +7135,40 @@ function soleGeometry() {
   return g;
 }
 
+// rigid parts skinned to bones: each part's geometry is in its bone's frame (bind pose); a part with a toe
+// bone blends from bone to toe by w(v) of the bone-frame vertex. One mesh, one draw, for all of them.
+function skinnedParts(parts, bi) {
+  const pos = [], nor = [], col = [], si = [], sw = [], idx = [], ranges = {};
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const pt of parts) {
+    const g = pt.geo, M = pt.bone.matrixWorld, P = g.attributes.position, N = g.attributes.normal, base = pos.length / 3;
+    nm.getNormalMatrix(M);
+    const b0 = bi(pt.bone.name), b1 = pt.toe ? bi(pt.toe.name) : b0;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i); const w = pt.toe ? pt.w(v) : 0;
+      v.applyMatrix4(M); pos.push(v.x, v.y, v.z);
+      n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z);
+      col.push(pt.color.r, pt.color.g, pt.color.b); si.push(b0, b1, 0, 0); sw.push(1 - w, w, 0, 0);
+    }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i)); else for (let i = 0; i < P.count; i++) idx.push(base + i);
+    if (pt.tag) { const r = ranges[pt.tag] || (ranges[pt.tag] = [base, base]); r[1] = pos.length / 3; }
+  }
+  const g = new THREE.BufferGeometry(); g.userData.ranges = ranges;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  g.setIndex(idx);
+  return g;
+}
+
 // ---------- channels ----------
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'shoulderL', 'shoulderR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR',
-  'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'tail1', 'tail2', 'tail3', 'tail4', 'earL1', 'earL2', 'earL3', 'earR1', 'earR2', 'earR3', 'tuft'];
-const SCALARS = ['hipY', 'hipZ', 'curlL', 'curlR', 'mouth', 'smile', 'brow', 'lid', 'bodyX', 'bodyZ', 'bodyY'];
+  'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR', 'tail1', 'tail2', 'tail3', 'tail4', 'earL1', 'earL2', 'earL3', 'earR1', 'earR2', 'earR3', 'tuft'];
+// hand shape per hand: curl (all fingers, 0 open .. 1 fist), thumb (+ tucked in, - out), point (the index
+// finger straightens while the rest close), spread (fingers fan apart); see Pose.hand for named shapes
+const SCALARS = ['hipY', 'hipZ', 'curlL', 'curlR', 'thumbL', 'thumbR', 'pointL', 'pointR', 'spreadL', 'spreadR', 'mouth', 'smile', 'brow', 'lid', 'bodyX', 'bodyZ', 'bodyY'];
 const CH = {}; let nch = 0;
 for (const b of BONES) { CH[b] = nch; nch += 3; }
 for (const s of SCALARS) CH[s] = nch++;
@@ -7154,7 +7184,19 @@ class Pose {
   addSym(b, x = 0, y = 0, z = 0) { this.add(b + 'L', x, y, z); this.add(b + 'R', x, -y, -z); return this; }
   s(name, v) { this.a[CH[name]] = v; return this; }
   g(name) { return this.a[CH[name]]; }
+  // a named hand shape on hand s ('L', 'R' or 'B' for both), blended in by w
+  hand(s, shape, w = 1) {
+    const h = HAND[shape]; if (!h) return this;
+    for (const x of s === 'B' ? ['L', 'R'] : [s]) for (let i = 0; i < 4; i++) { const k = HANDCH[i] + x; this.a[CH[k]] += (h[i] - this.a[CH[k]]) * w; }
+    return this;
+  }
 }
+// [curl, thumb, point, spread]
+const HANDCH = ['curl', 'thumb', 'point', 'spread'];
+const HAND = {
+  relaxed: [0.25, 0, 0, 0.1], open: [-0.05, -0.45, 0, 0.75], flat: [-0.1, -0.15, 0, 0.1], fist: [1, 0.45, 0, 0],
+  grip: [0.72, 0.5, 0, 0], point: [1, 0.35, 1, 0], thumbsUp: [1, -0.9, 0, 0], loose: [0.55, 0.15, 0, 0.05], claw: [0.45, -0.2, 0, 0.8],
+};
 
 // ---------- clips: functions (pose, t, ctx) ----------
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -7213,16 +7255,16 @@ function fidget(p, t, c, board) {
     p.add('head', -0.06 * w, Math.sin(u * PI * 2) * 0.75 * w, 0).add('chest', 0, Math.sin(u * PI * 2) * 0.15 * w, 0);
   } else if (k === 'stretch') { // arms up overhead, lean back, eyes half shut
     p.mix('armL', -0.3, 0, 2.6, w).mix('armR', -0.3, 0, -2.6, w).mix('foreL', -0.1, 0, 0, w).mix('foreR', -0.1, 0, 0, w);
-    p.add('spine', -0.18 * w).add('chest', -0.12 * w).add('head', -0.3 * w); p.s('lid', 0.5 * w).s('mouth', 0.35 * w);
+    p.add('spine', -0.18 * w).add('chest', -0.12 * w).add('head', -0.3 * w); p.s('lid', 0.5 * w).s('mouth', 0.35 * w).hand('B', 'open', w);
   } else if (k === 'moxie') { // checks on Moxie: looks down to the side, a little wave
-    p.add('head', 0.45 * w, 0.55 * w, 0.15 * w).mix('armR', -0.5, 0, -1.3 + Math.sin(t * 11) * 0.25, w).mix('foreR', -0.8, 0, 0, w); p.s('smile', 0.6 + 0.4 * w);
+    p.add('head', 0.45 * w, 0.55 * w, 0.15 * w).mix('armR', -0.5, 0, -1.3 + Math.sin(t * 11) * 0.25, w).mix('foreR', -0.8, 0, 0, w).hand('R', 'open', w); p.s('smile', 0.6 + 0.4 * w);
   } else if (k === 'ear') { // a quick scratch behind the ear
-    p.mix('armR', -1.0, 0.6, -2.1, w).mix('foreR', -2.1 + Math.sin(t * 26) * 0.18 * w, 0, 0, w).add('head', 0, 0, 0.22 * w); p.s('lid', 0.4 * w);
+    p.mix('armR', -1.0, 0.6, -2.1, w).mix('foreR', -2.1 + Math.sin(t * 26) * 0.18 * w, 0, 0, w).add('head', 0, 0, 0.22 * w).hand('R', 'claw', w); p.s('lid', 0.4 * w).s('curlR', p.g('curlR') + Math.sin(t * 26) * 0.25 * w); // the fingers scratch
   } else if (k === 'band') { // both hands up to straighten the headband
-    p.mix('armL', -1.4, 0, 1.45, w).mix('armR', -1.4, 0, -1.45, w).mix('foreL', -1.8, 0, 0, w).mix('foreR', -1.8, 0, 0, w).add('head', -0.1 * w);
+    p.mix('armL', -1.4, 0, 1.45, w).mix('armR', -1.4, 0, -1.45, w).mix('foreL', -1.8, 0, 0, w).mix('foreR', -1.8, 0, 0, w).add('head', -0.1 * w).hand('B', 'grip', w); // pinching the band
   } else if (k === 'yawn' && !board) { // head back, mouth wide, a hand over it
     const y = Math.sin(clamp(u * 1.4, 0, 1) * PI);
-    p.add('head', -0.35 * w).add('spine', -0.15 * w).mix('armR', -1.2, 1.2, 0.8, w).mix('foreR', -2.2, 0, 0, w); // hand over the mouth (searched: 0.11 m from it) p.s('mouth', Math.max(0, y) * w).s('lid', 0.8 * w);
+    p.add('head', -0.35 * w).add('spine', -0.15 * w).mix('armR', -1.2, 1.2, 0.8, w).mix('foreR', -2.2, 0, 0, w).hand('R', 'flat', w); // hand over the mouth (searched: 0.11 m from it) p.s('mouth', Math.max(0, y) * w).s('lid', 0.8 * w);
   }
 }
 const CLIPS = {
@@ -7246,7 +7288,8 @@ const CLIPS = {
     p.sym('arm', 0.05, 0, -0.3 - b * 0.04).sym('fore', -0.4 - b * 0.05);
     p.s('hipY', -0.015 + b * 0.008).sym('thigh', -0.05, 0, 0.06).sym('shin', 0.1).sym('foot', -0.05);
     p.set('tail1', -0.2 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.4).set('tail2', 0.2, sin(t * 0.9 - 0.7) * 0.4).set('tail3', 0.3, sin(t * 0.9 - 1.4) * 0.5);
-    p.s('curlL', 0.25).s('curlR', 0.25).s('smile', 0.6);
+    // relaxed hands, the fingers idly flexing out of step with each other
+    p.hand('B', 'relaxed').s('curlL', 0.22 + sin(t * 0.83) * 0.07).s('curlR', 0.24 + sin(t * 0.67 + 2) * 0.07).s('smile', 0.6);
     fidget(p, t, c, false);
   },
   run(p, t, c) {
@@ -7257,7 +7300,9 @@ const CLIPS = {
     // legs: L leads at ph=0
     p.set('thighL', -s1 * stride, 0, 0.04).set('thighR', s1 * stride, 0, -0.04);
     p.set('shinL', 0.25 + Math.max(0, c1) * stride * 1.6).set('shinR', 0.25 + Math.max(0, -c1) * stride * 1.6);
-    p.set('footL', -0.1 + s1 * 0.3 * k).set('footR', -0.1 - s1 * 0.3 * k);
+    // the swinging foot lifts its toes as the knee folds (it used to come through pointed down, toe first
+    // into the ground); the stance foot keeps its roll (heel strike to toe-off: Kip.toeIK bends the toes)
+    p.set('footL', -0.1 + s1 * 0.3 * k - Math.max(0, c1) * stride * 0.75).set('footR', -0.1 - s1 * 0.3 * k - Math.max(0, -c1) * stride * 0.75);
     p.s('hipY', (-0.02 - Math.abs(s2) * 0.05 * k) * sp).s('hipZ', 0.02 * k);
     p.set('hips', 0.08 * k, s1 * 0.25 * sp, 0).set('spine', 0.12 * k, -s1 * 0.15 * sp).set('chest', 0.1 * k + s2 * 0.03, -s1 * 0.18 * sp);
     p.set('head', -0.2 * k, s1 * 0.12 * sp).set('neck', -0.05 * k);
@@ -7265,7 +7310,7 @@ const CLIPS = {
     p.set('armL', s1 * stride * 1.1, 0, -0.35).set('armR', -s1 * stride * 1.1, 0, 0.35);
     p.set('foreL', -0.6 - Math.max(0, s1) * 0.7 * k).set('foreR', -0.6 - Math.max(0, -s1) * 0.7 * k);
     p.set('tail1', -0.1 + s2 * 0.05, -s1 * 0.4).set('tail2', -0.3 * k, -s1 * 0.4).set('tail3', -0.2 * k, -s1 * 0.5);
-    p.s('curlL', 0.6).s('curlR', 0.6).s('smile', 0.5 + k * 0.3).s('mouth', k > 1 ? 0.3 : 0);
+    p.hand('B', 'loose').hand('B', 'fist', clamp(k - 0.6, 0, 0.6)).s('smile', 0.5 + k * 0.3).s('mouth', k > 1 ? 0.3 : 0);
   },
   jump(p, t, c) {
     basePose(p);
@@ -7274,7 +7319,7 @@ const CLIPS = {
     p.set('armL', -0.3 * up - 0.2, 0, 1.1 + up * 0.5).set('armR', -0.2 + 0.3 * up, 0, -1.4 - up * 0.3).sym('fore', -0.4);
     p.set('spine', -0.1 * up).set('chest', -0.1).set('head', -0.25 * up);
     p.set('tail1', 0.5 * up, 0).set('tail2', 0.3).set('tail3', 0.3);
-    p.s('mouth', 0.5 + up * 0.3).s('smile', 0.8).s('curlL', 0).s('curlR', 0);
+    p.s('mouth', 0.5 + up * 0.3).s('smile', 0.8).hand('B', 'open', 0.7);
   },
   fall(p, t, c) {
     basePose(p);
@@ -7282,7 +7327,7 @@ const CLIPS = {
     p.set('thighL', -0.5 + f * 0.2, 0, 0.15).set('shinL', 0.8).set('thighR', -0.2 - f * 0.2, 0, -0.15).set('shinR', 0.6);
     p.set('armL', -0.4 + f * 0.25, 0, 1.6).set('armR', -0.4 - f * 0.25, 0, -1.6).sym('fore', -0.3 + f * 0.2);
     p.set('head', 0.15).set('chest', -0.1).s('mouth', 0.6).s('brow', 0.6).s('smile', -0.2);
-    p.set('tail1', 0.8, f * 0.3).set('tail2', 0.4).set('tail3', 0.4);
+    p.set('tail1', 0.8, f * 0.3).set('tail2', 0.4).set('tail3', 0.4).hand('B', 'claw').s('curlL', 0.3 + f * 0.25).s('curlR', 0.3 - f * 0.25);
   },
   // skating: sideways stance; ctx.crouch (0..1), ctx.push (0..1 cycle), ctx.lean
   skate(p, t, c) {
@@ -7320,7 +7365,7 @@ const CLIPS = {
       p.add('armL', -0.45 * sw * w, 0, -0.35 * w).add('armR', 0.45 * sw * w, 0, 0.35 * w).add('foreL', -0.3 * w).add('foreR', -0.3 * w);
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
-    p.s('curlL', 0.3).s('curlR', 0.3).s('smile', 0.9);
+    p.hand('B', 'relaxed').s('spreadL', 0.3).s('spreadR', 0.3).s('smile', 0.9); // balancing: fingers a little splayed
     fidget(p, t, c, true); // stopped on the board: the upper body fidgets (js/player.js decides when)
   },
   // HYPE specials (board in the air): ctx.spKind = orbit | comet | varial, ctx.spT = 0..1
@@ -7333,10 +7378,10 @@ const CLIPS = {
       p.set('head', -0.35 * k, -0.85).s('mouth', 0.9).s('smile', 1);
     } else if (c.spKind === 'comet') { // tight tuck for the flip
       p.sym('thigh', -1.5 * k - 0.3, 0, 0.25).sym('shin', 2.0 * k + 0.3).sym('arm', -0.9, 0, 0.5).sym('fore', -1.3);
-      p.s('curlL', 1).s('curlR', 1).s('mouth', 0.7).s('brow', 0.6);
+      p.hand('B', 'fist').s('mouth', 0.7).s('brow', 0.6);
     } else { // varial: knees up high, one arm pointing at the sky
       p.add('thighL', -0.9 * k).add('thighR', -0.9 * k).add('shinL', 1.3 * k).add('shinR', 1.3 * k);
-      p.set('armR', -0.3, 0, -2.6 * k - 0.3).set('foreR', -0.2).set('armL', 0.3, 0, 0.8).s('curlR', 1).s('mouth', 0.8).s('smile', 1);
+      p.set('armR', -0.3, 0, -2.6 * k - 0.3).set('foreR', -0.2).set('armL', 0.3, 0, 0.8).hand('R', 'fist').hand('L', 'open').s('mouth', 0.8).s('smile', 1);
     }
     p.set('tail1', 0.9 * k, 0).set('tail2', 0.4).set('tail3', 0.4);
   },
@@ -7346,7 +7391,7 @@ const CLIPS = {
     p.set('armL', 0.2, 0, 1.3 + b * 0.6).set('armR', -0.2, 0, -1.3 + b * 0.6).sym('fore', -0.2);
     p.add('spine', 0, 0, b * 0.3).add('chest', 0, 0, b * 0.2);
     p.s('mouth', 0.15).s('brow', 0.4).s('smile', 0.5);
-    p.s('curlL', 0).s('curlR', 0);
+    p.hand('B', 'open', 0.7);
   },
   manual(p, t, c) {
     CLIPS.skate(p, t, { crouch: 0.3, push: 0 });
@@ -7386,7 +7431,7 @@ const CLIPS = {
     p.set('shinL', 0.2 + Math.max(0, cos(ph)) * 1.0 * run).set('shinR', 0.2 + Math.max(0, -cos(ph)) * 1.0 * run);
     p.s('hipY', -0.04 - Math.abs(sin(ph * 2)) * 0.04 * run);
     p.set('spine', -0.1).set('chest', -0.15).set('head', -0.2);
-    p.s('curlL', 0.4).s('curlR', 0.4).s('brow', 0.3).s('mouth', 0.3);
+    p.hand('B', 'claw').s('brow', 0.3).s('mouth', 0.3); // fingers spread round the ball
   },
   throw(p, t, c) {
     basePose(p);
@@ -7395,30 +7440,30 @@ const CLIPS = {
     p.set('armR', -2.4 * wind + 0.8 * (1 - wind) * (k > 0.45 ? 1 : 0) - 0.5, 0, -0.6).set('foreR', -0.6 * wind);
     p.set('armL', 0.6, 0, 0.9).set('spine', -0.2 * wind + 0.3 * (k > 0.45 ? 1 - wind : 0), 0.5 * wind - 0.4 * (k > 0.45 ? 1 - wind : 0));
     p.set('thighL', -0.5, 0, 0.1).set('shinL', 0.3).set('thighR', 0.3, 0, -0.1).set('shinR', 0.4);
-    p.s('mouth', 0.7).s('smile', 0.6);
+    p.hand('R', k < 0.45 ? 'grip' : 'open').hand('L', 'open', 0.6).s('mouth', 0.7).s('smile', 0.6);
   },
   slide(p, t, c) {
     basePose(p);
     p.s('bodyX', -0.9).s('hipY', -0.35);
     p.set('thighL', -1.1, 0, 0.1).set('shinL', 0.1).set('thighR', -0.4, 0, -0.2).set('shinR', 1.6);
     p.set('armL', 0.6, 0, 0.6).set('armR', -1.2, 0, -0.6).set('head', 0.8).set('chest', 0.3);
-    p.s('mouth', 0.8).s('smile', 1);
+    p.hand('B', 'open', 0.8).s('mouth', 0.8).s('smile', 1);
   },
   spin(p, t, c) {
     basePose(p);
     p.sym('arm', -0.1, 0, 1.45).sym('fore', 0).sym('thigh', -0.3, 0, 0.2).sym('shin', 0.4);
-    p.s('curlL', 1).s('curlR', 1).s('mouth', 0.9).s('brow', 0.8).set('tail1', 1.2).set('tail2', 0.2);
+    p.hand('B', 'fist').s('mouth', 0.9).s('brow', 0.8).set('tail1', 1.2).set('tail2', 0.2);
   },
   pound(p, t, c) {
     basePose(p);
     p.sym('thigh', -1.6, 0, 0.2).sym('shin', 2.2).sym('arm', -1.2, 0, 0.6).sym('fore', -1.4).set('spine', 0.5).set('head', 0.3);
-    p.s('curlL', 1).s('curlR', 1).s('mouth', 0.2).s('brow', 1).s('hipY', 0.1);
+    p.hand('B', 'fist').s('mouth', 0.2).s('brow', 1).s('hipY', 0.1);
   },
   hang(p, t, c) {
     basePose(p);
     p.sym('arm', -0.25, 0, 2.75).sym('fore', -0.1).sym('thigh', -0.2, 0, 0.1).sym('shin', 0.3).set('head', -0.3); // arms straight up
     p.set('thighL', -0.2 + sin(t * 3) * 0.15).set('thighR', -0.2 - sin(t * 3) * 0.15);
-    p.s('curlL', 0.9).s('curlR', 0.9).s('brow', 0.5);
+    p.hand('B', 'grip').s('curlL', 0.9).s('curlR', 0.9).s('brow', 0.5);
   },
   cling(p, t, c) { // flat against a wall, Moxie squashed under both hands
     basePose(p);
@@ -7427,7 +7472,7 @@ const CLIPS = {
     p.set('armL', -0.5, 0, 2.3 + sin(ph) * 0.35).set('armR', -0.5, 0, -2.3 + sin(ph) * 0.35);
     p.set('thighL', -0.7 + sin(ph) * 0.5, 0, 0.25).set('thighR', -0.7 - sin(ph) * 0.5, 0, -0.25);
     p.set('shinL', 1.1 - sin(ph) * 0.4).set('shinR', 1.1 + sin(ph) * 0.4);
-    p.s('curlL', 0.4).s('curlR', 0.4).s('hipY', -0.25).s('brow', 0.7).s('mouth', 0.3);
+    p.hand('B', 'flat').s('spreadL', 0.5).s('spreadR', 0.5).s('hipY', -0.25).s('brow', 0.7).s('mouth', 0.3);
   },
   crystal(p, t, c) { // tiptoe on the glass gem: careful, arms out; arms up like a kite when gliding
     basePose(p);
@@ -7436,13 +7481,14 @@ const CLIPS = {
     p.set('armL', -0.2, 0, 1.25 + wob + g * 1.1).set('armR', -0.2, 0, -1.25 + wob - g * 1.1).sym('fore', -0.25 + g * 0.2);
     p.set('spine', 0.05 + f * 0.15).set('head', -0.1 + f * 0.2).s('hipY', -0.04);
     p.s('brow', 0.4 + f * 0.6).s('smile', 0.6 - f * 0.4).s('mouth', g * 0.7).s('lid', f * 0.35);
+    p.hand('B', 'open').s('curlL', -0.05 + wob * 0.6).s('curlR', -0.05 - wob * 0.6); // fingers splayed for balance (and up on his toes: Kip.toeIK)
   },
   rubber(p, t, c) { // balancing on top of the rubber ball
     basePose(p);
     const sq = c.squash;
     p.sym('thigh', -0.3 - sq * 0.8, 0, 0.25).sym('shin', 0.5 + sq * 1.4).sym('foot', -0.2 + sq * 0.3);
     p.sym('arm', 0, 0, 1.2 + sin(t * 4) * 0.15).sym('fore', -0.3).set('spine', 0.1 + sq * 0.3).set('head', -0.15);
-    p.s('hipY', -0.05 - sq * 0.22).s('smile', 1).s('mouth', 0.4);
+    p.s('hipY', -0.05 - sq * 0.22).s('smile', 1).s('mouth', 0.4).hand('B', 'open', 0.6);
   },
   heavy(p, t, c) { // log-rolling on top of the iron ball
     basePose(p);
@@ -7450,25 +7496,25 @@ const CLIPS = {
     p.set('thighL', -0.35 - sin(ph) * 0.5 * k, 0, 0.12).set('thighR', -0.35 + sin(ph) * 0.5 * k, 0, -0.12);
     p.set('shinL', 0.6 + Math.max(0, cos(ph)) * 0.8 * k).set('shinR', 0.6 + Math.max(0, -cos(ph)) * 0.8 * k);
     p.sym('arm', -0.4, 0, 1.0).sym('fore', -0.5).set('spine', 0.35).set('head', -0.3);
-    p.s('hipY', -0.12).s('brow', 0.6).s('smile', 0.7).s('curlL', 0.8).s('curlR', 0.8);
+    p.s('hipY', -0.12).s('brow', 0.6).s('smile', 0.7).hand('B', 'loose').s('curlL', 0.75).s('curlR', 0.75);
   },
   bail(p, t, c) {
     basePose(p);
     const f = t * 9;
     p.s('bodyX', sin(f * 0.5) * 1.5).s('bodyZ', cos(f * 0.4) * 0.8);
     p.set('armL', sin(f) * 1.2, 0, 1.5).set('armR', cos(f) * 1.2, 0, -1.5).set('thighL', sin(f + 1)).set('thighR', cos(f + 2)).sym('shin', 1);
-    p.s('mouth', 1).s('brow', 1).s('smile', -1).s('lid', 0);
+    p.s('mouth', 1).s('brow', 1).s('smile', -1).s('lid', 0).hand('B', 'claw');
   },
   celebrate(p, t, c) {
     basePose(p);
     const b = Math.abs(sin(t * 7));
-    p.set('armR', -0.3, 0, -2.6 - b * 0.3).set('foreR', -0.6 * b).set('armL', 0.2, 0, 0.4).s('curlR', 1);
+    p.set('armR', -0.3, 0, -2.6 - b * 0.3).set('foreR', -0.6 * b).set('armL', 0.2, 0, 0.4).hand('R', 'fist').hand('L', 'relaxed');
     p.s('hipY', -b * 0.06).set('head', -0.3).s('mouth', 0.9).s('smile', 1).set('tail1', -0.6, sin(t * 12) * 0.6);
   },
   talk(p, t, c) { // in a conversation: hands going on his own lines, a listening nod on everyone else's
     CLIPS.idle(p, t, c);
     const sw = c.speakW ?? c.speak ?? 0; // eased (js/player.js): the hand comes down, the nod fades in
-    p.mix('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2, sw).mix('foreL', -1.2, 0, 0, sw).s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0);
+    p.mix('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2, sw).mix('foreL', -1.2, 0, 0, sw).hand('L', 'open', sw * (0.75 + sin(t * 3) * 0.25)).s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0);
     p.mix('head', -0.05 + Math.max(0, sin(t * 2.4)) * 0.12, sin(t * 0.6) * 0.15, 0.08, 1 - sw).s('smile', 0.5);
   },
   boardTalk(p, t, c) { // stood on the board in a conversation: sideways stance, but the upper body turns to whoever he's talking to
@@ -7479,7 +7525,7 @@ const CLIPS = {
     // the front hand talks (a loose open-palm wave, beat with the words); between lines, a listening nod.
     // c.speakW eases 0..1 (js/player.js), so the hand comes down instead of snapping
     const sw = c.speakW ?? c.speak ?? 0, w = sin(t * 3.1);
-    p.mix('armR', -0.6 - w * 0.12, 0.35, 0.55 + w * 0.15, sw).mix('foreR', -1.3 + w * 0.25, 0, 0, sw);
+    p.mix('armR', -0.6 - w * 0.12, 0.35, 0.55 + w * 0.15, sw).mix('foreR', -1.3 + w * 0.25, 0, 0, sw).hand('R', 'open', sw * (0.7 + w * 0.2));
     p.add('head', Math.max(0, sin(t * 2.4)) * 0.12 * (1 - sw), 0, 0);
     p.s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0).s('smile', 0.5 + 0.1 * sw).s('brow', 0.35 * sw);
   },
@@ -7490,40 +7536,41 @@ const CLIPS = {
     p.s('hipY', -0.43).s('bodyX', -0.32).sym('thigh', -1.35, 0, 0.18).sym('shin', 1.15).sym('foot', 0.2);
     p.sym('arm', -0.35, 0, -0.05).sym('fore', -1.5).set('chest', 0.12 + br * 0.03).set('head', 0.5 + br * 0.04, 0.25, 0.15);
     p.set('tail1', 0.6, 0.6).set('tail2', 0.2, 0.5).set('tail3', 0.1, 0.4);
-    p.s('lid', 1).s('smile', 0.2).s('mouth', 0.12 + br * 0.08).s('curlL', 0.5).s('curlR', 0.5);
+    p.s('lid', 1).s('smile', 0.2).s('mouth', 0.12 + br * 0.08).hand('B', 'loose').s('curlL', 0.45).s('curlR', 0.5);
   },
   startle(p, t, c) { // jolted awake: up on his toes, arms out, eyes wide
     basePose(p);
     const k = Math.min(1, t * 5), j = sin(Math.min(1, t * 3) * PI) * 0.06;
     p.s('hipY', j).sym('arm', -0.2, 0, 1.2 * k).sym('fore', -0.2).sym('thigh', -0.15, 0, 0.12).sym('shin', 0.25);
     p.set('spine', -0.15 * k).set('head', -0.25 * k, sin(t * 9) * 0.3 * (1 - k * 0.5)).set('tail1', 1.1 * k).set('tail2', 0.4).set('tail3', 0.3);
-    p.s('lid', 0).s('brow', 1).s('mouth', 0.7 + c.speak * Math.abs(sin(t * 12)) * 0.3).s('smile', -0.2).s('curlL', 0).s('curlR', 0);
+    p.s('lid', 0).s('brow', 1).s('mouth', 0.7 + c.speak * Math.abs(sin(t * 12)) * 0.3).s('smile', -0.2).hand('B', 'open').s('spreadL', 1).s('spreadR', 1); // fingers splayed wide
   },
   shrug(p, t, c) { // "me neither": hands up, head tilted
     CLIPS.idle(p, t, c);
     const k = Math.min(1, t * 4);
     p.sym('arm', -0.55 * k, 0.3, 0.75 * k).sym('fore', -1.5 * k).set('head', 0.05, 0, 0.25 * k).set('chest', -0.05);
-    p.s('curlL', 0).s('curlR', 0).s('smile', 0.15).s('brow', 0.3).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
+    p.hand('B', 'open').s('smile', 0.15).s('brow', 0.3).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
   },
   read(p, t, c) { // holding a card up in both hands, head down to read it
     CLIPS.idle(p, t, c);
-    p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).s('curlL', 0.8).s('curlR', 0.8);
+    p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).hand('B', 'grip');
     p.s('brow', 0.6).s('smile', 0).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.5);
   },
   point(p, t, c) { // arm out at whatever he's on about
     CLIPS.idle(p, t, c);
-    p.set('armR', -1.45, 0, -0.15).set('foreR', -0.1).s('curlR', 0.7).set('head', -0.08, -0.15);
+    p.set('armR', -1.45, 0, -0.15).set('foreR', -0.1).hand('R', 'point').set('head', -0.08, -0.15);
     p.s('smile', 0.8).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
   },
   wary(p, t, c) { // weight back, fists balled, chin down: he doesn't trust this
     CLIPS.idle(p, t, c);
-    p.sym('arm', -0.2, 0, -0.2).sym('fore', -1.0).s('curlL', 1).s('curlR', 1).set('spine', -0.08).set('head', 0.15, 0, 0);
+    p.sym('arm', -0.2, 0, -0.2).sym('fore', -1.0).hand('B', 'fist').set('spine', -0.08).set('head', 0.15, 0, 0);
     p.sym('thigh', 0.1, 0, 0.12).s('hipY', -0.04).s('brow', 1).s('smile', -0.4).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.45);
     p.set('tail1', -0.4, 0).set('tail2', -0.2).set('tail3', -0.2);
   },
   say(p, t, c) { // talking, hands going
     CLIPS.idle(p, t, c);
     p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).set('armR', -0.3, -0.3, -0.35 - sin(t * 2.3) * 0.15).set('foreR', -0.9);
+    p.hand('L', 'open', 0.75 + sin(t * 3) * 0.25).hand('R', 'relaxed');
     p.s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.6).s('smile', 0.7);
   },
 };
@@ -7581,6 +7628,20 @@ class Kip {
     B('tail3', 'tail2', 0, 0.08, -0.2);
     B('tail4', 'tail3', 0, 0.14, -0.12);
     B('tuft', 'head', 0, 0.42, 0.02);
+    // hands: three fingers and a thumb, three joints each (knuckle, middle, tip), real bones skinned to one mesh
+    this.fingers = { L: [], R: [] };
+    for (const [s, sx] of [['L', 1], ['R', -1]]) {
+      for (let f = 0; f < 4; f++) {
+        const thumb = f === 3, n = 'fing' + s + f + '_';
+        const len = thumb ? [0.05, 0.04, 0.036] : [0.065, 0.046, 0.046].map((l) => l * (f === 1 ? 1.08 : f === 0 ? 0.92 : 1));
+        const b1 = thumb ? B(n + 1, 'hand' + s, 0.04 * sx, -0.02, 0.08) : B(n + 1, 'hand' + s, (0.1 + (f === 1 ? 0.015 : 0)) * sx, -0.1, (f - 1) * 0.055);
+        b1.rotation.set(0, thumb ? 0.6 * sx : 0, (thumb ? -0.4 : -0.8) * sx);
+        const b2 = B(n + 2, n + 1, 0, -len[0], 0), b3 = B(n + 3, n + 2, 0, -len[1], 0);
+        this.fingers[s].push({ b: [b1, b2, b3], len, thumb, i: f, sx });
+      }
+      // feet: the ball of the foot, at the sole, where the shoe creases
+      B('toe' + s, 'foot' + s, 0, -0.11, 0.14);
+    }
     this.root.updateMatrixWorld(true);
     const list = Object.values(this.bones);
     const bi = (n) => list.indexOf(this.bones[n]);
@@ -7595,7 +7656,7 @@ class Kip {
       m.castShadow = true; m.frustumCulled = false;
       this.inner.add(m); m.bind(this.skeleton);
       const o = new THREE.SkinnedMesh(geo, outline(0.012)); o.frustumCulled = false;
-      this.inner.add(o); o.bind(this.skeleton);
+      this.inner.add(o); o.bind(this.skeleton); m.userData.outline = o;
       this.skinned.push(m);
       return m;
     };
@@ -7705,39 +7766,40 @@ class Kip {
       const c = add('tuft', new THREE.ConeGeometry(0.04, 0.2, 6), mats.fur, (i - 1) * 0.04, 0.06, -0.02);
       c.rotation.z = (i - 1) * 0.5; c.rotation.x = -0.4;
     }
-    // hands: big mitts with 3 fingers + thumb; finger segments on curl groups
-    this.fingers = { L: [], R: [] }; this.detail = []; this._near = true;
+    // hands: big mitts; the fingers (bones made above) are capsules skinned rigidly to their joint, so the
+    // knuckles stay round when they bend (each capsule's end caps sit on the joints)
+    this.detail = []; this._near = true;
+    const fparts = [], shoeParts = [];
+    const SHOE = new THREE.Color(0xd8333f), SOLEC = new THREE.Color(0xf6f2e8);
     for (const [s, sx] of [['L', 1], ['R', -1]]) {
-      const hand = this.bones['hand' + s];
       const palm = add('hand' + s, blob(0.085, 1.05, 0.7, 1.15), mats.fur, 0.05 * sx, -0.05, 0.0);
       palm.rotation.z = -0.8 * sx;
-      for (let f = 0; f < 4; f++) {
-        const thumb = f === 3;
-        const g1 = new THREE.Group();
-        if (thumb) { g1.position.set(0.04 * sx, -0.02, 0.08); g1.rotation.set(0, 0.6 * sx, -0.4 * sx); }
-        else { g1.position.set((0.1 + (f === 1 ? 0.015 : 0)) * sx, -0.1, (f - 1) * 0.055); g1.rotation.set(0, 0, -0.8 * sx); }
-        hand.add(g1);
-        const len = thumb ? 0.07 : 0.085;
-        const seg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, len, 4, 8), mats.fur); seg1.position.y = -len / 2; g1.add(seg1);
-        const o1 = new THREE.Mesh(seg1.geometry, ol); seg1.add(o1); this.detail.push(o1);
-        const g2 = new THREE.Group(); g2.position.y = -len; g1.add(g2);
-        const seg2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.031, len * 0.8, 4, 8), mats.cream); seg2.position.y = -len * 0.4; g2.add(seg2);
-        const o2 = new THREE.Mesh(seg2.geometry, ol); seg2.add(o2); this.detail.push(o2);
-        seg1.castShadow = seg2.castShadow = false; // ~3 cm: below shadow-map resolution
-        this.fingers[s].push({ g1, g2, base: g1.rotation.clone(), thumb, sx });
+      for (const f of this.fingers[s]) {
+        const r = f.thumb ? 0.033 : 0.034;
+        for (let j = 0; j < 3; j++) {
+          const rj = r - j * 0.002, l = f.len[j], tip = j === 2;
+          const g = new THREE.CapsuleGeometry(rj, tip ? l * 0.7 : l, 4, 8).translate(0, tip ? -l * 0.45 : -l / 2, 0);
+          fparts.push({ geo: g, bone: f.b[j], color: tip ? PAL.cream : PAL.fur });
+        }
       }
-      // shoes
-      const shoe = add('foot' + s, shoeGeometry(), mats.shoe, 0, -0.08, 0.02);
-      const sole = add('foot' + s, soleGeometry(), mats.sole, 0, -0.09, 0.02);
-      const toe = add('foot' + s, blob(0.085, 1.1, 0.7, 1), mats.sole, 0, -0.04, 0.21);
+      // shoes: skinned to the ankle and the ball of the foot, so the toe box bends when the heel comes up
+      const toeB = this.bones['toe' + s], footB = this.bones['foot' + s];
+      const crease = (v) => smooth(clamp((v.z - 0.085) / 0.085, 0, 1)); // foot-local z: heel 0 .. toe box 1
+      shoeParts.push({ geo: shoeGeometry().translate(0, -0.08, 0.02), bone: footB, toe: toeB, w: crease, color: SHOE, tag: s });
+      shoeParts.push({ geo: soleGeometry().translate(0, -0.09, 0.02), bone: footB, toe: toeB, w: crease, color: SOLEC, tag: s });
+      shoeParts.push({ geo: blob(0.085, 1.1, 0.7, 1).translate(0, -0.04, 0.21), bone: footB, toe: toeB, w: crease, color: SOLEC, tag: s });
       for (let i = 0; i < 3; i++) { const l = add('foot' + s, new THREE.BoxGeometry(0.12, 0.018, 0.025), mats.lace, 0, 0.0 + i * 0.035, 0.1 - i * 0.025, false); l.rotation.x = -0.6; }
       const star = add('foot' + s, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 5), mats.lace, 0.105 * sx, 0.02, -0.02, false);
       star.rotation.z = PI / 2;
     }
+    const fm = addSkinned(skinnedParts(fparts, bi));
+    fm.castShadow = false; // ~3 cm fingers: below shadow-map resolution (the palm still casts)
+    this.detail.push(fm.userData.outline);
+    this.shoes = addSkinned(skinnedParts(shoeParts, bi)); // geometry.userData.ranges: each foot's vertices (QA)
     // tail tuft
     add('tail4', blob(0.07, 1, 1.4, 1), mats.cream, 0, 0.08, 0.02);
     // bake each bone's rigid parts into one mesh per material (animated face parts and fingers stay live)
-    const live = [...this.lids, ...this.brows.map((b) => b.m), this.grin, this.mouthOpen, ...this.eyes.map((e) => e.pupil), ...this.fingers.L.map((f) => f.g1), ...this.fingers.R.map((f) => f.g1)];
+    const live = [...this.lids, ...this.brows.map((b) => b.m), this.grin, this.mouthOpen, ...this.eyes.map((e) => e.pupil)];
     for (const n in this.bones) { const b = this.bones[n]; bakeGroup(b, [...b.children.filter((c) => c.isBone || c.isSkinnedMesh), ...live]); }
     this.restQ = {};
     for (const n in this.bones) this.restQ[n] = this.bones[n].quaternion.clone();
@@ -7803,8 +7865,8 @@ class Kip {
     if (this.grab > 0.01) {
       const k = this.grab, side = this.grabSide; // reach to board
       P.add('thighL', -1.0 * k).add('thighR', -1.0 * k).addSym('shin', 1.5 * k);
-      if (side >= 0) P.add('armL', 0.4 * k, 0, -1.1 * k).add('foreL', -0.2 * k).s('curlL', 1);
-      if (side <= 0) P.add('armR', 0.4 * k, 0, 1.3 * k).s('curlR', 1);
+      if (side >= 0) P.add('armL', 0.4 * k, 0, -1.1 * k).add('foreL', -0.2 * k).hand('L', 'grip', k);
+      if (side <= 0) P.add('armR', 0.4 * k, 0, 1.3 * k).hand('R', 'grip', k);
       P.add('spine', 0.5 * k); P.a[CH.hipY] -= (/grab$/.test(this.grabKind) ? 0.24 : 0.3) * k; // sink the hips so the hand reaches the deck (feet stay planted: plantFeet)
       // tweaked (held a while): arch back, chin up, the free arm flung out for style
       const tw = (this.tweak || 0) * k;
@@ -7844,13 +7906,26 @@ class Kip {
     this.bones.hips.position.y = 0.6 + P.g('hipY');
     this.bones.hips.position.z = P.g('hipZ');
     this.body.rotation.set(P.g('bodyX') + this.flipX, P.g('bodyY') + this.spinY, P.g('bodyZ') + this.rollZ, 'YXZ');
-    // fingers
+    // fingers: the hand-shape channels, eased (an overlay that sets a fist in one frame still closes over
+    // ~0.1 s), drive three joints a finger; at rest the fingers cascade (the outer ones curl a little more)
+    const hs = this.handS || (this.handS = { L: [0.25, 0, 0, 0], R: [0.25, 0, 0, 0] });
     for (const s of ['L', 'R']) {
-      const curl = clamp(P.g('curl' + s), 0, 1);
+      const h = hs[s];
+      for (let i = 0; i < 4; i++) h[i] = damp(h[i], P.g(HANDCH[i] + s), 22, dt);
+      const curl = clamp(h[0], -0.2, 1.1), th = h[1], pt = clamp(h[2], 0, 1), sp = clamp(h[3], -0.3, 1);
       for (const f of this.fingers[s]) {
-        f.g1.rotation.copy(f.base);
-        if (f.thumb) f.g1.rotation.x += curl * 0.8; else f.g1.rotation.x += curl * 1.1;
-        f.g2.rotation.x = curl * 1.4;
+        let c, ax = 1, bx = 1.3, cx = 0.95, spr;
+        if (f.thumb) { c = clamp(curl * 0.75 + th, -0.9, 1.3); ax = 0.75; bx = 0.85; cx = 0.7; spr = sp * 0.35 - Math.min(0, th) * 0.35; }
+        else {
+          const out = 2 - f.i; // 0 index .. 2 outer finger
+          c = 0.08 + out * 0.06 + curl * (1 + out * 0.06);
+          if (f.i === 2) c = lerp(c, -0.05, pt); else c = Math.max(c, pt * 1.1);
+          spr = sp * (f.i - 1) * 0.3;
+          c = clamp(c, -0.2, 1.25);
+        }
+        e.set(c * ax, f.thumb ? spr * f.sx : 0, f.thumb ? 0 : -spr * f.sx);
+        f.b[0].quaternion.copy(this.restQ[f.b[0].name]).multiply(q.setFromEuler(e));
+        f.b[1].quaternion.setFromAxisAngle(_X, c * bx); f.b[2].quaternion.setFromAxisAngle(_X, c * cx);
       }
     }
     // face
@@ -7873,6 +7948,39 @@ class Kip {
     this.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
     this.pushIK();
     this.grabIK();
+    this.toeIK();
+  }
+
+  // toes on the ground (on foot, grounded: ctx.footGround): when the heel comes up and the toe box would dig
+  // into the ground, bend at the ball of the foot so the toes stay flat; it fades out as the foot lifts away
+  toeIK() {
+    const w = this.ctx.footGround || 0; if (w < 0.01) return;
+    this.root.updateMatrixWorld(true);
+    const rq = this.root.getWorldQuaternion(_qe), up = _a.set(0, 1, 0).applyQuaternion(rq), g0 = this.root.getWorldPosition(_h);
+    const ta = this.toeA || (this.toeA = { L: 0, R: 0 }), dt = this.dtLast;
+    // the procedural run can leave the ball of the foot (or the heel) under the ground at toe-off: lift the
+    // hips that much (eased, quick up and slower down) so the planted foot stands on the ground, not in it
+    let need = 0;
+    for (const s of ['L', 'R']) {
+      const ball = _t.subVectors(this.bones['toe' + s].getWorldPosition(_f), g0).dot(up);
+      const heel = _t.subVectors(this.bones['foot' + s].localToWorld(_f.set(0, -0.105, -0.09)), g0).dot(up);
+      need = Math.max(need, -0.02 - ball, -0.035 - heel);
+    }
+    const lw = need * w, ly = this.liftY || 0;
+    this.liftY = Math.min(0.14, damp(ly, lw, lw > ly ? 40 : 10, dt));
+    if (this.liftY > 1e-4) { this.bones.hips.position.y += this.liftY; this.bones.hips.updateMatrixWorld(true); }
+    for (const s of ['L', 'R']) {
+      const toe = this.bones['toe' + s], tp = toe.getWorldPosition(_f), d = _t.subVectors(tp, g0).dot(up);
+      const near = 1 - smooth(clamp((d - 0.03) / 0.1, 0, 1));
+      const fwd = _b.set(0, 0, 1).applyQuaternion(toe.getWorldQuaternion(_qf));
+      const pitch = Math.asin(clamp(fwd.dot(up), -1, 1)); // < 0: toes pointing down into the ground
+      // eased, at most ~8 deg a frame: a fast stride can't flick the toe box
+      const want = Math.max(-1.0, Math.min(0, pitch)) * near * w, prev = ta[s];
+      ta[s] = prev + clamp(damp(prev, want, 30, dt) - prev, -0.14, 0.14);
+      if (Math.abs(ta[s]) < 1e-4) continue;
+      toe.quaternion.multiply(_qd.setFromAxisAngle(_X, ta[s]));
+      toe.updateMatrixWorld(true);
+    }
   }
 
   // push stroke feet: the back (R) foot plants beside the board and slides back along the ground; the front
@@ -7985,6 +8093,13 @@ class Kip {
     th.updateMatrixWorld(true);
   }
 
+  // QA: the world positions of one shoe's vertices (skinned: ankle + ball of the foot), every step-th
+  shoePoints(s, step = 2) {
+    const m = this.shoes, [i0, i1] = m.geometry.userData.ranges[s], out = [];
+    this.root.updateMatrixWorld(true); m.skeleton.update(); // bone matrices are otherwise only refreshed at render
+    for (let i = i0; i < i1; i += step) out.push(m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.matrixWorld));
+    return out;
+  }
   lookAt(dirX, dirY) { // pupils
     for (const e of this.eyes) { e.pupil.position.x = clamp(dirX, -1, 1) * 0.02; e.pupil.position.y = clamp(dirY, -1, 1) * 0.02; }
   }
@@ -10192,6 +10307,8 @@ class Player {
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
+    // standing or running on the ground on foot: the toes bend flat when the heel comes up (Kip.toeIK)
+    k.ctx.footGround = damp(k.ctx.footGround || 0, mode === 'foot' && this.grounded ? 1 : 0, 14, dt);
     // body rotations: flips, spins, leans
     let flipX = 0, spinY = 0, rollZ = 0;
     if (ON_FOOT(mode) && this.flipAnim > 0) { this.flipAnim = Math.max(0, this.flipAnim - dt * 2.4); flipX = (1 - this.flipAnim) * Math.PI * 2; if (this.flipAnim === 0) flipX = 0; }

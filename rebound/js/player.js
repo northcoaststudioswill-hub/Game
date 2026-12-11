@@ -1853,6 +1853,8 @@ export class Player {
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
+    // standing or running on the ground on foot: the toes bend flat when the heel comes up (Kip.toeIK)
+    k.ctx.footGround = damp(k.ctx.footGround || 0, mode === 'foot' && this.grounded ? 1 : 0, 14, dt);
     // body rotations: flips, spins, leans
     let flipX = 0, spinY = 0, rollZ = 0;
     if (ON_FOOT(mode) && this.flipAnim > 0) { this.flipAnim = Math.max(0, this.flipAnim - dt * 2.4); flipX = (1 - this.flipAnim) * Math.PI * 2; if (this.flipAnim === 0) flipX = 0; }

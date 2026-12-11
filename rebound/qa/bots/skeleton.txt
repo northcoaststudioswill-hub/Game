@@ -1,0 +1,44 @@
+// Kip's full skeleton (js/character.js): three fingers and a thumb on each hand with three joints each, and a
+// ball-of-the-foot toe joint in each shoe, all real bones in the skinned skeleton. Hand shapes read the way
+// they should (a point leaves the index finger out, a fist closes every tip on the palm, an open hand spreads
+// them), they change smoothly, and the toes bend flat on the ground when the heel comes up (tiptoe on the gem,
+// toe-off in a run) without the shoe sinking into the ground; on the board they stay straight.
+return (async()=>{ const g=game,P=g.player,K=g.kip,V=P.pos.constructor,out=[]; const ok=(c,w)=>{ out.push((c?'PASS ':'FAIL ')+w); return c; };
+g.opening.cine=false; g.opening.line=false; g.missions.s.intro=1; g.firstday.on=false;
+const names=K.skeleton.bones.map(b=>b.name);
+const fing=names.filter(n=>/^fing[LR][0-3]_[123]$/.test(n));
+ok(fing.length===24 && names.includes('toeL') && names.includes('toeR'), `skeleton: ${names.length} bones, ${fing.length} finger joints (4 digits x 3 joints x 2 hands) and both toes`);
+T.place(0,0.1,-20,0,'foot'); for(let i=0;i<30;i++) T.frame({});
+const Z=new V();
+const pose=(clip,n=40,extra)=>{ K.weights={[clip]:1}; K.target=clip; K.ctx.fidW=0; K.ctx.fid=null; Object.assign(K.ctx,extra||{}); for(let i=0;i<n;i++) K.update(1/60,Z); K.root.updateMatrixWorld(true); };
+const tip=(s,f)=>{ const b=K.bones[`fing${s}${f}_3`]; return b.localToWorld(new V(0,-0.05,0)); };
+const palm=(s)=>K.bones['hand'+s].localToWorld(new V(0.06*(s==='L'?1:-1),-0.06,0));
+const reach=(s,f)=>tip(s,f).distanceTo(palm(s));
+pose('point'); const pi=reach('R',2), po=Math.max(reach('R',0),reach('R',1));
+ok(pi>po+0.05, `pointing: the index finger stays out (tip ${(pi*100).toFixed(0)} cm from the palm, the others ${(po*100).toFixed(0)})`);
+pose('wary'); const fist=Math.max(...[0,1,2].map(f=>reach('R',f)));
+pose('shrug'); const open=Math.min(...[0,1,2].map(f=>reach('R',f))), fan=tip('R',0).distanceTo(tip('R',2));
+pose('idle'); const fanR=tip('R',0).distanceTo(tip('R',2));
+ok(fist<open-0.04, `a fist closes every fingertip in (${(fist*100).toFixed(0)} cm) where an open hand reaches out (${(open*100).toFixed(0)} cm)`);
+ok(fan>fanR+0.01, `an open hand spreads the fingers (${(fan*100).toFixed(0)} cm across the tips, relaxed ${(fanR*100).toFixed(0)})`);
+// smooth: fist to open hand, no finger joint turns more than 15 deg a frame
+pose('wary'); const prev={}; let worst=0; for(const n of fing) prev[n]=K.bones[n].quaternion.clone();
+K.play('shrug',0.2); for(let i=0;i<40;i++){ K.update(1/60,Z); for(const n of fing){ const a=K.bones[n].quaternion.angleTo(prev[n])*57.3; worst=Math.max(worst,a); prev[n].copy(K.bones[n].quaternion); } }
+ok(worst<15, `fist to open hand eases (worst finger joint ${worst.toFixed(1)} deg a frame)`);
+// toes: tiptoe on the gem: heel up, the toe box flat on the ground
+const toePitch=(s)=>{ const q=K.bones['toe'+s].getWorldQuaternion(new K.root.quaternion.constructor()); return Math.asin(new V(0,0,1).applyQuaternion(q).y)*57.3; };
+const footPitch=(s)=>{ const q=K.bones['foot'+s].getWorldQuaternion(new K.root.quaternion.constructor()); return Math.asin(new V(0,0,1).applyQuaternion(q).y)*57.3; };
+const ground=()=>K.root.getWorldPosition(new V()).y;
+const lowest=(s)=>Math.min(...K.shoePoints(s,3).map(v=>v.y))-ground();
+K.ctx.footGround=1; K.toeA={L:0,R:0}; pose('crystal',60,{footGround:1});
+ok(footPitch('L')<-8 && Math.abs(toePitch('L'))<6, `tiptoe on the gem: heel up (foot ${footPitch('L').toFixed(0)} deg), toes flat (${toePitch('L').toFixed(0)} deg)`);
+ok(lowest('L')>-0.05, `the bent shoe stays out of the ground (standing: -4 cm, sole sunk a touch for contact) (lowest ${(lowest('L')*100).toFixed(1)} cm)`);
+// running: the toes bend through toe-off, and no shoe sinks into the ground
+T.place(0,0.1,-20,0,'foot'); for(let i=0;i<20;i++) T.frame({});
+let minToe=0, sink=0; for(let i=0;i<150;i++){ T.frame({ly:-1}); if(P.grounded){ minToe=Math.min(minToe,K.toeA.L,K.toeA.R); sink=Math.min(sink,lowest('L'),lowest('R')); } }
+ok(minToe<-0.2, `running: the toes bend at toe-off (up to ${(-minToe*57.3).toFixed(0)} deg)`);
+ok(sink>-0.075, `running: no shoe sinks into the ground (was -18 cm: toe first through it) (lowest ${(sink*100).toFixed(1)} cm)`);
+// board: toes straight, soles flat on the deck
+T.place(0,0.1,-20,0,'board'); for(let i=0;i<60;i++) T.frame({});
+ok(Math.abs(K.toeA.L)<0.02 && Math.abs(K.toeA.R)<0.02, `on the board the toes stay straight (${(K.toeA.L*57.3).toFixed(1)}, ${(K.toeA.R*57.3).toFixed(1)} deg)`);
+return out; })();

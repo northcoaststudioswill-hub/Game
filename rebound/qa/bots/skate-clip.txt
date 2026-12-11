@@ -8,8 +8,8 @@ const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 const v=new V(), up=new V(), q=new M.spin.quaternion.constructor();
 const bp=M.geo.morphAttributes.position[0]; let deckTop=-9; for(let i=0;i<bp.count;i++){ if(Math.abs(bp.getX(i))<0.08&&Math.abs(bp.getZ(i))<0.3) deckTop=Math.max(deckTop,bp.getY(i)); }
 const meshesUnder=(o)=>{ const a=[]; o.traverse(m=>{ if(m.isMesh && m.geometry?.attributes.position && m.visible && !m.material?.side) a.push(m); }); return a; };
-const shoes={L:meshesUnder(K.bones.footL), R:meshesUnder(K.bones.footR)};
-const lowest=(ms,dir,orig)=>{ let mn=1e9; for(const m of ms){ const pa=m.geometry.attributes.position; for(let i=0;i<pa.count;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld); const d=(v.x-orig.x)*dir.x+(v.y-orig.y)*dir.y+(v.z-orig.z)*dir.z; if(d<mn) mn=d; } } return mn; };
+const shoes={L:'L', R:'R'}; // the shoes are skinned (ankle + ball of the foot): one mesh, a vertex range per foot
+const lowest=(side,dir,orig)=>{ let mn=1e9; for(const w of K.shoePoints(side)){ v.copy(w); const d=(v.x-orig.x)*dir.x+(v.y-orig.y)*dir.y+(v.z-orig.z)*dir.z; if(d<mn) mn=d; } return mn; };
 const S={};
 const sample=(label)=>{
   K.root.updateMatrixWorld(true); M.group.updateMatrixWorld(true); up.set(0,1,0).applyQuaternion(M.spin.getWorldQuaternion(q));

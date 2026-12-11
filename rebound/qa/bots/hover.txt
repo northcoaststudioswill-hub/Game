@@ -30,7 +30,7 @@ const meshes=(o)=>{ const a=[]; o.traverse(m=>{ if(m.isMesh&&m.geometry.attribut
 const shoes=[...meshes(K.bones.footL),...meshes(K.bones.footR)], v=new V();
 let lo=9,hi=-9; for(let f=0;f<90;f++){ T.frame({}); K.root.updateMatrixWorld(true); M.group.updateMatrixWorld(true);
   const up=new V(0,1,0).applyQuaternion(M.spin.getWorldQuaternion(new M.spin.quaternion.constructor())), deck=new V(0,0.026,0).applyMatrix4(M.spin.matrixWorld);
-  for (const set of [meshes(K.bones.footL),meshes(K.bones.footR)]) { let mn=9; for(const m of set){ const pa=m.geometry.attributes.position; for(let i=0;i<pa.count;i+=3){ v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld); mn=Math.min(mn,v.sub(deck).dot(up)); } } lo=Math.min(lo,mn); hi=Math.max(hi,mn); } }
+  for (const s of ['L','R']) { let mn=9; for(const w of K.shoePoints(s,3)) mn=Math.min(mn,v.copy(w).sub(deck).dot(up)); lo=Math.min(lo,mn); hi=Math.max(hi,mn); } }
 ok(lo>-0.03 && hi<0.03, `soles stay on the deck through the bob (${(lo*100).toFixed(1)} to ${(hi*100).toFixed(1)} cm)`);
 // 6. in the air the pool fades
 T.run(8/60,{},{0:['A'],6:['-A']}); T.run(0.3,{}); ok(P.state==='air' && M.pool.material.opacity<0.15, `the pool fades in the air (${M.pool.material.opacity.toFixed(2)})`);

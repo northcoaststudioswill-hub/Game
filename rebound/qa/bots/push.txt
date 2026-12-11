@@ -23,7 +23,7 @@ ok(turn>0.6, `body turns toward travel (${turn.toFixed(2)} rad)`);
   const inv=new (M.spin.matrixWorld.constructor)(); let bad=0, n=0, toe=1;
   T.place(-66,-3.95,-72.5,Math.PI/2,'board',[1,0,0]); P.state='ground'; T.run(0.1,{});
   for(let f=0;f<200;f++){ T.frame(f<140?{ly:-1}:{}); if(K.ctx.push<0.02) continue; n++; K.root.updateMatrixWorld(true); M.group.updateMatrixWorld(true); inv.copy(M.spin.matrixWorld).invert();
-    let hit=0; for(const m of shoe){ const pa=m.geometry.attributes.position; for(let i=0;i<pa.count;i+=2){ v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); if(Math.abs(v.x)<dx-0.01&&Math.abs(v.z)<dz-0.02&&v.y<0.021&&v.y>-0.046) hit++; } }
+    let hit=0; for(const w of K.shoePoints('R')){ v.copy(w).applyMatrix4(inv); if(Math.abs(v.x)<dx-0.01&&Math.abs(v.z)<dz-0.02&&v.y<0.021&&v.y>-0.046) hit++; }
     if(hit>20) bad++;
     if(K.ctx.push>0.95){ const fwd=new V(0,0,1).applyQuaternion(M.spin.quaternion); for(const s of ['L','R']){ const t=new V(0,0,1).applyQuaternion(K.bones['foot'+s].getWorldQuaternion(new M.spin.quaternion.constructor())); t.y=0; toe=Math.min(toe,t.normalize().dot(fwd)); } } }
   ok(n>60 && bad===0, `the pushing shoe never passes through the deck (${bad} of ${n} frames)`);
