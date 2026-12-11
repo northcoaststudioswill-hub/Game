@@ -28,8 +28,16 @@ const cowl = (c, col) => ({ t: 0, noBody: true, col, kind: 2, extra: [EL(B.cowl,
 const robe = (c, col, o = {}) => {
   const ex = [c.skirt(.6, .0, .092 * (o.w || 1), .168 * (o.flare || 1), 1.08)];
   for (let i = 0; i < 2; i++) ex.push(RC(B.farmL + i * 4, c.elb[i].clone().lerp(c.sh[i], .25), c.wr[i].clone().addScaledVector(c.dir[i], .05), .04, .074 * (o.bell || 1)));
+  // trim: a band at the hem with a second line above it, and cuffs, in the wearer's accent. A Cantor's robe also has a stole
+  // down the front: a dark strip edged in the accent, with a row of bright lozenges, one for each of the seven seats and then again.
+  const base = o.colFn || (() => col), T = o.trim, H = c.H, hi = T && T.map(v => Math.min(1, v * 1.45 + .08)), lo = T && T.map(v => v * .42);
+  const colFn = !T ? o.colFn : (x, y, z) => {
+    if (y < .05 * H || band(y, .08 * H, .0055 * H) > .3) return T;
+    for (let i = 0; i < 2; i++) { const t = c.armT(x, y, z, i) / c.armLen; if (t > .2 && c.armR(x, y, z, i) < .11 * H) { if (t > .87) return T; break; } }
+    if (o.stole && z > 0 && Math.abs(x) < .026 * H && y > .1 * H && y < .79 * H) { const m = ((y / H - .1) / .0985) % 1; return Math.hypot(x / H / .015, (m - .5) / .2) < 1 ? hi : Math.abs(x) > .019 * H ? T : lo; }
+    return base(x, y, z); };
   return {
-    t: .022, col, kind: 3, extra: ex, colFn: o.colFn, reg: (x, y) => Math.max(.018 - y, y - .868 * c.H),
+    t: .022, col, kind: 3, extra: ex, colFn, reg: (x, y) => Math.max(.018 - y, y - .868 * c.H),
     fold: (x, y, z) => { const a = Math.atan2(x, z), lo = sst(.62 * c.H, .3 * c.H, y); return .013 * lo * Math.sin(a * (o.folds || 11) + n3(x * 4, y * 2.5, z * 4) * 4) + wr(x, y, z, .005); }
   };
 };
@@ -56,6 +64,9 @@ const odeTrim = (c, x, y, z) => {
   if (Math.abs(y - .79 * H) < .0065 * H && ax < .11 * H) return dk;
   return null;
 };
+// the legs: cloth wound round the shins, a patch pocket on the outside of the left thigh
+const odeLegs = (c, x, y, z) => { const H = c.H, L = ODE_LOOK.legs; if (y > .075 * H && y < .215 * H) return ((y / H - .075) / .028) % 1 < .5 ? L.map(v => v * 1.45 + .02) : L.map(v => v * .8);
+  if (x > .045 * H && y > .325 * H && y < .395 * H && z > -.035 * H && z < .04 * H) return y > .383 * H ? L.map(v => v * .6) : L.map(v => v * 1.4 + .015); return null; };
 const odeKnee = (c, x, y, z) => Math.abs(y - .3 * c.H) < .012 * c.H || Math.abs(y - .27 * c.H) < .006 * c.H;
 
 // Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
@@ -74,7 +85,7 @@ export const CAST = [
     name: 'Ode', cell: .013, H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
     toon: 1, face: { w: .98, jw: .86, ck: 1, br: .9, ns: .92, jl: .95, mw: .98, stubble: 0 }, hair: { style: 'fluffy', col: [.15, .09, .06], line: -.012 },
     control: 0,
-    pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : ODE_LOOK.legs },
+    pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : odeLegs(c, x, y, z) || ODE_LOOK.legs },
     shirt(c, ODE_LOOK.shirt),
     jacket(c, ODE_LOOK.coat, {
       open: .03, bot: .42, shape: (x, y, z) => odeShape(c, x, y, z), colFn: (x, y, z) => odeStrap(c, x, y) ? STRAP : odeBelt(c, y) && z > 0 ? (Math.abs(x) < .02 * c.H ? BRASS : STRAP) : odeBurn(c, x, y, z) || odeTrim(c, x, y, z) || ODE_LOOK.coat, tape: maxOf(
@@ -102,7 +113,7 @@ export const CAST = [
   {
     name: 'Hollis', H: 2.0, sw: .92, hw: .95, mass: .9, arm: 1.06, skin: [.82, .8, .76], tintFace: .9, boots: [.03, .03, .03],
     face: { w: .94, jw: .92, ck: 1.1, jl: 1.12 }, hair: { style: 'none' }, control: .9, zext: .44, topExt: .18, cantor: true,
-    pieces: c => [robe(c, INDIGO, { colFn: (x, y, z) => (Math.abs(x) < .02 * c.H && z > 0 && y < .8 * c.H) ? [.5, .37, .14] : INDIGO }),
+    pieces: c => [robe(c, INDIGO, { trim: [.5, .37, .14], colFn: (x, y, z) => (Math.abs(x) < .02 * c.H && z > 0 && y < .8 * c.H) ? [.5, .37, .14] : INDIGO }),
     hoodUp(c, [.14, .1, .3], { deep: .12, peak: .06, kind: 3 })],
     pers: { cad: 1, stride: .2, arm: .08, head: .12, slouch: -.02, asym: 0, breath: .1, armRest: .55, elbow: .1, turn: 3, walk: 1.5, tilt: 0, restless: 0, still: 1 },
     echo: { base: .6, cols: [[.18, .1, .32], [.06, .04, .12]], add: false, tall: 1.07 }
@@ -110,7 +121,7 @@ export const CAST = [
   {
     name: 'Orsolo', H: 1.88, sw: 1.12, hw: 1.06, mass: 1.22, skin: [.8, .78, .74], tintFace: .9, boots: [.03, .03, .03],
     face: { w: 1.06, jw: 1.1 }, hair: { style: 'none' }, control: .9, zext: .46, topExt: .1, cantor: true,
-    pieces: c => [robe(c, [.09, .07, .2], { w: 1.12, flare: 1.08, bell: 1.15, folds: 8 }),
+    pieces: c => [robe(c, [.09, .07, .2], { w: 1.12, flare: 1.08, bell: 1.15, folds: 8, trim: [.52, .39, .15], stole: 1 }),
     { t: .046, col: [.48, .35, .13], kind: 3, reg: (x, y, z) => Math.max(.69 * c.H - y - .02 * Math.sin(Math.atan2(x, z) * 6), y - .872 * c.H, c.armCut(x, y, z, .5)), fold: (x, y, z) => wr(x, y, z, .008, .6) },
     hoodUp(c, [.12, .09, .26], { deep: .1, kind: 3 })],
     pers: { cad: .9, stride: .22, arm: .05, head: .1, slouch: .03, asym: 0, breath: .12, armRest: .5, elbow: .1, turn: 3, walk: 1.4, tilt: 0, restless: 0, still: 1, clasp: 1 },
@@ -147,14 +158,14 @@ export const CAST = [
 export const STILLED = {
   name: 'Stilled', H: 1.7, sw: .96, hw: 1, mass: 1, skin: [.62, .57, .54], iris: [.75, .75, .78], boots: [.5, .49, .47], cell: .017,
   face: { w: 1, jw: .95, ck: 1.05, br: .9, ns: 1.05, jl: 1 }, hair: { style: 'none' }, control: .45, zext: .36,
-  pieces: c => [trousers(c, [.55, .54, .52]), robe(c, BONE, { w: .95, flare: .8, bell: .85, folds: 7 }), hoodUp(c, [.66, .64, .6], { deep: .08 })],
+  pieces: c => [trousers(c, [.55, .54, .52]), robe(c, BONE, { w: .95, flare: .8, bell: .85, folds: 7, trim: [.52, .52, .56] }), hoodUp(c, [.66, .64, .6], { deep: .08 })],
   pers: { cad: 1.6, stride: .36, arm: .25, head: .15, slouch: .12, asym: 0, breath: .15, armRest: .62, elbow: .12, turn: 7, walk: 1.8, tilt: 0, restless: 0, headDown: .15, k: .6 },
   echo: { base: .08, cols: [[.2, .12, .3], [.15, .15, .17]], add: false }
 };
 export const BELLWARDEN = {
   name: 'Bellwarden', H: 2.1, sw: 1.25, hw: 1.1, mass: 1.45, arm: 1.05, skin: [.6, .55, .52], boots: [.05, .05, .05], cell: .018,
   face: { w: 1.1, jw: 1.15 }, hair: { style: 'none' }, control: .6, zext: .46, topExt: .14,
-  pieces: c => [robe(c, [.2, .21, .25], { w: 1.2, flare: 1.15, bell: 1.2, folds: 9 }), hoodUp(c, [.17, .18, .22], { deep: .14, peak: .05 })],
+  pieces: c => [robe(c, [.2, .21, .25], { w: 1.2, flare: 1.15, bell: 1.2, folds: 9, trim: [.46, .4, .28] }), hoodUp(c, [.17, .18, .22], { deep: .14, peak: .05 })],
   pers: { cad: 1.1, stride: .3, arm: .15, head: .1, slouch: .1, asym: 0, breath: .2, armRest: .55, elbow: .2, turn: 4, walk: 1.4, tilt: 0, restless: 0, k: .7 },
   echo: { base: .25, cols: [[.14, .08, .26], [.06, .06, .07]], add: false, tall: 1.03 }
 };
@@ -164,7 +175,7 @@ export const BELLWARDEN = {
 export const VELL = {
   name: 'Vell', H: 1.96, sw: 1.32, hw: 1.14, mass: 1.38, arm: 1.02, neck: .8, skin: [.78, .72, .64], tintFace: .85, boots: [.04, .03, .02],
   face: { w: 1.1, jw: 1.16, ck: 1.02, br: 1.1, ns: .98 }, hair: { style: 'none' }, control: .85, zext: .52, topExt: .14, cantor: true,
-  pieces: c => [robe(c, [.27, .16, .08], { w: 1.3, flare: 1.42, bell: 1.25, folds: 5, colFn: (x, y, z) => {
+  pieces: c => [robe(c, [.27, .16, .08], { w: 1.3, flare: 1.42, bell: 1.25, folds: 5, trim: [.66, .5, .2], stole: 1, colFn: (x, y, z) => {
     const lip = band(y, .045 * c.H, .014 * c.H) + band(y, .09 * c.H, .006 * c.H) + band(y, .14 * c.H, .004 * c.H);
     return lip > .3 ? [.66, .46, .2] : (Math.abs(x) < .016 * c.H && z > 0) ? [.12, .07, .04] : [.27, .16, .08]; } }),
   { t: .058, col: [.3, .48, .4], kind: 3, reg: (x, y, z) => Math.max(.6 * c.H - y - .03 * Math.cos(Math.atan2(x, z) * 5), y - .875 * c.H, c.armCut(x, y, z, .55)), fold: (x, y, z) => wr(x, y, z, .008, .5),
@@ -178,7 +189,7 @@ export const VELL = {
 export const MERETH = {
   name: 'Mereth', H: 2.14, sw: .84, hw: .9, mass: .8, arm: 1.1, neck: 1.1, skin: [.84, .84, .8], tintFace: .9, boots: [.03, .03, .03],
   face: { w: .9, jw: .86, ck: 1.14, jl: 1.1, ns: 1.08 }, hair: { style: 'none' }, control: .9, zext: .5, topExt: .2, cantor: true,
-  pieces: c => [robe(c, [.36, .4, .37], { w: .95, flare: 1.05, bell: 1.1, folds: 14, colFn: (x, y, z) => {
+  pieces: c => [robe(c, [.36, .4, .37], { w: .95, flare: 1.05, bell: 1.1, folds: 14, trim: [.62, .7, .42], stole: 1, colFn: (x, y, z) => {
     const k = sst(.05 * c.H, .55 * c.H, y), m = n3(x * 10, y * 6, z * 10) > .66 ? .08 : 0;
     return [.1 + .28 * k + m * .4, .11 + .31 * k + m, .1 + .27 * k + m * .5]; } }),
   { t: 0, noBody: true, col: [.16, .17, .16], kind: 3, extra: [RC(B.chest, V(0, .8 * c.H, -.07 * c.H), V(0, .02 * c.H, -.15 * c.H), .085 * c.H, .17 * c.H, 1.5, .28)], reg: () => -1,
@@ -194,7 +205,7 @@ export const MERETH = {
 export const CORRA = {
   name: 'Corra', H: 1.9, sw: 1.24, hw: 1.1, mass: 1.25, arm: 1.08, neck: .9, skin: [.92, .9, .86], tintFace: .96, boots: [.05, .04, .03],
   face: { w: 1.04, jw: 1.1, ck: 1.04, br: 1.04, ns: 1 }, hair: { style: 'none' }, control: .85, zext: .5, topExt: .14, cantor: true,
-  pieces: c => [robe(c, [.36, .22, .14], { w: 1.2, flare: 1.2, bell: 1.12, folds: 8, colFn: (x, y, z) => {
+  pieces: c => [robe(c, [.36, .22, .14], { w: 1.2, flare: 1.2, bell: 1.12, folds: 8, trim: [.85, .42, .12], stole: 1, colFn: (x, y, z) => {
     const k = sst(.02 * c.H, .45 * c.H, y), m = n3(x * 12, y * 12, z * 12) > .68 ? .05 : 0, ember = band(y, .07 * c.H, .01 * c.H) > .4 ? .25 : 0; return [.05 + .2 * k + m + ember, .035 + .1 * k + m * .5 + ember * .35, .03 + .05 * k]; } }),
   { t: .045, col: [.15, .1, .07], kind: 3, reg: (x, y, z) => Math.max(.12 * c.H - y, y - .7 * c.H, .015 * c.H - z, Math.abs(x) - .19 * c.H * (y > .55 * c.H ? .7 : 1)), fold: (x, y, z) => wr(x, y, z, .005),
     colFn: (x, y, z) => n3(x * 8, y * 18, z * 8) > .62 ? [.9, .88, .82] : band(y, .55 * c.H, .01 * c.H) > .3 ? [.55, .42, .22] : [.15, .1, .07] },
@@ -209,7 +220,7 @@ export const CORRA = {
 export const AUREL = {
   name: 'Aurel', H: 2.04, sw: .96, hw: .95, mass: .9, arm: 1.1, neck: 1.12, skin: [.8, .78, .76], tintFace: .9, boots: [.04, .04, .05],
   face: { w: .92, jw: .94, ck: 1.1, ns: 1.08 }, hair: { style: 'none' }, control: .9, zext: .46, topExt: .1, cantor: true,
-  pieces: c => [robe(c, [.2, .24, .32], { w: 1.04, flare: 1.12, bell: 1.12, folds: 14, colFn: (x, y, z) => band(y, .07 * c.H, .008 * c.H) > .3 ? [.62, .6, .58] : band(y, .1 * c.H, .004 * c.H) > .3 ? [.5, .4, .24] : [.2, .24, .32] }),
+  pieces: c => [robe(c, [.2, .24, .32], { w: 1.04, flare: 1.12, bell: 1.12, folds: 14, trim: [.74, .76, .8], stole: 1, colFn: (x, y, z) => band(y, .07 * c.H, .008 * c.H) > .3 ? [.62, .6, .58] : band(y, .1 * c.H, .004 * c.H) > .3 ? [.5, .4, .24] : [.2, .24, .32] }),
   { t: .035, col: [.86, .84, .8], kind: 3, reg: (x, y, z) => Math.max(.79 * c.H - y, y - .86 * c.H, c.armCut(x, y, z, .5)), fold: (x, y, z) => wr(x, y, z, .005) }],
   pers: { cad: .85, stride: .28, arm: .1, head: .3, slouch: .12, asym: .2, breath: .12, armRest: .5, elbow: .2, turn: 2.6, walk: 1.4, tilt: .22, restless: 0, still: .9 },
   echo: { base: .3, cols: [[.3, .5, .62], [.06, .07, .1]], add: false, tall: 1.03 }
@@ -221,7 +232,7 @@ export const AUREL = {
 export const ISMAY = {
   name: 'Ismay', H: 2.0, sw: .9, hw: .92, mass: .85, arm: 1.06, neck: 1.05, skin: [.88, .84, .82], tintFace: .92, boots: [.04, .04, .05],
   face: { w: .94, jw: .9, ck: 1.08, ns: 1.02 }, hair: { style: 'none' }, control: .9, zext: .46, topExt: .14, cantor: true,
-  pieces: c => [robe(c, [.6, .56, .68], { w: 1.0, flare: 1.08, bell: 1.08, folds: 12, colFn: (x, y, z) => {
+  pieces: c => [robe(c, [.6, .56, .68], { w: 1.0, flare: 1.08, bell: 1.08, folds: 12, trim: [.36, .22, .58], stole: 1, colFn: (x, y, z) => {
     const btn = Math.abs(x) < .008 * c.H && z > 0 && y > .45 * c.H && (y / c.H * 40 % 1) < .3; return btn ? [.3, .22, .45] : band(y, .05 * c.H, .006 * c.H) > .3 ? [.36, .3, .5] : [.6, .56, .68]; } }),
   { t: .03, col: [.9, .88, .92], kind: 3, reg: (x, y, z) => Math.max(.8 * c.H - y, y - .87 * c.H, c.armCut(x, y, z, .5)), fold: (x, y, z) => wr(x, y, z, .004) },
   hoodUp(c, [.9, .88, .92], { deep: .07, peak: .06, kind: 3 })],
@@ -233,7 +244,7 @@ export const ISMAY = {
 export const HOLLIS = {
   name: 'Hollis', H: 2.02, sw: 1.08, hw: 1.02, mass: 1.15, skin: [.88, .86, .84], tintFace: .95, boots: [.03, .03, .03],
   face: { w: .98, jw: 1.02, ck: 1.06, ns: 1.06 }, hair: { style: 'none' }, control: .95, zext: .46, topExt: .12, cantor: true,
-  pieces: c => [robe(c, [.74, .72, .78], { w: 1.1, flare: 1.12, bell: 1.2, folds: 10 }),
+  pieces: c => [robe(c, [.74, .72, .78], { w: 1.1, flare: 1.12, bell: 1.2, folds: 10, trim: [.6, .44, .16], stole: 1 }),
   { t: .05, col: [.55, .4, .16], kind: 3, reg: (x, y, z) => Math.max(.7 * c.H - y - .02 * Math.sin(Math.atan2(x, z) * 7), y - .86 * c.H, c.armCut(x, y, z, .5)), fold: (x, y, z) => wr(x, y, z, .008, .6) },
   hoodUp(c, [.24, .12, .4], { deep: .12, kind: 3 })],
   pers: { cad: .8, stride: .2, arm: .04, head: .12, slouch: -.02, asym: 0, breath: .1, armRest: .5, elbow: .1, turn: 3, walk: 1.4, tilt: 0, restless: 0, still: 1, clasp: 1 },
