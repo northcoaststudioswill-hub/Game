@@ -8,7 +8,7 @@ const tot={g:0,runs:0,hits:0,ab:0,hr:0,grd:0,k:0,bb:0,pa:0,fly:0,foul:0,hold:0,f
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 for(let g=0;g<N;g++){
  const pool=shuffle(ROSTER.slice());const ar=ARENAS[g%3];
- const G=new Game({arena:ar,teams:[{name:'A',roster:pool.slice(0,5)},{name:'B',roster:pool.slice(5,10)}],innings:7});
+ const G=new Game({arena:ar,teams:[{name:'A',roster:pool.slice(0,5)},{name:'B',roster:pool.slice(5,10)}],innings:7,fielders:process.env.SOLO?'solo':'full'});
  let steps=0,by=tot.by[ar.id]=tot.by[ar.id]||{runs:0,hr:0,grd:0,g:0,hits:0,ab:0};let outsInPlay=0;
  while(!G.over&&steps<2e6){G.update(1/60);steps++;
   for(const e of G.ev){

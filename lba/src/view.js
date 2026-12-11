@@ -122,12 +122,16 @@ class View{
   let bi=0;for(const c of G.off.roster){if(onb.has(c.id))continue;const m=this.model(oi+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
    if(offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5)){poseBy(CELEB,c,'cheer')(t+bi*1.7,p);m.expr='h';m.exc=true}else if(offSad&&G.pt<1.2){poseBy(MOPE,c,'sad')(t+bi,p);m.expr='s'}else poseBy(IDLEP,c,bi%2?'lean':'idle')(t+bi*2.1,p);
    applyPose(m,p,Math.min(1,dt*10));this.put(m,A.hw-.62,-.7-bi*.95,-Math.PI/2-.35,1);bi++}
+  /* JUST THE PITCHER: the rest of the side in the field watches from the other wall */
+  if(G.solo&&G.wall)G.wall.forEach((c,i)=>{const m=this.model(di+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
+   if(defHappy){poseBy(CELEB,c,'cheer')(t+i*1.7,p);m.expr='h';m.exc=true}else if(defSad&&G.pt<1.4){poseBy(MOPE,c,'sad')(t+i,p);m.expr='s'}else poseBy(IDLEP,c,i%2?'lean':'idle')(t+i*2.3,p);
+   applyPose(m,p,Math.min(1,dt*10));this.put(m,-(A.hw-1.7),.3-i*.8,Math.PI/2+.35,1);flame(c,-(A.hw-1.7),.3-i*.8,m)});
   for(const k in this.models){const m=this.models[k];if(m.used)animExtras(m,t,dt,m.spd||0,m.exc)}
   /* --- the ball --- */
   let bx=B.x,by=B.y,bz=B.z,vis=B.vis!==false&&B.st!=='gone';const V=this._v||(this._v=new T3.Vector3());
   const hand=(f)=>{const m=this.models[di+':'+f.ch.id];if(!m)return;m.J.hR.getWorldPosition(V);bx=V.x;by=V.y;bz=V.z};
   if(pre)hand(G.fld[0]);
-  else if(ph==='call'){hand(G.fld[1]);if(G.pt>.5){const cx=bx,cy=by,cz=bz;hand(G.fld[0]);const u=clamp((G.pt-.5)/.4,0,1);bx=lerp(cx,bx,u);bz=lerp(cz,bz,u);by=lerp(cy,by,u)+Math.sin(u*Math.PI)*.7}}
+  else if(ph==='call'){if(G.solo){bx=clamp(G.F.x,-.8,.8);by=.07;bz=1.5}else hand(G.fld[1]);if(G.pt>.5){const cx=bx,cy=by,cz=bz;hand(G.fld[0]);const u=clamp((G.pt-.5)/.4,0,1);bx=lerp(cx,bx,u);bz=lerp(cz,bz,u);by=lerp(cy,by,u)+Math.sin(u*Math.PI)*.7}}
   else if((live||ph==='dead')&&B.st==='held'&&G.holder>=0)hand(G.fld[G.holder]);
   else if(ph==='switch'){vis=false}
   this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);

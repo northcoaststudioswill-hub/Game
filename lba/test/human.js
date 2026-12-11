@@ -7,10 +7,10 @@ const gauss=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.co
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function run(sd,mix,diff,N,label){const tot={runs:0,opp:0,hits:0,ab:0,hr:0,grd:0,k:0,w:0,perfect:0,bunts:0,byA:{}};
  for(let g=0;g<N;g++){const pool=shuffle(ROSTER.slice()),ar=ARENAS[g%3];
-  const G=new Game({arena:ar,diff,teams:[{name:'A',roster:pool.slice(0,5),human:true},{name:'B',roster:pool.slice(5,10)}]});let plan=null,n=0;const A=tot.byA[ar.id]=tot.byA[ar.id]||{hr:0,runs:0,g:0};A.g++;
+  const G=new Game({arena:ar,diff,fielders:process.env.SOLO?'solo':'full',teams:[{name:'A',roster:pool.slice(0,5),human:true},{name:'B',roster:pool.slice(5,10)}]});let plan=null,n=0;const A=tot.byA[ar.id]=tot.byA[ar.id]||{hr:0,runs:0,g:0};A.g++;
   while(!G.over&&n++<1e6){
    if(G.off.human){ // hitting like a person
-    if(G.phase==='flight'){if(!plan){const F=G.F,see=G.inZone(F.x+gauss()*.06,F.y+gauss()*.06,.02);const t=r();plan={go:see,u:1+gauss()*sd/1000/G.T,type:t<mix[0]?'soft':t<mix[0]+mix[1]?'aim':'power'};G.batAim=plan.type==='aim'?(r()<.5?-1:1):plan.type==='soft'?[-2,-1,1,2][Math.floor(r()*4)]:Math.floor(r()*5)-2}
+    if(G.phase==='flight'){if(!plan){const F=G.F,see=G.inZone(F.x+gauss()*.06,F.y+gauss()*.06,.02);const t=r();plan={go:see,u:1+gauss()*sd/1000/G.T,type:t<mix[0]?'soft':t<mix[0]+mix[1]?'aim':'power'};G.batAim=process.env.SOLO&&plan.type!=='power'?[-2,-2,-1][Math.floor(r()*3)]:plan.type==='aim'?(r()<.5?-1:1):plan.type==='soft'?[-2,-1,1,2][Math.floor(r()*4)]:Math.floor(r()*5)-2}
      if(plan.go&&!G.bunted&&G.u>=plan.u){G.bunt(plan.type)}}else plan=null;
     if(G.phase==='live'&&G.live.t>1.2&&!G.live.asked){G.live.asked=1}}
    else{ // fielding like a person: half a second to pick, then the sensible throw

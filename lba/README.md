@@ -20,6 +20,15 @@ Open `index.html` (it loads `three.min.js` from the same folder). No server, no 
 - **Home run**: on the fly off the home run wall. The far wall in the Basement, the fence in the Side Lot (off it or over it), any fair wall of the house in the Living Room.
 - **Ground rule double**: a ball that rolls or bounces into a wall.
 
+## In the field: JUST THE PITCHER or FULL FIELD
+
+Will, Dec 11: "when me and my buddy played as kids, there was no fielders", then "try it without throwing to bases, you field and run to where you need to go".
+
+- **JUST THE PITCHER** (the default now). The pitcher is the whole defense. Nobody throws. The pitcher fields the ball and runs it to a base (tap the base) or at a runner (TAG). The other four stand along the third base wall and react.
+- **FULL FIELD.** The first version: the four hitters cover home, first, second and third, and you throw.
+
+The rules are the same in both (tag a base, tag the runner, holds, forces, doubles). To keep JUST THE PITCHER from being a home run derby the ball is deader, runners are a little slower, the pitcher is a little quicker, and POWER has a smaller sweet spot. Those are the `s...` numbers in `TUNE` in `src/core.js`. In simulation it is the easier game to hit in: a decent player hits about .48 against .34 with a full field.
+
 Two things the rules needed that Will did not spell out, so they are ours and easy to change:
 
 - **Lantern ghost.** With four hitters and three bases, the hitter due up can still be on base. Their ghost holds the base and they come to bat.
@@ -30,7 +39,7 @@ Two things the rules needed that Will did not spell out, so they are ours and ea
 - **Pitching.** Pick a pitch (HEATER, FLOATER, HOOK, or the pitcher's signature for 30 HYPE), drag the target, press WIND UP, press again to LET GO. Let go in the green band for the most speed and the best aim. Past the top is wild.
 - **Hitting.** Set your aim with the arrows, then tap SOFT, AIMED or POWER as the ball reaches the plate. Leave the bad ones alone. Timing decides contact; early pulls it toward third, late pushes it toward first.
   - SOFT dies near the plate. AIMED goes where you point and is quick out of the box. POWER can reach the wall, pops up when mistimed and has the smallest timing window.
-- **Fielding.** Fielders chase the ball on their own. You decide where it goes: tap 1ST, 2ND, 3RD or HOME, or TAG to run at the nearest runner. You can press before the pickup. The game slows for a moment when the ball is picked up; if you press nothing, the coach makes the call.
+- **Fielding.** (FULL FIELD wording; in JUST THE PITCHER the buttons run the pitcher to that base instead of throwing.) Fielders chase the ball on their own. You decide where it goes: tap 1ST, 2ND, 3RD or HOME, or TAG to run at the nearest runner. You can press before the pickup. The game slows for a moment when the ball is picked up; if you press nothing, the coach makes the call.
 - **Running.** Runners go on their own. GO! sends everyone one more base.
 - **HYPE.** Strikes, outs, hits and runs fill your meter. A full meter gives the hitter a SUPER BUNT (a much bigger timing window and more power).
 
@@ -100,7 +109,9 @@ node test/full.js <outdir>   # whole games inside the real page, one per arena (
 node test/play.js <outdir>   # walks title, setup, draft and the first pitches, with screenshots
 ```
 
-Last run: 150 games with no jams, about 13 minutes of game time for seven innings, about 2.5 runs a side between two CPU teams.
+Add `SOLO=1` in front of the first two to test JUST THE PITCHER.
+
+Last run: no jams in either mode, 13 to 15 minutes of game time for seven innings, a little over 3 runs a side between two CPU teams.
 
 ## Character detail and animation (second pass)
 

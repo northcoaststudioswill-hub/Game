@@ -74,7 +74,7 @@ const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'AIMED',d
 const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher. minus is the third base side */
 
 /* tunables */
-const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,
+const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.86,sball:.74,sfric:1.8,spow:.92,spw:.45,
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
 class Game{
@@ -85,7 +85,7 @@ class Game{
   this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
   this.ev=[];this.time=0;this.pt=0;this.phase='';this.ball={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',vis:true};
   this.aim={x:0,y:.8};this.ptype='heat';this.batAim=0;this.superOn=false;this.lastT=.7;this.over=false;this.pitches=0;
-  this.assist=o.assist===undefined?true:o.assist;this.days=o.days||{};this.fire={};this.streak={};this.ks={};this._st={};
+  this.assist=o.assist===undefined?true:o.assist;this.solo=o.fielders==='solo';this.days=o.days||{};this.fire={};this.streak={};this.ks={};this._st={};
   this.startHalf(true);
  }
  /* today's numbers: a good or bad day moves them, and so does being on fire */
@@ -106,6 +106,8 @@ class Game{
   const take=fn=>{let b=0;hit.forEach((c,i)=>{if(fn(c)>fn(hit[b]))b=i});return hit.splice(b,1)[0]};
   const s2=take(c=>c.st.wheels),ca=take(c=>c.hp),f1=take(c=>c.sc),f3=hit[0];
   const mk=(ch,role,x,z,cov)=>({ch,role,x,z,hx:x,hz:z,tx:x,tz:z,spd:TUNE.fld*(.86+.3*this.st(ch).wheels),react:0,has:false,cov,act:null,anim:'ready',at:0,face:0});
+  /* JUST THE PITCHER: how it was played by two kids. The pitcher is the whole defense. No throws: field it and run it to the base or the runner. */
+  if(this.solo){this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1)];this.wall=[ca,f1,s2,f3]}else
   this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1),mk(ca,'C',.56,1.1,0),mk(f1,'1B',BD-.75,-BD-.2,1),mk(s2,'2B',.8,-2*BD-1.5,2),mk(f3,'3B',-BD+.75,-BD-.2,3)];
   this.runners=[];this.newPA(first);
   if(!first)this.emit('side',{inning:this.inning,half:this.half});
@@ -174,6 +176,7 @@ class Game{
   let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;
   let r=RND()*(ws+wa+wp),type=r<ws?'soft':r<ws+wa?'aim':'power';
   let aim=type==='soft'?pick([-2,-2,-1,1,2,2,0]):type==='aim'?pick([-2,-1,-1,1,1,2]):pick([-1,0,0,1,-2,2]);
+  if(this.solo&&type!=='power')aim=pick(type==='soft'?[-2,-2,-1,-1,1]:[-2,-2,-1,2]);
   if(this.onBase[3]&&type!=='power')aim=pick([1,2,2]);
   this.batAim=aim;
   if(this.off.hype>=100&&RND()<.7)this.superOn=true;
@@ -184,7 +187,7 @@ class Game{
  bunt(type){
   if(this.phase!=='flight'||this.bunted||this.u>1.16)return null;this.bunted=true;
   const b=this.batter,F=this.F,st=this.st(b),sup=this.superOn,dt=(this.u-1)*this.T;
-  const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1),pw=.03*k,ww=(type==='power'?.125:type==='aim'?.15:.165)*k;
+  const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1),pw=.03*k*(this.solo&&type==='power'?TUNE.spw:1),ww=(type==='power'?(this.solo?.1:.125):type==='aim'?.15:.165)*k;
   const dx=Math.max(0,Math.abs(F.x)-ZONE.x),dy=Math.max(0,ZONE.y0-F.y,F.y-ZONE.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
   const res={type,dt,perfect:false,q:0,whiff:false,sup};
   this.bat={type,t:this.time};
@@ -196,9 +199,10 @@ class Game{
   if(tq<.22&&RND()<.55){dir=180+rnd(-50,50);sp=rnd(3,6);la=rnd(10,50)}
   else if(type==='soft'){dir+=gauss()*8*(1.3-q);sp=1.7+rnd(1.2)+(1-q)*1.8;la=rnd(4,16)}
   else if(type==='aim'){dir+=gauss()*3.4*(1.35-q);sp=5.4+1.2*st.pop+rnd(.6)+(1-q)*.6;la=rnd(3,10)}
-  else{dir+=gauss()*8.5*(1.4-q);sp=6.0+3.0*st.pop+1.8*q+(res.perfect?.8:0);
+  else{dir+=gauss()*(this.solo?13:8.5)*(1.4-q);sp=6.0+3.0*st.pop+1.8*q+(res.perfect?.8:0);
    la=res.perfect?rnd(19,29):(F.y-.8)*38+rnd(-8,22);if(this.arena.ceil>50&&res.perfect)la+=9}
   if(sup){sp*=type==='power'?1.2:1.08;if(type==='power')la=clamp(la,18,this.arena.ceil>50?40:27)}
+  if(this.solo)sp*=type==='power'&&res.perfect?TUNE.spow:TUNE.sball;
   la=clamp(la,-6,58);res.dir=dir;res.sp=sp;
   const B=this.ball,c=Math.cos(la*DEG);B.x=clamp(F.x*.6,-.3,.3);B.y=clamp(F.y,.4,1.2);B.z=-.3;
   B.vx=Math.sin(dir*DEG)*sp*c;B.vz=-Math.cos(dir*DEG)*sp*c;B.vy=sp*Math.sin(la*DEG)+.3;B.vis=true;
@@ -250,7 +254,7 @@ class Game{
   this.pending=0;this.nullify=false;this.result=null;this.outs0=this.outs;
   for(const r of this.runners){r.st='run';if(r.isBatter){r.target=1;r.delay=TUNE.startDelay[res.type]}else{r.target=r.origin+1;r.delay=.12+rnd(.1)}r.held=false}
   const stun=res.sup?.3:0,D=TUNE.diff[this.off.human?this.diff:1];
-  for(const f of this.fld){f.react=TUNE.react+(1-this.st(f.ch).glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?TUNE.pfollow:f.role==='C'?-TUNE.cpounce:0);f.act=null;f.has=false;f.anim='ready'}
+  for(const f of this.fld){f.react=TUNE.react+(1-this.st(f.ch).glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?(this.solo?TUNE.sfollow:TUNE.pfollow):f.role==='C'?-TUNE.cpounce:0);if(this.solo)f.spd=TUNE.fld*TUNE.sspd*(.86+.3*this.st(f.ch).wheels);f.act=null;f.has=false;f.anim='ready'}
   this.traj=this.predict();this.assign();
   this.go('live');
  }
@@ -281,7 +285,7 @@ class Game{
   /* floor */
   if(B.y<r){B.y=r;
    if(ev&&!B.grounded){B.grounded=true;if(B.fair===null)B.fair=fair(B.x,B.z);if(!B.fair){this.foul();return}this.emit('land')}
-   if(B.vy<-1.3){B.vy=-B.vy*A.bnc;B.vx*=.78;B.vz*=.78}else{B.vy=0;const s=hyp(B.vx,B.vz),d=A.fric*dt;if(s<=d){B.vx=0;B.vz=0}else{B.vx*=(s-d)/s;B.vz*=(s-d)/s}}}
+   if(B.vy<-1.3){B.vy=-B.vy*A.bnc;B.vx*=.78;B.vz*=.78}else{B.vy=0;const s=hyp(B.vx,B.vz),d=A.fric*(this.solo?TUNE.sfric:1)*dt;if(s<=d){B.vx=0;B.vz=0}else{B.vx*=(s-d)/s;B.vz*=(s-d)/s}}}
  }
  predict(){const B=Object.assign({},this.ball),out=[];B.touched=true;for(let i=0;i<270;i++){this.stepBall(B,1/60,false);if(i%3===2)out.push({t:(i+1)/60,x:B.x,y:B.y,z:B.z})}return out}
  foul(){this.emit('foul');this.resetRunners();this.ball.st='dead';const o=this.strike('foul');if(!o){this.result={k:'foul'};this.dead(1.3)}}
@@ -313,7 +317,7 @@ class Game{
 
  /* runner bookkeeping */
  rpos(r,o){o=o||{};const a=bpos(r.from),b=bpos(r.from+1);o.x=lerp(a.x,b.x,r.f);o.z=lerp(a.z,b.z,r.f);return o}
- rspd(r){return TUNE.run*(.84+.34*this.st(r.ch).wheels)}
+ rspd(r){return TUNE.run*(this.solo?TUNE.srun:1)*(.84+.34*this.st(r.ch).wheels)}
  rtime(r){if(r.st!=='run')return 1e9;return Math.max(0,r.delay)+((r.target-r.from)-r.f)*SEG/this.rspd(r)}
  alive(){return this.runners.filter(r=>r.st==='run'||r.st==='on')}
  /* does this runner HAVE to go? someone behind is taking the base he would go back to */
@@ -345,7 +349,7 @@ class Game{
  /* orders from the dugout */
  cmdThrow(b){if(this.phase==='live'){this.live.cmd={k:'throw',b};this.live.cmdT=this.live.t}}
  cmdTag(){if(this.phase==='live'){this.live.cmd={k:'tag'};this.live.cmdT=this.live.t}}
- tBall(h,b){const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);return d<1.5?d/h.spd:.2+d/(TUNE.thr+3*this.st(h.ch).arm)+.04}
+ tBall(h,b){const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);return d<1.5||this.solo?d/h.spd:.2+d/(TUNE.thr+3*this.st(h.ch).arm)+.04}
  cpuField(h){
   let best=null,bv=0;const two=this.outs===2;
   for(const r of this.runners){if(r.st!=='run'||r.from>=r.target)continue;const b=r.target,tb=this.tBall(h,b),tr=this.rtime(r),m=tr-tb;if(m<.04)continue;
@@ -354,7 +358,7 @@ class Game{
   return best}
  doThrow(h,b){
   const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);
-  if(d<1.5){h.act={k:'run',b};h.tx=p.x;h.tz=p.z;return}
+  if(d<1.5||this.solo){h.act={k:'run',b};h.tx=p.x;h.tz=p.z;return}
   const B=this.ball,sp=TUNE.thr+3*this.st(h.ch).arm;h.act={k:'throwing',b,t:.17};h.anim='throw';h.at=0;h.face=Math.atan2(p.x-h.x,p.z-h.z);
   this.thr={b,sp,d,from:{x:h.x,z:h.z},to:p,T:d/sp,t:-0.17,by:h};B.st='thrown';h.has=false;this.holder=-1;this.emit('throw',{f:h.ch,b});
  }
