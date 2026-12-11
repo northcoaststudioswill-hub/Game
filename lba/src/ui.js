@@ -259,7 +259,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    if(!this.inGame||this.paused||!G||e.repeat&&k===' ')return;const ph=G.phase;let used=true;
    if(G.def.human&&(ph==='select'||ph==='intro'||ph==='windup')){const st=.07;
     if(k==='arrowleft')G.setAim(G.aim.x-st,G.aim.y);else if(k==='arrowright')G.setAim(G.aim.x+st,G.aim.y);else if(k==='arrowup')G.setAim(G.aim.x,G.aim.y+st);else if(k==='arrowdown')G.setAim(G.aim.x,G.aim.y-st);
-    else if('1234'.indexOf(k)>=0&&k)G.setPitch(['heat','float','hook','sig'][+k-1]);else if(k===' '||k==='enter')this.throwBtn();else used=false}
+    else if('1234567'.indexOf(k)>=0&&k)G.setPitch(['heat','float','hook','sink','screw','change','sig'][+k-1]);else if(k===' '||k==='enter')this.throwBtn();else used=false}
    else if(G.off.human&&ph!=='live'){if(k==='arrowleft')this.aimBy(-1);else if(k==='arrowright')this.aimBy(1);else if(k==='a'||k==='z')this.buntBtn('soft');else if(k==='s'||k==='x')this.buntBtn('aim');else if(k==='d'||k==='c')this.buntBtn('power');else if(k==='q'){G.useSuper()}else used=false}
    else if(ph==='live'&&G.def.human){if(k==='arrowright')this.fieldBtn('1');else if(k==='arrowup')this.fieldBtn('2');else if(k==='arrowleft')this.fieldBtn('3');else if(k==='arrowdown')this.fieldBtn('4');else if(k==='t')this.fieldBtn('tag');else used=false}
    else if(ph==='live'&&G.off.human){if(k===' '||k==='enter'||k==='arrowup')this.goBtn();else used=false}else used=false;
@@ -296,13 +296,15 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'super':{ /* the cut-in: the game holds its breath, the hitter's face slides across, and the super gets named */
     const c=$('#cut');c.querySelector('img').src=this.pic[e.ch.id];c.querySelector('b').textContent=e.ch.su;c.querySelector('span').textContent=e.ch.n+' \u00b7 '+pick(e.ch.q);c.style.setProperty('--cc',e.ch.col);c.className='';void c.offsetWidth;c.className='go';
     this.stop=1.05;SND.play('super');this.bt('super',e.ch)}break;
-   case 'bunt':if(e.whiff){SND.play('whiff')}else{this.trkAdd(G,'p');if(e.hz)this.tim(e.hz>0?'IN THE HOT ZONE':'IN THE COLD ZONE',e.hz>0?'#ff6a5c':'#6aa8ff');{const L=(typeof HITX!=='undefined'&&HITX[B.wk==='pate'?'fangs':B.wk])||null,wd=L?L[e.type==='soft'?0:e.type==='aim'?1:2]||L[0]:(typeof HITW!=='undefined'?pick(HITW):''),pw=$('#pow');if(wd){pw.textContent=wd+'!';pw.style.setProperty('--r',(Math.random()*16-8)+'deg');pw.style.color=G.off.col;pw.className='';void pw.offsetWidth;pw.className=e.perfect?'go big':'go'}}SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.3;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';this.superCard(G.batter)}}break;
-   case 'strike':this.trkAdd(G,'s');if(e.strikes<2)this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<2)this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
-   case 'ball':this.trkAdd(G,'b');SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn');break;
+   case 'bunt':if(e.whiff){SND.play('whiff')}else{this.trkAdd(G,'p');if(KINDN[e.kind]){this.tim(KINDN[e.kind][0],KINDN[e.kind][1]);if(e.kind==='pop'||e.kind==='chop'||e.kind==='bloop')this.booth(KINDN[e.kind][2],KINDN[e.kind][3])}else if(e.hz)this.tim(e.hz>0?'IN THE HOT ZONE':'IN THE COLD ZONE',e.hz>0?'#ff6a5c':'#6aa8ff');{const L=(typeof HITX!=='undefined'&&HITX[B.wk==='pate'?'fangs':B.wk])||null,wd=L?L[e.type==='soft'?0:e.type==='aim'?1:2]||L[0]:(typeof HITW!=='undefined'?pick(HITW):''),pw=$('#pow');if(wd){pw.textContent=wd+'!';pw.style.setProperty('--r',(Math.random()*16-8)+'deg');pw.style.color=G.off.col;pw.className='';void pw.offsetWidth;pw.className=e.perfect?'go big':'go'}}SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.3;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';this.superCard(G.batter)}}break;
+   case 'strike':this.trkAdd(G,'s');if(e.strikes<2)this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<2)this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',G.balls===2?'TWO AND ONE: PAYOFF PITCH':e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
+   case 'ball':this.trkAdd(G,'b');SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn',e.balls===2&&G.strikes===1?'TWO AND ONE: PAYOFF PITCH':'');break;
    case 'k':this.V.kT=this.V.t+.95;this.V.kF={x:G.F.x,y:G.F.y};this.stop=Math.max(this.stop,.95);this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
     if(RND()<.6)this.say(P,P.burn?this.line(P,P.burn,B):pick(P.q));else this.say(B,pick(B.hurt));break;
    case 'walk':this.bt('walk',B);SND.play('walk');this.call('TAKE YOUR BASE','grn','BALL THREE');break;
    case 'foul':break;
+   case 'resume':this.tim(e.strikes?'STRIKE '+e.strikes+'. BACK IN THE BOX.':'BACK IN THE BOX','#fff3d6');this.ptypes();break;
+   case 'muff':SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
    case 'hr':{this.bt('hr',B);SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}
    case 'grd':this.bt('grd',B);SND.play('grd');this.call('GROUND RULE DOUBLE!','',B.n+' TAKES SECOND');this.say(B,pick(B.q));break;
@@ -320,7 +322,11 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'score':if(RND()<.5)this.bt('score',e.ch);SND.play('score');this.call(pick(['HE SCORES!','RUN!','THAT IS A RUN!']).replace('HE SCORES!',e.ch.n.split(' ').pop()+' SCORES!'),'',e.ch.ghost?'THE GHOST COUNTS':'');break;
    case 'stretch':this.call('GOING FOR '+['','','TWO','THREE','HOME'][e.to]+'!','wht');break;
    case 'coach':this.tim('THE COACH MADE THE CALL','#fff3d6');break;
-   case 'playend':if(e.safe&&RND()<.5)this.say(B,pick(B.q));break;
+   case 'playend':if(e.safe&&RND()<.5)this.say(B,pick(B.q));
+    /* what kind of play that was, in the words a bunting league would have for it */
+    if(e.outs>=2){this.call(e.outs>2?'TRIPLE PLAY!':'DOUBLE PLAY!','red','TWO ON ONE BUNT',1);this.booth('Two for the price of one.','On a bunt. In a '+(A.id==='sidelot'?'side lot':A.id==='basement'?'basement':'living room')+'.')}
+    else if(e.sq&&e.runs>0&&e.type!=='power'){this.call('SQUEEZE!','',(e.safe?'AND '+B.n+' IS SAFE':B.n+' GIVES HIMSELF UP')+' · THE RUN COMES HOME',1);this.booth('The squeeze is on, and it works.','That is the whole league in one play.')}
+    else if(!e.safe&&e.adv&&e.outs===1)this.tim('SACRIFICE: THEY MOVE UP','#fff3d6');break;
    case 'switch':this.bt('side');SND.play('side');this.brk(e);$('#wu').classList.remove('go');break;
    case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}break;
    case 'final':$('#brk').classList.remove('go');this.call(e.walkoff?'WALK-OFF!':'BALLGAME!','',e.walkoff?B.n+' ENDS IT':'',1);if(e.walkoff)SND.play('hr');break;
@@ -334,7 +340,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  bt(k,c){const L=BOOTH[k],G=this.G;if(!L||(k==='pa'&&this.boothT>.8))return;const l=pick(L),f=x=>x.replace(/\{N\}/g,c?c.n:'').replace(/\{W\}/g,c?c.wpn:'').replace(/\{A\}/g,G.arena.name).replace(/\{P\}/g,G.pitcher().n);this.booth(f(l[0]),f(l[1]))},
  booth(a,b){const e=$('#booth');e.innerHTML='<b>'+esc(a)+'</b>'+(b?'<span>'+esc(b)+'</span>':'');e.classList.add('go');this.boothT=3.6},
  ptypes(){const G=this.G,P=G.pitcher(),sg=sigOf(P),h=G.sigOK();
-  $('#ptypes').innerHTML=[['heat','HEATER','fast'],['float','FLOATER','slow, loopy'],['hook','HOOK','breaks late'],['sig',sg.n,h?SIGTXT[sg.k]:'NEEDS '+G.sigCost()+' HYPE']].map(p=>'<button class="cb" data-p="'+p[0]+'" '+(p[0]==='sig'&&!h?'disabled':'')+'>'+esc(p[1])+'<small>'+esc(p[2])+'</small></button>').join('');this.ptKey=''},
+  $('#ptypes').innerHTML=[['heat','HEATER','fast'],['float','FLOATER','slow, loopy'],['hook','HOOK','breaks in, late'],['sink','SINKER','falls off late'],['screw','SCREWBALL','breaks away'],['change','CHANGEUP','looks fast. is not.'],['sig',sg.n,h?SIGTXT[sg.k]:'NEEDS '+G.sigCost()+' HYPE']].map(p=>'<button class="cb'+(p[0]==='sig'?' sg':'')+'" data-p="'+p[0]+'" '+(p[0]==='sig'&&!h?'disabled':'')+'>'+esc(p[1])+'<small>'+esc(p[2])+'</small></button>').join('');this.ptKey=''},
 
  /* ---------- every frame ---------- */
  hud(){const G=this.G,ph=G.phase,k=[G.t[0].runs,G.t[1].runs,G.inning,G.half,G.outs,G.balls,G.strikes,G.onBase.map(b=>b?1:0).join(''),Math.round(G.t[0].hype),Math.round(G.t[1].hype)].join(',');

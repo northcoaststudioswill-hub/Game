@@ -305,7 +305,43 @@ All of this is ours; nothing canon changed.
 - **The dogs gallop on four legs.** Louie and Beef ran bent over with their front paws hanging at shin height. Hind legs fold under, front paws reach the ground through the stride.
 - **Algo and The Feed** (cones, no legs) no longer tip over or sink when a pose asks them to dive or slide.
 
+## The count after a foul, the dress, the box, between pitches, and what the bat does (eighteenth pass)
+
+Will, Dec 11: "After a foul they'll walk back up and have no strikes. Also keep fixing Erin's dress it rolls up on her. Beef stands over the plate. Add between pitch animations. Pop ups more ways hits can happen more pitch types and what's missing."
+
+All of this is ours except the house rule it repairs.
+
+**Fixed:**
+- **A foul keeps the count.** Every dead ball used to start a brand-new trip to the plate, so a foul with no strikes was wiped (balls too) and the walk-up played again. Will's rule is that a foul is always a strike. Now the same hitter stops, walks back to the box and stands in with the count as it was (`resumePA` in `src/core.js`). `node test/foul.js` plays 40 games and checks every foul. This makes strikeouts more common than they were.
+- **Erin's dress** (and the Elder's, the Oracle's, Mort's). It turned with the thighs and shortened in a crouch, which rolled it up the legs. It now hangs plumb whatever the body does, keeps its length until the hem meets the floor, spreads over the lap in a crouch, and lies along the legs when she is laid out flat. Under a dress a knee no longer comes up past the lap.
+- **Beef stood over the plate.** Anyone whose head or belly would hang over it (the dogs, Thorn, Merv) now sets up further back in the box by that much.
+
+**Between pitches:**
+- **The hitter** does one of nine things after a call, chosen by what the call was: steps out and takes a practice square, stares in, asks the wall, nods, looks at the ceiling, knocks the shoes with the bat, breathes, hitches up, checks the bat (`BTWL` in `src/models.js`).
+- **The pitcher** is pleased with a strike (a small fist, flips the ball, rubs it up) and put out by a ball (hands on hips, kicks the floor, wipes the brow, rolls the neck).
+- **The catcher** puts a sign down. **The fielders** clap after a strike, and the corners creep in as the pitcher winds. **The men on base** clap after a ball.
+
+**What the bat does to it** (`kind` on the bunt, `TUNE.kind` to turn each up or down). Where the pitch was and how well it was timed decide whether you get the bunt you meant or one of these:
+- **POP UP**: got under a high one. Usually caught. Indoors it can reach the joists, which is a live ball. Now and then it is **dropped**, and a dropped one is live.
+- **CHOPPER**: a low one beaten into the floor; it comes up high and everybody waits.
+- **LINE DRIVE**: a well-timed aimed bunt on a rope. A hit or caught, not much between.
+- **BLOOPER**: a mistimed power bunt over the infield.
+- **NUBBER**: off the end of the bat, slow, towards a line.
+- **SPINNER**: rolls in a curve.
+- **DEAD FISH**: the perfect soft bunt.
+- **TIPPED BACK**: mostly a foul into the floor behind the plate, sometimes a pop the catcher gets under.
+
+**Three more pitches**, for everyone: **SINKER** (falls off late), **SCREWBALL** (breaks the other way to the hook), **CHANGEUP** (looks like the heater, is not). Six and the signature. The CPU throws them, the Hitter's Eye colours them (off-speed green, breaking red, sinker pink), and the book counts them.
+
+**What was missing** (my picks): the booth now calls a **SQUEEZE** when the man on third scores on a bunt, a **SACRIFICE** when the hitter is out and the others move up, a **DOUBLE PLAY**, and the **PAYOFF PITCH** at two balls and a strike.
+
+**Numbers after this pass** (150 CPU games each): full field 2.74 runs a side, pitcher-only 3.59. Runners in pitcher-only were slowed a little (`srun` .86 to .83) because the new contact was worth more against one fielder.
+
 ## Not done yet
+
+- The between-pitch animations were seen in a handful of stills, not watched. The small ones (nod, stare) barely show on Beef.
+- The new kinds of contact are balanced by simulation only. Bloopers are still caught two times in three.
+- `test/franchise-page.js` failed once in three runs on a button that redraws during the CPU's draft picks; it passed on the reruns. Looks like test timing, not checked further.
 
 - The audit measures spheres and an egg for the trunk, at sampled moments. It does not know about clothes, hats, bellies in profile or skirts, and a pass through it is not the same as looking right. The stills looked at this pass: every carry, every squared hold, slides, dives and the gallop, from one angle each.
 - A skirt still shows a little through the floor at the edge when its wearer slides.

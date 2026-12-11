@@ -5,11 +5,11 @@
 const VIP={key:'lba.vip1',book:null,load(){try{const s=localStorage.getItem(this.key);this.book=s?JSON.parse(s):null}catch(e){this.book=null}if(!this.book||!this.book.vs)this.book=TRK.blank()},save(){try{localStorage.setItem(this.key,JSON.stringify(this.book))}catch(e){}}};
 VIP.load();
 TRK.add=function(a,b){for(const k in b){const v=b[k];if(typeof v==='number')a[k]=(a[k]||0)+v;else if(v&&typeof v==='object'){if(!a[k])a[k]=Array.isArray(v)?[]:{};TRK.add(a[k],v)}}return a};
-const PCT=(a,b)=>b?Math.round(a/b*100):0,SHK=n=>'₪'+n,AVG=(h,ab)=>ab?(h/ab).toFixed(3).replace(/^0/,''):'.000',PN={heat:'HEATER',float:'FLOATER',hook:'HOOK',sig:'SIGNATURE'},BN={soft:'SOFT',aim:'AIMED',power:'POWER'},
+const PCT=(a,b)=>b?Math.round(a/b*100):0,SHK=n=>'₪'+n,AVG=(h,ab)=>ab?(h/ab).toFixed(3).replace(/^0/,''):'.000',PN={heat:'HEATER',float:'FLOATER',hook:'HOOK',sink:'SINKER',screw:'SCREWBALL',change:'CHANGEUP',sig:'SIGNATURE'},PSUM=o=>PALL.reduce((a,k)=>a+(o[k]||0),0),BN={soft:'SOFT',aim:'AIMED',power:'POWER'},
  CELLN=['UP AND IN','UP','UP AND AWAY','IN','DOWN THE MIDDLE','AWAY','DOWN AND IN','DOWN','DOWN AND AWAY'];
 /* what a book says in words */
-function habits(b){const o=[],pt=b.pt,tp=pt.heat+pt.float+pt.hook+pt.sig,top=m=>Object.keys(m).sort((x,y)=>m[y]-m[x])[0];
- if(b.p>=20){const k=top(pt);if(pt[k]/tp>.45)o.push('LEANS ON THE '+PN[k]+': '+PCT(pt[k],tp)+'% OF PITCHES.');const s1=b.ps[1],t1=s1.heat+s1.float+s1.hook+s1.sig,k1=top(s1);if(t1>=8&&s1[k1]/t1>.45)o.push('WITH A STRIKE ON THE HITTER IT IS THE '+PN[k1]+' ('+PCT(s1[k1],t1)+'%).');
+function habits(b){const o=[],pt=b.pt,tp=PSUM(pt),top=m=>Object.keys(m).sort((x,y)=>m[y]-m[x])[0];
+ if(b.p>=20){const k=top(pt);if(pt[k]/tp>.45)o.push('LEANS ON THE '+PN[k]+': '+PCT(pt[k],tp)+'% OF PITCHES.');const s1=b.ps[1],t1=PSUM(s1),k1=top(s1);if(t1>=8&&s1[k1]/t1>.45)o.push('WITH A STRIKE ON THE HITTER IT IS THE '+PN[k1]+' ('+PCT(s1[k1],t1)+'%).');
   let c=0;for(let i=1;i<9;i++)if(b.pz[i]>b.pz[c])c=i;if(b.pz[c]/b.p>.17)o.push('LIVES '+CELLN[c]+': '+PCT(b.pz[c],b.p)+'%.');if(b.pz[9]/b.p>.4)o.push('NIBBLES: '+PCT(b.pz[9],b.p)+'% OFF THE PLATE.');else if(b.pz[9]/b.p<.2)o.push('POUNDS THE ZONE: ONLY '+PCT(b.pz[9],b.p)+'% OFF THE PLATE.');
   const sq=Object.keys(b.seq).sort((x,y)=>b.seq[y]-b.seq[x])[0];if(sq&&b.seq[sq]>=6){const q=sq.split('>');o.push(PN[q[0]]+' THEN '+PN[q[1]]+' IS THE FAVOURITE ONE-TWO ('+b.seq[sq]+' TIMES).')}}
  const n=b.bt.soft+b.bt.aim+b.bt.power;if(n>=15){const k=top(b.bt);if(b.bt[k]/n>.45)o.push('GOES '+BN[k]+' '+PCT(b.bt[k],n)+'% OF THE TIME.');const s1=b.bs[1],t1=s1.soft+s1.aim+s1.power,k1=top(s1);if(t1>=6&&s1[k1]/t1>.5)o.push('DOWN A STRIKE, GOES '+BN[k1]+'.');
@@ -22,15 +22,15 @@ function habits(b){const o=[],pt=b.pt,tp=pt.heat+pt.float+pt.hook+pt.sig,top=m=>
 function barRows(rows){return'<div class="bar2">'+rows.map(r=>'<span>'+r[0]+'</span><i><u style="width:'+PCT(r[1],r[2])+'%'+(r[4]?';background:'+r[4]:'')+'"></u></i><em>'+PCT(r[1],r[2])+'%'+(r[3]?' <small>'+r[3]+'</small>':'')+'</em>').join('')+'</div>'}
 /* a whole book as a page: on the hill, at the plate, habits */
 function bookHtml(b,you){if(!b||b.p+b.seen<1)return'<div class="rules"><p>NOTHING WRITTEN DOWN YET. PLAY A GAME AND IT STARTS FILLING IN: EVERY PITCH AND EVERY BUNT.</p></div>';
- const tp=b.pt.heat+b.pt.float+b.pt.hook+b.pt.sig||1,n=b.bt.soft+b.bt.aim+b.bt.power||1,mx=Math.max.apply(null,b.pz.slice(0,9))||1,H=habits(b),sq=Object.keys(b.seq).sort((x,y)=>b.seq[y]-b.seq[x]).slice(0,3),
+ const tp=PSUM(b.pt)||1,n=b.bt.soft+b.bt.aim+b.bt.power||1,mx=Math.max.apply(null,b.pz.slice(0,9))||1,H=habits(b),sq=Object.keys(b.seq).sort((x,y)=>b.seq[y]-b.seq[x]).slice(0,3),
   cnt=(m,N)=>{const t=Object.keys(m).reduce((a,k)=>a+m[k],0);return t?Object.keys(m).filter(k=>m[k]).sort((x,y)=>m[y]-m[x]).map(k=>N[k]+' '+PCT(m[k],t)+'%').join(' · '):'NOT YET'};
  return(H.length?'<div class="pan"><h3 style="margin:0">'+(you?'YOUR HABITS':'HABITS')+'</h3><div class="lore">'+H.map(x=>'<span>'+x+'</span>').join('')+'</div></div>':'')+
-  (b.p?'<div class="pan"><h3 style="margin:0">ON THE HILL <small>'+b.p+' PITCHES</small></h3>'+barRows(['heat','float','hook','sig'].map(k=>[PN[k],b.pt[k],tp]))+
+  (b.p?'<div class="pan"><h3 style="margin:0">ON THE HILL <small>'+b.p+' PITCHES</small></h3>'+barRows(PALL.map(k=>[PN[k],b.pt[k]||0,tp]))+
    '<div class="zrow"><div class="zg">'+b.pz.slice(0,9).map(v=>'<b style="--a:'+(v/mx*.85).toFixed(2)+'">'+PCT(v,b.p)+'</b>').join('')+'</div><div class="mv"><b>WHERE</b> % of pitches to each ninth, the hitter on the left.<br><b>OFF THE PLATE</b> '+PCT(b.pz[9],b.p)+'%<br><b>STRIKES</b> '+PCT(b.pstr,b.p)+'% · <b>BALLS</b> '+PCT(b.pball,b.p)+'% · <b>PUT IN PLAY</b> '+PCT(b.pin,b.p)+'%<br><b>STRUCK OUT</b> '+b.pk+(you?'<br><b>LET GO IN THE GREEN</b> '+PCT(b.grn,b.p)+'%':'')+'</div></div>'+
    '<div class="mv"><b>NO STRIKES</b> '+cnt(b.ps[0],PN)+'<br><b>ONE STRIKE</b> '+cnt(b.ps[1],PN)+(sq.length?'<br><b>ONE-TWOS</b> '+sq.map(q=>PN[q.split('>')[0]]+' THEN '+PN[q.split('>')[1]]+' ('+b.seq[q]+')').join(' · '):'')+'</div></div>':'')+
   (b.seen?'<div class="pan"><h3 style="margin:0">AT THE PLATE <small>'+b.seen+' PITCHES SEEN, '+b.pa+' TIMES UP</small></h3>'+barRows(['soft','aim','power'].map(k=>[BN[k],b.bt[k],n,AVG(b.bh[k],b.bip[k])+' WHEN IT IS IN PLAY']))+
    '<div class="mv"><b>FIRST PITCH</b> bunts at '+PCT(b.fpb,b.fp)+'% · <b>CHASES</b> '+PCT(b.bo,b.bo+b.to)+'% of the ones off the plate · <b>TAKES</b> '+PCT(b.ti,b.ti+b.bi)+'% of the strikes<br><b>NO STRIKES</b> '+cnt(b.bs[0],BN)+' · <b>ONE STRIKE</b> '+cnt(b.bs[1],BN)+'<br><b>MISSES</b> '+['soft','aim','power'].map(k=>BN[k]+' '+PCT(b.bw[k],b.bt[k])+'%').join(' · ')+
-   '<br><b>STRIKES AGAINST, BY PITCH</b> '+['heat','float','hook','sig'].filter(k=>b.vs[k].n).map(k=>PN[k]+' '+PCT(b.vs[k].w,b.vs[k].n)+'%').join(' · ')+'</div>'+
+   '<br><b>STRIKES AGAINST, BY PITCH</b> '+PALL.filter(k=>b.vs[k]&&b.vs[k].n).map(k=>PN[k]+' '+PCT(b.vs[k].w,b.vs[k].n)+'%').join(' · ')+'</div>'+
    barRows([['EARLY',b.early,b.early+b.late+b.perf,'','#6aa8ff'],['DEAD ON',b.perf,b.early+b.late+b.perf,'','#7ae86a'],['LATE',b.late,b.early+b.late+b.perf,'','#ff6a5c']])+
    '<div class="mv"><b>POINTED AT</b> (third base on the left)</div><div class="aimh">'+b.aim.map(v=>'<i><u style="height:'+PCT(v,Math.max.apply(null,b.aim)||1)+'%"></u></i>').join('')+'</div>'+
    '<div class="mv"><b>WENT FOR ANOTHER BASE</b> '+b.go+' TIMES · <b>HOME RUNS</b> '+b.hr+' · <b>SUPER BUNTS</b> '+b.sup+'</div></div>':'')}

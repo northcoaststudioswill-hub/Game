@@ -106,10 +106,14 @@ const ARENAS=[
 const ARX={};ARENAS.forEach(a=>ARX[a.id]=a);
 
 /* ---- pitches ---- T is seconds to the plate at full windup, arc is loft, brk is late sideways break */
-const PITCH={heat:{n:'HEATER',T:.50,arc:.04,brk:0},float:{n:'FLOATER',T:.98,arc:.55,brk:0},hook:{n:'HOOK',T:.74,arc:.16,brk:-.42}};
+const PITCH={heat:{n:'HEATER',T:.50,arc:.04,brk:0},float:{n:'FLOATER',T:.98,arc:.55,brk:0},hook:{n:'HOOK',T:.74,arc:.16,brk:-.42},
+ /* ours, eighteenth pass: one that falls off the table, one that breaks the other way, and one that looks like the heater and is not */
+ sink:{n:'SINKER',T:.60,arc:.03,brk:0,mv:'drop'},screw:{n:'SCREWBALL',T:.77,arc:.14,brk:.42},change:{n:'CHANGEUP',T:.86,arc:.07,brk:0}},PKEYS=['heat','float','hook','sink','screw','change'],PALL=PKEYS.concat('sig');
 /* a pitcher's signature pitch is named after their first special; how it flies follows how that special works in the fighter */
 const SIGK={shot:{k:'laser',T:.37,arc:.02},shot3:{k:'wobble',T:.72,arc:.2},burst:{k:'flash',T:.62,arc:.1},pull:{k:'yank',T:.74,arc:.12},blink:{k:'vanish',T:.66,arc:.1},
  cloud:{k:'smoke',T:.8,arc:.3},rush:{k:'zoom',T:.8,arc:.08},low:{k:'sinker',T:.66,arc:.5},dome:{k:'eephus',T:1.25,arc:1.5}};
+/* what the bat did to it: the word, its colour, and two lines for the booth (ours) */
+const KINDN={pop:['POP UP!','#ff8a7a','Got under it.','Somebody call it.'],chop:['CHOPPER!','#ffd23a','Beat it into the floor.','It is still up there.'],bloop:['BLOOPER!','#7ae86a','Over the infield.','Nobody is out there. Nobody is ever out there.'],line:['LINE DRIVE!','#7ae86a'],nub:['NUBBER','#fff3d6'],fish:['DEAD FISH!','#7ae86a'],spin:['SPINNER','#9fd0ff'],back:['TIPPED BACK','#ff8a7a']};
 const SIGTXT={laser:'Straight and stupid fast.',wobble:'Knuckles all the way in.',flash:'Goes off like a camera halfway there.',yank:'Breaks one way, then the other.',vanish:'Disappears. Comes back late.',
  smoke:'Hides in its own cloud.',zoom:'Starts slow. Does not stay slow.',sinker:'Falls off the table at the plate.',eephus:'Up near the ceiling, then straight down.'};
 function sigOf(c){const s=SIGK[c.spk[0]]||SIGK.shot3;return{n:c.sp[0],k:s.k,T:s.T,arc:s.arc,brk:0}}
@@ -117,7 +121,7 @@ const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'AIMED',d
 const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher. minus is the third base side */
 
 /* tunables */
-const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.86,sball:.74,sfric:1.8,spow:.92,spw:.45,
+const TUNE={kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:.92,spw:.45,
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
 /* =====================================================================
@@ -126,18 +130,19 @@ const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,a
    (your V.I.P., after the 2K5 games), on every side in a franchise, and on every player's bunts. Ours.
    ===================================================================== */
 const TRK={
- blank(){const p=()=>({heat:0,float:0,hook:0,sig:0}),b=()=>({soft:0,aim:0,power:0});return{p:0,pt:p(),pz:[0,0,0,0,0,0,0,0,0,0],ps:[p(),p()],seq:{},pk:0,pstr:0,pball:0,pin:0,grn:0,
-  seen:0,vs:{heat:{n:0,w:0},float:{n:0,w:0},hook:{n:0,w:0},sig:{n:0,w:0}},bi:0,bo:0,ti:0,to:0,bt:b(),bh:b(),bip:b(),bw:b(),bs:[b(),b()],early:0,late:0,perf:0,aim:[0,0,0,0,0],fp:0,fpb:0,go:0,pa:0,sup:0,hr:0}},
+ blank(){const p=()=>({heat:0,float:0,hook:0,sink:0,screw:0,change:0,sig:0}),b=()=>({soft:0,aim:0,power:0});return{p:0,pt:p(),pz:[0,0,0,0,0,0,0,0,0,0],ps:[p(),p()],seq:{},pk:0,pstr:0,pball:0,pin:0,grn:0,
+  seen:0,vs:{heat:{n:0,w:0},float:{n:0,w:0},hook:{n:0,w:0},sink:{n:0,w:0},screw:{n:0,w:0},change:{n:0,w:0},sig:{n:0,w:0}},bi:0,bo:0,ti:0,to:0,bt:b(),bh:b(),bip:b(),bw:b(),bs:[b(),b()],early:0,late:0,perf:0,aim:[0,0,0,0,0],fp:0,fpb:0,go:0,pa:0,sup:0,hr:0}},
  /* which ninth of the zone (0 to 8, top row first, the hitter's side first), or 9 for off the plate */
  cell(G,x,y){const Z=G.zone;if(Math.abs(x)>Z.x||y<Z.y0||y>Z.y1)return 9;const h=(Z.y1-Z.y0)/3;return(y>Z.y1-h?0:y<Z.y0+h?2:1)*3+(x<-Z.x/3?0:x>Z.x/3?2:1)},
  /* get(k) gives the book for game side k (0 bats first) or null; pl(id) gives a player's bunt line or null */
  feed(G,e,get,pl){const k=e.e,di=G.t.indexOf(G.def),D=get(di),O=get(1-di),T=G._tk||(G._tk={});
   if(k==='newpa'){G._tk={};if(O)O.pa++}
-  else if(k==='release'){const c=TRK.cell(G,e.ax,e.ay),s1=Math.min(1,e.cnt[1]);if(D){D.p++;D.pt[e.type]++;D.ps[s1][e.type]++;D.pz[c]++;if(e.rel>=.82&&e.rel<=.94)D.grn++;if(T.prev){const q=T.prev+'>'+e.type;D.seq[q]=(D.seq[q]||0)+1}}
-   if(O){O.seen++;O.vs[e.type].n++;if(e.cnt[0]===0&&e.cnt[1]===0)O.fp++}T.prev=e.type;T.type=e.type}
+  else if(k==='resume'){}
+  else if(k==='release'){const c=TRK.cell(G,e.ax,e.ay),s1=Math.min(1,e.cnt[1]);if(D){D.p++;D.pt[e.type]=(D.pt[e.type]||0)+1;D.ps[s1][e.type]=(D.ps[s1][e.type]||0)+1;D.pz[c]++;if(e.rel>=.82&&e.rel<=.94)D.grn++;if(T.prev){const q=T.prev+'>'+e.type;D.seq[q]=(D.seq[q]||0)+1}}
+   if(O){O.seen++;(O.vs[e.type]||(O.vs[e.type]={n:0,w:0})).n++;if(e.cnt[0]===0&&e.cnt[1]===0)O.fp++}T.prev=e.type;T.type=e.type}
   else if(k==='bunt'){if(O){O.bt[e.type]++;O.bs[Math.min(1,e.cnt[1])][e.type]++;O.aim[clamp(Math.round(e.aim)+2,0,4)]++;if(e.inz)O.bi++;else O.bo++;if(e.first)O.fpb++;if(e.sup)O.sup++;if(e.perfect)O.perf++;else if(e.dt<0)O.early++;else O.late++;
-    if(e.whiff){O.bw[e.type]++;if(T.type)O.vs[T.type].w++}else O.bip[e.type]++}if(D&&!e.whiff)D.pin++;T.bt=e.type;T.ch=e.ch;if(pl){const q=pl(e.ch);if(q)q[e.type]=(q[e.type]||0)+1}}
-  else if(k==='strike'){if(D)D.pstr++;if(O&&e.how!=='whiff'){if(e.how==='look')O.ti++;if(T.type)O.vs[T.type].w++}}
+    if(e.whiff){O.bw[e.type]++;if(T.type&&O.vs[T.type])O.vs[T.type].w++}else O.bip[e.type]++}if(D&&!e.whiff)D.pin++;T.bt=e.type;T.ch=e.ch;if(pl){const q=pl(e.ch);if(q)q[e.type]=(q[e.type]||0)+1}}
+  else if(k==='strike'){if(D)D.pstr++;if(O&&e.how!=='whiff'){if(e.how==='look')O.ti++;if(T.type&&O.vs[T.type])O.vs[T.type].w++}}
   else if(k==='ball'){if(D)D.pball++;if(O)O.to++}
   else if(k==='k'){if(D)D.pk++}
   else if(k==='hr'){if(O)O.hr++}
@@ -216,11 +221,11 @@ class Game{
  /* The CPU on the hill. A side can have a style (its GM's, or yours when your games are simmed), and on VETERAN and LEGEND it has read the book on you:
     it throws more of whatever gets you out, goes off the plate if you chase, and comes in if you take strikes. */
  cpuPitch(){
-  const s=this.strikes,b=this.balls,sty=this.def.style,V=this.off.human&&this.diff>0&&this.vip&&this.vip.seen>=40?this.vip:null,w={heat:.42,float:.26,hook:.32};
+  const s=this.strikes,b=this.balls,sty=this.def.style,V=this.off.human&&this.diff>0&&this.vip&&this.vip.seen>=40?this.vip:null,w={heat:.3,float:.16,hook:.2,sink:.12,screw:.12,change:.1};
   if(sty&&sty.pm)for(const k in w)w[k]*=sty.pm[k]||1;let zadj=sty?sty.inz||0:0;
-  if(V){let tn=0,tw=0;for(const k in w){tn+=V.vs[k].n;tw+=V.vs[k].w}const av=tw/Math.max(1,tn);for(const k in w)if(V.vs[k].n>=10)w[k]*=clamp(1+(V.vs[k].w/V.vs[k].n-av)*1.6,.6,1.6);
+  if(V){let tn=0,tw=0;for(const k in w)if(V.vs[k]){tn+=V.vs[k].n;tw+=V.vs[k].w}const av=tw/Math.max(1,tn);for(const k in w)if(V.vs[k]&&V.vs[k].n>=10)w[k]*=clamp(1+(V.vs[k].w/V.vs[k].n-av)*1.6,.6,1.6);
    const ch=V.bo/Math.max(1,V.bo+V.to),tk=V.ti/Math.max(1,V.ti+V.bi);zadj+=clamp(-(ch-.25)*.5,-.15,.1)+(tk>.35?.1:0)}
-  const r=RND()*(w.heat+w.float+w.hook);let k=r<w.heat?'heat':r<w.heat+w.float?'float':'hook';
+  let r=0;for(const q in w)r+=w[q];r*=RND();let k='heat';for(const q in w){k=q;r-=w[q];if(r<=0)break}
   if(this.sigOK()&&RND()<(s===1?.5:.16))k='sig';
   this.ptype=k;
   const inz=RND()<clamp((b>=2?.86:s===1?.5:.66)+zadj,.2,.95),sx=RND()<.5?-1:1,sy=RND()<.5+(sty?(sty.hi||0)*.3:0)?1:-1;
@@ -251,7 +256,7 @@ class Game{
   y=lerp(S.y,F.y,w)+pd.arc*4*uu*(1-uu);
   if(k==='yank')x+=.34*Math.sin(6.2832*uu)*(1-uu*.3);
   if(k==='wobble'||k==='smoke')x+=.11*Math.sin(uu*19+this.ph)*(1-uu),y+=.06*Math.sin(uu*13+this.ph*2)*(1-uu);
-  if(k==='sinker')y+=.42*(1-Math.pow(uu,5))-.42*(1-uu);
+  if(k==='sinker')y+=.42*(1-Math.pow(uu,5))-.42*(1-uu);else if(pd.mv==='drop')y+=.3*(uu-Math.pow(uu,5));
   if(u>1)y=F.y-(u-1)*.5;
   o.x=x;o.y=Math.max(.06,y);o.z=z;return o}
 
@@ -261,7 +266,7 @@ class Game{
   const D=TUNE.diff[this.def.human?this.diff:1],b=this.batter,F=this.F,sig=this.ptype==='sig'&&QK(b)!=='deaf';const st=this.st(b);
   /* the book on you, again: if this is the pitch you nearly always throw on this count they are sitting on it, and if it is where you live they see it better */
   const V=this.def.human&&this.diff>0&&this.vip&&this.vip.p>=40?this.vip:null;let sit=1,see=1;
-  if(V){const ps=V.ps[Math.min(1,this.strikes)],tot=ps.heat+ps.float+ps.hook+ps.sig;if(tot>=12&&ps[this.ptype]/tot>.5)sit=.86;if(V.pz[TRK.cell(this,this.aim.x,this.aim.y)]/V.p>.22)see=.8}
+  if(V){const ps=V.ps[Math.min(1,this.strikes)];let tot=0;for(const q of PALL)tot+=ps[q]||0;if(tot>=12&&(ps[this.ptype]||0)/tot>.5)sit=.86;if(V.pz[TRK.cell(this,this.aim.x,this.aim.y)]/V.p>.22)see=.8}
   const rx=F.x+gauss()*D.sr*see*(sig?1.5:1),ry=F.y+gauss()*D.sr*see*(sig?1.5:1);
   if(!this.inZone(rx,ry,this.strikes?.07:.02)){this.plan=null;return}
   const on3=this.onBase[3],on=this.onBase[1]||this.onBase[2]||on3;
@@ -288,17 +293,34 @@ class Game{
   const tq=1-ad/ww;res.perfect=ad<=pw&&loc<.04;
   const hz=loc<.001?hotCold(b)[TRK.cell(this,F.x,F.y)]||0:0;res.hz=hz;
   const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch)*(hz>0?1.14:hz<0?.84:1),0,1);
-  let dir=this.batAim*AIMDEG+dt*230,sp,la;
-  if(tq<.22&&RND()<.55){dir=180+rnd(-50,50);sp=rnd(3,6);la=rnd(10,50)}
+  let dir=this.batAim*AIMDEG+dt*230,sp,la,kind=type==='soft'?'roll':type==='aim'?'place':'drive',chop=0,spin=0;
+  if(tq<.22&&RND()<.55){/* fouled back: mostly a tip into the dirt behind the plate, now and then a pop the catcher can get under */const up=RND()<.28;dir=180+rnd(-50,50);sp=up?rnd(3,5):rnd(4,7);la=up?rnd(40,62):rnd(-12,6);kind='back'}
   else if(type==='soft'){dir+=gauss()*8*(1.3-q);sp=1.7+rnd(1.2)+(1-q)*1.8;la=rnd(4,16)}
   else if(type==='aim'){dir+=gauss()*3.4*(1.35-q)*(QK(b)==='yep'?.4:1);sp=5.4+1.2*st.pop+rnd(.6)+(1-q)*.6;la=rnd(3,10)}
   else{dir+=gauss()*(this.solo?13:8.5)*(1.4-q);sp=6.0+3.0*st.pop+1.8*q+(res.perfect?.8:0);
    la=res.perfect?rnd(19,29):(F.y-.8)*38+rnd(-8,22);if(this.arena.ceil>50&&res.perfect)la+=9}
   if(sup){sp*=type==='power'?1.2:1.08;if(type==='power')la=clamp(la,18,this.arena.ceil>50?40:27)}
   if(this.solo)sp*=type==='power'&&res.perfect?TUNE.spow:TUNE.sball;
-  la=clamp(la,-6,58);res.dir=dir;res.sp=sp;
+  la=clamp(la,-6,58);
+  /* What the bat did to it (ours, eighteenth pass). Where the pitch was and how well it was timed decide whether it is the bunt that was meant or one of these:
+     POP UP (got under it), CHOPPER (beat into the floor, comes up high), LINER, BLOOPER (over the infield), NUBBER (off the end), DEAD FISH (stops where it lands), SPINNER (rolls in a curve). */
+  if(kind!=='back'&&!sup){const Z=this.zone,hi=clamp((F.y-(Z.y0+Z.y1)/2)/((Z.y1-Z.y0)/2),-1.7,1.7),K=TUNE.kind,r=RND(),off=Math.abs(F.x)>Z.x;
+   const pPop=res.perfect?0:clamp(((type==='soft'?.03:type==='aim'?.05:.08)+Math.max(0,hi)*.13+(1-q)*.08)*K.pop,0,.45),
+    pChop=res.perfect?0:clamp(((type==='soft'?.01:.035)+Math.max(0,-hi)*.16)*K.chop,0,.4),
+    pNub=clamp(((off?.3:0)+(tq<.4?.16:.02))*K.nub,0,.5),
+    pBloop=type==='power'&&!res.perfect?clamp((.06+(tq<.7?.12:0))*K.bloop,0,.4):0,
+    pLine=type==='aim'?clamp((res.perfect?.5:q>.75?.16:0)*K.line,0,.6):type==='power'&&q>.8?.1*K.line:0,
+    pSpin=type!=='power'&&!res.perfect?clamp((.05+Math.min(1,ad/ww)*.16)*K.spin,0,.3):0;
+   let a=pPop;if(r<a){kind='pop';la=rnd(60,76);sp=rnd(4.6,6.3)*(.9+.2*st.pop);dir+=gauss()*24}
+   else if(r<(a+=pChop)){kind='chop';la=-rnd(26,40);sp=Math.max(sp,rnd(5.6,7.2));chop=1}
+   else if(r<(a+=pNub)){kind='nub';sp=rnd(1.1,1.9);la=rnd(2,9);dir+=(dt>0?1:-1)*rnd(14,34)}
+   else if(r<(a+=pBloop)){kind='bloop';la=rnd(23,30);sp=rnd(7.0,8.0)*(.92+.16*st.pop);dir+=gauss()*12}
+   else if(r<(a+=pLine)){kind='line';la=rnd(9,15);sp+=1.1}
+   else if(r<(a+=pSpin)){kind='spin';spin=(dt>0?1:-1)*rnd(1.1,2.1)}
+   else if(type==='soft'&&res.perfect){kind='fish';chop=-1}}
+  res.kind=kind;res.dir=dir;res.sp=sp;res.la=la;
   const B=this.ball,c=Math.cos(la*DEG);B.x=clamp(F.x*.6,-.3,.3);B.y=clamp(F.y,.4,1.2);B.z=-.3;
-  B.vx=Math.sin(dir*DEG)*sp*c;B.vz=-Math.cos(dir*DEG)*sp*c;B.vy=sp*Math.sin(la*DEG)+.3;B.vis=true;
+  B.vx=Math.sin(dir*DEG)*sp*c;B.vz=-Math.cos(dir*DEG)*sp*c;B.vy=sp*Math.sin(la*DEG)+(la<0?0:.3);B.vis=true;B.chop=chop>0?1:0;B.fish=chop<0?1:0;B.spin=spin;
   this.emit('bunt',res);this.startLive(res);return res;
  }
  useSuper(){if((this.phase==='select'||this.phase==='intro'||this.phase==='windup')&&this.off.hype>=100&&!this.superOn){this.superOn=true;this.emit('super',{ch:this.batter});return true}return false}
@@ -345,7 +367,17 @@ class Game{
    if(this.half===0){if(this.inning>=this.innings&&this.t[1].runs>this.t[0].runs)return this.finish();this.half=1}
    else{if(this.inning>=this.innings&&this.t[0].runs!==this.t[1].runs)return this.finish();if(this.inning>=this.innings+(this.noTie?40:5))return this.finish();this.half=0;this.inning++}
    this.go('switch');this.emit('switch',{inning:this.inning,half:this.half,sum:sum});return}
+  /* a foul that was not the last strike: same hitter, same count, back in the box */
+  if(this.result&&this.result.k==='foul')return this.resumePA();
   this.newPA();
+ }
+ resumePA(){
+  this.result=null;this.superOn=false;this.batAim=0;
+  this.fld.forEach(f=>{f.x=f.hx;f.z=f.hz;f.tx=f.hx;f.tz=f.hz;f.has=false;f.act=null;f.anim='ready';f.react=0});
+  this.runners=[];for(let b=3;b>=1;b--)if(this.onBase[b])this.runners.push({ch:this.onBase[b],origin:b,from:b,f:0,target:b,st:'on',delay:0});
+  this.runners.push({ch:this.batter,origin:0,from:0,f:0,target:0,st:'box',isBatter:true,delay:0});
+  this.ball.st='held';this.holder=0;this.ball.vis=true;this.placeBallOnPitcher();
+  this.emit('resume',{ch:this.batter,balls:this.balls,strikes:this.strikes});this.go('select');this.cpuWait=rnd(.9,1.4);
  }
  finish(){this.over=true;this.go('final');const a=this.t[0].runs,b=this.t[1].runs;this.winner=a===b?-1:a>b?0:1;this.emit('final',{winner:this.winner,walkoff:!!this.walkoff})}
 
@@ -386,10 +418,11 @@ class Game{
   /* floor */
   if(B.y<r){B.y=r;
    if(ev&&!B.grounded){B.grounded=true;if(B.fair===null)B.fair=fair(B.x,B.z);if(!B.fair){this.foul();return}this.emit('land')}
-   if(B.vy<-1.3){B.vy=-B.vy*A.bnc;B.vx*=.78;B.vz*=.78}else{B.vy=0;const s=hyp(B.vx,B.vz),d=A.fric*(this.solo?TUNE.sfric:1)*(this.cond&&this.cond.fr||1)*dt;if(s<=d){B.vx=0;B.vz=0}else{B.vx*=(s-d)/s;B.vz*=(s-d)/s}}}
+   if(B.vy<-1.3){if(B.chop){/* a chopper comes up off the floor nearly as hard as it went down */B.chop=0;B.vy=-B.vy*.86;B.vx*=.6;B.vz*=.6}else{B.vy=-B.vy*A.bnc;B.vx*=.78;B.vz*=.78}}else{B.vy=0;const s=hyp(B.vx,B.vz),d=A.fric*(this.solo?TUNE.sfric:1)*(this.cond&&this.cond.fr||1)*(B.fish?1.3:1)*dt;if(s<=d){B.vx=0;B.vz=0}else{B.vx*=(s-d)/s;B.vz*=(s-d)/s}
+    if(B.spin){/* english: it rolls in a curve, less as it slows */const a=B.spin*dt,c2=Math.cos(a),s2=Math.sin(a),vx=B.vx;B.vx=vx*c2-B.vz*s2;B.vz=vx*s2+B.vz*c2;B.spin*=Math.max(0,1-1.1*dt)}}}
  }
  predict(){const B=Object.assign({},this.ball),out=[];B.touched=true;for(let i=0;i<270;i++){this.stepBall(B,1/60,false);if(i%3===2)out.push({t:(i+1)/60,x:B.x,y:B.y,z:B.z})}return out}
- foul(){this.emit('foul');this.resetRunners();this.ball.st='dead';if(QK(this.batter)==='more'&&!this.fouled){this.fouled=true;this.emit('foulfree',{ch:this.batter});this.result={k:'foul'};this.dead(1.3);return}const o=this.strike('foul');if(!o){this.result={k:'foul'};this.dead(1.3)}}
+ foul(){this.emit('foul');this.resetRunners();this.ball.st='dead';{const bt=this.runners.find(r=>r.isBatter);if(bt&&bt.st==='run')bt.st='back'}if(QK(this.batter)==='more'&&!this.fouled){this.fouled=true;this.emit('foulfree',{ch:this.batter});this.result={k:'foul'};this.dead(1.3);return}const o=this.strike('foul');if(!o){this.result={k:'foul'};this.dead(1.3)}}
  resetRunners(){for(const r of this.runners)if(!r.isBatter&&r.st!=='out'){r.from=r.origin;r.f=0;r.st='on';r.target=r.origin}}
  homer(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.box(b).hr++;this.off.hits++;
@@ -485,7 +518,9 @@ class Game{
    if(d>.05){const s=Math.min(d,f.spd*dt);f.x+=dx/d*s;f.z+=dz/d*s;f.face=Math.atan2(dx,dz);f.moving=true}else f.moving=false;
    f.x=clamp(f.x,-this.arena.hw+.4,this.arena.hw-.4);f.z=clamp(f.z,-this.arena.depth+.4,this.arena.back-.3);
    if(B.st==='loose'){const bd=hyp(B.x-f.x,B.z-f.z);
-    if(!B.grounded&&bd<.64&&B.y<2.2*f.ch.sc+.25&&B.y>.2&&L.t>.12){/* caught on the fly */
+    if(!B.grounded&&bd<.64&&B.y<2.2*f.ch.sc+.25&&B.y>.2&&L.t>(L.res&&L.res.kind==='back'?.5:.12)){/* caught on the fly (a tip straight back is past the catcher before he can close the glove) */
+     /* a pop up hangs long enough to think about: now and then it is dropped, and a dropped one is a live ball */
+     if(L.res&&L.res.kind==='pop'&&!L.muff&&B.z<.25&&Math.abs(B.x)<=-B.z+.35){L.muff=1;if(QK(f.ch)!=='steady'&&RND()<(.05+(1-this.st(f.ch).glove)*.13)*TUNE.kind.muff){B.grounded=true;B.touched=true;B.fair=true;B.vy=1.6;B.vx=rnd(-1.6,1.6);B.vz=rnd(-1.6,1.6);f.react=.45;f.anim='catch';f.at=0;this.emit('muff',{f:f.ch});this.traj=this.predict();this.traj.forEach(s2=>s2.t+=L.t);L.assign=0;continue}}
      B.st='held';f.has=true;this.holder=i;f.anim=B.y>1.45*f.ch.sc?'leap':'catch';f.at=0;this.emit('flyout',{f:f.ch,ch:this.batter});this.box(this.batter).ab++;
      const bt=this.runners.find(r=>r.isBatter);this.out(bt,'fly');this.fail(this.batter);this.resetRunners();this.off.bat++;this.addHype(this.def,12);this.result={k:'fly'};this.dead(2.2);return}
     if(B.grounded&&bd<.6&&B.y<1.1){B.touched=true;B.st='pickup';this.holder=i;const g=this.st(f.ch).glove,hard=hyp(B.vx,B.vz)>5.5;
@@ -531,7 +566,7 @@ class Game{
    let b=r.from;while(b>0&&nb[b])b--;if(b>0)nb[b]=r.ch}
   this.onBase=nb;const safe=bt&&bt.st!=='out';
   const clean=safe&&this.outs===this.outs0;if(clean){bx.h++;this.off.hits++;this.def.pit.h++;this.hs.h++;this.credit(this.batter,1);this.addHype(this.off,14*(QK(this.batter)==='content'?2:1));this.reach(this.batter);if(++this.rally===3){this.emit('rally');this.addHype(this.off,20)}}else{this.addHype(this.def,12);if(!safe)this.fail(this.batter)}
-  this.result={k:safe?'safe':'out',b:bt?bt.from:0};this.off.bat++;this.emit('playend',{safe,clean,ch:this.batter,b:bt?bt.from:0,runs:this.nullify?0:(this.pending||0)});
+  this.result={k:safe?'safe':'out',b:bt?bt.from:0};this.off.bat++;this.emit('playend',{safe,clean,ch:this.batter,b:bt?bt.from:0,runs:this.nullify?0:(this.pending||0),outs:this.outs-this.outs0,adv:this.runners.some(r=>!r.isBatter&&r.st!=='out'&&r.from>r.origin),sq:this.runners.some(r=>!r.isBatter&&r.origin===3&&r.st==='scored'),kind:this.live.res.kind,type:this.live.res.type});
   this.dead(this.outs>=3?2.2:1.7)}
 
  /* ---------- the clock ---------- */
@@ -547,11 +582,11 @@ class Game{
     this.ball.vis=!(this.sigk==='vanish'&&this.u>.3&&this.u<.74&&QK(this.batter)!=='deaf');
     if(this.plan&&!this.bunted&&this.u>=this.plan.u){this.bunt(this.plan.type);if(this.phase!=='flight')break}
     if(this.u>=1.22){this.ball.vis=true;this.callPitch()}break}
-   case 'call':if(this.pt>1.05){this.placeBallOnPitcher();this.ball.st='held';this.holder=0;this.fld[0].anim='ready';this.go('select');this.cpuWait=rnd(.4,.9)}break;
+   case 'call':if(this.pt>1.05){this.placeBallOnPitcher();this.ball.st='held';this.holder=0;this.fld[0].anim='ready';this.go('select');this.cpuWait=rnd(.7,1.2)}break;
    case 'live':this.updateLive(dt);break;
    case 'dead':if(this.pt>this.deadT)this.afterDead();break;
    case 'switch':if(this.pt>(this.breakT||7.5))this.startHalf();break;
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,hotCold,mulberry,setRnd:f=>{RND=f},setDev:d=>{DEVMOD=d},PITCH,SIGK,clamp,TRK};
+if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,hotCold,mulberry,setRnd:f=>{RND=f},setDev:d=>{DEVMOD=d},PITCH,PKEYS,PALL,SIGK,clamp,TRK};

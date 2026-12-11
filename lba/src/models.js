@@ -302,7 +302,7 @@ function buildChar(c,o){
  /* clothes on the torso */
  const TZ=TZ0,FZ=(y,x,e)=>Math.max(fz(y,x),Math.abs(x||0)<.1&&y>.28&&y<.42?bust-.006:0)+(e||0);
  if(kind==='human'){
-  const sk=L.dress?(ch.skirt=grp(body,0,.06,0)):null;
+  const sk=L.dress?(ch.skirt=grp(body,0,.06,0)):null;if(sk)ch.skLen=L.cord?.78:.62;
   if(!L.dress&&s>.7){ /* back pockets, and a fly */
    [-1,1].forEach(q=>mk(gBox(),shade(legc,.82),body,q*hipX*.4,-.062,-hipZ*.8,.07,.06,.014,.3));}
   if(L.belt||has('toolbelt')){const bx=Math.max((.168+belly*.07)*sx*1.03,pelR(.05)+.008);mk(gCyl(1,1,16),L.belt||'#5a3a20',spine,0,.025,0,bx,.05,Math.max(bx*TZ*1.03,hipZ*.8));mk(gBox(),mat('#d8c070',{sh:80}),spine,0,.025,Math.max(bx*TZ*1.03,hipZ*.8),.04,.036,.012);
@@ -532,6 +532,10 @@ const POSE={
  chat2(t,p){POSE.idle(t,p);p.hy=-.85;p.aL=-.85+Math.sin(t*4.6)*.22;p.eL=-1.45+Math.sin(t*3.1)*.2;p.zL=.3;p.hd=.12+Math.sin(t*6.4)*.07},
  neck(t,p){POSE.idle(t,p);p.hy=Math.sin(t*2.4)*.6;p.hd=Math.cos(t*2.4)*.3;p.aL=.25;p.aR=.25;p.zL=.25;p.zR=-.25;p.sp=-.06},
  toes(t,p){const k=(Math.sin(t*5)+1)/2;POSE.idle(t,p);p.by=k*.05;p.aL=p.aR=.35;p.eL=p.eR=-.9;p.zL=.2;p.zR=-.2;p.sp=-.04},
+ wipe(t,p){POSE.idle(t,p);p.aR=-2.3;p.eR=-1.9;p.zR=.25;p.hd=-.15;p.hy=Math.sin(t*5)*.22;p.sp=.05},
+ kickd(t,p){POSE.idle(t,p);const k=Math.max(0,Math.sin(t*6));p.lR=-.55*k;p.kR=.9*(1-k)+.1;p.hd=-.5;p.aL=.2;p.aR=.2;p.eL=p.eR=-.3},
+ huff(t,p){POSE.idle(t,p);p.aL=.25;p.aR=.25;p.zL=.75;p.zR=-.75;p.eL=p.eR=-1.75;p.hd=.4;p.sp=-.12;p.by=Math.sin(t*3)*.012},
+ fistp(t,p){POSE.idle(t,p);const k=Math.max(0,Math.sin(t*9));p.aR=-.9-k*.5;p.eR=-1.9;p.zR=-.1;p.sp=.15;p.hd=.1;p.kL=p.kR=.3;p.lL=p.lR=-.15;p.by=-.03},
  toss(t,p){const k=Math.max(0,Math.sin(t*4));POSE.idle(t,p);p.aR=-.7-k*.35;p.eR=-1.5+k*.5;p.zR=-.15;p.hd=.1+k*.25},
  lunge(t,p){const k=(Math.sin(t*1.5)+1)/2;p.by=-.14*k;p.lL=-.75*k;p.kL=.95*k;p.lR=.5*k;p.kR=.25*k;p.aL=p.aR=.2;p.eL=p.eR=-1.1;p.zL=.45;p.zR=-.45;p.sp=.05},
  /* the hitter when the super goes on, and a fielder who has just seen one come off the bat */
@@ -803,12 +807,27 @@ const BITS={
  hop:{p(p,e,u){const h=Math.abs(Math.sin(u*14));p.by+=h*.1*e;p.kL+=h*.3*e;p.kR+=h*.3*e}},
  shake:{p(p,e,u){p.st+=Math.sin(u*44)*.3*e;p.bx+=Math.sin(u*44)*.05*e;p.hy+=Math.sin(u*44)*.3*e}},
  /* what the hands do on the handle: let go and take it again, slide up and back, wring it, roll it in the fingers */
+ /* between pitches (ours, eighteenth pass): what they do with the second after a call */
+ stepout:{sqf:u=>u>.36&&u<.7?.9:0,p(p,e,u){const s=Math.sin(u*34)*(u<.3||u>.74?1:0);p.lL-=Math.max(0,s)*.4*e;p.kL+=Math.max(0,s)*.5*e;p.lR-=Math.max(0,-s)*.4*e;p.kR+=Math.max(0,-s)*.5*e;p.hd+=.1*e}},
+ glare:{p(p,e){p.hy+=(1.25-p.hy)*e;p.hd+=(.12-p.hd)*e;p.sp-=.1*e;p.by+=.02*e}},
+ noway:{one:1,p(p,e,u){p.hy+=(-.95-p.hy)*e;p.st-=.3*e;p.aL+=(-.5-p.aL)*e;p.zL+=(.9-p.zL)*e;p.eL+=(-.7+Math.sin(u*16)*.15-p.eL)*e;p.hd+=.1*e}},
+ nod:{p(p,e,u){p.hd+=Math.sin(u*22)*.22*e;p.hy+=(1.05-p.hy)*e*.6;p.by+=Math.abs(Math.sin(u*11))*.012*e}},
+ skyward:{p(p,e){p.hd+=(.95-p.hd)*e;p.sp-=.2*e;p.aL+=(.15-p.aL)*e*.5}},
+ knock:{d:[.25,-.9,.2],p(p,e,u){const k=Math.max(0,Math.sin(u*18));p.lL+=(-.75-p.lL)*e;p.kL+=(1.35-p.kL)*e;p.oL+=.1*e;p.sp+=.3*e;p.hd-=.45*e;p.aR+=(-.5-k*.2-p.aR)*e;p.eR+=(-.35-p.eR)*e;p.bx-=.05*e}},
+ breathe:{p(p,e,u){const k=Math.sin(u*6.283);p.sp-=(.12+k*.08)*e;p.by+=k*.025*e;p.hd+=.2*e;p.zL+=.08*e;p.zR-=.08*e}},
+ hike:{one:1,p(p,e,u){const s=Math.sin(u*26);p.aL+=(.2-p.aL)*e;p.eL+=(-1.5-p.eL)*e;p.zL+=(.35-p.zL)*e;p.bx+=s*.06*e;p.by+=Math.abs(s)*.015*e;p.hd-=.2*e}},
+ inspect:{d:[.05,.95,.3],abs:1,p(p,e){p.aR+=(-1.25-p.aR)*e;p.eR+=(-1.2-p.eR)*e;p.hd+=(-.1-p.hd)*e;p.hy+=(.2-p.hy)*e;p.sp-=.05*e}},
  regrip:{p(p,e){p.hd-=.2*e}},choke:{p(p,e){p.hd-=.15*e}},wring:{p(p,e,u){p.st+=Math.sin(u*22)*.06*e}},spinit:{p(p,e){p.hd-=.1*e}}};
 const BITL={two:['tapplate','regrip','dig','choke','roll','wring','point','stretch','spinit','look','shake'],one:['tapplate','regrip','dig','twirl','point','spinit','look','adjust'],wide:['dig','regrip','look','shake','stretch'],none:['dig','look','hop','shake'],calm:['look','dig']};
 const CALMST={cane:1,push:1,dangle:1,scan:1,robot:1,offer:1};
 const BIT={k:'',e:0,u:0,sq:0};
+/* the view sets this before it asks for the hitter's pose: which between-pitch bit, how far through it, and how much of it */
+const BTW={k:'',u:0,e:1},BTWL={look:['noway','glare','stepout','breathe'],whiff:['inspect','stepout','breathe','glare'],foul:['skyward','knock','stepout','breathe'],ball:['nod','breathe','hike','knock','glare']},
+ BTWN={stepout:'STEPS OUT',glare:'STARES IN',noway:'ASKS THE WALL',nod:'NODS',skyward:'LOOKS AT THE CEILING',knock:'KNOCKS THE SHOES',breathe:'BREATHES',hike:'HITCHES UP',inspect:'CHECKS THE BAT'};
+function btwPick(c,how,n,hold){let L=BTWL[how]||BTWL.ball;if(CALMST[STN[c.id]]||hold==='wide'||hold==='none')L=L.filter(k=>k!=='knock'&&k!=='inspect'&&k!=='hike'&&(k!=='stepout'||!CALMST[STN[c.id]]));else if(hold==='one')L=L.filter(k=>k!=='hike');return L[(n*3+c.ix)%L.length]}
 function batterPose(c,t,p,sq,aim,push,hold,quiet){const S=stanceOf(c);S.p(t,p);BIT.k='';BIT.e=0;BIT.sq=sq;
- if(!quiet&&sq<.05){const per=4.3,dur=1.35,tt=t+c.ix*1.37,cy=Math.floor(tt/per),u=(tt-cy*per)/dur;
+ if(BTW.k&&sq<.05&&BITS[BTW.k]){const b=BITS[BTW.k],u=clamp(BTW.u,0,1),e=Math.min(1,Math.sin(u*Math.PI)*2.4)*BTW.e;BIT.k=BTW.k;BIT.e=e;BIT.u=u;b.p(p,e,u);if(b.sqf)BIT.sq=b.sqf(u)*e}
+ else if(!quiet&&sq<.05){const per=4.3,dur=1.35,tt=t+c.ix*1.37,cy=Math.floor(tt/per),u=(tt-cy*per)/dur;
   if(u<1&&cy%1===0){const L=BITL[CALMST[STN[c.id]]?'calm':hold||'none'],k=L[(cy*5+c.ix*3)%L.length],e=Math.sin(u*Math.PI);BIT.k=k;BIT.e=e*e*(3-2*e);BIT.u=u;const b=BITS[k];b.p(p,BIT.e,u);if(b.sq)BIT.sq=b.sq*BIT.e}}
  const q=BIT.sq;if(q>.01){for(const k of PK)_bq[k]=0;POSE.bunt(t,_bq,aim,push);for(const k of PK)p[k]+=(_bq[k]-p[k])*q}return S}
 /* ---- hands on the item ---- */
@@ -913,14 +932,20 @@ function applyPose(ch,p,k){
  const cone=J.lL.visible===false;J.body.position.y=ch.hipY+(cone?Math.max(-.1,c.by)+Math.sin(Math.min(.4,Math.abs(c.br)))*.34:c.by);J.body.position.z=c.bz;J.body.rotation.set(cone?clamp(c.br,-.4,.4):c.br,c.bt,c.bx);
  J.spine.rotation.set(c.sp+(ch.hunch||0),c.st,0);J.head.rotation.set(-c.hd*.6-(ch.hunch||0)*.8,c.hy,0);J.neck.rotation.x=-c.hd*.4;
  J.aL.rotation.set(c.aL,c.yL,c.zL);J.aR.rotation.set(c.aR,c.yR,c.zR);J.eL.rotation.x=c.eL;J.eR.rotation.x=c.eR;
- const lk=ch.skirt?.72:1;J.lL.rotation.set(c.lL*lk,0,c.oL);J.lR.rotation.set(c.lR*lk,0,c.oR);
- if(ch.skirt){const a=(c.lL+c.lR)/2*lk,d=Math.abs(c.lL-c.lR)*lk;ch.skirt.rotation.x=a*.6;ch.skirt.scale.z=1+d*.42+Math.abs(a)*.3;ch.skirt.scale.x=1+Math.abs(c.oL)*.5;ch.skirt.scale.y=1-clamp(-c.by*.9,0,c.br<-.5?.66:.45)}J.kL.rotation.x=c.kL;J.kR.rotation.x=c.kR;
+ const lk=ch.skirt?.72:1,br0=J.body.rotation.x,/* under a dress a knee never comes up past the lap */lg=x=>ch.skirt?clamp(x*lk,-1.0-br0,1.0-br0):x;J.lL.rotation.set(lg(c.lL),0,c.oL);J.lR.rotation.set(lg(c.lR),0,c.oR);
+ J.kL.rotation.x=c.kL;J.kR.rotation.x=c.kR;
  /* nobody goes through the floor: a pose is written for a grown human's legs, so the short ones, the scaled ones and the deep crouches are lifted until the lower foot is on the ground */
  if(ch.leg&&J.lL.visible!==false){const g=ch.leg;let low=1e9;for(let i=0;i<4;i++){const hip=i&1?J.lR:J.lL,kn=i&1?J.kR:J.kL;/* the ankle, then the toe */_gv.set(0,-g.sh-(i>1?.045:.03),i>1?.13:0).applyEuler(kn.rotation).add(_gv2.set(0,-g.th,0)).applyEuler(hip.rotation);_gv.x+=i&1?-g.w:g.w;_gv.applyEuler(J.body.rotation);if(_gv.y+(i>1?.035:0)<low)low=_gv.y+(i>1?.035:0)}
   const y=J.body.position.y+low;if(y<.05)J.body.position.y+=.05-y;if(J.body.position.y<.1)J.body.position.y=.1}
  /* laid out flat (a dive, a slide, a dog at a gallop): the head stays above the floor too, and a hand that would go through it is planted on it instead */
  if(Math.abs(c.br)>.6&&!cone){const R0=ch.root;R0.updateMatrixWorld(true);const hy=R0.worldToLocal(J.head.getWorldPosition(_gv)).y-.128*J.head.scale.y-.01;if(hy<0){J.body.position.y-=hy;R0.updateMatrixWorld(true)}
   for(const sd of['L','R']){R0.worldToLocal(J['h'+sd].getWorldPosition(_gv));if(_gv.y<.04){_gv.y=.04;ikArm(ch,sd,R0.localToWorld(_gv))}}}
+ /* A dress hangs. It used to turn with the thighs and shorten in a crouch, which rolled it up the legs. Now it stays plumb whatever the body does,
+    keeps its length until the hem meets the floor, and when the thighs come forward (a crouch, a squat) it spreads over the lap instead of lifting. */
+ if(ch.skirt){const sk=ch.skirt,a=(c.lL+c.lR)/2*lk,d=Math.abs(c.lL-c.lR)*lk,br=J.body.rotation.x,fwd=clamp(-Math.sin(clamp(a+br,-1.5,1.5))*ch.leg.th,-.16,.36),
+   /* plumb while they are more or less upright; laid out flat it lies along the legs */hang=-br*.85*clamp((1.25-Math.abs(br))/.55,0,1),
+   sy=clamp((J.body.position.y+.03)/(ch.skLen*Math.max(.3,Math.cos(Math.min(1.5,Math.abs(br+hang))))),.24,1),pool=1+(1-sy)*.45;
+  sk.rotation.x=hang;sk.position.z=fwd*.42;sk.scale.set((1+Math.abs(c.oL)*.5)*pool,sy,(1+d*.42+Math.abs(fwd)*1.7)*pool)}
  if(J.gR){J.gR.quaternion.copy(GQ0);J.gL.quaternion.copy(GQ0);J.fR.position.y=J.fL.position.y=0;J.fR.scale.set(1,1,1);J.fL.scale.set(1,1,1);J.pR.position.y=J.pL.position.y=0;ch.gkR=ch.gkL=1}
 }
 /* fold all the plain coloured pieces under each joint into one mesh, so a body is a couple of dozen draws instead of a hundred */
