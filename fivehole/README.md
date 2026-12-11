@@ -10,6 +10,24 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.70 — three on three, played like three on three
+Read up on how 3-on-3 is coached (keep the puck because you may not get it back; man to man, goal-side, protect the middle; angle the carrier; the last man back plays the pass) and taught the computer skaters each of them.
+- **Keep it.** Computer carriers take far fewer hope shots through traffic. In the attacking end with a man on them and nothing on, they put it back to the high man (if he's inside the zone) and go again.
+- **Man to man.** One defender is on the puck. The other two each take one of the men without it: the one of theirs nearest the net goes to the one of ours nearest the net, goal-side and a shade to the middle.
+- **Angling.** The man pressuring comes at the carrier from the middle of the ice, so the boards are the only way left.
+- **The last man back against two** stops chasing the puck: he sits between the two of them nearer the net, takes the pass away and leaves the shooter to the goalie.
+- **Offside, loosened for the computer.** v0.68/v0.69 left computer games with almost no offence: mates waited too far behind the line, so the carrier went in alone against three. They now ride the line and go the moment the puck is over; the carrier only holds up for a mate who is properly inside.
+
+Same two-minute game between computer teams, before and after: shots a minute 15.8 (v0.67, no offside) / 2.2 (v0.69) / 11.5 (now); puck in an attacking end 64% / 37% / 76%; three or more on the puck 13.8% / 1.7% / 3.4%. A second game agreed (9.8 shots a minute, 72%). `t70.js` fails if the offence dies again.
+
+## v0.69 — one man on the puck
+You said everybody goes for the puck at once. Measured it first: with a person chasing the puck the whole time, three or more skaters were on top of it 27% of the time and two teammates were within a stride of each other 36% of the time.
+- **One goes, the rest play a spot.** On a loose puck only the nearest skater on each side goes for it. When the other side has it, one man pressures. The second-nearest only joins when the nearest is a person who isn't going (standing off or skating away). Two computer skaters never both chase.
+- **Working room.** Anyone who isn't the one going keeps their spot clear of the puck and clear of their teammates: if where they're headed is on top of a mate, a mate's spot or the puck, it moves out to working room on the side they're already on.
+- After: three or more on the puck 5% of the time (was 27%), teammates bunched 7% (was 36%). In an all-computer game teammates bunched 13% (was 22%). Goals and shots still come at about the same rate in the samples.
+
+Measured on the test rig; `s69.js` keeps it measured.
+
 ## v0.68 — who's who, offside, fights with room, and legs that don't quit on you
 From your notes after v0.67.
 - **Running out of LEGS doesn't stop you.** The turbo speed used to switch off the instant the bar emptied, and a spent skater folded over as soon as he slowed. Now the extra speed bleeds off over about a second, turbo comes back sooner (at 16, was 26), a spent skater only folds over when you've let go of the stick, and skating into someone lying on the ice eases you round him instead of stopping you dead.
