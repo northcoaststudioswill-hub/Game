@@ -218,7 +218,7 @@ export function surfMat(U, tint = [1, 1, 1]) {
 }
 export function echoMat(col, additive) {
   const m = new THREE.ShaderMaterial({ uniforms: { uTime: G.uTime, uView: G.uView, uImpact: G.uImpact, uEchoCol: { value: new THREE.Color(...col) }, uEchoA: { value: 0 } },
-    vertexShader: ECHO_V, fragmentShader: ECHO_F, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
+    vertexShader: ECHO_V, fragmentShader: ECHO_F, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
   if (additive) { m.blending = THREE.AdditiveBlending; m.transparent = true; m.depthWrite = false; }
   else { m.transparent = true; m.depthWrite = false; } // dark echoes are drawn before the bodies, so they always sit behind them
   return m;

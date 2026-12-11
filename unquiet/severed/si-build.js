@@ -297,9 +297,10 @@ function buildHead(d, K) {
 }
 
 /* ---------- hands: one sculpt shared by everyone, tinted and scaled per character ---------- */
-let HAND = null;
-function handGeo() {
-  if (HAND) return HAND;
+// two resolutions: the fine one for the Stage's close shots, a lighter one for the game, where a hand is a few pixels tall
+const HANDS = {};
+function handGeo(cell = .0032) {
+  if (HANDS[cell]) return HANDS[cell];
   const P = [EL(0, V(-.002, -.05, 0), V(.014, .048, .04)), RC(0, V(0, .012, 0), V(0, -.02, 0), .021, .024, .85, 1)];
   [[.028, .07], [.0095, .078], [-.009, .073], [-.027, .058]].forEach(([z, l]) => {
     // relaxed, not splayed: each finger curls toward the palm a little more than the one before it
@@ -307,8 +308,8 @@ function handGeo() {
     P.push(RC(0, k, m, .0096, .0086), RC(0, m, t, .0086, .0073));
   });
   P.push(RC(0, V(-.004, -.028, .032), V(-.014, -.06, .052), .0125, .0105), RC(0, V(-.014, -.06, .052), V(-.03, -.085, .045), .0105, .009));
-  const g = fillGrid((x, y, z) => fieldOf(P, .007, x, y, z, .05), mkGrid([-.05, -.2, -.062], [.032, .04, .088], .0032));
-  HAND = toGeo(Object.assign(meshGrid(g, (i, x, y, z, o) => { o.col = [1, 1, 1]; o.kind = 0; o.tape = 0; o.ord = clamp(.02 + (y + .18) / .2 * .07, 0, .1); o.jp = sst(-.05, .01, y) * .6; }, .01), { si: null }));
+  const g = fillGrid((x, y, z) => fieldOf(P, .007, x, y, z, .05), mkGrid([-.05, -.2, -.062], [.032, .04, .088], cell));
+  const HAND = HANDS[cell] = toGeo(Object.assign(meshGrid(g, (i, x, y, z, o) => { o.col = [1, 1, 1]; o.kind = 0; o.tape = 0; o.ord = clamp(.02 + (y + .18) / .2 * .07, 0, .1); o.jp = sst(-.05, .01, y) * .6; }, .01), { si: null }));
   return HAND;
 }
 
@@ -354,7 +355,7 @@ function buildWires(d, K, prims) {
 /* ---------- the whole character ---------- */
 const tick = () => new Promise(r => setTimeout(r, 0));
 // k: coarser sculpting (1 = full). Enemies and bosses on phones use a little over 1: about half the triangles, built twice as fast.
-export async function buildCharacter(d, say = () => { }, k = 1) {
+export async function buildCharacter(d, say = () => { }, k = 1, opt = {}) {
   const K = joints(d), H = d.H, prims = bodyPrims(d, K), cell = (d.cell || .0145) * k;
   K.H = H; K.d = d; K.k = k;
   K.armT = (x, y, z, i) => (x - K.sh[i].x) * K.dir[i].x + (y - K.sh[i].y) * K.dir[i].y;
@@ -390,5 +391,13 @@ export async function buildCharacter(d, say = () => { }, k = 1) {
   const head = buildHead(d, K);
   await tick();
   const wires = buildWires(d, K, prims);
-  return { def: d, K, geo: { body, garment, head, wires, hand: handGeo() } };
+  const geo = { body, garment, head, wires, hand: handGeo(d.fineHands ? .0032 : .0048) };
+  // hull: one coarse skinned mesh of body, clothes and head together, for the shadows and echoes of lite characters
+  if (opt.hull) {
+    const hp = prims.concat([K.headEl(0)]), gh = mkGrid([-xm, -.03, -zx], [xm, top, zx], cell * (opt.hull > 1 ? opt.hull : 2.6));
+    fillGrid((x, y, z) => { const b = fieldOf(hp, .028, x, y, z); let v = b; for (const pc of pieces) { if (!pc.extra && b - pc.t > .06) continue; const pvv = pv(pc, b, x, y, z); if (pvv < v) v = pvv; } return v; }, gh);
+    geo.hull = toGeo(meshGrid(gh, (i, x, y, z, o) => { weightsAt(hp, x, y, z, o); o.col = skin; o.kind = 0; o.tape = 0; o.ord = 9; o.jp = 0; }));
+    geo.hullHand = handGeo(.009);
+  }
+  return { def: d, K, geo };
 }

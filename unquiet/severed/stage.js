@@ -164,7 +164,7 @@ const slots = [
   { seedI: 3, who: 'Sable', role: 'drums', move: 'auto', prop: 'own', mic: false },
   { seedI: 5, who: 'Pell', role: 'off', move: 'auto', prop: 'own', mic: false }
 ];
-async function built(who) { if (!BUILT[who]) BUILT[who] = await buildCharacter({ ...PEOPLE.find(p => p[0] === who)[1], seam: 1 }, m => { const el = $('msg'); if (el) el.textContent = `${who}: ${m}`; }); return BUILT[who]; }
+async function built(who) { if (!BUILT[who]) BUILT[who] = await buildCharacter({ ...PEOPLE.find(p => p[0] === who)[1], seam: 1, fineHands: 1 }, m => { const el = $('msg'); if (el) el.textContent = `${who}: ${m}`; }); return BUILT[who]; }
 function dropActor(s) { const a = s.a; if (!a) return; scene.remove(a.group); a.echo.forEach(e => scene.remove(e.g)); if (a.trail && a.trail.m) scene.remove(a.trail.m); s.a = null; }
 function dropProps(s) { for (const k of ['kit', 'keys', 'mic']) if (s[k]) { scene.remove(s[k]); s[k] = null; } if (s.drummer) { dropSticks(s.a); s.drummer = null; } }
 function place() { // where everybody stands follows from who is doing what

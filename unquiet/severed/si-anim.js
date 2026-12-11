@@ -20,7 +20,7 @@ function dress(built, rig, group, mats, flame) {
     if (!mats[k]) continue; const m = new THREE.SkinnedMesh(geo[k], mats[k]); m.frustumCulled = false; group.add(m); m.bind(rig.skeleton, ID); out[k] = m;
   }
   const hsz = (def.hand || 1) * def.H / 1.75;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (mats.hand ? 2 : 0); i++) {
     const m = new THREE.Mesh(geo.hand, mats.hand); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false;
     rig.by[i ? 'handR' : 'handL'].add(m); out['hand' + i] = m;
   }
@@ -96,10 +96,11 @@ export class Actor {
     this.echo = [];
     for (let i = 0; i < 2; i++) {
       const g = new THREE.Group(); scene.add(g); const rig = makeRig(built.K.J), mat = echoMat(d.echo.cols[i], d.echo.add);
-      const mesh = dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: mat, prop: mat }, false);
+      const mesh = built.geo.hull ? dress({ ...built, geo: { ...built.geo, body: built.geo.hull, hand: built.geo.hullHand } }, rig, g, { body: mat, hand: mat }, false)
+        : dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: ECHO_Q.hands ? mat : null, prop: mat }, false);
       const e = { g, rig, mat, mesh, delay: i ? .34 : .16, off: new THREE.Vector3(), frozen: 0, snap: null, seed: 10 + i * 7.3 + d.H * 3 };
       Object.values(mesh).forEach(m => m.renderOrder = d.echo.add ? 3 : -1);
-      if (i === 0) { e.shMat = shadowMat(d.cantor ? [.07, .02, .12, .5] : [.02, .03, .08, .38], 1.15); e.sh = this.clones(rig, g, e.shMat, 2); }
+      if (i === 0 && ECHO_Q.shadow) { e.shMat = shadowMat(d.cantor ? [.07, .02, .12, .5] : [.02, .03, .08, .38], 1.15); e.sh = this.clones(rig, g, e.shMat, 2); }
       this.echo.push(e);
     }
     this.x = 0; this.z = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.phase = Math.random() * 6; this.amp = 0; this.lean = 0; this.snapT = 0;
@@ -111,9 +112,10 @@ export class Actor {
   }
   clones(rig, group, mat, order) {
     const out = [];
-    for (const k of ['body', 'head', 'garment']) { const m = new THREE.SkinnedMesh(this.built.geo[k], mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); m.bind(rig.skeleton, ID); out.push(m); }
+    const G0 = this.built.geo;
+    for (const k of G0.hull ? ['hull'] : ['body', 'head', 'garment']) { const m = new THREE.SkinnedMesh(G0[k], mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); m.bind(rig.skeleton, ID); out.push(m); }
     const hsz = (this.def.hand || 1) * this.def.H / 1.75;
-    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(this.built.geo.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
+    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(G0.hullHand || G0.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
     return out;
   }
   // both echoes stop in this exact pose and hang there, fading: a finisher, a deflect, a shatter
@@ -289,7 +291,7 @@ export class Actor {
     c.U.uSeize.value = c.layers.control ? s : 0; c.U.uDesat.value = clamp(s * .7 + k * .35, 0, .85);
     c.sep = sep;
     for (let ei = 0; ei < 2; ei++) {
-      const e = c.echo[ei], on = sep > .03 && c.layers.echo; e.g.visible = on; if (!on) continue;
+      const e = c.echo[ei], on = sep > .03 && c.layers.echo && (ei === 0 || ECHO_Q.second || c.hero); e.g.visible = on; if (!on) continue; if (e.mesh.garment) e.mesh.garment.visible = ECHO_Q.garment || !!c.hero;
       if (c.freeze && c.dashT > 0 && .2 - c.dashT >= c.freeze[ei] && !e.frozen) { e.frozen = .42; e.snap = cur; }
       let src;
       if (e.frozen > 0) { e.frozen -= dt; src = c.hist[e.snap]; if (e.frozen <= 0 && ei === 1) c.freeze = null; }
@@ -316,6 +318,8 @@ export class Actor {
 // The Rattle's streak: a ribbon between the pipe's tip and its middle, a few frames long, fading from the newest edge
 const TN = 30;
 export const FX = { k: 1 }; // the player's effects-strength setting
+// how much of each body's ghosts gets drawn. The game turns these down on phones and lower detail; the Stage keeps them all
+export const ECHO_Q = { hands: true, shadow: true, second: true, garment: true };
 // Catmull-Rom between B and C, with A before and C's own continuation after
 const cr = (A, B, C, u) => { const D = C.clone().multiplyScalar(2).sub(B), u2 = u * u, u3 = u2 * u, o = new THREE.Vector3();
   for (const k of ['x', 'y', 'z']) o[k] = .5 * (2 * B[k] + (-A[k] + C[k]) * u + (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * u2 + (-A[k] + 3 * B[k] - 3 * C[k] + D[k]) * u3); return o; };
