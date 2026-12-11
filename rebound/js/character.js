@@ -181,7 +181,7 @@ const GRAB_HAND = {
   Stalefish: { s: 'R', x: 0.13, y: -0.03, z: -0.12 }, Nosegrab: { s: 'L', x: 0, y: 0, z: 0.34 }, Tailgrab: { s: 'R', x: 0, y: 0, z: -0.35 },
 };
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _t = new THREE.Vector3(), _h = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0);
-const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
+const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
 function basePose(p) {
   p.sym('arm', 0.1, 0, -0.25).sym('fore', -0.35, 0, 0).sym('thigh', 0, 0, 0.03).s('smile', 0.4).s('lid', 0);
   return p;
@@ -253,7 +253,9 @@ const CLIPS = {
     }
     p.s('hipY', (g.y || 0) * GN_HIP);
     p.set('tail1', -0.15 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.35).set('tail2', 0.15, sin(t * 0.9 - 0.7) * 0.35).set('tail3', 0.25, sin(t * 0.9 - 1.4) * 0.45);
-    p.s('curlL', c.curlL ?? 0.35).s('curlR', c.curlR ?? 0.35).s('smile', c.smile ?? 0.6).s('mouth', c.mouth || 0).s('brow', c.brow || 0);
+    // a hand on the ball cradles it, fingers spread round it, thumb out (js/hoops.js sets curl 0.25 then)
+    for (const s of ['L', 'R']) { const cu = c['curl' + s] ?? 0.35, on = cu < 0.3 ? 1 : 0; p.s('curl' + s, cu).s('spread' + s, 0.1 + on * 0.65).s('thumb' + s, -0.35 * on); }
+    p.s('smile', c.smile ?? 0.6).s('mouth', c.mouth || 0).s('brow', c.brow || 0);
   },
   idle(p, t, c) {
     basePose(p);
@@ -261,6 +263,11 @@ const CLIPS = {
     p.set('spine', 0.04 + b * 0.02).set('chest', 0.03 + b * 0.025).set('head', -0.05 - b * 0.03, sin(t * 0.5) * 0.35 * smooth(clamp(sin(t * 0.31) * 2, 0, 1)), sin(t * 0.7) * 0.06);
     p.sym('arm', 0.05, 0, -0.3 - b * 0.04).sym('fore', -0.4 - b * 0.05);
     p.s('hipY', -0.015 + b * 0.008).sym('thigh', -0.05, 0, 0.06).sym('shin', 0.1).sym('foot', -0.05);
+    // weight shift: every few seconds he settles onto one leg, the hips tilt, the other knee relaxes and its
+    // heel comes up (the toes stay flat: Kip.toeIK), the chest counters; then over to the other side
+    const ws = clamp(sin(t * 0.37 + 0.6) * 1.7, -1, 1), wa = Math.abs(ws), free = ws > 0 ? 'R' : 'L';
+    p.add('hips', 0, 0, 0.07 * ws).add('thighL', 0, 0, -0.07 * ws).add('thighR', 0, 0, -0.07 * ws).add('chest', 0, 0, -0.05 * ws).add('head', 0, 0, 0.03 * ws);
+    p.add('thigh' + free, -0.1 * wa).add('shin' + free, 0.28 * wa).add('foot' + free, 0.14 * wa).s('hipY', p.g('hipY') - 0.012 * wa);
     p.set('tail1', -0.2 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.4).set('tail2', 0.2, sin(t * 0.9 - 0.7) * 0.4).set('tail3', 0.3, sin(t * 0.9 - 1.4) * 0.5);
     // relaxed hands, the fingers idly flexing out of step with each other
     p.hand('B', 'relaxed').s('curlL', 0.22 + sin(t * 0.83) * 0.07).s('curlR', 0.24 + sin(t * 0.67 + 2) * 0.07).s('smile', 0.6);
@@ -602,6 +609,7 @@ export class Kip {
     B('tail3', 'tail2', 0, 0.08, -0.2);
     B('tail4', 'tail3', 0, 0.14, -0.12);
     B('tuft', 'head', 0, 0.42, 0.02);
+    B('jaw', 'head', 0, 0.15, 0.08);
     // hands: three fingers and a thumb, three joints each (knuckle, middle, tip), real bones skinned to one mesh
     this.fingers = { L: [], R: [] };
     for (const [s, sx] of [['L', 1], ['R', -1]]) {
@@ -706,7 +714,9 @@ export class Kip {
     // head: big round skull with a pushed-forward muzzle
     const H = 'head';
     add(H, blob(0.25, 1.12, 0.98, 1.0, 24), mats.fur, 0, 0.21, 0);
-    add(H, blob(0.13, 1.35, 0.85, 1.0), mats.cream, 0, 0.13, 0.17);
+    add(H, blob(0.13, 1.35, 0.7, 1.0), mats.cream, 0, 0.155, 0.17); // upper muzzle
+    // lower jaw: hinged behind the mouth, drops with the mouth channel (talking, yawns, shouts)
+    add('jaw', blob(0.112, 1.28, 0.55, 0.95), mats.cream, 0, -0.065, 0.09);
     add(H, blob(0.045, 1.2, 0.9, 1), mats.pink, 0, 0.19, 0.3);
     // cheek fluff
     for (const sx of [1, -1]) { const c = add(H, new THREE.ConeGeometry(0.06, 0.16, 8), mats.fur, 0.25 * sx, 0.12, 0.02); c.rotation.z = -1.9 * sx; }
@@ -724,9 +734,9 @@ export class Kip {
       brow.rotation.z = PI / 2 + 0.25 * sx; this.brows.push({ m: brow, sx });
     }
     // mouth: a grin arc + an open-mouth cavity that scales
-    this.grin = add(H, new THREE.TorusGeometry(0.075, 0.013, 6, 16, PI), mats.black, 0, 0.1, 0.245, false);
+    this.grin = add('jaw', new THREE.TorusGeometry(0.075, 0.013, 6, 16, PI), mats.black, 0, -0.05, 0.165, false); // on the jaw: the lip line drops with it
     this.grin.rotation.z = PI;
-    this.mouthOpen = add(H, blob(0.06, 1.3, 0.8, 0.5), mats.mouth, 0, 0.08, 0.245, false);
+    this.mouthOpen = add(H, blob(0.06, 1.3, 0.8, 0.5), mats.mouth, 0, 0.095, 0.215, false);
     this.tooth = add(H, new THREE.BoxGeometry(0.025, 0.03, 0.01), mats.tooth, 0.03, 0.09, 0.27, false);
     // goggles on the forehead
     const gog = new THREE.Group(); gog.position.set(0, 0.33, 0.0); gog.rotation.x = -0.3; this.bones[H].add(gog);
@@ -882,6 +892,8 @@ export class Kip {
     this.body.rotation.set(P.g('bodyX') + this.flipX, P.g('bodyY') + this.spinY, P.g('bodyZ') + this.rollZ, 'YXZ');
     // fingers: the hand-shape channels, eased (an overlay that sets a fist in one frame still closes over
     // ~0.1 s), drive three joints a finger; at rest the fingers cascade (the outer ones curl a little more)
+    // a hard landing (the body squashed) throws the fingers open for a moment
+    const land = clamp((0.94 - this.squash.x) * 5, 0, 1); if (land > 0.01) P.hand('B', 'open', land * 0.85);
     const hs = this.handS || (this.handS = { L: [0.25, 0, 0, 0], R: [0.25, 0, 0, 0] });
     for (const s of ['L', 'R']) {
       const h = hs[s];
@@ -906,11 +918,12 @@ export class Kip {
     this.expr.mouth = damp(this.expr.mouth, P.g('mouth'), 14, dt);
     this.expr.smile = damp(this.expr.smile, P.g('smile'), 10, dt);
     this.expr.brow = damp(this.expr.brow, P.g('brow'), 10, dt);
-    this.mouthOpen.scale.set(1, 0.15 + this.expr.mouth * 1.3, 1);
+    this.mouthOpen.scale.set(1, 0.3 + this.expr.mouth * 1.6, 1);
+    this.bones.jaw.quaternion.setFromAxisAngle(_X, clamp(this.expr.mouth, 0, 1.2) * 0.55);
     this.mouthOpen.visible = this.expr.mouth > 0.08;
     this.grin.scale.set(1 + this.expr.smile * 0.2, this.expr.smile >= 0 ? 0.5 + this.expr.smile * 0.6 : 0.5, 1);
     this.grin.rotation.z = this.expr.smile >= 0 ? PI : 0;
-    this.grin.position.y = this.expr.smile >= 0 ? 0.1 : 0.04;
+    this.grin.position.y = this.expr.smile >= 0 ? -0.05 : -0.11;
     for (const b of this.brows) { b.m.position.y = 0.39 + this.expr.brow * 0.02; b.m.rotation.z = PI / 2 + (0.25 - this.expr.brow * 0.5) * b.sx; }
     this.blinkT -= dt;
     let lid = P.g('lid');
@@ -920,9 +933,51 @@ export class Kip {
     const s = this.squash.update(dt);
     const k = clamp(s, 0.6, 1.5);
     this.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
+    this.followThrough(dt);
+    this.eyes2(dt, P);
     this.pushIK();
     this.grabIK();
     this.toeIK();
+  }
+
+  // follow-through: each hand trails its own motion a little (the wrist bends against the hand's
+  // acceleration, springs back, overshoots) and fast swings fling the fingers part open. Measured
+  // root-local, so turning and travelling don't drive it; off in hoops (the ball sits in the hand).
+  followThrough(dt) {
+    const w = (1 - ease3(this.weights.hoop || 0)) * (1 - ease3(this.weights.read || 0)); // and not while holding the card
+    const F = this.ft || (this.ft = { L: { p: null, v: new THREE.Vector3(), x: new Spring(150, 12), z: new Spring(150, 12), o: new Spring(110, 11) }, R: { p: null, v: new THREE.Vector3(), x: new Spring(150, 12), z: new Spring(150, 12), o: new Spring(110, 11) } });
+    this.root.updateMatrixWorld(true);
+    const rq = this.root.getWorldQuaternion(_qe);
+    for (const s of ['L', 'R']) {
+      const f = F[s], hand = this.bones['hand' + s], fore = this.bones['fore' + s];
+      const p = this.root.worldToLocal(hand.getWorldPosition(_v1));
+      if (!f.p || dt <= 0) { f.p = p.clone(); f.v.set(0, 0, 0); continue; }
+      const v = _v2.subVectors(p, f.p).divideScalar(Math.max(dt, 1e-3)), a = _v3.subVectors(v, f.v).divideScalar(Math.max(dt, 1e-3));
+      f.p.copy(p); f.v.copy(v);
+      if (a.lengthSq() > 4e4) a.setLength(200); // a teleport or a snapped pose is not a swing
+      a.applyQuaternion(rq).applyQuaternion(_qa.copy(fore.getWorldQuaternion(_qb)).invert()); // into the forearm's frame
+      f.x.target = clamp(a.z * 0.005, -0.5, 0.5) * w; f.z.target = clamp(-a.x * 0.005, -0.5, 0.5) * w;
+      f.o.target = clamp((a.length() - 25) * 0.004, 0, 0.4) * w;
+      const ox = f.x.update(dt), oz = f.z.update(dt), op = f.o.update(dt);
+      if (Math.abs(ox) + Math.abs(oz) > 1e-4) hand.quaternion.multiply(_qd.setFromEuler(_eu.set(ox, 0, oz)));
+      if (op > 0.005) for (const fg of this.fingers[s]) { fg.b[1].quaternion.multiply(_qd.setFromAxisAngle(_X, -op)); fg.b[2].quaternion.multiply(_qd.setFromAxisAngle(_X, -op * 0.7)); }
+    }
+  }
+  // eyes: quick darts to a new spot every second or two (a saccade), held between; they lead a head turn
+  // (the eyes get there first), and now and then a dart brings a blink with it
+  eyes2(dt, P) {
+    const g = this.gaze || (this.gaze = { x: 0, y: 0, tx: 0, ty: 0, t: 1, hy: 0 });
+    g.t -= dt;
+    if (g.t < 0) {
+      const busy = (this.weights.run || 0) + (this.weights.skate || 0) > 0.5; // moving: eyes mostly ahead
+      g.tx = (Math.random() * 2 - 1) * (busy ? 0.35 : 0.8); g.ty = (Math.random() * 2 - 1) * (busy ? 0.2 : 0.45);
+      if (Math.random() < 0.35) { g.tx *= 0.2; g.ty *= 0.2; } // back to centre
+      g.t = 0.5 + Math.random() * (busy ? 1.2 : 2.2);
+      if (Math.abs(g.tx - g.x) > 0.6 && Math.random() < 0.4 && this.blinkT > 0.3) this.blinkT = 0;
+    }
+    const hy = P.a[CH.head + 1], hv = (hy - g.hy) / Math.max(dt, 1e-3); g.hy = hy;
+    g.x = damp(g.x, g.tx, 30, dt); g.y = damp(g.y, g.ty, 30, dt);
+    this.lookAt(clamp(g.x + clamp(hv * 0.12, -0.7, 0.7), -1, 1), g.y);
   }
 
   // toes on the ground (on foot, grounded: ctx.footGround): when the heel comes up and the toe box would dig

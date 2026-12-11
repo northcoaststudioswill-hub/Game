@@ -27,6 +27,14 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **The new body, refined: jaw, eyes, follow-through, weight shift (Dec 11 2026).** A jaw bone: the muzzle
+  is split, and the lower jaw (with the lip line on it) drops with the mouth, so talking, yawns and shouts
+  open a real mouth instead of a dark dot. The eyes dart to a new spot every second or two, lead a head turn
+  and sometimes blink on a big dart (they never moved before). Each hand follows through: the wrist trails
+  the hand's own swing and springs back, and fast swings fling the fingers part open (off in hoops and while
+  reading). A hard landing throws the fingers open for a moment. Stood still, Kip shifts his weight leg to
+  leg: the hips tilt, the free knee relaxes and its heel comes up with the toes flat. In hoops the hand on
+  the ball cradles it, fingers spread and thumb out. All checked in `qa/bots/skeleton.txt` (14 checks).
 - **A full skeleton for Kip: finger joints and toes (Dec 11 2026).** Each hand now has three fingers and a
   thumb with three real joints apiece (24 finger bones, skinned to one mesh with round knuckles), driven by
   blendable hand-shape channels (curl, thumb, point, spread) and named shapes (`Pose.hand`: relaxed, open,
