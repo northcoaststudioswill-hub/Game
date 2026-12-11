@@ -535,6 +535,37 @@ without pausing the other. One simulation runs the whole world.
   down for a fuss, the pet's needs perk up, and the owner gets a little friendship with that resident.
 * **Birds and dogs:** ground birds now scatter from residents walking through them and from pets as well as
   players. Playful or mischievous dogs sometimes charge the plaza pigeons, the sparrows or the gulls on the beach.
+* **Residents react to you** (`sim/reactions.js`), with lines in speech balloons over their heads:
+  * Run into someone and they stagger and say something in character. Do it again and they get flustered. Wave
+    within a few seconds to say sorry and they forgive you.
+  * Residents are solid now: you brush past them at a walk and bump into them at a run.
+  * Sprint past and they turn to watch.
+  * Trail along behind someone and they look back, then stop and ask what you're up to. Friends are pleased you're
+    walking with them instead.
+  * Stand in someone's face and they step back with a laugh, unless you're close friends.
+  * Friends call out your name as you pass; strangers nod. The greeting changes with the time of day, the rain or a
+    box in your arms.
+  * Dance and people nearby join in, livelier personalities first. When you stop they cheer, and you gain a little
+    friendship.
+  * Glide overhead or climb the rooftops and they point and call out.
+  * Drive at someone and they jump clear.
+  * Get knocked out and the nearest neighbour runs over and helps you up where you fell, so you don't wake at a
+    checkpoint.
+* **Pets react to you** (`sim/animals.js`):
+  * They dance when you dance: dogs spin and bounce, cats watch.
+  * Dogs bounce when you cheer; cats blink slowly.
+  * They rush to your side if you're knocked out.
+  * Run into a cat and it hisses and leaps clear. Run into a dog and it races you.
+  * Cats stalk the pigeons and pounce. They always miss.
+  * Dogs bark at cars going too fast.
+* **Wild creatures:**
+  * A stranger walking up makes them stop and watch. Walk slowly and they settle again.
+  * When one bolts, the rest of its group follows.
+  * They run from dogs at a run.
+  * Stand still nearby and the bolder ones wander over to see you.
+* **Sit still** (on a bench, on the grass, or standing quietly):
+  * Ground birds stop minding you and hop closer.
+  * A butterfly may come and rest on your head until you move.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -550,7 +581,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), onlookers (residents who watch), townlife (residents' free time, rain shelter, pets and people), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), onlookers (residents who watch), townlife (residents' free time, rain shelter, pets and people), reactions (residents react to you), animals (pets react to you, cats stalk birds), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

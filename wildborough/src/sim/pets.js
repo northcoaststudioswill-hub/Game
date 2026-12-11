@@ -513,7 +513,7 @@ export class Pets {
       const side = r.id % 2 ? 0.75 : -0.75, b = o.yaw + Math.PI + side, rr = this.has(r, 'loyal') ? 1.2 : 1.6;
       const want = { x: o.pos.x + Math.sin(b) * rr, z: o.pos.z + Math.cos(b) * rr };
       const snug = night || (cat && g.weather && g.weather.now.rain > 0.5);
-      const tooFar = d > W.follow * (snug ? 0.6 : 1) || (o.speed > 3 && d > 2.4);
+      const tooFar = (d > W.follow * (snug ? 0.6 : 1) || (o.speed > 3 && d > 2.4)) && !(p.goal && p.goal.far && d < 14 && o.speed < 3);
       if (tooFar || (p.goal && p.goal.follow)) {
         p.goal = { ...want, follow: true };
         if (!run(p.goal, Math.min(8.5, Math.max(speed, o.speed * 1.08 + (d > 6 ? 2 : 0))), 0.6)) { p.goal = null; p.stateT = 0.6 + Math.random(); }

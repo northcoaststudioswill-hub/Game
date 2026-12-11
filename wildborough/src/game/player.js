@@ -78,7 +78,7 @@ export class Player {
       this.koT -= dt; this.vel.set(0, 0, 0);
       this.anim.update(dt, { state: 'ko' });
       this.ch.face.expression = 'sleepy';
-      if (this.koT <= 0) { this.mode = 'foot'; this.rec.health = this.rec.maxHealth; this.ch.face.expression = 'neutral'; if (this.checkpoint) this.teleport(...this.checkpoint); g.toast(this, 'Back on your feet.'); }
+      if (this.koT <= 0) { const hp = this.helped; this.helped = null; this.mode = 'foot'; this.rec.health = this.rec.maxHealth; this.ch.face.expression = 'neutral'; if (hp) { this.anim.play('stretch', 1.2); g.toast(this, `🤝 ${hp.def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0]} helps you back to your feet.`); } else { if (this.checkpoint) this.teleport(...this.checkpoint); g.toast(this, 'Back on your feet.'); } }
       this.place(); return;
     }
     // ---- desired horizontal velocity, camera relative

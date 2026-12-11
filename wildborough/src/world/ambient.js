@@ -169,13 +169,15 @@ export class Life {
     }
     return { x, z };
   }
+  /** Sitting quietly (or standing very still): birds and butterflies stop minding you. */
+  calm(p) { return p && p.loc === 'world' && (p.emote === 'bench' || p.emote === 'sit' || (p.mode === 'foot' && (p.idleT || 0) > 4 && !p.emote)); }
   threats(out) {
     out.length = 0; const g = this.g;
-    for (const p of g.players) if (p && p.loc === 'world') { const sp = p.vel ? Math.hypot(p.vel.x, p.vel.z) : 0; out.push({ x: p.pos.x, z: p.pos.z, r: p.mode === 'vehicle' ? 11 : sp > 5 ? 6.5 : 3.6 }); }
+    for (const p of g.players) if (p && p.loc === 'world') { const sp = p.vel ? Math.hypot(p.vel.x, p.vel.z) : 0; out.push({ x: p.pos.x, z: p.pos.z, r: p.mode === 'vehicle' ? 11 : sp > 5 ? 6.5 : this.calm(p) ? 0.7 : 3.6 }); }
     for (const v of g.vehicles.list) if (v.occ && v.occ[0] && Math.abs(v.speed) > 2) out.push({ x: v.x, z: v.z, r: 10 });
     // residents walking right through a flock, and pets – a dog at a run clears the plaza
     if (g.npcs) for (const n of g.npcs.list) if (n.visible && n.loc === 'world' && n.lod === 0 && n.speed > 0.5) out.push({ x: n.pos.x, z: n.pos.z, r: 1.4 });
-    if (g.pets) for (const p of g.pets.list) if (p.loc === 'world' && p.view && p.view.root.visible) out.push({ x: p.pos.x, z: p.pos.z, r: p.rec.look.kind === 'cat' ? 1.6 : p.chaseT > 0 ? 3.2 : 2.2 });
+    if (g.pets) for (const p of g.pets.list) if (p.loc === 'world' && p.view && p.view.root.visible) out.push({ x: p.pos.x, z: p.pos.z, r: p.rec.look.kind === 'cat' ? (p.state === 'pounce' ? 3 : p.goal && p.goal.state === 'stalk' ? 0.45 : 1.6) : p.chaseT > 0 ? 3.2 : 2.2 });
     return out;
   }
   updateBirds(dt, viewers, night) {
@@ -216,7 +218,13 @@ export class Life {
           if (b.hopT <= 0) {
             b.hopT = rand(0.4, 2.2);
             if (Math.random() < 0.45) b.peck = 0.35;
-            else { b.yaw += rand(-1.4, 1.4); const d = grp.kind === 'pigeon' ? 0.5 : 0.3; const nx = b.pos.x - Math.sin(b.yaw) * d, nz = b.pos.z - Math.cos(b.yaw) * d; if (dist(nx, nz, roost[0], roost[1]) < roost[2] + 2 && !g.world.ground.blocked(nx, nz)) { b.hop = 0.22; b.from = b.pos.clone(); b.to = new THREE.Vector3(nx, 0, nz); } }
+            else {
+              const cp = grp.kind !== 'gull' && g.players.find((q) => this.calm(q) && dist(q.pos.x, q.pos.z, roost[0], roost[1]) < roost[2] + 7), cd = cp ? dist(cp.pos.x, cp.pos.z, b.pos.x, b.pos.z) : 0;
+              if (cp && cd > 1.3 && Math.random() < 0.6) { b.yaw = Math.atan2(-(cp.pos.x - b.pos.x), -(cp.pos.z - b.pos.z)) + rand(-0.5, 0.5); if (cd < 3.5) this.birdFriend(cp, grp); }
+              else b.yaw += rand(-1.4, 1.4);
+              const d = grp.kind === 'pigeon' ? 0.5 : 0.3; const nx = b.pos.x - Math.sin(b.yaw) * d, nz = b.pos.z - Math.cos(b.yaw) * d;
+              if (dist(nx, nz, roost[0], roost[1]) < roost[2] + (cp ? 8 : 2) && !g.world.ground.blocked(nx, nz) && (!cp || dist(nx, nz, cp.pos.x, cp.pos.z) > 1.05)) { b.hop = 0.22; b.from = b.pos.clone(); b.to = new THREE.Vector3(nx, 0, nz); }
+            }
           }
           if (b.hop > 0) { b.hop -= dt; const t = 1 - b.hop / 0.22; b.pos.x = lerp(b.from.x, b.to.x, t); b.pos.z = lerp(b.from.z, b.to.z, t); }
           const gy = grp.kind === 'pigeon' && dist(b.pos.x, b.pos.z, 6, 10) < 15.4 ? 4.15 : H(b.pos.x, b.pos.z);
@@ -239,6 +247,11 @@ export class Life {
       if (grp.state === 'flee' && !alive) { grp.state = 'away'; grp.away = rand(18, 40); }
     }
     B.mesh.count = n; B.mesh.instanceMatrix.needsUpdate = true; if (n) { B.mesh.instanceColor.needsUpdate = true; B.flap.needsUpdate = true; }
+  }
+  birdFriend(p, grp) {
+    const g = this.g, k = 'birds' + p.slot; this.daily = this.daily || {};
+    if (this.daily[k] === g.state.day) return; this.daily[k] = g.state.day;
+    g.toast(p, grp.kind === 'pigeon' ? '🕊️ The pigeons edge closer while you sit still. One looks right at you.' : '🐦 The little birds hop right up to your feet.');
   }
   scatter(grp, threats) {
     grp.state = 'flee';
@@ -270,8 +283,31 @@ export class Life {
       if (w.terrain.grassAt(x, z) < 0.5 || w.height(x, z) < 1 || w.ground.blocked(x, z)) continue;
       this.butterflies.push({ ax: x, az: z, ph: rand(0, 100), sp: rand(0.6, 1.1), col: FLY_COLS[Math.floor(Math.random() * FLY_COLS.length)], pos: new THREE.Vector3(x, w.height(x, z) + 1, z), yaw: 0, rest: 0 });
     }
+    // stand still in the meadow long enough and one comes to rest on your head
+    this.perch = this.perch || [null, null];
+    for (const p of g.players) {
+      if (!p) continue; const cur = this.perch[p.slot];
+      if (cur && (!this.butterflies.includes(cur) || !cur.perch)) this.perch[p.slot] = null;
+      if (this.perch[p.slot] || !active || !this.calm(p) || (p.idleT || 0) < 7 && !p.emote) continue;
+      let best = null, bd = 12; for (const b of this.butterflies) { if (b.perch) continue; const d = dist(b.ax, b.az, p.pos.x, p.pos.z); if (d < bd) { bd = d; best = b; } }
+      if (best) { best.perch = { p, t: 0, from: best.pos.clone() }; this.perch[p.slot] = best; }
+    }
     let n = 0;
     for (const b of this.butterflies) {
+      if (b.perch) {
+        const P = b.perch, q = P.p; P.t += dt;
+        if (!q || q.loc !== 'world' || !this.calm(q) || P.t > 45) { b.ax = b.pos.x; b.az = b.pos.z; b.perch = null; if (q) this.perch[q.slot] = null; }
+        else {
+          q.ch.J.head.getWorldPosition(_v); _v.y += 0.46;
+          const k = Math.min(1, P.t / 2.6), e = k * k * (3 - 2 * k);
+          b.pos.lerpVectors(P.from, _v, e); b.pos.y += Math.sin(k * Math.PI) * 0.6 + (k < 1 ? Math.sin(P.t * 9) * 0.05 : 0);
+          b.yaw = k < 1 ? Math.atan2(-(_v.x - P.from.x), -(_v.z - P.from.z)) : q.yaw + 0.6;
+          if (k >= 1 && !P.told) { P.told = true; const D = this.daily || (this.daily = {}), key = 'fly' + q.slot; if (D[key] !== g.state.day) { D[key] = g.state.day; g.toast(q, '🦋 A butterfly settles on your head. Hold still…'); } }
+          _e.set(0, b.yaw, 0); _q.setFromEuler(_e); _m.compose(b.pos, _q, _s.set(1.2, 1.2, 1.2));
+          F.mesh.setMatrixAt(n, _m); F.mesh.setColorAt(n, _c.set(col(b.col))); F.flap.setXYZ(n, k < 1 ? 1.25 : 0.55, k < 1 ? 16 : 2.2, b.ph); n++;
+          continue;
+        }
+      }
       b.ph += dt * b.sp;
       b.ax += Math.sin(b.ph * 0.31) * dt * 0.6; b.az += Math.cos(b.ph * 0.27) * dt * 0.6;
       const x = b.ax + Math.sin(b.ph * 1.3) * 1.6 + Math.sin(b.ph * 3.1) * 0.3, z = b.az + Math.cos(b.ph * 1.1) * 1.4 + Math.cos(b.ph * 2.7) * 0.3;

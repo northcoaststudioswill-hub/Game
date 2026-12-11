@@ -157,7 +157,7 @@ export class NPCs {
       if (nearP && near < 6 && n.reactT < 0) {
         if (nearP.mode === 'vehicle' && nearP.speed > 11) { n.reactT = 6; n.anim.play('celebrate', 0.6); n.ch.face.expression = 'surprised'; this.remember(n.id, `${nearP.name} roared past me in a vehicle`); n.exprT = 1.5; g.audio.sfx('gasp', n.pos); }
         else if (nearP.anim.action === 'wave' || nearP.anim.action === 'celebrate') { n.reactT = 5; n.anim.play(nearP.anim.action === 'wave' ? 'wave' : 'celebrate', 1.4); n.ch.face.expression = 'happy'; n.exprT = 1.6; }
-        else if (n.greetT < 0 && near < 4 && this.rec(n.id).friendship[nearP.slot] >= 2 && !moving) { n.greetT = 40; n.anim.play('wave', 1.2); n.ch.face.expression = 'happy'; n.exprT = 1.4; }
+        // passing hellos, bumps and the rest live in sim/reactions.js
       }
       if (n.exprT !== undefined) { n.exprT -= dt; if (n.exprT < 0) { n.ch.face.expression = 'neutral'; n.exprT = undefined; } }
       // animate (LOD 0 every frame, LOD 1 at ~15fps)

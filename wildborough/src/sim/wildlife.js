@@ -115,7 +115,16 @@ export class Wildlife {
     this.game.bus.emit('observe', { p, c, beh, n });
     return true;
   }
+  /** Spook one creature – and every non-friend of its kind close by, a beat later. */
+  alarm(c, from) {
+    c.flee = 2.5; c.fleeFrom = from.clone ? from.clone() : { x: from.x, z: from.z }; c.curious = null;
+    for (const o of this.list) {
+      if (o === c || o.sid !== c.sid || o.flee > 0 || o.following || o.resident || this.isFriend(o) || Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) > 8) continue;
+      o.flee = 2.2 + Math.random() * 0.6; o.fleeFrom = c.fleeFrom; o.curious = null;
+    }
+  }
   behaviour(c) {
+    if (c.alertT > 0 && c.state !== 'sleep') return 'watching you';
     const o = c.sp.observe;
     const wn = c.state !== 'sleep' && this.game.weather && this.game.weather.note(c.sid); if (wn) return wn;
     if (c.state === 'sleep') return o[1] || o[0];
@@ -156,13 +165,36 @@ export class Wildlife {
         this.ability(c, f, dt);
       } else if (!active) state = 'sleep';
       else {
-        // flee from fast strangers
-        if (np && !this.isFriend(c) && c.sp.shy > 0 && near < 4 + c.sp.shy * 8 && np.speed > 4.2) { c.flee = 2.5; c.fleeFrom = np.pos.clone(); }
+        // flee from fast strangers (and from dogs at a run); the rest of the group takes the hint
+        const friend = this.isFriend(c), shy = c.sp.shy;
+        if (!(c.flee > 0) && !friend && shy > 0) {
+          let from = np && near < 4 + shy * 8 && np.speed > 4.2 ? np.pos : null;
+          if (!from && g.pets) for (const p of g.pets.list) if (p.loc === 'world' && p.rec.look.kind === 'dog' && p.speed > 2.6 && Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z) < 3 + shy * 6) { from = p.pos; break; }
+          if (from) this.alarm(c, from);
+        }
+        // a stranger walking up: heads come up and they watch you (sneak – walk slowly – and they settle again)
+        c.alertT = (c.alertT || 0) - dt;
+        if (!(c.flee > 0) && !friend && shy > 0.25 && np && near < 5 + shy * 10 && np.speed > 1.3 && np.speed <= 4.2) c.alertT = 1.6;
+        // stand still nearby and the bolder ones come and see what you are
+        c.curCd = (c.curCd || 0) - dt;
+        if (!(c.flee > 0) && !c.curious && c.curCd <= 0 && np && np.mode === 'foot' && near < 12 && near > 3 && (np.idleT || 0) > 4 && (shy < 0.5 || this.friendship(c) >= 1) && Math.random() < dt * 0.25) {
+          const a = Math.atan2(c.pos.x - np.pos.x, c.pos.z - np.pos.z), r0 = 1.6 + c.sp.radius;
+          c.curious = { x: np.pos.x + Math.sin(a) * r0, z: np.pos.z + Math.cos(a) * r0, p: np }; c.curCd = 90 + Math.random() * 60;
+        }
+        if (c.curious && (np !== c.curious.p || (np && (np.idleT || 0) < 0.3) || c.flee > 0)) { c.curious = null; }
         if (c.flee > 0) { c.flee -= dt; const ax = c.pos.x - c.fleeFrom.x, az = c.pos.z - c.fleeFrom.z, L = Math.hypot(ax, az) || 1; goal = { x: c.pos.x + ax / L * 5, z: c.pos.z + az / L * 5 }; spd = c.sp.speed * 2.2; state = 'walk'; }
         else {
           c.thinkT = (c.thinkT || 0) - dt;
-          if (c.thinkT < 0) { c.thinkT = 4 + Math.random() * 8; const roll = Math.random(); if (roll < 0.45) { const a = Math.random() * 6.28, r = Math.random() * c.zone[2]; c.target = { x: c.zone[0] + Math.cos(a) * r, z: c.zone[1] + Math.sin(a) * r }; c.mode = 'walk'; } else c.mode = roll < 0.8 ? 'eat' : 'idle'; if (c.sid === 'burrowling' && roll > 0.8) c.mode = 'dig'; }
-          if (c.mode === 'walk' && c.target) { goal = c.target; spd = c.sp.speed; state = 'walk'; if (dist(c.pos.x, c.pos.z, c.target.x, c.target.z) < 1) c.mode = 'eat'; }
+          if (c.curious) {
+            goal = c.curious; spd = c.sp.speed * 0.8; state = 'walk';
+            if (dist(c.pos.x, c.pos.z, goal.x, goal.z) < 0.6) {
+              const P = c.curious.p; c.curious = null; c.happyT = 2.5; c.yaw = Math.atan2(P.pos.x - c.pos.x, P.pos.z - c.pos.z); c.thinkT = 6; c.mode = 'idle';
+              const D = this.metDay || (this.metDay = {}), k = c.sid + P.slot; if (D[k] !== g.state.day) { D[k] = g.state.day; g.toast(P, `🐾 A curious ${c.sp.name} wanders over to see you.`); g.audio.sfx('creature', c.pos, c.sid); }
+            }
+          } else if (c.alertT > 0) { state = 'idle'; goal = null; }
+          else if (c.thinkT < 0) { c.thinkT = 4 + Math.random() * 8; const roll = Math.random(); if (roll < 0.45) { const a = Math.random() * 6.28, r = Math.random() * c.zone[2]; c.target = { x: c.zone[0] + Math.cos(a) * r, z: c.zone[1] + Math.sin(a) * r }; c.mode = 'walk'; } else c.mode = roll < 0.8 ? 'eat' : 'idle'; if (c.sid === 'burrowling' && roll > 0.8) c.mode = 'dig'; }
+          if (c.curious || c.alertT > 0) { /* busy */ }
+          else if (c.mode === 'walk' && c.target) { goal = c.target; spd = c.sp.speed; state = 'walk'; if (dist(c.pos.x, c.pos.z, c.target.x, c.target.z) < 1) c.mode = 'eat'; }
           else state = c.mode || 'idle';
         }
       }
@@ -182,7 +214,7 @@ export class Wildlife {
         const base = c.sp.wades ? Math.max(gh, -2.2) : Math.max(gh, c.following ? -0.9 : gh);
         c.pos.y = c.sp.float ? damp(c.pos.y, Math.max(gh, 0) + c.alt + (c.sid === 'lantern' && c.following ? -1 : 0), 2, dt) : base;
       } else c.pos.y = g.groundAt(c.pos.x, c.pos.z, c.pos.y + 1, c.loc) + (c.sp.float ? c.alt * 0.5 : 0);
-      if (near < 70 || c.following) c.m.update(dt, { speed: c.speed, state: state === 'walk' ? 'walk' : state, look: np && near < 8 ? wrapAngle(Math.atan2(np.pos.x - c.pos.x, np.pos.z - c.pos.z) - c.yaw) * 0.5 : 0, resonate: c.resonating });
+      if (near < 70 || c.following) c.m.update(dt, { speed: c.speed, state: state === 'walk' ? 'walk' : state, look: np && (near < 8 || c.alertT > 0) ? wrapAngle(Math.atan2(np.pos.x - c.pos.x, np.pos.z - c.pos.z) - c.yaw) * (c.alertT > 0 ? 0.9 : 0.5) : 0, resonate: c.resonating });
       c.m.root.position.copy(c.pos); c.m.root.rotation.y = c.yaw;
     }
     // sanctuary offspring
