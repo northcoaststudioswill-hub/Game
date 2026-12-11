@@ -8,6 +8,7 @@
 // their own relationships with each other (from wary hisses to napping together), with your wild companions
 // and with residents, some of whom adore cats, some dogs, and who have favourites of their own.
 import * as THREE from 'three';
+import { makeBubble, setBubble } from './bubbles.js';
 import { createPet, petLook } from '../gen/pet.js';
 import { BREEDS, TRAITS, TRAIT_KEYS, CLASHES, BOND, bondLevel, TRICKS, PET_ACC, COLLARS } from '../data/pets.js';
 import { ITEMS } from '../data/items.js';
@@ -32,8 +33,9 @@ const LINES = {
   meh: ['Mind my boots, please.', 'Hm. It\'s… very lively.'],
 };
 const TRICK_FAIL = ['tilts {their} head, thinking hard.', 'sits instead. Close enough?', 'does a little spin, the wrong way.', 'yawns enormously.', 'looks at you, then at the horizon.', 'sneezes. Then wags.'];
-const BUSY = new Set(['eat', 'dig', 'happy', 'groom', 'bark', 'beg', 'hiss', 'shake', 'sit', 'loaf', 'lie', 'paw', 'spin', 'speak', 'roll', 'dead', 'boop', 'dance', 'pounce', 'stretch']);
-const BRIEF = new Set(['happy', 'eat', 'beg', 'bark', 'hiss', 'shake', 'paw', 'spin', 'speak', 'roll', 'dead', 'boop', 'dance', 'pounce', 'stretch']);
+const speedOf = (cat) => (cat ? 2.2 : 2.6);
+const BUSY = new Set(['yawn', 'scratch', 'tailchase', 'kneed', 'bow', 'lean', 'nuzzle', 'jumpup', 'slowblink', 'eat', 'dig', 'happy', 'groom', 'bark', 'beg', 'hiss', 'shake', 'sit', 'loaf', 'lie', 'paw', 'spin', 'speak', 'roll', 'dead', 'boop', 'dance', 'pounce', 'stretch']);
+const BRIEF = new Set(['yawn', 'scratch', 'tailchase', 'bow', 'nuzzle', 'jumpup', 'slowblink', 'kneed', 'happy', 'eat', 'beg', 'bark', 'hiss', 'shake', 'paw', 'spin', 'speak', 'roll', 'dead', 'boop', 'dance', 'pounce', 'stretch']);
 
 const treatFor = (kind, inv) => {
   const ok = (k) => ITEMS[k] && (ITEMS[k].icon[0] === 'fish' || (kind === 'dog' && (k === 'pastry' || k === 'chestnut')));
@@ -234,6 +236,7 @@ export class Pets {
     if (treat) o.push({ label: `🍖 Give ${it} a treat (${ITEMS[treat].name})`, fn: after(() => this.treat(p, q, treat)) });
     o.push({ label: cat ? '🪶 Play with the feather wand' : '🎾 Play fetch', fn: after(() => (cat ? this.wand(p, q) : this.throwBall(p, q))) });
     o.push({ label: `🪮 Brush ${it}`, fn: after(() => this.brush(p, q)) });
+    o.push({ label: `🤗 Cuddle ${it}`, fn: after(() => this.cuddle(p, q)), disabled: q.mode !== 'foot' });
     const lv = this.level(r);
     if (Object.values(TRICKS).some((t) => (t.both || t.kind === r.look.kind) && t.lv <= lv)) o.push({ label: '✨ Tricks…', fn: () => this.trickMenu(p, q) });
     o.push(r.mode === 'stay' || p.leader !== q.slot
@@ -465,6 +468,17 @@ export class Pets {
     } else p.lagT = 0;
     const same = o.loc === p.loc;
     let d = same ? Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) : Infinity;
+    if (p.agil) { this.game.park.agility.drive(p, o, dt); return; }
+    // settling beside you when you sit, and coming back to life when you get up
+    const seated = (o.emote === 'bench' || o.emote === 'sit' || o.emote === 'swing') && same && d < 16 && r.mode !== 'stay';
+    if (p.settle && !seated) { p.settle = false; p.goal = null; p.state = 'happy'; p.stateT = 0.9; if (!cat && Math.random() < 0.5) this.voice('dog', p.pos, 0.4, true); }
+    else if (seated && !p.settle && !p.goal && !p.task && !p.loot && !(BUSY.has(p.state) && p.stateT > 0 && p.state !== 'idle')) {
+      p.settle = true; const side = r.id % 2 ? 1 : -1, b = o.yaw + side * 1.45;
+      p.goal = { x: o.pos.x + Math.sin(b) * 0.85, z: o.pos.z + Math.cos(b) * 0.85, then: cat ? (this.has(r, 'cuddly') || this.level(r) >= 2 ? 'kneed' : 'loaf') : (this.level(r) >= 1 ? 'lean' : 'lie'), hold: 40, spd: speedOf(cat) };
+    }
+    // a big welcome when you come back after a while
+    if (same && d > 12) p.apartT = (p.apartT || 0) + dt;
+    else { if (same && d < 5 && (p.apartT || 0) > 9 && !p.task && !p.loot) { p.apartT = 0; p.goal = null; p.state = cat ? 'nuzzle' : 'jumpup'; p.stateT = 1.8; p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); this.voice(r.look.kind, p.pos, 0.8); if (this.daily(r, 'welcome', o.slot)) this.addBond(p, o.slot, 0.4); } else if (same && d < 5) p.apartT = 0; }
     if (followable && same && d > 32 && p.loc === 'world' && !p.loot) { const b = o.yaw + Math.PI; p.pos.set(o.pos.x + Math.sin(b) * 3, o.pos.y, o.pos.z + Math.cos(b) * 3); d = 3; p.goal = null; if (p.task && p.task.type === 'fetch') this.endFetch(p); }
     let vis = false; for (const q of g.players) if (q && q.loc === p.loc && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 90) vis = true;
     p.view.root.visible = vis;
@@ -522,8 +536,48 @@ export class Pets {
     const look = same && d < 8 ? wrap(Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z) - p.yaw) : 0;
     let tilt = 0; if (p.tilt > 0) { p.tilt -= dt; tilt = 0.4; }
     const vstate = moving ? (p.zoom > 0 ? 'zoom' : p.state === 'stalk' || p.state === 'sniff' ? p.state : 'walk') : p.state;
-    p.view.update(dt, { speed: moving ? p.speed : 0, state: vstate, look, tilt });
+    p.view.update(dt, { speed: moving ? p.speed : 0, state: vstate, look, tilt, toward: same ? look : 0 });
+    this.emote(p, vstate, same ? d : 99, dt);
     p.view.root.position.copy(p.pos); p.view.root.rotation.y = p.yaw;
+  }
+  /** A little emoji over the pet's head: asleep, hungry, bored, wet, adoring. */
+  emote(p, state, d, dt) {
+    if (!p.bub) { p.bub = makeBubble(0.5); p.bub.position.set(0, (p.view.height || 0.6) + 0.35, 0); p.view.root.add(p.bub); }
+    const n = p.rec.needs, close = d < 9 && p.view.root.visible; let e = null, tone = '';
+    if (close) {
+      if (state === 'sleep') e = '💤';
+      else if (state === 'yawn') e = '🥱';
+      else if (state === 'lean' || state === 'nuzzle' || state === 'kneed' || state === 'slowblink') { e = '💗'; tone = 'good'; }
+      else if (state === 'jumpup' || (state === 'happy' && d < 4)) { e = '❤️'; tone = 'good'; }
+      else if (p.wet) e = '💦';
+      else if (n.food < 0.28 && d < 6) e = '🍖';
+      else if (n.fun < 0.25 && d < 6) e = '🎾';
+      else if (state === 'tailchase') e = '❓';
+    }
+    p.bubT = (p.bubT || 0) + dt; if (e !== p.bubE) { p.bubE = e; p.bubT = 0; }
+    if (e === '💤') { const k = (p.bubT % 3.2) / 3.2; setBubble(p.bub, e, tone); p.bub.position.y = (p.view.height || 0.6) + 0.3 + k * 0.22; }
+    else { p.bub.position.y = (p.view.height || 0.6) + 0.35; setBubble(p.bub, e && (p.bubT < 3.5 || e === '🍖' || e === '🎾' || e === '💦') ? e : null, tone); }
+  }
+  /** Sit down together and have a proper cuddle. */
+  cuddle(p, q) {
+    const g = this.game, r = p.rec, cat = r.look.kind === 'cat';
+    if (g.emotes && q.mode === 'foot' && q.grounded) g.emotes.run(q, 'sit');
+    const b = q.yaw + (r.id % 2 ? 1 : -1) * 1.1; p.goal = { x: q.pos.x + Math.sin(b) * 0.65, z: q.pos.z + Math.cos(b) * 0.65, then: cat ? 'kneed' : 'lean', hold: 9, spd: speedOf(cat) }; p.settle = false; p.task = null;
+    r.needs.love = 1; r.needs.fun = Math.min(1, r.needs.fun + 0.1);
+    if (this.daily(r, 'cuddle', q.slot)) this.addBond(p, q.slot, 1.4);
+    if (g.cozy) g.cozy.tick('cuddle');
+    this.voice(r.look.kind, p.pos, 0.5, true); g.audio.sfx('pickup', p.pos);
+    g.toast(q, `🤗 You sit down together. ${r.name} settles against you${cat ? ' and starts to purr.' : ' with a happy sigh.'}`);
+  }
+  /** Bath time at a tub: dogs love the attention, cats… tolerate it. */
+  bathe(p, q) {
+    const g = this.game, r = p.rec, cat = r.look.kind === 'cat', fresh = r.cleanDay === g.state.day;
+    q.anim.play('interact', 1.2); g.audio.sfx('pickup', p.pos); p.goal = null; p.task = null; r.cleanDay = g.state.day;
+    if (cat) { p.state = 'hiss'; p.stateT = 1.4; setTimeout(() => { p.state = 'groom'; p.stateT = 4; }, 1400); this.voice('cat', p.pos, 0.8); }
+    else { p.state = 'shake'; p.stateT = 2.2; p.wet = false; this.voice('dog', p.pos, 0.5, true); }
+    if (!fresh && this.daily(r, 'bath', q.slot)) this.addBond(p, q.slot, cat && !this.has(r, 'cuddly') ? 0.3 : 1.2);
+    r.needs.love = Math.min(1, r.needs.love + 0.25);
+    g.toast(q, cat ? `🛁 ${r.name} endures it with enormous dignity, then licks ${hisHer(r)} paw pointedly.` : `🛁 Splish splash! ${r.name} shakes ${hisHer(r)} fur all over everything. So fluffy now.`);
   }
   /** Idle choices, weighted by needs and personality. */
   choose(p, o, W, night) {
@@ -534,6 +588,19 @@ export class Pets {
     add((1 - n.energy) * 3 * W.nap + (night ? 1.5 : 0), () => { p.state = n.energy < 0.3 ? 'sleep' : 'lie'; p.stateT = 6 + Math.random() * 8; });
     add(out ? W.roam * 0.15 : 0.3, () => { const a = Math.random() * 6.28, rr = 2 + Math.random() * (out ? W.roam : 2.5); p.goal = { x: o.pos.x + Math.cos(a) * rr, z: o.pos.z + Math.sin(a) * rr, state: 'sniff', then: 'idle', hold: 2 + Math.random() * 2, spd: cat ? 1.4 : 1.8 }; });
     add(0.25, () => { p.state = 'stretch'; p.stateT = 1.6; });
+    // little fidgets that make it look alive
+    const same = o.loc === p.loc, dd = same ? Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) : 99, lv = this.level(r), calm = same && dd < 3.4 && o.speed < 0.6;
+    add(0.35 + (1 - n.energy) * 1.1 + (night ? 0.5 : 0), () => { p.state = 'yawn'; p.stateT = 2.3; });
+    add(0.3, () => { p.state = 'scratch'; p.stateT = 2.4; });
+    if (!cat) add(this.has(r, 'playful') ? 0.7 : 0.18, () => { p.state = 'tailchase'; p.stateT = 3.8; });
+    if (!cat && same && dd < 6) add(this.has(r, 'playful') ? 0.7 : 0.25, () => { p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.state = 'bow'; p.stateT = 1.8; this.voice('dog', p.pos, 0.4 * W.vocal, true); });
+    if (cat) add(this.has(r, 'cuddly') || this.has(r, 'lazy') ? 0.55 : 0.2, () => { p.state = 'kneed'; p.stateT = 4.5; });
+    if (calm && lv >= 1) {
+      add(0.5 + lv * 0.25 + (this.has(r, 'cuddly') ? 0.9 : 0) + (this.has(r, 'loyal') ? 0.5 : 0), () => { p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.state = 'lean'; p.stateT = 5 + Math.random() * 4; });
+      add(cat ? 0.5 + lv * 0.15 : 0.25 + lv * 0.1, () => { p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.state = 'nuzzle'; p.stateT = 1.6; if (this.daily(r, 'nuz', o.slot)) this.addBond(p, o.slot, 0.2); });
+      if (cat && lv >= 2) add(0.8, () => { p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.state = 'slowblink'; p.stateT = 2.4; });
+      if (!cat && (this.has(r, 'playful') || lv >= 3)) add(0.3, () => { p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.state = 'jumpup'; p.stateT = 1.5; this.voice('dog', p.pos, 0.5 * W.vocal, true); });
+    }
     // bored: asks to play (begs / bats at your feet), or gets the zoomies
     add((1 - n.fun) * 1.5 * W.play, () => {
       const snow = g.weather && g.weather.snowing && g.weather.snowing();

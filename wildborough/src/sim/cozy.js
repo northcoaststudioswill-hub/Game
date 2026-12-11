@@ -48,6 +48,8 @@ const TASKS = {
   party: { icon: '🎉', text: 'Host a party and send everyone home happy' },
   hangout: { icon: '🤝', text: 'Take a resident out for the day' },
   gift: { icon: '🎁', text: 'Give a gift to a resident or traveller' },
+  agility: { icon: '🐾', text: 'Run the pet agility course at the park' },
+  cuddle: { icon: '🤗', text: 'Cuddle your pet' },
   slide: { icon: '🛝', text: 'Go down the park slide' },
   golf: { icon: '⛳', text: 'Finish a round of mini-golf' },
   balloon: { icon: '🎈', text: 'Take the balloon ride' },
@@ -118,7 +120,7 @@ export class Cozy {
     const st = this.game.state, d = d0 || this.data;
     if (d.day === st.day) return;
     if (d.day >= 0 && d.card.length && !d.complete) d.streak = 0;
-    const r = rng(st.day * 977 + 3), pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)));
+    const r = rng(st.day * 977 + 3), pets = this.game.pets && this.game.pets.data.owned.length > 0, pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)) && ((k !== 'agility' && k !== 'cuddle') || pets));
     d.card = []; while (d.card.length < 4) { const k = pool.splice(Math.floor(r() * pool.length), 1)[0]; d.card.push(k); }
     d.day = st.day; d.prog = {}; d.done = {}; d.complete = false; d.meals = (st.stats && st.stats.meals) || 0;
   }

@@ -371,6 +371,22 @@ without pausing the other. One simulation runs the whole world.
   * After about three and a half minutes you get one to three stars. Guests leave better friends, bring gifts at two
     stars or more, housewarming guests bring furniture, and the town gossips about it. The clock only runs while a
     player is inside.
+* **Companion life** (`gen/pet.js`, `sim/pets.js`, `sim/agility.js`): pets now behave like part of the family.
+  * **Idle animations:** breathing, shifting weight, looking around, yawns, scratching an ear, dogs chasing their
+    tails and doing play bows, cats kneading, panting after a run, dreaming paws when a dog sleeps, and cats
+    curling up with their tails wrapped round. Little bubbles over their heads show 💤 asleep, 🥱 yawning, 🍖 hungry,
+    🎾 bored, 💦 wet and 💗 adoring.
+  * **Companion gestures:** a bonded pet leans against your leg, nuzzles or head-butts you, gives a cat's slow
+    blink, or jumps up to greet you. If you've been apart a while they welcome you back with a bound (dog) or a
+    head-bump (cat). Sit down on a bench, the grass or a swing and your pets come and settle beside you; stand up and
+    they perk right up.
+  * **Cuddle** from a pet's menu: you sit together and they snuggle in, raising their bond.
+  * **Bath time:** use a bathtub in any house to bathe a pet. Dogs shake and sparkle; cats put up with it with
+    great dignity.
+  * **Agility course** at the community park (south of the paddock): bring a companion, stand at the start gate
+    and send them round a hoop, tunnel, six weave poles and a jump against the clock. Press Interact to cheer them
+    on for bursts of speed. Bond, energy and personality set their pace, and a lazy or timid pet may refuse a jump.
+    Fast runs earn prizes and rosettes.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -386,7 +402,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

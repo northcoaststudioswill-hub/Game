@@ -227,8 +227,11 @@ export class HomeDecor {
     else if (t === 'bunkBed') { g.economy.sleep(p); return; }
     else if (t === 'diningTable') { this.partyMenu(p); return; }
     else if (t === 'bathtub') {
-      A.burst(0.7, { vol: 0.05, freq: 900 }); p.rec.health = p.rec.maxHealth; p.ch.face.expression = 'happy'; p.exprT = 3;
-      const k = 'bath' + p.slot; if (this.data[k] !== g.state.day) { this.data[k] = g.state.day; g.kitchen && g.kitchen.buff(p, 'rested', 3); g.toast(p, '🛁 A long soak with far too many bubbles. You feel wonderful (well rested for 3 hours).'); } else g.toast(p, '🛁 Another soak. Your fingers have gone wrinkly.');
+      const P = g.pets, pets = P ? P.list.filter((q) => q.loc === this.id) : [];
+      const soak = () => { A.burst(0.7, { vol: 0.05, freq: 900 }); p.rec.health = p.rec.maxHealth; p.ch.face.expression = 'happy'; p.exprT = 3; const k = 'bath' + p.slot; if (this.data[k] !== g.state.day) { this.data[k] = g.state.day; g.kitchen && g.kitchen.buff(p, 'rested', 3); g.toast(p, '🛁 A long soak with far too many bubbles. You feel wonderful (well rested for 3 hours).'); } else g.toast(p, '🛁 Another soak. Your fingers have gone wrinkly.'); };
+      if (!pets.length) { soak(); return; }
+      p.dialog = { kind: 'shop', title: 'Bath time', sub: this.D.name, sel: 0, text: 'Fill the tub with warm water and lots of bubbles.', options: [{ label: '🛁 Have a soak yourself', fn: () => { g.dialogue.close(p); soak(); } }, ...pets.map((q) => ({ label: `🧼 Bath ${q.rec.name}`, hint: q.rec.cleanDay === g.state.day ? 'Already sparkling today.' : '', fn: () => { g.dialogue.close(p); P.bathe(q, p); } })), { label: 'Not now', fn: () => g.dialogue.close(p) }] };
+      return;
     }
     else if (t === 'washstand') { A.sfx('pickup'); p.ch.face.expression = 'happy'; p.exprT = 2; g.toast(p, '🪥 Fresh as a daisy.'); }
     else if (t === 'tv') { A.burst(0.3, { vol: 0.04, freq: 1500 }); g.toast(p, `📺 ${pick(Math.random, SHOWS)}`); }

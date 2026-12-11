@@ -83,6 +83,8 @@ export function createPet(cfg) {
     const tongue = part(head, sphere(hr * 0.16, 10, 8), M('ceramic', 'rose'), { p: [0, -hr * 0.62, hr * (0.8 + 0.32 * sk)], s: [0.9, 0.4, 1.2] }); tongue.visible = false; head.userData.tongue = tongue;
     if (P === 'urajiro') for (const s of [-1, 1]) { part(head, sphere(hr * 0.36, 12, 10), belly, { p: [s * hr * 0.55, -hr * 0.32, hr * 0.5], s: [1, 0.8, 0.8] }); part(head, sphere(hr * 0.1, 8, 6), belly, { p: [s * hr * 0.34, hr * 0.45, hr * 0.85], s: [1.3, 0.8, 0.5] }); }
   }
+  // an open mouth that grows for yawns, panting and barks
+  const maw = part(head, sphere(hr * 0.2, 10, 8), M('ceramic', '#6A2630'), { p: [0, -hr * 0.55, hr * (cat ? 0.82 : 0.85 + 0.3 * (B.snoutK || 1))], s: [cat ? 0.8 : 1, 0.05, cat ? 0.9 : 1.3], cast: false }); maw.visible = false; const mawY = -hr * 0.55; head.userData.maw = maw;
   // eyes + cheeks
   const eyes = [];
   const eyeC = B.eyes || (cat ? (c.coat === 'ink' || c.coat === 'charcoal' ? '#3E6A3A' : c.coat === 'white' ? '#3E7FB8' : '#7A6A2A') : '#2A1E18');
@@ -156,7 +158,7 @@ export function createPet(cfg) {
   }
   inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
-  const st = { t: rng(c.seed)() * 10, phase: 0, blink: 2, sit: 0, lie: 0, wag: 0, dig: 0, side: 0, beg: 0, arch: 0, stalk: 0, stretch: 0, last: '', sT: 0 };
+  const st = { t: rng(c.seed)() * 10, phase: 0, blink: 2, sit: 0, lie: 0, wag: 0, dig: 0, side: 0, beg: 0, arch: 0, stalk: 0, stretch: 0, lean: 0, up: 0, nuz: 0, kn: 0, curl: 0, heat: 0, open: 0, last: '', sT: 0 };
   const curl = T === 'curlOver' || T === 'fluff';
   function update(dt, ctx = {}) {
     st.t += dt; const t = st.t, v = ctx.speed || 0, s = ctx.state || (v > 0.15 ? 'walk' : 'idle');
@@ -164,21 +166,30 @@ export function createPet(cfg) {
     const gait = clamp(v / 2.5, 0, 1), run = clamp((v - 2.5) / 3, 0, 1);
     st.phase += dt * (v > 0.05 ? (cat ? 2.2 : 2.0) * (0.7 + v * 0.42) * (B.legK && B.legK < 0.6 ? 1.5 : 1) : 0);
     const D = (k, on, rate = 6) => { st[k] = damp(st[k], on ? 1 : 0, rate, dt); return st[k]; };
-    const sitting = ['sit', 'beg', 'groom', 'bark', 'paw', 'speak', 'boop', 'dance', 'hiss'].includes(s);
-    D('sit', sitting); D('lie', ['lie', 'sleep', 'roll', 'dead', 'loaf'].includes(s), 4); D('dig', ['dig', 'eat', 'sniff'].includes(s));
-    D('side', s === 'dead' || s === 'sleep' && !cat, 3); D('beg', s === 'beg' || s === 'dance', 5); D('arch', s === 'hiss', 8); D('stalk', s === 'stalk', 5); D('stretch', s === 'stretch', 4);
-    const happy = ['happy', 'beg', 'dance', 'paw', 'zoom'].includes(s);
-    st.wag = damp(st.wag, happy ? 1 : s === 'sleep' || s === 'dead' ? 0 : 0.35 + gait * 0.4, 4, dt);
+    const sitting = ['sit', 'beg', 'groom', 'bark', 'paw', 'speak', 'boop', 'dance', 'hiss', 'scratch', 'lean', 'slowblink', 'yawn'].includes(s);
+    D('sit', sitting); D('lie', ['lie', 'sleep', 'roll', 'dead', 'loaf', 'kneed'].includes(s), 4);
+    D('lean', s === 'lean', 3); D('up', s === 'jumpup', 7); D('nuz', s === 'nuzzle' || s === 'slowblink', 5); D('kn', s === 'kneed', 4); D('curl', cat && s === 'sleep', 2.5);
+    const asleep = s === 'sleep' || s === 'dead', yawnK = s === 'yawn' ? Math.sin(Math.PI * clamp(st.sT / 2.3, 0, 1)) : 0, lside = Math.sign(Math.sin(ctx.toward || 0.0001)) || 1;
+    st.heat = damp(st.heat, run > 0.2 ? 1 : 0, run > 0.2 ? 1.5 : 0.12, dt);
+    const pant = !cat && st.heat > 0.35 && gait < 0.3 && !asleep, idleK = (1 - gait) * (1 - st.sit) * (1 - st.lie); D('dig', ['dig', 'eat', 'sniff'].includes(s));
+    D('side', s === 'dead' || s === 'sleep' && !cat, 3); D('beg', s === 'beg' || s === 'dance', 5); D('arch', s === 'hiss', 8); D('stalk', s === 'stalk', 5); D('stretch', s === 'stretch' || s === 'bow', 4);
+    const happy = ['happy', 'beg', 'dance', 'paw', 'zoom', 'bow', 'jumpup', 'tailchase'].includes(s);
+    st.wag = damp(st.wag, happy ? 1 : s === 'sleep' || s === 'dead' ? 0 : s === 'lean' || s === 'nuzzle' ? 0.7 : 0.35 + gait * 0.4, 4, dt);
     let bob = Math.abs(Math.sin(st.phase * Math.PI)) * (0.025 + run * 0.04) * gait + (happy ? Math.abs(Math.sin(t * 8)) * 0.04 : 0);
     // whole-body tricks
-    pose.rotation.y = s === 'spin' ? pose.rotation.y + dt * 7 : s === 'dance' ? Math.sin(t * 4) * 0.6 : damp(pose.rotation.y, 0, 8, dt);
+    pose.rotation.y = s === 'tailchase' ? pose.rotation.y + dt * 5.2 : s === 'spin' ? pose.rotation.y + dt * 7 : s === 'dance' ? Math.sin(t * 4) * 0.6 : damp(pose.rotation.y, 0, 8, dt);
     pose.position.y = s === 'pounce' ? Math.max(0, Math.sin(Math.min(1, st.sT / 0.45) * Math.PI)) * 0.28 : 0;
+    pose.position.y += st.up * (0.08 + Math.abs(Math.sin(t * 5)) * 0.05) + (s === 'tailchase' ? Math.abs(Math.sin(t * 5.2)) * 0.03 : 0);
+    pose.rotation.z = s === 'scratch' ? Math.sin(t * 24) * 0.025 : 0;
     pose.position.z = s === 'pounce' ? Math.min(1, st.sT / 0.45) * 0.35 : damp(pose.position.z, 0, 6, dt);
     // body: sitting tips the rear down, lying lowers everything, digging pitches the nose down
     body.position.y = bodyY + bob - st.lie * bodyY * 0.62 - st.sit * bodyY * 0.18 - st.stalk * bodyY * 0.35 + st.arch * bodyY * 0.25 + st.beg * bodyY * 0.12 + Math.sin(t * (s === 'sleep' ? 1.4 : 2.4)) * 0.004;
-    body.rotation.x = -st.sit * 0.55 + st.dig * 0.35 - st.beg * 0.45 + st.stretch * 0.45 + st.stalk * 0.08;
+    body.rotation.x = -st.sit * 0.55 + st.dig * 0.35 - st.beg * 0.45 + st.stretch * 0.45 + st.stalk * 0.08 - st.up * 0.9 - yawnK * 0.1 + (s === 'tailchase' ? -0.1 : 0);
+    const br2 = Math.sin(t * (asleep ? 1.2 : pant ? 9 : 1.9)) * (asleep ? 0.014 : pant ? 0.022 : 0.008), purr = st.kn * Math.sin(t * 26) * 0.004 + (cat && (s === 'sleep' || s === 'lean' || s === 'loaf') ? Math.sin(t * 24) * 0.0025 : 0);
+    body.scale.set(1 + br2 * 0.5 + purr, 1 + br2, 1 + br2 * 0.5 + purr);
+    body.position.y += st.up * bodyY * 0.25;
     body.position.z = -st.sit * 0.06;
-    body.rotation.z = s === 'roll' ? body.rotation.z + dt * 6.5 : s === 'shake' ? Math.sin(t * 40) * 0.35 : damp(body.rotation.z % (Math.PI * 2), st.side * 1.45, 4, dt) + Math.sin(st.phase * Math.PI) * 0.04 * gait;
+    body.rotation.z = s === 'roll' ? body.rotation.z + dt * 6.5 : s === 'shake' ? Math.sin(t * 40) * 0.35 : damp(body.rotation.z % (Math.PI * 2), st.side * 1.45 + st.lean * lside * 0.17 + Math.sin(t * 0.35) * 0.012 * idleK, 4, dt) + Math.sin(st.phase * Math.PI) * 0.04 * gait;
     legs.forEach((l, i) => {
       const off = [0, Math.PI, Math.PI, 0][i] + (run > 0.3 ? [0, 0.4, Math.PI * 0.6, Math.PI] [i] - [0, Math.PI, Math.PI, 0][i] : 0);
       const sw = Math.sin(st.phase * Math.PI + off) * (0.75 + run * 0.3) * gait;
@@ -191,28 +202,34 @@ export function createPet(cfg) {
         if ((s === 'paw' || s === 'boop') && i === 0) rx += -1.5 + Math.sin(t * 3) * 0.1;
         if (s === 'loaf') rx = -0.1 + 1.6 * st.lie - 1.25 * st.lie; // tucked under
         if (s === 'dead') rx += 0.6;
-      } else rx += st.sit * 1.35 + st.lie * 1.35 + st.beg * 0.8 - st.stalk * 0.3 + (s === 'dead' ? -0.6 : 0);
+        rx += -st.up * 1.3 - yawnK * 0.3 + Math.sin(t * 0.55 + i * 1.7) * 0.05 * idleK;
+        if (s === 'kneed') rx = -0.15 + Math.sin(t * 5 + i * Math.PI) * 0.55;
+      } else rx += st.sit * 1.35 + st.lie * 1.35 + st.beg * 0.8 - st.stalk * 0.3 + (s === 'dead' ? -0.6 : 0) + Math.sin(t * 0.5 + i) * 0.04 * idleK + (asleep && !cat ? Math.max(0, Math.sin(t * 0.8 + c.seed) - 0.8) * Math.sin(t * 22 + i) * 2.4 : 0);
+      if (s === 'scratch' && i === 3) rx = -1.0 + Math.sin(t * 24) * 0.42;
       l.hip.rotation.x = rx;
     });
     // head: looks around, tracks ctx.look, tucks in to sleep, bobs to groom
     const lookY = clamp(ctx.look || 0, -1.1, 1.1);
-    head.rotation.y = damp(head.rotation.y, lookY + Math.sin(t * 0.6) * 0.18 * (1 - st.lie) * (s === 'sniff' ? 3 : 1), 5, dt);
+    head.rotation.y = damp(head.rotation.y, lookY + (Math.sin(t * 0.37) * 0.42 * Math.max(0, Math.sin(t * 0.13 + 1)) + Math.sin(t * 0.6) * 0.1) * (1 - st.lie) * (s === 'sniff' ? 3 : 1) * (s === 'tailchase' ? 0 : 1) + (s === 'tailchase' ? 1.0 : 0) + st.curl * 1.15, 5, dt);
     head.rotation.x = st.sit * 0.45 - st.dig * 0.5 + st.beg * 0.6 - st.stretch * 0.3 + st.stalk * 0.2 + (s === 'sleep' ? 0.55 : 0) + (s === 'groom' ? 0.6 + Math.sin(t * 6) * 0.15 : 0)
-      + (s === 'bark' || s === 'speak' ? -0.3 + Math.abs(Math.sin(t * 12)) * 0.2 : 0) + (s === 'boop' ? 0.3 + Math.max(0, Math.sin(t * 4)) * 0.4 : 0) + Math.sin(t * 1.3) * 0.04;
-    head.rotation.z = happy ? Math.sin(t * 3) * 0.15 : (ctx.tilt || 0) + (s === 'idle' && Math.sin(t * 0.37) > 0.93 ? 0.35 : 0);
+      + (s === 'bark' || s === 'speak' ? -0.3 + Math.abs(Math.sin(t * 12)) * 0.2 : 0) + (s === 'boop' ? 0.3 + Math.max(0, Math.sin(t * 4)) * 0.4 : 0) + Math.sin(t * 1.3) * 0.04 - yawnK * 0.6 + st.nuz * (-0.3 + Math.sin(t * 7) * 0.2) + st.curl * 0.35 - st.up * 0.3 - st.open * 0.12;
+    head.rotation.z = s === 'scratch' ? 0.3 : s === 'lean' || s === 'slowblink' ? lside * 0.16 : happy ? Math.sin(t * 3) * 0.15 : (ctx.tilt || 0) + (s === 'idle' && Math.sin(t * 0.37) > 0.93 ? 0.35 : 0);
     neck.rotation.x = -st.lie * 0.3 + st.arch * 0.3;
-    if (head.userData.tongue) head.userData.tongue.visible = happy || gait > 0.8 || s === 'bark' || s === 'speak' || s === 'dead';
+    // an open mouth: yawns, panting and barks
+    st.open = damp(st.open, s === 'yawn' ? yawnK : pant ? 0.35 + Math.sin(t * 12) * 0.1 : s === 'bark' || s === 'speak' ? Math.abs(Math.sin(t * 10)) * 0.7 : 0, 14, dt);
+    const mw = head.userData.maw; if (mw) { mw.visible = st.open > 0.05; mw.scale.y = 0.05 + st.open * 0.75; mw.position.y = mawY - st.open * hr * 0.14; }
+    if (head.userData.tongue) head.userData.tongue.visible = happy || gait > 0.8 || s === 'bark' || s === 'speak' || s === 'dead' || pant || yawnK > 0.4;
     // tail: dogs wag side to side, cats sway slowly and curl up the tip; a raised bottlebrush when hissing
     tail.forEach((seg, i) => {
       if (curl) { seg.rotation.z = Math.sin(t * (6 + st.wag * 10)) * (0.08 + st.wag * 0.22); return; }
-      if (cat) { seg.rotation.z = Math.sin(t * 1.6 - i * 0.6) * (0.18 + st.wag * 0.25) * (1 - st.arch); if (i) seg.rotation.x = 0.15 + (s === 'walk' ? -0.05 : 0.1) + st.lie * 0.3 - st.arch * 0.15; seg.scale.setScalar(1 + st.arch * 0.5); }
+      if (cat) { seg.rotation.y = st.curl * 0.55; seg.rotation.z = Math.sin(t * 1.6 - i * 0.6) * (0.18 + st.wag * 0.25) * (1 - st.arch); if (i) seg.rotation.x = 0.15 + (s === 'walk' ? -0.05 : 0.1) + st.lie * 0.3 - st.arch * 0.15; seg.scale.setScalar(1 + st.arch * 0.5); }
       else seg.rotation.z = Math.sin(t * (6 + st.wag * 10) - i * 0.4) * (0.15 + st.wag * 0.5);
     });
     if (cat && tail[0] && !curl) tail[0].rotation.x = -0.5 - gait * 0.6 + st.lie * 1.2 - (happy ? 0.6 : 0) - st.arch * 1.0 + st.stalk * 0.7;
     // ears flick (flatten when hissing), eyes blink (and close to sleep)
     ears.forEach((e, i) => { if (cat || ['perky', 'shiba', 'corgi'].includes(c.ears)) e.rotation.x = Math.max(0, Math.sin(t * 0.9 + i * 2) - 0.92) * 2 + (s === 'bark' || s === 'speak' ? -0.3 : 0) + st.arch * 0.9 + st.stalk * 0.3; });
     st.blink -= dt; if (st.blink < -0.12) st.blink = 2 + Math.random() * 3;
-    const closed = s === 'sleep' || s === 'dead' ? 0.08 : st.blink < 0 ? 0.15 : (happy || s === 'loaf') && cat ? 0.45 : st.arch > 0.5 ? 1.15 : 1;
+    const closed = s === 'sleep' || s === 'dead' ? 0.08 : yawnK > 0.3 ? 0.1 : s === 'slowblink' ? 0.1 + 0.9 * Math.abs(Math.cos(st.sT * 1.9)) : st.blink < 0 ? 0.15 : (happy || s === 'loaf' || s === 'kneed' || s === 'lean' || s === 'nuzzle') && cat ? 0.45 : s === 'lean' || s === 'nuzzle' ? 0.55 : st.arch > 0.5 ? 1.15 : 1;
     for (const e of eyes) e.scale.y = damp(e.scale.y, closed, 18, dt);
   }
   return { root, update, parts: { body, head, legs, tail }, cfg: c, mouth, height: (bodyY + hr * 2) * c.size };

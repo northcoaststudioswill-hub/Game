@@ -9,6 +9,7 @@ import { Court } from './courts.js';
 import { Golf } from './golf.js';
 import { Balloon } from './balloon.js';
 import { Busk } from './busk.js';
+import { Agility } from './agility.js';
 import { createProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, roundedBox, cyl, sphere, torus, cone } from '../gen/geo.js';
@@ -80,7 +81,7 @@ export class Park {
     this.game = game;
     const W = game.world, H = (x, z) => W.height(x, z), C = COMMONS, col = W.col;
     this.courts = { tennis: new Court(game, 'tennis', C.tennis), pickle: new Court(game, 'pickle', C.pickle) };
-    this.golf = new Golf(game); this.balloon = new Balloon(game); this.busk = new Busk(game);
+    this.golf = new Golf(game); this.balloon = new Balloon(game); this.busk = new Busk(game); this.agility = new Agility(game);
     // ---- gate with a painted sign
     const [gx, gz] = C.gate, gy = H(gx, gz), gate = group(game.scene, { p: [gx, gy, gz], r: [0, Math.atan2(C.hub[0] - gx, C.hub[1] - gz), 0] });
     for (const s of [-1, 1]) { part(gate, cyl(0.16, 0.2, 3.6, 12), M('enamel', 'cream'), { p: [s * 2.6, 1.8, 0] }); part(gate, sphere(0.24, 12, 10), M('brass'), { p: [s * 2.6, 3.7, 0] }); col.add({ type: 'circle', x: gx + Math.cos(gate.rotation.y) * s * 2.6, z: gz - Math.sin(gate.rotation.y) * s * 2.6, r: 0.25, y0: gy - 1, y1: gy + 4 }); }
@@ -276,12 +277,13 @@ export class Park {
       if (an.head) an.head.rotation.x = !moving && an.state === 'idle' && (an.kind === 'hen' || an.kind === 'sheep' || an.kind === 'goat') && Math.sin(an.t * 0.7 + an.x) > 0.3 ? 0.7 + Math.max(0, Math.sin(an.t * (an.kind === 'hen' ? 10 : 3))) * 0.3 : Math.sin(an.t * 1.3) * 0.08;
     }
   }
-  hud(p) { return p.court ? p.court.hud(p) : this.golf.hud(p) || this.busk.hud(p); }
+  hud(p) { return p.court ? p.court.hud(p) : this.golf.hud(p) || this.busk.hud(p) || this.agility.hud(p); }
   rows() {
     const d = this.data, friends = this.animals.filter((an) => this.rec(an).love >= 3).length;
     return [
       { head: 'Community park', label: `🎾 Tennis ${d.wins.tennis || 0} wins · 🏓 Pickleball ${d.wins.pickle || 0} wins`, sub: 'East of the harbour road. Talk to Rafe or Dot at the courts for a match.', fn: () => { for (const p of this.game.players) if (p) p.rec.pin = { x: COMMONS.hub[0], z: COMMONS.hub[1], name: 'Community Park' }; this.game.toast(null, '📍 Community Park pinned on your compass.'); } },
       { label: `⛳ Mini-golf ${d.golf && d.golf.best ? `best ${d.golf.best}` : 'not played yet'} · 🎵 Busking ${d.busk && d.busk.best ? `best ${d.busk.best}%` : 'not played yet'} · 🎈 ${d.flights || 0} balloon flights`, sub: 'The putting green is east of the animal park; the balloon is by the gate; the music stand is at the hub.' },
+      { label: `🐾 Pet agility ${d.agility && d.agility.runs ? `${d.agility.runs} runs · ${d.agility.ribbons} rosettes` : 'not run yet'}`, sub: 'South of the paddock. Bring a companion along and cheer them round the course.' },
       { label: `🐑 Animal park · ${friends}/${this.animals.length} friends`, sub: this.animals.map((an) => `${an.name} ${'♥'.repeat(Math.floor(this.rec(an).love / 2)) || '·'}`).join('  ') },
     ];
   }
