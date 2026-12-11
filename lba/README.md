@@ -478,7 +478,22 @@ Will, Dec 11: "Give everybody more lines that they say. There's a lot of floor t
 - anybody with a line about somebody on the other side, and that somebody's reply.
 `node test/lines.js` checks every line resolves for everybody and that banter finds an exchange in 300 random rooms of ten.
 
+## Who they are standing still (twenty-fifth pass)
+
+Will, Dec 11: "keep giving more personality to all the characters. Keep improving their models."
+
+Looked at all 42 side by side first. Three things stood out: every one of them stood exactly the same way, every face rested in the same expression, and they all had the same black shoes and two fists. All four tables below are ours and live in `src/models.js`; the fighter's look data is not touched.
+
+- **Posture** (`POSTURE`). Each has their own way of standing, laid over every pose they are ever in while upright: Marcus and Brick chest out with the elbows wide, Zeke and Derek slouched, Bibi and the Oracle chin up, Byron with his arms half folded, Mama with her weight on one hip. And their own fidget: Ruby bounces, Trish and Todd jitter, the Elder and Pappy have a small tremor, Gary barely moves, Bottie does not move at all. Everybody breathes.
+- **Resting faces** (`FACEP`). Brows (stern, worried, raised, one up), lids that hang for the tired, the bored and the smug, and new mouths (smirk, pout, a small o), plus bags under the eyes, freckles and stubble where they fit. Bibi scowls, Mama and Trish look like they have been up since four, the Oracle and Mort look down their noses, Todd looks worried, Vern and Gary can barely keep their eyes open.
+- **Shoes** (`SHOE`). Sneakers with a toe cap and laces (Nexx's pink, Volt's lime), work boots that come up the ankle (Marcus, Brick, Ranger, Hank), shined dress shoes (Bibi, Glenn, Kyron), Erin's green garden clogs, slippers for the Elder and Pappy.
+- **Hands** (`RELAX`). Empty hands hang a little open instead of every hand being a fist; how open is theirs (Kael's nearly shut, Thorn's and the babies' wide open). A grip closes them.
+- **In the box** (`MYBITS`). The business a hitter does while waiting used to be dealt out by what they held, so everyone with a two-handed bat did the same eleven things. Twenty-nine of them now have three of their own.
+
 ## Not done yet
+
+- The fidgets and the breathing were not watched moving; the postures, faces and shoes were seen in stills.
+- Faces at rest changed for the people only. The dogs, the robots, Thorn, Merv, the Algorithm and the Feed have the faces they had.
 
 - The 714 new lines were written in one sitting and not read back in the game. Some will be off for the person; tell me which and I will strike or rewrite them.
 - Speech still shows one card at a time, so a two-line exchange is two cards in a row, not two people on screen together.
