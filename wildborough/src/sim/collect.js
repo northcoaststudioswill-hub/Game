@@ -128,6 +128,7 @@ export class Collect {
     rows.push({ label: `🌠 ${d.wishes} wishes made · ${p.rec.inv.starbit || 0} star fragments`, sub: this.tonight() ? 'A meteor shower is due tonight, 9 pm – 2 am!' : 'Meteor showers come on some clear nights. The Today tab will tell you.' });
     CATS.filter(([c]) => c !== 'figs').forEach(([c, name], i) => { const list = furn.filter((t) => FURNITURE[t].cat === c), n = list.filter((t) => own.has(t)).length;
       rows.push({ head: i === 0 ? 'By aisle' : undefined, label: `${name} ${n}/${list.length}`, bar: n / list.length, sub: list.map((t) => (own.has(t) ? '✓ ' : '◻ ') + FURNITURE[t].name).join(' · ') }); });
+    if (g.galleries) rows.push(...g.galleries.rows());
     return rows;
   }
 }

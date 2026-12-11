@@ -754,3 +754,31 @@ F.craftTable = (g, c) => {
   part(g, cyl(0.03, 0.03, 0.18, 6), M('wood', 'clay'), { p: [0.4, 0.97, 0.1], r: [0, 0, Math.PI / 2] }); part(g, roundedBox(0.1, 0.06, 0.06, 0.02), M('darkMetal'), { p: [0.5, 0.97, 0.1] });
   part(g, roundedBox(0.3, 0.06, 0.2, 0.02), M('wood', 'sand'), { p: [-0.3, 0.98, 0.05] });
 };
+F.deskTank = (g, c) => {
+  part(g, roundedBox(0.44, 0.05, 0.26, 0.02), M('brass'), { p: [0, 0.025, 0] });
+  part(g, roundedBox(0.4, 0.28, 0.22, 0.02), new THREE.MeshStandardMaterial({ color: '#8FD3D8', transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false }), { p: [0, 0.19, 0], cast: false });
+  part(g, roundedBox(0.38, 0.04, 0.2, 0.01), M('porcelain', 'sand'), { p: [0, 0.07, 0], cast: false });
+  for (let i = 0; i < 3; i++) part(g, cyl(0.006, 0.01, 0.12 + i * 0.03, 4), M('vegetation', 'fern'), { p: [-0.12 + i * 0.05, 0.13, -0.05], cast: false });
+  for (const [x, y, col] of [[0.06, 0.2, 'coral'], [-0.04, 0.25, 'butter']]) { const f = part(g, sphere(0.03, 8, 6), M('ceramic', col), { p: [x, y, 0.02] }); f.scale.set(1.6, 0.9, 0.5); }
+  part(g, roundedBox(0.44, 0.03, 0.26, 0.01), M('enamel', c.color === 'brass' ? 'teal' : c.color || 'teal'), { p: [0, 0.345, 0] });
+};
+F.specimenDome = (g, c) => {
+  part(g, cyl(0.15, 0.16, 0.05, 18), M('wood', c.color === 'brass' ? 'honey' : c.color || 'honey'), { p: [0, 0.025, 0] });
+  part(g, torus(0.13, 0.01, 6, 20), M('brass'), { p: [0, 0.05, 0], r: [Math.PI / 2, 0, 0] });
+  const d = part(g, sphere(0.13, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#EAF6F4', transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }), { p: [0, 0.18, 0], cast: false }); d.scale.set(1, 1.4, 1);
+  part(g, cyl(0.13, 0.13, 0.13, 18, 1, true), new THREE.MeshStandardMaterial({ color: '#EAF6F4', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }), { p: [0, 0.115, 0], cast: false });
+  part(g, cyl(0.004, 0.004, 0.16, 4), M('vegetation', 'fern'), { p: [0, 0.13, 0] });
+  for (let i = 0; i < 5; i++) { const a = i * 1.26; part(g, sphere(0.022, 8, 6), M('ceramic', 'blush'), { p: [Math.cos(a) * 0.025, 0.21, Math.sin(a) * 0.025] }); }
+  part(g, sphere(0.018, 6, 5), M('ceramic', 'butter'), { p: [0, 0.215, 0] });
+};
+F.harvestBasket = (g, c) => {
+  const m = M('wood', c.color || 'honey');
+  const b = part(g, cyl(0.4, 0.3, 0.3, 16, 1, true), m, { p: [0, 0.15, 0] }); b.material = m;
+  part(g, cyl(0.3, 0.3, 0.02, 16), m, { p: [0, 0.01, 0] });
+  for (let i = 0; i < 3; i++) part(g, torus(0.31 + i * 0.045, 0.012, 4, 20), M('wood', 'rust'), { p: [0, 0.05 + i * 0.1, 0], r: [Math.PI / 2, 0, 0] });
+  part(g, torus(0.38, 0.02, 6, 20, Math.PI), m, { p: [0, 0.3, 0] });
+  part(g, sphere(0.17, 14, 10), M('ceramic', 'mustard'), { p: [0.1, 0.32, 0.05] }).scale.set(1.15, 0.8, 1);
+  part(g, sphere(0.13, 14, 10), M('ceramic', 'sage'), { p: [-0.14, 0.3, -0.04] });
+  for (let i = 0; i < 5; i++) part(g, sphere(0.04, 8, 6), M('ceramic', 'coral'), { p: [-0.05 + i * 0.04, 0.4, 0.14 - (i % 2) * 0.05] });
+  part(g, sphere(0.06, 10, 8), M('ceramic', 'cream'), { p: [0.2, 0.35, -0.14] }).scale.set(0.8, 1.05, 0.8);
+};

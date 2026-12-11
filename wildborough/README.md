@@ -449,6 +449,23 @@ without pausing the other. One simulation runs the whole world.
   * Fountain Lights: travellers visit more often.
 
   The Today tab tracks progress.
+* **Archive Galleries** (`sim/galleries.js`): Professor Ilse's Marrow Archive takes donations, one of each, at
+  the lectern by the door (open 8 am – 9 pm). There are 33 exhibits across three galleries:
+  * the Tide Aquarium: every fish, swimming in a long tank;
+  * the Finds Case: forage and seasonal finds under glass;
+  * the Harvest Tables: garden and animal-park produce.
+
+  Each donation shows up at once with a brass placard, pays a small stipend and warms Ilse to you. Each gallery
+  lists what's missing and where to look. A finished gallery earns a keepsake for your home: a desk aquarium, a
+  specimen dome or a prize harvest basket.
+* **Market Day** (`sim/market.js`): every Thornday from 8 am to 2 pm, run your own stall on the plaza by the
+  fountain.
+  * Stock up to six kinds of goods, five of each, from your pack.
+  * Pick a price mood: Bargain, Fair or Premium.
+  * One kind of goods is in demand each week and sells for 40% more. The Today tab tells you which.
+  * Residents queue at the counter for what they like or what's in demand. Serve them before they lose patience;
+    some haggle (accept, or hold firm and risk a walk-away).
+  * At 2 pm the market packs up: unsold goods go back to whoever stocked them, and you get a summary.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -464,7 +481,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

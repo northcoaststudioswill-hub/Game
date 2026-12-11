@@ -118,6 +118,10 @@ export const FURNITURE = {
   stoneLantern: { cat: 'decor', crafted: true, name: 'Stone lantern', icon: '🏮', cost: 90, r: 0.3, box: [0.22, 0.22, 1.2], colors: ['stone', 'slate', 'bone'] },
   crateShelf: { cat: 'storage', crafted: true, name: 'Crate shelves', icon: '📦', cost: 90, r: 0.7, box: [0.66, 0.24, 1.1], colors: ['honey', 'clay', 'rust'] },
   driftwoodArt: { cat: 'wall', mount: 'wall', crafted: true, name: 'Driftwood mobile', icon: '🐚', cost: 60, y: 1.9, hw: 0.56, hh: 0.36, colors: ['sand', 'bone', 'honey'] },
+  // keepsakes for completing an Archive gallery (never sold)
+  deskTank: { cat: 'top', mount: 'top', archive: true, name: 'Desk aquarium', icon: '🐠', cost: 200, r: 0.22, colors: ['brass', 'teal', 'midnight'] },
+  specimenDome: { cat: 'top', mount: 'top', archive: true, name: 'Specimen dome', icon: '🔔', cost: 200, r: 0.16, colors: ['brass', 'honey', 'midnight'] },
+  harvestBasket: { cat: 'decor', archive: true, name: 'Prize harvest basket', icon: '🧺', cost: 200, r: 0.45, box: [0.42, 0.32, 0.7], colors: ['honey', 'clay', 'sand'] },
   reedScreen: { cat: 'rooms', crafted: true, name: 'Reed screen', icon: '🎋', cost: 90, r: 0.6, box: [1.0, 0.15, 1.95], colors: ['honey', 'sand', 'clay'] },
   catTree: { cat: 'pets', name: 'Cat tree', icon: '🐈', cost: 150, r: 0.5, box: [0.4, 0.4, 0.5], walk: true, colors: ['sand', 'cream', 'sage', 'blush', 'sky'] },
 };
@@ -411,6 +415,7 @@ export class HomeDecor {
     const g = this.game, def = FURNITURE[t], d = this.data, held = ignore && ignore.t === t;
     const have = d.stored[t] || 0;
     if (!have && !held && def.fig) return 'Win it from the capsule machine at the park';
+    if (!have && !held && def.archive) return 'A keepsake for completing a gallery at the Marrow Archive';
     if (!have && !held && def.crafted) return 'Craft it at a workbench (the workshop, or a crafting table)';
     if (!have && !held && def.borneo) return def.set ? `Part of the ${SETS[def.set].name} collection – order it on Borneo${SETS[def.set].season === null ? ' with star fragments' : ' in its season'}` : 'Order it on Borneo (use a computer)';
     if (!have && !held && g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
@@ -633,7 +638,7 @@ export class HomeDecor {
       alt: () => { this.hist.push({ k: 'surf', key, val: d[key] }); d[key] = list[(list.indexOf(d[key] || 'plain') - 1 + list.length) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); again(key); } });
     const opts = [{ label: `◂ ${cname} ▸`, hint: '[left] [right] or choose to flip through the catalogue.', fn: turn(1), alt: turn(-1) }];
     FURN_ORDER.forEach((t, i) => {
-      const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return; if (f.fig && !n) return;
+      const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return; if ((f.fig || f.archive) && !n) return;
       opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : f.crafted ? '🔨 craft it' : f.borneo ? `🛒 Borneo ${fmtMoney(f.cost)}` : fmtMoney(f.cost)}`, hint: f.crafted && !n ? 'Hand-crafted – make it at a workbench from gathered materials.' : f.borneo && !n ? 'Borneo exclusive – order it on a computer; it arrives in storage the next morning.' : f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
         fn: () => { g.dialogue.close(p); if (p.build) this.choose(p, i); } });
     });

@@ -38,7 +38,7 @@ export const INTERIORS = {
     furniture: [['plant', -7.2, 5.2, 0, { color: 'teal' }], ['plant', 7.2, 5.2, 0, {}], ['lamp', -7.2, 2.2, 0, {}]],
     spots: {} },
   museum: { name: 'Marrow Archive', w: 14, d: 11, h: 5, wall: 'lilac', floor: 'midnight', trim: 'mustard',
-    furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -5, 1, Math.PI / 2, {}], ['column', 5, 2, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
+    furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -3.3, -4.5, 0, {}], ['column', 3.3, -4.5, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
     spots: { desk: [0, -2.8], display: [5, 3.4] } },
 };
 

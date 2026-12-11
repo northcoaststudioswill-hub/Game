@@ -7,7 +7,7 @@
 import { FURNITURE, FURN_ORDER, CATS } from './homedecor.js';
 import { SETS } from '../data/collections.js';
 import { seasonOf, SEASONS } from './seasons.js';
-const PLAIN = FURN_ORDER.filter((t) => !FURNITURE[t].set && !FURNITURE[t].fig && !FURNITURE[t].crafted), SHOPCATS = CATS.filter(([c]) => c !== 'figs');
+const PLAIN = FURN_ORDER.filter((t) => !FURNITURE[t].set && !FURNITURE[t].fig && !FURNITURE[t].crafted && !FURNITURE[t].archive), SHOPCATS = CATS.filter(([c]) => c !== 'figs');
 import { WALL_PATTERNS, FLOOR_PATTERNS } from '../render/patterns.js';
 import { HOUSES, HOUSE_IDS, STORY_NAMES } from '../data/houses.js';
 import { ITEMS } from '../data/items.js';
