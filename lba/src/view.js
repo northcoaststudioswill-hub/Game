@@ -125,9 +125,9 @@ class View{
    else if(P&&ph==='select'&&G.pcount>0&&G.pt<1.7){/* between pitches: pleased with a strike, put out by a ball */const L=G.lastStrike?['fistp','toss','rub']:['huff','kickd','wipe','neck'],kk=L[(G.pitches+f.ch.ix)%L.length];POSE[kk](t,p);face=0;m.expr=G.lastStrike?'h':'n';if(kk==='kickd'&&Math.random()<.15)this.burst(f.x+.2,.05,f.z+.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1,.35,.25,0)}
    else if(P&&(ph==='intro'||ph==='select')){const mk2=MHAB[f.ch.id],mr=mk2==='dab'||mk2==='dust'?POSE[mk2]:(SIG[f.ch.id]||POSE[mk2]);if(mr&&(ph==='intro'||t%7<2.6)){mr(t,p);if(mk2==='dab'&&Math.sin(t*1.6)<-.75&&Math.random()<.35)this.burst(f.x,1.5*m.s,f.z+.25,1,'#d8ecd8',.5,1,.55,0);if(mk2==='dust'&&Math.random()<.3)this.burst(f.x,.05,f.z-.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1.2,.4,.3,0)}else(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
    else if(P&&ph==='call'){if(G.pt>.7)POSE.catching(t,p);else POSE.idle(t,p);face=0}
-   else if(C&&pitchy){if(ph==='call'&&G.pt>.32&&G.pt<.66)POSE.throwing(t,p,(G.pt-.32)/.22);else{POSE.squat(t,p);if(ph==='select'&&G.pt>.25&&G.pt<1.4){/* puts the sign down */p.aR=.1;p.eR=-.35+Math.sin(t*14)*.22;p.zR=.25;p.hd=.15}}face=Math.PI}
+   else if(C&&pitchy){if(ph==='call'&&G.pt>.32&&G.pt<.66)throwOf(f.ch)(t,p,clamp((G.pt-.32)/.22,0,1));else{POSE.squat(t,p);if(ph==='select'&&G.pt>.25&&G.pt<1.4){/* puts the sign down */p.aR=.1;p.eR=-.35+Math.sin(t*14)*.22;p.zR=.25;p.hd=.15}}face=Math.PI}
    else if(live||ph==='dead'){
-    if(f.anim==='throw'&&f.at<.34)POSE.throwing(t,p,f.at/.2);
+    if(f.anim==='throw'&&f.at<.34)throwOf(f.ch)(t,p,Math.min(1,f.at/.2));
     else if(f.anim==='dive'&&f.at<.6){POSE.dive(t,p);k=quick;m.expr='g'}
     else if(f.anim==='scoop'&&f.at<.42)POSE.scoop(t,p);
     else if(f.anim==='leap'&&f.at<.55){POSE.leap(t,p);k=quick;lift=Math.sin(Math.min(1,f.at/.5)*Math.PI)*.5;m.expr='g'}
@@ -137,9 +137,9 @@ class View{
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
-    else if(f.has)POSE.idle(t,p);else POSE.ready(t+i,p);
+    else if(f.has)POSE.idle(t,p);else readyOf(f.ch)(t+i,p);
     face=f.moving?f.face:(f.anim==='throw'&&f.at<.5?f.face:Math.atan2(B.x-f.x,B.z-f.z))}
-   else{if(ph==='call'&&G.lastStrike&&G.pt<1.1){POSE.clap(t+i,p);m.expr='h'}else if(ph==='intro'||ph==='call')castIdle(f.ch,t,i,p);else POSE.ready(t+i*1.3,p);face=Math.atan2(-f.x,-f.z+.2)}
+   else{if(ph==='call'&&G.lastStrike&&G.pt<1.1){POSE.clap(t+i,p);m.expr='h'}else if(ph==='intro'||ph==='call')castIdle(f.ch,t,i,p);else readyOf(f.ch)(t+i*1.3,p);face=Math.atan2(-f.x,-f.z+.2)}
    /* the corners creep in as the pitcher winds */
    let cx=0,cz=0;if(!P&&!C&&f.cov!==2&&(ph==='windup'||ph==='delivery'||ph==='flight')){const kc=(ph==='windup'?G.meter:1)*.32,dd=Math.hypot(f.x,f.z)||1;cx=-f.x/dd*kc;cz=-f.z/dd*kc}
    /* FIELDING (twenty-second pass). Will: "making the fielding look good too, like the ball and how the players interact with it."

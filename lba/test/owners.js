@@ -25,6 +25,10 @@ for(let s=0;s<N;s++){const w0=[coachOf(0).w+coachOf(0).l,coachOf(1).w+coachOf(1)
  // the offseason, for each of them in turn
  for(let k=0;k<2;k++){if((F.owner||0)!==k)FRX.swapOwner(F);const me=F.teams[F.me];if(F.off.me&&!me.gm)FRX.replaceGM(F,me);F.off.exp.slice().forEach((id,i)=>{if(i%3===2||FRX.resign(F,id,2))FRX.letGo(F,id)});let gd=0;while(me.roster.length<5&&gd++<10){const id=F.fa.slice().sort((a,b)=>FRX.ask(F,a)-FRX.ask(F,b))[0];FRX.sign(F,F.me,id,2)}}
  const why=FRX.canAdvance(F);if(why)note('cannot advance: '+why);else FRX.nextSeason(F);check('season '+(s+1)+' end')}
+// a trade between the two of them: offered by one, answered by the other
+{if(F.owner)FRX.swapOwner(F);const A=F.teams[F.me],B=F.teams[F.me2],g=A.roster.filter(id=>id!==A.gm).sort((x,y)=>F.con[x].sal-F.con[y].sal)[0],t=B.roster.filter(id=>id!==B.gm).sort((x,y)=>F.con[x].sal-F.con[y].sal)[0];
+ const r=FRX.trade(F,F.me2,[g],[t]);if(!r.ok){console.log('  (offer not possible this time: '+r.msg+')')}else{if(!F.prop||F.prop.from!==0)note('the offer was not put on the other desk');if(A.roster.indexOf(g)<0)note('the trade happened before it was answered');
+  FRX.swapOwner(F);const res=FRX.answerProp(F,true);if(res!=='DONE')note('the answer did not go through: '+res);else{if(F.teams[P1].roster.indexOf(t)<0||F.teams[P2].roster.indexOf(g)<0)note('the two players did not change sides');if(F.prop)note('the offer is still on the desk')}check('owner trade')}}
 console.log(`${N} seasons, two owners (${F.teams[P1].n} and ${F.teams[P2].n}). They met ${met} times; ${sittings} sittings.`);
 console.log('player one',JSON.stringify({w:coachOf(0).w,l:coachOf(0).l,fired:coachOf(0).fired,titles:coachOf(0).titles,stints:coachOf(0).stints.length}),'player two',JSON.stringify({w:coachOf(1).w,l:coachOf(1).l,fired:coachOf(1).fired,titles:coachOf(1).titles,stints:coachOf(1).stints.length}));
 // and a one-owner league must be untouched by all this

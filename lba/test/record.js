@@ -1,0 +1,24 @@
+// YOUR RECORD: play two short single games (the machine bats and pitches for both sides, but they count as yours), then open the screen and check what it shows. usage: node test/record.js <outdir>
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const out=process.argv[2]||'.';const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+' @ '+((e.stack||'').split('\n')[1]||'').trim()));
+ await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForSelector('[data-act=setup]',{timeout:90000});
+ const log=[],ok=(c,m)=>{log.push((c?'ok   ':'FAIL ')+m);if(!c)errs.push('CHECK '+m)};
+ await p.screenshot({path:out+'/rec-title.png'});
+ ok(await p.evaluate(()=>{const m=document.querySelector('#menu');return m.scrollWidth<=m.clientWidth+1}),'the title with five small buttons does not run off the side of a phone');
+ await p.click('[data-act=record]');await p.waitForTimeout(100);ok((await p.textContent('#menu')).includes('NOTHING YET'),'empty record says so');await p.click('[data-act=title]');
+ const game=async(arena)=>{await p.evaluate(a=>{LBA.opt.team='PL';LBA.opt.you='first';LBA.opt.innings=2;LBA.opt.arena=a;LBA.setup(true)},arena);await p.click('[data-act=next]');await p.waitForTimeout(150);await p.click('[data-act=play]');await p.waitForTimeout(200);
+  return p.evaluate(()=>{const G=LBA.G,raf=window.requestAnimationFrame,R=LBA.V.r,rr=R.render;G.t.forEach(t=>t.human=false);window.requestAnimationFrame=()=>0;R.render=()=>{};let k=0,t=window.__t||performance.now();try{for(;k<200000&&!LBA.finalShown;k++){t+=33;LBA.frame(t);if(LBA.rp)LBA.rpEnd&&LBA.rpEnd()}}finally{window.__t=t;window.requestAnimationFrame=raf;R.render=rr}return{k,over:G.over,shown:!!LBA.finalShown,s:[G.t[0].runs,G.t[1].runs]}})};
+ let r=await game('basement');ok(r.over&&r.shown,'game one finished ('+r.s.join('-')+', '+r.k+' frames)');
+ r=await game('living');ok(r.over&&r.shown,'game two finished ('+r.s.join('-')+')');
+ const st=await p.evaluate(()=>({rec:LBA.rec,hist:LBA.hist,car:Object.keys(LBA.car).length,saved:JSON.parse(localStorage.getItem('lba.v1')).hist.length}));
+ ok(st.rec.w+st.rec.l+st.rec.t===2,'two games on the record ('+JSON.stringify(st.rec)+')');ok(st.hist.length===2&&st.saved===2,'two games in the history, and saved');ok(st.hist[0].a==='living'&&st.hist[1].a==='basement','newest first, with the right rooms');
+ ok(st.rec.rf===st.hist[0].s[0]+st.hist[1].s[0]&&st.rec.ra===st.hist[0].s[1]+st.hist[1].s[1],'runs for and against add up');ok(st.car===5,'five career lines');
+ await p.evaluate(()=>LBA.title());await p.click('[data-act=record]');await p.waitForTimeout(150);
+ const d=await p.evaluate(()=>{const m=document.querySelector('#menu');return{t:m.textContent,tabs:m.querySelectorAll('table').length,rows:m.querySelectorAll('tr').length,wide:m.scrollWidth-m.clientWidth,over:[...m.querySelectorAll('table')].map(x=>Math.round(x.getBoundingClientRect().right-innerWidth))}});
+ ok(d.t.includes('THE BATS')&&d.t.includes('THE ARMS')&&d.t.includes('THE LAST 2'),'bats, arms and the last games are listed');ok(d.tabs===3&&d.rows>=3+4+1+2,'three tables, '+d.rows+' rows');ok(d.wide<=1&&d.over.every(x=>x<=0),'nothing runs off the side at 390 wide ('+d.over.join(',')+')');
+ await p.screenshot({path:out+'/rec-phone.png',fullPage:false});
+ await p.setViewportSize({width:1280,height:720});await p.evaluate(()=>{LBA.layout();LBA.record()});await p.waitForTimeout(150);await p.screenshot({path:out+'/rec-desk.png'});
+ await p.click('[data-act=recwipe]');await p.waitForTimeout(80);ok((await p.textContent('[data-act=recwipe]')).includes('SURE'),'wiping asks first');ok(await p.evaluate(()=>LBA.hist.length===2),'and nothing is gone yet');
+ await p.click('[data-act=recwipe]');await p.waitForTimeout(80);ok(await p.evaluate(()=>LBA.hist.length===0&&LBA.rec.w+LBA.rec.l+LBA.rec.t===0&&!Object.keys(LBA.car).length&&JSON.parse(localStorage.getItem('lba.v1')).hist.length===0),'second tap wipes it, saved');
+ console.log(log.join('\n'));console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].join('\n'):'no page errors');await b.close();if(errs.length)process.exit(1)})();

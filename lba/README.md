@@ -506,14 +506,36 @@ Will, Dec 11: "I know you did the hitter's eye for pitching, but I think it shou
 
 **Sound** (all synthesized, `src/audio.js`). Each thing they bunt with sounds like what it is made of (wood knocks, metal rings, plastic clacks, the sock and the bag thump, the hourglass chimes, the plunger squeaks), brighter and louder the squarer it is hit. Everyone has a voice for their speech cards: a few notes, the same voice every time, high for the babies, low for the big ones, square for the robots, a bark for the dogs. The room has a murmur that swells with the spot, and each place has its own: the basement hums and drips, the side lot has birds and then crickets as it gets dark, the living room has the clock.
 
+## The rest of the list: their own way in the field, owner trades, new faces, your record (twenty-seventh pass)
+
+Will, Dec 11: "6 7 8 10 11", then "Keep going". Six (sound) went in with the pass above; these are the other four. **All of it is ours**; none of it is canon, and none of it is in the generated `src/roster.js`.
+
+**Their own way of throwing and of waiting** (`THROWS`, `THROWK`, `READYS`, `READYK` in `src/models.js`; the view asks `throwOf(c)` and `readyOf(c)`). Looks only: how hard and how true a throw is still comes from the numbers.
+- Eight throws: over the top, sidearm, underhand (the dogs, Derek, Gary), a shot put (Bibi, the two shells, Byron, Kyron), a lob (the old and the small), the robots' piston, a wrist flick (Mama, Edric, the two eyes) and a sling.
+- Six ways of waiting for the ball: set, hands on knees, arms folded, bouncing, down low, and dead still (the robots and the eyes).
+
+**Trades between the two owners** (`trade` and `answerProp` in `src/franchise.js`; the card is in `frMain` in `src/frui.js`). An offer to the other owner's club is no longer judged by the machine. It goes onto their desk, they find it when the office is theirs, and they take it or turn it down. The money still has to work before it can be sent.
+
+**Faces for the ones who are not people** (`faceTex` in `src/models.js`).
+- The robots' screens were one fixed picture. Bottie and Cache now blink, grin, sulk, grit and talk on them.
+- Louie has his smile with the tongue showing. Beef has a heavy brow, jowls and two bottom teeth.
+- Thorn's brows tip up in the middle. Merv's eyes are half shut.
+- The Algorithm and the Feed are no longer the same eye in two colours: the Algorithm's has a ring in the iris like a lens, the Feed's pupil is a pinprick under a worried crease. Both have lids now, so they blink, narrow and droop.
+
+**YOUR RECORD**, from the title. Single games only; franchise games stay in the franchise. Won and lost, the run you are on, runs for and against, a line per room, who has hit and who has pitched for you, and the last twelve games one by one. WIPE THE RECORD asks twice. Games played before this pass count in the totals but are not in the game-by-game list, and their strikeouts and pitch counts show as a dash.
+
+Checked on this build, all headless: `test/record.js` (new: two games played out, the screen read back at 390 wide and at 1280, the wipe), `test/owners-page.js` (now offers a trade across, turns one down and takes one), `test/owners.js 3`, `test/full.js` at 390x844, `test/play.js`, `test/franchise-page.js`, `test/pad.js`, `test/replay.js`, `test/lines.js`, `test/desktop.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 30 71`, `test/franchise.js 3`, `test/foul.js`, `test/soak.js 60` (no jams, 2.70 runs a team). The new faces, four of the throws and three of the waiting stances were looked at in stills.
+
 ## Not done yet
+
+- The throws and waiting stances were seen in stills of eight characters each, not moving and not for all 42. Arms folded took three goes to stop looking like a boxer; others may still be off on unusual bodies.
+- The new faces were seen from the front in stills. Whether the robots' screens read from across the room in a game was not looked at.
+- Owner trades were scripted, not played by two people.
 
 - **Still no real controller.** The desktop pass was screenshots and a pretend pad. How the stick feels, and whether the aim moves at the right speed, is for a real one.
 - Nobody has listened to the sound. It was built blind; levels and whether the voices are charming or annoying are unknown.
-- From the interrupted list: each one's own way of throwing and catching, trades between two owners, faces for the non-people, a stats screen for single games.
 
 - The fidgets and the breathing were not watched moving; the postures, faces and shoes were seen in stills.
-- Faces at rest changed for the people only. The dogs, the robots, Thorn, Merv, the Algorithm and the Feed have the faces they had.
 
 - The 714 new lines were written in one sitting and not read back in the game. Some will be off for the person; tell me which and I will strike or rewrite them.
 - Speech still shows one card at a time, so a two-line exchange is two cards in a row, not two people on screen together.

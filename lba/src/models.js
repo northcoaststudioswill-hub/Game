@@ -86,15 +86,32 @@ const SHOE={
 /* how open the hands hang when they are holding nothing: 0 a fist, 1 open */
 const RELAX={marcus:.25,brick:.25,kael:.1,trish:.15,gasguy:.2,byron:.2,kyron:.2,bibi:.3,gvir:.2,thorn:.9,merv:.9,elder:.8,pappy:.8,ruby:.9,saphhy:.9,erin:.7,corbin:.9,desmond:.8};
 function faceTex(c,kind,xp){
- const L=c.look,cv=document.createElement('canvas');cv.width=512;cv.height=256;const g=cv.getContext('2d');
+ const L=c.look,cv=document.createElement('canvas');
+ if(kind==='robot'){/* THE VISOR (twenty-seventh pass): the robots' screens were one fixed picture. Now they blink, grin, sulk, grit and talk like everybody else's faces.
+   Bottie: round eyes under a hard lid and a row of level meters for a mouth. Cache: two slots and a bar. */
+  cv.width=128;cv.height=64;const g=cv.getContext('2d'),G=L.glow;g.fillStyle='#0a0c14';g.fillRect(0,0,128,64);g.fillStyle=G;g.strokeStyle=G;g.lineCap='round';
+  if(c.id==='cache'){const eh=xp==='b'?3:xp==='h'?6:xp==='g'?5:10,ey=xp==='s'?26:22;g.fillRect(22,ey+(10-eh)/2,26,eh);g.fillRect(80,ey+(10-eh)/2,26,eh);if(xp==='g'){g.fillStyle='#0a0c14';g.beginPath();g.moveTo(20,18);g.lineTo(50,26);g.lineTo(50,18);g.fill();g.beginPath();g.moveTo(108,18);g.lineTo(78,26);g.lineTo(78,18);g.fill();g.fillStyle=G}
+   if(xp==='h'){g.lineWidth=6;g.beginPath();g.moveTo(40,42);g.quadraticCurveTo(64,56,88,42);g.stroke()}else if(xp==='s'){g.lineWidth=6;g.beginPath();g.moveTo(46,52);g.quadraticCurveTo(64,42,82,52);g.stroke()}else if(xp==='t')g.fillRect(50,40,28,14);else g.fillRect(40,44,48,6)}
+  else{if(xp==='b'){g.fillRect(23,26,26,4);g.fillRect(79,26,26,4)}else if(xp==='h'){g.lineWidth=7;[36,92].forEach(x=>{g.beginPath();g.arc(x,34,12,Math.PI*1.15,Math.PI*1.85);g.stroke()})}
+   else{g.beginPath();g.arc(36,28,13,0,6.3);g.arc(92,28,13,0,6.3);g.fill();g.fillStyle='#0a0c14';if(xp==='s'){g.fillRect(20,30,90,14)}else if(xp==='g'){g.beginPath();g.moveTo(20,10);g.lineTo(52,26);g.lineTo(52,10);g.fill();g.beginPath();g.moveTo(108,10);g.lineTo(76,26);g.lineTo(76,10);g.fill()}else g.fillRect(20,12,90,12);g.fillStyle=G}
+   for(let i=0;i<7;i++){const hh=xp==='t'?4+((i*5+3)%4)*5:xp==='h'?[6,9,12,14,12,9,6][i]:xp==='s'?3:6+(i%2)*5;g.fillRect(34+i*9,xp==='h'?60-hh:46,5,hh)}}
+  return tex(cv)}
+ cv.width=512;cv.height=256;const g=cv.getContext('2d');
  const skin=kind==='dog'?L.c:kind==='shell'?L.c:kind==='eye'?L.skin:(L.skin||'#e8b890');
  g.fillStyle=skin;g.fillRect(0,0,512,256);
  const cx=128,H=(x,y,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,6.3);g.fill()};
  const acc=L.acc||[],has=a=>acc.indexOf(a)>=0;
  if(kind==='eye'){ /* one enormous eye */
-  const gr=g.createRadialGradient(cx,128,6,cx,128,74);gr.addColorStop(0,'#000');gr.addColorStop(.2,'#000');gr.addColorStop(.22,L.eye);gr.addColorStop(.6,shade(L.eye,.6));gr.addColorStop(.64,'#201018');gr.addColorStop(.68,skin);gr.addColorStop(1,skin);
+  /* twenty-seventh pass: the two eyes are no longer the same eye. The Algorithm's is a lens: a steady pupil with a ring in the iris. The Feed's is a spreadsheet with anxiety: a pinprick. And both now have lids, so they can blink, narrow, droop and smile. */
+  const feed=c.id==='feed',pu=xp==='t'?(feed?.16:.26):feed?.1:.2;
+  const gr=g.createRadialGradient(cx,128,6,cx,128,74);gr.addColorStop(0,'#000');gr.addColorStop(pu,'#000');gr.addColorStop(pu+.02,L.eye);if(!feed){gr.addColorStop(.4,shade(L.eye,.8));gr.addColorStop(.42,shade(L.eye,1.5));gr.addColorStop(.46,shade(L.eye,.75))}gr.addColorStop(.6,shade(L.eye,.6));gr.addColorStop(.64,'#201018');gr.addColorStop(.68,skin);gr.addColorStop(1,skin);
   g.fillStyle=gr;g.fillRect(cx-90,30,180,200);H(cx-18,104,9,7,'rgba(255,255,255,.85)');
   g.strokeStyle='rgba(200,40,60,.35)';g.lineWidth=1.5;for(let i=0;i<14;i++){const a=i/14*6.28;g.beginPath();g.moveTo(cx+Math.cos(a)*60,128+Math.sin(a)*60);g.quadraticCurveTo(cx+Math.cos(a+.2)*80,128+Math.sin(a+.2)*80,cx+Math.cos(a+.1)*104,128+Math.sin(a+.1)*100);g.stroke()}
+  {const lid=shade(skin,.86),edge=shade(skin,.5),up=xp==='b'?122:xp==='s'?104:xp==='g'?108:xp==='h'?0:feed?0:74,lo=xp==='b'?134:xp==='g'?150:xp==='h'?140:0,tilt=xp==='g'?14:xp==='s'?-12:feed&&!xp?-9:0;
+   g.fillStyle=lid;g.strokeStyle=edge;g.lineWidth=4;
+   if(up){g.beginPath();g.moveTo(cx-100,20);g.lineTo(cx+100,20);g.lineTo(cx+100,up-tilt);g.quadraticCurveTo(cx,up+(xp==='b'?10:tilt?4:-6),cx-100,up-tilt);g.fill();g.beginPath();g.moveTo(cx+100,up-tilt);g.quadraticCurveTo(cx,up+(xp==='b'?10:tilt?4:-6),cx-100,up-tilt);g.stroke()}
+   else if(feed&&!xp){/* the Feed's lid is only a worried crease, high and tipped */g.beginPath();g.moveTo(cx-70,58);g.quadraticCurveTo(cx,40,cx+70,50);g.stroke()}
+   if(lo){g.beginPath();g.moveTo(cx-100,240);g.lineTo(cx+100,240);g.lineTo(cx+100,lo);g.quadraticCurveTo(cx,lo-(xp==='h'?34:xp==='b'?-6:8),cx-100,lo);g.fill();g.beginPath();g.moveTo(cx+100,lo);g.quadraticCurveTo(cx,lo-(xp==='h'?34:xp==='b'?-6:8),cx-100,lo);g.stroke()}}
   return tex(cv)}
  /* soft shading under the brow and jaw */
  const sh=g.createLinearGradient(0,60,0,220);sh.addColorStop(0,'rgba(255,255,255,.06)');sh.addColorStop(.55,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.2)');g.fillStyle=sh;g.fillRect(0,0,512,256);
@@ -128,15 +145,20 @@ function faceTex(c,kind,xp){
   /* a lid that hangs: tired, bored, or sure of themselves */if(FP.lid&&!xp){const ly=ey-10.6+21.2*FP.lid*.62;g.save();g.beginPath();g.ellipse(x,ey,15.2,11.2,0,0,6.3);g.clip();g.fillStyle=shade(skin,.93);g.fillRect(x-16,ey-12,32,ly-(ey-12));g.restore();g.strokeStyle=shade(dark,.75);g.lineWidth=3;g.beginPath();g.moveTo(x-13.5,ly+1.5);g.quadraticCurveTo(x,ly-1.5,x+13.5,ly+1.5);g.stroke()}
   if(has('lash')){g.strokeStyle='#1a1010';g.lineWidth=3;g.beginPath();g.ellipse(x,ey,14.8,10.9,0,Math.PI*1.02,Math.PI*1.98);g.stroke();g.lineWidth=2.2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(x+s*(10+i*2.4),ey-7+i*2.2);g.lineTo(x+s*(17+i*2.6),ey-13+i*3);g.stroke()}}
  });
+ const my0=kind==='dog'?176:168;
  /* brows */
  const bc=L.browc||(L.hc&&L.hair!=='bald'?shade(L.hc,.7):shade(skin,.42)),br=xp==='s'?'sad':xp==='g'?'mad':xp==='h'?'up':(L.brow||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].brow)||'');
  if(kind!=='dog'&&kind!=='shell'){g.strokeStyle=bc;g.lineWidth=5.5;g.lineCap='round';[-1,1].forEach(s=>{const x=cx+s*ex;let y1=ey-17,y2=ey-19;
   if(br==='mad'){y1=ey-12;y2=ey-22}else if(br==='sad'){y1=ey-22;y2=ey-14}else if(br==='up'||(br==='skew'&&s>0)){y1=ey-24;y2=ey-25}else if(br==='skew'){y1=ey-14;y2=ey-18}
   g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()})}
- else if(kind==='shell'){g.strokeStyle=shade(skin,.5);g.lineWidth=5;[-1,1].forEach(s=>{g.beginPath();g.moveTo(cx+s*(ex-14),ey-10);g.lineTo(cx+s*(ex+13),ey-15);g.stroke()})}
+ else if(kind==='shell'){g.strokeStyle=shade(skin,.5);g.lineWidth=5;const soft=c.id==='thorn'&&!xp,slp=c.id==='merv'&&!xp;[-1,1].forEach(s=>{g.beginPath();/* Thorn's brows tip up in the middle: he is sorry in advance. Merv's lie flat over half-shut eyes. */if(soft){g.moveTo(cx+s*(ex-14),ey-16);g.lineTo(cx+s*(ex+13),ey-11)}else if(slp){g.moveTo(cx+s*(ex-14),ey-9);g.lineTo(cx+s*(ex+13),ey-9)}else{g.moveTo(cx+s*(ex-14),ey-10);g.lineTo(cx+s*(ex+13),ey-15)}g.stroke();
+   if(slp){g.fillStyle=shade(skin,.9);g.beginPath();g.ellipse(cx+s*ex,ey-3,13.5,6,0,Math.PI,Math.PI*2);g.fill();g.beginPath();g.moveTo(cx+s*ex-13,ey-1);g.lineTo(cx+s*ex+13,ey-1);g.stroke()}})
+  if(soft){g.lineWidth=3.5;g.beginPath();g.arc(cx,my0-12,16,.5,Math.PI-.5);g.stroke()}}
  /* mouth */
  const m=xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
- if(kind==='dog'){g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-16,174);g.quadraticCurveTo(cx-8,182,cx,171);g.quadraticCurveTo(cx+8,182,cx+16,174);g.stroke()}
+ if(kind==='dog'&&c.id==='beef'){/* Beef: a heavy brow, jowls and two bottom teeth. He is not pleased to see you. */g.strokeStyle='#2a1a12';g.lineWidth=5;[-1,1].forEach(s=>{g.beginPath();g.moveTo(cx+s*(ex-14),ey-17);g.lineTo(cx+s*(ex+12),ey-10);g.stroke()});g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,168);g.moveTo(cx-24,170);g.quadraticCurveTo(cx-14,186,cx,170);g.quadraticCurveTo(cx+14,186,cx+24,170);g.stroke();g.fillStyle='#fbfbf0';g.fillRect(cx-11,170,5,7);g.fillRect(cx+6,170,5,7)}
+ else if(kind==='dog'&&c.id==='louie'&&xp!=='s'&&xp!=='g'){/* Louie: the smile, and the tongue just showing */g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-17,172);g.quadraticCurveTo(cx-8,184,cx,171);g.quadraticCurveTo(cx+8,184,cx+17,172);g.stroke();g.fillStyle='#f07a8a';g.beginPath();g.ellipse(cx,181,5.5,xp==='h'||xp==='t'?8:4.5,0,0,6.3);g.fill()}
+ else if(kind==='dog'){g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-16,174);g.quadraticCurveTo(cx-8,182,cx,171);g.quadraticCurveTo(cx+8,182,cx+16,174);g.stroke()}
  else if(m==='smile'){g.beginPath();g.arc(cx,my-10,19,.35,Math.PI-.35);g.stroke()}
  else if(m==='smirk'){g.beginPath();g.moveTo(cx-15,my+3);g.quadraticCurveTo(cx+2,my+7,cx+17,my-5);g.stroke();g.lineWidth=2.4;g.beginPath();g.moveTo(cx+17,my-9);g.lineTo(cx+20,my-2);g.stroke()}
  else if(m==='pout'){g.beginPath();g.arc(cx,my+13,13,Math.PI+.5,-.5);g.stroke();g.strokeStyle='rgba(120,50,40,.35)';g.lineWidth=3;g.beginPath();g.moveTo(cx-7,my+8);g.lineTo(cx+7,my+8);g.stroke()}
@@ -162,7 +184,7 @@ function backTex(c,top){const cv=document.createElement('canvas');cv.width=256;c
  let fs=58;g.font='900 '+fs+'px Impact,"Arial Black",sans-serif';while(g.measureText(nm).width>232&&fs>18){fs-=2;g.font='900 '+fs+'px Impact,"Arial Black",sans-serif'}
  g.lineWidth=6;g.strokeStyle=edge;g.strokeText(nm,128,36);g.fillStyle=ink;g.fillText(nm,128,36);
  const ns=String(num);g.font='900 '+(ns.length>2?120:150)+'px Impact,"Arial Black",sans-serif';g.lineWidth=9;g.strokeText(ns,128,146);g.fillText(ns,128,146);return tex(cv)}
-function setFace(ch,k){if(!ch.fm||ch.fx===k||ch.kind==='eye')return;ch.fx=k;let t=ch.faces[k];if(!t)t=ch.faces[k]=faceTex(ch.c,ch.kind,k==='n'?undefined:k);ch.fm.map=t}
+function setFace(ch,k){if(!ch.fm||ch.fx===k)return;ch.fx=k;let t=ch.faces[k];if(!t)t=ch.faces[k]=faceTex(ch.c,ch.kind,k==='n'?undefined:k);ch.fm.map=t}
 function tex(cv){const t=new T3.CanvasTexture(cv);t.encoding=T3.sRGBEncoding;t.anisotropy=4;return t}
 
 /* ---- the bunting bats: everybody bunts with their own weapon from the fighter ----
@@ -434,9 +456,7 @@ function buildChar(c,o){
  else if(kind==='eye'){mk(gSph(),fm,head,0,0,0,HR*1.6,HR*1.6,HR*1.6);mk(gSph(),mat(L.eye,{op:.16,e:L.eye,ei:1}),head,0,0,0,HR*1.9)}
  else if(kind==='robot'){
   const h=mk(gBox(),M(L.c),head,0,.01,0,HR*2.3,HR*1.9,HR*1.9);h.geometry=GEO.rb||(GEO.rb=roundBox(1,1,1,.12));
-  const vz=document.createElement('canvas');vz.width=128;vz.height=64;const g=vz.getContext('2d');g.fillStyle='#0a0c14';g.fillRect(0,0,128,64);g.fillStyle=L.glow;
-  if(c.id==='cache'){g.fillRect(22,22,26,10);g.fillRect(80,22,26,10);g.fillRect(40,44,48,6)}else{g.beginPath();g.arc(36,28,13,0,6.3);g.arc(92,28,13,0,6.3);g.fill();g.fillStyle='#0a0c14';g.fillRect(20,12,90,12);g.fillStyle=L.glow;for(let i=0;i<7;i++)g.fillRect(34+i*9,46,5,6+(i%2)*5)}
-  mk(gBox(),new T3.MeshBasicMaterial({map:tex(vz)}),head,0,.01,HR*.96,HR*1.9,HR*1.0,.01);
+  {const vt=faceTex(c,'robot'),vm=new T3.MeshBasicMaterial({map:vt});mk(gBox(),vm,head,0,.01,HR*.96,HR*1.9,HR*1.0,.01);ch.fm=vm;ch.faces={n:vt};ch.fx='n'}
   [-1,1].forEach(q=>mk(gCyl(1,1),M(L.c2),head,q*HR*1.2,0,0,.04,.03,.04,0,0,1.5708));
   mk(gCyl(1,1),M(L.c2),head,.05,HR*1.2,0,.006,.14,.006);mk(gSph(),mat(L.glow,{e:L.glow,ei:1}),head,.05,HR*1.2+.08,0,.02);
   if(L.hat==='bucket'){mk(gCyl(.8,1.25,14),L.hatc,head,0,HR*1.1,0,HR*1.25,.09,HR*1.2);mk(gCyl(1.25,1.7,14),mat(L.hatc,{ds:1}),head,0,HR*.95,0,HR*1.2,.035,HR*1.15)}}
@@ -939,6 +959,33 @@ function holdItem(ch,w,D,rx,lx,roll,twist){const hand=ch.J.hR,h=w.userData.hold,
  if(two){ikArm(ch,'L',w.localToWorld(_a1.set(lx,ly,h.lz||0)));
   if(h.type==='two'&&!h.fixed&&ext){w.localToWorld(_a1.set(lx,ly,0));if(_a1.distanceTo(ch.J.hL.getWorldPosition(_a2))>.012){const x=w.worldToLocal(_a2).x,nx=lx<rx?Math.max(ext[0]+.03,Math.min(rx-.085,x)):Math.min(ext[1]-.03,Math.max(rx+.085,x));ikArm(ch,'L',w.localToWorld(_a1.set(nx,ly,0)))}}}
  gripTo(ch,'R',w,h.ax||'x',twist||0,h.rad);if(two)gripTo(ch,'L',w,h.ax||'x',-(twist||0),h.rad)}
+/* ---- IN THE FIELD, EACH THEIR OWN WAY (ours, twenty-seventh pass) ----
+   Everybody threw the same overhand throw and waited in the same crouch. Eight throws and six ways of waiting, dealt out by who they are.
+   A throw is (t, p, e): e runs 0 to 1 from the wind to the let-go. */
+const THROWS={
+ over(t,p,e){POSE.throwing(t,p,e)},
+ side(t,p,e){p.sp=.12;p.st=-.7+e*1.4;p.bx=-.12+e*.2;p.aR=-1.25;p.zR=-1.5+e*1.7;p.eR=-1.3*(1-e);p.aL=-.7;p.eL=-1.2;p.lL=-.45;p.kL=.45;p.lR=.25;p.kR=.3;p.by=-.08},
+ sub(t,p,e){p.sp=.75-e*.25;p.st=-.3+e*.6;p.aR=.9-e*2.0;p.eR=-.25;p.zR=-.15;p.aL=-.5;p.eL=-1.0;p.lL=-.7;p.kL=.9;p.lR=.2;p.kR=.5;p.by=-.2+e*.06},
+ put(t,p,e){p.sp=-.12+e*.38;p.st=-.45+e*.9;p.aR=-1.75;p.eR=-2.3*(1-e);p.zR=-.25;p.aL=-.9+e*.5;p.eL=-.6;p.zL=.4;p.lL=-.3;p.kL=.5;p.lR=.2;p.kR=.4;p.by=-.1+e*.07},
+ lob(t,p,e){p.sp=.35-e*.35;p.aL=p.aR=.35-e*1.7;p.eL=p.eR=-.2;p.zL=-.1;p.zR=.1;p.lL=p.lR=-.35+e*.25;p.kL=p.kR=.7-e*.5;p.by=-.12+e*.14;p.hd=.2*e},
+ robo(t,p,e){const q=e<.5?0:1;p.aR=-1.57;p.eR=-1.57*(1-q);p.zR=0;p.aL=0;p.eL=0;p.sp=0;p.st=0;p.by=0},
+ flick(t,p,e){p.sp=.06;p.st=-.15+e*.3;p.aR=-1.35;p.eR=-1.7+e*1.55;p.zR=-.12;p.aL=.15;p.eL=-.3;p.zL=.15;p.hd=.1},
+ sling(t,p,e){p.sp=-.35+e*1.0;p.st=-.8+e*1.6;p.aR=-3.4+e*4.4;p.eR=-.4*(1-e);p.zR=-.2;p.aL=-1.2+e*.9;p.eL=-.8;p.lL=-.9*(1-e);p.kL=.9*(1-e);p.lR=.3;p.kR=.3;p.by=-.05-e*.05}};
+const THROWK={marcus:'side',brick:'side',nexx:'side',volt:'side',corbin:'side',desmond:'side',gvir:'side',glenn:'side',louie:'sub',beef:'sub',derek:'sub',gary:'sub',thorn:'put',merv:'put',byron:'put',kyron:'put',bibi:'put',
+ ruby:'lob',saphhy:'lob',elder:'lob',pappy:'lob',oracle:'lob',mort:'lob',bottie:'robo',cache:'robo',edric:'flick',algo:'flick',feed:'flick',mama:'flick',trish:'sling',kael:'sling',gasguy:'sling'};
+const THROWN={over:'OVER THE TOP',side:'SIDEARM',sub:'FROM DOWN UNDER',put:'PUTS IT LIKE A SHOT',lob:'BOTH HANDS, UNDERHAND',robo:'ONE HINGE AT A TIME',flick:'A FLICK OF THE WRIST',sling:'THE WHOLE BODY GOES WITH IT'};
+const throwOf=c=>THROWS[THROWK[c.id]||'over'];
+/* how they wait for it */
+const READYS={
+ set(t,p){POSE.ready(t,p)},
+ knees(t,p){p.by=-.1;p.lL=p.lR=-.5;p.kL=p.kR=.85;p.sp=.72;p.hd=.6;p.aL=p.aR=-.42;p.eL=p.eR=-.25;p.zL=.12;p.zR=-.12;p.oL=.2;p.oR=-.2},
+ tall(t,p){p.by=-.01;p.sp=-.04;p.aL=-.3;p.aR=-.24;p.eL=p.eR=-1.2;p.zL=-.8;p.zR=.8;p.hd=.05;p.oL=.08;p.oR=-.08;p.bx=Math.sin(t*.7)*.03},
+ bounce(t,p){const b=Math.abs(Math.sin(t*6));POSE.ready(t,p);p.by=-.08+b*.05;p.kL=p.kR=.8-b*.25;p.aL=-.7+b*.1;p.aR=-.7-b*.1},
+ low(t,p){p.by=-.26;p.lL=p.lR=-1.0;p.kL=p.kR=1.5;p.sp=.8;p.hd=.7;p.aL=p.aR=-.35;p.eL=p.eR=-.3;p.zL=.25;p.zR=-.25;p.oL=.3;p.oR=-.3},
+ still(t,p){p.aL=p.aR=-.2;p.eL=p.eR=-1.2;p.zL=.1;p.zR=-.1}};
+const READYK={marcus:'knees',brick:'knees',derek:'knees',gary:'knees',vern:'knees',hank:'knees',pappy:'knees',elder:'knees',merv:'knees',thorn:'knees',byron:'tall',kyron:'tall',oracle:'tall',mort:'tall',gasguy:'tall',bibi:'tall',gvir:'tall',edric:'tall',
+ ruby:'bounce',saphhy:'bounce',louie:'bounce',beef:'bounce',nexx:'bounce',volt:'bounce',corbin:'bounce',trish:'bounce',desmond:'bounce',todd:'bounce',erin:'low',june:'low',kael:'low',ranger:'low',bottie:'still',cache:'still',algo:'still',feed:'still'};
+const readyOf=c=>READYS[READYK[c.id]||'set'];
 /* THE TROT (ours, twenty-first pass). A home run used to end with everyone standing at the plate. Now whoever hit it goes round the bases, and each of the 42 does it their own way.
    Laid over their own run: this is the arms, the head and the body. */
 const TROT={

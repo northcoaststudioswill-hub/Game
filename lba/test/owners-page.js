@@ -19,6 +19,14 @@ const {chromium}=require('playwright');const path=require('path');
  if(vs)ok(s1.day===1,'they met on day one, so one game turned the day over');else{ok(s1.day===0&&s1.own!==o0,'after one owner plays, the office passes and the day waits ('+s1.strip+')');
   await p.evaluate(()=>LBA.frAct('sim'));await p.waitForFunction(()=>LBA.F.day===1,{timeout:60000}).catch(()=>{});ok(await p.evaluate(()=>LBA.F.day===1),'after both, the day turns over')}
  await p.waitForTimeout(200);await p.screenshot({path:out+'/own-day2.png'});
+ // a trade from one owner to the other: offered through the rules, then found on the other desk and answered on the page (once turned down, once taken)
+ {const off=()=>p.evaluate(()=>{const F=LBA.F,A=F.teams[F.me],B=F.teams[F.me2];for(const g of A.roster.slice(1))for(const t of B.roster.slice(1)){if(g===A.gm||t===B.gm)continue;const r=FRX.trade(F,F.me2,[g],[t]);if(r.ok)return{g,t,ai:A.i,bi:B.i}}return null});
+  let o=await off();if(!o)log.push('     (no one-for-one offer was possible between the two this time)');else{
+   await p.evaluate(()=>LBA.frHub());await p.waitForTimeout(120);ok((await p.textContent('#menu')).includes('YOUR OFFER'),'the one who offered sees it is on the other desk');
+   await p.click('[data-act="fr:own"]');await p.waitForTimeout(150);ok(!!(await p.$('[data-act="fr:prop:yes"]')),'the other owner finds the offer in their office');await p.screenshot({path:out+'/own-offer.png'});
+   await p.click('[data-act="fr:prop:no"]');await p.waitForTimeout(120);ok(await p.evaluate(o=>!LBA.F.prop&&LBA.F.teams[o.ai].roster.indexOf(o.g)>=0&&LBA.F.teams[o.bi].roster.indexOf(o.t)>=0,o),'NO THANKS clears it and nobody moves');
+   await p.click('[data-act="fr:own"]');await p.waitForTimeout(120);o=await off();if(o){await p.click('[data-act="fr:own"]');await p.waitForTimeout(150);await p.click('[data-act="fr:prop:yes"]');await p.waitForTimeout(150);
+    const sw=await p.evaluate(o=>{const F=LBA.F,A=F.teams[o.ai],B=F.teams[o.bi];return{moved:B.roster.indexOf(o.g)>=0&&A.roster.indexOf(o.t)>=0&&A.roster.indexOf(o.g)<0&&B.roster.indexOf(o.t)<0,both5:A.roster.length===5&&B.roster.length===5,prop:!!F.prop}},o);ok(sw.moved&&sw.both5&&!sw.prop,'TAKE IT: the two players change sides, five each, and the desk is clear ('+JSON.stringify(sw)+')')}}}
  // hand the office over by the button and back
  const o1=await p.evaluate(()=>LBA.F.owner||0);await p.click('[data-act="fr:own"]');await p.waitForTimeout(150);ok(await p.evaluate(o=>(LBA.F.owner||0)!==o,o1),'HAND OVER changes who is in the office');
  // sim to the playoffs and through an offseason for both

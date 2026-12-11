@@ -82,10 +82,10 @@ const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" a
 const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
 const FIELDTXT={solo:'<b>JUST THE PITCHER.</b> How two kids play it. The pitcher is the whole defense: field the ball and run it to the base or the runner. Nobody throws.',full:'<b>FULL FIELD.</b> The other four stand on the bases and you throw to them.'};
 const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],sayT:0,seen:{},
- opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo',replay:'on'},car:{},chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
+ opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo',replay:'on'},car:{},hist:[],chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
 
  boot(){
-  try{const s=JSON.parse(localStorage.getItem('lba.v1')||'{}');if(s.opt)Object.assign(this.opt,s.opt);if(s.rec)this.rec=s.rec;if(s.car)this.car=s.car}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('lba.v1')||'{}');if(s.opt)Object.assign(this.opt,s.opt);if(s.rec)this.rec=s.rec;if(s.car)this.car=s.car;if(Array.isArray(s.hist))this.hist=s.hist}catch(e){}
   SND.on=this.opt.sound;
   const V=this.V=new View($('#gl'));const rs=()=>{V.resize(innerWidth,innerHeight,devicePixelRatio);this.layout()};addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,200));rs();
   V.setArena(this.opt.arena);
@@ -95,7 +95,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    if(i<ROSTER.length)requestAnimationFrame(step);else{this.th={};ARENAS.forEach(a=>this.th[a.id]=V.thumbArena(a.id,320,170));this.title();requestAnimationFrame(t=>this.frame(t))}};
   requestAnimationFrame(step);this.bind();
  },
- save(){try{localStorage.setItem('lba.v1',JSON.stringify({opt:this.opt,rec:this.rec,car:this.car}))}catch(e){}},
+ save(){try{localStorage.setItem('lba.v1',JSON.stringify({opt:this.opt,rec:this.rec,car:this.car,hist:this.hist}))}catch(e){}},
  /* what each of them has done for you, kept between games */
  carLine(c){const k=this.car[c.id];if(!k)return'';const a=[];if(k.ab)a.push(k.h+' FOR '+k.ab+(k.hr?', '+k.hr+' HR':'')+(k.r?', '+k.r+' R':''));if(k.pg)a.push(k.pg+' ON THE HILL, '+k.pk+' K');return a.length?'<div class="qk"><b>WITH YOU</b> '+k.g+' GAME'+(k.g===1?'':'S')+' · '+a.join(' · ')+'</div>':''},
  layout(){const V=this.V;V.shift=this.inGame&&V.portrait?.11:this.inGame?.04:V.stage?.2:0;const c=$('#ctl');document.documentElement.style.setProperty('--ctlh',(c?c.offsetHeight:200)+'px');const b=$('#bug'),w=$('#who');if(b&&b.offsetHeight){w.style.top=(b.offsetTop+b.offsetHeight+8)+'px';$('#booth').style.top=(b.offsetTop+b.offsetHeight+16+(w.offsetHeight||50))+'px';$('#pause').style.top=($('#hype').offsetTop+$('#hype').offsetHeight+8)+'px'}},
@@ -115,9 +115,25 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
   const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
-   '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="controls">CONTROLS</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
+   '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="record">YOUR RECORD</button><button class="big alt sm" data-act="controls">CONTROLS</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
    '<div class="tagl" id="bul">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
+ /* YOUR RECORD: the single games you have played. Won and lost, by room, who has hit and pitched for you, and the last games one by one. Franchise games are kept in the franchise, not here. */
+ record(){const r=this.rec,n=r.w+r.l+r.t,H=this.hist,by=id=>ROSTER.find(c=>c.id===id),avg=(h,ab)=>ab?(h/ab).toFixed(3).replace(/^0/,''):'-';
+  let sk=0,sw='';for(const g of H){if(!sw)sw=g.w;if(g.w!==sw)break;sk++}
+  const rows=Object.keys(this.car).map(id=>({c:by(id),k:this.car[id]})).filter(x=>x.c);
+  const bats=rows.filter(x=>x.k.ab>0).sort((a,b)=>b.k.h-a.k.h||b.k.hr-a.k.hr||a.k.ab-b.k.ab).slice(0,12),arms=rows.filter(x=>x.k.pg>0).sort((a,b)=>b.k.pk-a.k.pk||b.k.pg-a.k.pg).slice(0,8);
+  const rm=r.rm||{},room=ARENAS.map(a=>{const q=rm[a.id]||[0,0,0];return'<span class="rec" style="background:'+(q[0]+q[1]+q[2]?'var(--amber)':'rgba(255,255,255,.25)')+'">'+esc(a.name)+' '+q[0]+'-'+q[1]+(q[2]?'-'+q[2]:'')+'</span>'}).join('');
+  const wc={W:'#7ae86a',L:'#ff6a5a',T:'#ffd76a'},ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'TODAY':d===1?'YESTERDAY':d+' DAYS AGO'};
+  this.show(BB+'<h2>YOUR RECORD</h2>'+(n?
+   '<div class="tagl" style="font-size:clamp(20px,6vw,34px);letter-spacing:.06em">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</div>'+
+   '<div class="tagl">'+(r.w+r.l?'WON '+Math.round(r.w/(r.w+r.l)*100)+'% · ':'')+(sk>1&&sw?({W:'WON',L:'LOST',T:'TIED'})[sw]+' THE LAST '+sk+' · ':'')+(r.rf!==undefined?r.rf+' RUNS FOR, '+r.ra+' AGAINST':'')+'</div>'+
+   '<div class="foot">'+room+'</div>'+
+   (bats.length?'<table class="line box rc"><tr><th style="text-align:left">THE BATS</th><th>G</th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>R</th><th>K</th></tr>'+bats.map(x=>'<tr><td>'+esc(x.c.n)+'</td><td>'+x.k.g+'</td><td>'+x.k.ab+'</td><td>'+x.k.h+'</td><td class="tot">'+avg(x.k.h,x.k.ab)+'</td><td>'+x.k.hr+'</td><td>'+x.k.r+'</td><td>'+(x.k.k===undefined?'-':x.k.k)+'</td></tr>').join('')+'</table>':'')+
+   (arms.length?'<table class="line box rc"><tr><th style="text-align:left">THE ARMS</th><th>G</th><th>K</th><th>PITCHES</th><th>HITS</th><th>RUNS</th></tr>'+arms.map(x=>'<tr><td>'+esc(x.c.n)+'</td><td>'+x.k.pg+'</td><td class="tot">'+x.k.pk+'</td><td>'+(x.k.pp===undefined?'-':x.k.pp)+'</td><td>'+(x.k.ph===undefined?'-':x.k.ph)+'</td><td>'+(x.k.pr===undefined?'-':x.k.pr)+'</td></tr>').join('')+'</table>':'')+
+   (H.length?'<table class="line box rc"><tr><th style="text-align:left" colspan="4">THE LAST '+(H.length>12?12:H.length)+'</th></tr>'+H.slice(0,12).map(g=>{const a=ARENAS.find(x=>x.id===g.a),c=by(g.st);return'<tr><td style="white-space:nowrap;color:'+wc[g.w]+'">'+g.w+' '+g.s[0]+'-'+g.s[1]+'</td><td style="text-align:left">'+esc(g.me)+' v '+esc(g.op)+(g.p2?' · 2P':'')+(g.wo?' · WALK-OFF':'')+'</td><td style="text-align:left">'+(c?esc(c.n)+' '+g.sl:'')+'</td><td>'+esc(a?a.name:'')+' · '+ago(g.t)+'</td></tr>'}).join('')+'</table>':'<div class="tagl">GAMES FROM NOW ON ARE LISTED HERE ONE BY ONE.</div>')
+   :'<div class="tagl">NOTHING YET. PLAY A GAME AND IT GOES IN THE BOOKS.</div>')+
+   '<div class="dbar">'+(n?'<button class="big alt sm" data-act="recwipe">'+(this.wipeArm?'SURE? TAP AGAIN':'WIPE THE RECORD')+'</button>':'')+'<span class="grow"></span><button class="big sm" data-act="title">BACK</button></div>',true)},
  /* CONTROLS: every action, with the pad button and the key that does it. From the title and from TIME OUT. */
  controls(back){const P=(...a)=>a.map(x=>'<kbd class="'+x+'">'+x+'</kbd>').join(''),K=(...a)=>a.map(x=>'<kbd class="k">'+x+'</kbd>').join(''),row=(w,p,k)=>'<tr><td>'+w+'</td><td>'+p+'</td><td>'+k+'</td></tr>',dot=k=>'<i style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #000;background:'+EYECOL[k]+';margin-right:4px"></i>';
   this.show(BB+'<h2>CONTROLS</h2><div class="tagl">'+(this.padN?this.padN+' CONTROLLER'+(this.padN>1?'S':'')+' PLUGGED IN':'NO CONTROLLER SEEN. PLUG ONE IN AND PRESS A BUTTON ON IT.')+'</div><div class="pan"><table class="ctl">'+
@@ -205,7 +221,12 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
  final(){SND.ambOff();const G=this.G,w=G.winner,me=this.youIx,watch=!this.frLive&&this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
   const fr=this.frLive;if(G.bk){G.t.forEach((t,k)=>{if(t.human&&(!G.blind||k===me)&&!(fr&&this.F&&this.F.owner&&!G.blind))TRK.add(VIP.book,G.bk[k])});VIP.save()}if(fr)this.frFinal(G);
-  if(!watch&&!fr){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach(c=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0}),b=T.box[c.id],q=T.pits[c.id];k.g++;k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r;if(q){k.pg++;k.pk+=q.k}});this.save()}
+  if(!watch&&!fr){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach(c=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0}),b=T.box[c.id],q=T.pits[c.id];k.g++;k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r;k.k=(k.k||0)+b.k;k.bb=(k.bb||0)+b.bb;if(q){k.pg++;k.pk+=q.k;k.pp=(k.pp||0)+q.p;k.ph=(k.ph||0)+q.h;k.pr=(k.pr||0)+q.r}});
+   /* YOUR RECORD (twenty-seventh pass): runs for and against, a line per room, and the game itself goes in the history */
+   {const r=this.rec,O=G.t[1-me],rm=r.rm||(r.rm={}),a=rm[G.arena.id]||(rm[G.arena.id]=[0,0,0]);r.rf=(r.rf||0)+T.runs;r.ra=(r.ra||0)+O.runs;a[w<0?2:w===me?0:1]++;
+    const top=T.roster.slice(1).map(c=>({c,b:T.box[c.id]})).sort((x,y)=>(y.b.h+y.b.hr*2+y.b.r)-(x.b.h+x.b.hr*2+x.b.r))[0];
+    this.hist.unshift({t:Date.now(),a:G.arena.id,me:T.short,op:O.short,s:[T.runs,O.runs],w:w<0?'T':w===me?'W':'L',st:top?top.c.id:'',sl:top?top.b.h+' FOR '+top.b.ab+(top.b.hr?', '+top.b.hr+' HR':''):'',p2:G.blind?1:0,wo:G.walkoff?1:0});if(this.hist.length>40)this.hist.length=40}
+   this.save()}
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),hd=Array.from({length:n},(_,i)=>'<th>'+(i+1)+'</th>').join('');
   const row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td><td>'+t.hits+'</td></tr>';
   const best=t=>t.roster.slice(1).map(c=>({c,b:t.box[c.id]})).sort((a,b)=>(b.b.h+b.b.hr*2+b.b.r)-(a.b.h+a.b.hr*2+a.b.r))[0];
@@ -252,7 +273,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    if(b.dataset.filter){this.D.filter=b.dataset.filter;this.draft();return}
    if(a==='snd'){this.opt.sound=!this.opt.sound;SND.on=this.opt.sound;this.save();SND.music(SND.on&&!this.inGame);if(this.paused)this.pause();else this.title();return}
    if(a==='setup'){if(this.D&&this.D.wait)clearTimeout(this.D.wait);this.inGame=false;$('#hud').classList.add('hide');this.V.G=null;this.setup()}
-   else if(a==='title'){this.title()}else if(a==='league')this.league();else if(a==='rules')this.rules();else if(a==='prules')this.rules('pauseback');else if(a==='controls')this.controls();else if(a==='pcontrols')this.controls('pauseback');else if(a==='pauseback')this.pause();
+   else if(a==='title'){this.title()}else if(a==='league')this.league();else if(a==='record'){this.wipeArm=0;this.record()}else if(a==='recwipe'){if(this.wipeArm){this.rec={w:0,l:0,t:0};this.car={};this.hist=[];this.wipeArm=0;this.save()}else this.wipeArm=1;this.record()}else if(a==='rules')this.rules();else if(a==='prules')this.rules('pauseback');else if(a==='controls')this.controls();else if(a==='pcontrols')this.controls('pauseback');else if(a==='pauseback')this.pause();
    else if(a==='next'){if(this.opt.team==='DRAFT')this.draftStart();else this.vs()}
    else if(a==='pick'){const D=this.D,p2=this.opt.you==='2p';if(D.sel&&(D.order[D.n]===0||p2)&&D.mine.concat(D.theirs).indexOf(D.sel)<0){(D.order[D.n]?D.theirs:D.mine).push(D.sel);D.n++;D.msg='';D.note='';SND.play('draft');this.draft()}}
    else if(a==='vs')this.vs();else if(a==='play')this.play();
