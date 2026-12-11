@@ -184,6 +184,82 @@ Edric sells it at the corner store; you wear it from the closet in your crib. Ev
 Edric also puts one thing a day at 30% off (EDRIC'S DEAL). The crib got a POND CLASSIC POSTER (*"Pappy printed forty.
 Thirty-nine are still in his truck."*) and a SNOWMOBILE out front.
 
+### The gear room (v0.59)
+Vern's Pro Shop got a back room.
+- **Stick work.** FLEX: WHIPPY (+3 hands, -2 shot), MID, STIFF (+4 shot, -2 hands). CURVE: TOE (+3 hands, -1 passing), MID,
+  OPEN HEEL (+3 passing, -1 shot). Vern bends it for free. He sighs. TAPE goes on the blade and the knob: black, white, team,
+  hockey pink, HAZARD (Marcus had a roll in the van), GLOW, and DUCT (*"HOLDS THE PUMPS TOGETHER"*).
+- **Pucks**, yours in every game you host: GAS-N-GO, BETA (Zeke: *"IT BOUNCES A LITTLE. THAT'S A FEATURE."*), GARDEN (Erin's
+  stepping stone), CHROME (Lil Cache), MORT'S ICE PUCK, DOME (stamped TEMPORARY), GOLDEN PERCH (catch it first), LANTERN (glows).
+- **Steel**: STOCK, MIRROR (Volt made a video), BLACK (Kael's valve crew), ICE, GOLD (Gary said one word).
+- **Sharpening.** Every game takes some edge off; a rough pond takes more. Under 50% you lose speed and hands; fresh (90%+) is
+  +2 speed. 25 HC at Mort's wheel. The HOLLOW: 3/8 DEEP (bites, +2 hands -2 speed), 1/2 STANDARD, 3/4 FLAT (+3 speed -2 hands).
+
+### More for the closet (v0.59)
+Sweaters: NORTH COAST KNOCKOUT (the fighter's tour sweater; Gas Guy isn't on it), GOT NEXT · THE CORNER, ON TWO · HUDDLE (break
+on two), ZOOMIES (Louie), GARDEN CLUB (Erin grew the wool), CLANKER (Lil Bottie and Lil Cache agree on one thing), STALE & UNFIT
+(Kyron), WATCH TIME (The Feed), VALVE CREW THREE (Kael), THE FIRST LIGHT (the Elder wore the original; it was a blanket).
+Toques: STILL MAD, TOFU TONY, SHIBA, DOME. Gloves: KNOCKOUT, TEAL, ORANGE, VAN GREY. Scarves: ON TWO, KNOCKOUT.
+Skates: TEAL, ORANGE, BOULDER GREY (Hank), NIGHT. Guards: HAZARD (*"FOR SAFETY, BRO."*).
+
+### Personalities (v0.59)
+Who you are out there, one at a time, free to change in the Locker Room. Each comes from one of the games FIVE HOLE is built
+out of, and the booth says so at the drop.
+
+| Personality | From | What it does |
+|---|---|---|
+| WINNERS STAY | GOT NEXT | Win and you keep the court. On a two-game win streak or better, +3 to everything. |
+| CALLS FOR IT | GOT NEXT | Your linemates look for you first, and a call for it carries longer. +2 hands. |
+| DAY ONE | GOT NEXT | Homies level twice as fast. +2 to everything with a HOMIE or better on your line. |
+| BIG GAME | ON TWO | Game point, either way: +6 shot, +4 hands, +4 speed. |
+| HIGH ROLLER | ON TWO | Brick pays half a multiple more on every bet. With money on it, +4 shot and +4 checking. |
+| GLOVES OFF | NORTH COAST KNOCKOUT | The SUPER fills a third faster, and you hit like it's round three. +4 checking. |
+
+### Ice instincts (v0.59)
+Everyone in the cast plays to one. In every game they skate, theirs is on, and it pops over their head when it kicks in. You
+learn theirs in the Locker Room and wear two (three at CERTIFIED).
+
+| Instinct | Whose | What it does | Costs |
+|---|---|---|---|
+| PATCH NOTES | WILL | Missed with the last one? The next shot gets the fix: +8 shot. | 300 HC · NOBODY |
+| GREEN THUMB | ERIN | Your passes grow: whoever you hit gets +7 shot and +5 hands for 3 seconds. | 350 HC · LOCAL |
+| PIPE WORK | MARCUS | Along the boards: +8 checking, +4 hands. It's all pipes back there. | 300 HC · NOBODY |
+| ZOOMIES | LOUIE | For 3 seconds after a takeaway: +14 speed. | 450 HC · LOCAL |
+| CHAIN STUN | LIL BOTTIE | Land a hit and go: +8 speed, +6 hands for 2.5 seconds. | 400 HC · LOCAL |
+| RUNS ON NO SLEEP | MAMA | You never gas all the way out. Stamina stops at 12. | 500 HC · REGULAR |
+| CAN I GET A KISS | CORBIN | Score and you're feeling it: +6 to everything for 12 seconds. | 600 HC · REGULAR |
+| STILL MAD | GAS GUY | Get knocked down or scored on: +10 checking, +6 speed for 6 seconds. | 350 HC · LOCAL |
+| FOR THE CLIP | NEXX | Carrying it in their zone: +6 hands. Somebody's filming. | 300 HC · NOBODY |
+| WATCHES THE ROADS | RANGER | Carrying it in your own half: +7 passing. You see every lane. | 300 HC · NOBODY |
+| FIRST LIGHT | THE ELDER | The first 40 seconds of a game: +6 to everything. | 700 HC · PROBLEM |
+| SAW IT COMING | THE ORACLE | When they have the puck: +8 hands for the poke, +4 checking. | 500 HC · REGULAR |
+| PRESSURE VALVE | KAEL BRENNICK | Down a goal or more: +7 shot, +4 speed. | 450 HC · REGULAR |
+| HOW SCREWED ARE YOU | BOBBY SCREWDRIVER | Down two or more: +10 to everything. Not that screwed, it turns out. | 800 HC · PROBLEM |
+| FORTY FEET TALL | BYRON PAINS | Always: +10 checking, -4 speed. | 400 HC · LOCAL |
+| NO NAP | RUBY | Turbo burns a third less stamina. | 550 HC · REGULAR |
+| AUTOPLAY | THE ALGORITHM | Two seconds after a pass lands on your stick: +6 passing, +6 hands. Keep it moving. | 450 HC · REGULAR |
+| SHIP IT | ZEKE | Always: +7 shot, -3 passing. It's a feature. | 400 HC · LOCAL |
+| GROW IT. COOK IT. END IT. | JUNE | +3 shot for every goal you score this game, up to +9. | 600 HC · REGULAR |
+| ALL GAS | BRICK | On the turbo: +7 speed. All gas, bro. | 350 HC · LOCAL |
+| YEP | GARY | With the puck: +12 checking. Nobody moves the van. | 350 HC · LOCAL |
+| BULLDOG | BEEF | Chasing a loose puck: +8 speed, +8 checking. Good boy. Bad news. | 400 HC · LOCAL |
+| NUMBA ONE SPOT | LIL CACHE | In the slot: +6 shot. | 400 HC · LOCAL |
+| IT'S IN WRITING | MAYOR GLENN | With the lead: +5 to everything. Temporarily. | 600 HC · REGULAR |
+| UP SINCE FOUR | TRISH | The first minute of a game: +10 speed. She's already been up for hours. | 450 HC · LOCAL |
+| EVERY HOLIDAY | VERN | Under half your legs: they come back 40% faster. | 400 HC · LOCAL |
+| ONE QUESTION | DESMOND | Carrying it with someone on you: +8 hands. Which one is the left skate. | 400 HC · LOCAL |
+| RING LIGHT | VOLT | Three seconds after a deke: +6 shot. Good lighting. | 400 HC · LOCAL |
+| OPINIONS ABOUT BOULDERS | HANK | In your own half: +8 checking. Nothing gets past a boulder. | 300 HC · NOBODY |
+| STOOD IN NET ALL WINTER | BIG MERV | In your own zone: +6 checking, +6 hands for the poke. | 350 HC · NOBODY |
+| BY THE BOOK | OFFICER TODD | Tied: +6 passing, +4 checking. Not sure about any of it. | 300 HC · NOBODY |
+| THREE TENTS | PAPPY | From your own half: +8 passing. The long one. Two tents and a tarp. | 300 HC · NOBODY |
+| THE ICE TOLD ME | MORT THE ORACLE | On rough ice: +8 hands. The ice talks to him. | 350 HC · LOCAL |
+| THE CARDIGAN | EDRIC SORREL | Down a goal: +4 passing, +4 hands. Kael, quietly. | 300 HC · NOBODY |
+| READ IT OUT LOUD | BOBBY RATCHET | Right on the carrier: +6 checking, +6 hands. | 450 HC · REGULAR |
+| THREE HOURS. NO EDITS. | KYRON STRAINS | After three minutes of game: +5 to everything. He's just getting going. | 500 HC · REGULAR |
+| TWO MOODS | SAPHHY | Leading: +6 passing. Trailing: +6 shot. | 400 HC · LOCAL |
+| WATCH TIME | THE FEED | Two seconds on the puck and counting: +5 hands, +5 passing. | 450 HC · REGULAR |
+
 ---
 
 ## 3. Ways to play

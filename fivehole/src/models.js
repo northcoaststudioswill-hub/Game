@@ -470,11 +470,11 @@ const KIT={};
 function teamSw(f){try{if(!f||f.team===undefined||S.set.tsw===0||!GM||!GM.md||GM.md.size<2||GM.cfg.mode==='hub'||GM.so||GM.dr)return null;const me=GM.P[GM.you];if(!me)return null;
  const w=dripOn('sweater');if(!w||!w.c)return null;if(f.team===me.team)return w;return w.id==='dw3'?DRIPX.dw2:w.id==='dw2'?DRIPX.dw3:DRIPX[S.side==='MB'?'dw2':'dw3']}catch(e){return null}}
 function kitF(f){return kitOf(f.ch,teamSw(f))}
-function kitOf(ch,tw){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,dw=mine?dripOn('sweater'):tw||null,
-  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id):tw?'|tw'+tw.id:'');let K=KIT[key];if(K)return K;
+function kitOf(ch,tw){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,dw=mine?dripOn('sweater'):tw||null,sl=mine&&typeof gearS==='function'?(STEELS.find(x=>x.id===gearS().steel)||STEELS[0]):null,
+  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id)+'|'+(sl&&sl.id):tw?'|tw'+tw.id:'');let K=KIT[key];if(K)return K;
  const L=ch.look||{},col=ch.col||'#888888',gcol=dg&&dg.c||col,bk=L.k||'h',b0=new MB();
  const bc=db&&db.c||'#1c1a24';b0.box(0,-2.45,.45,3.7,2,4.8,bc,db&&db.c?shade(bc,1.2):'#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
- b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);b0.box(0,-3.72,.45,1.15,.8,4.7,'#e8ecf4','#ffffff');b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
+ b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);{const sc=sl?sl.c:'#e8ecf4';b0.box(0,-3.72,.45,1.15,.8,4.7,sc,shade(sc,1.15))}b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
  const b1=new MB();b1.box(0,-3,.2,2.7,2.6,3.1,gcol,shade(gcol,1.25));b1.box(0,-1.75,.1,3.05,1.05,3.3,shade(gcol,.7),gcol);b1.box(0,-3.2,1.8,2.4,1.6,.4,shade(gcol,.85));
  for(const y of[-2.4,-3,-3.6])b1.box(0,y,2,2.5,.18,.2,shade(gcol,.6));
  K={skate:b0.done(),glove:b1.done(),num:null,n:0,dig:null,gc:hex(du&&du.c||['#e84a5f','#2a2440','#58d8b0','#ffd94d'][hashS(ch.id)%4]),scarf:null};

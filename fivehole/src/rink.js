@@ -93,7 +93,7 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
 function myAttr(){const ch=myCh(),a=S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k);a[k]=clamp(a[k],30,99)}return a}
+ for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -116,7 +116,7 @@ const ROSTER=()=>CH.filter(c=>!c.cut);
 function buildSticks(){for(const s of STICKS){const b=new MB();b.box(0,0,6.6,.8,.8,13.2,s.c,shade(s.c,1.2));b.box(0,0,1.2,1,1,2.4,s.c2);b.box(-1.9,0,13.2,4.6,1.2,1.5,s.c2,shade(s.c2,1.1));WM['hs_'+s.id]=b.done()}
  const b=new MB();b.box(0,0,6.6,.9,.9,13.2,'#e8e4f5');b.box(-2.4,0,13.2,5.8,2.6,1.6,'#e8e4f5','#ffffff');WM.hs_goal=b.done()}
 const SKC=new Map();
-function skCh(ch,stick){const k=ch.id+'/'+stick;let c=SKC.get(k);if(!c){c=Object.create(ch);c.wpn='hs_'+stick;SKC.set(k,c)}return c}
+function skCh(ch,stick){const k=ch.id+'/'+stick;let c=SKC.get(k);if(!c){c=Object.create(ch);c.wpn='hs_'+stick;if(!WM[c.wpn]&&stick.includes('~')){const q=stick.split('~');WM[c.wpn]=buildTaped(q[0],q[1],ch.col)}SKC.set(k,c)}return c}
 /* the pose: a skater's crouch on Rootdeep 64's springs */
 /* ---- the skater's body: a real stride on Rootdeep 64's springs ----
    Each leg pushes out to the side and back (the hip opens, the knee straightens), then tucks back under for the

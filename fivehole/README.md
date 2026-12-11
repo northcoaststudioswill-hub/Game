@@ -10,6 +10,13 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.59 — the gear room, personalities and ice instincts
+- **Stick work** at the Pro Shop: flex, curve and tape. **Pucks** of your own for every game you host. **Steel** for your blades.
+- **Sharpening**: games wear your edges down, rough ice faster. Dull edges cost speed and hands; Mort's wheel puts them back. Pick your hollow: deep bites, flat glides.
+- **Personalities**, one at a time, out of GOT NEXT, ON TWO and North Coast Knockout: WINNERS STAY, CALLS FOR IT, DAY ONE, BIG GAME, HIGH ROLLER, GLOVES OFF.
+- **Ice instincts**: every member of the cast plays to one of their own (Louie's ZOOMIES after a takeaway, Zeke's SHIP IT, Mayor Glenn's IT'S IN WRITING with the lead...). It pops over their head when it kicks in. Learn theirs and wear two, three at CERTIFIED.
+- More for the closet: 10 sweaters, toques, gloves, scarves, skates and guards from the lore.
+
 ## v0.58 — polish
 - **Dekes keep you facing up ice.** The sideways push used to swing the whole body round toward it; now the puck goes wide while you stay square, then ease back.
 - **Less hunched with the puck**, so the stick and the puck read from the game camera.
