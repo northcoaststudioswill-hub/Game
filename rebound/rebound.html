@@ -7116,6 +7116,7 @@ class Pose {
   clear() { this.a.fill(0); return this; }
   set(b, x = 0, y = 0, z = 0) { const i = CH[b]; this.a[i] = x; this.a[i + 1] = y; this.a[i + 2] = z; return this; }
   add(b, x = 0, y = 0, z = 0) { const i = CH[b]; this.a[i] += x; this.a[i + 1] += y; this.a[i + 2] += z; return this; }
+  mix(b, x = 0, y = 0, z = 0, w = 1) { const i = CH[b], a = this.a; a[i] += (x - a[i]) * w; a[i + 1] += (y - a[i + 1]) * w; a[i + 2] += (z - a[i + 2]) * w; return this; } // blend toward a target
   sym(b, x = 0, y = 0, z = 0) { this.set(b + 'L', x, y, z); this.set(b + 'R', x, -y, -z); return this; }
   addSym(b, x = 0, y = 0, z = 0) { this.add(b + 'L', x, y, z); this.add(b + 'R', x, -y, -z); return this; }
   s(name, v) { this.a[CH[name]] = v; return this; }
@@ -7169,6 +7170,7 @@ function gnSet(p, bone, v, pre, post) {
 }
 const GN_HIP = 0.62; // GOT NEXT's hip drops are metres on a 2 m baller: Kip's legs are about 0.6 of that
 
+const BT = { twist: 1 }; // board-talk upper-body turn
 const CLIPS = {
   // ctx.gn: a GOT NEXT pose (js/gnpose.js), set every frame by js/hoops.js
   hoop(p, t, c) {
@@ -7409,8 +7411,21 @@ const CLIPS = {
   },
   talk(p, t, c) { // in a conversation: hands going on his own lines, a listening nod on everyone else's
     CLIPS.idle(p, t, c);
-    if (c.speak) p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).s('mouth', Math.abs(sin(t * 12)) * 0.6);
-    else p.set('head', -0.05 + Math.max(0, sin(t * 2.4)) * 0.12, sin(t * 0.6) * 0.15, 0.08).s('smile', 0.5);
+    const sw = c.speakW ?? c.speak ?? 0; // eased (js/player.js): the hand comes down, the nod fades in
+    p.mix('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2, sw).mix('foreL', -1.2, 0, 0, sw).s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0);
+    p.mix('head', -0.05 + Math.max(0, sin(t * 2.4)) * 0.12, sin(t * 0.6) * 0.15, 0.08, 1 - sw).s('smile', 0.5);
+  },
+  boardTalk(p, t, c) { // stood on the board in a conversation: sideways stance, but the upper body turns to whoever he's talking to
+    CLIPS.skate(p, t, { ...c, crouch: 0, push: 0, pop: 0, absorb: 0, lean: 0 });
+    const b = sin(t * 2.2), tw = BT.twist;
+    p.add('spine', -0.15, tw * 0.3).add('chest', -0.08 + b * 0.02, tw * 0.3).set('neck', 0, tw * 0.15).set('head', -0.05, tw * 0.25 + sin(t * 0.6) * 0.08, 0.04);
+    p.set('armL', 0.1, 0, -0.25 - b * 0.03).set('armR', -0.1, 0, 0.25 + b * 0.03).sym('fore', -0.35);
+    // the front hand talks (a loose open-palm wave, beat with the words); between lines, a listening nod.
+    // c.speakW eases 0..1 (js/player.js), so the hand comes down instead of snapping
+    const sw = c.speakW ?? c.speak ?? 0, w = sin(t * 3.1);
+    p.mix('armR', -0.6 - w * 0.12, 0.35, 0.55 + w * 0.15, sw).mix('foreR', -1.3 + w * 0.25, 0, 0, sw);
+    p.add('head', Math.max(0, sin(t * 2.4)) * 0.12 * (1 - sw), 0, 0);
+    p.s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0).s('smile', 0.5 + 0.1 * sw).s('brow', 0.35 * sw);
   },
   // ---- cutscene poses (js/cine.js); c.speak is 1 while Kip has the line, so his mouth moves with it
   sleep(p, t, c) { // slumped on the mattress against the billboard, snoring
@@ -7824,7 +7839,7 @@ class Kip {
   grabIK() {
     // off as soon as another clip (a bail) starts, but let go at most 7 weight/s, so the limbs hand over smoothly
     const want = (this.weights.skate || 0) > 0.98 ? ease3(clamp(this.grab, 0, 1)) : 0;
-    this.grabW = want >= this.grabW ? want : Math.max(want, this.grabW - this.dtLast * 7);
+    this.grabW = want >= this.grabW ? Math.min(want, this.grabW + this.dtLast * 14) : Math.max(want, this.grabW - this.dtLast * 7); // and reach in at most 14/s: a grab already held when the skate pose takes over used to snap the hand on in one frame
     const w = this.grabW, hold = !want;
     if (w < 0.002) return;
     this.root.updateMatrixWorld(true);
@@ -10061,7 +10076,7 @@ class Player {
     // invulnerability flicker
     k.root.visible = !(this.invuln > 0 && !this.locked && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
     const hs = this.speedH;
-    k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = this.vel.y; // smoothed speed: a wall-stop must not snap the stride
+    k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = damp(k.ctx.vy || 0, this.vel.y, 16, dt); // vy eased too (a double jump kicks it 0 to 9 in a frame and the arms snapped); smoothed speed: a wall-stop must not snap the stride
     this.runPhase += dt * (hs * 1.45 + 0.01);
     k.ctx.phase = this.runPhase;
     this.popT = (this.popT ?? 9) + dt; this.landT = (this.landT ?? 9) + dt;
@@ -10093,11 +10108,13 @@ class Player {
       else if (this.g.talking) clip = 'talk';
     } else if (mode === 'board') {
       clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' || st === 'perch' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
+      if (clip === 'skate' && this.g.talking && st === 'ground' && this.normal.y > 0.97 && hs < 1.5) clip = 'boardTalk'; // stood on the board, chatting
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
     { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || (performance.now() - (d.t0 || 0)) / 1000 < Math.max(0.8, (ln[1] || '').length * 0.045)) ? 1 : 0; }
+    k.ctx.speakW = damp(k.ctx.speakW || 0, k.ctx.speak, 7, dt); // eased: the talking hand settles instead of snapping when the line ends
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
@@ -10170,7 +10187,12 @@ class Player {
         // two weights: planting in (solved on the board) and letting go (the last planted pose, fading); a flip or
         // bail hands the planted weight over to the letting-go one, so neither ever jumps
         if (!plant && this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
-        this.plantW = damp(this.plantW || 0, plant, 16, dt);
+        // in: catching the board after a flip is an eased 0.1 s ramp (it used to start at a quarter weight in one
+        // frame and snap the knees ~40 deg); every other plant keeps the quick exponential, which holds the soles
+        // to a moving deck better (banks, quarters); out is the plantHold hand-over above
+        if (this.flip) this.catchU = 0; else if (this.catchU < 1) this.catchU = Math.min(1, this.catchU + dt * 10);
+        const cu = this.catchU ?? 1, ce = cu * cu * (3 - 2 * cu);
+        this.plantW = Math.min(damp(this.plantW || 0, plant, 16, dt), plant ? Math.max(ce, cu >= 1 ? 1 : 0) : 0);
         this.plantHold = damp(this.plantHold || 0, 0, 12, dt);
         k.ctx.planted = this.plantW > 0.5; // next frame's pushIK stands aside (plantFeet pushes)
         _bm.compose(mox.pos, mox.spin.quaternion, mox.spin.scale);
@@ -15687,6 +15709,7 @@ const FOUNTAIN = V3(0, 0.78, 4);
 const TRAIL = [[5.5, 0.9, -9.5], [0, 0.9, -11.5], [-5.5, 0.9, -12.5], [-11, 0.9, -13.5], [-16, 0.9, -14.3], [-20.5, 0.9, -14.8], [-24.5, 0.9, -15]];
 const STEPS = ['nana', 'grind', 'combo', 'trail']; // (an old save sat on 'read' gets the combo; same slot)
 const COMBO_GOAL = 1000;
+const EASY_GOAL = 600, EASE_AFTER = 4; // banked tries (or bails) under the goal before Nana eases off
 const PARK = V3(33.5, 2.4, 0);
 
 // the scene when Kip first talks to Nana; each line has its own shot (see shot())
@@ -15710,10 +15733,12 @@ class FirstDay {
     this.bolts = TRAIL.map(([x, y, z]) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.base = y; this.group.add(m); return m; });
   }
   get step() { return this.s.done ? null : STEPS[this.s.step] || null; }
+  // the combo goal: a thousand, until Kip has had a few honest goes at it, then Nana settles for six hundred
+  get goal() { return (this.s.tries || 0) >= EASE_AFTER ? EASY_GOAL : COMBO_GOAL; }
   get nana() { return this.g.locals?.list.find((n) => n.id === 'local_nana'); }
   serialize() { return { ...this.s, got: [...this.s.got] }; }
   load(s, legacy) {
-    this.s = { step: 0, done: false, got: [] };
+    this.s = { step: 0, done: false, got: [], tries: 0, best: 0 };
     if (s) Object.assign(this.s, s, { got: [...(s.got || [])] });
     else if (legacy) this.s.done = true; // a save from before the First Day: that player is past it
     this.on = !this.s.done && this.g.missions.s.intro >= 1;
@@ -15735,7 +15760,7 @@ class FirstDay {
     const n = this.nana, st = this.step;
     if (st === 'nana') return { text: 'Nana Rivet is waving you over (her bench, south of the fountain)', at: n ? n.p.clone().setY(n.p.y + 2.2) : V3(7.5, 2.2, 15.5) };
     if (st === 'grind') return { text: 'First Day: grind the fountain rim for Nana', at: FOUNTAIN.clone().setY(2) };
-    if (st === 'combo') return { text: `First Day: bank a ${COMBO_GOAL.toLocaleString()}-point combo (the skatepark's the place)`, at: PARK.clone() };
+    if (st === 'combo') return { text: `First Day: bank a ${this.goal.toLocaleString()}-point combo${this.s.best ? ` (best ${this.s.best.toLocaleString()})` : ' (the skatepark\'s the place)'}`, at: PARK.clone() };
     if (st === 'trail') { const i = this.bolts.findIndex((b, k) => !this.s.got.includes(k)); return { text: 'First Day: follow the bolts to Moe\'s Doorbell Emporium', at: i >= 0 ? this.bolts[i].position.clone() : V3(-28, 2, -15) }; }
     return null;
   }
@@ -15745,7 +15770,7 @@ class FirstDay {
     if (!this.on || id !== 'local_nana') return false;
     const g = this.g, st = this.step;
     if (st === 'nana') { this.tour(); return true; }
-    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', combo: 'Back to that skatepark. String your tricks together and don\'t stop till it\'s a thousand. Then land it clean.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
+    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', combo: `Back to that skatepark. String your tricks together and don't stop till it's ${this.goal === COMBO_GOAL ? 'a thousand' : this.goal}. Then land it clean.`, trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
     if (nag) g.dialog([[NANA, nag]]);
     return true;
   }
@@ -15790,11 +15815,33 @@ class FirstDay {
   }
   // a banked combo (js/main.js): big enough, and the combo step is done
   onBank(score) {
-    if (!this.on || this.s.done || this.step !== 'combo' || score < COMBO_GOAL) return;
+    if (!this.on || this.s.done || this.step !== 'combo') return;
     const g = this.g;
+    if (score < this.goal) { if (score >= 150) this.miss(score, false); return; }
     g.addBolts?.(5, g.player.pos.clone());
     g.hud.toast(`Nana: ${score.toLocaleString()}! Ha! Moe's been yelling all morning. Follow the bolts to his shop!`, 'good');
     this.next('Lost? Press {pause}: the city map is in the pause menu.');
+  }
+  // a combo that banked short, or a bail that lost one: say what to try next, and after a few goes ease the goal
+  onFail(score) { if (this.on && !this.s.done && this.step === 'combo' && score >= 150) this.miss(score, true); }
+  miss(score, bailed) {
+    const g = this.g, s = this.s;
+    s.tries = (s.tries || 0) + 1; s.best = Math.max(s.best || 0, bailed ? 0 : score);
+    if (s.tries === EASE_AFTER) {
+      g.hud.toast(`Nana: Fine, fine. I've seen enough. Bank me ${EASY_GOAL} and we'll call it a day.`, 'good', { front: true });
+      g.save(); return;
+    }
+    const now = g.entities?.time ?? 0;
+    if (now - (this._coachT ?? -99) < 5) return; // one tip at a time
+    this._coachT = now;
+    const tips = bailed
+      ? ['Bailed, and the combo went with it. Let go of the stick and land straight, then it counts.',
+         'Lost it on the landing. Hold off on new tricks right before you touch down.']
+      : [`${score.toLocaleString()}. Chain one more before you land: {trick} in the air, then {grind} on a rail.`,
+         `${score.toLocaleString()}. The multiplier grows with different tricks: flip ({trick}), grab ({grab}), grind ({grind}), manual ({manual}).`,
+         `${score.toLocaleString()}. Off the quarter pipe: air, {trick}, land, and roll straight onto the funbox rail.`];
+    g.hud.toast(tips[(s.tries - 1) % tips.length]);
+    g.save();
   }
   finish() {
     const g = this.g;
@@ -20025,7 +20072,7 @@ class Game {
       if (s >= 2000) this.moxie.setMood('wow', 1);
       if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000 && !this.opening?.hush && this.missions.s.intro >= 1) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
     };
-    this.combo.onFail = (s) => { this.hud.banked(s, [], false); };
+    this.combo.onFail = (s) => { this.hud.banked(s, [], false); this.firstday?.onFail(s); };
     this.nav = new UINav(this);
     this.applySettings();
     this.bindUI();

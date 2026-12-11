@@ -146,7 +146,7 @@ class Game {
       if (s >= 2000) this.moxie.setMood('wow', 1);
       if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000 && !this.opening?.hush && this.missions.s.intro >= 1) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
     };
-    this.combo.onFail = (s) => { this.hud.banked(s, [], false); };
+    this.combo.onFail = (s) => { this.hud.banked(s, [], false); this.firstday?.onFail(s); };
     this.nav = new UINav(this);
     this.applySettings();
     this.bindUI();

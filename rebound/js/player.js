@@ -1793,7 +1793,7 @@ export class Player {
     // invulnerability flicker
     k.root.visible = !(this.invuln > 0 && !this.locked && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
     const hs = this.speedH;
-    k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = this.vel.y; // smoothed speed: a wall-stop must not snap the stride
+    k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = damp(k.ctx.vy || 0, this.vel.y, 16, dt); // vy eased too (a double jump kicks it 0 to 9 in a frame and the arms snapped); smoothed speed: a wall-stop must not snap the stride
     this.runPhase += dt * (hs * 1.45 + 0.01);
     k.ctx.phase = this.runPhase;
     this.popT = (this.popT ?? 9) + dt; this.landT = (this.landT ?? 9) + dt;
@@ -1825,11 +1825,13 @@ export class Player {
       else if (this.g.talking) clip = 'talk';
     } else if (mode === 'board') {
       clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' || st === 'perch' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
+      if (clip === 'skate' && this.g.talking && st === 'ground' && this.normal.y > 0.97 && hs < 1.5) clip = 'boardTalk'; // stood on the board, chatting
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
     { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || (performance.now() - (d.t0 || 0)) / 1000 < Math.max(0.8, (ln[1] || '').length * 0.045)) ? 1 : 0; }
+    k.ctx.speakW = damp(k.ctx.speakW || 0, k.ctx.speak, 7, dt); // eased: the talking hand settles instead of snapping when the line ends
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
@@ -1902,7 +1904,12 @@ export class Player {
         // two weights: planting in (solved on the board) and letting go (the last planted pose, fading); a flip or
         // bail hands the planted weight over to the letting-go one, so neither ever jumps
         if (!plant && this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
-        this.plantW = damp(this.plantW || 0, plant, 16, dt);
+        // in: catching the board after a flip is an eased 0.1 s ramp (it used to start at a quarter weight in one
+        // frame and snap the knees ~40 deg); every other plant keeps the quick exponential, which holds the soles
+        // to a moving deck better (banks, quarters); out is the plantHold hand-over above
+        if (this.flip) this.catchU = 0; else if (this.catchU < 1) this.catchU = Math.min(1, this.catchU + dt * 10);
+        const cu = this.catchU ?? 1, ce = cu * cu * (3 - 2 * cu);
+        this.plantW = Math.min(damp(this.plantW || 0, plant, 16, dt), plant ? Math.max(ce, cu >= 1 ? 1 : 0) : 0);
         this.plantHold = damp(this.plantHold || 0, 0, 12, dt);
         k.ctx.planted = this.plantW > 0.5; // next frame's pushIK stands aside (plantFeet pushes)
         _bm.compose(mox.pos, mox.spin.quaternion, mox.spin.scale);

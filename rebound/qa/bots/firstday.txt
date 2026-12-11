@@ -34,6 +34,14 @@ ok(gr && F.step==='combo' && /combo/.test(M.objective().text) && M.objective().a
 // a small combo doesn't count; a big one does
 g.combo.reset(); g.combo.add('Ollie',40,0); g.combo.add('Kickflip',100); g.combo.bank(); fr(5);
 ok(F.step==='combo', 'a small combo doesn\'t count');
+// short ones get a tip and show as the best so far; a bail gets its own tip; after four goes Nana settles for 600
+{ const posted=[]; const o=g.hud._post.bind(g.hud); g.hud._post=(t,k)=>{ posted.push(t); return o(t,k); };
+  const bank=(n)=>{ g.combo.reset(); g.combo.add('Kickflip',n,0); g.combo.bank(); g.entities.time+=6; fr(80); };
+  bank(420); ok(/best 420/.test(M.objective().text) && posted.some(t=>/^420\. Chain one more/.test(t)), `a short combo shows as the best so far and gets a tip ("${M.objective().text}")`);
+  bank(300); bank(510); ok(F.s.tries===3 && F.goal===1000 && /best 510/.test(M.objective().text), 'three short goes: still a thousand');
+  g.combo.reset(); g.combo.add('Kickflip',380,0); g.combo.fail(); fr(80);
+  ok(F.s.tries===4 && F.goal===600 && /600-point/.test(M.objective().text) && posted.some(t=>/Fine, fine/.test(t)), `after a bail on the fourth go Nana settles for 600 ("${M.objective().text}")`);
+  g.hud._post=o; F.s.tries=0; F.s.best=0; }
 // skate it for real: drop into the park, ollie the funbox, air the quarter with a flip, grind the ledge
 T.place(21.7,2.85,0,Math.PI/2,'board'); fr(10);
 const stickTo=(x,z)=>{ const fw=g.camRig.forward(), r=g.camRig.right(); const dx=x-P.pos.x, dz=z-P.pos.z, L=Math.hypot(dx,dz)||1; return {lx:(dx*r.x+dz*r.z)/L, ly:-(dx*fw.x+dz*fw.z)/L}; };

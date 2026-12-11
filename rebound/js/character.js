@@ -123,6 +123,7 @@ class Pose {
   clear() { this.a.fill(0); return this; }
   set(b, x = 0, y = 0, z = 0) { const i = CH[b]; this.a[i] = x; this.a[i + 1] = y; this.a[i + 2] = z; return this; }
   add(b, x = 0, y = 0, z = 0) { const i = CH[b]; this.a[i] += x; this.a[i + 1] += y; this.a[i + 2] += z; return this; }
+  mix(b, x = 0, y = 0, z = 0, w = 1) { const i = CH[b], a = this.a; a[i] += (x - a[i]) * w; a[i + 1] += (y - a[i + 1]) * w; a[i + 2] += (z - a[i + 2]) * w; return this; } // blend toward a target
   sym(b, x = 0, y = 0, z = 0) { this.set(b + 'L', x, y, z); this.set(b + 'R', x, -y, -z); return this; }
   addSym(b, x = 0, y = 0, z = 0) { this.add(b + 'L', x, y, z); this.add(b + 'R', x, -y, -z); return this; }
   s(name, v) { this.a[CH[name]] = v; return this; }
@@ -176,6 +177,7 @@ function gnSet(p, bone, v, pre, post) {
 }
 export const GN_HIP = 0.62; // GOT NEXT's hip drops are metres on a 2 m baller: Kip's legs are about 0.6 of that
 
+const BT = { twist: 1 }; // board-talk upper-body turn
 const CLIPS = {
   // ctx.gn: a GOT NEXT pose (js/gnpose.js), set every frame by js/hoops.js
   hoop(p, t, c) {
@@ -416,8 +418,21 @@ const CLIPS = {
   },
   talk(p, t, c) { // in a conversation: hands going on his own lines, a listening nod on everyone else's
     CLIPS.idle(p, t, c);
-    if (c.speak) p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).s('mouth', Math.abs(sin(t * 12)) * 0.6);
-    else p.set('head', -0.05 + Math.max(0, sin(t * 2.4)) * 0.12, sin(t * 0.6) * 0.15, 0.08).s('smile', 0.5);
+    const sw = c.speakW ?? c.speak ?? 0; // eased (js/player.js): the hand comes down, the nod fades in
+    p.mix('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2, sw).mix('foreL', -1.2, 0, 0, sw).s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0);
+    p.mix('head', -0.05 + Math.max(0, sin(t * 2.4)) * 0.12, sin(t * 0.6) * 0.15, 0.08, 1 - sw).s('smile', 0.5);
+  },
+  boardTalk(p, t, c) { // stood on the board in a conversation: sideways stance, but the upper body turns to whoever he's talking to
+    CLIPS.skate(p, t, { ...c, crouch: 0, push: 0, pop: 0, absorb: 0, lean: 0 });
+    const b = sin(t * 2.2), tw = BT.twist;
+    p.add('spine', -0.15, tw * 0.3).add('chest', -0.08 + b * 0.02, tw * 0.3).set('neck', 0, tw * 0.15).set('head', -0.05, tw * 0.25 + sin(t * 0.6) * 0.08, 0.04);
+    p.set('armL', 0.1, 0, -0.25 - b * 0.03).set('armR', -0.1, 0, 0.25 + b * 0.03).sym('fore', -0.35);
+    // the front hand talks (a loose open-palm wave, beat with the words); between lines, a listening nod.
+    // c.speakW eases 0..1 (js/player.js), so the hand comes down instead of snapping
+    const sw = c.speakW ?? c.speak ?? 0, w = sin(t * 3.1);
+    p.mix('armR', -0.6 - w * 0.12, 0.35, 0.55 + w * 0.15, sw).mix('foreR', -1.3 + w * 0.25, 0, 0, sw);
+    p.add('head', Math.max(0, sin(t * 2.4)) * 0.12 * (1 - sw), 0, 0);
+    p.s('mouth', c.speak ? Math.abs(sin(t * 12)) * 0.6 : 0).s('smile', 0.5 + 0.1 * sw).s('brow', 0.35 * sw);
   },
   // ---- cutscene poses (js/cine.js); c.speak is 1 while Kip has the line, so his mouth moves with it
   sleep(p, t, c) { // slumped on the mattress against the billboard, snoring
@@ -831,7 +846,7 @@ export class Kip {
   grabIK() {
     // off as soon as another clip (a bail) starts, but let go at most 7 weight/s, so the limbs hand over smoothly
     const want = (this.weights.skate || 0) > 0.98 ? ease3(clamp(this.grab, 0, 1)) : 0;
-    this.grabW = want >= this.grabW ? want : Math.max(want, this.grabW - this.dtLast * 7);
+    this.grabW = want >= this.grabW ? Math.min(want, this.grabW + this.dtLast * 14) : Math.max(want, this.grabW - this.dtLast * 7); // and reach in at most 14/s: a grab already held when the skate pose takes over used to snap the hand on in one frame
     const w = this.grabW, hold = !want;
     if (w < 0.002) return;
     this.root.updateMatrixWorld(true);

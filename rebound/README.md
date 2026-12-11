@@ -27,6 +27,15 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Nana's combo, and talking on the board (Dec 11 2026).** The First Day's 1,000-point combo was the
+  first real wall: a short combo just vanished. Now the objective shows the best so far, a combo that banks
+  short gets a tip (chain one more, mix flip/grab/grind/manual, the quarter-to-funbox line), a bail gets its
+  own, and after four honest goes Nana settles for 600. Kip had no pose for talking while stood on his board:
+  he froze in his riding crouch. Now his upper body turns to whoever he's talking to, the front hand talks on
+  his lines and he nods on theirs, and the hand eases down when a line ends (on foot too: it used to snap 68
+  deg in a frame). The animation-pop bot now comes back clean: a held grab no longer snaps the hand onto the
+  board in one frame, a double jump no longer kicks the arms, and catching the board after a kickflip is an
+  eased ramp instead of a 38 deg knee snap.
 - **The first fight (Dec 11 2026).** Moe's Doorbell Heist is the first time the Clank gang shows up, and it
   taught nothing: the marker sat on the junkyard gate the whole fight, pointing back the way Kip came. Now, once
   Kip's inside the fence, it points at the nearest Clank, and when only the Bulwark's left the objective says how

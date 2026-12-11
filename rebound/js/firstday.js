@@ -19,6 +19,7 @@ export const FOUNTAIN = V3(0, 0.78, 4);
 export const TRAIL = [[5.5, 0.9, -9.5], [0, 0.9, -11.5], [-5.5, 0.9, -12.5], [-11, 0.9, -13.5], [-16, 0.9, -14.3], [-20.5, 0.9, -14.8], [-24.5, 0.9, -15]];
 const STEPS = ['nana', 'grind', 'combo', 'trail']; // (an old save sat on 'read' gets the combo; same slot)
 export const COMBO_GOAL = 1000;
+const EASY_GOAL = 600, EASE_AFTER = 4; // banked tries (or bails) under the goal before Nana eases off
 const PARK = V3(33.5, 2.4, 0);
 
 // the scene when Kip first talks to Nana; each line has its own shot (see shot())
@@ -42,10 +43,12 @@ export class FirstDay {
     this.bolts = TRAIL.map(([x, y, z]) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.base = y; this.group.add(m); return m; });
   }
   get step() { return this.s.done ? null : STEPS[this.s.step] || null; }
+  // the combo goal: a thousand, until Kip has had a few honest goes at it, then Nana settles for six hundred
+  get goal() { return (this.s.tries || 0) >= EASE_AFTER ? EASY_GOAL : COMBO_GOAL; }
   get nana() { return this.g.locals?.list.find((n) => n.id === 'local_nana'); }
   serialize() { return { ...this.s, got: [...this.s.got] }; }
   load(s, legacy) {
-    this.s = { step: 0, done: false, got: [] };
+    this.s = { step: 0, done: false, got: [], tries: 0, best: 0 };
     if (s) Object.assign(this.s, s, { got: [...(s.got || [])] });
     else if (legacy) this.s.done = true; // a save from before the First Day: that player is past it
     this.on = !this.s.done && this.g.missions.s.intro >= 1;
@@ -67,7 +70,7 @@ export class FirstDay {
     const n = this.nana, st = this.step;
     if (st === 'nana') return { text: 'Nana Rivet is waving you over (her bench, south of the fountain)', at: n ? n.p.clone().setY(n.p.y + 2.2) : V3(7.5, 2.2, 15.5) };
     if (st === 'grind') return { text: 'First Day: grind the fountain rim for Nana', at: FOUNTAIN.clone().setY(2) };
-    if (st === 'combo') return { text: `First Day: bank a ${COMBO_GOAL.toLocaleString()}-point combo (the skatepark's the place)`, at: PARK.clone() };
+    if (st === 'combo') return { text: `First Day: bank a ${this.goal.toLocaleString()}-point combo${this.s.best ? ` (best ${this.s.best.toLocaleString()})` : ' (the skatepark\'s the place)'}`, at: PARK.clone() };
     if (st === 'trail') { const i = this.bolts.findIndex((b, k) => !this.s.got.includes(k)); return { text: 'First Day: follow the bolts to Moe\'s Doorbell Emporium', at: i >= 0 ? this.bolts[i].position.clone() : V3(-28, 2, -15) }; }
     return null;
   }
@@ -77,7 +80,7 @@ export class FirstDay {
     if (!this.on || id !== 'local_nana') return false;
     const g = this.g, st = this.step;
     if (st === 'nana') { this.tour(); return true; }
-    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', combo: 'Back to that skatepark. String your tricks together and don\'t stop till it\'s a thousand. Then land it clean.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
+    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', combo: `Back to that skatepark. String your tricks together and don't stop till it's ${this.goal === COMBO_GOAL ? 'a thousand' : this.goal}. Then land it clean.`, trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
     if (nag) g.dialog([[NANA, nag]]);
     return true;
   }
@@ -122,11 +125,33 @@ export class FirstDay {
   }
   // a banked combo (js/main.js): big enough, and the combo step is done
   onBank(score) {
-    if (!this.on || this.s.done || this.step !== 'combo' || score < COMBO_GOAL) return;
+    if (!this.on || this.s.done || this.step !== 'combo') return;
     const g = this.g;
+    if (score < this.goal) { if (score >= 150) this.miss(score, false); return; }
     g.addBolts?.(5, g.player.pos.clone());
     g.hud.toast(`Nana: ${score.toLocaleString()}! Ha! Moe's been yelling all morning. Follow the bolts to his shop!`, 'good');
     this.next('Lost? Press {pause}: the city map is in the pause menu.');
+  }
+  // a combo that banked short, or a bail that lost one: say what to try next, and after a few goes ease the goal
+  onFail(score) { if (this.on && !this.s.done && this.step === 'combo' && score >= 150) this.miss(score, true); }
+  miss(score, bailed) {
+    const g = this.g, s = this.s;
+    s.tries = (s.tries || 0) + 1; s.best = Math.max(s.best || 0, bailed ? 0 : score);
+    if (s.tries === EASE_AFTER) {
+      g.hud.toast(`Nana: Fine, fine. I've seen enough. Bank me ${EASY_GOAL} and we'll call it a day.`, 'good', { front: true });
+      g.save(); return;
+    }
+    const now = g.entities?.time ?? 0;
+    if (now - (this._coachT ?? -99) < 5) return; // one tip at a time
+    this._coachT = now;
+    const tips = bailed
+      ? ['Bailed, and the combo went with it. Let go of the stick and land straight, then it counts.',
+         'Lost it on the landing. Hold off on new tricks right before you touch down.']
+      : [`${score.toLocaleString()}. Chain one more before you land: {trick} in the air, then {grind} on a rail.`,
+         `${score.toLocaleString()}. The multiplier grows with different tricks: flip ({trick}), grab ({grab}), grind ({grind}), manual ({manual}).`,
+         `${score.toLocaleString()}. Off the quarter pipe: air, {trick}, land, and roll straight onto the funbox rail.`];
+    g.hud.toast(tips[(s.tries - 1) % tips.length]);
+    g.save();
   }
   finish() {
     const g = this.g;
