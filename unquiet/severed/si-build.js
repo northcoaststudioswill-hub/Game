@@ -298,7 +298,7 @@ function buildHead(d, K) {
     if (hair.style === 'long') { Hr.push(RC(B.hair, V(0, 0, -.075), V(0, -.16, -.085), .062, .04, 1.35, .7)); for (const s of [1, -1]) Hr.push(RC(B.hair, V(s * .075, .02, .0), V(s * .08, -.12, .01), .022, .014)); }
     if (hair.style === 'bun') Hr.push(EL(B.hair, V(0, .06, -.115), V(.035, .035, .035)));
   }
-  const all = S.concat(Hr), g = mkGrid([-.105, -.18, -.14], [.105, T ? .165 : .15, .125], (T ? .0038 : .0046) * Math.min(1.2, K.k || 1));
+  const all = S.concat(Hr), g = mkGrid([-.105, -.18, -.14], [.105, T ? .165 : .15, .125], (T ? .0038 : .0046) * Math.min(1.2, K.k || 1) * (K.headK || 1)); // headK: a coarser face for anyone only ever seen from the game's distance
   const line = hair.line || 0;
   const hairD = (x, y, z) => { let dh = fieldOf(Hr, .012, x, y, z, .05); dh = Math.max(dh, (.03 + line - (.07 - z) * .78) - y); if (T) dh = Math.max(dh, Math.min(.004 - y, z + .03)); return dh + (T ? .0028 * Math.sin((x * 1.1 + z * .45 + y * .5) * 105 + n3(x * 12, y * 12, z * 12) * 2.2) : .0032 * Math.sin((x + z * .25) * 230 + n3(x * 30, y * 30, z * 30) * 5)); };
   fillGrid((x, y, z) => { const ds = fieldOf(S, .012, x, y, z, .05); return Hr.length ? smin(ds, hairD(x, y, z), .004) : ds; }, g);
@@ -407,7 +407,7 @@ function buildWires(d, K, prims) {
   }
   const list = [], o = {};
   for (const pts of lines) {
-    const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 5, .0036, 4, false), n = t.attributes.position.count, p = t.attributes.position.array;
+    const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * ((K.headK || 1) > 1.1 ? 2 : 5), .0036, (K.headK || 1) > 1.1 ? 3 : 4, false), n = t.attributes.position.count, p = t.attributes.position.array;
     const dd = { pos: new Float32Array(p), nor: new Float32Array(t.attributes.normal.array), col: new Float32Array(n * 4), fx: new Float32Array(n * 4), si: new Uint16Array(n * 4), sw: new Float32Array(n * 4), idx: new Uint32Array(t.index.array) };
     for (let i = 0; i < n; i++) { weightsAt(prims, p[i * 3], p[i * 3 + 1], p[i * 3 + 2], o); dd.col.set([.015, .013, .014, 1], i * 4); dd.fx.set([0, 5, 9, 0], i * 4); dd.si.set(o.bi, i * 4); dd.sw.set(o.bw, i * 4); }
     list.push(dd);
@@ -420,7 +420,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 // k: coarser sculpting (1 = full). Enemies and bosses on phones use a little over 1: about half the triangles, built twice as fast.
 export async function buildCharacter(d, say = () => { }, k = 1, opt = {}) {
   const K = joints(d), H = d.H, prims = bodyPrims(d, K), cell = (d.cell || .0145) * k;
-  K.H = H; K.d = d; K.k = k;
+  K.H = H; K.d = d; K.k = k; K.headK = opt.head || 1;
   K.armT = (x, y, z, i) => (x - K.sh[i].x) * K.dir[i].x + (y - K.sh[i].y) * K.dir[i].y;
   K.armR = (x, y, z, i) => { const t = K.armT(x, y, z, i); return Math.hypot(x - K.sh[i].x - K.dir[i].x * t, y - K.sh[i].y - K.dir[i].y * t, z - K.sh[i].z); };
   K.armCut = (x, y, z, f) => Math.max(K.armT(x, y, z, 0), K.armT(x, y, z, 1)) - f * K.armLen;

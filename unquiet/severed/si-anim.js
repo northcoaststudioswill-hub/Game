@@ -102,7 +102,7 @@ export class Actor {
     this.echo = [];
     for (let i = 0; i < 2; i++) {
       const g = new THREE.Group(); scene.add(g); const rig = makeRig(built.K.J), mat = echoMat(d.echo.cols[i], d.echo.add);
-      const mesh = built.geo.hull ? dress({ ...built, geo: { ...built.geo, body: built.geo.hull, hand: built.geo.hullHand } }, rig, g, { body: mat, hand: mat }, false)
+      const mesh = built.geo.hull ? dress({ ...built, geo: { ...built.geo, body: built.geo.hull, hand: built.geo.hullHand } }, rig, g, { body: mat }, false) // a hull echo is one mesh: no hands of its own
         : dress(built, rig, g, { body: mat, head: mat, garment: mat, hand: ECHO_Q.hands ? mat : null, prop: mat }, false);
       const e = { g, rig, mat, mesh, delay: i ? .34 : .16, off: new THREE.Vector3(), frozen: 0, snap: null, seed: 10 + i * 7.3 + d.H * 3 };
       Object.values(mesh).forEach(m => m.renderOrder = d.echo.add ? 3 : -1);
@@ -121,7 +121,7 @@ export class Actor {
     const G0 = this.built.geo;
     for (const k of G0.hull ? ['hull'] : G0.shadowHull ? ['shadowHull'] : ['body', 'head', 'garment']) { const m = new THREE.SkinnedMesh(G0[k], mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); m.bind(rig.skeleton, ID); out.push(m); }
     const hsz = (this.def.hand || 1) * this.def.H / 1.75;
-    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(G0.hullHand || G0.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
+    for (let i = 0; i < (G0.hull ? 0 : 2); i++) { const m = new THREE.Mesh(G0.hullHand || G0.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
     return out;
   }
   // both echoes stop in this exact pose and hang there, fading: a finisher, a deflect, a shatter

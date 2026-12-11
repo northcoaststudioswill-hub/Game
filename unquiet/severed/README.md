@@ -24,9 +24,12 @@ Open either through a web server (it uses JavaScript modules, so opening the fil
 | `dialogue.js` | Everything the camp says, and what they say when they meet Ode out in Halcyon |
 | `lyrics.js` | Ode's letters (the file keeps its old name) and the lines the Static paint on walls |
 | `collect.js` | Signal tapes and lost things |
+| `visions.js` | The scenes: eighteen short cutscenes (after Wardens, Cantors, the gate, a new district, a fall, a win, or back at camp), the reel that replays them, and the signal bleed that cuts them into a fight |
+| `stage.html`, `stage.js`, `stage-drums.js`, `stage-face.js` | The Stage: the cast as a band, with cameras, lyrics, faces, a drummer and the scenes as B-roll |
+| `vista.js` | Far-off Halcyon, the torchbearers and the watchers used by the scenes |
 
 ## Not built yet
-Individually jointed fingers, forearm twist, distance-based detail levels.
+Individually jointed fingers (hands swap between four sculpts from open to fist), forearm twist, distance-based detail levels (phones and lower detail settings use coarser heads, wires, and one-piece hulls for shadows and echoes).
 
 ## Lab keys
 `J` plays the next strike of the combo, `Space` dashes, `1`–`6` pick a character. From the console, `__si.play('slam')` plays any clip from `si-clips.js` on the selected character.
