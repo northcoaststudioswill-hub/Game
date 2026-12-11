@@ -17,6 +17,7 @@ for(let g=0;g<N;g++){
    if(e.e==='out'){if(e.how==='force')tot.force++;if(e.how==='base')tot.baseout++;if(e.how!=='k'){outsInPlay++;if(outsInPlay===2)tot.dp++}}
    if(e.e==='strike'){if(e.how==='whiff')tot.whiff++;if(e.how==='look')tot.look++} if(e.e==='ball')tot.ball++; if(e.e==='bobble')tot.bobble++; if(e.e==='loose')tot.loose++;
    if(e.e==='playend'&&e.safe)tot.safe++;
+   if(['hbp','wild','recount','house','rally','foulfree'].indexOf(e.e)>=0){tot.x=tot.x||{};tot.x[e.e]=(tot.x[e.e]||0)+1}
    if(e.e==='bunt'&&!e.whiff)tot.types[e.type]=(tot.types[e.type]||0)+1;
   }
   G.ev.length=0;
@@ -32,4 +33,5 @@ const f=(x,d=2)=>x.toFixed(d);
 console.log(`${tot.g} games, no jams. runs/team/game ${f(tot.runs/tot.g/2)}  avg ${f(tot.hits/tot.ab,3)}  game ${f(tot.time/tot.g/60,1)} min sim, ${f(tot.pitches/tot.g,0)} pitches, ${f(tot.inn/tot.g,1)} inn, ties ${tot.ties}`);
 console.log(`per game: HR ${f(tot.hr/tot.g)} GRD ${f(tot.grd/tot.g)} K ${f(tot.k/tot.g)} BB ${f(tot.bb/tot.g)} flyouts ${f(tot.fly/tot.g)} fouls ${f(tot.foul/tot.g)} holds ${f(tot.hold/tot.g)} forces ${f(tot.force/tot.g)} base-outs ${f(tot.baseout/tot.g)} tags ${f(tot.tagman/tot.g)} stretches ${f(tot.stretch/tot.g)} DP ${f(tot.dp/tot.g)} bobbles ${f(tot.bobble/tot.g)} loose ${f(tot.loose/tot.g)}`);
 console.log(`pitches: whiff ${f(tot.whiff/tot.pitches,3)} look ${f(tot.look/tot.pitches,3)} ball ${f(tot.ball/tot.pitches,3)}; PA ${f(tot.pa/tot.g,1)}/game; bunts in play by type`,JSON.stringify(tot.types));
+console.log('extras per game',Object.keys(tot.x||{}).map(k=>k+' '+(tot.x[k]/tot.g).toFixed(2)).join(', '));
 for(const k in tot.by){const b=tot.by[k];console.log(` ${k}: runs/team ${f(b.runs/b.g/2)} HR/g ${f(b.hr/b.g)} GRD/g ${f(b.grd/b.g)} hits/g ${f(b.hits/b.g)}`)}

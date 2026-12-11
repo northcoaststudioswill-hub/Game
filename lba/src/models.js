@@ -364,10 +364,35 @@ const POSE={
    const pm=Math.abs(Math.sin(m*Math.PI*2.5));p.aL=p.aR=-1.0-1.9*pm;p.eL=p.eR=-.7;p.zL=.2;p.zR=-.2;p.br=Math.sin(m*Math.PI*2.5)*.22;p.sp=-.2*e+w;p.lL=-1.5*e*e;p.kL=1.5*e*e;p.hd=.2}
   else if(style===4){ /* the submarine: folds in half and comes from the floor */
    p.sp=1.05*e+w;p.by=-.22*e;p.lL=-1.3*e;p.kL=1.9*e;p.lR=-.3*e;p.kR=.6*e;p.aR=1.3*e;p.eR=-.3;p.zR=-.3;p.aL=-.8*e;p.eL=-1.2*e;p.hd=.7*e}
+  else if(style===5){ /* the hesitation: gets the leg up, stops, has a look around */
+   const h=m<.45?m/.45:1,eh=h*h*(3-2*h);p.lL=-2.1*eh;p.kL=1.3*eh;p.aL=p.aR=-1.3*eh;p.eL=p.eR=-1.8*eh;p.sp=-.25*eh+(m>.45?Math.sin(t*14)*.015:0);p.hy=m>.45?Math.sin((m-.45)*9)*.55:0;p.by=.02*eh;p.hd=.2}
+  else if(style===6){ /* the quick hop: bouncing on the toes, ball tucked in */
+   const hp=Math.abs(Math.sin(m*Math.PI*4));p.by=hp*.09;p.aL=p.aR=-1.2;p.eL=p.eR=-1.9;p.lL=-.9*e;p.kL=1.2*e;p.sp=-.1*e;p.st=-.4*e;p.hd=.2}
+  else if(style===7){ /* the spin: all the way round */
+   const b=Math.sin(m*Math.PI);p.bt=e*6.2832;p.zL=1.2*b;p.zR=-1.2*b;p.aL=p.aR=-.3;p.eL=p.eR=-.3;p.lL=-.6*e;p.kL=.8*e;p.by=b*.08;p.hd=.2}
+  else if(style===8){ /* the float: no feet on the floor at all */
+   p.by=.28*e+Math.sin(t*3)*.03*e;p.aL=p.aR=-.5*e;p.zL=1.25*e;p.zR=-1.25*e;p.eL=p.eR=-.3;p.sp=-.25*e;p.hd=.4*e;p.lL=p.lR=.15*e;p.kL=p.kR=.3*e}
+  else if(style===9){ /* the granny: two hands, between the knees */
+   p.sp=.85*e+w;p.by=-.16*e;p.lL=p.lR=-.7*e;p.kL=p.kR=1.1*e;p.oL=.35*e;p.oR=-.35*e;p.aL=p.aR=.55*e+Math.sin(m*Math.PI*3)*.25;p.eL=p.eR=-.1;p.zL=-.2;p.zR=.2;p.hd=.6*e}
+  else if(style===10){ /* the piston: the arm goes round in clicks */
+   const st=Math.floor(m*8)/8;p.aR=-st*6.2832-.3;p.eR=-1.57;p.zR=-.1;p.aL=-1.57;p.eL=-1.57;p.hy=(Math.floor(m*6)%2?.5:-.5)*e;p.lL=-.5*e;p.kL=.5*e}
+  else if(style===11){ /* the royal wave: one hand for the crowd, one for the ball */
+   p.aL=-2.6;p.zL=.5;p.eL=-.4+Math.sin(t*9)*.35;p.aR=-2.9*e;p.eR=-.15;p.zR=-.2;p.sp=-.2*e;p.hd=.35;p.lL=-1.2*e*e;p.kL=1.3*e*e;p.by=.03*e}
   else{ /* the big kick: knee to the chin, hands to the sky, leaning way back */
    p.lL=-2.25*e;p.kL=1.25*e;p.aL=-2.9*e;p.aR=-2.9*e;p.eL=p.eR=-.5*e;p.zL=.18;p.zR=-.18;p.sp=-.62*e+w;p.br=-.3*e;p.by=.04*e;p.hd=.3*e}},
  deliver(t,p,d,style){const e=Math.min(1,d);p.bz=.42*e;p.by=-.2*e;p.lL=-1.25+e*.25;p.kL=.35+e*.5;p.lR=.85*e;p.kR=.5*e+.2;p.sp=-.5+e*1.45;p.st=-.6+e*1.2;p.aR=-3.5+e*3.9;p.eR=-.9*(1-e);p.zR=-.2;p.aL=-.5+e*1.0;p.eL=-1.2;p.hd=.5*e;p.br=.1*e;
-  if(style===4){p.sp=.95+e*.2;p.aR=1.2-e*3.0;p.eR=-.2;p.by=-.26;p.st=-.4+e*.8}},
+  if(style===4){p.sp=.95+e*.2;p.aR=1.2-e*3.0;p.eR=-.2;p.by=-.26;p.st=-.4+e*.8}
+  else if(style===8){p.aL=p.aR=-.6-e*.95;p.zL=.9*(1-e);p.zR=-.9*(1-e);p.eL=p.eR=-.3*(1-e);p.by=.2*(1-e)+.05;p.sp=.1+e*.3;p.st=0;p.lL=p.lR=.1;p.kL=p.kR=.2;p.bz=.15*e}
+  else if(style===9){p.sp=.85-e*.9;p.aL=p.aR=.55-e*2.9;p.eL=p.eR=-.1;p.zL=-.15;p.zR=.15;p.by=-.16+e*.2;p.lL=p.lR=-.7+e*.5;p.kL=p.kR=1.1-e*.8;p.st=0;p.bz=.2*e;p.hd=.4}
+  else if(style===10){p.aR=-3.14+e*1.6;p.eR=0;p.sp=.1+e*.4;p.st=0;p.aL=-1.57;p.eL=-1.57}},
+ /* what they do on the mound between pitches */
+ dab(t,p){const k=(Math.sin(t*1.6)+1)/2;p.aR=-1.5*k-.2;p.eR=-2.2*k;p.zR=.3*k;p.hd=.2-k*.3;p.sp=.05;p.aL=.1;p.eL=-.3;p.zL=.15},
+ dust(t,p){const s=Math.sin(t*9);p.sp=.7;p.by=-.12;p.lL=-.5+Math.max(0,s)*.9;p.lR=-.5+Math.max(0,-s)*.9;p.kL=.8;p.kR=.8;p.aL=p.aR=-.9;p.eL=p.eR=-.3;p.hd=.6},
+ kiss(t,p){const k=(Math.sin(t*2)+1)/2;p.aR=-1.6;p.eR=-2.2*(1-k)-.2*k;p.zR=.25*(1-k);p.hd=.2;p.aL=.2;p.zL=.6;p.eL=-1.5;p.sp=-.05},
+ wave(t,p){p.aR=-2.7;p.zR=-.4;p.eR=-.4+Math.sin(t*8)*.4;p.aL=.1;p.eL=-.3;p.zL=.2;p.hd=.3;p.hy=Math.sin(t*1.2)*.5;p.sp=-.08},
+ scanp(t,p){p.hy=Math.round(Math.sin(t*1.6))*.9;p.aL=p.aR=-1.2;p.eL=p.eR=-1.57;p.kL=p.kR=.1;p.bx=Math.sin(t*23)>.97?.06:0},
+ floatp(t,p){p.by=.12+Math.sin(t*1.6)*.05;p.aL=p.aR=-.3;p.zL=.8;p.zR=-.8;p.eL=p.eR=-.3;p.hd=.2;p.hy=Math.sin(t*.7)*.4},
+ stretchp(t,p){const k=(Math.sin(t*1.3)+1)/2;p.sp=-.3*k;p.aL=.4;p.aR=.4;p.eL=p.eR=-1.2;p.zL=.5;p.zR=-.5;p.hd=.5*k;p.by=-.02},
  throwing(t,p,d){const e=Math.min(1,d);p.sp=-.2+e*.7;p.st=-.5+e*1.0;p.aR=-3.2+e*3.3;p.eR=-1.0*(1-e);p.aL=-.6;p.eL=-1.1;p.lL=-.5;p.kL=.4;p.lR=.3;p.kR=.3;p.by=-.06},
  scoop(t,p){p.by=-.3;p.lL=-1.25;p.lR=-.9;p.kL=1.7;p.kR=1.5;p.sp=1.15;p.hd=-.5;p.aL=p.aR=-.25;p.eL=p.eR=-.25;p.zL=-.1;p.zR=.1},
  catching(t,p){p.aL=-1.5;p.aR=-1.3;p.eL=-.7;p.eR=-.8;p.zL=-.2;p.zR=.2;p.sp=.1;p.lL=-.3;p.lR=-.3;p.kL=.5;p.kR=.5;p.by=-.04},
@@ -406,8 +431,17 @@ const POSE={
  type(t,p){const w=Math.sin(t*16)*.06;p.aL=-.7+w;p.aR=-.7-w;p.eL=p.eR=-1.3;p.zL=-.25;p.zR=.25;p.hd=-.4;p.sp=.12}
 };
 /* who does what. Ours: picked to suit them. */
-const WSTYLE={bottie:1,cache:1,louie:1,marcus:1,brick:1,beef:1,algo:2,feed:2,oracle:2,mort:2,corbin:2,nexx:2,volt:2,bibi:3,glenn:3,bobbys:3,ratchet:3,byron:3,kyron:3,gvir:3,todd:3,elder:4,pappy:4,thorn:4,merv:4,gary:4,derek:4};
+const WSTYLE={marcus:1,brick:1,derek:1,corbin:2,nexx:2,volt:2,bobbys:3,ratchet:3,byron:3,kyron:3,gvir:3,todd:3,elder:4,thorn:4,merv:4,gary:4,gasguy:5,vern:5,mama:5,trish:5,oracle:5,mort:5,
+ erin:6,desmond:6,zeke:6,louie:7,beef:7,algo:8,feed:8,ruby:9,saphhy:9,pappy:9,bottie:10,cache:10,bibi:11,glenn:11};
 const windStyle=c=>WSTYLE[c.id]||0;
+const WNAME=['THE BIG KICK','THE WINDMILL','THE CORKSCREW','THE DOUBLE PUMP','THE SUBMARINE','THE HESITATION','THE QUICK HOP','THE SPIN','THE FLOAT','THE GRANNY','THE PISTON','THE ROYAL WAVE'];
+const MHAB={marcus:'dab',brick:'dab',louie:'dust',beef:'dust',corbin:'kiss',desmond:'kiss',bibi:'wave',glenn:'wave',byron:'arms',kyron:'arms',gasguy:'arms',vern:'arms',bottie:'scanp',cache:'scanp',will:'type',zeke:'type',
+ mama:'yawn',trish:'yawn',nexx:'phone',volt:'phone',algo:'floatp',feed:'floatp',elder:'stretchp',pappy:'stretchp',oracle:'stretchp',mort:'stretchp',gary:'shrug',derek:'shrug',ruby:'stomp',saphhy:'stomp',todd:'look',ranger:'look',hank:'look'};
+/* names for the card */
+const SNAME={classic:'THE CLASSIC',crouch:'THE CROUCH',waggle:'THE WAGGLE',tall:'STANDS TALL',shot:'CALLS THE SHOT',lazy:'BARELY INTERESTED',wiggle:'THE WIGGLE',hoist:'THE HOIST',guitar:'AIR GUITAR',selfie:'THE SELFIE',film:'FILMING IT',offer:'THE OFFER',cane:'LEANS ON IT',push:'BEHIND THE WALKER',dangle:'THE DANGLE',baby:'OVER THE HEAD',robot:'STANDING BY',dogbow:'PLAY BOW',tug:'TUG OF WAR',loom:'LOOMS',skillet:'PALM TAP',scan:'HOVERS'};
+const GNAME={strut:'STRUTS',shuffle:'SHUFFLES',skip:'SKIPS',stomp:'STOMPS',robo:'MARCHES',zoom:'ZOOMS',toddle:'TODDLES',glide:'GLIDES',tired:'DRAGS IN',typew:'TYPES ON THE WAY'};
+const CNAME={type:'KEEPS TYPING',bow:'TAKES A BOW',flex:'FLEXES',dance:'DANCES',hop:'HOPS',robo:'THE ROBOT',sky:'POINTS AT THE SKY',pump:'FIST PUMP',shrug:'SHRUGS',arms:'FOLDS THE ARMS',phone:'FILMS IT',stomp:'TANTRUM',cheer:'BOTH ARMS UP'};
+const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CNAME[CELEB[c.id]]||CNAME.cheer});
 const CELEB={will:'type',zeke:'type',erin:'bow',june:'flex',marcus:'dance',brick:'dance',louie:'hop',beef:'hop',bottie:'robo',cache:'robo',bibi:'sky',glenn:'bow',mama:'pump',trish:'flex',corbin:'flex',desmond:'dance',derek:'shrug',gary:'shrug',gasguy:'arms',vern:'shrug',nexx:'phone',volt:'phone',ranger:'sky',hank:'flex',gvir:'sky',todd:'shrug',elder:'bow',pappy:'dance',oracle:'arms',mort:'sky',kael:'pump',edric:'bow',bobbys:'sky',ratchet:'flex',byron:'arms',kyron:'flex',ruby:'stomp',saphhy:'stomp'};
 const MOPE={ruby:'stomp',saphhy:'stomp',marcus:'hips',brick:'hips',bibi:'hips',glenn:'palm',zeke:'palm',will:'palm',gasguy:'kick',vern:'kick',kael:'kick',byron:'hips',kyron:'hips',mama:'palm',trish:'hips',june:'hips',derek:'kick',corbin:'palm'};
 const IDLEP={mama:'yawn',trish:'yawn',nexx:'phone',volt:'phone',zeke:'type',will:'type',gasguy:'arms',vern:'arms',byron:'arms',kyron:'arms',gvir:'arms',todd:'look',ranger:'look',hank:'look',oracle:'arms',derek:'lean',gary:'lean',bobbys:'arms',ratchet:'arms',kael:'arms',edric:'look',june:'arms'};
@@ -491,7 +525,7 @@ function animExtras(ch,t,dt,speed,excite){
 
 /* put a pose on the body. k = how fast to ease (1 = now) */
 function applyPose(ch,p,k){
- const c=ch.cur||(ch.cur=zero());for(const n of PK)c[n]+=(p[n]-c[n])*k;const J=ch.J,S=ch.s;
+ const c=ch.cur||(ch.cur=zero());c.bt-=Math.round((c.bt-p.bt)/6.2832)*6.2832;c.aR-=Math.round((c.aR-p.aR)/6.2832)*6.2832;for(const n of PK)c[n]+=(p[n]-c[n])*k;const J=ch.J,S=ch.s;
  J.body.position.y=ch.hipY+c.by;J.body.position.z=c.bz;J.body.rotation.set(c.br,c.bt,c.bx);
  J.spine.rotation.set(c.sp+(ch.hunch||0),c.st,0);J.head.rotation.set(-c.hd*.6-(ch.hunch||0)*.8,c.hy,0);J.neck.rotation.x=-c.hd*.4;
  J.aL.rotation.set(c.aL,c.yL,c.zL);J.aR.rotation.set(c.aR,c.yR,c.zR);J.eL.rotation.x=c.eL;J.eR.rotation.x=c.eR;
