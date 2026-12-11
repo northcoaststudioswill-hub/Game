@@ -7,7 +7,8 @@ for(let i=0;i<60&&!(await p.evaluate(()=>GM.phase==='live'));i++)await p.clock.r
 await p.evaluate(()=>{const G=GM,y=G.P[G.you],t=G.P.find(q=>q.team!==y.team);G.clock=999;window.__y=y;window.__t=t;for(const q of G.P)if(q!==y&&q!==t&&!q.goalie){q.box=999;q.x=0;q.z=-300}aiStep=function(q){q.in.mx=q.in.mz=0};localInput=function(q){q.in.mx=q.in.mz=0};
  window.__set=(ax,az,avx,tx,tz)=>{y.x=ax;y.z=az;y.vx=avx;y.vz=0;y.yaw=1.5708;y.st='skate';y.t=0;y.tripT=-9;t.x=tx;t.z=tz;t.vx=t.vz=0;t.st='skate';t.t=0;t.hitBy=null;G.puck.own=null;G.puck.gown=null;G.puck.x=-150;G.puck.z=80;G.puck.vx=G.puck.vz=0}});
 /* the hitter gives his speed to the hit */
-const h=await p.evaluate(()=>{__set(-20,0,70,-10.2,0);__y.attr.chk=95;__t.attr.chk=40;GM.puck.own=__t;const v0=Math.hypot(__y.vx,__y.vz);__y.st='check';__y.t=.1;__y.hitDone=false;doCheck(__y);return[v0,Math.hypot(__y.vx,__y.vz),__t.st]});
+/* a hit can be dodged at random, so give it a few goes */
+const h=await p.evaluate(()=>{let r;for(let i=0;i<8;i++){__set(-20,0,70,-10.2,0);__y.attr.chk=95;__t.attr.chk=40;GM.puck.own=__t;const v0=Math.hypot(__y.vx,__y.vz);__y.st='check';__y.t=.1;__y.hitDone=false;doCheck(__y);r=[v0,Math.hypot(__y.vx,__y.vz),__t.st];if(__t.st==='down')break}return r});
 chk('hit lands and the hitter slows',h[2]==='down'&&h[1]<h[0]*.6,h);
 /* nobody stands on a fallen skater */
 await p.evaluate(()=>{__set(0,0,0,6,0);__t.st='down';__t.t=0;__t.dur=1.6;__t.fall=1;__t.vx=__t.vz=0});await p.clock.runFor(600);

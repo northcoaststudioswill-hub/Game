@@ -204,6 +204,7 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
 }
 /* v0.62 the stick model is 13.2 long but the taller bodies hold a longer one: stretch it so the blade is where the puck is */
 const STKZ=(13.2+HIPUP)/13.2;
+const BRL=-.3,BRC=.32;
 const CARRY={skate:1,reach:1,deke:1,toe:1,btl:1,spin:1};
 const LOOKS={skate:1,poke:1,check:1,stag:1,pass:1,draw:1,stand:1,deke:1};
 function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx.seed,st=f.st||'skate',T=f.t||0;
@@ -256,6 +257,9 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    else{/* opening up: hips swing open, step out on the lead skate, then the first crossover to get going */
     const a=ss(0,.5,u),b=ss(.45,1,u);ov(P,k,{[ld+'hy']:.95*(1-b),[ld+'hz']:.36,[ld+'hx']:.6,[ld+'k']:1.6,[tr+'hx']:.9+.3*b,[tr+'k']:2.1,[tr+'hz']:.2-.6*b,[tr+'hy']:.3*a,rp:.3+.15*b,cx:.45,rr:d*.15,hx:-.4,rsx:.35+.8*b,pt:0})}}}
  if(f.lean)P.rr+=clamp(f.lean,-.4,.4);
+ /* v0.66 somebody's going by close: lean off him, turn that shoulder in and tuck the elbow, eyes on him for a beat */
+ if(!f.goalie){Sx.br=(Sx.br||0)+((f.br||0)-(Sx.br||0))*Math.min(1,ADT*(Math.abs(f.br||0)>Math.abs(Sx.br||0)?14:6));const b=Sx.br;
+  if(Math.abs(b)>.03&&(st==='skate'||st==='reach')){const k=Math.abs(b),a=b>0?'r':'l';P.rr+=BRL*b;P.cy+=BRC*b;P.cz=(P.cz||0)+BRL*.5*b;P.hy+=.3*b*(f.has?0:1);P.cx-=.05*k;P[a+'sz']=lerp(P[a+'sz'],.05,k);P[a+'e']=lerp(P[a+'e'],1.7,k*.8);P[a+'sx']=lerp(P[a+'sx'],.5,k*.6)}}
  if(f.goalie){goaliePose(P,f,Sx,st,T); return P}
  if(f.fo&&st==='skate')ov(P,1,{lhx:1.05,rhx:1.05,lk:2,rk:2,lhz:.45,rhz:.45,rp:.3,cx:.42,hx:-.5,ry:0});
  /* v0.56 tied up: lean right in, shoulders working, sticks fighting over it */

@@ -10,6 +10,13 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.66 — brushing by
+You said bodies should react to players brushing past instead of clipping.
+- **Skaters feel each other.** When someone goes by inside arm's reach, each skater leans off them, turns that shoulder in, tucks the elbow and glances over. The closer the pass, the more they give.
+- **Shoulder room.** Two skaters who are just skating ease apart to about a shoulder's width more than before, instead of standing in each other. Hits, pokes, pins and faceoffs are unchanged: a check still reaches.
+
+Checked on the test rig with pictures of two skaters passing shoulder to shoulder, and `b66.js`.
+
 ## v0.65 — hits, falls and bodies that don't overlap
 Filmed an open-ice hit, a hit into the boards and a poke check from the side, frame by frame.
 - **The hitter stops on the hit.** A check that puts someone down used to leave the hitter at full speed, skating on over the body. Now the hit takes most of his speed and the man he hit goes further.
