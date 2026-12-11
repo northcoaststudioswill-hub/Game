@@ -456,10 +456,11 @@ export async function buildCharacter(d, say = () => { }, k = 1, opt = {}) {
   const wires = buildWires(d, K, prims);
   const geo = { body, garment, head, wires, hand: handGeo(d.fineHands ? .0032 : .0048) };
   // hull: one coarse skinned mesh of body, clothes and head together, for the shadows and echoes of lite characters
-  if (opt.hull) {
-    const hp = prims.concat([K.headEl(0)]), gh = mkGrid([-xm, -.03, -zx], [xm, top, zx], cell * (opt.hull > 1 ? opt.hull : 2.6));
+  const hk = opt.hull || opt.shadowHull; // shadowHull: the coarse mesh for the shadow only; the echoes keep the full sculpt (the lead)
+  if (hk) {
+    const hp = prims.concat([K.headEl(0)]), gh = mkGrid([-xm, -.03, -zx], [xm, top, zx], cell * (hk > 1 ? hk : 2.6));
     fillGrid((x, y, z) => { const b = fieldOf(hp, .028, x, y, z); let v = b; for (const pc of pieces) { if (!pc.extra && b - pc.t > .06) continue; const pvv = pv(pc, b, x, y, z); if (pvv < v) v = pvv; } return v; }, gh);
-    geo.hull = toGeo(meshGrid(gh, (i, x, y, z, o) => { weightsAt(hp, x, y, z, o); o.col = skin; o.kind = 0; o.tape = 0; o.ord = 9; o.jp = 0; }));
+    geo[opt.hull ? 'hull' : 'shadowHull'] = toGeo(meshGrid(gh, (i, x, y, z, o) => { weightsAt(hp, x, y, z, o); o.col = skin; o.kind = 0; o.tape = 0; o.ord = 9; o.jp = 0; }));
     geo.hullHand = handGeo(.009);
   }
   return { def: d, K, geo };

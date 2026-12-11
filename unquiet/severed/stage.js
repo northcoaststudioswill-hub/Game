@@ -417,7 +417,8 @@ const BROLL = {}; let broll = null, brollI = Math.floor(Math.random() * 9);
 const BROLL_WORDS = [['fall', /\b(fall|falling|fell|drop|gravity|sky|air|jump)/], ['lighting', /\b(light|lights|torch|fire|flame|burn|glow|lamp|spark)/], ['city', /\b(city|street|tower|town|roof|skyline|view)/],
   ['watchers', /\b(eyes|watch|watching|stare|staring|seen|crowd)/], ['ward', /\b(cold|peace|white|glaze|numb|still)/], ['book', /\b(write|wrote|written|word|words|letter|page|book|name|map|ink)/],
   ['redhour', /\b(red|knee|knees|kneel|count|counted|bell|bells|pray|blood|bow)/], ['cell', /\b(room|wall|walls|alone|door|inside|lock|locked|sleep|ceiling|hum)/], ['coat', /\b(coat|jacket|wear|gave|give|hand|over the wall)/], ['map', /\b(home|road|way|lost|far|miles|walk|path)/], ['letters', /\b(letter|letters|paper|read|said|say|voice|voices|unsaid)/],
-  ['torches', /\b(friend|together|we|us|stand|army|back)/], ['field', /\b(grass|green|quiet|rest|lay|lie|afternoon|sun|breathe)/]];
+  ['torches', /\b(friend|together|we|us|stand|army|back)/], ['field', /\b(grass|green|quiet|rest|lay|lie|afternoon|sun|breathe)/], ['walkback', /\b(again|back|fail|failed|lose|lost it|tired|carry)/], ['morning', /\b(morning|dawn|wake|woke|sunrise|new day)/],
+  ['watch', /\b(wait|waiting|night|sleep|awake|watch over|come home)/], ['stair', /\b(climb|up|higher|rise|step|steps|stairs)/]];
 function brollFor() {
   const w = words[lineI] || words[lineI + 1], txt = (w && w.text || '').toLowerCase();
   const hits = txt ? BROLL_WORDS.filter(([k, re]) => re.test(txt) && VISION_KEYS.includes(k) && k !== lastBroll).map(h => h[0]) : [];
@@ -428,7 +429,7 @@ function brollFor() {
 let lastBroll = null;
 function startBroll() {
   const O = BUILT.Ode; if (!O) return false; const k = brollFor();
-  let v = BROLL[k]; if (!v || k === 'lighting' || k === 'redhour' || k === 'cell' || k === 'coat') { if (v) v.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v = BROLL[k] = visionScene(k, { built: O, weapon: 'rattle', other: BUILT.Pell, cast: [BUILT.Pell, BUILT.Calder, BUILT.Sable].filter(Boolean) }); v.t = 0; }
+  let v = BROLL[k]; if (!v || k === 'lighting' || k === 'redhour' || k === 'cell' || k === 'coat') { if (v) v.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v = BROLL[k] = visionScene(k, { built: O, weapon: 'rattle', other: BUILT.Pell, calder: BUILT.Calder, cast: [BUILT.Pell, BUILT.Calder, BUILT.Sable].filter(Boolean) }); v.t = 0; }
   const start = k === 'lighting' ? 2 + Math.random() * 3 : k === 'redhour' || k === 'cell' || k === 'coat' ? Math.random() * 3 : Math.random() * 6; for (; v.t < start; v.t += 1 / 15) { v.upd(v.t, 1 / 15); v.ode.update(1 / 15, v.t); } // into the scene a little way
   broll = { k, v, t: 0, len: Math.max(3.5, 8 * 60 / bpm) }; return true;
 }

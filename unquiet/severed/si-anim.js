@@ -113,7 +113,7 @@ export class Actor {
   clones(rig, group, mat, order) {
     const out = [];
     const G0 = this.built.geo;
-    for (const k of G0.hull ? ['hull'] : ['body', 'head', 'garment']) { const m = new THREE.SkinnedMesh(G0[k], mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); m.bind(rig.skeleton, ID); out.push(m); }
+    for (const k of G0.hull ? ['hull'] : G0.shadowHull ? ['shadowHull'] : ['body', 'head', 'garment']) { const m = new THREE.SkinnedMesh(G0[k], mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); m.bind(rig.skeleton, ID); out.push(m); }
     const hsz = (this.def.hand || 1) * this.def.H / 1.75;
     for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(G0.hullHand || G0.hand, mat); m.scale.set(i ? -hsz : hsz, hsz, hsz); m.rotation.z = (i ? -1 : 1) * ARM_A; m.frustumCulled = false; m.renderOrder = order; rig.by[i ? 'handR' : 'handL'].add(m); out.push(m); }
     return out;
@@ -250,7 +250,7 @@ export class Actor {
     if (c.autoGrip) { let gR = c.weapon && c.weapon !== 'none' ? 1 : 0, gL = c.weapon === 'cym' || c.weapon === 'horns' ? 1 : 0;
       for (const sl of c.slots) { const cl = sl.c, u = Math.min(1, sl.t / cl.dur); if (cl.gripR) gR += (cl.gripR(u) - gR) * sl.w; if (cl.gripL) gL += (cl.gripL(u) - gL) * sl.w; }
       const cell = c.def.fineHands ? .0032 : .0048; c.gripLv = c.gripLv || [-1, -1];
-      [gL, gR].forEach((g, i) => { const lv = Math.round(clamp(g, 0, 1) * 3); if (lv !== c.gripLv[i]) { c.gripLv[i] = lv; const geo = gripGeo(lv / 3, cell); c.mesh['hand' + i].geometry = geo; if (c.shadow && c.shadow[3 + i] && !c.built.geo.hull) c.shadow[3 + i].geometry = geo; } }); }
+      [gL, gR].forEach((g, i) => { const lv = Math.round(clamp(g, 0, 1) * 3); if (lv !== c.gripLv[i]) { c.gripLv[i] = lv; const geo = gripGeo(lv / 3, cell); c.mesh['hand' + i].geometry = geo; if (c.shadow && c.shadow[3 + i] && !c.built.geo.hull && !c.built.geo.shadowHull) c.shadow[3 + i].geometry = geo; } }); }
     // soft elbows: an arm thrown out by a clip never locks straight; the further it goes, the more the elbow gives
     for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) {
       const out = Math.abs(u.rotation.x) + Math.max(0, sg * u.rotation.z + P.armRest) * .8;

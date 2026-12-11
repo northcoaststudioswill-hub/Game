@@ -26,6 +26,10 @@ const VISIONS = {
   letters: { title: 'WHAT THE HUSH STOPPED', dur: 10.5, lines: [[.8, 'Every letter the Hush stopped is still somewhere in Halcyon.'], [4.2, 'Pages nobody finished. Names nobody was let to say.'], [7.6, "We hang the Static's sign where they fall, so they know someone is reading."]] },
   torches: { title: 'TWO TORCHES', dur: 10.5, lines: [[.8, 'Pell says two torches is the smallest army there is.'], [4.2, "Back to back, there's nothing behind you to be afraid of."], [7.6, "The Spire can count us. It can't put us out."]] },
   field: { title: 'THE GRASS PAST THE SALT', dur: 11, lines: [[.8, 'Past the salt there is grass. Nobody in Halcyon believes it.'], [4.2, "We lay in it a whole afternoon and said nothing, and it wasn't the Hush."], [7.8, 'Quiet you choose is a different thing.']] },
+  walkback: { title: 'WALKED BACK', dur: 10.5, lines: [[.8, 'Every time I fall, something tall walks me back out to the salt.'], [4.2, "It never says a word. It doesn't need to. It thinks one day I'll stay out here."], [7.6, "The lamp's still lit. I go back in."]] },
+  morning: { title: 'THE MORNING AFTER', dur: 11, lines: [[.8, 'The first morning with the Spire quiet, nobody at camp said a word.'], [4.2, 'Pell put another log on. Calder turned the radio up. The lamps went out one at a time.'], [7.8, 'It was the loudest quiet I ever heard.']] },
+  watch: { title: "CALDER'S WATCH", dur: 11, lines: [[.8, 'Calder keeps the lamp watch himself. Every night.'], [3.8, "He says old men don't sleep. It's that the one night he did, somebody didn't come home."], [7.6, "So the lamp blinks twice on the hour, for whoever is still out there."]] },
+  stair: { title: 'THE STAIR BETWEEN', dur: 10.5, lines: [[.8, 'Between one district and the next there is always a stair.'], [4, 'Halcyon was built so every way in is also a way up, towards the Spire.'], [7.4, "I count the steps out loud. That's the whole trick."]] },
   fall: { title: 'THROUGH THE GATE', dur: 10.5, lines: [[.8, 'The gate broke, and for a moment there was nothing under me.'], [4.2, "I wasn't afraid. I'd been falling for years. I'd just never felt the air."], [7.6, 'The inner city was waiting at the bottom. So was I.']] }
 };
 
@@ -320,6 +324,69 @@ export function visionScene(key, O) {
     upd = (t, dt) => { for (const a of fr) { a.vx = 0; a.yaw = 0; a.update(dt || .016, t); } const k = Math.min(1, t / 11), e = k * k * (3 - 2 * k), a = .55 - e * .5; cam.up.set(Math.sin(a), Math.cos(a), 0);
       cam.position.set(.2 - e * .2, .95, 6.4 - e * 2.4); cam.lookAt(0, .95 + e * .2, 0); blades.rotation.z = Math.sin(t * .7) * .004;
       lights([[1, 3, 5, 14, 1.1, 1.05, .9]]); ambient([.95, .92, .78], [.45, .55, .5], [.25, .34, .2]); ode.yaw = 0; };
+  } else if (key === 'walkback') { // dawn on the Saltreach after a fall: Ode walking back to camp, and far behind, at the wall, the tall thing that brought them out
+    scene.add(sky([.14, .18, .4], [.98, .62, .36], 300)); scene.fog = new THREE.Fog(0x7a6064, 40, 230);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), floorM(0x2c2a28)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(320, 16, 3), basic(0x2c2a36)); wall.position.set(0, 8, -150); scene.add(wall);
+    for (let i = 0; i < 9; i++) { const h = 20 + (i * 37 % 14), tw = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, h, 10), basic(0x262430)); tw.position.set(-120 + i * 30, h / 2, -151); scene.add(tw); }
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(9, 60, 5), basic(0x1c1a26)); sp.position.set(26, 30, -175); scene.add(sp);
+    const sun = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xffa860, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sun.position.set(-70, 4, -200); scene.add(sun);
+    const hood = new THREE.Group(); hood.position.set(7, 0, -62); hood.scale.setScalar(1.25); scene.add(hood); const hm = new THREE.MeshBasicMaterial({ color: 0x0c0a10, fog: false });
+    const hb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.6, 8, 14), hm); hb.position.y = 4; hood.add(hb); const hh = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 10), hm); hh.position.y = 8.6; hh.scale.set(1, 1.25, 1); hood.add(hh);
+    const ey = glowMat(0xb48cff, .9); for (const sx of [-.25, .25]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), ey); e.position.set(sx, 8.6, .95); hood.add(e); }
+    const tp0 = pool(scene, 0x3fe6d4, 0, 0, 5, .3);
+    ode.setWeapon('rattle'); ode.yaw = 0; ode.z = -6; ode.perform('torchMarch', 78, 0, .01);
+    upd = (t, dt) => { ode.z += .8 * dt; tp0.position.set(ode.x, .02, ode.z + .3); ey.opacity = Math.max(0, .9 - t * .09); sun.position.y = 4 + t * .5;
+      cam.up.set(0, 1, 0); cam.position.set(1.8 - t * .06, 1.0 + t * .05, ode.z + 5.4 + t * .12); cam.lookAt(.5, 1.6, ode.z - 5);
+      const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 4, .3, 1.1, 1], [-20, 6, -30, 60, .9, .5, .25]]); ambient([.6, .44, .36], [.2, .2, .32], [.13, .11, .11]); ode.yaw = 0; };
+  } else if (key === 'morning') { // the camp at first light after the Spire went quiet: the fire low, the Static round it, the string lamps going out one by one
+    scene.add(sky([.22, .38, .62], [1, .74, .44], 300)); scene.fog = new THREE.Fog(0xa88a78, 40, 220);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), floorM(0x3a3632)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const sun = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xffc070, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sun.position.set(-40, 2, -210); scene.add(sun);
+    for (const [x, z, c] of [[-5, -4, 0x8a7450], [5.5, -5, 0x7a4630], [7, 1.5, 0x8a7450]]) { const tn = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2, 4), basic(c)); tn.position.set(x, 1, z); tn.rotation.y = x; scene.add(tn); }
+    for (let i = 0; i < 6; i++) { const lg = new THREE.Mesh(new THREE.BoxGeometry(.12, .1, .7), basic(0x2a1c12)); lg.position.set(0, .06, 0); lg.rotation.y = i * 1.05; scene.add(lg); }
+    const ember = pool(scene, 0xff8a3a, 0, 0, 4, .6), eg = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), glowMat(0xffa050, .9)); eg.position.y = .18; scene.add(eg);
+    const bulbs = []; for (let i = 0; i < 11; i++) { const u = i / 10, bl = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), glowMat(0xffd08a, .95)); bl.position.set(-5 + u * 10.5, 2.5 - Math.sin(u * Math.PI) * .6, -4 + u * 2.5); bulbs.push(bl); scene.add(bl); }
+    const fr = [], cast = O.cast && O.cast.length ? O.cast : null, seats = [[-2.1, -.6, 1.3], [1.9, -1.1, -1.05], [.4, -2.3, -.15], [-1, -2.1, .45], [2.3, .6, -1.7]];
+    if (cast) seats.slice(0, cast.length).forEach(([x, z, ry], i) => { const a = new Actor(cast[i], scene); a.setWeapon('none'); a.echoAmt = 0; a.x = x; a.z = z; a.yaw = ry; fr.push([a, ry]); });
+    const S = torchbearers(seats.slice(cast ? cast.length : 0).map(([x, z, ry]) => [x, z, ry, 1]), { flame: .45 }); scene.add(S);
+    ode.setWeapon('rattle'); ode.x = .2; ode.z = 2.3; ode.yaw = Math.PI;
+    upd = (t, dt) => { S.userData.update(t, 0); for (const [a, ry] of fr) { a.vx = 0; a.yaw = ry; a.update(dt || .016, t); }
+      bulbs.forEach((b, i) => { b.material.opacity = Math.max(0, Math.min(.95, (1.2 + i * .75 - t) * 2)); }); sun.position.y = 2 + t * 1.1; eg.material.opacity = .7 + Math.sin(t * 9) * .1;
+      const k = Math.min(1, t / 11), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(2.6 - e * 1.2, 1.5 + e * .9, 6.4 - e * 1.4); cam.lookAt(0, 1.2 + e * .3, -1);
+      const tp = tipOf(), d = .5 + e * .5; lights([[0, .5, 0, 5, 1, .55, .22], [tp.x, tp.y, tp.z, 3, .25, .9, .8], [-20, 8, -40, 80, 1 * d, .7 * d, .4 * d]]); ambient([.5 + e * .35, .42 + e * .3, .36 + e * .2], [.2 + e * .12, .26 + e * .14, .36 + e * .1], [.14, .12, .1]); ode.yaw = Math.PI; };
+  } else if (key === 'watch') { // the roof of the signal tower at night: Calder at the lamp, Ode beside him, the city below, the lamp blinking twice
+    scene.add(sky([.006, .01, .025], [.13, .16, .24])); scene.fog = new THREE.Fog(0x1c2538, 80, 520);
+    const city = halcyon({ seed: 11 }); city.position.set(0, -55, -170); scene.add(city);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(9, .4, 7), floorM(0x1a1b1e)); roof.position.set(0, -.2, 0); scene.add(roof);
+    const par = new THREE.Mesh(new THREE.BoxGeometry(9, .9, .3), basic(0x2c2e33)); par.position.set(0, .45, -3.2); scene.add(par);
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(.16, 4.2, .16), basic(0x34363a)); mast.position.set(1.3, 2.1, -2.6); scene.add(mast);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.3, 14, 10), glowMat(0x3fe6d4)); lamp.position.set(1.3, 4.3, -2.6); scene.add(lamp);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x3fe6d4, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); halo.position.copy(lamp.position); scene.add(halo);
+    const lp = pool(scene, 0x3fe6d4, 1.3, -2, 7, .35); lp.position.y = .03;
+    let cal = null; const cb = O.calder || (O.cast && O.cast[1]) || O.other;
+    if (cb) { cal = new Actor(cb, scene); cal.setWeapon('none'); cal.echoAmt = 0; cal.x = 2.2; cal.z = -2.3; } else { const P = torchbearers([[2.2, -2.3, Math.PI, 1.1]], { flame: .2 }); scene.add(P); }
+    ode.x = -.2; ode.z = -2.3; ode.yaw = Math.PI; ode.setWeapon('rattle');
+    upd = (t, dt) => { city.userData.update(t); const blink = (t > 8.3 && t < 8.6) || (t > 8.95 && t < 9.25) ? .08 : 1, k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k);
+      lamp.material.opacity = (.85 + Math.sin(t * 2) * .1) * blink; halo.material.opacity = .5 * blink; lp.material.opacity = .35 * blink; halo.lookAt(cam.position);
+      if (cal) { cal.vx = 0; cal.yaw = Math.PI + .25; cal.update(dt || .016, t); }
+      cam.up.set(0, 1, 0); cam.position.set(1.2 - e * .5, 2.0 - e * .25, 2.8 - e * 1.6); cam.lookAt(.9, 1.4 - e * 1.2, -40);
+      const tp = tipOf(); lights([[1.3, 4.3, -2.6, 8, .3 * blink, 1 * blink, .9 * blink], [tp.x, tp.y, tp.z, 3, .3, 1, .9], [0, 30, -60, 80, .25, .2, .4]]); ambient([.12, .14, .22], [.05, .06, .1], [.02, .02, .03]); ode.yaw = Math.PI; };
+  } else if (key === 'stair') { // the long stair between districts: Ode climbing, lamps on the walls going by, the Spire and its seven seats straight above
+    scene.background = new THREE.Color(0x0a0814); scene.fog = new THREE.Fog(0x0a0814, 14, 60);
+    const G2 = new THREE.Group(); scene.add(G2); const sm = floorM(0x3c3850), wm = basic(0x221e30), nm = new THREE.MeshBasicMaterial({ color: 0x6a62a0, fog: true }), RISE = .2, RUN = .52;
+    for (let i = -8; i < 64; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, RISE, RUN), sm); st.position.set(0, i * RISE - RISE / 2, -i * RUN); G2.add(st); const ns = new THREE.Mesh(new THREE.BoxGeometry(4.6, .025, .05), nm); ns.position.set(0, i * RISE + .012, -i * RUN + RUN / 2 - .025); G2.add(ns); // the worn edge of each step catches the light
+      if (((i % 4) + 4) % 4 === 0) for (const sx of [-1, 1]) { const wl = new THREE.Mesh(new THREE.BoxGeometry(.5, 9, RUN * 4), wm); wl.position.set(sx * 2.55, i * RISE + 3.6, -i * RUN - RUN * 1.5); G2.add(wl);
+        const lm = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), glowMat(sx > 0 ? 0x3fe6d4 : 0xffb060, .95)); lm.position.set(sx * 2.25, i * RISE + 2.1, -i * RUN); G2.add(lm); } }
+    const far = new THREE.Group(); scene.add(far); const sp = new THREE.Mesh(new THREE.ConeGeometry(5, 34, 5), new THREE.MeshBasicMaterial({ color: 0x0d0a18, fog: false })); sp.position.set(0, 30, -70); far.add(sp);
+    const hl = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x4a22c0, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); hl.position.set(0, 34, -74); far.add(hl);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, m = new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), glowMat(0xff3a22, .9)); m.position.set(Math.cos(a) * 4, 37 + Math.sin(a) * 1.4, -69); far.add(m); }
+    const tp0 = pool(scene, 0x3fe6d4, 0, .2, 4.5, .4); tp0.position.y = .04;
+    ode.setWeapon('rattle'); ode.yaw = Math.PI; ode.perform('torchMarch', 72, 0, .01);
+    let p = 0;
+    upd = (t, dt) => { p += .6 * (dt || .016); const q = p % (RUN * 4); G2.position.set(0, -q / RUN * RISE, q);
+      const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(1.3 - e * .9, .5 + e * .5, 4.2 - e * 1.1); cam.lookAt(0, 2.4 + e * 2.2, -7);
+      const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 5, .3, 1.1, 1], [2.2, 2.2, -2, 5, .1, .5, .45], [-2.2, 2.2, -2, 5, .5, .3, .12], [0, 8, -10, 16, .3, .15, .6]]); ambient([.1, .08, .2], [.035, .03, .08], [.02, .02, .035]); ode.yaw = Math.PI; };
   } else if (key === 'fall') { // the broken gate: Ode in the air, the sky all round, pieces of the gate falling with them, the inner city's fires far below
     scene.add(sky([.18, .34, .5], [.75, .62, .45], 300));
     const bits = []; const mats = [basic(0x8a8278), basic(0x5a4a3c), basic(0xb8b0a0), basic(0x6a2a20)];

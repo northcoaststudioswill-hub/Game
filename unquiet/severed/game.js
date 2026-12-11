@@ -536,7 +536,7 @@ const buildT = window.__buildT = {};
 // on a phone, or below high detail, everyone but Ode and the camp is sculpted a little coarser: half the triangles, twice as fast to build
 const LITE = new Set(['stilled', 'warden', 'orsolo', 'hollis', 'vell', 'mereth', 'corra', 'ismay', 'aurel']);
 const coarse = key => LITE.has(key) && (touch || O.q < 2) ? 1.32 : 1;
-async function build(key, def, frac) { const t0 = performance.now(); BUILT[key] = await buildCharacter(def, m => { if (!frac) return; const el = $('msg'); if (el) el.textContent = m; }, coarse(key), { hull: key !== 'ode' && (touch || O.q < 2) ? (coarse(key) > 1 ? 2.2 : 2.6) : 0 }); buildT[key] = Math.round(performance.now() - t0); if (frac) $('bar').firstChild.style.width = frac * 100 + '%'; }
+async function build(key, def, frac) { const t0 = performance.now(); BUILT[key] = await buildCharacter(def, m => { if (!frac) return; const el = $('msg'); if (el) el.textContent = m; }, coarse(key), { hull: key !== 'ode' && (touch || O.q < 2) ? (coarse(key) > 1 ? 2.2 : 2.6) : 0, shadowHull: key === 'ode' ? 2 : 0 }); buildT[key] = Math.round(performance.now() - t0); if (frac) $('bar').firstChild.style.width = frac * 100 + '%'; }
 // the bosses are built when a run is heading their way, not at boot, and only while the doors are open between rooms (never mid-fight)
 const BOSS_DEF = () => ({ hollis: HOLLIS, vell: VELL, mereth: MERETH, corra: CORRA, ismay: ISMAY, aurel: AUREL });
 const CANT_KEY = { e: 'vell', m: 'mereth', c: 'corra', i: 'ismay', a: 'aurel' };
@@ -653,6 +653,7 @@ const tctx = () => ({ rulesBest: save.rulesBest || 0, ruleN: save.rules.length, 
 function showHub() {
   state = 'hub'; paused = false; show('hub'); ['hud', 'boss', 'tb'].forEach(i => $(i).classList.add('hidden')); document.body.classList.remove('cine');
   clearRoom(); campProj(); pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI; pa.seize = 0; pa.dashT = 0; pa.vx = pa.vz = 0; pa.sink = 0; pa.group.visible = true; pa.echoAmt = 0; pa.control = 0; if (pa.P.base) Object.assign(pa.P, pa.P.base); pa.slots = [];
+  if (afterRun) { const k = (VISION_FOR[afterRun] || []).concat(VISION_FOR.camp).find(x => !(save.visions || []).includes(x)); afterRun = null; if (k) setTimeout(() => { if (state === 'hub' && !talk && !(vis && vis.on)) startVision(k); }, 1500); } // back from a run: the camp has something to show
   G.uDist.value = 0; pa.U.uControl.value = .12; pa.U.uDesat.value = 0; $('vig').style.opacity = 0; $('hurtF').style.opacity = 0; $('tut').classList.add('hidden'); talk = null; near = null; $('dlg').classList.add('hidden'); hubStats();
   if ((ODE_LOOK.burns || 0) !== burnsN()) dressOde(true); // a Cantor fell on the last run: the coat shows it
   // the important news is told as soon as Ode wakes; the rest waits for Ode to walk over
@@ -994,7 +995,7 @@ async function dressOde(quiet) {
   if (dressing || !BUILT.ode) return; dressing = true;
   Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN();
   try {
-    const b = await buildCharacter(CAST[0], () => { }); BUILT.ode = b;
+    const b = await buildCharacter(CAST[0], () => { }, 1, { shadowHull: 2 }); BUILT.ode = b;
     const old = pa, n = spawnActor('ode'); n.x = old.x; n.z = old.z; n.yaw = old.yaw; removeActor(old); pa = n; pa.hero = true; pa.autoGrip = true; pa.setWeapon(weapon());
     if (!quiet) { burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); S.pickup('scrap'); }
   } catch (e) { console.error(e); }
@@ -1193,6 +1194,7 @@ function enterRoom(k, reward, ch) {
   clearRoom(); run.room = k; run.ch = ch || 'street'; bossesAhead(); clearT = -1; wipeT = .7; document.body.classList.remove('cine'); run.reward = reward || 'gift'; run.roomT0 = time; run.roomDmg = 0; run.bleedTry = 0;
   $('rooms').innerHTML = Array.from({ length: ROOMS }, (_, i) => `<i class="${i + 1 < k ? 'done' : i + 1 === k ? 'now' : ''}${i + 1 === ROOMS ? ' boss' : ''}"></i>`).join('');
   pa.x = 0; pa.z = HN - 1.3; pa.yaw = Math.PI * 1.25; pa.vx = pa.vz = 0; pl.face = pa.yaw; pa.slots = []; pl.readyT = 1; pl.flairT = 0; pa.idleT = -4;
+  { const d = dk(); if (run.lastDk != null && d !== run.lastDk && !sp0boss()) { const k = VISION_FOR.district.find(x => !(save.visions || []).includes(x)); if (k) visionQ = { k, t: .5 }; } run.lastDk = d; } // a new district: the stair up to it, once
   const sp = spec(), D = dist0();
   floorMat.uniforms.uTint.value.setRGB(...D.floor); wallMat.uniforms.uTint.value.setRGB(...D.wall); G.uDist.value = dk();
   room = buildRoom({ envU, surfMat, attrs, flat, basic, discGeo, ringGeo, wallMat, mesh: (g, m, x, y, z, parent) => mesh(g, m, x, y, z, parent) }, sp.final ? { lay: 'spire', d: 9, fit: 1, lastPlan: run.lastPlan, plan: window.__plan } : sp.boss ? { lay: 'gate', fit: 1, lastPlan: run.lastPlan, plan: window.__plan } : run.ch === 'guardian' ? { lay: (GUARD[sp.d] || GUARD[3]).lay, d: sp.d, fit: 1, lastPlan: run.lastPlan, plan: window.__plan } : run.ch === 'hall' ? { ...sp, hall: 1, lastPlan: run.lastPlan, plan: window.__plan } : { lay: 'street', d: sp.d, v: (run.lastV = ((run.lastV ?? ri(5)) + 1 + ri(4)) % 5), seed: ri(1e6), lastPlan: run.lastPlan, plan: window.__plan });
@@ -1443,17 +1445,20 @@ function wardenFrame(e, dt) {
 }
 // the visions: a short scene after a Warden or a Cantor falls, each seen once
 let vis = null, visionQ = null;
-const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book', 'map', 'letters'], cantor: ['city', 'ward', 'redhour', 'torches'], gate: ['fall', 'coat', 'field'] };
-function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)) || VISION_KEYS.find(x => !save.visions.includes(x)); if (k) visionQ = { k, t: 4.2 }; } // any new scene finds its way in, even one no fight asks for
+const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book', 'map', 'letters'], cantor: ['city', 'ward', 'redhour', 'torches'], gate: ['fall', 'coat', 'field'], death: ['walkback'], win: ['morning'], camp: ['watch'], district: ['stair'] };
+const CAMP_SCENES = ['walkback', 'morning', 'watch', 'stair']; // these belong to their own moments, so a fight never borrows them
+let afterRun = null; // 'death' or 'win': what the camp should show Ode on the way back in
+function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)) || VISION_KEYS.find(x => !save.visions.includes(x) && !CAMP_SCENES.includes(x)); if (k) visionQ = { k, t: 4.2 }; } // any new scene finds its way in, even one no fight asks for
 // signal bleed: a moment of one of the scenes cutting through the fight, torn and scrambled. Never with flashes turned down, never twice close together
 let bleedCD = 14;
 function bleed(chance, dur = .8, key) {
   if (O.flash || !run || state !== 'play' || talk || paused || !pa || (!key && (bleedCD > 0 || Math.random() > chance)) || (vis && (vis.on || vis.flashing)) || visionQ) return false;
-  if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static, cast: [BUILT.static, BUILT.calder, BUILT.sable].filter(Boolean) }));
+  if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static, calder: BUILT.calder, cast: [BUILT.static, BUILT.calder, BUILT.sable].filter(Boolean) }));
   const k = key || VISION_KEYS[Math.floor(Math.random() * VISION_KEYS.length)]; if (!vis.flash(k, dur)) return false;
   bleedCD = 24 + Math.random() * 26; S.tape(); abT = Math.max(abT, .03); return true;
 }
-function startVision(k, after) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static, cast: [BUILT.static, BUILT.calder, BUILT.sable].filter(Boolean) })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
+const sp0boss = () => { const q = spec(); return !!(q && q.boss); };
+function startVision(k, after) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static, calder: BUILT.calder, cast: [BUILT.static, BUILT.calder, BUILT.sable].filter(Boolean) })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
   og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); wipeT = 0; // the room wipe would stay frozen over the scene
   document.body.classList.add('cine'); vis.start(k, () => { document.body.classList.remove('cine'); last = performance.now(); after && after(); }); }
 function wardenFall(e) {
@@ -2546,14 +2551,14 @@ function endStats(el, won) {
 function logRoom() { const L = run.log[run.log.length - 1]; if (L && !L.t) { L.t = +(time - run.roomT0).toFixed(1); L.dmg = run.roomDmg; } }
 function endTalkNow() { if (!talk) return; talk = null; $('dlg').classList.add('hidden'); document.body.classList.remove('cine'); } // dying or winning mid-line: the dialogue box must not stay over the end screen
 function die(quit) {
-  endTalkNow(); logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
+  endTalkNow(); logRoom(); run.quit = !!quit; run.won = false; state = 'dead'; afterRun = quit ? null : 'death'; ['tb', 'boss', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; if (!quit) { save.deaths++; S.gone(); }
   save.last = { cause: quit ? '' : run.cause, room: run.room, ch: run.ch, where: dname(), won: false, quit: !!quit }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.lastRelics = run.relics || []; save.furthest = Math.max(save.furthest, run.room); save.embers += payRules(); save.best = Math.max(save.best, run.best); store();
   { const q = $('deadQuote'), got = PAGES.filter(P => save.pages.includes(P.id)); if (got.length && Math.random() < .7) { const P = got[ri(got.length)], i = ri(P.lines.length - 1); q.innerHTML = `${P.lines[i]}<br>${P.lines[i + 1]}<small>${P.from} · ${P.n}</small>`; } else q.textContent = 'Not yet. The Static pull you out before the hush can keep you.'; }
   endStats('deadStats', false); $('deadCause').textContent = quit ? 'You walked away. The Static carried you home.' : `Silenced${run.cause ? ' by ' + run.cause : ''} in ${dname().toLowerCase().replace(/^the /, 'the ')}.`;
   playtestBlock('dead'); setTimeout(() => { if (state === 'dead') show('dead'); }, quit ? 0 : 1900);
 }
 function win() {
-  endTalkNow(); logRoom(); banner = null; run.won = true; state = 'won'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.lastRelics = run.relics || []; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
+  endTalkNow(); logRoom(); banner = null; run.won = true; state = 'won'; afterRun = 'win'; ['tb', 'hud'].forEach(i => $(i).classList.add('hidden')); save.runs++; save.ends = (save.ends || 0) + 1; save.last = { cause: '', room: ROOMS, where: SPIRE.name, won: true, quit: false }; save.lastHappen = run.happened || []; save.lastOuts = run.outs || []; save.lastTrb = run.trbSeen || []; save.lastRelics = run.relics || []; save.furthest = ROOMS; save.embers += payRules(true); save.best = Math.max(save.best, run.best); store();
   const robed = save.charm === 'robe'; $('winH').textContent = robed ? 'The robe fits' : 'Halcyon is loud';
   $('winQ').textContent = robed ? 'Hollis falls silent, and the Spire goes quiet around you. The robe is warm. The seat is warm. Somewhere far below, somebody lights a lamp on the old signal tower, and it isn\'t you. The robe was white. The wire was teal. You can\'t tell any more which voice was yours.' : 'Hollis falls silent, and for the first time in nine years the note breaks. All over the city the glaze cracks at once, and people who forgot their own voices start, very quietly, to use them.';
   if (run.rules.length) $('winQ').textContent += ` Under ${run.rules.length} of the Seven Rules: +${run.ruleExtra} glints, +${run.rules.length} scrap.`;
@@ -3620,7 +3625,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk', 'moths'); if ((save.runs || 0) >= 2) pool.push('count'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk', 'moths', 'rain'); if ((save.runs || 0) >= 2) pool.push('count', 'beam'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3767,6 +3772,21 @@ function happenFrame(dt, playing) {
     if (H.st === 1) { H.T += dt; countT = Math.max(0, 3.8 - H.T);
       if (H.n < 3 && H.T >= H.n * 1.2) { H.n++; S.toll(.6); addShake(.12); for (const e of ents) if (!e.dying && !e.cant && e.st !== 'intro') { e.stun = Math.max(e.stun || 0, 3.8 - H.T); burst(e.a.x, 2.3, e.a.z, 5, [.75, .55, 1], 1, 1.6, .5); } }
       if (H.T >= 3.8) { countT = 0; happenDone(0, '', 'The count ends. They remember how to move.'); } } }
+  else if (H.k === 'rain') { // glaze coming down off the roofs like slow hail while the fight goes on. When the last of them stops, so does the rain: it hangs where it is
+    if (!H.R && pl) { H.R = []; const gs = new THREE.BoxGeometry(.07, .3, .02);
+      for (let i = 0; i < 130; i++) { const m = new THREE.Mesh(gs, basic(i % 5 ? 0xffffff : 0xcdb8ff, .95, i % 3 === 0)); m.frustumCulled = false; m.position.set(rnd(-9, 9), rnd(0, 10), rnd(-9, 7)); m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); scene.add(m); H.objs.push(m); H.R.push({ m, v: rnd(2.2, 4.5), r: rnd(-3, 3) }); }
+      showBanner('GLAZE RAIN', 'Porcelain is coming off the roofs. It will stop when they do.'); H.pay = 6 + run.room; }
+    if (H.R) { if (H.st === 0 && room.calm && clearT < 0) { H.st = 1; H.T = 0; A.tone(1760, 1.8, 'sine', .025, 1320); }
+      if (H.st === 1) H.T += dt;
+      for (const q of H.R) { if (H.st === 0) { q.m.position.y -= q.v * dt; q.m.rotation.x += q.r * dt; q.m.rotation.z += q.r * .6 * dt; if (q.m.position.y < 0) { if (Math.random() < .25) burst(q.m.position.x, .05, q.m.position.z, 2, [.95, .93, .9], 1, 1, .3); q.m.position.y += 10; q.m.position.x = rnd(-9, 9); q.m.position.z = rnd(-9, 7); } }
+        else { q.m.rotation.y += dt * .8; if (H.T > 2.2) { q.m.position.y += dt * (1 + q.v * .4); q.m.material.transparent = true; q.m.material.opacity = Math.max(0, .85 - (H.T - 2.2) * .7); } } }
+      if (H.st === 1 && H.T > 3.6) happenDone(H.pay, 'GLAZE RAIN', `It stopped when they did, and hung there. Then it went back up. ${H.pay} glints in what it left.`); } }
+  else if (H.k === 'beam') { // the room goes quiet and, far off, the signal tower's lamp swings round to look: a bar of teal light across the floor
+    if (H.st === 0 && room.calm && clearT < 0 && pl) { H.st = 1; H.T = 0; H.px = -20; H.pz = -16; const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 2.6), basic(0x3fe6d4, .0, true)); m.rotation.x = -Math.PI / 2; m.frustumCulled = false; const g = new THREE.Group(); g.position.set(H.px, .06, H.pz); m.position.x = 30; g.add(m); scene.add(g); H.objs.push(g); H.g = g; H.m = m.material;
+      H.a0 = -1.25; H.a1 = .15; showBanner('THE TOWER', 'Calder has seen the room go quiet. The lamp swings round to look.'); A.tone(880, 2.2, 'sine', .03, 1320); }
+    if (H.st === 1) { H.T += dt; const u = Math.min(1, H.T / 4.2), a = H.a0 + (H.a1 - H.a0) * u; H.g.rotation.y = -a; H.m.opacity = .32 * Math.sin(u * Math.PI);
+      const oa = Math.atan2(pa.z - H.pz, pa.x - H.px); if (!H.hit && Math.abs(oa - a) < .05) { H.hit = 1; const h = Math.min(10, pl.maxhp - pl.hp); pl.hp += h; burst(pa.x, 1.2, pa.z, 26, C_TEAL, 3, 3, .8); S.pickup('balm'); texts.push({ x: pa.x, y: 2.8, z: pa.z, t: 1.3, s: 'SEEN', c: '#3fd6c8', big: true }); }
+      if (u >= 1) happenDone(0, '', H.hit ? 'The lamp found you, and blinked twice.' : 'The lamp went over the room and did not find you.'); } }
   else if (H.k === 'lanterns') { // once the room is quiet, somebody lets paper lanterns go from the floor. Walk under one before it rises out of reach and it carries a little up with it
     if (H.st === 0 && room.calm && clearT < 0 && pl) { H.st = 1; H.L = []; H.got = 0;
       for (let i = 0; i < 7; i++) { const [x, z] = floorPt(2, .5), g = new THREE.Group(), body = new THREE.Mesh(lanternGeo, basic(0xffa860, .55, true)), core = new THREE.Mesh(lanternCore, basic(0xfff0c8, .95, true)), rim = new THREE.Mesh(lanternRim, basic(0x5a3a22, .9, false));
