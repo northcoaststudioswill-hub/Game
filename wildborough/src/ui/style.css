@@ -348,3 +348,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .dlg.theme-borneo .dlg-opt.sel { background: linear-gradient(180deg, #3A9166, #2A6E4C); border-color: #9ED2A9; }
 .dlg.theme-borneo .dlg-opt.dis { opacity: .5; }
 .dlg.theme-borneo .dlg-hint { border-top-color: #B8D7AE; color: #4D6E5A; }
+/* Tidewater Kitchen shift strip */
+.hud-diner { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: 92%; }
+.hud-diner .dn-top { display: flex; gap: 12px; align-items: center; padding: 6px 16px; border-radius: 999px; background: linear-gradient(180deg, #2E4A66, #23384F); color: var(--cream); font: 700 14px var(--sans); box-shadow: 0 0 0 2px #C9A45A, 0 6px 14px var(--shadow); white-space: nowrap; }
+.hud-diner .dn-top b { color: #F6E3A8; }
+.hud-diner .dn-streak { color: #F6E3A8; animation: dnPulse 1s ease-in-out infinite; }
+.hud-diner .dn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.hud-diner .dn-tk, .hud-diner .dn-tray { padding: 4px 10px; border-radius: 10px; background: #FAF6EE; color: #344B68; font: 700 14px var(--sans); box-shadow: 0 0 0 2px #C9A45A, 0 4px 10px var(--shadow); }
+.hud-diner .dn-tk.dim { opacity: .8; font-weight: 600; font-size: 13px; }
+.hud-diner .dn-tray { background: #F7E7B5; }
+@keyframes dnPulse { 50% { transform: scale(1.08); } }
+.hud.narrow .hud-diner .dn-top { font-size: 12px; gap: 8px; padding: 5px 10px; }

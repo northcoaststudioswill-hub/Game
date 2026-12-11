@@ -22,7 +22,7 @@ const errors = [];
 page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !t.includes('useProgram')) errors.push(t); if (t.startsWith('[T]')) console.log(t); });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]));
 await page.goto(`http://localhost:${server.address().port}/`);
-await page.waitForTimeout(3500);
+await page.waitForFunction(() => window.WB && WB.title, null, { timeout: 60000 }); await page.waitForTimeout(800);
 const ev = (fn, arg) => page.evaluate(fn, arg).catch((e) => { errors.push('eval: ' + e.message); });
 const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
 const wait = (ms) => page.waitForTimeout(ms);

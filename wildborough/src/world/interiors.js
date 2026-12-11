@@ -34,6 +34,9 @@ export const INTERIORS = {
   manor: { name: 'Hilltop Manor', w: 24, d: 16, h: 5.6, wall: 'ivory', floor: 'rust', trim: 'mustard', house: true, wallPat: 'damask', floorPat: 'herringbone',
     furniture: [['bed', -10, -6.3, 0, { color: 'plum' }], ['bed', -7.4, -6.3, 0, { color: 'midnight' }], ['shelf', 9, -7.6, 0, {}], ['painting', 0, -7.85, 0, { color: 'plum' }], ['sofa', 4, 2, Math.PI, { color: 'plum' }], ['rug', 4, 0.5, 0, { color: 'plum' }], ['table', 4, -2, 0, { color: 'cream' }], ['lamp', 11, 7, 0, {}], ['lamp', -11, 7, 0, {}], ['plant', 11, -6.8, 0, {}]],
     spots: { bed: [-8.7, -4.9] } },
+  diner: { name: 'Tidewater Kitchen', w: 16, d: 12, h: 4.4, wall: 'cream', floor: 'sand', trim: 'teal',
+    furniture: [['plant', -7.2, 5.2, 0, { color: 'teal' }], ['plant', 7.2, 5.2, 0, {}], ['lamp', -7.2, 2.2, 0, {}]],
+    spots: {} },
   museum: { name: 'Marrow Archive', w: 14, d: 11, h: 5, wall: 'lilac', floor: 'midnight', trim: 'mustard',
     furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -5, 1, Math.PI / 2, {}], ['column', 5, 2, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
     spots: { desk: [0, -2.8], display: [5, 3.4] } },
@@ -96,7 +99,7 @@ export class Interiors {
       if (r) add({ type: 'box', x, z, hx: r[0], hz: r[1], rot, y0: -1, y1: r[2], walkable: type === 'crate' || type === 'bed' || type === 'table' });
     }
     bakeStatic(fx);
-    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop'].includes(id), surf, sides };
+    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop', 'diner'].includes(id), surf, sides };
     if (id === 'museum') it.open = [8, 21]; if (id === 'hall') it.open = [7, 18]; if (id === 'cafe') it.open = [6, 22]; if (id === 'store') it.open = [8, 20];
     this.list[id] = it;
     g.interactions.add({ id: 'exit_' + id, loc: id, pos: { x: ox, y: 0, z: oz + d / 2 - 0.2 }, r: 1.7, label: () => 'Go outside', act: (p) => this.exit(p) });

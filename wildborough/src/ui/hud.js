@@ -17,6 +17,7 @@ export class HUD {
       <div class="hud-equip"></div>
       <div class="hud-clock"><span class="hud-time"></span><span class="hud-funds"></span></div>
       <div class="hud-obj"></div>
+      <div class="hud-diner"></div>
       <div class="hud-coach"></div>
       <div class="hud-toasts"></div>
       <div class="hud-prompt"></div>
@@ -38,6 +39,7 @@ export class HUD {
     const p = this.p, st = game.state;
     const h = p.rec.health;
     this.set('hearts', '.hud-hearts', Array.from({ length: p.rec.maxHealth }, (_, i) => `<i class="heart ${i < h ? 'on' : ''}"></i>`).join(''));
+    const dh = game.diner ? game.diner.hud(p) : ''; this.set('diner', '.hud-diner', dh); this.q('.hud-diner').style.display = dh ? '' : 'none';
     this.set('buffs', '.hud-buffs', game.kitchen ? game.kitchen.buffIcons(p) : '');
     const eq = p.equipped();
     this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>${fmt(p.source, '[tool] use · [swap] swap')}</small></span>` : '');

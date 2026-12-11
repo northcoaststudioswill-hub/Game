@@ -289,6 +289,26 @@ without pausing the other. One simulation runs the whole world.
 * **Decorating tools**: undo for place, move, paint, store and surface changes; free placement (5 cm snapping); and
   "Pack away everything", which asks you to press it a second time to confirm. Wallpaper and floor patterns cycle in
   the decorate catalogue alongside colours.
+* **Tidewater Kitchen** (`sim/diner.js`, `data/diner.js`): a shuttered restaurant on the harbour road that you can
+  take over for ◈800 once you've met the town. Ring the bell by the door to open for a three-minute shift:
+  * Guests walk in, sit down and wait to order. Take the order at their table.
+  * Cook each dish at its station: griddle, soup kettle, bread oven, tea urn or cold case. Stations only cook what
+    has been ordered, and a dish left too long goes "a bit crispy" and pays less.
+  * Carry plates on your tray (two at a time) and serve them before the guests' patience bar runs out.
+  * Happy guests leave coins and a tip on the table. Clear the table to seat the next party. Serving parties in a
+    row builds a streak that raises tips.
+  * The shift report gives up to three stars. Reputation unlocks ten dishes across five levels, and each day has a
+    special that pays 1.5×.
+  * Stock the larder with fish, forage or crops from your pack. Each one makes a dish "valley fresh" (+40%), and
+    fish put Catch of the Day on the menu.
+  * Upgrades: two more tables, a double griddle and oven, quick-boil kettles, a bigger tray, lanterns and bunting
+    (guests wait longer), a gramophone (better tips), and Pip the server, who takes orders and clears tables.
+  * Both players can work the same shift. The shift pauses if nobody is inside.
+* **Cozy things around town** (`sim/cozy.js`): sit on any bench (resting heals), feed the ducks on the new park
+  pond, have a picnic on the park blanket, water the town's flowerbeds for a small thank-you from Town Hall, and
+  stargaze through the brass telescope at the Ridge Overlook after dark to fill a 12-constellation star chart.
+  The device's new **Cozy** tab shows a daily Cozy Card of four small things to do; finishing it pays a reward that
+  grows with your streak.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -302,7 +322,8 @@ src/world     data layout of the region, terrain, collision, world assembly, gro
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
               kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie),
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
-              homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic
+              homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
+              diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

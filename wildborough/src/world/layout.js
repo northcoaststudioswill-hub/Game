@@ -38,6 +38,7 @@ export const BUILDINGS = [
   { id: 'seaview', name: 'Seaview Cottage', x: -116, z: 76, rot: 0, cfg: { w: 9, d: 7, roof: 'gable', wall: 'sky', trim: 'cream', roofColor: 'teal', window: 'round', porch: true, chimney: true, seed: 21 }, interior: 'seaview', property: true, listing: true },
   { id: 'meadow', name: 'Meadowlark Farmhouse', x: -110, z: 14, rot: 0, cfg: { w: 12, d: 9, floors: 2, roof: 'gable', wall: 'butter', trim: 'moss', roofColor: 'rust', porch: true, chimney: true, seed: 22 }, interior: 'meadow', property: true, listing: true },
   { id: 'manor', name: 'Hilltop Manor', x: -50, z: -66, rot: Math.PI / 2, cfg: { w: 15, d: 11, floors: 2, roof: 'dome', wall: 'ivory', trim: 'midnight', roofColor: 'plum', tower: true, porch: true, chimney: true, seed: 23 }, interior: 'manor', property: true, listing: true },
+  { id: 'diner', name: 'Tidewater Kitchen', x: 2, z: 84, rot: Math.PI / 2, cfg: { w: 11, d: 8, roof: 'barrel', wall: 'mint', trim: 'teal', roofColor: 'coral', awning: 'coral', sign: 'teal', emblem: 'fish', counter: true, chimney: true, seed: 31 }, interior: 'diner' },
 ];
 
 // Named places NPC schedules and contracts refer to. Building ids resolve to their work spot automatically.
