@@ -37,6 +37,8 @@ import { Market } from '../sim/market.js';
 import { Pastimes } from '../sim/pastimes.js';
 import { Onlookers } from '../sim/onlookers.js';
 import { Reactions } from '../sim/reactions.js';
+import { RoadLife } from '../sim/roadlife.js';
+import { DropIns } from '../sim/dropins.js';
 import { Gazette } from '../sim/gazette.js';
 import { Rainbow } from '../world/rainbow.js';
 import { AnimalLife } from '../sim/animals.js';
@@ -107,7 +109,7 @@ class Game {
     this.vehicles = new Vehicles(this);
     this.npcs = new NPCs(this);
     this.travellers = new Travellers(this);
-    this.traffic = new Traffic(this);
+    this.traffic = new Traffic(this); this.roadLife = new RoadLife(this);
     this.wildlife = new Wildlife(this);
     this.economy = new Economy(this);
     this.contracts = new Contracts(this);
@@ -122,7 +124,7 @@ class Game {
     this.wardrobe = new Wardrobe(this);
     this.photo = new Photo(this);
     this.treasure = new Treasure(this);
-    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.homeDecor = new HomeDecor(this); this.houses = new Houses(this); this.borneo = new Borneo(this); this.diner = new Diner(this); this.cozy = new Cozy(this); this.park = new Park(this); this.friends = new Friends(this); this.parties = new Parties(this); this.collect = new Collect(this); this.crafting = new Crafting(this); this.projects = new Projects(this); this.galleries = new Galleries(this); this.market = new Market(this); this.pastimes = new Pastimes(this); this.onlookers = new Onlookers(this); this.townLife = new TownLife(this); this.reactions = new Reactions(this); this.animals = new AnimalLife(this); this.jobs = new Jobs(this); this.cottage = new Cottage(this); this.pets = new Pets(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.gazette = new Gazette(this); this.rainbow = new Rainbow(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this); this.seasons = new Seasons(this); this.festivals = new Festivals(this);
+    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.homeDecor = new HomeDecor(this); this.houses = new Houses(this); this.borneo = new Borneo(this); this.diner = new Diner(this); this.cozy = new Cozy(this); this.park = new Park(this); this.friends = new Friends(this); this.parties = new Parties(this); this.collect = new Collect(this); this.crafting = new Crafting(this); this.projects = new Projects(this); this.galleries = new Galleries(this); this.market = new Market(this); this.pastimes = new Pastimes(this); this.onlookers = new Onlookers(this); this.townLife = new TownLife(this); this.reactions = new Reactions(this); this.dropIns = new DropIns(this); this.animals = new AnimalLife(this); this.jobs = new Jobs(this); this.cottage = new Cottage(this); this.pets = new Pets(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.gazette = new Gazette(this); this.rainbow = new Rainbow(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this); this.seasons = new Seasons(this); this.festivals = new Festivals(this);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
     this.dialogue = new Dialogue(this);
@@ -256,7 +258,7 @@ class Game {
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.traffic.update(dt); this.npcs.update(dt); this.travellers.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
     this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.treasure.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
-    this.audio.update(dt, this); this.sounds.update(dt); this.chatter.update(dt); this.builder.update(dt); this.homeDecor.update(dt); this.houses.update(dt); this.diner.update(dt); this.cozy.update(dt); this.park.update(dt); this.friends.update(dt); this.parties.update(dt); this.collect.update(dt); this.crafting.update(dt); this.galleries.update(dt); this.market.update(dt); this.pastimes.update(dt); this.onlookers.update(dt); this.townLife.update(dt); this.reactions.update(dt); this.animals.update(dt); this.rainbow.update(dt); this.jobs.update(dt); this.cottage.update(dt); this.pets.update(dt); this.forage.update(dt); this.skills.update(dt); this.mail.update(dt); this.nav.update(dt);
+    this.audio.update(dt, this); this.sounds.update(dt); this.chatter.update(dt); this.builder.update(dt); this.homeDecor.update(dt); this.houses.update(dt); this.diner.update(dt); this.cozy.update(dt); this.park.update(dt); this.friends.update(dt); this.parties.update(dt); this.collect.update(dt); this.crafting.update(dt); this.galleries.update(dt); this.market.update(dt); this.pastimes.update(dt); this.onlookers.update(dt); this.townLife.update(dt); this.reactions.update(dt); this.animals.update(dt); this.rainbow.update(dt); this.roadLife.update(dt); this.dropIns.update(dt); this.jobs.update(dt); this.cottage.update(dt); this.pets.update(dt); this.forage.update(dt); this.skills.update(dt); this.mail.update(dt); this.nav.update(dt);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);
   }

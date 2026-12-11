@@ -6,20 +6,24 @@ import { createCreature } from '../gen/creature.js';
 import { ZONES, PLOTS, DISCOVERIES } from '../world/layout.js';
 import { ITEMS } from '../data/items.js';
 import { M } from '../render/materials.js';
+const YOUNG = new Set(['mossback', 'glasshorn', 'tidewalker', 'burrowling']);
 import { rng, clamp, damp, dampAngle, wrapAngle, range, dist } from '../core/util.js';
 
 const inHours = (h, [a, b]) => (a < b ? h >= a && h < b : h >= a || h < b);
 export class Wildlife {
   constructor(game) {
     this.game = game; this.list = []; this.byId = {};
-    const r = rng(311);
+    const r = rng(311), kids = rng(977);
     const counts = { mossback: 2, driftwing: 2, burrowling: 2, glasshorn: 1, lantern: 2, tidewalker: 1, rustmite: 1 };
     for (const [sid, sp] of Object.entries(SPECIES)) {
       const zone = ZONES[sp.habitat];
       for (let gi = 0; gi < (counts[sid] || 1); gi++) {
         const n = Math.round(range(r, sp.groupSize[0], sp.groupSize[1]));
         const cx = zone[0] + (r() - 0.5) * zone[2], cz = zone[1] + (r() - 0.5) * zone[2];
-        for (let i = 0; i < n; i++) this.spawn(sid, `${sid}_${gi}_${i}`, cx + (r() - 0.5) * 8, cz + (r() - 0.5) * 8, { zone: [cx, cz, zone[2] * 0.6] });
+        const herd = `${sid}_${gi}`, mums = [];
+        for (let i = 0; i < n; i++) mums.push(this.spawn(sid, `${herd}_${i}`, cx + (r() - 0.5) * 8, cz + (r() - 0.5) * 8, { zone: [cx, cz, zone[2] * 0.6], herd }));
+        // grazing herds have young: a little one that trots after its mother (own rng so the herds above don't move)
+        if (YOUNG.has(sid) && kids() < 0.85) { const mum = mums[0], b = this.spawn(sid, `${herd}_young`, mum.pos.x + 1.2, mum.pos.z + 1, { zone: mum.zone, herd, scale: 0.5 }); b.mum = mum; b.young = true; }
       }
     }
     // the injured Glasshorn calf
@@ -33,6 +37,7 @@ export class Wildlife {
     const m = createCreature({ ...sp.look, seed: id.length * 7 + x | 0, size: (sp.look.size || 1) * (o.scale || 1) });
     g.scene.add(m.root);
     const c = { id, sid, sp, m, pos: new THREE.Vector3(x, g.world.height(x, z), z), yaw: Math.random() * 6.28, speed: 0, state: 'wander', t: Math.random() * 5, zone: o.zone, target: null, injured: !!o.injured, scale: o.scale || 1, baby: !!o.baby, loc: 'world', hp: 3, stun: 0, attackT: 0, visible: true };
+    c.herd = o.herd || null;
     if (sp.float) c.alt = range(Math.random, sp.float[0], sp.float[1]);
     this.list.push(c); this.byId[id] = c;
     g.interactions.add({ id: 'cr_' + id, pos: () => (c.visible ? { x: c.pos.x, y: c.pos.y, z: c.pos.z } : null), r: sp.radius + 2.2, prio: 0.2, label: (p) => this.label(c, p), act: (p) => this.interact(c, p) });
@@ -123,11 +128,44 @@ export class Wildlife {
       o.flee = 2.2 + Math.random() * 0.6; o.fleeFrom = c.fleeFrom; o.curious = null;
     }
   }
+  /** Where each herd is (free, awake-or-asleep members in the wild), and whose turn it is to pick a bed. */
+  herds(h) {
+    const C = this.herdC || (this.herdC = {}); for (const k in C) { C[k].x = 0; C[k].z = 0; C[k].n = 0; }
+    for (const c of this.list) { if (!c.herd || c.following || c.resident || c.rider || !c.visible) continue; const e = C[c.herd] || (C[c.herd] = { x: 0, z: 0, n: 0 }); e.x += c.pos.x; e.z += c.pos.z; e.n++; }
+    for (const k in C) if (C[k].n) { C[k].x /= C[k].n; C[k].z /= C[k].n; }
+  }
+  herdSize(c) { const e = this.herdC && this.herdC[c.herd]; return e ? e.n : 1; }
+  /** The herd's bed for tonight: chosen where they are when the first one gets sleepy; each member has its own place in the ring. */
+  bed(c) {
+    if (!c.herd || c.sp.float || c.sp.hostile) return null;
+    const B = this.beds || (this.beds = {}), day = this.game.state.day + (this.game.state.hour < 12 ? -1 : 0);
+    let b = B[c.herd]; const e = this.herdC[c.herd];
+    if (!b || b.day !== day) { if (!e || !e.n) return null; b = B[c.herd] = { day, x: e.x, z: e.z, k: 0, slots: {} }; for (const o of this.list) if (o.herd === c.herd) o.bedded = false; }
+    if (!(c.id in b.slots)) b.slots[c.id] = b.k++;
+    const i = b.slots[c.id], a = i * 2.39996, r = c.young ? 0.5 : (0.8 + c.sp.radius * 0.9) * (i ? 1 : 0.4);
+    return { x: b.x + Math.sin(a) * r, z: b.z + Math.cos(a) * r, cx: b.x, cz: b.z };
+  }
+  mate(c) { let best = null, bd = 6; for (const o of this.list) { if (o === c || o.herd !== c.herd || !o.visible || o.following || o.flee > 0) continue; const d = dist(c.pos.x, c.pos.z, o.pos.x, o.pos.z); if (d < bd) { bd = d; best = o; } } return best; }
+  /** Two herd-mates touch noses: both stop, face each other and look pleased for a moment. */
+  nuzzle(a, b) {
+    if (a.nuzzleT > 0 || b.nuzzleT > 0 || b.flee > 0 || b.state === 'sleep' || dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) > 6) return;
+    const toward = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z);
+    // walk the last bit together
+    const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, gap = 0.45 + a.sp.radius * a.scale * 0.6;
+    a.target = { x: mx - Math.sin(toward) * gap, z: mz - Math.cos(toward) * gap }; b.target = { x: mx + Math.sin(toward) * gap, z: mz + Math.cos(toward) * gap }; a.mode = b.mode = 'walk';
+    a.thinkT = b.thinkT = 2.5; a.pendingNuzzle = b; b.pendingNuzzle = a;
+  }
+  nuzzleNow(a, b) {
+    for (const [x, y] of [[a, b], [b, a]]) { x.nuzzleT = 1.8; x.pendingNuzzle = null; x.target = null; x.mode = 'idle'; x.thinkT = 2.5; x.yaw = Math.atan2(y.pos.x - x.pos.x, y.pos.z - x.pos.z); }
+    if (this.game.players.some((p) => p && p.loc === 'world' && dist(p.pos.x, p.pos.z, a.pos.x, a.pos.z) < 14)) this.game.audio.sfx('creature', a.pos, a.sid);
+  }
   behaviour(c) {
     if (c.alertT > 0 && c.state !== 'sleep') return 'watching you';
     const o = c.sp.observe;
     const wn = c.state !== 'sleep' && this.game.weather && this.game.weather.note(c.sid); if (wn) return wn;
-    if (c.state === 'sleep') return o[1] || o[0];
+    if (c.state === 'sleep') return c.bedded && this.herdSize(c) > 1 ? 'huddled up asleep' : o[1] || o[0];
+    if (c.nuzzleT > 0) return c.young ? 'nuzzling its mother' : 'nuzzling a friend';
+    if (c.young && c.mum && c.speed > 0.4) return 'trotting after its mother';
     if (c.state === 'eat' || c.state === 'dig') return o[0];
     if (c.happyT > 0 || c.resonating || c.state === 'gather') return o[2] || o[0];
     return c.speed > 0.4 ? o[0] : o[1] || o[0];
@@ -135,8 +173,9 @@ export class Wildlife {
   update(dt) {
     const g = this.game, H = g.world.height, h = g.state.hour;
     const players = g.players.filter(Boolean);
+    this.herds(h);
     for (const c of this.list) {
-      c.t += dt;
+      c.t += dt; if (c.nuzzleT > 0) c.nuzzleT -= dt;
       const mood = g.weather ? g.weather.mood(c.sid) : null;
       const active = (inHours(h, c.sp.active) || mood === 'loves' || c.resident || c.following) && !(mood === 'shelters' && !c.following);
       // visibility rules: nocturnal species vanish by day, rustmites only at night
@@ -163,7 +202,12 @@ export class Wildlife {
         } else if (f.loc !== c.loc) { /* waits outside */ state = 'idle'; }
         else { const d = dist(c.pos.x, c.pos.z, f.pos.x, f.pos.z); if (d > 3.2) { goal = f.pos; spd = Math.min(c.sp.speed * 2.6, Math.max(f.speed + 0.5, c.sp.speed)); } if (d > 60) { c.pos.set(f.pos.x - 3, f.pos.y, f.pos.z - 3); } state = 'walk'; }
         this.ability(c, f, dt);
-      } else if (!active) state = 'sleep';
+      } else if (!active) {
+        // bedtime: the herd gathers at one spot and sleeps in a huddle
+        const bed = this.bed(c);
+        if (bed && !c.bedded) { goal = bed; spd = c.sp.speed * 0.7; state = 'walk'; if (dist(c.pos.x, c.pos.z, bed.x, bed.z) < 0.5 || (c.bedT = (c.bedT || 0) + dt) > 40) c.bedded = true; }
+        else { state = 'sleep'; if (bed) c.yaw = dampAngle(c.yaw, Math.atan2(bed.cx - c.pos.x, bed.cz - c.pos.z) + Math.PI * 0.5, 2, dt); }
+      }
       else {
         // flee from fast strangers (and from dogs at a run); the rest of the group takes the hint
         const friend = this.isFriend(c), shy = c.sp.shy;
@@ -192,9 +236,25 @@ export class Wildlife {
               const D = this.metDay || (this.metDay = {}), k = c.sid + P.slot; if (D[k] !== g.state.day) { D[k] = g.state.day; g.toast(P, `🐾 A curious ${c.sp.name} wanders over to see you.`); g.audio.sfx('creature', c.pos, c.sid); }
             }
           } else if (c.alertT > 0) { state = 'idle'; goal = null; }
-          else if (c.thinkT < 0) { c.thinkT = 4 + Math.random() * 8; const roll = Math.random(); if (roll < 0.45) { const a = Math.random() * 6.28, r = Math.random() * c.zone[2]; c.target = { x: c.zone[0] + Math.cos(a) * r, z: c.zone[1] + Math.sin(a) * r }; c.mode = 'walk'; } else c.mode = roll < 0.8 ? 'eat' : 'idle'; if (c.sid === 'burrowling' && roll > 0.8) c.mode = 'dig'; }
-          if (c.curious || c.alertT > 0) { /* busy */ }
-          else if (c.mode === 'walk' && c.target) { goal = c.target; spd = c.sp.speed; state = 'walk'; if (dist(c.pos.x, c.pos.z, c.target.x, c.target.z) < 1) c.mode = 'eat'; }
+          else if (c.nuzzleT > 0) { state = 'happy'; goal = null; c.busy = true; }
+          else if (c.young && c.mum && c.mum.visible && !c.mum.following && !c.mum.rider) { c.busy = true; // stay at mum's side; skip about now and then
+            const M = c.mum, side = c.id.length % 2 ? 1 : -1, tx = M.pos.x + Math.cos(M.yaw) * side * 1.3 - Math.sin(M.yaw) * 0.6, tz = M.pos.z - Math.sin(M.yaw) * side * 1.3 - Math.cos(M.yaw) * 0.6;
+            const dd = dist(c.pos.x, c.pos.z, tx, tz);
+            if (dd > 0.5) { goal = { x: tx, z: tz }; spd = Math.max(M.speed * 1.1, c.sp.speed * Math.min(2.2, dd * 0.6)); state = 'walk'; } else state = M.state === 'eat' ? 'eat' : 'idle';
+            if (dd < 2 && Math.random() < dt * 0.04 && M.speed < 0.3) this.nuzzleNow(c, M);
+            else if (dd < 3 && Math.random() < dt * 0.03) c.happyT = 1.2; // a skip
+          }
+          else if (c.thinkT < 0) { c.thinkT = 4 + Math.random() * 8; const roll = Math.random(); const H0 = this.herdC[c.herd];
+            if (roll < 0.45) { let a = Math.random() * 6.28, r = Math.random() * c.zone[2], bx = c.zone[0], bz = c.zone[1];
+              if (H0 && H0.n > 1 && Math.random() < 0.6) { bx = H0.x; bz = H0.z; r = 1.5 + Math.random() * 3.5; } // drift with the herd
+              c.target = { x: bx + Math.cos(a) * r, z: bz + Math.sin(a) * r }; c.mode = 'walk'; }
+            else if (roll > 0.9 && H0 && H0.n > 1) { const mate = this.mate(c); if (mate) { this.nuzzle(c, mate); } } else c.mode = roll < 0.8 ? 'eat' : 'idle'; if (c.sid === 'burrowling' && roll > 0.8) c.mode = 'dig'; }
+          if (c.curious || c.alertT > 0 || c.busy) { c.busy = false; }
+          else if (c.mode === 'walk' && c.target) {
+            goal = c.target; spd = c.sp.speed; state = 'walk';
+            const P = c.pendingNuzzle; if (P && dist(c.pos.x, c.pos.z, P.pos.x, P.pos.z) < 1.4 + c.sp.radius * c.scale) { this.nuzzleNow(c, P); goal = null; state = 'happy'; }
+            else if (dist(c.pos.x, c.pos.z, c.target.x, c.target.z) < 1) { c.mode = 'eat'; if (P) c.pendingNuzzle = null; }
+          }
           else state = c.mode || 'idle';
         }
       }

@@ -49,7 +49,7 @@ export class HUD {
     const pr = p.prompt;
     let prompt = '';
     if (p.build && game.builder) prompt = game.builder.hint(p);
-    else if (p.mode === 'vehicle') prompt = `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake` : '');
+    else if (p.mode === 'vehicle') prompt = `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake · [tool] Horn` : '') + (p.vehicle.veh.isMount ? '' : ` · [up] Radio`);
     else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `[act] ${pr.label}` : `[act] Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
     else if (p.fishHint) prompt = p.fishHint;
     else if (p.fishing) prompt = '[tool] Reel in · move to stop';

@@ -9,6 +9,10 @@ const MOODS = {
   home: { tempo: 0.55, root: 349, scale: NOTES, prog: [0, 3, 4, 3], wave: 'triangle', density: 0.75, len: 3, attack: 0.04, vol: 0.9 },
   night: { tempo: 0.75, root: 293, scale: NOTES, prog: [0, 5, 3, 4], wave: 'triangle', density: 0.7, len: 3, attack: 0.05, vol: 0.85 },
   deep: { tempo: 1.1, root: 196, scale: [0, 3, 5, 7, 10, 12, 15], prog: [0, 2, 4, 2], wave: 'sine', density: 0.5, len: 3, attack: 0.1, vol: 1 },
+  // car radio stations
+  radio_folk: { tempo: 0.3, root: 440, scale: NOTES, prog: [0, 3, 4, 0], wave: 'square', density: 0.9, len: 1.6, attack: 0.005, vol: 0.55 },
+  radio_jazz: { tempo: 0.42, root: 311, scale: [0, 3, 5, 7, 10, 12, 14, 17], prog: [1, 4, 0, 5], wave: 'triangle', density: 0.7, len: 2.2, attack: 0.03, vol: 1 },
+  radio_lofi: { tempo: 0.6, root: 262, scale: [0, 2, 4, 7, 11, 12, 14], prog: [0, 5, 3, 4], wave: 'sine', density: 0.65, len: 3.4, attack: 0.06, vol: 1.2 },
   danger: { tempo: 0.22, root: 220, scale: [0, 3, 5, 6, 7, 10, 12], prog: [0, 0, 4, 3], wave: 'sawtooth', density: 0.55, len: 1.2, attack: 0.005, vol: 0.55 },
 };
 export class Audio {
@@ -104,6 +108,15 @@ export class Audio {
       default: this.tone(600, 0.08, { vol: v(0.05) });
     }
   }
+  /** A vehicle horn: two-tone toot for cars, a deep parp for the van, a bright beep-beep for the scooter. */
+  horn(type, pos, soft) {
+    if (!this.ctx || !this.enabled) return;
+    let k = 1; if (pos && this.game) { let d = Infinity; for (const p of this.game.players) if (p) d = Math.min(d, Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z)); if (d > 60) return; k = 1 - d / 65; }
+    const vol = (soft ? 0.05 : 0.09) * k;
+    if (type === 'scooter') { for (const dl of [0, 0.16]) { this.tone(880, 0.12, { type: 'square', vol, delay: dl }); this.tone(1108, 0.12, { type: 'square', vol: vol * 0.6, delay: dl }); } }
+    else if (type === 'van') { this.tone(196, 0.5, { type: 'sawtooth', vol: vol * 0.8, attack: 0.02 }); this.tone(247, 0.5, { type: 'square', vol: vol * 0.5, attack: 0.02 }); }
+    else { this.tone(392, 0.3, { type: 'square', vol: vol * 0.7, attack: 0.01 }); this.tone(494, 0.3, { type: 'square', vol: vol * 0.55, attack: 0.01 }); }
+  }
   engine(on) { this.engineOn = on; if (!this.ctx) return; this.eng.g.gain.setTargetAtTime(on ? 0.05 : 0, this.ctx.currentTime, 0.2); }
   engineLevel(x, gas) {
     if (!this.ctx || !this.engineOn) return; const t = this.ctx.currentTime;
@@ -120,7 +133,7 @@ export class Audio {
     // mood: danger beats everything; otherwise where player 1 is and the hour. Changes need to hold for a moment.
     const want = this.pickMood(game, p0, loc, st);
     const now = performance.now() / 1000;
-    if (want !== this.wantMood) { this.wantMood = want; this.moodAt = now + (want === 'danger' ? 0.3 : 2.5); }
+    if (want !== this.wantMood) { this.wantMood = want; this.moodAt = now + (want === 'danger' || String(want).startsWith('radio') || String(this.mood).startsWith('radio') ? 0.3 : 2.5); }
     if (now >= (this.moodAt || 0) && this.mood !== this.wantMood) { this.mood = this.wantMood; this.step = 0; }
     const mood = this.mood;
     this.ambF.frequency.value = mood === 'deep' ? 160 : 420;
@@ -142,6 +155,10 @@ export class Audio {
     if (mood === 'wild' && Math.random() < 0.06) { const f = 1800 + Math.random() * 900; this.tone(f, 0.12, { vol: 0.03, slide: 1.25 }); this.tone(f * 1.1, 0.1, { vol: 0.025, slide: 0.85, delay: 0.14 }); } // a bird, somewhere
     if (mood === 'danger' && this.step % 2 === 0) this.tone(root / 2, tempo * 0.9, { type: 'square', vol: 0.05, attack: 0.005, slide: 0.92, bus }); // pulse
     if (mood === 'danger' && this.step % 8 === 4) this.burst(0.18, { vol: 0.08, freq: 110, type: 'lowpass', bus }); // drum
+    // radio colour: a folk stomp, brushed jazz with a walking bass, lo-fi with vinyl crackle
+    if (mood === 'radio_folk') { if (this.step % 2 === 0) this.burst(0.06, { vol: 0.05, freq: 160, type: 'lowpass', bus }); if (this.step % 4 === 2) this.burst(0.05, { vol: 0.04, freq: 4800, q: 2, bus }); }
+    if (mood === 'radio_jazz') { if (this.step % 2 === 1) this.burst(0.14, { vol: 0.025, freq: 6000, q: 0.7, bus }); this.tone(root / 4 * 2 ** (scale[(chord + this.step) % scale.length] / 12), tempo * 0.9, { type: 'triangle', vol: 0.07, attack: 0.01, bus }); }
+    if (mood === 'radio_lofi') { if (this.step % 4 === 0) this.tone(70, 0.25, { type: 'sine', vol: 0.12, slide: 0.6, bus }); if (this.step % 4 === 2) this.burst(0.1, { vol: 0.03, freq: 2400, q: 0.8, bus }); if (Math.random() < 0.5) this.burst(0.02, { vol: 0.012, freq: 7000, q: 3, bus }); }
     if (mood === 'night' && Math.random() < 0.04) this.tone(3400 + Math.random() * 600, 0.05, { vol: 0.012 }); // crickets
   }
   pickMood(game, p0, loc, st) {
@@ -151,6 +168,7 @@ export class Audio {
       if (game.wildlife && game.wildlife.list.some((c) => c.sp.hostile && !c.calmed && c.visible && c.loc === p.loc && c.pos.distanceTo(p.pos) < 14)) return 'danger';
       if (p.loc === 'dungeon' && game.dungeon && game.dungeon.sentinels.some((s) => (game.dungeon.D.sentinels[s.i] || 0) > 0 && s.pos.distanceTo(p.pos) < 14)) return 'danger';
     }
+    const radio = game.roadLife && game.roadLife.station(); if (radio) return radio;
     if (loc === 'dungeon' || loc === 'grotto') return 'deep';
     if (loc !== 'world') return 'home';
     if (st.hour < 6 || st.hour > 20.5) return 'night';

@@ -54,7 +54,7 @@ export class Traffic {
     if (!blocked) for (const o of g.vehicles.list) if (o !== v && blocks(o.x, o.z, o.spec.hw + 0.4)) { blocked = true; break; }
     if (t.wait > 0) { t.wait -= dt; blocked = true; }
     t.blockedT = blocked ? (t.blockedT || 0) + dt : 0;
-    if (t.blockedT > 3 && !t.honked && g.players.some((p) => p && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < 14)) { g.audio.sfx('chime', { x: v.x, z: v.z }); t.honked = true; }
+    if (t.blockedT > 3 && !t.honked && g.players.some((p) => p && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < 14)) { if (g.roadLife) g.roadLife.horn(null, v); else g.audio.sfx('chime', { x: v.x, z: v.z }); t.honked = true; }
     if (!blocked) t.honked = false;
     // wedged against something solid while trying to go: back up with the wheel turned the other way
     t.stuckT = !blocked && Math.abs(v.speed) < 0.6 ? (t.stuckT || 0) + dt : 0;

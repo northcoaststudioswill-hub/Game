@@ -38,6 +38,7 @@ export class Vehicles {
     this.game.scene.add(v.root);
     this.place(v);
     this.refreshCargo(v);
+    if (this.game.roadLife) this.game.roadLife.fit(v);
   }
   label(v, p) {
     if (p.mode === 'vehicle' || v.traffic) return null;
@@ -102,6 +103,7 @@ export class Vehicles {
       let gas = 0, brake = 0, steerIn = 0, hand = false;
       if (driver && driver.mode === 'vehicle' && !driver.menuOpen && !driver.dialog) { const s = driver.input; gas = s.gas; brake = s.brake; steerIn = -s.mx; hand = s.held.jump; }
       else if (v.auto) ({ gas, brake, steerIn } = v.auto.drive ? v.auto.drive(v, dt) : this.autopilot(v, dt));
+      v.brakeIn = brake;
       const spec = v.spec, onRoad = g.world.terrain.isRoad(v.x, v.z);
       const maxS = spec.maxSpeed * (v.upgrades.turbo ? 1.22 : 1) * (onRoad ? 1 : lerp(spec.offroad, 0.9, v.upgrades.offroad ? 1 : 0));
       // throttle / brake / reverse

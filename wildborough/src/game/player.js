@@ -218,6 +218,12 @@ export class Player {
     const driver = this.vehicle.seat === 0 || seat.pose === 'drive' || (v.type === 'scooter' && this.vehicle.seat === 0);
     if (!frozen && s.pressed.act) { if (this.vehicle.veh.isMount) this.game.wildlife.dismount(this); else this.game.vehicles.exit(this); return; }
     if (!frozen && s.pressed.tool && !driver) this.game.tools.use(this);
+    const RL = this.game.roadLife;
+    if (!frozen && RL && !v.isMount) {
+      if (s.pressed.tool && driver) RL.horn(this, v);
+      if (s.pressed.left) RL.wave(this, v);
+      if (s.pressed.up) RL.tune(this, v);
+    }
     this.speed = Math.abs(v.speed);
     this.anim.update(dt, { state: seat.pose === 'drive' ? 'drive' : seat.pose === 'ride' ? 'ride' : 'passenger', steer: driver ? v.steer : 0, speed: this.speed, seatY: seat.seatY + (v.type === 'scooter' ? 0.12 : 0.02) });
     // follow seat
