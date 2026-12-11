@@ -454,7 +454,34 @@ Will, Dec 11: "Runners like slow down on the way to first idk why but I don't li
 
 Scoring after the restat (150 CPU games each): 2.70 runs a side full field, 3.10 pitcher-only.
 
+## More to say, and banter (twenty-fourth pass)
+
+Will, Dec 11: "Give everybody more lines that they say. There's a lot of floor to draw from. Banter. And more." ("Floor" read as "lore".)
+
+**From the fighter, as written, not used here before** (the extractor now carries them; `node tools/extract-roster.js data.js lines.js fight.js moves.js endings.js pod.js`):
+- The rest of what the show's cast say (`lines.js` `MBL`): what they say after a win, what they shout at the crowd, and the ones for after dark. Nothing is sanitized; they are in as written.
+- **The Screwdriver Podcast** (`pod.js` `POD`): Bobby and a guest, a sheet for each of the 42.
+- **Brick's J lines** (`JL`): the twelve, what J means (fourteen answers), and what Zeke, Mort, Glenn and Marcus say back.
+- **The manosphere questions** (`MIS`) that Kyron and Byron ask, and what June, Trish, Mama and Erin answer.
+- **The HASBARA desk's talking points** (`HBTP`), which are Zeke's.
+- That takes the fighter's lines in use here from about 370 to 636, plus 184 podcast lines.
+
+**Ours (`src/lines2.js`, kept apart from the fighter's file and marked):** 714 new lines, for the same people at a ball game instead of a fight. Each of the 42 has lines for stepping in, reaching base, a home run, being put out, striking out, striking somebody out, giving one up, and watching from the bench. Written from who the fighter says they are. The ones who only ever say one thing still only say that thing (Corbin, Desmond, Derek, Gary, the dogs, the babies). **King Bibi and Ben Gvir get no new words:** every line of theirs is one of their own from the fighter, word for word, put to a new moment; the build check confirms it.
+
+**When they talk.** More often than before: on the way up, on a hit, a home run, an out, a strikeout (either side of it), and from the bench every eight to seventeen seconds instead of thirteen to twenty-five. A line is their own or one of ours, half and half, and never the same one twice running.
+
+**Banter.** Two people, one line each, between pitches and out front between innings. In order of how they are found:
+- opposites: the fighter's VS lines;
+- Bobby and anybody: a question and answer off that guest's podcast sheet;
+- Brick and anybody: a J line and what comes back, or somebody asking what J stands for and Brick telling them;
+- Kyron or Byron and June, Trish, Mama or Erin: the question and her answer;
+- anybody with a line about somebody on the other side, and that somebody's reply.
+`node test/lines.js` checks every line resolves for everybody and that banter finds an exchange in 300 random rooms of ten.
+
 ## Not done yet
+
+- The 714 new lines were written in one sitting and not read back in the game. Some will be off for the person; tell me which and I will strike or rewrite them.
+- Speech still shows one card at a time, so a two-line exchange is two cards in a row, not two people on screen together.
 
 - The restat is a first go by hand. Nobody has played with the new numbers; franchise payrolls and who goes first in drafts will have shifted with them.
 - The timing bar and the short strike cam were each seen in one still.

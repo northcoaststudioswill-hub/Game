@@ -214,7 +214,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const opp=G.t[1-at].roster.find(c=>c.id===a.opp);if(opp){b=opp;b2=1-at}
   Object.assign(G.brk,{a,at,b,bt:b2,sad});
   let la,lb;const pl=a.side==='PL'?a:b,m=b.id===a.opp?MIRROR[pl.id]:null;
-  if(m){la=a===pl?m[0]:m[1];lb=b===pl?m[0]:m[1]}else{la=a.burn&&RND()<.6?this.line(a,a.burn,b):pick(a.q);lb=b.burn&&RND()<.45?this.line(b,b.burn,a):pick(b.hurt)}
+  if(m){la=a===pl?m[0]:m[1];lb=b===pl?m[0]:m[1]}else{const bn=RND()<.75?this.banter(G,a,b):null;if(bn){const fa=bn.find(x=>x[0]===a),fb=bn.find(x=>x[0]===b);la=fa?fa[1]:this.lineFor(a,'hit',b);lb=fb?fb[1]:this.lineFor(b,'out',a)}else{la=this.lineFor(a,sad?'hit':'pk',b)||pick(a.q);lb=this.lineFor(b,sad?'pg':'out',a)||pick(b.hurt||b.q)}}
   const today=(c,ti)=>{if(c===G.t[ti].roster[0]){const p=G.t[ti].pit;return p.k+' K · '+p.p+' PITCHES · '+p.h+' HITS'}const x=G.t[ti].box[c.id];return x.ab?x.h+' FOR '+x.ab+(x.hr?' · '+x.hr+' HR':'')+(x.r?' · '+x.r+' R':''):'NOT UP YET'};
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td></tr>';
   const nx=G.t[G.half],due=[0,1,2].map(i=>nx.roster[1+(nx.bat+i)%4]);
@@ -295,12 +295,26 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  call(t,cls,sub,long){const c=$('#call'),s=$('#sub');c.className='';void c.offsetWidth;c.textContent=t;c.className=(cls||'')+' go'+(long?' long':'');s.textContent=sub||'';s.className=sub?'go':'';clearTimeout(this.subT);this.subT=setTimeout(()=>s.className='',long?2700:1500)},
  tim(t,col){const e=$('#tim');e.textContent=t;e.style.color=col;e.className='go';clearTimeout(this.timT);this.timT=setTimeout(()=>e.className='',700)},
  say(c,text,first){if(!text)return;const it={c,text};if(first)this.sayQ.unshift(it);else if(this.sayQ.length<3)this.sayQ.push(it)},
+ /* WHAT THEY SAY (twenty-fourth pass). For a moment in the game, one of that person's lines: their own from the fighter (roster.js) or one of ours written for the ball game (lines2.js),
+    half and half where both exist, and never the same one twice running. kind: up hit hr out k pk pg bench. T is who it is aimed at, for the lines with a name in them. */
+ lineFor(c,kind,T){const ours=(typeof L2!=='undefined'&&L2[c.id]&&L2[c.id][kind])||[],man=c.id==='kyron'||c.id==='byron';
+  let canon=kind==='up'?(c.hi||[]):kind==='hit'||kind==='hr'?(c.win||c.q).concat(man&&typeof MIS!=='undefined'?MIS.win:[]):kind==='out'||kind==='k'||kind==='pg'?(c.hurt||[]).concat(man&&typeof MIS!=='undefined'?MIS.lose:[]):kind==='pk'?(c.burn&&T?c.burn:c.q):c.q.concat(c.win||[],c.heck||[],c.dirty||[],c.id==='zeke'&&typeof HBTP!=='undefined'?HBTP:[]);
+  const pool=ours.length&&canon.length?(RND()<.5?ours:canon):ours.length?ours:canon;if(!pool.length)return'';this.said=this.said||{};let s=pick(pool);if(pool.length>1&&s===this.said[c.id])s=pool[(pool.indexOf(s)+1)%pool.length];this.said[c.id]=s;return s.replace(/\{T\}/g,T?T.n:'YOU')},
+ /* BANTER: two of the people in the room, one line each. All of these exchanges are the fighter's own (the VS lines between opposites, the Screwdriver Podcast sheets,
+    Brick's J lines and what gets said back, the manosphere questions and the women's answers); the last kind pairs one person's line about somebody with that somebody's reply. */
+ banter(G,A2,B2){const all=G.t[0].roster.concat(G.t[1].roster),has=id=>all.find(c=>c.id===id),opts=[],ok=(x,y)=>!A2||((x===A2&&y===B2)||(x===B2&&y===A2));
+  for(const c of all){const o=has(c.opp),pl=c.side==='PL'?c:o;if(o&&c.side==='PL'&&MIRROR[pl.id]&&ok(c,o))opts.push(()=>[[c,MIRROR[c.id][0]],[o,MIRROR[c.id][1]]])}
+  const bob=has('bobbys');if(bob&&typeof POD!=='undefined')for(const g of all){const sh=g!==bob&&POD[g.id]&&POD[g.id][1];if(!sh||!ok(bob,g))continue;const ix=[];for(let i=0;i<sh.length-1;i++)if(sh[i].slice(0,2)==='B:'&&sh[i+1].slice(0,2)==='G:')ix.push(i);if(ix.length)opts.push(()=>{const i=pick(ix),gl=sh[i+1].slice(2);return[[bob,sh[i].slice(2)],[g,gl==='*'?pick(g.q):gl]]})}
+  const br=has('brick');if(br&&typeof JL!=='undefined')for(const t of all){if(t===br||!ok(br,t))continue;const bk=JL.back[t.id]||(t.id==='marcus'?JL.marcus:null);if(bk)opts.push(()=>RND()<.5?[[br,pick(JL.burn).replace(/\{T\}/g,t.n)],[t,pick(bk)]]:[[t,pick(bk)],[br,'J? '+pick(JL.means)]]);else opts.push(()=>[[br,pick(JL.burn).replace(/\{T\}/g,t.n)],[t,this.lineFor(t,'bench')]])}
+  if(typeof MIS!=='undefined')for(const kid of ['kyron','byron']){const k=has(kid);if(!k)continue;for(const t of all)if(MIS.back[t.id]&&ok(k,t))opts.push(()=>[[k,pick(MIS.ask)],[t,pick(MIS.back[t.id])]])}
+  for(const c of all)if(c.burn&&c.burn.length)for(const t of all)if(t!==c&&G.tix[t.id]!==G.tix[c.id]&&ok(c,t))opts.push(()=>[[c,this.line(c,c.burn,t)],[t,this.lineFor(t,RND()<.5?'out':'bench')]]);
+  if(!opts.length)return null;/* the first four kinds are rarer to be eligible for, so they are not drowned out by the last */const fn=pick(opts.length>6&&RND()<.6?opts.slice(0,Math.max(1,opts.findIndex((f,i)=>i>=opts.length*.4))):opts);return fn()},
  line(c,arr,T){if(!arr||!arr.length)return'';return pick(arr).replace(/\{T\}/g,T?T.n:'YOU')},
  on(e){if(this.G.bk)TRK.feed(this.G,e,k=>this.G.bk[k],id=>this.G.pbk[id]||(this.G.pbk[id]={}));const G=this.G,B=G.batter,P=G.pitcher(),A=G.arena,me=G.t[this.youIx],youOff=G.off===me,watch=!this.frLive&&this.opt.you==='watch';
   switch(e.e){
    case 'newpa':{this.trkNew(G);const w=$('#who');w.querySelector('img').src=this.pic[B.id];w.querySelector('b').textContent=B.n;w.querySelector('span').textContent=B.tag;this.whoTag();SND.jingle(B);{const x=G.off.box[B.id],d=G.days[B.id],num=NUM[B.id]!==undefined?NUM[B.id]:B.ix+10,wu=$('#wu');wu.innerHTML='<b>'+num+'</b><div><i>'+(WALKFN[B.id]||'NOW BUNTING')+(G.fire[B.id]?' · ON FIRE':d>0?' · HOT TODAY':d<0?' · COLD TODAY':'')+'</i><strong>'+esc(B.n)+'</strong><span>'+esc(B.tag)+'</span><em>'+(x.ab||x.bb?x.h+' FOR '+x.ab+(x.hr?' · '+x.hr+' HR':'')+(x.bb?' · '+x.bb+' BB':''):'FIRST TIME UP')+' · '+esc(QUIRK[B.id]?QUIRK[B.id][1]:B.wpn)+'</em></div>';wu.style.borderColor=G.off.col;wu.classList.add('go');clearTimeout(this.wuT);this.wuT=setTimeout(()=>wu.classList.remove('go'),2300)}
     const key=B.id+'|'+P.id;if(B.opp===P.id&&!this.seen[key]){this.seen[key]=1;this.call('OPPOSITES!','wht',B.n+' vs '+P.n);const pl=B.side==='PL'?B:P,m=MIRROR[pl.id];if(m){this.say(pl,m[0]);this.say(CHX[pl.opp],m[1])}SND.play('charge');this.bt('opp',B)}
-    else{if(RND()<(WALKF[B.id]?.8:.4))this.say(B,B.hi?pick(B.hi):pick(B.q));this.bt('pa',B)}
+    else{if(RND()<(WALKF[B.id]?.85:.6))this.say(B,this.lineFor(B,'up',P)||pick(B.q));this.bt('pa',B)}
     if((G.onBase[2]||G.onBase[3])&&G.outs===2)SND.play('charge');this.ptypes();break}
    case 'windup':SND.play('wind');break;
    case 'land':break;
@@ -322,7 +336,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'ball':if(G.off.human&&!G.bunted){const Z=G.zone,d=Math.max(Math.abs(G.F.x)-Z.x,Z.y0-G.F.y,G.F.y-Z.y1);if(d<.09)this.tim('GOOD EYE','#7ae86a')}
     this.trkAdd(G,'b');SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn',e.balls===2&&G.strikes===1?'TWO AND ONE: PAYOFF PITCH':'');break;
    case 'k':this.V.kT=this.V.t+.95;this.V.kF={x:G.F.x,y:G.F.y};this.stop=Math.max(this.stop,.95);this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
-    if(RND()<.6)this.say(P,P.burn?this.line(P,P.burn,B):pick(P.q));else this.say(B,pick(B.hurt));break;
+    if(RND()<.55)this.say(P,this.lineFor(P,'pk',B));else this.say(B,this.lineFor(B,'k',P));if(RND()<.3){const w=pick(G.def.roster.slice(1));this.say(w,this.lineFor(w,'bench'))}break;
    case 'walk':this.bt('walk',B);SND.play('walk');this.call('TAKE YOUR BASE','grn','BALL THREE');break;
    case 'foul':break;
    case 'tired':this.tim(e.ch.n.split(' ').pop()+"'S ARM IS GOING",'#ff8a7a');this.booth(e.ch.n+' has thrown '+e.n+'.','The green is getting smaller. Somebody warm up.');break;
@@ -332,9 +346,9 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'close':this.rpWant=true;this.tim(e.safe?'BEAT IT BY A STEP':'BANG-BANG PLAY',e.safe?'#7ae86a':'#ff8a7a');break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
-   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}
+   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,this.lineFor(B,'hr',P),1);if(RND()<.6)this.say(P,this.lineFor(P,'pg',B));break}
    case 'grd':this.rpWant=true;this.bt('grd',B);SND.play('grd');this.call('GROUND RULE DOUBLE!','',B.n+' TAKES SECOND');this.say(B,pick(B.q));break;
-   case 'flyout':{const ff=G.fld.find(x=>x.ch===e.f);if(ff&&(ff.anim==='leap'||G.live.res.kind==='line'||G.live.res.kind==='bloop'))this.rpWant=true}this.bt('fly',B);SND.play('pop');SND.play('out');this.call('CAUGHT IT!','red',e.f.n+' PUTS '+B.n+' AWAY');if(RND()<.5)this.say(B,pick(B.hurt));break;
+   case 'flyout':{const ff=G.fld.find(x=>x.ch===e.f);if(ff&&(ff.anim==='leap'||G.live.res.kind==='line'||G.live.res.kind==='bloop'))this.rpWant=true}this.bt('fly',B);SND.play('pop');SND.play('out');this.call('CAUGHT IT!','red',e.f.n+' PUTS '+B.n+' AWAY');if(RND()<.5)this.say(B,this.lineFor(B,'out',e.f));break;
    case 'pickup':SND.play('pop');if(G.def.human&&!watch&&!G.live.cmd){this.slow=.7;this.tim(G.solo?'RUN WHERE?':'THROW WHERE?','#ffd23a')}break;
    case 'catch':SND.play('pop');if(G.def.human&&!watch&&G.phase==='live'&&G.runners.some(r=>r.st==='run'))this.slow=.5;break;
    case 'bobble':this.tim('BOBBLED!','#ff5a4a');break;
@@ -342,13 +356,13 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'ceiling':this.tim(A.id==='basement'?'OFF THE JOISTS!':'OFF THE CEILING!','#fff3d6');SND.play('pop');break;
    case 'throw':SND.play('throw');break;
    case 'out':if(e.how==='base'){SND.play('out');this.call('OUT AT '+BASEN[e.b]+'!','red',e.ch.n)}else if(e.how==='force'){this.bt('force',e.ch);SND.play('out');this.call('FORCED AT '+BASEN[e.b]+'!','red',e.ch.n+' HAD TO GO')}else if(e.how==='tag'){SND.play('out');this.call('TAGGED OUT!','red',e.ch.n);if(e.b===4)this.rpWant=true}
-    if(e.how!=='k'&&e.how!=='fly'&&RND()<.35)this.say(e.ch,pick(e.ch.hurt));break;
+    if(e.how!=='k'&&e.how!=='fly'&&RND()<.45)this.say(e.ch,this.lineFor(e.ch,'out'));break;
    case 'hold':this.bt('hold',e.ch);SND.play('hold');this.call('HELD!','wht',e.ch.n+' GOES BACK TO '+BASEN[e.to]);break;
    case 'safe':if(e.bat){this.bt('safe',e.ch);SND.play('safe');this.call('SAFE!','grn',e.ch.n+' AT '+BASEN[e.b])}break;
    case 'score':if(RND()<.5)this.bt('score',e.ch);SND.play('score');this.call(pick(['HE SCORES!','RUN!','THAT IS A RUN!']).replace('HE SCORES!',e.ch.n.split(' ').pop()+' SCORES!'),'',e.ch.ghost?'THE GHOST COUNTS':'');break;
    case 'stretch':this.call('GOING FOR '+['','','TWO','THREE','HOME'][e.to]+'!','wht');break;
    case 'coach':this.tim('THE COACH MADE THE CALL','#fff3d6');break;
-   case 'playend':if(e.safe&&RND()<.5)this.say(B,pick(B.q));
+   case 'playend':if(e.safe){if(RND()<.55)this.say(B,this.lineFor(B,'hit',P));else if(RND()<.4)this.say(P,this.lineFor(P,'pg',B))}
     /* what kind of play that was, in the words a bunting league would have for it */
     if(e.outs>=2||(e.sq&&e.runs>0))this.rpWant=true;
     if(e.outs>=2){this.call(e.outs>2?'TRIPLE PLAY!':'DOUBLE PLAY!','red','TWO ON ONE BUNT',1);this.booth('Two for the price of one.','On a bunt. In a '+(A.id==='sidelot'?'side lot':A.id==='basement'?'basement':'living room')+'.')}
@@ -395,7 +409,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;this.rpRec(G);this.hud()}}
   if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.duet=true;this.V.shift=0;{const b=$('#bul');if(b){this.bulN=(this.bulN||0)+1;b.textContent=this.bulN%2?BUL[(this.bulN>>1)%BUL.length]:'FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.'}}const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'FROM THE VALLEY':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
   /* now and then somebody who is only watching says one of their own lines */
-  if(G&&this.inGame&&!this.paused&&G.phase==='select'&&!this.sayQ.length&&this.sayT<=0){this.chatT-=dt;if(this.chatT<=0){this.chatT=13+Math.random()*12;const on=new Set(G.runners.map(r=>r.ch.id)),pool=G.off.roster.slice(1).filter(c=>!on.has(c.id)&&c!==G.batter).concat(G.wall||G.def.roster.slice(1));if(pool.length){const c=pick(pool),riv=c.opp===G.batter.id||c.opp===G.pitcher().id;this.say(c,riv&&c.burn&&c.burn.length?this.line(c,c.burn,CHX[c.opp]):pick(c.q))}}}
+  if(G&&this.inGame&&!this.paused&&G.phase==='select'&&!this.sayQ.length&&this.sayT<=0){this.chatT-=dt;if(this.chatT<=0){this.chatT=8+Math.random()*9;const on=new Set(G.runners.map(r=>r.ch.id)),pool=G.off.roster.slice(1).filter(c=>!on.has(c.id)&&c!==G.batter).concat(G.wall||G.def.roster.slice(1));const bn=RND()<.45?this.banter(G):null;if(bn){this.say(bn[0][0],bn[0][1]);this.say(bn[1][0],bn[1][1])}else if(pool.length){const c=pick(pool);this.say(c,this.lineFor(c,'bench'))}}}
   /* speech cards, one at a time */
   if(this.boothT>0){this.boothT-=dt;if(this.boothT<=0)$('#booth').classList.remove('go')}
   this.sayT-=dt;if(this.sayT<=0){const s=$('#say');if(this.sayQ.length&&this.inGame){const it=this.sayQ.shift();s.querySelector('img').src=this.pic[it.c.id];s.querySelector('b').textContent=it.c.n;s.querySelector('span').textContent=it.text;s.classList.add('go');this.V.talkId=it.c.id;this.V.talkT=this.V.t+1.2+it.text.length*.03;this.sayT=1.6+it.text.length*.035}else if(s.classList.contains('go')){s.classList.remove('go');this.sayT=.25}}
