@@ -10,6 +10,13 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.58 — polish
+- **Dekes keep you facing up ice.** The sideways push used to swing the whole body round toward it; now the puck goes wide while you stay square, then ease back.
+- **Less hunched with the puck**, so the stick and the puck read from the game camera.
+- **Replays stay outside the glass**: no more camera inside the crowd or behind a head in the box. Phone buttons hide while a replay plays.
+- Skaters keep a little more room off the goalie's pads.
+- Free Skate no longer tells you that you LOST THE DRAW with nobody to lose it to.
+
 ## v0.57 — moves that fit the bodies
 - **Dekes, toe drags, between-the-legs and spin-o-ramas redone** for the taller skaters: a low knee-bent carry with the shoulders turning after the blade, hands that slide down the shaft instead of riding up past the shoulder, and moves that lean without folding in half.
 - **Bigger ice** (202 x 108, was 185 x 98) and a wider personal-space bubble, so a scrum doesn't turn into a pile of overlapping bodies.

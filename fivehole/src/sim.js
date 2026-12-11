@@ -119,14 +119,16 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   else{if(p.sf0){p.sf0=0;if(p.st==='skate')pivot(p,I,0)}skatePhys(p,I,mv,dt);if(turbo&&Math.random()<dt*7)fxs2('skate')}
   if((p.st==='follow'&&p.t>.3)||(p.st==='pass'&&p.t>.22)||(p.st==='poke'&&p.t>.26)||(p.st==='deke'&&p.t>.34)||(mvIs(p)&&p.t>MV[p.st].dur)||(p.st==='laxup'&&p.t>.3)||(p.st==='draw'&&p.t>.32)){
    /* out of a toe drag you go: the puck's back in front and you push off past him */
-   if(p.st==='toe')p.toeE=GM.t;if(p.st==='toe'&&has){const f=fwd(p);p.vx+=f[0]*(10+p.attr.spd*.06);p.vz+=f[1]*(10+p.attr.spd*.06)}p.st='skate';p.t=0}
+   if(p.st==='toe')p.toeE=GM.t;if(p.st==='deke')p.dkE=GM.t;if(p.st==='toe'&&has){const f=fwd(p);p.vx+=f[0]*(10+p.attr.spd*.06);p.vz+=f[1]*(10+p.attr.spd*.06)}p.st='skate';p.t=0}
   /* facing: where you are going, or the net while you load one up */
   const sp=hyp(p.vx,p.vz);let want=p.yaw;if(I.vision&&has&&p.st==='skate'){want=Math.atan2(tdir(p.team)*GX-p.x,-p.z)}else if(I.strafe&&!has&&p.st==='skate'){const c=pk.own&&pk.own.team!==p.team?pk.own:pk;want=Math.atan2(c.x-p.x,c.z-p.z)}else if(p.st==='wind'||p.st==='follow'){want=Math.atan2(tdir(p.team)*GX-p.x,(p.aimZ||0)-p.z)}else if(sp>9){want=Math.atan2(p.vx,p.vz);
    /* a CPU defender backing up on a carrier turns to face him and skates it backwards */
    const c=pk.own;if(!p.human&&c&&c.team!==p.team&&!c.goalie&&p.st==='skate'){const dx=c.x-p.x,dz=c.z-p.z,dl=hyp(dx,dz);if(dl<80&&dl>6&&p.vx*dx+p.vz*dz<-.35*sp*dl)want=Math.atan2(dx,dz)}}
   else if(hyp(I.mx,I.mz)>.3)want=Math.atan2(I.mx,I.mz);
   if(p.sled)want=p.yaw;
-  {const tr=GM.t-(p.pivT||-9)<.28?21:(sp<30?14:sp<60?11:9)*(p.sf0?1:legK(p).t);p.yaw+=clamp(wrapA(want-p.yaw),-tr*dt,tr*dt)}
+  /* v0.58 a deke goes sideways, the skater doesn't: you keep facing up ice while the puck goes wide, then ease back round */
+  if(p.st==='deke')want=p.yaw;
+  {const tr=GM.t-(p.dkE||-9)<.4&&p.st==='skate'?3.5:GM.t-(p.pivT||-9)<.28?21:(sp<30?14:sp<60?11:9)*(p.sf0?1:legK(p).t);p.yaw+=clamp(wrapA(want-p.yaw),-tr*dt,tr*dt)}
   /* the buttons */
   if(GM.phase==='live'&&p.st!=='check'&&!p.land&&p.st!=='emote'){
    if(has){
@@ -619,7 +621,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
   const va=a.vx*nx+a.vz*nz,vb=-(b.vx*nx+b.vz*nz),rv=va+vb;if(rv>0){if(rv>44)bump(a,b,va,vb);const J=1.15*rv/(1/ma+1/mb);a.vx-=J*nx/ma;a.vz-=J*nz/ma;b.vx+=J*nx/mb;b.vz+=J*nz/mb;
    /* rubbing shoulders: a glancing contact drags a little speed off both */
    const rt=(b.vx-a.vx)*-nz+(b.vz-a.vz)*nx,Jt=.12*rt/(1/ma+1/mb);a.vx-=Jt*nz/ma;a.vz+=Jt*nx/ma;b.vx+=Jt*nz/mb;b.vz-=Jt*nx/mb}}}
- for(const g of G.G)if(g){for(const p of B){const dx=p.x-g.x,dz=p.z-g.z,l=hyp(dx,dz);if(l<10&&l>.01){p.x=g.x+dx/l*10;p.z=g.z+dz/l*10}}stepGoalie(g,dt)}
+ for(const g of G.G)if(g){for(const p of B){const dx=p.x-g.x,dz=p.z-g.z,l=hyp(dx,dz),gr=11.5;if(l<gr&&l>.01){p.x=g.x+dx/l*gr;p.z=g.z+dz/l*gr}}stepGoalie(g,dt)}
  stepPuck(dt);if(G.ruckus&&G.phase==='live')stepPower(dt);
  if(G.phase==='live'&&!G.so&&!G.dr&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.net!=='guest')brkStep(dt);
  if(G.cfg.mode==='fs'&&G.phase==='live'&&!pk.own&&!pk.gown&&Math.abs(pk.x)>GX+1&&hyp(pk.vx,pk.vz)<20){pk.x=0;pk.z=0;pk.vx=pk.vz=0}

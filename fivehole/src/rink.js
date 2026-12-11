@@ -240,7 +240,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    if(f.hip){ov(P,1,{lhx:1.1,rhx:1.1,lk:2.2,rk:2.2,lhz:.55,rhz:.55,rp:.18,cx:.3,hx:-.25,lsx:.65,lsz:.75,le:.5,rsx:.55,rsz:.75,re:.5});ov(P,dv,{rr:.45,tw:.45,lhz:.8,rk:1.6})}
    else{ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});ov(P,ld*.8,{lk:2,rk:2,lhx:1.1,rhx:1.1,rp:.36,cy:.2,hx:.1});ov(P,dv,{rp:.48,cy:.75,tw:.25,rhx:-.4,rk:.2,ry:.4,hx:.15,cx:.3})}break}
   /* v0.57 the moves, re-cut for the taller bodies: low and wide, the weight goes over to the side the puck goes and comes back. The shoulders follow the blade (carry stance, below) */
-  case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.3*d,tw:.22*d,cx:.5,rp:.36,lhz:.45+.25*(d>0?1:0),rhz:.45+.25*(d<0?1:0),lk:2,rk:2,lhx:1,rhx:1,hx:-.45,hy:.25*d});break}
+  case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.13*d,tw:.3*d,cy:.22*d,cx:.5,rp:.36,lhz:.45+.25*(d>0?1:0),rhz:.45+.25*(d<0?1:0),lk:2,rk:2,lhx:1,rhx:1,hx:-.45,hy:.25*d});break}
   /* the moves (moves.js): toe drag pulls the blade back across, between the legs bends to reach under, lacrosse lifts it */
   case'toe':{const d=f.dk||1,u=clamp(T/.42,0,1),k=Math.sin(u*3.14),e=ss(.3,.75,u);/* out wide on one leg, then the toe pulls it back across and the weight goes with it */
    ov(P,k,{rr:(-.2+.42*e)*d,cx:.5,rp:.38,lhx:1.05,rhx:1.05,lk:2.05,rk:2.05,lhz:(d>0?.75-.5*e:.2+.45*e),rhz:(d<0?.75-.5*e:.2+.45*e),hx:-.4,hy:(.3-.55*e)*d});break}
@@ -324,7 +324,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
  /* v0.57 the carry stance: with the puck you are lower and over it, and the shoulders and hips turn to follow the blade
     across the body (so stickhandling and every move read from behind). Sits on top of the stride and the move poses */
  if(f.has&&!f.goalie&&!f.land&&CARRY[st]&&!f.prot){const c=Math.cos(Sx.yaw||0),s=Math.sin(Sx.yaw||0),dx=f.px-f.x,dz=f.pz-f.z,lx=c*dx-s*dz,u=clamp((lx-CL)/9,-1.2,.8),k=1-.65*(f.oh||0),mv=st!=='skate'&&st!=='reach'?.5:1;
-  P.lk+=.34*k*mv;P.rk+=.34*k*mv;P.lhx+=.17*k*mv;P.rhx+=.17*k*mv;P.rp+=.1*k*mv;P.cx+=.16*k*mv;P.hx-=.1*k*mv;P.lhz+=.08*k*mv;P.rhz+=.08*k*mv;
+  P.lk+=.34*k*mv;P.rk+=.34*k*mv;P.lhx+=.17*k*mv;P.rhx+=.17*k*mv;P.rp+=.03*k*mv;P.cx+=.04*k*mv;P.hx-=.04*k*mv;P.lhz+=.08*k*mv;P.rhz+=.08*k*mv;
   P.cy-=.32*u*k;P.tw-=.16*u*k;P.rr+=.05*u*k;
   /* the bottom hand, if the blade gets too far across for it: down by the shaft, ready, not swinging */
   if(!(f.oh>.5)){P.rsx=.7;P.re=1.1;P.rsz=.06;P.rsy=-.1}}

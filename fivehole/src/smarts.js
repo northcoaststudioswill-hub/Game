@@ -55,7 +55,7 @@ function rpStep(dt){const G=GM,R=G.rp;if(!R)return;const sk=IN.pr.a||IN.pr.b||IN
  if(sk||fi>=R.f.length){rpEnd();return}rpApply(R.f[fi]);const pk=G.puck;if(pk.hot||pk.sup){pk.trail.push([pk.x,pk.y+1,pk.z,G.t]);if(pk.trail.length>14)pk.trail.shift()}else if(pk.trail.length)pk.trail.shift()}
 /* low on the near boards, a little behind the play, looking at the puck */
 function rpCam(dt){const G=GM,C=G.cam,pk=G.puck,gd=sgn(pk.x)||1,ke=1-Math.exp(-3*dt),kl=1-Math.exp(-5*dt);
- const ex=clamp(pk.x-gd*34,-RX-10,RX+10),ey=24,ez=clamp(pk.z+70,RZ+18,RZ+60),lx=pk.x+gd*6,ly=4,lz=pk.z*.9;
+ const ex=clamp(pk.x-gd*34,-RX-10,RX+10),ey=34,ez=RZ+17 /* v0.58 just outside the glass and over the box: further out is inside the crowd */,lx=pk.x+gd*6,ly=4,lz=pk.z*.9;
  if(!C.rp){C.rp=1;C.ex=ex;C.ey=ey;C.ez=ez;C.lx=lx;C.ly=ly;C.lz=lz}C.ex+=(ex-C.ex)*ke;C.ey+=(ey-C.ey)*ke;C.ez+=(ez-C.ez)*ke;C.lx+=(lx-C.lx)*kl;C.ly+=(ly-C.ly)*kl;C.lz+=(lz-C.lz)*kl;C.fov=portrait?1.0:.66;C.hz=0}
 function rpHud(){const G=GM;if(G.phase!=='replay')return;const bh=portrait?26:22;hx.fillStyle='rgba(0,0,0,.78)';hx.fillRect(0,0,VW,bh);hx.fillRect(0,VH-bh,VW,bh);
  if(Math.sin(time*6)>-.2){hx.fillStyle='#e84a5f';hx.beginPath();hx.arc(14,bh/2,4,0,6.3);hx.fill()}text('REPLAY',22,bh/2-4,2,'#fff');
