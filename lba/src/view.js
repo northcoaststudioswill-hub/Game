@@ -63,7 +63,7 @@ class View{
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
-  if(e.e==='bunt'&&!e.whiff){this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};this.dropBat()}
+  if(e.e==='bunt'&&!e.whiff){/* a ring off the bat, bigger and whiter the squarer it was hit, and a knock to the camera on the hard ones */{const q=e.q||0,col=e.perfect?'#ffffff':q>.65?'#ffe9a8':q>.4?'#ffc860':'#c8a070';for(let i=0;i<10+Math.round(q*14);i++){const a=i*.62;this.burst(B.x+Math.cos(a)*.05,B.y+Math.sin(a)*.05,B.z,1,col,2.2+q*3,.22,.1+q*.1,0)}if(e.type!=='soft')this.shake=Math.max(this.shake,.08+q*.2*(e.type==='power'?1.4:.7))}this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};this.dropBat()}
   else if(e.e==='deflect'){this.burst(B.x,B.y,B.z,12,'#ffffff',3,.3,.2);this.shake=Math.max(this.shake,.2)}
   else if(e.e==='land')this.burst(B.x,.05,B.z,5,this.ar.id==='sidelot'?'#b89868':'#c8c8c8',1.6,.5,.3,0);
   else if(e.e==='clank'||e.e==='ceiling')this.burst(B.x,B.y,B.z,6,'#ffffff',2.5,.3,.18);
@@ -195,9 +195,9 @@ class View{
      m.ph+=dt*8.5;runPose(r.ch,m.ph,p);if(TROT[r.ch.id])TROT[r.ch.id](t,p);m.noLook=true;m.expr='h';m.exc=true;m.spd=3;applyPose(m,p,ease);this.put(m,x,z,Math.atan2(b2.x-a.x,b2.z-a.z),.35);if(r.isBatter)this.trotPos={x,z,s:m.s};
      if(Math.random()<.2)this.burst(x,.05,z,1,r.ch.col,.8,.5,.16,0)}
     else{poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,hx,hz,Math.PI*.9,.3)}}
-   else{const pq=G.rpos(r);let x=pq.x,z=pq.z;if(r.isBatter&&r.from===0){const bb=Math.min(1,r.f/.22);x=lerp(BOX.x,pq.x,bb);z=lerp(BOX.z,pq.z,bb)}
-    const a=bpos(r.from),b2=bpos(r.from+1);let fc=Math.atan2(b2.x-a.x,b2.z-a.z);
-    const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0,hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
+   else{const pq=G.rpos(r);let x=pq.x,z=pq.z;const out0=r.isBatter&&r.from===0,bx0=BOX.x-(m.bo||0);/* Will: "runners slow down on the way to first." They were drawn cutting from the box onto the line over the first few steps, which covered more ground than the rest of the run, so they started quick and then looked to ease up. Now it is one straight line from the box to the bag at one speed. */if(out0){const b1=bpos(1);x=lerp(bx0,b1.x,r.f);z=lerp(BOX.z,b1.z,r.f)}
+    const a=bpos(r.from),b2=bpos(r.from+1);let fc=out0?Math.atan2(b2.x-bx0,b2.z-BOX.z):Math.atan2(b2.x-a.x,b2.z-a.z);
+    const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0&&!(r.isBatter&&r.target===1),hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
     if(hot)m.slT=t;
     if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
     else if(r.st==='run'&&r.delay<=0){m.ph+=dt*G.rspd(r)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}

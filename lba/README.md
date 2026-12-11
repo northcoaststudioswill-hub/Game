@@ -434,7 +434,30 @@ All ours.
 
 Scoring after this (120 CPU games each): 2.97 runs a side full field, 3.51 pitcher-only.
 
+## The run to first, feedback, the restat, the fighter's endings (twenty-third pass)
+
+Will, Dec 11: "Runners like slow down on the way to first idk why but I don't like how that looks. Need more hit feedback, timing feedback, the strike cam, more replays, more canon and lore. Also make the big guys worse and restat the players. Louie is good don't change him. But reconsider the rest."
+
+**The run to first.** Found it: the hitter was drawn cutting from the box onto the baseline over the first few steps, which covered half as much ground again as the rest of the run, so they started quick and then looked to ease up. It is now one straight line from the box to the bag at one speed. Nobody slides into first any more either; you run through it.
+
+**The restat (ours, at Will's say-so).** The five numbers were worked out from the fighter's power, speed and health, and came out lopsided: ten of them hit as hard as anybody alive and could not bunt at all, and the two biggest bodies in the game had the best arm and the best hands. They are now set by hand from who each of them is (`RESTAT` in `src/core.js`). The big ones (Thorn, Merv, Byron, Kyron, Hank, Gary, the Algorithm, the Feed) hit it hard and do little else well: slow, heavy-handed, short on touch. Louie is not in the table; his numbers are the old ones, untouched. The fighter's own numbers in `src/roster.js` are not changed.
+
+**Feedback.**
+- **The timing bar.** After every bunt, a bar shows where in the window you were, how many milliseconds early or late, what you made of it (PERFECT, SQUARE, SOLID, GOT A PIECE, WEAK, or why you missed), how hard it came off and what kind of ball it is.
+- **Contact.** A ring off the bat, bigger and whiter the squarer it was hit; a knock to the camera on the hard ones; a held frame on a solid one.
+- **Taking a pitch.** GOOD EYE when you lay off one that just missed. The booth says so when a called strike caught the corner.
+- **On the hill.** Every release says how it was let go: IN THE GREEN, A LITTLE EARLY, A LITTLE LATE.
+- **The strike cam** now runs, shorter, on every strike taken looking, not only the last one.
+- **Replays** also follow a ground rule double, a leaping catch, a liner or blooper caught, one off the pitcher, and a tag at the plate. And any play can be seen again while the ball is dead: the SEE IT AGAIN button, R, or X on a pad.
+
+**From the fighter:** each of the 42 has an Arcade ending there (`endings.js`, a title and a paragraph). They are carried over whole by the extractor as `ENDING`. That file says of itself that the endings were written for the fighter and are **not canon**; they are shown here as what they are: on each one's page in THE LEAGUE, and under the player of the game after a win.
+
+Scoring after the restat (150 CPU games each): 2.70 runs a side full field, 3.10 pitcher-only.
+
 ## Not done yet
+
+- The restat is a first go by hand. Nobody has played with the new numbers; franchise payrolls and who goes first in drafts will have shifted with them.
+- The timing bar and the short strike cam were each seen in one still.
 
 - The fielding was looked at in six close-up stills (a reach, a pickup, a throw, a catch at the bag, a fly, a slide). Tags, dives and bobbles were not looked at, and none of it was watched moving.
 - Hits with the aim in the middle now spray by pitch location; whether that feels right in the hand is for Will to say.

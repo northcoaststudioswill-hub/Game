@@ -37,6 +37,7 @@ Object.assign(UI,{
    else if(G&&this.inGame&&!this.paused&&this.rp){if(hit(PB.A)||hit(PB.B)||hit(PB.START))this.rpEnd()}
    else if(G&&this.inGame&&!this.paused){const ph=G.phase,blind=this.two();
     if(hit(PB.START)){this.pause();this.navFix()}
+    else if(ph==='dead'&&hit(PB.X)&&this.rfLast){this.rpGo()}
     else if(ph==='switch'){if(hit(PB.A))G.skipBreak()}
     else if(ph==='final'){if(hit(PB.A)&&G.pt>1)G.pt=9}
     else for(let ti=0;ti<2;ti++){const o=this.own(ti);if(!o||o.pad!==pi)continue;const T=G.t[ti];

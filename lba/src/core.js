@@ -40,6 +40,15 @@ const CHX={};
 (function(){
  const raw=ROSTER.map(c=>{const w=WCL[c.wcls];return{pop:c.pow*w.d,touch:1/w.s+(1.06-c.pow)*.5,wheels:c.spd,arm:c.pow*.65+c.hp/100*.45,glove:c.hp/100*.55+c.spd*.45}});
  ['pop','touch','wheels','arm','glove'].forEach(k=>{const v=raw.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);raw.forEach(r=>r[k]=(r[k]-lo)/(hi-lo))});
+ /* THE RESTAT (Will, Dec 11: "make the big guys worse and restat the players. Louie is good don't change him. But reconsider the rest.").
+    The numbers worked out from the fighter came out lopsided: ten of them hit as hard as anybody alive and could not bunt at all, and the two biggest bodies in the game had the best arm and the best hands.
+    These are set by hand instead, 1 to 10, from who each of them is: POP, TOUCH, WHEELS, ARM, GLOVE. The big ones hit it hard and do little else well. Louie is not in the table: his are the worked-out ones, untouched. Ours. */
+ const RESTAT={
+  will:[4,7,5,6,5],erin:[3,8,6,4,8],marcus:[8,3,5,6,5],bottie:[4,7,4,8,4],bibi:[6,5,3,6,4],mama:[6,5,5,5,6],corbin:[2,9,7,3,5],derek:[5,5,4,5,5],gasguy:[6,3,5,7,4],nexx:[3,6,7,4,5],
+  ranger:[7,4,5,6,6],thorn:[8,2,1,5,2],gvir:[6,3,4,7,4],elder:[2,8,2,3,6],oracle:[4,8,3,6,5],kael:[9,2,5,6,4],bobbys:[5,5,6,5,4],byron:[7,2,3,5,3],ruby:[2,7,8,3,5],algo:[6,4,3,6,3],
+  zeke:[4,6,5,7,4],june:[6,6,5,5,7],brick:[7,4,6,5,5],beef:[5,6,7,5,7],cache:[5,6,5,7,4],glenn:[5,6,3,5,4],trish:[7,4,6,6,5],vern:[5,4,4,7,4],desmond:[2,9,7,2,5],volt:[4,6,7,4,5],
+  hank:[7,3,3,6,5],merv:[8,3,1,6,2],todd:[5,4,6,7,6],pappy:[3,7,2,3,5],mort:[4,8,3,5,6],edric:[8,3,5,5,5],ratchet:[5,5,6,6,4],kyron:[7,2,3,5,3],saphhy:[2,7,8,3,4],feed:[5,5,3,6,3],gary:[7,5,3,6,4]};
+ ROSTER.forEach((c,i)=>{const s=RESTAT[c.id];if(s)['pop','touch','wheels','arm','glove'].forEach((k,j)=>raw[i][k]=(s[j]-1)/9)});
  ROSTER.forEach((c,i)=>{c.ix=i;c.st=raw[i];CHX[c.id]=c;c.sc=(c.look.s||1)*(KIDS[c.id]||1);if(BATS[c.id]){c.wk=BATS[c.id][0];c.wpn=BATS[c.id][1]}if(typeof MOVES!=='undefined'&&MOVES[c.id]){const m=MOVES[c.id];c.mv={soft:m[6]||m[0],aim:m[0],power:m[5]||m[1]}}});
 })();
 /* HOT AND COLD ZONES, after MVP Baseball 2005: every hitter has ninths of the zone they handle well and ninths they do not.
@@ -300,7 +309,7 @@ class Game{
   const b=this.batter,F=this.F,st=this.st(b),sup=this.superOn,dt=(this.u-1)*this.T;
   const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1)*(this.strikes>0&&QK(this.pitcher())==='squeeze'?.85:1)*(this.pcount===1&&QK(b)==='fore'?1.2:1),pw=.03*k*(this.solo&&type==='power'?TUNE.spw:1),ww=(type==='power'?(this.solo?.1:.125):type==='aim'?.15:.165)*k;
   const dx=Math.max(0,Math.abs(F.x)-this.zone.x),dy=Math.max(0,this.zone.y0-F.y,F.y-this.zone.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
-  const res={type,dt,perfect:false,q:0,whiff:false,sup,ch:b.id,cnt:[this.balls,this.strikes],aim:this.batAim,inz:loc<.001,first:this.pcount===1};
+  const res={type,dt,ww,pw,loc,perfect:false,q:0,whiff:false,sup,ch:b.id,cnt:[this.balls,this.strikes],aim:this.batAim,inz:loc<.001,first:this.pcount===1};
   this.bat={type,t:this.time};
   if(sup){this.superOn=false;this.off.hype=0}
   if(ad>ww||loc>.3){res.whiff=true;this.emit('bunt',res);return res}
