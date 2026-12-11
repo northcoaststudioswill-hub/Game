@@ -1443,17 +1443,17 @@ function wardenFrame(e, dt) {
 }
 // the visions: a short scene after a Warden or a Cantor falls, each seen once
 let vis = null, visionQ = null;
-const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book'], cantor: ['city', 'ward', 'redhour'], gate: ['fall', 'coat'] };
+const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book', 'map', 'letters'], cantor: ['city', 'ward', 'redhour', 'torches'], gate: ['fall', 'coat', 'field'] };
 function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)) || VISION_KEYS.find(x => !save.visions.includes(x)); if (k) visionQ = { k, t: 4.2 }; } // any new scene finds its way in, even one no fight asks for
 // signal bleed: a moment of one of the scenes cutting through the fight, torn and scrambled. Never with flashes turned down, never twice close together
 let bleedCD = 14;
 function bleed(chance, dur = .8, key) {
   if (O.flash || !run || state !== 'play' || talk || paused || !pa || (!key && (bleedCD > 0 || Math.random() > chance)) || (vis && (vis.on || vis.flashing)) || visionQ) return false;
-  if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static }));
+  if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static, cast: [BUILT.static, BUILT.calder, BUILT.sable].filter(Boolean) }));
   const k = key || VISION_KEYS[Math.floor(Math.random() * VISION_KEYS.length)]; if (!vis.flash(k, dur)) return false;
   bleedCD = 24 + Math.random() * 26; S.tape(); abT = Math.max(abT, .03); return true;
 }
-function startVision(k, after) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
+function startVision(k, after) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static, cast: [BUILT.static, BUILT.calder, BUILT.sable].filter(Boolean) })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
   og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); wipeT = 0; // the room wipe would stay frozen over the scene
   document.body.classList.add('cine'); vis.start(k, () => { document.body.classList.remove('cine'); last = performance.now(); after && after(); }); }
 function wardenFall(e) {

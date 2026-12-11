@@ -22,6 +22,10 @@ const VISIONS = {
   redhour: { title: 'THE RED HOUR', dur: 10.5, lines: [[.8, 'Once a year the Spire burns red, and every voice in Halcyon is counted.'], [4.2, 'Kneel, the bells say. Be counted. Be quiet.'], [7.4, "I knelt. I didn't stay down."]] },
   cell: { title: 'THE QUIET ROOM', dur: 11, lines: [[.8, 'Everyone in Halcyon has a room like this. Most of them never leave it.'], [4.2, 'The light hums on the same note as the Cantors. You stop hearing it. That is the point.'], [7.8, "Then somebody knocked, and it wasn't the light."]] },
   coat: { title: 'THE COAT', dur: 10.5, lines: [[.8, 'Pell gave me this coat the night I came over the wall.'], [4.2, 'It was too big. It still is.'], [7.4, "Pell said I'd grow into the noise."]] },
+  map: { title: 'THE SALTREACH, DRAWN', dur: 11, lines: [[.8, 'Sable drew the Saltreach from memory, then walked it to check.'], [4.2, 'Camp here. The wall there. Between them, three days of nothing that wants you.'], [7.8, 'The dotted line is the way home. She redraws it every time it moves.']] },
+  letters: { title: 'WHAT THE HUSH STOPPED', dur: 10.5, lines: [[.8, 'Every letter the Hush stopped is still somewhere in Halcyon.'], [4.2, 'Pages nobody finished. Names nobody was let to say.'], [7.6, "We hang the Static's sign where they fall, so they know someone is reading."]] },
+  torches: { title: 'TWO TORCHES', dur: 10.5, lines: [[.8, 'Pell says two torches is the smallest army there is.'], [4.2, "Back to back, there's nothing behind you to be afraid of."], [7.6, "The Spire can count us. It can't put us out."]] },
+  field: { title: 'THE GRASS PAST THE SALT', dur: 11, lines: [[.8, 'Past the salt there is grass. Nobody in Halcyon believes it.'], [4.2, "We lay in it a whole afternoon and said nothing, and it wasn't the Hush."], [7.8, 'Quiet you choose is a different thing.']] },
   fall: { title: 'THROUGH THE GATE', dur: 10.5, lines: [[.8, 'The gate broke, and for a moment there was nothing under me.'], [4.2, "I wasn't afraid. I'd been falling for years. I'd just never felt the air."], [7.6, 'The inner city was waiting at the bottom. So was I.']] }
 };
 
@@ -78,6 +82,34 @@ const ringTex = (() => { let t; return () => t || (t = canvasTex(1024, 1024, (x,
   x.lineWidth = 4; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; x.beginPath(); x.moveTo(c + Math.sin(a) * 250, c - Math.cos(a) * 250); x.lineTo(c + Math.sin(a) * 380, c - Math.cos(a) * 380); x.stroke(); }
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; x.beginPath(); x.arc(c + Math.sin(a) * 185, c - Math.cos(a) * 185, 30, 0, 7); x.stroke(); }
 })); })();
+// Sable's map of the Saltreach: the camp and its lamps, the cracked flats, the dunes, the trail, the wall of Halcyon and the Spire behind it
+const MAP_TRAIL = [[.16, .7], [.24, .62], [.3, .66], [.38, .56], [.45, .6], [.52, .47], [.6, .5], [.67, .38], [.75, .4], [.83, .3]];
+const mapTex = (() => { let t; return () => t || (t = canvasTex(2048, 1024, (x, W, H) => {
+  let r = 7; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  x.fillStyle = '#cfc7a6'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5000; i++) { x.fillStyle = `rgba(80,70,40,${rnd() * .07})`; x.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 8, 3 + rnd() * 8); }
+  x.strokeStyle = 'rgba(90,85,70,.35)'; x.lineWidth = 2; for (let i = 0; i < 260; i++) { const px = rnd() * W, py = rnd() * H, a = rnd() * 6.28, l = 20 + rnd() * 50; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.lineTo(px + Math.cos(a + .9) * l * 1.4, py + Math.sin(a + .9) * l * 1.4); x.stroke(); } // salt cracks
+  x.strokeStyle = 'rgba(60,55,45,.7)'; x.lineWidth = 3; for (let i = 0; i < 70; i++) { const px = rnd() * W, py = rnd() * H; if (px > W * .7 && py < H * .45) continue; const w = 26 + rnd() * 40; x.beginPath(); x.moveTo(px - w, py); x.quadraticCurveTo(px, py - w * .7, px + w, py); x.stroke(); x.beginPath(); x.moveTo(px - w * .4, py - w * .12); x.lineTo(px - w * .1, py - w * .02); x.stroke(); } // dunes
+  // the camp: tents, the fire, lamps on poles
+  const cx = W * .14, cy = H * .72;
+  for (const [dx, dy, c] of [[-60, -20, '#b08a4a'], [50, -50, '#9a4a2a'], [70, 40, '#b08a4a'], [-30, 60, '#7a8a80']]) { x.fillStyle = c; x.strokeStyle = 'rgba(40,30,20,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx + dx, cy + dy - 34); x.lineTo(cx + dx - 30, cy + dy + 14); x.lineTo(cx + dx + 30, cy + dy + 14); x.closePath(); x.fill(); x.stroke(); }
+  x.fillStyle = '#e8922a'; x.beginPath(); x.arc(cx, cy, 10, 0, 7); x.fill();
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, px = cx + Math.cos(a) * 110, py = cy + Math.sin(a) * 80; x.strokeStyle = 'rgba(40,30,20,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px, py - 30); x.stroke(); x.fillStyle = '#2fbfb0'; x.beginPath(); x.arc(px, py - 34, 7, 0, 7); x.fill(); }
+  // the wall, its towers, the Spire and its seven seats, the signal tower
+  x.fillStyle = 'rgba(70,66,74,.9)'; x.fillRect(W * .8, H * .2, W * .2, 26); for (let i = 0; i < 6; i++) { x.fillRect(W * .81 + i * 66, H * .2 - 40 - (i % 2) * 18, 26, 60); }
+  x.beginPath(); x.moveTo(W * .93, H * .02); x.lineTo(W * .915, H * .19); x.lineTo(W * .945, H * .19); x.closePath(); x.fill(); x.fillStyle = '#a32222'; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(W * .93 + Math.cos(i / 7 * 6.28) * 70, H * .12 + Math.sin(i / 7 * 6.28) * 34, 6, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(40,30,20,.9)'; x.lineWidth = 4; x.beginPath(); x.moveTo(W * .6, H * .2); x.lineTo(W * .6, H * .08); x.stroke(); x.fillStyle = '#2fbfb0'; x.beginPath(); x.arc(W * .6, H * .07, 9, 0, 7); x.fill();
+  // green, far to the south-east: Sable has written "true" beside it
+  for (let i = 0; i < 160; i++) { const px = W * .72 + rnd() * W * .26, py = H * .8 + rnd() * H * .18; x.strokeStyle = `rgba(${50 + rnd() * 40},${110 + rnd() * 50},60,.8)`; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rnd() - .5) * 8, py - 14 - rnd() * 10); x.stroke(); }
+  // the way home, dotted
+  x.strokeStyle = 'rgba(150,25,25,.9)'; x.lineWidth = 6; x.setLineDash([16, 14]); x.beginPath(); MAP_TRAIL.forEach(([u, v], i) => i ? x.lineTo(u * W, v * H) : x.moveTo(u * W, v * H)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = 'rgba(35,30,35,.92)'; x.font = 'italic 44px Georgia, serif'; x.fillText('the Static', cx - 90, cy + 150); x.fillText('Halcyon', W * .83, H * .31); x.fillText('S a l t r e a c h', W * .36, H * .86); x.font = 'italic 32px Georgia, serif'; x.fillText('signal tower', W * .545, H * .25); x.fillText('grass (true)', W * .8, H * .77); x.fillText('three days', W * .44, H * .42);
+  x.save(); x.translate(W * .08, H * .16); x.strokeStyle = 'rgba(40,35,40,.85)'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 70, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, L = i % 2 ? 46 : 84; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.sin(a - .14) * 12, -Math.cos(a - .14) * 12); x.lineTo(Math.sin(a) * L, -Math.cos(a) * L); x.lineTo(Math.sin(a + .14) * 12, -Math.cos(a + .14) * 12); x.closePath(); x.fillStyle = 'rgba(40,35,40,.8)'; x.fill(); } x.restore();
+  x.strokeStyle = 'rgba(150,25,25,.8)'; x.lineWidth = 3; cipherRow(x, 60, H - 40, W - 120, 22, 9);
+})); })();
+const scrapTex = (() => { let t; return () => t || (t = canvasTex(256, 320, (x, W, H) => { x.fillStyle = '#e4dcc6'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(40,35,40,.75)'; x.lineWidth = 2; scrawl(x, 22, 40, W - 44, 9, 28, 5); x.strokeStyle = 'rgba(150,25,25,.8)'; x.beginPath(); x.moveTo(20, 150); x.lineTo(W - 30, 178); x.stroke(); })); })();
+const bannerTex = (() => { let t; return () => t || (t = canvasTex(128, 1024, (x, W, H) => { x.fillStyle = '#0f3d3a'; x.fillRect(0, 0, W, H); x.fillStyle = '#165a54'; x.fillRect(8, 8, W - 16, H - 16); x.strokeStyle = '#d8f5ef'; x.lineWidth = 6; for (let i = 0; i < 9; i++) glyph(x, W / 2, 90 + i * 104, 34, (i * 9 + 5) % 31 + 1); })); })();
+const grassTex = (() => { let t; return () => t || (t = canvasTex(1024, 1024, (x, W, H) => { x.fillStyle = '#2f6a3a'; x.fillRect(0, 0, W, H); for (let i = 0; i < 9000; i++) { const px = Math.random() * W, py = Math.random() * H, g = 80 + Math.random() * 90; x.strokeStyle = `rgba(${30 + Math.random() * 50},${g},${40 + Math.random() * 30},.8)`; x.lineWidth = 2 + Math.random() * 2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (Math.random() - .5) * 14, py - 10 - Math.random() * 22); x.stroke(); } })); })();
 const posterTex = (() => { let t; return () => t || (t = canvasTex(512, 768, (x, W, H) => {
   x.fillStyle = '#b9b3a3'; x.fillRect(0, 0, W, H); x.fillStyle = '#2b2b2e'; x.fillRect(30, 30, W - 60, H - 60); x.fillStyle = '#c9c2b0';
   x.beginPath(); x.moveTo(W / 2, 120); x.lineTo(W / 2 - 46, 470); x.lineTo(W / 2 + 46, 470); x.closePath(); x.fill();
@@ -214,6 +246,65 @@ export function visionScene(key, O) {
       const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(-.2 - e * .3, 1.2 + e * .2, 5.6 - e * 2); cam.lookAt(.1, 1.25, -.3);
       const tp = tipOf(); lights([[-5, 1.4, -1, 10, 1.25, .6, .22], [tp.x, tp.y, tp.z, 3.5, .3, 1.1, 1], [3.5, 2.6, -1.5, 8, .15, .85, .78], [0, 4, -6, 12, .35, .2, .9]]); ambient([.14, .1, .26], [.04, .03, .09], [.03, .02, .04]); ode.yaw = Math.PI / 2 + .15; };
     const pu = upd; upd = (t, dt) => { pu(t, dt); if (pell && pell.update) { pell.vx = 0; pell.update(dt, t); pell.yaw = -Math.PI / 2 - .25; } };
+  } else if (key === 'map') { // Sable's map on the camp table; a teal light walks the dotted way home across it
+    scene.background = new THREE.Color(0x070604); scene.fog = new THREE.Fog(0x070604, 4, 14);
+    const desk = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), basic(0x2a1c12)); desk.rotation.x = -Math.PI / 2; desk.position.y = .78; scene.add(desk);
+    const mm = new THREE.MeshBasicMaterial({ map: mapTex(), fog: true }), mp = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .8), mm); mp.rotation.x = -Math.PI / 2; mp.position.set(0, .8, .1); scene.add(mp);
+    const dot = new THREE.Mesh(new THREE.PlaneGeometry(.09, .09), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x3fe6d4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); dot.rotation.x = -Math.PI / 2; scene.add(dot);
+    for (const [px, pz, ry] of [[-.86, -.25, .3], [.84, .42, -.4]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(.09, .03, .06), basic(0x55504a)); w.position.set(px, .815, pz + .1); w.rotation.y = ry; scene.add(w); } // stones holding the corners down
+    ode.setWeapon('rattle'); ode.z = -.7; ode.x = .2; ode.yaw = 0; ode.play('pWard', { fade: .3 });
+    const at = k => { const f = k * (MAP_TRAIL.length - 1), i = Math.min(MAP_TRAIL.length - 2, Math.floor(f)), u = f - i, a = MAP_TRAIL[i], b = MAP_TRAIL[i + 1]; return [(a[0] + (b[0] - a[0]) * u - .5) * 1.6, (a[1] + (b[1] - a[1]) * u - .5) * .8 + .1]; };
+    upd = (t) => { const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k), fl = .86 + Math.sin(t * 13) * .05 + Math.sin(t * 7.3) * .04, [dx, dz] = at(1 - e); // home is the camp: the light walks back from the wall
+      mm.color.setScalar(fl); dot.position.set(dx, .806, dz); dot.scale.setScalar(1 + Math.sin(t * 6) * .2); cam.up.set(0, 1, 0);
+      cam.position.set(dx * .6 + .1, 1.25 + e * .35, dz + .55 + e * .2); cam.lookAt(dx * .75, .8, dz * .8 + .08);
+      const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 3.5, .35 * fl, 1.15 * fl, 1 * fl], [0, 2, 1.5, 5, .25, .18, .12]]); ambient([.12, .1, .08], [.03, .025, .02], [.03, .02, .015]); ode.yaw = 0; };
+  } else if (key === 'letters') { // stopped letters coming down like snow round the Static's banner; violet behind, amber low, Ode looking up
+    scene.background = new THREE.Color(0x09070f); scene.fog = new THREE.Fog(0x09070f, 9, 34);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), basic(0x14111c)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const glo = (col, x, y, w, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: softTex(), color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(x, y, -10); scene.add(m); return m; };
+    glo(0x5a2fd8, 0, 6, 26, .7); glo(0xff8a3a, -6, .5, 12, .5); glo(0x2fd8c8, 0, 4, 7, .35);
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(.8, 6.4, 1, 12), new THREE.MeshBasicMaterial({ map: bannerTex(), side: THREE.DoubleSide, fog: true })); ban.position.set(0, 3.6, -3.4); scene.add(ban); const B0 = ban.geometry.attributes.position.array.slice();
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(1.2, .06, .06), basic(0x2a1e16)); pole.position.set(0, 6.83, -3.4); scene.add(pole);
+    const pg = new THREE.PlaneGeometry(.34, .42), pm = [0xf0e8d2, 0xd8cfb4, 0xe9dcc8, 0xc9b9a0].map(c => new THREE.MeshBasicMaterial({ map: scrapTex(), color: c, side: THREE.DoubleSide, fog: true })), pages = [];
+    for (let i = 0; i < 110; i++) { const m = new THREE.Mesh(pg, pm[i % 4]); m.position.set((Math.random() - .5) * 13, Math.random() * 9, -7 + Math.random() * 9); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); pages.push([m, .25 + Math.random() * .5, (Math.random() - .5) * 1.6, Math.random() * 6]); scene.add(m); }
+    for (let i = 0; i < 70; i++) { const m = new THREE.Mesh(pg, pm[i % 4]); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); m.position.set((Math.random() - .5) * 12, .01 + i * .0004, -6 + Math.random() * 8); scene.add(m); }
+    ode.setWeapon('rattle'); ode.yaw = Math.PI; ode.z = .3; ode.perform('torchHigh', 70, 0, .01);
+    upd = (t, dt) => { for (const [m, v, r, ph] of pages) { m.position.y -= v * dt; m.position.x += Math.sin(t * .8 + ph) * dt * .25; m.rotation.x += r * dt; m.rotation.z += r * dt * .6; if (m.position.y < 0) m.position.y += 9; }
+      const P = ban.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = B0[i * 3 + 1], w = (3.2 - y) / 6.4; P.setZ(i, Math.sin(t * 1.6 + y * 1.3) * .12 * w); P.setX(i, B0[i * 3] + Math.sin(t * 1.1 + y) * .05 * w); } P.needsUpdate = true;
+      const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(1.5 - e * 1.1, .6 + e * .5, 4.6 - e * 1.3); cam.lookAt(0, 2.1 + e * .5, -3);
+      const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 5, .3, 1.1, 1], [-4, 1, -2, 9, .8, .42, .16], [0, 5, -6, 12, .35, .2, .9]]); ambient([.14, .1, .26], [.04, .03, .09], [.03, .02, .04]); ode.yaw = Math.PI; };
+  } else if (key === 'torches') { // two of the Static back to back under the black Spire, the sky burning amber into violet, embers going up
+    scene.add(sky([.1, .05, .22], [.95, .5, .16], 300)); scene.fog = new THREE.Fog(0x2a1220, 30, 160);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), basic(0x0c0810)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const blk = new THREE.MeshBasicMaterial({ color: 0x06040a, fog: false });
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(9, 46, 5), blk); sp.position.set(0, 23, -60); scene.add(sp);
+    for (const [x, h, w, z] of [[-26, 16, 16, -52], [24, 13, 18, -50], [-48, 10, 20, -46], [50, 11, 22, -48], [10, 8, 12, -44], [-12, 9, 12, -45]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(w, h, 4), blk); m.position.set(x, h / 2, z); m.rotation.y = x; scene.add(m); }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, m = new THREE.Mesh(new THREE.SphereGeometry(.5, 8, 6), glowMat(0xff3a22, .9)); m.position.set(Math.cos(a) * 6, 30 + Math.sin(a) * 2.2, -59); scene.add(m); } // the seven seats, lit
+    const eg = new THREE.PlaneGeometry(.05, .05), em = glowMat(0xffb060, .9), tm = glowMat(0x3fe6d4, .9), emb = [];
+    for (let i = 0; i < 120; i++) { const m = new THREE.Mesh(eg, i % 5 ? em : tm); m.position.set((Math.random() - .5) * 14, Math.random() * 8, -6 + Math.random() * 9); emb.push([m, .4 + Math.random() * 1.2, Math.random() * 6]); scene.add(m); }
+    let pell = null;
+    if (O.other) { pell = new Actor(O.other, scene); pell.setWeapon('none'); pell.x = .3; pell.z = 0; pell.echoAmt = 0; }
+    else { const P = torchbearers([[.34, 0, Math.PI / 2 - .45, 1.15]], { flame: .9 }); scene.add(P); pell = { sil: P }; }
+    ode.setWeapon('rattle'); ode.x = -.3; ode.perform('torchHigh', 60, 0, .01);
+    upd = (t, dt) => { for (const [m, v, ph] of emb) { m.position.y += v * dt; m.position.x += Math.sin(t + ph) * dt * .3; if (m.position.y > 8) m.position.y -= 8; m.lookAt(cam.position); }
+      const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k), a = -.3 + e * .6; cam.up.set(0, 1, 0); cam.position.set(Math.sin(a) * (5.4 - e), .75 + e * .25, Math.cos(a) * (5.4 - e)); cam.lookAt(0, 1.75, 0);
+      ode.yaw = -Math.PI / 2 + .45; if (pell.sil) pell.sil.userData.update(t, .6); else { pell.yaw = Math.PI / 2 - .45; pell.vx = 0; pell.update(dt, t); }
+      const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 5, .3, 1.1, 1], [0, 2, -7, 14, 1.3, .6, .2], [3, 3, 3, 8, .3, .2, .7]]); ambient([.5, .28, .16], [.12, .07, .2], [.1, .05, .05]); };
+  } else if (key === 'field') { // looking straight down at the Static lying in the grass past the salt. (Built on its side: the grass is a wall and the camera is level, turning slowly)
+    scene.background = new THREE.Color(0x2f6a3a);
+    const gt = grassTex(); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(5, 5);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ map: gt })); wall.position.set(0, .9, -.16); scene.add(wall);
+    const bg = new THREE.ConeGeometry(.012, .22, 3); bg.rotateX(Math.PI / 2); const blades = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: 0xffffff }), 1400), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), cl = new THREE.Color();
+    for (let i = 0; i < 1400; i++) { E.set((Math.random() - .5) * .9, (Math.random() - .5) * .9, 0); Q.setFromEuler(E); M4.compose(new THREE.Vector3((Math.random() - .5) * 9, .9 + (Math.random() - .5) * 7, -.08), Q, new THREE.Vector3(1, 1, .6 + Math.random())); blades.setMatrixAt(i, M4); cl.setRGB(.16 + Math.random() * .2, .42 + Math.random() * .3, .18 + Math.random() * .1); blades.setColorAt(i, cl); }
+    scene.add(blades);
+    const flw = new THREE.SphereGeometry(.022, 6, 5); for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(flw, basic([0xf2ead0, 0xe8c24a, 0x9adfd6][i % 3])); m.position.set((Math.random() - .5) * 8, .9 + (Math.random() - .5) * 6, .02); scene.add(m); }
+    const fr = [], cast = (O.cast && O.cast.length ? O.cast : [O.other || O.built]), lay = [[-1.25, 1.75, 1.0, 'pAntlers'], [1.3, .45, -1.25, 'sitLook'], [-.95, -.5, 2.45, 'pWard']];
+    lay.slice(0, Math.max(2, cast.length)).forEach(([x, y, rz, pose], i) => { const a = new Actor(cast[i % cast.length], scene), pv = new THREE.Group(); a.setWeapon('none'); a.echoAmt = 0; scene.remove(a.group); pv.add(a.group); pv.position.set(x, y, 0); pv.rotation.z = rz; scene.add(pv);
+      if (pose !== 'sitLook') a.play(pose, { snap: true }); if (a.blob) a.blob.visible = false; (a.shadow || []).forEach(m => m.visible = false); a.x = 0; a.z = 0; a.yaw = 0; fr.push(a); });
+    ode.setWeapon('none'); ode.yaw = 0; ode.play('pAntlers', { snap: true }); if (ode.blob) ode.blob.visible = false; (ode.shadow || []).forEach(m => m.visible = false);
+    upd = (t, dt) => { for (const a of fr) { a.vx = 0; a.yaw = 0; a.update(dt || .016, t); } const k = Math.min(1, t / 11), e = k * k * (3 - 2 * k), a = .55 - e * .5; cam.up.set(Math.sin(a), Math.cos(a), 0);
+      cam.position.set(.2 - e * .2, .95, 6.4 - e * 2.4); cam.lookAt(0, .95 + e * .2, 0); blades.rotation.z = Math.sin(t * .7) * .004;
+      lights([[1, 3, 5, 14, 1.1, 1.05, .9]]); ambient([.95, .92, .78], [.45, .55, .5], [.25, .34, .2]); ode.yaw = 0; };
   } else if (key === 'fall') { // the broken gate: Ode in the air, the sky all round, pieces of the gate falling with them, the inner city's fires far below
     scene.add(sky([.18, .34, .5], [.75, .62, .45], 300));
     const bits = []; const mats = [basic(0x8a8278), basic(0x5a4a3c), basic(0xb8b0a0), basic(0x6a2a20)];
