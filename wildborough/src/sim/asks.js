@@ -18,9 +18,10 @@ import { festivalOn } from './festivals.js';
 import { PROJECTS } from './projects.js';
 import * as THREE from 'three';
 import { fmtMoney } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.replace(/^(Mayor|Dr\.?|Doctor|Mrs?\.?|Ms\.?|Miss|Captain|Cap'n|Professor|Prof\.?|Old|Auntie|Uncle|Sister|Brother)\s+/, '').split(' ')[0].replace(/"/g, '') : id);
+const first = firstName;
 const FORAGE = ['mushroom', 'herb', 'wildflower', 'seashell', 'berries', 'glowcap', 'seaglass', 'feather', 'blossom', 'pearl', 'chestnut', 'frostberry', 'clover'];
 const MATS = ['wood', 'stone', 'reeds', 'clay'];
 const PRODUCE = ['strawbell', 'sunmelon', 'squash', 'frostkale', 'honey', 'egg', 'milk'];
@@ -211,7 +212,7 @@ export class Asks {
     D.list = D.list.filter((x) => x !== a); D.done++;
     g.addFunds(a.pay, `Request for ${first(a.npc)}`);
     for (const q of g.players) if (q) g.npcs.befriend(a.npc, q.slot, q === p ? 0.8 : 0.3);
-    if (g.skills) { g.skills.gain(p, KIND_SKILL[a.kind] || 'host', 4); g.skills.gain(p, 'host', 2); }
+    if (g.skills) { const sk = KIND_SKILL[a.kind] || 'host'; g.skills.gain(p, sk, 4); if (sk !== 'host') g.skills.gain(p, 'host', 1); }
     if (n) { n.ch.face.expression = 'happy'; n.exprT = 2.2; n.anim.play('celebrate', 1.2); }
     if (a.kind === 'pet' && g.pets) { const q = g.pets.list.find((x) => Math.hypot(x.pos.x - n.pos.x, x.pos.z - n.pos.z) < 6); if (q) { q.state = q.rec.look.kind === 'cat' ? 'nuzzle' : 'jumpup'; q.stateT = 1.6; g.pets.addBond(q, p.slot, 0.3); } }
     p.dialog && (p.dialog.text = pick(['You\'re a star. Honestly.', 'Oh, perfect! Thank you!', 'I knew I could count on you.', 'That\'s made my day.']));

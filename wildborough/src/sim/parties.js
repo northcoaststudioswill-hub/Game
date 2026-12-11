@@ -18,6 +18,7 @@ import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { levelName } from './friends.js';
 import { makeBubble, setBubble } from './bubbles.js';
 import { clamp, dampAngle, rng, pick, fmtMoney } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 export const PARTY_TYPES = {
   tea: { icon: '🫖', name: 'Tea party', blurb: 'Gentle and chatty. Guests want company more than anything.', w: { soc: 1.35, food: 0.9, fun: 0.7 }, toast: 'Pour a round of tea' },
@@ -35,7 +36,7 @@ const NO = ['has to work late', 'is under the weather', 'is visiting family', 'i
 const TUNE = [0, 4, 7, 12, 9, 7, 4, 7, 5, 9, 12, 14, 12, 9, 7, 4];
 const _w = new THREE.Vector3();
 let G_ = null; const rival = (a, b) => { if (G_ && G_.bonds) return G_.bonds.rivals(a, b); const A = NPC_BY_ID[a], B = NPC_BY_ID[b]; return !!(A && B && ((A.relations && A.relations[b] === 'rival') || (B.relations && B.relations[a] === 'rival'))); };
-const first = (s) => s.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor) /, '').split(' ')[0];
+const first = firstName;
 
 export class Parties {
   constructor(game) {

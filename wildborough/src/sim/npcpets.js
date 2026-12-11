@@ -4,6 +4,7 @@
 // home.
 import * as THREE from 'three';
 import { createPet, petLook } from '../gen/pet.js';
+import { firstName } from '../core/names.js';
 
 /** owner → [name, kind, breed, seed]. The first three are the Pet Show regulars. */
 export const RESIDENT_PETS = {
@@ -29,7 +30,7 @@ export class NpcPets {
     }
   }
   of(owner) { return this.list.find((q) => q.owner === owner); }
-  ownerName(q) { const n = this.game.npcs.byId[q.owner]; return n ? n.def.name.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0] : q.owner; }
+  ownerName(q) { return firstName(q.owner); }
   lost(q) { const A = this.game.asks; return !!(A && A.open().some((a) => a.kind === 'lost' && a.npc === q.owner)); }
   update(dt) {
     const g = this.game, W = g.world, players = g.players.filter((p) => p && p.loc === 'world');
@@ -37,6 +38,7 @@ export class NpcPets {
       const n = g.npcs.byId[q.owner]; if (!n) continue;
       const near = players.reduce((m, p) => Math.min(m, Math.hypot(p.pos.x - q.pos.x, p.pos.z - q.pos.z)), 1e9);
       if (this.lost(q)) { q.view.root.visible = false; q.placed = false; continue; }
+      const B = g.park && g.park.band; if (B && B.show && ['bettina', 'hollis', 'kit'].includes(q.owner)) { q.view.root.visible = false; q.placed = false; continue; } // on stage at the Pet Show
       // where should it be? beside its person when they're out; on the doorstep when they're indoors
       let goal = null, out = n.visible && n.loc === 'world' && !n.away;
       if (out) { const s = Math.sin(n.yaw), c = Math.cos(n.yaw); goal = { x: n.pos.x - s * 0.9 + c * 0.9 * q.side, z: n.pos.z - c * 0.9 - s * 0.9 * q.side }; }

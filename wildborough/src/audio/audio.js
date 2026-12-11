@@ -77,6 +77,10 @@ export class Audio {
       case 'fanfare': [0, 4, 7, 12, 7, 12].forEach((s, i) => this.tone(392 * 2 ** (s / 12), i === 5 ? 1.2 : 0.25, { type: 'square', vol: 0.06, delay: i * 0.12 })); [0, 7, 12].forEach((s) => this.tone(196 * 2 ** (s / 12), 1.6, { type: 'triangle', vol: 0.08, delay: 0.6 })); break;
       case 'door': this.burst(0.25, { vol: v(0.2), freq: 500, slide: 0.5 }); this.tone(140, 0.2, { type: 'triangle', vol: v(0.1) }); break;
       case 'flutter': for (let i = 0; i < 6; i++) this.burst(0.05, { vol: v(0.1), freq: 2200 + Math.random() * 900, q: 1.8, delay: i * 0.045 + Math.random() * 0.02 }); break;
+      case 'clockbell': [[1, 0.16, 2.4], [2.0, 0.07, 1.6], [2.76, 0.05, 1.2], [5.4, 0.025, 0.7]].forEach(([m, a, d]) => this.tone(196 * m, d, { type: 'sine', vol: v(a), attack: 0.005 })); break;
+      case 'reminder': this.tone(784, 0.35, { type: 'sine', vol: v(0.1) }); this.tone(1047, 0.5, { type: 'sine', vol: v(0.09), delay: 0.16 }); break;
+      case 'welcome': [0, 4, 7, 11, 12].forEach((s, i) => this.tone(440 * 2 ** (s / 12), 0.7, { type: 'triangle', vol: v(0.1), delay: i * 0.09 })); break;
+      case 'makeup': [0, 5, 9].forEach((s, i) => this.tone(587 * 2 ** (s / 12), 0.5, { type: 'sine', vol: v(0.08), delay: i * 0.12 })); break;
       case 'boing': this.tone(180, 0.32, { type: 'sine', vol: v(0.22), slide: 3.2 }); this.tone(360, 0.2, { type: 'triangle', vol: v(0.06), slide: 2.4, delay: 0.02 }); break;
       case 'kick': this.burst(0.07, { vol: v(0.22), freq: 600, q: 0.8 }); this.tone(110, 0.1, { type: 'sine', vol: v(0.2), slide: 0.6 }); break;
       case 'goal': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, { type: 'triangle', vol: v(0.1), delay: i * 0.09 })); break;

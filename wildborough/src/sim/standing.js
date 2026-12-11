@@ -13,10 +13,10 @@ import { createProp } from '../gen/props.js';
 export const STANDINGS = [
   { at: 0, name: 'Newcomer', icon: '🧳', perks: ['One resident request a day'] },
   { at: 15, name: 'Neighbour', icon: '🏡', perks: ['Two resident requests a day', 'Friendships grow 10% faster'] },
-  { at: 45, name: 'Familiar Face', icon: '👋', perks: ['5% off in every shop and on furniture', 'The Gazette runs a column on you'] },
-  { at: 100, name: 'Local', icon: '☕', perks: ['Three resident requests a day', 'A fourth contract slot', 'Your businesses earn 10% more'] },
-  { at: 170, name: 'Town Favourite', icon: '💐', perks: ['10% off everywhere', 'Friends drop in twice a day', 'Residents post you little presents'] },
-  { at: 260, name: 'Pillar of Wildborough', icon: '🏛️', perks: ['A statue on the plaza', 'Friendships grow 20% faster', '◈500 from the town purse'] },
+  { at: 50, name: 'Familiar Face', icon: '👋', perks: ['5% off in every shop and on furniture', 'The Gazette runs a column on you'] },
+  { at: 120, name: 'Local', icon: '☕', perks: ['Three resident requests a day', 'A fourth contract slot', 'Your businesses earn 10% more'] },
+  { at: 220, name: 'Town Favourite', icon: '💐', perks: ['10% off everywhere', 'Friends drop in twice a day', 'Residents post you little presents'] },
+  { at: 350, name: 'Pillar of Wildborough', icon: '🏛️', perks: ['A statue on the plaza', 'Friendships grow 20% faster', '◈500 from the town purse'] },
 ];
 
 export class Standing {

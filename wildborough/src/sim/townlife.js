@@ -5,6 +5,7 @@
 // Any other system that takes a resident over (an event, the market, onlookers, a schedule change) wins: the
 // resident simply drops what they were doing.
 import { BUILDINGS } from '../world/layout.js';
+import { firstName } from '../core/names.js';
 
 const FREE_ACTS = new Set(['stroll', 'sit']);
 const RANGE = 32;
@@ -116,7 +117,7 @@ export class TownLife {
           n.yaw = Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z);
           try { n.anim.play('interact', 1.4); n.ch.face.expression = 'happy'; n.exprT = 2; } catch (e) { /* no anim */ }
           N.love = Math.min(1, (N.love || 0) + 0.05); N.fun = Math.min(1, (N.fun || 0) + 0.04);
-          const first = n.def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0];
+          const first = firstName(n);
           if (o && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 18 && PE.daily(r, 'met' + n.id, o.slot)) {
             g.npcs.befriend(n.id, o.slot, 0.15);
             g.toast(o, cat ? `🐈 ${r.name} winds round ${first}'s ankles. ${first} is charmed.` : `🐕 ${first} gives ${r.name} a scratch behind the ears.`);

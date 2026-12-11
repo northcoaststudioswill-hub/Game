@@ -8,6 +8,7 @@ import { FURNITURE } from './homedecor.js';
 import { M } from '../render/materials.js';
 import { part, group, cyl, roundedBox } from '../gen/geo.js';
 import { fmtMoney } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const BOX = { x: 118, z: 36 };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -67,7 +68,7 @@ export class Mail {
     if (sent.length) g.toast(null, `📬 ${sent.length === 1 ? 'A letter' : `${sent.length} letters`} waiting in the Brightwater mailbox.`, 'big');
   }
   compose(d, rec, f) {
-    const g = this.game, first = d.name.split(' ')[0].replace(/"/g, '');
+    const g = this.game, first = firstName(d);
     const mem = rec.memories && rec.memories.find((m) => m.day >= g.state.day - 6);
     const who = g.players.filter(Boolean).map((p) => p.name).join(' & ') || 'neighbours';
     const lines = [pick(LINES[d.id] || ['Just wanted to say hello.'])];

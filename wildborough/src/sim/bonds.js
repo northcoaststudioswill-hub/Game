@@ -4,13 +4,26 @@
 // strangers can become friends. Residents who get on seek each other out for a natter; rivals keep their distance
 // (and occasionally have words). Big changes go in the chronicle, the Gazette and residents' gossip.
 import { NPC_BY_ID } from '../data/npcs.js';
+import { firstName } from '../core/names.js';
 
 const START = { rival: -45, 'old rival': -30, friend: 40, 'best friend': 60, 'old friend': 45, sister: 55, brother: 55, cousin: 35, mentor: 30, colleague: 20, neighbour: 15, landlord: 10 };
-const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0] : id);
+const first = firstName;
 export const BOND_NAMES = [[-1000, 'not speaking'], [-60, 'rivals'], [-25, 'frosty'], [-5, 'acquaintances'], [25, 'friendly'], [45, 'friends'], [70, 'close friends']];
 
 export class Bonds {
-  constructor(game) { this.game = game; }
+  constructor(game) { this.game = game; game.bus.on('newDay', () => this.overnight()); }
+  /** Life goes on when you're not looking: housemates and workmates warm to each other, a few pairs natter in the
+   *  street somewhere, and now and then two acquaintances have a falling-out over something silly. */
+  overnight() {
+    const g = this.game, ids = Object.keys(NPC_BY_ID).filter((id) => g.npcs && g.npcs.byId[id]);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const A = NPC_BY_ID[ids[i]], B = NPC_BY_ID[ids[j]];
+      if (A.home === B.home || A.work === B.work) this.nudge(ids[i], ids[j], 0.6);
+    }
+    for (let k = 0; k < 3; k++) { const a = ids[Math.floor(Math.random() * ids.length)], b = ids[Math.floor(Math.random() * ids.length)]; if (a !== b && !this.rivals(a, b)) this.nudge(a, b, 1.5); }
+    if (Math.random() < 0.06) { const a = ids[Math.floor(Math.random() * ids.length)], b = ids[Math.floor(Math.random() * ids.length)], v = this.get(a, b);
+      if (a !== b && v > -5 && v < 30) this.nudge(a, b, -(30 + v), ['a parking space', 'the last pastry', 'whose turn it was', 'a borrowed ladder', 'the fishing spot', 'a noisy cockerel'][Math.floor(Math.random() * 6)]); }
+  }
   get data() { const st = this.game.state; return st.bonds || (st.bonds = {}); }
   key(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
   base(a, b) {
@@ -37,6 +50,7 @@ export class Bonds {
     else if (!up && now === 'rivals') line = `${A} and ${B} have fallen out${why ? ` over ${why}` : ''}.`;
     if (!line) return;
     if (g.chronicle) g.chronicle.note(up ? '🤝' : '😤', line);
+    if (up && g.audio && g.started) g.audio.sfx('makeup');
     if (g.npcs) { g.npcs.remember(a, up ? `${B} and I are getting on, these days` : `${B} and I had words`, { own: true, w: 2 }); g.npcs.remember(b, up ? `${A} and I are getting on, these days` : `${A} and I had words`, { own: true, w: 2 });
       g.npcs.rememberAll(line.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()), (x) => x.id !== a && x.id !== b && Math.random() < 0.4); }
   }

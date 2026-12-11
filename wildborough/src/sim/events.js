@@ -11,6 +11,7 @@ import { ROAD_POINTS } from '../world/terrain.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, sphere, cyl } from '../gen/geo.js';
 import { rng, pick, dist } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const MERCHANT = { x: -16, z: 18 };
 export class WorldEvents {
@@ -44,7 +45,7 @@ export class WorldEvents {
       const smoke = group(v.root, { p: [0, 1.2, 1.6] });
       for (let k = 0; k < 4; k++) part(smoke, sphere(0.3 + k * 0.08, 10, 8), M('porcelain', 'stone'), { p: [0, k * 0.4, 0], cast: false });
       const col = g.world.col.add({ type: 'box', x: bx, z: bz, hx: 1.0, hz: 2.0, rot: yaw, y0: by - 1, y1: by + 1.5 });
-      this.breakdown = { root: v.root, smoke, x: bx, y: by, z: bz, owner: owner.name.split(' ')[0], npc: owner.id, col, reward: 60 + Math.round(r() * 40) };
+      this.breakdown = { root: v.root, smoke, x: bx, y: by, z: bz, owner: firstName(owner), npc: owner.id, col, reward: 60 + Math.round(r() * 40) };
       if (!quiet) g.toast(null, `📻 ${this.breakdown.owner}'s car broke down on the road. A wrench would help.`);
     }
     // wildlife sighting: bonus for observing a species today

@@ -6,9 +6,10 @@ import { NPCS } from '../data/npcs.js';
 import { dateText } from './calendar.js';
 import { festivalOn } from './festivals.js';
 import { WEEKDAYS, weekday } from './bandstand.js';
+import { firstName } from '../core/names.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const first = (s) => s.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0];
+const first = firstName;
 const HEADS = ['Valley Life', 'Around the Square', 'Over the Garden Wall', 'Heard at the Fountain', 'Neighbourly Notes'];
 const ADS = [
   'Sit still on a bench and the pigeons will come right up to you. Patience is a seed.',

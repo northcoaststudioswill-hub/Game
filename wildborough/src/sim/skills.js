@@ -2,7 +2,7 @@
 // and levels unlock perks that change how the game plays. Any XP source just adds to rec.xp[skill]; this system
 // notices the new level, celebrates it and turns on the perk. Perks are checked with has(p, id) / any(id).
 import { ITEMS } from '../data/items.js';
-export const LEVELS = [0, 12, 32, 64, 110, 175];
+export const LEVELS = [0, 15, 45, 100, 200, 350];
 export const SKILLS = {
   explorer: { name: 'Explorer', icon: '🧭', how: 'Discoveries, wildlife observations, new fish, spires', perks: [
     [2, 'swift', 'Swift feet', 'Run 8% faster.'],
@@ -54,12 +54,14 @@ export class Skills {
     game.bus.on('fishCaught', (e) => { const p = e && e.p, v = e && ITEMS[e.id] ? ITEMS[e.id].value : 10; if (p) this.gain(p, 'angler', Math.max(2, Math.round(v / 8))); });
   }
   xp(p, k) { return (p.rec.xp && p.rec.xp[k]) || 0; }
-  level(p, k) { return levelOf(this.xp(p, k)); }
-  gain(p, k, n) { if (!p) return; p.rec.xp[k] = (p.rec.xp[k] || 0) + n; }
+  /** A level once reached is kept (old saves earned theirs on a shorter curve). */
+  level(p, k) { const seen = p.rec.skillLv && p.rec.skillLv[k]; return Math.max(levelOf(this.xp(p, k)), seen || 0); }
+  /** Skills grow with practice, but a single day's grinding only counts so much: past 30 XP in one skill in a day, a third. */
+  gain(p, k, n) { if (!p) return; const day = this.game.state.day, D = p.rec.xpDay && p.rec.xpDay.day === day ? p.rec.xpDay : (p.rec.xpDay = { day }); const had = D[k] || 0, full = Math.max(0, Math.min(n, 30 - had)); D[k] = had + n; p.rec.xp[k] = (p.rec.xp[k] || 0) + full + (n - full) / 3; }
   has(p, id) { const d = PERK[id]; return !!(p && d && this.level(p, d.skill) >= d.lv); }
   any(id) { return this.game.players.some((p) => p && this.has(p, id)); }
   /** Next threshold info for the UI. */
-  progress(p, k) { const xp = this.xp(p, k), lv = levelOf(xp), lo = LEVELS[lv - 1] || 0, hi = LEVELS[lv]; return { xp, lv, lo, hi, frac: hi ? (xp - lo) / (hi - lo) : 1 }; }
+  progress(p, k) { const xp = Math.floor(this.xp(p, k)), lv = this.level(p, k), lo = LEVELS[lv - 1] || 0, hi = LEVELS[lv]; return { xp, lv, lo, hi, frac: hi ? Math.max(0, Math.min(1, (xp - lo) / (hi - lo))) : 1 }; }
   update(dt) {
     this.t -= dt; if (this.t > 0) return; this.t = 0.5;
     const g = this.game;

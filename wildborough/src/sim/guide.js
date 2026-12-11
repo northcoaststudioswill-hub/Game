@@ -8,8 +8,9 @@ import { dateText } from './calendar.js';
 import { festivalOn } from './festivals.js';
 import { WEEKDAYS, weekday, BX, BZ } from './bandstand.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
-const first = (s) => s.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor) /, '').split(' ')[0];
+const first = firstName;
 
 /** Places worth going to: [id, icon, name, where(g) → [x, z], note, hours] */
 export function places(g) {

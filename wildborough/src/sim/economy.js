@@ -11,6 +11,7 @@ import { part, group, roundedBox, cyl, sphere, torus, bakeStatic } from '../gen/
 import { M, glowM } from '../render/materials.js';
 import { createTree, createShrub, createFlowers, createCrystal } from '../gen/nature.js';
 import { clamp, fmtMoney } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const PRICE = { demand: [1.35, 1, 0.65], margin: [0.7, 1, 1.55], rep: [0.6, 0.1, -0.35] };
 export class Economy {
@@ -133,7 +134,7 @@ export class Economy {
     rec.employer = bizId;
     if (bizId !== 'lab') this.biz(bizId).staff.push(npcId);
     else this.st.flags.labStaff = npcId;
-    g.banner(p, `${def.name.split(' ')[0]} joins Brightwater`, `${def.hire.role} · wage ◈${def.hire.wage}/day`);
+    g.banner(p, `${firstName(def)} joins Brightwater`, `${def.hire.role} · wage ◈${def.hire.wage}/day`);
     g.share(p, `${p.name} hired ${def.name} (${def.hire.role}).`); p.rec.xp.steward += 4;
     if (bizId === 'courier') this.updateCourierVan();
   }
@@ -195,7 +196,7 @@ export class Economy {
     if (st.flags.labStaff) wages += NPC_BY_ID[st.flags.labStaff].hire.wage;
     st.funds = Math.max(0, st.funds - wages);
     if (income || wages) { g.toast(null, `📒 Day ${st.day - 1} report: businesses earned ${fmtMoney(income)}, wages ${fmtMoney(wages)}.`, 'big'); g.log(`Daily report: +${fmtMoney(income)} income, −${fmtMoney(wages)} wages.`); }
-    st.reputation = clamp(st.reputation + (income > 0 ? 1 : 0), 0, 100);
+    if (income > 0) { if (this.game.standing) this.game.standing.add(1); else st.reputation += 1; }
     g.wildlife.daily();
   }
   // ---- research

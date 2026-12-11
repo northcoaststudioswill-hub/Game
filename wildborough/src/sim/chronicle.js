@@ -9,8 +9,9 @@ import { NPC_BY_ID } from '../data/npcs.js';
 import { BUILD, RESEARCH } from '../data/progression.js';
 import { SPECIES } from '../data/species.js';
 import { LEVELS as FRIEND_LEVELS } from './friends.js';
+import { firstName } from '../core/names.js';
 
-const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0].replace(/"/g, '') : (id || 'someone'));
+const first = firstName;
 // cozy-card activities → [skill, xp, standing]
 const ACT = {
   cuddle: ['keeper', 2, 0], agility: ['keeper', 3, 0.2], petshow: ['keeper', 6, 1], animals: ['keeper', 2, 0], ducks: ['keeper', 1, 0],
@@ -67,7 +68,7 @@ export class Chronicle {
   get data() { const st = this.game.state; return st.chronicle || (st.chronicle = { list: [] }); }
   /** Add a line to the town's record. small: only for the Today list, not the newspaper. */
   note(icon, text, small) {
-    const L = this.data.list; L.unshift({ day: this.game.state.day, icon, text, small: !!small }); if (L.length > 160) L.length = 160;
+    const L = this.data.list; L.unshift({ day: this.game.state.day, icon, text, small: !!small }); const day = this.game.state.day; for (let i = L.length - 1; i >= 0; i--) if (L[i].small && day - L[i].day > 3) L.splice(i, 1); if (L.length > 240) L.length = 240;
   }
   recent(n = 5) { const day = this.game.state.day; return this.data.list.filter((e) => e.day >= day - 1).slice(0, n); }
   /** For the Gazette: the notable things that happened yesterday. */

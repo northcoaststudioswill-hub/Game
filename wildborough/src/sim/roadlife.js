@@ -8,9 +8,10 @@
 import * as THREE from 'three';
 import { glowM } from '../render/materials.js';
 import { lerp, clamp } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const first = (n) => (n.name || 'them').split(' ')[0];
+const first = firstName;
 export const STATIONS = [
   null,
   { id: 'radio_folk', name: 'Valley FM 88.2', host: 'Pip Larkspur', bits: ['Next up, a fiddle tune for anyone stuck behind a hay cart.', 'Lovely day for a drive – windows down, everybody!', 'Remember, the bakery closes at six. Plan accordingly.'] },

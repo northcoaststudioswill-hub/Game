@@ -57,7 +57,7 @@ export class Settlers {
     g.npcs.rememberAll(`${V.name} – the traveller from ${t.info.from} – has moved into the Driftwood Inn for good`, (x) => x.id !== def.id && Math.random() < 0.6);
     if (g.bonds) g.bonds.nudge(def.id, 'marlo', 15);
     g.banner(null, `🏡 ${V.name} is moving in`, `A new resident! ${V.name} from ${t.info.from} has taken a room at the Driftwood Inn.`);
-    g.audio.sfx('fanfare'); n.anim.play('celebrate', 1.4);
+    g.audio.sfx('welcome'); n.anim.play('celebrate', 1.4);
     if (g.chronicle) g.chronicle.note('🏡', `${V.name}, a traveller from ${t.info.from}, moved to Wildborough for good.`);
     if (g.standing) g.standing.add(5, 'a new neighbour');
     if (g.mail) g.mail.send({ from: 'Mayor Hollis', npc: 'hollis', subject: 'A new neighbour', text: `Dear neighbours,\n\nI'm told it was your doing that ${V.name} has decided to stay. Splendid. Wildborough hasn't had a new name on the register in years, and I had to dust off the stamp.\n\nDo make them welcome – though I suspect you already have.\n\n– Hollis` });

@@ -6,6 +6,7 @@ import { createCharacter, holdProp } from '../gen/character.js';
 import { createProp } from '../gen/props.js';
 import { Animator } from '../anim/animator.js';
 import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const SPEED = { energetic: 1.75, bouncy: 1.7, bold: 1.55, calm: 1.35, shy: 1.3, sly: 1.45, elderly: 1.0 };
 export class NPCs {
@@ -84,7 +85,7 @@ export class NPCs {
     const home = this.list.filter((n) => n.def.home === bid);
     const inside = home.find((n) => !n.visible);
     const g = this.game;
-    if (inside) { g.toast(p, `${inside.def.name.split(' ')[0]}: “${pick(Math.random, ['Coming! …oh, it\'s you. Come by tomorrow?', 'Sleeping! Mostly.', 'Not now, I\'m in my slippers.'])}”`); this.befriend(inside.id, p.slot, 0.1); }
+    if (inside) { g.toast(p, `${firstName(inside.def)}: “${pick(Math.random, ['Coming! …oh, it\'s you. Come by tomorrow?', 'Sleeping! Mostly.', 'Not now, I\'m in my slippers.'])}”`); this.befriend(inside.id, p.slot, 0.1); }
     else g.toast(p, home.length ? 'No answer. Whoever lives here is out.' : 'A private residence.');
   }
   /** Send a passer-by to a business (economy calls this when trade happens). */

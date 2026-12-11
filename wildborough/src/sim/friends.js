@@ -15,12 +15,13 @@ import { dateText, BIRTHDAYS } from './calendar.js';
 import { COMMONS } from '../world/layout.js';
 import { icon } from '../ui/icons.js';
 import { clamp, rng, pick, fmtTime } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 export const LEVELS = [[0, 'Stranger', '👋'], [1, 'Acquaintance', '🙂'], [2, 'Neighbour', '🏘️'], [4, 'Friend', '🤝'], [6, 'Good friend', '💛'], [8, 'Close friend', '💞'], [10, 'Best friend', '💖']];
 export const levelIdx = (f) => { let l = 0; LEVELS.forEach(([n], i) => { if (f >= n) l = i; }); return l; };
 export const levelName = (f) => LEVELS[levelIdx(f)][1];
 const clean = (s) => s.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor) /, '');
-const first = (s) => clean(s).split(' ')[0];
+const first = firstName;
 const hearts = (f) => '♥'.repeat(Math.floor(f / 2)) + '♡'.repeat(5 - Math.floor(f / 2));
 
 const INTERESTS = ['town', 'business', 'vehicles', 'machines', 'history', 'research', 'food', 'gossip', 'festival', 'trade', 'delivery', 'wildlife', 'baking', 'stories', 'stars', 'sea', 'racing', 'maps', 'mountains', 'plants'];

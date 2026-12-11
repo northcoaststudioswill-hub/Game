@@ -14,6 +14,7 @@ import { NPCS } from '../data/npcs.js';
 import { ARRANGEMENTS, ARRANGE_IDS } from '../data/arrangements.js';
 import { FIGURINES, SETS } from '../data/collections.js';
 import { RECIPES } from '../data/recipes.js';
+import { firstName } from '../core/names.js';
 
 // cat: catalogue tab · r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes
 // mount: 'wall' pieces snap to the nearest wall (y: default height, hw/hh: half width/height) · 'top' pieces need a
@@ -140,7 +141,7 @@ const TUNES = [[0, 4, 7, 12, 7, 4, 0], [7, 5, 4, 2, 0, 2, 4, 0], [0, 0, 7, 7, 9,
 const NEWS = ['Fennel & Co. reports a run on pickling jars.', 'The Mayor reminds everyone that the fountain is not a bath.', 'Lost: one brass spanner, answers to nothing. Return to Oona.', 'A ship was seen off the far coast flying lantern flags.',
   'The café\'s scone of the week is cherry and cardamom.', 'Gardeners: the old almanac says sow your beans after the first warm rain.', 'Someone has been leaving tiny hats on the plaza statues. Police are baffled. We have no police.'];
 
-const first = (nm) => nm.replace(/^(Mayor|Professor) /, '').split(' ')[0];
+const first = firstName;
 // seats you can sit on: how far forward of the piece's centre you sit
 /** What a piece of furniture costs you: Maker perk and town standing take a little off. */
 export const furnCost = (g, def) => Math.round(def.cost * (g.skills && g.skills.any('thrift') ? 0.9 : 1) * (g.standing ? g.standing.discount() : 1));

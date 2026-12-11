@@ -5,8 +5,9 @@
 import { NPC_BY_ID } from '../data/npcs.js';
 import { festivalOn, FEST_HOURS } from './festivals.js';
 import { weekday } from './bandstand.js';
+import { firstName } from '../core/names.js';
 
-const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0] : id);
+const first = firstName;
 const clock = (h) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return `${hh % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${hh >= 12 ? 'pm' : 'am'}`; };
 
 export class Reminders {
@@ -31,7 +32,7 @@ export class Reminders {
     this.t -= dt; if (this.t > 0) return; this.t = 1;
     const g = this.game; if (!g.started) return;
     // the clock tower chimes the hour for anyone in town
-    const hr = Math.floor(g.state.hour); if (this.lastHr !== undefined && hr !== this.lastHr && g.projects && g.projects.isBuilt('clocktower') && g.projects.clock) { const C = g.projects.clock; if (g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - C.x, p.pos.z - C.z) < 90)) { g.audio.sfx('chime'); if (g.audio.sfx && hr % 3 === 0) setTimeout(() => g.audio.sfx('chime'), 450); } } this.lastHr = hr;
+    const hr = Math.floor(g.state.hour); if (this.lastHr !== undefined && hr !== this.lastHr && g.projects && g.projects.isBuilt('clocktower') && g.projects.clock) { const C = g.projects.clock; if (g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - C.x, p.pos.z - C.z) < 90)) { const strikes = hr % 12 || 12; if (hr >= 7 && hr <= 22) for (let i = 0; i < strikes; i++) setTimeout(() => g.audio.sfx('clockbell', { x: C.x, z: C.z }), i * 1100); } } this.lastHr = hr;
     const now = g.state.day + g.state.hour / 24;
     for (const e of this.upcoming()) {
       const lead = e.day + e.h / 24 - now; // in days
@@ -39,7 +40,7 @@ export class Reminders {
       this.said[e.key] = true;
       const soon = lead > 0.05 / 24 ? `at ${clock(e.h)}` : 'now';
       g.toast(null, `⏰ ${e.icon} ${e.text.charAt(0).toUpperCase() + e.text.slice(1)} – ${soon}.`, 'big');
-      if (g.audio) g.audio.sfx('chime');
+      if (g.audio) g.audio.sfx('reminder');
     }
   }
   rows(p) {

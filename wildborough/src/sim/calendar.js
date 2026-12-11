@@ -3,6 +3,7 @@
 // every fifth day. Device → Calendar lists what's coming up.
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
+import { firstName } from '../core/names.js';
 
 export const MONTHS = ['Bloom', 'Sunhigh', 'Ember', 'Mist'];
 export const MONTH_LEN = 28;
@@ -27,7 +28,7 @@ export class Calendar {
   morning() {
     const g = this.game, ids = this.birthdayOn(g.state.day);
     for (const id of ids) {
-      const n = NPC_BY_ID[id], first = n.name.split(' ')[0].replace(/"/g, '');
+      const n = NPC_BY_ID[id], first = firstName(n);
       g.toast(null, `🎂 It's ${first}'s birthday today! A gift means three times as much.`, 'big');
       g.log(`${first}'s birthday.`);
     }
@@ -46,7 +47,7 @@ export class Calendar {
     rows.push({ head: `${MONTHS[c.month]} ${c.date} · year ${c.year} · day ${day}` });
     for (let i = 0; i < 14; i++) {
       const d = day + i, cd = dateOf(d), bits = [];
-      for (const id of this.birthdayOn(d)) bits.push(`🎂 ${NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '')}'s birthday`);
+      for (const id of this.birthdayOn(d)) bits.push(`🎂 ${firstName(NPC_BY_ID[id])}'s birthday`);
       const fe = g.festivals && g.festivals.on(d); if (fe) bits.push(`${fe.icon} ${fe.name} at the plaza (9am–6pm)`);
       if (d % 5 === 0) bits.push('🏮 Lantern Night at the plaza (from 7pm)');
       if (g.weather && i <= 1) bits.push(`${i ? 'Tomorrow' : 'Today'}: ${g.weather.forecastText(i ? undefined : g.weather.today)}`);
@@ -56,7 +57,7 @@ export class Calendar {
     if (g.festivals) { rows.push({ head: 'Festivals' }); rows.push(...g.festivals.rows()); }
     rows.push({ head: 'Birthdays' });
     for (const [m, name] of MONTHS.entries()) {
-      const list = Object.entries(BIRTHDAYS).filter(([, b]) => b[0] === m).sort((a, b) => a[1][1] - b[1][1]).map(([id, b]) => `${NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '')} (${b[1]})`);
+      const list = Object.entries(BIRTHDAYS).filter(([, b]) => b[0] === m).sort((a, b) => a[1][1] - b[1][1]).map(([id, b]) => `${firstName(NPC_BY_ID[id])} (${b[1]})`);
       rows.push({ label: name, sub: list.join(' · ') });
     }
     return rows;

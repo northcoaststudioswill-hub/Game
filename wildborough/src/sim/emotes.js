@@ -1,6 +1,7 @@
 // Emotes: wave, cheer, dance, sit on the grass, and a high five with your partner (or a resident who likes you).
 // D-pad down / ↓ / the ☺ touch button opens the menu. Dance and sit last until you move.
 import * as THREE from 'three';
+import { firstName } from '../core/names.js';
 
 export class Emotes {
   constructor(game) { this.game = game; this.timers = []; }
@@ -26,7 +27,7 @@ export class Emotes {
     ];
     if (g.pastimes && g.pastimes.data.kite) o.push({ label: '🪁 Fly your kite', hint: g.pastimes.flyWhy(p) || 'Hold the spool and tug when the line is taut', disabled: !!g.pastimes.flyWhy(p), fn: () => { g.dialogue.close(p); g.pastimes.fly(p); } });
     if (q) o.unshift({ label: `✋ High five ${q.name}`, fn: () => { g.dialogue.close(p); this.highFive(p, q); } });
-    else if (n) o.unshift({ label: `✋ High five ${n.def.name.split(' ')[0]}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
+    else if (n) o.unshift({ label: `✋ High five ${firstName(n.def)}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
     if (g.wildlife.companions && g.wildlife.companions[p.slot]) o.push({ label: '🎶 Whistle for your companion', fn: () => { g.dialogue.close(p); g.wildlife.whistle(p); } });
     o.push({ label: '👕 Wardrobe · recolour clothes', fn: () => { g.dialogue.close(p); g.wardrobe.open(p); }, disabled: p.mode !== 'foot' });
     o.push({ label: '🔨 Build mode', fn: () => { g.dialogue.close(p); g.builder.open(p); }, disabled: (p.loc !== 'world' && p.loc !== 'home') || p.mode !== 'foot' });
@@ -63,7 +64,7 @@ export class Emotes {
     this.later(0.5, () => this.slap(p, n.pos));
     this.later(1.3, () => { if (n.talkingTo === p) n.talkingTo = null; });
     rec.hfDay = rec.hfDay || [-1, -1];
-    if (rec.hfDay[p.slot] !== g.state.day) { rec.hfDay[p.slot] = g.state.day; g.npcs.befriend(n.id, p.slot, 0.5); this.later(0.7, () => g.toast(p, `✋ ${n.def.name.split(' ')[0]} grins. Friendship +`)); }
+    if (rec.hfDay[p.slot] !== g.state.day) { rec.hfDay[p.slot] = g.state.day; g.npcs.befriend(n.id, p.slot, 0.5); this.later(0.7, () => g.toast(p, `✋ ${firstName(n.def)} grins. Friendship +`)); }
   }
   slap(p, other) {
     const g = this.game, mid = new THREE.Vector3().addVectors(p.pos, other).multiplyScalar(0.5); mid.y += 1.9;

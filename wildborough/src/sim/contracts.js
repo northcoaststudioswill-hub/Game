@@ -10,6 +10,7 @@ import { createProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, torus, sphere, cone } from '../gen/geo.js';
 import { rng, pick, dist, clamp } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const CARGO_COLORS = ['terracotta', 'teal', 'mustard', 'plum', 'moss'];
 const DELIVERY_SPOTS = ['cafe', 'store', 'bakery', 'inn', 'garage', 'museum', 'hall', 'depot', 'res1', 'res2', 'res3', 'pier', 'lighthouse', 'home'];
@@ -37,7 +38,7 @@ export class Contracts {
     } else if (type === 'fetch') {
       const n = o.npc || pick(r, NPCS.filter((x) => x.likes.length)).id; const def = NPC_BY_ID[n]; const item = o.item || pick(r, def.likes.filter((i) => ITEMS[i]));
       if (!item) return null;
-      Object.assign(c, { npc: n, item, reward: o.reward || ITEMS[item].value * 3 + 25, title: `${def.name.split(' ')[0]} wants ${ITEMS[item].name}`, desc: `Bring ${ITEMS[item].name} to ${def.name}. ${def.role}s are particular.` });
+      Object.assign(c, { npc: n, item, reward: o.reward || ITEMS[item].value * 3 + 25, title: `${firstName(def)} wants ${ITEMS[item].name}`, desc: `Bring ${ITEMS[item].name} to ${def.name}. ${def.role}s are particular.` });
     } else if (type === 'photo') {
       const sp = o.species || pick(r, Object.keys(SPECIES).filter((s) => s !== 'rustmite'));
       Object.assign(c, { species: sp, reward: o.reward || 45, title: `Field photo: ${SPECIES[sp].name}`, desc: `Sable wants a fresh Field Lens observation of a ${SPECIES[sp].name}.` });
@@ -102,7 +103,7 @@ export class Contracts {
           act: (p) => { if (p.carry && p.carry.contract === c.id) { p.carry = null; p.anim.stopAction('carry'); this.delivered(c, p); } else { const v = this.vehicleWith(c, tp); if (v) { v.cargo = v.cargo.filter((x) => x.contract !== c.id || (this.delivered(c, p), false)); g.vehicles.refreshCargo(v); } } } });
       } else if (c.type === 'fetch') {
         const n = g.npcs.byId[c.npc];
-        g.interactions.add({ id: 'ct_fetch' + c.id, pos: () => (n.visible ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : null), get loc() { return n.loc || 'world'; }, r: 2.6, prio: 1, label: (p) => (p.hasItem(c.item) ? `Give ${ITEMS[c.item].name} to ${n.def.name.split(' ')[0]}` : null), act: (p) => { p.give(c.item, -1); this.complete(c, p); } });
+        g.interactions.add({ id: 'ct_fetch' + c.id, pos: () => (n.visible ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : null), get loc() { return n.loc || 'world'; }, r: 2.6, prio: 1, label: (p) => (p.hasItem(c.item) ? `Give ${ITEMS[c.item].name} to ${firstName(n.def)}` : null), act: (p) => { p.give(c.item, -1); this.complete(c, p); } });
       } else if (c.type === 'survey') {
         const z = g.world.zones[c.place] || PLACES[c.place]; const x = z[0], zz = z[1];
         this.beacon('s' + c.id, x, zz, col);

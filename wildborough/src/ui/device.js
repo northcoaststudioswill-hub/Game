@@ -22,6 +22,7 @@ import { REBIND, kb1Code, keyLabel as codeLabel, bindKb1, applyKb1 } from '../in
 import { fmt, glyph, label as keyLabel, CONTROLS, kind as srcKind } from './glyphs.js';
 import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const TABS = [
   ['today', 'Today'], ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['friends', 'Friends'], ['catalogue', 'Catalogue'], ['cozy', 'Cozy'], ['pack', 'Pack'], ['skills', 'Skills'], ['calendar', 'Calendar'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
@@ -185,7 +186,7 @@ export class Device {
     for (const [id, def] of Object.entries(BUSINESSES)) {
       const b = E.biz(id), ready = E.bizReady(id);
       if (!ready) { rows.push({ label: def.name, sub: `Build the ${BUILD[def.needs].name} to open. ${def.desc}`, right: 'Locked' }); continue; }
-      const staff = b.staff.map((n) => NPC_BY_ID[n].name.split(' ')[0]).join(', ') || 'no staff (only earns while you\'re nearby)';
+      const staff = b.staff.map((n) => firstName(NPC_BY_ID[n])).join(', ') || 'no staff (only earns while you\'re nearby)';
       rows.push({ head: def.name });
       rows.push({ label: b.open ? 'Open for business' : 'Closed', sub: `Today ${fmtMoney(b.today)} · total ${fmtMoney(b.earned)} · served ${b.served} · rep ${Math.round(b.reputation)}`, right: b.open ? 'Close' : 'Open', fn: () => { b.open = !b.open; g.log(`${def.name} ${b.open ? 'opened' : 'closed'}.`, p); if (id === 'courier') E.updateCourierVan(); } });
       rows.push({ label: `Pricing: ${PRICE_NAMES(id)[b.price]}`, sub: 'Lower prices bring more customers and reputation; higher prices earn more each.', right: 'Change', fn: () => { b.price = (b.price + 1) % 3; } });

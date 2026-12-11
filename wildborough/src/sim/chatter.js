@@ -3,6 +3,7 @@
 // the newcomers at Brightwater.
 import * as THREE from 'three';
 import { dist, dampAngle } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TEX = new Map();
@@ -90,7 +91,7 @@ export class Chatter {
       // overhearing: a player standing close catches one line (not too often)
       if (!c.heard && c.t > 1.2 && this.overT <= 0) {
         const p = g.players.find((q) => q && q.loc === 'world' && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
-        if (p) { c.heard = true; this.overT = 22; g.toast(p, `${s.def.name.split(' ')[0]}: “${c.topic[1]()}”`); }
+        if (p) { c.heard = true; this.overT = 22; g.toast(p, `${firstName(s.def)}: “${c.topic[1]()}”`); }
       }
     }
   }

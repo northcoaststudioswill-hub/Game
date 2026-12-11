@@ -7,6 +7,7 @@ import { dist, inHoursSafe } from '../core/util.js';
 import { createProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
 import { part, sphere, cyl, roundedBox } from '../gen/geo.js';
+import { firstName } from '../core/names.js';
 
 export class Quests {
   constructor(game) {
@@ -34,7 +35,7 @@ export class Quests {
     const g = this.game, d = QUESTS[id];
     this.Q[id] = { step: 0, day: g.state.day, by: p.slot };
     p.rec.track = id;
-    g.toast(null, `📜 New request: ${d.title} (${g.npcs.byId[d.npc].def.name.split(' ')[0]})`, 'big');
+    g.toast(null, `📜 New request: ${d.title} (${firstName(g.npcs.byId[d.npc].def)})`, 'big');
     p.rec.journal.unshift({ day: g.state.day, text: `Agreed to help with “${d.title}”.` });
     g.audio.sfx('chime'); this.refreshWorld();
   }
@@ -57,8 +58,8 @@ export class Quests {
     for (const [it, k] of Object.entries(r.items || {})) p.give(it, k);
     if (r.hearts) for (const s of [0, 1]) g.npcs.befriend(d.npc, s, r.hearts);
     g.npcs.remember(d.npc, `${p.name} helped me with ${d.title.toLowerCase()}`);
-    g.npcs.rememberAll(`${p.name} helped ${n.def.name.split(' ')[0]} – ${d.title.toLowerCase()}`, (m) => m.id !== d.npc && Math.random() < 0.4);
-    p.rec.journal.unshift({ day: g.state.day, text: `Finished “${d.title}” for ${n.def.name.split(' ')[0]}.` });
+    g.npcs.rememberAll(`${p.name} helped ${firstName(n.def)} – ${d.title.toLowerCase()}`, (m) => m.id !== d.npc && Math.random() < 0.4);
+    p.rec.journal.unshift({ day: g.state.day, text: `Finished “${d.title}” for ${firstName(n.def)}.` });
     g.state.stats.requests = (g.state.stats.requests || 0) + 1;
     for (const pl of g.players) if (pl && pl.rec.track === id) pl.rec.track = null;
     g.banner(null, d.title, `Request complete${r.funds ? ` · ◈${r.funds}` : ''}`); g.audio.sfx('fanfare'); g.share(p, `${p.name} finished “${d.title}”.`);

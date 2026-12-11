@@ -5,9 +5,10 @@
 // clear; get knocked flat and the nearest neighbour runs over to help you up. Everything is gentle – nobody holds
 // a grudge for long. Lines appear in little speech balloons over their heads.
 import * as THREE from 'three';
+import { firstName } from '../core/names.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const first = (n) => n.def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0];
+const first = firstName;
 
 // ---- speech balloons: a rounded card with the line, a tail, and the speaker's colour on the border
 const TEX = new Map();

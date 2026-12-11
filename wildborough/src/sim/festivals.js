@@ -15,6 +15,7 @@ import { NPC_BY_ID } from '../data/npcs.js';
 import { icon } from '../ui/icons.js';
 import { dateOf, MONTHS, MONTH_LEN } from './calendar.js';
 import { rng, dist, fmtMoney } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 export const FEST_DATE = 14, FEST_HOURS = [9, 18];
 const PLAZA = { x: 6, z: 10 }, BOOTH = { x: 17, z: 3 };
@@ -29,7 +30,7 @@ export const FESTIVALS = [
     how: 'Twelve frost lanterns are hidden around town. Find as many as you can before 6pm.', rivals: [['kit', 50, 90], ['dash', 40, 80], ['sable', 40, 80], ['pim', 20, 60]] },
 ];
 const PRIZES = [250, 120, 60];
-const firstName = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '') : id);
+
 const inSeason = (id, m) => { const it = ITEMS[id]; if (!it) return false; if (it.season === m) return true; const S = { strawbell: 0, sunmelon: 1, squash: 2, frostkale: 3, petalperch: 0, sunfish: 1, amberjack: 2, icefin: 3 }; return S[id] === m; };
 
 /** The festival held on a day, or null. */
@@ -71,7 +72,7 @@ export class Festivals {
     for (const l of this.fair.lanterns) if (l.obj) { l.obj.rotation.y += dt; l.obj.position.y = l.y + 0.6 + Math.sin(this.fair.t * 2 + l.x) * 0.12; }
     // arriving at the fair: the town notices
     for (const p of g.players) if (p && p.loc === 'world' && !this.fair.seen[p.slot] && dist(p.pos.x, p.pos.z, PLAZA.x, PLAZA.z) < 22) {
-      this.fair.seen[p.slot] = true; g.state.reputation = (g.state.reputation || 0) + 2;
+      this.fair.seen[p.slot] = true; if (g.standing) g.standing.add(2); else g.state.reputation = (g.state.reputation || 0) + 2;
       g.toast(p, `${this.today.icon} Welcome to the ${this.today.name}! The judge's booth is by the fountain. (+Reputation)`, 'big');
       g.npcs.rememberAll(`${p.name} came to the ${this.today.name}`, (n) => n.visible && dist(n.pos.x, n.pos.z, PLAZA.x, PLAZA.z) < 30);
     }

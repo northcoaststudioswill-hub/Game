@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { SCENES, SCENES2 } from '../data/scenes.js';
 import { fmt } from './glyphs.js';
 import { fmtMoney, pick } from '../core/util.js';
+import { firstName } from '../core/names.js';
 
 const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['bait', 4], ['fish', 12], ['bandage', 20]] };
 const ROLE_BIZ = { mechanic: 'repair', keeper: 'sanctuary', driver: 'courier', researcher: 'lab' };
@@ -44,7 +45,7 @@ export class Dialogue {
   // ------------------------------------------------------------------ entry points
   open(p, n) {
     const g = this.game, rec = g.npcs.rec(n.id), st = g.state;
-    if (n.talkingTo && n.talkingTo !== p) { g.toast(p, `${n.def.name.split(' ')[0]} is talking with ${n.talkingTo.name}.`); return; }
+    if (n.talkingTo && n.talkingTo !== p) { g.toast(p, `${firstName(n.def)} is talking with ${n.talkingTo.name}.`); return; }
     n.talkingTo = p; n.talkLine = 2;
     g.story.onTalk(p, n.id);
     const first = !rec.met; rec.met = rec.met || {}; const metMe = rec.met[p.slot]; rec.met[p.slot] = true;
@@ -93,9 +94,9 @@ export class Dialogue {
       if (fl >= 8) o.push({ label: '🌟 Ask a favour', fn: () => F.favour(p, n) });
     }
     const sc = SCENES[n.id], seen = rec.scenes || (rec.scenes = [false, false]);
-    if (sc && !seen[p.slot] && (rec.friendship[p.slot] || 0) >= 6) o.unshift({ label: `💛 Spend some time with ${def.name.split(' ')[0].replace(/"/g, '')}`, fn: () => this.scene(p, n, sc) });
+    if (sc && !seen[p.slot] && (rec.friendship[p.slot] || 0) >= 6) o.unshift({ label: `💛 Spend some time with ${firstName(def)}`, fn: () => this.scene(p, n, sc) });
     const sc2 = SCENES2[n.id], seen2 = rec.scenes2 || (rec.scenes2 = [false, false]);
-    if (sc2 && seen[p.slot] && !seen2[p.slot] && (rec.friendship[p.slot] || 0) >= 9) o.unshift({ label: `💞 ${def.name.split(' ')[0].replace(/"/g, '')} wants to show you something`, fn: () => this.scene(p, n, sc2, 2) });
+    if (sc2 && seen[p.slot] && !seen2[p.slot] && (rec.friendship[p.slot] || 0) >= 9) o.unshift({ label: `💞 ${firstName(def)} wants to show you something`, fn: () => this.scene(p, n, sc2, 2) });
     if (g.calendar && g.calendar.isBirthday(n.id) && rec['wished' + p.slot] !== st.day) o.unshift({ label: '🎂 Wish them a happy birthday', fn: () => { rec['wished' + p.slot] = st.day; g.npcs.befriend(n.id, p.slot, 0.75); p.dialog.text = pick(Math.random, ['You remembered! That makes my whole day.', 'Oh, stop it. …No, don\'t stop it.', 'Another year older and still the best in the valley!']); n.anim.play('celebrate', 1.2); g.audio.sfx('cheer', n.pos); this.npcOptions(p); } });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
@@ -111,7 +112,7 @@ export class Dialogue {
     if (def.hire) {
       const biz = ROLE_BIZ[def.hire.role];
       const ready = biz === 'lab' ? g.economy.isBuilt('researchDesk') : biz && g.economy.bizReady(biz);
-      if (rec.employer) o.push({ label: `Let ${def.name.split(' ')[0]} go (${rec.employer === 'lab' ? 'research' : BUSINESSES[rec.employer].name})`, fn: () => { g.economy.fire(n.id); p.dialog.text = 'Oh. Well – it was good while it lasted. Call me if you need me.'; this.npcOptions(p); } });
+      if (rec.employer) o.push({ label: `Let ${firstName(def)} go (${rec.employer === 'lab' ? 'research' : BUSINESSES[rec.employer].name})`, fn: () => { g.economy.fire(n.id); p.dialog.text = 'Oh. Well – it was good while it lasted. Call me if you need me.'; this.npcOptions(p); } });
       else if (ready) o.push({ label: (rec.friendship[p.slot] || 0) >= 2 ? `Offer a job: ${def.hire.role} (◈${def.hire.wage}/day)` : `Offer a job (needs ♥)`, fn: () => this.hire(p, biz) });
     }
     if (n.id === 'oona' && !st.flags.ownCar) o.push({ label: 'Ask about the Pebble Coupe', fn: () => { p.dialog.text = 'The teal coupe on my lot – ◈600 and she\'s yours. Walk up and press [act] on her.'; } });
@@ -150,10 +151,10 @@ export class Dialogue {
     this.say(p, `${n.def.name} · ${sc.title}`, lines, () => {
       (tier === 2 ? rec.scenes2 : rec.scenes)[p.slot] = true;
       const [it, k] = sc.reward;
-      if (it === 'money') g.addFunds(k, `${n.def.name.split(' ')[0]}'s gift`); else { p.give(it, k); g.toast(p, `+${k} ${ITEMS[it].name}`); }
+      if (it === 'money') g.addFunds(k, `${firstName(n.def)}'s gift`); else { p.give(it, k); g.toast(p, `+${k} ${ITEMS[it].name}`); }
       g.npcs.befriend(n.id, p.slot, 1); g.npcs.remember(n.id, `${p.name} and I had a real talk`);
       p.rec.journal.unshift({ day: g.state.day, text: sc.note });
-      g.banner(p, `${tier === 2 ? '💞' : '💛'} ${sc.title}`, tier === 2 ? `You and ${n.def.name.split(' ')[0].replace(/"/g, '')} are best friends now.` : `You and ${n.def.name.split(' ')[0].replace(/"/g, '')} are closer now.`);
+      g.banner(p, `${tier === 2 ? '💞' : '💛'} ${sc.title}`, tier === 2 ? `You and ${firstName(n.def)} are best friends now.` : `You and ${firstName(n.def)} are closer now.`);
       g.audio.sfx('goal', p.pos);
     });
   }
