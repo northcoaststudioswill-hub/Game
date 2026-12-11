@@ -157,7 +157,7 @@ basement(A){
  const cans=grp(g,4.95,0,-5.1);[[0,0,'#d84040',0],[0,.36,'#e8e8e4',0],[-.34,0,'#3a6ad0',0],[0,-.36,'#e8b830',0],[-.17,.18,'#4a9a5a',.31]].forEach(q=>{mk(gCyl(1,1,14),q[2],cans,q[0],q[3]+.155,q[1],.16,.31,.16);mk(gCyl(1,1,14),'#c8c8cc',cans,q[0],q[3]+.315,q[1],.165,.012,.165)});
  const dark=[-3.2,-7.6].map(z=>{const m=new T3.Mesh(new T3.PlaneGeometry(1.14,.54),new T3.MeshBasicMaterial({color:0x080c18,transparent:true,opacity:0}));m.position.set(A.hw-.07,2.0,z);m.rotation.y=-Math.PI/2;g.add(m);return m});let mk0=0;
  return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',
-  tick(t){blades.rotation.x=t*13;swb.rotation.z=Math.sin(t*1.3)*.13;const u=(t*.6)%1;dripG.position.y=H-.25-(H-.3)*u*u;dripG.visible=u<.97;const fl=mk0>.7&&Math.sin(t*29)>.95&&Math.sin(t*3.1)>0?.35:1;p1.intensity=(.9+.3*mk0)*fl;p2.intensity=(.9+.3*mk0)*(mk0>.85&&Math.sin(t*23+2)>.97?.3:1)},
+  tick(t){blades.rotation.x=t*13;swb.rotation.z=Math.sin(t*1.3)*.13;const u=(t*.6)%1;dripG.position.y=H-.25-(H-.3)*u*u;dripG.visible=u<.97;/* no flicker: Will did not like the lights flashing late in the game */p1.intensity=.9+.3*mk0;p2.intensity=.9+.3*mk0},
   mood(k){mk0=k;dark.forEach(m=>m.material.opacity=k*.92);lights[0].intensity=.62-.2*k;lights[1].intensity=.5-.3*k}}},
 
 /* ================= THE SIDE LOT ================= */

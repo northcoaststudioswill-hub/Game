@@ -121,7 +121,7 @@ const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'AIMED',d
 const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher. minus is the third base side */
 
 /* tunables */
-const TUNE={kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:.92,spw:.45,
+const TUNE={tie:.28,kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1,snag:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:.92,spw:.45,
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
 /* =====================================================================
@@ -307,12 +307,15 @@ class Game{
   const tq=1-ad/ww;res.perfect=ad<=pw&&loc<.04;
   const hz=loc<.001?hotCold(b)[TRK.cell(this,F.x,F.y)]||0:0;res.hz=hz;
   const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch)*(hz>0?1.14:hz<0?.84:1),0,1);
-  let dir=this.batAim*AIMDEG+dt*230,sp,la,kind=type==='soft'?'roll':type==='aim'?'place':'drive',chop=0,spin=0;
+  /* Will: "way too many hits are just line drives back to the pitcher." Nobody bunts it straight back on purpose. With the aim in the middle the ball goes with the pitch:
+     an inside one is pulled, an outside one pushed, and one down the pipe goes a little to one side or the other. With the aim set, the pitch still nudges it. */
+  const lx=clamp(F.x/this.zone.x,-1.3,1.3),side=Math.abs(lx)>.08?Math.sign(lx):(RND()<.5?-1:1),spray=this.batAim===0?side*(8+Math.abs(lx)*11):lx*5;
+  let dir=this.batAim*AIMDEG+dt*230+spray,sp,la,kind=type==='soft'?'roll':type==='aim'?'place':'drive',chop=0,spin=0;
   if(tq<.22&&RND()<.55){/* fouled back: mostly a tip into the dirt behind the plate, now and then a pop the catcher can get under */const up=RND()<.28;dir=180+rnd(-50,50);sp=up?rnd(3,5):rnd(4,7);la=up?rnd(40,62):rnd(-12,6);kind='back'}
   else if(type==='soft'){dir+=gauss()*8*(1.3-q);sp=1.7+rnd(1.2)+(1-q)*1.8;la=rnd(4,16)}
   else if(type==='aim'){dir+=gauss()*3.4*(1.35-q)*(QK(b)==='yep'?.4:1);sp=5.4+1.2*st.pop+rnd(.6)+(1-q)*.6;la=rnd(3,10)}
   else{dir+=gauss()*(this.solo?13:8.5)*(1.4-q);sp=6.0+3.0*st.pop+1.8*q+(res.perfect?.8:0);
-   la=res.perfect?rnd(19,29):(F.y-.8)*38+rnd(-8,22);if(this.arena.ceil>50&&res.perfect)la+=9}
+   /* a power bunt that is not perfect is mostly on the floor now, not on a line at somebody's chest */la=res.perfect?rnd(19,29):(F.y-.8)*30+rnd(-15,13);if(this.arena.ceil>50&&res.perfect)la+=9}
   if(sup){sp*=type==='power'?1.2:1.08;if(type==='power')la=clamp(la,18,this.arena.ceil>50?40:27)}
   if(this.solo)sp*=type==='power'&&res.perfect?TUNE.spow:TUNE.sball;
   la=clamp(la,-6,58);
@@ -480,7 +483,11 @@ class Game{
  tagBase(b,f){
   let did=false;
   for(const r of this.runners.slice()){if(r.st!=='run'||r.target!==b||r.from>=b)continue;
-   if(QK(r.ch)==='house'&&((b-r.from)-r.f)*SEG<.5){this.emit('house',{ch:r.ch});continue}
+   const gap=((b-r.from)-r.f)*SEG;
+   if(QK(r.ch)==='house'&&gap<.8){this.emit('house',{ch:r.ch});continue}
+   /* Will: "sometimes they look safe when they get out." The tie goes to the runner: within a stride of the bag when the ball gets there, he is in. */
+   if(gap<TUNE.tie){this.emit('close',{ch:r.ch,b,safe:true});continue}
+   if(gap<TUNE.tie+.7)this.emit('close',{ch:r.ch,b,safe:false});
    if(r.isBatter){this.out(r,'base',b);did=true}
    else if(this.forced(r)){this.out(r,'force',b);did=true}
    else{this.holdBack(r);this.emit('hold',{ch:r.ch,b,to:r.target});did=true}}
@@ -533,6 +540,8 @@ class Game{
    f.x=clamp(f.x,-this.arena.hw+.4,this.arena.hw-.4);f.z=clamp(f.z,-this.arena.depth+.4,this.arena.back-.3);
    if(B.st==='loose'){const bd=hyp(B.x-f.x,B.z-f.z);
     if(!B.grounded&&bd<.64&&B.y<2.2*f.ch.sc+.25&&B.y>.2&&L.t>(L.res&&L.res.kind==='back'?.5:.12)){/* caught on the fly (a tip straight back is past the catcher before he can close the glove) */
+     /* a hard one straight back at the man who has just thrown it: he snags it some of the time, and the rest of the time it goes off him and is live */
+     if(f.role==='P'&&!L.cb&&L.t<.8&&hyp(B.vx,B.vz)>5.6&&L.res&&L.res.kind!=='pop'){L.cb=1;if(QK(f.ch)!=='steady'&&RND()>(.22+.4*this.st(f.ch).glove)*TUNE.kind.snag){B.grounded=true;B.touched=true;if(B.fair===null)B.fair=true;const a=rnd(-1.2,1.2),s0=hyp(B.vx,B.vz)*rnd(.16,.3);B.vx=Math.sin(a)*s0+rnd(-.6,.6);B.vz=Math.abs(Math.cos(a)*s0)*(RND()<.5?1:-1);B.vy=rnd(1.2,2.4);f.react=.38;f.anim='catch';f.at=0;this.emit('deflect',{f:f.ch});this.traj=this.predict();this.traj.forEach(s2=>s2.t+=L.t);L.assign=0;continue}}
      /* a pop up hangs long enough to think about: now and then it is dropped, and a dropped one is a live ball */
      if(L.res&&L.res.kind==='pop'&&!L.muff&&B.z<.25&&Math.abs(B.x)<=-B.z+.35){L.muff=1;if(QK(f.ch)!=='steady'&&RND()<(.05+(1-this.st(f.ch).glove)*.13)*TUNE.kind.muff){B.grounded=true;B.touched=true;B.fair=true;B.vy=1.6;B.vx=rnd(-1.6,1.6);B.vz=rnd(-1.6,1.6);f.react=.45;f.anim='catch';f.at=0;this.emit('muff',{f:f.ch});this.traj=this.predict();this.traj.forEach(s2=>s2.t+=L.t);L.assign=0;continue}}
      B.st='held';f.has=true;this.holder=i;f.anim=B.y>1.45*f.ch.sc?'leap':'catch';f.at=0;this.emit('flyout',{f:f.ch,ch:this.batter});this.box(this.batter).ab++;
@@ -547,7 +556,7 @@ class Game{
    else if(h.act&&h.act.k==='tag'){const r=h.act.r;if(r.st!=='run'){h.act=null}else{const p=this.rpos(r);h.tx=p.x;h.tz=p.z}}
    /* a tag on the man */
    for(const r of this.runners){if(r.st!=='run'||r.delay>0)continue;if(r.f<.05&&!(r.isBatter&&r.from===0))continue;const p=this.rpos(r);
-    if(hyp(p.x-h.x,p.z-h.z)<.62){h.anim='tag';h.at=0;this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
+    if(hyp(p.x-h.x,p.z-h.z)<.5){h.anim='tag';h.at=0;this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
    if(!h.act){let c=null;
     if(this.def.human){if(L.cmd){c=L.cmd;L.cmd=null}else if(this.assist&&L.t-L.pickT>.2&&!L.coach){c=this.cpuField(h);if(c){L.coach=true;this.emit('coach')}}}
     else c=this.cpuField(h);

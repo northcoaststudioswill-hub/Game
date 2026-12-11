@@ -450,7 +450,7 @@ const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'AIMED',d
 const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher. minus is the third base side */
 
 /* tunables */
-const TUNE={kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:.92,spw:.45,
+const TUNE={tie:.28,kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1,snag:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:.92,spw:.45,
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
 /* =====================================================================
@@ -636,12 +636,15 @@ class Game{
   const tq=1-ad/ww;res.perfect=ad<=pw&&loc<.04;
   const hz=loc<.001?hotCold(b)[TRK.cell(this,F.x,F.y)]||0:0;res.hz=hz;
   const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch)*(hz>0?1.14:hz<0?.84:1),0,1);
-  let dir=this.batAim*AIMDEG+dt*230,sp,la,kind=type==='soft'?'roll':type==='aim'?'place':'drive',chop=0,spin=0;
+  /* Will: "way too many hits are just line drives back to the pitcher." Nobody bunts it straight back on purpose. With the aim in the middle the ball goes with the pitch:
+     an inside one is pulled, an outside one pushed, and one down the pipe goes a little to one side or the other. With the aim set, the pitch still nudges it. */
+  const lx=clamp(F.x/this.zone.x,-1.3,1.3),side=Math.abs(lx)>.08?Math.sign(lx):(RND()<.5?-1:1),spray=this.batAim===0?side*(8+Math.abs(lx)*11):lx*5;
+  let dir=this.batAim*AIMDEG+dt*230+spray,sp,la,kind=type==='soft'?'roll':type==='aim'?'place':'drive',chop=0,spin=0;
   if(tq<.22&&RND()<.55){/* fouled back: mostly a tip into the dirt behind the plate, now and then a pop the catcher can get under */const up=RND()<.28;dir=180+rnd(-50,50);sp=up?rnd(3,5):rnd(4,7);la=up?rnd(40,62):rnd(-12,6);kind='back'}
   else if(type==='soft'){dir+=gauss()*8*(1.3-q);sp=1.7+rnd(1.2)+(1-q)*1.8;la=rnd(4,16)}
   else if(type==='aim'){dir+=gauss()*3.4*(1.35-q)*(QK(b)==='yep'?.4:1);sp=5.4+1.2*st.pop+rnd(.6)+(1-q)*.6;la=rnd(3,10)}
   else{dir+=gauss()*(this.solo?13:8.5)*(1.4-q);sp=6.0+3.0*st.pop+1.8*q+(res.perfect?.8:0);
-   la=res.perfect?rnd(19,29):(F.y-.8)*38+rnd(-8,22);if(this.arena.ceil>50&&res.perfect)la+=9}
+   /* a power bunt that is not perfect is mostly on the floor now, not on a line at somebody's chest */la=res.perfect?rnd(19,29):(F.y-.8)*30+rnd(-15,13);if(this.arena.ceil>50&&res.perfect)la+=9}
   if(sup){sp*=type==='power'?1.2:1.08;if(type==='power')la=clamp(la,18,this.arena.ceil>50?40:27)}
   if(this.solo)sp*=type==='power'&&res.perfect?TUNE.spow:TUNE.sball;
   la=clamp(la,-6,58);
@@ -809,7 +812,11 @@ class Game{
  tagBase(b,f){
   let did=false;
   for(const r of this.runners.slice()){if(r.st!=='run'||r.target!==b||r.from>=b)continue;
-   if(QK(r.ch)==='house'&&((b-r.from)-r.f)*SEG<.5){this.emit('house',{ch:r.ch});continue}
+   const gap=((b-r.from)-r.f)*SEG;
+   if(QK(r.ch)==='house'&&gap<.8){this.emit('house',{ch:r.ch});continue}
+   /* Will: "sometimes they look safe when they get out." The tie goes to the runner: within a stride of the bag when the ball gets there, he is in. */
+   if(gap<TUNE.tie){this.emit('close',{ch:r.ch,b,safe:true});continue}
+   if(gap<TUNE.tie+.7)this.emit('close',{ch:r.ch,b,safe:false});
    if(r.isBatter){this.out(r,'base',b);did=true}
    else if(this.forced(r)){this.out(r,'force',b);did=true}
    else{this.holdBack(r);this.emit('hold',{ch:r.ch,b,to:r.target});did=true}}
@@ -862,6 +869,8 @@ class Game{
    f.x=clamp(f.x,-this.arena.hw+.4,this.arena.hw-.4);f.z=clamp(f.z,-this.arena.depth+.4,this.arena.back-.3);
    if(B.st==='loose'){const bd=hyp(B.x-f.x,B.z-f.z);
     if(!B.grounded&&bd<.64&&B.y<2.2*f.ch.sc+.25&&B.y>.2&&L.t>(L.res&&L.res.kind==='back'?.5:.12)){/* caught on the fly (a tip straight back is past the catcher before he can close the glove) */
+     /* a hard one straight back at the man who has just thrown it: he snags it some of the time, and the rest of the time it goes off him and is live */
+     if(f.role==='P'&&!L.cb&&L.t<.8&&hyp(B.vx,B.vz)>5.6&&L.res&&L.res.kind!=='pop'){L.cb=1;if(QK(f.ch)!=='steady'&&RND()>(.22+.4*this.st(f.ch).glove)*TUNE.kind.snag){B.grounded=true;B.touched=true;if(B.fair===null)B.fair=true;const a=rnd(-1.2,1.2),s0=hyp(B.vx,B.vz)*rnd(.16,.3);B.vx=Math.sin(a)*s0+rnd(-.6,.6);B.vz=Math.abs(Math.cos(a)*s0)*(RND()<.5?1:-1);B.vy=rnd(1.2,2.4);f.react=.38;f.anim='catch';f.at=0;this.emit('deflect',{f:f.ch});this.traj=this.predict();this.traj.forEach(s2=>s2.t+=L.t);L.assign=0;continue}}
      /* a pop up hangs long enough to think about: now and then it is dropped, and a dropped one is a live ball */
      if(L.res&&L.res.kind==='pop'&&!L.muff&&B.z<.25&&Math.abs(B.x)<=-B.z+.35){L.muff=1;if(QK(f.ch)!=='steady'&&RND()<(.05+(1-this.st(f.ch).glove)*.13)*TUNE.kind.muff){B.grounded=true;B.touched=true;B.fair=true;B.vy=1.6;B.vx=rnd(-1.6,1.6);B.vz=rnd(-1.6,1.6);f.react=.45;f.anim='catch';f.at=0;this.emit('muff',{f:f.ch});this.traj=this.predict();this.traj.forEach(s2=>s2.t+=L.t);L.assign=0;continue}}
      B.st='held';f.has=true;this.holder=i;f.anim=B.y>1.45*f.ch.sc?'leap':'catch';f.at=0;this.emit('flyout',{f:f.ch,ch:this.batter});this.box(this.batter).ab++;
@@ -876,7 +885,7 @@ class Game{
    else if(h.act&&h.act.k==='tag'){const r=h.act.r;if(r.st!=='run'){h.act=null}else{const p=this.rpos(r);h.tx=p.x;h.tz=p.z}}
    /* a tag on the man */
    for(const r of this.runners){if(r.st!=='run'||r.delay>0)continue;if(r.f<.05&&!(r.isBatter&&r.from===0))continue;const p=this.rpos(r);
-    if(hyp(p.x-h.x,p.z-h.z)<.62){h.anim='tag';h.at=0;this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
+    if(hyp(p.x-h.x,p.z-h.z)<.5){h.anim='tag';h.at=0;this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
    if(!h.act){let c=null;
     if(this.def.human){if(L.cmd){c=L.cmd;L.cmd=null}else if(this.assist&&L.t-L.pickT>.2&&!L.coach){c=this.cpuField(h);if(c){L.coach=true;this.emit('coach')}}}
     else c=this.cpuField(h);
@@ -2294,7 +2303,7 @@ basement(A){
  const cans=grp(g,4.95,0,-5.1);[[0,0,'#d84040',0],[0,.36,'#e8e8e4',0],[-.34,0,'#3a6ad0',0],[0,-.36,'#e8b830',0],[-.17,.18,'#4a9a5a',.31]].forEach(q=>{mk(gCyl(1,1,14),q[2],cans,q[0],q[3]+.155,q[1],.16,.31,.16);mk(gCyl(1,1,14),'#c8c8cc',cans,q[0],q[3]+.315,q[1],.165,.012,.165)});
  const dark=[-3.2,-7.6].map(z=>{const m=new T3.Mesh(new T3.PlaneGeometry(1.14,.54),new T3.MeshBasicMaterial({color:0x080c18,transparent:true,opacity:0}));m.position.set(A.hw-.07,2.0,z);m.rotation.y=-Math.PI/2;g.add(m);return m});let mk0=0;
  return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',
-  tick(t){blades.rotation.x=t*13;swb.rotation.z=Math.sin(t*1.3)*.13;const u=(t*.6)%1;dripG.position.y=H-.25-(H-.3)*u*u;dripG.visible=u<.97;const fl=mk0>.7&&Math.sin(t*29)>.95&&Math.sin(t*3.1)>0?.35:1;p1.intensity=(.9+.3*mk0)*fl;p2.intensity=(.9+.3*mk0)*(mk0>.85&&Math.sin(t*23+2)>.97?.3:1)},
+  tick(t){blades.rotation.x=t*13;swb.rotation.z=Math.sin(t*1.3)*.13;const u=(t*.6)%1;dripG.position.y=H-.25-(H-.3)*u*u;dripG.visible=u<.97;/* no flicker: Will did not like the lights flashing late in the game */p1.intensity=.9+.3*mk0;p2.intensity=.9+.3*mk0},
   mood(k){mk0=k;dark.forEach(m=>m.material.opacity=k*.92);lights[0].intensity=.62-.2*k;lights[1].intensity=.5-.3*k}}},
 
 /* ================= THE SIDE LOT ================= */
@@ -2467,7 +2476,7 @@ class View{
   this.models={};this.wpn={};this.t=0;this.mode='menu';this.w=1;this.h=1;this.portrait=false;this.shift=0;
   this.dyn=new T3.Group();this.scene.add(this.dyn);
   /* the ball: it is a little lantern, so it glows */
-  this.ball=mk(gSph(),mat('#fff0c0',{e:'#ffc860',ei:.9}),this.dyn,0,1,0,.062);this.ballGlow=glow(this.ball,0,0,0,7,'#ffc050',.55);
+  this.ball=mk(gSph(),mat('#fff0c0',{e:'#ffc860',ei:.9}),this.dyn,0,1,0,.062);this.ballGlow=glow(this.ball,0,0,0,7,'#ffc050',.55);/* stitches, so you can see it turn */mk(gTor(.05),'#c83030',this.ball,0,0,0,.97,.97,.97,.6,0,0);mk(gTor(.05),'#c83030',this.ball,0,0,0,.97,.97,.97,-.6,0,1.5708);
   this.bshadow=this.blob(.2);this.trail=[];for(let i=0;i<10;i++){const s=glow(this.dyn,0,-9,0,.3,'#ffb040',.0);this.trail.push(s)}this.tp=[];
   /* the strike zone, the pitcher's target, the hitter's arrow */
   const zp=[[-ZONE.x,ZONE.y0],[ZONE.x,ZONE.y0],[ZONE.x,ZONE.y1],[-ZONE.x,ZONE.y1]].map(p=>new T3.Vector3(p[0],p[1],0));
@@ -2519,6 +2528,7 @@ class View{
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
   if(e.e==='bunt'&&!e.whiff){this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};this.dropBat()}
+  else if(e.e==='deflect'){this.burst(B.x,B.y,B.z,12,'#ffffff',3,.3,.2);this.shake=Math.max(this.shake,.2)}
   else if(e.e==='land')this.burst(B.x,.05,B.z,5,this.ar.id==='sidelot'?'#b89868':'#c8c8c8',1.6,.5,.3,0);
   else if(e.e==='clank'||e.e==='ceiling')this.burst(B.x,B.y,B.z,6,'#ffffff',2.5,.3,.18);
   else if(e.e==='hr'){this.cheer=1.6;this.burst(B.x,B.y,B.z,40,['#ff3a3a','#ffd23a','#3ad8ff','#7aff5a','#ff7ad8'],9,2.2,.34,5);this.hrT=this.t;this.shake=.5}
@@ -2596,7 +2606,17 @@ class View{
    else{if(ph==='call'&&G.lastStrike&&G.pt<1.1){POSE.clap(t+i,p);m.expr='h'}else if(ph==='intro'||ph==='call')castIdle(f.ch,t,i,p);else POSE.ready(t+i*1.3,p);face=Math.atan2(-f.x,-f.z+.2)}
    /* the corners creep in as the pitcher winds */
    let cx=0,cz=0;if(!P&&!C&&f.cov!==2&&(ph==='windup'||ph==='delivery'||ph==='flight')){const kc=(ph==='windup'?G.meter:1)*.32,dd=Math.hypot(f.x,f.z)||1;cx=-f.x/dd*kc;cz=-f.z/dd*kc}
-   applyPose(m,p,k);this.put(m,f.x+cx,f.z+cz,face,this.snap?1:.3);m.root.position.y=lift;flame(f.ch,f.x,f.z,m)});
+   /* FIELDING (twenty-second pass). Will: "making the fielding look good too, like the ball and how the players interact with it."
+      Whoever is near a loose ball gets down to it or up to it, and their hand goes to where the ball is: on the floor for a grounder, over the head for a fly,
+      out in front for a throw coming in. nb is how close it is, 0 to 1. */
+   let nb=0,low=false;const bp0=this.ball.position;
+   if(live&&!f.has){if(B.st==='loose'){const d3=Math.hypot(bp0.x-f.x,bp0.z-f.z);if(d3<1.5&&bp0.y<2.6*m.s){nb=clamp(1-(d3-.45)/1.0,0,1);low=bp0.y<.55}}
+    else if(B.st==='thrown'&&G.thr&&G.thr.t>0&&G.coverOf(G.thr.b)===f){nb=clamp((G.thr.t/G.thr.T-.5)/.4,0,1)}
+    else if(B.st==='pickup'&&G.holder===i){nb=clamp(1-f.at/.2,0,1);low=true}}
+   if(nb>0&&low){p.sp+=(.95-p.sp)*nb;p.by-=.2*nb;p.kL+=(1.0-p.kL)*nb;p.kR+=(1.0-p.kR)*nb;p.lL+=(-.7-p.lL)*nb;p.lR+=(-.7-p.lR)*nb;p.hd-=.3*nb}
+   applyPose(m,p,k);this.put(m,f.x+cx,f.z+cz,face,this.snap?1:.3);m.root.position.y=lift;
+   if(nb>.12){m.root.updateMatrixWorld(true);const H=m.J.hR.getWorldPosition(this._hv||(this._hv=new T3.Vector3())),T=this._tv||(this._tv=new T3.Vector3());T.set(bp0.x,Math.max(.07,bp0.y),bp0.z);H.lerp(T,nb);ikArm(m,'R',H);m.expr='g'}
+   flame(f.ch,f.x,f.z,m)});
   /* --- hitter and runners --- */
   const onb=new Set(),bench0={x:A.hw-1.5,z:-.3};
   for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
@@ -2643,7 +2663,7 @@ class View{
     const a=bpos(r.from),b2=bpos(r.from+1);let fc=Math.atan2(b2.x-a.x,b2.z-a.z);
     const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0,hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
     if(hot)m.slT=t;
-    if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);this.put(m,x,z,fc,.5);if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
+    if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
     else if(r.st==='run'&&r.delay<=0){m.ph+=dt*G.rspd(r)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else{if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
     flame(r.ch,x,z,m)}
@@ -2672,7 +2692,10 @@ class View{
   if(pre)hand(G.fld[0]);
   else if(ph==='call'){if(G.solo){bx=clamp(G.F.x,-.8,.8);by=.07;bz=1.5}else hand(G.fld[1]);if(G.pt>.5){const cx=bx,cy=by,cz=bz;hand(G.fld[0]);const u=clamp((G.pt-.5)/.4,0,1);bx=lerp(cx,bx,u);bz=lerp(cz,bz,u);by=lerp(cy,by,u)+Math.sin(u*Math.PI)*.7}}
   else if((live||ph==='dead')&&B.st==='held'&&G.holder>=0)hand(G.fld[G.holder]);
+  else if(live&&B.st==='pickup'&&G.holder>=0){/* off the floor and into the hand, not through the shins */const f=G.fld[G.holder],gx=bx,gz=bz;hand(f);const u=clamp(f.at/.2,0,1);bx=lerp(gx,bx,u);by=lerp(.07,by,u);bz=lerp(gz,bz,u)}
+  else if(live&&B.st==='thrown'&&G.thr){/* it leaves from the hand that threw it */const T=G.thr,u=clamp(T.t/T.T,0,1);if(T.t<=0)hand(T.by);else if(u<.2){const ox=bx,oy=by,oz=bz;hand(T.by);const k2=u/.2;bx=lerp(bx,ox,k2);by=lerp(by,oy,k2);bz=lerp(bz,oz,k2)}}
   else if(ph==='switch'){vis=false}
+  /* it turns as it goes, faster the harder it was hit */{const sp=live&&(B.st==='loose'||B.st==='thrown')?Math.hypot(bx-this.ball.position.x,bz-this.ball.position.z)/Math.max(dt,.001):ph==='flight'?9:0;this.ball.rotation.x-=sp*dt*7;this.ball.rotation.z+=sp*dt*2}
   this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);
   /* hitter's eye: for a moment out of the hand the ball shows what it is */
   const pfire=!!G.fire[G.pitcher().id],eye=ph==='flight'&&G.off.human&&(G.diff<2||QK(G.batter)==='fore')&&!(G.cond&&G.cond.dark)&&G.u<.42?({heat:'#ffffff',float:'#6ef06e',change:'#6ef06e',hook:'#ff5040',screw:'#ff5040',sink:'#ff9ad8',sig:'#c070ff'})[G.ptype]:null;
@@ -3132,6 +3155,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'tired':this.tim(e.ch.n.split(' ').pop()+"'S ARM IS GOING",'#ff8a7a');this.booth(e.ch.n+' has thrown '+e.n+'.','The green is getting smaller. Somebody warm up.');break;
    case 'pchange':SND.play('side');this.call('NEW PITCHER','wht',e.ch.n+' FOR '+e.old.n,1);this.say(e.ch,pick(e.ch.q),1);this.ptypes();break;
    case 'resume':this.tim(e.strikes?'STRIKE '+e.strikes+'. BACK IN THE BOX.':'BACK IN THE BOX','#fff3d6');this.ptypes();break;
+   case 'deflect':SND.play('pop');this.call('OFF THE PITCHER!','wht',e.f.n+' GETS A GLOVE ON IT. LIVE BALL.');break;
+   case 'close':this.rpWant=true;this.tim(e.safe?'BEAT IT BY A STEP':'BANG-BANG PLAY',e.safe?'#7ae86a':'#ff8a7a');break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
    case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}

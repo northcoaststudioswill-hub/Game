@@ -415,7 +415,29 @@ All ours.
 
 **The smaller things.** The pad rumbles on letting go, on contact (more on a perfect one), on a strikeout, an out, a catch, and both pads on a home run. REPLAYS ON/OFF is on the PLAY BALL screen. Arms that are tired or sore from yesterday are tagged on the franchise roster. The franchise page test no longer clicks a button that is being redrawn.
 
+## Lights, liners, close plays, hands on the ball (twenty-second pass)
+
+Will, Dec 11, after playing: "I had the lights start flashing in the 6th and 7th inning. I didn't like that. Also, way too many hits are just line drives back to the pitcher. And the out detection, sometimes they look safe when they get out. Also, we should focus more on making the fielding look good too, like the ball and how the players interact with it."
+
+All ours.
+
+- **No flashing.** The basement bulbs flickered late in the game. Gone. The light still changes through the game; it does not flash.
+- **Liners back at the pitcher.** Three causes, three changes.
+  - With the aim left in the middle, every well-timed bunt went dead straight back. Now the middle goes with the pitch: an inside one is pulled, an outside one pushed, one down the pipe goes 8 degrees or more to one side. With the aim set, the pitch still nudges it a little.
+  - A power bunt that was not perfect came off on a line at chest height. It is mostly on the floor now.
+  - A hard one that does go back at the man who just threw it is no longer an automatic catch: he snags it some of the time (better hands, more often), and otherwise it goes OFF THE PITCHER and is live.
+  - Measured over 60 CPU games with only the pitcher fielding: drives caught by the pitcher went from 92 to 19, with 47 off him. Pop ups are still his.
+- **Looking safe and being out.** Two causes.
+  - A slide was drawn from the hips, so the lead foot was on the bag half a metre before the runner was. The body is now set back so the foot is where the runner is.
+  - The tie goes to the runner: within 28 cm of the bag when the ball gets there, he is in (`TUNE.tie`). A play that close either way gets BANG-BANG PLAY or BEAT IT BY A STEP, and a replay. Tags need to be a little closer than they did (50 cm, was 62).
+- **Fielding.** Whoever is near a loose ball gets down to it or up to it, and their hand goes to where the ball is: on the floor for a grounder, over the head for a fly, out in front for a throw coming in. A picked-up ball goes off the floor into the hand instead of appearing at the shins, and a thrown one leaves from the hand that threw it. The ball has stitches and turns as it goes.
+
+Scoring after this (120 CPU games each): 2.97 runs a side full field, 3.51 pitcher-only.
+
 ## Not done yet
+
+- The fielding was looked at in six close-up stills (a reach, a pickup, a throw, a catch at the bag, a fly, a slide). Tags, dives and bobbles were not looked at, and none of it was watched moving.
+- Hits with the aim in the middle now spray by pitch location; whether that feels right in the hand is for Will to say.
 
 - The trots were seen in one still (Marcus). The other 41 have not been looked at.
 - The rooms' new props were placed from the code, and seen in six small stills; nothing was checked for overlapping what was already there.
