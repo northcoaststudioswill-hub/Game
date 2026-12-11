@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 (async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const p=await b.newPage({viewport:{width:+(process.env.VW||800),height:+(process.env.VH||450)}});
+ const p=await b.newPage({viewport:{width:+(process.env.VW||800),height:+(process.env.VH||450)}}); await require('./cdn.js')(p);
  p.on('pageerror',e=>console.log('PAGEERROR:',e.message, e.stack?.split('\n').slice(0,4).join(' | ')));
  await p.addInitScript(()=>{
    const pad={id:'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),vibrationActuator:{playEffect:()=>Promise.resolve('complete')}};

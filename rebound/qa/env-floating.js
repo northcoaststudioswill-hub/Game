@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const p=await b.newPage({viewport:{width:640,height:360}});
+ const p=await b.newPage({viewport:{width:640,height:360}}); await require('./cdn.js')(p);
  p.on('pageerror',e=>console.log('PAGEERROR:',e.message));
  await p.addInitScript(()=>{ globalThis.__qaParts=[]; });
  await p.goto((process.env.REBOUND_URL || 'http://localhost:8123/index.html')); await p.waitForTimeout(3500);

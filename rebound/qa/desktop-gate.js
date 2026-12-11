@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 (async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const W=+(process.env.W||1366), H=+(process.env.H||768);
- const p=await b.newPage({viewport:{width:W,height:H}});
+ const p=await b.newPage({viewport:{width:W,height:H}}); await require('./cdn.js')(p);
  p.on('pageerror',e=>console.log('PAGEERROR',e.message));
  await p.addInitScript(()=>{ window.__pads=[null,null,null,null]; navigator.getGamepads=()=>window.__pads; });
  const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);

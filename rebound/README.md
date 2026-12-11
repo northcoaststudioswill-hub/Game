@@ -22,7 +22,9 @@ python3 -m http.server 8000                   # the source version: http://local
 only understands the plain module style the game already uses (`import { a } from './x.js'`,
 `export const|function|class`), and it stops with the reason if it meets anything else (default exports,
 export lists, `export let`, dynamic `import()`, cycles). Three.js r170 is vendored in `vendor/` (MIT, see
-`vendor/THREE_LICENSE`). All art, textures, animation and audio are generated procedurally at runtime, so
+`vendor/THREE_LICENSE`) for `build.py` and the QA bots; `index.html` loads the identical file from the jsdelivr CDN
+(`three@0.170.0`), because the published page has no `vendor/` folder. `qa/cdn.js` points the QA browsers'
+requests for that address at `vendor/`, so the bots still run offline. All art, textures, animation and audio are generated procedurally at runtime, so
 there are no asset files.
 
 ## Status (Dec 6 2026)

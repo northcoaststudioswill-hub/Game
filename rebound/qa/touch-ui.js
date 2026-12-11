@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 (async()=>{
  const dev = devices[process.env.DEV || 'iPhone 13 landscape'];
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const c=await b.newContext({...dev, deviceScaleFactor:1}); const p=await c.newPage();
+ const c=await b.newContext({...dev, deviceScaleFactor:1}); const p=await c.newPage(); await require('./cdn.js')(p);
  p.on('pageerror',e=>console.log('PAGEERROR',e.message,(e.stack||'').split('\n')[1]));
  const cdp = await c.newCDPSession(p);
  const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x,y],i)=>({x,y,id:i})) });
