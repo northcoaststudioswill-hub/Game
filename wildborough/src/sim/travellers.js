@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { createCharacter, BODY_TYPES, FACE_TYPES, HAIR_STYLES, PERSONALITIES } from '../gen/character.js';
 import { Animator, QUIRKS } from '../anim/animator.js';
-import { damp, dampAngle, rng, pick } from '../core/util.js';
+import { damp, dampAngle, rng, pick, fmtMoney } from '../core/util.js';
+import { ITEMS } from '../data/items.js';
 
 const SKINS = ['porcelain', 'bisque', 'almond', 'honeySkin', 'cocoa', 'umber'];
 const HAIRC = ['ink', 'charcoal', 'clay', 'rust', 'honey', 'butter', 'bone', 'plum', 'slate', 'white', 'copper'];
@@ -23,6 +24,9 @@ const WHY = [
   'Chasing a rumour about glowing mushrooms.', 'I collect postcards. This valley needs more of them.', 'Delivering a parcel. To whom, I\'ve quite forgotten.',
 ];
 const STOPS = ['plaza', 'park', 'commons', 'commons', 'beach', 'pier', 'cafe', 'bakery', 'market', 'inn', 'library', 'workshop', 'clinic', 'florist', 'boutique'];
+// Some travellers want something: to be shown the way somewhere, or to buy a thing they can't find.
+const GUIDE = { lighthouse: 'the lighthouse', pier: 'the pier', beach: 'the beach', inn: 'the Driftwood Inn', library: 'the library', cafe: 'the Teacup Café', bakery: 'the bakery', museum: 'the Archive', park: 'the park', diner: 'Tidewater Kitchen', commons: 'the commons', market: 'the market' };
+const BUY = ['seashell', 'wildflower', 'mushroom', 'herb', 'berries', 'seaglass', 'feather', 'honey', 'pastry', 'tea', 'clover', 'blossom'];
 const SPEED = { energetic: 1.7, bouncy: 1.65, bold: 1.5, calm: 1.3, shy: 1.25, sly: 1.4, elderly: 1.0 };
 
 export function travellerLook(seed) {
@@ -50,7 +54,7 @@ export class Travellers {
       const t = { slot: i, ch: null, anim: null, pos: new THREE.Vector3(), yaw: 0, speed: 0, active: false, wait: 20 + i * 25, stops: [], dest: null, pause: 0, greetT: 0, day: -1, info: null };
       this.list.push(t);
       game.interactions.add({ id: 'traveller' + i, pos: () => (t.active && t.ch.root.visible ? { x: t.pos.x, y: t.pos.y, z: t.pos.z } : null), r: 2.3, prio: 0.45,
-        label: () => (t.active ? `Greet the traveller` : null), act: (p) => this.greet(t, p) });
+        label: () => (t.active ? (t.wish && !t.wish.done && !t.follow ? `💬 ${t.info.name} looks like they need a hand` : `Greet the traveller`) : null), act: (p) => this.greet(t, p) });
     }
   }
   places() {
@@ -74,7 +78,14 @@ export class Travellers {
     t.pos.set(s.x + (Math.random() - 0.5) * 4, 0, s.z + (Math.random() - 0.5) * 4); t.pos.y = g.world.height(t.pos.x, t.pos.z);
     t.stops = []; const n = 3 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) t.stops.push(pick(Math.random, P));
-    t.dest = null; t.pause = 0; t.active = true; t.leaving = false; t.met = false; t.spd = SPEED[t.info.look.animationPersonality] || 1.35;
+    t.wish = null; t.follow = null;
+    if (!t.visitor && Math.random() < 0.45) {
+      const pl = g.world.places, far = Object.keys(GUIDE).filter((k) => pl[k] && Math.hypot(pl[k].x - t.pos.x, pl[k].z - t.pos.z) > 45);
+      const buy = BUY.filter((k) => ITEMS[k]);
+      if (far.length && Math.random() < 0.55) { const k = pick(Math.random, far); t.wish = { kind: 'guide', k, name: GUIDE[k], x: pl[k].x, z: pl[k].z }; }
+      else if (buy.length) { const k = pick(Math.random, buy); t.wish = { kind: 'buy', item: k, pay: Math.max(15, Math.round((ITEMS[k].value || 8) * 2.2)) }; }
+    }
+    t.dest = null; t.pause = 0; t.active = true; t.leaving = false; t.met = false; t.x0 = t.pos.x; t.z0 = t.pos.z; t.spd = t.spd0 = SPEED[t.info.look.animationPersonality] || 1.35;
   }
   despawn(t) { t.active = false; if (t.ch) { this.game.scene.remove(t.ch.root); t.ch = null; t.anim = null; } t.wait = (30 + Math.random() * 60) * (this.game.projects && this.game.projects.isBuilt('fountain') ? 0.5 : 1) * (this.game.standing ? this.game.standing.bustle() : 1); }
   greet(t, p) {
@@ -82,8 +93,29 @@ export class Travellers {
     t.talk = p; t.pause = Math.max(t.pause, 4); t.anim.play('wave', 1.3); t.ch.face.expression = 'happy'; t.exprT = 2;
     const line = t.met ? `${I.name}: "${pick(Math.random, ['Lovely place you have here.', 'Which way to the café again?', 'I\'ll tell everyone back home about this valley.', 'Mind how you go!'])}"` : `${I.name}, from ${I.from}: "${I.why}"`;
     t.met = true; if (t.visitor && g.friends) { g.friends.visitorTalk(t, p); return; }
+    if (t.wish && !t.wish.done) { this.wishTalk(t, p, line); if (!t.counted && g.skills) { t.counted = true; g.skills.gain(p, 'explorer', 1); } return; }
     g.toast(p, line); g.audio.sfx('tick');
     if (!t.counted && g.skills) { t.counted = true; g.skills.gain(p, 'explorer', 1); }
+  }
+  wishTalk(t, p, line) {
+    const g = this.game, I = t.info, W = t.wish, close = () => g.dialogue.close(p);
+    if (W.kind === 'guide') {
+      if (t.follow === p) { p.dialog = { kind: 'shop', title: I.name, sub: 'Following you', sel: 0, text: `"Lead on – I'm right behind you."`, options: [{ label: 'This way!', fn: close }, { label: 'Sorry – I can\'t take you after all', fn: () => { t.follow = null; t.wish.done = true; close(); } }] }; return; }
+      p.dialog = { kind: 'shop', title: I.name, sub: `From ${I.from}`, sel: 0, text: `${line.replace(/^[^:]*: /, '')} "I don't suppose you could show me the way to ${W.name}? I keep going round in circles."`,
+        options: [{ label: `🧭 Follow me – it's this way`, fn: () => { t.follow = p; t.stops = []; t.leaving = false; t.dest = null; t.pause = 0; p.rec.pin = { x: W.x, z: W.z, name: W.name }; g.toast(p, `🧭 ${I.name} is following you to ${W.name}. Don't go too fast!`); close(); } },
+          { label: 'Not right now', fn: close }] };
+      return;
+    }
+    const have = p.rec.inv[W.item] || 0, nm = ITEMS[W.item].name;
+    p.dialog = { kind: 'shop', title: I.name, sub: `From ${I.from}`, sel: 0, text: `${line.replace(/^[^:]*: /, '')} "You wouldn't have ${/^[aeiou]/i.test(nm) ? 'an' : 'a'} ${nm} on you? I'd pay ${fmtMoney(W.pay)} – I've been looking all morning."`,
+      options: [{ label: have ? `Sell a ${nm} for ${fmtMoney(W.pay)}` : `(You don't have ${nm})`, disabled: !have, fn: () => { p.give(W.item, -1); g.addFunds(W.pay, `Sold to ${I.name}`); W.done = true; this.thanks(t, p, `${I.name} is delighted with the ${nm}.`); close(); } },
+        { label: 'Sorry, no', fn: close }] };
+  }
+  thanks(t, p, msg) {
+    const g = this.game; t.anim.play('celebrate', 1.4); t.ch.face.expression = 'happy'; t.exprT = 2.5; g.audio.sfx('coin');
+    g.toast(p, `😊 ${msg}`); if (g.standing) g.standing.add(1); if (g.skills) g.skills.gain(p, 'explorer', 3);
+    g.bus.emit('travellerHelped', { p, name: t.info.name, from: t.info.from });
+    p.rec.journal.unshift({ day: g.state.day, text: `Helped ${t.info.name}, a traveller from ${t.info.from}.` });
   }
   update(dt) {
     const g = this.game, h = g.state.hour, H = g.world.height;
@@ -99,7 +131,13 @@ export class Travellers {
       if (near > 110) continue; // far away: frozen in place, not worth simulating
       let moving = false;
       if (t.talk) { const p = t.talk; if (Math.hypot(p.pos.x - t.pos.x, p.pos.z - t.pos.z) > 4) t.talk = null; else t.yaw = dampAngle(t.yaw, Math.atan2(p.pos.x - t.pos.x, p.pos.z - t.pos.z), 6, dt); }
-      if (t.pause > 0) { t.pause -= dt; t.speed = damp(t.speed, 0, 8, dt); }
+      if (t.follow) {
+        const p = t.follow, W = t.wish, dp = Math.hypot(p.pos.x - t.pos.x, p.pos.z - t.pos.z);
+        if (Math.hypot(W.x - t.pos.x, W.z - t.pos.z) < 10) { t.follow = null; W.done = true; const tip = 20 + Math.round(Math.hypot(W.x - t.x0, W.z - t.z0) / 6); g.addFunds(tip, `A tip from ${t.info.name}`); this.thanks(t, p, `"${W.name[0].toUpperCase() + W.name.slice(1)}! Thank you!" ${t.info.name} pressed ${fmtMoney(tip)} into your hand.`); t.stops = [{ x: W.x, z: W.z }]; t.pause = 3; t.spd = t.spd0; if (p.rec.pin && p.rec.pin.name === W.name) p.rec.pin = null; }
+        else if (p.loc !== 'world' || dp > 35) { t.follow = null; t.spd = t.spd0; g.toast(p, `${t.info.name} lost sight of you. Find them and greet them to try again.`); }
+        else { t.dest = dp > 2.4 ? { x: p.pos.x - Math.sin(p.yaw) * 1.6, z: p.pos.z - Math.cos(p.yaw) * 1.6 } : null; t.spd = Math.min(5.2, Math.max(1.6, dp * 0.9)); t.pause = 0; t.leaving = false; t.stops = []; }
+      }
+      if (t.pause > 0 || (t.follow && !t.dest)) { t.pause -= dt; t.speed = damp(t.speed, 0, 8, dt); }
       else {
         if (!t.dest) {
           if (t.stops.length) { const s = t.stops.shift(); t.dest = { x: s.x + (Math.random() - 0.5) * 8, z: s.z + (Math.random() - 0.5) * 8 }; }

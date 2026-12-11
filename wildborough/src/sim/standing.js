@@ -13,10 +13,10 @@ import { createProp } from '../gen/props.js';
 export const STANDINGS = [
   { at: 0, name: 'Newcomer', icon: '🧳', perks: ['One resident request a day'] },
   { at: 15, name: 'Neighbour', icon: '🏡', perks: ['Two resident requests a day', 'Friendships grow 10% faster'] },
-  { at: 40, name: 'Familiar Face', icon: '👋', perks: ['5% off in every shop and on furniture', 'The Gazette runs a column on you'] },
-  { at: 80, name: 'Local', icon: '☕', perks: ['Three resident requests a day', 'A fourth contract slot', 'Your businesses earn 10% more'] },
-  { at: 130, name: 'Town Favourite', icon: '💐', perks: ['10% off everywhere', 'Friends drop in twice a day', 'Residents post you little presents'] },
-  { at: 200, name: 'Pillar of Wildborough', icon: '🏛️', perks: ['A statue on the plaza', 'Friendships grow 20% faster', '◈500 from the town purse'] },
+  { at: 45, name: 'Familiar Face', icon: '👋', perks: ['5% off in every shop and on furniture', 'The Gazette runs a column on you'] },
+  { at: 100, name: 'Local', icon: '☕', perks: ['Three resident requests a day', 'A fourth contract slot', 'Your businesses earn 10% more'] },
+  { at: 170, name: 'Town Favourite', icon: '💐', perks: ['10% off everywhere', 'Friends drop in twice a day', 'Residents post you little presents'] },
+  { at: 260, name: 'Pillar of Wildborough', icon: '🏛️', perks: ['A statue on the plaza', 'Friendships grow 20% faster', '◈500 from the town purse'] },
 ];
 
 export class Standing {
@@ -39,6 +39,9 @@ export class Standing {
   /** Add reputation; levels are checked straight away. */
   add(n, why) {
     if (!n) return; const st = this.st, before = this.level();
+    // a town's opinion builds over days, not in one busy afternoon: past 12 a day it counts for half, past 24 a quarter
+    if (n > 0) { const T = st.standing.today && st.standing.today.day === this.game.state.day ? st.standing.today : (st.standing.today = { day: this.game.state.day, n: 0 });
+      const raw = n; n = 0; for (let k = 0; k < raw; k += 0.5) { const step = Math.min(0.5, raw - k); n += step * (T.n < 12 ? 1 : T.n < 24 ? 0.5 : 0.25); T.n += step; } }
     st.reputation = Math.max(0, Math.round((st.reputation + n) * 10) / 10);
     if (why && n >= 3) this.game.toast(null, `🏛️ Standing +${Math.round(n)} · ${why}`);
     this.check(before);

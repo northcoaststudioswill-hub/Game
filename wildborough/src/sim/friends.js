@@ -209,7 +209,7 @@ export class Friends {
   }
   // ------------------------------------------------------------ travellers who keep coming back
   pickVisitor(activeIds) {
-    if (Math.random > 0.55) return null;
+    if (Math.random() > 0.55) return null;
     const free = this.vis.filter((v) => !activeIds.includes(v.id)); return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
   visitorTalk(t, p, back) {

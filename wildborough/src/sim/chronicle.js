@@ -29,6 +29,7 @@ export class Chronicle {
     const gossip = (text, chance = 0.4, except) => game.npcs && game.npcs.rememberAll(text, (m) => m.id !== except && Math.random() < chance);
     const who = (p) => (p && p.name) || (game.players.filter(Boolean).map((q) => q.name).join(' & ') || 'The newcomers');
 
+    on('travellerHelped', ({ p, name, from }) => { XP(p, 'host', 2); this.note('🧳', `${who(p)} helped ${name}, a traveller from ${from}.`, true); });
     on('askDone', ({ p, npc }) => { S(3, `helped ${first(npc)}`); this.note('🧺', `${who(p)} helped ${first(npc)} out.`); gossip(`${who(p)} went out of their way to help ${first(npc)}`, 0.25, npc); });
     on('contractDone', ({ p, c }) => { this.note('📦', `${who(p)} finished a contract${c && c.title ? `: ${c.title}` : ''}.`, true); XP(p, 'steward', 1); });
     on('partyDone', ({ stars, loc }) => {
