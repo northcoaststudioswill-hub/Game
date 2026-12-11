@@ -490,7 +490,27 @@ Looked at all 42 side by side first. Three things stood out: every one of them s
 - **Hands** (`RELAX`). Empty hands hang a little open instead of every hand being a fist; how open is theirs (Kael's nearly shut, Thorn's and the babies' wide open). A grip closes them.
 - **In the box** (`MYBITS`). The business a hitter does while waiting used to be dealt out by what they held, so everyone with a two-handed bat did the same eleven things. Twenty-nine of them now have three of their own.
 
+## The Hitter's Eye, the desktop and the controller, and sound (twenty-sixth pass)
+
+Will, Dec 11: "I know you did the hitter's eye for pitching, but I think it should be more like MVP, where it shows a color so you can like learn the different pitches" and "you also just need to do a playing on an Xbox controller desktop pass ... I haven't played or seen desktop screenshots to know how we aim the ball, how we hit, which the buttons are." This came in the middle of a list (sound; each one's own way of fielding; trades between two owners; faces for the dogs, robots and big ones; a stats screen). Sound was already built and is in. The other four are not started.
+
+**The Hitter's Eye** (after MVP Baseball 2005; white for the heater and red for the hook as there, the rest ours so all seven can be told apart; `EYECOL` in `src/core.js`).
+- Every pitch has its own colour now. Before, the floater and changeup shared one and the hook and screwball another.
+- The colour goes off like a flashbulb at the pitcher's hand and rides the ball out, brighter than before. It shows for longer on ROOKIE than VETERAN, and briefly on LEGEND (it used to be off there).
+- A key to the colours is on screen while you are hitting, the pitch buttons carry the same colours when you pitch, and after every pitch it says which one that was, in its colour. That is how you learn them.
+
+**Desktop with a controller.** `node test/desktop.js <dir>` plays the game at 1280x720 with a pretend pad plugged in and saves a screenshot of each thing a player does; those are what Will was sent.
+- Every button on screen wears the pad button that does it, in that button's colour (green A, red B, blue X, yellow Y). The fielding buttons already sat in the same diamond as the pad's face buttons.
+- **CONTROLS**, from the title and from TIME OUT: every action with its pad button and its key.
+- Found by looking at the screenshots: from behind the plate on a wide screen the catcher's back filled the middle of the picture, over the plate, the aim arrow and half the zone. From that camera you are looking through his eyes now and he is not drawn; every other camera shows him. And the walk-up card sat on top of the hitter; on a wide screen it is on the right.
+
+**Sound** (all synthesized, `src/audio.js`). Each thing they bunt with sounds like what it is made of (wood knocks, metal rings, plastic clacks, the sock and the bag thump, the hourglass chimes, the plunger squeaks), brighter and louder the squarer it is hit. Everyone has a voice for their speech cards: a few notes, the same voice every time, high for the babies, low for the big ones, square for the robots, a bark for the dogs. The room has a murmur that swells with the spot, and each place has its own: the basement hums and drips, the side lot has birds and then crickets as it gets dark, the living room has the clock.
+
 ## Not done yet
+
+- **Still no real controller.** The desktop pass was screenshots and a pretend pad. How the stick feels, and whether the aim moves at the right speed, is for a real one.
+- Nobody has listened to the sound. It was built blind; levels and whether the voices are charming or annoying are unknown.
+- From the interrupted list: each one's own way of throwing and catching, trades between two owners, faces for the non-people, a stats screen for single games.
 
 - The fidgets and the breathing were not watched moving; the postures, faces and shoes were seen in stills.
 - Faces at rest changed for the people only. The dogs, the robots, Thorn, Merv, the Algorithm and the Feed have the faces they had.

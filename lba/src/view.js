@@ -72,7 +72,7 @@ class View{
   else if(e.e==='score'){this.cheer=Math.max(this.cheer||0,1);this.burst(0,.3,0,14,['#ffd23a','#ffffff'],3.5,.9,.24,2)}
   else if(e.e==='out'&&e.how!=='k'){this.cheer=Math.max(this.cheer||0,.5);this.shake=.12}
   else if(e.e==='catch'||e.e==='pickup'||e.e==='flyout')this.burst(B.x,B.y,B.z,4,'#ffffff',1.6,.25,.16);
-  else if(e.e==='release'){const hot=G.meter||0;this.burst(0,.08,MOUND.z+.45,5+Math.round(hot*11),this.ar&&this.ar.A.id==='sidelot'?'#c8a878':'#d8d8d8',2+hot*1.5,.5,.3,0);if(hot>.9)this.shake=Math.max(this.shake||0,.12)}
+  else if(e.e==='release'){/* the colour goes off like a flashbulb at the hand, for whoever is hitting */if(G.off.human&&EYECOL[e.type]&&!(G.cond&&G.cond.dark)){const p0=G.S||{x:.22,y:1.5,z:MOUND.z+.75};for(let i=0;i<14;i++){const a=i*.45;this.burst(p0.x+Math.cos(a)*.06,p0.y+Math.sin(a)*.06,p0.z,1,EYECOL[e.type],2.6,.3,.2,0)}}const hot=G.meter||0;this.burst(0,.08,MOUND.z+.45,5+Math.round(hot*11),this.ar&&this.ar.A.id==='sidelot'?'#c8a878':'#d8d8d8',2+hot*1.5,.5,.3,0);if(hot>.9)this.shake=Math.max(this.shake||0,.12)}
   else if(e.e==='super'){this.supT=this.t+1.15;this.burst(BOX.x,.1,BOX.z,26,[e.ch.col,'#ffffff','#ffd23a'],3,1,.3,-3);this.shake=Math.max(this.shake||0,.2)}
   else if(e.e==='hbp'){this.burst(BOX.x,1,BOX.z,10,'#ffffff',3,.4,.2);this.shake=.25}
   else if(e.e==='fire'){this.burst(0,1,e.pitcher?MOUND.z:0,26,['#ff5a2a','#ffd23a','#ff8a1a'],4,1,.4,-1);this.shake=.3}
@@ -152,6 +152,8 @@ class View{
    if(nb>0&&low){p.sp+=(.95-p.sp)*nb;p.by-=.2*nb;p.kL+=(1.0-p.kL)*nb;p.kR+=(1.0-p.kR)*nb;p.lL+=(-.7-p.lL)*nb;p.lR+=(-.7-p.lR)*nb;p.hd-=.3*nb}
    applyPose(m,p,k);this.put(m,f.x+cx,f.z+cz,face,this.snap?1:.3);m.root.position.y=lift;
    if(nb>.12){m.root.updateMatrixWorld(true);const H=m.J.hR.getWorldPosition(this._hv||(this._hv=new T3.Vector3())),T=this._tv||(this._tv=new T3.Vector3());T.set(bp0.x,Math.max(.07,bp0.y),bp0.z);H.lerp(T,nb);ikArm(m,'R',H);m.expr='g'}
+   /* On a wide screen the camera behind the plate sits right behind the catcher, and his back took up the middle of the picture: the plate, the aim arrow and half the zone. From there you are looking through his eyes, so he is not drawn. Every other camera shows him. */
+   if(C&&!this.portrait&&this.mode==='plate'&&pitchy){m.root.visible=false;m.sh.visible=false}
    flame(f.ch,f.x,f.z,m)});
   /* --- hitter and runners --- */
   const onb=new Set(),bench0={x:A.hw-1.5,z:-.3};
@@ -198,7 +200,7 @@ class View{
    else{const pq=G.rpos(r);let x=pq.x,z=pq.z;const out0=r.isBatter&&r.from===0,bx0=BOX.x-(m.bo||0);/* Will: "runners slow down on the way to first." They were drawn cutting from the box onto the line over the first few steps, which covered more ground than the rest of the run, so they started quick and then looked to ease up. Now it is one straight line from the box to the bag at one speed. */if(out0){const b1=bpos(1);x=lerp(bx0,b1.x,r.f);z=lerp(BOX.z,b1.z,r.f)}
     const a=bpos(r.from),b2=bpos(r.from+1);let fc=out0?Math.atan2(b2.x-bx0,b2.z-BOX.z):Math.atan2(b2.x-a.x,b2.z-a.z);
     const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0&&!(r.isBatter&&r.target===1),hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
-    if(hot)m.slT=t;
+    if(hot){if(m.slT===undefined||t-m.slT>.7)SND.play('slide');m.slT=t}
     if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
     else if(r.st==='run'&&r.delay<=0){m.ph+=dt*G.rspd(r)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else{if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
@@ -234,9 +236,9 @@ class View{
   /* it turns as it goes, faster the harder it was hit */{const sp=live&&(B.st==='loose'||B.st==='thrown')?Math.hypot(bx-this.ball.position.x,bz-this.ball.position.z)/Math.max(dt,.001):ph==='flight'?9:0;this.ball.rotation.x-=sp*dt*7;this.ball.rotation.z+=sp*dt*2}
   this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);
   /* hitter's eye: for a moment out of the hand the ball shows what it is */
-  const pfire=!!G.fire[G.pitcher().id],eye=ph==='flight'&&G.off.human&&(G.diff<2||QK(G.batter)==='fore')&&!(G.cond&&G.cond.dark)&&G.u<.42?({heat:'#ffffff',float:'#6ef06e',change:'#6ef06e',hook:'#ff5040',screw:'#ff5040',sink:'#ff9ad8',sig:'#c070ff'})[G.ptype]:null;
+  const pfire=!!G.fire[G.pitcher().id],eye=ph==='flight'&&G.off.human&&!(G.cond&&G.cond.dark)&&G.u<EYEWIN[G.diff]+(QK(G.batter)==='fore'?.2:0)?EYECOL[G.ptype]:null;
   const fl=this.flame||(pfire&&ph==='flight');
-  this.ballGlow.material.color.set(eye||(fl?'#ff5020':'#ffc050'));this.ballGlow.scale.setScalar(eye?10:fl?11:7);
+  this.ballGlow.material.color.set(eye||(fl?'#ff5020':'#ffc050'));this.ballGlow.scale.setScalar(eye?15:fl?11:7);this.ballGlow.material.opacity=eye?.95:.55;
   this.tp.unshift([bx,by,bz]);if(this.tp.length>10)this.tp.pop();const fast=vis&&(ph==='flight'||(live&&(B.st==='loose'||B.st==='thrown')));
   this.trail.forEach((s,i)=>{const pt=this.tp[i];if(!pt||!fast){s.material.opacity=0;return}s.position.set(pt[0],pt[1],pt[2]);s.material.opacity=(1-i/10)*(fl?.6:.3);s.scale.setScalar((fl?.5:.26)*(1-i/14));s.material.color.set(eye||(fl?'#ff4a1a':'#ffc050'))});
   if(fl&&fast&&Math.random()<.6)this.burst(bx,by,bz,1,['#ff5a2a','#ffd23a'],.8,.4,.2,-1);

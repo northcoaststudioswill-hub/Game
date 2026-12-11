@@ -123,6 +123,9 @@ const SIGK={shot:{k:'laser',T:.37,arc:.02},shot3:{k:'wobble',T:.72,arc:.2},burst
  cloud:{k:'smoke',T:.8,arc:.3},rush:{k:'zoom',T:.8,arc:.08},low:{k:'sinker',T:.66,arc:.5},dome:{k:'eephus',T:1.25,arc:1.5}};
 /* what the bat did to it: the word, its colour, and two lines for the booth (ours) */
 const KINDN={pop:['POP UP!','#ff8a7a','Got under it.','Somebody call it.'],chop:['CHOPPER!','#ffd23a','Beat it into the floor.','It is still up there.'],bloop:['BLOOPER!','#7ae86a','Over the infield.','Nobody is out there. Nobody is ever out there.'],line:['LINE DRIVE!','#7ae86a'],nub:['NUBBER','#fff3d6'],fish:['DEAD FISH!','#7ae86a'],spin:['SPINNER','#9fd0ff'],back:['TIPPED BACK','#ff8a7a']};
+/* THE HITTER'S EYE, the way MVP Baseball 2005 did it (Will: "it shows a color so you can learn the different pitches"). The ball flashes its colour out of the hand.
+   White the heater, red the hook, as there; the rest are ours so that all six and the signature can be told apart, and learned. How long it shows depends on the difficulty. */
+const EYECOL={heat:'#ffffff',float:'#3ad8ff',hook:'#ff4a3a',sink:'#ff8ad0',screw:'#ff9a2a',change:'#7ae86a',sig:'#c070ff'},EYEWIN=[.62,.44,.24];
 const SIGTXT={laser:'Straight and stupid fast.',wobble:'Knuckles all the way in.',flash:'Goes off like a camera halfway there.',yank:'Breaks one way, then the other.',vanish:'Disappears. Comes back late.',
  smoke:'Hides in its own cloud.',zoom:'Starts slow. Does not stay slow.',sinker:'Falls off the table at the plate.',eephus:'Up near the ceiling, then straight down.'};
 function sigOf(c){const s=SIGK[c.spk[0]]||SIGK.shot3;return{n:c.sp[0],k:s.k,T:s.T,arc:s.arc,brk:0}}
