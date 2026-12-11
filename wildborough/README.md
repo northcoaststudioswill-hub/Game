@@ -566,6 +566,21 @@ without pausing the other. One simulation runs the whole world.
 * **Sit still** (on a bench, on the grass, or standing quietly):
   * Ground birds stop minding you and hop closer.
   * A butterfly may come and rest on your head until you move.
+* **The Wildborough Gazette** (`sim/gazette.js`) arrives in the mailbox every morning:
+  * The day's forecast and tomorrow's.
+  * What's on: market, pet show, bandstand, meteor showers, birthdays, festivals and Lantern Night.
+  * A gossip column quoting what residents actually remember about the last two days, such as who helped you up,
+    who you nearly ran over, or who danced in the street.
+  * A small ad with a hint about something to try.
+  * Only the latest issue is kept, so friends' letters are never pushed out of the box.
+* **Rainbows** (`world/rainbow.js`): when daytime rain clears, a rainbow often appears opposite the sun, placed
+  42° around the antisolar point as real ones are. Residents point it out and remember it.
+* **Performance:**
+  * Props, furniture and vehicle bodies merge their static pieces into one mesh per material. Animated, named or
+    tagged parts stay separate.
+  * Tiny character parts don't cast shadows.
+  * In split screen, when both players are close together, one shadow pass serves both views.
+  * About a third fewer draw calls in town.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -581,7 +596,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), onlookers (residents who watch), townlife (residents' free time, rain shelter, pets and people), reactions (residents react to you), animals (pets react to you, cats stalk birds), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), onlookers (residents who watch), townlife (residents' free time, rain shelter, pets and people), reactions (residents react to you), animals (pets react to you, cats stalk birds), gazette (daily newspaper), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

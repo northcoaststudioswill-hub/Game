@@ -86,7 +86,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .dlg.on { display: block; animation: tin .2s ease-out; }
 .dlg-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .dlg-head b { font: 700 18px var(--serif); color: var(--midnight); } .dlg-head span { font: 600 12px var(--sans); color: var(--terracotta); }
-.dlg-text { font: 500 16px/1.45 var(--serif); color: var(--ink); margin-bottom: 10px; }
+.dlg-text { font: 500 16px/1.45 var(--serif); color: var(--ink); margin-bottom: 10px; white-space: pre-line; }
 .dlg-opts { display: flex; flex-direction: column; gap: 4px; }
 .dlg-opt { padding: 7px 12px; border-radius: 12px; font: 600 14px var(--sans); cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .dlg-opt em { margin-left: auto; font-style: normal; color: var(--teal); }

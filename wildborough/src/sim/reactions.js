@@ -247,7 +247,7 @@ export class Reactions {
         w.gone = true; n.anim.stopAction('dance');
         if (w.on && w.t > 5 && p.emote !== 'dance') {
           n.anim.play('celebrate', 1.4); n.ch.face.expression = 'laugh'; n.exprT = 1.6; this.say(n, pick(['Bravo! 👏', 'That was fun!', 'Again sometime!', 'Phew!']));
-          const R = this.rx(n), day = g.state.day; if (R.danceDay !== day) { R.danceDay = day; g.npcs.befriend(n.id, p.slot, 0.2); (this.thanks || (this.thanks = {}))[p.slot] = [...((this.thanks || {})[p.slot] || []), first(n)]; }
+          const R = this.rx(n), day = g.state.day; if (R.danceDay !== day) { R.danceDay = day; g.npcs.befriend(n.id, p.slot, 0.2); g.npcs.remember(n.id, `${p.name} got the whole street dancing`); (this.thanks || (this.thanks = {}))[p.slot] = [...((this.thanks || {})[p.slot] || []), first(n)]; }
           setTimeout(() => this.release(n), 1600);
         } else this.release(n);
         continue;

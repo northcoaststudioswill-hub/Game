@@ -355,7 +355,8 @@ export function createCharacter(cfg = {}) {
 
   // Merge per joint for performance (animated face parts stay separate).
   for (const k of Object.keys(J)) if (!k.startsWith('grip')) mergeJoint(J[k]);
-  root.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; } });
+  // tiny pieces (eyes, brows, buttons) cast shadows nobody can see: skip them in the shadow pass
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const sc = Math.max(o.scale.x, o.scale.y, o.scale.z); if (o.geometry.boundingSphere.radius * sc < 0.045) o.castShadow = false; } });
 
   const height = legLen + 0.05 + torsoL + 0.05 + headR * 2;
   const P = PERSONALITIES[c.animationPersonality] || PERSONALITIES.calm;

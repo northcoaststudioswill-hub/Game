@@ -2,7 +2,7 @@
 // createProp(type, cfg) → Group. Every type is a small recipe over the shared geometry kit.
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, sphere, cyl, torus, cone, capsule, lathe, arch, dome } from './geo.js';
+import { part, group, roundedBox, sphere, cyl, torus, cone, capsule, lathe, arch, dome, mergeGeometries } from './geo.js';
 import { rng, TAU } from '../core/util.js';
 import { createTree } from './nature.js';
 import { F } from './furniture.js';
@@ -246,5 +246,40 @@ export function createProp(type, cfg = {}) {
   const g = new THREE.Group(); g.name = type;
   (P[type] || F[type] || P.crate)(g, cfg);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; } });
+  if (!cfg.noMerge && !NO_MERGE.has(type)) mergeProp(g);
+  return g;
+}
+/** Draw-call diet: fold a prop's static pieces into one mesh per material. Anything named or flagged keep (lids,
+ *  doors, flames, spinning cores – the parts code animates or finds by name) stays a separate object. */
+const NO_MERGE = new Set(['raceRing']);
+const _inv = new THREE.Matrix4(), _mm = new THREE.Matrix4();
+export function mergeProp(g) {
+  g.updateMatrixWorld(true); _inv.copy(g.matrixWorld).invert();
+  const groups = new Map(), take = [];
+  const walk = (o) => {
+    for (const c of o.children) {
+      if (c.name || (c.userData && Object.keys(c.userData).length)) continue; // named, animated or tagged: leave alone
+      if (c.isMesh && !c.isInstancedMesh && !c.isSkinnedMesh && !Array.isArray(c.material) && c.frustumCulled !== false && !c.renderOrder && !c.morphTargetInfluences && !c.geometry.attributes.color && !c.onBeforeRender.length && c.children.length === 0) {
+        const k = c.material.uuid + (c.castShadow ? 'c' : '') + (c.receiveShadow ? 'r' : '');
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(c);
+      } else if (!c.isMesh && c.type === 'Group') walk(c);
+    }
+  };
+  walk(g);
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const gs = [];
+    for (const m of list) {
+      let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      _mm.multiplyMatrices(_inv, m.matrixWorld); geo.applyMatrix4(_mm); gs.push(geo); take.push(m);
+    }
+    const mesh = new THREE.Mesh(mergeGeometries(gs), list[0].material); mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow;
+    for (const x of gs) x.dispose();
+    g.add(mesh);
+  }
+  for (const m of take) m.parent.remove(m);
   return g;
 }

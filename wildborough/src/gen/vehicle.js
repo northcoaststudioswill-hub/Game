@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
 import { part, group, profileSolid, sphere, cyl, torus, capsule, roundedBox, cone } from './geo.js';
+import { mergeProp } from './props.js';
 
 function wheel(parent, x, y, z, r, w, hub) {
   const g = group(parent, { p: [x, y, z] });
@@ -142,5 +143,6 @@ export function createVehicle(cfg) {
     for (const [z, pose] of [[-0.2, 'ride'], [-0.6, 'ride']]) { const sg = group(body, { p: [0, 0.9, z] }); seats.push({ node: sg, seatY: 0.02, pose, exit: [1.1, 0, 0] }); }
   }
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
+  mergeProp(body); for (const w of wheels) mergeProp(w.userData.spin); // ~100 meshes → ~15 per vehicle
   return { root, body, wheels, seats, cargo, lights, type: c.type, spec: VEHICLE_TYPES[c.type], cfg: c };
 }
