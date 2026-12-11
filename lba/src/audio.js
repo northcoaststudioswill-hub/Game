@@ -37,6 +37,11 @@ const SND={ctx:null,on:true,mus:null,
    case 'charge':[392,523,659,784,659,784].forEach((f,i)=>T(f,i===5?.4:.1,{at:[0,.13,.26,.39,.58,.71][i],type:'square',v:.12}));break;
    case 'win':[523,523,523,659,784,1047].forEach((f,i)=>T(f,i===5?.9:.14,{at:[0,.15,.3,.45,.6,.8][i],v:.2}));this.crowd(3,.5);break;
    case 'lose':[392,370,349,330].forEach((f,i)=>T(f,i===3?.8:.22,{at:i*.24,type:'triangle',v:.22}));break}},
+ /* everybody gets a walk-up tune. It is made from their name, so it is always the same tune for the same person */
+ jingle(c){if(!this.ctx||!this.on)return;let h=7;for(let i=0;i<c.id.length;i++)h=(h*31+c.id.charCodeAt(i))>>>0;const L=c.look,sc=[[0,2,4,7,9],[0,3,5,7,10],[0,2,3,7,8],[0,4,5,7,11]][h%4];
+  const base=[196,220,247,262,294,330][(h>>>3)%6]*((L.s||1)<.7?2:(L.s||1)>1.2?.5:1),type=L.k==='robot'?'square':L.k==='dog'?'triangle':L.eye?'sawtooth':['sawtooth','square','triangle'][(h>>>6)%3],n=5+(h>>>8)%3,step=.085+((h>>>11)%4)*.02;let r=h;
+  for(let i=0;i<n;i++){r=(Math.imul(r,1103515245)+12345)>>>0;const f=base*Math.pow(2,(sc[(r>>>16)%5]+12*((r>>>20)%2))/12);this.tone(f,step*1.7,{type,v:.09,at:i*step})}
+  this.tone(base*2,.32,{type,v:.1,at:n*step});this.tone(base,.32,{type:'triangle',v:.12,at:n*step})},
  crowd(d,v){this.noise(d,{f:1100,q:.4,v:v*.5,a:.12});this.noise(d*.9,{f:2400,q:.8,v:v*.25,a:.2})},
  /* a small loop for the menus: bass and a bright stab, like an organ warming up */
  music(on){if(!this.ctx)return;if(!on||!this.on){if(this.mus){clearInterval(this.mus);this.mus=null}return}if(this.mus)return;let st=0;const bass=[98,98,131,131,147,147,131,117],lead=[392,0,494,392,587,0,494,440,392,0,494,587,784,0,587,494];

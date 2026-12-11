@@ -85,9 +85,14 @@ class Game{
   this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
   this.ev=[];this.time=0;this.pt=0;this.phase='';this.ball={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',vis:true};
   this.aim={x:0,y:.8};this.ptype='heat';this.batAim=0;this.superOn=false;this.lastT=.7;this.over=false;this.pitches=0;
-  this.assist=o.assist===undefined?true:o.assist;
+  this.assist=o.assist===undefined?true:o.assist;this.days=o.days||{};this.fire={};this.streak={};this.ks={};this._st={};
   this.startHalf(true);
  }
+ /* today's numbers: a good or bad day moves them, and so does being on fire */
+ st(c){const d=this.days[c.id]||0,f=this.fire[c.id]?1:0,k=d*2+f;let e=this._st[c.id];if(!e||e.k!==k){e=this._st[c.id]={k};for(const n in c.st)e[n]=clamp(c.st[n]+d*.13+f*.2,0,1.2)}return e}
+ /* SLUGFEST RULE: reach safely twice running and you catch fire; get put out and it is gone. Pitchers: two strikeouts running, gone when a run scores. */
+ reach(c){const n=this.streak[c.id]=(this.streak[c.id]||0)+1;this.ks[this.pitcher().id]=0;if(n>=2&&!this.fire[c.id]){this.fire[c.id]=true;this.emit('fire',{ch:c})}}
+ fail(c){this.streak[c.id]=0;if(this.fire[c.id]){delete this.fire[c.id];this.emit('fireout',{ch:c})}}
  get off(){return this.t[this.half]} get def(){return this.t[1-this.half]}
  emit(e,d){const o=d||{};o.e=e;this.ev.push(o);return o}
  go(p){this.phase=p;this.pt=0}
@@ -100,7 +105,7 @@ class Game{
   /* who stands where: the quickest takes second, the sturdiest catches */
   const take=fn=>{let b=0;hit.forEach((c,i)=>{if(fn(c)>fn(hit[b]))b=i});return hit.splice(b,1)[0]};
   const s2=take(c=>c.st.wheels),ca=take(c=>c.hp),f1=take(c=>c.sc),f3=hit[0];
-  const mk=(ch,role,x,z,cov)=>({ch,role,x,z,hx:x,hz:z,tx:x,tz:z,spd:TUNE.fld*(.86+.3*ch.st.wheels),react:0,has:false,cov,act:null,anim:'ready',at:0,face:0});
+  const mk=(ch,role,x,z,cov)=>({ch,role,x,z,hx:x,hz:z,tx:x,tz:z,spd:TUNE.fld*(.86+.3*this.st(ch).wheels),react:0,has:false,cov,act:null,anim:'ready',at:0,face:0});
   this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1),mk(ca,'C',.56,1.1,0),mk(f1,'1B',BD-.75,-BD-.2,1),mk(s2,'2B',.8,-2*BD-1.5,2),mk(f3,'3B',-BD+.75,-BD-.2,3)];
   this.runners=[];this.newPA(first);
   if(!first)this.emit('side',{inning:this.inning,half:this.half});
@@ -120,15 +125,16 @@ class Game{
  pitcher(){return this.fld[0].ch}
 
  /* ---------- the pitcher's side ---------- */
- setPitch(k){if(this.phase!=='select'&&this.phase!=='intro')return;if(k==='sig'&&this.def.hype<30)return;this.ptype=k}
+ sigOK(){return this.def.hype>=30||!!this.fire[this.pitcher().id]}
+ setPitch(k){if(this.phase!=='select'&&this.phase!=='intro')return;if(k==='sig'&&!this.sigOK())return;this.ptype=k}
  setAim(x,y){this.aim.x=clamp(x,-.62,.62);this.aim.y=clamp(y,.2,1.42)}
  startWindup(){if(this.phase!=='select')return;const p=this.fld[0];p.anim='windup';p.at=0;this.meter=0;this.go('windup');
-  this.pdef=this.ptype==='sig'?sigOf(p.ch):PITCH[this.ptype];if(this.ptype==='sig')this.addHype(this.def,-30);
+  this.pdef=this.ptype==='sig'?sigOf(p.ch):PITCH[this.ptype];if(this.ptype==='sig'&&!this.fire[p.ch.id])this.addHype(this.def,-30);
   this.emit('windup',{ch:p.ch,type:this.ptype,name:this.pdef.n})}
  release(){if(this.phase!=='windup'||this.pt<.18)return;this.rel=this.meter;const p=this.fld[0];p.anim='deliver';p.at=0;this.go('delivery')}
  cpuPitch(){
   const s=this.strikes,b=this.balls,r=RND();let k=r<.42?'heat':r<.68?'float':'hook';
-  if(this.def.hype>=30&&RND()<(s===1?.5:.16))k='sig';
+  if(this.sigOK()&&RND()<(s===1?.5:.16))k='sig';
   this.ptype=k;
   const inz=RND()<(b>=2?.86:s===1?.5:.66),sx=RND()<.5?-1:1,sy=RND()<.5?-1:1;
   if(inz)this.setAim(sx*rnd(.05,.25),.8+sy*rnd(.02,.25));
@@ -137,9 +143,9 @@ class Game{
  }
  launch(){
   const p=this.fld[0],pd=this.pdef,m=this.rel,e=clamp(Math.abs(m-.88)/.5,0,1),over=m>.97;
-  const ctl=(p.ch.st.touch+p.ch.st.arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl);
+  const ctl=(this.st(p.ch).touch+this.st(p.ch).arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl);
   this.F={x:this.aim.x+gauss()*er,y:clamp(this.aim.y+gauss()*er,.08,1.75)};
-  this.T=pd.T/(.80+.24*Math.min(m,1))/(.94+.12*p.ch.st.arm);
+  this.T=pd.T/(.80+.24*Math.min(m,1))/(.94+.12*this.st(p.ch).arm);
   this.S={x:.22,y:1.5*p.ch.sc,z:p.z+.75};this.u=0;this.sigk=pd.k||'';this.ph=rnd(6.28);this.bunted=false;this.pitches++;
   this.painted=e<.08&&!over;
   this.ball.st='pitch';this.holder=-1;this.plan=null;
@@ -161,10 +167,10 @@ class Game{
  /* ---------- the hitter's side ---------- */
  inZone(x,y,m){m=m||0;return Math.abs(x)<=ZONE.x+m&&y>=ZONE.y0-m&&y<=ZONE.y1+m}
  cpuBatPlan(){
-  const D=TUNE.diff[this.def.human?this.diff:1],b=this.batter,F=this.F,sig=this.ptype==='sig';
+  const D=TUNE.diff[this.def.human?this.diff:1],b=this.batter,F=this.F,sig=this.ptype==='sig';const st=this.st(b);
   const rx=F.x+gauss()*D.sr*(sig?1.5:1),ry=F.y+gauss()*D.sr*(sig?1.5:1);
   if(!this.inZone(rx,ry,this.strikes?.07:.02)){this.plan=null;return}
-  const st=b.st,on3=this.onBase[3],on=this.onBase[1]||this.onBase[2]||on3;
+  const on3=this.onBase[3],on=this.onBase[1]||this.onBase[2]||on3;
   let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;
   let r=RND()*(ws+wa+wp),type=r<ws?'soft':r<ws+wa?'aim':'power';
   let aim=type==='soft'?pick([-2,-2,-1,1,2,2,0]):type==='aim'?pick([-2,-1,-1,1,1,2]):pick([-1,0,0,1,-2,2]);
@@ -177,8 +183,8 @@ class Game{
  /* the bunt. type: soft | aim | power. Works out what the bat did to the ball. */
  bunt(type){
   if(this.phase!=='flight'||this.bunted||this.u>1.16)return null;this.bunted=true;
-  const b=this.batter,F=this.F,st=b.st,sup=this.superOn,dt=(this.u-1)*this.T;
-  const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy,pw=.03*k,ww=(type==='power'?.125:type==='aim'?.15:.165)*k;
+  const b=this.batter,F=this.F,st=this.st(b),sup=this.superOn,dt=(this.u-1)*this.T;
+  const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1),pw=.03*k,ww=(type==='power'?.125:type==='aim'?.15:.165)*k;
   const dx=Math.max(0,Math.abs(F.x)-ZONE.x),dy=Math.max(0,ZONE.y0-F.y,F.y-ZONE.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
   const res={type,dt,perfect:false,q:0,whiff:false,sup};
   this.bat={type,t:this.time};
@@ -212,16 +218,16 @@ class Game{
  }
  strike(how){
   this.strikes++;this.addHype(this.def,how==='look'?10:8);this.emit('strike',{how,strikes:this.strikes});
-  if(this.strikes>=2){this.box(this.batter).ab++;this.box(this.batter).k++;this.addHype(this.def,14);this.emit('k',{ch:this.batter,how,p:this.pitcher()});this.out(null,'k');this.result={k:'k'};this.off.bat++;this.dead(2.1);return true}
+  if(this.strikes>=2){this.box(this.batter).ab++;this.box(this.batter).k++;this.addHype(this.def,14);this.emit('k',{ch:this.batter,how,p:this.pitcher()});this.fail(this.batter);{const P=this.pitcher(),n=this.ks[P.id]=(this.ks[P.id]||0)+1;if(n>=2&&!this.fire[P.id]){this.fire[P.id]=true;this.emit('fire',{ch:P,pitcher:true})}}this.out(null,'k');this.result={k:'k'};this.off.bat++;this.dead(2.1);return true}
   return false}
  box(c){return this.off.box[c.id]}
  walk(){
-  this.box(this.batter).bb++;this.emit('walk',{ch:this.batter});
+  this.box(this.batter).bb++;this.emit('walk',{ch:this.batter});this.reach(this.batter);
   /* forced runners move up */
   let b=1,carry=this.batter;while(carry&&b<=3){const n=this.onBase[b];this.onBase[b]=carry;carry=n;b++}
   if(carry){this.score(carry)}
   this.runners=[];this.result={k:'walk'};this.off.bat++;this.dead(1.8,true)}
- score(ch){this.pending=(this.pending||0)+1;this.box(ch).r++;this.emit('score',{ch})}
+ score(ch){this.pending=(this.pending||0)+1;this.box(ch).r++;this.emit('score',{ch});const P=this.pitcher();this.ks[P.id]=0;if(this.fire[P.id]){delete this.fire[P.id];this.emit('fireout',{ch:P,pitcher:true})}}
  out(r,how,b){this.outs++;if(r)r.st='out';this.emit('out',{ch:r?r.ch:this.batter,how,b,outs:this.outs});
   if(this.outs>=3&&(how==='force'||(how==='base'&&b===1)||how==='fly'||how==='k'))this.nullify=true}
  dead(t,keepBat){this.deadT=t;this.go('dead');this.ball.st='dead'}
@@ -244,7 +250,7 @@ class Game{
   this.pending=0;this.nullify=false;this.result=null;this.outs0=this.outs;
   for(const r of this.runners){r.st='run';if(r.isBatter){r.target=1;r.delay=TUNE.startDelay[res.type]}else{r.target=r.origin+1;r.delay=.12+rnd(.1)}r.held=false}
   const stun=res.sup?.3:0,D=TUNE.diff[this.off.human?this.diff:1];
-  for(const f of this.fld){f.react=TUNE.react+(1-f.ch.st.glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?TUNE.pfollow:f.role==='C'?-TUNE.cpounce:0);f.act=null;f.has=false;f.anim='ready'}
+  for(const f of this.fld){f.react=TUNE.react+(1-this.st(f.ch).glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?TUNE.pfollow:f.role==='C'?-TUNE.cpounce:0);f.act=null;f.has=false;f.anim='ready'}
   this.traj=this.predict();this.assign();
   this.go('live');
  }
@@ -282,10 +288,10 @@ class Game{
  resetRunners(){for(const r of this.runners)if(!r.isBatter&&r.st!=='out'){r.from=r.origin;r.f=0;r.st='on';r.target=r.origin}}
  homer(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.box(b).hr++;this.off.hits++;
-  this.emit('hr',{ch:b,wall});for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
+  this.emit('hr',{ch:b,wall});this.reach(b);for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
   this.onBase=[null,null,null,null];this.addHype(this.off,30);this.off.bat++;this.result={k:'hr'};this.ball.st='gone';this.dead(4.6)}
  grd(wall){
-  const b=this.batter;this.box(b).ab++;this.box(b).h++;this.off.hits++;this.emit('grd',{ch:b,wall});
+  const b=this.batter;this.box(b).ab++;this.box(b).h++;this.off.hits++;this.emit('grd',{ch:b,wall});this.reach(b);
   const nb=[null,null,null,null];
   for(const r of this.runners){if(r.st==='out')continue;const t=r.origin+2;if(t>=4){this.score(r.ch);r.st='scored'}else{nb[t]=r.ch;r.from=t;r.f=0;r.st='on';r.target=t}}
   this.onBase=nb;this.addHype(this.off,16);this.off.bat++;this.result={k:'grd'};this.dead(2.6)}
@@ -307,7 +313,7 @@ class Game{
 
  /* runner bookkeeping */
  rpos(r,o){o=o||{};const a=bpos(r.from),b=bpos(r.from+1);o.x=lerp(a.x,b.x,r.f);o.z=lerp(a.z,b.z,r.f);return o}
- rspd(r){return TUNE.run*(.84+.34*r.ch.st.wheels)}
+ rspd(r){return TUNE.run*(.84+.34*this.st(r.ch).wheels)}
  rtime(r){if(r.st!=='run')return 1e9;return Math.max(0,r.delay)+((r.target-r.from)-r.f)*SEG/this.rspd(r)}
  alive(){return this.runners.filter(r=>r.st==='run'||r.st==='on')}
  /* does this runner HAVE to go? someone behind is taking the base he would go back to */
@@ -339,7 +345,7 @@ class Game{
  /* orders from the dugout */
  cmdThrow(b){if(this.phase==='live'){this.live.cmd={k:'throw',b};this.live.cmdT=this.live.t}}
  cmdTag(){if(this.phase==='live'){this.live.cmd={k:'tag'};this.live.cmdT=this.live.t}}
- tBall(h,b){const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);return d<1.5?d/h.spd:.2+d/(TUNE.thr+3*h.ch.st.arm)+.04}
+ tBall(h,b){const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);return d<1.5?d/h.spd:.2+d/(TUNE.thr+3*this.st(h.ch).arm)+.04}
  cpuField(h){
   let best=null,bv=0;const two=this.outs===2;
   for(const r of this.runners){if(r.st!=='run'||r.from>=r.target)continue;const b=r.target,tb=this.tBall(h,b),tr=this.rtime(r),m=tr-tb;if(m<.04)continue;
@@ -349,7 +355,7 @@ class Game{
  doThrow(h,b){
   const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);
   if(d<1.5){h.act={k:'run',b};h.tx=p.x;h.tz=p.z;return}
-  const B=this.ball,sp=TUNE.thr+3*h.ch.st.arm;h.act={k:'throwing',b,t:.17};h.anim='throw';h.at=0;h.face=Math.atan2(p.x-h.x,p.z-h.z);
+  const B=this.ball,sp=TUNE.thr+3*this.st(h.ch).arm;h.act={k:'throwing',b,t:.17};h.anim='throw';h.at=0;h.face=Math.atan2(p.x-h.x,p.z-h.z);
   this.thr={b,sp,d,from:{x:h.x,z:h.z},to:p,T:d/sp,t:-0.17,by:h};B.st='thrown';h.has=false;this.holder=-1;this.emit('throw',{f:h.ch,b});
  }
 
@@ -373,11 +379,11 @@ class Game{
    f.x=clamp(f.x,-this.arena.hw+.4,this.arena.hw-.4);f.z=clamp(f.z,-this.arena.depth+.4,this.arena.back-.3);
    if(B.st==='loose'){const bd=hyp(B.x-f.x,B.z-f.z);
     if(!B.grounded&&bd<.64&&B.y<2.2*f.ch.sc+.25&&B.y>.2&&L.t>.12){/* caught on the fly */
-     B.st='held';f.has=true;this.holder=i;f.anim='catch';f.at=0;this.emit('flyout',{f:f.ch,ch:this.batter});this.box(this.batter).ab++;
-     const bt=this.runners.find(r=>r.isBatter);this.out(bt,'fly');this.resetRunners();this.off.bat++;this.addHype(this.def,12);this.result={k:'fly'};this.dead(2.2);return}
-    if(B.grounded&&bd<.6&&B.y<1.1){B.touched=true;B.st='pickup';this.holder=i;const g=f.ch.st.glove,hard=hyp(B.vx,B.vz)>5.5;
+     B.st='held';f.has=true;this.holder=i;f.anim=B.y>1.45*f.ch.sc?'leap':'catch';f.at=0;this.emit('flyout',{f:f.ch,ch:this.batter});this.box(this.batter).ab++;
+     const bt=this.runners.find(r=>r.isBatter);this.out(bt,'fly');this.fail(this.batter);this.resetRunners();this.off.bat++;this.addHype(this.def,12);this.result={k:'fly'};this.dead(2.2);return}
+    if(B.grounded&&bd<.6&&B.y<1.1){B.touched=true;B.st='pickup';this.holder=i;const g=this.st(f.ch).glove,hard=hyp(B.vx,B.vz)>5.5;
      L.pk=(TUNE.pick+(1-g)*.2)*(hyp(B.vx,B.vz)<.8?.55:1);if(RND()<(.05+(1-g)*.09)*(hard?2.2:1)){L.pk+=.5;this.emit('bobble',{f:f.ch})}
-     B.vx=B.vy=B.vz=0;f.anim='scoop';f.at=0;f.tx=f.x;f.tz=f.z}}
+     B.vx=B.vy=B.vz=0;f.anim=hard?'dive':'scoop';f.at=0;f.tx=f.x;f.tz=f.z}}
   }
   /* the man with the ball */
   if(B.st==='held'){const h=this.fld[this.holder];B.x=h.x;B.z=h.z;B.y=1.0*h.ch.sc;L.held+=dt;
@@ -385,7 +391,7 @@ class Game{
    else if(h.act&&h.act.k==='tag'){const r=h.act.r;if(r.st!=='run'){h.act=null}else{const p=this.rpos(r);h.tx=p.x;h.tz=p.z}}
    /* a tag on the man */
    for(const r of this.runners){if(r.st!=='run'||r.delay>0)continue;if(r.f<.05&&!(r.isBatter&&r.from===0))continue;const p=this.rpos(r);
-    if(hyp(p.x-h.x,p.z-h.z)<.62){this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
+    if(hyp(p.x-h.x,p.z-h.z)<.62){h.anim='tag';h.at=0;this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
    if(!h.act){let c=null;
     if(this.def.human){if(L.cmd){c=L.cmd;L.cmd=null}else if(this.assist&&L.t-L.pickT>.2&&!L.coach){c=this.cpuField(h);if(c){L.coach=true;this.emit('coach')}}}
     else c=this.cpuField(h);
@@ -417,7 +423,7 @@ class Game{
   for(const r of this.runners){if(r.st==='out'||r.st==='scored')continue;if(r.st==='run'){if(r.f>.5&&r.target>r.from){r.from++}r.f=0;if(r.from>=4){this.score(r.ch);r.st='scored';continue}r.st='on'}
    let b=r.from;while(b>0&&nb[b])b--;if(b>0)nb[b]=r.ch}
   this.onBase=nb;const safe=bt&&bt.st!=='out';
-  const clean=safe&&this.outs===this.outs0;if(clean){bx.h++;this.off.hits++;this.addHype(this.off,14)}else this.addHype(this.def,12);
+  const clean=safe&&this.outs===this.outs0;if(clean){bx.h++;this.off.hits++;this.addHype(this.off,14);this.reach(this.batter)}else{this.addHype(this.def,12);if(!safe)this.fail(this.batter)}
   this.result={k:safe?'safe':'out',b:bt?bt.from:0};this.off.bat++;this.emit('playend',{safe,clean,ch:this.batter,b:bt?bt.from:0,runs:this.nullify?0:(this.pending||0)});
   this.dead(this.outs>=3?2.2:1.7)}
 
@@ -425,7 +431,7 @@ class Game{
  update(dt){
   this.time+=dt;this.pt+=dt;const P=this.fld[0];P.at+=dt;
   switch(this.phase){
-   case 'intro':if(this.pt>1.5)this.go('select');break;
+   case 'intro':if(this.pt>1.9)this.go('select');break;
    case 'select':if(!this.def.human&&this.pt>this.cpuWait){this.cpuPitch();this.startWindup()}break;
    case 'windup':{const W=1.05,x=this.pt/W;this.meter=x<=1?x:Math.max(0,2-x);this.placeBallOnPitcher();
     if(!this.def.human){if(x>=this.cpuRel*1)this.release()}else if(x>=2)this.release();break}

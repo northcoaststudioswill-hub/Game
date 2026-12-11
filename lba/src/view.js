@@ -29,7 +29,7 @@ class View{
  setArena(id){
   if(this.ar&&this.ar.id===id)return;if(this.ar){this.scene.remove(this.ar.g);this.ar.lights.forEach(l=>this.scene.remove(l))}
   const A=ARX[id],a=ARENA_BUILD[id](A);bake(a.g);a.id=id;a.A=A;this.ar=a;this.scene.add(a.g);a.lights.forEach(l=>this.scene.add(l));this.scene.background=new T3.Color(a.bg);a.board.draw(null)}
- setGame(G){this.G=G;for(const k in this.models){this.scene.remove(this.models[k].root);this.scene.remove(this.models[k].sh)}this.models={};this.setArena(G.arena.id);this.ar.board.draw(G);this.lastScore=-1;this.mode='plate';this.snap=true;
+ setGame(G){this.G=G;this.stage=null;for(const k in this.models){this.scene.remove(this.models[k].root);this.scene.remove(this.models[k].sh)}this.models={};this.setArena(G.arena.id);this.ar.board.draw(G);this.lastScore=-1;this.mode='plate';this.snap=true;
   while(this.dropped.children.length)this.dropped.remove(this.dropped.children[0])}
  model(key,c,ghost){let m=this.models[key];if(!m){m=buildChar(c);bake(m.root);m.sh=this.blob(.44*m.s*(c.look.w||1));m.ph=Math.random()*6;m.face=0;this.scene.add(m.root);this.models[key]=m;m.pose=zero();if(ghost)setGhost(m,true)}m.used=true;return m}
  weapon(c){if(!(c.id in this.wpn))this.wpn[c.id]=buildWeapon(c.wk);return this.wpn[c.id]}
@@ -47,6 +47,7 @@ class View{
   else if(e.e==='score'){this.burst(0,.3,0,14,['#ffd23a','#ffffff'],3.5,.9,.24,2)}
   else if(e.e==='out'&&e.how!=='k'){this.shake=.12}
   else if(e.e==='catch'||e.e==='pickup'||e.e==='flyout')this.burst(B.x,B.y,B.z,4,'#ffffff',1.6,.25,.16);
+  else if(e.e==='fire'){this.burst(0,1,e.pitcher?MOUND.z:0,26,['#ff5a2a','#ffd23a','#ff8a1a'],4,1,.4,-1);this.shake=.3}
   else if(e.e==='newpa'){this.flame=false;while(this.dropped.children.length)this.dropped.remove(this.dropped.children[0]);this.batDropped=false}
   else if(e.e==='strike'&&e.how!=='foul'){this.burst(0,.9,1.0,5,'#ffffff',1.5,.25,.16)}
  }
@@ -55,7 +56,7 @@ class View{
  update(dt,G){
   this.t+=dt;const t=this.t;if(this.ar)this.ar.tick(t);
   for(const k in this.models)this.models[k].used=false;
-  if(G){this.syncGame(dt,G)}
+  if(G){this.syncGame(dt,G)}else if(this.stage){this.syncStage(dt);this.mode='stage'}else if(this.mode==='stage')this.mode='menu';
   for(const k in this.models){const m=this.models[k];if(!m.used){m.root.visible=false;m.sh.visible=false}}
   /* particles */
   for(const p of this.parts){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}p.v.y-=p.g*dt;p.s.position.addScaledVector(p.v,dt);if(p.s.position.y<.03){p.s.position.y=.03;p.v.y*=-.3;p.v.x*=.6;p.v.z*=.6}const a=p.life/p.max;p.s.material.opacity=Math.min(1,a*1.6);p.s.scale.setScalar(p.size*(p.g===0?1+(1-a)*2:1))}
@@ -64,73 +65,105 @@ class View{
  }
  syncGame(dt,G){
   const t=this.t,ph=G.phase,B=G.ball,live=ph==='live',pre=ph==='intro'||ph==='select'||ph==='windup'||ph==='delivery',pitchy=pre||ph==='flight'||ph==='call';
-  const di=1-G.half,oi=G.half,p=this._p||(this._p=zero());
-  const zr=()=>{for(const k of PK)p[k]=0;return p};
+  const di=1-G.half,oi=G.half,p=this._p||(this._p=zero()),q=this._q||(this._q=zero()),A=G.arena,res=ph==='dead'&&G.result?G.result.k:'';
+  const zr=o=>{for(const k of PK)o[k]=0;return o},ease=Math.min(1,dt*14),quick=Math.min(1,dt*24);
+  const defHappy=(res==='k'||res==='out'||res==='fly')&&G.pt>.25,defSad=res==='hr'||res==='grd',offHappy=res==='hr'||res==='grd'||res==='safe'||res==='walk',offSad=res==='k'||res==='out'||res==='fly';
+  const flame=(c,x,z,m)=>{if(G.fire[c.id]&&Math.random()<.5)this.burst(x+(Math.random()-.5)*.3,(.5+Math.random()*.9)*m.s,z+(Math.random()-.5)*.3,1,['#ff5a2a','#ffd23a','#ff8a1a'],.5,.55,.3,-2.4)};
   /* --- fielders --- */
-  G.fld.forEach((f,i)=>{const m=this.model(di+':'+f.ch.id,f.ch),k=Math.min(1,dt*14);zr();let face;
-   if(f.role==='P'&&ph==='windup'){POSE.windup(t,p,G.meter,f.ch.ix%3);face=0}
-   else if(f.role==='P'&&ph==='delivery'){POSE.deliver(t,p,G.pt/.3);face=0}
-   else if(f.role==='P'&&(ph==='flight'||ph==='call')&&G.pt<.5&&ph==='flight'){POSE.deliver(t,p,1);face=0}
-   else if(f.role==='C'&&pitchy){POSE.squat(t,p);face=Math.PI}
+  G.fld.forEach((f,i)=>{const m=this.model(di+':'+f.ch.id,f.ch),P=f.role==='P',C=f.role==='C',ws=windStyle(f.ch);zr(p);let face,k=ease,lift=0;m.expr='n';m.spd=0;m.exc=false;
+   if(P&&ph==='windup'){POSE.windup(t,p,G.meter,ws);face=0;k=quick;m.expr='g'}
+   else if(P&&ph==='delivery'){POSE.deliver(t,p,G.pt/.3,ws);face=0;k=quick;m.expr='g'}
+   else if(P&&ph==='flight'&&G.pt<.5){POSE.deliver(t,p,1,ws);face=0;m.expr='g'}
+   else if(P&&(ph==='intro'||ph==='select')){(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
+   else if(P&&ph==='call'){if(G.pt>.7)POSE.catching(t,p);else POSE.idle(t,p);face=0}
+   else if(C&&pitchy){if(ph==='call'&&G.pt>.32&&G.pt<.66)POSE.throwing(t,p,(G.pt-.32)/.22);else POSE.squat(t,p);face=Math.PI}
    else if(live||ph==='dead'){
-    if(f.anim==='throw'&&f.at<.34)POSE.throwing(t,p,f.at/.2);else if(f.anim==='scoop'&&f.at<.42)POSE.scoop(t,p);else if(f.anim==='catch'&&f.at<.45)POSE.catching(t,p);
-    else if(live&&f.moving&&f.react<=0){m.ph+=dt*f.spd*3.2;POSE.run(m.ph,p)}
-    else if(ph==='dead'&&G.result&&(G.result.k==='k'||G.result.k==='out'||G.result.k==='fly')&&G.pt>.3)(i%2?POSE.pump:POSE.cheer)(t+i,p);
-    else if(ph==='dead'&&G.result&&G.result.k==='hr')POSE.sad(t,p);
+    if(f.anim==='throw'&&f.at<.34)POSE.throwing(t,p,f.at/.2);
+    else if(f.anim==='dive'&&f.at<.6){POSE.dive(t,p);k=quick;m.expr='g'}
+    else if(f.anim==='scoop'&&f.at<.42)POSE.scoop(t,p);
+    else if(f.anim==='leap'&&f.at<.55){POSE.leap(t,p);k=quick;lift=Math.sin(Math.min(1,f.at/.5)*Math.PI)*.5;m.expr='g'}
+    else if(f.anim==='catch'&&f.at<.45)POSE.catching(t,p);
+    else if(f.anim==='tag'&&f.at<.5){POSE.tagp(t,p);k=quick}
+    else if(live&&f.moving&&f.react<=0){m.ph+=dt*f.spd*3.2;POSE.run(m.ph,p);m.spd=f.spd;m.expr='g'}
+    else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
+    else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
     else if(f.has)POSE.idle(t,p);else POSE.ready(t+i,p);
     face=f.moving?f.face:(f.anim==='throw'&&f.at<.5?f.face:Math.atan2(B.x-f.x,B.z-f.z))}
    else{POSE.ready(t+i*1.3,p);face=Math.atan2(-f.x,-f.z+.2)}
-   applyPose(m,p,f.role==='P'&&(ph==='windup'||ph==='delivery')?Math.min(1,dt*22):k);this.put(m,f.x,f.z,face,this.snap?1:.3)});
+   applyPose(m,p,k);this.put(m,f.x,f.z,face,this.snap?1:.3);m.root.position.y=lift;flame(f.ch,f.x,f.z,m)});
   /* --- hitter and runners --- */
-  const onb=new Set();
-  for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr();const k=Math.min(1,dt*14);
-   if(r.st==='box'){ /* in the box, squared around */
-    const bt=G.bat&&G.time-G.bat.t<.4?G.bat:null,push=bt?(bt.type==='soft'?-.5:bt.type==='aim'?.6:1.2)*Math.sin(Math.min(1,(G.time-bt.t)/.16)*Math.PI*.75):0;
-    if(ph==='dead'&&G.result&&G.result.k==='k')POSE.sad(t,p);else if(ph==='dead'&&G.result&&G.result.k==='walk')POSE.pump(t,p);else POSE.bunt(t,p,G.batAim/2,push);
-    applyPose(m,p,bt?Math.min(1,dt*30):k);this.put(m,BOX.x,BOX.z,Math.PI,1);
-    const w=this.weapon(r.ch);if(w&&!this.batDropped){if(w.parent!==m.J.spine){m.J.spine.add(w);w.rotation.set(0,0,0)}w.position.set(-.34,.24,.44+push*.14);w.rotation.y=-G.batAim*.16;w.rotation.z=.06}}
-   else if(r.st==='out'){if(m.outT===undefined||m.outG!==G.pitches){m.outT=t;m.outG=G.pitches}if(t-m.outT>1.4){m.used=false;continue}POSE.sad(t,p);applyPose(m,p,k);const q=G.rpos(r);this.put(m,q.x,q.z)}
-   else if(r.st==='scored'){POSE.cheer(t+r.origin,p);applyPose(m,p,k);this.put(m,.9+r.origin*.5,1.0+((r.origin*7)%3)*.3,Math.PI*.9,.3)}
-   else{const q=G.rpos(r);let x=q.x,z=q.z;if(r.isBatter&&r.from===0){const b=Math.min(1,r.f/.22);x=lerp(BOX.x,q.x,b);z=lerp(BOX.z,q.z,b)}
-    if(r.st==='run'&&r.delay<=0){m.ph+=dt*G.rspd(r)*3.3;POSE.run(m.ph,p);const a=bpos(r.from),b=bpos(r.from+1);let fc=Math.atan2(b.x-a.x,b.z-a.z);if(r.dir<0)fc+=Math.PI;applyPose(m,p,k);this.put(m,x,z,fc,.35)}
-    else{if(live||ph==='dead')POSE.idle(t,p);else POSE.lean(t+r.origin,p);applyPose(m,p,k);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
-    if(m.outT!==undefined)m.outT=undefined}
+  const onb=new Set(),bench0={x:A.hw-1.5,z:-.3};
+  for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
+   if(r.st==='box'){
+    const w=this.weapon(r.ch),bt=G.bat&&G.time-G.bat.t<.4?G.bat:null,push=bt?(bt.type==='soft'?-.5:bt.type==='aim'?.6:1.2)*Math.sin(Math.min(1,(G.time-bt.t)/.16)*Math.PI*.75):0;
+    const walkIn=ph==='intro'?clamp(G.pt/1.3,0,1):1,want=(ph==='windup'||ph==='delivery'||ph==='flight'||ph==='call')?1:0;
+    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*9);const sq=m.sq;let x=BOX.x,z=BOX.z,face=Math.PI/2+sq*Math.PI/2,k=ease;
+    if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s'}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h'}
+    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;POSE.walk(m.ph,p);face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5}
+    else{POSE.stance(t,p);if(sq>.01){zr(q);POSE.bunt(t,q,G.batAim/2,push);for(const n of PK)p[n]+=(q[n]-p[n])*sq}if(bt)k=quick;if(sq>.5)m.expr='g'}
+    applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:1);this.batPos={x,z,s:m.s};
+    if(w&&!this.batDropped){if(w.parent!==m.J.spine)m.J.spine.add(w);const wg=Math.sin(t*4.2)*.1*(1-sq);
+     w.position.set(lerp(-.15,-.34,sq),lerp(.52,.24,sq),lerp(.13,.44+push*.14,sq));w.rotation.set(0,lerp(0,-G.batAim*.16,sq),lerp(1.25+wg,.06,sq))}}
+   else if(r.st==='out'){if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
+    const u=(t-m.outT)/2.4;if(u>.75){m.used=false;continue}const e=Math.max(0,u-.12)/.88,bx2=A.hw-1.1,bz2=-1.6;
+    if(u<.12){poseBy(MOPE,r.ch,'sad')(t,p)}else{m.ph+=dt*7;POSE.walk(m.ph,p);p.hd=-.5;m.spd=1.4}m.expr='s';
+    applyPose(m,p,ease);this.put(m,lerp(m.ox,bx2,e),lerp(m.oz,bz2,e),u<.12?undefined:Math.atan2(bx2-m.ox,bz2-m.oz),.2)}
+   else if(r.st==='scored'){poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,1.0+r.origin*.55,.9+((r.origin*7)%3)*.32,Math.PI*.9,.3)}
+   else{const pq=G.rpos(r);let x=pq.x,z=pq.z;if(r.isBatter&&r.from===0){const bb=Math.min(1,r.f/.22);x=lerp(BOX.x,pq.x,bb);z=lerp(BOX.z,pq.z,bb)}
+    const a=bpos(r.from),b2=bpos(r.from+1);let fc=Math.atan2(b2.x-a.x,b2.z-a.z);
+    const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0,hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
+    if(hot)m.slT=t;
+    if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){POSE.slide(t,p);m.expr='g';applyPose(m,p,quick);this.put(m,x,z,fc,.5);if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
+    else if(r.st==='run'&&r.delay<=0){m.ph+=dt*G.rspd(r)*3.3;POSE.run(m.ph,p);if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
+    else{if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else POSE.lean(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
+    flame(r.ch,x,z,m)}
   }
   /* --- the bench: everyone on the hitting side who is not up or on --- */
-  const A=G.arena;let bi=0;for(const c of G.off.roster){if(onb.has(c.id))continue;const m=this.model(oi+':'+c.id,c);zr();
-   const hype=(ph==='dead'&&G.result&&(G.result.k==='hr'||G.result.k==='grd'||G.result.k==='safe'))||(live&&G.live.t<1.2);
-   if(hype)POSE.cheer(t+bi*1.7,p);else if(bi%2)POSE.lean(t+bi,p);else POSE.idle(t+bi,p);applyPose(m,p,Math.min(1,dt*10));
-   this.put(m,A.hw-.62,-.7-bi*.95,-Math.PI/2-.35,1);bi++}
+  let bi=0;for(const c of G.off.roster){if(onb.has(c.id))continue;const m=this.model(oi+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
+   if(offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5)){poseBy(CELEB,c,'cheer')(t+bi*1.7,p);m.expr='h';m.exc=true}else if(offSad&&G.pt<1.2){poseBy(MOPE,c,'sad')(t+bi,p);m.expr='s'}else poseBy(IDLEP,c,bi%2?'lean':'idle')(t+bi*2.1,p);
+   applyPose(m,p,Math.min(1,dt*10));this.put(m,A.hw-.62,-.7-bi*.95,-Math.PI/2-.35,1);bi++}
+  for(const k in this.models){const m=this.models[k];if(m.used)animExtras(m,t,dt,m.spd||0,m.exc)}
   /* --- the ball --- */
-  let bx=B.x,by=B.y,bz=B.z,vis=B.vis!==false&&B.st!=='gone';
-  const hand=(f)=>{const m=this.models[di+':'+f.ch.id];if(!m)return;const v=this._v||(this._v=new T3.Vector3());m.J.hR.getWorldPosition(v);bx=v.x;by=v.y;bz=v.z};
-  if(pre)hand(G.fld[0]);else if(ph==='call'){if(!G.bunted||true){const v=G.fld[1];bx=v.x-.18;by=.72;bz=v.z-.3}}
-  else if((live||ph==='dead')&&(B.st==='held')&&G.holder>=0)hand(G.fld[G.holder]);
+  let bx=B.x,by=B.y,bz=B.z,vis=B.vis!==false&&B.st!=='gone';const V=this._v||(this._v=new T3.Vector3());
+  const hand=(f)=>{const m=this.models[di+':'+f.ch.id];if(!m)return;m.J.hR.getWorldPosition(V);bx=V.x;by=V.y;bz=V.z};
+  if(pre)hand(G.fld[0]);
+  else if(ph==='call'){hand(G.fld[1]);if(G.pt>.5){const cx=bx,cy=by,cz=bz;hand(G.fld[0]);const u=clamp((G.pt-.5)/.4,0,1);bx=lerp(cx,bx,u);bz=lerp(cz,bz,u);by=lerp(cy,by,u)+Math.sin(u*Math.PI)*.7}}
+  else if((live||ph==='dead')&&B.st==='held'&&G.holder>=0)hand(G.fld[G.holder]);
   else if(ph==='switch'){vis=false}
   this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);
-  this.ballGlow.material.color.set(this.flame?'#ff5020':'#ffc050');this.ballGlow.scale.setScalar(this.flame?11:7);
-  /* trail */
+  /* hitter's eye: for a moment out of the hand the ball shows what it is */
+  const pfire=!!G.fire[G.pitcher().id],eye=ph==='flight'&&G.off.human&&G.diff<2&&G.u<.42?({heat:'#ffffff',float:'#6ef06e',hook:'#ff5040',sig:'#c070ff'})[G.ptype]:null;
+  const fl=this.flame||(pfire&&ph==='flight');
+  this.ballGlow.material.color.set(eye||(fl?'#ff5020':'#ffc050'));this.ballGlow.scale.setScalar(eye?10:fl?11:7);
   this.tp.unshift([bx,by,bz]);if(this.tp.length>10)this.tp.pop();const fast=vis&&(ph==='flight'||(live&&(B.st==='loose'||B.st==='thrown')));
-  this.trail.forEach((s,i)=>{const q=this.tp[i];if(!q||!fast){s.material.opacity=0;return}s.position.set(q[0],q[1],q[2]);s.material.opacity=(1-i/10)*(this.flame?.6:.3);s.scale.setScalar((this.flame?.5:.26)*(1-i/14));s.material.color.set(this.flame?'#ff4a1a':'#ffc050')});
-  if(this.flame&&fast&&Math.random()<.6)this.burst(bx,by,bz,1,['#ff5a2a','#ffd23a'],.8,.4,.2,-1);
+  this.trail.forEach((s,i)=>{const pt=this.tp[i];if(!pt||!fast){s.material.opacity=0;return}s.position.set(pt[0],pt[1],pt[2]);s.material.opacity=(1-i/10)*(fl?.6:.3);s.scale.setScalar((fl?.5:.26)*(1-i/14));s.material.color.set(eye||(fl?'#ff4a1a':'#ffc050'))});
+  if(fl&&fast&&Math.random()<.6)this.burst(bx,by,bz,1,['#ff5a2a','#ffd23a'],.8,.4,.2,-1);
   if(ph==='flight'&&G.sigk==='smoke'&&G.u<1)this.burst(bx,by,bz,2,'#d8d8e0',.5,.5,.42,0);
   /* --- markers --- */
-  this.zone.visible=pitchy&&ph!=='intro';this.ret.visible=G.def.human&&(ph==='select'||ph==='windup'||ph==='intro');this.ret.position.set(G.aim.x,G.aim.y,0);
-  this.arrowG.visible=G.off.human&&pitchy&&!G.bunted;this.arrowG.rotation.y=-G.batAim*AIMDEG*DEG;
-  /* scoreboard in the room */
+  this.zone.visible=pitchy&&ph!=='intro';this.ret.visible=G.def.human&&(ph==='select'||ph==='windup');this.ret.position.set(G.aim.x,G.aim.y,0);
+  this.arrowG.visible=G.off.human&&pitchy&&ph!=='intro'&&!G.bunted;this.arrowG.rotation.y=-G.batAim*AIMDEG*DEG;
   const sc=G.t[0].runs*1000+G.t[1].runs*10+G.outs+G.inning*100000+G.half*50000;if(sc!==this.lastScore){this.lastScore=sc;this.ar.board.draw(G)}
   /* which camera */
-  if(ph==='final')this.mode='final';else if(ph==='switch')this.mode='orbit';
-  else if(live||(ph==='dead'&&G.result&&(G.result.k==='safe'||G.result.k==='out'||G.result.k==='fly'||G.result.k==='grd'||G.result.k==='foul')))this.mode='field';
-  else if(ph==='dead'&&G.result&&G.result.k==='hr')this.mode=G.pt>1.6?'party':'field';
-  else this.mode='plate';
+  let mode;if(ph==='final')mode='final';else if(ph==='switch')mode='orbit';
+  else if(live||(ph==='dead'&&G.result&&(G.result.k==='safe'||G.result.k==='out'||G.result.k==='fly'||G.result.k==='grd'||G.result.k==='foul')))mode='field';
+  else if(ph==='dead'&&G.result&&G.result.k==='hr')mode=G.pt>1.6?'party':'field';
+  else if(ph==='intro'&&G.pt<1.75)mode='walkup';else mode='plate';
+  if((mode==='walkup')!==(this.mode==='walkup'))this.snap=true;this.mode=mode;
  }
+ setStage(c){for(const k in this.models)if(k.indexOf('stage:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}this.stage=c||null;this.stageT=this.t;if(c)this.snap=true}
+ /* the draft stage: whoever is picked stands up and shows off */
+ syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%9;m.expr='n';m.exc=false;let face=.25;
+  if(ph<1.6){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<4.6)poseBy(IDLEP,c,'idle')(t,p);else if(ph<7){POSE.stance(t,p);face=1.9}else{POSE.windup(t,p,clamp((ph-7)/1.5,0,1),windStyle(c));m.expr='g'}
+  const w=this.weapon(c);if(w){const on=ph>=4.6&&ph<7;if(on){if(w.parent!==m.J.spine)m.J.spine.add(w);w.position.set(-.15,.52,.13);w.rotation.set(0,0,1.25+Math.sin(t*4.2)*.1)}else if(w.parent)w.parent.remove(w)}
+  applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.2);m.root.position.y=0;animExtras(m,t,dt,0,m.exc)}
  camera(dt,G){
   const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;
   if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4}
   else if(this.mode==='field'){fov=P?64:48;const hf=Math.atan(Math.tan(fov*DEG/2)*this.cam.aspect),d=Math.max(P?12:12.6,4.7/Math.tan(hf)),el=(P?58:47)*DEG,B=G?G.ball:{x:0,z:-4};
    lx=clamp(B.x*.25,-1.2,1.2);ly=0;lz=clamp((P?-4.2:-3.6)+(B.z+4)*.3,-6.4,-3.0);px=lx*.6;py=Math.sin(el)*d;pz=lz+Math.cos(el)*d;ceil=false}
   else if(this.mode==='party'){fov=P?56:40;px=2.6+Math.sin(t*.7)*.6;py=1.5;pz=3.4;lx=1.3;ly=1.0;lz=.9}
+  else if(this.mode==='walkup'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1};fov=P?50:36;px=bp.x*.35+.8;py=1.3;pz=-3.1;lx=bp.x;ly=.98*bp.s;lz=bp.z}
+  else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4}
   else if(this.mode==='final'){fov=P?60:44;px=Math.sin(t*.3)*3;py=1.7;pz=2.2;lx=0;ly=1.1;lz=-3.9}
   else{fov=P?66:52;const a=t*.16;px=Math.sin(a)*3.4;py=1.9;pz=-4+Math.cos(a)*3.9;lx=-Math.sin(a)*2;ly=1.1;lz=-4.4-Math.cos(a)*2}
   const k=this.snap?1:Math.min(1,dt*(this.mode==='field'?4.5:6));this.snap=false;
@@ -138,7 +171,7 @@ class View{
   if(Math.abs(this.cam.fov-fov)>.05){this.cam.fov+=(fov-this.cam.fov)*k;this.cam.updateProjectionMatrix()}
   let sx=0,sy=0;if(this.shake>0){this.shake-=dt;sx=(Math.random()-.5)*this.shake*.5;sy=(Math.random()-.5)*this.shake*.5}
   this.cam.position.set(this.cp.x+sx,this.cp.y+sy,this.cp.z);this.cam.lookAt(this.cl);
-  if(this.ar)this.ar.ceil.visible=ceil&&this.cp.y<A.ceil+.3;
+  if(this.ar)this.ar.ceil.visible=ceil&&this.cp.y<A.ceil+.3;this.dyn.visible=!!G;
   const sh=this.shift;if(sh!==this._sh||this._sw!==this.w||this._shh!==this.h){this._sh=sh;this._sw=this.w;this._shh=this.h;if(sh)this.cam.setViewOffset(this.w,this.h,0,this.h*sh,this.w,this.h);else this.cam.clearViewOffset()}
  }
  /* a head-and-shoulders picture of somebody, for the menus */

@@ -36,6 +36,17 @@ Two things the rules needed that Will did not spell out, so they are ours and ea
 
 Keys: pitch with 1 to 4, arrows and Space. Hit with left and right, A soft, S aimed, D power, Q super. Field with the arrows (right is first, up is second, left is third, down is home) and T to tag. Space sends the runners.
 
+## What came from the games that inspired it
+
+Looked up again before this pass, and where each idea landed:
+
+- **Backyard Baseball.** You name your team, pick its colours and take turns drafting against the computer, and every kid has a 1 to 10 card, a personality, a theme song, and good and bad days.
+  - Here: TEAM NAME and COLOUR on the setup screen when you draft; the draft shows whoever you tap standing on a stage, showing off; ratings are ten dots; everybody has a **walk-up tune** (made from their name, so it is always theirs); and each game some players are **HOT TODAY** or **COLD TODAY**, shown on the lineup card.
+- **MLB Slugfest.** Seven innings, a turbo meter, a funny two-man booth, and players who catch fire after reaching base twice running.
+  - Here: HYPE is the turbo meter; reach safely in two straight trips and the hitter is **ON FIRE** (better numbers, bigger timing window, flames) until they are put out; a pitcher who strikes out two running is on fire (signature pitch costs nothing) until a run scores; and there is a **two-voice booth** under the scorebug.
+- **PS2-era baseball (MVP Baseball).** The pitch meter with a green zone, a "hitter's eye" that tells you the pitch, walk-ups and signature motions.
+  - Here: the windup meter already works that way; on ROOKIE and VETERAN the ball flashes its pitch colour out of the hand (white heater, green floater, red hook, purple signature); every hitter **walks up** on a close camera; five windup styles.
+
 ## The roster
 
 All 42 fighters from Pocket Lantern vs Mistake Bay, in their 21 opposite pairs. `src/roster.js` is generated from that game's data and is not edited by hand:
@@ -59,6 +70,10 @@ node tools/extract-roster.js <lanternbay/src/data.js> <lanternbay/src/lines.js> 
 - **The 3D bodies.** All new. Each character's colours, hair, hat and gear come from their look data, but the models, faces and animation are built here (`src/models.js`). The builds (who has a belly, who is hunched) are ours.
 - **The three arenas** and everything in them (`src/arenas.js`). Names on the props come from the two games: the ALL GAS, BRO. sticker, the TOMATOES 2 FOR $5 sign, the GAS-N-GO sign, the van past the fence, the Dome on the horizon, LOUIE on the dog bed, the Pocket Lantern on the TV stand.
 - **What the booth shouts** (STRIKE!, HELD!, HOME RUN!) and the arena sub-lines.
+- **The two-voice booth lines** (`BOOTH` in `src/ui.js`), the team names and colours for drafted sides, and the walk-up tunes.
+- **Back-of-shirt numbers** (`NUM` in `src/models.js`). Taken from each one's own lines where there is one: Louie 18 (est. 2018), Byron Pains 40, Mayor Glenn 35 (an election every thirty-five seconds), Gary 300, Lil Bottie 404, Kael and Edric both 11.
+- **Who moves how** (`WSTYLE`, `CELEB`, `MOPE`, `IDLEP` in `src/models.js`): windup style, celebration, how they take an out, how they stand around. Mama yawns, Nexx and Volt film it, Will and Zeke keep typing, the robots do the robot, Ruby and Saphhy throw a tantrum.
+- **ON FIRE and HOT / COLD days** as rules (see above). Easy to switch off in `src/core.js` (`reach`, `fail`, `st`).
 - **The preset teams**: Will pitching with Erin, Marcus, Louie and King Bibi; Zeke pitching with June, Brick, Beef and Mayor Glenn.
 
 ## Files
@@ -86,6 +101,12 @@ node test/play.js <outdir>   # walks title, setup, draft and the first pitches, 
 ```
 
 Last run: 150 games with no jams, about 13 minutes of game time for seven innings, about 2.5 runs a side between two CPU teams.
+
+## Character detail and animation (second pass)
+
+- Bodies: shaped limbs (thigh, calf, forearm), hands with thumbs, name and number on the back of the shirt, painted faces that blink and change (grit in the windup, grin on a hit, a long face on an out).
+- Hair, ponytails, capes and long beards swing; tails wag; the Oracle's time rings turn.
+- Hitters walk up, stand in side-on with the bat up, and square around when the pitcher starts. Runners slide when the play is close. Fielders dive for hard ones, leap for high ones and swipe tags. The catcher throws it back. Players who are put out walk off. Everybody has their own celebration and their own way of sulking.
 
 ## Not done yet
 
