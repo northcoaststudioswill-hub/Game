@@ -49,6 +49,7 @@ export class Input {
     this.touchFirst = this.touchCapable && (coarse || !fine);
     this.device = this.touchFirst ? 'touch' : 'pad';
     this.kbmListeners = []; this._lastPointer = '';
+    this.skill = { x: 0, y: 0 };
     this.touch = { stick: null, look: null, stickV: { x: 0, y: 0 }, lookD: { x: 0, y: 0 } };
     this.padPrev = {};
     this.padIndex = -1; this.padName = '';
@@ -170,7 +171,7 @@ export class Input {
         if (inStick && !T.stick) {
           T.stick = { id: t.identifier, o: pos(t) };
           stickEl.style.left = (t.clientX - 60) + 'px'; stickEl.style.top = (t.clientY - 60) + 'px'; stickEl.classList.add('on');
-        } else if (!T.look) T.look = { id: t.identifier, p: pos(t) };
+        } else if (!T.look) T.look = { id: t.identifier, p: pos(t), s: pos(t) }; // s: where the thumb landed (the hoops skill stick reads the drag from there)
       }
       e.preventDefault();
     }, { passive: false });
@@ -250,17 +251,17 @@ export class Input {
       lx = rx * curve * 2.5 * accel * this.lookSpeed * dt;
       ly = ry * curve * 1.7 * this.lookSpeed * dt;
     } else this._lookHeld = 0;
-    return { mx, my, lx, ly };
+    return { mx, my, lx, ly, rx: rm > 0 ? rx : 0, ry: rm > 0 ? ry : 0 };
   }
 
   update(dt) {
     this.time += dt; this.lastDt = dt;
-    let mx = 0, my = 0, lx = 0, ly = 0;
+    let mx = 0, my = 0, lx = 0, ly = 0, sx = 0, sy = 0;
     // gamepad
     const p = this._pollPad(dt);
     if (p) {
       if (p.mx || p.my) { mx = p.mx; my = p.my; }
-      lx += p.lx; ly += p.ly;
+      lx += p.lx; ly += p.ly; sx = p.rx; sy = p.ry;
     } else { this.trigL = this.trigR = 0; }
     // touch
     if (this.touch.stick) { mx = this.touch.stickV.x; my = this.touch.stickV.y; }
@@ -268,5 +269,8 @@ export class Input {
     const len = Math.hypot(mx, my); if (len > 1) { mx /= len; my /= len; }
     this.move.x = mx; this.move.y = my;
     this.look.x = lx; this.look.y = clamp(ly, -1, 1);
+    // the skill stick: the right stick's raw tilt (or, on a phone, the right-side drag from where the thumb landed)
+    const L = this.touch.look; if (L && !(sx || sy)) { const dx = (L.p.x - L.s.x) / 55, dy = (L.p.y - L.s.y) / 55, l = Math.hypot(dx, dy); sx = l > 1 ? dx / l : dx; sy = l > 1 ? dy / l : dy; }
+    this.skill.x = sx; this.skill.y = sy;
   }
 }

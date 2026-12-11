@@ -27,6 +27,23 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Two sticks on the court (Dec 11 2026).** Hooping now has a skill stick like GOT NEXT: the right stick
+  (on a phone, a drag on the right side from where the thumb lands) does the moves, so the camera keeps
+  itself on the rim. Flick it left or right for a side move, down-diagonal for a step-back, up-diagonal or a
+  half circle for a spin. Pull it down and hold to shoot; let go at the top of the meter. Push it up to attack
+  the rim:
+  - at the rim it is the finish;
+  - flying in from a step or two out, a hop step to the rim (let go during the hop and Kip gathers instead);
+  - in floater range, a floater released off the stick;
+  - from the elbow extended, a hop into the jumper;
+  - from deep, a burst at the rim.
+  New dunk animations: seven basic packages picked by how Kip comes in (one-hand, cocked back,
+  sledgehammer, two-hand, hang time, a lean across the lane, and a reverse along the baseline). Flick the
+  stick on the way up to change the dunk in the air (left windmill, right gavel, down-diagonals between the
+  legs / back scratcher, up-diagonals cradle / tomahawk, down double clutch, half circle 360). Hold the stick
+  on the rim to hang. LT throws it off the glass to himself; push up (or X or A) for the alley-oop. Six more
+  layups join the rotation (over the top, spin, hand switch, up and under, hang and adjust, wrong foot). Dunk
+  Contest judges score an alley-oop, an air change and a hang higher. The buttons still work as before.
 - **Hoops games and a nicer city (Dec 11 2026).**
   - **The game card.** Grab at the court's ball opens a card. Use the stick or D-pad and A, or tap on touch.
     Pick a game:
@@ -588,6 +605,8 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Hoops game card: choose a game · switch court ball / Moxie · play · leave | Left stick or D-pad up/down · left/right · A or X · B | Tap |
 | **Hooping at the park court** (grab beside the ball starts it): hold to shoot, let go at the top of the meter for a green · tap for a pump fake · near the rim or driving at it: dunk / layup | X | TRICK |
 | Hooping: dribble move. Sideways stick gives a crossover family move that changes hands; stick away from the rim gives a step-back (press X right out of it for a step-back fade); no stick gives a spin. Without the ball: jump | A | JUMP |
+| Hooping, skill stick: flick ← → side move · ↙ ↘ step-back · ↖ ↗ or a half circle spin · ↓ hold to shoot, let go at the top · ↑ attack the rim (finish, hop step, floater, hop into the jumper, or a burst). In a dunk: flick to change it in the air, hold on the rim to hang | Right stick | Drag on the right side |
+| Hooping: off the glass to yourself, then ↑ (or X or A) for the alley-oop | LT | MANUAL |
 | Hooping: sprint · celebrate · leave the court (or walk off it; in a contest: quit back to the card) | RT · grind button · grab button | PUSH · GRIND · GRAB |
 | Fast travel (Pause → City Map: pick a place, A) | Left stick / D-pad, A · right stick pans the map | tap a place |
 | Revert (right after a quarter-pipe landing) | RT | — |
@@ -1364,7 +1383,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/areas.txt` | New areas played with the pad: platform and track rails grind; pallets up onto the flatcar; a drop into the gondola; a boxcar ladder; Boxcar Hop and Last Stop; Engine No. 9; humps keep a board's speed; a speaker post spin; a wallride on the screen base; crate → scaffold → ladder to The Big Screen and Feature Presentation off it; the plank up the roofs, Rooftop Plunge, Warehouse Hop and Top of the World |
 | `bots/letters.txt` | C-O-M-B-O letters: 4 sets and 20 letters out; each set spelled by riding its line (canal fence grind, platform edge grind, over the drive-in rows, up the roof plank) and paid; City Goals shows 4/4; a half-done set times out and its letters come back; a finished set survives a save and reload |
 | `bots/firstday.txt` | The First Day with the pad: Nana calls after the line and Skate School waits; the grab button starts her tour (five lines, every one voiced, the camera visits the Galleria and the junkyard); the fountain rim grind, a 1,000-point combo skated for real in the park (a small one doesn't count) and the bolt trail each move it on; Moe shouts at the end; it saves mid-day, pays bolts, and old saves skip it |
-| `bots/hoops.txt` | Park hoops with the pad, plus the game card and contests. The card checks: it opens with four games; the stick picks a game and the ball; Moxie hops into Kip's hands at ball size and flies as the shot. The contests: seven greens go Around the World; 25 rack shots score 30 with Moxie as every money ball and used balls rolling off; five dunks are judged; leaving gives Moxie back at full size. Open play: Kip walks to the ball and grab starts the run. Dribbling bounces the ball and moves Kip. A jumper let go at the top is green and drops. Very early releases miss. A tap is a pump fake. A sideways move swaps hands and the move families cycle. A step-back leads into the step-back jumper. Driving at the rim with X dunks: Kip hangs on the rim and the ball goes through. The next dunk uses a different package. A close, slow X is a layup. Kip picks up a loose ball and celebrates. Leaving puts the ball back and Kip runs normally. The pole is solid on the board. | 42 checks pass. Court, poses and HUD checked by eye on TV, phone landscape and phone portrait. |
+| `bots/hoops.txt` | Park hoops with the pad, plus the game card and contests. The card checks: it opens with four games; the stick picks a game and the ball; Moxie hops into Kip's hands at ball size and flies as the shot. The contests: seven greens go Around the World; 25 rack shots score 30 with Moxie as every money ball and used balls rolling off; five dunks are judged; leaving gives Moxie back at full size. Open play: Kip walks to the ball and grab starts the run. Dribbling bounces the ball and moves Kip. A jumper let go at the top is green and drops. Very early releases miss. A tap is a pump fake. A sideways move swaps hands and the move families cycle. A step-back leads into the step-back jumper. Driving at the rim with X dunks: Kip hangs on the rim and the ball goes through. The next dunk uses a different package. A close, slow X is a layup. Kip picks up a loose ball and celebrates. Leaving puts the ball back and Kip runs normally. The pole is solid on the board. The skill stick: flicks give the side, step-back and spin families, and a half circle spins. Pull down and hold is a green jumper. Push up gives the floater, the hop into the jumper, and the gather when the stick is let go. On the run it gives a basic dunk; a flick in the air makes it a windmill and holding hangs on the rim. LT and push up is the alley-oop. The right stick doesn't turn the camera. | 53 checks pass. Court, poses and HUD checked by eye on TV, phone landscape and phone portrait. |
 | `bots/newtricks.txt` | The newer board tricks with the pad: each stick diagonal pulls its flip (360 Flip, Impossible, Laser Flip, Inward Heelflip), the board turns all the way round and Kip lands clean; a straight stick still gives the old five; holding a grab half a second adds a Tweak and arches Kip, letting go untweaks; grinding with a diagonal gives a Feeble or an Overcrook and no stick a 50-50. | 11 checks pass. Poses checked by eye. |
 | `bots/poles.txt` | Poles: the plaza lamp, a street sign, the Rivet Rd sign and the Lot 9 mast stop Kip on the board and on foot, and a glancing pass slides by. | 10 checks pass. `qa/env-poles.js` lists any upright thin part still without a collider. |
 | `bots/townsfolk.txt` | Townsfolk and the plaza furniture: 35 people, no route or spot through anything solid; walkers walk; heads turn; riding at someone makes them hop aside and drift back; a big combo makes people nearby cheer (nobody when nobody's near); stall counter, planter, granite ledge, manual pad, picnic table and bench grind; the phone booth's roof holds; 5 instanced meshes, culled with distance |

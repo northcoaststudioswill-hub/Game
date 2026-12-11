@@ -6,7 +6,7 @@ return (async()=>{
 const g=game,P=g.player,H=g.hoops,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
 const errs=[]; const oe=console.error; console.error=(...a)=>{errs.push(a.join(' ')); oe(...a);};
-const SHOT=!!window.HOOP_SHOTS; // set it to keep review frames (T.close)
+const SHOT=!!window.HOOP_SHOTS; const FLOAT_T=0.28, wrapA=(a)=>Math.atan2(Math.sin(a),Math.cos(a)); // set it to keep review frames (T.close)
 // 1. walk up to the ball: the prompt, then Y
 T.place(38,0.05,28.9,0,'foot',[0,0,0]); for(let i=0;i<20;i++) T.frame({});
 let prompted=false; for(let i=0;i<20;i++){ T.frame({}); if(g.prompts.length||document.querySelector('#prompt')?.textContent?.includes('Hoop')) prompted=true; }
@@ -81,6 +81,42 @@ T.set('B',true); T.frame({}); T.set('B',false); for(let i=0;i<20;i++) T.frame({}
 ok(H.on.st==='celeb', `B celebrates (${H.on.st} ${H.on.cel?.style})`);
 if(SHOT) T.close('hoops_celeb',1,3,0.9,1.1);
 for(let i=0;i<110;i++) T.frame({});
+// 15. the skill stick (right stick, GOT NEXT's two sticks): flicks are moves, pull down and hold is the jumper, push up attacks the rim
+for(let i=0;i<60;i++) T.frame({}); if(H.on.st==='celeb') for(let i=0;i<60;i++) T.frame({});
+const flick=(rx,ry,n=3)=>{ for(let i=0;i<n;i++) T.frame({rx,ry}); };
+at(38,28); flick(-1,0); const skS=H.on.mv?.id; for(let i=0;i<45;i++) T.frame({});
+at(38,28); flick(-0.7,0.7); const skB=H.on.mv?.id; for(let i=0;i<45;i++) T.frame({});
+at(38,28); flick(0.7,-0.7); const skD=H.on.mv?.id; for(let i=0;i<45;i++) T.frame({});
+ok(['cross','tween','behind','inout','killer','shammgod'].includes(skS) && /stepback|snatch|moonwalk/.test(skB||'') && /spin/.test(skD||''), `flicks: side ${skS}, down-diagonal ${skB}, up-diagonal ${skD}`);
+at(38,28); let skR=null; for(let k=0;k<=12;k++){ const a=k/12*Math.PI*1.05; T.frame({rx:-Math.cos(a),ry:-Math.sin(a)}); if(H.on.mv?.m.spin) skR=H.on.mv.id; } for(let i=0;i<45;i++) T.frame({});
+ok(skR==='spin'||skR==='halfspin', `a half circle on the right stick is a spin (${skR})`);
+at(36,29.5); let gS=H.on.run.greens; for(let i=0;i<Math.round(0.56*60);i++) T.frame({ry:1}); const stShot=H.on.shot?.stick; T.frame({}); for(let i=0;i<200;i++) T.frame({});
+ok(stShot==='D' && H.on.run.greens===gS+1, `pull down and hold, let go at the top: a green jumper (${stShot}, greens +${H.on.run.greens-gS})`);
+at(38,34.6-4.6); flick(0,-1,Math.round(FLOAT_T*60)); const fState=H.on.st; T.frame({}); let fShot=false; for(let i=0;i<150;i++){ T.frame({}); if(H.ball.state==='shot') fShot=true; if(SHOT&&i===2) T.close('hoops_floater',1,3.2,0.3,1.2); }
+ok(fState==='float' && fShot, `push up from floater range: the floater (${fState}, ball flew ${fShot})`);
+at(38,34.6-6.9); let hopSeen=false, hopShot=null; for(let i=0;i<Math.round(0.95*60);i++){ T.frame({ry:-1}); if(H.on.st==='hop'){ hopSeen=true; if(SHOT&&Math.abs(H.on.hop.u-0.4)<0.03) T.close('hoops_hop',1,3,0.5,1.0); } if(H.on.shot) hopShot=H.on.shot; } T.frame({}); for(let i=0;i<200;i++) T.frame({});
+ok(hopSeen && hopShot?.hop && hopShot.stick==='U', `push up from the elbow extended: a hop step into the jumper (${hopSeen}, ${hopShot?.stick})`);
+at(38,34.6-6.9); flick(0,-1,4); T.frame({}); for(let i=0;i<30;i++) T.frame({});
+ok(H.on.st==='hold'||H.on.st==='free', `let go during the hop: the gather, no shot (${H.on.st})`);
+for(let i=0;i<30;i++) T.frame({});
+// push up at the rim on the run: a basic package; flick in the air changes it; hold on the rim to hang
+at(38,28.6); H.on.face=0; let sk1=null, mod=null, hang=0, d1=H.s.dunks;
+for(let i=0;i<200;i++){ const dR=Math.hypot(38-H.on.x,34.6-H.on.z), f=H.on.fin; let rx=0, ry=0;
+  if(!sk1 && H.on.st==='free' && dR<3.3) ry=-1; else if(f && f.u>0.2 && f.u<0.4 && !mod) rx=-1; else if(f && f.u>0.6) ry=-1;
+  if(f && !sk1) sk1={via:f.via, style:f.style, name:f.name}; if(f?.mod) mod=f.style; if(f) hang=Math.max(hang,f.hang);
+  T.frame({ly:H.on.st==='free'?-1:0,rt:1,rx,ry}); if(sk1 && H.on.st==='free') break; if(SHOT && f && f.hang>0.3 && f.hang<0.32) T.close('hoops_hang',1,3.4,-0.4,0.8); }
+ok(sk1?.via==='stick' && ['onehand','cock','hammer','twohand','hangtwo','lean','reverse'].includes(sk1.style), `push up on the run: a basic package (${sk1?.name})`);
+ok(mod==='windmill', `a flick left on the way up turns it into a windmill (${mod})`);
+ok(hang>0.3 && H.s.dunks===d1+1, `holding the stick on the rim hangs there (${hang.toFixed(2)} s) and it counts`);
+for(let i=0;i<60;i++) T.frame({});
+// LT: off the glass to himself, then push up: the alley-oop
+at(38,30.6); H.on.face=0; T.frame({lt:1}); T.frame({}); const gl=H.ball.state; let oop=null, through=false, d2=H.s.dunks;
+for(let i=0;i<160;i++){ const up=H.ball.state==='glass'&&H.ball.t>0.3&&!oop; T.frame({ly:oop?0:-0.4,ry:up?-1:0}); if(H.on.fin?.oop) oop=H.on.fin; if(H.ball.state==='through') through=true; if(SHOT && oop && Math.abs(oop.u-0.45)<0.02) T.close('hoops_oop',1,3.4,-0.4,0.8); if(oop&&H.on.st==='free') break; }
+ok(gl==='glass' && oop && through && H.s.dunks===d2+1, `LT throws it off the glass, push up: the alley-oop (${gl}, ${oop?.name})`);
+for(let i=0;i<60;i++) T.frame({});
+// the camera: the right stick does not turn it while hooping
+const yaw0=g.camRig.yaw; at(38,28); for(let i=0;i<4;i++) T.frame({rx:0.0,ry:0}); const yawA=g.camRig.yaw; for(let i=0;i<20;i++) T.frame({rx:1}); for(let i=0;i<40;i++) T.frame({});
+ok(Math.abs(wrapA(g.camRig.yaw-yawA))<0.35, `the right stick is the skill stick, not the camera (yaw moved ${wrapA(g.camRig.yaw-yawA).toFixed(2)})`);
 // 12. leave: Y puts the ball back on the line and Kip is himself again
 T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<10;i++) T.frame({});
 ok(!H.on && !P.locked && !P.hoopClip && H.ball.state==='rest', `Y leaves the court (on ${!!H.on}, ball ${H.ball.state})`);

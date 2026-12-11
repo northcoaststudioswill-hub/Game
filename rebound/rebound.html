@@ -6350,6 +6350,7 @@ class Input {
     this.touchFirst = this.touchCapable && (coarse || !fine);
     this.device = this.touchFirst ? 'touch' : 'pad';
     this.kbmListeners = []; this._lastPointer = '';
+    this.skill = { x: 0, y: 0 };
     this.touch = { stick: null, look: null, stickV: { x: 0, y: 0 }, lookD: { x: 0, y: 0 } };
     this.padPrev = {};
     this.padIndex = -1; this.padName = '';
@@ -6471,7 +6472,7 @@ class Input {
         if (inStick && !T.stick) {
           T.stick = { id: t.identifier, o: pos(t) };
           stickEl.style.left = (t.clientX - 60) + 'px'; stickEl.style.top = (t.clientY - 60) + 'px'; stickEl.classList.add('on');
-        } else if (!T.look) T.look = { id: t.identifier, p: pos(t) };
+        } else if (!T.look) T.look = { id: t.identifier, p: pos(t), s: pos(t) }; // s: where the thumb landed (the hoops skill stick reads the drag from there)
       }
       e.preventDefault();
     }, { passive: false });
@@ -6551,17 +6552,17 @@ class Input {
       lx = rx * curve * 2.5 * accel * this.lookSpeed * dt;
       ly = ry * curve * 1.7 * this.lookSpeed * dt;
     } else this._lookHeld = 0;
-    return { mx, my, lx, ly };
+    return { mx, my, lx, ly, rx: rm > 0 ? rx : 0, ry: rm > 0 ? ry : 0 };
   }
 
   update(dt) {
     this.time += dt; this.lastDt = dt;
-    let mx = 0, my = 0, lx = 0, ly = 0;
+    let mx = 0, my = 0, lx = 0, ly = 0, sx = 0, sy = 0;
     // gamepad
     const p = this._pollPad(dt);
     if (p) {
       if (p.mx || p.my) { mx = p.mx; my = p.my; }
-      lx += p.lx; ly += p.ly;
+      lx += p.lx; ly += p.ly; sx = p.rx; sy = p.ry;
     } else { this.trigL = this.trigR = 0; }
     // touch
     if (this.touch.stick) { mx = this.touch.stickV.x; my = this.touch.stickV.y; }
@@ -6569,6 +6570,9 @@ class Input {
     const len = Math.hypot(mx, my); if (len > 1) { mx /= len; my /= len; }
     this.move.x = mx; this.move.y = my;
     this.look.x = lx; this.look.y = clamp(ly, -1, 1);
+    // the skill stick: the right stick's raw tilt (or, on a phone, the right-side drag from where the thumb landed)
+    const L = this.touch.look; if (L && !(sx || sy)) { const dx = (L.p.x - L.s.x) / 55, dy = (L.p.y - L.s.y) / 55, l = Math.hypot(dx, dy); sx = l > 1 ? dx / l : dx; sy = l > 1 ? dy / l : dy; }
+    this.skill.x = sx; this.skill.y = sy;
   }
 }
 return { PAD_LAYOUTS, Input };
@@ -18750,7 +18754,14 @@ const MOVES = {
 const SIDE = ['cross', 'tween', 'behind', 'inout', 'killer', 'shammgod'], BACK = ['stepback', 'snatch', 'moonwalk'], DIAG = ['spin', 'halfspin'];
 const DUNKS = [['twohand', 'Two-Hand Tax Return'], ['tomahawk', 'Tomahawk Missile'], ['windmill', 'Wind Turbine'], ['cradle', 'Rock The Cradle'], ['clutch', 'Double Dip'],
   ['three60', '360 No-Scope'], ['scratch', 'Back Scratcher'], ['gavel', 'The Gavel'], ['squat', 'Rim Squatter'], ['legs', 'The Loophole']];
-const LAYUPS = [['lay', 'Lay-in'], ['finger', 'Finger Roll'], ['scoop', 'Scoop'], ['reverse', 'Reverse']];
+// the basic packages: what the skill stick's push to the rim gets, picked by how he comes in
+const BASIC = { onehand: 'One-Hand Flush', cock: 'Cocked Back', hammer: 'Sledgehammer', twohand: 'Two-Hand Tax Return', hangtwo: 'Hang Time', lean: 'Lay It Sideways', reverse: 'Back Door Jam', tip: 'Flush' };
+// flick the skill stick on the way up and he changes his mind in the air
+const AIRMOD = { L: ['windmill', 'Wind Turbine'], R: ['gavel', 'The Gavel'], DL: ['legs', 'The Loophole'], DR: ['scratch', 'Back Scratcher'], UL: ['cradle', 'Rock The Cradle'], UR: ['tomahawk', 'Tomahawk Missile'], D: ['clutch', 'Double Dip'], U: ['hammer', 'Sledgehammer'], SPIN: ['three60', '360 No-Scope'] };
+const LAYUPS = [['lay', 'Lay-in'], ['finger', 'Finger Roll'], ['scoop', 'Scoop'], ['reverse', 'Reverse'], ['over', 'Over The Top'], ['spin', 'Spin Layup'], ['switch', 'Hand Switch'], ['under', 'Up And Under'], ['hang', 'Hang And Adjust'], ['quick', 'Wrong Foot']];
+const DIR8 = ['U', 'UR', 'R', 'DR', 'D', 'DL', 'L', 'UL'];
+const dir8 = (x, y) => DIR8[((Math.round(Math.atan2(x, -y) / (Math.PI / 4)) % 8) + 8) % 8]; // stick down is +y
+const HOP_T = 0.34, FLOAT_REL = 0.28;
 const CELEBS = ['flexdown', 'toosmall', 'shh', 'rock', 'nightnight', 'pound', 'shrug', 'shimmy', 'iceveins', 'goggles', 'salute', 'airflex', 'greenbean'];
 const CALL_GREEN = ['GREEN', 'CASH', 'WET', 'MONEY'], CALL_MAKE = ['BUCKET', 'GOOD', 'COUNT IT', 'BANG'];
 const MODES = [
@@ -18763,7 +18774,7 @@ const arcSpot = (deg, r) => V3(HOOP.x + Math.sin(deg * Math.PI / 180) * r, 0, HO
 const WORLD = [-80, -53, -27, 0, 27, 53, 80].map((a) => arcSpot(a, 4.6));
 const RACKS = [-86, -45, 0, 45, 86].map((a) => arcSpot(a, 7.15));
 const CLOCK = 60, MOX_S = BALL_R / 0.42 * 1.25;
-const DUNK_STYLE = { three60: 0.9, windmill: 0.8, legs: 1.0, scratch: 0.7, cradle: 0.5, tomahawk: 0.4, gavel: 0.5, clutch: 0.6, squat: 0.3, twohand: 0 };
+const DUNK_STYLE = { three60: 0.9, windmill: 0.8, legs: 1.0, scratch: 0.7, cradle: 0.5, tomahawk: 0.4, gavel: 0.5, clutch: 0.6, squat: 0.3, twohand: 0, onehand: 0, cock: 0.2, hammer: 0.3, hangtwo: 0.2, lean: 0.3, reverse: 0.6, tip: 0 };
 const PROF = animProfile({ name: 'Kip', build: { body: { h: 76, w: 0, s: 0 } } });
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -18863,6 +18874,7 @@ class Hoops {
   start() {
     const g = this.g, P = g.player; if (this.on || this.busy()) return;
     if (P.mode !== 'foot') P.tryForm('foot');
+    this.sk = null; // the skill stick starts clean
     P.locked = true; P.hoopClip = 'hoop'; P.state = 'ground';
     this.on = { x: P.pos.x, z: P.pos.z, y: 0, vy: 0, vx: 0, vz: 0, face: P.yaw, st: 'pick', t: 0, hand: 'R', ph: 0, dph: 0, sp: 0, mode: null, game: null, pickI: 0,
       ballKind: this.s.ball === 'moxie' && this.moxieOK() ? 'moxie' : 'court',
@@ -18894,6 +18906,7 @@ class Hoops {
     if (this.busy() || P.hearts <= 0) { this.stop(true); return; }
     const H = this.on, inp = g.input, B = this.ball;
     H.t += dt;
+    const sk = this.skillStick(dt);
     // leaving: grab (in a contest: back to the card), or walking well off the court
     if (inp.take('grab', 0.1)) { if (H.mode && H.mode !== 'open' && H.st !== 'pick') this.endGame(true); else this.stop(); return; }
     if (H.st === 'pick' || H.st === 'result') {
@@ -18917,7 +18930,11 @@ class Hoops {
       const sp = Math.hypot(H.vx, H.vz);
       if (sp > 0.4) H.face = dampAngle(H.face, Math.atan2(H.vx, H.vz), 14, dt);
       else if (has) H.face = dampAngle(H.face, rimYaw, 4, dt);
-      if (has && inp.pressed('trick', 0.12)) { inp.consume('trick'); this.shootOrFinish(dR, sp, w); }
+      const fl = H.y <= 0 ? this.takeFlick() : null, glass = B.state === 'glass' && B.t > 0.22 && dR < 5.6 && H.y <= 0;
+      if (glass && (fl === 'U' || inp.take('trick', 0.12) || inp.take('jump', 0.12))) this.startFinish(dR, Math.max(sp, 3), w, 'oop');
+      else if (has && fl) this.skillMove(fl, dR, sp, w, wl, rimYaw);
+      else if (has && inp.take('manual', 0.12)) this.offGlass(dR);
+      else if (has && inp.pressed('trick', 0.12)) { inp.consume('trick'); this.shootOrFinish(dR, sp, w); }
       else if (has && inp.take('jump', 0.12)) this.startMove(w, wl, rimYaw);
       else if (!has && inp.take('jump', 0.12) && H.y <= 0) { H.st = 'jump'; H.t = 0; H.vy = 6.2; }
       else if (inp.take('grind', 0.12) && H.y <= 0) { H.st = 'celeb'; H.t = 0; H.cel = { style: pick(CELEBS), dur: 1.7 }; this.call(H.cel.style === 'shh' ? 'SHHH' : 'COOKING', '#f2c14e'); }
@@ -18926,11 +18943,15 @@ class Hoops {
       if (H.y <= 0 && H.t > 0.1) { H.st = 'free'; H.t = 0; }
     } else if (H.st === 'move') this.stepMove(dt, w, rimYaw);
     else if (H.st === 'shoot') this.stepShot(dt, rimYaw);
+    else if (H.st === 'hop') this.stepHop(dt, w);
+    else if (H.st === 'toss') { H.vx *= Math.exp(-5 * dt); H.vz *= Math.exp(-5 * dt); if (H.t > 0.3) { H.st = 'free'; H.t = 0; } }
+    else if (H.st === 'float') this.stepFloat(dt, rimYaw);
+    else if (H.st === 'hold') { H.vx *= Math.exp(-12 * dt); H.vz *= Math.exp(-12 * dt); H.face = dampAngle(H.face, rimYaw, 10, dt); if (H.t > 0.4 || (H.t > 0.12 && (wl > 0.4 || sk.dir))) { H.st = 'free'; H.t = 0; } }
     else if (H.st === 'fake') { H.vx *= Math.exp(-10 * dt); H.vz *= Math.exp(-10 * dt); if (H.t > 0.6) { H.st = 'free'; H.t = 0; } }
     else if (H.st === 'finish') this.stepFinish(dt);
     else if (H.st === 'celeb') { H.vx *= Math.exp(-10 * dt); H.vz *= Math.exp(-10 * dt); if (H.t > H.cel.dur || (wl > 0.5 && H.t > 0.5)) { H.st = 'free'; H.t = 0; } }
     // ----- body physics: flat court, a jump arc for whatever is airborne -----
-    if (H.st !== 'finish' && H.st !== 'shoot') {
+    if (H.st !== 'finish' && H.st !== 'shoot' && H.st !== 'hop' && H.st !== 'float') {
       if (H.y > 0 || H.vy > 0) { H.vy -= G * 1.25 * dt; H.y = Math.max(0, H.y + H.vy * dt); if (H.y === 0) H.vy = 0; }
     }
     H.x += H.vx * dt; H.z += H.vz * dt;
@@ -18952,7 +18973,7 @@ class Hoops {
     this.placeBall(dt); this.moxSync(dt); this.stepSpent(dt); this.markers(dt);
   }
   camAssist(dt) {
-    const c = this.g.camRig, H = this.on; if (!c || (c.idle ?? 9) < 0.9) return;
+    const c = this.g.camRig, H = this.on; if (!c) return; // the right stick is the skill stick here, so the camera always keeps itself
     // keep the rim in the shot: swing round behind Kip, facing the hoop
     const rimYaw = Math.atan2(HOOP.x - H.x, HOOP.z - H.z);
     if (c.yaw !== undefined) c.yaw = dampAngle(c.yaw, rimYaw, 1.6, dt);
@@ -18960,7 +18981,7 @@ class Hoops {
   }
 
   // ---------- shooting ----------
-  shootOrFinish(dR, sp, w) {
+  shootOrFinish(dR, sp, w, stick) {
     const H = this.on;
     const inbound = (H.vx * (HOOP.x - H.x) + H.vz * (HOOP.z - H.z)) / dR > 1.6;
     if (dR < 1.7 || (dR < 3.6 && inbound && sp > 2.2)) { this.startFinish(dR, sp, w); return; }
@@ -18968,7 +18989,7 @@ class Hoops {
     const step = H.st === 'free' && H.lastMv && /stepback|moonwalk|snatch/.test(H.lastMv.id) && H.t - H.lastMv.at < 0.45;
     H.st = 'shoot'; H.t = 0; const d = Math.hypot(HOOP.x - H.x, HOOP.z - H.z);
     H.shot = { rel: JUMPER.rel, held: null, released: false, fade: step ? 1 : 0, step, kind: d > ARC || Math.abs(H.x - HOOP.x) > 6.6 && H.z > HOOP.z - 1.6 ? 'three' : d > 3.2 ? 'mid' : 'close',
-      gf: sp > 2 ? 1 + Math.floor(Math.random() * 2) : [0, 3, 0, 2][Math.floor(Math.random() * 4)], ft: Math.floor(Math.random() * 4), ld: Math.floor(Math.random() * 3), n: Math.random() };
+      gf: sp > 2 ? 1 + Math.floor(Math.random() * 2) : [0, 3, 0, 2][Math.floor(Math.random() * 4)], ft: Math.floor(Math.random() * 4), ld: Math.floor(Math.random() * 3), n: Math.random(), stick: stick || null };
     if (step) this.call('STEP-BACK', '#f2c14e');
   }
   stepShot(dt, rimYaw) {
@@ -18976,7 +18997,8 @@ class Hoops {
     H.face = dampAngle(H.face, rimYaw, 16, dt);
     H.vx *= Math.exp(-9 * dt); H.vz *= Math.exp(-9 * dt);
     if (s.fade && H.t < 0.5) { const back = s.step ? 1.6 : 1.2; H.vx = -Math.sin(rimYaw) * back; H.vz = -Math.cos(rimYaw) * back; }
-    if (!s.released && (!inp.held.trick || H.t > s.rel * 1.7)) {
+    const holding = s.stick ? !!this.sk.dir && this.sk.dir[0] === s.stick : inp.held.trick;
+    if (!s.released && (!holding || H.t > s.rel * 1.7)) {
       s.held = H.t; s.released = true;
       if (H.t < 0.11) { H.st = 'fake'; H.t = 0; H.shot = null; this.call('PUMP FAKE', '#fff'); return; }
       this.release();
@@ -19017,13 +19039,22 @@ class Hoops {
   }
 
   // ---------- finishing: dunks (driving) and layups (walking in) ----------
-  startFinish(dR, sp, w) {
+  // via: 'stick' (the skill stick's push to the rim: a basic package from the approach), 'oop' (his own lob off the glass), or the button (the flashy list, in turn)
+  startFinish(dR, sp, w, via) {
     const H = this.on, g = this.g;
     const ux = (HOOP.x - H.x) / dR, uz = (HOOP.z - H.z) / dR, lat = w.x * uz - w.z * ux;
-    const dunk = sp > 2.4 || dR > 1.9 || H.mode === 'dunk';
-    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0, sp, dR };
-    if (dunk) { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; f.dur = f.style === 'squat' || f.style === 'clutch' ? 1.45 : 1.3; f.peak = 1.72; }
-    else { const L = LAYUPS[H.layI++ % LAYUPS.length]; f.kind = L[0]; f.name = L[1]; f.dur = 0.9; f.peak = 0.95; if (Math.abs(lat) > 0.55) { f.euro = Math.sign(lat); f.kind = 'lay'; f.name = 'Euro Step'; } }
+    const dunk = sp > 2.4 || dR > 1.9 || H.mode === 'dunk' || via === 'oop';
+    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0, sp, dR, via, hang: 0, oop: via === 'oop' };
+    if (dunk) {
+      if (via === 'stick' || via === 'oop') {
+        // how he comes in picks it: along the baseline it is a reverse, across the lane a lean, the faster the bigger
+        const base = H.z > HOOP.z - 0.9 && Math.abs(H.x - HOOP.x) > 1.0, n = (H.basicI = (H.basicI || 0) + 1);
+        f.style = via === 'oop' ? (n % 2 ? 'twohand' : 'cock') : base ? 'reverse' : Math.abs(lat) > 0.6 && sp > 2 ? 'lean' : sp > 5.6 ? 'hammer' : sp > 3.8 ? (n % 2 ? 'cock' : 'onehand') : sp < 2.4 ? (n % 2 ? 'hangtwo' : 'twohand') : 'onehand';
+        f.name = (via === 'oop' ? 'Off The Glass: ' : '') + BASIC[f.style];
+      } else { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; }
+      f.dur = f.style === 'squat' || f.style === 'clutch' ? 1.45 : 1.3; f.peak = 1.72;
+    }
+    else { const L = LAYUPS[H.layI++ % LAYUPS.length]; f.kind = L[0]; f.name = L[1]; f.dur = f.kind === 'hang' || f.kind === 'under' ? 1.05 : 0.9; f.peak = 0.95; if (Math.abs(lat) > 0.55) { f.euro = Math.sign(lat); f.kind = 'lay'; f.name = 'Euro Step'; } }
     // where he goes up to: just in front of the rim, on his side of it
     const st = dunk ? 0.32 : 0.55; f.x1 = HOOP.x - ux * st; f.z1 = HOOP.z - uz * st; f.yaw = Math.atan2(ux, uz);
     H.st = 'finish'; H.t = 0; H.fin = f; H.vx = H.vz = 0;
@@ -19034,11 +19065,17 @@ class Hoops {
     const H = this.on, f = H.fin, B = this.ball, g = this.g;
     f.u = clamp(H.t / f.dur, 0, 1); const u = f.u;
     if (f.dunk) {
+      // a flick on the way up changes the dunk (once); holding the stick (or X) on the rim hangs there
+      const fl = this.takeFlick();
+      if (fl && !f.mod && u > 0.12 && u < 0.45 && !f.oop) { const M = AIRMOD[fl]; if (M && M[0] !== f.style) { f.style = M[0]; f.name = M[1]; f.mod = true; f.dur = f.style === 'clutch' ? 1.45 : f.dur; this.call(f.name.toUpperCase(), '#ff5fb0'); g.audio.tone(330, 520, 0.08, 'triangle', 0.1); } }
+      if (u > 0.74 && u < 0.86 && f.hang < 0.7 && (this.sk.dir || g.input.held.trick)) { f.hang += dt; H.t -= dt; f.u = clamp(H.t / f.dur, 0, 1); if (f.hang > 0.2 && !f.hangCall) { f.hangCall = true; this.call('HANGING', '#fff'); } this.rimT = Math.max(this.rimT, 0.12); }
+      // his lob: he meets it at the top on the way up
+      if (f.oop && B.state !== 'held' && u > 0.42) { B.state = 'held'; B.t = 0; this.thump(0.3); }
       // gather (0..0.2), up (to 0.72: the slam), hang on the rim (to 0.88), drop
       const up = clamp((u - 0.2) / 0.52, 0, 1), k = smooth(clamp(u / 0.72, 0, 1));
       H.x = lerp(f.x0, f.x1, k); H.z = lerp(f.z0, f.z1, k);
       H.y = u < 0.72 ? Math.sin(up * Math.PI / 2) * f.peak : u < 0.88 ? f.peak - 0.12 : (f.peak - 0.12) * (1 - smooth((u - 0.88) / 0.12));
-      H.face = f.style === 'three60' && u > 0.2 && u < 0.72 ? f.yaw + up * Math.PI * 2 : dampAngle(H.face, f.yaw, 18, dt);
+      H.face = f.style === 'three60' && u > 0.2 && u < 0.72 ? f.yaw + up * Math.PI * 2 : dampAngle(H.face, f.style === 'reverse' && u > 0.15 && u < 0.9 ? f.yaw + Math.PI : f.yaw, f.style === 'reverse' ? 9 : 18, dt);
       f.onRim = u > 0.72 && u < 0.88;
       if (!f.released && u >= 0.72) {
         f.released = true; B.pos.set(HOOP.x, HOOP.y + 0.05, HOOP.z); this.score(true, 2, false, 'dunk'); B.state = 'through'; B.t = 0; B.vel.set(0, -4.2, 0); B.made = true;
@@ -19061,12 +19098,106 @@ class Hoops {
     if (u >= 1) { H.st = 'free'; H.t = 0; H.y = 0; H.fin = null; }
   }
 
+  // ---------- the skill stick (GOT NEXT's two-stick handle) ----------
+  // The right stick: a flick from neutral is a move, a half circle is a spin, pulled down and held is the jumper,
+  // pushed up attacks the rim. A flick waits 0.3 s for a state that can use it. While hooping the camera keeps itself.
+  skillStick(dt) {
+    const inp = this.g.input, S = this.sk || (this.sk = { dir: null, flick: null, buf: null, bufT: 0, a: null, hist: [], now: 0 });
+    const x = inp.skill?.x || 0, y = inp.skill?.y || 0, m = Math.hypot(x, y);
+    inp.look.x = inp.look.y = 0;
+    S.now += dt;
+    const d = (S.dir ? m > 0.35 : m > 0.55) ? dir8(x, y) : null;
+    let fl = d && !S.dir ? d : null;
+    S.dir = d;
+    // rotation: how far round the stick has gone in the last 0.45 s
+    if (m > 0.6) {
+      const a = Math.atan2(y, x);
+      if (S.a !== null) { let da = a - S.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; S.hist.push([S.now, da]); }
+      S.a = a;
+      while (S.hist.length && S.now - S.hist[0][0] > 0.45) S.hist.shift();
+      const rot = S.hist.reduce((t, h) => t + h[1], 0);
+      if (Math.abs(rot) > 2.3) { fl = 'SPIN'; S.spinDir = Math.sign(rot); S.hist.length = 0; }
+    } else { S.a = null; S.hist.length = 0; }
+    if (fl) { S.buf = fl; S.bufT = 0.3; } else if ((S.bufT -= dt) <= 0) S.buf = null;
+    S.flick = fl;
+    return S;
+  }
+  takeFlick() { const S = this.sk; if (!S || !S.buf) return null; const f = S.buf; S.buf = null; return f; }
+  // a flick with the ball, from the free dribble
+  skillMove(fl, dR, sp, w, wl, rimYaw) {
+    const H = this.on, cam = this.g.camRig, f = cam.forward(), r = cam.right();
+    // the flick as a direction on the floor, the way the left stick's wish is
+    const sx = this.g.input.skill.x, sy = this.g.input.skill.y, sw = V3(f.x * -sy + r.x * sx, 0, f.z * -sy + r.z * sx);
+    if (fl === 'SPIN') { const S = this.sk; sw.set(Math.cos(H.face) * -S.spinDir, 0, -Math.sin(H.face) * -S.spinDir); this.startMove(sw, 1, rimYaw, 'diag'); return; }
+    if (fl === 'D') { if (dR < 1.7) this.startFinish(dR, sp, w, 'stick'); else this.shootOrFinish(dR, 0, w, 'D'); return; }
+    if (fl === 'U') { this.attack(dR, sp, w); return; }
+    const fam = fl === 'L' || fl === 'R' ? 'side' : fl === 'DL' || fl === 'DR' ? 'back' : 'diag';
+    this.startMove(sw, 1, rimYaw, fam);
+  }
+  // pushed up: at the rim it is the finish; flying in from a step or two out, a hop step to it; floater range, the floater; further, a hop into the jumper; from deep, a burst at the rim
+  attack(dR, sp, w) {
+    const H = this.on, ux = (HOOP.x - H.x) / dR, uz = (HOOP.z - H.z) / dR, inb = H.vx * ux + H.vz * uz;
+    if (dR < 1.9 || (dR < 3.8 && inb > 2.2)) { this.startFinish(dR, Math.max(sp, inb), w, 'stick'); return; }
+    if (dR <= 5.6 && inb > 3.2) { this.startHop('finish', 1.7); return; }
+    if (dR <= 5.4) { this.startFloat(); return; }
+    if (dR <= 7.8) { this.startHop('shot', 0.45); return; }
+    H.vx = ux * 7.2; H.vz = uz * 7.2; H.face = Math.atan2(ux, uz); this.call('ATTACK', '#f2c14e');
+    this.g.audio.tone(140, 200, 0.06, 'sine', 0.2);
+  }
+  startHop(then, len) {
+    const H = this.on, dR = Math.hypot(HOOP.x - H.x, HOOP.z - H.z) || 1, ux = (HOOP.x - H.x) / dR, uz = (HOOP.z - H.z) / dR;
+    H.hop = { then, u: 0, x0: H.x, z0: H.z, x1: H.x + ux * len, z1: H.z + uz * len, sp: Math.hypot(H.vx, H.vz) };
+    H.st = 'hop'; H.t = 0; H.vx = H.vz = 0; H.face = Math.atan2(ux, uz); this.call('HOP STEP', '#f2c14e');
+    this.g.audio.tone(180, 140, 0.05, 'sine', 0.2);
+  }
+  stepHop(dt, w) {
+    const H = this.on, h = H.hop; h.u = clamp(H.t / HOP_T, 0, 1);
+    const k = smooth(clamp(h.u / 0.72, 0, 1)); H.x = lerp(h.x0, h.x1, k); H.z = lerp(h.z0, h.z1, k);
+    H.y = h.u < 0.72 ? Math.sin(Math.PI * h.u / 0.72) * 0.26 : 0;
+    if (h.u >= 1) {
+      H.y = 0; H.hop = null; H.t = 0;
+      // still pushing up (or X held): straight up into it; let go: the gather, ball on the hip, triple threat
+      const go = (this.sk.dir && this.sk.dir[0] === 'U') || this.g.input.held.trick, dR = Math.hypot(HOOP.x - H.x, HOOP.z - H.z) || 1;
+      if (go && h.then === 'finish') this.startFinish(dR, Math.max(h.sp, 3), w, 'stick');
+      else if (go) { H.st = 'free'; this.shootOrFinish(dR, 0, w, this.g.input.held.trick && !(this.sk.dir && this.sk.dir[0] === 'U') ? null : 'U'); H.shot && (H.shot.hop = true); }
+      else { H.st = 'hold'; this.thump(0.25); }
+    }
+  }
+  // the floater: one-handed, high and soft, released off the stick (let go) or by itself at the top
+  startFloat() {
+    const H = this.on; H.st = 'float'; H.t = 0; H.fl = { released: false }; H.vx *= 0.4; H.vz *= 0.4; this.call('FLOATER', '#7de3ff');
+  }
+  stepFloat(dt, rimYaw) {
+    const H = this.on, F = H.fl;
+    H.face = dampAngle(H.face, rimYaw, 14, dt); H.vx *= Math.exp(-6 * dt); H.vz *= Math.exp(-6 * dt);
+    H.y = Math.sin(Math.PI * clamp(H.t / 0.62, 0, 1)) * 0.38;
+    const holding = (this.sk.dir && this.sk.dir[0] === 'U') || this.g.input.held.trick;
+    if (!F.released && (!holding || H.t > FLOAT_REL * 1.7)) {
+      F.released = true; const err = (H.t - FLOAT_REL) / FLOAT_REL, e = Math.abs(err), green = e <= WIN * 1.2, B = this.ball;
+      const make = Math.random() < (green ? 0.97 : 0.6 * Math.max(0.2, 1 - (e - WIN) / 0.5));
+      this.handPos(B.pos, 'R'); B.pos.y += 0.12;
+      this.launch(make, 2, green && make, 1.7, 'mid', err); B.atSpot = this.atSpot();
+      this.call(green ? 'GREEN' : err < 0 ? 'Early' : 'Late', green ? '#33ff88' : '#fff'); this.meterShow(H.t / FLOAT_REL, green);
+    }
+    if (H.t > 0.66) { H.st = 'free'; H.t = 0; H.y = 0; H.fl = null; }
+  }
+  // LT with the ball: a lob off the backboard to himself; go up for it (push up, X or A) and it is an alley-oop
+  offGlass(dR) {
+    const H = this.on, B = this.ball, T = clamp(0.42 + dR * 0.05, 0.45, 0.8);
+    this.handPos(B.pos, 'R'); B.pos.y += 0.15;
+    const tx = HOOP.x + rnd(-0.12, 0.12), ty = HOOP.y + 0.62, tz = BOARD_Z - BALL_R;
+    B.state = 'glass'; B.t = 0; B.hit = false; B.made = false; B.vel.set((tx - B.pos.x) / T, (ty - B.pos.y + 0.5 * G * T * T) / T, (tz - B.pos.z) / T);
+    H.st = 'toss'; H.t = 0;
+    this.call('OFF THE GLASS', '#ff5fb0'); this.g.audio.noise(0.1, 900, 0.05, 'bandpass');
+  }
+
   // ---------- dribble moves ----------
-  startMove(w, wl, rimYaw) {
+  startMove(w, wl, rimYaw, force) {
     const H = this.on, fx = Math.sin(H.face), fz = Math.cos(H.face);
     const fw = w.x * fx + w.z * fz, lat = w.x * fz - w.z * fx;
     let fam, side = 0;
-    if (wl < 0.35) fam = 'hesi';
+    if (force) { fam = force; side = lat > 0 ? -1 : lat < 0 ? 1 : 0; }
+    else if (wl < 0.35) fam = 'hesi';
     else if (fw < -0.5) fam = 'back';
     else if (Math.abs(lat) > 0.5 && fw < 0.55) { fam = 'side'; side = lat > 0 ? -1 : 1; }
     else if (Math.abs(lat) > 0.3) { fam = 'diag'; side = lat > 0 ? -1 : 1; }
@@ -19081,7 +19212,10 @@ class Hoops {
     this.g.audio.tone(160, 120, 0.06, 'sine', 0.2);
   }
   stepMove(dt, w, rimYaw) {
-    const H = this.on, mv = H.mv, m = mv.m; mv.u = clamp(H.t / m.dur, 0, 1);
+    const H = this.on;
+    // a half circle on the skill stick early in a move turns it into the spin (the circle starts with a flick)
+    if (this.sk?.buf === 'SPIN' && !MOVES[H.mv.id].spin && H.mv.u < 0.55) { this.takeFlick(); H.st = 'free'; H.mv = null; this.skillMove('SPIN', 9, 0, w, 1, rimYaw); return; }
+    const mv = H.mv, m = mv.m; mv.u = clamp(H.t / m.dur, 0, 1);
     const fx = Math.sin(mv.f0), fz = Math.cos(mv.f0), rx = fz, rz = -fx; // forward, and Kip's left (+side goes left)
     let vx = 0, vz = 0;
     if (m.back) { const k = Math.sin(Math.PI * mv.u) * m.back * 2.2; vx = -fx * k; vz = -fz * k; }
@@ -19110,6 +19244,10 @@ class Hoops {
     else if (H.st === 'finish' && H.fin) { const f = H.fin; a = f.dunk ? 'dunk' : 'layup'; o = f.dunk ? { u: f.u, style: f.style, onRim: f.onRim } : { u: f.u, kind: f.kind, euro: f.euro }; }
     else if (H.st === 'move' && H.mv) { a = 'move'; o = { kind: H.mv.id, u: H.mv.u, side: H.mv.side, hand: H.mv.from }; }
     else if (H.st === 'celeb') { a = 'celeb'; o = { style: H.cel.style }; }
+    else if (H.st === 'hop' && H.hop) { a = 'hop'; o = { u: H.hop.u }; }
+    else if (H.st === 'hold') { a = 'hold'; o = {}; }
+    else if (H.st === 'float') { a = 'floater'; o = {}; }
+    else if (H.st === 'toss') { a = 'pass'; o = { pk: 'lob' }; }
     else if (H.st === 'jump') { a = 'jump'; o = {}; }
     else if (H.st === 'catch') { a = 'catch'; o = {}; }
     else if (H.st === 'pick') { a = 'catch'; o = {}; }
@@ -19144,6 +19282,14 @@ class Hoops {
   stepBall(dt) {
     const B = this.ball, H = this.on, g = this.g; B.t += dt;
     if (B.state === 'rest' || B.state === 'held' || B.state === 'rack') return;
+    if (B.state === 'glass') {
+      const F = H?.st === 'finish' && H.fin?.oop ? H.fin : null;
+      if (F && F.u > 0.18) { const hp = this.handPos(V3(), 'R').lerp(this.handPos(V3(), 'L'), 0.5); B.pos.lerp(hp, 1 - Math.exp(-14 * dt)); return; } // he meets it
+      B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt);
+      if (!B.hit && B.pos.z >= BOARD_Z - BALL_R && B.vel.z > 0) { B.hit = true; B.pos.z = BOARD_Z - BALL_R; B.vel.z *= -0.5; B.vel.x *= 0.5; B.vel.y = Math.max(B.vel.y, 1.6); this.thump(0.6); }
+      if (B.pos.y < BALL_R) { B.pos.y = BALL_R; B.vel.y = Math.abs(B.vel.y) * 0.55; B.state = 'loose'; B.t = 0; this.thump(0.5); }
+      return;
+    }
     if (B.state === 'shot') {
       if (B.roll) { const R = B.roll; R.t += dt; R.a += dt * R.w * (1 - 0.35 * R.t / R.dur); B.pos.set(HOOP.x + Math.cos(R.a) * 0.235, HOOP.y + 0.11, HOOP.z + Math.sin(R.a) * 0.235); if (R.t >= R.dur) { B.roll = null; B.rolled = true; B.t = Math.max(B.t, B.T); } }
       else { B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt); }
@@ -19207,9 +19353,9 @@ class Hoops {
     const B = this.ball, H = this.on, m = this.bm; if (!m) return;
     if (B.state === 'held' && H) {
       const R = this.handPos(V3(), 'R'), L = this.handPos(V3(), 'L'), palm = (s) => (s === 'R' ? R : L).clone().add(V3(0, -0.11, 0));
-      const one = H.st === 'finish' && !H.fin.released && (!H.fin.dunk || !/^(twohand|squat|clutch)$/.test(H.fin.style));
-      if (one) B.pos.copy(palm('R')).add(V3(0, 0.06, 0));
-      else if (H.st === 'shoot' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch' || H.st === 'pick' || H.st === 'result') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
+      const one = (H.st === 'finish' && !H.fin.released && (!H.fin.dunk || !/^(twohand|squat|clutch|hangtwo|reverse)$/.test(H.fin.style))) || (H.st === 'float' && !H.fl?.released);
+      if (one) B.pos.copy(palm(H.fin?.style === 'legs' && H.fin.u > 0.4 ? 'L' : 'R')).add(V3(0, 0.06, 0));
+      else if (H.st === 'shoot' || H.st === 'hop' || H.st === 'hold' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch' || H.st === 'pick' || H.st === 'result') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
       else if (H.st === 'move' && H.mv) {
         const mv = H.mv, u = mv.u, fx = Math.sin(mv.f0), fz = Math.cos(mv.f0);
         if (mv.m.swap && u > 0.15 && u < 0.85) { // across: down to a bounce point and up into the other hand
@@ -19302,7 +19448,7 @@ class Hoops {
     if (G0.t !== undefined) {
       const was = Math.ceil(G0.t); G0.t -= dt; const now = Math.ceil(G0.t);
       if (now !== was && now <= 5 && now > 0) this.g.audio.tone(880, 880, 0.06, 'square', 0.06);
-      if (G0.t <= 0 && B.state !== 'shot' && B.state !== 'through' && !(H.st === 'shoot' && !H.shot?.released)) { this.endGame(); return; }
+      if (G0.t <= 0 && B.state !== 'shot' && B.state !== 'through' && B.state !== 'glass' && H.st !== 'finish' && H.st !== 'float' && !(H.st === 'shoot' && !H.shot?.released)) { this.endGame(); return; }
     }
     // the rack: walk up to it for the next ball
     if (H.mode === 'three' && B.state === 'rack' && G0.rack < 5) {
@@ -19330,8 +19476,8 @@ class Hoops {
   // five judges, a card each: something new, speed, a long takeoff and the package itself
   judge(f) {
     const H = this.on, G0 = H?.game; if (!G0 || H.mode !== 'dunk') return;
-    const fresh = !G0.used.has(f.style); G0.used.add(f.style);
-    const base = 7 + (fresh ? 0.9 : -1.6) + (DUNK_STYLE[f.style] || 0) + (f.sp > 5.6 ? 0.6 : f.sp > 4 ? 0.3 : 0) + (f.dR > 2.6 ? 0.5 : 0);
+    const key = f.style + (f.oop ? '+oop' : ''), fresh = !G0.used.has(key); G0.used.add(key);
+    const base = 7 + (fresh ? 0.9 : -1.6) + (DUNK_STYLE[f.style] || 0) + (f.sp > 5.6 ? 0.6 : f.sp > 4 ? 0.3 : 0) + (f.dR > 2.6 ? 0.5 : 0) + (f.oop ? 0.8 : 0) + (f.mod ? 0.4 : 0) + Math.min(0.4, f.hang);
     const cards = []; for (let i = 0; i < 5; i++) cards.push(clamp(Math.round(base + rnd(-0.6, 0.6)), 5, 10));
     const sum = cards.reduce((a, b) => a + b, 0); G0.total += sum; G0.n++; G0.cards = cards.join(' ');
     G0.callAt = 0.7; G0.callTxt = [sum >= 50 ? 'FIFTY!' : `${sum}`, sum >= 45 ? '#33ff88' : '#fff']; // game time, so pause and replay hold it
@@ -19419,7 +19565,13 @@ class Hoops {
       : `${H.run.pts} PTS · ${H.run.buckets} BUCKETS · ${H.run.greens} GREEN${H.streak >= 2 ? ` · ${H.streak} STRAIGHT` : ''}`;
     if (s !== this._s) { hud.querySelector('#hoopsS').textContent = s; this._s = s; }
     const has = this.ball.state === 'held';
-    const how = H.st === 'pick' ? `${glyph('move')} choose · ${glyph('jump')} play · ${glyph('grab')} leave` : H.st === 'result' ? '' : H.mode === 'three' && this.ball.state === 'rack' ? 'Get to the rack' : has ? `${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}` : `${glyph('jump')} jump · go get it · ${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}`;
+    const out = `${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}`, f = H.fin;
+    const how = H.st === 'pick' ? `${glyph('move')} choose · ${glyph('jump')} play · ${glyph('grab')} leave` : H.st === 'result' ? ''
+      : H.st === 'finish' && f?.dunk && f.u < 0.72 ? `flick ${glyph('look')} to change the dunk · hold it to hang on the rim`
+      : this.ball.state === 'glass' ? `↑ ${glyph('look')} or ${glyph('trick')}: go get it!`
+      : H.mode === 'three' && this.ball.state === 'rack' ? 'Get to the rack'
+      : has ? `${glyph('look')} ← → move · ↙ ↘ step-back · ↖ ↗ spin · ↓ hold: shoot · ↑ attack the rim<br>${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('manual')} off the glass · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${out}`
+      : `${glyph('jump')} jump · go get it · ${out}`;
     if (how !== this._how) { hud.querySelector('#hoopsHow').innerHTML = how; this._how = how; }
     // the meter: fills while the shot is held; green band where the release is perfect
     const sh = H.st === 'shoot' && H.shot && !H.shot.released ? H.t / H.shot.rel : null, mh = this._meterHold;
