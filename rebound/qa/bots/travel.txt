@@ -43,6 +43,9 @@ g.runs.active={q:{},t:60}; const before=P.pos.clone(); g.pause(true); g.panel('m
 const txt=document.querySelector('#travelList').textContent; const moved=L.travel('plaza');
 ok(!moved && btns().length===0 && /Finish/.test(txt) && P.pos.distanceTo(before)<0.5, `mid-run the list says "${txt.trim()}" and travel is refused`);
 g.runs.active=null; g.pause(false); fr(2); // (no frames while the stand-in run is set: it isn't a real one)
+// and none of them faces Kip into a wall: on the board, pushing straight ahead, he gets somewhere
+{ const boxed=[]; for(const q of L.list){ const [x,y,z,yaw]=q.go; T.place(x,y+0.02,z,yaw,'board',[Math.sin(yaw)*5,0,Math.cos(yaw)*5]); for(let i=0;i<90;i++) T.frame({ly:-1,rt:1}); const d=Math.hypot(P.pos.x-x,P.pos.z-z); if(d<6) boxed.push(`${q.id} (${d.toFixed(1)} m)`); }
+  ok(!boxed.length, `from every arrival Kip can ride off forward${boxed.length?' — boxed in: '+boxed.join(', '):''}`); }
 g.settings.travelAll=keepAll; L.load(keep);
 return out.join('\n');
 })()

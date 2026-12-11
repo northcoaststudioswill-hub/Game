@@ -54,7 +54,8 @@ export class Dev {
     const g = this.g;
     if (g.dlg) g.endDialog();
     if (g.cine?.on) g.cine.skip?.();
-    const O = g.opening; if (O) { O.line = false; O.cine = false; O.callT = 0; }
+    const O = g.opening; if (O) { O.line = false; O.cine = false; O.callT = 0; O.fadeT = 0; O.fadeIn = true; } // a pending fade into the line too
+    document.body.classList.remove('fading', 'cine'); g.moxie.group.visible = true;
     g.missions.s.intro = Math.max(1, g.missions.s.intro || 0);
     if (g.firstday) { g.firstday.s.done = true; g.firstday.on = false; g.firstday.group.visible = false; }
     g.player.locked = false;
@@ -74,6 +75,7 @@ export class Dev {
     P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
     const M = g.moxie; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
     g.camRig.talk = null;
+    g.places?.hide(); if (g.places) g.places.cur = null; // the old place's card goes; the new place's shows
     g.camRig.snap(P);
     g.hud.toast(name, '', { now: true });
   }

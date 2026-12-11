@@ -130,7 +130,7 @@ export class Opening {
   updateFade(dt) {
     this.fadeT -= dt;
     if (this.fadeT > 0) return;
-    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; this.startLine(); document.body.classList.remove('fading'); return; }
+    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; if (this.s.intro < 1) this.startLine(); document.body.classList.remove('fading'); return; } // (the intro skipped meanwhile, e.g. from the Dev Menu: no line)
     this.fadeT = 0;
   }
   // 3: the Opening Line (also where a save made on the line resumes)

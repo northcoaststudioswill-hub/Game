@@ -1,0 +1,21 @@
+// Idle fidgets (js/player.js schedules, js/character.js poses): stood still, Kip looks around, stretches,
+// checks on Moxie, scratches an ear, fixes his headband (on the board: the upper-body ones); each eases in
+// and out, and moving cancels one smoothly.
+return (async()=>{ const g=game,P=g.player,K=g.kip,out=[]; const ok=(c,w)=>{ out.push((c?'PASS ':'FAIL ')+w); return c; };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog(); g.missions.s.intro=1; g.firstday.s.done=true; g.firstday.on=false;
+const names=Object.keys(K.bones).filter(n=>!/ear|tail|tuft/.test(n));
+for (const mode of ['foot','board']) { T.place(0,0.1,-20,0,mode); P.idleT=0; P.fid=null; for(let i=0;i<20;i++) T.frame({});
+  const prev={}; let worst=0, wb='', first=null; const kinds=new Set();
+  for(let i=0;i<60*40;i++){ T.frame({}); if(K.ctx.fid && (K.ctx.fidW||0)>0.5){ kinds.add(K.ctx.fid); if(first===null) first=i/60; }
+    for(const n of names){ const q=K.bones[n].quaternion; if(prev[n] && (K.ctx.fidW||0)>0.01){ const a=q.angleTo(prev[n])*57.3; if(a>worst){worst=a;wb=n;} } prev[n]=q.clone(); } }
+  const want = mode==='foot' ? ['look','stretch','moxie','ear'] : ['look','band','stretch'];
+  ok(want.every(k=>kinds.has(k)) && first>3 && first<6, `${mode}: stood still, Kip starts fidgeting after ${first?.toFixed(1)} s (${[...kinds].join(', ')})`);
+  ok(worst<12, `${mode}: fidgets ease in and out (worst frame ${worst.toFixed(1)} deg, ${wb})`);
+  // moving cancels it: no fidget weight a moment after he sets off
+  P.fid.kind=null; P.fid.wait=0; for(let i=0;i<60*4 && !K.ctx.fid;i++) T.frame({}); for(let i=0;i<40;i++) T.frame({});
+  for(let i=0;i<30;i++) T.frame({ly:-1,rt:mode==='board'?1:0}); ok((K.ctx.fidW||0)<0.05, `${mode}: setting off cancels the fidget (weight ${(K.ctx.fidW||0).toFixed(2)})`);
+}
+// a long wait earns a yawn (on foot)
+T.place(0,0.1,-20,0,'foot'); P.idleT=0; P.fid=null; let yawn=false; for(let i=0;i<60*50 && !yawn;i++){ T.frame({}); if(K.ctx.fid==='yawn' && K.ctx.fidW>0.5) yawn=true; }
+ok(yawn, 'left standing long enough, Kip yawns');
+return out; })();

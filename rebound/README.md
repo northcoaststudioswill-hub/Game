@@ -27,6 +27,14 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Idle fidgets, cleaner arrivals, dev-menu fixes (Dec 11 2026).** Left standing still for a few seconds, Kip
+  fidgets: he looks around, stretches, checks on Moxie, scratches behind an ear, straightens his headband, and
+  after a long wait yawns (on the board only the upper-body ones play). Each eases in and out, and moving
+  cancels it smoothly (`qa/bots/idle.txt`: worst bone change 7 deg a frame). Three City Map arrivals were
+  boxed in (the Docks against crates, Shop Row in an alley, the Diner facing a wall); they now land on open
+  ground facing the way out, and `travel.txt` checks Kip can ride off forward from every arrival. Dev Menu
+  "Skip the intro" no longer restarts the Opening Line after a pending fade, teleporting clears the place
+  card, and the Developer section now sits at the bottom of Settings, below the assists.
 - **Dev mode, and NPCs that feel alive (Dec 11 2026).** Settings > Developer > Dev mode: on. It saves the
   real game where it stands, then every save goes to a separate dev slot, so nothing done in dev mode touches
   the real save. Every form, the hover deck and the hoodies unlock, a DEV badge shows, and the pause menu gets

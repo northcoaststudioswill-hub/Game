@@ -22,6 +22,12 @@ btns.find(b=>/Deep End/.test(b.textContent)).click(); fr(30);
 ok(g.state==='play' && Math.hypot(P.pos.x-92,P.pos.z-67)<3 && P.grounded, `a teleport button drops Kip there and play resumes (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)})`);
 const pier=btns.find(b=>/Saltwater Pier/i.test(b.textContent)); g.pause(true); g.panel('dev'); document.querySelector(`#devList .go[data-t="${pier.dataset.t}"]`).click(); fr(30);
 ok(g.districts.current.id==='pier' && P.grounded, `districts too (${g.districts.current.id})`);
+// every Dev Menu target lands Kip on open ground he can ride off from (the place list is covered in travel.txt;
+// Moe's spot faces Moe on purpose)
+{ const bad=[]; for(const [n,x,y,z,yaw] of g.dev.targets().slice(0,9)){ g.dev.teleport(x,y,z,yaw,n); fr(40); const drift=Math.hypot(P.pos.x-x,P.pos.z-z);
+    T.place(x,y+0.02,z,yaw,'board',[Math.sin(yaw)*5,0,Math.cos(yaw)*5]); fr(0); for(let i=0;i<90;i++) T.frame({ly:-1,rt:1}); const ride=Math.hypot(P.pos.x-x,P.pos.z-z);
+    if(drift>1.5 || (ride<6 && !/Moe/.test(n)) || !P.grounded) bad.push(`${n} (drift ${drift.toFixed(1)}, ride ${ride.toFixed(0)})`); }
+  ok(!bad.length, `the key spots and districts land on open ground and ride off${bad.length?' — '+bad.join('; '):''}`); }
 // play around: a form, bolts, the story skipped, a save
 P.setMode('heavy'); fr(5); document.getElementById('devBolts').click(); document.getElementById('devSkip').click(); g.save(); fr(2);
 ok(localStorage.getItem(KEY)===real && !!localStorage.getItem(KEY+'-dev'), 'saves in dev mode go to the dev slot: the real save is byte-for-byte unchanged');

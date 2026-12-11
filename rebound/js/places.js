@@ -33,11 +33,11 @@ const BONUS = 100;
 // ground; the last number is the way he faces)
 const GO = {
   rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
-  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
+  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-7, 0.05, -52, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
   lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [21.7, 2.85, 0, Math.PI / 2],
-  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
+  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [49.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
   deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
-  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
+  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 118, Math.PI / 2],
   rustave: [-113.5, 0.05, -17, 0], plaza: [-14, 0.05, 3, Math.PI / 2],
 };
 for (const q of PLACES) q.go = GO[q.id];

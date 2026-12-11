@@ -178,6 +178,27 @@ function gnSet(p, bone, v, pre, post) {
 export const GN_HIP = 0.62; // GOT NEXT's hip drops are metres on a 2 m baller: Kip's legs are about 0.6 of that
 
 const BT = { twist: 1 }; // board-talk upper-body turn
+// idle fidgets (scheduled in js/player.js): an overlay on the idle pose, weighted by c.fidW (eased in and out).
+// On the board only the upper body joins in (the feet are planted on the deck).
+function fidget(p, t, c, board) {
+  const w = c.fidW || 0; if (w < 0.002 || !c.fid) return;
+  const u = c.fidU || 0, k = c.fid;
+  if (k === 'look') { // a slow look one way, then the other
+    p.add('head', -0.06 * w, Math.sin(u * PI * 2) * 0.75 * w, 0).add('chest', 0, Math.sin(u * PI * 2) * 0.15 * w, 0);
+  } else if (k === 'stretch') { // arms up overhead, lean back, eyes half shut
+    p.mix('armL', -0.3, 0, 2.6, w).mix('armR', -0.3, 0, -2.6, w).mix('foreL', -0.1, 0, 0, w).mix('foreR', -0.1, 0, 0, w);
+    p.add('spine', -0.18 * w).add('chest', -0.12 * w).add('head', -0.3 * w); p.s('lid', 0.5 * w).s('mouth', 0.35 * w);
+  } else if (k === 'moxie') { // checks on Moxie: looks down to the side, a little wave
+    p.add('head', 0.45 * w, 0.55 * w, 0.15 * w).mix('armR', -0.5, 0, -1.3 + Math.sin(t * 11) * 0.25, w).mix('foreR', -0.8, 0, 0, w); p.s('smile', 0.6 + 0.4 * w);
+  } else if (k === 'ear') { // a quick scratch behind the ear
+    p.mix('armR', -1.0, 0.6, -2.1, w).mix('foreR', -2.1 + Math.sin(t * 26) * 0.18 * w, 0, 0, w).add('head', 0, 0, 0.22 * w); p.s('lid', 0.4 * w);
+  } else if (k === 'band') { // both hands up to straighten the headband
+    p.mix('armL', -1.4, 0, 1.45, w).mix('armR', -1.4, 0, -1.45, w).mix('foreL', -1.8, 0, 0, w).mix('foreR', -1.8, 0, 0, w).add('head', -0.1 * w);
+  } else if (k === 'yawn' && !board) { // head back, mouth wide, a hand over it
+    const y = Math.sin(clamp(u * 1.4, 0, 1) * PI);
+    p.add('head', -0.35 * w).add('spine', -0.15 * w).mix('armR', -1.2, 1.2, 0.8, w).mix('foreR', -2.2, 0, 0, w); // hand over the mouth (searched: 0.11 m from it) p.s('mouth', Math.max(0, y) * w).s('lid', 0.8 * w);
+  }
+}
 const CLIPS = {
   // ctx.gn: a GOT NEXT pose (js/gnpose.js), set every frame by js/hoops.js
   hoop(p, t, c) {
@@ -200,6 +221,7 @@ const CLIPS = {
     p.s('hipY', -0.015 + b * 0.008).sym('thigh', -0.05, 0, 0.06).sym('shin', 0.1).sym('foot', -0.05);
     p.set('tail1', -0.2 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.4).set('tail2', 0.2, sin(t * 0.9 - 0.7) * 0.4).set('tail3', 0.3, sin(t * 0.9 - 1.4) * 0.5);
     p.s('curlL', 0.25).s('curlR', 0.25).s('smile', 0.6);
+    fidget(p, t, c, false);
   },
   run(p, t, c) {
     basePose(p);
@@ -273,6 +295,7 @@ const CLIPS = {
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.s('curlL', 0.3).s('curlR', 0.3).s('smile', 0.9);
+    fidget(p, t, c, true); // stopped on the board: the upper body fidgets (js/player.js decides when)
   },
   // HYPE specials (board in the air): ctx.spKind = orbit | comet | varial, ctx.spT = 0..1
   special(p, t, c) {

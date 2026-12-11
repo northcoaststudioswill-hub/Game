@@ -1832,6 +1832,23 @@ export class Player {
     else clip = 'heavy';
     { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || (performance.now() - (d.t0 || 0)) / 1000 < Math.max(0.8, (ln[1] || '').length * 0.045)) ? 1 : 0; }
     k.ctx.speakW = damp(k.ctx.speakW || 0, k.ctx.speak, 7, dt); // eased: the talking hand settles instead of snapping when the line ends
+    // idle fidgets: stood still a few seconds (on foot or stopped on the board), Kip does something every
+    // so often: looks around, stretches, checks on Moxie, scratches an ear, fixes his headband; a yawn if
+    // left a long while. Each eases in and out (ctx.fidW), so none of them snaps (js/character.js FIDGETS)
+    {
+      const still = st === 'ground' && hs < 0.3 && !this.g.talking && !this.locked && !this.carrying && (mode === 'foot' || mode === 'board');
+      this.idleT = still ? (this.idleT || 0) + dt : 0;
+      const F = this.fid || (this.fid = { kind: null, u: 0, dur: 2.4, wait: 3.5, n: 0 });
+      if (!still) { F.kind = null; F.wait = Math.max(F.wait, 3.5); }
+      else if (F.kind) { F.u += dt / F.dur; if (F.u >= 1) { F.kind = null; F.wait = 3 + (F.n * 1.7) % 3; } }
+      else if ((F.wait -= dt) <= 0) {
+        const pool = mode === 'board' ? ['look', 'band', 'stretch', 'look'] : ['look', 'stretch', 'moxie', 'ear', 'look', 'band'];
+        F.kind = this.idleT > 25 && F.n % 3 === 2 && mode === 'foot' ? 'yawn' : pool[F.n % pool.length]; F.n++; F.u = 0;
+        F.dur = { look: 2.6, stretch: 2.4, moxie: 2.2, ear: 1.8, band: 1.6, yawn: 2.6 }[F.kind];
+      }
+      const u = F.kind ? F.u : 0, env = F.kind ? smooth(clamp(u / 0.25, 0, 1)) * smooth(clamp((1 - u) / 0.25, 0, 1)) : 0;
+      if (F.kind) { k.ctx.fid = F.kind; k.ctx.fidU = u; } k.ctx.fidW = damp(k.ctx.fidW || 0, env, 12, dt); // (the last kind stays while an interrupted one fades out)
+    }
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;

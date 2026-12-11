@@ -923,9 +923,6 @@ body.dev .devbtn { background: #ff4fa3; color: #fff; }
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
   <label class="row"><input id="setCtrls" type="checkbox"> Show the controls on the left</label>
   <label class="row"><input id="setTravelAll" type="checkbox"> Playtest: travel to every place from the City Map, found or not</label>
-  <h3>Developer</h3>
-  <button id="setDev" class="devbtn">Dev mode: off (turn on)</button>
-  <p class="note">For testing: unlocks every form and lets you teleport anywhere (Pause &gt; Dev Menu). Your real save is set aside first and nothing in dev mode touches it; turning it off reloads your real game right where you left it.</p>
   <h3>Assist &amp; accessibility</h3>
   <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
   <p class="note">Slows the whole world, timed challenges included.</p>
@@ -934,6 +931,9 @@ body.dev .devbtn { background: #ff4fa3; color: #fff; }
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
   <button id="btnFull" class="wide">Toggle fullscreen</button>
+  <h3>Developer</h3>
+  <button id="setDev" class="devbtn">Dev mode: off (turn on)</button>
+  <p class="note">For testing: unlocks every form and lets you teleport anywhere (Pause &gt; Dev Menu). Your real save is set aside first and nothing in dev mode touches it; turning it off reloads your real game right where you left it.</p>
 </div>
 
 <div class="sub" id="sub-dev">
@@ -7204,6 +7204,27 @@ function gnSet(p, bone, v, pre, post) {
 const GN_HIP = 0.62; // GOT NEXT's hip drops are metres on a 2 m baller: Kip's legs are about 0.6 of that
 
 const BT = { twist: 1 }; // board-talk upper-body turn
+// idle fidgets (scheduled in js/player.js): an overlay on the idle pose, weighted by c.fidW (eased in and out).
+// On the board only the upper body joins in (the feet are planted on the deck).
+function fidget(p, t, c, board) {
+  const w = c.fidW || 0; if (w < 0.002 || !c.fid) return;
+  const u = c.fidU || 0, k = c.fid;
+  if (k === 'look') { // a slow look one way, then the other
+    p.add('head', -0.06 * w, Math.sin(u * PI * 2) * 0.75 * w, 0).add('chest', 0, Math.sin(u * PI * 2) * 0.15 * w, 0);
+  } else if (k === 'stretch') { // arms up overhead, lean back, eyes half shut
+    p.mix('armL', -0.3, 0, 2.6, w).mix('armR', -0.3, 0, -2.6, w).mix('foreL', -0.1, 0, 0, w).mix('foreR', -0.1, 0, 0, w);
+    p.add('spine', -0.18 * w).add('chest', -0.12 * w).add('head', -0.3 * w); p.s('lid', 0.5 * w).s('mouth', 0.35 * w);
+  } else if (k === 'moxie') { // checks on Moxie: looks down to the side, a little wave
+    p.add('head', 0.45 * w, 0.55 * w, 0.15 * w).mix('armR', -0.5, 0, -1.3 + Math.sin(t * 11) * 0.25, w).mix('foreR', -0.8, 0, 0, w); p.s('smile', 0.6 + 0.4 * w);
+  } else if (k === 'ear') { // a quick scratch behind the ear
+    p.mix('armR', -1.0, 0.6, -2.1, w).mix('foreR', -2.1 + Math.sin(t * 26) * 0.18 * w, 0, 0, w).add('head', 0, 0, 0.22 * w); p.s('lid', 0.4 * w);
+  } else if (k === 'band') { // both hands up to straighten the headband
+    p.mix('armL', -1.4, 0, 1.45, w).mix('armR', -1.4, 0, -1.45, w).mix('foreL', -1.8, 0, 0, w).mix('foreR', -1.8, 0, 0, w).add('head', -0.1 * w);
+  } else if (k === 'yawn' && !board) { // head back, mouth wide, a hand over it
+    const y = Math.sin(clamp(u * 1.4, 0, 1) * PI);
+    p.add('head', -0.35 * w).add('spine', -0.15 * w).mix('armR', -1.2, 1.2, 0.8, w).mix('foreR', -2.2, 0, 0, w); // hand over the mouth (searched: 0.11 m from it) p.s('mouth', Math.max(0, y) * w).s('lid', 0.8 * w);
+  }
+}
 const CLIPS = {
   // ctx.gn: a GOT NEXT pose (js/gnpose.js), set every frame by js/hoops.js
   hoop(p, t, c) {
@@ -7226,6 +7247,7 @@ const CLIPS = {
     p.s('hipY', -0.015 + b * 0.008).sym('thigh', -0.05, 0, 0.06).sym('shin', 0.1).sym('foot', -0.05);
     p.set('tail1', -0.2 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.4).set('tail2', 0.2, sin(t * 0.9 - 0.7) * 0.4).set('tail3', 0.3, sin(t * 0.9 - 1.4) * 0.5);
     p.s('curlL', 0.25).s('curlR', 0.25).s('smile', 0.6);
+    fidget(p, t, c, false);
   },
   run(p, t, c) {
     basePose(p);
@@ -7299,6 +7321,7 @@ const CLIPS = {
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.s('curlL', 0.3).s('curlR', 0.3).s('smile', 0.9);
+    fidget(p, t, c, true); // stopped on the board: the upper body fidgets (js/player.js decides when)
   },
   // HYPE specials (board in the air): ctx.spKind = orbit | comet | varial, ctx.spT = 0..1
   special(p, t, c) {
@@ -10148,6 +10171,23 @@ class Player {
     else clip = 'heavy';
     { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || (performance.now() - (d.t0 || 0)) / 1000 < Math.max(0.8, (ln[1] || '').length * 0.045)) ? 1 : 0; }
     k.ctx.speakW = damp(k.ctx.speakW || 0, k.ctx.speak, 7, dt); // eased: the talking hand settles instead of snapping when the line ends
+    // idle fidgets: stood still a few seconds (on foot or stopped on the board), Kip does something every
+    // so often: looks around, stretches, checks on Moxie, scratches an ear, fixes his headband; a yawn if
+    // left a long while. Each eases in and out (ctx.fidW), so none of them snaps (js/character.js FIDGETS)
+    {
+      const still = st === 'ground' && hs < 0.3 && !this.g.talking && !this.locked && !this.carrying && (mode === 'foot' || mode === 'board');
+      this.idleT = still ? (this.idleT || 0) + dt : 0;
+      const F = this.fid || (this.fid = { kind: null, u: 0, dur: 2.4, wait: 3.5, n: 0 });
+      if (!still) { F.kind = null; F.wait = Math.max(F.wait, 3.5); }
+      else if (F.kind) { F.u += dt / F.dur; if (F.u >= 1) { F.kind = null; F.wait = 3 + (F.n * 1.7) % 3; } }
+      else if ((F.wait -= dt) <= 0) {
+        const pool = mode === 'board' ? ['look', 'band', 'stretch', 'look'] : ['look', 'stretch', 'moxie', 'ear', 'look', 'band'];
+        F.kind = this.idleT > 25 && F.n % 3 === 2 && mode === 'foot' ? 'yawn' : pool[F.n % pool.length]; F.n++; F.u = 0;
+        F.dur = { look: 2.6, stretch: 2.4, moxie: 2.2, ear: 1.8, band: 1.6, yawn: 2.6 }[F.kind];
+      }
+      const u = F.kind ? F.u : 0, env = F.kind ? smooth(clamp(u / 0.25, 0, 1)) * smooth(clamp((1 - u) / 0.25, 0, 1)) : 0;
+      if (F.kind) { k.ctx.fid = F.kind; k.ctx.fidU = u; } k.ctx.fidW = damp(k.ctx.fidW || 0, env, 12, dt); // (the last kind stays while an interrupted one fades out)
+    }
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
@@ -15656,7 +15696,7 @@ class Opening {
   updateFade(dt) {
     this.fadeT -= dt;
     if (this.fadeT > 0) return;
-    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; this.startLine(); document.body.classList.remove('fading'); return; }
+    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; if (this.s.intro < 1) this.startLine(); document.body.classList.remove('fading'); return; } // (the intro skipped meanwhile, e.g. from the Dev Menu: no line)
     this.fadeT = 0;
   }
   // 3: the Opening Line (also where a save made on the line resumes)
@@ -16025,11 +16065,11 @@ const BONUS = 100;
 // ground; the last number is the way he faces)
 const GO = {
   rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
-  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
+  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-7, 0.05, -52, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
   lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [21.7, 2.85, 0, Math.PI / 2],
-  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
+  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [49.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
   deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
-  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
+  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 118, Math.PI / 2],
   rustave: [-113.5, 0.05, -17, 0], plaza: [-14, 0.05, 3, Math.PI / 2],
 };
 for (const q of PLACES) q.go = GO[q.id];
@@ -16187,7 +16227,8 @@ class Dev {
     const g = this.g;
     if (g.dlg) g.endDialog();
     if (g.cine?.on) g.cine.skip?.();
-    const O = g.opening; if (O) { O.line = false; O.cine = false; O.callT = 0; }
+    const O = g.opening; if (O) { O.line = false; O.cine = false; O.callT = 0; O.fadeT = 0; O.fadeIn = true; } // a pending fade into the line too
+    document.body.classList.remove('fading', 'cine'); g.moxie.group.visible = true;
     g.missions.s.intro = Math.max(1, g.missions.s.intro || 0);
     if (g.firstday) { g.firstday.s.done = true; g.firstday.on = false; g.firstday.group.visible = false; }
     g.player.locked = false;
@@ -16207,6 +16248,7 @@ class Dev {
     P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
     const M = g.moxie; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
     g.camRig.talk = null;
+    g.places?.hide(); if (g.places) g.places.cur = null; // the old place's card goes; the new place's shows
     g.camRig.snap(P);
     g.hud.toast(name, '', { now: true });
   }
