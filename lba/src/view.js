@@ -55,10 +55,15 @@ class View{
     else if(S.k==='rushx')this.burst(B.x,B.y,B.z,2,['#ffffff',S.col],.25,.35,.3,0);
     else if(S.k==='nuke'){if(Math.random()<.7)this.burst(B.x,B.y,B.z,2,['#ff5a2a','#ffd23a','#4a4a4a'],1.4,.8,.34,-1.5)}
     else this.burst(B.x,B.y,B.z,1,['#ff5a2a','#ffd23a',S.col],1,.5,.24,2)}}}
+  /* the looks that belong to one person: a very large Louie, Merv or Byron lands on the infield; Brick's lazy river floods the floor */
+  const gp=this.sfx&&GIANT[this.sfx.id];if(gp){const S2=this.sfx,a=t-S2.t0;if(a>.12&&a<2.1){const m=this.model('giant:'+S2.id,S2.ch),p=this._gp||(this._gp=zero());for(const k of PK)p[k]=0;gp(t,p);m.expr='g';m.noLook=true;applyPose(m,p,1);const y=Math.max(0,1-(a-.12)/.3);this.put(m,0,-3.4,0,1);m.root.scale.setScalar(3.4);m.sh.scale.setScalar(3.4);m.root.position.y=y*y*9;
+    if(!S2.landed&&y===0){S2.landed=true;this.shake=.6;this.burst(0,.1,-3.4,30,['#d8d0c0','#b8a888','#ffffff'],5,.9,.5,0)}}}
+  if(!this.water){this.water=new T3.Mesh(new T3.PlaneGeometry(16,18),new T3.MeshBasicMaterial({color:'#3aa0e8',transparent:true,opacity:0,depthWrite:false}));this.water.rotation.x=-Math.PI/2;this.water.position.set(0,.05,-5);this.water.visible=false;this.scene.add(this.water)}
+  {const S2=this.sfx,w=S2&&S2.id==='brick'?t-S2.t0:-1;this.water.visible=w>=0&&w<2.3;if(this.water.visible){this.water.position.y=.03+Math.min(.16,w*.5)+Math.sin(t*3)*.01;this.water.material.opacity=.5*Math.min(1,w*4)*Math.min(1,(2.3-w)*2);if(Math.random()<.3)this.burst((Math.random()-.5)*8,.2,-1-Math.random()*8,1,['#c8f0ff','#ffffff'],.6,.5,.2,-1)}}
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
-  if(e.e==='bunt'&&!e.whiff){this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t};this.dropBat()}
+  if(e.e==='bunt'&&!e.whiff){this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};this.dropBat()}
   else if(e.e==='land')this.burst(B.x,.05,B.z,5,this.ar.id==='sidelot'?'#b89868':'#c8c8c8',1.6,.5,.3,0);
   else if(e.e==='clank'||e.e==='ceiling')this.burst(B.x,B.y,B.z,6,'#ffffff',2.5,.3,.18);
   else if(e.e==='hr'){this.cheer=1.6;this.burst(B.x,B.y,B.z,40,['#ff3a3a','#ffd23a','#3ad8ff','#7aff5a','#ff7ad8'],9,2.2,.34,5);this.hrT=this.t;this.shake=.5}
@@ -112,7 +117,7 @@ class View{
     if(Math.random()<.2+G.meter*.7){const a=Math.random()*6.28,r=.22+Math.random()*.4;this.burst(f.x+Math.cos(a)*r,.05,f.z+Math.sin(a)*r,1,G.meter>.9?'#ffffff':f.ch.col,.25,.4+G.meter*.35,.1+G.meter*.16,-2.5-G.meter*3.5)}}
    else if(P&&ph==='delivery'){POSE.deliver(t,p,G.pt/.3,ws);face=0;k=quick;m.expr='g'}
    else if(P&&ph==='flight'&&G.pt<.5){POSE.deliver(t,p,1,ws);face=0;m.expr='g'}
-   else if(P&&(ph==='intro'||ph==='select')){const mk2=MHAB[f.ch.id],mr=POSE[mk2];if(mr&&(ph==='intro'||t%7<2.6)){mr(t,p);if(mk2==='dab'&&Math.sin(t*1.6)<-.75&&Math.random()<.35)this.burst(f.x,1.5*m.s,f.z+.25,1,'#d8ecd8',.5,1,.55,0);if(mk2==='dust'&&Math.random()<.3)this.burst(f.x,.05,f.z-.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1.2,.4,.3,0)}else(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
+   else if(P&&(ph==='intro'||ph==='select')){const mk2=MHAB[f.ch.id],mr=mk2==='dab'||mk2==='dust'?POSE[mk2]:(SIG[f.ch.id]||POSE[mk2]);if(mr&&(ph==='intro'||t%7<2.6)){mr(t,p);if(mk2==='dab'&&Math.sin(t*1.6)<-.75&&Math.random()<.35)this.burst(f.x,1.5*m.s,f.z+.25,1,'#d8ecd8',.5,1,.55,0);if(mk2==='dust'&&Math.random()<.3)this.burst(f.x,.05,f.z-.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1.2,.4,.3,0)}else(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
    else if(P&&ph==='call'){if(G.pt>.7)POSE.catching(t,p);else POSE.idle(t,p);face=0}
    else if(C&&pitchy){if(ph==='call'&&G.pt>.32&&G.pt<.66)POSE.throwing(t,p,(G.pt-.32)/.22);else POSE.squat(t,p);face=Math.PI}
    else if(live||ph==='dead'){

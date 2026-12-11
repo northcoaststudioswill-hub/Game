@@ -189,13 +189,26 @@ Will, Dec 11: "Erin's hips and some of the hips still pop thru clothes. The cast
 Will, Dec 11: "Change the menus to a new branding based around mistake bay and pocket lantern. Ui UX pass."
 
 The branding is **ours**, built on two facts from the lore bible: the Pocket Lantern is a pocket console with cartridges, and Mistake Bay is "the show".
-- **Two marks.** Pocket Lantern is a cartridge label: pixel lettering, valley green, a small lantern. Mistake Bay is a title card: sitcom script, coral on curtain plum, a red ON AIR light. Every menu is split down a diagonal between the two, with the LBA in lantern amber on the seam, and a bar across the top carries both marks.
-- **Title.** The two marks face off over the LBA. Whoever is on show gets a caption in their own side's style: "NOW LOADED" for the console's people, "Tonight" for the show's.
+- **Two marks.** Pocket Lantern is a cartridge label: pixel lettering, valley green, a small lantern (its tag line became THE VALLEY in the tenth pass). Mistake Bay is a title card: sitcom script, coral on curtain plum, a red ON AIR light. Every menu is split down a diagonal between the two, with the LBA in lantern amber on the seam, and a bar across the top carries both marks.
+- **Title.** The two marks face off over the LBA. Whoever is on show gets a caption in their own side's style: "FROM THE VALLEY" for the valley's people, "Tonight" for the show's.
 - **Play Ball.** Pocket Lantern is a cartridge, Mistake Bay is a title card, the draft is both. The three places are pictures in a row with one description under them. The field rule explains itself under the options. The bar at the bottom says what you have picked.
 - **Draft and The League.** The faces are a strip you swipe sideways, straight under the character, so the one you are looking at stays on screen; details sit below. The side filter wears the two marks.
 - **Tonight's game.** Both line-ups under their own colours (the two casts in their own lettering), hot and cold days on their own line, the opposites as chips, the house rules for the place.
 - **Time out.** One panel: score, back to it, rules, quit, sound.
 - **Fixes that came with it.** Changing an option no longer jumps the page back to the top. Sound moved to one small button on the title and the time out panel. Buttons are bigger and no longer slanted. The in-game HUD keeps its layout and picks up the new colours.
+
+## A new tag line, more canon, super cards, one of each animation (tenth pass)
+
+Will, Dec 11: "I just don't like the console tag line call it something else in its lore and keep adding more canon and lore and make specials even better for some like the looks and keep animating the game so more unique animations on the cast members not so much re used."
+
+- **Pocket Lantern's tag line is THE VALLEY** now (was THE CONSOLE), "THE VALLEY · UNDER THE GREAT LANTERN" on its card, and the valley's people are captioned "FROM THE VALLEY" on the title. All three are from the lore bible's own words for the place.
+- **More canon on screen.**
+  - The title rotates facts from the lore bible (`BUL` in `src/ui.js`): the promise under the Great Lantern at Sunkeep, lil Bottie and the Data Center, the Iron Dome, "Show them the light", the sprout order, Zephyr Peak, the bramble, the van's top speed, the brass crown. They are the bible's facts said plainly; the wording is ours.
+  - The League shows each person's two special moves from the fighter, every one of their lines, and every hurt line.
+  - Six more team names for a drafted side, all places from the bible: SUNKEEP, LANTERN TOWN, CROOKED HOLLOW, GUTTER LANES, THE PIER, GAS-N-GO.
+- **SUPER BUNT cards** (`SCARD` in `src/ui.js`). When a super connects, that fighter's own finisher from Pocket Lantern vs Mistake Bay plays in miniature as the thing it is: Louie's BEST IN SHOW scorecard stamped VERY JUDGED, Marcus's parlay slip stamped PAID., Zeke's PATCH NOTES window, Gary's script page, Pappy's silent-film cards, Glenn's breaking news, Hank's road signs, Todd's citation, and so on for 38 of the 42. **Every word on a card is from that finisher** as the fighter's canon ledger describes it; how the cards look here is ours. King Bibi, Ben Gvir, Byron and Kyron have no card because the ledger gives their finishers no card words.
+- **Looks that belong to one person** (ours, after the ledger): a very large Louie lands on the infield and sits (JUDGEMENT: "the giant Louie lands"), likewise Big Merv and forty-foot Byron; Brick's LAZY RIVER floods the floor; the room goes dark for FIRST LIGHT, OLD STONES and 007, sepia for Pappy, gold for Kael's Gilding, red at the edges for Ruby and Saphhy.
+- **One of each animation, per person** (`CEL`, `SIG`, `MOP`, `CELN` in `src/models.js`, all ours). All 42 now have their own celebration, their own way of standing around, and their own way of taking it badly: 126 in all, none shared. Will types then throws his hands up, Erin twirls, Marcus counts the money, Louie gets the zoomies, lil Bottie's head goes all the way round, Mama gets one fist pump in before she needs her knees, Gary nods. The League card names each celebration. The old shared ones are only a fallback.
 
 ## Not done yet
 

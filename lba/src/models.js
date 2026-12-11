@@ -503,11 +503,156 @@ const MHAB={marcus:'dab',brick:'dab',louie:'dust',beef:'dust',corbin:'kiss',desm
 const SNAME={classic:'THE CLASSIC',crouch:'THE CROUCH',waggle:'THE WAGGLE',tall:'STANDS TALL',shot:'CALLS THE SHOT',lazy:'BARELY INTERESTED',wiggle:'THE WIGGLE',hoist:'THE HOIST',guitar:'AIR GUITAR',selfie:'THE SELFIE',film:'FILMING IT',offer:'THE OFFER',cane:'LEANS ON IT',push:'BEHIND THE WALKER',dangle:'THE DANGLE',baby:'OVER THE HEAD',robot:'STANDING BY',dogbow:'PLAY BOW',tug:'TUG OF WAR',loom:'LOOMS',skillet:'PALM TAP',scan:'HOVERS'};
 const GNAME={strut:'STRUTS',shuffle:'SHUFFLES',skip:'SKIPS',stomp:'STOMPS',robo:'MARCHES',zoom:'ZOOMS',toddle:'TODDLES',glide:'GLIDES',tired:'DRAGS IN',typew:'TYPES ON THE WAY'};
 const CNAME={type:'KEEPS TYPING',bow:'TAKES A BOW',flex:'FLEXES',dance:'DANCES',hop:'HOPS',robo:'THE ROBOT',sky:'POINTS AT THE SKY',pump:'FIST PUMP',shrug:'SHRUGS',arms:'FOLDS THE ARMS',phone:'FILMS IT',stomp:'TANTRUM',cheer:'BOTH ARMS UP'};
-const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CNAME[CELEB[c.id]]||CNAME.cheer});
+const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CELN[c.id]||CNAME[CELEB[c.id]]||CNAME.cheer});
 const CELEB={will:'type',zeke:'type',erin:'bow',june:'flex',marcus:'dance',brick:'dance',louie:'hop',beef:'hop',bottie:'robo',cache:'robo',bibi:'sky',glenn:'bow',mama:'pump',trish:'flex',corbin:'flex',desmond:'dance',derek:'shrug',gary:'shrug',gasguy:'arms',vern:'shrug',nexx:'phone',volt:'phone',ranger:'sky',hank:'flex',gvir:'sky',todd:'shrug',elder:'bow',pappy:'dance',oracle:'arms',mort:'sky',kael:'pump',edric:'bow',bobbys:'sky',ratchet:'flex',byron:'arms',kyron:'flex',ruby:'stomp',saphhy:'stomp'};
 const MOPE={ruby:'stomp',saphhy:'stomp',marcus:'hips',brick:'hips',bibi:'hips',glenn:'palm',zeke:'palm',will:'palm',gasguy:'kick',vern:'kick',kael:'kick',byron:'hips',kyron:'hips',mama:'palm',trish:'hips',june:'hips',derek:'kick',corbin:'palm'};
 const IDLEP={mama:'yawn',trish:'yawn',nexx:'phone',volt:'phone',zeke:'type',will:'type',gasguy:'arms',vern:'arms',byron:'arms',kyron:'arms',gvir:'arms',todd:'look',ranger:'look',hank:'look',oracle:'arms',derek:'lean',gary:'lean',bobbys:'arms',ratchet:'arms',kael:'arms',edric:'look',june:'arms'};
-const poseBy=(tbl,c,def)=>POSE[tbl[c.id]]||POSE[def];
+/* =====================================================================
+   One of each, per person. Ours, built from who they are in the roster:
+   CEL  what they do after a good one        (CELN is its name on the card)
+   SIG  what they do standing around          (the bench, the wall, the mound between pitches)
+   MOP  what they do when it goes wrong
+   Nobody shares one. The shared poses above are only the fallback.
+   ===================================================================== */
+const _S=Math.sin,_C=Math.cos,_A=Math.abs,_M=Math.max,_sit=(p,d)=>{p.by=-.3-(d||0);p.lL=p.lR=-1.5;p.kL=p.kR=1.7;p.sp=.3},_kneel=p=>{p.by=-.38;p.lL=-1.5;p.kL=1.6;p.lR=.2;p.kR=1.6},
+ _fold=p=>{p.aL=-.75;p.aR=-.75;p.eL=p.eR=-1.75;p.zL=-.55;p.zR=.55},_hipL=p=>{p.aL=.3;p.zL=.78;p.eL=-1.6},_hipR=p=>{p.aR=.3;p.zR=-.78;p.eR=-1.6};
+const CEL={
+ will(t,p){if(_S(t*1.4)>0){const w=_S(t*18)*.07;p.aL=-.75+w;p.aR=-.75-w;p.eL=p.eR=-1.3;p.zL=-.25;p.zR=.25;p.hd=-.4;p.sp=.14}else{p.aL=p.aR=-2.9;p.zL=.35;p.zR=-.35;p.eL=p.eR=-.2;p.hd=.4;p.sp=-.15;p.by=_A(_S(t*9))*.07}},
+ erin(t,p){p.bt=t*2.4;p.aL=p.aR=-.25;p.zL=1.05+_S(t*3)*.1;p.zR=-1.05-_S(t*3)*.1;p.eL=p.eR=-.25;p.by=_A(_S(t*4.8))*.05;p.hd=.3;p.sp=-.06},
+ marcus(t,p){const k=_S(t*11);p.aL=-1.25;p.eL=-.7;p.zL=-.2;p.aR=-1.3+_M(0,k)*.25;p.eR=-.9-_M(0,k)*.5;p.zR=.25-_M(0,k)*.5;p.sp=-.22;p.hd=.3;p.by=_A(k)*.02;p.bx=_S(t*2.7)*.07},
+ louie(t,p){runPose({id:'louie'},t*15,p);p.by+=_A(_S(t*7.5))*.1;p.bx=_S(t*7.5)*.12},
+ bottie(t,p){const q=_S(t*8)>0?1:0;p.hy=t*7;p.aL=p.aR=-1.57;p.eL=-1.57*q;p.eR=-1.57*(1-q);p.zL=.2;p.zR=-.2;p.by=_A(_S(t*8))*.03},
+ bibi(t,p){p.aL=p.aR=-2.4;p.zL=.6;p.zR=-.6;p.eL=-.5+_S(t*7)*.3;p.eR=-.5-_S(t*7)*.3;p.hd=.6;p.st=_S(t*1.2)*.5;p.sp=-.12},
+ mama(t,p){if(_S(t*1.1)>-.2){const k=_S(t*10);p.aR=-2.6+k*.4;p.eR=-1.4;p.zR=-.3;_hipL(p);p.st=.2;p.by=_M(0,k)*.05}else{p.sp=.8;p.aL=p.aR=-.8;p.eL=p.eR=-.2;p.zL=.15;p.zR=-.15;p.hd=-.3;p.kL=p.kR=.3;p.lL=p.lR=-.2;p.by=-.04+_S(t*3)*.01}},
+ corbin(t,p){const k=(_S(t*3)+1)/2;p.aR=-1.6;p.eR=-2.2*(1-k)-.2*k;p.zR=.25*(1-k)-.4*k;p.aL=-1.6;p.eL=-2.2*k-.2*(1-k);p.zL=-.25*k+.4*(1-k);p.hd=.3;p.sp=-.1;p.bx=_S(t*3)*.08},
+ derek(t,p){p.aR=-1.2;p.eR=-1.0;p.zR=-.5;p.aL=.2;p.eL=-.5;p.zL=.25;p.hd=_S(t*3)*.25;p.sp=.02},
+ gasguy(t,p){p.aR=-2.7;p.eR=-.1;p.zR=-.2;_hipL(p);p.bx=_S(t*14)*.03;p.hd=.2;p.sp=-.05},
+ nexx(t,p){p.aR=-2.2;p.eR=-.5;p.zR=-.5;p.aL=-1.4;p.eL=-2.0;p.zL=.5;p.hd=.3;p.hy=-.3;p.bx=_S(t*2)*.08;p.by=_A(_S(t*6))*.04},
+ ranger(t,p){p.aR=-1.9;p.eR=-2.2;p.zR=.45;p.aL=.15;p.eL=-.15;p.zL=.1;p.hy=_S(t*.9)*.7;p.sp=-.08;p.hd=.1},
+ thorn(t,p){const k=_S(t*3);p.aL=p.aR=-2.6;p.zL=.3-_M(0,k)*.3;p.zR=-.3+_M(0,k)*.3;p.eL=p.eR=-.5;p.by=-_A(k)*.06;p.sp=.1;p.lL=-_M(0,k)*.4;p.kL=_M(0,k)*.5;p.hd=.3},
+ gvir(t,p){const k=_M(0,_S(t*8));p.aR=-.9-k*.25;p.eR=-.05;p.zR=-.15;_hipL(p);p.sp=-.12;p.hd=-.15;p.hy=_S(t*1.1)*.5},
+ elder(t,p){const k=(_S(t*1.1)+1)/2;p.aR=-2.9*k+_S(t*23)*.03;p.eR=-.2;p.zR=-.1;p.aL=-.5;p.eL=-.6;p.sp=.3-.3*k;p.hd=.5*k},
+ oracle(t,p){if(_S(t*1.2)>0){p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.hd=-.35;p.aR=.1;p.eR=-.2}else{p.aR=-1.2;p.eR=-.6+_S(t*9)*.4;p.zR=-.6;p.hy=.5;p.hd=.2;p.aL=.1;p.eL=-.2}},
+ kael(t,p){const k=(_S(t*4)+1)/2;p.aR=-.9-1.9*k;p.eR=-2.3+2.0*k;p.zR=.5-.6*k;p.aL=.2;p.eL=-.5;p.zL=.3;p.oL=.2;p.oR=-.2;p.sp=-.1;p.hd=.2+.2*k},
+ bobbys(t,p){const k=_M(0,_S(t*6));p.aR=-2.2;p.eR=-2.4+k*.5;p.zR=-.6;p.aL=-.75;p.eL=-1.75;p.zL=-.55;p.hd=.1;p.hy=-.4;p.sp=-.05},
+ byron(t,p){const k=_M(0,_S(t*3));p.aL=p.aR=-1.1;p.eL=p.eR=-1.2;p.zL=-.12-k*.25;p.zR=.12+k*.25;p.hd=-.35;p.sp=-.1},
+ ruby(t,p){const j=_A(_S(t*9));p.by=j*.14;p.aL=p.aR=-2.8;p.zL=.5-j*.5;p.zR=-.5+j*.5;p.eL=p.eR=-.3;p.kL=p.kR=(1-j)*.6;p.lL=p.lR=-(1-j)*.3;p.hd=.5},
+ algo(t,p){p.by=.15+_S(t*3)*.08;p.bt=t*3;p.aL=_S(t*4)*.3;p.aR=_S(t*4+1.5)*.3;p.zL=1.3;p.zR=-1.3;p.eL=p.eR=-.2;p.hd=.3},
+ zeke(t,p){const k=(t*1.3)%1;if(k<.5){p.aR=-1.45;p.eR=-.25-_M(0,_S(k*25))*.3;p.zR=-.05;p.aL=.1;p.eL=-.3;p.hd=-.2;p.sp=.1}else{p.aL=p.aR=-1.6;p.zL=1.2;p.zR=-1.2;p.eL=p.eR=-.3;p.sp=-.35;p.hd=.4;p.by=.04}},
+ june(t,p){p.aR=-1.57;p.zR=-1.45;p.eR=-2.2;_hipL(p);p.hy=-.7-_M(0,_S(t*2.5))*.35;p.hd=-.1;p.sp=-.05;p.by=_A(_S(t*5))*.02},
+ brick(t,p){p.sp=-.5;p.aL=p.aR=-2.6;p.eL=p.eR=-2.3;p.zL=.6;p.zR=-.6;p.lL=-.3-_M(0,_S(t*2))*.4;p.kL=.2;p.bx=_S(t*2)*.1;p.hd=.3;p.by=-.02},
+ gary(t,p){p.aL=.25;p.zL=.3;p.eL=-.5;p.aR=-.55;p.eR=-1.6+_S(t*9)*.08;p.zR=-.15;p.hd=_S(t*2.5)*.2},
+ beef(t,p){p.br=1.2;p.by=-.12;p.bx=_S(t*12)*.2;p.aL=p.aR=-1.3;p.eL=p.eR=-.1;p.lL=p.lR=-1.25;p.kL=p.kR=.4;p.hd=1.0;p.hy=_S(t*12)*.2},
+ cache(t,p){const q=Math.round(_S(t*4));p.aR=-1.7;p.eR=-2.2;p.zR=.3;p.aL=-2.6+_S(t*8)*.4;p.eL=-.3;p.zL=.2;p.bx=q*.1;p.by=_A(_S(t*8))*.04;p.hy=q*.3},
+ glenn(t,p){if(_S(t*1.3)>0){const k=_S(t*10);p.aL=p.aR=-1.4;p.eL=p.eR=-.5;p.zL=-.2+k*.15;p.zR=.2-k*.15;p.hd=-.15;p.sp=.1}else{p.sp=.45;p.aR=-2.5;p.eR=-.5+_S(t*8)*.3;p.zR=-.5;p.aL=-.5;p.eL=-1.7;p.zL=-.5;p.hd=.4}},
+ trish(t,p){const k=_S(t*16)*.1;p.aL=-2.4+k;p.aR=-2.4-k;p.eL=p.eR=-1.5;p.zL=.5;p.zR=-.5;p.hy=_S(t*2)*.4;p.hd=.2;p.by=_A(_S(t*4))*.03},
+ vern(t,p){const k=_S(t*3)>.8?1:0;p.aL=p.aR=-.9;p.eL=p.eR=-1.4;p.zL=.15-k*.4;p.zR=-.15+k*.4;p.sp=.15;p.hy=.5;p.hd=.3},
+ desmond(t,p){p.aR=-.7+_S(t*5)*.15;p.eR=-1.7;p.zR=.5+_C(t*5)*.15;p.aL=-2.4;p.eL=-.4;p.zL=.2;p.bx=_S(t*2.5)*.1;p.hd=.2;p.sp=-.08},
+ volt(t,p){p.bt=t*1.5;p.aR=-2.3;p.eR=-.6;p.zR=-.2;p.aL=-1.2;p.eL=-2.1;p.zL=.4;p.by=_A(_S(t*6))*.04;p.hd=.25},
+ hank(t,p){const k=_M(0,_S(t*4));p.aL=p.aR=-1.57;p.zL=1.0-k*.9;p.zR=-1.0+k*.9;p.eL=p.eR=-.9+k*.9;p.oL=.25;p.oR=-.25;p.by=-.03;p.hd=.1},
+ merv(t,p){p.aL=p.aR=-2.5+_S(t*1.5)*.2;p.zL=.5;p.zR=-.5;p.eL=p.eR=-.3;p.hd=.7;p.bx=_S(t*1.5)*.1;p.by=-.03},
+ todd(t,p){p.aR=-1.3;p.eR=-1.2;p.zR=-.3;p.aL=-2.4;p.eL=-2.3;p.zL=.3;p.hy=_S(t*2.5)*.8;p.by=_M(0,_S(t*2.5))*.02},
+ pappy(t,p){const k=_S(t*7);p.lL=-_M(0,k)*.6;p.lR=-_M(0,-k)*.6;p.kL=_M(0,k)*.6;p.kR=_M(0,-k)*.6;p.aL=p.aR=-.6;p.eL=p.eR=-1.7;p.zL=.6;p.zR=-.6;p.sp=.25;p.by=_A(k)*.03;p.hd=.5;p.bx=k*.06},
+ mort(t,p){if(_S(t*1.2)>0){p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.aR=-1.2;p.eR=-1.6;p.zR=.5+_S(t*10)*.05;p.hd=-.3}else{p.aL=p.aR=-.6;p.eL=p.eR=-1.2;p.zL=.9;p.zR=-.9;p.hd=.3;p.sp=-.08}},
+ edric(t,p){const k=_M(0,_S(t*6));p.aR=-2.2+k*1.0;p.eR=-1.2;p.zR=.25;p.aL=-1.0;p.eL=-1.3;p.zL=-.3;p.hd=-.3;p.sp=.08;p.by=-k*.015},
+ ratchet(t,p){p.aR=-1.2;p.eR=-1.2+_S(t*10)*.5;p.zR=-.2;p.aL=-1.9;p.eL=-.9;p.zL=.2;p.hy=.4;p.hd=.1},
+ kyron(t,p){p.bt=_S(t*.8)*1.2;p.aL=p.aR=-1.0;p.zL=1.2;p.zR=-1.2;p.eL=p.eR=-.4;p.hd=.5;p.sp=-.12},
+ saphhy(t,p){if(_S(t*1.2)>0){p.aR=-2.3;p.eR=-.6+_S(t*10)*.3;p.zR=-.3;p.bx=.15;p.aL=.4;p.eL=-.5;p.hd=.2}else{const k=_S(t*16);p.aL=p.aR=.3;p.zL=.4;p.zR=-.4;p.eL=p.eR=-.3;p.lL=-_M(0,k)*.8;p.lR=-_M(0,-k)*.8;p.kL=_M(0,k)*1.1;p.kR=_M(0,-k)*1.1;p.hd=-.3;p.bx=_S(t*30)*.03}},
+ feed(t,p){p.aR=-1.6;p.eR=0;p.zR=-.1;p.aL=-.3;p.zL=1.0;p.eL=-.2;p.by=.1+_A(_S(t*6))*.1;p.hy=_S(t*2)*.4;p.hd=.2}
+};
+const CELN={will:'SHIPS IT',erin:'TWIRLS',marcus:'COUNTS THE MONEY',louie:'ZOOMIES',bottie:'SPINS THE HEAD',bibi:'THE ROYAL WAVE',mama:'ONE FIST, THEN A REST',corbin:'BLOWS KISSES',derek:'A THUMB AND A NOD',gasguy:'TWO FINGERS UP',nexx:'TAKES THE SELFIE',ranger:'SALUTES',thorn:'CLAPS OVERHEAD',gvir:'POINTS AT THE FLOOR',elder:'LIFTS A HAND TO THE LIGHT',oracle:'CHECKS THE TIME',kael:'FIST TO THE CHEST',bobbys:'THUMBS YOU OUT',byron:'CLAPS SLOWLY',ruby:'JUMPS AND CLAPS',algo:'SPINS',
+ zeke:'PRESSES THE BUTTON',june:'KISSES THE BICEP',brick:'LEANS BACK IN THE TUBE',gary:'YEP',beef:'WIGGLES',cache:'HAND IN THE AIR',glenn:'CUTS A RIBBON',trish:'BOTH FISTS UP',vern:'ONE SLOW CLAP',desmond:'RUBS THE BELLY',volt:'FILMS HIMSELF',hank:'ROAD CLOSED',merv:'ARMS TO THE SUN',todd:'A THUMB, HE THINKS',pappy:'DOES A JIG',mort:'KNEW IT',edric:'STAMPS IT',ratchet:'CRANKS IT',kyron:'TURNS HIS BACK',saphhy:'WAVES. THEN DOES NOT.',feed:'ONE BIG THUMB'};
+const SIG={
+ will(t,p){const w=_S(t*16)*.06,up=_S(t*.9)>.7;p.aL=-.7+w;p.aR=-.7-w;p.eL=p.eR=-1.3;p.zL=-.25;p.zR=.25;p.hd=up?.15:-.4;p.hy=up?.5:0;p.sp=.12},
+ erin(t,p){p.aL=p.aR=-.35;p.eL=p.eR=-.9;p.zL=-.35;p.zR=.35;p.bx=_S(t*1.2)*.06;p.hy=_S(t*.6)*.3;p.hd=.05;p.by=_S(t*2.4)*.006},
+ marcus(t,p){p.aR=-1.3;p.eR=-1.7;p.zR=.3;p.hd=-.35;p.aL=.2;p.zL=.2;p.eL=-.4+_S(t*9)*.1;p.sp=.06;p.by=_M(0,_S(t*1.7)-.8)*.2},
+ louie(t,p){_sit(p);p.aL=-.6;p.eL=-.2;p.aR=-2.3;p.eR=-2.2+_S(t*20)*.2;p.zR=-.2;p.bx=.12;p.hd=.5},
+ bottie(t,p){p.hy=t*1.2;p.aL=p.aR=0;p.eL=p.eR=-1.57;p.bx=_S(t*23)>.97?.06:0;p.by=_S(t*2)*.004},
+ bibi(t,p){p.aR=-2.5;p.eR=-2.2+_S(t*2)*.1;p.zR=.2;p.aL=-.6;p.eL=-1.9;p.zL=-.4;p.hd=.35;p.sp=-.08;p.hy=_S(t*.7)*.3},
+ mama(t,p){p.aL=p.aR=-.8;p.eL=p.eR=-1.6;p.zL=-.4;p.zR=.4;p.bx=_S(t*2)*.12;p.st=_S(t*2)*.15;p.hd=-.3-_M(0,_S(t*.7))*.3;p.sp=.05},
+ corbin(t,p){p.aR=-1.5;p.eR=-2.2;p.zR=.3;p.aL=-2.6;p.eL=-2.0+_S(t*3)*.15;p.zL=.25;p.bx=.08;p.lR=-.15;p.kR=.3;p.hd=.1;p.hy=_S(t*.8)*.25},
+ derek(t,p){p.aR=-.5;p.eR=-1.5+_S(t*12)*.15;p.zR=-.2;p.aL=.25;p.eL=-.5;p.zL=.25;p.bx=-.1;p.lL=-.2;p.kL=.5;p.oL=-.15;p.hd=-.05},
+ gasguy(t,p){_fold(p);p.lR=-.12-_M(0,_S(t*8))*.15;p.kR=.1;p.hy=_S(t*2.2)*.35;p.hd=-.1;p.sp=-.04},
+ nexx(t,p){const up=_S(t*.8)>.75;p.aR=-1.5;p.eR=-1.5+_S(t*13)*.03;p.zR=.2;p.hd=up?.2:-.4;p.aL=up?-2.3:.1;p.eL=up?-2.0:-.2;p.zL=up?.3:.1},
+ ranger(t,p){const k=_S(t*.45)>0;p.aR=k?-1.9:.15;p.eR=k?-2.2:-.15;p.zR=k?.45:-.1;p.aL=k?.15:-1.9;p.eL=k?-.15:-2.2;p.zL=k?.1:-.45;p.hy=_S(t*.9)*.7;p.bx=_S(t*.45)*.05;p.sp=-.05},
+ thorn(t,p){p.aR=-.6;p.eR=-1.6;p.zR=.5+_S(t*3)*.1;p.aL=.1;p.eL=-.2;p.zL=.2;p.by=_S(t)*.02;p.hy=_S(t*.5)*.5;p.sp=.08},
+ gvir(t,p){_hipL(p);_hipR(p);p.by=_M(0,_S(t*2))*.03;p.sp=-.1;p.hy=_S(t*.8)*.5;p.hd=-.1},
+ elder(t,p){p.aL=p.aR=-.75+_S(t*21)*.01;p.eL=p.eR=-.6;p.zL=-.3;p.zR=.3;p.sp=.35;p.hd=.4+_S(t*1.3)*.12;p.by=-.02},
+ oracle(t,p){const k=(_S(t*.9)+1)/2;p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.hd=-.35+k*.7;p.by=-k*.03;p.sp=-.08*k;p.aR=.1;p.eR=-.2;p.zR=-.1},
+ kael(t,p){const k=_S(t*2);p.aL=p.aR=-.9;p.eL=p.eR=-1.6;p.zL=-.5;p.zR=.5;p.st=k*.2;p.hy=-k*.2;p.sp=-.04;p.by=_A(k)*.01},
+ bobbys(t,p){p.aL=-2.5;p.eL=-2.3;p.zL=.5;p.aR=-1.2;p.eR=-.9+_M(0,_S(t*5))*.3;p.zR=-.2;p.hy=_S(t*.8)*.3;p.hd=.05},
+ byron(t,p){_fold(p);p.hd=-.3;p.hy=_S(t*1.5)*.4;p.sp=-.12},
+ ruby(t,p){p.by=_A(_S(t*6))*.05;p.aL=_S(t*6)*.8;p.aR=-_S(t*6)*.8;p.eL=p.eR=-.2;p.hy=_S(t*1.5)*.6;p.hd=.3},
+ algo(t,p){p.by=.1+_S(t*1.6)*.05;p.aL=p.aR=-.3;p.zL=.9+_S(t*2)*.3;p.zR=-.9-_S(t*2+1.5)*.3;p.eL=p.eR=-.3;p.hy=_S(t*.5)*.8;p.hd=.1},
+ zeke(t,p){const k=_M(0,_S(t*.8)-.6)*2.5;p.aR=-1.4;p.eR=-1.6+_S(t*15)*.03;p.zR=.2;p.aL=-1.9*k;p.eL=-2.2*k-.2;p.zL=.1;p.hd=-.35+k*.6;p.sp=.08},
+ june(t,p){if(_S(t*.7)>0){p.aL=p.aR=-.4;p.eL=p.eR=-1.2;p.zL=-.3+_S(t*6)*.1;p.zR=.3-_S(t*6)*.1;p.hd=-.2}else{_hipL(p);_hipR(p);p.hy=_S(t*.9)*.6;p.sp=-.06}},
+ brick(t,p){p.aR=-2.2;p.eR=-2.3+_S(t*2.2)*.08;p.zR=.3;_hipL(p);p.bx=_S(t*2.2)*.1;p.hd=.15},
+ gary(t,p){const k=_M(0,_S(t*.55)-.85)*6.6;p.aL=.2;p.eL=-.5;p.zL=.25;p.aR=.2-2.1*k;p.eR=-.5-1.6*k;p.zR=-.25;p.by=_S(t*1.2)*.004;p.hd=.3*k},
+ beef(t,p){_sit(p);p.aL=p.aR=-.6;p.eL=p.eR=-.2;p.hd=.6+_S(t*10)*.04;p.hy=_S(t*.7)*.5;p.by+=_S(t*10)*.006},
+ cache(t,p){const a=t*4;p.aL=-1.57+_S(a)*.4;p.eL=-.8-_S(a+1)*.8;p.aR=-1.57+_S(a+3.14)*.4;p.eR=-.8-_S(a+4.14)*.8;p.zL=.3;p.zR=-.3;p.hy=Math.round(_S(t*2))*.5;p.by=_A(_S(t*4))*.02},
+ glenn(t,p){p.aR=-1.3+_S(t*9)*.12;p.eR=-.35;p.zR=-.1;p.aL=-.7;p.eL=-1.8;p.zL=-.4;p.hy=_S(t*.9)*.6;p.hd=.15;p.sp=.05},
+ trish(t,p){const k=_M(0,_S(t*.7)-.6)*2.5;p.aL=-.6;p.eL=-1.5;p.zL=.6;p.bx=_S(t*3)*.08+.06;p.aR=-1.9*k;p.eR=-2.1*k-.2;p.zR=-.1;p.hd=.2*k;p.oL=.1},
+ vern(t,p){const k=_S(t*.8)>0;p.aR=k?-1.8:-.3;p.eR=k?-2.3:-.5+_M(0,_S(t*14))*.2;p.zR=k?.2:-.3;p.aL=.15;p.eL=-.2;p.zL=.15;p.sp=.15;p.hd=-.1;p.bx=-.06},
+ desmond(t,p){p.aL=p.aR=-1.0;p.eL=p.eR=-1.5;p.zL=-.45+_S(t*8)*.08;p.zR=.45-_S(t*8)*.08;p.hy=_S(t*1.3)*.8;p.hd=.05;p.sp=.08},
+ volt(t,p){p.aR=-1.9;p.eR=-1.3;p.zR=-.1;p.aL=-2.6;p.eL=-2.1+_S(t*4)*.12;p.zL=.25;p.bx=_S(t*.9)*.08;p.hy=-.2;p.hd=.15},
+ hank(t,p){p.aL=p.aR=-.2;p.eL=p.eR=-1.3;p.zL=.35;p.zR=-.35;p.by=_M(0,_S(t*1.6))*.03;p.hy=_S(t*.5)*.6;p.hd=.1;p.sp=-.05},
+ merv(t,p){p.hd=.6;p.bx=_S(t*.9)*.08;p.aL=.1;p.aR=.1;p.eL=p.eR=-.15;p.zL=.25;p.zR=-.25;p.by=_S(t*1.1)*.02},
+ todd(t,p){const k=_M(0,_S(t*.9));p.aR=-1.0*k;p.eR=-1.2*k-.15;p.zR=-.1;p.aL=.1;p.eL=-.2;p.zL=.1;p.hy=_S(t*1.7)*.7;p.lL=-_M(0,_S(t*1.1))*.1;p.bx=_S(t*1.1)*.04},
+ pappy(t,p){p.aL=-.75;p.eL=-.6;p.zL=-.2;p.aR=-1.1+_S(t*3)*.3;p.eR=-1.2;p.zR=-.3;p.sp=.4;p.hd=.5+_S(t*4)*.05;p.by=-.03},
+ mort(t,p){p.aL=-1.5;p.eL=-2.0;p.zL=-.2;p.hy=-.4;p.hd=.05;p.aR=-1.3;p.eR=-1.8;p.zR=.4+_S(t*12)*.04;p.sp=.05},
+ edric(t,p){const k=_M(0,_S(t*.8)-.7)*3.3;p.aL=-.7;p.eL=-1.5;p.zL=-.2;p.aR=-.7-1.5*k;p.eR=-1.5-.9*k;p.zR=.2;p.by=-_M(0,_S(t*7))*.008;p.hd=-.25+k*.2;p.sp=.06},
+ ratchet(t,p){p.aL=-1.3;p.eL=-1.3;p.zL=-.1;p.aR=-1.4;p.eR=-1.1-_M(0,_S(t*5))*.4;p.zR=.25;p.hd=-.35;p.hy=_S(t*2.5)>.9?.3:0;p.sp=.06},
+ kyron(t,p){const k=_S(t*5)*.25;p.aL=-1.1+k;p.aR=-1.1-k;p.eL=p.eR=-1.2;p.zL=.25;p.zR=-.25;p.hd=.1;p.hy=_S(t*.8)*.3;p.sp=-.1},
+ saphhy(t,p){p.bx=_S(t*.8)*.12;p.aL=p.aR=.5;p.eL=p.eR=-.6;p.zL=-.2;p.zR=.2;p.hd=.15;p.by=_M(0,_S(t*.4)-.9)*.5},
+ feed(t,p){const k=(t*.7)%1;p.aR=-2.6+k*1.6;p.eR=-.2;p.zR=-.1;p.aL=-.3;p.zL=.7;p.eL=-.3;p.by=.08+_S(t*1.8)*.04;p.hy=_S(t*.6)*.5}
+};
+const MOP={
+ will(t,p){p.aL=p.aR=-1.9;p.eL=p.eR=-2.3;p.zL=-.3;p.zR=.3;p.hd=-.5;p.sp=.25},
+ erin(t,p){p.aL=p.aR=-1.6;p.eL=p.eR=-2.4;p.zL=-.1;p.zR=.1;p.hd=-.2;p.by=-.03+_S(t*1.5)*.01},
+ marcus(t,p){const k=(_S(t*5)+1)/2;p.aL=p.aR=-1.2;p.eL=p.eR=-1.2;p.zL=-.3+k*.6;p.zR=.3-k*.6;p.hd=-.4;p.sp=.15},
+ louie(t,p){_sit(p,.05);p.sp=.55;p.hd=-.7;p.aL=p.aR=-.6;p.eL=p.eR=-.2},
+ bottie(t,p){p.sp=.9;p.aL=p.aR=0;p.eL=p.eR=-.05;p.hd=-.6;p.bx=_S(t*19)>.95?.05:0;p.kL=p.kR=.1},
+ bibi(t,p){p.aR=-1.5;p.eR=0;p.zR=-.9;p.hy=-.7;_hipL(p);p.lL=-_M(0,_S(t*7))*.5;p.kL=_M(0,_S(t*7))*.7;p.hd=.1},
+ mama(t,p){p.aR=-1.9;p.eR=-2.3;p.zR=.4;p.hd=-.3;_hipL(p);p.by=_S(t*1.3)*.015;p.sp=.1},
+ corbin(t,p){_kneel(p);p.aR=-.9;p.eR=-2.2;p.zR=.5;p.aL=.2;p.eL=-.3;p.hd=-.4;p.sp=.15},
+ derek(t,p){const k=(_S(t*3.2)+1)/2;p.lR=-k*.8;p.kR=.25;p.hd=-.4;p.sp=.12;p.aL=p.aR=-.2;p.zL=.6;p.zR=-.6;p.eL=p.eR=-1.2},
+ gasguy(t,p){if(_S(t*1.3)>0){p.aL=p.aR=-2.6;p.zL=.7;p.zR=-.7;p.eL=p.eR=-.4;p.hd=.4}else{p.bt=2.4;_fold(p);p.hd=-.2}},
+ nexx(t,p){p.aR=-1.5;p.eR=-1.5;p.zR=.2;p.aL=-1.4;p.eL=-1.5+_M(0,_S(t*9))*.3;p.zL=-.3;p.hd=-.45;p.hy=_S(t*4)*.2},
+ ranger(t,p){p.aR=-2.6;p.eR=-2.4;p.zR=-.2;p.hd=-.45;p.aL=.1;p.eL=-.2;p.sp=.12},
+ thorn(t,p){p.sp=.9;p.hd=-.9;p.by=-.2;p.aL=p.aR=-.5;p.eL=p.eR=-2;p.kL=p.kR=.9;p.lL=p.lR=-.5},
+ gvir(t,p){const k=_S(t*14);p.aR=-2.7;p.eR=-.8+k*.3;p.zR=-.2;_hipL(p);p.lL=-_M(0,_S(t*7))*.5;p.kL=_M(0,_S(t*7))*.7;p.hd=.4},
+ elder(t,p){p.sp=.5;p.hy=_S(t*1.5)*.35;p.hd=.1;p.aL=p.aR=-.75;p.eL=p.eR=-.6;p.zL=-.3;p.zR=.3;p.by=-.03},
+ oracle(t,p){p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.hy=.9;p.hd=.4;p.aR=.1;p.eR=-.2;p.sp=-.05},
+ kael(t,p){_kneel(p);p.sp=.6;p.aR=-.3;p.eR=-.1;p.zR=-.1;p.aL=-.5;p.eL=-1.2;p.zL=-.3;p.hd=-.5},
+ bobbys(t,p){p.aR=-1.9;p.eR=-2.25;p.zR=.45;p.hd=-.45;p.hy=_S(t*3)*.3;p.sp=.2;p.aL=-.75;p.eL=-1.75;p.zL=-.55},
+ byron(t,p){p.aR=-1.3;p.eR=-.8+_S(t*8)*.4;p.zR=-.7;p.hy=.9;p.hd=.3;p.aL=.1;p.eL=-.2;p.sp=-.1},
+ ruby(t,p){const k=_S(t*12);p.by=-.72;p.lL=-1.5+k*.4;p.lR=-1.5-k*.4;p.kL=p.kR=.2;p.sp=-.2;p.aL=p.aR=.6;p.eL=p.eR=-.2;p.hd=.6},
+ algo(t,p){p.by=-.05+_S(t*1.2)*.02;p.sp=.5;p.hd=-.5;p.aL=p.aR=.05;p.eL=p.eR=-.1;p.zL=.15;p.zR=-.15},
+ zeke(t,p){const k=_S(t*1.5)>0;p.aL=-.5;p.zL=.75;p.eL=-1.5;p.aR=k?-.5:-2.2;p.zR=k?-.75:.2;p.eR=k?-1.5:-2.4;p.hd=k?.1:-.2;p.hy=k?.3:0},
+ june(t,p){const k=(t*.8)%1;if(k<.35){p.aR=-2.5+k*8;p.eR=-.3;p.zR=-.2;p.sp=.2*k*3}else{_hipL(p);_hipR(p);p.hd=-.2;p.hy=_S(t*2)*.2}},
+ brick(t,p){p.aL=p.aR=-2.3;p.eL=p.eR=-2.2;p.zL=.25;p.zR=-.25;p.hd=-.5;p.sp=.2},
+ gary(t,p){p.hy=_S(t*2.5)*.4;p.aL=.1;p.aR=.1;p.eL=p.eR=-.15;p.zL=.15;p.zR=-.15},
+ beef(t,p){p.br=1.45;p.by=-.52;p.aL=p.aR=-3.0;p.eL=p.eR=-.1;p.zL=.3;p.zR=-.3;p.lL=p.lR=.05;p.kL=p.kR=.1;p.oL=.25;p.oR=-.25;p.hd=1.1},
+ cache(t,p){p.hy=1.3;p.bx=.12;p.aR=-.8+(_S(t*21)>.6?.5:0);p.eR=-1.57;p.aL=0;p.eL=-.05;p.hd=-.2},
+ glenn(t,p){const k=_S(t*.9)>0;p.aR=k?-2.2:-2.2;p.eR=k?-.6+_S(t*8)*.2:-2.3;p.zR=k?-.4:.3;p.sp=.2;p.hd=k?.1:-.3;p.aL=.1;p.eL=-.2},
+ trish(t,p){p.aL=p.aR=-2.0;p.eL=p.eR=-2.4;p.zL=.4;p.zR=-.4;p.hd=-.2;p.by=_S(t*1.2)*.02},
+ vern(t,p){const k=_S(t*.9)>0;p.aL=k?-.5:.1;p.zL=k?.75:.1;p.eL=k?-1.5:-.2;p.aR=k?-.5:-1.8;p.zR=k?-.75:.2;p.eR=k?-1.5:-2.3;p.sp=.15;p.hd=-.1},
+ desmond(t,p){p.aL=p.aR=-1.1;p.eL=p.eR=-1.3;p.zL=-.2;p.zR=.2;p.hd=-.5;p.sp=.15;p.by=_M(0,_S(t*3)-.8)*.1},
+ volt(t,p){p.aR=-1.57;p.eR=0;p.zR=.1;p.hy=-.8;p.aL=.1;p.eL=-.2;p.sp=-.05},
+ hank(t,p){const k=(_S(t*2.6)+1)/2;p.lR=-k*.9;p.kR=.3;p.aL=p.aR=-.2;p.eL=p.eR=-1.3;p.zL=.35;p.zR=-.35;p.hd=-.4;p.sp=.1},
+ merv(t,p){p.by=-.15;p.sp=.4;p.hd=-.6;p.aL=p.aR=.05;p.eL=p.eR=-.1;p.kL=p.kR=.5;p.lL=p.lR=-.3},
+ todd(t,p){p.aL=p.aR=-.9;p.eL=p.eR=-1.5;p.zL=.7;p.zR=-.7;p.hy=_S(t*4)*.9;p.hd=.05;p.by=.01},
+ pappy(t,p){p.aR=-1.4;p.eR=-.9+_S(t*6)*.5;p.zR=-.5;p.hd=.3;p.sp=.45;p.aL=-.75;p.eL=-.6},
+ mort(t,p){_fold(p);p.hd=_S(t*2)*.2-.1;p.sp=-.04},
+ edric(t,p){p.aR=-2.0;p.eR=-2.4;p.zR=.35;p.aL=-1.0;p.eL=-.8;p.zL=.2;p.hd=-.3;p.sp=.1},
+ ratchet(t,p){const k=(t*.9)%1;if(k<.7){p.aL=p.aR=-1.1;p.eL=p.eR=-1.5;p.zL=-.35;p.zR=.35;p.st=_S(t*8)*.15;p.hd=-.35}else{p.aR=-2.8;p.eR=-.6;p.zR=-.2;p.aL=.1;p.eL=-.2;p.hd=.1}},
+ kyron(t,p){const k=_S(t*6);p.bt=3.14;p.aR=-2.4;p.eR=-.6+_S(t*7)*.25;p.zR=-.3;p.aL=.1;p.eL=-.2;p.lL=-k*.35;p.lR=k*.35;p.kL=_M(0,-k)*.5;p.kR=_M(0,k)*.5;p.hd=.3},
+ saphhy(t,p){const k=_S(t*16);p.aL=p.aR=.4;p.zL=.5;p.zR=-.5;p.eL=p.eR=-.2;p.hd=.7;p.bx=_S(t*30)*.03;p.lL=-_M(0,k)*.8;p.lR=-_M(0,-k)*.8;p.kL=_M(0,k)*1.1;p.kR=_M(0,-k)*1.1},
+ feed(t,p){p.bx=_S(t*40)*.05;p.by=-.03;p.aL=_S(t*33)>.5?-.6:0;p.aR=_S(t*29)>.5?-.6:0;p.zL=.3;p.zR=-.3;p.eL=p.eR=-.2;p.hy=Math.round(_S(t*5))*.6;p.sp=.2}
+};
+/* the three whose super drops a very large one of them on the infield, and how it sits when it lands */
+const GIANT={louie(t,p){_sit(p);p.aL=p.aR=-.6;p.eL=p.eR=-.2;p.hd=-.35;p.hy=_S(t*3)*.15},merv:CEL.merv,byron:SIG.byron};
+const poseBy=(tbl,c,def)=>(tbl===CELEB?CEL[c.id]:tbl===MOPE?MOP[c.id]:tbl===IDLEP?SIG[c.id]:null)||POSE[tbl[c.id]]||POSE[def];
 /* =====================================================================
    at the plate. Everybody has their own stance and holds it until the ball is on its way; then they square around.
    p(t,p) is the body; d(t) is where the item points, in the hitter's own terms: x toward the pitcher (their left), y up, z toward the plate.
@@ -544,7 +689,7 @@ const stanceOf=c=>STANCE[STN[c.id]]||STANCE.classic;
 /* everyone who is standing around does something every few seconds: their own mound habit, plus a few from the general pile. Ours. */
 const LOAF=['clap','look','neck','kick','chat','shrug','toes','hips','chat2','toss','lunge','yawn','stretchp'],_loaf={};
 function loafOf(c){if(_loaf[c.id])return _loaf[c.id];const k=c.look.k||(c.look.eye?'eye':'human'),L=[];const add=n=>{if(POSE[n]&&L.indexOf(n)<0&&!(k!=='human'&&(n==='lunge'||n==='kick'||n==='toes')))L.push(n)};
- add(MHAB[c.id]);add('clap');add(LOAF[c.ix%LOAF.length]);add(LOAF[(c.ix*5+3)%LOAF.length]);add(LOAF[(c.ix*7+6)%LOAF.length]);add(c.ix%2?'chat':'chat2');return _loaf[c.id]=L}
+ add('clap');add(LOAF[c.ix%LOAF.length]);add(LOAF[(c.ix*5+3)%LOAF.length]);add(LOAF[(c.ix*7+6)%LOAF.length]);add(c.ix%2?'chat':'chat2');return _loaf[c.id]=L}
 function castIdle(c,t,i,p){const T=6.8,tt=t+c.ix*1.73+i*.9,cy=Math.floor(tt/T),u=tt-cy*T;if(u<2.5&&(cy+c.ix)%4!==0){const L=loafOf(c),n=L[(cy*5+c.ix*3)%L.length];POSE[n](t,p);return n}poseBy(IDLEP,c,i%2?'lean':'idle')(t+i*2.1,p);return ''}
 /* how they run. The dogs go down on all fours, the eyes glide, the robots pump, the toddlers flail, the old ones hobble, the big ones lumber. Ours. */
 const RUNK={louie:'gallop',beef:'gallop',algo:'glide',feed:'glide',bottie:'robo',cache:'robo',ruby:'toddle',saphhy:'toddle',elder:'hobble',pappy:'hobble',mort:'hobble',oracle:'hobble',thorn:'lumber',merv:'lumber',gary:'lumber',hank:'lumber',brick:'lumber',kyron:'lumber'};

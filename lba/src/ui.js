@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PRESET={PL:{name:'POCKET LANTERN',short:'LANTERN',col:'#30c0a8',ids:['will','erin','marcus','louie','bibi']},MB:{name:'MISTAKE BAY',short:'BAY',col:'#f0705a',ids:['zeke','june','brick','beef','glenn']}};
 /* team names and colours for a drafted side. Ours, made of words from the two games. */
-const TNAMES=['LANTERNS','SPROUTS','CLANKERS','GOOD BOYS','ALL GAS','THE HEARTH','BUNT CLUB','THE COUCH','THE DOME','NO NAPS'],TCOLS=['#ffb627','#30c0a8','#f0705a','#6aa8ff','#c070ff','#7ae86a','#ff7ab8'];
+const TNAMES=['LANTERNS','SPROUTS','CLANKERS','GOOD BOYS','ALL GAS','THE HEARTH','BUNT CLUB','THE COUCH','THE DOME','NO NAPS','SUNKEEP','LANTERN TOWN','CROOKED HOLLOW','GUTTER LANES','THE PIER','GAS-N-GO'],TCOLS=['#ffb627','#30c0a8','#f0705a','#6aa8ff','#c070ff','#7ae86a','#ff7ab8'];
 /* the booth: a straight man and the other one. Ours. {N} who it is about, {W} what they bunt with, {P} the pitcher, {A} where we are */
 const BOOTH={
  pa:[['{N} steps in with {W}.','That is not regulation. Nothing here is.'],['Here is {N}.','I have {N} in my bunting league. It is this league.'],['{N} digs in against {P}.','Nobody is swinging. I checked the rules twice.'],['{N} to the plate.','The plate is a household object, but yes.'],['{N}, bunting with {W}.','You bring what you have got.']],
@@ -29,6 +29,49 @@ const BOOTH={
  side:[['That is the side.','Flip the cushions, we are switching.']],
  ghost:[['A lantern ghost holds the bag for {N}.','Good hustle from the ghost.']],
  opp:[['{N} against {P}. Opposites.','I cannot tell them apart and I will not try.']]};
+/* What the valley and the show already know. Every line is a fact from the lore bible, said plainly. */
+const BUL=['THE VALLEY WAS PROMISED TO THE SPROUTS AND THE BUDDIES 3,000 YEARS AGO, UNDER THE GREAT LANTERN AT SUNKEEP.','LIL BOTTIE NUKED THE DATA CENTER. THE LANTERN CRACKED AND WENT DARK.','KING BIBI RAISED THE IRON DOME. TEMPORARILY.','SPROUTS CARRY THE LIGHT BACK. “SHOW THEM THE LIGHT.”','MISTAKE BAY IS THE SHOW. EVERYONE ON IT HAS AN OPPOSITE IN THE VALLEY.','EMBER. PEB. DEW. ZIP. LEAF. LUCKY. ALWAYS IN THAT ORDER.','THE RUINS OF THE DATA CENTER ARE ON ZEPHYR PEAK.','THE BRAMBLE IS WHAT GROWS IN THE DARK WHEN NO SPROUT TENDS THE SOIL.','THE VAN’S TOP SPEED IS ELEVEN.','THE CROWN IS BRASS. IT IS BRASS.','CITY HALL IS UNDER THE DOME. SO IS THE GOOSE PROBLEM.'];
+/* SUPER BUNT cards. Each is that fighter's own finisher from Pocket Lantern vs Mistake Bay, in miniature: the words are the ones on that finisher's card
+   (see the fighter's canon ledger). k is the kind of card, l its lines in order, c: each line replaces the last, s: the stamp, f: words that float past, tint: what the room does. */
+const SCARD={
+ will:{k:'win',t:'HASBARA',bar:1,l:['INSTALLING NARRATIVE'],s:'PROGRAMMED'},
+ erin:{k:'paper',t:"ERIN'S GARDEN",c:1,l:['SPROUTED: 3 / 11','SPROUTED: 7 / 11','SPROUTED: 11 / 11'],s:'HARVEST'},
+ marcus:{k:'paper',t:'THE FINAL BET',c:1,l:['LEG 3: WON','LEG 6: WON','LEG 9: WON','LEG 12: WON'],s:'PAID.'},
+ louie:{k:'paper',t:'BEST IN SHOW',l:['SIT: 0 / 10','STAY: 0 / 10','GOOD BOY: 0 / 10','HAS PATE: 0 / 10'],f:['SUCH LOOK','VERY STARE','MUCH WRONG','WOW. NO.'],s:'VERY JUDGED'},
+ bottie:{k:'win',t:'NUKE THE DATA CENTER',bar:1,l:['THINKING...','USAGE: 100%','RATE LIMIT REACHED. FOR YOU.','PLEASE RATE THIS RESPONSE.']},
+ mama:{k:'win',t:'RUBY TEMPER TANTRUM',bar:1,l:['WAAAAH!'],s:'NAP TIME: CANCELLED'},
+ corbin:{k:'dark',t:'007',c:1,l:['SHOTS 1 / 3','SHOTS 2 / 3','SHOTS 3 / 3','...WHERE DID HE GO?'],s:'CAN I GET A KISS?',tint:'dk'},
+ derek:{k:'win',t:'DEREK PULLS UP',bar:1,s:'TOP SPEED: ELEVEN.'},
+ gasguy:{k:'sign',t:'AIR IS FREE',bar:1,s:'TWO STARS.'},
+ nexx:{k:'phone',t:'LIVE',l:['LINK IN BIO.','FOUR HUNDRED UNREAD. YOU ARE ONE OF THEM.']},
+ ranger:{k:'dark',t:'OLD STONES',l:['YOU ARE HERE'],s:'STAY ON THE PATH.',tint:'dk'},
+ thorn:{k:'dark',t:'OLD ROOTS',l:['THE ROOTS REMEMBER.'],s:'GO HOME, SMALL ONE.'},
+ elder:{k:'dark',t:'FIRST LIGHT',l:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.'],s:'THE LIGHT REMEMBERS.',tint:'dk'},
+ oracle:{k:'win',t:'YOUR HOUR IS UP',c:1,l:['I','IV','VIII','XI'],s:'HOW TEDIOUS.'},
+ kael:{k:'paper',t:'THE GILDING',l:['BONES.','THROAT.','EYES.'],s:'ELEVEN.',tint:'gold'},
+ bobbys:{k:'win',t:'THE SCREWDRIVER PODCAST',l:['SIT DOWN. NAME?','SCREWED LEVEL: 10 OUT OF 10'],s:'YOU ARE SCREWED. NEXT.'},
+ ruby:{k:'paper',t:'WAAAAAAH!',l:['NO NAP!','MINE!','WAAAAAAH!'],tint:'red'},
+ algo:{k:'phone',t:'THERE IS ALWAYS ONE MORE',bar:1,l:['WATCH TIME'],s:'ONE MORE'},
+ zeke:{k:'win',t:'PATCH NOTES',l:['FIXED: NOTHING','KNOWN ISSUE',"WON'T FIX",'WORKS FOR ME','CLOSED AS DUPLICATE'],s:'SHIPPED.'},
+ june:{k:'paper',t:'COUNTY ZUCCHINI',l:['GROWS IT.','COOKS IT.','ENDS IT.'],s:'FIRST PLACE'},
+ brick:{k:'sign',t:'LAZY RIVER',l:["TUBIN', BRO.",'SPLASH'],s:'ALL GAS, BRO.',tint:'blue'},
+ gary:{k:'paper',t:'INT. VAN - DAY',l:['GARY drives the van.','GARY: Yep.','GARY backs up the van.'],s:'THAT IS HIS WHOLE PART.'},
+ beef:{k:'paper',t:"BEEF'S PATE",l:['IS IT PATE TIME?'],s:'IT IS PATE TIME.'},
+ cache:{k:'win',t:'CONFIRM',l:['LIL CACHE WANTS TO: PRESS THE BIG RED BUTTON','YES   ALSO YES','3','2','1'],s:'I PRESSED IT.'},
+ glenn:{k:'news',t:'BREAKING: THE GOOSE PROBLEM',l:['LIVE · CITY HALL','APPROVAL: 100%']},
+ trish:{k:'dark',t:"DON'T MAKE ME TURN THIS AROUND",l:['FINE'],s:'FINE'},
+ vern:{k:'paper',t:'GAS-N-GO',l:['★☆☆☆☆','★★☆☆☆','HM.'],s:'TWO STARS.'},
+ desmond:{k:'paper',t:'ALL YOU CAN EAT',l:['NOM','NOM','NOM'],s:'YOU GONNA FINISH THAT?'},
+ volt:{k:'phone',t:'FOUR HUNDRED UNREAD',c:1,l:['99+','250','400']},
+ hank:{k:'sign',t:'OLD STONES HUM AT NIGHT',l:['FALLING ROCKS','ROCKS STILL FALLING'],s:'TOLD YOU.'},
+ merv:{k:'win',t:'HELLO, SMALL ONES',bar:1,l:['JUST WANTED TO BE WARM.'],s:'WARM NOW.'},
+ todd:{k:'paper',t:'DOME GUARD',l:['PAPERS (NOT SHOWN)','SNACKS (ON THE GROUND)','BEING UNDER... SOMETHING',"I'LL LOOK IT UP"],s:"MAYOR'S ORDERS, I THINK."},
+ pappy:{k:'film',t:'WHEN I WAS YOUR SIZE...',l:['ONE TENT.','TWO TENTS.','THREE TENTS.'],s:'AND A DREAM.',tint:'sepia'},
+ mort:{k:'win',t:'REW',l:['ALREADY HAPPENED.'],s:'ON TIME.'},
+ edric:{k:'paper',t:'FORM 11',l:['NINE.','TEN.','ELEVEN.'],s:'DENIED.'},
+ ratchet:{k:'win',t:'THE RATCHET REPORT',l:['SCREWED'],s:'COMPLETELY SCREWED'},
+ saphhy:{k:'dark',t:'RAGE MODE',bar:1,l:['(RAGE MODE.)'],s:'HI.',tint:'red'},
+ feed:{k:'news',t:'AD',c:1,l:['SKIP IN 5','SKIP IN 3','SKIP IN 1','A TWIST'],s:'NO SKIP.'}};
 /* the two marks, and the bar that carries them across the top of every menu. Ours. */
 const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h4v1H4zM3 1h1v1H3zM8 1h1v1H8zM3 2h6v1H3zM2 3h8v7H2zM3 10h6v1H3zM2 11h8v1H2z"/><path fill="#ffbe3b" d="M4 5h4v3H4z"/><path fill="#fff1d6" d="M5 6h2v1H5z"/></svg>';
 const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
@@ -53,13 +96,21 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
 
  /* ---------- screens ---------- */
  show(html,clear,keep){const m=$('#menu'),st=m.scrollTop,g0=$('#grid'),gl=g0?g0.scrollLeft:0;m.classList.remove('hide');m.classList.toggle('clear',clear===true);m.classList.toggle('ttl',clear==='title');m.classList.toggle('stage',clear==='stage');this.titleOn=clear==='title';if(clear!=='stage'&&clear!=='title'&&this.V.stage){this.V.setStage(null);this.V.shift=0}$('#scr').innerHTML=html;m.scrollTop=keep?st:0;const g=$('#grid');if(g&&keep)g.scrollLeft=gl},
+ superCard(c){const d=SCARD[c.id],el=$('#scard'),tn=$('#tint');clearTimeout(this.scT);(this.scTs||[]).forEach(clearTimeout);this.scTs=[];el.className='';tn.className='';if(!d)return;
+  el.className=d.k;el.innerHTML='<h5>'+esc(d.t)+'</h5>'+(d.bar?'<div class="bar"><u></u></div>':'')+(d.c?'<p></p>':(d.l||[]).map(x=>'<p>'+esc(x)+'</p>').join(''))+(d.f?'<p class="fl on"><i></i></p>':'')+(d.s?'<div class="stamp">'+esc(d.s)+'</div>':'');
+  void el.offsetWidth;el.classList.add('go');if(d.tint)tn.className=d.tint+' go';
+  const L=d.l||[],step=Math.min(340,1500/Math.max(1,L.length)),ps=el.querySelectorAll('p:not(.fl)'),at=(ms,fn)=>this.scTs.push(setTimeout(fn,ms));
+  L.forEach((x,i)=>at(260+i*step,()=>{const q=d.c?ps[0]:ps[i];if(d.c)q.textContent=x;q.classList.add('on');SND.play('click')}));
+  if(d.f){const fi=el.querySelector('.fl i');d.f.forEach((x,i)=>at(200+i*430,()=>fi.textContent=x))}
+  const end=Math.max(260+L.length*step+120,d.bar?1350:0,d.f?200+d.f.length*430:0);if(d.s)at(end,()=>{const q=el.querySelector('.stamp');if(q)q.classList.add('on');SND.play('perfect')});
+  this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
  title(){this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
-  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE CONSOLE</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
+  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
    '<button class="big wide" data-act="setup">PLAY BALL</button><div class="row"><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
-   '<div class="tagl">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
+   '<div class="tagl" id="bul">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
  rules(back){this.show(BB+'<h2>HOUSE RULES</h2><div class="rules">'+
   '<p><b>THE GAME.</b> Four bases in a small place. The pitcher winds up as big as they like, then pitches. The hitter may <b>only bunt</b>: SOFT, AIMED or POWER.</p>'+
   '<p><b>THE COUNT.</b> 3 balls is a walk. <b>2 strikes and you are out.</b> A foul is always a strike. 3 outs a side, 7 innings.</p>'+
@@ -79,7 +130,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const seg=(k,vals)=>'<div class="seg">'+vals.map(v=>'<button data-set="'+k+':'+v[0]+'" class="'+(String(o[k])===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div>';
   const A=ARX[o.arena],side=o.team==='PL'?'POCKET LANTERN':o.team==='MB'?'MISTAKE BAY':TNAMES[o.tname];
   this.show(BB+'<h2>PLAY BALL</h2><h3><b>1</b>YOUR SIDE</h3><div class="teams">'+
-   '<button class="tc PL'+on('PL')+'" data-set="team:PL"><div class="hd">POCKET LANTERN<small>THE CONSOLE · THE VALLEY</small></div><div class="in"><span>Will on the hill. Erin, Marcus, Louie and King Bibi bunting.</span>'+faces(PRESET.PL.ids)+'</div></button>'+
+   '<button class="tc PL'+on('PL')+'" data-set="team:PL"><div class="hd">POCKET LANTERN<small>THE VALLEY · UNDER THE GREAT LANTERN</small></div><div class="in"><span>Will on the hill. Erin, Marcus, Louie and King Bibi bunting.</span>'+faces(PRESET.PL.ids)+'</div></button>'+
    '<button class="tc MB'+on('MB')+'" data-set="team:MB"><div class="hd">Mistake Bay<small>THE SHOW · ON AIR</small></div><div class="in"><span>Zeke on the hill. June, Brick, Beef and Mayor Glenn bunting.</span>'+faces(PRESET.MB.ids)+'</div></button>'+
    '<button class="tc DRAFT'+on('DRAFT')+'" data-set="team:DRAFT"><div class="in"><div><b>DRAFT YOUR FIVE</b><span>All 42 in one pool, both casts. You and the other side take turns. Pitcher first.</span></div>'+faces(['bottie','june','louie','kyron','ruby'])+'</div></button></div>'+
    (o.team==='DRAFT'?'<div class="opt"><span>TEAM NAME</span><div class="seg"><button data-cyc="tname:-1" aria-label="Previous name">◀</button><button class="on" style="min-width:150px;background:'+TCOLS[o.tcol]+'">'+TNAMES[o.tname]+'</button><button data-cyc="tname:1" aria-label="Next name">▶</button></div><span>COLOUR</span><div class="seg">'+TCOLS.map((c,i)=>'<button data-set="tcol:'+i+'" aria-label="Colour '+(i+1)+'" style="background:'+c+';min-width:34px;'+(o.tcol===i?'outline:3px solid #fff;outline-offset:-5px':'')+'">&nbsp;</button>').join('')+'</div></div>':'')+
@@ -100,8 +151,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   /* whose pick it is, all ten in order */
   const cnt=[0,0],track=B?'':'<div class="track">'+D.order.map((o,i)=>{const id=(o?D.theirs:D.mine)[cnt[o]++];return'<i class="'+(o?'t':'y')+(i===D.n?' now':'')+'">'+(id?this.img(CHX[id]):'<u>'+(cnt[o]===1?'P':'H'+(cnt[o]-1))+'</u>')+'</i>'}).join('')+'</div>';
   let info='';if(c){const sg=sigOf(c),o=CHX[c.opp],pl=c.side==='PL'?c:o,m=MIRROR[pl.id],num=NUM[c.id]!==undefined?NUM[c.id]:c.ix+10;
-   info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
-    (B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.slice(0,4).map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b><span>“'+esc(c.hurt[0])+'”</span>':'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
+   info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>SPECIALS</b> '+esc(c.sp.join(' / '))+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
+    (B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b>'+c.hurt.map(h=>'<span>“'+esc(h)+'”</span>').join(''):'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
   this.show(BB+'<h2>'+(B?'THE LEAGUE':done?'THE DRAFT IS IN':mineT?'PICK '+need(D.mine):'THEY ARE ON THE CLOCK')+'</h2>'+track+
    (c?'<div id="stage"><div class="nmc"><div class="sd '+c.side+'">'+(c.side==='PL'?'POCKET LANTERN':'Mistake Bay')+'</div><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">“'+esc(c.q[0])+'”</div></div>'+
     '<div class="stc"><div class="st">'+STATS.map(st=>'<span>'+st[1]+'</span>'+dots(c.st[st[0]])).join('')+'</div></div></div>':'<div class="tagl">TAP A FACE TO SEE THEM UP CLOSE</div>')+
@@ -240,7 +291,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'super':{ /* the cut-in: the game holds its breath, the hitter's face slides across, and the super gets named */
     const c=$('#cut');c.querySelector('img').src=this.pic[e.ch.id];c.querySelector('b').textContent=e.ch.su;c.querySelector('span').textContent=e.ch.n+' \u00b7 '+pick(e.ch.q);c.style.setProperty('--cc',e.ch.col);c.className='';void c.offsetWidth;c.className='go';
     this.stop=1.05;SND.play('super');this.bt('super',e.ch)}break;
-   case 'bunt':if(e.whiff){SND.play('whiff')}else{SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.16;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go'}}break;
+   case 'bunt':if(e.whiff){SND.play('whiff')}else{SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.3;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';this.superCard(G.batter)}}break;
    case 'strike':if(e.strikes<2)this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<2)this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
    case 'ball':SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn');break;
    case 'k':this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
@@ -297,7 +348,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  frame(now){requestAnimationFrame(t=>this.frame(t));let dt=Math.min(.05,(now-(this.last||now))/1000);this.last=now;const G=this.G;
   if(G&&this.inGame&&!this.paused){let ts=1;if(this.stop>0){this.stop-=dt;ts=.03}else if(this.slow>0){this.slow-=dt;ts=.25}
    G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;this.hud()}
-  if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.shift=0;const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'NOW LOADED':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
+  if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.shift=0;{const b=$('#bul');if(b){this.bulN=(this.bulN||0)+1;b.textContent=this.bulN%2?BUL[(this.bulN>>1)%BUL.length]:'FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.'}}const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'FROM THE VALLEY':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
   /* speech cards, one at a time */
   if(this.boothT>0){this.boothT-=dt;if(this.boothT<=0)$('#booth').classList.remove('go')}
   this.sayT-=dt;if(this.sayT<=0){const s=$('#say');if(this.sayQ.length&&this.inGame){const it=this.sayQ.shift();s.querySelector('img').src=this.pic[it.c.id];s.querySelector('b').textContent=it.c.n;s.querySelector('span').textContent=it.text;s.classList.add('go');this.V.talkId=it.c.id;this.V.talkT=this.V.t+1.2+it.text.length*.03;this.sayT=1.6+it.text.length*.035}else if(s.classList.contains('go')){s.classList.remove('go');this.sayT=.25}}

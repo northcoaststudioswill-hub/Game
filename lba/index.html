@@ -190,6 +190,22 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #cut.go{animation:cutin 1.25s cubic-bezier(.2,.9,.3,1) forwards}
 @keyframes cutin{0%{transform:skewY(-5deg) translateX(-110%);opacity:1}16%{transform:skewY(-5deg) translateX(0);opacity:1}80%{transform:skewY(-5deg) translateX(1.5%);opacity:1}100%{transform:skewY(-5deg) translateX(110%);opacity:1}}
 #flash.go{animation:flash .45s ease-out forwards}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+/* SUPER BUNT cards: each fighter's own finisher, as the thing it is (a scorecard, a window, a road sign, a film card, the news, a phone) */
+#scard{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 96px);width:min(58vw,260px);padding:8px 10px 11px;border:3px solid var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.45);transform:translateX(125%) rotate(2deg);transition:transform .22s cubic-bezier(.2,1.3,.4,1);pointer-events:none;z-index:7;font-size:clamp(12px,3.3vw,15px);line-height:1.2;font-weight:700;display:none}
+#scard[class]{display:block}#scard.go{transform:rotate(2deg)}
+#scard h5{margin:0 0 5px;font-family:var(--disp);font-weight:400;font-size:1.3em;letter-spacing:.05em;line-height:1}
+#scard p{margin:2px 0;min-height:1.2em;opacity:0;transform:translateX(8px);transition:opacity .12s,transform .12s}#scard p.on{opacity:1;transform:none}#scard p.fl{font-style:italic;opacity:.75;text-align:right}
+#scard .bar{height:10px;border:2px solid currentColor;margin:5px 0}#scard .bar u{display:block;height:100%;width:0;background:currentColor;transition:width 1.15s linear}#scard.go .bar u{width:100%}
+#scard .stamp{position:absolute;right:4px;bottom:-14px;max-width:96%;font-family:var(--disp);font-weight:400;font-style:normal;font-size:1.45em;letter-spacing:.04em;line-height:1;color:#d0281e;border:3px solid #d0281e;padding:4px 8px 1px;background:rgba(255,241,214,.94);transform:rotate(-8deg) scale(2.3);opacity:0;transition:transform .16s cubic-bezier(.3,1.6,.5,1),opacity .1s}#scard .stamp.on{transform:rotate(-8deg);opacity:1}
+#scard.paper{background:var(--cream);color:#23201a;border-radius:3px}
+#scard.win{background:#0e1418;color:#bfeee0;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:500}#scard.win h5{background:#22303a;margin:-8px -10px 7px;padding:7px 10px 4px;border-radius:5px 5px 0 0;color:#fff}
+#scard.sign{background:#f6c61c;color:#16130a;border-radius:12px;border-width:4px;text-align:center;font-family:var(--disp);font-weight:400;letter-spacing:.04em}
+#scard.film{background:#2a2118;color:#ecd9b0;border:6px double #ecd9b0;text-align:center;font-style:italic;font-family:Georgia,'Times New Roman',serif}#scard.film h5{font-family:inherit;font-style:italic}
+#scard.news{background:#fff;color:#14181c;border-radius:2px}#scard.news h5{background:#d0281e;color:#fff;margin:-8px -10px 7px;padding:7px 10px 4px}
+#scard.phone{background:#15101c;color:#fff;border-radius:18px}#scard.phone h5{color:#ff5a8a}
+#scard.dark{background:#05070a;color:#dfe8e8;border-color:#dfe8e8;border-radius:4px}
+#tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}#tint.go{opacity:1}
+#tint.dk{background:rgba(0,0,0,.6)}#tint.sepia{background:rgba(122,74,20,.45)}#tint.gold{background:rgba(255,200,40,.26)}#tint.blue{background:rgba(40,140,255,.2)}#tint.red{box-shadow:inset 0 0 110px 36px rgba(255,20,20,.6)}
 #call.red{color:#ff5a4a}#call.grn{color:#7ae86a}#call.wht{color:var(--cream)}
 #call.go{animation:slam 1.5s cubic-bezier(.2,1.6,.4,1) forwards}#call.long.go{animation-duration:2.8s}
 @keyframes slam{0%{transform:rotate(-4deg) scale(2.6);opacity:0}12%{transform:rotate(-4deg) scale(1);opacity:1}80%{transform:rotate(-4deg) scale(1.04);opacity:1}100%{transform:rotate(-4deg) scale(1.1);opacity:0}}
@@ -226,7 +242,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #load{font-size:15px;letter-spacing:.14em;opacity:.8}
 @media (orientation:landscape){
  #brk{left:auto;width:min(52vw,620px);top:0;justify-content:center;background:linear-gradient(90deg,rgba(6,17,16,0),rgba(6,17,16,.92) 12%,rgba(6,17,16,.97));padding-left:40px;transform:translateX(105%)}#brk.go{transform:none}
- #wu{bottom:auto;top:42%}
+ #wu{bottom:auto;top:42%}#scard{top:auto;bottom:42%;width:min(30vw,260px)}
  #ctl{flex-direction:row;align-items:flex-end;justify-content:space-between}
  #hint{position:absolute;left:0;right:0;bottom:calc(100% - 4px)}
  #pp{max-width:min(48vw,540px);margin-right:auto}
@@ -244,6 +260,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 <body>
 <canvas id="gl"></canvas>
 <div id="hud" class="hide">
+ <div id="tint"></div>
  <div id="bug"><div class="tms"><div class="tm" id="tm0"><i></i><b></b><span>0</span></div><div class="tm" id="tm1"><i></i><b></b><span>0</span></div></div>
   <div class="mid"><span id="innA">▲</span><span id="innN">1</span></div>
   <div class="dia"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
@@ -252,7 +269,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
  <button id="pause" aria-label="Pause">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>
  <div id="booth"></div><div id="wu"></div>
- <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
+ <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="scard"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
  <div id="say"><img alt=""><div><b></b><span></span></div></div>
  <div id="brk"></div>
  <div id="ctl">
@@ -1280,11 +1297,156 @@ const MHAB={marcus:'dab',brick:'dab',louie:'dust',beef:'dust',corbin:'kiss',desm
 const SNAME={classic:'THE CLASSIC',crouch:'THE CROUCH',waggle:'THE WAGGLE',tall:'STANDS TALL',shot:'CALLS THE SHOT',lazy:'BARELY INTERESTED',wiggle:'THE WIGGLE',hoist:'THE HOIST',guitar:'AIR GUITAR',selfie:'THE SELFIE',film:'FILMING IT',offer:'THE OFFER',cane:'LEANS ON IT',push:'BEHIND THE WALKER',dangle:'THE DANGLE',baby:'OVER THE HEAD',robot:'STANDING BY',dogbow:'PLAY BOW',tug:'TUG OF WAR',loom:'LOOMS',skillet:'PALM TAP',scan:'HOVERS'};
 const GNAME={strut:'STRUTS',shuffle:'SHUFFLES',skip:'SKIPS',stomp:'STOMPS',robo:'MARCHES',zoom:'ZOOMS',toddle:'TODDLES',glide:'GLIDES',tired:'DRAGS IN',typew:'TYPES ON THE WAY'};
 const CNAME={type:'KEEPS TYPING',bow:'TAKES A BOW',flex:'FLEXES',dance:'DANCES',hop:'HOPS',robo:'THE ROBOT',sky:'POINTS AT THE SKY',pump:'FIST PUMP',shrug:'SHRUGS',arms:'FOLDS THE ARMS',phone:'FILMS IT',stomp:'TANTRUM',cheer:'BOTH ARMS UP'};
-const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CNAME[CELEB[c.id]]||CNAME.cheer});
+const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CELN[c.id]||CNAME[CELEB[c.id]]||CNAME.cheer});
 const CELEB={will:'type',zeke:'type',erin:'bow',june:'flex',marcus:'dance',brick:'dance',louie:'hop',beef:'hop',bottie:'robo',cache:'robo',bibi:'sky',glenn:'bow',mama:'pump',trish:'flex',corbin:'flex',desmond:'dance',derek:'shrug',gary:'shrug',gasguy:'arms',vern:'shrug',nexx:'phone',volt:'phone',ranger:'sky',hank:'flex',gvir:'sky',todd:'shrug',elder:'bow',pappy:'dance',oracle:'arms',mort:'sky',kael:'pump',edric:'bow',bobbys:'sky',ratchet:'flex',byron:'arms',kyron:'flex',ruby:'stomp',saphhy:'stomp'};
 const MOPE={ruby:'stomp',saphhy:'stomp',marcus:'hips',brick:'hips',bibi:'hips',glenn:'palm',zeke:'palm',will:'palm',gasguy:'kick',vern:'kick',kael:'kick',byron:'hips',kyron:'hips',mama:'palm',trish:'hips',june:'hips',derek:'kick',corbin:'palm'};
 const IDLEP={mama:'yawn',trish:'yawn',nexx:'phone',volt:'phone',zeke:'type',will:'type',gasguy:'arms',vern:'arms',byron:'arms',kyron:'arms',gvir:'arms',todd:'look',ranger:'look',hank:'look',oracle:'arms',derek:'lean',gary:'lean',bobbys:'arms',ratchet:'arms',kael:'arms',edric:'look',june:'arms'};
-const poseBy=(tbl,c,def)=>POSE[tbl[c.id]]||POSE[def];
+/* =====================================================================
+   One of each, per person. Ours, built from who they are in the roster:
+   CEL  what they do after a good one        (CELN is its name on the card)
+   SIG  what they do standing around          (the bench, the wall, the mound between pitches)
+   MOP  what they do when it goes wrong
+   Nobody shares one. The shared poses above are only the fallback.
+   ===================================================================== */
+const _S=Math.sin,_C=Math.cos,_A=Math.abs,_M=Math.max,_sit=(p,d)=>{p.by=-.3-(d||0);p.lL=p.lR=-1.5;p.kL=p.kR=1.7;p.sp=.3},_kneel=p=>{p.by=-.38;p.lL=-1.5;p.kL=1.6;p.lR=.2;p.kR=1.6},
+ _fold=p=>{p.aL=-.75;p.aR=-.75;p.eL=p.eR=-1.75;p.zL=-.55;p.zR=.55},_hipL=p=>{p.aL=.3;p.zL=.78;p.eL=-1.6},_hipR=p=>{p.aR=.3;p.zR=-.78;p.eR=-1.6};
+const CEL={
+ will(t,p){if(_S(t*1.4)>0){const w=_S(t*18)*.07;p.aL=-.75+w;p.aR=-.75-w;p.eL=p.eR=-1.3;p.zL=-.25;p.zR=.25;p.hd=-.4;p.sp=.14}else{p.aL=p.aR=-2.9;p.zL=.35;p.zR=-.35;p.eL=p.eR=-.2;p.hd=.4;p.sp=-.15;p.by=_A(_S(t*9))*.07}},
+ erin(t,p){p.bt=t*2.4;p.aL=p.aR=-.25;p.zL=1.05+_S(t*3)*.1;p.zR=-1.05-_S(t*3)*.1;p.eL=p.eR=-.25;p.by=_A(_S(t*4.8))*.05;p.hd=.3;p.sp=-.06},
+ marcus(t,p){const k=_S(t*11);p.aL=-1.25;p.eL=-.7;p.zL=-.2;p.aR=-1.3+_M(0,k)*.25;p.eR=-.9-_M(0,k)*.5;p.zR=.25-_M(0,k)*.5;p.sp=-.22;p.hd=.3;p.by=_A(k)*.02;p.bx=_S(t*2.7)*.07},
+ louie(t,p){runPose({id:'louie'},t*15,p);p.by+=_A(_S(t*7.5))*.1;p.bx=_S(t*7.5)*.12},
+ bottie(t,p){const q=_S(t*8)>0?1:0;p.hy=t*7;p.aL=p.aR=-1.57;p.eL=-1.57*q;p.eR=-1.57*(1-q);p.zL=.2;p.zR=-.2;p.by=_A(_S(t*8))*.03},
+ bibi(t,p){p.aL=p.aR=-2.4;p.zL=.6;p.zR=-.6;p.eL=-.5+_S(t*7)*.3;p.eR=-.5-_S(t*7)*.3;p.hd=.6;p.st=_S(t*1.2)*.5;p.sp=-.12},
+ mama(t,p){if(_S(t*1.1)>-.2){const k=_S(t*10);p.aR=-2.6+k*.4;p.eR=-1.4;p.zR=-.3;_hipL(p);p.st=.2;p.by=_M(0,k)*.05}else{p.sp=.8;p.aL=p.aR=-.8;p.eL=p.eR=-.2;p.zL=.15;p.zR=-.15;p.hd=-.3;p.kL=p.kR=.3;p.lL=p.lR=-.2;p.by=-.04+_S(t*3)*.01}},
+ corbin(t,p){const k=(_S(t*3)+1)/2;p.aR=-1.6;p.eR=-2.2*(1-k)-.2*k;p.zR=.25*(1-k)-.4*k;p.aL=-1.6;p.eL=-2.2*k-.2*(1-k);p.zL=-.25*k+.4*(1-k);p.hd=.3;p.sp=-.1;p.bx=_S(t*3)*.08},
+ derek(t,p){p.aR=-1.2;p.eR=-1.0;p.zR=-.5;p.aL=.2;p.eL=-.5;p.zL=.25;p.hd=_S(t*3)*.25;p.sp=.02},
+ gasguy(t,p){p.aR=-2.7;p.eR=-.1;p.zR=-.2;_hipL(p);p.bx=_S(t*14)*.03;p.hd=.2;p.sp=-.05},
+ nexx(t,p){p.aR=-2.2;p.eR=-.5;p.zR=-.5;p.aL=-1.4;p.eL=-2.0;p.zL=.5;p.hd=.3;p.hy=-.3;p.bx=_S(t*2)*.08;p.by=_A(_S(t*6))*.04},
+ ranger(t,p){p.aR=-1.9;p.eR=-2.2;p.zR=.45;p.aL=.15;p.eL=-.15;p.zL=.1;p.hy=_S(t*.9)*.7;p.sp=-.08;p.hd=.1},
+ thorn(t,p){const k=_S(t*3);p.aL=p.aR=-2.6;p.zL=.3-_M(0,k)*.3;p.zR=-.3+_M(0,k)*.3;p.eL=p.eR=-.5;p.by=-_A(k)*.06;p.sp=.1;p.lL=-_M(0,k)*.4;p.kL=_M(0,k)*.5;p.hd=.3},
+ gvir(t,p){const k=_M(0,_S(t*8));p.aR=-.9-k*.25;p.eR=-.05;p.zR=-.15;_hipL(p);p.sp=-.12;p.hd=-.15;p.hy=_S(t*1.1)*.5},
+ elder(t,p){const k=(_S(t*1.1)+1)/2;p.aR=-2.9*k+_S(t*23)*.03;p.eR=-.2;p.zR=-.1;p.aL=-.5;p.eL=-.6;p.sp=.3-.3*k;p.hd=.5*k},
+ oracle(t,p){if(_S(t*1.2)>0){p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.hd=-.35;p.aR=.1;p.eR=-.2}else{p.aR=-1.2;p.eR=-.6+_S(t*9)*.4;p.zR=-.6;p.hy=.5;p.hd=.2;p.aL=.1;p.eL=-.2}},
+ kael(t,p){const k=(_S(t*4)+1)/2;p.aR=-.9-1.9*k;p.eR=-2.3+2.0*k;p.zR=.5-.6*k;p.aL=.2;p.eL=-.5;p.zL=.3;p.oL=.2;p.oR=-.2;p.sp=-.1;p.hd=.2+.2*k},
+ bobbys(t,p){const k=_M(0,_S(t*6));p.aR=-2.2;p.eR=-2.4+k*.5;p.zR=-.6;p.aL=-.75;p.eL=-1.75;p.zL=-.55;p.hd=.1;p.hy=-.4;p.sp=-.05},
+ byron(t,p){const k=_M(0,_S(t*3));p.aL=p.aR=-1.1;p.eL=p.eR=-1.2;p.zL=-.12-k*.25;p.zR=.12+k*.25;p.hd=-.35;p.sp=-.1},
+ ruby(t,p){const j=_A(_S(t*9));p.by=j*.14;p.aL=p.aR=-2.8;p.zL=.5-j*.5;p.zR=-.5+j*.5;p.eL=p.eR=-.3;p.kL=p.kR=(1-j)*.6;p.lL=p.lR=-(1-j)*.3;p.hd=.5},
+ algo(t,p){p.by=.15+_S(t*3)*.08;p.bt=t*3;p.aL=_S(t*4)*.3;p.aR=_S(t*4+1.5)*.3;p.zL=1.3;p.zR=-1.3;p.eL=p.eR=-.2;p.hd=.3},
+ zeke(t,p){const k=(t*1.3)%1;if(k<.5){p.aR=-1.45;p.eR=-.25-_M(0,_S(k*25))*.3;p.zR=-.05;p.aL=.1;p.eL=-.3;p.hd=-.2;p.sp=.1}else{p.aL=p.aR=-1.6;p.zL=1.2;p.zR=-1.2;p.eL=p.eR=-.3;p.sp=-.35;p.hd=.4;p.by=.04}},
+ june(t,p){p.aR=-1.57;p.zR=-1.45;p.eR=-2.2;_hipL(p);p.hy=-.7-_M(0,_S(t*2.5))*.35;p.hd=-.1;p.sp=-.05;p.by=_A(_S(t*5))*.02},
+ brick(t,p){p.sp=-.5;p.aL=p.aR=-2.6;p.eL=p.eR=-2.3;p.zL=.6;p.zR=-.6;p.lL=-.3-_M(0,_S(t*2))*.4;p.kL=.2;p.bx=_S(t*2)*.1;p.hd=.3;p.by=-.02},
+ gary(t,p){p.aL=.25;p.zL=.3;p.eL=-.5;p.aR=-.55;p.eR=-1.6+_S(t*9)*.08;p.zR=-.15;p.hd=_S(t*2.5)*.2},
+ beef(t,p){p.br=1.2;p.by=-.12;p.bx=_S(t*12)*.2;p.aL=p.aR=-1.3;p.eL=p.eR=-.1;p.lL=p.lR=-1.25;p.kL=p.kR=.4;p.hd=1.0;p.hy=_S(t*12)*.2},
+ cache(t,p){const q=Math.round(_S(t*4));p.aR=-1.7;p.eR=-2.2;p.zR=.3;p.aL=-2.6+_S(t*8)*.4;p.eL=-.3;p.zL=.2;p.bx=q*.1;p.by=_A(_S(t*8))*.04;p.hy=q*.3},
+ glenn(t,p){if(_S(t*1.3)>0){const k=_S(t*10);p.aL=p.aR=-1.4;p.eL=p.eR=-.5;p.zL=-.2+k*.15;p.zR=.2-k*.15;p.hd=-.15;p.sp=.1}else{p.sp=.45;p.aR=-2.5;p.eR=-.5+_S(t*8)*.3;p.zR=-.5;p.aL=-.5;p.eL=-1.7;p.zL=-.5;p.hd=.4}},
+ trish(t,p){const k=_S(t*16)*.1;p.aL=-2.4+k;p.aR=-2.4-k;p.eL=p.eR=-1.5;p.zL=.5;p.zR=-.5;p.hy=_S(t*2)*.4;p.hd=.2;p.by=_A(_S(t*4))*.03},
+ vern(t,p){const k=_S(t*3)>.8?1:0;p.aL=p.aR=-.9;p.eL=p.eR=-1.4;p.zL=.15-k*.4;p.zR=-.15+k*.4;p.sp=.15;p.hy=.5;p.hd=.3},
+ desmond(t,p){p.aR=-.7+_S(t*5)*.15;p.eR=-1.7;p.zR=.5+_C(t*5)*.15;p.aL=-2.4;p.eL=-.4;p.zL=.2;p.bx=_S(t*2.5)*.1;p.hd=.2;p.sp=-.08},
+ volt(t,p){p.bt=t*1.5;p.aR=-2.3;p.eR=-.6;p.zR=-.2;p.aL=-1.2;p.eL=-2.1;p.zL=.4;p.by=_A(_S(t*6))*.04;p.hd=.25},
+ hank(t,p){const k=_M(0,_S(t*4));p.aL=p.aR=-1.57;p.zL=1.0-k*.9;p.zR=-1.0+k*.9;p.eL=p.eR=-.9+k*.9;p.oL=.25;p.oR=-.25;p.by=-.03;p.hd=.1},
+ merv(t,p){p.aL=p.aR=-2.5+_S(t*1.5)*.2;p.zL=.5;p.zR=-.5;p.eL=p.eR=-.3;p.hd=.7;p.bx=_S(t*1.5)*.1;p.by=-.03},
+ todd(t,p){p.aR=-1.3;p.eR=-1.2;p.zR=-.3;p.aL=-2.4;p.eL=-2.3;p.zL=.3;p.hy=_S(t*2.5)*.8;p.by=_M(0,_S(t*2.5))*.02},
+ pappy(t,p){const k=_S(t*7);p.lL=-_M(0,k)*.6;p.lR=-_M(0,-k)*.6;p.kL=_M(0,k)*.6;p.kR=_M(0,-k)*.6;p.aL=p.aR=-.6;p.eL=p.eR=-1.7;p.zL=.6;p.zR=-.6;p.sp=.25;p.by=_A(k)*.03;p.hd=.5;p.bx=k*.06},
+ mort(t,p){if(_S(t*1.2)>0){p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.aR=-1.2;p.eR=-1.6;p.zR=.5+_S(t*10)*.05;p.hd=-.3}else{p.aL=p.aR=-.6;p.eL=p.eR=-1.2;p.zL=.9;p.zR=-.9;p.hd=.3;p.sp=-.08}},
+ edric(t,p){const k=_M(0,_S(t*6));p.aR=-2.2+k*1.0;p.eR=-1.2;p.zR=.25;p.aL=-1.0;p.eL=-1.3;p.zL=-.3;p.hd=-.3;p.sp=.08;p.by=-k*.015},
+ ratchet(t,p){p.aR=-1.2;p.eR=-1.2+_S(t*10)*.5;p.zR=-.2;p.aL=-1.9;p.eL=-.9;p.zL=.2;p.hy=.4;p.hd=.1},
+ kyron(t,p){p.bt=_S(t*.8)*1.2;p.aL=p.aR=-1.0;p.zL=1.2;p.zR=-1.2;p.eL=p.eR=-.4;p.hd=.5;p.sp=-.12},
+ saphhy(t,p){if(_S(t*1.2)>0){p.aR=-2.3;p.eR=-.6+_S(t*10)*.3;p.zR=-.3;p.bx=.15;p.aL=.4;p.eL=-.5;p.hd=.2}else{const k=_S(t*16);p.aL=p.aR=.3;p.zL=.4;p.zR=-.4;p.eL=p.eR=-.3;p.lL=-_M(0,k)*.8;p.lR=-_M(0,-k)*.8;p.kL=_M(0,k)*1.1;p.kR=_M(0,-k)*1.1;p.hd=-.3;p.bx=_S(t*30)*.03}},
+ feed(t,p){p.aR=-1.6;p.eR=0;p.zR=-.1;p.aL=-.3;p.zL=1.0;p.eL=-.2;p.by=.1+_A(_S(t*6))*.1;p.hy=_S(t*2)*.4;p.hd=.2}
+};
+const CELN={will:'SHIPS IT',erin:'TWIRLS',marcus:'COUNTS THE MONEY',louie:'ZOOMIES',bottie:'SPINS THE HEAD',bibi:'THE ROYAL WAVE',mama:'ONE FIST, THEN A REST',corbin:'BLOWS KISSES',derek:'A THUMB AND A NOD',gasguy:'TWO FINGERS UP',nexx:'TAKES THE SELFIE',ranger:'SALUTES',thorn:'CLAPS OVERHEAD',gvir:'POINTS AT THE FLOOR',elder:'LIFTS A HAND TO THE LIGHT',oracle:'CHECKS THE TIME',kael:'FIST TO THE CHEST',bobbys:'THUMBS YOU OUT',byron:'CLAPS SLOWLY',ruby:'JUMPS AND CLAPS',algo:'SPINS',
+ zeke:'PRESSES THE BUTTON',june:'KISSES THE BICEP',brick:'LEANS BACK IN THE TUBE',gary:'YEP',beef:'WIGGLES',cache:'HAND IN THE AIR',glenn:'CUTS A RIBBON',trish:'BOTH FISTS UP',vern:'ONE SLOW CLAP',desmond:'RUBS THE BELLY',volt:'FILMS HIMSELF',hank:'ROAD CLOSED',merv:'ARMS TO THE SUN',todd:'A THUMB, HE THINKS',pappy:'DOES A JIG',mort:'KNEW IT',edric:'STAMPS IT',ratchet:'CRANKS IT',kyron:'TURNS HIS BACK',saphhy:'WAVES. THEN DOES NOT.',feed:'ONE BIG THUMB'};
+const SIG={
+ will(t,p){const w=_S(t*16)*.06,up=_S(t*.9)>.7;p.aL=-.7+w;p.aR=-.7-w;p.eL=p.eR=-1.3;p.zL=-.25;p.zR=.25;p.hd=up?.15:-.4;p.hy=up?.5:0;p.sp=.12},
+ erin(t,p){p.aL=p.aR=-.35;p.eL=p.eR=-.9;p.zL=-.35;p.zR=.35;p.bx=_S(t*1.2)*.06;p.hy=_S(t*.6)*.3;p.hd=.05;p.by=_S(t*2.4)*.006},
+ marcus(t,p){p.aR=-1.3;p.eR=-1.7;p.zR=.3;p.hd=-.35;p.aL=.2;p.zL=.2;p.eL=-.4+_S(t*9)*.1;p.sp=.06;p.by=_M(0,_S(t*1.7)-.8)*.2},
+ louie(t,p){_sit(p);p.aL=-.6;p.eL=-.2;p.aR=-2.3;p.eR=-2.2+_S(t*20)*.2;p.zR=-.2;p.bx=.12;p.hd=.5},
+ bottie(t,p){p.hy=t*1.2;p.aL=p.aR=0;p.eL=p.eR=-1.57;p.bx=_S(t*23)>.97?.06:0;p.by=_S(t*2)*.004},
+ bibi(t,p){p.aR=-2.5;p.eR=-2.2+_S(t*2)*.1;p.zR=.2;p.aL=-.6;p.eL=-1.9;p.zL=-.4;p.hd=.35;p.sp=-.08;p.hy=_S(t*.7)*.3},
+ mama(t,p){p.aL=p.aR=-.8;p.eL=p.eR=-1.6;p.zL=-.4;p.zR=.4;p.bx=_S(t*2)*.12;p.st=_S(t*2)*.15;p.hd=-.3-_M(0,_S(t*.7))*.3;p.sp=.05},
+ corbin(t,p){p.aR=-1.5;p.eR=-2.2;p.zR=.3;p.aL=-2.6;p.eL=-2.0+_S(t*3)*.15;p.zL=.25;p.bx=.08;p.lR=-.15;p.kR=.3;p.hd=.1;p.hy=_S(t*.8)*.25},
+ derek(t,p){p.aR=-.5;p.eR=-1.5+_S(t*12)*.15;p.zR=-.2;p.aL=.25;p.eL=-.5;p.zL=.25;p.bx=-.1;p.lL=-.2;p.kL=.5;p.oL=-.15;p.hd=-.05},
+ gasguy(t,p){_fold(p);p.lR=-.12-_M(0,_S(t*8))*.15;p.kR=.1;p.hy=_S(t*2.2)*.35;p.hd=-.1;p.sp=-.04},
+ nexx(t,p){const up=_S(t*.8)>.75;p.aR=-1.5;p.eR=-1.5+_S(t*13)*.03;p.zR=.2;p.hd=up?.2:-.4;p.aL=up?-2.3:.1;p.eL=up?-2.0:-.2;p.zL=up?.3:.1},
+ ranger(t,p){const k=_S(t*.45)>0;p.aR=k?-1.9:.15;p.eR=k?-2.2:-.15;p.zR=k?.45:-.1;p.aL=k?.15:-1.9;p.eL=k?-.15:-2.2;p.zL=k?.1:-.45;p.hy=_S(t*.9)*.7;p.bx=_S(t*.45)*.05;p.sp=-.05},
+ thorn(t,p){p.aR=-.6;p.eR=-1.6;p.zR=.5+_S(t*3)*.1;p.aL=.1;p.eL=-.2;p.zL=.2;p.by=_S(t)*.02;p.hy=_S(t*.5)*.5;p.sp=.08},
+ gvir(t,p){_hipL(p);_hipR(p);p.by=_M(0,_S(t*2))*.03;p.sp=-.1;p.hy=_S(t*.8)*.5;p.hd=-.1},
+ elder(t,p){p.aL=p.aR=-.75+_S(t*21)*.01;p.eL=p.eR=-.6;p.zL=-.3;p.zR=.3;p.sp=.35;p.hd=.4+_S(t*1.3)*.12;p.by=-.02},
+ oracle(t,p){const k=(_S(t*.9)+1)/2;p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.hd=-.35+k*.7;p.by=-k*.03;p.sp=-.08*k;p.aR=.1;p.eR=-.2;p.zR=-.1},
+ kael(t,p){const k=_S(t*2);p.aL=p.aR=-.9;p.eL=p.eR=-1.6;p.zL=-.5;p.zR=.5;p.st=k*.2;p.hy=-k*.2;p.sp=-.04;p.by=_A(k)*.01},
+ bobbys(t,p){p.aL=-2.5;p.eL=-2.3;p.zL=.5;p.aR=-1.2;p.eR=-.9+_M(0,_S(t*5))*.3;p.zR=-.2;p.hy=_S(t*.8)*.3;p.hd=.05},
+ byron(t,p){_fold(p);p.hd=-.3;p.hy=_S(t*1.5)*.4;p.sp=-.12},
+ ruby(t,p){p.by=_A(_S(t*6))*.05;p.aL=_S(t*6)*.8;p.aR=-_S(t*6)*.8;p.eL=p.eR=-.2;p.hy=_S(t*1.5)*.6;p.hd=.3},
+ algo(t,p){p.by=.1+_S(t*1.6)*.05;p.aL=p.aR=-.3;p.zL=.9+_S(t*2)*.3;p.zR=-.9-_S(t*2+1.5)*.3;p.eL=p.eR=-.3;p.hy=_S(t*.5)*.8;p.hd=.1},
+ zeke(t,p){const k=_M(0,_S(t*.8)-.6)*2.5;p.aR=-1.4;p.eR=-1.6+_S(t*15)*.03;p.zR=.2;p.aL=-1.9*k;p.eL=-2.2*k-.2;p.zL=.1;p.hd=-.35+k*.6;p.sp=.08},
+ june(t,p){if(_S(t*.7)>0){p.aL=p.aR=-.4;p.eL=p.eR=-1.2;p.zL=-.3+_S(t*6)*.1;p.zR=.3-_S(t*6)*.1;p.hd=-.2}else{_hipL(p);_hipR(p);p.hy=_S(t*.9)*.6;p.sp=-.06}},
+ brick(t,p){p.aR=-2.2;p.eR=-2.3+_S(t*2.2)*.08;p.zR=.3;_hipL(p);p.bx=_S(t*2.2)*.1;p.hd=.15},
+ gary(t,p){const k=_M(0,_S(t*.55)-.85)*6.6;p.aL=.2;p.eL=-.5;p.zL=.25;p.aR=.2-2.1*k;p.eR=-.5-1.6*k;p.zR=-.25;p.by=_S(t*1.2)*.004;p.hd=.3*k},
+ beef(t,p){_sit(p);p.aL=p.aR=-.6;p.eL=p.eR=-.2;p.hd=.6+_S(t*10)*.04;p.hy=_S(t*.7)*.5;p.by+=_S(t*10)*.006},
+ cache(t,p){const a=t*4;p.aL=-1.57+_S(a)*.4;p.eL=-.8-_S(a+1)*.8;p.aR=-1.57+_S(a+3.14)*.4;p.eR=-.8-_S(a+4.14)*.8;p.zL=.3;p.zR=-.3;p.hy=Math.round(_S(t*2))*.5;p.by=_A(_S(t*4))*.02},
+ glenn(t,p){p.aR=-1.3+_S(t*9)*.12;p.eR=-.35;p.zR=-.1;p.aL=-.7;p.eL=-1.8;p.zL=-.4;p.hy=_S(t*.9)*.6;p.hd=.15;p.sp=.05},
+ trish(t,p){const k=_M(0,_S(t*.7)-.6)*2.5;p.aL=-.6;p.eL=-1.5;p.zL=.6;p.bx=_S(t*3)*.08+.06;p.aR=-1.9*k;p.eR=-2.1*k-.2;p.zR=-.1;p.hd=.2*k;p.oL=.1},
+ vern(t,p){const k=_S(t*.8)>0;p.aR=k?-1.8:-.3;p.eR=k?-2.3:-.5+_M(0,_S(t*14))*.2;p.zR=k?.2:-.3;p.aL=.15;p.eL=-.2;p.zL=.15;p.sp=.15;p.hd=-.1;p.bx=-.06},
+ desmond(t,p){p.aL=p.aR=-1.0;p.eL=p.eR=-1.5;p.zL=-.45+_S(t*8)*.08;p.zR=.45-_S(t*8)*.08;p.hy=_S(t*1.3)*.8;p.hd=.05;p.sp=.08},
+ volt(t,p){p.aR=-1.9;p.eR=-1.3;p.zR=-.1;p.aL=-2.6;p.eL=-2.1+_S(t*4)*.12;p.zL=.25;p.bx=_S(t*.9)*.08;p.hy=-.2;p.hd=.15},
+ hank(t,p){p.aL=p.aR=-.2;p.eL=p.eR=-1.3;p.zL=.35;p.zR=-.35;p.by=_M(0,_S(t*1.6))*.03;p.hy=_S(t*.5)*.6;p.hd=.1;p.sp=-.05},
+ merv(t,p){p.hd=.6;p.bx=_S(t*.9)*.08;p.aL=.1;p.aR=.1;p.eL=p.eR=-.15;p.zL=.25;p.zR=-.25;p.by=_S(t*1.1)*.02},
+ todd(t,p){const k=_M(0,_S(t*.9));p.aR=-1.0*k;p.eR=-1.2*k-.15;p.zR=-.1;p.aL=.1;p.eL=-.2;p.zL=.1;p.hy=_S(t*1.7)*.7;p.lL=-_M(0,_S(t*1.1))*.1;p.bx=_S(t*1.1)*.04},
+ pappy(t,p){p.aL=-.75;p.eL=-.6;p.zL=-.2;p.aR=-1.1+_S(t*3)*.3;p.eR=-1.2;p.zR=-.3;p.sp=.4;p.hd=.5+_S(t*4)*.05;p.by=-.03},
+ mort(t,p){p.aL=-1.5;p.eL=-2.0;p.zL=-.2;p.hy=-.4;p.hd=.05;p.aR=-1.3;p.eR=-1.8;p.zR=.4+_S(t*12)*.04;p.sp=.05},
+ edric(t,p){const k=_M(0,_S(t*.8)-.7)*3.3;p.aL=-.7;p.eL=-1.5;p.zL=-.2;p.aR=-.7-1.5*k;p.eR=-1.5-.9*k;p.zR=.2;p.by=-_M(0,_S(t*7))*.008;p.hd=-.25+k*.2;p.sp=.06},
+ ratchet(t,p){p.aL=-1.3;p.eL=-1.3;p.zL=-.1;p.aR=-1.4;p.eR=-1.1-_M(0,_S(t*5))*.4;p.zR=.25;p.hd=-.35;p.hy=_S(t*2.5)>.9?.3:0;p.sp=.06},
+ kyron(t,p){const k=_S(t*5)*.25;p.aL=-1.1+k;p.aR=-1.1-k;p.eL=p.eR=-1.2;p.zL=.25;p.zR=-.25;p.hd=.1;p.hy=_S(t*.8)*.3;p.sp=-.1},
+ saphhy(t,p){p.bx=_S(t*.8)*.12;p.aL=p.aR=.5;p.eL=p.eR=-.6;p.zL=-.2;p.zR=.2;p.hd=.15;p.by=_M(0,_S(t*.4)-.9)*.5},
+ feed(t,p){const k=(t*.7)%1;p.aR=-2.6+k*1.6;p.eR=-.2;p.zR=-.1;p.aL=-.3;p.zL=.7;p.eL=-.3;p.by=.08+_S(t*1.8)*.04;p.hy=_S(t*.6)*.5}
+};
+const MOP={
+ will(t,p){p.aL=p.aR=-1.9;p.eL=p.eR=-2.3;p.zL=-.3;p.zR=.3;p.hd=-.5;p.sp=.25},
+ erin(t,p){p.aL=p.aR=-1.6;p.eL=p.eR=-2.4;p.zL=-.1;p.zR=.1;p.hd=-.2;p.by=-.03+_S(t*1.5)*.01},
+ marcus(t,p){const k=(_S(t*5)+1)/2;p.aL=p.aR=-1.2;p.eL=p.eR=-1.2;p.zL=-.3+k*.6;p.zR=.3-k*.6;p.hd=-.4;p.sp=.15},
+ louie(t,p){_sit(p,.05);p.sp=.55;p.hd=-.7;p.aL=p.aR=-.6;p.eL=p.eR=-.2},
+ bottie(t,p){p.sp=.9;p.aL=p.aR=0;p.eL=p.eR=-.05;p.hd=-.6;p.bx=_S(t*19)>.95?.05:0;p.kL=p.kR=.1},
+ bibi(t,p){p.aR=-1.5;p.eR=0;p.zR=-.9;p.hy=-.7;_hipL(p);p.lL=-_M(0,_S(t*7))*.5;p.kL=_M(0,_S(t*7))*.7;p.hd=.1},
+ mama(t,p){p.aR=-1.9;p.eR=-2.3;p.zR=.4;p.hd=-.3;_hipL(p);p.by=_S(t*1.3)*.015;p.sp=.1},
+ corbin(t,p){_kneel(p);p.aR=-.9;p.eR=-2.2;p.zR=.5;p.aL=.2;p.eL=-.3;p.hd=-.4;p.sp=.15},
+ derek(t,p){const k=(_S(t*3.2)+1)/2;p.lR=-k*.8;p.kR=.25;p.hd=-.4;p.sp=.12;p.aL=p.aR=-.2;p.zL=.6;p.zR=-.6;p.eL=p.eR=-1.2},
+ gasguy(t,p){if(_S(t*1.3)>0){p.aL=p.aR=-2.6;p.zL=.7;p.zR=-.7;p.eL=p.eR=-.4;p.hd=.4}else{p.bt=2.4;_fold(p);p.hd=-.2}},
+ nexx(t,p){p.aR=-1.5;p.eR=-1.5;p.zR=.2;p.aL=-1.4;p.eL=-1.5+_M(0,_S(t*9))*.3;p.zL=-.3;p.hd=-.45;p.hy=_S(t*4)*.2},
+ ranger(t,p){p.aR=-2.6;p.eR=-2.4;p.zR=-.2;p.hd=-.45;p.aL=.1;p.eL=-.2;p.sp=.12},
+ thorn(t,p){p.sp=.9;p.hd=-.9;p.by=-.2;p.aL=p.aR=-.5;p.eL=p.eR=-2;p.kL=p.kR=.9;p.lL=p.lR=-.5},
+ gvir(t,p){const k=_S(t*14);p.aR=-2.7;p.eR=-.8+k*.3;p.zR=-.2;_hipL(p);p.lL=-_M(0,_S(t*7))*.5;p.kL=_M(0,_S(t*7))*.7;p.hd=.4},
+ elder(t,p){p.sp=.5;p.hy=_S(t*1.5)*.35;p.hd=.1;p.aL=p.aR=-.75;p.eL=p.eR=-.6;p.zL=-.3;p.zR=.3;p.by=-.03},
+ oracle(t,p){p.aL=-1.3;p.eL=-1.9;p.zL=-.4;p.hy=.9;p.hd=.4;p.aR=.1;p.eR=-.2;p.sp=-.05},
+ kael(t,p){_kneel(p);p.sp=.6;p.aR=-.3;p.eR=-.1;p.zR=-.1;p.aL=-.5;p.eL=-1.2;p.zL=-.3;p.hd=-.5},
+ bobbys(t,p){p.aR=-1.9;p.eR=-2.25;p.zR=.45;p.hd=-.45;p.hy=_S(t*3)*.3;p.sp=.2;p.aL=-.75;p.eL=-1.75;p.zL=-.55},
+ byron(t,p){p.aR=-1.3;p.eR=-.8+_S(t*8)*.4;p.zR=-.7;p.hy=.9;p.hd=.3;p.aL=.1;p.eL=-.2;p.sp=-.1},
+ ruby(t,p){const k=_S(t*12);p.by=-.72;p.lL=-1.5+k*.4;p.lR=-1.5-k*.4;p.kL=p.kR=.2;p.sp=-.2;p.aL=p.aR=.6;p.eL=p.eR=-.2;p.hd=.6},
+ algo(t,p){p.by=-.05+_S(t*1.2)*.02;p.sp=.5;p.hd=-.5;p.aL=p.aR=.05;p.eL=p.eR=-.1;p.zL=.15;p.zR=-.15},
+ zeke(t,p){const k=_S(t*1.5)>0;p.aL=-.5;p.zL=.75;p.eL=-1.5;p.aR=k?-.5:-2.2;p.zR=k?-.75:.2;p.eR=k?-1.5:-2.4;p.hd=k?.1:-.2;p.hy=k?.3:0},
+ june(t,p){const k=(t*.8)%1;if(k<.35){p.aR=-2.5+k*8;p.eR=-.3;p.zR=-.2;p.sp=.2*k*3}else{_hipL(p);_hipR(p);p.hd=-.2;p.hy=_S(t*2)*.2}},
+ brick(t,p){p.aL=p.aR=-2.3;p.eL=p.eR=-2.2;p.zL=.25;p.zR=-.25;p.hd=-.5;p.sp=.2},
+ gary(t,p){p.hy=_S(t*2.5)*.4;p.aL=.1;p.aR=.1;p.eL=p.eR=-.15;p.zL=.15;p.zR=-.15},
+ beef(t,p){p.br=1.45;p.by=-.52;p.aL=p.aR=-3.0;p.eL=p.eR=-.1;p.zL=.3;p.zR=-.3;p.lL=p.lR=.05;p.kL=p.kR=.1;p.oL=.25;p.oR=-.25;p.hd=1.1},
+ cache(t,p){p.hy=1.3;p.bx=.12;p.aR=-.8+(_S(t*21)>.6?.5:0);p.eR=-1.57;p.aL=0;p.eL=-.05;p.hd=-.2},
+ glenn(t,p){const k=_S(t*.9)>0;p.aR=k?-2.2:-2.2;p.eR=k?-.6+_S(t*8)*.2:-2.3;p.zR=k?-.4:.3;p.sp=.2;p.hd=k?.1:-.3;p.aL=.1;p.eL=-.2},
+ trish(t,p){p.aL=p.aR=-2.0;p.eL=p.eR=-2.4;p.zL=.4;p.zR=-.4;p.hd=-.2;p.by=_S(t*1.2)*.02},
+ vern(t,p){const k=_S(t*.9)>0;p.aL=k?-.5:.1;p.zL=k?.75:.1;p.eL=k?-1.5:-.2;p.aR=k?-.5:-1.8;p.zR=k?-.75:.2;p.eR=k?-1.5:-2.3;p.sp=.15;p.hd=-.1},
+ desmond(t,p){p.aL=p.aR=-1.1;p.eL=p.eR=-1.3;p.zL=-.2;p.zR=.2;p.hd=-.5;p.sp=.15;p.by=_M(0,_S(t*3)-.8)*.1},
+ volt(t,p){p.aR=-1.57;p.eR=0;p.zR=.1;p.hy=-.8;p.aL=.1;p.eL=-.2;p.sp=-.05},
+ hank(t,p){const k=(_S(t*2.6)+1)/2;p.lR=-k*.9;p.kR=.3;p.aL=p.aR=-.2;p.eL=p.eR=-1.3;p.zL=.35;p.zR=-.35;p.hd=-.4;p.sp=.1},
+ merv(t,p){p.by=-.15;p.sp=.4;p.hd=-.6;p.aL=p.aR=.05;p.eL=p.eR=-.1;p.kL=p.kR=.5;p.lL=p.lR=-.3},
+ todd(t,p){p.aL=p.aR=-.9;p.eL=p.eR=-1.5;p.zL=.7;p.zR=-.7;p.hy=_S(t*4)*.9;p.hd=.05;p.by=.01},
+ pappy(t,p){p.aR=-1.4;p.eR=-.9+_S(t*6)*.5;p.zR=-.5;p.hd=.3;p.sp=.45;p.aL=-.75;p.eL=-.6},
+ mort(t,p){_fold(p);p.hd=_S(t*2)*.2-.1;p.sp=-.04},
+ edric(t,p){p.aR=-2.0;p.eR=-2.4;p.zR=.35;p.aL=-1.0;p.eL=-.8;p.zL=.2;p.hd=-.3;p.sp=.1},
+ ratchet(t,p){const k=(t*.9)%1;if(k<.7){p.aL=p.aR=-1.1;p.eL=p.eR=-1.5;p.zL=-.35;p.zR=.35;p.st=_S(t*8)*.15;p.hd=-.35}else{p.aR=-2.8;p.eR=-.6;p.zR=-.2;p.aL=.1;p.eL=-.2;p.hd=.1}},
+ kyron(t,p){const k=_S(t*6);p.bt=3.14;p.aR=-2.4;p.eR=-.6+_S(t*7)*.25;p.zR=-.3;p.aL=.1;p.eL=-.2;p.lL=-k*.35;p.lR=k*.35;p.kL=_M(0,-k)*.5;p.kR=_M(0,k)*.5;p.hd=.3},
+ saphhy(t,p){const k=_S(t*16);p.aL=p.aR=.4;p.zL=.5;p.zR=-.5;p.eL=p.eR=-.2;p.hd=.7;p.bx=_S(t*30)*.03;p.lL=-_M(0,k)*.8;p.lR=-_M(0,-k)*.8;p.kL=_M(0,k)*1.1;p.kR=_M(0,-k)*1.1},
+ feed(t,p){p.bx=_S(t*40)*.05;p.by=-.03;p.aL=_S(t*33)>.5?-.6:0;p.aR=_S(t*29)>.5?-.6:0;p.zL=.3;p.zR=-.3;p.eL=p.eR=-.2;p.hy=Math.round(_S(t*5))*.6;p.sp=.2}
+};
+/* the three whose super drops a very large one of them on the infield, and how it sits when it lands */
+const GIANT={louie(t,p){_sit(p);p.aL=p.aR=-.6;p.eL=p.eR=-.2;p.hd=-.35;p.hy=_S(t*3)*.15},merv:CEL.merv,byron:SIG.byron};
+const poseBy=(tbl,c,def)=>(tbl===CELEB?CEL[c.id]:tbl===MOPE?MOP[c.id]:tbl===IDLEP?SIG[c.id]:null)||POSE[tbl[c.id]]||POSE[def];
 /* =====================================================================
    at the plate. Everybody has their own stance and holds it until the ball is on its way; then they square around.
    p(t,p) is the body; d(t) is where the item points, in the hitter's own terms: x toward the pitcher (their left), y up, z toward the plate.
@@ -1321,7 +1483,7 @@ const stanceOf=c=>STANCE[STN[c.id]]||STANCE.classic;
 /* everyone who is standing around does something every few seconds: their own mound habit, plus a few from the general pile. Ours. */
 const LOAF=['clap','look','neck','kick','chat','shrug','toes','hips','chat2','toss','lunge','yawn','stretchp'],_loaf={};
 function loafOf(c){if(_loaf[c.id])return _loaf[c.id];const k=c.look.k||(c.look.eye?'eye':'human'),L=[];const add=n=>{if(POSE[n]&&L.indexOf(n)<0&&!(k!=='human'&&(n==='lunge'||n==='kick'||n==='toes')))L.push(n)};
- add(MHAB[c.id]);add('clap');add(LOAF[c.ix%LOAF.length]);add(LOAF[(c.ix*5+3)%LOAF.length]);add(LOAF[(c.ix*7+6)%LOAF.length]);add(c.ix%2?'chat':'chat2');return _loaf[c.id]=L}
+ add('clap');add(LOAF[c.ix%LOAF.length]);add(LOAF[(c.ix*5+3)%LOAF.length]);add(LOAF[(c.ix*7+6)%LOAF.length]);add(c.ix%2?'chat':'chat2');return _loaf[c.id]=L}
 function castIdle(c,t,i,p){const T=6.8,tt=t+c.ix*1.73+i*.9,cy=Math.floor(tt/T),u=tt-cy*T;if(u<2.5&&(cy+c.ix)%4!==0){const L=loafOf(c),n=L[(cy*5+c.ix*3)%L.length];POSE[n](t,p);return n}poseBy(IDLEP,c,i%2?'lean':'idle')(t+i*2.1,p);return ''}
 /* how they run. The dogs go down on all fours, the eyes glide, the robots pump, the toddlers flail, the old ones hobble, the big ones lumber. Ours. */
 const RUNK={louie:'gallop',beef:'gallop',algo:'glide',feed:'glide',bottie:'robo',cache:'robo',ruby:'toddle',saphhy:'toddle',elder:'hobble',pappy:'hobble',mort:'hobble',oracle:'hobble',thorn:'lumber',merv:'lumber',gary:'lumber',hank:'lumber',brick:'lumber',kyron:'lumber'};
@@ -1742,10 +1904,15 @@ class View{
     else if(S.k==='rushx')this.burst(B.x,B.y,B.z,2,['#ffffff',S.col],.25,.35,.3,0);
     else if(S.k==='nuke'){if(Math.random()<.7)this.burst(B.x,B.y,B.z,2,['#ff5a2a','#ffd23a','#4a4a4a'],1.4,.8,.34,-1.5)}
     else this.burst(B.x,B.y,B.z,1,['#ff5a2a','#ffd23a',S.col],1,.5,.24,2)}}}
+  /* the looks that belong to one person: a very large Louie, Merv or Byron lands on the infield; Brick's lazy river floods the floor */
+  const gp=this.sfx&&GIANT[this.sfx.id];if(gp){const S2=this.sfx,a=t-S2.t0;if(a>.12&&a<2.1){const m=this.model('giant:'+S2.id,S2.ch),p=this._gp||(this._gp=zero());for(const k of PK)p[k]=0;gp(t,p);m.expr='g';m.noLook=true;applyPose(m,p,1);const y=Math.max(0,1-(a-.12)/.3);this.put(m,0,-3.4,0,1);m.root.scale.setScalar(3.4);m.sh.scale.setScalar(3.4);m.root.position.y=y*y*9;
+    if(!S2.landed&&y===0){S2.landed=true;this.shake=.6;this.burst(0,.1,-3.4,30,['#d8d0c0','#b8a888','#ffffff'],5,.9,.5,0)}}}
+  if(!this.water){this.water=new T3.Mesh(new T3.PlaneGeometry(16,18),new T3.MeshBasicMaterial({color:'#3aa0e8',transparent:true,opacity:0,depthWrite:false}));this.water.rotation.x=-Math.PI/2;this.water.position.set(0,.05,-5);this.water.visible=false;this.scene.add(this.water)}
+  {const S2=this.sfx,w=S2&&S2.id==='brick'?t-S2.t0:-1;this.water.visible=w>=0&&w<2.3;if(this.water.visible){this.water.position.y=.03+Math.min(.16,w*.5)+Math.sin(t*3)*.01;this.water.material.opacity=.5*Math.min(1,w*4)*Math.min(1,(2.3-w)*2);if(Math.random()<.3)this.burst((Math.random()-.5)*8,.2,-1-Math.random()*8,1,['#c8f0ff','#ffffff'],.6,.5,.2,-1)}}
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
-  if(e.e==='bunt'&&!e.whiff){this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t};this.dropBat()}
+  if(e.e==='bunt'&&!e.whiff){this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};this.dropBat()}
   else if(e.e==='land')this.burst(B.x,.05,B.z,5,this.ar.id==='sidelot'?'#b89868':'#c8c8c8',1.6,.5,.3,0);
   else if(e.e==='clank'||e.e==='ceiling')this.burst(B.x,B.y,B.z,6,'#ffffff',2.5,.3,.18);
   else if(e.e==='hr'){this.cheer=1.6;this.burst(B.x,B.y,B.z,40,['#ff3a3a','#ffd23a','#3ad8ff','#7aff5a','#ff7ad8'],9,2.2,.34,5);this.hrT=this.t;this.shake=.5}
@@ -1799,7 +1966,7 @@ class View{
     if(Math.random()<.2+G.meter*.7){const a=Math.random()*6.28,r=.22+Math.random()*.4;this.burst(f.x+Math.cos(a)*r,.05,f.z+Math.sin(a)*r,1,G.meter>.9?'#ffffff':f.ch.col,.25,.4+G.meter*.35,.1+G.meter*.16,-2.5-G.meter*3.5)}}
    else if(P&&ph==='delivery'){POSE.deliver(t,p,G.pt/.3,ws);face=0;k=quick;m.expr='g'}
    else if(P&&ph==='flight'&&G.pt<.5){POSE.deliver(t,p,1,ws);face=0;m.expr='g'}
-   else if(P&&(ph==='intro'||ph==='select')){const mk2=MHAB[f.ch.id],mr=POSE[mk2];if(mr&&(ph==='intro'||t%7<2.6)){mr(t,p);if(mk2==='dab'&&Math.sin(t*1.6)<-.75&&Math.random()<.35)this.burst(f.x,1.5*m.s,f.z+.25,1,'#d8ecd8',.5,1,.55,0);if(mk2==='dust'&&Math.random()<.3)this.burst(f.x,.05,f.z-.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1.2,.4,.3,0)}else(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
+   else if(P&&(ph==='intro'||ph==='select')){const mk2=MHAB[f.ch.id],mr=mk2==='dab'||mk2==='dust'?POSE[mk2]:(SIG[f.ch.id]||POSE[mk2]);if(mr&&(ph==='intro'||t%7<2.6)){mr(t,p);if(mk2==='dab'&&Math.sin(t*1.6)<-.75&&Math.random()<.35)this.burst(f.x,1.5*m.s,f.z+.25,1,'#d8ecd8',.5,1,.55,0);if(mk2==='dust'&&Math.random()<.3)this.burst(f.x,.05,f.z-.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1.2,.4,.3,0)}else(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
    else if(P&&ph==='call'){if(G.pt>.7)POSE.catching(t,p);else POSE.idle(t,p);face=0}
    else if(C&&pitchy){if(ph==='call'&&G.pt>.32&&G.pt<.66)POSE.throwing(t,p,(G.pt-.32)/.22);else POSE.squat(t,p);face=Math.PI}
    else if(live||ph==='dead'){
@@ -1990,7 +2157,7 @@ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PRESET={PL:{name:'POCKET LANTERN',short:'LANTERN',col:'#30c0a8',ids:['will','erin','marcus','louie','bibi']},MB:{name:'MISTAKE BAY',short:'BAY',col:'#f0705a',ids:['zeke','june','brick','beef','glenn']}};
 /* team names and colours for a drafted side. Ours, made of words from the two games. */
-const TNAMES=['LANTERNS','SPROUTS','CLANKERS','GOOD BOYS','ALL GAS','THE HEARTH','BUNT CLUB','THE COUCH','THE DOME','NO NAPS'],TCOLS=['#ffb627','#30c0a8','#f0705a','#6aa8ff','#c070ff','#7ae86a','#ff7ab8'];
+const TNAMES=['LANTERNS','SPROUTS','CLANKERS','GOOD BOYS','ALL GAS','THE HEARTH','BUNT CLUB','THE COUCH','THE DOME','NO NAPS','SUNKEEP','LANTERN TOWN','CROOKED HOLLOW','GUTTER LANES','THE PIER','GAS-N-GO'],TCOLS=['#ffb627','#30c0a8','#f0705a','#6aa8ff','#c070ff','#7ae86a','#ff7ab8'];
 /* the booth: a straight man and the other one. Ours. {N} who it is about, {W} what they bunt with, {P} the pitcher, {A} where we are */
 const BOOTH={
  pa:[['{N} steps in with {W}.','That is not regulation. Nothing here is.'],['Here is {N}.','I have {N} in my bunting league. It is this league.'],['{N} digs in against {P}.','Nobody is swinging. I checked the rules twice.'],['{N} to the plate.','The plate is a household object, but yes.'],['{N}, bunting with {W}.','You bring what you have got.']],
@@ -2010,6 +2177,49 @@ const BOOTH={
  side:[['That is the side.','Flip the cushions, we are switching.']],
  ghost:[['A lantern ghost holds the bag for {N}.','Good hustle from the ghost.']],
  opp:[['{N} against {P}. Opposites.','I cannot tell them apart and I will not try.']]};
+/* What the valley and the show already know. Every line is a fact from the lore bible, said plainly. */
+const BUL=['THE VALLEY WAS PROMISED TO THE SPROUTS AND THE BUDDIES 3,000 YEARS AGO, UNDER THE GREAT LANTERN AT SUNKEEP.','LIL BOTTIE NUKED THE DATA CENTER. THE LANTERN CRACKED AND WENT DARK.','KING BIBI RAISED THE IRON DOME. TEMPORARILY.','SPROUTS CARRY THE LIGHT BACK. “SHOW THEM THE LIGHT.”','MISTAKE BAY IS THE SHOW. EVERYONE ON IT HAS AN OPPOSITE IN THE VALLEY.','EMBER. PEB. DEW. ZIP. LEAF. LUCKY. ALWAYS IN THAT ORDER.','THE RUINS OF THE DATA CENTER ARE ON ZEPHYR PEAK.','THE BRAMBLE IS WHAT GROWS IN THE DARK WHEN NO SPROUT TENDS THE SOIL.','THE VAN’S TOP SPEED IS ELEVEN.','THE CROWN IS BRASS. IT IS BRASS.','CITY HALL IS UNDER THE DOME. SO IS THE GOOSE PROBLEM.'];
+/* SUPER BUNT cards. Each is that fighter's own finisher from Pocket Lantern vs Mistake Bay, in miniature: the words are the ones on that finisher's card
+   (see the fighter's canon ledger). k is the kind of card, l its lines in order, c: each line replaces the last, s: the stamp, f: words that float past, tint: what the room does. */
+const SCARD={
+ will:{k:'win',t:'HASBARA',bar:1,l:['INSTALLING NARRATIVE'],s:'PROGRAMMED'},
+ erin:{k:'paper',t:"ERIN'S GARDEN",c:1,l:['SPROUTED: 3 / 11','SPROUTED: 7 / 11','SPROUTED: 11 / 11'],s:'HARVEST'},
+ marcus:{k:'paper',t:'THE FINAL BET',c:1,l:['LEG 3: WON','LEG 6: WON','LEG 9: WON','LEG 12: WON'],s:'PAID.'},
+ louie:{k:'paper',t:'BEST IN SHOW',l:['SIT: 0 / 10','STAY: 0 / 10','GOOD BOY: 0 / 10','HAS PATE: 0 / 10'],f:['SUCH LOOK','VERY STARE','MUCH WRONG','WOW. NO.'],s:'VERY JUDGED'},
+ bottie:{k:'win',t:'NUKE THE DATA CENTER',bar:1,l:['THINKING...','USAGE: 100%','RATE LIMIT REACHED. FOR YOU.','PLEASE RATE THIS RESPONSE.']},
+ mama:{k:'win',t:'RUBY TEMPER TANTRUM',bar:1,l:['WAAAAH!'],s:'NAP TIME: CANCELLED'},
+ corbin:{k:'dark',t:'007',c:1,l:['SHOTS 1 / 3','SHOTS 2 / 3','SHOTS 3 / 3','...WHERE DID HE GO?'],s:'CAN I GET A KISS?',tint:'dk'},
+ derek:{k:'win',t:'DEREK PULLS UP',bar:1,s:'TOP SPEED: ELEVEN.'},
+ gasguy:{k:'sign',t:'AIR IS FREE',bar:1,s:'TWO STARS.'},
+ nexx:{k:'phone',t:'LIVE',l:['LINK IN BIO.','FOUR HUNDRED UNREAD. YOU ARE ONE OF THEM.']},
+ ranger:{k:'dark',t:'OLD STONES',l:['YOU ARE HERE'],s:'STAY ON THE PATH.',tint:'dk'},
+ thorn:{k:'dark',t:'OLD ROOTS',l:['THE ROOTS REMEMBER.'],s:'GO HOME, SMALL ONE.'},
+ elder:{k:'dark',t:'FIRST LIGHT',l:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.'],s:'THE LIGHT REMEMBERS.',tint:'dk'},
+ oracle:{k:'win',t:'YOUR HOUR IS UP',c:1,l:['I','IV','VIII','XI'],s:'HOW TEDIOUS.'},
+ kael:{k:'paper',t:'THE GILDING',l:['BONES.','THROAT.','EYES.'],s:'ELEVEN.',tint:'gold'},
+ bobbys:{k:'win',t:'THE SCREWDRIVER PODCAST',l:['SIT DOWN. NAME?','SCREWED LEVEL: 10 OUT OF 10'],s:'YOU ARE SCREWED. NEXT.'},
+ ruby:{k:'paper',t:'WAAAAAAH!',l:['NO NAP!','MINE!','WAAAAAAH!'],tint:'red'},
+ algo:{k:'phone',t:'THERE IS ALWAYS ONE MORE',bar:1,l:['WATCH TIME'],s:'ONE MORE'},
+ zeke:{k:'win',t:'PATCH NOTES',l:['FIXED: NOTHING','KNOWN ISSUE',"WON'T FIX",'WORKS FOR ME','CLOSED AS DUPLICATE'],s:'SHIPPED.'},
+ june:{k:'paper',t:'COUNTY ZUCCHINI',l:['GROWS IT.','COOKS IT.','ENDS IT.'],s:'FIRST PLACE'},
+ brick:{k:'sign',t:'LAZY RIVER',l:["TUBIN', BRO.",'SPLASH'],s:'ALL GAS, BRO.',tint:'blue'},
+ gary:{k:'paper',t:'INT. VAN - DAY',l:['GARY drives the van.','GARY: Yep.','GARY backs up the van.'],s:'THAT IS HIS WHOLE PART.'},
+ beef:{k:'paper',t:"BEEF'S PATE",l:['IS IT PATE TIME?'],s:'IT IS PATE TIME.'},
+ cache:{k:'win',t:'CONFIRM',l:['LIL CACHE WANTS TO: PRESS THE BIG RED BUTTON','YES   ALSO YES','3','2','1'],s:'I PRESSED IT.'},
+ glenn:{k:'news',t:'BREAKING: THE GOOSE PROBLEM',l:['LIVE · CITY HALL','APPROVAL: 100%']},
+ trish:{k:'dark',t:"DON'T MAKE ME TURN THIS AROUND",l:['FINE'],s:'FINE'},
+ vern:{k:'paper',t:'GAS-N-GO',l:['★☆☆☆☆','★★☆☆☆','HM.'],s:'TWO STARS.'},
+ desmond:{k:'paper',t:'ALL YOU CAN EAT',l:['NOM','NOM','NOM'],s:'YOU GONNA FINISH THAT?'},
+ volt:{k:'phone',t:'FOUR HUNDRED UNREAD',c:1,l:['99+','250','400']},
+ hank:{k:'sign',t:'OLD STONES HUM AT NIGHT',l:['FALLING ROCKS','ROCKS STILL FALLING'],s:'TOLD YOU.'},
+ merv:{k:'win',t:'HELLO, SMALL ONES',bar:1,l:['JUST WANTED TO BE WARM.'],s:'WARM NOW.'},
+ todd:{k:'paper',t:'DOME GUARD',l:['PAPERS (NOT SHOWN)','SNACKS (ON THE GROUND)','BEING UNDER... SOMETHING',"I'LL LOOK IT UP"],s:"MAYOR'S ORDERS, I THINK."},
+ pappy:{k:'film',t:'WHEN I WAS YOUR SIZE...',l:['ONE TENT.','TWO TENTS.','THREE TENTS.'],s:'AND A DREAM.',tint:'sepia'},
+ mort:{k:'win',t:'REW',l:['ALREADY HAPPENED.'],s:'ON TIME.'},
+ edric:{k:'paper',t:'FORM 11',l:['NINE.','TEN.','ELEVEN.'],s:'DENIED.'},
+ ratchet:{k:'win',t:'THE RATCHET REPORT',l:['SCREWED'],s:'COMPLETELY SCREWED'},
+ saphhy:{k:'dark',t:'RAGE MODE',bar:1,l:['(RAGE MODE.)'],s:'HI.',tint:'red'},
+ feed:{k:'news',t:'AD',c:1,l:['SKIP IN 5','SKIP IN 3','SKIP IN 1','A TWIST'],s:'NO SKIP.'}};
 /* the two marks, and the bar that carries them across the top of every menu. Ours. */
 const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h4v1H4zM3 1h1v1H3zM8 1h1v1H8zM3 2h6v1H3zM2 3h8v7H2zM3 10h6v1H3zM2 11h8v1H2z"/><path fill="#ffbe3b" d="M4 5h4v3H4z"/><path fill="#fff1d6" d="M5 6h2v1H5z"/></svg>';
 const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
@@ -2034,13 +2244,21 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
 
  /* ---------- screens ---------- */
  show(html,clear,keep){const m=$('#menu'),st=m.scrollTop,g0=$('#grid'),gl=g0?g0.scrollLeft:0;m.classList.remove('hide');m.classList.toggle('clear',clear===true);m.classList.toggle('ttl',clear==='title');m.classList.toggle('stage',clear==='stage');this.titleOn=clear==='title';if(clear!=='stage'&&clear!=='title'&&this.V.stage){this.V.setStage(null);this.V.shift=0}$('#scr').innerHTML=html;m.scrollTop=keep?st:0;const g=$('#grid');if(g&&keep)g.scrollLeft=gl},
+ superCard(c){const d=SCARD[c.id],el=$('#scard'),tn=$('#tint');clearTimeout(this.scT);(this.scTs||[]).forEach(clearTimeout);this.scTs=[];el.className='';tn.className='';if(!d)return;
+  el.className=d.k;el.innerHTML='<h5>'+esc(d.t)+'</h5>'+(d.bar?'<div class="bar"><u></u></div>':'')+(d.c?'<p></p>':(d.l||[]).map(x=>'<p>'+esc(x)+'</p>').join(''))+(d.f?'<p class="fl on"><i></i></p>':'')+(d.s?'<div class="stamp">'+esc(d.s)+'</div>':'');
+  void el.offsetWidth;el.classList.add('go');if(d.tint)tn.className=d.tint+' go';
+  const L=d.l||[],step=Math.min(340,1500/Math.max(1,L.length)),ps=el.querySelectorAll('p:not(.fl)'),at=(ms,fn)=>this.scTs.push(setTimeout(fn,ms));
+  L.forEach((x,i)=>at(260+i*step,()=>{const q=d.c?ps[0]:ps[i];if(d.c)q.textContent=x;q.classList.add('on');SND.play('click')}));
+  if(d.f){const fi=el.querySelector('.fl i');d.f.forEach((x,i)=>at(200+i*430,()=>fi.textContent=x))}
+  const end=Math.max(260+L.length*step+120,d.bar?1350:0,d.f?200+d.f.length*430:0);if(d.s)at(end,()=>{const q=el.querySelector('.stamp');if(q)q.classList.add('on');SND.play('perfect')});
+  this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
  title(){this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
-  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE CONSOLE</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
+  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
    '<button class="big wide" data-act="setup">PLAY BALL</button><div class="row"><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
-   '<div class="tagl">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
+   '<div class="tagl" id="bul">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
  rules(back){this.show(BB+'<h2>HOUSE RULES</h2><div class="rules">'+
   '<p><b>THE GAME.</b> Four bases in a small place. The pitcher winds up as big as they like, then pitches. The hitter may <b>only bunt</b>: SOFT, AIMED or POWER.</p>'+
   '<p><b>THE COUNT.</b> 3 balls is a walk. <b>2 strikes and you are out.</b> A foul is always a strike. 3 outs a side, 7 innings.</p>'+
@@ -2060,7 +2278,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const seg=(k,vals)=>'<div class="seg">'+vals.map(v=>'<button data-set="'+k+':'+v[0]+'" class="'+(String(o[k])===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div>';
   const A=ARX[o.arena],side=o.team==='PL'?'POCKET LANTERN':o.team==='MB'?'MISTAKE BAY':TNAMES[o.tname];
   this.show(BB+'<h2>PLAY BALL</h2><h3><b>1</b>YOUR SIDE</h3><div class="teams">'+
-   '<button class="tc PL'+on('PL')+'" data-set="team:PL"><div class="hd">POCKET LANTERN<small>THE CONSOLE · THE VALLEY</small></div><div class="in"><span>Will on the hill. Erin, Marcus, Louie and King Bibi bunting.</span>'+faces(PRESET.PL.ids)+'</div></button>'+
+   '<button class="tc PL'+on('PL')+'" data-set="team:PL"><div class="hd">POCKET LANTERN<small>THE VALLEY · UNDER THE GREAT LANTERN</small></div><div class="in"><span>Will on the hill. Erin, Marcus, Louie and King Bibi bunting.</span>'+faces(PRESET.PL.ids)+'</div></button>'+
    '<button class="tc MB'+on('MB')+'" data-set="team:MB"><div class="hd">Mistake Bay<small>THE SHOW · ON AIR</small></div><div class="in"><span>Zeke on the hill. June, Brick, Beef and Mayor Glenn bunting.</span>'+faces(PRESET.MB.ids)+'</div></button>'+
    '<button class="tc DRAFT'+on('DRAFT')+'" data-set="team:DRAFT"><div class="in"><div><b>DRAFT YOUR FIVE</b><span>All 42 in one pool, both casts. You and the other side take turns. Pitcher first.</span></div>'+faces(['bottie','june','louie','kyron','ruby'])+'</div></button></div>'+
    (o.team==='DRAFT'?'<div class="opt"><span>TEAM NAME</span><div class="seg"><button data-cyc="tname:-1" aria-label="Previous name">◀</button><button class="on" style="min-width:150px;background:'+TCOLS[o.tcol]+'">'+TNAMES[o.tname]+'</button><button data-cyc="tname:1" aria-label="Next name">▶</button></div><span>COLOUR</span><div class="seg">'+TCOLS.map((c,i)=>'<button data-set="tcol:'+i+'" aria-label="Colour '+(i+1)+'" style="background:'+c+';min-width:34px;'+(o.tcol===i?'outline:3px solid #fff;outline-offset:-5px':'')+'">&nbsp;</button>').join('')+'</div></div>':'')+
@@ -2081,8 +2299,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   /* whose pick it is, all ten in order */
   const cnt=[0,0],track=B?'':'<div class="track">'+D.order.map((o,i)=>{const id=(o?D.theirs:D.mine)[cnt[o]++];return'<i class="'+(o?'t':'y')+(i===D.n?' now':'')+'">'+(id?this.img(CHX[id]):'<u>'+(cnt[o]===1?'P':'H'+(cnt[o]-1))+'</u>')+'</i>'}).join('')+'</div>';
   let info='';if(c){const sg=sigOf(c),o=CHX[c.opp],pl=c.side==='PL'?c:o,m=MIRROR[pl.id],num=NUM[c.id]!==undefined?NUM[c.id]:c.ix+10;
-   info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
-    (B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.slice(0,4).map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b><span>“'+esc(c.hurt[0])+'”</span>':'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
+   info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>SPECIALS</b> '+esc(c.sp.join(' / '))+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
+    (B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b>'+c.hurt.map(h=>'<span>“'+esc(h)+'”</span>').join(''):'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
   this.show(BB+'<h2>'+(B?'THE LEAGUE':done?'THE DRAFT IS IN':mineT?'PICK '+need(D.mine):'THEY ARE ON THE CLOCK')+'</h2>'+track+
    (c?'<div id="stage"><div class="nmc"><div class="sd '+c.side+'">'+(c.side==='PL'?'POCKET LANTERN':'Mistake Bay')+'</div><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">“'+esc(c.q[0])+'”</div></div>'+
     '<div class="stc"><div class="st">'+STATS.map(st=>'<span>'+st[1]+'</span>'+dots(c.st[st[0]])).join('')+'</div></div></div>':'<div class="tagl">TAP A FACE TO SEE THEM UP CLOSE</div>')+
@@ -2221,7 +2439,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'super':{ /* the cut-in: the game holds its breath, the hitter's face slides across, and the super gets named */
     const c=$('#cut');c.querySelector('img').src=this.pic[e.ch.id];c.querySelector('b').textContent=e.ch.su;c.querySelector('span').textContent=e.ch.n+' \u00b7 '+pick(e.ch.q);c.style.setProperty('--cc',e.ch.col);c.className='';void c.offsetWidth;c.className='go';
     this.stop=1.05;SND.play('super');this.bt('super',e.ch)}break;
-   case 'bunt':if(e.whiff){SND.play('whiff')}else{SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.16;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go'}}break;
+   case 'bunt':if(e.whiff){SND.play('whiff')}else{SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.3;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';this.superCard(G.batter)}}break;
    case 'strike':if(e.strikes<2)this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<2)this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
    case 'ball':SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn');break;
    case 'k':this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
@@ -2278,7 +2496,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  frame(now){requestAnimationFrame(t=>this.frame(t));let dt=Math.min(.05,(now-(this.last||now))/1000);this.last=now;const G=this.G;
   if(G&&this.inGame&&!this.paused){let ts=1;if(this.stop>0){this.stop-=dt;ts=.03}else if(this.slow>0){this.slow-=dt;ts=.25}
    G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;this.hud()}
-  if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.shift=0;const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'NOW LOADED':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
+  if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.shift=0;{const b=$('#bul');if(b){this.bulN=(this.bulN||0)+1;b.textContent=this.bulN%2?BUL[(this.bulN>>1)%BUL.length]:'FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.'}}const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'FROM THE VALLEY':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
   /* speech cards, one at a time */
   if(this.boothT>0){this.boothT-=dt;if(this.boothT<=0)$('#booth').classList.remove('go')}
   this.sayT-=dt;if(this.sayT<=0){const s=$('#say');if(this.sayQ.length&&this.inGame){const it=this.sayQ.shift();s.querySelector('img').src=this.pic[it.c.id];s.querySelector('b').textContent=it.c.n;s.querySelector('span').textContent=it.text;s.classList.add('go');this.V.talkId=it.c.id;this.V.talkT=this.V.t+1.2+it.text.length*.03;this.sayT=1.6+it.text.length*.035}else if(s.classList.contains('go')){s.classList.remove('go');this.sayT=.25}}
