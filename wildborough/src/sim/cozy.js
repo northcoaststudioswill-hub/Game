@@ -47,6 +47,9 @@ const TASKS = {
   icecream: { icon: '🍦', text: 'Treat yourself to an ice cream at the park' },
   party: { icon: '🍽️', text: 'Host a dinner party (needs a long dining table)' },
   slide: { icon: '🛝', text: 'Go down the park slide' },
+  golf: { icon: '⛳', text: 'Finish a round of mini-golf' },
+  balloon: { icon: '🎈', text: 'Take the balloon ride' },
+  busk: { icon: '🎵', text: 'Busk a tune at the park' },
 };
 
 export class Cozy {

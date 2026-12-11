@@ -359,3 +359,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud-diner .dn-tray { background: #F7E7B5; }
 @keyframes dnPulse { 50% { transform: scale(1.08); } }
 .hud.narrow .hud-diner .dn-top { font-size: 12px; gap: 8px; padding: 5px 10px; }
+/* busking lane */
+.hud-diner .bk-lane { position: relative; width: min(520px, 86vw); height: 34px; border-radius: 999px; background: linear-gradient(180deg, #FAF6EE, #EFE6D2); box-shadow: 0 0 0 2px #C9A45A, 0 4px 10px var(--shadow); overflow: hidden; }
+.hud-diner .bk-lane i { position: absolute; left: 12%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #D9614C; border-radius: 2px; }
+.hud-diner .bk-lane i::after { content: ''; position: absolute; left: -13px; top: 3px; width: 26px; height: 26px; border: 2px solid #D9614C; border-radius: 50%; opacity: .5; }
+.hud-diner .bk-lane b { position: absolute; top: 7px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5FB0A6, #2F6F62); box-shadow: 0 0 0 2px #FAF6EE; }

@@ -555,3 +555,8 @@ F.bunkBed = (g, c) => {
   for (let i = 0; i < 4; i++) part(g, roundedBox(0.36, 0.04, 0.05, 0.015), m, { p: [0.55, 0.5 + i * 0.26, 0.6] });
   part(g, roundedBox(0.05, 0.3, 2.0, 0.02), m, { p: [-0.5, 1.6, 0] });
 };
+F.putter = (g, c) => {
+  part(g, cyl(0.014, 0.014, 0.95, 6), M('brass'), { p: [0, 0.42, 0] });
+  part(g, cyl(0.022, 0.022, 0.24, 8), M('enamel', c.color || 'midnight'), { p: [0, 0.02, 0] });
+  part(g, roundedBox(0.05, 0.05, 0.16, 0.015), M('darkMetal'), { p: [0, 0.9, 0.06] });
+};

@@ -75,7 +75,7 @@ export class Emotes {
     for (const t of this.timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
     this.timers = this.timers.filter((t) => t.t > 0);
     for (const p of this.game.players) {
-      if (!p || !p.emote || p.photo) continue;
+      if (!p || !p.emote || p.photo || p.emote === 'balloon') continue;
       const s = p.input;
       if (Math.hypot(s.mx, s.my) > 0.25 || s.pressed.jump || s.pressed.act || s.pressed.tool || p.mode !== 'foot' || p.carry || p.menuOpen) this.stop(p);
     }

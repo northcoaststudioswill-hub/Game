@@ -337,6 +337,16 @@ without pausing the other. One simulation runs the whole world.
 * **Tidewater critic:** from "Neighbourhood spot" up, a food critic may visit once per shift. They order the
   priciest dish, wait less, pay triple and add reputation if served; reputation drops if they leave.
 * **Playground:** the park also has a slide and a roundabout that both players can ride.
+* **Mini-golf** (`sim/golf.js`): six holes on a putting green east of the animal park (◈5 a round): a straight, a
+  brick, a dog-leg, a sliding shuttle block, a zig-zag and a hairpin. Stand behind the ball (it goes away from you),
+  press Interact to start the power bar and again to putt. Par is 17; finishing at par or better pays ◈40 for the
+  first time each day, and a hole in one pays ◈15. Each player has their own ball.
+* **Balloon ride** (`sim/balloon.js`): a hot-air balloon by the park gate (◈15) flies a circuit of about a minute
+  and a half over the plaza, the mountain road, the ruins, the western meadows, the coast and the lighthouse, with
+  a line about each sight. A partner standing close comes along. You can ask to land early.
+* **Busking** (`sim/busk.js`): a music stand at the park hub. Pick one of three tunes; notes slide along a lane and
+  you press Interact as each reaches the line. Each note you hit sounds, so a clean run plays the tune. Tips scale
+  with accuracy (full tips for the first good performance each day).
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -352,7 +362,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

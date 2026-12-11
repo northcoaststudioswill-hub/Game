@@ -15,7 +15,7 @@ export const ROAD_WIDTH = 7, LANE_WIDTH = 4.2;
 
 // Flattened pads: [x, z, radius, height, blend]
 export const PADS = [
-  [0, 4, 62, 4, 30], [126, 48, 30, 6, 22], [-132, -188, 26, 36, 14], [84, 136, 12, 3, 10], [-150, 38, 18, 5, 14], [40, 218, 18, 3, 18], [56, 72, 34, 5, 14],
+  [0, 4, 62, 4, 30], [126, 48, 30, 6, 22], [-132, -188, 26, 36, 14], [84, 136, 12, 3, 10], [-150, 38, 18, 5, 14], [40, 218, 18, 3, 18], [56, 72, 34, 5, 14], [92, 84, 16, 5, 10],
 ];
 
 // Buildings in town + the property. type → building generator config (see gen/building.js).
@@ -133,9 +133,10 @@ export const COMMONS = {
   x: 56, z: 72, r: 34, hub: [47, 74], gate: [30, 79],
   tennis: { x: 66, z: 60, L: 11.9, W: 4.6 }, pickle: { x: 41, z: 58, L: 6.7, W: 3.05 },
   paddock: { x0: 56, x1: 78, z0: 78, z1: 92 }, swings: [40, 88], kiosk: [42.5, 69.5],
-  paths: { park_in: [[16, 84], [30, 79], [47, 74]], park_courts: [[47, 74], [50, 65]], park_farm: [[47, 74], [55.5, 85]], park_play: [[47, 74], [42, 85]] },
+  golf: [85, 74], balloon: [25, 71], busk: [49, 78.6], clear: [[92, 84, 15]],
+  paths: { park_in: [[16, 84], [30, 79], [47, 74]], park_courts: [[47, 74], [50, 65]], park_farm: [[47, 74], [55.5, 85]], park_play: [[47, 74], [42, 85]], park_golf: [[47, 74], [78, 74.5], [83, 80]] },
   // paved or fenced rectangles where grass shouldn't grow: [cx, cz, hx, hz]
-  bare: [[66, 60, 15, 8], [41, 58, 9.2, 5.4], [67, 85, 11, 7]],
+  bare: [[66, 60, 15, 8], [41, 58, 9.2, 5.4], [67, 85, 11, 7], [92, 84.3, 7.5, 10.7]],
 };
 PROPS.push(
   ['bench', 50.5, 69.6, 0, {}], ['bench', 60, 69.6, 0, { color: 'teal' }], ['bench', 72, 69.6, 0, {}], ['bench', 41, 65.2, 0, { color: 'teal' }], ['bench', 53, 77.5, Math.PI / 2 + 0.6, {}], ['bench', 36, 84, Math.PI / 2, { color: 'coral' }],

@@ -74,7 +74,7 @@ export function createWorld(scene) {
   const root = group(scene, { name: 'world' });
   root.add(terrain.mesh, terrain.roads, terrain.water);
   const H = terrain.height;
-  const occupied = [[COMMONS.x, COMMONS.z, COMMONS.r + 2]]; // [x,z,r] for scatter avoidance
+  const occupied = [[COMMONS.x, COMMONS.z, COMMONS.r + 2], ...COMMONS.clear]; // [x,z,r] for scatter avoidance
 
   // ---- buildings
   const buildings = {};
