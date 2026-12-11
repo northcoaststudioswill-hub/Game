@@ -157,7 +157,9 @@ class Game{
  constructor(o){
   this.arena=typeof o.arena==='string'?ARX[o.arena]:o.arena;this.innings=o.innings||7;this.diff=o.diff===undefined?1:o.diff;
   this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,style:t.style||null,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
-  this.t.forEach(t=>{t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0});t.pit={k:0,p:0,h:0,r:0,bb:0}});
+  this.t.forEach(t=>{t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0});/* a line for everyone who pitches; t.pit is whoever is on the hill now */t.start=t.roster[0];t.pits={};t.pit=t.pits[t.start.id]={k:0,p:0,h:0,r:0,bb:0};t.relief=0});
+  /* arms (ours, twentieth pass): how many each has thrown today, and what they carried in from the last few days */
+  this.pc={};this.tired0=Object.assign({},o.tired||{});this.tiredSaid={};
   this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
   this.ev=[];this.time=0;this.pt=0;this.phase='';this.ball={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',vis:true};
   this.aim={x:0,y:.8};this.ptype='heat';this.batAim=0;this.superOn=false;this.lastT=.7;this.over=false;this.pitches=0;
@@ -184,6 +186,19 @@ class Game{
  /* ---------- setting the field ---------- */
  startHalf(first){
   this.outs=0;this.onBase=[null,null,null,null];this.off.line[this.inning-1]=0;this.hs={r:0,h:0,k:0,c:{}};this.rally=0;this.cond=first?null:(this.nextCond||null);
+  if(!first&&!this.def.human)this.cpuRelief();this.setDefense();
+  this.runners=[];this.newPA(first);
+  if(!first)this.emit('side',{inning:this.inning,half:this.half});
+ }
+ /* 0 a fresh arm, 1 a spent one. A big arm lasts longer. */
+ arm(c){const n=(this.pc[c.id]||0)+(this.tired0[c.id]||0),cap=46+this.st(c).arm*22;return clamp((n-cap*.6)/(cap*.8),0,1)}
+ /* bring a hitter in to pitch; the pitcher takes that place in the order. Only by the side in the field, between pitches. */
+ changePitcher(ti,id){const T=this.t[ti],i=T.roster.findIndex(c=>c.id===id);if(T!==this.def||i<1||(this.phase!=='select'&&this.phase!=='intro'&&this.phase!=='switch'))return false;
+  const old=T.roster[0];T.roster[0]=T.roster[i];T.roster[i]=old;T.pit=T.pits[id]||(T.pits[id]={k:0,p:0,h:0,r:0,bb:0});T.relief++;
+  if(this.phase!=='switch'){this.setDefense();this.ball.st='held';this.holder=0;this.placeBallOnPitcher();if(this.def.human){this.ptype='heat'}}
+  this.emit('pchange',{ch:T.roster[0],old});return true}
+ cpuRelief(){const T=this.def,P=T.roster[0];if(T.relief||this.arm(P)<.7)return;const sc=c=>this.st(c).arm*1.2+this.st(c).touch-this.arm(c)*2,best=T.roster.slice(1).sort((a,b)=>sc(b)-sc(a))[0];if(best&&sc(best)>sc(P)-.15){const ph=this.phase;this.phase='switch';this.changePitcher(this.t.indexOf(T),best.id);this.phase=ph}}
+ setDefense(){
   const d=this.def.roster,hit=d.slice(1).slice();
   /* who stands where: the quickest takes second, the sturdiest catches */
   const take=fn=>{let b=0;hit.forEach((c,i)=>{if(fn(c)>fn(hit[b]))b=i});return hit.splice(b,1)[0]};
@@ -192,8 +207,6 @@ class Game{
   /* JUST THE PITCHER: how it was played by two kids. The pitcher is the whole defense. No throws: field it and run it to the base or the runner. */
   if(this.solo){this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1)];this.wall=[ca,f1,s2,f3]}else
   this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1),mk(ca,'C',.56,1.1,0),mk(f1,'1B',BD-.75,-BD-.2,1),mk(s2,'2B',.8,-2*BD-1.5,2),mk(f3,'3B',-BD+.75,-BD-.2,3)];
-  this.runners=[];this.newPA(first);
-  if(!first)this.emit('side',{inning:this.inning,half:this.half});
  }
  newPA(){
   this.balls=0;this.strikes=0;this.batter=this.off.roster[1+this.off.bat%4];this.superOn=false;this.batAim=0;this.zone=this.zoneFor(this.batter);this.fouled=false;this.pcount=0;
@@ -238,10 +251,11 @@ class Game{
   this.cpuRel=clamp(.88+gauss()*(.09-.02*this.diff),.5,1.05);
  }
  launch(){
-  const p=this.fld[0],pd=this.pdef,m=this.rel,e=clamp(Math.abs(m-.88)/.5,0,1),over=m>.97;
-  const ctl=(this.st(p.ch).touch+this.st(p.ch).arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl)*(QK(this.batter)==='flirt'?1.35:1);this.pcount++;
+  const p=this.fld[0],pd=this.pdef,m=this.rel,fat=this.arm(p.ch),/* a tired arm: a smaller green, less on it, and it goes where it likes */e=clamp(Math.abs(m-.88)/(.5*(1-.4*fat)),0,1),over=m>.97;
+  const ctl=(this.st(p.ch).touch+this.st(p.ch).arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl)*(QK(this.batter)==='flirt'?1.35:1)*(1+.7*fat);this.pcount++;this.pc[p.ch.id]=(this.pc[p.ch.id]||0)+1;
+  if(fat>=.5&&!this.tiredSaid[p.ch.id]){this.tiredSaid[p.ch.id]=1;this.emit('tired',{ch:p.ch,n:this.pc[p.ch.id]})}
   this.F={x:this.aim.x+gauss()*er,y:clamp(this.aim.y+gauss()*er,.08,1.75)};
-  this.T=pd.T/(.80+.24*Math.min(m,1))/(.92+.16*this.st(p.ch).arm);
+  this.T=pd.T/(.80+.24*Math.min(m,1))/(.92+.16*this.st(p.ch).arm)*(1+.1*fat);
   this.S={x:.22,y:1.5*p.ch.sc,z:p.z+.75};this.u=0;this.sigk=pd.k||'';this.ph=rnd(6.28);this.bunted=false;this.pitches++;this.def.pit.p++;
   this.painted=e<.08&&!over;this.lastStrike='';
   this.ball.st='pitch';this.holder=-1;this.plan=null;

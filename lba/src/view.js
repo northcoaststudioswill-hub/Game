@@ -215,7 +215,7 @@ class View{
   {const Z=G.zone,sy=(Z.y1-Z.y0)/(ZONE.y1-ZONE.y0);this.zone.scale.set(Z.x/ZONE.x,sy,1);this.zone.position.y=Z.y0-ZONE.y0*sy}
   const dk=G.cond&&G.cond.dark?.45:1;if(this._dk!==dk||this._dkA!==this.ar){this._dk=dk;this._dkA=this.ar;this.ar.lights.forEach(l=>{if(l.userData.i0===undefined)l.userData.i0=l.intensity;l.intensity=l.userData.i0*dk})}
   if(this.flipW){const u=(t-this.flipT)/.95;if(u>=1){this.flipW.position.set(BOX.x-.6,.06,BOX.z+.3);this.flipW.rotation.set(0,.7,0);this.flipW=null}else{this.flipW.position.set(BOX.x+.25-u*.85,.06+Math.sin(u*Math.PI)*1.9,BOX.z-.25+u*.55);this.flipW.rotation.set(u*16,.7,u*9)}}
-  this.zone.visible=pitchy&&ph!=='intro';this.ret.visible=G.def.human&&(ph==='select'||ph==='windup');this.ret.position.set(G.aim.x,G.aim.y,0);
+  this.zone.visible=pitchy&&ph!=='intro';this.ret.visible=G.def.human&&!G.blind&&(ph==='select'||ph==='windup');this.ret.position.set(G.aim.x,G.aim.y,0);
   this.arrowG.visible=G.off.human&&pitchy&&ph!=='intro'&&!G.bunted;this.arrowG.rotation.y=-G.batAim*AIMDEG*DEG;
   const sc=G.t[0].runs*1000+G.t[1].runs*10+G.outs+G.inning*100000+G.half*50000;if(sc!==this.lastScore){this.lastScore=sc;this.ar.board.draw(G)}
   /* which camera */

@@ -83,7 +83,7 @@ Object.assign(UI,{
   if(F.phase==='season'){const m=FRX.myGame(F),home=m[0]===F.me,o=T(home?m[1]:m[0]),L=FRX.lineup(F,me);
    return h+'<div class="pan"><div class="tagl">GAME '+(F.day+1)+' OF '+FR_GAMES+' · '+(home?'AT HOME':'AWAY')+' · '+ARX[T(m[0]).home].name+'</div><h2 style="color:'+o.col+'">'+(home?'':'AT ')+o.n+'</h2><div class="tagl">'+o.w+'-'+o.l+' · GM '+esc(CHX[o.gm].n)+' · THROWING '+esc(CHX[FRX.lineup(F,o)[0]].n)+'</div>'+
     (need?'<div class="bc"><b>'+need+'</b></div>':'<div class="mv" style="text-align:center"><b>YOU THROW</b> '+esc(CHX[L[0]].n)+' &nbsp; <b>BUNTING</b> '+L.slice(1).map(id=>esc(CHX[id].n.split(' ').pop())).join(', ')+'</div>')+
-    '<div class="row"><button class="big sm" data-act="fr:play"'+(need?' disabled':'')+'>PLAY IT</button><button class="big alt sm" data-act="fr:sim"'+(need?' disabled':'')+'>SIM IT</button><button class="big alt sm" data-act="fr:simall"'+(need?' disabled':'')+'>SIM TO THE PLAYOFFS</button></div></div>'}
+    '<div class="row"><button class="big sm" data-act="fr:play"'+(need?' disabled':'')+'>PLAY IT</button><button class="big alt sm" data-act="fr:sim"'+(need?' disabled':'')+'>SIM IT</button><button class="big alt sm" data-act="fr:simall"'+(need?' disabled':'')+'>SIM TO THE PLAYOFFS</button></div><div class="row"><button class="big alt sm" data-act="fr:p2">PLAYER 2 TAKES THE OTHER SIDE: '+(F.p2?'ON':'OFF')+'</button></div></div>'}
   const P=F.po,g=FRX.poNext(F),mine=g&&(g.h===F.me||g.a===F.me),S=P.seeds.map(T);
   return h+'<div class="pan"><h2>THE PLAYOFFS</h2><div class="mv"><b>1</b> <i style="color:'+S[0].col+'">'+S[0].n+'</i> '+S[0].w+'-'+S[0].l+' · STRAIGHT TO THE CHAMPIONSHIP<br><b>2</b> <i style="color:'+S[1].col+'">'+S[1].n+'</i> '+S[1].w+'-'+S[1].l+' &nbsp; <b>3</b> <i style="color:'+S[2].col+'">'+S[2].n+'</i> '+S[2].w+'-'+S[2].l+'<br>'+
    (P.playIn?(P.gap>3?'THEY FINISHED '+P.gap+' APART, BUT THE RUNS WERE CLOSE ('+P.rd2.toFixed(1)+' AND '+P.rd3.toFixed(1)+' A GAME), SO THEY PLAY FOR IT.':'SECOND AND THIRD PLAY ONE GAME FOR THE OTHER PLACE.'):'NO PLAY-IN: '+P.gap+' GAMES APART AND NOT CLOSE ON RUNS ('+P.rd2.toFixed(1)+' AND '+P.rd3.toFixed(1)+' A GAME). SECOND GOES STRAIGHT THROUGH.')+
@@ -138,7 +138,7 @@ Object.assign(UI,{
    '<div class="dbar"><button class="big alt sm" data-act="title">TITLE</button><span class="grow">'+(this.frMsg||why||'READY')+'</span><button class="big sm" data-act="fr:next"'+(why?' disabled':'')+'>SEASON '+(F.season+1)+'</button></div>',true,this.frKeep);this.frKeep=false;this.frMsg=''},
  /* a franchise game you play yourself */
  frGame(asg){const F=this.F;if(asg){const sd=F.teams[F.me].gm?CHX[F.teams[F.me].gm].side:'PL',G=this.G=FRX.asgGame(F,sd);this.frLive={asg:true};this.youIx=sd==='MB'?0:1;this.days=G.days;return this.startGame(G)}let h,a,po=false;if(F.phase==='playoffs'){const g=FRX.poNext(F);h=g.h;a=g.a;po=true}else{const m=FRX.myGame(F);h=m[0];a=m[1]}
-  const G=this.G=FRX.game(F,h,a,F.me,VIP.book);this.frLive={h,a,po};this.youIx=a===F.me?0:1;this.days=G.days;this.startGame(G)},
+  const G=this.G=FRX.game(F,h,a,F.me,VIP.book);if(F.p2)G.t.forEach(t=>t.human=true);/* a second player on the couch takes whoever you are playing */this.frLive={h,a,po};this.youIx=a===F.me?0:1;this.days=G.days;this.startGame(G)},
  /* when it ends: into the books, then the rest of the day */
  frFinal(G){const F=this.F,L=this.frLive;if(L.asg){FRX.asgDone(F,G);this.frLive=null;return this.frSave()}TRK.add(F.tend[L.a],G.bk[0]);TRK.add(F.tend[L.h],G.bk[1]);for(const id in G.pbk)TRK.add(F.ptend[id]||(F.ptend[id]={}),G.pbk[id]);
   const w=G.winner===this.youIx,s=G.t[this.youIx].runs+'-'+G.t[1-this.youIx].runs;if(L.po)FRX.poPlay(F,G,VIP.book);else{const d=F.day;FRX.playDay(F,G,VIP.book);(F.lastAll=F.lastAll||[])[d]={w,s}}this.frLive=null;this.frSave()},
@@ -153,6 +153,7 @@ Object.assign(UI,{
   if(k==='draft'){clearTimeout(this.frW);FRX.draftPick(F,this.frPick);SND.play('draft');this.frSave();return this.frGo()}
   if(k==='skip'){clearTimeout(this.frW);while(F.phase==='draft'&&FRX.pickAt(F,F.draft.n)!==F.me)FRX.draftPick(F,FRX.cpuChoice(F,FRX.pickAt(F,F.draft.n)));this.frSave();return this.frGo()}
   if(k==='tab'){this.frTab=p[1];keep();return this.frHub()}if(k==='hub'){this.inGame=false;$('#hud').classList.add('hide');this.V.G=null;return this.frGo()}if(k==='off')return this.frOff();if(k==='tooffice'){this.frTab='roster';return this.frHub()}
+  if(k==='p2'){F.p2=!F.p2;this.frSave();keep();return this.frHub()}
   if(k==='play'){if(me.roster.length<5)return;return this.frGame()}
   if(k==='sim'||k==='simall'||k==='posim'){this.frMsg='';$('#scr').innerHTML=BB+'<h2>PLAYING THEM…</h2>';return setTimeout(()=>{if(k==='posim')FRX.poPlay(F,null,VIP.book);else if(k==='sim')this.frSimDay();else while(F.phase==='season'){if(FRX.asgDue(F))FRX.asgDone(F,null);this.frSimDay()}this.frSave();this.frGo()},30)}
   if(k==='asgplay')return this.frGame(true);if(k==='asgsim'){FRX.asgDone(F,null);this.frSave();return this.frHub()}

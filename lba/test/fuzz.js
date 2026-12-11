@@ -20,6 +20,7 @@ for(let g=0;g<N;g++){const seed=seed0*1000+g,r=mulberry(seed);setRnd(mulberry(se
    if(dH&&P==='live'){if(r()<.03)G.cmdThrow(pick([1,2,3,4]));if(r()<.02)G.cmdTag()}
    if(oH&&P==='live'&&r()<.02)G.stretch();
    if(P==='switch'&&r()<.02)G.skipBreak();
+   if(dH&&(P==='select'||P==='intro')&&r()<.002)G.changePitcher(G.t.indexOf(G.def),pick(G.def.roster).id);if(wild&&r()<.001)G.changePitcher(pick([0,1]),pick(ROSTER).id);
    if(wild&&r()<.004){const f=pick([()=>G.bunt('power'),()=>G.release(),()=>G.startWindup(),()=>G.cmdThrow(pick([0,1,2,3,4,5])),()=>G.cmdTag(),()=>G.stretch(),()=>G.useSuper(),()=>G.skipBreak(),()=>G.setPitch('sig')]);f()}
    G.update(r()<.05?R(.001,.05):1/60);frames++;
    // the state of things
@@ -37,6 +38,7 @@ if(!fin(B.x)||!fin(B.y)||!fin(B.z))note('ball position is not a number',ctx());
     for(const id in t.box){const x=t.box[id];if(x.h>x.ab)note('more hits than at-bats',ctx());for(const k in x)if(!fin(x[k])||x[k]<0)note('box score '+k+' is '+x[k],ctx())}});
    if(P!==ph){ph=P;pht=G.time}else if(G.time-pht>60)note('stuck in '+P+' for a minute',ctx()),pht=G.time;
    }
+   G.t.forEach(t=>{if(t.pit!==t.pits[t.roster[0].id])note('the man on the hill and his line disagree',ctx());if(new Set(t.roster).size!==5)note('roster is not five different people',ctx())});if(G.phase!=='switch'&&G.phase!=='final'&&G.fld[0].ch!==G.def.roster[0])note('the pitcher on the field is not the pitcher on the card',ctx());
    G.t.forEach(t=>{let h=0;for(const id in t.box)h+=t.box[id].h;if(h!==t.hits)note('team hits and the box score disagree',ctx())});
    if(G.phase==='live'&&G.time-pht>30)note('a play lasted 30 seconds',ctx()),pht=G.time;
    for(const e of G.ev){

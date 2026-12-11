@@ -47,13 +47,15 @@ const FRX={
   const S=[];for(let c=0;c<3;c++)rounds.forEach((g,r)=>S.push(g.map((m,k)=>(r+k+c)%2?[m[0],m[1]]:[m[1],m[0]])));return S},
  startSeason(F){F.teams.forEach(t=>{t.w=t.l=t.rf=t.ra=t.strk=0;if(t.i!==F.me){t.pit=null;t.bench=null}});F.day=0;F.sched=FRX.schedule();F.phase='season';F.stats={};F.pstats={};F.tend=[0,1,2,3,4,5].map(()=>TRK.blank());F.ptend={};F.po=null;F.last=null;F.off=null;delete F.draft},
  /* who plays: the pitcher they name (or their best arm), then the four best bats of the rest */
- lineup(F,t){const ids=t.roster.slice();let p=t.pit&&ids.indexOf(t.pit)>=0?t.pit:ids.slice().sort((a,b)=>FRX.pit(FRX.eff(F,b))-FRX.pit(FRX.eff(F,a)))[0],h=ids.filter(id=>id!==p);
+ lineup(F,t){const ids=t.roster.slice(),A=F.arm||{};/* a CPU side goes with its best arm unless it is sore, then the next one */let p=t.pit&&ids.indexOf(t.pit)>=0?t.pit:ids.slice().sort((a,b)=>FRX.pit(FRX.eff(F,b))-(A[b]||0)/160-(FRX.pit(FRX.eff(F,a))-(A[a]||0)/160))[0],h=ids.filter(id=>id!==p);
   if(h.length>4&&t.bench&&h.indexOf(t.bench)>=0)h=h.filter(id=>id!==t.bench);h.sort((a,b)=>FRX.bat(FRX.eff(F,b))-FRX.bat(FRX.eff(F,a)));return[p].concat(h.slice(0,4))},
+ /* a night's sleep takes most of yesterday out of an arm */
+ rest(F){const A=F.arm=F.arm||{};for(const id in A){A[id]*=.35;if(A[id]<1)delete A[id]}},
  days(F,ids){const d={};ids.forEach(id=>{const r=FRX.rnd();if(r<.17)d[id]=1;else if(r<.34)d[id]=-1});return d},
  /* every side plays the way its GM is built: a big hitter's side goes for the wall, a soft-handed one lays it down, a big arm throws heat. When your own game is simmed, your side plays from your book. */
  gmStyle(F,t){if(!t.gm)return null;const s=FRX.eff(F,t.gm);return{pm:{heat:.7+s.arm*.8,float:.7+(1-s.arm)*.6,hook:.7+s.touch*.7},bm:{soft:.7+s.touch*.6,aim:.7+s.wheels*.6,power:.7+s.pop*.9},hi:clamp((s.pop-.5)*.5,-.25,.25),inz:(s.touch-.5)*.06}},
  game(F,hi,ai,human,vip){const H=F.teams[hi],A=F.teams[ai],lh=FRX.lineup(F,H),la=FRX.lineup(F,A),sty=t=>t.i===F.me&&human<0&&TRK.style(vip)||FRX.gmStyle(F,t);DEVMOD=F.dev;
-  return new Game({arena:H.home,innings:F.inn,diff:F.diff,fielders:F.field,noTie:true,vip:human>=0?vip:null,days:FRX.days(F,lh.concat(la)),teams:[{name:A.n,short:A.s,col:A.col,roster:la,human:human===ai,style:human===ai?null:sty(A)},{name:H.n,short:H.s,col:H.col,roster:lh,human:human===hi,style:human===hi?null:sty(H)}]})},
+  return new Game({arena:H.home,innings:F.inn,diff:F.diff,fielders:F.field,noTie:true,tired:Object.assign({},F.arm||{}),vip:human>=0?vip:null,days:FRX.days(F,lh.concat(la)),teams:[{name:A.n,short:A.s,col:A.col,roster:la,human:human===ai,style:human===ai?null:sty(A)},{name:H.n,short:H.s,col:H.col,roster:lh,human:human===hi,style:human===hi?null:sty(H)}]})},
  /* the league keeps a book on every side and on every player's bunts */
  feed(F,G,e,hi,ai){TRK.feed(G,e,k=>F.tend[k?hi:ai],id=>F.ptend[id]||(F.ptend[id]={}))},
  sim(F,hi,ai,vip){const G=FRX.game(F,hi,ai,-1,vip);G.breakT=.01;let n=0;while(!G.over&&n++<9e5){G.update(1/60);if(G.ev.length){for(const e of G.ev)FRX.feed(F,G,e,hi,ai);G.ev.length=0}}if(!G.over||G.winner<0)G.winner=1;return G},
@@ -63,12 +65,13 @@ const FRX={
  record(F,G,hi,ai,po){[ai,hi].forEach((ti,k)=>{const T=G.t[k],O=G.t[1-k],tm=F.teams[ti],won=G.winner===k;
    if(ti===F.me){const C=F.coach,st=FRX.cur(F);if(po){C.pw+=won?1:0;C.pl+=won?0:1;st.pw+=won?1:0;st.pl+=won?0:1}else{C.w+=won?1:0;C.l+=won?0:1;st.w+=won?1:0;st.l+=won?0:1}}
    if(!po){tm.w+=won?1:0;tm.l+=won?0:1;tm.rf+=T.runs;tm.ra+=O.runs;tm.strk=won?(tm.strk>0?tm.strk+1:1):(tm.strk<0?tm.strk-1:-1)}FRX.best(F,'gRuns',T.runs,null,ti);
-   T.roster.forEach((c,i)=>{const s=FRX.S(F,c.id,po);s.g++;if(i){const b=T.box[c.id];s.ab+=b.ab;s.h+=b.h;s.hr+=b.hr;s.r+=b.r;s.k+=b.k;s.bb+=b.bb;FRX.best(F,'gH',b.h,c.id,ti);FRX.best(F,'gHR',b.hr,c.id,ti);FRX.best(F,'gR',b.r,c.id,ti)}
-    else{const q=T.pit;s.pg++;s.pw+=won?1:0;s.pl+=won?0:1;s.pk+=q.k;s.pp+=q.p;s.ph+=q.h;s.pr+=q.r;s.pbb+=q.bb;FRX.best(F,'gK',q.k,c.id,ti)}})});
+   T.roster.forEach(c=>{const s=FRX.S(F,c.id,po),q=T.pits[c.id],b=T.box[c.id];s.g++;/* anyone who came to the plate has a batting line, anyone who took the hill a pitching one; the decision goes to whoever started */
+    if(c!==T.start||b.ab||b.bb){s.ab+=b.ab;s.h+=b.h;s.hr+=b.hr;s.r+=b.r;s.k+=b.k;s.bb+=b.bb;FRX.best(F,'gH',b.h,c.id,ti);FRX.best(F,'gHR',b.hr,c.id,ti);FRX.best(F,'gR',b.r,c.id,ti)}
+    if(q){s.pg++;if(c===T.start){s.pw+=won?1:0;s.pl+=won?0:1}s.pk+=q.k;s.pp+=q.p;s.ph+=q.h;s.pr+=q.r;s.pbb+=q.bb;FRX.best(F,'gK',q.k,c.id,ti);/* what the arm takes into tomorrow */(F.arm=F.arm||{})[c.id]=(F.arm[c.id]||0)+q.p*.4}})});
   return{h:hi,a:ai,hs:G.t[1].runs,as:G.t[0].runs}},
  myGame(F){const g=F.sched[F.day];return g?g.find(m=>m[0]===F.me||m[1]===F.me):null},
  /* one day: your game (played, if you played it) and the other two */
- playDay(F,myG,vip){const res=[];F.sched[F.day].forEach(m=>{const mine=m[0]===F.me||m[1]===F.me,G=mine&&myG?myG:FRX.sim(F,m[0],m[1],vip);if(!G.over||G.winner<0)G.winner=1;res.push(FRX.record(F,G,m[0],m[1],false))});
+ playDay(F,myG,vip){const res=[];FRX.rest(F);F.sched[F.day].forEach(m=>{const mine=m[0]===F.me||m[1]===F.me,G=mine&&myG?myG:FRX.sim(F,m[0],m[1],vip);if(!G.over||G.winner<0)G.winner=1;res.push(FRX.record(F,G,m[0],m[1],false))});
   F.last={day:F.day,res};F.day++;FRX.cpuMoves(F);FRX.offer(F);if(F.day>=FR_GAMES)FRX.seed(F)},
  standings(F){return F.teams.slice().sort((a,b)=>b.w-a.w||(b.rf-b.ra)-(a.rf-a.ra)||b.rf-a.rf)},
  /* the playoffs, by Will's rule */
@@ -76,7 +79,7 @@ const FRX={
   F.po={seeds:[st[0].i,a.i,b.i],gap,rd2:rd(a),rd3:rd(b),close,playIn,g1:playIn?{h:a.i,a:b.i}:null,g2:{h:st[0].i,a:playIn?null:a.i},champ:null};F.phase='playoffs';
   FRX.news(F,playIn?F.teams[a.i].n+' and '+F.teams[b.i].n+' play for the last place in the championship.':F.teams[a.i].n+' go straight through: '+F.teams[b.i].n+' finished '+gap+' back and were not close on runs.')},
  poNext(F){const P=F.po;if(!P||P.champ!==null)return null;return P.g1&&!P.g1.done?P.g1:P.g2},
- poPlay(F,G,vip){const P=F.po,g=FRX.poNext(F),sim=!G;if(!g)return;if(sim)G=FRX.sim(F,g.h,g.a,vip);if(!G.over||G.winner<0)G.winner=1;const r=FRX.record(F,G,g.h,g.a,true);g.done=true;g.hs=r.hs;g.as=r.as;g.w=G.winner===1?g.h:g.a;
+ poPlay(F,G,vip){const P=F.po,g=FRX.poNext(F),sim=!G;if(!g)return;FRX.rest(F);if(sim)G=FRX.sim(F,g.h,g.a,vip);if(!G.over||G.winner<0)G.winner=1;const r=FRX.record(F,G,g.h,g.a,true);g.done=true;g.hs=r.hs;g.as=r.as;g.w=G.winner===1?g.h:g.a;
   if(g===P.g1){P.g2.a=g.w;FRX.news(F,F.teams[g.w].n+' win the play-in '+Math.max(g.hs,g.as)+'-'+Math.min(g.hs,g.as)+'.')}else{P.champ=g.w;F.titles[g.w]=(F.titles[g.w]||0)+1;if(g.w===F.me){F.coach.titles++;FRX.cur(F).titles++}FRX.news(F,F.teams[g.w].n+' ARE CHAMPIONS OF SEASON '+F.season+'.');FRX.endSeason(F)}},
  /* --- moves --- */
  sign(F,ti,id,yrs){const t=F.teams[ti];if(F.fa.indexOf(id)<0)return'NOT A FREE AGENT';if(t.roster.length>=FR_MAX)return'ROSTER IS FULL (SIX)';const sal=FRX.ask(F,id);if(FRX.pay(F,t)+sal>FR_CAP)return'OVER THE CAP';
