@@ -64,6 +64,7 @@ export class Gazette {
     const on = this.whatsOn(day); if (on.length) L.push('📅 What\'s on: ' + on.join(' '));
     const yd = g.chronicle ? g.chronicle.yesterday(day) : []; if (yd.length) L.push('🏡 Around Brightwater: ' + yd.map((e) => `${e.icon} ${e.text}`).join(' '));
     if (g.standing && g.standing.level() >= 2) L.push(`✍️ Neighbour notes: ${pick(['Our newest residents are fast becoming its busiest. Is there anything they can\'t fix, catch or bake?', 'Spotted: the Brightwater pair, helping again. The editor would like to know when they sleep.', 'The town council (Mayor Hollis) reports "nothing but good things" about the folk at Brightwater.'])} (Standing: ${g.standing.name()}.)`);
+    const lb = g.chronicle && g.chronicle.lookback(day); if (lb) L.push(`📔 From the scrapbook (${lb.ago === 7 ? 'a week ago' : lb.ago === 14 ? 'two weeks ago' : lb.ago === 28 ? 'four weeks ago' : 'eight weeks ago'}): ${lb.e.icon} ${lb.e.text}`);
     L.push(`🗞️ ${pick(HEADS)}: ` + this.gossip(day).join(' '));
     L.push('📌 Small ad: ' + ADS[D.ad++ % ADS.length]);
     return L.join('\n\n');

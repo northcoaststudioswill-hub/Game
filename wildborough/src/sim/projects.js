@@ -5,17 +5,21 @@ import * as THREE from 'three';
 import { ITEMS } from '../data/items.js';
 import { createProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, lathe } from '../gen/geo.js';
+import { part, group, roundedBox, cyl, sphere, lathe, torus } from '../gen/geo.js';
 import { rng, pick, fmtMoney } from '../core/util.js';
 import { icon } from '../ui/icons.js';
+import { festivalOn } from './festivals.js';
 
 export const PROJECTS = {
   gardens: { name: 'Plaza Flower Gardens', icon: '🌷', needs: { wildflower: 10, herb: 6, clay: 6 }, coins: 300, perk: 'Residents warm to you a little faster (+10% friendship).' },
   lamps: { name: 'Harbour Lamps', icon: '🏮', needs: { wood: 10, stone: 6, glowcap: 3 }, coins: 400, perk: 'Lamps along the pier at night, and Tidewater guests tip 10% more.' },
   gazebo: { name: 'Overlook Gazebo', icon: '🛖', needs: { wood: 14, stone: 8, reeds: 6 }, coins: 500, perk: 'A sheltered bench at the Ridge Overlook, and meteor showers come more often.' },
+  promenade: { name: 'Seafront Promenade', icon: '🌊', grand: true, needs: { wood: 30, stone: 24, seaglass: 8 }, coins: 2500, perk: 'Benches, lamps and bunting all along the beach, lit up at night.' },
+  clocktower: { name: 'Plaza Clock Tower', icon: '🕰️', grand: true, needs: { stone: 30, clay: 12, wood: 16 }, coins: 4000, perk: 'A clock tower that chimes the hours, and one more resident request each day.' },
   fountain: { name: 'Fountain Lights', icon: '⛲', needs: { stone: 10, clay: 6, seaglass: 4 }, coins: 600, perk: 'The plaza fountain glows at night, and travellers visit more often.' },
 };
 export const PROJECT_IDS = Object.keys(PROJECTS);
+const SPONSOR = 800;
 const BX = 9, BZ = -25;
 
 export class Projects {
@@ -29,6 +33,18 @@ export class Projects {
     game.bus.on('newDay', () => this.morning());
   }
   get data() { const st = this.game.state, d = st.projects || (st.projects = {}); d.prog = d.prog || {}; d.done = d.done || {}; d.given = d.given || 0; for (const id of PROJECT_IDS) d.prog[id] = d.prog[id] || { coins: 0 }; return d; }
+  open(id) { return !PROJECTS[id].grand || (this.game.standing && this.game.standing.level() >= 4); }
+  nextFestival() { const day = this.game.state.day; for (let k = 0; k < 130; k++) { const f = festivalOn(day + k); if (f && (k > 0 || this.game.state.hour < 9)) return { day: day + k, f }; } return null; }
+  /** Festival-day morning: a sponsored festival gets your name on it. */
+  sponsored() {
+    const g = this.game, d = this.data; if (d.sponsor !== g.state.day || d.sponsorDone === g.state.day) return; d.sponsorDone = g.state.day; d.sponsored = (d.sponsored || 0) + 1;
+    const f = festivalOn(g.state.day); if (!f) return;
+    g.banner(null, `🎪 The ${f.name} – sponsored by Brightwater`, 'Banners with your name on, a bigger spread, and every resident in a good mood.');
+    for (const n of g.npcs.list) for (const q of g.players) if (q) g.npcs.befriend(n.id, q.slot, 0.4);
+    g.npcs.rememberAll(`the Brightwater lot paid for the ${f.name} this year – very generous`, () => Math.random() < 0.7);
+    if (g.standing) g.standing.add(10, `sponsoring the ${f.name}`);
+    if (g.chronicle) g.chronicle.note('🎪', `Brightwater sponsored the ${f.name}.`);
+  }
   isBuilt(id) { const d = this.data; return d.done[id] !== undefined && d.done[id] <= this.game.state.day; }
   funded(id) { const P = PROJECTS[id], pr = this.data.prog[id]; return Object.entries(P.needs).every(([k, n]) => (pr[k] || 0) >= n) && pr.coins >= P.coins; }
   frac(id) { const P = PROJECTS[id], pr = this.data.prog[id]; let a = 0, b = 0; for (const [k, n] of Object.entries(P.needs)) { a += Math.min(n, pr[k] || 0); b += n; } a += Math.min(1, pr.coins / P.coins) * b * 0.5; b += b * 0.5; return a / b; }
@@ -37,7 +53,10 @@ export class Projects {
   board(p, sel = 0) {
     const g = this.game, d = this.data;
     const opts = PROJECT_IDS.map((id) => { const P = PROJECTS[id], f = Math.round(this.frac(id) * 100), state = this.isBuilt(id) ? '✓ built' : d.done[id] !== undefined ? 'building overnight' : `${f}%`;
+      if (P.grand && !this.open(id)) return { label: `🔒 ${P.icon} ${P.name}`, disabled: true, hint: `A grand project – the town will only trust you with it once you're a Town Favourite. ${P.perk}`, fn: () => {} };
       return { label: `${P.icon} ${P.name} · ${state}`, hint: P.perk, fn: () => (d.done[id] !== undefined ? g.toast(p, this.isBuilt(id) ? `${P.icon} Already built – ${P.perk}` : 'The builders start tonight. Come and see it tomorrow!') : this.project(p, id)) }; });
+    const fd = this.nextFestival();
+    if (fd && g.standing && g.standing.level() >= 4) { const sp = d.sponsor === fd.day; opts.push({ label: sp ? `🎪 You're sponsoring the ${fd.f.name} ✓` : `🎪 Sponsor the ${fd.f.name} · ${fmtMoney(SPONSOR)}`, disabled: sp || g.state.funds < SPONSOR, hint: 'Your name on the banners, a bigger spread for everyone, and the whole town remembers who paid for it.', fn: () => { g.state.funds -= SPONSOR; d.sponsor = fd.day; g.audio.sfx('coin'); g.toast(p, `🎪 Brightwater is sponsoring the ${fd.f.name}. The banners go up on the day.`, 'big'); this.board(p, p.dialog.sel); } }); }
     opts.push({ label: 'Done', fn: () => g.dialogue.close(p) });
     p.dialog = { kind: 'shop', title: 'Town projects', sub: `${PROJECT_IDS.filter((id) => this.isBuilt(id)).length}/${PROJECT_IDS.length} built`, sel, options: opts, text: 'Pin a note, chip in what you can. When a project is fully funded the town builds it overnight. Residents add a little each night too.' };
   }
@@ -47,7 +66,7 @@ export class Projects {
     const opts = Object.entries(P.needs).map(([k, n]) => { const got = pr[k] || 0, left = Math.max(0, n - got), give = Math.min(left, have(k));
       return { label: `${icon(ITEMS[k].icon, 18)} ${ITEMS[k].name} ${got}/${n}${left ? ` · give ${give}` : ' ✓'}`, disabled: !left || !give, hint: left ? `You have ${have(k)}.` : 'Done!', fn: () => { if (g.pantry) g.pantry.take(p, k, give); else p.give(k, -give); pr[k] = got + give; this.gave(p, id, `${give} ${ITEMS[k].name.toLowerCase()}`); this.project(p, id, p.dialog.sel); } }; });
     const cl = P.coins - pr.coins;
-    for (const amt of [50, 200]) opts.push({ label: `🪙 Chip in ${fmtMoney(Math.min(amt, Math.max(0, cl)))} · ${fmtMoney(pr.coins)}/${fmtMoney(P.coins)}`, disabled: cl <= 0 || g.state.funds < Math.min(amt, cl), fn: () => { const a = Math.min(amt, cl); g.state.funds -= a; pr.coins += a; this.gave(p, id, fmtMoney(a)); this.project(p, id, p.dialog.sel); } });
+    for (const amt of P.grand ? [50, 200, 1000] : [50, 200]) opts.push({ label: `🪙 Chip in ${fmtMoney(Math.min(amt, Math.max(0, cl)))} · ${fmtMoney(pr.coins)}/${fmtMoney(P.coins)}`, disabled: cl <= 0 || g.state.funds < Math.min(amt, cl), fn: () => { const a = Math.min(amt, cl); g.state.funds -= a; pr.coins += a; this.gave(p, id, fmtMoney(a)); this.project(p, id, p.dialog.sel); } });
     opts.push({ label: '‹ Back', fn: () => this.board(p) });
     p.dialog = { kind: 'shop', title: `${P.icon} ${P.name}`, sub: `${Math.round(this.frac(id) * 100)}% funded`, sel, options: opts, text: `When it's built: ${P.perk}` };
   }
@@ -59,6 +78,7 @@ export class Projects {
   }
   morning() {
     const g = this.game, d = this.data, r = rng(g.state.day * 53 + 11);
+    this.sponsored();
     for (const id of PROJECT_IDS) {
       if (d.done[id] !== undefined) { if (d.done[id] === g.state.day && !this.built[id]) { this.build(id); g.toast(null, `🎉 Town project complete: ${PROJECTS[id].name}! ${PROJECTS[id].perk}`, 'big'); } continue; }
       // residents chip in a little overnight, once anyone has started
@@ -90,6 +110,32 @@ export class Projects {
       const bench = createProp('bench', { color: 'teal' }); bench.position.set(0, 0.48, -0.9); gz.add(bench);
       col.add({ type: 'circle', x, z, r: 2.3, y0: y - 2, y1: y + 0.48, walkable: true });
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; col.add({ type: 'circle', x: x + Math.sin(a) * 2.0, z: z + Math.cos(a) * 2.0, r: 0.12, y0: y, y1: y + 3 }); }
+    } else if (id === 'promenade') {
+      // along the shore: wherever the sand is dry and flat, a bench, a lamp, and bunting between the lamps
+      let last = null, k = 0;
+      for (let x = -46; x <= 22; x += 7) {
+        let at = null; for (let z = 92; z <= 134 && !at; z += 1) { const h = H(x, z); if (h > 0.7 && h < 1.9 && !W.terrain.isRoad(x, z) && !col.resolve({ x, z }, 1, h, 1.5, 'world') && H(x, z + 3) < h) at = [x, z]; }
+        if (!at) continue; const [px, pz] = at, h = H(px, pz);
+        const lamp = createProp('lamppost', {}); lamp.position.set(px, h, pz); root.add(lamp); col.add({ type: 'circle', x: px, z: pz, r: 0.25, y0: h, y1: h + 3.6 });
+        if (k++ % 2 === 0) { const b = createProp('bench', { color: ['teal', 'coral', 'mustard'][k % 3] }); b.position.set(px + 2.2, H(px + 2.2, pz), pz); b.rotation.y = Math.PI; root.add(b); col.add({ type: 'box', x: px + 2.2, z: pz, hx: 1, hz: 0.35, rot: 0, y0: h, y1: h + 0.5, walkable: true }); }
+        if (last) { const bt = createProp('bunting', { to: [px - last[0], h - last[2], pz - last[1]], y0: 3.2, sag: 0.5, colors: ['sky', 'white', 'coral', 'butter'] }); bt.position.set(last[0], last[2], last[1]); root.add(bt); }
+        last = [px, pz, h];
+      }
+    } else if (id === 'clocktower') {
+      const spots = [[22, 10], [-10, 10], [6, 29], [20, -4], [-8, -4], [6, -9]];
+      let at = spots[0]; for (const [x, z] of spots) { if (W.terrain.isRoad(x, z)) continue; if (!col.resolve({ x, z }, 2, H(x, z), 2, 'world')) { at = [x, z]; break; } }
+      const [x, z] = at, y = H(x, z), tw = group(root, { p: [x, y, z] }); tw.rotation.y = Math.atan2(6 - x, 10 - z);
+      part(tw, roundedBox(2.6, 0.6, 2.6, 0.12), M('stone', 'ivory'), { p: [0, 0.3, 0] });
+      part(tw, roundedBox(1.8, 6.2, 1.8, 0.1), M('porcelain', 'cream'), { p: [0, 3.7, 0] });
+      for (let i = 0; i < 3; i++) part(tw, roundedBox(1.95, 0.16, 1.95, 0.05), M('enamel', 'teal'), { p: [0, 1.4 + i * 2.1, 0] });
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, fx = Math.sin(a) * 0.92, fz = Math.cos(a) * 0.92, face = group(tw, { p: [fx, 5.9, fz] }); face.rotation.y = a;
+        part(face, cyl(0.68, 0.68, 0.08, 28), M('porcelain', 'ivory'), { r: [Math.PI / 2, 0, 0] }); part(face, torus(0.68, 0.05, 6, 28), M('brass'), {});
+        part(face, roundedBox(0.05, 0.42, 0.03, 0.01), M('enamel', 'midnight'), { p: [0, 0.18, 0.06] }); part(face, roundedBox(0.04, 0.55, 0.03, 0.01), M('enamel', 'midnight'), { p: [0.2, 0.05, 0.07], r: [0, 0, -1.2] }); }
+      part(tw, cyl(1.15, 1.25, 0.3, 4), M('enamel', 'teal'), { p: [0, 7, 0], r: [0, Math.PI / 4, 0] });
+      part(tw, lathe([[1.0, 0], [0.7, 0.5], [0.25, 1.1], [0.001, 1.6]], 4, 'ctroof'), M('roof', 'terracotta'), { p: [0, 7.15, 0], r: [0, Math.PI / 4, 0] });
+      part(tw, sphere(0.16, 10, 8), M('brass'), { p: [0, 8.85, 0] });
+      col.add({ type: 'box', x, z, hx: 1.3, hz: 1.3, rot: tw.rotation.y, y0: y - 1, y1: y + 9 });
+      this.clock = { x, z };
     } else if (id === 'fountain') {
       const cols = ['coral', 'butter', 'teal', 'lilac', 'mint', 'rose', 'sky', 'mustard'];
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; part(root, sphere(0.16, 10, 8), glowM(cols[i % cols.length], 'fl' + (i % cols.length)), { p: [6 + Math.cos(a) * 3.55, H(6, 10) + 0.55, 10 + Math.sin(a) * 3.55], cast: false }); }

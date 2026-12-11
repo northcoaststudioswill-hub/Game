@@ -35,7 +35,7 @@ export class Standing {
   friendMult() { const l = this.level(); return l >= 5 ? 1.2 : l >= 1 ? 1.1 : 1; }
   bizMult() { return this.level() >= 3 ? 1.1 : 1; }
   contractSlots() { return this.level() >= 3 ? 4 : 3; }
-  asksPerDay() { const l = this.level(); return l >= 3 ? 3 : l >= 1 ? 2 : 1; }
+  asksPerDay() { const l = this.level(); return (l >= 3 ? 3 : l >= 1 ? 2 : 1) + (this.game.projects && this.game.projects.isBuilt('clocktower') ? 1 : 0); }
   /** Add reputation; levels are checked straight away. */
   add(n, why) {
     if (!n) return; const st = this.st, before = this.level();

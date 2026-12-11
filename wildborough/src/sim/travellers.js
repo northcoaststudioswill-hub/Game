@@ -67,9 +67,9 @@ export class Travellers {
     const g = this.game, P = this.places(); if (P.length < 3) return;
     const starts = P.filter((q) => this.farFromPlayers(q.x, q.z, 38)); if (!starts.length) { t.wait = 15; return; }
     const seed = g.state.day * 97 + t.slot * 31 + Math.floor(Math.random() * 1000);
-    t.info = travellerLook(seed); t.visitor = null;
+    t.info = travellerLook(seed); t.visitor = null; t.seed = seed;
     const vis = g.friends && g.friends.pickVisitor(this.list.filter((o) => o !== t && o.active && o.visitor).map((o) => o.visitor));
-    if (vis) { t.info = vis.info; t.visitor = vis.id; }
+    if (vis) { t.info = { ...vis.info, name: vis.name }; t.visitor = vis.id; t.seed = vis.seed; }
     const taken = new Set(this.list.filter((o) => o !== t && o.active).map((o) => o.info.name));
     for (let k = FIRST.indexOf(t.info.name); !t.visitor && taken.has(t.info.name); k++) t.info.name = FIRST[(k + 1) % FIRST.length];
     if (t.ch) g.scene.remove(t.ch.root);
@@ -79,7 +79,7 @@ export class Travellers {
     t.stops = []; const n = 3 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) t.stops.push(pick(Math.random, P));
     t.wish = null; t.follow = null;
-    if (!t.visitor && Math.random() < 0.45) {
+    if ((!t.visitor || t.visitor[0] === 'h') && Math.random() < (t.visitor ? 0.6 : 0.45)) {
       const pl = g.world.places, far = Object.keys(GUIDE).filter((k) => pl[k] && Math.hypot(pl[k].x - t.pos.x, pl[k].z - t.pos.z) > 45);
       const buy = BUY.filter((k) => ITEMS[k]);
       if (far.length && Math.random() < 0.55) { const k = pick(Math.random, far); t.wish = { kind: 'guide', k, name: GUIDE[k], x: pl[k].x, z: pl[k].z }; }
@@ -92,8 +92,9 @@ export class Travellers {
     const g = this.game, I = t.info;
     t.talk = p; t.pause = Math.max(t.pause, 4); t.anim.play('wave', 1.3); t.ch.face.expression = 'happy'; t.exprT = 2;
     const line = t.met ? `${I.name}: "${pick(Math.random, ['Lovely place you have here.', 'Which way to the café again?', 'I\'ll tell everyone back home about this valley.', 'Mind how you go!'])}"` : `${I.name}, from ${I.from}: "${I.why}"`;
+    if (t.visitor && g.settlers && g.settlers.offer(t, p)) { t.met = true; return; }
+    if (t.wish && !t.wish.done) { t.met = true; this.wishTalk(t, p, line); if (!t.counted && g.skills) { t.counted = true; g.skills.gain(p, 'explorer', 1); } return; }
     t.met = true; if (t.visitor && g.friends) { g.friends.visitorTalk(t, p); return; }
-    if (t.wish && !t.wish.done) { this.wishTalk(t, p, line); if (!t.counted && g.skills) { t.counted = true; g.skills.gain(p, 'explorer', 1); } return; }
     g.toast(p, line); g.audio.sfx('tick');
     if (!t.counted && g.skills) { t.counted = true; g.skills.gain(p, 'explorer', 1); }
   }
@@ -114,6 +115,10 @@ export class Travellers {
   thanks(t, p, msg) {
     const g = this.game; t.anim.play('celebrate', 1.4); t.ch.face.expression = 'happy'; t.exprT = 2.5; g.audio.sfx('coin');
     g.toast(p, `😊 ${msg}`); if (g.standing) g.standing.add(1); if (g.skills) g.skills.gain(p, 'explorer', 3);
+    const H = g.state.helped || (g.state.helped = {}), h = H[t.seed] || (H[t.seed] = { name: t.info.name, from: t.info.from, n: 0, day: g.state.day });
+    h.n++; h.day = g.state.day;
+    if (h.n === 1 && !t.visitor) g.toast(p, `🧳 ${t.info.name} says they'll be back. (Travellers you help start visiting again.)`);
+    if (t.visitor && g.friends) g.friends.gain(t.visitor, p.slot, 1);
     g.bus.emit('travellerHelped', { p, name: t.info.name, from: t.info.from });
     p.rec.journal.unshift({ day: g.state.day, text: `Helped ${t.info.name}, a traveller from ${t.info.from}.` });
   }

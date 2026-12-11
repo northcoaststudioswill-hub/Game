@@ -67,12 +67,14 @@ export class Chronicle {
   get data() { const st = this.game.state; return st.chronicle || (st.chronicle = { list: [] }); }
   /** Add a line to the town's record. small: only for the Today list, not the newspaper. */
   note(icon, text, small) {
-    const L = this.data.list; L.unshift({ day: this.game.state.day, icon, text, small: !!small }); if (L.length > 40) L.length = 40;
+    const L = this.data.list; L.unshift({ day: this.game.state.day, icon, text, small: !!small }); if (L.length > 160) L.length = 160;
   }
   recent(n = 5) { const day = this.game.state.day; return this.data.list.filter((e) => e.day >= day - 1).slice(0, n); }
   /** For the Gazette: the notable things that happened yesterday. */
   yesterday(day) { return this.data.list.filter((e) => e.day === day - 1 && !e.small).slice(0, 4); }
   update(dt) { this.t -= dt; if (this.t > 0) return; this.t = 1; if (this.game.standing) this.game.standing.check(); }
+  /** For the Gazette's scrapbook: something notable from about a week, a month or a season ago. */
+  lookback(day) { for (const ago of [28, 7, 56, 14]) { const e = this.data.list.find((x) => x.day === day - ago && !x.small); if (e) return { ago, e }; } return null; }
   rows() {
     const R = this.recent(5); if (!R.length) return [];
     return R.map((e, i) => ({ head: i === 0 ? 'Around town' : undefined, label: `${e.icon} ${e.text}`, sub: e.day === this.game.state.day ? 'Today' : 'Yesterday' }));

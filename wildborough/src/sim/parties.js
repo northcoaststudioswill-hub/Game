@@ -34,11 +34,12 @@ const DUR = 210, MAXG = 12;
 const NO = ['has to work late', 'is under the weather', 'is visiting family', 'is elbow-deep in a repair', 'already promised the evening to someone', 'has lost the invitation (and the whole afternoon)', 'is stuck in a very long meeting'];
 const TUNE = [0, 4, 7, 12, 9, 7, 4, 7, 5, 9, 12, 14, 12, 9, 7, 4];
 const _w = new THREE.Vector3();
-const rival = (a, b) => { const A = NPC_BY_ID[a], B = NPC_BY_ID[b]; return !!(A && B && ((A.relations && A.relations[b] === 'rival') || (B.relations && B.relations[a] === 'rival'))); };
+let G_ = null; const rival = (a, b) => { if (G_ && G_.bonds) return G_.bonds.rivals(a, b); const A = NPC_BY_ID[a], B = NPC_BY_ID[b]; return !!(A && B && ((A.relations && A.relations[b] === 'rival') || (B.relations && B.relations[a] === 'rival'))); };
 const first = (s) => s.replace(/"[^"]*" /g, '').replace(/^(Mayor|Professor) /, '').split(' ')[0];
 
 export class Parties {
   constructor(game) {
+    G_ = game;
     this.game = game; this.party = null; this.pl = {};
     for (let i = 0; i < MAXG; i++) game.interactions.add({ id: 'party_g' + i, get loc() { return game.parties.party ? game.parties.party.loc : '-'; },
       pos: () => { const P = this.party, G = P && P.guests[i]; return G && G.shown ? { x: P.o.x + G.pos.x, y: 0, z: P.o.z + G.pos.z } : null; }, r: 2.3, prio: 1.2,
@@ -354,7 +355,8 @@ export class Parties {
     g.toast(null, `${P.T.icon} ${P.T.name} over: ${'★'.repeat(stars) || 'a quiet one'}. ${P.guests.length} guests.`, 'big');
     g.log && g.log(`${P.T.name} at ${g.houses.name(P.loc)}: ${stars} stars.`);
     if (g.cozy) g.cozy.tick('party');
-    g.bus.emit('partyDone', { stars, loc: P.loc });
+    if (g.bonds) for (const a of P.guests) for (const b of P.guests) if (a.id < b.id && !g.friends.isVisitor(a.id) && !g.friends.isVisitor(b.id)) g.bonds.nudge(a.id, b.id, 1 + stars * 1.5, 'a party');
+    g.bus.emit('partyDone', { stars, loc: P.loc, ids: P.guests.map((x) => x.id) });
   }
   // ------------------------------------------------------------ HUD
   hud(p) {

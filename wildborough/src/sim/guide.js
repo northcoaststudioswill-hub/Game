@@ -50,6 +50,7 @@ export function todayRows(g, p) {
   rows.push({ head: `${WEEKDAYS[w]} · ${dateText(day)} · ${fmtTime(h)}`, label: `🌤️ ${wx || 'Fair'}`, sub: g.weather ? `Tomorrow: ${g.weather.forecastText()}` : '' });
   // the town: your standing, who's asking for help, what's been happening
   if (g.standing) { const sr = g.standing.rows(p); rows.push(sr[0]); }
+  if (g.reminders) rows.push(...g.reminders.rows(p));
   if (g.asks) rows.push(...g.asks.rows(p));
   if (g.chronicle) rows.push(...g.chronicle.rows());
   const events = [];

@@ -49,11 +49,12 @@ export class Chatter {
   }
   free(n) { return n.visible && n.loc === 'world' && !n.talkingTo && !n.chatWith && (n.chatCool || 0) <= 0 && n.activity !== 'work' && n.activity !== 'sleep'; }
   start(a, b) {
-    const T = topics(this.g), topic = pick(T);
+    const bad = this.g.bonds && this.g.bonds.rivals(a.id, b.id), T = bad ? [[['😤', '🙄', '💢'], () => pick(['I am not discussing this again.', 'You would say that.', 'Some of us have work to do.', 'Hmph.'])]] : topics(this.g), topic = pick(T);
     const c = { a, b, t: 0, dur: 8 + Math.random() * 6, speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
     a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
   }
   end(c) {
+    if (this.g.bonds && c.t > 4) this.g.bonds.nudge(c.a.id, c.b.id, this.g.bonds.rivals(c.a.id, c.b.id) ? -1 : 1.2);
     for (const n of [c.a, c.b]) { n.chatWith = null; n.chatCool = 35 + Math.random() * 50; n.chatTalk = false; }
     if (c.bub.parent) c.bub.parent.remove(c.bub); this.chats.splice(this.chats.indexOf(c), 1);
   }
@@ -67,7 +68,7 @@ export class Chatter {
       const cand = g.npcs.list.filter((n) => this.free(n) && n.lod === 0);
       outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
         const a = cand[i], b = cand[j];
-        if (dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) < 4.5 && Math.random() < 0.5) { this.start(a, b); break outer; }
+        if (dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) < 4.5 && Math.random() < (g.bonds ? Math.min(0.9, Math.max(0.06, (g.bonds.get(a.id, b.id) + 45) / 110)) : 0.5)) { this.start(a, b); break outer; }
       }
     }
     for (const c of this.chats.slice()) {

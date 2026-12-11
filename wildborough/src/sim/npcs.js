@@ -11,22 +11,43 @@ const SPEED = { energetic: 1.75, bouncy: 1.7, bold: 1.55, calm: 1.35, shy: 1.3, 
 export class NPCs {
   constructor(game) {
     this.game = game; this.list = []; this.byId = {};
-    const r = rng(77);
-    for (const def of NPCS) {
-      const ch = createCharacter({ ...def.look, name: def.name });
-      const n = { def, id: def.id, ch, anim: new Animator(ch), pos: new THREE.Vector3(), yaw: r() * 6, target: null, activity: 'idle', speed: 0, visible: true, lod: 0, acc: 0, stuck: 0, wanderT: 0, greetT: 0, reactT: 0, talkingTo: null, startT: 0 };
-      game.scene.add(ch.root);
-      this.list.push(n); this.byId[def.id] = n;
-      // talk interaction
-      game.interactions.add({ id: 'npc_' + def.id, pos: () => (n.visible && n.loc === 'world' ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : n.visible && n.loc ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : null), r: 2.4, prio: 0.5,
-        get loc() { return n.loc || 'world'; }, label: () => (n.visible ? `Talk to ${def.name.replace(/".*" /, '')}` : null), act: (p) => game.dialogue.open(p, n) });
-    }
+    this.r = rng(77);
+    for (const def of NPCS) this.spawn(def);
     this.placeAll(true);
+  }
+  spawn(def) {
+    const game = this.game, r = this.r;
+    const ch = createCharacter({ ...def.look, name: def.name });
+    const n = { def, id: def.id, ch, anim: new Animator(ch), pos: new THREE.Vector3(), yaw: r() * 6, target: null, activity: 'idle', speed: 0, visible: true, lod: 0, acc: 0, stuck: 0, wanderT: 0, greetT: 0, reactT: 0, talkingTo: null, startT: 0 };
+    game.scene.add(ch.root);
+    this.list.push(n); this.byId[def.id] = n;
+    // talk interaction
+    game.interactions.add({ id: 'npc_' + def.id, pos: () => (n.visible && n.loc === 'world' ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : n.visible && n.loc ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : null), r: 2.4, prio: 0.5,
+      get loc() { return n.loc || 'world'; }, label: () => (n.visible ? `Talk to ${def.name.replace(/".*" /, '')}` : null), act: (p) => game.dialogue.open(p, n) });
+    return n;
+  }
+  /** A new resident, mid-game (settlers). */
+  add(def) {
+    if (this.byId[def.id]) return this.byId[def.id];
+    if (!NPC_BY_ID[def.id]) { NPCS.push(def); NPC_BY_ID[def.id] = def; }
+    const n = this.spawn(def); this.rec(def.id); this.place(n, true); return n;
+  }
+  remove(id) {
+    const n = this.byId[id]; if (n) { this.game.scene.remove(n.ch.root); this.list.splice(this.list.indexOf(n), 1); delete this.byId[id]; }
+    this.game.interactions.remove('npc_' + id);
+    const k = NPCS.findIndex((d) => d.id === id); if (k >= 0) NPCS.splice(k, 1); delete NPC_BY_ID[id];
   }
   rec(id) { const s = this.game.state.npcs; return s[id] || (s[id] = { friendship: [0, 0], memories: [], employer: null, mood: 0.6, chatDay: [-1, -1] }); }
   load() { for (const n of this.list) this.rec(n.id); this.placeAll(true); }
   save() { /* state is live in game.state.npcs */ }
-  remember(id, text) { const r = this.rec(id); r.memories.unshift({ day: this.game.state.day, text }); r.memories.length = Math.min(6, r.memories.length); }
+  /** o.own: something that happened to them (not gossip); o.w ≥ 2: they'll still bring it up weeks later. */
+  remember(id, text, o = {}) {
+    const r = this.rec(id), m = { day: this.game.state.day, text }; if (o.own) m.own = true; if (o.w) m.w = o.w;
+    r.memories.unshift(m); r.memories.length = Math.min(6, r.memories.length);
+    if ((o.w || 0) >= 2) { const K = r.keep || (r.keep = []); K.unshift({ ...m, said: 0 }); if (K.length > 12) K.length = 12; }
+  }
+  /** An older memory worth bringing up again (a week or more ago, not mentioned recently). */
+  keepsake(id) { const r = this.rec(id), day = this.game.state.day, K = (r.keep || []).filter((m) => day - m.day >= 7 && day - (m.saidDay || -99) >= 10); return K.length ? K[Math.floor(Math.random() * K.length)] : null; }
   rememberAll(text, filter) { for (const n of this.list) if (!filter || filter(n)) this.remember(n.id, text); }
   befriend(id, slot, amt) { const r = this.rec(id), pl = this.game.players[slot]; if (amt > 0 && pl && this.game.kitchen && this.game.kitchen.has(pl, 'charm')) amt *= 2; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'charm')) amt *= 1.25; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'warm')) amt *= 1.1; if (amt > 0 && this.game.standing) amt *= this.game.standing.friendMult(); if (amt > 0 && this.game.projects && this.game.projects.isBuilt('gardens')) amt *= 1.1; const before = r.friendship[slot] || 0; r.friendship[slot] = clamp(before + amt, 0, 10); if (this.game.friends && amt > 0) this.game.friends.levelUp(id, slot, before, r.friendship[slot]); }
   scheduleEntry(n) {
@@ -48,8 +69,9 @@ export class NPCs {
     if (act === 'eat' && pl.building) return { x: pl.x + (n.def.id.length % 3 - 1) * 1.4, z: pl.z + 1.2, loc: 'world' };
     return { x: pl.x, z: pl.z, loc: 'world', wander: act === 'stroll' ? 7 : 1.5, sit: act === 'sit' };
   }
-  placeAll(snap) {
-    for (const n of this.list) {
+  placeAll(snap) { for (const n of this.list) this.place(n, snap); }
+  place(n) {
+    {
       const e = this.scheduleEntry(n); const d = this.destination(n, e);
       n.entry = e; n.dest = d; n.activity = e[2];
       const off = (n.id.charCodeAt(0) % 5 - 2) * 0.7;

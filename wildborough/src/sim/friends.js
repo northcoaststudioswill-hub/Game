@@ -49,8 +49,15 @@ const FAV_NAME = { rested: 'well rested', steady: 'steady', charm: 'charming', s
 export class Friends {
   constructor(game) {
     this.game = game; this.comps = [];
-    this.vis = VISITOR_SEEDS.map((seed, i) => { const info = travellerLook(seed), r = rng(seed * 3 + 1), it = INTERESTS.slice(), ints = [], likes = []; while (ints.length < 3) ints.push(it.splice(Math.floor(r() * it.length), 1)[0]); const gf = GIFT_FOODS.slice(); while (likes.length < 2 && gf.length) likes.push(gf.splice(Math.floor(r() * gf.length), 1)[0]); return { id: 'v' + i, seed, info, name: info.name, ints, likes }; });
+    this.mkVis = (seed, id) => { const info = travellerLook(seed), r = rng(seed * 3 + 1), it = INTERESTS.slice(), ints = [], likes = []; while (ints.length < 3) ints.push(it.splice(Math.floor(r() * it.length), 1)[0]); const gf = GIFT_FOODS.slice(); while (likes.length < 2 && gf.length) likes.push(gf.splice(Math.floor(r() * gf.length), 1)[0]); return { id, seed, info, name: info.name, ints, likes }; };
+    this.vis = VISITOR_SEEDS.map((seed, i) => this.mkVis(seed, 'v' + i));
     this.visBy = Object.fromEntries(this.vis.map((v) => [v.id, v]));
+  }
+  /** Travellers you've helped join the people who keep coming back (state.helped, keyed by seed). */
+  syncVis() {
+    const H = this.game.state.helped || {};
+    for (const [seed, h] of Object.entries(H)) { const id = 'h' + seed; if (this.visBy[id] || h.settled) continue; const v = this.mkVis(+seed, id); v.name = h.name || v.name; this.vis.push(v); this.visBy[id] = v; }
+    this.vis = this.vis.filter((v) => !(v.id[0] === 'h' && H[v.id.slice(1)] && H[v.id.slice(1)].settled)); this.visBy = Object.fromEntries(this.vis.map((v) => [v.id, v]));
   }
   get data() {
     const st = this.game.state, d = st.friends || (st.friends = {});
@@ -58,7 +65,7 @@ export class Friends {
     return d;
   }
   // ------------------------------------------------------------ people (residents and travellers behind one shape)
-  isVisitor(id) { return typeof id === 'string' && /^v\d+$/.test(id); }
+  isVisitor(id) { return typeof id === 'string' && /^[vh]\d+$/.test(id); }
   vrec(id) { const D = this.data.visitors; return D[id] || (D[id] = { f: [0, 0], chat: [-1, -1], met: 0, seen: -1 }); }
   person(id) {
     if (this.isVisitor(id)) { const v = this.visBy[id]; return { id, visitor: true, name: v.name, first: v.name, likes: v.likes, ints: v.ints, look: v.info.look, from: v.info.from, why: v.info.why }; }
@@ -209,7 +216,7 @@ export class Friends {
   }
   // ------------------------------------------------------------ travellers who keep coming back
   pickVisitor(activeIds) {
-    if (Math.random() > 0.55) return null;
+    this.syncVis(); if (Math.random() > 0.55) return null;
     const free = this.vis.filter((v) => !activeIds.includes(v.id)); return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
   visitorTalk(t, p, back) {
@@ -224,7 +231,7 @@ export class Friends {
   }
   // ------------------------------------------------------------ device tab
   rows(p) {
-    const g = this.game, slot = p.slot, rows = [], d = this.data;
+    this.syncVis(); const g = this.game, slot = p.slot, rows = [], d = this.data;
     const list = NPCS.map((n) => [n, this.f(n.id, slot)]).sort((a, b) => b[1] - a[1]);
     const nf = list.filter(([, f]) => f >= 4).length;
     rows.push({ head: `Friends · ${nf}/${NPCS.length} residents`, label: '🎉 Host a party', sub: g.parties ? g.parties.summary() : '', fn: () => g.parties && g.parties.fromDevice(p) });
@@ -234,7 +241,7 @@ export class Friends {
       const talks = [...new Set([...K.ints, ...(lv >= 4 ? n.interests : [])])];
       const where = lv >= 3 && N ? (N.visible ? (N.loc === 'world' ? `Out and about (${Math.round(Math.hypot(N.pos.x - p.pos.x, N.pos.z - p.pos.z))} m)` : `Indoors: ${N.loc}`) : 'At home') : '';
       rows.push({ label: `${LEVELS[lv][2]} ${first(n.name)} ${hearts(f)}`, right: LEVELS[lv][1],
-        sub: [n.role, bd ? `Birthday ${dateText(1 + (bd[0] * 28) + bd[1] - 1)}` : '', loves.length ? `Loves ${loves.slice(0, 3).join(', ')}` : '', talks.length ? `Talks about ${talks.slice(0, 3).join(', ')}` : (lv < 4 ? 'Spend time together to learn more' : ''), where].filter(Boolean).join(' · '),
+        sub: [n.role, lv >= 2 && g.bonds ? g.bonds.summary(n.id) : '', bd ? `Birthday ${dateText(1 + (bd[0] * 28) + bd[1] - 1)}` : '', loves.length ? `Loves ${loves.slice(0, 3).join(', ')}` : '', talks.length ? `Talks about ${talks.slice(0, 3).join(', ')}` : (lv < 4 ? 'Spend time together to learn more' : ''), where].filter(Boolean).join(' · '),
         fn: () => { if (lv >= 3 && N && N.visible && N.loc === 'world') { p.rec.pin = { x: N.pos.x, z: N.pos.z, name: first(n.name) }; g.toast(p, `📍 ${first(n.name)} pinned on your compass.`); } else g.toast(p, lv < 3 ? `Become friends with ${first(n.name)} to see where they are.` : `${first(n.name)} is indoors right now.`); } });
     });
     const met = this.vis.filter((v) => (d.visitors[v.id] || {}).met);

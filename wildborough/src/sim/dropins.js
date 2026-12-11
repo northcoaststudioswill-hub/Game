@@ -143,7 +143,7 @@ export class DropIns {
     const p = V.p;
     g.friends.gain(V.id, p.slot, 0.2);
     g.bus.emit('dropIn', { p, id: V.id, tea: V.tea });
-    g.npcs.remember(V.id, `I popped round to see ${p.name}'s place – ${V.tea ? 'they made me a lovely cup of tea' : 'what a nice home'}`);
+    g.npcs.remember(V.id, `I popped round to see ${p.name}'s place – ${V.tea ? 'they made me a lovely cup of tea' : 'what a nice home'}`, { own: true, w: 2 });
     if (!quiet) {
       g.audio.sfx('door');
       if (Math.random() < 0.4) { const k = pick(GIFTS.filter((x) => ITEMS[x])); if (k) { p.give(k, 1); g.toast(p, `🎁 ${V.P.first} left you a little something: ${ITEMS[k].name}.`); } }

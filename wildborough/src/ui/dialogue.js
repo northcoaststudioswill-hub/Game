@@ -54,6 +54,7 @@ export class Dialogue {
     const key = 'story' + stage;
     if (stage !== undefined && !rec[key]) { rec[key] = true; line = L.story[stage]; }
     else if (rec.memories.length && rec.memories[0].day >= st.day - 1 && !rec.memories[0].said) { rec.memories[0].said = true; line = this.memoryLine(n, rec.memories[0]); }
+    else if (metMe && Math.random() < 0.3 && g.npcs.keepsake(n.id)) { const k = g.npcs.keepsake(n.id); k.saidDay = st.day; line = this.recall(n, k, p); }
     else line = pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet);
     const bday = g.calendar && g.calendar.greeting(n, p); if (bday) line = bday;
     if (!metMe) g.npcs.befriend(n.id, p.slot, 0.5);
@@ -62,8 +63,14 @@ export class Dialogue {
     p.anim.play('gesture', 1); n.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2);
     g.audio.sfx('creature');
   }
+  recall(n, m, p) {
+    const ago = this.game.state.day - m.day, when = ago >= 56 ? 'ages ago' : ago >= 28 ? 'last month' : ago >= 14 ? 'a couple of weeks back' : 'last week';
+    const t = m.text.replace(new RegExp('^' + p.name + ' '), 'you ').replace(new RegExp(' ' + p.name + '( |$)'), ' you$1');
+    return pick(Math.random, [`I was just thinking about ${when}, when ${t}. That meant a lot.`, `Do you remember ${when}? ${t.charAt(0).toUpperCase() + t.slice(1)}. I still smile about it.`, `${when.charAt(0).toUpperCase() + when.slice(1)}, ${t}. I haven't forgotten.`]);
+  }
   memoryLine(n, m) {
     const t = m.text;
+    if (m.own) return pick(Math.random, [`You know what? ${t.charAt(0).toUpperCase() + t.slice(1)}.`, `I've been meaning to say – ${t}.`]);
     return pick(Math.random, [`I heard ${t}. The whole town's talking.`, `So – ${t}? Wildborough hasn't had news like that in years.`, `Word is ${t}. Is it true?`]);
   }
   hearts(f = 0) { return ' · ' + '♥'.repeat(Math.floor(f / 2)) + '♡'.repeat(Math.max(0, 5 - Math.floor(f / 2))); }
@@ -117,7 +124,9 @@ export class Dialogue {
     const L = n.def.lines;
     if (rec.chatDay[p.slot] !== st.day) { rec.chatDay[p.slot] = st.day; g.npcs.befriend(n.id, p.slot, 0.5); }
     const pool = [...L.work, ...L.greet];
-    const rel = Object.entries(n.def.relations || {}); if (rel.length) { const [who, how] = pick(Math.random, rel); const other = g.npcs.byId[who]; if (other) pool.push(`${other.def.name.split(' ')[0]}? My ${how}. ${how.includes('rival') ? 'Don\'t get me started.' : 'Say hello for me.'}`); }
+    const rel = Object.entries(n.def.relations || {}); if (rel.length) { const [who, how] = pick(Math.random, rel); const other = g.npcs.byId[who]; if (other) { const nm = other.def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor) /, '').split(' ')[0], b = g.bonds ? g.bonds.get(n.id, who) : (how.includes('rival') ? -40 : 40), was = g.bonds ? g.bonds.base(n.id, who) : b;
+      pool.push(b < -25 ? `${nm}? Don't get me started.` : was < -25 ? `${nm} and I are getting on, believe it or not. Took us long enough.` : b >= 50 ? `${nm}? My ${how}. I'd be lost without them.` : `${nm}? My ${how}. Say hello for me.`); } }
+    if (g.bonds) { const w = g.bonds.worst(n.id); if (w && g.npcs.byId[w] && !rel.some(([x]) => x === w)) pool.push(`I don't know what it is about ${g.npcs.byId[w].def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor) /, '').split(' ')[0]}. We just rub each other up the wrong way.`); }
     if (n.def.interests.includes('wildlife') && st.wildlife.residents.length) pool.push(`How are the creatures at your sanctuary? ${st.wildlife.residents.length} residents now, I hear.`);
     if (g.weather) { const wr = g.weather.remark(); if (wr.length) pool.push(...wr, ...wr); }
     p.dialog.text = pick(Math.random, pool.filter((x) => x !== p.dialog.text));
