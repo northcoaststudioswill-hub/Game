@@ -539,3 +539,4 @@ Everyone now stands on the figure Tender was built on. The old rounded body is n
 - **Throw re-checked** on the current build: reach, haul, hip turn, back to guard; the grey shape in the old strip is gone.
 - **Fight checks in `tests/`** (serve `prototype/` on 8765, run from there): `fight-feel.cjs` (six PASS/FAIL checks on how strikes land), `fight-strips.cjs` (a studio strip per move, stance to stance), `fight-shots.cjs` (the autopilot in a real fight through the game camera; add `phone` for an iPhone in landscape). `tests/bot.js` is the autopilot they share.
 
+- **Regression after the patches (11 Dec).** UI suite 130/130 (four checks were out of date, not the game: the title now comes up after the opening flight, there are 23 chapters, and a finished tug checklist swaps in the first-week list). Chapter One played by the autopilot from the airlock to the end card: 24 down, no deaths, no errors.
