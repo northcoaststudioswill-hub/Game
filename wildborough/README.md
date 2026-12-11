@@ -309,6 +309,19 @@ without pausing the other. One simulation runs the whole world.
   stargaze through the brass telescope at the Ridge Overlook after dark to fill a 12-constellation star chart.
   The device's new **Cozy** tab shows a daily Cozy Card of four small things to do; finishing it pays a reward that
   grows with your streak.
+* **Community Park** (`sim/park.js`, `sim/courts.js`): a levelled green east of the harbour road, through a signed
+  gate, with paths to everything:
+  * **Tennis and pickleball courts.** Talk to Marlo (tennis, first to 5) or Dot (pickleball, first to 7), or use
+    the court sign. You play the west side: run to the glowing ring where the ball will land, press Interact to
+    swing, and move sideways as you hit to steer the shot. Two bounces, out, or into the net loses the point.
+    Winning pays ◈50 / ◈40 for the first win of the day. In co-op the second player can take the far side.
+  * **Animal park.** A fenced paddock with two sheep, two goats, a pig, three hens and two rabbits. Pet each once a
+    day, or buy feed from the dispenser (◈3) and they follow you for it. Friends (three hearts of affection) give
+    a gift each morning: wool, milk, a truffle, eggs or clover. Eggs, milk and truffles also count as valley-fresh
+    ingredients for Tidewater Kitchen.
+  * **Swings** (jump to leap off), an **ice-cream kiosk** (◈6, restores two hearts), benches and flowerbeds.
+  * The Cozy tab lists court wins and animal friendships, and the Cozy Card can ask for a match, petting three
+    animals, a go on the swings or an ice cream.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -323,7 +336,8 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie),
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
-              diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card)
+              diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
+              park (community park, animal park, swings), courts (tennis + pickleball)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

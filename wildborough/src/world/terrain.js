@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { M, col, seasonUniforms, SEASON_GLSL } from '../render/materials.js';
 import { fbm, noise2, smoothstep, clamp, lerp, segDist } from '../core/util.js';
-import { WORLD, ROADS, ROAD_WIDTH, LANE_WIDTH, PADS, BUILDINGS } from './layout.js';
+import { WORLD, ROADS, ROAD_WIDTH, LANE_WIDTH, PADS, BUILDINGS, COMMONS } from './layout.js';
 
 const S = WORLD.size, HALF = S / 2, RES = 2; // metres per grid cell
 const N = S / RES + 1;
@@ -52,6 +52,7 @@ for (const b of BUILDINGS) {
   else if (q.d > 0.5) pts.push([q.x, q.z]);
   LANES['lane_' + b.id] = pts;
 }
+for (const [k, pts] of Object.entries(COMMONS.paths)) LANES['lane_' + k] = pts;
 // Road centre heights are smoothed along the path so slopes stay drivable.
 const roadProfiles = {};
 const ALL_ROADS = { ...ROADS, ...LANES };

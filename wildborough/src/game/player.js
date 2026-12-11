@@ -42,7 +42,7 @@ export class Player {
     this.rig.first = true; this.rig.yaw = this.yaw + Math.PI; this.anim.snap = true; this.mode = 'foot';
   }
   showHeld() {
-    const want = this.carry ? (this.carry.prop || 'cargoBox') : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
+    const want = this.carry ? (this.carry.prop || 'cargoBox') : this.sportProp ? this.sportProp : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
     if (this.heldType === want) return;
     this.heldType = want;
     if (!want) { holdProp(this.ch, null); return; }
@@ -165,7 +165,7 @@ export class Player {
     const ctx = { speed: this.mode === 'swim' ? hs : hs, grounded: this.grounded || this.mode === 'swim', vy: this.vel.y, turn, crouch: this.windup > 0 ? 1 : 0, carry: !!this.carry || !!(this.dTray && this.dTray.length) };
     ctx.state = this.mode === 'swim' ? 'swim' : this.mode === 'glide' ? 'glide' : 'loco';
     if (this.emote === 'sit') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
-    if (this.emote === 'bench') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
+    if (this.emote === 'bench' || this.emote === 'swing') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
     if (this.grounded && this.loc === 'world' && hs < 3) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
       ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);

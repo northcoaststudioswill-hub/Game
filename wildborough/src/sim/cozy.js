@@ -41,6 +41,10 @@ const TASKS = {
   fish: { icon: '🎣', text: 'Catch a fish' },
   forage: { icon: '🍄', text: 'Forage 3 things', need: 3 },
   cook: { icon: '🍳', text: 'Cook a meal at a stove' },
+  match: { icon: '🎾', text: 'Play a match at the community park' },
+  animals: { icon: '🐑', text: 'Pet 3 animals at the animal park', need: 3 },
+  swing: { icon: '🛝', text: 'Have a go on the park swings' },
+  icecream: { icon: '🍦', text: 'Treat yourself to an ice cream at the park' },
 };
 
 export class Cozy {
@@ -230,6 +234,7 @@ export class Cozy {
       const dd = D.data;
       rows.push({ head: 'Tidewater Kitchen', label: dd.owned ? `${D.levelName()} · reputation ${dd.rep}` : `For sale by the harbour road · ${fmtMoney(800)}`, sub: dd.owned ? `${dd.shifts} shifts · ${dd.served} guests · ${fmtMoney(dd.earned)} taken · larder ${dd.larder.fresh} fresh` : 'Take it over and run order-rush shifts for coins and tips.', fn: () => { p_pin(g, D); } });
     }
+    if (g.park) rows.push(...g.park.rows());
     rows.push({ head: 'Around town', label: '🪑 Benches · 🦆 Park pond · 🧺 Picnic blanket · 🔭 Overlook telescope · 🌷 Flowerbeds', sub: 'Little things to do whenever you like.' });
     return rows;
   }

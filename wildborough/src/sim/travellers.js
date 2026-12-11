@@ -22,7 +22,7 @@ const WHY = [
   'My aunt grew up here. I wanted to see it.', 'Just passing through – though I might stay another night.', 'The fishing is meant to be wonderful off your pier.',
   'Chasing a rumour about glowing mushrooms.', 'I collect postcards. This valley needs more of them.', 'Delivering a parcel. To whom, I\'ve quite forgotten.',
 ];
-const STOPS = ['plaza', 'park', 'beach', 'pier', 'cafe', 'bakery', 'market', 'inn', 'library', 'workshop', 'clinic', 'florist', 'boutique'];
+const STOPS = ['plaza', 'park', 'commons', 'commons', 'beach', 'pier', 'cafe', 'bakery', 'market', 'inn', 'library', 'workshop', 'clinic', 'florist', 'boutique'];
 const SPEED = { energetic: 1.7, bouncy: 1.65, bold: 1.5, calm: 1.3, shy: 1.25, sly: 1.4, elderly: 1.0 };
 
 export function travellerLook(seed) {

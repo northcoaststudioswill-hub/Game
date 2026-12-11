@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GroundCover } from './groundcover.js';
 import { createTerrain, ROAD_POINTS } from './terrain.js';
 import { CollisionWorld } from './collision.js';
-import { BUILDINGS, PROPS, PLACES, ZONES, WORLD, PADS, DISCOVERIES } from './layout.js';
+import { BUILDINGS, PROPS, PLACES, ZONES, WORLD, PADS, DISCOVERIES, COMMONS } from './layout.js';
 import { createBuilding } from '../gen/building.js';
 import { createProp } from '../gen/props.js';
 import { createTree, createShrub, createRock, createFlowers, createGrass, createCrystal } from '../gen/nature.js';
@@ -74,7 +74,7 @@ export function createWorld(scene) {
   const root = group(scene, { name: 'world' });
   root.add(terrain.mesh, terrain.roads, terrain.water);
   const H = terrain.height;
-  const occupied = []; // [x,z,r] for scatter avoidance
+  const occupied = [[COMMONS.x, COMMONS.z, COMMONS.r + 2]]; // [x,z,r] for scatter avoidance
 
   // ---- buildings
   const buildings = {};
@@ -180,6 +180,7 @@ export function createWorld(scene) {
   // ---- ground cover: dense grass + wildflowers near players, kept off buildings, props, plaza and paving
   const blocked = (x, z) => {
     if (dist(x, z, 6, 10) < 15.8 || dist(x, z, -132, -184) < 21.2) return true;
+    for (const [bx, bz, hx, hz] of COMMONS.bare) if (Math.abs(x - bx) < hx && Math.abs(z - bz) < hz) return true;
     const list = col.grid.get(col.key(Math.floor(x / 16), Math.floor(z / 16))); if (!list) return false;
     let gy = null;
     for (const c of list) {

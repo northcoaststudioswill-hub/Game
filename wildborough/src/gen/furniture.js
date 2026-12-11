@@ -460,3 +460,16 @@ F.picnic = (g, c) => {
   part(g, cyl(0.16, 0.16, 0.02, 16), M('porcelain', 'white'), { p: [-0.5, 0.04, 0.2] });
   part(g, sphere(0.06, 10, 8), M('ceramic', 'rose'), { p: [-0.5, 0.08, 0.2] });
 };
+// ---------- community park sports (held in the grip: long axis +y) ----------
+F.racket = (g, c) => {
+  part(g, cyl(0.022, 0.026, 0.34, 8), M('wood', c.color || 'clay'), { p: [0, 0.1, 0] });
+  part(g, torus(0.17, 0.018, 6, 22), M('enamel', c.color2 || 'coral'), { p: [0, 0.47, 0], s: [0.85, 1.15, 1] });
+  part(g, cyl(0.15, 0.15, 0.006, 20), M('glass', 'white'), { p: [0, 0.47, 0], r: [Math.PI / 2, 0, 0], s: [0.85, 1, 1.15], cast: false });
+  part(g, cyl(0.014, 0.014, 0.1, 6), M('enamel', c.color2 || 'coral'), { p: [-0.035, 0.3, 0], r: [0, 0, 0.3] });
+  part(g, cyl(0.014, 0.014, 0.1, 6), M('enamel', c.color2 || 'coral'), { p: [0.035, 0.3, 0], r: [0, 0, -0.3] });
+};
+F.paddle = (g, c) => {
+  part(g, cyl(0.022, 0.024, 0.2, 8), M('wood', 'clay'), { p: [0, 0.06, 0] });
+  part(g, roundedBox(0.24, 0.3, 0.025, 0.07), M('enamel', c.color || 'teal'), { p: [0, 0.31, 0] });
+  part(g, roundedBox(0.16, 0.2, 0.03, 0.05), M('enamel', 'butter'), { p: [0, 0.31, 0] });
+};
