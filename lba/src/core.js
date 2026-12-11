@@ -33,7 +33,7 @@ const DEG=Math.PI/180;
    (power, speed, health, weapon class), so nobody's balance was invented from nothing. */
 const WCL={sword:{d:1,s:1},heavy:{d:1.22,s:1.17},long:{d:.95,s:1.1},short:{d:.9,s:.86},fist:{d:.92,s:.8}};
 /* Ruby and Saphhy are toddlers: smaller than everybody (Will, Dec 11). The fighter's own sizes times this. */
-const KIDS={ruby:.72,saphhy:.74};
+const KIDS={ruby:.72,saphhy:.74,/* Will, twenty-eighth pass: "make Thornback and their counterpart just a little smaller, so they're not so massive." Both stand about 1.15 now (were 1.26 and 1.30). Ours: looks only. */thorn:.91,merv:.885};
 /* what they bunt with, where Will has said so himself (11 Dec: Louie holds a big bag of pate) */
 const BATS={louie:['pate','BIG BAG OF PATE']};
 const CHX={};
@@ -112,6 +112,13 @@ const ARENAS=[
  {id:'living',name:'THE LIVING ROOM',sub:"SHOES OFF. LOUIE'S BED IS NOT A BASE.",hw:5.2,depth:10.4,back:2.3,ceil:2.7,fric:2.3,bnc:.42,hr:'walls',
   hrText:'OFF THE WALL',rules:['HOME RUN: any fair wall of the house, on the fly.','The couch is in play. So is the lamp.','A ball that rolls to a wall is a ground rule double.'],
   obs:[{x0:3.5,x1:5.2,z0:-9.3,z1:-6.2,h:.85,n:'the couch'},{x0:-5.2,x1:-4.5,z0:-9.0,z1:-6.6,h:.75,n:'the TV stand'},{x0:-1.0,x1:1.0,z0:-10.4,z1:-9.75,h:1.1,n:'the bookshelf'},{x0:-4.98,x1:-4.02,z0:-5.02,z1:-3.38,h:.46,n:'the coffee table'}]}];
+/* BIGGER ROOMS (twenty-eighth pass). Will: "the fields need to be wider and deeper, but we need to keep the gameplay speed the same."
+   The bases, the mound and every speed stay as they were; the walls move out. The numbers above are the rooms as first built (kept as hw0, d0 so the
+   furniture, which was placed by hand against the old walls, can be carried out with them: RMX and RMZ say where an old spot is now). */
+const GROW={basement:{w:1.6,d:2.8,xt:3.3,zt:-9.8},sidelot:{w:1.6,d:3.0,xt:3.3,zt:-10.0},living:{w:1.6,d:2.8,xt:3.3,zt:-9.5}};
+const RMX=(A,x)=>Math.abs(x)>=A.xt&&Math.abs(x)<=A.hw0+.06?x+Math.sign(x)*A.gw:x,RMZ=(A,z)=>z<=A.zt&&z>=-A.d0-.06?z-A.gd:z;
+ARENAS.forEach(A=>{const G=GROW[A.id];A.hw0=A.hw;A.d0=A.depth;A.gw=G.w;A.gd=G.d;A.xt=G.xt;A.zt=G.zt;A.hw+=G.w;A.depth+=G.d;
+ A.obs.forEach(o=>{const cx=(o.x0+o.x1)/2,cz=(o.z0+o.z1)/2,dx=RMX(A,cx)-cx,dz=RMZ(A,cz)-cz;o.x0+=dx;o.x1+=dx;o.z0+=dz;o.z1+=dz})});
 const ARX={};ARENAS.forEach(a=>ARX[a.id]=a);
 
 /* ---- pitches ---- T is seconds to the plate at full windup, arc is loft, brk is late sideways break */
@@ -133,7 +140,7 @@ const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'AIMED',d
 const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher. minus is the third base side */
 
 /* tunables */
-const TUNE={tie:.28,kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1,snag:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:.92,spw:.45,
+const TUNE={tie:.28,kind:{pop:1,chop:1,nub:1,bloop:1,line:1,spin:1,muff:1,snag:1},run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.83,sball:.74,sfric:1.8,spow:1.12,spw:.45,win:{w:1.12,hum:[1.55,1.25,1.08],pf:.036,curve:1.5},
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
 /* =====================================================================
@@ -310,13 +317,15 @@ class Game{
  bunt(type){
   if(this.phase!=='flight'||this.bunted||this.u>1.16)return null;this.bunted=true;
   const b=this.batter,F=this.F,st=this.st(b),sup=this.superOn,dt=(this.u-1)*this.T;
-  const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1)*(this.strikes>0&&QK(this.pitcher())==='squeeze'?.85:1)*(this.pcount===1&&QK(b)==='fore'?1.2:1),pw=.03*k*(this.solo&&type==='power'?TUNE.spw:1),ww=(type==='power'?(this.solo?.1:.125):type==='aim'?.15:.165)*k;
+  /* THE TIMING WINDOW, LOOSENED (twenty-eighth pass). Will: "it just felt like a lot of duds, not a lot of connections ... loosen the timing window a little bit for bunts." A first increment, all in TUNE.win:
+     w: every window a little wider. hum: wider again for a person, by level. pf: the perfect window. curve: how fast a bunt goes bad as it gets off time (1 was a straight line; higher forgives the small misses). */
+  const W=TUNE.win,easy=this.off.human?W.hum[this.diff]:1,k=W.w*(sup?2:1)*easy*(this.fire[b.id]?1.25:1)*(this.strikes>0&&QK(this.pitcher())==='squeeze'?.85:1)*(this.pcount===1&&QK(b)==='fore'?1.2:1),pw=W.pf*k*(this.solo&&type==='power'?TUNE.spw:1),ww=(type==='power'?(this.solo?.1:.125):type==='aim'?.15:.165)*k;
   const dx=Math.max(0,Math.abs(F.x)-this.zone.x),dy=Math.max(0,this.zone.y0-F.y,F.y-this.zone.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
   const res={type,dt,ww,pw,loc,perfect:false,q:0,whiff:false,sup,ch:b.id,cnt:[this.balls,this.strikes],aim:this.batAim,inz:loc<.001,first:this.pcount===1};
   this.bat={type,t:this.time};
   if(sup){this.superOn=false;this.off.hype=0}
   if(ad>ww||loc>.3){res.whiff=true;this.emit('bunt',res);return res}
-  const tq=1-ad/ww;res.perfect=ad<=pw&&loc<.04;
+  const tq=1-Math.pow(ad/ww,W.curve);res.perfect=ad<=pw&&loc<.04;
   const hz=loc<.001?hotCold(b)[TRK.cell(this,F.x,F.y)]||0:0;res.hz=hz;
   const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch)*(hz>0?1.14:hz<0?.84:1),0,1);
   /* Will: "way too many hits are just line drives back to the pitcher." Nobody bunts it straight back on purpose. With the aim in the middle the ball goes with the pitch:
@@ -414,9 +423,9 @@ class Game{
  startLive(res){
   const B=this.ball;B.st='loose';B.grounded=false;B.touched=false;B.fair=null;B.rollT=0;this.live={t:0,res,idle:0,cmd:null,cmdT:0,stretchAsk:false,assign:0,stretchChk:-1,held:0};
   this.pending=0;this.nullify=false;this.result=null;this.outs0=this.outs;
-  for(const r of this.runners){r.st='run';if(r.isBatter){r.target=1;r.delay=TUNE.startDelay[res.type]}else{r.target=r.origin+1;r.delay=.12+rnd(.1)}r.held=false;if(QK(this.pitcher())==='charge')r.delay+=.09}
+  for(const r of this.runners){r.st='run';if(r.isBatter){r.target=1;r.delay=TUNE.startDelay[res.type]}else{r.target=r.origin+1;r.delay=.12+rnd(.1)}r.held=false;if(QK(this.pitcher())==='charge')r.delay+=.09;r.d0=r.delay}
   const stun=res.sup?.3:0,D=TUNE.diff[this.off.human?this.diff:1];
-  for(const f of this.fld){f.react=TUNE.react+(1-this.st(f.ch).glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?(this.solo?TUNE.sfollow:TUNE.pfollow):f.role==='C'?-TUNE.cpounce:0);if(this.solo)f.spd=TUNE.fld*TUNE.sspd*(.86+.3*this.st(f.ch).wheels)*(QK(f.ch)==='roads'?1.1:1);f.act=null;f.has=false;f.anim='ready'}
+  for(const f of this.fld){f.react=TUNE.react+(1-this.st(f.ch).glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?(this.solo?TUNE.sfollow:TUNE.pfollow):f.role==='C'?-TUNE.cpounce:0);if(this.solo)f.spd=TUNE.fld*TUNE.sspd*(.86+.3*this.st(f.ch).wheels)*(QK(f.ch)==='roads'?1.1:1);f.act=null;f.has=false;f.anim='ready';f.r0=f.react}
   this.traj=this.predict();this.assign();
   this.go('live');
  }

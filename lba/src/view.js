@@ -13,6 +13,10 @@ class View{
   this.dyn=new T3.Group();this.scene.add(this.dyn);
   /* the ball: it is a little lantern, so it glows */
   this.ball=mk(gSph(),mat('#fff0c0',{e:'#ffc860',ei:.9}),this.dyn,0,1,0,.062);this.ballGlow=glow(this.ball,0,0,0,7,'#ffc050',.55);/* stitches, so you can see it turn */mk(gTor(.05),'#c83030',this.ball,0,0,0,.97,.97,.97,.6,0,0);mk(gTor(.05),'#c83030',this.ball,0,0,0,.97,.97,.97,-.6,0,1.5708);
+  /* THE HITTER'S EYE YOU CAN READ (twenty-eighth pass). Will: "It's a little hard to read the colors off the pitches. They all just kind of glow." The colour was all additive light on a cream ball, so everything washed out toward white.
+     Now, while the eye is open, the ball itself is painted the pitch's colour and wears a flat disc of that colour with a dark rim: paint, not glow. */
+  {const cv=document.createElement('canvas');cv.width=cv.height=96;const c2=cv.getContext('2d');c2.fillStyle='#fff';c2.beginPath();c2.arc(48,48,40,0,6.3);c2.fill();c2.lineWidth=9;c2.strokeStyle='#0a0c10';c2.stroke();
+   this.ballRing=new T3.Sprite(new T3.SpriteMaterial({map:new T3.CanvasTexture(cv),color:'#fff',transparent:true,depthWrite:false}));this.ballRing.scale.setScalar(4.6);this.ballRing.visible=false;this.ball.add(this.ballRing);this.ballM0={c:this.ball.material.color.clone(),e:this.ball.material.emissive.clone(),ei:this.ball.material.emissiveIntensity}}
   this.bshadow=this.blob(.2);this.trail=[];for(let i=0;i<10;i++){const s=glow(this.dyn,0,-9,0,.3,'#ffb040',.0);this.trail.push(s)}this.tp=[];
   /* the strike zone, the pitcher's target, the hitter's arrow */
   const zp=[[-ZONE.x,ZONE.y0],[ZONE.x,ZONE.y0],[ZONE.x,ZONE.y1],[-ZONE.x,ZONE.y1]].map(p=>new T3.Vector3(p[0],p[1],0));
@@ -28,7 +32,7 @@ class View{
  resize(w,h,dpr){this.w=w;this.h=h;this.portrait=h>w*1.05;this.r.setPixelRatio(Math.min(dpr||1,2));this.r.setSize(w,h,false);this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
  setArena(id){
   if(this.ar&&this.ar.id===id)return;if(this.ar){this.scene.remove(this.ar.g);this.ar.lights.forEach(l=>this.scene.remove(l))}
-  const A=ARX[id],a=ARENA_BUILD[id](A);bake(a.g);a.id=id;a.A=A;this.ar=a;this.scene.add(a.g);a.lights.forEach(l=>this.scene.add(l));this.scene.background=new T3.Color(a.bg);a.board.draw(null)}
+  const A=ARX[id],a=ARENA_BUILD[id](A);/* the rooms were furnished by hand against the old walls: carry whatever stood by a wall out to where that wall is now (RMX, RMZ in core.js) */[a.g,a.ceil].forEach(q=>q&&q.children.forEach(o=>{if(o===a.ceil||o.userData.keep)return;const z0=o.position.z;/* what hangs flat on the wall behind the plate or on the far wall stays where it was across the wall */if(z0<A.back-.3&&z0>-A.depth+.35)o.position.x=RMX(A,o.position.x);o.position.z=RMZ(A,z0)}));(a.lights||[]).forEach(l=>{if(l.isPointLight){l.position.x=RMX(A,l.position.x)}});bake(a.g);a.id=id;a.A=A;this.ar=a;this.scene.add(a.g);a.lights.forEach(l=>this.scene.add(l));this.scene.background=new T3.Color(a.bg);a.board.draw(null)}
  setGame(G){this.G=G;this.stage=null;for(const k in this.models){this.scene.remove(this.models[k].root);this.scene.remove(this.models[k].sh)}this.models={};this.setArena(G.arena.id);this.ar.board.draw(G);this.lastScore=-1;this.mode='plate';this.snap=true;
   while(this.dropped.children.length)this.dropped.remove(this.dropped.children[0])}
  model(key,c,ghost){let m=this.models[key];if(!m){m=buildChar(c);bake(m.root);m.sh=this.blob(.44*m.s*(c.look.w||1));m.ph=Math.random()*6;m.face=0;this.scene.add(m.root);this.models[key]=m;m.pose=zero();if(ghost)setGhost(m,true)}m.used=true;return m}
@@ -116,6 +120,9 @@ class View{
    if(this.mode!=='break')this.snap=true;this.mode='break';return}
   /* --- fielders --- */
   G.fld.forEach((f,i)=>{const m=this.model(di+':'+f.ch.id,f.ch),P=f.role==='P',C=f.role==='C',ws=windStyle(f.ch);zr(p);let face,k=ease,lift=0;m.expr='n';m.spd=0;m.exc=false;
+   /* OFF THE MARK (twenty-eighth pass). Will: "it feels like everyone slows down and then they speed up." After contact a fielder stood dead still for his reaction time and then ran flat out from the first frame; the hitter did the same out of the box. The rules still time it that way, so nothing about who is safe changes.
+      They are drawn building up to speed over twice that wait, which puts them exactly where the rules have them, at full speed, when it ends. fl is how far ahead of the rules a fielder is drawn while that happens. */
+   let fl=0,flx=0,flz=0;if(live&&f.r0>0&&G.live.t<2*f.r0&&!f.has&&!(B.st==='pickup'&&G.holder===i)){const tt=G.live.t,dx=f.tx-f.x,dz=f.tz-f.z,d=Math.hypot(dx,dz);if(d>.05){fl=Math.min(Math.max(0,d-.05),f.spd*tt*tt/(4*f.r0)-f.spd*Math.max(0,tt-f.r0));if(fl>0){flx=dx/d*fl;flz=dz/d*fl}else fl=0}}
    if(P&&(ph==='windup'||ph==='delivery'||ph==='flight'))m.noLook=true;
    if(P&&ph==='windup'){windupOf(f.ch,t,p,G.meter);face=0;k=quick;m.expr='g';
     /* the windup charges: sparks come up off the floor round the pitcher, more of them and whiter as it winds */
@@ -133,15 +140,15 @@ class View{
     else if(f.anim==='leap'&&f.at<.55){POSE.leap(t,p);k=quick;lift=Math.sin(Math.min(1,f.at/.5)*Math.PI)*.5;m.expr='g'}
     else if(f.anim==='catch'&&f.at<.45)POSE.catching(t,p);
     else if(f.anim==='tag'&&f.at<.5){POSE.tagp(t,p);k=quick}
-    else if(live&&f.moving&&f.react<=0){m.ph+=dt*f.spd*3.2;m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=f.spd;m.expr='g'}
+    else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
     else if(f.has)POSE.idle(t,p);else readyOf(f.ch)(t+i,p);
-    face=f.moving?f.face:(f.anim==='throw'&&f.at<.5?f.face:Math.atan2(B.x-f.x,B.z-f.z))}
+    face=f.moving?f.face:fl>.02?Math.atan2(flx,flz):(f.anim==='throw'&&f.at<.5?f.face:Math.atan2(B.x-f.x,B.z-f.z))}
    else{if(ph==='call'&&G.lastStrike&&G.pt<1.1){POSE.clap(t+i,p);m.expr='h'}else if(ph==='intro'||ph==='call')castIdle(f.ch,t,i,p);else readyOf(f.ch)(t+i*1.3,p);face=Math.atan2(-f.x,-f.z+.2)}
    /* the corners creep in as the pitcher winds */
-   let cx=0,cz=0;if(!P&&!C&&f.cov!==2&&(ph==='windup'||ph==='delivery'||ph==='flight')){const kc=(ph==='windup'?G.meter:1)*.32,dd=Math.hypot(f.x,f.z)||1;cx=-f.x/dd*kc;cz=-f.z/dd*kc}
+   let cx=0,cz=0;if(!P&&!C&&f.cov!==2&&(ph==='windup'||ph==='delivery'||ph==='flight')){const kc=(ph==='windup'?G.meter:1)*.32,dd=Math.hypot(f.x,f.z)||1;cx=-f.x/dd*kc;cz=-f.z/dd*kc}cx+=flx;cz+=flz;
    /* FIELDING (twenty-second pass). Will: "making the fielding look good too, like the ball and how the players interact with it."
       Whoever is near a loose ball gets down to it or up to it, and their hand goes to where the ball is: on the floor for a grounder, over the head for a fly,
       out in front for a throw coming in. nb is how close it is, 0 to 1. */
@@ -197,12 +204,13 @@ class View{
      m.ph+=dt*8.5;runPose(r.ch,m.ph,p);if(TROT[r.ch.id])TROT[r.ch.id](t,p);m.noLook=true;m.expr='h';m.exc=true;m.spd=3;applyPose(m,p,ease);this.put(m,x,z,Math.atan2(b2.x-a.x,b2.z-a.z),.35);if(r.isBatter)this.trotPos={x,z,s:m.s};
      if(Math.random()<.2)this.burst(x,.05,z,1,r.ch.col,.8,.5,.16,0)}
     else{poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,hx,hz,Math.PI*.9,.3)}}
-   else{const pq=G.rpos(r);let x=pq.x,z=pq.z;const out0=r.isBatter&&r.from===0,bx0=BOX.x-(m.bo||0);/* Will: "runners slow down on the way to first." They were drawn cutting from the box onto the line over the first few steps, which covered more ground than the rest of the run, so they started quick and then looked to ease up. Now it is one straight line from the box to the bag at one speed. */if(out0){const b1=bpos(1);x=lerp(bx0,b1.x,r.f);z=lerp(BOX.z,b1.z,r.f)}
+   else{let rl=0,rv=1;/* the same for a runner's first steps: rl is how far ahead of the rules he is drawn (as a share of the base path), rv his drawn speed as a share of full */if(live&&r.st==='run'&&r.d0>0&&r.target>r.from&&G.live.t<2*r.d0&&(r.delay>0||r.f<.5)){const tt=G.live.t,v=G.rspd(r);rl=Math.max(0,v*tt*tt/(4*r.d0)-v*Math.max(0,tt-r.d0))/SEG;rv=clamp(tt/(2*r.d0),0,1)}
+    const pq=G.rpos(r);let x=pq.x,z=pq.z;if(rl>0){const a0=bpos(r.from),b0=bpos(r.from+1);x=lerp(a0.x,b0.x,r.f+rl);z=lerp(a0.z,b0.z,r.f+rl)}const out0=r.isBatter&&r.from===0,bx0=BOX.x-(m.bo||0);/* Will: "runners slow down on the way to first." They were drawn cutting from the box onto the line over the first few steps, which covered more ground than the rest of the run, so they started quick and then looked to ease up. Now it is one straight line from the box to the bag at one speed. */if(out0){const b1=bpos(1);x=lerp(bx0,b1.x,r.f+rl);z=lerp(BOX.z,b1.z,r.f+rl)}
     const a=bpos(r.from),b2=bpos(r.from+1);let fc=out0?Math.atan2(b2.x-bx0,b2.z-BOX.z):Math.atan2(b2.x-a.x,b2.z-a.z);
     const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0&&!(r.isBatter&&r.target===1),hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
     if(hot){if(m.slT===undefined||t-m.slT>.7)SND.play('slide');m.slT=t}
     if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
-    else if(r.st==='run'&&r.delay<=0){m.ph+=dt*G.rspd(r)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
+    else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else{if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
     flame(r.ch,x,z,m)}
   }
@@ -238,9 +246,10 @@ class View{
   /* hitter's eye: for a moment out of the hand the ball shows what it is */
   const pfire=!!G.fire[G.pitcher().id],eye=ph==='flight'&&G.off.human&&!(G.cond&&G.cond.dark)&&G.u<EYEWIN[G.diff]+(QK(G.batter)==='fore'?.2:0)?EYECOL[G.ptype]:null;
   const fl=this.flame||(pfire&&ph==='flight');
-  this.ballGlow.material.color.set(eye||(fl?'#ff5020':'#ffc050'));this.ballGlow.scale.setScalar(eye?15:fl?11:7);this.ballGlow.material.opacity=eye?.95:.55;
+  this.ballGlow.material.color.set(eye||(fl?'#ff5020':'#ffc050'));this.ballGlow.scale.setScalar(eye?9:fl?11:7);this.ballGlow.material.opacity=eye?.28:.55;
+  {const bm=this.ball.material,on=!!eye;if(on!==this.eyeOn||eye!==this.eyeC){this.eyeOn=on;this.eyeC=eye;this.ballRing.visible=on;if(on){this.ballRing.material.color.set(eye);bm.color.set(eye);bm.emissive.set(eye);bm.emissiveIntensity=.75}else{bm.color.copy(this.ballM0.c);bm.emissive.copy(this.ballM0.e);bm.emissiveIntensity=this.ballM0.ei}}if(on)this.ballRing.scale.setScalar(4.6+Math.sin(t*30)*.5)}
   this.tp.unshift([bx,by,bz]);if(this.tp.length>10)this.tp.pop();const fast=vis&&(ph==='flight'||(live&&(B.st==='loose'||B.st==='thrown')));
-  this.trail.forEach((s,i)=>{const pt=this.tp[i];if(!pt||!fast){s.material.opacity=0;return}s.position.set(pt[0],pt[1],pt[2]);s.material.opacity=(1-i/10)*(fl?.6:.3);s.scale.setScalar((fl?.5:.26)*(1-i/14));s.material.color.set(eye||(fl?'#ff4a1a':'#ffc050'))});
+  this.trail.forEach((s,i)=>{const pt=this.tp[i];if(!pt||!fast){s.material.opacity=0;return}s.position.set(pt[0],pt[1],pt[2]);s.material.opacity=(1-i/10)*(fl?.6:eye?.5:.3);s.scale.setScalar((fl?.5:.26)*(1-i/14));s.material.color.set(eye||(fl?'#ff4a1a':'#ffc050'))});
   if(fl&&fast&&Math.random()<.6)this.burst(bx,by,bz,1,['#ff5a2a','#ffd23a'],.8,.4,.2,-1);
   if(ph==='flight'&&G.sigk==='smoke'&&G.u<1&&QK(G.batter)!=='deaf')this.burst(bx,by,bz,2,'#d8d8e0',.5,.5,.42,0);
   /* --- markers --- */
@@ -287,10 +296,10 @@ class View{
    else{const k=watchPose(c,i,{side:i%2?'off':'def',ph:(t%7)<3.3?'windup':'select',n:slot},t,p);m.expr=k==='tense'?'g':'n';applyPose(m,p,Math.min(1,dt*10));const sd=i%2?1:-1,x=sd*(A.hw-(sd>0?.62:1.7)),z=sd>0?-.7-(i>>1)*.95:.3-(i>>1)*.8;this.put(m,x,z,k?Math.atan2(-x,.3-z):-sd*(Math.PI/2+.35),.15)}
    animExtras(m,t,dt,0,false)})}
  camera(dt,G){
-  const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;
+  const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;this.fit=false;
   if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4}
-  else if(this.mode==='field'){fov=P?64:48;const hf=Math.atan(Math.tan(fov*DEG/2)*this.cam.aspect),d=Math.max(P?12:12.6,4.7/Math.tan(hf)),el=(P?58:47)*DEG,B=G?G.ball:{x:0,z:-4};
-   lx=clamp(B.x*.25,-1.2,1.2);ly=0;lz=clamp((P?-4.2:-3.6)+(B.z+4)*.3,-6.4,-3.0);px=lx*.6;py=Math.sin(el)*d;pz=lz+Math.cos(el)*d;ceil=false}
+  else if(this.mode==='field'){fov=P?64:48;const hf=Math.atan(Math.tan(fov*DEG/2)*this.cam.aspect),d=Math.max(P?12:13.6,(P?5.2:4.7)/Math.tan(hf)),el=(P?58:47)*DEG,B=G?G.ball:{x:0,z:-4};
+   lx=clamp(B.x*.3,-1.9,1.9);ly=0;lz=clamp((P?-4.2:-3.9)+(B.z+4)*.34,-8.2,-3.2);px=lx*.6;py=Math.sin(el)*d;pz=lz+Math.cos(el)*d;ceil=false}
   else if(this.mode==='party'){fov=P?56:40;px=2.6+Math.sin(t*.7)*.6;py=1.5;pz=3.4;lx=1.3;ly=1.0;lz=.9}
   else if(this.mode==='stare'){const pc=G?G.pitcher().sc:1;fov=P?36:26;px=.75;py=1.62*pc;pz=MOUND.z+2.5;lx=0;ly=1.5*pc;lz=MOUND.z;this.cl.set(lx,ly,lz);this.cp.set(px,py,pz)}
   else if(this.mode==='walkup'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1};/* on a phone the walk-up card and the panels take the middle of the screen: stand further back, and look a little over their head so they come up in the clear part below the card */fov=P?56:36;px=bp.x*.6+(P?2.0:1.5);py=P?1.5:1.35;pz=bp.z-(P?4.3:2.9);lx=bp.x;ly=(P?1.5:.95)*bp.s;lz=bp.z;this.cl.x=lx;this.cl.z=lz;this.cp.x=px;this.cp.z=pz}
@@ -298,7 +307,10 @@ class View{
   else if(this.mode==='kcam'){const u=1-Math.max(0,(this.kT-t)/.95),d=P?2.0:1;fov=P?44:30;px=(1.75-u*.2)*d;py=P?1.25:1.02;pz=(-1.55+u*.15)*d;lx=-.2;ly=P?.98:.86;lz=.04}
   else if(this.mode==='trot'){/* from inside the diamond, turning with whoever hit it */const q=this.trotPos||{x:0,z:0,s:1},cx=0,cz=-BD,dx=cx-q.x,dz=cz-q.z,dl=Math.hypot(dx,dz)||1,d=P?4.6:3.6;fov=P?56:40;px=q.x+dx/dl*d;py=1.45;pz=q.z+dz/dl*d;lx=q.x;ly=1.0*q.s;lz=q.z}
   else if(this.mode==='replay'){/* low, down the third-base side, turning with the ball */const B=G?G.ball:{x:0,y:1,z:-4};fov=P?54:38;px=-2.5;py=2.0;pz=P?2.1:1.7;lx=clamp(B.x,-A.hw+2,A.hw-1);ly=clamp(B.y*.55+.5,.6,2.2);lz=clamp(B.z,-A.depth+1,0);ceil=true}
-  else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4}
+  else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4;
+   /* on a wide screen the menus leave a box for whoever is on the floor: fit them into it, head to foot, instead of standing them in the middle of the screen behind the words */
+   const fe=!P&&this.fitEl?this.fitEl():null;if(fe){const r=fe.getBoundingClientRect(),cr=this.r.domElement.getBoundingClientRect();if(r.height>40&&cr.height>0){const hh=clamp(r.height/cr.height,.15,1),need=(this.duet?2.3:2.55)*Math.max(.8,sc),d0=Math.hypot(px-lx,py-ly,pz-lz);
+     ly=(this.duet?1.0:1.02)*sc;fov=clamp(2*Math.atan(Math.max(need/(hh*2*d0),(this.duet?3.1:2.0)*Math.max(.8,sc)/(2*d0*this.cam.aspect*clamp(r.width/cr.width,.1,1))))/DEG,12,62);this.fit=true;this.fx=.5-(r.left+r.width/2-cr.left)/cr.width;this.fy=.5-(r.top+r.height/2-cr.top)/cr.height}}}
   else if(this.mode==='break'){fov=P?46:32;px=Math.sin(t*.4)*.35+(P?0:1.5);py=P?1.2:1.3;pz=P?3.7:2.4;lx=P?0:1.5;ly=P?.25:.9;lz=-1.5}
   else if(this.mode==='final'){fov=P?60:44;px=Math.sin(t*.3)*3;py=1.7;pz=2.2;lx=0;ly=1.1;lz=-3.9}
   else{fov=P?66:52;const a=t*.16;px=Math.sin(a)*3.4;py=1.9;pz=-4+Math.cos(a)*3.9;lx=-Math.sin(a)*2;ly=1.1;lz=-4.4-Math.cos(a)*2}
@@ -308,7 +320,7 @@ class View{
   let sx=0,sy=0;if(this.shake>0){this.shake-=dt;sx=(Math.random()-.5)*this.shake*.5;sy=(Math.random()-.5)*this.shake*.5}
   this.cam.position.set(this.cp.x+sx,this.cp.y+sy,this.cp.z);this.cam.lookAt(this.cl);
   if(this.ar)this.ar.ceil.visible=ceil&&this.cp.y<A.ceil+.3;this.dyn.visible=!!G;
-  const sh=this.mode==='break'?0:this.shift;if(sh!==this._sh||this._sw!==this.w||this._shh!==this.h){this._sh=sh;this._sw=this.w;this._shh=this.h;if(sh)this.cam.setViewOffset(this.w,this.h,0,this.h*sh,this.w,this.h);else this.cam.clearViewOffset()}
+  {const ox=this.fit?this.fx:0,oy=this.fit?this.fy:(this.mode==='break'?0:this.shift),ok=Math.round(ox*2000)+'|'+Math.round(oy*2000)+'|'+this.w+'|'+this.h;if(ok!==this._ok){this._ok=ok;if(ox||oy)this.cam.setViewOffset(this.w,this.h,this.w*ox,this.h*oy,this.w,this.h);else this.cam.clearViewOffset()}}
  }
  /* a head-and-shoulders picture of somebody, for the menus */
  /* a picture of an arena for the menu */

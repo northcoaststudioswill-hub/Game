@@ -526,7 +526,38 @@ Will, Dec 11: "6 7 8 10 11", then "Keep going". Six (sound) went in with the pas
 
 Checked on this build, all headless: `test/record.js` (new: two games played out, the screen read back at 390 wide and at 1280, the wipe), `test/owners-page.js` (now offers a trade across, turns one down and takes one), `test/owners.js 3`, `test/full.js` at 390x844, `test/play.js`, `test/franchise-page.js`, `test/pad.js`, `test/replay.js`, `test/lines.js`, `test/desktop.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 30 71`, `test/franchise.js 3`, `test/foul.js`, `test/soak.js 60` (no jams, 2.70 runs a team). The new faces, four of the throws and three of the waiting stances were looked at in stills.
 
+## Bigger rooms, looser timing, and what the TV showed (twenty-eighth pass)
+
+Will, Dec 11, after playing on the TV with the controller: "the fields need to be wider and deeper, but we need to keep the gameplay speed the same", "loosen the timing window a little bit for bunts", the hitter's-eye colours "all just kind of glow", the meter for pitching "above their head too", "Beef's bat goes over the strike zone", Thornback and Merv "just a little smaller", on short hits toward first "everyone slows down and then they speed up", and three photos of menus where the characters were cut off. **All of this is ours.**
+
+**Bigger rooms** (`GROW`, `RMX`, `RMZ` in `src/core.js`). Every room is 3.2 m wider and about 2.8 m deeper. The bases, the mound and every running, fielding and ball speed are what they were.
+- The furniture was placed by hand against the old walls. Anything that stood by a side wall or the far wall is carried out with that wall when the room is built (`setArena` in `src/view.js`); the obstacles in the rules move the same way. Wall art keeps its place across the end walls. The side lot's van, trees, pole and sign went back with the fence.
+- The field camera sits a little further back.
+- A perfect power bunt carries about a fifth further in the pitcher-only game (`TUNE.spow` .92 to 1.12), because the far walls are that much further away and home runs had nearly stopped.
+
+**Looser timing** (`TUNE.win` in `src/core.js`): a first increment. Every bunt window is 12% wider; wider again for a person (ROOKIE 1.45 to 1.55, VETERAN 1.15 to 1.25, LEGEND 1 to 1.08); the perfect window .03 s to .036 s; and a bunt goes bad more slowly as it gets off time (it was a straight line, so half-late was half-quality; now half-late keeps about two thirds).
+
+**Off the mark.** Nothing was changing the game's speed on short hits toward first (measured frame by frame). What was there: after contact the pitcher stood still for his reaction time and then ran flat out from the first frame, and the hitter did the same out of the box. On that play those two are the whole picture. Both are now drawn building up to speed, arriving where the rules have them at the moment the rules have them there, so who is safe does not change.
+
+**The Hitter's Eye you can read.** The colour was additive light on a cream ball and washed out. While the eye is open the ball itself is painted the pitch's colour and wears a flat disc of it with a dark rim.
+
+**The meter over the pitcher.** The same windup meter, with its green, floats over the pitcher's head while you wind up.
+
+**Beef** shakes the sock up by his shoulder instead of holding it out across the plate. **Thorn and Merv** stand about 1.15 (were 1.26 and 1.30); looks only.
+
+**Wide screens.** On the title the two on the floor stood behind the logo; in the draft whoever you picked had their head behind the heading. The title is two columns on a wide screen, and the view fits whoever is on the floor into the space the menu leaves for them (`View.fitEl`). Phones are as they were.
+
+What it did to the game, pitcher-only, machine against machine, 150 games: 3.10 runs a team before, 3.82 now; batting average .317 to .349; home runs .27 a game to .37; ground rule doubles about the same (3.2 to 3.3). The rooms alone barely moved scoring; most of the rise is the timing.
+
+Checked on this build, all headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 30 71`, `test/franchise.js 3`, `test/owners.js 3`, `test/foul.js`, both soaks (no jams). Each room was looked at from above and from three sides, and in the batting and field cameras on a wide screen and a phone.
+
 ## Not done yet
+
+- **Fielding was not weakened.** Will said to do the field first and see. With the bases where they were, a bigger room does not by itself make a short hit safer: the pitcher still gets to it and to the bag at the same speed. If it still feels like the fielding wins too much, the next step is the pitcher's reaction time.
+- The slow-then-fast look: the cause was not certain. The fix is for the stop-and-go starts. If it still happens, the other candidate is the automatic replay of a close play at first, which shows a REPLAY badge.
+- The rooms were checked in stills. Something may still stand a little off a wall, and the far corners are emptier than they were.
+- The meter over the pitcher and the painted ball were seen in stills on a wide screen only, not on a phone and not moving.
+- The with-fielders game got the bigger rooms but not the extra carry; it was not tuned.
 
 - The throws and waiting stances were seen in stills of eight characters each, not moving and not for all 42. Arms folded took three goes to stop looking like a boxer; others may still be off on unusual bodies.
 - The new faces were seen from the front in stills. Whether the robots' screens read from across the room in a game was not looked at.

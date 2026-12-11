@@ -247,6 +247,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #tbar{position:absolute;left:50%;top:61%;width:min(78vw,380px);transform:translateX(-50%);opacity:0;transition:opacity .18s;pointer-events:none;text-align:center}#tbar.go{opacity:1}#tbar .tw{font-family:var(--disp);font-size:clamp(17px,4.6vw,26px);letter-spacing:.08em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 #tbar .tb{position:relative;height:16px;margin:4px 0;border:3px solid var(--ink);background:linear-gradient(90deg,#b83a3a 0,#b83a3a 10%,#d8a030 10%,#d8a030 90%,#b83a3a 90%)}#tbar .tb .g{position:absolute;top:0;bottom:0;background:#7ae86a}#tbar .tb .m{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;border:2px solid var(--ink)}#tbar .tb span{position:absolute;top:18px;font-size:10px;letter-spacing:.1em;opacity:.85;text-shadow:0 1px 0 #000}#tbar .tb .l{left:0}#tbar .tb .r{right:0}#tbar .ts{margin-top:14px;font-size:clamp(11px,3vw,14px);letter-spacing:.08em;text-shadow:0 2px 0 #000,0 0 6px #000}
 #eyekey{position:absolute;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 236px);display:none;flex-direction:column;gap:2px;background:rgba(6,17,16,.78);border:2.5px solid var(--ink);border-radius:6px;padding:5px 8px;font-size:clamp(9px,2.3vw,12px);letter-spacing:.08em;pointer-events:none}#eyekey.go{display:flex}#eyekey b{font-family:var(--disp);font-weight:400;letter-spacing:.1em;color:var(--amber)}#eyekey span{display:flex;align-items:center;gap:6px}#eyekey i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block}
+#pmt{position:absolute;left:50%;top:20%;width:clamp(84px,11vw,150px);height:clamp(12px,1.6vw,18px);transform:translate(-50%,-100%);background:rgba(6,17,16,.82);border:3px solid var(--ink);border-radius:4px;overflow:hidden;display:none;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.4)}#pmt.go{display:block}#pmt u{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff7a1a,#ffe14a)}#pmt i{position:absolute;top:0;bottom:0;left:82%;width:12%;border-left:2px solid #7ae86a;border-right:2px solid #7ae86a;background:rgba(122,232,106,.3)}#pmt.hot u{background:#7ae86a}#pmt.over u{background:#ff5a4a}
 #eyesaw{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(15px,4vw,24px);letter-spacing:.1em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}#eyesaw.go{opacity:1}
 #ptypes .cb{border-bottom-width:6px}
 /* with a controller plugged in every button on screen wears the pad button that does it, in that button's colour */
@@ -296,6 +297,17 @@ body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index
  #rp{max-width:min(40vw,420px);margin-left:auto}#fd{margin-left:auto}
  #say{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 92px);left:auto;right:max(8px,env(safe-area-inset-right));transform:translateY(-10px);width:min(42vw,470px)}#say.go{transform:none}
 }
+/* WIDE SCREENS (twenty-eighth pass). Will sent photos from the TV: on the title the two on the floor stood behind the logo, and in the draft whoever you picked had their head behind the heading.
+   On a wide screen the title is two columns now: the logo and the buttons on the left, the floor to themselves on the right. The view fits whoever is on the floor into that space (View.fitEl). */
+@media (orientation:landscape) and (min-width:820px){
+ #menu.ttl .scr{display:grid;max-width:1500px;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-content:center;justify-items:center;column-gap:2vw;row-gap:9px}
+ #menu.ttl{--veil:linear-gradient(90deg,rgba(0,0,0,.9) 0,rgba(0,0,0,.78) 44%,rgba(0,0,0,.05) 60%,rgba(0,0,0,.05) 100%)}
+ #menu.ttl .scr>*{grid-column:1}
+ #menu.ttl .scr>#tstage{grid-column:2;grid-row:1/span 9;height:auto;min-height:calc(100vh - 40px);align-self:stretch}
+ #menu.ttl .lba{font-size:clamp(84px,24vh,190px)}#menu.ttl .row{max-width:600px}
+ #menu.ttl #tname{bottom:5vh}
+ #stage{height:40vh;min-height:230px}
+}
 @media (orientation:landscape) and (max-height:520px){
  .scr{gap:7px}.lock{gap:3px}.duo{width:min(100%,430px)}.cart{font-size:13px;padding:5px 18px 4px 8px}.show{font-size:24px;padding:4px 10px 3px 18px}.cart small,.show small{margin-top:2px}.lba{font-size:clamp(56px,19vh,120px);line-height:.95}.rib{font-size:15px}#tstage{height:13vh;min-height:46px}.big{padding:9px 22px 6px;font-size:20px}
  #call{top:16%}#sub{top:calc(16% + clamp(50px,14vw,128px))}
@@ -314,7 +326,7 @@ body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index
  <button id="pause" aria-label="Pause" data-pad="START">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>
  <div id="booth"></div><div id="wu"></div>
- <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><button id="rpm">SEE IT AGAIN</button><div id="tbar"></div><div id="eyekey"></div><div id="eyesaw"></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
+ <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><button id="rpm">SEE IT AGAIN</button><div id="tbar"></div><div id="eyekey"></div><div id="eyesaw"></div><div id="pmt"><u></u><i></i></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
  <div id="say"><img alt=""><div><b></b><span></span></div></div>
  <div id="brk"></div>
  <div id="ctl">
