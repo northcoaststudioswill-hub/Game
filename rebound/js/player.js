@@ -1831,6 +1831,7 @@ export class Player {
     else clip = 'heavy';
     { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || (performance.now() - (d.t0 || 0)) / 1000 < Math.max(0.8, (ln[1] || '').length * 0.045)) ? 1 : 0; }
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
+    if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
     // body rotations: flips, spins, leans

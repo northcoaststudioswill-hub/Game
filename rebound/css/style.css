@@ -651,3 +651,32 @@ body.act-on #placeCard { opacity: 0; }
 /* fast travel list: below the map when there's no room beside it */
 @media (max-width: 760px) { #sub-map.on { display: block; } #sub-map .travel { max-height: none; margin-top: 10px; } }
 body.portrait #sub-map.on { display: block; } body.portrait #sub-map .travel { max-height: none; margin-top: 10px; }
+
+/* PARK HOOPS (js/hoops.js): the score card top right, the call in the middle, the shot meter beside Kip */
+#hoops { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 6; }
+#hoops.on { display: block; }
+body:not(.hooping) #hoops { display: none; }
+/* the hoops card sits top-centre, where the objective is (hidden while hooping) */
+#hoops > b, #hoops > #hoopsS, #hoops > #hoopsHow { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+#hoops > b { top: max(12px, env(safe-area-inset-top)); background: var(--orange, #f29d2a); color: var(--ink, #1a1220); border: 3px solid var(--ink, #1a1220); border-radius: 12px; padding: 3px 14px; font: 20px var(--head, sans-serif); box-shadow: 4px 4px 0 var(--ink, #1a1220); }
+#hoops > #hoopsS { top: calc(max(12px, env(safe-area-inset-top)) + 44px); color: #fff; font-weight: 900; font-size: 15px; letter-spacing: 1px; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+#hoops > #hoopsHow { top: calc(max(12px, env(safe-area-inset-top)) + 68px); color: #fff; font-style: normal; font-weight: 800; font-size: 14px; white-space: normal; width: min(560px, 62vw); text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+#hoopsCall { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); font: 44px var(--head, sans-serif); text-shadow: 0 3px 0 #000, 0 0 10px #000; opacity: 0; white-space: nowrap; }
+#hoopsCall.pop { animation: hoopsCall 1.1s ease-out forwards; }
+@keyframes hoopsCall { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 12% { opacity: 1; transform: translateX(-50%) scale(1.12); } 25% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-18px); } }
+#hoopsMeter { position: absolute; left: calc(50% + 70px); top: 38%; width: 16px; height: 120px; border: 3px solid #1a1220; border-radius: 8px; background: rgba(255,255,255,.25); overflow: hidden; display: none; }
+#hoopsMeter.on { display: block; }
+#hoopsMeter u { position: absolute; left: 0; right: 0; background: rgba(51,255,136,.55); }
+#hoopsMeter s { position: absolute; left: 0; right: 0; bottom: 0; background: #f2c14e; text-decoration: none; }
+#hoopsMeter.green s { background: #33ff88; }
+@media (orientation: portrait) {
+  #hoops > b { top: calc(max(8px, env(safe-area-inset-top)) + 58px); font-size: 15px; }
+  #hoops > #hoopsS { top: calc(max(8px, env(safe-area-inset-top)) + 92px); font-size: 12px; }
+  #hoops > #hoopsHow { display: none; }
+  #hoopsCall { font-size: 30px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #hoops > b { font-size: 15px; padding: 2px 10px; } #hoops > #hoopsS { top: calc(max(8px, env(safe-area-inset-top)) + 34px); font-size: 12px; } #hoops > #hoopsHow { display: none; }
+}
+/* hooping: the skate HUD (objective, score, combo, tips, school) steps aside */
+body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hooping #scoreBox, body.hooping #combo, body.hooping #balance, body.hooping #forms, body.hooping #ctrls, body.hooping #help, body.hooping #bank { display: none; }

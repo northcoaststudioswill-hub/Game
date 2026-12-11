@@ -1,0 +1,526 @@
+// PARK HOOPS: a half court on the brick square south of the skatepark. Walk up to the ball, press {grab}, and Kip
+// hoops, at 99 everything: every dribble move, every jumper, every dunk package, with the street-ball animation
+// library from GOT NEXT (js/gnpose.js) driving Kip's bones (the 'hoop' clip in js/character.js).
+//   stick      dribble around (camera-relative)          sprint (RT / PUSH)   faster
+//   trick (X)  hold to rise, let go at the top: green = cash. A tap is a pump fake.
+//              driving at the rim: a dunk (a different package every time) or, walking in, a layup
+//   jump (A)   a dribble move picked by the stick: sideways a crossover family, away a step-back family,
+//              no stick a hesi, forward-diagonal a spin. Shoot out of a step-back for the step-back jumper.
+//              No ball: a jump (rebounds)
+//   grind (Y)  celebrate        grab (B)  leave the court (the ball stays on the free-throw line)
+// Shot odds, the green window, miss shapes and rim rolls follow GOT NEXT's rules for a 99 shooter.
+import * as THREE from 'three';
+import { toon, outline } from './materials.js';
+import { clamp, lerp, smooth, damp, dampAngle, wrapAngle } from './util.js';
+import { glyph } from './glyphs.js';
+import { poseOf, blendPose, animProfile } from './gnpose.js';
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const G = 9.8, BALL_R = 0.12, RIM_R = 0.23;
+// the court: hoop at the south end, the court opening north toward the skatepark
+export const HOOP = V3(38, 3.05, 34.6);
+const BOARD_Z = HOOP.z + 0.34, BASE_Z = HOOP.z + 1.2, ARC = 6.75;
+export const COURT = { x0: 30.5, x1: 45.5, z0: 21.8, z1: BASE_Z };
+const SPOT = V3(38, BALL_R, 30.0); // the ball waits on the free-throw line
+// Kip at 99
+const RUN = 4.8, SPRINT = 6.9, ACC = 34, JUMPER = { rel: 0.56, arc: 1.1, kick: true, win: 0.006 }; // The Lawsuit: leg kick
+const WIN = (0.05 + 0.05 + JUMPER.win) * 1.2 * 1.1; // GOT NEXT's green window at Shot IQ / shooting 99, practice
+const MOVES = {
+  cross: { n: 'Basic Cross', dur: 0.34, burst: 5.2, swap: true, via: 'front' },
+  tween: { n: 'Tween Machine', dur: 0.28, burst: 5.6, swap: true, via: 'under' },
+  behind: { n: 'Behind The Back Taxes', dur: 0.42, burst: 6.6, swap: true, via: 'behind' },
+  inout: { n: 'Insider Trading', dur: 0.32, burst: 5.8 },
+  killer: { n: 'Hostile Takeover', dur: 0.38, burst: 6.8, swap: true, via: 'front' },
+  shammgod: { n: 'The Shell Company', dur: 0.46, burst: 7.4, swap: true, via: 'wide' },
+  stepback: { n: 'Stepback', dur: 0.36, burst: 5.4, back: 1.1 },
+  hesi: { n: 'Hesi Pull', dur: 0.3, burst: 2.0 },
+  snatch: { n: 'Clawback', dur: 0.34, burst: 6.4, back: 0.9 },
+  moonwalk: { n: 'Moonwalk Stepback', dur: 0.44, burst: 7.6, back: 1.6 },
+  spin: { n: 'Spin Cycle', dur: 0.44, burst: 6.2, spin: 1 },
+  halfspin: { n: 'Fake News Spin', dur: 0.4, burst: 6.0, spin: 0.5 },
+};
+const SIDE = ['cross', 'tween', 'behind', 'inout', 'killer', 'shammgod'], BACK = ['stepback', 'snatch', 'moonwalk'], DIAG = ['spin', 'halfspin'];
+const DUNKS = [['twohand', 'Two-Hand Tax Return'], ['tomahawk', 'Tomahawk Missile'], ['windmill', 'Wind Turbine'], ['cradle', 'Rock The Cradle'], ['clutch', 'Double Dip'],
+  ['three60', '360 No-Scope'], ['scratch', 'Back Scratcher'], ['gavel', 'The Gavel'], ['squat', 'Rim Squatter'], ['legs', 'The Loophole']];
+const LAYUPS = [['lay', 'Lay-in'], ['finger', 'Finger Roll'], ['scoop', 'Scoop'], ['reverse', 'Reverse']];
+const CELEBS = ['flexdown', 'toosmall', 'shh', 'rock', 'nightnight', 'pound', 'shrug', 'shimmy', 'iceveins', 'goggles', 'salute', 'airflex', 'greenbean'];
+const CALL_GREEN = ['GREEN', 'CASH', 'WET', 'MONEY'], CALL_MAKE = ['BUCKET', 'GOOD', 'COUNT IT', 'BANG'];
+const PROF = animProfile({ name: 'Kip', build: { body: { h: 76, w: 0, s: 0 } } });
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ---------- meshes ----------
+function courtTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 960; const x = c.getContext('2d');
+  const S = 1024 / 15, ox = (m) => (m - COURT.x0) * S, oz = (m) => (BASE_Z - m) * S; // world -> canvas (baseline at the top)
+  x.fillStyle = '#3a3d45'; x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.06})`; x.fillRect(Math.random() * c.width, Math.random() * c.height, 3, 3); }
+  // the paint
+  x.fillStyle = '#c4502a'; x.fillRect(ox(38 - 2.45), oz(BASE_Z), 4.9 * S, 5.8 * S);
+  x.strokeStyle = '#f1ece0'; x.lineWidth = 7;
+  x.strokeRect(4, 4, c.width - 8, c.height - 8);
+  x.strokeRect(ox(38 - 2.45), oz(BASE_Z), 4.9 * S, 5.8 * S);
+  x.beginPath(); x.arc(ox(38), oz(BASE_Z - 5.8), 1.8 * S, 0, Math.PI * 2); x.stroke();
+  // the three: corners straight to the break, then the arc round the rim
+  const brk = Math.sqrt(ARC * ARC - 6.6 * 6.6);
+  x.beginPath(); x.moveTo(ox(38 - 6.6), oz(BASE_Z)); x.lineTo(ox(38 - 6.6), oz(HOOP.z - brk));
+  x.arc(ox(38), oz(HOOP.z), ARC * S, Math.PI - Math.atan2(brk, 6.6), Math.atan2(brk, 6.6), true); x.lineTo(ox(38 + 6.6), oz(BASE_Z)); x.stroke();
+  x.beginPath(); x.arc(ox(38), oz(HOOP.z), 1.25 * S, 0, Math.PI); x.stroke(); // restricted area
+  x.font = 'bold 120px sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(242,157,42,0.85)'; x.fillText('KIP', ox(38), oz(24.2));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function boardTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 150; const x = c.getContext('2d');
+  x.fillStyle = '#f4f1e8'; x.fillRect(0, 0, 256, 150); x.strokeStyle = '#c4502a'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 142); x.strokeRect(88, 62, 80, 60);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function ballMesh() {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 18, 14), toon(0xe0702a)); b.castShadow = true; g.add(b);
+  b.add(new THREE.Mesh(b.geometry, outline(0.012)));
+  const seam = toon(0x1a1220);
+  for (const [rx, ry] of [[Math.PI / 2, 0], [0, 0], [0, Math.PI / 2]]) { const s = new THREE.Mesh(new THREE.TorusGeometry(BALL_R * 1.005, 0.006, 4, 28), seam); s.rotation.set(rx, ry, 0); g.add(s); }
+  return g;
+}
+
+export class Hoops {
+  constructor(game) {
+    this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0 };
+    this.ball = { pos: SPOT.clone(), vel: V3(), state: 'rest', t: 0, spin: 0 };
+  }
+  serialize() { return this.s; }
+  load(s) { if (s) Object.assign(this.s, s); }
+
+  build() {
+    const g = this.g, sc = g.scene, cw = g.world;
+    // the court surface (a hair above the bricks)
+    const w = COURT.x1 - COURT.x0, d = COURT.z1 - COURT.z0;
+    const court = new THREE.Mesh(new THREE.PlaneGeometry(w, d), toon(0xffffff, { map: courtTexture() }));
+    court.rotation.set(-Math.PI / 2, 0, Math.PI); court.position.set((COURT.x0 + COURT.x1) / 2, 0.014, (COURT.z0 + COURT.z1) / 2); court.receiveShadow = true; sc.add(court);
+    // the hoop: a pole behind the baseline, an arm, the board, the rim and the net
+    const steel = toon(0x5d6470), red = toon(0xd8452a);
+    const pz = BASE_Z + 0.25, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.5, 10), steel); pole.position.set(HOOP.x, 1.75, pz); pole.castShadow = true; sc.add(pole);
+    pole.add(new THREE.Mesh(pole.geometry, outline(0.02)));
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, pz - BOARD_Z), steel); arm.position.set(HOOP.x, 3.38, (pz + BOARD_Z) / 2 + 0.02); sc.add(arm);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.05), [steel, steel, steel, steel, toon(0xffffff, { map: boardTexture() }), steel]);
+    board.position.set(HOOP.x, 2.9 + 0.525, BOARD_Z + 0.025); board.rotation.y = Math.PI; board.castShadow = true; sc.add(board);
+    board.add(new THREE.Mesh(board.geometry, outline(0.015)));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(RIM_R, 0.018, 6, 28), red); rim.rotation.x = Math.PI / 2; rim.position.copy(HOOP); sc.add(rim);
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, BOARD_Z - HOOP.z - RIM_R), red); brace.position.set(HOOP.x, HOOP.y - 0.01, (BOARD_Z + HOOP.z + RIM_R) / 2); sc.add(brace);
+    const net = new THREE.Mesh(new THREE.CylinderGeometry(RIM_R, 0.14, 0.42, 14, 4, true), new THREE.MeshBasicMaterial({ color: 0xf4f1e8, wireframe: true, transparent: true, opacity: 0.85 }));
+    net.position.set(HOOP.x, HOOP.y - 0.21, HOOP.z); sc.add(net);
+    this.rim = rim; this.net = net; this.netT = 0; this.rimT = 0;
+    // solid where it should be: the pole, and the board up high
+    cw.add({ type: 'cyl', x: HOOP.x, z: pz, y0: 0, y1: 3.5, r: 0.13, tags: { pole: true, noWallride: true, noCam: true } });
+    cw.add({ type: 'box', x: HOOP.x, z: BOARD_Z + 0.03, y0: 2.9, y1: 3.95, hx: 0.9, hz: 0.04, tags: { noCam: true } });
+    // the ball and its shadow
+    this.bm = ballMesh(); this.bm.position.copy(SPOT); sc.add(this.bm);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.1, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2; sh.renderOrder = -1; sc.add(sh); this.shadow = sh;
+    // the HUD: a score line, the controls and the shot meter
+    const hud = document.createElement('div'); hud.id = 'hoops';
+    hud.innerHTML = '<b>PARK HOOPS · KIP 99</b><span id="hoopsS"></span><em id="hoopsHow"></em><i id="hoopsMeter"><u></u><s></s></i><strong id="hoopsCall"></strong>';
+    document.body.appendChild(hud); this.hud = hud;
+    this.meterFill = hud.querySelector('#hoopsMeter s'); this.meterWin = hud.querySelector('#hoopsMeter u');
+    this.meterWin.style.bottom = `${(1 - WIN) / 1.6 * 100}%`; this.meterWin.style.height = `${WIN * 2 / 1.6 * 100}%`;
+  }
+
+  // ---------- coming and going ----------
+  near() { const P = this.g.player; return !this.on && P.pos.distanceTo(this.ball.pos) < 1.8 && this.ball.state === 'rest' && Math.abs(P.pos.y - this.ball.pos.y) < 1.2; }
+  busy() { const g = this.g; return g.dlg || g.opening?.cine || g.opening?.line || g.skate?.active || g.sessions?.active || g.runs?.active || g.crown?.active || g.deliveries?.active || g.missions?.challenge || g.playground?.building; }
+  start() {
+    const g = this.g, P = g.player; if (this.on || this.busy()) return;
+    if (P.mode !== 'foot') P.tryForm('foot');
+    P.locked = true; P.hoopClip = 'hoop'; P.state = 'ground';
+    this.on = { x: P.pos.x, z: P.pos.z, y: 0, vy: 0, vx: 0, vz: 0, face: P.yaw, st: 'catch', t: 0, hand: 'R', ph: 0, dph: 0, sp: 0,
+      pose: null, cur: null, shot: null, mv: null, fin: null, cel: null, lastMv: null, mvIdx: { side: 0, back: 0, diag: 0 }, dunkI: Math.floor(Math.random() * DUNKS.length), layI: 0,
+      streak: 0, run: { buckets: 0, greens: 0, pts: 0 }, out: 0 };
+    this.give(); g.audio.tone(330, 440, 0.12, 'triangle', 0.12);
+    g.hud.toast('Park Hoops: Kip at 99. Hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
+    document.body.classList.add('hooping'); this.hudText();
+  }
+  stop(quiet) {
+    const g = this.g, P = g.player, H = this.on; if (!H) return;
+    P.locked = false; P.hoopClip = null; P.pos.y = 0; P.vel.set(0, 0, 0); P.state = 'ground'; g.kip.ctx.gn = null; P.yaw = H.face;
+    this.on = null; this.ball.state = 'rest'; this.ball.pos.copy(SPOT); this.ball.vel.set(0, 0, 0);
+    document.body.classList.remove('hooping'); this.hud.classList.remove('on');
+    if (!quiet && H.run.buckets) g.hud.toast(`Good run: ${H.run.buckets} bucket${H.run.buckets > 1 ? 's' : ''}, ${H.run.pts} points${H.run.greens ? `, ${H.run.greens} green` : ''}.`, 'good');
+    g.save?.();
+  }
+  give() { const B = this.ball; B.state = 'held'; B.t = 0; B.vel.set(0, 0, 0); }
+
+  // ---------- frame (before the player update): input, body, pose ----------
+  update(dt) {
+    const g = this.g, P = g.player;
+    this.animHoop(dt);
+    if (!this.on) {
+      this.stepBall(dt);
+      g.prompt(this.near() && !this.busy(), 'Hoop', () => this.start());
+      return;
+    }
+    if (this.busy() || P.hearts <= 0) { this.stop(true); return; }
+    const H = this.on, inp = g.input, B = this.ball;
+    H.t += dt;
+    // leaving: B, or walking well off the court
+    if (inp.take('grab', 0.1)) { this.stop(); return; }
+    const outX = Math.max(COURT.x0 - H.x, H.x - COURT.x1, 0), outZ = Math.max(COURT.z0 - H.z, H.z - COURT.z1, 0);
+    if (Math.hypot(outX, outZ) > 4) { this.stop(); return; }
+    const has = B.state === 'held';
+    const w = P.wish(), wl = Math.min(1, Math.hypot(w.x, w.z));
+    const toRx = HOOP.x - H.x, toRz = HOOP.z - H.z, dR = Math.hypot(toRx, toRz) || 1, rimYaw = Math.atan2(toRx, toRz);
+    const sprint = !!inp.held.sprint || inp.trigR > 0.5;
+    // ----- states -----
+    if (H.st === 'free' || H.st === 'catch') {
+      if (H.st === 'catch' && H.t > 0.22) H.st = 'free';
+      const top = sprint ? SPRINT : RUN;
+      const tvx = w.x * top, tvz = w.z * top;
+      H.vx = approachV(H.vx, tvx, ACC * dt); H.vz = approachV(H.vz, tvz, ACC * dt);
+      const sp = Math.hypot(H.vx, H.vz);
+      if (sp > 0.4) H.face = dampAngle(H.face, Math.atan2(H.vx, H.vz), 14, dt);
+      else if (has) H.face = dampAngle(H.face, rimYaw, 4, dt);
+      if (has && inp.pressed('trick', 0.12)) { inp.consume('trick'); this.shootOrFinish(dR, sp, w); }
+      else if (has && inp.take('jump', 0.12)) this.startMove(w, wl, rimYaw);
+      else if (!has && inp.take('jump', 0.12) && H.y <= 0) { H.st = 'jump'; H.t = 0; H.vy = 6.2; }
+      else if (inp.take('grind', 0.12) && H.y <= 0) { H.st = 'celeb'; H.t = 0; H.cel = { style: pick(CELEBS), dur: 1.7 }; this.call(H.cel.style === 'shh' ? 'SHHH' : 'COOKING', '#f2c14e'); }
+    } else if (H.st === 'jump') {
+      H.vx *= Math.exp(-2 * dt); H.vz *= Math.exp(-2 * dt);
+      if (H.y <= 0 && H.t > 0.1) { H.st = 'free'; H.t = 0; }
+    } else if (H.st === 'move') this.stepMove(dt, w, rimYaw);
+    else if (H.st === 'shoot') this.stepShot(dt, rimYaw);
+    else if (H.st === 'fake') { H.vx *= Math.exp(-10 * dt); H.vz *= Math.exp(-10 * dt); if (H.t > 0.6) { H.st = 'free'; H.t = 0; } }
+    else if (H.st === 'finish') this.stepFinish(dt);
+    else if (H.st === 'celeb') { H.vx *= Math.exp(-10 * dt); H.vz *= Math.exp(-10 * dt); if (H.t > H.cel.dur || (wl > 0.5 && H.t > 0.5)) { H.st = 'free'; H.t = 0; } }
+    // ----- body physics: flat court, a jump arc for whatever is airborne -----
+    if (H.st !== 'finish' && H.st !== 'shoot') {
+      if (H.y > 0 || H.vy > 0) { H.vy -= G * 1.25 * dt; H.y = Math.max(0, H.y + H.vy * dt); if (H.y === 0) H.vy = 0; }
+    }
+    H.x += H.vx * dt; H.z += H.vz * dt;
+    // the pole: walk round it
+    const pdx = H.x - HOOP.x, pdz = H.z - (BASE_Z + 0.25), pd = Math.hypot(pdx, pdz);
+    if (pd < 0.42) { H.x = HOOP.x + pdx / (pd || 1) * 0.42; H.z = BASE_Z + 0.25 + pdz / (pd || 1) * 0.42; }
+    H.sp = Math.hypot(H.vx, H.vz);
+    H.ph += dt * (H.sp * 1.9 + 0.01);
+    // the player body follows (locked: Player.animate draws Kip where we put him)
+    P.pos.set(H.x, H.y + (this.groundY ?? 0), H.z); P.yaw = H.face;
+    this.pose(dt);
+    this.stepBall(dt);
+    this.hudText();
+  }
+  // after the player update: hands are posed now, so a held ball can sit in a palm
+  late(dt) {
+    const g = this.g, P = g.player;
+    if (this.on) { P.vel.set(this.on.vx, this.on.vy, this.on.vz); g.prompts.length = 0; this.camAssist(dt); }
+    this.placeBall(dt);
+  }
+  camAssist(dt) {
+    const c = this.g.camRig, H = this.on; if (!c || (c.idle ?? 9) < 0.9) return;
+    // keep the rim in the shot: swing round behind Kip, facing the hoop
+    const rimYaw = Math.atan2(HOOP.x - H.x, HOOP.z - H.z);
+    if (c.yaw !== undefined) c.yaw = dampAngle(c.yaw, rimYaw, 1.6, dt);
+    if (c.pitch !== undefined) c.pitch = damp(c.pitch, 0.22, 1.2, dt);
+  }
+
+  // ---------- shooting ----------
+  shootOrFinish(dR, sp, w) {
+    const H = this.on;
+    const inbound = (H.vx * (HOOP.x - H.x) + H.vz * (HOOP.z - H.z)) / dR > 1.6;
+    if (dR < 1.7 || (dR < 3.6 && inbound && sp > 2.2)) { this.startFinish(dR, sp, w); return; }
+    // off a step-back (or a moonwalk / snatch) inside 0.45 s: the step-back jumper, fading away
+    const step = H.st === 'free' && H.lastMv && /stepback|moonwalk|snatch/.test(H.lastMv.id) && H.t - H.lastMv.at < 0.45;
+    H.st = 'shoot'; H.t = 0; const d = Math.hypot(HOOP.x - H.x, HOOP.z - H.z);
+    H.shot = { rel: JUMPER.rel, held: null, released: false, fade: step ? 1 : 0, step, kind: d > ARC || Math.abs(H.x - HOOP.x) > 6.6 && H.z > HOOP.z - 1.6 ? 'three' : d > 3.2 ? 'mid' : 'close',
+      gf: sp > 2 ? 1 + Math.floor(Math.random() * 2) : [0, 3, 0, 2][Math.floor(Math.random() * 4)], ft: Math.floor(Math.random() * 4), ld: Math.floor(Math.random() * 3), n: Math.random() };
+    if (step) this.call('STEP-BACK', '#f2c14e');
+  }
+  stepShot(dt, rimYaw) {
+    const H = this.on, s = H.shot, inp = this.g.input;
+    H.face = dampAngle(H.face, rimYaw, 16, dt);
+    H.vx *= Math.exp(-9 * dt); H.vz *= Math.exp(-9 * dt);
+    if (s.fade && H.t < 0.5) { const back = s.step ? 1.6 : 1.2; H.vx = -Math.sin(rimYaw) * back; H.vz = -Math.cos(rimYaw) * back; }
+    if (!s.released && (!inp.held.trick || H.t > s.rel * 1.7)) {
+      s.held = H.t; s.released = true;
+      if (H.t < 0.11) { H.st = 'fake'; H.t = 0; H.shot = null; this.call('PUMP FAKE', '#fff'); return; }
+      this.release();
+    }
+    // the jump: up from the dip, at the top on the release
+    const u = H.t / s.rel; H.y = u > 0.7 && u < 1.6 ? Math.sin(Math.PI * (u - 0.7) / 0.9) * 0.42 : 0;
+    if (u > 1.75) { H.st = 'free'; H.t = 0; H.shot = null; H.y = 0; }
+  }
+  release() {
+    const H = this.on, s = H.shot, g = this.g, B = this.ball;
+    const err = (s.held - s.rel) / s.rel, e = Math.abs(err), d = Math.hypot(HOOP.x - H.x, HOOP.z - H.z); s.err = err;
+    const green = e <= WIN;
+    let base = s.kind === 'three' ? 0.53 : s.kind === 'mid' ? 0.63 : 0.72;
+    if (s.fade) base -= 0.05 * 0.4; if (d > 7.6) base -= (d - 7.6) * 0.09; base += 0.03; // wide open
+    let prob = green ? (d > 7.6 ? Math.max(0.3, 1 - (d - 7.6) * 0.12) : 1) : base * Math.max(0.12, 1 - (e - WIN) / 0.38 * 0.75) * (e < WIN * 2.2 ? 1.12 : 1);
+    if (d > 13) prob = Math.min(prob, 0.09 + (green ? 0.06 : 0));
+    const make = Math.random() < prob;
+    s.green = green; s.make = make;
+    this.handPos(B.pos, 'R'); B.pos.y += 0.1;
+    this.launch(make, s.kind === 'three' ? 3 : 2, green && make, JUMPER.arc, s.kind, err);
+    const lbl = green ? 'GREEN' : e < WIN * 2.2 ? (err < 0 ? 'Slightly early' : 'Slightly late') : err < 0 ? (e > 0.45 ? 'Very early' : 'Early') : (e > 0.45 ? 'Very late' : 'Late');
+    this.call(lbl, green ? '#33ff88' : '#fff'); this.meterShow(s.held / s.rel, green);
+    g.audio.noise(0.12, 900, 0.05, 'bandpass');
+  }
+  // GOT NEXT's launch: a make flies to the rim's middle, a miss to a spot on the iron; a shooter's arc about 47 degrees
+  launch(make, pts, green, arc, kind, err = 0) {
+    const B = this.ball, H = this.on;
+    B.state = 'shot'; B.t = 0; B.made = false; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.err = err; B.roll = null; B.rolled = false; B.air = false;
+    B.sx = H.x - HOOP.x; B.sz = H.z - HOOP.z;
+    const d = Math.hypot(B.pos.x - HOOP.x, B.pos.z - HOOP.z);
+    let ex = 0, ez = 0; if (!make) { const a = rnd(0, 6.283), r = rnd(0.32, 0.384); ex = Math.cos(a) * r; ez = Math.sin(a) * r * 0.8; }
+    if (!make && Math.abs(err) > 0.42 && kind !== 'close' && d > 2.5) { const sl = Math.hypot(B.sx, B.sz) || 1, r = rnd(0.8, 1.05), j = rnd(-0.3, 0.3); ex = B.sx / sl * r - B.sz / sl * j; ez = B.sz / sl * r + B.sx / sl * j; B.air = true; }
+    B.tx = HOOP.x + ex; B.tz = HOOP.z + ez;
+    B.T = clamp(0.48 + d * 0.085, 0.42, 1.5) * (0.9 + 0.1 * arc);
+    if (d > 3 && kind !== 'close') { const dy = HOOP.y + 0.06 - B.pos.y, ang = (47 + (arc - 1) * 10) * Math.PI / 180; B.T = clamp(Math.sqrt(Math.max(0.05, 2 * (Math.tan(ang) * d - dy) / G)), 0.6, 1.7); }
+    B.vel.set((B.tx - B.pos.x) / B.T, (HOOP.y + 0.06 - B.pos.y + 0.5 * G * B.T * B.T) / B.T, (B.tz - B.pos.z) / B.T);
+  }
+
+  // ---------- finishing: dunks (driving) and layups (walking in) ----------
+  startFinish(dR, sp, w) {
+    const H = this.on, g = this.g;
+    const ux = (HOOP.x - H.x) / dR, uz = (HOOP.z - H.z) / dR, lat = w.x * uz - w.z * ux;
+    const dunk = sp > 2.4 || dR > 1.9;
+    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0 };
+    if (dunk) { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; f.dur = f.style === 'squat' || f.style === 'clutch' ? 1.45 : 1.3; f.peak = 1.72; }
+    else { const L = LAYUPS[H.layI++ % LAYUPS.length]; f.kind = L[0]; f.name = L[1]; f.dur = 0.9; f.peak = 0.95; if (Math.abs(lat) > 0.55) { f.euro = Math.sign(lat); f.kind = 'lay'; f.name = 'Euro Step'; } }
+    // where he goes up to: just in front of the rim, on his side of it
+    const st = dunk ? 0.32 : 0.55; f.x1 = HOOP.x - ux * st; f.z1 = HOOP.z - uz * st; f.yaw = Math.atan2(ux, uz);
+    H.st = 'finish'; H.t = 0; H.fin = f; H.vx = H.vz = 0;
+    this.call(f.name.toUpperCase(), '#7de3ff');
+    g.audio.tone(220, 330, 0.1, 'triangle', 0.1);
+  }
+  stepFinish(dt) {
+    const H = this.on, f = H.fin, B = this.ball, g = this.g;
+    f.u = clamp(H.t / f.dur, 0, 1); const u = f.u;
+    if (f.dunk) {
+      // gather (0..0.2), up (to 0.72: the slam), hang on the rim (to 0.88), drop
+      const up = clamp((u - 0.2) / 0.52, 0, 1), k = smooth(clamp(u / 0.72, 0, 1));
+      H.x = lerp(f.x0, f.x1, k); H.z = lerp(f.z0, f.z1, k);
+      H.y = u < 0.72 ? Math.sin(up * Math.PI / 2) * f.peak : u < 0.88 ? f.peak - 0.12 : (f.peak - 0.12) * (1 - smooth((u - 0.88) / 0.12));
+      H.face = f.style === 'three60' && u > 0.2 && u < 0.72 ? f.yaw + up * Math.PI * 2 : dampAngle(H.face, f.yaw, 18, dt);
+      f.onRim = u > 0.72 && u < 0.88;
+      if (!f.released && u >= 0.72) {
+        f.released = true; B.pos.set(HOOP.x, HOOP.y + 0.05, HOOP.z); this.score(true, 2, false, 'dunk'); B.state = 'through'; B.t = 0; B.vel.set(0, -4.2, 0); B.made = true;
+        this.rimT = 0.5; this.netT = 0.8; g.fx?.addShake?.(0.35); g.fx?.burst?.(HOOP.clone(), 0xff8a1f, 14);
+        g.audio.noise(0.25, 160, 0.4, 'lowpass'); g.audio.tone(420, 300, 0.25, 'square', 0.08);
+      }
+    } else {
+      const up = clamp((u - 0.15) / 0.6, 0, 1), k = smooth(clamp(u / 0.75, 0, 1));
+      const ex = f.euro ? Math.sin(Math.PI * clamp(u / 0.6, 0, 1)) * 0.7 * f.euro : 0, lx = Math.cos(f.yaw) * ex, lz = -Math.sin(f.yaw) * ex;
+      H.x = lerp(f.x0, f.x1, k) + lx; H.z = lerp(f.z0, f.z1, k) + lz;
+      H.y = Math.sin(up * Math.PI) * f.peak;
+      H.face = dampAngle(H.face, f.yaw, 16, dt);
+      if (!f.released && u >= 0.62) {
+        f.released = true; this.handPos(B.pos, 'R'); B.pos.y += 0.08;
+        this.launch(Math.random() < 0.95, 2, false, 1.4, 'close', 0); B.T = Math.max(0.32, B.T * 0.7);
+        B.vel.set((B.tx - B.pos.x) / B.T, (HOOP.y + 0.06 - B.pos.y + 0.5 * G * B.T * B.T) / B.T, (B.tz - B.pos.z) / B.T);
+      }
+    }
+    if (u >= 1) { H.st = 'free'; H.t = 0; H.y = 0; H.fin = null; }
+  }
+
+  // ---------- dribble moves ----------
+  startMove(w, wl, rimYaw) {
+    const H = this.on, fx = Math.sin(H.face), fz = Math.cos(H.face);
+    const fw = w.x * fx + w.z * fz, lat = w.x * fz - w.z * fx;
+    let fam, side = 0;
+    if (wl < 0.35) fam = 'hesi';
+    else if (fw < -0.5) fam = 'back';
+    else if (Math.abs(lat) > 0.5 && fw < 0.55) { fam = 'side'; side = lat > 0 ? -1 : 1; }
+    else if (Math.abs(lat) > 0.3) { fam = 'diag'; side = lat > 0 ? -1 : 1; }
+    else fam = 'hesi';
+    const id = fam === 'hesi' ? 'hesi' : fam === 'side' ? SIDE[H.mvIdx.side++ % SIDE.length] : fam === 'back' ? BACK[H.mvIdx.back++ % BACK.length] : DIAG[H.mvIdx.diag++ % DIAG.length];
+    const m = MOVES[id];
+    // which way it goes: a crossover takes the ball to the other hand, the way the stick went
+    if (m.swap) side = side || (H.hand === 'R' ? -1 : 1);
+    H.mv = { id, m, u: 0, side: side || 1, from: H.hand, to: m.swap ? (side > 0 ? 'L' : 'R') : H.hand, f0: H.face, wx: w.x, wz: w.z };
+    if (m.swap && H.mv.to === H.hand) H.mv.to = H.hand === 'R' ? 'L' : 'R';
+    H.st = 'move'; H.t = 0; this.call(m.n.toUpperCase(), '#f2c14e');
+    this.g.audio.tone(160, 120, 0.06, 'sine', 0.2);
+  }
+  stepMove(dt, w, rimYaw) {
+    const H = this.on, mv = H.mv, m = mv.m; mv.u = clamp(H.t / m.dur, 0, 1);
+    const fx = Math.sin(mv.f0), fz = Math.cos(mv.f0), rx = fz, rz = -fx; // forward, and Kip's left (+side goes left)
+    let vx = 0, vz = 0;
+    if (m.back) { const k = Math.sin(Math.PI * mv.u) * m.back * 2.2; vx = -fx * k; vz = -fz * k; }
+    else if (m.swap || mv.id === 'inout') { const k = mv.u > 0.3 ? Math.sin(Math.PI * (mv.u - 0.3) / 0.7) * 3.2 : 0; vx = rx * mv.side * k + fx * k * 0.5; vz = rz * mv.side * k + fz * k * 0.5; if (mv.id === 'inout') { vx *= 0.25; vz *= 0.25; } }
+    else if (m.spin) { const k = 3.4; vx = (fx + rx * mv.side * 0.6) * k; vz = (fz + rz * mv.side * 0.6) * k; H.face = mv.f0 + mv.side * smooth(mv.u) * Math.PI * 2 * m.spin; }
+    else { vx = H.vx * 0.2; vz = H.vz * 0.2; } // hesi: stop on a dime
+    H.vx = damp(H.vx, vx, 20, dt); H.vz = damp(H.vz, vz, 20, dt);
+    if (mv.u >= 1) {
+      // out of it: the burst, the way the stick says (or straight on)
+      const wl = Math.hypot(w.x, w.z), b = m.burst * 0.8;
+      if (wl > 0.3) { H.vx = w.x / wl * b; H.vz = w.z / wl * b; } else if (mv.id !== 'hesi') { H.vx = (m.back ? -fx : fx) * 1.2; H.vz = (m.back ? -fz : fz) * 1.2; }
+      if (mv.id === 'halfspin') H.face = mv.f0;
+      // a quick X right out of a step-back is the step-back jumper (shootOrFinish reads lastMv: H.t counts from here)
+      H.hand = mv.to; H.lastMv = { id: mv.id, at: 0 }; H.st = 'free'; H.t = 0; H.mv = null;
+    }
+    // the trick press during the move: buffer it (the shot comes out as the move ends)
+    if (this.g.input.pressed('trick', 0.05) && m.back && mv.u > 0.6) { this.g.input.consume('trick'); H.hand = mv.to; H.lastMv = { id: mv.id, at: H.t }; H.st = 'free'; H.mv = null; this.shootOrFinish(Math.hypot(HOOP.x - H.x, HOOP.z - H.z) || 1, 0, w); }
+  }
+
+  // ---------- the pose: a GOT NEXT pose for the state, eased toward like GOT NEXT's applyPose ----------
+  pose(dt) {
+    const H = this.on, k = this.g.kip, B = this.ball, sp = clamp(H.sp / SPRINT, 0, 1), t = H.t;
+    let a = 'idle', o = { prof: PROF };
+    if (H.st === 'shoot' && H.shot) { a = 'shoot'; o = { rel: H.shot.rel, prof: PROF, kick: JUMPER.kick, n: H.shot.n, gf: H.shot.gf, ft: H.shot.ft, ld: H.shot.ld, fadeA: H.shot.fade, fadeS: 0 }; }
+    else if (H.st === 'fake') { a = 'fake'; o = { rel: 0.6, prof: PROF }; }
+    else if (H.st === 'finish' && H.fin) { const f = H.fin; a = f.dunk ? 'dunk' : 'layup'; o = f.dunk ? { u: f.u, style: f.style, onRim: f.onRim } : { u: f.u, kind: f.kind, euro: f.euro }; }
+    else if (H.st === 'move' && H.mv) { a = 'move'; o = { kind: H.mv.id, u: H.mv.u, side: H.mv.side, hand: H.mv.from }; }
+    else if (H.st === 'celeb') { a = 'celeb'; o = { style: H.cel.style }; }
+    else if (H.st === 'jump') { a = 'jump'; o = {}; }
+    else if (H.st === 'catch') { a = 'catch'; o = {}; }
+    else if (B.state === 'held') { a = 'dribble'; o = { sp, ph: H.ph, dr: this.dr || 0, hand: H.hand, prof: PROF }; }
+    else if (H.sp > 0.4) { a = 'run'; o = { sp, ph: H.ph, prof: PROF }; }
+    const tgt = poseOf(a, a === 'idle' || a === 'celeb' ? this.g.kip.time : t, o);
+    // ease each joint toward the target, no faster than a body turns (GOT NEXT's applyPose)
+    const C = H.cur || (H.cur = { y: 0 }), r = 1 - Math.exp(-(tgt.rate || 16) * dt);
+    for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'elR', 'wrR', 'shL', 'elL', 'wrL', 'hpR', 'knR', 'anR', 'hpL', 'knL', 'anL']) {
+      const tg = tgt[n] || [0, 0, 0], c = C[n] || (C[n] = [0, 0, 0]);
+      const mx = (n[0] === 'w' ? 30 : n === 'hips' || n === 'spine' || n === 'chest' ? 14 : 20) * dt * ((tgt.rate || 16) > 60 ? 2 : 1);
+      for (let i = 0; i < 3; i++) { let d = (tg[i] - c[i]) * r; d = clamp(d, -mx, mx); c[i] += d; }
+    }
+    C.y += ((tgt.y || 0) - C.y) * r;
+    k.ctx.gn = C;
+    // hands: closed round the ball when it is in them
+    const ballIn = B.state === 'held' && (H.st !== 'free' || (this.dribU ?? 0) < 0.25 || (this.dribU ?? 0) > 0.85);
+    k.ctx.curlR = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'R') ? 0.25 : 0.45;
+    k.ctx.curlL = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'L') ? 0.25 : 0.45;
+    k.ctx.smile = H.st === 'celeb' ? 1 : 0.6; k.ctx.mouth = H.st === 'celeb' || (H.st === 'finish' && H.fin?.dunk && H.fin.u > 0.6) ? 0.7 : 0;
+    k.ctx.brow = H.st === 'shoot' ? 0.4 : 0;
+  }
+  animHoop(dt) {
+    this.netT = Math.max(0, this.netT - dt); this.rimT = Math.max(0, this.rimT - dt);
+    if (this.net) { const n = this.netT; this.net.scale.set(1 - n * 0.25, 1 + n * 0.45, 1 - n * 0.25); this.net.position.y = HOOP.y - 0.21 - n * 0.09; }
+    if (this.rim) this.rim.position.y = HOOP.y - Math.sin(this.rimT * 40) * this.rimT * 0.06;
+  }
+
+  // ---------- the ball ----------
+  handPos(out, s) { const b = this.g.kip.bones['hand' + s]; b.getWorldPosition(out); return out; }
+  stepBall(dt) {
+    const B = this.ball, H = this.on, g = this.g; B.t += dt;
+    if (B.state === 'rest' || B.state === 'held') return;
+    if (B.state === 'shot') {
+      if (B.roll) { const R = B.roll; R.t += dt; R.a += dt * R.w * (1 - 0.35 * R.t / R.dur); B.pos.set(HOOP.x + Math.cos(R.a) * 0.235, HOOP.y + 0.11, HOOP.z + Math.sin(R.a) * 0.235); if (R.t >= R.dur) { B.roll = null; B.rolled = true; B.t = Math.max(B.t, B.T); } }
+      else { B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt); }
+      if (B.t >= B.T && !B.roll && !B.rolled && !B.air && !B.green && B.kind !== 'close' && Math.random() < (B.make ? 0.1 : Math.abs(B.err) < 0.12 ? 0.3 : 0)) { B.roll = { a: Math.atan2(B.pos.z - HOOP.z, B.pos.x - HOOP.x), w: (Math.random() < 0.5 ? -1 : 1) * rnd(10, 14), t: 0, dur: rnd(0.3, 0.65) }; this.clank(0.5); }
+      if (B.t >= B.T && !B.roll) {
+        if (B.make) {
+          B.state = 'through'; B.t = 0; B.vel.set(B.vel.x * 0.22, Math.min(-3.0, B.vel.y * 0.55), B.vel.z * 0.22); this.netT = 0.75;
+          if (B.green) { g.audio.tone(880, 1320, 0.18, 'triangle', 0.14); g.audio.tone(1320, 1760, 0.2, 'triangle', 0.1, 0.08); g.fx?.burst?.(HOOP.clone(), 0x33ff88, 18); }
+          else g.audio.noise(0.3, 3200, 0.12, 'highpass');
+          B.made = true;
+          if (B.rolled) this.call('ROLLED IN', '#fff');
+          this.score(B.green, B.pts, B.rolled, B.kind);
+        } else {
+          B.state = 'loose'; B.t = 0; B.made = false;
+          const sl = Math.hypot(B.sx, B.sz) || 1, ux = B.sx / sl, uz = B.sz / sl, jx = rnd(-0.9, 0.9), lr = 1 + clamp((sl - 4) * 0.08, 0, 0.4), e = B.err;
+          if (B.air) { B.vel.set(B.vel.x * 0.35, Math.min(B.vel.y, -1), B.vel.z * 0.35); this.call('AIRBALL', '#8d8d99'); }
+          else if (e < -0.1) { const v = rnd(2.2, 3.8) * lr; B.vel.set(ux * v - uz * jx * 0.4, rnd(2.5, 4), uz * v + ux * jx * 0.4); this.call(B.rolled ? 'IN AND OUT' : 'FRONT RIM', '#ff8a1f'); }
+          else if (e > 0.1) { const v = rnd(1.0, 2.2) * lr; B.vel.set(-ux * v + jx * 0.6, rnd(3.5, 5.2), -uz * v); this.call(B.rolled ? 'IN AND OUT' : 'BACK IRON', '#ff8a1f'); }
+          else { const a = rnd(-1.3, 1.3), s = rnd(1.5, 4.2); B.vel.set(Math.sin(a) * s, rnd(2, 4.5), -Math.abs(Math.cos(a)) * s * 0.9 - 0.3); if (B.rolled) this.call('IN AND OUT', '#ff8a1f'); }
+          if (!B.air) { const hx = B.pos.x - HOOP.x, hz = B.pos.z - HOOP.z, hr = Math.hypot(hx, hz); if (hr > 0.05) { B.vel.x += hx / hr * 1.1; B.vel.z += hz / hr * 1.1; } this.clank(1); this.rimT = 0.2; }
+          if (H) { H.streak = 0; }
+        }
+      }
+    } else if (B.state === 'through') {
+      B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt);
+      const inNet = B.pos.y < HOOP.y + 0.1 && B.pos.y > HOOP.y - 0.55;
+      if (inNet) { const k = 1 - Math.exp(-18 * dt), dx = B.pos.x - HOOP.x, dz = B.pos.z - HOOP.z, r = Math.hypot(dx, dz), rmax = lerp(0.11, 0.03, clamp((HOOP.y - B.pos.y) / 0.42, 0, 1)); if (r > rmax) { B.pos.x = HOOP.x + dx * rmax / r; B.pos.z = HOOP.z + dz * rmax / r; } B.vel.x *= 1 - k; B.vel.z *= 1 - k; if (B.vel.y < -3.4) B.vel.y = lerp(B.vel.y, -3.4, k); }
+      if (B.pos.y < BALL_R) { B.pos.y = BALL_R; B.vel.y *= -0.55; B.vel.x = rnd(-0.5, 0.5); B.vel.z = -rnd(0.4, 1.2); this.thump(); B.state = 'loose'; B.t = 0; }
+    } else if (B.state === 'loose' || B.state === 'pass') {
+      if (B.state === 'pass') { // tossed back by somebody on the sideline: a lob to Kip's hands
+        B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt);
+        if (H && (B.t > B.T || Math.hypot(B.pos.x - H.x, B.pos.z - H.z) < 0.5)) { this.catchBall(); return; }
+        if (!H && B.t > B.T + 1) { B.state = 'rest'; B.pos.copy(SPOT); }
+        return;
+      }
+      B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt); B.spin += dt * 5;
+      if (B.pos.y < BALL_R) { B.pos.y = BALL_R; if (Math.abs(B.vel.y) > 1.2) this.thump(Math.min(1, Math.abs(B.vel.y) / 6)); B.vel.y *= -0.62; B.vel.x *= 0.8; B.vel.z *= 0.8; }
+      // the backboard
+      if (B.pos.z > BOARD_Z - BALL_R && B.pos.z < BOARD_Z + 0.2 && B.vel.z > 0 && Math.abs(B.pos.x - HOOP.x) < 0.9 && B.pos.y > 2.9 && B.pos.y < 3.95) { B.pos.z = BOARD_Z - BALL_R; B.vel.z *= -0.6; this.thump(0.5); }
+      // rolls off: thrown back to him from the sideline
+      const outX = Math.max(COURT.x0 - B.pos.x, B.pos.x - COURT.x1, 0), outZ = Math.max(COURT.z0 - B.pos.z, B.pos.z - COURT.z1 - 1.5, 0);
+      // (after a make somebody under the rim throws it back out; a miss is Kip's to chase)
+      if (H && (outX + outZ > 1 || B.t > 6 || (B.made && B.t > 0.9 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 2.5))) this.tossBack();
+      if (!H && (outX + outZ > 1 || B.t > 4)) { B.state = 'rest'; B.pos.copy(SPOT); }
+      // Kip grabs it: within reach, low enough (a jump reaches higher)
+      if (H && B.t > 0.15 && (H.st === 'free' || H.st === 'jump' || H.st === 'catch') && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) < 0.85 && B.pos.y < 1.6 + H.y) this.catchBall();
+    }
+  }
+  tossBack() {
+    const B = this.ball, H = this.on; const T = 0.9;
+    B.state = 'pass'; B.t = 0; B.T = T;
+    B.pos.set(clamp(B.pos.x, COURT.x0 - 0.5, COURT.x1 + 0.5), 1.2, clamp(B.pos.z, COURT.z0 - 0.5, COURT.z1 + 0.5));
+    B.vel.set((H.x - B.pos.x) / T, (1.0 - B.pos.y + 0.5 * G * T * T) / T, (H.z - B.pos.z) / T);
+  }
+  catchBall() { const B = this.ball, H = this.on; B.state = 'held'; B.t = 0; if (H.st === 'free') { H.st = 'catch'; H.t = 0; } this.thump(0.3); }
+  // where the held ball is: in the palm, on its way down to the floor, or crossing between the hands in a move
+  placeBall(dt) {
+    const B = this.ball, H = this.on, m = this.bm; if (!m) return;
+    if (B.state === 'held' && H) {
+      const R = this.handPos(V3(), 'R'), L = this.handPos(V3(), 'L'), palm = (s) => (s === 'R' ? R : L).clone().add(V3(0, -0.11, 0));
+      const one = H.st === 'finish' && !H.fin.released && (!H.fin.dunk || !/^(twohand|squat|clutch)$/.test(H.fin.style));
+      if (one) B.pos.copy(palm('R')).add(V3(0, 0.06, 0));
+      else if (H.st === 'shoot' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
+      else if (H.st === 'move' && H.mv) {
+        const mv = H.mv, u = mv.u, fx = Math.sin(mv.f0), fz = Math.cos(mv.f0);
+        if (mv.m.swap && u > 0.15 && u < 0.85) { // across: down to a bounce point and up into the other hand
+          const v = (u - 0.15) / 0.7, via = mv.m.via, off = via === 'behind' ? -0.32 : via === 'under' ? 0.02 : via === 'wide' ? 0.6 : 0.36;
+          const mid = V3(H.x + fx * off, BALL_R, H.z + fz * off), a = palm(mv.from), b = palm(mv.to);
+          B.pos.copy(v < 0.5 ? a.lerp(mid, smooth(v * 2)) : mid.lerp(b, smooth((v - 0.5) * 2)));
+          if (Math.abs(v - 0.5) < 0.04) this.thump(0.4);
+        } else if (mv.m.spin) B.pos.copy(palm(mv.from)).add(V3(0, 0.05, 0));
+        else this.dribble(dt, palm(H.hand), true);
+      } else if (H.st === 'celeb') { B.pos.copy(palm('L')); B.pos.y += 0.05; }
+      else this.dribble(dt, palm(H.hand), false);
+    }
+    m.position.copy(B.pos);
+    if (B.state !== 'rest') { m.rotation.x += dt * (B.state === 'held' ? 6 : 9); m.rotation.z += dt * 2; }
+    this.shadow.position.set(B.pos.x, 0.02, B.pos.z); const s = clamp(1.4 - B.pos.y * 0.25, 0.4, 1.3); this.shadow.scale.set(s, s, s);
+  }
+  // the dribble: a little clock, hand to floor to hand; quicker on the run
+  dribble(dt, palm, inMove) {
+    const H = this.on, B = this.ball, sp = H.sp, T = sp > 4.5 ? 0.36 : sp > 1 ? 0.42 : 0.5;
+    this.dribU = ((this.dribU ?? 0) + dt / T) % 1;
+    const u = this.dribU, fx = Math.sin(H.face), fz = Math.cos(H.face), lat = H.hand === 'R' ? -1 : 1;
+    const fl = V3(palm.x + fx * (0.1 + sp * 0.12), BALL_R, palm.z + fz * (0.1 + sp * 0.12));
+    const h = Math.abs(Math.cos(Math.PI * u)); // 1 at the hand, 0 on the floor
+    B.pos.copy(fl).lerp(palm, Math.pow(h, 0.75));
+    if (!this._down && u > 0.45 && u < 0.6) { this._down = true; this.thump(0.35); } else if (u > 0.7) this._down = false;
+    this.dr = 0.5 + 0.5 * Math.cos(2 * Math.PI * u); // GOT NEXT's dribble hand: pushing down as the ball leaves, up to meet it
+  }
+
+  // ---------- scoring and the HUD ----------
+  score(green, pts, rolled, kind) {
+    const H = this.on, g = this.g; if (!H) return;
+    H.run.buckets++; H.run.pts += pts; H.streak++; this.s.buckets++;
+    if (green) { H.run.greens++; this.s.greens++; }
+    if (kind === 'dunk') this.s.dunks++;
+    this.s.best = Math.max(this.s.best, H.streak);
+    const call = kind === 'dunk' ? pick(['POSTER', 'FILTHY', 'SLAM', 'OFF THE BACKBOARD... JUST KIDDING']) : green ? pick(CALL_GREEN) : pick(CALL_MAKE);
+    this.call(`${call} +${pts}`, green ? '#33ff88' : kind === 'dunk' ? '#ff8a1f' : '#fff');
+    if (H.streak === 3) g.hud.toast('HEATING UP: three straight.', 'good');
+    if (H.streak === 5) { g.hud.toast("KIP'S ON FIRE: five straight!", 'good'); g.celebrate?.(); }
+  }
+  call(txt, col) { const el = this.hud?.querySelector('#hoopsCall'); if (!el) return; el.textContent = txt; el.style.color = col || '#fff'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  meterShow(v, green) { this._meterHold = { v, green, t: 0.7 }; }
+  hudText() {
+    const H = this.on; if (!H) return; const hud = this.hud; hud.classList.add('on');
+    const s = `${H.run.pts} PTS · ${H.run.buckets} BUCKETS · ${H.run.greens} GREEN${H.streak >= 2 ? ` · ${H.streak} STRAIGHT` : ''}`;
+    if (s !== this._s) { hud.querySelector('#hoopsS').textContent = s; this._s = s; }
+    const has = this.ball.state === 'held';
+    const how = has ? `${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${glyph('grab')} leave` : `${glyph('jump')} jump · go get it · ${glyph('grab')} leave`;
+    if (how !== this._how) { hud.querySelector('#hoopsHow').innerHTML = how; this._how = how; }
+    // the meter: fills while the shot is held; green band where the release is perfect
+    const sh = H.st === 'shoot' && H.shot && !H.shot.released ? H.t / H.shot.rel : null, mh = this._meterHold;
+    if (mh) mh.t -= 1 / 60;
+    const v = sh ?? (mh && mh.t > 0 ? mh.v : null), mEl = hud.querySelector('#hoopsMeter');
+    mEl.classList.toggle('on', v !== null); mEl.classList.toggle('green', !!(mh && mh.t > 0 && mh.green && sh === null));
+    if (v !== null) this.meterFill.style.height = `${clamp(v / 1.6, 0, 1) * 100}%`;
+  }
+  thump(v = 1) { this.g.audio.tone(120, 70, 0.07, 'sine', 0.25 * v); }
+  clank(v = 1) { const a = this.g.audio; a.tone(520, 470, 0.16, 'triangle', 0.1 * v); a.tone(790, 760, 0.12, 'triangle', 0.05 * v); }
+}
+function approachV(v, t, s) { return v < t ? Math.min(v + s, t) : Math.max(v - s, t); }

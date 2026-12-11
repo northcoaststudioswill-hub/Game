@@ -159,7 +159,37 @@ function pushStroke(u, len = 0.6) {
   const k = (u - CONTACT) / (1 - CONTACT), e = smooth(k);
   return { x: PUSH_X - Math.sin(k * PI) * 0.04, z: lerp(z1, z0, e), lift: Math.sin(k * PI) * 0.17, load: 0, swing: -1 + 2 * e };
 }
+// ---------- GOT NEXT poses on Kip (js/gnpose.js, js/hoops.js) ----------
+// A GOT NEXT pose is XYZ Euler angles per joint on a rig whose limbs hang straight down from each joint. Kip's
+// arm chain hangs 45 degrees out from the shoulder (the bind pose), so an arm joint's rotation is carried into
+// that frame: upper arm q·Rz(θ), forearm and hand Rz(-θ)·q·Rz(θ). Legs and trunk line up as they are.
+const GN_TH = { L: -PI / 4, R: PI / 4 };
+const _gzq = { L: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), GN_TH.L), R: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), GN_TH.R) };
+const _gzi = { L: _gzq.L.clone().invert(), R: _gzq.R.clone().invert() };
+const _gq = new THREE.Quaternion(), _ge = new THREE.Euler(), _gk = new THREE.Euler(0, 0, 0, 'YXZ');
+function gnSet(p, bone, v, pre, post) {
+  if (!v) return;
+  _gq.setFromEuler(_ge.set(v[0], v[1], v[2], 'XYZ'));
+  if (pre) _gq.premultiply(pre);
+  if (post) _gq.multiply(post);
+  _gk.setFromQuaternion(_gq, 'YXZ'); p.set(bone, _gk.x, _gk.y, _gk.z);
+}
+export const GN_HIP = 0.62; // GOT NEXT's hip drops are metres on a 2 m baller: Kip's legs are about 0.6 of that
+
 const CLIPS = {
+  // ctx.gn: a GOT NEXT pose (js/gnpose.js), set every frame by js/hoops.js
+  hoop(p, t, c) {
+    const g = c.gn; if (!g) { CLIPS.idle(p, t, c); return; }
+    for (const k of ['hips', 'spine', 'chest', 'neck', 'head']) gnSet(p, k, g[k]);
+    for (const s of ['L', 'R']) {
+      p.set('arm' + s, 0, 0, 0); gnSet(p, 'arm' + s, g['sh' + s] || [0, 0, 0], null, _gzq[s]);
+      gnSet(p, 'fore' + s, g['el' + s], _gzi[s], _gzq[s]); gnSet(p, 'hand' + s, g['wr' + s], _gzi[s], _gzq[s]);
+      gnSet(p, 'thigh' + s, g['hp' + s]); gnSet(p, 'shin' + s, g['kn' + s]); gnSet(p, 'foot' + s, g['an' + s]);
+    }
+    p.s('hipY', (g.y || 0) * GN_HIP);
+    p.set('tail1', -0.15 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.35).set('tail2', 0.15, sin(t * 0.9 - 0.7) * 0.35).set('tail3', 0.25, sin(t * 0.9 - 1.4) * 0.45);
+    p.s('curlL', c.curlL ?? 0.35).s('curlR', c.curlR ?? 0.35).s('smile', c.smile ?? 0.6).s('mouth', c.mouth || 0).s('brow', c.brow || 0);
+  },
   idle(p, t, c) {
     basePose(p);
     const b = sin(t * 2.2);

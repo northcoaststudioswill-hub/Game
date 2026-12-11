@@ -1,0 +1,92 @@
+// Park hoops (js/hoops.js): Kip walks up to the ball on the court south of the skatepark and presses grab to hoop.
+// Pad only (standard layout: X trick = shoot, A jump = move, Y grab = leave, B grind = celebrate). A jumper let go
+// at the top of the meter is green and goes in; a sprint at the rim and X is a dunk; a lateral stick and A is a
+// crossover that moves the ball to the other hand; a tap of X is a pump fake; Y puts the ball back on the line.
+return (async()=>{
+const g=game,P=g.player,H=g.hoops,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+const errs=[]; const oe=console.error; console.error=(...a)=>{errs.push(a.join(' ')); oe(...a);};
+const SHOT=!!window.HOOP_SHOTS; // set it to keep review frames (T.close)
+// 1. walk up to the ball: the prompt, then Y
+T.place(38,0.05,28.9,0,'foot',[0,0,0]); for(let i=0;i<20;i++) T.frame({});
+let prompted=false; for(let i=0;i<20;i++){ T.frame({}); if(g.prompts.length||document.querySelector('#prompt')?.textContent?.includes('Hoop')) prompted=true; }
+ok(H.near(), `Kip is beside the ball (${P.pos.distanceTo(H.ball.pos).toFixed(2)} m)`);
+T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<10;i++) T.frame({});
+ok(!!H.on && P.locked && P.hoopClip==='hoop', `Y starts hooping (on ${!!H.on})`);
+ok(H.ball.state==='held', `Kip has the ball (${H.ball.state})`);
+ok(document.body.classList.contains('hooping') && H.hud.classList.contains('on'), 'the hoops HUD is up');
+// 2. dribble around: the ball goes from the hand to the floor and back, Kip moves
+let lo=9,hi=0; const x0=P.pos.x; for(let i=0;i<90;i++){ T.frame({lx:1}); lo=Math.min(lo,H.ball.pos.y); hi=Math.max(hi,H.ball.pos.y); }
+ok(lo<0.2 && hi>0.45, `dribbling: the ball bounces (low ${lo.toFixed(2)}, high ${hi.toFixed(2)})`);
+ok(Math.abs(P.pos.x-x0)>2, `Kip moves with the stick (${(P.pos.x-x0).toFixed(1)} m)`);
+ok(g.kip.target==='hoop', `Kip's clip is the hoop clip (${g.kip.target})`);
+for(let i=0;i<30;i++) T.frame({});
+if(SHOT) T.close('hoops_dribble',1,3.2,0.4,1.2);
+// 3. a jumper from the elbow, held to the top: green, and it goes in
+const shoot=(frames)=>{ T.set('X',true); for(let i=0;i<frames;i++) T.frame({}); T.set('X',false); };
+const at=(x,z)=>{ if(!H.on) throw new Error("not hooping: "+out.join(" / "));H.on.x=x; H.on.z=z; H.on.vx=H.on.vz=0; H.on.st='free'; H.on.face=Math.atan2(38-x,34.6-z); H.give(); for(let i=0;i<20;i++) T.frame({}); };
+at(36,29.5); let b0=H.on.run.buckets, g0=H.on.run.greens;
+shoot(Math.round(0.56*60));
+let sawShot=false, peakY=0; for(let i=0;i<200;i++){ T.frame({}); if(H.ball.state==='shot') sawShot=true; peakY=Math.max(peakY,H.ball.pos.y); if(i===8&&SHOT) T.close('hoops_jumper',1,3.4,0.2,1.4); }
+ok(sawShot && peakY>3.2, `the ball goes up toward the rim (peak ${peakY.toFixed(2)} m)`);
+ok(H.on.run.greens===g0+1 && H.on.run.buckets===b0+1, `a release at the top is green and cash (greens ${H.on.run.greens}, buckets ${H.on.run.buckets})`);
+// 4. a bad release (far too early, from deep) is called early and mostly misses
+let early=0; for(let k=0;k<6;k++){ at(38,26); const b=H.on.run.buckets; shoot(8); for(let i=0;i<220;i++) T.frame({}); if(H.on.run.buckets===b) early++; }
+ok(early>=3, `very early releases mostly miss (${early}/6 missed)`);
+// 5. a tap of X is a pump fake: no shot
+at(36,29.5); T.set('X',true); T.frame({}); T.frame({}); T.set('X',false); for(let i=0;i<4;i++) T.frame({});
+ok(H.on.st==='fake' && H.ball.state==='held', `a tap is a pump fake (${H.on.st}, ball ${H.ball.state})`);
+for(let i=0;i<40;i++) T.frame({});
+// 6. a crossover: stick sideways and A, the ball ends in the other hand, Kip lands to the side
+at(38,28); const hand0=H.on.hand; T.set('A',true); T.frame({lx:1}); T.set('A',false); let mv=H.on.mv?.id;
+let crossLow=9; for(let i=0;i<40;i++){ T.frame({lx:1}); crossLow=Math.min(crossLow,H.ball.pos.y); if(i===10&&SHOT) T.close('hoops_cross',1,3,0.8,1.1); }
+ok(['cross','tween','behind','killer','shammgod'].includes(mv), `A with the stick sideways is a crossover family move (${mv})`);
+ok(H.on.hand!==hand0, `the ball is in the other hand after it (${hand0} -> ${H.on.hand})`);
+ok(crossLow<0.3, `the cross bounces the ball across (low ${crossLow.toFixed(2)})`);
+// every side move in turn, and the back and spin families
+const seen=new Set([mv]); for(let k=0;k<7;k++){ at(38,28); T.set('A',true); T.frame({lx:k%2?1:-1}); T.set('A',false); if(H.on.mv) seen.add(H.on.mv.id); for(let i=0;i<40;i++) T.frame({}); }
+at(38,26); T.set('A',true); T.frame({ly:1}); T.set('A',false); if(H.on.mv) seen.add(H.on.mv.id); for(let i=0;i<40;i++) T.frame({});
+at(38,26); T.set('A',true); T.frame({}); T.set('A',false); if(H.on.mv) seen.add(H.on.mv.id); for(let i=0;i<40;i++) T.frame({});
+ok(seen.size>=7, `moves seen: ${[...seen].join(', ')}`);
+// 7. step-back jumper: A away from the rim, then X right out of it
+at(38,27); H.on.face=Math.atan2(0,34.6-27); T.set('A',true); T.frame({ly:1}); T.set('A',false); const sb=H.on.mv?.id;
+let stepJ=false; for(let i=0;i<40;i++){ T.frame({}); if(H.on.st==='free'&&!stepJ){ T.set('X',true); T.frame({}); stepJ=H.on.shot?.step; break; } }
+for(let i=0;i<30;i++) T.frame({}); T.set('X',false); for(let i=0;i<150;i++) T.frame({});
+ok(/stepback|snatch|moonwalk/.test(sb||'') && stepJ, `a step-back (${sb}) then X is the step-back jumper (${!!stepJ})`);
+// 8. the dunk: sprint at the rim from the top of the key and press X
+at(38,28.6); H.on.face=0; const d0=H.s.dunks; let dunkSeen=null, kipPeak=0, onRim=false, ballThrough=false;
+for(let i=0;i<120;i++){ const near=Math.hypot(38-H.on.x,34.6-H.on.z)<3.3; if(near && H.on.st==='free' && !dunkSeen){ T.set('X',true); }
+  T.frame({ly:-1,rt:1}); T.set('X',false); if(H.on.fin&&!dunkSeen) dunkSeen=H.on.fin; kipPeak=Math.max(kipPeak,P.pos.y); if(H.on.fin?.onRim) onRim=true; if(H.ball.state==='through') ballThrough=true;
+  if(SHOT && H.on.fin && Math.abs(H.on.fin.u-0.6)<0.02) T.close('hoops_dunk',1,3.6,-0.5,0.8); if(dunkSeen && H.on.st==='free') break; }
+ok(dunkSeen?.dunk, `driving at the rim and X is a dunk (${dunkSeen?.name})`);
+ok(kipPeak>1.4 && onRim, `Kip flies up to the rim and hangs on it (peak ${kipPeak.toFixed(2)} m)`);
+ok(H.s.dunks===d0+1 && ballThrough, `the dunk counts (${H.s.dunks - d0}) and the ball goes through the net`);
+// next dunk is a different package
+for(let i=0;i<60;i++) T.frame({});
+at(38,28.6); H.on.face=0; let dunk2=null; for(let i=0;i<120;i++){ if(Math.hypot(38-H.on.x,34.6-H.on.z)<3.3 && H.on.st==='free' && !dunk2) T.set('X',true); T.frame({ly:-1,rt:1}); T.set('X',false); if(H.on.fin&&!dunk2) dunk2=H.on.fin; if(dunk2&&H.on.st==='free') break; }
+ok(dunk2?.dunk && dunk2.style!==dunkSeen?.style, `the next dunk is a different package (${dunk2?.name})`);
+// 9. a layup: walking in close and X
+for(let i=0;i<60;i++) T.frame({});
+at(38,33.2); const b1=H.on.run.buckets; T.set('X',true); T.frame({}); T.set('X',false); const lay=H.on.fin;
+for(let i=0;i<160;i++){ T.frame({}); if(SHOT && H.on.fin && Math.abs(H.on.fin.u-0.5)<0.02) T.close('hoops_layup',1,3.4,0.3,1.0); }
+ok(lay && !lay.dunk, `close and slow, X is a layup (${lay?.name})`);
+// 10. rebound: a missed ball is loose; Kip gets to it
+H.on.x=38; H.on.z=31; H.ball.state='loose'; H.ball.t=0.5; H.ball.pos.set(38,0.5,31.6); H.ball.vel.set(0,0,0); for(let i=0;i<30;i++) T.frame({ly:-0.3});
+ok(H.ball.state==='held', `Kip picks up a loose ball beside him (${H.ball.state})`);
+// 11. celebrate
+T.set('B',true); T.frame({}); T.set('B',false); for(let i=0;i<20;i++) T.frame({});
+ok(H.on.st==='celeb', `B celebrates (${H.on.st} ${H.on.cel?.style})`);
+if(SHOT) T.close('hoops_celeb',1,3,0.9,1.1);
+for(let i=0;i<110;i++) T.frame({});
+// 12. leave: Y puts the ball back on the line and Kip is himself again
+T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<10;i++) T.frame({});
+ok(!H.on && !P.locked && !P.hoopClip && H.ball.state==='rest', `Y leaves the court (on ${!!H.on}, ball ${H.ball.state})`);
+for(let i=0;i<30;i++) T.frame({ly:-1});
+ok(P.speedH>1, `Kip runs normally afterwards (${P.speedH.toFixed(1)} m/s)`);
+// 13. skating through the court: the pole is solid
+T.place(38,0.05,31,0,'board',[0,0,9]); P.state='ground'; let inPole=0; for(let i=0;i<90;i++){ T.frame({}); if(Math.hypot(P.pos.x-38,P.pos.z-(34.6+1.45))<0.2) inPole++; }
+ok(inPole===0, `the hoop pole is solid (frames inside ${inPole})`);
+ok(errs.length===0, `no console errors (${errs.slice(0,2).join(' | ')})`);
+console.error=oe;
+return out;
+})();
