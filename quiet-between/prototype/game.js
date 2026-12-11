@@ -5311,7 +5311,11 @@ function camStep(dt) {
   if (cut) { CAMF.wasCut = true; camYaw += angDiff(camYaw, player.yaw + Math.PI - 2.4) * Math.min(1, dt * 1.2); camPitch = damp(camPitch, .14, 1.5, dt); }
   else if (CAMF.wasCut && CAMF.cut < .5) { CAMF.wasCut = false; CAMF.back = 1.2; }
   if (CAMF.back > 0) { CAMF.back -= dt; camYaw += angDiff(camYaw, player.yaw + Math.PI) * Math.min(1, dt * 2.5); }
-  const room = ROOMS[roomKey(player.x, player.z)], open = !room || room.open, base = (open ? 4.4 : room.corr ? 3.4 : 3.8) * (portrait ? 1.08 : 1);
+  const room = ROOMS[roomKey(player.x, player.z)], open = !room || room.open;
+  /* on a phone, in the open, someone within arm's reach: ease in toward hold distance so a fistfight isn't tiny on a small screen */
+  const close = COARSE && open && !cut && enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 3.5);
+  CAMF.near = damp(CAMF.near, close ? 1 : 0, close ? 1.4 : .9, dt);
+  const base = (open ? 4.4 - .55 * CAMF.near : room.corr ? 3.4 : 3.8) * (portrait ? 1.08 : 1);
   const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut) + (SP ? player.fy || 0 : 0), side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx;
   const cp = Math.cos(camPitch), spch = Math.sin(camPitch);
@@ -5331,7 +5335,7 @@ function camStep(dt) {
   if (PUNCH.zoom > .01 || PUNCH.fov) { PUNCH.fov = PUNCH.fov || camera.fov; camera.fov = PUNCH.fov - PUNCH.zoom; camera.updateProjectionMatrix(); PUNCH.zoom *= Math.exp(-dt * 7); if (PUNCH.zoom <= .01) { camera.fov = PUNCH.fov; PUNCH.fov = 0; camera.updateProjectionMatrix(); } }
   applyShake(dt);
 }
-const CAMF = { cut: 0, k: 1, back: 0, wasCut: false }, _cw = new THREE.Vector3();
+const CAMF = { cut: 0, k: 1, back: 0, wasCut: false, near: 0 }, _cw = new THREE.Vector3();
 function applyShake(dt) { if (G.shake > 0) { camera.position.x += rnd(-1, 1) * G.shake * .12; camera.position.y += rnd(-1, 1) * G.shake * .12; G.shake = Math.max(0, G.shake - dt * 2.2); } }
 
 // ---------------------------------------------------------------- world animation

@@ -535,4 +535,7 @@ Everyone now stands on the figure Tender was built on. The old rounded body is n
 
 - **The last of the counting.** Tender stopped counting on 3 Dec (her motif is her father's line: hands, clip, breath, and the dead get names, never tallies), but a few lines were missed. At Midwatch she numbered people as they crossed ("Three. Joss."); now she says their name ("Joss. You're through."). Her line at the seal ("I'm very good at arithmetic...") is now "I know some of their names." Ruslan's "You counted them out loud again" is "You checked your line after. Every time." The Struck end card reads "Down in the lift". This README had the old counting text in six places; it now matches the game.
 - **README intro** describes the real build (`prototype/build.js`, then the Vite build in `web/`).
+- **Phone camera in a close fight.** On a touch screen, in the open, when someone is within 3.5 m the camera eases in from 4.4 m to about 3.85 m (hold distance), so a fistfight isn't tiny on a phone; it eases back out when the fight spreads. Desktop and indoor framing are unchanged.
+- **Throw re-checked** on the current build: reach, haul, hip turn, back to guard; the grey shape in the old strip is gone.
+- **Fight checks in `tests/`** (serve `prototype/` on 8765, run from there): `fight-feel.cjs` (six PASS/FAIL checks on how strikes land), `fight-strips.cjs` (a studio strip per move, stance to stance), `fight-shots.cjs` (the autopilot in a real fight through the game camera; add `phone` for an iPhone in landscape). `tests/bot.js` is the autopilot they share.
 
