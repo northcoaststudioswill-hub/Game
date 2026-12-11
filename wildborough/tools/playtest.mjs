@@ -30,7 +30,7 @@ const step = async (name, fn) => { if (only && !only.includes(name)) return; con
 
 await step('start', async () => {
   await page.keyboard.press('Space'); await wait(300);
-  await ev(() => { WB.title.choose('new'); }); await wait(1500);
+  await ev(() => { WB.title.choose('new'); }); await page.waitForFunction(() => WB.started && WB.players && WB.players[0], null, { timeout: 60000 }); await wait(800);
   await page.keyboard.down('KeyW'); await wait(1200); await page.keyboard.up('KeyW');
   await shot('01-start');
 });
