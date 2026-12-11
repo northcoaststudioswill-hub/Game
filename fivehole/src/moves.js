@@ -34,7 +34,7 @@ function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)retur
  if(k==='toe'){p.vx=p.vx*.82-px*side*46;p.vz=p.vz*.82-pz*side*46}
  else if(k==='btl'){p.vx+=px*side*30;p.vz+=pz*side*30}
  else if(k==='spin'){p.vx=p.vx*.92+px*side*40;p.vz=p.vz*.92+pz*side*40}
- mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'){life('moves');p.stats.mv++}
+ mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'&&!p.lp){life('moves');p.stats.mv++}
  /* the defender in front has to read it */
  beatGuess(p,k==='toe'?-side:side,k==='toe'?(dbl?.1:0):k==='btl'?.06:.1);return true}
 function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}

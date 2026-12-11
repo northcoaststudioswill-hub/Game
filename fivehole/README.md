@@ -10,6 +10,13 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.60 — the couch
+- **Local multiplayer.** THE COUCH on the home menu (after FREE SKATE): up to four on one screen. P1 plays as you; P2 to P4 each take a pad (or the keyboard, if P1 is on a pad), pick a side (with P1 or against) and a skater from the cast. The CPU fills out each side to three.
+- Everybody gets the full controls: the skill stick, one-touch dekes, the NHL pad layout, fights. Each player reads only their own device.
+- The camera goes to the TV view so the whole couch can see. Tags over each head: ▼ P1 yellow, P2 blue, P3 pink, P4 green.
+- The game counts for P1's profile (pay, numbers, goals for contracts). Guests don't pad P1's lifetime stats.
+- Not on the phone: touch is one player. Plug pads into the PC.
+
 ## v0.59 — the gear room, personalities and ice instincts
 - **Stick work** at the Pro Shop: flex, curve and tape. **Pucks** of your own for every game you host. **Steel** for your blades.
 - **Sharpening**: games wear your edges down, rough ice faster. Dull edges cost speed and hands; Mort's wheel puts them back. Pick your hollow: deep bites, flat glides.

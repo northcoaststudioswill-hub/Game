@@ -82,14 +82,14 @@ function stepFight(dt){const G=GM,F=G.fight;if(!F){G.phase='live';return}F.t+=dt
  const go=G.pt>1.2;
  /* FINISH IT: the winner has a moment */
  if(F.fin){const fz=F.fin,w=P[fz.s],l=P[1-fz.s],I=w.in;fz.t-=dt;
-  if(w.human==='local')localInput(w);else if(w.human==='net')netInput(w);else fightAI(F,fz.s,w,l);
+  if(w.human==='local')asMe(w,()=>localInput(w));else if(w.human==='net')netInput(w);else fightAI(F,fz.s,w,l);
   if(!fz.done&&(I.sup||I.bDown||I.a)){fz.done=1;fz.at=0;w.st='fsup';w.t=0;const ko=koOf(w.ch);call(ko.fin,'','#ffd94d',1);G.slow=.9;fxs('boom');if(w.i===G.you)life('fins')}
   if(fz.done){fz.at+=dt;if(fz.at>.55&&fz.done===1){fz.done=2;l.st='down';l.t=0;l.dur=9;l.fall=-1;l.spin=9;fSpark(F,fz.s,[1,.8,.3],1);fSpark(F,fz.s,[1,1,1],1);G.shake=.6;hitStop(.12);fxs('hit');fxs('boom');pop('K.O.!',l.x,20,l.z,'#e84a5f');l.vx=F.da*(fz.s?-1:1)*80}
    if(fz.at>1.2){F.fin=null;fightOver(F,P,fz.s,1)}}
   else if(fz.t<=0){F.fin=null;fightOver(F,P,fz.s)}
   for(const p of P){p.in.a=p.in.sp=p.in.sup=p.in.bDown=p.in.bUp=false;p.in.duck=false;if(p.st==='down'){p.x+=p.vx*dt;p.vx*=1-2*dt;if(p.spin){p.yaw+=p.spin*dt;p.spin*=1-2*dt}}}return}
  for(let s=0;s<2;s++){const p=P[s],I=p.in;F.cd[s]-=dt;F.sc[s]-=dt;F.cmbT[s]-=dt;if(F.stun[s]>0){F.stun[s]-=dt;if(F.stun[s]<=0&&p.st==='fhurt'){p.st='fidle';p.t=0}}
-  if(p.human==='local'){localInput(p);I.mx=IN.mx*myDir();if(IN.cur.sp)F.bk[s]=Math.max(F.bk[s],.08)}else if(p.human==='net'){netInput(p);if(I.sp)F.bk[s]=.45}else if(go)fightAI(F,s,p,P[1-s]);
+  if(p.human==='local'){asMe(p,()=>{localInput(p);I.mx=IN.mx*myDir();if(IN.cur.sp)F.bk[s]=Math.max(F.bk[s],.08)})}else if(p.human==='net'){netInput(p);if(I.sp)F.bk[s]=.45}else if(go)fightAI(F,s,p,P[1-s]);
   const tp=I.turbo&&!F.tp[s];F.tp[s]=!!I.turbo;
   if(F.bk[s]>0)F.bk[s]-=dt;
   const free=!F.act[s]&&F.stun[s]<=0;

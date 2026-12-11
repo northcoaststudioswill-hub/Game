@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.59.0';
+const VERSION='0.60.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -774,20 +774,20 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  /* a phone or tablet (coarse pointer) talks touch from the first frame: hints, HUD and the fight bar say what to do with thumbs, not keys */
  if(matchMedia&&matchMedia('(pointer:coarse)').matches)IN.touch=true}
 const axis=v=>Math.abs(v)<.2?0:v;
-function pollInput(dt){const K=KEYS;
+function pollInput(dt){const F=DEVF||devP1(),K=F.kb?KEYS:NOK;
  let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),rx=0,ry=0;const two=S.set.ctl!==1&&inPlay(),ax_=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay_=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
  if(two){rx=ax_;ry=ay_}else{mx=clamp(mx+ax_,-1,1);my=clamp(my+ay_,-1,1)}
- if(TS.rq.length){const s=TS.rq.shift();rx=s.x;ry=s.y}else if(TS.rid>=0){rx=TS.rx;ry=TS.ry}
+ if(F.touch){if(TS.rq.length){const s=TS.rq.shift();rx=s.x;ry=s.y}else if(TS.rid>=0){rx=TS.rx;ry=TS.ry}}
  const c={a:!!(K.KeyK||K.KeyX||K.KeyE),b:!!(K.KeyJ||K.KeyZ||K.Space),sp:!!(K.KeyL||K.KeyC),sup:!!(K.KeyI||K.KeyV||K.KeyQ),dash:!!(K.ShiftLeft||K.ShiftRight),start:!!(K.Enter||K.KeyP),back:!!(K.Escape||K.Backspace)};
- if(TS.id>=0||TS.x||TS.y){mx=axis(TS.x);my=axis(TS.y)}
- const L=TS.latch;for(const b of['a','b','sp','sup','dash','start'])if(TS.btn[b]||L[b])c[b]=true;TS.latch={};
+ if(F.touch){if(TS.id>=0||TS.x||TS.y){mx=axis(TS.x);my=axis(TS.y)}
+ const L=TS.latch;for(const b of['a','b','sp','sup','dash','start'])if(TS.btn[b]||L[b])c[b]=true;TS.latch={}}
  const pads=navigator.getGamepads?navigator.getGamepads():[];
  /* on the ice with two sticks, a pad is NHL 14's Skill Stick layout button for button (the manual's Complete Controls):
     RT pass/switch · RB saucer, drop pass (tap with the move stick let go), dump (hold + RS up), poke · LB deke modifier, one-touch
     dekes, block pass · LT tap spin, hold vision/skate backwards · A hold protect puck, stick lift · Y instigate (and our SUPER)
     click LS hustle · click RS fake shot, hip check · D-pad quick plays · LB + RB held: drop to block · fights: LT grab, RT hold block, RT tap dodge */
- const nhl=two&&SCR==='match',F=GM&&GM.fight,fme=!!(F&&GM.P&&(GM.you===F.a||GM.you===F.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
- for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected)continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
+ const nhl=two&&SCR==='match',FG=GM&&GM.fight,fme=!!(FG&&GM.P&&((COUCHP>=0?COUCHP:GM.you)===FG.a||(COUCHP>=0?COUCHP:GM.you)===FG.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
+ for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected||!F.pad(i))continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
    if(p.buttons.some(b=>b&&(b.pressed||b.value>.5))||p.axes.some(a=>Math.abs(a)>.5))IN.dev='pad';
   const ax=axis(p.axes[0]||0),ay=axis(p.axes[1]||0);if(ax||ay){mx=ax;my=ay}
   if(nhl){if(B(0)||B(9))IN.any=true;{const qx=axis(p.axes[2]||0),qy=axis(p.axes[3]||0);if(qx||qy){rx=qx;ry=qy}}
@@ -2247,7 +2247,7 @@ function startMatch(cfg){const md=MODES[cfg.mode],T=TIERS[cfg.tier||0];
  cutsReset();for(const k in SPV)delete SPV[k];GM={cfg,md,tier:T,ruckus:!!md.ruckus,to:md.to,P:[],G:[],score:[0,0],phase:'intro',pt:0,t:0,ev:[],evn:0,pw:[],pwT:6,streak:{id:-1,n:0},slow:0,shake:0,you:-1,
   puck:{x:0,z:0,y:0,vx:0,vz:0,vy:0,own:null,gown:null,last:null,lastTeam:-1,to:null,toT:0,hot:false,sup:false,low:false,onet:false,noPick:null,noT:0,tested:false,shooter:null,px:0,pz:0,trail:[]},
   so:cfg.mode==='so'?{n:0,goals:0,t:0,done:false}:null,dr:cfg.mode==='dr'?drillNew(cfg):null,playc:0,cam:{x:0,z:0,k:0,ldx:0,ldz:0,drv:0,hz:0,hq:null,init:0,fs:0,rear:0},gkq:[clamp(T.ai,.6,1),T.ai],over:null,goalT:0,net:cfg.net||null,ai:T.ai,cheer:0};
- let i=0;for(let t=0;t<2;t++)cfg.teams[t].forEach((sp,s)=>{const p=mkSkater(i++,t,sp,s);insInit(p,sp);GM.P.push(p);if(sp.human==='local')GM.you=p.i});GM.me=GM.you;
+ let i=0;for(let t=0;t<2;t++)cfg.teams[t].forEach((sp,s)=>{const p=mkSkater(i++,t,sp,s);if(sp.lp)p.lp=sp.lp;insInit(p,sp);GM.P.push(p);if(sp.human==='local'&&!sp.lp)GM.you=p.i});GM.me=GM.you;
  GM.bench=[0,1].map(t=>cfg.spares&&cfg.spares[t]&&!cfg.net?{ch:cfg.spares[t].ch,name:cfg.spares[t].name||cfg.spares[t].ch.n,attr:Object.assign({},cfg.spares[t].attr),stick:cfg.spares[t].stick||'st0',celly:cfg.spares[t].celly||0,stats:null,fat:0,off:0,team:t}:null);GM.chgT=[0,0];
  for(let t=0;t<2;t++)GM.G.push(cfg.goalies[t]?mkGoalie(t,CHX[cfg.goalies[t]]||CHX.merv):null);
  /* v0.47 one on one is half ice: one net, the far goalie goes home */
@@ -2407,7 +2407,7 @@ function cut(p,side,k){const G=GM,pk=G.puck,f=fwd(p),sp=hyp(p.vx,p.vz),t=G.t,ch=
  if(k==='pull'){p.vx*=.62;p.vz*=.62;p.sh=0;p.pullT=t;if(p.human==='local'){p.mvName='PULL BACK';p.mvShowT=.7}}
  else{const lat=34+p.attr.hnd*.22+p.attr.spd*.1,keep=.9;p.vx=p.vx*keep+f[1]*side*lat;p.vz=p.vz*keep-f[0]*side*lat;p.sh=side*.85;
   if(p.human==='local'){p.mvName=ch>=3?'TRIPLE CUT':ch===2?'DOUBLE CUT':'CUT';p.mvShowT=.6}}
- if(p.human==='local'){p.stats.mv++;life('moves')}
+ if(p.human==='local'){p.stats.mv++;if(!p.lp)life('moves')}
  /* a tired or clumsy pair of hands loses it on the third and fourth */
  if(ch>=3&&Math.random()<(ch-2)*.14*(1-p.attr.hnd/105)){loose(p.vx+rnd(-30,30),p.vz+rnd(-30,30),p,p);if(p.human==='local'){p.mvName='BOBBLED';p.mvShowT=.7}return}
  /* whoever is in front of you has to guess */
@@ -2556,9 +2556,9 @@ function stepPuck(dt){const pk=GM.puck;pk.px=pk.x;pk.pz=pk.z;
  for(const s of[-1,1]){const gx=s*GX;
   if((pk.px-gx)*s<0&&(pk.x-gx)*s>=0){const k=(gx-pk.px)/((pk.x-pk.px)||1e-6),zc=pk.pz+(pk.z-pk.pz)*k;
    if(Math.abs(zc)<GW-.4&&pk.y<GH){if(GM.phase==='live'){if(pk.y>6&&!GM.dr)pop('TOP SHELF',pk.x,GH+8,pk.z,'#ffd94d');goal(s>0?0:1);return}}
-   else if(Math.abs(Math.abs(zc)-GW)<1.7&&pk.y<GH+1){pk.x=pk.px;pk.vx*=-.55;pk.vz+=sgn(zc)*sp*.3*(Math.abs(zc)>GW?1:-1);fxs('post');feel('post',clamp(sp/200,.4,1));{const g=GM.G.find(q=>q&&sgn(q.x)===sgn(pk.x));if(g&&g.st==='skate'){g.rx='post';g.rxT=GM.t+.25;g.rxS=sgn(zc)}}if(pk.shooter)react(pk.shooter,'ping');if(sp>150){callB('post');if(pk.shooter&&pk.shooter.human==='local')life('posts')}pk.hot=false;if(GM.cfg.mode==='hub')xbRes('post')}
+   else if(Math.abs(Math.abs(zc)-GW)<1.7&&pk.y<GH+1){pk.x=pk.px;pk.vx*=-.55;pk.vz+=sgn(zc)*sp*.3*(Math.abs(zc)>GW?1:-1);fxs('post');feel('post',clamp(sp/200,.4,1));{const g=GM.G.find(q=>q&&sgn(q.x)===sgn(pk.x));if(g&&g.st==='skate'){g.rx='post';g.rxT=GM.t+.25;g.rxS=sgn(zc)}}if(pk.shooter)react(pk.shooter,'ping');if(sp>150){callB('post');if(pk.shooter&&pk.shooter.human==='local'&&!pk.shooter.lp)life('posts')}pk.hot=false;if(GM.cfg.mode==='hub')xbRes('post')}
    /* v0.46 the crossbar: just over the top of the net, it rings and drops back out */
-   else if(Math.abs(zc)<GW+.6&&pk.y>=GH&&pk.y<GH+1.4){pk.x=pk.px;pk.vx*=-.35;pk.vz*=.6;pk.vy=Math.abs(pk.vy)*.25+16;fxs('post');feel('post',clamp(sp/200,.4,1));if(pk.shooter)react(pk.shooter,'ping');{const g=GM.G.find(q=>q&&Math.abs(q.x-pk.x)<30);if(g){g.rx='bar';g.rxT=GM.t}}pop('BAR!',pk.x,GH+6,pk.z,'#ffd94d');if(pk.shooter&&pk.shooter.human==='local')life('bars');pk.hot=false;if(GM.cfg.mode==='hub')xbRes('bar')}}
+   else if(Math.abs(zc)<GW+.6&&pk.y>=GH&&pk.y<GH+1.4){pk.x=pk.px;pk.vx*=-.35;pk.vz*=.6;pk.vy=Math.abs(pk.vy)*.25+16;fxs('post');feel('post',clamp(sp/200,.4,1));if(pk.shooter)react(pk.shooter,'ping');{const g=GM.G.find(q=>q&&Math.abs(q.x-pk.x)<30);if(g){g.rx='bar';g.rxT=GM.t}}pop('BAR!',pk.x,GH+6,pk.z,'#ffd94d');if(pk.shooter&&pk.shooter.human==='local'&&!pk.shooter.lp)life('bars');pk.hot=false;if(GM.cfg.mode==='hub')xbRes('bar')}}
   const inx=(pk.x-gx)*s,pinx=(pk.px-gx)*s;
   if(inx>0&&inx<GD+1&&Math.abs(pk.z)<GW+1&&!(pinx>0&&pinx<GD+1&&Math.abs(pk.pz)<GW+1)&&pinx>=0){pk.x=pk.px;pk.z=pk.pz;pk.vx*=-.4;pk.vz*=-.4}}
  const n=rinkClamp(pk,1.3);if(n){const d=pk.vx*n[0]+pk.vz*n[1];if(d<0){pk.vx-=1.6*d*n[0];pk.vz-=1.6*d*n[1];if(sp>70)fxs2('board')}pk.hot=pk.hot&&sp>120}
@@ -2645,8 +2645,8 @@ function goal(team){if(GM.dr){drillGoal(team);return}if(GM.ps){const n=GM.ps.p.n
   if(sc.from&&sc.from!==sc&&sc.from.team===team){sc.from.stats.a++;sc.from.juice=Math.min(100,sc.from.juice+25)}
   if(GM.streak.id===sc.i)GM.streak.n++;else GM.streak={id:sc.i,n:1};for(const p of GM.P)p.fire=false;if(GM.streak.n>=2){sc.fire=true}
   {const pp=ppOf(team),sh=ppOf(1-team);if(GM.t-(pk.rebT||-9)<1.6){kind='reb';sc.stats.rebg++}if(pk.tip&&!pk.sup){kind='tip';sc.stats.tipg++;call('TIP-IN',sc.name,'#7de3ff')}if(GM.brk&&GM.brk.p===sc&&!pk.sup){kind='brkg';sc.stats.brkg++}
-   if(pp&&!pk.sup){kind='ppg';sc.stats.ppg++;let q=null;for(const o of GM.P)if(o.team!==team&&o.box>0&&o.st==='box'&&(!q||o.box<q.box))q=o;if(q){q.box=.01;call('POWER-PLAY GOAL',q.name+' IS OUT','#ffd94d')}}else if(sh&&!pk.sup){kind='shg';sc.stats.shg++}}GM.brk=null;if(pk.perf&&sc.human==='local'){life('perfG');call('PERFECT ONE-TIMER',sc.name,'#ffd94d')}
-  const rv=kind==='goal'&&rivOf(sc);if(rv){sc.stats.rg=(sc.stats.rg|0)+1;sc.juice=Math.min(100,sc.juice+15);callB('rivg',{n:sc.name,m:rv.name})}else callB(kind,{n:sc.name,m:pk.supN||''});if(pk.laxS){call('THE MICHIGAN!',sc.name,'#ffd94d',1);if(sc.human==='local')life('laxG')}else if(pk.offMv){call('OFF THE DEKE','','#7de3ff');if(sc.human==='local')life('mvG')}if(pk.offMv||pk.laxS)sc.stats.mvg++;GM.scorer=sc;{const r=rivOf(sc);if(r&&Math.random()<.75)burn(sc,r);else if(sc.ch.q)sayP(sc,pick(sc.ch.q))}if(GM.streak.n===2)call(sc.name+' IS ON FIRE','','#ff8a3c')}
+   if(pp&&!pk.sup){kind='ppg';sc.stats.ppg++;let q=null;for(const o of GM.P)if(o.team!==team&&o.box>0&&o.st==='box'&&(!q||o.box<q.box))q=o;if(q){q.box=.01;call('POWER-PLAY GOAL',q.name+' IS OUT','#ffd94d')}}else if(sh&&!pk.sup){kind='shg';sc.stats.shg++}}GM.brk=null;if(pk.perf&&sc.human==='local'&&!sc.lp){life('perfG');call('PERFECT ONE-TIMER',sc.name,'#ffd94d')}
+  const rv=kind==='goal'&&rivOf(sc);if(rv){sc.stats.rg=(sc.stats.rg|0)+1;sc.juice=Math.min(100,sc.juice+15);callB('rivg',{n:sc.name,m:rv.name})}else callB(kind,{n:sc.name,m:pk.supN||''});if(pk.laxS){call('THE MICHIGAN!',sc.name,'#ffd94d',1);if(sc.human==='local'&&!sc.lp)life('laxG')}else if(pk.offMv){call('OFF THE DEKE','','#7de3ff');if(sc.human==='local'&&!sc.lp)life('mvG')}if(pk.offMv||pk.laxS)sc.stats.mvg++;GM.scorer=sc;{const r=rivOf(sc);if(r&&Math.random()<.75)burn(sc,r);else if(sc.ch.q)sayP(sc,pick(sc.ch.q))}if(GM.streak.n===2)call(sc.name+' IS ON FIRE','','#ff8a3c')}
  else call('GOAL!','','#ffd94d',1);
  for(const p of GM.P){if(p.box>0)continue;p.st=p.team===team?'celeb':'sad';p.t=0;p.chg=0}
  reelGrab(kind,(sc?6:4)+(pk.y>5.2?3:0)+(winner()>=0?3:0)+(kind!=='goal'?2:0)+(sc&&sc.human==='local'?2:0),sc,pk.y>5.2&&kind==='goal'?'rl_top':kind);
@@ -2796,7 +2796,7 @@ function aiOneTimer(p){const d=tdir(p.team),gx=d*GX,dg=hyp(gx-p.x,p.z);if(dg>85|
  const ai=p.team===0&&!GM.cfg.vs?Math.max(GM.ai,.7):GM.ai;if(od<9||Math.random()>(.3+.4*ai)*(.6+p.attr.sht*.006))return;p.aimZ=aimZ(p);shoot(p,.72,true)}
 /* LINE CONTROL (Options): you're the whole line, NHL '94 style. You take over whoever gets your pass, and on defense
    whoever is nearest the puck. YOUR PLAYER (the default) keeps you on your own skater all game */
-const lineOn=()=>{const G=GM;return S.set.line===1&&G&&!G.net&&!G.dr&&!G.so&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.you>=0&&G.md.size>1};
+const lineOn=()=>{const G=GM;return S.set.line===1&&G&&!G.net&&!G.dr&&!G.so&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.you>=0&&G.md.size>1&&!(G.couch&&G.couch.length)};
 function switchTo(q,why){const G=GM,y=G.P[G.you];if(!y||!q||q===y||q.team!==y.team||q.box>0||q.human)return false;
  y.human=null;y.ai.t=0;y.ai.shootT=0;y.passTo=null;y.in.bHeld=false;q.human='local';G.you=q.i;q.ai.shootT=0;q.in.bHeld=false;q.mvName='▼';q.mvShowT=.5;G.swT=G.t;RSG.w=0;RSG.path.length=0;return true}
 function lineStep(){const G=GM;if(!lineOn()||G.phase!=='live')return;const y=G.P[G.you],pk=G.puck;if(!y)return;
@@ -2843,7 +2843,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
  lineStep();
  if(G.ps&&G.phase==='live')psStep(dt);
- for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);insStep(p,dt);persJuice(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
+ for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local'){if(p.lp)couchInput(p);else localInput(p)}else netInput(p);insStep(p,dt);persJuice(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
  const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<9.4&&l>.01){
   const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(9.4-l)/(ma+mb);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;
@@ -2865,7 +2865,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
 const CAMT={b:97,u:54,a:30,y:5,f:.9,tb:8,tu:6,ta:4,ty:-3,tf:.24};
 /* CLOSE: the same camera pulled in, so you can see the hands and the skates */
 const CAMC={b:62,u:33,a:22,y:6,f:.9,tb:7,tu:4,ta:3,ty:-2,tf:.22};
-function camMode(){if(GM&&GM.cfg.mode==='hub')return 1;const c=S.set.cam;return c===1?0:c===2?2:1}
+function camMode(){if(GM&&GM.cfg.mode==='hub')return 1;if(GM&&GM.couch&&GM.couch.length)return 0;const c=S.set.cam;return c===1?0:c===2?2:1}
 function myDir(){const y=GM&&GM.P[GM.you];return GM&&GM.half?1:y?tdir(y.team):1}
 /* the direction on the ice that is "up" on the screen */
 function camFwd(){if(GM&&GM.cfg.mode==='hub'){const a=GM.cam.yaw||0;return[Math.sin(a),Math.cos(a)]}const d=GM?myDir():1;return camMode()===0?[0,-d]:[d,0]}
@@ -2955,7 +2955,7 @@ function iceCut(p,v,dt){const sp=hyp(p.vx,p.vz);if(p.box>0||p.st==='box'||p.goal
 function drawSpray(){const dt=ADT;for(let i=SPRAY.length-1;i>=0;i--){const q=SPRAY[i];q.t+=dt;if(q.t>q.d){SPRAY.splice(i,1);continue}const dr=q.s>1?2.4:.6;q.vx*=1-dr*dt;q.vz*=1-dr*dt;q.vy-=(q.s>1?22:46)*dt;q.x+=q.vx*dt;q.y=Math.max(.4,q.y+q.vy*dt);q.z+=q.vz*dt;const k=1-q.t/q.d,sc=q.s||1;sprite(q.x,q.y,q.z,(2.2+2.4*(1-k))*sc,[1,1,1],(q.s>1?.42:.75)*k,false)}}
 /* what a skater looks like this frame (shared by the skater and its reflection) */
 function gkF(g){const pk=GM.puck;return{id:g.id,ch:g.ch,x:g.x,z:g.z,yaw:g.yaw,st:g.st,t:g.t,goalie:true,spd:0,gv:-Math.sin(g.yaw)*(g.vz||0),gd:hyp(pk.x-g.x,pk.z-g.z),sv:g.sv,sd:g.sd||1,miss:g.miss,hold:pk.gown===g,py:pk.y,look:Math.atan2(pk.x-g.x,pk.z-g.z),grx:g.rx,grxA:GM.t-(g.rxT===undefined?-9:g.rxT),grxS:g.rxS||1}}
-function skF(p){const pk=GM.puck,has=pk.own===p,G=GM;return{hs:p.hst>0?p.hsS:0,has,qx:pk.x,qz:pk.z,look:has?undefined:Math.atan2(pk.x-p.x,pk.z-p.z),rcv:!pk.own&&pk.to===p&&hyp(pk.x-p.x,pk.z-p.z)<70?1:0,fo:G.phase==='faceoff'&&p.slot===0&&!G.so||G.tie&&G.tie.C.includes(p)?1:0,tie:G.tie&&G.tie.C.includes(p)?1:0,hug:p.st==='celeb'&&p.hug?1:0,coast:p.in&&hyp(p.in.mx,p.in.mz)<.12?1:0,burst:p.in&&hyp(p.in.mx,p.in.mz)>.6&&hyp(p.vx,p.vz)<46&&(p.st==='skate')?1:0,px:has?pk.x:undefined,pz:pk.z,py:pk.y,vx:p.vx,vz:p.vz,sk:p.lastSk,th:p.lastTh,kickA:GM.t-(p.kickT||-9),tipS:tipSet(p)?1:0,lift:p.st==='poke'&&p.liftP?1:0,turbo:p.in&&p.in.turbo&&hyp(p.vx,p.vz)>40,id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,yaw:p.yaw+spinYaw(p)+(p.st==='check'&&p.hip?1.25*ss(0,.08,p.t)*(1-ss(.22,.3,p.t)):0),st:p.lax>0&&p.st==='skate'?'laxhold':p.reach&&p.st==='skate'?'reach':p.st,t:p.t,dur:p.dur,chg:p.chg,dk:p.dk,celly:p.celly,fall:p.fall,prot:p.in&&p.in.protect?1:0,pinR:p.pinR||0,oh:p.ohK||0,rx:p.rx,rxA:GM.t-(p.rxT===undefined?-9:p.rxT),callA:GM.t-(p.callT===undefined?-9:p.callT),frA:GM.t-(p.frT===undefined?-9:p.frT),hip:p.st==='check'&&p.hip?1:0,spd:hyp(p.vx,p.vz),big:p.fx.giant>0?1.35:1,fc:p.fc,hk:p.hk,spk:p.spk,nowpn:FST[p.st]&&!(p.st==='fsp'&&p.spk==='weapon')||(GM.fight&&p.st==='down'&&(p.i===GM.fight.a||p.i===GM.fight.b))?1:0}}
+function skF(p){const pk=GM.puck,has=pk.own===p,G=GM;return{hs:p.hst>0?p.hsS:0,has,qx:pk.x,qz:pk.z,look:has?undefined:Math.atan2(pk.x-p.x,pk.z-p.z),rcv:!pk.own&&pk.to===p&&hyp(pk.x-p.x,pk.z-p.z)<70?1:0,fo:G.phase==='faceoff'&&p.slot===0&&!G.so||G.tie&&G.tie.C.includes(p)?1:0,tie:G.tie&&G.tie.C.includes(p)?1:0,hug:p.st==='celeb'&&p.hug?1:0,coast:p.in&&hyp(p.in.mx,p.in.mz)<.12?1:0,burst:p.in&&hyp(p.in.mx,p.in.mz)>.6&&hyp(p.vx,p.vz)<46&&(p.st==='skate')?1:0,px:has?pk.x:undefined,pz:pk.z,py:pk.y,vx:p.vx,vz:p.vz,sk:p.lastSk,th:p.lastTh,kickA:GM.t-(p.kickT||-9),tipS:tipSet(p)?1:0,lift:p.st==='poke'&&p.liftP?1:0,turbo:p.in&&p.in.turbo&&hyp(p.vx,p.vz)>40,id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!p.lp&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,yaw:p.yaw+spinYaw(p)+(p.st==='check'&&p.hip?1.25*ss(0,.08,p.t)*(1-ss(.22,.3,p.t)):0),st:p.lax>0&&p.st==='skate'?'laxhold':p.reach&&p.st==='skate'?'reach':p.st,t:p.t,dur:p.dur,chg:p.chg,dk:p.dk,celly:p.celly,fall:p.fall,prot:p.in&&p.in.protect?1:0,pinR:p.pinR||0,oh:p.ohK||0,rx:p.rx,rxA:GM.t-(p.rxT===undefined?-9:p.rxT),callA:GM.t-(p.callT===undefined?-9:p.callT),frA:GM.t-(p.frT===undefined?-9:p.frT),hip:p.st==='check'&&p.hip?1:0,spd:hyp(p.vx,p.vz),big:p.fx.giant>0?1.35:1,fc:p.fc,hk:p.hk,spk:p.spk,nowpn:FST[p.st]&&!(p.st==='fsp'&&p.spk==='weapon')||(GM.fight&&p.st==='down'&&(p.i===GM.fight.a||p.i===GM.fight.b))?1:0}}
 function matchRefl(){const G=GM,F=G.fight,fd=F?myDir():0;SKALE=SKS;
  for(const p of G.P){if(p.box>0||F&&p.i!==F.a&&p.i!==F.b&&(p.z-G.P[F.a].z)*fd>-6)continue;drawSkater(skF(p),{noshadow:1})}
  for(const g of G.G)if(g)drawSkater(gkF(g),{scale:1.08,noshadow:1});
@@ -2964,7 +2964,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  if(G.phase==='goal'&&G.gEnd&&VEN.glass){const k=.5+.5*Math.sin(time*22);sprite(G.gEnd*(RX+1.5),19,0,26+30*k,[1,.2,.12],.5+.4*k,true)}
  const F=G.fight,fd=F?myDir():0;
  for(const p of G.P){const y=p.i===G.you;if(F&&p.i!==F.a&&p.i!==F.b&&p.box<=0&&(p.z-G.P[F.a].z)*fd>-6)continue;
-  if(p.box>0){drawSkater({id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
+  if(p.box>0){drawSkater({id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!p.lp&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
   mPush();mT(p.x,.3,p.z);mS(y?6.4:5.4,1,y?6.4:5.4);draw(MESH.ring,{c:y?[1,.85,.3]:TEAMC[p.team],unlit:true});mPop();iceFx(p);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
@@ -3197,7 +3197,7 @@ function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)retur
  if(k==='toe'){p.vx=p.vx*.82-px*side*46;p.vz=p.vz*.82-pz*side*46}
  else if(k==='btl'){p.vx+=px*side*30;p.vz+=pz*side*30}
  else if(k==='spin'){p.vx=p.vx*.92+px*side*40;p.vz=p.vz*.92+pz*side*40}
- mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'){life('moves');p.stats.mv++}
+ mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'&&!p.lp){life('moves');p.stats.mv++}
  /* the defender in front has to read it */
  beatGuess(p,k==='toe'?-side:side,k==='toe'?(dbl?.1:0):k==='btl'?.06:.1);return true}
 function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}
@@ -3487,7 +3487,7 @@ function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let
  netHub(dt)}
 function openStation(id){if(BANKSPOT.some(s=>s.id===id)){openSpot(id);return}sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu();else if(id==='xbar')xbMenu()}
-function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['hill','THE HILL'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
+function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['hill','THE HILL'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'THE COUCH',col:'#ffd94d',d:'Local play: up to four on one screen, a pad each (the keyboard counts).',on:couchMenu},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
 function hubRefl(){const y=GM.P[0];SKALE=SKS;for(const s of STN){const hc=CHX[s.host];drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1},{noshadow:1})}
  if(!y.land)drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),em:y.em},{noshadow:1});SKALE=1}
 function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCrib;drawRink({plain:false,refl:hubRefl,cuts:1,gates:1,inCrib:inC});if(FOOTS)decalDraw(FOOTS,false);if(!y.land)iceFx(y,1);drawShorePeople(inC);drawBank(inC);drawXB();SKALE=SKS;
@@ -3634,7 +3634,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*SKS*(FM[p.ch.id]?FM[p.ch.id].s:1);
   if(me&&p.mvShowT>0){const a=Math.min(1,p.mvShowT*3);hx.globalAlpha=a;tag(p.mvName,p.x,h+10+(1-p.mvShowT)*6,p.z,'#7de3ff',2);hx.globalAlpha=1}
   if(me&&!G.fight&&p.hitBy&&G.t-p.hitT<4&&G.t-p.hitT>.4&&G.net!=='guest'&&canScrap(p)&&Math.sin(time*10)>-.3)tag((IN.touch?'SUPER':PAD()?'Y':'I')+': DROP THE GLOVES',p.x,h+16,p.z,'#e84a5f',1);
-  if(me)tag('▼ YOU',p.x,h+4,p.z,'#ffd94d',1);else if(G.cfg.mode!=='hub')tag(p.name,p.x,h+3,p.z,p.team===(y?y.team:0)?'#9ff5e8':'#ffc080',1);
+  if(me)tag(couchOn()?'▼ P1':'▼ YOU',p.x,h+4,p.z,'#ffd94d',1);else if(p.lp&&couchOn())tag('▼ P'+(p.lp+1),p.x,h+4,p.z,COUCHC[p.lp]||'#fff',1);else if(G.cfg.mode!=='hub')tag(p.name,p.x,h+3,p.z,p.team===(y?y.team:0)?'#9ff5e8':'#ffc080',1);
   if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){const s=p.sayS.length>44?p.sayS.slice(0,42)+'…':p.sayS,w=Math.min(VW-10,tw(s,1)+10),x=clamp(q.x-w/2,4,VW-w-4);r('rgba(255,255,255,.94)',x,q.y-12,w,12);fitText(s,x+5,q.y-10,1,w-8,'#1a1020')}}}
  for(const p of G.P)if(p.box>0&&p.team===(y?y.team:0)&&!(p.i===G.you))rtext(p.name+' BOX '+Math.ceil(p.box),VW-6,30,1,'#e84a5f');
  drawPops(dt);
@@ -4246,19 +4246,19 @@ const INS=[
 const INSX={},INSOF={};for(const q of INS){INSX[q.id]=q;INSOF[q.who]=q.id}
 const insSlots=()=>rankOf(S.rep)>=4?3:2;
 /* who skates with what: you, what you've put on; the cast, their own; online, nobody */
-function insFor(spec,human){if(GM&&GM.net)return[];if(human==='local'){gearS();return S.ins.eq.filter(id=>INSX[id])}const ch=spec&&spec.ch;return ch&&INSOF[ch.id]?[INSOF[ch.id]]:[]}
-function insInit(p,spec){p.ins=insFor(spec,p.human);p.pers=p.human==='local'&&!(GM&&GM.net)&&S.pers&&PERSNX[S.pers]?S.pers:null;p.insB={};p.insA=p.attr;p.insOn={};p.insT={}}
+function insFor(spec,human,lp){if(GM&&GM.net)return[];if(human==='local'&&!lp){gearS();return S.ins.eq.filter(id=>INSX[id])}const ch=spec&&spec.ch;return ch&&INSOF[ch.id]?[INSOF[ch.id]]:[]}
+function insInit(p,spec){p.ins=insFor(spec,p.human,p.lp);p.pers=p.human==='local'&&!p.lp&&!(GM&&GM.net)&&S.pers&&PERSNX[S.pers]?S.pers:null;p.insB={};p.insA=p.attr;p.insOn={};p.insT={}}
 function insCtx(p){const G=GM,pk=G.puck,d=G.half?1:tdir(p.team),own=G.score?G.score[p.team]:0,opp=G.score?G.score[1-p.team]:0,t=G.t,X={};
  X.has=pk.own===p;X.loose=!pk.own&&!pk.gown;X.theyHave=!!(pk.own&&pk.own.team!==p.team);X.diff=own-opp;X.early=t-(G.t0||0);
  X.ownHalf=p.x*d<0;X.ownZone=p.x*d<-BLX;X.ozone=p.x*d>BLX;X.boards=Math.min(RX-Math.abs(p.x),RZ-Math.abs(p.z))<16;
  X.slot=Math.abs(p.z)<22&&(d*GX-p.x)*d>0&&(d*GX-p.x)*d<62;X.turbo=!!(p.in&&p.in.turbo&&hyp(p.vx,p.vz)>30);X.rough=typeof iceRough==='function'?iceRough():0;
  let nd=1e9;for(const q of G.P)if(q.team!==p.team&&q.box<=0&&!q.goalie)nd=Math.min(nd,dist(p,q));X.press=nd<24;
  X.onCarrier=X.theyHave&&dist(p,pk.own)<20;X.held=X.has?t-(p.hadT0||t):0;
- X.sinceStl=t-(p.stlT||-99);X.sinceHit=t-(p.hitT||-99);X.sinceG=t-(p.gT||-99);X.sinceHurt=t-(p.hurtT||-99);X.sinceRcv=t-(p.rcvT||-99);X.sinceDk=t-(p.dkT||-99);
+ X.sinceStl=t-(p.stlT||-99);X.sinceHit=t-(p.hitLT||-99);X.sinceG=t-(p.gT||-99);X.sinceHurt=t-(p.hurtT||-99);X.sinceRcv=t-(p.rcvT||-99);X.sinceDk=t-(p.dkT||-99);
  X.patch=p.lastShotG!==undefined&&p.lastShotG===p.stats.g&&t-(p.lastShotT||-99)>1.2;return X}
 /* each frame: see what happened, work out the bonus, swap it onto attr */
-function insStep(p,dt){const G=GM;if(!p.ins||p.goalie)return;if(p.attr!==p.insA){p.insB={};p.insA=p.attr;p.ins=insFor({ch:p.ch},p.human)}
- const st=p.stats,t=G.t,pk=G.puck;if(p.sStl!==st.stl){if(p.sStl!==undefined)p.stlT=t;p.sStl=st.stl}if(p.sHit!==st.h){if(p.sHit!==undefined)p.hitT=t;p.sHit=st.h}if(p.sG!==st.g){if(p.sG!==undefined)p.gT=t;p.sG=st.g}
+function insStep(p,dt){const G=GM;if(!p.ins||p.goalie)return;if(p.attr!==p.insA){p.insB={};p.insA=p.attr;p.ins=insFor({ch:p.ch},p.human,p.lp)}
+ const st=p.stats,t=G.t,pk=G.puck;if(p.sStl!==st.stl){if(p.sStl!==undefined)p.stlT=t;p.sStl=st.stl}if(p.sHit!==st.h){if(p.sHit!==undefined)p.hitLT=t;p.sHit=st.h}if(p.sG!==st.g){if(p.sG!==undefined)p.gT=t;p.sG=st.g}
  const hurt=p.st==='down'||p.st==='stag';if(hurt&&!p.wasHurt)p.hurtT=t;p.wasHurt=hurt;const ag=G.score?G.score[1-p.team]:0;if(p.sAg!==ag){if(p.sAg!==undefined)p.hurtT=t;p.sAg=ag}
  if((p.st==='deke'||(typeof mvIs==='function'&&mvIs(p)))&&!p.wasDk)p.dkT=t;p.wasDk=p.st==='deke'||(typeof mvIs==='function'&&mvIs(p));
  if(pk.own===p&&!p.hadP)p.hadT0=t;p.hadP=pk.own===p;
@@ -4777,14 +4777,14 @@ function stepFight(dt){const G=GM,F=G.fight;if(!F){G.phase='live';return}F.t+=dt
  const go=G.pt>1.2;
  /* FINISH IT: the winner has a moment */
  if(F.fin){const fz=F.fin,w=P[fz.s],l=P[1-fz.s],I=w.in;fz.t-=dt;
-  if(w.human==='local')localInput(w);else if(w.human==='net')netInput(w);else fightAI(F,fz.s,w,l);
+  if(w.human==='local')asMe(w,()=>localInput(w));else if(w.human==='net')netInput(w);else fightAI(F,fz.s,w,l);
   if(!fz.done&&(I.sup||I.bDown||I.a)){fz.done=1;fz.at=0;w.st='fsup';w.t=0;const ko=koOf(w.ch);call(ko.fin,'','#ffd94d',1);G.slow=.9;fxs('boom');if(w.i===G.you)life('fins')}
   if(fz.done){fz.at+=dt;if(fz.at>.55&&fz.done===1){fz.done=2;l.st='down';l.t=0;l.dur=9;l.fall=-1;l.spin=9;fSpark(F,fz.s,[1,.8,.3],1);fSpark(F,fz.s,[1,1,1],1);G.shake=.6;hitStop(.12);fxs('hit');fxs('boom');pop('K.O.!',l.x,20,l.z,'#e84a5f');l.vx=F.da*(fz.s?-1:1)*80}
    if(fz.at>1.2){F.fin=null;fightOver(F,P,fz.s,1)}}
   else if(fz.t<=0){F.fin=null;fightOver(F,P,fz.s)}
   for(const p of P){p.in.a=p.in.sp=p.in.sup=p.in.bDown=p.in.bUp=false;p.in.duck=false;if(p.st==='down'){p.x+=p.vx*dt;p.vx*=1-2*dt;if(p.spin){p.yaw+=p.spin*dt;p.spin*=1-2*dt}}}return}
  for(let s=0;s<2;s++){const p=P[s],I=p.in;F.cd[s]-=dt;F.sc[s]-=dt;F.cmbT[s]-=dt;if(F.stun[s]>0){F.stun[s]-=dt;if(F.stun[s]<=0&&p.st==='fhurt'){p.st='fidle';p.t=0}}
-  if(p.human==='local'){localInput(p);I.mx=IN.mx*myDir();if(IN.cur.sp)F.bk[s]=Math.max(F.bk[s],.08)}else if(p.human==='net'){netInput(p);if(I.sp)F.bk[s]=.45}else if(go)fightAI(F,s,p,P[1-s]);
+  if(p.human==='local'){asMe(p,()=>{localInput(p);I.mx=IN.mx*myDir();if(IN.cur.sp)F.bk[s]=Math.max(F.bk[s],.08)})}else if(p.human==='net'){netInput(p);if(I.sp)F.bk[s]=.45}else if(go)fightAI(F,s,p,P[1-s]);
   const tp=I.turbo&&!F.tp[s];F.tp[s]=!!I.turbo;
   if(F.bk[s]>0)F.bk[s]-=dt;
   const free=!F.act[s]&&F.stun[s]<=0;
@@ -5382,6 +5382,60 @@ function linkMenu(){const WN={hub:'ON THE POND',game:'IN A GAME',title:'AT THE D
    if(!NET.peers.length)R.push({t:'HOW IT WORKS',d:'Send a friend this page. When you both have it open you will see each other on the pond, and can call a game from here. Your game runs on the phone of whoever asked.',on:()=>{}})}
   R.push({sep:1},{t:'BACK',on:closeMenu});return R}})}
 
+/* ---------------- v0.60 the couch: local multiplayer, up to four on one screen ----------------
+   P1 is you, on whatever you like. P2 to P4 each take a device of their own: the keyboard or a pad. Each one gets their own
+   copy of every bit of input state (IN, the skill stick's trackers, the move buffers), read only from their device, and their
+   skater runs localInput with that copy swapped in. So the skill stick, one-touch dekes and the NHL pad layout work the same for
+   everybody. The camera goes wide (TV, side on) so the whole couch can see. The game counts for P1's profile. */
+const COUCH={pl:[{dev:-1,team:1,ch:null},{dev:-1,team:0,ch:null},{dev:-1,team:1,ch:null}],p1:'auto',tier:0,mode:'s3'};
+const COUCHC=['#ffd94d','#58d8ff','#f078a8','#58d078'];
+const ALLF={kb:true,touch:true,pad:()=>true},NOK={};
+let DEVF=null,COUCHP=-1;
+const couchOn=()=>!!(GM&&GM.couch&&GM.couch.length);
+/* what P1 reads while the couch is on: everything nobody else has claimed */
+function devP1(){if(!couchOn())return ALLF;const C=GM.couch;return{kb:!C.some(c=>c.dev==='kb'),touch:true,pad:i=>!C.some(c=>c.dev===i)}}
+function devOf(d){return d==='kb'?{kb:true,touch:false,pad:()=>false}:{kb:false,touch:false,pad:i=>i===d}}
+function inState(){const I={rx:0,ry:0,mx:0,my:0,cur:{},prev:{},pr:{},rl:{},rep:0,repDir:'',rp:'',touch:false,any:false,dev:'pad'};for(const b of BTN){I.cur[b]=I.prev[b]=I.pr[b]=I.rl[b]=false}
+ return{IN:I,RSG:{w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9,had:false,toe:0,p0:0},OTD:{c:-9,m:-9,d:-9,on:false,hold:0,lat:0,lon:0,f:-9},RMV:{path:[],t0:0,rs:0,hold:0,done:false},BMV:{last:-9,hold:0,laxed:false},PSS:{on:false,t:0},KEYS:{}}}
+/* trade the contents of a global for a saved copy (the globals are const objects, so their insides move, not the names) */
+function swapObj(G,o){const t={};for(const k in G)t[k]=G[k];for(const k in G)delete G[k];Object.assign(G,o);return t}
+function swapIn(st,keys){st.IN=swapObj(IN,st.IN);st.RSG=swapObj(RSG,st.RSG);st.OTD=swapObj(OTD,st.OTD);st.RMV=swapObj(RMV,st.RMV);st.BMV=swapObj(BMV,st.BMV);st.PSS=swapObj(PSS,st.PSS);if(keys)st.KEYS=swapObj(KEYS,st.KEYS)}
+/* each frame after P1's poll: read every other couch player's own device into their own state */
+function couchPoll(dt){if(!couchOn())return;for(const c of GM.couch){const p=GM.P[c.i];if(!p)continue;st0(c);st_in(c,()=>{DEVF=devOf(c.dev);COUCHP=c.i;try{pollInput(dt)}finally{DEVF=null;COUCHP=-1}},false)}}
+function st0(c){if(!c.st)c.st=inState()}
+function st_in(c,f,keys){swapIn(c.st,keys);try{f()}finally{swapIn(c.st,keys)}}
+/* their skater, their input */
+function asMe(p,f){if(!p.lp)return f();const c=GM.couch&&GM.couch.find(q=>q.i===p.i);if(!c){p.in.mx=p.in.mz=0;return}st0(c);st_in(c,()=>{COUCHP=p.i;try{f()}finally{COUCHP=-1}},c.dev!=='kb')}
+function couchInput(p){asMe(p,()=>localInput(p))}
+/* ---- setting it up ---- */
+function padsNow(){const L=[];const ps=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<ps.length&&i<4;i++)if(ps[i]&&ps[i].connected)L.push(i);return L}
+const devName=d=>d==='kb'?'KEYBOARD':d>=0?'PAD '+(d+1):'OFF';
+function couchMenu(){const pads=()=>padsNow(),me=myCh();
+ const p1dev=()=>COUCH.p1==='auto'?(IN.dev==='pad'&&!IN.touch?'pad':'kb'):COUCH.p1;
+ /* the devices a player can take: off, the keyboard if P1 isn't on it, any pad nobody else has */
+ const opts=k=>{const used=COUCH.pl.filter((c,j)=>j!==k&&c.dev!==-1).map(c=>c.dev),o=[-1];if(p1dev()!=='kb'&&!used.includes('kb'))o.push('kb');for(const i of pads())if(!used.includes(i)&&!(p1dev()==='pad'&&i===p1pad()))o.push(i);return o};
+ const p1pad=()=>{const L=pads();for(const i of L)if(!COUCH.pl.some(c=>c.dev===i))return i;return L[0]};
+ const chs=k=>{const taken=[me.id].concat(COUCH.pl.filter((c,j)=>j!==k&&c.ch).map(c=>c.ch));return Object.values(CHX).filter(c=>c.side&&!c.cut&&!c.goalieOnly&&c.id!=='me'&&!taken.includes(c.id))};
+ const rows=()=>{const R=[{sep:1,t:'P1 · '+(S.name||me.n)},{t:'P1 PLAYS ON',r:p1dev()==='kb'?'KEYBOARD'+(pads().length?' (OR ANY FREE PAD)':''):'PAD',adj:1,d:'Whatever you pick, P1 also gets every device nobody else has taken.',on:()=>{COUCH.p1=p1dev()==='kb'?'pad':'kb'}}];
+  COUCH.pl.forEach((c,k)=>{const n='P'+(k+2),on=c.dev!==-1;R.push({sep:1,t:n+(on?' · '+devName(c.dev):'')});
+   R.push({t:n+' PLAYS ON',r:devName(c.dev),rc:on?COUCHC[k+1]:'#8d84a8',adj:1,d:pads().length?'Plug a pad in and pick it here. Each pad is one player.':'No pads found. Plug one in and press any button on it.',on:d=>{const o=opts(k);let i=o.indexOf(c.dev);i=(i+(d||1)+o.length)%o.length;c.dev=o[i];if(c.dev!==-1&&!c.ch){const L=chs(k);c.ch=L.length?L[(hashS(n+Date.now())>>>3)%L.length].id:null}}});
+   if(on){R.push({t:'SIDE',r:c.team===0?'WITH P1':'AGAINST P1',rc:c.team===0?'#58d078':'#e84a5f',adj:1,on:()=>{c.team=1-c.team}});
+    R.push({t:'SKATER',r:c.ch&&CHX[c.ch]?CHX[c.ch].n:'?',adj:1,d:c.ch&&CHX[c.ch]?CHX[c.ch].tag:'',on:d=>{const L=chs(k);if(!L.length)return;let i=L.findIndex(x=>x.id===c.ch);i=(i+(d||1)+L.length)%L.length;c.ch=L[i].id}})}});
+  const n=COUCH.pl.filter(c=>c.dev!==-1).length,unl=TIERS.filter((t,i)=>i===0||rankOf(S.rep)>=(t.rank||0));
+  R.push({sep:1,t:'THE GAME'},{t:'RINK',r:TIERS[COUCH.tier].n,adj:1,on:d=>{COUCH.tier=(COUCH.tier+(d||1)+unl.length)%unl.length}},
+   {t:'DROP THE PUCK',col:'#58d078',dis:!n,why:'NOBODY ELSE YET',d:n?(n+1)+' on the couch. The rest of each side is the CPU. It counts for P1.':'Give P2 a device first.',on:()=>couchGo(p1dev()==='pad'?p1pad():'kb')});return R};
+ openMenu({title:'THE COUCH',sub:()=>'LOCAL PLAY · UP TO FOUR · '+pads().length+' PAD'+(pads().length===1?'':'S')+' FOUND',rows,sel:2})}
+function couchGo(p1d){const md=MODES.s3,T=TIERS[COUCH.tier],me=myCh(),os=S.side==='PL'?'MB':'PL',on=COUCH.pl.filter(c=>c.dev!==-1&&c.ch&&CHX[c.ch]);
+ const A=[mySpec({})],B=[],used=[me.id].concat(on.map(c=>c.ch));A[0].lp=0;
+ on.forEach((c,k)=>{const ch=CHX[c.ch],sp={ch,attr:tAttr(ch,T.ovr*.5),stick:aiStick(ch),human:'local',lp:k+1,celly:hashS(ch.id)%5};(c.team===0&&A.length<md.size?A:B.length<md.size?B:A).push(sp)});
+ const fill=(L,side)=>{const P=shuffle(pool(side,used));while(L.length<md.size&&P.length){const ch=P.pop();used.push(ch.id);L.push({ch,attr:tAttr(ch,T.ovr*.5),stick:aiStick(ch),celly:hashS(ch.id)%5})}};
+ fill(A,S.side);fill(B,os);
+ const gl=[goalieFor(S.side,A.map(s=>s.ch.id)),goalieFor(os,B.map(s=>s.ch.id))];
+ closeAll();SCR='match';scrT=0;CALLS.length=0;BOOTHQ=null;LASTCFG=null;
+ startMatch({mode:'s3',tier:COUCH.tier,teams:[A,B],goalies:gl,bet:0,couch:1});
+ GM.couch=[];GM.P.forEach(p=>{if(p.lp){const c=on[p.lp-1];GM.couch.push({i:p.i,dev:c.dev,col:COUCHC[p.lp],lp:p.lp})}});GM.p1dev=p1d;
+ GM.names=[S.side==='MB'?'BAY':'LANTERN',os==='MB'?'BAY':'LANTERN'];save();toast('THE COUCH · '+(GM.couch.length+1)+' PLAYERS','#ffd94d')}
+
 /* =====================================================================
    FIVE HOLE — boot and the frame
    ===================================================================== */
@@ -5404,7 +5458,7 @@ function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&G
  TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
  padLabels();{const fs=SCR==='title'&&!MENUS.length;if(fs!==render.fs){render.fs=fs;layout()}}{const pl=inPlay()&&!(SCR==='match'&&GM&&GM.phase==='replay');document.body.classList.toggle('play',pl);if(!pl&&(TS.id>=0||TS.rid>=0))touchDrop(3)}}
 function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;if(S.set.gfx!==1&&!document.hidden)rsTick(dt);
- pollInput(dt);keysSeen();for(const b of BTN)if(IN.pr[b])PEND[b]=true;
+ pollInput(dt);couchPoll(dt);keysSeen();for(const b of BTN)if(IN.pr[b])PEND[b]=true;
  if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}
  stepAcc=Math.min(stepAcc+dt,DT*4);let n=0;
  requestAnimationFrame(frame); /* first, so one bad frame can never stop the loop (that was the freeze) */

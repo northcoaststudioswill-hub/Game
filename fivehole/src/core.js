@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.59.0';
+const VERSION='0.60.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -137,20 +137,20 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  /* a phone or tablet (coarse pointer) talks touch from the first frame: hints, HUD and the fight bar say what to do with thumbs, not keys */
  if(matchMedia&&matchMedia('(pointer:coarse)').matches)IN.touch=true}
 const axis=v=>Math.abs(v)<.2?0:v;
-function pollInput(dt){const K=KEYS;
+function pollInput(dt){const F=DEVF||devP1(),K=F.kb?KEYS:NOK;
  let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),rx=0,ry=0;const two=S.set.ctl!==1&&inPlay(),ax_=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay_=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
  if(two){rx=ax_;ry=ay_}else{mx=clamp(mx+ax_,-1,1);my=clamp(my+ay_,-1,1)}
- if(TS.rq.length){const s=TS.rq.shift();rx=s.x;ry=s.y}else if(TS.rid>=0){rx=TS.rx;ry=TS.ry}
+ if(F.touch){if(TS.rq.length){const s=TS.rq.shift();rx=s.x;ry=s.y}else if(TS.rid>=0){rx=TS.rx;ry=TS.ry}}
  const c={a:!!(K.KeyK||K.KeyX||K.KeyE),b:!!(K.KeyJ||K.KeyZ||K.Space),sp:!!(K.KeyL||K.KeyC),sup:!!(K.KeyI||K.KeyV||K.KeyQ),dash:!!(K.ShiftLeft||K.ShiftRight),start:!!(K.Enter||K.KeyP),back:!!(K.Escape||K.Backspace)};
- if(TS.id>=0||TS.x||TS.y){mx=axis(TS.x);my=axis(TS.y)}
- const L=TS.latch;for(const b of['a','b','sp','sup','dash','start'])if(TS.btn[b]||L[b])c[b]=true;TS.latch={};
+ if(F.touch){if(TS.id>=0||TS.x||TS.y){mx=axis(TS.x);my=axis(TS.y)}
+ const L=TS.latch;for(const b of['a','b','sp','sup','dash','start'])if(TS.btn[b]||L[b])c[b]=true;TS.latch={}}
  const pads=navigator.getGamepads?navigator.getGamepads():[];
  /* on the ice with two sticks, a pad is NHL 14's Skill Stick layout button for button (the manual's Complete Controls):
     RT pass/switch · RB saucer, drop pass (tap with the move stick let go), dump (hold + RS up), poke · LB deke modifier, one-touch
     dekes, block pass · LT tap spin, hold vision/skate backwards · A hold protect puck, stick lift · Y instigate (and our SUPER)
     click LS hustle · click RS fake shot, hip check · D-pad quick plays · LB + RB held: drop to block · fights: LT grab, RT hold block, RT tap dodge */
- const nhl=two&&SCR==='match',F=GM&&GM.fight,fme=!!(F&&GM.P&&(GM.you===F.a||GM.you===F.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
- for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected)continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
+ const nhl=two&&SCR==='match',FG=GM&&GM.fight,fme=!!(FG&&GM.P&&((COUCHP>=0?COUCHP:GM.you)===FG.a||(COUCHP>=0?COUCHP:GM.you)===FG.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
+ for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected||!F.pad(i))continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
    if(p.buttons.some(b=>b&&(b.pressed||b.value>.5))||p.axes.some(a=>Math.abs(a)>.5))IN.dev='pad';
   const ax=axis(p.axes[0]||0),ay=axis(p.axes[1]||0);if(ax||ay){mx=ax;my=ay}
   if(nhl){if(B(0)||B(9))IN.any=true;{const qx=axis(p.axes[2]||0),qy=axis(p.axes[3]||0);if(qx||qy){rx=qx;ry=qy}}

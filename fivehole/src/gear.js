@@ -108,19 +108,19 @@ const INS=[
 const INSX={},INSOF={};for(const q of INS){INSX[q.id]=q;INSOF[q.who]=q.id}
 const insSlots=()=>rankOf(S.rep)>=4?3:2;
 /* who skates with what: you, what you've put on; the cast, their own; online, nobody */
-function insFor(spec,human){if(GM&&GM.net)return[];if(human==='local'){gearS();return S.ins.eq.filter(id=>INSX[id])}const ch=spec&&spec.ch;return ch&&INSOF[ch.id]?[INSOF[ch.id]]:[]}
-function insInit(p,spec){p.ins=insFor(spec,p.human);p.pers=p.human==='local'&&!(GM&&GM.net)&&S.pers&&PERSNX[S.pers]?S.pers:null;p.insB={};p.insA=p.attr;p.insOn={};p.insT={}}
+function insFor(spec,human,lp){if(GM&&GM.net)return[];if(human==='local'&&!lp){gearS();return S.ins.eq.filter(id=>INSX[id])}const ch=spec&&spec.ch;return ch&&INSOF[ch.id]?[INSOF[ch.id]]:[]}
+function insInit(p,spec){p.ins=insFor(spec,p.human,p.lp);p.pers=p.human==='local'&&!p.lp&&!(GM&&GM.net)&&S.pers&&PERSNX[S.pers]?S.pers:null;p.insB={};p.insA=p.attr;p.insOn={};p.insT={}}
 function insCtx(p){const G=GM,pk=G.puck,d=G.half?1:tdir(p.team),own=G.score?G.score[p.team]:0,opp=G.score?G.score[1-p.team]:0,t=G.t,X={};
  X.has=pk.own===p;X.loose=!pk.own&&!pk.gown;X.theyHave=!!(pk.own&&pk.own.team!==p.team);X.diff=own-opp;X.early=t-(G.t0||0);
  X.ownHalf=p.x*d<0;X.ownZone=p.x*d<-BLX;X.ozone=p.x*d>BLX;X.boards=Math.min(RX-Math.abs(p.x),RZ-Math.abs(p.z))<16;
  X.slot=Math.abs(p.z)<22&&(d*GX-p.x)*d>0&&(d*GX-p.x)*d<62;X.turbo=!!(p.in&&p.in.turbo&&hyp(p.vx,p.vz)>30);X.rough=typeof iceRough==='function'?iceRough():0;
  let nd=1e9;for(const q of G.P)if(q.team!==p.team&&q.box<=0&&!q.goalie)nd=Math.min(nd,dist(p,q));X.press=nd<24;
  X.onCarrier=X.theyHave&&dist(p,pk.own)<20;X.held=X.has?t-(p.hadT0||t):0;
- X.sinceStl=t-(p.stlT||-99);X.sinceHit=t-(p.hitT||-99);X.sinceG=t-(p.gT||-99);X.sinceHurt=t-(p.hurtT||-99);X.sinceRcv=t-(p.rcvT||-99);X.sinceDk=t-(p.dkT||-99);
+ X.sinceStl=t-(p.stlT||-99);X.sinceHit=t-(p.hitLT||-99);X.sinceG=t-(p.gT||-99);X.sinceHurt=t-(p.hurtT||-99);X.sinceRcv=t-(p.rcvT||-99);X.sinceDk=t-(p.dkT||-99);
  X.patch=p.lastShotG!==undefined&&p.lastShotG===p.stats.g&&t-(p.lastShotT||-99)>1.2;return X}
 /* each frame: see what happened, work out the bonus, swap it onto attr */
-function insStep(p,dt){const G=GM;if(!p.ins||p.goalie)return;if(p.attr!==p.insA){p.insB={};p.insA=p.attr;p.ins=insFor({ch:p.ch},p.human)}
- const st=p.stats,t=G.t,pk=G.puck;if(p.sStl!==st.stl){if(p.sStl!==undefined)p.stlT=t;p.sStl=st.stl}if(p.sHit!==st.h){if(p.sHit!==undefined)p.hitT=t;p.sHit=st.h}if(p.sG!==st.g){if(p.sG!==undefined)p.gT=t;p.sG=st.g}
+function insStep(p,dt){const G=GM;if(!p.ins||p.goalie)return;if(p.attr!==p.insA){p.insB={};p.insA=p.attr;p.ins=insFor({ch:p.ch},p.human,p.lp)}
+ const st=p.stats,t=G.t,pk=G.puck;if(p.sStl!==st.stl){if(p.sStl!==undefined)p.stlT=t;p.sStl=st.stl}if(p.sHit!==st.h){if(p.sHit!==undefined)p.hitLT=t;p.sHit=st.h}if(p.sG!==st.g){if(p.sG!==undefined)p.gT=t;p.sG=st.g}
  const hurt=p.st==='down'||p.st==='stag';if(hurt&&!p.wasHurt)p.hurtT=t;p.wasHurt=hurt;const ag=G.score?G.score[1-p.team]:0;if(p.sAg!==ag){if(p.sAg!==undefined)p.hurtT=t;p.sAg=ag}
  if((p.st==='deke'||(typeof mvIs==='function'&&mvIs(p)))&&!p.wasDk)p.dkT=t;p.wasDk=p.st==='deke'||(typeof mvIs==='function'&&mvIs(p));
  if(pk.own===p&&!p.hadP)p.hadT0=t;p.hadP=pk.own===p;
