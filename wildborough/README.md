@@ -466,6 +466,17 @@ without pausing the other. One simulation runs the whole world.
   * Residents queue at the counter for what they like or what's in demand. Serve them before they lose patience;
     some haggle (accept, or hold firm and risk a walk-away).
   * At 2 pm the market packs up: unsold goods go back to whoever stocked them, and you get a summary.
+* **Pastimes** (`sim/pastimes.js`), all optional:
+  * **Kite flying:** buy a kite at the beach stand (◈45), then fly it anywhere open (beach, meadows, hills; not in
+    town). Tug (Interact) while the line is taut to climb; over-pull and it slips. Catch the "Loop!" prompts for
+    tricks. Windy days and hilltops fly higher, and your best height is kept.
+  * **Sandcastles:** three plots on the town beach. Choose a base (round mound, square keep or curtain wall), 1, 2
+    or 4 towers, and extras: a moat, a flag, shell windows (seashells), sea-glass gems, a driftwood bridge. Then
+    watch it rise piece by piece. It's scored and ranked from Sand Hut to Grand Citadel, and the tide takes it
+    overnight.
+  * **Plein-air painting:** easels at Lighthouse Point, the Ridge Overlook, the pier end and the western meadow.
+    The game captures the view you're looking at, and your figurine repaints it stroke by stroke on the easel.
+    Each painting (signed and dated) goes to storage to hang on any wall; up to twelve are kept.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -481,7 +492,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

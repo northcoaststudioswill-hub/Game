@@ -782,3 +782,16 @@ F.harvestBasket = (g, c) => {
   for (let i = 0; i < 5; i++) part(g, sphere(0.04, 8, 6), M('ceramic', 'coral'), { p: [-0.05 + i * 0.04, 0.4, 0.14 - (i % 2) * 0.05] });
   part(g, sphere(0.06, 10, 8), M('ceramic', 'cream'), { p: [0.2, 0.35, -0.14] }).scale.set(0.8, 1.05, 0.8);
 };
+// your own paintings from the easels: PICS[i] is the image (a data URL) for canvas slot i
+export const PICS = [];
+const picTex = {};
+for (let i = 0; i < 12; i++) F['canvas' + i] = (g, c) => {
+  frame(g, 0.98, 0.7, 'cream');
+  const mat = new THREE.MeshStandardMaterial({ color: '#F6EEDC', roughness: 0.85 });
+  const url = PICS[i];
+  if (url) {
+    let t = picTex[i]; if (!t || t.userData.url !== url) { t = picTex[i] = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.userData.url = url; }
+    mat.map = t; mat.color.set('#FFFFFF');
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.58), mat); m.position.set(0, 0, 0.08); g.add(m);
+};

@@ -118,7 +118,7 @@ export class Collect {
   ownedTypes() { const g = this.game, s = new Set(); for (const dec of Object.values(g.houses ? g.houses.decors : { home: g.homeDecor })) { for (const r of dec.data.items) s.add(r.t); for (const k of Object.keys(dec.data.stored)) s.add(k); } for (const k of s) this.data.owned[k] = true; return new Set(Object.keys(this.data.owned)); }
   rows(p) {
     const g = this.game, own = this.ownedTypes(), d = this.data, rows = [];
-    const furn = FURN_ORDER.filter((t) => !FURNITURE[t].fig), got = furn.filter((t) => own.has(t)).length, figs = Object.keys(d.figs).length;
+    const furn = FURN_ORDER.filter((t) => !FURNITURE[t].fig && !FURNITURE[t].painted), got = furn.filter((t) => own.has(t)).length, figs = Object.keys(d.figs).length;
     const pct = Math.round(100 * (got + figs) / (furn.length + FIGURINES.length));
     rows.push({ head: `Catalogue · ${pct}% complete`, label: `🛋️ Furniture ${got}/${furn.length} · 🗿 Figurines ${figs}/${FIGURINES.length}`, bar: pct / 100, sub: 'Everything you\'ve ever owned is logged here, even if you sold or stored it.' });
     const si = seasonOf(g.state.day);

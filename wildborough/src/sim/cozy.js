@@ -56,6 +56,9 @@ const TASKS = {
   donate: { icon: '📋', text: 'Chip in to a town project' },
   museum: { icon: '🏛️', text: 'Donate something new to the Archive Galleries' },
   market: { icon: '🧺', text: 'Sell something at your Market Day stall' },
+  kite: { icon: '🪁', text: 'Fly a kite' },
+  castle: { icon: '🏰', text: 'Build a sandcastle on the beach' },
+  paint: { icon: '🎨', text: 'Paint the view at an easel' },
   wish: { icon: '🌠', text: 'Catch a falling star tonight' },
   cuddle: { icon: '🤗', text: 'Cuddle your pet' },
   slide: { icon: '🛝', text: 'Go down the park slide' },
@@ -128,7 +131,7 @@ export class Cozy {
     const st = this.game.state, d = d0 || this.data;
     if (d.day === st.day) return;
     if (d.day >= 0 && d.card.length && !d.complete) d.streak = 0;
-    const r = rng(st.day * 977 + 3), pets = this.game.pets && this.game.pets.data.owned.length > 0, pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)) && ((k !== 'agility' && k !== 'cuddle') || pets) && (k !== 'concert' || [4, 6].includes((st.day - 1) % 7)) && (k !== 'market' || (st.day - 1) % 7 === 3) && (k !== 'petshow' || (pets && (st.day - 1) % 7 === 5)) && (k !== 'wish' || (this.game.collect && this.game.collect.tonight())));
+    const r = rng(st.day * 977 + 3), pets = this.game.pets && this.game.pets.data.owned.length > 0, pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)) && ((k !== 'agility' && k !== 'cuddle') || pets) && (k !== 'concert' || [4, 6].includes((st.day - 1) % 7)) && (k !== 'kite' || (st.pastimes && st.pastimes.kite)) && (k !== 'market' || (st.day - 1) % 7 === 3) && (k !== 'petshow' || (pets && (st.day - 1) % 7 === 5)) && (k !== 'wish' || (this.game.collect && this.game.collect.tonight())));
     d.card = []; while (d.card.length < 4) { const k = pool.splice(Math.floor(r() * pool.length), 1)[0]; d.card.push(k); }
     d.day = st.day; d.prog = {}; d.done = {}; d.complete = false; d.meals = (st.stats && st.stats.meals) || 0;
   }

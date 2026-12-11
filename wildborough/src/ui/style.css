@@ -367,3 +367,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .tmenu .tnote { margin: 6px auto 12px; max-width: 440px; padding: 12px 16px; border-radius: 14px; background: rgba(27, 39, 64, .92); box-shadow: 0 0 0 2px #C9A45A, 0 8px 18px rgba(0,0,0,.35); font: 600 14px/1.5 var(--sans); color: #F4EBD6; text-align: left; }
 /* activity markers on the device map */
 .pin.act { width: 18px; height: 18px; margin: -9px; display: grid; place-items: center; font-size: 12px; line-height: 1; background: #FAF6EE; box-shadow: 0 0 0 1.5px #C9A45A, 0 2px 4px rgba(0,0,0,.25); font-style: normal; }
+.hud-diner .pt-ten i { margin-left: 0; border-radius: 0; }
+.hud-diner .pt-ten i::after { display: none; }

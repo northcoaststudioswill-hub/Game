@@ -66,6 +66,7 @@ export class Photo {
   capture(views) {
     const g = this.game;
     for (const p of g.players) {
+      if (p && p.paintSnap) { p.paintSnap = false; const v = views.find((x) => x.player === p) || views[0], pr = g.renderer.getPixelRatio(), H = g.H, c = document.createElement('canvas'); c.width = Math.round(v.w * pr); c.height = Math.round(v.h * pr); try { c.getContext('2d').drawImage(g.canvas, v.x * pr, (H - v.y - v.h) * pr, v.w * pr, v.h * pr, 0, 0, c.width, c.height); } catch (e) { /* tainted */ } if (g.pastimes) g.pastimes.captured(p, c); continue; }
       if (!p || !p.photo || !p.photo.snap) continue;
       p.photo.snap = false;
       const v = views.find((x) => x.player === p) || views[0], pr = g.renderer.getPixelRatio(), H = g.H;
