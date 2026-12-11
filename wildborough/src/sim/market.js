@@ -115,7 +115,8 @@ export class Market {
     const M_ = MOODS[s.mood], full = this.price(c.want);
     const r = Math.random(), buyP = M_.buy + (c.liked ? 0.15 : 0) + (kindOf(c.want) === this.hot() ? 0.1 : 0);
     if (r < M_.haggle && !c.haggled) {
-      c.haggled = true; const offer = Math.max(1, Math.round(full * (0.7 + Math.random() * 0.15)));
+      c.haggled = true; p.yaw = Math.atan2(c.n.pos.x - p.pos.x, c.n.pos.z - p.pos.z); p.anim.play('think', 1.6); c.n.anim.play('gesture', 1.6);
+      const offer = Math.max(1, Math.round(full * (0.7 + Math.random() * 0.15)));
       p.dialog = { kind: 'shop', title: `${short(c.n)} haggles`, sub: ITEMS[c.want].name, sel: 0, text: `“${pick(Math.random, ['Would you take', 'How about', 'I could do', 'Go on –'])} ${fmtMoney(offer)}?”`, options: [
         { label: `🤝 Accept ${fmtMoney(offer)}`, fn: () => { g.dialogue.close(p); this.sell(p, c, offer, 0.4); } },
         { label: `✋ Hold firm at ${fmtMoney(full)}`, hint: 'They might pay… or walk away.', fn: () => { g.dialogue.close(p); if (Math.random() < 0.5) { g.toast(p, `${short(c.n)} sighs and pays full price.`); this.sell(p, c, full, 0); } else { g.toast(p, `${short(c.n)} shakes their head and wanders off.`); this.queue.shift(); this.leave(c, false); } } },
@@ -130,9 +131,11 @@ export class Market {
     s.items[k]--; if (!s.items[k]) delete s.items[k]; this.dress();
     s.sold++; s.earned += amount; s.served.push(short(c.n)); const d = this.data; d.sold++; d.earned += amount;
     g.addFunds(amount, `Sold ${ITEMS[k].name}`); g.audio.sfx('coin');
+    // hand it over across the counter in a paper parcel
+    p.yaw = Math.atan2(c.n.pos.x - p.pos.x, c.n.pos.z - p.pos.z); p.holdFor('parcel', 1.0); p.anim.play('pulse', 0.9);
     if (friend > 0) g.npcs.befriend(c.n.id, p.slot, friend + (c.liked ? 0.6 : 0));
     if (c.liked) g.toast(p, `💛 ${short(c.n)} loves ${ITEMS[k].name}!`);
-    c.n.anim.play('celebrate', 1.2); c.n.ch.face.expression = 'happy'; c.n.exprT = 2;
+    const n = c.n; n.anim.play('interact', 0.6); setTimeout(() => { n.anim.play('celebrate', 1.2); }, 600); n.ch.face.expression = 'happy'; n.exprT = 2;
     if (g.cozy) g.cozy.tick('market');
     this.queue.shift(); this.leave(c, true);
     if (!Object.keys(s.items).length) { g.toast(null, '🧺 Sold out! The stall is empty.'); }

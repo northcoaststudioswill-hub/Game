@@ -9,6 +9,9 @@ import { clamp, damp, dampAngle, wrapAngle, lerp } from '../core/util.js';
 import { EQUIPMENT } from '../data/items.js';
 
 const GRAV = 22, JUMP_V = 6.4;
+// how each task prop sits in the hand (Euler x, y, z in the grip socket); unlisted props use the default grip
+const TASK_GRIP = { broom: [0.6, 0, 0], wateringCan: [0.8, 0, 0], palette: [0.4, 0, 0] };
+const TASK_POSES = new Set(['sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer']);
 export class Player {
   constructor(game, slot, def, record, source) {
     this.game = game; this.slot = slot; this.def = def; this.rec = record; this.source = source;
@@ -41,15 +44,24 @@ export class Player {
     this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.loc = loc; if (yaw !== undefined) this.yaw = yaw;
     this.rig.first = true; this.rig.yaw = this.yaw + Math.PI; this.anim.snap = true; this.mode = 'foot';
   }
+  /** Hold a task prop (broom, watering can, brush…) for a few seconds; refresh it every frame for as long as the task runs. */
+  holdFor(type, secs = 1, left = null, walk = false) { this.taskProp = type; this.taskPropT = secs; this.taskPropL = left; this.taskWalk = walk; }
   showHeld() {
-    const want = this.carry ? (this.carry.prop || 'cargoBox') : this.sportProp ? this.sportProp : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
+    // the off hand: a palette while painting, and so on
+    const wantL = this.taskPropT > 0 && !this.carry ? this.taskPropL || null : null;
+    if (this.heldL !== wantL) {
+      if (this.heldLObj && this.heldLObj.parent) this.heldLObj.parent.remove(this.heldLObj);
+      this.heldL = wantL; this.heldLObj = null;
+      if (wantL) { const o = this.equipProps['L:' + wantL] || (this.equipProps['L:' + wantL] = createProp(wantL, {})); const r = TASK_GRIP[wantL] || [Math.PI / 2, 0, 0]; o.position.set(0, 0, 0); o.rotation.set(r[0], r[1], r[2]); this.ch.J.gripL.add(o); this.heldLObj = o; }
+    }
+    const want = this.carry ? (this.carry.prop || 'cargoBox') : this.taskProp ? this.taskProp : this.sportProp ? this.sportProp : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
     if (this.heldType === want) return;
     this.heldType = want;
     if (!want) { holdProp(this.ch, null); return; }
     const prop = this.equipProps[want] || (this.equipProps[want] = createProp(want, {}));
     if (this.carry) { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, 0.15, this.ch.dims.chestR + 0.32); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
     else if (want === 'glider') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, this.ch.dims.torsoL * 0.58 + 0.95, 0); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
-    else { holdProp(this.ch, prop, 'R'); if (want === 'rod') prop.rotation.x = 2.3; } // rod angled forward-up
+    else { holdProp(this.ch, prop, 'R'); if (want === 'rod') prop.rotation.x = 2.3; const r = TASK_GRIP[want]; if (r) prop.rotation.set(r[0], r[1], r[2]); } // rod angled forward-up
   }
 
   update(dt) {
@@ -134,6 +146,9 @@ export class Player {
     }
     if (p.y < g.killY(this.loc)) { g.toast(this, 'Whoops – back to safety.'); if (this.checkpoint) this.teleport(...this.checkpoint); else g.respawn(this); }
     this.speed = hs;
+    this.idleT = hs < 0.2 && this.grounded ? (this.idleT || 0) + dt : 0;
+    if (this.taskPropT > 0 && hs > 0.8 && !this.taskWalk) { this.taskPropT = 0.001; if (TASK_POSES.has(this.anim.action)) this.anim.stopAction(); } // walking off puts the tool away
+    if (this.taskPropT > 0) { this.taskPropT -= dt; if (this.taskPropT <= 0) { this.taskProp = null; this.taskPropL = null; } }
 
     // ---- interaction & tools
     if (this.build && g.builder) { this.prompt = null; if (!frozen) g.builder.control(this, pressed); }
@@ -148,7 +163,7 @@ export class Player {
     this.prompt = frozen ? null : g.interactions.nearest(this);
     if (pressed.act) {
       if (this.carry && (!this.prompt || !this.prompt.it.acceptsCarry)) this.dropCarry();
-      else if (this.prompt) { this.anim.play('interact', 0.5); this.prompt.it.act(this); g.audio.sfx('click', p); }
+      else if (this.prompt) { if (!this.prompt.it.noAnim) this.anim.play('interact', 0.5); this.prompt.it.act(this); g.audio.sfx('click', p); }
     }
     if (pressed.tool && this.toolCooldown <= 0 && !this.carry) g.tools.use(this);
     if (pressed.lb) this.cycleEquip(-1);
@@ -166,7 +181,8 @@ export class Player {
     ctx.state = this.mode === 'swim' ? 'swim' : this.mode === 'glide' ? 'glide' : 'loco';
     if (this.emote === 'balloon') { ctx.state = 'loco'; ctx.grounded = true; ctx.speed = 0; ctx.vy = 0; }
     if (this.emote === 'sit' || this.emote === 'slide') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
-    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
+    if (this.emote === 'kneel') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
+    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin' || this.emote === 'stool') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
     if (this.grounded && this.loc === 'world' && hs < 3) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
       ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);

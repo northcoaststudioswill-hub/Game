@@ -11,6 +11,7 @@ import { NPCS } from '../data/npcs.js';
 import { M } from '../render/materials.js';
 import { part, group, roundedBox, cyl } from '../gen/geo.js';
 import { rng, fmtMoney } from '../core/util.js';
+import { createProp } from '../gen/props.js';
 
 const BX = 17.6, BZ = 13.1;
 const NPC_NAME = Object.fromEntries(NPCS.map((n) => [n.id, n.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0]]));
@@ -22,6 +23,8 @@ export const JOBS = {
   windows: { name: 'Wash the windows', icon: '🪟', pay: 45, verb: 'Scrub the window', hits: 3, givers: ['teddy', 'fennel', 'bettina', 'marlo'], text: 'Three wipes a pane until it squeaks.' },
 };
 const JOB_IDS = Object.keys(JOBS);
+// [held prop, task pose, seconds the pose holds after each press]
+const TOOL = { paper: ['newspaper', 'toss', 0.9], sweep: ['broom', 'sweep', 1.6], water: ['wateringCan', 'pour', 1.6], windows: ['cloth', 'scrub', 1.4] };
 
 export class Jobs {
   constructor(game) {
@@ -35,7 +38,7 @@ export class Jobs {
     game.world.col.add({ type: 'box', x: BX, z: BZ, hx: 0.85, hz: 0.15, rot: yaw, y0: y - 1, y1: y + 2.2 });
     const fx = BX + Math.sin(yaw) * 1.1, fz = BZ + Math.cos(yaw) * 1.1;
     game.interactions.add({ id: 'jobs_board', pos: { x: fx, y, z: fz }, r: 1.9, prio: 0.35, label: () => { const n = this.today().filter((j) => !this.data.done[j.id]).length; return `📌 Help Wanted · ${n ? `${n} odd job${n > 1 ? 's' : ''}` : 'all done today'}`; }, act: (p) => this.board(p) });
-    for (const slot of [0, 1]) game.interactions.add({ id: 'job_spot' + slot, pos: () => { const s = this.nearSpot(slot); return s ? { x: s.x, y: s.y, z: s.z } : null; }, r: 1.8, prio: 0.6, label: (p) => { if (p.slot !== slot) return null; const J = this.active[slot], s = this.nearSpot(slot); return J && s ? `${JOBS[J.id].icon} ${JOBS[J.id].verb}${s.label ? ` · ${s.label}` : ''}${JOBS[J.id].hits > 1 ? ` (${s.hits + 1}/${JOBS[J.id].hits})` : ''}` : null; }, act: (p) => this.work(p) });
+    for (const slot of [0, 1]) game.interactions.add({ id: 'job_spot' + slot, noAnim: true, pos: () => { const s = this.nearSpot(slot); return s ? { x: s.x, y: s.y, z: s.z } : null; }, r: 1.8, prio: 0.6, label: (p) => { if (p.slot !== slot) return null; const J = this.active[slot], s = this.nearSpot(slot); return J && s ? `${JOBS[J.id].icon} ${JOBS[J.id].verb}${s.label ? ` · ${s.label}` : ''}${JOBS[J.id].hits > 1 ? ` (${s.hits + 1}/${JOBS[J.id].hits})` : ''}` : null; }, act: (p) => this.work(p) });
     const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,246,216,1)'); gr.addColorStop(0.35, 'rgba(246,227,168,.8)'); gr.addColorStop(1, 'rgba(246,227,168,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
     this.gem = new THREE.OctahedronGeometry(0.16, 0); this.gemM = new THREE.MeshBasicMaterial({ color: '#F6C445' });
     this.glint = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
@@ -62,13 +65,23 @@ export class Jobs {
       for (const id of order) { const e = B[id]; spots.push({ x: e.door.x, z: e.door.z, y: e.y, label: (BUILDINGS.find((b) => b.id === id) || {}).name }); }
     } else if (j.id === 'sweep') {
       for (let i = 0; spots.length < 7 && i < 80; i++) { const a = Math.random() * Math.PI * 2, r = 7.5 + Math.random() * 6, x = 6 + Math.cos(a) * r, z = 10 + Math.sin(a) * r; if (free(x, z) && !spots.some((s) => Math.hypot(s.x - x, s.z - z) < 4)) spots.push({ x, z, y: H(x, z) }); }
+    } else if (j.id === 'windows') {
+      // panes along the shopfront you can actually stand at (café tables and planters crowd some of them)
+      for (const id of [j.shop, ...SHOPS.filter((x) => x !== j.shop)]) {
+        const b = BUILDINGS.find((q) => q.id === id); if (!b) continue;
+        const fx = Math.sin(b.rot), fz = Math.cos(b.rot), rx = Math.cos(b.rot), rz = -Math.sin(b.rot), hw = (b.cfg.w || 8) / 2 - 0.8, d0 = (b.cfg.d || 7) / 2;
+        const got = [];
+        for (let o = -hw; o <= hw + 0.01 && got.length < 3; o += 0.5) {
+          if (Math.abs(o) < 0.9) continue; // the door
+          for (let dd = 0.9; dd <= 1.5; dd += 0.3) { const x = b.x + fx * (d0 + dd) + rx * o, z = b.z + fz * (d0 + dd) + rz * o; if (free(x, z)) { if (!got.some((q) => Math.hypot(q.x - x, q.z - z) < 1.4)) got.push({ x, z, y: H(x, z) + 1.2, label: b.name, face: b.rot + Math.PI }); break; } }
+        }
+        if (got.length >= 2) { spots.push(...got); break; }
+      }
     } else {
-      const ids = j.id === 'windows' ? [j.shop] : SHOPS;
-      for (const id of ids) {
+      for (const id of SHOPS) {
         const b = BUILDINGS.find((q) => q.id === id), e = B[id]; if (!b || !e) continue;
         const fx = Math.sin(b.rot), fz = Math.cos(b.rot), rx = Math.cos(b.rot), rz = -Math.sin(b.rot), dx = e.door.x, dz = e.door.z;
-        const offs = j.id === 'windows' ? [-3.2, -1.8, 1.8, 3.2] : [-2.6, 2.6];
-        for (const o of offs) { let x = dx + rx * o + fx * 0.6, z = dz + rz * o + fz * 0.6; for (let k = 0; k < 6 && !free(x, z); k++) { x += fx * 0.4; z += fz * 0.4; } spots.push({ x, z, y: H(x, z) + (j.id === 'windows' ? 1.2 : 0), label: b.name }); }
+        for (const o of [-2.6, 2.6]) { let x = dx + rx * o + fx * 0.6, z = dz + rz * o + fz * 0.6; for (let k = 0; k < 6 && !free(x, z); k++) { x += fx * 0.4; z += fz * 0.4; } spots.push({ x, z, y: H(x, z), label: b.name }); }
       }
     }
     for (const sp of spots) { const top = W.col.topAt(sp.x, sp.z, sp.y + 3, 'world'); if (top > sp.y - 0.5 && j.id !== 'windows') sp.y = Math.max(sp.y, top); }
@@ -92,12 +105,17 @@ export class Jobs {
   work(p) {
     const g = this.game, J = this.active[p.slot], s = this.nearSpot(p.slot); if (!J || !s) return;
     const def = JOBS[J.id]; s.hits++;
-    p.anim.play(J.id === 'paper' ? 'wave' : 'tinker', 0.6);
+    // face the work, pick up the right tool and get stuck in
+    if (J.id === 'windows' && s.face !== undefined) p.yaw = s.face;
+    else if (Math.hypot(s.x - p.pos.x, s.z - p.pos.z) > 0.3) p.yaw = Math.atan2(s.x - p.pos.x, s.z - p.pos.z);
+    p.vel.set(0, p.vel.y, 0);
+    const pose = TOOL[J.id]; p.holdFor(pose[0], pose[2]); if (J.id === 'paper') p.anim.play('toss', 0.7); else p.anim.keep(pose[1], pose[2] - 0.2);
     if (J.id === 'water') g.audio.tone(900, 0.25, { type: 'sine', vol: 0.03 }); else g.audio.sfx('tick');
     if (s.pile) s.pile.scale.setScalar(Math.max(0.01, 1 - s.hits / def.hits));
     if (g.toys && g.toys.sparks) for (let k = 0; k < 8; k++) g.toys.sparks.emit(s.x, s.y + 0.3, s.z, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 0.5, J.id === 'water' ? 'sky' : 'butter', 5, 0.6);
     if (s.hits < def.hits) return;
     s.done = true; this.marks.remove(s.spr); if (s.pile) this.marks.remove(s.pile);
+    if (J.id === 'paper') { const n = createProp('newspaper'); n.position.set(s.x, s.y + 0.05, s.z); n.rotation.set(0, Math.random() * 3, Math.PI / 2); this.game.scene.add(n); setTimeout(() => this.game.scene.remove(n), 90000); }
     const left = J.spots.filter((x) => !x.done).length;
     if (left) { g.toast(p, `${def.icon} ${left} to go.`); this.pin(p); return; }
     this.finish(p);

@@ -130,6 +130,60 @@ P.glider = (g) => { part(g, cyl(0.02, 0.02, 1.0, 8), M('brass'), { r: [0, 0, Mat
 P.cargoBox = (g, c) => { part(g, roundedBox(0.55, 0.45, 0.45, 0.08), M('wood', 'sand')); part(g, roundedBox(0.57, 0.08, 0.47, 0.03), M('enamel', c.color || 'terracotta')); };
 
 export const PROP_TYPES = Object.keys(P);
+// ---------- task props (held while working odd jobs, pastimes and crafts; origin = the grip, +Y = out of the fist) ----------
+P.broom = (g) => {
+  part(g, cyl(0.022, 0.022, 1.45, 7), M('wood', 'honey'), { p: [0, -0.38, 0] });
+  part(g, cyl(0.035, 0.035, 0.06, 10), M('brass'), { p: [0, -1.08, 0] });
+  part(g, lathe([[0.03, 0], [0.11, 0.06], [0.15, 0.3], [0.001, 0.3]], 12, 'broomhead'), M('wood', 'sand'), { p: [0, -1.1, 0], r: [Math.PI, 0, 0], s: [1, 1, 0.45] });
+  part(g, torus(0.08, 0.012, 5, 14), M('enamel', 'coral'), { p: [0, -1.17, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.45, 1] });
+};
+P.wateringCan = (g) => {
+  part(g, torus(0.07, 0.016, 6, 14, Math.PI), M('enamel', 'teal'), { r: [0, Math.PI / 2, 0] });
+  part(g, cyl(0.12, 0.13, 0.2, 16), M('enamel', 'teal'), { p: [0, -0.17, 0] });
+  part(g, cyl(0.122, 0.122, 0.025, 16), M('brass'), { p: [0, -0.08, 0] });
+  part(g, cyl(0.016, 0.026, 0.3, 8), M('enamel', 'teal'), { p: [0, -0.13, 0.22], r: [-1.0, 0, 0] });
+  part(g, cyl(0.045, 0.02, 0.05, 10), M('brass'), { p: [0, -0.05, 0.35], r: [-1.0, 0, 0] });
+};
+P.newspaper = (g) => {
+  part(g, cyl(0.045, 0.045, 0.3, 12), M('porcelain', 'cream'), { p: [0, 0.06, 0] });
+  for (const y of [-0.03, 0.15]) part(g, torus(0.047, 0.008, 4, 12), M('wood', 'rust'), { p: [0, y, 0], r: [Math.PI / 2, 0, 0] });
+  part(g, cyl(0.046, 0.046, 0.08, 12, true), M('ink'), { p: [0, 0.06, 0] });
+};
+P.cloth = (g) => { part(g, roundedBox(0.16, 0.05, 0.13, 0.025), M('ceramic', 'sky'), { p: [0, 0.03, 0] }); part(g, roundedBox(0.1, 0.02, 0.06, 0.01), M('ceramic', 'cream'), { p: [0.02, 0.06, 0.01] }); };
+P.brush = (g) => {
+  part(g, cyl(0.011, 0.016, 0.34, 6), M('wood', 'rust'), { p: [0, 0.08, 0] });
+  part(g, cyl(0.017, 0.017, 0.04, 8), M('brass'), { p: [0, 0.27, 0] });
+  part(g, cone(0.018, 0.06, 8), M('enamel', 'coral'), { p: [0, 0.32, 0] });
+};
+P.palette = (g) => {
+  part(g, cyl(0.11, 0.11, 0.014, 18), M('wood', 'honey'), { p: [0, 0, 0.06], r: [Math.PI / 2, 0, 0], s: [1.25, 1, 1] });
+  [['coral', -0.08, 0.02], ['butter', -0.03, 0.07], ['sky', 0.04, 0.07], ['mint', 0.08, 0.03], ['cream', 0.05, -0.03]].forEach(([c, x, y]) => part(g, sphere(0.018, 8, 6), M('enamel', c), { p: [x, y, 0.07], s: [1, 1, 0.45] }));
+};
+P.spool = (g) => {
+  part(g, cyl(0.05, 0.05, 0.2, 12), M('enamel', 'cream'), { r: [0, 0, Math.PI / 2] });
+  for (const x of [-0.11, 0.11]) part(g, cyl(0.09, 0.09, 0.02, 16), M('wood', 'honey'), { p: [x, 0, 0], r: [0, 0, Math.PI / 2] });
+  part(g, cyl(0.012, 0.012, 0.12, 6), M('brass'), { p: [0.16, 0.05, 0], r: [0, 0, Math.PI / 2] });
+};
+P.hammer = (g) => {
+  part(g, cyl(0.018, 0.022, 0.32, 7), M('wood', 'honey'), { p: [0, 0.08, 0] });
+  part(g, roundedBox(0.16, 0.06, 0.06, 0.015), M('darkMetal'), { p: [0, 0.25, 0] });
+  part(g, roundedBox(0.04, 0.065, 0.065, 0.01), M('brass'), { p: [0.085, 0.25, 0] });
+};
+P.hatchet = (g) => {
+  part(g, cyl(0.02, 0.024, 0.42, 7), M('wood', 'honey'), { p: [0, 0.1, 0] });
+  part(g, roundedBox(0.14, 0.11, 0.025, 0.01), M('darkMetal'), { p: [0.06, 0.28, 0] });
+  part(g, roundedBox(0.02, 0.12, 0.028, 0.008), M('brass'), { p: [0.13, 0.28, 0] });
+};
+P.parcel = (g) => {
+  part(g, roundedBox(0.2, 0.16, 0.12, 0.03), M('wood', 'sand'), { p: [0, 0.1, 0] });
+  part(g, roundedBox(0.205, 0.02, 0.125, 0.005), M('wood', 'rust'), { p: [0, 0.1, 0] });
+  part(g, torus(0.03, 0.006, 4, 10), M('wood', 'rust'), { p: [0, 0.19, 0], r: [0, Math.PI / 2, 0] });
+};
+P.honeyJar = (g) => {
+  part(g, cyl(0.065, 0.07, 0.14, 12), M('glass', 'honey'), { p: [0, 0.02, 0] });
+  part(g, cyl(0.07, 0.07, 0.03, 12), M('enamel', 'coral'), { p: [0, 0.105, 0] });
+  part(g, roundedBox(0.09, 0.05, 0.01, 0.005), M('porcelain', 'cream'), { p: [0, 0.02, 0.07] });
+};
 // ---------- toys (build mode) ----------
 P.bouncePad = (g, c) => {
   part(g, cyl(0.95, 1.05, 0.22, 28), M('enamel', 'midnight'), { p: [0, 0.11, 0] });

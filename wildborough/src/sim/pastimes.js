@@ -47,7 +47,7 @@ export class Pastimes {
     game.interactions.add({ id: 'kite_stand', pos: { x: kx + Math.sin(0.4) * 1.1, y: ky, z: kz + Math.cos(0.4) * 1.1 }, r: 2.0, prio: 0.4, label: () => (this.data.kite ? '🪁 Kite stand · tips and a new tail' : `🪁 Buy a kite · ${fmtMoney(KITE_PRICE)}`), act: (p) => this.stand(p) });
     for (const slot of [0, 1]) {
       game.interactions.add({ id: 'kite_fly' + slot, pos: () => { const p = game.players[slot]; return p && this.canFly(p) ? p.pos : null; }, r: 1.5, prio: 0.02, label: (p) => (p.slot === slot ? '🪁 Fly your kite' : null), act: (p) => this.fly(p) });
-      game.interactions.add({ id: 'kite_tug' + slot, pos: () => { const p = game.players[slot]; return p && this.kites[slot] ? p.pos : null; }, r: 3, prio: 4, label: (p) => (p.slot === slot ? (this.kites[slot].prompt ? '🌀 Loop!' : '🪁 Tug') : null), act: (p) => this.tug(p) });
+      game.interactions.add({ id: 'kite_tug' + slot, noAnim: true, pos: () => { const p = game.players[slot]; return p && this.kites[slot] ? p.pos : null; }, r: 3, prio: 4, label: (p) => (p.slot === slot ? (this.kites[slot].prompt ? '🌀 Loop!' : '🪁 Tug') : null), act: (p) => this.tug(p) });
     }
     // ---- sandcastle plots
     PLOTS.forEach(([x, z], i) => {
@@ -73,7 +73,7 @@ export class Pastimes {
       part(o, roundedBox(0.28, 0.02, 0.2, 0.01), M('porcelain', 'cream'), { p: [0.25, 0.9, -0.12] });
       for (let k = 0; k < 4; k++) part(o, sphere(0.022, 6, 5), M('ceramic', ['coral', 'teal', 'butter', 'sky'][k]), { p: [0.17 + k * 0.05, 0.915, -0.12] });
       col.add({ type: 'circle', x: E.x, z: E.z, r: 0.45, y0: y - 1, y1: y + 1.7 });
-      const stand = { x: E.x - Math.sin(yaw) * 1.1, z: E.z - Math.cos(yaw) * 1.1 };
+      const stand = { x: E.x - Math.sin(yaw) * 0.85, z: E.z - Math.cos(yaw) * 0.85 }; // close enough to reach the canvas
       const ea = { ...E, y, yaw, o, cv, cx, tex, stand };
       game.interactions.add({ id: 'easel_' + E.id, pos: { x: stand.x, y, z: stand.z }, r: 1.8, prio: 0.35, label: () => (this.busyEasel(ea) ? null : `🎨 Paint the view from ${E.name}`), act: (p) => this.startPaint(p, ea) });
       return ea;
@@ -102,26 +102,35 @@ export class Pastimes {
     d.kiteCol = ((d.kiteCol || 0) + 1) % KITE_COLS.length;
     g.toast(p, `🪁 New tail ribbons (${KITE_COLS[d.kiteCol].join(' & ')}). Best height so far: ${Math.round(d.kiteBest)} m. Windy days fly higher, and so do hilltops.`);
   }
-  canFly(p) {
-    const g = this.game; if (!this.data.kite || p.loc !== 'world' || p.vehicle || this.kites[p.slot] || this.paint[p.slot] || p.dialog) return false;
-    if (Math.hypot(p.pos.x - 6, p.pos.z - 10) < 40) return false;
-    for (const b of BUILDINGS) if (Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 13) return false;
-    return p.pos.y > 0.2;
+  /** Why this player can't fly a kite right here (null when they can). */
+  flyWhy(p) {
+    if (!this.data.kite) return 'You need a kite first';
+    if (p.loc !== 'world' || p.vehicle || p.mode !== 'foot') return 'Kites need open sky';
+    if (this.kites[p.slot] || this.paint[p.slot] || p.emote === 'kneel') return 'You have your hands full';
+    if (Math.hypot(p.pos.x - 6, p.pos.z - 10) < 40) return 'Too close to town – try the beach or the meadows';
+    for (const b of BUILDINGS) if (Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 13) return 'Too close to the buildings';
+    if (p.pos.y <= 0.2) return 'Find dry ground';
+    return null;
   }
+  // the prompt only offers itself once you've stood still in an open spot for a moment
+  canFly(p) { return !p.dialog && !p.carry && (p.idleT || 0) > 1.2 && !this.flyWhy(p); }
   wind() { const w = this.game.weather && this.game.weather.plan(this.game.state.day).kind; return w === 'showers' || w === 'overcast' ? 1.25 : w === 'rain' ? 1.4 : w === 'fog' ? 0.8 : 1; }
   fly(p) {
+    if (this.flyWhy(p)) { this.game.toast(p, `🪁 ${this.flyWhy(p)}.`); return; }
+    if (this.game.emotes && p.emote) this.game.emotes.stop(p);
     const g = this.game, d = this.data, cols = KITE_COLS[d.kiteCol || 0], mesh = this.kiteMesh(cols); g.scene.add(mesh); mesh.scale.setScalar(1.8);
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 14 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: '#F6EEDC', transparent: true, opacity: 0.8 })); line.frustumCulled = false; g.scene.add(line);
     const alt = clamp((p.pos.y - 2) / 20, 0, 1);
     this.kites[p.slot] = { p, mesh, line, t: 0, h: 5, top: 5, ten: 0.35, wind: this.wind() * (1 + alt * 0.35), x0: p.pos.x, z0: p.pos.z, loops: 0, tugs: 0, prompt: 0, promptAt: 6 + Math.random() * 4, loopT: 0, flash: '', flashT: 0, dir: p.yaw };
     p.rig.pitch = -0.25;
-    p.anim.play('wave', 0.8); g.toast(p, '🪁 Up it goes! Tug (Interact) when the line is taut.');
+    p.vel.set(0, p.vel.y, 0); p.holdFor('spool', 0.5, null, true); p.anim.play('kite', 0.8); g.toast(p, '🪁 Up it goes! Tug (Interact) when the line is taut.');
   }
   tug(p) {
     const K = this.kites[p.slot]; if (!K) return;
     const g = this.game;
+    p.anim.play('tug', 0.4);
     if (K.prompt > 0) { K.prompt = 0; K.loops++; K.loopT = 1.2; K.h += 3; K.flash = 'Loop!'; K.flashT = 0.8; g.audio.sfx('chime'); this.data.loops++; return; }
-    K.tugs++; p.anim.play('tinker', 0.35);
+    K.tugs++;
     if (K.ten > 0.92) { K.h = Math.max(3, K.h - 4); K.ten = 0.2; K.flash = 'Too hard – the line slips!'; K.flashT = 0.9; g.audio.tone(140, 0.15, { type: 'square', vol: 0.04 }); return; }
     if (K.ten >= 0.5) { const gain = (2.2 + (K.ten - 0.5) * 6) * K.wind; K.h += gain; K.flash = K.ten > 0.75 ? 'Perfect tug!' : 'Nice'; K.flashT = 0.5; g.audio.tone(520 + K.h * 6, 0.12, { type: 'triangle', vol: 0.06 }); }
     else { K.h += 0.5; K.flash = 'Slack…'; K.flashT = 0.4; }
@@ -149,11 +158,13 @@ export class Pastimes {
       const dir = K.dir + Math.sin(K.t * 0.2) * 0.3, dist = 4 + K.h * 0.75, sway = Math.sin(K.t * 1.7) * (1 + K.h * 0.04);
       const kx = p.pos.x + Math.sin(dir) * dist + Math.cos(dir) * sway, kz = p.pos.z + Math.cos(dir) * dist - Math.sin(dir) * sway, ky = p.pos.y + 1.4 + K.h;
       K.mesh.position.set(kx, ky, kz); K.mesh.rotation.set(0, dir + Math.PI, Math.sin(K.t * 2.1) * 0.25 + (K.loopT > 0 ? (1.2 - K.loopT) * Math.PI * 1.67 : 0));
-      const hx = p.pos.x + Math.sin(p.yaw) * 0.3, hy = p.pos.y + 1.3, hz = p.pos.z + Math.cos(p.yaw) * 0.3, pos = K.line.geometry.attributes.position, sag = (1 - K.ten) * (1 + K.h * 0.08);
+      // the line runs from the spool in the player's hands
+      p.holdFor('spool', 0.3, null, true);
+      if (p.anim.action !== 'tug' || p.anim.actionT > p.anim.actionDur) p.anim.keep('kite', 0.4);
+      if (p.ch.held && p.heldType === 'spool') p.ch.held.getWorldPosition(this.v3 || (this.v3 = new THREE.Vector3())); else (this.v3 || (this.v3 = new THREE.Vector3())).set(p.pos.x + Math.sin(p.yaw) * 0.35, p.pos.y + 1.45, p.pos.z + Math.cos(p.yaw) * 0.35);
+      const hx = this.v3.x, hy = this.v3.y, hz = this.v3.z, pos = K.line.geometry.attributes.position, sag = (1 - K.ten) * (1 + K.h * 0.08);
       for (let i = 0; i < 14; i++) { const u = i / 13; pos.setXYZ(i, hx + (kx - hx) * u, hy + (ky - hy) * u - Math.sin(u * Math.PI) * sag, hz + (kz - hz) * u); }
       pos.needsUpdate = true;
-      if (!p.anim.action) p.anim.play('wave', 0.6);
-      p.yaw += (Math.atan2(kx - p.pos.x, kz - p.pos.z) - p.yaw) * 0; // the player keeps control of facing
       if (K.t > FLIGHT) this.land(slot);
     }
   }
@@ -177,7 +188,9 @@ export class Pastimes {
     const steps = this.castleSteps(plan);
     this.clearCastle(c); c.root = group(g.scene, { p: [c.x, c.y, c.z], r: [0, Math.PI, 0], name: 'sandcastle' });
     c.building = { p, steps, i: 0, t: 0, plan };
-    p.pos.set(c.x, p.pos.y, c.z - 1.6); p.yaw = 0;
+    // kneel down in the sand facing the castle
+    p.pos.set(c.x, c.y, c.z - 1.6); p.vel.set(0, 0, 0); p.yaw = 0; p.emote = 'kneel';
+    g.toast(p, '🏖️ Patting it into shape… (move to leave it half-built)');
   }
   castleSteps(plan) {
     const S = [], b = plan.base.id, add = (fn) => S.push(fn), sm = sandM(), wm = wetM();
@@ -198,14 +211,15 @@ export class Pastimes {
     const g = this.game;
     for (const c of this.castles) {
       const B = c.building; if (!B) continue; const p = B.p; B.t += dt;
-      if (p.loc !== 'world' || Math.hypot(p.pos.x - c.x, p.pos.z - c.z) > 5) { g.toast(p, 'You wander off and leave the castle half-built.'); this.finishCastle(c); continue; }
-      if (!p.anim.action) p.anim.play('tinker', 1.2);
+      if (p.loc !== 'world' || p.emote !== 'kneel' || Math.hypot(p.pos.x - c.x, p.pos.z - c.z) > 5) { g.toast(p, 'You get up and leave the castle half-built.'); this.finishCastle(c); continue; }
+      p.anim.keep('pat', 0.5);
       if (B.t > 1.1) { B.t = 0; if (B.i < B.steps.length) { B.steps[B.i++](c.root); g.audio.tone(200 + B.i * 40, 0.08, { type: 'sine', vol: 0.05 }); if (g.toys && g.toys.sparks) for (let k = 0; k < 10; k++) g.toys.sparks.emit(c.x + (Math.random() - 0.5), c.y + 0.3, c.z + (Math.random() - 0.5), (Math.random() - 0.5) * 2, 1.5 + Math.random(), (Math.random() - 0.5) * 2, 0.6, 'butter', 6, 0.6); } else this.finishCastle(c); }
     }
   }
   finishCastle(c) {
     const g = this.game, B = c.building; c.building = null; if (!B) return;
     const P = B.plan, done = B.i >= B.steps.length;
+    if (B.p.emote === 'kneel') B.p.emote = null; // back on your feet
     let score = P.base.pts + P.towers * 9 + EXTRAS.filter((e) => P.extras[e.id]).reduce((a, e) => a + e.pts, 0) + Object.values(P.extras).filter(Boolean).length * 2;
     if (!done) score = Math.round(score * B.i / B.steps.length * 0.5);
     score = Math.min(100, score); const rank = RANKS.find(([s]) => score >= s)[1];
@@ -241,7 +255,8 @@ export class Pastimes {
       if (P.phase === 'aim') { p.rig.yaw = P.ea.yaw + Math.PI; p.rig.pitch = 0.04; if (P.t > 0.9) { P.phase = 'snap'; P.ea.o.visible = false; p.ch.root.visible = false; p.paintSnap = true; } continue; }
       if (P.phase === 'snap') { if (P.t > 3) { P.ea.o.visible = true; p.ch.root.visible = true; delete this.paint[slot]; g.toast(p, 'The light changed – try again.'); } continue; }
       if (P.phase === 'paint') {
-        if (!p.anim.action) p.anim.play('tinker', 1.2);
+        p.holdFor('brush', 0.3, 'palette'); p.anim.keep('paint', 0.4);
+        p.yaw = P.ea.yaw;
         const want = Math.floor(P.strokes.length * Math.min(1, P.t / 7)), x = P.ea.cx;
         for (; P.k < want; P.k++) drawStroke(x, P.strokes[P.k]);
         P.ea.tex.needsUpdate = true;

@@ -24,6 +24,7 @@ export class Emotes {
       { label: '💃 Dance', fn: () => this.run(p, 'dance') },
       { label: '🌿 Sit on the grass', fn: () => this.run(p, 'sit'), disabled: p.mode !== 'foot' || !p.grounded },
     ];
+    if (g.pastimes && g.pastimes.data.kite) o.push({ label: '🪁 Fly your kite', hint: g.pastimes.flyWhy(p) || 'Hold the spool and tug when the line is taut', disabled: !!g.pastimes.flyWhy(p), fn: () => { g.dialogue.close(p); g.pastimes.fly(p); } });
     if (q) o.unshift({ label: `✋ High five ${q.name}`, fn: () => { g.dialogue.close(p); this.highFive(p, q); } });
     else if (n) o.unshift({ label: `✋ High five ${n.def.name.split(' ')[0]}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
     if (g.wildlife.companions && g.wildlife.companions[p.slot]) o.push({ label: '🎶 Whistle for your companion', fn: () => { g.dialogue.close(p); g.wildlife.whistle(p); } });
@@ -77,7 +78,8 @@ export class Emotes {
     for (const p of this.game.players) {
       if (!p || !p.emote || p.photo || p.emote === 'balloon') continue;
       const s = p.input;
-      if (Math.hypot(s.mx, s.my) > 0.25 || s.pressed.jump || s.pressed.act || s.pressed.tool || p.mode !== 'foot' || p.carry || p.menuOpen) this.stop(p);
+      const seat = p.emote === 'stool' || p.emote === 'kneel'; // task seats: Interact is the task's own button
+      if (Math.hypot(s.mx, s.my) > 0.25 || s.pressed.jump || (!seat && (s.pressed.act || s.pressed.tool)) || p.mode !== 'foot' || p.carry || p.menuOpen) this.stop(p);
     }
   }
 }

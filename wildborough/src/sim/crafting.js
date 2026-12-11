@@ -96,7 +96,12 @@ export class Crafting {
     const g = this.game, it = this.live.get(key); if (!it) return;
     this.st.picked[key] = 1; this.drop(key, it); this.live.set(key, null);
     const n = 2 + (Math.random() < 0.35 ? 1 : 0) + (g.skills && g.skills.has(p, 'bounty') && Math.random() < 0.3 ? 1 : 0);
-    p.give(it.kind, n); p.anim.play(it.kind === 'clay' || it.kind === 'reeds' ? 'tool' : 'interact', 0.7); g.audio.sfx('pickup', p.pos);
+    p.give(it.kind, n); g.audio.sfx('pickup', p.pos);
+    // the right tool for the material: a hatchet for fallen wood, a hammer for stone, the spade for clay, bare hands for reeds
+    p.yaw = Math.atan2(it.x - p.pos.x, it.z - p.pos.z);
+    const tool = { wood: 'hatchet', stone: 'hammer', clay: 'spade' }[it.kind];
+    if (tool) { p.holdFor(tool, 0.8); p.anim.play('tool', 0.7); } else p.anim.play('interact', 0.6);
+    if (g.toys && g.toys.sparks) for (let k = 0; k < 10; k++) g.toys.sparks.emit(it.x, it.y + 0.25, it.z, (Math.random() - 0.5) * 2.4, 1.2 + Math.random() * 1.5, (Math.random() - 0.5) * 2.4, 0.5, it.kind === 'reeds' ? 'sage' : it.kind === 'clay' ? 'terracotta' : 'butter', 5, 0.6);
     p.rec.xp.forager = (p.rec.xp.forager || 0) + 1;
     const st = this.st; st.found = st.found || {};
     if (!st.found[it.kind]) { st.found[it.kind] = true; g.banner(p, `Found: ${ITEMS[it.kind].name}`, `${ITEMS[it.kind].desc} Craft with it at the workshop workbench.`); }
@@ -127,7 +132,7 @@ export class Crafting {
     st.crafted = (st.crafted || 0) + 1; st.made = st.made || {}; st.made[k] = (st.made[k] || 0) + 1;
     if (R.item) p.give(R.item, R.n);
     else { const dec = g.houses ? g.houses.decorAt(dest) : g.homeDecor; dec.data.stored[k] = (dec.data.stored[k] || 0) + 1; }
-    p.anim.play('tinker', 1.6); g.audio.sfx('build', p.pos); p.rec.xp.builder = (p.rec.xp.builder || 0) + 2;
+    p.holdFor('hammer', 1.9); p.anim.play('hammer', 1.7); g.audio.sfx('build', p.pos); p.rec.xp.builder = (p.rec.xp.builder || 0) + 2;
     g.toast(p, `🔨 Made ${R.item ? `${R.n}× ${ITEMS[R.item].name}` : `a ${FURNITURE[k].name.toLowerCase()} – it's in storage`}.`);
     if (this.known().length > before) { g.audio.sfx('discover'); g.toast(p, `📜 New recipes: ${this.known().slice(before).map((x) => (DIY[x].item ? ITEMS[DIY[x].item].name : FURNITURE[x].name)).join(', ')}!`, 'big'); }
     if (g.cozy) g.cozy.tick('craft');

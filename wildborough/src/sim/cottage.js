@@ -56,7 +56,7 @@ export class Cottage {
       part(k, roundedBox(0.56, 0.42, 0.03, 0.05), M('brass'), { p: [0.47, 0.55, 0], r: [0, Math.PI / 2, 0] });
       game.world.col.add({ type: 'box', x: O.x + kx, z: O.z + kz, hx: 0.5, hz: 0.45, y0: -1, y1: 1.2, loc: 'workshop' });
       game.interactions.add({ id: 'pottery', loc: 'workshop', pos: { x: O.x + wx + 0.1, y: 0, z: O.z + wz + 1.1 }, r: 1.4, prio: 0.4, label: () => (this.wheel ? null : '🏺 Pottery wheel · 2 potter\'s clay'), act: (p) => this.wheelMenu(p) });
-      game.interactions.add({ id: 'pottery_hit', loc: 'workshop', pos: () => (this.wheel ? this.wheel.p.pos : null), r: 3, prio: 4, label: (p) => (this.wheel && this.wheel.p === p ? `🏺 ${STAGES[this.wheel.stage][0]}!` : null), act: (p) => this.hit(p) });
+      game.interactions.add({ id: 'pottery_hit', loc: 'workshop', noAnim: true, pos: () => (this.wheel ? this.wheel.p.pos : null), r: 3, prio: 4, label: (p) => (this.wheel && this.wheel.p === p ? `🏺 ${STAGES[this.wheel.stage][0]}!` : null), act: (p) => this.hit(p) });
       game.interactions.add({ id: 'kiln', loc: 'workshop', pos: { x: O.x + kx + 1.1, y: 0, z: O.z + kz }, r: 1.3, prio: 0.35, label: () => this.kilnLabel(), act: (p) => this.kilnAct(p) });
     }
     game.bus.on('newDay', () => this.morning());
@@ -97,7 +97,8 @@ export class Cottage {
     if (!h.jars && !h.comb) { g.toast(p, this.resting() ? '🐝 The bees are tucked up – no honey today.' : `🐝 Nothing to collect yet. This hive makes about ${this.hiveRate()} a day.`); return; }
     p.give('honey', h.jars); if (h.comb) p.give('honeycomb', h.comb);
     g.toast(p, `🍯 ${h.jars} jar${h.jars > 1 ? 's' : ''} of Clover Honey${h.comb ? ` and ${h.comb} honeycomb` : ''}.`); g.audio.sfx('pickup');
-    d.honey += h.jars; h.jars = 0; h.comb = 0; this.refresh(); p.anim.play('tinker', 0.6);
+    d.honey += h.jars; h.jars = 0; h.comb = 0; this.refresh();
+    p.yaw = Math.atan2(c.x - p.pos.x, c.z - p.pos.z); p.holdFor('honeyJar', 1.9); p.anim.play('wave', 1.5); p.ch.face.expression = 'happy'; p.exprT = 1.6; // hold the jar up to the light
     if (g.cozy) g.cozy.tick('honey');
   }
   morning() {
@@ -117,8 +118,11 @@ export class Cottage {
   }
   start(p, choice) {
     const g = this.game; if (g.pantry) g.pantry.take(p, 'clay', 2); else p.give('clay', -2);
-    const ws = g.interiors.get('workshop'), O = ws.origin; p.pos.set(O.x - 6.5, 0, O.z - 1.1); p.yaw = Math.PI;
-    this.wheel = { p, choice, stage: 0, t: 0, hits: 0, x: 0, flash: '', flashT: 0, tries: 0 }; this.lump.visible = true; this.lump.scale.set(1, 1, 1);
+    const ws = g.interiors.get('workshop'), O = ws.origin;
+    // sit down on the stool, hands round the clay
+    if (g.emotes && p.emote) g.emotes.stop(p);
+    const seat = { x: O.x - 6.6, z: O.z - 1.5 }; p.pos.set(seat.x, 0, seat.z); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.emote = 'stool';
+    this.wheel = { p, seat, choice, stage: 0, t: 0, hits: 0, x: 0, flash: '', flashT: 0, tries: 0 }; this.lump.visible = true; this.lump.scale.set(1, 1, 1);
     g.toast(p, '🏺 The wheel hums. Centre the clay…');
   }
   hit(p) {
@@ -127,7 +131,7 @@ export class Cottage {
     W.tries++;
     if (ok) { W.hits += perfect ? 1.2 : 1; W.flash = perfect ? 'Perfect!' : 'Good'; g.audio.tone(300 + W.stage * 120, 0.25, { type: 'triangle', vol: 0.07 }); }
     else { W.flash = 'Wobble!'; g.audio.tone(130, 0.15, { type: 'square', vol: 0.04 }); }
-    W.flashT = 0.6; p.anim.play('tinker', 0.5);
+    W.flashT = 0.6; W.wob = ok ? 0 : 0.6;
     const sh = this.choiceShape(W, W.stage + 1); this.lump.scale.set(sh[0], sh[1], sh[0]);
     W.stage++; W.t = 0;
     if (W.stage >= STAGES.length) this.finish();
@@ -135,6 +139,7 @@ export class Cottage {
   choiceShape(W, stage) { const s = SHAPES[W.choice.shape][0]; const f = stage / 3; return s === 'bowl' ? [1 + f * 0.6, 1 - f * 0.4] : s === 'vase' ? [1 - f * 0.25, 1 + f * 1.3] : [1 + f * 0.15, 1 + f * 0.8]; }
   finish() {
     const g = this.game, W = this.wheel, d = this.data; this.wheel = null;
+    if (W.p.emote === 'stool') W.p.emote = null; // stand up to admire it
     setTimeout(() => { if (!this.wheel) this.lump.visible = false; }, 1500);
     const q = W.hits >= 3.2 ? 2 : W.hits >= 2 ? 1 : 0;
     d.kiln.push({ q, shape: W.choice.shape, glaze: W.choice.glaze, ready: false }); d.pots++; d.best = Math.max(d.best, q);
@@ -159,7 +164,13 @@ export class Cottage {
     if (W) {
       W.t += dt; W.flashT -= dt; const sp = STAGES[W.stage] ? STAGES[W.stage][2] : 2;
       W.x = Math.sin(W.t * sp * 1.6) * 0.5 + Math.sin(W.t * sp * 0.7 + 1) * 0.12;
-      if (W.p.loc !== 'workshop') { this.wheel = null; this.lump.visible = false; }
+      W.wob = Math.max(0, (W.wob || 0) - dt);
+      this.lump.position.x = W.wob > 0 ? Math.sin(this.t * 40) * 0.03 * W.wob : 0;
+      if (W.p.loc !== 'workshop' || W.p.emote !== 'stool') {
+        // stood up mid-throw: scoop the clay back into the bin for another go
+        this.wheel = null; this.lump.visible = false; this.lump.position.x = 0;
+        W.p.give('clay', 2); if (W.p.emote === 'stool') W.p.emote = null; g.toast(W.p, '🏺 You stand up and the clay slumps. You scoop it back up for another go.');
+      } else { W.p.pos.set(W.seat.x, 0, W.seat.z); W.p.vel.set(0, 0, 0); W.p.yaw = Math.PI; W.p.anim.keep('shape', 0.4); }
     }
     const d = this.data, active = !this.resting() && g.state.hour > 7 && g.state.hour < 19;
     const near = g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - 112, p.pos.z - 24) < 45);

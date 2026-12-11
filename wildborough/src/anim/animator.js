@@ -7,7 +7,7 @@ export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', '
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
 export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench', 'groundsit'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer'];
 /** Idle quirks: short personal gestures residents and players fall into when standing about. */
 export const QUIRKS = ['think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
 
@@ -36,6 +36,80 @@ function legIK(L1, L2, f, d) {
   return [a + b, knee];
 }
 
+// ---- task poses (jobs, pastimes, crafts). Each loops for as long as it's played; ease fades it in/out.
+const TASKS = {
+  // two hands down the broom handle, swinging the bristles side to side
+  sweep(p, at, k, ab) {
+    const w = Math.sin(at * 5.5);
+    p.set('shR', -0.75 * k, 0, -ab - 0.12); p.set('elR', -0.35 * k, 0, 0); p.set('wrR', 0, 0, 0);
+    p.set('shL', -1.05 * k, 0, ab + 0.05); p.set('elL', -0.8 * k, 0, 0);
+    p.add('spine', 0.22 * k, w * 0.38 * k, 0); p.add('chest', 0, w * 0.2 * k, 0); p.add('head', 0.3 * k, -w * 0.3 * k, 0);
+  },
+  // can held out in front and tipped, a little shake to keep it pouring
+  pour(p, at, k, ab) {
+    const sh = Math.sin(at * 9) * 0.04;
+    p.set('shR', (-1.15 + sh) * k, 0, -ab - 0.1); p.set('elR', -0.25 * k, 0, 0); p.set('wrR', 0.55 * k, 0, 0);
+    p.set('shL', -0.5 * k, 0, ab + 0.12); p.set('elL', -1.2 * k, 0, 0);
+    p.add('spine', 0.12 * k); p.add('head', 0.35 * k, 0, 0);
+  },
+  // polishing a pane: hand up at face height, making circles
+  scrub(p, at, k, ab) {
+    const c = Math.cos(at * 8), sn = Math.sin(at * 8);
+    p.set('shR', (-1.7 + sn * 0.18) * k, 0, -ab - (0.25 + c * 0.2) * k); p.set('elR', (-0.55 + c * 0.15) * k, 0, 0); p.set('wrR', 0, 0, 0);
+    p.set('shL', -0.3 * k, 0, ab + 0.45 * k); p.set('elL', -1.5 * k, 0, 0); p.set('wrL', 0, 0, -0.4 * k);
+    p.add('head', -0.08 * k, sn * 0.08 * k, 0); p.add('spine', 0, 0, sn * 0.03 * k);
+  },
+  // underarm lob of a rolled-up paper onto the step
+  toss(p, at, k, ab, dur = 0.7) {
+    const T = clamp(at / dur, 0, 1), sw = T < 0.4 ? -smooth(T / 0.4) : -1 + smooth(clamp((T - 0.4) / 0.25, 0, 1)) * 2.2;
+    p.set('shR', (-0.2 + sw * -0.9 - 0.8 * Math.max(0, -sw)) * k, 0, -ab - 0.1); p.set('elR', -0.3 * k, 0, 0); p.set('wrR', -0.3 * sw * k, 0, 0);
+    p.set('shL', -0.45 * k, 0, ab + 0.15); p.set('elL', -0.9 * k, 0, 0);
+    p.add('spine', (0.12 + sw * 0.05) * k, -sw * 0.15 * k, 0);
+  },
+  // palette low in the left hand, brush dabbing at the canvas
+  paint(p, at, k, ab) {
+    const dab = Math.max(0, Math.sin(at * 4.2)), drift = Math.sin(at * 0.9);
+    p.set('shR', (-1.25 - dab * 0.15 + drift * 0.12) * k, 0, -ab - (0.12 + drift * 0.08) * k); p.set('elR', (-0.75 + dab * 0.35) * k, 0, 0); p.set('wrR', -0.25 * k, 0, 0);
+    p.set('shL', -0.55 * k, 0, ab + 0.25 * k); p.set('elL', -1.45 * k, 0, 0); p.set('wrL', 0, 0, -0.3 * k);
+    p.add('head', (0.02 + dab * 0.05) * k, drift * 0.12 * k, drift * 0.05 * k); p.add('spine', 0.04 * k, drift * 0.05 * k, 0);
+  },
+  // both hands up on the spool, leaning back against the pull of the kite
+  kite(p, at, k, ab) {
+    const sw = Math.sin(at * 1.7) * 0.08;
+    p.set('shR', (-1.75 + sw) * k, 0, -ab - 0.05); p.set('elR', -0.55 * k, 0, 0);
+    p.set('shL', (-1.75 - sw) * k, 0, ab + 0.05); p.set('elL', -0.55 * k, 0, 0);
+    p.add('spine', -0.1 * k, sw * k, 0); p.add('head', -0.42 * k, 0, sw * 0.6 * k);
+  },
+  // a sharp pull back on the line
+  tug(p, at, k, ab, dur = 0.4) {
+    const T = clamp(at / dur, 0, 1), y = Math.sin(T * Math.PI);
+    p.set('shR', (-1.75 + y * 0.9) * k, 0, -ab - 0.05); p.set('elR', (-0.55 - y * 0.9) * k, 0, 0);
+    p.set('shL', (-1.75 + y * 0.9) * k, 0, ab + 0.05); p.set('elL', (-0.55 - y * 0.9) * k, 0, 0);
+    p.add('spine', (-0.1 - y * 0.12) * k); p.add('head', -0.42 * k);
+  },
+  // seated at the wheel, both hands cupped round the spinning clay
+  shape(p, at, k, ab) {
+    const w = Math.sin(at * 6) * 0.05;
+    p.set('shR', (-0.95 + w) * k, 0, -ab - 0.02); p.set('elR', -0.75 * k, 0, 0); p.set('wrR', 0.2 * k, 0, 0.25 * k);
+    p.set('shL', (-0.95 - w) * k, 0, ab + 0.02); p.set('elL', -0.75 * k, 0, 0); p.set('wrL', 0.2 * k, 0, -0.25 * k);
+    p.add('spine', 0.32 * k); p.add('head', 0.38 * k, 0, 0);
+  },
+  // kneeling in the sand, patting it down one hand then the other
+  pat(p, at, k, ab) {
+    const a = Math.max(0, Math.sin(at * 6)), b = Math.max(0, Math.sin(at * 6 + Math.PI));
+    p.set('shR', (-0.95 - a * 0.45) * k, 0, -ab - 0.12); p.set('elR', -0.25 * k, 0, 0); p.set('wrR', 0.4 * k, 0, 0);
+    p.set('shL', (-0.95 - b * 0.45) * k, 0, ab + 0.12); p.set('elL', -0.25 * k, 0, 0); p.set('wrL', 0.4 * k, 0, 0);
+    p.add('spine', 0.4 * k); p.add('head', 0.35 * k, Math.sin(at * 0.8) * 0.15 * k, 0);
+  },
+  // tapping away at the bench with a little hammer, left hand steadying the work
+  hammer(p, at, k, ab) {
+    const T = (at * 2.4) % 1, up = T < 0.6 ? smooth(T / 0.6) : 1 - smooth((T - 0.6) / 0.4);
+    p.set('shR', (-0.75 - up * 0.85) * k, 0, -ab - 0.15); p.set('elR', (-0.6 - up * 0.9) * k, 0, 0); p.set('wrR', (-0.2 + up * 0.5) * k, 0, 0);
+    p.set('shL', -0.85 * k, 0, ab + 0.1); p.set('elL', -0.9 * k, 0, 0);
+    p.add('spine', 0.2 * k); p.add('head', 0.42 * k, 0, 0);
+  },
+};
+
 export class Animator {
   constructor(ch) {
     this.ch = ch; this.t = Math.random() * 10; this.phase = 0;
@@ -55,6 +129,8 @@ export class Animator {
     if (this.action === action && dur === Infinity) return;
     this.action = action; this.actionT = 0; this.actionDur = dur; this.actionOpts = opts;
   }
+  /** Keep a looping task pose going for at least `dur` more seconds without restarting it (no hitch between strokes). */
+  keep(action, dur = 1) { if (this.action === action && this.actionT <= this.actionDur) this.actionDur = Math.max(this.actionDur, this.actionT + dur); else this.play(action, dur); }
   stopAction(action) { if (!action || this.action === action) this.actionDur = Math.min(this.actionDur, this.actionT); }
   land(impact) { this.landT = 0; this.landImpact = clamp(impact, 0, 1); }
 
@@ -377,6 +453,7 @@ export class Animator {
       const k = smooth(Math.min(1, at / 0.35)) * (1 - smooth(clamp((at - this.actionDur + 0.35) / 0.35, 0, 1)));
       p.set('shL', 0.15 * k, 0, ab + 0.75 * k); p.set('shR', 0.15 * k, 0, -ab - 0.75 * k); p.set('elL', -1.6 * k, 0, 0); p.set('elR', -1.6 * k, 0, 0);
       p.set('wrL', 0, 0, -0.5 * k); p.set('wrR', 0, 0, 0.5 * k); p.add('head', 0, Math.sin(at * 0.9) * 0.4 * k, 0.05 * k); p.add('spine', 0, 0, 0.05 * k);
+    } else if (TASKS[a]) { TASKS[a](p, at, 1, ab, this.actionDur);
     } else if (a === 'gesture') {
       const k = Math.sin(at * 3.1) * 0.5 + 0.5, j = Math.sin(at * 2.3 + 1) * 0.5 + 0.5;
       p.set('shR', -0.5 - k * 0.5, 0, -ab - 0.15); p.set('elR', -1.0 - k * 0.4, 0, 0);

@@ -483,7 +483,8 @@ without pausing the other. One simulation runs the whole world.
     * a paper round to five front doors (◈60);
     * sweeping leaf piles off the plaza (◈40);
     * watering the shop planters (◈35);
-    * washing a shopfront's windows (◈45).
+    * washing a shopfront's windows (◈45). Only panes you can reach count; if café tables crowd one shop, the
+      job moves to the next.
 
     Gold markers and the compass show where to go. Each job pays on the spot and earns friendship with whoever
     asked.
@@ -495,6 +496,22 @@ without pausing the other. One simulation runs the whole world.
     timing stages (centre, open, pull), and you pick a shape and glaze. Pots fire overnight as a Wobbly pot (◈22),
     a Glazed pot (◈50) or a Masterwork vase (◈110). Fennel buys pottery at full price, and it counts as Crafts on
     Market Day.
+* **Task animation and controls:** every job, pastime and craft has its own pose and a tool in hand, and you
+  face the work when you press Interact:
+  * Odd jobs: a broom swept side to side, a watering can tipped over the planter, a cloth polished in circles on
+    the pane, and a rolled-up Gazette tossed onto the step (it stays there for a while).
+  * Kites: both hands on the spool, leaning into the wind. The line runs from the spool, and each tug is a sharp
+    pull back.
+  * Painting: brush in one hand, palette in the other, dabbing at the canvas.
+  * Sandcastles: you kneel in the sand and pat it into shape.
+  * Pottery: you sit on the wheel stool with your hands cupped round the clay, and it wobbles on a miss.
+  * Crafting: a little hammer at the workbench. Gathering uses a hatchet for fallen wood, a hammer for stone, the
+    spade for clay, and bare hands for reeds.
+  * Beehives: you hold the honey jar up to the light.
+
+  Moving puts the tool away. Getting up from the wheel or the sand stops that activity cleanly: the clay goes
+  back in your bag, and the castle stays half-built. The kite prompt only appears after you've stood still for a
+  moment somewhere open, and **🪁 Fly your kite** is also in the emote menu, which explains why when you can't.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
