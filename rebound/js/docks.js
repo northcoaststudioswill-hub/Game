@@ -3,7 +3,7 @@
 // the middle, and the same down the other side. Behind the middle stands a three-high tower with a tape
 // on top. A gantry crane rolls slowly up and down the yard; its hook is a moving goo hook for Sticky.
 import * as THREE from 'three';
-import { Builder } from './builder.js';
+import { Builder, railMaterial } from './builder.js';
 import { toon, world as wmat } from './materials.js';
 import * as TX from './textures.js';
 
@@ -29,7 +29,7 @@ export class Docks {
 
   build() {
     const g = this.g, S = g.scene, cw = g.world;
-    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const B = new Builder(S, cw); B.railMat = railMaterial();
     const conc = wmat(TX.get('concrete'), 0xa8a29a), rust = wmat(TX.get('rust'));
     const cols = [0xc8432e, 0x2f6fb8, 0x3e9a52, 0xe0882a, 0x8a4ab8, 0x2a9aa0].map((c) => wmat(ribs(), c));
     let ci = 0;

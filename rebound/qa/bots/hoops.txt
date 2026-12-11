@@ -13,6 +13,9 @@ let prompted=false; for(let i=0;i<20;i++){ T.frame({}); if(g.prompts.length||doc
 ok(H.near(), `Kip is beside the ball (${P.pos.distanceTo(H.ball.pos).toFixed(2)} m)`);
 T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<10;i++) T.frame({});
 ok(!!H.on && P.locked && P.hoopClip==='hoop', `Y starts hooping (on ${!!H.on})`);
+ok(H.on?.st==='pick' && H.hud.classList.contains('picking') && H.hud.querySelectorAll('#hoopsPick li').length===4, `the game card is up with four games (${H.on?.st})`);
+H.on.ballKind='court'; T.set('A',true); T.frame({}); T.set('A',false); for(let i=0;i<10;i++) T.frame({});
+ok(H.on.mode==='open' && !H.hud.classList.contains('picking'), `A plays Open Shoot (${H.on.mode})`);
 ok(H.ball.state==='held', `Kip has the ball (${H.ball.state})`);
 ok(document.body.classList.contains('hooping') && H.hud.classList.contains('on'), 'the hoops HUD is up');
 // 2. dribble around: the ball goes from the hand to the floor and back, Kip moves
@@ -83,6 +86,50 @@ T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<10;i++) T.frame({}
 ok(!H.on && !P.locked && !P.hoopClip && H.ball.state==='rest', `Y leaves the court (on ${!!H.on}, ball ${H.ball.state})`);
 for(let i=0;i<30;i++) T.frame({ly:-1});
 ok(P.speedH>1, `Kip runs normally afterwards (${P.speedH.toFixed(1)} m/s)`);
+// 14. the contests, with Moxie as the ball
+const M=g.moxie; T.place(38,0.05,28.9,0,'foot',[0,0,0]); for(let i=0;i<30;i++) T.frame({});
+T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<20;i++) T.frame({});
+T.frame({ly:1}); for(let i=0;i<3;i++) T.frame({}); T.frame({lx:1}); for(let i=0;i<25;i++) T.frame({});
+ok(H.on?.pickI===1 && H.on.ballKind==='moxie', `stick down picks Around the World, right picks Moxie (${H.on?.pickI}, ${H.on?.ballKind})`);
+ok(M.state==='hooped' && M.group.scale.x<0.5 && M.pos.distanceTo(H.ball.pos)<0.05, `Moxie hops into Kip's hands, ball-sized (${M.state}, scale ${M.group.scale.x.toFixed(2)})`);
+T.set('A',true); T.frame({}); T.set('A',false); for(let i=0;i<10;i++) T.frame({});
+ok(H.on.mode==='world' && H.ring.visible, `Around the World starts with a ring on spot 1 (${H.on.mode})`);
+const waitBall=(n=260)=>{ for(let i=0;i<n;i++){ T.frame({}); if(H.ball.state==='held' && (H.on.st==='free'||H.on.st==='catch')) break; } for(let i=0;i<16;i++) T.frame({}); };
+const shootAt=(v)=>{ H.on.x=v.x; H.on.z=v.z; H.on.vx=H.on.vz=0; H.on.face=Math.atan2(38-v.x,34.6-v.z); for(let i=0;i<4;i++) T.frame({}); shoot(Math.round(0.56*60)); };
+let wSeen=new Set(), moxShot=false;
+for(let k=0;k<7 && H.on.game;k++){ const sp=H.on.game.spot; wSeen.add(sp); shootAt([...[-80,-53,-27,0,27,53,80]].map(a=>({x:38+Math.sin(a*Math.PI/180)*4.6,z:34.6-Math.cos(a*Math.PI/180)*4.6}))[sp]);
+  for(let i=0;i<30;i++){ T.frame({}); if(H.ball.state==='shot' && M.state==='hooped' && M.pos.distanceTo(H.ball.pos)<0.05) moxShot=true; } if(k===0 && window.HOOP_SHOTS) T.close('hoops_moxie_shot',1,3.4,0.2,1.6); waitBall(); }
+ok(moxShot, 'Moxie flies as the shot');
+ok((H.on.st==='result'||H.on.st==='pick') && H.s.worldT>0 && H.s.world===7, `seven greens go round the world (${H.on.st}, ${H.s.worldT?.toFixed?.(1)} s)`);
+for(let i=0;i<170;i++) T.frame({});
+ok(H.on.st==='pick', `back to the card after the result (${H.on.st})`);
+// 3-point contest: shoot from each rack; the fifth ball of a rack is Moxie
+H.on.pickI=2; T.set('A',true); T.frame({}); T.set('A',false); for(let i=0;i<10;i++) T.frame({});
+ok(H.on.mode==='three' && H.rack.visible, `the 3-Point Contest starts at the first rack (${H.on.mode})`);
+const R=[-86,-45,0,45,86].map(a=>({x:38+Math.sin(a*Math.PI/180)*7.15,z:34.6-Math.cos(a*Math.PI/180)*7.15}));
+let shots=0, moneyMox=0, notMox=0, spent=0;
+for(let k=0;k<30 && H.on.mode==='three' && H.on.game;k++){
+  const G0=H.on.game, r=R[G0.rack]; H.on.x=r.x+(38-r.x)*0.06; H.on.z=r.z+(34.6-r.z)*0.06; H.on.vx=H.on.vz=0; H.on.face=Math.atan2(38-H.on.x,34.6-H.on.z);
+  for(let i=0;i<40 && H.ball.state!=='held';i++) T.frame({});
+  if(G0.ball===4){ if(M.state==='hooped') moneyMox++; } else if(M.state!=='hooped') notMox++;
+  shoot(Math.round(0.56*60)); shots++;
+  for(let i=0;i<150;i++){ T.frame({}); if(H.ball.state==='rack'||(H.ball.state==='held'&&i>20)) break; }
+  spent=Math.max(spent,H.spent.filter(x=>x.m.visible).length); }
+const tpts=H.s.three; ok(H.on.st==='result' && tpts>=20, `25 shots from the racks, all green: ${tpts} points (${shots} shots)`);
+ok(moneyMox>=4 && notMox>=15, `Moxie is the money ball, court balls the rest (money ${moneyMox}, court ${notMox})`);
+ok(spent>=1, `used balls roll away (${spent})`);
+for(let i=0;i<170;i++) T.frame({});
+// dunk contest: five dunks, five judges
+H.on.pickI=3; T.set('A',true); T.frame({}); T.set('A',false); for(let i=0;i<10;i++) T.frame({});
+ok(H.on.mode==='dunk', `the Dunk Contest starts (${H.on.mode})`);
+let dunks=0; for(let k=0;k<5 && H.on.mode==='dunk' && H.on.game;k++){ waitBall(); at(38,28.4); H.on.face=0; let gone=false;
+  for(let i=0;i<200;i++){ if(Math.hypot(38-H.on.x,34.6-H.on.z)<3.3 && H.on.st==='free' && !gone){ T.set('X',true); gone=true; } T.frame({ly:-1,rt:1}); T.set('X',false); if(gone && H.on.st==='free') break; }
+  dunks++; for(let i=0;i<60;i++) T.frame({}); }
+for(let i=0;i<120;i++) T.frame({});
+ok(H.on.st==='result' && H.s.dunk>=150, `five dunks scored by the judges: ${H.s.dunk} (${dunks} tries)`);
+for(let i=0;i<170;i++) T.frame({});
+T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<20;i++) T.frame({});
+ok(!H.on && M.state!=='hooped' && M.group.scale.x===1, `leaving gives Moxie back, full size (${M.state})`);
 // 13. skating through the court: the pole is solid
 T.place(38,0.05,31,0,'board',[0,0,9]); P.state='ground'; let inPole=0; for(let i=0;i<90;i++){ T.frame({}); if(Math.hypot(P.pos.x-38,P.pos.z-(34.6+1.45))<0.2) inPole++; }
 ok(inPole===0, `the hoop pole is solid (frames inside ${inPole})`);

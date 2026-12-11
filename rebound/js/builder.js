@@ -2,6 +2,8 @@
 // with its collision so nothing looks solid but isn't (or vice versa).
 // Static meshes are merged per material at the end for mobile-friendly draw calls.
 import * as THREE from 'three';
+import { toon } from './materials.js';
+import * as TXB from './textures.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _e = new THREE.Euler();
 
@@ -127,6 +129,18 @@ export function bakeGroup(root, keep = []) {
   return root;
 }
 const INVISIBLE = new THREE.MeshBasicMaterial({ visible: false });
+// skate-ramp framing (a ramp material with userData.frame gets it): a steel kick plate where the ramp meets
+// the ground, and dark 2x4 trim along both edges of the riding surface
+let FRAME = null, RAIL = null;
+// the shared grind-rail steel (js/textures.js 'rail': polished on top)
+export const railMaterial = () => RAIL || (RAIL = toon(0xffffff, { map: TXB.get('rail') }));
+const FLANGE = new THREE.CylinderGeometry(0.1, 0.11, 0.024, 6, 1, true);
+const frameMats = () => {
+  if (FRAME) return FRAME;
+  FRAME = { plate: toon(0xb4bac2, { cache: false }), trim: toon(0x3a2c26, { cache: false }), cap: toon(0x7d858f, { cache: false }) };
+  for (const m of Object.values(FRAME)) m.userData.noShadow = true; // flat and thin: a shadow pass for them buys nothing
+  return FRAME;
+};
 const EMPTY = new THREE.BufferGeometry();
 // every upright thin part any Builder has made (see add)
 export const POLES = [];
@@ -164,6 +178,7 @@ export class Builder {
   aabb(x0, x1, y0, y1, z0, z1, mat, o = {}) { return this.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, mat, o); }
   ramp(x, z, hx, hz, y0, y1, yaw, mat, o = {}) {
     if (mat) this.add(rampGeo(hx, hz, y0, y1, o.profile || 'linear', 18, o.uv || 3, o.base ?? y0), mat, x, 0, z, yaw);
+    if (mat?.userData.frame && o.frame !== false && hx >= 0.5 && y1 > y0) this.rampFrame(x, z, hx, hz, y0, y1, yaw, o.profile || 'linear');
     const c = this.cw.add({ type: 'ramp', x, z, y0, y1, hx, hz, yaw, profile: o.profile || 'linear', tags: o.tags || {} });
     if (o.profile === 'quarter' && o.coping !== false) {
       // grindable coping along the lip
@@ -171,6 +186,22 @@ export class Builder {
       this.rail([new THREE.Vector3(x + ax, y1 + 0.04, z + az), new THREE.Vector3(x + bx, y1 + 0.04, z + bz)], { posts: false, r: 0.06, name: 'Coping' });
     }
     return c;
+  }
+  rampFrame(x, z, hx, hz, y0, y1, yaw, profile) {
+    const F = frameMats(), d = hz * 2, H = y1 - y0, R = (d * d + H * H) / (2 * H);
+    const h = (u) => profile === 'quarter' ? y0 + R - Math.sqrt(Math.max(0, R * R - (u * d) ** 2)) : y0 + H * u;
+    // the kick plate: 0.35 m of steel up the start of the ramp
+    const L = Math.min(0.35, d * 0.3), u1 = L / d, dy = h(u1) - y0, ang = Math.atan2(dy, L), len = Math.hypot(L, dy);
+    const pg = new THREE.BoxGeometry(hx * 2 - 0.04, 0.014, len).rotateX(-ang).translate(0, y0 + dy / 2 + 0.009, -hz + L / 2);
+    this.add(pg, F.plate, x, 0, z, yaw);
+    // trim: a dark strip up each edge of the riding surface, following the profile
+    const n = profile === 'quarter' ? 9 : 1, parts = [];
+    for (const sx of [-1, 1]) for (let i = 0; i < n; i++) {
+      const ua = i / n, ub = (i + 1) / n, za = -hz + ua * d, zb = -hz + ub * d, ya = h(ua), yb = h(ub);
+      const sl = Math.hypot(zb - za, yb - ya); if (sl < 0.01) continue;
+      parts.push(new THREE.BoxGeometry(0.09, 0.03, sl + 0.02).rotateX(-Math.atan2(yb - ya, zb - za)).translate(sx * (hx - 0.045), (ya + yb) / 2 + 0.012, (za + zb) / 2));
+    }
+    if (parts.length) { const tg = mergeGeos(parts); this.add(tg, F.trim, x, 0, z, yaw); for (const g of parts) g.dispose(); }
   }
   cyl(x, y0, z, r, h, mat, o = {}) {
     if (mat) this.add(new THREE.CylinderGeometry(o.rTop ?? r, r, h, o.seg || 20, 1, !!o.open), mat, x, y0 + h / 2, z);
@@ -188,10 +219,18 @@ export class Builder {
       const mid = a.clone().add(b).multiplyScalar(0.5);
       const dir = b.clone().sub(a).normalize();
       _q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      // turn the pipe on its axis so u = 0 (the polished grind strip in the rail texture) is on top
+      const ex = new THREE.Vector3(1, 0, 0).applyQuaternion(_q), ez = new THREE.Vector3(0, 0, 1).applyQuaternion(_q);
+      g.rotateY(Math.atan2(ex.y, ez.y));
       _m.compose(mid, _q, _s.set(1, 1, 1));
       g.applyMatrix4(_m);
       let bk = this.buckets.get(mat); if (!bk) { bk = []; this.buckets.set(mat, bk); }
       bk.push(g);
+    }
+    // round caps on the two open ends of a free-standing rail (ledges and copings end in walls)
+    if (!o.loop && o.posts !== false && r >= 0.03) for (const i of [0, points.length - 1]) {
+      const p = points[i]; const cg = new THREE.SphereGeometry(r * 1.02, 8, 4); cg.translate(p.x, p.y, p.z);
+      let bk = this.buckets.get(mat); if (!bk) { bk = []; this.buckets.set(mat, bk); } bk.push(cg);
     }
     if (o.posts !== false) {
       const step = o.postStep || 2.5;
@@ -203,7 +242,9 @@ export class Builder {
           const p = a.clone().lerp(b, k / n);
           const gy = o.postBase ?? this.cw.baseGround(p.x, p.z);
           const h = p.y - gy; if (h < 0.05) continue;
-          this.add(new THREE.CylinderGeometry(0.04, 0.04, h, 6), o.postMat || mat, p.x, gy + h / 2, p.z);
+          this.add(new THREE.CylinderGeometry(0.042, 0.042, h, 6), o.postMat || mat, p.x, gy + h / 2, p.z);
+          const end = (i === 0 && k === 0) || (i === points.length - 2 && k === n);
+          if (end) this.add(FLANGE, frameMats().cap, p.x, gy + 0.012, p.z); // bolted foot plates on the end posts
         }
       }
     }

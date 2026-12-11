@@ -121,14 +121,46 @@ const makers = {
     }
     return tex(c);
   },
+  // skate plywood: four sheets a tile (u across the ramp, v up it), each a shade apart, with grain, the seams
+  // and their screw rows, wheel marks running up the ride and a darker waxed band where the coping wears it
   plywood() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(21);
-    g.fillStyle = '#c9a26a'; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(120,80,40,0.25)';
-    for (let i = 0; i < 40; i++) { g.beginPath(); const y = r() * 256; g.moveTo(0, y); g.bezierCurveTo(90, y + r() * 20 - 10, 160, y + r() * 20 - 10, 256, y); g.stroke(); }
-    blotches(g, 256, 256, r, 10, 'rgba(60,40,30,A)', 40, 0.25);
-    g.fillStyle = 'rgba(20,18,16,0.18)';
-    for (let i = 0; i < 20; i++) g.fillRect(r() * 256, r() * 256, 30 + r() * 60, 2); // wheel scuffs
+    const S = 512, c = canvas(S), g = c.getContext('2d'), r = rng(21);
+    for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++) {
+      const x0 = sx * 256, y0 = sy * 256;
+      g.fillStyle = `hsl(${33 + r() * 5},${48 + r() * 10}%,${58 + r() * 7}%)`; g.fillRect(x0, y0, 256, 256);
+      g.save(); g.beginPath(); g.rect(x0, y0, 256, 256); g.clip();
+      for (let k = 0; k < 26; k++) { // grain: long, slightly wavy, along the sheet
+        const x = x0 + r() * 256; g.strokeStyle = `rgba(${120 + r() * 40},${78 + r() * 20},40,${0.08 + r() * 0.12})`; g.lineWidth = 1 + r() * 2;
+        g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + r() * 16 - 8, y0 + 85, x + r() * 16 - 8, y0 + 170, x + r() * 10 - 5, y0 + 256); g.stroke();
+      }
+      for (let k = 0; k < 3; k++) { const x = x0 + 20 + r() * 216, y = y0 + 20 + r() * 216; g.fillStyle = 'rgba(110,70,35,0.22)'; g.beginPath(); g.ellipse(x, y, 4 + r() * 5, 10 + r() * 14, 0, 0, 7); g.fill(); } // knots
+      g.restore();
+    }
+    noise(g, S, S, r, 9000, 0.12, ['#6b4a2a', '#f0d6a8', '#8a6a44']);
+    // wheel marks: grey-black streaks up the ride, wrapping top to bottom
+    for (let k = 0; k < 70; k++) {
+      const x = r() * S, y = r() * S, L = 80 + r() * 320, w = 1 + r() * 4;
+      g.fillStyle = `rgba(30,26,24,${0.04 + r() * 0.1})`; g.fillRect(x, y, w, L); if (y + L > S) g.fillRect(x, y - S, w, L);
+    }
+    // seams with a screw row either side
+    g.fillStyle = 'rgba(40,26,16,0.75)'; g.fillRect(0, 0, S, 3); g.fillRect(0, 256, S, 3); g.fillRect(0, 0, 3, S); g.fillRect(256, 0, 3, S);
+    g.fillStyle = 'rgba(255,240,210,0.25)'; g.fillRect(0, 3, S, 1); g.fillRect(0, 259, S, 1); g.fillRect(3, 0, 1, S); g.fillRect(259, 0, 1, S);
+    for (let t = 16; t < S; t += 32) for (const e of [0, 256]) for (const o of [9, -7]) {
+      for (const [px, py] of [[t, e + o], [e + o, t]]) { const x = (px + S) % S, y = (py + S) % S;
+        g.fillStyle = '#4a4440'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x - 1, y - 1.5, 1.5, 1); }
+    }
+    return tex(c);
+  },
+  // grind rail: steel round the pipe (u goes round it, v along it), the top strip (u near 0) polished bright by
+  // the boards and trucks, with long scratches down the polish and darker grime on the underside
+  rail() {
+    const W = 128, H = 128, c = canvas(W, H), g = c.getContext('2d'), r = rng(23);
+    const gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, '#f2f5f8'); gr.addColorStop(0.12, '#c9d0d8'); gr.addColorStop(0.2, '#8c96a2'); gr.addColorStop(0.5, '#5d6570'); gr.addColorStop(0.8, '#8c96a2'); gr.addColorStop(0.88, '#c9d0d8'); gr.addColorStop(1, '#f2f5f8');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    noise(g, W, H, r, 1600, 0.25, ['#3a3f46', '#b8c0c8', '#6a5040']);
+    for (let k = 0; k < 40; k++) { const x = (r() < 0.5 ? r() * 16 : W - r() * 16), y = r() * H; g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '60,66,74'},${0.15 + r() * 0.3})`; g.fillRect(x, y, 1, 20 + r() * 80); }
+    blotches(g, W, H, r, 8, 'rgba(120,60,30,A)', 10, 0.35); // a little rust under the bolts
     return tex(c);
   },
   // ---- district grounds

@@ -9,6 +9,13 @@
 //              No ball: a jump (rebounds)
 //   grind (Y)  celebrate        grab (B)  leave the court (the ball stays on the free-throw line)
 // Shot odds, the green window, miss shapes and rim rolls follow GOT NEXT's rules for a 99 shooter.
+// At the ball a card picks the game (stick / D-pad, A or X; tap on touch) and the ball: the court ball or Moxie,
+// shrunk to ball size, face and all.
+//   Open Shoot          no clock, no rules
+//   Around the World    seven spots round the key in order, a make moves you on; 60 s
+//   3-Point Contest     five racks of five, the last ball of a rack (the money ball, Moxie if she's the ball) is 2; 60 s
+//   Dunk Contest        five dunks, five judges out of 10: new packages, speed and a long takeoff score
+// In a contest grab ends it (back to the card); on the card, or in Open Shoot, grab leaves the court.
 import * as THREE from 'three';
 import { toon, outline } from './materials.js';
 import { clamp, lerp, smooth, damp, dampAngle, wrapAngle } from './util.js';
@@ -45,6 +52,17 @@ const DUNKS = [['twohand', 'Two-Hand Tax Return'], ['tomahawk', 'Tomahawk Missil
 const LAYUPS = [['lay', 'Lay-in'], ['finger', 'Finger Roll'], ['scoop', 'Scoop'], ['reverse', 'Reverse']];
 const CELEBS = ['flexdown', 'toosmall', 'shh', 'rock', 'nightnight', 'pound', 'shrug', 'shimmy', 'iceveins', 'goggles', 'salute', 'airflex', 'greenbean'];
 const CALL_GREEN = ['GREEN', 'CASH', 'WET', 'MONEY'], CALL_MAKE = ['BUCKET', 'GOOD', 'COUNT IT', 'BANG'];
+const MODES = [
+  { id: 'open', n: 'Open Shoot', d: 'No clock, no rules. Just hoop.' },
+  { id: 'world', n: 'Around the World', d: 'Seven spots round the key. Make one to move on. 60 seconds.' },
+  { id: 'three', n: '3-Point Contest', d: 'Five racks of five. The money ball counts 2. 60 seconds.' },
+  { id: 'dunk', n: 'Dunk Contest', d: 'Five dunks, five judges. Make every one different.' },
+];
+const arcSpot = (deg, r) => V3(HOOP.x + Math.sin(deg * Math.PI / 180) * r, 0, HOOP.z - Math.cos(deg * Math.PI / 180) * r);
+const WORLD = [-80, -53, -27, 0, 27, 53, 80].map((a) => arcSpot(a, 4.6));
+const RACKS = [-86, -45, 0, 45, 86].map((a) => arcSpot(a, 7.15));
+const CLOCK = 60, MOX_S = BALL_R / 0.42 * 1.25;
+const DUNK_STYLE = { three60: 0.9, windmill: 0.8, legs: 1.0, scratch: 0.7, cradle: 0.5, tomahawk: 0.4, gavel: 0.5, clutch: 0.6, squat: 0.3, twohand: 0 };
 const PROF = animProfile({ name: 'Kip', build: { body: { h: 76, w: 0, s: 0 } } });
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -85,7 +103,8 @@ function ballMesh() {
 
 export class Hoops {
   constructor(game) {
-    this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0 };
+    this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0, ball: 'court', world: 0, worldT: 0, three: 0, dunk: 0 };
+    this.spent = [];
     this.ball = { pos: SPOT.clone(), vel: V3(), state: 'rest', t: 0, spin: 0 };
   }
   serialize() { return this.s; }
@@ -119,8 +138,20 @@ export class Hoops {
     sh.rotation.x = -Math.PI / 2; sh.renderOrder = -1; sc.add(sh); this.shadow = sh;
     // the HUD: a score line, the controls and the shot meter
     const hud = document.createElement('div'); hud.id = 'hoops';
-    hud.innerHTML = '<b>PARK HOOPS · KIP 99</b><span id="hoopsS"></span><em id="hoopsHow"></em><i id="hoopsMeter"><u></u><s></s></i><strong id="hoopsCall"></strong>';
+    hud.innerHTML = '<b>PARK HOOPS · KIP 99</b><span id="hoopsS"></span><em id="hoopsHow"></em><i id="hoopsMeter"><u></u><s></s></i><strong id="hoopsCall"></strong>' +
+      '<div id="hoopsPick"><h4>PARK HOOPS</h4><ol></ol><p class="ballRow"><button data-ball="court">Court ball</button><button data-ball="moxie">Moxie</button></p><small></small></div>';
     document.body.appendChild(hud); this.hud = hud;
+    // touch: tap a game, tap a ball
+    hud.querySelectorAll('.ballRow button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.setBall(b.dataset.ball); }));
+    // the spot ring (Around the World, the racks) and the ball rack
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 32), new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.85, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.visible = false; sc.add(ring); this.ring = ring;
+    const rack = new THREE.Group(); const legM = toon(0x5d6470);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.3), legM); shelf.position.y = 0.62; rack.add(shelf);
+    for (const x of [-0.55, 0.55]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.26), legM); l.position.set(x, 0.31, 0); rack.add(l); }
+    this.rackBalls = [];
+    for (let i = 0; i < 5; i++) { const b = ballMesh(); b.position.set(-0.48 + i * 0.24, 0.62 + BALL_R, 0); if (i === 4) b.children[0].material = toon(0xd23a8a); rack.add(b); this.rackBalls.push(b); }
+    rack.visible = false; sc.add(rack); this.rack = rack;
     this.meterFill = hud.querySelector('#hoopsMeter s'); this.meterWin = hud.querySelector('#hoopsMeter u');
     this.meterWin.style.bottom = `${(1 - WIN) / 1.6 * 100}%`; this.meterWin.style.height = `${WIN * 2 / 1.6 * 100}%`;
   }
@@ -132,18 +163,19 @@ export class Hoops {
     const g = this.g, P = g.player; if (this.on || this.busy()) return;
     if (P.mode !== 'foot') P.tryForm('foot');
     P.locked = true; P.hoopClip = 'hoop'; P.state = 'ground';
-    this.on = { x: P.pos.x, z: P.pos.z, y: 0, vy: 0, vx: 0, vz: 0, face: P.yaw, st: 'catch', t: 0, hand: 'R', ph: 0, dph: 0, sp: 0,
+    this.on = { x: P.pos.x, z: P.pos.z, y: 0, vy: 0, vx: 0, vz: 0, face: P.yaw, st: 'pick', t: 0, hand: 'R', ph: 0, dph: 0, sp: 0, mode: null, game: null, pickI: 0,
+      ballKind: this.s.ball === 'moxie' && this.moxieOK() ? 'moxie' : 'court',
       pose: null, cur: null, shot: null, mv: null, fin: null, cel: null, lastMv: null, mvIdx: { side: 0, back: 0, diag: 0 }, dunkI: Math.floor(Math.random() * DUNKS.length), layI: 0,
       streak: 0, run: { buckets: 0, greens: 0, pts: 0 }, out: 0 };
     this.give(); g.audio.tone(330, 440, 0.12, 'triangle', 0.12);
-    g.hud.toast('Park Hoops: Kip at 99. Hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
-    document.body.classList.add('hooping'); this.hudText();
+    document.body.classList.add('hooping'); this.pickOpen(); this.hudText();
   }
   stop(quiet) {
     const g = this.g, P = g.player, H = this.on; if (!H) return;
     P.locked = false; P.hoopClip = null; P.pos.y = 0; P.vel.set(0, 0, 0); P.state = 'ground'; g.kip.ctx.gn = null; P.yaw = H.face;
-    this.on = null; this.ball.state = 'rest'; this.ball.pos.copy(SPOT); this.ball.vel.set(0, 0, 0);
-    document.body.classList.remove('hooping'); this.hud.classList.remove('on');
+    this.on = null; this.ball.state = 'rest'; this.ball.pos.copy(SPOT); this.ball.vel.set(0, 0, 0); this.ball.money = false;
+    document.body.classList.remove('hooping'); this.hud.classList.remove('on', 'picking');
+    this.moxSync(0); this.ring.visible = false; this.rack.visible = false;
     if (!quiet && H.run.buckets) g.hud.toast(`Good run: ${H.run.buckets} bucket${H.run.buckets > 1 ? 's' : ''}, ${H.run.pts} points${H.run.greens ? `, ${H.run.greens} green` : ''}.`, 'good');
     g.save?.();
   }
@@ -161,8 +193,14 @@ export class Hoops {
     if (this.busy() || P.hearts <= 0) { this.stop(true); return; }
     const H = this.on, inp = g.input, B = this.ball;
     H.t += dt;
-    // leaving: B, or walking well off the court
-    if (inp.take('grab', 0.1)) { this.stop(); return; }
+    // leaving: grab (in a contest: back to the card), or walking well off the court
+    if (inp.take('grab', 0.1)) { if (H.mode && H.mode !== 'open' && H.st !== 'pick') this.endGame(true); else this.stop(); return; }
+    if (H.st === 'pick' || H.st === 'result') {
+      if (H.st === 'pick') this.stepPick(); else if (H.t > 2.6) this.pickOpen();
+      H.vx = H.vz = 0; H.y = 0; P.pos.set(H.x, this.groundY ?? 0, H.z); P.yaw = H.face = dampAngle(H.face, rimYawOf(H), 6, dt);
+      this.pose(dt); this.stepBall(dt); this.hudText(); return;
+    }
+    this.stepGame(dt);
     const outX = Math.max(COURT.x0 - H.x, H.x - COURT.x1, 0), outZ = Math.max(COURT.z0 - H.z, H.z - COURT.z1, 0);
     if (Math.hypot(outX, outZ) > 4) { this.stop(); return; }
     const has = B.state === 'held';
@@ -210,7 +248,7 @@ export class Hoops {
   late(dt) {
     const g = this.g, P = g.player;
     if (this.on) { P.vel.set(this.on.vx, this.on.vy, this.on.vz); g.prompts.length = 0; this.camAssist(dt); }
-    this.placeBall(dt);
+    this.placeBall(dt); this.moxSync(dt); this.stepSpent(dt); this.markers(dt);
   }
   camAssist(dt) {
     const c = this.g.camRig, H = this.on; if (!c || (c.idle ?? 9) < 0.9) return;
@@ -258,6 +296,7 @@ export class Hoops {
     s.green = green; s.make = make;
     this.handPos(B.pos, 'R'); B.pos.y += 0.1;
     this.launch(make, s.kind === 'three' ? 3 : 2, green && make, JUMPER.arc, s.kind, err);
+    B.atSpot = this.atSpot();
     const lbl = green ? 'GREEN' : e < WIN * 2.2 ? (err < 0 ? 'Slightly early' : 'Slightly late') : err < 0 ? (e > 0.45 ? 'Very early' : 'Early') : (e > 0.45 ? 'Very late' : 'Late');
     this.call(lbl, green ? '#33ff88' : '#fff'); this.meterShow(s.held / s.rel, green);
     g.audio.noise(0.12, 900, 0.05, 'bandpass');
@@ -265,7 +304,7 @@ export class Hoops {
   // GOT NEXT's launch: a make flies to the rim's middle, a miss to a spot on the iron; a shooter's arc about 47 degrees
   launch(make, pts, green, arc, kind, err = 0) {
     const B = this.ball, H = this.on;
-    B.state = 'shot'; B.t = 0; B.made = false; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.err = err; B.roll = null; B.rolled = false; B.air = false;
+    B.state = 'shot'; B.t = 0; B.made = false; B.atSpot = false; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.err = err; B.roll = null; B.rolled = false; B.air = false;
     B.sx = H.x - HOOP.x; B.sz = H.z - HOOP.z;
     const d = Math.hypot(B.pos.x - HOOP.x, B.pos.z - HOOP.z);
     let ex = 0, ez = 0; if (!make) { const a = rnd(0, 6.283), r = rnd(0.32, 0.384); ex = Math.cos(a) * r; ez = Math.sin(a) * r * 0.8; }
@@ -280,8 +319,8 @@ export class Hoops {
   startFinish(dR, sp, w) {
     const H = this.on, g = this.g;
     const ux = (HOOP.x - H.x) / dR, uz = (HOOP.z - H.z) / dR, lat = w.x * uz - w.z * ux;
-    const dunk = sp > 2.4 || dR > 1.9;
-    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0 };
+    const dunk = sp > 2.4 || dR > 1.9 || H.mode === 'dunk';
+    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0, sp, dR };
     if (dunk) { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; f.dur = f.style === 'squat' || f.style === 'clutch' ? 1.45 : 1.3; f.peak = 1.72; }
     else { const L = LAYUPS[H.layI++ % LAYUPS.length]; f.kind = L[0]; f.name = L[1]; f.dur = 0.9; f.peak = 0.95; if (Math.abs(lat) > 0.55) { f.euro = Math.sign(lat); f.kind = 'lay'; f.name = 'Euro Step'; } }
     // where he goes up to: just in front of the rim, on his side of it
@@ -302,6 +341,7 @@ export class Hoops {
       f.onRim = u > 0.72 && u < 0.88;
       if (!f.released && u >= 0.72) {
         f.released = true; B.pos.set(HOOP.x, HOOP.y + 0.05, HOOP.z); this.score(true, 2, false, 'dunk'); B.state = 'through'; B.t = 0; B.vel.set(0, -4.2, 0); B.made = true;
+        this.judge(f); this.moxMood('dizzy', 1.2);
         this.rimT = 0.5; this.netT = 0.8; g.fx?.addShake?.(0.35); g.fx?.burst?.(HOOP.clone(), 0xff8a1f, 14);
         g.audio.noise(0.25, 160, 0.4, 'lowpass'); g.audio.tone(420, 300, 0.25, 'square', 0.08);
       }
@@ -371,9 +411,11 @@ export class Hoops {
     else if (H.st === 'celeb') { a = 'celeb'; o = { style: H.cel.style }; }
     else if (H.st === 'jump') { a = 'jump'; o = {}; }
     else if (H.st === 'catch') { a = 'catch'; o = {}; }
+    else if (H.st === 'pick') { a = 'catch'; o = {}; }
+    else if (H.st === 'result') { a = 'celeb'; o = { style: H.cel?.style || 'shrug' }; }
     else if (B.state === 'held') { a = 'dribble'; o = { sp, ph: H.ph, dr: this.dr || 0, hand: H.hand, prof: PROF }; }
     else if (H.sp > 0.4) { a = 'run'; o = { sp, ph: H.ph, prof: PROF }; }
-    const tgt = poseOf(a, a === 'idle' || a === 'celeb' ? this.g.kip.time : t, o);
+    const tgt = poseOf(a, a === 'idle' || a === 'celeb' ? this.g.kip.time : H.st === 'pick' ? Math.min(t, 0.3) : t, o);
     // ease each joint toward the target, no faster than a body turns (GOT NEXT's applyPose)
     const C = H.cur || (H.cur = { y: 0 }), r = 1 - Math.exp(-(tgt.rate || 16) * dt);
     for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'elR', 'wrR', 'shL', 'elL', 'wrL', 'hpR', 'knR', 'anR', 'hpL', 'knL', 'anL']) {
@@ -400,7 +442,7 @@ export class Hoops {
   handPos(out, s) { const b = this.g.kip.bones['hand' + s]; b.getWorldPosition(out); return out; }
   stepBall(dt) {
     const B = this.ball, H = this.on, g = this.g; B.t += dt;
-    if (B.state === 'rest' || B.state === 'held') return;
+    if (B.state === 'rest' || B.state === 'held' || B.state === 'rack') return;
     if (B.state === 'shot') {
       if (B.roll) { const R = B.roll; R.t += dt; R.a += dt * R.w * (1 - 0.35 * R.t / R.dur); B.pos.set(HOOP.x + Math.cos(R.a) * 0.235, HOOP.y + 0.11, HOOP.z + Math.sin(R.a) * 0.235); if (R.t >= R.dur) { B.roll = null; B.rolled = true; B.t = Math.max(B.t, B.T); } }
       else { B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt); }
@@ -412,7 +454,8 @@ export class Hoops {
           else g.audio.noise(0.3, 3200, 0.12, 'highpass');
           B.made = true;
           if (B.rolled) this.call('ROLLED IN', '#fff');
-          this.score(B.green, B.pts, B.rolled, B.kind);
+          this.score(B.green, B.pts, B.rolled, B.kind); this.moxMood('wow', 1);
+          this.resolved(true);
         } else {
           B.state = 'loose'; B.t = 0; B.made = false;
           const sl = Math.hypot(B.sx, B.sz) || 1, ux = B.sx / sl, uz = B.sz / sl, jx = rnd(-0.9, 0.9), lr = 1 + clamp((sl - 4) * 0.08, 0, 0.4), e = B.err;
@@ -421,7 +464,8 @@ export class Hoops {
           else if (e > 0.1) { const v = rnd(1.0, 2.2) * lr; B.vel.set(-ux * v + jx * 0.6, rnd(3.5, 5.2), -uz * v); this.call(B.rolled ? 'IN AND OUT' : 'BACK IRON', '#ff8a1f'); }
           else { const a = rnd(-1.3, 1.3), s = rnd(1.5, 4.2); B.vel.set(Math.sin(a) * s, rnd(2, 4.5), -Math.abs(Math.cos(a)) * s * 0.9 - 0.3); if (B.rolled) this.call('IN AND OUT', '#ff8a1f'); }
           if (!B.air) { const hx = B.pos.x - HOOP.x, hz = B.pos.z - HOOP.z, hr = Math.hypot(hx, hz); if (hr > 0.05) { B.vel.x += hx / hr * 1.1; B.vel.z += hz / hr * 1.1; } this.clank(1); this.rimT = 0.2; }
-          if (H) { H.streak = 0; }
+          if (H) { H.streak = 0; } this.moxMood('effort', 0.8);
+          this.resolved(false);
         }
       }
     } else if (B.state === 'through') {
@@ -443,7 +487,8 @@ export class Hoops {
       // rolls off: thrown back to him from the sideline
       const outX = Math.max(COURT.x0 - B.pos.x, B.pos.x - COURT.x1, 0), outZ = Math.max(COURT.z0 - B.pos.z, B.pos.z - COURT.z1 - 1.5, 0);
       // (after a make somebody under the rim throws it back out; a miss is Kip's to chase)
-      if (H && (outX + outZ > 1 || B.t > 6 || (B.made && B.t > 0.9 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 2.5))) this.tossBack();
+      const reb = H && H.mode && H.mode !== 'open' && B.t > 0.7 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 1.2; // contests: a rebounder feeds Kip
+      if (H && (reb || outX + outZ > 1 || B.t > 6 || (B.made && B.t > 0.9 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 2.5))) this.tossBack();
       if (!H && (outX + outZ > 1 || B.t > 4)) { B.state = 'rest'; B.pos.copy(SPOT); }
       // Kip grabs it: within reach, low enough (a jump reaches higher)
       if (H && B.t > 0.15 && (H.st === 'free' || H.st === 'jump' || H.st === 'catch') && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) < 0.85 && B.pos.y < 1.6 + H.y) this.catchBall();
@@ -463,7 +508,7 @@ export class Hoops {
       const R = this.handPos(V3(), 'R'), L = this.handPos(V3(), 'L'), palm = (s) => (s === 'R' ? R : L).clone().add(V3(0, -0.11, 0));
       const one = H.st === 'finish' && !H.fin.released && (!H.fin.dunk || !/^(twohand|squat|clutch)$/.test(H.fin.style));
       if (one) B.pos.copy(palm('R')).add(V3(0, 0.06, 0));
-      else if (H.st === 'shoot' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
+      else if (H.st === 'shoot' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch' || H.st === 'pick' || H.st === 'result') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
       else if (H.st === 'move' && H.mv) {
         const mv = H.mv, u = mv.u, fx = Math.sin(mv.f0), fz = Math.cos(mv.f0);
         if (mv.m.swap && u > 0.15 && u < 0.85) { // across: down to a bounce point and up into the other hand
@@ -476,6 +521,7 @@ export class Hoops {
       } else if (H.st === 'celeb') { B.pos.copy(palm('L')); B.pos.y += 0.05; }
       else this.dribble(dt, palm(H.hand), false);
     }
+    if (B.state === 'rack' && H?.game) { const r = RACKS[Math.min(4, H.game.rack)]; B.pos.set(r.x, 0.62 + BALL_R, r.z).add(this.rackOff(r)); }
     m.position.copy(B.pos);
     if (B.state !== 'rest') { m.rotation.x += dt * (B.state === 'held' ? 6 : 9); m.rotation.z += dt * 2; }
     this.shadow.position.set(B.pos.x, 0.02, B.pos.z); const s = clamp(1.4 - B.pos.y * 0.25, 0.4, 1.3); this.shadow.scale.set(s, s, s);
@@ -491,6 +537,164 @@ export class Hoops {
     if (!this._down && u > 0.45 && u < 0.6) { this._down = true; this.thump(0.35); } else if (u > 0.7) this._down = false;
     this.dr = 0.5 + 0.5 * Math.cos(2 * Math.PI * u); // GOT NEXT's dribble hand: pushing down as the ball leaves, up to meet it
   }
+
+  // ---------- the card: which game, which ball ----------
+  moxieOK() { return !!this.g.moxie?.group.visible; }
+  pickOpen() {
+    const H = this.on; H.st = 'pick'; H.t = 0; H.mode = null; H.game = null; this.ring.visible = false; this.rack.visible = false; this.ball.money = false;
+    if (this.ball.state !== 'held') this.give();
+    this.hud.classList.add('picking'); this._pk = null; this.pickRender();
+  }
+  pickRender() {
+    const H = this.on, el = this.hud.querySelector('#hoopsPick'); if (!H) return;
+    const key = `${H.pickI}|${H.ballKind}|${this.g.input.device}`; if (key === this._pk) return; this._pk = key;
+    const S = this.s, best = { open: `${S.buckets} buckets all time`, world: S.worldT ? `best ${S.worldT.toFixed(1)} s` : S.world ? `best ${S.world}/7` : '', three: S.three ? `best ${S.three}` : '', dunk: S.dunk ? `best ${S.dunk}` : '' };
+    el.querySelector('ol').innerHTML = MODES.map((m, i) => `<li data-i="${i}" class="${i === H.pickI ? 'cur' : ''}"><b>${m.n}</b><span>${m.d}</span><i>${best[m.id] || ''}</i></li>`).join('');
+    el.querySelectorAll('li').forEach((li) => li.addEventListener('pointerdown', (e) => { e.preventDefault(); this.on.pickI = +li.dataset.i; this.choose(); }));
+    el.querySelectorAll('.ballRow button').forEach((b) => { b.classList.toggle('cur', b.dataset.ball === H.ballKind); b.disabled = b.dataset.ball === 'moxie' && !this.moxieOK(); });
+    el.querySelector('small').innerHTML = this.g.input.device === 'touch' ? 'Tap a game · tap a ball' : `${glyph('move')} game · ${glyph('move')} left/right: ball · ${glyph('jump')} play · ${glyph('grab')} leave`;
+  }
+  setBall(k) {
+    const H = this.on; if (!H || (k === 'moxie' && !this.moxieOK())) return;
+    H.ballKind = k; this.s.ball = k; this.pickRender();
+    if (k === 'moxie') { this.g.audio.chirp?.(1.3); this.call('MOXIE IS THE BALL', '#35d6e8'); }
+  }
+  stepPick() {
+    const H = this.on, inp = this.g.input, m = inp.move;
+    const ud = m.y < -0.6 ? -1 : m.y > 0.6 ? 1 : 0, lr = m.x < -0.6 ? -1 : m.x > 0.6 ? 1 : 0;
+    let dy = 0, dx = 0;
+    if (ud !== (this._ud || 0)) dy = ud; this._ud = ud;
+    if (lr !== (this._lr || 0)) dx = lr; this._lr = lr;
+    if (inp.take('form1', 0.1)) dy = -1; if (inp.take('foot', 0.1)) dy = 1; if (inp.take('form3', 0.1)) dx = -1; if (inp.take('form2', 0.1)) dx = 1;
+    if (dy) { H.pickI = (H.pickI + dy + MODES.length) % MODES.length; this.g.audio.tone(520, 560, 0.04, 'triangle', 0.08); this.pickRender(); }
+    if (dx) this.setBall(dx < 0 ? 'court' : 'moxie');
+    if (H.t > 0.25 && (inp.take('jump', 0.12) || inp.take('trick', 0.12))) this.choose();
+  }
+  choose() {
+    const H = this.on, g = this.g; if (!H || H.st !== 'pick') return;
+    const M = MODES[H.pickI]; H.mode = M.id; this.hud.classList.remove('picking');
+    H.run = { buckets: 0, greens: 0, pts: 0 }; H.streak = 0;
+    const put = (v) => { H.x = v.x; H.z = v.z; H.face = rimYawOf(H); };
+    if (M.id === 'world') { H.game = { t: CLOCK, spot: 0 }; put(WORLD[0]); }
+    else if (M.id === 'three') { H.game = { t: CLOCK, rack: 0, ball: 0, pts: 0 }; put(RACKS[0]); H.x += (38 - H.x) * 0.06; }
+    else if (M.id === 'dunk') { H.game = { n: 0, total: 0, used: new Set(), cards: '' }; put(V3(38, 0, 27)); }
+    else H.game = null;
+    if (H.game) H.game.ball = H.game.ball ?? 0;
+    this.ball.money = false; this.give(); H.st = 'catch'; H.t = 0;
+    this.call(M.id === 'open' ? 'HOOP' : 'GO', '#f2c14e'); g.audio.tone(440, 660, 0.15, 'square', 0.08);
+    if (M.id === 'open') g.hud.toast('Open Shoot: hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
+    else if (M.id === 'world') g.hud.toast('Around the World: make it from the ring to move on. Seven spots, 60 seconds.', 'good');
+    else if (M.id === 'three') g.hud.toast(`3-Point Contest: shoot from the rack. Ball five is the money ball${H.ballKind === 'moxie' ? ' (Moxie)' : ''}: 2 points.`, 'good');
+    else g.hud.toast('Dunk Contest: drive at the rim and press {trick}. Five dunks, five judges.', 'good');
+  }
+  // ---------- the contests ----------
+  atSpot() {
+    const H = this.on, G0 = H.game; if (!G0) return false;
+    const v = H.mode === 'world' ? WORLD[G0.spot] : H.mode === 'three' ? RACKS[G0.rack] : null;
+    return !!v && Math.hypot(H.x - v.x, H.z - v.z) < (H.mode === 'three' ? 1.3 : 1.1);
+  }
+  rackOff(r) { const a = Math.atan2(r.x - HOOP.x, r.z - HOOP.z), ox = Math.cos(a), oz = -Math.sin(a); return V3(ox * 0.9, 0, oz * 0.9).add(V3(Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5)); }
+  stepGame(dt) {
+    const H = this.on, G0 = H.game, B = this.ball; if (!G0) return;
+    if (G0.callAt !== undefined && (G0.callAt -= dt) <= 0) { this.call(...G0.callTxt); G0.callAt = undefined; }
+    if (G0.endAt !== undefined && (G0.endAt -= dt) <= 0) { this.endGame(); return; }
+    if (G0.t !== undefined) {
+      const was = Math.ceil(G0.t); G0.t -= dt; const now = Math.ceil(G0.t);
+      if (now !== was && now <= 5 && now > 0) this.g.audio.tone(880, 880, 0.06, 'square', 0.06);
+      if (G0.t <= 0 && B.state !== 'shot' && B.state !== 'through' && !(H.st === 'shoot' && !H.shot?.released)) { this.endGame(); return; }
+    }
+    // the rack: walk up to it for the next ball
+    if (H.mode === 'three' && B.state === 'rack' && G0.rack < 5) {
+      const r = RACKS[G0.rack]; if (Math.hypot(H.x - r.x, H.z - r.z) < 1.4 && (H.st === 'free' || H.st === 'catch')) this.rackBall();
+    }
+  }
+  rackBall() { const H = this.on, G0 = H.game; this.ball.money = G0.ball === 4; this.catchBall(); this.give(); if (H.st === 'free') { H.st = 'catch'; H.t = 0; } }
+  // a jumper or layup came down: in or out
+  resolved(make) {
+    const H = this.on, G0 = H?.game, B = this.ball; if (!G0) return;
+    if (H.mode === 'world') {
+      if (make && B.atSpot) { G0.spot++; if (G0.spot >= 7) { this.endGame(); return; } this.call(`SPOT ${G0.spot + 1}`, '#f2c14e'); }
+      else if (make && !B.atSpot) this.call('FROM THE RING', '#fff');
+    } else if (H.mode === 'three') {
+      if (B.atSpot) {
+        const money = G0.ball === 4; if (make) { G0.pts += money ? 2 : 1; if (money) this.call('MONEY BALL +2', '#ff5fb0'); }
+        G0.ball++; if (G0.ball >= 5) { G0.ball = 0; G0.rack++; if (G0.rack < 5) this.call('NEXT RACK', '#f2c14e'); }
+      }
+      // the shot ball rolls away (a spare from the bag); the next one is on the rack
+      this.spend(); B.state = 'rack'; B.money = false; B.vel.set(0, 0, 0);
+      if (G0.rack >= 5) { this.endGame(); return; }
+      const r = RACKS[G0.rack]; if (Math.hypot(H.x - r.x, H.z - r.z) < 1.4) this.rackBall();
+    } else if (H.mode === 'dunk' && B.kind !== 'dunk') this.call('DUNKS ONLY', '#8d8d99');
+  }
+  // five judges, a card each: something new, speed, a long takeoff and the package itself
+  judge(f) {
+    const H = this.on, G0 = H?.game; if (!G0 || H.mode !== 'dunk') return;
+    const fresh = !G0.used.has(f.style); G0.used.add(f.style);
+    const base = 7 + (fresh ? 0.9 : -1.6) + (DUNK_STYLE[f.style] || 0) + (f.sp > 5.6 ? 0.6 : f.sp > 4 ? 0.3 : 0) + (f.dR > 2.6 ? 0.5 : 0);
+    const cards = []; for (let i = 0; i < 5; i++) cards.push(clamp(Math.round(base + rnd(-0.6, 0.6)), 5, 10));
+    const sum = cards.reduce((a, b) => a + b, 0); G0.total += sum; G0.n++; G0.cards = cards.join(' ');
+    G0.callAt = 0.7; G0.callTxt = [sum >= 50 ? 'FIFTY!' : `${sum}`, sum >= 45 ? '#33ff88' : '#fff']; // game time, so pause and replay hold it
+    if (G0.n >= 5) G0.endAt = 1.6;
+  }
+  endGame(quit) {
+    const H = this.on, G0 = H.game, g = this.g, S = this.s; if (!G0) { this.pickOpen(); return; }
+    let msg = '';
+    if (H.mode === 'world') { const n = G0.spot, tt = CLOCK - Math.max(0, G0.t); msg = n >= 7 ? `Around the World in ${tt.toFixed(1)} s` : `${n}/7 spots`; if (!quit) { if (n >= 7 && (!S.worldT || tt < S.worldT)) S.worldT = tt; S.world = Math.max(S.world, n); } }
+    else if (H.mode === 'three') { msg = `${G0.pts} points`; if (!quit) S.three = Math.max(S.three, G0.pts); }
+    else if (H.mode === 'dunk') { msg = `${G0.total} from the judges`; if (!quit) S.dunk = Math.max(S.dunk, G0.total); }
+    H.game = null; this.ring.visible = false; this.rack.visible = false; this._res = msg.toUpperCase();
+    if (quit) { this.pickOpen(); return; }
+    const good = (H.mode === 'world' && G0.spot >= 7) || (H.mode === 'three' && G0.pts >= 18) || (H.mode === 'dunk' && G0.total >= 220);
+    this.call(good ? 'CHAMP' : 'TIME', good ? '#33ff88' : '#f2c14e'); g.hud.toast(`${MODES.find((m) => m.id === H.mode).n}: ${msg}.`, 'good');
+    if (good) g.celebrate?.();
+    H.st = 'result'; H.t = 0; H.cel = { style: good ? pick(CELEBS) : 'shrug' }; if (this.ball.state !== 'held') this.give(); this.ball.money = false;
+    g.save?.();
+  }
+  markers(dt) {
+    const H = this.on, G0 = H?.game, r = this.ring, k = this.rack;
+    const v = G0 && H.mode === 'world' ? WORLD[G0.spot] : G0 && H.mode === 'three' && G0.rack < 5 ? RACKS[G0.rack] : null;
+    r.visible = !!v; k.visible = !!(G0 && H.mode === 'three' && G0.rack < 5);
+    if (v) { r.position.x = v.x; r.position.z = v.z; const p = 1 + 0.08 * Math.sin(performance.now() / 160); r.scale.set(p, p, p); r.material.color.set(this.atSpot() ? 0x33ff88 : 0xf2c14e); }
+    if (k.visible) {
+      const rv = RACKS[G0.rack], o = this.rackOff(rv); k.position.set(rv.x + o.x, 0, rv.z + o.z); k.rotation.y = Math.atan2(rv.x - HOOP.x, rv.z - HOOP.z) + Math.PI / 2;
+      const held = this.ball.state === 'held' || this.ball.state === 'shot' ? 1 : 0;
+      this.rackBalls.forEach((b, i) => { b.visible = i >= G0.ball + held && !(i === 4 && H.ballKind === 'moxie'); });
+    }
+  }
+  // a used ball from the 3-point racks: rolls off on its own and goes away
+  spend() {
+    const B = this.ball; if (this.moxOn) return; // Moxie hops back on her own
+    let s = this.spent.find((x) => !x.m.visible); if (!s) { if (this.spent.length >= 4) s = this.spent[0]; else { s = { m: ballMesh(), p: V3(), v: V3(), t: 0 }; this.g.scene.add(s.m); this.spent.push(s); } }
+    s.p.copy(B.pos); s.v.copy(B.state === 'through' ? V3(rnd(-0.4, 0.4), -3, rnd(-1, -0.3)) : B.vel); s.t = 0; s.m.visible = true; s.m.position.copy(s.p);
+  }
+  stepSpent(dt) {
+    for (const s of this.spent) {
+      if (!s.m.visible) continue; s.t += dt;
+      s.v.y -= G * dt; s.p.addScaledVector(s.v, dt);
+      if (s.p.y < BALL_R) { s.p.y = BALL_R; s.v.y *= -0.55; s.v.x *= 0.85; s.v.z *= 0.85; }
+      s.m.position.copy(s.p); s.m.rotation.x += dt * 8;
+      if (s.t > 2.4) s.m.visible = false;
+    }
+  }
+  // ---------- Moxie as the ball: shrunk to ball size, her face on it, hopping into Kip's hands ----------
+  moxSync(dt) {
+    const g = this.g, m = g.moxie, H = this.on, B = this.ball; if (!m) return;
+    const want = !!(H && H.ballKind === 'moxie' && B.state !== 'rest' && B.state !== 'rack' && (H.mode !== 'three' || B.money || H.st === 'pick' || H.st === 'result'));
+    if (want) {
+      if (!this.moxOn) { this.moxOn = true; this.moxFrom = m.pos.clone(); this.moxU = 0; this.moxForm = m.form; m.setForm('ball', true); m.state = 'hooped'; m.vel.set(0, 0, 0); m.setMood('wow', 0.8); g.audio.chirp?.(1.4); }
+      this.moxU = Math.min(1, this.moxU + dt / 0.35); const u = smooth(this.moxU);
+      m.pos.copy(this.moxFrom).lerp(B.pos, u); m.pos.y += Math.sin(Math.PI * u) * 1.1; // a hop into his hands
+      m.group.position.copy(m.pos); m.group.scale.setScalar(lerp(1, MOX_S, u)); m.spin.quaternion.copy(this.bm.quaternion);
+      this.bm.visible = this.moxU < 0.6;
+      // she likes this: a chirp on the hard bounces
+      if (B.state === 'loose' && B.pos.y <= BALL_R + 0.01 && Math.abs(B.vel.y) > 2 && Math.random() < 0.3) g.audio.chirp?.(1.6);
+    } else if (this.moxOn) {
+      this.moxOn = false; this.bm.visible = true; m.group.scale.setScalar(1); m.spin.quaternion.identity();
+      m.state = 'follow'; m.pos.y = Math.max(m.pos.y, (this.groundY ?? 0) + 0.45); m.vel.set(B.vel.x * 0.4, Math.max(2, B.vel.y * 0.3), B.vel.z * 0.4);
+      if (this.moxForm && this.moxForm !== m.form) m.setForm(this.moxForm, true);
+    }
+  }
+  moxMood(mood, t) { if (this.moxOn) this.g.moxie.setMood(mood, t); }
 
   // ---------- scoring and the HUD ----------
   score(green, pts, rolled, kind) {
@@ -508,10 +712,13 @@ export class Hoops {
   meterShow(v, green) { this._meterHold = { v, green, t: 0.7 }; }
   hudText() {
     const H = this.on; if (!H) return; const hud = this.hud; hud.classList.add('on');
-    const s = `${H.run.pts} PTS · ${H.run.buckets} BUCKETS · ${H.run.greens} GREEN${H.streak >= 2 ? ` · ${H.streak} STRAIGHT` : ''}`;
+    const G0 = H.game, clk = G0 ? `0:${String(Math.max(0, Math.ceil(G0.t))).padStart(2, '0')}` : '';
+    const s = H.st === 'pick' ? 'PICK A GAME' : H.st === 'result' ? this._res || '' : H.mode === 'world' ? `SPOT ${Math.min(7, G0.spot + 1)}/7 · ${clk}` : H.mode === 'three' ? `RACK ${Math.min(5, G0.rack + 1)} · BALL ${Math.min(5, G0.ball + 1)} · ${G0.pts} PTS · ${clk}`
+      : H.mode === 'dunk' ? `DUNK ${Math.min(5, G0.n + 1)}/5 · ${G0.total} PTS${G0.cards ? ` · ${G0.cards}` : ''}`
+      : `${H.run.pts} PTS · ${H.run.buckets} BUCKETS · ${H.run.greens} GREEN${H.streak >= 2 ? ` · ${H.streak} STRAIGHT` : ''}`;
     if (s !== this._s) { hud.querySelector('#hoopsS').textContent = s; this._s = s; }
     const has = this.ball.state === 'held';
-    const how = has ? `${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${glyph('grab')} leave` : `${glyph('jump')} jump · go get it · ${glyph('grab')} leave`;
+    const how = H.st === 'pick' ? `${glyph('move')} choose · ${glyph('jump')} play · ${glyph('grab')} leave` : H.st === 'result' ? '' : H.mode === 'three' && this.ball.state === 'rack' ? 'Get to the rack' : has ? `${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}` : `${glyph('jump')} jump · go get it · ${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}`;
     if (how !== this._how) { hud.querySelector('#hoopsHow').innerHTML = how; this._how = how; }
     // the meter: fills while the shot is held; green band where the release is perfect
     const sh = H.st === 'shoot' && H.shot && !H.shot.released ? H.t / H.shot.rel : null, mh = this._meterHold;
@@ -523,4 +730,5 @@ export class Hoops {
   thump(v = 1) { this.g.audio.tone(120, 70, 0.07, 'sine', 0.25 * v); }
   clank(v = 1) { const a = this.g.audio; a.tone(520, 470, 0.16, 'triangle', 0.1 * v); a.tone(790, 760, 0.12, 'triangle', 0.05 * v); }
 }
+function rimYawOf(H) { return Math.atan2(HOOP.x - H.x, HOOP.z - H.z); }
 function approachV(v, t, s) { return v < t ? Math.min(v + s, t) : Math.max(v - s, t); }

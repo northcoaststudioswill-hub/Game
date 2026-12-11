@@ -6,7 +6,7 @@
 //   R2 mirror:   turn the mirror (Y) until it bounces the beam west behind the shed.
 //   R3 slot:     a 1 m slot in the long wall; hold LT and aim through it at the far photocell.
 import * as THREE from 'three';
-import { Builder, bakeGroup } from './builder.js';
+import { Builder, bakeGroup, railMaterial } from './builder.js';
 import { toon, world as wmat, outline } from './materials.js';
 import * as TX from './textures.js';
 import { damp, clamp } from './util.js';
@@ -57,7 +57,7 @@ export class Lightworks {
 
   build() {
     const g = this.g, S = g.scene, cw = g.world;
-    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const B = new Builder(S, cw); B.railMat = railMaterial();
     const brick = wmat(TX.get('brick')), conc = wmat(TX.get('concrete')), metal = wmat(TX.get('metal')), roof = wmat(TX.get('asphalt'), 0x8a8088);
     const hazard = wmat(TX.get('hazard')), dark = toon(0x2a2530);
     // the factory: walls around a hollow floor, a doorway in the west face (z -46..-41)

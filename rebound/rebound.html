@@ -690,7 +690,31 @@ body:not(.hooping) #hoops { display: none; }
   #hoops > b { font-size: 15px; padding: 2px 10px; } #hoops > #hoopsS { top: calc(max(8px, env(safe-area-inset-top)) + 34px); font-size: 12px; } #hoops > #hoopsHow { display: none; }
 }
 /* hooping: the skate HUD (objective, score, combo, tips, school) steps aside */
-body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hooping #scoreBox, body.hooping #combo, body.hooping #balance, body.hooping #forms, body.hooping #ctrls, body.hooping #help, body.hooping #bank { display: none; }
+body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hooping #scoreBox, body.hooping #combo, body.hooping #balance, body.hooping #forms, body.hooping #ctrls, body.hooping #help, body.hooping #bank, body.hooping #touch .forms, body.hooping #touch .build, body.hooping #placeCard { display: none !important; }
+/* hoops: the game card (pick a game, pick a ball) */
+#hoopsPick { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 90vw); pointer-events: auto;
+  background: rgba(26,18,32,.92); border: 3px solid var(--orange, #f29d2a); border-radius: 16px; padding: 10px 14px 10px; color: var(--cream, #fff3e0); box-shadow: 6px 6px 0 #1a1220; }
+#hoops.picking #hoopsPick { display: block; }
+#hoops.picking #hoopsHow { display: none; }
+#hoopsPick h4 { margin: 0 0 6px; font: 20px var(--head, sans-serif); color: var(--orange, #f29d2a); letter-spacing: 1px; }
+#hoopsPick ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#hoopsPick li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 10px; border-radius: 10px; border: 2px solid transparent; background: rgba(255,255,255,.06); cursor: pointer; }
+#hoopsPick li b { font: 16px var(--head, sans-serif); letter-spacing: .5px; }
+#hoopsPick li span { grid-column: 1; font-size: 13px; opacity: .8; font-weight: 700; }
+#hoopsPick li i { grid-column: 2; grid-row: 1 / 3; align-self: center; font-style: normal; font-size: 12px; color: #33ff88; font-weight: 900; }
+#hoopsPick li.cur { border-color: var(--orange, #f29d2a); background: rgba(242,157,42,.2); }
+#hoopsPick .ballRow { display: flex; gap: 8px; margin: 8px 0 4px; }
+#hoopsPick .ballRow button { flex: 1; font: 15px var(--head, sans-serif); padding: 7px; border-radius: 10px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; }
+#hoopsPick .ballRow button.cur { border-color: #35d6e8; background: rgba(53,214,232,.25); }
+#hoopsPick .ballRow button[data-ball="court"].cur { border-color: var(--orange, #f29d2a); background: rgba(242,157,42,.25); }
+#hoopsPick .ballRow button:disabled { opacity: .35; }
+#hoopsPick small { display: block; text-align: center; font-weight: 800; font-size: 12px; opacity: .85; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #hoopsPick { width: min(340px, 42vw); padding: 5px 8px; top: 54%; border-width: 2px; }
+  #hoopsPick ol { gap: 3px; } #hoopsPick li { padding: 2px 8px; } #hoopsPick li span { display: none; } #hoopsPick li b { font-size: 13px; } #hoopsPick li i { font-size: 10px; }
+  #hoopsPick h4 { display: none; } #hoopsPick .ballRow { margin: 4px 0 2px; } #hoopsPick .ballRow button { font-size: 12px; padding: 3px; } #hoopsPick small { font-size: 10px; }
+}
+@media (orientation: portrait) { #hoopsPick { top: 38%; width: min(400px, 86vw); } #hoopsPick li span { font-size: 12px; } }
 
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
@@ -1338,246 +1362,6 @@ function makeHitInfo() { return { hits: 0, normal: new THREE.Vector3(), col: nul
 return { Collider, Rail, CollisionWorld, makeGroundInfo, makeHitInfo };
 })();
 
-// ---- js/builder.js
-const __m_builder = (function () {
-"use strict";
-// Geometry + collider builder. Every visible structure is created together
-// with its collision so nothing looks solid but isn't (or vice versa).
-// Static meshes are merged per material at the end for mobile-friendly draw calls.
-const THREE = __three;
-
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _e = new THREE.Euler();
-
-function boxGeo(w, h, d, uvS = 4, uvS2) {
-  const g = new THREE.BoxGeometry(w, h, d);
-  const uv = g.attributes.uv; const v = uvS2 || uvS;
-  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
-    const i = f * 4 + k;
-    uv.setXY(i, uv.getX(i) * dims[f][0] / uvS, uv.getY(i) * dims[f][1] / (f === 2 || f === 3 ? uvS : v));
-  }
-  return g;
-}
-
-// Ramp geometry in local space: width along x (±hx), uphill along +z (±hz).
-function rampGeo(hx, hz, y0, y1, profile = 'linear', segs = 16, uvS = 3, base = y0) {
-  const d = hz * 2, H = y1 - y0, R = (d * d + H * H) / (2 * H);
-  const h = (u) => {
-    if (profile === 'quarter') { const uu = u * d; return y0 + R - Math.sqrt(Math.max(0, R * R - uu * uu)); }
-    return y0 + H * u;
-  };
-  const n = profile === 'quarter' ? segs : 1;
-  const pos = [], uv = [], idx = [];
-  const quad = (a, b, c, e) => { idx.push(a, b, c, a, c, e); };
-  // top surface
-  let arc = 0, prev = null;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n, z = -hz + u * d, y = h(u);
-    if (prev) arc += Math.hypot(z - prev[0], y - prev[1]); prev = [z, y];
-    pos.push(-hx, y, z, hx, y, z); uv.push(0, arc / uvS, (hx * 2) / uvS, arc / uvS);
-  }
-  for (let i = 0; i < n; i++) { const a = i * 2; quad(a, a + 2, a + 3, a + 1); }
-  // sides
-  for (const sx of [-1, 1]) {
-    const start = pos.length / 3;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, z = -hz + u * d, y = h(u);
-      pos.push(sx * hx, base, z, sx * hx, y, z); uv.push(z / uvS, base / uvS, z / uvS, y / uvS);
-    }
-    for (let i = 0; i < n; i++) {
-      const a = start + i * 2;
-      if (sx > 0) quad(a, a + 2, a + 3, a + 1); else quad(a, a + 1, a + 3, a + 2);
-    }
-  }
-  // back
-  const b = pos.length / 3;
-  pos.push(-hx, base, hz, hx, base, hz, hx, y1, hz, -hx, y1, hz);
-  uv.push(0, 0, hx * 2 / uvS, 0, hx * 2 / uvS, (y1 - base) / uvS, 0, (y1 - base) / uvS);
-  quad(b, b + 1, b + 2, b + 3);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-function toIndexed(g) {
-  if (g.index) return g;
-  const n = g.attributes.position.count; const a = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = i;
-  g.setIndex(new THREE.BufferAttribute(a, 1));
-  return g;
-}
-
-function mergeGeos(list) {
-  let nv = 0, ni = 0;
-  for (const g of list) { toIndexed(g); nv += g.attributes.position.count; ni += g.index.count; }
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  let vo = 0, io = 0;
-  for (const g of list) {
-    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
-    pos.set(P.array.subarray(0, P.count * 3), vo * 3);
-    if (N) nor.set(N.array.subarray(0, N.count * 3), vo * 3);
-    if (U) uv.set(U.array.subarray(0, U.count * 2), vo * 2);
-    const I = g.index.array;
-    for (let i = 0; i < g.index.count; i++) idx[io + i] = I[i] + vo;
-    vo += P.count; io += g.index.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  out.setIndex(new THREE.BufferAttribute(idx, 1));
-  out.computeBoundingSphere(); out.computeBoundingBox();
-  return out;
-}
-
-// Bake a rigid model: merge every mesh under root (except SkinnedMeshes and anything in or under
-// a `keep` node, which still animates) into one mesh per material, in root's local space.
-// Cuts draw calls (and shadow-pass calls) for props, NPCs and enemies to a handful each.
-const _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4();
-function bakeGroup(root, keep = []) {
-  const keepSet = new Set(keep.filter(Boolean));
-  root.updateMatrixWorld(true);
-  _inv.copy(root.matrixWorld).invert();
-  const buckets = new Map(), victims = [];
-  const visit = (o) => {
-    if (keepSet.has(o)) return;
-    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry?.attributes.position) {
-      const g = o.geometry.clone();
-      _rel.multiplyMatrices(_inv, o.matrixWorld); g.applyMatrix4(_rel);
-      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-      if (!g.attributes.normal) g.computeVertexNormals();
-      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-      let b = buckets.get(o.material); if (!b) { b = { list: [], cast: false, recv: false }; buckets.set(o.material, b); }
-      b.list.push(g); b.cast ||= o.castShadow; b.recv ||= o.receiveShadow;
-      victims.push(o);
-    }
-    for (const c of o.children) visit(c);
-  };
-  for (const c of root.children) visit(c);
-  // detach baked meshes but keep any kept descendants attached to their (now empty) parents
-  for (const v of victims) {
-    const kids = v.children.filter((c) => keepSet.has(c) || [...keepSet].some((k) => { let p = k.parent; while (p) { if (p === c) return true; p = p.parent; } return false; }));
-    if (kids.length) { v.visible = true; v.material = INVISIBLE; v.castShadow = false; v.geometry = EMPTY; } else v.parent?.remove(v);
-  }
-  for (const [mat, b] of buckets) {
-    const m = new THREE.Mesh(mergeGeos(b.list), mat); m.castShadow = b.cast; m.receiveShadow = b.recv;
-    for (const g of b.list) g.dispose();
-    root.add(m);
-  }
-  return root;
-}
-const INVISIBLE = new THREE.MeshBasicMaterial({ visible: false });
-const EMPTY = new THREE.BufferGeometry();
-// every upright thin part any Builder has made (see add)
-const POLES = [];
-
-class Builder {
-  constructor(scene, cw) {
-    this.scene = scene; this.cw = cw;
-    this.buckets = new Map();
-    this.root = new THREE.Group(); scene.add(this.root);
-  }
-  add(geo, mat, x = 0, y = 0, z = 0, yaw = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
-    _e.set(rx, yaw, rz, 'YXZ'); _q.setFromEuler(_e); _p.set(x, y, z); _s.set(sx, sy, sz);
-    _m.compose(_p, _q, _s);
-    const g = geo.clone(); g.applyMatrix4(_m);
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    if (!g.attributes.normal) g.computeVertexNormals();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-    let b = this.buckets.get(mat); if (!b) { b = []; this.buckets.set(mat, b); }
-    b.push(g);
-    // upright thin parts (posts, poles, masts): js/poles.js gives the free-standing ones a collider
-    if (geo.type === 'CylinderGeometry' || geo.type === 'BoxGeometry') {
-      g.computeBoundingBox(); const bb = g.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y;
-      if (h >= 1.3 && w <= 0.7 && d <= 0.7 && w >= 0.03 && d >= 0.03) POLES.push(bb.clone());
-    }
-    if (globalThis.__qaParts) { g.computeBoundingBox(); globalThis.__qaParts.push({ box: g.boundingBox.clone(), mat: mat.name || mat.uuid.slice(0, 4), stack: new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/, '')).join(' < ') }); } // QA bots only
-    return g;
-  }
-  // Solid box: x,z centre; y0 bottom; w (x), h, d (z); yaw.
-  box(x, y0, z, w, h, d, mat, o = {}) {
-    if (mat) this.add(boxGeo(w, h, d, o.uv || 4, o.uv2), mat, x, y0 + h / 2, z, o.yaw || 0);
-    if (o.collide === false) return null;
-    return this.cw.add({ type: 'box', x, z, y0, y1: y0 + h, hx: w / 2, hz: d / 2, yaw: o.yaw || 0, tags: o.tags || {} });
-  }
-  // box from min/max extents (axis aligned)
-  aabb(x0, x1, y0, y1, z0, z1, mat, o = {}) { return this.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, mat, o); }
-  ramp(x, z, hx, hz, y0, y1, yaw, mat, o = {}) {
-    if (mat) this.add(rampGeo(hx, hz, y0, y1, o.profile || 'linear', 18, o.uv || 3, o.base ?? y0), mat, x, 0, z, yaw);
-    const c = this.cw.add({ type: 'ramp', x, z, y0, y1, hx, hz, yaw, profile: o.profile || 'linear', tags: o.tags || {} });
-    if (o.profile === 'quarter' && o.coping !== false) {
-      // grindable coping along the lip
-      const [ax, az] = c.dirToWorld(-hx + 0.2, hz), [bx, bz] = c.dirToWorld(hx - 0.2, hz);
-      this.rail([new THREE.Vector3(x + ax, y1 + 0.04, z + az), new THREE.Vector3(x + bx, y1 + 0.04, z + bz)], { posts: false, r: 0.06, name: 'Coping' });
-    }
-    return c;
-  }
-  cyl(x, y0, z, r, h, mat, o = {}) {
-    if (mat) this.add(new THREE.CylinderGeometry(o.rTop ?? r, r, h, o.seg || 20, 1, !!o.open), mat, x, y0 + h / 2, z);
-    if (o.collide === false) return null;
-    return this.cw.add({ type: 'cyl', x, z, y0, y1: y0 + h, r: o.cr || r, tags: o.tags || {} });
-  }
-  // Grind rail with a visible pipe and optional posts down to the ground below.
-  rail(points, o = {}) {
-    const r = o.r ?? 0.05;
-    const mat = o.mat || this.railMat;
-    for (let i = 0; i < points.length - 1 + (o.loop ? 1 : 0); i++) {
-      const a = points[i], b = points[(i + 1) % points.length];
-      const len = a.distanceTo(b);
-      const g = new THREE.CylinderGeometry(r, r, len, 8, 1, true);
-      const mid = a.clone().add(b).multiplyScalar(0.5);
-      const dir = b.clone().sub(a).normalize();
-      _q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      _m.compose(mid, _q, _s.set(1, 1, 1));
-      g.applyMatrix4(_m);
-      let bk = this.buckets.get(mat); if (!bk) { bk = []; this.buckets.set(mat, bk); }
-      bk.push(g);
-    }
-    if (o.posts !== false) {
-      const step = o.postStep || 2.5;
-      for (let i = 0; i < points.length - 1; i++) {
-        const a = points[i], b = points[i + 1], len = a.distanceTo(b);
-        const n = Math.max(1, Math.round(len / step));
-        for (let k = 0; k <= n; k++) {
-          if (k === n && i < points.length - 2) continue;
-          const p = a.clone().lerp(b, k / n);
-          const gy = o.postBase ?? this.cw.baseGround(p.x, p.z);
-          const h = p.y - gy; if (h < 0.05) continue;
-          this.add(new THREE.CylinderGeometry(0.04, 0.04, h, 6), o.postMat || mat, p.x, gy + h / 2, p.z);
-        }
-      }
-    }
-    return this.cw.addRail(points, { loop: o.loop, name: o.name, tags: o.tags });
-  }
-  // Merge per material AND per district: the districts sit 800 m apart, past the camera's 600 m far
-  // plane, so a mesh that only holds one district's pieces is culled (camera and shadow pass) everywhere
-  // else. One mesh spanning all four (radius 1.5 km) was drawn, and shadow-cast, from anywhere.
-  finish(shadows = true) {
-    const meshes = [];
-    const region = (g) => { g.computeBoundingBox(); const x = (g.boundingBox.min.x + g.boundingBox.max.x) / 2; return x > 1300 ? 2 : x > 500 ? 1 : x < -2000 ? 5 : x < -1300 ? 4 : x < -500 ? 3 : 0; };
-    for (const [mat, all] of this.buckets) {
-      const parts = [[], [], [], [], [], []];
-      for (const g of all) parts[region(g)].push(g);
-      for (const list of parts) {
-        if (!list.length) continue;
-        const geo = mergeGeos(list); geo.computeBoundingSphere();
-        const m = new THREE.Mesh(geo, mat);
-        m.castShadow = shadows && !mat.transparent && !mat.userData.noShadow; m.receiveShadow = true;
-        m.matrixAutoUpdate = false; m.updateMatrix();
-        this.root.add(m); meshes.push(m);
-      }
-      for (const g of all) g.dispose();
-    }
-    this.buckets.clear();
-    return meshes;
-  }
-}
-return { boxGeo, rampGeo, mergeGeos, bakeGroup, POLES, Builder };
-})();
-
 // ---- js/textures.js
 const __m_textures = (function () {
 "use strict";
@@ -1704,14 +1488,46 @@ const makers = {
     }
     return tex(c);
   },
+  // skate plywood: four sheets a tile (u across the ramp, v up it), each a shade apart, with grain, the seams
+  // and their screw rows, wheel marks running up the ride and a darker waxed band where the coping wears it
   plywood() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(21);
-    g.fillStyle = '#c9a26a'; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(120,80,40,0.25)';
-    for (let i = 0; i < 40; i++) { g.beginPath(); const y = r() * 256; g.moveTo(0, y); g.bezierCurveTo(90, y + r() * 20 - 10, 160, y + r() * 20 - 10, 256, y); g.stroke(); }
-    blotches(g, 256, 256, r, 10, 'rgba(60,40,30,A)', 40, 0.25);
-    g.fillStyle = 'rgba(20,18,16,0.18)';
-    for (let i = 0; i < 20; i++) g.fillRect(r() * 256, r() * 256, 30 + r() * 60, 2); // wheel scuffs
+    const S = 512, c = canvas(S), g = c.getContext('2d'), r = rng(21);
+    for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++) {
+      const x0 = sx * 256, y0 = sy * 256;
+      g.fillStyle = `hsl(${33 + r() * 5},${48 + r() * 10}%,${58 + r() * 7}%)`; g.fillRect(x0, y0, 256, 256);
+      g.save(); g.beginPath(); g.rect(x0, y0, 256, 256); g.clip();
+      for (let k = 0; k < 26; k++) { // grain: long, slightly wavy, along the sheet
+        const x = x0 + r() * 256; g.strokeStyle = `rgba(${120 + r() * 40},${78 + r() * 20},40,${0.08 + r() * 0.12})`; g.lineWidth = 1 + r() * 2;
+        g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + r() * 16 - 8, y0 + 85, x + r() * 16 - 8, y0 + 170, x + r() * 10 - 5, y0 + 256); g.stroke();
+      }
+      for (let k = 0; k < 3; k++) { const x = x0 + 20 + r() * 216, y = y0 + 20 + r() * 216; g.fillStyle = 'rgba(110,70,35,0.22)'; g.beginPath(); g.ellipse(x, y, 4 + r() * 5, 10 + r() * 14, 0, 0, 7); g.fill(); } // knots
+      g.restore();
+    }
+    noise(g, S, S, r, 9000, 0.12, ['#6b4a2a', '#f0d6a8', '#8a6a44']);
+    // wheel marks: grey-black streaks up the ride, wrapping top to bottom
+    for (let k = 0; k < 70; k++) {
+      const x = r() * S, y = r() * S, L = 80 + r() * 320, w = 1 + r() * 4;
+      g.fillStyle = `rgba(30,26,24,${0.04 + r() * 0.1})`; g.fillRect(x, y, w, L); if (y + L > S) g.fillRect(x, y - S, w, L);
+    }
+    // seams with a screw row either side
+    g.fillStyle = 'rgba(40,26,16,0.75)'; g.fillRect(0, 0, S, 3); g.fillRect(0, 256, S, 3); g.fillRect(0, 0, 3, S); g.fillRect(256, 0, 3, S);
+    g.fillStyle = 'rgba(255,240,210,0.25)'; g.fillRect(0, 3, S, 1); g.fillRect(0, 259, S, 1); g.fillRect(3, 0, 1, S); g.fillRect(259, 0, 1, S);
+    for (let t = 16; t < S; t += 32) for (const e of [0, 256]) for (const o of [9, -7]) {
+      for (const [px, py] of [[t, e + o], [e + o, t]]) { const x = (px + S) % S, y = (py + S) % S;
+        g.fillStyle = '#4a4440'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x - 1, y - 1.5, 1.5, 1); }
+    }
+    return tex(c);
+  },
+  // grind rail: steel round the pipe (u goes round it, v along it), the top strip (u near 0) polished bright by
+  // the boards and trucks, with long scratches down the polish and darker grime on the underside
+  rail() {
+    const W = 128, H = 128, c = canvas(W, H), g = c.getContext('2d'), r = rng(23);
+    const gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, '#f2f5f8'); gr.addColorStop(0.12, '#c9d0d8'); gr.addColorStop(0.2, '#8c96a2'); gr.addColorStop(0.5, '#5d6570'); gr.addColorStop(0.8, '#8c96a2'); gr.addColorStop(0.88, '#c9d0d8'); gr.addColorStop(1, '#f2f5f8');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    noise(g, W, H, r, 1600, 0.25, ['#3a3f46', '#b8c0c8', '#6a5040']);
+    for (let k = 0; k < 40; k++) { const x = (r() < 0.5 ? r() * 16 : W - r() * 16), y = r() * H; g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '60,66,74'},${0.15 + r() * 0.3})`; g.fillRect(x, y, 1, 20 + r() * 80); }
+    blotches(g, W, H, r, 8, 'rgba(120,60,30,A)', 10, 0.35); // a little rust under the bolts
     return tex(c);
   },
   // ---- district grounds
@@ -2133,6 +1949,287 @@ function outline(width = 0.012, color = 0x1a1220) {
   return m;
 }
 return { rimUniform, rimPower, toon, world, outline };
+})();
+
+// ---- js/builder.js
+const __m_builder = (function () {
+"use strict";
+// Geometry + collider builder. Every visible structure is created together
+// with its collision so nothing looks solid but isn't (or vice versa).
+// Static meshes are merged per material at the end for mobile-friendly draw calls.
+const THREE = __three;
+const { toon } = __m_materials;
+const TXB = __m_textures;
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _e = new THREE.Euler();
+
+function boxGeo(w, h, d, uvS = 4, uvS2) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv; const v = uvS2 || uvS;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
+    const i = f * 4 + k;
+    uv.setXY(i, uv.getX(i) * dims[f][0] / uvS, uv.getY(i) * dims[f][1] / (f === 2 || f === 3 ? uvS : v));
+  }
+  return g;
+}
+
+// Ramp geometry in local space: width along x (±hx), uphill along +z (±hz).
+function rampGeo(hx, hz, y0, y1, profile = 'linear', segs = 16, uvS = 3, base = y0) {
+  const d = hz * 2, H = y1 - y0, R = (d * d + H * H) / (2 * H);
+  const h = (u) => {
+    if (profile === 'quarter') { const uu = u * d; return y0 + R - Math.sqrt(Math.max(0, R * R - uu * uu)); }
+    return y0 + H * u;
+  };
+  const n = profile === 'quarter' ? segs : 1;
+  const pos = [], uv = [], idx = [];
+  const quad = (a, b, c, e) => { idx.push(a, b, c, a, c, e); };
+  // top surface
+  let arc = 0, prev = null;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, z = -hz + u * d, y = h(u);
+    if (prev) arc += Math.hypot(z - prev[0], y - prev[1]); prev = [z, y];
+    pos.push(-hx, y, z, hx, y, z); uv.push(0, arc / uvS, (hx * 2) / uvS, arc / uvS);
+  }
+  for (let i = 0; i < n; i++) { const a = i * 2; quad(a, a + 2, a + 3, a + 1); }
+  // sides
+  for (const sx of [-1, 1]) {
+    const start = pos.length / 3;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, z = -hz + u * d, y = h(u);
+      pos.push(sx * hx, base, z, sx * hx, y, z); uv.push(z / uvS, base / uvS, z / uvS, y / uvS);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = start + i * 2;
+      if (sx > 0) quad(a, a + 2, a + 3, a + 1); else quad(a, a + 1, a + 3, a + 2);
+    }
+  }
+  // back
+  const b = pos.length / 3;
+  pos.push(-hx, base, hz, hx, base, hz, hx, y1, hz, -hx, y1, hz);
+  uv.push(0, 0, hx * 2 / uvS, 0, hx * 2 / uvS, (y1 - base) / uvS, 0, (y1 - base) / uvS);
+  quad(b, b + 1, b + 2, b + 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function toIndexed(g) {
+  if (g.index) return g;
+  const n = g.attributes.position.count; const a = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = i;
+  g.setIndex(new THREE.BufferAttribute(a, 1));
+  return g;
+}
+
+function mergeGeos(list) {
+  let nv = 0, ni = 0;
+  for (const g of list) { toIndexed(g); nv += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let vo = 0, io = 0;
+  for (const g of list) {
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+    pos.set(P.array.subarray(0, P.count * 3), vo * 3);
+    if (N) nor.set(N.array.subarray(0, N.count * 3), vo * 3);
+    if (U) uv.set(U.array.subarray(0, U.count * 2), vo * 2);
+    const I = g.index.array;
+    for (let i = 0; i < g.index.count; i++) idx[io + i] = I[i] + vo;
+    vo += P.count; io += g.index.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
+// Bake a rigid model: merge every mesh under root (except SkinnedMeshes and anything in or under
+// a `keep` node, which still animates) into one mesh per material, in root's local space.
+// Cuts draw calls (and shadow-pass calls) for props, NPCs and enemies to a handful each.
+const _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4();
+function bakeGroup(root, keep = []) {
+  const keepSet = new Set(keep.filter(Boolean));
+  root.updateMatrixWorld(true);
+  _inv.copy(root.matrixWorld).invert();
+  const buckets = new Map(), victims = [];
+  const visit = (o) => {
+    if (keepSet.has(o)) return;
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry?.attributes.position) {
+      const g = o.geometry.clone();
+      _rel.multiplyMatrices(_inv, o.matrixWorld); g.applyMatrix4(_rel);
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      let b = buckets.get(o.material); if (!b) { b = { list: [], cast: false, recv: false }; buckets.set(o.material, b); }
+      b.list.push(g); b.cast ||= o.castShadow; b.recv ||= o.receiveShadow;
+      victims.push(o);
+    }
+    for (const c of o.children) visit(c);
+  };
+  for (const c of root.children) visit(c);
+  // detach baked meshes but keep any kept descendants attached to their (now empty) parents
+  for (const v of victims) {
+    const kids = v.children.filter((c) => keepSet.has(c) || [...keepSet].some((k) => { let p = k.parent; while (p) { if (p === c) return true; p = p.parent; } return false; }));
+    if (kids.length) { v.visible = true; v.material = INVISIBLE; v.castShadow = false; v.geometry = EMPTY; } else v.parent?.remove(v);
+  }
+  for (const [mat, b] of buckets) {
+    const m = new THREE.Mesh(mergeGeos(b.list), mat); m.castShadow = b.cast; m.receiveShadow = b.recv;
+    for (const g of b.list) g.dispose();
+    root.add(m);
+  }
+  return root;
+}
+const INVISIBLE = new THREE.MeshBasicMaterial({ visible: false });
+// skate-ramp framing (a ramp material with userData.frame gets it): a steel kick plate where the ramp meets
+// the ground, and dark 2x4 trim along both edges of the riding surface
+let FRAME = null, RAIL = null;
+// the shared grind-rail steel (js/textures.js 'rail': polished on top)
+const railMaterial = () => RAIL || (RAIL = toon(0xffffff, { map: TXB.get('rail') }));
+const FLANGE = new THREE.CylinderGeometry(0.1, 0.11, 0.024, 6, 1, true);
+const frameMats = () => {
+  if (FRAME) return FRAME;
+  FRAME = { plate: toon(0xb4bac2, { cache: false }), trim: toon(0x3a2c26, { cache: false }), cap: toon(0x7d858f, { cache: false }) };
+  for (const m of Object.values(FRAME)) m.userData.noShadow = true; // flat and thin: a shadow pass for them buys nothing
+  return FRAME;
+};
+const EMPTY = new THREE.BufferGeometry();
+// every upright thin part any Builder has made (see add)
+const POLES = [];
+
+class Builder {
+  constructor(scene, cw) {
+    this.scene = scene; this.cw = cw;
+    this.buckets = new Map();
+    this.root = new THREE.Group(); scene.add(this.root);
+  }
+  add(geo, mat, x = 0, y = 0, z = 0, yaw = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+    _e.set(rx, yaw, rz, 'YXZ'); _q.setFromEuler(_e); _p.set(x, y, z); _s.set(sx, sy, sz);
+    _m.compose(_p, _q, _s);
+    const g = geo.clone(); g.applyMatrix4(_m);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (!g.attributes.normal) g.computeVertexNormals();
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    let b = this.buckets.get(mat); if (!b) { b = []; this.buckets.set(mat, b); }
+    b.push(g);
+    // upright thin parts (posts, poles, masts): js/poles.js gives the free-standing ones a collider
+    if (geo.type === 'CylinderGeometry' || geo.type === 'BoxGeometry') {
+      g.computeBoundingBox(); const bb = g.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y;
+      if (h >= 1.3 && w <= 0.7 && d <= 0.7 && w >= 0.03 && d >= 0.03) POLES.push(bb.clone());
+    }
+    if (globalThis.__qaParts) { g.computeBoundingBox(); globalThis.__qaParts.push({ box: g.boundingBox.clone(), mat: mat.name || mat.uuid.slice(0, 4), stack: new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/, '')).join(' < ') }); } // QA bots only
+    return g;
+  }
+  // Solid box: x,z centre; y0 bottom; w (x), h, d (z); yaw.
+  box(x, y0, z, w, h, d, mat, o = {}) {
+    if (mat) this.add(boxGeo(w, h, d, o.uv || 4, o.uv2), mat, x, y0 + h / 2, z, o.yaw || 0);
+    if (o.collide === false) return null;
+    return this.cw.add({ type: 'box', x, z, y0, y1: y0 + h, hx: w / 2, hz: d / 2, yaw: o.yaw || 0, tags: o.tags || {} });
+  }
+  // box from min/max extents (axis aligned)
+  aabb(x0, x1, y0, y1, z0, z1, mat, o = {}) { return this.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, mat, o); }
+  ramp(x, z, hx, hz, y0, y1, yaw, mat, o = {}) {
+    if (mat) this.add(rampGeo(hx, hz, y0, y1, o.profile || 'linear', 18, o.uv || 3, o.base ?? y0), mat, x, 0, z, yaw);
+    if (mat?.userData.frame && o.frame !== false && hx >= 0.5 && y1 > y0) this.rampFrame(x, z, hx, hz, y0, y1, yaw, o.profile || 'linear');
+    const c = this.cw.add({ type: 'ramp', x, z, y0, y1, hx, hz, yaw, profile: o.profile || 'linear', tags: o.tags || {} });
+    if (o.profile === 'quarter' && o.coping !== false) {
+      // grindable coping along the lip
+      const [ax, az] = c.dirToWorld(-hx + 0.2, hz), [bx, bz] = c.dirToWorld(hx - 0.2, hz);
+      this.rail([new THREE.Vector3(x + ax, y1 + 0.04, z + az), new THREE.Vector3(x + bx, y1 + 0.04, z + bz)], { posts: false, r: 0.06, name: 'Coping' });
+    }
+    return c;
+  }
+  rampFrame(x, z, hx, hz, y0, y1, yaw, profile) {
+    const F = frameMats(), d = hz * 2, H = y1 - y0, R = (d * d + H * H) / (2 * H);
+    const h = (u) => profile === 'quarter' ? y0 + R - Math.sqrt(Math.max(0, R * R - (u * d) ** 2)) : y0 + H * u;
+    // the kick plate: 0.35 m of steel up the start of the ramp
+    const L = Math.min(0.35, d * 0.3), u1 = L / d, dy = h(u1) - y0, ang = Math.atan2(dy, L), len = Math.hypot(L, dy);
+    const pg = new THREE.BoxGeometry(hx * 2 - 0.04, 0.014, len).rotateX(-ang).translate(0, y0 + dy / 2 + 0.009, -hz + L / 2);
+    this.add(pg, F.plate, x, 0, z, yaw);
+    // trim: a dark strip up each edge of the riding surface, following the profile
+    const n = profile === 'quarter' ? 9 : 1, parts = [];
+    for (const sx of [-1, 1]) for (let i = 0; i < n; i++) {
+      const ua = i / n, ub = (i + 1) / n, za = -hz + ua * d, zb = -hz + ub * d, ya = h(ua), yb = h(ub);
+      const sl = Math.hypot(zb - za, yb - ya); if (sl < 0.01) continue;
+      parts.push(new THREE.BoxGeometry(0.09, 0.03, sl + 0.02).rotateX(-Math.atan2(yb - ya, zb - za)).translate(sx * (hx - 0.045), (ya + yb) / 2 + 0.012, (za + zb) / 2));
+    }
+    if (parts.length) { const tg = mergeGeos(parts); this.add(tg, F.trim, x, 0, z, yaw); for (const g of parts) g.dispose(); }
+  }
+  cyl(x, y0, z, r, h, mat, o = {}) {
+    if (mat) this.add(new THREE.CylinderGeometry(o.rTop ?? r, r, h, o.seg || 20, 1, !!o.open), mat, x, y0 + h / 2, z);
+    if (o.collide === false) return null;
+    return this.cw.add({ type: 'cyl', x, z, y0, y1: y0 + h, r: o.cr || r, tags: o.tags || {} });
+  }
+  // Grind rail with a visible pipe and optional posts down to the ground below.
+  rail(points, o = {}) {
+    const r = o.r ?? 0.05;
+    const mat = o.mat || this.railMat;
+    for (let i = 0; i < points.length - 1 + (o.loop ? 1 : 0); i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      const len = a.distanceTo(b);
+      const g = new THREE.CylinderGeometry(r, r, len, 8, 1, true);
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const dir = b.clone().sub(a).normalize();
+      _q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      // turn the pipe on its axis so u = 0 (the polished grind strip in the rail texture) is on top
+      const ex = new THREE.Vector3(1, 0, 0).applyQuaternion(_q), ez = new THREE.Vector3(0, 0, 1).applyQuaternion(_q);
+      g.rotateY(Math.atan2(ex.y, ez.y));
+      _m.compose(mid, _q, _s.set(1, 1, 1));
+      g.applyMatrix4(_m);
+      let bk = this.buckets.get(mat); if (!bk) { bk = []; this.buckets.set(mat, bk); }
+      bk.push(g);
+    }
+    // round caps on the two open ends of a free-standing rail (ledges and copings end in walls)
+    if (!o.loop && o.posts !== false && r >= 0.03) for (const i of [0, points.length - 1]) {
+      const p = points[i]; const cg = new THREE.SphereGeometry(r * 1.02, 8, 4); cg.translate(p.x, p.y, p.z);
+      let bk = this.buckets.get(mat); if (!bk) { bk = []; this.buckets.set(mat, bk); } bk.push(cg);
+    }
+    if (o.posts !== false) {
+      const step = o.postStep || 2.5;
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1], len = a.distanceTo(b);
+        const n = Math.max(1, Math.round(len / step));
+        for (let k = 0; k <= n; k++) {
+          if (k === n && i < points.length - 2) continue;
+          const p = a.clone().lerp(b, k / n);
+          const gy = o.postBase ?? this.cw.baseGround(p.x, p.z);
+          const h = p.y - gy; if (h < 0.05) continue;
+          this.add(new THREE.CylinderGeometry(0.042, 0.042, h, 6), o.postMat || mat, p.x, gy + h / 2, p.z);
+          const end = (i === 0 && k === 0) || (i === points.length - 2 && k === n);
+          if (end) this.add(FLANGE, frameMats().cap, p.x, gy + 0.012, p.z); // bolted foot plates on the end posts
+        }
+      }
+    }
+    return this.cw.addRail(points, { loop: o.loop, name: o.name, tags: o.tags });
+  }
+  // Merge per material AND per district: the districts sit 800 m apart, past the camera's 600 m far
+  // plane, so a mesh that only holds one district's pieces is culled (camera and shadow pass) everywhere
+  // else. One mesh spanning all four (radius 1.5 km) was drawn, and shadow-cast, from anywhere.
+  finish(shadows = true) {
+    const meshes = [];
+    const region = (g) => { g.computeBoundingBox(); const x = (g.boundingBox.min.x + g.boundingBox.max.x) / 2; return x > 1300 ? 2 : x > 500 ? 1 : x < -2000 ? 5 : x < -1300 ? 4 : x < -500 ? 3 : 0; };
+    for (const [mat, all] of this.buckets) {
+      const parts = [[], [], [], [], [], []];
+      for (const g of all) parts[region(g)].push(g);
+      for (const list of parts) {
+        if (!list.length) continue;
+        const geo = mergeGeos(list); geo.computeBoundingSphere();
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = shadows && !mat.transparent && !mat.userData.noShadow; m.receiveShadow = true;
+        m.matrixAutoUpdate = false; m.updateMatrix();
+        this.root.add(m); meshes.push(m);
+      }
+      for (const g of all) g.dispose();
+    }
+    this.buckets.clear();
+    return meshes;
+  }
+}
+return { boxGeo, rampGeo, mergeGeos, bakeGroup, railMaterial, POLES, Builder };
 })();
 
 // ---- js/pier.js
@@ -5022,7 +5119,7 @@ const __m_world = (function () {
 // → drainage canal skatepark; west to the Gutterglow Galleria; east to the
 // construction tower; south to the Clank junkyard and the Playground lot.
 const THREE = __three;
-const { Builder, mergeGeos, bakeGroup } = __m_builder;
+const { Builder, mergeGeos, bakeGroup, railMaterial } = __m_builder;
 const TX = __m_textures;
 const { world: wmat, toon } = __m_materials;
 const { rng } = __m_util;
@@ -5057,11 +5154,12 @@ function buildWorld(scene, cw, opts = {}) {
     grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('rooftar')),
     pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
-    pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
+    pipe: railMaterial(), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
     neonTeal: hdr(0x3ff2d6, 2.2), neonYel: hdr(0xffd23f, 2.0),
     glass: new THREE.MeshLambertMaterial({ color: 0x8fd0e8, transparent: true, opacity: 0.35 }),
     water: null, lamp: hdr(0xffe0a0, 3.2),
   };
+  M.ply.userData.frame = true; // skate ramps in plywood get a kick plate and edge trim (Builder.rampFrame)
   B.railMat = M.pipe;
   const decals = new THREE.Group(); scene.add(decals);
   const addDecal = (tex, x, y, z, w, h, yaw = 0, rx = 0) => {
@@ -8105,7 +8203,7 @@ class Moxie {
     const sc = (1 + tr * 0.24) * (1 - ts * (1 - goo) * 0.3);
     const sq = this.squash.update(dt);
     const k = clamp(sq, 0.55, 1.6);
-    if (this.state !== 'ridden' && this.state !== 'carried' && this.state !== 'stuck') {
+    if (this.state !== 'ridden' && this.state !== 'carried' && this.state !== 'stuck' && this.state !== 'hooped') { // hooped: she's the ball at the park court (js/hoops.js)
       this.simulate(dt, player);
       // rolling rotation
       const v = this.vel; const sp = Math.hypot(v.x, v.z);
@@ -13453,7 +13551,7 @@ const __m_lightworks = (function () {
 //   R2 mirror:   turn the mirror (Y) until it bounces the beam west behind the shed.
 //   R3 slot:     a 1 m slot in the long wall; hold LT and aim through it at the far photocell.
 const THREE = __three;
-const { Builder, bakeGroup } = __m_builder;
+const { Builder, bakeGroup, railMaterial } = __m_builder;
 const { toon, world: wmat, outline } = __m_materials;
 const TX = __m_textures;
 const { damp, clamp } = __m_util;
@@ -13504,7 +13602,7 @@ class Lightworks {
 
   build() {
     const g = this.g, S = g.scene, cw = g.world;
-    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const B = new Builder(S, cw); B.railMat = railMaterial();
     const brick = wmat(TX.get('brick')), conc = wmat(TX.get('concrete')), metal = wmat(TX.get('metal')), roof = wmat(TX.get('asphalt'), 0x8a8088);
     const hazard = wmat(TX.get('hazard')), dark = toon(0x2a2530);
     // the factory: walls around a hollow floor, a doorway in the west face (z -46..-41)
@@ -14166,7 +14264,7 @@ const __m_docks = (function () {
 // the middle, and the same down the other side. Behind the middle stands a three-high tower with a tape
 // on top. A gantry crane rolls slowly up and down the yard; its hook is a moving goo hook for Sticky.
 const THREE = __three;
-const { Builder } = __m_builder;
+const { Builder, railMaterial } = __m_builder;
 const { toon, world: wmat } = __m_materials;
 const TX = __m_textures;
 
@@ -14192,7 +14290,7 @@ class Docks {
 
   build() {
     const g = this.g, S = g.scene, cw = g.world;
-    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const B = new Builder(S, cw); B.railMat = railMaterial();
     const conc = wmat(TX.get('concrete'), 0xa8a29a), rust = wmat(TX.get('rust'));
     const cols = [0xc8432e, 0x2f6fb8, 0x3e9a52, 0xe0882a, 0x8a4ab8, 0x2a9aa0].map((c) => wmat(ribs(), c));
     let ci = 0;
@@ -14287,7 +14385,7 @@ const __m_halfpipe = (function () {
 // can drop in from. It's the place for long vert lines: airs, lip tricks on both copings, specials.
 // The decks are reached by a roll-up ramp at the south end of each one.
 const THREE = __three;
-const { Builder } = __m_builder;
+const { Builder, railMaterial } = __m_builder;
 const { toon, world: wmat } = __m_materials;
 const TX = __m_textures;
 
@@ -14304,7 +14402,7 @@ class HalfPipe {
 
   build() {
     const g = this.g, S = g.scene, cw = g.world;
-    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const B = new Builder(S, cw); B.railMat = railMaterial();
     const ply = wmat(TX.get('plywood')), conc = wmat(TX.get('concrete'), 0xb8b2a8), side = wmat(TX.get('plywood'), 0xc89a6a);
     const { z0, z1, H, R, zc, hl } = HP;
     // flat bottom: a slab of smooth concrete
@@ -15709,7 +15807,9 @@ const SPOTS = [
 const SHIRT = [0xd8483a, 0x3f7fc4, 0xf0c33c, 0x5fae7b, 0xe8e1d0, 0x8a5ac8, 0x2f8a8a, 0xe07a3a, 0x50607a];
 const PANTS = [0x2a2a3a, 0x3a4a6a, 0x5a4636, 0x2f3a2f, 0x6a6a72];
 const FUR = [0x9a6a3e, 0xc8a070, 0x7a7a82, 0xd8c8a8, 0xb86a3a, 0x5a4a40, 0xe8e0d0];
-const DRAW = 55; // metres: people further from the camera than this aren't drawn
+const SHOE = [0xf4f1ea, 0x1f1c24, 0xd8483a, 0x3f7fc4, 0xf0c33c];
+const HAT = [0xd8483a, 0x3f7fc4, 0xf0c33c, 0x2f8a8a, 0x1f1c24, 0xe8e1d0, 0x8a5ac8];
+const DRAW = 40; // metres: people further from the camera than this aren't drawn
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -15718,9 +15818,11 @@ class Townsfolk {
     this.g = game; this.people = []; this.cheerT = 0; this.blocked = [];
     const r = rng(7);
     const pick = (a) => a[Math.floor(r() * a.length)];
+    const r2 = rng(19), pick2 = (a) => a[Math.floor(r2() * a.length)]; // looks drawn from their own stream: who stands where stays put
     const mk = (o) => {
       const p = { x: 0, z: 0, y: 0, yaw: 0, ox: 0, oz: 0, hop: 0, head: 0, cheer: 0, phase: r() * 6.28, h: 0.92 + r() * 0.16,
-        shirt: new THREE.Color(pick(SHIRT)), pants: new THREE.Color(pick(PANTS)), fur: new THREE.Color(pick(FUR)), ...o };
+        shirt: new THREE.Color(pick(SHIRT)), pants: new THREE.Color(pick(PANTS)), fur: new THREE.Color(pick(FUR)),
+        shoe: new THREE.Color(pick2(SHOE)), hat: r2() < 0.45 ? new THREE.Color(pick2(HAT)) : null, w: 0.88 + r2() * 0.3, ...o };
       this.people.push(p); return p;
     };
     for (const rt of ROUTES) {
@@ -15764,21 +15866,35 @@ class Townsfolk {
 
   build() {
     const N = this.people.length;
-    const torsoG = new THREE.CylinderGeometry(0.19, 0.24, 0.6, 6).translate(0, 0.85, 0);
+    // rounder folk: a capsule body, a proper head (eyes and nose in their own dark mesh), hands, shoes, and a
+    // cap on about half of them. Still all instanced: nine meshes for everybody.
+    const torsoG = new THREE.CapsuleGeometry(0.2, 0.3, 2, 7).scale(1, 1, 0.8).translate(0, 0.87, 0);
     const headG = mergeGeos([
-      new THREE.SphereGeometry(0.22, 7, 5).translate(0, 1.38, 0),
-      new THREE.ConeGeometry(0.07, 0.16, 5).translate(-0.13, 1.6, 0), new THREE.ConeGeometry(0.07, 0.16, 5).translate(0.13, 1.6, 0),
-      new THREE.SphereGeometry(0.09, 5, 3).scale(1, 0.8, 1).translate(0, 1.34, 0.19),
+      new THREE.SphereGeometry(0.22, 9, 6).translate(0, 1.38, 0),
+      new THREE.ConeGeometry(0.07, 0.17, 6).translate(-0.13, 1.6, 0), new THREE.ConeGeometry(0.07, 0.17, 6).translate(0.13, 1.6, 0),
+      new THREE.SphereGeometry(0.1, 7, 4).scale(1, 0.78, 1).translate(0, 1.33, 0.18),
     ]);
-    const legG = new THREE.BoxGeometry(0.13, 0.55, 0.15).translate(0, -0.275, 0);
-    const armG = new THREE.BoxGeometry(0.09, 0.48, 0.1).translate(0, -0.24, 0);
+    const faceG = mergeGeos([
+      // flat decals just off the face: a few triangles each
+      new THREE.CircleGeometry(0.033, 8).scale(1, 1.3, 1).translate(-0.075, 1.44, 0.214), new THREE.CircleGeometry(0.033, 8).scale(1, 1.3, 1).translate(0.075, 1.44, 0.214),
+      new THREE.CircleGeometry(0.04, 8).scale(1.25, 0.8, 1).translate(0, 1.37, 0.284),
+    ]);
+    const hatG = mergeGeos([
+      new THREE.SphereGeometry(0.232, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.43, -0.005),
+      new THREE.CylinderGeometry(0.15, 0.15, 0.02, 4, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.25).translate(0, 1.44, 0.18),
+    ]);
+    const legG = new THREE.CylinderGeometry(0.088, 0.072, 0.52, 7, 1, true).translate(0, -0.26, 0);
+    const shoeG = new THREE.BoxGeometry(0.15, 0.09, 0.24).translate(0, -0.53, 0.045);
+    const armG = new THREE.CylinderGeometry(0.058, 0.05, 0.44, 6, 1, true).translate(0, -0.22, 0);
+    const handG = new THREE.OctahedronGeometry(0.07).translate(0, -0.47, 0.005);
     const blobG = new THREE.CircleGeometry(0.42, 8).rotateX(-Math.PI / 2);
     const mat = toon(0xffffff, { cache: false });
     const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
     const mk = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; this.g.scene.add(im); return im; };
     this.torso = mk(torsoG, mat, N); this.headM = mk(headG, mat, N); this.legs = mk(legG, mat, N * 2); this.arms = mk(armG, mat, N * 2); this.blob = mk(blobG, blobMat, N);
+    this.face = mk(faceG, toon(0x1a1220), N); this.hats = mk(hatG, mat, N); this.shoes = mk(shoeG, mat, N * 2); this.hands = mk(handG, mat, N * 2);
     // colours are set per slot as people are drawn (the visible ones are packed to the front)
-    for (const im of [this.torso, this.headM, this.legs, this.arms]) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.count * 3), 3);
+    for (const im of [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands]) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.count * 3), 3);
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
   }
 
@@ -15820,9 +15936,9 @@ class Townsfolk {
       const cx = cam.x - wx, cz = cam.z - wz; if (cx * cx + cz * cz > DRAW * DRAW) continue;
       this.pose(p, vis++, t);
     }
-    for (const im of [this.torso, this.headM, this.blob]) { im.count = vis; im.instanceMatrix.needsUpdate = true; }
-    for (const im of [this.legs, this.arms]) { im.count = vis * 2; im.instanceMatrix.needsUpdate = true; }
-    for (const im of [this.torso, this.headM, this.legs, this.arms]) im.instanceColor.needsUpdate = true;
+    for (const im of [this.torso, this.headM, this.blob, this.face, this.hats]) { im.count = vis; im.instanceMatrix.needsUpdate = true; }
+    for (const im of [this.legs, this.arms, this.shoes, this.hands]) { im.count = vis * 2; im.instanceMatrix.needsUpdate = true; }
+    for (const im of [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands]) im.instanceColor.needsUpdate = true;
     this.visible = vis;
   }
 
@@ -15834,18 +15950,23 @@ class Townsfolk {
     const ph = t * 7 * (p.speed || 1) + p.phase, sw = p.walking ? Math.sin(ph) : 0;
     const bob = (p.walking ? Math.abs(Math.cos(ph)) * 0.05 : Math.sin(t * 1.6 + p.phase) * 0.012) + (cheer ? Math.abs(Math.sin(t * 9 + p.phase)) * 0.18 : 0);
     const sit = p.pose === 'sit', y = p.y + hop + bob - (sit ? 0.3 : 0), h = p.h;
-    const set = (im, k, lx, ly, lz, rx, ry, rz, col) => {
+    const set = (im, k, lx, ly, lz, rx, ry, rz, col, wide = 1, sc = 1) => {
       v.set(lx, ly, lz).multiplyScalar(h).applyAxisAngle(_up, p.yaw); v.x += x; v.z += z; v.y += y;
-      e.set(rx, p.yaw + ry, rz, 'YXZ'); q.setFromEuler(e); s.setScalar(h);
+      e.set(rx, p.yaw + ry, rz, 'YXZ'); q.setFromEuler(e); s.set(h * wide * sc, h * sc, h * wide * sc);
       m.compose(v, q, s); im.setMatrixAt(k, m); if (col) im.instanceColor.setXYZ(k, col.r, col.g, col.b);
     };
-    set(this.torso, i, 0, 0, 0, sit ? -0.1 : 0, 0, 0, p.shirt);
+    set(this.torso, i, 0, 0, 0, sit ? -0.1 : 0, 0, 0, p.shirt, p.w);
     set(this.headM, i, 0, 0, 0, 0, p.head, 0, p.fur);
+    set(this.face, i, 0, 0, 0, 0, p.head, 0, null);
+    set(this.hats, i, 0, 0, 0, 0, p.head, 0, p.hat || p.fur, 1, p.hat ? 1 : 0.0001);
     for (const sd of [0, 1]) {
       const sg = sd ? 1 : -1;
-      set(this.legs, i * 2 + sd, sg * 0.09, 0.55, 0, sit ? -1.45 : sw * 0.5 * sg, 0, 0, p.pants);
-      const up = cheer ? -2.8 + Math.sin(t * 10 + sd) * 0.25 : -sw * 0.4 * sg;
-      set(this.arms, i * 2 + sd, sg * 0.27, 1.1, 0, up, 0, cheer ? sg * 0.35 : sg * 0.08, p.shirt);
+      const lr = sit ? -1.45 : sw * 0.5 * sg, lx = sg * 0.09 * p.w;
+      set(this.legs, i * 2 + sd, lx, 0.55, 0, lr, 0, 0, p.pants);
+      set(this.shoes, i * 2 + sd, lx, 0.55, 0, lr, 0, 0, p.shoe);
+      const up = cheer ? -2.8 + Math.sin(t * 10 + sd) * 0.25 : -sw * 0.4 * sg, ax = sg * (0.2 * p.w + 0.07), az = cheer ? sg * 0.35 : sg * 0.1;
+      set(this.arms, i * 2 + sd, ax, 1.1, 0, up, 0, az, p.shirt);
+      set(this.hands, i * 2 + sd, ax, 1.1, 0, up, 0, az, p.fur);
     }
     v.set(x, p.y + 0.03, z); q.identity(); s.setScalar(h); m.compose(v, q, s); this.blob.setMatrixAt(i, m);
   }
@@ -18589,6 +18710,13 @@ const __m_hoops = (function () {
 //              No ball: a jump (rebounds)
 //   grind (Y)  celebrate        grab (B)  leave the court (the ball stays on the free-throw line)
 // Shot odds, the green window, miss shapes and rim rolls follow GOT NEXT's rules for a 99 shooter.
+// At the ball a card picks the game (stick / D-pad, A or X; tap on touch) and the ball: the court ball or Moxie,
+// shrunk to ball size, face and all.
+//   Open Shoot          no clock, no rules
+//   Around the World    seven spots round the key in order, a make moves you on; 60 s
+//   3-Point Contest     five racks of five, the last ball of a rack (the money ball, Moxie if she's the ball) is 2; 60 s
+//   Dunk Contest        five dunks, five judges out of 10: new packages, speed and a long takeoff score
+// In a contest grab ends it (back to the card); on the card, or in Open Shoot, grab leaves the court.
 const THREE = __three;
 const { toon, outline } = __m_materials;
 const { clamp, lerp, smooth, damp, dampAngle, wrapAngle } = __m_util;
@@ -18625,6 +18753,17 @@ const DUNKS = [['twohand', 'Two-Hand Tax Return'], ['tomahawk', 'Tomahawk Missil
 const LAYUPS = [['lay', 'Lay-in'], ['finger', 'Finger Roll'], ['scoop', 'Scoop'], ['reverse', 'Reverse']];
 const CELEBS = ['flexdown', 'toosmall', 'shh', 'rock', 'nightnight', 'pound', 'shrug', 'shimmy', 'iceveins', 'goggles', 'salute', 'airflex', 'greenbean'];
 const CALL_GREEN = ['GREEN', 'CASH', 'WET', 'MONEY'], CALL_MAKE = ['BUCKET', 'GOOD', 'COUNT IT', 'BANG'];
+const MODES = [
+  { id: 'open', n: 'Open Shoot', d: 'No clock, no rules. Just hoop.' },
+  { id: 'world', n: 'Around the World', d: 'Seven spots round the key. Make one to move on. 60 seconds.' },
+  { id: 'three', n: '3-Point Contest', d: 'Five racks of five. The money ball counts 2. 60 seconds.' },
+  { id: 'dunk', n: 'Dunk Contest', d: 'Five dunks, five judges. Make every one different.' },
+];
+const arcSpot = (deg, r) => V3(HOOP.x + Math.sin(deg * Math.PI / 180) * r, 0, HOOP.z - Math.cos(deg * Math.PI / 180) * r);
+const WORLD = [-80, -53, -27, 0, 27, 53, 80].map((a) => arcSpot(a, 4.6));
+const RACKS = [-86, -45, 0, 45, 86].map((a) => arcSpot(a, 7.15));
+const CLOCK = 60, MOX_S = BALL_R / 0.42 * 1.25;
+const DUNK_STYLE = { three60: 0.9, windmill: 0.8, legs: 1.0, scratch: 0.7, cradle: 0.5, tomahawk: 0.4, gavel: 0.5, clutch: 0.6, squat: 0.3, twohand: 0 };
 const PROF = animProfile({ name: 'Kip', build: { body: { h: 76, w: 0, s: 0 } } });
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -18665,7 +18804,8 @@ function ballMesh() {
 
 class Hoops {
   constructor(game) {
-    this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0 };
+    this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0, ball: 'court', world: 0, worldT: 0, three: 0, dunk: 0 };
+    this.spent = [];
     this.ball = { pos: SPOT.clone(), vel: V3(), state: 'rest', t: 0, spin: 0 };
   }
   serialize() { return this.s; }
@@ -18699,8 +18839,20 @@ class Hoops {
     sh.rotation.x = -Math.PI / 2; sh.renderOrder = -1; sc.add(sh); this.shadow = sh;
     // the HUD: a score line, the controls and the shot meter
     const hud = document.createElement('div'); hud.id = 'hoops';
-    hud.innerHTML = '<b>PARK HOOPS · KIP 99</b><span id="hoopsS"></span><em id="hoopsHow"></em><i id="hoopsMeter"><u></u><s></s></i><strong id="hoopsCall"></strong>';
+    hud.innerHTML = '<b>PARK HOOPS · KIP 99</b><span id="hoopsS"></span><em id="hoopsHow"></em><i id="hoopsMeter"><u></u><s></s></i><strong id="hoopsCall"></strong>' +
+      '<div id="hoopsPick"><h4>PARK HOOPS</h4><ol></ol><p class="ballRow"><button data-ball="court">Court ball</button><button data-ball="moxie">Moxie</button></p><small></small></div>';
     document.body.appendChild(hud); this.hud = hud;
+    // touch: tap a game, tap a ball
+    hud.querySelectorAll('.ballRow button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.setBall(b.dataset.ball); }));
+    // the spot ring (Around the World, the racks) and the ball rack
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 32), new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.85, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.visible = false; sc.add(ring); this.ring = ring;
+    const rack = new THREE.Group(); const legM = toon(0x5d6470);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.3), legM); shelf.position.y = 0.62; rack.add(shelf);
+    for (const x of [-0.55, 0.55]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.26), legM); l.position.set(x, 0.31, 0); rack.add(l); }
+    this.rackBalls = [];
+    for (let i = 0; i < 5; i++) { const b = ballMesh(); b.position.set(-0.48 + i * 0.24, 0.62 + BALL_R, 0); if (i === 4) b.children[0].material = toon(0xd23a8a); rack.add(b); this.rackBalls.push(b); }
+    rack.visible = false; sc.add(rack); this.rack = rack;
     this.meterFill = hud.querySelector('#hoopsMeter s'); this.meterWin = hud.querySelector('#hoopsMeter u');
     this.meterWin.style.bottom = `${(1 - WIN) / 1.6 * 100}%`; this.meterWin.style.height = `${WIN * 2 / 1.6 * 100}%`;
   }
@@ -18712,18 +18864,19 @@ class Hoops {
     const g = this.g, P = g.player; if (this.on || this.busy()) return;
     if (P.mode !== 'foot') P.tryForm('foot');
     P.locked = true; P.hoopClip = 'hoop'; P.state = 'ground';
-    this.on = { x: P.pos.x, z: P.pos.z, y: 0, vy: 0, vx: 0, vz: 0, face: P.yaw, st: 'catch', t: 0, hand: 'R', ph: 0, dph: 0, sp: 0,
+    this.on = { x: P.pos.x, z: P.pos.z, y: 0, vy: 0, vx: 0, vz: 0, face: P.yaw, st: 'pick', t: 0, hand: 'R', ph: 0, dph: 0, sp: 0, mode: null, game: null, pickI: 0,
+      ballKind: this.s.ball === 'moxie' && this.moxieOK() ? 'moxie' : 'court',
       pose: null, cur: null, shot: null, mv: null, fin: null, cel: null, lastMv: null, mvIdx: { side: 0, back: 0, diag: 0 }, dunkI: Math.floor(Math.random() * DUNKS.length), layI: 0,
       streak: 0, run: { buckets: 0, greens: 0, pts: 0 }, out: 0 };
     this.give(); g.audio.tone(330, 440, 0.12, 'triangle', 0.12);
-    g.hud.toast('Park Hoops: Kip at 99. Hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
-    document.body.classList.add('hooping'); this.hudText();
+    document.body.classList.add('hooping'); this.pickOpen(); this.hudText();
   }
   stop(quiet) {
     const g = this.g, P = g.player, H = this.on; if (!H) return;
     P.locked = false; P.hoopClip = null; P.pos.y = 0; P.vel.set(0, 0, 0); P.state = 'ground'; g.kip.ctx.gn = null; P.yaw = H.face;
-    this.on = null; this.ball.state = 'rest'; this.ball.pos.copy(SPOT); this.ball.vel.set(0, 0, 0);
-    document.body.classList.remove('hooping'); this.hud.classList.remove('on');
+    this.on = null; this.ball.state = 'rest'; this.ball.pos.copy(SPOT); this.ball.vel.set(0, 0, 0); this.ball.money = false;
+    document.body.classList.remove('hooping'); this.hud.classList.remove('on', 'picking');
+    this.moxSync(0); this.ring.visible = false; this.rack.visible = false;
     if (!quiet && H.run.buckets) g.hud.toast(`Good run: ${H.run.buckets} bucket${H.run.buckets > 1 ? 's' : ''}, ${H.run.pts} points${H.run.greens ? `, ${H.run.greens} green` : ''}.`, 'good');
     g.save?.();
   }
@@ -18741,8 +18894,14 @@ class Hoops {
     if (this.busy() || P.hearts <= 0) { this.stop(true); return; }
     const H = this.on, inp = g.input, B = this.ball;
     H.t += dt;
-    // leaving: B, or walking well off the court
-    if (inp.take('grab', 0.1)) { this.stop(); return; }
+    // leaving: grab (in a contest: back to the card), or walking well off the court
+    if (inp.take('grab', 0.1)) { if (H.mode && H.mode !== 'open' && H.st !== 'pick') this.endGame(true); else this.stop(); return; }
+    if (H.st === 'pick' || H.st === 'result') {
+      if (H.st === 'pick') this.stepPick(); else if (H.t > 2.6) this.pickOpen();
+      H.vx = H.vz = 0; H.y = 0; P.pos.set(H.x, this.groundY ?? 0, H.z); P.yaw = H.face = dampAngle(H.face, rimYawOf(H), 6, dt);
+      this.pose(dt); this.stepBall(dt); this.hudText(); return;
+    }
+    this.stepGame(dt);
     const outX = Math.max(COURT.x0 - H.x, H.x - COURT.x1, 0), outZ = Math.max(COURT.z0 - H.z, H.z - COURT.z1, 0);
     if (Math.hypot(outX, outZ) > 4) { this.stop(); return; }
     const has = B.state === 'held';
@@ -18790,7 +18949,7 @@ class Hoops {
   late(dt) {
     const g = this.g, P = g.player;
     if (this.on) { P.vel.set(this.on.vx, this.on.vy, this.on.vz); g.prompts.length = 0; this.camAssist(dt); }
-    this.placeBall(dt);
+    this.placeBall(dt); this.moxSync(dt); this.stepSpent(dt); this.markers(dt);
   }
   camAssist(dt) {
     const c = this.g.camRig, H = this.on; if (!c || (c.idle ?? 9) < 0.9) return;
@@ -18838,6 +18997,7 @@ class Hoops {
     s.green = green; s.make = make;
     this.handPos(B.pos, 'R'); B.pos.y += 0.1;
     this.launch(make, s.kind === 'three' ? 3 : 2, green && make, JUMPER.arc, s.kind, err);
+    B.atSpot = this.atSpot();
     const lbl = green ? 'GREEN' : e < WIN * 2.2 ? (err < 0 ? 'Slightly early' : 'Slightly late') : err < 0 ? (e > 0.45 ? 'Very early' : 'Early') : (e > 0.45 ? 'Very late' : 'Late');
     this.call(lbl, green ? '#33ff88' : '#fff'); this.meterShow(s.held / s.rel, green);
     g.audio.noise(0.12, 900, 0.05, 'bandpass');
@@ -18845,7 +19005,7 @@ class Hoops {
   // GOT NEXT's launch: a make flies to the rim's middle, a miss to a spot on the iron; a shooter's arc about 47 degrees
   launch(make, pts, green, arc, kind, err = 0) {
     const B = this.ball, H = this.on;
-    B.state = 'shot'; B.t = 0; B.made = false; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.err = err; B.roll = null; B.rolled = false; B.air = false;
+    B.state = 'shot'; B.t = 0; B.made = false; B.atSpot = false; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.err = err; B.roll = null; B.rolled = false; B.air = false;
     B.sx = H.x - HOOP.x; B.sz = H.z - HOOP.z;
     const d = Math.hypot(B.pos.x - HOOP.x, B.pos.z - HOOP.z);
     let ex = 0, ez = 0; if (!make) { const a = rnd(0, 6.283), r = rnd(0.32, 0.384); ex = Math.cos(a) * r; ez = Math.sin(a) * r * 0.8; }
@@ -18860,8 +19020,8 @@ class Hoops {
   startFinish(dR, sp, w) {
     const H = this.on, g = this.g;
     const ux = (HOOP.x - H.x) / dR, uz = (HOOP.z - H.z) / dR, lat = w.x * uz - w.z * ux;
-    const dunk = sp > 2.4 || dR > 1.9;
-    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0 };
+    const dunk = sp > 2.4 || dR > 1.9 || H.mode === 'dunk';
+    const f = { dunk, u: 0, x0: H.x, z0: H.z, released: false, euro: 0, sp, dR };
     if (dunk) { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; f.dur = f.style === 'squat' || f.style === 'clutch' ? 1.45 : 1.3; f.peak = 1.72; }
     else { const L = LAYUPS[H.layI++ % LAYUPS.length]; f.kind = L[0]; f.name = L[1]; f.dur = 0.9; f.peak = 0.95; if (Math.abs(lat) > 0.55) { f.euro = Math.sign(lat); f.kind = 'lay'; f.name = 'Euro Step'; } }
     // where he goes up to: just in front of the rim, on his side of it
@@ -18882,6 +19042,7 @@ class Hoops {
       f.onRim = u > 0.72 && u < 0.88;
       if (!f.released && u >= 0.72) {
         f.released = true; B.pos.set(HOOP.x, HOOP.y + 0.05, HOOP.z); this.score(true, 2, false, 'dunk'); B.state = 'through'; B.t = 0; B.vel.set(0, -4.2, 0); B.made = true;
+        this.judge(f); this.moxMood('dizzy', 1.2);
         this.rimT = 0.5; this.netT = 0.8; g.fx?.addShake?.(0.35); g.fx?.burst?.(HOOP.clone(), 0xff8a1f, 14);
         g.audio.noise(0.25, 160, 0.4, 'lowpass'); g.audio.tone(420, 300, 0.25, 'square', 0.08);
       }
@@ -18951,9 +19112,11 @@ class Hoops {
     else if (H.st === 'celeb') { a = 'celeb'; o = { style: H.cel.style }; }
     else if (H.st === 'jump') { a = 'jump'; o = {}; }
     else if (H.st === 'catch') { a = 'catch'; o = {}; }
+    else if (H.st === 'pick') { a = 'catch'; o = {}; }
+    else if (H.st === 'result') { a = 'celeb'; o = { style: H.cel?.style || 'shrug' }; }
     else if (B.state === 'held') { a = 'dribble'; o = { sp, ph: H.ph, dr: this.dr || 0, hand: H.hand, prof: PROF }; }
     else if (H.sp > 0.4) { a = 'run'; o = { sp, ph: H.ph, prof: PROF }; }
-    const tgt = poseOf(a, a === 'idle' || a === 'celeb' ? this.g.kip.time : t, o);
+    const tgt = poseOf(a, a === 'idle' || a === 'celeb' ? this.g.kip.time : H.st === 'pick' ? Math.min(t, 0.3) : t, o);
     // ease each joint toward the target, no faster than a body turns (GOT NEXT's applyPose)
     const C = H.cur || (H.cur = { y: 0 }), r = 1 - Math.exp(-(tgt.rate || 16) * dt);
     for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'elR', 'wrR', 'shL', 'elL', 'wrL', 'hpR', 'knR', 'anR', 'hpL', 'knL', 'anL']) {
@@ -18980,7 +19143,7 @@ class Hoops {
   handPos(out, s) { const b = this.g.kip.bones['hand' + s]; b.getWorldPosition(out); return out; }
   stepBall(dt) {
     const B = this.ball, H = this.on, g = this.g; B.t += dt;
-    if (B.state === 'rest' || B.state === 'held') return;
+    if (B.state === 'rest' || B.state === 'held' || B.state === 'rack') return;
     if (B.state === 'shot') {
       if (B.roll) { const R = B.roll; R.t += dt; R.a += dt * R.w * (1 - 0.35 * R.t / R.dur); B.pos.set(HOOP.x + Math.cos(R.a) * 0.235, HOOP.y + 0.11, HOOP.z + Math.sin(R.a) * 0.235); if (R.t >= R.dur) { B.roll = null; B.rolled = true; B.t = Math.max(B.t, B.T); } }
       else { B.vel.y -= G * dt; B.pos.addScaledVector(B.vel, dt); }
@@ -18992,7 +19155,8 @@ class Hoops {
           else g.audio.noise(0.3, 3200, 0.12, 'highpass');
           B.made = true;
           if (B.rolled) this.call('ROLLED IN', '#fff');
-          this.score(B.green, B.pts, B.rolled, B.kind);
+          this.score(B.green, B.pts, B.rolled, B.kind); this.moxMood('wow', 1);
+          this.resolved(true);
         } else {
           B.state = 'loose'; B.t = 0; B.made = false;
           const sl = Math.hypot(B.sx, B.sz) || 1, ux = B.sx / sl, uz = B.sz / sl, jx = rnd(-0.9, 0.9), lr = 1 + clamp((sl - 4) * 0.08, 0, 0.4), e = B.err;
@@ -19001,7 +19165,8 @@ class Hoops {
           else if (e > 0.1) { const v = rnd(1.0, 2.2) * lr; B.vel.set(-ux * v + jx * 0.6, rnd(3.5, 5.2), -uz * v); this.call(B.rolled ? 'IN AND OUT' : 'BACK IRON', '#ff8a1f'); }
           else { const a = rnd(-1.3, 1.3), s = rnd(1.5, 4.2); B.vel.set(Math.sin(a) * s, rnd(2, 4.5), -Math.abs(Math.cos(a)) * s * 0.9 - 0.3); if (B.rolled) this.call('IN AND OUT', '#ff8a1f'); }
           if (!B.air) { const hx = B.pos.x - HOOP.x, hz = B.pos.z - HOOP.z, hr = Math.hypot(hx, hz); if (hr > 0.05) { B.vel.x += hx / hr * 1.1; B.vel.z += hz / hr * 1.1; } this.clank(1); this.rimT = 0.2; }
-          if (H) { H.streak = 0; }
+          if (H) { H.streak = 0; } this.moxMood('effort', 0.8);
+          this.resolved(false);
         }
       }
     } else if (B.state === 'through') {
@@ -19023,7 +19188,8 @@ class Hoops {
       // rolls off: thrown back to him from the sideline
       const outX = Math.max(COURT.x0 - B.pos.x, B.pos.x - COURT.x1, 0), outZ = Math.max(COURT.z0 - B.pos.z, B.pos.z - COURT.z1 - 1.5, 0);
       // (after a make somebody under the rim throws it back out; a miss is Kip's to chase)
-      if (H && (outX + outZ > 1 || B.t > 6 || (B.made && B.t > 0.9 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 2.5))) this.tossBack();
+      const reb = H && H.mode && H.mode !== 'open' && B.t > 0.7 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 1.2; // contests: a rebounder feeds Kip
+      if (H && (reb || outX + outZ > 1 || B.t > 6 || (B.made && B.t > 0.9 && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) > 2.5))) this.tossBack();
       if (!H && (outX + outZ > 1 || B.t > 4)) { B.state = 'rest'; B.pos.copy(SPOT); }
       // Kip grabs it: within reach, low enough (a jump reaches higher)
       if (H && B.t > 0.15 && (H.st === 'free' || H.st === 'jump' || H.st === 'catch') && Math.hypot(B.pos.x - H.x, B.pos.z - H.z) < 0.85 && B.pos.y < 1.6 + H.y) this.catchBall();
@@ -19043,7 +19209,7 @@ class Hoops {
       const R = this.handPos(V3(), 'R'), L = this.handPos(V3(), 'L'), palm = (s) => (s === 'R' ? R : L).clone().add(V3(0, -0.11, 0));
       const one = H.st === 'finish' && !H.fin.released && (!H.fin.dunk || !/^(twohand|squat|clutch)$/.test(H.fin.style));
       if (one) B.pos.copy(palm('R')).add(V3(0, 0.06, 0));
-      else if (H.st === 'shoot' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
+      else if (H.st === 'shoot' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch' || H.st === 'pick' || H.st === 'result') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
       else if (H.st === 'move' && H.mv) {
         const mv = H.mv, u = mv.u, fx = Math.sin(mv.f0), fz = Math.cos(mv.f0);
         if (mv.m.swap && u > 0.15 && u < 0.85) { // across: down to a bounce point and up into the other hand
@@ -19056,6 +19222,7 @@ class Hoops {
       } else if (H.st === 'celeb') { B.pos.copy(palm('L')); B.pos.y += 0.05; }
       else this.dribble(dt, palm(H.hand), false);
     }
+    if (B.state === 'rack' && H?.game) { const r = RACKS[Math.min(4, H.game.rack)]; B.pos.set(r.x, 0.62 + BALL_R, r.z).add(this.rackOff(r)); }
     m.position.copy(B.pos);
     if (B.state !== 'rest') { m.rotation.x += dt * (B.state === 'held' ? 6 : 9); m.rotation.z += dt * 2; }
     this.shadow.position.set(B.pos.x, 0.02, B.pos.z); const s = clamp(1.4 - B.pos.y * 0.25, 0.4, 1.3); this.shadow.scale.set(s, s, s);
@@ -19071,6 +19238,164 @@ class Hoops {
     if (!this._down && u > 0.45 && u < 0.6) { this._down = true; this.thump(0.35); } else if (u > 0.7) this._down = false;
     this.dr = 0.5 + 0.5 * Math.cos(2 * Math.PI * u); // GOT NEXT's dribble hand: pushing down as the ball leaves, up to meet it
   }
+
+  // ---------- the card: which game, which ball ----------
+  moxieOK() { return !!this.g.moxie?.group.visible; }
+  pickOpen() {
+    const H = this.on; H.st = 'pick'; H.t = 0; H.mode = null; H.game = null; this.ring.visible = false; this.rack.visible = false; this.ball.money = false;
+    if (this.ball.state !== 'held') this.give();
+    this.hud.classList.add('picking'); this._pk = null; this.pickRender();
+  }
+  pickRender() {
+    const H = this.on, el = this.hud.querySelector('#hoopsPick'); if (!H) return;
+    const key = `${H.pickI}|${H.ballKind}|${this.g.input.device}`; if (key === this._pk) return; this._pk = key;
+    const S = this.s, best = { open: `${S.buckets} buckets all time`, world: S.worldT ? `best ${S.worldT.toFixed(1)} s` : S.world ? `best ${S.world}/7` : '', three: S.three ? `best ${S.three}` : '', dunk: S.dunk ? `best ${S.dunk}` : '' };
+    el.querySelector('ol').innerHTML = MODES.map((m, i) => `<li data-i="${i}" class="${i === H.pickI ? 'cur' : ''}"><b>${m.n}</b><span>${m.d}</span><i>${best[m.id] || ''}</i></li>`).join('');
+    el.querySelectorAll('li').forEach((li) => li.addEventListener('pointerdown', (e) => { e.preventDefault(); this.on.pickI = +li.dataset.i; this.choose(); }));
+    el.querySelectorAll('.ballRow button').forEach((b) => { b.classList.toggle('cur', b.dataset.ball === H.ballKind); b.disabled = b.dataset.ball === 'moxie' && !this.moxieOK(); });
+    el.querySelector('small').innerHTML = this.g.input.device === 'touch' ? 'Tap a game · tap a ball' : `${glyph('move')} game · ${glyph('move')} left/right: ball · ${glyph('jump')} play · ${glyph('grab')} leave`;
+  }
+  setBall(k) {
+    const H = this.on; if (!H || (k === 'moxie' && !this.moxieOK())) return;
+    H.ballKind = k; this.s.ball = k; this.pickRender();
+    if (k === 'moxie') { this.g.audio.chirp?.(1.3); this.call('MOXIE IS THE BALL', '#35d6e8'); }
+  }
+  stepPick() {
+    const H = this.on, inp = this.g.input, m = inp.move;
+    const ud = m.y < -0.6 ? -1 : m.y > 0.6 ? 1 : 0, lr = m.x < -0.6 ? -1 : m.x > 0.6 ? 1 : 0;
+    let dy = 0, dx = 0;
+    if (ud !== (this._ud || 0)) dy = ud; this._ud = ud;
+    if (lr !== (this._lr || 0)) dx = lr; this._lr = lr;
+    if (inp.take('form1', 0.1)) dy = -1; if (inp.take('foot', 0.1)) dy = 1; if (inp.take('form3', 0.1)) dx = -1; if (inp.take('form2', 0.1)) dx = 1;
+    if (dy) { H.pickI = (H.pickI + dy + MODES.length) % MODES.length; this.g.audio.tone(520, 560, 0.04, 'triangle', 0.08); this.pickRender(); }
+    if (dx) this.setBall(dx < 0 ? 'court' : 'moxie');
+    if (H.t > 0.25 && (inp.take('jump', 0.12) || inp.take('trick', 0.12))) this.choose();
+  }
+  choose() {
+    const H = this.on, g = this.g; if (!H || H.st !== 'pick') return;
+    const M = MODES[H.pickI]; H.mode = M.id; this.hud.classList.remove('picking');
+    H.run = { buckets: 0, greens: 0, pts: 0 }; H.streak = 0;
+    const put = (v) => { H.x = v.x; H.z = v.z; H.face = rimYawOf(H); };
+    if (M.id === 'world') { H.game = { t: CLOCK, spot: 0 }; put(WORLD[0]); }
+    else if (M.id === 'three') { H.game = { t: CLOCK, rack: 0, ball: 0, pts: 0 }; put(RACKS[0]); H.x += (38 - H.x) * 0.06; }
+    else if (M.id === 'dunk') { H.game = { n: 0, total: 0, used: new Set(), cards: '' }; put(V3(38, 0, 27)); }
+    else H.game = null;
+    if (H.game) H.game.ball = H.game.ball ?? 0;
+    this.ball.money = false; this.give(); H.st = 'catch'; H.t = 0;
+    this.call(M.id === 'open' ? 'HOOP' : 'GO', '#f2c14e'); g.audio.tone(440, 660, 0.15, 'square', 0.08);
+    if (M.id === 'open') g.hud.toast('Open Shoot: hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
+    else if (M.id === 'world') g.hud.toast('Around the World: make it from the ring to move on. Seven spots, 60 seconds.', 'good');
+    else if (M.id === 'three') g.hud.toast(`3-Point Contest: shoot from the rack. Ball five is the money ball${H.ballKind === 'moxie' ? ' (Moxie)' : ''}: 2 points.`, 'good');
+    else g.hud.toast('Dunk Contest: drive at the rim and press {trick}. Five dunks, five judges.', 'good');
+  }
+  // ---------- the contests ----------
+  atSpot() {
+    const H = this.on, G0 = H.game; if (!G0) return false;
+    const v = H.mode === 'world' ? WORLD[G0.spot] : H.mode === 'three' ? RACKS[G0.rack] : null;
+    return !!v && Math.hypot(H.x - v.x, H.z - v.z) < (H.mode === 'three' ? 1.3 : 1.1);
+  }
+  rackOff(r) { const a = Math.atan2(r.x - HOOP.x, r.z - HOOP.z), ox = Math.cos(a), oz = -Math.sin(a); return V3(ox * 0.9, 0, oz * 0.9).add(V3(Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5)); }
+  stepGame(dt) {
+    const H = this.on, G0 = H.game, B = this.ball; if (!G0) return;
+    if (G0.callAt !== undefined && (G0.callAt -= dt) <= 0) { this.call(...G0.callTxt); G0.callAt = undefined; }
+    if (G0.endAt !== undefined && (G0.endAt -= dt) <= 0) { this.endGame(); return; }
+    if (G0.t !== undefined) {
+      const was = Math.ceil(G0.t); G0.t -= dt; const now = Math.ceil(G0.t);
+      if (now !== was && now <= 5 && now > 0) this.g.audio.tone(880, 880, 0.06, 'square', 0.06);
+      if (G0.t <= 0 && B.state !== 'shot' && B.state !== 'through' && !(H.st === 'shoot' && !H.shot?.released)) { this.endGame(); return; }
+    }
+    // the rack: walk up to it for the next ball
+    if (H.mode === 'three' && B.state === 'rack' && G0.rack < 5) {
+      const r = RACKS[G0.rack]; if (Math.hypot(H.x - r.x, H.z - r.z) < 1.4 && (H.st === 'free' || H.st === 'catch')) this.rackBall();
+    }
+  }
+  rackBall() { const H = this.on, G0 = H.game; this.ball.money = G0.ball === 4; this.catchBall(); this.give(); if (H.st === 'free') { H.st = 'catch'; H.t = 0; } }
+  // a jumper or layup came down: in or out
+  resolved(make) {
+    const H = this.on, G0 = H?.game, B = this.ball; if (!G0) return;
+    if (H.mode === 'world') {
+      if (make && B.atSpot) { G0.spot++; if (G0.spot >= 7) { this.endGame(); return; } this.call(`SPOT ${G0.spot + 1}`, '#f2c14e'); }
+      else if (make && !B.atSpot) this.call('FROM THE RING', '#fff');
+    } else if (H.mode === 'three') {
+      if (B.atSpot) {
+        const money = G0.ball === 4; if (make) { G0.pts += money ? 2 : 1; if (money) this.call('MONEY BALL +2', '#ff5fb0'); }
+        G0.ball++; if (G0.ball >= 5) { G0.ball = 0; G0.rack++; if (G0.rack < 5) this.call('NEXT RACK', '#f2c14e'); }
+      }
+      // the shot ball rolls away (a spare from the bag); the next one is on the rack
+      this.spend(); B.state = 'rack'; B.money = false; B.vel.set(0, 0, 0);
+      if (G0.rack >= 5) { this.endGame(); return; }
+      const r = RACKS[G0.rack]; if (Math.hypot(H.x - r.x, H.z - r.z) < 1.4) this.rackBall();
+    } else if (H.mode === 'dunk' && B.kind !== 'dunk') this.call('DUNKS ONLY', '#8d8d99');
+  }
+  // five judges, a card each: something new, speed, a long takeoff and the package itself
+  judge(f) {
+    const H = this.on, G0 = H?.game; if (!G0 || H.mode !== 'dunk') return;
+    const fresh = !G0.used.has(f.style); G0.used.add(f.style);
+    const base = 7 + (fresh ? 0.9 : -1.6) + (DUNK_STYLE[f.style] || 0) + (f.sp > 5.6 ? 0.6 : f.sp > 4 ? 0.3 : 0) + (f.dR > 2.6 ? 0.5 : 0);
+    const cards = []; for (let i = 0; i < 5; i++) cards.push(clamp(Math.round(base + rnd(-0.6, 0.6)), 5, 10));
+    const sum = cards.reduce((a, b) => a + b, 0); G0.total += sum; G0.n++; G0.cards = cards.join(' ');
+    G0.callAt = 0.7; G0.callTxt = [sum >= 50 ? 'FIFTY!' : `${sum}`, sum >= 45 ? '#33ff88' : '#fff']; // game time, so pause and replay hold it
+    if (G0.n >= 5) G0.endAt = 1.6;
+  }
+  endGame(quit) {
+    const H = this.on, G0 = H.game, g = this.g, S = this.s; if (!G0) { this.pickOpen(); return; }
+    let msg = '';
+    if (H.mode === 'world') { const n = G0.spot, tt = CLOCK - Math.max(0, G0.t); msg = n >= 7 ? `Around the World in ${tt.toFixed(1)} s` : `${n}/7 spots`; if (!quit) { if (n >= 7 && (!S.worldT || tt < S.worldT)) S.worldT = tt; S.world = Math.max(S.world, n); } }
+    else if (H.mode === 'three') { msg = `${G0.pts} points`; if (!quit) S.three = Math.max(S.three, G0.pts); }
+    else if (H.mode === 'dunk') { msg = `${G0.total} from the judges`; if (!quit) S.dunk = Math.max(S.dunk, G0.total); }
+    H.game = null; this.ring.visible = false; this.rack.visible = false; this._res = msg.toUpperCase();
+    if (quit) { this.pickOpen(); return; }
+    const good = (H.mode === 'world' && G0.spot >= 7) || (H.mode === 'three' && G0.pts >= 18) || (H.mode === 'dunk' && G0.total >= 220);
+    this.call(good ? 'CHAMP' : 'TIME', good ? '#33ff88' : '#f2c14e'); g.hud.toast(`${MODES.find((m) => m.id === H.mode).n}: ${msg}.`, 'good');
+    if (good) g.celebrate?.();
+    H.st = 'result'; H.t = 0; H.cel = { style: good ? pick(CELEBS) : 'shrug' }; if (this.ball.state !== 'held') this.give(); this.ball.money = false;
+    g.save?.();
+  }
+  markers(dt) {
+    const H = this.on, G0 = H?.game, r = this.ring, k = this.rack;
+    const v = G0 && H.mode === 'world' ? WORLD[G0.spot] : G0 && H.mode === 'three' && G0.rack < 5 ? RACKS[G0.rack] : null;
+    r.visible = !!v; k.visible = !!(G0 && H.mode === 'three' && G0.rack < 5);
+    if (v) { r.position.x = v.x; r.position.z = v.z; const p = 1 + 0.08 * Math.sin(performance.now() / 160); r.scale.set(p, p, p); r.material.color.set(this.atSpot() ? 0x33ff88 : 0xf2c14e); }
+    if (k.visible) {
+      const rv = RACKS[G0.rack], o = this.rackOff(rv); k.position.set(rv.x + o.x, 0, rv.z + o.z); k.rotation.y = Math.atan2(rv.x - HOOP.x, rv.z - HOOP.z) + Math.PI / 2;
+      const held = this.ball.state === 'held' || this.ball.state === 'shot' ? 1 : 0;
+      this.rackBalls.forEach((b, i) => { b.visible = i >= G0.ball + held && !(i === 4 && H.ballKind === 'moxie'); });
+    }
+  }
+  // a used ball from the 3-point racks: rolls off on its own and goes away
+  spend() {
+    const B = this.ball; if (this.moxOn) return; // Moxie hops back on her own
+    let s = this.spent.find((x) => !x.m.visible); if (!s) { if (this.spent.length >= 4) s = this.spent[0]; else { s = { m: ballMesh(), p: V3(), v: V3(), t: 0 }; this.g.scene.add(s.m); this.spent.push(s); } }
+    s.p.copy(B.pos); s.v.copy(B.state === 'through' ? V3(rnd(-0.4, 0.4), -3, rnd(-1, -0.3)) : B.vel); s.t = 0; s.m.visible = true; s.m.position.copy(s.p);
+  }
+  stepSpent(dt) {
+    for (const s of this.spent) {
+      if (!s.m.visible) continue; s.t += dt;
+      s.v.y -= G * dt; s.p.addScaledVector(s.v, dt);
+      if (s.p.y < BALL_R) { s.p.y = BALL_R; s.v.y *= -0.55; s.v.x *= 0.85; s.v.z *= 0.85; }
+      s.m.position.copy(s.p); s.m.rotation.x += dt * 8;
+      if (s.t > 2.4) s.m.visible = false;
+    }
+  }
+  // ---------- Moxie as the ball: shrunk to ball size, her face on it, hopping into Kip's hands ----------
+  moxSync(dt) {
+    const g = this.g, m = g.moxie, H = this.on, B = this.ball; if (!m) return;
+    const want = !!(H && H.ballKind === 'moxie' && B.state !== 'rest' && B.state !== 'rack' && (H.mode !== 'three' || B.money || H.st === 'pick' || H.st === 'result'));
+    if (want) {
+      if (!this.moxOn) { this.moxOn = true; this.moxFrom = m.pos.clone(); this.moxU = 0; this.moxForm = m.form; m.setForm('ball', true); m.state = 'hooped'; m.vel.set(0, 0, 0); m.setMood('wow', 0.8); g.audio.chirp?.(1.4); }
+      this.moxU = Math.min(1, this.moxU + dt / 0.35); const u = smooth(this.moxU);
+      m.pos.copy(this.moxFrom).lerp(B.pos, u); m.pos.y += Math.sin(Math.PI * u) * 1.1; // a hop into his hands
+      m.group.position.copy(m.pos); m.group.scale.setScalar(lerp(1, MOX_S, u)); m.spin.quaternion.copy(this.bm.quaternion);
+      this.bm.visible = this.moxU < 0.6;
+      // she likes this: a chirp on the hard bounces
+      if (B.state === 'loose' && B.pos.y <= BALL_R + 0.01 && Math.abs(B.vel.y) > 2 && Math.random() < 0.3) g.audio.chirp?.(1.6);
+    } else if (this.moxOn) {
+      this.moxOn = false; this.bm.visible = true; m.group.scale.setScalar(1); m.spin.quaternion.identity();
+      m.state = 'follow'; m.pos.y = Math.max(m.pos.y, (this.groundY ?? 0) + 0.45); m.vel.set(B.vel.x * 0.4, Math.max(2, B.vel.y * 0.3), B.vel.z * 0.4);
+      if (this.moxForm && this.moxForm !== m.form) m.setForm(this.moxForm, true);
+    }
+  }
+  moxMood(mood, t) { if (this.moxOn) this.g.moxie.setMood(mood, t); }
 
   // ---------- scoring and the HUD ----------
   score(green, pts, rolled, kind) {
@@ -19088,10 +19413,13 @@ class Hoops {
   meterShow(v, green) { this._meterHold = { v, green, t: 0.7 }; }
   hudText() {
     const H = this.on; if (!H) return; const hud = this.hud; hud.classList.add('on');
-    const s = `${H.run.pts} PTS · ${H.run.buckets} BUCKETS · ${H.run.greens} GREEN${H.streak >= 2 ? ` · ${H.streak} STRAIGHT` : ''}`;
+    const G0 = H.game, clk = G0 ? `0:${String(Math.max(0, Math.ceil(G0.t))).padStart(2, '0')}` : '';
+    const s = H.st === 'pick' ? 'PICK A GAME' : H.st === 'result' ? this._res || '' : H.mode === 'world' ? `SPOT ${Math.min(7, G0.spot + 1)}/7 · ${clk}` : H.mode === 'three' ? `RACK ${Math.min(5, G0.rack + 1)} · BALL ${Math.min(5, G0.ball + 1)} · ${G0.pts} PTS · ${clk}`
+      : H.mode === 'dunk' ? `DUNK ${Math.min(5, G0.n + 1)}/5 · ${G0.total} PTS${G0.cards ? ` · ${G0.cards}` : ''}`
+      : `${H.run.pts} PTS · ${H.run.buckets} BUCKETS · ${H.run.greens} GREEN${H.streak >= 2 ? ` · ${H.streak} STRAIGHT` : ''}`;
     if (s !== this._s) { hud.querySelector('#hoopsS').textContent = s; this._s = s; }
     const has = this.ball.state === 'held';
-    const how = has ? `${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${glyph('grab')} leave` : `${glyph('jump')} jump · go get it · ${glyph('grab')} leave`;
+    const how = H.st === 'pick' ? `${glyph('move')} choose · ${glyph('jump')} play · ${glyph('grab')} leave` : H.st === 'result' ? '' : H.mode === 'three' && this.ball.state === 'rack' ? 'Get to the rack' : has ? `${glyph('trick')} shoot · ${glyph('jump')} move · ${glyph('sprint')} sprint · ${glyph('grind')} celebrate · ${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}` : `${glyph('jump')} jump · go get it · ${glyph('grab')} ${H.mode && H.mode !== 'open' ? 'quit' : 'leave'}`;
     if (how !== this._how) { hud.querySelector('#hoopsHow').innerHTML = how; this._how = how; }
     // the meter: fills while the shot is held; green band where the release is perfect
     const sh = H.st === 'shoot' && H.shot && !H.shot.released ? H.t / H.shot.rel : null, mh = this._meterHold;
@@ -19103,6 +19431,7 @@ class Hoops {
   thump(v = 1) { this.g.audio.tone(120, 70, 0.07, 'sine', 0.25 * v); }
   clank(v = 1) { const a = this.g.audio; a.tone(520, 470, 0.16, 'triangle', 0.1 * v); a.tone(790, 760, 0.12, 'triangle', 0.05 * v); }
 }
+function rimYawOf(H) { return Math.atan2(HOOP.x - H.x, HOOP.z - H.z); }
 function approachV(v, t, s) { return v < t ? Math.min(v + s, t) : Math.max(v - s, t); }
 return { HOOP, COURT, Hoops };
 })();

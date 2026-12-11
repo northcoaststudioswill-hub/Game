@@ -31,5 +31,7 @@ T.place(0,0.1,10,Math.PI,'foot'); for(let i=0;i<20;i++) fr(); g.renderer.info.au
 const tris=g.renderer.info.render.triangles; g.renderer.info.autoReset=true;
 // 365k since the merge with the REBOUND districts: five tunnel mouths and three city locals in view (district bolts,
 // pigeons and far locals are no longer drawn, which took the merged frame from 375k to 361k)
-ok(tris>0 && tris<365000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 365k)`);
+// 380k since the city detail pass (Dec 11 2026): rail end caps and foot plates, kick plates and trim on the plywood
+// ramps (no shadow pass for those) and rounder townsfolk (drawn to 40 m) took the plaza frame from 361k to about 375k
+ok(tris>0 && tris<380000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 380k)`);
 return out;})();

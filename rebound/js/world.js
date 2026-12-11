@@ -3,7 +3,7 @@
 // → drainage canal skatepark; west to the Gutterglow Galleria; east to the
 // construction tower; south to the Clank junkyard and the Playground lot.
 import * as THREE from 'three';
-import { Builder, mergeGeos, bakeGroup } from './builder.js';
+import { Builder, mergeGeos, bakeGroup, railMaterial } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
@@ -38,11 +38,12 @@ export function buildWorld(scene, cw, opts = {}) {
     grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('rooftar')),
     pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
-    pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
+    pipe: railMaterial(), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
     neonTeal: hdr(0x3ff2d6, 2.2), neonYel: hdr(0xffd23f, 2.0),
     glass: new THREE.MeshLambertMaterial({ color: 0x8fd0e8, transparent: true, opacity: 0.35 }),
     water: null, lamp: hdr(0xffe0a0, 3.2),
   };
+  M.ply.userData.frame = true; // skate ramps in plywood get a kick plate and edge trim (Builder.rampFrame)
   B.railMat = M.pipe;
   const decals = new THREE.Group(); scene.add(decals);
   const addDecal = (tex, x, y, z, w, h, yaw = 0, rx = 0) => {

@@ -3,7 +3,7 @@
 // can drop in from. It's the place for long vert lines: airs, lip tricks on both copings, specials.
 // The decks are reached by a roll-up ramp at the south end of each one.
 import * as THREE from 'three';
-import { Builder } from './builder.js';
+import { Builder, railMaterial } from './builder.js';
 import { toon, world as wmat } from './materials.js';
 import * as TX from './textures.js';
 
@@ -20,7 +20,7 @@ export class HalfPipe {
 
   build() {
     const g = this.g, S = g.scene, cw = g.world;
-    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const B = new Builder(S, cw); B.railMat = railMaterial();
     const ply = wmat(TX.get('plywood')), conc = wmat(TX.get('concrete'), 0xb8b2a8), side = wmat(TX.get('plywood'), 0xc89a6a);
     const { z0, z1, H, R, zc, hl } = HP;
     // flat bottom: a slab of smooth concrete

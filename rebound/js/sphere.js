@@ -284,7 +284,7 @@ export class Moxie {
     const sc = (1 + tr * 0.24) * (1 - ts * (1 - goo) * 0.3);
     const sq = this.squash.update(dt);
     const k = clamp(sq, 0.55, 1.6);
-    if (this.state !== 'ridden' && this.state !== 'carried' && this.state !== 'stuck') {
+    if (this.state !== 'ridden' && this.state !== 'carried' && this.state !== 'stuck' && this.state !== 'hooped') { // hooped: she's the ball at the park court (js/hoops.js)
       this.simulate(dt, player);
       // rolling rotation
       const v = this.vel; const sp = Math.hypot(v.x, v.z);

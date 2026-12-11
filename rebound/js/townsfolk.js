@@ -45,7 +45,9 @@ export const SPOTS = [
 const SHIRT = [0xd8483a, 0x3f7fc4, 0xf0c33c, 0x5fae7b, 0xe8e1d0, 0x8a5ac8, 0x2f8a8a, 0xe07a3a, 0x50607a];
 const PANTS = [0x2a2a3a, 0x3a4a6a, 0x5a4636, 0x2f3a2f, 0x6a6a72];
 const FUR = [0x9a6a3e, 0xc8a070, 0x7a7a82, 0xd8c8a8, 0xb86a3a, 0x5a4a40, 0xe8e0d0];
-const DRAW = 55; // metres: people further from the camera than this aren't drawn
+const SHOE = [0xf4f1ea, 0x1f1c24, 0xd8483a, 0x3f7fc4, 0xf0c33c];
+const HAT = [0xd8483a, 0x3f7fc4, 0xf0c33c, 0x2f8a8a, 0x1f1c24, 0xe8e1d0, 0x8a5ac8];
+const DRAW = 40; // metres: people further from the camera than this aren't drawn
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -54,9 +56,11 @@ export class Townsfolk {
     this.g = game; this.people = []; this.cheerT = 0; this.blocked = [];
     const r = rng(7);
     const pick = (a) => a[Math.floor(r() * a.length)];
+    const r2 = rng(19), pick2 = (a) => a[Math.floor(r2() * a.length)]; // looks drawn from their own stream: who stands where stays put
     const mk = (o) => {
       const p = { x: 0, z: 0, y: 0, yaw: 0, ox: 0, oz: 0, hop: 0, head: 0, cheer: 0, phase: r() * 6.28, h: 0.92 + r() * 0.16,
-        shirt: new THREE.Color(pick(SHIRT)), pants: new THREE.Color(pick(PANTS)), fur: new THREE.Color(pick(FUR)), ...o };
+        shirt: new THREE.Color(pick(SHIRT)), pants: new THREE.Color(pick(PANTS)), fur: new THREE.Color(pick(FUR)),
+        shoe: new THREE.Color(pick2(SHOE)), hat: r2() < 0.45 ? new THREE.Color(pick2(HAT)) : null, w: 0.88 + r2() * 0.3, ...o };
       this.people.push(p); return p;
     };
     for (const rt of ROUTES) {
@@ -100,21 +104,35 @@ export class Townsfolk {
 
   build() {
     const N = this.people.length;
-    const torsoG = new THREE.CylinderGeometry(0.19, 0.24, 0.6, 6).translate(0, 0.85, 0);
+    // rounder folk: a capsule body, a proper head (eyes and nose in their own dark mesh), hands, shoes, and a
+    // cap on about half of them. Still all instanced: nine meshes for everybody.
+    const torsoG = new THREE.CapsuleGeometry(0.2, 0.3, 2, 7).scale(1, 1, 0.8).translate(0, 0.87, 0);
     const headG = mergeGeos([
-      new THREE.SphereGeometry(0.22, 7, 5).translate(0, 1.38, 0),
-      new THREE.ConeGeometry(0.07, 0.16, 5).translate(-0.13, 1.6, 0), new THREE.ConeGeometry(0.07, 0.16, 5).translate(0.13, 1.6, 0),
-      new THREE.SphereGeometry(0.09, 5, 3).scale(1, 0.8, 1).translate(0, 1.34, 0.19),
+      new THREE.SphereGeometry(0.22, 9, 6).translate(0, 1.38, 0),
+      new THREE.ConeGeometry(0.07, 0.17, 6).translate(-0.13, 1.6, 0), new THREE.ConeGeometry(0.07, 0.17, 6).translate(0.13, 1.6, 0),
+      new THREE.SphereGeometry(0.1, 7, 4).scale(1, 0.78, 1).translate(0, 1.33, 0.18),
     ]);
-    const legG = new THREE.BoxGeometry(0.13, 0.55, 0.15).translate(0, -0.275, 0);
-    const armG = new THREE.BoxGeometry(0.09, 0.48, 0.1).translate(0, -0.24, 0);
+    const faceG = mergeGeos([
+      // flat decals just off the face: a few triangles each
+      new THREE.CircleGeometry(0.033, 8).scale(1, 1.3, 1).translate(-0.075, 1.44, 0.214), new THREE.CircleGeometry(0.033, 8).scale(1, 1.3, 1).translate(0.075, 1.44, 0.214),
+      new THREE.CircleGeometry(0.04, 8).scale(1.25, 0.8, 1).translate(0, 1.37, 0.284),
+    ]);
+    const hatG = mergeGeos([
+      new THREE.SphereGeometry(0.232, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.43, -0.005),
+      new THREE.CylinderGeometry(0.15, 0.15, 0.02, 4, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.25).translate(0, 1.44, 0.18),
+    ]);
+    const legG = new THREE.CylinderGeometry(0.088, 0.072, 0.52, 7, 1, true).translate(0, -0.26, 0);
+    const shoeG = new THREE.BoxGeometry(0.15, 0.09, 0.24).translate(0, -0.53, 0.045);
+    const armG = new THREE.CylinderGeometry(0.058, 0.05, 0.44, 6, 1, true).translate(0, -0.22, 0);
+    const handG = new THREE.OctahedronGeometry(0.07).translate(0, -0.47, 0.005);
     const blobG = new THREE.CircleGeometry(0.42, 8).rotateX(-Math.PI / 2);
     const mat = toon(0xffffff, { cache: false });
     const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
     const mk = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; this.g.scene.add(im); return im; };
     this.torso = mk(torsoG, mat, N); this.headM = mk(headG, mat, N); this.legs = mk(legG, mat, N * 2); this.arms = mk(armG, mat, N * 2); this.blob = mk(blobG, blobMat, N);
+    this.face = mk(faceG, toon(0x1a1220), N); this.hats = mk(hatG, mat, N); this.shoes = mk(shoeG, mat, N * 2); this.hands = mk(handG, mat, N * 2);
     // colours are set per slot as people are drawn (the visible ones are packed to the front)
-    for (const im of [this.torso, this.headM, this.legs, this.arms]) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.count * 3), 3);
+    for (const im of [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands]) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.count * 3), 3);
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
   }
 
@@ -156,9 +174,9 @@ export class Townsfolk {
       const cx = cam.x - wx, cz = cam.z - wz; if (cx * cx + cz * cz > DRAW * DRAW) continue;
       this.pose(p, vis++, t);
     }
-    for (const im of [this.torso, this.headM, this.blob]) { im.count = vis; im.instanceMatrix.needsUpdate = true; }
-    for (const im of [this.legs, this.arms]) { im.count = vis * 2; im.instanceMatrix.needsUpdate = true; }
-    for (const im of [this.torso, this.headM, this.legs, this.arms]) im.instanceColor.needsUpdate = true;
+    for (const im of [this.torso, this.headM, this.blob, this.face, this.hats]) { im.count = vis; im.instanceMatrix.needsUpdate = true; }
+    for (const im of [this.legs, this.arms, this.shoes, this.hands]) { im.count = vis * 2; im.instanceMatrix.needsUpdate = true; }
+    for (const im of [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands]) im.instanceColor.needsUpdate = true;
     this.visible = vis;
   }
 
@@ -170,18 +188,23 @@ export class Townsfolk {
     const ph = t * 7 * (p.speed || 1) + p.phase, sw = p.walking ? Math.sin(ph) : 0;
     const bob = (p.walking ? Math.abs(Math.cos(ph)) * 0.05 : Math.sin(t * 1.6 + p.phase) * 0.012) + (cheer ? Math.abs(Math.sin(t * 9 + p.phase)) * 0.18 : 0);
     const sit = p.pose === 'sit', y = p.y + hop + bob - (sit ? 0.3 : 0), h = p.h;
-    const set = (im, k, lx, ly, lz, rx, ry, rz, col) => {
+    const set = (im, k, lx, ly, lz, rx, ry, rz, col, wide = 1, sc = 1) => {
       v.set(lx, ly, lz).multiplyScalar(h).applyAxisAngle(_up, p.yaw); v.x += x; v.z += z; v.y += y;
-      e.set(rx, p.yaw + ry, rz, 'YXZ'); q.setFromEuler(e); s.setScalar(h);
+      e.set(rx, p.yaw + ry, rz, 'YXZ'); q.setFromEuler(e); s.set(h * wide * sc, h * sc, h * wide * sc);
       m.compose(v, q, s); im.setMatrixAt(k, m); if (col) im.instanceColor.setXYZ(k, col.r, col.g, col.b);
     };
-    set(this.torso, i, 0, 0, 0, sit ? -0.1 : 0, 0, 0, p.shirt);
+    set(this.torso, i, 0, 0, 0, sit ? -0.1 : 0, 0, 0, p.shirt, p.w);
     set(this.headM, i, 0, 0, 0, 0, p.head, 0, p.fur);
+    set(this.face, i, 0, 0, 0, 0, p.head, 0, null);
+    set(this.hats, i, 0, 0, 0, 0, p.head, 0, p.hat || p.fur, 1, p.hat ? 1 : 0.0001);
     for (const sd of [0, 1]) {
       const sg = sd ? 1 : -1;
-      set(this.legs, i * 2 + sd, sg * 0.09, 0.55, 0, sit ? -1.45 : sw * 0.5 * sg, 0, 0, p.pants);
-      const up = cheer ? -2.8 + Math.sin(t * 10 + sd) * 0.25 : -sw * 0.4 * sg;
-      set(this.arms, i * 2 + sd, sg * 0.27, 1.1, 0, up, 0, cheer ? sg * 0.35 : sg * 0.08, p.shirt);
+      const lr = sit ? -1.45 : sw * 0.5 * sg, lx = sg * 0.09 * p.w;
+      set(this.legs, i * 2 + sd, lx, 0.55, 0, lr, 0, 0, p.pants);
+      set(this.shoes, i * 2 + sd, lx, 0.55, 0, lr, 0, 0, p.shoe);
+      const up = cheer ? -2.8 + Math.sin(t * 10 + sd) * 0.25 : -sw * 0.4 * sg, ax = sg * (0.2 * p.w + 0.07), az = cheer ? sg * 0.35 : sg * 0.1;
+      set(this.arms, i * 2 + sd, ax, 1.1, 0, up, 0, az, p.shirt);
+      set(this.hands, i * 2 + sd, ax, 1.1, 0, up, 0, az, p.fur);
     }
     v.set(x, p.y + 0.03, z); q.identity(); s.setScalar(h); m.compose(v, q, s); this.blob.setMatrixAt(i, m);
   }

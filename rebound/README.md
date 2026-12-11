@@ -27,6 +27,22 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Hoops games and a nicer city (Dec 11 2026).**
+  - **The game card.** Grab at the court's ball opens a card. Use the stick or D-pad and A, or tap on touch.
+    Pick a game:
+    - **Open Shoot:** no clock, no rules.
+    - **Around the World:** seven spots round the key. Make one to move on, 60 s.
+    - **3-Point Contest:** five racks of five, 60 s. The last ball of each rack is the 2-point money ball.
+    - **Dunk Contest:** five dunks, each scored by five judges out of 10. New packages, speed and a long
+      takeoff score higher.
+  - **Moxie can be the ball** (left/right on the card). She shrinks to ball size, hops into Kip's hands,
+    flies on his shots and reacts to greens, misses and dunks. In the 3-Point Contest she is the money ball.
+  - **Bests are saved.** Each game keeps your best result.
+  - **Rails:** smoother pipes with a polished grind strip on top, round end caps and bolted foot plates.
+  - **Plywood ramps:** a new sheet texture with seams, screw rows and wheel marks, a steel kick plate at the
+    bottom and dark trim up both edges.
+  - **Townsfolk:** rebuilt rounder, with eyes and a nose, hands, shoes, caps on about half of them and
+    varied builds.
 - **Park hoops (Dec 11 2026).** A half-court now stands on the brick square south of the skatepark (x 30–46,
   z 22–36). Walk up to the ball on the free-throw line and press grab to play. Kip hoops at 99 in every
   rating. He uses GOT NEXT's street animation set, retargeted onto his rig (`js/gnpose.js`), and
@@ -569,9 +585,10 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Flip trick · spin attack · switch grind | X | TRICK |
 | Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | B | GRAB |
 | Grind · wallride · slide · ground pound · rubber dive | Y | GRIND |
+| Hoops game card: choose a game · switch court ball / Moxie · play · leave | Left stick or D-pad up/down · left/right · A or X · B | Tap |
 | **Hooping at the park court** (grab beside the ball starts it): hold to shoot, let go at the top of the meter for a green · tap for a pump fake · near the rim or driving at it: dunk / layup | X | TRICK |
 | Hooping: dribble move. Sideways stick gives a crossover family move that changes hands; stick away from the rim gives a step-back (press X right out of it for a step-back fade); no stick gives a spin. Without the ball: jump | A | JUMP |
-| Hooping: sprint · celebrate · leave the court (or walk off it) | RT · grind button · grab button | PUSH · GRIND · GRAB |
+| Hooping: sprint · celebrate · leave the court (or walk off it; in a contest: quit back to the card) | RT · grind button · grab button | PUSH · GRIND · GRAB |
 | Fast travel (Pause → City Map: pick a place, A) | Left stick / D-pad, A · right stick pans the map | tap a place |
 | Revert (right after a quarter-pipe landing) | RT | — |
 | Transfer (just after leaving a quarter pipe) · Acid Drop (in the air over a ramp dropping away) | RT | PUSH |
@@ -1156,6 +1173,7 @@ visited; from the city it points at the right tunnel.
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), crystal (glide, aim, shatter), grinds, wallride, hang, transfers and acid drops, graded landings, the HYPE meter, combos and animation |
 | `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash; the `hoop` clip plays GOT NEXT poses on Kip's bones |
+| `builder.js` (rails, ramps) | `rail()` turns each pipe so its polished strip sits on top and adds caps and foot plates; `rampFrame()` adds a kick plate and edge trim to plywood ramps (`userData.frame`); `railMaterial()` is the shared rail steel |
 | `gnpose.js` | GOT NEXT's street animation library (pose curves for dribble, jumper, moves, dunks, layups, celebrations), ported as is |
 | `hoops.js` | The park court: hoop, ball physics, 99-rated shooting, dribble moves, dunks and layups, the shot meter and the hoops HUD |
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods, the board look (wheels or hover pads, glow and light pool) |
@@ -1346,7 +1364,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/areas.txt` | New areas played with the pad: platform and track rails grind; pallets up onto the flatcar; a drop into the gondola; a boxcar ladder; Boxcar Hop and Last Stop; Engine No. 9; humps keep a board's speed; a speaker post spin; a wallride on the screen base; crate → scaffold → ladder to The Big Screen and Feature Presentation off it; the plank up the roofs, Rooftop Plunge, Warehouse Hop and Top of the World |
 | `bots/letters.txt` | C-O-M-B-O letters: 4 sets and 20 letters out; each set spelled by riding its line (canal fence grind, platform edge grind, over the drive-in rows, up the roof plank) and paid; City Goals shows 4/4; a half-done set times out and its letters come back; a finished set survives a save and reload |
 | `bots/firstday.txt` | The First Day with the pad: Nana calls after the line and Skate School waits; the grab button starts her tour (five lines, every one voiced, the camera visits the Galleria and the junkyard); the fountain rim grind, a 1,000-point combo skated for real in the park (a small one doesn't count) and the bolt trail each move it on; Moe shouts at the end; it saves mid-day, pays bolts, and old saves skip it |
-| `bots/hoops.txt` | Park hoops with the pad. It checks the following: Kip walks to the ball and grab starts the run. Dribbling bounces the ball and moves Kip. A jumper let go at the top is green and drops. Very early releases miss. A tap is a pump fake. A sideways move swaps hands and the move families cycle. A step-back leads into the step-back jumper. Driving at the rim with X dunks: Kip hangs on the rim and the ball goes through. The next dunk uses a different package. A close, slow X is a layup. Kip picks up a loose ball and celebrates. Leaving puts the ball back and Kip runs normally. The pole is solid on the board. | 27 checks pass. Court, poses and HUD checked by eye on TV, phone landscape and phone portrait. |
+| `bots/hoops.txt` | Park hoops with the pad, plus the game card and contests. The card checks: it opens with four games; the stick picks a game and the ball; Moxie hops into Kip's hands at ball size and flies as the shot. The contests: seven greens go Around the World; 25 rack shots score 30 with Moxie as every money ball and used balls rolling off; five dunks are judged; leaving gives Moxie back at full size. Open play: Kip walks to the ball and grab starts the run. Dribbling bounces the ball and moves Kip. A jumper let go at the top is green and drops. Very early releases miss. A tap is a pump fake. A sideways move swaps hands and the move families cycle. A step-back leads into the step-back jumper. Driving at the rim with X dunks: Kip hangs on the rim and the ball goes through. The next dunk uses a different package. A close, slow X is a layup. Kip picks up a loose ball and celebrates. Leaving puts the ball back and Kip runs normally. The pole is solid on the board. | 42 checks pass. Court, poses and HUD checked by eye on TV, phone landscape and phone portrait. |
 | `bots/newtricks.txt` | The newer board tricks with the pad: each stick diagonal pulls its flip (360 Flip, Impossible, Laser Flip, Inward Heelflip), the board turns all the way round and Kip lands clean; a straight stick still gives the old five; holding a grab half a second adds a Tweak and arches Kip, letting go untweaks; grinding with a diagonal gives a Feeble or an Overcrook and no stick a 50-50. | 11 checks pass. Poses checked by eye. |
 | `bots/poles.txt` | Poles: the plaza lamp, a street sign, the Rivet Rd sign and the Lot 9 mast stop Kip on the board and on foot, and a glancing pass slides by. | 10 checks pass. `qa/env-poles.js` lists any upright thin part still without a collider. |
 | `bots/townsfolk.txt` | Townsfolk and the plaza furniture: 35 people, no route or spot through anything solid; walkers walk; heads turn; riding at someone makes them hop aside and drift back; a big combo makes people nearby cheer (nobody when nobody's near); stall counter, planter, granite ledge, manual pad, picnic table and bench grind; the phone booth's roof holds; 5 instanced meshes, culled with distance |
