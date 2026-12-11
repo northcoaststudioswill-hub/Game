@@ -150,7 +150,7 @@ export class NPCs {
         n.pos.y = n.loc === 'world' ? Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world')) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
       }
       // rain: residents out of doors open an umbrella (resting on the shoulder, so any pose works)
-      const wantUmb = n.loc === 'world' && g.weather && g.weather.now.rain > 0.25 && n.lod < 2;
+      const wantUmb = n.loc === 'world' && g.weather && g.weather.now.rain > 0.25 && n.lod < 2 && !(n.poi && n.poi.phase === 'do' && (n.poi.s.kind === 'shelter' || n.poi.s.kind === 'window')); // folded away under an awning
       if (wantUmb !== !!n.umb) this.umbrella(n, wantUmb);
       // reactions to players
       n.reactT -= dt; n.greetT -= dt;

@@ -173,6 +173,9 @@ export class Life {
     out.length = 0; const g = this.g;
     for (const p of g.players) if (p && p.loc === 'world') { const sp = p.vel ? Math.hypot(p.vel.x, p.vel.z) : 0; out.push({ x: p.pos.x, z: p.pos.z, r: p.mode === 'vehicle' ? 11 : sp > 5 ? 6.5 : 3.6 }); }
     for (const v of g.vehicles.list) if (v.occ && v.occ[0] && Math.abs(v.speed) > 2) out.push({ x: v.x, z: v.z, r: 10 });
+    // residents walking right through a flock, and pets – a dog at a run clears the plaza
+    if (g.npcs) for (const n of g.npcs.list) if (n.visible && n.loc === 'world' && n.lod === 0 && n.speed > 0.5) out.push({ x: n.pos.x, z: n.pos.z, r: 1.4 });
+    if (g.pets) for (const p of g.pets.list) if (p.loc === 'world' && p.view && p.view.root.visible) out.push({ x: p.pos.x, z: p.pos.z, r: p.rec.look.kind === 'cat' ? 1.6 : p.chaseT > 0 ? 3.2 : 2.2 });
     return out;
   }
   updateBirds(dt, viewers, night) {
