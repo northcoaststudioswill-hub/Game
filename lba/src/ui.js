@@ -77,10 +77,10 @@ const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" a
 const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
 const FIELDTXT={solo:'<b>JUST THE PITCHER.</b> How two kids play it. The pitcher is the whole defense: field the ball and run it to the base or the runner. Nobody throws.',full:'<b>FULL FIELD.</b> The other four stand on the bases and you throw to them.'};
 const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],sayT:0,seen:{},
- opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo'},days:{},boothT:0,rec:{w:0,l:0,t:0},
+ opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo'},car:{},chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
 
  boot(){
-  try{const s=JSON.parse(localStorage.getItem('lba.v1')||'{}');if(s.opt)Object.assign(this.opt,s.opt);if(s.rec)this.rec=s.rec}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('lba.v1')||'{}');if(s.opt)Object.assign(this.opt,s.opt);if(s.rec)this.rec=s.rec;if(s.car)this.car=s.car}catch(e){}
   SND.on=this.opt.sound;
   const V=this.V=new View($('#gl'));const rs=()=>{V.resize(innerWidth,innerHeight,devicePixelRatio);this.layout()};addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,200));rs();
   V.setArena(this.opt.arena);
@@ -90,7 +90,9 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    if(i<ROSTER.length)requestAnimationFrame(step);else{this.th={};ARENAS.forEach(a=>this.th[a.id]=V.thumbArena(a.id,320,170));this.title();requestAnimationFrame(t=>this.frame(t))}};
   requestAnimationFrame(step);this.bind();
  },
- save(){try{localStorage.setItem('lba.v1',JSON.stringify({opt:this.opt,rec:this.rec}))}catch(e){}},
+ save(){try{localStorage.setItem('lba.v1',JSON.stringify({opt:this.opt,rec:this.rec,car:this.car}))}catch(e){}},
+ /* what each of them has done for you, kept between games */
+ carLine(c){const k=this.car[c.id];if(!k)return'';const a=[];if(k.ab)a.push(k.h+' FOR '+k.ab+(k.hr?', '+k.hr+' HR':'')+(k.r?', '+k.r+' R':''));if(k.pg)a.push(k.pg+' ON THE HILL, '+k.pk+' K');return a.length?'<div class="qk"><b>WITH YOU</b> '+k.g+' GAME'+(k.g===1?'':'S')+' · '+a.join(' · ')+'</div>':''},
  layout(){const V=this.V;V.shift=this.inGame&&V.portrait?.11:this.inGame?.04:V.stage?.2:0;const c=$('#ctl');document.documentElement.style.setProperty('--ctlh',(c?c.offsetHeight:200)+'px');const b=$('#bug'),w=$('#who');if(b&&b.offsetHeight){w.style.top=(b.offsetTop+b.offsetHeight+8)+'px';$('#booth').style.top=(b.offsetTop+b.offsetHeight+16+(w.offsetHeight||50))+'px';$('#pause').style.top=($('#hype').offsetTop+$('#hype').offsetHeight+8)+'px'}},
  img(c){return '<img alt="" src="'+this.pic[c.id]+'">'},
 
@@ -151,8 +153,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   /* whose pick it is, all ten in order */
   const cnt=[0,0],track=B?'':'<div class="track">'+D.order.map((o,i)=>{const id=(o?D.theirs:D.mine)[cnt[o]++];return'<i class="'+(o?'t':'y')+(i===D.n?' now':'')+'">'+(id?this.img(CHX[id]):'<u>'+(cnt[o]===1?'P':'H'+(cnt[o]-1))+'</u>')+'</i>'}).join('')+'</div>';
   let info='';if(c){const sg=sigOf(c),o=CHX[c.opp],pl=c.side==='PL'?c:o,m=MIRROR[pl.id],num=NUM[c.id]!==undefined?NUM[c.id]:c.ix+10;
-   info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>SPECIALS</b> '+esc(c.sp.join(' / '))+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>HOLDS IT</b> '+f.grip+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
-    (B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b>'+c.hurt.map(h=>'<span>“'+esc(h)+'”</span>').join(''):'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
+   info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>SPECIALS</b> '+esc(c.sp.join(' / '))+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>THE TELL</b> '+f.tell+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>HOLDS IT</b> '+f.grip+' &nbsp; <b>CARRIES IT</b> '+f.carry+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
+    this.carLine(c)+(B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b>'+c.hurt.map(h=>'<span>“'+esc(h)+'”</span>').join(''):'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
   this.show(BB+'<h2>'+(B?'THE LEAGUE':done?'THE DRAFT IS IN':mineT?'PICK '+need(D.mine):'THEY ARE ON THE CLOCK')+'</h2>'+track+
    (c?'<div id="stage"><div class="nmc"><div class="sd '+c.side+'">'+(c.side==='PL'?'POCKET LANTERN':'Mistake Bay')+'</div><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">“'+esc(c.q[0])+'”</div></div>'+
     '<div class="stc"><div class="st">'+STATS.map(st=>'<span>'+st[1]+'</span>'+dots(c.st[st[0]])).join('')+'</div></div></div>':'<div class="tagl">TAP A FACE TO SEE THEM UP CLOSE</div>')+
@@ -187,7 +189,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.layout();$('#say').classList.remove('go');this.sayT=0;this.mode=null;this.call('PLAY BALL!','wht',G.arena.name);SND.play('charge');this.lastKey='';
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
  final(){const G=this.G,w=G.winner,me=this.youIx,watch=this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
-  if(!watch){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;this.save()}
+  if(!watch){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach((c,i)=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0});k.g++;if(i){const b=T.box[c.id];k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r}else{k.pg++;k.pk+=T.pit.k}});this.save()}
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),hd=Array.from({length:n},(_,i)=>'<th>'+(i+1)+'</th>').join('');
   const row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td><td>'+t.hits+'</td></tr>';
   const best=t=>t.roster.slice(1).map(c=>({c,b:t.box[c.id]})).sort((a,b)=>(b.b.h+b.b.hr*2+b.b.r)-(a.b.h+a.b.hr*2+a.b.r))[0];
@@ -291,7 +293,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'super':{ /* the cut-in: the game holds its breath, the hitter's face slides across, and the super gets named */
     const c=$('#cut');c.querySelector('img').src=this.pic[e.ch.id];c.querySelector('b').textContent=e.ch.su;c.querySelector('span').textContent=e.ch.n+' \u00b7 '+pick(e.ch.q);c.style.setProperty('--cc',e.ch.col);c.className='';void c.offsetWidth;c.className='go';
     this.stop=1.05;SND.play('super');this.bt('super',e.ch)}break;
-   case 'bunt':if(e.whiff){SND.play('whiff')}else{SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.3;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';this.superCard(G.batter)}}break;
+   case 'bunt':if(e.whiff){SND.play('whiff')}else{{const L=(typeof HITX!=='undefined'&&HITX[B.wk==='pate'?'fangs':B.wk])||null,wd=L?L[e.type==='soft'?0:e.type==='aim'?1:2]||L[0]:(typeof HITW!=='undefined'?pick(HITW):''),pw=$('#pow');if(wd){pw.textContent=wd+'!';pw.style.setProperty('--r',(Math.random()*16-8)+'deg');pw.style.color=G.off.col;pw.className='';void pw.offsetWidth;pw.className=e.perfect?'go big':'go'}}SND.play(e.type==='power'?(e.perfect?'boom':'crack'):e.type==='aim'?'push':'tink');if(e.perfect){SND.play('perfect');this.stop=.07}if(e.sup){this.V.shake=.45;this.stop=.3;const f=$('#flash');f.className='';void f.offsetWidth;f.className='go';this.superCard(G.batter)}}break;
    case 'strike':if(e.strikes<2)this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<2)this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
    case 'ball':SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn');break;
    case 'k':this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
@@ -320,7 +322,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}break;
    case 'final':$('#brk').classList.remove('go');this.call(e.walkoff?'WALK-OFF!':'BALLGAME!','',e.walkoff?B.n+' ENDS IT':'',1);if(e.walkoff)SND.play('hr');break;
   }},
- whoTag(){const G=this.G,B=G.batter,d=G.days[B.id],f=G.fire[B.id];$('#who em').innerHTML=(f?'<i class="hot">ON FIRE</i> · ':d>0?'<i class="hot">HOT TODAY</i> · ':d<0?'<i class="cold">COLD TODAY</i> · ':'')+'BUNTS WITH '+esc(B.wpn)+' · FACING '+esc(G.pitcher().n)+(G.fire[G.pitcher().id]?' <i class="hot">(ON FIRE)</i>':'')},
+ whoTag(){const G=this.G,B=G.batter,d=G.days[B.id],f=G.fire[B.id];$('#who em').innerHTML=(G.rivals&&G.rivals()?'<i class="hot">OPPOSITES: HYPE COUNTS HALF AGAIN</i> · ':'')+(f?'<i class="hot">ON FIRE</i> · ':d>0?'<i class="hot">HOT TODAY</i> · ':d<0?'<i class="cold">COLD TODAY</i> · ':'')+'BUNTS WITH '+esc(B.wpn)+' · FACING '+esc(G.pitcher().n)+(G.fire[G.pitcher().id]?' <i class="hot">(ON FIRE)</i>':'')},
  bt(k,c){const L=BOOTH[k],G=this.G;if(!L||(k==='pa'&&this.boothT>.8))return;const l=pick(L),f=x=>x.replace(/\{N\}/g,c?c.n:'').replace(/\{W\}/g,c?c.wpn:'').replace(/\{A\}/g,G.arena.name).replace(/\{P\}/g,G.pitcher().n);this.booth(f(l[0]),f(l[1]))},
  booth(a,b){const e=$('#booth');e.innerHTML='<b>'+esc(a)+'</b>'+(b?'<span>'+esc(b)+'</span>':'');e.classList.add('go');this.boothT=3.6},
  ptypes(){const G=this.G,P=G.pitcher(),sg=sigOf(P),h=G.sigOK();
@@ -349,6 +351,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   if(G&&this.inGame&&!this.paused){let ts=1;if(this.stop>0){this.stop-=dt;ts=.03}else if(this.slow>0){this.slow-=dt;ts=.25}
    G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;this.hud()}
   if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.duet=true;this.V.shift=0;{const b=$('#bul');if(b){this.bulN=(this.bulN||0)+1;b.textContent=this.bulN%2?BUL[(this.bulN>>1)%BUL.length]:'FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.'}}const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'FROM THE VALLEY':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
+  /* now and then somebody who is only watching says one of their own lines */
+  if(G&&this.inGame&&!this.paused&&G.phase==='select'&&!this.sayQ.length&&this.sayT<=0){this.chatT-=dt;if(this.chatT<=0){this.chatT=13+Math.random()*12;const on=new Set(G.runners.map(r=>r.ch.id)),pool=G.off.roster.slice(1).filter(c=>!on.has(c.id)&&c!==G.batter).concat(G.wall||G.def.roster.slice(1));if(pool.length){const c=pick(pool),riv=c.opp===G.batter.id||c.opp===G.pitcher().id;this.say(c,riv&&c.burn&&c.burn.length?this.line(c,c.burn,CHX[c.opp]):pick(c.q))}}}
   /* speech cards, one at a time */
   if(this.boothT>0){this.boothT-=dt;if(this.boothT<=0)$('#booth').classList.remove('go')}
   this.sayT-=dt;if(this.sayT<=0){const s=$('#say');if(this.sayQ.length&&this.inGame){const it=this.sayQ.shift();s.querySelector('img').src=this.pic[it.c.id];s.querySelector('b').textContent=it.c.n;s.querySelector('span').textContent=it.text;s.classList.add('go');this.V.talkId=it.c.id;this.V.talkT=this.V.t+1.2+it.text.length*.03;this.sayT=1.6+it.text.length*.035}else if(s.classList.contains('go')){s.classList.remove('go');this.sayT=.25}}

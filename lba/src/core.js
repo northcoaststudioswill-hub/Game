@@ -134,7 +134,9 @@ class Game{
  get off(){return this.t[this.half]} get def(){return this.t[1-this.half]}
  emit(e,d){const o=d||{};o.e=e;this.ev.push(o);return o}
  go(p){this.phase=p;this.pt=0}
- addHype(t,n){t.hype=clamp(t.hype+n,0,100)}
+ /* when a hitter faces their own opposite, everything either side earns counts half again */
+ rivals(){const b=this.batter,p=this.fld&&this.pitcher&&this.pitcher();return !!(b&&p&&b.opp===p.id)}
+ addHype(t,n){if(n>0&&this.rivals())n=Math.round(n*1.5);t.hype=clamp(t.hype+n,0,100)}
 
  /* ---------- setting the field ---------- */
  startHalf(first){

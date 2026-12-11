@@ -232,6 +232,21 @@ All ours.
 - **People watch the game** (`WATCH`, `watchPose` in `src/models.js`). The bench and the wall turn to follow the ball. For the pitch they lean in, bite their nails, clap or chatter through cupped hands; with the ball in play they point, shade their eyes, hold their heads under a fly ball, windmill the runner round or jump up and down; some call it safe with their arms or ring him up when the out is made. Not everyone does the same thing, and who does what changes with the pitch count. The sprouts squash down as the windup charges, do a wave when things go well, and spin on a big one.
 - **The menus have people in them.** The title shows a pair of opposites sharing the floor: one celebrates while the other takes it badly, they talk, then one takes their stance while the other winds up. Behind every other menu the room has six of the cast in it, a pitcher throwing to a hitter and the rest watching, and they change every so often. A character looked at alone in the draft or the league now also walks their walk and takes it badly, so everything that is theirs gets shown.
 
+## Hit words, opposites, careers, chatter, carries and tells (thirteenth pass)
+
+Will, Dec 11: "Keep developing the cast lore and characters bat holds animations and gameplay."
+
+**From the fighter, as written (canon to that game):**
+- **The word each item makes when it lands** (`HITX`, `HITW`, now carried over by `tools/extract-roster.js` from the fighter's `fight.js`). A bunt pops its item's own word: SHLOOP for the plunger, CLANG for the skillet, CTRL+Z for the keyboard, DENIED for the stamp, DING for the bell. Soft, aimed and power take the first, second and third word. Louie's pate bag uses his TEETH words (CHOMP, NOM, GRRR); Saphhy's visor has none in the fighter and takes one of the general eight.
+- **Chatter.** Every so often somebody on the bench or the wall says one of their own lines; if their opposite is at the plate or on the hill, it is one of the lines the fighter gives them for that.
+
+**Ours:**
+- **Opposites count for more.** While a hitter faces their own opposite, everything either side earns in hype counts half again. The name plate says so.
+- **Careers.** What each character has done for you is kept between games (games, hits, home runs, runs, strikeouts thrown) and shown on their card in the draft and The League.
+- **Carrying it to the plate** (`CARRY`): on the shoulder, dragged behind, under the arm, straight up, over the head, twirled, walked on like a cane. One each, named on the card as CARRIES IT.
+- **A tell in the windup** (`WTELL`, on the card as THE TELL): on top of the sixteen shared forms, all 42 have a small thing of their own while they wind: Marcus shimmies, Mama nods off halfway, lil Bottie's head snaps left and right, Todd looks both ways, unsure, Gary does nothing.
+- **Hands.** Fingers open outward to fit a thick handle without getting fatter, so a taped bat no longer looks like it is held by a stack of sausages. All 42 were looked at in their stance and squared to bunt.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.

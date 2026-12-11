@@ -190,7 +190,7 @@ function buildWeapon(wk){
   if(wk==='bag'){H.type='two';H.ax='x';H.l=-.07;H.rS=.07;H.y=.258;H.rad=.015;H.fixed=1}
   H.rB=H.rS}
  else if(ONE.indexOf(wk)>=0){const r=wk==='bell'||wk==='toycar'?0:wk==='sock'?bb.min.x+.03:l+(wk==='mic'||wk==='baton'||wk==='nozzle'?.1:.04);g.userData.hold={type:'one',ax:'x',l:null,rS:r,rB:r,y:0,rad:.02}}
- else g.userData.hold={type:'two',ax:'x',l,rS:l+.14,rB:l+Math.min(.46,len*.52),y:0,rad:TAPED.indexOf(wk)>=0?.026:.02};
+ else g.userData.hold={type:'two',ax:'x',l,rS:l+.14,rB:l+Math.min(.46,len*.52),y:0,rad:TAPED.indexOf(wk)>=0?.024:.02};
  /* how thick the part in the hand is, and the few that are held somewhere particular */
  Object.assign(g.userData.hold,({wrench:{rad:.035},screwdriver:{rad:.036},ram:{l:-.12,rS:.12,rB:.12,y:.13,rad:.013,fixed:1},scissors:{l:-.262,rS:-.262,rB:-.262,y:-.07,ly:.07,ax:'y',rad:.013,fixed:1},micstand:{l:-.42,rS:-.28,rad:.014},
   toycar:{y:-.08},bell:{y:.28,rad:.013},visor:{rS:.11,rB:.11,ax:'z',rad:.019},stamp:{rS:-.12,rB:-.12,rad:.031},thumb:{rad:.017},sock:{rad:.016},baton:{rad:.031},mic:{rad:.023},club:{rad:.023},nozzle:{rad:.026},ratchet:{rad:.026},skillet:{rad:.023},
@@ -290,7 +290,7 @@ function buildChar(c,o){
   else{ /* a fist: the back of the hand, four fingers curled round whatever goes through it, a thumb across the front. The whole thing turns to face what it holds (gripTo). */
    const G=J['g'+sd]=grp(hd),hc=M(metal?L.c2:hand),hk=M(shade(metal?L.c2:hand,.86));G.quaternion.copy(GQ0);G.scale.setScalar((armk>1.1?1.34:1.24)*(kind==='dog'?1.08:1));
    const P=J['p'+sd]=grp(G);mk(gBox(),hc,P,0,.03,-.002,.084,.05,.062).geometry=GEO.ft||(GEO.ft=roundBox(1,1,1,.3));
-   const F=J['f'+sd]=grp(G);for(let k=0;k<4;k++)mk(gTor(.46,Math.PI*1.25),k%2?hk:hc,F,-.0315+k*.021,0,0,.027,.027,.027,0,Math.PI/2,Math.PI*.9);
+   const F=J['f'+sd]=grp(G);for(let k=0;k<4;k++)mk(gTor(.4,Math.PI*1.25),k%2?hk:hc,F,-.0315+k*.021,0,0,.03,.03,.03,0,Math.PI/2,Math.PI*.9);
    mk(gCap(.0115,.034),hc,P,sg*.006,.014,.036,1,1,1,0,0,1.5708);mk(gSph(),hk,P,0,-.024,0,.034,.0165,.0165)}
   if(kind==='shell'&&c.wk==='claws')for(let k=-1;k<=1;k++)mk(gCone(5),'#f0e8d0',hd,k*.035,-.085,.02,.014,.07,.014,Math.PI);
   if((kind==='human'||kind==='eye')&&long&&!L.glove)mk(gCyl(1,1.04),M(shade(slv,.82)),el,0,-SK.fore+.012,0,fr*.86,.03,fr*.86);
@@ -550,7 +550,7 @@ const MHAB={marcus:'dab',brick:'dab',louie:'dust',beef:'dust',corbin:'kiss',desm
 const SNAME={classic:'THE CLASSIC',crouch:'THE CROUCH',waggle:'THE WAGGLE',tall:'STANDS TALL',shot:'CALLS THE SHOT',lazy:'BARELY INTERESTED',wiggle:'THE WIGGLE',hoist:'THE HOIST',guitar:'AIR GUITAR',selfie:'THE SELFIE',film:'FILMING IT',offer:'THE OFFER',cane:'LEANS ON IT',push:'BEHIND THE WALKER',dangle:'THE DANGLE',baby:'OVER THE HEAD',robot:'STANDING BY',dogbow:'PLAY BOW',tug:'TUG OF WAR',loom:'LOOMS',skillet:'PALM TAP',scan:'HOVERS'};
 const GNAME={strut:'STRUTS',shuffle:'SHUFFLES',skip:'SKIPS',stomp:'STOMPS',robo:'MARCHES',zoom:'ZOOMS',toddle:'TODDLES',glide:'GLIDES',tired:'DRAGS IN',typew:'TYPES ON THE WAY'};
 const CNAME={type:'KEEPS TYPING',bow:'TAKES A BOW',flex:'FLEXES',dance:'DANCES',hop:'HOPS',robo:'THE ROBOT',sky:'POINTS AT THE SKY',pump:'FIST PUMP',shrug:'SHRUGS',arms:'FOLDS THE ARMS',phone:'FILMS IT',stomp:'TANTRUM',cheer:'BOTH ARMS UP'};
-const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CELN[c.id]||CNAME[CELEB[c.id]]||CNAME.cheer,grip:gripName(c)});
+const formOf=c=>({wind:WNAME[windStyle(c)],stance:SNAME[STN[c.id]]||SNAME.classic,walk:GNAME[GAITN[c.id]]||'WALKS',celeb:CELN[c.id]||CNAME[CELEB[c.id]]||CNAME.cheer,grip:gripName(c),carry:c.wk==='claws'||c.wk==='fins'?'NOTHING TO CARRY':CARRYN[CARRY[c.id]||'point'],tell:WTELLN[c.id]||''});
 const CELEB={will:'type',zeke:'type',erin:'bow',june:'flex',marcus:'dance',brick:'dance',louie:'hop',beef:'hop',bottie:'robo',cache:'robo',bibi:'sky',glenn:'bow',mama:'pump',trish:'flex',corbin:'flex',desmond:'dance',derek:'shrug',gary:'shrug',gasguy:'arms',vern:'shrug',nexx:'phone',volt:'phone',ranger:'sky',hank:'flex',gvir:'sky',todd:'shrug',elder:'bow',pappy:'dance',oracle:'arms',mort:'sky',kael:'pump',edric:'bow',bobbys:'sky',ratchet:'flex',byron:'arms',kyron:'flex',ruby:'stomp',saphhy:'stomp'};
 const MOPE={ruby:'stomp',saphhy:'stomp',marcus:'hips',brick:'hips',bibi:'hips',glenn:'palm',zeke:'palm',will:'palm',gasguy:'kick',vern:'kick',kael:'kick',byron:'hips',kyron:'hips',mama:'palm',trish:'hips',june:'hips',derek:'kick',corbin:'palm'};
 const IDLEP={mama:'yawn',trish:'yawn',nexx:'phone',volt:'phone',zeke:'type',will:'type',gasguy:'arms',vern:'arms',byron:'arms',kyron:'arms',gvir:'arms',todd:'look',ranger:'look',hank:'look',oracle:'arms',derek:'lean',gary:'lean',bobbys:'arms',ratchet:'arms',kael:'arms',edric:'look',june:'arms'};
@@ -819,11 +819,11 @@ function ikArm(ch,sd,T){const sh=ch.J['a'+sd],el=ch.J['e'+sd],par=sh.parent,a=SK
  const E=_v3.set(0,-1,0).applyQuaternion(_q1),P=_v4.set(sd==='L'?.55:-.55,-1,-.35);E.addScaledVector(dir,-E.dot(dir)).normalize();P.addScaledVector(dir,-P.dot(dir)).normalize();
  let ang=Math.acos(clamp(E.dot(P),-1,1));if(_v5.crossVectors(E,P).dot(dir)<0)ang=-ang;sh.quaternion.copy(_q2.setFromAxisAngle(dir,ang).multiply(_q1))}
 /* turn a fist so its fingers wrap the item: ax is which way the part it holds runs (x for a handle, z or y for an end) */
-function gripTo(ch,sd,w,ax,twist,rad){const G=ch.J['g'+sd];if(!G)return;{const gs=G.scale.x,k=Math.max(1,(rad||.02)/(.0146*gs));ch['gk'+sd]=k;ch.J['f'+sd].scale.setScalar(k);ch.J['p'+sd].position.y=Math.max(0,((rad||.02)*.8-.006*gs)/gs)+.024*(k-1)}const hand=ch.J['h'+sd];hand.getWorldQuaternion(_q2);w.getWorldQuaternion(_q1);_q2.invert().multiply(_q1);
+function gripTo(ch,sd,w,ax,twist,rad){const G=ch.J['g'+sd];if(!G)return;{const gs=G.scale.x,k=Math.min(1.7,Math.max(1,(rad||.02)/(.018*gs)));ch['gk'+sd]=k;ch.J['f'+sd].scale.set(1,k,k);ch.J['p'+sd].position.y=Math.max(0,((rad||.02)*.8-.006*gs)/gs)+.02*(k-1)}const hand=ch.J['h'+sd];hand.getWorldQuaternion(_q2);w.getWorldQuaternion(_q1);_q2.invert().multiply(_q1);
  const X=_v1.set(ax==='x'?1:0,ax==='y'?1:0,ax==='z'?1:0).applyQuaternion(_q2),Y=_v2.set(0,1,0);Y.addScaledVector(X,-Y.dot(X));if(Y.lengthSq()<.03){Y.set(0,0,1);Y.addScaledVector(X,-Y.dot(X))}Y.normalize();
  _m4.makeBasis(X,Y,_v3.crossVectors(X,Y));G.quaternion.setFromRotationMatrix(_m4);if(twist)G.rotateX(twist)}
 /* loosen the fingers of one hand (0 shut, 1 open) */
-function loosen(ch,sd,o){const F=ch.J['f'+sd];if(!F)return;F.position.y=-o*.014;F.scale.setScalar((ch['gk'+sd]||1)*(1+o*.32));F.rotation.x=o*.45}
+function loosen(ch,sd,o){const F=ch.J['f'+sd];if(!F)return;F.position.y=-o*.014;{const k=(ch['gk'+sd]||1)*(1+o*.32);F.scale.set(1,k,k)}F.rotation.x=o*.45}
 /* how each of them holds a two-handed one. Ours. up: choked up the handle, gap: hands further apart (or closer), cross: wrong hand on top. */
 const GRIP={erin:{gap:.05,n:'HANDS APART, THE WAY YOU RAKE'},marcus:{up:.08,n:'CHOKED UP'},ranger:{gap:.17,n:'SPLIT, THE WAY YOU CHOP'},kael:{n:'BY BOTH HANDLES'},brick:{cross:1,n:'CROSS-HANDED'},cache:{up:.1,gap:-.03,n:'CHOKED UP, HANDS TOUCHING'},glenn:{n:'A LOOP IN EACH HAND'},hank:{up:.04,gap:.1,n:'LIKE HE IS STOPPING TRAFFIC'},
  oracle:{up:.3,gap:.12,n:'LIKE A STAFF'},will:{up:.02,n:'ARM OUT, LIKE A SELFIE'},bibi:{up:.05,n:'LIKE A SCEPTER'},derek:{n:'LOOSE'},nexx:{up:.12,n:'BY THE LEGS'},byron:{up:.06,gap:.06,n:'LIKE A BOOM OPERATOR'},vern:{n:'ONE HAND UNTIL HE HAS TO'},elder:{n:'LEANING ON IT'},bobbys:{up:.02,n:'BY THE HANDLE, POINT FIRST'},ratchet:{n:'BY THE HANDLE'},june:{n:'ONE HAND, PAN UP'}};
@@ -834,11 +834,45 @@ function holdItem(ch,w,D,rx,lx,roll,twist){const hand=ch.J.hR,h=w.userData.hold;
  _m4.makeBasis(X,Y,Z);_q1.setFromRotationMatrix(_m4);if(roll)_q1.multiply(_q2.setFromAxisAngle(_v2.set(1,0,0),roll));hand.getWorldQuaternion(_q2);w.quaternion.copy(_q2.invert().multiply(_q1));w.position.set(rx,h.y,h.rz||0).applyQuaternion(w.quaternion).negate();
  const two=lx!==null&&lx!==undefined;if(two){w.updateWorldMatrix(true,false);ikArm(ch,'L',w.localToWorld(_v5.set(lx,h.ly!==undefined?h.ly:h.y,h.lz||0)))}
  gripTo(ch,'R',w,h.ax||'x',twist||0,h.rad);if(two)gripTo(ch,'L',w,h.ax||'x',-(twist||0),h.rad)}
+/* how each of them carries theirs to the plate. Ours. a: the carrying arm, d: where the item points (their own frame: +z is the way they face), two: both hands */
+const CARRYS={
+ point:{a(p){p.aR=-.75;p.eR=-.7;p.zR=-.1},d:()=>[0,.3,.95]},
+ shoulder:{a(p){p.aR=-.55;p.eR=-2.25;p.zR=-.2},d:t=>[-.12,.55+Math.sin(t*8)*.03,-.82]},
+ drag:{a(p){p.aR=.4;p.eR=-.12;p.zR=-.12},d:()=>[0,-.5,-.86]},
+ under:{a(p){p.aR=-.15;p.eR=-1.5;p.zR=.12},d:()=>[0,.04,1]},
+ upright:{a(p){p.aR=-1.15;p.eR=-1.2;p.zR=-.15},d:t=>[Math.sin(t*8)*.05,1,.1]},
+ high:{a(p){p.aR=-2.7;p.eR=-.35;p.zR=-.2},d:t=>[Math.sin(t*8)*.1,.25,.95]},
+ tray:{two:1,a(p){p.aR=-.7;p.eR=-.6},d:()=>[-1,0,0]},
+ over:{two:1,a(p){p.aR=-2.5;p.eR=-.9;p.zR=-.15},d:()=>[-1,.1,0]},
+ side:{a(p){p.aR=.05;p.eR=-.25;p.zR=-.12},d:t=>[0,Math.sin(t*8)*.06,1]},
+ cane:{a(p){p.aR=-.62;p.eR=-.55;p.zR=-.1},d:()=>[.05,-1,.12]},
+ dangle:{a(p){p.aR=-1.4;p.eR=-.4;p.zR=-.1},d:t=>[Math.sin(t*4)*.4,-1,.1]},
+ twirl:{a(p){p.aR=-1.3;p.eR=-1.0;p.zR=-.2},d:t=>[Math.cos(t*10)*.9,.35,Math.sin(t*10)*.9]}};
+const CARRY={will:'high',erin:'upright',marcus:'shoulder',louie:'tray',bottie:'upright',bibi:'upright',mama:'side',corbin:'point',derek:'drag',gasguy:'side',nexx:'high',ranger:'shoulder',gvir:'twirl',elder:'cane',oracle:'upright',kael:'shoulder',bobbys:'twirl',byron:'high',ruby:'high',algo:'high',
+ zeke:'under',june:'shoulder',brick:'shoulder',gary:'tray',beef:'drag',cache:'upright',glenn:'upright',trish:'over',vern:'drag',desmond:'upright',volt:'high',hank:'shoulder',todd:'point',pappy:'tray',mort:'dangle',edric:'under',ratchet:'twirl',kyron:'over',saphhy:'high',feed:'upright'};
+const CARRYN={point:'OUT IN FRONT',shoulder:'ON THE SHOULDER',drag:'DRAGS IT',under:'UNDER THE ARM',upright:'STRAIGHT UP',high:'OVER THE HEAD',tray:'IN BOTH HANDS',over:'OVER THE HEAD, BOTH HANDS',side:'AT THE SIDE',cane:'WALKS ON IT',dangle:'DANGLES IT',twirl:'TWIRLS IT'};
+const carryOf=c=>CARRYS[CARRY[c.id]]||CARRYS.point;
+/* a tell of their own in the windup, on top of whichever form they throw with. Ours. m is how far it is wound. */
+const WTELL={
+ will(t,p,m){p.hy+=Math.sin(t*3)*.3*m},erin(t,p,m){p.by+=Math.sin(t*4)*.02*m;p.hd+=.15*m},marcus(t,p,m){p.bx+=Math.sin(t*10)*.05*m},louie(t,p,m){p.hd+=Math.sin(t*16)*.12*m},bottie(t,p,m){p.hy=Math.round(Math.sin(t*5))*.6*m},
+ bibi(t,p,m){p.hd+=.35*m},mama(t,p,m){p.hd-=.3*m*Math.max(0,Math.sin(t*1.5))},corbin(t,p,m){p.hy+=.5*m;p.bx+=.06*m},derek(t,p,m){p.hd+=Math.sin(t*2.5)*.12*m},gasguy(t,p,m){p.hy+=Math.sin(t*9)*.18*m},nexx(t,p,m){p.hy-=.4*m;p.hd+=.2*m},
+ ranger(t,p,m){p.hy+=Math.sin(t*1.2)*.5*m},thorn(t,p,m){p.by-=.05*m;p.sp+=.1*m},gvir(t,p,m){p.st+=Math.sin(t*12)*.05*m;p.hd-=.15*m},elder(t,p,m){p.bx+=Math.sin(t*20)*.012*m},oracle(t,p,m){p.hy+=.4*m;p.hd+=Math.sin(t*.8)*.2*m},
+ kael(t,p,m){p.by-=.04*m;p.st-=.15*m},bobbys(t,p,m){p.hy-=.35*m;p.hd+=.1*m},byron(t,p,m){p.hd-=.3*m},ruby(t,p,m){p.by+=Math.abs(Math.sin(t*10))*.04*m},algo(t,p,m){p.hy+=Math.sin(t*2)*.8*m},
+ zeke(t,p,m){p.hy+=Math.sin(t*14)*.1*m;p.hd-=.2*m},june(t,p,m){p.st+=.2*m;p.hd+=.1*m},brick(t,p,m){p.bx+=Math.sin(t*5)*.09*m},gary(){},beef(t,p,m){p.bx+=Math.sin(t*14)*.07*m},
+ cache(t,p,m){p.by+=Math.abs(Math.sin(t*8))*.03*m;p.hy=Math.round(Math.sin(t*4))*.4*m},glenn(t,p,m){p.hy+=Math.sin(t*2)*.6*m;p.hd+=.2*m},trish(t,p,m){p.st+=Math.sin(t*18)*.03*m;p.hd+=.1*m},vern(t,p,m){p.sp+=.1*m;p.hd-=.1*m},
+ desmond(t,p,m){p.hy+=Math.sin(t*3)*.3*m},volt(t,p,m){p.hy-=.45*m;p.hd+=.25*m},hank(t,p,m){p.hd-=.1*m;p.st-=.1*m},merv(t,p,m){p.by+=Math.sin(t*1.5)*.02*m},todd(t,p,m){p.hy+=Math.sin(t*6)*.35*m},
+ pappy(t,p,m){p.bx+=Math.sin(t*22)*.012*m;p.hd+=.2*m},mort(t,p,m){p.hd+=Math.sin(t*2)*.1*m-.05*m},edric(t,p,m){p.hd-=.2*m;p.hy+=.15*m},ratchet(t,p,m){p.hy+=.35*m;p.hd+=.1*m},kyron(t,p,m){p.hd+=.35*m;p.hy+=Math.sin(t)*.3*m},
+ saphhy(t,p,m){p.hd+=.2*m;p.bx+=Math.sin(t*.8)*.1*m},feed(t,p,m){p.by+=Math.sin(t*9)*.02*m;p.hy+=Math.sin(t*7)*.2*m}};
+const WTELLN={will:'LOOKS BOTH WAYS FOR BUGS',erin:'CHIN UP, SWAYING',marcus:'SHIMMIES',louie:'WAGS HIS HEAD',bottie:'HEAD SNAPS LEFT AND RIGHT',bibi:'CHIN ALL THE WAY UP',mama:'NODS OFF HALFWAY',corbin:'LOOKS BACK OVER THE SHOULDER',derek:'ONE SLOW NOD',gasguy:'SHAKES HIS HEAD NO',nexx:'FINDS THE CAMERA',
+ ranger:'SCANS THE ROAD',thorn:'HUNKERS',gvir:'GLOWERS',elder:'TREMBLES',oracle:'LOOKS AWAY, BORED',kael:'COILS LOWER',bobbys:'SIDE-EYE',byron:'LOOKS DOWN AT YOU',ruby:'BOUNCES',algo:'THE EYE SWEEPS',zeke:'TWITCHES',june:'SQUARES UP',brick:'SWAYS',gary:'NOTHING',beef:'WIGGLES',
+ cache:'BOPS TO IT',glenn:'PLAYS TO THE ROOM',trish:'JITTERS',vern:'SLOUCHES',desmond:'EYES YOUR FOOD',volt:'POSES',hank:'SQUINTS',merv:'HEAVES',todd:'LOOKS BOTH WAYS, UNSURE',pappy:'SHAKES, CHIN UP',mort:'NODS, HE KNEW',edric:'PEERS OVER THE GLASSES',ratchet:'SIDE-EYE',kyron:'TALKS TO THE CHAT',saphhy:'TILTS HER HEAD',feed:'JITTERS'};
+/* the windup for one of them: the form, then the tell */
+function windupOf(c,t,p,m){POSE.windup(t,p,m,windStyle(c));const f=WTELL[c.id];if(f)f(t,p,m)}
 /* the hitter's grip for this moment. Call after the pose is on and the body is placed. carry: walking up with it. */
 function batterGrip(ch,w,S,t,sq0,aim,carry,tap){if(!w)return;const sq=carry?0:Math.max(sq0,BIT.sq||0),bit=!carry&&BIT.e>0?BITS[BIT.k]:null;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
- let d=carry?[0,.3,.95]:(S.d?S.d(t):[-.45,.85,-.15]);const bx=-1,by=.06,bz=-aim*.28;d=[d[0]+(bx-d[0])*sq,d[1]+(by-d[1])*sq,d[2]+(bz-d[2])*sq];if(tap)d=[d[0]+(.12-d[0])*tap,d[1]+(-.95-d[1])*tap,d[2]+(.5-d[2])*tap];
+ const cst=carry?carryOf(ch.c):null;let d=carry?cst.d(t):(S.d?S.d(t):[-.45,.85,-.15]);const bx=-1,by=.06,bz=-aim*.28;d=[d[0]+(bx-d[0])*sq,d[1]+(by-d[1])*sq,d[2]+(bz-d[2])*sq];if(tap)d=[d[0]+(.12-d[0])*tap,d[1]+(-.95-d[1])*tap,d[2]+(.5-d[2])*tap];
  if(bit){const e=BIT.e;if(bit.dd){const a=bit.dd(BIT.u);d=bit.abs?[d[0]+(a[0]-d[0])*e,d[1]+(a[1]-d[1])*e,d[2]+(a[2]-d[2])*e]:[d[0]+a[0]*e,d[1]+a[1]*e,d[2]+a[2]*e]}else if(bit.d)d=[d[0]+(bit.d[0]-d[0])*e,d[1]+(bit.d[1]-d[1])*e,d[2]+(bit.d[2]-d[2])*e]}
- const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5)&&!(bit&&bit.one&&BIT.e>.25));
+ const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(carry&&cst.two&&h.type!=='one')||(h.type==='two'&&!carry&&(!S.one||sq>.5)&&!(bit&&bit.one&&BIT.e>.25));
  /* their own grip, until they square: then the top hand slides up the barrel like anybody's */
  const gs=h.type==='two'&&!h.fixed?(GRIP[ch.c.id]||{}):{},up=(gs.up||0)*(1-sq),lo=h.l+up,hi=h.rS+up+(gs.gap||0)*(1-sq),cr=gs.cross?1-sq:0,e=bit?BIT.e:0,k=bit?BIT.k:'',u=BIT.u;
  let rx=lerp(lerp(hi,lo,cr),h.rB,sq),lx=two?(h.type==='wide'?h.l:lerp(lo,hi,cr)):null,roll=0,twist=0;
@@ -862,7 +896,7 @@ function applyPose(ch,p,k){
  J.aL.rotation.set(c.aL,c.yL,c.zL);J.aR.rotation.set(c.aR,c.yR,c.zR);J.eL.rotation.x=c.eL;J.eR.rotation.x=c.eR;
  const lk=ch.skirt?.72:1;J.lL.rotation.set(c.lL*lk,0,c.oL);J.lR.rotation.set(c.lR*lk,0,c.oR);
  if(ch.skirt){const a=(c.lL+c.lR)/2*lk,d=Math.abs(c.lL-c.lR)*lk;ch.skirt.rotation.x=a*.6;ch.skirt.scale.z=1+d*.42+Math.abs(a)*.3;ch.skirt.scale.x=1+Math.abs(c.oL)*.5;ch.skirt.scale.y=1-clamp(-c.by*.9,0,.45)}J.kL.rotation.x=c.kL;J.kR.rotation.x=c.kR;
- if(J.gR){J.gR.quaternion.copy(GQ0);J.gL.quaternion.copy(GQ0);J.fR.position.y=J.fL.position.y=0;J.fR.scale.setScalar(1);J.fL.scale.setScalar(1);J.pR.position.y=J.pL.position.y=0;ch.gkR=ch.gkL=1}
+ if(J.gR){J.gR.quaternion.copy(GQ0);J.gL.quaternion.copy(GQ0);J.fR.position.y=J.fL.position.y=0;J.fR.scale.set(1,1,1);J.fL.scale.set(1,1,1);J.pR.position.y=J.pL.position.y=0;ch.gkR=ch.gkL=1}
 }
 /* fold all the plain coloured pieces under each joint into one mesh, so a body is a couple of dozen draws instead of a hundred */
 const VCM=rim(new T3.MeshLambertMaterial({vertexColors:true})),VCD=rim(new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide}));

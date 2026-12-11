@@ -112,7 +112,7 @@ class View{
   /* --- fielders --- */
   G.fld.forEach((f,i)=>{const m=this.model(di+':'+f.ch.id,f.ch),P=f.role==='P',C=f.role==='C',ws=windStyle(f.ch);zr(p);let face,k=ease,lift=0;m.expr='n';m.spd=0;m.exc=false;
    if(P&&(ph==='windup'||ph==='delivery'||ph==='flight'))m.noLook=true;
-   if(P&&ph==='windup'){POSE.windup(t,p,G.meter,ws);face=0;k=quick;m.expr='g';
+   if(P&&ph==='windup'){windupOf(f.ch,t,p,G.meter);face=0;k=quick;m.expr='g';
     /* the windup charges: sparks come up off the floor round the pitcher, more of them and whiter as it winds */
     if(Math.random()<.2+G.meter*.7){const a=Math.random()*6.28,r=.22+Math.random()*.4;this.burst(f.x+Math.cos(a)*r,.05,f.z+Math.sin(a)*r,1,G.meter>.9?'#ffffff':f.ch.col,.25,.4+G.meter*.35,.1+G.meter*.16,-2.5-G.meter*3.5)}}
    else if(P&&ph==='delivery'){POSE.deliver(t,p,G.pt/.3,ws);face=0;k=quick;m.expr='g'}
@@ -143,7 +143,7 @@ class View{
     const walkIn=ph==='intro'?clamp(G.pt/1.45,0,1):1,tap=ph==='intro'&&G.pt>1.45?Math.sin(clamp((G.pt-1.45)/.7,0,1)*Math.PI):0,want=(bt||(G.bunted&&(ph==='flight'||(ph==='call'&&G.pt<.35)))||(ph==='flight'&&G.plan&&!G.bunted&&G.u>=G.plan.u-.17/G.T))?1:0;
     m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?30:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
     if(res==='k'||(res==='walk'&&G.result.hb)){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';face=Math.PI*.75;held=false}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h';face=Math.PI*.75;held=false}
-    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;gait(r.ch,m.ph,p);p.aR=-.75;p.eR=-.7;p.zR=-.1;face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5;carry=true}
+    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;gait(r.ch,m.ph,p);carryOf(r.ch).a(p);face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5;carry=true}
     else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push,w?w.userData.hold.type:'none',ph==='flight'||ph==='delivery'||tap>0||(ph==='windup'&&G.meter>.5));if(tap>0){if(w){p.sp+=.42*tap;p.by-=.07*tap;p.aR+=(-.85-p.aR)*tap;p.eR+=(-.3-p.eR)*tap;p.hd-=.3*tap}else{zr(q);poseBy(CELEB,r.ch,'cheer')(t,q);for(const n of PK)p[n]+=(q[n]-p[n])*tap;m.exc=true}}face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n');
      if(this.supT&&t<this.supT){p.by-=.09;p.sp-=.24;p.hd=(p.hd||0)+.35;p.bx=(p.bx||0)+Math.sin(t*40)*.022;m.expr='g'}}
     if(ph==='call'&&G.lastStrike==='look'&&G.pt<.9)p.hy+=Math.sin(t*15)*.45;m.noLook=true;applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:.6);this.batPos={x,z,s:m.s};
@@ -217,7 +217,7 @@ class View{
  syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const duet=this.duet&&CHX[c.opp],ph=(t-this.stageT)%(duet?11:14.4);m.expr='n';m.exc=false;let face=.25+Math.sin(t*.5)*.2,S=null,sq=0;
   if(ph<1.5){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<3.2)poseBy(IDLEP,c,'idle')(t,p);
   else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0,this.weapon(c)?this.weapon(c).userData.hold.type:'none',sq>0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
-  else if(ph<11){POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g';face=.25}
+  else if(ph<11){windupOf(c,t,p,clamp((ph-8.6)/1.6,0,1));m.expr='g';face=.25}
   else if(ph<12.7){m.ph=(m.ph||0)+dt*7;gait(c,m.ph,p);face=.9}
   else{poseBy(MOPE,c,'sad')(t,p);m.expr='s'}
   const w=this.weapon(c);if(w&&!S&&w.parent)w.parent.remove(w);
@@ -225,13 +225,13 @@ class View{
   if(duet){const o=CHX[c.opp],n=this.model('stage:'+o.id,o),q=this._p2||(this._p2=zero());for(const k of PK)q[k]=0;n.expr='n';n.exc=false;let nf=-.75;
    if(ph<1.5){poseBy(MOPE,o,'sad')(t,q);n.expr='s'}else if(ph<3.2){poseBy(IDLEP,o,'idle')(t+1.3,q);this.talkId=Math.floor(t*.9)%2?c.id:o.id;this.talkT=t+.3}
    else if(ph<5.2){watchPose(o,1,{side:'def',ph:'windup',n:Math.floor(this.stageT)},t,q)}
-   else{POSE.windup(t,q,clamp((ph-5.2)/1.6,0,1),windStyle(o));n.expr='g';nf=-1.0}
+   else{windupOf(o,t,q,clamp((ph-5.2)/1.6,0,1));n.expr='g';nf=-1.0}
    applyPose(n,q,Math.min(1,dt*12));this.put(n,.62,-2.75,nf,.25);n.root.position.y=0;animExtras(n,t,dt,0,false)}}
  /* behind the other menus the room is not empty: a pitcher throwing to a hitter, the rest standing about. Who they are changes every so often. */
  syncAmbient(dt){if(!this.ar||!ROSTER[0].st)return;const t=this.t,A=this.ar.A,slot=Math.floor(t/26);if(this.ambSlot!==slot||!this.amb){this.ambSlot=slot;for(const k in this.models)if(k.indexOf('amb:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}
     const pool=ROSTER.slice().sort(()=>Math.random()-.5);this.amb=pool.slice(0,6)}
   const p=this._p||(this._p=zero());this.amb.forEach((c,i)=>{const m=this.model('amb:'+c.id,c);for(const k of PK)p[k]=0;m.expr='n';m.exc=false;m.root.position.y=0;const cy=(t+i)%7;
-   if(i===0){if(cy<2.4){POSE.windup(t,p,clamp(cy/2,0,1),windStyle(c));m.expr='g'}else if(cy<2.8)POSE.deliver(t,p,(cy-2.4)/.3,windStyle(c));else(SIG[c.id]||POSE.idle)(t,p);applyPose(m,p,Math.min(1,dt*14));this.put(m,0,MOUND.z,0,1)}
+   if(i===0){if(cy<2.4){windupOf(c,t,p,clamp(cy/2,0,1));m.expr='g'}else if(cy<2.8)POSE.deliver(t,p,(cy-2.4)/.3,windStyle(c));else(SIG[c.id]||POSE.idle)(t,p);applyPose(m,p,Math.min(1,dt*14));this.put(m,0,MOUND.z,0,1)}
    else if(i===1){const w=this.weapon(c),cz=(t)%7,sq=cz>2.5&&cz<3.3?clamp((cz-2.5)/.2,0,1)*clamp((3.3-cz)/.25,0,1):0,S=batterPose(c,t,p,sq,0,0,w?w.userData.hold.type:'none',sq>0);applyPose(m,p,Math.min(1,dt*12));this.put(m,BOX.x,BOX.z,Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2,1);if(w)batterGrip(m,w,S,t,sq,0,false);m.expr=sq>.5?'g':(S.fx||'n')}
    else{const k=watchPose(c,i,{side:i%2?'off':'def',ph:(t%7)<3.3?'windup':'select',n:slot},t,p);m.expr=k==='tense'?'g':'n';applyPose(m,p,Math.min(1,dt*10));const sd=i%2?1:-1,x=sd*(A.hw-(sd>0?.62:1.7)),z=sd>0?-.7-(i>>1)*.95:.3-(i>>1)*.8;this.put(m,x,z,k?Math.atan2(-x,.3-z):-sd*(Math.PI/2+.35),.15)}
    animExtras(m,t,dt,0,false)})}
