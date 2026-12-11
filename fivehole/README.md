@@ -10,6 +10,15 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.63 — skater types: everyone skates and plays their own way
+NHL 14 sorts skaters into builds (sniper, playmaker, power forward, grinder, enforcer, two-way). Ours now do the same, in our own way, with eight types. Everyone in the cast has one, picked by hand from who they are, and it shows on their card.
+- **Each type has its own stride.** Speedsters (Louie, Ruby, Brick, Trish) are low with quick short pushes and pumping arms. Enforcers (Ben Gvir, Byron, Hank, Big Merv...) are upright, slow and long with the shoulders rolling. Power forwards (Gary, Lil Bottie, King Bibi) take long heavy strides. Grinders (Marcus, Derek, Beef, Bobby Ratchet) are low and choppy. Snipers glide calm and tall. Danglers roll the shoulders over the puck. Playmakers skate head up, and it swivels when they carry.
+- **And a bit that's only theirs.** On top of the type, each skater's tempo, lean, knee bend, arm swing and stance are nudged a little, so two snipers still don't move alike.
+- **The computer plays to type.** Snipers shoot more and pass less, playmakers look for the pass, danglers try more moves, enforcers, grinders and power forwards throw more checks and deke less.
+- Two new styles for your own skater in the creator: POWER FORWARD and GRINDER. Your own skater moves like the style you picked.
+
+Checked on the test rig with side-on pictures of four types at full speed, and `ty63.js`.
+
 ## v0.62 — the blade is on the puck, and skaters stand over their skates
 You said the puck floats off the stick and the bodies move funny. Filmed the carry up close from the side, the front and behind, and found two things:
 - **The stick was too short on screen.** When the bodies got taller (v0.55) the stick the hands hold got longer, but the stick that gets drawn didn't, so the blade stopped about a puck and a half short of the puck on every carry, pass and shot. The drawn stick is now the full length: the blade sits on the puck.

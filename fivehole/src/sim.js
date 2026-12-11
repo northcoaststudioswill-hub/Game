@@ -487,7 +487,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
    if(no&&!(A.visT>0)&&nd<30&&nd>7&&(no.x-p.x)*d>2&&p.x*d<10&&hyp(p.x+d*GX,p.z)>44&&p.st==='skate'&&p.attr.hnd>45&&Math.random()<.4*ai){const sd=no.z>p.z?-1:1;A.visT=.7+Math.random()*.5;A.vtx=p.x-d*22;A.vtz=clamp(p.z+sd*16,-GW*.8,GW*.8)}if(p.lax>0){A.tx=d*(GX-16);A.tz=clamp(p.z*.4,-10,10);A.turbo=false}
    const ahead=opp.some(q=>(q.x-p.x)*d>0&&(q.x-p.x)*d<46&&Math.abs(q.z-p.z)<11);
    if(p.lax>0){}else if(GM.t-p.mvT<.45&&dg<80&&(gx-p.x)*d>8&&Math.random()<.7*ai){p.aimZ=aimZ(p);I.wrist=true}else if(p.juice>=100&&dg<115&&(gx-p.x)*d>10){I.sup=true}
-   else if(dg<104&&(gx-p.x)*d>12&&A.shootT<=0&&Math.random()<(dg<58?.85:nd<16?.55:laneClear(p,{x:gx,z:clamp(p.z*.2,-6,6)},opp.filter(q=>!q.goalie))?.42:.14)*(.5+.5*ai)){const r=Math.random(),far=dg>70;
+   else if(dg<104&&(gx-p.x)*d>12&&A.shootT<=0&&Math.random()<(dg<58?.85:nd<16?.55:laneClear(p,{x:gx,z:clamp(p.z*.2,-6,6)},opp.filter(q=>!q.goalie))?.42:.14)*(.5+.5*ai)*(1+tyAI(p).sh)){const r=Math.random(),far=dg>70;
     if(!far&&r<.22){p.aimZ=aimZ(p);I.wrist=true}                                      /* snap it off the rush */
     else if(far&&nd>20&&r<.45){A.sk=2;A.shootT=rnd(.5,.75);I.bHeld=true;p.autoAim=true}  /* time and room: load up the slapper */
     else{A.sk=r<.75?1:0;A.shootT=rnd(.12,.5)*(dg<50?.6:1);I.bHeld=true;p.autoAim=true}}
@@ -497,8 +497,8 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
     /* v0.31 the set-up: in their zone, a mate alone in the slot with a clear lane gets it, for the one-timer */
     else if((p.x*d>=BLX)&&Math.random()<.3+.3*ai){for(const m of ms){const[,md]=near(m,opp),mg=hyp(gx-m.x,m.z);if(md>14&&mg<52&&mg<dg-8&&(gx-m.x)*d>6&&laneClear(p,m,opp)){open=m;break}}}
     if(open){}else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0)+(m.pers==='call'?16:0);if(md>(m.pers==='call'?13:17)&&sc>bs+18){bs=sc;open=m}}}
-    if(open&&(caller||Math.random()<.35+.5*ai)){p.passTo=open;I.a=true}
-    else if(no&&nd<20&&(no.x-p.x)*d>-2&&(p.cdD<=0||p.cdM<=0)&&Math.random()<.65*ai){if(!aiMove(p,I,no)){const f=fwd(p),sd=sgn((no.x-p.x)*f[1]-(no.z-p.z)*f[0])||1;if(p.attr.hnd>55&&Math.random()<.4){I.cut=-sd;I.cutK=Math.random()<.18?'pull':'cut'}else if(p.cdD<=0)I.sp=true}}
+    if(open&&(caller||Math.random()<.35+.5*ai+tyAI(p).ps)){p.passTo=open;I.a=true}
+    else if(no&&nd<20&&(no.x-p.x)*d>-2&&(p.cdD<=0||p.cdM<=0)&&Math.random()<.65*ai*(1+tyAI(p).dk)){if(!aiMove(p,I,no)){const f=fwd(p),sd=sgn((no.x-p.x)*f[1]-(no.z-p.z)*f[0])||1;if(p.attr.hnd>55&&Math.random()<.4){I.cut=-sd;I.cutK=Math.random()<.18?'pull':'cut'}else if(p.cdD<=0)I.sp=true}}
     let tz=clamp(p.z+(no&&nd<30?sgn(p.z-no.z||A.lat)*24:0),-RZ+16,RZ-16);if(dg<110)tz=clamp(tz*.5,-26,26);
     A.tx=d*(GX-30);A.tz=tz;if((gx-p.x)*d<24){A.tx=d*(GX-60);A.tz=sgn(p.z||1)*8}A.turbo=!ahead&&p.stam>35&&dg>70;
     /* v0.31 the cycle: pinned low with a stick on you and nothing on, curl back up the wall and come again */
@@ -518,7 +518,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
      if(!own.goalie&&vg>14&&gs>3&&og>55&&dd>12&&(g0||Math.random()<.55+.4*ai)){A.gap=1;const G=clamp(6+vg*.1,8,16)*clamp((og-20)/80,.5,1);A.tx=own.x+u[0]*G;A.tz=own.z+u[1]*G;A.turbo=false}else A.gap=0}
     /* v0.56 a shooter winding up with me in the lane: drop to block it, held for a beat */
     if(own.st==='wind'&&dd<38&&dd>6&&!(A.blkCd>GM.t)&&p.st==='skate'){A.blkCd=GM.t+2.5;const lx=gxo-own.x,lz=-own.z,ll=hyp(lx,lz)||1,ax=(p.x-own.x)*lx/ll+(p.z-own.z)*lz/ll,off=Math.abs((p.x-own.x)*lz/ll-(p.z-own.z)*lx/ll);if(ax>4&&off<7&&Math.random()<.25+.45*ai){dropBlock(p);p.blkUntil=GM.t+rnd(.5,1.1)}}
-    if(dd<15){const r=Math.random();if(r<.5*ai+.12&&p.cdP<=0)I.bDown=true;else if(r>.72&&dd<12&&p.cdC<=0&&(GM.ruckus||ai>.5))I.sp=true}}
+    if(dd<15){const r=Math.random();if(r<.5*ai+.12&&p.cdP<=0)I.bDown=true;else if(r>.72-tyAI(p).ht&&dd<12&&p.cdC<=0&&(GM.ruckus||ai>.5))I.sp=true}}
    else{const gxo=-d*GX,deep=own.x*-d>BLX;if(p.slot===2||mine.length<3){const k=deep?.32:.45;A.tx=gxo+(own.x-gxo)*k;A.tz=own.z*(deep?.3:.45)}
     else{const o=opp.filter(q=>q!==own).sort((a,b)=>dist(a,{x:gxo,z:0})-dist(b,{x:gxo,z:0}))[0];if(o){A.tx=o.x+(gxo-o.x)*.22;A.tz=o.z*.8+own.z*.08;A.turbo=dist(p,{x:A.tx,z:A.tz})>45&&p.stam>40}else{A.tx=gxo+d*50;A.tz=0}}}}
   else{ /* loose */

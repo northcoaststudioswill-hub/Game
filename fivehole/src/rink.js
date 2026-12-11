@@ -25,7 +25,27 @@ const MODES={
 const LADDER={PL:['desmond','vern','hank','trish','brick','glenn'],MB:['corbin','gasguy','ranger','mama','marcus','bottie']};
 const LADOVR=[-10,-5,0,5,10,16];
 const STYLES=[['SNIPER','sht','hnd','Picks corners.'],['DANGLER','hnd','spd','Hands like a pickpocket.'],['SPEEDSTER','spd','sta','First to every puck.'],
- ['ENFORCER','chk','sht','Finishes every check.'],['PLAYMAKER','pas','hnd','Sees it early.'],['TWO-WAY','sta','chk','Does all of it. Complains about none of it.']];
+ ['ENFORCER','chk','sht','Finishes every check.'],['PLAYMAKER','pas','hnd','Sees it early.'],['TWO-WAY','sta','chk','Does all of it. Complains about none of it.'],
+ ['POWER FORWARD','sht','chk','Goes through you to get to the net.'],['GRINDER','chk','sta','Lives in the corners.']];
+/* v0.63 every type skates its own way and plays its own way.
+   look: tp stride tempo, sr stride length, ln lean, kn knee bend, ar arm swing, rl shoulder roll, hd head (minus is up), wd stance width, sw head on a swivel
+   play (the computer): sh shoots more, ps passes more, dk dekes more, ht hits more */
+const TYAN=[{tp:.94,sr:1,ln:-.05,kn:0,ar:.8,rl:.8,hd:-.05,wd:0},{tp:1.06,sr:.94,ln:.02,kn:.1,ar:1,rl:1.55,hd:-.06,wd:.03},{tp:1.3,sr:.88,ln:.1,kn:.15,ar:1.4,rl:1.1,hd:0,wd:-.02},
+ {tp:.8,sr:1.14,ln:-.13,kn:-.1,ar:1.2,rl:1.8,hd:-.1,wd:.08},{tp:.98,sr:1,ln:-.08,kn:0,ar:.85,rl:.9,hd:-.14,wd:0,sw:1},{tp:1,sr:1,ln:0,kn:0,ar:1,rl:1,hd:0,wd:0},
+ {tp:.87,sr:1.22,ln:.06,kn:.06,ar:1.15,rl:1.35,hd:.02,wd:.05},{tp:1.2,sr:.8,ln:.08,kn:.17,ar:1,rl:1.2,hd:.03,wd:.04}];
+const TYAI=[{sh:.3,ps:-.1,dk:0,ht:-.08},{sh:0,ps:-.1,dk:.35,ht:-.08},{sh:.05,ps:-.05,dk:.1,ht:-.04},{sh:-.1,ps:0,dk:-.3,ht:.2},{sh:-.2,ps:.15,dk:0,ht:-.06},{sh:0,ps:0,dk:0,ht:0},{sh:.15,ps:-.05,dk:-.15,ht:.1},{sh:-.05,ps:.05,dk:-.2,ht:.14}];
+/* the cast, by hand, from who they are (LORE.md): 0 sniper 1 dangler 2 speedster 3 enforcer 4 playmaker 5 two-way 6 power forward 7 grinder */
+const TYCAST={will:0,erin:4,marcus:7,louie:2,bottie:6,bibi:6,mama:5,corbin:1,derek:7,gasguy:3,nexx:1,ranger:5,thorn:3,gvir:3,elder:4,oracle:5,kael:0,bobbys:5,byron:3,ruby:2,algo:4,zeke:0,june:0,brick:2,gary:6,beef:7,cache:0,
+ glenn:4,trish:2,vern:5,desmond:1,volt:1,hank:3,merv:3,todd:5,pappy:4,mort:1,edric:4,ratchet:7,kyron:5,saphhy:0,feed:4};
+let TYMEAN=null;
+/* which type a member of the cast is: where their numbers stand out from the rest of the cast (or ch.type says) */
+function typeOf(ch){if(!ch)return 5;if(ch.id==='me'||ch.id==='custom')return clamp(S.style|0,0,STYLES.length-1);if(ch._ty!==undefined)return ch._ty;const base=Object.getPrototypeOf(ch);if(base&&base.id===ch.id&&base!==Object.prototype)return ch._ty=typeOf(base);
+ if(ch.type!==undefined)return ch._ty=ch.type;if(TYCAST[ch.id]!==undefined)return ch._ty=TYCAST[ch.id];if(!TYMEAN){TYMEAN={};const L=CH.filter(c=>c.side),n=Math.max(1,L.length);for(const k of ATTR){const m=L.reduce((s,c)=>s+chAttr(c)[k],0)/n,sd=Math.sqrt(L.reduce((s,c)=>s+(chAttr(c)[k]-m)**2,0)/n)||1;TYMEAN[k]=[m,sd]}}
+ const a=chAttr(ch),z=k=>(a[k]-TYMEAN[k][0])/TYMEAN[k][1]*(k==='pas'||k==='hnd'?.7:1);let b=5,bs=-1e9;STYLES.forEach((T,i)=>{const sc=z(T[1])+z(T[2])*.6+((hashS(ch.id+'ty')>>>(i*3))&7)*.04;if(sc>bs){bs=sc;b=i}});return ch._ty=b}
+/* the look for one skater: their type, plus a little that is only theirs */
+function skStyle(ch){if(!ch)return TYAN[5];const me=ch.id==='me'||ch.id==='custom';if(ch._sy&&!me)return ch._sy;const T=TYAN[typeOf(ch)],h=hashS((ch.id||'x')+'sk'),q=n=>(((h>>>n)&15)/7.5-1);
+ const y={tp:T.tp*(1+.06*q(0)),sr:T.sr*(1+.07*q(4)),ln:T.ln+.035*q(8),kn:T.kn+.05*q(12),ar:T.ar*(1+.16*q(16)),rl:T.rl*(1+.15*q(20)),hd:T.hd+.04*q(24),wd:T.wd+.02*q(28),sw:T.sw||0};if(!me)ch._sy=y;return y}
+const tyAI=p=>p&&p.ch?TYAI[typeOf(p.ch)]:TYAI[5];
 const STICKS=[
  {id:'st0',n:'THE TWIG',c:'#b08850',c2:'#e8e0d0',cost:0,rank:0,buff:{}},
  {id:'st1',n:'GAS-N-GO SPECIAL',c:'#c83030',c2:'#ffffff',cost:150,rank:0,buff:{sht:2}},
@@ -203,12 +223,13 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
  else if(w>.05){const ct=Math.abs(turn)>.35?(Math.abs(turn)-.35)/.65:0;
   const gl=Sx.gl||0,bu=Sx.bu||0,ws=w*(1-.8*gl)+.35*bu;
   /* v0.44 three gaits. Cruising: upright, short pushes, head up. Flying: knees deep, every push long and full, the shoulders and the free arm driving it */
-  const fk=clamp((sp-55)/22,0,1)+.35*boost*(1-clamp((sp-55)/22,0,1)),sk=clamp((32-sp)/18,0,1)*(1-bu);const ws2=ws*(1+.2*fk)*(1-.32*sk);
+  const fk=clamp((sp-55)/22,0,1)+.35*boost*(1-clamp((sp-55)/22,0,1)),sk=clamp((32-sp)/18,0,1)*(1-bu);const SY=skStyle(f.ch),ws2=ws*(1+.2*fk)*(1-.32*sk)*SY.sr;
   strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:0);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:0);
-  const sn=Math.sin(ph);P.rr=-.1*ws2*sn+turn*.45*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk);P.ry=Math.abs(Math.cos(ph))*.45*ws2;
+  const sn=Math.sin(ph);P.rr=-.1*ws2*sn*SY.rl+turn*.45*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk)*SY.rl;P.ry=Math.abs(Math.cos(ph))*.45*ws2;
+  P.cx+=SY.ln*w;P.rp+=SY.ln*.35*w;P.lk+=SY.kn*w;P.rk+=SY.kn*w;P.lhx+=SY.kn*.5*w;P.rhx+=SY.kn*.5*w;P.hx+=SY.hd*w;P.lhz+=SY.wd;P.rhz+=SY.wd;
   P.rp+=.05*fk-.05*sk;P.cx+=.06*fk-.07*sk;P.hx+=.13*sk-.05*fk;P.lk+=.22*fk;P.rk+=.22*fk;
   /* the free arm swings with the opposite leg, longer when you're flying, pumping on a start */
-  P.rsx=.35+(.75+.4*boost+.6*bu+.45*fk)*ws2*sn;P.re=.5+.3*w+.25*fk;P.rsz=.22+.12*fk;P.lsx=.9-.25*ws2*sn;
+  P.rsx=.35+(.75+.4*boost+.6*bu+.45*fk)*ws2*sn*SY.ar;if(SY.sw&&f.has)P.hy+=Math.sin(t*1.9+sd)*.4;P.re=.5+.3*w+.25*fk;P.rsz=.22+.12*fk;P.lsx=.9-.25*ws2*sn;
   /* cruising, now and then: a coast on one skate, the other trailing off the ice behind */
   if(sk>.35&&!f.has&&st==='skate'&&!(Sx.stopT>0)){const cyc=t*.8+sd*3,u=cyc%6;if(u<1.7){const k=Math.sin(u/1.7*3.1416)*sk,g=Math.floor(cyc/6)%2?'l':'r',o=g==='l'?'r':'l';
    ov(P,k,{[g+'hx']:h,[g+'k']:h*1.85,[g+'hz']:.12,[g+'hy']:0,[o+'hx']:h-.75,[o+'k']:.55,[o+'hz']:.22,[o+'hy']:-.2,rr:(g==='l'?-1:1)*.1,pt:0,cy:0,ry:0})}}
@@ -411,7 +432,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
   const sp=f.spd!==undefined?f.spd:Sx.sp,ac=(sp-(Sx.lsp===undefined?sp:Sx.lsp))/dt;Sx.lsp=sp;Sx.ac=lerp(Sx.ac||0,ac,clamp(dt*10,0,1));
   const vf0=(f.vx||0)*Math.sin(f.yaw)+(f.vz||0)*Math.cos(f.yaw);if(f.hs){if(!(Sx.stopT>0))Sx.stopB=0;Sx.stopS=f.hs;Sx.stopT=.34}else if(Sx.ac<-95&&!f.goalie&&(f.st==='skate'||!f.st)&&(Sx.stopT>0?sp>8:sp>26&&Sx.t-(Sx.stopE||-9)>.7)){if(!(Sx.stopT>0)){Sx.stopS=Math.random()<.5?-1:1;Sx.stopB=Sx.dm!==undefined?(Sx.dm<0?1:0):(vf0<-10?1:0)}Sx.stopT=.34}else if(Sx.stopT>0){Sx.stopT-=dt;if(Sx.stopT<=0)Sx.stopE=Sx.t}}
  Sx.yaw=f.yaw;if(f.spd!==undefined)Sx.sp=f.spd;
- if(dt>0&&!f.goalie){Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));Sx.bu=lerp(Sx.bu||0,f.burst&&(Sx.ac||0)>30?1:0,clamp(dt*6,0,1));if(Sx.bu>.15)Sx.ph+=dt*5.5*Sx.bu}
+ if(dt>0&&!f.goalie){if(Sx.sp>4)Sx.ph+=dt*(4+Sx.sp*.09)*(skStyle(f.ch).tp-1);Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));Sx.bu=lerp(Sx.bu||0,f.burst&&(Sx.ac||0)>30?1:0,clamp(dt*6,0,1));if(Sx.bu>.15)Sx.ph+=dt*5.5*Sx.bu}
  const fast=f.goalie||f.st&&f.st!=='skate'&&f.st!=='stand'&&f.st!=='box',P=hockeyPose(f,Sx);
  aSpring(Sx,P,dt,fast?900:420,fast?40:28);
  const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE):SKALE);

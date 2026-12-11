@@ -1864,3 +1864,19 @@ knees, head down, stick slapped on the ice.
 
 ### British football commentary
 - Nigel, all of him.
+
+
+## Skater types (v0.63)
+
+Every skater has a type. It sets how they stride and, for the computer, how they play.
+
+| Type | Who | The stride | The play |
+|---|---|---|---|
+| SNIPER | Will, Kael Brennick, Zeke, June, Lil Cache, Saphhy | calm, tall, gliding | shoots first |
+| DANGLER | Corbin, Nexx, Desmond, Volt, Mort the Oracle | shoulders rolling over the puck | tries the move |
+| SPEEDSTER | Louie, Ruby, Brick, Trish | low, quick short pushes, arms pumping | goes |
+| ENFORCER | Gas Guy, Old Thornback, Ben Gvir, Byron Pains, Hank, Big Merv | upright, slow, long, shoulders rolling | finishes the check |
+| PLAYMAKER | Erin, The Elder, The Algorithm, Mayor Glenn, Pappy, Edric Sorrel, The Feed | head up and on a swivel | looks for the pass |
+| TWO-WAY | Mama, Ranger, The Oracle, Bobby Screwdriver, Vern, Officer Todd, Kyron Strains | plain and tidy | a bit of everything |
+| POWER FORWARD | Lil Bottie, King Bibi, Gary | long heavy strides | shoots and hits, no dekes |
+| GRINDER | Marcus, Derek, Beef, Bobby Ratchet | low and choppy | hits, chips it to a mate |

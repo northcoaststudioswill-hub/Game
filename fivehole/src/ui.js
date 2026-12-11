@@ -84,7 +84,7 @@ function drawPick(m,top){const g=pickGeom(m);hx.fillStyle='rgba(7,5,14,.72)';hx.
  /* the card */
  const ch=Math.max(70,g.gy-44),cw=Math.min(VW-16,330),cx=(VW-cw)/2,cy=36;panel(cx,cy,cw,ch,'#1d1530',sideCol(c.side));
  const ps=Math.min(ch-10,84);portraitAt(id,cx+5,cy+5,ps);const tx=cx+ps+12,tw_=cw-ps-18;
- fitText(c.n,tx,cy+5,3,tw_,'#fff');fitText(sideName(c.side)+' · '+ovrOf(a)+' OVR',tx,cy+22,1,tw_,sideCol(c.side));
+ fitText(c.n,tx,cy+5,3,tw_,'#fff');fitText(sideName(c.side)+' · '+STYLES[typeOf(c)][0]+' · '+ovrOf(a)+' OVR',tx,cy+22,1,tw_,sideCol(c.side));
  const L=wrapPx(c.tag||'',tw_,1).slice(0,2);L.forEach((s,i)=>text(s,tx,cy+33+i*9,1,'#a8a0c0',null));
  let by=cy+33+L.length*9+3;const half=tw_/2-4;ATTR.forEach((k,i)=>{const bx=tx+(i%2)*(half+8),yy=by+((i/2)|0)*11;if(yy+8>cy+ch)return;text(ATTRN[k].slice(0,3),bx,yy,1,'#d8d4e6',null);bar(bx+24,yy+2,half-46,5,a[k]/99,'#58a8f8');rtext(String(a[k]),bx+half,yy,1,'#ffd94d',null)});
  if(c.su&&by+38<cy+ch)fitText('SUPER: '+c.su.n,tx,by+35,1,tw_,'#ffd94d');
