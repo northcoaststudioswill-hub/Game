@@ -700,6 +700,25 @@ export const CLIPS = {
     [1.2, { ...CARRY, spine2: [-.1, 0, 0], chest: [-.12, 0, 0], clavL: [0, 0, .16], clavR: [0, 0, -.16], head: [-.2, 0, 0], py: .02 }, 'io'],
     [1.8, { ...CARRY, spine2: [-.1, 0, 0], chest: [-.12, 0, 0], clavL: [0, 0, .16], clavR: [0, 0, -.16], head: [-.22, 0, 0], py: .02 }, 'io'],
     [2.7, { ...CARRY, spine2: [.08, 0, 0], chest: [.1, 0, 0], head: [.22, 0, 0], py: -.025 }, 'io'], [3.4, { ...CARRY }, 'io']] },
+  // camp idles, for anyone: these add to however the person already stands
+  npcBreath: { dur: 3.4, keys: [[0, {}], [1.3, { spine2: [-.08, 0, 0], chest: [-.1, 0, 0], clavL: [0, 0, .12], clavR: [0, 0, -.12], head: [-.16, 0, 0], py: .015 }, 'io'], [2.6, { chest: [.07, 0, 0], head: [.14, 0, 0], py: -.015 }, 'io'], [3.4, {}, 'io']] },
+  npcShift: { dur: 3.6, keys: [[0, {}], [.9, { pelvis: [0, 0, .07], spine1: [0, .12, -.06], head: [.05, .5, 0], thighL: [0, 0, -.05] }, 'io'], [2.2, { pelvis: [0, 0, .07], spine1: [0, .16, -.06], head: [-.05, .62, .04], thighL: [0, 0, -.05] }, 'io'], [3.6, {}, 'io']] },
+  // lifting a hand lantern out in front to see by it
+  lampLift: { dur: 3.4, keys: [[0, {}], [.8, { uarmR: [-.95, 0, -.1], farmR: [.75, 0, 0], head: [-.08, -.2, 0], chest: [0, -.1, 0] }, 'io'], [2.3, { uarmR: [-1.05, 0, -.14], farmR: [.85, 0, 0], head: [-.1, .25, 0], chest: [0, .08, 0] }, 'io'], [3.4, {}, 'io']] },
+  // Pell at the bench: both hands up and working at something small, head down over it
+  tinker: { dur: 4.2, keys: [[0, {}],
+    [.7, { uarmL: [-.75, 0, -.25], uarmR: [-.75, 0, .25], farmL: [-1.2, 0, 0], farmR: [-1.2, 0, 0], handL: [.2, .5, 0], handR: [.2, -.5, 0], head: [.42, 0, 0], chest: [.1, 0, 0] }, 'io'],
+    [1.3, { uarmL: [-.78, 0, -.22], uarmR: [-.7, 0, .3], farmL: [-1.25, 0, 0], farmR: [-1.1, 0, 0], handL: [.3, .4, 0], handR: [-.3, -.7, .4], head: [.45, .06, 0], chest: [.1, 0, 0] }, 'io'],
+    [1.9, { uarmL: [-.75, 0, -.25], uarmR: [-.8, 0, .22], farmL: [-1.2, 0, 0], farmR: [-1.28, 0, 0], handL: [.2, .5, 0], handR: [.4, -.3, -.4], head: [.44, -.05, 0], chest: [.1, 0, 0] }, 'io'],
+    [2.6, { uarmL: [-.78, 0, -.22], uarmR: [-.7, 0, .3], farmL: [-1.25, 0, 0], farmR: [-1.1, 0, 0], handL: [.3, .4, 0], handR: [-.3, -.7, .4], head: [.45, .06, 0], chest: [.1, 0, 0] }, 'io'],
+    [3.3, { uarmL: [-.9, 0, -.2], uarmR: [-.4, 0, .15], farmL: [-1.5, 0, 0], farmR: [-.6, 0, 0], handL: [-.2, .2, 0], head: [.3, .2, 0], chest: [.06, 0, 0] }, 'io'], [4.2, {}, 'io']], gripR: u => u > .15 && u < .8 ? .66 : 0, gripL: u => u > .15 && u < .8 ? .34 : 0 },
+  // Sable with her book: the left hand holds it open, the right writes a line and stops to look up
+  jot: { dur: 4.4, keys: [[0, {}],
+    [.7, { uarmL: [-.7, 0, -.3], farmL: [-1.3, 0, 0], handL: [-.5, .6, 0], uarmR: [-.75, 0, .35], farmR: [-1.3, 0, 0], handR: [.3, -.4, 0], head: [.4, .12, 0], chest: [.08, 0, 0] }, 'io'],
+    [1.2, { uarmL: [-.7, 0, -.3], farmL: [-1.3, 0, 0], handL: [-.5, .6, 0], uarmR: [-.72, 0, .42], farmR: [-1.28, 0, 0], handR: [.35, -.2, .2], head: [.42, .14, 0], chest: [.08, 0, 0] }, 'io'],
+    [1.7, { uarmL: [-.7, 0, -.3], farmL: [-1.3, 0, 0], handL: [-.5, .6, 0], uarmR: [-.76, 0, .3], farmR: [-1.32, 0, 0], handR: [.3, -.5, -.2], head: [.42, .1, 0], chest: [.08, 0, 0] }, 'io'],
+    [2.2, { uarmL: [-.7, 0, -.3], farmL: [-1.3, 0, 0], handL: [-.5, .6, 0], uarmR: [-.72, 0, .42], farmR: [-1.28, 0, 0], handR: [.35, -.2, .2], head: [.42, .14, 0], chest: [.08, 0, 0] }, 'io'],
+    [3.1, { uarmL: [-.65, 0, -.3], farmL: [-1.25, 0, 0], handL: [-.5, .6, 0], uarmR: [-.5, 0, .3], farmR: [-1.0, 0, 0], head: [-.12, -.5, 0], chest: [0, -.15, 0] }, 'io'], [4.4, {}, 'io']], gripR: u => u > .12 && u < .75 ? .66 : 0 },
   warmHand: {
     dur: 3.4, keys: [
       [0, { ...CARRY }],

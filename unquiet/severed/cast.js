@@ -108,7 +108,7 @@ export const CAST = [
     hoodUp(c, [.06, .17, .18]),
     { t: .012, col: [.5, .28, .13], kind: 1, extra: [c.headEl(.0)], noBody: true, reg: (x, y, z) => Math.max(c.hc.y - .135 * c.hs - y, y - (c.hc.y - .012 * c.hs)), fold: (x, y, z) => wr(x, y, z, .003) + .026 }],
     pers: { cad: 1.5, stride: .5, arm: .7, head: .45, slouch: 0, asym: .05, breath: .2, armRest: .6, elbow: .2, turn: 6, walk: 2.4, tilt: 0, restless: .3, hold: 1 },
-    echo: { base: 0, cols: [[.1, .5, .45], [.08, .3, .3]], add: true, stable: .4 }, fidget: 'lookOut'
+    echo: { base: 0, cols: [[.1, .5, .45], [.08, .3, .3]], add: true, stable: .4 }, fidget: ['lookOut', 'lampLift', 'npcBreath', 'npcShift', 'lampLift']
   },
   {
     name: 'Hollis', H: 2.0, sw: .92, hw: .95, mass: .9, arm: 1.06, skin: [.82, .8, .76], tintFace: .9, boots: [.03, .03, .03],
@@ -141,7 +141,7 @@ export const CAST = [
     jacket(c, [.2, .18, .16], { t: .012, sleeve: .5, open: .045, colFn: (x, y, z) => n3(x * 9 + 2, y * 9, z * 9) > .62 ? [.34, .16, .08] : [.2, .18, .16], tape: (x, y, z) => band(y, .66 * c.H, .012 * c.H) * band(x, -.06 * c.H, .03 * c.H) * (z > 0 ? 1 : 0) }),
     { t: 0, noBody: true, col: [.07, .42, .42], kind: 1, extra: [EL(B.chest, V(0, .842 * c.H, .004 * c.H), V(.068 * c.H, .03 * c.H, .066 * c.H)), RC(B.scarf1, c.J.scarf1, c.J.scarf2, .03, .024, 1, .5), RC(B.scarf2, c.J.scarf2, c.J.scarf2.clone().add(V(.005, -.1 * c.H, 0)), .024, .02, 1, .45)], reg: () => -1, fold: (x, y, z) => wr(x, y, z, .007) }],
     pers: { cad: 2.1, stride: .55, arm: 1.1, head: 1.2, slouch: .02, asym: -.1, breath: .28, armRest: .6, elbow: .3, turn: 11, walk: 2.6, tilt: -.06, restless: .8 },
-    echo: { base: 0, cols: [[.1, .55, .5], [.7, .35, .1]], add: true }
+    echo: { base: 0, cols: [[.1, .55, .5], [.7, .35, .1]], add: true }, fidget: ['tinker', 'npcShift', 'tinker', 'npcBreath']
   },
   {
     // Sable: the Static's courier. Runs messages in and out of Halcyon through the drains.
@@ -150,7 +150,7 @@ export const CAST = [
     pieces: c => [trousers(c, [.09, .085, .1]), shirt(c, [.3, .24, .4], { tape: armTape(c, 1, .2, .012) }),
     jacket(c, [.1, .09, .13], { t: .012, sleeve: .5, open: .04, tape: (x, y, z) => band(y, .62 * c.H, .01 * c.H) * (z > 0 ? 1 : 0) }), cowl(c, [.34, .24, .48])],
     pers: { cad: 2.2, stride: .58, arm: 1, head: 1.1, slouch: .03, asym: -.05, breath: .26, armRest: .6, elbow: .28, turn: 12, walk: 2.8, tilt: .03, restless: .9 },
-    echo: { base: 0, cols: [[.5, .35, .8], [.1, .55, .5]], add: true }
+    echo: { base: 0, cols: [[.5, .35, .8], [.1, .55, .5]], add: true }, fidget: ['jot', 'npcShift', 'jot', 'npcBreath']
   }
 ];
 

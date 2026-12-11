@@ -558,13 +558,13 @@ async function buildNow(key) { const i = buildQ.indexOf(key); if (i >= 0) buildQ
   try {
     Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN(); await build('ode', CAST[0], .2); await build('calder', CAST[1], .4);
     pa = spawnActor('ode'); pa.hero = true; pa.autoGrip = true; pa.setWeapon(weapon()); const tb = spawnActor('calder'); camp = [tb];
-    calder = tb; tb.x = CAMP.x + HUB.calder[0]; tb.z = CAMP.z + HUB.calder[1]; tb.yaw = tb.baseYaw = HUB.calder[2]; pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI;
+    calder = tb; tb.autoGrip = true; tb.x = CAMP.x + HUB.calder[0]; tb.z = CAMP.z + HUB.calder[1]; tb.yaw = tb.baseYaw = HUB.calder[2]; pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI;
     $('load').classList.add('hidden'); showTitle(); requestAnimationFrame(frame);
     await build('static', CAST[5], .6);
-    const bd = spawnActor('static'); pell = bd; bd.x = CAMP.x + HUB.pell[0]; bd.z = CAMP.z + HUB.pell[1]; bd.yaw = bd.baseYaw = HUB.pell[2]; camp.push(bd);
+    const bd = spawnActor('static'); pell = bd; bd.autoGrip = true; bd.x = CAMP.x + HUB.pell[0]; bd.z = CAMP.z + HUB.pell[1]; bd.yaw = bd.baseYaw = HUB.pell[2]; camp.push(bd);
     keshC = keshMesh(); keshC.hx = CAMP.x + HUB.kesh[0]; keshC.hz = CAMP.z + HUB.kesh[1]; keshC.x = keshC.hx; keshC.z = keshC.hz; keshC.g.position.set(keshC.x, 0, keshC.z); scene.add(keshC.g);
     vesPerch = vesperMesh(1.5); scene.add(vesPerch.g); vesPerch.g.visible = !!save.vesperSeen;
-    await build('stilled', STILLED, .75); await build('warden', BELLWARDEN, .85); await build('sable', CAST[6], .96); const sb = spawnActor('sable'); sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
+    await build('stilled', STILLED, .75); await build('warden', BELLWARDEN, .85); await build('sable', CAST[6], .96); const sb = spawnActor('sable'); sb.autoGrip = true; sable = sb; sb.x = CAMP.x + HUB.sable[0]; sb.z = CAMP.z + HUB.sable[1]; sb.yaw = sb.baseYaw = HUB.sable[2]; camp.push(sb); if (state === 'hub') hubStats();
     await build('orsolo', CAST[3], 1); ready = true; bossesAhead();
   } catch (e) { $('msg').textContent = 'Could not build the characters: ' + e.message; console.error(e); }
   window.__dbgCairn = () => cairn;

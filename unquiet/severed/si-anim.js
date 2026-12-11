@@ -25,8 +25,13 @@ function dress(built, rig, group, mats, flame) {
     rig.by[i ? 'handR' : 'handL'].add(m); out['hand' + i] = m;
   }
   if (def.prop === 'lamp' && flame !== false) {
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(.026, .017, .5, 7), mats.prop || mats.hand); st.position.set(-.03, -.03, .07); st.rotation.x = 1.1; st.rotation.z = -ARM_A; st.frustumCulled = false;
-    rig.by.handR.add(st); out.prop = st;
+    // a hand lantern: a bail through the fist and the lamp hanging from it. It always hangs straight down, whatever the arm is doing
+    const lg = new THREE.Group(); lg.position.set(-.022, -.092, 0); rig.by.handR.add(lg); out.lantern = lg;
+    const st = new THREE.Mesh(new THREE.TorusGeometry(.04, .006, 5, 14), mats.prop || mats.hand); st.position.y = -.04; st.frustumCulled = false; lg.add(st); out.prop = st;
+    const brass = new THREE.MeshBasicMaterial({ color: 0x6a4c1c }), dark = new THREE.MeshBasicMaterial({ color: 0x1c1610 }), add = (g, m, y) => { const o = new THREE.Mesh(g, m); o.position.y = y; o.frustumCulled = false; lg.add(o); return o; };
+    add(new THREE.ConeGeometry(.058, .05, 8), brass, -.1); add(new THREE.CylinderGeometry(.012, .012, .03, 6), brass, -.07); add(new THREE.CylinderGeometry(.056, .062, .022, 8), brass, -.262);
+    for (let i = 0; i < 4; i++) { const b = add(new THREE.CylinderGeometry(.004, .004, .14, 4), dark, -.19); b.position.x = Math.cos(i * 1.571 + .785) * .05; b.position.z = Math.sin(i * 1.571 + .785) * .05; }
+    add(new THREE.CylinderGeometry(.044, .044, .13, 8, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(...(def.lampCol || [1, .7, .2])), transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), -.19);
   }
   if (def.prop === 'rattle') {
     // Ode's weapons: the Torch, the Wick Pike, the Wire Hooks, the Bellbreaker and Kesh's antlers. All are built; one shows at a time.
@@ -75,6 +80,7 @@ function dress(built, rig, group, mats, flame) {
   group.add(rig.root); return out;
 }
 
+const LQ = new THREE.Quaternion(), LS = new THREE.Quaternion(), LE = new THREE.Euler();
 export class Actor {
   constructor(built, scene) {
     const d = built.def; this.built = built; this.def = d; this.P = d.pers; this.K = built.K; this.name = d.name;
@@ -84,7 +90,7 @@ export class Actor {
     this.mesh = dress(built, this.rig, this.group, { body: sm, head: hm, garment: sm, wires: sm, hand: surfMat(this.U, d.skin), prop: surfMat(this.U, d.prop === 'rattle' ? [.34, .3, .26] : [.22, .15, .09]), brass: surfMat(this.U, [.66, .5, .2]), wood: surfMat(this.U, [.42, .17, .07]), salt: surfMat(this.U, [.9, .93, .92]) });
     if (this.mesh.prop && d.prop === 'lamp') { // flame
       const f = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(...(d.lampCol || [1, .7, .2])), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      f.position.y = .31; this.mesh.prop.add(f); this.flame = f;
+      f.position.y = -.19; f.scale.setScalar(.7); (this.mesh.lantern || this.mesh.prop).add(f); this.flame = f;
       const pg = new Float32Array(f.geometry.attributes.position.count * 4).fill(1); this.mesh.prop.geometry.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).fill(1), 4));
       this.mesh.prop.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(this.mesh.prop.geometry.attributes.position.count * 4).map((v, i) => i % 4 === 1 ? 5 : i % 4 === 2 ? 9 : 0), 4));
     }
@@ -247,7 +253,8 @@ export class Actor {
     for (const [cv, ua, sg] of [[b.clavL, b.uarmL, 1], [b.clavR, b.uarmR, -1]]) { const lift = clamp(Math.max(0, -ua.rotation.x - .55) * .5 + Math.max(0, sg * ua.rotation.z) * .6, 0, 1.1), th = lift * .3;
       cv.rotation.z += sg * th; ua.rotation.z -= sg * th * .65; cv.rotation.y += sg * clamp(-ua.rotation.x - .9, 0, 1.4) * -.1; }
     // fingers: the hand that holds the torch stays closed on it; clips can open or clench either hand as they play
-    if (c.autoGrip) { let gR = c.weapon && c.weapon !== 'none' ? 1 : 0, gL = c.weapon === 'cym' || c.weapon === 'horns' ? 1 : 0;
+    if (c.mesh.lantern) { c.rig.by.handR.getWorldQuaternion(LQ).invert(); c.mesh.lantern.quaternion.copy(LQ).multiply(LS.setFromEuler(LE.set(Math.sin(t * 1.7 + c.seed) * .06 + c.vx * .03, 0, Math.sin(t * 2.3 + c.seed * 2) * .05))); }
+    if (c.autoGrip) { let gR = (c.weapon && c.weapon !== 'none') || c.def.prop === 'lamp' ? 1 : 0, gL = c.weapon === 'cym' || c.weapon === 'horns' ? 1 : 0;
       for (const sl of c.slots) { const cl = sl.c, u = Math.min(1, sl.t / cl.dur); if (cl.gripR) gR += (cl.gripR(u) - gR) * sl.w; if (cl.gripL) gL += (cl.gripL(u) - gL) * sl.w; }
       const cell = c.def.fineHands ? .0032 : .0048; c.gripLv = c.gripLv || [-1, -1];
       [gL, gR].forEach((g, i) => { const lv = Math.round(clamp(g, 0, 1) * 3); if (lv !== c.gripLv[i]) { c.gripLv[i] = lv; const geo = gripGeo(lv / 3, cell); c.mesh['hand' + i].geometry = geo; if (c.shadow && c.shadow[3 + i] && !c.built.geo.hull && !c.built.geo.shadowHull) c.shadow[3 + i].geometry = geo; } }); }

@@ -115,12 +115,30 @@ export function buildCamp(c, C) {
   const lights = [], bulbM = c.basic(0xffd08a, .95, true), glowM = c.basic(0xffb050, .07, true);
   const strand = (a, b, n) => { const pts = []; for (let k = 0; k <= 16; k++) { const u = k / 16; pts.push(new THREE.Vector3(C.x + a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * .45, C.z + a[2] + (b[2] - a[2]) * u)); }
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1a })));
-    for (let k = 1; k < n; k++) { const p = pts[Math.round(k / n * 16)], bl = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 5), bulbM.clone()), gl = new THREE.Mesh(new THREE.SphereGeometry(.11, 8, 6), glowM); bl.position.copy(p); gl.position.copy(p); bl.renderOrder = gl.renderOrder = 1; g.add(bl); g.add(gl); lights.push(bl); } };
+    for (let k = 1; k < n; k++) { const p = pts[Math.round(k / n * 16)], bl = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 5), bulbM.clone()), gl = new THREE.Mesh(new THREE.SphereGeometry(.11, 8, 6), glowM); bl.position.copy(p); gl.position.copy(p); bl.renderOrder = gl.renderOrder = 1; g.add(bl); g.add(gl); lights.push(bl); if (k % 2 === 0 && k < n - 1) { const q = pts[Math.min(16, Math.round((k + .5) / n * 16))], pn = new THREE.Mesh(c.attrs(new THREE.ConeGeometry(.09, .2, 3), 2), [m.cloth, m.rug, m.canvas][k % 3]); pn.position.set(q.x, q.y - .12, q.z); pn.rotation.x = Math.PI; pn.scale.z = .15; pn.renderOrder = -2; g.add(pn); } } };
   put(new THREE.CylinderGeometry(.05, .05, 2.6, 6), m.wood, -2.6, 1.3, -4.4, 10); put(new THREE.CylinderGeometry(.05, .05, 2.6, 6), m.wood, 2.4, 1.3, 4.8, 10);
   strand([5.2, 2.1, -3.4], [-2.6, 2.5, -4.4], 9); strand([-2.6, 2.5, -4.4], [-5.6, 2.1, .2], 6); strand([-5.6, 2.1, .2], [2.4, 2.5, 4.8], 10); strand([2.4, 2.5, 4.8], [4.6, 2.1, 4.4], 4);
   // an old crate and a water drum by the radio
   put(new THREE.BoxGeometry(.6, .7, .4), m.dark, -4.6, .35, 3.6, 5, .4); put(new THREE.BoxGeometry(.5, .5, .02), m.cloth, -4.47, .4, 3.78, 2, .4);
   put(new THREE.CylinderGeometry(.32, .32, .4, 16), m.rust, -2.9, .2, 3.7, 5); put(new THREE.CylinderGeometry(.3, .3, .02, 16), m.canvas, -2.9, .41, 3.7, 2);
+  // lived in: a kettle on a tripod over the fire, stools and mugs, a wash line, pennants on the strands, small lamps set down where people work
+  { const iron = m.dark, tin = c.surfMat(c.envU(), [.42, .43, .45]), teal = m.cloth, vio = c.surfMat(c.envU(), [.36, .24, .56]), amber = c.surfMat(c.envU(), [.72, .46, .16]);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5, fx = Math.cos(a) * .62, fz = Math.sin(a) * .62, d = new THREE.Vector3(-fx, 1.4, -fz), len = d.length(), l = put(new THREE.CylinderGeometry(.018, .018, len, 5), iron, fx / 2, .7, fz / 2, 11); l.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
+    put(new THREE.CylinderGeometry(.005, .005, .34, 4), iron, 0, 1.22, 0, 11); put(new THREE.SphereGeometry(.16, 12, 8), tin, 0, .98, 0, 11).scale.y = .8; put(new THREE.CylinderGeometry(.03, .05, .16, 6), tin, .17, 1.02, 0, 11).rotation.z = -.9;
+    for (const [x, z] of [[1.5, 1.25], [-1.3, 1.55], [.4, -1.75]]) { put(new THREE.CylinderGeometry(.2, .17, .05, 10), m.wood, x, .38, z, 10); for (let k = 0; k < 3; k++) put(new THREE.CylinderGeometry(.022, .022, .38, 5), m.wood, x + Math.cos(k * 2.094) * .12, .19, z + Math.sin(k * 2.094) * .12, 10); solid(x, z, .22); }
+    for (const [x, z] of [[1.72, 1.2], [-1.12, 1.62], [-4.5, 3.55], [3.05, 1.35]]) put(new THREE.CylinderGeometry(.045, .04, .08, 8), tin, x, x < -4 || x > 3 ? .74 : .45, z, 11);
+    // the wash line: shirts and the Static's teal scarves between two poles
+    put(new THREE.CylinderGeometry(.04, .04, 2.1, 6), m.wood, 6.6, 1.05, 2.6, 10); put(new THREE.CylinderGeometry(.04, .04, 2.1, 6), m.wood, 9.4, 1.05, 3.4, 10);
+    { const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(C.x + 6.6 + 2.8 * u, 2.05 - Math.sin(u * Math.PI) * .22, C.z + 2.6 + .8 * u)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1a })));
+      [[.14, teal, .16, .62], [.3, m.canvas, .34, .5], [.47, vio, .16, .7], [.63, m.canvas, .32, .46], [.82, teal, .16, .58]].forEach(([u, mat, w, h]) => { const p = pts[Math.round(u * 10)], o = put(new THREE.PlaneGeometry(w, h), mat, p.x - C.x, p.y - h / 2 - .01, p.z - C.z, 2, -.28); }); }
+    // lamps set down on the ground and the benches: glass, a glow, a little pool of their colour
+    for (const [x, y, z, col] of [[3.75, .86, 1.15, 0xffb060], [-5.3, .72, 2.25, 0x3fe6d4], [7.5, .05, -1.2, 0x3fe6d4], [-7.4, .05, -1.9, 0xb48cff], [-2.6, .05, 2.2, 0xffb060], [1.2, .05, 5.6, 0x3fe6d4]]) {
+      put(new THREE.CylinderGeometry(.05, .06, .03, 8), iron, x, y + .015, z, 11); put(new THREE.ConeGeometry(.055, .05, 8), iron, x, y + .2, z, 11);
+      const gl = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, .13, 8), c.basic(col, .85, true)); gl.position.set(C.x + x, y + .1, C.z + z); g.add(gl);
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), c.basic(col, .1, true)); hl.position.copy(gl.position); g.add(hl); }
+    // a second rug at Pell's bench, and one by the radio; a folded blanket on the log
+    put(new THREE.BoxGeometry(1.5, .02, 1.0), vio, 3.3, .012, 1.7, 2, .35); put(new THREE.BoxGeometry(1.2, .02, .8), amber, -4.3, .012, 2.9, 2, -.5);
+  }
   // camp projects, built with scrap from Halcyon. Hidden until the Static build them
   const proj = {}, grp = k => { const q = new THREE.Group(); q.visible = false; g.add(q); proj[k] = q; return q; };
   const putIn = (q, geo, mat, x, y, z, kind = 7, ry = 0) => { const o = put(geo, mat, x, y, z, kind, ry); g.remove(o); q.add(o); return o; };
