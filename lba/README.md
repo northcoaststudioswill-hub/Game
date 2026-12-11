@@ -222,6 +222,16 @@ All of this is ours.
 - **Faces.** Bigger eyes with coloured irises, catch-lights and proper lids; warmth in the cheeks and nose; a lower lip; lines round the eyes for the old ones. The eye colours that the roster does not give are shared out by us.
 - **Materials.** Every body material has a soft light round its edges so limbs and folds read against each other. Trouser seats are flatter and the back pockets sit flush.
 
+## Louie, grips that hold, people watching, a cast in the menus (twelfth pass)
+
+Will, Dec 11: "Louie's model needs work and the grips need to hold the items not collide thru them and add more animations on the field for people watching and observing and in the menus keep working on the cast."
+
+All ours.
+- **Louie is a shiba now**, not a man in an orange suit: a real muzzle with the red running down the bridge, white cheeks that run into it, eyebrow dots, big pricked ears with pale insides, a white chest that follows his body, white paws, and a thick curled tail with a white underside. Beef kept his bulldog head and got the same fitted chest patch.
+- **Hands hold things instead of passing through them.** Every item has a part made to be held and the fist opens to its thickness (`rad` on the hold): a rubber sleeve on the wrench, Kael on the ram's two handles, Mama on the bag's strap, Glenn with a loop of the scissors in each hand, the keyboard by a bar at each end, the table by two of its legs, the giant thumb on a stick, the stamp and the screwdriver by slimmer handles, Ruby's car resting on her fist, the bell by its ring, Saphhy's visor by the band.
+- **People watch the game** (`WATCH`, `watchPose` in `src/models.js`). The bench and the wall turn to follow the ball. For the pitch they lean in, bite their nails, clap or chatter through cupped hands; with the ball in play they point, shade their eyes, hold their heads under a fly ball, windmill the runner round or jump up and down; some call it safe with their arms or ring him up when the out is made. Not everyone does the same thing, and who does what changes with the pitch count. The sprouts squash down as the windup charges, do a wave when things go well, and spin on a big one.
+- **The menus have people in them.** The title shows a pair of opposites sharing the floor: one celebrates while the other takes it badly, they talk, then one takes their stance while the other winds up. Behind every other menu the room has six of the cast in it, a pitcher throwing to a hitter and the rest watching, and they change every so often. A character looked at alone in the draft or the league now also walks their walk and takes it badly, so everything that is theirs gets shown.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.

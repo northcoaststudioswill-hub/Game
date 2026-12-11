@@ -83,9 +83,9 @@ class View{
  update(dt,G){
   this.t+=dt;const t=this.t;if(this.ar)this.ar.tick(t);
   /* the sprouts watch. They hop when something happens. */
-  this.cheer=Math.max(0,(this.cheer||0)-dt*.55);if(this.ar&&this.ar.crowd)this.ar.crowd.forEach((c,i)=>{const h=Math.abs(Math.sin(t*(7+i*.6)+i*1.7));c.position.y=c.userData.y+h*(.012+this.cheer*.16);c.rotation.y=c.userData.r+Math.sin(t*.9+i)*.25;c.scale.y=1-h*this.cheer*.12});
+  this.cheer=Math.max(0,(this.cheer||0)-dt*.55);if(this.ar&&this.ar.crowd)this.ar.crowd.forEach((c,i)=>{const h=Math.abs(Math.sin(t*(7+i*.6)+i*1.7));const wd=G&&G.phase==='windup'?G.meter||0:0,big=this.cheer>1.1,wv=this.cheer>.3?Math.max(0,Math.sin(t*5-i*.9)):0;c.position.y=c.userData.y+h*(.012+this.cheer*.16)*(1-wd)+wv*.07;c.rotation.y=big?t*9+i:c.userData.r+Math.sin(t*.9+i)*.25+(G&&G.phase==='live'?Math.sin(t*3+i)*.3:0);c.scale.y=(1-h*this.cheer*.12)*(1-wd*.22);c.scale.x=c.scale.z=1+wd*.1});
   for(const k in this.models)this.models[k].used=false;
-  if(G){this.syncGame(dt,G);this.superFx(dt,G)}else if(this.stage){this.syncStage(dt);this.mode='stage'}else if(this.mode==='stage')this.mode='menu';
+  if(G){this.syncGame(dt,G);this.superFx(dt,G)}else if(this.stage){this.syncStage(dt);this.mode='stage'}else{if(this.mode==='stage')this.mode='menu';this.syncAmbient(dt)}
   for(const k in this.models){const m=this.models[k];if(!m.used){m.root.visible=false;m.sh.visible=false}}
   /* particles */
   for(const p of this.parts){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}p.v.y-=p.g*dt;p.s.position.addScaledVector(p.v,dt);if(p.s.position.y<.03){p.s.position.y=.03;p.v.y*=-.3;p.v.x*=.6;p.v.z*=.6}const a=p.life/p.max;p.s.material.opacity=Math.min(1,a*1.6);p.s.scale.setScalar(p.size*(p.g===0?1+(1-a)*2:1))}
@@ -164,12 +164,16 @@ class View{
   }
   /* --- the bench: everyone on the hitting side who is not up or on --- */
   let bi=0;for(const c of G.off.roster){if(onb.has(c.id))continue;const m=this.model(oi+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
-   if(offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5)){poseBy(CELEB,c,'cheer')(t+bi*1.7,p);m.expr='h';m.exc=true}else if(offSad&&G.pt<1.2){poseBy(MOPE,c,'sad')(t+bi,p);m.expr='s'}else castIdle(c,t,bi,p);
-   applyPose(m,p,Math.min(1,dt*10));this.put(m,A.hw-.62,-.7-bi*.95,-Math.PI/2-.35,1);bi++}
+   const bx=A.hw-.62,bz=-.7-bi*.95;let bf=-Math.PI/2-.35;
+   if(offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5)){if(bi%3===1&&offHappy)WATCH.safe(t+bi,p);else poseBy(CELEB,c,'cheer')(t+bi*1.7,p);m.expr='h';m.exc=true}else if(offSad&&G.pt<1.2){poseBy(MOPE,c,'sad')(t+bi,p);m.expr='s'}
+   else{const k=watchPose(c,bi,{side:'off',ph,live,fly:live&&B.y>1.5,run:G.runners.some(r=>r.st==='run'),n:G.pitches||0},t,p);if(k){m.expr=k==='tense'||k==='peek'||k==='head'?'g':k==='jump'||k==='wave'?'h':'n';m.exc=k==='jump'||k==='wave';bf=live?Math.atan2(B.x-bx,B.z-bz):Math.atan2(-bx,.3-bz)}}
+   applyPose(m,p,Math.min(1,dt*10));this.put(m,bx,bz,bf,this.snap?1:.12);bi++}
   /* JUST THE PITCHER: the rest of the side in the field watches from the other wall */
   if(G.solo&&G.wall)G.wall.forEach((c,i)=>{const m=this.model(di+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
-   if(defHappy){poseBy(CELEB,c,'cheer')(t+i*1.7,p);m.expr='h';m.exc=true}else if(defSad&&G.pt<1.4){poseBy(MOPE,c,'sad')(t+i,p);m.expr='s'}else castIdle(c,t,i+2,p);
-   applyPose(m,p,Math.min(1,dt*10));this.put(m,-(A.hw-1.7),.3-i*.8,Math.PI/2+.35,1);flame(c,-(A.hw-1.7),.3-i*.8,m)});
+   const wx=-(A.hw-1.7),wz=.3-i*.8;let wf=Math.PI/2+.35;
+   if(defHappy){if(i%2)WATCH.out(t+i,p);else poseBy(CELEB,c,'cheer')(t+i*1.7,p);m.expr='h';m.exc=true}else if(defSad&&G.pt<1.4){poseBy(MOPE,c,'sad')(t+i,p);m.expr='s'}
+   else{const k=watchPose(c,i+2,{side:'def',ph,live,fly:live&&B.y>1.5,run:false,n:G.pitches||0},t,p);if(k){m.expr=k==='tense'||k==='peek'||k==='head'?'g':'n';wf=live?Math.atan2(B.x-wx,B.z-wz):Math.atan2(-wx,.3-wz)}}
+   applyPose(m,p,Math.min(1,dt*10));this.put(m,wx,wz,wf,this.snap?1:.12);flame(c,-(A.hw-1.7),.3-i*.8,m)});
   const lookB=live||ph==='flight'||ph==='dead',lx0=lookB?B.x:0,lz0=lookB?B.z:(ph==='windup'||ph==='delivery'?MOUND.z:-1.2);
   for(const k in this.models){const m=this.models[k];if(!m.used)continue;
    let want=0;if(!m.noLook&&m.cur&&Math.abs(m.cur.br)<.4){const a=Math.atan2(lx0-m.root.position.x,lz0-m.root.position.z);let r=a-m.root.rotation.y-m.cur.hy-m.cur.st*.6-m.cur.bt;r-=Math.round(r/6.2832)*6.2832;want=clamp(r,-1.1,1.1)*.85}
@@ -207,14 +211,30 @@ class View{
   if(this.supT&&t<this.supT&&(mode==='plate'||mode==='walkup'))mode='super';
   if(mode!==this.mode&&(mode==='walkup'||mode==='stare'||mode==='super'||this.mode==='walkup'||this.mode==='stare'||this.mode==='super'))this.snap=true;this.mode=mode;
  }
- setStage(c){for(const k in this.models)if(k.indexOf('stage:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}this.stage=c||null;this.stageT=this.t;if(c)this.snap=true}
+ setStage(c){for(const k in this.models)if(k.indexOf('stage:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}this.stage=c||null;this.duet=false;this.stageT=this.t;if(c)this.snap=true}
  /* the draft stage: whoever is picked stands up and shows off */
- syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%11;m.expr='n';m.exc=false;let face=.25,S=null,sq=0;
+ /* a character up close in the menus. Alone (the draft, the league) they run through everything that is theirs; on the title they share the floor with their opposite. */
+ syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const duet=this.duet&&CHX[c.opp],ph=(t-this.stageT)%(duet?11:14.4);m.expr='n';m.exc=false;let face=.25+Math.sin(t*.5)*.2,S=null,sq=0;
   if(ph<1.5){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<3.2)poseBy(IDLEP,c,'idle')(t,p);
   else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0,this.weapon(c)?this.weapon(c).userData.hold.type:'none',sq>0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
-  else{POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g'}
+  else if(ph<11){POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g';face=.25}
+  else if(ph<12.7){m.ph=(m.ph||0)+dt*7;gait(c,m.ph,p);face=.9}
+  else{poseBy(MOPE,c,'sad')(t,p);m.expr='s'}
   const w=this.weapon(c);if(w&&!S&&w.parent)w.parent.remove(w);
-  applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.25);m.root.position.y=0;if(w&&S)batterGrip(m,w,S,t,sq,0,false);animExtras(m,t,dt,0,m.exc)}
+  applyPose(m,p,Math.min(1,dt*12));this.put(m,duet?-.5:0,-2.4,duet&&!S?face+.35:face,.25);m.root.position.y=0;if(w&&S)batterGrip(m,w,S,t,sq,0,false);animExtras(m,t,dt,0,m.exc);
+  if(duet){const o=CHX[c.opp],n=this.model('stage:'+o.id,o),q=this._p2||(this._p2=zero());for(const k of PK)q[k]=0;n.expr='n';n.exc=false;let nf=-.75;
+   if(ph<1.5){poseBy(MOPE,o,'sad')(t,q);n.expr='s'}else if(ph<3.2){poseBy(IDLEP,o,'idle')(t+1.3,q);this.talkId=Math.floor(t*.9)%2?c.id:o.id;this.talkT=t+.3}
+   else if(ph<5.2){watchPose(o,1,{side:'def',ph:'windup',n:Math.floor(this.stageT)},t,q)}
+   else{POSE.windup(t,q,clamp((ph-5.2)/1.6,0,1),windStyle(o));n.expr='g';nf=-1.0}
+   applyPose(n,q,Math.min(1,dt*12));this.put(n,.62,-2.75,nf,.25);n.root.position.y=0;animExtras(n,t,dt,0,false)}}
+ /* behind the other menus the room is not empty: a pitcher throwing to a hitter, the rest standing about. Who they are changes every so often. */
+ syncAmbient(dt){if(!this.ar||!ROSTER[0].st)return;const t=this.t,A=this.ar.A,slot=Math.floor(t/26);if(this.ambSlot!==slot||!this.amb){this.ambSlot=slot;for(const k in this.models)if(k.indexOf('amb:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}
+    const pool=ROSTER.slice().sort(()=>Math.random()-.5);this.amb=pool.slice(0,6)}
+  const p=this._p||(this._p=zero());this.amb.forEach((c,i)=>{const m=this.model('amb:'+c.id,c);for(const k of PK)p[k]=0;m.expr='n';m.exc=false;m.root.position.y=0;const cy=(t+i)%7;
+   if(i===0){if(cy<2.4){POSE.windup(t,p,clamp(cy/2,0,1),windStyle(c));m.expr='g'}else if(cy<2.8)POSE.deliver(t,p,(cy-2.4)/.3,windStyle(c));else(SIG[c.id]||POSE.idle)(t,p);applyPose(m,p,Math.min(1,dt*14));this.put(m,0,MOUND.z,0,1)}
+   else if(i===1){const w=this.weapon(c),cz=(t)%7,sq=cz>2.5&&cz<3.3?clamp((cz-2.5)/.2,0,1)*clamp((3.3-cz)/.25,0,1):0,S=batterPose(c,t,p,sq,0,0,w?w.userData.hold.type:'none',sq>0);applyPose(m,p,Math.min(1,dt*12));this.put(m,BOX.x,BOX.z,Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2,1);if(w)batterGrip(m,w,S,t,sq,0,false);m.expr=sq>.5?'g':(S.fx||'n')}
+   else{const k=watchPose(c,i,{side:i%2?'off':'def',ph:(t%7)<3.3?'windup':'select',n:slot},t,p);m.expr=k==='tense'?'g':'n';applyPose(m,p,Math.min(1,dt*10));const sd=i%2?1:-1,x=sd*(A.hw-(sd>0?.62:1.7)),z=sd>0?-.7-(i>>1)*.95:.3-(i>>1)*.8;this.put(m,x,z,k?Math.atan2(-x,.3-z):-sd*(Math.PI/2+.35),.15)}
+   animExtras(m,t,dt,0,false)})}
  camera(dt,G){
   const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;
   if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4}

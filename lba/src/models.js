@@ -68,7 +68,7 @@ function faceTex(c,kind,xp){
   r=g.createRadialGradient(cx,142,2,cx,142,16);r.addColorStop(0,'rgba(225,95,80,.16)');r.addColorStop(1,'rgba(225,95,80,0)');g.fillStyle=r;g.fillRect(cx-18,124,36,36);
   if(OLD[c.id]){g.strokeStyle='rgba(90,50,30,.34)';g.lineWidth=1.8;g.lineCap='round';[-1,1].forEach(q=>{for(let i=0;i<3;i++){g.beginPath();g.moveTo(cx+q*(ex+16),ey-3+i*4);g.lineTo(cx+q*(ex+25),ey-7+i*7);g.stroke()}g.beginPath();g.arc(cx+q*ex,ey+7,14,.5,2.64);g.stroke();g.beginPath();g.moveTo(cx+q*15,150);g.quadraticCurveTo(cx+q*25,160,cx+q*23,174);g.stroke()});
    for(let i=0;i<3;i++){g.beginPath();g.moveTo(cx-30+i*3,ey-36-i*8);g.quadraticCurveTo(cx,ey-40-i*8,cx+30-i*3,ey-36-i*8);g.stroke()}}}
- if(kind==='dog'){H(cx,150,44,40,L.c2);H(cx-ex,ey,13,12,'rgba(60,30,10,.25)');H(cx+ex,ey,13,12,'rgba(60,30,10,.25)')}
+ if(kind==='dog'){if(L.ear==='up'){H(cx,162,60,48,L.c2);[-1,1].forEach(q=>{H(cx+q*48,152,30,32,L.c2);H(cx+q*27,ey-21,8.5,5.5,L.c2)})}else H(cx,150,44,40,L.c2);H(cx-ex,ey,13,12,'rgba(60,30,10,.25)');H(cx+ex,ey,13,12,'rgba(60,30,10,.25)')}
  if(has('blush')){H(cx-40,146,13,8,'rgba(240,90,110,.38)');H(cx+40,146,13,8,'rgba(240,90,110,.38)')}
  if(has('smudge')){g.fillStyle='rgba(20,16,16,.5)';g.beginPath();g.ellipse(cx+38,150,16,7,-.5,0,6.3);g.fill()}
  if(has('bags')){g.strokeStyle='rgba(90,50,80,.5)';g.lineWidth=3;[-1,1].forEach(s=>{g.beginPath();g.arc(cx+s*ex,ey+6,13,.3,2.84);g.stroke()})}
@@ -76,7 +76,7 @@ function faceTex(c,kind,xp){
  const ec=L.eyec||(kind==='dog'?'#2a1a10':kind==='shell'?'#f0d040':EYEC[(c.ix*5+2)%EYEC.length]);
  [-1,1].forEach(s=>{const x=cx+s*ex;
   if(xp==='b'){g.strokeStyle=kind==='dog'?'#1a100a':dark;g.lineWidth=3.6;g.lineCap='round';g.beginPath();g.arc(x,ey-3,10,.3,Math.PI-.3);g.stroke();return}
-  if(kind==='dog'){H(x,ey,8.5,9.5,'#1a100a');H(x-2.5,ey-3,2.6,2.6,'#fff')}
+  if(kind==='dog'){H(x,ey,10,10.6,'#3a2010');H(x,ey,8,9,'#120a06');H(x-2.8,ey-3.2,3,3,'#fff');H(x+2.4,ey+3.4,1.3,1.3,'rgba(255,255,255,.75)')}
   else if(kind==='shell'){H(x,ey,12.5,7,'#fbfbf6');H(x+s*-.5,ey+.5,6.6,6.4,ec);H(x+s*-.5,ey+.5,3.2,3.4,'#0a0808');H(x-2.6,ey-2.8,2,2,'#fff');g.strokeStyle=dark;g.lineWidth=2.4;g.beginPath();g.ellipse(x,ey,12.5,7,0,Math.PI*1.05,Math.PI*1.95);g.stroke()}
   else{ /* bigger eyes: a white with a soft shadow under the lid, an iris that is lighter at the bottom, two catch-lights, a firm upper lid and a faint lower one */
    H(x,ey,14.5,10.6,'#fdfdf8');const sg2=g.createLinearGradient(0,ey-11,0,ey+2);sg2.addColorStop(0,'rgba(40,30,50,.32)');sg2.addColorStop(1,'rgba(40,30,50,0)');g.save();g.beginPath();g.ellipse(x,ey,14.5,10.6,0,0,6.3);g.clip();g.fillStyle=sg2;g.fillRect(x-15,ey-11,30,14);
@@ -129,7 +129,7 @@ function buildWeapon(wk){
  switch(wk){
   case 'stick':pole(.95,.012,steel);mk(B,dark,g,.5,0,0,.02,.16,.085);mk(B,mat('#9fe8ff',{e:'#3aa0c0',ei:.6}),g,.5,0,.012,.012,.14,.07);mk(C,'#30a898',g,-.42,0,0,.02,.14,.02,0,0,1.5708);break;
   case 'rake':pole(1.05,.016,wood);mk(B,'#3a8a3a',g,.54,0,0,.03,.34,.03);for(let i=0;i<7;i++)mk(B,'#3a8a3a',g,.58,-.15+i*.05,0,.09,.012,.012);break;
-  case 'wrench':mk(B,'#c82828',g,-.05,0,0,.6,.06,.035);mk(B,steel,g,.3,.03,0,.14,.14,.04);mk(B,steel,g,.38,-.06,0,.1,.05,.04);mk(C,steel,g,.2,.06,0,.035,.05,.035);break;
+  case 'wrench':mk(B,'#c82828',g,-.05,0,0,.6,.06,.035);mk(C,'#7a1414',g,-.21,0,0,.033,.32,.033,0,0,1.5708);for(let i=0;i<5;i++)mk(C,'#5a0e0e',g,-.33+i*.06,0,0,.035,.008,.035,0,0,1.5708);mk(B,steel,g,.3,.03,0,.14,.14,.04);mk(B,steel,g,.38,-.06,0,.1,.05,.04);mk(C,steel,g,.2,.06,0,.035,.05,.035);break;
   case 'mic':pole(.3,.022,gold);mk(S,gold,g,.19,0,0,.055);mk(B,dark,g,.12,0,0,.02,.05,.05);break;
   case 'micstand':pole(1.05,.013,steel);mk(C,dark,g,-.53,0,0,.14,.03,.14,0,0,1.5708);mk(S,'#58d8b0',g,.56,0,0,.05);break;
   case 'scepter':pole(.8,.02,gold);mk(S,mat('#4a7af0',{sh:90,e:'#1a2a80',ei:.5}),g,.45,0,0,.075);mk(T3?gCone(6):0,gold,g,.54,0,0,.05,.09,.05,0,0,-1.5708);mk(C,gold,g,.37,0,0,.045,.03,.045,0,0,1.5708);break;
@@ -154,7 +154,7 @@ function buildWeapon(wk){
   case 'hourglass':pole(1.0,.016,'#3a8a9a');mk(gCone(10),mat('#9ffcff',{op:.75,e:'#3a9aa0',ei:.4}),g,.5,0,0,.06,.1,.06,0,0,1.5708);mk(gCone(10),mat('#9ffcff',{op:.75,e:'#3a9aa0',ei:.4}),g,.6,0,0,.06,.1,.06,0,0,-1.5708);mk(C,gold,g,.44,0,0,.07,.014,.07,0,0,1.5708);mk(C,gold,g,.66,0,0,.07,.014,.07,0,0,1.5708);break;
   case 'ram':mk(C,'#4a4650',g,0,0,0,.065,.7,.065,0,0,1.5708);mk(C,'#8a3020',g,.36,0,0,.085,.08,.085,0,0,1.5708);mk(gTor(.14),'#c83020',g,-.3,0,0,.11,.11,.11,0,1.5708,0);[-.12,.12].forEach(x=>mk(gTor(.2,Math.PI),steel,g,x,.07,0,.06,.06,.06));break;
   case 'gram':mk(C,gold,g,0,0,0,.065,.7,.065,0,0,1.5708);break;
-  case 'screwdriver':mk(C,'#ff2e88',g,-.28,0,0,.045,.3,.045,0,0,1.5708);pole(.6,.014,steel,.16);mk(B,steel,g,.47,0,0,.05,.035,.008);break;
+  case 'screwdriver':mk(C,'#ff2e88',g,-.28,0,0,.034,.3,.034,0,0,1.5708);mk(S,'#ff2e88',g,-.43,0,0,.034);for(let i=0;i<4;i++)mk(C,'#c81e68',g,-.37+i*.06,0,0,.036,.01,.036,0,0,1.5708);pole(.6,.014,steel,.16);mk(B,steel,g,.47,0,0,.05,.035,.008);break;
   case 'boom':pole(.95,.012,dark);mk(C,'#2a2a30',g,.5,-.06,0,.04,.16,.04);mk(S,'#3a3a44',g,.5,-.15,0,.045);mk(B,'#ffd400',g,.5,-.02,0,.05,.03,.09);break;
   case 'toycar':mk(B,'#e02828',g,0,0,0,.26,.07,.13);mk(B,'#f8c8c8',g,-.02,.06,0,.13,.06,.11);[-.08,.08].forEach(x=>[-.07,.07].forEach(z=>mk(C,dark,g,x,-.035,z,.03,.02,.03,1.5708)));break;
   case 'bell':mk(gCapS(1.7),gold,g,0,0,0,.2,.24,.2);mk(S,gold,g,0,-.2,0,.045);mk(S,mat('#ff3030',{e:'#ff2020',ei:.6}),g,.13,.14,.08,.07);mk(gTor(.3),gold,g,0,.24,0,.04,.04,.04);break;
@@ -162,7 +162,7 @@ function buildWeapon(wk){
   case 'skillet':mk(C,'#1c1c20',g,.2,0,0,.19,.04,.19,1.5708);mk(C,'#2c2c32',g,.2,0,.012,.165,.03,.165,1.5708);mk(B,'#1c1c20',g,-.14,0,0,.34,.035,.025);break;
   case 'plunger':pole(.8,.016,wood);mk(gCapS(1.6),'#c83020',g,.44,0,0,.1,.12,.1,0,0,-1.5708);break;
   case 'cooler':mk(B,'#2878d0',g,0,-.04,0,.56,.3,.32);mk(B,'#f4f4f8',g,0,.14,0,.58,.07,.34);mk(gTor(.06,Math.PI),'#f4f4f8',g,0,.17,0,.2,.14,.2);break;
-  case 'sock':mk(gCap(.058,.4),'#f4f0e8',g,0,0,0,1,1,1,0,0,1.5708);mk(gCap(.06,.13),'#f4f0e8',g,.27,-.075,0,1,1,1,0,0,.35);mk(S,'#d8d0c4',g,.3,-.15,0,.062,.05,.062);mk(S,'#d8d0c4',g,.215,-.005,0,.05,.062,.058);[-.2,-.15].forEach((x,i)=>mk(C,i?'#3050c0':'#d83030',g,x,0,0,.06,.028,.06,0,0,1.5708));mk(C,'#e8e4dc',g,-.255,0,0,.062,.03,.062,0,0,1.5708);break;
+  case 'sock':mk(gCone(10),'#e8e4dc',g,-.32,0,0,.055,.12,.055,0,0,1.5708);mk(gCap(.058,.4),'#f4f0e8',g,0,0,0,1,1,1,0,0,1.5708);mk(gCap(.06,.13),'#f4f0e8',g,.27,-.075,0,1,1,1,0,0,.35);mk(S,'#d8d0c4',g,.3,-.15,0,.062,.05,.062);mk(S,'#d8d0c4',g,.215,-.005,0,.05,.062,.058);[-.2,-.15].forEach((x,i)=>mk(C,i?'#3050c0':'#d83030',g,x,0,0,.06,.028,.06,0,0,1.5708));mk(C,'#e8e4dc',g,-.255,0,0,.062,.03,.062,0,0,1.5708);break;
   case 'scissors':[-1,1].forEach(s=>{mk(B,steel,g,.2,0,s*.01,.62,.05,.008,0,0,s*.09);mk(gTor(.2),'#d8a820',g,-.2,s*.07,0,.06,.06,.06)});break;
   case 'carseat':mk(B,'#5a5a68',g,0,-.05,0,.4,.14,.36);mk(B,'#5a5a68',g,-.16,.14,0,.1,.36,.36,0,0,.2);mk(B,'#88c8f0',g,.0,.03,0,.3,.04,.26);mk(gTor(.08,Math.PI),'#3a3a44',g,0,.2,0,.2,.2,.2);break;
   case 'squeegee':pole(.9,.014,'#d8d040');mk(B,dark,g,.46,0,0,.03,.36,.03);mk(B,'#3a3a44',g,.48,0,0,.03,.36,.012);break;
@@ -170,24 +170,31 @@ function buildWeapon(wk){
   case 'ringlight':pole(.5,.012,dark,-.2);mk(gTor(.12),mat('#fff8e0',{e:'#fff0c0',ei:1}),g,.24,0,0,.17,.17,.17);break;
   case 'stopsign':pole(.9,.018,steel,-.1);mk(C,'#d02020',g,.42,0,0,.2,.02,.2,1.5708,.39);mk(C,'#f4f4f4',g,.42,0,.004,.17,.02,.17,1.5708,.39);mk(C,'#d02020',g,.42,0,.008,.155,.02,.155,1.5708,.39);break;
   case 'watch':mk(C,gold,g,.1,0,0,.15,.04,.15,1.5708);mk(C,'#fbfbf0',g,.1,0,.012,.125,.03,.125,1.5708);mk(B,dark,g,.1,.04,.03,.008,.08,.006);mk(B,dark,g,.13,0,.03,.06,.008,.006);for(let i=0;i<6;i++)mk(gTor(.3),gold,g,-.1-i*.05,0,0,.025,.025,.025,i%2?1.5708:0);break;
-  case 'stamp':mk(C,wood,g,-.1,0,0,.04,.3,.04,0,0,1.5708);mk(S,wood,g,-.26,0,0,.06);mk(B,'#2a2a30',g,.12,0,0,.1,.2,.2);mk(B,'#c82020',g,.18,0,0,.02,.2,.2);break;
+  case 'stamp':mk(C,wood,g,-.1,0,0,.03,.3,.03,0,0,1.5708);mk(S,wood,g,-.27,0,0,.046);mk(B,'#2a2a30',g,.12,0,0,.1,.2,.2);mk(B,'#c82020',g,.18,0,0,.02,.2,.2);break;
   case 'ratchet':mk(B,steel,g,-.05,0,0,.6,.035,.02);mk(C,steel,g,.28,0,0,.05,.04,.05,1.5708);mk(C,dark,g,.28,0,.03,.022,.05,.022,1.5708);mk(C,'#e85838',g,-.26,0,0,.025,.2,.025,0,0,1.5708);break;
   case 'table':mk(B,'#b08858',g,0,0,0,.9,.035,.5);mk(B,'#8a6840',g,0,-.02,0,.84,.02,.44);[-.38,.38].forEach(x=>[-.2,.2].forEach(z=>mk(C,dark,g,x,-.08,z,.014,.14,.014)));mk(S,mat('#3a3a44'),g,.1,.06,.05,.035);break;
   case 'visor':mk(gTor(.16,Math.PI),'#f06828',g,0,0,0,.11,.11,.11,1.5708,0,0);mk(gCyl(1,1,3),'#f06828',g,0,-.01,.13,.13,.012,.1,0,Math.PI/6);break;
-  case 'thumb':mk(gCap(.07,.18),'#f8f0f8',g,-.1,0,0,1,1,1,0,0,1.5708);mk(gCap(.045,.16),'#f8f0f8',g,.04,.13,0);mk(B,'#e838a8',g,-.26,0,0,.06,.17,.17);break;
+  case 'thumb':pole(.3,.016,'#e8e0e8',-.42);mk(S,'#e8e0e8',g,-.57,0,0,.024);mk(gCap(.07,.18),'#f8f0f8',g,-.1,0,0,1,1,1,0,0,1.5708);mk(gCap(.045,.16),'#f8f0f8',g,.04,.13,0);mk(B,'#e838a8',g,-.26,0,0,.06,.17,.17);break;
   default:return null}
  /* where the hands go. two: knob in the bottom hand, top hand above it (it slides up to bunt). wide: a hand on each end. one: one hand. */
  g.updateMatrixWorld(true);const bb=new T3.Box3().setFromObject(g),l=bb.min.x+.05,len=bb.max.x-bb.min.x;
  /* tape and a knob on the long ones, so a bat looks like a bat where it is held */
  if(TAPED.indexOf(wk)>=0){const a=l-.02,b=l+.21,r=({axe:.022,scepter:.024,tireiron:.019,stopsign:.022,hourglass:.02})[wk]||.02;mk(C,'#2c2a30',g,(a+b)/2,0,0,r,b-a,r,0,0,Math.PI/2);for(let i=0;i<5;i++)mk(C,'#4a4852',g,a+.02+i*.045,0,0,r+.002,.008,r+.002,0,0,Math.PI/2);mk(S,'#2c2a30',g,l-.045,0,0,r*1.55,r*1.2,r*1.55)}
- if(WIDE.indexOf(wk)>=0){const thin=wk==='keyboard'||wk==='table',H=g.userData.hold={type:'wide',ax:wk==='pate'?'y':'z',l:bb.min.x+(thin?.012:.04),rS:bb.max.x-(thin?.012:.04),y:({cooler:.06,bag:.08,carseat:.2})[wk]||0};
-  if(wk==='cooler'){H.l=bb.min.x-.03;H.rS=bb.max.x+.03;[H.l,H.rS].forEach(x=>{mk(C,'#f4f4f8',g,x,H.y,0,.016,.15,.016,Math.PI/2);[-.07,.07].forEach(z=>mk(B,'#f4f4f8',g,x+(x<0?.016:-.016),H.y,z,.034,.02,.016))})}
-  if(wk==='carseat'){H.l=bb.min.x-.02;H.rS=bb.max.x+.02;H.y=.06;[H.l,H.rS].forEach(x=>mk(C,'#3a3a44',g,x,H.y,0,.016,.2,.016,Math.PI/2))}
-  if(wk==='pate'){H.l=-.415;H.rS=.415}
-  if(wk==='walker'){H.ax='x';H.l=H.rS=0;H.lz=.17;H.rz=-.17;[-.17,.17].forEach(z=>mk(C,'#3a3a44',g,0,0,z,.02,.16,.02,0,0,Math.PI/2))}
+ if(WIDE.indexOf(wk)>=0){const H=g.userData.hold={type:'wide',ax:wk==='pate'?'y':'z',l:bb.min.x+.04,rS:bb.max.x-.04,y:({cooler:.06,bag:.08,carseat:.2})[wk]||0,rad:.018};
+  /* the bulky ones get something to hold: side handles, the rails, the legs */
+  const bars=(col,len,y)=>{H.l=bb.min.x-.032;H.rS=bb.max.x+.032;H.y=y;[H.l,H.rS].forEach(x=>{mk(C,col,g,x,y,0,.015,len,.015,Math.PI/2);[-len*.46,len*.46].forEach(z=>mk(B,col,g,x+(x<0?.017:-.017),y,z,.036,.02,.016))})};
+  if(wk==='cooler')bars('#f4f4f8',.15,.06);if(wk==='carseat')bars('#3a3a44',.2,.06);if(wk==='keyboard')bars('#8a8a96',.16,0);
+  if(wk==='pate'){H.l=-.415;H.rS=.415;H.rad=.03}
+  if(wk==='walker'){H.ax='x';H.l=H.rS=0;H.lz=.17;H.rz=-.17;H.rad=.021;[-.17,.17].forEach(z=>mk(C,'#3a3a44',g,0,0,z,.02,.16,.02,0,0,Math.PI/2))}
+  if(wk==='table'){H.ax='y';H.l=-.38;H.rS=.38;H.y=-.085;H.lz=H.rz=.2;H.rad=.016}
+  if(wk==='bag'){H.type='two';H.ax='x';H.l=-.07;H.rS=.07;H.y=.258;H.rad=.015;H.fixed=1}
   H.rB=H.rS}
- else if(ONE.indexOf(wk)>=0){const r=wk==='bell'||wk==='toycar'||wk==='visor'?0:wk==='sock'?bb.min.x+.07:l+(wk==='mic'||wk==='baton'||wk==='nozzle'?.1:.04);g.userData.hold={type:'one',ax:'x',l:null,rS:r,rB:r,y:wk==='bell'?.24:0}}
- else g.userData.hold={type:'two',ax:'x',l,rS:l+.14,rB:l+Math.min(.46,len*.52),y:0};
+ else if(ONE.indexOf(wk)>=0){const r=wk==='bell'||wk==='toycar'?0:wk==='sock'?bb.min.x+.03:l+(wk==='mic'||wk==='baton'||wk==='nozzle'?.1:.04);g.userData.hold={type:'one',ax:'x',l:null,rS:r,rB:r,y:0,rad:.02}}
+ else g.userData.hold={type:'two',ax:'x',l,rS:l+.14,rB:l+Math.min(.46,len*.52),y:0,rad:TAPED.indexOf(wk)>=0?.026:.02};
+ /* how thick the part in the hand is, and the few that are held somewhere particular */
+ Object.assign(g.userData.hold,({wrench:{rad:.035},screwdriver:{rad:.036},ram:{l:-.12,rS:.12,rB:.12,y:.13,rad:.013,fixed:1},scissors:{l:-.262,rS:-.262,rB:-.262,y:-.07,ly:.07,ax:'y',rad:.013,fixed:1},micstand:{l:-.42,rS:-.28,rad:.014},
+  toycar:{y:-.08},bell:{y:.28,rad:.013},visor:{rS:.11,rB:.11,ax:'z',rad:.019},stamp:{rS:-.12,rB:-.12,rad:.031},thumb:{rad:.017},sock:{rad:.016},baton:{rad:.031},mic:{rad:.023},club:{rad:.023},nozzle:{rad:.026},ratchet:{rad:.026},skillet:{rad:.023},
+  stick:{rad:.021},cane:{rad:.017},rose:{rad:.012},fork:{rad:.013},ringlight:{rad:.013},watch:{rad:.013},hourglass:{rad:.017},tripod:{rad:.024},gram:{rad:.066}})[wk]||{});
  return g}
 
 /* =====================================================================
@@ -204,8 +211,8 @@ function buildChar(c,o){
  const skin=kind==='dog'?L.c:kind==='shell'?L.c:kind==='robot'?L.c:(L.skin||'#e8b890');
  const top=kind==='human'||kind==='eye'?L.top:skin,top2=L.top2||shade(top,1.25),bot=L.bot||top,over=L.over;
  const long=!!(L.hood||L.dress||L.sleeve||has('tie')||has('cardi')||has('zip')||kind!=='human'&&kind!=='eye'||kind==='eye');
- const slv=L.sleeve||top,fore=long?(kind==='human'||kind==='eye'?slv:skin):skin,hand=L.glove||(kind==='eye'?L.skin:skin);
- const legc=L.dress?(kind==='eye'?top:bot):(over||bot),boot=L.boot||(kind==='dog'||kind==='shell'?shade(skin,.8):kind==='robot'?L.c2:'#2a2a32');
+ const shiba=kind==='dog'&&L.ear==='up',slv=L.sleeve||top,fore=long?(kind==='human'||kind==='eye'?slv:skin):skin,hand=L.glove||(kind==='eye'?L.skin:shiba?L.c2:skin);
+ const legc=L.dress?(kind==='eye'?top:bot):(over||bot),boot=L.boot||(shiba?L.c2:kind==='dog'||kind==='shell'?shade(skin,.8):kind==='robot'?L.c2:'#2a2a32');
  const metal=kind==='robot';const M=(col)=>metal?mat(col,{sh:90,spec:0xffffff}):mat(col);
  const legS=kind==='dog'?.8:kind==='shell'?.72:1,TH=SK.thigh*legS,SHN=SK.shin*legS,hipY=(TH+SHN+.08);
  /* body (hips) */
@@ -247,6 +254,9 @@ function buildChar(c,o){
  const ribbon=(x0,y0,x1,y1,w,col,e,n,back)=>{n=n||8;const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,px=-dy/l*w/2,py=dx/l*w/2,v=[],ix=[];
   for(let k=0;k<=n;k++){const cx=x0+dx*k/n,cy=y0+dy*k/n,zc=back?bzf(cy,cx)-(e||.005):Math.max(fz(cy,cx),bust&&Math.abs(cx)<.1&&cy>.27&&cy<.43?bust-.004:0)+(e||.005);v.push(cx+px,cy+py,zc,cx-px,cy-py,zc);if(k<n){const a=k*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}
   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();return mk(g,mat(col,{ds:1}),spine)};
+ /* a patch of another colour that lies on the front of the body and follows its shape: wf(t) is its half-width from bottom (0) to top (1) */
+ const patch=(y0,y1,wf,col,e)=>{const NR=9,NC=8,v=[],ix=[];for(let r=0;r<=NR;r++){const t=r/NR,y=y0+(y1-y0)*t,hw=wf(t);for(let k=0;k<=NC;k++){const x=-hw+2*hw*k/NC;v.push(x,y,fz(y,x)+(e||.006)-Math.abs(x)*.03)}}
+  for(let r=0;r<NR;r++)for(let k=0;k<NC;k++){const a=r*(NC+1)+k,b=a+NC+1;ix.push(a,a+1,b,a+1,b+1,b)}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();return mk(g,mat(col,{ds:1}),spine)};
  const strip=(x,y0,y1,w,col,e)=>ribbon(x,y0,x,y1,w,col,e,Math.ceil((y1-y0)/.03));
  if(metal){torso=mk(gBox(),M(L.c),spine,0,TL*.5,0,.4*W,TL*.92,.26);torso.geometry=GEO.rb||(GEO.rb=roundBox(1,1,1,.12));mk(gBox(),M(L.c2),spine,0,TL*.5,.132,.24,.2,.02);mk(gCyl(1,1),mat(L.glow,{e:L.glow,ei:1}),spine,0,TL*.56,.14,.045,.02,.045,1.5708);
   mk(gCyl(1,1),M(L.c2),spine,0,.02,0,.12,.08,.1)}
@@ -261,7 +271,7 @@ function buildChar(c,o){
   if(metal){pm=new T3.Mesh(new T3.PlaneGeometry(.32,.26),bm);pm.position.set(0,TL*.52,-.134);pm.rotation.y=Math.PI}
   else{pm=new T3.Mesh(new T3.CylinderGeometry(.238*sx,.212*sx+belly*.03,.34,10,1,true,Math.PI-.78,1.56),bm);pm.position.set(0,TL*.58,0);pm.scale.z=.64+belly*.28}
   spine.add(pm)}
- if(kind==='dog'){mk(gSph(),mat(L.c2),spine,0,.22,.075,.11*W,.2,.07)}
+ if(kind==='dog'){if(shiba)patch(.0,.435,t=>.045+.075*Math.sin(Math.min(1,t)*2.7),L.c2,.007);else patch(.03,.4,t=>.03+.075*Math.sin(t*3.0),L.c2,.007)}
  if(kind==='shell'){ /* the shell on the back, and a plated belly */
   mk(gCapS(1.75),mat(L.c2),spine,0,.26,-.1,.36*W,.36,.3,-1.45);mk(gSph(),mat(shade(L.c2,.7)),spine,0,.26,-.07,.385*W,.4,.14);mk(gSph(),mat(shade(L.c,1.35)),spine,0,.2,.12,.21,.26,.1);
   if(L.spike)for(let i=0;i<9;i++){const a=(i%3-1)*.2,b=Math.floor(i/3)*.19+.08;mk(gCone(6),mat('#e8dcc0'),spine,a*1.1,b,-.36+Math.abs(a)*.3-(b-.27)*(b-.27)*.9,.04,.13,.04,-1.5,0,-a*2)}
@@ -279,9 +289,9 @@ function buildChar(c,o){
   else if(kind==='shell')mk(gSph(),M(hand),hd,0,0,0,.064*1.4,.074*1.4,.054);
   else{ /* a fist: the back of the hand, four fingers curled round whatever goes through it, a thumb across the front. The whole thing turns to face what it holds (gripTo). */
    const G=J['g'+sd]=grp(hd),hc=M(metal?L.c2:hand),hk=M(shade(metal?L.c2:hand,.86));G.quaternion.copy(GQ0);G.scale.setScalar((armk>1.1?1.34:1.24)*(kind==='dog'?1.08:1));
-   mk(gBox(),hc,G,0,.03,-.002,.084,.05,.062).geometry=GEO.ft||(GEO.ft=roundBox(1,1,1,.3));
+   const P=J['p'+sd]=grp(G);mk(gBox(),hc,P,0,.03,-.002,.084,.05,.062).geometry=GEO.ft||(GEO.ft=roundBox(1,1,1,.3));
    const F=J['f'+sd]=grp(G);for(let k=0;k<4;k++)mk(gTor(.46,Math.PI*1.25),k%2?hk:hc,F,-.0315+k*.021,0,0,.027,.027,.027,0,Math.PI/2,Math.PI*.9);
-   mk(gCap(.0115,.034),hc,G,sg*.006,.014,.036,1,1,1,0,0,1.5708);mk(gSph(),hk,G,0,0,0,.034,.0165,.0165)}
+   mk(gCap(.0115,.034),hc,P,sg*.006,.014,.036,1,1,1,0,0,1.5708);mk(gSph(),hk,P,0,-.024,0,.034,.0165,.0165)}
   if(kind==='shell'&&c.wk==='claws')for(let k=-1;k<=1;k++)mk(gCone(5),'#f0e8d0',hd,k*.035,-.085,.02,.014,.07,.014,Math.PI);
   if((kind==='human'||kind==='eye')&&long&&!L.glove)mk(gCyl(1,1.04),M(shade(slv,.82)),el,0,-SK.fore+.012,0,fr*.86,.03,fr*.86);
   if(has('watch')&&i===0)mk(gCyl(1,1),'#e8e8f0',el,0,-SK.fore+.02,0,fr*1.25,.03,fr*1.25);
@@ -330,7 +340,7 @@ function buildChar(c,o){
  if(kind==='eye'){mk(gCyl(.16,.38,18),mat(top,{ds:1}),body,0,-.36,0,1,1.0,.9);mk(gCyl(.38,.39,18),mat(top2,{ds:1}),body,0,-.84,0,1,.06,.9);mk(gCapS(1.9),mat(top2,{ds:1}),spine,0,TL+.1,-.03,.2,.22,.2,.25);mk(gTor(.1),'#d8b040',spine,0,.03,0,.165,.15,.1,1.5708);
   J.lL.visible=false;J.lR.visible=false}
  if(kind==='dog'){mk(gTor(.2),c.id==='louie'?'#c83030':'#3a5ad0',spine,0,TL*.93,.01,.085,.085,.07,1.5708);mk(gCyl(1,1),mat('#f0c030',{sh:80}),spine,0,TL*.86,.09,.022,.008,.022,1.5708);
-  if(L.ear==='up'){const t=grp(spine,0,.02,0),zb=-(rAt(.02)*TZ0+.012);[[0,0,.046],[.05,-.055,.044],[.115,-.09,.042],[.178,-.085,.04],[.212,-.056,.037],[.198,-.042,.034],[.17,-.048,.03]].forEach((q,k)=>mk(gSph(),mat(k>4?L.c2:L.c),t,0,q[0],q[1],q[2]));t.position.z=zb;t.scale.setScalar(1.22);J.tail=t}else{J.tail=grp(spine,0,.05,-.13);mk(gSph(),mat(L.c2),J.tail,0,.02,-.02,.045,.05,.06)}}
+  if(L.ear==='up'){const t=grp(spine,0,.02,0),zb=-(rAt(.02)*TZ0+.012);const TP=[[0,0,.05],[.05,-.055,.05],[.115,-.09,.048],[.178,-.085,.045],[.212,-.056,.041],[.198,-.042,.036],[.17,-.048,.03]];for(let k=0;k<TP.length-1;k++)for(let j=0;j<3;j++){const a=TP[k],b=TP[k+1],u=j/3,y=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,r=a[2]+(b[2]-a[2])*u;mk(gSph(),mat(k>3?L.c2:L.c),t,0,y,z,r);if(k<4)mk(gSph(),mat(L.c2),t,0,y-.012,z+.022,r*.78)}t.position.z=zb;t.scale.setScalar(1.3);J.tail=t}else{J.tail=grp(spine,0,.05,-.13);mk(gSph(),mat(L.c2),J.tail,0,.02,-.02,.045,.05,.06)}}
  if(J.tail){J.tail.userData.sw='tail';ch.sw.push(J.tail)}
  if(metal&&c.id==='bottie')mk(gTor(.1),mat('#f0c030',{sh:90}),spine,0,TL*.8,.09,.1,.12,.1,1.2);
  /* neck + head */
@@ -343,12 +353,18 @@ function buildChar(c,o){
   mk(gSph(),fm,head,0,0,0,HR,HR*1.12,HR*1.04);mk(gSph(),shade(skin,.94),head,0,-.014,HR*1.0,.024,.028,.032); /* nose */
   [-1,1].forEach(q=>mk(gSph(),skin,head,q*HR*.98,0,0,.02,.034,.026));
   hairHat(c,head,HR,has)}
- else if(kind==='dog'){
-  mk(gSph(),fm,head,0,0,0,HR*1.12,HR*1.08,HR*1.05);const jow=L.ear==='flop';
-  mk(gSph(),L.c2,head,0,-HR*.34,HR*.86,HR*(jow?.74:.5),HR*(jow?.5:.42),HR*(jow?.5:.62));mk(gSph(),'#1a1210',head,0,-HR*.2,HR*(jow?1.3:1.42),.03,.024,.022);
-  if(jow){[-1,1].forEach(q=>{mk(gSph(),L.c2,head,q*HR*.52,-HR*.62,HR*.74,HR*.36,HR*.42,HR*.36);mk(gBox(),L.c2,head,q*HR*.98,HR*.5,-.01,.04,.1,.07,0,0,q*-.5)});mk(gCone(5),'#fbfbf0',head,-.03,-HR*.5,HR*1.16,.012,.03,.012,0);mk(gCone(5),'#fbfbf0',head,.03,-HR*.5,HR*1.16,.012,.03,.012,0)}
-  else[-1,1].forEach(q=>{mk(gCone(4),L.c,head,q*HR*.62,HR*1.12,-.01,.055,.13,.035,0,0,q*-.22);mk(gCone(4),L.c2,head,q*HR*.62,HR*1.1,.012,.03,.085,.02,0,0,q*-.22)});
-  mk(gSph(),L.c2,head,-HR*.9,-HR*.25,.02,.04,.07,.06);mk(gSph(),L.c2,head,HR*.9,-HR*.25,.02,.04,.07,.06)}
+ else if(kind==='dog'){const jow=L.ear==='flop';
+  mk(gSph(),fm,head,0,0,0,HR*1.12,HR*1.08,HR*1.05);
+  if(jow){ /* the bulldog: a wide muzzle, jowls, an underbite, ears that fold over */
+   mk(gSph(),L.c2,head,0,-HR*.34,HR*.86,HR*.74,HR*.5,HR*.5);mk(gSph(),'#1a1210',head,0,-HR*.2,HR*1.3,.034,.026,.024);
+   [-1,1].forEach(q=>{mk(gSph(),L.c2,head,q*HR*.52,-HR*.62,HR*.74,HR*.36,HR*.42,HR*.36);mk(gBox(),L.c2,head,q*HR*.98,HR*.5,-.01,.04,.1,.07,0,0,q*-.5);mk(gSph(),L.c2,head,q*HR*.9,-HR*.25,.02,.04,.07,.06)});
+   mk(gCone(5),'#fbfbf0',head,-.03,-HR*.5,HR*1.16,.012,.03,.012,0);mk(gCone(5),'#fbfbf0',head,.03,-HR*.5,HR*1.16,.012,.03,.012,0)}
+  else{ /* the shiba: a proper muzzle with the red running down the bridge of it, white cheeks that run into the muzzle, big pricked ears with pale insides */
+   mk(gSph(),L.c2,head,0,-HR*.38,HR*.68,HR*.6,HR*.44,HR*.56);mk(gSph(),L.c2,head,0,-HR*.32,HR*1.14,HR*.36,HR*.29,HR*.42);
+   mk(gSph(),L.c,head,0,-HR*.1,HR*1.02,HR*.27,HR*.2,HR*.46);mk(gSph(),'#1a1210',head,0,-HR*.2,HR*1.54,HR*.19,HR*.145,HR*.13);
+   mk(gSph(),shade(L.c2,.9),head,0,-HR*.58,HR*.96,HR*.25,HR*.13,HR*.36);
+   [-1,1].forEach(q=>{mk(gSph(),L.c2,head,q*HR*.64,-HR*.44,HR*.36,HR*.44,HR*.42,HR*.56);mk(gSph(),L.c2,head,q*HR*.92,-HR*.5,HR*.04,HR*.2,HR*.32,HR*.3,0,0,q*.4);
+    mk(gCone(4),L.c,head,q*HR*.6,HR*1.12,-HR*.12,HR*.5,HR*1.0,HR*.3,-.1,q*.6,q*-.22);mk(gCone(4),L.c2,head,q*HR*.6,HR*1.07,-HR*.02,HR*.29,HR*.66,HR*.15,-.1,q*.6,q*-.22)})}}
  else if(kind==='shell'){
   mk(gSph(),fm,head,0,0,0,HR*1.2,HR*1.02,HR*1.12);mk(gSph(),shade(L.c,.85),head,0,-HR*.4,HR*.82,HR*.8,HR*.46,HR*.62);
   mk(gSph(),'#1a1210',head,-.022,-HR*.2,HR*1.36,.008);mk(gSph(),'#1a1210',head,.022,-HR*.2,HR*1.36,.008);
@@ -721,6 +737,25 @@ const stanceOf=c=>STANCE[STN[c.id]]||STANCE.classic;
 const LOAF=['clap','look','neck','kick','chat','shrug','toes','hips','chat2','toss','lunge','yawn','stretchp'],_loaf={};
 function loafOf(c){if(_loaf[c.id])return _loaf[c.id];const k=c.look.k||(c.look.eye?'eye':'human'),L=[];const add=n=>{if(POSE[n]&&L.indexOf(n)<0&&!(k!=='human'&&(n==='lunge'||n==='kick'||n==='toes')))L.push(n)};
  add('clap');add(LOAF[c.ix%LOAF.length]);add(LOAF[(c.ix*5+3)%LOAF.length]);add(LOAF[(c.ix*7+6)%LOAF.length]);add(c.ix%2?'chat':'chat2');return _loaf[c.id]=L}
+/* what people do while they watch: lean in for the pitch, chatter, point at the ball, hands on the head for a fly, wave the runner round, call it safe, ring him up. Ours. */
+const WATCH={
+ lean(t,p){p.sp=.55;p.by=-.08;p.aL=p.aR=-.85;p.eL=p.eR=-.25;p.zL=.12;p.zR=-.12;p.kL=p.kR=.5;p.lL=p.lR=-.3;p.hd=.5;p.bx=Math.sin(t*1.3)*.03},
+ tense(t,p){p.aL=p.aR=-1.3;p.eL=p.eR=-2.3;p.zL=-.25;p.zR=.25;p.hd=.1;p.sp=.12;p.by=Math.sin(t*9)*.006;p.kL=p.kR=.15},
+ clap(t,p){const s=Math.sin(t*9);p.aL=p.aR=-1.15;p.eL=p.eR=-1.3;p.zL=-.28-Math.max(0,s)*.18;p.zR=.28+Math.max(0,s)*.18;p.sp=.25;p.hd=.3;p.by=Math.abs(s)*.012},
+ cup(t,p){p.aL=p.aR=-1.75;p.eL=p.eR=-2.25;p.zL=.3;p.zR=-.3;p.hd=.35;p.sp=-.05;p.by=Math.max(0,Math.sin(t*5))*.02},
+ point(t,p){p.aR=-1.5;p.eR=-.05;p.zR=-.15;p.aL=.2;p.eL=-.4;p.zL=.2;p.sp=.1;p.by=Math.abs(Math.sin(t*6))*.015},
+ shade(t,p){p.aR=-1.9;p.eR=-2.2;p.zR=.45;p.aL=.15;p.eL=-.15;p.hd=.45;p.sp=-.1},
+ head(t,p){p.aL=p.aR=-2.5;p.eL=p.eR=-2.2;p.zL=.5;p.zR=-.5;p.hd=.5;p.sp=-.12},
+ wave(t,p){p.aR=-t*9;p.eR=-.1;p.zR=-.25;p.aL=-1.5;p.eL=-.1;p.zL=.2;p.sp=.12;p.by=Math.abs(Math.sin(t*9))*.03},
+ jump(t,p){const j=Math.abs(Math.sin(t*8));p.by=j*.13;p.aL=p.aR=-2.6+j*.3;p.eL=p.eR=-.9;p.zL=.4;p.zR=-.4;p.kL=p.kR=(1-j)*.5;p.lL=p.lR=-(1-j)*.25;p.hd=.3},
+ safe(t,p){const k=(Math.sin(t*5)+1)/2;p.aL=p.aR=-1.5;p.zL=1.3*k-.2;p.zR=-1.3*k+.2;p.eL=p.eR=-.05;p.sp=.3;p.by=-.06;p.kL=p.kR=.4;p.lL=p.lR=-.2},
+ out(t,p){const k=Math.max(0,Math.sin(t*6));p.aR=-1.9-k*.5;p.eR=-1.9+k*.4;p.zR=-.2;p.aL=.2;p.eL=-.5;p.zL=.25;p.st=.3;p.sp=.08},
+ peek(t,p){p.aL=p.aR=-1.75;p.eL=p.eR=-2.35;p.zL=-.12;p.zR=.12;p.hd=-.1+Math.max(0,Math.sin(t*2))*.25;p.sp=.15}};
+/* w: {side:'off'|'def', ph, live, fly, run, n}. Returns the name of what they are doing ('' when they are only standing around). Not everyone does the same thing, and it changes with the pitch count. */
+function watchPose(c,i,w,t,p){const n=(c.ix*3+i*5+(w.n||0))%6,P=k=>{WATCH[k](t+i,p);return k};
+ if(w.live){if(w.fly)return P(['shade','head','point','shade','peek','head'][n]);if(w.side==='off')return P(w.run?['wave','jump','cup','wave','point','jump'][n]:['cup','point','tense','lean','point','cup'][n]);return P(['point','tense','cup','lean','shade','point'][n])}
+ if(w.ph==='windup'||w.ph==='delivery'||w.ph==='flight'){if(n%3===2){castIdle(c,t,i,p);return ''}return P(w.side==='off'?['lean','tense','clap','lean','tense','clap'][n]:['clap','cup','lean','clap','cup','lean'][n])}
+ castIdle(c,t,i,p);return ''}
 function castIdle(c,t,i,p){const T=6.8,tt=t+c.ix*1.73+i*.9,cy=Math.floor(tt/T),u=tt-cy*T;if(u<2.5&&(cy+c.ix)%4!==0){const L=loafOf(c),n=L[(cy*5+c.ix*3)%L.length];POSE[n](t,p);return n}poseBy(IDLEP,c,i%2?'lean':'idle')(t+i*2.1,p);return ''}
 /* how they run. The dogs go down on all fours, the eyes glide, the robots pump, the toddlers flail, the old ones hobble, the big ones lumber. Ours. */
 const RUNK={louie:'gallop',beef:'gallop',algo:'glide',feed:'glide',bottie:'robo',cache:'robo',ruby:'toddle',saphhy:'toddle',elder:'hobble',pappy:'hobble',mort:'hobble',oracle:'hobble',thorn:'lumber',merv:'lumber',gary:'lumber',hank:'lumber',brick:'lumber',kyron:'lumber'};
@@ -784,28 +819,28 @@ function ikArm(ch,sd,T){const sh=ch.J['a'+sd],el=ch.J['e'+sd],par=sh.parent,a=SK
  const E=_v3.set(0,-1,0).applyQuaternion(_q1),P=_v4.set(sd==='L'?.55:-.55,-1,-.35);E.addScaledVector(dir,-E.dot(dir)).normalize();P.addScaledVector(dir,-P.dot(dir)).normalize();
  let ang=Math.acos(clamp(E.dot(P),-1,1));if(_v5.crossVectors(E,P).dot(dir)<0)ang=-ang;sh.quaternion.copy(_q2.setFromAxisAngle(dir,ang).multiply(_q1))}
 /* turn a fist so its fingers wrap the item: ax is which way the part it holds runs (x for a handle, z or y for an end) */
-function gripTo(ch,sd,w,ax,twist){const G=ch.J['g'+sd];if(!G)return;const hand=ch.J['h'+sd];hand.getWorldQuaternion(_q2);w.getWorldQuaternion(_q1);_q2.invert().multiply(_q1);
+function gripTo(ch,sd,w,ax,twist,rad){const G=ch.J['g'+sd];if(!G)return;{const gs=G.scale.x,k=Math.max(1,(rad||.02)/(.0146*gs));ch['gk'+sd]=k;ch.J['f'+sd].scale.setScalar(k);ch.J['p'+sd].position.y=Math.max(0,((rad||.02)*.8-.006*gs)/gs)+.024*(k-1)}const hand=ch.J['h'+sd];hand.getWorldQuaternion(_q2);w.getWorldQuaternion(_q1);_q2.invert().multiply(_q1);
  const X=_v1.set(ax==='x'?1:0,ax==='y'?1:0,ax==='z'?1:0).applyQuaternion(_q2),Y=_v2.set(0,1,0);Y.addScaledVector(X,-Y.dot(X));if(Y.lengthSq()<.03){Y.set(0,0,1);Y.addScaledVector(X,-Y.dot(X))}Y.normalize();
  _m4.makeBasis(X,Y,_v3.crossVectors(X,Y));G.quaternion.setFromRotationMatrix(_m4);if(twist)G.rotateX(twist)}
 /* loosen the fingers of one hand (0 shut, 1 open) */
-function loosen(ch,sd,o){const F=ch.J['f'+sd];if(!F)return;F.position.y=-o*.014;F.scale.setScalar(1+o*.32);F.rotation.x=o*.45}
+function loosen(ch,sd,o){const F=ch.J['f'+sd];if(!F)return;F.position.y=-o*.014;F.scale.setScalar((ch['gk'+sd]||1)*(1+o*.32));F.rotation.x=o*.45}
 /* how each of them holds a two-handed one. Ours. up: choked up the handle, gap: hands further apart (or closer), cross: wrong hand on top. */
-const GRIP={erin:{gap:.05,n:'HANDS APART, THE WAY YOU RAKE'},marcus:{up:.08,n:'CHOKED UP'},ranger:{gap:.17,n:'SPLIT, THE WAY YOU CHOP'},kael:{gap:.2,n:'WIDE ON THE RAM'},brick:{cross:1,n:'CROSS-HANDED'},cache:{up:.1,gap:-.03,n:'CHOKED UP, HANDS TOUCHING'},glenn:{gap:-.04,n:'DAINTY'},hank:{up:.04,gap:.1,n:'LIKE HE IS STOPPING TRAFFIC'},
+const GRIP={erin:{gap:.05,n:'HANDS APART, THE WAY YOU RAKE'},marcus:{up:.08,n:'CHOKED UP'},ranger:{gap:.17,n:'SPLIT, THE WAY YOU CHOP'},kael:{n:'BY BOTH HANDLES'},brick:{cross:1,n:'CROSS-HANDED'},cache:{up:.1,gap:-.03,n:'CHOKED UP, HANDS TOUCHING'},glenn:{n:'A LOOP IN EACH HAND'},hank:{up:.04,gap:.1,n:'LIKE HE IS STOPPING TRAFFIC'},
  oracle:{up:.3,gap:.12,n:'LIKE A STAFF'},will:{up:.02,n:'ARM OUT, LIKE A SELFIE'},bibi:{up:.05,n:'LIKE A SCEPTER'},derek:{n:'LOOSE'},nexx:{up:.12,n:'BY THE LEGS'},byron:{up:.06,gap:.06,n:'LIKE A BOOM OPERATOR'},vern:{n:'ONE HAND UNTIL HE HAS TO'},elder:{n:'LEANING ON IT'},bobbys:{up:.02,n:'BY THE HANDLE, POINT FIRST'},ratchet:{n:'BY THE HANDLE'},june:{n:'ONE HAND, PAN UP'}};
 const gripName=c=>{const g=GRIP[c.id];if(g)return g.n;const k=WIDE.indexOf(c.wk)>=0?'wide':ONE.indexOf(c.wk)>=0?'one':'two';return c.wk==='claws'||c.wk==='fins'||!c.wk?'NO NEED':k==='wide'?'A HAND ON EACH END':k==='one'?'ONE HAND':'BOTH HANDS, AT THE KNOB'};
 /* put the item in the right hand pointing along D (world), right hand at rx along it, left hand (if lx is a number) reaching to lx */
 function holdItem(ch,w,D,rx,lx,roll,twist){const hand=ch.J.hR,h=w.userData.hold;if(w.parent!==hand)hand.add(w);
  const X=_v1.copy(D).normalize(),up=Math.abs(X.y)>.86?_v2.set(Math.sin(ch.root.rotation.y),0,Math.cos(ch.root.rotation.y)):_v2.set(0,1,0),Z=_v3.crossVectors(X,up).normalize(),Y=_v4.crossVectors(Z,X);
  _m4.makeBasis(X,Y,Z);_q1.setFromRotationMatrix(_m4);if(roll)_q1.multiply(_q2.setFromAxisAngle(_v2.set(1,0,0),roll));hand.getWorldQuaternion(_q2);w.quaternion.copy(_q2.invert().multiply(_q1));w.position.set(rx,h.y,h.rz||0).applyQuaternion(w.quaternion).negate();
- const two=lx!==null&&lx!==undefined;if(two){w.updateWorldMatrix(true,false);ikArm(ch,'L',w.localToWorld(_v5.set(lx,h.y,h.lz||0)))}
- gripTo(ch,'R',w,h.ax||'x',twist||0);if(two)gripTo(ch,'L',w,h.ax||'x',-(twist||0))}
+ const two=lx!==null&&lx!==undefined;if(two){w.updateWorldMatrix(true,false);ikArm(ch,'L',w.localToWorld(_v5.set(lx,h.ly!==undefined?h.ly:h.y,h.lz||0)))}
+ gripTo(ch,'R',w,h.ax||'x',twist||0,h.rad);if(two)gripTo(ch,'L',w,h.ax||'x',-(twist||0),h.rad)}
 /* the hitter's grip for this moment. Call after the pose is on and the body is placed. carry: walking up with it. */
 function batterGrip(ch,w,S,t,sq0,aim,carry,tap){if(!w)return;const sq=carry?0:Math.max(sq0,BIT.sq||0),bit=!carry&&BIT.e>0?BITS[BIT.k]:null;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
  let d=carry?[0,.3,.95]:(S.d?S.d(t):[-.45,.85,-.15]);const bx=-1,by=.06,bz=-aim*.28;d=[d[0]+(bx-d[0])*sq,d[1]+(by-d[1])*sq,d[2]+(bz-d[2])*sq];if(tap)d=[d[0]+(.12-d[0])*tap,d[1]+(-.95-d[1])*tap,d[2]+(.5-d[2])*tap];
  if(bit){const e=BIT.e;if(bit.dd){const a=bit.dd(BIT.u);d=bit.abs?[d[0]+(a[0]-d[0])*e,d[1]+(a[1]-d[1])*e,d[2]+(a[2]-d[2])*e]:[d[0]+a[0]*e,d[1]+a[1]*e,d[2]+a[2]*e]}else if(bit.d)d=[d[0]+(bit.d[0]-d[0])*e,d[1]+(bit.d[1]-d[1])*e,d[2]+(bit.d[2]-d[2])*e]}
  const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5)&&!(bit&&bit.one&&BIT.e>.25));
  /* their own grip, until they square: then the top hand slides up the barrel like anybody's */
- const gs=h.type==='two'?(GRIP[ch.c.id]||{}):{},up=(gs.up||0)*(1-sq),lo=h.l+up,hi=h.rS+up+(gs.gap||0)*(1-sq),cr=gs.cross?1-sq:0,e=bit?BIT.e:0,k=bit?BIT.k:'',u=BIT.u;
+ const gs=h.type==='two'&&!h.fixed?(GRIP[ch.c.id]||{}):{},up=(gs.up||0)*(1-sq),lo=h.l+up,hi=h.rS+up+(gs.gap||0)*(1-sq),cr=gs.cross?1-sq:0,e=bit?BIT.e:0,k=bit?BIT.k:'',u=BIT.u;
  let rx=lerp(lerp(hi,lo,cr),h.rB,sq),lx=two?(h.type==='wide'?h.l:lerp(lo,hi,cr)):null,roll=0,twist=0;
  if(k==='choke')rx+=Math.sin(u*Math.PI*2)*.07*e;else if(k==='spinit')roll=u*18.85*e;else if(k==='wring')twist=Math.sin(u*22)*.55*e;
  holdItem(ch,w,D,rx,lx,roll,twist);
@@ -827,7 +862,7 @@ function applyPose(ch,p,k){
  J.aL.rotation.set(c.aL,c.yL,c.zL);J.aR.rotation.set(c.aR,c.yR,c.zR);J.eL.rotation.x=c.eL;J.eR.rotation.x=c.eR;
  const lk=ch.skirt?.72:1;J.lL.rotation.set(c.lL*lk,0,c.oL);J.lR.rotation.set(c.lR*lk,0,c.oR);
  if(ch.skirt){const a=(c.lL+c.lR)/2*lk,d=Math.abs(c.lL-c.lR)*lk;ch.skirt.rotation.x=a*.6;ch.skirt.scale.z=1+d*.42+Math.abs(a)*.3;ch.skirt.scale.x=1+Math.abs(c.oL)*.5;ch.skirt.scale.y=1-clamp(-c.by*.9,0,.45)}J.kL.rotation.x=c.kL;J.kR.rotation.x=c.kR;
- if(J.gR){J.gR.quaternion.copy(GQ0);J.gL.quaternion.copy(GQ0);J.fR.position.y=J.fL.position.y=0;J.fR.scale.setScalar(1);J.fL.scale.setScalar(1)}
+ if(J.gR){J.gR.quaternion.copy(GQ0);J.gL.quaternion.copy(GQ0);J.fR.position.y=J.fL.position.y=0;J.fR.scale.setScalar(1);J.fL.scale.setScalar(1);J.pR.position.y=J.pL.position.y=0;ch.gkR=ch.gkL=1}
 }
 /* fold all the plain coloured pieces under each joint into one mesh, so a body is a couple of dozen draws instead of a hundred */
 const VCM=rim(new T3.MeshLambertMaterial({vertexColors:true})),VCD=rim(new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide}));
