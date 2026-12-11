@@ -118,6 +118,11 @@ basement(A){
  for(let i=0;i<3;i++){bx(g,-5.4,-4.9,.5+i*.62,.54+i*.62,-3.2,-.8,'#8a6a44')}[-3.15,-.85].forEach(z=>bx(g,-5.4,-4.9,0,1.8,z-.03,z+.03,'#6a5030'));
  [['#3a6ad0',-2.8,.54],['#c8c0a8',-2.1,.54],['#d84040',-1.3,.54],['#c8c0a8',-2.6,1.16],['#e8b830',-1.6,1.16],['#4a9a5a',-2.3,0]].forEach(b=>mk(gBox(),b[0],g,-5.14,b[2]+.2,b[1],.42,.36,.56));
  [[-4.7,-1.7,'#3a8a9a'],[-4.7,-2.4,'#7a5ac8']].forEach(b=>{mk(gBox(),b[2],g,b[0],.2,b[1],.5,.4,.62);mk(gBox(),shade(b[2],.8),g,b[0],.42,b[1],.54,.05,.66)});
+ /* things from the two games: the Recount-O-Matic in a tote, a podcast poster, a Drain Daddies magnet on the dryer */
+ const lbl=(w,h,x,y,z,ry,fn)=>{const m=new T3.Mesh(new T3.PlaneGeometry(w,h),tmat(ctex(256,Math.round(256*h/w),fn)));m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m};
+ lbl(.56,.26,-4.44,.2,-2.4,Math.PI/2,(c,W,H)=>{c.fillStyle='#f4f0e0';c.fillRect(0,0,W,H);c.fillStyle='#2a2a30';c.textAlign='center';c.font='900 34px Impact,sans-serif';c.fillText('RECOUNT-O-MATIC',W/2,46);c.fillStyle='#c82020';c.font='bold 26px "Comic Sans MS","Marker Felt",cursive';c.fillText('out of order. again.',W/2,92)});
+ lbl(.9,1.2,-5.38,1.5,-7.7,Math.PI/2,(c,W,H)=>{c.fillStyle='#16161c';c.fillRect(0,0,W,H);c.fillStyle='#ff2e88';c.fillRect(0,0,W,16);c.fillRect(0,H-16,W,16);c.textAlign='center';c.fillStyle='#fff';c.font='900 40px Impact,sans-serif';c.fillText('THE',W/2,70);c.fillStyle='#ff2e88';c.font='900 44px Impact,sans-serif';c.fillText('SCREWDRIVER',W/2,120);c.fillStyle='#fff';c.font='900 40px Impact,sans-serif';c.fillText('PODCAST',W/2,168);c.font='bold 24px Arial';c.fillText('HOW SCREWED',W/2,240);c.fillText('ARE YOU?',W/2,272)});
+ lbl(.44,.2,4.27,.62,-7.72,-Math.PI/2,(c,W,H)=>{c.fillStyle='#20a0a8';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textAlign='center';c.font='900 44px Impact,sans-serif';c.fillText('DRAIN DADDIES',W/2,58);c.font='bold 24px Arial';c.fillText('ALL GAS, BRO.',W/2,96)});
  /* the scoreboard: a chalkboard on the first base wall */
  const board=makeBoard('chalk');const bm=new T3.Mesh(new T3.PlaneGeometry(2.3,1.15),tmat(board.t));bm.position.set(A.hw-.03,1.5,-5.4);bm.rotation.y=-Math.PI/2;g.add(bm);bx(g,A.hw-.04,A.hw,.88,2.12,-6.6,-4.2,'#7a5a38');
  /* the league's lanterns */
@@ -178,6 +183,11 @@ sidelot(A){
  const gs=grp(g,-9,0,-19);mk(gCyl(1,1),'#c8c8c8',gs,0,3.6,0,.1,7.2,.1);const gsn=new T3.Mesh(new T3.PlaneGeometry(3.2,1.5),tmat(ctex(256,120,(c)=>{c.fillStyle='#c82020';c.fillRect(0,0,256,120);c.fillStyle='#fff';c.fillRect(8,8,240,104);c.fillStyle='#c82020';c.font='900 56px Impact,sans-serif';c.textAlign='center';c.fillText('GAS-N-GO',128,62);c.font='bold 22px Arial';c.fillText('AIR IS FREE',128,98)}),{basic:1}));gsn.position.set(0,6.9,.1);gs.add(gsn);
  mk(gCyl(1,1),'#5a4630',g,9.5,4.5,-14.5,.11,9,.11);mk(gBox(),'#5a4630',g,9.5,8.3,-14.5,1.8,.1,.1);
  g.add(new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(8.7,8.3,-14.5),new T3.Vector3(-2,7.4,-30),new T3.Vector3(-14,8.2,-44)]),new T3.LineBasicMaterial({color:0x222222})));
+ /* the six sprouts along the fence, in their own order and colours (EMBER, PEB, DEW, ZIP, LEAF, LUCKY), and what they are here for */
+ [['#f07830','#983818'],['#98a0b0','#4c5466'],['#48a0f0','#2050a8'],['#f0d020','#806008'],['#58c048','#286028'],['#f078c0','#902868']].forEach((q,i)=>{const sp=grp(g,.5+i*.42,0,-A.depth+.42);sp.rotation.y=(i%2?.3:-.2);
+  mk(gSph(),q[0],sp,0,.17,0,.13,.15,.12);mk(gSph(),q[1],sp,0,.05,0,.09,.05,.09);[-1,1].forEach(e=>{mk(gSph(),'#fff',sp,e*.045,.2,.105,.026);mk(gSph(),'#141018',sp,e*.045,.2,.125,.013)});
+  mk(gCyl(1,1,6),'#3a8a30',sp,0,.33,0,.012,.08,.012);mk(gSph(),'#58c048',sp,.035,.37,0,.05,.014,.03,0,0,.5);mk(gSph(),'#58c048',sp,-.035,.37,0,.05,.014,.03,0,0,-.5)});
+ const ssg=new T3.Mesh(new T3.PlaneGeometry(.7,.3),tmat(ctex(256,110,(c)=>{c.fillStyle='#e8d8b0';c.fillRect(0,0,256,110);c.strokeStyle='#5a3a20';c.lineWidth=6;c.strokeRect(3,3,250,104);c.fillStyle='#3a2a1a';c.textAlign='center';c.font='900 34px Impact,sans-serif';c.fillText('SPROUTS WORK.',128,46);c.fillText('BUDDIES FIGHT.',128,88)})));ssg.position.set(3.25,.5,-A.depth+.36);ssg.rotation.y=-.25;g.add(ssg);mk(gBox(),'#7a5a38',g,3.25,.18,-A.depth+.34,.04,.36,.04);
  /* lanterns strung house to house */
  lanternString(g,[-A.hw+.05,3.2,-2.0],[A.hw-.05,3.2,-2.0],13,.5,true);lanternString(g,[-A.hw+.05,3.3,-7.4],[A.hw-.05,3.3,-7.4],13,.55,true);
  /* the scoreboard: a whiteboard leaned on the fence */
@@ -234,6 +244,10 @@ living(A){
  const bed=grp(g,-4.25,0,-1.35);mk(gCyl(1,1.1,18),'#8a5a3a',bed,0,.09,0,.56,.18,.46);mk(gCyl(1,1,18),'#e8d8b8',bed,0,.16,0,.42,.07,.33);mk(gCap(.03,.16),'#f4f0e0',bed,.1,.22,.05,1,1,1,0,.5,1.5708);
  const nm=new T3.Mesh(new T3.PlaneGeometry(.5,.14),tmat(ctex(128,36,(c)=>{c.fillStyle='#8a5a3a';c.fillRect(0,0,128,36);c.fillStyle='#fff0d8';c.font='900 28px Impact,sans-serif';c.textAlign='center';c.fillText('LOUIE',64,28)})));nm.position.set(.3,.1,.44);nm.rotation.y=.5;bed.add(nm);
  const ct=grp(g,-4.5,0,-4.2);mk(gBox(),'#7a5232',ct,0,.4,0,.9,.06,1.6);[[-.38,-.72],[.38,-.72],[-.38,.72],[.38,.72]].forEach(p=>mk(gBox(),'#5a3a22',ct,p[0],.19,p[1],.06,.38,.06));mk(gBox(),'#d8c8a8',ct,0,.45,.3,.46,.045,.46,0,.3);mk(gCyl(1,1),'#f4f4f4',ct,-.1,.48,-.4,.045,.1,.045);mk(gBox(),'#1a1a1e',ct,.2,.44,-.3,.06,.02,.2,0,-.4);
+ /* Gary's three hundred game, on the shelf, and a notice from the H.O.A. Tribunal */
+ mk(gCyl(1,.6,10),mat('#f0c030',{sh:90,spec:0xffeeaa}),bs,0,1.27,.02,.07,.13,.07);mk(gCyl(1,1,10),mat('#f0c030',{sh:90}),bs,0,1.17,.02,.025,.08,.025);mk(gBox(),'#3a2a1a',bs,0,1.13,.02,.16,.05,.12);
+ const tp=new T3.Mesh(new T3.PlaneGeometry(.15,.04),tmat(ctex(128,34,(c)=>{c.fillStyle='#f0c030';c.fillRect(0,0,128,34);c.fillStyle='#3a2a1a';c.font='900 22px Impact,sans-serif';c.textAlign='center';c.fillText('300 · GUTTER LANES',64,25)})));tp.position.set(0,1.13,.081);bs.add(tp);
+ const hoa=new T3.Mesh(new T3.PlaneGeometry(.5,.66),tmat(ctex(200,264,(c)=>{c.fillStyle='#fbfbf4';c.fillRect(0,0,200,264);c.fillStyle='#b02020';c.fillRect(0,0,200,44);c.fillStyle='#fff';c.textAlign='center';c.font='900 26px Impact,sans-serif';c.fillText('H.O.A. TRIBUNAL',100,32);c.fillStyle='#1a1a22';c.font='900 34px Impact,sans-serif';c.fillText('NOTICE',100,92);c.font='bold 19px Arial';['NO BUNTING','INDOORS.','THIS IS THE','THIRD NOTICE.'].forEach((l,i)=>c.fillText(l,100,134+i*28))})));hoa.position.set(A.hw-.02,1.5,-3.2);hoa.rotation.y=-Math.PI/2;g.add(hoa);
  /* the ceiling, with the fan and the lantern */
  const cp=new T3.Mesh(new T3.PlaneGeometry(A.hw*2,len),mat('#f0ece2'));cp.rotation.x=Math.PI/2;cp.position.set(0,H,(A.back-A.depth)/2);ceil.add(cp);
  const fan=grp(ceil,0,H-.26,-4.2);mk(gCyl(1,1),'#3a2a1c',ceil,0,H-.12,-4.2,.03,.24,.03);mk(gCyl(1,1,12),'#3a2a1c',fan,0,0,0,.12,.1,.12);for(let i=0;i<4;i++){const b=mk(gBox(),'#6a4a2e',fan,Math.cos(i*1.5708)*.6,0,Math.sin(i*1.5708)*.6,.9,.02,.17,0,-i*1.5708,.12)}

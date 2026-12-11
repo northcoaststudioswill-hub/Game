@@ -9,7 +9,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));
 for(let g=0;g<N;g++){
  const pool=shuffle(ROSTER.slice());const ar=ARENAS[g%3];
  const G=new Game({arena:ar,teams:[{name:'A',roster:pool.slice(0,5)},{name:'B',roster:pool.slice(5,10)}],innings:7,fielders:process.env.SOLO?'solo':'full'});
- let steps=0,by=tot.by[ar.id]=tot.by[ar.id]||{runs:0,hr:0,grd:0,g:0,hits:0,ab:0};let outsInPlay=0;
+ G.breakT=1;let steps=0,by=tot.by[ar.id]=tot.by[ar.id]||{runs:0,hr:0,grd:0,g:0,hits:0,ab:0};let outsInPlay=0;
  while(!G.over&&steps<2e6){G.update(1/60);steps++;
   for(const e of G.ev){
    if(e.e==='hr'){tot.hr++;by.hr++} if(e.e==='grd'){tot.grd++;by.grd++} if(e.e==='k')tot.k++; if(e.e==='walk')tot.bb++; if(e.e==='newpa'){tot.pa++;outsInPlay=0}
