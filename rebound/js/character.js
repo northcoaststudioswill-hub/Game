@@ -1011,6 +1011,19 @@ export class Kip {
         const hw2 = hand.getWorldQuaternion(_qf), tw = _qd.setFromAxisAngle(_Y, yaw).multiply(hw2), pw2 = hand.parent.getWorldQuaternion(_qb);
         hand.quaternion.copy(pw2.invert().multiply(tw)); hand.updateMatrixWorld(true);
       }
+      // and level across the knuckles: the outer and index fingertips at one height, so every pad rests on
+      // the ball (otherwise the pinky side digs in and the index floats); most of the way, as all the way rolls
+      // the palm itself off the floor
+      const fg = this.fingers[s], tipA = fg[0].b[2].localToWorld(_t.set(0, -0.05, 0)), tipB = fg[2].b[2].localToWorld(_h.set(0, -0.05, 0));
+      const ac = _a.subVectors(tipB, tipA), L = ac.length();
+      if (L > 0.01) {
+        const ax = _b.set(-ac.z, 0, ac.x); // horizontal, square to the knuckle line
+        if (ax.lengthSq() > 1e-8) {
+          ax.normalize(); const roll = clamp(Math.asin(clamp(ac.y / L, -1, 1)), -0.9, 0.9) * 0.65 * pdw[s];
+          const hw3 = hand.getWorldQuaternion(_qf), tr = _qd.setFromAxisAngle(ax, roll).multiply(hw3), pw3 = hand.parent.getWorldQuaternion(_qb);
+          hand.quaternion.copy(pw3.invert().multiply(tr)); hand.updateMatrixWorld(true);
+        }
+      }
     }
   }
   // eyes: quick darts to a new spot every second or two (a saccade), held between; they lead a head turn

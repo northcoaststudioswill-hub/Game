@@ -11,7 +11,8 @@ export class CamRig {
     this.shake = 0; this.sens = 1; this.invertY = false;
     this._d = new THREE.Vector3(); this._p = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0); this._look = new THREE.Vector3();
     this.boss = 0; // 0..1: pull back and look up while a big boss is close
-    this.override = null; // {pos, look} for cutscene-ish framing
+    // a framed shot another system can blend to (w 0..1: the hoops dunk camera): pos and look are world points
+    this.shot = { w: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() };
   }
   snap(player) { this.yaw = player.yaw; this.target.copy(player.pos).add(new THREE.Vector3(0, 1.4, 0)); this.curDist = this.dist; }
   forward() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -92,6 +93,7 @@ export class CamRig {
     // never sink beneath the ground under the camera
     const g = this.world.baseGround(this._p.x, this._p.z);
     if (this._p.y < g + 0.4) this._p.y = g + 0.4;
+    if (this.shot.w > 0.001) { const w = this.shot.w; this._p.lerp(this.shot.pos, w); this._look.lerp(this.shot.look, w); }
     this.cam.position.copy(this._p);
     if (shake > 0) this.cam.position.add(new THREE.Vector3((Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4));
     this.cam.lookAt(this._look);

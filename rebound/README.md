@@ -27,6 +27,16 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Dunk camera, a rim that gives, cleaner dribble moves (Dec 11 2026).** A named dunk (or an air move, or a
+  long hang) cuts the camera to a side-on shot of the rim from the side it already watches from, holds
+  through the landing and eases back to the follow cam. The rim is hinged at the back: it bends down under
+  him while he hangs, then springs back past level and settles, and the net whips after a dunk and sways
+  after a swish. On the rim his legs swing under him like a pendulum, dying away as he drops. The
+  dribbling hand now levels across the knuckles, so the pads rest evenly on the ball. Every dribble move
+  carries the ball from where it was into the move instead of teleporting it (the crossovers used to jump
+  it 50-80 cm in one frame); behind the back swings round behind the hips; the hesitation catches it high
+  and holds a beat; the spin pulls it to the hip; the Fake News Spin turns out and back instead of snapping
+  180 degrees. `hoopfeel.txt` now has 17 checks.
 - **Flashy dunks and a dribble that sits in the hand (Dec 11 2026).** Dunks: the jump now steers the slam
   hand over the rim (and, while hanging, onto its front edge), so the ball is carried above the rim and
   thrown down through it instead of teleporting up from shoulder height. Every named dunk (Y near the rim)

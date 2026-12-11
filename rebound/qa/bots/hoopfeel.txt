@@ -4,7 +4,9 @@
 // jumper the shooting hand goes flat in the follow-through; each celebration has its own hands (a point for
 // "shh", fists for the flex, open for the shrug). The dribbling hand is palm down with its finger pads on top of
 // the ball at the top of each bounce; a flashy dunk carries the slam hand and the ball over the rim (not a
-// teleport from below it) and gets a slow-motion beat at the slam.
+// teleport from below it) and gets a slow-motion beat at the slam, the dunk camera cuts to the side and
+// comes back, the rim bends under him and springs back, and his legs swing on it. Every dribble move carries
+// the ball without a teleport (the swap moves used to jump it 50-80 cm in a frame).
 return (async()=>{
 const g=game,P=g.player,H=g.hoops,K=g.kip,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
@@ -47,5 +49,24 @@ for(let i=0;i<240 && H.on.st==='finish';i++){ T.frame({}); const f=H.on.fin; if(
 ok(slamY>3.05, `the windmill carries the ball over the rim before the slam (ball ${slamY.toFixed(2)} m, rim 3.05)`);
 ok(beat>0.3, `a flashy dunk gets a slow-motion beat at the slam (${beat.toFixed(2)} s)`);
 for(let i=0;i<120;i++) T.frame({});
+// 8. the dunk camera, the rim and the legs (the dunk from 7 just finished: start another, hang on with X)
+let camW=0, rimMax=0, swing=0;
+H.on.x=38; H.on.z=31.6; H.on.vx=H.on.vz=0; H.on.st='free'; H.on.face=0; H.give(); for(let i=0;i<20;i++) T.frame({});
+H.startFinish(3.0, 5, {x:0,z:1}, 'button'); H.on.fin.style='tomahawk'; T.set('X',true);
+for(let i=0;i<260;i++){ T.frame({}); camW=Math.max(camW,g.camRig.shot.w); rimMax=Math.max(rimMax,H.rimA); swing=Math.max(swing,H._sw?.a||0); if(H.on.st!=='finish') T.set('X',false); }
+T.set('X',false);
+ok(camW>0.9, `a named dunk cuts to the dunk camera (weight ${camW.toFixed(2)})`);
+ok(g.camRig.shot.w<0.05, `and the camera goes back to following after (weight ${g.camRig.shot.w.toFixed(2)})`);
+ok(rimMax>0.08 && rimMax<0.3 && Math.abs(H.rimA)<0.01, `the rim bends under him and springs back (most ${(rimMax*57.3).toFixed(0)} deg, now ${(H.rimA*57.3).toFixed(1)})`);
+ok(swing>0.4, `his legs swing on the rim (${swing.toFixed(2)})`);
+// 9. dribble moves: the ball never teleports
+const SD=['cross','tween','behind','inout','killer','shammgod'], DG=['spin','halfspin']; let worst=0, wid='';
+for(const id of [...SD,...DG,'hesi']){
+  H.on.x=38; H.on.z=28; H.on.vx=H.on.vz=0; H.on.st='free'; H.on.face=0; H.give(); for(let i=0;i<37;i++) T.frame({});
+  const fam=SD.includes(id)?'side':DG.includes(id)?'diag':null; if(fam) H.on.mvIdx[fam]=(fam==='side'?SD:DG).indexOf(id);
+  H.startMove(new V(fam?-1:0,0,fam?0.3:0.1), fam?1:0.1, 0, fam||undefined); let last=H.ball.pos.clone();
+  for(let i=0;i<50;i++){ T.frame({}); const d=H.ball.pos.distanceTo(last); if(d>worst){ worst=d; wid=id; } last.copy(H.ball.pos); if(H.on.st!=='move' && i>30) break; }
+}
+ok(worst<0.3, `every dribble move carries the ball smoothly (largest step ${(worst*100).toFixed(0)} cm, in ${wid})`);
 H.on.st='free'; T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<20;i++) T.frame({});
 return out; })();

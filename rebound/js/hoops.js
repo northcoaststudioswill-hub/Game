@@ -139,11 +139,14 @@ export class Hoops {
     const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.05), [steel, steel, steel, steel, toon(0xffffff, { map: boardTexture() }), steel]);
     board.position.set(HOOP.x, 2.9 + 0.525, BOARD_Z + 0.025); board.rotation.y = Math.PI; board.castShadow = true; sc.add(board);
     board.add(new THREE.Mesh(board.geometry, outline(0.015)));
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(RIM_R, 0.018, 6, 28), red); rim.rotation.x = Math.PI / 2; rim.position.copy(HOOP); sc.add(rim);
+    // the rim and net hang off a hinge at the back of the rim, so a dunk can bend the rim down and let it spring back
+    const hinge = new THREE.Group(); hinge.position.set(HOOP.x, HOOP.y, HOOP.z + RIM_R); sc.add(hinge);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(RIM_R, 0.018, 6, 28), red); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0, -RIM_R); hinge.add(rim);
     const brace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, BOARD_Z - HOOP.z - RIM_R), red); brace.position.set(HOOP.x, HOOP.y - 0.01, (BOARD_Z + HOOP.z + RIM_R) / 2); sc.add(brace);
     const net = new THREE.Mesh(new THREE.CylinderGeometry(RIM_R, 0.14, 0.42, 14, 4, true), new THREE.MeshBasicMaterial({ color: 0xf4f1e8, wireframe: true, transparent: true, opacity: 0.85 }));
-    net.position.set(HOOP.x, HOOP.y - 0.21, HOOP.z); sc.add(net);
-    this.rim = rim; this.net = net; this.netT = 0; this.rimT = 0;
+    const netP = new THREE.Group(); netP.position.set(0, 0, -RIM_R); hinge.add(netP); net.position.set(0, -0.21, 0); netP.add(net);
+    this.rim = rim; this.net = net; this.netP = netP; this.hinge = hinge; this.netT = 0; this.rimT = 0;
+    this.rimA = 0; this.rimV = 0; this.netA = 0; this.netV = 0; // the rim's bend and the net's whip (springs)
     // solid where it should be: the pole, and the board up high
     cw.add({ type: 'cyl', x: HOOP.x, z: pz, y0: 0, y1: 3.5, r: 0.13, tags: { pole: true, noWallride: true, noCam: true } });
     cw.add({ type: 'box', x: HOOP.x, z: BOARD_Z + 0.03, y0: 2.9, y1: 3.95, hx: 0.9, hz: 0.04, tags: { noCam: true } });
@@ -201,6 +204,7 @@ export class Hoops {
   update(dt) {
     const g = this.g, P = g.player;
     this.animHoop(dt);
+    this.dunkCam(dt);
     if (!this.on) {
       this.stepBall(dt);
       g.prompt(this.near() && !this.busy(), 'Hoop', () => this.start());
@@ -385,7 +389,7 @@ export class Hoops {
         const hp = this.handPos(V3(), hs[0]); if (hs[1]) hp.lerp(this.handPos(V3(), hs[1]), 0.5);
         const ux = Math.sin(f.yaw), uz = Math.cos(f.yaw), pre = u < 0.72;
         // over the rim with the ball (the ball rides ~5 cm under the wrist), then the wrist on the front of the rim
-        const want = pre ? V3(HOOP.x - ux * 0.06, HOOP.y + 0.2, HOOP.z - uz * 0.06) : V3(HOOP.x - ux * RIM_R, HOOP.y + 0.04, HOOP.z - uz * RIM_R);
+        const want = pre ? V3(HOOP.x - ux * 0.06, HOOP.y + 0.2, HOOP.z - uz * 0.06) : V3(HOOP.x - ux * RIM_R, HOOP.y + 0.04 - 2 * RIM_R * Math.sin(this.rimA), HOOP.z - uz * RIM_R) // the front of the rim, bent down under him;
         const r = Math.min(1, (u > 0.6 ? 22 : 12) * dt) * wR;
         c[0] = clamp(c[0] + (want.x - hp.x) * r, -0.7, 0.7); c[1] = clamp(c[1] + (want.y - hp.y) * r, -0.3, 1.1); c[2] = clamp(c[2] + (want.z - hp.z) * r, -0.7, 0.7);
       } else if (u >= 0.88) { const d = Math.exp(-7 * dt); c[1] *= d; }
@@ -399,7 +403,7 @@ export class Hoops {
         f.released = true; B.pos.set(HOOP.x, HOOP.y + 0.05, HOOP.z); this.score(true, 2, false, 'dunk'); B.state = 'through'; B.t = 0; B.vel.set(0, -4.2, 0); B.made = true;
         if (f.flashy || f.mod) { g.slowBeat = 0.55; g.fx?.burst?.(HOOP.clone(), 0xffe14a, 22, 6); } // the slam hangs in slow motion for a beat
         this.judge(f); this.moxMood('dizzy', 1.2);
-        this.rimT = 0.5; this.netT = 0.8; g.fx?.addShake?.(0.35); g.fx?.burst?.(HOOP.clone(), 0xff8a1f, 14);
+        this.rimT = 0.5; this.netT = 0.8; this.rimV += 2.2; this.netV -= 4 * (f.flashy || f.mod ? 1.3 : 1); g.fx?.addShake?.(0.35); g.fx?.burst?.(HOOP.clone(), 0xff8a1f, 14);
         g.audio.noise(0.25, 160, 0.4, 'lowpass'); g.audio.tone(420, 300, 0.25, 'square', 0.08);
       }
     } else {
@@ -415,6 +419,37 @@ export class Hoops {
       }
     }
     if (u >= 1) { H.st = 'free'; H.t = 0; H.y = 0; H.fin = null; }
+  }
+
+  // on the rim his legs carry on swinging under him like a pendulum (forward first, from the run up), dying
+  // away; he lets go mid swing and it settles on the way down. Offsets on the hoop clip's joint targets (x)
+  hangSwing(dt, H) {
+    const f = H.st === 'finish' && H.fin?.dunk ? H.fin : null, S = this._sw || (this._sw = { a: 0, ph: 0 });
+    if (f?.onRim && !f.swung) { f.swung = true; S.a = 0.6; S.ph = 0; }
+    if (S.a < 0.01) return null;
+    S.ph += dt * 7.5; S.a *= Math.exp(-(f?.onRim ? 1.1 : 4) * dt);
+    const x = Math.sin(S.ph) * S.a, fw = Math.max(0, x); // x > 0: legs forward
+    return { hpR: -x, hpL: -x * 0.9, knR: fw * 0.7 + 0.1 * S.a, knL: fw * 0.6 + 0.1 * S.a, hips: x * 0.25, spine: -x * 0.15, anR: -fw * 0.3, anL: -fw * 0.3 };
+  }
+  // the dunk camera: a named dunk (or an air move, or a long hang) cuts to a side-on shot of the rim, from
+  // the side the camera already watches from; it holds through the landing and eases back to the follow cam
+  dunkCam(dt) {
+    const g = this.g, rig = g.camRig; if (!rig?.shot) return;
+    const H = this.on, f = H?.st === 'finish' ? H.fin : null, sh = rig.shot;
+    const big = f && f.dunk && (f.flashy || f.mod || f.hang > 0.2);
+    if (big) {
+      const ux = Math.sin(f.yaw), uz = Math.cos(f.yaw), px = uz, pz = -ux; // the approach and square to it
+      if (!f.camSide) { const c = g.camera.position; f.camSide = (c.x - HOOP.x) * px + (c.z - HOOP.z) * pz >= 0 ? 1 : -1; }
+      const look = V3(HOOP.x - ux * 0.7, 2.25, HOOP.z - uz * 0.7), sd = f.camSide;
+      const dir = V3(px * sd * 3.9 - ux * 1.6, 0.05, pz * sd * 3.9 - uz * 1.6), L = dir.length(); dir.multiplyScalar(1 / L);
+      const room = Math.min(L, (g.world.raycast?.(look, dir, L + 0.3) ?? L + 0.3) - 0.3);
+      this._dc = { pos: look.clone().addScaledVector(dir, Math.max(1.6, room)), look, hold: 0.55 };
+      // follow Kip a little up and down, so the jump reads against the board
+      this._dc.look.y = lerp(2.25, H.y + 1.3, 0.35);
+    } else if (this._dc) this._dc.hold -= dt;
+    const want = this._dc && (big || this._dc.hold > 0) ? 1 : 0;
+    sh.w = damp(sh.w, want, want ? 5 : 2.6, dt); if (sh.w < 0.002 && !want) { sh.w = 0; this._dc = null; }
+    if (this._dc) { sh.pos.copy(this._dc.pos); sh.look.lerp(this._dc.look, sh.w > 0.05 ? Math.min(1, 8 * dt) : 1); }
   }
 
   // ---------- the skill stick (GOT NEXT's two-stick handle) ----------
@@ -539,14 +574,14 @@ export class Hoops {
     let vx = 0, vz = 0;
     if (m.back) { const k = Math.sin(Math.PI * mv.u) * m.back * 2.2; vx = -fx * k; vz = -fz * k; }
     else if (m.swap || mv.id === 'inout') { const k = mv.u > 0.3 ? Math.sin(Math.PI * (mv.u - 0.3) / 0.7) * 3.2 : 0; vx = rx * mv.side * k + fx * k * 0.5; vz = rz * mv.side * k + fz * k * 0.5; if (mv.id === 'inout') { vx *= 0.25; vz *= 0.25; } }
-    else if (m.spin) { const k = 3.4; vx = (fx + rx * mv.side * 0.6) * k; vz = (fz + rz * mv.side * 0.6) * k; H.face = mv.f0 + mv.side * smooth(mv.u) * Math.PI * 2 * m.spin; }
+    else if (m.spin) { const k = 3.4; vx = (fx + rx * mv.side * 0.6) * k; vz = (fz + rz * mv.side * 0.6) * k; H.face = mv.f0 + mv.side * (m.spin < 1 ? Math.sin(Math.PI * mv.u) * Math.PI * 0.55 : smooth(mv.u) * Math.PI * 2); } // the half spin: round to the side and back (a fake), no snap
     else { vx = H.vx * 0.2; vz = H.vz * 0.2; } // hesi: stop on a dime
     H.vx = damp(H.vx, vx, 20, dt); H.vz = damp(H.vz, vz, 20, dt);
     if (mv.u >= 1) {
       // out of it: the burst, the way the stick says (or straight on)
       const wl = Math.hypot(w.x, w.z), b = m.burst * 0.8;
       if (wl > 0.3) { H.vx = w.x / wl * b; H.vz = w.z / wl * b; } else if (mv.id !== 'hesi') { H.vx = (m.back ? -fx : fx) * 1.2; H.vz = (m.back ? -fz : fz) * 1.2; }
-      if (mv.id === 'halfspin') H.face = mv.f0;
+      if (m.swap || m.spin || (mv.id === 'hesi' && mv.top)) this.dribU = 0; // the ball is at the hand: the dribble picks up from there
       // a quick X right out of a step-back is the step-back jumper (shootOrFinish reads lastMv: H.t counts from here)
       H.hand = mv.to; H.lastMv = { id: mv.id, at: 0 }; H.st = 'free'; H.t = 0; H.mv = null;
     }
@@ -576,8 +611,9 @@ export class Hoops {
     const tgt = poseOf(a, a === 'idle' || a === 'celeb' ? this.g.kip.time : H.st === 'pick' ? Math.min(t, 0.3) : t, o);
     // ease each joint toward the target, no faster than a body turns (GOT NEXT's applyPose)
     const C = H.cur || (H.cur = { y: 0 }), r = 1 - Math.exp(-(tgt.rate || 16) * dt);
+    const sw = this.hangSwing(dt, H);
     for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'elR', 'wrR', 'shL', 'elL', 'wrL', 'hpR', 'knR', 'anR', 'hpL', 'knL', 'anL']) {
-      const tg = tgt[n] || [0, 0, 0], c = C[n] || (C[n] = [0, 0, 0]);
+      const tg0 = tgt[n] || [0, 0, 0], o = sw?.[n], tg = o ? [(tg0[0] || 0) + o, tg0[1] || 0, tg0[2] || 0] : tg0, c = C[n] || (C[n] = [0, 0, 0]);
       const mx = (n[0] === 'w' ? 30 : n === 'hips' || n === 'spine' || n === 'chest' ? 14 : 20) * dt * ((tgt.rate || 16) > 60 ? 2 : 1);
       for (let i = 0; i < 3; i++) { let d = (tg[i] - c[i]) * r; d = clamp(d, -mx, mx); c[i] += d; }
     }
@@ -619,8 +655,15 @@ export class Hoops {
   }
   animHoop(dt) {
     this.netT = Math.max(0, this.netT - dt); this.rimT = Math.max(0, this.rimT - dt);
-    if (this.net) { const n = this.netT; this.net.scale.set(1 - n * 0.25, 1 + n * 0.45, 1 - n * 0.25); this.net.position.y = HOOP.y - 0.21 - n * 0.09; }
-    if (this.rim) this.rim.position.y = HOOP.y - Math.sin(this.rimT * 40) * this.rimT * 0.06;
+    if (!this.hinge) return;
+    // the rim: bent down while he hangs on it, then it springs back past level and settles (a stiff spring)
+    const f = this.on?.st === 'finish' ? this.on.fin : null, load = f?.onRim ? 0.11 + Math.min(0.05, f.hang * 0.08) : 0;
+    this.rimV += ((load - this.rimA) * 320 - this.rimV * 9) * dt; this.rimA += this.rimV * dt;
+    this.hinge.rotation.x = -this.rimA; this.hinge.position.y = HOOP.y - Math.sin(this.rimT * 40) * this.rimT * 0.06;
+    // the net: stretched as the ball goes through, and it whips back and forth after (a loose spring)
+    this.netV += (-this.netA * 60 - this.netV * 3.2) * dt; this.netA += this.netV * dt;
+    const n = this.netT; this.net.scale.set(1 - n * 0.25, 1 + n * 0.45, 1 - n * 0.25); this.net.position.y = -0.21 - n * 0.09;
+    this.netP.rotation.x = this.netA + this.rimA * 0.6; // hanging straight down as the rim bends
   }
 
   // ---------- the ball ----------
@@ -642,7 +685,7 @@ export class Hoops {
       if (B.t >= B.T && !B.roll && !B.rolled && !B.air && !B.green && B.kind !== 'close' && Math.random() < (B.make ? 0.1 : Math.abs(B.err) < 0.12 ? 0.3 : 0)) { B.roll = { a: Math.atan2(B.pos.z - HOOP.z, B.pos.x - HOOP.x), w: (Math.random() < 0.5 ? -1 : 1) * rnd(10, 14), t: 0, dur: rnd(0.3, 0.65) }; this.clank(0.5); }
       if (B.t >= B.T && !B.roll) {
         if (B.make) {
-          B.state = 'through'; B.t = 0; B.vel.set(B.vel.x * 0.22, Math.min(-3.0, B.vel.y * 0.55), B.vel.z * 0.22); this.netT = 0.75;
+          B.state = 'through'; B.t = 0; B.vel.set(B.vel.x * 0.22, Math.min(-3.0, B.vel.y * 0.55), B.vel.z * 0.22); this.netT = 0.75; this.netV -= 2.5;
           if (B.green) { g.audio.tone(880, 1320, 0.18, 'triangle', 0.14); g.audio.tone(1320, 1760, 0.2, 'triangle', 0.1, 0.08); g.fx?.burst?.(HOOP.clone(), 0x33ff88, 18); }
           else g.audio.noise(0.3, 3200, 0.12, 'highpass');
           B.made = true;
@@ -704,13 +747,23 @@ export class Hoops {
       else if (H.st === 'shoot' || H.st === 'hop' || H.st === 'hold' || (H.st === 'finish' && !H.fin.released) || H.st === 'fake' || H.st === 'catch' || H.st === 'pick' || H.st === 'result') { B.pos.copy(R).lerp(L, 0.5); B.pos.y += 0.02; }
       else if (H.st === 'move' && H.mv) {
         const mv = H.mv, u = mv.u, fx = Math.sin(mv.f0), fz = Math.cos(mv.f0);
-        if (mv.m.swap && u > 0.15 && u < 0.85) { // across: down to a bounce point and up into the other hand
-          const v = (u - 0.15) / 0.7, via = mv.m.via, off = via === 'behind' ? -0.32 : via === 'under' ? 0.02 : via === 'wide' ? 0.6 : 0.36;
-          const mid = V3(H.x + fx * off, BALL_R, H.z + fz * off), a = palm(mv.from), b = palm(mv.to);
-          B.pos.copy(v < 0.5 ? a.lerp(mid, smooth(v * 2)) : mid.lerp(b, smooth((v - 0.5) * 2)));
-          if (Math.abs(v - 0.5) < 0.04) this.thump(0.4);
-        } else if (mv.m.spin) B.pos.copy(palm(mv.from)).add(V3(0, 0.05, 0));
-        else this.dribble(dt, this.padBall(H.hand), true);
+        if (!mv.b0) mv.b0 = B.pos.clone(); // where the ball was as the move began (often mid bounce)
+        const tgt = V3();
+        if (mv.m.swap) { // across: from the finger pads down to a bounce point and up into the other hand's pads
+          const v = clamp((u - 0.15) / 0.7, 0, 1), via = mv.m.via, off = via === 'behind' ? -0.36 : via === 'under' ? 0.02 : via === 'wide' ? 0.6 : 0.36;
+          const mid = V3(H.x + fx * off, BALL_R, H.z + fz * off), a = this.padBall(mv.from), b = this.padBall(mv.to);
+          tgt.copy(v < 0.5 ? a.lerp(mid, smooth(v * 2)) : mid.lerp(b, smooth((v - 0.5) * 2)));
+          // behind the back it swings round behind the hips, not through them
+          if (via === 'behind') { const bk = Math.sin(Math.PI * v) * 0.24; tgt.x -= fx * bk; tgt.z -= fz * bk; }
+          if (!mv.thud && v >= 0.5) { mv.thud = true; this.thump(0.4); }
+        } else if (mv.m.spin) { // pulled in to the hip, the hand on top, as he turns round it
+          tgt.copy(this.padBall(mv.from)); const hp = V3(H.x, 0.62, H.z); tgt.lerp(hp, 0.25 * Math.sin(Math.PI * u));
+        } else if (mv.id === 'hesi') { // the hesitation: he catches it high at the top of a bounce, holds a beat, then pushes it
+          if (!mv.top) { this.dribble(dt, this.padBall(H.hand), true); if (this.dribU > 0.9 || this.dribU < 0.05) mv.top = true; tgt.copy(B.pos); }
+          else { tgt.copy(this.padBall(H.hand)); this.dribU = 0; }
+        } else { this.dribble(dt, this.padBall(H.hand), true); tgt.copy(B.pos); }
+        // ease from where the ball was into the move's path over its first part
+        const e = smooth(clamp(u / 0.18, 0, 1)); B.pos.copy(mv.b0).lerp(tgt, e);
       } else if (H.st === 'celeb') { B.pos.copy(palm('L')); B.pos.y += 0.05; }
       else this.dribble(dt, this.padBall(H.hand), false);
     }
