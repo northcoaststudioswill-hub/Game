@@ -641,7 +641,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.61.0';
+const VERSION='0.62.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -1689,12 +1689,15 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
  if(f.grx==='blkr'&&f.grxA>0&&f.grxA<.5){const k=Math.sin(clamp(f.grxA/.5,0,1)*3.14);ov(P,k,{rsx:1.25,rsz:2.3,re:.1,rsy:.4,cy:-.35,hy:.5})}
  if(f.grx==='bar'&&f.grxA>0&&f.grxA<1.3&&st!=='gsave'){const k=ss(0,.2,f.grxA)*(1-ss(1,1.3,f.grxA)),sh=Math.max(0,Math.sin(f.grxA*9))*(1-ss(.5,.8,f.grxA));ov(P,k,{hx:-.85,hy:Math.sin(f.grxA*6)*.25,lsz:.9+.3*sh,rsz:.7+.3*sh,lsx:.7+.2*sh,rsx:.8+.2*sh,le:1,re:1,rp:-.02,cx:.05})}
 }
+/* v0.62 the stick model is 13.2 long but the taller bodies hold a longer one: stretch it so the blade is where the puck is */
+const STKZ=(13.2+HIPUP)/13.2;
 const CARRY={skate:1,reach:1,deke:1,toe:1,btl:1,spin:1};
 const LOOKS={skate:1,poke:1,check:1,stag:1,pass:1,draw:1,stand:1,deke:1};
 function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx.seed,st=f.st||'skate',T=f.t||0;
  const sp=Sx.sp,w=clamp(sp/72,0,1),cy=Math.cos(Sx.yaw||0),sy=Math.sin(Sx.yaw||0),vf=(f.vx||0)*sy+(f.vz||0)*cy,back=vf<-10&&sp>10,
   turn=clamp((Sx.yr||0)*Math.min(sp,80)/150,-1,1),stop=Sx.stopT>0&&!Sx.stopB,boost=f.turbo?1:0,ph=Sx.ph,h=.62+.2*w+.06*boost;
- ov(P,1,{lhx:h,rhx:h,lk:h*1.9,rk:h*1.9,rp:.16+.2*w+.06*boost,cx:.42+.14*w,lhz:.15,rhz:.15,hx:-.38-.18*w,
+ /* v0.62 the lean comes from the waist and the knees, not from tipping the whole body: hips stay over the skates, knee over the toe */
+ ov(P,1,{lhx:h,rhx:h,lk:h*1.72,rk:h*1.72,rp:.08+.1*w+.03*boost,cx:.4+.16*w,lhz:.15,rhz:.15,hx:-.34-.18*w,
   rsx:.55,re:.6,rsz:.18,rsy:-.2,lsx:.9,le:.9,lsy:.4,lsz:.15,wx:.7});
  if(stop){const k=Math.min(1,Sx.stopT/.15),d=Sx.stopS||1;
   ov(P,k,{tw:1.15*d,cy:-1.0*d,pt:0,lhx:.75,rhx:.75,lk:1.55,rk:1.55,lhz:.18,rhz:.18,rp:-.08,rr:-.22*d,cx:.32,hx:-.3})}
@@ -1710,14 +1713,14 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   const fk=clamp((sp-55)/22,0,1)+.35*boost*(1-clamp((sp-55)/22,0,1)),sk=clamp((32-sp)/18,0,1)*(1-bu);const ws2=ws*(1+.2*fk)*(1-.32*sk);
   strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:0);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:0);
   const sn=Math.sin(ph);P.rr=-.1*ws2*sn+turn*.45*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk);P.ry=Math.abs(Math.cos(ph))*.45*ws2;
-  P.rp+=.1*fk-.1*sk;P.cx+=.07*fk-.07*sk;P.hx+=.13*sk-.05*fk;P.lk+=.22*fk;P.rk+=.22*fk;
+  P.rp+=.05*fk-.05*sk;P.cx+=.06*fk-.07*sk;P.hx+=.13*sk-.05*fk;P.lk+=.22*fk;P.rk+=.22*fk;
   /* the free arm swings with the opposite leg, longer when you're flying, pumping on a start */
   P.rsx=.35+(.75+.4*boost+.6*bu+.45*fk)*ws2*sn;P.re=.5+.3*w+.25*fk;P.rsz=.22+.12*fk;P.lsx=.9-.25*ws2*sn;
   /* cruising, now and then: a coast on one skate, the other trailing off the ice behind */
   if(sk>.35&&!f.has&&st==='skate'&&!(Sx.stopT>0)){const cyc=t*.8+sd*3,u=cyc%6;if(u<1.7){const k=Math.sin(u/1.7*3.1416)*sk,g=Math.floor(cyc/6)%2?'l':'r',o=g==='l'?'r':'l';
    ov(P,k,{[g+'hx']:h,[g+'k']:h*1.85,[g+'hz']:.12,[g+'hy']:0,[o+'hx']:h-.75,[o+'k']:.55,[o+'hz']:.22,[o+'hy']:-.2,rr:(g==='l'?-1:1)*.1,pt:0,cy:0,ry:0})}}
   /* a hard start: up on the toes, leaning out over them. A glide: both blades down, legs together, a breather */
-  if(bu>0){P.rp+=.24*bu;P.cx+=.14*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
+  if(bu>0){P.rp+=.15*bu;P.cx+=.14*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
   if(gl>0)ov(P,gl*.85,{lhz:.13,rhz:.13,lhx:h*.85,rhx:h*.85,lk:h*1.65,rk:h*1.65,pt:0,ry:0,cy:0})}
  else{P.ry=Math.sin(t*2.2+sd)*.18;P.cx+=Math.sin(t*2.2+sd)*.03;
   /* turning on the spot: little steps round, the skate on the turn side opening up */
@@ -1932,11 +1935,11 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
   stk={K,X,Y,Z,ks};f.ik={T:v3.mul(Tg,1/sc),B:pl.one?null:v3.mul(v3.add(Tg,v3.mul(Z,4.5*ks)),1/sc)}}
  else f.ik=null;
  mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);if(f.pitch)mRX(f.pitch);
- if(stk){mPush();mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks));draw(wm,dr);mPop()}
+ if(stk){mPush();mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks*STKZ));draw(wm,dr);mPop()}
  mS(sc);
  drawRig(M,Sx,f,dr);mPop();
  /* the carrier's stick shows through anyone standing in front of it, faintly */
- if(stk&&f.has&&!RN.mir&&!dr){XRAY={c:[1,1,1],a:.32,unlit:true,behind:1};mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks));draw(wm);mPop();XRAY=null}
+ if(stk&&f.has&&!RN.mir&&!dr){XRAY={c:[1,1,1],a:.32,unlit:true,behind:1};mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks*STKZ));draw(wm);mPop();XRAY=null}
  if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);
  if(!o.nobreath)breath(Sx,f,sc,dt);return Sx}
 /* breath in the cold: a puff every couple of seconds, quicker when they're working */

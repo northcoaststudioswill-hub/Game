@@ -10,6 +10,13 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.62 — the blade is on the puck, and skaters stand over their skates
+You said the puck floats off the stick and the bodies move funny. Filmed the carry up close from the side, the front and behind, and found two things:
+- **The stick was too short on screen.** When the bodies got taller (v0.55) the stick the hands hold got longer, but the stick that gets drawn didn't, so the blade stopped about a puck and a half short of the puck on every carry, pass and shot. The drawn stick is now the full length: the blade sits on the puck.
+- **The skating lean tipped the whole body.** At speed the skater pitched forward from the ice up, about 65 degrees, with the feet trailing behind the hips like a fall. Read up on stride mechanics (a flexed knee on the gliding leg, the lean coming from the hips and trunk, the push leg extending out and back): the lean now comes from the waist and the knees, about 48 degrees at full speed, hips over the skates and the knee over the toe. Hard starts lean less wildly too.
+
+Checked on the test rig with pictures: straight at speed, a full circle of turns, and stop-and-go.
+
 ## v0.61 — goalies and contact, from the NHL 14 research
 Read up again on what NHL 14 changed (collision physics off FIFA's impact engine, goalie saves out of the butterfly and the post stance, incidental contact with the keeper) and added what we were missing:
 - **The post seal.** Puck down by the goal line off to one side: the keeper puts the post-side pad up against the iron, lays the other along the line and pulls the hands in tight.
