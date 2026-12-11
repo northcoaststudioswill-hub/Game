@@ -4567,7 +4567,7 @@ function updCamera(dt) {
 }
 // the grade: each place has its own shadows, its own highlights, its own dark around the edges
 const GRADE = {
-  camp: { sh: [.56, .48, .42], hi: [1.07, 1, .9], ab: [0.084, 0.072, 0.0672], bloom: 0.88 },
+  camp: { sh: [.42, .38, .52], hi: [1.08, .99, .88], ab: [0.05, 0.045, 0.08], bloom: 1 },
   1: { sh: [.46, .48, .53], hi: [1.07, 1.01, .92], ab: [0.1, 0.106, 0.118], bloom: 0.86, env: [.74, .8] },   // the market: cool dusk stone, warm lamp pools
   2: { sh: [.44, .47, .56], hi: [1, 1.01, 1.04], ab: [0.084, 0.096, 0.132], bloom: 0.78, env: [.7, .76] },     // the Stair: cold blue, hush
   3: { sh: [.54, .46, .4], hi: [1.08, .99, .88], ab: [0.132, 0.096, 0.072], bloom: 0.83, env: [.78, .82] },     // the Bellyard: rust and brass
@@ -4580,8 +4580,12 @@ const GRADE = {
 };
 let abT = 0;
 // the room's lamps, braziers and paint: the nearest few light the shader (four on the low setting), each flickering on its own
+// the camp's own lamps: warm bulbs on the strands and at Pell's bench, the Static's teal at the radio, Sable's stall and the gate, violet where Kesh and Vesper are
+const CAMP_L = [[1.3, 2.2, -3.9, 6.5, 1, .68, .34, .55, 1], [-4.1, 2.2, -2.1, 6.5, 1, .68, .34, .5, 1], [-1.6, 2.3, 2.6, 6.5, 1, .68, .34, .5, 1], [3.3, 1.6, .9, 5, 1, .75, .4, .7, 1],
+  [-4.7, 1.2, 2.3, 5, .2, .95, .85, .65, 0], [8.3, 1.9, -2.2, 6, .2, .95, .85, .6, 0], [0, 2.8, -6.1, 8, .25, 1, .9, .85, 0], [-8.6, 1.3, -2.6, 6, .62, .36, 1, .6, 0], [7.6, 3, 7.4, 7, .55, .45, 1, .5, 0]]
+  .map(([x, y, z, r, cr, cg, cb, k, fl], i) => ({ x: CAMP.x + x, y, z: CAMP.z + z, r, c: { r: cr * k, g: cg * k, b: cb * k }, fl, ph: i * 1.7 }));
 function roomLights() {
-  const n = O.q >= 2 ? 8 : O.q === 1 ? 6 : 4, L = (!atCamp() && room && room.lights) || [], px = pa ? pa.x : 0, pz = pa ? pa.z : 0;
+  const n = O.q >= 2 ? 8 : O.q === 1 ? 6 : 4, L = atCamp() ? CAMP_L : (room && room.lights) || [], px = pa ? pa.x : 0, pz = pa ? pa.z : 0;
   const S0 = L.length > n ? L.slice().sort((a, b) => ((a.x - px) ** 2 + (a.z - pz) ** 2) - ((b.x - px) ** 2 + (b.z - pz) ** 2)) : L;
   for (let i = 0; i < 8; i++) { const l = i < n ? S0[i] : null, P = G.uLP.value[i], C = G.uLC.value[i]; if (!l) { P.w = 0; continue; }
     const f = l.fl ? 1 + .09 * Math.sin(time * 11 + l.ph) + .05 * Math.sin(time * 27 + l.ph * 2.3) : 1 + .04 * Math.sin(time * 1.3 + l.ph); P.set(l.x, l.y, l.z, l.r); C.set(l.c.r * f, l.c.g * f, l.c.b * f); }
@@ -4598,8 +4602,9 @@ function gradeFrame(dt) {
 }
 function lighting() {
   if (atCamp()) {
-    G.uSunCol.value.setRGB(.62, .57, .52); G.uSky.value.setRGB(.15, .15, .17); G.uGnd.value.setRGB(.1, .09, .08);
-    G.uTorchPos.value.set(CAMP.x, .9, CAMP.z); G.uTorchCol.value.setRGB(1, .62, .3).multiplyScalar(.9 + Math.sin(time * 11) * .08 + Math.sin(time * 29) * .05);
+    // dusk on the Saltreach: the last violet light off the flats, and the camp lit by its own fire and lamps
+    G.uSunCol.value.setRGB(.4, .35, .43); G.uSky.value.setRGB(.11, .1, .2); G.uGnd.value.setRGB(.07, .06, .085);
+    G.uTorchPos.value.set(CAMP.x, .9, CAMP.z); G.uTorchCol.value.setRGB(1.5, .86, .38).multiplyScalar(.9 + Math.sin(time * 11) * .08 + Math.sin(time * 29) * .05);
   } else {
     const D = run ? dist0() : GATE; G.uSunCol.value.setRGB(...D.sun); G.uSky.value.setRGB(...D.sky); G.uGnd.value.setRGB(.05, .045, .04);
     G.uTorchCol.value.setRGB(.62, .95, .88).multiplyScalar(.85 + Math.sin(time * 9) * .06 + Math.sin(time * 23) * .04);

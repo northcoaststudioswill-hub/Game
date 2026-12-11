@@ -72,7 +72,7 @@ const pageTex = (() => { let t; return () => t || (t = canvasTex(2048, 1024, (x,
 })); })();
 function i_strike() { return true; } // one seat already crossed out: the first Cantor the Static ever cut
 const ringTex = (() => { let t; return () => t || (t = canvasTex(1024, 1024, (x, W) => {
-  const c = W / 2; x.clearRect(0, 0, W, W); x.strokeStyle = '#ff3b2a'; x.lineWidth = 7;
+  const c = W / 2; x.clearRect(0, 0, W, W); x.strokeStyle = '#fff'; x.lineWidth = 7;
   for (const r of [470, 380, 250, 120]) { x.beginPath(); x.arc(c, c, r, 0, 7); x.stroke(); }
   for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; x.save(); x.translate(c + Math.sin(a) * 425, c - Math.cos(a) * 425); x.rotate(a); x.lineWidth = 6; glyph(x, 0, 0, 26, (i * 11 + 3) % 31 + 1); x.restore(); }
   x.lineWidth = 4; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; x.beginPath(); x.moveTo(c + Math.sin(a) * 250, c - Math.cos(a) * 250); x.lineTo(c + Math.sin(a) * 380, c - Math.cos(a) * 380); x.stroke(); }
@@ -153,22 +153,26 @@ export function visionScene(key, O) {
       cam.position.set(-.3 + e * .55, 1.28 + e * .55, .42 + e * .55); cam.lookAt(-.18 + e * .3, .8, .1 - e * .05);
       const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 3.5, .35 * fl, 1.15 * fl, 1 * fl], [0, 2, 1.5, 5, .25, .18, .12]]); ambient([.12, .1, .08], [.03, .025, .02], [.03, .02, .015]); ode.yaw = 0; };
   } else if (key === 'redhour') { // the Red Hour: a ring of the Spire's count turning behind, red light raining, Ode on the knees and then up
-    scene.background = new THREE.Color(0x070101); scene.fog = new THREE.Fog(0x070101, 8, 40);
-    const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 48), basic(0x100404)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
-    const glowR = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x8a0e08, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glowR.position.set(0, 3.4, -7.2); scene.add(glowR);
-    const ringM = new THREE.MeshBasicMaterial({ map: ringTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .95 });
+    scene.background = new THREE.Color(0x07040f); scene.fog = new THREE.Fog(0x07040f, 8, 40); // Halcyon's violet night, with the Spire's red burning in it
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 48), basic(0x0d0918));
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x4a22c0, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); halo.position.set(0, 5, -9); scene.add(halo); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const glowR = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x8a0e08, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glowR.position.set(0, 3.4, -7.2); scene.add(glowR);
+    const ringM = new THREE.MeshBasicMaterial({ map: ringTex(), color: 0xff4a2c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .95 });
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), ringM); ring.position.set(0, 3.3, -6.5); scene.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), ringM.clone()); ring2.material.opacity = .5; ring2.position.set(0, 3.3, -6.4); scene.add(ring2);
+    const ring2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), ringM.clone()); ring2.material.opacity = .45; ring2.material.color.set(0xb48cff); ring2.position.set(0, 3.3, -6.4); scene.add(ring2);
     const rainG = new THREE.PlaneGeometry(.03, 1), rain = []; const rm = new THREE.MeshBasicMaterial({ color: 0xff2a18, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
-    for (let i = 0; i < 150; i++) { const m = new THREE.Mesh(rainG, rm); const s = .6 + Math.random() * 2.6; m.scale.y = s; m.position.set((Math.random() - .5) * 18, Math.random() * 12, -1 - Math.random() * 14); rain.push([m, 3 + Math.random() * 5]); scene.add(m); }
+    const rm2 = rm.clone(); rm2.color.set(0x8a5cff); rm2.opacity = .5; const tm = rm.clone(); tm.color.set(0x3fe6d4); tm.opacity = 0; const sparks = [];
+    for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(rainG, tm); m.scale.y = .25 + Math.random() * .5; m.position.set((Math.random() - .5) * 5, Math.random() * 7, -1.5 + Math.random() * 3); sparks.push([m, 1.2 + Math.random() * 2.4]); scene.add(m); }
+    for (let i = 0; i < 150; i++) { const m = new THREE.Mesh(rainG, i % 3 ? rm : rm2); const s = .6 + Math.random() * 2.6; m.scale.y = s; m.position.set((Math.random() - .5) * 18, Math.random() * 12, -1 - Math.random() * 14); rain.push([m, 3 + Math.random() * 5]); scene.add(m); }
     ode.setWeapon('rattle'); ode.yaw = 0; ode.play('kneel', { fade: .3 });
     let up = false;
     upd = (t, dt) => { ring.rotation.z = t * .08; ring2.rotation.z = -t * .14; glowR.material.opacity = .65 + Math.sin(t * 1.7) * .15;
       for (const [m, v] of rain) { m.position.y -= v * dt; if (m.position.y < -1) m.position.y += 13; m.lookAt(cam.position.x, m.position.y, cam.position.z); }
+      const rise = Math.max(0, Math.min(1, (t - 7.3) / 1.6)); tm.opacity = rise * .85; for (const [m, v] of sparks) { m.position.y += v * dt * (.3 + rise); if (m.position.y > 7.5) m.position.y -= 7.5; m.lookAt(cam.position.x, m.position.y, cam.position.z); } // the Static's teal going up through the red, once Ode is standing
       if (t > 7.3 && !up) { up = true; ode.stopMoves(.5); ode.perform('torchHigh', 80, 0, .6); }
       const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0);
       cam.position.set(Math.sin(.3 - e * .3) * (6.2 - e * 2.6), .5 + e * .35, Math.cos(.3 - e * .3) * (6.2 - e * 2.6)); cam.lookAt(0, 1.4 + e * .5, -2);
-      const tp = tipOf(); lights([[0, 3.3, -3, 12, 1.4, .12, .06], [tp.x, tp.y, tp.z, up ? 4 : 1.5, .3, 1.1, 1], [2, 2, 3, 8, .3, .05, .04]]); ambient([.2, .03, .02], [.05, .005, .005], [.04, .005, .004]); ode.yaw = 0; };
+      const tp = tipOf(); lights([[0, 3.3, -3, 12, 1.3, .14, .08], [tp.x, tp.y, tp.z, up ? 5.5 : 2.2, .3, 1.1, 1], [2.5, 2, 3, 8, .22, .1, .5], [-3, 1.5, 2, 7, .05, .3 + rise * .5, .28 + rise * .45]]); ambient([.16, .05, .1], [.04, .02, .08], [.03, .012, .03]); ode.yaw = 0; };
   } else if (key === 'cell') { // a Halcyon room: one strip light humming, a bench, a poster, and a teal line under the door that grows
     scene.background = new THREE.Color(0x000000);
     const room = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3, 4.4), new THREE.MeshBasicMaterial({ color: 0x2a2e2e, side: THREE.BackSide })); room.position.y = 1.5; scene.add(room);
@@ -188,10 +192,12 @@ export function visionScene(key, O) {
       cam.up.set(0, 1, 0); cam.position.set(-1.6 + e * .5, 1.9 - e * .4, 1.6 - e * .6); cam.lookAt(.1 + dw * .5, .95, -1.6 + dw * .6);
       lights([[0, 2.8, 0, 6, .95 * buzz, 1 * buzz, .88 * buzz], [2.1, .3, .45, 2 + dw * 6, .25 * (sp + dw * 2), 1 * (sp + dw * 2), .9 * (sp + dw * 2)]]); ambient([.18 * buzz, .2 * buzz, .19 * buzz], [.04, .045, .045], [.03, .03, .03]); ode.yaw = 0; };
   } else if (key === 'coat') { // the night Ode came over the wall: red light, a long shadow, Pell holding out a coat
-    scene.background = new THREE.Color(0x0c0101); scene.fog = new THREE.Fog(0x0c0101, 9, 30);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 22), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xd0150a, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); back.position.set(0, 4, -10); scene.add(back);
-    const gr = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), basic(0x1a0403)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
-    for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(40, .14), new THREE.MeshBasicMaterial({ color: 0x4a0806, transparent: true, opacity: .6, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.set(0, .004, -8 + i * 1.6); scene.add(st); }
+    scene.background = new THREE.Color(0x06050f); scene.fog = new THREE.Fog(0x06050f, 9, 30); // the wall at night: violet dark, the camp's fire low and amber on one side, Pell's lamp teal on the other
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 22), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x5a2fd8, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); back.position.set(0, 4, -10); scene.add(back);
+    const glo = (col, x, y, w, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: softTex(), color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(x, y, -9); scene.add(m); return m; };
+    const fireG = glo(0xff8a3a, -7, 1.2, 12, .7), lampG = glo(0x2fd8c8, 6, 3.4, 9, .6); glo(0xc81e14, 0, 7.5, 7, .35); // and far up, small, the Spire's red
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), basic(0x0e0b1a)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(40, .14), new THREE.MeshBasicMaterial({ color: 0x2a1c5a, transparent: true, opacity: .6, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.set(0, .004, -8 + i * 1.6); scene.add(st); }
     let pell = null;
     if (O.other) { pell = new Actor(O.other, scene); pell.setWeapon('none'); pell.x = 1.05; pell.z = -.3; pell.yaw = -Math.PI / 2 - .25; pell.echoAmt = 0; pell.play('offer', { snap: true }); }
     else { const P = torchbearers([[1.05, -.3, -Math.PI / 2 - .25, 1.15]], { flame: .25 }); scene.add(P); pell = { sil: P }; }
@@ -204,9 +210,9 @@ export function visionScene(key, O) {
     let stopped = false;
     upd = (t, dt) => { if (!stopped) { ode.x = Math.min(-.35, ode.x + dt * .5); if (ode.x >= -.35) { stopped = true; ode.stopMoves(.4); ode.play('pWard', { fade: .5 }); } }
       if (pell && pell.sil) pell.sil.userData.update(t, 0);
-      if (pell && pell.rig) { pell.rig.by.handR.getWorldPosition(hv); coat.position.set(hv.x, hv.y - .5, hv.z); coat.rotation.z = Math.sin(t * 1.3) * .03; } else coat.position.y = .95 + Math.sin(t * 1.3) * .015; back.material.opacity = .85 + Math.sin(t * .9) * .1;
+      if (pell && pell.rig) { pell.rig.by.handR.getWorldPosition(hv); coat.position.set(hv.x, hv.y - .5, hv.z); coat.rotation.z = Math.sin(t * 1.3) * .03; } else coat.position.y = .95 + Math.sin(t * 1.3) * .015; back.material.opacity = .7 + Math.sin(t * .9) * .08; fireG.material.opacity = .6 + Math.sin(t * 9) * .06 + Math.sin(t * 5.3) * .05; lampG.material.opacity = .55 + Math.sin(t * 2) * .06;
       const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(-.2 - e * .3, 1.2 + e * .2, 5.6 - e * 2); cam.lookAt(.1, 1.25, -.3);
-      const tp = tipOf(); lights([[0, 3, -5, 12, 1.5, .15, .08], [tp.x, tp.y, tp.z, 3, .3, 1.1, 1], [-2, 2, 4, 6, .35, .1, .08]]); ambient([.3, .05, .03], [.06, .01, .01], [.05, .01, .01]); ode.yaw = Math.PI / 2 + .15; };
+      const tp = tipOf(); lights([[-5, 1.4, -1, 10, 1.25, .6, .22], [tp.x, tp.y, tp.z, 3.5, .3, 1.1, 1], [3.5, 2.6, -1.5, 8, .15, .85, .78], [0, 4, -6, 12, .35, .2, .9]]); ambient([.14, .1, .26], [.04, .03, .09], [.03, .02, .04]); ode.yaw = Math.PI / 2 + .15; };
     const pu = upd; upd = (t, dt) => { pu(t, dt); if (pell && pell.update) { pell.vx = 0; pell.update(dt, t); pell.yaw = -Math.PI / 2 - .25; } };
   } else if (key === 'fall') { // the broken gate: Ode in the air, the sky all round, pieces of the gate falling with them, the inner city's fires far below
     scene.add(sky([.18, .34, .5], [.75, .62, .45], 300));

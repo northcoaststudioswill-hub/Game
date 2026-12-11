@@ -397,7 +397,7 @@ function showCard() { const k = $('cardLetter').value, el = $('card'), inn = el.
 $('cardShow').onclick = showCard; $('card').onclick = () => { clearInterval(cardT); $('card').classList.remove('on'); };
 
 /* ---------- shots ---------- */
-const SHOTS = { wide: 'Wide', front: 'Front', close: 'Close-up', face: 'Face', miccam: 'Mic cam', push: 'Push in', pull: 'Pull out', crane: 'Crane down', truck: 'Slide past', whip: 'Whip pan', zoom: 'Zoom hits', handheld: 'Handheld',
+const SHOTS = { wide: 'Wide', front: 'Front', close: 'Close-up', face: 'Face', portrait: 'Portrait', miccam: 'Mic cam', push: 'Push in', pull: 'Pull out', crane: 'Crane down', truck: 'Slide past', whip: 'Whip pan', zoom: 'Zoom hits', handheld: 'Handheld',
   low: 'Low', side: 'Side', behind: 'Behind the band', orbit: 'Orbit', drums: 'On drums', overkit: 'Over the kit', kick: 'Kick cam', sticks: 'Sticks', iso: 'Game view', broll: 'B-roll' };
 const CLOSE_SHOTS = new Set(['close', 'face', 'miccam', 'push', 'handheld', 'zoom']), DRUM_SHOTS = new Set(['drums', 'overkit', 'kick', 'sticks']);
 let shot = 'wide', shotT = 0, focus = 0, lastCutBar = -1, brollBack = 'wide';
@@ -467,6 +467,7 @@ function shotFrame(dt) {
       if (shotT < .05 || !sg.mcP) sg.mcP = want.clone(); else sg.mcP.lerp(want, Math.min(1, dt * 16));
       cam.position.copy(sg.mcP); look.copy(hd).addScaledVector(sd, -.03).addScaledVector(hu, -.03); cam.up.set(Math.sin(clock * 1.3) * .08 + sg.mcShake.x * 2, 1, 0).normalize(); cam.lookAt(look); cam.up.set(0, 1, 0); fov = 88; rigid = true; } }
   else if (shot === 'drums') { const d = live.find(s => s.role === 'drums') || fs, h = headOf(d).clone(); camP.set(h.x + 1.3, h.y + 1.25, h.z + 2.1); camL.set(h.x, h.y - .5, h.z + .25); fov = 34; }
+  else if (shot === 'portrait') { const F = faceOf(fs); if (F) { camP.copy(F.c).addScaledVector(F.f, .8 + Math.sin(t * .4) * .04 * dr).addScaledVector(F.r, .1 + Math.sin(t * .2) * .06 * dr); camP.y += .01; camL.copy(F.c); camL.y -= .012; } fov = 19; direct = shotT > .05; }
   else if (shot === 'face') { const F = faceOf(fs); if (F) { camP.copy(F.c).addScaledVector(F.f, .74 + Math.sin(t * .4) * .05 * dr).addScaledVector(F.r, .36 + Math.sin(t * .23) * .05 * dr); camP.y += .02; camL.copy(F.c); camL.y -= .015; } fov = 20; direct = shotT > .05; }
   else if (shot === 'push' || shot === 'pull') { // a slow dolly straight in to the face over two bars (or back out of it to the whole stage)
     const F = faceOf(fs); if (F) { const D = Math.max(3, bars2), u = ez(shot === 'push' ? t / D : 1 - t / D), dist = 9.5 - 8.3 * u;

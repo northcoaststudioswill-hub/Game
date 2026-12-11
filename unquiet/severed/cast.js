@@ -60,7 +60,7 @@ export const ODE_LOOK = { ...COATS.rust };
 export const CAST = [
   {
     name: 'Ode', H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
-    face: { w: .96, jw: .96, ck: 1.08, br: .97, ns: 1.02, jl: 1.02, mw: .96, stubble: .12 }, hair: { style: 'messy', col: [.16, .1, .07] },
+    toon: 1, face: { w: .98, jw: .86, ck: 1, br: .9, ns: .92, jl: .95, mw: .98, stubble: 0 }, hair: { style: 'fluffy', col: [.15, .09, .06], line: -.012 },
     control: 0,
     pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : ODE_LOOK.legs },
     shirt(c, ODE_LOOK.shirt),
