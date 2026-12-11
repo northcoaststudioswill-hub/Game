@@ -10,6 +10,16 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.61 — goalies and contact, from the NHL 14 research
+Read up again on what NHL 14 changed (collision physics off FIFA's impact engine, goalie saves out of the butterfly and the post stance, incidental contact with the keeper) and added what we were missing:
+- **The post seal.** Puck down by the goal line off to one side: the keeper puts the post-side pad up against the iron, lays the other along the line and pulls the hands in tight.
+- **The butterfly slide.** Going across hard with the puck in close, he drops onto the lead pad and pushes off the back skate instead of shuffling.
+- **Getting back up.** After a low save one skate comes under him first; the other knee stays down a beat.
+- **Off the keeper.** Skate into the goalie flat out and you bounce off him and stumble; he rocks back with his arms out.
+- **The push check.** Throw a check with no speed and it's two hands into the chest rather than the shoulder. (Speed still decides how hard it lands.)
+
+Checked on the test rig with pictures (`g61.js`). In a 90-second all-computer game: the seal and the slide each show about 2 to 3% of the time, and skaters bounced off a keeper 5 times before I raised the speed it takes.
+
 ## v0.60 — the couch
 - **Local multiplayer.** THE COUCH on the home menu (after FREE SKATE): up to four on one screen. P1 plays as you; P2 to P4 each take a pad (or the keyboard, if P1 is on a pad), pick a side (with P1 or against) and a skater from the cast. The CPU fills out each side to three.
 - Everybody gets the full controls: the skill stick, one-touch dekes, the NHL pad layout, fights. Each player reads only their own device.

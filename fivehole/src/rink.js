@@ -156,9 +156,19 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
    case'kick':{const a=G?'l':'r',b=G?'r':'l';ov(P,k,{[a+'hz']:1.25,[a+'hx']:.35,[a+'k']:.15,[b+'hx']:1.35,[b+'k']:2.7,[b+'hz']:.3,rr:.35*s,rp:.1,cx:.35,lsx:.7,lsz:1.2,rsx:.7,rsz:1,le:.4,re:.4,hy:.5*s});break}
    /* stack: desperation, both pads stacked, laid out across the crease */
    case'stack':ov(P,k,{rr:1.25*s,rp:.1,lhx:.2,rhx:.35,lk:.4,rk:.2,lhz:.1,rhz:.1,lsx:2.6,rsx:2.4,lsz:.6,rsz:.6,le:.2,re:.2,hx:-.2,hy:.4*s});break}};
+ /* v0.61 the butterfly slide: he's going across hard with the puck in close, so he goes on the lead pad and pushes off the back skate */
+ {const on=st==='skate'&&!f.hold&&near>.5&&Math.abs(gv)>34?1:0;Sx.gsl=(Sx.gsl||0)+(on-(Sx.gsl||0))*Math.min(1,dt*(on?16:5));if(on)Sx.gsd=dir;
+  if(Sx.gsl>.02){const a=Sx.gsd<0?'l':'r',b=Sx.gsd<0?'r':'l';ov(P,Sx.gsl,{[a+'hx']:1.35,[a+'k']:2.75,[a+'hz']:.7,[b+'hx']:.25,[b+'k']:.2,[b+'hz']:1.42,rr:.12*Sx.gsd,rp:.12,cx:.3,ry:0,lsx:.85,lsz:1.05,le:.35,rsx:.75,rsz:.7,re:.35,wx:1.4})}}
+ /* v0.61 the post seal: puck down by the goal line. The post-side pad stands up against the iron, the other one lies along the line, hands in tight */
+ {const on=f.vh&&st==='skate'&&!f.hold?1:0;Sx.gvh=(Sx.gvh||0)+(on-(Sx.gvh||0))*Math.min(1,dt*(on?9:6));if(on)Sx.gvs=f.vh;
+  if(Sx.gvh>.02){const a=Sx.gvs<0?'l':'r',b=Sx.gvs<0?'r':'l';ov(P,Sx.gvh*(1-(Sx.gsl||0)),{[a+'hx']:.7,[a+'k']:1.35,[a+'hz']:.3,[b+'hx']:1.35,[b+'k']:2.75,[b+'hz']:.5,rr:.24*Sx.gvs,rp:.1,cx:.22,ry:0,lsx:.75,lsz:.5,le:1.15,rsx:.75,rsz:.35,re:.95,wx:1.3})}}
  if(st==='gsave'){const lag=f.miss?.08:0,inn=ss(lag,lag+.09,T),out=ss(.42,.62,T);save(f.hold&&sv!=='glove'?inn:inn*(1-out));
+  /* v0.61 getting back up: one skate under him first, the other knee stays down a beat */
+  if(!f.hold&&(sv==='fly'||sv==='kick'||sv==='stack')){Sx.grT=t;Sx.grS=s;const b=G?'r':'l';ov(P,inn*out,{[b+'hx']:1.3,[b+'k']:2.6,[b+'hz']:.4,rr:-.1*s,rp:.14})}
   if(f.hold&&sv==='glove')ov(P,ss(.25,.45,T),{lsx:1.1,lsz:2.1,le:.7,lsy:0,rr:0,cz:0,hx:-.2,hy:-.5});}
  else if(f.hold){if(sv==='glove')ov(P,1,{lsx:1.1,lsz:2.1,le:.7,lsy:0,hx:-.2,hy:-.5});else{const k0=sv;f.sv='cover';save(1);f.sv=k0}}
+ if(st==='skate'&&Sx.grT!==undefined&&t-Sx.grT<.3&&t>=Sx.grT){const k=1-ss(.02,.3,t-Sx.grT),b=Sx.grS<0?'r':'l';ov(P,k,{[b+'hx']:1.3,[b+'k']:2.6,[b+'hz']:.4,rr:-.1*Sx.grS,rp:.14})}
+ if(f.grx==='bump'&&f.grxA>0&&f.grxA<.55){const k=Math.sin(clamp(f.grxA/.55,0,1)*3.14);ov(P,k,{rp:-.16,cx:-.1,hx:-.35,rr:.3*(f.grxS||1),lsz:1.5,rsz:1.3,lsx:1.1,rsx:1.1,le:.5,re:.5,lk:.6,rk:.6})}
  if(st==='gdown'){/* the miss, then the slump: on the knees, head down, the stick slapped on the ice */
   const m=ss(0,.08,T)*(1-ss(.45,.7,T));if(f.sv)save(m);
   const k=ss(.45,.9,T),bang=Math.max(0,Math.sin((T-1)*7))*ss(1,1.2,T)*(1-ss(2,2.3,T));
@@ -238,6 +248,8 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   case'poke':{const k=Math.sin(clamp(T/.24,0,1)*3.14);ov(P,k,{rp:.42,cx:.35,rhx:.95,rk:.4,lhx:-.3,cy:-.45,tw:-.25,rsx:.3,rsz:.6});break}
   case'check':{const ld=1-ss(.02,.08,T),dv=ss(.04,.12,T)*(1-ss(.22,.3,T));
    if(f.hip){ov(P,1,{lhx:1.1,rhx:1.1,lk:2.2,rk:2.2,lhz:.55,rhz:.55,rp:.18,cx:.3,hx:-.25,lsx:.65,lsz:.75,le:.5,rsx:.55,rsz:.75,re:.5});ov(P,dv,{rr:.45,tw:.45,lhz:.8,rk:1.6})}
+   else if(f.shv){/* v0.61 the push check: not enough speed for the shoulder, so both hands go into him */
+    ov(P,1,{rp:.22,cx:.1,hx:-.1,lsx:.95,rsx:.95,le:1.75,re:1.75,lsz:.1,rsz:.1,lhx:.75,rhx:.15,lk:.95,rk:.45});ov(P,dv,{rp:.38,cx:.22,lsx:1.5,rsx:1.5,le:.15,re:.15,lhx:.95,rhx:-.3,lk:.7,rk:.25,hx:-.2})}
    else{ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});ov(P,ld*.8,{lk:2,rk:2,lhx:1.1,rhx:1.1,rp:.36,cy:.2,hx:.1});ov(P,dv,{rp:.48,cy:.75,tw:.25,rhx:-.4,rk:.2,ry:.4,hx:.15,cx:.3})}break}
   /* v0.57 the moves, re-cut for the taller bodies: low and wide, the weight goes over to the side the puck goes and comes back. The shoulders follow the blade (carry stance, below) */
   case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.13*d,tw:.3*d,cy:.22*d,cx:.5,rp:.36,lhz:.45+.25*(d>0?1:0),rhz:.45+.25*(d<0?1:0),lk:2,rk:2,lhx:1,rhx:1,hx:-.45,hy:.25*d});break}

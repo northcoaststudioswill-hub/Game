@@ -12,9 +12,9 @@ await p.evaluate(()=>{COUCH.p1='pad';COUCH.pl[0].dev=1;COUCH.pl[0].team=1;COUCH.
 for(let i=0;i<80&&!(await p.evaluate(()=>GM.phase==='live'));i++)await p.clock.runFor(100);
 const s=await p.evaluate(()=>({couch:GM.couch.map(c=>({i:c.i,dev:c.dev})),you:GM.you,team:GM.P[GM.you].team,p2:GM.couch[0]&&GM.P[GM.couch[0].i].team,cam:camMode(),n:GM.P.filter(q=>!q.goalie).length,h:GM.P.filter(q=>q.human==='local').length}));
 chk('two humans, one each side',s.h===2&&s.team!==s.p2,s);chk('3 a side',s.n===6,s.n);chk('TV camera',s.cam===0,s.cam);
-await p.clock.runFor(600);
+await p.clock.runFor(2500);
 /* park everyone, push only pad 1 */
-const park=()=>p.evaluate(()=>{for(const q of GM.P)if(!q.goalie){q.vx=q.vz=0}const a=GM.P[GM.you],c=GM.P[GM.couch[0].i];a.x=-30;a.z=-40;c.x=30;c.z=40;GM.puck.own=null;GM.puck.x=0;GM.puck.z=200;GM.puck.vx=GM.puck.vz=0;return 1});
+const park=()=>p.evaluate(()=>{for(const q of GM.P)if(!q.goalie){q.vx=q.vz=0}const a=GM.P[GM.you],c=GM.P[GM.couch[0].i];a.x=-30;a.z=-40;c.x=30;c.z=40;a.st=c.st='skate';window.__st=[c.st,GM.phase,GM.fight?1:0];GM.puck.own=null;GM.puck.x=0;GM.puck.z=200;GM.puck.vx=GM.puck.vz=0;return 1});
 const pos=()=>p.evaluate(()=>{const a=GM.P[GM.you],c=GM.P[GM.couch[0].i];return{a:[a.x,a.z],c:[c.x,c.z]}});
 const mv=(x,y)=>Math.hypot(y[0]-x[0],y[1]-x[1]);
 await park();let p0=await pos();await p.evaluate(()=>{__pads[1].axes=[1,0,0,0];__pads[1].timestamp++});
