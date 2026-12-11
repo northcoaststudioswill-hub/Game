@@ -10,6 +10,15 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.65 — hits, falls and bodies that don't overlap
+Filmed an open-ice hit, a hit into the boards and a poke check from the side, frame by frame.
+- **The hitter stops on the hit.** A check that puts someone down used to leave the hitter at full speed, skating on over the body. Now the hit takes most of his speed and the man he hit goes further.
+- **Nobody stands on a fallen skater.** Someone lying on the ice takes up more room: skaters are eased off his legs instead of standing in them.
+- **Fallen skaters stay inside the boards.** A body lying by the wall used to poke through it. It now lies clear of it and is back at the normal distance once it's up.
+- **Tripping over a fallen skater works again.** It broke quietly when the space around each skater got bigger (v0.57): nobody could get close enough to trigger it. Skate at a man who's down at full speed and you can go over him. The one who just hit him is safe for a moment.
+
+Checked on the test rig with pictures and `h65.js`.
+
 ## v0.64 — the stick in the hands, and the puck on it
 Filmed every stick move from behind (how you play it), from the front and from the side.
 - **No more stick across the back.** Two things were drawing a stick over the carrier's own back: the see-through outline of the carrier's stick (meant to show it through *other* players) was nearly solid, and the butt end stuck out past the top hand through the body whenever the skater crouched. The outline is now faint, and the stick ends at the top hand like a real one.
