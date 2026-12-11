@@ -149,6 +149,18 @@ Will, Dec 11: "Keep adding detail to the roster and their pitching form and uniq
 - **More that can happen.** PLUNKED! (a pitch that hits the batter: first base and 20 HYPE). WILD PITCH! with runners on (everybody moves up). RALLY! on three straight hits. A bat flip on a perfect power bunt. And about one half in three the room does something (`CONDS`): the pipes are not fine, a bulb blew, the sprinklers came on, somebody mowed, somebody waxed the floor, the fan is on high. It is announced at the break and it changes how the ball rolls or what you can see.
 - **Card detail.** THE LEAGUE and the draft show each one's home (the stage they call home in the fighter, as written), their quirk, and how they wind up, stand, walk up and celebrate.
 
+## Heads, mouths, running, the crowd (sixth pass)
+
+Will, Dec 11: "Keep working on characters and cast and animations."
+
+- **Heads follow the play.** Fielders, runners, the bench and the side along the wall watch the ball when it is live and the pitcher when it is not.
+- **Mouths move** on whoever is speaking, in the speech cards and in the banter at the break.
+- **Everybody runs like themselves** (`RUNK` in `src/models.js`, ours): Louie and Beef drop to all fours and gallop, the Algorithm and the Feed glide, the robots pump their arms at right angles, Ruby and Saphhy flail, the Elder, Pappy, Mort and the Oracle hobble with a hand on their back, the big ones lumber. The dogs and the toddlers slide head first.
+- **Runners take a lead** off the base, low and side on, instead of standing with their arms folded.
+- **The stare-down.** The first time a hitter meets their own opposite on the mound, the camera goes to the pitcher's face before the walk-up.
+- **A hitter who takes a called strike shakes their head about it.**
+- **The sprouts are the crowd.** The six of them (EMBER, PEB, DEW, ZIP, LEAF, LUCKY, in that order, colours from `src/sprouts.js`) sit on the workbench in the Basement, along the fence in the Side Lot and on the back of the couch in the Living Room. They bob along and hop when something happens.
+
 ## Not done yet
 
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.

@@ -59,6 +59,11 @@ function lanternString(p,a,b,n,sag,bulbs){const pts=[];for(let i=0;i<=n;i++){con
  p.add(new T3.Line(new T3.BufferGeometry().setFromPoints(pts),new T3.LineBasicMaterial({color:0x1a1a1a})));
  const cols=['#ffd27a','#ff9a4a','#ffe9a8','#ffb86a'];for(let i=1;i<n;i++){const v=pts[i],c=cols[i%4];mk(gSph(),mat(c,{e:c,ei:1}),p,v.x,v.y-.06,v.z,.045,.06,.045);mk(gCyl(1,1,6),'#2a2a2a',p,v.x,v.y-.01,v.z,.02,.03,.02);if(bulbs&&i%2)glow(p,v.x,v.y-.06,v.z,.5,c,.5)}}
 
+/* the six sprouts, in their own order and colours (EMBER, PEB, DEW, ZIP, LEAF, LUCKY, from src/sprouts.js). They are the crowd. */
+const SPROUTC=[['#f07830','#983818'],['#98a0b0','#4c5466'],['#48a0f0','#2050a8'],['#f0d020','#806008'],['#58c048','#286028'],['#f078c0','#902868']];
+function sprouts(g,at,ry){return SPROUTC.map((q,i)=>{const p=at(i),sp=grp(g,p[0],p[1],p[2]);sp.userData={y:p[1],r:ry+(i%2?.25:-.2)};sp.rotation.y=sp.userData.r;
+ mk(gSph(),q[0],sp,0,.17,0,.13,.15,.12);mk(gSph(),q[1],sp,0,.05,0,.09,.05,.09);[-1,1].forEach(e=>{mk(gSph(),'#fff',sp,e*.045,.2,.105,.026);mk(gSph(),'#141018',sp,e*.045,.2,.125,.013)});
+ mk(gCyl(1,1,6),'#3a8a30',sp,0,.33,0,.012,.08,.012);mk(gSph(),'#58c048',sp,.035,.37,0,.05,.014,.03,0,0,.5);mk(gSph(),'#58c048',sp,-.035,.37,0,.05,.014,.03,0,0,-.5);return sp})}
 const ARENA_BUILD={
 /* ================= THE BASEMENT ================= */
 basement(A){
@@ -130,7 +135,8 @@ basement(A){
  for(let i=0;i<4;i++)baseProp(g,i,'carpet');mk(gBox(),'#2a2a2e',g,MOUND.x,.012,MOUND.z-.1,.62,.024,.34);
  const lights=[new T3.HemisphereLight(0xd8dcf0,0x54483c,.62),new T3.DirectionalLight(0xfff0d8,.5)];lights[1].position.set(2,6,5);
  const p1=new T3.PointLight(0xffd9a0,.9,13,1.6);p1.position.set(0,2.2,-1.2);const p2=new T3.PointLight(0xffd9a0,.9,13,1.6);p2.position.set(0,2.2,-7.4);lights.push(p1,p2);
- return{g,ceil,lights,board,bg:'#14100e',fog:null,base:'carpet',tick(t){}}},
+ const crowd=sprouts(g,i=>[-5.02,.9,-6.25+i*.4],Math.PI/2);
+ return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',tick(t){}}},
 
 /* ================= THE SIDE LOT ================= */
 sidelot(A){
@@ -184,9 +190,7 @@ sidelot(A){
  mk(gCyl(1,1),'#5a4630',g,9.5,4.5,-14.5,.11,9,.11);mk(gBox(),'#5a4630',g,9.5,8.3,-14.5,1.8,.1,.1);
  g.add(new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(8.7,8.3,-14.5),new T3.Vector3(-2,7.4,-30),new T3.Vector3(-14,8.2,-44)]),new T3.LineBasicMaterial({color:0x222222})));
  /* the six sprouts along the fence, in their own order and colours (EMBER, PEB, DEW, ZIP, LEAF, LUCKY), and what they are here for */
- [['#f07830','#983818'],['#98a0b0','#4c5466'],['#48a0f0','#2050a8'],['#f0d020','#806008'],['#58c048','#286028'],['#f078c0','#902868']].forEach((q,i)=>{const sp=grp(g,.5+i*.42,0,-A.depth+.42);sp.rotation.y=(i%2?.3:-.2);
-  mk(gSph(),q[0],sp,0,.17,0,.13,.15,.12);mk(gSph(),q[1],sp,0,.05,0,.09,.05,.09);[-1,1].forEach(e=>{mk(gSph(),'#fff',sp,e*.045,.2,.105,.026);mk(gSph(),'#141018',sp,e*.045,.2,.125,.013)});
-  mk(gCyl(1,1,6),'#3a8a30',sp,0,.33,0,.012,.08,.012);mk(gSph(),'#58c048',sp,.035,.37,0,.05,.014,.03,0,0,.5);mk(gSph(),'#58c048',sp,-.035,.37,0,.05,.014,.03,0,0,-.5)});
+ const crowd=sprouts(g,i=>[.5+i*.42,0,-A.depth+.42],0);
  const ssg=new T3.Mesh(new T3.PlaneGeometry(.7,.3),tmat(ctex(256,110,(c)=>{c.fillStyle='#e8d8b0';c.fillRect(0,0,256,110);c.strokeStyle='#5a3a20';c.lineWidth=6;c.strokeRect(3,3,250,104);c.fillStyle='#3a2a1a';c.textAlign='center';c.font='900 34px Impact,sans-serif';c.fillText('SPROUTS WORK.',128,46);c.fillText('BUDDIES FIGHT.',128,88)})));ssg.position.set(3.25,.5,-A.depth+.36);ssg.rotation.y=-.25;g.add(ssg);mk(gBox(),'#7a5a38',g,3.25,.18,-A.depth+.34,.04,.36,.04);
  /* lanterns strung house to house */
  lanternString(g,[-A.hw+.05,3.2,-2.0],[A.hw-.05,3.2,-2.0],13,.5,true);lanternString(g,[-A.hw+.05,3.3,-7.4],[A.hw-.05,3.3,-7.4],13,.55,true);
@@ -194,7 +198,7 @@ sidelot(A){
  const board=makeBoard('whiteboard');const bm=new T3.Mesh(new T3.PlaneGeometry(2.1,1.05),tmat(board.t));bm.position.set(-3.4,.92,-A.depth+.2);bm.rotation.x=-.16;g.add(bm);mk(gBox(),'#c8c8cc',g,-3.4,.92,-A.depth+.18,2.2,1.15,.03,-.16);
  for(let i=0;i<4;i++)baseProp(g,i,'yard');mk(gBox(),'#e8e8e0',g,MOUND.x,.016,MOUND.z-.1,.6,.03,.14);
  const lights=[new T3.HemisphereLight(0xbcd0ff,0x4a6a30,.72),new T3.DirectionalLight(0xffd9a8,1.0)];lights[1].position.set(8,6,-9);const fill=new T3.DirectionalLight(0x90a8e0,.3);fill.position.set(-4,5,8);lights.push(fill);
- return{g,ceil,lights,board,bg:'#f4b070',base:'yard',tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2)}}},
+ return{g,ceil,lights,board,crowd,bg:'#f4b070',base:'yard',tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2)}}},
 
 /* ================= THE LIVING ROOM ================= */
 living(A){
@@ -256,5 +260,6 @@ living(A){
  for(let i=0;i<4;i++)baseProp(g,i,'pillow');mk(gBox(),'#3a6ad0',g,MOUND.x,.01,MOUND.z-.1,.6,.02,.06);
  const lights=[new T3.HemisphereLight(0xfff0dc,0x6a5038,.7),new T3.DirectionalLight(0xfff4e0,.55)];lights[1].position.set(-3,6,4);
  const p1=new T3.PointLight(0xffd090,.9,12,1.5);p1.position.set(4.3,1.8,-5.5);const p2=new T3.PointLight(0xffe6c0,.7,14,1.5);p2.position.set(0,2.2,-4);lights.push(p1,p2);
- return{g,ceil,lights,board,bg:'#1a1410',base:'pillow',tick(t){fan.rotation.y=t*2.2;tvg.material.opacity=.14+Math.sin(t*7)*.02+Math.sin(t*1.3)*.03}}}
+ const crowd=sprouts(g,i=>[4.92,.97,-8.85+i*.44],-Math.PI/2);
+ return{g,ceil,lights,board,crowd,bg:'#1a1410',base:'pillow',tick(t){fan.rotation.y=t*2.2;tvg.material.opacity=.14+Math.sin(t*7)*.02+Math.sin(t*1.3)*.03}}}
 };

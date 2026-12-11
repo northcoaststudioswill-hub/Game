@@ -77,7 +77,7 @@ function faceTex(c,kind,xp){
   g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()})}
  else if(kind==='shell'){g.strokeStyle=shade(skin,.5);g.lineWidth=5;[-1,1].forEach(s=>{g.beginPath();g.moveTo(cx+s*(ex-14),ey-10);g.lineTo(cx+s*(ex+13),ey-15);g.stroke()})}
  /* mouth */
- const m=xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':(L.mouth||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
+ const m=xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
  if(kind==='dog'){g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-16,174);g.quadraticCurveTo(cx-8,182,cx,171);g.quadraticCurveTo(cx+8,182,cx+16,174);g.stroke()}
  else if(m==='smile'){g.beginPath();g.arc(cx,my-10,19,.35,Math.PI-.35);g.stroke()}
  else if(m==='grin'){g.fillStyle='#4a1818';g.beginPath();g.moveTo(cx-21,my-2);g.quadraticCurveTo(cx,my+19,cx+21,my-2);g.closePath();g.fill();g.fillStyle='#fbfbf4';g.beginPath();g.moveTo(cx-18,my-1.5);g.quadraticCurveTo(cx,my+8,cx+18,my-1.5);g.closePath();g.fill();g.beginPath();g.moveTo(cx-21,my-2);g.lineTo(cx+21,my-2);g.stroke()}
@@ -86,7 +86,8 @@ function faceTex(c,kind,xp){
  else if(m==='open'){H(cx,my+3,13,11,'#3a1010');H(cx,my-3,10,3.4,'#fbfbf4')}
  else if(m==='grit'){g.fillStyle='#fbfbf4';g.fillRect(cx-15,my-4,30,11);g.lineWidth=2.4;g.strokeRect(cx-15,my-4,30,11);for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(cx+i*7.5,my-4);g.lineTo(cx+i*7.5,my+7);g.stroke()}}
  else{g.beginPath();g.moveTo(cx-14,my+2);g.lineTo(cx+14,my+2);g.stroke()}
- if(kind==='dog'&&xp==='h')H(cx,187,7,10,'#f07090');
+ if(kind==='dog'&&(xp==='h'||xp==='t')){H(cx,180,10,xp==='t'?9:5,'#3a1010');H(cx,187,7,10,'#f07090')}
+ if(kind==='shell'&&xp==='t')H(cx,172,16,8,'#3a1010');
  if(has('scar')){g.strokeStyle='rgba(160,60,60,.7)';g.lineWidth=2.5;g.beginPath();g.moveTo(cx+30,ey-22);g.lineTo(cx+40,ey+18);g.stroke()}
  return tex(cv)}
 /* the back of the shirt: name over number, like any ballplayer. The numbers are ours, taken from each one's own lines where there is one
@@ -400,6 +401,8 @@ const POSE={
  pump(t,p){const s=Math.sin(t*10);p.aR=-2.5+s*.5;p.eR=-1.4;p.zR=-.3;p.aL=.1;p.eL=-.4;p.zL=.15;p.sp=.05;p.st=.2;p.by=Math.max(0,s)*.05},
  sad(t,p){p.hd=-.62;p.sp=.3;p.aL=p.aR=.06;p.eL=p.eR=-.08;p.zL=.06;p.zR=-.06;p.by=-.03},
  point(t,p){p.aR=-1.5;p.eR=0;p.zR=-.1;p.aL=.1;p.eL=-.3;p.zL=.16;p.st=.15},
+ /* a runner taking a lead: low, side on, shuffling */
+ lead(t,p){const s=Math.sin(t*3);p.by=-.1+Math.abs(s)*.015;p.lL=p.lR=-.52;p.kL=p.kR=.85;p.oL=.32;p.oR=-.32;p.sp=.42;p.aL=p.aR=-.45;p.eL=p.eR=-.7;p.zL=.25;p.zR=-.25;p.hd=.45;p.bx=s*.07},
  lean(t,p){p.sp=.12;p.aL=-.9;p.aR=-.9;p.eL=p.eR=-1.9;p.zL=-.3;p.zR=.3;p.by=Math.sin(t*2)*.008},
  /* at the plate before squaring around: side on, bat up, a little waggle */
  stance(t,p){const w=Math.sin(t*4.2)*.05;p.by=-.09+w*.2;p.lL=p.lR=-.42;p.kL=p.kR=.8;p.oL=.24;p.oR=-.24;p.sp=.2;p.st=.2;p.hy=.95;p.hd=.1;p.aL=-1.45+w;p.aR=-1.2+w;p.eL=-1.75;p.eR=-1.95;p.zL=-.5;p.zR=.12},
@@ -478,6 +481,17 @@ const STANCE={
 const STN={will:'selfie',erin:'classic',marcus:'wiggle',louie:'dogbow',bottie:'robot',bibi:'shot',mama:'lazy',corbin:'offer',derek:'lazy',gasguy:'lazy',nexx:'film',ranger:'tall',thorn:'loom',gvir:'shot',elder:'cane',oracle:'cane',kael:'crouch',bobbys:'shot',byron:'shot',ruby:'baby',algo:'scan',
  zeke:'guitar',june:'skillet',brick:'wiggle',gary:'hoist',beef:'tug',cache:'robot',glenn:'waggle',trish:'hoist',vern:'lazy',desmond:'waggle',volt:'film',hank:'classic',merv:'loom',todd:'tall',pappy:'push',mort:'dangle',edric:'tall',ratchet:'shot',kyron:'hoist',saphhy:'baby',feed:'scan'};
 const stanceOf=c=>STANCE[STN[c.id]]||STANCE.classic;
+/* how they run. The dogs go down on all fours, the eyes glide, the robots pump, the toddlers flail, the old ones hobble, the big ones lumber. Ours. */
+const RUNK={louie:'gallop',beef:'gallop',algo:'glide',feed:'glide',bottie:'robo',cache:'robo',ruby:'toddle',saphhy:'toddle',elder:'hobble',pappy:'hobble',mort:'hobble',oracle:'hobble',thorn:'lumber',merv:'lumber',gary:'lumber',hank:'lumber',brick:'lumber',kyron:'lumber'};
+function runPose(c,ph,p){const k=RUNK[c.id],s=Math.sin(ph),cs=Math.cos(ph);
+ if(k==='gallop'){const g=Math.sin(ph*1.4),h=Math.sin(ph*1.4-1.1);p.br=1.42;p.by=-.14+Math.abs(g)*.07;p.sp=-.1+g*.12;p.hd=1.25;p.aL=-1.5-g*.75;p.aR=-1.5-g*.6;p.eL=p.eR=-.15-Math.max(0,g)*.5;p.lL=-1.45+h*.7;p.lR=-1.45+h*.55;p.kL=p.kR=.45+Math.max(0,-h)*.6;p.zL=.12;p.zR=-.12}
+ else if(k==='glide'){p.by=.07+Math.sin(ph*.5)*.04;p.sp=.34;p.aL=p.aR=.55;p.zL=.5;p.zR=-.5;p.eL=p.eR=-.2;p.hd=.3}
+ else if(k==='robo'){p.lL=-s*.7;p.lR=s*.7;p.kL=.6+cs*.4;p.kR=.6-cs*.4;p.aL=s*.8;p.aR=-s*.8;p.eL=p.eR=-1.57;p.sp=.1;p.by=0;p.hd=.1}
+ else if(k==='toddle'){POSE.run(ph,p);p.aL=-.5;p.aR=-.5;p.zL=1.05+s*.2;p.zR=-1.05+s*.2;p.eL=p.eR=-.2;p.bx=s*.16;p.sp=.2;p.lL*=.7;p.lR*=.7;p.hd=.4}
+ else if(k==='hobble'){POSE.run(ph,p);p.lL*=.45;p.lR*=.45;p.kL*=.5;p.kR*=.5;p.sp=.48;p.aR=.5;p.eR=-1.35;p.zR=.25;p.aL=s*.5;p.eL=-.9;p.by=-.04+Math.abs(cs)*.02;p.hd=.55;p.bx=s*.07}
+ else if(k==='lumber'){POSE.run(ph,p);p.lL*=.7;p.lR*=.7;p.bx=s*.17;p.aL=s*.6;p.aR=-s*.6;p.eL=p.eR=-.7;p.zL=.4;p.zR=-.4;p.sp=.28;p.by=-.06+Math.abs(cs)*.035}
+ else POSE.run(ph,p);
+ return k}
 /* how they walk to the plate. Ours. */
 const GAITN={marcus:'strut',brick:'strut',corbin:'strut',bibi:'strut',byron:'strut',kyron:'strut',nexx:'strut',volt:'strut',bobbys:'strut',ratchet:'strut',gvir:'strut',
  elder:'shuffle',pappy:'shuffle',oracle:'shuffle',mort:'shuffle',erin:'skip',glenn:'skip',desmond:'skip',june:'skip',gary:'stomp',hank:'stomp',thorn:'stomp',merv:'stomp',kael:'stomp',
@@ -488,7 +502,7 @@ function gait(c,ph,p){POSE.walk(ph,p);const s=Math.sin(ph),k=GAITN[c.id];
  else if(k==='skip'){p.by=Math.abs(s)*.11;p.aL=s*.9;p.kL+=.4*Math.max(0,s);p.kR+=.4*Math.max(0,-s);p.hd=.2}
  else if(k==='stomp'){p.by=-.05-Math.abs(Math.cos(ph))*.03;p.bx=s*.16;p.lL*=.8;p.lR*=.8;p.sp=.18;p.aL=s*.25+.1;p.zL=.5}
  else if(k==='robo'){p.aL=-1.2;p.eL=s>0?-1.57:0;p.zL=.1;p.lL=s>0?-.5:0;p.lR=s>0?0:-.5;p.kL=s>0?.5:0;p.kR=s>0?0:.5;p.by=0;p.st=0}
- else if(k==='zoom'){POSE.run(ph*1.5,p)}
+ else if(k==='zoom'){runPose(c,ph*1.5,p)}
  else if(k==='toddle'){p.aL=-.6;p.zL=1.0;p.eL=-.2;p.bx=s*.2;p.lL*=.7;p.lR*=.7;p.by=Math.abs(s)*.03}
  else if(k==='glide'){p.lL=p.lR=0;p.kL=p.kR=0;p.by=.04+Math.sin(ph*.5)*.04;p.aL=-.3;p.zL=.6;p.eL=-.2;p.sp=0;p.st=0}
  else if(k==='tired'){p.sp=.3;p.hd=-.5;p.aL=.05;p.eL=-.1;p.lL*=.7;p.lR*=.7;p.by=-.03}
