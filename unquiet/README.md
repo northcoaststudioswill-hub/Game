@@ -1,5 +1,7 @@
 # UNQUIET
 
+> **Current lore lives in [LORE.md](LORE.md).** That file is generated from the game's own data (journal, lore cards, letters, tapes, dialogue, cutscenes), so it always matches the build. The lore written out below was put together by hand and may be out of date in places; where the two disagree, LORE.md is right.
+
 *A lampbearer's story. Keep it lit.*
 
 An isometric action roguelite in our own universe, built on **Severed Identity**, our four-layer 3D character system.
