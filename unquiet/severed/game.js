@@ -557,7 +557,7 @@ async function buildNow(key) { const i = buildQ.indexOf(key); if (i >= 0) buildQ
 (async () => {
   try {
     Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN(); await build('ode', CAST[0], .2); await build('calder', CAST[1], .4);
-    pa = spawnActor('ode'); pa.hero = true; pa.setWeapon(weapon()); const tb = spawnActor('calder'); camp = [tb];
+    pa = spawnActor('ode'); pa.hero = true; pa.autoGrip = true; pa.setWeapon(weapon()); const tb = spawnActor('calder'); camp = [tb];
     calder = tb; tb.x = CAMP.x + HUB.calder[0]; tb.z = CAMP.z + HUB.calder[1]; tb.yaw = tb.baseYaw = HUB.calder[2]; pa.x = CAMP.x + HUB.spawn[0]; pa.z = CAMP.z + HUB.spawn[1]; pa.yaw = Math.PI;
     $('load').classList.add('hidden'); showTitle(); requestAnimationFrame(frame);
     await build('static', CAST[5], .6);
@@ -995,7 +995,7 @@ async function dressOde(quiet) {
   Object.assign(ODE_LOOK, COATS[save.coat] || COATS.rust); ODE_LOOK.burns = burnsN();
   try {
     const b = await buildCharacter(CAST[0], () => { }); BUILT.ode = b;
-    const old = pa, n = spawnActor('ode'); n.x = old.x; n.z = old.z; n.yaw = old.yaw; removeActor(old); pa = n; pa.setWeapon(weapon());
+    const old = pa, n = spawnActor('ode'); n.x = old.x; n.z = old.z; n.yaw = old.yaw; removeActor(old); pa = n; pa.hero = true; pa.autoGrip = true; pa.setWeapon(weapon());
     if (!quiet) { burst(pa.x, 1, pa.z, 30, C_TEAL, 3, 2, .6); S.pickup('scrap'); }
   } catch (e) { console.error(e); }
   dressing = false;
@@ -2456,6 +2456,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (e.t === 'y' && pl.bound && pl.bound.e === e && d > 0) { unbind('snap'); e.stun = Math.max(e.stun, .7); }
   if (pl.quiet && !e.cant && e.hp >= e.maxhp && d > 0) d *= 1.5;
   if (e.sleep && d > 0) { d *= 2.5; texts.push({ x: e.a.x, y: 2.9, z: e.a.z, t: 1.1, s: 'UNHEARD', c: '#3fd6c8', big: true }); hitstop = Math.max(hitstop, .06); if (happen && happen.k === 'asleep') happen.sneaks = (happen.sneaks || 0) + 1; wakeUp(e, 3.2); } // Aurel's deaf ears: they never heard you coming
+  if (happen && happen.k === 'count' && happen.st === 1 && d > 0 && !e.cant) d *= 1.5; // struck between tolls
   if (happen && happen.k === 'chorus' && happen.st === 1 && d > 0 && !e.cant) d *= 1.25; // in the humming of the woken
   if (e.ward > 0) { d *= .5; if (Math.random() < .5) burst(e.a.x, 1.2, e.a.z, 3, [.7, .5, 1], 1, 1, .3); }
   if (e.inv > 0) { if (Math.random() < .4) burst(e.a.x, 1.4, e.a.z, 4, [.7, .5, 1], 1.5, 1, .3); return; }
@@ -3589,7 +3590,8 @@ function troubleFrame(dt, playing) {
 }
 /* ---------- happenings: things that occur in a run because of what Ode has already done. Planned when the run starts,
    each tied to one chamber, never the same set two runs running. ---------- */
-let happen = null;
+let happen = null, countT = 0; // countT: while the Spire is counting, the room goes violet and still
+const COUNT_GRADE = { sh: [.34, .22, .62], hi: [.78, .7, 1.2], ab: [0.03, 0.015, 0.07], bloom: 1.5 };
 // what a district says about what Ode has done to it. Shown on the way into its hall, and the district plays that way too
 function worldLine(d) {
   const g = save.guards || {};
@@ -3618,7 +3620,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk', 'moths'); if ((save.runs || 0) >= 2) pool.push('count'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3627,7 +3629,7 @@ function planHappenings() {
   const DSP = { 6: 'kilndoor', 7: 'namestone', 8: 'petition' };
   if (save.runs >= 1) for (const k of rooms) { const d = ROUTE[k].d, key = DSP[d]; if (!key || Math.random() > .6) continue; const ch = !H.some(h => h.room === k && h.ch === 'street') ? 'street' : !H.some(h => h.room === k && h.ch === 'hall') ? 'hall' : null; if (ch) H.push({ k: key, room: k, ch }); }
 }
-function clearHappen() { if (happen) { for (const o of happen.objs) scene.remove(o); if (happen.kite) scene.remove(happen.kite.group), happen.kite.shadowMesh && scene.remove(happen.kite.shadowMesh); } happen = null; }
+function clearHappen() { countT = 0; if (happen) { for (const o of happen.objs) scene.remove(o); if (happen.kite) scene.remove(happen.kite.group), happen.kite.shadowMesh && scene.remove(happen.kite.shadowMesh); } happen = null; }
 function setHappen() {
   clearHappen(); if (!run.happen || run.reward === 'rest') return;
   const h = run.happen.find(h => !h.done && h.room === run.room && h.ch === run.ch); if (!h) return;
@@ -3746,6 +3748,25 @@ function happenFrame(dt, playing) {
     else if (H.st === 1) { H.T += dt; H.g.position.y = .06 + Math.sin(time * 1.4) * .05; H.g.rotation.y = Math.atan2(pa.x - H.x, pa.z - H.z); H.m.opacity = .32 + .1 * Math.sin(time * 3);
       if (Math.hypot(pa.x - H.x, pa.z - H.z) < 1.3) { const got = PAGES.filter(P => save.pages.includes(P.id)), P = got.length ? got[ri(got.length)] : null, line = P ? P.lines[ri(P.lines.length)] : 'Keep my lamp lit.';
         burst(H.x, 1, H.z, 26, C_TEAL, 2, 2.4, .9); H.st = 2; H.T = 0; bark('echo'); happenDone(10, 'ANOTHER ECHO', `Wearing your coat, and memories of you. It hands you a page in your own writing: "${line}" Then it goes out like a wick. +10 glints`); H.st = 9; H.fade = 1.2; } } }
+  else if (H.k === 'moths') { // a cloud of pale moths has come to the lamp and will not leave it. Come through untouched and they go up together at the end
+    if (H.st === 0 && !H.M && pl) { H.M = []; H.v = new THREE.Vector3(); const gm = new THREE.SphereGeometry(.032, 5, 4);
+      for (let i = 0; i < 44; i++) { const m = new THREE.Mesh(gm, basic(i % 4 ? 0xd8fff8 : 0xb48cff, .9, true)); m.frustumCulled = false; scene.add(m); H.objs.push(m); H.M.push({ m, a: rnd(0, 6.28), r: rnd(.3, 1.05), y: rnd(-.4, .45), w: rnd(1.6, 3.6) * (i % 2 ? 1 : -1), ph: rnd(0, 6), vx: 0, vy: 0, vz: 0 }); }
+      showBanner('MOTHLIGHT', 'Moths have come to the lamp. Come through this room untouched and they stay with you.'); A.tone(1568, 1.2, 'sine', .02, 2093); H.hp0 = pl.hp; H.pay = 8 + 2 * run.room; }
+    if (H.M) { const tp = pa.mesh.tip ? pa.mesh.tip.getWorldPosition(H.v) : H.v.set(pa.x, 1.8, pa.z);
+      if (H.st === 0) { if (pl.hp < H.hp0 - .5) { H.st = 2; H.T = 0; for (const q of H.M) { const an = rnd(0, 6.28), sp = rnd(3, 8); q.vx = Math.cos(an) * sp; q.vz = Math.sin(an) * sp; q.vy = rnd(1, 4.5); } for (const e of ents) if (!e.dying && !e.cant && dist(e.a, pa) < 4) e.stun = Math.max(e.stun, 1); burst(tp.x, tp.y, tp.z, 22, [.85, 1, .97], 4, 3, .6); showBanner('', 'The moths scatter.'); }
+        else { H.hp0 = Math.max(H.hp0, pl.hp); if (room.calm && clearT < 0) { H.st = 3; H.T = 0; pl.hp = Math.min(pl.maxhp, pl.hp + 8); A.tone(1047, 1.6, 'sine', .03, 2093); } } }
+      if (H.st !== 0) H.T += dt;
+      for (const q of H.M) { q.a += q.w * dt;
+        if (H.st === 2) { q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.material.opacity = Math.max(0, .9 - H.T * 1.1); continue; }
+        if (H.st === 3) { q.r += dt * .55; q.y += dt * (1.3 + q.ph * .25); q.m.material.opacity = Math.max(0, Math.min(.9, 2.2 - H.T)); }
+        const fl = .08 * Math.sin(time * 7 + q.ph); q.m.position.set(tp.x + Math.cos(q.a) * (q.r + fl), tp.y + q.y + Math.sin(time * 3 + q.ph) * .09, tp.z + Math.sin(q.a) * (q.r + fl)); q.m.scale.setScalar(.8 + .5 * Math.abs(Math.sin(time * 14 + q.ph))); }
+      if (H.st === 2 && H.T > 1) { H.h.done = 1; H.st = 9; }
+      if (H.st === 3 && H.T > 2.4) happenDone(H.pay, 'MOTHLIGHT', `Not one of them left the lamp. They went up together, and left ${H.pay} glints where they had been.`); } }
+  else if (H.k === 'count') { // the Spire counts the room. Everything it holds stops on the toll; Ode, who it does not hold, has three breaths
+    if (H.st === 0 && fight && H.t > 5 && live.length >= 2 && pl) { H.st = 1; H.T = 0; H.n = 0; countT = 3.8; showBanner('THE COUNT', 'The Spire is counting. Everything it holds stands still. It does not hold you.'); }
+    if (H.st === 1) { H.T += dt; countT = Math.max(0, 3.8 - H.T);
+      if (H.n < 3 && H.T >= H.n * 1.2) { H.n++; S.toll(.6); addShake(.12); for (const e of ents) if (!e.dying && !e.cant && e.st !== 'intro') { e.stun = Math.max(e.stun || 0, 3.8 - H.T); burst(e.a.x, 2.3, e.a.z, 5, [.75, .55, 1], 1, 1.6, .5); } }
+      if (H.T >= 3.8) { countT = 0; happenDone(0, '', 'The count ends. They remember how to move.'); } } }
   else if (H.k === 'lanterns') { // once the room is quiet, somebody lets paper lanterns go from the floor. Walk under one before it rises out of reach and it carries a little up with it
     if (H.st === 0 && room.calm && clearT < 0 && pl) { H.st = 1; H.L = []; H.got = 0;
       for (let i = 0; i < 7; i++) { const [x, z] = floorPt(2, .5), g = new THREE.Group(), body = new THREE.Mesh(lanternGeo, basic(0xffa860, .55, true)), core = new THREE.Mesh(lanternCore, basic(0xfff0c8, .95, true)), rim = new THREE.Mesh(lanternRim, basic(0x5a3a22, .9, false));
@@ -4600,7 +4621,7 @@ function roomLights() {
   if (room && room.sway && !atCamp()) for (const w of room.sway) w.o.rotation.x = w.b + w.a * Math.sin(time * 1.4 + w.ph) + w.a * .4 * Math.sin(time * 3.1 + w.ph * 2);
 }
 function gradeFrame(dt) {
-  const g = atCamp() || !run ? GRADE.camp : GRADE[dk()] || GRADE[1], U = post.U, k = Math.min(1, dt * 2);
+  const g = countT > 0 && run && !atCamp() ? COUNT_GRADE : atCamp() || !run ? GRADE.camp : GRADE[dk()] || GRADE[1], U = post.U, k = Math.min(1, dt * (countT > 0 ? 7 : 2));
   U.uShadow.value.lerp(new THREE.Color(...g.sh), k); U.uHigh.value.lerp(new THREE.Color(...g.hi), k); abyss.lerp(new THREE.Color(...g.ab), k);
   U.uBloom.value += (g.bloom * (.75 + .25 * O.fx) - U.uBloom.value) * k; FX.k = O.fx; U.uVig.value = .5 + (pl && state === 'play' ? (1 - pl.hp / pl.maxhp) * .3 : 0);
   // colour fringing when something big lands or Ode is hurt

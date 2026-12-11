@@ -378,6 +378,20 @@ export function fistGeo() {
   return FIST;
 }
 
+// the hand anywhere between open and closed: g = 0 is the relaxed hand, 1 the fist round a grip. Three or four of these, swapped
+// as a clip plays, are the fingers moving: a hand closing on the lantern's haft, or clenching and letting go.
+const GRIPS = {};
+export function gripGeo(g = 1, cell = .0048) {
+  if (g <= .01) return handGeo(cell); const key = g.toFixed(2) + '|' + cell; if (GRIPS[key]) return GRIPS[key];
+  const L = (a, b) => a + (b - a) * g, P = [EL(0, V(-.002, -.05, 0), V(.014, .048, .04)), RC(0, V(0, .012, 0), V(0, -.02, 0), .021, .024, .85, 1)];
+  [[.028, .07], [.0095, .078], [-.009, .073], [-.027, .058]].forEach(([z, l]) => { const cu = .55 + Math.abs(z - .028) * 9;
+    const k = V(0, L(-.092, -.088), z * .9), m = V(L(-.012 * cu, -.026), L(-.092 - l * .46, -.106 - l * .05), z * .88), t = V(L(-.04 * cu, -.044), L(-.092 - l * .74, -.082), z * .84);
+    P.push(RC(0, k, m, .0096, .0087), RC(0, m, t, .0087, .0074)); });
+  const tm = V(L(-.014, -.018), L(-.06, -.058), L(.052, .05)); P.push(RC(0, V(-.004, -.028, .032), tm, .0125, .0106), RC(0, tm, V(L(-.03, -.044), L(-.085, -.07), L(.045, .04)), .0106, .0091));
+  const gr = fillGrid((x, y, z) => fieldOf(P, .007, x, y, z, .05), mkGrid([-.06, -.2, -.062], [.032, .04, .088], cell));
+  return GRIPS[key] = toGeo(Object.assign(meshGrid(gr, (i, x, y, z, o) => { o.col = [1, 1, 1]; o.kind = 0; o.tape = 0; o.ord = clamp(.02 + (y + .18) / .2 * .07, 0, .1); o.jp = sst(-.05, .01, y) * .6; }, .01), { si: null }));
+}
+
 /* ---------- control layer: the wires under the surface ---------- */
 function buildWires(d, K, prims) {
   const J = K.J, H = d.H, lines = [], back = V(0, 0, -.025 * H);

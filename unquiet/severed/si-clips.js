@@ -666,6 +666,40 @@ export const CLIPS = {
     ]
   },
   // an idle habit: the bare hand held over the flame for a moment. It gives light, and almost no heat
+  // lifting the lantern to look into it, the free hand coming up to cup the flame
+  lampLook: { dur: 3.4, keys: [[0, { ...CARRY }],
+    [.7, { uarmR: [-1.0, 0, .22], farmR: [-1.6, 0, 0], handR: [.3, 0, 0], head: [.12, -.28, .08], chest: [.03, -.1, 0], py: -.01 }, 'io'],
+    [1.5, { uarmR: [-1.08, 0, .16], farmR: [-1.66, 0, 0], handR: [.5, .35, 0], uarmL: [-.95, 0, -.5], farmL: [-1.35, 0, 0], handL: [.35, 0, 0], head: [.2, -.32, .1], chest: [.06, -.13, 0], spine1: [.04, 0, 0] }, 'io'],
+    [2.4, { uarmR: [-1.04, 0, .18], farmR: [-1.62, 0, 0], handR: [.35, -.3, 0], uarmL: [-.9, 0, -.48], farmL: [-1.3, 0, 0], handL: [.5, .2, 0], head: [.16, -.26, .04], chest: [.05, -.1, 0], spine1: [.04, 0, 0] }, 'io'],
+    [3.4, { ...CARRY }, 'io']], gripL: u => u > .3 && u < .8 ? .35 : 0 },
+  // the lantern held up high, peering out one way and then the other
+  lampHigh: { dur: 3.2, keys: [[0, { ...CARRY }],
+    [.6, { uarmR: [-2.25, 0, .12], farmR: [-.55, 0, 0], handR: [.2, 0, 0], head: [-.12, .45, 0], chest: [-.06, .15, 0], spine2: [-.04, .08, 0], py: .02 }, 'io'],
+    [1.5, { uarmR: [-2.35, 0, .08], farmR: [-.45, 0, 0], handR: [.25, 0, 0], head: [-.14, .55, .05], chest: [-.07, .2, 0], spine2: [-.04, .1, 0], uarmL: [.1, 0, -.15], py: .03 }, 'io'],
+    [2.3, { uarmR: [-2.3, 0, .1], farmR: [-.5, 0, 0], handR: [.2, 0, 0], head: [-.1, -.5, -.04], chest: [-.05, -.18, 0], spine2: [-.03, -.08, 0], py: .02 }, 'io'],
+    [3.2, { ...CARRY }, 'io']] },
+  // nerves: a flinch at nothing, shoulders up, a look over the wrong shoulder, the free hand shut
+  anxTwitch: { dur: 1.3, keys: [[0, { ...CARRY }],
+    [.12, { ...CARRY, clavL: [0, 0, .28], clavR: [0, 0, -.28], head: [-.08, .55, .06], chest: [0, .2, 0], spine1: [-.05, 0, 0], py: .015 }, 'out'],
+    [.45, { ...CARRY, clavL: [0, 0, .2], clavR: [0, 0, -.2], head: [-.04, .62, .04], chest: [0, .22, 0] }, 'io'],
+    [.8, { ...CARRY, head: [.1, -.2, 0], chest: [.03, -.05, 0] }, 'io'], [1.3, { ...CARRY }, 'io']], gripL: u => u < .75 ? 1 : 0 },
+  // the free hand to the back of the neck, head tipped, rubbing a knot out
+  rubNeck: { dur: 3.2, keys: [[0, { ...CARRY }],
+    [.7, { ...CARRY, uarmL: [-1.85, 0, -.95], farmL: [-2.15, 0, 0], handL: [.2, 0, 0], head: [.28, .18, .1], chest: [.05, 0, 0] }, 'io'],
+    [1.2, { ...CARRY, uarmL: [-1.95, 0, -.9], farmL: [-2.2, 0, 0], handL: [.35, 0, 0], head: [.32, .1, .14], chest: [.06, 0, 0] }, 'io'],
+    [1.7, { ...CARRY, uarmL: [-1.85, 0, -.95], farmL: [-2.12, 0, 0], handL: [.15, 0, 0], head: [.26, .22, .06], chest: [.05, 0, 0] }, 'io'],
+    [2.3, { ...CARRY, uarmL: [-1.92, 0, -.9], farmL: [-2.18, 0, 0], handL: [.3, 0, 0], head: [.3, .12, .12], chest: [.06, 0, 0] }, 'io'],
+    [3.2, { ...CARRY }, 'io']], gripL: () => .35 },
+  // looking at the free hand and working the fingers: shut, open, shut, to stop them shaking
+  clench: { dur: 2.8, keys: [[0, { ...CARRY }],
+    [.6, { ...CARRY, uarmL: [-.7, 0, -.35], farmL: [-1.45, 0, 0], handL: [-.4, .5, 0], head: [.38, .22, 0], chest: [.06, .05, 0] }, 'io'],
+    [2.1, { ...CARRY, uarmL: [-.72, 0, -.33], farmL: [-1.48, 0, 0], handL: [-.35, .45, 0], head: [.4, .2, 0], chest: [.06, .05, 0] }, 'io'],
+    [2.8, { ...CARRY }, 'io']], gripL: u => u < .2 || u > .8 ? 0 : (Math.sin((u - .2) / .6 * Math.PI * 5 - 1.57) * .5 + .5) },
+  // one long breath in through the nose, held, and let go
+  breathe: { dur: 3.4, keys: [[0, { ...CARRY }],
+    [1.2, { ...CARRY, spine2: [-.1, 0, 0], chest: [-.12, 0, 0], clavL: [0, 0, .16], clavR: [0, 0, -.16], head: [-.2, 0, 0], py: .02 }, 'io'],
+    [1.8, { ...CARRY, spine2: [-.1, 0, 0], chest: [-.12, 0, 0], clavL: [0, 0, .16], clavR: [0, 0, -.16], head: [-.22, 0, 0], py: .02 }, 'io'],
+    [2.7, { ...CARRY, spine2: [.08, 0, 0], chest: [.1, 0, 0], head: [.22, 0, 0], py: -.025 }, 'io'], [3.4, { ...CARRY }, 'io']] },
   warmHand: {
     dur: 3.4, keys: [
       [0, { ...CARRY }],

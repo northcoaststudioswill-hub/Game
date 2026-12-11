@@ -1,7 +1,7 @@
 // Severed Identity: the actor. Four layers on one skeleton:
 // Self (body, head, hands), Identity (garments), Control (wires + pigment), Echo (delayed rigs + their shadows).
 import * as THREE from './three.module.min.js';
-import { makeRig, BN, ARM_A, clamp } from './si-build.js';
+import { makeRig, BN, ARM_A, clamp, gripGeo } from './si-build.js';
 import { surfMat, echoMat, shadowMat, G } from './si-mat.js';
 const BLOB_G = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); let BLOB_M = null;
 function blobMat() { if (BLOB_M) return BLOB_M; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -243,6 +243,14 @@ export class Actor {
       if (sl.trail && cl.hit != null && sl.t > cl.hit - .1 && sl.t < cl.hit + .13) trailOn = 1; // the whole cutting part of the swing, not just the instant of contact
     }
     c.slots = c.slots.filter(sl => !sl.done);
+    // the shoulder goes with the arm: lift or reach and the collarbone rises with it, so the joint doesn't fold in on itself
+    for (const [cv, ua, sg] of [[b.clavL, b.uarmL, 1], [b.clavR, b.uarmR, -1]]) { const lift = clamp(Math.max(0, -ua.rotation.x - .55) * .5 + Math.max(0, sg * ua.rotation.z) * .6, 0, 1.1), th = lift * .3;
+      cv.rotation.z += sg * th; ua.rotation.z -= sg * th * .65; cv.rotation.y += sg * clamp(-ua.rotation.x - .9, 0, 1.4) * -.1; }
+    // fingers: the hand that holds the torch stays closed on it; clips can open or clench either hand as they play
+    if (c.autoGrip) { let gR = c.weapon && c.weapon !== 'none' ? 1 : 0, gL = c.weapon === 'cym' || c.weapon === 'horns' ? 1 : 0;
+      for (const sl of c.slots) { const cl = sl.c, u = Math.min(1, sl.t / cl.dur); if (cl.gripR) gR += (cl.gripR(u) - gR) * sl.w; if (cl.gripL) gL += (cl.gripL(u) - gL) * sl.w; }
+      const cell = c.def.fineHands ? .0032 : .0048; c.gripLv = c.gripLv || [-1, -1];
+      [gL, gR].forEach((g, i) => { const lv = Math.round(clamp(g, 0, 1) * 3); if (lv !== c.gripLv[i]) { c.gripLv[i] = lv; const geo = gripGeo(lv / 3, cell); c.mesh['hand' + i].geometry = geo; if (c.shadow && c.shadow[3 + i] && !c.built.geo.hull) c.shadow[3 + i].geometry = geo; } }); }
     // soft elbows: an arm thrown out by a clip never locks straight; the further it goes, the more the elbow gives
     for (const [u, f, sg] of [[b.uarmL, b.farmL, 1], [b.uarmR, b.farmR, -1]]) {
       const out = Math.abs(u.rotation.x) + Math.max(0, sg * u.rotation.z + P.armRest) * .8;
