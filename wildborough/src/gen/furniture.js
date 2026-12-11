@@ -691,3 +691,66 @@ for (const f of FIGURINES) F['fig_' + f.id] = (g0) => {
   else if (S === 'balloon') { part(g, sphere(0.06, 12, 10), mat(0), { p: [0, 0.18, 0], s: [1, 1.12, 1] }); for (let i = 0; i < 4; i++) part(g, sphere(0.0605, 6, 10), mat(1), { p: [0, 0.18, 0], s: [0.25, 1.121, 1], r: [0, i * Math.PI / 4, 0] }); part(g, roundedBox(0.035, 0.03, 0.035, 0.008), M('wood', 'honey'), { p: [0, 0.06, 0] }); for (const s of [-1, 1]) part(g, cyl(0.002, 0.002, 0.07, 3), M('brass'), { p: [s * 0.012, 0.1, 0] }); }
   else { part(g, sphere(0.05, 14, 10), glow(f.c[2]), { p: [0, 0.1, 0] }); for (let i = 0; i < 2; i++) part(g, torus(0.065 + i * 0.012, 0.006, 4, 18), mat(0), { p: [0, 0.1, 0], r: [i * 1.2, i * 0.6, 0] }); }
 };
+// ---------- hand-crafted pieces (made at a workbench from gathered materials) ----------
+F.logBench = (g, c) => {
+  const m = M('wood', c.color || 'clay');
+  part(g, cyl(0.2, 0.2, 1.6, 12), m, { p: [0, 0.42, 0], r: [0, 0, Math.PI / 2], s: [1, 1, 0.55] });
+  for (const s of [-1, 1]) { part(g, cyl(0.14, 0.16, 0.32, 10), M('wood', 'rust'), { p: [s * 0.6, 0.16, 0] }); part(g, cyl(0.2, 0.2, 0.02, 12), M('wood', 'sand'), { p: [s * 0.8, 0.42, 0], r: [0, 0, Math.PI / 2], s: [1, 1, 0.55] }); }
+  for (let i = 0; i < 3; i++) part(g, torus(0.08 + i * 0.04, 0.006, 4, 14), M('wood', 'rust'), { p: [0.801, 0.42, 0], r: [0, Math.PI / 2, 0], s: [1, 0.55, 1], cast: false });
+};
+F.stumpStool = (g, c) => {
+  part(g, cyl(0.24, 0.27, 0.44, 12), M('wood', c.color || 'clay'), { p: [0, 0.22, 0] });
+  part(g, cyl(0.235, 0.235, 0.02, 14), M('wood', 'sand'), { p: [0, 0.445, 0] });
+  for (let i = 1; i < 4; i++) part(g, torus(i * 0.06, 0.005, 4, 16), M('wood', 'rust'), { p: [0, 0.456, 0], r: [Math.PI / 2, 0, 0], cast: false });
+  part(g, sphere(0.05, 8, 6), M('vegetation', 'moss'), { p: [0.2, 0.1, 0.12], s: [1, 0.5, 1] });
+};
+F.stoneLantern = (g, c) => {
+  const m = M('stone', c.color || 'stone');
+  part(g, roundedBox(0.4, 0.12, 0.4, 0.04), m, { p: [0, 0.06, 0] }); part(g, cyl(0.08, 0.1, 0.5, 8), m, { p: [0, 0.37, 0] });
+  part(g, roundedBox(0.36, 0.08, 0.36, 0.03), m, { p: [0, 0.66, 0] }); part(g, roundedBox(0.28, 0.26, 0.28, 0.04), m, { p: [0, 0.83, 0] });
+  part(g, roundedBox(0.16, 0.14, 0.3, 0.03), glowM('ember', 'slant'), { p: [0, 0.84, 0], cast: false });
+  part(g, cone(0.32, 0.2, 4), m, { p: [0, 1.05, 0], r: [0, Math.PI / 4, 0] }); part(g, sphere(0.05, 8, 6), m, { p: [0, 1.17, 0] });
+};
+F.clayPlanter = (g, c) => {
+  part(g, lathe([[0.001, 0], [0.26, 0], [0.32, 0.1], [0.3, 0.38], [0.34, 0.42], [0.001, 0.4]], 18, 'claypl'), M('ceramic', c.color || 'terracotta'));
+  for (let i = 0; i < 3; i++) part(g, torus(0.31, 0.012, 4, 20), M('ceramic', 'cream'), { p: [0, 0.14 + i * 0.08, 0], r: [Math.PI / 2, 0, 0], cast: false });
+  for (let i = 0; i < 9; i++) { const a = i * 2.4; part(g, cone(0.05, 0.36, 5), M('vegetation', i % 2 ? 'fern' : 'sage'), { p: [Math.cos(a) * 0.12, 0.58, Math.sin(a) * 0.12], r: [Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4] }); }
+};
+F.reedBasket = (g, c) => {
+  const m = M('wood', c.color || 'sand');
+  part(g, cyl(0.3, 0.24, 0.4, 16, true), m, { p: [0, 0.2, 0] }); part(g, cyl(0.24, 0.24, 0.02, 16), m, { p: [0, 0.01, 0] });
+  for (let i = 0; i < 5; i++) part(g, torus(0.25 + i * 0.012, 0.012, 4, 18), M('wood', i % 2 ? 'honey' : 'clay'), { p: [0, 0.05 + i * 0.08, 0], r: [Math.PI / 2, 0, 0] });
+  for (let i = 0; i < 5; i++) part(g, sphere(0.07, 8, 6), M('ceramic', ['blush', 'butter', 'cream', 'sage', 'sky'][i]), { p: [Math.cos(i * 1.3) * 0.13, 0.38, Math.sin(i * 1.3) * 0.13], s: [1, 0.6, 1] });
+};
+F.crateShelf = (g, c) => {
+  const m = M('wood', c.color || 'honey');
+  for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const x = -0.33 + j * 0.66, y = 0.27 + k * 0.54; part(g, roundedBox(0.62, 0.5, 0.42, 0.03), m, { p: [x, y, 0] }); part(g, roundedBox(0.54, 0.42, 0.4, 0.02), M('wood', 'rust'), { p: [x, y, 0.02] }); if ((j + k) % 2) part(g, roundedBox(0.4, 0.22, 0.3, 0.04), M('ceramic', ['teal', 'coral'][k]), { p: [x, y - 0.08, 0.05] }); else for (let b = 0; b < 3; b++) part(g, roundedBox(0.08, 0.3, 0.24, 0.02), M('enamel', ['plum', 'mustard', 'teal'][b]), { p: [x - 0.12 + b * 0.1, y - 0.04, 0.04] }); }
+};
+F.pebbleRug = (g, c) => {
+  part(g, cyl(0.95, 0.95, 0.025, 28), M('stone', c.color || 'sand'), { p: [0, 0.012, 0], s: [1.15, 1, 0.85] });
+  for (let i = 0; i < 34; i++) { const a = i * 2.39996, r = Math.sqrt(i / 34) * 0.85; part(g, sphere(0.07, 8, 6), M('stone', ['stone', 'slate', 'bone', 'sand'][i % 4]), { p: [Math.cos(a) * r * 1.15, 0.03, Math.sin(a) * r * 0.85], s: [1, 0.3, 0.8], r: [0, a, 0], cast: false }); }
+};
+F.clayVase = (g, c) => {
+  part(g, lathe([[0.001, 0], [0.07, 0], [0.11, 0.08], [0.08, 0.2], [0.05, 0.25], [0.07, 0.3], [0.001, 0.28]], 16, 'cvase'), M('ceramic', c.color || 'terracotta'));
+  part(g, torus(0.1, 0.008, 4, 16), M('ceramic', 'cream'), { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0], cast: false });
+  for (let i = 0; i < 5; i++) { const a = i * 1.25; part(g, cyl(0.004, 0.004, 0.22, 4), M('vegetation', 'fern'), { p: [Math.cos(a) * 0.02, 0.38, Math.sin(a) * 0.02], r: [Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3] }); part(g, sphere(0.03, 6, 5), M('ceramic', ['butter', 'blush', 'lilac', 'white', 'coral'][i]), { p: [Math.cos(a) * 0.08, 0.49, Math.sin(a) * 0.08] }); }
+};
+F.reedScreen = (g, c) => {
+  const m = M('wood', c.color || 'honey');
+  for (let i = 0; i < 3; i++) { const x = -0.66 + i * 0.66; part(g, roundedBox(0.62, 1.8, 0.04, 0.02), M('wood', 'sand'), { p: [x, 1.0, 0], r: [0, (i - 1) * 0.2, 0] }); for (let k = 0; k < 9; k++) part(g, cyl(0.012, 0.012, 1.7, 4), m, { p: [x - 0.26 + k * 0.065, 1.0, 0.025] }); }
+  for (const x of [-0.99, -0.33, 0.33, 0.99]) part(g, cyl(0.025, 0.025, 1.95, 6), M('wood', 'rust'), { p: [x, 0.98, 0] });
+};
+F.driftwoodArt = (g, c) => {
+  part(g, cyl(0.03, 0.04, 1.1, 6), M('wood', c.color || 'sand'), { p: [0, 0.15, 0], r: [0, 0, Math.PI / 2 + 0.1] });
+  for (let i = 0; i < 4; i++) { const x = -0.4 + i * 0.27; part(g, cyl(0.004, 0.004, 0.2 + (i % 2) * 0.1, 3), M('brass'), { p: [x, 0.03 - (i % 2) * 0.05, 0] }); part(g, cone(0.05, 0.1, 8), M('porcelain', ['cream', 'blush', 'white', 'sand'][i]), { p: [x, -0.1 - (i % 2) * 0.1, 0], r: [Math.PI, 0, 0] }); }
+};
+F.craftTable = (g, c) => {
+  const m = M('wood', c.color || 'clay');
+  part(g, roundedBox(1.5, 0.1, 0.75, 0.04), M('wood', 'honey'), { p: [0, 0.9, 0] });
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) part(g, roundedBox(0.08, 0.88, 0.08, 0.02), m, { p: [x * 0.66, 0.44, z * 0.3] });
+  part(g, roundedBox(1.4, 0.04, 0.6, 0.02), m, { p: [0, 0.3, 0] });
+  part(g, roundedBox(1.5, 0.5, 0.05, 0.02), M('wood', 'rust'), { p: [0, 1.2, -0.35] });
+  for (let i = 0; i < 4; i++) part(g, cyl(0.012, 0.012, 0.22, 5), M('brass'), { p: [-0.5 + i * 0.3, 1.25, -0.31], r: [0, 0, 0.2 * (i - 1.5)] });
+  part(g, cyl(0.03, 0.03, 0.18, 6), M('wood', 'clay'), { p: [0.4, 0.97, 0.1], r: [0, 0, Math.PI / 2] }); part(g, roundedBox(0.1, 0.06, 0.06, 0.02), M('darkMetal'), { p: [0.5, 0.97, 0.1] });
+  part(g, roundedBox(0.3, 0.06, 0.2, 0.02), M('wood', 'sand'), { p: [-0.3, 0.98, 0.05] });
+};

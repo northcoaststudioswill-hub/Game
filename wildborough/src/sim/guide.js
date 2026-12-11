@@ -24,6 +24,8 @@ export function places(g) {
     ['balloon', '🎈', 'Balloon ride', () => C.balloon, `A flight over the valley · ${fmtMoney(15)}`],
     ['agility', '🐾', 'Pet agility course', () => C.agility, 'Bring a companion and race the clock'],
     ['capsule', '🎁', 'Capsule machine', () => [45, 65.5], `Collectible figurines · ${fmtMoney(20)} a turn`],
+    ['projects', '📋', 'Town projects board', () => [9, -23.7], 'Chip in materials and coins to improve the town'],
+    ['workbench', '🔨', 'Workshop workbench', () => { const b = g.world.buildings.workshop; return b ? [b.door.x, b.door.z] : [140, 30]; }, 'Craft furniture from branches, stones, clay and reeds'],
     ['busk', '🎵', 'Busking stand', () => C.busk, 'Play a tune for tips'],
     ['ducks', '🦆', 'Duck pond', () => [-31, 45], 'Feed the ducks'],
     ['picnic', '🧺', 'Picnic blanket', () => [-13, 64], 'Sit down for a picnic'],
@@ -55,6 +57,7 @@ export function todayRows(g, p) {
   if (g.houses) { const rent = g.houses.rentedIds(); const ord = (st.borneo && st.borneo.orders) || []; mine.push({ label: `🏡 ${g.houses.ownedIds().length} home${g.houses.ownedIds().length > 1 ? 's' : ''}${rent.length ? ` · ${rent.length} on Borneo Stays` : ''}`, sub: `${ord.length ? `${ord.length} Borneo order${ord.length > 1 ? 's' : ''} arriving tomorrow. ` : ''}Furniture arrangements and decorating in the Build tab.` }); }
   if (g.friends) { const best = Object.keys(NPC_BY_ID).map((id) => [id, g.friends.f(id, p.slot)]).filter(([id, f]) => f >= 2 && (g.friends.data.hang[id + ':' + p.slot] !== day)).sort((a, b) => b[1] - a[1])[0]; if (best) { const n = g.npcs.byId[best[0]]; mine.push({ label: `🤝 Ask ${first(NPC_BY_ID[best[0]].name)} to hang out`, sub: 'Talk to them and choose "Ask to hang out" – a walk, coffee, a picnic, stargazing…', fn: n && n.visible && n.loc === 'world' ? pin(n.pos.x, n.pos.z, first(NPC_BY_ID[best[0]].name)) : undefined }); } }
   if (mine.length) { mine[0].head = 'Your day'; rows.push(...mine); }
+  if (g.projects) { const pr = g.projects.rows().filter((r) => r.right !== '✓ built'); if (pr.length) { pr[0].head = 'Town projects · the board outside the Town Hall'; rows.push(...pr); } }
   // places
   places(g).forEach(([id, icon, name, where, note], i) => { const [x, z] = where(); rows.push({ head: i === 0 ? 'Places to go · choose one to pin it' : undefined, label: `${icon} ${name}`, sub: note, right: p.loc === 'world' ? `${Math.round(Math.hypot(x - p.pos.x, z - p.pos.z))} m` : '', fn: pin(x, z, name) }); });
   return rows;

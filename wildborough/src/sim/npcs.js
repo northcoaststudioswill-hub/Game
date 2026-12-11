@@ -28,7 +28,7 @@ export class NPCs {
   save() { /* state is live in game.state.npcs */ }
   remember(id, text) { const r = this.rec(id); r.memories.unshift({ day: this.game.state.day, text }); r.memories.length = Math.min(6, r.memories.length); }
   rememberAll(text, filter) { for (const n of this.list) if (!filter || filter(n)) this.remember(n.id, text); }
-  befriend(id, slot, amt) { const r = this.rec(id), pl = this.game.players[slot]; if (amt > 0 && pl && this.game.kitchen && this.game.kitchen.has(pl, 'charm')) amt *= 2; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'charm')) amt *= 1.25; const before = r.friendship[slot] || 0; r.friendship[slot] = clamp(before + amt, 0, 10); if (this.game.friends && amt > 0) this.game.friends.levelUp(id, slot, before, r.friendship[slot]); }
+  befriend(id, slot, amt) { const r = this.rec(id), pl = this.game.players[slot]; if (amt > 0 && pl && this.game.kitchen && this.game.kitchen.has(pl, 'charm')) amt *= 2; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'charm')) amt *= 1.25; if (amt > 0 && this.game.projects && this.game.projects.isBuilt('gardens')) amt *= 1.1; const before = r.friendship[slot] || 0; r.friendship[slot] = clamp(before + amt, 0, 10); if (this.game.friends && amt > 0) this.game.friends.levelUp(id, slot, before, r.friendship[slot]); }
   scheduleEntry(n) {
     const h = this.game.state.hour, sch = n.def.schedule;
     const emp = this.rec(n.id).employer;

@@ -322,7 +322,7 @@ export class Diner {
     else if (L.fresh > 0) { L.fresh--; v *= 1.4; P.fresh++; if (S) S.fresh++; }
     this.stockShow();
     const streak = S ? Math.min(S.streak, 6) : 0;
-    P.value += v; P.tips += D.price * 0.5 * P.pat * (1 + streak * 0.1) * (this.has('gramophone') ? 1.15 : 1);
+    P.value += v; P.tips += D.price * 0.5 * P.pat * (1 + streak * 0.1) * (this.has('gramophone') ? 1.15 : 1) * (this.game.projects && this.game.projects.isBuilt('lamps') ? 1.1 : 1);
     if (!this.wants(P).length) { P.phase = 'eat'; P.eatT = 5 + Math.random() * 2; for (const gst of P.guests) { gst.ch.face.expression = 'happy'; gst.exprT = 2; } }
   }
   collect(T, p) {

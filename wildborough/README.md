@@ -434,6 +434,21 @@ without pausing the other. One simulation runs the whole world.
     on tables and shelves; duplicates are bought back for ◈8.
   * **Catalogue tab:** overall completion, each set's progress and where to get it, the figurine album, wishes
     made, and every aisle of furniture you've owned.
+* **Materials and DIY crafting** (`sim/crafting.js`): branches, river stones, potter's clay and reeds lie in
+  glinting piles across the valley (woods, rocks, banks and beaches), and they restock each morning. Craft at the
+  workshop workbench or at a crafting table you buy for your home (Borneo, ◈180). There are 13 recipes, and more
+  unlock after 3 and 6 crafts: a tree-stump stool, log bench, reed basket, herb planter, pebble mosaic,
+  hand-thrown vase, stone lantern, crate shelves, driftwood mobile and reed screen, plus glow bait and animal feed.
+  Crafted furniture goes to that house's storage. The stool and bench can be sat on.
+* **Town projects** (`sim/projects.js`): a noticeboard beside the Town Hall with four community builds. Each needs
+  materials, forage and coins; residents chip in a little each morning. Once a build is funded, it goes up
+  overnight and adds a perk:
+  * Plaza Flower Gardens: +10% friendship.
+  * Harbour Lamps: pier lamps, and +10% diner tips.
+  * Overlook Gazebo: meteor showers come more often.
+  * Fountain Lights: travellers visit more often.
+
+  The Today tab tracks progress.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -449,7 +464,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

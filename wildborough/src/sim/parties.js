@@ -28,7 +28,7 @@ export const PARTY_TYPES = {
   house: { icon: '🏡', name: 'Housewarming', blurb: 'Once per house. Guests who have a good time bring a gift for the new place.', w: { soc: 1, food: 1, fun: 1 }, once: true, toast: 'Say a few words about the house' },
 };
 export const CATERING = { snacks: { name: 'Snacks and lemonade', cost: 40, plates: 6 }, buffet: { name: 'Bakery buffet', cost: 110, plates: 12 }, feast: { name: 'Harbour feast', cost: 220, plates: 20 } };
-const SEATS = { sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0, wickerChair: 0.03, deckChair: 0.1, cosyRocker: 0.05, moonChair: 0.08 };
+const SEATS = { logBench: 0.05, stumpStool: 0, sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0, wickerChair: 0.03, deckChair: 0.1, cosyRocker: 0.05, moonChair: 0.08 };
 const TABLES = ['diningTable', 'table', 'counter2', 'sideTable'];
 const DUR = 210, MAXG = 12;
 const NO = ['has to work late', 'is under the weather', 'is visiting family', 'is elbow-deep in a repair', 'already promised the evening to someone', 'has lost the invitation (and the whole afternoon)', 'is stuck in a very long meeting'];

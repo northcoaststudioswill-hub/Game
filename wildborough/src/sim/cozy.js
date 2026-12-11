@@ -52,6 +52,8 @@ const TASKS = {
   concert: { icon: '💃', text: 'Dance with a resident at the bandstand evening' },
   petshow: { icon: '🎀', text: 'Enter the Valley Pet Show' },
   capsule: { icon: '🎁', text: 'Try the capsule machine at the park' },
+  craft: { icon: '🔨', text: 'Craft something at a workbench' },
+  donate: { icon: '📋', text: 'Chip in to a town project' },
   wish: { icon: '🌠', text: 'Catch a falling star tonight' },
   cuddle: { icon: '🤗', text: 'Cuddle your pet' },
   slide: { icon: '🛝', text: 'Go down the park slide' },

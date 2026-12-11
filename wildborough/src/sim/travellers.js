@@ -76,7 +76,7 @@ export class Travellers {
     for (let i = 0; i < n; i++) t.stops.push(pick(Math.random, P));
     t.dest = null; t.pause = 0; t.active = true; t.leaving = false; t.met = false; t.spd = SPEED[t.info.look.animationPersonality] || 1.35;
   }
-  despawn(t) { t.active = false; if (t.ch) { this.game.scene.remove(t.ch.root); t.ch = null; t.anim = null; } t.wait = 30 + Math.random() * 60; }
+  despawn(t) { t.active = false; if (t.ch) { this.game.scene.remove(t.ch.root); t.ch = null; t.anim = null; } t.wait = (30 + Math.random() * 60) * (this.game.projects && this.game.projects.isBuilt('fountain') ? 0.5 : 1); }
   greet(t, p) {
     const g = this.game, I = t.info;
     t.talk = p; t.pause = Math.max(t.pause, 4); t.anim.play('wave', 1.3); t.ch.face.expression = 'happy'; t.exprT = 2;

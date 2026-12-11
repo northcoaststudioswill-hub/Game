@@ -43,7 +43,7 @@ export class Collect {
   }
   get data() { const st = this.game.state, d = st.collect || (st.collect = {}); d.figs = d.figs || {}; d.spins = d.spins || 0; d.wishes = d.wishes || 0; d.caught = d.caught || {}; d.owned = d.owned || {}; return d; }
   // ------------------------------------------------------------ meteor showers
-  showerOn(day) { const g = this.game, r = rng(day * 389 + 7)(); const w = g.weather && g.weather.plan ? g.weather.plan(day) : null; return r < 0.24 && !(w && (w.kind === 'rain' || w.kind === 'showers' || w.kind === 'storm')); }
+  showerOn(day) { const g = this.game, r = rng(day * 389 + 7)(); const w = g.weather && g.weather.plan ? g.weather.plan(day) : null; return r < (g.projects && g.projects.isBuilt('gazebo') ? 0.36 : 0.24) && !(w && (w.kind === 'rain' || w.kind === 'showers' || w.kind === 'storm')); }
   tonight() { const g = this.game; return this.showerOn(g.state.day); }
   active() { const g = this.game, h = g.state.hour; return (h >= 21 && this.showerOn(g.state.day)) || (h < 2 && this.showerOn(g.state.day - 1)); }
   wish(p) {

@@ -30,6 +30,8 @@ import { Park } from '../sim/park.js';
 import { Friends } from '../sim/friends.js';
 import { Parties } from '../sim/parties.js';
 import { Collect } from '../sim/collect.js';
+import { Crafting } from '../sim/crafting.js';
+import { Projects } from '../sim/projects.js';
 import { Pets } from '../sim/pets.js';
 import { Wildlife } from '../sim/wildlife.js';
 import { Economy } from '../sim/economy.js';
@@ -109,7 +111,7 @@ class Game {
     this.wardrobe = new Wardrobe(this);
     this.photo = new Photo(this);
     this.treasure = new Treasure(this);
-    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.homeDecor = new HomeDecor(this); this.houses = new Houses(this); this.borneo = new Borneo(this); this.diner = new Diner(this); this.cozy = new Cozy(this); this.park = new Park(this); this.friends = new Friends(this); this.parties = new Parties(this); this.collect = new Collect(this); this.pets = new Pets(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this); this.seasons = new Seasons(this); this.festivals = new Festivals(this);
+    this.weather = new Weather(this); this.rain = createRain(this.scene); this.life = new Life(this); this.sounds = new Soundscape(this); this.chatter = new Chatter(this); this.builder = new Builder(this); this.homeDecor = new HomeDecor(this); this.houses = new Houses(this); this.borneo = new Borneo(this); this.diner = new Diner(this); this.cozy = new Cozy(this); this.park = new Park(this); this.friends = new Friends(this); this.parties = new Parties(this); this.collect = new Collect(this); this.crafting = new Crafting(this); this.projects = new Projects(this); this.pets = new Pets(this); this.forage = new Forage(this); this.skills = new Skills(this); this.mail = new Mail(this); this.pantry = new Pantry(this); this.nav = new Nav(this); this.calendar = new Calendar(this); this.seasons = new Seasons(this); this.festivals = new Festivals(this);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
     this.dialogue = new Dialogue(this);
@@ -136,7 +138,7 @@ class Game {
   continueGame() { const s = save.read(); if (!s) return this.newGame(); this.state = s; this.begin(false); }
   begin(fresh) {
     this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
-    this.vehicles.load(); this.traffic.start(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load(); this.builder.load(); this.homeDecor.load(); this.houses.load(); this.diner.load(); this.pets.load();
+    this.vehicles.load(); this.traffic.start(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load(); this.builder.load(); this.homeDecor.load(); this.houses.load(); this.diner.load(); this.projects.load(); this.pets.load();
     for (const p of this.players) { this.spawnPlayer(p, fresh); if (!fresh && this.state.story >= 2) this.playtest.learn(p).done = 1; }
     if (fresh) this.story.intro();
     this.autosaveT = 0; this.applyUiScale(); this.audio.setVolume(this.state.settings.sfx ?? 0.8); this.audio.setMusic(this.state.settings.music ?? 0.6); applyKb1(this.state.settings.keys);
@@ -243,7 +245,7 @@ class Game {
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.traffic.update(dt); this.npcs.update(dt); this.travellers.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
     this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.treasure.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
-    this.audio.update(dt, this); this.sounds.update(dt); this.chatter.update(dt); this.builder.update(dt); this.homeDecor.update(dt); this.houses.update(dt); this.diner.update(dt); this.cozy.update(dt); this.park.update(dt); this.friends.update(dt); this.parties.update(dt); this.collect.update(dt); this.pets.update(dt); this.forage.update(dt); this.skills.update(dt); this.mail.update(dt); this.nav.update(dt);
+    this.audio.update(dt, this); this.sounds.update(dt); this.chatter.update(dt); this.builder.update(dt); this.homeDecor.update(dt); this.houses.update(dt); this.diner.update(dt); this.cozy.update(dt); this.park.update(dt); this.friends.update(dt); this.parties.update(dt); this.collect.update(dt); this.crafting.update(dt); this.pets.update(dt); this.forage.update(dt); this.skills.update(dt); this.mail.update(dt); this.nav.update(dt);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);
   }
