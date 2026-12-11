@@ -290,7 +290,7 @@ function buildHead(d, K) {
   }
   const all = S.concat(Hr), g = mkGrid([-.105, -.18, -.14], [.105, T ? .165 : .15, .125], (T ? .0038 : .0046) * Math.min(1.2, K.k || 1));
   const line = hair.line || 0;
-  const hairD = (x, y, z) => { let dh = fieldOf(Hr, .012, x, y, z, .05); dh = Math.max(dh, (.03 + line - (.07 - z) * .78) - y); if (T) dh = Math.max(dh, Math.min(.004 - y, z + .03)); return dh + (T ? .003 * Math.sin((x * 1.1 + z * .45 + y * .5) * 105 + n3(x * 16, y * 16, z * 16) * 6) : .0032 * Math.sin((x + z * .25) * 230 + n3(x * 30, y * 30, z * 30) * 5)); };
+  const hairD = (x, y, z) => { let dh = fieldOf(Hr, .012, x, y, z, .05); dh = Math.max(dh, (.03 + line - (.07 - z) * .78) - y); if (T) dh = Math.max(dh, Math.min(.004 - y, z + .03)); return dh + (T ? .0028 * Math.sin((x * 1.1 + z * .45 + y * .5) * 105 + n3(x * 12, y * 12, z * 12) * 2.2) : .0032 * Math.sin((x + z * .25) * 230 + n3(x * 30, y * 30, z * 30) * 5)); };
   fillGrid((x, y, z) => { const ds = fieldOf(S, .012, x, y, z, .05); return Hr.length ? smin(ds, hairD(x, y, z), .004) : ds; }, g);
   const sk = d.skin, hcol = hair.col || [.1, .08, .07], st = F.stubble || 0;
   const data = meshGrid(g, (i, x, y, z, o) => {
@@ -298,6 +298,7 @@ function buildHead(d, K) {
     let c = sk.slice(); o.kind = 0;
     if (isHair || dom.tag === 2) { c = hcol.slice(); o.kind = 4; }
     else {
+      var hairW = T && Hr.length ? sst(.0075, .0015, hairD(x, y, z) - fieldOf(S, .012, x, y, z, .05)) : 0; // how near the hairline this skin is: it takes some of the hair's colour, so the edge is soft
       if (dom.tag === 1) c = T ? [sk[0] * .88, sk[1] * .64, sk[2] * .62] : [sk[0] * .78, sk[1] * .55, sk[2] * .52];
       // the Stage's singers: the seam between the lips is the inside of the mouth, so when the jaw drops it opens dark
       if (d.seam) { const yy = (y + .0522) / .0054, hw = .0195 * F.mw * Math.sqrt(Math.max(0, 1 - yy * yy)); if (Math.abs(yy) < 1 && Math.abs(x) < hw && z > .07) { const e = sst(1, .55, Math.abs(yy)) * sst(hw, hw * .7, Math.abs(x)); c = c.map((v, k) => v + ([.08, .025, .03][k] - v) * e); } }
@@ -310,6 +311,7 @@ function buildHead(d, K) {
       }
       if (st) { const a = st * sst(-.022, -.045, y) * sst(-.01, .03, z) * (dom.tag === 1 ? 0 : 1); c = c.map((v, k) => v + (hcol[k] * 1.3 - v) * a); }
     }
+    if (!isHair && dom.tag !== 2 && hairW > 0) c = c.map((v, k) => v + (hcol[k] - v) * hairW * .85);
     o.col = c; o.tape = 0; o.jp = 0;
     const X = hc.x + x * hs, Y = hc.y + y * hs, Z = hc.z + z * hs; o.ord = isHair ? 9 : markOrd(B.head, X, Y, Z, K, d.H);
   }, .012);

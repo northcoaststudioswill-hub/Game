@@ -4728,7 +4728,13 @@ function hud() {
     for (let i = 0; i < pl.spMax; i++) { sp.children[i].classList.toggle('on', i < pl.spCh); sp.children[i].classList.toggle('half', i === pl.spCh && pl.spCd / pl.spCdMax > .5); }
   }
 }
+// light on the ground: a soft teal pool that goes where Ode's torch goes, and a wide amber one round the camp fire
+const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.6)'); g.addColorStop(.6, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const mkPool = (col, r) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: poolTex, color: col, transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m; };
+const torchPool = mkPool(0x4fe8d8, 5.2), firePool = mkPool(0xff9a48, 11); firePool.position.set(CAMP.x, .035, CAMP.z);
 function sceneFx() {
+  { const fl = .9 + Math.sin(time * 9) * .06 + Math.sin(time * 23) * .04, camp = atCamp(); torchPool.visible = !!pa && !(vis && vis.on); if (pa) torchPool.position.set(pa.x + Math.sin(pa.yaw) * .35, .03, pa.z + Math.cos(pa.yaw) * .35);
+    torchPool.material.opacity = (camp ? .1 : .2) * fl * (O.q > 0 ? 1 : .8); torchPool.scale.setScalar((camp ? 3.6 : 5.2) * (.97 + fl * .04)); firePool.visible = camp; firePool.material.opacity = .085 * (.9 + Math.sin(time * 11) * .08 + Math.sin(time * 29) * .05); }
   { const b = Math.sin(time * 2.2) > .2 ? 1 : .15; towerLight.material.opacity = b; towerHalo.material.opacity = .2 * b; skyline.visible = !atCamp(); CAMPW.g.visible = atCamp(); }
   const bossRoom = run && (spec().boss || run.ch === 'guardian');
   for (const d of DOORS) { d.seal.visible = (!door || d.shut) && !atCamp(); d.light.visible = door && !d.shut; d.seal.material.opacity = d.shut && door ? .85 : (bossRoom ? .8 : .45) + .2 * Math.sin(time * 6); d.icon.visible = door && !d.shut && !!d.reward && !atCamp(); d.icon.position.y = 3.9 + Math.sin(time * 2.5 + d.x) * .08; }

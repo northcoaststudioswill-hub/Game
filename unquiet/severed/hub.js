@@ -41,7 +41,7 @@ export const HUB = {
 
 export function buildCamp(c, C) {
   const g = new THREE.Group(), cols = [], m = {
-    salt: c.surfMat(c.envU(), [.44, .42, .39]), stone: c.surfMat(c.envU(), [.42, .4, .37]), wood: c.surfMat(c.envU(), [.32, .22, .14]),
+    salt: c.surfMat(c.envU(), [.37, .355, .34]), stone: c.surfMat(c.envU(), [.42, .4, .37]), wood: c.surfMat(c.envU(), [.32, .22, .14]),
     cloth: c.surfMat(c.envU(), [.16, .42, .4]), crystal: c.surfMat(c.envU(), [.95, .95, .97]), rug: c.surfMat(c.envU(), [.5, .2, .14]), canvas: c.surfMat(c.envU(), [.62, .56, .44]), rust: c.surfMat(c.envU(), [.5, .24, .13]), dark: c.surfMat(c.envU(), [.1, .1, .11]), metal: c.surfMat(c.envU(), [.36, .36, .34])
   };
   const put = (geo, mat, x, y, z, kind = 7, ry = 0) => { const o = new THREE.Mesh(c.attrs(geo, kind), mat); o.position.set(C.x + x, y, C.z + z); o.rotation.y = ry; o.renderOrder = -2; g.add(o); return o; };
