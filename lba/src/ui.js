@@ -29,6 +29,10 @@ const BOOTH={
  side:[['That is the side.','Flip the cushions, we are switching.']],
  ghost:[['A lantern ghost holds the bag for {N}.','Good hustle from the ghost.']],
  opp:[['{N} against {P}. Opposites.','I cannot tell them apart and I will not try.']]};
+/* the two marks, and the bar that carries them across the top of every menu. Ours. */
+const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h4v1H4zM3 1h1v1H3zM8 1h1v1H8zM3 2h6v1H3zM2 3h8v7H2zM3 10h6v1H3zM2 11h8v1H2z"/><path fill="#ffbe3b" d="M4 5h4v3H4z"/><path fill="#fff1d6" d="M5 6h2v1H5z"/></svg>';
+const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
+const FIELDTXT={solo:'<b>JUST THE PITCHER.</b> How two kids play it. The pitcher is the whole defense: field the ball and run it to the base or the runner. Nobody throws.',full:'<b>FULL FIELD.</b> The other four stand on the bases and you throw to them.'};
 const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],sayT:0,seen:{},
  opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo'},days:{},boothT:0,rec:{w:0,l:0,t:0},
 
@@ -39,7 +43,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   V.setArena(this.opt.arena);
   let i=0,last=performance.now();const step=()=>{ /* take everyone's picture, a few a frame */
    for(let k=0;k<4&&i<ROSTER.length;k++,i++)this.pic[ROSTER[i].id]=V.portraitOf(ROSTER[i],128);
-   $('#load').textContent='LIGHTING THE LANTERNS… '+i+' / '+ROSTER.length;V.update(.016,null);
+   {const l=$('#load');l.firstChild.nodeValue='LIGHTING THE LANTERNS '+i+' / '+ROSTER.length;l.style.setProperty('--p',Math.round(i/ROSTER.length*100)+'%')}V.update(.016,null);
    if(i<ROSTER.length)requestAnimationFrame(step);else{this.th={};ARENAS.forEach(a=>this.th[a.id]=V.thumbArena(a.id,320,170));this.title();requestAnimationFrame(t=>this.frame(t))}};
   requestAnimationFrame(step);this.bind();
  },
@@ -48,14 +52,15 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  img(c){return '<img alt="" src="'+this.pic[c.id]+'">'},
 
  /* ---------- screens ---------- */
- show(html,clear){const m=$('#menu');m.classList.remove('hide');m.classList.toggle('clear',clear===true||clear==='title');m.classList.toggle('stage',clear==='stage');this.titleOn=clear==='title';if(clear!=='stage'&&clear!=='title'&&this.V.stage){this.V.setStage(null);this.V.shift=0}$('#scr').innerHTML=html;m.scrollTop=0},
+ show(html,clear,keep){const m=$('#menu'),st=m.scrollTop,g0=$('#grid'),gl=g0?g0.scrollLeft:0;m.classList.remove('hide');m.classList.toggle('clear',clear===true);m.classList.toggle('ttl',clear==='title');m.classList.toggle('stage',clear==='stage');this.titleOn=clear==='title';if(clear!=='stage'&&clear!=='title'&&this.V.stage){this.V.setStage(null);this.V.shift=0}$('#scr').innerHTML=html;m.scrollTop=keep?st:0;const g=$('#grid');if(g&&keep)g.scrollLeft=gl},
+ sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
  title(){this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
-  const r=this.rec;this.show('<div class="logo"><b>LBA</b><i>LANTERN BUNTING ASSOCIATION</i><u><em>POCKET LANTERN</em> vs <s>MISTAKE BAY</s></u></div>'+
+  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE CONSOLE</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
-   '<button class="big" data-act="setup">PLAY BALL</button><div class="row"><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
-   '<div class="opt"><span>SOUND</span><div class="seg"><button data-set="sound:1" class="'+(this.opt.sound?'on':'')+'">ON</button><button data-set="sound:0" class="'+(this.opt.sound?'':'on')+'">OFF</button></div></div>'+
-   '<div class="tagl">'+(r.w+r.l+r.t?'YOUR RECORD: '+r.w+' WON, '+r.l+' LOST'+(r.t?', '+r.t+' TIED':''):'FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.')+'</div>','title')},
- rules(back){this.show('<h2>HOUSE RULES</h2><div class="rules">'+
+   '<button class="big wide" data-act="setup">PLAY BALL</button><div class="row"><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
+   '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
+   '<div class="tagl">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
+ rules(back){this.show(BB+'<h2>HOUSE RULES</h2><div class="rules">'+
   '<p><b>THE GAME.</b> Four bases in a small place. The pitcher winds up as big as they like, then pitches. The hitter may <b>only bunt</b>: SOFT, AIMED or POWER.</p>'+
   '<p><b>THE COUNT.</b> 3 balls is a walk. <b>2 strikes and you are out.</b> A foul is always a strike. 3 outs a side, 7 innings.</p>'+
   '<p><b>THE TEAMS.</b> A pitcher and 4 hitters. If the hitter due up is still on base, a lantern ghost holds the base for them.</p>'+
@@ -69,16 +74,21 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   '<p><b>HYPE.</b> Good things fill your meter. Pitching, 30 buys your signature pitch. Hitting, a full meter buys a SUPER BUNT.</p>'+
   '<p><b>KEYS.</b> Pitch: 1 to 4 pick, arrows aim, Space winds up and lets go. Hit: left and right aim, A soft, S aimed, D power, Q super. Field: arrows throw to that base (right is first, up is second, left is third, down is home), T tags. Run: Space goes for another base.</p></div>'+
   '<button class="big" data-act="'+(back||'title')+'">BACK</button>')},
- setup(){const o=this.opt,V=this.V;V.mode='menu';
-  const tc=(k,t,s,ids)=>'<button class="card '+(o.team===k?'on':'')+'" data-set="team:'+k+'"><b style="color:'+(k==='PL'?'var(--pl)':k==='MB'?'var(--mb)':'var(--amber)')+'">'+t+'</b><span>'+s+'</span>'+(ids?'<div class="faces">'+ids.map(i=>this.img(CHX[i])).join('')+'</div>':'<div class="faces">'+['bottie','june','louie','kyron','ruby'].map(i=>this.img(CHX[i])).join('')+'</div>')+'</button>';
+ setup(keep){const o=this.opt,V=this.V;V.mode='menu';
+  const faces=ids=>'<div class="faces">'+ids.map(i=>this.img(CHX[i])).join('')+'</div>',on=k=>o.team===k?' on':'';
   const seg=(k,vals)=>'<div class="seg">'+vals.map(v=>'<button data-set="'+k+':'+v[0]+'" class="'+(String(o[k])===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div>';
-  this.show('<h2>PLAY BALL</h2><h3><b>1</b>YOUR SIDE</h3><div class="row">'+tc('PL','POCKET LANTERN','Will on the hill. Erin, Marcus, Louie and King Bibi bunting.',PRESET.PL.ids)+tc('MB','MISTAKE BAY','Zeke on the hill. June, Brick, Beef and Mayor Glenn bunting.',PRESET.MB.ids)+tc('DRAFT','DRAFT YOUR FIVE','All 42 in one pool. You and the other side take turns. Pitcher first.')+'</div>'+
-   (o.team==='DRAFT'?'<div class="opt"><span>TEAM NAME</span><div class="seg"><button data-cyc="tname:-1">◀</button><button class="on" style="min-width:150px;background:'+TCOLS[o.tcol]+'">'+TNAMES[o.tname]+'</button><button data-cyc="tname:1">▶</button></div><span>COLOUR</span><div class="seg">'+TCOLS.map((c,i)=>'<button data-set="tcol:'+i+'" style="background:'+c+';min-width:30px;'+(o.tcol===i?'outline:3px solid #fff;outline-offset:-4px':'')+'">&nbsp;</button>').join('')+'</div></div>':'')+
-   '<h3><b>2</b>THE PLACE</h3><div class="row">'+ARENAS.map(a=>'<button class="card '+(o.arena===a.id?'on':'')+'" data-set="arena:'+a.id+'"><img class="th" alt="" src="'+this.th[a.id]+'"><b>'+a.name+'</b><span>'+a.sub+'</span><span style="color:var(--amber)">'+a.rules[0]+'</span></button>').join('')+'</div>'+
+  const A=ARX[o.arena],side=o.team==='PL'?'POCKET LANTERN':o.team==='MB'?'MISTAKE BAY':TNAMES[o.tname];
+  this.show(BB+'<h2>PLAY BALL</h2><h3><b>1</b>YOUR SIDE</h3><div class="teams">'+
+   '<button class="tc PL'+on('PL')+'" data-set="team:PL"><div class="hd">POCKET LANTERN<small>THE CONSOLE · THE VALLEY</small></div><div class="in"><span>Will on the hill. Erin, Marcus, Louie and King Bibi bunting.</span>'+faces(PRESET.PL.ids)+'</div></button>'+
+   '<button class="tc MB'+on('MB')+'" data-set="team:MB"><div class="hd">Mistake Bay<small>THE SHOW · ON AIR</small></div><div class="in"><span>Zeke on the hill. June, Brick, Beef and Mayor Glenn bunting.</span>'+faces(PRESET.MB.ids)+'</div></button>'+
+   '<button class="tc DRAFT'+on('DRAFT')+'" data-set="team:DRAFT"><div class="in"><div><b>DRAFT YOUR FIVE</b><span>All 42 in one pool, both casts. You and the other side take turns. Pitcher first.</span></div>'+faces(['bottie','june','louie','kyron','ruby'])+'</div></button></div>'+
+   (o.team==='DRAFT'?'<div class="opt"><span>TEAM NAME</span><div class="seg"><button data-cyc="tname:-1" aria-label="Previous name">◀</button><button class="on" style="min-width:150px;background:'+TCOLS[o.tcol]+'">'+TNAMES[o.tname]+'</button><button data-cyc="tname:1" aria-label="Next name">▶</button></div><span>COLOUR</span><div class="seg">'+TCOLS.map((c,i)=>'<button data-set="tcol:'+i+'" aria-label="Colour '+(i+1)+'" style="background:'+c+';min-width:34px;'+(o.tcol===i?'outline:3px solid #fff;outline-offset:-5px':'')+'">&nbsp;</button>').join('')+'</div></div>':'')+
+   '<h3><b>2</b>THE PLACE</h3><div class="places">'+ARENAS.map(a=>'<button class="plc'+(o.arena===a.id?' on':'')+'" data-set="arena:'+a.id+'"><img alt="" src="'+this.th[a.id]+'"><b>'+a.name+'</b></button>').join('')+'</div>'+
+   '<div class="pinfo">'+A.sub+'<br><b>'+A.rules[0]+'</b> '+A.rules.slice(1).join(' ')+'</div>'+
    '<h3><b>3</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div>'+
    '<div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDE</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div>'+
-   '<div class="opt"><span>YOU BAT</span>'+seg('you',[['first','FIRST'],['last','LAST'],['watch','JUST WATCH']])+'</div></div>'+
-   '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow"></span><button class="big" data-act="next">'+(o.team==='DRAFT'?'TO THE DRAFT':'NEXT')+'</button></div>',true)},
+   '<div class="opt"><span>YOU BAT</span>'+seg('you',[['first','FIRST'],['last','LAST'],['watch','JUST WATCH']])+'</div><div class="note">'+FIELDTXT[o.field]+'</div></div>'+
+   '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+side+'<small>'+A.name+' · '+o.innings+' INNINGS</small></span><button class="big sm" data-act="next">'+(o.team==='DRAFT'?'TO THE DRAFT':'NEXT')+'</button></div>',true,keep)},
 
  /* ---------- the draft: you and the other side take turns, pitcher first ---------- */
  draftStart(){this.D={mine:[],theirs:[],n:0,order:[0,1,1,0,0,1,1,0,0,1],sel:null,filter:'ALL',msg:''};this.draft()},
@@ -92,14 +102,14 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   let info='';if(c){const sg=sigOf(c),o=CHX[c.opp],pl=c.side==='PL'?c:o,m=MIRROR[pl.id],num=NUM[c.id]!==undefined?NUM[c.id]:c.ix+10;
    info='<div class="mv"><b>BUNTS WITH</b> '+esc(c.wpn)+' &nbsp; <b>SIGNATURE PITCH</b> '+esc(sg.n)+' ('+SIGTXT[sg.k]+') &nbsp; <b>SUPER BUNT</b> '+esc(c.su)+' &nbsp; <b>OPPOSITE</b> '+esc(o.n)+' &nbsp; <b>WEARS</b> '+num+(c.homeN?' &nbsp; <b>FROM</b> '+esc(c.homeN):'')+'</div>'+(QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+(()=>{const f=formOf(c);return'<div class="mv"><b>WINDS UP</b> '+f.wind+' &nbsp; <b>AT THE PLATE</b> '+f.stance+' &nbsp; <b>ON THE WAY UP</b> '+f.walk+' &nbsp; <b>AFTER A GOOD ONE</b> '+f.celeb+'</div>'})()+
     (B?'<div class="lore"><b>WHAT THEY SAY</b>'+c.q.slice(0,4).map(q=>'<span>“'+esc(q)+'”</span>').join('')+(c.hurt&&c.hurt.length?'<b>WHEN IT GOES WRONG</b><span>“'+esc(c.hurt[0])+'”</span>':'')+(m?'<b>TO '+esc(o.n)+'</b><span>“'+esc(c===pl?m[0]:m[1])+'”</span>':'')+'</div>':'')}
-  this.show('<h2>'+(B?'THE LEAGUE':done?'THE DRAFT IS IN':mineT?'PICK '+need(D.mine):'THEY ARE ON THE CLOCK')+'</h2>'+track+
-   (c?'<div id="stage"><div class="nmc"><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">“'+esc(c.q[0])+'”</div></div>'+
+  this.show(BB+'<h2>'+(B?'THE LEAGUE':done?'THE DRAFT IS IN':mineT?'PICK '+need(D.mine):'THEY ARE ON THE CLOCK')+'</h2>'+track+
+   (c?'<div id="stage"><div class="nmc"><div class="sd '+c.side+'">'+(c.side==='PL'?'POCKET LANTERN':'Mistake Bay')+'</div><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">“'+esc(c.q[0])+'”</div></div>'+
     '<div class="stc"><div class="st">'+STATS.map(st=>'<span>'+st[1]+'</span>'+dots(c.st[st[0]])).join('')+'</div></div></div>':'<div class="tagl">TAP A FACE TO SEE THEM UP CLOSE</div>')+
-   '<div class="pan">'+(D.note?'<div class="tagl">'+esc(D.note)+'</div>':'')+info+
-   '<div class="seg">'+[['ALL','ALL 42'],['PL','POCKET LANTERN'],['MB','MISTAKE BAY']].map(f=>'<button data-filter="'+f[0]+'" class="'+(D.filter===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
-   '<div id="grid">'+list.map(r=>'<button class="pk '+r.side+(D.sel===r.id?' sel':'')+(D.mine.indexOf(r.id)>=0?' mine gone':D.theirs.indexOf(r.id)>=0?' theirs gone':'')+'" data-ch="'+r.id+'">'+this.img(r)+'</button>').join('')+'</div>'+
+   '<div class="pan">'+(D.note?'<div class="tagl">'+esc(D.note)+'</div>':'')+
+   '<div class="seg brand">'+[['ALL','ALL 42'],['PL','POCKET LANTERN'],['MB','Mistake Bay']].map(f=>'<button data-filter="'+f[0]+'" class="'+(D.filter===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
+   '<div id="grid">'+list.map(r=>'<button class="pk '+r.side+(D.sel===r.id?' sel':'')+(D.mine.indexOf(r.id)>=0?' mine gone':D.theirs.indexOf(r.id)>=0?' theirs gone':'')+'" data-ch="'+r.id+'" aria-label="'+esc(r.n)+'">'+this.img(r)+'</button>').join('')+'</div><div class="swipe">SWIPE FOR MORE</div>'+info+
    (B?'<div class="rules"><p><b>THE LEAGUE OFFICE.</b> The valley was promised to the sprouts and the buddies under the Great Lantern at Sunkeep. Then lil Bottie nuked the Data Center, the Lantern cracked and went dark, and King Bibi raised the Dome. Temporarily.</p><p>Mistake Bay is the show. Everybody on it is somebody from the valley turned inside out, which is why they all have an opposite.</p><p>The Lantern Bunting Association is what the two casts do about each other now: four bases in a small room, a ball with a light in it, and whatever they were already holding. Nobody swings. That is the whole league.</p></div>':'')+'</div>'+
-   '<div class="dbar"><button class="big alt sm" data-act="'+(B?'title':'setup')+'">BACK</button><span class="grow">'+(B||done?'':mineT?'YOUR PICK':'THEIR PICK…')+'</span>'+(B?'':done?'<button class="big" data-act="vs">TO THE GAME</button>':'<button class="big" data-act="pick" '+(c&&mineT&&!taken.has(c.id)?'':'disabled')+'>DRAFT'+(c&&mineT&&!taken.has(c.id)?' '+esc(c.n.split(' ').pop()):'')+'</button>')+'</div>',c?'stage':false);
+   '<div class="dbar"><button class="big alt sm" data-act="'+(B?'title':'setup')+'">BACK</button><span class="grow">'+(B||done?'':mineT?'YOUR PICK':'THEIR PICK…')+'</span>'+(B?'':done?'<button class="big sm" data-act="vs">TO THE GAME</button>':'<button class="big sm" data-act="pick" '+(c&&mineT&&!taken.has(c.id)?'':'disabled')+'>DRAFT'+(c&&mineT&&!taken.has(c.id)?' '+esc(c.n.split(' ').pop()):'')+'</button>')+'</div>',c?'stage':false,D.keep);D.keep=false;
   if(!B&&!done&&!mineT&&!D.wait){D.wait=setTimeout(()=>{D.wait=0;this.cpuPick()},1100)}},
  cpuPick(){const D=this.D;if(!D||D.browse||D.n>=10)return;const taken=new Set(D.mine.concat(D.theirs)),pool=ROSTER.filter(r=>!taken.has(r.id));
   const pitcher=!D.theirs.length,val=c=>pitcher?c.st.arm*1.2+c.st.touch:c.st.pop+c.st.touch+c.st.wheels+c.st.glove*.6;
@@ -112,13 +122,13 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const k=o.team==='MB'?'MB':'PL';return[PRESET[k],PRESET[k==='PL'?'MB':'PL']]},
  /* BACKYARD RULE: everybody has good days and bad days */
  rollDays(){const T=this.teams();this.days={};T.forEach(t=>t.ids.forEach(id=>{const r=RND();if(r<.17)this.days[id]=1;else if(r<.34)this.days[id]=-1}))},
- vs(){this.rollDays();const T=this.teams(),A=ARX[this.opt.arena];
-  const side=(t,you)=>'<div class="side"><h4 style="color:'+t.col+'">'+esc(t.name)+(you?' <span style="font-size:.5em;color:var(--cream)">'+(this.opt.you==='watch'?'':'YOU')+'</span>':'')+'</h4>'+t.ids.map((id,i)=>{const c=CHX[id];const d=this.days[id];return'<div class="pl">'+this.img(c)+'<div><b>'+(i?'':'<em>P</em>')+esc(c.n)+(d?' <em class="'+(d>0?'hot':'cold')+'">'+(d>0?'HOT TODAY':'COLD TODAY')+'</em>':'')+'</b><span>'+esc(c.tag)+'</span></div></div>'}).join('')+'</div>';
+ vs(){this.rollDays();const T=this.teams(),A=ARX[this.opt.arena],o=this.opt;
+  const side=(t,you)=>{const br=t.name==='POCKET LANTERN'?'PL':t.name==='MISTAKE BAY'?'MB':'';return'<div class="side" style="--tc:'+t.col+'"><h4 class="'+br+'">'+(br==='MB'?'Mistake Bay':esc(t.name))+(you&&o.you!=='watch'?'<em>YOU</em>':'')+'</h4>'+t.ids.map((id,i)=>{const c=CHX[id];const d=this.days[id];return'<div class="pl">'+this.img(c)+'<div><b>'+(i?'':'<em>P</em>')+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'+(d?'<i class="'+(d>0?'hot':'cold')+'">'+(d>0?'HOT TODAY':'COLD TODAY')+'</i>':'')+'</div></div>'}).join('')+'</div>'};
   const riv=T[0].ids.filter(id=>T[1].ids.indexOf(CHX[id].opp)>=0).map(id=>CHX[id].n+' / '+CHX[CHX[id].opp].n);
-  this.show('<h2>'+A.name+'</h2><div class="tagl">'+A.sub+'</div><div class="vs">'+side(T[0],1)+'<div class="vsx">VS</div>'+side(T[1])+'</div>'+
-   (riv.length?'<div class="tagl">OPPOSITES ON THE SAME FLOOR: '+esc(riv.join(' · '))+'</div>':'')+
-   '<div class="rules">'+A.rules.map(r=>'<p>'+r+'</p>').join('')+'</div>'+
-   '<div class="row"><button class="big alt sm" data-act="setup">BACK</button><button class="big red" data-act="play">PLAY BALL</button></div>',true)},
+  this.show(BB+'<h2>TONIGHT AT '+A.name+'</h2><div class="tagl">'+A.sub+'</div><div class="vs">'+side(T[0],1)+'<div class="vsx">VS</div>'+side(T[1])+'</div>'+
+   (riv.length?'<div class="chips">OPPOSITES ON THE SAME FLOOR'+riv.map(r=>'<i>'+esc(r)+'</i>').join('')+'</div>':'')+
+   '<div class="rules">'+A.rules.map(r=>'<p>'+r+'</p>').join('')+'<p>'+FIELDTXT[o.field]+'</p></div>'+
+   '<div class="dbar"><button class="big alt sm" data-act="setup">BACK</button><span class="grow">'+o.innings+' INNINGS<small>'+['ROOKIE','VETERAN','LEGEND'][o.diff]+' ON THE OTHER SIDE</small></span><button class="big sm" data-act="play">PLAY BALL</button></div>',true)},
  play(){const o=this.opt,T=this.teams(),you={name:T[0].name,short:T[0].short,col:T[0].col,roster:T[0].ids,human:o.you!=='watch'},cpu={name:T[1].name,short:T[1].short,col:T[1].col,roster:T[1].ids};
   if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;
   this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
@@ -134,10 +144,10 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    '<tr><td colspan="7" class="pline">ON THE HILL: '+esc(t.roster[0].n)+' · '+t.pit.k+' K · '+t.pit.p+' PITCHES · '+t.pit.h+' HITS · '+t.pit.r+' RUNS</td></tr></table>';
   const star=best(G.t[w<0?0:w]),head=w<0?'A TIE. NOBODY IS HAPPY.':(G.walkoff?'WALK-OFF! ':'')+(watch?G.t[w].name+' WIN':w===me?'YOU WIN!':'YOU LOSE.');
   SND.play(w===me||watch?'win':'lose');
-  this.show('<h2>'+head+'</h2><table class="line"><tr><th></th>'+hd+'<th>R</th><th>H</th></tr>'+row(G.t[0])+row(G.t[1])+'</table>'+
-   '<div id="dcard" style="position:static;max-width:560px">'+this.img(star.c)+'<div class="inf"><div class="nm">'+esc(star.c.n)+'</div><div class="tg">PLAYER OF THE GAME: '+star.b.h+' FOR '+star.b.ab+(star.b.hr?', '+star.b.hr+' HOME RUN'+(star.b.hr>1?'S':''):'')+', '+star.b.r+' RUN'+(star.b.r===1?'':'S')+'</div><div class="q">“'+esc(pick(star.c.q))+'”</div></div></div>'+
+  this.show(BB+'<h2>'+head+'</h2><table class="line"><tr><th></th>'+hd+'<th>R</th><th>H</th></tr>'+row(G.t[0])+row(G.t[1])+'</table>'+
+   '<div id="dcard" style="max-width:560px">'+this.img(star.c)+'<div class="inf"><div class="nm">'+esc(star.c.n)+'</div><div class="tg">PLAYER OF THE GAME: '+star.b.h+' FOR '+star.b.ab+(star.b.hr?', '+star.b.hr+' HOME RUN'+(star.b.hr>1?'S':''):'')+', '+star.b.r+' RUN'+(star.b.r===1?'':'S')+'</div><div class="q">“'+esc(pick(star.c.q))+'”</div></div></div>'+
    '<div class="row">'+boxT(G.t[0])+boxT(G.t[1])+'</div>'+
-   '<div class="dbar"><button class="big alt sm" data-act="setup">NEW GAME</button><span class="grow"></span><button class="big" data-act="play">PLAY IT AGAIN</button></div>',true)},
+   '<div class="dbar"><button class="big alt sm" data-act="setup">NEW GAME</button><span class="grow"></span><button class="big sm" data-act="play">PLAY IT AGAIN</button></div>',true)},
  /* the break between halves: who starred, what they have to say about it, what is next */
  brk(e){const G=this.G,s=e.sum,ord=n=>n+(['TH','ST','ND','RD'][n%10>3||(n>10&&n<14)?0:n%10]),bt=G.t[s.bat],other=1-s.bat;let a,at,b,b2,sad;
   if(s.hero&&(s.r>0||s.h>1)){a=s.hero;at=s.bat;b=s.pitcher;b2=other;sad=s.r>0}else{a=s.pitcher;at=other;b=s.last;b2=s.bat;sad=true}
@@ -156,16 +166,17 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    (s.cond?'<div class="bc"><b>NEXT HALF: '+esc(s.cond.n)+'.</b> '+esc(s.cond.d)+'</div>':'')+
    '<div class="bd"><i>DUE UP FOR '+esc(nx.short)+'</i>'+due.map(c=>this.img(c)+'<u>'+esc(c.n.split(' ').pop())+'</u>').join('')+'</div><div class="bk">TAP TO PLAY ON</div>';
   $('#brk').classList.add('go');$('#hud').classList.add('brk');this.V.talkId=a.id;this.V.talkT=this.V.t+1.5;clearTimeout(this.bqT);this.bqT=setTimeout(()=>{this.V.talkId=b.id;this.V.talkT=this.V.t+2.2;const e=document.querySelector('#brk .bq.wait');if(e){e.classList.remove('wait');SND.play('click')}},1500);$('#say').classList.remove('go');this.sayQ=[];$('#booth').classList.remove('go')},
- pause(){if(!this.inGame||this.G.over)return;this.paused=true;this.show('<h2>TIME OUT</h2><button class="big" data-act="resume">BACK TO IT</button><button class="big alt" data-act="prules">HOUSE RULES</button><button class="big alt" data-act="quit">QUIT TO TITLE</button>',true)},
+ pause(){if(!this.inGame||this.G.over)return;this.paused=true;const G=this.G;this.show(BB+'<div class="panel"><h2>TIME OUT</h2><div class="tagl">'+esc(G.t[0].short)+' '+G.t[0].runs+' · '+esc(G.t[1].short)+' '+G.t[1].runs+' · '+(G.half?'BOTTOM':'TOP')+' OF '+G.inning+'</div><button class="big" data-act="resume">BACK TO IT</button><button class="big alt sm" data-act="prules">HOUSE RULES</button><button class="big alt sm" data-act="quit">QUIT TO TITLE</button><div class="foot">'+this.sndPill()+'</div></div>',true)},
 
  /* ---------- buttons ---------- */
  bind(){
   document.addEventListener('pointerdown',e=>{SND.init();if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume();if(!this.inGame&&this.opt.sound)SND.music(true)},{passive:true});
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SND.play('click');const a=b.dataset.act,s=b.dataset.set;
-   if(b.dataset.cyc){const[k,v]=b.dataset.cyc.split(':');this.opt[k]=(this.opt[k]+ +v+TNAMES.length)%TNAMES.length;this.save();this.setup();return}
-   if(s){const[k,v]=s.split(':');this.opt[k]=k==='sound'?v==='1':k==='innings'||k==='diff'||k==='tcol'?+v:v;this.save();if(k==='sound'){SND.on=this.opt.sound;SND.music(SND.on);this.title()}else{if(k==='arena')this.V.setArena(v);this.setup()}return}
-   if(b.dataset.ch){this.D.sel=b.dataset.ch;this.draft();return}
+   if(b.dataset.cyc){const[k,v]=b.dataset.cyc.split(':');this.opt[k]=(this.opt[k]+ +v+TNAMES.length)%TNAMES.length;this.save();this.setup(true);return}
+   if(s){const[k,v]=s.split(':');this.opt[k]=k==='sound'?v==='1':k==='innings'||k==='diff'||k==='tcol'?+v:v;this.save();if(k==='sound'){SND.on=this.opt.sound;SND.music(SND.on);this.title()}else{if(k==='arena')this.V.setArena(v);this.setup(true)}return}
+   if(b.dataset.ch){this.D.sel=b.dataset.ch;this.D.keep=true;this.draft();return}
    if(b.dataset.filter){this.D.filter=b.dataset.filter;this.draft();return}
+   if(a==='snd'){this.opt.sound=!this.opt.sound;SND.on=this.opt.sound;this.save();SND.music(SND.on&&!this.inGame);if(this.paused)this.pause();else this.title();return}
    if(a==='setup'){if(this.D&&this.D.wait)clearTimeout(this.D.wait);this.inGame=false;$('#hud').classList.add('hide');this.V.G=null;this.setup()}
    else if(a==='title'){this.title()}else if(a==='league')this.league();else if(a==='rules')this.rules();else if(a==='prules')this.rules('pauseback');else if(a==='pauseback')this.pause();
    else if(a==='next'){if(this.opt.team==='DRAFT')this.draftStart();else this.vs()}
@@ -286,7 +297,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  frame(now){requestAnimationFrame(t=>this.frame(t));let dt=Math.min(.05,(now-(this.last||now))/1000);this.last=now;const G=this.G;
   if(G&&this.inGame&&!this.paused){let ts=1;if(this.stop>0){this.stop-=dt;ts=.03}else if(this.slow>0){this.slow-=dt;ts=.25}
    G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;this.hud()}
-  if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.shift=0;const e=$('#tname');if(e)e.innerHTML='<b>'+esc(c.n)+'</b> '+esc(c.tag)}}
+  if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.shift=0;const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'NOW LOADED':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
   /* speech cards, one at a time */
   if(this.boothT>0){this.boothT-=dt;if(this.boothT<=0)$('#booth').classList.remove('go')}
   this.sayT-=dt;if(this.sayT<=0){const s=$('#say');if(this.sayQ.length&&this.inGame){const it=this.sayQ.shift();s.querySelector('img').src=this.pic[it.c.id];s.querySelector('b').textContent=it.c.n;s.querySelector('span').textContent=it.text;s.classList.add('go');this.V.talkId=it.c.id;this.V.talkT=this.V.t+1.2+it.text.length*.03;this.sayT=1.6+it.text.length*.035}else if(s.classList.contains('go')){s.classList.remove('go');this.sayT=.25}}

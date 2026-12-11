@@ -184,6 +184,19 @@ Will, Dec 11: "Erin's hips and some of the hips still pop thru clothes. The cast
 - **Windups.** Four new forms: THE SLINGSHOT (Edric), THE TORNADO (Kael), THE FLAMINGO (Ranger), THE HAMMER (Hank, June). Every form now rocks back off the rubber, comes up on the toes, and shakes when wound all the way; the two spins finish coiled. Sparks come up off the floor around the pitcher as the meter fills, white at the top, and the release kicks dust.
 - **SUPER BUNT has a moment.** Arming it holds the game for a second: the camera cuts to the hitter, a band slides across with their face, the super's own name and one of their lines, and the booth says something. A ring burns under the hitter until the pitch. On contact there is a flash, a shockwave, a short freeze, and the fielders flinch. What comes off the bat follows the kind of super the fighter gave them (`suk`, now exported by `tools/extract-roster.js`): a pillar of light, a beam, a stampede of dust, a geyser, speed lines, or a mushroom of smoke. The CPU's supers get the same treatment.
 
+## Menus: Pocket Lantern x Mistake Bay (ninth pass)
+
+Will, Dec 11: "Change the menus to a new branding based around mistake bay and pocket lantern. Ui UX pass."
+
+The branding is **ours**, built on two facts from the lore bible: the Pocket Lantern is a pocket console with cartridges, and Mistake Bay is "the show".
+- **Two marks.** Pocket Lantern is a cartridge label: pixel lettering, valley green, a small lantern. Mistake Bay is a title card: sitcom script, coral on curtain plum, a red ON AIR light. Every menu is split down a diagonal between the two, with the LBA in lantern amber on the seam, and a bar across the top carries both marks.
+- **Title.** The two marks face off over the LBA. Whoever is on show gets a caption in their own side's style: "NOW LOADED" for the console's people, "Tonight" for the show's.
+- **Play Ball.** Pocket Lantern is a cartridge, Mistake Bay is a title card, the draft is both. The three places are pictures in a row with one description under them. The field rule explains itself under the options. The bar at the bottom says what you have picked.
+- **Draft and The League.** The faces are a strip you swipe sideways, straight under the character, so the one you are looking at stays on screen; details sit below. The side filter wears the two marks.
+- **Tonight's game.** Both line-ups under their own colours (the two casts in their own lettering), hot and cold days on their own line, the opposites as chips, the house rules for the place.
+- **Time out.** One panel: score, back to it, rules, quit, sound.
+- **Fixes that came with it.** Changing an option no longer jumps the page back to the top. Sound moved to one small button on the title and the time out panel. Buttons are bigger and no longer slanted. The in-game HUD keeps its layout and picks up the new colours.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
