@@ -10,6 +10,14 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.67 — skating that looks lived in
+Watched a full game through the game camera, then added three things real skaters do.
+- **Stride, stride, glide.** Nobody pushes without a break. At a steady cruise without the puck, skaters take a few pushes and then coast on both skates before the next ones.
+- **Out of legs.** A skater low on stamina skates more upright with the chest heaving and the head dropping. Fully spent and stopped, or at a whistle, he folds over at the waist with the stick across his knees.
+- **Bracing for the boards.** Coming into the wall with speed, a skater sits back on his skates, bends the knees and turns a shoulder to it.
+
+Checked on the test rig with side-on pictures of each, and `r67.js`.
+
 ## v0.66 — brushing by
 You said bodies should react to players brushing past instead of clipping.
 - **Skaters feel each other.** When someone goes by inside arm's reach, each skater leans off them, turns that shoulder in, tucks the elbow and glances over. The closer the pass, the more they give.

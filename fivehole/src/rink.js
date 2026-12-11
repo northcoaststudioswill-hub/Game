@@ -236,7 +236,9 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    ov(P,k,{[g+'hx']:h,[g+'k']:h*1.85,[g+'hz']:.12,[g+'hy']:0,[o+'hx']:h-.75,[o+'k']:.55,[o+'hz']:.22,[o+'hy']:-.2,rr:(g==='l'?-1:1)*.1,pt:0,cy:0,ry:0})}}
   /* a hard start: up on the toes, leaning out over them. A glide: both blades down, legs together, a breather */
   if(bu>0){P.rp+=.15*bu;P.cx+=.14*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
-  if(gl>0)ov(P,gl*.85,{lhz:.13,rhz:.13,lhx:h*.85,rhx:h*.85,lk:h*1.65,rk:h*1.65,pt:0,ry:0,cy:0})}
+  /* v0.67 nobody strides without a break: at a steady cruise without the puck, a few pushes and then a glide on both skates */
+  {const gp=(t*.4+sd*.37)%1,rg=!f.has&&!boost&&sp>24&&sp<60&&Math.abs(Sx.ac||0)<22&&!(bu>.1)&&st==='skate'?ss(.58,.68,gp)*(1-ss(.9,1,gp))*.85:0,g2=Math.max(gl,rg);
+   if(g2>0)ov(P,g2*.85,{lhz:.13,rhz:.13,lhx:h*.85,rhx:h*.85,lk:h*1.65,rk:h*1.65,pt:0,ry:0,cy:0});if(rg>0){P.rsx=lerp(P.rsx,.45,rg);P.rr=lerp(P.rr,turn*.45*w,rg)}}}
  else{P.ry=Math.sin(t*2.2+sd)*.18;P.cx+=Math.sin(t*2.2+sd)*.03;
   /* turning on the spot: little steps round, the skate on the turn side opening up */
   const yr=Sx.yr||0;if(!f.goalie&&Math.abs(yr)>2.2){const k=clamp((Math.abs(yr)-2.2)/3,0,1),s2=Math.sin(t*12),a=Math.max(0,s2),b=Math.max(0,-s2);
@@ -260,6 +262,11 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
  /* v0.66 somebody's going by close: lean off him, turn that shoulder in and tuck the elbow, eyes on him for a beat */
  if(!f.goalie){Sx.br=(Sx.br||0)+((f.br||0)-(Sx.br||0))*Math.min(1,ADT*(Math.abs(f.br||0)>Math.abs(Sx.br||0)?14:6));const b=Sx.br;
   if(Math.abs(b)>.03&&(st==='skate'||st==='reach')){const k=Math.abs(b),a=b>0?'r':'l';P.rr+=BRL*b;P.cy+=BRC*b;P.cz=(P.cz||0)+BRL*.5*b;P.hy+=.3*b*(f.has?0:1);P.cx-=.05*k;P[a+'sz']=lerp(P[a+'sz'],.05,k);P[a+'e']=lerp(P[a+'e'],1.7,k*.8);P[a+'sx']=lerp(P[a+'sx'],.5,k*.6)}}
+ if(!f.goalie&&st==='skate'){
+  /* v0.67 out of legs: the chest heaves, he skates more upright with the head dropping; at a whistle he folds over the stick */
+  const tk=f.tired||0;if(tk>0){P.cx+=Math.sin(t*5.4+sd)*.04*tk;if((f.stopd||tk>.7)&&sp<14)ov(P,tk*.9,{rp:.04,cx:1.02+Math.sin(t*5.4+sd)*.06,hx:.22,lhx:.85,rhx:.85,lk:1.45,rk:1.45});else{P.cx-=.09*tk;P.rp-=.03*tk;P.hx+=.14*tk}}
+  /* v0.67 the boards are coming: sit back on the skates, knees in, turn a shoulder to the wall */
+  Sx.wl=(Sx.wl||0)+((f.wall||0)-(Sx.wl||0))*Math.min(1,ADT*9);{const k=Math.abs(Sx.wl),s2=Sx.wl<0?-1:1;if(k>.03){P.rp-=.16*k;P.cx-=.1*k;P.cy+=.5*k*s2;P.lk+=.32*k;P.rk+=.32*k;P.lhx+=.18*k;P.rhx+=.18*k;P.hx-=.1*k}}}
  if(f.goalie){goaliePose(P,f,Sx,st,T); return P}
  if(f.fo&&st==='skate')ov(P,1,{lhx:1.05,rhx:1.05,lk:2,rk:2,lhz:.45,rhz:.45,rp:.3,cx:.42,hx:-.5,ry:0});
  /* v0.56 tied up: lean right in, shoulders working, sticks fighting over it */
