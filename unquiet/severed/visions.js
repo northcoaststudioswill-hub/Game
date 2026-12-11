@@ -270,5 +270,39 @@ export function createVisions(renderer, getOde) {
     if (t > D.dur || V.skip) end();
     return true;
   }
-  return { start, frame, get on() { return !!V; }, get V() { return V; }, keys: Object.keys(VISIONS) };
+  /* ---------- signal bleed: in a run a scene can break through for a moment, torn and scrambled, the way the Hush leaves a memory ---------- */
+  const bl = document.createElement('div'); bl.id = 'bleed'; bl.innerHTML = '<div class="bt"></div>'; document.body.appendChild(bl);
+  const css2 = document.createElement('style');
+  css2.textContent = `#bleed{position:fixed;inset:0;z-index:39;pointer-events:none;display:none}#bleed.on{display:block}
+    #bleed:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 2px,transparent 2px 5px)}
+    #bleed:after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,rgba(63,230,212,.16),rgba(162,76,255,.2));mix-blend-mode:screen;animation:bleedF .14s steps(2) infinite}
+    @keyframes bleedF{0%{opacity:.4;transform:translateX(-6px)}100%{opacity:1;transform:translateX(5px)}}
+    #bleed .bt{position:absolute;left:6%;right:6%;bottom:19%;text-align:center;font:700 clamp(13px,2.2vw,20px) 'Courier New',monospace;letter-spacing:.22em;color:#bff7ef;text-shadow:2px 0 #a24cff,-2px 0 #3fe6d4,0 0 14px rgba(63,230,212,.7);z-index:2}`;
+  document.head.appendChild(css2);
+  let F = null; const NOISE = '▓▒░/|_-=:';
+  const scramble = (txt, k) => txt.toUpperCase().split('').map(c => c === ' ' ? ' ' : Math.random() < k ? NOISE[Math.floor(Math.random() * NOISE.length)] : c).join('');
+  const GK = ['uLP', 'uLC', 'uSunCol', 'uSky', 'uGnd', 'uView'], GN = ['uFogK', 'uImpact', 'uTime'];
+  const snap = () => { const o = {}; for (const k of GK) { const v = G[k].value; o[k] = Array.isArray(v) ? v.map(q => q.clone()) : v.clone(); } for (const k of GN) o[k] = G[k].value; return o; };
+  const put = o => { for (const k of GK) { const v = G[k].value; if (Array.isArray(v)) v.forEach((q, i) => q.copy(o[k][i])); else v.copy(o[k]); } for (const k of GN) G[k].value = o[k]; };
+  function flash(key, dur = .8) {
+    const D = VISIONS[key]; if (!D || V || F) return false;
+    const keep = snap(), b = visionScene(key, getOde()), t0 = 1 + Math.random() * 5.5; for (let t = 0; t < t0; t += 1 / 10) { b.upd(t, 1 / 10); b.ode.update(1 / 10, t); } put(keep);
+    F = { ...b, t: t0, age: 0, dur, bands: [], bt: 0, full: false, line: D.lines[Math.floor(Math.random() * D.lines.length)][1], title: D.title };
+    bl.classList.add('on'); return true;
+  }
+  // drawn over the game's own frame: a few torn bands of the scene, re-cut many times a second, and now and then the whole of it
+  function flashFrame(dt) {
+    if (!F) return false; F.age += dt; const k = F.age / F.dur, keep = snap(), sz = renderer.getSize(new THREE.Vector2()), W = sz.x, H = sz.y;
+    F.t += dt * .5; F.upd(F.t, dt * .5); F.ode.vx = F.ode.vx || 0; F.ode.update(dt * .5, F.t); G.uTime.value = F.t; G.uView.value.copy(F.cam.position).sub(new THREE.Vector3(F.ode.x, 1.5, F.ode.z)).normalize();
+    F.bt -= dt; if (F.bt <= 0) { F.bt = .05 + Math.random() * .07; const n = 2 + Math.floor(Math.random() * 5 * Math.sin(Math.min(1, k) * Math.PI) + 1); F.bands = [];
+      for (let i = 0; i < n; i++) F.bands.push([Math.random() * H, 8 + Math.random() * H * .24, (Math.random() - .5) * W * .14]);
+      F.full = k > .25 && k < .8 && Math.random() < .4; bl.firstChild.textContent = scramble(Math.random() < .3 ? F.title : F.line, .25 + Math.abs(k - .5) * 1.1); }
+    F.cam.aspect = W / H; F.cam.updateProjectionMatrix();
+    const ac = renderer.autoClear, cc = renderer.getClearColor(new THREE.Color()); renderer.setRenderTarget(null); renderer.autoClear = false; renderer.setScissorTest(true); renderer.setClearColor(0x000000);
+    for (const [y, h, x] of F.full ? [[0, H, (Math.random() - .5) * 16]] : F.bands) { renderer.setScissor(0, y, W, h); renderer.setViewport(x, 0, W, H); renderer.clear(); renderer.render(F.scene, F.cam); }
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.autoClear = ac; renderer.setClearColor(cc); put(keep);
+    if (F.age >= F.dur) { F.scene.traverse(o => { if (o.geometry && !o.isSkinnedMesh) o.geometry.dispose(); }); F = null; bl.classList.remove('on'); }
+    return true;
+  }
+  return { start, frame, flash, flashFrame, get flashing() { return !!F; }, get on() { return !!V; }, get V() { return V; }, keys: Object.keys(VISIONS) };
 }
