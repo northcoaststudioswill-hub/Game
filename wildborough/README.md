@@ -575,6 +575,8 @@ without pausing the other. One simulation runs the whole world.
   * Only the latest issue is kept, so friends' letters are never pushed out of the box.
 * **Rainbows** (`world/rainbow.js`): when daytime rain clears, a rainbow often appears opposite the sun, placed
   42° around the antisolar point as real ones are. Residents point it out and remember it.
+* **Smarter walking:** residents steer round small things (stalls, tables, benches, trees) as well as buildings, stop re-picking the corner they're standing on, and walk straight up to a destination that sits right against a wall or table. At load, every bench, window and shelter spot is test-walked from five directions; spots a resident couldn't actually reach are never offered.
+* **Split-screen HUD:** in shared view each player's toasts sit either side of centre instead of over the other player's controls card; narrow panes drop the compass so the name card and clock don't collide.
 * **Performance:**
   * Props, furniture and vehicle bodies merge their static pieces into one mesh per material. Animated, named or
     tagged parts stay separate.

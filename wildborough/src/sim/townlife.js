@@ -51,9 +51,31 @@ export class TownLife {
     for (const p of this.game.players) if (p && p.loc === 'world' && Math.hypot(p.pos.x - (s.seat || s).x, p.pos.z - (s.seat || s).z) < 0.9) return true;
     return false;
   }
+  /** Walk a pretend resident to a spot from five directions with the same steering residents use. Run once per spot
+   *  (a couple a frame) so places boxed in by tables, stalls and awnings are never offered. */
+  probe(s) {
+    const W = this.game.world, C = W.col, H = W.height, tgt = s, ok = [];
+    for (let k = 0; k < 5; k++) {
+      const a = k / 5 * Math.PI * 2 + 0.3; let sx = tgt.x + Math.sin(a) * 7, sz = tgt.z + Math.cos(a) * 7;
+      const p = { x: sx, z: sz, y: 0 }; p.y = Math.max(H(sx, sz), C.topAt(sx, sz, 20, 'world'));
+      if (C.resolve({ x: sx, z: sz }, 0.4, p.y, 1.5, 'world')) { ok.push(null); continue; }
+      let det = null, navT = 0, done = false;
+      for (let i = 0; i < 260 && !done; i++) {
+        navT -= 0.1; if (navT < 0 || (det && Math.hypot(det.x - p.x, det.z - p.z) < 0.9)) { navT = 0.7; det = C.detour(p.x, p.z, tgt.x, tgt.z, 'world'); }
+        const gd = Math.hypot(tgt.x - p.x, tgt.z - p.z); if (gd < 0.75) { done = true; break; }
+        const tx = det && gd > 0.6 ? det.x : tgt.x, tz = det && gd > 0.6 ? det.z : tgt.z, L = Math.hypot(tx - p.x, tz - p.z) || 1;
+        p.x += (tx - p.x) / L * 0.14; p.z += (tz - p.z) / L * 0.14;
+        C.resolve(p, 0.35, p.y, 1.7, 'world'); p.y = Math.max(H(p.x, p.z), C.topAt(p.x, p.z, p.y + 0.5, 'world'));
+      }
+      ok.push(done);
+    }
+    const tried = ok.filter((x) => x !== null), good = tried.filter(Boolean).length;
+    s.probed = true; s.reach = tried.length ? good >= Math.min(2, tried.length) : false;
+    return s.reach;
+  }
   pick(n, kinds) {
     const c = n.dest && n.dest.wander ? n.dest : n.pos;
-    const ok = this.spots.filter((s) => kinds.includes(s.kind) && !((s.bad || 0) >= 2) && !this.taken(s) && Math.hypot(s.x - c.x, s.z - c.z) < RANGE && !(n.lastSpot === s));
+    const ok = this.spots.filter((s) => kinds.includes(s.kind) && s.probed && s.reach && !((s.bad || 0) >= 2) && !this.taken(s) && Math.hypot(s.x - c.x, s.z - c.z) < RANGE && !(n.lastSpot === s));
     if (!ok.length) return null;
     if (kinds[0] === 'shelter') return ok.sort((a, b) => Math.hypot(a.x - n.pos.x, a.z - n.pos.z) - Math.hypot(b.x - n.pos.x, b.z - n.pos.z))[0];
     return ok[Math.floor(Math.random() * ok.length)];
@@ -117,7 +139,8 @@ export class TownLife {
   update(dt) {
     const g = this.game; if (!g.npcs) return; this.t += dt;
     this.petsAndPeople(dt);
-    if (!this.spots) this.build();
+    if (!this.spots) { this.build(); this.probeI = 0; }
+    for (let k = 0; k < 2 && this.probeI < this.spots.length; k++) this.probe(this.spots[this.probeI++]);
     const wet = this.raining();
     this.scanT -= dt;
     const scan = this.scanT <= 0; if (scan) this.scanT = 0.6;

@@ -71,8 +71,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud.shared.shared-right .hud-clock, .hud.shared.shared-right .hud-banner { display: none; }
 .hud.shared.shared-right .hud-equip { left: auto; right: 14px; }
 .hud.shared.shared-right .hud-obj { left: auto; right: 14px; top: 56px; }
-.hud.shared.shared-right .hud-toasts { right: auto; left: 14px; align-items: flex-start; top: 120px; }
-.hud.shared:not(.shared-right) .hud-toasts { top: 120px; }
+/* one shared view: each player's toasts sit either side of the middle, clear of both controls cards */
+.hud.shared.shared-right .hud-toasts { right: auto; left: calc(50% + 8px); align-items: flex-start; top: 64px; max-width: min(320px, 36%); }
+.hud.shared:not(.shared-right) .hud-toasts { right: calc(50% + 8px); top: 64px; max-width: min(320px, 36%); }
 .hud.shared:not(.shared-right) .hud-clock { right: 50%; transform: translateX(50%); align-items: center; flex-direction: row; }
 .hud.shared .hud-prompt { left: 28%; } .hud.shared.shared-right .hud-prompt { left: 72%; }
 .hud.narrow .hud-obj { font-size: 12px; max-width: 60%; } .hud.narrow .hud-equip small { display: none; }
@@ -369,3 +370,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .pin.act { width: 18px; height: 18px; margin: -9px; display: grid; place-items: center; font-size: 12px; line-height: 1; background: #FAF6EE; box-shadow: 0 0 0 1.5px #C9A45A, 0 2px 4px rgba(0,0,0,.25); font-style: normal; }
 .hud-diner .pt-ten i { margin-left: 0; border-radius: 0; }
 .hud-diner .pt-ten i::after { display: none; }
+/* narrow split panes: the compass has nowhere to go between the name card and the clock */
+.hud.narrow .hud-compass { display: none; }
+.hud.narrow .hud-obj { max-width: calc(100% - 28px); }
+.hud.narrow .hud-coach { top: 128px; }

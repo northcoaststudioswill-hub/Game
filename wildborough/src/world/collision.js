@@ -62,17 +62,26 @@ export class CollisionWorld {
   /** If the straight line a→b runs through a building-sized solid, a corner waypoint to walk around it (else null). */
   detour(ax, az, bx, bz, loc, pad = 0.9) {
     const len = Math.hypot(bx - ax, bz - az); if (len < 0.5) return null;
-    let best = null, bt = 1;
-    for (const c of this.near((ax + bx) / 2, (az + bz) / 2, len / 2 + 12, loc, this._tmp4 || (this._tmp4 = []))) {
-      if (c.type !== 'box' || c.walkable || c.ghost || c.vehicle || c.br < 2.2 || c.y1 - c.y0 < 1.5) continue;
-      const t = this.segBox(ax, az, bx, bz, c, pad);
-      if (t !== null && t < bt) { bt = t; best = c; }
+    let best = null, bt = 1, bp = pad;
+    for (const c0 of this.near((ax + bx) / 2, (az + bz) / 2, len / 2 + 12, loc, this._tmp4 || (this._tmp4 = []))) {
+      // big boxes (buildings) and, with a tighter margin, small solid things too: stalls, benches, tables, trees
+      if (c0.walkable || c0.ghost || c0.vehicle || (c0.type !== 'box' && c0.type !== 'circle')) continue;
+      const small = c0.br < 2.2;
+      if (c0.y1 - c0.y0 < (small ? 0.8 : 1.5) || c0.br < 0.3 || (c0.type === 'circle' && c0.r > 6)) continue;
+      const c = c0.type === 'circle' ? (c0._db || (c0._db = { x: c0.x, z: c0.z, hx: c0.r, hz: c0.r, cos: 1, sin: 0 })) : c0, pd = small ? 0.42 : pad;
+      if (c0.type === 'circle') { c.x = c0.x; c.z = c0.z; }
+      // the destination sits in this thing's margin (a shop window, a seat at a table): don't route round it, walk up to it
+      if (this.inBox(bx, bz, c, pd)) continue;
+      const t = this.segBox(ax, az, bx, bz, c, pd);
+      if (t !== null && t < bt) { bt = t; best = c; bp = pd; }
     }
     if (!best) return null;
+    pad = bp;
     const c = best, ex = c.hx + pad + 0.35, ez = c.hz + pad + 0.35;
     let pick = null, pd = Infinity;
     for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const lx = sx * ex, lz = sz * ez, x = c.x + lx * c.cos + lz * c.sin, z = c.z - lx * c.sin + lz * c.cos;
+      if (Math.hypot(x - ax, z - az) < 0.6) continue; // already standing on it: go on to the next one round
       if (this.segBox(ax, az, x, z, c, pad) !== null) continue; // can't see that corner directly
       const d = Math.hypot(x - ax, z - az) + Math.hypot(bx - x, bz - z);
       if (d < pd) { pd = d; pick = { x, z }; }
@@ -82,6 +91,7 @@ export class CollisionWorld {
     }
     return pick;
   }
+  inBox(x, z, c, pad) { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.cos - dz * c.sin) < c.hx + pad && Math.abs(dx * c.sin + dz * c.cos) < c.hz + pad; }
   /** Entry fraction of segment a→b into box c grown by pad, or null. */
   segBox(ax, az, bx, bz, c, pad) {
     const tl = (x, z) => { const dx = x - c.x, dz = z - c.z; return [dx * c.cos - dz * c.sin, dx * c.sin + dz * c.cos]; };
