@@ -45,6 +45,8 @@ const TASKS = {
   animals: { icon: '🐑', text: 'Pet 3 animals at the animal park', need: 3 },
   swing: { icon: '🛝', text: 'Have a go on the park swings' },
   icecream: { icon: '🍦', text: 'Treat yourself to an ice cream at the park' },
+  party: { icon: '🍽️', text: 'Host a dinner party (needs a long dining table)' },
+  slide: { icon: '🛝', text: 'Go down the park slide' },
 };
 
 export class Cozy {
@@ -111,7 +113,7 @@ export class Cozy {
     const st = this.game.state, d = d0 || this.data;
     if (d.day === st.day) return;
     if (d.day >= 0 && d.card.length && !d.complete) d.streak = 0;
-    const r = rng(st.day * 977 + 3), pool = Object.keys(TASKS).filter((k) => k !== 'diner' || (st.diner && st.diner.owned));
+    const r = rng(st.day * 977 + 3), H = this.game.houses, table = !!H && Object.values(H.decors).some((x) => x.has('diningTable')), pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)) && (k !== 'party' || table));
     d.card = []; while (d.card.length < 4) { const k = pool.splice(Math.floor(r() * pool.length), 1)[0]; d.card.push(k); }
     d.day = st.day; d.prog = {}; d.done = {}; d.complete = false; d.meals = (st.stats && st.stats.meals) || 0;
   }
@@ -138,10 +140,19 @@ export class Cozy {
     p.pos.set(b.x + Math.sin(b.rot) * 0.1, b.y, b.z + Math.cos(b.rot) * 0.1); p.yaw = b.rot;
     p.ch.face.expression = 'happy'; p.exprT = 2;
   }
+  /** Sit on a seat indoors or out: b = { x, z, rot, y, out }. The seat's collider is switched off while you sit. */
+  sitAt(p, b, c2) {
+    const g = this.game; if (g.emotes) g.emotes.stop(p);
+    if (c2) c2.enabled = false;
+    p.vel.set(0, 0, 0); p.emote = 'bench'; p.benchAt = { b, c2, t: 0, healT: 0 };
+    p.pos.set(b.x + Math.sin(b.rot) * 0.1, b.y, b.z + Math.cos(b.rot) * 0.1); p.yaw = b.rot;
+    p.ch.face.expression = 'happy'; p.exprT = 2;
+  }
   standUp(p) {
     const s = p.benchAt; if (!s) return; p.benchAt = null;
     if (s.c) this.game.world.col.add(s.c);
-    const b = s.b; p.pos.x = b.x + Math.sin(b.rot) * 0.85; p.pos.z = b.z + Math.cos(b.rot) * 0.85;
+    if (s.c2) s.c2.enabled = true;
+    const b = s.b, out = b.out || 0.85; p.pos.x = b.x + Math.sin(b.rot) * out; p.pos.z = b.z + Math.cos(b.rot) * out;
   }
   // ------------------------------------------------------------ ducks
   pondEdge() {

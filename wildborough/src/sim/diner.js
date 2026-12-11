@@ -239,12 +239,16 @@ export class Diner {
     const free = this.tables.filter((T) => T.i < this.tableCount() && !T.party && !T.coins);
     if (!free.length) return false;
     const T = free[Math.floor(Math.random() * free.length)];
-    const n = Math.random() < 0.35 ? 2 : 1, menu = this.menu().filter((k) => !DISHES[k].fish || this.data.larder.fish > this.reservedFish()), sp = this.special();
-    const party = { T, guests: [], phase: 'arrive', pat: 1, max: 1, dishes: [], got: [], eatT: 0, value: 0, tips: 0, fresh: 0 };
+    const S0 = this.shift, vip = !!S0 && !S0.critic && this.level() >= 2 && S0.t < DINER.shift * 0.66 && S0.t > 45 && Math.random() < 0.5;
+    if (vip) S0.critic = true;
+    const n = vip ? 1 : Math.random() < 0.35 ? 2 : 1, menu = this.menu().filter((k) => !DISHES[k].fish || this.data.larder.fish > this.reservedFish()), sp = this.special();
+    const party = { T, guests: [], phase: 'arrive', pat: 1, max: 1, dishes: [], got: [], eatT: 0, value: 0, tips: 0, fresh: 0, vip };
+    if (vip) { const m2 = menu.slice().sort((a, b) => DISHES[b].price - DISHES[a].price); party.dishes.push(m2[0]); this.game.toast(null, '🎩 A food critic from the Coast Gazette has just walked in. Impress them!', 'big'); this.game.audio.sfx('chime'); }
     for (let k = 0; k < n; k++) {
       const dish = Math.random() < 0.3 && menu.includes(sp) ? sp : menu[Math.floor(Math.random() * menu.length)];
       party.dishes.push(dish);
       const info = travellerLook(Math.floor(Math.random() * 1e6));
+      if (vip) Object.assign(info.look, { outfit: 'formal', primaryColor: 'plum', secondaryColor: 'ivory', hat: 'tophat', hatColor: 'plum', accessory: ['glasses'] });
       const ch = createCharacter({ ...info.look, name: info.name }); this.root.add(ch.root);
       const side = n === 1 ? (Math.random() < 0.5 ? -1 : 1) : (k ? 1 : -1), cx = T.x + side * 0.95;
       const gst = { ch, anim: new Animator(ch), pos: new THREE.Vector3(DOOR[0] + (k ? 0.6 : 0), 0, DOOR[1] + k * 0.6), yaw: Math.PI, side, seat: { x: cx, z: T.z }, path: [{ x: 0, z: AISLE }, { x: cx, z: AISLE }, { x: cx, z: T.z }], seated: false, party };
@@ -267,10 +271,11 @@ export class Diner {
     T.plates.clear();
     if (angry) {
       T.party = null; T.bubble.visible = false;
-      if (S) { S.angry++; S.streak = 0; S.rep = Math.max(0, S.rep - 1); }
+      if (S) { S.angry++; S.streak = 0; S.rep = Math.max(0, S.rep - (party.vip ? 4 : 1)); }
       g.toast(null, '💢 A party gave up waiting and left.'); g.audio.sfx('tick');
     } else {
-      T.party = null; T.coins = Math.round(party.value + party.tips); T.coinG.visible = true;
+      T.party = null; T.coins = Math.round((party.value + party.tips) * (party.vip ? 3 : 1)); T.coinG.visible = true;
+      if (party.vip && S) { S.rep += 6; g.toast(null, '🎩 The critic leaves smiling: “A harbour gem.” Reputation +6, and a very generous tip.', 'big'); g.audio.sfx('discover'); }
       if (S) { S.served += party.guests.length; S.happy += party.guests.length; S.streak++; S.best = Math.max(S.best, S.streak); S.rep += party.guests.length + (party.fresh ? 1 : 0); S.tips += Math.round(party.tips); }
     }
     this.parties = this.parties.filter((q) => q !== party);
@@ -396,11 +401,11 @@ export class Diner {
     // parties
     for (const P of this.parties.slice()) {
       const T = P.T;
-      if (P.phase === 'arrive') { if (P.guests.every((x) => x.seated)) { P.phase = 'order'; P.max = 30 * this.patMul(); P.pat = 1; } }
+      if (P.phase === 'arrive') { if (P.guests.every((x) => x.seated)) { P.phase = 'order'; P.max = (P.vip ? 24 : 30) * this.patMul(); P.pat = 1; } }
       else if (P.phase === 'order' || P.phase === 'food') {
         P.pat -= dt / P.max;
         if (P.pat <= 0) { this.leave(P, true); continue; }
-        drawBubble(T.bubble, P.phase === 'order' ? '❗' : this.wants(P).map((k) => DISHES[k].emoji).join(''), P.pat, P.pat < 0.25 ? 'bad' : '');
+        drawBubble(T.bubble, P.phase === 'order' ? (P.vip ? '🎩❗' : '❗') : (P.vip ? '🎩' : '') + this.wants(P).map((k) => DISHES[k].emoji).join(''), P.pat, P.pat < 0.25 ? 'bad' : '');
       } else if (P.phase === 'eat') {
         P.eatT -= dt; drawBubble(T.bubble, '😋', null, 'ready');
         for (const gst of P.guests) if (!gst.anim.action && Math.random() < dt * 0.5) gst.anim.play('nod', 0.6);

@@ -62,12 +62,12 @@ without pausing the other. One simulation runs the whole world.
 
 ## The vertical slice
 
-* Two playable characters (June Vale – explorer, Otis Marlowe – builder) who share one world, money and property.
+* Two playable characters (June Vale – explorer, Otis Rafewe – builder) who share one world, money and property.
 * **Brightwater** – the inherited house and expandable workshop: research desk, fabricator, forge, garage bay,
   habitat pen, courier office, glow garden and two house renovations, all visibly built on the property.
 * **Glow Garden**: three beds to plant (Glowberries, Glowmoss, Honeyclover → honey, slow Lanternblooms), water once a
   day – rain does it for you – and harvest. Crops visibly sprout, grow and ripen each morning; soil darkens when watered.
-  Lanternblooms brew Lanternbloom Tea (Charm: friendship grows twice as fast) and are Juno's and Marlo's favourite gift.
+  Lanternblooms brew Lanternbloom Tea (Charm: friendship grows twice as fast) and are Juno's and Rafe's favourite gift.
 * **Build mode** (D-pad ↓ → 🔨 Build mode, or the device's Build tab): either player places things anywhere outdoors.
   A ghost shows the piece in front of you, green if it fits and red with the reason if not (road, water, steep, in the
   way). LB/RB change piece, D-pad ←→ turn, ↓ catalogue, X place, Y pick up (full refund), B done. Everything is saved.
@@ -311,7 +311,7 @@ without pausing the other. One simulation runs the whole world.
   grows with your streak.
 * **Community Park** (`sim/park.js`, `sim/courts.js`): a levelled green east of the harbour road, through a signed
   gate, with paths to everything:
-  * **Tennis and pickleball courts.** Talk to Marlo (tennis, first to 5) or Dot (pickleball, first to 7), or use
+  * **Tennis and pickleball courts.** Talk to Rafe (tennis, first to 5) or Dot (pickleball, first to 7), or use
     the court sign. You play the west side: run to the glowing ring where the ball will land, press Interact to
     swing, and move sideways as you hit to steer the shot. Two bounces, out, or into the net loses the point.
     Winning pays ◈50 / ◈40 for the first win of the day. In co-op the second player can take the far side.
@@ -322,6 +322,21 @@ without pausing the other. One simulation runs the whole world.
   * **Swings** (jump to leap off), an **ice-cream kiosk** (◈6, restores two hearts), benches and flowerbeds.
   * The Cozy tab lists court wins and animal friendships, and the Cozy Card can ask for a match, petting three
     animals, a go on the swings or an ice cream.
+* **House upgrades** (`sim/homedecor.js`): furniture that does things, in any house you own:
+  * **Kitchen:** a range cooker (cook anywhere), an icebox (opens the shared pantry) and kitchen counters.
+  * **Rooms:** wall sections and doorway arches to divide a house into rooms.
+  * **Bath:** a claw-foot bath (a soak restores health and gives "well rested" once a day) and a washstand.
+  * **Living:** a television, a wardrobe (change outfits in any house), a bunk bed (sleep), and bookcases you can
+    read from.
+  * **Sitting:** sofas, armchairs, chairs, poufs and window seats can be sat on; two players share a sofa.
+  * **Dinner parties:** a long dining table lets you invite three residents once a day (serve two cooked meals or
+    order in for ◈60). They gather, comment on the house and leave as better friends; a better-furnished house earns
+    more friendship.
+  * **Trophy cabinet:** shows cups for eight achievements (court wins, a three-star shift, the star chart, animal
+    friends, Cozy Cards, owning houses, the Moonscale).
+* **Tidewater critic:** from "Neighbourhood spot" up, a food critic may visit once per shift. They order the
+  priciest dish, wait less, pay triple and add reputation if served; reputation drops if they leave.
+* **Playground:** the park also has a slide and a roundabout that both players can ride.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map

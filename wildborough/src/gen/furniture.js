@@ -473,3 +473,85 @@ F.paddle = (g, c) => {
   part(g, roundedBox(0.24, 0.3, 0.025, 0.07), M('enamel', c.color || 'teal'), { p: [0, 0.31, 0] });
   part(g, roundedBox(0.16, 0.2, 0.03, 0.05), M('enamel', 'butter'), { p: [0, 0.31, 0] });
 };
+// ---------- house upgrades: kitchen, bath, rooms, trophies ----------
+F.range = (g, c) => { // enamel range cooker
+  part(g, roundedBox(1.1, 0.9, 0.62, 0.07), M('enamel', c.color || 'cream'), { p: [0, 0.45, 0] });
+  part(g, roundedBox(1.14, 0.05, 0.66, 0.02), M('darkMetal'), { p: [0, 0.92, 0] });
+  for (const x of [-0.28, 0.28]) { part(g, torus(0.14, 0.022, 6, 16), M('ink'), { p: [x, 0.95, 0.02], r: [Math.PI / 2, 0, 0] }); part(g, roundedBox(0.44, 0.4, 0.03, 0.05), M('enamel', c.color || 'cream'), { p: [x, 0.42, 0.31] }); part(g, roundedBox(0.3, 0.03, 0.04, 0.012), M('brass'), { p: [x, 0.66, 0.34] }); }
+  part(g, roundedBox(1.1, 0.5, 0.06, 0.04), M('enamel', c.color || 'cream'), { p: [0, 1.2, -0.28] });
+  part(g, lathe([[0.001, 0], [0.13, 0], [0.15, 0.14], [0.001, 0.14]], 14, 'saucepan'), M('brass'), { p: [0.28, 0.95, 0.02] });
+  for (let i = 0; i < 4; i++) part(g, cyl(0.03, 0.03, 0.04, 8), M('brass'), { p: [-0.36 + i * 0.24, 0.8, 0.33], r: [Math.PI / 2, 0, 0] });
+};
+F.fridge = (g, c) => {
+  part(g, roundedBox(0.8, 1.75, 0.68, 0.14), M('enamel', c.color || 'mint'), { p: [0, 0.9, 0] });
+  part(g, roundedBox(0.76, 0.02, 0.02, 0.008), M('ink'), { p: [0, 1.25, 0.345] });
+  part(g, roundedBox(0.04, 0.34, 0.05, 0.02), M('brass'), { p: [0.28, 1.5, 0.37] }); part(g, roundedBox(0.04, 0.5, 0.05, 0.02), M('brass'), { p: [0.28, 0.85, 0.37] });
+  part(g, roundedBox(0.2, 0.1, 0.02, 0.03), M('brass'), { p: [-0.18, 1.56, 0.345] });
+};
+F.counter2 = (g, c) => { // kitchen counter with a worktop
+  part(g, roundedBox(1.2, 0.86, 0.6, 0.06), M('enamel', c.color || 'sage'), { p: [0, 0.43, 0] });
+  part(g, roundedBox(1.26, 0.06, 0.66, 0.03), M('wood', 'honey'), { p: [0, 0.89, 0] });
+  for (const x of [-0.3, 0.3]) { part(g, roundedBox(0.52, 0.56, 0.03, 0.04), M('enamel', c.color || 'sage'), { p: [x, 0.4, 0.3] }); part(g, sphere(0.03, 8, 6), M('brass'), { p: [x * 0.4, 0.5, 0.33] }); }
+};
+F.wardrobeF = (g, c) => {
+  part(g, roundedBox(1.2, 2.0, 0.55, 0.08), M('wood', c.color || 'rust'), { p: [0, 1.0, 0] });
+  for (const x of [-0.29, 0.29]) { part(g, roundedBox(0.52, 1.7, 0.03, 0.05), M('wood', c.color || 'rust'), { p: [x, 1.05, 0.28] }); part(g, sphere(0.035, 8, 6), M('brass'), { p: [x * 0.2, 1.05, 0.31] }); }
+  part(g, roundedBox(1.28, 0.08, 0.6, 0.03), M('brass'), { p: [0, 2.02, 0] });
+};
+F.bathtub = (g, c) => {
+  part(g, sphere(0.5, 20, 12), M('enamel', c.color || 'teal'), { p: [0, 0.5, 0], s: [0.9, 0.6, 1.75] });
+  part(g, torus(0.44, 0.045, 8, 28), M('porcelain', 'white'), { p: [0, 0.71, 0], r: [Math.PI / 2, 0, 0], s: [1, 1.95, 1] });
+  part(g, cyl(0.38, 0.38, 0.02, 20), M('glass', '#BFE3E0'), { p: [0, 0.7, 0], s: [1, 1, 1.9], cast: false });
+  for (const [x, z] of [[-0.3, 0.6], [0.3, 0.6], [-0.3, -0.6], [0.3, -0.6]]) part(g, sphere(0.08, 8, 6), M('brass'), { p: [x, 0.08, z], s: [1, 1, 1.3] });
+  part(g, cyl(0.02, 0.02, 0.5, 6), M('brass'), { p: [0, 0.95, -0.82] }); part(g, torus(0.08, 0.02, 6, 12, Math.PI), M('brass'), { p: [0, 1.2, -0.74], r: [0, Math.PI / 2, 0] });
+  for (let i = 0; i < 5; i++) part(g, sphere(0.07 + (i % 2) * 0.03, 8, 6), M('porcelain', 'white'), { p: [-0.15 + (i % 3) * 0.14, 0.74, -0.3 + i * 0.17], cast: false });
+};
+F.washstand = (g, c) => {
+  part(g, roundedBox(0.7, 0.8, 0.45, 0.05), M('wood', c.color || 'cream'), { p: [0, 0.4, 0] });
+  part(g, lathe([[0.001, 0], [0.1, 0], [0.24, 0.12], [0.25, 0.14], [0.001, 0.14]], 16, 'basin'), M('porcelain', 'white'), { p: [0, 0.8, 0.02] });
+  part(g, cyl(0.015, 0.015, 0.16, 6), M('brass'), { p: [0, 0.9, -0.16] });
+  part(g, roundedBox(0.5, 0.6, 0.03, 0.2), M('glass', 'sky'), { p: [0, 1.5, -0.2] }); part(g, torus(0.3, 0.02, 6, 20), M('brass'), { p: [0, 1.5, -0.2], s: [0.86, 1.02, 1] });
+};
+F.tv = (g, c) => {
+  part(g, roundedBox(1.0, 0.5, 0.42, 0.05), M('wood', 'clay'), { p: [0, 0.25, 0] });
+  part(g, roundedBox(0.8, 0.6, 0.4, 0.1), M('enamel', c.color || 'teal'), { p: [0, 0.82, 0] });
+  const sc = part(g, roundedBox(0.56, 0.42, 0.02, 0.08), glowM('#CFE6EC', 'tvscreen'), { p: [-0.07, 0.83, 0.2], cast: false }); sc.userData.tick = true;
+  for (let i = 0; i < 3; i++) part(g, cyl(0.03, 0.03, 0.03, 8), M('brass'), { p: [0.31, 0.95 - i * 0.12, 0.21], r: [Math.PI / 2, 0, 0] });
+  for (const s of [-1, 1]) part(g, cyl(0.008, 0.008, 0.5, 5), M('brass'), { p: [s * 0.12, 1.33, 0], r: [0, 0, s * -0.5] });
+};
+F.diningTable = (g, c) => {
+  part(g, roundedBox(2.4, 0.08, 1.05, 0.04), M('wood', c.color || 'honey'), { p: [0, 0.78, 0] });
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) part(g, cyl(0.05, 0.04, 0.76, 8), M('wood', c.color || 'honey'), { p: [x * 1.05, 0.38, z * 0.4] });
+  part(g, roundedBox(1.6, 0.012, 0.4, 0.005), M('ceramic', 'cream'), { p: [0, 0.825, 0], cast: false });
+};
+F.partition = (g, c) => { // a free-standing wall section for making rooms
+  part(g, roundedBox(2.0, 2.7, 0.16, 0.04), M('porcelain', c.color || 'cream'), { p: [0, 1.35, 0] });
+  part(g, roundedBox(2.02, 0.26, 0.2, 0.03), M('enamel', c.color2 || 'teal'), { p: [0, 0.13, 0] });
+  part(g, roundedBox(2.02, 0.08, 0.2, 0.03), M('enamel', c.color2 || 'teal'), { p: [0, 2.7, 0] });
+};
+F.archway = (g, c) => { // a doorway to walk through, the same width as a wall section
+  for (const s of [-1, 1]) part(g, roundedBox(0.3, 2.7, 0.16, 0.04), M('porcelain', c.color || 'cream'), { p: [s * 0.85, 1.35, 0] });
+  part(g, roundedBox(2.0, 0.55, 0.16, 0.04), M('porcelain', c.color || 'cream'), { p: [0, 2.43, 0] });
+  part(g, torus(0.7, 0.05, 6, 20, Math.PI), M('enamel', c.color2 || 'teal'), { p: [0, 2.12, 0] });
+  for (const s of [-1, 1]) part(g, roundedBox(0.32, 0.26, 0.2, 0.03), M('enamel', c.color2 || 'teal'), { p: [s * 0.85, 0.13, 0] });
+};
+F.trophyCase = (g, c) => {
+  const m = M('wood', c.color || 'rust');
+  part(g, roundedBox(1.3, 0.6, 0.42, 0.05), m, { p: [0, 0.3, 0] });
+  part(g, roundedBox(1.3, 1.3, 0.06, 0.03), m, { p: [0, 1.25, -0.18] });
+  for (const s of [-1, 1]) part(g, roundedBox(0.06, 1.3, 0.42, 0.03), m, { p: [s * 0.62, 1.25, 0] });
+  for (const y of [1.2, 1.9]) part(g, roundedBox(1.24, 0.04, 0.4, 0.015), y > 1.5 ? m : M('glass', 'white'), { p: [0, y, 0] });
+  const cups = new THREE.Group(); cups.name = 'cups'; cups.userData.keep = true; g.add(cups);
+  for (let i = 0; i < 8; i++) {
+    const cup = new THREE.Group(); cup.position.set(-0.45 + (i % 4) * 0.3, i < 4 ? 0.62 : 1.24, 0.02); cup.visible = false; cups.add(cup);
+    part(cup, lathe([[0.07, 0], [0.07, 0.03], [0.02, 0.05], [0.02, 0.12], [0.08, 0.2], [0.09, 0.27], [0.001, 0.27]], 14, 'cup'), M('brass'));
+    part(cup, sphere(0.03, 8, 6), M('enamel', ['coral', 'teal', 'mustard', 'plum'][i % 4]), { p: [0, 0.3, 0] });
+  }
+};
+F.bunkBed = (g, c) => {
+  const m = M('wood', 'honey');
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) part(g, roundedBox(0.1, 2.0, 0.1, 0.03), m, { p: [x * 0.5, 1.0, z * 1.05] });
+  for (const y of [0.35, 1.3]) { part(g, roundedBox(1.0, 0.12, 2.1, 0.04), m, { p: [0, y, 0] }); part(g, roundedBox(0.92, 0.16, 2.0, 0.06), M('porcelain', 'cream'), { p: [0, y + 0.13, 0] }); part(g, roundedBox(0.94, 0.1, 1.3, 0.05), M('ceramic', c.color || 'sky'), { p: [0, y + 0.2, 0.33] }); part(g, roundedBox(0.6, 0.12, 0.34, 0.06), M('porcelain', 'white'), { p: [0, y + 0.24, -0.75] }); }
+  for (let i = 0; i < 4; i++) part(g, roundedBox(0.36, 0.04, 0.05, 0.015), m, { p: [0.55, 0.5 + i * 0.26, 0.6] });
+  part(g, roundedBox(0.05, 0.3, 2.0, 0.02), m, { p: [-0.5, 1.6, 0] });
+};

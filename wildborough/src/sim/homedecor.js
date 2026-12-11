@@ -8,6 +8,10 @@ import { M } from '../render/materials.js';
 import { INTERIORS } from '../world/interiors.js';
 import { patternMat, WALL_PATTERNS, FLOOR_PATTERNS } from '../render/patterns.js';
 import { clamp, fmtMoney, fmtTime, pick } from '../core/util.js';
+import { createCharacter } from '../gen/character.js';
+import { Animator } from '../anim/animator.js';
+import { NPCS } from '../data/npcs.js';
+import { RECIPES } from '../data/recipes.js';
 
 // cat: catalogue tab · r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes
 // mount: 'wall' pieces snap to the nearest wall (y: default height, hw/hh: half width/height) · 'top' pieces need a
@@ -67,9 +71,22 @@ export const FURNITURE = {
   barCart: { cat: 'storage', borneo: true, name: 'Drinks trolley', icon: '🍸', cost: 260, r: 0.45, box: [0.42, 0.25, 0.9], colors: ['teal', 'coral', 'mustard', 'cream'] },
   lavaLamp: { cat: 'top', mount: 'top', borneo: true, name: 'Lava lamp', icon: '🫧', cost: 75, r: 0.1, colors: ['coral', 'sky', 'plum', 'mustard'] },
   neonSign: { cat: 'wall', mount: 'wall', borneo: true, name: 'Neon leaf sign', icon: '💡', cost: 240, y: 2.1, hw: 0.45, hh: 0.25, colors: ['coral', 'teal', 'mustard', 'plum'] },
+  // house upgrades: kitchen, bath, rooms
+  range: { cat: 'kitchen', borneo: true, name: 'Range cooker', icon: '🍳', cost: 420, r: 0.62, box: [0.57, 0.33, 1.0], colors: ['cream', 'teal', 'terracotta', 'midnight', 'sage'] },
+  fridge: { cat: 'kitchen', borneo: true, name: 'Icebox', icon: '🧊', cost: 380, r: 0.48, box: [0.42, 0.36, 1.8], colors: ['mint', 'cream', 'sky', 'blush', 'butter'] },
+  counter2: { cat: 'kitchen', name: 'Kitchen counter', icon: '🔪', cost: 160, r: 0.62, box: [0.62, 0.32, 0.95], top: 0.92, topBox: [0.55, 0.25, 0], colors: ['sage', 'cream', 'teal', 'terracotta', 'midnight'] },
+  diningTable: { cat: 'tables', borneo: true, name: 'Long dining table', icon: '🍽️', cost: 520, r: 1.0, box: [1.2, 0.53, 0.85], top: 0.83, topBox: [1.1, 0.42, 0], colors: ['honey', 'rust', 'clay', 'cream'] },
+  wardrobeF: { cat: 'storage', borneo: true, name: 'Wardrobe', icon: '👗', cost: 340, r: 0.65, box: [0.62, 0.3, 2.0], colors: ['rust', 'honey', 'cream', 'teal', 'midnight'] },
+  trophyCase: { cat: 'storage', borneo: true, name: 'Trophy cabinet', icon: '🏆', cost: 300, r: 0.68, box: [0.66, 0.24, 2.0], colors: ['rust', 'clay', 'honey', 'midnight'] },
+  bathtub: { cat: 'bath', borneo: true, name: 'Claw-foot bath', icon: '🛁', cost: 560, r: 0.85, box: [0.5, 0.9, 0.75], colors: ['teal', 'blush', 'midnight', 'sage', 'butter'] },
+  washstand: { cat: 'bath', name: 'Washstand', icon: '🪥', cost: 190, r: 0.42, box: [0.37, 0.25, 0.95], colors: ['cream', 'honey', 'teal', 'blush'] },
+  tv: { cat: 'tech', borneo: true, name: 'Valve television', icon: '📺', cost: 480, r: 0.55, box: [0.5, 0.24, 1.2], colors: ['teal', 'terracotta', 'mustard', 'cream', 'plum'] },
+  bunkBed: { cat: 'beds', borneo: true, name: 'Bunk bed', icon: '🛏️', cost: 620, r: 1.0, box: [0.55, 1.1, 2.0], colors: ['sky', 'coral', 'sage', 'mustard', 'plum'] },
+  partition: { cat: 'rooms', name: 'Wall section', icon: '🧱', cost: 60, r: 0.55, box: [1.0, 0.09, 2.7], colors: ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory'] },
+  archway: { cat: 'rooms', name: 'Doorway arch', icon: '🚪', cost: 80, r: 0.55, colors: ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory'] },
   catTree: { cat: 'pets', name: 'Cat tree', icon: '🐈', cost: 150, r: 0.5, box: [0.4, 0.4, 0.5], walk: true, colors: ['sand', 'cream', 'sage', 'blush', 'sky'] },
 };
-export const CATS = [['seating', '🛋️ Seating'], ['beds', '🛏️ Beds'], ['tech', '💻 Tech & games'], ['tables', '🍽️ Tables & desks'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['pets', '🐾 For pets']];
+export const CATS = [['seating', '🛋️ Seating'], ['beds', '🛏️ Beds'], ['tech', '💻 Tech & games'], ['tables', '🍽️ Tables & desks'], ['kitchen', '🍳 Kitchen'], ['bath', '🛁 Bath'], ['rooms', '🧱 Walls & doorways'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['pets', '🐾 For pets']];
 export const FURN_ORDER = CATS.flatMap(([c]) => Object.keys(FURNITURE).filter((t) => FURNITURE[t].cat === c));
 export const WALLS = ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory', 'sand', 'bone'];
 export const FLOORS = ['clay', 'sand', 'rust', 'honey', 'slate', 'cream', 'teal', 'plum'];
@@ -82,6 +99,13 @@ const pickMat = new THREE.MeshBasicMaterial({ color: '#F1D486', transparent: tru
 const TUNES = [[0, 4, 7, 12, 7, 4, 0], [7, 5, 4, 2, 0, 2, 4, 0], [0, 0, 7, 7, 9, 9, 7], [4, 7, 11, 12, 11, 7, 4, 7], [12, 11, 9, 7, 9, 7, 4, 0]];
 const NEWS = ['Fennel & Co. reports a run on pickling jars.', 'The Mayor reminds everyone that the fountain is not a bath.', 'Lost: one brass spanner, answers to nothing. Return to Oona.', 'A ship was seen off the far coast flying lantern flags.',
   'The café\'s scone of the week is cherry and cardamom.', 'Gardeners: the old almanac says sow your beans after the first warm rain.', 'Someone has been leaving tiny hats on the plaza statues. Police are baffled. We have no police.'];
+
+const first = (nm) => nm.replace(/^(Mayor|Professor) /, '').split(' ')[0];
+// seats you can sit on: how far forward of the piece's centre you sit
+const SEATS = { sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0 };
+const SHOWS = ['“Kettle & Crumb”: tonight the judges taste eleven identical scones.', '“Coast Watch”: forty minutes of a lighthouse. You watch all of it.', 'The Valley Wireless film hour: a detective, a fog, a missing teapot.', '“Mossback Derby” highlights. The winner crossed the line on Tuesday.', 'A cooking show. Now you\'re hungry.', '“Antiques Up the Lane”: someone\'s gravy boat turns out to be priceless.', 'The weather, read very slowly by a man in a jumper.'];
+const BOOKS = [['The Humming Valley', 'Marguerite\'s margin notes argue with the author on every page.'], ['A Field Guide to Small Brown Birds', 'All of them are, apparently, different.'], ['Forty Soups', 'Soup thirty-one is just soup twelve with a hat on.'], ['The Lighthouse Keeper\'s Almanac', 'Tide tables, and a surprisingly moving chapter about fog.'], ['Glaze & Kiln', 'How the old potters got that particular teal.'], ['The Spire Singers', 'A novel. Everyone is in love with the wrong person until chapter nine.'], ['Knots for Every Occasion', 'You learn one and immediately forget it.'], ['Letters from the Far Coast', 'Somebody\'s aunt had a much more exciting life than they let on.']];
+const PARTY_LINES = { low: ['It\'s… cosy! Very roomy. Lots of floor.', 'You\'ll have it lovely in no time.'], mid: ['What a charming room. Is that new?', 'I could get used to evenings here.'], high: ['I\'m telling everyone about this house.', 'Every corner has something to look at. Wonderful.', 'This is the best-dressed room in the valley.'] };
 
 export class HomeDecor {
   constructor(game, id = 'home') {
@@ -130,11 +154,13 @@ export class HomeDecor {
       it.cols.push(this.game.world.col.add(def.round ? { type: 'circle', x: o.x + rec.x, z: o.z + rec.z, r: Math.max(hx, hz), y0: -1, y1: h, loc: this.id, homeFurn: rec.id, walkable: !!def.walk }
         : { type: 'box', x: o.x + rec.x, z: o.z + rec.z, hx, hz, rot: rec.rot, y0: -1, y1: h, loc: this.id, homeFurn: rec.id, walkable: !!def.walk }));
     }
-    const use = { computer: 'Use the computer · Borneo', fireplace: 'Warm your hands', fourPoster: 'Sleep in the four-poster', arcade: 'Play Glowball', barCart: 'Mix a fizzy drink', windowSeat: 'Sit and look outside', piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
+    if (rec.t === 'archway') for (const sd of [-1, 1]) it.cols.push(this.game.world.col.add({ type: 'circle', x: o.x + rec.x + Math.cos(rec.rot) * sd * 0.85, z: o.z + rec.z - Math.sin(rec.rot) * sd * 0.85, r: 0.17, y0: -1, y1: 2.7, loc: this.id, homeFurn: rec.id }));
+    const use = { sofa: 'Sit on the sofa', sectional: 'Sit on the sofa', armchair: 'Sit in the armchair', chair: 'Sit down', pouf: 'Sit on the pouf', range: 'Cook at the range', fridge: 'Open the icebox', wardrobeF: 'Open the wardrobe', bathtub: 'Have a soak', washstand: 'Wash your face', tv: 'Watch the television', diningTable: 'Host a dinner party', trophyCase: 'Look at your trophies', bunkBed: 'Sleep in the bunk', bookcase: 'Read a book', computer: 'Use the computer · Borneo', fireplace: 'Warm your hands', fourPoster: 'Sleep in the four-poster', arcade: 'Play Glowball', barCart: 'Mix a fizzy drink', windowSeat: 'Sit and look outside', piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
     const reach = def.mount === 'wall' ? 1.2 : def.mount === 'top' ? 0.6 : 0.9;
-    if (use) this.game.interactions.add({ id: 'hf' + this.id + rec.id, loc: this.id, pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: () => (rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
+    if (use) this.game.interactions.add({ id: 'hf' + this.id + rec.id, loc: this.id, pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: (p) => (SEATS[rec.t] !== undefined && p.emote === 'bench' ? null : rec.t === 'diningTable' && this.partyOn ? null : rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
     obj.traverse((m) => { if (m.userData.swing || m.userData.spinY || m.userData.swim || m.userData.tick) (it.anim || (it.anim = [])).push(m); if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex() > 0 && (rec.t === 'tableLamp' || rec.t === 'candles')) (it.glow || (it.glow = [])).push(m); });
     if (it.glow && rec.off) for (const m of it.glow) m.visible = false;
+    if (rec.t === 'trophyCase') this.showTrophies(it);
     this.items.set(rec.id, it);
     return it;
   }
@@ -194,13 +220,90 @@ export class HomeDecor {
       for (const q of home) { q.rec.needs.fun = Math.min(1, q.rec.needs.fun + 0.3); if (P.daily(q.rec, 'toy', p.slot)) P.addBond(q, p.slot, 1); q.goal = null; q.state = q.rec.look.kind === 'cat' ? 'pounce' : 'happy'; q.stateT = 2; q.zoom = 2; }
       g.toast(p, `You toss a toy out. ${home.map((q) => q.rec.name).join(' and ')} pounce${home.length > 1 ? '' : 's'} on it. ♥`);
     }
+    else if (SEATS[t] !== undefined) { this.sit(p, it); if (t === 'windowSeat') g.toast(p, `🪟 ${pick(Math.random, ['Clouds drift over the valley.', 'A gull glides past the window.', 'You watch the light change for a while.', 'Somewhere a dog is barking at a leaf.'])}`); return; }
+    else if (t === 'range') { g.kitchen.open(p); return; }
+    else if (t === 'fridge') { g.pantry.open(p); return; }
+    else if (t === 'wardrobeF') { g.wardrobe.open(p); return; }
+    else if (t === 'bunkBed') { g.economy.sleep(p); return; }
+    else if (t === 'diningTable') { this.partyMenu(p, it); return; }
+    else if (t === 'bathtub') {
+      A.burst(0.7, { vol: 0.05, freq: 900 }); p.rec.health = p.rec.maxHealth; p.ch.face.expression = 'happy'; p.exprT = 3;
+      const k = 'bath' + p.slot; if (this.data[k] !== g.state.day) { this.data[k] = g.state.day; g.kitchen && g.kitchen.buff(p, 'rested', 3); g.toast(p, '🛁 A long soak with far too many bubbles. You feel wonderful (well rested for 3 hours).'); } else g.toast(p, '🛁 Another soak. Your fingers have gone wrinkly.');
+    }
+    else if (t === 'washstand') { A.sfx('pickup'); p.ch.face.expression = 'happy'; p.exprT = 2; g.toast(p, '🪥 Fresh as a daisy.'); }
+    else if (t === 'tv') { A.burst(0.3, { vol: 0.04, freq: 1500 }); g.toast(p, `📺 ${pick(Math.random, SHOWS)}`); }
+    else if (t === 'bookcase') {
+      const b = pick(Math.random, BOOKS); p.anim.play('think', 1.6); A.sfx('tick');
+      g.toast(p, `📖 “${b[0]}” – ${b[1]}`);
+      const k = 'read' + p.slot; if (this.data[k] !== g.state.day) { this.data[k] = g.state.day; g.skills && g.skills.gain(p, 'explorer', 2); }
+    }
+    else if (t === 'trophyCase') { const T = this.trophies(), got = T.filter((x) => x[1]); this.showTrophies(it); A.sfx(got.length ? 'chime' : 'tick'); g.toast(p, got.length ? `🏆 ${got.length}/${T.length}: ${got.map((x) => x[0]).join(' · ')}` : '🏆 Empty shelves, for now. Win a match, earn three stars at Tidewater, finish the star chart…'); const next = T.find((x) => !x[1]); if (next && got.length) g.toast(p, `Next: ${next[0]} – ${next[2]}`); }
     else if (t === 'computer') { if (g.borneo) g.borneo.open(p, this.id); return; }
     else if (t === 'fourPoster') { g.economy.sleep(p); return; }
     else if (t === 'fireplace') { g.toast(p, '🔥 The fire crackles. Toasty.'); A.burst(0.6, { vol: 0.05, freq: 600 }); for (const q of g.players) if (q && q.loc === this.id && this.data.fireDay !== g.state.day) g.kitchen && g.kitchen.buff(q, 'rested', 2); this.data.fireDay = g.state.day; }
     else if (t === 'arcade') { const sc = 100 * Math.floor(1 + Math.random() * 60); const best = this.data.arcade || 0; [0, 4, 7, 12].forEach((s2, i) => A.tone(523 * 2 ** (s2 / 12), 0.12, { type: 'square', vol: 0.05, delay: i * 0.09 })); g.toast(p, sc > best ? `🕹️ Glowball: ${sc} – new high score!` : `🕹️ Glowball: ${sc} (best ${best})`); if (sc > best) this.data.arcade = sc; p.anim.play('tinker', 1.5); }
     else if (t === 'barCart') { g.toast(p, '🍸 Fizzy elderflower, two straws. Cheers!'); A.sfx('pickup'); }
-    else if (t === 'windowSeat') { g.toast(p, `🪟 ${pick(Math.random, ['Clouds drift over the valley.', 'A gull glides past the window.', 'You watch the light change for a while.', 'Somewhere a dog is barking at a leaf.'])}`); }
     else if (t === 'fishTank') { g.toast(p, '🐠 The fish does a happy little loop.'); it.fed = 2; A.sfx('tick'); }
+  }
+  /** Sit on a sofa, chair or pouf (two can share a sofa). Moving stands you up again. */
+  sit(p, it) {
+    const o = this.home.origin, r = it.rec, wide = r.t === 'sofa' || r.t === 'sectional', lat = wide ? (p.slot ? 0.45 : -0.45) : 0, f = SEATS[r.t];
+    const cs = Math.cos(r.rot), sn = Math.sin(r.rot);
+    this.game.cozy.sitAt(p, { x: o.x + r.x + cs * lat + sn * f, z: o.z + r.z - sn * lat + cs * f, rot: r.rot, y: 0, out: 1.0 }, it.cols[0]);
+  }
+  /** Trophies shown in the trophy cabinet: [name, earned, how]. */
+  trophies() {
+    const st = this.game.state, pk = st.park || {}, w = pk.wins || {}, cz = st.cozy || {}, dn = st.diner || {}, an = Object.values(pk.animals || {});
+    return [
+      ['🎾 Court Cup', (w.tennis || 0) > 0, 'beat Rafe at tennis'], ['🏓 Paddle Plate', (w.pickle || 0) > 0, 'beat Dot at pickleball'],
+      ['🍲 Three-Star Shift', (dn.bestStars || 0) >= 3, 'earn three stars in a Tidewater shift'], ['🧡 Cozy Ribbon', (cz.cards || 0) >= 5, 'finish five Cozy Cards'],
+      ['🔭 Star Chart', Object.keys(cz.stars || {}).length >= 12, 'find all twelve constellations'], ['🐑 Friend of the Paddock', an.length >= 10 && an.every((a) => a.love >= 3), 'befriend every animal at the park'],
+      ['🏡 Landlord\'s Key', Object.keys((st.houses || {}).owned || {}).length >= 2, 'own two more houses'], ['🐟 Moonscale Mount', !!(st.fishLog && st.fishLog.moonscale), 'catch the Moonscale'],
+    ];
+  }
+  showTrophies(it) { const T = this.trophies(); it.obj.traverse((m) => { if (m.name === 'cups') m.children.forEach((c, i) => (c.visible = !!(T[i] && T[i][1]))); }); }
+  // ------------------------------------------------------------ dinner parties
+  partyMenu(p, it) {
+    const g = this.game, d = this.data, h = g.state.hour;
+    if (!this.owned()) return;
+    if (this.partyOn) { g.toast(p, 'The party is in full swing.'); return; }
+    if (d.partyDay === g.state.day) { g.toast(p, 'One dinner party a day is plenty. The washing-up alone…'); return; }
+    if (h < 10 || h >= 22) { g.toast(p, 'Guests come between 10 in the morning and 10 at night.'); return; }
+    const meals = Object.keys(RECIPES).reduce((a, k) => a + g.kitchen.have(p, k), 0);
+    p.dialog = { kind: 'shop', title: 'Dinner party', sub: this.D.name, sel: 0, text: 'Invite three residents round. They stay for a little while, admire the house, and leave as better friends. The nicer the house, the more they enjoy it.', options: [
+      { label: `🍲 Serve two meals from your kitchen (you have ${meals})`, disabled: meals < 2, fn: () => { let n = 2; for (const k of Object.keys(RECIPES)) while (n > 0 && g.kitchen.have(p, k) > 0) { if (g.pantry && g.pantry.count(k) > 0) g.pantry.put(k, -1); else p.give(k, -1); n--; } g.dialogue.close(p); this.startParty(p, it); } },
+      { label: `🥖 Order in from Crumb Bakery · ${fmtMoney(60)}`, disabled: g.state.funds < 60, fn: () => { g.state.funds -= 60; g.dialogue.close(p); this.startParty(p, it); } },
+      { label: 'Not today', fn: () => g.dialogue.close(p) }] };
+  }
+  startParty(p, it) {
+    const g = this.game, r = it.rec, cs = Math.cos(r.rot), sn = Math.sin(r.rot);
+    const pool = NPCS.map((n) => [n, g.npcs.rec(n.id).friendship[p.slot] + Math.random() * 0.9]).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
+    const spots = [[-0.75, 1.0], [0.75, 1.0], [0, -1.0]];
+    const guests = pool.map((n, i) => {
+      const ch = createCharacter({ ...n.look, name: n.name }), [lx, lz] = spots[i];
+      const x = r.x + cs * lx + sn * lz, z = r.z - sn * lx + cs * lz;
+      ch.root.position.set(x, 0, z); ch.root.rotation.y = Math.atan2(r.x - x, r.z - z); this.root.add(ch.root);
+      return { n, ch, anim: new Animator(ch), t: 1 + i * 1.3 };
+    });
+    this.partyOn = { guests, t: 0, said: 0, host: p };
+    this.data.partyDay = g.state.day; this.data.parties = (this.data.parties || 0) + 1;
+    g.audio.sfx('chime'); g.banner(null, '🍽️ Dinner party', `${guests.map((x) => first(x.n.name)).join(', ')} have come round to ${this.D.name}.`);
+  }
+  updateParty(dt) {
+    const g = this.game, P = this.partyOn; P.t += dt;
+    const rate = g.houses ? g.houses.rate(this.id) : { stars: 3 }, tier = rate.stars >= 4 ? 'high' : rate.stars >= 2.5 ? 'mid' : 'low';
+    for (const x of P.guests) {
+      x.t -= dt; if (x.t < 0) { x.t = 2.5 + Math.random() * 3; const a = pick(Math.random, ['gesture', 'nod', 'celebrate', 'gesture', 'think']); x.anim.play(a, a === 'celebrate' ? 1.2 : 1); x.ch.face.expression = a === 'celebrate' ? 'laugh' : 'happy'; }
+      x.anim.update(dt, { state: 'loco', speed: 0, grounded: true, talking: x.t > 2 });
+    }
+    if (P.said < 2 && P.t > 5 + P.said * 8) { const x = P.guests[P.said % P.guests.length]; P.said++; g.toast(null, `${first(x.n.name)}: “${pick(Math.random, PARTY_LINES[tier])}”`); }
+    if (P.t > 24) {
+      const amt = tier === 'high' ? 3 : tier === 'mid' ? 2 : 1;
+      for (const x of P.guests) { this.root.remove(x.ch.root); for (const q of g.players) if (q && q.loc === this.id) g.npcs.befriend(x.n.id, q.slot, amt); }
+      this.partyOn = null; g.audio.sfx('discover');
+      g.toast(null, `🍽️ A lovely evening. ${P.guests.map((x) => first(x.n.name)).join(', ')} head home as better friends${tier === 'high' ? ' – they adored the house' : ''}.`, 'big');
+      if (g.cozy) g.cozy.tick('party');
+    }
   }
   // ------------------------------------------------------------ decorating mode (p.build with home: true)
   // Floor pieces stand on a quarter-metre grid; rugs go under things; wall pieces snap to the wall you face
@@ -502,6 +605,7 @@ export class HomeDecor {
   }
   update(dt) {
     const anyHome = this.game.players.some((p) => p && p.loc === this.id);
+    if (this.partyOn) this.updateParty(dt);
     for (const it of this.items.values()) {
       if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
       if (anyHome && it.anim) for (const m of it.anim) {

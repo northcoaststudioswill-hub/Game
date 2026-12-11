@@ -140,6 +140,23 @@ export class Park {
       game.interactions.add({ id: 'swing' + i, pos: { x: sx, y: sy, z: sz + oz }, r: 1.7, prio: 0.3, label: (p) => (seat.rider || p.emote === 'swing' ? null : 'Have a go on the swing'), act: (p) => this.mount(p, seat) });
       return seat;
     });
+    // ---- slide + roundabout
+    const SLX = 33, SLZ = 92, sly = H(SLX, SLZ); this.slide = { x: SLX, z: SLZ, y: sly, riders: [] };
+    const sl = group(game.scene, { p: [SLX, sly, SLZ] });
+    for (const sd of [-1, 1]) { part(sl, cyl(0.06, 0.07, 2.5, 8), M('enamel', 'coral'), { p: [-0.25, 1.25, sd * 0.42] }); part(sl, cyl(0.05, 0.05, 2.7, 8), M('enamel', 'coral'), { p: [-1.0, 1.2, sd * 0.42], r: [0, 0, -0.42] }); part(sl, roundedBox(4.1, 0.34, 0.06, 0.03), M('enamel', 'mustard'), { p: [1.85, 1.3, sd * 0.42], r: [0, 0, -0.52] }); }
+    for (let i = 0; i < 6; i++) part(sl, roundedBox(0.3, 0.05, 0.8, 0.02), M('wood', 'honey'), { p: [-1.5 + i * 0.2, 0.35 + i * 0.36, 0] });
+    part(sl, roundedBox(0.9, 0.08, 0.9, 0.03), M('wood', 'honey'), { p: [0.0, 2.3, 0] });
+    part(sl, roundedBox(4.1, 0.06, 0.8, 0.02), M('enamel', 'butter'), { p: [1.85, 1.2, 0], r: [0, 0, -0.52], cast: false });
+    part(sl, roundedBox(0.8, 0.06, 0.8, 0.02), M('enamel', 'butter'), { p: [3.95, 0.17, 0], cast: false });
+    col.add({ type: 'box', x: SLX + 1.2, z: SLZ, hx: 2.6, hz: 0.5, y0: sly - 1, y1: sly + 1.0 });
+    game.interactions.add({ id: 'slide', pos: { x: SLX - 2.2, y: sly, z: SLZ }, r: 2.0, prio: 0.3, label: (p) => (p.emote === 'slide' ? null : 'Go down the slide'), act: (p) => { if (game.emotes) game.emotes.stop(p); p.emote = 'slide'; p.slideT = 0; this.slide.riders.push(p); p.ch.face.expression = 'laugh'; p.exprT = 3; game.audio.sfx('boing', p.pos); } });
+    const RX = 46.5, RZ = 87.5, ry = H(RX, RZ); this.round = { x: RX, z: RZ, y: ry, a: 0, w: 0, riders: [null, null] };
+    const rb = this.round.g = group(game.scene, { p: [RX, ry, RZ] });
+    part(rb, cyl(1.5, 1.5, 0.12, 28), M('enamel', 'teal'), { p: [0, 0.32, 0] }); part(rb, cyl(0.12, 0.16, 0.9, 10), M('brass'), { p: [0, 0.75, 0] });
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; part(rb, roundedBox(0.55, 0.13, 1.3, 0.04), M('enamel', i % 2 ? 'mustard' : 'coral'), { p: [Math.sin(a + 0.52) * 0.8, 0.326, Math.cos(a + 0.52) * 0.8], r: [0, a + 0.52, 0], cast: false }); if (i % 2 === 0) { part(rb, cyl(0.03, 0.03, 0.8, 6), M('brass'), { p: [Math.sin(a) * 1.35, 0.78, Math.cos(a) * 1.35] }); part(rb, cyl(0.025, 0.025, 1.35, 6), M('brass'), { p: [Math.sin(a) * 0.68, 1.16, Math.cos(a) * 0.68], r: [Math.PI / 2, 0, -a] }); } }
+    part(game.scene, cyl(0.2, 0.3, 0.3, 10), M('darkMetal'), { p: [RX, ry + 0.13, RZ] });
+    col.add({ type: 'circle', x: RX, z: RZ, r: 1.55, y0: ry - 1, y1: ry + 0.4 });
+    game.interactions.add({ id: 'roundabout', pos: { x: RX, y: ry, z: RZ }, r: 2.9, prio: 0.3, label: (p) => (p.emote === 'spin' || this.round.riders.every(Boolean) ? null : 'Hop on the roundabout'), act: (p) => { if (game.emotes) game.emotes.stop(p); const k = this.round.riders[0] ? 1 : 0; this.round.riders[k] = p; p.emote = 'spin'; p.spinT = 0; p.ch.face.expression = 'laugh'; p.exprT = 4; } });
     game.bus.on('newDay', () => { for (const an of this.animals) { const r = this.rec(an); if (r.love >= 3) r.ready = true; } });
   }
   get data() { const st = this.game.state; const d = st.park || (st.park = {}); d.animals = d.animals || {}; d.wins = d.wins || {}; d.played = d.played || {}; d.paid = d.paid || {}; return d; }
@@ -205,6 +222,25 @@ export class Park {
       } else { seat.th *= Math.max(0, 1 - dt * 0.8); }
       seat.piv.rotation.z = seat.th;
     }
+    // slide: up the ladder, a breath at the top, then down
+    const SL = this.slide;
+    for (const p of SL.riders.slice()) {
+      if (p.emote !== 'slide') { SL.riders = SL.riders.filter((q) => q !== p); continue; }
+      p.slideT += dt; const t = p.slideT; let x, y;
+      if (t < 1.0) { x = SL.x - 1.5 + t * 1.3; y = SL.y + 0.3 + t * 2.0; } else if (t < 1.5) { x = SL.x; y = SL.y + 2.34; } else { const k = Math.min(1, (t - 1.5) / 1.1), e = k * k * (2 - k); x = SL.x + 0.3 + e * 3.6; y = SL.y + 2.3 - e * 2.05; }
+      p.pos.set(x, y, SL.z); p.vel.set(0, 0, 0); p.yaw = Math.PI / 2; p.ch.root.position.set(x, y, SL.z); p.ch.root.rotation.y = Math.PI / 2;
+      if (t > 2.7) { p.emote = null; SL.riders = SL.riders.filter((q) => q !== p); p.pos.set(SL.x + 4.6, SL.y + 0.2, SL.z); p.anim.play('celebrate', 1.2); g.cozy && g.cozy.tick('slide'); }
+    }
+    // roundabout: spins up while anyone is aboard
+    const R = this.round, aboard = R.riders.some(Boolean);
+    R.w += ((aboard ? 2.6 : 0) - R.w) * Math.min(1, dt * (aboard ? 0.5 : 0.7)); R.a += R.w * dt; R.g.rotation.y = R.a;
+    R.riders.forEach((p, k) => {
+      if (!p) return;
+      if (p.emote !== 'spin') { R.riders[k] = null; p.pos.set(R.x + Math.sin(R.a + k * Math.PI) * 2.3, R.y + 0.2, R.z + Math.cos(R.a + k * Math.PI) * 2.3); return; }
+      p.spinT += dt; const a = R.a + k * Math.PI, x = R.x + Math.sin(a) * 1.05, z = R.z + Math.cos(a) * 1.05, y = R.y + 0.38 - 0.46 + 0.42;
+      p.pos.set(x, y, z); p.vel.set(0, 0, 0); p.yaw = a; p.ch.root.position.set(x, y, z); p.ch.root.rotation.y = a;
+      if (p.spinT > 6 && !p.spinDone) { p.spinDone = true; g.cozy && g.cozy.tick('swing'); }
+    });
     if (!near) return;
     // animals
     for (const an of this.animals) {
@@ -239,7 +275,7 @@ export class Park {
   rows() {
     const d = this.data, friends = this.animals.filter((an) => this.rec(an).love >= 3).length;
     return [
-      { head: 'Community park', label: `🎾 Tennis ${d.wins.tennis || 0} wins · 🏓 Pickleball ${d.wins.pickle || 0} wins`, sub: 'East of the harbour road. Talk to Marlo or Dot at the courts for a match.', fn: () => { for (const p of this.game.players) if (p) p.rec.pin = { x: COMMONS.hub[0], z: COMMONS.hub[1], name: 'Community Park' }; this.game.toast(null, '📍 Community Park pinned on your compass.'); } },
+      { head: 'Community park', label: `🎾 Tennis ${d.wins.tennis || 0} wins · 🏓 Pickleball ${d.wins.pickle || 0} wins`, sub: 'East of the harbour road. Talk to Rafe or Dot at the courts for a match.', fn: () => { for (const p of this.game.players) if (p) p.rec.pin = { x: COMMONS.hub[0], z: COMMONS.hub[1], name: 'Community Park' }; this.game.toast(null, '📍 Community Park pinned on your compass.'); } },
       { label: `🐑 Animal park · ${friends}/${this.animals.length} friends`, sub: this.animals.map((an) => `${an.name} ${'♥'.repeat(Math.floor(this.rec(an).love / 2)) || '·'}`).join('  ') },
     ];
   }

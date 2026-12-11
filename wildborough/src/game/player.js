@@ -164,8 +164,8 @@ export class Player {
     // ---- animation context (foot IK samples)
     const ctx = { speed: this.mode === 'swim' ? hs : hs, grounded: this.grounded || this.mode === 'swim', vy: this.vel.y, turn, crouch: this.windup > 0 ? 1 : 0, carry: !!this.carry || !!(this.dTray && this.dTray.length) };
     ctx.state = this.mode === 'swim' ? 'swim' : this.mode === 'glide' ? 'glide' : 'loco';
-    if (this.emote === 'sit') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
-    if (this.emote === 'bench' || this.emote === 'swing') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
+    if (this.emote === 'sit' || this.emote === 'slide') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
+    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
     if (this.grounded && this.loc === 'world' && hs < 3) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
       ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);

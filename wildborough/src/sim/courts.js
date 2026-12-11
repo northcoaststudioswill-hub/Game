@@ -13,7 +13,7 @@ import { part, group, roundedBox, cyl, sphere, torus } from '../gen/geo.js';
 import { clamp, dampAngle, fmtMoney } from '../core/util.js';
 
 export const COURT_TYPES = {
-  tennis: { name: 'Tennis', emoji: '🎾', netH: 0.95, grav: 8.5, T: 1.6, reach: 2.6, points: 5, prop: 'racket', ballR: 0.14, ballColor: '#D8E84A', surface: 'terracotta', apron: 'fern', opp: 'Marlo', aiSpeed: 5.2, err: 0.07, pay: 50, bounce: 0.74, service: 6.4,
+  tennis: { name: 'Tennis', emoji: '🎾', netH: 0.95, grav: 8.5, T: 1.6, reach: 2.6, points: 5, prop: 'racket', ballR: 0.14, ballColor: '#D8E84A', surface: 'terracotta', apron: 'fern', opp: 'Rafe', aiSpeed: 5.2, err: 0.07, pay: 50, bounce: 0.74, service: 6.4,
     look: { outfit: 'casual', primaryColor: 'white', secondaryColor: 'mint', hat: 'cap', hatColor: 'white', accessory: ['headband'] }, seed: 9101 },
   pickle: { name: 'Pickleball', emoji: '🏓', netH: 0.86, grav: 7.5, T: 1.3, reach: 2.3, points: 7, prop: 'paddle', ballR: 0.13, ballColor: '#F6C445', surface: 'sky', apron: 'pine', opp: 'Dot', aiSpeed: 4.0, err: 0.09, pay: 40, bounce: 0.6, service: 2.13,
     look: { outfit: 'casual', primaryColor: 'lilac', secondaryColor: 'butter', hat: 'sunhat', hatColor: 'butter', accessory: ['glasses'], animationPersonality: 'elderly' }, seed: 9202 },
