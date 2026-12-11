@@ -27,6 +27,13 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **The first fight (Dec 11 2026).** Moe's Doorbell Heist is the first time the Clank gang shows up, and it
+  taught nothing: the marker sat on the junkyard gate the whole fight, pointing back the way Kip came. Now, once
+  Kip's inside the fence, it points at the nearest Clank, and when only the Bulwark's left the objective says how
+  to beat it. Moe's tips show the real buttons, and the first time a Clank spots Kip one line says how to fight
+  back (once per save). Stomping was the advertised move and mostly missed: a scrapper's lunge carried it 4 m past
+  a jumping Kip. Now a lunge at an airborne Kip is a short low snap that leaves it under him, and the stomp window
+  is wider, so jumping is the answer to a lunge. `qa/bots/junkyard.txt` (10 checks) covers it.
 - **A smoother first ten minutes (Dec 11 2026).** I played a fresh game start to finish with a bot and
   full-page captures (HUD included), and fixed what got in the way:
   - **The end of the Opening Line was a pile-up.** The title card landed on two place cards, a score popup,

@@ -25,6 +25,15 @@ export class Missions {
     if (s.moe === 'active') {
       const left = e.enemies.filter((x) => x.alive).length;
       if (e.doorbell && !e.doorbell.got) return { text: 'Grab the Golden Doorbell!', at: e.doorbell.p.clone() };
+      // outside the fence the marker points at the gate; once Kip's in the yard it points at the nearest Clank
+      // (it used to sit on the gate the whole fight, pointing back the way he came)
+      const P = this.g.player.pos, inYard = P.z > 44 && P.z < 98 && P.x > -22 && P.x < 42;
+      if (inYard && left) {
+        let best = null, bd = 1e9;
+        for (const x of e.enemies) if (x.alive) { const d = x.p.distanceTo(P); if (d < bd) { bd = d; best = x; } }
+        const big = left === 1 && best.kind === 'bulwark';
+        return { text: big ? 'The big one: make it charge a wall, then pounce on it (or grind its spine)' : `Scrap the Clank gang (${left} left)`, at: best.p.clone().setY(best.p.y + 2) };
+      }
       return { text: `Scrap the Clank gang in the junkyard (${left} left)`, at: V3(10, 2, 45) };
     }
     if (s.moe === 'return') return { text: 'Return the Golden Doorbell to Moe', at: V3(-28, 2, -15) };
@@ -90,7 +99,7 @@ export class Missions {
           ['Moe Grubbins', 'Name\'s Moe. I collect doorbells. Rang every one myself. Two thousand, one hundred and nine of \'em.'],
           ['Moe Grubbins', 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel: my GOLDEN DOORBELL.'],
           ['Moe Grubbins', 'You and your bouncy little pal there look like trouble. Go be trouble at THEM. South, past the plaza.'],
-          ['Moe Grubbins', 'Bounce on their heads, spin \'em silly, chuck that ball at \'em. The big armored one? Make it hit a wall, then pounce.'],
+          ['Moe Grubbins', 'Bounce on their heads ({jump}), spin \'em silly ({trick}), or just ride right through \'em fast. The big armored one? Make it hit a wall, then pounce.'],
         ], () => { s.moe = 'active'; g.save(); g.hud.toast('Mission: Doorbell Heist'); });
       } else if (s.moe === 'active') {
         g.dialog([['Moe Grubbins', 'Still no doorbell? Junkyard\'s south. Big rusty fence. Can\'t miss it. I mean, you could. Don\'t.']]);

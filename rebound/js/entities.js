@@ -535,7 +535,11 @@ export class Entities {
         const target = e.home.clone().add(V3(Math.cos(a) * 3, 0, Math.sin(a) * 3));
         const dir = target.sub(e.p); dir.y = 0;
         e.vel.x = damp(e.vel.x, dir.x, 2, dt); e.vel.z = damp(e.vel.z, dir.z, 2, dt);
-        if (aggro) { e.state = 'chase'; this.g.audio.tone(800, 1200, 0.1, 'square', 0.05); }
+        if (aggro) {
+          e.state = 'chase'; this.g.audio.tone(800, 1200, 0.1, 'square', 0.05);
+          // the first time the gang spots Kip, one line on how to fight back (once per save)
+          if (!this.saveState.clankHint) { this.saveState.clankHint = true; this.g.hud.toast('CLANK! Jump on its head ({jump}), spin ({trick}), or ride through it at speed.', '', { front: true }); }
+        }
       } else if (e.state === 'chase') {
         e.vel.x = damp(e.vel.x, to.x * 4.2, 4, dt); e.vel.z = damp(e.vel.z, to.z * 4.2, 4, dt);
         if (d < 3.2) { e.state = 'windup'; e.st = 0.45; }
@@ -543,7 +547,7 @@ export class Entities {
       } else if (e.state === 'windup') {
         e.st -= dt; e.vel.multiplyScalar(Math.exp(-8 * dt));
         g.position.x = e.p.x + (Math.random() - 0.5) * 0.08;
-        if (e.st <= 0) { e.state = 'lunge'; e.st = 0.45; e.vel.set(to.x * 11, 4, to.z * 11); this.g.audio.tone(300, 600, 0.15, 'sawtooth', 0.06); }
+        if (e.st <= 0) { const up = pp.y - e.p.y > 0.8; e.state = 'lunge'; e.st = 0.45; e.vel.set(to.x * (up ? 3 : 11), up ? 3 : 4, to.z * (up ? 3 : 11)); /* Kip already in the air: it snaps low and short, and ends up under him (jumping is the answer to a lunge) */ this.g.audio.tone(300, 600, 0.15, 'sawtooth', 0.06); }
       } else if (e.state === 'lunge') {
         e.st -= dt; if (e.st <= 0) { e.state = 'recover'; e.st = 0.9; }
       } else if (e.state === 'recover') {
@@ -598,9 +602,19 @@ export class Entities {
     // contact with the player
     const dy = pp.y - e.p.y;
     const hd = Math.hypot(pp.x - e.p.x, pp.z - e.p.z);
+    // a stomp gets a wider window than a body hit: a scrapper lunges up under a jumping Kip, and coming down
+    // just past its head still reads as "I landed on it" (it used to need Kip within 1.2 m, and mostly missed)
+    const stompR = e.r + (e.kind === 'bulwark' ? 0.6 : 0.95);
+    if (hd < stompR && pl.vel.y < -1 && dy > e.h - 0.6 && dy < e.h + 1.0 && pl.state !== 'grind') {
+      pl.vel.y = pl.mode === 'rubber' ? 16 : 12; pl.state = 'air'; pl.doubleJumped = false; pl.pos.y = e.p.y + e.h + 0.05; pl.airT = 0;
+      this.hitEnemy(e, pl.mode === 'heavy' ? 3 : 1, pl.mode === 'heavy' ? 'Crushed' : 'Stomp', pp);
+      pl.kip.squash.kick(6);
+      return;
+    }
     if (hd < e.r + 0.5 && dy > -1.5 && dy < e.h + 0.6 && pl.state !== 'grind') {
       const att = pl.attack();
-      if (pl.vel.y < -1 && dy > e.h - 0.6) { // stomp
+      if (dy > e.h - 0.3 && pl.vel.y > 0) { // sailing up over its head: no hit either way
+      } else if (pl.vel.y < -1 && dy > e.h - 0.6) { // stomp
         pl.vel.y = pl.mode === 'rubber' ? 16 : 12; pl.state = 'air'; pl.doubleJumped = false; pl.pos.y = e.p.y + e.h + 0.05; pl.airT = 0;
         if (pl.mode === 'heavy') this.hitEnemy(e, 3, 'Crushed', pp);
         else this.hitEnemy(e, 1, 'Stomp', pp);
@@ -620,7 +634,7 @@ export class Entities {
   // ---------------------------------------------------------------- save/load
   applySave(s) {
     if (!s) return;
-    this.saveState = { got: s.got || {}, broken: s.broken || {}, dead: s.dead || {} };
+    this.saveState = { got: s.got || {}, broken: s.broken || {}, dead: s.dead || {}, clankHint: !!s.clankHint };
     for (const b of this.bolts) if (this.saveState.got[b.id]) b.got = true;
     for (const t of this.tapes) if (this.saveState.got[t.id]) { t.got = true; t.m.visible = false; }
     if (this.saveState.got.recover) { this.recover.got = true; this.recover.g.visible = false; }

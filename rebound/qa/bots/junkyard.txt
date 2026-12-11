@@ -1,0 +1,49 @@
+// The first fight (Moe's Doorbell Heist): the marker leads to the yard, then to the nearest Clank; the gang's
+// first sight of Kip posts one how-to line; the three ways it names (stomp, spin, ride through) all work.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game, P=g.player, E=g.entities, M=g.missions; const out=[];
+const ok=(c,w)=>{ out.push((c?'PASS ':'FAIL ')+w); return c; };
+const stickTo=(x,z,mag=1)=>{ const f=g.camRig.forward(), r=g.camRig.right(); const dx=x-P.pos.x, dz=z-P.pos.z, L=Math.hypot(dx,dz)||1; const wx=dx/L*mag, wz=dz/L*mag; return {lx:wx*r.x+wz*r.z, ly:-(wx*f.x+wz*f.z)}; };
+const fr=(st={})=>T.frame(st);
+const press=(b,hold=8,st={})=>{ T.set(b,true); for(let i=0;i<hold;i++) fr(st); T.set(b,false); fr(st); };
+const idle=(s)=>{ for(let i=0;i<s*60;i++) fr(); };
+const posted=[]; { const o=g.hud._post.bind(g.hud); g.hud._post=(t,k)=>{ posted.push(t); return o(t,k); }; } const tc=()=>posted.join(' | ')+' | '+(g.hud._toastQ||[]).map(q=>q[0]).join(' | ');
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+M.s.intro=1; g.firstday.s.done=true; g.firstday.on=false; M.s.moe='unseen';
+// Moe's advice shows the buttons
+T.place(-26,0.1,-15,-Math.PI/2,'foot'); idle(0.5); g.missions.talk?.('moe') ?? press('Y');
+let said=''; for(let n=0;n<12 && g.dlg;n++){ said+=document.getElementById('dialog')?.innerHTML||''; press('A',6); await sleep(0); }
+ok(M.s.moe==='active', 'Moe hands out the Doorbell Heist');
+ok(/Bounce on their heads/.test(said) && !/\{jump\}|\{trick\}/.test(said) && /class="gp/.test(said), "Moe's fight tips show the actual buttons");
+// outside the fence: the marker is the gate
+T.place(4,0.1,30,0,'board'); idle(0.3);
+let o=M.objective(); ok(o.at.z===45 && /in the junkyard/.test(o.text), `outside the yard the marker is the gate (${o.at.x},${o.at.z})`);
+// inside: the nearest Clank
+T.place(4,0.1,50,0,'board'); idle(0.2);
+o=M.objective(); const near=E.enemies.filter(e=>e.alive).sort((a,b)=>a.p.distanceTo(P.pos)-b.p.distanceTo(P.pos))[0];
+ok(Math.hypot(o.at.x-near.p.x,o.at.z-near.p.z)<0.5, `inside, the marker sits on the nearest Clank (${near.id})`);
+// the gang spots Kip: one hint, once
+
+for(let i=0;i<120 && !/CLANK!/.test(tc());i++) fr(stickTo(near.p.x,near.p.z,0.3));
+ok(/CLANK! Jump on its head/.test(tc()) && E.saveState.clankHint, 'first sight of the gang posts how to fight'+(/CLANK!/.test(tc())?'':' ['+tc().slice(-120)+'] hint '+E.saveState.clankHint+' q '+(g.hud._toastQ||[]).length+' hold '+(g.hud._hold||0).toFixed(1)));
+// ride through one at speed (board check)
+E.enemies.forEach(e=>{ if(e.kind==='scrapper'){ e.p.copy(e.home); e.vel.set(0,0,0); e.state='idle'; } }); const s0=E.enemies.find(e=>e.id==='e0'); s0.p.set(4,0,62); s0.vel.set(0,0,0); s0.state='idle';
+T.place(4,0.1,44,0,'board'); P.vel.set(0,0,12); let k; for(k=0;k<120 && s0.alive;k++) fr({...stickTo(s0.p.x,s0.p.z), rt:1});
+ok(!s0.alive, `riding through a scrapper at speed scraps it (${(k/60).toFixed(1)} s)`);
+// spin one (on foot)
+const s1=E.enemies.find(e=>e.id==='e1'); T.place(s1.p.x,0.1,s1.p.z-3,0,'foot'); idle(0.1);
+for(k=0;k<300 && s1.alive;k++){ const hd=Math.hypot(s1.p.x-P.pos.x,s1.p.z-P.pos.z); if(hd<2.2 && P.grounded) press('X',6,stickTo(s1.p.x,s1.p.z)); else fr(stickTo(s1.p.x,s1.p.z)); }
+ok(!s1.alive, `a spin scraps one (${(k/60).toFixed(1)} s)`);
+// stomp one
+const s2=E.enemies.find(e=>e.id==='e2'); s2.state='idle'; T.place(s2.p.x,0.1,s2.p.z-2.2,0,'foot'); idle(0.05);
+T.set('A',true); for(k=0;k<90 && s2.alive;k++){ if(k===12) T.set('A',false); fr(stickTo(s2.p.x,s2.p.z, Math.min(1,Math.hypot(s2.p.x-P.pos.x,s2.p.z-P.pos.z)))); } T.set('A',false);
+ok(!s2.alive, `a stomp on the head scraps one (${(k/60).toFixed(1)} s)`);
+// the hint doesn't come back
+E.enemies.forEach(e=>{ if(e.alive) e.state='idle'; }); idle(3); const before=(tc().match(/CLANK!/g)||[]).length;
+const s3=E.enemies.find(e=>e.id==='e3'); T.place(s3.p.x,0.1,s3.p.z-6,0,'foot'); idle(1);
+ok((tc().match(/CLANK!/g)||[]).length<=before && s3.state!=='idle', 'the next Clank to spot Kip gives no second hint');
+// last one standing is the Bulwark: the objective says how
+E.enemies.forEach(e=>{ if(e.kind==='scrapper') E.killEnemy(e); }); T.place(8,0.1,60,0,'foot'); idle(0.1);
+o=M.objective(); ok(/make it charge a wall/.test(o.text) && Math.hypot(o.at.x-E.enemies.find(e=>e.kind==='bulwark').p.x, o.at.z-E.enemies.find(e=>e.kind==='bulwark').p.z)<0.5, 'with only the Bulwark left, the objective tells how to beat it');
+return out; })();
