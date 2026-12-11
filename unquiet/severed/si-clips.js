@@ -893,6 +893,13 @@ const MOVES = {
   twitch: lp(2, 'lead', [[0, { head: [.1, 0, 0] }], [.12, { head: [-.15, .5, .3], neck: [0, .2, .1], chest: [0, -.15, 0], clavR: [0, 0, -.25], uarmR: [.1, 0, -.4], farmR: [-.8, 0, 0] }, 'out'], [.7, { head: [.2, .1, -.05], chest: [.05, 0, 0] }, 'io'],
     [1, { head: [.1, 0, 0] }, 'io'], [1.1, { head: [.3, -.55, -.3], neck: [.1, -.2, -.1], chest: [.08, .2, .05], clavL: [0, 0, .3], uarmL: [.1, 0, .5], farmL: [-.9, 0, 0], py: -.04 }, 'out'], [1.6, { head: [.15, -.1, 0] }, 'io'], [2, { head: [.1, 0, 0] }, 'io']]),
   hop: lp(1, 'lead', [[0, { ...JMP_L, py: -.08 }], [.35, { ...JMP_T, py: .16, uarmL: [-1.2, 0, .3], uarmR: [-1.2, 0, -.3], footL: [.3, 0, 0], footR: [.3, 0, 0] }, 'out'], [.65, JMP_T, 'in'], [1, { ...JMP_L, py: -.08 }, 'out']]),
+  // sitting on a bench, elbows on the knees, head down: the Quiet Room
+  sitLow: pose({ py: -.44, thighL: [-1.45, 0, -.08], thighR: [-1.45, 0, .08], shinL: [1.5, 0, 0], shinR: [1.45, 0, 0], footL: [0, 0, 0], footR: [0, 0, 0], spine1: [.4, 0, 0], spine2: [.2, 0, 0], chest: [.15, 0, 0], neck: [.2, 0, 0], head: [.45, 0, 0],
+    uarmL: [-.75, 0, .25], uarmR: [-.75, 0, -.25], farmL: [-1.25, 0, 0], farmR: [-1.25, 0, 0], handL: [.3, 0, 0], handR: [.3, 0, 0] }),
+  sitLook: pose({ py: -.44, thighL: [-1.45, 0, -.08], thighR: [-1.45, 0, .08], shinL: [1.5, 0, 0], shinR: [1.45, 0, 0], spine1: [.25, .15, 0], spine2: [.08, .1, 0], neck: [0, .3, 0], head: [-.1, .6, 0],
+    uarmL: [-.7, 0, .25], uarmR: [-.4, 0, -.45], farmL: [-1.2, 0, 0], farmR: [-.9, 0, 0] }),
+  // holding something out at arm's length: a coat, a lamp, a hand up off the floor
+  offer: pose({ uarmR: [-1.25, 0, -.12], farmR: [-.25, 0, 0], handR: [.2, 0, 0], uarmL: [.1, 0, .12], farmL: [-.3, 0, 0], chest: [.05, -.15, 0], head: [.12, -.1, 0] }),
   bow: pose({ spine1: [.45, 0, 0], spine2: [.35, 0, 0], chest: [.3, 0, 0], neck: [.15, 0, 0], head: [.35, 0, 0], uarmL: [.15, 0, .1], uarmR: [-.4, 0, -.15], farmR: [-1.4, 0, 0], farmL: [-.2, 0, 0], py: -.04 }),
   // held shots
   pPoint: pose({ uarmR: [-1.55, 0, -.1], farmR: [-.1, 0, 0], chest: [0, .25, 0], head: [0, -.1, 0], uarmL: [.1, 0, .2], farmL: [-.4, 0, 0], thighR: [-.2, 0, 0], shinR: [.1, 0, 0] }),

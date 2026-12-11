@@ -411,12 +411,24 @@ function pickShot(bar) {
   if (!dr) pool = pool.filter(k => !DRUM_SHOTS.has(k)); pool = pool.filter(k => k !== shot); return pool[Math.floor(Math.random() * pool.length)] || 'wide';
 }
 const drumSlot = () => slots.find(s => s.a && s.role === 'drums' && s.drummer);
-/* ---------- B-roll: the game's own scenes (the Lighting, the city from the tower, the Stilled, the glaze, the fall), cut in for a bar or two ---------- */
-const BROLL = {}; let broll = null, brollI = Math.floor(Math.random() * 5);
+/* ---------- B-roll: the game's own scenes (the Lighting, the tower, the Stilled, the glaze, Sable's book, the Red Hour, the Quiet Room, the coat, the fall), cut in for a bar or two ---------- */
+const BROLL = {}; let broll = null, brollI = Math.floor(Math.random() * 9);
+// like the shots, the B-roll listens to the words: a line about falling cuts to the gate, a line about a room to the Quiet Room
+const BROLL_WORDS = [['fall', /\b(fall|falling|fell|drop|gravity|sky|air|jump)/], ['lighting', /\b(light|lights|torch|fire|flame|burn|glow|lamp|spark)/], ['city', /\b(city|street|tower|town|roof|skyline|view)/],
+  ['watchers', /\b(eyes|watch|watching|stare|staring|seen|crowd)/], ['ward', /\b(cold|peace|white|glaze|numb|still)/], ['book', /\b(write|wrote|written|word|words|letter|page|book|name|map|ink)/],
+  ['redhour', /\b(red|knee|knees|kneel|count|counted|bell|bells|pray|blood|bow)/], ['cell', /\b(room|wall|walls|alone|door|inside|lock|locked|sleep|ceiling|hum)/], ['coat', /\b(coat|jacket|wear|gave|give|friend|together|hand|over the wall)/]];
+function brollFor() {
+  const w = words[lineI] || words[lineI + 1], txt = (w && w.text || '').toLowerCase();
+  const hits = txt ? BROLL_WORDS.filter(([k, re]) => re.test(txt) && VISION_KEYS.includes(k) && k !== lastBroll).map(h => h[0]) : [];
+  let k = hits.length ? hits[Math.floor(Math.random() * hits.length)] : null;
+  for (let n = 0; !k || k === lastBroll; n++) { k = VISION_KEYS[brollI++ % VISION_KEYS.length]; if (n > 20) break; }
+  return lastBroll = k;
+}
+let lastBroll = null;
 function startBroll() {
-  const O = BUILT.Ode; if (!O) return false; const k = VISION_KEYS[brollI++ % VISION_KEYS.length];
-  let v = BROLL[k]; if (!v || k === 'lighting') { if (v) v.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v = BROLL[k] = visionScene(k, { built: O, weapon: 'rattle' }); v.t = 0; }
-  const start = k === 'lighting' ? 2 + Math.random() * 3 : Math.random() * 6; for (; v.t < start; v.t += 1 / 15) { v.upd(v.t, 1 / 15); v.ode.update(1 / 15, v.t); } // into the scene a little way
+  const O = BUILT.Ode; if (!O) return false; const k = brollFor();
+  let v = BROLL[k]; if (!v || k === 'lighting' || k === 'redhour' || k === 'cell' || k === 'coat') { if (v) v.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v = BROLL[k] = visionScene(k, { built: O, weapon: 'rattle', other: BUILT.Pell }); v.t = 0; }
+  const start = k === 'lighting' ? 2 + Math.random() * 3 : k === 'redhour' || k === 'cell' || k === 'coat' ? Math.random() * 3 : Math.random() * 6; for (; v.t < start; v.t += 1 / 15) { v.upd(v.t, 1 / 15); v.ode.update(1 / 15, v.t); } // into the scene a little way
   broll = { k, v, t: 0, len: Math.max(3.5, 8 * 60 / bpm) }; return true;
 }
 function brollFrame(dt) {
@@ -426,7 +438,7 @@ function brollFrame(dt) {
   G.uView && G.uView.value.copy(v.cam.position).sub(v3.set(v.ode.x, 1.5, v.ode.z)).normalize();
   if (broll.t > broll.len) setShot(brollBack === 'broll' ? 'wide' : brollBack);
 }
-function warmBroll() { if (!BUILT.Ode) return; const k = VISION_KEYS.find(x => x !== 'lighting' && !BROLL[x]); if (!k) return; BROLL[k] = visionScene(k, { built: BUILT.Ode, weapon: 'rattle' }); BROLL[k].t = 0; setTimeout(warmBroll, 1500); }
+function warmBroll() { if (!BUILT.Ode) return; const k = VISION_KEYS.find(x => !['lighting', 'redhour', 'cell', 'coat'].includes(x) && !BROLL[x]); if (!k) return; BROLL[k] = visionScene(k, { built: BUILT.Ode, weapon: 'rattle' }); BROLL[k].t = 0; setTimeout(warmBroll, 1500); }
 $('shots').innerHTML = Object.entries(SHOTS).map(([k, n]) => `<button data-s="${k}">${n}</button>`).join(''); document.querySelectorAll('#shots button').forEach(b => b.onclick = () => { lastCutBar = Math.floor(clock / (60 / bpm) / 4); setShot(b.dataset.s); });
 const v3 = new THREE.Vector3(), look = new THREE.Vector3(), camP = new THREE.Vector3(0, 3, 11), camL = new THREE.Vector3(0, 1.3, 0);
 function headOf(s) { const a = s && s.a; if (!a) return v3.set(0, 1.6, 0); const b = a.rig.by ? a.rig.by.head : null; if (b && b.getWorldPosition) return b.getWorldPosition(v3); return v3.set(a.x, 1.55 + .32, a.z); }

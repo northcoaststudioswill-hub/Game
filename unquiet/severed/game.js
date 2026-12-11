@@ -1435,9 +1435,9 @@ function wardenFrame(e, dt) {
 }
 // the visions: a short scene after a Warden or a Cantor falls, each seen once
 let vis = null, visionQ = null;
-const VISION_FOR = { warden: ['lighting', 'watchers'], cantor: ['city', 'ward'], gate: ['fall'] };
+const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book'], cantor: ['city', 'ward', 'redhour'], gate: ['fall', 'coat'] };
 function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)); if (k) visionQ = { k, t: 4.2 }; }
-function startVision(k) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
+function startVision(k) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
   og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); wipeT = 0; // the room wipe would stay frozen over the scene
   document.body.classList.add('cine'); vis.start(k, () => { document.body.classList.remove('cine'); last = performance.now(); }); }
 function wardenFall(e) {

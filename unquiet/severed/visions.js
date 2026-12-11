@@ -18,8 +18,74 @@ const VISIONS = {
   city: { title: 'FROM THE SIGNAL TOWER', dur: 11, lines: [[.8, 'From up here you can see all of it.'], [3.8, 'Seven seats round one Spire, and a string from every seat down into every street.'], [7.4, 'Cut one, and a whole district hears itself again.']] },
   watchers: { title: 'THE STILLED', dur: 10, lines: [[.8, 'They were people. Somewhere under the glaze, they still are.'], [4.2, "They watch the torch because it's the only thing in Halcyon that moves on its own."], [7.4, "Don't look away. They'd notice."]] },
   ward: { title: 'THE GLAZE', dur: 10, lines: [[.8, 'They tell you the glaze is peace.'], [3.8, "Hold your hand up to it. It isn't warm. It isn't anything."], [7, 'Keep it lit anyway.']] },
+  book: { title: "SABLE'S FIELD BOOK", dur: 11, lines: [[.8, 'Sable writes everything down. The Hush takes whatever nobody wrote.'], [4.2, 'Seven seats round the Spire. A string from every seat. A name on every string.'], [7.6, "The last page is blank. Sable says that one's mine."]] },
+  redhour: { title: 'THE RED HOUR', dur: 10.5, lines: [[.8, 'Once a year the Spire burns red, and every voice in Halcyon is counted.'], [4.2, 'Kneel, the bells say. Be counted. Be quiet.'], [7.4, "I knelt. I didn't stay down."]] },
+  cell: { title: 'THE QUIET ROOM', dur: 11, lines: [[.8, 'Everyone in Halcyon has a room like this. Most of them never leave it.'], [4.2, 'The light hums on the same note as the Cantors. You stop hearing it. That is the point.'], [7.8, "Then somebody knocked, and it wasn't the light."]] },
+  coat: { title: 'THE COAT', dur: 10.5, lines: [[.8, 'Pell gave me this coat the night I came over the wall.'], [4.2, 'It was too big. It still is.'], [7.4, "Pell said I'd grow into the noise."]] },
   fall: { title: 'THROUGH THE GATE', dur: 10.5, lines: [[.8, 'The gate broke, and for a moment there was nothing under me.'], [4.2, "I wasn't afraid. I'd been falling for years. I'd just never felt the air."], [7.6, 'The inner city was waiting at the bottom. So was I.']] }
 };
+
+/* ---------- Halcyon's own marks: the Static's cipher, Sable's pages, the Red Hour ring ---------- */
+// one glyph of the Static's cipher: a stem, and ticks, hooks and rings read off its number
+function glyph(x, cx, cy, s, n) {
+  x.beginPath(); x.moveTo(cx, cy - s); x.lineTo(cx, cy + s);
+  if (n & 1) { x.moveTo(cx, cy - s); x.lineTo(cx + s * .6, cy - s * .55); }
+  if (n & 2) { x.moveTo(cx - s * .55, cy); x.lineTo(cx + s * .55, cy); }
+  if (n & 4) { x.moveTo(cx, cy + s); x.lineTo(cx - s * .6, cy + s * .55); }
+  if (n & 8) { x.moveTo(cx + s * .32 + s * .2, cy + s * .35); x.arc(cx + s * .32, cy + s * .35, s * .2, 0, 7); }
+  if (n & 16) { x.moveTo(cx - s * .55, cy - s * .7); x.lineTo(cx - s * .2, cy - s * .45); }
+  x.stroke();
+}
+const cipherRow = (x, x0, y, w, s, seed) => { for (let i = 0, cx = x0; cx < x0 + w; i++, cx += s * 1.5) glyph(x, cx, y, s * .62, (i * 7 + seed * 13 + (i * i) % 5) % 31 + 1); };
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+// a hand that isn't a font: wavy lines that read as writing at a glance, and a few words that are really there
+function scrawl(x, x0, y0, w, rows, lh, seed) {
+  let r = seed; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < rows; k++) { const y = y0 + k * lh, len = w * (.55 + rnd() * .45); x.beginPath(); x.moveTo(x0, y);
+    for (let px = x0; px < x0 + len; px += 3) x.lineTo(px, y + Math.sin(px * .45 + k) * 2.2 * rnd() + (rnd() - .5) * 2.4); x.stroke(); }
+}
+const pageTex = (() => { let t; return () => t || (t = canvasTex(2048, 1024, (x, W, H) => {
+  x.fillStyle = '#d9ceb4'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4000; i++) { x.fillStyle = `rgba(90,70,40,${Math.random() * .06})`; x.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 6, 2 + Math.random() * 6); }
+  x.strokeStyle = 'rgba(70,90,120,.22)'; x.lineWidth = 2; for (let y = 90; y < H - 40; y += 44) { x.beginPath(); x.moveTo(30, y); x.lineTo(W - 30, y); x.stroke(); }
+  const gut = x.createLinearGradient(W / 2 - 60, 0, W / 2 + 60, 0); gut.addColorStop(0, 'rgba(0,0,0,0)'); gut.addColorStop(.5, 'rgba(40,25,10,.45)'); gut.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gut; x.fillRect(W / 2 - 60, 0, 120, H);
+  // left page: notes in pencil, a compass, the cipher down the margin, a strip of red tape over a torn corner
+  x.strokeStyle = 'rgba(40,35,40,.8)'; x.lineWidth = 2.4; scrawl(x, 120, 130, 760, 6, 44, 3);
+  x.fillStyle = 'rgba(35,30,35,.9)'; x.font = 'italic 44px Georgia, serif'; x.fillText('keep it lit', 150, 430); x.fillText("they can't count", 520, 560); x.fillText("what they can't hear", 540, 606);
+  x.save(); x.translate(330, 700); x.strokeStyle = 'rgba(40,35,40,.85)'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 150, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 112, 0, 7); x.stroke();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, L = i % 2 ? 95 : 170; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.sin(a - .12) * 22, -Math.cos(a - .12) * 22); x.lineTo(Math.sin(a) * L, -Math.cos(a) * L); x.lineTo(Math.sin(a + .12) * 22, -Math.cos(a + .12) * 22); x.closePath(); x.fillStyle = i % 2 ? 'rgba(40,35,40,.5)' : 'rgba(40,35,40,.85)'; x.fill(); }
+  x.fillStyle = 'rgba(40,35,40,.9)'; x.font = 'bold 40px Georgia, serif'; x.textAlign = 'center'; [['N', 0, -192], ['E', 196, 14], ['S', 0, 222], ['W', -198, 14]].forEach(([c, a, b]) => x.fillText(c, a, b)); x.restore(); x.textAlign = 'left';
+  x.strokeStyle = 'rgba(150,25,25,.85)'; x.lineWidth = 3; x.save(); x.translate(60, 90); x.rotate(Math.PI / 2); cipherRow(x, 0, 0, 860, 26, 1); x.restore();
+  x.save(); x.translate(780, 830); x.rotate(-.18); x.fillStyle = '#9b1c1c'; x.fillRect(-150, -34, 300, 68); x.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 30; i++) x.fillRect(-150 + i * 10, -34, 2, 68); x.restore();
+  x.save(); x.translate(130, 940); x.rotate(.05); x.fillStyle = '#a32222'; x.fillRect(0, -26, 420, 52); x.restore();
+  // right page: the map Sable keeps of the Spire, seven seats and their strings out into the streets, the Static's lamp in teal
+  const cx = 1530, cy = 470; x.strokeStyle = 'rgba(40,35,40,.85)'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, 70, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(cx, cy - 120); x.lineTo(cx - 26, cy - 40); x.lineTo(cx + 26, cy - 40); x.closePath(); x.stroke();
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 - Math.PI / 2, sx = cx + Math.cos(a) * 190, sy = cy + Math.sin(a) * 190;
+    x.strokeStyle = 'rgba(40,35,40,.85)'; x.beginPath(); x.arc(sx, sy, 26, 0, 7); x.stroke(); x.beginPath(); x.moveTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70); x.lineTo(sx - Math.cos(a) * 26, sy - Math.sin(a) * 26); x.stroke();
+    x.strokeStyle = 'rgba(150,25,25,.8)'; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); x.lineTo(cx + Math.cos(a + .2) * 420, cy + Math.sin(a + .2) * 340); x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(40,35,40,.9)'; x.font = 'bold 30px Georgia, serif'; x.textAlign = 'center'; x.fillText('VACMIEO'[i], sx, sy + 10); x.textAlign = 'left'; }
+  if (i_strike()) { x.strokeStyle = 'rgba(150,25,25,.95)'; x.lineWidth = 6; const a = 3 / 7 * Math.PI * 2 - Math.PI / 2; x.beginPath(); x.moveTo(cx + Math.cos(a) * 190 - 40, cy + Math.sin(a) * 190 - 40); x.lineTo(cx + Math.cos(a) * 190 + 40, cy + Math.sin(a) * 190 + 40); x.stroke(); }
+  x.fillStyle = 'rgba(40,35,40,.9)'; x.font = 'italic 40px Georgia, serif'; x.fillText('cut one string,', 1170, 860); x.fillText('a whole street hears itself', 1210, 910);
+  x.fillStyle = '#2fbfb0'; x.beginPath(); x.arc(1860, 160, 20, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,35,40,.8)'; x.lineWidth = 3; x.strokeRect(1846, 180, 28, 60); x.fillStyle = 'rgba(40,35,40,.9)'; x.font = '28px Georgia, serif'; x.fillText('home', 1825, 280);
+  x.strokeStyle = 'rgba(150,25,25,.85)'; x.lineWidth = 3; cipherRow(x, 1080, 990, 900, 22, 4);
+})); })();
+function i_strike() { return true; } // one seat already crossed out: the first Cantor the Static ever cut
+const ringTex = (() => { let t; return () => t || (t = canvasTex(1024, 1024, (x, W) => {
+  const c = W / 2; x.clearRect(0, 0, W, W); x.strokeStyle = '#ff3b2a'; x.lineWidth = 7;
+  for (const r of [470, 380, 250, 120]) { x.beginPath(); x.arc(c, c, r, 0, 7); x.stroke(); }
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; x.save(); x.translate(c + Math.sin(a) * 425, c - Math.cos(a) * 425); x.rotate(a); x.lineWidth = 6; glyph(x, 0, 0, 26, (i * 11 + 3) % 31 + 1); x.restore(); }
+  x.lineWidth = 4; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; x.beginPath(); x.moveTo(c + Math.sin(a) * 250, c - Math.cos(a) * 250); x.lineTo(c + Math.sin(a) * 380, c - Math.cos(a) * 380); x.stroke(); }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; x.beginPath(); x.arc(c + Math.sin(a) * 185, c - Math.cos(a) * 185, 30, 0, 7); x.stroke(); }
+})); })();
+const posterTex = (() => { let t; return () => t || (t = canvasTex(512, 768, (x, W, H) => {
+  x.fillStyle = '#b9b3a3'; x.fillRect(0, 0, W, H); x.fillStyle = '#2b2b2e'; x.fillRect(30, 30, W - 60, H - 60); x.fillStyle = '#c9c2b0';
+  x.beginPath(); x.moveTo(W / 2, 120); x.lineTo(W / 2 - 46, 470); x.lineTo(W / 2 + 46, 470); x.closePath(); x.fill();
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; x.beginPath(); x.arc(W / 2 + Math.cos(a) * 170, 380 + Math.sin(a) * 60, 16, 0, 7); x.fill(); }
+  x.font = 'bold 46px Georgia, serif'; x.textAlign = 'center'; x.fillText('BE STILL', W / 2, 580); x.font = '30px Georgia, serif'; x.fillText('BE COUNTED', W / 2, 630);
+  x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 2000; i++) x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+  x.strokeStyle = 'rgba(160,25,25,.9)'; x.lineWidth = 5; x.beginPath(); x.moveTo(60, 700); x.lineTo(W - 70, 540); x.stroke(); // somebody's been at it with a red pen
+})); })();
 
 // each scene's little world on its own, so the Stage can cut to them as B-roll
 function lights(list) { const P = G.uLP.value, C = G.uLC.value; for (let i = 0; i < 8; i++) { const l = list[i]; if (l) { P[i].set(l[0], l[1], l[2], l[3]); C[i].set(l[4], l[5], l[6]); } else P[i].w = 0; } }
@@ -71,6 +137,77 @@ export function visionScene(key, O) {
     ode.setWeapon('rattle'); ode.yaw = Math.PI - .35; ode.play('pWard', { fade: .4 });
     upd = (t) => { const k = Math.min(1, t / 10); cam.position.set(-2.2 + k * .6, .55 + k * .2, 3.6 - k * .7); cam.lookAt(.8, 2.2, -6); hood.position.z = -12 + k * 1.5; disc.material.opacity = .85 + Math.sin(t * 1.3) * .1;
       const tp = tipOf(); lights([[1.5, 5, -6, 14, 1.6, 1.35, 1], [tp.x, tp.y, tp.z, 3, .3, 1.1, 1], [-1, 1, 2, 4, .5, .08, .08]]); ambient([.25, .2, .17], [.04, .03, .03], [.03, .01, .01]); ode.yaw = Math.PI - .35; };
+  } else if (key === 'book') { // Sable's field book open on the camp table, the torch held over it, the camera reading across the pages
+    scene.background = new THREE.Color(0x070604); scene.fog = new THREE.Fog(0x070604, 4, 14);
+    const desk = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), basic(0x2a1c12)); desk.rotation.x = -Math.PI / 2; desk.position.y = .78; scene.add(desk);
+    const pm = new THREE.MeshBasicMaterial({ map: pageTex(), fog: true }), bk = new THREE.Group(); bk.position.set(0, .8, .15); scene.add(bk);
+    const L = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), pm), R = L.clone(); L.geometry = L.geometry.clone(); R.geometry = R.geometry.clone();
+    const uv = (g, a, b) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setX(i, U.getX(i) * .5 + a); U.needsUpdate = true; }; uv(L.geometry, 0); uv(R.geometry, .5);
+    L.position.set(-.25, .012, 0); L.rotation.set(-Math.PI / 2, -.06, 0); R.position.set(.25, .012, 0); R.rotation.set(-Math.PI / 2, .06, 0); bk.add(L, R);
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(1.06, .02, .54), basic(0x3a1512)); cover.position.y = -.002; bk.add(cover);
+    const pencil = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .19, 6), basic(0x8a6a2a)); pencil.rotation.set(0, .5, Math.PI / 2); pencil.position.set(.62, .015, .12); bk.add(pencil);
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(.2, .002, .045), basic(0x8f1a18)); tape.position.set(-.66, .004, -.16); tape.rotation.y = .4; bk.add(tape);
+    ode.setWeapon('rattle'); ode.z = -.75; ode.x = .15; ode.yaw = 0; ode.play('pWard', { fade: .3 });
+    upd = (t) => { const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k), fl = .86 + Math.sin(t * 13) * .05 + Math.sin(t * 7.3) * .04;
+      pm.color.setScalar(fl); cam.up.set(0, 1, 0);
+      cam.position.set(-.3 + e * .55, 1.28 + e * .55, .42 + e * .55); cam.lookAt(-.18 + e * .3, .8, .1 - e * .05);
+      const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 3.5, .35 * fl, 1.15 * fl, 1 * fl], [0, 2, 1.5, 5, .25, .18, .12]]); ambient([.12, .1, .08], [.03, .025, .02], [.03, .02, .015]); ode.yaw = 0; };
+  } else if (key === 'redhour') { // the Red Hour: a ring of the Spire's count turning behind, red light raining, Ode on the knees and then up
+    scene.background = new THREE.Color(0x070101); scene.fog = new THREE.Fog(0x070101, 8, 40);
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 48), basic(0x100404)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const glowR = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x8a0e08, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glowR.position.set(0, 3.4, -7.2); scene.add(glowR);
+    const ringM = new THREE.MeshBasicMaterial({ map: ringTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .95 });
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), ringM); ring.position.set(0, 3.3, -6.5); scene.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), ringM.clone()); ring2.material.opacity = .5; ring2.position.set(0, 3.3, -6.4); scene.add(ring2);
+    const rainG = new THREE.PlaneGeometry(.03, 1), rain = []; const rm = new THREE.MeshBasicMaterial({ color: 0xff2a18, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+    for (let i = 0; i < 150; i++) { const m = new THREE.Mesh(rainG, rm); const s = .6 + Math.random() * 2.6; m.scale.y = s; m.position.set((Math.random() - .5) * 18, Math.random() * 12, -1 - Math.random() * 14); rain.push([m, 3 + Math.random() * 5]); scene.add(m); }
+    ode.setWeapon('rattle'); ode.yaw = 0; ode.play('kneel', { fade: .3 });
+    let up = false;
+    upd = (t, dt) => { ring.rotation.z = t * .08; ring2.rotation.z = -t * .14; glowR.material.opacity = .65 + Math.sin(t * 1.7) * .15;
+      for (const [m, v] of rain) { m.position.y -= v * dt; if (m.position.y < -1) m.position.y += 13; m.lookAt(cam.position.x, m.position.y, cam.position.z); }
+      if (t > 7.3 && !up) { up = true; ode.stopMoves(.5); ode.perform('torchHigh', 80, 0, .6); }
+      const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0);
+      cam.position.set(Math.sin(.3 - e * .3) * (6.2 - e * 2.6), .5 + e * .35, Math.cos(.3 - e * .3) * (6.2 - e * 2.6)); cam.lookAt(0, 1.4 + e * .5, -2);
+      const tp = tipOf(); lights([[0, 3.3, -3, 12, 1.4, .12, .06], [tp.x, tp.y, tp.z, up ? 4 : 1.5, .3, 1.1, 1], [2, 2, 3, 8, .3, .05, .04]]); ambient([.2, .03, .02], [.05, .005, .005], [.04, .005, .004]); ode.yaw = 0; };
+  } else if (key === 'cell') { // a Halcyon room: one strip light humming, a bench, a poster, and a teal line under the door that grows
+    scene.background = new THREE.Color(0x000000);
+    const room = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3, 4.4), new THREE.MeshBasicMaterial({ color: 0x2a2e2e, side: THREE.BackSide })); room.position.y = 1.5; scene.add(room);
+    const wallM = room.material, strip = new THREE.Mesh(new THREE.BoxGeometry(1.4, .05, .12), new THREE.MeshBasicMaterial({ color: 0xeef6e8 })); strip.position.set(0, 2.96, 0); scene.add(strip);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, .45), basic(0x3a3630)); bench.position.set(0, .45, -1.85); scene.add(bench);
+    for (const sx of [-.7, .7]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.06, .45, .4), basic(0x26231f)); l.position.set(sx, .225, -1.85); scene.add(l); }
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(.62, .93), new THREE.MeshBasicMaterial({ map: posterTex() })); poster.position.set(1.15, 1.5, -2.19); scene.add(poster);
+    const door = new THREE.Group(); door.position.set(2.19, 0, .9); scene.add(door); const dl = new THREE.Mesh(new THREE.BoxGeometry(.05, 2.1, .95), basic(0x1d201f)); dl.position.set(0, 1.05, -.475); door.add(dl);
+    const seep = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.2), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x3fe6d4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); seep.rotation.x = -Math.PI / 2; seep.position.set(1.95, .012, .45); scene.add(seep);
+    const slit = new THREE.Mesh(new THREE.PlaneGeometry(.95, .03), new THREE.MeshBasicMaterial({ color: 0x7ff5e8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })); slit.rotation.y = -Math.PI / 2; slit.position.set(2.18, .02, .45); scene.add(slit);
+    ode.setWeapon('none'); ode.x = 0; ode.z = -1.62; ode.yaw = 0; ode.play('sitLow', { snap: true }); ode.sink = 0;
+    let looked = false;
+    upd = (t) => { const buzz = t > 1.5 && Math.sin(t * 41) > .93 ? .35 : 1, k = Math.min(1, t / 11), e = k * k * (3 - 2 * k), dw = Math.max(0, Math.min(1, (t - 7.6) / 1.8));
+      strip.material.color.setScalar(.95 * buzz); wallM.color.setRGB(.17 * buzz + dw * .02, .19 * buzz + dw * .1, .19 * buzz + dw * .1);
+      const sp = Math.min(1, Math.max(0, (t - 3) / 5)); seep.material.opacity = sp * .45 + dw * .5; slit.material.opacity = sp * .9; door.rotation.y = -dw * .7;
+      if (t > 8 && !looked) { looked = true; ode.play('sitLook', { fade: .9 }); }
+      cam.up.set(0, 1, 0); cam.position.set(-1.6 + e * .5, 1.9 - e * .4, 1.6 - e * .6); cam.lookAt(.1 + dw * .5, .95, -1.6 + dw * .6);
+      lights([[0, 2.8, 0, 6, .95 * buzz, 1 * buzz, .88 * buzz], [2.1, .3, .45, 2 + dw * 6, .25 * (sp + dw * 2), 1 * (sp + dw * 2), .9 * (sp + dw * 2)]]); ambient([.18 * buzz, .2 * buzz, .19 * buzz], [.04, .045, .045], [.03, .03, .03]); ode.yaw = 0; };
+  } else if (key === 'coat') { // the night Ode came over the wall: red light, a long shadow, Pell holding out a coat
+    scene.background = new THREE.Color(0x0c0101); scene.fog = new THREE.Fog(0x0c0101, 9, 30);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 22), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xd0150a, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); back.position.set(0, 4, -10); scene.add(back);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), basic(0x1a0403)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(40, .14), new THREE.MeshBasicMaterial({ color: 0x4a0806, transparent: true, opacity: .6, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.set(0, .004, -8 + i * 1.6); scene.add(st); }
+    let pell = null;
+    if (O.other) { pell = new Actor(O.other, scene); pell.setWeapon('none'); pell.x = 1.05; pell.z = -.3; pell.yaw = -Math.PI / 2 - .25; pell.echoAmt = 0; pell.play('offer', { snap: true }); }
+    else { const P = torchbearers([[1.05, -.3, -Math.PI / 2 - .25, 1.15]], { flame: .25 }); scene.add(P); pell = { sil: P }; }
+    const coat = new THREE.Group(); scene.add(coat); const cm = basic(0x0b0b0d);
+    const cb = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 1.05, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x0b0b0d, side: THREE.DoubleSide })); cb.scale.z = .45; cb.position.y = -.1; coat.add(cb);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(.17, .03, 6, 16), basic(0x2a9d92)); collar.rotation.x = Math.PI / 2; collar.position.y = .43; collar.scale.y = .45; coat.add(collar);
+    for (const sx of [-1, 1]) { const sl = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .8, 6), cm); sl.position.set(sx * .23, .05, 0); sl.rotation.z = sx * .12; coat.add(sl); }
+    coat.position.set(.62, .95, -.18); coat.rotation.y = -.3; const hv = new THREE.Vector3();
+    ode.setWeapon('rattle'); ode.x = -2.4; ode.z = .2; ode.yaw = Math.PI / 2 + .15; ode.perform('torchMarch', 70, 0, .01);
+    let stopped = false;
+    upd = (t, dt) => { if (!stopped) { ode.x = Math.min(-.35, ode.x + dt * .5); if (ode.x >= -.35) { stopped = true; ode.stopMoves(.4); ode.play('pWard', { fade: .5 }); } }
+      if (pell && pell.sil) pell.sil.userData.update(t, 0);
+      if (pell && pell.rig) { pell.rig.by.handR.getWorldPosition(hv); coat.position.set(hv.x, hv.y - .5, hv.z); coat.rotation.z = Math.sin(t * 1.3) * .03; } else coat.position.y = .95 + Math.sin(t * 1.3) * .015; back.material.opacity = .85 + Math.sin(t * .9) * .1;
+      const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(-.2 - e * .3, 1.2 + e * .2, 5.6 - e * 2); cam.lookAt(.1, 1.25, -.3);
+      const tp = tipOf(); lights([[0, 3, -5, 12, 1.5, .15, .08], [tp.x, tp.y, tp.z, 3, .3, 1.1, 1], [-2, 2, 4, 6, .35, .1, .08]]); ambient([.3, .05, .03], [.06, .01, .01], [.05, .01, .01]); ode.yaw = Math.PI / 2 + .15; };
+    const pu = upd; upd = (t, dt) => { pu(t, dt); if (pell && pell.update) { pell.vx = 0; pell.update(dt, t); pell.yaw = -Math.PI / 2 - .25; } };
   } else if (key === 'fall') { // the broken gate: Ode in the air, the sky all round, pieces of the gate falling with them, the inner city's fires far below
     scene.add(sky([.18, .34, .5], [.75, .62, .45], 300));
     const bits = []; const mats = [basic(0x8a8278), basic(0x5a4a3c), basic(0xb8b0a0), basic(0x6a2a20)];
