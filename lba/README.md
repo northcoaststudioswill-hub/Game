@@ -1,0 +1,95 @@
+# LBA: Lantern Bunting Association
+
+Pocket Lantern vs Mistake Bay, playing bunt-only baseball in small places. 3D, one page, plays on a phone or a keyboard.
+
+Open `index.html` (it loads `three.min.js` from the same folder). No server, no downloads.
+
+## The house rules (Will's, as given)
+
+- Four bases in a small place: a basement, a side lot, a living room.
+- The pitcher does an exaggerated windup, then pitches. The hitter can **only bunt**: SOFT, AIMED or POWER.
+- **3 balls** is a walk. **2 strikes** is an out. **A foul is always a strike.** 3 outs a side, 7 innings.
+- A team is **a pitcher and 4 hitters**. Teams can be drafted.
+- Runners go with the hitter. Runner on second, bunt, hitter safe at first: first and third. Hitter out at first: the runner still takes third.
+- **Tag the base**: get the ball to a base before the runner going there.
+  - the hitter is out
+  - a runner who had to go (someone is taking the base behind them) is out
+  - a runner who did not have to go is **held** and goes back. Tag third and it stays first and second.
+- **Tag the runner** between bases and they are out.
+- If the hitter stretches it to a **double**, every runner gets two bases and the base to tag is the one further on. Runner on second, hitter reaches second: the run scores unless the ball gets home first, which leaves second and third.
+- **Home run**: on the fly off the home run wall. The far wall in the Basement, the fence in the Side Lot (off it or over it), any fair wall of the house in the Living Room.
+- **Ground rule double**: a ball that rolls or bounces into a wall.
+
+Two things the rules needed that Will did not spell out, so they are ours and easy to change:
+
+- **Lantern ghost.** With four hitters and three bases, the hitter due up can still be on base. Their ghost holds the base and they come to bat.
+- **A pop-up caught in the air is an out**, and runners go back.
+
+## How it plays
+
+- **Pitching.** Pick a pitch (HEATER, FLOATER, HOOK, or the pitcher's signature for 30 HYPE), drag the target, press WIND UP, press again to LET GO. Let go in the green band for the most speed and the best aim. Past the top is wild.
+- **Hitting.** Set your aim with the arrows, then tap SOFT, AIMED or POWER as the ball reaches the plate. Leave the bad ones alone. Timing decides contact; early pulls it toward third, late pushes it toward first.
+  - SOFT dies near the plate. AIMED goes where you point and is quick out of the box. POWER can reach the wall, pops up when mistimed and has the smallest timing window.
+- **Fielding.** Fielders chase the ball on their own. You decide where it goes: tap 1ST, 2ND, 3RD or HOME, or TAG to run at the nearest runner. You can press before the pickup. The game slows for a moment when the ball is picked up; if you press nothing, the coach makes the call.
+- **Running.** Runners go on their own. GO! sends everyone one more base.
+- **HYPE.** Strikes, outs, hits and runs fill your meter. A full meter gives the hitter a SUPER BUNT (a much bigger timing window and more power).
+
+Keys: pitch with 1 to 4, arrows and Space. Hit with left and right, A soft, S aimed, D power, Q super. Field with the arrows (right is first, up is second, left is third, down is home) and T to tag. Space sends the runners.
+
+## The roster
+
+All 42 fighters from Pocket Lantern vs Mistake Bay, in their 21 opposite pairs. `src/roster.js` is generated from that game's data and is not edited by hand:
+
+```
+node tools/extract-roster.js <lanternbay/src/data.js> <lanternbay/src/lines.js> > src/roster.js
+```
+
+**As written, from the fighter:** every name, tag, pairing, colour, weapon, special and super name, and every line anybody says (win, hurt, burn and hello lines, and what opposites say to each other). Nothing is reworded or left out.
+
+**How the fighter's data is used here:**
+
+- Everybody bunts with **their own weapon**. Gary bunts with THE COOLER, Kyron Strains with THE TABLE. Louie, Old Thornback and Big Merv use teeth, claws and flippers, so they bunt bare.
+- A pitcher's **signature pitch** is named after their first special, and flies the way that special works in the fighter (a shot is a laser, a blink disappears, a cloud hides in smoke).
+- The **SUPER BUNT** is named after their super.
+- When a hitter faces their own opposite on the mound, both say their lines from the fighter's VS screen.
+
+## What is ours (new for this game, so it can be struck)
+
+- **The five LBA numbers** (POP, TOUCH, WHEELS, ARM, GLOVE). Worked out from each fighter's own power, speed, health and weapon class. See the top of `src/core.js`.
+- **The 3D bodies.** All new. Each character's colours, hair, hat and gear come from their look data, but the models, faces and animation are built here (`src/models.js`). The builds (who has a belly, who is hunched) are ours.
+- **The three arenas** and everything in them (`src/arenas.js`). Names on the props come from the two games: the ALL GAS, BRO. sticker, the TOMATOES 2 FOR $5 sign, the GAS-N-GO sign, the van past the fence, the Dome on the horizon, LOUIE on the dog bed, the Pocket Lantern on the TV stand.
+- **What the booth shouts** (STRIKE!, HELD!, HOME RUN!) and the arena sub-lines.
+- **The preset teams**: Will pitching with Erin, Marcus, Louie and King Bibi; Zeke pitching with June, Brick, Beef and Mayor Glenn.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The built game. |
+| `three.min.js` | three.js r149, loaded by the page. |
+| `build.py` | Builds `index.html` from `src/`. Run it after any change. |
+| `src/roster.js` | The 42, generated. |
+| `src/core.js` | Rules, ball, fielders, runners, CPU. No drawing, so it runs headless. |
+| `src/models.js` | Bodies, faces, bunting bats, poses. |
+| `src/arenas.js` | The Basement, the Side Lot, the Living Room. |
+| `src/view.js` | Cameras, ball, effects, portraits. |
+| `src/audio.js` | Sound, all synthesized. |
+| `src/ui.js` | Menus, draft, scorebug, buttons, the booth. |
+
+## Tests
+
+```
+node test/soak.js 150        # 150 CPU-vs-CPU games headless: checks nothing jams, prints the rates
+node test/human.js 60 0.1    # hitters with human timing error against the CPU, by skill and by bunt type
+node test/full.js <outdir>   # whole games inside the real page, one per arena (needs Playwright)
+node test/play.js <outdir>   # walks title, setup, draft and the first pitches, with screenshots
+```
+
+Last run: 150 games with no jams, about 13 minutes of game time for seven innings, about 2.5 runs a side between two CPU teams.
+
+## Not done yet
+
+- **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
+- Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
+- One player against the CPU only. No two-player.
+- No saved season, only a win/loss record.

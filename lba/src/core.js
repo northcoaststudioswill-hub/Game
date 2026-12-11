@@ -1,0 +1,444 @@
+'use strict';
+/* =====================================================================
+   LBA: LANTERN BUNTING ASSOCIATION — core
+   The house rules, the ball, the fielders, the runners and the CPU.
+   No drawing in here, so the whole league can be played headless
+   (test/soak.js does exactly that).
+
+   The rules, as Will laid them out:
+   - Four bases in a small place. The pitcher winds up big, then pitches.
+     The hitter may only bunt: SOFT, AIMED or POWER.
+   - 3 balls is a walk, 2 strikes is an out. A foul is always a strike.
+   - 3 outs a side, 7 innings. A team is a pitcher and 4 hitters.
+   - Runners go with the hitter. Tag a base to stop the man coming to it:
+     the hitter is out; a runner who has to go (somebody is taking his
+     base) is out; a runner who does not have to go is HELD and goes back.
+     Tag the man himself and he is out.
+   - If the hitter stretches it to a double, every runner gets two, and
+     the base you now have to tag is the one further on.
+   - A ball on the fly off the home run wall is a HOME RUN.
+     A ball that rolls or bounces into a wall is a GROUND RULE DOUBLE.
+   ===================================================================== */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RND=Math.random;
+const rnd=(a,b)=>a===undefined?RND():b===undefined?RND()*a:a+RND()*(b-a);
+const gauss=()=>{let u=0;while(!u)u=RND();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*RND())};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(RND()*a.length)],hyp=(x,z)=>Math.sqrt(x*x+z*z);
+const DEG=Math.PI/180;
+
+/* ---- the roster gets its LBA numbers ----
+   These five are ours, worked out from each fighter's own numbers in the fighter
+   (power, speed, health, weapon class), so nobody's balance was invented from nothing. */
+const WCL={sword:{d:1,s:1},heavy:{d:1.22,s:1.17},long:{d:.95,s:1.1},short:{d:.9,s:.86},fist:{d:.92,s:.8}};
+const CHX={};
+(function(){
+ const raw=ROSTER.map(c=>{const w=WCL[c.wcls];return{pop:c.pow*w.d,touch:1/w.s+(1.06-c.pow)*.5,wheels:c.spd,arm:c.pow*.65+c.hp/100*.45,glove:c.hp/100*.55+c.spd*.45}});
+ ['pop','touch','wheels','arm','glove'].forEach(k=>{const v=raw.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);raw.forEach(r=>r[k]=(r[k]-lo)/(hi-lo))});
+ ROSTER.forEach((c,i)=>{c.ix=i;c.st=raw[i];CHX[c.id]=c;c.sc=c.look.s||1});
+})();
+const STATS=[['pop','POP'],['touch','TOUCH'],['wheels','WHEELS'],['arm','ARM'],['glove','GLOVE']];
+const statN=v=>1+Math.round(v*9);
+
+/* ---- the diamond ---- */
+const BD=3.6,SEG=BD*Math.SQRT2;
+const BASE=[{x:0,z:0},{x:BD,z:-BD},{x:0,z:-2*BD},{x:-BD,z:-BD}];
+const bpos=i=>BASE[i&3];
+const BASEN=['HOME','FIRST','SECOND','THIRD','HOME'];
+const ZONE={x:.30,y0:.50,y1:1.10};
+const MOUND={x:0,z:-3.9};
+
+/* ---- the three arenas (the part the rules need; the look is in arenas.js) ----
+   hw half width, depth to the back wall, back = room behind the plate, ceil = ceiling,
+   fric = how fast a rolling ball dies, bnc = bounce, hr = which wall is the home run wall. */
+const ARENAS=[
+ {id:'basement',name:'THE BASEMENT',sub:"UNDER THE HEARTH. MARCUS SAYS THE PIPES ARE FINE.",hw:5.4,depth:11.2,back:2.4,ceil:2.55,fric:1.5,bnc:.5,hr:'back',
+  hrText:'OFF THE BASEMENT WALL',rules:['HOME RUN: the far wall, on the fly.','Off the joists is a live ball.','Concrete is fast. A ball that rolls to any wall is a ground rule double.'],
+  obs:[{x0:-5.4,x1:-4.3,z0:-11.2,z1:-9.6,h:1.5,n:'the water heater'},{x0:3.9,x1:5.4,z0:-9.2,z1:-7.2,h:.95,n:'the washer'},{x0:-2.42,x1:-2.22,z0:-8.3,z1:-8.1,h:9,n:'the lally column'}]},
+ {id:'sidelot',name:'THE SIDE LOT',sub:"BETWEEN THE HOUSE AND THE NEIGHBOUR'S. MIND THE VAN.",hw:5.0,depth:12.6,back:2.6,ceil:1e9,fric:3.3,bnc:.34,hr:'fence',fenceH:1.9,
+  hrText:'OVER THE FENCE',rules:['HOME RUN: the back fence, off it or over it, on the fly.','Grass is slow. Soft bunts die where they land.','Anything that rolls to the siding or the fence is a ground rule double.'],
+  obs:[{x0:-5.0,x1:-4.2,z0:-9.4,z1:-8.3,h:.8,n:'the AC unit'},{x0:3.9,x1:5.0,z0:-11.9,z1:-10.6,h:1.05,n:'the bins'}]},
+ {id:'living',name:'THE LIVING ROOM',sub:"SHOES OFF. LOUIE'S BED IS NOT A BASE.",hw:5.2,depth:10.4,back:2.3,ceil:2.7,fric:2.3,bnc:.42,hr:'walls',
+  hrText:'OFF THE WALL',rules:['HOME RUN: any fair wall of the house, on the fly.','The couch is in play. So is the lamp.','A ball that rolls to a wall is a ground rule double.'],
+  obs:[{x0:3.5,x1:5.2,z0:-9.3,z1:-6.2,h:.85,n:'the couch'},{x0:-5.2,x1:-4.5,z0:-9.0,z1:-6.6,h:.75,n:'the TV stand'},{x0:-1.0,x1:1.0,z0:-10.4,z1:-9.75,h:1.1,n:'the bookshelf'}]}];
+const ARX={};ARENAS.forEach(a=>ARX[a.id]=a);
+
+/* ---- pitches ---- T is seconds to the plate at full windup, arc is loft, brk is late sideways break */
+const PITCH={heat:{n:'HEATER',T:.50,arc:.04,brk:0},float:{n:'FLOATER',T:.98,arc:.55,brk:0},hook:{n:'HOOK',T:.74,arc:.16,brk:-.42}};
+/* a pitcher's signature pitch is named after their first special; how it flies follows how that special works in the fighter */
+const SIGK={shot:{k:'laser',T:.37,arc:.02},shot3:{k:'wobble',T:.72,arc:.2},burst:{k:'flash',T:.62,arc:.1},pull:{k:'yank',T:.74,arc:.12},blink:{k:'vanish',T:.66,arc:.1},
+ cloud:{k:'smoke',T:.8,arc:.3},rush:{k:'zoom',T:.8,arc:.08},low:{k:'sinker',T:.66,arc:.5},dome:{k:'eephus',T:1.25,arc:1.5}};
+const SIGTXT={laser:'Straight and stupid fast.',wobble:'Knuckles all the way in.',flash:'Goes off like a camera halfway there.',yank:'Breaks one way, then the other.',vanish:'Disappears. Comes back late.',
+ smoke:'Hides in its own cloud.',zoom:'Starts slow. Does not stay slow.',sinker:'Falls off the table at the plate.',eephus:'Up near the ceiling, then straight down.'};
+function sigOf(c){const s=SIGK[c.spk[0]]||SIGK.shot3;return{n:c.sp[0],k:s.k,T:s.T,arc:s.arc,brk:0}}
+const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'AIMED',d:'Push it exactly where you point.'},power:{n:'POWER',d:'Punch it. The wall is right there.'}};
+const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher. minus is the third base side */
+
+/* tunables */
+const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,
+ diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
+
+class Game{
+ constructor(o){
+  this.arena=typeof o.arena==='string'?ARX[o.arena]:o.arena;this.innings=o.innings||7;this.diff=o.diff===undefined?1:o.diff;
+  this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
+  this.t.forEach(t=>t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0}));
+  this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
+  this.ev=[];this.time=0;this.pt=0;this.phase='';this.ball={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',vis:true};
+  this.aim={x:0,y:.8};this.ptype='heat';this.batAim=0;this.superOn=false;this.lastT=.7;this.over=false;this.pitches=0;
+  this.assist=o.assist===undefined?true:o.assist;
+  this.startHalf(true);
+ }
+ get off(){return this.t[this.half]} get def(){return this.t[1-this.half]}
+ emit(e,d){const o=d||{};o.e=e;this.ev.push(o);return o}
+ go(p){this.phase=p;this.pt=0}
+ addHype(t,n){t.hype=clamp(t.hype+n,0,100)}
+
+ /* ---------- setting the field ---------- */
+ startHalf(first){
+  this.outs=0;this.onBase=[null,null,null,null];this.off.line[this.inning-1]=0;
+  const d=this.def.roster,hit=d.slice(1).slice();
+  /* who stands where: the quickest takes second, the sturdiest catches */
+  const take=fn=>{let b=0;hit.forEach((c,i)=>{if(fn(c)>fn(hit[b]))b=i});return hit.splice(b,1)[0]};
+  const s2=take(c=>c.st.wheels),ca=take(c=>c.hp),f1=take(c=>c.sc),f3=hit[0];
+  const mk=(ch,role,x,z,cov)=>({ch,role,x,z,hx:x,hz:z,tx:x,tz:z,spd:TUNE.fld*(.86+.3*ch.st.wheels),react:0,has:false,cov,act:null,anim:'ready',at:0,face:0});
+  this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1),mk(ca,'C',.56,1.1,0),mk(f1,'1B',BD-.75,-BD-.2,1),mk(s2,'2B',.8,-2*BD-1.5,2),mk(f3,'3B',-BD+.75,-BD-.2,3)];
+  this.runners=[];this.newPA(first);
+  if(!first)this.emit('side',{inning:this.inning,half:this.half});
+ }
+ newPA(){
+  this.balls=0;this.strikes=0;this.batter=this.off.roster[1+this.off.bat%4];this.superOn=false;this.batAim=0;
+  /* four hitters, three bases: if the man due up is still standing on one, his lantern ghost holds the base for him */
+  for(let i=1;i<=3;i++){const c=this.onBase[i];if(c&&c.id===this.batter.id){this.onBase[i]=Object.assign(Object.create(c),{ghost:true});this.emit('ghost',{ch:c,b:i})}}
+  this.fld.forEach(f=>{f.x=f.hx;f.z=f.hz;f.tx=f.hx;f.tz=f.hz;f.has=false;f.act=null;f.anim='ready';f.react=0});
+  this.runners=[];for(let b=3;b>=1;b--)if(this.onBase[b])this.runners.push({ch:this.onBase[b],origin:b,from:b,f:0,target:b,st:'on',delay:0});
+  this.runners.push({ch:this.batter,origin:0,from:0,f:0,target:0,st:'box',isBatter:true,delay:0});
+  this.ball.st='held';this.holder=0;this.ball.vis=true;this.placeBallOnPitcher();
+  if(this.def.human){this.aim.x=0;this.aim.y=.8;this.ptype='heat'}
+  this.emit('newpa',{ch:this.batter});this.go('intro');this.cpuWait=rnd(.5,1.1);
+ }
+ placeBallOnPitcher(){const p=this.fld[0];this.ball.x=p.x+.2;this.ball.y=1.05*p.ch.sc;this.ball.z=p.z+.15}
+ pitcher(){return this.fld[0].ch}
+
+ /* ---------- the pitcher's side ---------- */
+ setPitch(k){if(this.phase!=='select'&&this.phase!=='intro')return;if(k==='sig'&&this.def.hype<30)return;this.ptype=k}
+ setAim(x,y){this.aim.x=clamp(x,-.62,.62);this.aim.y=clamp(y,.2,1.42)}
+ startWindup(){if(this.phase!=='select')return;const p=this.fld[0];p.anim='windup';p.at=0;this.meter=0;this.go('windup');
+  this.pdef=this.ptype==='sig'?sigOf(p.ch):PITCH[this.ptype];if(this.ptype==='sig')this.addHype(this.def,-30);
+  this.emit('windup',{ch:p.ch,type:this.ptype,name:this.pdef.n})}
+ release(){if(this.phase!=='windup'||this.pt<.18)return;this.rel=this.meter;const p=this.fld[0];p.anim='deliver';p.at=0;this.go('delivery')}
+ cpuPitch(){
+  const s=this.strikes,b=this.balls,r=RND();let k=r<.42?'heat':r<.68?'float':'hook';
+  if(this.def.hype>=30&&RND()<(s===1?.5:.16))k='sig';
+  this.ptype=k;
+  const inz=RND()<(b>=2?.86:s===1?.5:.66),sx=RND()<.5?-1:1,sy=RND()<.5?-1:1;
+  if(inz)this.setAim(sx*rnd(.05,.25),.8+sy*rnd(.02,.25));
+  else if(RND()<.5)this.setAim(sx*rnd(.36,.5),.8+sy*rnd(0,.25));else this.setAim(sx*rnd(0,.25),sy>0?rnd(1.17,1.3):rnd(.3,.43));
+  this.cpuRel=clamp(.88+gauss()*(.09-.02*this.diff),.5,1.05);
+ }
+ launch(){
+  const p=this.fld[0],pd=this.pdef,m=this.rel,e=clamp(Math.abs(m-.88)/.5,0,1),over=m>.97;
+  const ctl=(p.ch.st.touch+p.ch.st.arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl);
+  this.F={x:this.aim.x+gauss()*er,y:clamp(this.aim.y+gauss()*er,.08,1.75)};
+  this.T=pd.T/(.80+.24*Math.min(m,1))/(.94+.12*p.ch.st.arm);
+  this.S={x:.22,y:1.5*p.ch.sc,z:p.z+.75};this.u=0;this.sigk=pd.k||'';this.ph=rnd(6.28);this.bunted=false;this.pitches++;
+  this.painted=e<.08&&!over;
+  this.ball.st='pitch';this.holder=-1;this.plan=null;
+  this.emit('release',{name:pd.n,type:this.ptype,sig:this.sigk,painted:this.painted,over,T:this.T});
+  if(!this.off.human)this.cpuBatPlan();
+  this.go('flight');
+ }
+ pitchPos(u,o){
+  const S=this.S,F=this.F,pd=this.pdef,k=this.sigk,uu=Math.min(u,1);let x,y,z=lerp(S.z,0,u),w=u;
+  if(k==='zoom'){w=u<.5?u*.5:.25+(u-.5)*1.5;z=lerp(S.z,0,w)}
+  x=lerp(S.x,F.x-pd.brk,w)+pd.brk*Math.pow(Math.min(w,1),3);
+  y=lerp(S.y,F.y,w)+pd.arc*4*uu*(1-uu);
+  if(k==='yank')x+=.34*Math.sin(6.2832*uu)*(1-uu*.3);
+  if(k==='wobble'||k==='smoke')x+=.11*Math.sin(uu*19+this.ph)*(1-uu),y+=.06*Math.sin(uu*13+this.ph*2)*(1-uu);
+  if(k==='sinker')y+=.42*(1-Math.pow(uu,5))-.42*(1-uu);
+  if(u>1)y=F.y-(u-1)*.5;
+  o.x=x;o.y=Math.max(.06,y);o.z=z;return o}
+
+ /* ---------- the hitter's side ---------- */
+ inZone(x,y,m){m=m||0;return Math.abs(x)<=ZONE.x+m&&y>=ZONE.y0-m&&y<=ZONE.y1+m}
+ cpuBatPlan(){
+  const D=TUNE.diff[this.def.human?this.diff:1],b=this.batter,F=this.F,sig=this.ptype==='sig';
+  const rx=F.x+gauss()*D.sr*(sig?1.5:1),ry=F.y+gauss()*D.sr*(sig?1.5:1);
+  if(!this.inZone(rx,ry,this.strikes?.07:.02)){this.plan=null;return}
+  const st=b.st,on3=this.onBase[3],on=this.onBase[1]||this.onBase[2]||on3;
+  let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;
+  let r=RND()*(ws+wa+wp),type=r<ws?'soft':r<ws+wa?'aim':'power';
+  let aim=type==='soft'?pick([-2,-2,-1,1,2,2,0]):type==='aim'?pick([-2,-1,-1,1,1,2]):pick([-1,0,0,1,-2,2]);
+  if(this.onBase[3]&&type!=='power')aim=pick([1,2,2]);
+  this.batAim=aim;
+  if(this.off.hype>=100&&RND()<.7)this.superOn=true;
+  const sd=D.st*(1+1.1*Math.abs(this.T-this.lastT)+(sig?.55:0))*(1.12-.3*st.touch);
+  this.plan={type,u:1+gauss()*sd/this.T};
+ }
+ /* the bunt. type: soft | aim | power. Works out what the bat did to the ball. */
+ bunt(type){
+  if(this.phase!=='flight'||this.bunted||this.u>1.16)return null;this.bunted=true;
+  const b=this.batter,F=this.F,st=b.st,sup=this.superOn,dt=(this.u-1)*this.T;
+  const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy,pw=.03*k,ww=(type==='power'?.125:type==='aim'?.15:.165)*k;
+  const dx=Math.max(0,Math.abs(F.x)-ZONE.x),dy=Math.max(0,ZONE.y0-F.y,F.y-ZONE.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
+  const res={type,dt,perfect:false,q:0,whiff:false,sup};
+  this.bat={type,t:this.time};
+  if(sup){this.superOn=false;this.off.hype=0}
+  if(ad>ww||loc>.3){res.whiff=true;this.emit('bunt',res);return res}
+  const tq=1-ad/ww;res.perfect=ad<=pw&&loc<.04;
+  const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch),0,1);
+  let dir=this.batAim*AIMDEG+dt*230,sp,la;
+  if(tq<.22&&RND()<.55){dir=180+rnd(-50,50);sp=rnd(3,6);la=rnd(10,50)}
+  else if(type==='soft'){dir+=gauss()*8*(1.3-q);sp=1.7+rnd(1.2)+(1-q)*1.8;la=rnd(4,16)}
+  else if(type==='aim'){dir+=gauss()*3.4*(1.35-q);sp=5.4+1.2*st.pop+rnd(.6)+(1-q)*.6;la=rnd(3,10)}
+  else{dir+=gauss()*8.5*(1.4-q);sp=6.0+3.0*st.pop+1.8*q+(res.perfect?.8:0);
+   la=res.perfect?rnd(19,29):(F.y-.8)*38+rnd(-8,22);if(this.arena.ceil>50&&res.perfect)la+=9}
+  if(sup){sp*=type==='power'?1.2:1.08;if(type==='power')la=clamp(la,18,this.arena.ceil>50?40:27)}
+  la=clamp(la,-6,58);res.dir=dir;res.sp=sp;
+  const B=this.ball,c=Math.cos(la*DEG);B.x=clamp(F.x*.6,-.3,.3);B.y=clamp(F.y,.4,1.2);B.z=-.3;
+  B.vx=Math.sin(dir*DEG)*sp*c;B.vz=-Math.cos(dir*DEG)*sp*c;B.vy=sp*Math.sin(la*DEG)+.3;B.vis=true;
+  this.emit('bunt',res);this.startLive(res);return res;
+ }
+ useSuper(){if((this.phase==='select'||this.phase==='intro'||this.phase==='windup')&&this.off.hype>=100&&!this.superOn){this.superOn=true;this.emit('super',{ch:this.batter});return true}return false}
+
+ /* ---------- between pitches ---------- */
+ callPitch(){
+  const F=this.F;
+  if(this.bunted){this.strike('whiff')}
+  else if(this.inZone(F.x,F.y,.035))this.strike('look');
+  else{this.balls++;this.addHype(this.off,6);this.emit('ball',{balls:this.balls});
+   if(this.balls>=3){this.walk();return}}
+  this.lastT=this.T;
+  if(this.phase==='flight')this.go('call');
+ }
+ strike(how){
+  this.strikes++;this.addHype(this.def,how==='look'?10:8);this.emit('strike',{how,strikes:this.strikes});
+  if(this.strikes>=2){this.box(this.batter).ab++;this.box(this.batter).k++;this.addHype(this.def,14);this.emit('k',{ch:this.batter,how,p:this.pitcher()});this.out(null,'k');this.result={k:'k'};this.off.bat++;this.dead(2.1);return true}
+  return false}
+ box(c){return this.off.box[c.id]}
+ walk(){
+  this.box(this.batter).bb++;this.emit('walk',{ch:this.batter});
+  /* forced runners move up */
+  let b=1,carry=this.batter;while(carry&&b<=3){const n=this.onBase[b];this.onBase[b]=carry;carry=n;b++}
+  if(carry){this.score(carry)}
+  this.runners=[];this.result={k:'walk'};this.off.bat++;this.dead(1.8,true)}
+ score(ch){this.pending=(this.pending||0)+1;this.box(ch).r++;this.emit('score',{ch})}
+ out(r,how,b){this.outs++;if(r)r.st='out';this.emit('out',{ch:r?r.ch:this.batter,how,b,outs:this.outs});
+  if(this.outs>=3&&(how==='force'||(how==='base'&&b===1)||how==='fly'||how==='k'))this.nullify=true}
+ dead(t,keepBat){this.deadT=t;this.go('dead');this.ball.st='dead'}
+ afterDead(){
+  const o=this.off;let n=this.nullify?0:(this.pending||0);this.pending=0;this.nullify=false;
+  if(n){o.runs+=n;o.line[this.inning-1]+=n;this.addHype(o,22*n)}
+  /* walk-off */
+  if(this.half===1&&this.inning>=this.innings&&this.t[1].runs>this.t[0].runs)return this.finish();
+  if(this.outs>=3){
+   if(this.half===0){if(this.inning>=this.innings&&this.t[1].runs>this.t[0].runs)return this.finish();this.half=1}
+   else{if(this.inning>=this.innings&&this.t[0].runs!==this.t[1].runs)return this.finish();if(this.inning>=this.innings+5)return this.finish();this.half=0;this.inning++}
+   this.go('switch');this.emit('switch',{inning:this.inning,half:this.half});return}
+  this.newPA();
+ }
+ finish(){this.over=true;this.go('final');const a=this.t[0].runs,b=this.t[1].runs;this.winner=a===b?-1:a>b?0:1;this.emit('final',{winner:this.winner})}
+
+ /* ---------- the ball in play ---------- */
+ startLive(res){
+  const B=this.ball;B.st='loose';B.grounded=false;B.touched=false;B.fair=null;B.rollT=0;this.live={t:0,res,idle:0,cmd:null,cmdT:0,stretchAsk:false,assign:0,stretchChk:-1,held:0};
+  this.pending=0;this.nullify=false;this.result=null;this.outs0=this.outs;
+  for(const r of this.runners){r.st='run';if(r.isBatter){r.target=1;r.delay=TUNE.startDelay[res.type]}else{r.target=r.origin+1;r.delay=.12+rnd(.1)}r.held=false}
+  const stun=res.sup?.3:0,D=TUNE.diff[this.off.human?this.diff:1];
+  for(const f of this.fld){f.react=TUNE.react+(1-f.ch.st.glove)*.13+rnd(.06)+stun+(this.def.human?0:D.fr)+(f.role==='P'?TUNE.pfollow:f.role==='C'?-TUNE.cpounce:0);f.act=null;f.has=false;f.anim='ready'}
+  this.traj=this.predict();this.assign();
+  this.go('live');
+ }
+ /* one step of ball physics. ev=true lets it make calls (foul, home run, double) */
+ stepBall(B,dt,ev){
+  const A=this.arena,r=.06;B.vy-=9.8*dt;B.x+=B.vx*dt;B.y+=B.vy*dt;B.z+=B.vz*dt;
+  const fair=(x,z)=>z<.25&&Math.abs(x)<=-z+.35;
+  if(B.y>A.ceil-r&&B.vy>0){B.y=A.ceil-r;B.vy*=-.4;B.vx*=.7;B.vz*=.7;if(ev&&!B.grounded){B.grounded=true;if(B.fair===null)B.fair=fair(B.x,B.z);this.emit('ceiling')}}
+  /* walls */
+  let wall=null;
+  if(B.x<-A.hw+r){B.x=-A.hw+r;B.vx=Math.abs(B.vx)*.45;wall='left'}else if(B.x>A.hw-r){B.x=A.hw-r;B.vx=-Math.abs(B.vx)*.45;wall='right'}
+  if(B.z<-A.depth+r){if(A.hr==='fence'&&B.y>A.fenceH){if(ev&&!B.grounded&&!B.touched){this.homer('over');return}}else{B.z=-A.depth+r;B.vz=Math.abs(B.vz)*.45;wall='back'}}
+  else if(B.z>A.back-r){B.z=A.back-r;B.vz=-Math.abs(B.vz)*.45;wall='behind'}
+  if(wall&&ev&&!B.touched){
+   const wf=wall==='back'||((wall==='left'||wall==='right')&&B.z<-A.hw+.3);
+   if(!B.grounded){
+    if(!wf){this.foul();return}
+    if(A.hr==='walls'||wall==='back'){this.homer(wall);return}
+    this.grd(wall);return}
+   else if(wf&&B.fair){this.grd(wall);return}
+  }
+  /* furniture */
+  for(const o of A.obs){if(B.x>o.x0-r&&B.x<o.x1+r&&B.z>o.z0-r&&B.z<o.z1+r&&B.y<o.h+r){
+   const px=B.x-B.vx*dt,pz=B.z-B.vz*dt,py=B.y-B.vy*dt;
+   if(py>=o.h+r-.02){B.y=o.h+r;B.vy=Math.abs(B.vy)*.3;B.vx*=.6;B.vz*=.6}
+   else if(px<=o.x0-r||px>=o.x1+r){B.x=px;B.vx*=-.4}else{B.z=pz;B.vz*=-.4}
+   if(ev&&!B.grounded){B.grounded=true;if(B.fair===null)B.fair=fair(B.x,B.z);if(!B.fair){this.foul();return}this.emit('clank',{n:o.n})}}}
+  /* floor */
+  if(B.y<r){B.y=r;
+   if(ev&&!B.grounded){B.grounded=true;if(B.fair===null)B.fair=fair(B.x,B.z);if(!B.fair){this.foul();return}this.emit('land')}
+   if(B.vy<-1.3){B.vy=-B.vy*A.bnc;B.vx*=.78;B.vz*=.78}else{B.vy=0;const s=hyp(B.vx,B.vz),d=A.fric*dt;if(s<=d){B.vx=0;B.vz=0}else{B.vx*=(s-d)/s;B.vz*=(s-d)/s}}}
+ }
+ predict(){const B=Object.assign({},this.ball),out=[];B.touched=true;for(let i=0;i<270;i++){this.stepBall(B,1/60,false);if(i%3===2)out.push({t:(i+1)/60,x:B.x,y:B.y,z:B.z})}return out}
+ foul(){this.emit('foul');this.resetRunners();this.ball.st='dead';const o=this.strike('foul');if(!o){this.result={k:'foul'};this.dead(1.3)}}
+ resetRunners(){for(const r of this.runners)if(!r.isBatter&&r.st!=='out'){r.from=r.origin;r.f=0;r.st='on';r.target=r.origin}}
+ homer(wall){
+  const b=this.batter;this.box(b).ab++;this.box(b).h++;this.box(b).hr++;this.off.hits++;
+  this.emit('hr',{ch:b,wall});for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
+  this.onBase=[null,null,null,null];this.addHype(this.off,30);this.off.bat++;this.result={k:'hr'};this.ball.st='gone';this.dead(4.6)}
+ grd(wall){
+  const b=this.batter;this.box(b).ab++;this.box(b).h++;this.off.hits++;this.emit('grd',{ch:b,wall});
+  const nb=[null,null,null,null];
+  for(const r of this.runners){if(r.st==='out')continue;const t=r.origin+2;if(t>=4){this.score(r.ch);r.st='scored'}else{nb[t]=r.ch;r.from=t;r.f=0;r.st='on';r.target=t}}
+  this.onBase=nb;this.addHype(this.off,16);this.off.bat++;this.result={k:'grd'};this.dead(2.6)}
+
+ /* who goes for the ball, who covers what */
+ assign(){
+  const L=this.live,B=this.ball,tr=this.traj,now=L.t;let best=-1,bt=1e9,bx=0,bz=0;
+  if(B.st!=='loose'){return}
+  this.fld.forEach((f,i)=>{let eta=-1,px,pz;
+   for(const s of tr){if(s.t<now)continue;if(s.y>2.0)continue;const d=hyp(s.x-f.x,s.z-f.z)-.4,need=Math.max(0,f.react)+Math.max(0,d)/f.spd;if(need<=s.t-now){eta=s.t-now;px=s.x;pz=s.z;break}}
+   if(eta<0){const s=tr[tr.length-1];px=s.x;pz=s.z;eta=Math.max(0,f.react)+hyp(px-f.x,pz-f.z)/f.spd+ (tr[tr.length-1].t>now?0:0)}
+   if(eta<bt){bt=eta;best=i;bx=px;bz=pz}});
+  L.chaser=best;L.eta=bt;
+  const ch=this.fld[best];ch.tx=bx;ch.tz=bz;
+  this.fld.forEach((f,i)=>{if(i===best)return;let b=f.cov;if(f.role==='P'){b=this.fld[best].cov;if(b<0)b=-2}
+   if(b>=0){const p=bpos(b);f.tx=p.x;f.tz=p.z}else if(b===-2){f.tx=B.x*.5;f.tz=Math.min(-1.5,B.z*.5-1)}});
+ }
+ coverOf(b){b&=3;const L=this.live;let c=this.fld.find((f,i)=>f.cov===b&&i!==L.chaser&&!f.has);if(!c){c=this.fld[0];if(c.has||L.chaser===0){c=null;let bd=1e9;const p=bpos(b);for(const f of this.fld){if(f.has)continue;const d=hyp(f.x-p.x,f.z-p.z);if(d<bd){bd=d;c=f}}}}return c}
+
+ /* runner bookkeeping */
+ rpos(r,o){o=o||{};const a=bpos(r.from),b=bpos(r.from+1);o.x=lerp(a.x,b.x,r.f);o.z=lerp(a.z,b.z,r.f);return o}
+ rspd(r){return TUNE.run*(.84+.34*r.ch.st.wheels)}
+ rtime(r){if(r.st!=='run')return 1e9;return Math.max(0,r.delay)+((r.target-r.from)-r.f)*SEG/this.rspd(r)}
+ alive(){return this.runners.filter(r=>r.st==='run'||r.st==='on')}
+ /* does this runner HAVE to go? someone behind is taking the base he would go back to */
+ forced(r){const b=r.target-1;if(b<1)return true;
+  for(const t of this.runners){if(t===r||t.st==='out'||t.st==='scored')continue;
+   if(t.st==='on'&&t.from===b)return true;
+   if(t.st==='run'&&t.target===b&&t.origin<r.origin){if(t.isBatter||t.from===b||this.forced(t))return true}}
+  return false}
+ holdBack(r){r.target--;r.held=true;if(r.from===r.target&&r.f===0)r.st='on';
+  for(const t of this.runners){if(t!==r&&t.st==='run'&&t.target===r.target&&t.origin<r.origin&&t.from<t.target)this.holdBack(t)}}
+ /* a fielder with the ball steps on a base */
+ tagBase(b,f){
+  let did=false;
+  for(const r of this.runners.slice()){if(r.st!=='run'||r.target!==b||r.from>=b)continue;
+   if(r.isBatter){this.out(r,'base',b);did=true}
+   else if(this.forced(r)){this.out(r,'force',b);did=true}
+   else{this.holdBack(r);this.emit('hold',{ch:r.ch,b,to:r.target});did=true}}
+  if(did)this.emit('tagbase',{b,f:f.ch});
+  if(this.outs>=3)this.endLive();
+  return did}
+ stretch(){
+  const L=this.live;if(this.phase!=='live'||!L)return false;const bt=this.runners.find(r=>r.isBatter);
+  if(!bt||bt.st==='out'||bt.st==='scored'||bt.target>=4||this.ball.fair===null&&this.ball.st==='loose'&&!this.ball.grounded&&false)return false;
+  if(bt.st==='on'&&this.ball.st==='held'&&L.held>.5)return false;
+  bt.target++;bt.st='run';
+  for(const r of this.runners){if(r.isBatter||r.st==='out'||r.st==='scored')continue;const t=Math.min(4,r.origin+bt.target);if(t>r.target||r.held){r.target=Math.max(t,r.from);r.held=false;if(r.target>r.from)r.st='run'}}
+  this.emit('stretch',{ch:bt.ch,to:bt.target});return true}
+
+ /* orders from the dugout */
+ cmdThrow(b){if(this.phase==='live'){this.live.cmd={k:'throw',b};this.live.cmdT=this.live.t}}
+ cmdTag(){if(this.phase==='live'){this.live.cmd={k:'tag'};this.live.cmdT=this.live.t}}
+ tBall(h,b){const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);return d<1.5?d/h.spd:.2+d/(TUNE.thr+3*h.ch.st.arm)+.04}
+ cpuField(h){
+  let best=null,bv=0;const two=this.outs===2;
+  for(const r of this.runners){if(r.st!=='run'||r.from>=r.target)continue;const b=r.target,tb=this.tBall(h,b),tr=this.rtime(r),m=tr-tb;if(m<.04)continue;
+   let v;if(r.isBatter)v=10+(two?6:0)+Math.min(m,1);else if(this.forced(r))v=11+b+(two?6:0)+Math.min(m,1);else v=(two?0:2.5)+(b===4?5.5:0)+b*.1;
+   if(v>bv){bv=v;best={k:'throw',b}}}
+  return best}
+ doThrow(h,b){
+  const p=bpos(b),d=hyp(p.x-h.x,p.z-h.z);
+  if(d<1.5){h.act={k:'run',b};h.tx=p.x;h.tz=p.z;return}
+  const B=this.ball,sp=TUNE.thr+3*h.ch.st.arm;h.act={k:'throwing',b,t:.17};h.anim='throw';h.at=0;h.face=Math.atan2(p.x-h.x,p.z-h.z);
+  this.thr={b,sp,d,from:{x:h.x,z:h.z},to:p,T:d/sp,t:-0.17,by:h};B.st='thrown';h.has=false;this.holder=-1;this.emit('throw',{f:h.ch,b});
+ }
+
+ updateLive(dt){
+  const L=this.live,B=this.ball;L.t+=dt;
+  /* the ball */
+  if(B.st==='loose'){const n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n&&B.st==='loose'&&this.phase==='live';i++)this.stepBall(B,dt/n,true);if(this.phase!=='live')return;
+   L.assign-=dt;if(L.assign<=0){L.assign=.12;this.assign()}}
+  else if(B.st==='thrown'){const T=this.thr;T.t+=dt;const u=clamp(T.t/T.T,0,1);if(T.t>=0){B.x=lerp(T.from.x,T.to.x,u);B.z=lerp(T.from.z,T.to.z,u);B.y=1.25+Math.sin(u*Math.PI)*(.25+T.d*.05)}
+   if(u>=1){const c=this.coverOf(T.b),p=T.to;
+    if(c&&hyp(c.x-p.x,c.z-p.z)<1.25){c.x=p.x;c.z=p.z;c.tx=p.x;c.tz=p.z;c.has=true;c.act=null;c.anim='catch';c.at=0;this.holder=this.fld.indexOf(c);B.st='held';L.pickT=L.t;L.coach=false;this.emit('catch',{f:c.ch,b:T.b});this.tagBase(T.b,c);if(this.phase!=='live')return}
+    else{B.st='loose';B.vx=(T.to.x-T.from.x)/T.T*.35;B.vz=(T.to.z-T.from.z)/T.T*.35;B.vy=0;B.touched=true;B.grounded=true;this.traj=this.predict();this.traj.forEach(s=>s.t+=L.t);L.assign=0;this.emit('loose')}}}
+  else if(B.st==='pickup'){L.pk-=dt;const h=this.fld[this.holder];B.x=h.x;B.z=h.z;B.y=lerp(B.y,.5,.3);if(L.pk<=0){B.st='held';h.has=true;h.act=null;L.pickT=L.t;this.emit('pickup',{f:h.ch})}}
+  /* fielders */
+  for(let i=0;i<this.fld.length;i++){const f=this.fld[i];f.at+=dt;
+   if(f.react>0){f.react-=dt;continue}
+   if(f.act&&f.act.k==='throwing'){f.act.t-=dt;if(f.act.t<=0)f.act=null;continue}
+   if(B.st==='pickup'&&this.holder===i)continue;
+   const dx=f.tx-f.x,dz=f.tz-f.z,d=hyp(dx,dz);
+   if(d>.05){const s=Math.min(d,f.spd*dt);f.x+=dx/d*s;f.z+=dz/d*s;f.face=Math.atan2(dx,dz);f.moving=true}else f.moving=false;
+   f.x=clamp(f.x,-this.arena.hw+.4,this.arena.hw-.4);f.z=clamp(f.z,-this.arena.depth+.4,this.arena.back-.3);
+   if(B.st==='loose'){const bd=hyp(B.x-f.x,B.z-f.z);
+    if(!B.grounded&&bd<.64&&B.y<2.2*f.ch.sc+.25&&B.y>.2&&L.t>.12){/* caught on the fly */
+     B.st='held';f.has=true;this.holder=i;f.anim='catch';f.at=0;this.emit('flyout',{f:f.ch,ch:this.batter});this.box(this.batter).ab++;
+     const bt=this.runners.find(r=>r.isBatter);this.out(bt,'fly');this.resetRunners();this.off.bat++;this.addHype(this.def,12);this.result={k:'fly'};this.dead(2.2);return}
+    if(B.grounded&&bd<.6&&B.y<1.1){B.touched=true;B.st='pickup';this.holder=i;const g=f.ch.st.glove,hard=hyp(B.vx,B.vz)>5.5;
+     L.pk=(TUNE.pick+(1-g)*.2)*(hyp(B.vx,B.vz)<.8?.55:1);if(RND()<(.05+(1-g)*.09)*(hard?2.2:1)){L.pk+=.5;this.emit('bobble',{f:f.ch})}
+     B.vx=B.vy=B.vz=0;f.anim='scoop';f.at=0;f.tx=f.x;f.tz=f.z}}
+  }
+  /* the man with the ball */
+  if(B.st==='held'){const h=this.fld[this.holder];B.x=h.x;B.z=h.z;B.y=1.0*h.ch.sc;L.held+=dt;
+   if(h.act&&h.act.k==='run'){const p=bpos(h.act.b);if(hyp(p.x-h.x,p.z-h.z)<.3){const b=h.act.b;h.act=null;this.tagBase(b,h);if(this.phase!=='live')return}}
+   else if(h.act&&h.act.k==='tag'){const r=h.act.r;if(r.st!=='run'){h.act=null}else{const p=this.rpos(r);h.tx=p.x;h.tz=p.z}}
+   /* a tag on the man */
+   for(const r of this.runners){if(r.st!=='run'||r.delay>0)continue;if(r.f<.05&&!(r.isBatter&&r.from===0))continue;const p=this.rpos(r);
+    if(hyp(p.x-h.x,p.z-h.z)<.62){this.emit('tagman',{f:h.ch,ch:r.ch});this.out(r,'tag',r.target);if(this.outs>=3){this.endLive();return}}}
+   if(!h.act){let c=null;
+    if(this.def.human){if(L.cmd){c=L.cmd;L.cmd=null}else if(this.assist&&L.t-L.pickT>.2&&!L.coach){c=this.cpuField(h);if(c){L.coach=true;this.emit('coach')}}}
+    else c=this.cpuField(h);
+    if(c){if(c.k==='throw')this.doThrow(h,c.b);else{let br=null,bd=1e9;for(const r of this.runners){if(r.st!=='run')continue;const p=this.rpos(r),d=hyp(p.x-h.x,p.z-h.z);if(d<bd){bd=d;br=r}}if(br)h.act={k:'tag',r:br}}}}
+  }else L.held=0;
+  /* runners */
+  for(const r of this.runners){if(r.st!=='run')continue;if(r.delay>0){r.delay-=dt;continue}
+   const v=this.rspd(r)*dt/SEG;
+   if(r.target>r.from){r.f+=v;r.dir=1;if(r.f>=1){r.from++;r.f=0;if(r.from>=4){r.st='scored';this.score(r.ch)}else if(r.from>=r.target){r.st='on';this.emit('safe',{ch:r.ch,b:r.from,bat:!!r.isBatter})}}}
+   else if(r.f>0){r.f-=v;r.dir=-1;if(r.f<=0){r.f=0;r.st='on'}}
+   else r.st='on'}
+  /* does the CPU hitter try for two? */
+  const bt=this.runners.find(r=>r.isBatter);
+  if(bt&&!this.off.human&&bt.st!=='out'&&bt.target<3&&(bt.st==='on'||(bt.st==='run'&&bt.f>.7&&bt.from===bt.target-1))&&L.stretchChk!==bt.target){
+   L.stretchChk=bt.target;const nb=bt.target+1,p=bpos(nb);let tb;
+   if(B.st==='held'){tb=this.tBall(this.fld[this.holder],nb)}
+   else if(B.st==='loose'||B.st==='pickup'){const c=this.fld[L.chaser];tb=(B.st==='pickup'?L.pk:L.eta+.35)+.25+hyp(p.x-B.x,p.z-B.z)/TUNE.thr}
+   else tb=(this.thr.T-this.thr.t)+.3+hyp(p.x-this.thr.to.x,p.z-this.thr.to.z)/TUNE.thr;
+   const trn=((bt.st==='on'?1:2-bt.f))*SEG/this.rspd(bt);
+   if(trn<tb*.96)this.stretch()}
+  /* is it over */
+  const moving=this.runners.some(r=>r.st==='run');
+  if(!moving&&B.st==='held'){L.idle+=dt;if(L.idle>.5)this.endLive()}else L.idle=0;
+  if(!moving&&B.st==='loose'&&hyp(B.vx,B.vz)<.05&&L.t>6)this.endLive();
+  if(L.t>16)this.endLive();
+ }
+ endLive(){
+  if(this.phase!=='live')return;const nb=[null,null,null,null];const bt=this.runners.find(r=>r.isBatter),bx=this.box(this.batter);bx.ab++;
+  for(const r of this.runners){if(r.st==='out'||r.st==='scored')continue;if(r.st==='run'){if(r.f>.5&&r.target>r.from){r.from++}r.f=0;if(r.from>=4){this.score(r.ch);r.st='scored';continue}r.st='on'}
+   let b=r.from;while(b>0&&nb[b])b--;if(b>0)nb[b]=r.ch}
+  this.onBase=nb;const safe=bt&&bt.st!=='out';
+  const clean=safe&&this.outs===this.outs0;if(clean){bx.h++;this.off.hits++;this.addHype(this.off,14)}else this.addHype(this.def,12);
+  this.result={k:safe?'safe':'out',b:bt?bt.from:0};this.off.bat++;this.emit('playend',{safe,clean,ch:this.batter,b:bt?bt.from:0,runs:this.nullify?0:(this.pending||0)});
+  this.dead(this.outs>=3?2.2:1.7)}
+
+ /* ---------- the clock ---------- */
+ update(dt){
+  this.time+=dt;this.pt+=dt;const P=this.fld[0];P.at+=dt;
+  switch(this.phase){
+   case 'intro':if(this.pt>1.5)this.go('select');break;
+   case 'select':if(!this.def.human&&this.pt>this.cpuWait){this.cpuPitch();this.startWindup()}break;
+   case 'windup':{const W=1.05,x=this.pt/W;this.meter=x<=1?x:Math.max(0,2-x);this.placeBallOnPitcher();
+    if(!this.def.human){if(x>=this.cpuRel*1)this.release()}else if(x>=2)this.release();break}
+   case 'delivery':this.placeBallOnPitcher();if(this.pt>.3)this.launch();break;
+   case 'flight':{this.u+=dt/this.T;this.pitchPos(this.u,this.ball);
+    this.ball.vis=!(this.sigk==='vanish'&&this.u>.3&&this.u<.74);
+    if(this.plan&&!this.bunted&&this.u>=this.plan.u){this.bunt(this.plan.type);if(this.phase!=='flight')break}
+    if(this.u>=1.22){this.ball.vis=true;this.callPitch()}break}
+   case 'call':if(this.pt>1.05){this.placeBallOnPitcher();this.ball.st='held';this.holder=0;this.fld[0].anim='ready';this.go('select');this.cpuWait=rnd(.4,.9)}break;
+   case 'live':this.updateLive(dt);break;
+   case 'dead':if(this.pt>this.deadT)this.afterDead();break;
+   case 'switch':if(this.pt>3.2)this.startHalf();break;
+  }
+ }
+}
+if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,mulberry,setRnd:f=>{RND=f},PITCH,SIGK};

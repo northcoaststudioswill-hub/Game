@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script src="../three.min.js"></script><script src="../src/roster.js"></script><script src="../src/core.js"></script><script>THREE.ColorManagement.legacyMode=false</script><script src="../src/models.js"></script><script src="../src/arenas.js"></script><script src="../src/view.js"></script>
+<script>
+const q=new URLSearchParams(location.search),W=+q.get('w')||1280,H=+q.get('h')||720;
+RND=mulberry(+q.get('seed')||3);
+const V=new View(document.getElementById('c'));V.resize(W,H,1);
+const ids=(q.get('a')||'will,erin,marcus,louie,bibi').split(','),ids2=(q.get('b')||'zeke,june,brick,beef,glenn').split(',');
+const G=new Game({arena:q.get('arena')||'basement',teams:[{name:'POCKET LANTERN',short:'LANTERN',roster:ids},{name:'MISTAKE BAY',short:'BAY',roster:ids2}]});
+V.setGame(G);const want=q.get('phase')||'windup',skip=+q.get('skip')||0,after=+q.get('after')||0.5;let seen=0,hold=0,done=false;
+if(q.get('portrait'))V.shift=+q.get('shift')||0;
+for(let i=0;i<60*400&&!done;i++){G.update(1/60);for(const e of G.ev)V.on(e);G.ev.length=0;
+ if(G.phase===want&&(want!=='live'||G.live.t>after)&&(want==='live'||G.pt>after)){if(seen>=skip)done=true;else{hold=1}}else if(hold){hold=0;seen++}}
+for(let i=0;i<10;i++){V.snap=i<2;V.update(.05,G)}
+if(q.get('mode')){V.mode=q.get('mode');V.snap=true;V.camera(0.016,G);V.r.render(V.scene,V.cam)}
+window.done=true;
+</script></body></html>
