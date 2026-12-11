@@ -1,6 +1,7 @@
 // The Brightwater device: each player's own management/journal menu, opened with ☰ (Menu / Tab / P).
 // It lives inside that player's viewport and never pauses the other player or the world.
 // LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
+import { todayRows, mapPins } from '../sim/guide.js';
 import { canPrompt, promptInstall, installSteps } from './install.js';
 import { SKILLS } from '../sim/skills.js';
 import { crest } from './brand.js';
@@ -23,7 +24,7 @@ import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 
 const TABS = [
-  ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['friends', 'Friends'], ['cozy', 'Cozy'], ['pack', 'Pack'], ['skills', 'Skills'], ['calendar', 'Calendar'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
+  ['today', 'Today'], ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['friends', 'Friends'], ['cozy', 'Cozy'], ['pack', 'Pack'], ['skills', 'Skills'], ['calendar', 'Calendar'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
   ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['settings', 'Settings'],
 ];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -35,7 +36,7 @@ export class Device {
     let u = this.ui[p.slot];
     if (!u) {
       const el = document.createElement('div'); el.className = 'device interactive'; this.game.ui.appendChild(el);
-      u = this.ui[p.slot] = { el, tab: 'map', sel: 0 };
+      u = this.ui[p.slot] = { el, tab: 'today', sel: 0 };
       el.addEventListener('click', (e) => {
         const t = e.target.closest('[data-t]'); if (t) { u.tab = t.dataset.t; u.sel = 0; this.game.audio.sfx('tick'); return; }
         const r = e.target.closest('[data-i]'); if (r) { u.sel = +r.dataset.i; this.activate(p); return; }
@@ -118,6 +119,7 @@ export class Device {
   }
   t_almanac() { return this.game.almanac.rows(); }
   t_cozy() { return this.game.cozy.rows(); }
+  t_today(p) { return todayRows(this.game, p); }
   t_friends(p) { return this.game.friends.rows(p); }
   t_calendar() { const g = this.game; return [...(g.seasons ? g.seasons.rows() : []), ...(g.calendar ? g.calendar.rows() : [])]; }
   t_skills(p) {
@@ -337,6 +339,7 @@ export class Device {
     let pins = '';
     for (const b of BUILDINGS) if (['hall', 'home', 'museum', 'garage', 'cafe', 'store'].includes(b.id)) pins += pin(b.x, b.z, 'bld lbl', b.name.replace('Brightwater ', ''));
     for (const d of DISCOVERIES) if (g.state.discovered[d.id]) pins += pin(d.x, d.z, 'disc');
+    pins += mapPins(g, (x, z, cls, icon, name) => { const [a, b] = toP(x, z); return `<i class="pin ${cls}" style="left:${a}%;top:${b}%" title="${esc(name)}">${icon}</i>`; });
     if (g.state.flags.gateOpen || g.state.story >= 4) pins += pin(-132, -196, 'gate lbl', 'Sealed Gate');
     for (const v of g.vehicles.owned()) pins += pin(v.x, v.z, 'veh');
     for (const c of g.contracts.mine(p)) { const t = c.type === 'delivery' ? g.contracts.place(c.picked < c.count ? c.from : c.to) : c.type === 'survey' ? { x: g.world.zones[c.place][0], z: g.world.zones[c.place][1] } : null; if (t) pins += pin(t.x, t.z, 'job'); }

@@ -94,7 +94,7 @@ export class NPCs {
       // schedule change?
       const e = this.scheduleEntry(n);
       if (n.away) { n.visible = false; n.ch.root.visible = false; if (e !== n.entry) { n.entry = e; n.activity = e[2]; } continue; }
-      if (n.companion && e !== n.entry) { n.entry = e; n.activity = e[2]; }
+      if ((n.companion || n.eventDest) && e !== n.entry) { n.entry = e; n.activity = e[2]; if (n.eventDest && !n.companion) { n.dest = n.eventDest; if (!n.visible) { const hb = g.world.buildings[n.def.home]; if (hb) { n.pos.set(hb.door.x, H(hb.door.x, hb.door.z), hb.door.z); n.loc = 'world'; } n.visible = true; } } }
       else if (e !== n.entry && (!n.entry || e[1] !== n.entry[1] || e[2] !== n.entry[2])) {
         n.entry = e; n.dest = this.destination(n, e); n.activity = e[2];
         if (!n.visible) { // leaving home – appear at the door

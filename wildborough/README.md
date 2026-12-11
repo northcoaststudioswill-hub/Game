@@ -399,6 +399,21 @@ without pausing the other. One simulation runs the whole world.
   Title › Extras › "Install on this phone or computer" (and Settings in the device) use the browser's install
   prompt where offered, or show the steps for iPhone/iPad, Android and desktop. Saves live in that browser; move
   them between devices with Export / Import save code.
+* **Today** (`sim/guide.js`): the device now opens on a Today planner showing the weekday (Moonday … Sunday), date,
+  weather and tomorrow's forecast, plus:
+  * **What's on:** concerts, the pet show, festivals, birthdays (with a gift hint once you're friends) and any party
+    you've planned.
+  * **Your day:** Cozy Card progress, each pet's needs, Tidewater, your houses and Borneo orders, and a friend to
+    ask out.
+  * **Places to go:** every activity spot with distance, each pinnable to your compass. The map shows the same places
+    as emoji markers.
+* **Bandstand** (`sim/bandstand.js`), north of the park's tennis court:
+  * **Bandstand evenings** every Fireday and Sunday, 6–9 pm (not in heavy rain). The Harbour Players play live
+    tunes and residents come to listen and dance. Dance near someone (emote › Dance) to make a friend, request a
+    song for the crowd (◈5), or join the band on stage for a rhythm tune with double tips and a cheering crowd.
+  * **The Valley Pet Show** every Starday, 10 am–4 pm. Enter a companion: they walk the stage and show off their
+    best trick, and Judge Primrose scores tricks, grooming and style (brushed and bathed that day, accessories),
+    bond and agility time against three resident pets. Ribbons, prizes (◈150 / 60 / 25) and bond.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -414,7 +429,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

@@ -469,6 +469,7 @@ export class Pets {
     const same = o.loc === p.loc;
     let d = same ? Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) : Infinity;
     if (p.agil) { this.game.park.agility.drive(p, o, dt); return; }
+    if (p.show) { this.game.park.band.drivePet(p, dt); return; }
     // settling beside you when you sit, and coming back to life when you get up
     const seated = (o.emote === 'bench' || o.emote === 'sit' || o.emote === 'swing') && same && d < 16 && r.mode !== 'stay';
     if (p.settle && !seated) { p.settle = false; p.goal = null; p.state = 'happy'; p.stateT = 0.9; if (!cat && Math.random() < 0.5) this.voice('dog', p.pos, 0.4, true); }

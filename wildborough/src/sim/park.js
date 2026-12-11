@@ -10,6 +10,7 @@ import { Golf } from './golf.js';
 import { Balloon } from './balloon.js';
 import { Busk } from './busk.js';
 import { Agility } from './agility.js';
+import { Bandstand } from './bandstand.js';
 import { createProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, roundedBox, cyl, sphere, torus, cone } from '../gen/geo.js';
@@ -81,7 +82,7 @@ export class Park {
     this.game = game;
     const W = game.world, H = (x, z) => W.height(x, z), C = COMMONS, col = W.col;
     this.courts = { tennis: new Court(game, 'tennis', C.tennis), pickle: new Court(game, 'pickle', C.pickle) };
-    this.golf = new Golf(game); this.balloon = new Balloon(game); this.busk = new Busk(game); this.agility = new Agility(game);
+    this.golf = new Golf(game); this.balloon = new Balloon(game); this.busk = new Busk(game); this.agility = new Agility(game); this.band = new Bandstand(game);
     // ---- gate with a painted sign
     const [gx, gz] = C.gate, gy = H(gx, gz), gate = group(game.scene, { p: [gx, gy, gz], r: [0, Math.atan2(C.hub[0] - gx, C.hub[1] - gz), 0] });
     for (const s of [-1, 1]) { part(gate, cyl(0.16, 0.2, 3.6, 12), M('enamel', 'cream'), { p: [s * 2.6, 1.8, 0] }); part(gate, sphere(0.24, 12, 10), M('brass'), { p: [s * 2.6, 3.7, 0] }); col.add({ type: 'circle', x: gx + Math.cos(gate.rotation.y) * s * 2.6, z: gz - Math.sin(gate.rotation.y) * s * 2.6, r: 0.25, y0: gy - 1, y1: gy + 4 }); }
@@ -213,7 +214,7 @@ export class Park {
   update(dt) {
     const g = this.game, C = COMMONS, P = C.paddock;
     for (const c of Object.values(this.courts)) c.update(dt);
-    this.golf.update(dt); this.balloon.update(dt); this.busk.update(dt);
+    this.golf.update(dt); this.balloon.update(dt); this.busk.update(dt); this.band.update(dt);
     const near = g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - C.x, p.pos.z - C.z) < 110);
     // swings
     for (const seat of this.seats) {

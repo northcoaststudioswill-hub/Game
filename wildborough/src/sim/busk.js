@@ -34,10 +34,11 @@ export class Busk {
     p.dialog = { kind: 'shop', title: 'Busking', sub: d.best ? `best ${d.best}%` : 'the music stand', sel: 0, text: 'Notes slide towards the line. Press Interact as each one arrives. Hit them cleanly and people stop to listen – and drop coins in the hat.',
       options: [...SONGS.map(([name], i) => ({ label: `🎵 ${name}`, fn: () => { g.dialogue.close(p); this.start(p, i); } })), { label: 'Not now', fn: () => g.dialogue.close(p) }] };
   }
-  start(p, i) {
+  start(p, i, at) {
     const [name, tempo, notes] = SONGS[i]; let t = LEAD + 0.6;
-    this.play = { p, name, t: 0, hits: 0, perfect: 0, miss: 0, flash: '', flashT: 0, notes: notes.map(([s, b]) => { const n = { s, at: t, done: false }; t += b * tempo; return n; }), end: t + 0.8 };
-    p.pos.set(this.x - 0.5, p.pos.y, this.z + 0.75); p.yaw = 2.4; this.game.toast(p, `🎵 ${name} – here we go.`);
+    this.play = { p, name, at: at || null, cx: at ? at.x : this.x, cz: at ? at.z : this.z, t: 0, hits: 0, perfect: 0, miss: 0, flash: '', flashT: 0, notes: notes.map(([s, b]) => { const n = { s, at: t, done: false }; t += b * tempo; return n; }), end: t + 0.8 };
+    if (!at) { p.pos.set(this.x - 0.5, p.pos.y, this.z + 0.75); p.yaw = 2.4; }
+    this.game.toast(p, `🎵 ${name} – here we go.`);
   }
   hit(p) {
     const P = this.play, A = this.game.audio; if (!P || P.p !== p) return;
@@ -51,18 +52,19 @@ export class Busk {
   finish() {
     const g = this.game, P = this.play, d = this.data, p = P.p; this.play = null;
     const n = P.notes.length, pct = Math.max(0, Math.round(100 * (P.hits * 0.7 + P.perfect * 0.3 - P.miss * 0.25) / n));
-    const first = d.paid !== g.state.day, tips = Math.round((pct >= 30 ? 8 + pct * 0.62 : pct * 0.2) * (first ? 1 : 0.35));
+    const first = d.paid !== g.state.day || (P.at && P.at.gig), tips = Math.round((pct >= 30 ? 8 + pct * 0.62 : pct * 0.2) * (first ? 1 : 0.35) * (P.at ? P.at.mult || 1 : 1));
     if (pct >= 30) d.paid = g.state.day;
     g.state.funds += tips; d.plays++; if (pct > d.best) d.best = pct;
     p.anim.play(pct >= 60 ? 'celebrate' : 'wave', 1.5); g.audio.sfx(pct >= 60 ? 'discover' : 'pickup');
     g.banner(p, `🎵 ${P.name}`, `${P.hits}/${n} notes · ${P.perfect} perfect · ${pct >= 85 ? 'The whole park stopped to listen' : pct >= 60 ? 'A little crowd gathered' : pct >= 30 ? 'A few people clapped' : 'A gull seemed to enjoy it'} · tips +${fmtMoney(tips)}`);
-    if (pct >= 60 && g.toys && g.toys.cheerNpcs) g.toys.cheerNpcs(this.x, this.z, 18);
+    if (pct >= 60 && g.toys && g.toys.cheerNpcs) g.toys.cheerNpcs(P.cx, P.cz, 18);
+    if (P.at && P.at.gig && g.park.band) { const B = g.park.band; B.gig = null; B.data.concerts.gigs++; if (pct >= 60 && B.concert) for (const a of B.concert.crowd) { a.n.anim.play('celebrate', 1.5); g.npcs.befriend(a.n.id, p.slot, 0.4); } }
     if (g.cozy && pct >= 30) g.cozy.tick('busk');
   }
   update(dt) {
     const P = this.play; if (!P) return;
     const p = P.p; P.t += dt; P.flashT -= dt;
-    if (p.loc !== 'world' || Math.hypot(p.pos.x - this.x, p.pos.z - this.z) > 5) { this.play = null; this.game.toast(p, 'You pack up mid-tune.'); return; }
+    if (p.loc !== 'world' || Math.hypot(p.pos.x - P.cx, p.pos.z - P.cz) > 5) { this.play = null; this.game.toast(p, 'You pack up mid-tune.'); return; }
     for (const n of P.notes) if (!n.done && P.t - n.at > 0.3) { n.done = true; n.missed = true; P.miss += 0.4; }
     if (P.t > P.end) this.finish();
   }
