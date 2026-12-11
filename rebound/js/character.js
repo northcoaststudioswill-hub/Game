@@ -712,6 +712,12 @@ export class Kip {
       if (side >= 0) P.add('armL', 0.4 * k, 0, -1.1 * k).add('foreL', -0.2 * k).s('curlL', 1);
       if (side <= 0) P.add('armR', 0.4 * k, 0, 1.3 * k).s('curlR', 1);
       P.add('spine', 0.5 * k); P.a[CH.hipY] -= (/grab$/.test(this.grabKind) ? 0.24 : 0.3) * k; // sink the hips so the hand reaches the deck (feet stay planted: plantFeet)
+      // tweaked (held a while): arch back, chin up, the free arm flung out for style
+      const tw = (this.tweak || 0) * k;
+      if (tw > 0.01) {
+        const free = (GRAB_HAND[this.grabKind] || GRAB_HAND.Indy).s === 'R' ? 'L' : 'R', sg = free === 'L' ? 1 : -1;
+        P.add('spine', -0.22 * tw).add('head', -0.3 * tw).add('arm' + free, -0.9 * tw, 0, sg * 1.25 * tw).add('fore' + free, 0.35 * tw);
+      }
     }
     // acceleration-based weight shift & secondary motion
     this.accel.copy(vel).sub(this.prevVel).divideScalar(Math.max(dt, 1e-3));

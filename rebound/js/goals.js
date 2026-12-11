@@ -2,7 +2,7 @@
 // bolts; finishing all of them unlocks the "Goal Getter" gold hoodie.
 // Progress lives in the save. Shown in Pause → City Goals.
 const LIPS = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaster', 'Handplant'];
-const GRIND_NAMES = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
+const GRIND_NAMES = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith', 'Feeble', 'Overcrook'];
 
 export const GOALS = [
   { id: 'combo2k', name: 'Land a 2,500-point combo', reward: 40 },

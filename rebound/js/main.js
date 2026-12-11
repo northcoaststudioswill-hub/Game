@@ -138,7 +138,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);

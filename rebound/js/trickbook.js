@@ -3,7 +3,7 @@
 // a trick is ticked the moment it scores. Landing every one completes the 'book' City Goal.
 import { glyph, feel } from './glyphs.js';
 
-const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
+const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right', fwdRight: 'stick up-right', fwdLeft: 'stick up-left', backLeft: 'stick down-left', backRight: 'stick down-right', diag: 'a stick diagonal' };
 const s = (d) => STICK[d];
 // each entry: [name, how(glyph), category]; how() is built at render time so glyphs match the device
 export const BOOK = [
@@ -36,6 +36,10 @@ export const BOOK = [
     ['Varial Flip', () => `${glyph('trick')} + ${s('right')}`],
     ['Pop Shove-It', () => `${glyph('trick')} + ${s('back')}`],
     ['Hardflip', () => `${glyph('trick')} + ${s('fwd')}`],
+    ['360 Flip', () => `${glyph('trick')} + ${s('fwdRight')}`],
+    ['Impossible', () => `${glyph('trick')} + ${s('fwdLeft')}`],
+    ['Laser Flip', () => `${glyph('trick')} + ${s('backLeft')}`],
+    ['Inward Heelflip', () => `${glyph('trick')} + ${s('backRight')}`],
     ['Double Kickflip', () => `${glyph('trick')} twice in one air, ${s('none')}`],
   ]],
   ['Grabs', [
@@ -44,6 +48,7 @@ export const BOOK = [
     ['Stalefish', () => `hold ${glyph('grab')} + ${s('right')}`],
     ['Nosegrab', () => `hold ${glyph('grab')} + ${s('fwd')}`],
     ['Tailgrab', () => `hold ${glyph('grab')} + ${s('back')}`],
+    ['Tweak', () => `keep holding ${glyph('grab')} half a second: Kip arches and tweaks it`],
   ]],
   ['Grinds', [
     ['50-50', () => `${glyph('grind')} near a rail or ledge, ${s('none')}`],
@@ -51,6 +56,8 @@ export const BOOK = [
     ['5-0', () => `${glyph('grind')} + ${s('back')}`],
     ['Crooked', () => `${glyph('grind')} + ${s('left')}`],
     ['Smith', () => `${glyph('grind')} + ${s('right')}`],
+    ['Feeble', () => `${glyph('grind')} + ${s('fwdLeft')} or ${s('fwdRight')}`],
+    ['Overcrook', () => `${glyph('grind')} + ${s('backLeft')} or ${s('backRight')}`],
     ['Boardslide', () => 'meet the rail side-on (board across it)'],
   ]],
   ['Lip tricks', [

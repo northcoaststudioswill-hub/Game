@@ -1,8 +1,8 @@
 // The First Day (js/firstday.js), played with the pad. After the Opening Line, Nana Rivet calls Kip over and
 // the objective points at her; Skate School waits. Talking to her (the grab button) plays a timed, voiced
-// tour: every line has a voice id, the camera visits the Galleria, the tower, the junkyard and the canal,
+// tour of five lines: every line has a voice id, the camera visits the Galleria, the junkyard and the lamps,
 // and the words stay few. Then: grind the fountain rim (the objective says so, and so does the hint);
-// read Clanky's plaque; ride the trail of bolts west across the plaza. The trail ends at Moe, who shouts
+// bank a 1,000-point combo in the skatepark (a small one doesn't count); ride the trail of bolts west. The trail ends at Moe, who shouts
 // for Kip, and the story starts. Nana is counted as met; the whole day pays bolts; the step survives a
 // save; old saves skip it.
 return (async()=>{
@@ -23,18 +23,32 @@ const pr=document.querySelector('#prompt')?.textContent||'';
 await press('Y');
 ok(g.cine.on && g.dlg?.lines[0][0]==='Nana Rivet', `the grab button talks to her and starts the tour (prompt "${pr.trim()}")`);
 const ids=g.dlg.lines.map(l=>l[2]?.v).filter(Boolean), words=g.dlg.lines.map(l=>l[1]).join(' ').split(/\s+/).length;
-ok(ids.length===g.dlg.lines.length && words<130, `every tour line is voiced (${ids.length}/${g.dlg.lines.length}) and it stays short (${words} words)`);
+ok(ids.length===g.dlg.lines.length && g.dlg.lines.length<=5 && words<90, `every tour line is voiced (${ids.length}/${g.dlg.lines.length}) and it stays short (${words} words)`);
 const cams=[]; let li=-1; for(let k=0;k<60*80 && g.dlg;k++){ fr(); if(g.dlg && g.dlg.i!==li){ li=g.dlg.i; fr(30); cams.push(g.camera.position.clone()); } }
 const near=(x,z,r)=>cams.some(c=>Math.hypot(c.x-x,c.z-z)<r);
-ok(near(-38,4,8) && near(48,17,8) && near(3,28,8) && near(-26,-60,8), `the camera visits the Galleria, the tower, the junkyard and the canal (${cams.length} shots)`);
+ok(near(-38,4,8) && near(3,28,8), `the camera visits the Galleria and the junkyard (${cams.length} shots)`);
 ok(!g.dlg && !g.cine.on && F.step==='grind' && g.locals.s.met.nana && /fountain rim/.test(M.objective().text), `then the step is the fountain rim, and Nana counts as met ("${M.objective().text}")`);
 // grind the rim
 T.place(5.85,1.4,4,0,'board',[0,0,6]); T.set('B',true); let gr=false; for(let k=0;k<50;k++){ fr(); if(P.state==='grind'&&P.rail?.name==='Fountain Rim') gr=true; } T.set('B',false); fr(40);
-ok(gr && F.step==='read' && /Clanky/.test(M.objective().text), `a grind on the fountain rim does it; next is Clanky's plaque ("${M.objective().text}")`);
-// read Clanky
-const s0=g.lore.list.find(s=>s.id==='clanky'), st=g.lore.stand(s0); T.place(st.x,0.6,st.z,s0.yaw+Math.PI,'foot'); fr(30);
-await press('Y'); while(g.dlg) await press('A'); fr(10);
-ok(g.lore.s.read.clanky && F.step==='trail' && F.group.visible, 'reading the plaque with the pad does it, and the bolt trail lights up');
+ok(gr && F.step==='combo' && /combo/.test(M.objective().text) && M.objective().at.x>25, `a grind on the fountain rim does it; next is a combo in the skatepark ("${M.objective().text}")`);
+// a small combo doesn't count; a big one does
+g.combo.reset(); g.combo.add('Ollie',40,0); g.combo.add('Kickflip',100); g.combo.bank(); fr(5);
+ok(F.step==='combo', 'a small combo doesn\'t count');
+// skate it for real: drop into the park, ollie the funbox, air the quarter with a flip, grind the ledge
+T.place(21.7,2.85,0,Math.PI/2,'board'); fr(10);
+const stickTo=(x,z)=>{ const fw=g.camRig.forward(), r=g.camRig.right(); const dx=x-P.pos.x, dz=z-P.pos.z, L=Math.hypot(dx,dz)||1; return {lx:(dx*r.x+dz*r.z)/L, ly:-(dx*fw.x+dz*fw.z)/L}; };
+let ph=0, best=0; const hb=g.combo.onBank; 
+for(let k=0;k<60*14 && F.step==='combo';k++){
+  let st={};
+  if(ph===0){ st={...stickTo(45,0),rt:1}; if(P.pos.x>28.3&&P.grounded){T.set('A',true);} else T.set('A',false); if(P.state==='air'&&P.vertAir&&P.vel.y>1){ T.set('X',true); ph=1; } }
+  else if(ph===1){ T.set('A',false); T.set('X',false); if(P.state==='air'&&P.vertAir&&P.vel.y<0) { T.set('Y',true); ph=2; } }
+  else if(ph===2){ if(P.grounded){ T.set('Y',false); ph=3; } }
+  else { const tz=P.pos.x>37?0:3.4; st=stickTo(P.pos.x-4,tz); T.set('A', P.pos.x<38.5&&P.pos.x>34.5&&P.pos.z>1.8&&P.grounded&&P.state!=='grind'); T.set('B', P.state==='air'&&P.pos.x<38); if(P.state==='grind') ph=4; }
+  if(ph===4 && P.state!=='grind'){ T.set('B',false); T.set('A',false); }
+  T.frame(st); best=Math.max(best,g.combo.score);
+}
+['A','B','X','Y'].forEach(b=>T.set(b,false)); fr(120);
+ok(F.step==='trail' && F.group.visible, `skating a line in the park banks it (best ${best}), and the bolt trail lights up`);
 // save and reload mid-day
 const sv=JSON.parse(JSON.stringify(F.serialize())); F.load({step:0,done:false}); F.load(sv); ok(F.step==='trail' && F.on, 'the step survives a save and reload');
 // ride the trail west

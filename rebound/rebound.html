@@ -567,6 +567,9 @@ body.cine #touch #stick, body.cine #touch .tb:not(.pause) { opacity: 0; pointer-
 #dSkip { display: none; float: left; background: transparent; color: inherit; border: 2px solid currentColor; border-radius: 10px; padding: 6px 12px; font-weight: 700; min-height: 44px; opacity: .75; }
 body.dlg-skip #dSkip { display: inline-block; }
 #dSkip .gp { font-size: .9em; }
+/* a quick fade to black between scenes (the roof to the skatepark) */
+#fader { position: fixed; inset: 0; background: #0b0812; opacity: 0; pointer-events: none; z-index: 24; transition: opacity .28s ease; }
+body.fading #fader { opacity: 1; }
 #titleCard { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.6); z-index: 25; text-align: center; opacity: 0; pointer-events: none; }
 #titleCard { white-space: nowrap; width: max-content; }
 #titleCard .logo { transform: rotate(-4deg); transform-origin: center; font-size: clamp(40px, 8.5vw, 110px); }
@@ -758,6 +761,7 @@ body.portrait #sub-map.on { display: block; } body.portrait #sub-map .travel { m
 <div id="giltCard"><b>GILT HOLDINGS</b><i>Work order</i><p>Find the thing that fell from the sky.</p><p class="big">BIG REWARD.</p><span>Everything shines when it's mine.</span></div>
 <div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue</button><button id="dSkip">Skip intro</button></div>
 <div id="actCard" aria-live="polite"></div>
+<div id="fader" aria-hidden="true"></div>
 <div id="titleCard" aria-hidden="true"><div class="logo"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox">MOXIE</span></div><p>CONCRETE KINGDOM</p></div>
 
 <!-- ======================= TOUCH ======================= -->
@@ -1169,6 +1173,16 @@ class CollisionWorld {
         } else { cx = clamp(lx, -c.hx, c.hx); cz = clamp(lz, -c.hz, c.hz); }
         // back-to-back ramps (a spine): the backs meet, so neither back face is a wall
         if (c.type === 'ramp' && c.tags.openBack && lz > c.hz) continue;
+        // riding a quarter (or in vert air off one): the deck built behind its coping isn't a wall. The
+        // body's radius reaches past the lip before the wheels do, and catching the deck's edge there
+        // stopped Kip halfway up a true quarter and popped him out below the coping.
+        const q = info.onRamp;
+        if (q && c !== q && c.type !== 'ramp' && c.y1 <= q.y1 + 0.2 && c.y1 >= q.y1 - 0.6) {
+          let wx = cx, wz = cz;
+          if (c.type !== 'cyl') { const [ax, az] = c.dirToWorld(cx, cz); wx = ax; wz = az; }
+          const [, qz] = q.toLocal(c.x + wx, c.z + wz);
+          if (qz >= q.hz - 0.05) continue;
+        }
         const top = c.hLocal(cz);
         if (top <= p.y + stepH) continue;
         let ddx = lx - cx, ddz = lz - cz;
@@ -1428,6 +1442,8 @@ function bakeGroup(root, keep = []) {
 }
 const INVISIBLE = new THREE.MeshBasicMaterial({ visible: false });
 const EMPTY = new THREE.BufferGeometry();
+// every upright thin part any Builder has made (see add)
+const POLES = [];
 
 class Builder {
   constructor(scene, cw) {
@@ -1444,6 +1460,11 @@ class Builder {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     let b = this.buckets.get(mat); if (!b) { b = []; this.buckets.set(mat, b); }
     b.push(g);
+    // upright thin parts (posts, poles, masts): js/poles.js gives the free-standing ones a collider
+    if (geo.type === 'CylinderGeometry' || geo.type === 'BoxGeometry') {
+      g.computeBoundingBox(); const bb = g.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y;
+      if (h >= 1.3 && w <= 0.7 && d <= 0.7 && w >= 0.03 && d >= 0.03) POLES.push(bb.clone());
+    }
     if (globalThis.__qaParts) { g.computeBoundingBox(); globalThis.__qaParts.push({ box: g.boundingBox.clone(), mat: mat.name || mat.uuid.slice(0, 4), stack: new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/, '')).join(' < ') }); } // QA bots only
     return g;
   }
@@ -1525,7 +1546,7 @@ class Builder {
     return meshes;
   }
 }
-return { boxGeo, rampGeo, mergeGeos, bakeGroup, Builder };
+return { boxGeo, rampGeo, mergeGeos, bakeGroup, POLES, Builder };
 })();
 
 // ---- js/textures.js
@@ -5525,7 +5546,7 @@ function buildWorld(scene, cw, opts = {}) {
   // car-hood kickers and a scrap mound quarter
   B.ramp(4, 60, 1.4, 1.3, 0, 1.0, 0, M.metal);
   B.ramp(22, 70, 1.4, 1.3, 0, 1.2, Math.PI / 2, M.metal);
-  B.ramp(10, 92.5, 9, 2.5, 0, 3.2, 0, M.dirt, { profile: 'quarter', uv: 3 });
+  B.ramp(10, 92.0, 9, 2.5, 0, 3.2, 0, M.dirt, { profile: 'quarter', uv: 3 }); // (its lip stands 0.5 m off the fence: Kip's shoulder caught the fence and popped him out early)
   // tire stacks
   for (const [x, z] of [[0, 78], [2, 80], [18, 50], [-4, 70]]) for (let i = 0; i < 3; i++) B.cyl(x, i * 0.4, z, 0.6, 0.4, M.dark, { seg: 12, collide: i === 2 ? true : false, cr: 0.65 });
   // the crusher (tape on top)
@@ -5709,6 +5730,53 @@ function buildWorld(scene, cw, opts = {}) {
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
 }
 return { buildWorld };
+})();
+
+// ---- js/poles.js
+const __m_poles = (function () {
+"use strict";
+// POLES: Kip used to ride straight through lamp posts, sign posts, utility poles and light masts, since most
+// of them were drawn without a collider. Once the world is built, every upright thin part a Builder made
+// (js/builder.js POLES) that stands free on a floor Kip can reach gets a thin solid round it. Poles that hug
+// a wall (drainpipes, shelter posts) are left alone: the wall already stops Kip, and drainpipes are climbed;
+// so are the uprights of a scaffold or stage, whose climb weaves between them.
+// QA: node qa/env-poles.js lists any pole still without one.
+const THREE = __three;
+const { POLES } = __m_builder;
+
+function addPoleColliders(cw) {
+  const gi = { y: 0, col: null, normal: new THREE.Vector3() };
+  let n = 0;
+  for (const bb of POLES) {
+    const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, r = Math.max(w, d) / 2;
+    const x = (bb.min.x + bb.max.x) / 2, z = (bb.min.z + bb.max.z) / 2;
+    // standing on a floor (not hung from a beam, nor a post on a roof's far side)
+    const floor = cw.ground(x, z, bb.min.y + 0.5, gi).y;
+    if (Math.abs(floor - bb.min.y) > 0.6) continue;
+    const y0 = bb.min.y + 0.2, y1 = Math.min(bb.max.y, bb.min.y + 1.6);
+    // already solid, or right against something solid at body height
+    const near = cw.colliders.some((c) => {
+      if (!c.enabled || c.tags.ghost || c.y1 < y0 || c.y0 > y1) return false;
+      const [lx, lz] = c.toLocal(x, z);
+      if (c.type === 'cyl') return Math.hypot(lx, lz) <= c.r + r + 0.12;
+      return Math.abs(lx) <= c.hx + r + 0.12 && Math.abs(lz) <= c.hz + r + 0.12;
+    });
+    if (near) continue;
+    // holding up a deck (a scaffold, a stage): the pole runs through a wide floor Kip climbs onto, and its route
+    // weaves between the uprights, so they stay as they were
+    const deck = cw.colliders.some((c) => {
+      if (!c.enabled || c.type === 'cyl' || c.y1 < bb.min.y + 1 || c.y1 > bb.max.y + 0.05 || Math.min(c.hx, c.hz) < 0.5) return false;
+      const [lx, lz] = c.toLocal(x, z);
+      return Math.abs(lx) <= c.hx + r + 0.05 && Math.abs(lz) <= c.hz + r + 0.05;
+    });
+    if (deck) continue;
+    cw.add({ type: 'cyl', x, z, y0: bb.min.y, y1: bb.max.y, r: r + 0.02, tags: { pole: true, noWallride: true, noCam: true } });
+    n++;
+  }
+  POLES.length = 0;
+  return n;
+}
+return { addPoleColliders };
 })();
 
 // ---- js/fx.js
@@ -7503,6 +7571,12 @@ class Kip {
       if (side >= 0) P.add('armL', 0.4 * k, 0, -1.1 * k).add('foreL', -0.2 * k).s('curlL', 1);
       if (side <= 0) P.add('armR', 0.4 * k, 0, 1.3 * k).s('curlR', 1);
       P.add('spine', 0.5 * k); P.a[CH.hipY] -= (/grab$/.test(this.grabKind) ? 0.24 : 0.3) * k; // sink the hips so the hand reaches the deck (feet stay planted: plantFeet)
+      // tweaked (held a while): arch back, chin up, the free arm flung out for style
+      const tw = (this.tweak || 0) * k;
+      if (tw > 0.01) {
+        const free = (GRAB_HAND[this.grabKind] || GRAB_HAND.Indy).s === 'R' ? 'L' : 'R', sg = free === 'L' ? 1 : -1;
+        P.add('spine', -0.22 * tw).add('head', -0.3 * tw).add('arm' + free, -0.9 * tw, 0, sg * 1.25 * tw).add('fore' + free, 0.35 * tw);
+      }
     }
     // acceleration-based weight shift & secondary motion
     this.accel.copy(vel).sub(this.prevVel).divideScalar(Math.max(dt, 1e-3));
@@ -8065,11 +8139,17 @@ const FLIPS = {
   right: { name: 'Varial Flip', pts: 450, roll: 1, yaw: 1 },
   back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
   fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
+  // the stick's diagonals: the bigger flips, a touch slower to come round (pull them early, or bail)
+  fwdRight: { name: '360 Flip', pts: 650, roll: 1, yaw: 2, dur: 0.5 },
+  fwdLeft: { name: 'Impossible', pts: 600, roll: 0, yaw: 0, pitch: 2, dur: 0.48 },
+  backLeft: { name: 'Laser Flip', pts: 650, roll: -1, yaw: -2, dur: 0.5 },
+  backRight: { name: 'Inward Heelflip', pts: 550, roll: -1, yaw: 1, dur: 0.46 },
 };
+const _rampUp = new THREE.Vector3();
 const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
-const PUMP_ACC = 14, PUMP_MAX = 18; // vert pumping: m/s² while dropping back in, top speed it can reach
+const PUMP_ACC = 9, PUMP_MAX = 15.5; // vert pumping: m/s² while dropping back in, top speed it can reach
 // lip tricks: stall on a quarter pipe's coping (LT near the lip on a vert air); the stick picks which
 const LIPS = {
   none: { name: 'Axle Stall', pts: 400, kind: 'axle', yaw: Math.PI / 2, tilt: 0 },
@@ -8083,7 +8163,9 @@ const SPECIALS = {
   left: { name: 'Comet Flip', kind: 'comet' }, right: { name: 'Comet Flip', kind: 'comet' },
   back: { name: 'Hype Varial', kind: 'varial' },
 };
-const GRINDS = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
+const GRINDS = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith', 'Feeble', 'Overcrook'];
+// how the board sits on the rail for each grind: yaw across it, roll (an edge on it), pitch (nose or tail down)
+const GRIND_POSE = [[0, 0, 0], [Math.PI / 2, 0, 0], [0, 0, -0.16], [0.63, 0.12, -0.08], [0, 0, 0.16], [0.35, -0.28, 0.12], [-0.42, 0.22, 0.14], [-0.7, -0.14, -0.1]];
 
 class Player {
   constructor(game) {
@@ -8135,6 +8217,15 @@ class Player {
     if (Math.hypot(m.x, m.y) < 0.4) return 'none';
     if (Math.abs(m.x) > Math.abs(m.y)) return m.x < 0 ? 'left' : 'right';
     return m.y < 0 ? 'fwd' : 'back';
+  }
+  // eight ways, for flips and grinds: a diagonal is the 40° wedge round each corner, the rest as stickDir
+  stickDir8() {
+    const m = this.input.move;
+    if (Math.hypot(m.x, m.y) >= 0.5) {
+      const a = Math.atan2(Math.abs(m.y), Math.abs(m.x)); // 45° on a diagonal
+      if (Math.abs(a - Math.PI / 4) < 0.35) return (m.y < 0 ? 'fwd' : 'back') + (m.x < 0 ? 'Left' : 'Right');
+    }
+    return this.stickDir();
   }
 
   respawn() {
@@ -8471,7 +8562,9 @@ class Player {
       const pushing = (wl > 0.3 && !this.braking) || inp.held.sprint;
       const cruise = inp.held.sprint ? 13 : 10;
       // speed: unchanged from before (steady acceleration while pushing, up to cruise)
-      const want = pushing && this.state !== 'manual' && Math.abs(along) < cruise;
+      // (no pushing up a wall: a foot can't reach the ground there, and sprinting up a vert wall cancelled
+      // its pull entirely)
+      const want = pushing && this.state !== 'manual' && Math.abs(along) < cruise && n.y > 0.9;
       if (want) { const a = (inp.held.sprint ? 13 : 9) * dt; this.vel.x += f.x * a * (dirSign); this.vel.z += f.z * a * (dirSign); }
       // the look: whole push strokes. One that starts always runs to the end of its foot contact, so riding at
       // cruise speed (where pushing flickers on and off) no longer twitches the leg.
@@ -8491,8 +8584,10 @@ class Player {
       // rolling resistance + slopes
       const fr = Math.exp(-0.06 * dt); this.vel.x *= fr; this.vel.z *= fr;
       // pump: a clean vert landing drives speed through the transition, so a vert line can build height
-      if (this.pumpT > 0) {
-        this.pumpT -= dt;
+      // (it's the rider's work: push or hold sprint through the transition. With no input a vert line now
+      // dies away slowly, since landings keep their speed.)
+      if (this.pumpT > 0) this.pumpT -= dt;
+      if (this.pumpT > 0 && pushing) {
         const v = this.vel, sp = v.length();
         if (this.groundCol?.type === 'ramp' && sp > 1 && sp < PUMP_MAX) { const k = 1 + PUMP_ACC * dt / sp; v.x *= k; v.y *= k; v.z *= k; }
       }
@@ -8713,10 +8808,10 @@ class Player {
       if (this.flip.t >= 1) { this.flip = null; }
     }
     if (!this.flip && inp.take('trick', 0.12)) {
-      const dir = this.stickDir(); const F = FLIPS[dir];
+      const dir = this.stickDir8(); const F = FLIPS[dir];
       let name = F.name;
       if (this.flipsThisAir > 0) name = (this.flipsThisAir === 1 ? 'Double ' : 'Triple ') + name;
-      this.flip = { t: 0, dur: 0.42, F };
+      this.flip = { t: 0, dur: F.dur || 0.42, F };
       this.flipsThisAir++;
       this.combo.add(name, F.pts * (1 + this.flipsThisAir * 0.3));
       this.g.audio.flip(); this.mox.setMood('wow', 0.5);
@@ -8725,14 +8820,16 @@ class Player {
     if (inp.held.grab && !this.flip) {
       if (!this.grabbing) {
         const dir = this.stickDir();
-        this.grabbing = GRABS[dir]; this.grabT = 0;
+        this.grabbing = GRABS[dir]; this.grabT = 0; this.tweaked = false;
         this.combo.add(this.grabbing, 200);
         this.grabSide = dir === 'left' ? 1 : dir === 'right' ? -1 : 0;
         this.g.audio.trick();
       }
       this.grabT += dt;
       this.combo.flow(this.grabbing, 380, dt);
-    } else if (this.grabbing) this.grabbing = null;
+      // held long enough, it's tweaked: the body arches and the free arm goes out
+      if (this.grabT > 0.5 && !this.tweaked) { this.tweaked = true; this.combo.add('Tweak', 250, 0.5); this.g.audio.trick(); this.kip.squash.kick(2); }
+    } else if (this.grabbing) { this.grabbing = null; this.tweaked = false; }
   }
 
   // ---------------------------------------------------------------- manual
@@ -8998,7 +9095,10 @@ class Player {
     this.pos.addScaledVector(this.vel, dt);
     // walls
     const hitV = this.vel.clone();
+    const gq = wasGround ? this.groundCol : this.vertAir ? this.launchCol : null;
+    this.hit.onRamp = gq && gq.type === 'ramp' && gq.profile === 'quarter' ? gq : null;
     const hits = this.g.world.collide(this.pos, this.vel, c.r, c.h, c.step, this.hit);
+    this.hit.onRamp = null;
     if (this.hit.ceiling && this.mode === 'sticky' && this.state === 'air' && this.goo > 0.15) {
       const cc = this.hit.ceilCol;
       if (cc && cc.type !== 'ramp' && !cc.tags.noCling) { this.startCeil(cc); return; }
@@ -9023,6 +9123,9 @@ class Player {
           if (vn2 < 0) { this.vel.addScaledVector(this.normal, -vn2); if (this.mode !== 'foot') this.vel.setLength(sp); }
         }
         if (gi.col && gi.col.vel.lengthSq() > 0) this.pos.addScaledVector(gi.col.vel, dt);
+        // the speed Kip rolled into a quarter with: a tall wall eats most of it on the way up, and the
+        // launch off the top is topped up from this (see leaveGround)
+        if (gi.col !== this.groundCol && gi.col?.type === 'ramp' && gi.col.profile === 'quarter' && this.normal.y > 0.9) this.rampEntry = this.vel.length();
         this.groundCol = gi.col;
         this.onGroundFrame(dt);
       } else {
@@ -9048,12 +9151,18 @@ class Player {
     this.vertAir = false;
     this.launchCol = this.groundCol; this.transferring = false;
     const gc = this.groundCol; this.lipSrc = gc && gc.type === 'ramp' && gc.profile === 'quarter' && this.mode === 'board' ? gc : null;
-    if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && !this.groundCol.tags.openBack && this.mode !== 'foot') {
+    if (wasSteep && Math.max(this.vel.y, (this.rampEntry || 0) * 0.72) > 2.5 && this.vel.y > 0.3 && this.groundCol && this.groundCol.type === 'ramp' && !this.groundCol.tags.openBack && this.mode !== 'foot') {
       // vert launch: send the rider straight up so they come back into the ramp (not off a spine: that's for rolling over)
       const up = this.groundCol.upDir(new THREE.Vector3());
       const along = this.vel.x * up.x + this.vel.z * up.z;
       this.vel.y += Math.max(0, along) * 0.8;
       this.vel.x -= up.x * (along + 0.6); this.vel.z -= up.z * (along + 0.6);
+      // a tall wall shouldn't leave a cruising skater with a dead hop over the coping: the launch is at
+      // least 72% of the speed Kip entered the ramp with (cruise into the Big Half: about 1 m of air;
+      // faster entries and pumping still go higher on the physics alone)
+      const minUp = (this.rampEntry || 0) * 0.72;
+      if (this.vel.y < minUp) this.vel.y = minUp;
+      this.rampEntry = 0; this.vertLaunchSp = this.vel.length();
       this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up);
       this.combo.add('Vert Air', 150);
     }
@@ -9072,6 +9181,7 @@ class Player {
   }
 
   land(gi) {
+    this.rampEntry = 0; // (landing straight onto a ramp face isn't rolling into it: that speed comes from the pump)
     const impact = -this.vel.y;
     const fall = this.peakY - this.pos.y;
     const air = this.airT;
@@ -9129,6 +9239,23 @@ class Player {
       if (this.flip && this.flip.t < 0.78) { this.doBail('Didn\'t finish the flip'); return; }
       this.flip = null;
       if (this.grabbing) { this.doBail('Still grabbing!'); this.grabbing = null; return; }
+      // landing with a ramp's slope (a drop-in off a deck, a vert air coming back in, a gap down onto a bank)
+      // rides the transition: the fall turns into speed along the face instead of being thrown away. A drop
+      // into the Big Half used to leave Kip 9 m/s, too slow to reach the far coping.
+      const rc = gi?.col;
+      if (rc && rc.type === 'ramp' && this.normal.y < 0.999) {
+        const up = rc.upDir(_rampUp), n = this.normal, v = this.vel;
+        const hsL = Math.hypot(v.x, v.z), down = -(v.x * up.x + v.z * up.z);
+        if (v.y < 0 && (down > 0.3 * hsL || hsL < 1.5)) {
+          const sp = v.length(), vn = v.dot(n);
+          v.addScaledVector(n, -vn);
+          // (back in from vert air: no more than it left the lip with. Air pulls harder than the ramps do, so
+          // keeping the whole fall made every air higher than the last with no input at all.)
+          const cap = this.vertAir && this.vertLaunchSp ? this.vertLaunchSp * 0.97 : Infinity;
+          const L = v.length(), want = Math.max(L, Math.min(sp * 0.92, cap));
+          if (L > 0.05) v.multiplyScalar(want / L); else v.set(-up.x * want, 0, -up.z * want);
+        }
+      }
       const hs = this.speedH;
       // landing grade, on the series' own lines (RESEARCH.md, "the feel"): within ~10° of the way Kip is
       // rolling is perfect, past 45° is sloppy (speed lost, no clean-landing bonus), past ~66° is a bail.
@@ -9137,9 +9264,11 @@ class Player {
       if (hs > 2.5) {
         const vyaw = Math.atan2(this.vel.x, this.vel.z);
         const diff = Math.abs(wrapAngle(vyaw - this.yaw));
-        if (diff > 1.15 && diff < 2.0) { this.doBail('Landed sideways'); return; }
+        // (a short hop off a lip or a ramp corner while carving isn't a slam: under ~0.4 s up, it's only sloppy)
+        const hop = this.airT < 0.4 && this.peakY - this.pos.y < 0.6;
+        if (diff > 1.15 && diff < 2.0 && !hop) { this.doBail('Landed sideways'); return; }
         const off = diff >= 2.0 ? Math.PI - diff : diff;
-        grade = off <= 0.175 ? 'perfect' : off > 0.785 ? 'sloppy' : 'ok';
+        grade = off <= 0.175 ? 'perfect' : off > 0.785 || (diff > 1.15 && diff < 2.0) ? 'sloppy' : 'ok';
         if (diff >= 2.0) { this.yaw = vyaw; this.combo.add('Fakie', 50, 0); }
         else this.yaw = vyaw;
       }
@@ -9285,8 +9414,8 @@ class Player {
     this.railSpeed = Math.max(Math.abs(along), Math.min(this.speedH, 9), 6);
     // pick a grind by approach angle and stick
     const headingDiff = Math.abs(wrapAngle(Math.atan2(this.vel.x, this.vel.z) - Math.atan2(t.x * this.railDir, t.z * this.railDir)));
-    const dir = this.stickDir();
-    this.grindType = headingDiff > 0.7 && headingDiff < 2.4 ? 1 : dir === 'fwd' ? 2 : dir === 'back' ? 4 : dir === 'left' ? 3 : dir === 'right' ? 5 : 0;
+    const dir = this.stickDir8();
+    this.grindType = headingDiff > 0.7 && headingDiff < 2.4 ? 1 : { fwd: 2, back: 4, left: 3, right: 5, fwdLeft: 6, fwdRight: 6, backLeft: 7, backRight: 7 }[dir] || 0;
     // the grind clock carries through a combo, the way the series does it: every grind adds to it, a new
     // rail takes a second off, the same rail again adds one and a third. Long grind chains get harder unless
     // the line keeps finding new rails.
@@ -9754,7 +9883,8 @@ class Player {
       const rope = new THREE.Vector3(this.anchor.x - this.pos.x, this.anchor.y - this.pos.y - HAND_Y, this.anchor.z - this.pos.z).normalize();
       target = new THREE.Quaternion().setFromUnitVectors(UP, rope).multiply(qYaw);
     }
-    k.root.quaternion.slerp(target, 1 - Math.exp(-18 * dt));
+    // (just back on a ramp at speed, the body snaps to the deck's slope faster, so the feet don't dip through it)
+    k.root.quaternion.slerp(target, 1 - Math.exp(-((this.landT ?? 9) < 0.12 && this.mode === 'board' ? 45 : 18) * dt));
     // on the board Kip stands on the deck: lifted by the shoe's sole height (the ankle sits 12 cm above the
     // sole), and offset along the same up as the board so the two stay together on ramps and walls
     // shares a 1.5 m/s budget with the ride height easing in or out, so stepping on or off the board never jumps
@@ -9823,6 +9953,7 @@ class Player {
     this._yawPrev = this.yaw;
     k.tuck = damp(k.tuck, this.flip ? 1 : 0, 16, dt);
     k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0; if (this.grabbing) k.grabKind = this.grabbing;
+    k.tweak = damp(k.tweak || 0, this.grabbing && this.tweaked ? 1 : 0, 9, dt);
     k.update(dt, this.vel);
     // Moxie placement while ridden / carried
     if (mox.state !== 'ridden') this.plantFeetOff(dt);
@@ -9848,7 +9979,11 @@ class Player {
         // pivot on the tail (or nose) so the deck end stays on the ground instead of sinking through it
         // (in the air the board rises with Kip, so it only half-pivots: the planted front leg isn't folded flat)
         if (Math.abs(this.boardTilt) > 1e-4) mox.pos.addScaledVector(up, Math.abs(Math.sin(this.boardTilt)) * (st === 'air' ? 0.3 : 0.5));
-        if (this.state === 'grind' && (this.grindType === 1 || this.grindType === 3)) q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 * (this.grindType === 1 ? 1 : 0.4)));
+        if (this.state === 'grind') { // eased, so switching grinds with the trick button swivels the board instead of snapping it
+          const gp = GRIND_POSE[this.grindType] || GRIND_POSE[0], gq = this._gPose || (this._gPose = [0, 0, 0]);
+          for (let i = 0; i < 3; i++) gq[i] = damp(gq[i], gp[i], 18, dt);
+          q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(gq[2], gq[0], gq[1], 'YXZ')));
+        } else if (this._gPose) this._gPose[0] = this._gPose[1] = this._gPose[2] = 0;
         if (this.state === 'wallride') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.1));
         if (sp && sp.kind === 'orbit') {
           // Moxie leaves Kip's feet, circles him twice at waist height and comes back under him
@@ -11006,6 +11141,7 @@ class Playground {
         b.position.set(x, y, z); g.add(b);
       }
       g.visible = false; this.lights.push(g);
+      g.userData.col = this.cw.add({ type: 'cyl', x: ax, z: az, y0: 0, y1: 6, r: 0.14, tags: { pole: true, noWallride: true } }); g.userData.col.enabled = false;
     }
     // toolbox kiosk
     const kiosk = new THREE.Group(); kiosk.position.set(-74, 0, 70); this.scene.add(kiosk);
@@ -11025,7 +11161,7 @@ class Playground {
   refreshDecor() {
     const p = this.progress();
     this.junk.forEach((j, i) => { j.g.visible = i >= p * 2; });
-    this.lights.forEach((l, i) => { l.visible = p >= 2 + i * 2; });
+    this.lights.forEach((l, i) => { l.visible = p >= 2 + i * 2; if (l.userData.col) l.userData.col.enabled = l.visible; });
   }
 
   // ---------------------------------------------------------------- pieces
@@ -11854,7 +11990,7 @@ const __m_goals = (function () {
 // bolts; finishing all of them unlocks the "Goal Getter" gold hoodie.
 // Progress lives in the save. Shown in Pause → City Goals.
 const LIPS = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaster', 'Handplant'];
-const GRIND_NAMES = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
+const GRIND_NAMES = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith', 'Feeble', 'Overcrook'];
 
 const GOALS = [
   { id: 'combo2k', name: 'Land a 2,500-point combo', reward: 40 },
@@ -14160,7 +14296,7 @@ const __m_trickbook = (function () {
 // a trick is ticked the moment it scores. Landing every one completes the 'book' City Goal.
 const { glyph, feel } = __m_glyphs;
 
-const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
+const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right', fwdRight: 'stick up-right', fwdLeft: 'stick up-left', backLeft: 'stick down-left', backRight: 'stick down-right', diag: 'a stick diagonal' };
 const s = (d) => STICK[d];
 // each entry: [name, how(glyph), category]; how() is built at render time so glyphs match the device
 const BOOK = [
@@ -14193,6 +14329,10 @@ const BOOK = [
     ['Varial Flip', () => `${glyph('trick')} + ${s('right')}`],
     ['Pop Shove-It', () => `${glyph('trick')} + ${s('back')}`],
     ['Hardflip', () => `${glyph('trick')} + ${s('fwd')}`],
+    ['360 Flip', () => `${glyph('trick')} + ${s('fwdRight')}`],
+    ['Impossible', () => `${glyph('trick')} + ${s('fwdLeft')}`],
+    ['Laser Flip', () => `${glyph('trick')} + ${s('backLeft')}`],
+    ['Inward Heelflip', () => `${glyph('trick')} + ${s('backRight')}`],
     ['Double Kickflip', () => `${glyph('trick')} twice in one air, ${s('none')}`],
   ]],
   ['Grabs', [
@@ -14201,6 +14341,7 @@ const BOOK = [
     ['Stalefish', () => `hold ${glyph('grab')} + ${s('right')}`],
     ['Nosegrab', () => `hold ${glyph('grab')} + ${s('fwd')}`],
     ['Tailgrab', () => `hold ${glyph('grab')} + ${s('back')}`],
+    ['Tweak', () => `keep holding ${glyph('grab')} half a second: Kip arches and tweaks it`],
   ]],
   ['Grinds', [
     ['50-50', () => `${glyph('grind')} near a rail or ledge, ${s('none')}`],
@@ -14208,6 +14349,8 @@ const BOOK = [
     ['5-0', () => `${glyph('grind')} + ${s('back')}`],
     ['Crooked', () => `${glyph('grind')} + ${s('left')}`],
     ['Smith', () => `${glyph('grind')} + ${s('right')}`],
+    ['Feeble', () => `${glyph('grind')} + ${s('fwdLeft')} or ${s('fwdRight')}`],
+    ['Overcrook', () => `${glyph('grind')} + ${s('backLeft')} or ${s('backRight')}`],
     ['Boardslide', () => 'meet the rail side-on (board across it)'],
   ]],
   ['Lip tricks', [
@@ -15028,9 +15171,12 @@ const __m_opening = (function () {
 //   1. A narrated fly-over of Scrap City (who runs it, the Concrete Crown, the dying lights), ending on Kip's
 //      home: a mattress behind the Moxie Cola billboard on the shop-row roof.
 //   2. Moxie falls out of the sky, lands on the roof and picks Kip. Kip names it after the billboard.
-//   3. The Opening Line: a planned first run from the roof down to the plaza. Push along the roof, ollie the
-//      alley gap, carve onto Kip's Chute, grind its rail, roll into the plaza. Glowing gates mark the way and
-//      each one says what to press. Any route down to the plaza finishes it.
+//   3. A quick fade, and the Opening Line: a planned first run through the skatepark east of the plaza, the
+//      best-looking spot in town for a first go. Drop in off the west deck, ollie the funbox, air the far
+//      quarter pipe (with a trick), carve back and grind the funbox ledge, roll out to the plaza. Glowing gates
+//      mark the way and each one says what to press. Missing a gate never blocks it: rolling out west to the
+//      plaza finishes it. (It used to run along the shop-row roofs and down an alley chute: dark, narrow,
+//      and nothing to skate on the way.)
 //   4. The title card, then Nana Rivet calls Kip over for the First Day (js/firstday.js), which ends with
 //      Moe shouting across the plaza; the story begins.
 // The narration and dialogue are one dialogue sequence (A advances, Start or "Skip intro" skips to the line).
@@ -15039,19 +15185,22 @@ const THREE = __three;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const NEST = V3(18.6, 8.4, -48.8);
-const NEST_YAW = -Math.PI / 2; // facing west, along the roof toward the alley gap
+const NEST_YAW = -Math.PI / 2; // facing west, along the roof (where the intro is set)
+// the line starts on the skatepark's west deck, facing east down into the park
+const START = V3(21.7, 2.85, 0);
+const START_YAW = Math.PI / 2;
+const PARK = V3(33.5, 0, 0); // the middle of the park
 const MOX_REST = V3(18.4, 8.35 + 0.42, -47.3);
 const LIMO_AT = V3(30, 0, 39), LIMO_YAW = 0.5 + Math.PI; // where Gilt's limo idles in the dark for the narration (checked by eye)
 const ease = (t) => t * t * (3 - 2 * t);
 
 // the line, in order; r = how close counts as through
 const GATES = [
-  { p: V3(11, 9.3, -48.8), r: 2.8, obj: 'The Opening Line: push along the roof', hint: 'Hold {sprint} to push. Faster!' },
-  { p: V3(0, 10.0, -48.6), r: 3.2, obj: 'The Opening Line: ollie the alley gap', hint: 'Ollie the alley gap: {jump}', feelHint: 'Ollie the alley gap: hold {jump}, let go to pop' },
-  { p: V3(-11, 7.8, -43.5), r: 3.2, obj: 'The Opening Line: carve left toward the plaza', hint: 'Carve left, toward the plaza' },
-  { p: V3(-6.5, 7.9, -39), r: 3.0, obj: 'The Opening Line: drop in on Kip\'s Chute', hint: 'Drop in on Kip\'s Chute' },
-  { p: V3(-6.0, 4.8, -31.6), r: 3.2, obj: 'The Opening Line: grind the chute rail', hint: 'Grind the chute rail: {grind}' },
-  { p: V3(-6.5, 1.6, -18), r: 4.5, obj: 'The Opening Line: roll into the plaza', hint: null, finish: true },
+  { p: V3(26.8, 1.0, 0), r: 2.8, obj: 'The Opening Line: drop in', hint: 'Roll off the deck and drop in. Hold {sprint} to push.' },
+  { p: V3(33.5, 2.2, 0), r: 2.8, obj: 'The Opening Line: ollie over the funbox', hint: 'Ollie over the funbox: {jump}', feelHint: 'Ollie over the funbox: hold {jump}, let go to pop' },
+  { p: V3(43.4, 4.3, 0), r: 2.1, air: true, obj: 'The Opening Line: air the quarter pipe', hint: 'Straight up the quarter pipe, and pop a trick in the air: {trick}' },
+  { p: V3(33.5, 1.2, 3.0), r: 2.2, grind: true, obj: 'The Opening Line: grind the funbox ledge', hint: 'Coming back, carve onto the funbox ledge and grind it: {grind}' },
+  { p: V3(16, 1.2, 10), r: 4.5, obj: 'The Opening Line: roll out to the plaza', hint: 'Roll out west, to the plaza', finish: true },
 ];
 
 // [who, text, meta]; '~' is the narrator. A timed, voiced scene (js/cine.js): lines move on by themselves,
@@ -15073,7 +15222,7 @@ const LINES = [
   ['Kip', 'Yeah. Me neither.', { v: 'op_kip_3', pose: 'shrug' }],
   ['Kip', '"Moxie Cola. It bounces back." ...Moxie. That\'s you now.', { v: 'op_kip_4', pose: 'point' }],
   ['Moxie', '*BOING!*', { t: 2.2, pose: null, sfx: 'boing' }],
-  ['Kip', 'Okay. That\'s weird. ...Let\'s go see the city.', { v: 'op_kip_5', pose: 'say' }],
+  ['Kip', 'Okay. That\'s weird. ...Let\'s go skate.', { v: 'op_kip_5', pose: 'say' }],
 ];
 const MORPH_LINE = 14, METEOR_LINE = 6, NARRATED = 7, GILT_LINE = 4;
 
@@ -15086,7 +15235,7 @@ class Opening {
     this.group = new THREE.Group(); this.group.visible = false; game.scene.add(this.group);
     const geo = new THREE.TorusGeometry(1, 0.09, 8, 40);
     this.rings = GATES.map((gt, i) => {
-      const to = (GATES[i + 1] || { p: gt.p.clone().add(V3(0, 0, 4)) }).p.clone().sub(i ? GATES[i - 1].p : NEST);
+      const to = (GATES[i + 1] || { p: gt.p.clone().add(V3(0, 0, 4)) }).p.clone().sub(i ? GATES[i - 1].p : START);
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(gt.finish ? 0xffd23f : 0x3ff2d6).multiplyScalar(2.2), transparent: true, depthWrite: false }));
       m.position.copy(gt.p); m.rotation.y = Math.atan2(to.x, to.z); m.scale.setScalar(gt.r * 0.75);
       this.group.add(m); return m;
@@ -15117,8 +15266,10 @@ class Opening {
 
   objective() {
     if (!this.line) return null;
-    if (this.g.player.mode !== 'board' && this.g.player.pos.distanceTo(NEST) < 4) return { text: 'The Opening Line: hop on Moxie and push', at: GATES[0].p };
-    if (this.missed) return { text: 'Roll down into the plaza', at: GATES[GATES.length - 1].p };
+    const P = this.g.player;
+    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4) return { text: 'The Opening Line: hop on Moxie and push', at: GATES[0].p };
+    if (Math.hypot(P.pos.x - PARK.x, P.pos.z - PARK.z) > 40) return { text: 'The Opening Line: back to the skatepark, east of the plaza', at: GATES[this.next]?.p || GATES[0].p };
+    if (this.missed) return { text: 'Roll out west, to the plaza', at: GATES[GATES.length - 1].p };
     const gt = GATES[this.next]; return { text: gt.obj, at: gt.p };
   }
 
@@ -15130,7 +15281,7 @@ class Opening {
     this.cine = true; this.shotI = -1; this.meteorT = -1; this._impact = this._chirp = false;
     document.body.classList.add('cine');
     g.moxie.group.visible = false;
-    g.cine.play({ lines: LINES, onDone: () => this.startLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
+    g.cine.play({ lines: LINES, onDone: () => this.fadeToLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
   }
   endCine() {
     const g = this.g;
@@ -15138,16 +15289,28 @@ class Opening {
     g.moxie.group.visible = true;
   }
 
+  // the roof to the skatepark: a short fade to black covers the move (counted in game time, so it pauses
+  // with the game and the bots step through it)
+  fadeToLine() {
+    this.fadeT = 0.3; this.fadeIn = false;
+    document.body.classList.add('fading');
+  }
+  updateFade(dt) {
+    this.fadeT -= dt;
+    if (this.fadeT > 0) return;
+    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; this.startLine(); document.body.classList.remove('fading'); return; }
+    this.fadeT = 0;
+  }
   // 3: the Opening Line (also where a save made on the line resumes)
   startLine() {
     const g = this.g, P = g.player;
     this.endCine();
     this.s.intro = 0.5;
-    P.pos.copy(NEST); P.vel.set(0, 0, 0); P.yaw = NEST_YAW; P.state = 'air';
-    P.checkpoint.copy(NEST); P.checkYaw = NEST_YAW;
+    P.pos.copy(START); P.vel.set(0, 0, 0); P.yaw = START_YAW; P.state = 'air';
+    P.checkpoint.copy(START); P.checkYaw = START_YAW;
     P.setMode('board', true);
-    g.camRig.snap(P); g.camRig.yaw = NEST_YAW;
-    this.line = true; this.next = 0; this.missed = false; this.grinded = false;
+    g.camRig.snap(P); g.camRig.yaw = START_YAW;
+    this.line = true; this.next = 0; this.missed = false; this.grinded = false; this.tricked = false; this.passed = 0;
     this.group.visible = true; this.rings.forEach((r) => { r.visible = true; });
     g.hud.toast('THE OPENING LINE', 'good');
     g.hud.toast(GATES[0].hint);
@@ -15158,13 +15321,13 @@ class Opening {
     const g = this.g, P = g.player;
     this.line = false; this.group.visible = false;
     this.s.intro = 1;
-    P.checkpoint.set(-6.5, 0, -14); P.checkYaw = 0;
+    P.checkpoint.set(12, 0, 10); P.checkYaw = -Math.PI / 2;
     const n = this.passed || 0;
     g.audio.bigCollect(); g.celebrate(); g.fx.burst(P.pos.clone().add(V3(0, 1, 0)), [0xffd23f, 0x3ff2d6, 0xff4fa3], 50, 8);
     g.addBolts(15, P.pos);
     const el = document.getElementById('titleCard');
     if (el) { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(this._tc); this._tc = setTimeout(() => el.classList.remove('on'), 3600); }
-    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.grinded ? ', chute rail ground' : ''}. +15 bolts`, 'good');
+    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.tricked ? ', a trick off the quarter' : ''}${this.grinded ? ', the ledge ground' : ''}. +15 bolts`, 'good');
     this.callT = 3.4;
     g.save();
   }
@@ -15192,7 +15355,8 @@ class Opening {
     const g = this.g, P = g.player, s = this.s;
     if (g.state !== 'play') return;
     if (s.intro < 0.5 && !this.cine && !g.dlg) { this.begin(); return; }
-    if (s.intro === 0.5 && !this.line && !this.cine) this.startLine();
+    if (s.intro === 0.5 && !this.line && !this.cine && !(this.fadeT > 0)) this.startLine();
+    if (this.fadeT > 0) this.updateFade(dt);
     if (this.callT > 0) { this.callT -= dt; if (this.callT <= 0) this.call(); }
     if (this.line) this.updateLine(dt);
   }
@@ -15225,36 +15389,20 @@ class Opening {
     M.vel.set(0, 0, 0); M.state = 'rest'; M.group.position.copy(M.pos);
   }
 
-  // where a fall puts Kip back, by how far along the line he'd got (never over a gap)
-  safeSpot() {
-    const n = this.next;
-    if (n <= 0) return [NEST, NEST_YAW];
-    if (n <= 2) return [V3(11, 8.5, -48.8), -Math.PI / 2];
-    if (n === 3) return [V3(-11, 7.0, -43.5), Math.PI / 4];
-    return [V3(-6.5, 7.0, -40.5), 0];
-  }
-  fellOff() {
-    const g = this.g, P = g.player, [at, yaw] = this.safeSpot();
-    this.falls = (this.falls || 0) + 1;
-    P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air';
-    if (P.mode !== 'board') P.setMode('board', true);
-    g.combo.fail?.(); g.camRig.snap(P); g.camRig.yaw = yaw;
-    for (let j = this.next; j < GATES.length; j++) this.rings[j].visible = true;
-    g.hud.toast(this.falls > 1 ? 'Back on the roof. Take it slower: the controls are on the left.' : 'Whoa, fell off! Back on the roof. The controls are on the left.', 'bad');
-    g.hud.ctrlsFlash?.();
-    const h = GATES[this.next]?.hint; if (h) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || h);
-  }
-
   updateLine(dt) {
     const g = this.g, P = g.player;
-    // back at the nest (a respawn): the line starts over
-    if (P.pos.distanceTo(NEST) < 2.5 && P.speedH < 1 && (this.next > 0 || this.missed)) { this.next = 0; this.missed = false; this.passed = 0; this.rings.forEach((r) => { r.visible = true; }); }
-    if (P.mode !== 'board' && P.pos.distanceTo(NEST) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}'); }
-    if (P.state === 'grind' && P.pos.z > -36 && P.pos.z < -27 && P.pos.y > 1.5) this.grinded = true;
+    // back on the deck, stopped (a respawn, or a second go): the line starts over
+    if (P.pos.distanceTo(START) < 2.5 && P.speedH < 1 && (this.next > 0 || this.missed)) { this.next = 0; this.missed = false; this.passed = 0; this.rings.forEach((r) => { r.visible = true; }); }
+    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}'); }
+    if (P.state === 'grind' && /Funbox/.test(P.rail?.name || '')) this.grinded = true;
+    if (P.state === 'air' && P.vertAir && (P.flip || P.grabbing || P.special)) this.tricked = true;
     const cen = P.pos.clone().add(V3(0, 0.8, 0));
     for (let i = this.next; i < GATES.length; i++) {
       if (this.missed && !GATES[i].finish) continue;
-      if (cen.distanceTo(GATES[i].p) < GATES[i].r) {
+      // (the ledge's gate wants a grind on the funbox, either ledge or its rail; the quarter's wants air, not a roll up its face)
+      const grindOk = P.state === 'grind' && /Funbox/.test(P.rail?.name || '');
+      if (GATES[i].grind ? !grindOk : GATES[i].air && P.state !== 'air') continue;
+      if (GATES[i].grind || cen.distanceTo(GATES[i].p) < GATES[i].r) {
         for (let j = this.next; j <= i; j++) this.rings[j].visible = false;
         this.passed = (this.passed || 0) + 1; this.next = i + 1;
         g.audio.collect(i * 3); g.input.rumble(0.2, 0.1, 80); g.fx.burst(GATES[i].p, [0x3ff2d6, 0xffffff], 14, 4);
@@ -15263,17 +15411,11 @@ class Opening {
         break;
       }
     }
-    // fell off: down in the alley or the street behind the shops. It's the first thing anyone plays, so
-    // it puts Kip back on the roof at the last safe spot and shows the controls
-    // (only round the shop row: the alley, the sidewalk under the roofs and the street behind them, and only
-    // straight after coming off the roofs: skating there on purpose later is fine)
-    this.sinceRoof = P.pos.y > 5 ? 0 : (this.sinceRoof ?? 0) + dt;
-    if (this._lastP && this._lastP.distanceTo(P.pos) > 4) this.sinceRoof = 99; // a respawn or warp elsewhere isn't a fall
-    (this._lastP ||= P.pos.clone()).copy(P.pos);
-    // (landing on a dumpster or crate in the alley counts; riding down Kip's Chute doesn't)
-    if (P.grounded && P.pos.y < 2.5 && this.sinceRoof < 4 && P.pos.z < -27 && P.pos.z > -62 && Math.abs(P.pos.x) < 52 && !(Math.abs(P.pos.x + 6.5) < 2.5 && P.pos.z > -40)) { this.fellOff(); return; }
-    // any way down to the plaza finishes it
-    if (P.grounded && P.pos.y < 0.8 && P.pos.z > -26 && P.pos.z < 40 && Math.abs(P.pos.x) < 45) { this.finish(); return; }
+    // a gate behind Kip that he's clearly gone past (he skated off his own way): stop asking for the rest and
+    // point at the way out
+    if (!this.missed && this.next > 0 && P.pos.x < 24 && P.pos.distanceTo(START) > 3 && this.next < GATES.length - 1 && P.grounded && P.pos.y < 0.5) { this.missed = true; g.hud.toast(GATES[GATES.length - 1].hint); }
+    // any way out west to the plaza finishes it
+    if (this.next > 0 && P.grounded && P.pos.y < 0.8 && P.pos.x < 17.5 && Math.abs(P.pos.z) < 40) { this.finish(); return; }
     // rings: the next one pulses
     const t = performance.now() / 1000;
     this.rings.forEach((r, i) => { const base = GATES[i].r * 0.75; r.scale.setScalar(i === this.next ? base * (1 + 0.08 * Math.sin(t * 6)) : base); r.material.opacity = i === this.next ? 1 : 0.35; });
@@ -15281,7 +15423,7 @@ class Opening {
 }
 
 const OPENING_LINES = LINES;
-return { NEST, NEST_YAW, GATES, Opening, OPENING_LINES };
+return { NEST, NEST_YAW, START, START_YAW, GATES, Opening, OPENING_LINES };
 })();
 
 // ---- js/firstday.js
@@ -15291,11 +15433,12 @@ const __m_firstday = (function () {
 // Underground starts you off: somebody local takes you round, the goals are small and personal, and by the
 // end you know where you are and why it matters. (RESEARCH.md)
 //   1. Nana Rivet calls Kip over from her bench on the plaza.
-//   2. Talk to her: a short voiced scene. She names herself and shows the city, place by place, with the
-//      camera: the Galleria, Chip's tower, the junkyard, the canal and the lamps going dark.
+//   2. Talk to her: a short voiced scene, five lines. She names herself and shows three places with the
+//      camera: the Galleria, the junkyard, and the lamps going dark. (It used to be eight; it dragged.)
 //   3. "Show me what that ball does": grind the fountain rim. (Teaches grind, with the button.)
-//   4. "That's Clanky": read his plaque by the fountain. (Teaches Read, and that the city has stories.)
-//   5. "Moe's been yelling all morning": a trail of bolts leads from the plaque to Moe's shop. (Teaches a
+//   4. "Go show the park": bank a 1,000-point combo, best done back in the skatepark. (Teaches that a
+//      combo keeps going while you keep tricking, and banks when you stop.)
+//   5. "Moe's been yelling all morning": a trail of bolts leads from the fountain to Moe's shop. (Teaches a
 //      line, bolts and the map.) The trail ends where Moe shouts for Kip, and the story starts.
 // Each step has an objective with a marker, a hint that names the button, and a few bolts. Nana is counted
 // as met. Skate School waits until the First Day is over. Saves made before it existed skip it.
@@ -15303,21 +15446,19 @@ const THREE = __three;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const FOUNTAIN = V3(0, 0.78, 4);
-const CLANKY = V3(9.2, 1.0, -7);
 // the bolt trail: round the fountain's north side and west along the plaza to Moe's door
 const TRAIL = [[5.5, 0.9, -9.5], [0, 0.9, -11.5], [-5.5, 0.9, -12.5], [-11, 0.9, -13.5], [-16, 0.9, -14.3], [-20.5, 0.9, -14.8], [-24.5, 0.9, -15]];
-const STEPS = ['nana', 'grind', 'read', 'trail'];
+const STEPS = ['nana', 'grind', 'combo', 'trail']; // (an old save sat on 'read' gets the combo; same slot)
+const COMBO_GOAL = 1000;
+const PARK = V3(33.5, 2.4, 0);
 
 // the scene when Kip first talks to Nana; each line has its own shot (see shot())
 const NANA = 'Nana Rivet';
 const TOUR = [
-  [NANA, 'New in town? Everybody is, once. I\'m Nana Rivet. I\'ve sat on this bench since it was built.', { v: 'fd_nana_1' }],
+  [NANA, 'New in town? Everybody is, once. I\'m Nana Rivet. I saw you on that quarter pipe. People round here notice that.', { v: 'fd_nana_1' }],
   [NANA, 'That\'s the Galleria. Best mall in the world, till the lights went out.', { v: 'fd_nana_2' }],
-  [NANA, 'Chip\'s tower. Nine floors, and no money for a tenth.', { v: 'fd_nana_3' }],
   [NANA, 'The junkyard. The Clank gang lives there. Don\'t let them see that ball.', { v: 'fd_nana_4' }],
-  [NANA, 'And the canal. Dry for nine years. Best skating in the city.', { v: 'fd_nana_5' }],
   [NANA, 'Every lamp that goes dark, this city forgets a little more of itself.', { v: 'fd_nana_6' }],
-  [NANA, 'But you came down off that roof like you meant it. People round here notice that.', { v: 'fd_nana_7' }],
   [NANA, 'Go on, then. Show me what that ball does. Grind the fountain rim for me.', { v: 'fd_nana_8' }],
 ];
 
@@ -15357,7 +15498,7 @@ class FirstDay {
     const n = this.nana, st = this.step;
     if (st === 'nana') return { text: 'Nana Rivet is waving you over (her bench, south of the fountain)', at: n ? n.p.clone().setY(n.p.y + 2.2) : V3(7.5, 2.2, 15.5) };
     if (st === 'grind') return { text: 'First Day: grind the fountain rim for Nana', at: FOUNTAIN.clone().setY(2) };
-    if (st === 'read') return { text: 'First Day: read Clanky\'s plaque, by the fountain', at: CLANKY.clone().setY(2.4) };
+    if (st === 'combo') return { text: `First Day: bank a ${COMBO_GOAL.toLocaleString()}-point combo (the skatepark's the place)`, at: PARK.clone() };
     if (st === 'trail') { const i = this.bolts.findIndex((b, k) => !this.s.got.includes(k)); return { text: 'First Day: follow the bolts to Moe\'s Doorbell Emporium', at: i >= 0 ? this.bolts[i].position.clone() : V3(-28, 2, -15) }; }
     return null;
   }
@@ -15367,7 +15508,7 @@ class FirstDay {
     if (!this.on || id !== 'local_nana') return false;
     const g = this.g, st = this.step;
     if (st === 'nana') { this.tour(); return true; }
-    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', read: 'Clanky\'s plaque is just there, by his head. Stand at it and read it.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
+    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', combo: 'Back to that skatepark. String your tricks together and don\'t stop till it\'s a thousand. Then land it clean.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
     if (nag) g.dialog([[NANA, nag]]);
     return true;
   }
@@ -15383,11 +15524,8 @@ class FirstDay {
     const SHOTS = [
       () => [two.clone().addScaledVector(across, 4.2).add(V3(0, 0.6, 0)), two, two.clone().addScaledVector(across, 3.4).add(V3(0, 0.5, 0)), two, 7],
       () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
-      () => [V3(46, 4, 18), V3(67, 18, 0), V3(50, 3, 16), V3(67, 24, 0), 6],
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
-      () => [V3(-30, 10, -60), V3(20, -1, -60), V3(-22, 9, -60.5), V3(24, -1, -60), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
-      () => [two.clone().addScaledVector(across, 3.2).add(V3(0, 0.4, 0)), two, two.clone().addScaledVector(across, 2.8).add(V3(0, 0.35, 0)), two, 6],
       () => { const sh = P.pos.clone().addScaledVector(side, 0.9).addScaledVector(across, 1.1).add(V3(0, 1.5, 0)); return [sh, head, sh.clone().lerp(head, 0.15), head, 6]; }, // over Kip's shoulder
     ];
     let shot = null, si = -1;
@@ -15412,6 +15550,14 @@ class FirstDay {
     if (hint) g.hud.toast(hint);
     g.save();
   }
+  // a banked combo (js/main.js): big enough, and the combo step is done
+  onBank(score) {
+    if (!this.on || this.s.done || this.step !== 'combo' || score < COMBO_GOAL) return;
+    const g = this.g;
+    g.addBolts?.(5, g.player.pos.clone());
+    g.hud.toast(`Nana: ${score.toLocaleString()}! Ha! Moe's been yelling all morning. Follow the bolts to his shop!`, 'good');
+    this.next('Lost? Press {pause}: the city map is in the pause menu.');
+  }
   finish() {
     const g = this.g;
     this.s.done = true; this.on = false; this.group.visible = false;
@@ -15430,13 +15576,8 @@ class FirstDay {
       if (P.state === 'grind' && P.rail?.name === 'Fountain Rim') this.grindT += dt;
       if (this.grindT > 0.8) { // the rim is a loop, so it counts while Kip is still on it
         this.grindT = 0; g.addBolts?.(5, P.pos.clone());
-        g.hud.toast('Nana: Sparks! Ha! Now go and read about that big tin head. That\'s Clanky.', 'good');
-        this.next('Read his plaque: stand at it and press {grab}');
-      }
-    } else if (st === 'read') {
-      if (g.lore?.s.read.clanky) {
-        g.hud.toast('Nana: Now you know us a little. Moe\'s been yelling all morning. Follow the bolts to his shop!', 'good');
-        this.next('Lost? Press {pause}: the city map is in the pause menu.');
+        g.hud.toast('Nana: Sparks! Ha! Now go show that skatepark. String me a thousand-point combo.', 'good');
+        this.next(`Keep tricking without stopping and the combo grows. Bank ${COMBO_GOAL.toLocaleString()} (land it clean)`);
       }
     } else if (st === 'trail') {
       const t = g.entities?.time ?? performance.now() / 1000;
@@ -15455,7 +15596,7 @@ class FirstDay {
     }
   }
 }
-return { FOUNTAIN, CLANKY, TRAIL, TOUR, FirstDay };
+return { FOUNTAIN, TRAIL, COMBO_GOAL, TOUR, FirstDay };
 })();
 
 // ---- js/townsfolk.js
@@ -17278,11 +17419,11 @@ const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.positio
 function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
 
 const WORD = 'SKATE';
-const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip)$/;
+const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip|360 Flip|Impossible|Laser Flip|Inward Heelflip)$/;
 const GRAB = /^(Indy|Melon|Stalefish|Nosegrab|Tailgrab)$/;
 const SPIN = /^(\d+) Spin$/;
 // how to do a trick, from its parts, with the glyphs of the device in hand (shown under the HUD)
-const STICK = { Kickflip: '', Heelflip: 'left', 'Varial Flip': 'right', 'Pop Shove-It': 'back', Hardflip: 'forward', Indy: '', Melon: 'left', Stalefish: 'right', Nosegrab: 'forward', Tailgrab: 'back' };
+const STICK = { Kickflip: '', Heelflip: 'left', 'Varial Flip': 'right', 'Pop Shove-It': 'back', Hardflip: 'forward', '360 Flip': 'up-right', Impossible: 'up-left', 'Laser Flip': 'down-left', 'Inward Heelflip': 'down-right', Indy: '', Melon: 'left', Stalefish: 'right', Nosegrab: 'forward', Tailgrab: 'back' };
 function howTo(t) {
   return t.elems.map((n) => {
     const sp = n.match(SPIN); if (sp) return `spin ${sp[1]}°`;
@@ -17305,7 +17446,7 @@ function difficulty(t) {
     const s = n.match(SPIN);
     if (s) d += (+s[1] / 180) * 0.12;
     else if (GRAB.test(n)) d += 0.12;
-    else { d += 0.08; if (/^(Double|Triple)/.test(n)) d += 0.15; if (/Hardflip|Varial/.test(n)) d += 0.1; }
+    else { d += 0.08; if (/^(Double|Triple)/.test(n)) d += 0.15; if (/Hardflip|Varial/.test(n)) d += 0.1; if (/360 Flip|Impossible|Laser|Inward/.test(n)) d += 0.16; }
   }
   return d + Math.max(0, t.elems.length - 1) * 0.06;
 }
@@ -17313,7 +17454,7 @@ function difficulty(t) {
 const POOL = [
   [['Kickflip'], ['Heelflip'], ['Pop Shove-It'], ['180 Spin']],
   [['Varial Flip'], ['Hardflip'], ['Kickflip', '180 Spin'], ['Heelflip', '180 Spin'], ['Pop Shove-It', '180 Spin']],
-  [['360 Spin'], ['Kickflip', 'Indy'], ['Melon', '360 Spin'], ['Hardflip', '180 Spin']],
+  [['360 Spin'], ['Kickflip', 'Indy'], ['Melon', '360 Spin'], ['Hardflip', '180 Spin'], ['360 Flip'], ['Impossible'], ['Inward Heelflip']],
 ];
 const HOME = [12, -12], RANGE = 45, MATCH_T = 12, SET_T = 15, FIG_T = 1.5;
 
@@ -17748,6 +17889,7 @@ const __m_main = (function () {
 const THREE = __three;
 const { CollisionWorld } = __m_collision;
 const { buildWorld } = __m_world;
+const { addPoleColliders } = __m_poles;
 const { FX } = __m_fx;
 const { Audio } = __m_audio;
 const { Input } = __m_input;
@@ -17874,6 +18016,7 @@ class Game {
     this.letters = new Letters(this);
     this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
+    addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -17882,7 +18025,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);

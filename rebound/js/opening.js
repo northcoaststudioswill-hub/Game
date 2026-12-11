@@ -2,9 +2,12 @@
 //   1. A narrated fly-over of Scrap City (who runs it, the Concrete Crown, the dying lights), ending on Kip's
 //      home: a mattress behind the Moxie Cola billboard on the shop-row roof.
 //   2. Moxie falls out of the sky, lands on the roof and picks Kip. Kip names it after the billboard.
-//   3. The Opening Line: a planned first run from the roof down to the plaza. Push along the roof, ollie the
-//      alley gap, carve onto Kip's Chute, grind its rail, roll into the plaza. Glowing gates mark the way and
-//      each one says what to press. Any route down to the plaza finishes it.
+//   3. A quick fade, and the Opening Line: a planned first run through the skatepark east of the plaza, the
+//      best-looking spot in town for a first go. Drop in off the west deck, ollie the funbox, air the far
+//      quarter pipe (with a trick), carve back and grind the funbox ledge, roll out to the plaza. Glowing gates
+//      mark the way and each one says what to press. Missing a gate never blocks it: rolling out west to the
+//      plaza finishes it. (It used to run along the shop-row roofs and down an alley chute: dark, narrow,
+//      and nothing to skate on the way.)
 //   4. The title card, then Nana Rivet calls Kip over for the First Day (js/firstday.js), which ends with
 //      Moe shouting across the plaza; the story begins.
 // The narration and dialogue are one dialogue sequence (A advances, Start or "Skip intro" skips to the line).
@@ -13,19 +16,22 @@ import * as THREE from 'three';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const NEST = V3(18.6, 8.4, -48.8);
-export const NEST_YAW = -Math.PI / 2; // facing west, along the roof toward the alley gap
+export const NEST_YAW = -Math.PI / 2; // facing west, along the roof (where the intro is set)
+// the line starts on the skatepark's west deck, facing east down into the park
+export const START = V3(21.7, 2.85, 0);
+export const START_YAW = Math.PI / 2;
+const PARK = V3(33.5, 0, 0); // the middle of the park
 const MOX_REST = V3(18.4, 8.35 + 0.42, -47.3);
 const LIMO_AT = V3(30, 0, 39), LIMO_YAW = 0.5 + Math.PI; // where Gilt's limo idles in the dark for the narration (checked by eye)
 const ease = (t) => t * t * (3 - 2 * t);
 
 // the line, in order; r = how close counts as through
 export const GATES = [
-  { p: V3(11, 9.3, -48.8), r: 2.8, obj: 'The Opening Line: push along the roof', hint: 'Hold {sprint} to push. Faster!' },
-  { p: V3(0, 10.0, -48.6), r: 3.2, obj: 'The Opening Line: ollie the alley gap', hint: 'Ollie the alley gap: {jump}', feelHint: 'Ollie the alley gap: hold {jump}, let go to pop' },
-  { p: V3(-11, 7.8, -43.5), r: 3.2, obj: 'The Opening Line: carve left toward the plaza', hint: 'Carve left, toward the plaza' },
-  { p: V3(-6.5, 7.9, -39), r: 3.0, obj: 'The Opening Line: drop in on Kip\'s Chute', hint: 'Drop in on Kip\'s Chute' },
-  { p: V3(-6.0, 4.8, -31.6), r: 3.2, obj: 'The Opening Line: grind the chute rail', hint: 'Grind the chute rail: {grind}' },
-  { p: V3(-6.5, 1.6, -18), r: 4.5, obj: 'The Opening Line: roll into the plaza', hint: null, finish: true },
+  { p: V3(26.8, 1.0, 0), r: 2.8, obj: 'The Opening Line: drop in', hint: 'Roll off the deck and drop in. Hold {sprint} to push.' },
+  { p: V3(33.5, 2.2, 0), r: 2.8, obj: 'The Opening Line: ollie over the funbox', hint: 'Ollie over the funbox: {jump}', feelHint: 'Ollie over the funbox: hold {jump}, let go to pop' },
+  { p: V3(43.4, 4.3, 0), r: 2.1, air: true, obj: 'The Opening Line: air the quarter pipe', hint: 'Straight up the quarter pipe, and pop a trick in the air: {trick}' },
+  { p: V3(33.5, 1.2, 3.0), r: 2.2, grind: true, obj: 'The Opening Line: grind the funbox ledge', hint: 'Coming back, carve onto the funbox ledge and grind it: {grind}' },
+  { p: V3(16, 1.2, 10), r: 4.5, obj: 'The Opening Line: roll out to the plaza', hint: 'Roll out west, to the plaza', finish: true },
 ];
 
 // [who, text, meta]; '~' is the narrator. A timed, voiced scene (js/cine.js): lines move on by themselves,
@@ -47,7 +53,7 @@ const LINES = [
   ['Kip', 'Yeah. Me neither.', { v: 'op_kip_3', pose: 'shrug' }],
   ['Kip', '"Moxie Cola. It bounces back." ...Moxie. That\'s you now.', { v: 'op_kip_4', pose: 'point' }],
   ['Moxie', '*BOING!*', { t: 2.2, pose: null, sfx: 'boing' }],
-  ['Kip', 'Okay. That\'s weird. ...Let\'s go see the city.', { v: 'op_kip_5', pose: 'say' }],
+  ['Kip', 'Okay. That\'s weird. ...Let\'s go skate.', { v: 'op_kip_5', pose: 'say' }],
 ];
 const MORPH_LINE = 14, METEOR_LINE = 6, NARRATED = 7, GILT_LINE = 4;
 
@@ -60,7 +66,7 @@ export class Opening {
     this.group = new THREE.Group(); this.group.visible = false; game.scene.add(this.group);
     const geo = new THREE.TorusGeometry(1, 0.09, 8, 40);
     this.rings = GATES.map((gt, i) => {
-      const to = (GATES[i + 1] || { p: gt.p.clone().add(V3(0, 0, 4)) }).p.clone().sub(i ? GATES[i - 1].p : NEST);
+      const to = (GATES[i + 1] || { p: gt.p.clone().add(V3(0, 0, 4)) }).p.clone().sub(i ? GATES[i - 1].p : START);
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(gt.finish ? 0xffd23f : 0x3ff2d6).multiplyScalar(2.2), transparent: true, depthWrite: false }));
       m.position.copy(gt.p); m.rotation.y = Math.atan2(to.x, to.z); m.scale.setScalar(gt.r * 0.75);
       this.group.add(m); return m;
@@ -91,8 +97,10 @@ export class Opening {
 
   objective() {
     if (!this.line) return null;
-    if (this.g.player.mode !== 'board' && this.g.player.pos.distanceTo(NEST) < 4) return { text: 'The Opening Line: hop on Moxie and push', at: GATES[0].p };
-    if (this.missed) return { text: 'Roll down into the plaza', at: GATES[GATES.length - 1].p };
+    const P = this.g.player;
+    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4) return { text: 'The Opening Line: hop on Moxie and push', at: GATES[0].p };
+    if (Math.hypot(P.pos.x - PARK.x, P.pos.z - PARK.z) > 40) return { text: 'The Opening Line: back to the skatepark, east of the plaza', at: GATES[this.next]?.p || GATES[0].p };
+    if (this.missed) return { text: 'Roll out west, to the plaza', at: GATES[GATES.length - 1].p };
     const gt = GATES[this.next]; return { text: gt.obj, at: gt.p };
   }
 
@@ -104,7 +112,7 @@ export class Opening {
     this.cine = true; this.shotI = -1; this.meteorT = -1; this._impact = this._chirp = false;
     document.body.classList.add('cine');
     g.moxie.group.visible = false;
-    g.cine.play({ lines: LINES, onDone: () => this.startLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
+    g.cine.play({ lines: LINES, onDone: () => this.fadeToLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
   }
   endCine() {
     const g = this.g;
@@ -112,16 +120,28 @@ export class Opening {
     g.moxie.group.visible = true;
   }
 
+  // the roof to the skatepark: a short fade to black covers the move (counted in game time, so it pauses
+  // with the game and the bots step through it)
+  fadeToLine() {
+    this.fadeT = 0.3; this.fadeIn = false;
+    document.body.classList.add('fading');
+  }
+  updateFade(dt) {
+    this.fadeT -= dt;
+    if (this.fadeT > 0) return;
+    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; this.startLine(); document.body.classList.remove('fading'); return; }
+    this.fadeT = 0;
+  }
   // 3: the Opening Line (also where a save made on the line resumes)
   startLine() {
     const g = this.g, P = g.player;
     this.endCine();
     this.s.intro = 0.5;
-    P.pos.copy(NEST); P.vel.set(0, 0, 0); P.yaw = NEST_YAW; P.state = 'air';
-    P.checkpoint.copy(NEST); P.checkYaw = NEST_YAW;
+    P.pos.copy(START); P.vel.set(0, 0, 0); P.yaw = START_YAW; P.state = 'air';
+    P.checkpoint.copy(START); P.checkYaw = START_YAW;
     P.setMode('board', true);
-    g.camRig.snap(P); g.camRig.yaw = NEST_YAW;
-    this.line = true; this.next = 0; this.missed = false; this.grinded = false;
+    g.camRig.snap(P); g.camRig.yaw = START_YAW;
+    this.line = true; this.next = 0; this.missed = false; this.grinded = false; this.tricked = false; this.passed = 0;
     this.group.visible = true; this.rings.forEach((r) => { r.visible = true; });
     g.hud.toast('THE OPENING LINE', 'good');
     g.hud.toast(GATES[0].hint);
@@ -132,13 +152,13 @@ export class Opening {
     const g = this.g, P = g.player;
     this.line = false; this.group.visible = false;
     this.s.intro = 1;
-    P.checkpoint.set(-6.5, 0, -14); P.checkYaw = 0;
+    P.checkpoint.set(12, 0, 10); P.checkYaw = -Math.PI / 2;
     const n = this.passed || 0;
     g.audio.bigCollect(); g.celebrate(); g.fx.burst(P.pos.clone().add(V3(0, 1, 0)), [0xffd23f, 0x3ff2d6, 0xff4fa3], 50, 8);
     g.addBolts(15, P.pos);
     const el = document.getElementById('titleCard');
     if (el) { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(this._tc); this._tc = setTimeout(() => el.classList.remove('on'), 3600); }
-    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.grinded ? ', chute rail ground' : ''}. +15 bolts`, 'good');
+    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.tricked ? ', a trick off the quarter' : ''}${this.grinded ? ', the ledge ground' : ''}. +15 bolts`, 'good');
     this.callT = 3.4;
     g.save();
   }
@@ -166,7 +186,8 @@ export class Opening {
     const g = this.g, P = g.player, s = this.s;
     if (g.state !== 'play') return;
     if (s.intro < 0.5 && !this.cine && !g.dlg) { this.begin(); return; }
-    if (s.intro === 0.5 && !this.line && !this.cine) this.startLine();
+    if (s.intro === 0.5 && !this.line && !this.cine && !(this.fadeT > 0)) this.startLine();
+    if (this.fadeT > 0) this.updateFade(dt);
     if (this.callT > 0) { this.callT -= dt; if (this.callT <= 0) this.call(); }
     if (this.line) this.updateLine(dt);
   }
@@ -199,36 +220,20 @@ export class Opening {
     M.vel.set(0, 0, 0); M.state = 'rest'; M.group.position.copy(M.pos);
   }
 
-  // where a fall puts Kip back, by how far along the line he'd got (never over a gap)
-  safeSpot() {
-    const n = this.next;
-    if (n <= 0) return [NEST, NEST_YAW];
-    if (n <= 2) return [V3(11, 8.5, -48.8), -Math.PI / 2];
-    if (n === 3) return [V3(-11, 7.0, -43.5), Math.PI / 4];
-    return [V3(-6.5, 7.0, -40.5), 0];
-  }
-  fellOff() {
-    const g = this.g, P = g.player, [at, yaw] = this.safeSpot();
-    this.falls = (this.falls || 0) + 1;
-    P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air';
-    if (P.mode !== 'board') P.setMode('board', true);
-    g.combo.fail?.(); g.camRig.snap(P); g.camRig.yaw = yaw;
-    for (let j = this.next; j < GATES.length; j++) this.rings[j].visible = true;
-    g.hud.toast(this.falls > 1 ? 'Back on the roof. Take it slower: the controls are on the left.' : 'Whoa, fell off! Back on the roof. The controls are on the left.', 'bad');
-    g.hud.ctrlsFlash?.();
-    const h = GATES[this.next]?.hint; if (h) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || h);
-  }
-
   updateLine(dt) {
     const g = this.g, P = g.player;
-    // back at the nest (a respawn): the line starts over
-    if (P.pos.distanceTo(NEST) < 2.5 && P.speedH < 1 && (this.next > 0 || this.missed)) { this.next = 0; this.missed = false; this.passed = 0; this.rings.forEach((r) => { r.visible = true; }); }
-    if (P.mode !== 'board' && P.pos.distanceTo(NEST) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}'); }
-    if (P.state === 'grind' && P.pos.z > -36 && P.pos.z < -27 && P.pos.y > 1.5) this.grinded = true;
+    // back on the deck, stopped (a respawn, or a second go): the line starts over
+    if (P.pos.distanceTo(START) < 2.5 && P.speedH < 1 && (this.next > 0 || this.missed)) { this.next = 0; this.missed = false; this.passed = 0; this.rings.forEach((r) => { r.visible = true; }); }
+    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}'); }
+    if (P.state === 'grind' && /Funbox/.test(P.rail?.name || '')) this.grinded = true;
+    if (P.state === 'air' && P.vertAir && (P.flip || P.grabbing || P.special)) this.tricked = true;
     const cen = P.pos.clone().add(V3(0, 0.8, 0));
     for (let i = this.next; i < GATES.length; i++) {
       if (this.missed && !GATES[i].finish) continue;
-      if (cen.distanceTo(GATES[i].p) < GATES[i].r) {
+      // (the ledge's gate wants a grind on the funbox, either ledge or its rail; the quarter's wants air, not a roll up its face)
+      const grindOk = P.state === 'grind' && /Funbox/.test(P.rail?.name || '');
+      if (GATES[i].grind ? !grindOk : GATES[i].air && P.state !== 'air') continue;
+      if (GATES[i].grind || cen.distanceTo(GATES[i].p) < GATES[i].r) {
         for (let j = this.next; j <= i; j++) this.rings[j].visible = false;
         this.passed = (this.passed || 0) + 1; this.next = i + 1;
         g.audio.collect(i * 3); g.input.rumble(0.2, 0.1, 80); g.fx.burst(GATES[i].p, [0x3ff2d6, 0xffffff], 14, 4);
@@ -237,17 +242,11 @@ export class Opening {
         break;
       }
     }
-    // fell off: down in the alley or the street behind the shops. It's the first thing anyone plays, so
-    // it puts Kip back on the roof at the last safe spot and shows the controls
-    // (only round the shop row: the alley, the sidewalk under the roofs and the street behind them, and only
-    // straight after coming off the roofs: skating there on purpose later is fine)
-    this.sinceRoof = P.pos.y > 5 ? 0 : (this.sinceRoof ?? 0) + dt;
-    if (this._lastP && this._lastP.distanceTo(P.pos) > 4) this.sinceRoof = 99; // a respawn or warp elsewhere isn't a fall
-    (this._lastP ||= P.pos.clone()).copy(P.pos);
-    // (landing on a dumpster or crate in the alley counts; riding down Kip's Chute doesn't)
-    if (P.grounded && P.pos.y < 2.5 && this.sinceRoof < 4 && P.pos.z < -27 && P.pos.z > -62 && Math.abs(P.pos.x) < 52 && !(Math.abs(P.pos.x + 6.5) < 2.5 && P.pos.z > -40)) { this.fellOff(); return; }
-    // any way down to the plaza finishes it
-    if (P.grounded && P.pos.y < 0.8 && P.pos.z > -26 && P.pos.z < 40 && Math.abs(P.pos.x) < 45) { this.finish(); return; }
+    // a gate behind Kip that he's clearly gone past (he skated off his own way): stop asking for the rest and
+    // point at the way out
+    if (!this.missed && this.next > 0 && P.pos.x < 24 && P.pos.distanceTo(START) > 3 && this.next < GATES.length - 1 && P.grounded && P.pos.y < 0.5) { this.missed = true; g.hud.toast(GATES[GATES.length - 1].hint); }
+    // any way out west to the plaza finishes it
+    if (this.next > 0 && P.grounded && P.pos.y < 0.8 && P.pos.x < 17.5 && Math.abs(P.pos.z) < 40) { this.finish(); return; }
     // rings: the next one pulses
     const t = performance.now() / 1000;
     this.rings.forEach((r, i) => { const base = GATES[i].r * 0.75; r.scale.setScalar(i === this.next ? base * (1 + 0.08 * Math.sin(t * 6)) : base); r.material.opacity = i === this.next ? 1 : 0.35; });

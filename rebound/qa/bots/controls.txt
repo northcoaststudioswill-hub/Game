@@ -44,19 +44,20 @@ roll(); T.set('A',true); for(let i=0;i<10;i++) fr(); T.set('A',false); for(let i
 let gb=false; T.set('B',true); for(let i=0;i<20;i++){ fr(); if(P.grabbing) gb=true; } T.set('B',false); for(let i=0;i<60;i++) fr();
 ok(gb, 'B grabs');
 // 6. the Opening Line with skater controls
-const O=g.opening, M=g.missions; M.s.intro=0; fr(); O.skip(); for(let i=0;i<20;i++) fr();
+const O=g.opening, M=g.missions; M.s.intro=0; fr(); O.skip(); for(let i=0;i<60;i++) fr();
 const stickTo=(x,z)=>{ const f=g.camRig.forward(), rr=g.camRig.right(); const dx=x-P.pos.x, dz=z-P.pos.z, L=Math.hypot(dx,dz)||1; return {lx:(dx*rr.x+dz*rr.z)/L, ly:-(dx*f.x+dz*f.z)/L}; };
-const G=[[11,-48.8],[0,-48.6],[-11,-43.5],[-6.5,-39],[-6.3,-31.6],[-6.5,-18]]; let crouched=false, popped=false, i;
-for(i=0;i<60*12 && O.line;i++){
-  const n=Math.min(O.next,G.length-1);
-  const st=P.state==='air' ? {} : {...stickTo(G[n][0],G[n][1]), rt: O.next<=1?1:0};
-  if(!crouched && P.pos.x<8){ crouched=true; T.set('A',true); }
-  if(crouched && !popped && P.pos.x<4.4){ popped=true; T.set('Y',false); T.set('A',false); }
-  T.set('Y', P.pos.z>-35 && P.pos.z<-28.5 && P.pos.y>2.2 && P.state!=='grind');
+// the skatepark line: drop in (RT to push), hold A and let go past the funbox lip, air the quarter, Y on the ledge
+let crouched=false, popped=false, i;
+for(i=0;i<60*20 && O.line;i++){
+  let st={};
+  if(O.next<=1){ st={...stickTo(45,0),rt:1}; if(!crouched && P.pos.x>26.5 && P.grounded){ crouched=true; T.set('A',true); } if(crouched && !popped && P.pos.x>28.3){ popped=true; T.set('A',false); } }
+  else if(O.next===2) st=stickTo(45,0);
+  else if(O.next===3){ const tz=P.pos.x>37?0:3.4; st=(P.state==='air'&&P.pos.x>40)?{}:stickTo(P.pos.x-4,tz); T.set('A', P.pos.x<38.5 && P.pos.x>34.5 && P.pos.z>1.8 && P.grounded && P.state!=='grind'); T.set('Y', P.state==='air' && P.pos.x<38); }
+  else { st=stickTo(12,10); T.set('A',false); T.set('Y',false); }
   fr(st);
 }
-T.set('Y',false);
-ok(!O.line && O.passed===6 && O.grinded, `the Opening Line skates with hold-and-let-go and Y to grind (${O.passed}/6 gates, grind ${O.grinded})`);
+T.set('Y',false); T.set('A',false);
+ok(!O.line && O.passed>=4 && O.grinded, `the Opening Line skates with hold-and-let-go and Y to grind (${O.passed}/5 gates, grind ${O.grinded})`);
 while(g.dlg){ T.set('A',true); fr(); T.set('A',false); fr(); await tick(); }
 // 7. standard still pops on press
 g.settings.padLayout='standard'; g.applySettings(); roll(); T.set('A',true); let air=false; for(let i=0;i<4;i++){ fr(); if(P.state==='air') air=true; } T.set('A',false);

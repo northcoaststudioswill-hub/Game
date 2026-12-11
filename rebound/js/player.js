@@ -35,6 +35,11 @@ const FLIPS = {
   right: { name: 'Varial Flip', pts: 450, roll: 1, yaw: 1 },
   back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
   fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
+  // the stick's diagonals: the bigger flips, a touch slower to come round (pull them early, or bail)
+  fwdRight: { name: '360 Flip', pts: 650, roll: 1, yaw: 2, dur: 0.5 },
+  fwdLeft: { name: 'Impossible', pts: 600, roll: 0, yaw: 0, pitch: 2, dur: 0.48 },
+  backLeft: { name: 'Laser Flip', pts: 650, roll: -1, yaw: -2, dur: 0.5 },
+  backRight: { name: 'Inward Heelflip', pts: 550, roll: -1, yaw: 1, dur: 0.46 },
 };
 const _rampUp = new THREE.Vector3();
 const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
@@ -54,7 +59,9 @@ const SPECIALS = {
   left: { name: 'Comet Flip', kind: 'comet' }, right: { name: 'Comet Flip', kind: 'comet' },
   back: { name: 'Hype Varial', kind: 'varial' },
 };
-const GRINDS = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
+const GRINDS = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith', 'Feeble', 'Overcrook'];
+// how the board sits on the rail for each grind: yaw across it, roll (an edge on it), pitch (nose or tail down)
+const GRIND_POSE = [[0, 0, 0], [Math.PI / 2, 0, 0], [0, 0, -0.16], [0.63, 0.12, -0.08], [0, 0, 0.16], [0.35, -0.28, 0.12], [-0.42, 0.22, 0.14], [-0.7, -0.14, -0.1]];
 
 export class Player {
   constructor(game) {
@@ -106,6 +113,15 @@ export class Player {
     if (Math.hypot(m.x, m.y) < 0.4) return 'none';
     if (Math.abs(m.x) > Math.abs(m.y)) return m.x < 0 ? 'left' : 'right';
     return m.y < 0 ? 'fwd' : 'back';
+  }
+  // eight ways, for flips and grinds: a diagonal is the 40° wedge round each corner, the rest as stickDir
+  stickDir8() {
+    const m = this.input.move;
+    if (Math.hypot(m.x, m.y) >= 0.5) {
+      const a = Math.atan2(Math.abs(m.y), Math.abs(m.x)); // 45° on a diagonal
+      if (Math.abs(a - Math.PI / 4) < 0.35) return (m.y < 0 ? 'fwd' : 'back') + (m.x < 0 ? 'Left' : 'Right');
+    }
+    return this.stickDir();
   }
 
   respawn() {
@@ -688,10 +704,10 @@ export class Player {
       if (this.flip.t >= 1) { this.flip = null; }
     }
     if (!this.flip && inp.take('trick', 0.12)) {
-      const dir = this.stickDir(); const F = FLIPS[dir];
+      const dir = this.stickDir8(); const F = FLIPS[dir];
       let name = F.name;
       if (this.flipsThisAir > 0) name = (this.flipsThisAir === 1 ? 'Double ' : 'Triple ') + name;
-      this.flip = { t: 0, dur: 0.42, F };
+      this.flip = { t: 0, dur: F.dur || 0.42, F };
       this.flipsThisAir++;
       this.combo.add(name, F.pts * (1 + this.flipsThisAir * 0.3));
       this.g.audio.flip(); this.mox.setMood('wow', 0.5);
@@ -700,14 +716,16 @@ export class Player {
     if (inp.held.grab && !this.flip) {
       if (!this.grabbing) {
         const dir = this.stickDir();
-        this.grabbing = GRABS[dir]; this.grabT = 0;
+        this.grabbing = GRABS[dir]; this.grabT = 0; this.tweaked = false;
         this.combo.add(this.grabbing, 200);
         this.grabSide = dir === 'left' ? 1 : dir === 'right' ? -1 : 0;
         this.g.audio.trick();
       }
       this.grabT += dt;
       this.combo.flow(this.grabbing, 380, dt);
-    } else if (this.grabbing) this.grabbing = null;
+      // held long enough, it's tweaked: the body arches and the free arm goes out
+      if (this.grabT > 0.5 && !this.tweaked) { this.tweaked = true; this.combo.add('Tweak', 250, 0.5); this.g.audio.trick(); this.kip.squash.kick(2); }
+    } else if (this.grabbing) { this.grabbing = null; this.tweaked = false; }
   }
 
   // ---------------------------------------------------------------- manual
@@ -1142,9 +1160,11 @@ export class Player {
       if (hs > 2.5) {
         const vyaw = Math.atan2(this.vel.x, this.vel.z);
         const diff = Math.abs(wrapAngle(vyaw - this.yaw));
-        if (diff > 1.15 && diff < 2.0) { this.doBail('Landed sideways'); return; }
+        // (a short hop off a lip or a ramp corner while carving isn't a slam: under ~0.4 s up, it's only sloppy)
+        const hop = this.airT < 0.4 && this.peakY - this.pos.y < 0.6;
+        if (diff > 1.15 && diff < 2.0 && !hop) { this.doBail('Landed sideways'); return; }
         const off = diff >= 2.0 ? Math.PI - diff : diff;
-        grade = off <= 0.175 ? 'perfect' : off > 0.785 ? 'sloppy' : 'ok';
+        grade = off <= 0.175 ? 'perfect' : off > 0.785 || (diff > 1.15 && diff < 2.0) ? 'sloppy' : 'ok';
         if (diff >= 2.0) { this.yaw = vyaw; this.combo.add('Fakie', 50, 0); }
         else this.yaw = vyaw;
       }
@@ -1290,8 +1310,8 @@ export class Player {
     this.railSpeed = Math.max(Math.abs(along), Math.min(this.speedH, 9), 6);
     // pick a grind by approach angle and stick
     const headingDiff = Math.abs(wrapAngle(Math.atan2(this.vel.x, this.vel.z) - Math.atan2(t.x * this.railDir, t.z * this.railDir)));
-    const dir = this.stickDir();
-    this.grindType = headingDiff > 0.7 && headingDiff < 2.4 ? 1 : dir === 'fwd' ? 2 : dir === 'back' ? 4 : dir === 'left' ? 3 : dir === 'right' ? 5 : 0;
+    const dir = this.stickDir8();
+    this.grindType = headingDiff > 0.7 && headingDiff < 2.4 ? 1 : { fwd: 2, back: 4, left: 3, right: 5, fwdLeft: 6, fwdRight: 6, backLeft: 7, backRight: 7 }[dir] || 0;
     // the grind clock carries through a combo, the way the series does it: every grind adds to it, a new
     // rail takes a second off, the same rail again adds one and a third. Long grind chains get harder unless
     // the line keeps finding new rails.
@@ -1759,7 +1779,8 @@ export class Player {
       const rope = new THREE.Vector3(this.anchor.x - this.pos.x, this.anchor.y - this.pos.y - HAND_Y, this.anchor.z - this.pos.z).normalize();
       target = new THREE.Quaternion().setFromUnitVectors(UP, rope).multiply(qYaw);
     }
-    k.root.quaternion.slerp(target, 1 - Math.exp(-18 * dt));
+    // (just back on a ramp at speed, the body snaps to the deck's slope faster, so the feet don't dip through it)
+    k.root.quaternion.slerp(target, 1 - Math.exp(-((this.landT ?? 9) < 0.12 && this.mode === 'board' ? 45 : 18) * dt));
     // on the board Kip stands on the deck: lifted by the shoe's sole height (the ankle sits 12 cm above the
     // sole), and offset along the same up as the board so the two stay together on ramps and walls
     // shares a 1.5 m/s budget with the ride height easing in or out, so stepping on or off the board never jumps
@@ -1828,6 +1849,7 @@ export class Player {
     this._yawPrev = this.yaw;
     k.tuck = damp(k.tuck, this.flip ? 1 : 0, 16, dt);
     k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0; if (this.grabbing) k.grabKind = this.grabbing;
+    k.tweak = damp(k.tweak || 0, this.grabbing && this.tweaked ? 1 : 0, 9, dt);
     k.update(dt, this.vel);
     // Moxie placement while ridden / carried
     if (mox.state !== 'ridden') this.plantFeetOff(dt);
@@ -1853,7 +1875,11 @@ export class Player {
         // pivot on the tail (or nose) so the deck end stays on the ground instead of sinking through it
         // (in the air the board rises with Kip, so it only half-pivots: the planted front leg isn't folded flat)
         if (Math.abs(this.boardTilt) > 1e-4) mox.pos.addScaledVector(up, Math.abs(Math.sin(this.boardTilt)) * (st === 'air' ? 0.3 : 0.5));
-        if (this.state === 'grind' && (this.grindType === 1 || this.grindType === 3)) q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 * (this.grindType === 1 ? 1 : 0.4)));
+        if (this.state === 'grind') { // eased, so switching grinds with the trick button swivels the board instead of snapping it
+          const gp = GRIND_POSE[this.grindType] || GRIND_POSE[0], gq = this._gPose || (this._gPose = [0, 0, 0]);
+          for (let i = 0; i < 3; i++) gq[i] = damp(gq[i], gp[i], 18, dt);
+          q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(gq[2], gq[0], gq[1], 'YXZ')));
+        } else if (this._gPose) this._gPose[0] = this._gPose[1] = this._gPose[2] = 0;
         if (this.state === 'wallride') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.1));
         if (sp && sp.kind === 'orbit') {
           // Moxie leaves Kip's feet, circles him twice at waist height and comes back under him

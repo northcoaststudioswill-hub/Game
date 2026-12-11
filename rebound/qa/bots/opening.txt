@@ -2,10 +2,10 @@
 // asleep at home on the roof, Moxie hidden) that plays by itself; every spoken line has a voice id and the script
 // stays short; the shots visit the city, the Crown stage, Grimlamp and Gilt's limo; A moves a line on early; Moxie
 // falls out of the sky and lands by Kip, who jumps awake with his mouth moving; close-ups face Kip; Moxie turns
-// into the board on its line; the last line starts the Opening Line at the nest. The line saves and
-// resumes; the pad plays it through every gate, grinds the chute rail and rolls into the plaza; the title card
+// into the board on its line; the last line fades to the Opening Line on the skatepark's west deck. The line saves
+// and resumes; the pad plays it through every gate (drop in, funbox, quarter air with a kickflip, funbox ledge, out); the title card
 // plays; Nana Rivet calls Kip over and the objective becomes her (js/firstday.js, bot firstday.txt). Start skips the intro; falling into the alley
-// says so and points at the plaza; a respawn at the nest restarts the line; a finished save never replays it.
+// points back at the park; a respawn on the deck restarts the line; rolling out to the plaza finishes it; a finished save never replays it.
 return (async()=>{
 const g=game,P=g.player,M=g.missions,O=g.opening,out=[]; const gl=g.renderer.getContext();
 const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
@@ -48,27 +48,30 @@ ok(toKip.dot(kf)<-0.3, `the close-up is on Kip's face, not the back of his head 
 for(let f=0;f<60*30 && g.dlg.i<14;f++) fr(); fr(); fr();
 ok(g.dlg.i===14 && P.mode==='board', `Moxie turns into the board on its line (line ${g.dlg.i}, ${P.mode})`);
 ok(/Moxie/.test(g.dlg.lines.slice(7).map(l=>l[1]).join(' ')) && /Crown/.test(g.dlg.lines[2][1]) && /Kip/.test(g.dlg.lines[5][1]), 'the script names Kip, Moxie and the Crown');
-for(let f=0;f<60*12 && g.dlg;f++) fr(); for(let i=0;i<10;i++) fr();
+for(let f=0;f<60*12 && g.dlg;f++) fr();
+ok(document.body.classList.contains('fading'), 'the last line fades to black'); for(let i=0;i<40;i++) fr();
+ok(!document.body.classList.contains('fading'), 'and back up on the skatepark');
 // 3. the Opening Line
-ok(!g.dlg && O.line && M.s.intro===0.5 && P.mode==='board' && !P.locked && !P.cineClip, 'the last line starts the Opening Line on the board');
+ok(!g.dlg && O.line && M.s.intro===0.5 && P.mode==='board' && !P.locked && !P.cineClip && P.pos.distanceTo(O.constructor.START||new P.pos.constructor(21.7,2.85,0))<1, `the last line starts the Opening Line on the board, on the skatepark's west deck (${P.pos.toArray().map(v=>v.toFixed(1))})`);
 ok(!document.body.classList.contains('cine') && !document.body.classList.contains('cine-sub') && g.camera.position.distanceTo(P.pos)<10, 'the letterbox goes and the camera is back behind Kip');
 ok(/Opening Line/.test(M.objective().text) && O.rings[0].visible, `the objective and the first gate show the way ("${M.objective().text}")`);
 ok(save().missions?.intro===0.5, 'starting the line saves');
-g.load(save()); O.line=false; fr(); ok(O.line && P.pos.distanceTo(new P.pos.constructor(18.6,8.4,-48.8))<1, 'loading that save resumes the line at the nest');
+g.load(save()); O.line=false; fr(); ok(O.line && P.pos.distanceTo(new P.pos.constructor(21.7,2.85,0))<1, 'loading that save resumes the line on the deck');
 for(let i=0;i<20;i++) fr();
-const G=[[11,-48.8],[0,-48.6],[-11,-43.5],[-6.5,-39],[-6.3,-31.6],[-6.5,-18]];
-let jumped=false, bails=0, i, b0=g.boltCount;
-for(i=0;i<60*12 && O.line;i++){
-  const n=Math.min(O.next,G.length-1);
-  const st=P.state==='air' ? {} : {...stickTo(G[n][0],G[n][1]), rt: O.next<=1?1:0};
-  if(!jumped && P.pos.x<4.3){ jumped=true; T.set('A',true); }
-  if(jumped && P.pos.x<1) T.set('A',false);
-  T.set('B', P.pos.z>-35 && P.pos.z<-28.5 && P.pos.y>2.2 && P.state!=='grind');
-  T.frame(st); if(P.state==='bail') bails++;
+// the line: drop in, ollie the funbox, air the far quarter with a kickflip, carve onto the funbox ledge, out west
+let jumped=false, flipped=false, bails=0, i, b0=g.boltCount;
+for(i=0;i<60*20 && O.line;i++){
+  let st={};
+  if(O.next<=1){ st={...stickTo(45,0), rt:1}; if(!jumped && P.pos.x>28.3 && P.grounded){ T.set('A',true); jumped=true; } else if(jumped) T.set('A',false); }
+  else if(O.next===2) st=stickTo(45,0);
+  else if(O.next===3){ const tz=P.pos.x>37?0:3.4; st=(P.state==='air'&&P.pos.x>40)?{}:stickTo(P.pos.x-4,tz); T.set('A', P.pos.x<38.5 && P.pos.x>34.5 && P.pos.z>1.8 && P.grounded && P.state!=='grind'); T.set('B', P.state==='air' && P.pos.x<38); }
+  else { st=stickTo(12,10); T.set('A',false); T.set('B',false); }
+  if(P.state==='air' && P.vertAir && !flipped && P.vel.y>1){ T.set('X',true); flipped=true; } else if(flipped) T.set('X',false);
+  T.frame(st); if(P.state==='bail'){ if(!bails) out.push(`bail ${document.getElementById("toasts").textContent.slice(-60)} vy ${P.vel.y.toFixed(1)} at ${P.pos.toArray().map(v=>v.toFixed(1))} next ${O.next} i ${i}`); bails++; }
 }
-T.set('B',false); T.set('A',false);
-ok(!O.line && M.s.intro===1 && O.passed===6, `the pad skates the whole line: ${O.passed}/6 gates in ${(i/60).toFixed(1)} s`);
-ok(O.grinded, 'it grinds the chute rail on the way down');
+T.set('B',false); T.set('A',false); T.set('X',false);
+ok(!O.line && M.s.intro===1 && O.passed===5, `the pad skates the whole line: ${O.passed}/5 gates in ${(i/60).toFixed(1)} s`);
+ok(O.tricked && O.grinded, `a kickflip off the quarter and a funbox ledge grind on the way (trick ${O.tricked}, grind ${O.grinded})`);
 ok(bails===0, `with no bails (${bails})`);
 ok(document.getElementById('titleCard').classList.contains('on'), 'the title card slams in');
 ok(g.boltCount-b0>=15, `the line pays 15 bolts (${g.boltCount-b0} collected)`);
@@ -78,18 +81,15 @@ ok(g.firstday.on && !g.dlg && /Nana/.test(document.getElementById('toasts').text
 ok(/Nana/.test(M.objective().text) && save().missions?.intro===1, `the objective is Nana and the save says the opening is done ("${M.objective().text}")`);
 // 4. skip
 M.s.intro=0; O.cine=false; fr(); ok(O.cine, 'the intro plays again on a fresh start');
-await press('MENU'); for(let k=0;k<5;k++) fr();
+await press('MENU'); for(let k=0;k<45;k++) fr();
 ok(!g.dlg && O.line && !O.cine && P.mode==='board' && g.moxie.group.visible, 'Start skips straight to the Opening Line');
-// 5. falling off the roof
-T.place(-1,8,-47,0,'board'); for(let k=0;k<70;k++) fr();
-const toasts=document.getElementById('toasts').textContent;
-ok(O.line && P.pos.y>7.5 && P.pos.distanceTo(O.safeSpot()[0])<1.5 && /fell off/i.test(toasts) && /controls/i.test(toasts) && document.getElementById('ctrls')?.classList.contains('flash'), `falling into the alley puts Kip back on the roof (y ${P.pos.y.toFixed(1)}) and points at the controls`);
-O.next=3; T.place(-1,8,-47,0,'board'); for(let k=0;k<70;k++) fr();
-ok(O.line && Math.hypot(P.pos.x+11,P.pos.z+43.5)<1.6 && P.pos.y>6.5 && P.mode==='board', `further along, a fall puts him back at the last safe spot (${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)}), on the board`);
+// 5. off the line
+T.place(-20,0.1,-60,0,'board'); for(let k=0;k<10;k++) fr();
+ok(O.line && /back to the skatepark/i.test(M.objective().text), `skating off somewhere else points back at the park ("${M.objective().text}")`);
 P.respawn(); for(let k=0;k<60;k++) fr();
-ok(O.next===0 && O.rings.every(r=>r.visible), 'a respawn at the nest restarts the line');
-T.place(5,0.2,0,0,'board'); for(let k=0;k<30;k++) fr();
-ok(!O.line && M.s.intro===1, 'any way down to the plaza finishes it');
+ok(O.line && O.next===0 && O.rings.every(r=>r.visible) && P.pos.distanceTo(new P.pos.constructor(21.7,2.85,0))<1.5, 'a respawn puts Kip back on the deck and restarts the line');
+O.next=2; T.place(14,0.1,0,-Math.PI/2,'board',[-6,0,0]); for(let k=0;k<30;k++) fr();
+ok(!O.line && M.s.intro===1, 'rolling out west to the plaza finishes it, gates or not');
 while(g.dlg) await press('A'); for(let k=0;k<240;k++) fr(); while(g.dlg) await press('A');
 // 6. a finished save never replays it
 for(let k=0;k<60;k++) fr(); ok(!O.cine && !O.line && !g.dlg, 'once done, the opening never comes back');

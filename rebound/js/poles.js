@@ -1,7 +1,8 @@
 // POLES: Kip used to ride straight through lamp posts, sign posts, utility poles and light masts, since most
 // of them were drawn without a collider. Once the world is built, every upright thin part a Builder made
 // (js/builder.js POLES) that stands free on a floor Kip can reach gets a thin solid round it. Poles that hug
-// a wall (drainpipes, shelter posts) are left alone: the wall already stops Kip, and drainpipes are climbed.
+// a wall (drainpipes, shelter posts) are left alone: the wall already stops Kip, and drainpipes are climbed;
+// so are the uprights of a scaffold or stage, whose climb weaves between them.
 // QA: node qa/env-poles.js lists any pole still without one.
 import * as THREE from 'three';
 import { POLES } from './builder.js';
@@ -24,6 +25,14 @@ export function addPoleColliders(cw) {
       return Math.abs(lx) <= c.hx + r + 0.12 && Math.abs(lz) <= c.hz + r + 0.12;
     });
     if (near) continue;
+    // holding up a deck (a scaffold, a stage): the pole runs through a wide floor Kip climbs onto, and its route
+    // weaves between the uprights, so they stay as they were
+    const deck = cw.colliders.some((c) => {
+      if (!c.enabled || c.type === 'cyl' || c.y1 < bb.min.y + 1 || c.y1 > bb.max.y + 0.05 || Math.min(c.hx, c.hz) < 0.5) return false;
+      const [lx, lz] = c.toLocal(x, z);
+      return Math.abs(lx) <= c.hx + r + 0.05 && Math.abs(lz) <= c.hz + r + 0.05;
+    });
+    if (deck) continue;
     cw.add({ type: 'cyl', x, z, y0: bb.min.y, y1: bb.max.y, r: r + 0.02, tags: { pole: true, noWallride: true, noCam: true } });
     n++;
   }

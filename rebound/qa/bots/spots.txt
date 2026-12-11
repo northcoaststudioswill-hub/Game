@@ -36,7 +36,7 @@ ok(my>TOWER_DECK()+0.8, `held bounces on the Lockup roof clear the water tower's
 function TOWER_DECK(){ return 10.8; }
 T.place(-21.8+2.9,11.0,16,0,'foot'); fr(30); ok(S.s.found.nest && Math.abs(P.pos.y-10.8)<0.1, `the catwalk holds Kip and finds The Crow's Nest (y ${P.pos.y.toFixed(2)})`);
 // a lap of the railing
-const R=3.48, a0=-Math.PI/2; T.place(-21.8+Math.cos(a0)*R,12.0,16+Math.sin(a0)*R,Math.PI/2,'board',[8,0,0]); T.set('B',true); T.set('Y',true); let gr=0; for(let i=0;i<300;i++){ T.frame(); if(P.state==='grind') gr++; } T.set('B',false); T.set('Y',false); fr(30);
+const R=3.48, a0=-Math.PI/2; T.place(-21.8+Math.cos(a0)*R,12.0,16+Math.sin(a0)*R,Math.PI/2,'board',[8,0,0]); T.set('B',true); T.set('Y',true); let gr=0; for(let i=0;i<300;i++){ T.frame(P.state==='grind'?{lx:Math.max(-1,Math.min(1,-(P.balance*2+P.balVel)))}:{}); if(P.state==='grind') gr++; } // (leaning against the wobble, as a player does) T.set('B',false); T.set('Y',false); fr(30);
 ok(g.goals.done.nestLap, `the railing grinds all the way round (${gr} grind frames)`);
 // 6. Billboard Row
 T.place(123.4,2.7,59.5,Math.PI,'foot'); fr(20); T.run(0.8,fwd,{2:['A']});  fr(30);

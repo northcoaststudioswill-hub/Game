@@ -62,7 +62,7 @@ sky.
 | `op_kip_2` | Kip | You fell out of the sky. Stuff from the sky belongs to somebody. | Curious, a bit wary, talking to a ball. |
 | `op_kip_3` | Kip | Yeah. Me neither. | After Moxie's sad chirp. Quiet, honest, a half-laugh. The heart of the game. |
 | `op_kip_4` | Kip | "Moxie Cola. It bounces back." ...Moxie. That's you now. | Reads the billboard flatly, then decides. Warm. |
-| `op_kip_5` | Kip | Okay. That's weird. ...Let's go see the city. | Moxie just turned into a skateboard. Stunned, then a grin you can hear. |
+| `op_kip_5` | Kip | Okay. That's weird. ...Let's go skate. | Moxie just turned into a skateboard. Stunned, then a grin you can hear. |
 
 ## Scene 1b · The First Day (straight after the Opening Line)
 
@@ -71,13 +71,10 @@ ends by giving Kip his first small job.
 
 | id | who | line | direction |
 |---|---|---|---|
-| `fd_nana_1` | Nana | New in town? Everybody is, once. I'm Nana Rivet. I've sat on this bench since it was built. | Warm hello. Not a question she needs answered. |
+| `fd_nana_1` | Nana | New in town? Everybody is, once. I'm Nana Rivet. I saw you on that quarter pipe. People round here notice that. | Warm hello, then a little impressed. Not a question she needs answered. |
 | `fd_nana_2` | Nana | That's the Galleria. Best mall in the world, till the lights went out. | Fond, then a small drop on the last part. |
-| `fd_nana_3` | Nana | Chip's tower. Nine floors, and no money for a tenth. | Dry. A joke she's told before. |
 | `fd_nana_4` | Nana | The junkyard. The Clank gang lives there. Don't let them see that ball. | A grandmother's warning: lower, a finger raised. |
-| `fd_nana_5` | Nana | And the canal. Dry for nine years. Best skating in the city. | A little mischief on "best skating". |
 | `fd_nana_6` | Nana | Every lamp that goes dark, this city forgets a little more of itself. | Quiet. The one sad line. Let it sit. |
-| `fd_nana_7` | Nana | But you came down off that roof like you meant it. People round here notice that. | Back to Kip; warmer. She's decided she likes him. |
 | `fd_nana_8` | Nana | Go on, then. Show me what that ball does. Grind the fountain rim for me. | Bright, a little challenge in it. |
 
 ## Scene 2 · The work order (Act 1, after beating the Bulwark)

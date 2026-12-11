@@ -556,6 +556,9 @@ body.cine #touch #stick, body.cine #touch .tb:not(.pause) { opacity: 0; pointer-
 #dSkip { display: none; float: left; background: transparent; color: inherit; border: 2px solid currentColor; border-radius: 10px; padding: 6px 12px; font-weight: 700; min-height: 44px; opacity: .75; }
 body.dlg-skip #dSkip { display: inline-block; }
 #dSkip .gp { font-size: .9em; }
+/* a quick fade to black between scenes (the roof to the skatepark) */
+#fader { position: fixed; inset: 0; background: #0b0812; opacity: 0; pointer-events: none; z-index: 24; transition: opacity .28s ease; }
+body.fading #fader { opacity: 1; }
 #titleCard { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.6); z-index: 25; text-align: center; opacity: 0; pointer-events: none; }
 #titleCard { white-space: nowrap; width: max-content; }
 #titleCard .logo { transform: rotate(-4deg); transform-origin: center; font-size: clamp(40px, 8.5vw, 110px); }

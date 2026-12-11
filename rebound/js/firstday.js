@@ -2,11 +2,12 @@
 // Underground starts you off: somebody local takes you round, the goals are small and personal, and by the
 // end you know where you are and why it matters. (RESEARCH.md)
 //   1. Nana Rivet calls Kip over from her bench on the plaza.
-//   2. Talk to her: a short voiced scene. She names herself and shows the city, place by place, with the
-//      camera: the Galleria, Chip's tower, the junkyard, the canal and the lamps going dark.
+//   2. Talk to her: a short voiced scene, five lines. She names herself and shows three places with the
+//      camera: the Galleria, the junkyard, and the lamps going dark. (It used to be eight; it dragged.)
 //   3. "Show me what that ball does": grind the fountain rim. (Teaches grind, with the button.)
-//   4. "That's Clanky": read his plaque by the fountain. (Teaches Read, and that the city has stories.)
-//   5. "Moe's been yelling all morning": a trail of bolts leads from the plaque to Moe's shop. (Teaches a
+//   4. "Go show the park": bank a 1,000-point combo, best done back in the skatepark. (Teaches that a
+//      combo keeps going while you keep tricking, and banks when you stop.)
+//   5. "Moe's been yelling all morning": a trail of bolts leads from the fountain to Moe's shop. (Teaches a
 //      line, bolts and the map.) The trail ends where Moe shouts for Kip, and the story starts.
 // Each step has an objective with a marker, a hint that names the button, and a few bolts. Nana is counted
 // as met. Skate School waits until the First Day is over. Saves made before it existed skip it.
@@ -14,21 +15,19 @@ import * as THREE from 'three';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const FOUNTAIN = V3(0, 0.78, 4);
-export const CLANKY = V3(9.2, 1.0, -7);
 // the bolt trail: round the fountain's north side and west along the plaza to Moe's door
 export const TRAIL = [[5.5, 0.9, -9.5], [0, 0.9, -11.5], [-5.5, 0.9, -12.5], [-11, 0.9, -13.5], [-16, 0.9, -14.3], [-20.5, 0.9, -14.8], [-24.5, 0.9, -15]];
-const STEPS = ['nana', 'grind', 'read', 'trail'];
+const STEPS = ['nana', 'grind', 'combo', 'trail']; // (an old save sat on 'read' gets the combo; same slot)
+export const COMBO_GOAL = 1000;
+const PARK = V3(33.5, 2.4, 0);
 
 // the scene when Kip first talks to Nana; each line has its own shot (see shot())
 const NANA = 'Nana Rivet';
 export const TOUR = [
-  [NANA, 'New in town? Everybody is, once. I\'m Nana Rivet. I\'ve sat on this bench since it was built.', { v: 'fd_nana_1' }],
+  [NANA, 'New in town? Everybody is, once. I\'m Nana Rivet. I saw you on that quarter pipe. People round here notice that.', { v: 'fd_nana_1' }],
   [NANA, 'That\'s the Galleria. Best mall in the world, till the lights went out.', { v: 'fd_nana_2' }],
-  [NANA, 'Chip\'s tower. Nine floors, and no money for a tenth.', { v: 'fd_nana_3' }],
   [NANA, 'The junkyard. The Clank gang lives there. Don\'t let them see that ball.', { v: 'fd_nana_4' }],
-  [NANA, 'And the canal. Dry for nine years. Best skating in the city.', { v: 'fd_nana_5' }],
   [NANA, 'Every lamp that goes dark, this city forgets a little more of itself.', { v: 'fd_nana_6' }],
-  [NANA, 'But you came down off that roof like you meant it. People round here notice that.', { v: 'fd_nana_7' }],
   [NANA, 'Go on, then. Show me what that ball does. Grind the fountain rim for me.', { v: 'fd_nana_8' }],
 ];
 
@@ -68,7 +67,7 @@ export class FirstDay {
     const n = this.nana, st = this.step;
     if (st === 'nana') return { text: 'Nana Rivet is waving you over (her bench, south of the fountain)', at: n ? n.p.clone().setY(n.p.y + 2.2) : V3(7.5, 2.2, 15.5) };
     if (st === 'grind') return { text: 'First Day: grind the fountain rim for Nana', at: FOUNTAIN.clone().setY(2) };
-    if (st === 'read') return { text: 'First Day: read Clanky\'s plaque, by the fountain', at: CLANKY.clone().setY(2.4) };
+    if (st === 'combo') return { text: `First Day: bank a ${COMBO_GOAL.toLocaleString()}-point combo (the skatepark's the place)`, at: PARK.clone() };
     if (st === 'trail') { const i = this.bolts.findIndex((b, k) => !this.s.got.includes(k)); return { text: 'First Day: follow the bolts to Moe\'s Doorbell Emporium', at: i >= 0 ? this.bolts[i].position.clone() : V3(-28, 2, -15) }; }
     return null;
   }
@@ -78,7 +77,7 @@ export class FirstDay {
     if (!this.on || id !== 'local_nana') return false;
     const g = this.g, st = this.step;
     if (st === 'nana') { this.tour(); return true; }
-    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', read: 'Clanky\'s plaque is just there, by his head. Stand at it and read it.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
+    const nag = { grind: 'The rim, dear. Ollie up onto it and press {grind}. I want sparks.', combo: 'Back to that skatepark. String your tricks together and don\'t stop till it\'s a thousand. Then land it clean.', trail: 'Follow the bolts. Moe\'s shop is the one with all the doorbells. You can\'t miss it. Well. Moe can.' }[st];
     if (nag) g.dialog([[NANA, nag]]);
     return true;
   }
@@ -94,11 +93,8 @@ export class FirstDay {
     const SHOTS = [
       () => [two.clone().addScaledVector(across, 4.2).add(V3(0, 0.6, 0)), two, two.clone().addScaledVector(across, 3.4).add(V3(0, 0.5, 0)), two, 7],
       () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
-      () => [V3(46, 4, 18), V3(67, 18, 0), V3(50, 3, 16), V3(67, 24, 0), 6],
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
-      () => [V3(-30, 10, -60), V3(20, -1, -60), V3(-22, 9, -60.5), V3(24, -1, -60), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
-      () => [two.clone().addScaledVector(across, 3.2).add(V3(0, 0.4, 0)), two, two.clone().addScaledVector(across, 2.8).add(V3(0, 0.35, 0)), two, 6],
       () => { const sh = P.pos.clone().addScaledVector(side, 0.9).addScaledVector(across, 1.1).add(V3(0, 1.5, 0)); return [sh, head, sh.clone().lerp(head, 0.15), head, 6]; }, // over Kip's shoulder
     ];
     let shot = null, si = -1;
@@ -123,6 +119,14 @@ export class FirstDay {
     if (hint) g.hud.toast(hint);
     g.save();
   }
+  // a banked combo (js/main.js): big enough, and the combo step is done
+  onBank(score) {
+    if (!this.on || this.s.done || this.step !== 'combo' || score < COMBO_GOAL) return;
+    const g = this.g;
+    g.addBolts?.(5, g.player.pos.clone());
+    g.hud.toast(`Nana: ${score.toLocaleString()}! Ha! Moe's been yelling all morning. Follow the bolts to his shop!`, 'good');
+    this.next('Lost? Press {pause}: the city map is in the pause menu.');
+  }
   finish() {
     const g = this.g;
     this.s.done = true; this.on = false; this.group.visible = false;
@@ -141,13 +145,8 @@ export class FirstDay {
       if (P.state === 'grind' && P.rail?.name === 'Fountain Rim') this.grindT += dt;
       if (this.grindT > 0.8) { // the rim is a loop, so it counts while Kip is still on it
         this.grindT = 0; g.addBolts?.(5, P.pos.clone());
-        g.hud.toast('Nana: Sparks! Ha! Now go and read about that big tin head. That\'s Clanky.', 'good');
-        this.next('Read his plaque: stand at it and press {grab}');
-      }
-    } else if (st === 'read') {
-      if (g.lore?.s.read.clanky) {
-        g.hud.toast('Nana: Now you know us a little. Moe\'s been yelling all morning. Follow the bolts to his shop!', 'good');
-        this.next('Lost? Press {pause}: the city map is in the pause menu.');
+        g.hud.toast('Nana: Sparks! Ha! Now go show that skatepark. String me a thousand-point combo.', 'good');
+        this.next(`Keep tricking without stopping and the combo grows. Bank ${COMBO_GOAL.toLocaleString()} (land it clean)`);
       }
     } else if (st === 'trail') {
       const t = g.entities?.time ?? performance.now() / 1000;

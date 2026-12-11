@@ -13,11 +13,11 @@ const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.positio
 function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
 
 export const WORD = 'SKATE';
-const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip)$/;
+const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip|360 Flip|Impossible|Laser Flip|Inward Heelflip)$/;
 const GRAB = /^(Indy|Melon|Stalefish|Nosegrab|Tailgrab)$/;
 const SPIN = /^(\d+) Spin$/;
 // how to do a trick, from its parts, with the glyphs of the device in hand (shown under the HUD)
-const STICK = { Kickflip: '', Heelflip: 'left', 'Varial Flip': 'right', 'Pop Shove-It': 'back', Hardflip: 'forward', Indy: '', Melon: 'left', Stalefish: 'right', Nosegrab: 'forward', Tailgrab: 'back' };
+const STICK = { Kickflip: '', Heelflip: 'left', 'Varial Flip': 'right', 'Pop Shove-It': 'back', Hardflip: 'forward', '360 Flip': 'up-right', Impossible: 'up-left', 'Laser Flip': 'down-left', 'Inward Heelflip': 'down-right', Indy: '', Melon: 'left', Stalefish: 'right', Nosegrab: 'forward', Tailgrab: 'back' };
 export function howTo(t) {
   return t.elems.map((n) => {
     const sp = n.match(SPIN); if (sp) return `spin ${sp[1]}°`;
@@ -40,7 +40,7 @@ export function difficulty(t) {
     const s = n.match(SPIN);
     if (s) d += (+s[1] / 180) * 0.12;
     else if (GRAB.test(n)) d += 0.12;
-    else { d += 0.08; if (/^(Double|Triple)/.test(n)) d += 0.15; if (/Hardflip|Varial/.test(n)) d += 0.1; }
+    else { d += 0.08; if (/^(Double|Triple)/.test(n)) d += 0.15; if (/Hardflip|Varial/.test(n)) d += 0.1; if (/360 Flip|Impossible|Laser|Inward/.test(n)) d += 0.16; }
   }
   return d + Math.max(0, t.elems.length - 1) * 0.06;
 }
@@ -48,7 +48,7 @@ export function difficulty(t) {
 const POOL = [
   [['Kickflip'], ['Heelflip'], ['Pop Shove-It'], ['180 Spin']],
   [['Varial Flip'], ['Hardflip'], ['Kickflip', '180 Spin'], ['Heelflip', '180 Spin'], ['Pop Shove-It', '180 Spin']],
-  [['360 Spin'], ['Kickflip', 'Indy'], ['Melon', '360 Spin'], ['Hardflip', '180 Spin']],
+  [['360 Spin'], ['Kickflip', 'Indy'], ['Melon', '360 Spin'], ['Hardflip', '180 Spin'], ['360 Flip'], ['Impossible'], ['Inward Heelflip']],
 ];
 const HOME = [12, -12], RANGE = 45, MATCH_T = 12, SET_T = 15, FIG_T = 1.5;
 

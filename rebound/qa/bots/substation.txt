@@ -29,8 +29,9 @@ T.place(-2590,0.05,14,Math.PI/2,'board',[9,0,0]); P.state='ground'; run(70,{ly:-
 ok(P.pos.x>-2582 && P.state!=='bail', `rolls through the breach into the yard (x ${P.pos.x.toFixed(1)}, ${P.state})`);
 // 4. the mini ramp: roll at the east quarter, go up, come back down rolling
 T.place(-2576,0.05,4,Math.PI/2,"board",[11.5,0,0]); P.state='ground'; let maxY=0, bail=false;
-for(let i=0;i<200;i++){ fr({}); maxY=Math.max(maxY,P.pos.y); if(P.state==='bail') bail=true; }
-ok(maxY>1.5 && !bail && P.pos.y<1.9, `mini ramp: up the quarter (peak ${maxY.toFixed(2)}) and back down, no bail (${P.state} at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)})`);
+// (ramps carry their speed now, so a mini ramp keeps going back and forth: it counts once Kip rolls the flat again)
+let back=false; for(let i=0;i<200;i++){ fr({}); maxY=Math.max(maxY,P.pos.y); if(P.state==='bail') bail=true; if(maxY>1.5 && P.grounded && P.pos.y<0.4) back=true; }
+ok(maxY>1.5 && !bail && back, `mini ramp: up the quarter (peak ${maxY.toFixed(2)}) and back down rolling, no bail (${P.state} at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(2)})`);
 T.place(-2574.6,0.05,4,Math.PI/2,'board',[1,0,0]); P.state='ground'; run(3,{}); T.snap('sub_mini');
 // 5. the bus bar: drop onto it holding B
 T.place(-2575.2,1.6,19,0,'board',[0,0,7]); P.state='air'; T.set('B',true); let gr=null;
