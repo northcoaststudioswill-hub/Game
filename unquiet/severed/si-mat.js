@@ -54,7 +54,7 @@ void main(){
  float kind=floor(vFx.y+.5); vec3 R=vR; vec3 alb=vCol.rgb*uTint; float ao=vCol.a; float spec=0.;
  if(kind<.5){ // skin: matte, uneven, slightly warmer in places
   alb*=.94+.12*n3(R*45.); alb=mix(alb,alb*vec3(1.1,.9,.86),smoothstep(.5,.8,n3(R*9.+3.))*.45);
-  alb*=1.-.35*step(.992,h31(floor(R*230.))); spec=.05;
+  { vec3 fc=R*230.; alb*=1.-.2*step(.993,h31(floor(fc)))*smoothstep(.4,.12,length(fract(fc)-.5)); } spec=.05; // a few freckles: small, round and soft, not square flecks
  }else if(kind<3.5){ // woven fabric
   float F=kind<1.5?950.:kind<2.5?520.:720.;
   float fw=max(fwidth(R.y),fwidth(R.x+R.z))*F; float weave=sin(R.y*F)*sin((R.x+R.z)*F)*clamp(1.-fw*.5,0.,1.);

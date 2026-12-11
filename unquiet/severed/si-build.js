@@ -244,6 +244,16 @@ function jointProx(K, x, y, z) {
   for (let i = 0; i < 2; i++) { f(K.sh[i]); f(K.elb[i]); f(K.wr[i]); f(K.knee[i]); f(K.hip[i]); } f(K.J.neck); f(K.J.spine2); return m;
 }
 
+// clothes are cut out of a field, and where the cut only just crosses the surface it leaves crumbs: a few loose triangles
+// hanging in front of a chin or a wrist. Keep the real pieces and drop anything too small to be one.
+function dropIslands(d, min = 90) {
+  const n = d.pos.length / 3, par = new Int32Array(n); for (let i = 0; i < n; i++) par[i] = i;
+  const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, I = d.idx;
+  for (let t = 0; t < I.length; t += 3) { const a = find(I[t]), b = find(I[t + 1]), c = find(I[t + 2]); par[b] = a; par[c] = a; }
+  const cnt = new Int32Array(n); for (let t = 0; t < I.length; t += 3) cnt[find(I[t])]++;
+  let k = 0; const out = new Uint32Array(I.length); for (let t = 0; t < I.length; t += 3) if (cnt[find(I[t])] >= min) { out[k++] = I[t]; out[k++] = I[t + 1]; out[k++] = I[t + 2]; }
+  d.idx = out.slice(0, k); return d;
+}
 // even out the skinning across a mesh: each vertex takes a share of its neighbours' bone weights, so no single vertex
 // follows the jaw or a brow on its own and tears a hole when the face moves
 function smoothSkin(d, passes = 2) {
@@ -301,7 +311,7 @@ function buildHead(d, K) {
       var hairW = T && Hr.length ? sst(.0075, .0015, hairD(x, y, z) - fieldOf(S, .012, x, y, z, .05)) : 0; // how near the hairline this skin is: it takes some of the hair's colour, so the edge is soft
       if (dom.tag === 1) c = T ? [sk[0] * .88, sk[1] * .64, sk[2] * .62] : [sk[0] * .78, sk[1] * .55, sk[2] * .52];
       // the Stage's singers: the seam between the lips is the inside of the mouth, so when the jaw drops it opens dark
-      if (d.seam) { const yy = (y + .0522) / .0054, hw = .0195 * F.mw * Math.sqrt(Math.max(0, 1 - yy * yy)); if (Math.abs(yy) < 1 && Math.abs(x) < hw && z > .07) { const e = sst(1, .55, Math.abs(yy)) * sst(hw, hw * .7, Math.abs(x)); c = c.map((v, k) => v + ([.08, .025, .03][k] - v) * e); } }
+      if (d.seam) { const yy = (y + .0522) / (T ? .0047 : .0054), hw = .0195 * F.mw * Math.sqrt(Math.max(0, 1 - yy * yy)); if (Math.abs(yy) < 1 && Math.abs(x) < hw && z > .07) { const e = sst(1, .55, Math.abs(yy)) * sst(hw, hw * .7, Math.abs(x)); c = c.map((v, k) => v + ([.08, .025, .03][k] - v) * e); } }
       const de = Math.min(Math.hypot(x - .033 * F.es, y - .008, z - .08), Math.hypot(x + .033 * F.es, y - .008, z - .08)), e = 1 - (T ? .1 : .22) * sst(.03, .012, de);
       const ch = sst(.04, .0, Math.hypot(Math.abs(x) - .05, y + .02, z - .06)) * (T ? .17 : .08); c = [c[0] * e * (1 + ch), c[1] * e * (1 - ch * .5), c[2] * e * (1 - ch * .5)];
       if (T && z > .066) { // lashes: a dark line along the upper lid, heavier at the outer corner, and a faint one under the eye; a touch of colour on the nose
@@ -420,12 +430,12 @@ export async function buildCharacter(d, say = () => { }, k = 1, opt = {}) {
   };
   const gg = { min: g.min, cell: g.cell, n: g.n }; let ci = 0;
   fillGrid((x, y, z) => { const b = g.f[ci++]; let v = 9; for (const pc of pieces) { if (!pc.extra && b - pc.t > .06) continue; const pvv = pv(pc, b, x, y, z); if (pvv < v) v = pvv; } return v; }, gg);
-  const garment = toGeo(meshGrid(gg, (i, x, y, z, o) => {
+  const garment = toGeo(dropIslands(meshGrid(gg, (i, x, y, z, o) => {
     const b = samp(g, x, y, z); let best = pieces[0], bv = 9; for (const pc of pieces) { const v = pv(pc, b, x, y, z); if (v < bv) { bv = v; best = pc; } }
     const pl = best.noBody ? best.extra : best.extra ? prims.concat(best.extra) : prims;
     weightsAt(pl, x, y, z, o, .03, best.t, best.noBody ? 0 : prims.length);
     o.col = best.colFn ? best.colFn(x, y, z) : best.col; o.kind = best.kind; o.tape = best.tape ? best.tape(x, y, z) : 0; o.ord = 9; o.jp = jointProx(K, x, y, z);
-  }));
+  })));
   say(d.name + ': shaping the face'); await tick();
   const head = buildHead(d, K);
   await tick();

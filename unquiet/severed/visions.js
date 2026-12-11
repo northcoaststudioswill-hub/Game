@@ -119,6 +119,16 @@ const posterTex = (() => { let t; return () => t || (t = canvasTex(512, 768, (x,
   x.strokeStyle = 'rgba(160,25,25,.9)'; x.lineWidth = 5; x.beginPath(); x.moveTo(60, 700); x.lineTo(W - 70, 540); x.stroke(); // somebody's been at it with a red pen
 })); })();
 
+// the ground in these scenes: one colour, but worn, with blotches, grain and a few cracks so it isn't a flat card
+const floorTex = (() => { let t; return () => t || (t = (() => { const tx = canvasTex(512, 512, (x, W, H) => { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { const px = Math.random() * W, py = Math.random() * H, r = 30 + Math.random() * 90, g = x.createRadialGradient(px, py, 0, px, py, r), v = Math.random() < .5 ? 255 : 60; g.addColorStop(0, `rgba(${v},${v},${v},.16)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = g; for (const [ox, oy] of [[0, 0], [W, 0], [-W, 0], [0, H], [0, -H]]) { x.save(); x.translate(ox, oy); x.fillRect(px - r, py - r, r * 2, r * 2); x.restore(); } }
+  for (let i = 0; i < 9000; i++) { const v = Math.random() < .5 ? 255 : 0; x.fillStyle = `rgba(${v},${v},${v},${Math.random() * .1})`; x.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 1.5; for (let i = 0; i < 14; i++) { let px = Math.random() * W, py = Math.random() * H; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (Math.random() - .5) * 70; py += (Math.random() - .5) * 70; x.lineTo(px, py); } x.stroke(); } });
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(9, 9); return tx; })()); })();
+const floorM = col => { const m = new THREE.MeshBasicMaterial({ map: floorTex(), fog: true }); m.color.set(col).multiplyScalar(2.6); return m; };
+// light lying on the ground: a soft pool of colour under a torch, or thrown forward from whatever is glowing behind
+const pool = (scene, col, x, z, r, op = .5) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r, r), new THREE.MeshBasicMaterial({ map: softTex(), color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .02, z); scene.add(m); return m; };
+
 // each scene's little world on its own, so the Stage can cut to them as B-roll
 function lights(list) { const P = G.uLP.value, C = G.uLC.value; for (let i = 0; i < 8; i++) { const l = list[i]; if (l) { P[i].set(l[0], l[1], l[2], l[3]); C[i].set(l[4], l[5], l[6]); } else P[i].w = 0; } }
 function ambient(sun, sky0, gnd) { G.uSunCol.value.setRGB(...sun); G.uSky.value.setRGB(...sky0); G.uGnd.value.setRGB(...gnd); G.uFogK.value = 0; G.uImpact.value = 0; }
@@ -129,7 +139,7 @@ export function visionScene(key, O) {
   let upd = () => { };
   if (key === 'lighting') { // a street at night; the Static walking towards us behind Ode, torches coming up as they come
     scene.background = new THREE.Color(0x0a0d13); scene.fog = new THREE.Fog(0x0a0d13, 10, 55);
-    const gr = new THREE.Mesh(new THREE.PlaneGeometry(30, 120), basic(0x121418)); gr.rotation.x = -Math.PI / 2; gr.position.z = -30; scene.add(gr);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(30, 120), floorM(0x121418)); gr.rotation.x = -Math.PI / 2; gr.position.z = -30; scene.add(gr);
     for (const sd of [-1, 1]) for (let i = 0; i < 12; i++) { const h = 7 + (i * 37 % 9), b = new THREE.Mesh(new THREE.BoxGeometry(5, h, 7), basic(0x161a21)); b.position.set(sd * (6.5 + (i % 2)), h / 2, 8 - i * 8); scene.add(b); }
     const S = torchbearers(marchSpots(13, 1.35)); S.position.z = -1.5; scene.add(S);
     ode.setWeapon('rattle'); ode.perform('torchMarch', 100, 0, .01);
@@ -151,8 +161,9 @@ export function visionScene(key, O) {
       ambient([.12, .14, .22], [.05, .06, .1], [.02, .02, .03]); ode.yaw = Math.PI; };
   } else if (key === 'watchers') { // Ode alone with the torch up, the Stilled standing all round in the dark, only their eyes lit
     scene.background = new THREE.Color(0x05070b); scene.fog = new THREE.Fog(0x05070b, 6, 40);
-    const gr = new THREE.Mesh(new THREE.CircleGeometry(60, 48), basic(0x0e1014)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(60, 48), floorM(0x0e1014)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
     const W = watchers({ seed: 3, n: 340, near: 7, far: 38, arc: 2, facing: 0, cx: 0, cz: 0, eye: .3 }); scene.add(W);
+    pool(scene, 0x3fe6d4, 0, 0, 9, .42);
     ode.setWeapon('rattle'); ode.perform('torchHigh', 80, 0, .01);
     upd = (t) => { const an = .6 + t * .09; cam.position.set(Math.sin(an) * 4.2, 1.35 + t * .04, Math.cos(an) * 4.2); cam.lookAt(0, 1.7, 0);
       const tp = tipOf(), fl = 1 + Math.sin(t * 17) * .06; lights([[tp.x, tp.y, tp.z, 7 * fl, .35, 1.2, 1.05], [tp.x, tp.y + 1, tp.z, 14, .06, .2, .18]]); W.userData.eyes.material.opacity = .7 + Math.sin(t * 3) * .1;
@@ -165,7 +176,7 @@ export function visionScene(key, O) {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.6, 8, 16), hm); body.position.y = 4; hood.add(body); const head = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), hm); head.position.y = 8.6; head.scale.set(1, 1.25, 1); hood.add(head);
     const eyes = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), glowMat(0xff2a1a)); eyes.position.set(-.25, 8.6, .95); const e2 = eyes.clone(); e2.position.x = .25; hood.add(eyes, e2);
     const red = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x8a1010, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); red.position.set(0, .5, -9); scene.add(red);
-    const gr = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), basic(0x0d0b0b)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorM(0x0d0b0b)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
     ode.setWeapon('rattle'); ode.yaw = Math.PI - .35; ode.play('pWard', { fade: .4 });
     upd = (t) => { const k = Math.min(1, t / 10); cam.position.set(-2.2 + k * .6, .55 + k * .2, 3.6 - k * .7); cam.lookAt(.8, 2.2, -6); hood.position.z = -12 + k * 1.5; disc.material.opacity = .85 + Math.sin(t * 1.3) * .1;
       const tp = tipOf(); lights([[1.5, 5, -6, 14, 1.6, 1.35, 1], [tp.x, tp.y, tp.z, 3, .3, 1.1, 1], [-1, 1, 2, 4, .5, .08, .08]]); ambient([.25, .2, .17], [.04, .03, .03], [.03, .01, .01]); ode.yaw = Math.PI - .35; };
@@ -186,7 +197,7 @@ export function visionScene(key, O) {
       const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 3.5, .35 * fl, 1.15 * fl, 1 * fl], [0, 2, 1.5, 5, .25, .18, .12]]); ambient([.12, .1, .08], [.03, .025, .02], [.03, .02, .015]); ode.yaw = 0; };
   } else if (key === 'redhour') { // the Red Hour: a ring of the Spire's count turning behind, red light raining, Ode on the knees and then up
     scene.background = new THREE.Color(0x07040f); scene.fog = new THREE.Fog(0x07040f, 8, 40); // Halcyon's violet night, with the Spire's red burning in it
-    const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 48), basic(0x0d0918));
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 48), floorM(0x0d0918));
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x4a22c0, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); halo.position.set(0, 5, -9); scene.add(halo); gr.rotation.x = -Math.PI / 2; scene.add(gr);
     const glowR = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x8a0e08, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glowR.position.set(0, 3.4, -7.2); scene.add(glowR);
     const ringM = new THREE.MeshBasicMaterial({ map: ringTex(), color: 0xff4a2c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .95 });
@@ -196,6 +207,7 @@ export function visionScene(key, O) {
     const rm2 = rm.clone(); rm2.color.set(0x8a5cff); rm2.opacity = .5; const tm = rm.clone(); tm.color.set(0x3fe6d4); tm.opacity = 0; const sparks = [];
     for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(rainG, tm); m.scale.y = .25 + Math.random() * .5; m.position.set((Math.random() - .5) * 5, Math.random() * 7, -1.5 + Math.random() * 3); sparks.push([m, 1.2 + Math.random() * 2.4]); scene.add(m); }
     for (let i = 0; i < 150; i++) { const m = new THREE.Mesh(rainG, i % 3 ? rm : rm2); const s = .6 + Math.random() * 2.6; m.scale.y = s; m.position.set((Math.random() - .5) * 18, Math.random() * 12, -1 - Math.random() * 14); rain.push([m, 3 + Math.random() * 5]); scene.add(m); }
+    pool(scene, 0xff3a22, 0, -3.2, 13, .4); pool(scene, 0x6a3cff, 0, 1.5, 16, .28); pool(scene, 0x3fe6d4, .3, .3, 4.5, .4);
     ode.setWeapon('rattle'); ode.yaw = 0; ode.play('kneel', { fade: .3 });
     let up = false;
     upd = (t, dt) => { ring.rotation.z = t * .08; ring2.rotation.z = -t * .14; glowR.material.opacity = .65 + Math.sin(t * 1.7) * .15;
@@ -228,8 +240,9 @@ export function visionScene(key, O) {
     const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 22), new THREE.MeshBasicMaterial({ map: softTex(), color: 0x5a2fd8, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); back.position.set(0, 4, -10); scene.add(back);
     const glo = (col, x, y, w, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: softTex(), color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(x, y, -9); scene.add(m); return m; };
     const fireG = glo(0xff8a3a, -7, 1.2, 12, .7), lampG = glo(0x2fd8c8, 6, 3.4, 9, .6); glo(0xc81e14, 0, 7.5, 7, .35); // and far up, small, the Spire's red
-    const gr = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), basic(0x0e0b1a)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorM(0x0e0b1a)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
     for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(40, .14), new THREE.MeshBasicMaterial({ color: 0x2a1c5a, transparent: true, opacity: .6, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.set(0, .004, -8 + i * 1.6); scene.add(st); }
+    pool(scene, 0xff8a3a, -4.5, -1, 11, .4); pool(scene, 0x2fd8c8, 3.2, -1, 9, .4); pool(scene, 0x5a2fd8, 0, -5, 16, .3);
     let pell = null;
     if (O.other) { pell = new Actor(O.other, scene); pell.setWeapon('none'); pell.x = 1.05; pell.z = -.3; pell.yaw = -Math.PI / 2 - .25; pell.echoAmt = 0; pell.play('offer', { snap: true }); }
     else { const P = torchbearers([[1.05, -.3, -Math.PI / 2 - .25, 1.15]], { flame: .25 }); scene.add(P); pell = { sil: P }; }
@@ -260,7 +273,7 @@ export function visionScene(key, O) {
       const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 3.5, .35 * fl, 1.15 * fl, 1 * fl], [0, 2, 1.5, 5, .25, .18, .12]]); ambient([.12, .1, .08], [.03, .025, .02], [.03, .02, .015]); ode.yaw = 0; };
   } else if (key === 'letters') { // stopped letters coming down like snow round the Static's banner; violet behind, amber low, Ode looking up
     scene.background = new THREE.Color(0x09070f); scene.fog = new THREE.Fog(0x09070f, 9, 34);
-    const gr = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), basic(0x14111c)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), floorM(0x14111c)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
     const glo = (col, x, y, w, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: softTex(), color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(x, y, -10); scene.add(m); return m; };
     glo(0x5a2fd8, 0, 6, 26, .7); glo(0xff8a3a, -6, .5, 12, .5); glo(0x2fd8c8, 0, 4, 7, .35);
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(.8, 6.4, 1, 12), new THREE.MeshBasicMaterial({ map: bannerTex(), side: THREE.DoubleSide, fog: true })); ban.position.set(0, 3.6, -3.4); scene.add(ban); const B0 = ban.geometry.attributes.position.array.slice();
@@ -268,6 +281,7 @@ export function visionScene(key, O) {
     const pg = new THREE.PlaneGeometry(.34, .42), pm = [0xf0e8d2, 0xd8cfb4, 0xe9dcc8, 0xc9b9a0].map(c => new THREE.MeshBasicMaterial({ map: scrapTex(), color: c, side: THREE.DoubleSide, fog: true })), pages = [];
     for (let i = 0; i < 110; i++) { const m = new THREE.Mesh(pg, pm[i % 4]); m.position.set((Math.random() - .5) * 13, Math.random() * 9, -7 + Math.random() * 9); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); pages.push([m, .25 + Math.random() * .5, (Math.random() - .5) * 1.6, Math.random() * 6]); scene.add(m); }
     for (let i = 0; i < 70; i++) { const m = new THREE.Mesh(pg, pm[i % 4]); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); m.position.set((Math.random() - .5) * 12, .01 + i * .0004, -6 + Math.random() * 8); scene.add(m); }
+    pool(scene, 0x5a2fd8, 0, -4, 16, .35); pool(scene, 0xff8a3a, -4.5, -2, 9, .3); pool(scene, 0x3fe6d4, 0, .2, 5, .4);
     ode.setWeapon('rattle'); ode.yaw = Math.PI; ode.z = .3; ode.perform('torchHigh', 70, 0, .01);
     upd = (t, dt) => { for (const [m, v, r, ph] of pages) { m.position.y -= v * dt; m.position.x += Math.sin(t * .8 + ph) * dt * .25; m.rotation.x += r * dt; m.rotation.z += r * dt * .6; if (m.position.y < 0) m.position.y += 9; }
       const P = ban.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = B0[i * 3 + 1], w = (3.2 - y) / 6.4; P.setZ(i, Math.sin(t * 1.6 + y * 1.3) * .12 * w); P.setX(i, B0[i * 3] + Math.sin(t * 1.1 + y) * .05 * w); } P.needsUpdate = true;
@@ -275,7 +289,7 @@ export function visionScene(key, O) {
       const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 5, .3, 1.1, 1], [-4, 1, -2, 9, .8, .42, .16], [0, 5, -6, 12, .35, .2, .9]]); ambient([.14, .1, .26], [.04, .03, .09], [.03, .02, .04]); ode.yaw = Math.PI; };
   } else if (key === 'torches') { // two of the Static back to back under the black Spire, the sky burning amber into violet, embers going up
     scene.add(sky([.1, .05, .22], [.95, .5, .16], 300)); scene.fog = new THREE.Fog(0x2a1220, 30, 160);
-    const gr = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), basic(0x0c0810)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), floorM(0x0c0810)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
     const blk = new THREE.MeshBasicMaterial({ color: 0x06040a, fog: false });
     const sp = new THREE.Mesh(new THREE.ConeGeometry(9, 46, 5), blk); sp.position.set(0, 23, -60); scene.add(sp);
     for (const [x, h, w, z] of [[-26, 16, 16, -52], [24, 13, 18, -50], [-48, 10, 20, -46], [50, 11, 22, -48], [10, 8, 12, -44], [-12, 9, 12, -45]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(w, h, 4), blk); m.position.set(x, h / 2, z); m.rotation.y = x; scene.add(m); }
@@ -285,6 +299,7 @@ export function visionScene(key, O) {
     let pell = null;
     if (O.other) { pell = new Actor(O.other, scene); pell.setWeapon('none'); pell.x = .3; pell.z = 0; pell.echoAmt = 0; }
     else { const P = torchbearers([[.34, 0, Math.PI / 2 - .45, 1.15]], { flame: .9 }); scene.add(P); pell = { sil: P }; }
+    pool(scene, 0xff8a3a, 0, -9, 30, .35); pool(scene, 0x3fe6d4, 0, .2, 6, .4);
     ode.setWeapon('rattle'); ode.x = -.3; ode.perform('torchHigh', 60, 0, .01);
     upd = (t, dt) => { for (const [m, v, ph] of emb) { m.position.y += v * dt; m.position.x += Math.sin(t + ph) * dt * .3; if (m.position.y > 8) m.position.y -= 8; m.lookAt(cam.position); }
       const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k), a = -.3 + e * .6; cam.up.set(0, 1, 0); cam.position.set(Math.sin(a) * (5.4 - e), .75 + e * .25, Math.cos(a) * (5.4 - e)); cam.lookAt(0, 1.75, 0);
