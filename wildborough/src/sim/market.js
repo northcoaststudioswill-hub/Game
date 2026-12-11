@@ -26,7 +26,7 @@ const KINDS = {
   produce: { name: 'Garden & farm produce', test: (k) => ITEMS[k].produce || ['berries', 'glowmoss', 'honey', 'lanternbloom', 'wool'].includes(k) },
   fish: { name: 'Fresh fish', test: (k) => !!FISH[k] },
   forage: { name: 'Forage & finds', test: (k) => ITEMS[k].forage },
-  crafts: { name: 'Crafting materials', test: (k) => ITEMS[k].material || k === 'bait' },
+  crafts: { name: 'Crafts & materials', test: (k) => ITEMS[k].material || ITEMS[k].pottery || k === 'bait' },
 };
 const KIND_IDS = Object.keys(KINDS);
 const kindOf = (k) => KIND_IDS.find((c) => KINDS[c].test(k));

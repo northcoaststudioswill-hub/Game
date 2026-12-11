@@ -26,6 +26,8 @@ export function places(g) {
     ['capsule', '🎁', 'Capsule machine', () => [45, 65.5], `Collectible figurines · ${fmtMoney(20)} a turn`],
     ['projects', '📋', 'Town projects board', () => [9, -23.7], 'Chip in materials and coins to improve the town'],
     ['workbench', '🔨', 'Workshop workbench', () => { const b = g.world.buildings.workshop; return b ? [b.door.x, b.door.z] : [140, 30]; }, 'Craft furniture from branches, stones, clay and reeds'],
+    ['jobs', '📌', 'Help Wanted board', () => [17.6, 13.1], 'Odd jobs for neighbours, paid on the spot'],
+    ['hives', '🐝', 'Beehives', () => [112.9, 23.1], 'Daily honey by the Glow Garden'],
     ['kites', '🪁', 'Kite stand', () => [-22, 110], 'Buy a kite, then fly it anywhere open'],
     ['castles', '🏰', 'Sandcastle plots', () => [4, 107], 'Build a sandcastle on the town beach'],
     ['easel', '🎨', 'Easel at Lighthouse Point', () => [79, 126], 'Paint the view – easels at four beauty spots'],
@@ -62,6 +64,7 @@ export function todayRows(g, p) {
   if (g.houses) { const rent = g.houses.rentedIds(); const ord = (st.borneo && st.borneo.orders) || []; mine.push({ label: `🏡 ${g.houses.ownedIds().length} home${g.houses.ownedIds().length > 1 ? 's' : ''}${rent.length ? ` · ${rent.length} on Borneo Stays` : ''}`, sub: `${ord.length ? `${ord.length} Borneo order${ord.length > 1 ? 's' : ''} arriving tomorrow. ` : ''}Furniture arrangements and decorating in the Build tab.` }); }
   if (g.friends) { const best = Object.keys(NPC_BY_ID).map((id) => [id, g.friends.f(id, p.slot)]).filter(([id, f]) => f >= 2 && (g.friends.data.hang[id + ':' + p.slot] !== day)).sort((a, b) => b[1] - a[1])[0]; if (best) { const n = g.npcs.byId[best[0]]; mine.push({ label: `🤝 Ask ${first(NPC_BY_ID[best[0]].name)} to hang out`, sub: 'Talk to them and choose "Ask to hang out" – a walk, coffee, a picnic, stargazing…', fn: n && n.visible && n.loc === 'world' ? pin(n.pos.x, n.pos.z, first(NPC_BY_ID[best[0]].name)) : undefined }); } }
   if (mine.length) { mine[0].head = 'Your day'; rows.push(...mine); }
+  if (g.jobs || g.cottage) { const er = [...(g.jobs ? [g.jobs.todayRow()] : []), ...(g.cottage ? g.cottage.todayRows() : [])]; er[0].head = 'Earn a little'; rows.push(...er); }
   if (g.pastimes) { const pr = g.pastimes.todayRows(); pr[0].head = 'Pastimes'; rows.push(...pr); }
   if (g.market) { const mr = g.market.todayRow(); mr.head = 'Market Day'; rows.push(mr); }
   if (g.galleries && g.players.some((q) => q && g.galleries.donatable(q).length)) { const q = g.players.find((q) => q && g.galleries.donatable(q).length), n = g.galleries.donatable(q).length; rows.push({ head: 'Archive Galleries', label: `🏛️ ${n} new thing${n > 1 ? 's' : ''} to donate`, sub: `The lectern inside the Marrow Archive (8 am – 9 pm) · ${g.galleries.total()} exhibits so far` }); }

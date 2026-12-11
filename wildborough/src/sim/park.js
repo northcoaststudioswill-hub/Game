@@ -278,7 +278,7 @@ export class Park {
       if (an.head) an.head.rotation.x = !moving && an.state === 'idle' && (an.kind === 'hen' || an.kind === 'sheep' || an.kind === 'goat') && Math.sin(an.t * 0.7 + an.x) > 0.3 ? 0.7 + Math.max(0, Math.sin(an.t * (an.kind === 'hen' ? 10 : 3))) * 0.3 : Math.sin(an.t * 1.3) * 0.08;
     }
   }
-  hud(p) { return p.court ? p.court.hud(p) : this.golf.hud(p) || this.busk.hud(p) || this.agility.hud(p) || (this.game.pastimes ? this.game.pastimes.hud(p) : ''); }
+  hud(p) { return p.court ? p.court.hud(p) : this.golf.hud(p) || this.busk.hud(p) || this.agility.hud(p) || (this.game.pastimes ? this.game.pastimes.hud(p) : '') || (this.game.cottage ? this.game.cottage.hud(p) : ''); }
   rows() {
     const d = this.data, friends = this.animals.filter((an) => this.rec(an).love >= 3).length;
     return [

@@ -477,6 +477,24 @@ without pausing the other. One simulation runs the whole world.
   * **Plein-air painting:** easels at Lighthouse Point, the Ridge Overlook, the pier end and the western meadow.
     The game captures the view you're looking at, and your figurine repaints it stroke by stroke on the easel.
     Each painting (signed and dated) goes to storage to hang on any wall; up to twelve are kept.
+* **Ways to earn, gently:**
+  * **Help Wanted** (`sim/jobs.js`): a board on the east side of the plaza with three odd jobs from residents
+    each day, no timers:
+    * a paper round to five front doors (◈60);
+    * sweeping leaf piles off the plaza (◈40);
+    * watering the shop planters (◈35);
+    * washing a shopfront's windows (◈45).
+
+    Gold markers and the compass show where to go. Each job pays on the spot and earns friendship with whoever
+    asked.
+  * **Beehives** (`sim/cottage.js`): up to three hives (◈150 each) beside the Glow Garden. Each fills with honey
+    every morning: more in Bloom and Sunhigh, more again with Honeyclover or Lanternblooms in the garden and once
+    the plaza flower gardens are built. A hive holds up to six jars, plus the odd honeycomb (◈40). Bees rest in
+    Mist and on rainy days.
+  * **Pottery** (`sim/cottage.js`): a wheel and kiln in the workshop. Each pot takes two potter's clay and three
+    timing stages (centre, open, pull), and you pick a shape and glaze. Pots fire overnight as a Wobbly pot (◈22),
+    a Glazed pot (◈50) or a Masterwork vase (◈110). Fennel buys pottery at full price, and it counts as Crafts on
+    Market Day.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -492,7 +510,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data
