@@ -27,6 +27,11 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **First-session pass (Dec 11 2026).** Filmed the opening and the First Day as a new player sees them.
+  Two fixes: on "...Moxie. That's you now." Kip's point went out to his side (53 degrees off); it now
+  goes out in front at Moxie. In Nana's tour, the "grind the fountain rim" shot sat behind her and her head
+  hid Kip; it now looks over Kip's shoulder from the side away from her. Performance with the 57-bone rig:
+  game logic 1-2 ms a frame at every spot, draw calls inside the budget.
 - **Dunk camera, a rim that gives, cleaner dribble moves (Dec 11 2026).** A named dunk (or an air move, or a
   long hang) cuts the camera to a side-on shot of the rim from the side it already watches from, holds
   through the landing and eases back to the follow cam. The rim is hinged at the back: it bends down under

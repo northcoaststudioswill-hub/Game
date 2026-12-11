@@ -559,9 +559,9 @@ const CLIPS = {
     p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).hand('B', 'grip');
     p.s('brow', 0.6).s('smile', 0).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.5);
   },
-  point(p, t, c) { // arm out at whatever he's on about
+  point(p, t, c) { // arm out in front at whatever he's on about (the y turn brings the arm round from his side)
     CLIPS.idle(p, t, c);
-    p.set('armR', -1.45, 0, -0.15).set('foreR', -0.1).hand('R', 'point').set('head', -0.08, -0.15);
+    p.set('armR', -1.45, 0.7, -0.15).set('foreR', -0.1).hand('R', 'point').set('head', -0.08, -0.15);
     p.s('smile', 0.8).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
   },
   wary(p, t, c) { // weight back, fists balled, chin down: he doesn't trust this

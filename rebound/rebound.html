@@ -7585,9 +7585,9 @@ const CLIPS = {
     p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).hand('B', 'grip');
     p.s('brow', 0.6).s('smile', 0).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.5);
   },
-  point(p, t, c) { // arm out at whatever he's on about
+  point(p, t, c) { // arm out in front at whatever he's on about (the y turn brings the arm round from his side)
     CLIPS.idle(p, t, c);
-    p.set('armR', -1.45, 0, -0.15).set('foreR', -0.1).hand('R', 'point').set('head', -0.08, -0.15);
+    p.set('armR', -1.45, 0.7, -0.15).set('foreR', -0.1).hand('R', 'point').set('head', -0.08, -0.15);
     p.s('smile', 0.8).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
   },
   wary(p, t, c) { // weight back, fists balled, chin down: he doesn't trust this
@@ -16199,7 +16199,8 @@ class FirstDay {
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
       // "grind the fountain rim": high behind the pair, looking at the rim she means (it used to sit right behind Kip's ears)
-      () => { const to = FOUNTAIN.clone().sub(P.pos).setY(0); if (to.lengthSq() < 0.01) to.set(0, 0, -1); to.normalize(); const sh = P.pos.clone().addScaledVector(to, -3.6).add(V3(0, 2.6, 0)).addScaledVector(V3(to.z, 0, -to.x), 1.2), rim = FOUNTAIN.clone().add(V3(0, 0.3, 0)); return [sh, rim, sh.clone().addScaledVector(to, 0.8), rim, 6]; },
+      () => { const to = FOUNTAIN.clone().sub(P.pos).setY(0); if (to.lengthSq() < 0.01) to.set(0, 0, -1); to.normalize(); const sd = V3(to.z, 0, -to.x), side = sd.dot(at.clone().sub(P.pos)) > 0 ? -1 : 1; // over Kip's shoulder on the side away from Nana, so she doesn't block him
+        const sh = P.pos.clone().addScaledVector(to, -3.4).add(V3(0, 3.0, 0)).addScaledVector(sd, 1.5 * side), rim = FOUNTAIN.clone().add(V3(0, 0.3, 0)); return [sh, rim, sh.clone().addScaledVector(to, 0.8), rim, 6]; },
     ];
     let shot = null, si = -1;
     P.vel.set(0, 0, 0);

@@ -99,7 +99,8 @@ export class FirstDay {
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
       // "grind the fountain rim": high behind the pair, looking at the rim she means (it used to sit right behind Kip's ears)
-      () => { const to = FOUNTAIN.clone().sub(P.pos).setY(0); if (to.lengthSq() < 0.01) to.set(0, 0, -1); to.normalize(); const sh = P.pos.clone().addScaledVector(to, -3.6).add(V3(0, 2.6, 0)).addScaledVector(V3(to.z, 0, -to.x), 1.2), rim = FOUNTAIN.clone().add(V3(0, 0.3, 0)); return [sh, rim, sh.clone().addScaledVector(to, 0.8), rim, 6]; },
+      () => { const to = FOUNTAIN.clone().sub(P.pos).setY(0); if (to.lengthSq() < 0.01) to.set(0, 0, -1); to.normalize(); const sd = V3(to.z, 0, -to.x), side = sd.dot(at.clone().sub(P.pos)) > 0 ? -1 : 1; // over Kip's shoulder on the side away from Nana, so she doesn't block him
+        const sh = P.pos.clone().addScaledVector(to, -3.4).add(V3(0, 3.0, 0)).addScaledVector(sd, 1.5 * side), rim = FOUNTAIN.clone().add(V3(0, 0.3, 0)); return [sh, rim, sh.clone().addScaledVector(to, 0.8), rim, 6]; },
     ];
     let shot = null, si = -1;
     P.vel.set(0, 0, 0);
