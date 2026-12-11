@@ -205,7 +205,12 @@ const _gv=new T3.Vector3(),_gv2=new T3.Vector3();
 const GQ0=new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0,1,0),-Math.PI/2); /* a resting fist: what it would hold points forward */
 const SK={hipY:.86,thigh:.4,shin:.38,torso:.5,shW:.218,upper:.27,fore:.25,neck:.05,headR:.128};
 function buildChar(c,o){
- o=o||{};const L=c.look,kind=L.k||(L.eye?'eye':'human'),acc=L.acc||[],has=a=>acc.indexOf(a)>=0;
+ o=o||{};let L=c.look;const kind=L.k||(L.eye?'eye':'human');
+ /* Will, Dec 11: "Can dress people just wear pants that work with canon." The four people the fighter draws in a dress or a robe (Erin, the Elder, David, Mort)
+    play ball in trousers: same top, same colours, the trousers a darker cut of the same cloth, the gold cord kept as a belt, and the hem's trim moved down to the cuffs.
+    The fighter's look data is not touched; this is how they dress for the league. The Algorithm and The Feed have no legs and stay as they are. */
+ if(L.dress&&kind==='human')L=Object.assign({},L,{dress:0,robe:1,bot:shade(L.top,.6),sleeve:L.sleeve||L.top});
+ const acc=L.acc||[],has=a=>acc.indexOf(a)>=0;
  const bd=BODY[c.id]||{},fem=!!FEM[c.id],W=(bd.w||L.w||1),s=c.sc||L.s||1,hs=L.hs?L.hs*1.05:kind==='human'?1.2:kind==='dog'?1.32:kind==='shell'?1.3:1;
  const belly=bd.belly||0,shw=(bd.sh||1)*W*(fem?.92:1),lean=bd.lean||1,armk=(bd.arm||1)*lean;
  const root=new T3.Group(),J={};const ch={root,J,c,kind,s,height:1.78*s,hunch:bd.hunch||0,sw:[]};_sw=ch.sw;
@@ -233,7 +238,7 @@ function buildChar(c,o){
   const knee=J['k'+sd]=grp(hip,0,-TH,0);if(metal)mk(gSph(),M(L.c2),knee,0,0,0,tr*1.1);
   mk(metal?gCap(sr,SHN-sr):gLimb(sr*1.02,sr*.7,SHN,.22),M(L.dress&&kind==='human'?bot:legc),knee,0,metal?-SHN/2:0,0);
   const ft=mk(gBox(),M(boot),knee,0,-SHN-.03,.055,.125*(kind==='shell'?1.5:1),.1,.29);ft.geometry=GEO.ft||(GEO.ft=roundBox(1,1,1,.3));if(kind==='human')mk(gBox(),L.boot?shade(L.boot,.7):'#e8e8ec',knee,0,-SHN-.072,.055,.118,.02,.28);
-  if(kind==='human'&&!L.dress)mk(gCyl(1,1),M(shade(legc,.82)),knee,0,-SHN+.05,0,sr*1.12,.04,sr*1.12);
+  if(kind==='human'&&!L.dress)mk(gCyl(1,1),M(L.robe?(L.trim||L.top2||shade(legc,.82)):shade(legc,.82)),knee,0,-SHN+.05,0,sr*1.12,.04,sr*1.12);
   if(has('cargo'))mk(gBox(),mat(shade(legc,.85)),hip,sg*.07,-.24,0,.05,.12,.1);
   if(has('stripe'))mk(gBox(),'#f8f8f8',hip,sg*(tr+.003),-TH/2,0,.012,TH*.9,.03),mk(gBox(),'#f8f8f8',knee,sg*(sr+.003),-SHN/2,0,.012,SHN*.9,.03)});
  /* spine + torso */
@@ -335,8 +340,10 @@ function buildChar(c,o){
   if(has('timerings')){const rg=J.rings=grp(spine,0,.22,0);[0,1].forEach(i=>mk(gTor(.04),mat('#9ffcff',{e:'#5ad8e0',ei:.9}),rg,0,i*.2-.06,0,.36+i*.05,.36+i*.05,.3,1.5708+(i?.3:-.22)))}
   if(has('clock'))mk(gCyl(1,1),mat('#f0c030',{sh:80}),spine,0,.3,FZ(.3,0,.008),.05,.012,.05,1.5708),mk(gCyl(1,1),'#fbfbf0',spine,0,.3,FZ(.3,0,.015),.04,.006,.04,1.5708);
   if(L.dress){ /* robe or dress skirt */
-   const len=L.cord?.78:.62,hipS=Math.max(.205,hipW+tr0+.02);mk(new T3.LatheGeometry([[.35,-len],[.3,-len*.56],[.24,-.17],[hipS,-.05],[.16*sx+.012,.035]].map(q=>new T3.Vector2(q[0],q[1])),18),mat(top,{ds:1}),sk,0,0,0,1,1,TZ+.14);if(L.trim||L.top2)mk(gCyl(.35,.36,16),mat(L.trim||top2,{ds:1}),sk,0,-len+.02,0,1,.05,TZ+.14);
+   const len=L.cord?.78:.62,hipS=Math.max(.205,hipW+tr0+.02);/* the bell closes over at the top in one curve, so there is no open rim round the waist to stand out like a rolled-up band when she bends */
+   {const hk=hipS/.205;mk(new T3.LatheGeometry([[.35,-len],[.3,-len*.56],[.255,-.23],[.225*hk,-.13],[.2*hk,-.055],[.172*hk,.005],[.135*hk,.05],[.085*hk,.078],[.001,.088]].map(q=>new T3.Vector2(q[0],q[1])),20),mat(top,{ds:1}),sk,0,0,0,1,1,TZ+.14)}if(L.trim||L.top2)mk(gCyl(.35,.36,16),mat(L.trim||top2,{ds:1}),sk,0,-len+.02,0,1,.05,TZ+.14);
    if(L.cord)mk(gTor(.1),L.cord,spine,0,.05,0,rAt(.05)+.004,(rAt(.05)+.004)*TZ,.1,1.5708)}
+  if(L.robe&&L.cord)mk(gTor(.1),L.cord,spine,0,.05,0,rAt(.05)+.004,(rAt(.05)+.004)*TZ,.1,1.5708);
   if(L.top2&&!L.dress&&!L.hood)mk(gTor(.22),top2,spine,0,TL*.955,0,.07,.07,.06,1.5708);
  }
  if(kind==='eye'){mk(gCyl(.16,.38,18),mat(top,{ds:1}),body,0,-.36,0,1,1.0,.9);mk(gCyl(.38,.39,18),mat(top2,{ds:1}),body,0,-.84,0,1,.06,.9);mk(gCapS(1.9),mat(top2,{ds:1}),spine,0,TL+.1,-.03,.2,.22,.2,.25);mk(gTor(.1),'#d8b040',spine,0,.03,0,.165,.15,.1,1.5708);

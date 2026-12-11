@@ -337,7 +337,29 @@ All of this is ours except the house rule it repairs.
 
 **Numbers after this pass** (150 CPU games each): full field 2.74 runs a side, pitcher-only 3.59. Runners in pitcher-only were slowed a little (`srun` .86 to .83) because the new contact was worth more against one fielder.
 
+## Trousers, and a bug hunt (nineteenth pass)
+
+Will, Dec 11: "The dress is also rolled up her waist it looks funny. Start looking for bugs." Then: "Can dress people just wear pants that work with canon."
+
+**Trousers (Will's call; the cut is ours).** The four people the fighter draws in a dress or a robe (Erin, the Elder, David the Oracle, Mort) play ball in trousers: same top, same colours, the trousers a darker cut of the same cloth, the gold cord kept as a belt, the hem's trim moved down to the cuffs, Erin's apron kept. The fighter's look data is not changed (`dress=1` is still what the roster says); `buildChar` in `src/models.js` dresses them for the league. The canon ledger has David in a dark teal robe; here that is a dark teal tunic and trousers. The Algorithm and The Feed have no legs and stay as they are. The dress code that was fixed in the last two passes is still there for those two.
+
+**The bug hunt.** Three new tools, all ours:
+- `node test/fuzz.js [games] [seed]` plays games with random "human" input on either or both sides, at uneven frame times, calling things at the wrong moment on purpose, and checks the game every frame: positions are numbers, outs, balls and strikes in range, one hitter, nobody sharing a base, bases and runners agree, the line score adds up, hits never exceed at-bats, the batting order is kept, every trip to the plate ends in something before the next starts, a half is three outs, nothing sticks for a minute.
+- `node test/monkey.js [presses] [seed] [game]` opens the built page and presses whatever is on screen at random, in the menus or during a game, collecting page errors.
+- `node test/foul.js` (last pass) checks the count after every foul.
+
+**Found and fixed:**
+- A windup could last forever. If a windup was started for a CPU pitcher that had not yet chosen a pitch, the release point was never set and the meter ran on. It now has a default.
+- A pitch name the game does not know crashed the windup. It is refused now.
+- The tracker counted a fouled bunt as two pitches, which put every later number on that hitter out by one. (This only showed once a foul stopped ending the turn.)
+- A side's style taken from a book only knew the three old pitches; it now counts all six.
+
+**Found nothing:** 300 fuzzed games over five seeds after those fixes, an eight-season franchise simulation, and about 950 random presses on the page (590 in menus and franchise, the rest during play).
+
 ## Not done yet
+
+- The random presses rarely get deep into a franchise season or a full game on their own; most of what they cover is menus.
+- The trousers were looked at standing, crouched and sliding, front and back, not in a game.
 
 - The between-pitch animations were seen in a handful of stills, not watched. The small ones (nod, stare) barely show on Beef.
 - The new kinds of contact are balanced by simulation only. Bloopers are still caught two times in three.

@@ -149,8 +149,8 @@ const TRK={
   else if(k==='stretch'){if(O)O.go++}
   else if(k==='playend'){if(e.safe&&e.clean&&T.bt){if(O)O.bh[T.bt]++;if(pl&&T.ch){const q=pl(T.ch);if(q)q['h'+T.bt]=(q['h'+T.bt]||0)+1}}}},
  /* a book turned into the style a CPU side plays with */
- style(b){if(!b)return null;const st={},n=b.bt.soft+b.bt.aim+b.bt.power,t=b.pt.heat+b.pt.float+b.pt.hook;if(b.p<30&&n<30)return null;
-  if(b.p>=30&&t){st.pm={heat:b.pt.heat/t/.42,float:b.pt.float/t/.26,hook:b.pt.hook/t/.32};const hi=b.pz[0]+b.pz[1]+b.pz[2],lo=b.pz[6]+b.pz[7]+b.pz[8];st.hi=clamp((hi-lo)/Math.max(1,hi+lo),-.3,.3);st.inz=clamp(1-b.pz[9]/b.p-.66,-.06,.06)}
+ style(b){if(!b)return null;const st={},n=b.bt.soft+b.bt.aim+b.bt.power,t=PKEYS.reduce((x,k)=>x+(b.pt[k]||0),0);if(b.p<30&&n<30)return null;
+  if(b.p>=30&&t){/* against what an ordinary CPU arm throws */const base={heat:.3,float:.16,hook:.2,sink:.12,screw:.12,change:.1};st.pm={};for(const k of PKEYS)st.pm[k]=clamp((b.pt[k]||0)/t/base[k],.25,3);const hi=b.pz[0]+b.pz[1]+b.pz[2],lo=b.pz[6]+b.pz[7]+b.pz[8];st.hi=clamp((hi-lo)/Math.max(1,hi+lo),-.3,.3);st.inz=clamp(1-b.pz[9]/b.p-.66,-.06,.06)}
   if(n>=30)st.bm={soft:b.bt.soft/n/.35,aim:b.bt.aim/n/.3,power:b.bt.power/n/.35};return st}
 };
 class Game{
@@ -212,7 +212,7 @@ class Game{
 
  /* ---------- the pitcher's side ---------- */
  sigOK(){return this.def.hype>=this.sigCost()||!!this.fire[this.pitcher().id]}
- setPitch(k){if(this.phase!=='select'&&this.phase!=='intro')return;if(k==='sig'&&!this.sigOK())return;this.ptype=k}
+ setPitch(k){if(this.phase!=='select'&&this.phase!=='intro')return;if(k==='sig'?!this.sigOK():!PITCH[k])return;this.ptype=k}
  setAim(x,y){this.aim.x=clamp(x,-.62,.62);this.aim.y=clamp(y,.2,1.42)}
  startWindup(){if(this.phase!=='select')return;const p=this.fld[0];p.anim='windup';p.at=0;this.meter=0;this.go('windup');
   this.pdef=this.ptype==='sig'?sigOf(p.ch):PITCH[this.ptype];if(this.ptype==='sig'&&!this.fire[p.ch.id])this.addHype(this.def,-this.sigCost());
@@ -576,7 +576,7 @@ class Game{
    case 'intro':if(this.pt>2.3)this.go('select');break;
    case 'select':if(!this.def.human&&this.pt>this.cpuWait){this.cpuPitch();this.startWindup()}break;
    case 'windup':{const W=1.05,x=this.pt/W;this.meter=x<=1?x:Math.max(0,2-x);this.placeBallOnPitcher();
-    if(!this.def.human){if(x>=this.cpuRel*1)this.release()}else if(x>=2)this.release();break}
+    if(!this.def.human){if(x>=(this.cpuRel||.88))this.release()}else if(x>=2)this.release();break}
    case 'delivery':this.placeBallOnPitcher();if(this.pt>.3)this.launch();break;
    case 'flight':{this.u+=dt/this.T;this.pitchPos(this.u,this.ball);
     this.ball.vis=!(this.sigk==='vanish'&&this.u>.3&&this.u<.74&&QK(this.batter)!=='deaf');
