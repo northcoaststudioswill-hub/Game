@@ -54,7 +54,18 @@ for(let i=0;i<60;i++) T.frame({}); let still=0; for(let i=0;i<60;i++){ T.frame({
 let swing=0; for(let i=0;i<120;i++){ T.frame({ly:-1}); swing=Math.max(swing,Math.abs(K.ft.R.x.x),Math.abs(K.ft.L.x.x)); }
 ok(swing>0.08 && still<0.02, `the wrists follow through on the run's arm swing (${(swing*57.3).toFixed(0)} deg) and settle stood still (${(still*57.3).toFixed(1)})`);
 // weight shift: over 20 s stood still, each heel comes up in turn and no sole goes under
-T.place(0,0.1,-20,0,'foot'); for(let i=0;i<30;i++) T.frame({}); const ank=(s)=>K.bones['foot'+s].getWorldPosition(new V()).y-ground(); const a0=[ank('L'),ank('R')]; let up=[0,0], dn=0; for(let i=0;i<1200;i++){ T.frame({}); P.fid=null; K.ctx.fidW=0; if(i%5===0){ up[0]=Math.max(up[0],ank('L')-a0[0]); up[1]=Math.max(up[1],ank('R')-a0[1]); dn=Math.min(dn,lowest('L'),lowest('R')); } }
+T.place(0,0.1,-20,0,'foot'); for(let i=0;i<30;i++) T.frame({}); const ank=(s)=>K.bones['foot'+s].getWorldPosition(new V()).y-ground(); const a0=[ank('L'),ank('R')]; let up=[0,0], dn=0; for(let i=0;i<1440;i++){ g.celebrateT=0; T.frame({}); P.fid=null; K.ctx.fidW=0; if(i%5===0 && K.target==='idle'){ up[0]=Math.max(up[0],ank('L')-a0[0]); up[1]=Math.max(up[1],ank('R')-a0[1]); dn=Math.min(dn,lowest('L'),lowest('R')); } }
 const heel=(s)=>K.bones['foot'+s];
 ok(up[0]>0.015 && up[1]>0.015 && dn>-0.05, `stood still he shifts his weight leg to leg (each ankle comes up: ${(up[0]*100).toFixed(1)}, ${(up[1]*100).toFixed(1)} cm; lowest ${(dn*100).toFixed(1)})`);
+// glance: stood 3 m from a local, facing away from them, he turns his head to look (and the eyes go too)
+const n=g.locals.list.find(n=>n.p) || g.entities.npcs[0], np=n.p;
+T.place(np.x+3*Math.sin(1.0), np.y+0.1, np.z+3*Math.cos(1.0), 0, 'foot'); P.yaw=Math.atan2(np.x-P.pos.x, np.z-P.pos.z)+1.0; for(let i=0;i<30;i++) T.frame({});
+P.gl={t:0.01,hold:0,y:0,x:0}; let gerr=99;
+for(let i=0;i<120;i++){ T.frame({}); if(K.ctx.lookW>0.9){ const f=new V(0,0,1).applyQuaternion(K.bones.head.getWorldQuaternion(new K.root.quaternion.constructor())); f.y=0; f.normalize(); const to=new V(np.x-P.pos.x,0,np.z-P.pos.z).normalize(); gerr=Math.min(gerr,Math.acos(Math.max(-1,Math.min(1,f.dot(to))))*57.3); } }
+ok(gerr<20, `stood near ${n.name}, he glances at them (head ${gerr.toFixed(0)} deg off them, from 57)`);
+// skating fast: the ears stream back; in the air (after the pop) the arms come up to balance
+T.place(0,0.1,-20,0,'board',[0,0,12]); for(let i=0;i<60;i++) T.frame({ly:-1,rt:1});
+ok(K.ears[0].x<-0.4, `skating fast (${P.speedH.toFixed(0)} m/s) the ears stream back (${K.ears[0].x.toFixed(2)})`);
+let airMax=0; T.set('A',true); T.frame({}); T.set('A',false); for(let i=0;i<50;i++){ T.frame({ly:-1}); airMax=Math.max(airMax,K.ctx.air||0); }
+ok(airMax>0.5, `an ollie's airtime gets the air posture (${airMax.toFixed(2)})`);
 return out; })();

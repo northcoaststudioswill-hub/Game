@@ -255,6 +255,8 @@ const CLIPS = {
     p.set('tail1', -0.15 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.35).set('tail2', 0.15, sin(t * 0.9 - 0.7) * 0.35).set('tail3', 0.25, sin(t * 0.9 - 1.4) * 0.45);
     // a hand on the ball cradles it, fingers spread round it, thumb out (js/hoops.js sets curl 0.25 then)
     for (const s of ['L', 'R']) { const cu = c['curl' + s] ?? 0.35, on = cu < 0.3 ? 1 : 0; p.s('curl' + s, cu).s('spread' + s, 0.1 + on * 0.65).s('thumb' + s, -0.35 * on); }
+    // a named shape from js/hoops.js (celebrations, the follow-through, hanging on the rim, a catch)
+    const hsh = c.hshape; if (hsh) for (const s of ['L', 'R']) if (hsh[s]) p.hand(s, hsh[s]);
     p.s('smile', c.smile ?? 0.6).s('mouth', c.mouth || 0).s('brow', c.brow || 0);
   },
   idle(p, t, c) {
@@ -268,6 +270,9 @@ const CLIPS = {
     const ws = clamp(sin(t * 0.37 + 0.6) * 1.7, -1, 1), wa = Math.abs(ws), free = ws > 0 ? 'R' : 'L';
     p.add('hips', 0, 0, 0.07 * ws).add('thighL', 0, 0, -0.07 * ws).add('thighR', 0, 0, -0.07 * ws).add('chest', 0, 0, -0.05 * ws).add('head', 0, 0, 0.03 * ws);
     p.add('thigh' + free, -0.1 * wa).add('shin' + free, 0.28 * wa).add('foot' + free, 0.14 * wa).s('hipY', p.g('hipY') - 0.012 * wa);
+    // a glance at someone nearby (or the camera): head, neck and chest turn toward them (js/player.js picks)
+    const lw = c.lookW || 0;
+    if (lw > 0.001) { const ly = clamp(c.lookY || 0, -1.4, 1.4), lx = clamp(c.lookX || 0, -0.5, 0.5); p.add('head', lx * 0.7 * lw, ly * 0.55 * lw, 0).add('neck', 0, ly * 0.15 * lw, 0).add('chest', 0, ly * 0.2 * lw, 0); }
     p.set('tail1', -0.2 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.4).set('tail2', 0.2, sin(t * 0.9 - 0.7) * 0.4).set('tail3', 0.3, sin(t * 0.9 - 1.4) * 0.5);
     // relaxed hands, the fingers idly flexing out of step with each other
     p.hand('B', 'relaxed').s('curlL', 0.22 + sin(t * 0.83) * 0.07).s('curlR', 0.24 + sin(t * 0.67 + 2) * 0.07).s('smile', 0.6);
@@ -347,6 +352,23 @@ const CLIPS = {
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.hand('B', 'relaxed').s('spreadL', 0.3).s('spreadR', 0.3).s('smile', 0.9); // balancing: fingers a little splayed
+    const spd = c.speed || 0, air = c.air || 0;
+    // carving: the head leads into the turn
+    if (ln) p.add('head', 0, -ln * 0.28, 0).add('neck', 0, -ln * 0.1, 0); // (measured: + lean turns toward lower yaw)
+    // in the air: chin up on the way up, then the arms go out and up to balance, the head
+    // tips down to spot the landing and the fingers open
+    if (air > 0.001) {
+      const fall = clamp(-(c.vy || 0) / 6, 0, 1), rise = clamp((c.vy || 0) / 6, 0, 1);
+      p.add('armL', -0.25 * air, 0, (0.35 + 0.55 * fall) * air).add('armR', -0.25 * air, 0, -(0.35 + 0.55 * fall) * air).add('foreL', 0.2 * air).add('foreR', 0.2 * air);
+      p.add('head', (0.3 * fall - 0.1 * rise) * air).add('spine', 0.12 * fall * air);
+      p.hand('B', 'open', 0.6 * air); // (the legs: Player's air crouch; a deeper tuck here folded the knees past their limit on banks)
+    }
+    // stopped on the board: the weight rocks slowly between the feet (the feet stay planted: plantFeet)
+    const still = (1 - clamp(spd / 1.5, 0, 1)) * (1 - air) * (1 - cr);
+    if (still > 0.001) { const r = sin(t * 0.9) * still; p.add('hips', 0, 0, r * 0.07).add('spine', 0, 0, -r * 0.05).add('head', 0, 0, -r * 0.03).add('armL', 0, 0, r * 0.08).add('armR', 0, 0, r * 0.08); }
+    // rolling on concrete: a fine buzz through the body at speed
+    const vib = clamp(spd / 12, 0, 1) * (1 - air);
+    if (vib > 0.01) { p.a[CH.hipY] += sin(t * 53) * sin(t * 31) * 0.005 * vib; p.add('head', sin(t * 47) * 0.012 * vib).add('foreL', sin(t * 41) * 0.03 * vib).add('foreR', sin(t * 37) * 0.03 * vib); }
     fidget(p, t, c, true); // stopped on the board: the upper body fidgets (js/player.js decides when)
   },
   // HYPE specials (board in the air): ctx.spKind = orbit | comet | varial, ctx.spT = 0..1
@@ -868,7 +890,9 @@ export class Kip {
     P.add('spine', this.pitch, 0, 0).add('head', -this.pitch * 0.6);
     for (let i = 0; i < 4; i++) {
       const e = this.ears[i];
-      e.target = (i % 2 === 0) ? clamp(-aFwd * 0.02 + vel.y * 0.04, -0.8, 1.2) : clamp(aSide * 0.02 * (i < 2 ? 1 : -1), -0.6, 0.6);
+      // fast: the ears stream back in the wind (and flutter)
+      const wind = clamp(((this.ctx.speed || 0) - 4) / 10, 0, 1), flut = wind * Math.sin(this.time * (23 + i * 3)) * 0.08;
+      e.target = (i % 2 === 0) ? clamp(-aFwd * 0.02 + vel.y * 0.04 - wind * 0.7 + flut, -1.1, 1.2) : clamp(aSide * 0.02 * (i < 2 ? 1 : -1) + flut, -0.6, 0.6);
       e.update(dt);
     }
     this.tailS[0].target = clamp(-aSide * 0.03, -0.8, 0.8); this.tailS[1].target = clamp(-aFwd * 0.02 - vel.y * 0.05, -0.8, 0.8);
@@ -976,6 +1000,8 @@ export class Kip {
       if (Math.abs(g.tx - g.x) > 0.6 && Math.random() < 0.4 && this.blinkT > 0.3) this.blinkT = 0;
     }
     const hy = P.a[CH.head + 1], hv = (hy - g.hy) / Math.max(dt, 1e-3); g.hy = hy;
+    const lw = this.ctx.lookW || 0; // glancing at someone: the eyes go there (and stay)
+    if (lw > 0.3) { g.tx = clamp((this.ctx.lookY || 0) * 0.9, -1, 1); g.ty = clamp(-(this.ctx.lookX || 0) * 1.5, -0.6, 0.6); g.t = Math.max(g.t, 0.3); }
     g.x = damp(g.x, g.tx, 30, dt); g.y = damp(g.y, g.ty, 30, dt);
     this.lookAt(clamp(g.x + clamp(hv * 0.12, -0.7, 0.7), -1, 1), g.y);
   }

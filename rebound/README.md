@@ -27,6 +27,16 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Idle, skating and hoops body language (Dec 11 2026).** Idle: every so often Kip glances at someone
+  nearby (a story character or a local), head, neck and chest turning and the eyes going there, or with
+  nobody about now and then at the camera. Skating: fast, his ears stream back and flutter in the wind; the
+  head leads into a carve; after the pop the arms come out and up to balance, the head tips down to spot
+  the landing and the fingers open; stopped on the board his weight rocks slowly between his feet; at speed
+  a fine buzz runs through him off the concrete. Hoops: stood with the ball and no stick he crosses it over
+  in place every few dribbles (the bounce between his feet, the other hand takes it); the hands use the new
+  fingers: the ball hand cradles it, the shooting hand goes flat in the follow-through, a dunk grips the
+  rim, a catch reaches open-handed, and every celebration has its own hands (the "shh" finger, the flex
+  fists, the phone for "call me"). `qa/bots/hoopfeel.txt` (8 checks) and three more in `skeleton.txt`.
 - **The new body, refined: jaw, eyes, follow-through, weight shift (Dec 11 2026).** A jaw bone: the muzzle
   is split, and the lower jaw (with the lip line on it) drops with the mouth, so talking, yawns and shouts
   open a real mouth instead of a dark dot. The eyes dart to a new spot every second or two, lead a head turn

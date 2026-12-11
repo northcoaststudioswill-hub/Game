@@ -1753,6 +1753,32 @@ export class Player {
   }
 
   // off the board (a morph, Moxie carried): the planted legs fade out of their last pose rather than snap
+  // stood about on foot, every so often Kip glances at someone nearby (a story character or a local) or,
+  // with nobody about, now and then at the camera; held a second or two, eased in and out
+  glance(dt, ok) {
+    const k = this.kip, G = this.gl || (this.gl = { t: 4 + Math.random() * 4, hold: 0, y: 0, x: 0 });
+    if (!ok) { G.hold = 0; G.t = Math.max(G.t, 2); }
+    else if (G.hold > 0) {
+      G.hold -= dt;
+      const tp = G.tgt === 'cam' ? this.g.camera.position : G.tgt;
+      if (tp) {
+        const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, d = Math.hypot(dx, dz);
+        let rel = Math.atan2(dx, dz) - this.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        G.y = clamp(rel, -1.4, 1.4); G.x = clamp(-Math.atan2((tp.y + (G.tgt === 'cam' ? 0 : 1.2)) - (this.pos.y + 1.1), Math.max(d, 0.5)), -0.5, 0.5);
+        if (Math.abs(rel) > 2.2) G.hold = 0; // went round behind him: let it go
+      }
+    } else if ((G.t -= dt) < 0) {
+      G.t = 6 + Math.random() * 8; G.tgt = null;
+      let best = 7;
+      for (const n of [...(this.g.entities?.npcs || []), ...(this.g.locals?.list || [])]) {
+        if (!n?.p) continue; const d = Math.hypot(n.p.x - this.pos.x, n.p.z - this.pos.z);
+        if (d < best && Math.abs(n.p.y - this.pos.y) < 2.5) { best = d; G.tgt = n.p; }
+      }
+      if (!G.tgt && Math.random() < 0.45) G.tgt = 'cam';
+      if (G.tgt) G.hold = 1.2 + Math.random() * 1.4;
+    }
+    k.ctx.lookW = damp(k.ctx.lookW || 0, ok && G.hold > 0 ? 1 : 0, 5, dt); k.ctx.lookY = G.y; k.ctx.lookX = G.x;
+  }
   plantFeetOff(dt) {
     if (this.mox.pool.visible) { const m = this.mox.pool.material; m.opacity = damp(m.opacity, 0, 12, dt); this.mox.pool.visible = m.opacity > 0.01; }
     if (this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
@@ -1804,6 +1830,8 @@ export class Player {
     k.ctx.pop = pop; k.ctx.absorb = absorb;
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
     k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
+    k.ctx.air = damp(k.ctx.air || 0, mode === 'board' && st === 'air' && !this.flip && !this.grabbing && pt > 0.25 ? 1 : 0, 8, dt); // the air posture, after the pop
+    this.glance(dt, mode === 'foot' && st === 'ground' && hs < 0.6 && !this.g.talking && !this.locked);
     k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 20, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight - (this.soleLift || 0); k.ctx.lift = this.soleLift || 0; // push fades fast on a pop: gone before any flip
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);

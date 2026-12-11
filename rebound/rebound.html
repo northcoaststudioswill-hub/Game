@@ -7281,6 +7281,8 @@ const CLIPS = {
     p.set('tail1', -0.15 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.35).set('tail2', 0.15, sin(t * 0.9 - 0.7) * 0.35).set('tail3', 0.25, sin(t * 0.9 - 1.4) * 0.45);
     // a hand on the ball cradles it, fingers spread round it, thumb out (js/hoops.js sets curl 0.25 then)
     for (const s of ['L', 'R']) { const cu = c['curl' + s] ?? 0.35, on = cu < 0.3 ? 1 : 0; p.s('curl' + s, cu).s('spread' + s, 0.1 + on * 0.65).s('thumb' + s, -0.35 * on); }
+    // a named shape from js/hoops.js (celebrations, the follow-through, hanging on the rim, a catch)
+    const hsh = c.hshape; if (hsh) for (const s of ['L', 'R']) if (hsh[s]) p.hand(s, hsh[s]);
     p.s('smile', c.smile ?? 0.6).s('mouth', c.mouth || 0).s('brow', c.brow || 0);
   },
   idle(p, t, c) {
@@ -7294,6 +7296,9 @@ const CLIPS = {
     const ws = clamp(sin(t * 0.37 + 0.6) * 1.7, -1, 1), wa = Math.abs(ws), free = ws > 0 ? 'R' : 'L';
     p.add('hips', 0, 0, 0.07 * ws).add('thighL', 0, 0, -0.07 * ws).add('thighR', 0, 0, -0.07 * ws).add('chest', 0, 0, -0.05 * ws).add('head', 0, 0, 0.03 * ws);
     p.add('thigh' + free, -0.1 * wa).add('shin' + free, 0.28 * wa).add('foot' + free, 0.14 * wa).s('hipY', p.g('hipY') - 0.012 * wa);
+    // a glance at someone nearby (or the camera): head, neck and chest turn toward them (js/player.js picks)
+    const lw = c.lookW || 0;
+    if (lw > 0.001) { const ly = clamp(c.lookY || 0, -1.4, 1.4), lx = clamp(c.lookX || 0, -0.5, 0.5); p.add('head', lx * 0.7 * lw, ly * 0.55 * lw, 0).add('neck', 0, ly * 0.15 * lw, 0).add('chest', 0, ly * 0.2 * lw, 0); }
     p.set('tail1', -0.2 + sin(t * 1.3) * 0.1, sin(t * 0.9) * 0.4).set('tail2', 0.2, sin(t * 0.9 - 0.7) * 0.4).set('tail3', 0.3, sin(t * 0.9 - 1.4) * 0.5);
     // relaxed hands, the fingers idly flexing out of step with each other
     p.hand('B', 'relaxed').s('curlL', 0.22 + sin(t * 0.83) * 0.07).s('curlR', 0.24 + sin(t * 0.67 + 2) * 0.07).s('smile', 0.6);
@@ -7373,6 +7378,23 @@ const CLIPS = {
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.hand('B', 'relaxed').s('spreadL', 0.3).s('spreadR', 0.3).s('smile', 0.9); // balancing: fingers a little splayed
+    const spd = c.speed || 0, air = c.air || 0;
+    // carving: the head leads into the turn
+    if (ln) p.add('head', 0, -ln * 0.28, 0).add('neck', 0, -ln * 0.1, 0); // (measured: + lean turns toward lower yaw)
+    // in the air: chin up on the way up, then the arms go out and up to balance, the head
+    // tips down to spot the landing and the fingers open
+    if (air > 0.001) {
+      const fall = clamp(-(c.vy || 0) / 6, 0, 1), rise = clamp((c.vy || 0) / 6, 0, 1);
+      p.add('armL', -0.25 * air, 0, (0.35 + 0.55 * fall) * air).add('armR', -0.25 * air, 0, -(0.35 + 0.55 * fall) * air).add('foreL', 0.2 * air).add('foreR', 0.2 * air);
+      p.add('head', (0.3 * fall - 0.1 * rise) * air).add('spine', 0.12 * fall * air);
+      p.hand('B', 'open', 0.6 * air); // (the legs: Player's air crouch; a deeper tuck here folded the knees past their limit on banks)
+    }
+    // stopped on the board: the weight rocks slowly between the feet (the feet stay planted: plantFeet)
+    const still = (1 - clamp(spd / 1.5, 0, 1)) * (1 - air) * (1 - cr);
+    if (still > 0.001) { const r = sin(t * 0.9) * still; p.add('hips', 0, 0, r * 0.07).add('spine', 0, 0, -r * 0.05).add('head', 0, 0, -r * 0.03).add('armL', 0, 0, r * 0.08).add('armR', 0, 0, r * 0.08); }
+    // rolling on concrete: a fine buzz through the body at speed
+    const vib = clamp(spd / 12, 0, 1) * (1 - air);
+    if (vib > 0.01) { p.a[CH.hipY] += sin(t * 53) * sin(t * 31) * 0.005 * vib; p.add('head', sin(t * 47) * 0.012 * vib).add('foreL', sin(t * 41) * 0.03 * vib).add('foreR', sin(t * 37) * 0.03 * vib); }
     fidget(p, t, c, true); // stopped on the board: the upper body fidgets (js/player.js decides when)
   },
   // HYPE specials (board in the air): ctx.spKind = orbit | comet | varial, ctx.spT = 0..1
@@ -7894,7 +7916,9 @@ class Kip {
     P.add('spine', this.pitch, 0, 0).add('head', -this.pitch * 0.6);
     for (let i = 0; i < 4; i++) {
       const e = this.ears[i];
-      e.target = (i % 2 === 0) ? clamp(-aFwd * 0.02 + vel.y * 0.04, -0.8, 1.2) : clamp(aSide * 0.02 * (i < 2 ? 1 : -1), -0.6, 0.6);
+      // fast: the ears stream back in the wind (and flutter)
+      const wind = clamp(((this.ctx.speed || 0) - 4) / 10, 0, 1), flut = wind * Math.sin(this.time * (23 + i * 3)) * 0.08;
+      e.target = (i % 2 === 0) ? clamp(-aFwd * 0.02 + vel.y * 0.04 - wind * 0.7 + flut, -1.1, 1.2) : clamp(aSide * 0.02 * (i < 2 ? 1 : -1) + flut, -0.6, 0.6);
       e.update(dt);
     }
     this.tailS[0].target = clamp(-aSide * 0.03, -0.8, 0.8); this.tailS[1].target = clamp(-aFwd * 0.02 - vel.y * 0.05, -0.8, 0.8);
@@ -8002,6 +8026,8 @@ class Kip {
       if (Math.abs(g.tx - g.x) > 0.6 && Math.random() < 0.4 && this.blinkT > 0.3) this.blinkT = 0;
     }
     const hy = P.a[CH.head + 1], hv = (hy - g.hy) / Math.max(dt, 1e-3); g.hy = hy;
+    const lw = this.ctx.lookW || 0; // glancing at someone: the eyes go there (and stay)
+    if (lw > 0.3) { g.tx = clamp((this.ctx.lookY || 0) * 0.9, -1, 1); g.ty = clamp(-(this.ctx.lookX || 0) * 1.5, -0.6, 0.6); g.t = Math.max(g.t, 0.3); }
     g.x = damp(g.x, g.tx, 30, dt); g.y = damp(g.y, g.ty, 30, dt);
     this.lookAt(clamp(g.x + clamp(hv * 0.12, -0.7, 0.7), -1, 1), g.y);
   }
@@ -10262,6 +10288,32 @@ class Player {
   }
 
   // off the board (a morph, Moxie carried): the planted legs fade out of their last pose rather than snap
+  // stood about on foot, every so often Kip glances at someone nearby (a story character or a local) or,
+  // with nobody about, now and then at the camera; held a second or two, eased in and out
+  glance(dt, ok) {
+    const k = this.kip, G = this.gl || (this.gl = { t: 4 + Math.random() * 4, hold: 0, y: 0, x: 0 });
+    if (!ok) { G.hold = 0; G.t = Math.max(G.t, 2); }
+    else if (G.hold > 0) {
+      G.hold -= dt;
+      const tp = G.tgt === 'cam' ? this.g.camera.position : G.tgt;
+      if (tp) {
+        const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, d = Math.hypot(dx, dz);
+        let rel = Math.atan2(dx, dz) - this.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        G.y = clamp(rel, -1.4, 1.4); G.x = clamp(-Math.atan2((tp.y + (G.tgt === 'cam' ? 0 : 1.2)) - (this.pos.y + 1.1), Math.max(d, 0.5)), -0.5, 0.5);
+        if (Math.abs(rel) > 2.2) G.hold = 0; // went round behind him: let it go
+      }
+    } else if ((G.t -= dt) < 0) {
+      G.t = 6 + Math.random() * 8; G.tgt = null;
+      let best = 7;
+      for (const n of [...(this.g.entities?.npcs || []), ...(this.g.locals?.list || [])]) {
+        if (!n?.p) continue; const d = Math.hypot(n.p.x - this.pos.x, n.p.z - this.pos.z);
+        if (d < best && Math.abs(n.p.y - this.pos.y) < 2.5) { best = d; G.tgt = n.p; }
+      }
+      if (!G.tgt && Math.random() < 0.45) G.tgt = 'cam';
+      if (G.tgt) G.hold = 1.2 + Math.random() * 1.4;
+    }
+    k.ctx.lookW = damp(k.ctx.lookW || 0, ok && G.hold > 0 ? 1 : 0, 5, dt); k.ctx.lookY = G.y; k.ctx.lookX = G.x;
+  }
   plantFeetOff(dt) {
     if (this.mox.pool.visible) { const m = this.mox.pool.material; m.opacity = damp(m.opacity, 0, 12, dt); this.mox.pool.visible = m.opacity > 0.01; }
     if (this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
@@ -10313,6 +10365,8 @@ class Player {
     k.ctx.pop = pop; k.ctx.absorb = absorb;
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
     k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
+    k.ctx.air = damp(k.ctx.air || 0, mode === 'board' && st === 'air' && !this.flip && !this.grabbing && pt > 0.25 ? 1 : 0, 8, dt); // the air posture, after the pop
+    this.glance(dt, mode === 'foot' && st === 'ground' && hs < 0.6 && !this.g.talking && !this.locked);
     k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 20, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight - (this.soleLift || 0); k.ctx.lift = this.soleLift || 0; // push fades fast on a pop: gone before any flip
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
@@ -19356,6 +19410,14 @@ function ballMesh() {
   return g;
 }
 
+// celebration hand shapes [R, L]
+const HAND_CELEB = {
+  flexdown: ['fist', 'fist'], airflex: ['fist', 'fist'], pound: ['fist', 'open'], greengiant: ['fist', 'fist'], pout: ['fist', 'fist'],
+  shh: ['point', 'relaxed'], wag: ['point', 'relaxed'], iceveins: ['point', 'open'], callme: ['thumbsUp', 'open'], count: ['open', 'open'],
+  salute: ['flat', 'relaxed'], pour40: ['grip', 'flat'], goggles: ['claw', 'claw'], toosmall: ['flat', 'relaxed'], floor: ['flat', 'flat'],
+  shrug: ['open', 'open'], eagle: ['open', 'open'], nightnight: ['flat', 'flat'], bow: ['open', 'open'], rock: ['grip', 'grip'],
+  stare: ['loose', 'loose'], shimmy: ['loose', 'loose'], greenbean: ['flat', 'flat'], fentlean: ['loose', 'loose'],
+};
 class Hoops {
   constructor(game) {
     this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0, ball: 'court', world: 0, worldT: 0, three: 0, dunk: 0 };
@@ -19811,8 +19873,20 @@ class Hoops {
     const ballIn = B.state === 'held' && (H.st !== 'free' || (this.dribU ?? 0) < 0.25 || (this.dribU ?? 0) > 0.85);
     k.ctx.curlR = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'R') ? 0.25 : 0.45;
     k.ctx.curlL = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'L') ? 0.25 : 0.45;
+    k.ctx.hshape = this.handShape(H, B, ballIn);
     k.ctx.smile = H.st === 'celeb' ? 1 : 0.6; k.ctx.mouth = H.st === 'celeb' || (H.st === 'finish' && H.fin?.dunk && H.fin.u > 0.6) ? 0.7 : 0;
     k.ctx.brow = H.st === 'shoot' ? 0.4 : 0;
+  }
+  // hand shapes for the moment: [R, L] (null keeps the ball cradle or the loose default)
+  handShape(H, B, ballIn) {
+    const C = HAND_CELEB;
+    if (H.st === 'celeb' || H.st === 'result') { const h = C[H.cel?.style || 'shrug']; return h ? { R: h[0], L: h[1] } : null; }
+    if (H.st === 'shoot' && H.shot?.released) return { R: 'flat', L: 'open' }; // the follow-through: wrist snapped, fingers to the rim
+    if (H.st === 'finish' && H.fin) { const f = H.fin; if (f.dunk && f.onRim) return { R: 'grip', L: /^(twohand|hangtwo|squat|clutch|reverse)$/.test(f.style) ? 'grip' : 'open' }; if (f.released) return { R: 'open', L: 'open' }; return null; }
+    if (H.st === 'float' && H.fl?.released) return { R: 'flat', L: 'open' };
+    if ((H.st === 'catch' || H.st === 'pick') && !ballIn) return { R: 'open', L: 'open' };
+    if (B.state !== 'held' && H.sp > 0.4) return { R: 'loose', L: 'loose' };
+    return null;
   }
   animHoop(dt) {
     this.netT = Math.max(0, this.netT - dt); this.rimT = Math.max(0, this.rimT - dt);
@@ -19919,9 +19993,20 @@ class Hoops {
   // the dribble: a little clock, hand to floor to hand; quicker on the run
   dribble(dt, palm, inMove) {
     const H = this.on, B = this.ball, sp = H.sp, T = sp > 4.5 ? 0.36 : sp > 1 ? 0.42 : 0.5;
-    this.dribU = ((this.dribU ?? 0) + dt / T) % 1;
+    const u0 = this.dribU ?? 0; this.dribU = (u0 + dt / T) % 1;
     const u = this.dribU, fx = Math.sin(H.face), fz = Math.cos(H.face), lat = H.hand === 'R' ? -1 : 1;
-    const fl = V3(palm.x + fx * (0.1 + sp * 0.12), BALL_R, palm.z + fz * (0.1 + sp * 0.12));
+    // stood with the ball and no stick, every few dribbles he crosses it over in place: that bounce lands
+    // between his feet and comes up in the other hand
+    const still = sp < 0.4 && !inMove && H.st === 'free';
+    this.stillT = still ? (this.stillT || 0) + dt : 0;
+    if (u < u0) this.xo = still && this.stillT > 1.6 && Math.random() < 0.45 ? 1 : 0; // a new bounce
+    let fl = V3(palm.x + fx * (0.1 + sp * 0.12), BALL_R, palm.z + fz * (0.1 + sp * 0.12));
+    if (!still) this.xo = 0;
+    if (this.xo) {
+      const other = H.hand === 'R' ? 'L' : 'R', o = this.handPos(V3(), other);
+      fl = V3((palm.x + o.x) / 2 + fx * 0.28, BALL_R, (palm.z + o.z) / 2 + fz * 0.28);
+      if (u >= 0.5 && this.xo === 1) { this.xo = 2; H.hand = other; this.stillT = 0; } // then a few plain dribbles before the next // on the floor: it's the other hand's now
+    }
     const h = Math.abs(Math.cos(Math.PI * u)); // 1 at the hand, 0 on the floor
     B.pos.copy(fl).lerp(palm, Math.pow(h, 0.75));
     if (!this._down && u > 0.45 && u < 0.6) { this._down = true; this.thump(0.35); } else if (u > 0.7) this._down = false;

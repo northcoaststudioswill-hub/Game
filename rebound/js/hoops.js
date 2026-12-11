@@ -108,6 +108,14 @@ function ballMesh() {
   return g;
 }
 
+// celebration hand shapes [R, L]
+const HAND_CELEB = {
+  flexdown: ['fist', 'fist'], airflex: ['fist', 'fist'], pound: ['fist', 'open'], greengiant: ['fist', 'fist'], pout: ['fist', 'fist'],
+  shh: ['point', 'relaxed'], wag: ['point', 'relaxed'], iceveins: ['point', 'open'], callme: ['thumbsUp', 'open'], count: ['open', 'open'],
+  salute: ['flat', 'relaxed'], pour40: ['grip', 'flat'], goggles: ['claw', 'claw'], toosmall: ['flat', 'relaxed'], floor: ['flat', 'flat'],
+  shrug: ['open', 'open'], eagle: ['open', 'open'], nightnight: ['flat', 'flat'], bow: ['open', 'open'], rock: ['grip', 'grip'],
+  stare: ['loose', 'loose'], shimmy: ['loose', 'loose'], greenbean: ['flat', 'flat'], fentlean: ['loose', 'loose'],
+};
 export class Hoops {
   constructor(game) {
     this.g = game; this.on = null; this.s = { buckets: 0, greens: 0, dunks: 0, best: 0, ball: 'court', world: 0, worldT: 0, three: 0, dunk: 0 };
@@ -563,8 +571,20 @@ export class Hoops {
     const ballIn = B.state === 'held' && (H.st !== 'free' || (this.dribU ?? 0) < 0.25 || (this.dribU ?? 0) > 0.85);
     k.ctx.curlR = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'R') ? 0.25 : 0.45;
     k.ctx.curlL = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'L') ? 0.25 : 0.45;
+    k.ctx.hshape = this.handShape(H, B, ballIn);
     k.ctx.smile = H.st === 'celeb' ? 1 : 0.6; k.ctx.mouth = H.st === 'celeb' || (H.st === 'finish' && H.fin?.dunk && H.fin.u > 0.6) ? 0.7 : 0;
     k.ctx.brow = H.st === 'shoot' ? 0.4 : 0;
+  }
+  // hand shapes for the moment: [R, L] (null keeps the ball cradle or the loose default)
+  handShape(H, B, ballIn) {
+    const C = HAND_CELEB;
+    if (H.st === 'celeb' || H.st === 'result') { const h = C[H.cel?.style || 'shrug']; return h ? { R: h[0], L: h[1] } : null; }
+    if (H.st === 'shoot' && H.shot?.released) return { R: 'flat', L: 'open' }; // the follow-through: wrist snapped, fingers to the rim
+    if (H.st === 'finish' && H.fin) { const f = H.fin; if (f.dunk && f.onRim) return { R: 'grip', L: /^(twohand|hangtwo|squat|clutch|reverse)$/.test(f.style) ? 'grip' : 'open' }; if (f.released) return { R: 'open', L: 'open' }; return null; }
+    if (H.st === 'float' && H.fl?.released) return { R: 'flat', L: 'open' };
+    if ((H.st === 'catch' || H.st === 'pick') && !ballIn) return { R: 'open', L: 'open' };
+    if (B.state !== 'held' && H.sp > 0.4) return { R: 'loose', L: 'loose' };
+    return null;
   }
   animHoop(dt) {
     this.netT = Math.max(0, this.netT - dt); this.rimT = Math.max(0, this.rimT - dt);
@@ -671,9 +691,20 @@ export class Hoops {
   // the dribble: a little clock, hand to floor to hand; quicker on the run
   dribble(dt, palm, inMove) {
     const H = this.on, B = this.ball, sp = H.sp, T = sp > 4.5 ? 0.36 : sp > 1 ? 0.42 : 0.5;
-    this.dribU = ((this.dribU ?? 0) + dt / T) % 1;
+    const u0 = this.dribU ?? 0; this.dribU = (u0 + dt / T) % 1;
     const u = this.dribU, fx = Math.sin(H.face), fz = Math.cos(H.face), lat = H.hand === 'R' ? -1 : 1;
-    const fl = V3(palm.x + fx * (0.1 + sp * 0.12), BALL_R, palm.z + fz * (0.1 + sp * 0.12));
+    // stood with the ball and no stick, every few dribbles he crosses it over in place: that bounce lands
+    // between his feet and comes up in the other hand
+    const still = sp < 0.4 && !inMove && H.st === 'free';
+    this.stillT = still ? (this.stillT || 0) + dt : 0;
+    if (u < u0) this.xo = still && this.stillT > 1.6 && Math.random() < 0.45 ? 1 : 0; // a new bounce
+    let fl = V3(palm.x + fx * (0.1 + sp * 0.12), BALL_R, palm.z + fz * (0.1 + sp * 0.12));
+    if (!still) this.xo = 0;
+    if (this.xo) {
+      const other = H.hand === 'R' ? 'L' : 'R', o = this.handPos(V3(), other);
+      fl = V3((palm.x + o.x) / 2 + fx * 0.28, BALL_R, (palm.z + o.z) / 2 + fz * 0.28);
+      if (u >= 0.5 && this.xo === 1) { this.xo = 2; H.hand = other; this.stillT = 0; } // then a few plain dribbles before the next // on the floor: it's the other hand's now
+    }
     const h = Math.abs(Math.cos(Math.PI * u)); // 1 at the hand, 0 on the floor
     B.pos.copy(fl).lerp(palm, Math.pow(h, 0.75));
     if (!this._down && u > 0.45 && u < 0.6) { this._down = true; this.thump(0.35); } else if (u > 0.7) this._down = false;

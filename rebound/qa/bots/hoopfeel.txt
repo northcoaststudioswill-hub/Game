@@ -1,0 +1,35 @@
+// Hoops body language (js/hoops.js handShape + dribble, js/character.js hoop clip): stood with the ball and no
+// stick, Kip crosses it over in place every few dribbles (the bounce lands between his feet, the other hand
+// takes it, the ball never jumps); the hand on the ball cradles it, fingers spread; after the release of a
+// jumper the shooting hand goes flat in the follow-through; each celebration has its own hands (a point for
+// "shh", fists for the flex, open for the shrug).
+return (async()=>{
+const g=game,P=g.player,H=g.hoops,K=g.kip,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+T.place(38,0.05,28.9,0,'foot',[0,0,0]); for(let i=0;i<30;i++) T.frame({});
+T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<10;i++) T.frame({});
+H.on.ballKind='court'; T.set('A',true); T.frame({}); T.set('A',false); for(let i=0;i<20;i++) T.frame({});
+ok(H.on?.mode==='open' && H.ball.state==='held', `hooping with the ball (${H.on?.mode}, ${H.ball.state})`);
+// 1. stood still: crossovers in place, the ball moving smoothly
+let swaps=0, last=H.on.hand, jump=0; const p0=H.ball.pos.clone();
+for(let i=0;i<60*10;i++){ T.frame({}); if(H.on.hand!==last){ swaps++; last=H.on.hand; } jump=Math.max(jump,H.ball.pos.distanceTo(p0)); p0.copy(H.ball.pos); }
+ok(swaps>=2, `stood with the ball, he crosses it over in place (${swaps} times in 10 s)`);
+ok(jump<0.2, `the ball never jumps between frames (largest step ${(jump*100).toFixed(0)} cm)`);
+// 2. moving: no idle crossovers while dribbling on the run
+let mv=0; last=H.on.hand; for(let i=0;i<120;i++){ T.frame({lx:1}); if(H.on.hand!==last){ mv++; last=H.on.hand; } }
+ok(mv===0, `on the move the hand stays put unless he calls a move (${mv} switches)`);
+// 3. the hand on the ball cradles it: spread fingers
+for(let i=0;i<30;i++) T.frame({}); let spreadMax=0; for(let i=0;i<40;i++){ T.frame({}); const h=K.handS[H.on.hand]; spreadMax=Math.max(spreadMax,h[3]); }
+ok(spreadMax>0.5, `the ball hand cradles it, fingers spread (${spreadMax.toFixed(2)})`);
+// 4. a jumper: after the release the shooting hand goes flat (the follow-through)
+H.on.x=38; H.on.z=30.5; H.on.vx=H.on.vz=0; H.on.st='free'; H.on.face=Math.atan2(38-38,34.6-30.5); H.give(); for(let i=0;i<20;i++) T.frame({});
+T.set('X',true); let flat=false, rel=false; for(let i=0;i<120;i++){ if(i===22) T.set('X',false); T.frame({}); if(H.on.shot?.released){ rel=true; if(K.ctx.hshape?.R==='flat') flat=true; } }
+ok(rel && flat, `after the release the shooting hand snaps flat (released ${rel}, flat ${flat})`);
+// 5. celebrations have their own hands
+const cel=(style)=>{ H.on.st='celeb'; H.on.t=0; H.on.cel={style}; for(let i=0;i<25;i++) T.frame({}); return K.ctx.hshape; };
+const shh=cel('shh'), flex=cel('flexdown'), shrug=cel('shrug');
+ok(shh?.R==='point' && flex?.R==='fist' && flex?.L==='fist' && shrug?.R==='open', `celebration hands: shh ${shh?.R}, flex ${flex?.R}/${flex?.L}, shrug ${shrug?.R}`);
+cel('shh'); for(let i=0;i<20;i++) T.frame({}); const pt=K.handS.R[2];
+ok(pt>0.8, `"shh": the index finger is up (point ${pt.toFixed(2)})`);
+H.on.st='free'; T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<20;i++) T.frame({});
+return out; })();
