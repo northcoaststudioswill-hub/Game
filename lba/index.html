@@ -785,6 +785,12 @@ function buildWeapon(wk){
   case 'visor':mk(gTor(.16,Math.PI),'#f06828',g,0,0,0,.11,.11,.11,1.5708,0,0);mk(gCyl(1,1,3),'#f06828',g,0,-.01,.13,.13,.012,.1,0,Math.PI/6);break;
   case 'thumb':mk(gCap(.07,.18),'#f8f0f8',g,-.1,0,0,1,1,1,0,0,1.5708);mk(gCap(.045,.16),'#f8f0f8',g,.04,.13,0);mk(B,'#e838a8',g,-.26,0,0,.06,.17,.17);break;
   default:return null}
+ /* where the hands go. two: knob in the bottom hand, top hand above it (it slides up to bunt). wide: a hand on each end. one: one hand. */
+ g.updateMatrixWorld(true);const bb=new T3.Box3().setFromObject(g),l=bb.min.x+.05,len=bb.max.x-bb.min.x;
+ const ONE=['mic','rose','fork','baton','toycar','sock','visor','watch','stamp','thumb','ringlight','bell','club','nozzle'],WIDE=['keyboard','cooler','bag','carseat','table','walker'];
+ if(WIDE.indexOf(wk)>=0)g.userData.hold={type:'wide',l:bb.min.x+.04,rS:bb.max.x-.04,rB:bb.max.x-.04,y:({cooler:.14,bag:.08,carseat:.2})[wk]||0};
+ else if(ONE.indexOf(wk)>=0){const r=wk==='bell'||wk==='toycar'||wk==='sock'||wk==='visor'?0:l+(wk==='mic'||wk==='baton'||wk==='nozzle'?.1:.04);g.userData.hold={type:'one',l:null,rS:r,rB:r,y:wk==='bell'?.24:0}}
+ else g.userData.hold={type:'two',l,rS:l+.14,rB:l+Math.min(.46,len*.52),y:0};
  return g}
 
 /* =====================================================================
@@ -1042,6 +1048,60 @@ const CELEB={will:'type',zeke:'type',erin:'bow',june:'flex',marcus:'dance',brick
 const MOPE={ruby:'stomp',saphhy:'stomp',marcus:'hips',brick:'hips',bibi:'hips',glenn:'palm',zeke:'palm',will:'palm',gasguy:'kick',vern:'kick',kael:'kick',byron:'hips',kyron:'hips',mama:'palm',trish:'hips',june:'hips',derek:'kick',corbin:'palm'};
 const IDLEP={mama:'yawn',trish:'yawn',nexx:'phone',volt:'phone',zeke:'type',will:'type',gasguy:'arms',vern:'arms',byron:'arms',kyron:'arms',gvir:'arms',todd:'look',ranger:'look',hank:'look',oracle:'arms',derek:'lean',gary:'lean',bobbys:'arms',ratchet:'arms',kael:'arms',edric:'look',june:'arms'};
 const poseBy=(tbl,c,def)=>POSE[tbl[c.id]]||POSE[def];
+/* =====================================================================
+   at the plate. Everybody has their own stance and holds it until the ball is on its way; then they square around.
+   p(t,p) is the body; d(t) is where the item points, in the hitter's own terms: x toward the pitcher (their left), y up, z toward the plate.
+   one: the item is in one hand until they square. turn: how far they already face the pitcher. Ours: picked to suit each of them.
+   ===================================================================== */
+const STANCE={
+ classic:{p(t,p){POSE.stance(t,p)},d:t=>[-.45+Math.sin(t*4.2)*.08,.85,-.15]},
+ crouch:{p(t,p){POSE.stance(t,p);p.by=-.2+Math.sin(t*6)*.015;p.kL=p.kR=1.25;p.lL=p.lR=-.72;p.sp=.5;p.hd=.5},d:t=>[-.7,.5,-.3+Math.sin(t*6)*.06]},
+ waggle:{p(t,p){POSE.stance(t,p);const k=Math.max(0,Math.sin(t*3.1));p.lL=-.42-k*.5;p.kL=.8+k*.6;p.sp=.12},d:t=>[-.3+Math.cos(t*6)*.3,.8,-.2+Math.sin(t*6)*.3]},
+ tall:{p(t,p){POSE.stance(t,p);p.by=-.02+Math.sin(t*1.6)*.006;p.kL=p.kR=.2;p.lL=p.lR=-.1;p.sp=.02;p.oL=.1;p.oR=-.1;p.aR=-1.1;p.eR=-1.6;p.hy=.95+Math.sin(t*.6)*.1},d:t=>[0,1,0]},
+ shot:{one:1,fx:'g',p(t,p){POSE.stance(t,p);const k=Math.sin(t*1.3)>-.2?1:0;p.aL=0;p.yL=0;p.zL=1.5*k+.2;p.eL=k?0:-.4;p.hy=1.15;p.sp=.05;p.kL=p.kR=.5;p.by=-.04;p.aR=-1.25;p.eR=-2.0;p.zR=.1},d:t=>[-.35,.5,-.8]},
+ lazy:{one:1,p(t,p){POSE.stance(t,p);p.by=-.03;p.kL=.3;p.kR=.62;p.lL=-.15;p.lR=-.3;p.bx=-.08;p.sp=.05;p.st=.1;p.aL=.3;p.zL=.78;p.eL=-1.6;p.hy=.8+Math.sin(t*.7)*.25;p.aR=-1.3;p.eR=-2.0;p.zR=.1},d:t=>[-.3,.45,-.85]},
+ wiggle:{p(t,p){POSE.stance(t,p);const s=Math.sin(t*7);p.bx=s*.14;p.st=.2+s*.16;p.by=-.09+Math.abs(s)*.03},d:t=>[-.35+Math.sin(t*7)*.2,.9,-.1]},
+ hoist:{fx:'g',p(t,p){POSE.stance(t,p);p.aR=-2.45;p.eR=-1.0;p.zR=-.15;p.sp=.1;p.by=-.13+Math.sin(t*2.5)*.012;p.kL=p.kR=.95;p.lL=p.lR=-.5},d:t=>[-1,.12+Math.sin(t*2.5)*.05,0]},
+ guitar:{fx:'h',p(t,p){POSE.stance(t,p);const s=Math.sin(t*8);p.aR=-.75;p.eR=-.9;p.zR=-.1;p.bx=s*.07;p.hd=.2+Math.abs(s)*.25;p.by=-.08+Math.abs(s)*.02;p.sp=.1},d:t=>[-1,.3,.15]},
+ selfie:{one:1,fx:'h',p(t,p){POSE.stance(t,p);p.aR=-2.0;p.eR=-.25;p.zR=-.1;p.aL=-2.5;p.eL=-.6;p.zL=.5;p.hy=.25;p.hd=.5;p.sp=-.05;p.kL=p.kR=.4;p.by=-.03+Math.sin(t*3)*.01;p.st=.05},d:t=>[.05,.6,.8]},
+ film:{one:1,p(t,p){POSE.stance(t,p);p.aR=-1.95;p.eR=-.6;p.zR=-.2;p.aL=-2.3;p.eL=-2.2;p.zL=.3;p.hy=.5+Math.sin(t*.9)*.3;p.hd=.3;p.kL=p.kR=.4;p.by=-.03;p.bx=Math.sin(t*2)*.05},d:t=>[.3,.75,.6]},
+ offer:{one:1,turn:.85,fx:'h',p(t,p){POSE.stance(t,p);p.sp=.32+Math.sin(t*1.5)*.06;p.hy=0;p.hd=.4;p.aR=-1.35;p.eR=-.25;p.zR=-.1;p.aL=-.6;p.eL=-2.0;p.zL=-.5;p.lR=.25;p.kR=.9;p.lL=-.7;p.kL=1.0;p.by=-.18},d:t=>[0,.25,.97]},
+ cane:{one:1,p(t,p){POSE.stance(t,p);const w=Math.sin(t*11)*.012;p.sp=.38;p.by=-.05;p.kL=p.kR=.45;p.lL=p.lR=-.25;p.aR=-.62+w;p.eR=-.55;p.zR=-.1;p.aL=.5;p.eL=-.95;p.zL=-.3;p.hy=.9;p.hd=.5},d:t=>[.05,-1,.12]},
+ push:{p(t,p){POSE.stance(t,p);const w=Math.sin(t*10)*.012;p.sp=.5;p.by=-.06;p.kL=p.kR=.45;p.lL=p.lR=-.25;p.aR=-.75+w;p.eR=-.5;p.zR=-.25;p.hy=.9;p.hd=.6},d:t=>[-1,0,0]},
+ dangle:{one:1,p(t,p){POSE.stance(t,p);p.by=-.02;p.kL=p.kR=.2;p.lL=p.lR=-.1;p.sp=.02;p.aR=-1.6;p.eR=-.3;p.zR=-.1;p.aL=.4;p.eL=-.9;p.zL=-.3;p.hy=.95},d:t=>[Math.sin(t*2.2)*.45,-1,Math.cos(t*2.2)*.12]},
+ baby:{one:1,fx:'h',p(t,p){POSE.stance(t,p);const s=Math.abs(Math.sin(t*6));p.by=s*.12;p.kL=p.kR=.5*s+.2;p.lL=p.lR=-.3*s;p.aR=-2.8+Math.sin(t*9)*.4;p.eR=-.3;p.aL=-.4;p.zL=1.0;p.eL=-.3;p.sp=0;p.hd=.3},d:t=>[Math.sin(t*9)*.5,1,.2]},
+ robot:{p(t,p){POSE.stance(t,p);const st=Math.round(Math.sin(t*1.5))*.9,g=Math.sin(t*23)>.97?.2:0;p.by=-.02;p.kL=p.kR=.15;p.lL=p.lR=-.08;p.oL=.12;p.oR=-.12;p.sp=0;p.st=0;p.hy=st;p.hd=g;p.aR=-1.2;p.eR=-1.57;p.zR=0;p.bx=g*.2},d:t=>[0,1,0]},
+ dogbow:{fx:'h',p(t,p){POSE.stance(t,p);const s=Math.sin(t*5);p.sp=.95;p.by=-.26+Math.abs(s)*.03;p.lL=p.lR=-1.1;p.kL=p.kR=1.5;p.aL=p.aR=-1.9;p.eL=p.eR=-.3;p.zL=.25;p.zR=-.25;p.hd=.9;p.hy=.6;p.bx=s*.06},d:null},
+ tug:{one:1,fx:'g',p(t,p){POSE.stance(t,p);const s=Math.sin(t*12);p.sp=.7;p.by=-.2;p.lL=p.lR=-.9;p.kL=p.kR=1.3;p.aR=-1.5;p.eR=-.5;p.aL=-1.2;p.eL=-.8;p.hy=.6+s*.2;p.hd=.6;p.st=s*.2},d:t=>[Math.sin(t*12)*.7,.2,.7]},
+ loom:{p(t,p){POSE.stance(t,p);const s=Math.sin(t*1.2);p.bx=s*.1;p.by=-.06;p.kL=p.kR=.6;p.lL=p.lR=-.3;p.sp=.3;p.aL=-.3;p.aR=-.3;p.zL=.55;p.zR=-.55;p.eL=p.eR=-.7+s*.15;p.hy=.8;p.hd=.3},d:null},
+ skillet:{one:1,fx:'g',p(t,p){POSE.stance(t,p);const k=Math.max(0,Math.sin(t*4));p.aR=-1.5+k*.35;p.eR=-1.5;p.zR=.1;p.aL=-.95;p.eL=-1.25;p.zL=-.35;p.hy=1.0;p.sp=.08;p.kL=p.kR=.5;p.by=-.05},d:t=>{const k=Math.max(0,Math.sin(t*4));return[.45,.75-k*.5,.45]}},
+ scan:{one:1,p(t,p){POSE.stance(t,p);p.by=.03+Math.sin(t*1.4)*.03;p.kL=p.kR=0;p.lL=p.lR=0;p.sp=0;p.st=0;p.aR=-2.9;p.eR=-.1;p.zR=-.2;p.aL=-.2;p.zL=.7;p.eL=-.2;p.hy=.9+Math.sin(t*.8)*.5;p.hd=0},d:t=>[0,1,0]}
+};
+const STN={will:'selfie',erin:'classic',marcus:'wiggle',louie:'dogbow',bottie:'robot',bibi:'shot',mama:'lazy',corbin:'offer',derek:'lazy',gasguy:'lazy',nexx:'film',ranger:'tall',thorn:'loom',gvir:'shot',elder:'cane',oracle:'cane',kael:'crouch',bobbys:'shot',byron:'shot',ruby:'baby',algo:'scan',
+ zeke:'guitar',june:'skillet',brick:'wiggle',gary:'hoist',beef:'tug',cache:'robot',glenn:'waggle',trish:'hoist',vern:'lazy',desmond:'waggle',volt:'film',hank:'classic',merv:'loom',todd:'tall',pappy:'push',mort:'dangle',edric:'tall',ratchet:'shot',kyron:'hoist',saphhy:'baby',feed:'scan'};
+const stanceOf=c=>STANCE[STN[c.id]]||STANCE.classic;
+/* the hitter's body: their stance, blended into the bunt as sq goes 0 to 1 */
+const _bq=zero();
+function batterPose(c,t,p,sq,aim,push){const S=stanceOf(c);S.p(t,p);if(sq>.01){for(const k of PK)_bq[k]=0;POSE.bunt(t,_bq,aim,push);for(const k of PK)p[k]+=(_bq[k]-p[k])*sq}return S}
+/* ---- hands on the item ---- */
+const _v1=new T3.Vector3(),_v2=new T3.Vector3(),_v3=new T3.Vector3(),_v4=new T3.Vector3(),_v5=new T3.Vector3(),_q1=new T3.Quaternion(),_q2=new T3.Quaternion(),_m4=new T3.Matrix4();
+/* bend an arm so the hand lands on a point in the world */
+function ikArm(ch,sd,T){const sh=ch.J['a'+sd],el=ch.J['e'+sd],par=sh.parent,a=SK.upper,b=SK.fore+.03;par.updateWorldMatrix(true,false);
+ const tg=par.worldToLocal(_v1.copy(T)).sub(sh.position),d=clamp(tg.length(),Math.abs(a-b)+.03,a+b-.004),th=Math.PI-Math.acos(clamp((a*a+b*b-d*d)/(2*a*b),-1,1));
+ el.rotation.set(-th,0,0);const H=_v2.set(0,-a-b*Math.cos(th),b*Math.sin(th)).normalize(),dir=tg.normalize();_q1.setFromUnitVectors(H,dir);
+ /* turn the elbow down and out */
+ const E=_v3.set(0,-1,0).applyQuaternion(_q1),P=_v4.set(sd==='L'?.55:-.55,-1,-.35);E.addScaledVector(dir,-E.dot(dir)).normalize();P.addScaledVector(dir,-P.dot(dir)).normalize();
+ let ang=Math.acos(clamp(E.dot(P),-1,1));if(_v5.crossVectors(E,P).dot(dir)<0)ang=-ang;sh.quaternion.copy(_q2.setFromAxisAngle(dir,ang).multiply(_q1))}
+/* put the item in the right hand pointing along D (world), right hand at rx along it, left hand (if lx is a number) reaching to lx */
+function holdItem(ch,w,D,rx,lx){const hand=ch.J.hR,h=w.userData.hold;if(w.parent!==hand)hand.add(w);
+ const X=_v1.copy(D).normalize(),up=Math.abs(X.y)>.86?_v2.set(Math.sin(ch.root.rotation.y),0,Math.cos(ch.root.rotation.y)):_v2.set(0,1,0),Z=_v3.crossVectors(X,up).normalize(),Y=_v4.crossVectors(Z,X);
+ _m4.makeBasis(X,Y,Z);_q1.setFromRotationMatrix(_m4);hand.getWorldQuaternion(_q2);w.quaternion.copy(_q2.invert().multiply(_q1));w.position.set(rx,h.y,0).applyQuaternion(w.quaternion).negate();
+ if(lx!==null&&lx!==undefined){w.updateWorldMatrix(true,false);ikArm(ch,'L',w.localToWorld(_v5.set(lx,h.y,0)))}}
+/* the hitter's grip for this moment. Call after the pose is on and the body is placed. carry: walking up with it. */
+function batterGrip(ch,w,S,t,sq,aim,carry){if(!w)return;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
+ let d=carry?[0,.3,.95]:(S.d?S.d(t):[-.45,.85,-.15]);const bx=-1,by=.06,bz=-aim*.28;d=[d[0]+(bx-d[0])*sq,d[1]+(by-d[1])*sq,d[2]+(bz-d[2])*sq];
+ const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5));
+ holdItem(ch,w,D,lerp(h.rS,h.rB,sq),two?h.l:null)}
 /* the little things: hair and capes swing, tails wag, the Oracle's rings turn, everybody blinks */
 function animExtras(ch,t,dt,speed,excite){
  for(const g of ch.sw){const k=g.userData.sw;if(k==='tail'){g.rotation.z=Math.sin(t*(excite?17:6)+ch.c.ix)*(excite?.7:.25);g.rotation.x=excite?-.2:0}
@@ -1410,16 +1470,15 @@ class View{
   /* --- hitter and runners --- */
   const onb=new Set(),bench0={x:A.hw-1.5,z:-.3};
   for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
-   if(r.st==='box'){
+   if(r.st==='box'){ /* in their own stance until the ball is on its way, then they square around */
     const w=this.weapon(r.ch),bt=G.bat&&G.time-G.bat.t<.4?G.bat:null,push=bt?(bt.type==='soft'?-.5:bt.type==='aim'?.6:1.2)*Math.sin(Math.min(1,(G.time-bt.t)/.16)*Math.PI*.75):0;
-    const walkIn=ph==='intro'?clamp(G.pt/1.3,0,1):1,want=(ph==='windup'||ph==='delivery'||ph==='flight'||ph==='call')?1:0;
-    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*9);const sq=m.sq;let x=BOX.x,z=BOX.z,face=Math.PI/2+sq*Math.PI/2,k=ease;
-    if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s'}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h'}
-    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;POSE.walk(m.ph,p);face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5}
-    else{POSE.stance(t,p);if(sq>.01){zr(q);POSE.bunt(t,q,G.batAim/2,push);for(const n of PK)p[n]+=(q[n]-p[n])*sq}if(bt)k=quick;if(sq>.5)m.expr='g'}
-    applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:1);this.batPos={x,z,s:m.s};
-    if(w&&!this.batDropped){if(w.parent!==m.J.spine)m.J.spine.add(w);const wg=Math.sin(t*4.2)*.1*(1-sq);
-     w.position.set(lerp(-.15,-.34,sq),lerp(.52,.24,sq),lerp(.13,.44+push*.14,sq));w.rotation.set(0,lerp(0,-G.batAim*.16,sq),lerp(1.25+wg,.06,sq))}}
+    const walkIn=ph==='intro'?clamp(G.pt/1.3,0,1):1,want=(ph==='flight'||(ph==='call'&&G.pt<.4)||bt)?1:0;
+    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?16:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
+    if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';face=Math.PI*.75;held=false}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h';face=Math.PI*.75;held=false}
+    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;POSE.walk(m.ph,p);p.aR=-.75;p.eR=-.7;p.zR=-.1;face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5;carry=true}
+    else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push);face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n')}
+    applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:.6);this.batPos={x,z,s:m.s};
+    if(w&&!this.batDropped){if(held)batterGrip(m,w,S,t,carry?0:sq,G.batAim/2,carry);else{if(w.parent!==m.J.hR)m.J.hR.add(w);w.position.set(0,-.05,0);w.quaternion.set(0,0,.7071,-.7071)}}}
    else if(r.st==='out'){if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
     const u=(t-m.outT)/2.4;if(u>.75){m.used=false;continue}const e=Math.max(0,u-.12)/.88,bx2=A.hw-1.1,bz2=-1.6;
     if(u<.12){poseBy(MOPE,r.ch,'sad')(t,p)}else{m.ph+=dt*7;POSE.walk(m.ph,p);p.hd=-.5;m.spd=1.4}m.expr='s';
@@ -1472,10 +1531,12 @@ class View{
  }
  setStage(c){for(const k in this.models)if(k.indexOf('stage:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}this.stage=c||null;this.stageT=this.t;if(c)this.snap=true}
  /* the draft stage: whoever is picked stands up and shows off */
- syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%9;m.expr='n';m.exc=false;let face=.25;
-  if(ph<1.6){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<4.6)poseBy(IDLEP,c,'idle')(t,p);else if(ph<7){POSE.stance(t,p);face=1.9}else{POSE.windup(t,p,clamp((ph-7)/1.5,0,1),windStyle(c));m.expr='g'}
-  const w=this.weapon(c);if(w){const on=ph>=4.6&&ph<7;if(on){if(w.parent!==m.J.spine)m.J.spine.add(w);w.position.set(-.15,.52,.13);w.rotation.set(0,0,1.25+Math.sin(t*4.2)*.1)}else if(w.parent)w.parent.remove(w)}
-  applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.2);m.root.position.y=0;animExtras(m,t,dt,0,m.exc)}
+ syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%11;m.expr='n';m.exc=false;let face=.25,S=null,sq=0;
+  if(ph<1.5){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<3.2)poseBy(IDLEP,c,'idle')(t,p);
+  else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
+  else{POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g'}
+  const w=this.weapon(c);if(w&&!S&&w.parent)w.parent.remove(w);
+  applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.25);m.root.position.y=0;if(w&&S)batterGrip(m,w,S,t,sq,0,false);animExtras(m,t,dt,0,m.exc)}
  camera(dt,G){
   const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;
   if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4}

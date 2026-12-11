@@ -119,6 +119,13 @@ Last run: no jams in either mode, 13 to 15 minutes of game time for seven inning
 - Hair, ponytails, capes and long beards swing; tails wag; the Oracle's time rings turn.
 - Hitters walk up, stand in side-on with the bat up, and square around when the pitcher starts. Runners slide when the play is close. Fielders dive for hard ones, leap for high ones and swipe tags. The catcher throws it back. Players who are put out walk off. Everybody has their own celebration and their own way of sulking.
 
+## Stances and hands (third pass)
+
+Will, Dec 11: "They stay in their stances till the pitch and they have flair and character. Keep making sure each item is in hands too."
+
+- **Everybody has their own stance** and holds it until the ball is actually on its way, then squares around to bunt and goes back to it after the pitch. `STANCE` and `STN` in `src/models.js` (ours): Will takes a selfie with the stick, June taps the skillet in her palm, Corbin offers the rose, King Bibi and Byron Pains call their shot, Marcus and Brick wiggle, Gary and Kyron hoist the cooler and the table, the Elder leans on the cane, Pappy pushes the walker, Mort dangles the pocket watch, Nexx and Volt film it, Zeke holds the keyboard like a guitar, the robots stand stiff and scan, Louie does a play bow, Beef shakes the sock, Ruby and Saphhy wave theirs over their heads.
+- **The item is in their hands.** It is attached to the top hand and pointed where the stance says; the other arm is bent to reach its grip (`ikArm`, `holdItem`, `batterGrip`). Long things are held knob-in-bottom-hand with the top hand sliding up to bunt, wide things (cooler, table, keyboard, car seat, walker) get a hand on each end, small things stay in one hand. The grip points are worked out from each item's own shape. They carry it in hand on the walk-up, and on the draft stage they show the stance and the bunt.
+
 ## Not done yet
 
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.

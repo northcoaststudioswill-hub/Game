@@ -94,16 +94,15 @@ class View{
   /* --- hitter and runners --- */
   const onb=new Set(),bench0={x:A.hw-1.5,z:-.3};
   for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
-   if(r.st==='box'){
+   if(r.st==='box'){ /* in their own stance until the ball is on its way, then they square around */
     const w=this.weapon(r.ch),bt=G.bat&&G.time-G.bat.t<.4?G.bat:null,push=bt?(bt.type==='soft'?-.5:bt.type==='aim'?.6:1.2)*Math.sin(Math.min(1,(G.time-bt.t)/.16)*Math.PI*.75):0;
-    const walkIn=ph==='intro'?clamp(G.pt/1.3,0,1):1,want=(ph==='windup'||ph==='delivery'||ph==='flight'||ph==='call')?1:0;
-    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*9);const sq=m.sq;let x=BOX.x,z=BOX.z,face=Math.PI/2+sq*Math.PI/2,k=ease;
-    if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s'}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h'}
-    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;POSE.walk(m.ph,p);face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5}
-    else{POSE.stance(t,p);if(sq>.01){zr(q);POSE.bunt(t,q,G.batAim/2,push);for(const n of PK)p[n]+=(q[n]-p[n])*sq}if(bt)k=quick;if(sq>.5)m.expr='g'}
-    applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:1);this.batPos={x,z,s:m.s};
-    if(w&&!this.batDropped){if(w.parent!==m.J.spine)m.J.spine.add(w);const wg=Math.sin(t*4.2)*.1*(1-sq);
-     w.position.set(lerp(-.15,-.34,sq),lerp(.52,.24,sq),lerp(.13,.44+push*.14,sq));w.rotation.set(0,lerp(0,-G.batAim*.16,sq),lerp(1.25+wg,.06,sq))}}
+    const walkIn=ph==='intro'?clamp(G.pt/1.3,0,1):1,want=(ph==='flight'||(ph==='call'&&G.pt<.4)||bt)?1:0;
+    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?16:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
+    if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';face=Math.PI*.75;held=false}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h';face=Math.PI*.75;held=false}
+    else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;POSE.walk(m.ph,p);p.aR=-.75;p.eR=-.7;p.zR=-.1;face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5;carry=true}
+    else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push);face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n')}
+    applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:.6);this.batPos={x,z,s:m.s};
+    if(w&&!this.batDropped){if(held)batterGrip(m,w,S,t,carry?0:sq,G.batAim/2,carry);else{if(w.parent!==m.J.hR)m.J.hR.add(w);w.position.set(0,-.05,0);w.quaternion.set(0,0,.7071,-.7071)}}}
    else if(r.st==='out'){if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
     const u=(t-m.outT)/2.4;if(u>.75){m.used=false;continue}const e=Math.max(0,u-.12)/.88,bx2=A.hw-1.1,bz2=-1.6;
     if(u<.12){poseBy(MOPE,r.ch,'sad')(t,p)}else{m.ph+=dt*7;POSE.walk(m.ph,p);p.hd=-.5;m.spd=1.4}m.expr='s';
@@ -156,10 +155,12 @@ class View{
  }
  setStage(c){for(const k in this.models)if(k.indexOf('stage:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}this.stage=c||null;this.stageT=this.t;if(c)this.snap=true}
  /* the draft stage: whoever is picked stands up and shows off */
- syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%9;m.expr='n';m.exc=false;let face=.25;
-  if(ph<1.6){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<4.6)poseBy(IDLEP,c,'idle')(t,p);else if(ph<7){POSE.stance(t,p);face=1.9}else{POSE.windup(t,p,clamp((ph-7)/1.5,0,1),windStyle(c));m.expr='g'}
-  const w=this.weapon(c);if(w){const on=ph>=4.6&&ph<7;if(on){if(w.parent!==m.J.spine)m.J.spine.add(w);w.position.set(-.15,.52,.13);w.rotation.set(0,0,1.25+Math.sin(t*4.2)*.1)}else if(w.parent)w.parent.remove(w)}
-  applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.2);m.root.position.y=0;animExtras(m,t,dt,0,m.exc)}
+ syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%11;m.expr='n';m.exc=false;let face=.25,S=null,sq=0;
+  if(ph<1.5){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<3.2)poseBy(IDLEP,c,'idle')(t,p);
+  else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
+  else{POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g'}
+  const w=this.weapon(c);if(w&&!S&&w.parent)w.parent.remove(w);
+  applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.25);m.root.position.y=0;if(w&&S)batterGrip(m,w,S,t,sq,0,false);animExtras(m,t,dt,0,m.exc)}
  camera(dt,G){
   const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;
   if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4}
