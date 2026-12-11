@@ -72,6 +72,7 @@ export class ViewManager {
     this.split = clamp(this.split + (target ? dt : -dt) / 0.55, 0, 1);
     const s = smooth(this.split);
     this.views.length = 0;
+    if (!players.length || !players[0]) return this.views;
     if (!two) { this.views.push({ player: players[0], cam: players[0].rig.cam, x: 0, y: 0, w: W, h: H }); return this.views; }
     const portrait = H > W * 1.05;
     // shared camera follows the midpoint

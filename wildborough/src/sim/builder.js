@@ -100,8 +100,8 @@ export class Builder {
   // ------------------------------------------------------------ build mode per player
   open(p) {
     const g = this.game;
-    if (p.loc === 'home' && g.homeDecor) return g.homeDecor.open(p);
-    if (p.loc !== 'world') { g.toast(p, 'Build mode works outdoors and at home.'); return; }
+    const hd = g.houses && g.houses.decorAt(p.loc); if (hd) return hd.open(p);
+    if (p.loc !== 'world') { g.toast(p, 'Build mode works outdoors and in your homes.'); return; }
     if (p.mode !== 'foot') { g.toast(p, 'Hop out first.'); return; }
     if (p.dialog) g.dialogue.close(p); if (p.menuOpen) g.device.close(p);
     const last = this.data.last && this.data.last[p.slot];
@@ -132,7 +132,7 @@ export class Builder {
   }
   /** Called from Player.update while p.build is set (instead of the normal interact/tool/emote buttons). */
   control(p, pressed) {
-    if (p.build.home) return this.game.homeDecor.control(p, pressed);
+    if (p.build.home) return this.game.houses.decorAt(p.build.house).control(p, pressed);
     const g = this.game, b = p.build;
     if (p.loc !== 'world' || p.mode === 'vehicle' || p.mode === 'ko') return this.close(p);
     if (pressed.back || pressed.menu) { this.close(p); g.toast(p, 'Build mode off.'); return; }
@@ -218,7 +218,7 @@ export class Builder {
   }
   /** HUD prompt for a player in build mode. */
   hint(p) {
-    if (p.build.home) return this.game.homeDecor.hint(p);
+    if (p.build.home) return this.game.houses.decorAt(p.build.house).hint(p);
     const b = p.build, def = this.def(p);
     const head = b.target ? `<span class="bm-item">✋ ${b.target.def.name}</span> [tool] pick up (+${fmtMoney(b.target.rec.paid ?? b.target.def.cost)})`
       : `<span class="bm-item">${def.icon} ${def.name} · ${fmtMoney(this.cost(def))}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;

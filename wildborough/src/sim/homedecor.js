@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createProp } from '../gen/props.js';
 import { M } from '../render/materials.js';
 import { INTERIORS } from '../world/interiors.js';
+import { patternMat, WALL_PATTERNS, FLOOR_PATTERNS } from '../render/patterns.js';
 import { clamp, fmtMoney, fmtTime, pick } from '../core/util.js';
 
 // cat: catalogue tab · r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes
@@ -55,9 +56,20 @@ export const FURNITURE = {
   stripeRug: { cat: 'rugs', name: 'Striped runner', icon: '🟰', cost: 110, r: 1.2, rug: true, colors: ['terracotta', 'teal', 'mustard', 'plum', 'moss'] },
   petBed: { cat: 'pets', name: 'Pet bed', icon: '🧺', cost: 90, r: 0.5, rug: true, colors: ['terracotta', 'teal', 'mustard', 'plum', 'sage'] },
   petBowl: { cat: 'pets', name: 'Pet bowls', icon: '🥣', cost: 40, r: 0.4, rug: true, colors: ['teal', 'terracotta', 'mustard', 'midnight'] },
+  // Borneo-only pieces: ordered on the computer, delivered to storage the next morning
+  computer: { cat: 'tech', borneo: true, name: 'Borneo terminal', icon: '💻', cost: 450, r: 0.6, box: [0.55, 0.3, 1.3], colors: ['teal', 'terracotta', 'mustard', 'midnight', 'cream'] },
+  arcade: { cat: 'tech', borneo: true, name: 'Arcade cabinet', icon: '🕹️', cost: 520, r: 0.45, box: [0.35, 0.35, 1.75], colors: ['plum', 'teal', 'terracotta', 'midnight'] },
+  fireplace: { cat: 'decor', borneo: true, name: 'Tiled fireplace', icon: '🔥', cost: 650, r: 0.85, box: [0.8, 0.3, 1.25], colors: ['terracotta', 'teal', 'cream', 'midnight', 'sage'] },
+  monstera: { cat: 'decor', borneo: true, name: 'Big monstera', icon: '🪴', cost: 180, r: 0.45, box: [0.3, 0.3, 1.6], round: true, colors: ['cream', 'terracotta', 'teal', 'midnight'] },
+  fourPoster: { cat: 'beds', borneo: true, name: 'Four-poster bed', icon: '🛏️', cost: 900, r: 1.2, box: [0.97, 1.17, 2.5], colors: ['plum', 'teal', 'sage', 'rose', 'midnight'] },
+  windowSeat: { cat: 'seating', borneo: true, name: 'Window seat', icon: '🪟', cost: 380, r: 0.8, box: [0.8, 0.3, 0.9], colors: ['sky', 'sage', 'blush', 'butter'] },
+  sectional: { cat: 'seating', borneo: true, name: 'Corner sofa', icon: '🛋️', cost: 780, r: 1.3, box: [1.2, 0.95, 1.0], colors: ['sage', 'teal', 'mustard', 'plum', 'midnight', 'rose'] },
+  barCart: { cat: 'storage', borneo: true, name: 'Drinks trolley', icon: '🍸', cost: 260, r: 0.45, box: [0.42, 0.25, 0.9], colors: ['teal', 'coral', 'mustard', 'cream'] },
+  lavaLamp: { cat: 'top', mount: 'top', borneo: true, name: 'Lava lamp', icon: '🫧', cost: 75, r: 0.1, colors: ['coral', 'sky', 'plum', 'mustard'] },
+  neonSign: { cat: 'wall', mount: 'wall', borneo: true, name: 'Neon leaf sign', icon: '💡', cost: 240, y: 2.1, hw: 0.45, hh: 0.25, colors: ['coral', 'teal', 'mustard', 'plum'] },
   catTree: { cat: 'pets', name: 'Cat tree', icon: '🐈', cost: 150, r: 0.5, box: [0.4, 0.4, 0.5], walk: true, colors: ['sand', 'cream', 'sage', 'blush', 'sky'] },
 };
-export const CATS = [['seating', '🛋️ Seating'], ['tables', '🍽️ Tables & desks'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['pets', '🐾 For pets']];
+export const CATS = [['seating', '🛋️ Seating'], ['beds', '🛏️ Beds'], ['tech', '💻 Tech & games'], ['tables', '🍽️ Tables & desks'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['pets', '🐾 For pets']];
 export const FURN_ORDER = CATS.flatMap(([c]) => Object.keys(FURNITURE).filter((t) => FURNITURE[t].cat === c));
 export const WALLS = ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory', 'sand', 'bone'];
 export const FLOORS = ['clay', 'sand', 'rust', 'honey', 'slate', 'cream', 'teal', 'plum'];
@@ -67,34 +79,46 @@ const STEP = Math.PI / 4, MAX_ITEMS = 90;
 const okMat = new THREE.MeshBasicMaterial({ color: '#7CE0A0', transparent: true, opacity: 0.45, depthWrite: false });
 const badMat = new THREE.MeshBasicMaterial({ color: '#F07A6A', transparent: true, opacity: 0.45, depthWrite: false });
 const pickMat = new THREE.MeshBasicMaterial({ color: '#F1D486', transparent: true, opacity: 0.35, depthWrite: false });
-const DEF = INTERIORS.home;
 const TUNES = [[0, 4, 7, 12, 7, 4, 0], [7, 5, 4, 2, 0, 2, 4, 0], [0, 0, 7, 7, 9, 9, 7], [4, 7, 11, 12, 11, 7, 4, 7], [12, 11, 9, 7, 9, 7, 4, 0]];
 const NEWS = ['Fennel & Co. reports a run on pickling jars.', 'The Mayor reminds everyone that the fountain is not a bath.', 'Lost: one brass spanner, answers to nothing. Return to Oona.', 'A ship was seen off the far coast flying lantern flags.',
   'The café\'s scone of the week is cherry and cardamom.', 'Gardeners: the old almanac says sow your beans after the first warm rain.', 'Someone has been leaving tiny hats on the plaza statues. Police are baffled. We have no police.'];
-const KEEP_CLEAR = [[0, 4.4, 1.5], ...Object.values(DEF.spots).map(([x, z]) => [x, z, 0.75])]; // doorway + work spots
 
 export class HomeDecor {
-  constructor(game) {
-    this.game = game; this.items = new Map();
+  constructor(game, id = 'home') {
+    this.game = game; this.items = new Map(); this.id = id; this.hist = [];
+    const D = this.D = INTERIORS[id];
+    // doorway + work spots stay clear
+    this.keep = [[0, D.d / 2 - 1.1, 1.5], ...Object.values(D.spots).map(([x, z]) => [x, z, 0.75])];
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), okMat); this.ring.rotation.x = -Math.PI / 2;
-    const home = game.interiors.get('home');
+    const home = game.interiors.get(id);
     this.home = home; this.root = new THREE.Group(); home.root.add(this.root);
-    game.interactions.add({ id: 'home_decorate', loc: 'home', pos: { x: home.origin.x - 1.9, y: 0, z: home.origin.z + 4.2 }, r: 1.6, prio: 0.2, label: () => '🛋️ Decorate the house', act: (p) => this.open(p) });
+    game.interactions.add({ id: 'decorate_' + id, loc: id, pos: { x: home.origin.x - 1.9, y: 0, z: home.origin.z + D.d / 2 - 1.3 }, r: 1.6, prio: 0.2, label: () => (this.owned() ? '🛋️ Decorate the house' : null), act: (p) => this.open(p) });
   }
+  owned() { return this.id === 'home' || !!(this.game.houses && this.game.houses.owns(this.id)); }
   /** Starter furniture comes from the home's own layout. */
   get data() {
-    const st = this.game.state;
-    if (!st.home) {
-      st.home = { items: [], stored: {}, wall: DEF.wall, floor: DEF.floor, trim: DEF.trim, next: 1 };
-      for (const [t, x, z, rot, cfg] of DEF.furniture) if (MOVABLE.has(t)) st.home.items.push({ id: st.home.next++, t, x, z, rot, color: (cfg && cfg.color) || FURNITURE[t].colors[0] });
+    const st = this.game.state, D = this.D;
+    const box = this.id === 'home' ? st : (st.homes || (st.homes = {})), key = this.id === 'home' ? 'home' : this.id;
+    if (!box[key]) {
+      const h = box[key] = { items: [], stored: {}, wall: D.wall, floor: D.floor, trim: D.trim, wallPat: D.wallPat, floorPat: D.floorPat, next: 1 };
+      for (const [t, x, z, rot, cfg] of D.furniture) if (MOVABLE.has(t)) h.items.push({ id: h.next++, t, x, z, rot, color: (cfg && cfg.color) || FURNITURE[t].colors[0] });
     }
-    return st.home;
+    return box[key];
   }
   load() {
     for (const id of [...this.items.keys()]) this.despawn(id);
     for (const rec of this.data.items) if (FURNITURE[rec.t]) this.spawn(rec);
     this.applySurfaces();
-    this.game.interiors.setDecor(this.game.state.property.decor);
+    const d = this.data;
+    if (this.id === 'home' && !d.gotComputer) { // Marguerite's old Borneo terminal, by the front wall
+      d.gotComputer = true; d.stored.computer = (d.stored.computer || 0) + 1;
+      for (const [x, z, rot] of [[-3.4, 4.9, Math.PI], [3.4, 4.9, Math.PI], [-3.2, 3.6, Math.PI], [5.8, 0.6, -Math.PI / 2]]) {
+        if (this.check('computer', x, z, rot, null)) continue;
+        d.stored.computer--; if (!d.stored.computer) delete d.stored.computer;
+        const rec = { id: d.next++, t: 'computer', x, z, rot, color: 'teal' }; d.items.push(rec); this.spawn(rec); break;
+      }
+    }
+    if (this.id === 'home') this.game.interiors.setDecor(this.game.state.property.decor);
   }
   spawn(rec) {
     const def = FURNITURE[rec.t], o = this.home.origin;
@@ -103,12 +127,12 @@ export class HomeDecor {
     const it = { rec, def, obj, cols: [] };
     if (def.box) {
       const [hx, hz, h] = def.box;
-      it.cols.push(this.game.world.col.add(def.round ? { type: 'circle', x: o.x + rec.x, z: o.z + rec.z, r: Math.max(hx, hz), y0: -1, y1: h, loc: 'home', homeFurn: rec.id, walkable: !!def.walk }
-        : { type: 'box', x: o.x + rec.x, z: o.z + rec.z, hx, hz, rot: rec.rot, y0: -1, y1: h, loc: 'home', homeFurn: rec.id, walkable: !!def.walk }));
+      it.cols.push(this.game.world.col.add(def.round ? { type: 'circle', x: o.x + rec.x, z: o.z + rec.z, r: Math.max(hx, hz), y0: -1, y1: h, loc: this.id, homeFurn: rec.id, walkable: !!def.walk }
+        : { type: 'box', x: o.x + rec.x, z: o.z + rec.z, hx, hz, rot: rec.rot, y0: -1, y1: h, loc: this.id, homeFurn: rec.id, walkable: !!def.walk }));
     }
-    const use = { piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
+    const use = { computer: 'Use the computer · Borneo', fireplace: 'Warm your hands', fourPoster: 'Sleep in the four-poster', arcade: 'Play Glowball', barCart: 'Mix a fizzy drink', windowSeat: 'Sit and look outside', piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
     const reach = def.mount === 'wall' ? 1.2 : def.mount === 'top' ? 0.6 : 0.9;
-    if (use) this.game.interactions.add({ id: 'hf' + rec.id, loc: 'home', pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: () => (rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
+    if (use) this.game.interactions.add({ id: 'hf' + this.id + rec.id, loc: this.id, pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: () => (rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
     obj.traverse((m) => { if (m.userData.swing || m.userData.spinY || m.userData.swim || m.userData.tick) (it.anim || (it.anim = [])).push(m); if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex() > 0 && (rec.t === 'tableLamp' || rec.t === 'candles')) (it.glow || (it.glow = [])).push(m); });
     if (it.glow && rec.off) for (const m of it.glow) m.visible = false;
     this.items.set(rec.id, it);
@@ -117,7 +141,7 @@ export class HomeDecor {
   despawn(id) {
     const it = this.items.get(id); if (!it) return;
     for (const c of it.cols) this.game.world.col.remove(c);
-    this.game.interactions.remove('hf' + id);
+    this.game.interactions.remove('hf' + this.id + id);
     it.obj.parent && it.obj.parent.remove(it.obj);
     this.items.delete(id);
   }
@@ -127,15 +151,17 @@ export class HomeDecor {
   firstOf(t) { const it = this.has(t); return it ? { x: this.home.origin.x + it.rec.x, z: this.home.origin.z + it.rec.z, rot: it.rec.rot } : null; }
   applySurfaces() {
     const d = this.data, s = this.home.surf; if (!s) return;
-    for (const m of s.wall) m.material = M('porcelain', d.wall);
-    for (const m of s.floor) m.material = M('wood', d.floor);
+    const wp = d.wallPat && d.wallPat !== 'plain' && WALL_PATTERNS[d.wallPat] ? d.wallPat : null, fp = d.floorPat && d.floorPat !== 'plain' && FLOOR_PATTERNS[d.floorPat] ? d.floorPat : null;
+    for (const m of s.wall) { const g = m.geometry.parameters || {}; m.material = wp ? patternMat('wall', wp, d.wall, Math.max(g.width || 1, g.depth || 1), g.height || 4) : M('porcelain', d.wall); }
+    for (const m of s.floor) { const g = m.geometry.parameters || {}; m.material = fp ? patternMat('floor', fp, d.floor, g.width || 1, g.depth || 1) : M('wood', d.floor); }
+    for (const m of s.lines || []) m.visible = !fp;
     for (const m of s.trim) m.material = M('enamel', d.trim);
   }
   /** Comfort from furnishing: variety beyond the starter set, and a room painted to your taste. */
   comfortBonus() {
     const d = this.data, kinds = new Set(d.items.map((r) => r.t));
     let b = clamp(Math.floor((kinds.size - 6) * 0.6), 0, 10);
-    if (d.wall !== DEF.wall || d.floor !== DEF.floor || d.trim !== DEF.trim) b += 1;
+    if (d.wall !== this.D.wall || d.floor !== this.D.floor || d.trim !== this.D.trim) b += 1;
     return b;
   }
 
@@ -152,7 +178,7 @@ export class HomeDecor {
     else if (t === 'radio') { A.burst(0.5, { vol: 0.06, freq: 2000 }); g.toast(p, `📻 Valley Wireless: ${pick(Math.random, NEWS)} Tomorrow – ${g.weather.forecastText()}.`); }
     else if (t === 'clock') { g.toast(p, `🕰️ ${fmtTime(g.state.hour)}`); A.sfx('chime'); }
     else if (t === 'petBowl') {
-      const P = g.pets, day = g.state.day, home = P ? P.list.filter((q) => q.loc === 'home') : [];
+      const P = g.pets, day = g.state.day, home = P ? P.list.filter((q) => q.loc === this.id) : [];
       if (!home.length) { g.toast(p, 'You fill the bowls. Now all you need is a pet.'); return; }
       if (this.data.bowlDay === day) { g.toast(p, 'The bowls are still full from earlier.'); return; }
       this.data.bowlDay = day; A.sfx('pickup');
@@ -162,12 +188,18 @@ export class HomeDecor {
     else if (t === 'wallClock') { g.toast(p, `🕒 ${fmtTime(g.state.hour)}`); A.sfx('tick'); }
     else if (t === 'tableLamp' || t === 'candles') { it.rec.off = !it.rec.off; for (const m of it.glow || []) m.visible = !it.rec.off; A.sfx('click'); }
     else if (t === 'toyBox') {
-      const P = g.pets, home = P ? P.list.filter((q) => q.loc === 'home') : [];
+      const P = g.pets, home = P ? P.list.filter((q) => q.loc === this.id) : [];
       A.sfx('pickup');
       if (!home.length) { g.toast(p, 'You find a squeaky porcelain duck. Squeak.'); return; }
       for (const q of home) { q.rec.needs.fun = Math.min(1, q.rec.needs.fun + 0.3); if (P.daily(q.rec, 'toy', p.slot)) P.addBond(q, p.slot, 1); q.goal = null; q.state = q.rec.look.kind === 'cat' ? 'pounce' : 'happy'; q.stateT = 2; q.zoom = 2; }
       g.toast(p, `You toss a toy out. ${home.map((q) => q.rec.name).join(' and ')} pounce${home.length > 1 ? '' : 's'} on it. ♥`);
     }
+    else if (t === 'computer') { if (g.borneo) g.borneo.open(p, this.id); return; }
+    else if (t === 'fourPoster') { g.economy.sleep(p); return; }
+    else if (t === 'fireplace') { g.toast(p, '🔥 The fire crackles. Toasty.'); A.burst(0.6, { vol: 0.05, freq: 600 }); for (const q of g.players) if (q && q.loc === this.id && this.data.fireDay !== g.state.day) g.kitchen && g.kitchen.buff(q, 'rested', 2); this.data.fireDay = g.state.day; }
+    else if (t === 'arcade') { const sc = 100 * Math.floor(1 + Math.random() * 60); const best = this.data.arcade || 0; [0, 4, 7, 12].forEach((s2, i) => A.tone(523 * 2 ** (s2 / 12), 0.12, { type: 'square', vol: 0.05, delay: i * 0.09 })); g.toast(p, sc > best ? `🕹️ Glowball: ${sc} – new high score!` : `🕹️ Glowball: ${sc} (best ${best})`); if (sc > best) this.data.arcade = sc; p.anim.play('tinker', 1.5); }
+    else if (t === 'barCart') { g.toast(p, '🍸 Fizzy elderflower, two straws. Cheers!'); A.sfx('pickup'); }
+    else if (t === 'windowSeat') { g.toast(p, `🪟 ${pick(Math.random, ['Clouds drift over the valley.', 'A gull glides past the window.', 'You watch the light change for a while.', 'Somewhere a dog is barking at a leaf.'])}`); }
     else if (t === 'fishTank') { g.toast(p, '🐠 The fish does a happy little loop.'); it.fed = 2; A.sfx('tick'); }
   }
   // ------------------------------------------------------------ decorating mode (p.build with home: true)
@@ -176,10 +208,11 @@ export class HomeDecor {
   // moves. Point at a placed piece to pick it up and move it ([tool]), copy it ([act]) or reglaze it ([up]).
   open(p) {
     const g = this.game;
-    if (p.loc !== 'home') { g.toast(p, 'Decorate from inside Brightwater House.'); return; }
+    if (p.loc !== this.id) { g.toast(p, 'Decorate from inside the house.'); return; }
+    if (!this.owned()) { g.toast(p, 'This house isn\'t yours yet – it\'s listed on Borneo.'); return; }
     if (p.dialog) g.dialogue.close(p); if (p.menuOpen) g.device.close(p);
     const last = this.data.last && this.data.last[p.slot];
-    p.build = { home: true, idx: Math.max(0, FURN_ORDER.indexOf(last)), rot: Math.round(p.yaw / STEP) * STEP, ci: 0, ghost: null, x: 0, z: 0, y: 0, wy: null, why: null, target: null, held: null, fine: !!this.data.fine };
+    p.build = { home: true, house: this.id, idx: Math.max(0, FURN_ORDER.indexOf(last)), rot: Math.round(p.yaw / STEP) * STEP, ci: 0, ghost: null, x: 0, z: 0, y: 0, wy: null, why: null, target: null, held: null, fine: !!this.data.fine };
     p.uiGrace = 0.25;
     this.makeGhost(p); g.audio.sfx('click');
     if (!this.data.seen) { this.data.seen = true; g.banner(p, '🛋️ Decorating', 'Place furniture anywhere in the house. Point at a piece to move it, copy it or reglaze it. Paintings snap to walls; vases and lamps go on tables.'); }
@@ -211,12 +244,12 @@ export class HomeDecor {
   }
   control(p, pressed) {
     const g = this.game, b = p.build, o = this.home.origin;
-    if (p.loc !== 'home') return this.close(p);
+    if (p.loc !== this.id) return this.close(p);
     if (pressed.back || pressed.menu) { this.close(p); g.toast(p, 'Done decorating.'); return; }
     if (pressed.lb || pressed.rb) { this.choose(p, (b.idx + (pressed.rb ? 1 : -1) + FURN_ORDER.length) % FURN_ORDER.length); g.audio.sfx('tick'); }
     const t = FURN_ORDER[b.idx], def = this.def(p);
     if (pressed.left || pressed.right) {
-      if (def.mount === 'wall') b.wy = clamp((b.wy ?? def.y) + (pressed.right ? -0.25 : 0.25), 0.9 + def.hh, DEF.h - 0.15 - def.hh);
+      if (def.mount === 'wall') b.wy = clamp((b.wy ?? def.y) + (pressed.right ? -0.25 : 0.25), 0.9 + def.hh, this.D.h - 0.15 - def.hh);
       else b.rot += pressed.right ? -this.step(p) : this.step(p);
       g.audio.sfx('tick');
     }
@@ -230,7 +263,7 @@ export class HomeDecor {
     b.y = 0; b.on = null;
     if (def.mount === 'wall') this.aimWall(p, def, px + fx * 1.6, pz + fz * 1.6);
     else if (def.mount === 'top') this.aimTop(p, def, px + fx * 1.0, pz + fz * 1.0);
-    else { const d = 1.0 + def.r; b.x = Math.round((px + fx * d) * 4) / 4; b.z = Math.round((pz + fz * d) * 4) / 4; }
+    else { const d = 1.0 + def.r, q = this.data.free ? 20 : 4; b.x = Math.round((px + fx * d) * q) / q; b.z = Math.round((pz + fz * d) * q) / q; }
     b.why = b.why0 || this.check(t, b.x, b.z, b.rot, b.held && b.held.rec, b.y, b.on);
     b.target = b.held ? null : this.pickTarget(p);
     b.ghost.position.set(b.x, b.y + (def.mount ? 0 : 0.02), b.z); b.ghost.rotation.y = b.rot;
@@ -245,14 +278,14 @@ export class HomeDecor {
   }
   /** Snap to the wall nearest the aim point: position along it, facing into the room. */
   aimWall(p, def, ax, az) {
-    const b = p.build, W2 = DEF.w / 2, D2 = DEF.d / 2;
+    const b = p.build, W2 = this.D.w / 2, D2 = this.D.d / 2;
     const walls = [['back', az + D2], ['front', D2 - az], ['left', ax + W2], ['right', W2 - ax]].sort((a, c) => a[1] - c[1]);
     const [side, dist] = walls[0], u = Math.round((side === 'left' || side === 'right' ? az : ax) * 4) / 4;
     b.side = side; b.u = u; b.y = b.wy ?? def.y; b.why0 = dist > 2.2 ? 'Face a wall' : null;
     if (side === 'back') { b.x = u; b.z = -D2 + 0.01; b.rot = 0; } else if (side === 'front') { b.x = u; b.z = D2 - 0.01; b.rot = Math.PI; }
     else if (side === 'left') { b.x = -W2 + 0.01; b.z = u; b.rot = Math.PI / 2; } else { b.x = W2 - 0.01; b.z = u; b.rot = -Math.PI / 2; }
   }
-  wallOf(rec) { const W2 = DEF.w / 2, D2 = DEF.d / 2; return Math.abs(rec.z + D2) < 0.1 ? ['back', rec.x] : Math.abs(rec.z - D2) < 0.1 ? ['front', rec.x] : Math.abs(rec.x + W2) < 0.1 ? ['left', rec.z] : ['right', rec.z]; }
+  wallOf(rec) { const W2 = this.D.w / 2, D2 = this.D.d / 2; return Math.abs(rec.z + D2) < 0.1 ? ['back', rec.x] : Math.abs(rec.z - D2) < 0.1 ? ['front', rec.x] : Math.abs(rec.x + W2) < 0.1 ? ['left', rec.z] : ['right', rec.z]; }
   /** Find the table, desk or dresser under the aim point and stand the piece on it. */
   aimTop(p, def, ax, az) {
     const b = p.build; let best = null, bd = 1e9, loc = null;
@@ -273,6 +306,7 @@ export class HomeDecor {
   check(t, x, z, rot, ignore, y = 0, on = null) {
     const g = this.game, def = FURNITURE[t], d = this.data, held = ignore && ignore.t === t;
     const have = d.stored[t] || 0;
+    if (!have && !held && def.borneo) return 'Order it on Borneo (use a computer)';
     if (!have && !held && g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
     if (!held && d.items.length >= MAX_ITEMS) return 'The house is full – store something first';
     if (def.mount === 'wall') return this.checkWall(def, x, z, ignore, y || def.y);
@@ -282,14 +316,14 @@ export class HomeDecor {
     }
     const c0 = Math.abs(Math.cos(rot)), s0 = Math.abs(Math.sin(rot));
     const ex = def.box ? c0 * def.box[0] + s0 * def.box[1] : def.r * 0.8, ez = def.box ? s0 * def.box[0] + c0 * def.box[1] : def.r * 0.8;
-    if (Math.abs(x) > DEF.w / 2 - ex - 0.05 || Math.abs(z) > DEF.d / 2 - ez - 0.05) return 'Against the wall';
-    if (!def.rug || t === 'petBed' || t === 'petBowl') for (const [cx, cz, cr] of KEEP_CLEAR) if (Math.hypot(x - cx, z - cz) < cr + def.r * 0.7) return cz > 4 ? 'Keep the doorway clear' : 'Keep that spot clear';
+    if (Math.abs(x) > this.D.w / 2 - ex - 0.05 || Math.abs(z) > this.D.d / 2 - ez - 0.05) return 'Against the wall';
+    if (!def.rug || t === 'petBed' || t === 'petBowl') for (const [cx, cz, cr] of this.keep) if (Math.hypot(x - cx, z - cz) < cr + def.r * 0.7) return cz > this.D.d / 2 - 2 ? 'Keep the doorway clear' : 'Keep that spot clear';
     if (def.rug) {
       if (t === 'petBed' || t === 'petBowl') for (const it of this.items.values()) if (it.rec !== ignore && (it.rec.t === 'petBed' || it.rec.t === 'petBowl') && Math.hypot(it.rec.x - x, it.rec.z - z) < (def.r + it.def.r) * 0.8) return 'Too close to the other one';
       return null; // rugs go under things
     }
     const o = this.home.origin, r = def.r * 0.75;
-    for (const c of g.world.col.near(o.x + x, o.z + z, r + 4, 'home')) {
+    for (const c of g.world.col.near(o.x + x, o.z + z, r + 4, this.id)) {
       if (c.homeFurn) continue;
       const wx = o.x + x, wz = o.z + z;
       if (c.type === 'circle') { if (Math.hypot(wx - c.x, wz - c.z) < c.r + r) return 'Something is in the way'; continue; }
@@ -298,16 +332,16 @@ export class HomeDecor {
       if (Math.hypot(ex2, ez2) < r && c.y1 < 4) return 'Something is in the way';
     }
     for (const it of this.items.values()) if (it.rec !== ignore && !it.def.rug && !it.def.mount && Math.hypot(it.rec.x - x, it.rec.z - z) < (def.r + it.def.r) * 0.72) return `Too close to the ${it.def.name.toLowerCase()}`;
-    for (const q of g.players) if (q && q.loc === 'home' && Math.hypot(q.pos.x - o.x - x, q.pos.z - o.z - z) < def.r * 0.7 + 0.3) return 'Step back a little';
+    for (const q of g.players) if (q && q.loc === this.id && Math.hypot(q.pos.x - o.x - x, q.pos.z - o.z - z) < def.r * 0.7 + 0.3) return 'Step back a little';
     return null;
   }
   checkWall(def, x, z, ignore, y) {
     const [side, u] = this.wallOf({ x, z }), lo = y - def.hh, hi = y + def.hh;
-    const len = side === 'left' || side === 'right' ? DEF.d / 2 : DEF.w / 2;
+    const len = side === 'left' || side === 'right' ? this.D.d / 2 : this.D.w / 2;
     if (Math.abs(u) > len - def.hw - 0.1) return 'Too close to the corner';
     if (side === 'front' && Math.abs(u) < 1.4 + def.hw) return 'Keep the doorway clear';
-    if ((side === 'left' || side === 'right') && lo < 2.9 && hi > 1.1) for (const wz of [-DEF.d / 4, DEF.d / 4]) if (Math.abs(u - wz) < 0.85 + def.hw) return 'That\'s a window';
-    if (side === 'back' && Math.abs(u + 4) < 0.6 + def.hw && lo < 2.6 && hi > 1.1) return 'Marguerite\'s painting hangs there';
+    if ((side === 'left' || side === 'right') && lo < 2.9 && hi > 1.1) for (const wz of [-this.D.d / 4, this.D.d / 4]) if (Math.abs(u - wz) < 0.85 + def.hw) return 'That\'s a window';
+    if (this.id === 'home' && side === 'back' && Math.abs(u + 4) < 0.6 + def.hw && lo < 2.6 && hi > 1.1) return 'Marguerite\'s painting hangs there';
     for (const it of this.items.values()) {
       if (it.rec === ignore || it.def.mount !== 'wall') continue;
       const [s2, u2] = this.wallOf(it.rec);
@@ -318,7 +352,7 @@ export class HomeDecor {
     const tx = side === 'left' || side === 'right' ? 0 : 1, tz = 1 - tx;
     for (let k = -1; k <= 1; k++) {
       const wx = o.x + x + nx * 0.35 + tx * k * def.hw, wz = o.z + z + nz * 0.35 + tz * k * def.hw;
-      for (const c of this.game.world.col.near(wx, wz, 3, 'home')) {
+      for (const c of this.game.world.col.near(wx, wz, 3, this.id)) {
         if (c.y1 <= lo || c.y1 > 4) continue;
         let inside;
         if (c.type === 'circle') inside = Math.hypot(wx - c.x, wz - c.z) < c.r + 0.1;
@@ -343,10 +377,11 @@ export class HomeDecor {
   place(p) {
     const g = this.game, b = p.build, t = FURN_ORDER[b.idx], def = FURNITURE[t], d = this.data;
     if (b.why) { g.toast(p, b.why); g.audio.sfx('bump', p.pos); return; }
-    let paid = 0, rec;
+    let paid = 0, rec, placedFromHeld = null;
     const rot = ((b.rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     if (b.held) { // put down the piece you're carrying, and anything that was standing on it
       const h = b.held; rec = h.rec; b.held = null;
+      placedFromHeld = { k: 'move', id: rec.id, orig: { ...h.orig }, kids: h.kids.map((k) => ({ ...k.rec })) };
       const dr = rot - h.orig.rot; Object.assign(rec, { x: b.x, z: b.z, rot, y: b.y || undefined, on: b.on || undefined, color: this.color(p) });
       d.items.push(rec);
       for (const k of h.kids) { const c = Math.cos(rot), s = Math.sin(rot); k.rec.x = rec.x + k.lx * c + k.lz * s; k.rec.z = rec.z - k.lx * s + k.lz * c; k.rec.rot += dr; d.items.push(k.rec); this.spawn(k.rec); }
@@ -356,6 +391,7 @@ export class HomeDecor {
       if (b.y) rec.y = b.y; if (b.on) rec.on = b.on;
       d.items.push(rec);
     }
+    this.hist.push(placedFromHeld || { k: 'place', id: rec.id, paid });
     const it = this.spawn(rec); it.obj.scale.setScalar(0.01); it.pop = 0;
     g.audio.sfx('build'); g.input.rumble(p.source, 0.2, 70); p.anim.play('interact', 0.4);
     g.toast(p, paid ? `${def.icon} ${def.name} placed · −${fmtMoney(paid)}` : `${def.icon} ${def.name} placed`, paid ? 'money' : undefined);
@@ -379,6 +415,7 @@ export class HomeDecor {
   unhold(p, restore) {
     const b = p.build, h = b.held, d = this.data; b.held = null;
     if (restore) { Object.assign(h.rec, h.orig); d.items.push(h.rec); this.spawn(h.rec); for (const k of h.kids) { d.items.push(k.rec); this.spawn(k.rec); } this.changed(h.rec.t); return this.items.get(h.rec.id); }
+    this.hist.push({ k: 'store', recs: [{ ...h.orig }, ...h.kids.map((k) => ({ ...k.rec }))] });
     for (const r of [h.rec, ...h.kids.map((k) => k.rec)]) d.stored[r.t] = (d.stored[r.t] || 0) + 1;
     this.changed(h.rec.t);
     return { def: FURNITURE[h.rec.t] };
@@ -390,6 +427,7 @@ export class HomeDecor {
   }
   store(p, it) {
     const g = this.game, d = this.data, gone = d.items.filter((r) => r === it.rec || r.on === it.rec.id);
+    this.hist.push({ k: 'store', recs: gone.map((r) => ({ ...r })) });
     d.items = d.items.filter((r) => !gone.includes(r));
     for (const r of gone) { this.despawn(r.id); d.stored[r.t] = (d.stored[r.t] || 0) + 1; }
     g.audio.sfx('pickup'); p.anim.play('interact', 0.4);
@@ -398,33 +436,61 @@ export class HomeDecor {
   }
   recolour(p, it) {
     const cols = it.def.colors, rec = it.rec;
+    this.hist.push({ k: 'paint', id: rec.id, color: rec.color });
     rec.color = cols[(cols.indexOf(rec.color) + 1) % cols.length];
     this.despawn(rec.id); this.spawn(rec);
     this.game.audio.sfx('tick'); p.anim.play('interact', 0.3);
     p.build.target = null;
   }
+  /** Step back through this visit's changes: placing, moving, storing and reglazing. */
+  undo(p) {
+    const g = this.game, d = this.data, h = this.hist.pop();
+    if (!h) { g.toast(p, 'Nothing to undo.'); return; }
+    const find = (id) => d.items.find((r) => r.id === id);
+    if (h.k === 'place') { const r = find(h.id); if (r) { d.items = d.items.filter((x) => x !== r && x.on !== r.id); this.despawn(r.id); if (h.paid) g.state.funds += h.paid; else d.stored[r.t] = (d.stored[r.t] || 0) + 1; } }
+    else if (h.k === 'move') { const r = find(h.id); if (r) { for (const k of h.kids) { const kr = find(k.id); if (kr) { this.despawn(kr.id); Object.assign(kr, k); this.spawn(kr); } } this.despawn(r.id); Object.assign(r, h.orig); this.spawn(r); } }
+    else if (h.k === 'paint') { const r = find(h.id); if (r) { r.color = h.color; this.despawn(r.id); this.spawn(r); } }
+    else if (h.k === 'store') { for (const r of h.recs) { if (!d.stored[r.t]) continue; d.stored[r.t]--; if (!d.stored[r.t]) delete d.stored[r.t]; d.items.push(r); this.spawn(r); } }
+    else if (h.k === 'surf') { d[h.key] = h.val; this.applySurfaces(); }
+    g.audio.sfx('tick'); g.toast(p, '↶ Undone'); this.changed('');
+  }
+  packAway(p) {
+    const g = this.game, d = this.data, n = d.items.length;
+    this.hist.push({ k: 'store', recs: d.items.map((r) => ({ ...r })) });
+    for (const r of d.items) { this.despawn(r.id); d.stored[r.t] = (d.stored[r.t] || 0) + 1; }
+    d.items = []; g.audio.sfx('pickup'); g.toast(p, `📦 ${n} pieces packed into storage – a blank canvas.`); this.changed('');
+  }
   changed(t) {
-    if (t === 'table') this.game.interiors.setDecor(this.game.state.property.decor);
+    if (t === 'table' && this.id === 'home') this.game.interiors.setDecor(this.game.state.property.decor);
     this.game.bus.emit('furnished', t);
   }
   catalogue(p, cat) {
     const g = this.game, b = p.build, d = this.data;
+    if (cat === undefined) this.packArm = false;
     const ci = cat ?? Math.max(0, CATS.findIndex(([c]) => c === this.def(p).cat));
     const [ck, cname] = CATS[ci];
     const turn = (k) => () => { g.audio.sfx('tick'); this.catalogue(p, (ci + k + CATS.length) % CATS.length); };
-    const cyc = (key, list, label, icon) => ({ label: `${icon} ${label}: ${d[key]}`, hint: 'Cycle through the glazes – it changes right away.', fn: () => { d[key] = list[(list.indexOf(d[key]) + 1) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); this.catalogue(p, ci); p.dialog.sel = ['wall', 'floor', 'trim'].indexOf(key) + 1; } });
+    const again = (key) => { this.catalogue(p, ci); const i = p.dialog.options.findIndex((o) => o.key === key); if (i >= 0) p.dialog.sel = i; };
+    const cyc = (key, list, label, icon, names) => ({ key, label: `${icon} ${label}: ${names ? names[d[key] || 'plain'].name : d[key]}`, hint: names ? 'Patterns you own (more on Borneo). The glaze above tints them.' : 'Cycle through the glazes – it changes right away.',
+      fn: () => { this.hist.push({ k: 'surf', key, val: d[key] }); d[key] = list[(list.indexOf(d[key] || 'plain') + 1) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); again(key); },
+      alt: () => { this.hist.push({ k: 'surf', key, val: d[key] }); d[key] = list[(list.indexOf(d[key] || 'plain') - 1 + list.length) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); again(key); } });
     const opts = [{ label: `◂ ${cname} ▸`, hint: '[left] [right] or choose to flip through the catalogue.', fn: turn(1), alt: turn(-1) }];
     FURN_ORDER.forEach((t, i) => {
       const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return;
-      opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : fmtMoney(f.cost)}`, hint: f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
+      opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : f.borneo ? `🛒 Borneo ${fmtMoney(f.cost)}` : fmtMoney(f.cost)}`, hint: f.borneo && !n ? 'Borneo exclusive – order it on a computer; it arrives in storage the next morning.' : f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
         fn: () => { g.dialogue.close(p); if (p.build) this.choose(p, i); } });
     });
-    opts.push(cyc('wall', WALLS, 'Walls', '🧱'), cyc('floor', FLOORS, 'Floor', '🪵'), cyc('trim', TRIMS, 'Trim', '🎨'));
-    opts.push({ label: `🔄 Turning: ${b.fine ? 'fine (15°)' : 'quarter (45°)'}`, hint: 'How far [left] [right] turns a piece.', fn: () => { b.fine = d.fine = !b.fine; g.audio.sfx('tick'); this.catalogue(p, ci); p.dialog.sel = p.dialog.options.length - 2; } });
+    const own = (this.game.state.borneo && this.game.state.borneo.patterns) || {};
+    const wallPats = ['plain', ...Object.keys(WALL_PATTERNS).filter((k) => own['w_' + k] || k === this.D.wallPat)], floorPats = ['plain', ...Object.keys(FLOOR_PATTERNS).filter((k) => own['f_' + k] || k === this.D.floorPat)];
+    opts.push(cyc('wall', WALLS, 'Walls', '🧱'), cyc('wallPat', wallPats, 'Wallpaper', '🌸', WALL_PATTERNS), cyc('floor', FLOORS, 'Floor', '🪵'), cyc('floorPat', floorPats, 'Floor pattern', '🔲', FLOOR_PATTERNS), cyc('trim', TRIMS, 'Trim', '🎨'));
+    opts.push({ key: 'undo', label: `↶ Undo${this.hist.length ? ` (${this.hist.length})` : ''}`, hint: 'Step back through this visit\'s changes.', fn: () => { this.undo(p); again('undo'); } });
+    opts.push({ key: 'turn', label: `🔄 Turning: ${b.fine ? 'fine (15°)' : 'quarter (45°)'}`, hint: 'How far [left] [right] turns a piece.', fn: () => { b.fine = d.fine = !b.fine; g.audio.sfx('tick'); again('turn'); } });
+    opts.push({ key: 'grid', label: `📐 Placement: ${d.free ? 'free (5 cm)' : 'grid (25 cm)'}`, hint: 'Snap floor pieces to a quarter-metre grid, or place them almost anywhere.', fn: () => { d.free = !d.free; g.audio.sfx('tick'); again('grid'); } });
+    opts.push({ key: 'pack', label: this.packArm ? '📦 Press again to pack EVERYTHING away' : '📦 Pack the room away', hint: 'Every piece goes into storage (free to place again). Undo brings it all back.', fn: () => { if (!this.packArm) { this.packArm = true; again('pack'); return; } this.packArm = false; this.packAway(p); again('pack'); } });
     opts.push({ label: 'Close', fn: () => g.dialogue.close(p) });
     const stored = Object.values(d.stored).reduce((a, v) => a + v, 0);
     const cur = opts.findIndex((o) => o.label.startsWith(`${this.def(p).icon} ${this.def(p).name} `));
-    p.dialog = { kind: 'shop', title: 'Furnish Brightwater', sub: `${d.items.length}/${MAX_ITEMS} pieces · ${stored} in storage · comfort +${this.comfortBonus()} · ${fmtMoney(g.state.funds)}`, text: 'Pick a piece to place, or repaint the room.', sel: cat === undefined && cur > 0 ? cur : 0, options: opts };
+    p.dialog = { kind: 'shop', title: `Furnish ${this.id === 'home' ? 'Brightwater' : this.D.name}`, sub: `${d.items.length}/${MAX_ITEMS} pieces · ${stored} in storage · comfort +${this.comfortBonus()} · ${fmtMoney(g.state.funds)}`, text: 'Pick a piece to place, or repaint the room.', sel: cat === undefined && cur > 0 ? cur : 0, options: opts };
   }
   hint(p) {
     const b = p.build, def = this.def(p), n = this.data.stored[FURN_ORDER[b.idx]] || 0;
@@ -435,7 +501,7 @@ export class HomeDecor {
     return `${head}<small>[swap] change · ${turn} · [up] glaze · [down] catalogue & paint · [back] done</small>`;
   }
   update(dt) {
-    const anyHome = this.game.players.some((p) => p && p.loc === 'home');
+    const anyHome = this.game.players.some((p) => p && p.loc === this.id);
     for (const it of this.items.values()) {
       if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
       if (anyHome && it.anim) for (const m of it.anim) {
@@ -452,6 +518,6 @@ export class HomeDecor {
       if (it.beat < 0) { const A = this.game.audio, n = (it.bar = ((it.bar || 0) + 1) % 12), root = [0, 0, 5, 7][Math.floor(n / 3) % 4]; it.beat = 0.42;
         A.tone(196 * 2 ** ((root + (n % 3 ? [4, 7][n % 3 - 1] : 0)) / 12), 0.5, { type: 'triangle', vol: n % 3 ? 0.03 : 0.05 }); }
     }
-    for (const p of this.game.players) if (p && p.build && p.build.home && (p.menuOpen || p.photo || p.loc !== 'home')) this.close(p);
+    for (const p of this.game.players) if (p && p.build && p.build.home && p.build.house === this.id && (p.menuOpen || p.photo || p.loc !== this.id)) this.close(p);
   }
 }

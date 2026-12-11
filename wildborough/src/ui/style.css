@@ -336,3 +336,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .boot i { width: 180px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent, #E9CF8E, transparent) -180px 0/180px 100% no-repeat, rgba(233, 207, 142, .2); animation: bootBar 1.2s linear infinite; }
 @keyframes bootBar { to { background-position: 180px 0, 0 0; } }
 @keyframes bootBob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+/* long option lists scroll inside the dialogue */
+.dlg-opts { max-height: min(46vh, 420px); overflow-y: auto; scrollbar-width: thin; }
+/* Borneo app: a leafy online shop look inside the dialogue panel */
+.dlg.theme-borneo { --pc: #2F7A55; background: linear-gradient(180deg, #F7FBF4, #E6F0DF) padding-box, linear-gradient(135deg, #9ED2A9, #2F7A55 45%, #CFE9C1 70%, #1F5A3E) border-box !important; }
+.dlg.theme-borneo .dlg-head { background: linear-gradient(180deg, #2F7A55, #1F5A3E); box-shadow: 0 0 0 2px #CFE9C1, 0 6px 12px var(--shadow); border-radius: 999px; padding: 5px 16px 5px 12px; }
+.dlg.theme-borneo .dlg-head b { font: 800 18px var(--sans); letter-spacing: -.02em; text-transform: lowercase; color: #F4FFF0; }
+.dlg.theme-borneo .dlg-head b::before { content: '🌿'; margin-right: 6px; font-size: 15px; }
+.dlg.theme-borneo .dlg-head span { color: #D7F5C8; font-weight: 700; }
+.dlg.theme-borneo .dlg-text { font: 600 14px/1.45 var(--sans); color: #234436; }
+.dlg.theme-borneo .dlg-opt.sel { background: linear-gradient(180deg, #3A9166, #2A6E4C); border-color: #9ED2A9; }
+.dlg.theme-borneo .dlg-opt.dis { opacity: .5; }
+.dlg.theme-borneo .dlg-hint { border-top-color: #B8D7AE; color: #4D6E5A; }

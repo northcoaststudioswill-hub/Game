@@ -214,7 +214,8 @@ export class Dialogue {
     const html = `<div class="dlg-head"><b>${esc(d.title)}</b><span>${d.sub || ''}</span></div><div class="dlg-text">${fmt(p.source, esc(d.text))}</div>
       <div class="dlg-opts">${d.options.map((o, i) => `<div class="dlg-opt ${i === d.sel ? 'sel' : ''} ${o.disabled ? 'dis' : ''}" data-i="${i}">${fmt(p.source, o.label)}</div>`).join('')}</div>
       <div class="dlg-hint">${d.options[d.sel] && d.options[d.sel].hint ? fmt(p.source, esc(d.options[d.sel].hint)) : fmt(p.source, '[jump] choose · [back] back' + (d.options.some((o) => o.alt) ? ' · [left] [right] change' : ''))}</div>`;
-    if (el._html !== html) { el._html = html; el.innerHTML = html; }
+    el.classList.toggle('theme-borneo', d.theme === 'borneo');
+    if (el._html !== html) { el._html = html; el.innerHTML = html; const s = el.querySelector('.dlg-opt.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
     el.classList.add('on');
   }
   layout(views, H) {

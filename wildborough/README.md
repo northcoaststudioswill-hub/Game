@@ -266,6 +266,29 @@ without pausing the other. One simulation runs the whole world.
 * **Enamel & Brass UI** (`ui/brand.js`, `ui/style.css`): crest-and-ribbon logo, brass-rimmed porcelain panels, navy
   enamel plates for headers and notices, a nameplate tab on dialogue, enamel tabs in the device, heart-shaped health.
   A boot screen shows the crest while the valley is generated. The title screen shows player cards and a short menu (developer tools are under Extras).
+* **Borneo** (`sim/borneo.js`): Marguerite's old computer sits in Brightwater House, and any computer you order works
+  the same way. Use it to open Borneo, the valley's online shop:
+  * **Shop**: every piece of furniture by category. ✨ Borneo exclusives (four-poster bed, corner sofa, window seat,
+    tiled fireplace, arcade cabinet, bar cart, monstera, lava lamp, neon sign, computer) can only be ordered here.
+  * **Deals**: three pieces a day at 30% off.
+  * **Styles**: unlock wallpapers (stripes, polka dots, damask, wainscot, tiles, leaves) and floor patterns (planks,
+    checker, herringbone, carpet, terrazzo).
+  * Orders arrive in that house's storage the next morning.
+  * **Sell**: list spare goods at 1.4× their shop value; buyers pay overnight.
+  * **Design gigs**: three client briefs every three days, such as "a reading nook with 2 bookshelves and a lamp". Furnish
+    any house you own to match, then deliver for the fee plus a five-star bonus.
+  * **Stays**: list a house you own for paying guests every night. The nightly rate and star rating come from how
+    varied and well furnished it is. Borneo tells you why a stay scored as it did.
+* **Homes for sale** (`sim/houses.js`, `data/houses.js`): bigger houses unlock as the story moves on:
+  * Seaview Cottage on the coast road (◈3,500, after Get Moving).
+  * Meadowlark Farmhouse in the western meadow (◈7,500, after Research).
+  * Hilltop Manor in the mountain foothills (◈15,000, after Calibration).
+
+  Each house has a FOR SALE sign and is open for viewing. Once you buy one, it has its own furniture, storage, paint,
+  patterns and a bed you can sleep in. Borneo can pin any listing on your map.
+* **Decorating tools**: undo for place, move, paint, store and surface changes; free placement (5 cm snapping); and
+  "Pack away everything", which asks you to press it a second time to confirm. Wallpaper and floor patterns cycle in
+  the decorate catalogue alongside colours.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -278,7 +301,8 @@ src/anim      procedural animator (foot IK, personalities, action layers, joint 
 src/world     data layout of the region, terrain, collision, world assembly, ground cover, ambient life, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
               kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie),
-              builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires)
+              builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
+              homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

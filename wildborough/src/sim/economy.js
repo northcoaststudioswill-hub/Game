@@ -263,6 +263,8 @@ export class Economy {
   }
   sleep(p) {
     const g = this.game, st = this.st;
+    if (g.houses) g.houses.sleptIn = p.loc;
+    const where = g.houses ? g.houses.name(p.loc) : 'Brightwater';
     const night = st.hour > 19 || st.hour < 5;
     const target = night ? 7 : st.hour + 3;
     let adv = night ? (st.hour > 19 ? 24 - st.hour + 7 : 7 - st.hour) : 3;
@@ -271,7 +273,7 @@ export class Economy {
     for (const q of g.players) if (q) q.rec.health = q.rec.maxHealth;
     const cf = g.comfort(), rested = night && cf >= 2;
     if (rested) for (const q of g.players) if (q) g.kitchen.buff(q, 'rested', Math.min(12, 4 + cf));
-    g.banner(null, night ? `Day ${st.day}` : 'Refreshed', night ? (rested ? `Morning at Brightwater. ☾ Well rested (${Math.min(12, 4 + cf)}h): hearts mend as you go.` : 'Morning at Brightwater.') : 'A good nap.'); g.saveNow(true);
+    g.banner(null, night ? `Day ${st.day}` : 'Refreshed', night ? (rested ? `Morning at ${where}. ☾ Well rested (${Math.min(12, 4 + cf)}h): hearts mend as you go.` : `Morning at ${where}.`) : 'A good nap.'); g.saveNow(true);
   }
   update(dt) {
     const h = Math.floor(this.st.hour);

@@ -25,6 +25,15 @@ export const INTERIORS = {
   hall: { name: 'Town Hall', w: 14, d: 10, h: 5, wall: 'ivory', floor: 'midnight', trim: 'mustard',
     furniture: [['counter', 0, -3.2, 0, { top: 'midnight', color: 'cream' }], ['painting', -4, -4.85, 0, { color: 'mustard' }], ['painting', 4, -4.85, 0, { color: 'moss' }], ['bench', -5, 2, Math.PI / 2, {}], ['bench', 5, 2, -Math.PI / 2, {}], ['plant', -6, -4, 0, {}], ['plant', 6, -4, 0, {}]],
     spots: { desk: [0, -2] } },
+  seaview: { name: 'Seaview Cottage', w: 16, d: 12, h: 4.4, wall: 'sky', floor: 'sand', trim: 'teal', house: true, wallPat: 'stripes', floorPat: 'planks',
+    furniture: [['bed', -6, -4.3, 0, { color: 'sky' }], ['bed', -3.4, -4.3, 0, { color: 'coral' }], ['sofa', 3.5, 1.5, Math.PI, { color: 'teal' }], ['rug', 3.5, 0, 0, { color: 'teal' }], ['lamp', 6.8, 4.6, 0, {}], ['plant', -7.1, 5.2, 0, {}]],
+    spots: { bed: [-4.7, -2.9] } },
+  meadow: { name: 'Meadowlark Farmhouse', w: 19, d: 14, h: 5, wall: 'butter', floor: 'honey', trim: 'moss', house: true, wallPat: 'wainscot', floorPat: 'planks',
+    furniture: [['bed', -7.5, -5.3, 0, { color: 'moss' }], ['bed', -4.9, -5.3, 0, { color: 'mustard' }], ['stove', -8.6, 3.5, Math.PI / 2, {}], ['table', 3, -1, 0, { color: 'honey' }], ['chair', 2, -1.8, 0.4, {}], ['chair', 4, -1.8, -0.4, {}], ['sofa', 5, 3, Math.PI, { color: 'sage' }], ['rug', 5, 1.6, 0, { color: 'moss' }], ['lamp', 8.6, 5.8, 0, {}], ['plant', -8.6, 6.2, 0, {}]],
+    spots: { bed: [-6.2, -3.9], stove: [-7.4, 3.5] } },
+  manor: { name: 'Hilltop Manor', w: 24, d: 16, h: 5.6, wall: 'ivory', floor: 'rust', trim: 'mustard', house: true, wallPat: 'damask', floorPat: 'herringbone',
+    furniture: [['bed', -10, -6.3, 0, { color: 'plum' }], ['bed', -7.4, -6.3, 0, { color: 'midnight' }], ['shelf', 9, -7.6, 0, {}], ['painting', 0, -7.85, 0, { color: 'plum' }], ['sofa', 4, 2, Math.PI, { color: 'plum' }], ['rug', 4, 0.5, 0, { color: 'plum' }], ['table', 4, -2, 0, { color: 'cream' }], ['lamp', 11, 7, 0, {}], ['lamp', -11, 7, 0, {}], ['plant', 11, -6.8, 0, {}]],
+    spots: { bed: [-8.7, -4.9] } },
   museum: { name: 'Marrow Archive', w: 14, d: 11, h: 5, wall: 'lilac', floor: 'midnight', trim: 'mustard',
     furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -5, 1, Math.PI / 2, {}], ['column', 5, 2, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
     spots: { desk: [0, -2.8], display: [5, 3.4] } },
@@ -44,16 +53,17 @@ export class Interiors {
     }
   }
   get(id) { return this.list[id]; }
-  isOpen(id) { const it = this.list[id]; if (!it) return false; const h = this.game.state.hour; return it.always || (h >= it.open[0] && h < it.open[1]); }
+  isOpen(id) { const it = this.list[id]; if (!it) return false; const h = this.game.state.hour; return it.always || it.def.house || (h >= it.open[0] && h < it.open[1]); }
   baseGround(loc) { const it = this.list[loc]; if (it) return it.floorY; return this.game.dungeon.baseGround(loc); }
   build(id, def, index) {
     const g = this.game;
     const ox = INTERIOR_ORIGIN[0] + index * 40, oz = INTERIOR_ORIGIN[2];
     const root = group(g.scene, { p: [ox, 0, oz], name: 'interior_' + id });
     const { w, d, h } = def;
-    const surf = { wall: [], floor: [], trim: [] };
+    const surf = { wall: [], floor: [], trim: [], lines: [] };
     surf.floor.push(part(root, roundedBox(w, 0.4, d, 0.1), M('wood', def.floor), { p: [0, -0.2, 0] }));
-    for (let k = 0; k < 6; k++) part(root, roundedBox(w - 0.4, 0.02, 0.06, 0.01), M('wood', 'clay'), { p: [0, 0.005, -d / 2 + (k + 0.5) * d / 6], cast: false });
+    surf.lines = [];
+    for (let k = 0; k < 6; k++) surf.lines.push(part(root, roundedBox(w - 0.4, 0.02, 0.06, 0.01), M('wood', 'clay'), { p: [0, 0.005, -d / 2 + (k + 0.5) * d / 6], cast: false }));
     const wallM = M('porcelain', def.wall), trimM = M('enamel', def.trim);
     const sides = { back: [], left: [], right: [], front: [], top: [] };
     const wall = (x, z, ww, dd, side) => { const m = part(root, roundedBox(ww, h, dd, 0.12), wallM, { p: [x, h / 2, z] }); m.castShadow = false; surf.wall.push(m); sides[side].push(m); };
@@ -80,7 +90,7 @@ export class Interiors {
     add({ type: 'box', x: 0, z: d / 2 + 1.4, hx: 1.6, hz: 0.6, y0: -2, y1: h + 1 });
     const fx = new THREE.Group(); root.add(fx);
     for (const [type, x, z, rot, cfg] of def.furniture) {
-      if (id === 'home' && ['sofa', 'rug', 'table', 'lamp', 'plant', 'chair'].includes(type)) continue; // arranged by HomeDecor
+      if ((id === 'home' || def.house) && ['sofa', 'rug', 'table', 'lamp', 'plant', 'chair'].includes(type)) continue; // arranged by HomeDecor
       const p = createProp(type, cfg); p.position.set(x, 0, z); p.rotation.y = rot; fx.add(p);
       const r = { bed: [0.85, 1.15, 0.7], sofa: [1.05, 0.5, 0.9], table: [0.75, 0.75, 0.85], shelf: [0.75, 0.25, 2], stove: [0.55, 0.4, 1], cabinet: [0.65, 0.35, 1.9], counter: [1.25, 0.4, 1.1], workbench: [1.15, 0.55, 1.1], board: [1.1, 0.3, 2.5], crate: [0.45, 0.45, 0.75], barrel: [0.45, 0.45, 0.95], researchDesk: [0.95, 0.5, 1.2], tablet: [0.8, 0.3, 2.3], column: [0.55, 0.55, 3] }[type];
       if (r) add({ type: 'box', x, z, hx: r[0], hz: r[1], rot, y0: -1, y1: r[2], walkable: type === 'crate' || type === 'bed' || type === 'table' });
