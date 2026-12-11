@@ -36,7 +36,7 @@ const ease = (u) => u * u * (3 - 2 * u);
 const V = (a) => new THREE.Vector3(...a);
 
 // poses for people who are not fighting: standing, kneeling, lying on the table, a hand raised
-function posesFor(c) {
+export function posesFor(c) {
   const J = c.J, ky = -J.thighR[1] * 0.42 + 0.045,   // knees on the floor, not in it
     lie = -(J.pelvis[1] - 0.13), u = (c.def?.height ?? 1.86) / 1.86, us = (v) => v.map(x => x * u);   // a child's reach is shorter
   const feet = { fR: { p: [-0.1, 0.086, 0], yaw: -7 }, fL: { p: [0.1, 0.086, 0.02], yaw: 7 } };

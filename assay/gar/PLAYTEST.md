@@ -14,6 +14,11 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 
 - **The room.** Walk Sorrel round his room and out along the fourth ring (WASD, or the stick). Stop by something and press **E** to look at it. Enter opens the ledger; then **Begin a run**.
 - **Eight memories from before**, opened from things in the room and the ring: the drawing (the First Fire), the riser by the engineer's door on the ring (Seren and the Line, played as Seren), the window on the ring (The Line, with the Night Tallyman's lamp to get past), the Watcher plaque (Lift Zero), the tin (Last Bell, the furnace), the lamp (the Table), the gloves (No Gloves, with Brand) and the hooked blade on the wall (The Seat Knife: hang your knife on the board, then hold the tongs while Brand forges). Enter for the next line, Esc to leave.
+- **The fourth ring, remembered.** The ring outside his door is empty at this hour. Eight things on it (his own door, Aldane's door, Dray's door, the bell plate, a lamp, Sable's stall, a window, the painted line) each give the nights he walked it as a clerk: stop by one and press **E** (X on a pad) for the next night it has not yet given. Most have a choice, and the **Noticed** meter at the top counts what the ring has seen him do.
+  - At Dray's door, the second night: put a hand on the pipe and press on the catch (four beats, then the catch) three times.
+  - **A door no clerk uses**, by the service stair at the far end, goes behind the painted line: three people to talk to, the valves, the stair. At the seized wheel: hold, let go, hold.
+  - **The Array board's copy of the Count**, on the low table in his room: give each ring's hoard to a tier (Enter or A cycles it) until all three tiers are met, then hold E (X) to write the last line in black.
+  - The ledger's left page shows how much of the ring has come back.
 - **A run** covers night one to day nineteen:
   - The Pairing, where Dorian's fight teaches the moves one at a time.
   - Camp on day three, walked: talk to House Violet (E near anyone), take the wood off Thorne (a bare-handed fight), hold E at the pump house, then light the fire with E E V E E V.
@@ -51,8 +56,9 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 9. Walk the room and the ring. Did you find all eight memories? Was it clear which things could be looked at?
 10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In Seren and the Line, was it clear where to go next each time? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
 11. Did anyone walk through anyone, or through a wall or a table? Note the memory and the moment.
-12. Listen. Did the music fit each place (the room, a memory, the Pairing, the camp, the war, the Ford)? Was any sound too loud, too quiet, missing or annoying after a while?
-13. Read the welcome note. Was anything on it unclear, and did the known-bugs list match what you saw?
+12. Walk the whole ring. Was it clear the people were remembered and not there? Did the choices read? Could you do the pipe, the wheel and the book without help?
+13. Listen. Did the music fit each place (the room, a memory, the Pairing, the camp, the war, the Ford)? Was any sound too loud, too quiet, missing or annoying after a while?
+14. Read the welcome note. Was anything on it unclear, and did the known-bugs list match what you saw?
 
 ## What to write down
 

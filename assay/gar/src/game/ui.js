@@ -456,7 +456,7 @@ export class UI {
   desk(show) {
     this.deskEl.classList.toggle('show', !!show); if (!show) { this.hubPrompt(null); return; }
     const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'the stick' : '<span class="k w">WASD</span>';
-    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door.</div>
+    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door. The things on the ring are nights he walked it.</div>
       <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
@@ -495,6 +495,7 @@ export class UI {
         <div class="lbl" style="margin-top:12px">Memories · ${got} of ${mems.length} back</div><hr class="rule">
         <div class="mems">${mems.map(m => `<span class="${m.on ? '' : 'no'}" title="${m.on ? m.text : 'Not yet recalled'}">${m.on ? m.name : 'Locked'}</span>`).join('')}</div>
         <p class="small">${mems.some(m => !m.on) ? 'In a run you pick memories to carry: each one changes how he fights. More unlock as you play.' : 'All of them have come back.'}</p>
+        ${h.ring ? `<div class="lbl" style="margin-top:12px">The fourth ring</div><hr class="rule"><p class="small" style="margin:4px 0">Nights remembered: <b>${h.ring.got} of ${h.ring.all}</b> · Noticed: <b>${h.ring.noticed} of ${h.ring.max}</b><br>Found: <b>${h.ring.finds.length} of ${h.ring.findsAll}</b>${h.ring.finds.length ? ' (' + h.ring.finds.join(', ') + ')' : ''}<br>The Array board's copy: <b>${h.ring.book ? 'carried across, in black' : 'open on the table'}</b></p>` : ''}
         <div class="lbl" style="margin-top:14px">The pages in a run</div>
         <table>${cal.filter(c => c[2]).map(([d, n]) => `<tr class="open"><td>${d}</td><td>${n}</td></tr>`).join('')}</table>
         ${cal.some(c => !c[2]) ? `<p class="small" style="opacity:.6;margin-top:-4px">Later pages (${cal.filter(c => !c[2]).map(c => c[1].replace(/^The /, '')).join(', ')}) are not in this build.</p>` : ''}

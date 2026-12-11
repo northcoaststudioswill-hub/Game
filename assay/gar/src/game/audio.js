@@ -113,6 +113,9 @@ export const Audio = {
       case 'catch': this.noise(t, 1.2, 0.35, 380, 0.6, 'lowpass'); this.sweep(t, 0.9, 0.2, 300, 2200, 0.8); this.tone(43, t + 0.1, 1.2, 'sine', 0.2, this.sfx, 36); break;
       case 'wheel': this.ring(t, 0.02, 0.15, 520 + Math.random() * 60); this.noise(t, 0.08, 0.12, 900, 4); break;
       case 'water': [57, 64, 69, 76].forEach((n, i) => this.tone(n, t + i * 0.11, 0.9, 'sine', 0.05)); this.noise(t, 1.2, 0.18, 900, 0.6, 'lowpass'); break;
+      case 'ring': for (let i = 0; i < (k | 0); i++) this.bell(69, t + i * 0.7, 0.1, 2.2, this.sfx); break;
+      case 'pulse': this.tone(52, t, 0.16, 'sine', 0.4, this.sfx, 38); this.noise(t, 0.05, 0.08, 300, 1, 'lowpass'); break;
+      case 'hitch': this.noise(t, 0.12, 0.1, 1800, 2, 'bandpass'); this.tone(46, t + 0.08, 0.1, 'sine', 0.12, this.sfx, 40); break;
       case 'bell': for (let i = 0; i < 3; i++) this.bell(74, t + i * 0.6, 0.08, 1.6, this.sfx); break;
     }
   },

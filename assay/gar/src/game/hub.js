@@ -12,7 +12,9 @@
 // wall are OURS. The room itself, its furniture and his dress are PROVISIONAL: canon does not describe them.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { buildCharacter } from '../char/builder.js';
+import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
+import { RING_CAST } from '../char/before.js';
+import { posesFor } from './recall.js';
 import { CLERK } from '../char/defs.js';
 import { Animator } from '../anim/animator.js';
 import { watcherTex } from '../world/before.js';
@@ -74,7 +76,7 @@ export function buildHub(renderer, opts = {}) {
 
   const stone = std('#4b443d', { roughness: 0.9 }), plaster = std('#8d8272', { roughness: 0.95 }), wood = std('#4a3222', { roughness: 0.7 }), dark = std('#2a1c14', { roughness: 0.6 });
   const brass = std('#b08a42', { roughness: 0.35, metalness: 0.9 }), paper = std('#e8dfc6', { roughness: 0.9 });
-  const white = std('#e4ded2', { roughness: 0.8 }), gilt = std('#c9a04a', { roughness: 0.3, metalness: 0.85 }), marble = std('#d8d2c6', { roughness: 0.45 });
+  const white = std('#e4ded2', { roughness: 0.8 }), gilt = std('#d9b25a', { roughness: 0.42, metalness: 0.3, emissive: '#2a1c06' }), marble = std('#d8d2c6', { roughness: 0.45 });
   const room = new THREE.Group(); scene.add(room);
   const zB = -2.3, xR = 2.6, doorZ = [-1.55, -0.55];
   // floor: flagstones in the room; the ring outside is pale stone
@@ -163,52 +165,133 @@ export function buildHub(renderer, opts = {}) {
   // a stool nobody sits on
   room.add(cyl(0.17, 0.17, 0.04, wood, -1.25, 0.62, 0.5)); for (let i = 0; i < 3; i++) { const a = i * 2.094; room.add(cyl(0.018, 0.022, 0.62, wood, -1.25 + Math.cos(a) * 0.13, 0.31, 0.5 + Math.sin(a) * 0.13)); }
 
+  // the Array board's own copy of the Count, on a low table with its own lamp (canon, bible v0.74: Kestrel brings it,
+  // the night before the Stair. That it lies on a table here is OURS)
+  const copyAt = [-1.7, 1.85];
+  { const ct = new THREE.Group(); ct.position.set(copyAt[0], 0, copyAt[1]); room.add(ct);
+    ct.add(box(0.9, 0.04, 0.55, wood, 0, 0.74, 0)); for (const [x, z] of [[-0.4, -0.22], [0.4, -0.22], [-0.4, 0.22], [0.4, 0.22]]) ct.add(box(0.04, 0.72, 0.04, wood, x, 0.36, z));
+    ct.add(box(0.5, 0.025, 0.36, std('#27323a', { roughness: 0.6 }), -0.08, 0.775, 0)); ct.add(box(0.23, 0.03, 0.33, paper, -0.2, 0.795, 0)); ct.add(box(0.23, 0.03, 0.33, paper, 0.04, 0.795, 0));
+    const pg = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.32), new THREE.MeshStandardMaterial({ map: pageTexture(21), roughness: 0.92 })); pg.rotation.x = -Math.PI / 2; pg.position.set(-0.2, 0.811, 0); ct.add(pg);
+    const pg2 = pg.clone(); pg2.position.x = 0.04; ct.add(pg2);
+    ct.add(box(0.012, 0.004, 0.3, std('#8e2a1e'), 0.09, 0.813, 0));                                        // one line in red
+    ct.add(cyl(0.035, 0.05, 0.05, brass, 0.33, 0.785, -0.12)); const fl2 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })); fl2.scale.y = 1.8; fl2.position.set(0.33, 0.85, -0.12); ct.add(fl2);
+    const cl = new THREE.PointLight('#ffad5c', 0.9, 2.6, 1.8); cl.position.set(0.33, 1.0, -0.12); ct.add(cl); }
+
   // ---------------------------------------------------------------- the fourth ring, outside his door
+  // Canon (bible v0.72; the old game's ring): eleven doors on the length he walks, his the last; a teal lamp between
+  // each; tall windows; the bell and its plate; Sable's stall; the painted line. At this hour, the night before the
+  // Stair, it is empty: Aldane's lamp is out, the stall is shuttered. The things on it open the nights he remembers.
   const ring = new THREE.Group(); scene.add(ring);
-  const x0 = xR + 0.3, x1 = 15.6, zF = -0.2, zc = (zB + zF) / 2;
+  const x0 = xR + 0.3, zF = 1.0, zc = (zB + zF) / 2, BAY = 2.7, D0 = 4.7, NDOOR = 10, x1 = D0 + NDOOR * BAY + 0.7;
+  const doorX = (i) => D0 + i * BAY, lampX = (i) => doorX(i) + 1.15, winX = (i) => doorX(i) + 1.95;
   { const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, zF - zB + 0.3), marble); fl.rotation.x = -Math.PI / 2; fl.position.set((x0 + x1) / 2, 0, zc + 0.15); fl.receiveShadow = true; ring.add(fl);
-    for (let x = x0 + 0.6; x < x1; x += 1.2) ring.add(box(0.01, 0.003, zF - zB, std('#bdb6aa'), x, 0.002, zc));
+    const joint = std('#bdb6aa'), inlay = std('#a9a294', { roughness: 0.5 });
+    for (let x = x0 + 0.45; x < x1; x += 0.9) ring.add(box(0.01, 0.003, zF - zB, joint, x, 0.002, zc));
+    for (const z of [zB + 0.42, zF - 0.3]) ring.add(box(x1 - x0, 0.003, 0.07, inlay, (x0 + x1) / 2, 0.003, z));
     ring.add(box(x1 - x0, 4.2, 0.2, white, (x0 + x1) / 2, 2.1, zB - 0.02));
     ring.add(box(x1 - x0, 0.14, 0.24, gilt, (x0 + x1) / 2, 3.2, zB + 0.1));               // the gilt string course
+    ring.add(box(x1 - x0, 0.05, 0.22, gilt, (x0 + x1) / 2, 0.98, zB + 0.09));              // a dado rail
     ring.add(box(x1 - x0, 0.08, 0.22, std('#cfc8bb'), (x0 + x1) / 2, 0.04, zB + 0.1));     // the skirting
-    ring.add(box(0.3, 4.2, zF - zB + 0.3, white, x1 + 0.15, 2.1, zc + 0.15)); }
+    ring.add(box(0.3, 4.2, zF - zB + 0.3, white, x1 + 0.15, 2.1, zc + 0.15));
+    for (let i = 0; i <= NDOOR; i++) { const x = doorX(i) - 0.75; if (x > x1 - 0.3) break; ring.add(box(0.16, 3.1, 0.1, white, x, 1.6, zB + 0.12)); ring.add(box(0.2, 0.08, 0.14, gilt, x, 3.12, zB + 0.13)); ring.add(box(0.2, 0.1, 0.14, std('#cfc8bb'), x, 0.1, zB + 0.13)); } }
   // the ochre line: from the service stair to every lamp and every door, and nowhere else
-  const ochre = std('#c48a2e', { roughness: 0.8 }), lineZ = -0.85, lw = 0.09;
+  const ochre = std('#c48a2e', { roughness: 0.8 }), lineZ = -0.6, lw = 0.09;
   ring.add(box(x1 - 0.4 - (xR - 0.5), 0.004, lw, ochre, (x1 - 0.4 + xR - 0.5) / 2, 0.004, lineZ));
   const spur = (x, z1) => ring.add(box(lw, 0.004, Math.abs(z1 - lineZ), ochre, x, 0.004, (z1 + lineZ) / 2));
-  // tall windows, gilt doors, a teal lamp between each
-  const tealLights = [];
-  const DOORS = [[4.7, 'aldane'], [8.6, 'dray'], [12.5, null]];
-  for (const [x, who] of DOORS) {
+  // a slate or a plate with words on it
+  const words = (lines, w, h, o = {}) => { const c = document.createElement('canvas'), k = 256 / w; c.width = 256; c.height = Math.round(h * k); const g = c.getContext('2d');
+    g.fillStyle = o.bg || '#24262a'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = o.fg || '#e8e2d2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((t, i) => { g.font = `${i ? 500 : 700} ${Math.round((i ? o.s2 || 0.16 : o.s1 || 0.26) * c.height)}px Georgia, serif`; g.fillText(t, c.width / 2, c.height * (i + 0.5 + (o.pad || 0)) / (lines.length + 2 * (o.pad || 0)), c.width - 16); });
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: o.rough ?? 0.8, metalness: o.metal ?? 0 })); };
+  // gilt doors, a slate by each, a teal lamp between each, tall windows
+  const tealLights = [], SLATES = { 0: ['ALDANE, M.', 'SECOND CLERK'], 2: ['DRAY, K.', 'ENGINEER · EAST MANIFOLD'] };
+  const BELL_BAY = 3, STALL_BAY = 5, WATCH_BAY = 8, SVC_X = doorX(9) + 2.2;
+  for (let i = 0; i < NDOOR; i++) {
+    const x = doorX(i);
     ring.add(box(1.0, 2.5, 0.06, gilt, x, 1.25, zB + 0.1)); ring.add(box(0.86, 2.36, 0.08, std('#e8e0cc', { roughness: 0.5 }), x, 1.2, zB + 0.12));
     for (const dy of [0.7, 1.7]) ring.add(box(0.66, 0.6, 0.02, gilt, x, dy, zB + 0.17));
     { const h = cyl(0.025, 0.025, 0.05, gilt, x + 0.33, 1.05, zB + 0.2); h.rotation.x = Math.PI / 2; ring.add(h); }
-    if (who === 'aldane') { const lit = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.02), new THREE.MeshBasicMaterial({ color: '#ffcf8a', toneMapped: false })); lit.position.set(x, 0.012, zB + 0.2); lit.rotation.x = -Math.PI / 2; ring.add(lit); const l = new THREE.PointLight('#ffc070', 0.6, 1.6, 2); l.position.set(x, 0.1, zB + 0.35); ring.add(l); }
-    if (who === 'dray') ring.add(box(0.02, 0.025, 0.004, std('#1a1612'), x + 0.33, 1.05, zB + 0.24));   // a thumbprint of grease on the handle
+    { const sl = SLATES[i] ? words(SLATES[i], 0.36, 0.13) : new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.13), std('#24262a')); sl.position.set(x - 0.72, 1.62, zB + 0.185); ring.add(sl); ring.add(box(0.4, 0.17, 0.02, gilt, x - 0.72, 1.62, zB + 0.17)); }
+    if (i === 2) ring.add(box(0.02, 0.025, 0.004, std('#1a1612'), x + 0.33, 1.05, zB + 0.24));   // a thumbprint of grease on the handle
     spur(x, zB + 0.2);
-  }
-  for (const x of [6.65, 10.55, 14.3]) {
-    const l = new THREE.Group(); l.position.set(x, 1.85, zB + 0.16); ring.add(l);
-    l.add(box(0.06, 0.3, 0.06, gilt, 0, -0.1, 0)); const g = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.2, 12), new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false })); g.position.set(0, 0.12, 0.05); l.add(g);
-    const pl = new THREE.PointLight('#4fd0c4', 3.2, 5.5, 1.6); pl.position.set(x, 1.95, zB + 0.5); ring.add(pl); tealLights.push(pl);
-    spur(x, zB + 0.2);
-  }
-  for (const x of [3.6, 7.6, 11.5]) {
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 2.6), new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false })); g.position.set(x, 1.85, zB + 0.09); ring.add(g);
-    ring.add(box(0.94, 0.06, 0.12, gilt, x, 0.52, zB + 0.12)); ring.add(box(0.94, 0.06, 0.12, gilt, x, 3.17, zB + 0.12));
+    // the lamp
+    { const lx = lampX(i), l = new THREE.Group(); l.position.set(lx, 1.95, zB + 0.16); ring.add(l);
+      l.add(box(0.06, 0.3, 0.06, gilt, 0, -0.1, 0)); const g = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.2, 12), new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false })); g.position.set(0, 0.12, 0.05); l.add(g);
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: '#4fd0c4', transparent: true, opacity: 0.13, depthWrite: false, toneMapped: false })); halo.position.set(0, 0.12, -0.03); l.add(halo);
+      if (i % 3 === 1 || i === 9) { const pl = new THREE.PointLight('#4fd0c4', 2.0, 8, 1.6); pl.position.set(lx, 2.05, zB + 0.6); ring.add(pl); tealLights.push(pl); }
+      spur(lx, zB + 0.2); }
+    // the window, where the bay has one
+    if (i !== BELL_BAY && i !== STALL_BAY && i !== WATCH_BAY && i !== 9) { const wx = winX(i);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 2.6), new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false })); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
+      ring.add(box(0.94, 0.06, 0.12, gilt, wx, 0.57, zB + 0.12)); ring.add(box(0.94, 0.06, 0.12, gilt, wx, 3.17, zB + 0.12)); ring.add(box(0.03, 2.6, 0.04, gilt, wx, 1.9, zB + 0.11)); }
   }
   spur(xR + 0.2, -1.05);   // and to his door
+  // his own slate, on the ring side: a dead boy's name, in gilt
+  { const sl = words(['SORREL, E.', 'CLERK OF THE COUNT'], 0.4, 0.14, { bg: '#c9a04a', fg: '#2a1c10', metal: 0.6, rough: 0.4 }); sl.rotation.y = Math.PI / 2; sl.position.set(xR + 0.305, 1.62, doorZ[1] + 0.36); ring.add(sl); }
+  // the bell on its bracket, and the plate under it
+  const bell = new THREE.Group(); { const bx = winX(BELL_BAY); bell.position.set(bx, 2.62, zB + 0.5); ring.add(bell);
+    ring.add(box(0.05, 0.05, 0.5, gilt, bx, 2.66, zB + 0.3)); ring.add(box(0.05, 0.3, 0.05, gilt, bx, 2.52, zB + 0.12));
+    const body = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.05, -0.02], [0.075, -0.1], [0.085, -0.2], [0.115, -0.27], [0.125, -0.3]].map(([r, y]) => new THREE.Vector2(r, y)), 20), gilt); body.material.side = THREE.DoubleSide; body.castShadow = true; bell.add(body);
+    bell.add(cyl(0.012, 0.012, 0.1, dark, 0, -0.26, 0)); bell.add(cyl(0.004, 0.004, 0.5, dark, 0, -0.5, 0));
+    const pl = words(['ONE · A CLERK', 'TWO · A HOUSE', 'THREE · A MARSHAL', ''], 0.5, 0.56, { bg: '#c9a04a', fg: '#2a1c10', metal: 0.7, rough: 0.35, s1: 0.11, s2: 0.11, pad: 0.4 }); pl.position.set(bx, 1.5, zB + 0.13); ring.add(pl); ring.add(box(0.56, 0.62, 0.03, std('#8a6a2a', { metalness: 0.8, roughness: 0.4 }), bx, 1.5, zB + 0.1)); }
+  // Sable's stall: a hatch in the wall, a counter, cold crates chalked F3. Shuttered at this hour
+  const stallX = lampX(STALL_BAY) + 0.4, stall = new THREE.Group(); stall.position.set(stallX, 0, zB); ring.add(stall);
+  const shutter = new THREE.Group(), greens = new THREE.Group(); stall.add(shutter, greens);
+  { const crate = std('#9a8a6a', { roughness: 0.9 }), leaf = [std('#3f6a3a', { roughness: 0.8 }), std('#5a8a3e', { roughness: 0.8 }), std('#7a3a4a', { roughness: 0.8 })];
+    stall.add(box(1.5, 1.5, 0.06, std('#17130f'), 0, 1.65, 0.1));                                       // the dark of the hatch
+    stall.add(box(1.62, 0.07, 0.14, wood, 0, 2.43, 0.14)); for (const sx of [-0.78, 0.78]) stall.add(box(0.07, 1.6, 0.14, wood, sx, 1.65, 0.14));
+    stall.add(box(1.6, 0.9, 0.5, wood, 0, 0.45, 0.36)); stall.add(box(1.7, 0.05, 0.6, dark, 0, 0.92, 0.38));   // the counter
+    for (const [cx, cz, ry] of [[-0.45, 0.4, 0.1], [0.2, 0.42, -0.06], [0.55, 0.36, 0.2]]) { const c = box(0.42, 0.2, 0.3, crate, cx, 1.05, cz); c.rotation.y = ry; stall.add(c);
+      const f3 = words(['F3'], 0.16, 0.1, { bg: '#9a8a6a', fg: '#f2ecdc', s1: 0.7 }); f3.position.set(cx, 1.05, cz + 0.156); f3.rotation.y = ry; stall.add(f3);
+      for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), leaf[(k + (cx > 0 ? 1 : 0)) % 3]); m.scale.set(1.2, 0.7 + rnd() * 0.5, 1); m.position.set(cx + (rnd() - 0.5) * 0.3, 1.17, cz + (rnd() - 0.5) * 0.18); greens.add(m); } }
+    stall.add(box(0.8, 0.08, 0.3, crate, -0.3, 0.06, 0.9)); stall.add(box(0.5, 0.3, 0.36, crate, 0.6, 0.15, 0.85));
+    const sl = words(['CHARD', 'KALE', 'SORREL'], 0.26, 0.32, { s1: 0.2, s2: 0.2, pad: 0.3 }); sl.position.set(0.62, 1.3, 0.62); sl.rotation.set(-0.25, -0.3, 0); greens.add(sl);
+    for (let k = 0; k < 9; k++) shutter.add(box(1.5, 0.15, 0.03, std(k % 2 ? '#8a775a' : '#7d6b50', { roughness: 0.8 }), 0, 0.98 + 0.075 + k * 0.16, 0.19));
+    const ch = words(['F3 · 4 · 9'], 0.5, 0.14, { bg: '#665741', fg: '#e8e2d2', s1: 0.5 }); ch.position.set(0.2, 1.7, 0.21); ch.rotation.z = -0.06; shutter.add(ch);
+    const sl2 = new THREE.PointLight('#ffc070', 0, 3.2, 1.6); sl2.position.set(0, 1.9, 0.5); stall.add(sl2); stall.lamp = sl2;
+    greens.visible = false; }
   // an air riser beside the engineer's door, worn bright at the height of a hand (canon, the fourth ring); the
   // memory it opens is the one his hand flat on a pipe always brings back
-  { const rm = std('#8a8478', { metalness: 0.6, roughness: 0.45 }); ring.add(cyl(0.07, 0.07, 3.2, rm, 9.4, 1.6, zB + 0.2, 14));
-    ring.add(cyl(0.074, 0.074, 0.16, std('#d8d0be', { metalness: 0.8, roughness: 0.2 }), 9.4, 1.1, zB + 0.2, 14));
-    for (const y of [0.3, 2.9]) ring.add(cyl(0.09, 0.09, 0.05, gilt, 9.4, y, zB + 0.2, 14)); }
+  const riserX = doorX(2) + 0.62;
+  { const rm = std('#8a8478', { metalness: 0.6, roughness: 0.45 }); ring.add(cyl(0.07, 0.07, 3.2, rm, riserX, 1.6, zB + 0.2, 14));
+    ring.add(cyl(0.074, 0.074, 0.16, std('#d8d0be', { metalness: 0.8, roughness: 0.2 }), riserX, 1.1, zB + 0.2, 14));
+    for (const y of [0.3, 2.9]) ring.add(cyl(0.09, 0.09, 0.05, gilt, riserX, y, zB + 0.2, 14)); }
   // the Watcher in gilt on the ring wall: the Authority's eye, the same one that was over Ashgate (OURS: that one hangs here)
-  { const pl = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), new THREE.MeshStandardMaterial({ map: watcherTex('#e8e2d4', '#b08830'), roughness: 0.35, metalness: 0.5 })); pl.position.set(13.45, 1.75, zB + 0.13); ring.add(pl);
+  const watchX = winX(WATCH_BAY);
+  { const pl = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), new THREE.MeshStandardMaterial({ map: watcherTex('#e8e2d4', '#b08830'), roughness: 0.35, metalness: 0.5 })); pl.position.set(watchX, 1.85, zB + 0.13); ring.add(pl);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.02, 8, 48), gilt); rim.position.copy(pl.position); ring.add(rim); }
-  // the service stair at the far end: a dark opening, steps going down
-  ring.add(box(0.1, 2.4, 1.0, std('#14100c'), x1 - 0.02, 1.2, -1.3));
-  for (let i = 0; i < 4; i++) ring.add(box(0.35, 0.05, 0.9, std('#6a6258'), x1 - 0.25 - i * 0.0, -0.02 - i * 0.18, -1.3));
+  // the service stair at the far end: a dark opening, steps going down. Beside it, a door no clerk uses
+  ring.add(box(0.1, 2.4, 1.0, std('#14100c'), x1 - 0.02, 1.2, -0.9));
+  for (let i = 0; i < 4; i++) ring.add(box(0.35, 0.05, 0.9, std('#6a6258'), x1 - 0.25, -0.02 - i * 0.18, -0.9));
+  ring.add(box(0.84, 2.1, 0.07, std('#6a5a48', { roughness: 0.85 }), SVC_X, 1.05, zB + 0.11)); ring.add(box(0.92, 0.06, 0.09, std('#4a3e32'), SVC_X, 2.13, zB + 0.11)); spur(SVC_X, zB + 0.2);
+
+  // ---------------------------------------------------------------- behind the painted line: the service landing
+  // Canon (bible v0.73): a door no clerk uses, a line painted across the floor, and on the far side the Spire's own
+  // valves: twelve wheels on that landing, a gauge over each, the same foundry mark as Bank Seven. The stair goes
+  // down the outside of the Spire from here. The layout is OURS.
+  const land = new THREE.Group(); scene.add(land);
+  const Lx0 = 40, Lx1 = 52.6, wheelX = (k) => 44.2 + k * 0.6, SEIZED = 3, wheels = [];
+  { const lst = std('#3a3840', { roughness: 0.92 }), lfl = std('#34323a', { roughness: 0.95 }), iron = std('#4a4a50', { metalness: 0.7, roughness: 0.5 }), red = std('#7a2a22', { metalness: 0.5, roughness: 0.5 });
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(Lx1 - Lx0, zF - zB + 0.3), lfl); fl.rotation.x = -Math.PI / 2; fl.position.set((Lx0 + Lx1) / 2, 0, zc + 0.15); fl.receiveShadow = true; land.add(fl);
+    for (let x = Lx0 + 0.5; x < Lx1; x += 1.0) land.add(box(0.012, 0.003, zF - zB, std('#1e1c22'), x, 0.002, zc));
+    land.add(box(Lx1 - Lx0, 4.2, 0.2, lst, (Lx0 + Lx1) / 2, 2.1, zB - 0.02)); land.add(box(0.3, 4.2, zF - zB + 0.3, lst, Lx0 - 0.15, 2.1, zc + 0.15)); land.add(box(0.3, 4.2, zF - zB + 0.3, lst, Lx1 + 0.15, 2.1, zc + 0.15));
+    land.add(box(0.84, 2.1, 0.07, std('#6a5a48', { roughness: 0.85 }), Lx0 + 0.95, 1.05, zB + 0.11));          // the door back to the ring
+    land.add(box(0.14, 0.004, zF - zB, std('#e8dcc0', { roughness: 0.7 }), Lx0 + 1.9, 0.004, zc)); land.add(box(0.05, 0.004, zF - zB, ochre, Lx0 + 2.0, 0.0045, zc));   // the line across
+    land.add(box(Lx1 - 0.3 - (Lx0 + 2.0), 0.004, lw, ochre, (Lx1 - 0.3 + Lx0 + 2.0) / 2, 0.004, lineZ));
+    land.add(cyl(0.06, 0.06, Lx1 - Lx0 - 4, iron, (wheelX(0) + wheelX(11)) / 2, 2.75, zB + 0.2, 10).rotateZ(Math.PI / 2));   // the main, overhead
+    for (let k = 0; k < 12; k++) { const x = wheelX(k);
+      land.add(cyl(0.04, 0.04, 2.75, iron, x, 1.375, zB + 0.2, 10)); land.add(box(0.2, 0.26, 0.2, iron, x, 1.15, zB + 0.22));
+      const w = new THREE.Group(); w.position.set(x, 1.15, zB + 0.37); land.add(w); wheels.push(w);
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.014, 8, 24), k === SEIZED ? red : iron); t.castShadow = true; w.add(t);
+      for (let q = 0; q < 2; q++) { const sp = box(0.24, 0.016, 0.014, k === SEIZED ? red : iron, 0, 0, 0); sp.rotation.z = q * Math.PI / 2; w.add(sp); }
+      const g = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), std('#d8d0be', { roughness: 0.5 })); g.position.set(x, 1.72, zB + 0.25); land.add(g);
+      const nd = box(0.004, 0.05, 0.004, std('#1a1612'), x, 1.735, zB + 0.255); nd.rotation.z = k === SEIZED ? -0.9 : (rnd() - 0.5) * 0.5; land.add(nd); if (k === SEIZED) land.needle = nd; }
+    for (const [x, on] of [[Lx0 + 3.0, 1], [48.4, 0], [Lx1 - 1.3, 1]]) { land.add(box(0.05, 0.22, 0.05, iron, x, 2.05, zB + 0.15));
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffc880', toneMapped: false })); g.position.set(x, 2.2, zB + 0.2); land.add(g);
+      if (on) { const pl = new THREE.PointLight('#ffb060', 6.5, 9, 1.4); pl.position.set(x, 2.2, zB + 0.6); land.add(pl); } }
+    land.add(box(0.1, 2.5, 1.2, std('#0c0e14'), Lx1 - 0.02, 1.25, -0.9)); for (let i = 0; i < 4; i++) land.add(box(0.4, 0.05, 1.1, std('#2a2830'), Lx1 - 0.3, -0.02 - i * 0.18, -0.9));
+    const cold = new THREE.PointLight('#7a9ad8', 1.6, 6, 1.6); cold.position.set(Lx1 - 0.6, 1.4, -0.9); land.add(cold); }
 
   // light: the lamp from the front, night through the window from behind
   const moon = new THREE.DirectionalLight('#8ea6dc', 1.5); moon.position.set(-1.6, 3.2, -3.4); moon.target.position.set(0, 1.1, 0.2);
@@ -216,7 +299,7 @@ export function buildHub(renderer, opts = {}) {
   scene.add(moon, moon.target);
   const key = new THREE.SpotLight('#ffb068', 16, 6, 0.9, 0.7, 1.6); key.position.set(0.86, 1.36, 0.86); key.target.position.set(0, 1.5, 0.05); scene.add(key, key.target);
   scene.add(new THREE.HemisphereLight('#2c3856', '#1c130d', 0.5));
-  const ringFill = new THREE.PointLight('#cfd8e8', 1.2, 9, 1.5); ringFill.position.set(9, 3.4, -0.4); scene.add(ringFill);
+  const ringFill = new THREE.PointLight('#fff0dc', 5.5, 13, 1.3); ringFill.position.set(9, 3.3, 1.8); scene.add(ringFill);
   // dust in the lamplight
   const motes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffd9a8', size: 0.012, transparent: true, opacity: 0.5, depthWrite: false }));
   { const P = []; for (let i = 0; i < 70; i++) P.push(0.5 + (rnd() - 0.5) * 1.6, 0.9 + rnd() * 1.2, 0.5 + (rnd() - 0.5) * 1.4); motes.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); }
@@ -250,8 +333,9 @@ export function buildHub(renderer, opts = {}) {
   const inRoom = (x, z) => x > -2.3 && x < xR - 0.25 && z > zB + 0.35 && z < 2.5;
   const inDoor = (x, z) => x >= xR - 0.3 && x <= x0 + 0.3 && z > doorZ[0] + 0.22 && z < doorZ[1] - 0.22;
   const inRing = (x, z) => x > x0 - 0.05 && x < x1 - 0.35 && z > zB + 0.35 && z < zF - 0.05;
-  const BLOCK = [[-0.5, 0.3, 0.5, 0.75], [0.62, 0.5, 0.86, 0.75], [-1.42, 0.33, -1.08, 0.67], [0.85, -2.25, 1.85, -1.65], [-2.3, -2.3, -1.95, 0.25]];
-  const free = (x, z) => (inRoom(x, z) || inDoor(x, z) || inRing(x, z)) && !BLOCK.some(([a, b, c2, d]) => x > a - 0.22 && x < c2 + 0.22 && z > b - 0.22 && z < d + 0.22);
+  const inLand = (x, z) => x > Lx0 + 0.35 && x < Lx1 - 0.4 && z > zB + 0.5 && z < zF - 0.05;
+  const BLOCK = [[-0.5, 0.3, 0.5, 0.75], [0.62, 0.5, 0.86, 0.75], [-1.42, 0.33, -1.08, 0.67], [0.85, -2.25, 1.85, -1.65], [-2.3, -2.3, -1.95, 0.25], [copyAt[0] - 0.45, copyAt[1] - 0.28, copyAt[0] + 0.45, copyAt[1] + 0.28], [stallX - 0.85, zB, stallX + 0.85, zB + 0.95]];
+  const free = (x, z) => (inRoom(x, z) || inDoor(x, z) || inRing(x, z) || inLand(x, z)) && !people.some(q => { if (!q.on) return false; const r = q.c.root.position, d = Math.hypot(r.x - x, r.z - z); return d < 0.5 && d < Math.hypot(r.x - pos.x, r.z - pos.z); }) && !BLOCK.some(([a, b, c2, d]) => x > a - 0.22 && x < c2 + 0.22 && z > b - 0.22 && z < d + 0.22);
   // the things he can stop at: where he stands, which way he faces, what it is
   const SPOTS = [
     { id: 'desk', at: [0, 0.02], face: 0, label: 'The Count', verb: 'Open the ledger', look: pageAt },
@@ -260,12 +344,30 @@ export function buildHub(renderer, opts = {}) {
     { id: 'lamp', at: [1.3, 0.62], face: -Math.PI / 2, label: 'The lamp', verb: 'Remember', look: new THREE.Vector3(0.74, 1.1, 0.62), memory: 'table' },
     { id: 'gloves', at: [1.35, -1.3], face: Math.PI, label: 'His gloves, palms up', verb: 'Remember', look: new THREE.Vector3(1.35, 0.79, -1.9), memory: 'nogloves' },
     { id: 'blade', at: [1.95, 1.55], face: Math.PI / 2, label: 'The blade with the hook', verb: 'Remember', look: new THREE.Vector3(xR, 1.43, 1.55), memory: 'seatknife' },
-    { id: 'window', at: [7.6, -1.55], face: Math.PI, label: 'The window on the lower rings', verb: 'Remember', look: new THREE.Vector3(7.6, 1.5, zB), memory: 'theline' },
-    { id: 'watcher', at: [13.45, -1.55], face: Math.PI, label: 'The Watcher, in gilt', verb: 'Remember', look: new THREE.Vector3(13.45, 1.75, zB), memory: 'liftzero' },
-    { id: 'riser', at: [9.4, -1.5], face: Math.PI, label: 'The riser by the engineer\'s door', verb: 'Remember', look: new THREE.Vector3(9.4, 1.1, zB + 0.2), memory: 'serenline' },
-    { id: 'aldane', at: [4.7, -1.45], face: Math.PI, label: 'Maren Aldane, Second Clerk', note: 'Her lamp is lit. It always is.', look: new THREE.Vector3(4.7, 1.4, zB) },
-    { id: 'stair', at: [14.9, -1.3], face: Math.PI / 2, label: 'The service stair', note: 'The porters walk the line from here. A porter who steps off it loses a day of air.', look: new THREE.Vector3(15.6, 0.8, -1.3) },
+    { id: 'copy', at: [copyAt[0], copyAt[1] - 0.62], face: 0, label: "The Array board's copy of the Count", verb: 'Carry the days across', look: new THREE.Vector3(copyAt[0], 0.8, copyAt[1]), book: true },
+    { id: 'window', at: [winX(1), -1.55], face: Math.PI, label: 'The window on the lower rings', verb: 'Remember', look: new THREE.Vector3(winX(1), 1.5, zB), memory: 'theline' },
+    { id: 'watcher', at: [watchX, -1.55], face: Math.PI, label: 'The Watcher, in gilt', verb: 'Remember', look: new THREE.Vector3(watchX, 1.85, zB), memory: 'liftzero' },
+    { id: 'riser', at: [riserX + 0.1, -1.45], face: Math.PI, label: 'The riser by the engineer\'s door', verb: 'Remember', look: new THREE.Vector3(riserX, 1.1, zB + 0.2), memory: 'serenline' },
+    // the ring as it was: each of these gives the next night it has not yet given
+    { id: 'mine', at: [xR + 0.95, -1.05], face: -Math.PI / 2, label: 'A door: Sorrel, E.', verb: 'Remember', look: new THREE.Vector3(xR + 0.3, 1.6, -0.7), ring: 'mine' },
+    { id: 'aldane', at: [doorX(0), -1.45], face: Math.PI, label: 'A door: Aldane, M.', verb: 'Remember', look: new THREE.Vector3(doorX(0), 1.5, zB), ring: 'aldane' },
+    { id: 'dray', at: [doorX(2) - 0.25, -1.45], face: Math.PI, label: 'A door: Dray, K.', verb: 'Remember', look: new THREE.Vector3(doorX(2), 1.5, zB), ring: 'dray' },
+    { id: 'bellp', at: [winX(BELL_BAY), -1.4], face: Math.PI, label: 'The bell plate', verb: 'Remember', look: new THREE.Vector3(winX(BELL_BAY), 1.6, zB), ring: 'bellp' },
+    { id: 'lampc', at: [lampX(4), -1.0], face: Math.PI, label: 'A lamp across the ring', verb: 'Remember', look: new THREE.Vector3(lampX(4), 2.0, zB), ring: 'lampc' },
+    { id: 'stall', at: [stallX, zB + 1.3], face: Math.PI, label: "Sable's stall", verb: 'Remember', look: new THREE.Vector3(stallX, 1.4, zB + 0.3), ring: 'stall' },
+    { id: 'sky', at: [winX(6), -1.5], face: Math.PI, label: 'A window', verb: 'Remember', look: new THREE.Vector3(winX(6), 2.2, zB), ring: 'sky' },
+    { id: 'line', at: [doorX(7) + 0.6, lineZ + 0.55], face: Math.PI, label: 'The painted line', verb: 'Remember', look: new THREE.Vector3(doorX(7) + 0.6, 0, lineZ), ring: 'line' },
+    { id: 'svcdoor', at: [SVC_X, -1.45], face: Math.PI, label: 'A door no clerk uses', verb: 'Remember', look: new THREE.Vector3(SVC_X, 1.4, zB), svc: 'enter' },
+    { id: 'stair', at: [x1 - 0.75, -0.9], face: Math.PI / 2, label: 'The service stair', note: 'Nine hundred steps, with the line down the middle of every one.', look: new THREE.Vector3(x1, 0.8, -0.9) },
+    // behind the painted line, while he remembers it
+    { id: 'svcwheel', at: [wheelX(SEIZED) - 0.55, -1.4], face: Math.PI, label: 'A valve hand at a seized wheel', verb: 'Talk', look: new THREE.Vector3(wheelX(SEIZED), 1.2, zB), svc: 'wheel' },
+    { id: 'svcplates', at: [Lx0 + 2.9, 0.1], face: -Math.PI / 2, label: 'A woman with plates', verb: 'Talk', look: new THREE.Vector3(Lx0 + 2.3, 1.4, 0.3), svc: 'plates' },
+    { id: 'svctrim', at: [Lx1 - 1.9, -1.4], face: Math.PI / 2, label: 'A lamp trimmer', verb: 'Talk', look: new THREE.Vector3(Lx1 - 1.3, 2.0, zB), svc: 'trimmer' },
+    { id: 'svcbank', at: [wheelX(8), -1.4], face: Math.PI, label: "The Spire's own valves", verb: 'Look', look: new THREE.Vector3(wheelX(8), 1.4, zB), svc: 'bank' },
+    { id: 'svcstairs', at: [Lx1 - 0.85, -0.6], face: Math.PI / 2, label: 'The service stair', verb: 'Look down', look: new THREE.Vector3(Lx1, 0.4, -0.9), svc: 'stairs' },
+    { id: 'svcback', at: [Lx0 + 0.95, -1.4], face: Math.PI, label: 'The door to the ring', verb: 'Go back', look: new THREE.Vector3(Lx0 + 0.95, 1.4, zB), svc: 'back' },
   ];
+  for (const q of SPOTS) if (q.svc && q.svc !== 'enter') q.hide = () => !svcOn;
   // camera: follows him, from the open side of the set; leans in to the book when it is open
   const book0 = [[0.95, 1.6, 1.75], [-0.1, 1.3, 0.3]];
   const camPos = new THREE.Vector3(1.3, 2.7, 4.4), camAt = new THREE.Vector3(0, 1.0, 0);
@@ -275,16 +377,35 @@ export function buildHub(renderer, opts = {}) {
     if (mode === 'book' || mode === 'desk') { p.set(...(lean > 0.5 ? book0[0] : [1.5, 1.52, 2.55])); a.set(...(lean > 0.5 ? book0[1] : [-0.12, 1.28, 0.2])); return; }
     const inR = pos.x > xR - 0.2;
     const fx = inR ? pos.x : Math.max(-1.0, Math.min(1.4, pos.x * 0.6));
-    p.set(fx + (inR ? 0 : 0.6), inR ? 2.3 : 2.75, inR ? 2.9 : Math.max(2.6, pos.z + 3.4));
-    a.set(inR ? pos.x : fx * 0.8 + pos.x * 0.2, 1.05, inR ? -1.1 : Math.min(pos.z, 0.6) - 0.4);
+    if (inR && talkAt) { const mx = (pos.x + talkAt.x) / 2; p.set(mx + 0.6, 1.75, Math.max(pos.z, talkAt.z) + 4.1); a.set(mx, 1.3, Math.min(pos.z, talkAt.z) - 0.2); return; }
+    const cx = inR ? Math.max(pos.x < Lx0 - 2 ? x0 + 1.2 : Lx0 + 2.6, Math.min(pos.x < Lx0 - 2 ? x1 - 2.4 : Lx1 - 2.6, pos.x)) : 0;
+    p.set(inR ? cx : fx + 0.6, inR ? 2.3 : 2.75, inR ? 6.6 : Math.max(2.6, pos.z + 3.4));
+    a.set(inR ? cx * 0.25 + pos.x * 0.75 : fx * 0.8 + pos.x * 0.2, inR ? 1.5 : 1.05, inR ? -1.2 : Math.min(pos.z, 0.6) - 0.4);
   };
   const tmpP = new THREE.Vector3(), tmpA = new THREE.Vector3();
+  // ---------------------------------------------------------------- the people he remembers on the ring
+  // Built the first time each is wanted, kept, and hidden between nights.
+  const people = [], byWho = new Map(); let talkAt = null, svcOn = false, bellT = 0, bellN = 0, bowed = false;
+  const FACE = { wall: Math.PI, 'wall-': 0, ring: Math.PI / 2, 'ring-': -Math.PI / 2 };
+  async function person(who) {
+    let q = byWho.get(who); if (q) return q;
+    const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.8 }, 30);
+    scene.add(pc.root); pc.root.visible = false;
+    const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
+    pc.expr?.ready([pc.def.rest || 'mask']);
+    const P = posesFor(pc);
+    P.clerk = { ...P.tall, R: WALK.R, L: WALK.L, gripR: 0.4, gripL: 0.4 }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
+    P.palm = { ...P.stand, spine: [4, 0, 0], R: { p: [-0.16, -0.08, 0.42], aim: n([0, 0.2, 1]), up: n([0, 1, -0.2]), pole: [-0.7, -0.5, 0] }, gripR: 0.02 };
+    P.work = { ...P.stand, spine: [10, 0, 0], head: [8, 0, 0], R: { p: [-0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [-0.7, -0.5, 0] }, L: { p: [0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [0.7, -0.5, 0] }, gripR: 0.8, gripL: 0.8 };
+    q = { who, c: pc, an: pa, P, on: false }; people.push(q); byWho.set(who, q); return q;
+  }
+  const setPose = (q, pose) => { const free = pose === 'kneel', P = q.P[free ? 'bowed' : pose] || q.P.stand; if (free) q.an.override = P; else { q.an.override = null; q.an.guard = P; q.an.pose = P; } q.an.force = true; if (!free) q.an.replant(); q.pose = pose; };
   const hub = {
     scene, camera, clerk: c, anim: an, spots: SPOTS,
     get near() { return near; }, get mode() { return mode; },
     // into the room at the desk, as before; walking starts on the first press
     enter(at) {
-      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null;
+      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; svcOn = false; hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
       const sp = at && SPOTS.find(q => q.id === at);
       if (sp) { pos.set(sp.at[0], 0, sp.at[1]); facing = sp.face + Math.PI; mode = 'walk'; an.guard = WALK; an.look = null; }
       else { pos.set(0, 0, 0); facing = 0; an.guard = DESK; an.look = pageAt.clone(); }
@@ -297,7 +418,7 @@ export function buildHub(renderer, opts = {}) {
       if (mode === 'book') return;
       const len = Math.min(1, m.length());
       if (mode === 'desk') { if (len < 0.2) return; mode = 'walk'; an.guard = WALK; an.look = null; an.force = true; }
-      const sp = 1.45, k = Math.min(1, dt * 10);
+      const sp = pos.x > xR ? 2.0 : 1.45, k = Math.min(1, dt * 10);   // a little brisker on the ring: it is a long one
       vel.x += (m.x * sp * len - vel.x) * k; vel.z += (m.y * sp * len - vel.z) * k;
       if (len < 0.08) { vel.multiplyScalar(Math.exp(-dt * 12)); }
       const nx = pos.x + vel.x * dt, nz = pos.z + vel.z * dt;
@@ -307,12 +428,38 @@ export function buildHub(renderer, opts = {}) {
       an.walk = an.walk || new THREE.Vector3(); an.walk.set(vel.x, 0, vel.z); an.speed = spd;
       // the nearest thing he is close to, and roughly facing
       near = null; let best = 0.85;
-      for (const q of SPOTS) { const d = Math.hypot(q.at[0] - pos.x, q.at[1] - pos.z); if (d < best) { best = d; near = q; } }
+      for (const q of SPOTS) { if (q.hide?.()) continue; const d = Math.hypot(q.at[0] - pos.x, q.at[1] - pos.z); if (d < best) { best = d; near = q; } }
       an.look = near ? near.look : null;
     },
     // face the thing and stand still
     stop() { vel.set(0, 0, 0); an.speed = 0; an.walk?.set(0, 0, 0); },
     mark(id) { seen.add(id); },
+    // ---- the nights he remembers: who stands where (see ring.js), and what the set does
+    async cast(list, base) {
+      for (const e of list) {
+        const q = await person(e.who), r = q.c.root;
+        const x = e.x ?? base[0] + (e.dx || 0), z = e.z ?? (e.on === 'line' ? lineZ : base[1] + (e.dz || 0));
+        r.position.set(x, 0, z); r.rotation.y = e.face === 'kael' ? Math.atan2(pos.x - x, pos.z - z) : FACE[e.face] ?? e.face ?? 0;
+        setPose(q, e.pose || 'stand'); q.eyes = e.eyes || (e.face === 'kael' ? 'kael' : null); q.home = e.pose || 'stand';
+        r.visible = true; q.on = true; q.an.replant(); q.an.update(0.016);
+      }
+    },
+    castClear() { for (const q of people) { q.on = false; q.c.root.visible = false; } talkAt = null; },
+    castPose(re, pose) { for (const q of people) if (q.on && re.test(q.who)) setPose(q, pose ?? q.home); },
+    who(id) { return byWho.get(id); },
+    // frame him with somebody (or nobody: back to the walking camera)
+    talk(who) { const q = who && byWho.get(who); talkAt = q && q.on ? q.c.root.position : who === true ? pos : null; },
+    face(f) { facing = f; c.root.rotation.y = f; an.replant(); },
+    faceTo(who) { const q = byWho.get(who); if (q) hub.face(Math.atan2(q.c.root.position.x - pos.x, q.c.root.position.z - pos.z)); },
+    bow(v) { bowed = v; an.guard = v ? { ...WALK, neck: [16, 0, 0], head: [18, 0, 0] } : WALK; an.force = true; },
+    palm(v) { an.guard = v ? { ...WALK, spine: [4, 0, 0], R: { p: [-0.16, -0.06, 0.4], aim: n([0, 0.2, 1]), up: n([0, 1, -0.2]), pole: [-0.7, -0.5, 0] }, gripR: 0.02 } : WALK; an.force = true; },
+    bell(k) { bellN = k; bellT = 0.001; },
+    stall(open) { shutter.visible = !open; greens.visible = !!open; stall.lamp.intensity = open ? 5.5 : 0; },
+    wheel(a, needle) { wheels[SEIZED].rotation.z = a; if (needle != null) land.needle.rotation.z = needle; },
+    // through the door no clerk uses, and back
+    go(where) { if (where === 'land') pos.set(Lx0 + 2.5, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
+    get inLand() { return svcOn; },
+    place(x, z) { pos.set(x, 0, z); an.replant(); },
     seen: () => [...seen],
     resize() { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth / innerHeight < 1 ? 50 : 34; camera.updateProjectionMatrix(); },
     update(dt) {
@@ -330,6 +477,9 @@ export function buildHub(renderer, opts = {}) {
         camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.33) * 0.01; camera.lookAt(camAt);
       }
       an.update(dt);
+      for (const q of people) if (q.on) { q.an.look = q.eyes === 'kael' ? tmpA.set(pos.x, 1.6, pos.z) : q.eyes === 'floor' ? tmpA.set(pos.x, 0, pos.z) : null; q.an.update(dt); }
+      if (bellT > 0) { bellT += dt; const k = Math.max(0, 1 - bellT / (1.4 + bellN * 0.6)); bell.rotation.z = Math.sin(bellT * 9) * 0.35 * k; if (k <= 0) { bellT = 0; bell.rotation.z = 0; } }
+      ringFill.position.x = Math.max(x0 + 2, Math.min(pos.x, pos.x > Lx0 - 2 ? Lx1 : x1 - 2));
       const f = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 27.3) * 0.03 + Math.sin(t * 5.1) * 0.04;
       glow.intensity = 2.2 * f; key.intensity = 16 * f; flame.scale.y = 1.9 * (0.94 + (f - 1) * 1.5);
       const p = motes.geometry.attributes.position.array;

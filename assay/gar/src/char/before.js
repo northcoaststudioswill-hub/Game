@@ -175,3 +175,31 @@ export const BEFORE = { kael: KAEL_BEFORE, kaelDrill: KAEL_DRILL, seren: SEREN, 
 // Wardens expecting to be obeyed.
 const REST = { seren: 'warm', mara: 'worry', ivo: 'warm', tavi: 'warm', crewB: 'warm', crewD: 'warm', celestine: 'cool', warden: 'stern', brand: 'stern', orin: 'warm', nell: 'worry', tallyman: 'stern' };
 for (const [k, d] of Object.entries(BEFORE)) { d.expressive = true; if (REST[k]) d.rest = REST[k]; }
+
+// ------------------------------------------------------------------ the fourth ring, as he remembers it
+// Canon gives the old game's colours for each (sootborn CAST: porter1, porter2, clerk4, sable, wren, svc1 to
+// svc3) and a few marks: the service wears a scarf of Authority ochre; the Accredited wear a pale robe with a gilt
+// trim and a sash; Kestrel Dray's sash is blue. Builds, faces and the cut of the cloth are PROVISIONAL, ours.
+const svc = { ...civ, scarf: true, cuffs: true };
+export const PORTER1 = { ...IVO, name: 'A porter', canon: 'A porter on the fourth ring. Look provisional.', provisional: true, height: 1.74, skin: '#9a6448', lip: '#7a463a',
+  face: { ...IVO.face, smile: -0.05, lidOpen: 0.6, iris: '#3a2418', browCol: '#2a1a14' }, hair: { style: 'crop', color: '#2a1a14', seed: 201 },
+  palette: { ...IVO.palette, cloth: '#8a8478', under: '#8a8478', leather: '#4a463e', scarf: '#c9a23a' }, gear: { ...svc }, move: { ...plain, confidence: 0.4, formal: 0.6 } };
+export const PORTER2 = { ...PORTER1, name: 'A porter', height: 1.7, skin: '#c08a6a', lip: '#a06a52',
+  face: { ...IVO.face, smile: -0.1, lidOpen: 0.55, iris: '#4a3a2a', browCol: '#8a8a8a' }, hair: { style: 'crop', color: '#8a8a8a', seed: 202 } };
+export const CLERK4 = { ...VALE, name: 'A clerk of the fourth ring', canon: 'A clerk of the fourth ring. Look provisional.', provisional: true, height: 1.76, skin: '#e0c0a0',
+  hair: { style: 'swept', color: '#5a4a3a', seed: 203 }, palette: { ...VALE.palette, cloth: '#e8e0cc', under: '#9aa0aa', gilt: '#e8c25a' },
+  gear: { plate: false, belt: true, tabard: { len: 0.9, w: 0.14 } } };
+export const SABLE = { ...SEREN, name: 'Sable', canon: 'Sable, who keeps a stall of greens on the fourth ring. Look provisional.', provisional: true, height: 1.66, skin: '#8a5a3e', lip: '#6e4436',
+  face: { ...SEREN.face, smile: 0, eyeSharp: 0.7, lidOpen: 0.62, iris: '#2a1c14', browCol: '#1a1418' }, hair: { style: 'long', color: '#1a1418', seed: 204, line: 0.1, len: 0.2 },
+  palette: { ...SEREN.palette, cloth: '#3a4a3a', under: '#3a4a3a', leather: '#2a2a22', scarf: '#c8a45a' }, gear: { ...civ, scarf: true, cuffs: true, tabard: { len: 0.5, w: 0.13 } }, move: { ...plain, confidence: 0.9 } };
+export const KESTREL = { ...CELESTINE, name: 'Kestrel Dray', canon: 'Kestrel Dray, engineer, east manifold. Look provisional.', provisional: true, height: 1.7, skin: '#f0dcc8', lip: '#c08a80',
+  face: { ...CELESTINE.face, eyeSharp: 0.4, lidOpen: 0.78, eyeSize: 1.08, smile: 0.05, iris: '#6a8aa8', browCol: '#a87038', browArch: 1.0 },
+  hair: { style: 'crop', color: '#c88a4a', seed: 205 }, palette: { ...CELESTINE.palette, cloth: '#e8e4dc', under: '#4a8ac8', gilt: '#e8c25a', glove: '#e8e4dc' },
+  gloved: false, gear: { plate: false, belt: true, tabard: { len: 0.8, w: 0.14 } }, move: { ...plain, formal: 0.5, confidence: 0.8 } };
+export const VALVEHAND = { ...PORTER1, name: 'A valve hand', canon: 'A valve hand, behind the painted line. Look provisional.', height: 1.78, skin: '#8a5a3e',
+  hair: { style: 'crop', color: '#1a1014', seed: 206 }, palette: { ...PORTER1.palette, cloth: '#5a5248', under: '#5a5248', leather: '#2a2420' }, gear: { ...svc, vest: true } };
+export const PLATES = { ...MARA, name: 'A woman with plates', canon: 'A woman with plates, behind the painted line. Look provisional.', provisional: true, height: 1.62, skin: '#c08a6a',
+  hair: { style: 'pinned', color: '#6a3a1a', seed: 207 }, palette: { ...MARA.palette, cloth: '#8a8478', under: '#8a8478', leather: '#4a463e', scarf: '#c9a23a' }, gear: { ...svc, tabard: { len: 0.46, w: 0.12 } } };
+export const TRIMMER = { ...PORTER2, name: 'A lamp trimmer', canon: 'A lamp trimmer, behind the painted line. Look provisional.', height: 1.68, skin: '#b07a5a',
+  hair: { style: 'crop', color: '#d8d0c0', seed: 208 }, palette: { ...PORTER1.palette, cloth: '#6a5a48', under: '#6a5a48', leather: '#2a2420' } };
+export const RING_CAST = { porter1: PORTER1, porter2: PORTER2, clerk4: CLERK4, sable: SABLE, kestrel: KESTREL, svc1: VALVEHAND, svc2: PLATES, svc3: TRIMMER };

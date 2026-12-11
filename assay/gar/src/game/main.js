@@ -16,6 +16,7 @@ import { UI } from './ui.js';
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
 import { welcome } from './welcome.js';
+import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
 import { makeRecall } from './recall.js';
@@ -468,10 +469,15 @@ function openWelcome(again) {
   G.wel = welcome(ui, { again, onBegin: () => { G.wel = null; G.mode = 'hub'; G.hubT = G.t; ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); } });
 }
 G.welcome = () => openWelcome(true); G.audio = Audio;
+// the fourth ring as he remembers it, the landing behind the painted line, and the book (ringplay.js)
+const ringT = makeRing({ G, ui, input, Audio, wait: (s) => wait(s), save: () => saveLedger(G.ledger) }); G.fourth = ringT;
 // he has stopped by something in the room: the ledger, or a thing that opens a memory from before
 function hubAct(spot) {
   if (!spot || G.mode !== 'hub' || G.bookOpen) return;
   if (spot.id === 'desk') return openBook();
+  if (spot.ring) return ringT.scene(spot);
+  if (spot.svc) return ringT.service(spot);
+  if (spot.book) return ringT.openBook();
   if (spot.memory) return recall(spot.memory, spot.id);
 }
 // a memory from before the Spire, opened from a thing in the room; back to that thing after
@@ -498,7 +504,7 @@ function openBook() {
   G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false); ui.mode = input.mode;   // its buttons wear the face of the device in hand
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
-    about: () => { closeBook(); openWelcome(true); },
+    about: () => { closeBook(); openWelcome(true); }, ring: ringTally(L),
     open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
     close: closeBook,
     forget: () => { G.ledger = clearLedger(); openBook(); },
@@ -1434,6 +1440,7 @@ function hitSound(r, k = 1) {
 function soundScene() {
   const v = G.view, R = G.room;
   let m = 'spire', a = 'hum';
+  if (v === 'hub' && G.hub?.inLand) { m = 'memory'; a = 'furnace'; }
   if (v === 'recall') { m = 'memory'; a = 'furnace'; }
   else if (v === 'valley') {
     if (!R) { m = G.enc === 'melee' ? 'battle' : 'ford'; a = 'river'; }
@@ -1659,10 +1666,11 @@ function loop(now) {
     }
     else if (G.mode === 'hub' && !G.bookOpen) {
       G.hub.walk(input.move, dt);
-      const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), near?.memory && G.ledger.before?.includes(near.memory));
+      const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), (near?.memory && G.ledger.before?.includes(near.memory)) || (near?.ring && ringDone(G.ledger, near.ring)) || (near?.book && G.ledger.ring?.book));
       if (pressed.has('strike') && near) hubAct(near);
-      else if (pressed.has('confirm')) { if (near?.verb) hubAct(near); else openBook(); }   // Enter, Space, or the pad's A (which says 'the ledger' on the desk)
+      else if (pressed.has('confirm')) { if (near?.verb) hubAct(near); else if (!G.hub.inLand) openBook(); }   // Enter, Space, or the pad's A (which says 'the ledger' on the desk)
     }
+    else if (G.mode === 'ring' || G.mode === 'ringchoice' || G.mode === 'ringbook') ringT.tick(pressed);
     // the pad's B is dodge and back at once: on the ledger it shuts the book, it never begins a run
     else if (G.mode === 'hub' && G.bookOpen) {
       const my = input.move.y;
