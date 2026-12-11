@@ -361,6 +361,8 @@ body.touch #legend{display:none!important}
 .tapes{display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:300px}
 #tapeList{display:flex;flex-direction:column;gap:6px}#tapeList button{text-align:left;background:var(--panel);border:1px solid rgba(230,224,200,.12);color:var(--bone);padding:9px 10px;font:700 13px/1.2 var(--body,inherit);display:block}
 #tapeList button .n{color:#e0473c;margin-right:8px;font-weight:900}#tapeList button small{display:block;opacity:.55;font-weight:400;font-size:11px;margin-top:3px}
+#reelList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}#reelList button{text-align:left;background:linear-gradient(135deg,rgba(224,71,60,.12),rgba(0,0,0,.3));border:1px solid rgba(230,224,200,.12);color:var(--bone);padding:9px 10px;font:700 12px/1.25 inherit;letter-spacing:.08em;cursor:pointer}
+#reelList button small{display:block;opacity:.55;font-weight:400;font-size:11px;letter-spacing:0;margin-top:3px;font-style:italic}#reelList button.nw{opacity:.6;border-style:dashed}
 #tapeList button.on{border-color:#e0473c;background:rgba(224,71,60,.1)}#tapeList button.lk{opacity:.45}
 #tapeBody{background:rgba(0,0,0,.35);border:1px solid rgba(230,224,200,.1);padding:14px 18px;font-size:13.5px;line-height:1.5;max-height:52vh;overflow:auto;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
 #tapeBody h4{margin:0;font:800 18px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase}#tapeBody em{display:block;opacity:.55;font-size:11px;margin:4px 0 12px}
@@ -476,8 +478,10 @@ body.touch #legend{display:none!important}
 </div></div>
 
 <div class="scr dim hidden" id="tapes"><div class="panel fade-in" style="max-width:860px">
-  <div class="kick" style="color:#e0473c">the tape deck</div><div class="h2">Signal tapes</div>
-  <div class="benchHead"><p>Recordings from Halcyon, before and during the Hush. Calder keeps the deck by the radio. Play them over the hiss.</p><div class="chip"><b id="tapeCount">0</b></div></div>
+  <div class="kick" style="color:#e0473c">the tape deck</div><div class="h2">The reel &amp; the tapes</div>
+  <div class="benchHead" style="margin-top:0"><p><b style="color:#e0473c">The reel.</b> Everything Ode has seen in Halcyon, run back. Tap one to watch it again.</p><div class="chip"><b id="reelCount">0</b></div></div>
+  <div id="reelList"></div>
+  <div class="benchHead" style="margin-top:16px"><p>Recordings from Halcyon, before and during the Hush. Calder keeps the deck by the radio. Play them over the hiss.</p><div class="chip"><b id="tapeCount">0</b></div></div>
   <div class="tapes"><div id="tapeList"></div><div id="tapeBody"></div></div>
   <div class="row"><button class="btn" id="tBack">Done</button></div>
 </div></div>

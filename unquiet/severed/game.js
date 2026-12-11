@@ -15,7 +15,7 @@ import { HUB, buildCamp } from './hub.js';
 import { PAGES, SONGS_L } from './lyrics.js';
 import { TAPES, LOST } from './collect.js';
 import { RELICS, relicMesh, cairnMesh } from './relics.js';
-import { createVisions } from './visions.js';
+import { createVisions, VISION_KEYS, VISION_INFO } from './visions.js';
 
 const $ = id => document.getElementById(id);
 const RULES = [
@@ -571,7 +571,7 @@ async function buildNow(key) { const i = buildQ.indexOf(key); if (i >= 0) buildQ
   window.__star = () => { bfx.star = { L: [0, 2, 4], t: .6, T: 1.15, dmg: 0 }; };
   window.__fxTest2 = () => { addGapRing(0, 0, .01, 99, 1, 0, .5); bfx.gaps[bfx.gaps.length - 1].r = 5; addSweep(0, 2); const w = bfx.sweeps[bfx.sweeps.length - 1]; w.tele = 0; w.sp = .01; w.z = -3; };
   window.__fxTest = () => { addRing(-6, -4, 1.5, 1, 9, 5); addRing(-6, 3, 1.5, 1, 9, 5, false, 'a tolling bell'); addRing(5, -5, 1.5, 1, 9, 5, false, 'Cantor Mereth'); addRing(5, 3, 1, 1, 9, 0); for (const [i, src] of ['a Lantern Moth', 'a Glazer', 'a Listening Ear', 'Cantor Mereth', 'Cantor Orsolo', 'Hollis'].entries()) fireShot(-3 + i * 1.2, 0, 1.2, .2, 1, src); tele.push({ x: 0, z: -4, t: 1, type: 'f', m: sealMark(scene, 0, -4, .2, 0xa24cff) }); };
-  window.__game = { get actors() { return ACTORS; }, get renderer() { return renderer; }, vision: k => startVision(k), get vis() { return vis; }, get visionOn() { return !!(vis && vis.on); }, get visionQ() { return visionQ; }, get scene() { return scene; }, dash: () => dash(), spark: () => spark(false), get GUARD() { return GUARD; }, shelf: () => openShelf(), die: q => die(q), attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length, waveT: +waveT.toFixed(2), tut: tut && tut.step, tmv: tut && tut.mv, sceneT: !!sceneT, arrive: !!arrive }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
+  window.__game = { get actors() { return ACTORS; }, get renderer() { return renderer; }, vision: k => startVision(k), tapes: () => openTapes(), get vis() { return vis; }, get visionOn() { return !!(vis && vis.on); }, get visionQ() { return visionQ; }, get scene() { return scene; }, dash: () => dash(), spark: () => spark(false), get GUARD() { return GUARD; }, shelf: () => openShelf(), die: q => die(q), attack: () => attack(), ff: (sec, step = 1 / 30) => { for (let t = 0; t < sec; t += step) { time += step; update(paused || (state === 'play' && talk) ? 0 : step); sceneFx(); } }, newRun: () => newRun(), dress: () => dressOde(true), say: (w, then) => startTalk(w, then), get time() { return time; }, get paused() { return paused; }, skip: () => { if (talk) skipTalk(); }, cling: e => startCling(e), hurt2: (e, d, big) => hurtEnemy(e, d, 0, 0, big), get vesper() { return vesper; }, get bark() { return barkS; }, get ghosts() { return ghosts.length; }, get picks() { return picks; }, get sparks() { return sparks; }, get sceneT() { return sceneT; }, get state() { return state; }, get pl() { return pl; }, get pa() { return pa; }, get ents() { return ents; }, get run() { return run; }, enterRoom: (k, r, ch) => enterRoom(k, r, ch), get banner() { return banner; }, get camp() { return CAMP; }, get doors() { return DOORS.map(d => d.reward); }, get doorsAll() { return DOORS; }, openDoors: () => { ents.forEach(e => { scene.remove(e.a.group); }); ents = []; waves = []; tele = []; clearT = -2; openDoors(); }, get bfx() { return bfx; }, get room() { return room; }, get arrive() { return arrive; }, get trouble() { return trouble; }, get happen() { return happen; }, plan: () => (planHappenings(), run.happen), get dbg() { return { waveI, wl: waves.length, door, clearT, tele: tele.length, ents: ents.length, waveT: +waveT.toFixed(2), tut: tut && tut.step, tmv: tut && tut.mv, sceneT: !!sceneT, arrive: !!arrive }; }, spawn: (t, x, z) => { const e = mkEnemy(t, x, z); ents.push(e); return e; }, flare: f => flare(f), win: () => win(), get door() { return door; }, hurt: d => hurtPlayer(d, 'a test'), report: () => report(), hub: () => showHub(), get paused() { return paused; }, get near() { return near && near.id; }, get talk() { return talk; }, interact: () => interact(), next: () => nextLine(), screen: () => curScreen(), map: f => openMap(f || 'play'), get mode() { return inputMode; }, killAll: () => ents.forEach(e => { if (!e.dying) hurtEnemy(e, 9999, 0, 0); }), get music() { return A.music.current(); }, get audio() { return A.music.status(); }, save };
 })();
 
 /* ---------- title, camp, menus ---------- */
@@ -1003,7 +1003,7 @@ async function dressOde(quiet) {
 $('gBack').onclick = () => { S.ui('back'); show('hub'); };
 // the tape deck by the radio: every tape found, played back as a transcript over the hiss
 let tapeSel = null, tapeT = 0;
-function openTapes() { back = 'hub'; show('tapes'); if (!tapeSel || !save.tapes.includes(tapeSel)) tapeSel = save.tapes[save.tapes.length - 1] || null; renderTapes(); }
+function openTapes() { back = 'hub'; show('tapes'); if (!tapeSel || !save.tapes.includes(tapeSel)) tapeSel = save.tapes[save.tapes.length - 1] || null; renderTapes();  renderReel(); }
 function renderTapes() {
   const got = TAPES.filter(t => save.tapes.includes(t.id)).length; $('tapeCount').textContent = `${got} of ${TAPES.length}`;
   $('tapeList').innerHTML = TAPES.map((t, i) => { const own = save.tapes.includes(t.id); return `<button data-t="${t.id}" class="${own ? '' : 'lk'}${t.id === tapeSel ? ' on' : ''}"><span class="n">0${i + 1}</span>${own ? t.n : '? ? ?'}<small>${own ? t.when : t.d === 5 ? 'behind the gate' : t.d ? DIST[t.d].name.toLowerCase() : 'at camp, once you have the rest'}</small></button>`; }).join('');
@@ -1012,6 +1012,14 @@ function renderTapes() {
   $('tapeBody').innerHTML = t ? `<h4>${t.n}</h4><em>${t.when}</em>` + t.lines.map(([w, l]) => w ? `<p><b>${w}</b>${l}</p>` : `<p class="sfx">${l}</p>`).join('') : '<p class="sfx">The deck is empty. Calder says the tapes are still in Halcyon: in drawers, under floors, in the hands of the Stilled.</p>';
 }
 $('tBack').onclick = () => { S.ui('back'); show('hub'); };
+// the reel: every vision there is, seen or not yet, to watch again from camp
+const REEL_WHEN = { warden: 'after a Warden', cantor: 'after a Cantor', gate: 'past the gate' };
+function renderReel() {
+  const seen = save.visions || [], whenOf = k => { for (const w in VISION_FOR) if (VISION_FOR[w].includes(k)) return REEL_WHEN[w]; return 'somewhere in a run'; };
+  $('reelCount').textContent = `${VISION_KEYS.filter(k => seen.includes(k)).length} of ${VISION_KEYS.length} seen`;
+  $('reelList').innerHTML = VISION_KEYS.map(k => { const I = VISION_INFO[k], s = seen.includes(k); return `<button data-v="${k}" class="${s ? '' : 'nw'}">${I.title}<small>${s ? I.line : 'not seen yet · ' + whenOf(k)}</small></button>`; }).join('');
+  $('reelList').querySelectorAll('button').forEach(b => b.onclick = () => { if (!pa) return; S.ui('ok'); show('hub'); startVision(b.dataset.v, () => openTapes()); });
+}
 // the shelf: what the Stilled were carrying
 function openShelf() { back = 'hub'; show('shelf'); renderShelf(); }
 function renderShelf() {
@@ -1436,10 +1444,10 @@ function wardenFrame(e, dt) {
 // the visions: a short scene after a Warden or a Cantor falls, each seen once
 let vis = null, visionQ = null;
 const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book'], cantor: ['city', 'ward', 'redhour'], gate: ['fall', 'coat'] };
-function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)); if (k) visionQ = { k, t: 4.2 }; }
-function startVision(k) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
+function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)) || VISION_KEYS.find(x => !save.visions.includes(x)); if (k) visionQ = { k, t: 4.2 }; } // any new scene finds its way in, even one no fight asks for
+function startVision(k, after) { if (!vis) vis = createVisions(renderer, () => ({ built: pa.built, weapon: pa.weapon, other: BUILT.static })); save.visions = save.visions || []; if (!save.visions.includes(k)) save.visions.push(k); store();
   og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); wipeT = 0; // the room wipe would stay frozen over the scene
-  document.body.classList.add('cine'); vis.start(k, () => { document.body.classList.remove('cine'); last = performance.now(); }); }
+  document.body.classList.add('cine'); vis.start(k, () => { document.body.classList.remove('cine'); last = performance.now(); after && after(); }); }
 function wardenFall(e) {
   if (e.halo) { scene.remove(e.halo); e.halo = null; } if (e.tmR) { scene.remove(e.tmR); e.tmR = null; }
   ents.forEach(o => { if (o !== e && !o.dying) { o.dying = 1.3; if (o.a.play) o.a.play('die', { snap: true }); } }); tele.forEach(t => scene.remove(t.m)); tele = [];

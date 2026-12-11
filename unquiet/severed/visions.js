@@ -227,6 +227,7 @@ export function visionScene(key, O) {
 }
 
 export const VISION_KEYS = Object.keys(VISIONS);
+export const VISION_INFO = Object.fromEntries(Object.entries(VISIONS).map(([k, v]) => [k, { title: v.title, line: v.lines[0][1] }]));
 
 export function createVisions(renderer, getOde) {
   const el = document.createElement('div'); el.id = 'vision';

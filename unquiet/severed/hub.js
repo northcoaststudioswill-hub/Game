@@ -19,7 +19,7 @@ export const HUB = {
     { id: 'radio', at: [-3.7, 2.5], r: 1.3, verb: 'Listen', name: 'The radio', head: 1.3 },
     { id: 'board', at: [-3.9, -2.6], r: 1.4, verb: 'Camp projects', name: "The Static's board", head: 2.3 },
     { id: 'gear', at: [3.3, 3.9], r: 1.5, verb: 'Weapons, layers and coats', name: 'The gear case', head: 1.6 },
-    { id: 'deck', at: [-5.7, 1.9], r: 1.1, verb: 'Play tapes', name: 'The tape deck', head: 1.2 },
+    { id: 'deck', at: [-5.7, 1.9], r: 1.1, verb: 'Tapes & the reel', name: 'The tape deck', head: 1.2 },
     { id: 'shelf', at: [-3.3, 4.7], r: 1.3, verb: 'Look', name: 'The shelf of lost things', head: 1.6 },
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
     { id: 'sable', at: [8.3, -2.2], r: 1.6, verb: 'Talk and trade', name: 'Sable', head: 2.0 },
