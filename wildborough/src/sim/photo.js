@@ -78,8 +78,18 @@ export class Photo {
         this.preview(p, url);
       } catch (e) { g.toast(p, 'Couldn\'t take the photo here.'); }
       g.audio.sfx('shutter'); g.input.rumble(p.source, 0.3, 80);
+      this.seen(p, v);
       const fl = document.createElement('div'); fl.className = 'photo-flash'; g.huds[p.slot].el.appendChild(fl); setTimeout(() => fl.remove(), 500);
     }
+  }
+  /** Which creatures and residents were in frame (within 40 m, in front of the lens) – for photo requests. */
+  seen(p, v) {
+    const g = this.game, cam = v.cam; if (!cam) return;
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), pt = new THREE.Vector3();
+    const inView = (pos, y = 0.6) => cam.position.distanceTo(pt.set(pos.x, pos.y + y, pos.z)) < 40 && fr.containsPoint(pt);
+    const sids = g.wildlife ? [...new Set(g.wildlife.list.filter((c) => c.visible !== false && c.loc === p.loc && inView(c.pos)).map((c) => c.sid))] : [];
+    const npcs = g.npcs ? g.npcs.list.filter((n) => n.visible && n.loc === p.loc && inView(n.pos, 1)).map((n) => n.id) : [];
+    g.bus.emit('photo', { p, sids, npcs });
   }
   async save(p, url, name) {
     const g = this.game, r = await saveFile(name || `wildborough-day${g.state.day}-${Date.now() % 100000}.jpg`, dataURLToBlob(url));

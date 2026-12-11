@@ -10,7 +10,7 @@ import { BUILD, RESEARCH } from '../data/progression.js';
 import { SPECIES } from '../data/species.js';
 import { LEVELS as FRIEND_LEVELS } from './friends.js';
 
-const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '') : (id || 'someone'));
+const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.replace(/^(Mayor|Professor|Dr\.?) /, '').split(' ')[0].replace(/"/g, '') : (id || 'someone'));
 // cozy-card activities → [skill, xp, standing]
 const ACT = {
   cuddle: ['keeper', 2, 0], agility: ['keeper', 3, 0.2], petshow: ['keeper', 6, 1], animals: ['keeper', 2, 0], ducks: ['keeper', 1, 0],

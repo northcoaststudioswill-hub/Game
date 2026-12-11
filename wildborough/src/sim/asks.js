@@ -10,10 +10,14 @@ import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { DIY } from './crafting.js';
 import { seasonOf } from './seasons.js';
 import { makeBubble, setBubble } from './bubbles.js';
+import { SPECIES } from '../data/species.js';
+import { PLACES } from '../world/layout.js';
+import { createPet, petLook } from '../gen/pet.js';
+import * as THREE from 'three';
 import { fmtMoney } from '../core/util.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.split(' ')[0].replace(/"/g, '') : id);
+const first = (id) => (NPC_BY_ID[id] ? NPC_BY_ID[id].name.replace(/^(Mayor|Dr\.?|Doctor|Mrs?\.?|Ms\.?|Miss|Captain|Cap'n|Professor|Prof\.?|Old|Auntie|Uncle|Sister|Brother)\s+/, '').split(' ')[0].replace(/"/g, '') : id);
 const FORAGE = ['mushroom', 'herb', 'wildflower', 'seashell', 'berries', 'glowcap', 'seaglass', 'feather', 'blossom', 'pearl', 'chestnut', 'frostberry', 'clover'];
 const MATS = ['wood', 'stone', 'reeds', 'clay'];
 const PRODUCE = ['strawbell', 'sunmelon', 'squash', 'frostkale', 'honey', 'egg', 'milk'];
@@ -26,7 +30,19 @@ const WHY = {
   craft: ['for my flat', 'as a present', 'the old one fell apart', 'I\'ve wanted one for ages'],
   like: ['it\'s my favourite', 'I\'ve run out', 'for a special occasion'],
 };
-const KIND_SKILL = { fish: 'angler', forage: 'forager', meal: 'host', produce: 'forager', mats: 'maker', craft: 'maker', like: 'host', pet: 'keeper' };
+const THINGS = ['a jar of jam', 'a borrowed book', 'a letter', 'a spare key', 'a recipe card', 'a thank-you note', 'a pot of soup', 'a knitted scarf'];
+const MEET = [['plaza', 'the fountain', [6, 15]], ['pier', 'the end of the pier', [30, 112]], ['lighthouse', 'the lighthouse', [80, 132]], ['beach', 'the beach', [-10, 118]], ['park', 'the park', [-20, 52]], ['commons', 'the commons', [47, 74]]];
+const MEET_TALK = {
+  plaza: ['I come here to watch everyone go by.', 'Did you know the fountain was here before the town? Ilse says so, anyway.'],
+  pier: ['I like the sound the boats make.', 'My dad used to fish off this pier every Sunday.'],
+  lighthouse: ['You can see the whole coast from here.', 'I always wanted to go up to the top. Never been brave enough.'],
+  beach: ['Shoes off. That\'s the rule.', 'I find the best shells right after a storm.'],
+  park: ['Thanks for coming. I needed a walk.', 'The swings are wasted on children, honestly.'],
+  commons: ['It\'s quiet out here. I like quiet.', 'I come here to think.'],
+};
+const PET_NAMES = { dog: ['Pickle', 'Biscuit', 'Waffles', 'Bramble', 'Noodle'], cat: ['Marmalade', 'Pudding', 'Socks', 'Pip', 'Mittens'] };
+const PHOTO_SP = ['mossback', 'driftwing', 'burrowling', 'glasshorn', 'tidewalker'];
+const KIND_SKILL = { deliver: 'host', meet: 'host', lost: 'keeper', photo: 'explorer', fish: 'angler', forage: 'forager', meal: 'host', produce: 'forager', mats: 'maker', craft: 'maker', like: 'host', pet: 'keeper' };
 const INTEREST_KINDS = {
   food: ['meal', 'produce', 'forage'], baking: ['produce', 'forage', 'meal'], festival: ['meal', 'produce'], gossip: ['meal', 'like'],
   sea: ['fish', 'forage'], tidewalkers: ['fish', 'forage'], plants: ['forage', 'produce'], mossbacks: ['forage', 'pet'], wildlife: ['forage', 'pet'], habitat: ['mats', 'pet'],
@@ -38,6 +54,8 @@ export class Asks {
   constructor(game) {
     this.game = game; this.marks = {}; this.t = 0;
     game.bus.on('newDay', () => this.morning());
+    game.bus.on('photo', ({ p, sids }) => { for (const a of this.data.list) if (a.kind === 'photo' && !a.snapped && sids && sids.includes(a.sid)) { a.snapped = true; game.toast(p, `📷 That's the ${SPECIES[a.sid].name} photo ${first(a.npc)} wanted!`); } });
+    this.lost = {}; // ask id → { view, pos, yaw, follow, t }
   }
   get data() { const st = this.game.state; return st.asks || (st.asks = { list: [], seq: 1, done: 0, day: -1 }); }
   open() { return this.data.list; }
@@ -59,6 +77,11 @@ export class Asks {
   }
   make(npcId) {
     const g = this.game, d = NPC_BY_ID[npcId], day = g.state.day;
+    const roll = Math.random();
+    if (roll < 0.16) { const a = this.deliver(npcId); if (a) return a; }
+    else if (roll < 0.28) { const a = this.meet(npcId); if (a) return a; }
+    else if (roll < 0.36 && !this.data.list.some((x) => x.kind === 'lost')) { const a = this.lostPet(npcId); if (a) return a; }
+    else if (roll < 0.48) { const sid = pick(PHOTO_SP); return { id: this.data.seq++, npc: npcId, kind: 'photo', sid, day, until: day + 3, pay: 45, text: `I'd give anything for a picture of a ${SPECIES[sid].name}. Could you take one for me? (Photo mode: the emotes button.)` }; }
     const pool = [...new Set((d.interests || []).flatMap((i) => INTEREST_KINDS[i] || []))];
     const pets = g.pets && g.pets.list.length;
     let kinds = pool.length ? pool : ['forage', 'fish', 'meal'];
@@ -70,6 +93,32 @@ export class Asks {
       const [k, n] = it, v = ITEMS[k].value || 10;
       const pay = Math.round((v * n * 1.6 + 25) / 5) * 5;
       return { id: this.data.seq++, npc: npcId, kind, item: k, n, day, until: day + 3, pay, text: `Could you bring me ${n > 1 ? `${n} ${ITEMS[k].name}` : `a ${ITEMS[k].name}`}? ${pick(WHY[kind] || WHY.like).replace(/^./, (c) => c.toUpperCase())}.` };
+    }
+    return null;
+  }
+  deliver(npcId) {
+    const g = this.game, d = NPC_BY_ID[npcId], rel = Object.entries(d.relations || {}).filter(([o]) => NPC_BY_ID[o] && o !== npcId);
+    const others = NPCS.filter((o) => o.id !== npcId && g.npcs.byId[o.id]);
+    const [to, how] = rel.length && Math.random() < 0.7 ? pick(rel) : [pick(others).id, ''];
+    const rival = String(how).includes('rival'), thing = rival ? 'an apology' : pick(THINGS);
+    return { id: this.data.seq++, npc: npcId, kind: 'deliver', to, thing, carrying: false, day: g.state.day, until: g.state.day + 3, pay: rival ? 50 : 30,
+      text: rival ? `Could you take ${first(to)} an apology from me? I can't face them myself.` : `Could you take ${thing} over to ${first(to)} for me?` };
+  }
+  meet(npcId) {
+    const g = this.game, h = g.state.hour, [key, name, at] = pick(MEET);
+    let hour = Math.max(Math.ceil(h) + 2, 10), mday = g.state.day; if (hour > 18) { hour = 10 + Math.floor(Math.random() * 6); mday++; }
+    return { id: this.data.seq++, npc: npcId, kind: 'meet', key, place: name, x: at[0], z: at[1], hour, mday, day: g.state.day, until: mday, pay: 40,
+      text: `Meet me at ${name} ${mday === g.state.day ? 'today' : 'tomorrow'} at ${hour > 12 ? hour - 12 + ' pm' : hour + (hour === 12 ? ' pm' : ' am')}? I've got something I want to talk about.` };
+  }
+  lostPet(npcId) {
+    const g = this.game, W = g.world, col = W.col, kind = Math.random() < 0.5 ? 'dog' : 'cat', name = pick(PET_NAMES[kind]);
+    const home = g.npcs.byId[npcId] ? g.npcs.byId[npcId].pos : { x: 6, z: 10 };
+    for (let k = 0; k < 40; k++) {
+      const a = Math.random() * 6.28, r = 45 + Math.random() * 55, x = home.x + Math.sin(a) * r, z = home.z + Math.cos(a) * r;
+      if (Math.abs(x) > 220 || Math.abs(z) > 220 || W.height(x, z) < 0.6 || W.terrain.isRoad(x, z) || col.resolve({ x, z }, 0.6, W.height(x, z), 1, 'world')) continue;
+      const area = Object.entries(PLACES).sort((A, B) => Math.hypot(A[1][0] - x, A[1][1] - z) - Math.hypot(B[1][0] - x, B[1][1] - z))[0][0];
+      return { id: this.data.seq++, npc: npcId, kind: 'lost', pet: kind, petName: name, seed: Math.floor(Math.random() * 9999), x, z, area, day: g.state.day, until: g.state.day + 2, pay: 70,
+        text: `${name} has wandered off again! ${kind === 'cat' ? 'She' : 'He'} was last seen out towards the ${area.replace(/([A-Z])/g, ' $1').toLowerCase()}. Would you have a look?` };
     }
     return null;
   }
@@ -87,19 +136,35 @@ export class Asks {
   // ------------------------------------------------------------ handing over
   have(p, a) {
     const g = this.game;
+    if (a.kind === 'deliver') return !!a.carrying;
+    if (a.kind === 'photo') return !!a.snapped;
+    if (a.kind === 'lost') { const L = this.lost[a.id], n = g.npcs.byId[a.npc]; return !!(L && L.follow && n && Math.hypot(L.pos.x - n.pos.x, L.pos.z - n.pos.z) < 6); }
+    if (a.kind === 'meet') return false;
     if (a.kind === 'pet') { const n = g.npcs.byId[a.npc]; return !!(g.pets && n && g.pets.list.some((q) => q.loc === n.loc && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 6)); }
     return (g.kitchen ? g.kitchen.have(p, a.item) : p.rec.inv[a.item] || 0) >= a.n;
   }
-  need(a) { return a.kind === 'pet' ? 'Bring your pet within a few steps of them' : `${a.n}× ${ITEMS[a.item].name}`; }
+  need(a) {
+    if (a.kind === 'deliver') return a.carrying ? `Take ${a.thing} to ${first(a.to)}` : `Collect ${a.thing} for ${first(a.to)}`;
+    if (a.kind === 'meet') return `Meet them at ${a.place}, ${a.hour > 12 ? a.hour - 12 + ' pm' : a.hour + (a.hour === 12 ? ' pm' : ' am')}${a.mday > this.game.state.day ? ' tomorrow' : ''}`;
+    if (a.kind === 'lost') return `Find ${a.petName} (near the ${a.area.replace(/([A-Z])/g, ' $1').toLowerCase()})`;
+    if (a.kind === 'photo') return `A photo of a ${SPECIES[a.sid].name}`;
+    return a.kind === 'pet' ? 'Bring your pet within a few steps of them' : `${a.n}× ${ITEMS[a.item].name}`; }
   /** Dialogue option for this resident, or null. */
   option(p, n, done) {
+    const g = this.game, inbound = this.data.list.find((x) => x.kind === 'deliver' && x.carrying && x.to === n.id);
+    if (inbound) return { label: `📦 Hand over ${inbound.thing} from ${first(inbound.npc)}`, fn: () => { this.complete(p, inbound, n); done && done(); } };
     const a = this.of(n.id); if (!a) return null;
+    if (a.kind === 'deliver' && !a.carrying) return { label: `🧺 ${a.text.replace(/\?$/, '')} – sure`, fn: () => { a.carrying = true; p.dialog.text = `Thank you! ${first(a.to)} should be ${pick(['in town', 'around somewhere', 'easy to find'])}.`; g.toast(p, `📦 You're carrying ${a.thing} for ${first(a.to)}.`); done && done(); } };
+    if (a.kind === 'deliver') return { label: `🧺 (Taking ${a.thing} to ${first(a.to)})`, fn: () => { p.dialog.text = `Did you find ${first(a.to)}? No rush.`; } };
+    if (a.kind === 'meet') return { label: `🧺 ${this.need(a)}`, fn: () => { p.dialog.text = a.text; } };
     const ok = this.have(p, a);
     return { label: `🧺 ${ok ? 'Here you go' : 'Your request'}: ${this.need(a)}`, fn: () => { if (!ok) { p.dialog.text = `${a.text} (${this.need(a)} · ${fmtMoney(a.pay)} · ${a.until - this.game.state.day > 0 ? `${a.until - this.game.state.day + 1} days left` : 'today\'s the last day'})`; return; } this.complete(p, a); done && done(); } };
   }
-  complete(p, a) {
+  complete(p, a, recv) {
     const g = this.game, D = this.data, n = g.npcs.byId[a.npc];
-    if (a.kind !== 'pet') { if (g.pantry) g.pantry.take(p, a.item, a.n); else p.give(a.item, -a.n); }
+    if (a.kind === 'deliver' && recv) { for (const q of g.players) if (q) g.npcs.befriend(a.to, q.slot, 0.4); g.npcs.remember(a.to, a.thing === 'an apology' ? `${first(a.npc)} sent me an apology – via ${p.name}, of all people` : `${p.name} brought me ${a.thing} from ${first(a.npc)}`); recv.anim.play('celebrate', 1); recv.ch.face.expression = 'happy'; recv.exprT = 2; if (a.thing === 'an apology' && g.npcs.rec(a.to)) g.npcs.remember(a.npc, `${first(a.to)} accepted my apology`); }
+    if (a.kind === 'lost') { const L = this.lost[a.id]; if (L) { L.home = 2.2; } g.npcs.remember(a.npc, `${p.name} found ${a.petName} for me`); }
+    if (a.kind !== 'pet' && a.kind !== 'deliver' && a.kind !== 'lost' && a.kind !== 'photo' && a.kind !== 'meet') { if (g.pantry) g.pantry.take(p, a.item, a.n); else p.give(a.item, -a.n); }
     D.list = D.list.filter((x) => x !== a); D.done++;
     g.addFunds(a.pay, `Request for ${first(a.npc)}`);
     for (const q of g.players) if (q) g.npcs.befriend(a.npc, q.slot, q === p ? 0.8 : 0.3);
@@ -109,26 +174,97 @@ export class Asks {
     p.dialog && (p.dialog.text = pick(['You\'re a star. Honestly.', 'Oh, perfect! Thank you!', 'I knew I could count on you.', 'That\'s made my day.']));
     g.audio.sfx('coin');
     g.bus.emit('askDone', { p, a, npc: a.npc });
-    p.rec.journal.unshift({ day: g.state.day, text: `Helped ${first(a.npc)}${a.kind === 'pet' ? ' meet our pet' : ` with ${a.n > 1 ? a.n + ' ' : ''}${ITEMS[a.item].name}`}.` });
+    p.rec.journal.unshift({ day: g.state.day, text: `Helped ${first(a.npc)}${a.kind === 'pet' ? ' meet our pet' : a.kind === 'deliver' ? ` – took ${a.thing} to ${first(a.to)}` : a.kind === 'lost' ? ` – found ${a.petName}` : a.kind === 'photo' ? ` – a photo of a ${SPECIES[a.sid].name}` : a.kind === 'meet' ? ` – met up at ${a.place}` : ` with ${a.n > 1 ? a.n + ' ' : ''}${ITEMS[a.item].name}`}.` });
   }
   // ------------------------------------------------------------ the 🧺 over their heads
   update(dt) {
+    this.pets(dt); this.meets(dt);
     this.t -= dt; if (this.t > 0) return; this.t = 0.25;
-    const g = this.game, live = new Set(this.data.list.map((a) => a.npc));
-    for (const id of Object.keys(this.marks)) if (!live.has(id)) setBubble(this.marks[id], null);
+    const g = this.game, want = {};
     for (const a of this.data.list) {
-      const n = g.npcs.byId[a.npc]; if (!n || !n.ch) continue;
-      let m = this.marks[a.npc]; if (!m || m.parent !== n.ch.root) { m = this.marks[a.npc] = makeBubble(0.55); m.position.set(0, 2.85, 0); n.ch.root.add(m); }
-      const near = g.players.some((p) => p && p.loc === n.loc && Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 30);
       const ready = g.players.some((p) => p && this.have(p, a));
-      setBubble(m, n.visible && !n.away && near && !(n.say && n.say.visible) ? '🧺' : null, ready ? 'good' : '');
+      if (a.kind === 'deliver' && a.carrying) want[a.to] = want[a.to] || ['📦', 'good'];
+      else if (a.kind !== 'meet' || !a.met) want[a.npc] = want[a.npc] || ['🧺', ready ? 'good' : ''];
+    }
+    for (const id of Object.keys(this.marks)) if (!want[id]) setBubble(this.marks[id], null);
+    for (const [id, [icon, tone]] of Object.entries(want)) {
+      const n = g.npcs.byId[id]; if (!n || !n.ch) continue;
+      let m = this.marks[id]; if (!m || m.parent !== n.ch.root) { m = this.marks[id] = makeBubble(0.55); m.position.set(0, 2.85, 0); n.ch.root.add(m); }
+      const near = g.players.some((p) => p && p.loc === n.loc && Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 30);
+      setBubble(m, n.visible && !n.away && near && !(n.say && n.say.visible) ? icon : null, tone);
+    }
+  }
+  // ------------------------------------------------------------ lost pets: out in the world until you bring them home
+  pets(dt) {
+    const g = this.game, W = g.world;
+    for (const a of this.data.list) if (a.kind === 'lost' && !this.lost[a.id]) {
+      const view = createPet(petLook(a.pet, a.seed)); g.scene.add(view.root);
+      const L = this.lost[a.id] = { a, view, pos: new THREE.Vector3(a.x, W.height(a.x, a.z), a.z), yaw: Math.random() * 6.28, speed: 0, state: 'sit', stateT: 2, follow: null, home: 0, callT: 0 };
+      g.interactions.add({ id: 'lostpet_' + a.id, pos: () => ({ x: L.pos.x, y: L.pos.y, z: L.pos.z }), r: 2.2, prio: 0.7,
+        label: (p) => (L.follow === p || L.home ? null : `🐾 ${L.follow ? 'Take' : 'Pick up'} ${a.petName}`),
+        act: (p) => { L.follow = p; L.state = 'happy'; L.stateT = 1.2; g.pets && g.pets.voice(a.pet, L.pos, 1); g.toast(p, `🐾 ${a.petName} is following you. Take ${a.pet === 'cat' ? 'her' : 'him'} back to ${first(a.npc)}.`); p.rec.pin = { x: g.npcs.byId[a.npc].pos.x, z: g.npcs.byId[a.npc].pos.z, name: first(a.npc) }; } });
+    }
+    for (const id of Object.keys(this.lost)) {
+      const L = this.lost[id], a = L.a, open = this.data.list.includes(a);
+      if (!open && !(L.home > 0)) { g.scene.remove(L.view.root); g.interactions.remove('lostpet_' + id); delete this.lost[id]; continue; }
+      const owner = g.npcs.byId[a.npc];
+      let goal = null, sp = 4.8, stop = 1.6;
+      if (L.home > 0) { L.home -= dt; if (owner) { goal = owner.pos; stop = 1; } L.state = 'jumpup'; }
+      else if (L.follow) {
+        const p = L.follow;
+        if (!p || p.loc !== 'world' || Math.hypot(p.pos.x - L.pos.x, p.pos.z - L.pos.z) > 40) L.state = 'sit';
+        else goal = p.pos;
+        if (p.vehicle) { L.pos.set(p.pos.x - Math.sin(p.yaw) * 2, 0, p.pos.z - Math.cos(p.yaw) * 2); goal = null; } // hops in the back
+        if (owner && owner.loc === 'world' && owner.visible && Math.hypot(owner.pos.x - L.pos.x, owner.pos.z - L.pos.z) < 3.5) { this.complete(p, a); L.home = 2.4; g.toast(p, `🐾 ${a.petName} is home! ${first(a.npc)} is over the moon.`, 'big'); }
+      } else {
+        // wanders a little where it got lost, and calls out when someone comes near
+        const near = g.players.filter((p) => p && p.loc === 'world').reduce((m, p) => Math.min(m, Math.hypot(p.pos.x - L.pos.x, p.pos.z - L.pos.z)), 1e9);
+        L.callT -= dt; if (near < 35 && L.callT < 0) { L.callT = 5 + Math.random() * 4; g.pets && g.pets.voice(a.pet, L.pos, near < 15 ? 1 : 0.6); }
+        L.stateT -= dt;
+        if (L.stateT < 0 && !L.goal) { if (Math.random() < 0.35) { const ang = Math.random() * 6.28; L.goal = { x: a.x + Math.cos(ang) * 3, z: a.z + Math.sin(ang) * 3 }; } else { L.state = pick(a.pet === 'cat' ? ['sit', 'groom', 'loaf'] : ['sit', 'sniff', 'lie']); L.stateT = 3 + Math.random() * 4; } }
+        if (L.goal) { goal = L.goal; sp = 1.4; stop = 0.5; }
+      }
+      let moving = false;
+      if (goal && g.pets) moving = g.pets.walk(L, goal, sp, dt, 'world', stop);
+      if (L.goal && !moving) { L.goal = null; L.state = 'idle'; L.stateT = 1 + Math.random() * 2; }
+      L.pos.y = W.height(L.pos.x, L.pos.z);
+      L.view.update(dt, { speed: moving ? L.speed : 0, state: moving ? 'walk' : L.state, look: 0 });
+      L.view.root.position.copy(L.pos); L.view.root.rotation.y = L.yaw;
+    }
+  }
+  // ------------------------------------------------------------ meet-ups: they head to the spot; be there
+  meets(dt) {
+    const g = this.game, day = g.state.day, h = g.state.hour;
+    for (const a of this.data.list.slice()) {
+      if (a.kind !== 'meet') continue;
+      const n = g.npcs.byId[a.npc]; if (!n) continue;
+      const late = day > a.mday || (day === a.mday && h > a.hour + 1.5), on = day === a.mday && h >= a.hour - 0.5 && !late;
+      if (late) {
+        if (n.eventDest && n.eventDest.meet) { n.eventDest = null; g.npcs.resume(n); }
+        g.npcs.remember(a.npc, `I waited at ${a.place} and nobody came`); this.data.list = this.data.list.filter((x) => x !== a); continue;
+      }
+      if (!on || n.talkingTo || n.companion) continue;
+      if (!n.eventDest || !n.eventDest.meet) { if (n.eventDest) continue; n.eventDest = { x: a.x, z: a.z, loc: 'world', meet: true, faceYaw: Math.random() * 6.28 }; n.dest = n.eventDest; n.wpt = null; }
+      if (Math.hypot(n.pos.x - a.x, n.pos.z - a.z) > 5) continue;
+      const p = g.players.find((q) => q && q.loc === 'world' && !q.dialog && !q.vehicle && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 4);
+      if (!p || a.met) continue;
+      a.met = true; n.ch.face.expression = 'happy'; n.exprT = 2; n.anim.play('wave', 1.2);
+      const rels = Object.entries(NPC_BY_ID[a.npc].relations || {}).filter(([o]) => NPC_BY_ID[o]), rel = rels.length ? pick(rels) : null;
+      const lines = [`You came! I wasn't sure you would.`, pick(MEET_TALK[a.key] || MEET_TALK.park),
+        rel ? (/rival/.test(rel[1]) ? `${first(rel[0])} and I don't get on. Long story. Very long story.` : /friend/.test(rel[1]) ? `${first(rel[0])} is my best friend, you know. Don't tell them I said that.` : `I've known ${first(rel[0])} for years. We go way back.`) : `I don't really have anything big to say. I just wanted the company.`,
+        pick(['Same time next week? I\'m joking. Mostly.', 'Thanks. This was nice.', 'Right – I\'d better get on. Thank you for this.'])];
+      g.dialogue.say(p, NPC_BY_ID[a.npc].name, lines, () => { this.complete(p, a); n.eventDest = null; g.npcs.resume(n); g.npcs.remember(a.npc, `${p.name} met me at ${a.place} just to talk`); });
     }
   }
   rows(p) {
     const g = this.game, L = this.data.list; if (!L.length) return [];
     return L.map((a, i) => { const n = g.npcs.byId[a.npc], ok = this.have(p, a), left = a.until - g.state.day;
       return { head: i === 0 ? `Requests · ${L.length} open${this.data.done ? ` · ${this.data.done} helped` : ''}` : undefined, label: `🧺 ${first(a.npc)}: ${this.need(a)}${ok ? ' ✓ ready' : ''}`, sub: `${a.text} ${fmtMoney(a.pay)} · ${left > 0 ? `${left + 1} days left` : 'last day'}. Choose to pin where they are.`,
-        fn: n ? () => { p.rec.pin = { x: n.pos.x, z: n.pos.z, name: first(a.npc) }; g.toast(p, `📍 ${first(a.npc)} pinned on your compass.`); } : null };
+        fn: n ? () => { const t = a.kind === 'deliver' && a.carrying ? g.npcs.byId[a.to] : null, L = a.kind === 'lost' && this.lost[a.id];
+          if (t) { p.rec.pin = { x: t.pos.x, z: t.pos.z, name: first(a.to) }; g.toast(p, `📍 ${first(a.to)} pinned on your compass.`); return; }
+          if (a.kind === 'meet') { p.rec.pin = { x: a.x, z: a.z, name: a.place }; g.toast(p, `📍 ${a.place} pinned on your compass.`); return; }
+          if (L && !L.follow) { p.rec.pin = { x: a.x + 6, z: a.z - 5, name: `${a.petName}?` }; g.toast(p, `📍 Roughly where ${a.petName} was seen – listen out.`); return; }
+          p.rec.pin = { x: n.pos.x, z: n.pos.z, name: first(a.npc) }; g.toast(p, `📍 ${first(a.npc)} pinned on your compass.`); } : null };
     });
   }
 }
