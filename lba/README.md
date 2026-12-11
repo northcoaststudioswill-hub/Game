@@ -288,7 +288,7 @@ Will, Dec 11: "research mlb 2005 mvp like the strike cam. Game dev overall keep 
 
 **Ours:**
 - **THE STRIKE CAM.** On a strikeout the game holds for a second, the camera comes round to the side of the plate, the zone lights red and the ball hangs where it crossed.
-- **Hot and cold zones** (`hotCold` in `src/core.js`). Every hitter has three hot ninths and two cold ones, fixed per person: big hitters like it up, soft hands like it down. A bunt in a hot ninth comes off better, in a cold one worse. They tint the pad you aim with when you pitch, and the CPU pitches to your cold ones more as the difficulty goes up.
+- **Hot and cold zones** (`hotCold` in `src/core.js`). Every hitter has two hot ninths and two cold ones, fixed per person: big hitters like it up, soft hands like it down. A bunt in a hot ninth comes off better, in a cold one worse. They tint the pad you aim with when you pitch, and the CPU pitches to your cold ones more as the difficulty goes up.
 - **THE TRACKER.** A small zone in the corner shows where every pitch of this turn at the plate crossed, numbered: red a strike, green a ball, amber put in play, over the hitter's hot and cold ninths.
 
 ## Not done yet

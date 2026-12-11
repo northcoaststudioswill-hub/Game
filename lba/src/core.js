@@ -47,7 +47,7 @@ const CHX={};
    +1 hot, -1 cold, 0 neither; nine cells, top row first, the hitter's side first. */
 function hotCold(c){if(c.hz)return c.hz;let h=7;for(let i=0;i<c.id.length;i++)h=(h*31+c.id.charCodeAt(i))>>>0;const r=()=>{h=(Math.imul(h,1103515245)+12345)>>>0;return(h>>>8)/16777216},z=[0,0,0,0,0,0,0,0,0],up=c.st.pop>c.st.touch,
   put=(v,row)=>{for(let k=0;k<20;k++){const i=(row===undefined?Math.floor(r()*3):row)*3+Math.floor(r()*3);if(!z[i]){z[i]=v;return}}};
- put(1,up?0:2);put(1,1);put(1);put(-1,up?2:0);put(-1);return c.hz=z}
+ put(1,up?0:2);put(1,1);put(-1,up?2:0);put(-1);return c.hz=z}
 /* the middle of a ninth of somebody's zone */
 function cellXY(Z,i){const hh=(Z.y1-Z.y0)/3;return{x:(i%3-1)*Z.x*2/3,y:Z.y1-(Math.floor(i/3)+.5)*hh}}
 const STATS=[['pop','POP'],['touch','TOUCH'],['wheels','WHEELS'],['arm','ARM'],['glove','GLOVE']];
