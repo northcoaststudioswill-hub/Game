@@ -210,10 +210,23 @@ Will, Dec 11: "I just don't like the console tag line call it something else in 
 - **Looks that belong to one person** (ours, after the ledger): a very large Louie lands on the infield and sits (JUDGEMENT: "the giant Louie lands"), likewise Big Merv and forty-foot Byron; Brick's LAZY RIVER floods the floor; the room goes dark for FIRST LIGHT, OLD STONES and 007, sepia for Pappy, gold for Kael's Gilding, red at the edges for Ruby and Saphhy.
 - **One of each animation, per person** (`CEL`, `SIG`, `MOP`, `CELN` in `src/models.js`, all ours). All 42 now have their own celebration, their own way of standing around, and their own way of taking it badly: 126 in all, none shared. Will types then throws his hands up, Erin twirls, Marcus counts the money, Louie gets the zoomies, lil Bottie's head goes all the way round, Mama gets one fist pump in before she needs her knees, Gary nods. The League card names each celebration. The old shared ones are only a fallback.
 
+## Faces, materials, hands and grips (eleventh pass)
+
+Will, Dec 11: "Keep refining the player models faces and clothing to look nicer better materials. Louie's tail is clipping. Make sure all the bats look nice in hand. They grip them and different grip animations."
+
+All of this is ours.
+- **Louie's tail** curls up behind him and no longer passes through his back. The dogs' seats are smaller.
+- **Hands are fists now.** The back of the hand, four curled fingers and a thumb, and the fist turns to wrap whatever it holds (`gripTo`). The long items have tape and a knob where the hands go. The cooler and the car seat have side handles, the walker is held by both rails, the keyboard and the table by their ends, the pate bag by its crimps. Beef's sock is big enough to see.
+- **Everyone holds theirs their own way** (`GRIP`, named on The League card as HOLDS IT): Marcus chokes up, Brick is cross-handed, Ranger splits his hands the way you chop, Erin holds the rake like a rake, Kael is wide on the ram. When they square to bunt the top hand slides up like anybody's.
+- **Grip animations.** In the box the hands let go and take the handle again, slide up and back, wring it, or roll it in the fingers, and between those each hand gives a quick squeeze every couple of seconds.
+- **Faces.** Bigger eyes with coloured irises, catch-lights and proper lids; warmth in the cheeks and nose; a lower lip; lines round the eyes for the old ones. The eye colours that the roster does not give are shared out by us.
+- **Materials.** Every body material has a soft light round its edges so limbs and folds read against each other. Trouser seats are flatter and the back pockets sit flush.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
 - The super cut-in camera sits close on a phone-shaped screen; the hitter's head is near the top panel.
+- The grip animations and the new hands were checked as still frames and in short headless runs, not watched at length.
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
 - One player against the CPU only. No two-player.
