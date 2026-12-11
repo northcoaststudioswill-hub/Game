@@ -65,7 +65,7 @@ export class Market {
     if (!this.live()) return null; const s = this.stall, n = Object.values(s.items).reduce((a, b) => a + b, 0);
     return s.open ? `🧺 Your stall · ${n} on display · ${fmtMoney(s.earned)} taken` : '🧺 Set up your market stall';
   }
-  price(k) { const s = this.stall; return Math.max(1, Math.round(ITEMS[k].value * MOODS[s.mood].mult * (kindOf(k) === this.hot() ? 1.4 : 1))); }
+  price(k) { const s = this.stall, S = this.game.skills; return Math.max(1, Math.round(ITEMS[k].value * MOODS[s.mood].mult * (kindOf(k) === this.hot() ? 1.4 : 1) * (S && S.any('artisan') ? 1.2 : 1) * (S && S.any('goodhost') ? 1.15 : 1))); }
   // ------------------------------------------------------------------ the stall dialog
   open(p, sel = 0) {
     const g = this.game, s = this.stall;

@@ -73,6 +73,7 @@ export class Dialogue {
     const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
     const o = [];
     o.push({ label: 'Chat', fn: () => this.chat(p) });
+    const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) o.unshift(ask);
     const ts = g.quests.talkStep(n, p);
     if (ts) o.push({ label: `📜 ${ts.label}`, disabled: ts.kind === 'bring' && !ts.ok, fn: () => { if (ts.kind === 'bring' && !ts.ok) { p.dialog.text = 'Come back when you have everything – no rush.'; return; } const id = ts.id, last = g.quests.Q[id].step === g.quests.def(id).steps.length - 1; g.quests.doTalkStep(ts, p); const d = g.quests.def(id); if (last && d.npc === n.id) this.say(p, def.name, d.outro); else { p.dialog.text = 'Thank you! That\'s exactly it.'; this.npcOptions(p); } } });
     const offer = g.quests.offerFor(n, p);
@@ -169,10 +170,11 @@ export class Dialogue {
     const g = this.game, list = Array.isArray(shopId) ? shopId : SHOP[shopId];
     const prev = p.dialog && p.dialog.kind === 'npc' ? p.dialog : null;
     p.dialog = { kind: 'shop', title, sub: 'Shop', text: blurb || '', sel: 0, prev };
-    const o = list.map(([id, price]) => ({ label: `${icon(ITEMS[id].icon, 18)} ${ITEMS[id].name} <em>${fmtMoney(price)}</em>`, hint: ITEMS[id].desc, fn: () => {
+    const disc = g.standing ? g.standing.discount() : 1;
+    const o = list.map(([id, price0]) => { const price = Math.max(1, Math.round(price0 * disc)); return ({ label: `${icon(ITEMS[id].icon, 18)} ${ITEMS[id].name} <em>${fmtMoney(price)}</em>`, hint: ITEMS[id].desc, fn: () => {
       if (g.state.funds < price) { g.toast(p, 'Not enough glints.'); g.audio.sfx('tick'); return; }
       g.addFunds(-price); p.give(id, 1); g.toast(p, `+1 ${ITEMS[id].name}`); p.dialog.text = `${ITEMS[id].desc} (You have ${p.rec.inv[id]}.)`;
-    } }));
+    } }); });
     o.push({ label: 'Done', fn: () => { if (prev) { p.dialog = prev; this.npcOptions(p); } else this.close(p); } });
     p.dialog.options = o;
   }

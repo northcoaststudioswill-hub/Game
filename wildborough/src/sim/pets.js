@@ -84,6 +84,7 @@ export class Pets {
     if (this.has(r, 'independent')) k *= 0.8;
     if (this.has(r, 'timid')) k *= g.state.day - r.since < 3 ? 0.7 : 1.3;
     const before = this.level(r);
+    if (n > 0 && g.skills && g.skills.has(g.players[slot], 'gentle')) k *= 1.25;
     r.bond[slot] = (r.bond[slot] || 0) + n * k;
     const after = this.level(r);
     if (after > before) {

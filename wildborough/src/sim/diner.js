@@ -274,7 +274,7 @@ export class Diner {
       if (S) { S.angry++; S.streak = 0; S.rep = Math.max(0, S.rep - (party.vip ? 4 : 1)); }
       g.toast(null, '💢 A party gave up waiting and left.'); g.audio.sfx('tick');
     } else {
-      T.party = null; T.coins = Math.round((party.value + party.tips) * (party.vip ? 3 : 1)); T.coinG.visible = true;
+      T.party = null; T.coins = Math.round((party.value + party.tips) * (party.vip ? 3 : 1) * (g.skills && g.skills.any('goodhost') ? 1.15 : 1)); T.coinG.visible = true;
       if (party.vip && S) { S.rep += 6; g.toast(null, '🎩 The critic leaves smiling: “A harbour gem.” Reputation +6, and a very generous tip.', 'big'); g.audio.sfx('discover'); }
       if (S) { S.served += party.guests.length; S.happy += party.guests.length; S.streak++; S.best = Math.max(S.best, S.streak); S.rep += party.guests.length + (party.fresh ? 1 : 0); S.tips += Math.round(party.tips); }
     }

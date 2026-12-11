@@ -72,6 +72,7 @@ export class Projects {
   // ------------------------------------------------------------ what gets built
   build(id) {
     if (this.built[id]) return; this.built[id] = true;
+    if (this.game.started && this.data.done[id] === this.game.state.day) this.game.bus.emit('projectBuilt', { id, name: PROJECTS[id] ? PROJECTS[id].name : id });
     const g = this.game, W = g.world, H = (x, z) => W.height(x, z), col = W.col;
     const root = group(g.scene, { name: 'project_' + id });
     if (id === 'gardens') {

@@ -30,6 +30,7 @@ export class DropIns {
       label: () => (this.v ? `Talk to ${this.v.P.first} (visiting)` : null), act: (p) => this.menu(p) });
   }
   get data() { const st = this.game.state; return st.dropins || (st.dropins = { last: -1, count: 0 }); }
+  perDay() { const g = this.game; return (g.skills && g.skills.any('socialite')) || (g.standing && g.standing.level() >= 4) ? 2 : 1; }
   /** A friend free to call round: a resident (not a traveller) at friend level 2+, out and about, not busy. */
   caller(p) {
     const g = this.game, F = g.friends, out = [];
@@ -45,14 +46,14 @@ export class DropIns {
     if (this.v) { this.step(dt); return; }
     const p = g.players.find((q) => q && g.houses && g.houses.decorAt(q.loc) && g.houses.owns(q.loc) && !q.menuOpen && !q.dialog && !q.build);
     this.indoorT = p ? this.indoorT + dt : 0; this.cd -= dt;
-    if (!p || this.cd > 0 || this.indoorT < 35 || h < 10 || h > 19.5 || this.data.last === g.state.day || (g.parties && g.parties.party)) return;
+    if (!p || this.cd > 0 || this.indoorT < 35 || h < 10 || h > 19.5 || (this.data.last === g.state.day && (this.data.n || 1) >= this.perDay()) || (g.parties && g.parties.party)) return;
     if (Math.random() > dt * 0.012) return; // ~ once every minute and a half of pottering, at most once a day
     const id = this.caller(p); this.cd = 30; if (!id) return;
     this.start(p, id);
   }
   start(p, id) {
     const g = this.game, dec = g.houses.decorAt(p.loc), D = dec.D, P = g.friends.person(id), n = g.npcs.byId[id];
-    this.data.last = g.state.day; this.data.count++;
+    this.data.n = this.data.last === g.state.day ? (this.data.n || 1) + 1 : 1; this.data.last = g.state.day; this.data.count++;
     const ch = createCharacter({ ...P.look, name: P.name }); dec.root.add(ch.root); ch.root.visible = false;
     const V = this.v = { id, P, n, p, loc: p.loc, dec, D, o: dec.home.origin.clone(), ch, anim: new Animator(ch), pos: new THREE.Vector3(0, 0, D.d / 2 - 0.5), yaw: Math.PI, speed: 0,
       state: 'wait', t: 2.2, shown: false, tour: [], seat: null, sitting: false, chatted: false, tea: false, shown_off: false, life: 150, bubble: makeBubble(0.7), stuck: 0 };
@@ -141,6 +142,7 @@ export class DropIns {
     V.n.away = false; g.npcs.resume(V.n, null);
     const p = V.p;
     g.friends.gain(V.id, p.slot, 0.2);
+    g.bus.emit('dropIn', { p, id: V.id, tea: V.tea });
     g.npcs.remember(V.id, `I popped round to see ${p.name}'s place – ${V.tea ? 'they made me a lovely cup of tea' : 'what a nice home'}`);
     if (!quiet) {
       g.audio.sfx('door');

@@ -56,6 +56,7 @@ export class Story {
   advance(stage, p) {
     if (this.st.story >= stage) return;
     this.st.story = stage;
+    this.game.bus.emit('chapter', { stage, name: STAGES[stage] });
     this.game.banner(null, `Chapter ${stage}: ${STAGES[stage]}`, '');
     this.game.audio.sfx('fanfare');
     this.game.log(`Chapter ${stage} – ${STAGES[stage]}.`);

@@ -52,7 +52,8 @@ export class Busk {
   finish() {
     const g = this.game, P = this.play, d = this.data, p = P.p; this.play = null;
     const n = P.notes.length, pct = Math.max(0, Math.round(100 * (P.hits * 0.7 + P.perfect * 0.3 - P.miss * 0.25) / n));
-    const first = d.paid !== g.state.day || (P.at && P.at.gig), tips = Math.round((pct >= 30 ? 8 + pct * 0.62 : pct * 0.2) * (first ? 1 : 0.35) * (P.at ? P.at.mult || 1 : 1));
+    const first = d.paid !== g.state.day || (P.at && P.at.gig); let tips = Math.round((pct >= 30 ? 8 + pct * 0.62 : pct * 0.2) * (first ? 1 : 0.35) * (P.at ? P.at.mult || 1 : 1));
+    if (g.skills && g.skills.has(p, 'goodhost')) tips = Math.round(tips * 1.15);
     if (pct >= 30) d.paid = g.state.day;
     g.state.funds += tips; d.plays++; if (pct > d.best) d.best = pct;
     p.anim.play(pct >= 60 ? 'celebrate' : 'wave', 1.5); g.audio.sfx(pct >= 60 ? 'discover' : 'pickup');

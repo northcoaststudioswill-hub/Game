@@ -140,6 +140,7 @@ export class Cozy {
   }
   tick(id, n = 1) {
     const g = this.game, d = this.data, T = TASKS[id];
+    g.bus.emit('activity', { id, p: g.actor });
     if (!d.card.includes(id) || d.done[id]) return;
     d.prog[id] = (d.prog[id] || 0) + n;
     if (d.prog[id] < (T.need || 1)) { g.toast(null, `${T.icon} Cozy card: ${d.prog[id]}/${T.need}`); return; }

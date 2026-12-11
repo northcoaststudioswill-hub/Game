@@ -37,6 +37,7 @@ export class Kitchen {
     p.anim.play('tool', 0.9); g.audio.sfx('chime', p.pos);
     g.toast(p, `🍳 ${r.name}${first ? ' – new recipe!' : ''}`, first ? 'big' : '');
     if (first) p.rec.journal.unshift({ day: g.state.day, text: `Cooked ${r.name} for the first time.` });
+    g.bus.emit('cooked', { p, id, first, name: r.name });
     this.open(p);
   }
   isEdible(k) { return !!(ITEMS[k] && (ITEMS[k].meal || k === 'pastry' || k === 'tea')); }

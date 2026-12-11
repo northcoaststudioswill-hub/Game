@@ -152,12 +152,13 @@ export class Device {
   t_contracts(p) {
     const g = this.game, C = g.contracts, rows = [];
     const mine = C.mine(p);
-    rows.push({ head: `Your contracts (${mine.length}/3) · completed ${g.state.contracts.completed}` });
+    const slots = g.standing ? g.standing.contractSlots() : 3;
+    rows.push({ head: `Your contracts (${mine.length}/${slots}) · completed ${g.state.contracts.completed}` });
     for (const c of mine) rows.push({ label: c.title, sub: `${c.desc} · ${fmtMoney(c.reward)}${c.type === 'delivery' ? ` · ${c.delivered}/${c.count}` : ''}`, right: 'Abandon', fn: () => { C.abandon(c); C.rebuildWorld(); g.toast(p, 'Contract abandoned.'); } });
     const open = g.state.contracts.list.filter((c) => c.status === 'open');
     rows.push({ head: 'Available' });
     if (!open.length) rows.push({ label: 'No contracts right now. New ones are posted each morning.' });
-    for (const c of open) rows.push({ label: c.title, sub: `${c.desc} · ${fmtMoney(c.reward)}`, right: 'Accept', disabled: mine.length >= 3 ? 'You already have three contracts.' : null, fn: () => C.accept(c, p) });
+    for (const c of open) rows.push({ label: c.title, sub: `${c.desc} · ${fmtMoney(c.reward)}`, right: 'Accept', disabled: mine.length >= slots ? `You already have ${slots} contracts.` : null, fn: () => C.accept(c, p) });
     const theirs = g.state.contracts.list.filter((c) => c.status === 'active' && c.by !== p.slot);
     if (theirs.length) { rows.push({ head: 'Partner\'s contracts' }); for (const c of theirs) rows.push({ label: c.title, sub: `${g.players[c.by] ? g.players[c.by].name : 'Partner'} · ${fmtMoney(c.reward)}` }); }
     return rows;
@@ -180,7 +181,7 @@ export class Device {
   }
   t_business(p) {
     const g = this.game, E = g.economy, st = g.state, rows = [];
-    rows.push({ head: `Reputation ${Math.round(st.reputation)} · funds ${fmtMoney(st.funds)}` });
+    rows.push({ head: `${g.standing ? `${g.standing.name()} · ` : ''}reputation ${Math.round(st.reputation)} · funds ${fmtMoney(st.funds)}` });
     for (const [id, def] of Object.entries(BUSINESSES)) {
       const b = E.biz(id), ready = E.bizReady(id);
       if (!ready) { rows.push({ label: def.name, sub: `Build the ${BUILD[def.needs].name} to open. ${def.desc}`, right: 'Locked' }); continue; }

@@ -270,7 +270,7 @@ export class Parties {
     const here = g.players.filter((p) => p && p.loc === P.loc);
     if (!here.length) return;
     P.t += dt;
-    const rate = g.houses.rate ? g.houses.rate(P.loc) : { score: 4 }; P.mul = clamp(1.35 - (rate.score || 4) * 0.075, 0.6, 1.35); P.score = rate.score || 4;
+    const rate = g.houses.rate ? g.houses.rate(P.loc) : { score: 4 }; P.mul = clamp(1.35 - (rate.score || 4) * 0.075, 0.6, 1.35) * (g.skills && g.skills.any('socialite') ? 0.85 : 1); P.score = rate.score || 4;
     for (const G of P.guests) this.updateGuest(P, G, dt);
     // rivals standing close start an argument unless they've just been smoothed over
     for (const a of P.guests) for (const b of P.guests) if (a.id < b.id && a.shown && b.shown && rival(a.id, b.id) && !a.sitting && !b.sitting) {

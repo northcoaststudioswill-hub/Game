@@ -128,6 +128,7 @@ export class Crafting {
     const g = this.game, R = DIY[k], st = this.st;
     if (!Object.entries(R.needs).every(([m, n]) => this.have(p, m) >= n)) return;
     for (const [m, n] of Object.entries(R.needs)) { if (g.pantry) g.pantry.take(p, m, n); else p.give(m, -n); }
+    if (g.skills && g.skills.has(p, 'spare') && Math.random() < 1 / 3) { const [m] = Object.keys(R.needs); p.give(m, 1); g.toast(p, `🧵 Waste not: one ${ITEMS[m] ? ITEMS[m].name : m} saved.`); }
     const before = this.known().length;
     st.crafted = (st.crafted || 0) + 1; st.made = st.made || {}; st.made[k] = (st.made[k] || 0) + 1;
     if (R.item) p.give(R.item, R.n);

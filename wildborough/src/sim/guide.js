@@ -48,6 +48,10 @@ export function todayRows(g, p) {
   // date, weather, what's on
   const wx = g.weather ? g.weather.forecastText(g.weather.today) : '';
   rows.push({ head: `${WEEKDAYS[w]} · ${dateText(day)} · ${fmtTime(h)}`, label: `🌤️ ${wx || 'Fair'}`, sub: g.weather ? `Tomorrow: ${g.weather.forecastText()}` : '' });
+  // the town: your standing, who's asking for help, what's been happening
+  if (g.standing) { const sr = g.standing.rows(p); rows.push(sr[0]); }
+  if (g.asks) rows.push(...g.asks.rows(p));
+  if (g.chronicle) rows.push(...g.chronicle.rows());
   const events = [];
   if (w === 4 || w === 6) events.push({ label: '🎶 Bandstand evening tonight, 6–9 pm', sub: 'Residents come to listen. Dance near them to make friends, request a song or join the band.', fn: pin(BX, BZ, 'Bandstand') });
   if (g.collect && g.collect.tonight()) events.push({ label: '🌠 Meteor shower tonight, 9 pm – 2 am', sub: 'Stand outside and press Interact as a star falls to make a wish and catch a star fragment (up to eight).' });

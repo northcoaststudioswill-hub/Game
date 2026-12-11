@@ -167,7 +167,7 @@ export class Economy {
       if (id === 'sanctuary') appeal *= Math.max(0.3, Object.keys(g.wildlife.residentsBySpecies()).length * 0.6);
       if (id === 'repair' && g.vehicles.list.some((v) => v.upgrades.turbo)) appeal *= 1.2;
       const customers = Math.max(0, Math.round((0.6 + staffSkill * 0.25 + (playerHere ? 0.8 : 0)) * appeal * PRICE.demand[b.price] + Math.random() - 0.4));
-      const income = customers * def.baseIncome * PRICE.margin[b.price] * (this.game.skills && this.game.skills.any('tips') ? 1.1 : 1);
+      const income = customers * def.baseIncome * PRICE.margin[b.price] * (this.game.skills && this.game.skills.any('tips') ? 1.1 : 1) * (id === 'sanctuary' && this.game.skills && this.game.skills.any('warden') ? 1.25 : 1) * (g.standing ? g.standing.bizMult() : 1);
       if (customers > 0) {
         st.funds += income; b.earned += income; b.today += income; b.served += customers;
         b.reputation = clamp(b.reputation + PRICE.rep[b.price] * customers * 0.5 + (staffSkill > 3 ? 0.2 : 0), 0, 100);

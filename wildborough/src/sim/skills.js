@@ -1,4 +1,4 @@
-// Skills: the XP each player earns (exploring, running Brightwater, foraging, fishing, building) becomes levels,
+// Skills: the XP each player earns (exploring, running Brightwater, foraging, fishing, building, hosting, making, caring for animals) becomes levels,
 // and levels unlock perks that change how the game plays. Any XP source just adds to rec.xp[skill]; this system
 // notices the new level, celebrates it and turns on the perk. Perks are checked with has(p, id) / any(id).
 import { ITEMS } from '../data/items.js';
@@ -28,6 +28,21 @@ export const SKILLS = {
     [2, 'bulk', 'Bulk buyer', 'Build-mode pieces cost 15% less.'],
     [3, 'showman', 'Showman', 'Fireworks are free.'],
     [4, 'architect', 'Architect', 'Place 80 more pieces (230 total).'],
+  ] },
+  host: { name: 'Host', icon: '🫖', how: 'Parties, visits, hangouts, gifts, cooking, diner shifts, concerts and helping with requests', perks: [
+    [2, 'warm', 'Warm welcome', 'Friendships grow 10% faster.'],
+    [3, 'goodhost', 'Crowd-pleaser', 'Diner tips, busking and market takings are 15% higher.'],
+    [4, 'socialite', 'Socialite', 'Party guests stay happy 15% longer, and friends drop in twice a day.'],
+  ] },
+  maker: { name: 'Maker', icon: '🧵', how: 'Crafting, pottery, painting, sandcastles, honey and furnishing your homes', perks: [
+    [2, 'thrift', 'Thrifty eye', 'Furniture costs 10% less.'],
+    [3, 'spare', 'Waste not', '1 in 3 crafts hands back one material.'],
+    [4, 'artisan', 'Artisan', 'Your market stall prices are 20% higher.'],
+  ] },
+  keeper: { name: 'Keeper', icon: '🐾', how: 'Caring for pets, agility and the pet show, befriending wildlife and the sanctuary', perks: [
+    [2, 'gentle', 'Gentle hands', 'Pets bond with you 25% faster.'],
+    [3, 'trusted', 'Trusted', 'Wild creatures trust you twice as fast.'],
+    [4, 'warden', 'Warden', 'The sanctuary earns 25% more.'],
   ] },
 };
 const PERK = {}; for (const [k, s] of Object.entries(SKILLS)) for (const [lv, id, name, text] of s.perks) PERK[id] = { skill: k, lv, name, text };

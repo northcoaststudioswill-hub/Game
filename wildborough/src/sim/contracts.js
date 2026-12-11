@@ -72,7 +72,7 @@ export class Contracts {
     c.status = 'done'; this.C.completed++;
     if (c.type === 'delivery' && g.weather && g.weather.raining()) { const rb = Math.round(c.reward * 0.25); bonus += rb; g.toast(p, `☂ Rain bonus +◈${rb}`); }
     g.addFunds(c.reward + bonus, `Contract: ${c.title}`);
-    g.state.reputation = clamp(g.state.reputation + 2, 0, 100); p.rec.xp.explorer += 4;
+    if (g.standing) g.standing.add(2); else g.state.reputation += 2; p.rec.xp.explorer += 4;
     if (c.npc) g.npcs.befriend(c.npc, p.slot, 2);
     if (c.type === 'delivery') { g.state.stats.deliveries++; const to = g.npcs.list.find((n) => n.def.home === c.to || n.def.work === c.to); if (to) { g.npcs.remember(to.id, `${p.name} delivered a parcel to me`); g.npcs.befriend(to.id, p.slot, 1); } }
     g.banner(p, 'Contract complete', `${c.title} · +◈${c.reward + bonus}`);

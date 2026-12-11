@@ -142,6 +142,8 @@ const NEWS = ['Fennel & Co. reports a run on pickling jars.', 'The Mayor reminds
 
 const first = (nm) => nm.replace(/^(Mayor|Professor) /, '').split(' ')[0];
 // seats you can sit on: how far forward of the piece's centre you sit
+/** What a piece of furniture costs you: Maker perk and town standing take a little off. */
+export const furnCost = (g, def) => Math.round(def.cost * (g.skills && g.skills.any('thrift') ? 0.9 : 1) * (g.standing ? g.standing.discount() : 1));
 export const SEATS = { logBench: 0.05, stumpStool: 0, sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0, wickerChair: 0.03, deckChair: 0.1, cosyRocker: 0.05, moonChair: 0.08 };
 const SHOWS = ['“Kettle & Crumb”: tonight the judges taste eleven identical scones.', '“Coast Watch”: forty minutes of a lighthouse. You watch all of it.', 'The Valley Wireless film hour: a detective, a fog, a missing teapot.', '“Mossback Derby” highlights. The winner crossed the line on Tuesday.', 'A cooking show. Now you\'re hungry.', '“Antiques Up the Lane”: someone\'s gravy boat turns out to be priceless.', 'The weather, read very slowly by a man in a jumper.'];
 const BOOKS = [['The Humming Valley', 'Marguerite\'s margin notes argue with the author on every page.'], ['A Field Guide to Small Brown Birds', 'All of them are, apparently, different.'], ['Forty Soups', 'Soup thirty-one is just soup twelve with a hat on.'], ['The Lighthouse Keeper\'s Almanac', 'Tide tables, and a surprisingly moving chapter about fog.'], ['Glaze & Kiln', 'How the old potters got that particular teal.'], ['The Spire Singers', 'A novel. Everyone is in love with the wrong person until chapter nine.'], ['Knots for Every Occasion', 'You learn one and immediately forget it.'], ['Letters from the Far Coast', 'Somebody\'s aunt had a much more exciting life than they let on.']];
@@ -420,7 +422,7 @@ export class HomeDecor {
     if (!have && !held && def.archive) return 'A keepsake for completing a gallery at the Marrow Archive';
     if (!have && !held && def.crafted) return 'Craft it at a workbench (the workshop, or a crafting table)';
     if (!have && !held && def.borneo) return def.set ? `Part of the ${SETS[def.set].name} collection – order it on Borneo${SETS[def.set].season === null ? ' with star fragments' : ' in its season'}` : 'Order it on Borneo (use a computer)';
-    if (!have && !held && g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
+    if (!have && !held && g.state.funds < furnCost(g, def)) return `Needs ${fmtMoney(furnCost(g, def))}`;
     if (!held && d.items.length >= MAX_ITEMS) return 'The house is full – store something first';
     if (def.mount === 'wall') return this.checkWall(def, x, z, ignore, y || def.y);
     if (def.mount === 'top') {
@@ -499,7 +501,7 @@ export class HomeDecor {
       d.items.push(rec);
       for (const k of h.kids) { const c = Math.cos(rot), s = Math.sin(rot); k.rec.x = rec.x + k.lx * c + k.lz * s; k.rec.z = rec.z - k.lx * s + k.lz * c; k.rec.rot += dr; d.items.push(k.rec); this.spawn(k.rec); }
     } else {
-      if (d.stored[t]) { d.stored[t]--; if (!d.stored[t]) delete d.stored[t]; } else { paid = def.cost; g.state.funds -= paid; }
+      if (d.stored[t]) { d.stored[t]--; if (!d.stored[t]) delete d.stored[t]; } else { paid = furnCost(g, def); g.state.funds -= paid; }
       rec = { id: d.next++, t, x: b.x, z: b.z, rot, color: this.color(p) };
       if (b.y) rec.y = b.y; if (b.on) rec.on = b.on;
       d.items.push(rec);
@@ -641,7 +643,7 @@ export class HomeDecor {
     const opts = [{ label: `◂ ${cname} ▸`, hint: '[left] [right] or choose to flip through the catalogue.', fn: turn(1), alt: turn(-1) }];
     FURN_ORDER.forEach((t, i) => {
       const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return; if ((f.fig || f.archive || f.painted) && !n) return;
-      opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : f.crafted ? '🔨 craft it' : f.borneo ? `🛒 Borneo ${fmtMoney(f.cost)}` : fmtMoney(f.cost)}`, hint: f.crafted && !n ? 'Hand-crafted – make it at a workbench from gathered materials.' : f.borneo && !n ? 'Borneo exclusive – order it on a computer; it arrives in storage the next morning.' : f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
+      opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : f.crafted ? '🔨 craft it' : f.borneo ? `🛒 Borneo ${fmtMoney(furnCost(g, f))}` : fmtMoney(furnCost(g, f))}`, hint: f.crafted && !n ? 'Hand-crafted – make it at a workbench from gathered materials.' : f.borneo && !n ? 'Borneo exclusive – order it on a computer; it arrives in storage the next morning.' : f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
         fn: () => { g.dialogue.close(p); if (p.build) this.choose(p, i); } });
     });
     const own = (this.game.state.borneo && this.game.state.borneo.patterns) || {};
@@ -662,7 +664,7 @@ export class HomeDecor {
     const turn = def.mount === 'wall' ? '[left][right] height' : `[left][right] turn${b.fine ? ' 15°' : ''}`;
     if (b.held) return `<span class="bm-item">✋ ${def.icon} ${def.name} · ${this.color(p)}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] put down'}<small>[tool] to storage · ${turn} · [up] glaze · [back] put it back</small>`;
     const head = b.target ? `<span class="bm-item">👆 ${b.target.def.name}</span> [tool] pick up · [act] copy · [up] reglaze`
-      : `<span class="bm-item">${def.icon} ${def.name} · ${n ? 'from storage' : fmtMoney(def.cost)} · ${this.color(p)}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
+      : `<span class="bm-item">${def.icon} ${def.name} · ${n ? 'from storage' : fmtMoney(furnCost(this.game, def))} · ${this.color(p)}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
     return `${head}<small>[swap] change · ${turn} · [up] glaze · [down] catalogue & paint · [back] done</small>`;
   }
   update(dt) {
