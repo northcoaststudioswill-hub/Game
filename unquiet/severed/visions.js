@@ -30,6 +30,7 @@ const VISIONS = {
   morning: { title: 'THE MORNING AFTER', dur: 11, lines: [[.8, 'The first morning with the Spire quiet, nobody at camp said a word.'], [4.2, 'Pell put another log on. Calder turned the radio up. The lamps went out one at a time.'], [7.8, 'It was the loudest quiet I ever heard.']] },
   watch: { title: "CALDER'S WATCH", dur: 11, lines: [[.8, 'Calder keeps the lamp watch himself. Every night.'], [3.8, "He says old men don't sleep. It's that the one night he did, somebody didn't come home."], [7.6, "So the lamp blinks twice on the hour, for whoever is still out there."]] },
   stair: { title: 'THE STAIR BETWEEN', dur: 10.5, lines: [[.8, 'Between one district and the next there is always a stair.'], [4, 'Halcyon was built so every way in is also a way up, towards the Spire.'], [7.4, "I count the steps out loud. That's the whole trick."]] },
+  radio: { title: 'THE RADIO', dur: 11, lines: [[.8, 'Most nights the radio only has the hum on it.'], [4, 'Calder leaves it on anyway. He says a station that goes quiet is asking to be answered.'], [7.8, 'Once, for nine seconds, somebody sang back.']] },
   fall: { title: 'THROUGH THE GATE', dur: 10.5, lines: [[.8, 'The gate broke, and for a moment there was nothing under me.'], [4.2, "I wasn't afraid. I'd been falling for years. I'd just never felt the air."], [7.6, 'The inner city was waiting at the bottom. So was I.']] }
 };
 
@@ -387,6 +388,25 @@ export function visionScene(key, O) {
     upd = (t, dt) => { p += .6 * (dt || .016); const q = p % (RUN * 4); G2.position.set(0, -q / RUN * RISE, q);
       const k = Math.min(1, t / 10.5), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(1.3 - e * .9, .5 + e * .5, 4.2 - e * 1.1); cam.lookAt(0, 2.4 + e * 2.2, -7);
       const tp = tipOf(); lights([[tp.x, tp.y, tp.z, 5, .3, 1.1, 1], [2.2, 2.2, -2, 5, .1, .5, .45], [-2.2, 2.2, -2, 5, .5, .3, .12], [0, 8, -10, 16, .3, .15, .6]]); ambient([.1, .08, .2], [.035, .03, .08], [.02, .02, .035]); ode.yaw = Math.PI; };
+  } else if (key === 'radio') { // the radio on its crate at night, the dial lit, the hum drawn in the air above it as a flat line. Then, for a moment, it isn't flat
+    scene.background = new THREE.Color(0x07070d); scene.fog = new THREE.Fog(0x07070d, 6, 26);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorM(0x24222a)); gr.rotation.x = -Math.PI / 2; scene.add(gr);
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(.9, .6, .7), basic(0x3a2a1c)); crate.position.set(0, .3, 0); scene.add(crate);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(.6, .34, .26), basic(0x1c1e22)); box.position.set(0, .77, 0); scene.add(box);
+    const dial = new THREE.Mesh(new THREE.PlaneGeometry(.26, .12), new THREE.MeshBasicMaterial({ color: 0xffc070 })); dial.position.set(-.1, .8, .132); scene.add(dial);
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .03, 10), basic(0x55504a)); knob.rotation.x = Math.PI / 2; knob.position.set(.2, .76, .14); scene.add(knob);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, 1.3, 4), basic(0x8a8a8e)); ant.position.set(.24, 1.55, -.06); ant.rotation.z = -.18; scene.add(ant);
+    pool(scene, 0xffb060, 0, .6, 3.2, .45); pool(scene, 0x3fe6d4, -1.6, .9, 4, .3);
+    const N = 90, wp = new Float32Array(N * 3), wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(wp, 3));
+    const wave = new THREE.Line(wg, new THREE.LineBasicMaterial({ color: 0x3fe6d4, transparent: true, opacity: .9 })), wave2 = new THREE.Line(wg, new THREE.LineBasicMaterial({ color: 0xb48cff, transparent: true, opacity: .45 })); wave.position.set(0, 1.9, 0); wave2.position.set(0, 1.93, -.05); wave.frustumCulled = wave2.frustumCulled = false; scene.add(wave, wave2);
+    const fr = []; (O.cast || []).slice(0, 2).forEach((b, i) => { const a = new Actor(b, scene); a.setWeapon('none'); a.echoAmt = 0; a.x = i ? 1.7 : -1.9; a.z = i ? -.5 : -.3; const ry = i ? -1.25 : 1.3; a.yaw = ry; fr.push([a, ry]); });
+    ode.setWeapon('rattle'); ode.x = .5; ode.z = 1.9; ode.yaw = Math.PI + .2;
+    upd = (t, dt) => { const sing = Math.max(0, 1 - Math.abs(t - 8.6) / 1.1); // nine seconds of somebody
+      for (let i = 0; i < N; i++) { const u = i / (N - 1), x = (u - .5) * 3, env = Math.sin(u * Math.PI); wp[i * 3] = x; wp[i * 3 + 1] = env * (Math.sin(x * 40 + t * 9) * .012 + sing * (Math.sin(x * 7 + t * 5) * .22 + Math.sin(x * 13 - t * 7) * .1)); wp[i * 3 + 2] = 0; } wg.attributes.position.needsUpdate = true;
+      dial.material.color.setRGB(1 * (.8 + sing * .4), .75 * (.8 + sing * .4), .44 + sing * .4);
+      for (const [a, ry] of fr) { a.vx = 0; a.yaw = ry; a.update(dt || .016, t); }
+      const k = Math.min(1, t / 11), e = k * k * (3 - 2 * k); cam.up.set(0, 1, 0); cam.position.set(2.2 - e * 1.5, 1.3 + e * .35, 4.6 - e * 1.6); cam.lookAt(0, 1.2 + e * .2, 0);
+      const tp = tipOf(); lights([[0, 1.1, .5, 4, .9, .6, .3], [tp.x, tp.y, tp.z, 3.5, .3, 1.1, 1], [0, 2, 0, 5, .1 + sing * .5, .4 + sing * .7, .4 + sing * .6]]); ambient([.1, .1, .16], [.035, .035, .06], [.03, .025, .02]); ode.yaw = Math.PI + .2; };
   } else if (key === 'fall') { // the broken gate: Ode in the air, the sky all round, pieces of the gate falling with them, the inner city's fires far below
     scene.add(sky([.18, .34, .5], [.75, .62, .45], 300));
     const bits = []; const mats = [basic(0x8a8278), basic(0x5a4a3c), basic(0xb8b0a0), basic(0x6a2a20)];

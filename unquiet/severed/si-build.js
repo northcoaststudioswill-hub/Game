@@ -433,7 +433,8 @@ export async function buildCharacter(d, say = () => { }, k = 1, opt = {}) {
   const skin = d.skin, o2 = {};
   const body = toGeo(meshGrid(g, (i, x, y, z, o) => {
     const dom = weightsAt(prims, x, y, z, o), boot = dom.b === B.footL || dom.b === B.footR;
-    o.col = boot ? (d.boots || [.06, .055, .05]) : skin; o.kind = boot ? 5 : 0; o.tape = 0; o.ord = boot ? 9 : markOrd(dom.b, x, y, z, K, H); o.jp = jointProx(K, x, y, z);
+    o.col = boot ? (d.boots || [.06, .055, .05]) : skin; o.kind = boot ? 5 : 0;
+    if (boot && d.bootTrim) { const bt = d.bootTrim, yn = y / H; o.col = yn < .014 ? o.col.map(v => v * .35) : z > K.J.footL.z + .06 * H && yn < .04 ? bt.map(v => v * .7) : Math.abs(yn - .075) < .006 || Math.abs(yn - .058) < .004 ? bt : o.col; } // a dark sole, a capped toe, two straps at the ankle o.tape = 0; o.ord = boot ? 9 : markOrd(dom.b, x, y, z, K, H); o.jp = jointProx(K, x, y, z);
   }));
   say(d.name + ': cutting the clothes'); await tick();
   const pv = (pc, b, x, y, z) => {

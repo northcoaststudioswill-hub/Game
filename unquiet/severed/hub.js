@@ -9,7 +9,7 @@ export const HUB = {
   fire: [0, 0],
   calder: [-1.55, -.55, .95],
   pell: [3.2, .55, 2.72],
-  sable: [8.3, -2.2, -1.2],
+  sable: [7.25, -1.55, -.95], // out in front of her stall, where she can be seen
   kesh: [-8.6, -2.6],
   vesper: [7.6, 7.4],
   objs: [
@@ -22,7 +22,7 @@ export const HUB = {
     { id: 'deck', at: [-5.7, 1.9], r: 1.1, verb: 'Tapes & the reel', name: 'The tape deck', head: 1.2 },
     { id: 'shelf', at: [-3.3, 4.7], r: 1.3, verb: 'Look', name: 'The shelf of lost things', head: 1.6 },
     { id: 'dummy', at: [-.6, 5], r: 1.7, verb: 'Practice', name: 'A dummy in old glaze', head: 2, needs: 'dummy' },
-    { id: 'sable', at: [8.3, -2.2], r: 1.6, verb: 'Talk and trade', name: 'Sable', head: 2.0 },
+    { id: 'sable', at: [7.25, -1.55], r: 1.6, verb: 'Talk and trade', name: 'Sable', head: 2.0 },
     { id: 'kesh', at: [-8.6, -2.6], r: 1.7, verb: 'Kneel', name: 'Kesh', head: 1.2 },
     { id: 'whet', at: [-6.2, -6.5], r: 1.3, verb: 'Whet the antlers', name: "Kesh's whetstone", head: 1.3 },
     { id: 'vesper', at: [7.6, 7.4], r: 2.6, verb: 'Look up', name: 'Vesper', head: 3.6 },
@@ -132,7 +132,7 @@ export function buildCamp(c, C) {
     { const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(C.x + 6.6 + 2.8 * u, 2.05 - Math.sin(u * Math.PI) * .22, C.z + 2.6 + .8 * u)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1a })));
       [[.14, teal, .16, .62], [.3, m.canvas, .34, .5], [.47, vio, .16, .7], [.63, m.canvas, .32, .46], [.82, teal, .16, .58]].forEach(([u, mat, w, h]) => { const p = pts[Math.round(u * 10)], o = put(new THREE.PlaneGeometry(w, h), mat, p.x - C.x, p.y - h / 2 - .01, p.z - C.z, 2, -.28); }); }
     // lamps set down on the ground and the benches: glass, a glow, a little pool of their colour
-    for (const [x, y, z, col] of [[3.75, .86, 1.15, 0xffb060], [-5.3, .72, 2.25, 0x3fe6d4], [7.5, .05, -1.2, 0x3fe6d4], [-7.4, .05, -1.9, 0xb48cff], [-2.6, .05, 2.2, 0xffb060], [1.2, .05, 5.6, 0x3fe6d4]]) {
+    for (const [x, y, z, col] of [[3.75, .86, 1.15, 0xffb060], [-5.3, .72, 2.25, 0x3fe6d4], [9.1, .05, -.4, 0x3fe6d4], [-7.4, .05, -1.9, 0xb48cff], [-2.6, .05, 2.2, 0xffb060], [1.2, .05, 5.6, 0x3fe6d4]]) {
       put(new THREE.CylinderGeometry(.05, .06, .03, 8), iron, x, y + .015, z, 11); put(new THREE.ConeGeometry(.055, .05, 8), iron, x, y + .2, z, 11);
       const gl = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, .13, 8), c.basic(col, .85, true)); gl.position.set(C.x + x, y + .1, C.z + z); g.add(gl);
       const hl = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), c.basic(col, .1, true)); hl.position.copy(gl.position); g.add(hl); }

@@ -82,7 +82,7 @@ export const COATS = {
 export const ODE_LOOK = { ...COATS.rust };
 export const CAST = [
   {
-    name: 'Ode', cell: .013, H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
+    name: 'Ode', cell: .013, bootTrim: [.34, .22, .12], H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
     toon: 1, face: { w: .98, jw: .86, ck: 1, br: .9, ns: .92, jl: .95, mw: .98, stubble: 0 }, hair: { style: 'fluffy', col: [.15, .09, .06], line: -.012 },
     control: 0,
     pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : odeLegs(c, x, y, z) || ODE_LOOK.legs },
@@ -155,10 +155,18 @@ export const CAST = [
 ];
 
 // Game-only cast: citizens of Halcyon who went still, and the Bellwardens who keep the districts quiet.
+// what the Stilled wear: a rope at the waist with its ends hanging, the count they were given tallied on the breast, road dust
+// soaked up from the hem, and at each shoulder a few stitches of the Cantors' wire
+const stilledRobe = (c, x, y, z) => { const H = c.H, yn = y / H, ax = Math.abs(x) / H, dust = sst(.24, .04, yn) * .28, b = BONE.map((v, k) => v * (1 - dust) + [.3, .27, .24][k] * dust);
+  if (Math.abs(yn - .565) < .008 || Math.abs(yn - .548) < .005) return [.34, .29, .2];
+  if (z > 0 && x > .012 * H && x < .03 * H && yn > .43 && yn < .55) return [.34, .29, .2];
+  if (z > 0 && x < -.022 * H && x > -.075 * H && yn > .7 && yn < .755) { const u = (-x / H - .022) / .0106, k = u % 1; if (k > .3 && k < .62 && u < 4) return [.3, .3, .34]; if (Math.abs((yn - .7275) - (u - 2.5) * .009) < .0045) return [.3, .3, .34]; }
+  if (yn > .8 && yn < .835 && ax > .055 && ax < .1 && ((ax * 220) % 1) < .45) return [.2, .5, .47];
+  return b; };
 export const STILLED = {
   name: 'Stilled', H: 1.7, sw: .96, hw: 1, mass: 1, skin: [.62, .57, .54], iris: [.75, .75, .78], boots: [.5, .49, .47], cell: .017,
   face: { w: 1, jw: .95, ck: 1.05, br: .9, ns: 1.05, jl: 1 }, hair: { style: 'none' }, control: .45, zext: .36,
-  pieces: c => [trousers(c, [.55, .54, .52]), robe(c, BONE, { w: .95, flare: .8, bell: .85, folds: 7, trim: [.52, .52, .56] }), hoodUp(c, [.66, .64, .6], { deep: .08 })],
+  pieces: c => [trousers(c, [.55, .54, .52]), robe(c, BONE, { w: .95, flare: .8, bell: .85, folds: 7, trim: [.52, .52, .56], colFn: (x, y, z) => stilledRobe(c, x, y, z) }), hoodUp(c, [.66, .64, .6], { deep: .08 })],
   pers: { cad: 1.6, stride: .36, arm: .25, head: .15, slouch: .12, asym: 0, breath: .15, armRest: .62, elbow: .12, turn: 7, walk: 1.8, tilt: 0, restless: 0, headDown: .15, k: .6 },
   echo: { base: .08, cols: [[.2, .12, .3], [.15, .15, .17]], add: false }
 };

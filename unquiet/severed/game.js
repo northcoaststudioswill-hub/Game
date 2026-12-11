@@ -1445,8 +1445,8 @@ function wardenFrame(e, dt) {
 }
 // the visions: a short scene after a Warden or a Cantor falls, each seen once
 let vis = null, visionQ = null;
-const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book', 'map', 'letters'], cantor: ['city', 'ward', 'redhour', 'torches'], gate: ['fall', 'coat', 'field'], death: ['walkback'], win: ['morning'], camp: ['watch'], district: ['stair'] };
-const CAMP_SCENES = ['walkback', 'morning', 'watch', 'stair']; // these belong to their own moments, so a fight never borrows them
+const VISION_FOR = { warden: ['lighting', 'watchers', 'cell', 'book', 'map', 'letters'], cantor: ['city', 'ward', 'redhour', 'torches'], gate: ['fall', 'coat', 'field'], death: ['walkback'], win: ['morning'], camp: ['watch', 'radio'], district: ['stair'] };
+const CAMP_SCENES = ['walkback', 'morning', 'watch', 'stair', 'radio']; // these belong to their own moments, so a fight never borrows them
 let afterRun = null; // 'death' or 'win': what the camp should show Ode on the way back in
 function queueVision(kind) { save.visions = save.visions || []; const k = (VISION_FOR[kind] || []).find(x => !save.visions.includes(x)) || VISION_KEYS.find(x => !save.visions.includes(x) && !CAMP_SCENES.includes(x)); if (k) visionQ = { k, t: 4.2 }; } // any new scene finds its way in, even one no fight asks for
 // signal bleed: a moment of one of the scenes cutting through the fight, torn and scrambled. Never with flashes turned down, never twice close together
@@ -2486,7 +2486,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
   if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 4 : 1, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (e.t === 'y') verse('k_robe'); if (e.t === 'o') foeDown(e); gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; if (happen && happen.k === 'flowers' && happen.st < 2 && happen.F && happen.F.length < 14) happen.grow.push([e.a.x, e.a.z]); if (e.t === 'y') verse('k_robe'); if (e.t === 'o') foeDown(e); gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (!e.cant && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.warden) wardenFall(e);
@@ -2743,13 +2743,17 @@ function endPull(torn) { pl.pull = null; if (tether) tether.visible = false; if 
 
 // Vesper: the dragon that carried Ode out the first time. Fight hard enough and it comes back for a while.
 let vesper = null;
-const vesGeo = { seg: new THREE.SphereGeometry(1, 10, 8), head: new THREE.ConeGeometry(.22, .7, 6), horn: new THREE.ConeGeometry(.05, .35, 4), eye: new THREE.SphereGeometry(.05, 6, 5) };
+const vesGeo = { seg: new THREE.SphereGeometry(1, 10, 8), head: new THREE.ConeGeometry(.22, .7, 6), horn: new THREE.ConeGeometry(.05, .35, 4), eye: new THREE.SphereGeometry(.05, 6, 5), fin: new THREE.ConeGeometry(.3, .9, 4), whisk: new THREE.CylinderGeometry(.006, .014, .5, 4) };
 function wingGeo() { const g = new THREE.BufferGeometry(), v = new Float32Array([0, 0, .25, 0, 0, -.35, 2.4, .2, -.1, 0, 0, -.35, 2.4, .2, -.1, 1.6, -.05, -.7]); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.computeVertexNormals(); return g; }
 function vesperMesh(scale = 1) {
   const g = new THREE.Group(), body = basic(0x0f3134, 1), glow = basic(0x3fd6c8, .85, true), wingM = new THREE.MeshBasicMaterial({ color: 0x174a4c, side: THREE.DoubleSide, transparent: true, opacity: .92 }), segs = [];
   for (let i = 0; i < 10; i++) { const r = (.34 - i * .025) * scale, m = new THREE.Mesh(vesGeo.seg, i % 3 === 1 ? glow : body); m.scale.setScalar(r); g.add(m); segs.push(m); }
   const head = new THREE.Group(); g.add(head); const hm = new THREE.Mesh(vesGeo.head, body); hm.rotation.x = Math.PI / 2; hm.scale.setScalar(scale); head.add(hm);
   for (const s of [-1, 1]) { const h = new THREE.Mesh(vesGeo.horn, glow); h.position.set(s * .12 * scale, .16 * scale, -.15 * scale); h.rotation.x = -.9; h.scale.setScalar(scale); head.add(h); const e = new THREE.Mesh(vesGeo.eye, glow); e.position.set(s * .1 * scale, .07 * scale, .1 * scale); head.add(e); }
+  // a fin on every segment of the back, brighter toward the head, two long whiskers and a fork at the tail
+  segs.forEach((m, i) => { if (i > 8) return; const f = new THREE.Mesh(vesGeo.fin, i % 3 === 1 ? body : glow); f.position.set(0, .95, -.1); f.rotation.x = -.5; f.scale.set(.35, 1 - i * .06, 1); m.add(f); });
+  for (const sd of [-1, 1]) { const w = new THREE.Mesh(vesGeo.whisk, glow); w.position.set(sd * .1 * scale, -.02 * scale, .32 * scale); w.rotation.set(1.2, 0, -sd * .5); w.scale.setScalar(scale); head.add(w); }
+  { const last = segs[segs.length - 1]; for (const sd of [-1, 1]) { const f = new THREE.Mesh(vesGeo.fin, glow); f.position.set(sd * .7, 0, -1.1); f.rotation.set(-1.57, 0, sd * .6); f.scale.set(.5, 1.6, 1); last.add(f); } }
   const wl = new THREE.Mesh(wingGeo(), wingM), wr = new THREE.Mesh(wingGeo(), wingM); wr.scale.x = -1; wl.scale.multiplyScalar(scale); wr.scale.set(-scale, scale, scale); g.add(wl, wr);
   return { g, segs, head, wl, wr };
 }
@@ -2901,10 +2905,21 @@ function keshMesh() {
     for (const sz of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(.04, .035, .3, 5), dark); leg.position.set(s * .16, .15, sz * .22); g.add(leg); }
   }
   const tail = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 5), fur); tail.position.set(0, .55, -.4); g.add(tail);
-  return { g, head, tail, body, t: Math.random() * 9, x: 0, z: 0 };
+  // the rest of Kesh: a pale ruff of wool at the neck, a dark saddle down the back, a light belly, hooves, a white blaze, and crystal growing at every antler tip
+  const pale = basic(0xc9cfca, 1), deep = basic(0x5c615f, 1), hoof = basic(0x121413, 1), tips = [], ears = [];
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, t = new THREE.Mesh(new THREE.SphereGeometry(.085, 6, 5), pale); t.position.set(Math.cos(a) * .17, .62 + Math.sin(a) * .13, .2 + Math.sin(a * 2) * .02); g.add(t); }
+  const sad = new THREE.Mesh(new THREE.SphereGeometry(.27, 10, 8), deep); sad.scale.set(.75, .5, 1.2); sad.position.set(0, .6, -.05); g.add(sad);
+  const bel = new THREE.Mesh(new THREE.SphereGeometry(.26, 10, 8), pale); bel.scale.set(.85, .5, 1.1); bel.position.set(0, .3, .02); g.add(bel);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .06, 6), hoof); h.position.set(sx * .16, .03, sz * .22); g.add(h); }
+  const blaze = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 5), pale); blaze.scale.set(.6, 1.3, .6); blaze.position.set(0, .07, .16); head.add(blaze);
+  const tuft = new THREE.Mesh(new THREE.ConeGeometry(.06, .16, 5), pale); tuft.position.set(0, .62, -.47); tuft.rotation.x = -1.1; g.add(tuft);
+  head.traverse(o => { if (o.isMesh && o.geometry.type === 'ConeGeometry') { const hgt = o.geometry.parameters.height; if (o.material === salt && hgt < .2) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(.022), glow.clone()); c.position.y = hgt / 2; o.add(c); tips.push(c); } if (o.material === fur) ears.push(o); } });
+  return { g, head, tail, body, tips, ears, tuft, t: Math.random() * 9, x: 0, z: 0 };
 }
 function keshAnim(k, dt, look) {
   k.t += dt; k.body.position.y = .45 + Math.abs(Math.sin(k.t * 3)) * .03; k.tail.position.x = Math.sin(k.t * 7) * .06;
+  if (k.tips) { k.tips.forEach((c, i) => { c.material.opacity = .55 + .4 * Math.sin(k.t * 2.2 + i * 1.3); c.rotation.y += dt * 1.5; }); const tw = Math.max(0, Math.sin(k.t * .9 + 1) - .93) * 14; k.ears.forEach((e, i) => { e.rotation.x = Math.sin(k.t * 31) * tw * .5 * (i ? 1 : .6); });
+    k.head.rotation.z = Math.sin(k.t * .5) * .12; k.head.rotation.x = Math.max(0, Math.sin(k.t * .33) - .8) * 1.2; if (k.tuft) k.tuft.position.x = Math.sin(k.t * 7) * .06; } // the tips breathe light, an ear flicks, the head tips and now and then dips to graze
   if (look) { const want = Math.atan2(look.x - k.x, look.z - k.z); k.g.rotation.y += wrapA(want - k.g.rotation.y) * Math.min(1, dt * 3); }
   k.head.rotation.z = Math.sin(k.t * 1.3) * .15; k.head.rotation.x = Math.sin(k.t * .7) * .1;
 }
@@ -3625,7 +3640,7 @@ function planHappenings() {
   const rooms = []; for (let k = Math.max(1, run.room + 1); k <= ROOMS; k++) if (!ROUTE[k].boss) rooms.push(k);
   if (forced) { forced.forEach(k => H.push({ k, room: rooms[0], ch: 'street' })); return; }
   if (L && !L.won && !L.quit && L.room >= rooms[0] && ROUTE[L.room] && !ROUTE[L.room].boss) H.push({ k: 'fell', room: L.room, ch: L.ch === 'hall' ? 'hall' : 'street', cause: L.cause });
-  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk', 'moths', 'rain'); if ((save.runs || 0) >= 2) pool.push('count', 'beam'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
+  let pool = []; if (save.runs >= 2) pool.push('procession'); if (save.wins >= 1 || save.deaths >= 3) pool.push('hollis'); if ((save.freed || 0) >= 3) pool.push('kite'); if ((save.woken || 0) >= 6) pool.push('woken'); if ((save.runs || 0) >= 3) pool.push('echo'); if ((save.runs || 0) >= 1) pool.push('lanterns'); if ((save.runs || 0) >= 2) pool.push('hear', 'signal'); if ((save.runs || 0) >= 5) pool.push('foe'); if ((save.runs || 0) >= 1) pool.push('chalk', 'moths', 'rain', 'flowers'); if ((save.runs || 0) >= 2) pool.push('count', 'beam', 'lampwalk'); if ((save.runs || 0) >= 3) pool.push('dare'); if ((save.runs || 0) >= 4) pool.push('mirror'); { const G = save.guards || {}; if (G.e) pool.push('peal'); if (G.m) pool.push('bloom'); if (G.a) pool.push('asleep'); if ((save.ends || 0) >= 1) pool.push('chorus'); } // what Ode changed comes back to help
   const fresh = pool.filter(k => !(save.lastHappen || []).includes(k)); if (fresh.length >= 2) pool = fresh;
   pool.sort(() => Math.random() - .5); const n = Math.min(pool.length, save.runs >= 6 ? 3 : 2), slots = [];
   for (const k of rooms) for (const ch of ['street', 'hall']) if (!(k === rooms[0] && ch === 'street') && !H.some(h => h.room === k && h.ch === ch)) slots.push([k, ch]);
@@ -3787,6 +3802,26 @@ function happenFrame(dt, playing) {
     if (H.st === 1) { H.T += dt; const u = Math.min(1, H.T / 4.2), a = H.a0 + (H.a1 - H.a0) * u; H.g.rotation.y = -a; H.m.opacity = .32 * Math.sin(u * Math.PI);
       const oa = Math.atan2(pa.z - H.pz, pa.x - H.px); if (!H.hit && Math.abs(oa - a) < .05) { H.hit = 1; const h = Math.min(10, pl.maxhp - pl.hp); pl.hp += h; burst(pa.x, 1.2, pa.z, 26, C_TEAL, 3, 3, .8); S.pickup('balm'); texts.push({ x: pa.x, y: 2.8, z: pa.z, t: 1.3, s: 'SEEN', c: '#3fd6c8', big: true }); }
       if (u >= 1) happenDone(0, '', H.hit ? 'The lamp found you, and blinked twice.' : 'The lamp went over the room and did not find you.'); } }
+  else if (H.k === 'flowers') { // where each of them falls, salt comes up through the floor and opens like a flower. When the room is quiet they ring, one after another
+    if (!H.F && pl) { H.F = []; H.grow = []; showBanner('SALT FLOWERS', 'The floor remembers who falls on it. Something is growing where they do.'); }
+    if (H.F) { for (const [x, z] of H.grow.splice(0)) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd(0, 6); const pet = [];
+        for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, m = new THREE.Mesh(new THREE.ConeGeometry(.07, .5 + (i % 2) * .16, 4), basic(i % 3 ? 0xf4f6f4 : 0xbfeee8, .95, false)); m.position.set(Math.cos(a) * .12, .2, Math.sin(a) * .12); m.rotation.set(Math.sin(a) * .7, 0, -Math.cos(a) * .7); g.add(m); pet.push(m); }
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(.09), basic(0x9ffcf2, .9, true)); core.position.y = .32; g.add(core); g.scale.setScalar(.01); scene.add(g); H.objs.push(g); H.F.push({ g, core, t: 0, x, z, rung: 0 }); burst(x, .1, z, 8, [.95, .97, .96], 1.5, 2, .5); }
+      for (const f of H.F) { f.t += dt; const k = Math.min(1, f.t / .7), e = 1 - (1 - k) * (1 - k); f.g.scale.setScalar(.01 + e * (1 + (f.rung ? .25 * Math.max(0, 1 - (H.T - f.rung) * 2) : 0))); f.core.rotation.y += dt * 2; f.core.material.opacity = .6 + .3 * Math.sin(time * 3 + f.x); }
+      if (H.st === 0 && room.calm && clearT < 0) { H.st = H.F.length ? 2 : 9; H.T = 0; H.i = 0; if (!H.F.length) H.h.done = 1; }
+      if (H.st === 2) { H.T += dt; while (H.i < H.F.length && H.T > .25 + H.i * .28) { const f = H.F[H.i]; f.rung = H.T; A.tone(784 * Math.pow(1.122, H.i % 8), .9, 'sine', .03, 1568); burst(f.x, .5, f.z, 10, C_TEAL, 2, 3, .6); H.i++; }
+        if (H.T > .25 + H.F.length * .28 + 1) { const n = H.F.length * 2 + run.room; happenDone(n, 'SALT FLOWERS', `${H.F.length} of them, ringing one after another. ${n} glints in the salt.`); } } } }
+  else if (H.k === 'lampwalk') { // the room goes quiet and the Static light the way on: small flames, one after another, from where Ode stands to the door
+    if (H.st === 0 && room.calm && clearT < 0 && pl) { H.st = 1; H.T = 0; H.L = []; const d0 = DOORS.find(d => !d.shut) || DOORS[0], tx = d0.x, tz = d0.z !== undefined ? d0.z : -HN, sx = pa.x, sz = pa.z;
+      for (let i = 1; i <= 11; i++) { const u = i / 12, x = sx + (tx - sx) * u + Math.sin(u * Math.PI) * 1.4, z = sz + (tz - sz) * u, g = new THREE.Group(); g.position.set(x, 0, z);
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), basic(0x9ffcf2, 0, true)); fl.scale.set(.8, 1.7, .8); fl.position.y = .22; const hal = new THREE.Mesh(new THREE.SphereGeometry(.32, 8, 6), basic(0x3fe6d4, 0, true)); hal.position.y = .22; const cup = new THREE.Mesh(new THREE.CylinderGeometry(.07, .05, .08, 8), basic(0x2a2622, 1, false)); cup.position.y = .04; cup.visible = false;
+        g.add(fl, hal, cup); scene.add(g); H.objs.push(g); H.L.push({ g, fl, hal, cup, x, z, on: 0, got: 0 }); }
+      showBanner('A ROAD OF LAMPS', 'Somebody has been here before you, setting lamps down. They light as you come.'); }
+    if (H.st === 1) { H.T += dt; let got = 0; H.L.forEach((l, i) => { if (!l.on && H.T > .4 + i * .22) { l.on = time; l.cup.visible = true; A.tone(660 + i * 55, .5, 'sine', .02, 990); burst(l.x, .3, l.z, 6, C_TEAL, 1.5, 2, .4); }
+        if (l.on) { const k = Math.min(1, (time - l.on) * 3), f = .85 + Math.sin(time * 11 + i) * .12; l.fl.material.opacity = .95 * k * (l.got ? .4 : 1); l.hal.material.opacity = .13 * k * f; l.fl.scale.set(.8 * f, 1.7 * f, .8 * f);
+          if (!l.got && Math.hypot(pa.x - l.x, pa.z - l.z) < .9) { l.got = 1; pl.hp = Math.min(pl.maxhp, pl.hp + 1); burst(l.x, .5, l.z, 8, [.85, 1, .97], 2, 3, .5); A.tone(1320 + i * 40, .4, 'sine', .02, 1760); } }
+        if (l.got) got++; });
+      if (got >= 8 || H.T > 40) { const n = got + run.room; happenDone(got >= 8 ? n : 0, got >= 8 ? 'A ROAD OF LAMPS' : '', got >= 8 ? `You walked it. ${n} glints, and a little warmth off every flame.` : ''); } } }
   else if (H.k === 'lanterns') { // once the room is quiet, somebody lets paper lanterns go from the floor. Walk under one before it rises out of reach and it carries a little up with it
     if (H.st === 0 && room.calm && clearT < 0 && pl) { H.st = 1; H.L = []; H.got = 0;
       for (let i = 0; i < 7; i++) { const [x, z] = floorPt(2, .5), g = new THREE.Group(), body = new THREE.Mesh(lanternGeo, basic(0xffa860, .55, true)), core = new THREE.Mesh(lanternCore, basic(0xfff0c8, .95, true)), rim = new THREE.Mesh(lanternRim, basic(0x5a3a22, .9, false));
