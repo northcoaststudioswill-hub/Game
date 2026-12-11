@@ -416,6 +416,10 @@ class Moth {
     const head = new THREE.Mesh(attrs(new THREE.SphereGeometry(1, 10, 8), 2), mat); head.scale.set(.1, .1, .13); head.position.set(0, .1, .36); g.add(head);
     const beak = new THREE.Mesh(attrs(new THREE.ConeGeometry(.04, .16, 6), 2, [3, 2.6, 2]), mat); beak.rotation.x = Math.PI / 2; beak.position.set(0, .07, .5); g.add(beak);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), new THREE.MeshBasicMaterial({ color: 0xa24cff })); eye.position.set(.06, .13, .44); g.add(eye); const e2 = eye.clone(); e2.position.x = -.06; g.add(e2);
+    // a lantern moth: feathered antennae, a pale ruff behind the head, and the lantern itself, an amber glow at the tail
+    for (const sd of [-1, 1]) { const an = new THREE.Mesh(new THREE.ConeGeometry(.022, .26, 4), basic(0xb48cff, .9, true)); an.position.set(sd * .07, .2, .44); an.rotation.set(.9, 0, -sd * .5); g.add(an); }
+    const ruff = new THREE.Mesh(attrs(new THREE.TorusGeometry(.11, .045, 6, 12), 2), mat); ruff.position.set(0, .07, .26); g.add(ruff);
+    const lan = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), basic(0xffb060, .95, true)); lan.position.set(0, 0, -.36); g.add(lan); const lh = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), basic(0xff9a40, .14, true)); lh.position.copy(lan.position); g.add(lh); this.lan = lan;
     const sh = new THREE.Shape(); sh.moveTo(0, -.3); sh.quadraticCurveTo(.7, -.55, .85, -.1); sh.quadraticCurveTo(1.0, .35, .55, .42); sh.quadraticCurveTo(.25, .45, 0, .2);
     const wg = new THREE.ShapeGeometry(sh, 16); wg.rotateX(-Math.PI / 2);
     const hs = new THREE.Shape(); hs.moveTo(0, -.05); hs.quadraticCurveTo(.5, -.2, .62, -.55); hs.quadraticCurveTo(.3, -.75, 0, -.35);
@@ -430,7 +434,7 @@ class Moth {
     this.x += this.vx * dt; this.z += this.vz * dt; this.t += dt;
     if (Math.hypot(this.vx, this.vz) > .1) this.yaw += wrapA(Math.atan2(this.vx, this.vz) - this.yaw) * Math.min(1, dt * 6);
     const fl = Math.sin(this.t * (this.wind ? 22 : 11)), y = 1.7 + Math.sin(this.t * 2.3) * .14 + (this.sink ? -this.sink : 0);
-    this.wings[0].rotation.z = fl * .55; this.wings[1].rotation.z = -fl * .55;
+    this.wings[0].rotation.z = fl * .55; this.wings[1].rotation.z = -fl * .55; if (this.lan) this.lan.scale.setScalar(.85 + .3 * Math.abs(Math.sin(this.t * 5)));
     this.group.position.set(this.x, y, this.z); this.group.rotation.set(this.wind ? -.35 : .08, this.yaw, 0);
     const sx = this.x - G.uSun.value.x / G.uSun.value.y * y, sz = this.z - G.uSun.value.z / G.uSun.value.y * y;
     this.shadowMesh.position.set(sx, .025, sz); this.shadowMesh.rotation.z = -this.yaw;
@@ -449,6 +453,10 @@ class Kite {
     const beak = new THREE.Mesh(new THREE.ConeGeometry(.03, .13, 6), basic(0x2a2530, 1)); beak.rotation.x = Math.PI / 2 + .35; beak.position.set(0, .04, .54); g.add(beak);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 4), new THREE.MeshBasicMaterial({ color: 0xb27bff })); eye.position.set(.055, .1, .47); g.add(eye); const e2 = eye.clone(); e2.position.x = -.055; g.add(e2);
     const tail = new THREE.Mesh(kiteTailGeo, wm); tail.position.set(0, .01, -.36); g.add(tail);
+    // a crest of three violet fins, a mark on the breast, and two ribbons trailing off the tail
+    for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.02, .1 - i * .02, 4), basic(0xb27bff, .9, true)); f.position.set(0, .16 - i * .01, .44 - i * .07); f.rotation.x = -.5; g.add(f); }
+    const mk = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 5), basic(0xb27bff, .8, true)); mk.position.set(0, -.08, .2); g.add(mk);
+    this.rib = [-1, 1].map(sd => { const r = new THREE.Mesh(new THREE.PlaneGeometry(.03, .6), new THREE.MeshBasicMaterial({ color: 0x8a5cff, transparent: true, opacity: .75, side: THREE.DoubleSide })); r.geometry.translate(0, -.3, 0); r.position.set(sd * .05, 0, -.62); r.rotation.x = -1.35; g.add(r); return r; });
     this.wings = [1, -1].map(s => { const p = new THREE.Group(); p.position.set(s * .1, .05, .06); const w = new THREE.Mesh(kiteWingGeo, wm); w.scale.x = s; p.add(w); g.add(p); return p; });
     scene.add(g);
     this.shadowMesh = flat(discGeo, basic(0x000000, .3), 0, 0, .55); this.shadowMesh.scale.set(1.4, .5, 1); this.shadowMesh.renderOrder = 0;
@@ -1473,7 +1481,14 @@ function mkEnemy(t, x, z) {
   const a = t === 'v' ? new Moth() : t === 'w' ? new Kite() : t === 'x' ? new Anchor() : spawnActor(t === 'o' ? 'ode' : t === 'f' || t === 'g' || t === 'r' || t === 'n' || t === 'y' ? 'stilled' : t === 'b' ? 'warden' : t === 'h' ? 'hollis' : t === 'e' ? 'vell' : t === 'm' ? 'mereth' : t === 'c' ? 'corra' : t === 'i' ? 'ismay' : t === 'a' ? 'aurel' : 'orsolo');
   if (t === 'n' && a.fm) a.fm.forEach(f => { f.base.multiply(new THREE.Color(.42, .4, .5)); f.m.uniforms.uTint.value.copy(f.base); });
   if (t === 'n') { if (!snufM) snufM = [surfMat(envU(), [.2, .18, .16]), surfMat(envU(), [.75, .58, .24])]; const st = new THREE.Group(); st.position.set(.42, 0, .12); a.group.add(st); const pole = new THREE.Mesh(attrs(new THREE.CylinderGeometry(.025, .03, 2.5, 6), 10), snufM[0]); pole.position.y = 1.25; st.add(pole); const cup = new THREE.Mesh(attrs(new THREE.ConeGeometry(.11, .16, 10, 1, true), 5), snufM[1]); cup.position.y = 2.5; cup.rotation.x = Math.PI; st.add(cup); }
-  if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.62, .58, .58)); f.m.uniforms.uTint.value.copy(f.base); });
+  if ((t === 'g' || t === 'r') && a.fm) a.fm.forEach(f => { f.base.multiply(t === 'g' ? new THREE.Color(.75, .7, 1.15) : new THREE.Color(.5, .46, .47)); f.m.uniforms.uTint.value.copy(f.base); });
+  if (t === 'g' && a.rig) { // a Glazer: glaze gathered in both hands, lit violet, and a thin ring of it standing behind the head
+    for (const hb of ['handL', 'handR']) { const o = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), basic(0xb48cff, .85, true)); o.position.set(0, -.1, 0); a.rig.by[hb].add(o); const h2 = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), basic(0x8a5cff, .16, true)); h2.position.copy(o.position); a.rig.by[hb].add(h2); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .012, 5, 20), basic(0xd8c8ff, .7, true)); ring.position.set(0, .12, -.1); a.rig.by.head.add(ring); }
+  if (t === 'r' && a.rig) { // a Penitent: an iron collar, and a small bell on a cord that it was told to carry
+    const col = new THREE.Mesh(new THREE.TorusGeometry(.085, .016, 5, 14), basic(0x1c1c20, 1)); col.rotation.x = Math.PI / 2; col.position.set(0, .03, 0); a.rig.by.neck.add(col);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .2, 4), basic(0x2a241c, 1)); cord.position.set(0, -.08, .11); a.rig.by.neck.add(cord);
+    const bell = new THREE.Mesh(new THREE.ConeGeometry(.04, .07, 8), basic(0xc08a30, 1)); bell.position.set(0, -.2, .11); a.rig.by.neck.add(bell); const bg = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 5), basic(0xffb060, .22, true)); bg.position.copy(bell.position); a.rig.by.neck.add(bg); }
   if (t === 'y') binderDress(a);
   if (t === 'o') { try { a.setWeapon(weapon()); } catch (err) { } if (a.fm) a.fm.forEach(f => { f.base.lerp(new THREE.Color(1.25, 1.24, 1.3), .62); f.m.uniforms.uTint.value.copy(f.base); }); } // your coat, your torch, and white hands
   if ((t === 'e' || t === 'm') && a.name === 'Orsolo') propCantor(a, t); // only if their own bodies have not finished building
@@ -2473,6 +2488,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
   if (big && !soft && (e.stun > 0 || e.held > 0) && !e.cant && e.hp - d < e.maxhp * .3 && e.hp - d > 0) { d = e.hp; texts.push({ x: e.a.x, y: 2.6, z: e.a.z, t: 1.1, s: 'SHATTER', c: '#e6e0c8', big: true }); punch(e.a.x, e.a.z, .5); shards(e.a.x, 1.1, e.a.z, 22, 4); S.shatter(); hitstop = Math.max(hitstop, .12); impactT = .05; jUnlock('m_shatter'); hint('shatter'); }
   d = Math.round(d); if (e.cant && !e.dying) { const nx = (e.phase || 1) === 1 ? .66 : e.phase === 2 ? .33 : 0; if (nx && e.hp - d < e.maxhp * nx) d = Math.max(1, Math.ceil(e.hp - e.maxhp * nx) + 1); } e.hp -= d; // a phase ends on its notch, never past it
   if (!noGauge && pl && pl.vg < 1) { pl.vg = Math.min(1, pl.vg + d / 420 * pl.vgain * (1 + .08 * (save.vesLv || 0))); if (pl.vg >= 1) { stamp('Vesper is listening'); hint('vesper'); S.layer('glaze'); } }
+  if (d > 0 && !soft) { hitFx('slash', e.a.x, 1.25, e.a.z, crit ? 0xfff2c0 : big ? 0xd8fff8 : 0x7ff5e8, (big || crit ? 2.6 : 1.7) * (e.cant ? 1.4 : 1), rnd(-.9, .9)); if (big || crit) hitFx('ring', e.a.x, .06, e.a.z, crit ? 0xffd890 : 0x4fe8d8, 2.6); }
   e.a.flash = 1; e.a.flashCol = [1, 1, 1]; e.a.burst = Math.max(e.a.burst || 0, .9); if (e.a.play && e.hp > 0) bodyReact(e, d, big, crit, soft);
   const heavy = e.t === 'b' || e.cant; e.kx += kx * (heavy ? .3 : 1); e.kz += kz * (heavy ? .3 : 1);
   // blows landing on the same foe in quick succession add up in one number that swells, instead of a cloud of digits
@@ -2486,7 +2502,7 @@ function hurtEnemy(e, d, kx, kz, big, soft, noGauge) {
     slashMark(cx, 1.15, cz, e.hitA, tilt, big || crit, crit ? 0xffe7a0 : 0xd8fff9); }
   if (e.t !== 'v' && e.t !== 'w' && !soft) shards(e.a.x, 1.1, e.a.z, crit ? 4 : 1, 2); if (crit) S.crack();
   if (e.hp <= 0 && !e.dying) {
-    e.dying = 1.3; run.kills++; if (happen && happen.k === 'flowers' && happen.st < 2 && happen.F && happen.F.length < 14) happen.grow.push([e.a.x, e.a.z]); if (e.t === 'y') verse('k_robe'); if (e.t === 'o') foeDown(e); gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
+    e.dying = 1.3; run.kills++; hitFx('pillar', e.a.x, 1.3, e.a.z, e.cant ? 0xb48cff : 0x9ff5ea, e.cant ? .9 : .32); hitFx('ring', e.a.x, .06, e.a.z, 0xd8fff8, e.cant ? 6 : 3.4); if (happen && happen.k === 'flowers' && happen.st < 2 && happen.F && happen.F.length < 14) happen.grow.push([e.a.x, e.a.z]); if (e.t === 'y') verse('k_robe'); if (e.t === 'o') foeDown(e); gainXp(e.cant ? 25 : e.t === 'b' ? 10 : 1); if (e.stone) crumbleStone(e.stone); if (e.a.play) { e.a.slots = []; e.a.play(e.cant ? 'die' : crit ? 'dieTwist' : big ? 'dieBack' : 'die', { snap: true }); } dropOrbs(e.a.x, e.a.z, ED[e.t].ember); lore('lo_glint'); if ('fgrb'.includes(e.t)) setTimeout(() => wakeGhost(e.a.x, e.a.z, e.t === 'b'), 420); if (e.t === 'f' || e.t === 'b' || e.t === 'g' || e.t === 'r') maybeLost(e.a.x + rnd(-.4, .4), e.a.z + rnd(-.4, .4)); lore(e.t === 'f' || e.t === 'g' || e.t === 'r' ? 'lo_stilled' : e.t === 'v' ? 'lo_moth' : e.t === 'w' ? 'lo_kite' : e.t === 'b' ? 'lo_warden' : 'lo_seven'); if (pl.leech) pl.hp = Math.min(pl.maxhp, pl.hp + pl.leech);
     if (!e.cant && Math.random() < (pl.hp < pl.maxhp * .4 ? .14 : .05)) { const [bx, bz] = [e.a.x, e.a.z]; spawnPick('balm', bx, bz, { col: '#ff9a7a', small: true, on: () => { const h = 10; pl.hp = Math.min(pl.maxhp, pl.hp + h); S.pickup('balm'); texts.push({ x: pa.x, y: 2.3, z: pa.z, t: .9, s: '+' + h, c: '#ff9a7a', big: false }); } }); }
     burst(e.a.x, .9, e.a.z, 26, C_INK, 3.5, 3, .9); A.tone(90, .3, 'sawtooth', .06, -50);
     if (e.warden) wardenFall(e);
@@ -3610,6 +3626,7 @@ function troubleFrame(dt, playing) {
 }
 /* ---------- happenings: things that occur in a run because of what Ode has already done. Planned when the run starts,
    each tied to one chamber, never the same set two runs running. ---------- */
+let rdtLast = .016;
 let happen = null, countT = 0; // countT: while the Spire is counting, the room goes violet and still
 const COUNT_GRADE = { sh: [.34, .22, .62], hi: [.78, .7, 1.2], ab: [0.03, 0.015, 0.07], bloom: 1.5 };
 // what a district says about what Ode has done to it. Shown on the way into its hall, and the district plays that way too
@@ -4808,7 +4825,25 @@ function hud() {
 const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.6)'); g.addColorStop(.6, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 const mkPool = (col, r) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: poolTex, color: col, transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m; };
 const torchPool = mkPool(0x4fe8d8, 5.2), firePool = mkPool(0xff9a48, 11); firePool.position.set(CAMP.x, .035, CAMP.z);
+// hit flair: a bright streak across the foe where the blow landed, a ring on the floor under it, and a column of light where one goes down
+const streakTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.35, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(.65, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 16);
+  const v = x.createLinearGradient(0, 0, 0, 16); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, 128, 16); return new THREE.CanvasTexture(c); })();
+const HITFX = [], flairGeo = new THREE.PlaneGeometry(1, 1), pillarGeo = new THREE.CylinderGeometry(.5, .5, 1, 10, 1, true);
+function hitFx(kind, x, y, z, col, sc, ang = 0) {
+  if (O.flash && kind !== 'slash') return; let f = HITFX.find(q => q.t <= 0 && q.kind === kind);
+  if (!f) { if (HITFX.length > 28) return; const m = kind === 'pillar' ? new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))
+      : new THREE.Mesh(flairGeo, new THREE.MeshBasicMaterial({ map: kind === 'slash' ? streakTex : poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: kind !== 'slash', side: THREE.DoubleSide, fog: false }));
+    m.frustumCulled = false; m.renderOrder = 4; scene.add(m); f = { m, kind, t: 0 }; HITFX.push(f); }
+  f.t = f.life = kind === 'slash' ? .16 : kind === 'ring' ? .32 : .38; f.sc = sc; f.m.material.color.setHex(col); f.m.visible = true; f.m.position.set(x, y, z);
+  if (kind === 'slash') { f.m.quaternion.copy(cam.quaternion); f.m.rotateZ(ang); } else if (kind === 'ring') f.m.rotation.set(-Math.PI / 2, 0, 0); else f.m.rotation.set(0, 0, 0);
+}
+function hitFlairFrame(dt) { for (const f of HITFX) { if (f.t <= 0) continue; f.t -= dt; const u = 1 - Math.max(0, f.t) / f.life;
+    if (f.kind === 'slash') { f.m.scale.set(f.sc * (.5 + u * 1.3), f.sc * .16 * (1 - u * .6), 1); f.m.material.opacity = 1 - u * u; }
+    else if (f.kind === 'ring') { f.m.scale.setScalar(f.sc * (.4 + u * 1.6)); f.m.material.opacity = .55 * (1 - u); }
+    else { f.m.scale.set(f.sc * (1 - u * .8), 2.6 + u * 2.4, f.sc * (1 - u * .8)); f.m.position.y = 1.3 + u * 1.2; f.m.material.opacity = .2 * (1 - u) * (1 - u); }
+    if (f.t <= 0) f.m.visible = false; } }
 function sceneFx() {
+  hitFlairFrame(Math.min(.05, rdtLast));
   { const fl = .9 + Math.sin(time * 9) * .06 + Math.sin(time * 23) * .04, camp = atCamp(); torchPool.visible = !!pa && !(vis && vis.on); if (pa) torchPool.position.set(pa.x + Math.sin(pa.yaw) * .35, .03, pa.z + Math.cos(pa.yaw) * .35);
     torchPool.material.opacity = (camp ? .1 : .2) * fl * (O.q > 0 ? 1 : .8); torchPool.scale.setScalar((camp ? 3.6 : 5.2) * (.97 + fl * .04)); firePool.visible = camp; firePool.material.opacity = .085 * (.9 + Math.sin(time * 11) * .08 + Math.sin(time * 29) * .05); }
   { const b = Math.sin(time * 2.2) > .2 ? 1 : .15; towerLight.material.opacity = b; towerHalo.material.opacity = .2 * b; skyline.visible = !atCamp(); CAMPW.g.visible = atCamp(); }
@@ -4843,7 +4878,7 @@ function frame(now) {
   const raw = (now - last) / 1000; adapt(raw);
   fpsN++; fpsT += raw; if (fpsT >= 1) { fpsNow = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; if (state === 'play' && !paused && run) run.fps.push(fpsNow); }
   let dt = Math.min(.05, raw); last = now; time += dt; G.uTime.value = time;
-  const rdt = raw > 0 && raw < .2 ? raw : .016; padFrame(rdt); typeFrame(rdt);
+  const rdt = raw > 0 && raw < .2 ? raw : .016; rdtLast = rdt; padFrame(rdt); typeFrame(rdt);
   pumpBuilds();
   if (visionQ && !(vis && vis.on)) { if (state !== 'play' || !run) visionQ = null; else if (!talk && !paused) { visionQ.t -= rdt; if (visionQ.t <= 0) { const k = visionQ.k; visionQ = null; startVision(k); } } }
   if (vis && vis.on) { vis.frame(rdt); requestAnimationFrame(frame); return; }
