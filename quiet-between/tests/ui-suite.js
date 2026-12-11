@@ -19,10 +19,12 @@ const overlap=(a,b)=>a&&b&&a.w>0&&b.w>0&&a.x<b.r&&b.x<a.r&&a.y<b.b&&b.y<a.b;
 try {
 // ---------- 1. title screen
 { const p=await page(b,'ox');
-  ok('title: visible on load', await vis(p,'#title'));
+  /* the opening flight over Meridian plays first; the title comes up when it ends (or at once with ?nocine) */
+  await p.waitForFunction(()=>{const e=document.getElementById('title'); return e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>0;},null,{timeout:90000}).catch(()=>{});
+  ok('title: visible on load (after the opening flight)', await vis(p,'#title'));
   ok('title: start button enabled with mission verb', (await p.ev(`document.getElementById('start').textContent`)).length>1);
   const ch=await p.ev(`[...document.querySelectorAll('#chapters a')].map(a=>a.getAttribute('href'))`);
-  ok('title: chapter list has all 19 chapters', ch.length===19 && ['#ox','#berth','#medals','#midwatch','#struck','#meridian','#lowmarket','#spine','#hull','#vaults','#tug','#orbit','#depot','#harbor','#terra','#landing','#outworks','#run','#daily'].every(h=>ch.includes(h)), ch.join(' '));
+  ok('title: chapter list has all 23 chapters', ch.length===23 && ['#coldopen','#ox','#berth','#ff2','#medals','#midwatch','#struck','#harbor','#terra','#outpost','#landing','#escape','#meridian','#lowmarket','#spine','#hull','#vaults','#tug','#orbit','#depot','#run','#daily','#outworks'].every(h=>ch.includes(h)), ch.join(' '));
   ok('title: current chapter highlighted', await p.ev(`!!document.querySelector('#chapters a.on[href="#ox"]')`));
   ok('title: control hints mention vault, roll and pause', /vault/.test(await p.ev(`document.getElementById('ctl').textContent`)) && /roll/.test(await p.ev(`document.getElementById('ctl').textContent`)) && /pause/i.test(await p.ev(`document.getElementById('ctl').textContent`)));
   await p.click('#tset'); await p.waitForTimeout(200);
@@ -62,7 +64,7 @@ try {
   for (const g of ['low','med','high']) { await p.selectOption('#setGfx',g); await p.waitForTimeout(250); ok('graphics '+g+' applies live', await p.ev(`(()=>{const r=QB.renderer; return ${g==='low'}?!r.shadowMap.enabled:${g==='high'}?r.shadowMap.enabled:!r.shadowMap.enabled})()`)); }
   await p.click('summary'); ok('move list opens with four groups', await p.ev(`document.querySelectorAll('#movelist h5').length===4 && document.querySelectorAll('#movelist div').length>=14`));
   ok('move list covers vault, roll, takedown, haul, filter', await p.ev(`(t=>['Vault','Roll','Takedown','Haul','filter'].every(w=>t.includes(w)))(document.getElementById('movelist').textContent)`));
-  ok('pause chapter links: 19', await p.ev(`document.querySelectorAll('#pzChapters a').length===19`));
+  ok('pause chapter links: 23', await p.ev(`document.querySelectorAll('#pzChapters a').length===23`), await p.ev(`document.querySelectorAll('#pzChapters a').length`));
   await p.click('#pzReset'); ok('reset progress needs a second tap', await p.ev(`document.getElementById('pzReset').classList.contains('danger')`));
   await p.click('#pzTips'); ok('Replay tips clears seen tips', await p.ev(`Object.keys(JSON.parse(localStorage.getItem('qb-save')||'{}').tips||{}).length===0`));
   await p.click('#pzResume'); await p.waitForTimeout(150);
@@ -115,7 +117,7 @@ try {
   for (const s of ['move','sprint','strike','shove','dodge','use']) await p.ev(`(()=>{})()`);
   await p.ev(`QB.player.x+=4`); await p.gw(.3); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyW'); await p.gw(.8); await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft');
   await p.keyboard.press('KeyJ'); await p.gw(.5); await p.keyboard.press('KeyK'); await p.gw(.6); await p.keyboard.press('Space'); await p.gw(.6);
-  const done=await p.ev(`document.querySelectorAll('#tut .ok').length`); ok('tutorial ticks off moves as you do them', done>=4, done+' of 6');
+  const done=await p.ev(`QB.SAVE.tutDone ? 6 : document.querySelectorAll('#tut .ok').length`); /* all six done swaps in the first-week list */ ok('tutorial ticks off moves as you do them', done>=4, done+' of 6');
   ok('no page errors (tug)', p.errs.length===0, p.errs.join('|')); await p.ctx.close(); }
 
 // ---------- 5. death and the end screen
