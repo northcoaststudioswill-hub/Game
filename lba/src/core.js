@@ -32,11 +32,13 @@ const DEG=Math.PI/180;
 const WCL={sword:{d:1,s:1},heavy:{d:1.22,s:1.17},long:{d:.95,s:1.1},short:{d:.9,s:.86},fist:{d:.92,s:.8}};
 /* Ruby and Saphhy are toddlers: smaller than everybody (Will, Dec 11). The fighter's own sizes times this. */
 const KIDS={ruby:.72,saphhy:.74};
+/* what they bunt with, where Will has said so himself (11 Dec: Louie holds a big bag of pate) */
+const BATS={louie:['pate','BIG BAG OF PATE']};
 const CHX={};
 (function(){
  const raw=ROSTER.map(c=>{const w=WCL[c.wcls];return{pop:c.pow*w.d,touch:1/w.s+(1.06-c.pow)*.5,wheels:c.spd,arm:c.pow*.65+c.hp/100*.45,glove:c.hp/100*.55+c.spd*.45}});
  ['pop','touch','wheels','arm','glove'].forEach(k=>{const v=raw.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);raw.forEach(r=>r[k]=(r[k]-lo)/(hi-lo))});
- ROSTER.forEach((c,i)=>{c.ix=i;c.st=raw[i];CHX[c.id]=c;c.sc=(c.look.s||1)*(KIDS[c.id]||1)});
+ ROSTER.forEach((c,i)=>{c.ix=i;c.st=raw[i];CHX[c.id]=c;c.sc=(c.look.s||1)*(KIDS[c.id]||1);if(BATS[c.id]){c.wk=BATS[c.id][0];c.wpn=BATS[c.id][1]}});
 })();
 const STATS=[['pop','POP'],['touch','TOUCH'],['wheels','WHEELS'],['arm','ARM'],['glove','GLOVE']];
 const statN=v=>1+Math.round(v*9);
@@ -217,7 +219,7 @@ class Game{
   if(this.solo&&type!=='power')aim=pick(type==='soft'?[-2,-2,-1,-1,1]:[-2,-2,-1,2]);
   if(this.onBase[3]&&type!=='power')aim=pick([1,2,2]);
   this.batAim=aim;
-  if(this.off.hype>=100&&RND()<.7)this.superOn=true;
+  if(this.off.hype>=100&&RND()<.7&&!this.superOn){this.superOn=true;this.emit('super',{ch:this.batter})}
   const sd=D.st*(1+1.1*Math.abs(this.T-this.lastT)+(sig?.55:0))*(1.12-.3*st.touch);
   this.plan={type,u:1+gauss()*sd/this.T};
  }

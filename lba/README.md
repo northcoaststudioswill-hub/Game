@@ -168,8 +168,26 @@ Will, Dec 11: "Idle stance animations and they don't lay a bunt down till they p
 - **Nobody squares around until the bunt is pressed.** The hitter holds their stance through the windup and the pitch. Press SOFT, AIMED or POWER and they square and lay it down in one move; take the pitch and they never leave the stance. CPU hitters square just before contact, and only when they have decided to bunt.
 - **Idle business in the box** (`BITS`, `BITL` in `src/models.js`, ours). Every few seconds a hitter does something: taps the plate, digs in, rolls the shoulders, points the item at the pitcher, stretches it overhead, twirls it, fixes their hat, looks back at the bench, shakes loose. Which ones they have depends on how the item is held (two hands, one hand, a hand on each end, or nothing). The quiet stances (the cane, the walker, the dangle, the hover, the robots, Corbin's offer) only look around and dig in. They go still once the pitcher is well into the windup.
 
+## Hips, outfits, clipping, cast idles, windups, supers (eighth pass)
+
+Will, Dec 11: "Erin's hips and some of the hips still pop thru clothes. The cast needs a pass of detail outfits clipping idle animations wind ups and supers", then "Brick and Gary are slim" and "Louie should hold a big bag of pate as his bat".
+
+**From Will (his calls, not ours):**
+- **Brick and Gary are slim.** Their bellies are gone and their builds are lean (`BODY` in `src/models.js`). The fighter data still says `w:1.14` for both; the override sits in `BODY` so the generated roster is untouched.
+- **Louie bunts with a big bag of pate.** `BATS` in `src/core.js` swaps his item and the "BUNTS WITH" line (the fighter has him on TEETH; the generated roster still says so). The bag is `case 'pate'` in `buildWeapon`. The label wording on the bag ("BIG BAG · GOOD BOY SIZE") and his new stance (hugs the bag, has a sniff of it now and then) are ours.
+
+**Ours:**
+- **Hips.** The seat of the trousers is one piece the colour of the legs, as wide as both thighs, with the thigh tops flattened so nothing of the leg rises above it. Shirts stop at the waist over it with a darker hem, tucked shirts stop at the belt, overalls carry their own colour to the ribs. A dress or robe has no seat under it at all; the skirt is one shape from waist over hip to hem. Checked for the whole cast standing, in stance and running.
+- **Bellies are part of the shirt.** The torso is pushed out at the front instead of having a ball stuck on it, and everything worn on the chest (ties, sashes, zips, suspenders, straps, bibs, pockets, badges, the baby carrier, hi-vis) asks where the cloth is and lies on it. Hi-vis vests and overall bibs are a second skin over the shirt.
+- **Outfit detail.** Back pockets and a fly on trousers, belt buckles, cuffs on long sleeves, brass buttons on overall straps.
+- **Everyone standing around does something** (`LOAF`, `loafOf`, `castIdle`). The bench, the wall in JUST THE PITCHER, and the fielders between pitches each run a few bits every few seconds: their own mound habit, clapping, talking to the next one along, rolling the neck, up on the toes, tossing a ball that is not there, a lunge, a yawn.
+- **Windups.** Four new forms: THE SLINGSHOT (Edric), THE TORNADO (Kael), THE FLAMINGO (Ranger), THE HAMMER (Hank, June). Every form now rocks back off the rubber, comes up on the toes, and shakes when wound all the way; the two spins finish coiled. Sparks come up off the floor around the pitcher as the meter fills, white at the top, and the release kicks dust.
+- **SUPER BUNT has a moment.** Arming it holds the game for a second: the camera cuts to the hitter, a band slides across with their face, the super's own name and one of their lines, and the booth says something. A ring burns under the hitter until the pitch. On contact there is a flash, a shockwave, a short freeze, and the fielders flinch. What comes off the bat follows the kind of super the fighter gave them (`suk`, now exported by `tools/extract-roster.js`): a pillar of light, a beam, a stampede of dust, a geyser, speed lines, or a mushroom of smoke. The CPU's supers get the same treatment.
+
 ## Not done yet
 
+- The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
+- The super cut-in camera sits close on a phone-shaped screen; the hitter's head is near the top panel.
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
 - One player against the CPU only. No two-player.

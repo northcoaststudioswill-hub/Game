@@ -129,6 +129,15 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 .bd{display:flex;align-items:center;gap:6px;font-size:clamp(11px,3vw,14px);letter-spacing:.06em}.bd i{font-style:normal;color:var(--amber);margin-right:4px}.bd img{width:28px;height:28px;border:2px solid var(--ink)}.bd u{text-decoration:none;margin-right:6px}
 .bk{font-size:12px;letter-spacing:.2em;opacity:.7;animation:pulse .7s infinite alternate}
 #call{position:absolute;left:0;right:0;top:24%;text-align:center;font-family:var(--disp);font-size:clamp(44px,13vw,120px);line-height:.92;color:var(--amber);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;transform:rotate(-4deg) scale(0);opacity:0;text-shadow:0 8px 0 rgba(0,0,0,.4);padding:0 8px}
+#cut{position:absolute;left:-6%;right:-6%;top:30%;height:clamp(96px,24vw,170px);display:flex;align-items:center;gap:14px;padding:0 10%;background:linear-gradient(90deg,var(--ink) 0,var(--cc,#ff5a4a) 18%,var(--cc,#ff5a4a) 70%,var(--ink) 100%);border-top:5px solid var(--amber);border-bottom:5px solid var(--amber);transform:skewY(-5deg) translateX(-110%);opacity:0;pointer-events:none;z-index:9;box-shadow:0 10px 0 rgba(0,0,0,.35)}
+#cut img{height:118%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:5px solid var(--cream);background:var(--ink);transform:skewY(5deg);flex:none}
+#cut div{display:flex;flex-direction:column;min-width:0;transform:skewY(0deg)}
+#cut small{font-family:var(--disp);font-size:clamp(13px,3.4vw,22px);letter-spacing:.2em;color:var(--amber);text-shadow:0 2px 0 var(--ink)}
+#cut b{font-family:var(--disp);font-size:clamp(26px,8.4vw,68px);line-height:.92;color:var(--cream);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.4)}
+#cut span{font-size:clamp(11px,3vw,17px);font-weight:800;color:var(--cream);text-shadow:0 2px 0 var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cut.go{animation:cutin 1.25s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes cutin{0%{transform:skewY(-5deg) translateX(-110%);opacity:1}16%{transform:skewY(-5deg) translateX(0);opacity:1}80%{transform:skewY(-5deg) translateX(1.5%);opacity:1}100%{transform:skewY(-5deg) translateX(110%);opacity:1}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}#flash.go{animation:flash .45s ease-out forwards}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #call.red{color:#ff5a4a}#call.grn{color:#7ae86a}#call.wht{color:var(--cream)}
 #call.go{animation:slam 1.5s cubic-bezier(.2,1.6,.4,1) forwards}#call.long.go{animation-duration:2.8s}
 @keyframes slam{0%{transform:rotate(-4deg) scale(2.6);opacity:0}12%{transform:rotate(-4deg) scale(1);opacity:1}80%{transform:rotate(-4deg) scale(1.04);opacity:1}100%{transform:rotate(-4deg) scale(1.1);opacity:0}}
@@ -191,7 +200,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
  <button id="pause" aria-label="Pause">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>
  <div id="booth"></div><div id="wu"></div>
- <div id="call"></div><div id="sub"></div><div id="tim"></div>
+ <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="flash"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
  <div id="say"><img alt=""><div><b></b><span></span></div></div>
  <div id="brk"></div>
  <div id="ctl">
