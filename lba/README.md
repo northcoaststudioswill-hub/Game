@@ -392,7 +392,35 @@ All ours except where it says.
 
 **Tests added:** `test/pad.js` (two pretend controllers through the menus and a two-player half inning), `test/replay.js`. The build now syntax-checks every source file and stops if one is broken.
 
+## The trot, the rooms, two owners (twenty-first pass)
+
+Will, Dec 11, picking from a list: "2 3 5 6". That was: lore animations in play; more on the three stages; two owners in one franchise; the smaller things (rumble, a replay switch, tired arms on the roster, the test that failed now and then).
+
+All ours.
+
+**The trot.** A home run used to end with everybody standing at the plate. Now whoever hit it goes round the bases, the runners ahead of them, and each of the 42 does it their own way (`TROT` and `TROTN` in `src/models.js`): Marcus counts the money, Bottie does it in right angles, Byron folds his arms and looks down on it, Mort taps the watch, Louie has the zoomies. The camera goes round with them from inside the diamond and the booth says what the trot is. Correction to what I told Will: the strikeout reaction was already one each (the 42 mopes from the tenth pass), so that half of the item was already there.
+
+**The rooms.**
+- Things that move. Basement: the box fan on the bench, a bulb swinging on its cord, the drip Marcus says is fine. Side lot: a plane going over, a duck going round the paddling pool. Living room: the robot hoover doing its rounds, the pendulum clock.
+- One more thing to hit in each: the paint cans, the paddling pool, the coffee table. They are in `obs` in `src/core.js`, so a ball off one is live like the rest of the furniture.
+- The light follows the game (`mood` on each room). By the last inning the basement windows are dark and the bulbs flicker; the side lot has gone to dusk with the lanterns on and the Dome showing; it is night in the living room window and the lamp and the TV light the room.
+
+**Two owners in one league** (FRANCHISE, A SECOND OWNER on the new-league screen).
+- Each owner drafts their own side (the first pick is still the GM), signs, cuts, trades with the CPU sides, sets who throws, and has their own book as the one in charge, firings included.
+- The office changes hands by itself: in the draft to whoever's pick it is, in the season to whoever has not played today, in the playoffs to whoever's game it is. There is a HAND OVER button as well.
+- A day does not turn over until both owners' games are in. When the two meet they play each other, a pad each, pitch hidden.
+- SIM IT sims only the game of whoever is in the office. SIM TO THE PLAYOFFS plays both out.
+- Not built: trades between the two owners (they can each trade with the CPU sides), and trade offers come only to whoever is in the office.
+- A league made before this pass is a one-owner league and is untouched. `node test/owners.js` runs three two-owner seasons and checks the books; it also checks a one-owner league still turns its days over.
+
+**The smaller things.** The pad rumbles on letting go, on contact (more on a perfect one), on a strikeout, an out, a catch, and both pads on a home run. REPLAYS ON/OFF is on the PLAY BALL screen. Arms that are tired or sore from yesterday are tagged on the franchise roster. The franchise page test no longer clicks a button that is being redrawn.
+
 ## Not done yet
+
+- The trots were seen in one still (Marcus). The other 41 have not been looked at.
+- The rooms' new props were placed from the code, and seen in six small stills; nothing was checked for overlapping what was already there.
+- Two owners: tested by script (three seasons headless, one season through the page). Nobody has played it. An owner-against-owner game was created but not played by two people.
+- Rumble needs a real pad to mean anything.
 
 - **No real controller has been plugged in.** The pad code was driven by pretend controllers through the browser's own interface. Stick feel, dead zones and button comfort on an actual Xbox pad are unverified.
 - Two-player was tested for a half inning by script, not played by two people.

@@ -259,6 +259,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #zonepad .z{position:absolute;border:2px solid rgba(255,255,255,.75);left:25.8%;right:25.8%;top:26.2%;bottom:24.6%}#zonepad .d{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;border:4px solid var(--amber);box-shadow:0 0 0 2px var(--ink)}
 #zonepad span{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:10px;letter-spacing:.1em;opacity:.7}
 body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index:3;position:relative}#pp.blind #zonepad .d{display:none}#pp.blind #zonepad span{opacity:.0}
+#menu .row.own{align-items:center;justify-content:space-between;background:var(--plum);border:3px solid var(--ink);padding:6px 10px;margin-bottom:8px}#menu .row.own b{font-family:var(--disp);letter-spacing:.06em}
 #armb u{background:#7ae86a;transition:width .3s,background .3s}.relief{display:flex;flex-direction:column;gap:6px;margin:10px 0;text-align:center}.relief b{font-family:var(--disp);letter-spacing:.05em}.relief span{font-size:12px;opacity:.8;letter-spacing:.06em}
 #ptypes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;flex:1}#ptypes .cb{font-size:clamp(12px,3.2vw,17px);min-height:44px;padding:6px 3px 5px}#ptypes .cb small{font-size:clamp(8px,2.1vw,11px);letter-spacing:.02em}#ptypes .sg{grid-column:1/-1;min-height:40px}
 #throw{flex:0 0 clamp(84px,24vw,130px);position:relative;overflow:hidden}
@@ -424,13 +425,13 @@ const MOUND={x:0,z:-3.9};
 const ARENAS=[
  {id:'basement',name:'THE BASEMENT',sub:"UNDER THE HEARTH. MARCUS SAYS THE PIPES ARE FINE.",hw:5.4,depth:11.2,back:2.4,ceil:2.55,fric:1.5,bnc:.5,hr:'back',
   hrText:'OFF THE BASEMENT WALL',rules:['HOME RUN: the far wall, on the fly.','Off the joists is a live ball.','Concrete is fast. A ball that rolls to any wall is a ground rule double.'],
-  obs:[{x0:-5.4,x1:-4.3,z0:-11.2,z1:-9.6,h:1.5,n:'the water heater'},{x0:3.9,x1:5.4,z0:-9.2,z1:-7.2,h:.95,n:'the washer'},{x0:-2.42,x1:-2.22,z0:-8.3,z1:-8.1,h:9,n:'the lally column'}]},
+  obs:[{x0:-5.4,x1:-4.3,z0:-11.2,z1:-9.6,h:1.5,n:'the water heater'},{x0:3.9,x1:5.4,z0:-9.2,z1:-7.2,h:.95,n:'the washer'},{x0:-2.42,x1:-2.22,z0:-8.3,z1:-8.1,h:9,n:'the lally column'},{x0:4.55,x1:5.4,z0:-5.65,z1:-4.55,h:.62,n:'the paint cans'}]},
  {id:'sidelot',name:'THE SIDE LOT',sub:"BETWEEN THE HOUSE AND THE NEIGHBOUR'S. MIND THE VAN.",hw:5.0,depth:12.6,back:2.6,ceil:1e9,fric:3.3,bnc:.34,hr:'fence',fenceH:1.9,
   hrText:'OVER THE FENCE',rules:['HOME RUN: the back fence, off it or over it, on the fly.','Grass is slow. Soft bunts die where they land.','Anything that rolls to the siding or the fence is a ground rule double.'],
-  obs:[{x0:-5.0,x1:-4.2,z0:-9.4,z1:-8.3,h:.8,n:'the AC unit'},{x0:3.9,x1:5.0,z0:-11.9,z1:-10.6,h:1.05,n:'the bins'}]},
+  obs:[{x0:-5.0,x1:-4.2,z0:-9.4,z1:-8.3,h:.8,n:'the AC unit'},{x0:3.9,x1:5.0,z0:-11.9,z1:-10.6,h:1.05,n:'the bins'},{x0:-4.95,x1:-3.65,z0:-6.65,z1:-5.35,h:.3,n:'the paddling pool'}]},
  {id:'living',name:'THE LIVING ROOM',sub:"SHOES OFF. LOUIE'S BED IS NOT A BASE.",hw:5.2,depth:10.4,back:2.3,ceil:2.7,fric:2.3,bnc:.42,hr:'walls',
   hrText:'OFF THE WALL',rules:['HOME RUN: any fair wall of the house, on the fly.','The couch is in play. So is the lamp.','A ball that rolls to a wall is a ground rule double.'],
-  obs:[{x0:3.5,x1:5.2,z0:-9.3,z1:-6.2,h:.85,n:'the couch'},{x0:-5.2,x1:-4.5,z0:-9.0,z1:-6.6,h:.75,n:'the TV stand'},{x0:-1.0,x1:1.0,z0:-10.4,z1:-9.75,h:1.1,n:'the bookshelf'}]}];
+  obs:[{x0:3.5,x1:5.2,z0:-9.3,z1:-6.2,h:.85,n:'the couch'},{x0:-5.2,x1:-4.5,z0:-9.0,z1:-6.6,h:.75,n:'the TV stand'},{x0:-1.0,x1:1.0,z0:-10.4,z1:-9.75,h:1.1,n:'the bookshelf'},{x0:-4.98,x1:-4.02,z0:-5.02,z1:-3.38,h:.46,n:'the coffee table'}]}];
 const ARX={};ARENAS.forEach(a=>ARX[a.id]=a);
 
 /* ---- pitches ---- T is seconds to the plate at full windup, arc is loft, brk is late sideways break */
@@ -954,7 +955,7 @@ const FR_AWARDS=[['mvp','THE GREAT LANTERN','Did the most for their side'],['avg
 const FRX={
  rnd:()=>Math.random(),
  blank:()=>({g:0,ab:0,h:0,hr:0,r:0,k:0,bb:0,pg:0,pw:0,pl:0,pk:0,pp:0,ph:0,pr:0,pbb:0}),
- make(me,o){o=o||{};const F={coach:o.coach||{w:0,l:0,pw:0,pl:0,titles:0,seasons:0,fired:0,stints:[]},v:1,season:1,me,inn:o.inn||7,diff:o.diff===undefined?1:o.diff,field:o.field||'solo',phase:'draft',day:0,
+ make(me,o){o=o||{};const two=o.me2!=null&&o.me2!==me;const F={coach:o.coach||{w:0,l:0,pw:0,pl:0,titles:0,seasons:0,fired:0,stints:[]},me2:two?o.me2:null,coach2:two?{w:0,l:0,pw:0,pl:0,titles:0,seasons:0,fired:0,stints:[]}:null,owner:0,v:1,season:1,me,inn:o.inn||7,diff:o.diff===undefined?1:o.diff,field:o.field||'solo',phase:'draft',day:0,
    teams:FR_TEAMS.map((t,i)=>({i,n:t.n,s:t.s,col:t.col,home:t.home,gm:null,gmSince:1,fin:[],roster:[],pit:null,bench:null,w:0,l:0,rf:0,ra:0,strk:0})),con:{},dev:{},fa:ROSTER.map(c=>c.id),stats:{},pstats:{},arch:[],rec:{},news:[],last:null,po:null,off:null,titles:{},tend:[0,1,2,3,4,5].map(()=>TRK.blank()),ptend:{}};
   F.draft={ord:[0,1,2,3,4,5].sort(()=>FRX.rnd()-.5),n:0,picks:[]};return F},
  /* numbers */
@@ -969,16 +970,20 @@ const FRX={
  news(F,s){F.news.unshift('S'+F.season+(F.phase==='season'?' G'+Math.min(FR_GAMES,F.day+1):'')+': '+s);if(F.news.length>40)F.news.length=40},
  /* the draft: a snake, five rounds, everybody signs for two seasons, the first one you take is your GM */
  pickAt(F,n){const r=Math.floor(n/6),k=n%6;return F.draft.ord[r%2?5-k:k]},
- draftPick(F,id){const D=F.draft,ti=FRX.pickAt(F,D.n),t=F.teams[ti];if(F.fa.indexOf(id)<0)return false;t.roster.push(id);if(!t.gm){t.gm=id;if(ti===F.me)FRX.stint(F)}F.fa.splice(F.fa.indexOf(id),1);F.con[id]={sal:FRX.ask(F,id),yrs:2};D.picks.push([ti,id]);D.n++;if(D.n>=30)FRX.startSeason(F);return true},
+ draftPick(F,id){const D=F.draft,ti=FRX.pickAt(F,D.n),t=F.teams[ti];if(F.fa.indexOf(id)<0)return false;t.roster.push(id);if(!t.gm){t.gm=id;if(ti===F.me)FRX.stint(F);else if(F.me2!=null&&ti===F.me2)FRX.stint(F,1)}F.fa.splice(F.fa.indexOf(id),1);F.con[id]={sal:FRX.ask(F,id),yrs:2};D.picks.push([ti,id]);D.n++;if(D.n>=30)FRX.startSeason(F);return true},
  cpuChoice(F,ti){const t=F.teams[ti],has=t.roster.some(id=>FRX.pit(FRX.eff(F,id))>.5),left=5-t.roster.length,sc=id=>{const s=FRX.eff(F,id),b=FRX.bat(s),p=FRX.pit(s);return(!has&&left<=2?p*1.6:Math.max(b,p*.9))+FRX.rnd()*.06};
   return F.fa.slice().sort((a,b)=>sc(b)-sc(a))[0]},
  /* the one in charge: a new line in your book every time you have a new GM */
- stint(F){const t=F.teams[F.me];F.coach.stints.push({gm:t.gm,t:t.i,from:F.season,to:null,w:0,l:0,pw:0,pl:0,titles:0,fired:false})},
+ /* TWO OWNERS (Will: "total 2-player control in franchise"). A second person can own a side in the same league: F.me2 and F.coach2.
+    Everything else in here is written for one owner, F.me, so the two take turns being F.me: swapOwner changes places, and F.owner says who is in the chair (0 player one, 1 player two). */
+ hum(F,i){return i===F.me||(F.me2!=null&&i===F.me2)},
+ swapOwner(F){if(F.me2==null)return;const m=F.me;F.me=F.me2;F.me2=m;const c=F.coach;F.coach=F.coach2;F.coach2=c;F.owner=1-(F.owner||0);F.offerT=null;if(F.off){const O=F.off,e=O.exp;O.exp=O.exp2||[];O.exp2=e;const f=O.me;O.me=O.me2||null;O.me2=f}},
+ stint(F,other){const C=other?F.coach2:F.coach,t=F.teams[other?F.me2:F.me];C.stints.push({gm:t.gm,t:t.i,from:F.season,to:null,w:0,l:0,pw:0,pl:0,titles:0,fired:false})},
  cur(F){const s=F.coach.stints;return s[s.length-1]},
  /* fifteen games: three times round the other five */
  schedule(){const T=[0,1,2,3,4,5].sort(()=>FRX.rnd()-.5),rounds=[];for(let r=0;r<5;r++){const g=[];for(let k=0;k<3;k++)g.push([T[k],T[5-k]]);rounds.push(g);T.splice(1,0,T.pop())}
   const S=[];for(let c=0;c<3;c++)rounds.forEach((g,r)=>S.push(g.map((m,k)=>(r+k+c)%2?[m[0],m[1]]:[m[1],m[0]])));return S},
- startSeason(F){F.teams.forEach(t=>{t.w=t.l=t.rf=t.ra=t.strk=0;if(t.i!==F.me){t.pit=null;t.bench=null}});F.day=0;F.sched=FRX.schedule();F.phase='season';F.stats={};F.pstats={};F.tend=[0,1,2,3,4,5].map(()=>TRK.blank());F.ptend={};F.po=null;F.last=null;F.off=null;delete F.draft},
+ startSeason(F){F.teams.forEach(t=>{t.w=t.l=t.rf=t.ra=t.strk=0;if(!FRX.hum(F,t.i)){t.pit=null;t.bench=null}});F.day=0;F.sched=FRX.schedule();F.phase='season';F.stats={};F.pstats={};F.tend=[0,1,2,3,4,5].map(()=>TRK.blank());F.ptend={};F.po=null;F.last=null;F.off=null;delete F.draft},
  /* who plays: the pitcher they name (or their best arm), then the four best bats of the rest */
  lineup(F,t){const ids=t.roster.slice(),A=F.arm||{};/* a CPU side goes with its best arm unless it is sore, then the next one */let p=t.pit&&ids.indexOf(t.pit)>=0?t.pit:ids.slice().sort((a,b)=>FRX.pit(FRX.eff(F,b))-(A[b]||0)/160-(FRX.pit(FRX.eff(F,a))-(A[a]||0)/160))[0],h=ids.filter(id=>id!==p);
   if(h.length>4&&t.bench&&h.indexOf(t.bench)>=0)h=h.filter(id=>id!==t.bench);h.sort((a,b)=>FRX.bat(FRX.eff(F,b))-FRX.bat(FRX.eff(F,a)));return[p].concat(h.slice(0,4))},
@@ -996,7 +1001,7 @@ const FRX={
  best(F,k,v,id,ti){const r=F.rec[k];if(!r||v>r.v)F.rec[k]={v,id:id||null,t:ti,s:F.season}},
  /* write a finished game into the books. Game teams are [away, home]. */
  record(F,G,hi,ai,po){[ai,hi].forEach((ti,k)=>{const T=G.t[k],O=G.t[1-k],tm=F.teams[ti],won=G.winner===k;
-   if(ti===F.me){const C=F.coach,st=FRX.cur(F);if(po){C.pw+=won?1:0;C.pl+=won?0:1;st.pw+=won?1:0;st.pl+=won?0:1}else{C.w+=won?1:0;C.l+=won?0:1;st.w+=won?1:0;st.l+=won?0:1}}
+   {const C=ti===F.me?F.coach:F.me2!=null&&ti===F.me2?F.coach2:null;if(C){const st=C.stints[C.stints.length-1];if(po){C.pw+=won?1:0;C.pl+=won?0:1;st.pw+=won?1:0;st.pl+=won?0:1}else{C.w+=won?1:0;C.l+=won?0:1;st.w+=won?1:0;st.l+=won?0:1}}}
    if(!po){tm.w+=won?1:0;tm.l+=won?0:1;tm.rf+=T.runs;tm.ra+=O.runs;tm.strk=won?(tm.strk>0?tm.strk+1:1):(tm.strk<0?tm.strk-1:-1)}FRX.best(F,'gRuns',T.runs,null,ti);
    T.roster.forEach(c=>{const s=FRX.S(F,c.id,po),q=T.pits[c.id],b=T.box[c.id];s.g++;/* anyone who came to the plate has a batting line, anyone who took the hill a pitching one; the decision goes to whoever started */
     if(c!==T.start||b.ab||b.bb){s.ab+=b.ab;s.h+=b.h;s.hr+=b.hr;s.r+=b.r;s.k+=b.k;s.bb+=b.bb;FRX.best(F,'gH',b.h,c.id,ti);FRX.best(F,'gHR',b.hr,c.id,ti);FRX.best(F,'gR',b.r,c.id,ti)}
@@ -1004,8 +1009,15 @@ const FRX={
   return{h:hi,a:ai,hs:G.t[1].runs,as:G.t[0].runs}},
  myGame(F){const g=F.sched[F.day];return g?g.find(m=>m[0]===F.me||m[1]===F.me):null},
  /* one day: your game (played, if you played it) and the other two */
- playDay(F,myG,vip){const res=[];FRX.rest(F);F.sched[F.day].forEach(m=>{const mine=m[0]===F.me||m[1]===F.me,G=mine&&myG?myG:FRX.sim(F,m[0],m[1],vip);if(!G.over||G.winner<0)G.winner=1;res.push(FRX.record(F,G,m[0],m[1],false))});
-  F.last={day:F.day,res};F.day++;FRX.cpuMoves(F);FRX.offer(F);if(F.day>=FR_GAMES)FRX.seed(F)},
+ /* A day is three games. With two owners it can take two sittings: F.done says which of today's are in the books, and the day only turns over when both owners' games are.
+    playDay puts the game of whoever is in the chair in the books (the one handed in, or a simulated one) and ends the day if it can. simDay does it for both. */
+ dayStart(F){if(F.doneDay!==F.day||!F.done){F.doneDay=F.day;F.done=[0,0,0];F.dres=[];FRX.rest(F)}},
+ played(F){const g=F.sched[F.day];if(!g||F.doneDay!==F.day||!F.done)return false;return!!F.done[g.findIndex(m=>m[0]===F.me||m[1]===F.me)]},
+ playDay(F,myG,vip){const g=F.sched[F.day];if(!g)return false;FRX.dayStart(F);const put=(i,G)=>{const m=g[i];if(!G)G=FRX.sim(F,m[0],m[1],vip);if(!G.over||G.winner<0)G.winner=1;F.dres[i]=FRX.record(F,G,m[0],m[1],false);F.done[i]=1};
+  const i=g.findIndex(m=>m[0]===F.me||m[1]===F.me);if(!F.done[i])put(i,myG);
+  const j=F.me2==null?-1:g.findIndex(m=>m[0]===F.me2||m[1]===F.me2);if(j>=0&&!F.done[j])return false;
+  g.forEach((m,k)=>{if(!F.done[k])put(k,null)});F.last={day:F.day,res:F.dres.slice()};F.done=null;F.day++;FRX.cpuMoves(F);FRX.offer(F);if(F.day>=FR_GAMES)FRX.seed(F);return true},
+ simDay(F,vip){if(!FRX.playDay(F,null,vip)){FRX.swapOwner(F);FRX.playDay(F,null,vip);FRX.swapOwner(F)}},
  standings(F){return F.teams.slice().sort((a,b)=>b.w-a.w||(b.rf-b.ra)-(a.rf-a.ra)||b.rf-a.rf)},
  /* the playoffs, by Will's rule */
  seed(F){const st=FRX.standings(F),a=st[1],b=st[2],gap=a.w-b.w,rd=t=>(t.rf-t.ra)/Math.max(1,t.w+t.l),close=Math.abs(rd(a)-rd(b))<=2,playIn=gap<=3||close;
@@ -1013,13 +1025,13 @@ const FRX={
   FRX.news(F,playIn?F.teams[a.i].n+' and '+F.teams[b.i].n+' play for the last place in the championship.':F.teams[a.i].n+' go straight through: '+F.teams[b.i].n+' finished '+gap+' back and were not close on runs.')},
  poNext(F){const P=F.po;if(!P||P.champ!==null)return null;return P.g1&&!P.g1.done?P.g1:P.g2},
  poPlay(F,G,vip){const P=F.po,g=FRX.poNext(F),sim=!G;if(!g)return;FRX.rest(F);if(sim)G=FRX.sim(F,g.h,g.a,vip);if(!G.over||G.winner<0)G.winner=1;const r=FRX.record(F,G,g.h,g.a,true);g.done=true;g.hs=r.hs;g.as=r.as;g.w=G.winner===1?g.h:g.a;
-  if(g===P.g1){P.g2.a=g.w;FRX.news(F,F.teams[g.w].n+' win the play-in '+Math.max(g.hs,g.as)+'-'+Math.min(g.hs,g.as)+'.')}else{P.champ=g.w;F.titles[g.w]=(F.titles[g.w]||0)+1;if(g.w===F.me){F.coach.titles++;FRX.cur(F).titles++}FRX.news(F,F.teams[g.w].n+' ARE CHAMPIONS OF SEASON '+F.season+'.');FRX.endSeason(F)}},
+  if(g===P.g1){P.g2.a=g.w;FRX.news(F,F.teams[g.w].n+' win the play-in '+Math.max(g.hs,g.as)+'-'+Math.min(g.hs,g.as)+'.')}else{P.champ=g.w;F.titles[g.w]=(F.titles[g.w]||0)+1;if(g.w===F.me){F.coach.titles++;FRX.cur(F).titles++}else if(F.me2!=null&&g.w===F.me2){F.coach2.titles++;const s2=F.coach2.stints;s2[s2.length-1].titles++}FRX.news(F,F.teams[g.w].n+' ARE CHAMPIONS OF SEASON '+F.season+'.');FRX.endSeason(F)}},
  /* --- moves --- */
  sign(F,ti,id,yrs){const t=F.teams[ti];if(F.fa.indexOf(id)<0)return'NOT A FREE AGENT';if(t.roster.length>=FR_MAX)return'ROSTER IS FULL (SIX)';const sal=FRX.ask(F,id);if(FRX.pay(F,t)+sal>FR_CAP)return'OVER THE CAP';
   t.roster.push(id);F.fa.splice(F.fa.indexOf(id),1);F.con[id]={sal,yrs:Math.min(2,Math.max(1,yrs||1))};return''},
  cut(F,ti,id){const t=F.teams[ti];if(t.gm===id)return'THE GM STAYS';const k=t.roster.indexOf(id);if(k<0)return'NOT ON THE ROSTER';t.roster.splice(k,1);delete F.con[id];F.fa.push(id);if(t.pit===id)t.pit=null;if(t.bench===id)t.bench=null;return''},
  /* would the other side do it? They want a little more coming back than going out, a legal roster, room under the cap, and somebody who can pitch. */
- trade(F,ti,give,get,dry){const A=F.teams[F.me],B=F.teams[ti];if(!give.length||!get.length)return{ok:false,msg:'PICK SOMEBODY FROM EACH SIDE'};if(give.indexOf(A.gm)>=0||get.indexOf(B.gm)>=0)return{ok:false,msg:'A GM IS NOT FOR SALE'};
+ trade(F,ti,give,get,dry){const A=F.teams[F.me],B=F.teams[ti];if(F.me2!=null&&ti===F.me2)return{ok:false,msg:'THAT SIDE HAS AN OWNER IN THE ROOM. DEALS BETWEEN THE TWO OF YOU ARE NOT BUILT YET.'};if(!give.length||!get.length)return{ok:false,msg:'PICK SOMEBODY FROM EACH SIDE'};if(give.indexOf(A.gm)>=0||get.indexOf(B.gm)>=0)return{ok:false,msg:'A GM IS NOT FOR SALE'};
   const na=A.roster.length-give.length+get.length,nb=B.roster.length-get.length+give.length;if(na<5||na>FR_MAX||nb<5||nb>FR_MAX)return{ok:false,msg:'THAT LEAVES A SIDE WITH THE WRONG NUMBER'};
   const sal=a=>a.reduce((x,id)=>x+F.con[id].sal,0),pa=FRX.pay(F,A)-sal(give)+sal(get),pb=FRX.pay(F,B)-sal(get)+sal(give);if(pa>FR_CAP)return{ok:false,msg:'THAT PUTS YOU OVER THE CAP'};if(pb>FR_CAP)return{ok:false,msg:'THAT PUTS THEM OVER THE CAP'};
   const v=a=>a.reduce((x,id)=>x+FRX.val(F,id),0),vin=v(give),vout=v(get),rest=B.roster.filter(id=>get.indexOf(id)<0).concat(give);if(!rest.some(id=>FRX.pit(FRX.eff(F,id))>.42))return{ok:false,msg:B.n+' SAY NO: THAT LEAVES THEM NOBODY TO PITCH'};
@@ -1027,12 +1039,12 @@ const FRX={
   FRX.swap(F,A,B,give,get);FRX.news(F,A.n+' trade '+give.map(i=>CHX[i].n).join(' and ')+' to '+B.n+' for '+get.map(i=>CHX[i].n).join(' and ')+'.');return{ok:true,msg:'DONE. '+B.n+' SHAKE ON IT.'}},
  swap(F,A,B,give,get){give.forEach(id=>{A.roster.splice(A.roster.indexOf(id),1);B.roster.push(id)});get.forEach(id=>{B.roster.splice(B.roster.indexOf(id),1);A.roster.push(id)});[A,B].forEach(t=>{if(t.roster.indexOf(t.pit)<0)t.pit=null;if(t.roster.indexOf(t.bench)<0)t.bench=null})},
  /* the other five tinker now and then: a better free agent for their worst, or a like-for-like swap with each other */
- cpuMoves(F){F.teams.forEach(t=>{if(t.i===F.me||FRX.rnd()>.12||!F.fa.length)return;const fa=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0],worst=t.roster.filter(id=>id!==t.gm).sort((a,b)=>FRX.ovr(F,a)-FRX.ovr(F,b))[0];
+ cpuMoves(F){F.teams.forEach(t=>{if(FRX.hum(F,t.i)||FRX.rnd()>.12||!F.fa.length)return;const fa=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0],worst=t.roster.filter(id=>id!==t.gm).sort((a,b)=>FRX.ovr(F,a)-FRX.ovr(F,b))[0];
    if(worst&&FRX.ovr(F,fa)>=FRX.ovr(F,worst)+4&&FRX.pay(F,t)-F.con[worst].sal+FRX.ask(F,fa)<=FR_CAP){FRX.cut(F,t.i,worst);FRX.sign(F,t.i,fa,1+(FRX.rnd()<.5?1:0));FRX.news(F,t.n+' cut '+CHX[worst].n+' and sign '+CHX[fa].n+'.')}});
-  if(FRX.rnd()<.07){const cp=F.teams.filter(t=>t.i!==F.me).sort(()=>FRX.rnd()-.5),A=cp[0],B=cp[1],a=A.roster.filter(id=>id!==A.gm).sort(()=>FRX.rnd()-.5)[0],b=B.roster.filter(id=>id!==B.gm).sort(()=>FRX.rnd()-.5)[0];
+  if(FRX.rnd()<.07){const cp=F.teams.filter(t=>!FRX.hum(F,t.i)).sort(()=>FRX.rnd()-.5),A=cp[0],B=cp[1],a=A.roster.filter(id=>id!==A.gm).sort(()=>FRX.rnd()-.5)[0],b=B.roster.filter(id=>id!==B.gm).sort(()=>FRX.rnd()-.5)[0];
    if(a&&b&&Math.abs(FRX.val(F,a)-FRX.val(F,b))<FRX.val(F,a)*.15&&FRX.pay(F,A)-F.con[a].sal+F.con[b].sal<=FR_CAP&&FRX.pay(F,B)-F.con[b].sal+F.con[a].sal<=FR_CAP){FRX.swap(F,A,B,[a],[b]);FRX.news(F,A.n+' and '+B.n+' swap '+CHX[a].n+' for '+CHX[b].n+'.')}}},
  /* now and then one of the other five rings you up: one of theirs for one of yours, about even. It is good for a day. */
- offer(F){F.offerT=null;if(F.phase!=='season'||FRX.rnd()>.16)return;const me=F.teams[F.me],B=F.teams.filter(t=>t.i!==F.me).sort(()=>FRX.rnd()-.5)[0],mine=me.roster.filter(id=>id!==me.gm).sort(()=>FRX.rnd()-.5)[0];if(!mine)return;
+ offer(F){F.offerT=null;if(F.phase!=='season'||FRX.rnd()>.16)return;const me=F.teams[F.me],B=F.teams.filter(t=>!FRX.hum(F,t.i)).sort(()=>FRX.rnd()-.5)[0],mine=me.roster.filter(id=>id!==me.gm).sort(()=>FRX.rnd()-.5)[0];if(!mine)return;
   const vy=FRX.val(F,mine),x=B.roster.filter(id=>id!==B.gm&&FRX.role(F,id)!==FRX.role(F,mine)&&FRX.val(F,id)>vy*.85&&FRX.val(F,id)<vy*1.12).sort(()=>FRX.rnd()-.5)[0];if(!x)return;
   if(FRX.pay(F,me)-F.con[mine].sal+F.con[x].sal>FR_CAP||FRX.pay(F,B)-F.con[x].sal+F.con[mine].sal>FR_CAP)return;F.offerT={t:B.i,give:mine,get:x};FRX.news(F,B.n+' ask about '+CHX[mine].n+' and offer '+CHX[x].n+'.')},
  takeOffer(F){const o=F.offerT;if(!o)return'';const A=F.teams[F.me],B=F.teams[o.t];F.offerT=null;if(A.roster.indexOf(o.give)<0||B.roster.indexOf(o.get)<0)return'THAT ONE HAS GONE';FRX.swap(F,A,B,[o.give],[o.get]);FRX.news(F,A.n+' send '+CHX[o.give].n+' to '+B.n+' for '+CHX[o.get].n+'.');return'DONE'},
@@ -1062,15 +1074,15 @@ const FRX={
   /* season bests go in the book */
   Object.keys(F.stats).forEach(id=>{const s=F.stats[id],t=FRX.teamOf(F,id),ti=t?t.i:-1;FRX.best(F,'sH',s.h,id,ti);FRX.best(F,'sHR',s.hr,id,ti);FRX.best(F,'sR',s.r,id,ti);FRX.best(F,'sK',s.pk,id,ti);FRX.best(F,'sW',s.pw,id,ti);if(s.ab>=20)FRX.best(F,'sAVG',Math.round(s.h/s.ab*1000),id,ti)});
   /* where everybody finished, and who pays for it. Last two seasons running, or three seasons in the bottom half at under four wins in ten, and the GM goes. */
-  F.coach.seasons++;const fired=[];FRX.standings(F).forEach((t,k)=>{t.fin.push(k+1)});
+  F.coach.seasons++;if(F.coach2)F.coach2.seasons++;const fired=[];FRX.standings(F).forEach((t,k)=>{t.fin.push(k+1)});
   F.teams.forEach(t=>{const why=FRX.fireWhy(F,t);if(!why)return;const old=t.gm;fired.push({t:t.i,gm:old,why});FRX.news(F,t.n+' fire '+CHX[old].n+' as GM: '+why+'.');
-   if(t.i===F.me){const st=FRX.cur(F);st.fired=true;st.to=F.season;F.coach.fired++;t.gm=null;FRX.cut(F,t.i,old)}else FRX.replaceGM(F,t)});
+   if(FRX.hum(F,t.i)){const C=t.i===F.me?F.coach:F.coach2,st=C.stints[C.stints.length-1];st.fired=true;st.to=F.season;C.fired++;t.gm=null;FRX.cut(F,t.i,old)}else FRX.replaceGM(F,t)});
   /* every deal is a year shorter. The other five sort their own out now; yours wait for you. */
-  const exp=[];Object.keys(F.con).forEach(id=>{F.con[id].yrs--});
-  F.teams.forEach(t=>{t.roster.slice().forEach(id=>{const c=F.con[id];if(c.yrs>0)return;if(id===t.gm){F.con[id]={sal:Math.max(6,Math.round(FRX.ask(F,id)*.8)),yrs:2};return}if(t.i===F.me){exp.push(id);return}
+  const exp=[],exp2=[];Object.keys(F.con).forEach(id=>{F.con[id].yrs--});
+  F.teams.forEach(t=>{t.roster.slice().forEach(id=>{const c=F.con[id];if(c.yrs>0)return;if(id===t.gm){F.con[id]={sal:Math.max(6,Math.round(FRX.ask(F,id)*.8)),yrs:2};return}if(t.i===F.me){exp.push(id);return}if(F.me2!=null&&t.i===F.me2){exp2.push(id);return}
     const bestFa=F.fa.length?Math.max.apply(null,F.fa.map(x=>FRX.ovr(F,x))):0,ask=FRX.ask(F,id);if(FRX.ovr(F,id)>=bestFa-2&&FRX.pay(F,t)-c.sal+ask<=FR_CAP)F.con[id]={sal:ask,yrs:1+(FRX.rnd()<.6?1:0)};else{FRX.cut(F,t.i,id);FRX.news(F,t.n+' let '+CHX[id].n+' walk.')}})});
-  F.teams.forEach(t=>{if(t.i!==F.me)FRX.fill(F,t)});
-  F.phase='off';F.off={aw,dev:dev.filter(x=>x.d!==0).sort((a,b)=>b.d-a.d),exp,step:0,fired,me:fired.find(f=>f.t===F.me)||null}},
+  F.teams.forEach(t=>{if(!FRX.hum(F,t.i))FRX.fill(F,t)});
+  F.phase='off';F.off={aw,dev:dev.filter(x=>x.d!==0).sort((a,b)=>b.d-a.d),exp,exp2,step:0,fired,me:fired.find(f=>f.t===F.me)||null,me2:F.me2!=null&&fired.find(f=>f.t===F.me2)||null}},
  fireWhy(F,t){const n=F.season-t.gmSince+1,f=t.fin.slice(-Math.min(n,3));if(n>=2&&f.length>=2&&f[f.length-1]===6&&f[f.length-2]===6)return'last two seasons running';
   if(n>=3&&f.length>=3&&f.every(r=>r>=4)){let w=0,g=0;F.arch.slice(-3).forEach(a=>{const r=a.st.find(x=>x.i===t.i);w+=r.w;g+=r.w+r.l});if(w/g<.4)return'three bad seasons'}return''},
  /* a new GM for a side that fired theirs: the best one out there who is not the one they just fired. Then the side is put back together around them. */
@@ -1078,13 +1090,14 @@ const FRX={
   while(t.roster.length>=FR_MAX){const w=t.roster.slice().sort((a,b)=>FRX.ovr(F,a)-FRX.ovr(F,b))[0];FRX.cut(F,t.i,w)}
   t.roster.push(nw);F.fa.splice(F.fa.indexOf(nw),1);F.con[nw]={sal:Math.max(6,Math.round(FRX.ask(F,nw)*.8)),yrs:2};t.gm=nw;t.gmSince=F.season+1;
   let guard=0;while(FRX.pay(F,t)>FR_CAP&&t.roster.length>1&&guard++<8){const w=t.roster.filter(x=>x!==nw).sort((a,b)=>F.con[b].sal-F.con[a].sal)[0];FRX.cut(F,t.i,w)}
-  FRX.news(F,CHX[nw].n+' is the new GM of '+t.n+'.');if(t.i===F.me)FRX.stint(F);else FRX.fill(F,t);return nw},
+  FRX.news(F,CHX[nw].n+' is the new GM of '+t.n+'.');if(t.i===F.me)FRX.stint(F);else if(F.me2!=null&&t.i===F.me2)FRX.stint(F,1);else FRX.fill(F,t);return nw},
  fill(F,t){let guard=0;while(t.roster.length<5&&F.fa.length&&guard++<20){const room=FR_CAP-FRX.pay(F,t),c=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a)).find(id=>FRX.ask(F,id)<=room)||F.fa.slice().sort((a,b)=>FRX.ask(F,a)-FRX.ask(F,b))[0];
    t.roster.push(c);F.fa.splice(F.fa.indexOf(c),1);F.con[c]={sal:Math.min(FRX.ask(F,c),Math.max(6,room)),yrs:1+(FRX.rnd()<.5?1:0)};FRX.news(F,t.n+' sign '+CHX[c].n+'.')}},
  resign(F,id,yrs){const t=F.teams[F.me],ask=FRX.ask(F,id);if(FRX.pay(F,t)-F.con[id].sal+ask>FR_CAP)return'OVER THE CAP';F.con[id]={sal:ask,yrs:Math.min(2,Math.max(1,yrs))};F.off.exp.splice(F.off.exp.indexOf(id),1);return''},
  letGo(F,id){FRX.cut(F,F.me,id);F.off.exp.splice(F.off.exp.indexOf(id),1);FRX.news(F,F.teams[F.me].n+' let '+CHX[id].n+' walk.')},
- canAdvance(F){const t=F.teams[F.me];return !t.gm?'HIRE A NEW GM FIRST':F.off.exp.length?'DEAL WITH EVERY EXPIRING CONTRACT FIRST':t.roster.length<5?'YOU NEED FIVE ON THE ROSTER':FRX.pay(F,t)>FR_CAP?'YOU ARE OVER THE CAP':''},
- nextSeason(F){F.teams.forEach(t=>{if(t.i!==F.me)FRX.fill(F,t)});F.season++;FRX.startSeason(F)},
+ canAdvance(F){const a=FRX.canAdv1(F);if(a||F.me2==null)return a;FRX.swapOwner(F);const b=FRX.canAdv1(F);FRX.swapOwner(F);return b?'PLAYER '+(2-(F.owner||0))+': '+b:''},
+ canAdv1(F){const t=F.teams[F.me];return !t.gm?'HIRE A NEW GM FIRST':F.off.exp.length?'DEAL WITH EVERY EXPIRING CONTRACT FIRST':t.roster.length<5?'YOU NEED FIVE ON THE ROSTER':FRX.pay(F,t)>FR_CAP?'YOU ARE OVER THE CAP':''},
+ nextSeason(F){F.teams.forEach(t=>{if(!FRX.hum(F,t.i))FRX.fill(F,t)});F.season++;FRX.startSeason(F)},
  career(F,id){const o=FRX.blank(),add=s=>{if(s)for(const k in o)o[k]+=s[k]||0};F.arch.forEach(a=>add(a.stats[id]));if(F.phase!=='off')add(F.stats[id]);return o}
 };
 if(typeof module!=='undefined')module.exports=Object.assign(module.exports||{},{FRX,FR_TEAMS,FR_AWARDS,FR_CAP});
@@ -2273,7 +2286,16 @@ basement(A){
  const lights=[new T3.HemisphereLight(0xd8dcf0,0x54483c,.62),new T3.DirectionalLight(0xfff0d8,.5)];lights[1].position.set(2,6,5);
  const p1=new T3.PointLight(0xffd9a0,.9,13,1.6);p1.position.set(0,2.2,-1.2);const p2=new T3.PointLight(0xffd9a0,.9,13,1.6);p2.position.set(0,2.2,-7.4);lights.push(p1,p2);
  const crowd=sprouts(g,i=>[-5.02,.9,-6.25+i*.4],Math.PI/2);
- return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',tick(t){}}},
+ /* twenty-first pass. Things that move: the box fan on the bench, a bulb on a cord that somebody knocked, the drip Marcus says is fine.
+    One more thing to hit: the paint cans. And the light goes as the game goes on: the windows darken, the bulbs do the work, and late on they flicker. */
+ const fanb=grp(g,-5.02,1.14,-4.95);mk(gBox(),'#3a6ad0',fanb,0,0,0,.14,.46,.46);const blades=grp(fanb,.085,0,0);for(let i=0;i<3;i++)mk(gBox(),'#e8e8e4',blades,0,Math.cos(i*2.094)*.1,Math.sin(i*2.094)*.1,.012,.2,.07,i*2.094);
+ const swb=grp(g,-1.6,H-.05,-2.6);mk(gCyl(1,1),'#1a1a1a',swb,0,-.3,0,.008,.6,.008);mk(gSph(),mat('#fff2c8',{e:'#ffe9a8',ei:1}),swb,0,-.64,0,.06,.08,.06);glow(swb,0,-.64,0,1.3,'#ffe2a0',.5);
+ const dripG=grp(g,3.02,H,-4.4);mk(gSph(),mat('#9fd0ff',{e:'#6aa8e0',ei:.5}),dripG,0,0,0,.025,.04,.025);
+ const cans=grp(g,4.95,0,-5.1);[[0,0,'#d84040',0],[0,.36,'#e8e8e4',0],[-.34,0,'#3a6ad0',0],[0,-.36,'#e8b830',0],[-.17,.18,'#4a9a5a',.31]].forEach(q=>{mk(gCyl(1,1,14),q[2],cans,q[0],q[3]+.155,q[1],.16,.31,.16);mk(gCyl(1,1,14),'#c8c8cc',cans,q[0],q[3]+.315,q[1],.165,.012,.165)});
+ const dark=[-3.2,-7.6].map(z=>{const m=new T3.Mesh(new T3.PlaneGeometry(1.14,.54),new T3.MeshBasicMaterial({color:0x080c18,transparent:true,opacity:0}));m.position.set(A.hw-.07,2.0,z);m.rotation.y=-Math.PI/2;g.add(m);return m});let mk0=0;
+ return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',
+  tick(t){blades.rotation.x=t*13;swb.rotation.z=Math.sin(t*1.3)*.13;const u=(t*.6)%1;dripG.position.y=H-.25-(H-.3)*u*u;dripG.visible=u<.97;const fl=mk0>.7&&Math.sin(t*29)>.95&&Math.sin(t*3.1)>0?.35:1;p1.intensity=(.9+.3*mk0)*fl;p2.intensity=(.9+.3*mk0)*(mk0>.85&&Math.sin(t*23+2)>.97?.3:1)},
+  mood(k){mk0=k;dark.forEach(m=>m.material.opacity=k*.92);lights[0].intensity=.62-.2*k;lights[1].intensity=.5-.3*k}}},
 
 /* ================= THE SIDE LOT ================= */
 sidelot(A){
@@ -2342,7 +2364,16 @@ sidelot(A){
  const board=makeBoard('whiteboard');const bm=new T3.Mesh(new T3.PlaneGeometry(2.1,1.05),tmat(board.t));bm.position.set(-3.4,.92,-A.depth+.2);bm.rotation.x=-.16;g.add(bm);mk(gBox(),'#c8c8cc',g,-3.4,.92,-A.depth+.18,2.2,1.15,.03,-.16);
  for(let i=0;i<4;i++)baseProp(g,i,'yard');mk(gBox(),'#e8e8e0',g,MOUND.x,.016,MOUND.z-.1,.6,.03,.14);
  const lights=[new T3.HemisphereLight(0xbcd0ff,0x4a6a30,.72),new T3.DirectionalLight(0xffd9a8,1.0)];lights[1].position.set(8,6,-9);const fill=new T3.DirectionalLight(0x90a8e0,.3);fill.position.set(-4,5,8);lights.push(fill);
- return{g,ceil,lights,board,crowd,bg:'#f4b070',base:'yard',tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2)}}},
+ /* twenty-first pass. A plane goes over. The paddling pool is in play, with the duck going round it. And the afternoon runs out:
+    by the last inning it is dusk, the lanterns are doing the work and the Dome shows up against the dark. */
+ const plane=grp(g,-70,27,-84);mk(gBox(),'#f4f4f4',plane,0,0,0,2.6,.32,.32);mk(gBox(),'#f4f4f4',plane,.1,0,0,.55,.06,2.8);mk(gBox(),'#d84040',plane,-1.15,.32,0,.32,.55,.06);mk(gBox(),'#f4f4f4',plane,-1.1,0,0,.3,.05,1.0);
+ const pool=grp(g,-4.3,0,-6.0);mk(gCyl(1,1,22),'#3aa0e0',pool,0,.14,0,.62,.28,.62);mk(gCyl(1,1,22),mat('#9fe8ff',{e:'#5ac8e8',ei:.3}),pool,0,.26,0,.56,.02,.56);
+ const duck=grp(pool,.2,.3,0);mk(gSph(),'#ffd23a',duck,0,0,0,.09,.07,.12);mk(gSph(),'#ffd23a',duck,0,.09,.08,.055,.055,.055);mk(gBox(),'#ff8a1a',duck,0,.08,.14,.03,.015,.04);
+ const lg2=[];[-2.0,-7.4].forEach(z=>[-3.2,0,3.2].forEach(x=>lg2.push(glow(g,x,2.85,z,2.6,'#ffd890',0))));
+ const sun0=lights[1].color.clone(),dusk=new T3.Color('#7088d8'),skyN=new T3.Color('#4a4a78');
+ return{g,ceil,lights,board,crowd,bg:'#f4b070',base:'yard',
+  tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2);plane.position.x=((t*2.4)%170)-85;duck.position.set(Math.cos(t*.5)*.26,.3+Math.sin(t*3)*.008,Math.sin(t*.5)*.26);duck.rotation.y=-t*.5},
+  mood(k){const e=k*k;sky.material.color.set('#ffffff').lerp(skyN,e);lights[1].intensity=1.0-.72*e;lights[1].color.copy(sun0).lerp(dusk,e);lights[0].intensity=.72-.26*e;fill.intensity=.3-.08*e;lg2.forEach(s=>s.material.opacity=e*.75);dome.material.opacity=.2+.35*e;clouds.forEach(c=>c.material.opacity=.85-.5*e)}}},
 
 /* ================= THE LIVING ROOM ================= */
 living(A){
@@ -2413,7 +2444,15 @@ living(A){
  const lights=[new T3.HemisphereLight(0xfff0dc,0x6a5038,.7),new T3.DirectionalLight(0xfff4e0,.55)];lights[1].position.set(-3,6,4);
  const p1=new T3.PointLight(0xffd090,.9,12,1.5);p1.position.set(4.3,1.8,-5.5);const p2=new T3.PointLight(0xffe6c0,.7,14,1.5);p2.position.set(0,2.2,-4);lights.push(p1,p2);
  const crowd=sprouts(g,i=>[4.92,.97,-8.85+i*.44],-Math.PI/2);
- return{g,ceil,lights,board,crowd,bg:'#1a1410',base:'pillow',tick(t){fan.rotation.y=t*2.2;tvg.material.opacity=.14+Math.sin(t*7)*.02+Math.sin(t*1.3)*.03}}}
+ /* twenty-first pass. The robot hoover does its rounds down the first-base side. The clock on the wall keeps time. The coffee table is in play.
+    And evening turns to night in the window, so the lamp and the TV light the room by the end. */
+ const hoov=grp(g,4.5,0,-1.2);mk(gCyl(1,1,20),'#2a2a30',hoov,0,.045,0,.19,.09,.19);mk(gCyl(1,1,20),'#4a4a52',hoov,0,.092,0,.15,.01,.15);mk(gCyl(1,1,12),mat('#7ae86a',{e:'#3ad84a',ei:1}),hoov,0,.1,.1,.03,.01,.03);
+ const ck=grp(g,-A.hw+.08,1.78,-2.6);mk(gBox(),'#5a3a22',ck,0,0,0,.1,.52,.34);mk(gCyl(1,1,16),'#f4f0e0',ck,.056,.09,0,.11,.012,.11,0,0,1.5708);mk(gBox(),'#1a1a1e',ck,.064,.12,0,.006,.08,.012);
+ const pend=grp(ck,.03,-.26,0);mk(gBox(),'#c8962a',pend,0,-.16,0,.012,.32,.02);mk(gCyl(1,1,12),'#e8b830',pend,0,-.33,0,.05,.014,.05,0,0,1.5708);
+ const night=new T3.Mesh(new T3.PlaneGeometry(3.0,1.35),new T3.MeshBasicMaterial({color:0x080c22,transparent:true,opacity:0}));night.position.set(3,1.575,wz+.035);g.add(night);
+ return{g,ceil,lights,board,crowd,bg:'#1a1410',base:'pillow',
+  tick(t){fan.rotation.y=t*2.2;tvg.material.opacity=.14+Math.sin(t*7)*.02+Math.sin(t*1.3)*.03;const u=(t*.11)%2,f=u<1?u:2-u;hoov.position.set(4.5+Math.sin(t*.9)*.12,0,-1.2-3.5*f);hoov.rotation.y=t*.8;pend.rotation.x=Math.sin(t*3.1)*.36},
+  mood(k){night.material.opacity=k*.8;lights[0].intensity=.7-.24*k;lights[1].intensity=.55-.3*k;p1.intensity=.9+.5*k;lg.material.opacity=.42+.3*k}}}
 };
 /* =====================================================================
    LBA view: puts the game on screen. Reads the Game (core.js) every
@@ -2501,7 +2540,7 @@ class View{
  dropBat(){if(this.batDropped)return;this.batDropped=true;const w=this.weapon(this.G.batter);if(w&&this.wantFlip){this.flipW=w;this.flipT=this.t}this.wantFlip=false;if(w){this.dropped.add(w);w.position.set(BOX.x+.25,.06,BOX.z-.25);w.rotation.set(0,.7,0)}}
 
  update(dt,G){
-  this.t+=dt;const t=this.t;if(this.ar)this.ar.tick(t);
+  this.t+=dt;const t=this.t;if(this.ar){this.ar.tick(t);/* the room's light follows the game: early, then late */if(this.ar.mood){const mk2=G&&G.innings?clamp(((G.inning-1)*2+G.half)/Math.max(1,G.innings*2-1),0,1):0,q=this.ar.id+Math.round(mk2*40);if(q!==this._mq){this._mq=q;this.ar.mood(mk2)}}}
   /* the sprouts watch. They hop when something happens. */
   this.cheer=Math.max(0,(this.cheer||0)-dt*.55);if(this.ar&&this.ar.crowd)this.ar.crowd.forEach((c,i)=>{const h=Math.abs(Math.sin(t*(7+i*.6)+i*1.7));const wd=G&&G.phase==='windup'?G.meter||0:0,big=this.cheer>1.1,wv=this.cheer>.3?Math.max(0,Math.sin(t*5-i*.9)):0;c.position.y=c.userData.y+h*(.012+this.cheer*.16)*(1-wd)+wv*.07;c.rotation.y=big?t*9+i:c.userData.r+Math.sin(t*.9+i)*.25+(G&&G.phase==='live'?Math.sin(t*3+i)*.3:0);c.scale.y=(1-h*this.cheer*.12)*(1-wd*.22);c.scale.x=c.scale.z=1+wd*.1});
   for(const k in this.models)this.models[k].used=false;
@@ -2968,7 +3007,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.layout();$('#say').classList.remove('go');this.sayT=0;this.mode=null;this.call('PLAY BALL!','wht',G.arena.name);SND.play('charge');this.lastKey='';
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
  final(){const G=this.G,w=G.winner,me=this.youIx,watch=!this.frLive&&this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
-  const fr=this.frLive;if(G.bk){G.t.forEach((t,k)=>{if(t.human&&(!G.blind||k===me))TRK.add(VIP.book,G.bk[k])});VIP.save()}if(fr)this.frFinal(G);
+  const fr=this.frLive;if(G.bk){G.t.forEach((t,k)=>{if(t.human&&(!G.blind||k===me)&&!(fr&&this.F&&this.F.owner&&!G.blind))TRK.add(VIP.book,G.bk[k])});VIP.save()}if(fr)this.frFinal(G);
   if(!watch&&!fr){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach(c=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0}),b=T.box[c.id],q=T.pits[c.id];k.g++;k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r;if(q){k.pg++;k.pk+=q.k}});this.save()}
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),hd=Array.from({length:n},(_,i)=>'<th>'+(i+1)+'</th>').join('');
   const row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td><td>'+t.hits+'</td></tr>';
@@ -3220,13 +3259,17 @@ Object.assign(UI,{
  frLoad(){try{const s=localStorage.getItem(FR_KEY);return s?JSON.parse(s):null}catch(e){return null}},
  frSave(){try{localStorage.setItem(FR_KEY,JSON.stringify(this.F))}catch(e){}},
  fr(){if(!this.F)this.F=this.frLoad();if(!this.F)return this.frNew();this.frGo()},
- frGo(){const F=this.F;DEVMOD=F.dev;clearTimeout(this.frW);if(F.phase==='draft')this.frDraft();else if(F.phase==='off')this.frOff();else this.frHub()},
+ frGo(){const F=this.F;DEVMOD=F.dev;clearTimeout(this.frW);
+  /* two owners: the chair goes to whoever is up. In the draft, whoever's pick it is; in the season, whoever has not played today; in the playoffs, whoever's game it is. */
+  if(F.me2!=null&&!this.frPeek){if(F.phase==='draft'){if(FRX.pickAt(F,F.draft.n)===F.me2)FRX.swapOwner(F)}else if(F.phase==='season'){if(FRX.played(F))FRX.swapOwner(F)}else if(F.phase==='playoffs'){const g=FRX.poNext(F);if(g&&(g.h===F.me2||g.a===F.me2)&&g.h!==F.me&&g.a!==F.me)FRX.swapOwner(F)}}this.frPeek=false;
+  if(F.phase==='draft')this.frDraft();else if(F.phase==='off')this.frOff();else this.frHub()},
  coachLine(C){const g=C.w+C.l;return g?C.w+' WON, '+C.l+' LOST IN '+C.seasons+' SEASON'+(C.seasons===1?'':'S')+' · '+C.titles+' TITLE'+(C.titles===1?'':'S')+(C.fired?' · LET GO '+C.fired+' TIME'+(C.fired===1?'':'S'):''):'NOTHING IN THE BOOK YET'},
  frNew(){const o=this.opt,sel=this.frSel,C=this.frCoach,seg=(k,vals)=>'<div class="seg">'+vals.map(v=>'<button data-act="fr:set:'+k+':'+v[0]+'" class="'+(String(o[k])===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div>';
   this.show(BB+'<h2>FRANCHISE</h2><div class="rules"><p><b>SIX SIDES. FIFTEEN GAMES.</b> Three against each of the other five. Top three make the playoffs: first goes straight to the championship, second and third play one game for the other place.</p><p><b>THE DRAFT.</b> Five rounds, all 42 in the pool. <b>Your first pick is your GM</b> and stays with you. Everyone signs for two seasons, and two seasons is the longest deal there is. Nobody new ever arrives: no rookies.</p><p><b>THE REST.</b> Shekels and a cap, free agents, trades, cuts. Players come on or fall off with how they play. Finish last two seasons running and the GM is fired.</p></div>'+
    (C?'<div class="qk"><b>YOUR BOOK SO FAR</b> '+this.coachLine(C)+'</div>':'')+
    '<h3><b>1</b>YOUR SIDE</h3><div class="teams">'+FR_TEAMS.map((t,i)=>'<button class="tc'+(sel===i?' on':'')+'" style="background:var(--night);border-radius:10px" data-act="fr:side:'+i+'"><div class="hd" style="background:'+t.col+';color:var(--ink);font-family:var(--disp);font-size:clamp(16px,4.4vw,24px);letter-spacing:.03em">'+t.n+'<small>HOME: '+ARX[t.home].name+'</small></div></button>').join('')+'</div>'+
-   '<h3><b>2</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div><div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDES</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div></div>'+
+   '<h3><b>2</b>A SECOND OWNER</h3><div class="seg">'+[['x','NOBODY']].concat(FR_TEAMS.map((t,i)=>[i,t.s])).filter(v=>v[0]!==sel).map(v=>'<button data-act="fr:side2:'+v[0]+'" class="'+(String(this.frSel2==null?'x':this.frSel2)===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div><div class="note">SOMEBODY ELSE CAN OWN A SIDE IN THE SAME LEAGUE. YOU EACH DRAFT, SIGN AND PLAY YOUR OWN GAMES, AND WHEN YOU MEET YOU PLAY EACH OTHER. THE OFFICE CHANGES HANDS AS YOU GO.</div>'+
+   '<h3><b>3</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div><div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDES</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+FR_TEAMS[sel].n+'</span><button class="big sm" data-act="fr:start">TO THE DRAFT</button></div>',true)},
  pRow(id,o){o=o||{};const F=this.F,c=CHX[id],k=F.con[id],ov=FRX.ovr(F,id),d=F.dev[id],dv=d?Math.round((d.pop+d.touch+d.wheels+d.arm+d.glove)*9.2):0;
   return'<div class="fr'+(o.sel?' sel':'')+'"'+(o.act?' data-act="'+o.act+'"':'')+'>'+this.img(c)+'<div class="nm"><b>'+(o.tags||[]).concat((F.arm&&F.arm[id]||0)>=22?['ARM SORE']:(F.arm&&F.arm[id]||0)>=10?['ARM TIRED']:[]).map(t=>'<i class="tgx">'+t+'</i>').join('')+esc(c.n)+'</b><span>'+(FRX.role(F,id)==='P'?'ARM':'BAT')+(dv?' <em class="'+(dv>0?'up':'dn')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+' · '+(k?SHK(k.sal)+' · '+k.yrs+' SEASON'+(k.yrs===1?'':'S')+' LEFT':'ASKS '+SHK(FRX.ask(F,id)))+'</span><span>'+(o.line!==undefined?o.line:this.sLine(F.stats[id]))+'</span></div><div class="ov">'+ov+'</div>'+(o.btn||'')+'</div>'},
@@ -3236,7 +3279,7 @@ Object.assign(UI,{
   if(!this.frPick||F.fa.indexOf(this.frPick)<0)this.frPick=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0];const c=CHX[this.frPick],st=FRX.eff(F,c.id);
   if(!V.stage||V.stage.id!==c.id){V.setStage(c);if(mine)SND.jingle(c)}V.shift=.2;
   const dots=v=>'<div class="dt">'+Array.from({length:10},(_,i)=>'<b class="'+(i<statN(v)?'on':'')+'"></b>').join('')+'</div>',list=ROSTER.filter(r=>F.fa.indexOf(r.id)>=0).sort((a,b)=>FRX.ovr(F,b.id)-FRX.ovr(F,a.id));
-  this.show(BB+'<h2>'+(mine?(me.roster.length?'YOUR PICK':'PICK YOUR GM'):t.n+' ARE ON THE CLOCK')+'</h2><div class="tagl">ROUND '+rd+' OF 5 · PICK '+(D.n+1)+' OF 30'+(me.roster.length?'':' · YOUR FIRST PICK IS YOUR GM AND STAYS FOR GOOD')+'</div>'+
+  this.show(BB+'<h2>'+(mine?(F.me2!=null?'PLAYER '+((F.owner||0)+1)+': ':'')+(me.roster.length?'YOUR PICK':'PICK YOUR GM'):t.n+' ARE ON THE CLOCK')+'</h2><div class="tagl">ROUND '+rd+' OF 5 · PICK '+(D.n+1)+' OF 30'+(me.roster.length?'':' · YOUR FIRST PICK IS YOUR GM AND STAYS FOR GOOD')+'</div>'+
    '<div id="stage"><div class="nmc"><div class="sd '+c.side+'">'+(c.side==='PL'?'POCKET LANTERN':'Mistake Bay')+'</div><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">'+FRX.ovr(F,c.id)+' OVERALL · '+(FRX.role(F,c.id)==='P'?'AN ARM':'A BAT')+' · ASKS '+SHK(FRX.ask(F,c.id))+' A SEASON</div></div>'+
    '<div class="stc"><div class="st">'+STATS.map(s=>'<span>'+s[1]+'</span>'+dots(st[s[0]])).join('')+'</div></div></div>'+
    '<div class="pan"><div id="grid">'+list.map(r=>'<button class="pk '+r.side+(c.id===r.id?' sel':'')+'" data-act="fr:look:'+r.id+'" aria-label="'+esc(r.n)+'">'+this.img(r)+'<em class="ovb">'+FRX.ovr(F,r.id)+'</em></button>').join('')+'</div><div class="swipe">BEST FIRST · SWIPE FOR MORE</div>'+
@@ -3246,18 +3289,18 @@ Object.assign(UI,{
    '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+(mine?'YOUR PICK':'THEIR PICK…')+'</span>'+(mine?'<button class="big sm" data-act="fr:draft">DRAFT '+esc(c.n.split(' ').pop())+'</button>':'<button class="big alt sm" data-act="fr:skip">SKIP TO MINE</button>')+'</div>','stage',true);
   if(!mine)this.frW=setTimeout(()=>{if(this.F!==F||F.phase!=='draft')return;FRX.draftPick(F,FRX.cpuChoice(F,ti));this.frSave();this.frGo()},520)},
  /* the front office */
- frHead(){const F=this.F,t=F.teams[F.me],st=FRX.standings(F),rk=st.indexOf(t)+1;return'<div class="frh">'+(t.gm?this.img(CHX[t.gm]):'')+'<div><b style="color:'+t.col+'">'+t.n+'</b><span>SEASON '+F.season+' · '+t.w+'-'+t.l+' · '+['','1ST','2ND','3RD','4TH','5TH','6TH'][rk]+' · PAYROLL '+SHK(FRX.pay(F,t))+' OF '+SHK(FR_CAP)+'</span><span>GM: '+(t.gm?esc(CHX[t.gm].n):'NOBODY')+' · '+this.coachLine(F.coach)+'</span></div></div>'},
+ frHead(){const F=this.F,t=F.teams[F.me],st=FRX.standings(F),rk=st.indexOf(t)+1;return(F.me2!=null?'<div class="row own"><b>PLAYER '+((F.owner||0)+1)+' IS IN THE OFFICE</b><button class="big alt sm" data-act="fr:own">HAND OVER TO PLAYER '+(2-(F.owner||0))+'</button></div>':'')+'<div class="frh">'+(t.gm?this.img(CHX[t.gm]):'')+'<div><b style="color:'+t.col+'">'+t.n+'</b><span>SEASON '+F.season+' · '+t.w+'-'+t.l+' · '+['','1ST','2ND','3RD','4TH','5TH','6TH'][rk]+' · PAYROLL '+SHK(FRX.pay(F,t))+' OF '+SHK(FR_CAP)+'</span><span>GM: '+(t.gm?esc(CHX[t.gm].n):'NOBODY')+' · '+this.coachLine(F.coach)+'</span></div></div>'},
  frMain(){const F=this.F,me=F.teams[F.me],n=me.roster.length,T=i=>F.teams[i],sc=r=>'<i style="color:'+T(r.a).col+'">'+T(r.a).s+'</i> '+r.as+' AT <i style="color:'+T(r.h).col+'">'+T(r.h).s+'</i> '+r.hs;let h='';
   if(F.last)h+='<div class="qk"><b>GAME '+(F.last.day+1)+'</b> '+F.last.res.map(sc).join(' &nbsp; ')+'</div>';
   if(F.phase==='off')return h+'<div class="pan"><div class="tagl">THE SEASON IS OVER</div><button class="big" data-act="fr:off">BACK TO THE OFFSEASON</button></div>';
-  const need=n<5?'YOU NEED FIVE TO PLAY. SIGN SOMEBODY.':'';
+  const need=n<5?'YOU NEED FIVE TO PLAY. SIGN SOMEBODY.':F.me2!=null&&F.phase==='season'&&FRX.played(F)?'YOU HAVE PLAYED TODAY. PLAYER '+(2-(F.owner||0))+' IS UP.':'';
   if(F.offerT&&F.phase==='season'){const o=F.offerT,B=T(o.t);h+='<div class="pan"><div class="tagl"><i style="color:'+B.col+';font-style:normal">'+B.n+'</i> RING YOU UP. GOOD UNTIL THE NEXT GAME.</div><div class="frl">'+this.pRow(o.get,{tags:['YOU GET']})+this.pRow(o.give,{tags:['THEY GET']})+'</div><div class="row"><button class="big sm" data-act="fr:offer:yes">TAKE IT</button><button class="big alt sm" data-act="fr:offer:no">NO THANKS</button></div></div>'}
   if(FRX.asgDue(F)){const A=FRX.allStars(F),sd=me.gm?CHX[me.gm].side:'PL',faces=L=>'<div class="faces" style="justify-content:center">'+L.map(id=>this.img(CHX[id])).join('')+'</div>';
    return h+'<div class="pan"><h2>THE LANTERN GAME</h2><div class="tagl">HALFWAY. THE VALLEY\'S BEST THIS SEASON AGAINST THE SHOW\'S BEST. IT COUNTS FOR NOTHING BUT WHO GETS TO SAY SO.</div><div class="mv" style="text-align:center"><b style="color:var(--pl)">POCKET LANTERN</b> '+A.PL.map(id=>esc(CHX[id].n.split(' ').pop())).join(', ')+'</div>'+faces(A.PL)+'<div class="mv" style="text-align:center"><b style="color:var(--mb)">MISTAKE BAY</b> '+A.MB.map(id=>esc(CHX[id].n.split(' ').pop())).join(', ')+'</div>'+faces(A.MB)+
     '<div class="row"><button class="big sm" data-act="fr:asgplay">PLAY IT AS '+(sd==='PL'?'THE VALLEY':'THE SHOW')+'</button><button class="big alt sm" data-act="fr:asgsim">SIM IT</button></div></div>'}
   if(F.asg&&F.asg.s===F.season&&F.day===FRX.ASG_DAY)h+='<div class="qk"><b>THE LANTERN GAME</b> POCKET LANTERN '+F.asg.pl+', MISTAKE BAY '+F.asg.mb+'</div>';
-  if(F.phase==='season'){const m=FRX.myGame(F),home=m[0]===F.me,o=T(home?m[1]:m[0]),L=FRX.lineup(F,me);
-   return h+'<div class="pan"><div class="tagl">GAME '+(F.day+1)+' OF '+FR_GAMES+' · '+(home?'AT HOME':'AWAY')+' · '+ARX[T(m[0]).home].name+'</div><h2 style="color:'+o.col+'">'+(home?'':'AT ')+o.n+'</h2><div class="tagl">'+o.w+'-'+o.l+' · GM '+esc(CHX[o.gm].n)+' · THROWING '+esc(CHX[FRX.lineup(F,o)[0]].n)+'</div>'+
+  if(F.phase==='season'){const m=FRX.myGame(F),home=m[0]===F.me,o=T(home?m[1]:m[0]),L=FRX.lineup(F,me),vsO=F.me2!=null&&o.i===F.me2;
+   return h+'<div class="pan"><div class="tagl">GAME '+(F.day+1)+' OF '+FR_GAMES+' · '+(home?'AT HOME':'AWAY')+' · '+ARX[T(m[0]).home].name+'</div><h2 style="color:'+o.col+'">'+(home?'':'AT ')+o.n+'</h2>'+(vsO?'<div class="bc"><b>THE TWO OF YOU. A PAD EACH; THE PITCH IS HIDDEN.</b></div>':'')+'<div class="tagl">'+o.w+'-'+o.l+' · GM '+esc(CHX[o.gm].n)+' · THROWING '+esc(CHX[FRX.lineup(F,o)[0]].n)+'</div>'+
     (need?'<div class="bc"><b>'+need+'</b></div>':'<div class="mv" style="text-align:center"><b>YOU THROW</b> '+esc(CHX[L[0]].n)+' &nbsp; <b>BUNTING</b> '+L.slice(1).map(id=>esc(CHX[id].n.split(' ').pop())).join(', ')+'</div>')+
     '<div class="row"><button class="big sm" data-act="fr:play"'+(need?' disabled':'')+'>PLAY IT</button><button class="big alt sm" data-act="fr:sim"'+(need?' disabled':'')+'>SIM IT</button><button class="big alt sm" data-act="fr:simall"'+(need?' disabled':'')+'>SIM TO THE PLAYOFFS</button></div><div class="row"><button class="big alt sm" data-act="fr:p2">PLAYER 2 TAKES THE OTHER SIDE: '+(F.p2?'ON':'OFF')+'</button></div></div>'}
   const P=F.po,g=FRX.poNext(F),mine=g&&(g.h===F.me||g.a===F.me),S=P.seeds.map(T);
@@ -3303,7 +3346,7 @@ Object.assign(UI,{
  /* the offseason: banners, awards, who came on, who got fired, whose deal is up */
  frOff(){const F=this.F,O=F.off,a=F.arch[F.arch.length-1],me=F.teams[F.me],T=i=>F.teams[i],why=FRX.canAdvance(F),mine=id=>me.roster.indexOf(id)>=0,
    fmt=(k,x)=>k==='avg'?AVG(x.v,1):k==='pra'?(-x.v).toFixed(1)+' A GAME':k==='imp'?'+'+x.v:k==='gm'?x.v+' WINS':k==='mvp'||k==='po'?'':Math.round(x.v);
-  this.show(BB+'<h2>SEASON '+a.season+' IS OVER</h2><div class="frh" style="justify-content:center"><div style="text-align:center"><span>CHAMPIONS</span><b style="color:'+T(a.champ).col+'">'+T(a.champ).n+'</b><span>'+(a.champ===F.me?'THAT IS YOU. THE BANNER GOES UP.':'GM '+esc(CHX[T(a.champ).gm||O.fired.filter(f=>f.t===a.champ).map(f=>f.gm)[0]].n))+'</span></div></div>'+
+  this.show(BB+(F.me2!=null?'<div class="row own"><b>PLAYER '+((F.owner||0)+1)+' IS IN THE OFFICE</b><button class="big alt sm" data-act="fr:own">HAND OVER TO PLAYER '+(2-(F.owner||0))+'</button></div>':'')+'<h2>SEASON '+a.season+' IS OVER</h2><div class="frh" style="justify-content:center"><div style="text-align:center"><span>CHAMPIONS</span><b style="color:'+T(a.champ).col+'">'+T(a.champ).n+'</b><span>'+(a.champ===F.me?'THAT IS YOU. THE BANNER GOES UP.':'GM '+esc(CHX[T(a.champ).gm||O.fired.filter(f=>f.t===a.champ).map(f=>f.gm)[0]].n))+'</span></div></div>'+
    '<div class="pan"><h3 style="margin:0">THE TEN AWARDS</h3><div class="frl">'+FR_AWARDS.map(w=>{const x=a.aw[w[0]];return x?'<div class="fr">'+this.img(CHX[x.id])+'<div class="nm"><b style="color:var(--amber)">'+w[1]+'</b><span>'+w[2]+'</span><span>'+esc(CHX[x.id].n)+(x.t>=0?' · <i style="color:'+T(x.t).col+'">'+T(x.t).s+'</i>':'')+(mine(x.id)?' · <em class="up">YOURS</em>':'')+'</span></div><div class="ov" style="font-size:clamp(13px,3.6vw,18px)">'+fmt(w[0],x)+'</div></div>':''}).join('')+'</div></div>'+
    '<div class="pan"><h3 style="margin:0">CAME ON AND FELL OFF</h3><div class="mv">HOW THEY PLAYED MOVES THEIR NUMBERS FOR NEXT SEASON.<br><b>CAME ON</b> '+O.dev.filter(x=>x.d>0).slice(0,8).map(x=>(mine(x.id)?'<em class="up">':'')+esc(CHX[x.id].n)+' +'+x.d+(mine(x.id)?'</em>':'')).join(' · ')+'<br><b>FELL OFF</b> '+O.dev.filter(x=>x.d<0).slice(-8).reverse().map(x=>(mine(x.id)?'<em class="dn">':'')+esc(CHX[x.id].n)+' '+x.d+(mine(x.id)?'</em>':'')).join(' · ')+'</div></div>'+
    (O.fired.length?'<div class="pan"><h3 style="margin:0">FIRED</h3><div class="mv">'+O.fired.map(f=>'<b style="color:'+T(f.t).col+'">'+T(f.t).n+'</b> let '+esc(CHX[f.gm].n)+' go: '+f.why+'.'+(f.t!==F.me&&T(f.t).gm?' '+esc(CHX[T(f.t).gm].n)+' takes over.':'')).join('<br>')+'</div></div>':'')+
@@ -3314,24 +3357,25 @@ Object.assign(UI,{
    '<div class="dbar"><button class="big alt sm" data-act="title">TITLE</button><span class="grow">'+(this.frMsg||why||'READY')+'</span><button class="big sm" data-act="fr:next"'+(why?' disabled':'')+'>SEASON '+(F.season+1)+'</button></div>',true,this.frKeep);this.frKeep=false;this.frMsg=''},
  /* a franchise game you play yourself */
  frGame(asg){const F=this.F;if(asg){const sd=F.teams[F.me].gm?CHX[F.teams[F.me].gm].side:'PL',G=this.G=FRX.asgGame(F,sd);this.frLive={asg:true};this.youIx=sd==='MB'?0:1;this.days=G.days;return this.startGame(G)}let h,a,po=false;if(F.phase==='playoffs'){const g=FRX.poNext(F);h=g.h;a=g.a;po=true}else{const m=FRX.myGame(F);h=m[0];a=m[1]}
-  const G=this.G=FRX.game(F,h,a,F.me,VIP.book);if(F.p2)G.t.forEach(t=>t.human=true);/* a second player on the couch takes whoever you are playing */this.frLive={h,a,po};this.youIx=a===F.me?0:1;this.days=G.days;this.startGame(G)},
+  /* when the two owners meet, player one is 'you' and both sides are people */const vsO=F.me2!=null&&(h===F.me2||a===F.me2)&&(h===F.me||a===F.me);if(vsO&&F.owner)FRX.swapOwner(F);const G=this.G=FRX.game(F,h,a,F.me,VIP.book);if(F.p2||vsO)G.t.forEach(t=>t.human=true);/* a second player on the couch takes whoever you are playing */this.frLive={h,a,po};this.youIx=a===F.me?0:1;this.days=G.days;this.startGame(G)},
  /* when it ends: into the books, then the rest of the day */
  frFinal(G){const F=this.F,L=this.frLive;if(L.asg){FRX.asgDone(F,G);this.frLive=null;return this.frSave()}TRK.add(F.tend[L.a],G.bk[0]);TRK.add(F.tend[L.h],G.bk[1]);for(const id in G.pbk)TRK.add(F.ptend[id]||(F.ptend[id]={}),G.pbk[id]);
   const w=G.winner===this.youIx,s=G.t[this.youIx].runs+'-'+G.t[1-this.youIx].runs;if(L.po)FRX.poPlay(F,G,VIP.book);else{const d=F.day;FRX.playDay(F,G,VIP.book);(F.lastAll=F.lastAll||[])[d]={w,s}}this.frLive=null;this.frSave()},
- frSimDay(){const F=this.F,d=F.day;FRX.playDay(F,null,VIP.book);const r=F.last.res.find(x=>x.h===F.me||x.a===F.me),mine=r.h===F.me?r.hs:r.as,th=r.h===F.me?r.as:r.hs;(F.lastAll=F.lastAll||[])[d]={w:mine>th,s:mine+'-'+th}},
+ frSimDay(all){const F=this.F,d=F.day;if(all)FRX.simDay(F,VIP.book);else FRX.playDay(F,null,VIP.book);if(F.last&&F.last.day===d){const r=F.last.res.find(x=>x.h===F.me||x.a===F.me),mine=r.h===F.me?r.hs:r.as,th=r.h===F.me?r.as:r.hs;(F.lastAll=F.lastAll||[])[d]={w:mine>th,s:mine+'-'+th}}},
  frAct(a,b){const F=this.F,p=a.split(':'),k=p[0],keep=()=>{this.frKeep=true},conf=key=>{if(this.frConf===key){this.frConf='';return true}this.frConf=key;return false};if(k!=='cut'&&k!=='newleague'&&k!=='vipclear')this.frConf='';
   if(k==='open')return this.fr();if(k==='vip'||k==='book')return this.vip();
   if(k==='vipclear'){if(conf('vip')){VIP.book=TRK.blank();VIP.save()}return this.vip()}
-  if(k==='side'){this.frSel=+p[1];return this.frNew()}if(k==='set'){this.opt[p[1]]=p[1]==='field'?p[2]:+p[2];this.save();return this.frNew()}
-  if(k==='start'){const o=this.opt;this.F=FRX.make(this.frSel,{inn:+o.innings,diff:+o.diff,field:o.field,coach:this.frCoach||undefined});this.frCoach=null;this.frPick=null;this.frTab='roster';this.frTr=null;this.frSave();return this.frGo()}
+  if(k==='side'){this.frSel=+p[1];if(this.frSel2===this.frSel)this.frSel2=null;return this.frNew()}if(k==='side2'){this.frSel2=p[1]==='x'?null:+p[1];return this.frNew()}
+  if(k==='own'){FRX.swapOwner(F);this.frTr=null;this.frPeek=true;this.frSave();return this.frGo()}if(k==='set'){this.opt[p[1]]=p[1]==='field'?p[2]:+p[2];this.save();return this.frNew()}
+  if(k==='start'){const o=this.opt;this.F=FRX.make(this.frSel,{inn:+o.innings,diff:+o.diff,field:o.field,coach:this.frCoach||undefined,me2:this.frSel2});this.frCoach=null;this.frPick=null;this.frTab='roster';this.frTr=null;this.frSave();return this.frGo()}
   if(!F)return this.fr();const me=F.teams[F.me];
   if(k==='look'){this.frPick=p[1];keep();return this.frDraft()}
   if(k==='draft'){clearTimeout(this.frW);FRX.draftPick(F,this.frPick);SND.play('draft');this.frSave();return this.frGo()}
-  if(k==='skip'){clearTimeout(this.frW);while(F.phase==='draft'&&FRX.pickAt(F,F.draft.n)!==F.me)FRX.draftPick(F,FRX.cpuChoice(F,FRX.pickAt(F,F.draft.n)));this.frSave();return this.frGo()}
+  if(k==='skip'){clearTimeout(this.frW);while(F.phase==='draft'&&!FRX.hum(F,FRX.pickAt(F,F.draft.n)))FRX.draftPick(F,FRX.cpuChoice(F,FRX.pickAt(F,F.draft.n)));this.frSave();return this.frGo()}
   if(k==='tab'){this.frTab=p[1];keep();return this.frHub()}if(k==='hub'){this.inGame=false;$('#hud').classList.add('hide');this.V.G=null;return this.frGo()}if(k==='off')return this.frOff();if(k==='tooffice'){this.frTab='roster';return this.frHub()}
   if(k==='p2'){F.p2=!F.p2;this.frSave();keep();return this.frHub()}
   if(k==='play'){if(me.roster.length<5)return;return this.frGame()}
-  if(k==='sim'||k==='simall'||k==='posim'){this.frMsg='';$('#scr').innerHTML=BB+'<h2>PLAYING THEM…</h2>';return setTimeout(()=>{if(k==='posim')FRX.poPlay(F,null,VIP.book);else if(k==='sim')this.frSimDay();else while(F.phase==='season'){if(FRX.asgDue(F))FRX.asgDone(F,null);this.frSimDay()}this.frSave();this.frGo()},30)}
+  if(k==='sim'||k==='simall'||k==='posim'){this.frMsg='';$('#scr').innerHTML=BB+'<h2>PLAYING THEM…</h2>';return setTimeout(()=>{if(k==='posim')FRX.poPlay(F,null,VIP.book);else if(k==='sim')this.frSimDay();else while(F.phase==='season'){if(FRX.asgDue(F))FRX.asgDone(F,null);this.frSimDay(true)}this.frSave();this.frGo()},30)}
   if(k==='asgplay')return this.frGame(true);if(k==='asgsim'){FRX.asgDone(F,null);this.frSave();return this.frHub()}
   if(k==='offer'){this.frMsg=p[1]==='yes'?FRX.takeOffer(F):'';F.offerT=null;this.frSave();return this.frHub()}
   if(k==='pit'){me.pit=p[1];if(me.bench===p[1])me.bench=null}else if(k==='sit'){me.bench=me.bench===p[1]?null:p[1]}

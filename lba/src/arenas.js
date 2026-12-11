@@ -149,7 +149,16 @@ basement(A){
  const lights=[new T3.HemisphereLight(0xd8dcf0,0x54483c,.62),new T3.DirectionalLight(0xfff0d8,.5)];lights[1].position.set(2,6,5);
  const p1=new T3.PointLight(0xffd9a0,.9,13,1.6);p1.position.set(0,2.2,-1.2);const p2=new T3.PointLight(0xffd9a0,.9,13,1.6);p2.position.set(0,2.2,-7.4);lights.push(p1,p2);
  const crowd=sprouts(g,i=>[-5.02,.9,-6.25+i*.4],Math.PI/2);
- return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',tick(t){}}},
+ /* twenty-first pass. Things that move: the box fan on the bench, a bulb on a cord that somebody knocked, the drip Marcus says is fine.
+    One more thing to hit: the paint cans. And the light goes as the game goes on: the windows darken, the bulbs do the work, and late on they flicker. */
+ const fanb=grp(g,-5.02,1.14,-4.95);mk(gBox(),'#3a6ad0',fanb,0,0,0,.14,.46,.46);const blades=grp(fanb,.085,0,0);for(let i=0;i<3;i++)mk(gBox(),'#e8e8e4',blades,0,Math.cos(i*2.094)*.1,Math.sin(i*2.094)*.1,.012,.2,.07,i*2.094);
+ const swb=grp(g,-1.6,H-.05,-2.6);mk(gCyl(1,1),'#1a1a1a',swb,0,-.3,0,.008,.6,.008);mk(gSph(),mat('#fff2c8',{e:'#ffe9a8',ei:1}),swb,0,-.64,0,.06,.08,.06);glow(swb,0,-.64,0,1.3,'#ffe2a0',.5);
+ const dripG=grp(g,3.02,H,-4.4);mk(gSph(),mat('#9fd0ff',{e:'#6aa8e0',ei:.5}),dripG,0,0,0,.025,.04,.025);
+ const cans=grp(g,4.95,0,-5.1);[[0,0,'#d84040',0],[0,.36,'#e8e8e4',0],[-.34,0,'#3a6ad0',0],[0,-.36,'#e8b830',0],[-.17,.18,'#4a9a5a',.31]].forEach(q=>{mk(gCyl(1,1,14),q[2],cans,q[0],q[3]+.155,q[1],.16,.31,.16);mk(gCyl(1,1,14),'#c8c8cc',cans,q[0],q[3]+.315,q[1],.165,.012,.165)});
+ const dark=[-3.2,-7.6].map(z=>{const m=new T3.Mesh(new T3.PlaneGeometry(1.14,.54),new T3.MeshBasicMaterial({color:0x080c18,transparent:true,opacity:0}));m.position.set(A.hw-.07,2.0,z);m.rotation.y=-Math.PI/2;g.add(m);return m});let mk0=0;
+ return{g,ceil,lights,board,crowd,bg:'#14100e',fog:null,base:'carpet',
+  tick(t){blades.rotation.x=t*13;swb.rotation.z=Math.sin(t*1.3)*.13;const u=(t*.6)%1;dripG.position.y=H-.25-(H-.3)*u*u;dripG.visible=u<.97;const fl=mk0>.7&&Math.sin(t*29)>.95&&Math.sin(t*3.1)>0?.35:1;p1.intensity=(.9+.3*mk0)*fl;p2.intensity=(.9+.3*mk0)*(mk0>.85&&Math.sin(t*23+2)>.97?.3:1)},
+  mood(k){mk0=k;dark.forEach(m=>m.material.opacity=k*.92);lights[0].intensity=.62-.2*k;lights[1].intensity=.5-.3*k}}},
 
 /* ================= THE SIDE LOT ================= */
 sidelot(A){
@@ -218,7 +227,16 @@ sidelot(A){
  const board=makeBoard('whiteboard');const bm=new T3.Mesh(new T3.PlaneGeometry(2.1,1.05),tmat(board.t));bm.position.set(-3.4,.92,-A.depth+.2);bm.rotation.x=-.16;g.add(bm);mk(gBox(),'#c8c8cc',g,-3.4,.92,-A.depth+.18,2.2,1.15,.03,-.16);
  for(let i=0;i<4;i++)baseProp(g,i,'yard');mk(gBox(),'#e8e8e0',g,MOUND.x,.016,MOUND.z-.1,.6,.03,.14);
  const lights=[new T3.HemisphereLight(0xbcd0ff,0x4a6a30,.72),new T3.DirectionalLight(0xffd9a8,1.0)];lights[1].position.set(8,6,-9);const fill=new T3.DirectionalLight(0x90a8e0,.3);fill.position.set(-4,5,8);lights.push(fill);
- return{g,ceil,lights,board,crowd,bg:'#f4b070',base:'yard',tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2)}}},
+ /* twenty-first pass. A plane goes over. The paddling pool is in play, with the duck going round it. And the afternoon runs out:
+    by the last inning it is dusk, the lanterns are doing the work and the Dome shows up against the dark. */
+ const plane=grp(g,-70,27,-84);mk(gBox(),'#f4f4f4',plane,0,0,0,2.6,.32,.32);mk(gBox(),'#f4f4f4',plane,.1,0,0,.55,.06,2.8);mk(gBox(),'#d84040',plane,-1.15,.32,0,.32,.55,.06);mk(gBox(),'#f4f4f4',plane,-1.1,0,0,.3,.05,1.0);
+ const pool=grp(g,-4.3,0,-6.0);mk(gCyl(1,1,22),'#3aa0e0',pool,0,.14,0,.62,.28,.62);mk(gCyl(1,1,22),mat('#9fe8ff',{e:'#5ac8e8',ei:.3}),pool,0,.26,0,.56,.02,.56);
+ const duck=grp(pool,.2,.3,0);mk(gSph(),'#ffd23a',duck,0,0,0,.09,.07,.12);mk(gSph(),'#ffd23a',duck,0,.09,.08,.055,.055,.055);mk(gBox(),'#ff8a1a',duck,0,.08,.14,.03,.015,.04);
+ const lg2=[];[-2.0,-7.4].forEach(z=>[-3.2,0,3.2].forEach(x=>lg2.push(glow(g,x,2.85,z,2.6,'#ffd890',0))));
+ const sun0=lights[1].color.clone(),dusk=new T3.Color('#7088d8'),skyN=new T3.Color('#4a4a78');
+ return{g,ceil,lights,board,crowd,bg:'#f4b070',base:'yard',
+  tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2);plane.position.x=((t*2.4)%170)-85;duck.position.set(Math.cos(t*.5)*.26,.3+Math.sin(t*3)*.008,Math.sin(t*.5)*.26);duck.rotation.y=-t*.5},
+  mood(k){const e=k*k;sky.material.color.set('#ffffff').lerp(skyN,e);lights[1].intensity=1.0-.72*e;lights[1].color.copy(sun0).lerp(dusk,e);lights[0].intensity=.72-.26*e;fill.intensity=.3-.08*e;lg2.forEach(s=>s.material.opacity=e*.75);dome.material.opacity=.2+.35*e;clouds.forEach(c=>c.material.opacity=.85-.5*e)}}},
 
 /* ================= THE LIVING ROOM ================= */
 living(A){
@@ -289,5 +307,13 @@ living(A){
  const lights=[new T3.HemisphereLight(0xfff0dc,0x6a5038,.7),new T3.DirectionalLight(0xfff4e0,.55)];lights[1].position.set(-3,6,4);
  const p1=new T3.PointLight(0xffd090,.9,12,1.5);p1.position.set(4.3,1.8,-5.5);const p2=new T3.PointLight(0xffe6c0,.7,14,1.5);p2.position.set(0,2.2,-4);lights.push(p1,p2);
  const crowd=sprouts(g,i=>[4.92,.97,-8.85+i*.44],-Math.PI/2);
- return{g,ceil,lights,board,crowd,bg:'#1a1410',base:'pillow',tick(t){fan.rotation.y=t*2.2;tvg.material.opacity=.14+Math.sin(t*7)*.02+Math.sin(t*1.3)*.03}}}
+ /* twenty-first pass. The robot hoover does its rounds down the first-base side. The clock on the wall keeps time. The coffee table is in play.
+    And evening turns to night in the window, so the lamp and the TV light the room by the end. */
+ const hoov=grp(g,4.5,0,-1.2);mk(gCyl(1,1,20),'#2a2a30',hoov,0,.045,0,.19,.09,.19);mk(gCyl(1,1,20),'#4a4a52',hoov,0,.092,0,.15,.01,.15);mk(gCyl(1,1,12),mat('#7ae86a',{e:'#3ad84a',ei:1}),hoov,0,.1,.1,.03,.01,.03);
+ const ck=grp(g,-A.hw+.08,1.78,-2.6);mk(gBox(),'#5a3a22',ck,0,0,0,.1,.52,.34);mk(gCyl(1,1,16),'#f4f0e0',ck,.056,.09,0,.11,.012,.11,0,0,1.5708);mk(gBox(),'#1a1a1e',ck,.064,.12,0,.006,.08,.012);
+ const pend=grp(ck,.03,-.26,0);mk(gBox(),'#c8962a',pend,0,-.16,0,.012,.32,.02);mk(gCyl(1,1,12),'#e8b830',pend,0,-.33,0,.05,.014,.05,0,0,1.5708);
+ const night=new T3.Mesh(new T3.PlaneGeometry(3.0,1.35),new T3.MeshBasicMaterial({color:0x080c22,transparent:true,opacity:0}));night.position.set(3,1.575,wz+.035);g.add(night);
+ return{g,ceil,lights,board,crowd,bg:'#1a1410',base:'pillow',
+  tick(t){fan.rotation.y=t*2.2;tvg.material.opacity=.14+Math.sin(t*7)*.02+Math.sin(t*1.3)*.03;const u=(t*.11)%2,f=u<1?u:2-u;hoov.position.set(4.5+Math.sin(t*.9)*.12,0,-1.2-3.5*f);hoov.rotation.y=t*.8;pend.rotation.x=Math.sin(t*3.1)*.36},
+  mood(k){night.material.opacity=k*.8;lights[0].intensity=.7-.24*k;lights[1].intensity=.55-.3*k;p1.intensity=.9+.5*k;lg.material.opacity=.42+.3*k}}}
 };

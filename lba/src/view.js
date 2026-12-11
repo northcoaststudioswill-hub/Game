@@ -85,7 +85,7 @@ class View{
  dropBat(){if(this.batDropped)return;this.batDropped=true;const w=this.weapon(this.G.batter);if(w&&this.wantFlip){this.flipW=w;this.flipT=this.t}this.wantFlip=false;if(w){this.dropped.add(w);w.position.set(BOX.x+.25,.06,BOX.z-.25);w.rotation.set(0,.7,0)}}
 
  update(dt,G){
-  this.t+=dt;const t=this.t;if(this.ar)this.ar.tick(t);
+  this.t+=dt;const t=this.t;if(this.ar){this.ar.tick(t);/* the room's light follows the game: early, then late */if(this.ar.mood){const mk2=G&&G.innings?clamp(((G.inning-1)*2+G.half)/Math.max(1,G.innings*2-1),0,1):0,q=this.ar.id+Math.round(mk2*40);if(q!==this._mq){this._mq=q;this.ar.mood(mk2)}}}
   /* the sprouts watch. They hop when something happens. */
   this.cheer=Math.max(0,(this.cheer||0)-dt*.55);if(this.ar&&this.ar.crowd)this.ar.crowd.forEach((c,i)=>{const h=Math.abs(Math.sin(t*(7+i*.6)+i*1.7));const wd=G&&G.phase==='windup'?G.meter||0:0,big=this.cheer>1.1,wv=this.cheer>.3?Math.max(0,Math.sin(t*5-i*.9)):0;c.position.y=c.userData.y+h*(.012+this.cheer*.16)*(1-wd)+wv*.07;c.rotation.y=big?t*9+i:c.userData.r+Math.sin(t*.9+i)*.25+(G&&G.phase==='live'?Math.sin(t*3+i)*.3:0);c.scale.y=(1-h*this.cheer*.12)*(1-wd*.22);c.scale.x=c.scale.z=1+wd*.1});
   for(const k in this.models)this.models[k].used=false;

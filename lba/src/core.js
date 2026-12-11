@@ -96,13 +96,13 @@ const MOUND={x:0,z:-3.9};
 const ARENAS=[
  {id:'basement',name:'THE BASEMENT',sub:"UNDER THE HEARTH. MARCUS SAYS THE PIPES ARE FINE.",hw:5.4,depth:11.2,back:2.4,ceil:2.55,fric:1.5,bnc:.5,hr:'back',
   hrText:'OFF THE BASEMENT WALL',rules:['HOME RUN: the far wall, on the fly.','Off the joists is a live ball.','Concrete is fast. A ball that rolls to any wall is a ground rule double.'],
-  obs:[{x0:-5.4,x1:-4.3,z0:-11.2,z1:-9.6,h:1.5,n:'the water heater'},{x0:3.9,x1:5.4,z0:-9.2,z1:-7.2,h:.95,n:'the washer'},{x0:-2.42,x1:-2.22,z0:-8.3,z1:-8.1,h:9,n:'the lally column'}]},
+  obs:[{x0:-5.4,x1:-4.3,z0:-11.2,z1:-9.6,h:1.5,n:'the water heater'},{x0:3.9,x1:5.4,z0:-9.2,z1:-7.2,h:.95,n:'the washer'},{x0:-2.42,x1:-2.22,z0:-8.3,z1:-8.1,h:9,n:'the lally column'},{x0:4.55,x1:5.4,z0:-5.65,z1:-4.55,h:.62,n:'the paint cans'}]},
  {id:'sidelot',name:'THE SIDE LOT',sub:"BETWEEN THE HOUSE AND THE NEIGHBOUR'S. MIND THE VAN.",hw:5.0,depth:12.6,back:2.6,ceil:1e9,fric:3.3,bnc:.34,hr:'fence',fenceH:1.9,
   hrText:'OVER THE FENCE',rules:['HOME RUN: the back fence, off it or over it, on the fly.','Grass is slow. Soft bunts die where they land.','Anything that rolls to the siding or the fence is a ground rule double.'],
-  obs:[{x0:-5.0,x1:-4.2,z0:-9.4,z1:-8.3,h:.8,n:'the AC unit'},{x0:3.9,x1:5.0,z0:-11.9,z1:-10.6,h:1.05,n:'the bins'}]},
+  obs:[{x0:-5.0,x1:-4.2,z0:-9.4,z1:-8.3,h:.8,n:'the AC unit'},{x0:3.9,x1:5.0,z0:-11.9,z1:-10.6,h:1.05,n:'the bins'},{x0:-4.95,x1:-3.65,z0:-6.65,z1:-5.35,h:.3,n:'the paddling pool'}]},
  {id:'living',name:'THE LIVING ROOM',sub:"SHOES OFF. LOUIE'S BED IS NOT A BASE.",hw:5.2,depth:10.4,back:2.3,ceil:2.7,fric:2.3,bnc:.42,hr:'walls',
   hrText:'OFF THE WALL',rules:['HOME RUN: any fair wall of the house, on the fly.','The couch is in play. So is the lamp.','A ball that rolls to a wall is a ground rule double.'],
-  obs:[{x0:3.5,x1:5.2,z0:-9.3,z1:-6.2,h:.85,n:'the couch'},{x0:-5.2,x1:-4.5,z0:-9.0,z1:-6.6,h:.75,n:'the TV stand'},{x0:-1.0,x1:1.0,z0:-10.4,z1:-9.75,h:1.1,n:'the bookshelf'}]}];
+  obs:[{x0:3.5,x1:5.2,z0:-9.3,z1:-6.2,h:.85,n:'the couch'},{x0:-5.2,x1:-4.5,z0:-9.0,z1:-6.6,h:.75,n:'the TV stand'},{x0:-1.0,x1:1.0,z0:-10.4,z1:-9.75,h:1.1,n:'the bookshelf'},{x0:-4.98,x1:-4.02,z0:-5.02,z1:-3.38,h:.46,n:'the coffee table'}]}];
 const ARX={};ARENAS.forEach(a=>ARX[a.id]=a);
 
 /* ---- pitches ---- T is seconds to the plate at full windup, arc is loft, brk is late sideways break */
