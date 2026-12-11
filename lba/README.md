@@ -291,9 +291,24 @@ Will, Dec 11: "research mlb 2005 mvp like the strike cam. Game dev overall keep 
 - **Hot and cold zones** (`hotCold` in `src/core.js`). Every hitter has two hot ninths and two cold ones, fixed per person: big hitters like it up, soft hands like it down. A bunt in a hot ninth comes off better, in a cold one worse. They tint the pad you aim with when you pitch, and the CPU pitches to your cold ones more as the difficulty goes up.
 - **THE TRACKER.** A small zone in the corner shows where every pitch of this turn at the plate crossed, numbered: red a strike, green a ball, amber put in play, over the hitter's hot and cold ninths.
 
+## Holding what they hold, and bodies in motion (seventeenth pass)
+
+Will, Dec 11: "Keep developing and working on making sure everyone holds their bags right and their bodies look right in motion." Read here as bats and held items in general (Louie's bag of pate, Mama's bag, the cooler, the table), not only the bags.
+
+All of this is ours; nothing canon changed.
+
+- **A measuring tool** (`node test/audit.js [cm]`, page `test/audit.html`). For all 42, over time, through stance, squared to bunt at every aim, the carry to the plate, run, walk, windup, delivery, celebration, signature, mope, watching and the field poses, it measures: how far each gripping hand is from where it should be on the item, how deep the item goes into the head or the trunk, how deep a hand goes into the trunk or head, and how far a foot goes through the floor. Before this pass it found 109 cases over 2.5 cm. It now finds none over 1.5 cm.
+- **The item settles in the hands every frame** (`holdItem` in `src/models.js`). If the pose leaves it inside the trunk or the head, or out of the other hand's reach, the right hand is moved until it is not. A wide thing held in both hands (table, cooler, keyboard, walker, car seat, the pate) is centred across the chest. On rails and legs each hand takes the one on its own side. On a plain handle the bottom hand takes it where it can reach.
+- **Kyron's table** is 72 cm instead of 90, so both hands reach its legs. **Zeke** carries the keyboard hugged to the chest (a new carry) instead of under one arm with a hand that could not get there.
+- **Nobody goes through the floor** (`applyPose`). Poses are written for a grown human's legs; the short, the scaled and the deep crouches are lifted until the lower foot, toes included, is on the ground. Laid out flat, the head stays above the floor and a hand that would go through it is planted on it.
+- **The slide sits on the ground.** It used to hang in the air off one foot. Now: seat down, lead leg flat, other knee up, a hand down behind.
+- **The dogs gallop on four legs.** Louie and Beef ran bent over with their front paws hanging at shin height. Hind legs fold under, front paws reach the ground through the stride.
+- **Algo and The Feed** (cones, no legs) no longer tip over or sink when a pose asks them to dive or slide.
+
 ## Not done yet
 
-- The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
+- The audit measures spheres and an egg for the trunk, at sampled moments. It does not know about clothes, hats, bellies in profile or skirts, and a pass through it is not the same as looking right. The stills looked at this pass: every carry, every squared hold, slides, dives and the gallop, from one angle each.
+- A skirt still shows a little through the floor at the edge when its wearer slides.
 - The super cut-in camera sits close on a phone-shaped screen; the hitter's head is near the top panel.
 - The grip animations and the new hands were checked as still frames and in short headless runs, not watched at length.
 - Franchise balance is checked by simulation only, not by play.

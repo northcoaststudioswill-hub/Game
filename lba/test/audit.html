@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><canvas id="c"></canvas>
+<script src="../three.min.js"></script><script src="../src/roster.js"></script><script src="../src/core.js"></script><script>THREE.ColorManagement.legacyMode=false</script><script src="../src/models.js"></script>
+<script>
+/* Measures, for every character and every motion, over time: how far each gripping hand is from where it should be on the item,
+   how deep the item goes into the head or the trunk, how deep a hand goes into the trunk or the head, and how far a foot goes through the floor. Metres. */
+const V=new THREE.Vector3(),V2=new THREE.Vector3();
+function trunk(ch,P){const d=ch.dim,q=ch.J.spine.worldToLocal(V2.copy(P)),k=Math.sqrt((q.x/d.rx)**2+((q.y-d.TL*.5)/(d.TL*.62))**2+(q.z/d.rz)**2);return k<1?(1-k)*d.rx*ch.s:0}
+function headIn(ch,P,r0){const h=ch.J.head.getWorldPosition(V2),r=(r0||.128)*ch.J.head.scale.x*ch.s;const k=h.distanceTo(P);return k<r?r-k:0}
+function body(ch,o){ch.root.updateMatrixWorld(true);for(const sd of['L','R']){const hp=ch.J['h'+sd].getWorldPosition(V);o.handTrunk=Math.max(o.handTrunk||0,trunk(ch,hp)-.045*ch.s);o.handHead=Math.max(o.handHead||0,headIn(ch,hp)-.03*ch.s);
+  const kn=ch.J['k'+sd];if(kn&&ch.J.lL.visible!==false){const f=kn.localToWorld(V.set(0,-.38*(ch.kind==='dog'?.8:ch.kind==='shell'?.72:1)-.03,0));o.footLow=Math.max(o.footLow||0,-f.y-.06)}}}
+function item(ch,w,o,two){const h=w.userData.hold;w.updateWorldMatrix(true,false);const bb=w.userData.bb||(w.userData.bb=(()=>{const q=w.quaternion.clone(),p=w.position.clone(),par=w.parent;if(par)par.remove(w);w.position.set(0,0,0);w.quaternion.identity();w.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(w);if(par)par.add(w);w.position.copy(p);w.quaternion.copy(q);w.updateWorldMatrix(true,false);return b})());
+ const gr=w.localToWorld(V.set(o._rx,h.y,h.rz||0)).clone();o.gripR=Math.max(o.gripR||0,ch.J.hR.getWorldPosition(V2).distanceTo(gr));
+ if(two){const gl=w.localToWorld(V.set(o._lx,h.ly!==undefined?h.ly:h.y,h.lz||0)).clone();o.gripL=Math.max(o.gripL||0,ch.J.hL.getWorldPosition(V2).distanceTo(gl))}
+ for(let i=0;i<=12;i++){const x=bb.min.x+(bb.max.x-bb.min.x)*i/12;if(Math.abs(x-o._rx)<.13)continue;const P=w.localToWorld(V.set(x,0,0)).clone();o.itemHead=Math.max(o.itemHead||0,headIn(ch,P,.118));o.itemTrunk=Math.max(o.itemTrunk||0,trunk(ch,P)-.03)}}
+window.runAudit=function(){const out=[],p=zero();for(const c of ROSTER){const ch=buildChar(c),w=buildWeapon(c.wk),R={id:c.id};const add=(name,fn,n,t0,dt)=>{const o={};for(let i=0;i<n;i++){for(const k of PK)p[k]=0;fn(t0+i*dt,o,i);}delete o._rx;delete o._lx;for(const k in o)o[k]=Math.round(o[k]*1000)/10;R[name]=o};
+  const hold=(sq,aim,carry)=>(t,o)=>{let S;if(carry){gait(c,t*8,p);carryOf(c).a(p);S=stanceOf(c)}else S=batterPose(c,t,p,sq,aim,0,w?w.userData.hold.type:'none',sq>0);applyPose(ch,p,1);ch.root.rotation.y=carry?0:Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;ch.root.updateMatrixWorld(true);
+   if(w){batterGrip(ch,w,S,t,sq,aim,carry);const h=w.userData.hold;ch.root.updateMatrixWorld(true);/* where the grip put the hands: read it back off the item */const hr=w.worldToLocal(ch.J.hR.getWorldPosition(V).clone());o._rx=hr.x;const two=h.type==='wide'||(!carry&&sq>.5&&h.type==='two')||(carry&&carryOf(c).two&&h.type!=='one');if(two){const hl=w.worldToLocal(ch.J.hL.getWorldPosition(V).clone());o._lx=hl.x;/* the left hand's error is against the item's own hold point, not where it ended up */const tgt=w.localToWorld(V.set(h.type==='wide'?h.l:hl.x,h.ly!==undefined?h.ly:h.y,h.lz||0));o.gripL=Math.max(o.gripL||0,ch.J.hL.getWorldPosition(V2).distanceTo(tgt))}
+    const hh=w.userData.hold,bbx=w.userData.bb;item(ch,w,o,false)}body(ch,o)};
+  add('stance',hold(0,0,false),30,.3,.43);add('square',(t,o,i)=>hold(1,((i%5)-2)/2,false)(t,o),10,1,.37);add('carry',hold(0,0,true),14,.2,.11);
+  const pose=f=>(t,o)=>{f(t);applyPose(ch,p,1);ch.root.rotation.y=0;body(ch,o)};
+  add('run',pose(t=>runPose(c,t,p)),16,0,.4);add('walk',pose(t=>gait(c,t,p)),16,0,.4);add('windup',pose(t=>windupOf(c,t,p,Math.min(1,t/3))),16,0,.2);add('deliver',pose(t=>POSE.deliver(t,p,t,windStyle(c))),6,0,.2);
+  add('cel',pose(t=>CEL[c.id](t,p)),24,0,.21);add('sig',pose(t=>SIG[c.id](t,p)),24,0,.37);add('mop',pose(t=>MOP[c.id](t,p)),24,0,.21);
+  Object.keys(WATCH).forEach(k=>add('w_'+k,pose(t=>WATCH[k](t,p)),8,0,.17));['ready','scoop','catching','throwing','dive','leap','slide','tagp','squat','cheer','lead','sign','rub','clap','chat','neck','toes','toss','lunge','stun','kick','hips','shrug','yawn','stretchp'].forEach(k=>{if(POSE[k])add('p_'+k,pose(t=>POSE[k](t,p,.5,.5)),6,0,.3)});
+  out.push(R)}return out};
+window.done=true;
+</script></body></html>
