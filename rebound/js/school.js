@@ -53,7 +53,7 @@ export class School {
     const g = this.g, P = g.player, on = g.settings.school !== false;
     // live = the card is up and steps can complete
     this.live = on && !this.s.done && g.state === 'play' && !g.talking && !g.dlg && !g.missions.challenge && !g.sessions?.active
-      && g.missions.s.intro >= 1 && !g.firstday?.on && !document.querySelector('#help.on') && !g.playground.building;
+      && g.missions.s.intro >= 1 && !g.opening?.hush && !g.firstday?.on && !document.querySelector('#help.on') && !g.playground.building;
     const st = this.step;
     if (this.live && st) {
       const board = P.mode === 'board';

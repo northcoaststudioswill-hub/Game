@@ -724,10 +724,10 @@ export class Hoops {
     if (H.game) H.game.ball = H.game.ball ?? 0;
     this.ball.money = false; this.give(); H.st = 'catch'; H.t = 0;
     this.call(M.id === 'open' ? 'HOOP' : 'GO', '#f2c14e'); g.audio.tone(440, 660, 0.15, 'square', 0.08);
-    if (M.id === 'open') g.hud.toast('Open Shoot: hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
+    if (M.id === 'open') g.hud.toast('Open Shoot: {look} flicks for moves, pull it down and hold to shoot, push it up to attack the rim. {grab} to leave.', 'good');
     else if (M.id === 'world') g.hud.toast('Around the World: make it from the ring to move on. Seven spots, 60 seconds.', 'good');
     else if (M.id === 'three') g.hud.toast(`3-Point Contest: shoot from the rack. Ball five is the money ball${H.ballKind === 'moxie' ? ' (Moxie)' : ''}: 2 points.`, 'good');
-    else g.hud.toast('Dunk Contest: drive at the rim and press {trick}. Five dunks, five judges.', 'good');
+    else g.hud.toast('Dunk Contest: drive at the rim and push {look} up (flick it in the air to change the dunk). Five dunks, five judges.', 'good');
   }
   // ---------- the contests ----------
   atSpot() {

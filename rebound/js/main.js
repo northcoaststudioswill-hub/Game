@@ -144,7 +144,7 @@ class Game {
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
-      if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
+      if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000 && !this.opening?.hush && this.missions.s.intro >= 1) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
     };
     this.combo.onFail = (s) => { this.hud.banked(s, [], false); };
     this.nav = new UINav(this);
@@ -302,11 +302,25 @@ class Game {
   }
 
   // ---------------------------------------------------------------- game services
-  prompt(cond, label, fn) { if (cond) this.prompts.push({ label, fn }); }
+  prompt(cond, label, fn) { if (cond && !this.opening?.hush) this.prompts.push({ label, fn }); } // the opening has the floor
   dialog(lines, onDone, lastLabel, opts = {}) {
     this.dlg = { lines, i: 0, onDone, lastLabel, ...opts };
     this.talking = true; this.player.locked = true;
+    // a talk with somebody standing here: a two-shot of Kip and them, and Kip turns to face them (js/camera.js talk)
+    if (!opts.timed && !opts.cine) {
+      const who = lines.find((l) => l[0] && l[0] !== 'Kip' && l[0] !== 'Moxie' && l[0] !== '~')?.[0], at = who && this.speakerAt(who);
+      if (at) { const P = this.player; this.camRig.talk = at.clone(); if (P.speedH < 1.5) P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z); }
+    }
     this.showLine();
+  }
+  // where a named speaker stands, if they're close to Kip (the story NPCs and the locals)
+  speakerAt(name) {
+    const P = this.player, first = name.split(' ')[0];
+    for (const n of [...(this.entities?.npcs || []), ...(this.locals?.list || [])]) {
+      if (!n?.p || !(n.name === name || n.name.split(' ')[0] === first)) continue;
+      if (Math.hypot(n.p.x - P.pos.x, n.p.z - P.pos.z) < 7 && Math.abs(n.p.y - P.pos.y) < 2.5) return n.p;
+    }
+    return null;
   }
   showLine() {
     const d = this.dlg; const [who, text, meta] = d.lines[d.i];
@@ -339,6 +353,7 @@ class Game {
   endDialog() {
     const d = this.dlg; if (!d) return;
     this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null); this.voice.stop();
+    if (this.camRig.talk) this.camRig.endTalk(this.player);
     document.body.classList.remove('dlg-skip');
     this.input.consume('jump'); this.input.consume('grab'); this.input.consume('pause');
     d.onDone?.();
@@ -675,6 +690,8 @@ class Game {
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
+    this.hud.quiet ||= () => !!this.opening?.hush;
+    this.hud.tickToasts(dt);
     this.opening.update(dt);
     this.firstday.update(dt);
     this.gilt.update(dt);

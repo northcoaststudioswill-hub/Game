@@ -96,6 +96,7 @@ export class Opening {
   }
 
   objective() {
+    if (this.callT > 0 && !this.line) { const n = this.g.firstday?.nana; return { text: 'Nice line. Somebody on the plaza wants a word...', at: n ? n.p.clone() : V3(7.5, 0, 15.5) }; }
     if (!this.line) return null;
     const P = this.g.player;
     if (P.mode !== 'board' && P.pos.distanceTo(START) < 4) return { text: 'The Opening Line: hop on Moxie and push', at: GATES[0].p };
@@ -143,8 +144,8 @@ export class Opening {
     g.camRig.snap(P); g.camRig.yaw = START_YAW;
     this.line = true; this.next = 0; this.missed = false; this.grinded = false; this.tricked = false; this.passed = 0;
     this.group.visible = true; this.rings.forEach((r) => { r.visible = true; });
-    g.hud.toast('THE OPENING LINE', 'good');
-    g.hud.toast(GATES[0].hint);
+    g.hud.toast('THE OPENING LINE', 'good', { now: true });
+    g.hud.toast(GATES[0].hint, '', { now: true });
     g.save();
   }
 
@@ -158,10 +159,14 @@ export class Opening {
     g.addBolts(15, P.pos);
     const el = document.getElementById('titleCard');
     if (el) { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(this._tc); this._tc = setTimeout(() => el.classList.remove('on'), 3600); }
-    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.tricked ? ', a trick off the quarter' : ''}${this.grinded ? ', the ledge ground' : ''}. +15 bolts`, 'good');
+    g.hud.holdToasts(3.3); // the title card has the screen; the line's result, and whatever it set off, follow it one by one
+    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.tricked ? ', a trick off the quarter' : ''}${this.grinded ? ', the ledge ground' : ''}. +15 bolts`, 'good', { front: true });
     this.callT = 3.4;
     g.save();
   }
+  // the opening has the floor: the fly-over, the line, and the title card after it. Other systems keep quiet
+  // (place cards, Skate School, talk prompts, a best-combo toast) so a new player sees one thing at a time.
+  get hush() { return !!(this.cine || this.line || this.callT > 0); }
   // Moe hollers across the plaza: the story's first hook
   call() {
     if (this.g.firstday?.start()) return; // a new player meets Nana first (js/firstday.js); she sends Kip on to Moe
@@ -224,7 +229,7 @@ export class Opening {
     const g = this.g, P = g.player;
     // back on the deck, stopped (a respawn, or a second go): the line starts over
     if (P.pos.distanceTo(START) < 2.5 && P.speedH < 1 && (this.next > 0 || this.missed)) { this.next = 0; this.missed = false; this.passed = 0; this.rings.forEach((r) => { r.visible = true; }); }
-    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}'); }
+    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}', '', { now: true }); }
     if (P.state === 'grind' && /Funbox/.test(P.rail?.name || '')) this.grinded = true;
     if (P.state === 'air' && P.vertAir && (P.flip || P.grabbing || P.special)) this.tricked = true;
     const cen = P.pos.clone().add(V3(0, 0.8, 0));
@@ -238,13 +243,13 @@ export class Opening {
         this.passed = (this.passed || 0) + 1; this.next = i + 1;
         g.audio.collect(i * 3); g.input.rumble(0.2, 0.1, 80); g.fx.burst(GATES[i].p, [0x3ff2d6, 0xffffff], 14, 4);
         if (GATES[i].finish) { this.finish(); return; }
-        if (GATES[this.next].hint) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || GATES[this.next].hint);
+        if (GATES[this.next].hint) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || GATES[this.next].hint, '', { now: true });
         break;
       }
     }
     // a gate behind Kip that he's clearly gone past (he skated off his own way): stop asking for the rest and
     // point at the way out
-    if (!this.missed && this.next > 0 && P.pos.x < 24 && P.pos.distanceTo(START) > 3 && this.next < GATES.length - 1 && P.grounded && P.pos.y < 0.5) { this.missed = true; g.hud.toast(GATES[GATES.length - 1].hint); }
+    if (!this.missed && this.next > 0 && P.pos.x < 24 && P.pos.distanceTo(START) > 3 && this.next < GATES.length - 1 && P.grounded && P.pos.y < 0.5) { this.missed = true; g.hud.toast(GATES[GATES.length - 1].hint, '', { now: true }); }
     // any way out west to the plaza finishes it
     if (this.next > 0 && P.grounded && P.pos.y < 0.8 && P.pos.x < 17.5 && Math.abs(P.pos.z) < 40) { this.finish(); return; }
     // rings: the next one pulses

@@ -118,7 +118,7 @@ export function buildPlaza(ctx) {
   // ---- a long ledge in the open west half
   ledge(-21, 3, 0, 9);
   // ---- the food cart and the phone booth
-  foodCart(15, 0.5, -Math.PI / 2);
+  foodCart(13.5, 9.6, -Math.PI / 2); // off the way to the skatepark's bank (it used to stand right in front of the deck)
   booth(-33.5, 3.5, Math.PI / 2);
   // ---- benches round the plaza's edge
   bench(-30, -6, Math.PI / 2);

@@ -4712,7 +4712,7 @@ function buildPlaza(ctx) {
   // ---- a long ledge in the open west half
   ledge(-21, 3, 0, 9);
   // ---- the food cart and the phone booth
-  foodCart(15, 0.5, -Math.PI / 2);
+  foodCart(13.5, 9.6, -Math.PI / 2); // off the way to the skatepark's bank (it used to stand right in front of the deck)
   booth(-33.5, 3.5, Math.PI / 2);
   // ---- benches round the plaza's edge
   bench(-30, -6, Math.PI / 2);
@@ -5559,8 +5559,11 @@ function buildWorld(scene, cw, opts = {}) {
   B.aabb(44.1, 46.5, 0, 2.8, -8, 8, M.ply, { uv: 2 });
   B.ramp(24.5, 0, 8, 1.6, 0, 2.8, -Math.PI / 2, M.ply, { profile: 'quarter' });
   B.aabb(20.5, 22.9, 0, 2.8, -8, 8, M.ply, { uv: 2 });
-  B.ramp(18.5, -6, 1, 2, 0, 2.8, Math.PI / 2, M.concreteDark, { uv: 1 }); // stair-ramp up to the deck from the plaza
-  addDecal(TX.graffiti(6), 20.49, 1.4, 3, 6, 2.6, -Math.PI / 2);
+  // the bank: the deck's whole west side, from the plaza straight up onto the deck and into the drop-in. It used to
+  // be a 2.8 m wall with a narrow stair-ramp at one end, right where the skatepark marker pointed, and a new player
+  // rode into it. (The GUTTER piece moved round to the deck's north end.)
+  B.ramp(17.8, 0, 8, 2.7, 0, 2.8, Math.PI / 2, M.ply);
+  addDecal(TX.graffiti(6), 21.7, 1.4, -8.01, 2.3, 1.0, Math.PI);
   // funbox with ledges and a rail
   B.aabb(31, 36, 0, 0.8, -3, 3, M.ply, { uv: 2 });
   B.ramp(29.5, 0, 3, 1.5, 0, 0.8, Math.PI / 2, M.ply);
@@ -10308,7 +10311,33 @@ class CamRig {
   forward() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   right() { return new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw)); }
 
+  // a two-shot for a conversation: Kip and whoever he's talking to, from the side, three-quarters on Kip.
+  // talk = where the other one stands (set by game.dialog, cleared by endTalk)
+  talkCam(dt, player) {
+    const K = player.pos.clone(), N = this.talk, mid = K.clone().lerp(N, 0.5); mid.y = Math.max(K.y, N.y) + 1.25;
+    const ax = N.x - K.x, az = N.z - K.z, L = Math.hypot(ax, az) || 1, ux = ax / L, uz = az / L;
+    const dist = clamp(L * 1.2 + 2.6, 3.4, 6.5);
+    if (!this._talkP) {
+      // which side: the one nearer where the camera is now, unless a wall is in the way
+      const c = this.cam.position, side = Math.sign((c.x - mid.x) * uz - (c.z - mid.z) * ux) || 1;
+      const pick = (s) => { const d = new THREE.Vector3(uz * s - ux * 0.55, 0.32, -ux * s - uz * 0.55).normalize(); return { d, room: this.world.raycast(mid, d, dist + 0.4) }; };
+      let a = pick(side); const b = pick(-side); if (a.room < dist && b.room > a.room) a = b;
+      this._talkD = a.d; this._talkP = this.cam.position.clone(); this._talkL = this._look.clone();
+    }
+    const room = this.world.raycast(mid, this._talkD, dist + 0.4), want = mid.clone().addScaledVector(this._talkD, Math.max(1.2, Math.min(dist, room - 0.35)));
+    const k = 1 - Math.exp(-4 * dt);
+    this._talkP.lerp(want, k); this._talkL.lerp(mid, k);
+    this.cam.position.copy(this._talkP); this.cam.lookAt(this._talkL); this._look.copy(this._talkL);
+  }
+  // back to following: carry on from where the two-shot is, no snap
+  endTalk(player) {
+    const c = this.cam.position, t = this.target;
+    this.yaw = Math.atan2(t.x - c.x, t.z - c.z);
+    this.curDist = Math.max(1, Math.hypot(c.x - t.x, c.z - t.z)); this.idle = 0;
+    this.talk = null; this._talkP = null;
+  }
   update(dt, player, input, shake = 0) {
+    if (this.talk) { this.talkCam(dt, player); return; }
     const look = input.look;
     if (Math.abs(look.x) > 1e-4 || Math.abs(look.y) > 1e-4) this.idle = 0; else this.idle += dt;
     this.yaw -= look.x * this.sens;
@@ -11748,7 +11777,25 @@ class HUD {
     d.dataset.who = who === '~' ? 'narrator' : who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
     const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich(`{pause} ${skipLabel || 'Skip intro'}`);
   }
-  toast(text, kind = '') {
+  // Hold toasts for a while (the title card after the Opening Line): what comes in waits, then drips out one at a
+  // time. While quiet() (the opening has the floor) the rewards ('good' toasts: a goal, a cheer) wait too; plain
+  // feedback like a bail still shows. o.now posts at once (the line's own hints); o.front jumps the queue.
+  // Game time (tickToasts runs in the game step), so a pause holds it too.
+  holdToasts(sec) { this._hold = Math.max(this._hold || 0, sec); }
+  tickToasts(dt) {
+    if ((this._hold || 0) > 0) { this._hold -= dt; return; }
+    const q = this._toastQ; if (!q || !q.length || this.quiet?.()) return;
+    const [text, kind] = q.shift(); this._post(text, kind); if (q.length) this._hold = 1.1;
+  }
+  toast(text, kind = '', o = {}) {
+    const q = this._toastQ || (this._toastQ = []);
+    if (!o.now && ((this._hold || 0) > 0 || q.length || (kind === 'good' && this.quiet?.()))) {
+      if (o.front) { let i = 0; while (i < q.length && q[i][2]) i++; q.splice(i, 0, [text, kind, true]); } else q.push([text, kind]); // front ones keep their own order
+      return;
+    }
+    this._post(text, kind);
+  }
+  _post(text, kind) {
     for (const o of this.el.toasts.children) if (o._text === text && !o.classList.contains('out')) return; // no repeats on screen
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = rich(text); t._text = text;
     this.el.toasts.appendChild(t);
@@ -13512,7 +13559,7 @@ class School {
     const g = this.g, P = g.player, on = g.settings.school !== false;
     // live = the card is up and steps can complete
     this.live = on && !this.s.done && g.state === 'play' && !g.talking && !g.dlg && !g.missions.challenge && !g.sessions?.active
-      && g.missions.s.intro >= 1 && !g.firstday?.on && !document.querySelector('#help.on') && !g.playground.building;
+      && g.missions.s.intro >= 1 && !g.opening?.hush && !g.firstday?.on && !document.querySelector('#help.on') && !g.playground.building;
     const st = this.step;
     if (this.live && st) {
       const board = P.mode === 'board';
@@ -15427,6 +15474,7 @@ class Opening {
   }
 
   objective() {
+    if (this.callT > 0 && !this.line) { const n = this.g.firstday?.nana; return { text: 'Nice line. Somebody on the plaza wants a word...', at: n ? n.p.clone() : V3(7.5, 0, 15.5) }; }
     if (!this.line) return null;
     const P = this.g.player;
     if (P.mode !== 'board' && P.pos.distanceTo(START) < 4) return { text: 'The Opening Line: hop on Moxie and push', at: GATES[0].p };
@@ -15474,8 +15522,8 @@ class Opening {
     g.camRig.snap(P); g.camRig.yaw = START_YAW;
     this.line = true; this.next = 0; this.missed = false; this.grinded = false; this.tricked = false; this.passed = 0;
     this.group.visible = true; this.rings.forEach((r) => { r.visible = true; });
-    g.hud.toast('THE OPENING LINE', 'good');
-    g.hud.toast(GATES[0].hint);
+    g.hud.toast('THE OPENING LINE', 'good', { now: true });
+    g.hud.toast(GATES[0].hint, '', { now: true });
     g.save();
   }
 
@@ -15489,10 +15537,14 @@ class Opening {
     g.addBolts(15, P.pos);
     const el = document.getElementById('titleCard');
     if (el) { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(this._tc); this._tc = setTimeout(() => el.classList.remove('on'), 3600); }
-    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.tricked ? ', a trick off the quarter' : ''}${this.grinded ? ', the ledge ground' : ''}. +15 bolts`, 'good');
+    g.hud.holdToasts(3.3); // the title card has the screen; the line's result, and whatever it set off, follow it one by one
+    if (!this.missed) g.hud.toast(`The Opening Line: ${n}/${GATES.length} gates${this.tricked ? ', a trick off the quarter' : ''}${this.grinded ? ', the ledge ground' : ''}. +15 bolts`, 'good', { front: true });
     this.callT = 3.4;
     g.save();
   }
+  // the opening has the floor: the fly-over, the line, and the title card after it. Other systems keep quiet
+  // (place cards, Skate School, talk prompts, a best-combo toast) so a new player sees one thing at a time.
+  get hush() { return !!(this.cine || this.line || this.callT > 0); }
   // Moe hollers across the plaza: the story's first hook
   call() {
     if (this.g.firstday?.start()) return; // a new player meets Nana first (js/firstday.js); she sends Kip on to Moe
@@ -15555,7 +15607,7 @@ class Opening {
     const g = this.g, P = g.player;
     // back on the deck, stopped (a respawn, or a second go): the line starts over
     if (P.pos.distanceTo(START) < 2.5 && P.speedH < 1 && (this.next > 0 || this.missed)) { this.next = 0; this.missed = false; this.passed = 0; this.rings.forEach((r) => { r.visible = true; }); }
-    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}'); }
+    if (P.mode !== 'board' && P.pos.distanceTo(START) < 4 && !this._hopTold) { this._hopTold = true; g.hud.toast('Hop on Moxie: {form1}', '', { now: true }); }
     if (P.state === 'grind' && /Funbox/.test(P.rail?.name || '')) this.grinded = true;
     if (P.state === 'air' && P.vertAir && (P.flip || P.grabbing || P.special)) this.tricked = true;
     const cen = P.pos.clone().add(V3(0, 0.8, 0));
@@ -15569,13 +15621,13 @@ class Opening {
         this.passed = (this.passed || 0) + 1; this.next = i + 1;
         g.audio.collect(i * 3); g.input.rumble(0.2, 0.1, 80); g.fx.burst(GATES[i].p, [0x3ff2d6, 0xffffff], 14, 4);
         if (GATES[i].finish) { this.finish(); return; }
-        if (GATES[this.next].hint) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || GATES[this.next].hint);
+        if (GATES[this.next].hint) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || GATES[this.next].hint, '', { now: true });
         break;
       }
     }
     // a gate behind Kip that he's clearly gone past (he skated off his own way): stop asking for the rest and
     // point at the way out
-    if (!this.missed && this.next > 0 && P.pos.x < 24 && P.pos.distanceTo(START) > 3 && this.next < GATES.length - 1 && P.grounded && P.pos.y < 0.5) { this.missed = true; g.hud.toast(GATES[GATES.length - 1].hint); }
+    if (!this.missed && this.next > 0 && P.pos.x < 24 && P.pos.distanceTo(START) > 3 && this.next < GATES.length - 1 && P.grounded && P.pos.y < 0.5) { this.missed = true; g.hud.toast(GATES[GATES.length - 1].hint, '', { now: true }); }
     // any way out west to the plaza finishes it
     if (this.next > 0 && P.grounded && P.pos.y < 0.8 && P.pos.x < 17.5 && Math.abs(P.pos.z) < 40) { this.finish(); return; }
     // rings: the next one pulses
@@ -15649,8 +15701,8 @@ class FirstDay {
     const g = this.g;
     if (this.s.done || g.missions.s.moe !== 'unseen') { this.s.done = true; return false; }
     this.on = true; this.s.step = 0;
-    g.hud.toast('Nana: Yoo-hoo! You, with the bouncy ball! Over here, by the fountain!', 'good');
-    g.hud.toast('Skate over and talk to her: {grab}');
+    g.hud.toast('Nana: Yoo-hoo! You, with the bouncy ball! Over here, by the fountain!', 'good', { front: true }); // the call to action goes ahead of any rewards still waiting
+    g.hud.toast('Skate over and talk to her: {grab}', '', { front: true });
     g.save();
     return true;
   }
@@ -15688,7 +15740,8 @@ class FirstDay {
       () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
-      () => { const sh = P.pos.clone().addScaledVector(side, 0.9).addScaledVector(across, 1.1).add(V3(0, 1.5, 0)); return [sh, head, sh.clone().lerp(head, 0.15), head, 6]; }, // over Kip's shoulder
+      // "grind the fountain rim": high behind the pair, looking at the rim she means (it used to sit right behind Kip's ears)
+      () => { const to = FOUNTAIN.clone().sub(P.pos).setY(0); if (to.lengthSq() < 0.01) to.set(0, 0, -1); to.normalize(); const sh = P.pos.clone().addScaledVector(to, -3.6).add(V3(0, 2.6, 0)).addScaledVector(V3(to.z, 0, -to.x), 1.2), rim = FOUNTAIN.clone().add(V3(0, 0.3, 0)); return [sh, rim, sh.clone().addScaledVector(to, 0.8), rim, 6]; },
     ];
     let shot = null, si = -1;
     P.vel.set(0, 0, 0);
@@ -15794,7 +15847,7 @@ const SPOTS = [
   [-55, -2.75, 0, 'stand'], [-49.5, -2.75, 0, 'stand'], [-44, -2.75, 0, 'stand'],
   [-49.8, 0.3, Math.PI, 'stand'], [-48.7, 0.6, Math.PI + 0.4, 'stand'], [-44.3, 0.5, Math.PI - 0.2, 'stand'],
   // the food cart: the vendor and a customer
-  [16.2, 0.5, -Math.PI / 2, 'stand'], [13.2, 0.9, Math.PI / 2, 'stand'],
+  [14.7, 9.6, -Math.PI / 2, 'stand'], [11.7, 9.2, Math.PI / 2, 'stand'], // at the hot-bolts cart
   // the picnic tables
   [13.1, 24.78, 0, 'sit'], [14.1, 26.22, Math.PI, 'sit'], [17.7, 21.8, 0.2, 'sit'],
   // two chatting by the east benches, one on the bench by the planters
@@ -15907,7 +15960,7 @@ class Townsfolk {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;
     for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
-    if (n >= 3 && this.cheerT <= 0) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
+    if (n >= 3 && this.cheerT <= 0 && !this.g.opening?.hush) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
     this.lastCheer = n;
   }
 
@@ -16346,7 +16399,7 @@ const BONUS = 100;
 const GO = {
   rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
   canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
-  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [19, 0.05, 0, Math.PI / 2],
+  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [21.7, 2.85, 0, Math.PI / 2],
   tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
   deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
   drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
@@ -16372,7 +16425,7 @@ class Places {
   // playtest setting on). Not mid-scene, mid-conversation or while a timed run, session or fight is on.
   travelBlock() {
     const g = this.g;
-    if (g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building) return 'Not during a scene';
+    if (g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building) return 'Not during a scene';
     if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) return 'Finish the run you\'re on first';
     if (g.boss && g.boss.phase !== 'dormant' && g.boss.phase !== 'gone') return 'Not while Grimlamp is up';
     return '';
@@ -16403,7 +16456,7 @@ class Places {
   }
 
   // quiet while a scene, a dialogue, the opening or Nana's tour has the screen
-  busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building; }
+  busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building; }
 
   update(dt) {
     const g = this.g; this.t += dt;
@@ -19429,10 +19482,10 @@ class Hoops {
     if (H.game) H.game.ball = H.game.ball ?? 0;
     this.ball.money = false; this.give(); H.st = 'catch'; H.t = 0;
     this.call(M.id === 'open' ? 'HOOP' : 'GO', '#f2c14e'); g.audio.tone(440, 660, 0.15, 'square', 0.08);
-    if (M.id === 'open') g.hud.toast('Open Shoot: hold {trick} to shoot, {jump} for moves, {grab} to leave.', 'good');
+    if (M.id === 'open') g.hud.toast('Open Shoot: {look} flicks for moves, pull it down and hold to shoot, push it up to attack the rim. {grab} to leave.', 'good');
     else if (M.id === 'world') g.hud.toast('Around the World: make it from the ring to move on. Seven spots, 60 seconds.', 'good');
     else if (M.id === 'three') g.hud.toast(`3-Point Contest: shoot from the rack. Ball five is the money ball${H.ballKind === 'moxie' ? ' (Moxie)' : ''}: 2 points.`, 'good');
-    else g.hud.toast('Dunk Contest: drive at the rim and press {trick}. Five dunks, five judges.', 'good');
+    else g.hud.toast('Dunk Contest: drive at the rim and push {look} up (flick it in the air to change the dunk). Five dunks, five judges.', 'good');
   }
   // ---------- the contests ----------
   atSpot() {
@@ -19947,7 +20000,7 @@ class Game {
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
-      if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
+      if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000 && !this.opening?.hush && this.missions.s.intro >= 1) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
     };
     this.combo.onFail = (s) => { this.hud.banked(s, [], false); };
     this.nav = new UINav(this);
@@ -20105,11 +20158,25 @@ class Game {
   }
 
   // ---------------------------------------------------------------- game services
-  prompt(cond, label, fn) { if (cond) this.prompts.push({ label, fn }); }
+  prompt(cond, label, fn) { if (cond && !this.opening?.hush) this.prompts.push({ label, fn }); } // the opening has the floor
   dialog(lines, onDone, lastLabel, opts = {}) {
     this.dlg = { lines, i: 0, onDone, lastLabel, ...opts };
     this.talking = true; this.player.locked = true;
+    // a talk with somebody standing here: a two-shot of Kip and them, and Kip turns to face them (js/camera.js talk)
+    if (!opts.timed && !opts.cine) {
+      const who = lines.find((l) => l[0] && l[0] !== 'Kip' && l[0] !== 'Moxie' && l[0] !== '~')?.[0], at = who && this.speakerAt(who);
+      if (at) { const P = this.player; this.camRig.talk = at.clone(); if (P.speedH < 1.5) P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z); }
+    }
     this.showLine();
+  }
+  // where a named speaker stands, if they're close to Kip (the story NPCs and the locals)
+  speakerAt(name) {
+    const P = this.player, first = name.split(' ')[0];
+    for (const n of [...(this.entities?.npcs || []), ...(this.locals?.list || [])]) {
+      if (!n?.p || !(n.name === name || n.name.split(' ')[0] === first)) continue;
+      if (Math.hypot(n.p.x - P.pos.x, n.p.z - P.pos.z) < 7 && Math.abs(n.p.y - P.pos.y) < 2.5) return n.p;
+    }
+    return null;
   }
   showLine() {
     const d = this.dlg; const [who, text, meta] = d.lines[d.i];
@@ -20142,6 +20209,7 @@ class Game {
   endDialog() {
     const d = this.dlg; if (!d) return;
     this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null); this.voice.stop();
+    if (this.camRig.talk) this.camRig.endTalk(this.player);
     document.body.classList.remove('dlg-skip');
     this.input.consume('jump'); this.input.consume('grab'); this.input.consume('pause');
     d.onDone?.();
@@ -20478,6 +20546,8 @@ class Game {
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
+    this.hud.quiet ||= () => !!this.opening?.hush;
+    this.hud.tickToasts(dt);
     this.opening.update(dt);
     this.firstday.update(dt);
     this.gilt.update(dt);

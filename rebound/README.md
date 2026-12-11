@@ -27,6 +27,28 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **A smoother first ten minutes (Dec 11 2026).** I played a fresh game start to finish with a bot and
+  full-page captures (HUD included), and fixed what got in the way:
+  - **The end of the Opening Line was a pile-up.** The title card landed on two place cards, a score popup,
+    a combo-goal toast, "New best combo", a Skate School card, a stale "Find Moe" objective and a talk prompt.
+    Now the opening has the floor (`Opening.hush`) through the fly-over, the line and the title card:
+    - Place cards, Skate School, talk prompts, crowd cheers and the best-combo toast wait.
+    - The HUD holds reward toasts and lets them out one at a time once the card has gone, on game time
+      (`hud.holdToasts`, `tickToasts`).
+    - Nana's call jumps ahead of the rewards still waiting.
+    - The objective says somebody on the plaza wants a word, instead of jumping ahead to Moe.
+  - **The skatepark's west deck was a 2.8 m wall** right where the "go to the skatepark" marker pointed, with
+    a narrow stair-ramp at one end. A new player rode straight into it (the bot sat against it for a minute).
+    The deck's whole west side is now a bank: ride at the marker from anywhere on the plaza and you go up
+    onto the deck and drop in. The hot-bolts cart and its two customers moved out of the way, and the GUTTER
+    piece moved round to the deck's north end.
+  - **Conversations have a two-shot.** Talking to somebody standing there (Moe, Nana, the locals) eases the
+    camera round to a three-quarter view of Kip and them, and Kip turns to face them. It used to stay wherever
+    the follow camera was, which for Moe's first talk meant the back of Moe filling the screen. When the talk
+    ends the follow camera carries on from that view, no snap.
+  - **Nana's last tour line** ("grind the fountain rim for me") now shows the fountain rim from behind the
+    pair, instead of sitting right behind Kip's ears.
+  - Hoops tips now name the skill stick.
 - **Two sticks on the court (Dec 11 2026).** Hooping now has a skill stick like GOT NEXT: the right stick
   (on a phone, a drag on the right side from where the thumb lands) does the moves, so the camera keeps
   itself on the rim. Flick it left or right for a side move, down-diagonal for a step-back, up-diagonal or a

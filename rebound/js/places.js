@@ -34,7 +34,7 @@ const BONUS = 100;
 const GO = {
   rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
   canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
-  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [19, 0.05, 0, Math.PI / 2],
+  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [21.7, 2.85, 0, Math.PI / 2],
   tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
   deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
   drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
@@ -60,7 +60,7 @@ export class Places {
   // playtest setting on). Not mid-scene, mid-conversation or while a timed run, session or fight is on.
   travelBlock() {
     const g = this.g;
-    if (g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building) return 'Not during a scene';
+    if (g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building) return 'Not during a scene';
     if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) return 'Finish the run you\'re on first';
     if (g.boss && g.boss.phase !== 'dormant' && g.boss.phase !== 'gone') return 'Not while Grimlamp is up';
     return '';
@@ -91,7 +91,7 @@ export class Places {
   }
 
   // quiet while a scene, a dialogue, the opening or Nana's tour has the screen
-  busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.cine || g.opening?.line || g.playground?.building; }
+  busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building; }
 
   update(dt) {
     const g = this.g; this.t += dt;

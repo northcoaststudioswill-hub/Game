@@ -443,8 +443,11 @@ export function buildWorld(scene, cw, opts = {}) {
   B.aabb(44.1, 46.5, 0, 2.8, -8, 8, M.ply, { uv: 2 });
   B.ramp(24.5, 0, 8, 1.6, 0, 2.8, -Math.PI / 2, M.ply, { profile: 'quarter' });
   B.aabb(20.5, 22.9, 0, 2.8, -8, 8, M.ply, { uv: 2 });
-  B.ramp(18.5, -6, 1, 2, 0, 2.8, Math.PI / 2, M.concreteDark, { uv: 1 }); // stair-ramp up to the deck from the plaza
-  addDecal(TX.graffiti(6), 20.49, 1.4, 3, 6, 2.6, -Math.PI / 2);
+  // the bank: the deck's whole west side, from the plaza straight up onto the deck and into the drop-in. It used to
+  // be a 2.8 m wall with a narrow stair-ramp at one end, right where the skatepark marker pointed, and a new player
+  // rode into it. (The GUTTER piece moved round to the deck's north end.)
+  B.ramp(17.8, 0, 8, 2.7, 0, 2.8, Math.PI / 2, M.ply);
+  addDecal(TX.graffiti(6), 21.7, 1.4, -8.01, 2.3, 1.0, Math.PI);
   // funbox with ledges and a rail
   B.aabb(31, 36, 0, 0.8, -3, 3, M.ply, { uv: 2 });
   B.ramp(29.5, 0, 3, 1.5, 0, 0.8, Math.PI / 2, M.ply);

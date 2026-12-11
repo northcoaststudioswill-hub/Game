@@ -28,7 +28,7 @@ export const SPOTS = [
   [-55, -2.75, 0, 'stand'], [-49.5, -2.75, 0, 'stand'], [-44, -2.75, 0, 'stand'],
   [-49.8, 0.3, Math.PI, 'stand'], [-48.7, 0.6, Math.PI + 0.4, 'stand'], [-44.3, 0.5, Math.PI - 0.2, 'stand'],
   // the food cart: the vendor and a customer
-  [16.2, 0.5, -Math.PI / 2, 'stand'], [13.2, 0.9, Math.PI / 2, 'stand'],
+  [14.7, 9.6, -Math.PI / 2, 'stand'], [11.7, 9.2, Math.PI / 2, 'stand'], // at the hot-bolts cart
   // the picnic tables
   [13.1, 24.78, 0, 'sit'], [14.1, 26.22, Math.PI, 'sit'], [17.7, 21.8, 0.2, 'sit'],
   // two chatting by the east benches, one on the bench by the planters
@@ -141,7 +141,7 @@ export class Townsfolk {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;
     for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
-    if (n >= 3 && this.cheerT <= 0) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
+    if (n >= 3 && this.cheerT <= 0 && !this.g.opening?.hush) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
     this.lastCheer = n;
   }
 

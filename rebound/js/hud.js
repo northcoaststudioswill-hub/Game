@@ -112,7 +112,25 @@ export class HUD {
     d.dataset.who = who === '~' ? 'narrator' : who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
     const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich(`{pause} ${skipLabel || 'Skip intro'}`);
   }
-  toast(text, kind = '') {
+  // Hold toasts for a while (the title card after the Opening Line): what comes in waits, then drips out one at a
+  // time. While quiet() (the opening has the floor) the rewards ('good' toasts: a goal, a cheer) wait too; plain
+  // feedback like a bail still shows. o.now posts at once (the line's own hints); o.front jumps the queue.
+  // Game time (tickToasts runs in the game step), so a pause holds it too.
+  holdToasts(sec) { this._hold = Math.max(this._hold || 0, sec); }
+  tickToasts(dt) {
+    if ((this._hold || 0) > 0) { this._hold -= dt; return; }
+    const q = this._toastQ; if (!q || !q.length || this.quiet?.()) return;
+    const [text, kind] = q.shift(); this._post(text, kind); if (q.length) this._hold = 1.1;
+  }
+  toast(text, kind = '', o = {}) {
+    const q = this._toastQ || (this._toastQ = []);
+    if (!o.now && ((this._hold || 0) > 0 || q.length || (kind === 'good' && this.quiet?.()))) {
+      if (o.front) { let i = 0; while (i < q.length && q[i][2]) i++; q.splice(i, 0, [text, kind, true]); } else q.push([text, kind]); // front ones keep their own order
+      return;
+    }
+    this._post(text, kind);
+  }
+  _post(text, kind) {
     for (const o of this.el.toasts.children) if (o._text === text && !o.classList.contains('out')) return; // no repeats on screen
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = rich(text); t._text = text;
     this.el.toasts.appendChild(t);

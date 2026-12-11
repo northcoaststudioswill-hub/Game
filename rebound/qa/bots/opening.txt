@@ -77,6 +77,8 @@ ok(document.getElementById('titleCard').classList.contains('on'), 'the title car
 ok(g.boltCount-b0>=15, `the line pays 15 bolts (${g.boltCount-b0} collected)`);
 for(let k=0;k<60;k++) fr(); ok(P.state!=='bail', `Kip rolls away clean (${P.state})`);
 for(let k=0;k<260 && !g.firstday.on;k++) fr();
+// the HUD holds toasts while the title card is up, then lets them out one at a time; Nana's call jumps the rewards
+for(let k=0;k<150 && !/Nana/.test(document.getElementById('toasts').textContent);k++) fr();
 ok(g.firstday.on && !g.dlg && /Nana/.test(document.getElementById('toasts').textContent), 'then Nana Rivet calls Kip over from her bench (the First Day)');
 ok(/Nana/.test(M.objective().text) && save().missions?.intro===1, `the objective is Nana and the save says the opening is done ("${M.objective().text}")`);
 // 4. skip

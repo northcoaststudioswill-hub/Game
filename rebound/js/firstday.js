@@ -56,8 +56,8 @@ export class FirstDay {
     const g = this.g;
     if (this.s.done || g.missions.s.moe !== 'unseen') { this.s.done = true; return false; }
     this.on = true; this.s.step = 0;
-    g.hud.toast('Nana: Yoo-hoo! You, with the bouncy ball! Over here, by the fountain!', 'good');
-    g.hud.toast('Skate over and talk to her: {grab}');
+    g.hud.toast('Nana: Yoo-hoo! You, with the bouncy ball! Over here, by the fountain!', 'good', { front: true }); // the call to action goes ahead of any rewards still waiting
+    g.hud.toast('Skate over and talk to her: {grab}', '', { front: true });
     g.save();
     return true;
   }
@@ -95,7 +95,8 @@ export class FirstDay {
       () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
-      () => { const sh = P.pos.clone().addScaledVector(side, 0.9).addScaledVector(across, 1.1).add(V3(0, 1.5, 0)); return [sh, head, sh.clone().lerp(head, 0.15), head, 6]; }, // over Kip's shoulder
+      // "grind the fountain rim": high behind the pair, looking at the rim she means (it used to sit right behind Kip's ears)
+      () => { const to = FOUNTAIN.clone().sub(P.pos).setY(0); if (to.lengthSq() < 0.01) to.set(0, 0, -1); to.normalize(); const sh = P.pos.clone().addScaledVector(to, -3.6).add(V3(0, 2.6, 0)).addScaledVector(V3(to.z, 0, -to.x), 1.2), rim = FOUNTAIN.clone().add(V3(0, 0.3, 0)); return [sh, rim, sh.clone().addScaledVector(to, 0.8), rim, 6]; },
     ];
     let shot = null, si = -1;
     P.vel.set(0, 0, 0);

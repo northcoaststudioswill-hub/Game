@@ -17,7 +17,33 @@ export class CamRig {
   forward() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   right() { return new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw)); }
 
+  // a two-shot for a conversation: Kip and whoever he's talking to, from the side, three-quarters on Kip.
+  // talk = where the other one stands (set by game.dialog, cleared by endTalk)
+  talkCam(dt, player) {
+    const K = player.pos.clone(), N = this.talk, mid = K.clone().lerp(N, 0.5); mid.y = Math.max(K.y, N.y) + 1.25;
+    const ax = N.x - K.x, az = N.z - K.z, L = Math.hypot(ax, az) || 1, ux = ax / L, uz = az / L;
+    const dist = clamp(L * 1.2 + 2.6, 3.4, 6.5);
+    if (!this._talkP) {
+      // which side: the one nearer where the camera is now, unless a wall is in the way
+      const c = this.cam.position, side = Math.sign((c.x - mid.x) * uz - (c.z - mid.z) * ux) || 1;
+      const pick = (s) => { const d = new THREE.Vector3(uz * s - ux * 0.55, 0.32, -ux * s - uz * 0.55).normalize(); return { d, room: this.world.raycast(mid, d, dist + 0.4) }; };
+      let a = pick(side); const b = pick(-side); if (a.room < dist && b.room > a.room) a = b;
+      this._talkD = a.d; this._talkP = this.cam.position.clone(); this._talkL = this._look.clone();
+    }
+    const room = this.world.raycast(mid, this._talkD, dist + 0.4), want = mid.clone().addScaledVector(this._talkD, Math.max(1.2, Math.min(dist, room - 0.35)));
+    const k = 1 - Math.exp(-4 * dt);
+    this._talkP.lerp(want, k); this._talkL.lerp(mid, k);
+    this.cam.position.copy(this._talkP); this.cam.lookAt(this._talkL); this._look.copy(this._talkL);
+  }
+  // back to following: carry on from where the two-shot is, no snap
+  endTalk(player) {
+    const c = this.cam.position, t = this.target;
+    this.yaw = Math.atan2(t.x - c.x, t.z - c.z);
+    this.curDist = Math.max(1, Math.hypot(c.x - t.x, c.z - t.z)); this.idle = 0;
+    this.talk = null; this._talkP = null;
+  }
   update(dt, player, input, shake = 0) {
+    if (this.talk) { this.talkCam(dt, player); return; }
     const look = input.look;
     if (Math.abs(look.x) > 1e-4 || Math.abs(look.y) > 1e-4) this.idle = 0; else this.idle += dt;
     this.yaw -= look.x * this.sens;
