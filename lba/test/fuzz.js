@@ -29,7 +29,7 @@ if(!fin(B.x)||!fin(B.y)||!fin(B.z))note('ball position is not a number',ctx());
    for(const f of G.fld)if(!fin(f.x)||!fin(f.z))note('fielder position is not a number',ctx());
    for(const q of G.runners)if(!fin(q.f)||q.f<-1e-6||q.f>1+1e-6)note('runner between bases out of range: '+q.f,ctx());
    if(G.outs<0||G.outs>3)note('outs '+G.outs,ctx());
-   if(P!=='dead'&&P!=='final'&&P!=='switch'){if(G.balls<0||G.balls>2)note('balls '+G.balls+' in '+P,ctx());if(G.strikes<0||G.strikes>1)note('strikes '+G.strikes+' in '+P,ctx());if(G.outs>2)note('three out and still playing in '+P,ctx())}
+   if(P!=='dead'&&P!=='final'&&P!=='switch'){if(G.balls<0||G.balls>2)note('balls '+G.balls+' in '+P,ctx());/* a hitter who called his super has a third strike to give */if(G.strikes<0||G.strikes>G.smax()-1)note('strikes '+G.strikes+' in '+P,ctx());if(G.xs&&!(G.xs===1))note('extra strikes '+G.xs,ctx());if(G.outs>2)note('three out and still playing in '+P,ctx())}
    if(P==='select'||P==='windup'||P==='flight'||P==='intro'){const nb=G.runners.filter(q=>q.isBatter).length;if(nb!==1)note(nb+' hitters in '+P,ctx());
     const on=G.runners.filter(q=>!q.isBatter).map(q=>q.from);if(new Set(on).size!==on.length)note('two runners on one base',ctx());
     for(let b=1;b<=3;b++){const c=G.onBase[b],rr=G.runners.find(q=>!q.isBatter&&q.from===b);if(!!c!==!!rr)note('base '+b+' and the runners disagree',ctx())}}
@@ -50,7 +50,7 @@ if(!fin(B.x)||!fin(B.y)||!fin(B.z))note('ball position is not a number',ctx());
     if(e.e==='switch'){if(pa.outsAt!==3&&!G.over)note('side retired on '+pa.outsAt+' outs',ctx());pa.side=true}
     if(e.e==='out')pa.outsAt=e.outs;if(e.e==='side')pa.side=true;
     if(e.e==='resume'&&(e.ch!==G.batter||G.phase!=='select'))note('resume is wrong',ctx());
-    if(e.e==='strike'&&(e.strikes<1||e.strikes>2))note('strike event says '+e.strikes,ctx());if(e.e==='ball'&&(e.balls<1||e.balls>3))note('ball event says '+e.balls,ctx())}
+    if(e.e==='strike'&&(e.strikes<1||e.strikes>3))note('strike event says '+e.strikes,ctx());if(e.e==='ball'&&(e.balls<1||e.balls>3))note('ball event says '+e.balls,ctx())}
    G.ev.length=0}
   if(!G.over)note('game never ended',ctx());else{games++;const a=G.t[0].runs,b=G.t[1].runs;if(G.winner!==(a===b?-1:a>b?0:1))note('wrong winner',ctx());if(a===b&&opt.noTie&&G.inning<opt.innings+40)note('tie in a no-tie game',ctx());
    if(G.inning<opt.innings)note('ended before the last inning',ctx())}

@@ -551,7 +551,43 @@ What it did to the game, pitcher-only, machine against machine, 150 games: 3.10 
 
 Checked on this build, all headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 30 71`, `test/franchise.js 3`, `test/owners.js 3`, `test/foul.js`, both soaks (no jams). Each room was looked at from above and from three sides, and in the batting and field cameras on a wide screen and a phone.
 
+## Three pitches each, four pitchers with their own stuff, feet on bags, the house in play (twenty-ninth pass)
+
+Will, Dec 11: "Hitting felt better. And fields. Next dig thru lore and use context to evolve a couple pitchers. Will, Zeke, brick, Corbin. Go back to 3 pitches and their unique pitch ... The house is in play in the alley level write it on the walls a hitter or runner should walk back to the group not disappear. Base running needs a total pass and hit detection on bases with fielders and the foot's actual hit box ... A player who gets a super should get an extra strike ... the aim bunt could be a different type of bunt action because the two other work with aim."
+
+**Everything here is ours** except the names quoted from the fighter (move names, specials, things they say), which are used as written.
+
+**Three and their own** (`REP`, `repOf` in `src/core.js`). Every pitcher throws three of the six pitches, and their signature. Which three is ours, chosen for who they are. The buttons, the controller (A, X, B, then Y or RT for the signature), keys 1 to 4, the machine's pitch calling and the colour key all follow the pitcher. The key on screen while you hit now lists only what this pitcher throws.
+
+**The four on the hill** (`ACE` in `src/core.js`). Their three pitches wear names from their own move lists, and each has something that is only true when they pitch:
+- **Will**: FORCE PUSH (heater), ROLLBACK (changeup), MERGE CONFLICT (screwball). *CTRL C, CTRL V*: the same pitch twice running, and the second goes right where he puts it.
+- **Zeke**: PUSH TO PROD (heater), ALT F4 (sinker), BETA (floater). *SHIPS IT BROKEN*: everything is quicker than it should be, and wilder. His signature SHIP IT has its own flight: it gets most of the way, hangs, then arrives all at once.
+- **Brick**: ALL GAS, BRO (heater), FULL FLUSH (sinker), BACKFLOW (hook). *I AM THE HOUSE*: the quickest heater in the league, costing his arm half again; and with him pitching a tie at the bag goes to the house ("TIE GOES TO THE HOUSE. HOUSE RULES, BRO. I AM THE HOUSE.").
+- **Corbin**: FOR YOU (floater), LEAN IN (hook), WINK (changeup). *...CAN I GET A KISS?*: every pitch the hitter lets go by, the next is closer to where he wants it. His signature is blown in: one long sweep out wide and back.
+
+**The super gives a third strike** for the rest of that trip to the plate. A third dot lights in the count.
+
+**The middle bunt is a DRAG** (was AIMED; soft and power already go where you aim). Bunted on the run: quickest out of the box, a medium roll, toward first unless pointed elsewhere, a tighter window than the soft one. Inside the code it is still `aim`, so the books and saves carry over.
+
+**The house is in play** in the side lot. Off either house, fair, is a live ball; it is painted on both. Only the back fence is a ground rule double now.
+
+**Feet and bags** (`BAG`, `reachRun`, `reachFld`, `reachTag`, `cvpos` in `src/core.js`). An out at a base is decided by feet: the runner has it when his front foot can reach the bag, the fielder when his can, and a tag is as long as the arm. All three go by the character's size. A fielder taking a throw stands beside the bag with a foot on it, not on top of it.
+
+**Running** (`src/view.js`). Runners round a bag they are going through instead of turning a square corner. The hitter runs through first, pulls up down the line and walks back. A fielder who beats the runner to the bag plants a foot on it and shows the ball. And nobody disappears: an out takes it in where he stands, then walks back, and the bench shuffles along on foot when somebody leaves it.
+
+**A little reading first.** From Backyard Baseball: named trick pitches and a shorter list of pitches per kid, which is where "three and their own" already pointed. From Banana Ball: the search confirmed the two-hour limit, a point for winning an inning, and a fan catching a foul being an out; that it bans bunting is from memory, and is the joke this league is the other side of. Nothing was copied from either.
+
+Pitcher-only, machine against machine, 200 games: 4.09 runs a team (3.82 before), average .347, home runs .44 a game. The drag bunt is a hit 54% of the time, the soft one 49%, power 40% with the extra bases.
+
+Checked on this build, all headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js` (two seeds, 70 games, nothing found; it now knows about the third strike), `test/franchise.js 3`, `test/owners.js 3`, `test/foul.js`, both soaks (no jams).
+
 ## Not done yet
+
+- The running was checked by numbers (the hitter is drawn 0.75 m past first and comes back) and in two strips of small stills. Rounding the bags, the foot on the bag and the walk back were not watched moving, and not for every size of character.
+- Zeke's and Corbin's new signature flights were written from the maths and not watched.
+- **The with-fielders game got worse for hitters**: 2.39 runs a team, from 3.63. Fielders now stand where they can reach the bag and the drag bunt is easier for an infield to handle than the old aimed one. It is not the default and was not tuned.
+- Which three pitches each of the other 38 throws is a first go.
+- The drag bunt has no pose of its own yet: the hitter squares and then goes early.
 
 - **Fielding was not weakened.** Will said to do the field first and see. With the bases where they were, a bigger room does not by itself make a short hit safer: the pitcher still gets to it and to the bag at the same speed. If it still feels like the fielding wins too much, the next step is the pitcher's reaction time.
 - The slow-then-fast look: the cause was not certain. The fix is for the stop-and-go starts. If it still happens, the other candidate is the automatic replay of a close play at first, which shows a REPLAY badge.

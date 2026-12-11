@@ -35,7 +35,7 @@ class View{
   const A=ARX[id],a=ARENA_BUILD[id](A);/* the rooms were furnished by hand against the old walls: carry whatever stood by a wall out to where that wall is now (RMX, RMZ in core.js) */[a.g,a.ceil].forEach(q=>q&&q.children.forEach(o=>{if(o===a.ceil||o.userData.keep)return;const z0=o.position.z;/* what hangs flat on the wall behind the plate or on the far wall stays where it was across the wall */if(z0<A.back-.3&&z0>-A.depth+.35)o.position.x=RMX(A,o.position.x);o.position.z=RMZ(A,z0)}));(a.lights||[]).forEach(l=>{if(l.isPointLight){l.position.x=RMX(A,l.position.x)}});bake(a.g);a.id=id;a.A=A;this.ar=a;this.scene.add(a.g);a.lights.forEach(l=>this.scene.add(l));this.scene.background=new T3.Color(a.bg);a.board.draw(null)}
  setGame(G){this.G=G;this.stage=null;for(const k in this.models){this.scene.remove(this.models[k].root);this.scene.remove(this.models[k].sh)}this.models={};this.setArena(G.arena.id);this.ar.board.draw(G);this.lastScore=-1;this.mode='plate';this.snap=true;
   while(this.dropped.children.length)this.dropped.remove(this.dropped.children[0])}
- model(key,c,ghost){let m=this.models[key];if(!m){m=buildChar(c);bake(m.root);m.sh=this.blob(.44*m.s*(c.look.w||1));m.ph=Math.random()*6;m.face=0;this.scene.add(m.root);this.models[key]=m;m.pose=zero();if(ghost)setGhost(m,true)}m.used=true;return m}
+ model(key,c,ghost){let m=this.models[key];if(!m){m=buildChar(c);bake(m.root);m.sh=this.blob(.44*m.s*(c.look.w||1));m.ph=Math.random()*6;m.face=0;this.scene.add(m.root);this.models[key]=m;m.pose=zero();if(ghost)setGhost(m,true)}m.used=true;if(m.lf!==this.fn){m.pf=m.lf;m.lf=this.fn}return m}
  weapon(c){if(!(c.id in this.wpn))this.wpn[c.id]=buildWeapon(c.wk);return this.wpn[c.id]}
  put(m,x,z,face,k){m.root.visible=true;m.sh.visible=true;m.root.position.x=x;m.root.position.z=z;m.sh.position.x=x;m.sh.position.z=z;
   if(face!==undefined){let d=face-m.face;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;m.face+=d*(k||.25);m.root.rotation.y=m.face}}
@@ -101,7 +101,7 @@ class View{
   this.camera(dt,G);
   this.r.render(this.scene,this.cam);
  }
- syncGame(dt,G){
+ syncGame(dt,G){this.fn=(this.fn||0)+1;
   const t=this.t,ph=G.phase,B=G.ball,live=ph==='live',pre=ph==='intro'||ph==='select'||ph==='windup'||ph==='delivery',pitchy=pre||ph==='flight'||ph==='call';
   const di=1-G.half,oi=G.half,p=this._p||(this._p=zero()),q=this._q||(this._q=zero()),A=G.arena,res=ph==='dead'&&G.result?G.result.k:'';
   const zr=o=>{for(const k of PK)o[k]=0;return o},ease=Math.min(1,dt*14),quick=Math.min(1,dt*24);
@@ -140,12 +140,13 @@ class View{
     else if(f.anim==='leap'&&f.at<.55){POSE.leap(t,p);k=quick;lift=Math.sin(Math.min(1,f.at/.5)*Math.PI)*.5;m.expr='g'}
     else if(f.anim==='catch'&&f.at<.45)POSE.catching(t,p);
     else if(f.anim==='tag'&&f.at<.5){POSE.tagp(t,p);k=quick}
+    else if(f.anim==='stomp'&&f.at<.9){POSE.stomp(t,p);k=quick;m.expr='g'}
     else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
     else if(f.has)POSE.idle(t,p);else readyOf(f.ch)(t+i,p);
-    face=f.moving?f.face:fl>.02?Math.atan2(flx,flz):(f.anim==='throw'&&f.at<.5?f.face:Math.atan2(B.x-f.x,B.z-f.z))}
+    face=f.moving?f.face:fl>.02?Math.atan2(flx,flz):f.anim==='stomp'&&f.at<.9&&f.sb!==undefined?Math.atan2(bpos(f.sb).x-f.x,bpos(f.sb).z-f.z):(f.anim==='throw'&&f.at<.5?f.face:Math.atan2(B.x-f.x,B.z-f.z))}
    else{if(ph==='call'&&G.lastStrike&&G.pt<1.1){POSE.clap(t+i,p);m.expr='h'}else if(ph==='intro'||ph==='call')castIdle(f.ch,t,i,p);else readyOf(f.ch)(t+i*1.3,p);face=Math.atan2(-f.x,-f.z+.2)}
    /* the corners creep in as the pitcher winds */
    let cx=0,cz=0;if(!P&&!C&&f.cov!==2&&(ph==='windup'||ph==='delivery'||ph==='flight')){const kc=(ph==='windup'?G.meter:1)*.32,dd=Math.hypot(f.x,f.z)||1;cx=-f.x/dd*kc;cz=-f.z/dd*kc}cx+=flx;cz+=flz;
@@ -188,10 +189,10 @@ class View{
     if(w&&!this.batDropped){if(held){BAV.k=carry?0:m.av||0;batterGrip(m,w,S,t,carry?0:sq,G.batAim/2,carry,tap);BAV.k=0;
       /* if it is across the pitcher's face from here, the stance changes for good: the item comes back and down, and they stand a little further off */
       if(walkIn>=1&&pitchy&&sq<.1&&!BIT.k&&!tap&&(m.av||0)<1&&this.mode==='plate'&&this.faceHit(w,this.models[di+':'+G.pitcher().id]))m.av=Math.min(1,(m.av||0)+dt*2.2)}else{if(w.parent!==m.J.hR)m.J.hR.add(w);w.position.set(0,-.05,0);w.quaternion.set(0,0,.7071,-.7071)}}}
-   else if(r.st==='out'){if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
-    const u=(t-m.outT)/2.4;if(u>.75){m.used=false;continue}const e=Math.max(0,u-.12)/.88,bx2=A.hw-1.1,bz2=-1.6;
-    if(u<.12){poseBy(MOPE,r.ch,'sad')(t,p)}else{m.ph+=dt*7;POSE.walk(m.ph,p);p.hd=-.5;m.spd=1.4}m.expr='s';
-    applyPose(m,p,ease);this.put(m,lerp(m.ox,bx2,e),lerp(m.oz,bz2,e),u<.12?undefined:Math.atan2(bx2-m.ox,bz2-m.oz),.2)}
+   else if(r.st==='out'){/* Will: "a hitter or runner should walk back to the group not disappear." He takes it in for a moment where he stands, then he is one of the bench again, and the bench walks to its places. */
+    if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
+    if(t-m.outT>.45){onb.delete(r.ch.id);m.sadT=t;continue}
+    poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';applyPose(m,p,ease);this.put(m,m.ox,m.oz,undefined,.2)}
    else if(r.st==='back'){ /* fouled it off: stops, has a look, walks back to the box. The count stands. */
     if(m.bkK!==G.pitches){m.bkK=G.pitches;m.bkT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
     const u=clamp((t-m.bkT-.3)/Math.max(.3,G.deadT-.4),0,1),e=u*u*(3-2*u),tx=BOX.x-(m.bo||0),tz=BOX.z;
@@ -205,18 +206,34 @@ class View{
      if(Math.random()<.2)this.burst(x,.05,z,1,r.ch.col,.8,.5,.16,0)}
     else{poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,hx,hz,Math.PI*.9,.3)}}
    else{let rl=0,rv=1;/* the same for a runner's first steps: rl is how far ahead of the rules he is drawn (as a share of the base path), rv his drawn speed as a share of full */if(live&&r.st==='run'&&r.d0>0&&r.target>r.from&&G.live.t<2*r.d0&&(r.delay>0||r.f<.5)){const tt=G.live.t,v=G.rspd(r);rl=Math.max(0,v*tt*tt/(4*r.d0)-v*Math.max(0,tt-r.d0))/SEG;rv=clamp(tt/(2*r.d0),0,1)}
-    const pq=G.rpos(r);let x=pq.x,z=pq.z;if(rl>0){const a0=bpos(r.from),b0=bpos(r.from+1);x=lerp(a0.x,b0.x,r.f+rl);z=lerp(a0.z,b0.z,r.f+rl)}const out0=r.isBatter&&r.from===0,bx0=BOX.x-(m.bo||0);/* Will: "runners slow down on the way to first." They were drawn cutting from the box onto the line over the first few steps, which covered more ground than the rest of the run, so they started quick and then looked to ease up. Now it is one straight line from the box to the bag at one speed. */if(out0){const b1=bpos(1);x=lerp(bx0,b1.x,r.f+rl);z=lerp(BOX.z,b1.z,r.f+rl)}
-    const a=bpos(r.from),b2=bpos(r.from+1);let fc=out0?Math.atan2(b2.x-bx0,b2.z-BOX.z):Math.atan2(b2.x-a.x,b2.z-a.z);
+    const pq=G.rpos(r);let x=pq.x,z=pq.z;if(rl>0){const a0=bpos(r.from),b0=bpos(r.from+1);x=lerp(a0.x,b0.x,r.f+rl);z=lerp(a0.z,b0.z,r.f+rl)}const out0=r.isBatter&&r.from===0,bx0=BOX.x-(m.bo||0);let rnd2=null;/* Will: "runners slow down on the way to first." They were drawn cutting from the box onto the line over the first few steps, which covered more ground than the rest of the run, so they started quick and then looked to ease up. Now it is one straight line from the box to the bag at one speed. */if(out0){const b1=bpos(1);x=lerp(bx0,b1.x,r.f+rl);z=lerp(BOX.z,b1.z,r.f+rl)}
+    /* THE BASE PATHS (twenty-ninth pass). A runner going through a bag does not turn a square corner on it any more: he rounds it, cutting the inside corner of the bag the way they do. The rules still run him down straight lines; this is where he is drawn, and it only bends within a couple of steps of a bag he is not stopping at. */
+    if(r.st==='run'&&r.target>r.from){const PP=s=>{s=clamp(s,0,4);const i=Math.min(3,Math.floor(s)),u=s-i,a=i===0&&r.isBatter?{x:bx0,z:BOX.z}:bpos(i),b=bpos(i+1);return[lerp(a.x,b.x,u),lerp(a.z,b.z,u)]},s=r.from+r.f+rl,dl=.12,lo=Math.max(r.origin,s-dl),hi=Math.min(r.target,s+dl),A0=PP(lo),A1=PP(s),A2=PP(hi);
+     x=(A0[0]+2*A1[0]+A2[0])/4;z=(A0[1]+2*A1[1]+A2[1])/4;if(hi-lo>.01)rnd2=Math.atan2(A2[0]-A0[0],A2[1]-A0[1])}
+    /* THROUGH THE BAG AT FIRST. Nobody stops dead on first base: he runs through it, pulls up down the line and walks back. He is safe from the moment his foot hits it, which is when the rules say he got there. */
+    {const run1=r.isBatter&&r.st==='run'&&r.target===1&&r.from===0;if(run1){m.r1=this.fn;m.r1v=G.rspd(r)}
+     if(r.isBatter&&r.st==='on'&&r.from===1&&m.r1===this.fn-1){const b0=bpos(1);m.ov={t:t,v:m.r1v||3,dx:b0.x-bx0,dz:b0.z-BOX.z};const l=Math.hypot(m.ov.dx,m.ov.dz)||1;m.ov.dx/=l;m.ov.dz/=l}
+     if(m.ov&&(r.st!=='on'||r.from!==1||!r.isBatter||(ph!=='live'&&ph!=='dead')))m.ov=null;
+     if(m.ov){const T=.5,tt=t-m.ov.t,dm=m.ov.v*T/2,d=tt<T?m.ov.v*tt-m.ov.v/(2*T)*tt*tt:dm*(1-clamp((tt-T-.35)/1.1,0,1));m.rox=m.ov.dx*d;m.roz=m.ov.dz*d;m.ovk=tt<T?1:tt<T+.35?2:d>.04?3:0}
+     else{m.ovk=0;const k2=Math.exp(-dt*7);m.rox=(m.rox||0)*k2;m.roz=(m.roz||0)*k2}
+     x+=m.rox||0;z+=m.roz||0}
+    const a=bpos(r.from),b2=bpos(r.from+1);let fc=rnd2!==null?rnd2:out0?Math.atan2(b2.x-bx0,b2.z-BOX.z):Math.atan2(b2.x-a.x,b2.z-a.z);
     const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0&&!(r.isBatter&&r.target===1),hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
     if(hot){if(m.slT===undefined||t-m.slT>.7)SND.play('slide');m.slT=t}
     if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
     else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
+    else if(m.ovk){/* pulling up past first, then walking back to it */if(m.ovk===1){m.ph+=dt*m.ov.v*2.6;runPose(r.ch,m.ph,p);p.sp-=.12}else if(m.ovk===2)POSE.idle(t,p);else{m.ph+=dt*6;gait(r.ch,m.ph,p)}m.expr='g';applyPose(m,p,ease);this.put(m,x,z,m.ovk===3?Math.atan2(-m.ov.dx,-m.ov.dz):Math.atan2(m.ov.dx,m.ov.dz),.2)}
     else{if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
     flame(r.ch,x,z,m)}
   }
   /* --- the bench: everyone on the hitting side who is not up or on --- */
   let bi=0;for(const c of G.off.roster){if(onb.has(c.id))continue;const m=this.model(oi+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
    const bx=A.hw-.62,bz=-.7-bi*.95;let bf=-Math.PI/2-.35;
+   /* nobody appears on the bench: whoever was somewhere else last frame (on a base, at the plate, tagged out in the middle of the floor) walks over, and the line shuffles along on foot when somebody leaves it */
+   {if(m.bF!==this.fn-1){if(m.pf===this.fn-1&&!this.snap&&ph!=='switch'){m.wx=m.root.position.x;m.wz=m.root.position.z}else{m.wx=bx;m.wz=bz}}m.bF=this.fn;
+    const ddx=bx-m.wx,ddz=bz-m.wz,dd=Math.hypot(ddx,ddz);
+    if(dd>.07){const sad=m.sadT&&t-m.sadT<12,v=(dd>4.5?3.1:2.3)*(sad?.85:1),st=Math.min(dd,v*dt);m.wx+=ddx/dd*st;m.wz+=ddz/dd*st;m.ph+=dt*v*3.0;gait(c,m.ph,p);if(sad){p.hd=.4;p.sp+=.08;m.expr='s'}else if(offHappy){m.expr='h'}m.spd=v;applyPose(m,p,ease);this.put(m,m.wx,m.wz,Math.atan2(ddx,ddz),.25);bi++;continue}
+    m.wx=bx;m.wz=bz}
    if(offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5)){if(bi%3===1&&offHappy)WATCH.safe(t+bi,p);else poseBy(CELEB,c,'cheer')(t+bi*1.7,p);m.expr='h';m.exc=true}else if(offSad&&G.pt<1.2){poseBy(MOPE,c,'sad')(t+bi,p);m.expr='s'}
    else{const k=watchPose(c,bi,{side:'off',ph,live,fly:live&&B.y>1.5,run:G.runners.some(r=>r.st==='run'),n:G.pitches||0},t,p);if(k){m.expr=k==='tense'||k==='peek'||k==='head'?'g':k==='jump'||k==='wave'?'h':'n';m.exc=k==='jump'||k==='wave';bf=live?Math.atan2(B.x-bx,B.z-bz):Math.atan2(-bx,.3-bz)}}
    applyPose(m,p,Math.min(1,dt*10));this.put(m,bx,bz,bf,this.snap?1:.12);bi++}

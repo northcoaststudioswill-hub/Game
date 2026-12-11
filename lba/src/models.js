@@ -588,6 +588,8 @@ const POSE={
  dive(t,p){p.by=-.52;p.br=1.25;p.sp=.3;p.aL=p.aR=-2.75;p.eL=p.eR=-.1;p.lL=.3;p.lR=.55;p.kL=.3;p.kR=.7;p.hd=.6},
  leap(t,p){p.aL=-3.0;p.aR=-2.6;p.eL=-.1;p.eR=-.35;p.sp=-.15;p.lL=-.35;p.lR=.25;p.kL=.7;p.kR=1.0;p.hd=.5},
  slide(t,p){p.by=-1;p.br=-.9;p.sp=.42;p.lL=-.62;p.kL=.08;p.lR=-1.4;p.kR=1.9;p.oR=-.12;p.aL=-1.3;p.zL=.5;p.eL=-.5;p.aR=.75;p.zR=-.45;p.eR=-.15;p.hd=.1},
+ /* a foot on the bag and the ball held up where everybody can see it */
+ stomp(t,p){p.by=-.1;p.sp=.2;p.lR=-.95;p.kR=.2;p.lL=.3;p.kL=.45;p.aR=-2.5;p.eR=-.35;p.zR=-.15;p.aL=-.3;p.eL=-.6;p.zL=.25;p.hd=-.15},
  tagp(t,p){p.sp=.75;p.st=.5;p.aR=-1.3;p.eR=-.15;p.zR=.2;p.aL=-.4;p.eL=-1.0;p.lL=-.75;p.kL=.95;p.lR=.2;p.kR=.4;p.by=-.14;p.hd=.2},
  sign(t,p){p.by=-.06+Math.sin(t*2)*.006;p.sp=.85;p.hd=.75;p.lL=p.lR=-.42;p.kL=p.kR=.52;p.oL=.22;p.oR=-.22;p.aL=-.95;p.eL=-.15;p.zL=.12;p.aR=.75;p.eR=-1.45;p.zR=-.2},
  rub(t,p){const w=Math.sin(t*7)*.08;p.aL=-.9+w;p.aR=-.9-w;p.eL=p.eR=-1.5;p.zL=-.36;p.zR=.36;p.hd=-.3;p.sp=.08},

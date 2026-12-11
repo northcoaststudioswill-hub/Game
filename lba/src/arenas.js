@@ -189,6 +189,14 @@ sidelot(A){
  const win=(s,z,y,lit)=>{const x=s*(A.hw-.03);bx(g,x-.03,x+.03,y,y+1.3,z-.6,z+.6,mat(lit?'#ffe2a0':'#5a7898',lit?{e:'#ffcf70',ei:.9}:{sh:80}));bx(g,x-.05,x+.05,y-.06,y,z-.7,z+.7,'#f4f4f0');bx(g,x-.05,x+.05,y+1.3,y+1.36,z-.7,z+.7,'#f4f4f0');bx(g,x-.045,x+.045,y,y+1.3,z-.02,z+.02,'#f4f4f0');bx(g,x-.045,x+.045,y+.63,y+.67,z-.6,z+.6,'#f4f4f0');
   [-1,1].forEach(q=>bx(g,x-.04,x+.04,y-.04,y+1.34,z+q*.66-.04,z+q*.66+.04,'#f4f4f0'));if(lit)glow(g,x-s*.3,y+.6,z,2.6,'#ffcf70',.22)};
  win(-1,-3.4,1.25,true);win(-1,-7.6,1.25,false);win(-1,-5.5,3.6,false);win(1,-2.2,1.3,false);win(1,-6.2,1.3,true);win(1,-9.6,3.6,true);
+ /* Will, twenty-ninth pass: "The house is in play in the alley level write it on the walls." Painted on the siding of both, in house paint, by somebody who was not asked. */
+ {const paint=(side,z,y,w,h,l1,l2,col,edge)=>{const m=new T3.Mesh(new T3.PlaneGeometry(w,h),tmat(ctex(1024,Math.round(1024*h/w),(c,W,H)=>{c.clearRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+    let px=Math.round(H*.5);c.font='900 '+px+'px Impact,"Arial Black",sans-serif';const tw=c.measureText(l1).width;if(tw>W*.94){px=Math.floor(px*W*.94/tw);c.font='900 '+px+'px Impact,"Arial Black",sans-serif'}
+    c.lineWidth=px*.12;c.strokeStyle=edge;c.fillStyle=col;c.strokeText(l1,W/2,H*.36);c.fillText(l1,W/2,H*.36);
+    /* drips */for(let i=0;i<9;i++){const x=W*(.08+i*.105)+Math.sin(i*7)*18;c.fillRect(x,H*.36+px*.3,4,H*(.05+((i*37)%9)*.012))}
+    c.font='bold '+Math.round(H*.17)+'px "Comic Sans MS","Marker Felt",cursive';c.fillText(l2,W/2,H*.82)}),{tr:1}));
+   m.position.set(side*(A.hw-.035),y,z);m.rotation.y=-side*Math.PI/2;g.add(m)};
+  paint(-1,-5.6,.72,4.6,1.05,'THE HOUSE IS IN PLAY','off the siding = live ball.  L.B.A.','rgba(250,248,236,.96)','rgba(20,26,40,.6)');paint(1,-4.3,.74,4.2,1.0,'SO IS THIS ONE','ask the neighbour. (do not ask the neighbour.)','rgba(138,42,34,.95)','rgba(250,244,220,.7)')}
  /* the AC unit, the hose, the meter */
  const ac=grp(g,-4.6,0,-8.85);mk(gBox(),mat('#b8bcb8',{sh:20}),ac,0,.4,0,.78,.8,1.08);mk(gCyl(1,1,16),'#3a3a40',ac,0,.805,0,.32,.012,.32);for(let i=0;i<7;i++)mk(gBox(),'#8a8e8a',ac,.392,.14+i*.09,0,.01,.03,1.0);
  mk(gTor(.16),'#3a8a3a',g,-4.9,.5,-1.6,.26,.26,.26,0,1.5708,0);mk(gBox(),'#8a8a88',g,-4.95,.9,-1.6,.08,.12,.08);mk(gBox(),'#7a7a7e',g,-4.92,.8,-11.2,.14,.36,.3);

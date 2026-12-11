@@ -176,7 +176,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #bug .dia i{position:absolute;width:13px;height:13px;background:#28504a;border:2px solid var(--ink);transform:rotate(45deg)}#bug .dia i.on{background:var(--amber)}
 #bug .dia .b1{right:1px;top:13px}#bug .dia .b2{left:16px;top:0}#bug .dia .b3{left:1px;top:13px}
 #bug .cnt{display:grid;grid-template-columns:auto auto;gap:0 5px;align-content:center;padding:0 9px 0 2px;font-size:12px;font-family:var(--body);letter-spacing:.05em}
-.dots{display:flex;gap:3px;align-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:#28504a;border:1.5px solid var(--ink)}.dots i.on{background:#6ee06e}.dots.s i.on{background:#ffd23a}.dots.o i.on{background:var(--red)}
+.dots{display:flex;gap:3px;align-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:#28504a;border:1.5px solid var(--ink)}.dots i.on{background:#6ee06e}.dots.s i.on{background:#ffd23a}.dots.s i.x{display:none}.dots.s.x3 i.x{display:block;border-color:#ffd23a;box-shadow:0 0 6px #ffd23a}.dots.o i.on{background:var(--red)}
 #hype{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:clamp(110px,26vw,190px);display:flex;flex-direction:column;gap:3px}
 .hy{position:relative;height:16px;border:2.5px solid var(--ink);background:var(--navy);transform:skewX(-10deg)}.hy u{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff7a1a,var(--amber));width:0;transition:width .3s}
 .hy span{position:absolute;inset:0;font-size:11px;line-height:12px;text-align:center;letter-spacing:.12em;text-shadow:0 1px 0 #000}
@@ -321,7 +321,7 @@ body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index
  <div id="bug"><div class="tms"><div class="tm" id="tm0"><i></i><b></b><span>0</span></div><div class="tm" id="tm1"><i></i><b></b><span>0</span></div></div>
   <div class="mid"><span id="innA">▲</span><span id="innN">1</span></div>
   <div class="dia"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
-  <div class="cnt"><span>B</span><div class="dots b" id="dB"><i></i><i></i><i></i></div><span>S</span><div class="dots s" id="dS"><i></i><i></i></div><span>O</span><div class="dots o" id="dO"><i></i><i></i><i></i></div></div></div>
+  <div class="cnt"><span>B</span><div class="dots b" id="dB"><i></i><i></i><i></i></div><span>S</span><div class="dots s" id="dS"><i></i><i></i><i class="x"></i></div><span>O</span><div class="dots o" id="dO"><i></i><i></i><i></i></div></div></div>
  <div id="hype"><div class="hy" id="hy0"><u></u><span></span></div><div class="hy" id="hy1"><u></u><span></span></div><div class="hy" id="armb"><u></u><span></span></div></div>
  <button id="pause" aria-label="Pause" data-pad="START">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>

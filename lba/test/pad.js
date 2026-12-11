@@ -23,7 +23,7 @@ const {chromium}=require('playwright');const path=require('path');
  await stick(1,-.8,-.8);await frames(3);const aim=await p.evaluate(()=>[LBA.G.aim.x,LBA.G.aim.y,(LBA.G.zone.y0+LBA.G.zone.y1)/2]);ok(aim[0]<-.2&&aim[1]>aim[2]+.1,'pad 2 stick sets the spot ('+aim.map(v=>v.toFixed(2))+')');
  await press(0,A);ok(await p.evaluate(()=>LBA.G.phase==='select'),'pad 1 cannot start the windup while pad 2 pitches');
  await stick(1,0,0);await frames(2);await p.screenshot({path:out+'/pad-pitch.png'});
- await p.evaluate(()=>{window.__pads[1].buttons[1].pressed=true});await frames(3);await p.evaluate(()=>{window.__pads[1].buttons[1].pressed=false});ok(await p.evaluate(()=>LBA.G.phase==='windup'&&LBA.G.ptype==='hook'),'pad 2 B throws the hook and starts the windup');
+ await p.evaluate(()=>{window.__pads[1].buttons[1].pressed=true});await frames(3);await p.evaluate(()=>{window.__pads[1].buttons[1].pressed=false});ok(await p.evaluate(()=>LBA.G.phase==='windup'&&LBA.G.ptype===repOf(LBA.G.pitcher())[2]),'pad 2 B throws their third pitch and starts the windup');
  await W(()=>LBA.G.phase==='windup'&&LBA.G.meter>.8,8000);await press(1,A);ok(await W(()=>LBA.G.phase==='delivery'||LBA.G.phase==='flight',5000),'pad 2 lets go');
  // pad 1 bunts
  await W(()=>LBA.G.phase==='flight'&&LBA.G.u>.93,8000);await p.evaluate(()=>{const G=LBA.G;G.F.x=0;G.F.y=(G.zone.y0+G.zone.y1)/2;window.__pads[0].buttons[2].pressed=true});await frames(3);await p.evaluate(()=>{window.__pads[0].buttons[2].pressed=false});

@@ -3,9 +3,10 @@
    Laid out the way MVP Baseball 2005 lays a pad out: every pitch has its own button and the same press starts the windup, the stick puts it where you want it,
    the four face buttons are the four bases when the ball is in play. With two players the pitcher's target and pitch are not drawn, because the hitter is looking at the same screen. */
 const PB={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,BACK:8,START:9,UP:12,DOWN:13,LEFT:14,RIGHT:15};
-const PADPITCH=[[PB.A,'heat'],[PB.X,'float'],[PB.B,'hook'],[PB.Y,'sink'],[PB.LB,'screw'],[PB.RB,'change'],[PB.RT,'sig']];
-const PADHINT={pp:'STICK AIMS. A HEATER · X FLOATER · B HOOK · Y SINKER · LB SCREWBALL · RB CHANGEUP · RT SIGNATURE. ANY OF THEM AGAIN IN THE GREEN.',
- bp:'A SOFT · X AIMED · B POWER AS THE BALL REACHES THE PLATE. LB AND RB AIM IT. Y IS THE SUPER.',fd:'B FIRST · Y SECOND · X THIRD · A HOME. RT TAGS.',fds:'B FIRST · Y SECOND · X THIRD · A HOME: RUN IT THERE. RT CHASES THE RUNNER.',rp:'A SENDS EVERYBODY ONE MORE.'};
+/* A, X and B are the pitcher's three, in the order the buttons show them; Y or RT is the signature */
+const PADPITCH=[[PB.A,0],[PB.X,1],[PB.B,2],[PB.Y,3],[PB.RT,3]];
+const PADHINT={pp:'STICK AIMS. A, X AND B ARE THEIR THREE PITCHES · Y IS THE SIGNATURE. ANY OF THEM AGAIN IN THE GREEN.',
+ bp:'A SOFT · X DRAG · B POWER AS THE BALL REACHES THE PLATE. LB AND RB AIM IT. Y IS THE SUPER.',fd:'B FIRST · Y SECOND · X THIRD · A HOME. RT TAGS.',fds:'B FIRST · Y SECOND · X THIRD · A HOME: RUN IT THERE. RT CHASES THE RUNNER.',rp:'A SENDS EVERYBODY ONE MORE.'};
 Object.assign(UI,{
  pprev:{},padN:0,pf:null,pfKey:'',navT:0,
  pads(){const a=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[],o=[];for(const g of a)if(g&&g.connected&&g.buttons&&g.buttons.length>=10)o.push(g);return o},
@@ -46,7 +47,7 @@ Object.assign(UI,{
        /* with a hitter watching the same screen there is no target to see, so the stick is the spot itself: let go and it is down the middle */
        if(blind)G.setAim(lx*(Z.x+.2),cy-ly*(hy+.2));else if(lx||ly)G.setAim(G.aim.x+lx*dt*.95,G.aim.y-ly*dt*.95);
        if(ph==='windup'){if(PADPITCH.some(q=>hit(q[0])))G.release()}
-       else for(const q of PADPITCH)if(hit(q[0])){G.setPitch(q[1]);if(ph==='select'&&G.ptype===q[1])G.startWindup();break}}
+       else for(const q of PADPITCH)if(hit(q[0])){const pk=repOf(G.pitcher()).concat('sig')[q[1]];G.setPitch(pk);if(ph==='select'&&G.ptype===pk)G.startWindup();break}}
       else if(ph==='live'){const b=hit(PB.B)||edge('R')?1:hit(PB.Y)||edge('U')?2:hit(PB.X)||edge('L')?3:hit(PB.A)||edge('D')?4:0;if(b)this.fieldBtn(String(b));else if(hit(PB.RT)||hit(PB.RB)||hit(PB.LB)||hit(PB.LT))this.fieldBtn('tag')}}
      else if(G.off===T){
       if(ph==='live'){if(hit(PB.A)||hit(PB.RT))this.goBtn()}
