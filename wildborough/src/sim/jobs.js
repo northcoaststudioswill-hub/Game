@@ -23,6 +23,14 @@ export const JOBS = {
   windows: { name: 'Wash the windows', icon: '🪟', pay: 45, verb: 'Scrub the window', hits: 3, givers: ['teddy', 'fennel', 'bettina', 'marlo'], text: 'Three wipes a pane until it squeaks.' },
 };
 const JOB_IDS = Object.keys(JOBS);
+// thank-you letters from regulars: [jobs done for them, gift]
+const THANKS = [[3, ['money', 60]], [7, 'keepsake'], [12, ['money', 200]]];
+const KEEPSAKE = { hollis: 'stoneLantern', agnes: 'logBench', marlo: 'driftwoodArt', teddy: 'crateShelf', fennel: 'reedBasket', bettina: 'clayPlanter' };
+const THANK_LINES = [
+  (n) => `You've helped me out three times now and never once asked for more than the board said. Wildborough's lucky. A little extra, for the house fund. — ${n}`,
+  (n) => `Seven odd jobs! I made you something to say thank you properly. It's in the box with this note – find it a nice spot. — ${n}`,
+  (n) => `Twelve. I counted. Half the town thinks of you as the one to ask, and the other half just hasn't needed anything yet. Please take this. — ${n}`,
+];
 // [held prop, task pose, seconds the pose holds after each press]
 const TOOL = { paper: ['newspaper', 'toss', 0.9], sweep: ['broom', 'sweep', 1.6], water: ['wateringCan', 'pour', 1.6], windows: ['cloth', 'scrub', 1.4] };
 
@@ -42,7 +50,7 @@ export class Jobs {
     const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,246,216,1)'); gr.addColorStop(0.35, 'rgba(246,227,168,.8)'); gr.addColorStop(1, 'rgba(246,227,168,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
     this.gem = new THREE.OctahedronGeometry(0.16, 0); this.gemM = new THREE.MeshBasicMaterial({ color: '#F6C445' });
     this.glint = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
-    game.bus.on('newDay', () => { for (const s of [0, 1]) if (this.active[s]) this.drop(s, true); });
+    game.bus.on('newDay', () => { for (const s of [0, 1]) if (this.active[s]) this.drop(s, true); this.deliver(); });
   }
   get data() { const st = this.game.state, d = st.jobs || (st.jobs = {}); if (d.day !== st.day) { d.day = st.day; d.done = {}; } d.done = d.done || {}; d.total = d.total || 0; d.earned = d.earned || 0; return d; }
   today() {
@@ -126,6 +134,20 @@ export class Jobs {
     g.addFunds(def.pay, `${def.name} for ${NPC_NAME[J.giver] || J.giver}`); g.npcs.befriend(J.giver, p.slot, 0.8);
     g.banner(p, `${def.icon} ${def.name} – done!`, `${NPC_NAME[J.giver] || J.giver} says thank you · +${fmtMoney(def.pay)}`);
     p.anim.play('celebrate', 1.2); if (g.cozy) g.cozy.tick('job');
+    // whoever asked waves from wherever they are, if they can see you
+    const n = g.npcs.list.find((q) => q.id === J.giver);
+    if (n && n.visible && n.loc === 'world' && !n.talkingTo && Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < 30) { try { n.anim.play('wave', 1.6); n.ch.face.expression = 'happy'; n.exprT = 2; } catch (e) { /* no anim */ } }
+    // regulars: help the same neighbour often enough and a thank-you letter turns up the next morning
+    d.by = d.by || {}; const c = d.by[J.giver] = (d.by[J.giver] || 0) + 1, tier = THANKS.findIndex(([at]) => at === c);
+    if (tier >= 0) { d.post = d.post || []; d.post.push({ giver: J.giver, tier }); g.toast(p, `✉️ ${NPC_NAME[J.giver]} has something to say – check the mailbox tomorrow.`); }
+  }
+  deliver() {
+    const g = this.game, st = g.state.jobs; if (!st || !st.post || !st.post.length || !g.mail) return;
+    for (const { giver, tier } of st.post) {
+      const n = NPC_NAME[giver] || giver, gift = THANKS[tier][1] === 'keepsake' ? ['furn', KEEPSAKE[giver] || 'clayVase'] : THANKS[tier][1];
+      g.mail.send({ from: (NPCS.find((q) => q.id === giver) || { name: n }).name, npc: giver, subject: 'Thank you, neighbour', text: THANK_LINES[tier](n), gift });
+    }
+    st.post = [];
   }
   drop(slot, quiet) { const J = this.active[slot]; if (!J) return; for (const s of J.spots) { this.marks.remove(s.spr); if (s.pile) this.marks.remove(s.pile); } delete this.active[slot]; const p = this.game.players[slot]; if (p && !quiet) p.rec.pin = null; }
   update(dt) { this.t += dt; this.pinT = (this.pinT || 0) - dt; if (this.pinT <= 0) { this.pinT = 2; for (const slot of Object.keys(this.active)) { const p = this.game.players[slot]; if (p && p.loc === 'world') this.pin(p); } } for (const J of Object.values(this.active)) for (const s of J.spots) if (!s.done) { s.spr.rotation.y = this.t * 2; s.spr.position.y = s.y + 1.2 + Math.sin(this.t * 2.5 + s.x) * 0.12; } }

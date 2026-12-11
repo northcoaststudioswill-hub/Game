@@ -512,6 +512,16 @@ without pausing the other. One simulation runs the whole world.
   Moving puts the tool away. Getting up from the wheel or the sand stops that activity cleanly: the clay goes
   back in your bag, and the castle stays half-built. The kite prompt only appears after you've stood still for a
   moment somewhere open, and **🪁 Fly your kite** is also in the emote menu, which explains why when you can't.
+* **Company while you play:**
+  * Your companion pet settles beside you for anything slow you're doing: sitting at the pottery wheel, building
+    a sandcastle, painting, flying a kite or fishing. Twenty seconds of keeping you company earns a little bond,
+    once a day.
+  * Residents out and about (`sim/onlookers.js`) wander over to watch your kite, your painting or your
+    sandcastle. They stand off to one side, react with little bubbles, and applaud when you finish, earning a
+    touch of friendship once a day each.
+  * Odd-job regulars: whoever asked waves when the job's done. Help the same neighbour 3, 7 or 12 times and a
+    thank-you letter arrives the next morning. It brings ◈60, then a hand-made keepsake for the house (a stone
+    lantern, log bench, crate shelves and so on), then ◈200.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -527,7 +537,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), crafting (materials + DIY), projects (town projects board), galleries (museum donations), market (Market Day stall), pastimes (kites, sandcastles, painting), onlookers (residents who watch), jobs (Help Wanted odd jobs), cottage (beehives + pottery), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

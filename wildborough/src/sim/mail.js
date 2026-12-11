@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
+import { FURNITURE } from './homedecor.js';
 import { M } from '../render/materials.js';
 import { part, group, cyl, roundedBox } from '../gen/geo.js';
 import { fmtMoney } from '../core/util.js';
@@ -76,7 +77,7 @@ export class Mail {
     if (gift) lines.push(gift[0] === 'money' ? 'A little something for the house fund.' : 'I\'ve tucked something in for you.');
     return { from: d.name, npc: d.id, subject: `Dear ${who}`, text: lines.join(' ') + ` — ${first}`, gift };
   }
-  giftLabel(gf) { return gf[0] === 'money' ? fmtMoney(gf[1]) : `${gf[1]}× ${ITEMS[gf[0]] ? ITEMS[gf[0]].name : gf[0]}`; }
+  giftLabel(gf) { if (gf[0] === 'furn') { return `${FURNITURE[gf[1]] ? FURNITURE[gf[1]].name : 'a keepsake'} (to storage)`; } return gf[0] === 'money' ? fmtMoney(gf[1]) : `${gf[1]}× ${ITEMS[gf[0]] ? ITEMS[gf[0]].name : gf[0]}`; }
   open(p, sel = 0) {
     const g = this.game, st = this.st;
     if (!st.box.length) { g.toast(p, 'The mailbox is empty. Residents who like you write now and then.'); return; }
@@ -96,6 +97,7 @@ export class Mail {
   claim(p, m) {
     const g = this.game; if (m.claimed) return; m.claimed = true;
     if (m.gift[0] === 'money') g.addFunds(m.gift[1], `Gift from ${m.from.split(' ')[0]}`);
+    else if (m.gift[0] === 'furn') { const st = g.homeDecor.data.stored; st[m.gift[1]] = (st[m.gift[1]] || 0) + 1; g.toast(p, `🎁 ${this.giftLabel(m.gift)} – hang on to it, or place it from the decorate menu.`); }
     else { p.give(m.gift[0], m.gift[1]); g.toast(p, `+${this.giftLabel(m.gift)}`); }
     g.audio.sfx('coin', p.pos); this.read(p, m);
   }

@@ -471,7 +471,10 @@ export class Pets {
     if (p.agil) { this.game.park.agility.drive(p, o, dt); return; }
     if (p.show) { this.game.park.band.drivePet(p, dt); return; }
     // settling beside you when you sit, and coming back to life when you get up
-    const seated = (o.emote === 'bench' || o.emote === 'sit' || o.emote === 'swing') && same && d < 16 && r.mode !== 'stay';
+    // …or settle in for anything slow you're doing: the wheel, a sandcastle, the easel, a kite, a fishing line
+    const pt = g.pastimes, busyStill = o.emote === 'kneel' || o.emote === 'stool' || !!o.fishing || !!(pt && (pt.paint[o.slot] || pt.kites[o.slot]));
+    const seated = (o.emote === 'bench' || o.emote === 'sit' || o.emote === 'swing' || busyStill) && same && d < 16 && r.mode !== 'stay';
+    if (seated && busyStill && p.settle) { p.keepT = (p.keepT || 0) + dt; if (p.keepT > 20 && this.daily(r, 'keepco', o.slot)) { this.addBond(p, o.slot, 0.3); g.toast(o, `${r.look.kind === 'cat' ? '🐈' : '🐕'} ${r.name} kept you company. +bond`); } } else if (!seated) p.keepT = 0;
     if (p.settle && !seated) { p.settle = false; p.goal = null; p.state = 'happy'; p.stateT = 0.9; if (!cat && Math.random() < 0.5) this.voice('dog', p.pos, 0.4, true); }
     else if (seated && !p.settle && !p.goal && !p.task && !p.loot && !(BUSY.has(p.state) && p.stateT > 0 && p.state !== 'idle')) {
       p.settle = true; const side = r.id % 2 ? 1 : -1, b = o.yaw + side * 1.45;
