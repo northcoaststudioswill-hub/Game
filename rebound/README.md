@@ -27,6 +27,15 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Flashy dunks and a dribble that sits in the hand (Dec 11 2026).** Dunks: the jump now steers the slam
+  hand over the rim (and, while hanging, onto its front edge), so the ball is carried above the rim and
+  thrown down through it instead of teleporting up from shoulder height. Every named dunk (Y near the rim)
+  trails sparks off the ball on the way up, and the slam gets a gold burst and a short slow-motion beat. A
+  new one, the Turbine 360: a windmill with a full spin. Dribbling: the hand turns palm down with the
+  fingers forward and cupped, and the ball comes up to the finger pads at the top of each bounce instead of
+  rising into the side of a fist. It squashes a little on the floor, and a crossover hands it to the other
+  hand without a hitch. `qa/bots/hoopfeel.txt` now has 12 checks (pads on the ball, palm down, ball over
+  the rim at the slam, the slow-mo beat).
 - **Idle, skating and hoops body language (Dec 11 2026).** Idle: every so often Kip glances at someone
   nearby (a story character or a local), head, neck and chest turning and the eyes going there, or with
   nobody about now and then at the camera. Skating: fast, his ears stream back and flutter in the wind; the

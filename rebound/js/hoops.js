@@ -48,7 +48,7 @@ const MOVES = {
 };
 const SIDE = ['cross', 'tween', 'behind', 'inout', 'killer', 'shammgod'], BACK = ['stepback', 'snatch', 'moonwalk'], DIAG = ['spin', 'halfspin'];
 const DUNKS = [['twohand', 'Two-Hand Tax Return'], ['tomahawk', 'Tomahawk Missile'], ['windmill', 'Wind Turbine'], ['cradle', 'Rock The Cradle'], ['clutch', 'Double Dip'],
-  ['three60', '360 No-Scope'], ['scratch', 'Back Scratcher'], ['gavel', 'The Gavel'], ['squat', 'Rim Squatter'], ['legs', 'The Loophole']];
+  ['three60', '360 No-Scope'], ['scratch', 'Back Scratcher'], ['gavel', 'The Gavel'], ['squat', 'Rim Squatter'], ['legs', 'The Loophole'], ['wind360', 'Turbine 360']];
 // the basic packages: what the skill stick's push to the rim gets, picked by how he comes in
 const BASIC = { onehand: 'One-Hand Flush', cock: 'Cocked Back', hammer: 'Sledgehammer', twohand: 'Two-Hand Tax Return', hangtwo: 'Hang Time', lean: 'Lay It Sideways', reverse: 'Back Door Jam', tip: 'Flush' };
 // flick the skill stick on the way up and he changes his mind in the air
@@ -354,7 +354,7 @@ export class Hoops {
         const base = H.z > HOOP.z - 0.9 && Math.abs(H.x - HOOP.x) > 1.0, n = (H.basicI = (H.basicI || 0) + 1);
         f.style = via === 'oop' ? (n % 2 ? 'twohand' : 'cock') : base ? 'reverse' : Math.abs(lat) > 0.6 && sp > 2 ? 'lean' : sp > 5.6 ? 'hammer' : sp > 3.8 ? (n % 2 ? 'cock' : 'onehand') : sp < 2.4 ? (n % 2 ? 'hangtwo' : 'twohand') : 'onehand';
         f.name = (via === 'oop' ? 'Off The Glass: ' : '') + BASIC[f.style];
-      } else { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; }
+      } else { const D = DUNKS[H.dunkI++ % DUNKS.length]; f.style = D[0]; f.name = D[1]; f.flashy = true; }
       f.dur = f.style === 'squat' || f.style === 'clutch' ? 1.45 : 1.3; f.peak = 1.72;
     }
     else { const L = LAYUPS[H.layI++ % LAYUPS.length]; f.kind = L[0]; f.name = L[1]; f.dur = f.kind === 'hang' || f.kind === 'under' ? 1.05 : 0.9; f.peak = 0.95; if (Math.abs(lat) > 0.55) { f.euro = Math.sign(lat); f.kind = 'lay'; f.name = 'Euro Step'; } }
@@ -376,12 +376,28 @@ export class Hoops {
       if (f.oop && B.state !== 'held' && u > 0.42) { B.state = 'held'; B.t = 0; this.thump(0.3); }
       // gather (0..0.2), up (to 0.72: the slam), hang on the rim (to 0.88), drop
       const up = clamp((u - 0.2) / 0.52, 0, 1), k = smooth(clamp(u / 0.72, 0, 1));
-      H.x = lerp(f.x0, f.x1, k); H.z = lerp(f.z0, f.z1, k);
-      H.y = u < 0.72 ? Math.sin(up * Math.PI / 2) * f.peak : u < 0.88 ? f.peak - 0.12 : (f.peak - 0.12) * (1 - smooth((u - 0.88) / 0.12));
-      H.face = f.style === 'three60' && u > 0.2 && u < 0.72 ? f.yaw + up * Math.PI * 2 : dampAngle(H.face, f.style === 'reverse' && u > 0.15 && u < 0.9 ? f.yaw + Math.PI : f.yaw, f.style === 'reverse' ? 9 : 18, dt);
+      // reach: whatever the arms are doing in this dunk, steer the flight so the slamming hand (with the ball)
+      // arrives over the rim at the slam and grabs its front edge while he hangs. Measured off the hand each
+      // frame, so every style, with Kip's short arms, really gets there (it used to stop 30-50 cm under the
+      // rim and the ball jumped into the hoop by itself)
+      const c = f.c || (f.c = [0, 0, 0]), hs = this.slamHand(f), wR = u < 0.72 ? smooth(clamp((u - 0.28) / 0.36, 0, 1)) : u < 0.88 ? 1 : 0;
+      if (wR > 0 && this.g.kip) {
+        const hp = this.handPos(V3(), hs[0]); if (hs[1]) hp.lerp(this.handPos(V3(), hs[1]), 0.5);
+        const ux = Math.sin(f.yaw), uz = Math.cos(f.yaw), pre = u < 0.72;
+        // over the rim with the ball (the ball rides ~5 cm under the wrist), then the wrist on the front of the rim
+        const want = pre ? V3(HOOP.x - ux * 0.06, HOOP.y + 0.2, HOOP.z - uz * 0.06) : V3(HOOP.x - ux * RIM_R, HOOP.y + 0.04, HOOP.z - uz * RIM_R);
+        const r = Math.min(1, (u > 0.6 ? 22 : 12) * dt) * wR;
+        c[0] = clamp(c[0] + (want.x - hp.x) * r, -0.7, 0.7); c[1] = clamp(c[1] + (want.y - hp.y) * r, -0.3, 1.1); c[2] = clamp(c[2] + (want.z - hp.z) * r, -0.7, 0.7);
+      } else if (u >= 0.88) { const d = Math.exp(-7 * dt); c[1] *= d; }
+      H.x = lerp(f.x0, f.x1, k) + c[0]; H.z = lerp(f.z0, f.z1, k) + c[2];
+      H.y = (u < 0.72 ? Math.sin(up * Math.PI / 2) * f.peak : u < 0.88 ? f.peak - 0.12 : (f.peak - 0.12) * (1 - smooth((u - 0.88) / 0.12))) + c[1] * (u < 0.88 ? 1 : 1 - smooth((u - 0.88) / 0.12));
+      // the flashy ones trail sparks off the ball on the way up
+      if (f.flashy && u > 0.3 && u < 0.72 && Math.random() < 0.6) g.fx?.sparks?.(B.pos, V3(0, 1, 0), 1);
+      H.face = (f.style === 'three60' || f.style === 'wind360') && u > 0.2 && u < 0.72 ? f.yaw + up * Math.PI * 2 : dampAngle(H.face, f.style === 'reverse' && u > 0.15 && u < 0.9 ? f.yaw + Math.PI : f.yaw, f.style === 'reverse' ? 9 : 18, dt);
       f.onRim = u > 0.72 && u < 0.88;
       if (!f.released && u >= 0.72) {
         f.released = true; B.pos.set(HOOP.x, HOOP.y + 0.05, HOOP.z); this.score(true, 2, false, 'dunk'); B.state = 'through'; B.t = 0; B.vel.set(0, -4.2, 0); B.made = true;
+        if (f.flashy || f.mod) { g.slowBeat = 0.55; g.fx?.burst?.(HOOP.clone(), 0xffe14a, 22, 6); } // the slam hangs in slow motion for a beat
         this.judge(f); this.moxMood('dizzy', 1.2);
         this.rimT = 0.5; this.netT = 0.8; g.fx?.addShake?.(0.35); g.fx?.burst?.(HOOP.clone(), 0xff8a1f, 14);
         g.audio.noise(0.25, 160, 0.4, 'lowpass'); g.audio.tone(420, 300, 0.25, 'square', 0.08);
@@ -572,8 +588,22 @@ export class Hoops {
     k.ctx.curlR = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'R') ? 0.25 : 0.45;
     k.ctx.curlL = ballIn && (H.st === 'shoot' || H.st === 'finish' || H.hand === 'L') ? 0.25 : 0.45;
     k.ctx.hshape = this.handShape(H, B, ballIn);
+    // dribbling: the dribbling palm turns face down over the ball (eased in and out by the rig)
+    k.ctx.palmDown = B.state === 'held' && H.st === 'free' ? H.hand : (H.st === 'move' && H.mv && !H.mv.m.spin ? H.hand : null);
     k.ctx.smile = H.st === 'celeb' ? 1 : 0.6; k.ctx.mouth = H.st === 'celeb' || (H.st === 'finish' && H.fin?.dunk && H.fin.u > 0.6) ? 0.7 : 0;
     k.ctx.brow = H.st === 'shoot' ? 0.4 : 0;
+  }
+  // which hand slams in this dunk ([hand, other hand too for two-handers])
+  slamHand(f) {
+    if (/^(twohand|hangtwo|squat|clutch|reverse)$/.test(f.style)) return ['R', 'L'];
+    if (f.style === 'legs') return [f.u > 0.4 ? 'L' : 'R'];
+    return ['R'];
+  }
+  // where the ball sits under a dribbling hand: just under the finger pads (the palm faces down: Kip.palmDown)
+  padBall(s, out = V3()) {
+    const K = this.g.kip, fg = K.fingers[s]; out.set(0, 0, 0); const v = V3();
+    for (let i = 0; i < 3; i++) { out.add(fg[i].b[1].getWorldPosition(v)); }
+    out.multiplyScalar(1 / 3); out.y -= BALL_R + 0.01; return out;
   }
   // hand shapes for the moment: [R, L] (null keeps the ball cradle or the loose default)
   handShape(H, B, ballIn) {
@@ -584,6 +614,7 @@ export class Hoops {
     if (H.st === 'float' && H.fl?.released) return { R: 'flat', L: 'open' };
     if ((H.st === 'catch' || H.st === 'pick') && !ballIn) return { R: 'open', L: 'open' };
     if (B.state !== 'held' && H.sp > 0.4) return { R: 'loose', L: 'loose' };
+    if (B.state === 'held' && H.st === 'free') return H.hand === 'R' ? { R: 'cup', L: 'loose' } : { L: 'cup', R: 'loose' }; // dribbling: an open, cupped hand on top of the ball
     return null;
   }
   animHoop(dt) {
@@ -679,17 +710,20 @@ export class Hoops {
           B.pos.copy(v < 0.5 ? a.lerp(mid, smooth(v * 2)) : mid.lerp(b, smooth((v - 0.5) * 2)));
           if (Math.abs(v - 0.5) < 0.04) this.thump(0.4);
         } else if (mv.m.spin) B.pos.copy(palm(mv.from)).add(V3(0, 0.05, 0));
-        else this.dribble(dt, palm(H.hand), true);
+        else this.dribble(dt, this.padBall(H.hand), true);
       } else if (H.st === 'celeb') { B.pos.copy(palm('L')); B.pos.y += 0.05; }
-      else this.dribble(dt, palm(H.hand), false);
+      else this.dribble(dt, this.padBall(H.hand), false);
     }
     if (B.state === 'rack' && H?.game) { const r = RACKS[Math.min(4, H.game.rack)]; B.pos.set(r.x, 0.62 + BALL_R, r.z).add(this.rackOff(r)); }
     m.position.copy(B.pos);
+    // squashes a touch where it hits the floor
+    const sq = clamp((BALL_R * 1.25 - B.pos.y) / (BALL_R * 0.25), 0, 1) * (B.state === 'held' || B.state === 'through' || B.state === 'free' ? 1 : 0);
+    m.scale.set(1 + 0.1 * sq, 1 - 0.16 * sq, 1 + 0.1 * sq); if (sq > 0) m.position.y -= 0.016 * sq;
     if (B.state !== 'rest') { m.rotation.x += dt * (B.state === 'held' ? 6 : 9); m.rotation.z += dt * 2; }
     this.shadow.position.set(B.pos.x, 0.02, B.pos.z); const s = clamp(1.4 - B.pos.y * 0.25, 0.4, 1.3); this.shadow.scale.set(s, s, s);
   }
   // the dribble: a little clock, hand to floor to hand; quicker on the run
-  dribble(dt, palm, inMove) {
+  dribble(dt, palm, inMove) { // palm: where the ball meets the hand (padBall)
     const H = this.on, B = this.ball, sp = H.sp, T = sp > 4.5 ? 0.36 : sp > 1 ? 0.42 : 0.5;
     const u0 = this.dribU ?? 0; this.dribU = (u0 + dt / T) % 1;
     const u = this.dribU, fx = Math.sin(H.face), fz = Math.cos(H.face), lat = H.hand === 'R' ? -1 : 1;
@@ -701,9 +735,9 @@ export class Hoops {
     let fl = V3(palm.x + fx * (0.1 + sp * 0.12), BALL_R, palm.z + fz * (0.1 + sp * 0.12));
     if (!still) this.xo = 0;
     if (this.xo) {
-      const other = H.hand === 'R' ? 'L' : 'R', o = this.handPos(V3(), other);
+      const other = H.hand === 'R' ? 'L' : 'R', o = this.padBall(other);
       fl = V3((palm.x + o.x) / 2 + fx * 0.28, BALL_R, (palm.z + o.z) / 2 + fz * 0.28);
-      if (u >= 0.5 && this.xo === 1) { this.xo = 2; H.hand = other; this.stillT = 0; } // then a few plain dribbles before the next // on the floor: it's the other hand's now
+      if (u >= 0.5 && this.xo === 1) { this.xo = 2; H.hand = other; this.stillT = 0; palm = o; } // then a few plain dribbles before the next // on the floor: it's the other hand's now
     }
     const h = Math.abs(Math.cos(Math.PI * u)); // 1 at the hand, 0 on the floor
     B.pos.copy(fl).lerp(palm, Math.pow(h, 0.75));

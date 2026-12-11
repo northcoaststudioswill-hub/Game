@@ -169,7 +169,7 @@ class Pose {
 const HANDCH = ['curl', 'thumb', 'point', 'spread'];
 const HAND = {
   relaxed: [0.25, 0, 0, 0.1], open: [-0.05, -0.45, 0, 0.75], flat: [-0.1, -0.15, 0, 0.1], fist: [1, 0.45, 0, 0],
-  grip: [0.72, 0.5, 0, 0], point: [1, 0.35, 1, 0], thumbsUp: [1, -0.9, 0, 0], loose: [0.55, 0.15, 0, 0.05], claw: [0.45, -0.2, 0, 0.8],
+  grip: [0.72, 0.5, 0, 0], cup: [0.18, -0.25, 0, 0.6], point: [1, 0.35, 1, 0], thumbsUp: [1, -0.9, 0, 0], loose: [0.55, 0.15, 0, 0.05], claw: [0.45, -0.2, 0, 0.8],
 };
 
 // ---------- clips: functions (pose, t, ctx) ----------
@@ -181,7 +181,7 @@ const GRAB_HAND = {
   Stalefish: { s: 'R', x: 0.13, y: -0.03, z: -0.12 }, Nosegrab: { s: 'L', x: 0, y: 0, z: 0.34 }, Tailgrab: { s: 'R', x: 0, y: 0, z: -0.35 },
 };
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _t = new THREE.Vector3(), _h = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0);
-const _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
+const _Y = new THREE.Vector3(0, 1, 0), _eu = new THREE.Euler(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
 function basePose(p) {
   p.sym('arm', 0.1, 0, -0.25).sym('fore', -0.35, 0, 0).sym('thigh', 0, 0, 0.03).s('smile', 0.4).s('lid', 0);
   return p;
@@ -958,6 +958,7 @@ export class Kip {
     const k = clamp(s, 0.6, 1.5);
     this.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
     this.followThrough(dt);
+    this.palmDown(dt);
     this.eyes2(dt, P);
     this.pushIK();
     this.grabIK();
@@ -985,6 +986,31 @@ export class Kip {
       const ox = f.x.update(dt), oz = f.z.update(dt), op = f.o.update(dt);
       if (Math.abs(ox) + Math.abs(oz) > 1e-4) hand.quaternion.multiply(_qd.setFromEuler(_eu.set(ox, 0, oz)));
       if (op > 0.005) for (const fg of this.fingers[s]) { fg.b[1].quaternion.multiply(_qd.setFromAxisAngle(_X, -op)); fg.b[2].quaternion.multiply(_qd.setFromAxisAngle(_X, -op * 0.7)); }
+    }
+  }
+  // dribbling (ctx.palmDown = 'L' | 'R'): turn that hand so its palm (the finger pads: hand -z) faces the floor,
+  // eased in and out; at most ~110 deg of wrist turn
+  palmDown(dt) {
+    const pdw = this.pdw || (this.pdw = { L: 0, R: 0 });
+    for (const s of ['L', 'R']) {
+      pdw[s] = damp(pdw[s], this.ctx.palmDown === s ? 1 : 0, 10, dt);
+      if (pdw[s] < 0.01) continue;
+      const hand = this.bones['hand' + s]; this.root.updateMatrixWorld(true);
+      const hw = hand.getWorldQuaternion(_qf), n = _a.set(0, 0, -1).applyQuaternion(hw);
+      const turn = _qd.setFromUnitVectors(n, _b.set(0, -1, 0));
+      const ang = 2 * Math.acos(clamp(turn.w, -1, 1)); if (ang > 1.9) turn.slerp(_qe.identity(), 1 - 1.9 / ang);
+      _qe.identity().slerp(turn, pdw[s]);
+      const want = _qe.multiply(hw), pw = hand.parent.getWorldQuaternion(_qb);
+      hand.quaternion.copy(pw.invert().multiply(want)); hand.updateMatrixWorld(true);
+      // and the fingers point forward over the ball (a touch outward), not off to the side
+      const m = this.fingers[s][1].b, f = _a.subVectors(m[2].getWorldPosition(_t), m[0].getWorldPosition(_h)); f.y = 0;
+      const fw = _b.set(0, 0, 1).applyQuaternion(this.root.getWorldQuaternion(_qc)); fw.y = 0;
+      if (f.lengthSq() > 1e-6 && fw.lengthSq() > 1e-6) {
+        f.normalize(); fw.normalize(); fw.applyAxisAngle(_Y, s === 'L' ? 0.35 : -0.35);
+        const yaw = Math.atan2(f.x * fw.z - f.z * fw.x, f.dot(fw)) * -1 * pdw[s];
+        const hw2 = hand.getWorldQuaternion(_qf), tw = _qd.setFromAxisAngle(_Y, yaw).multiply(hw2), pw2 = hand.parent.getWorldQuaternion(_qb);
+        hand.quaternion.copy(pw2.invert().multiply(tw)); hand.updateMatrixWorld(true);
+      }
     }
   }
   // eyes: quick darts to a new spot every second or two (a saccade), held between; they lead a head turn

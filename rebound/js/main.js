@@ -662,6 +662,8 @@ class Game {
     const p = this.player;
     // FOCUS: the world runs at half speed while Kip burns HYPE (js/player.js)
     if (p.slowmo && this.state === 'play') dt *= 0.5;
+    // a big moment (a flashy dunk's slam) holds the world in slow motion for a beat, then eases back
+    if (this.slowBeat > 0) { const real = dt; dt *= 0.3 + 0.7 * (1 - Math.min(1, this.slowBeat / 0.25)); this.slowBeat -= real; }
     document.body.classList.toggle('focus', !!p.slowmo);
     this.celebrateT = Math.max(0, this.celebrateT - dt);
     if (this.playground.building) {

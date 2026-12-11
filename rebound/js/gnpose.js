@@ -236,7 +236,7 @@ export function poseOfRaw(anim, t, o) {
         S_('shR', slam ? -1.95 : -3.15, 0, 0.05); S_('elR', slam ? -0.15 : -0.3); S_('wrR', slam ? -1.0 : 0.5); S_('shL', -0.55, 0, 0.85); S_('elL', -0.75); S_('chest', slam ? 0.3 : -0.3, slam ? 0 : 0.2, 0); }
       else if (st === 'cock') {      // basic, with lift: ball cocked behind the ear, chest open, then thrown
         S_('shR', slam ? -1.9 : -3.35, 0, -0.3); S_('elR', slam ? -0.12 : -1.5); S_('wrR', slam ? -1.0 : 0.7); S_('shL', -0.9, 0, 0.7); S_('elL', -1.2); if (!slam) { S_('spine', -0.26); S_('chest', -0.38, 0.22, 0); } p.rate = 26; }
-      else if (st === 'windmill') { const a = slam ? -1.95 : (0.4 - u / 0.72 * 4.4); S_('shR', a, 0, -0.1); S_('elR', -0.1); S_('wrR', slam ? -0.9 : 0); S_('shL', -0.6, 0, 0.75); S_('elL', -0.8); p.rate = 30; }
+      else if (st === 'windmill' || st === 'wind360') { const a = slam ? -1.95 : (0.4 - u / 0.72 * 4.4); S_('shR', a, 0, -0.1); S_('elR', -0.1); S_('wrR', slam ? -0.9 : 0); S_('shL', -0.6, 0, 0.75); S_('elL', -0.8); p.rate = 30; }
       else if (st === 'contact') {   // posterizer: ball cocked way back, forearm into the defender's chest, then through
         S_('shR', slam ? -1.8 : -3.7, 0, -0.08); S_('elR', slam ? -0.1 : -1.45); S_('wrR', slam ? -1.0 : 0.6); S_('shL', -1.35, 0, 0.45); S_('elL', -1.85); S_('wrL', 0.2);
         S_('spine', slam ? 0.38 : 0.1); S_('chest', slam ? 0.4 : 0.08); S_('neck', slam ? 0.1 : -0.45); p.rate = 26;

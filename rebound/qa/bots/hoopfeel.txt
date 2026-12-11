@@ -2,7 +2,9 @@
 // stick, Kip crosses it over in place every few dribbles (the bounce lands between his feet, the other hand
 // takes it, the ball never jumps); the hand on the ball cradles it, fingers spread; after the release of a
 // jumper the shooting hand goes flat in the follow-through; each celebration has its own hands (a point for
-// "shh", fists for the flex, open for the shrug).
+// "shh", fists for the flex, open for the shrug). The dribbling hand is palm down with its finger pads on top of
+// the ball at the top of each bounce; a flashy dunk carries the slam hand and the ball over the rim (not a
+// teleport from below it) and gets a slow-motion beat at the slam.
 return (async()=>{
 const g=game,P=g.player,H=g.hoops,K=g.kip,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
@@ -14,7 +16,7 @@ ok(H.on?.mode==='open' && H.ball.state==='held', `hooping with the ball (${H.on?
 let swaps=0, last=H.on.hand, jump=0; const p0=H.ball.pos.clone();
 for(let i=0;i<60*10;i++){ T.frame({}); if(H.on.hand!==last){ swaps++; last=H.on.hand; } jump=Math.max(jump,H.ball.pos.distanceTo(p0)); p0.copy(H.ball.pos); }
 ok(swaps>=2, `stood with the ball, he crosses it over in place (${swaps} times in 10 s)`);
-ok(jump<0.2, `the ball never jumps between frames (largest step ${(jump*100).toFixed(0)} cm)`);
+ok(jump<0.15, `the ball never jumps between frames (largest step ${(jump*100).toFixed(0)} cm)`);
 // 2. moving: no idle crossovers while dribbling on the run
 let mv=0; last=H.on.hand; for(let i=0;i<120;i++){ T.frame({lx:1}); if(H.on.hand!==last){ mv++; last=H.on.hand; } }
 ok(mv===0, `on the move the hand stays put unless he calls a move (${mv} switches)`);
@@ -31,5 +33,19 @@ const shh=cel('shh'), flex=cel('flexdown'), shrug=cel('shrug');
 ok(shh?.R==='point' && flex?.R==='fist' && flex?.L==='fist' && shrug?.R==='open', `celebration hands: shh ${shh?.R}, flex ${flex?.R}/${flex?.L}, shrug ${shrug?.R}`);
 cel('shh'); for(let i=0;i<20;i++) T.frame({}); const pt=K.handS.R[2];
 ok(pt>0.8, `"shh": the index finger is up (point ${pt.toFixed(2)})`);
+// 6. dribbling: palm down, finger pads on the ball at the top of the bounce
+H.on.x=38; H.on.z=29; H.on.st='free'; H.give(); for(let i=0;i<40;i++) T.frame({});
+let topGap=1, palmY=0, V=P.pos.constructor;
+for(let i=0;i<90;i++){ T.frame({}); const s=H.on.hand, bp=H.ball.pos; if(H.dribU>0.8||H.dribU<0.08){ const d=K.bones[`fing${s}1_3`].localToWorld(new V(0,-0.05,0)).distanceTo(bp)-0.12; topGap=Math.min(topGap,Math.abs(d)); const h=K.bones['hand'+s], q=h.getWorldQuaternion(new K.root.quaternion.constructor()); palmY=Math.min(palmY,new V(0,0,-1).applyQuaternion(q).y); } }
+ok(topGap<0.05, `at the top of the bounce the middle finger's pad is on the ball (${(topGap*100).toFixed(1)} cm)`);
+ok(palmY<-0.8, `the dribbling palm faces the floor (palm normal y ${palmY.toFixed(2)})`);
+// 7. a flashy dunk: the ball goes over the rim at the slam, and the slam gets a slow-motion beat
+let slamY=0, beat=0;
+H.on.x=38; H.on.z=31.6; H.on.vx=H.on.vz=0; H.on.st='free'; H.on.face=0; H.give(); for(let i=0;i<10;i++) T.frame({});
+H.startFinish(3.0, 5, {x:0,z:1}, 'button'); H.on.fin.style='windmill';
+for(let i=0;i<240 && H.on.st==='finish';i++){ T.frame({}); const f=H.on.fin; if(!f) break; if(f.u>0.6 && f.u<0.72) slamY=Math.max(slamY,H.ball.pos.y); beat=Math.max(beat,g.slowBeat||0); }
+ok(slamY>3.05, `the windmill carries the ball over the rim before the slam (ball ${slamY.toFixed(2)} m, rim 3.05)`);
+ok(beat>0.3, `a flashy dunk gets a slow-motion beat at the slam (${beat.toFixed(2)} s)`);
+for(let i=0;i<120;i++) T.frame({});
 H.on.st='free'; T.set('Y',true); T.frame({}); T.set('Y',false); for(let i=0;i<20;i++) T.frame({});
 return out; })();
