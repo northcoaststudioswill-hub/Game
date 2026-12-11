@@ -27,6 +27,16 @@ there are no asset files.
 
 ## Status (Dec 6 2026)
 
+- **Dev mode, and NPCs that feel alive (Dec 11 2026).** Settings > Developer > Dev mode: on. It saves the
+  real game where it stands, then every save goes to a separate dev slot, so nothing done in dev mode touches
+  the real save. Every form, the hover deck and the hoodies unlock, a DEV badge shows, and the pause menu gets
+  a Dev Menu: teleport to all 22 places, the five districts, Moe's, Nana's bench, the hoops court and the park
+  deck; skip the intro and First Day; +999 bolts; flip dusk/night. Turning it off (Settings or the Dev Menu)
+  reloads into the real save, Kip back where he was. It isn't remembered: a fresh page is always the real game.
+  `qa/bots/dev.txt` (10 checks). NPCs (js/npclife.js): Moe, Cal and the locals used to snap round to face Kip
+  in one frame; now they turn smoothly (the locals part way, their heads the rest) and turn back when he
+  leaves, breathe, give a little hop hello when he rolls up, bounce on their own lines and nod on his. Cal
+  bobs to his boombox.
 - **Nana's combo, and talking on the board (Dec 11 2026).** The First Day's 1,000-point combo was the
   first real wall: a short combo just vanished. Now the objective shows the best so far, a combo that banks
   short gets a tip (chain one more, mix flip/grab/grind/manual, the quarter-to-funbox line), a bail gets its

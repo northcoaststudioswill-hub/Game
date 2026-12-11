@@ -716,6 +716,18 @@ body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hoo
 }
 @media (orientation: portrait) { #hoopsPick { top: 38%; width: min(400px, 86vw); } #hoopsPick li span { font-size: 12px; } }
 
+/* dev mode (js/dev.js): the pause entry and the badge only show while it's on */
+.devonly { display: none; } body.dev .devonly { display: block; }
+#devBadge { display: none; position: fixed; left: 50%; bottom: calc(var(--safe-y, 0px) + 6px); transform: translateX(-50%); z-index: 30; padding: 2px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #ff4fa3; color: #fff; font: 900 12px var(--body); letter-spacing: .15em; pointer-events: none; }
+body.dev #devBadge { display: block; }
+.devbtn { display: block; width: 100%; margin: 4px 0; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 800 14px var(--body); color: var(--ink); text-align: left; }
+body.dev .devbtn { background: #ff4fa3; color: #fff; }
+.devtools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.devtools button, #devList .go { text-align: left; padding: 7px 10px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 800 14px var(--body); color: var(--ink); cursor: pointer; }
+.devtools .devexit { grid-column: 1 / -1; background: var(--yellow); }
+#devList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 760px) { .devtools, #devList { grid-template-columns: 1fr; } }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -793,6 +805,7 @@ body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hoo
   <div id="ctrls" aria-label="Controls"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
+  <div id="devBadge">DEV</div>
   <div id="placeCard"><i></i><b></b><span></span></div>
   <div id="polaroid" aria-live="polite"><img alt="Photo"><span></span></div>
   <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small><em id="chalHow"></em></div>
@@ -874,6 +887,7 @@ body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hoo
     <button id="pDeliver">Rush Deliveries</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
+    <button id="pDev" class="devonly">Dev Menu</button>
     <button id="pSettings">Settings</button>
     <button id="pRespawn">Back to checkpoint</button>
     <button id="pQuit">Save &amp; quit to title</button>
@@ -909,6 +923,9 @@ body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hoo
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
   <label class="row"><input id="setCtrls" type="checkbox"> Show the controls on the left</label>
   <label class="row"><input id="setTravelAll" type="checkbox"> Playtest: travel to every place from the City Map, found or not</label>
+  <h3>Developer</h3>
+  <button id="setDev" class="devbtn">Dev mode: off (turn on)</button>
+  <p class="note">For testing: unlocks every form and lets you teleport anywhere (Pause &gt; Dev Menu). Your real save is set aside first and nothing in dev mode touches it; turning it off reloads your real game right where you left it.</p>
   <h3>Assist &amp; accessibility</h3>
   <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
   <p class="note">Slows the whole world, timed challenges included.</p>
@@ -917,6 +934,22 @@ body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hoo
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
   <button id="btnFull" class="wide">Toggle fullscreen</button>
+</div>
+
+<div class="sub" id="sub-dev">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Dev Menu</h2>
+  <p class="note">Testing sandbox: your real save is untouched.</p>
+  <div class="devtools">
+    <button id="devUnlock">Unlock every form &amp; style</button>
+    <button id="devSkip">Skip the intro &amp; First Day</button>
+    <button id="devBolts">+999 bolts</button>
+    <button id="devSky">Toggle dusk / night</button>
+    <button id="devOff" class="devexit">Turn dev mode off (back to my real game)</button>
+  </div>
+  <h3>Teleport</h3>
+  <div id="devList"></div>
 </div>
 
 <div class="sub wide-sub" id="sub-map">
@@ -10420,6 +10453,50 @@ class CamRig {
 return { CamRig };
 })();
 
+// ---- js/npclife.js
+const __m_npclife = (function () {
+"use strict";
+// NPC LIFE: the small things that make a standing character read as alive. Shared by the story NPCs
+// (js/entities.js: Moe, Cal) and the locals (js/locals.js: Nana, Glint, Puddle...):
+//   - they turn to Kip smoothly when he's near (they used to snap round in one frame), and back to
+//     where they were facing when he leaves
+//   - they breathe (a slow squash and stretch, each on their own phase)
+//   - a little hop and head-tilt hello when Kip rolls up (once per approach)
+//   - on their own lines in a conversation they bounce with the words; on Kip's they nod
+const { clamp, damp } = __m_util;
+
+const TAU = Math.PI * 2;
+const wrapPi = (a) => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
+// ease an angle toward a target along the short way round
+function turnTo(cur, want, dt, rate) { return cur + wrapPi(want - cur) * (1 - Math.exp(-rate * dt)); }
+
+// per-frame state for one NPC: n.p (feet), n.g (root group), n.name. Returns what the caller may use:
+// { d: distance to Kip, want: yaw to face Kip, talk: 0..1 speaking weight, listen: 0..1, greet: 0..1 hop }
+function npcLife(n, g, dt, t) {
+  const P = g.player.pos, L = n.life || (n.life = { talk: 0, listen: 0, greet: 0, near: false, cd: 0, ph: (n.p.x * 0.37 + n.p.z * 0.11) % TAU, home: n.g.rotation.y, sy: n.g.scale.y, sx: n.g.scale.x, sz: n.g.scale.z });
+  const d = Math.hypot(P.x - n.p.x, P.z - n.p.z), want = Math.atan2(P.x - n.p.x, P.z - n.p.z);
+  const line = g.dlg?.lines?.[g.dlg.i], who = line?.[0];
+  const speaking = !!who && (who === n.name || who.split(' ')[0] === n.name.split(' ')[0]); // 'Moe' or 'Moe Grubbins'
+  const inTalk = !!g.dlg && d < 7;
+  L.talk = damp(L.talk, speaking && inTalk ? 1 : 0, 8, dt);
+  L.listen = damp(L.listen, inTalk && !speaking ? 1 : 0, 6, dt);
+  // hello: Kip comes within 6 m (after being away past 9), at most every 20 s
+  L.cd = Math.max(0, L.cd - dt);
+  if (!L.near && d < 6 && L.cd <= 0 && !g.dlg) { L.near = true; L.greetT = 0; L.cd = 20; }
+  if (d > 9) L.near = false;
+  if (L.greetT !== undefined) { L.greetT += dt; if (L.greetT > 0.7) L.greetT = undefined; }
+  L.greet = L.greetT !== undefined ? Math.sin(clamp(L.greetT / 0.7, 0, 1) * Math.PI) : 0;
+  return { d, want, talk: L.talk, listen: L.listen, greet: L.greet, ph: L.ph, L };
+}
+
+// breathing and the talking bounce, as a scale on a mesh or group (base scale kept in L)
+function breathe(obj, L, t, talk, amp = 0.018) {
+  const s = 1 + Math.sin(t * 1.7 + L.ph) * amp + talk * Math.abs(Math.sin(t * 9 + L.ph)) * 0.035;
+  obj.scale.set(L.sx * (1 - (s - 1) * 0.5), L.sy * s, L.sz * (1 - (s - 1) * 0.5));
+}
+return { wrapPi, turnTo, npcLife, breathe };
+})();
+
 // ---- js/entities.js
 const __m_entities = (function () {
 "use strict";
@@ -10430,6 +10507,7 @@ const { bakeGroup } = __m_builder;
 const { toon, outline } = __m_materials;
 const TX = __m_textures;
 const { clamp, damp, lerp } = __m_util;
+const { npcLife, turnTo, breathe } = __m_npclife;
 const { Rail } = __m_collision;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -10896,8 +10974,17 @@ class Entities {
     for (const n of this.npcs) {
       const d = Math.hypot(pp.x - n.p.x, pp.z - n.p.z);
       if (d < n.r && Math.abs(pp.y - n.p.y) < 2) this.g.prompt(true, `Talk to ${n.name}`, () => this.g.missions.talk(n.id));
-      const want = Math.atan2(pp.x - n.p.x, pp.z - n.p.z);
-      if (d < 10) n.g.rotation.y = want;
+      if (n.m) continue; // the locals animate themselves (js/locals.js)
+      // Moe and Cal: turn to Kip smoothly, breathe, hop hello, bounce on their own lines (js/npclife.js)
+      const life = npcLife(n, this.g, dt, this.time), L = life.L;
+      n.g.rotation.y = turnTo(n.g.rotation.y, d < 10 ? life.want : L.home, dt, d < 10 ? 5 : 1.5);
+      breathe(n.g, L, this.time, life.talk);
+      n.g.position.y = n.p.y + life.greet * 0.22 + life.talk * Math.max(0, Math.sin(this.time * 9 + L.ph)) * 0.04;
+      n.g.rotation.x = life.listen * Math.max(0, Math.sin(this.time * 2.4 + L.ph)) * 0.05; // a slow nod on Kip's lines
+      if (n.head) { // Cal: the head bobs to the boombox, harder while he talks; the box thumps
+        n.head.rotation.x = Math.sin(this.time * 4.2) * (0.1 + life.talk * 0.08);
+        const th = 1 + Math.max(0, Math.sin(this.time * 4.2)) * 0.05; n.box.scale.set(th, th, th);
+      }
     }
     // checkpoints
     for (const [p, yaw] of this.checkpoints) if (p.distanceTo(pp) < 4 && pl.grounded && pl.checkpoint.distanceTo(p) > 0.1) { pl.checkpoint.copy(p); pl.checkYaw = yaw; }
@@ -14927,10 +15014,12 @@ const __m_locals = (function () {
 // Doorbell Heist, the Heavy Core, the Galleria, the Lightworks, Grimlamp and the Crown), and each knows the
 // secrets of their own patch: the nearest tape you haven't found, or a gap nobody's landed yet. Meeting a
 // local for the first time pays 10 bolts; Records counts how many you've met.
+const { npcLife, turnTo, breathe, wrapPi } = __m_npclife;
 const THREE = __three;
 const { toon, outline } = __m_materials;
 const { bakeGroup } = __m_builder;
 const { GAPS } = __m_gaps;
+const { damp } = __m_util;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -15172,15 +15261,29 @@ class Locals {
     });
     return true;
   }
-  update() {
-    const t = this.g.entities.time;
+  update(dt = 1 / 60) {
+    const g = this.g, t = g.entities.time;
     for (const n of this.list) {
       const m = n.m, k = m.kind, ph = n.p.x * 0.37;
+      const life = npcLife(n, g, dt, t), L = life.L;
+      // each kind's own idle (sitters sway their heads, hoppers hop, walkers pace, the rest rock)
       if (k === 'sit') m.head.rotation.z = Math.sin(t * 1.1 + ph) * 0.08;
-      else if (k === 'hop') m.body.position.y = Math.max(0, Math.sin(t * 3 + ph)) * 0.12;
-      else if (k === 'walk') m.body.position.z = Math.sin(t * 0.6 + ph) * 0.15;
+      else if (k === 'hop') m.body.position.y = Math.max(0, Math.sin(t * 3 + ph)) * 0.12 * (1 - life.talk);
+      else if (k === 'walk') m.body.position.z = Math.sin(t * 0.6 + ph) * 0.15 * (1 - L.listen);
       else m.body.rotation.z = Math.sin(t * 1.3 + ph) * 0.05;
-      m.head.rotation.y = Math.sin(t * 0.7 + ph) * 0.2;
+      // Kip near: the body turns part of the way (they're sat on crates, holding rods), the head does the rest
+      const look = life.d < 8 && !g.cine?.on ? 1 : 0;
+      L.look = damp(L.look ?? 0, look, 3, dt);
+      const off = Math.max(-0.7, Math.min(0.7, wrapPi(life.want - L.home)));
+      n.g.rotation.y = turnTo(n.g.rotation.y, L.home + off * L.look, dt, 4);
+      const rest = wrapPi(life.want - n.g.rotation.y);
+      const idleYaw = Math.sin(t * 0.7 + ph) * 0.2;
+      m.head.rotation.y = idleYaw * (1 - L.look) + Math.max(-0.75, Math.min(0.75, rest)) * L.look;
+      // hello: a hop and a head tilt; talking: bob with the words; listening: nod
+      m.head.rotation.x = -life.greet * 0.25 + life.listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.12 - life.talk * Math.abs(Math.sin(t * 8 + ph)) * 0.08;
+      if (k !== 'hop') m.body.position.y = life.greet * 0.14;
+      else m.body.position.y += life.greet * 0.14;
+      breathe(m.body, L.bodyL || (L.bodyL = { ph: L.ph, sx: m.body.scale.x, sy: m.body.scale.y, sz: m.body.scale.z }), t, life.talk);
     }
   }
 }
@@ -15884,6 +15987,250 @@ class FirstDay {
 return { FOUNTAIN, TRAIL, COMBO_GOAL, TOUR, FirstDay };
 })();
 
+// ---- js/places.js
+const __m_places = (function () {
+"use strict";
+// PLACES: Scrap City's named points of interest, and the title card that names each one the first time
+// Kip rides in, the way the Underground games named a level as you arrived. After that, coming back to a
+// place shows just its name, small, so you always know where you are. Places found are saved, counted in
+// Records and listed in City Goals; finding every one pays a bonus. Zones are checked in order, so a
+// smaller place listed first (the roofs, the skatepark) wins over the bigger one around it.
+const box = (x0, x1, z0, z1, y0 = -99, y1 = 99) => ({ x0, x1, z0, z1, y0, y1 });
+const PLACES = [
+  { id: 'rooftops', name: 'Rooftop Run', line: 'Three roofs, one plank, no handrail.', zone: box(-112, 116, -114, -88, 8) },
+  { id: 'warehouses', name: 'Warehouse Row', line: 'Full of things nobody came back for.', zone: box(-112, 116, -114, -86) },
+  { id: 'reservoir', name: 'The Old Reservoir', line: 'Drained the same year as the canal. Nobody told the frogs.', zone: box(94, 126, -89, -61) },
+  { id: 'canal', name: 'The Dry Canal', line: 'Nine years without water. Best skating in the city.', zone: box(-92, 92, -80, -60, -99, -0.6) },
+  { id: 'shoprow', name: 'Shop Row', line: 'Shutters down, signs still lit.', zone: box(-52, 42, -58, -30) },
+  { id: 'galleria', name: 'The Galleria', line: 'Best mall in the world, till the lights went out.', zone: box(-100, -58, -28, 28) },
+  { id: 'lightworks', name: 'LUX Lightworks', line: 'The searchlight factory. One lamp still burns.', zone: box(98, 124, -60, -36) },
+  { id: 'bighalf', name: 'The Big Half', line: 'Chip built it out of leftover tower.', zone: box(96, 124, -34, 4) },
+  { id: 'skatepark', name: 'The Skatepark', line: 'The only place in town built for this on purpose.', zone: box(16, 46, -24, 18) },
+  { id: 'tower', name: 'Chip\'s Tower', line: 'Nine floors. No money for a tenth.', zone: box(46, 96, -32, 32) },
+  { id: 'billboards', name: 'Billboard Row', line: 'Every sign sells something that closed.', zone: box(100, 126, 36, 70) },
+  { id: 'diner', name: 'The Spoke & Spatula', line: 'Open all night. The coffee is a dare.', zone: box(48, 66, 44, 60) },
+  { id: 'dimlot', name: 'The Dim Lot', line: 'Where the lamps go dark first.', zone: box(66, 100, 32, 62) },
+  { id: 'deepend', name: 'The Deep End', line: 'A pool with no water and no lifeguard.', zone: box(78, 104, 66, 98) },
+  { id: 'flyover', name: 'Rivet Road Flyover', line: 'A road that goes up and just stops.', zone: box(48, 76, 60, 100) },
+  { id: 'junkyard', name: 'The Junkyard', line: 'Clank territory. Keep out. Nobody does.', zone: box(-20, 40, 42, 96) },
+  { id: 'playground', name: 'The Playground', line: 'An empty lot and a toolbox. Build what you like.', zone: box(-118, -68, 48, 98) },
+  { id: 'drivein', name: 'Starlite Drive-In', line: 'Last show, 1987. The screen\'s still standing.', zone: box(-106, -64, 100, 128) },
+  { id: 'railyard', name: 'The Rail Yard', line: 'Old Ironworks No. 9 never left.', zone: box(62, 126, 100, 128) },
+  { id: 'docks', name: 'The Docks', line: 'The ships stopped coming. Pinch didn\'t.', zone: box(-64, 62, 98, 128) },
+  { id: 'rustave', name: 'Rust Avenue', line: 'The long way round. Traffic optional.', zone: box(-127, -100, -80, 46) },
+  { id: 'plaza', name: 'The Plaza', line: 'Clanky, the fountain and Nana\'s bench.', zone: box(-44, 16, -30, 36) },
+];
+const BONUS = 100;
+// where fast travel puts Kip in each place: open, flat ground, checked by qa/bots/travel.txt (y is the
+// ground; the last number is the way he faces)
+const GO = {
+  rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
+  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
+  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [21.7, 2.85, 0, Math.PI / 2],
+  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
+  deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
+  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
+  rustave: [-113.5, 0.05, -17, 0], plaza: [-14, 0.05, 3, Math.PI / 2],
+};
+for (const q of PLACES) q.go = GO[q.id];
+
+class Places {
+  constructor(game) {
+    this.g = game; this.list = PLACES; this.s = { found: {} };
+    this.cur = null; this.last = {}; this.t = 0; this.queue = [];
+    this.el = document.getElementById('placeCard');
+  }
+  get found() { return PLACES.filter((p) => this.s.found[p.id]).length; }
+  get total() { return PLACES.length; }
+  serialize() { return { found: { ...this.s.found } }; }
+  load(s) { this.s = { found: { ...(s?.found || {}) } }; this.cur = null; this.last = {}; this.hide(); }
+  at(p) {
+    for (const q of PLACES) { const z = q.zone; if (p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1 && p.y >= z.y0 && p.y <= z.y1) return q; }
+    return null;
+  }
+  // ---- fast travel, from the City Map: to any place Kip has found (or any place at all, with the
+  // playtest setting on). Not mid-scene, mid-conversation or while a timed run, session or fight is on.
+  travelBlock() {
+    const g = this.g;
+    if (g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building) return 'Not during a scene';
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) return 'Finish the run you\'re on first';
+    if (g.boss && g.boss.phase !== 'dormant' && g.boss.phase !== 'gone') return 'Not while Grimlamp is up';
+    return '';
+  }
+  travelTargets() { const all = !!this.g.settings?.travelAll; return PLACES.filter((q) => all || this.s.found[q.id]); }
+  renderTravel() {
+    const el = document.getElementById('travelList'); if (!el) return;
+    const block = this.travelBlock(), list = this.travelTargets(), here = this.at(this.g.player.pos);
+    const sorted = [...list].sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, '')));
+    el.innerHTML = block ? `<p class="tnote">${block}</p>`
+      : (sorted.length ? sorted.map((q) => `<button class="go${q === here ? ' here' : ''}" data-go="${q.id}">${q.name}${q === here ? ' <small>you are here</small>' : ''}</button>`).join('')
+        : '<p class="tnote">Ride into a place to add it here.</p>');
+    const n = document.getElementById('travelCount'); if (n) n.textContent = `${this.found}/${this.total}`;
+  }
+  travel(id) {
+    const g = this.g, q = PLACES.find((p) => p.id === id); if (!q || this.travelBlock()) return false;
+    const P = g.player, [x, y, z, yaw] = q.go;
+    g.pause(false);
+    if (P.state === 'grind' || P.state === 'manual' || P.state === 'lip' || P.state === 'wallride') P.state = 'air';
+    g.combo.reset?.();
+    P.pos.set(x, y + 0.02, z); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air'; P.vertAir = false; P.transferring = false; P.launchCol = null;
+    P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
+    const M = g.moxie; P.carrying = false; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
+    g.camRig.snap(P);
+    this.cur = null; this.last[q.id] = -99; // say where we are
+    g.hud?.toast(`${q.name}`);
+    return true;
+  }
+
+  // quiet while a scene, a dialogue, the opening or Nana's tour has the screen
+  busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building; }
+
+  update(dt) {
+    const g = this.g; this.t += dt;
+    if (this.showT > 0) { this.showT -= dt; if (this.showT <= 0) this.hide(); }
+    if (this.busy()) return;
+    const q = this.at(g.player.pos);
+    if (!q || q === this.cur) { if (!q) this.cur = null; return; }
+    this.cur = q;
+    if (!this.s.found[q.id]) this.discover(q);
+    else if (this.t - (this.last[q.id] ?? -99) > 45) this.show(q, false);
+    this.last[q.id] = this.t;
+  }
+  discover(q) {
+    const g = this.g;
+    this.s.found[q.id] = 1;
+    this.show(q, true);
+    g.audio?.collect?.(10);
+    if (this.found === this.total) {
+      g.addBolts?.(BONUS, g.player.pos.clone()); g.celebrate?.();
+      g.hud.toast(`Every place in Scrap City found. You know this town now. +${BONUS} bolts`, 'good');
+    }
+    g.save?.();
+  }
+  show(q, first) {
+    const el = this.el || (this.el = document.getElementById('placeCard')); if (!el) return;
+    el.querySelector('b').textContent = q.name;
+    el.querySelector('span').textContent = first ? q.line : '';
+    el.querySelector('i').textContent = first ? `New place · ${this.found}/${this.total}` : '';
+    el.classList.toggle('small', !first);
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    this.showT = first ? 3.6 : 1.8;
+  }
+  hide() { this.el?.classList.remove('on'); this.showT = 0; }
+  render() {
+    const el = document.querySelector('#placeList'); if (!el) return;
+    el.innerHTML = PLACES.map((q) => this.s.found[q.id]
+      ? `<li class="done"><i>✔</i><span>${q.name} <small>${q.line}</small></span><b></b></li>`
+      : '<li><i></i><span>??? <small>Somewhere in the city</small></span><b></b></li>').join('');
+    const c = document.querySelector('#placeCount'); if (c) c.textContent = `${this.found}/${this.total}`;
+  }
+}
+return { PLACES, Places };
+})();
+
+// ---- js/dev.js
+const __m_dev = (function () {
+"use strict";
+// DEV MODE (Settings > Developer): a sandbox for testing on top of a real save. Turning it on saves the real
+// game where it stands, then every later save goes to a separate dev slot, so nothing done in dev mode (forms
+// unlocked, story skipped, teleports) ever touches the real save. Turning it off reloads the page into the
+// real save, right where Kip was. It isn't remembered between visits: a fresh page is always the real game.
+const { PLACES } = __m_places;
+const { DISTRICTS } = __m_districts;
+
+const DEV_SUFFIX = '-dev';
+// a few spots worth jumping to that aren't places on the map
+const SPOTS = [
+  ['Moe\'s Doorbell Emporium', -25.5, 0.05, -15, -Math.PI / 2],
+  ['Nana\'s bench (the fountain)', 7.5, 0.05, 12.5, Math.PI],
+  ['Park hoops court', 38, 0.05, 25, 0],
+  ['Skatepark deck (drop-in)', 21.7, 2.85, 0, Math.PI / 2],
+];
+const FORMS = ['rubber', 'heavy', 'sticky', 'crystal'];
+
+class Dev {
+  constructor(game) { this.g = game; this.on = false; }
+
+  enable() {
+    const g = this.g; if (this.on) return;
+    if (g.state === 'menu') { g.hud.toast('Start or continue a game first, then turn dev mode on from the pause menu\'s Settings.', '', { now: true }); return; }
+    g.save(); // the real game, saved where it stands: this is what turning dev mode off comes back to
+    this.on = true;
+    document.body.classList.add('dev');
+    this.unlockAll(true);
+    g.save(); // the first save to the dev slot
+    g.hud.toast('DEV MODE on. Your real save is set aside: nothing here touches it.', 'good', { now: true });
+    this.sync();
+  }
+  // back to the real game: reload into it (a reload is the only way to put back everything dev mode changed:
+  // enemies scrapped, story skipped, the world's state)
+  disable() {
+    if (!this.on) return;
+    this.on = false;
+    try { localStorage.removeItem(this.g.saveKeyBase + DEV_SUFFIX); } catch (_) { /* storage unavailable */ }
+    try { location.hash = 'resume'; } catch (_) { /* sandboxed */ }
+    try { (this.g._reload || (() => location.reload()))(); } catch (_) { /* blocked */ }
+  }
+  toggle() { if (this.on) this.disable(); else this.enable(); }
+
+  unlockAll(quiet = false) {
+    const g = this.g, P = g.player;
+    for (const f of FORMS) P.unlocked[f] = true;
+    if (g.skate?.s) g.skate.s.wins = Math.max(1, g.skate.s.wins || 0); // the hover deck
+    g.unlockedHoodies = 99;
+    P.hearts = P.maxHearts; g.hud.hearts?.(P.hearts, P.maxHearts);
+    g.hud.forms(P.mode, P.unlocked);
+    if (!quiet) { g.hud.toast('Every form, the hover deck and every hoodie unlocked', 'good', { now: true }); g.save(); }
+  }
+  // skip the opening, the First Day and Moe's first call: straight to the open city
+  skipIntro() {
+    const g = this.g;
+    if (g.dlg) g.endDialog();
+    if (g.cine?.on) g.cine.skip?.();
+    const O = g.opening; if (O) { O.line = false; O.cine = false; O.callT = 0; }
+    g.missions.s.intro = Math.max(1, g.missions.s.intro || 0);
+    if (g.firstday) { g.firstday.s.done = true; g.firstday.on = false; g.firstday.group.visible = false; }
+    g.player.locked = false;
+    g.hud.toast('Intro and First Day skipped', 'good', { now: true });
+    g.save();
+  }
+  addBolts() { const g = this.g; g.boltCount = (g.boltCount || 0) + 999; g.hud.toast('+999 bolts', 'good', { now: true }); g.save(); }
+  sky() { const g = this.g; g.tod.set(g.tod.mode === 'night' ? 'dusk' : 'night'); g.save(); }
+
+  // jump anywhere: the same landing the City Map's travel uses (checkpoint moves too)
+  teleport(x, y, z, yaw, name) {
+    const g = this.g, P = g.player;
+    if (g.dlg) g.endDialog();
+    g.pause(false);
+    g.combo.reset?.();
+    P.pos.set(x, y + 0.02, z); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air'; P.vertAir = false; P.transferring = false; P.launchCol = null; P.carrying = false;
+    P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
+    const M = g.moxie; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
+    g.camRig.talk = null;
+    g.camRig.snap(P);
+    g.hud.toast(name, '', { now: true });
+  }
+  targets() {
+    const places = [...PLACES].sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, ''))).map((q) => [q.name, ...q.go]);
+    const districts = DISTRICTS.filter((d) => d.home).map((d) => [d.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) + ' (district)', ...d.home]);
+    return [...SPOTS, ...districts, ...places];
+  }
+
+  // the Settings button's label, and the pause menu's Dev Menu entry
+  sync() {
+    const b = document.getElementById('setDev'); if (b) b.textContent = this.on ? 'Dev mode: ON (turn off: back to my real game)' : 'Dev mode: off (turn on)';
+    document.body.classList.toggle('dev', this.on);
+  }
+  render() {
+    const el = document.getElementById('devList'); if (!el) return;
+    const t = this.targets();
+    el.innerHTML = t.map(([n], i) => `<button class="go" data-t="${i}">${n}</button>`).join('');
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const [n, x, y, z, yaw] = t[+b.dataset.t]; this.teleport(x, y, z, yaw, n); }));
+  }
+}
+return { DEV_SUFFIX, Dev };
+})();
+
 // ---- js/townsfolk.js
 const __m_townsfolk = (function () {
 "use strict";
@@ -16428,147 +16775,6 @@ class Tags {
   }
 }
 return { TAGS, Tags };
-})();
-
-// ---- js/places.js
-const __m_places = (function () {
-"use strict";
-// PLACES: Scrap City's named points of interest, and the title card that names each one the first time
-// Kip rides in, the way the Underground games named a level as you arrived. After that, coming back to a
-// place shows just its name, small, so you always know where you are. Places found are saved, counted in
-// Records and listed in City Goals; finding every one pays a bonus. Zones are checked in order, so a
-// smaller place listed first (the roofs, the skatepark) wins over the bigger one around it.
-const box = (x0, x1, z0, z1, y0 = -99, y1 = 99) => ({ x0, x1, z0, z1, y0, y1 });
-const PLACES = [
-  { id: 'rooftops', name: 'Rooftop Run', line: 'Three roofs, one plank, no handrail.', zone: box(-112, 116, -114, -88, 8) },
-  { id: 'warehouses', name: 'Warehouse Row', line: 'Full of things nobody came back for.', zone: box(-112, 116, -114, -86) },
-  { id: 'reservoir', name: 'The Old Reservoir', line: 'Drained the same year as the canal. Nobody told the frogs.', zone: box(94, 126, -89, -61) },
-  { id: 'canal', name: 'The Dry Canal', line: 'Nine years without water. Best skating in the city.', zone: box(-92, 92, -80, -60, -99, -0.6) },
-  { id: 'shoprow', name: 'Shop Row', line: 'Shutters down, signs still lit.', zone: box(-52, 42, -58, -30) },
-  { id: 'galleria', name: 'The Galleria', line: 'Best mall in the world, till the lights went out.', zone: box(-100, -58, -28, 28) },
-  { id: 'lightworks', name: 'LUX Lightworks', line: 'The searchlight factory. One lamp still burns.', zone: box(98, 124, -60, -36) },
-  { id: 'bighalf', name: 'The Big Half', line: 'Chip built it out of leftover tower.', zone: box(96, 124, -34, 4) },
-  { id: 'skatepark', name: 'The Skatepark', line: 'The only place in town built for this on purpose.', zone: box(16, 46, -24, 18) },
-  { id: 'tower', name: 'Chip\'s Tower', line: 'Nine floors. No money for a tenth.', zone: box(46, 96, -32, 32) },
-  { id: 'billboards', name: 'Billboard Row', line: 'Every sign sells something that closed.', zone: box(100, 126, 36, 70) },
-  { id: 'diner', name: 'The Spoke & Spatula', line: 'Open all night. The coffee is a dare.', zone: box(48, 66, 44, 60) },
-  { id: 'dimlot', name: 'The Dim Lot', line: 'Where the lamps go dark first.', zone: box(66, 100, 32, 62) },
-  { id: 'deepend', name: 'The Deep End', line: 'A pool with no water and no lifeguard.', zone: box(78, 104, 66, 98) },
-  { id: 'flyover', name: 'Rivet Road Flyover', line: 'A road that goes up and just stops.', zone: box(48, 76, 60, 100) },
-  { id: 'junkyard', name: 'The Junkyard', line: 'Clank territory. Keep out. Nobody does.', zone: box(-20, 40, 42, 96) },
-  { id: 'playground', name: 'The Playground', line: 'An empty lot and a toolbox. Build what you like.', zone: box(-118, -68, 48, 98) },
-  { id: 'drivein', name: 'Starlite Drive-In', line: 'Last show, 1987. The screen\'s still standing.', zone: box(-106, -64, 100, 128) },
-  { id: 'railyard', name: 'The Rail Yard', line: 'Old Ironworks No. 9 never left.', zone: box(62, 126, 100, 128) },
-  { id: 'docks', name: 'The Docks', line: 'The ships stopped coming. Pinch didn\'t.', zone: box(-64, 62, 98, 128) },
-  { id: 'rustave', name: 'Rust Avenue', line: 'The long way round. Traffic optional.', zone: box(-127, -100, -80, 46) },
-  { id: 'plaza', name: 'The Plaza', line: 'Clanky, the fountain and Nana\'s bench.', zone: box(-44, 16, -30, 36) },
-];
-const BONUS = 100;
-// where fast travel puts Kip in each place: open, flat ground, checked by qa/bots/travel.txt (y is the
-// ground; the last number is the way he faces)
-const GO = {
-  rooftops: [5, 10.45, -101, Math.PI / 2], warehouses: [2, 0.05, -100, 0], reservoir: [107.9, -3.95, -73.7, 0],
-  canal: [0, -3.95, -70, Math.PI / 2], shoprow: [-2, 0.05, -44, Math.PI / 2], galleria: [-79, 0.07, 0, 0],
-  lightworks: [111, 0.05, -48, 0], bighalf: [110, 0.05, -15, Math.PI], skatepark: [21.7, 2.85, 0, Math.PI / 2],
-  tower: [71, 0.05, 0, 0], billboards: [113, 0.05, 53, 0], diner: [54.9, 0.05, 50.7, 0], dimlot: [83, 0.05, 47, 0],
-  deepend: [92, 0.05, 67, 0], flyover: [62, 0.05, 80, 0], junkyard: [10, 0.05, 69, 0], playground: [-93, 0.05, 73, 0],
-  drivein: [-83.6, 0.05, 114.3, 0], railyard: [94, 0.05, 114, Math.PI / 2], docks: [-0.4, 0.05, 113.8, Math.PI / 2],
-  rustave: [-113.5, 0.05, -17, 0], plaza: [-14, 0.05, 3, Math.PI / 2],
-};
-for (const q of PLACES) q.go = GO[q.id];
-
-class Places {
-  constructor(game) {
-    this.g = game; this.list = PLACES; this.s = { found: {} };
-    this.cur = null; this.last = {}; this.t = 0; this.queue = [];
-    this.el = document.getElementById('placeCard');
-  }
-  get found() { return PLACES.filter((p) => this.s.found[p.id]).length; }
-  get total() { return PLACES.length; }
-  serialize() { return { found: { ...this.s.found } }; }
-  load(s) { this.s = { found: { ...(s?.found || {}) } }; this.cur = null; this.last = {}; this.hide(); }
-  at(p) {
-    for (const q of PLACES) { const z = q.zone; if (p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1 && p.y >= z.y0 && p.y <= z.y1) return q; }
-    return null;
-  }
-  // ---- fast travel, from the City Map: to any place Kip has found (or any place at all, with the
-  // playtest setting on). Not mid-scene, mid-conversation or while a timed run, session or fight is on.
-  travelBlock() {
-    const g = this.g;
-    if (g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building) return 'Not during a scene';
-    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) return 'Finish the run you\'re on first';
-    if (g.boss && g.boss.phase !== 'dormant' && g.boss.phase !== 'gone') return 'Not while Grimlamp is up';
-    return '';
-  }
-  travelTargets() { const all = !!this.g.settings?.travelAll; return PLACES.filter((q) => all || this.s.found[q.id]); }
-  renderTravel() {
-    const el = document.getElementById('travelList'); if (!el) return;
-    const block = this.travelBlock(), list = this.travelTargets(), here = this.at(this.g.player.pos);
-    const sorted = [...list].sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, '')));
-    el.innerHTML = block ? `<p class="tnote">${block}</p>`
-      : (sorted.length ? sorted.map((q) => `<button class="go${q === here ? ' here' : ''}" data-go="${q.id}">${q.name}${q === here ? ' <small>you are here</small>' : ''}</button>`).join('')
-        : '<p class="tnote">Ride into a place to add it here.</p>');
-    const n = document.getElementById('travelCount'); if (n) n.textContent = `${this.found}/${this.total}`;
-  }
-  travel(id) {
-    const g = this.g, q = PLACES.find((p) => p.id === id); if (!q || this.travelBlock()) return false;
-    const P = g.player, [x, y, z, yaw] = q.go;
-    g.pause(false);
-    if (P.state === 'grind' || P.state === 'manual' || P.state === 'lip' || P.state === 'wallride') P.state = 'air';
-    g.combo.reset?.();
-    P.pos.set(x, y + 0.02, z); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air'; P.vertAir = false; P.transferring = false; P.launchCol = null;
-    P.checkpoint.set(x, y + 0.05, z); P.checkYaw = yaw;
-    const M = g.moxie; P.carrying = false; if (M && M.state !== 'ridden' && M.state !== 'stuck') { M.state = 'follow'; M.pos.set(x + 1.5, y + 1, z); M.vel?.set(0, 0, 0); }
-    g.camRig.snap(P);
-    this.cur = null; this.last[q.id] = -99; // say where we are
-    g.hud?.toast(`${q.name}`);
-    return true;
-  }
-
-  // quiet while a scene, a dialogue, the opening or Nana's tour has the screen
-  busy() { const g = this.g; return g.state !== 'play' || g.dlg || g.cine?.on || g.opening?.hush || g.playground?.building; }
-
-  update(dt) {
-    const g = this.g; this.t += dt;
-    if (this.showT > 0) { this.showT -= dt; if (this.showT <= 0) this.hide(); }
-    if (this.busy()) return;
-    const q = this.at(g.player.pos);
-    if (!q || q === this.cur) { if (!q) this.cur = null; return; }
-    this.cur = q;
-    if (!this.s.found[q.id]) this.discover(q);
-    else if (this.t - (this.last[q.id] ?? -99) > 45) this.show(q, false);
-    this.last[q.id] = this.t;
-  }
-  discover(q) {
-    const g = this.g;
-    this.s.found[q.id] = 1;
-    this.show(q, true);
-    g.audio?.collect?.(10);
-    if (this.found === this.total) {
-      g.addBolts?.(BONUS, g.player.pos.clone()); g.celebrate?.();
-      g.hud.toast(`Every place in Scrap City found. You know this town now. +${BONUS} bolts`, 'good');
-    }
-    g.save?.();
-  }
-  show(q, first) {
-    const el = this.el || (this.el = document.getElementById('placeCard')); if (!el) return;
-    el.querySelector('b').textContent = q.name;
-    el.querySelector('span').textContent = first ? q.line : '';
-    el.querySelector('i').textContent = first ? `New place · ${this.found}/${this.total}` : '';
-    el.classList.toggle('small', !first);
-    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    this.showT = first ? 3.6 : 1.8;
-  }
-  hide() { this.el?.classList.remove('on'); this.showT = 0; }
-  render() {
-    const el = document.querySelector('#placeList'); if (!el) return;
-    el.innerHTML = PLACES.map((q) => this.s.found[q.id]
-      ? `<li class="done"><i>✔</i><span>${q.name} <small>${q.line}</small></span><b></b></li>`
-      : '<li><i></i><span>??? <small>Somewhere in the city</small></span><b></b></li>').join('');
-    const c = document.querySelector('#placeCount'); if (c) c.textContent = `${this.found}/${this.total}`;
-  }
-}
-return { PLACES, Places };
 })();
 
 // ---- js/cine.js
@@ -19963,6 +20169,7 @@ const { Post } = __m_post;
 const { makeSky, TimeOfDay } = __m_sky;
 const { Opening } = __m_opening;
 const { FirstDay } = __m_firstday;
+const { Dev, DEV_SUFFIX } = __m_dev;
 const { Townsfolk } = __m_townsfolk;
 const { Reservoir } = __m_reservoir;
 const { Photos } = __m_photos;
@@ -19990,7 +20197,7 @@ const SAVE_KEY = 'rebound-concrete-kingdom-v1';
 const $ = (s) => document.querySelector(s);
 
 function readSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (_) { return null; } }
-function writeSave(o) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); return true; } catch (_) { return false; } }
+function writeSave(o, key = SAVE_KEY) { try { localStorage.setItem(key, JSON.stringify(o)); return true; } catch (_) { return false; } }
 function readSettings() { try { return JSON.parse(localStorage.getItem(SAVE_KEY + '-settings')) || {}; } catch (_) { return {}; } }
 function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', JSON.stringify(o)); } catch (_) { /* storage unavailable */ } }
 
@@ -20044,6 +20251,7 @@ class Game {
     this.voice = new Voice(this); this.cine = new Cine(this);
     this.opening = new Opening(this);
     this.firstday = new FirstDay(this);
+    this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
     this.townsfolk = new Townsfolk(this);
@@ -20331,7 +20539,7 @@ class Game {
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
       missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
-    });
+    }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
   load(s) {
@@ -20414,6 +20622,13 @@ class Game {
     click('#pReplay', () => this.replay.start());
     click('#pControls', () => this.panel('controls'));
     click('#pSettings', () => this.panel('settings'));
+    click('#pDev', () => this.panel('dev'));
+    click('#setDev', () => this.dev.toggle());
+    click('#devOff', () => this.dev.disable());
+    click('#devUnlock', () => this.dev.unlockAll());
+    click('#devSkip', () => this.dev.skipIntro());
+    click('#devBolts', () => this.dev.addBolts());
+    click('#devSky', () => this.dev.sky());
     click('#pStyle', () => this.panel('style'));
     click('#pMap', () => this.panel('map'));
     click('#pGoals', () => this.panel('goals'));
@@ -20500,6 +20715,8 @@ class Game {
     if (name === 'deliver') this.deliveries.render();
     if (name === 'map') { this.places.renderTravel(); requestAnimationFrame(() => this.map.open()); }
     if (name === 'controls') this.updatePadStatus();
+    if (name === 'dev') this.dev.render();
+    if (name === 'settings') this.dev.sync();
     this.nav.refresh();
     $('#sub-' + name).scrollTop = 0;
   }
@@ -20688,7 +20905,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const report = (msg) => { msg = String(msg || 'unknown error'); if (seen.has(msg) || seen.size > 4) return; seen.add(msg); window.game?.hud?.toast('Something broke: ' + msg.slice(0, 120), 'bad'); };
     addEventListener('error', (e) => { if (e.message) report(e.message); });
     addEventListener('unhandledrejection', (e) => report(e.reason?.message || e.reason));
-    if (location.hash === '#new') {
+    if (location.hash === '#new' || location.hash === '#resume') { // #resume: dev mode turned off, back into the real save
       // tidy the address, but never let a sandboxed frame's refusal stop the game from starting
       try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* opaque-origin frames refuse */ }
       window.game.start(false);

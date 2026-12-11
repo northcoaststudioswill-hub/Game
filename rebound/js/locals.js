@@ -3,10 +3,12 @@
 // Doorbell Heist, the Heavy Core, the Galleria, the Lightworks, Grimlamp and the Crown), and each knows the
 // secrets of their own patch: the nearest tape you haven't found, or a gap nobody's landed yet. Meeting a
 // local for the first time pays 10 bolts; Records counts how many you've met.
+import { npcLife, turnTo, breathe, wrapPi } from './npclife.js';
 import * as THREE from 'three';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
 import { GAPS } from './gaps.js';
+import { damp } from './util.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -248,15 +250,29 @@ export class Locals {
     });
     return true;
   }
-  update() {
-    const t = this.g.entities.time;
+  update(dt = 1 / 60) {
+    const g = this.g, t = g.entities.time;
     for (const n of this.list) {
       const m = n.m, k = m.kind, ph = n.p.x * 0.37;
+      const life = npcLife(n, g, dt, t), L = life.L;
+      // each kind's own idle (sitters sway their heads, hoppers hop, walkers pace, the rest rock)
       if (k === 'sit') m.head.rotation.z = Math.sin(t * 1.1 + ph) * 0.08;
-      else if (k === 'hop') m.body.position.y = Math.max(0, Math.sin(t * 3 + ph)) * 0.12;
-      else if (k === 'walk') m.body.position.z = Math.sin(t * 0.6 + ph) * 0.15;
+      else if (k === 'hop') m.body.position.y = Math.max(0, Math.sin(t * 3 + ph)) * 0.12 * (1 - life.talk);
+      else if (k === 'walk') m.body.position.z = Math.sin(t * 0.6 + ph) * 0.15 * (1 - L.listen);
       else m.body.rotation.z = Math.sin(t * 1.3 + ph) * 0.05;
-      m.head.rotation.y = Math.sin(t * 0.7 + ph) * 0.2;
+      // Kip near: the body turns part of the way (they're sat on crates, holding rods), the head does the rest
+      const look = life.d < 8 && !g.cine?.on ? 1 : 0;
+      L.look = damp(L.look ?? 0, look, 3, dt);
+      const off = Math.max(-0.7, Math.min(0.7, wrapPi(life.want - L.home)));
+      n.g.rotation.y = turnTo(n.g.rotation.y, L.home + off * L.look, dt, 4);
+      const rest = wrapPi(life.want - n.g.rotation.y);
+      const idleYaw = Math.sin(t * 0.7 + ph) * 0.2;
+      m.head.rotation.y = idleYaw * (1 - L.look) + Math.max(-0.75, Math.min(0.75, rest)) * L.look;
+      // hello: a hop and a head tilt; talking: bob with the words; listening: nod
+      m.head.rotation.x = -life.greet * 0.25 + life.listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.12 - life.talk * Math.abs(Math.sin(t * 8 + ph)) * 0.08;
+      if (k !== 'hop') m.body.position.y = life.greet * 0.14;
+      else m.body.position.y += life.greet * 0.14;
+      breathe(m.body, L.bodyL || (L.bodyL = { ph: L.ph, sx: m.body.scale.x, sy: m.body.scale.y, sz: m.body.scale.z }), t, life.talk);
     }
   }
 }

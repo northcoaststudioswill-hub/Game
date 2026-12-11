@@ -37,6 +37,7 @@ import { Post } from './post.js';
 import { makeSky, TimeOfDay } from './sky.js';
 import { Opening } from './opening.js';
 import { FirstDay } from './firstday.js';
+import { Dev, DEV_SUFFIX } from './dev.js';
 import { Townsfolk } from './townsfolk.js';
 import { Reservoir } from './reservoir.js';
 import { Photos } from './photos.js';
@@ -64,7 +65,7 @@ const SAVE_KEY = 'rebound-concrete-kingdom-v1';
 const $ = (s) => document.querySelector(s);
 
 function readSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (_) { return null; } }
-function writeSave(o) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); return true; } catch (_) { return false; } }
+function writeSave(o, key = SAVE_KEY) { try { localStorage.setItem(key, JSON.stringify(o)); return true; } catch (_) { return false; } }
 function readSettings() { try { return JSON.parse(localStorage.getItem(SAVE_KEY + '-settings')) || {}; } catch (_) { return {}; } }
 function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', JSON.stringify(o)); } catch (_) { /* storage unavailable */ } }
 
@@ -118,6 +119,7 @@ class Game {
     this.voice = new Voice(this); this.cine = new Cine(this);
     this.opening = new Opening(this);
     this.firstday = new FirstDay(this);
+    this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
     this.townsfolk = new Townsfolk(this);
@@ -405,7 +407,7 @@ class Game {
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
       missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
-    });
+    }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
   load(s) {
@@ -488,6 +490,13 @@ class Game {
     click('#pReplay', () => this.replay.start());
     click('#pControls', () => this.panel('controls'));
     click('#pSettings', () => this.panel('settings'));
+    click('#pDev', () => this.panel('dev'));
+    click('#setDev', () => this.dev.toggle());
+    click('#devOff', () => this.dev.disable());
+    click('#devUnlock', () => this.dev.unlockAll());
+    click('#devSkip', () => this.dev.skipIntro());
+    click('#devBolts', () => this.dev.addBolts());
+    click('#devSky', () => this.dev.sky());
     click('#pStyle', () => this.panel('style'));
     click('#pMap', () => this.panel('map'));
     click('#pGoals', () => this.panel('goals'));
@@ -574,6 +583,8 @@ class Game {
     if (name === 'deliver') this.deliveries.render();
     if (name === 'map') { this.places.renderTravel(); requestAnimationFrame(() => this.map.open()); }
     if (name === 'controls') this.updatePadStatus();
+    if (name === 'dev') this.dev.render();
+    if (name === 'settings') this.dev.sync();
     this.nav.refresh();
     $('#sub-' + name).scrollTop = 0;
   }
@@ -762,7 +773,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const report = (msg) => { msg = String(msg || 'unknown error'); if (seen.has(msg) || seen.size > 4) return; seen.add(msg); window.game?.hud?.toast('Something broke: ' + msg.slice(0, 120), 'bad'); };
     addEventListener('error', (e) => { if (e.message) report(e.message); });
     addEventListener('unhandledrejection', (e) => report(e.reason?.message || e.reason));
-    if (location.hash === '#new') {
+    if (location.hash === '#new' || location.hash === '#resume') { // #resume: dev mode turned off, back into the real save
       // tidy the address, but never let a sandboxed frame's refusal stop the game from starting
       try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* opaque-origin frames refuse */ }
       window.game.start(false);

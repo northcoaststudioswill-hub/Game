@@ -5,6 +5,7 @@ import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import * as TX from './textures.js';
 import { clamp, damp, lerp } from './util.js';
+import { npcLife, turnTo, breathe } from './npclife.js';
 import { Rail } from './collision.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -471,8 +472,17 @@ export class Entities {
     for (const n of this.npcs) {
       const d = Math.hypot(pp.x - n.p.x, pp.z - n.p.z);
       if (d < n.r && Math.abs(pp.y - n.p.y) < 2) this.g.prompt(true, `Talk to ${n.name}`, () => this.g.missions.talk(n.id));
-      const want = Math.atan2(pp.x - n.p.x, pp.z - n.p.z);
-      if (d < 10) n.g.rotation.y = want;
+      if (n.m) continue; // the locals animate themselves (js/locals.js)
+      // Moe and Cal: turn to Kip smoothly, breathe, hop hello, bounce on their own lines (js/npclife.js)
+      const life = npcLife(n, this.g, dt, this.time), L = life.L;
+      n.g.rotation.y = turnTo(n.g.rotation.y, d < 10 ? life.want : L.home, dt, d < 10 ? 5 : 1.5);
+      breathe(n.g, L, this.time, life.talk);
+      n.g.position.y = n.p.y + life.greet * 0.22 + life.talk * Math.max(0, Math.sin(this.time * 9 + L.ph)) * 0.04;
+      n.g.rotation.x = life.listen * Math.max(0, Math.sin(this.time * 2.4 + L.ph)) * 0.05; // a slow nod on Kip's lines
+      if (n.head) { // Cal: the head bobs to the boombox, harder while he talks; the box thumps
+        n.head.rotation.x = Math.sin(this.time * 4.2) * (0.1 + life.talk * 0.08);
+        const th = 1 + Math.max(0, Math.sin(this.time * 4.2)) * 0.05; n.box.scale.set(th, th, th);
+      }
     }
     // checkpoints
     for (const [p, yaw] of this.checkpoints) if (p.distanceTo(pp) < 4 && pl.grounded && pl.checkpoint.distanceTo(p) > 0.1) { pl.checkpoint.copy(p); pl.checkYaw = yaw; }

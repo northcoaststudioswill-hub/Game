@@ -704,3 +704,15 @@ body.hooping #challenge, body.hooping #objective, body.hooping #school, body.hoo
   #hoopsPick h4 { display: none; } #hoopsPick .ballRow { margin: 4px 0 2px; } #hoopsPick .ballRow button { font-size: 12px; padding: 3px; } #hoopsPick small { font-size: 10px; }
 }
 @media (orientation: portrait) { #hoopsPick { top: 38%; width: min(400px, 86vw); } #hoopsPick li span { font-size: 12px; } }
+
+/* dev mode (js/dev.js): the pause entry and the badge only show while it's on */
+.devonly { display: none; } body.dev .devonly { display: block; }
+#devBadge { display: none; position: fixed; left: 50%; bottom: calc(var(--safe-y, 0px) + 6px); transform: translateX(-50%); z-index: 30; padding: 2px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #ff4fa3; color: #fff; font: 900 12px var(--body); letter-spacing: .15em; pointer-events: none; }
+body.dev #devBadge { display: block; }
+.devbtn { display: block; width: 100%; margin: 4px 0; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 800 14px var(--body); color: var(--ink); text-align: left; }
+body.dev .devbtn { background: #ff4fa3; color: #fff; }
+.devtools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.devtools button, #devList .go { text-align: left; padding: 7px 10px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 800 14px var(--body); color: var(--ink); cursor: pointer; }
+.devtools .devexit { grid-column: 1 / -1; background: var(--yellow); }
+#devList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 760px) { .devtools, #devList { grid-template-columns: 1fr; } }

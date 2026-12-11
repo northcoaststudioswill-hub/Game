@@ -87,6 +87,7 @@
   <div id="ctrls" aria-label="Controls"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
+  <div id="devBadge">DEV</div>
   <div id="placeCard"><i></i><b></b><span></span></div>
   <div id="polaroid" aria-live="polite"><img alt="Photo"><span></span></div>
   <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small><em id="chalHow"></em></div>
@@ -168,6 +169,7 @@
     <button id="pDeliver">Rush Deliveries</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
+    <button id="pDev" class="devonly">Dev Menu</button>
     <button id="pSettings">Settings</button>
     <button id="pRespawn">Back to checkpoint</button>
     <button id="pQuit">Save &amp; quit to title</button>
@@ -203,6 +205,9 @@
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
   <label class="row"><input id="setCtrls" type="checkbox"> Show the controls on the left</label>
   <label class="row"><input id="setTravelAll" type="checkbox"> Playtest: travel to every place from the City Map, found or not</label>
+  <h3>Developer</h3>
+  <button id="setDev" class="devbtn">Dev mode: off (turn on)</button>
+  <p class="note">For testing: unlocks every form and lets you teleport anywhere (Pause &gt; Dev Menu). Your real save is set aside first and nothing in dev mode touches it; turning it off reloads your real game right where you left it.</p>
   <h3>Assist &amp; accessibility</h3>
   <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
   <p class="note">Slows the whole world, timed challenges included.</p>
@@ -211,6 +216,22 @@
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
   <button id="btnFull" class="wide">Toggle fullscreen</button>
+</div>
+
+<div class="sub" id="sub-dev">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Dev Menu</h2>
+  <p class="note">Testing sandbox: your real save is untouched.</p>
+  <div class="devtools">
+    <button id="devUnlock">Unlock every form &amp; style</button>
+    <button id="devSkip">Skip the intro &amp; First Day</button>
+    <button id="devBolts">+999 bolts</button>
+    <button id="devSky">Toggle dusk / night</button>
+    <button id="devOff" class="devexit">Turn dev mode off (back to my real game)</button>
+  </div>
+  <h3>Teleport</h3>
+  <div id="devList"></div>
 </div>
 
 <div class="sub wide-sub" id="sub-map">

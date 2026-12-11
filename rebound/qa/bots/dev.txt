@@ -1,0 +1,35 @@
+// Dev mode (Settings > Developer, js/dev.js): unlock everything and teleport anywhere on top of a real save,
+// without the real save ever changing; turning it off goes back to the real game where it was.
+return (async()=>{
+const g=game, P=g.player, out=[]; const ok=(c,w)=>{ out.push((c?'PASS ':'FAIL ')+w); return c; };
+const KEY='rebound-concrete-kingdom-v1', fr=(n=1)=>{ for(let i=0;i<n;i++) T.frame({}); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+// a real game in progress: board only, Moe's job taken, a few bolts, Kip on the plaza
+g.missions.s.intro=1; g.firstday.s.done=true; g.firstday.on=false; g.missions.s.moe='active';
+for(const f of ['rubber','heavy','sticky','crystal']) P.unlocked[f]=false; g.boltCount=12;
+T.place(-6,0.1,-15,0,'board'); fr(20); P.checkpoint.set(-6,0.05,-15); g.save();
+const real=localStorage.getItem(KEY);
+ok(!document.body.classList.contains('dev') && getComputedStyle(document.getElementById('pDev')).display==='none', 'off by default: no Dev Menu in the pause menu, no badge');
+// the Settings button turns it on
+g.pause(true); g.panel('settings'); document.getElementById('setDev').click(); fr(2);
+ok(g.dev.on && document.body.classList.contains('dev') && /ON/.test(document.getElementById('setDev').textContent), 'the Settings button turns dev mode on');
+ok(['rubber','heavy','sticky','crystal'].every(f=>P.unlocked[f]) && g.hoverUnlocked && g.unlockedHoodies>=8, 'every form, the hover deck and the hoodies are unlocked');
+ok(getComputedStyle(document.getElementById('pDev')).display!=='none' && getComputedStyle(document.getElementById('devBadge')).display!=='none', 'the pause menu gets a Dev Menu entry and a DEV badge shows');
+// the Dev Menu lists teleports; one takes Kip there
+g.panel('dev'); const btns=[...document.querySelectorAll('#devList .go')];
+ok(btns.length>=30 && btns.some(b=>/Saltwater Pier/i.test(b.textContent)) && btns.some(b=>/Deep End/.test(b.textContent)) && btns.some(b=>/hoops/i.test(b.textContent)), `the Dev Menu lists every place, district and key spot (${btns.length})`);
+btns.find(b=>/Deep End/.test(b.textContent)).click(); fr(30);
+ok(g.state==='play' && Math.hypot(P.pos.x-92,P.pos.z-67)<3 && P.grounded, `a teleport button drops Kip there and play resumes (${P.pos.x.toFixed(0)},${P.pos.z.toFixed(0)})`);
+const pier=btns.find(b=>/Saltwater Pier/i.test(b.textContent)); g.pause(true); g.panel('dev'); document.querySelector(`#devList .go[data-t="${pier.dataset.t}"]`).click(); fr(30);
+ok(g.districts.current.id==='pier' && P.grounded, `districts too (${g.districts.current.id})`);
+// play around: a form, bolts, the story skipped, a save
+P.setMode('heavy'); fr(5); document.getElementById('devBolts').click(); document.getElementById('devSkip').click(); g.save(); fr(2);
+ok(localStorage.getItem(KEY)===real && !!localStorage.getItem(KEY+'-dev'), 'saves in dev mode go to the dev slot: the real save is byte-for-byte unchanged');
+// turning it off: back to the real save (the reload is stubbed here, the bot can't survive one)
+let reloaded=false; g._reload=()=>{ reloaded=true; };
+g.pause(true); g.panel('dev'); document.getElementById('devOff').click(); fr(2);
+ok(!g.dev.on && reloaded && location.hash==='#resume' && !localStorage.getItem(KEY+'-dev'), 'turning it off drops the dev slot and reloads into the real game');
+const s=JSON.parse(localStorage.getItem(KEY));
+ok(!s.unlocked.rubber && !s.unlocked.heavy && s.bolts===12 && s.missions.moe==='active' && Math.hypot(s.cp[0]+6,s.cp[2]+15)<1, 'and the real save is the board-only game on the plaza it was');
+try { history.replaceState(null,'',location.pathname+location.search); } catch(_){}
+return out; })();
