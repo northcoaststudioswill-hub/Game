@@ -7,7 +7,7 @@ const {chromium}=require('playwright');const path=require('path');
  await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForSelector('[data-act=setup]',{timeout:90000});await p.evaluate(()=>{localStorage.clear()});
  await act('fr:open');await p.waitForTimeout(300);await shot('f1-new');await act('fr:side:2');await act('fr:start');await p.waitForTimeout(500);
  // the draft: take the best one whenever it is ours, skip otherwise
- for(let i=0;i<40;i++){const ph=await p.evaluate(()=>LBA.F.phase);if(ph!=='draft')break;const mine=await p.evaluate(()=>FRX.pickAt(LBA.F,LBA.F.draft.n)===LBA.F.me);if(mine){if(i<2)await shot('f2-draft');await act('fr:draft')}else await act('fr:skip');await p.waitForTimeout(150)}
+ for(let i=0;i<40;i++){const ph=await p.evaluate(()=>LBA.F.phase);if(ph!=='draft')break;const mine=await p.evaluate(()=>FRX.pickAt(LBA.F,LBA.F.draft.n)===LBA.F.me);if(mine){if(i<2)await shot('f2-draft');await act('fr:draft')}else await p.evaluate(()=>LBA.frAct('skip'));/* the button redraws while the CPU picks, so it is pressed through the page rather than clicked */await p.waitForTimeout(150)}
  await p.waitForTimeout(300);await shot('f3-hub');
  for(const t of ['stand','sched','fa','trade','stats','scout','rec','news','office']){await act('fr:tab:'+t);await p.waitForTimeout(120);if(['stand','fa','trade','office'].indexOf(t)>=0)await shot('f4-'+t)}
  // sign a free agent, set a pitcher, try a trade

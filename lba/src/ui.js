@@ -82,7 +82,7 @@ const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" a
 const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
 const FIELDTXT={solo:'<b>JUST THE PITCHER.</b> How two kids play it. The pitcher is the whole defense: field the ball and run it to the base or the runner. Nobody throws.',full:'<b>FULL FIELD.</b> The other four stand on the bases and you throw to them.'};
 const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],sayT:0,seen:{},
- opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo'},car:{},chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
+ opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo',replay:'on'},car:{},chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
 
  boot(){
   try{const s=JSON.parse(localStorage.getItem('lba.v1')||'{}');if(s.opt)Object.assign(this.opt,s.opt);if(s.rec)this.rec=s.rec;if(s.car)this.car=s.car}catch(e){}
@@ -145,7 +145,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    '<div class="pinfo">'+A.sub+'<br><b>'+A.rules[0]+'</b> '+A.rules.slice(1).join(' ')+'</div>'+
    '<h3><b>3</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div>'+
    '<div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDE</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div>'+
-   '<div class="opt"><span>YOU BAT</span>'+seg('you',[['first','FIRST'],['last','LAST'],['2p','2 PLAYERS'],['watch','JUST WATCH']])+'</div>'+(o.you==='2p'?'<div class="note">TWO PLAYERS, ONE SCREEN. PLAYER 1 BATS FIRST. A CONTROLLER EACH IS BEST; WITH ONE, PLAYER 1 HAS THE KEYBOARD. THE PITCHER\'S TARGET IS NOT SHOWN: THE STICK IS THE SPOT.</div>':'')+'<div>'+'</div><div class="note">'+FIELDTXT[o.field]+'</div></div>'+
+   '<div class="opt"><span>YOU BAT</span>'+seg('you',[['first','FIRST'],['last','LAST'],['2p','2 PLAYERS'],['watch','JUST WATCH']])+'</div>'+(o.you==='2p'?'<div class="note">TWO PLAYERS, ONE SCREEN. PLAYER 1 BATS FIRST. A CONTROLLER EACH IS BEST; WITH ONE, PLAYER 1 HAS THE KEYBOARD. THE PITCHER\'S TARGET IS NOT SHOWN: THE STICK IS THE SPOT.</div>':'')+'<div>'+'</div><div class="note">'+FIELDTXT[o.field]+'</div><div class="opt"><span>REPLAYS</span>'+seg('replay',[['on','ON'],['off','OFF']])+'</div></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+side+'<small>'+A.name+' · '+o.innings+' INNINGS</small></span><button class="big sm" data-act="next">'+(o.team==='DRAFT'?'TO THE DRAFT':'NEXT')+'</button></div>',true,keep)},
 
  /* ---------- the draft: you and the other side take turns, pitcher first ---------- */
@@ -322,7 +322,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'resume':this.tim(e.strikes?'STRIKE '+e.strikes+'. BACK IN THE BOX.':'BACK IN THE BOX','#fff3d6');this.ptypes();break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
-   case 'hr':{this.rpWant=true;this.bt('hr',B);SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}
+   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}
    case 'grd':this.bt('grd',B);SND.play('grd');this.call('GROUND RULE DOUBLE!','',B.n+' TAKES SECOND');this.say(B,pick(B.q));break;
    case 'flyout':this.bt('fly',B);SND.play('pop');SND.play('out');this.call('CAUGHT IT!','red',e.f.n+' PUTS '+B.n+' AWAY');if(RND()<.5)this.say(B,pick(B.hurt));break;
    case 'pickup':SND.play('pop');if(G.def.human&&!watch&&!G.live.cmd){this.slow=.7;this.tim(G.solo?'RUN WHERE?':'THROW WHERE?','#ffd23a')}break;
@@ -393,7 +393,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* REPLAYS (ours, twentieth pass). While the ball is in play every frame of where everything is gets kept. After a home run, a double play, a squeeze or a dropped pop up,
     the game holds and shows the last few seconds again, slower, from down the third-base side. A tap, a key or A skips it. */
  rpRec(G){const ph=G.phase;if(ph==='live'){const B=G.ball;(this.rf=this.rf||[]).push({pt:G.pt,time:G.time,holder:G.holder,bat:G.bat,thr:G.thr,ball:{x:B.x,y:B.y,z:B.z,st:B.st,vis:B.vis,vx:B.vx,vy:B.vy,vz:B.vz,grounded:B.grounded},fld:G.fld.map(f=>({x:f.x,z:f.z,face:f.face,anim:f.anim,at:f.at,moving:f.moving,has:f.has,react:f.react})),run:G.runners.map(r=>Object.assign({},r))});if(this.rf.length>420)this.rf.shift()}
-  else if(ph==='dead'){if(this.rpWant&&this.opt.replay!==false&&G.pt>.8&&this.rf&&this.rf.length>40&&!G.over){this.rp={f:this.rf.slice(-210),i:0,G:null};this.rf=[];this.rpWant=false;$('#rpb').classList.add('go')}}
+  else if(ph==='dead'){if(this.rpWant&&this.opt.replay!=='off'&&G.pt>.8&&this.rf&&this.rf.length>40&&!G.over){this.rp={f:this.rf.slice(-210),i:0,G:null};this.rf=[];this.rpWant=false;$('#rpb').classList.add('go')}}
   else if(ph==='select'||ph==='intro'||ph==='switch'){if(this.rf&&this.rf.length)this.rf=[];this.rpWant=false}},
  rpStep(dt){const R=this.rp,G=this.G;R.i+=dt*60*.5;const s=R.f[Math.min(R.f.length-1,Math.floor(R.i))],P=R.G||(R.G=Object.create(G));
   P.replay=true;P.phase='live';P.result=null;P.pt=s.pt;P.time=s.time;P.ball=s.ball;P.holder=s.holder;P.bat=s.bat;P.thr=s.thr;P.fld=G.fld.map((f,i)=>Object.assign(Object.create(f),s.fld[i]||{}));P.runners=s.run;

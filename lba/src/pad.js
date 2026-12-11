@@ -54,5 +54,9 @@ Object.assign(UI,{
        if(ph==='flight'){if(hit(PB.A))this.buntBtn('soft');else if(hit(PB.X))this.buntBtn('aim');else if(hit(PB.B))this.buntBtn('power')}}}}}
    for(let b=0;b<gp.buttons.length;b++)pv[b]=dn(b);for(const k in D)pv['d'+k]=D[k]})}
 });
+/* the pad says something back: a tick when you let go of a pitch, a thump on contact, more on a perfect one, both pads on a home run */
+{const on0=UI.on;UI.on=function(e){on0.call(this,e);if(!this.padN||!this.G)return;const G=this.G,oi=G.t.indexOf(G.off),di=1-oi;
+  if(e.e==='release')this.rumble(di,.25,60);else if(e.e==='bunt'&&!e.whiff)this.rumble(oi,e.perfect?.95:.5,e.perfect?220:120);else if(e.e==='k'){this.rumble(oi,.7,220);this.rumble(di,.3,120)}
+  else if(e.e==='hr'){this.rumble(0,1,450);this.rumble(1,1,450)}else if(e.e==='out'&&e.how!=='k')this.rumble(oi,.35,100);else if(e.e==='flyout'||e.e==='catch')this.rumble(di,.3,80)}}
 {const f0=UI.frame;UI.frame=function(now){const dt=Math.min(.05,(now-(this.last||now))/1000);try{this.padPoll(dt)}catch(e){console.error(e)}return f0.call(this,now)};
  if(typeof window!=='undefined'){window.addEventListener('gamepadconnected',()=>{UI.mode=null});window.addEventListener('gamepaddisconnected',()=>{UI.mode=null})}}

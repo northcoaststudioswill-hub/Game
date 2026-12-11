@@ -177,7 +177,13 @@ class View{
     const u=clamp((t-m.bkT-.3)/Math.max(.3,G.deadT-.4),0,1),e=u*u*(3-2*u),tx=BOX.x-(m.bo||0),tz=BOX.z;
     if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';applyPose(m,p,ease);this.put(m,m.ox,m.oz,undefined,.2)}
     else{if(u<=0||u>=1){POSE.idle(t,p);p.hd=.35;p.hy=.3}else{m.ph+=dt*8;gait(r.ch,m.ph,p);m.spd=1.5}m.expr='n';applyPose(m,p,ease);this.put(m,lerp(m.ox,tx,e),lerp(m.oz,tz,e),u>0&&u<1?Math.atan2(tx-m.ox,tz-m.oz):undefined,.3)}}
-   else if(r.st==='scored'){poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,1.0+r.origin*.55,.9+((r.origin*7)%3)*.32,Math.PI*.9,.3)}
+   else if(r.st==='scored'){const hx=1.0+r.origin*.55,hz=.9+((r.origin*7)%3)*.32;
+    /* a home run: round the bases first, their own way, the ones ahead a step ahead */
+    const tu=res==='hr'?clamp((G.pt-.2-(r.isBatter?.0:-.0))/(G.deadT-1.5),0,1):1;
+    if(tu<1){if(m.trK!==G.pitches){m.trK=G.pitches;m.tr0=clamp((r.from||0)+(r.f||0),0,3.95)}const s0=m.tr0+(4-m.tr0)*tu,bi=Math.min(3,Math.floor(s0)),bf=s0-bi,a=bpos(bi),b2=bpos(bi+1),x=lerp(a.x,b2.x,bf),z=lerp(a.z,b2.z,bf);
+     m.ph+=dt*8.5;runPose(r.ch,m.ph,p);if(TROT[r.ch.id])TROT[r.ch.id](t,p);m.noLook=true;m.expr='h';m.exc=true;m.spd=3;applyPose(m,p,ease);this.put(m,x,z,Math.atan2(b2.x-a.x,b2.z-a.z),.35);if(r.isBatter)this.trotPos={x,z,s:m.s};
+     if(Math.random()<.2)this.burst(x,.05,z,1,r.ch.col,.8,.5,.16,0)}
+    else{poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,hx,hz,Math.PI*.9,.3)}}
    else{const pq=G.rpos(r);let x=pq.x,z=pq.z;if(r.isBatter&&r.from===0){const bb=Math.min(1,r.f/.22);x=lerp(BOX.x,pq.x,bb);z=lerp(BOX.z,pq.z,bb)}
     const a=bpos(r.from),b2=bpos(r.from+1);let fc=Math.atan2(b2.x-a.x,b2.z-a.z);
     const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0,hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
@@ -231,7 +237,7 @@ class View{
   /* which camera */
   let mode;if(ph==='final')mode='final';else if(ph==='switch')mode='orbit';
   else if(live||(ph==='dead'&&G.result&&(G.result.k==='safe'||G.result.k==='out'||G.result.k==='fly'||G.result.k==='grd'||G.result.k==='foul')))mode='field';
-  else if(ph==='dead'&&G.result&&G.result.k==='hr')mode=G.pt>1.6?'party':'field';
+  else if(ph==='dead'&&G.result&&G.result.k==='hr')mode=G.pt<.5?'field':G.pt<G.deadT-1.3?'trot':'party';
   else if(ph==='intro'&&G.pt<1.75){const dk2=G.batter.id+'|'+G.pitcher().id;if(G.batter.opp===G.pitcher().id&&this.duel!==dk2&&G.pt<.05){this.duel=dk2;this.duelOn=true}if(G.pt>.9)this.duelOn=false;mode=this.duelOn?'stare':'walkup'}else{mode='plate';this.duelOn=false}
   if(this.supT&&t<this.supT&&(mode==='plate'||mode==='walkup'))mode='super';
   /* THE STRIKE CAM: on a strikeout the game holds and the camera comes round to the side, with the zone lit and the ball hung where it crossed */
@@ -274,6 +280,7 @@ class View{
   else if(this.mode==='walkup'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1};/* on a phone the walk-up card and the panels take the middle of the screen: stand further back, and look a little over their head so they come up in the clear part below the card */fov=P?56:36;px=bp.x*.6+(P?2.0:1.5);py=P?1.5:1.35;pz=bp.z-(P?4.3:2.9);lx=bp.x;ly=(P?1.5:.95)*bp.s;lz=bp.z;this.cl.x=lx;this.cl.z=lz;this.cp.x=px;this.cp.z=pz}
   else if(this.mode==='super'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1},u=1-Math.max(0,(this.supT-t)/1.15);const d=P?1.55:1;fov=P?46:32;px=bp.x+(1.2-u*.3)*d;py=(P?.85:.62)*bp.s;pz=bp.z-(2.2-u*.45)*d;lx=bp.x;ly=(P?1.02:1.08)*bp.s;lz=bp.z}
   else if(this.mode==='kcam'){const u=1-Math.max(0,(this.kT-t)/.95),d=P?2.0:1;fov=P?44:30;px=(1.75-u*.2)*d;py=P?1.25:1.02;pz=(-1.55+u*.15)*d;lx=-.2;ly=P?.98:.86;lz=.04}
+  else if(this.mode==='trot'){/* from inside the diamond, turning with whoever hit it */const q=this.trotPos||{x:0,z:0,s:1},cx=0,cz=-BD,dx=cx-q.x,dz=cz-q.z,dl=Math.hypot(dx,dz)||1,d=P?4.6:3.6;fov=P?56:40;px=q.x+dx/dl*d;py=1.45;pz=q.z+dz/dl*d;lx=q.x;ly=1.0*q.s;lz=q.z}
   else if(this.mode==='replay'){/* low, down the third-base side, turning with the ball */const B=G?G.ball:{x:0,y:1,z:-4};fov=P?54:38;px=-2.5;py=2.0;pz=P?2.1:1.7;lx=clamp(B.x,-A.hw+2,A.hw-1);ly=clamp(B.y*.55+.5,.6,2.2);lz=clamp(B.z,-A.depth+1,0);ceil=true}
   else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4}
   else if(this.mode==='break'){fov=P?46:32;px=Math.sin(t*.4)*.35+(P?0:1.5);py=P?1.2:1.3;pz=P?3.7:2.4;lx=P?0:1.5;ly=P?.25:.9;lz=-1.5}

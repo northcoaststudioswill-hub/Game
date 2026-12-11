@@ -12,5 +12,5 @@ const {chromium}=require('playwright');const path=require('path');
  let r=await run(6000,'hr');ok(r.rp,'a home run starts a replay ('+r.n+' frames kept, after '+r.k+' frames of play)');
  r=await run(60,'');ok(r.rp&&r.mode==='replay'&&r.i>10,'it plays from the replay camera');await p.waitForTimeout(300);await p.screenshot({path:out+'/replay.png'});
  r=await run(3000,'end');ok(!r.rp,'it ends on its own');r=await run(900,'next');ok(r.ph==='select'||r.ph==='intro','the game carries on ('+r.ph+')');
- r=await run(6000,'hr');if(r.rp){await run(10,'');await p.mouse.click(480,270);r=await run(2,'');ok(!r.rp,'a tap skips it')}else ok(false,'second home run did not replay');
+ r=await run(6000,'hr');if(r.rp){await run(10,'');await p.mouse.click(480,270);r=await run(2,'');ok(!r.rp,'a tap skips it')}else ok(false,'second home run did not replay');r=await run(70,'');await p.waitForTimeout(200);await p.screenshot({path:out+'/trot.png'});ok(r.mode==='trot','the trot camera follows the hitter round ('+r.mode+')');
  console.log(log.join('\n'));console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].join('\n'):'no page errors');await b.close();if(errs.length)process.exit(1)})();

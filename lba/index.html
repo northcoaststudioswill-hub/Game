@@ -769,7 +769,7 @@ class Game{
  homer(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.box(b).hr++;this.off.hits++;
   this.emit('hr',{ch:b,wall});this.def.pit.h++;this.hs.h++;this.credit(b,3);this.reach(b);for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
-  this.onBase=[null,null,null,null];this.addHype(this.off,30);this.off.bat++;this.result={k:'hr'};this.ball.st='gone';this.dead(4.6)}
+  this.onBase=[null,null,null,null];this.addHype(this.off,30);this.off.bat++;this.result={k:'hr'};this.ball.st='gone';this.dead(5.8)}
  grd(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.off.hits++;this.emit('grd',{ch:b,wall});this.def.pit.h++;this.hs.h++;this.credit(b,2);this.reach(b);
   const nb=[null,null,null,null];
@@ -1971,6 +1971,55 @@ function holdItem(ch,w,D,rx,lx,roll,twist){const hand=ch.J.hR,h=w.userData.hold,
  if(two){ikArm(ch,'L',w.localToWorld(_a1.set(lx,ly,h.lz||0)));
   if(h.type==='two'&&!h.fixed&&ext){w.localToWorld(_a1.set(lx,ly,0));if(_a1.distanceTo(ch.J.hL.getWorldPosition(_a2))>.012){const x=w.worldToLocal(_a2).x,nx=lx<rx?Math.max(ext[0]+.03,Math.min(rx-.085,x)):Math.min(ext[1]-.03,Math.max(rx+.085,x));ikArm(ch,'L',w.localToWorld(_a1.set(nx,ly,0)))}}}
  gripTo(ch,'R',w,h.ax||'x',twist||0,h.rad);if(two)gripTo(ch,'L',w,h.ax||'x',-(twist||0),h.rad)}
+/* THE TROT (ours, twenty-first pass). A home run used to end with everyone standing at the plate. Now whoever hit it goes round the bases, and each of the 42 does it their own way.
+   Laid over their own run: this is the arms, the head and the body. */
+const TROT={
+ will(t,p){p.aR=-2.2;p.eR=-.4;p.zR=-.3;p.hy=-.4;p.hd=.3;p.aL=-1.5;p.eL=-.2;p.zL=.9},
+ erin(t,p){const s=_S(t*6);p.aL=-1.2+s*.6;p.zL=.9;p.aR=-1.2-s*.6;p.zR=-.9;p.eL=p.eR=-.2;p.by+=_A(s)*.05},
+ marcus(t,p){p.aL=-1.3;p.eL=-1.6;p.zL=-.2;p.aR=-1.4;p.eR=-1.5+_S(t*14)*.3;p.zR=.2;p.hd=-.3},
+ louie(t,p){p.hd=.5;p.hy=_S(t*8)*.5;p.by+=_A(_S(t*12))*.06},
+ bottie(t,p){const s=Math.round(_S(t*6));p.aL=-1.57;p.eL=s>0?-1.57:0;p.aR=-1.57;p.eR=s>0?0:-1.57;p.zL=0;p.zR=0;p.hy=s*.6},
+ bibi(t,p){p.aL=-2.8;p.aR=-2.8;p.zL=.5;p.zR=-.5;p.eL=p.eR=-.2+_S(t*5)*.15;p.hd=.4;p.sp=-.12},
+ mama(t,p){p.aR=-1.6;p.eR=-1.2+_S(t*10)*.4;p.zR=-.2;p.aL=.2;p.zL=.7;p.eL=-1.6;p.hy=-.5},
+ corbin(t,p){const s=_S(t*4);p.aL=-1.5;p.eL=-1.9+_M(0,s)*1.4;p.zL=.6;p.aR=-1.5;p.eR=-1.9+_M(0,-s)*1.4;p.zR=-.6;p.hy=s*.5},
+ derek(t,p){p.aL=.25;p.aR=.25;p.eL=p.eR=-.6;p.zL=.15;p.zR=-.15;p.hd=-.1;p.sp=.05},
+ gasguy(t,p){p.aL=-1.57;p.aR=-1.57;p.zL=1.4;p.zR=-1.4;p.eL=p.eR=0;p.bx=_S(t*3)*.15},
+ nexx(t,p){p.aL=-2.3;p.eL=-.4;p.zL=.2;p.hy=.3;p.hd=.4;p.aR=-2.6;p.zR=-.5;p.eR=-.2},
+ ranger(t,p){p.aR=-2.1;p.eR=-2.1;p.zR=-.6;p.sp=-.08;p.hd=.1;p.aL=.1;p.zL=.1},
+ thorn(t,p){p.aL=-1.4;p.aR=-1.4;p.zL=1.1;p.zR=-1.1;p.eL=p.eR=-1.9;p.sp=.1;p.by-=.04},
+ gvir(t,p){p.aR=-.9;p.eR=-.1;p.zR=-.2;p.hd=-.3;p.aL=-.9;p.eL=-.1;p.zL=.2;p.sp=.12},
+ elder(t,p){p.aL=-2.4;p.eL=-.3+_S(t*4)*.2;p.zL=.4;p.hd=.3},
+ oracle(t,p){p.aL=-1.57;p.aR=-1.57;p.zL=1.2;p.zR=-1.2;p.eL=p.eR=-.2;p.hd=.5;p.by+=.04+_S(t*2)*.03},
+ kael(t,p){p.sp=.5;p.hd=.4;p.aL=.6;p.aR=.6;p.eL=p.eR=-.3},
+ bobbys(t,p){const s=_S(t*10),a=_M(0,s),b=_M(0,-s);p.aL=-1.3-a*.6;p.eL=-1.8+a*1.5;p.aR=-1.3-b*.6;p.eR=-1.8+b*1.5;p.zL=.2;p.zR=-.2},
+ byron(t,p){p.aL=-1.0;p.aR=-1.0;p.eL=p.eR=-1.9;p.zL=-.5;p.zR=.5;p.hd=-.35;p.sp=-.1},
+ ruby(t,p){const s=_S(t*14);p.aL=-2.6+s*.4;p.aR=-2.6-s*.4;p.zL=.6;p.zR=-.6;p.hd=.4},
+ algo(t,p){p.hy=(t*3)%6.28-3.14;p.aL=-1.2;p.aR=-1.2;p.zL=.8;p.zR=-.8},
+ zeke(t,p){const s=_S(t*18);p.aL=-1.2;p.aR=-1.2;p.eL=-1.3+s*.2;p.eR=-1.3-s*.2;p.zL=-.1;p.zR=.1;p.hd=-.4},
+ june(t,p){p.aL=-1.57;p.aR=-1.57;p.zL=1.2;p.zR=-1.2;p.eL=p.eR=-2.1+_S(t*5)*.15;p.sp=-.08},
+ brick(t,p){const s=_M(0,_S(t*9));p.aR=-1.3-s*.9;p.eR=-1.6+s*.9;p.zR=-.15;p.aL=-.6;p.eL=-1.4;p.hd=.2},
+ gary(t,p){p.aL=-.4;p.aR=-.4;p.zL=.5;p.zR=-.5;p.eL=p.eR=-1.9;p.hd=.1;p.by+=_M(0,_S(t*3))*.02},
+ beef(t,p){p.bx=_S(t*12)*.14;p.st=_S(t*12)*.25;p.hd=.4},
+ cache(t,p){const s=_S(t*5);p.aL=-1.57+s*.6;p.eL=-.6-s*.5;p.zL=1.0;p.aR=-1.57-s*.6;p.eR=-.6+s*.5;p.zR=-1.0;p.hy=s*.4},
+ glenn(t,p){const s=_S(t*5);p.aL=-2.4;p.eL=-.3+s*.3;p.zL=.6;p.aR=-2.4;p.eR=-.3-s*.3;p.zR=-.6;p.hy=s*.4},
+ trish(t,p){p.aL=-2.9;p.aR=-2.9;p.zL=.3;p.zR=-.3;p.eL=p.eR=-.5+_S(t*12)*.2;p.hd=.5},
+ vern(t,p){const s=_M(0,_S(t*2.5));p.aL=-1.1;p.aR=-1.1;p.eL=p.eR=-1.3;p.zL=-.3-s*.15;p.zR=.3+s*.15;p.hd=-.1;p.sp=.1},
+ desmond(t,p){p.aR=-.7;p.eR=-1.5;p.zR=.3+_S(t*6)*.15;p.aL=-2.2;p.eL=-.5;p.zL=.4;p.hd=.3},
+ volt(t,p){p.aL=-2.3;p.eL=-.4;p.zL=.2;p.hy=.3;p.hd=.4;p.aR=-1.2;p.eR=-2.0;p.zR=-.6;p.bx=_S(t*6)*.06},
+ hank(t,p){const s=_S(t*4);p.aL=-1.57;p.zL=1.3;p.eL=0;p.aR=-1.4;p.eR=-.4+s*.5;p.zR=-.3},
+ merv(t,p){p.aL=-2.9;p.aR=-2.9;p.zL=.6;p.zR=-.6;p.eL=p.eR=-.1;p.hd=.6;p.sp=-.15},
+ todd(t,p){p.aR=-1.57;p.eR=0;p.zR=-.1;p.aL=.1;p.zL=.1;p.sp=-.05;p.hy=_S(t*2)*.7},
+ pappy(t,p){p.aR=-2.2;p.eR=-1.2+_S(t*9)*.3;p.zR=-.3;p.hd=.3},
+ mort(t,p){p.aL=-1.3;p.eL=-1.9;p.zL=-.2;p.hd=-.5;p.aR=-1.5;p.eR=-1.7+_S(t*8)*.15;p.zR=.3},
+ edric(t,p){const s=_M(0,_S(t*6));p.aR=-1.4+s*.5;p.eR=-.6-s*.6;p.zR=-.1;p.aL=-1.2;p.eL=-1.4;p.zL=-.2;p.hd=-.3},
+ ratchet(t,p){const s=_S(t*9);p.aR=-1.3;p.eR=-1.2+s*.5;p.zR=-.2+s*.2;p.aL=-1.3;p.eL=-1.2;p.zL=.1},
+ kyron(t,p){p.hy=-.7;p.aL=-1.6;p.eL=-1.0+_S(t*8)*.3;p.zL=.4;p.aR=-1.5;p.eR=-.2;p.zR=-.9},
+ saphhy(t,p){const s=_S(t*10);p.aL=-2.8;p.aR=-2.8;p.zL=.5+s*.2;p.zR=-.5+s*.2;p.by+=_A(s)*.06},
+ feed(t,p){p.aR=-1.5;p.eR=-.6;p.zR=-.2+((t*3)%1)*.6;p.hy=_S(t*12)*.2}};
+const TROTN={will:'FILMS IT AND POINTS AT THE CAMERA',erin:'SKIPS, SOWING BOTH SIDES OF THE LINE',marcus:'COUNTS THE MONEY',louie:'ZOOMIES',bottie:'RIGHT ANGLES ONLY',bibi:'BOTH ARMS TO THE CROWD',mama:'WAGS THE FINGER ALL THE WAY ROUND',corbin:'A KISS FOR EACH SIDE',derek:'HANDS IN THE POCKETS',gasguy:'DOES THE AEROPLANE',
+ nexx:'FILMS IT, OTHER ARM UP',ranger:'SALUTES',thorn:'FLEXES. THE FLOOR SHAKES.',gvir:'POINTS AT THE FLOOR',elder:'ONE HAND UP TO THE LIGHT',oracle:'ARMS WIDE, A LITTLE OFF THE GROUND',kael:'HEAD DOWN, STILL CHARGING',bobbys:'SHADOW BOXES',byron:'ARMS FOLDED, LOOKING DOWN ON IT',ruby:'BOTH ARMS FLAPPING',
+ algo:'ITS HEAD GOES ALL THE WAY ROUND',zeke:'TYPES IT UP ON THE WAY',june:'DOUBLE BICEPS',brick:'FIST PUMPS. ALL GAS.',gary:'SHRUGS THE WHOLE WAY',beef:'WIGGLES',cache:'DOES THE WAVE BY HIMSELF',glenn:'WAVES TO BOTH SIDES OF THE AISLE',trish:'BOTH FISTS UP, SHAKING',vern:'A SLOW CLAP FOR HIMSELF',
+ desmond:'RUBS THE BELLY',volt:'FILMS IT, PEACE SIGN',hank:'DIRECTS HIS OWN TRAFFIC',merv:'ARMS TO THE SUN',todd:'MARCHES IT, LOOKING BOTH WAYS',pappy:'SHAKES A FIST AT THE CEILING',mort:'TAPS THE WATCH. ON TIME.',edric:'STAMPS IT APPROVED',ratchet:'RATCHETS THE AIR',kyron:'TELLS THE CHAT',saphhy:'SKIPS, ARMS UP',feed:'SCROLLS PAST'};
 /* How some of them come to the plate (ours; what they say on the way is their own). Laid over their walk and their carry: the bat hand is busy, so it is the other arm, the head and the body. */
 const WALKF={
  will(t,p){p.aL=-2.2;p.eL=-.5;p.zL=.4;p.hy=.5;p.hd=.3},erin(t,p){p.aL=-1.0;p.eL=-.3+Math.sin(t*7)*.25;p.zL=.9;p.hy=-.5},marcus(t,p){p.hd=.7;p.hy=Math.sin(t*1.5)*.6},
@@ -2544,7 +2593,13 @@ class View{
     const u=clamp((t-m.bkT-.3)/Math.max(.3,G.deadT-.4),0,1),e=u*u*(3-2*u),tx=BOX.x-(m.bo||0),tz=BOX.z;
     if(res==='k'){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';applyPose(m,p,ease);this.put(m,m.ox,m.oz,undefined,.2)}
     else{if(u<=0||u>=1){POSE.idle(t,p);p.hd=.35;p.hy=.3}else{m.ph+=dt*8;gait(r.ch,m.ph,p);m.spd=1.5}m.expr='n';applyPose(m,p,ease);this.put(m,lerp(m.ox,tx,e),lerp(m.oz,tz,e),u>0&&u<1?Math.atan2(tx-m.ox,tz-m.oz):undefined,.3)}}
-   else if(r.st==='scored'){poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,1.0+r.origin*.55,.9+((r.origin*7)%3)*.32,Math.PI*.9,.3)}
+   else if(r.st==='scored'){const hx=1.0+r.origin*.55,hz=.9+((r.origin*7)%3)*.32;
+    /* a home run: round the bases first, their own way, the ones ahead a step ahead */
+    const tu=res==='hr'?clamp((G.pt-.2-(r.isBatter?.0:-.0))/(G.deadT-1.5),0,1):1;
+    if(tu<1){if(m.trK!==G.pitches){m.trK=G.pitches;m.tr0=clamp((r.from||0)+(r.f||0),0,3.95)}const s0=m.tr0+(4-m.tr0)*tu,bi=Math.min(3,Math.floor(s0)),bf=s0-bi,a=bpos(bi),b2=bpos(bi+1),x=lerp(a.x,b2.x,bf),z=lerp(a.z,b2.z,bf);
+     m.ph+=dt*8.5;runPose(r.ch,m.ph,p);if(TROT[r.ch.id])TROT[r.ch.id](t,p);m.noLook=true;m.expr='h';m.exc=true;m.spd=3;applyPose(m,p,ease);this.put(m,x,z,Math.atan2(b2.x-a.x,b2.z-a.z),.35);if(r.isBatter)this.trotPos={x,z,s:m.s};
+     if(Math.random()<.2)this.burst(x,.05,z,1,r.ch.col,.8,.5,.16,0)}
+    else{poseBy(CELEB,r.ch,'cheer')(t+r.origin,p);m.expr='h';m.exc=true;applyPose(m,p,ease);this.put(m,hx,hz,Math.PI*.9,.3)}}
    else{const pq=G.rpos(r);let x=pq.x,z=pq.z;if(r.isBatter&&r.from===0){const bb=Math.min(1,r.f/.22);x=lerp(BOX.x,pq.x,bb);z=lerp(BOX.z,pq.z,bb)}
     const a=bpos(r.from),b2=bpos(r.from+1);let fc=Math.atan2(b2.x-a.x,b2.z-a.z);
     const tb=bpos(r.target),near=r.st==='run'&&r.from===r.target-1&&r.f>.76&&r.dir>0,hot=near&&(B.st==='thrown'&&G.thr&&(G.thr.b&3)===(r.target&3)||(B.st==='held'&&hyp(B.x-tb.x,B.z-tb.z)<3));
@@ -2598,7 +2653,7 @@ class View{
   /* which camera */
   let mode;if(ph==='final')mode='final';else if(ph==='switch')mode='orbit';
   else if(live||(ph==='dead'&&G.result&&(G.result.k==='safe'||G.result.k==='out'||G.result.k==='fly'||G.result.k==='grd'||G.result.k==='foul')))mode='field';
-  else if(ph==='dead'&&G.result&&G.result.k==='hr')mode=G.pt>1.6?'party':'field';
+  else if(ph==='dead'&&G.result&&G.result.k==='hr')mode=G.pt<.5?'field':G.pt<G.deadT-1.3?'trot':'party';
   else if(ph==='intro'&&G.pt<1.75){const dk2=G.batter.id+'|'+G.pitcher().id;if(G.batter.opp===G.pitcher().id&&this.duel!==dk2&&G.pt<.05){this.duel=dk2;this.duelOn=true}if(G.pt>.9)this.duelOn=false;mode=this.duelOn?'stare':'walkup'}else{mode='plate';this.duelOn=false}
   if(this.supT&&t<this.supT&&(mode==='plate'||mode==='walkup'))mode='super';
   /* THE STRIKE CAM: on a strikeout the game holds and the camera comes round to the side, with the zone lit and the ball hung where it crossed */
@@ -2641,6 +2696,7 @@ class View{
   else if(this.mode==='walkup'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1};/* on a phone the walk-up card and the panels take the middle of the screen: stand further back, and look a little over their head so they come up in the clear part below the card */fov=P?56:36;px=bp.x*.6+(P?2.0:1.5);py=P?1.5:1.35;pz=bp.z-(P?4.3:2.9);lx=bp.x;ly=(P?1.5:.95)*bp.s;lz=bp.z;this.cl.x=lx;this.cl.z=lz;this.cp.x=px;this.cp.z=pz}
   else if(this.mode==='super'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1},u=1-Math.max(0,(this.supT-t)/1.15);const d=P?1.55:1;fov=P?46:32;px=bp.x+(1.2-u*.3)*d;py=(P?.85:.62)*bp.s;pz=bp.z-(2.2-u*.45)*d;lx=bp.x;ly=(P?1.02:1.08)*bp.s;lz=bp.z}
   else if(this.mode==='kcam'){const u=1-Math.max(0,(this.kT-t)/.95),d=P?2.0:1;fov=P?44:30;px=(1.75-u*.2)*d;py=P?1.25:1.02;pz=(-1.55+u*.15)*d;lx=-.2;ly=P?.98:.86;lz=.04}
+  else if(this.mode==='trot'){/* from inside the diamond, turning with whoever hit it */const q=this.trotPos||{x:0,z:0,s:1},cx=0,cz=-BD,dx=cx-q.x,dz=cz-q.z,dl=Math.hypot(dx,dz)||1,d=P?4.6:3.6;fov=P?56:40;px=q.x+dx/dl*d;py=1.45;pz=q.z+dz/dl*d;lx=q.x;ly=1.0*q.s;lz=q.z}
   else if(this.mode==='replay'){/* low, down the third-base side, turning with the ball */const B=G?G.ball:{x:0,y:1,z:-4};fov=P?54:38;px=-2.5;py=2.0;pz=P?2.1:1.7;lx=clamp(B.x,-A.hw+2,A.hw-1);ly=clamp(B.y*.55+.5,.6,2.2);lz=clamp(B.z,-A.depth+1,0);ceil=true}
   else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4}
   else if(this.mode==='break'){fov=P?46:32;px=Math.sin(t*.4)*.35+(P?0:1.5);py=P?1.2:1.3;pz=P?3.7:2.4;lx=P?0:1.5;ly=P?.25:.9;lz=-1.5}
@@ -2799,7 +2855,7 @@ const LANT='<svg class="lant" viewBox="0 0 12 12" shape-rendering="crispEdges" a
 const BB='<div class="bb"><span class="plm">'+LANT+'POCKET LANTERN</span><b>LBA</b><span class="mbm">Mistake Bay<i class="air"></i></span></div>';
 const FIELDTXT={solo:'<b>JUST THE PITCHER.</b> How two kids play it. The pitcher is the whole defense: field the ball and run it to the base or the runner. Nobody throws.',full:'<b>FULL FIELD.</b> The other four stand on the bases and you throw to them.'};
 const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],sayT:0,seen:{},
- opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo'},car:{},chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
+ opt:{innings:7,diff:1,you:'first',arena:'basement',team:'PL',sound:true,tname:0,tcol:0,field:'solo',replay:'on'},car:{},chatT:0,days:{},boothT:0,rec:{w:0,l:0,t:0},
 
  boot(){
   try{const s=JSON.parse(localStorage.getItem('lba.v1')||'{}');if(s.opt)Object.assign(this.opt,s.opt);if(s.rec)this.rec=s.rec;if(s.car)this.car=s.car}catch(e){}
@@ -2862,7 +2918,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    '<div class="pinfo">'+A.sub+'<br><b>'+A.rules[0]+'</b> '+A.rules.slice(1).join(' ')+'</div>'+
    '<h3><b>3</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div>'+
    '<div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDE</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div>'+
-   '<div class="opt"><span>YOU BAT</span>'+seg('you',[['first','FIRST'],['last','LAST'],['2p','2 PLAYERS'],['watch','JUST WATCH']])+'</div>'+(o.you==='2p'?'<div class="note">TWO PLAYERS, ONE SCREEN. PLAYER 1 BATS FIRST. A CONTROLLER EACH IS BEST; WITH ONE, PLAYER 1 HAS THE KEYBOARD. THE PITCHER\'S TARGET IS NOT SHOWN: THE STICK IS THE SPOT.</div>':'')+'<div>'+'</div><div class="note">'+FIELDTXT[o.field]+'</div></div>'+
+   '<div class="opt"><span>YOU BAT</span>'+seg('you',[['first','FIRST'],['last','LAST'],['2p','2 PLAYERS'],['watch','JUST WATCH']])+'</div>'+(o.you==='2p'?'<div class="note">TWO PLAYERS, ONE SCREEN. PLAYER 1 BATS FIRST. A CONTROLLER EACH IS BEST; WITH ONE, PLAYER 1 HAS THE KEYBOARD. THE PITCHER\'S TARGET IS NOT SHOWN: THE STICK IS THE SPOT.</div>':'')+'<div>'+'</div><div class="note">'+FIELDTXT[o.field]+'</div><div class="opt"><span>REPLAYS</span>'+seg('replay',[['on','ON'],['off','OFF']])+'</div></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+side+'<small>'+A.name+' · '+o.innings+' INNINGS</small></span><button class="big sm" data-act="next">'+(o.team==='DRAFT'?'TO THE DRAFT':'NEXT')+'</button></div>',true,keep)},
 
  /* ---------- the draft: you and the other side take turns, pitcher first ---------- */
@@ -3039,7 +3095,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'resume':this.tim(e.strikes?'STRIKE '+e.strikes+'. BACK IN THE BOX.':'BACK IN THE BOX','#fff3d6');this.ptypes();break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
-   case 'hr':{this.rpWant=true;this.bt('hr',B);SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}
+   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,pick(B.q),1);if(RND()<.5)this.say(P,pick(P.hurt));break}
    case 'grd':this.bt('grd',B);SND.play('grd');this.call('GROUND RULE DOUBLE!','',B.n+' TAKES SECOND');this.say(B,pick(B.q));break;
    case 'flyout':this.bt('fly',B);SND.play('pop');SND.play('out');this.call('CAUGHT IT!','red',e.f.n+' PUTS '+B.n+' AWAY');if(RND()<.5)this.say(B,pick(B.hurt));break;
    case 'pickup':SND.play('pop');if(G.def.human&&!watch&&!G.live.cmd){this.slow=.7;this.tim(G.solo?'RUN WHERE?':'THROW WHERE?','#ffd23a')}break;
@@ -3110,7 +3166,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* REPLAYS (ours, twentieth pass). While the ball is in play every frame of where everything is gets kept. After a home run, a double play, a squeeze or a dropped pop up,
     the game holds and shows the last few seconds again, slower, from down the third-base side. A tap, a key or A skips it. */
  rpRec(G){const ph=G.phase;if(ph==='live'){const B=G.ball;(this.rf=this.rf||[]).push({pt:G.pt,time:G.time,holder:G.holder,bat:G.bat,thr:G.thr,ball:{x:B.x,y:B.y,z:B.z,st:B.st,vis:B.vis,vx:B.vx,vy:B.vy,vz:B.vz,grounded:B.grounded},fld:G.fld.map(f=>({x:f.x,z:f.z,face:f.face,anim:f.anim,at:f.at,moving:f.moving,has:f.has,react:f.react})),run:G.runners.map(r=>Object.assign({},r))});if(this.rf.length>420)this.rf.shift()}
-  else if(ph==='dead'){if(this.rpWant&&this.opt.replay!==false&&G.pt>.8&&this.rf&&this.rf.length>40&&!G.over){this.rp={f:this.rf.slice(-210),i:0,G:null};this.rf=[];this.rpWant=false;$('#rpb').classList.add('go')}}
+  else if(ph==='dead'){if(this.rpWant&&this.opt.replay!=='off'&&G.pt>.8&&this.rf&&this.rf.length>40&&!G.over){this.rp={f:this.rf.slice(-210),i:0,G:null};this.rf=[];this.rpWant=false;$('#rpb').classList.add('go')}}
   else if(ph==='select'||ph==='intro'||ph==='switch'){if(this.rf&&this.rf.length)this.rf=[];this.rpWant=false}},
  rpStep(dt){const R=this.rp,G=this.G;R.i+=dt*60*.5;const s=R.f[Math.min(R.f.length-1,Math.floor(R.i))],P=R.G||(R.G=Object.create(G));
   P.replay=true;P.phase='live';P.result=null;P.pt=s.pt;P.time=s.time;P.ball=s.ball;P.holder=s.holder;P.bat=s.bat;P.thr=s.thr;P.fld=G.fld.map((f,i)=>Object.assign(Object.create(f),s.fld[i]||{}));P.runners=s.run;
@@ -3173,7 +3229,7 @@ Object.assign(UI,{
    '<h3><b>2</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div><div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDES</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+FR_TEAMS[sel].n+'</span><button class="big sm" data-act="fr:start">TO THE DRAFT</button></div>',true)},
  pRow(id,o){o=o||{};const F=this.F,c=CHX[id],k=F.con[id],ov=FRX.ovr(F,id),d=F.dev[id],dv=d?Math.round((d.pop+d.touch+d.wheels+d.arm+d.glove)*9.2):0;
-  return'<div class="fr'+(o.sel?' sel':'')+'"'+(o.act?' data-act="'+o.act+'"':'')+'>'+this.img(c)+'<div class="nm"><b>'+(o.tags||[]).map(t=>'<i class="tgx">'+t+'</i>').join('')+esc(c.n)+'</b><span>'+(FRX.role(F,id)==='P'?'ARM':'BAT')+(dv?' <em class="'+(dv>0?'up':'dn')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+' · '+(k?SHK(k.sal)+' · '+k.yrs+' SEASON'+(k.yrs===1?'':'S')+' LEFT':'ASKS '+SHK(FRX.ask(F,id)))+'</span><span>'+(o.line!==undefined?o.line:this.sLine(F.stats[id]))+'</span></div><div class="ov">'+ov+'</div>'+(o.btn||'')+'</div>'},
+  return'<div class="fr'+(o.sel?' sel':'')+'"'+(o.act?' data-act="'+o.act+'"':'')+'>'+this.img(c)+'<div class="nm"><b>'+(o.tags||[]).concat((F.arm&&F.arm[id]||0)>=22?['ARM SORE']:(F.arm&&F.arm[id]||0)>=10?['ARM TIRED']:[]).map(t=>'<i class="tgx">'+t+'</i>').join('')+esc(c.n)+'</b><span>'+(FRX.role(F,id)==='P'?'ARM':'BAT')+(dv?' <em class="'+(dv>0?'up':'dn')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+' · '+(k?SHK(k.sal)+' · '+k.yrs+' SEASON'+(k.yrs===1?'':'S')+' LEFT':'ASKS '+SHK(FRX.ask(F,id)))+'</span><span>'+(o.line!==undefined?o.line:this.sLine(F.stats[id]))+'</span></div><div class="ov">'+ov+'</div>'+(o.btn||'')+'</div>'},
  sLine(s){if(!s||!s.g)return'HAS NOT PLAYED';const x=[];if(s.ab)x.push(s.h+' FOR '+s.ab+' ('+AVG(s.h,s.ab)+')'+(s.hr?' · '+s.hr+' HR':'')+' · '+s.r+' R');if(s.pg)x.push(s.pw+'-'+s.pl+' ON THE HILL · '+s.pk+' K');return x.join(' · ')},
  /* the draft */
  frDraft(){const F=this.F,D=F.draft,ti=FRX.pickAt(F,D.n),t=F.teams[ti],mine=ti===F.me,me=F.teams[F.me],V=this.V,rd=Math.floor(D.n/6)+1;
@@ -3348,6 +3404,10 @@ Object.assign(UI,{
        if(ph==='flight'){if(hit(PB.A))this.buntBtn('soft');else if(hit(PB.X))this.buntBtn('aim');else if(hit(PB.B))this.buntBtn('power')}}}}}
    for(let b=0;b<gp.buttons.length;b++)pv[b]=dn(b);for(const k in D)pv['d'+k]=D[k]})}
 });
+/* the pad says something back: a tick when you let go of a pitch, a thump on contact, more on a perfect one, both pads on a home run */
+{const on0=UI.on;UI.on=function(e){on0.call(this,e);if(!this.padN||!this.G)return;const G=this.G,oi=G.t.indexOf(G.off),di=1-oi;
+  if(e.e==='release')this.rumble(di,.25,60);else if(e.e==='bunt'&&!e.whiff)this.rumble(oi,e.perfect?.95:.5,e.perfect?220:120);else if(e.e==='k'){this.rumble(oi,.7,220);this.rumble(di,.3,120)}
+  else if(e.e==='hr'){this.rumble(0,1,450);this.rumble(1,1,450)}else if(e.e==='out'&&e.how!=='k')this.rumble(oi,.35,100);else if(e.e==='flyout'||e.e==='catch')this.rumble(di,.3,80)}}
 {const f0=UI.frame;UI.frame=function(now){const dt=Math.min(.05,(now-(this.last||now))/1000);try{this.padPoll(dt)}catch(e){console.error(e)}return f0.call(this,now)};
  if(typeof window!=='undefined'){window.addEventListener('gamepadconnected',()=>{UI.mode=null});window.addEventListener('gamepaddisconnected',()=>{UI.mode=null})}}
 </script>
