@@ -387,6 +387,18 @@ without pausing the other. One simulation runs the whole world.
     and send them round a hoop, tunnel, six weave poles and a jump against the clock. Press Interact to cheer them
     on for bursts of speed. Bond, energy and personality set their pace, and a lazy or timid pet may refuse a jump.
     Fast runs earn prizes and rosettes.
+* **Furniture arrangements** (`data/arrangements.js`): five ready-made looks for a house – Cosy Cottage, Reading
+  Nook, Garden Room, Entertainer and Pet Paradise, each with its own wall, floor and trim colours. After you read
+  Marguerite's letter, Brightwater offers them once; choose one or "Decide later". Any time afterwards: device ›
+  Build › Furniture arrangements (works from anywhere, for any house you own) or "Furniture arrangements…" in the
+  decorate menu. Your current pieces go into storage, missing pieces are supplied, and Undo puts everything back.
+* **Front steps and porches** have walkable surfaces now, so you step up onto them instead of sinking into them,
+  and porches have a low step in front.
+* **Install on a phone or computer** (`ui/install.js`): the page generates a web-app manifest and home-screen icons,
+  so it can be added to a phone's home screen or installed on a computer and opens full-screen like an app.
+  Title › Extras › "Install on this phone or computer" (and Settings in the device) use the browser's install
+  prompt where offered, or show the steps for iPhone/iPad, Android and desktop. Saves live in that browser; move
+  them between devices with Export / Import save code.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map

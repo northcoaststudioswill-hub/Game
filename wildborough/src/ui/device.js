@@ -1,6 +1,7 @@
 // The Brightwater device: each player's own management/journal menu, opened with ☰ (Menu / Tab / P).
 // It lives inside that player's viewport and never pauses the other player or the world.
 // LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
+import { canPrompt, promptInstall, installSteps } from './install.js';
 import { SKILLS } from '../sim/skills.js';
 import { crest } from './brand.js';
 const CREST = crest(30);
@@ -162,6 +163,8 @@ export class Device {
     const g = this.game, E = g.economy, st = g.state, rows = [];
     rows.push({ head: 'Build anywhere' });
     const hd = g.houses && g.houses.decorAt(p.loc);
+    const own = g.houses ? g.houses.ownedIds() : ['home'];
+    rows.push({ label: '🏡 Furniture arrangements', sub: 'Five ready-made looks for your house (Cosy Cottage, Reading Nook, Garden Room, Entertainer, Pet Paradise). Switch or undo any time.', fn: () => { g.device.close(p); const pickH = (id) => g.houses.decorAt(id).arrangeMenu(p, false); if (hd && hd.owned()) pickH(p.loc); else if (own.length < 2) pickH('home'); else p.dialog = { kind: 'shop', title: 'Furniture arrangements', sub: 'Which house?', sel: 0, text: 'You can rearrange from anywhere.', options: [...own.map((id) => ({ label: g.houses.name(id), fn: () => pickH(id) })), { label: 'Cancel', fn: () => g.dialogue.close(p) }] }; } });
     if (hd && hd.owned()) rows.push({ label: '🛋️ Decorate the house', sub: `Furniture, rugs, lamps and pet beds; wallpaper, floors and trim · ${hd.data.items.length} pieces · comfort ${g.comfort()}`, fn: () => { g.device.close(p); hd.open(p); } });
     else rows.push({ label: '🔨 Enter build mode', sub: `Bounce pads, ramps, race rings, a ball and goals, fireworks, campfires and decorations · ${(st.build ? st.build.placed.length : 0)} placed`, right: p.loc === 'world' ? '' : 'Outdoors or at home', disabled: p.loc !== 'world' ? 'Go outside first' : null, fn: () => { g.device.close(p); g.builder.open(p); } });
     rows.push({ head: `Brightwater projects · ${fmtMoney(st.funds)}` });
@@ -278,7 +281,8 @@ export class Device {
     rows.push({ label: `Compass: ${st.settings.compass === false ? 'off' : 'on'}`, fn: () => { st.settings.compass = st.settings.compass === false; } });
     rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });
     rows.push({ label: `Music: ${Math.round((st.settings.music ?? 0.6) * 100)}%`, sub: 'The gentle score that follows the hour and the place.', fn: () => { st.settings.music = ((Math.round((st.settings.music ?? 0.6) * 5) + 1) % 6) / 5; g.audio.setMusic(st.settings.music); } });
-    rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep or move to another device.', fn: () => { const t = save.exportText(st); this.codeBox(p, 'Your save code', 'Copy this text and keep it somewhere safe. Paste it into “Import save code” on any device.', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Save code copied to clipboard.'), () => {}); } catch (e) { /* clipboard unavailable: the dialog shows the code */ } } });
+    rows.push({ label: '📲 Install on this phone or computer', sub: installSteps(), fn: () => { if (canPrompt()) promptInstall(); else this.game.toast(p, installSteps()); } });
+    rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep, or move to another phone or computer (start a game there, then Import).', fn: () => { const t = save.exportText(st); this.codeBox(p, 'Your save code', 'Copy this text and keep it somewhere safe. Paste it into “Import save code” on any device.', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Save code copied to clipboard.'), () => {}); } catch (e) { /* clipboard unavailable: the dialog shows the code */ } } });
     rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => this.codeBox(p, 'Import a save code', 'Paste a Wildborough save code below. This replaces the current world.', '', (t) => { try { const s = save.importText(t.trim()); g.noSave = true; save.write(s); location.reload(); return true; } catch (e) { return 'That code didn\'t work – check it was copied completely.'; } }) });
     if (g.players.length > 1 && p.slot === 1) rows.push({ label: 'Leave the game (player 2)', sub: 'Your progress is kept. Join again from the title screen.', fn: () => { g.saveNow(true); this.close(p); g.removePlayer(1); } });
     rows.push({ label: 'Return to title', sub: 'Saves first.', fn: () => { g.saveNow(true); location.reload(); } });

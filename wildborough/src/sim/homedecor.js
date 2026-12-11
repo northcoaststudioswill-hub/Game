@@ -11,6 +11,7 @@ import { clamp, fmtMoney, fmtTime, pick } from '../core/util.js';
 import { createCharacter } from '../gen/character.js';
 import { Animator } from '../anim/animator.js';
 import { NPCS } from '../data/npcs.js';
+import { ARRANGEMENTS, ARRANGE_IDS } from '../data/arrangements.js';
 import { RECIPES } from '../data/recipes.js';
 
 // cat: catalogue tab · r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes
@@ -517,7 +518,55 @@ export class HomeDecor {
     else if (h.k === 'paint') { const r = find(h.id); if (r) { r.color = h.color; this.despawn(r.id); this.spawn(r); } }
     else if (h.k === 'store') { for (const r of h.recs) { if (!d.stored[r.t]) continue; d.stored[r.t]--; if (!d.stored[r.t]) delete d.stored[r.t]; d.items.push(r); this.spawn(r); } }
     else if (h.k === 'surf') { d[h.key] = h.val; this.applySurfaces(); }
+    else if (h.k === 'arrange') { const S = JSON.parse(h.snap); for (const id of [...this.items.keys()]) this.despawn(id); d.items = S.items; d.stored = S.stored; d.wall = S.wall; d.floor = S.floor; d.trim = S.trim; d.arranged = S.arranged; for (const r of d.items) if (FURNITURE[r.t]) this.spawn(r); this.applySurfaces(); }
     g.audio.sfx('tick'); g.toast(p, '↶ Undone'); this.changed('');
+  }
+  // ------------------------------------------------------------ ready-made arrangements
+  arrangeMenu(p, first, back) {
+    const g = this.game;
+    const opts = ARRANGE_IDS.map((k) => { const A = ARRANGEMENTS[k]; return { label: `${A.icon} ${A.name}${this.data.arranged === k ? ' · current' : ''}`, hint: A.blurb, fn: () => { g.dialogue.close(p); this.arrange(p, k); } }; });
+    opts.push({ label: first ? '⏳ Decide later' : '‹ Back', hint: first ? 'Any time: your device › Build › Furniture arrangements, or the decorate menu in the house.' : '', fn: () => { if (back) back(); else g.dialogue.close(p); if (first) g.toast(p, '🏡 Whenever you like: device › Build › Furniture arrangements.'); } });
+    p.dialog = { kind: 'shop', title: first ? `Make ${this.D.name} yours` : 'Furniture arrangements', sub: this.D.name, sel: 0, options: opts,
+      text: first ? 'Pick a ready-made arrangement to start with – or decide later. Your current pieces go into storage (nothing is lost), missing pieces are supplied, and you can switch or undo any time.' : 'Pick a ready-made look. Current pieces go into storage (nothing is lost) and missing pieces are supplied. Undo in the decorate menu puts everything back.' };
+  }
+  /** Swap in a ready-made arrangement. Everything but Marguerite's terminal goes to storage, then the arrangement is
+   *  laid out from stored pieces first, with anything missing supplied. Pieces that don't fit are nudged or skipped. */
+  arrange(p, key) {
+    const g = this.game, d = this.data, A = ARRANGEMENTS[key], D = this.D, sx = D.w / 14, sz = D.d / 11, W2 = D.w / 2, D2 = D.d / 2;
+    if (p && p.build) this.close(p);
+    this.hist.push({ k: 'arrange', snap: JSON.stringify({ items: d.items, stored: d.stored, wall: d.wall, floor: d.floor, trim: d.trim, arranged: d.arranged }) });
+    for (const r of d.items) { if (r.t === 'computer') continue; this.despawn(r.id); d.stored[r.t] = (d.stored[r.t] || 0) + 1; }
+    d.items = d.items.filter((r) => r.t === 'computer');
+    if (A.walls) { Object.assign(d, A.walls); this.applySurfaces(); }
+    const ring = [[0, 0]]; for (let rr = 0.25; rr <= 1.75; rr += 0.25) for (let a = 0; a < 8; a++) ring.push([Math.cos(a * Math.PI / 4) * rr, Math.sin(a * Math.PI / 4) * rr]);
+    const put = (t, cands, rot, y, on, color) => {
+      const def = FURNITURE[t]; if (!def) return null;
+      d.stored[t] = (d.stored[t] || 0) + 1; let at = null;
+      for (const [x, z] of cands) if (!this.check(t, x, z, rot, null, y, on)) { at = [x, z]; break; }
+      d.stored[t]--; if (!d.stored[t]) delete d.stored[t];
+      if (!at) return null;
+      if (d.stored[t]) { d.stored[t]--; if (!d.stored[t]) delete d.stored[t]; }
+      const rec = { id: d.next++, t, x: at[0], z: at[1], rot, color: def.colors.includes(color) ? color : def.colors[0] };
+      if (y) rec.y = y; if (on) rec.on = on;
+      d.items.push(rec); const it = this.spawn(rec); it.obj.scale.setScalar(0.01); it.pop = -Math.random() * 0.6; return rec;
+    };
+    const recs = []; let ok = 0, skipped = 0;
+    for (const P of A.items) {
+      let rec = null;
+      if (Array.isArray(P)) { const [t, x, z, rot, c] = P; rec = put(t, ring.map(([ox, oz]) => [x * sx + ox, z * sz + oz]), rot, undefined, undefined, c); }
+      else if (P.wall) {
+        const rot = { back: 0, left: Math.PI / 2, right: -Math.PI / 2, front: Math.PI }[P.wall];
+        const cands = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].map((du) => { const u = P.u + du; return P.wall === 'back' ? [u * sx, -D2] : P.wall === 'front' ? [u * sx, D2] : [P.wall === 'left' ? -W2 : W2, u * sz]; });
+        rec = put(P.t, cands, rot, P.y, undefined, P.c);
+      } else if (P.on !== undefined) {
+        const base = recs[P.on]; if (base) { const bd = FURNITURE[base.t]; rec = put(P.t, [[base.x + P.dx, base.z + P.dz], [base.x - P.dx, base.z - P.dz], [base.x, base.z]], base.rot, bd.top || 0.8, base.id, P.c); }
+      }
+      recs.push(rec); if (rec) ok++; else skipped++;
+    }
+    d.arranged = key; d.arrangeAsked = true;
+    g.audio.sfx('build'); if (p) { p.anim.play('celebrate', 1.2); g.toast(p, `${A.icon} ${A.name}: ${ok} pieces arranged${skipped ? ` (${skipped} didn't fit and stayed in storage)` : ''}. Undo or switch any time from the decorate menu.`, 'big'); }
+    this.changed('');
+    if (this.id === 'home') this.game.interiors.setDecor(this.game.state.property.decor);
   }
   packAway(p) {
     const g = this.game, d = this.data, n = d.items.length;
@@ -551,6 +600,7 @@ export class HomeDecor {
     opts.push({ key: 'undo', label: `↶ Undo${this.hist.length ? ` (${this.hist.length})` : ''}`, hint: 'Step back through this visit\'s changes.', fn: () => { this.undo(p); again('undo'); } });
     opts.push({ key: 'turn', label: `🔄 Turning: ${b.fine ? 'fine (15°)' : 'quarter (45°)'}`, hint: 'How far [left] [right] turns a piece.', fn: () => { b.fine = d.fine = !b.fine; g.audio.sfx('tick'); again('turn'); } });
     opts.push({ key: 'grid', label: `📐 Placement: ${d.free ? 'free (5 cm)' : 'grid (25 cm)'}`, hint: 'Snap floor pieces to a quarter-metre grid, or place them almost anywhere.', fn: () => { d.free = !d.free; g.audio.sfx('tick'); again('grid'); } });
+    opts.push({ key: 'arrange', label: '🏡 Furniture arrangements…', hint: 'Five ready-made looks. Your pieces go to storage; undo puts it all back.', fn: () => this.arrangeMenu(p, false, () => this.catalogue(p)) });
     opts.push({ key: 'pack', label: this.packArm ? '📦 Press again to pack EVERYTHING away' : '📦 Pack the room away', hint: 'Every piece goes into storage (free to place again). Undo brings it all back.', fn: () => { if (!this.packArm) { this.packArm = true; again('pack'); return; } this.packArm = false; this.packAway(p); again('pack'); } });
     opts.push({ label: 'Close', fn: () => g.dialogue.close(p) });
     const stored = Object.values(d.stored).reduce((a, v) => a + v, 0);
@@ -567,6 +617,11 @@ export class HomeDecor {
   }
   update(dt) {
     const anyHome = this.game.players.some((p) => p && p.loc === this.id);
+    // after the letter, offer a ready-made arrangement for Brightwater once (or later, from the device)
+    if (this.id === 'home' && !this.data.arrangeAsked && this.game.state.story >= 1) {
+      const q = this.game.players.find((x) => x && x.loc === 'home' && !x.dialog && !x.menuOpen && !x.build && !x.photo);
+      if (q) { this.askT = (this.askT || 0) + dt; if (this.askT > 5) { this.data.arrangeAsked = true; this.arrangeMenu(q, true); } } else this.askT = 0;
+    }
     for (const it of this.items.values()) {
       if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
       if (anyHome && it.anim) for (const m of it.anim) {

@@ -1,5 +1,7 @@
 // Entry point: routes to the game, the asset gallery (?mode=gallery) or the animation inspector (?mode=anim).
 import { crest } from './ui/brand.js';
+import { setupInstall } from './ui/install.js';
+setupInstall();
 const mode = new URLSearchParams(location.search).get('mode') || { '#gallery': 'gallery', '#anim': 'anim' }[location.hash];
 const canvas = document.getElementById('view');
 const ui = document.getElementById('ui');

@@ -98,6 +98,10 @@ export function createWorld(scene) {
     if (bc.planters) for (const sd of [-1, 1]) circ(sd * (W / 2 - 0.7), dz + 0.65, 0.5, 1.1);
     if (bc.counter) { const q = toWorld(W * 0.25 + 0.5, dz + 1.7); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx: 1.35, hz: 0.45, rot: def.rot, y0, y1: gy + 1.35 })); }
     if (bc.tower) circ(-W / 2 + 0.8, -D / 2 + 0.8, 1.35, b.height + 4);
+    // front step and porch deck are surfaces you walk up onto, not through
+    const walk = (lx, lz, hx, hz, top) => { const q = toWorld(lx, lz); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx, hz, rot: def.rot, y0, y1: top, walkable: true })); };
+    walk(0, dz + 0.6, 1.2, 0.6, gy + 0.305);
+    if (bc.porch) { walk(0, dz + 1.3, W * 0.35, 1.2, gy + 0.45); walk(0, dz + 2.8, 0.9, 0.3, gy + 0.22); }
     buildings[def.id] = entry;
     occupied.push([def.x, def.z, Math.max(def.cfg.w, def.cfg.d) * 0.75 + 3]);
     return entry;

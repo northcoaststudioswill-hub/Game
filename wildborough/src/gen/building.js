@@ -145,6 +145,7 @@ export function createBuilding(cfg) {
   }
   if (c.porch) {
     part(root, roundedBox(W * 0.7, 0.3, 2.4, 0.1), M('wood', 'clay'), { p: [0, 0.3, dz + 1.3] });
+    part(root, roundedBox(1.8, 0.22, 0.6, 0.06), M('stone', 'stone'), { p: [0, 0.11, dz + 2.8] }); // a low step up onto the porch
     for (const s of [-1, 1]) part(root, cyl(0.12, 0.14, 3.0, 12), M('enamel', trimC), { p: [s * W * 0.32, 1.9, dz + 2.3] });
     part(root, roundedBox(W * 0.75, 0.25, 2.8, 0.1), M('enamel', roofC), { p: [0, 3.45, dz + 1.3], r: [0.12, 0, 0] });
   }

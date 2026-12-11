@@ -1,5 +1,6 @@
 // Title screen: a slow flyover of the valley, controller/keyboard/touch joining, continue or new game.
 // Player 1 joins with A / Space / Enter / tap. Player 2 joins with A on a second controller (or N on the keyboard's right half).
+import { canPrompt, promptInstall, installSteps, SAVE_TIP } from './install.js';
 import * as THREE from 'three';
 import { PLAYABLE } from '../data/characters.js';
 import { save, SLOTS } from '../core/state.js';
@@ -36,7 +37,8 @@ export class Title {
       rows.push(['back', '‹ Back']);
       return rows;
     }
-    if (this.page === 'extras') return [['gallery', 'Asset gallery'], ['anim', 'Animation inspector'], ['back', '‹ Back']];
+    if (this.page === 'extras') return [['install', '📲 Install on this phone or computer'], ['gallery', 'Asset gallery'], ['anim', 'Animation inspector'], ['back', '‹ Back']];
+    if (this.page === 'install') return [['back', '‹ Back']];
     const cont = this.hasSave && save.exists(save.slot) ? [['continue', `Continue · slot ${save.slot + 1}`]] : [];
     return [...cont, ['slots', this.hasSave ? 'Load or new game' : 'New game'], ['extras', 'Extras']];
   }
@@ -50,6 +52,7 @@ export class Title {
     const g = this.game;
     if (a === 'gallery') { location.hash = 'gallery'; location.reload(); return; }
     if (a === 'anim') { location.hash = 'anim'; location.reload(); return; }
+    if (a === 'install') { if (canPrompt()) { promptInstall(); return; } this.page = 'install'; this.sel = 0; this.render(); return; }
     if (a === 'slots' && !this.hasSave) a = 'new:' + save.slot;
     if (a === 'extras') { this.page = 'extras'; this.sel = 0; this.render(); return; }
     if (a === 'slots') { this.page = 'slots'; this.sel = 0; this.render(); return; }
@@ -127,11 +130,12 @@ export class Title {
       const def = PLAYABLE[i], src = j[i];
       return `<div class="tslot ${src ? 'on' : ''}" style="--pc:${def.color}"><em class="tav">${def.name[0]}</em><div><small class="tp">Player ${i + 1}</small><b>${def.name}</b><span>${src ? '✓ ' + SRC_NAME(src) : i === 0 ? 'Press A · Space · tap' : 'Press A on a 2nd controller · or N'}</span></div></div>`;
     };
-    const head = this.page === 'slots' ? 'Save slots' : this.page === 'extras' ? 'Extras' : '';
+    const head = this.page === 'slots' ? 'Save slots' : this.page === 'extras' ? 'Extras' : this.page === 'install' ? 'Install Wildborough' : '';
+    const note = this.page === 'install' ? `<p class="tnote">${installSteps()}<br><br>${SAVE_TIP}</p>` : '';
     this.logo = this.logo || logo();
     this.el.innerHTML = `${this.logo}
       <div class="tslots">${slot(0)}${slot(1)}</div>
-      <div class="tmenu ${j.length ? 'on' : ''}">${head ? `<h3>${head}</h3>` : ''}${items.map(([id, name], i) => `<button data-a="${id}" class="${i === this.sel ? 'sel' : ''} ${id.startsWith('erase') ? 'erase' : ''} ${id === 'back' ? 'back' : ''}">${name}</button>`).join('')}</div>
+      <div class="tmenu ${j.length ? 'on' : ''}">${head ? `<h3>${head}</h3>` : ''}${note}${items.map(([id, name], i) => `<button data-a="${id}" class="${i === this.sel ? 'sel' : ''} ${id.startsWith('erase') ? 'erase' : ''} ${id === 'back' ? 'back' : ''}">${name}</button>`).join('')}</div>
       <div class="thint">${j.length ? 'Stick or arrows to choose · A / Space to confirm · Player 2 can join any time with Start' : 'A cosy co-op adventure for one or two · controller recommended · keyboard, mouse and touch work too'}</div>`;
     clearTimeout(this.introT); this.introT = setTimeout(() => this.el.classList.add('shown'), 1200);
   }

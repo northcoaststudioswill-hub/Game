@@ -364,3 +364,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud-diner .bk-lane i { position: absolute; left: 12%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #D9614C; border-radius: 2px; }
 .hud-diner .bk-lane i::after { content: ''; position: absolute; left: -13px; top: 3px; width: 26px; height: 26px; border: 2px solid #D9614C; border-radius: 50%; opacity: .5; }
 .hud-diner .bk-lane b { position: absolute; top: 7px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5FB0A6, #2F6F62); box-shadow: 0 0 0 2px #FAF6EE; }
+.tmenu .tnote { margin: 6px auto 12px; max-width: 440px; padding: 12px 16px; border-radius: 14px; background: rgba(27, 39, 64, .92); box-shadow: 0 0 0 2px #C9A45A, 0 8px 18px rgba(0,0,0,.35); font: 600 14px/1.5 var(--sans); color: #F4EBD6; text-align: left; }
