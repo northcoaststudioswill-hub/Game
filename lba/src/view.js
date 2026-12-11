@@ -209,7 +209,10 @@ class View{
   else if(ph==='dead'&&G.result&&G.result.k==='hr')mode=G.pt>1.6?'party':'field';
   else if(ph==='intro'&&G.pt<1.75){const dk2=G.batter.id+'|'+G.pitcher().id;if(G.batter.opp===G.pitcher().id&&this.duel!==dk2&&G.pt<.05){this.duel=dk2;this.duelOn=true}if(G.pt>.9)this.duelOn=false;mode=this.duelOn?'stare':'walkup'}else{mode='plate';this.duelOn=false}
   if(this.supT&&t<this.supT&&(mode==='plate'||mode==='walkup'))mode='super';
-  if(mode!==this.mode&&(mode==='walkup'||mode==='stare'||mode==='super'||this.mode==='walkup'||this.mode==='stare'||this.mode==='super'))this.snap=true;this.mode=mode;
+  /* THE STRIKE CAM: on a strikeout the game holds and the camera comes round to the side, with the zone lit and the ball hung where it crossed */
+  const kc=this.kT&&t<this.kT;if(kc)mode='kcam';if(!this.kball){this.kball=new T3.Mesh(new T3.SphereGeometry(.045,12,10),new T3.MeshBasicMaterial({color:'#ffffff'}));this.scene.add(this.kball)}
+  this.kball.visible=!!kc;if(kc){this.kball.position.set(this.kF.x,this.kF.y,0);this.kball.scale.setScalar(1+Math.sin(t*18)*.15);this.zone.visible=true;this.zone.material.color.set('#ff4a3a');this.zone.material.opacity=1}else if(this.zone.material.opacity===1){this.zone.material.color.set('#ffffff');this.zone.material.opacity=.55}
+  if(mode!==this.mode&&(mode==='walkup'||mode==='stare'||mode==='super'||mode==='kcam'||this.mode==='walkup'||this.mode==='stare'||this.mode==='super'||this.mode==='kcam'))this.snap=true;this.mode=mode;
  }
  setStage(c){for(const k in this.models)if(k.indexOf('stage:')===0){const m=this.models[k];this.scene.remove(m.root);this.dyn.remove(m.sh);delete this.models[k]}this.stage=c||null;this.duet=false;this.stageT=this.t;if(c)this.snap=true}
  /* the draft stage: whoever is picked stands up and shows off */
@@ -244,6 +247,7 @@ class View{
   else if(this.mode==='stare'){const pc=G?G.pitcher().sc:1;fov=P?36:26;px=.75;py=1.62*pc;pz=MOUND.z+2.5;lx=0;ly=1.5*pc;lz=MOUND.z;this.cl.set(lx,ly,lz);this.cp.set(px,py,pz)}
   else if(this.mode==='walkup'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1};fov=P?48:36;px=bp.x*.6+1.5;py=1.35;pz=bp.z-2.9;lx=bp.x;ly=.95*bp.s;lz=bp.z;this.cl.x=lx;this.cl.z=lz;this.cp.x=px;this.cp.z=pz}
   else if(this.mode==='super'){const bp=this.batPos||{x:BOX.x,z:BOX.z,s:1},u=1-Math.max(0,(this.supT-t)/1.15);const d=P?1.55:1;fov=P?46:32;px=bp.x+(1.2-u*.3)*d;py=(P?.85:.62)*bp.s;pz=bp.z-(2.2-u*.45)*d;lx=bp.x;ly=(P?1.02:1.08)*bp.s;lz=bp.z}
+  else if(this.mode==='kcam'){const u=1-Math.max(0,(this.kT-t)/.95),d=P?2.0:1;fov=P?44:30;px=(1.75-u*.2)*d;py=P?1.25:1.02;pz=(-1.55+u*.15)*d;lx=-.2;ly=P?.98:.86;lz=.04}
   else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4}
   else if(this.mode==='break'){fov=P?46:32;px=Math.sin(t*.4)*.35+(P?0:1.5);py=P?1.2:1.3;pz=P?3.7:2.4;lx=P?0:1.5;ly=P?.25:.9;lz=-1.5}
   else if(this.mode==='final'){fov=P?60:44;px=Math.sin(t*.3)*3;py=1.7;pz=2.2;lx=0;ly=1.1;lz=-3.9}

@@ -277,6 +277,20 @@ Will, Dec 11: "Keep developing the game." All ours.
 - **The other sides ring you up.** Now and then one offers one of theirs for one of yours, about even, good until your next game.
 - **THE LANTERN GAME.** Halfway through each season the valley's best that season play the show's best: Pocket Lantern against Mistake Bay, which is what this was always about. You play it as your GM's side or sim it. It counts for nothing but who gets to say so, and the results are kept.
 
+## The strike cam, hot and cold zones, the tracker, and their own move names (sixteenth pass)
+
+Will, Dec 11: "research mlb 2005 mvp like the strike cam. Game dev overall keep animating and unique and lore. Canon."
+
+**What MVP Baseball 2005 actually had** (looked up): Hitter's Eye (the ball flashes a colour for the pitch type as it leaves the hand: already in this game since the first research pass), hot and cold zones in nine parts of the strike zone, a pitching meter with a small green window, an owner mode, and a hitting and a pitching mini-game. I could not find a feature in it called a strike cam, so the one here is built from the name.
+
+**From the fighter, as written:**
+- **The three bunts carry the hitter's own move names** (`MOVES`, carried over whole from the fighter's `moves.js` by the extractor). Will's are TAP, SWIPE LEFT and FORCE PUSH; Louie's BORK, NIP and HELICOPTER TAIL; Gary's power bunt is YEP. Which three of their sixteen go on which bunt is ours (their Y for soft, X for aimed, back-X for power). They show on the buttons and on The League card.
+
+**Ours:**
+- **THE STRIKE CAM.** On a strikeout the game holds for a second, the camera comes round to the side of the plate, the zone lights red and the ball hangs where it crossed.
+- **Hot and cold zones** (`hotCold` in `src/core.js`). Every hitter has three hot ninths and two cold ones, fixed per person: big hitters like it up, soft hands like it down. A bunt in a hot ninth comes off better, in a cold one worse. They tint the pad you aim with when you pitch, and the CPU pitches to your cold ones more as the difficulty goes up.
+- **THE TRACKER.** A small zone in the corner shows where every pitch of this turn at the plate crossed, numbered: red a strike, green a ball, amber put in play, over the hitter's hot and cold ninths.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
@@ -284,6 +298,7 @@ Will, Dec 11: "Keep developing the game." All ours.
 - The grip animations and the new hands were checked as still frames and in short headless runs, not watched at length.
 - Franchise balance is checked by simulation only, not by play.
 - The book on you was only seen empty and, through the scouting tab, filled by simulated games; the part where the other side adapts to you has not been felt in play.
+- MVP 2005's two mini-games have no equivalent here yet.
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
 - One player against the CPU only. No two-player.

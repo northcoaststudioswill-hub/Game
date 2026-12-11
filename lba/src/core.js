@@ -40,8 +40,16 @@ const CHX={};
 (function(){
  const raw=ROSTER.map(c=>{const w=WCL[c.wcls];return{pop:c.pow*w.d,touch:1/w.s+(1.06-c.pow)*.5,wheels:c.spd,arm:c.pow*.65+c.hp/100*.45,glove:c.hp/100*.55+c.spd*.45}});
  ['pop','touch','wheels','arm','glove'].forEach(k=>{const v=raw.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);raw.forEach(r=>r[k]=(r[k]-lo)/(hi-lo))});
- ROSTER.forEach((c,i)=>{c.ix=i;c.st=raw[i];CHX[c.id]=c;c.sc=(c.look.s||1)*(KIDS[c.id]||1);if(BATS[c.id]){c.wk=BATS[c.id][0];c.wpn=BATS[c.id][1]}});
+ ROSTER.forEach((c,i)=>{c.ix=i;c.st=raw[i];CHX[c.id]=c;c.sc=(c.look.s||1)*(KIDS[c.id]||1);if(BATS[c.id]){c.wk=BATS[c.id][0];c.wpn=BATS[c.id][1]}if(typeof MOVES!=='undefined'&&MOVES[c.id]){const m=MOVES[c.id];c.mv={soft:m[6]||m[0],aim:m[0],power:m[5]||m[1]}}});
 })();
+/* HOT AND COLD ZONES, after MVP Baseball 2005: every hitter has ninths of the zone they handle well and ninths they do not.
+   Which ones is ours, worked out from who they are (big hitters like it up, soft hands like it down) and fixed for good per person.
+   +1 hot, -1 cold, 0 neither; nine cells, top row first, the hitter's side first. */
+function hotCold(c){if(c.hz)return c.hz;let h=7;for(let i=0;i<c.id.length;i++)h=(h*31+c.id.charCodeAt(i))>>>0;const r=()=>{h=(Math.imul(h,1103515245)+12345)>>>0;return(h>>>8)/16777216},z=[0,0,0,0,0,0,0,0,0],up=c.st.pop>c.st.touch,
+  put=(v,row)=>{for(let k=0;k<20;k++){const i=(row===undefined?Math.floor(r()*3):row)*3+Math.floor(r()*3);if(!z[i]){z[i]=v;return}}};
+ put(1,up?0:2);put(1,1);put(1);put(-1,up?2:0);put(-1);return c.hz=z}
+/* the middle of a ninth of somebody's zone */
+function cellXY(Z,i){const hh=(Z.y1-Z.y0)/3;return{x:(i%3-1)*Z.x*2/3,y:Z.y1-(Math.floor(i/3)+.5)*hh}}
 const STATS=[['pop','POP'],['touch','TOUCH'],['wheels','WHEELS'],['arm','ARM'],['glove','GLOVE']];
 const statN=v=>1+Math.round(v*9);
 
@@ -217,7 +225,10 @@ class Game{
   this.ptype=k;
   const inz=RND()<clamp((b>=2?.86:s===1?.5:.66)+zadj,.2,.95),sx=RND()<.5?-1:1,sy=RND()<.5+(sty?(sty.hi||0)*.3:0)?1:-1;
   const Z=this.zone,cy=(Z.y0+Z.y1)/2,hy=(Z.y1-Z.y0)/2;
-  if(inz)this.setAim(sx*rnd(.05,Z.x-.05),cy+sy*rnd(.02,hy-.05));
+  /* a pitcher who knows the hitter goes where they are cold */
+  const cold=inz&&RND()<[.15,.45,.7][this.def.human?1:this.diff]?hotCold(this.batter).map((v,i)=>v<0?i:-1).filter(i=>i>=0):[];
+  if(cold.length){const q=cellXY(Z,pick(cold));this.setAim(q.x+rnd(-.03,.03),q.y+rnd(-.03,.03))}
+  else if(inz)this.setAim(sx*rnd(.05,Z.x-.05),cy+sy*rnd(.02,hy-.05));
   else if(RND()<.5)this.setAim(sx*(Z.x+rnd(.06,.2)),cy+sy*rnd(0,hy-.05));else this.setAim(sx*rnd(0,Z.x-.05),sy>0?Z.y1+rnd(.07,.2):Z.y0-rnd(.07,.2));
   this.cpuRel=clamp(.88+gauss()*(.09-.02*this.diff),.5,1.05);
  }
@@ -275,7 +286,8 @@ class Game{
   if(sup){this.superOn=false;this.off.hype=0}
   if(ad>ww||loc>.3){res.whiff=true;this.emit('bunt',res);return res}
   const tq=1-ad/ww;res.perfect=ad<=pw&&loc<.04;
-  const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch),0,1);
+  const hz=loc<.001?hotCold(b)[TRK.cell(this,F.x,F.y)]||0:0;res.hz=hz;
+  const q=res.q=clamp((res.perfect?1:tq*.9)*(1-loc*2.4)*(.72+.28*st.touch)*(hz>0?1.14:hz<0?.84:1),0,1);
   let dir=this.batAim*AIMDEG+dt*230,sp,la;
   if(tq<.22&&RND()<.55){dir=180+rnd(-50,50);sp=rnd(3,6);la=rnd(10,50)}
   else if(type==='soft'){dir+=gauss()*8*(1.3-q);sp=1.7+rnd(1.2)+(1-q)*1.8;la=rnd(4,16)}
@@ -542,4 +554,4 @@ class Game{
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,mulberry,setRnd:f=>{RND=f},setDev:d=>{DEVMOD=d},PITCH,SIGK,clamp,TRK};
+if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,hotCold,mulberry,setRnd:f=>{RND=f},setDev:d=>{DEVMOD=d},PITCH,SIGK,clamp,TRK};
